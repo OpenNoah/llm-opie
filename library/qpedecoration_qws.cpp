@@ -23,6 +23,7 @@
 #include <qstyle.h>
 #include <qwidget.h>
 #include <qpainter.h>
+#include <qfontmetrics.h>  // np1501: WDI::drawArea TitleText ellipsis scan
 #include <qtimer.h>
 #include <qwhatsthis.h>
 #include <qpopupmenu.h>
@@ -325,6 +326,15 @@ IMAGE_METHOD(closeImage,   CloseButton    );
 IMAGE_METHOD(helpImage,    HelpButton     );
 IMAGE_METHOD(maximizeImage,MaximizeButton );
 
+/* np1501 vendor rewrite (decoded from libqpe.so.1.5.0 @0x7dda8, body 0x1d0
+   — the dynsym size 0x2f8 also swallows a local static-QString helper
+   cluster @0x7df78+thunks the vendor linker lumped in; OURS is separate):
+   26-case switch (sltiu-26 + gp-relative table @0x180590). The xLab
+   Extra*Width metrics (11-25) share the okImage body; MinimizeWidth (9)
+   shares the CLOSE image body (vendor quirk — no minimizeImage width was
+   ever wired into metric). Bodies otherwise vanilla: TitleHeight 19/15 on
+   desktop height >320, borders 4, CornerGrabSize 16, widths via
+   xxxImage(metric(TitleHeight,wd))->width(). */
 int WindowDecorationInterface::metric( Metric m, const WindowData *wd ) const
 {
     switch ( m ) {
@@ -339,8 +349,24 @@ int WindowDecorationInterface::metric( Metric m, const WindowData *wd ) const
 	case BottomBorder:
 	    return 4;
 	case OKWidth:
+	case ExtraAWidth:
+	case ExtraBWidth:
+	case ExtraCWidth:
+	case ExtraDWidth:
+	case ExtraEWidth:
+	case ExtraFWidth:
+	case ExtraGWidth:
+	case ExtraHWidth:
+	case ExtraIWidth:
+	case ExtraJWidth:
+	case ExtraKWidth:
+	case ExtraLWidth:
+	case ExtraMWidth:
+	case ExtraNWidth:
+	case ExtraOWidth:
 	    return okImage(metric(TitleHeight,wd))->width();
 	case CloseWidth:
+	case MinimizeWidth:
 	    return closeImage(metric(TitleHeight,wd))->width();
 	case HelpWidth:
 	    return helpImage(metric(TitleHeight,wd))->width();
@@ -391,18 +417,72 @@ void WindowDecorationInterface::drawArea( Area a, QPainter *p, const WindowData 
 	    }
 	    break;
 	case TitleText:
-	    p->drawText( r.x()+3+metric(HelpWidth,wd), r.top()-th,
-		r.width()-metric(OKWidth,wd)-metric(CloseWidth,wd),
-		th, QPainter::AlignVCenter, wd->caption);
+	    {
+	    /* np1501 vendor rewrite (decoded from libqpe.so.1.5.0 @0x7f3b8):
+	       ellipsis-truncated caption instead of the plain clipped drawText.
+	       availW = r.width()-metric(OKWidth)-metric(CloseWidth)-3 (the -3
+	       moves from the vanilla x offset into the width); x = r.x()+3
+	       (NO HelpWidth in the vendor version). Greedy scan: the first i
+	       where fm.width(caption.left(i)+"...") exceeds availW truncates
+	       to caption.left(i-1)+"..." (i-1 can be -1 at i=0 -> left((uint)-1)
+	       -> whole string + "..." — vendor edge case kept verbatim); if the
+	       whole caption fits it is drawn unchanged. The caption copy is
+	       built with QString(const QString&) and the truncation with
+	       operator+(const QString&, const char*) (copy+fromLatin1+operator+=
+	       temp pattern verified in the binary). Final call: the 9-param
+	       drawText(x,y,w,h,flags,t,len=-1,br=0,internal=0) with the
+	       defaults materialized; AlignVCenter = 0x20 = 32. */
+	    int availW = r.width()-metric(OKWidth,wd)-metric(CloseWidth,wd)-3;
+	    QFontMetrics fm( p->font() );
+	    QString text = wd->caption;
+	    int len = wd->caption.length();
+	    for ( int i = 0; i < len; ++i ) {
+		int w = fm.width( wd->caption.left(i) + "..." );
+		if ( availW < w ) {
+		    text = wd->caption.left(i-1) + "...";
+		    break;
+		}
+	    }
+	    p->drawText( r.x()+3, r.y()-th, availW, th,
+			 QPainter::AlignVCenter, text );
+	    }
 	    break;
     }
 }
 
+/* np1501 vendor addition (decoded from libqpe.so.1.5.0 @0x7f85c — placed
+   here, between drawArea and drawButton, matching the vendor's function
+   layout): a fifth IMAGE_METHOD for the hardware Minimize button. */
+IMAGE_METHOD(minimizeImage,MinimizeButton );
+
+/* np1501 vendor rewrite (decoded from libqpe.so.1.5.0 @0x7f9e8, 0x240):
+   20-case switch (sltiu-20 + gp-relative jump table @0x1805f8): OK AND
+   ExtraA..ExtraO (16 table entries) share the okImage body; Close/Help/
+   Minimize/Maximize each get their own. The tail is unchanged vanilla —
+   the 3-arg drawImage calls compile to the 7-param overload with the
+   (0,0,-1,-1) defaults, and the `li v0,-1` in the bnez delay slot feeds
+   BOTH arms (verified: the pressed path at 0x7fc04 receives v0=-1, not
+   the state&2 value). */
 void WindowDecorationInterface::drawButton( Button b, QPainter *p, const WindowData *wd, int x, int y, int, int, QWSButton::State state ) const
 {
     QImage *img = 0;
     switch ( b ) {
 	case OK:
+	case ExtraA:
+	case ExtraB:
+	case ExtraC:
+	case ExtraD:
+	case ExtraE:
+	case ExtraF:
+	case ExtraG:
+	case ExtraH:
+	case ExtraI:
+	case ExtraJ:
+	case ExtraK:
+	case ExtraL:
+	case ExtraM:
+	case ExtraN:
+	case ExtraO:
 	    img = okImage(metric(TitleHeight,wd));
 	    break;
 	case Close:
@@ -410,6 +490,9 @@ void WindowDecorationInterface::drawButton( Button b, QPainter *p, const WindowD
 	    break;
 	case Help:
 	    img = helpImage(metric(TitleHeight,wd));
+	    break;
+	case Minimize:
+	    img = minimizeImage(metric(TitleHeight,wd));
 	    break;
 	case Maximize:
 	    img = maximizeImage(metric(TitleHeight,wd));
