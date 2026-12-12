@@ -47,3 +47,10 @@ lib/*.a
 .obj/
 .moc/
 Makefile
+.qmake.stash
+library/passwordbase_p.h
+library/passwordbase_p.cpp
+library/categoryeditbase_p.h
+library/categoryeditbase_p.cpp
+library/lnkpropertiesbase_p.h
+library/lnkpropertiesbase_p.cpp

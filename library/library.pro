@@ -53,8 +53,6 @@ HEADERS	=   calendar.h \
 	    categorywidget.h \
 	ir.h \
 	backend/vobject_p.h \
-	findwidget_p.h \
-	finddialog.h \
 	lnkproperties.h \
 	windowdecorationinterface.h \
 	textcodecinterface.h \
@@ -113,8 +111,6 @@ SOURCES	=   calendar.cpp \
 	ir.cpp \
 	backend/vcc_yacc.cpp \
 	backend/vobject.cpp \
-	findwidget_p.cpp \
-	finddialog.cpp \
 	lnkproperties.cpp \
 	widget_showing.cpp
 
@@ -125,7 +121,7 @@ HEADERS += quuid.h qcom.h qlibrary.h qlibrary_p.h
 SOURCES += quuid.cpp qlibrary.cpp qlibrary_unix.cpp
 INCLUDEPATH += $(OPIEDIR)/include backend
 LIBS		+= -ldl -lcrypt -lm
-INTERFACES = passwordbase_p.ui categoryeditbase_p.ui findwidgetbase_p.ui lnkpropertiesbase_p.ui
+INTERFACES = passwordbase_p.ui categoryeditbase_p.ui lnkpropertiesbase_p.ui
 TARGET		= qpe
 DESTDIR		= $(OPIEDIR)/lib$(PROJMAK)
 VERSION		= 1.5.0.1
