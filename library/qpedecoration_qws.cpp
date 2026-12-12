@@ -823,50 +823,124 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
     paintButton( painter, widget, (QWSDecoration::Region)Help, 0 );
 }
 
+/* np1501 vendor rewrite (decoded from libqpe.so.1.5.0 @0x83b48, 0x5d0):
+   the vendor REPLACED paintButton with the np1000PaintButton structure —
+   same 106-case switch on Region-11 (own table @0x180668), same NMTBI
+   dispatch (nm && ExtraA<=b<Maximize), same np1000-special Close
+   (lbu w[48] -> b=20, li in the delay slot), same ExtraOK stale-mask
+   artifact (widget_state & Reserved1 with the mask materialization
+   parked on the other branch) and the same dead NMTBI path (the helper's
+   inherits strings are corrupted in the vendor .rodata -> nm always 0;
+   NMTBI::drawButton here is a DIRECT call, GOT-prefilled 0x13e458).
+   But — unlike np1000PaintButton — paintButton KEEPS the vanilla tail:
+   - drawButton on BOTH paths uses vanilla coords (brect.x(), brect.y(),
+     brect.width(), brect.height(), state): NO titleHeight+brect.y(),
+     NO +1s, NO nm+1 garbage width (NMTBI h = y2-y1+1 computed inline);
+   - the vanilla flicker-clip logic is kept (np1000 dropped it):
+     oldClip = clipRegion(); setClipRegion(QRect(brect.x(), tbr.y(),
+     brect.width(), tbr.height())); ... setClipRegion(oldClip).
+     QWidget::rect() is 0-based (QRect(0,0,cw,ch)), so tbr.y() folds to
+     -titleHeight (a bare negu) and tbr.height() = titleHeight; tbr's
+     left()/width() are dead and eliminated. The clip QRegion is built
+     via QRegion(const QRect&, RegionType=0=Replace); the gcc delay-slot
+     reassignment of the width register (s2 = a3+1 after the QRegion
+     ctor) is reused by both drawButton paths. */
 void QPEDecoration::paintButton(QPainter *painter, const QWidget *w,
-			QWSDecoration::Region type, int state)
+                                QWSDecoration::Region type, int state)
 {
+    NMTitleButtonsInterface *nm = np1000_titleButtons( w );
     WindowDecorationInterface::Button b;
-    switch ((int)type) {
-	case Close:
-	    b = WindowDecorationInterface::Close;
-	    break;
-	case Minimize:
-	    if ( ((DecorHackWidget *)w)->needsOk() )
-		b = WindowDecorationInterface::OK;
-	    else if ( helpExists() )
-		b = WindowDecorationInterface::Help;
-	    else
-		return;
-	    break;
-	case Help:
-	    b = WindowDecorationInterface::Help;
-	    break;
-	case Maximize:
-	    b = WindowDecorationInterface::Maximize;
-	    break;
-	default:
-	    return;
+    switch ( (int)type ) {
+    case Close:
+        b = WindowDecorationInterface::Close;
+        break;
+    case Minimize:
+        b = WindowDecorationInterface::Minimize;
+        break;
+    case Maximize:
+        b = WindowDecorationInterface::Maximize;
+        break;
+    case Help:
+        b = WindowDecorationInterface::Help;
+        break;
+    case ExtraA: b = WindowDecorationInterface::ExtraA; break;
+    case ExtraB: b = WindowDecorationInterface::ExtraB; break;
+    case ExtraC: b = WindowDecorationInterface::ExtraC; break;
+    case ExtraD: b = WindowDecorationInterface::ExtraD; break;
+    case ExtraE: b = WindowDecorationInterface::ExtraE; break;
+    case ExtraF: b = WindowDecorationInterface::ExtraF; break;
+    case ExtraG: b = WindowDecorationInterface::ExtraG; break;
+    case ExtraH: b = WindowDecorationInterface::ExtraH; break;
+    case ExtraI: b = WindowDecorationInterface::ExtraI; break;
+    case ExtraJ: b = WindowDecorationInterface::ExtraJ; break;
+    case ExtraK: b = WindowDecorationInterface::ExtraK; break;
+    case ExtraL: b = WindowDecorationInterface::ExtraL; break;
+    case ExtraM: b = WindowDecorationInterface::ExtraM; break;
+    case ExtraN: b = WindowDecorationInterface::ExtraN; break;
+    case ExtraO: b = WindowDecorationInterface::ExtraO; break;
+    case ExtraOK:
+        /* second helper call (entry call feeds the dispatch, this one the
+           ExtraOK decision) — same as np1000PaintButton. */
+        if ( np1000_titleButtons( w ) ) {
+            if ( !helpExists() )
+                return;
+            b = WindowDecorationInterface::Help;
+        } else {
+            /* the OK store lands in the bnez delay slot (executes on BOTH
+               arms — the goto path gets b=OK too). */
+            b = WindowDecorationInterface::OK;
+            if ( ((DecorHackWidget *)w)->wstate() & Qt::WState_Reserved1 )
+                goto pbDraw;
+            if ( w->inherits( "QDialog" ) && !w->inherits( "QMessageBox" )
+                 && !w->inherits( "QWizard" ) )
+                b = WindowDecorationInterface::OK;
+            else {
+                if ( !helpExists() )
+                    return;
+                b = WindowDecorationInterface::Help;
+            }
+        }
+        break;
+    default:
+        return;
     }
-
+pbDraw:
     WindowDecorationInterface::WindowData wd;
     windowData( w, wd );
 
     int titleHeight = wdiface->metric(WindowDecorationInterface::TitleHeight,&wd);
     QRect rect(w->rect());
     QRect tbr( rect.left(), rect.top() - titleHeight, rect.width(), titleHeight );
-    QRect brect(region(w, w->rect(), type).boundingRect());
+    QRect brect = region( w, w->rect(), type ).boundingRect();
 
     const QColorGroup &cg = w->palette().active();
     if ( wd.flags & WindowDecorationInterface::WindowData::Active )
-	painter->setPen( cg.color(QColorGroup::HighlightedText) );
+        painter->setPen( cg.color(QColorGroup::HighlightedText) );
     else
-	painter->setPen( cg.color(QColorGroup::Text) );
+        painter->setPen( cg.color(QColorGroup::Text) );
 
     QRegion oldClip = painter->clipRegion();
     painter->setClipRegion( QRect(brect.x(), tbr.y(), brect.width(), tbr.height()) ); // reduce flicker
     wdiface->drawArea( WindowDecorationInterface::Title, painter, &wd );
-    wdiface->drawButton( b, painter, &wd, brect.x(), brect.y(), brect.width(), brect.height(), (QWSButton::State)state );
+    if ( nm && b >= WindowDecorationInterface::ExtraA
+         && b < WindowDecorationInterface::Maximize ) {
+        /* vendor coords here are VANILLA (np1000PaintButton uses
+           titleHeight+brect.y(), +1s and the nm+1 garbage width). */
+        nm->drawButton( wdiface, b, painter, &wd, brect.x(), brect.y(),
+                        brect.width(), brect.height(), (QWSButton::State)state );
+    } else {
+        /* np1000 special Close: widget's qt_vendor_reserved low byte
+           (QWidget@48) set -> button id 20 instead of WDI::Close(1). */
+        if ( b == WindowDecorationInterface::Close ) {
+            if ( ((const unsigned char *)w)[48] )
+                b = (WindowDecorationInterface::Button)20;
+            else
+                goto pbDrawButton;
+        }
+      pbDrawButton:
+        wdiface->drawButton( b, painter, &wd, brect.x(), brect.y(),
+                             brect.width(), brect.height(), (QWSButton::State)state );
+    }
     painter->setClipRegion( oldClip );
 }
 
