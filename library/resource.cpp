@@ -136,6 +136,11 @@ QString Resource::findPixmap( const QString &pix )
     f = picsPath + pix + ".png";
     if ( QFile( f ).exists() )
 	return f;
+    /* np1501 vendor: .bmp check inserted between .png and .xpm
+       (decoded from libqpe.so.1.5.0 Resource::findPixmap @0x79ae0). */
+    f = picsPath + pix + ".bmp";
+    if ( QFile( f ).exists() )
+	return f;
     f = picsPath + pix + ".xpm";
     if ( QFile( f ).exists() )
 	return f;
@@ -151,6 +156,20 @@ QString Resource::findPixmap( const QString &pix )
     // Finally, no (or existing) extension...
     if ( QFile( picsPath + pix ).exists() )
 	return picsPath + pix;
+
+    /* np1501 vendor: fall back to the exappDir tree (external apps carry
+       their own pixmaps). No extension loop / no-extension check here —
+       only .png/.bmp/.xpm. */
+    picsPath = QPEApplication::exappDir() + "pics/";
+    f = picsPath + pix + ".png";
+    if ( QFile( f ).exists() )
+	return f;
+    f = picsPath + pix + ".bmp";
+    if ( QFile( f ).exists() )
+	return f;
+    f = picsPath + pix + ".xpm";
+    if ( QFile( f ).exists() )
+	return f;
 
     //qDebug("Cannot find pixmap: %s", pix.latin1());
     return QString();
