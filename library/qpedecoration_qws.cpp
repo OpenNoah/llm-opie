@@ -710,8 +710,45 @@ int QPEDecoration::getTitleHeight( const QWidget *w )
 /*
     If rect is empty, no frame is added. (a hack, really)
 */
+/* np1501 vendor rewrite (decoded from libqpe.so.1.5.0 @0x84654, 0x3518 —
+   the sret QRegion ABI: hidden a0; a1=this a2=widget a3=rect [16]=type):
+   switch(type) over 0..116 (sltiu-117 + 117-entry gp-relative table
+   @0x1809B8). Prologue: nm = np1000_titleButtons(widget) captured across
+   qpeManager->updateActive() in the CALL's DELAY SLOT (move s0,v0 — the
+   vendor gcc loves delay-slot captures); WindowData + wdiface metrics
+   th/ok/close/help + a DEAD metric(MinimizeWidth) call + grab +
+   extraW[0..14] = wdiface ExtraAWidth..ExtraOWidth; if nm: pass1
+   extraW[i] = nm->GetButtonWidth(ExtraA+i) when > 0 (double-call guard —
+   the vendor source calls twice), pass2 rawW[0..10] = nm->GetButtonWidth
+   (ExtraA..ExtraK) unguarded; else rawW[] zeroed; plus a DEAD
+   GetButtonIntervalWidth(ExtraK..ExtraN) clamp cascade (s7/s8/s2/s1 —
+   written, clamped, zeroed, restored, NEVER read — vendor RE remnant).
+   Bodies: borders Top/Left/Right/Bottom/TopLeft/TopRight/BottomLeft/
+   BottomRight + All are PURE VANILLA (verified instruction-shape).
+   Title/Close/Maximize: vanilla position math but the needsOk() adjust
+   (which expands to wstate&WState_Reserved1 || QDialog&&!QMessageBox&&
+   !QWizard — the inherits chain, whose string copies at 0x1801C0/C8/D4
+   are CORRUPTED in the vendor .rodata ("en area."//"/"1accept()") —
+   intended trio QDialog/QMessageBox/QWizard, intact copy at 0x1800C0/C8/
+   D4) is gated by !np1000_titleButtons(widget) (re-called per body,
+   result delay-slot-captured). Minimize: vendor DROPPED the vanilla
+   needsOk logic → empty region (shares the cleanup+return body with
+   Menu). Maximize keeps the vanilla QDialog + desktop>350 gates. Help:
+   gate changed || → && (helpExists() && testWFlags(WStyle_ContextHelp)),
+   position moved to rect.right()-helpWidth-closeWidth. ExtraA..ExtraO
+   (101..115): region only if nm && nm->GetCustomButtons() > k (k =
+   button-4); x = rect.right()-extraW[k] (delay-slot capture across the
+   per-body helper re-call); needsOk-gated -okWidth; helpExists&&Context-
+   Help-gated -helpWidth; x1 = x - closeWidth - Σ(i<k)extraW[i] -
+   Σ(i≤min(k,10))rawW[i] (rawW saturates at 11 — ExtraO subtracts 14
+   extraW + 11 rawW, verified); rect (x1, rect.top()-th, extraW[k], th)
+   via QRegion(QRect, Rectangle=0). ExtraOK (116): INVERTED gate —
+   region only when the helper returns 0 (non-NMQ widget) && needsOk() &&
+   rect.left()+titleHeight < rect.right()-closeWidth; rect = (right-
+   closeWidth, rect.top()-th, closeWidth, titleHeight). */
 QRegion QPEDecoration::region(const QWidget *widget, const QRect &rect, QWSDecoration::Region type)
 {
+    NMTitleButtonsInterface *nm = np1000_titleButtons( widget );
     qpeManager->updateActive();
 
     WindowDecorationInterface::WindowData wd;
@@ -722,9 +759,108 @@ QRegion QPEDecoration::region(const QWidget *widget, const QRect &rect, QWSDecor
     int okWidth = wdiface->metric(WindowDecorationInterface::OKWidth,&wd);
     int closeWidth = wdiface->metric(WindowDecorationInterface::CloseWidth,&wd);
     int helpWidth = wdiface->metric(WindowDecorationInterface::HelpWidth,&wd);
+    wdiface->metric(WindowDecorationInterface::MinimizeWidth,&wd); // dead vendor remnant
     int grab = wdiface->metric(WindowDecorationInterface::CornerGrabSize,&wd);
+    int extraW[15];
+    extraW[0] = wdiface->metric(WindowDecorationInterface::ExtraAWidth,&wd);
+    extraW[1] = wdiface->metric(WindowDecorationInterface::ExtraBWidth,&wd);
+    extraW[2] = wdiface->metric(WindowDecorationInterface::ExtraCWidth,&wd);
+    extraW[3] = wdiface->metric(WindowDecorationInterface::ExtraDWidth,&wd);
+    extraW[4] = wdiface->metric(WindowDecorationInterface::ExtraEWidth,&wd);
+    extraW[5] = wdiface->metric(WindowDecorationInterface::ExtraFWidth,&wd);
+    extraW[6] = wdiface->metric(WindowDecorationInterface::ExtraGWidth,&wd);
+    extraW[7] = wdiface->metric(WindowDecorationInterface::ExtraHWidth,&wd);
+    extraW[8] = wdiface->metric(WindowDecorationInterface::ExtraIWidth,&wd);
+    extraW[9] = wdiface->metric(WindowDecorationInterface::ExtraJWidth,&wd);
+    extraW[10] = wdiface->metric(WindowDecorationInterface::ExtraKWidth,&wd);
+    extraW[11] = wdiface->metric(WindowDecorationInterface::ExtraLWidth,&wd);
+    extraW[12] = wdiface->metric(WindowDecorationInterface::ExtraMWidth,&wd);
+    extraW[13] = wdiface->metric(WindowDecorationInterface::ExtraNWidth,&wd);
+    extraW[14] = wdiface->metric(WindowDecorationInterface::ExtraOWidth,&wd);
+    int rawW[11];
+    /* dead vendor remnant variables (written+clamped, never read — the
+       vendor binary keeps the whole cascade, so spell it out unrolled) */
+    int ivK = 0, ivL = 0, ivM = 0, ivN = 0;
+    if ( nm ) {
+        /* pass 1: NMTBI button widths override the theme widths when > 0
+           (the vendor calls GetButtonWidth TWICE per element — guard +
+           store; gcc cannot CSE calls) */
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraA) > 0 )
+            extraW[0] = nm->GetButtonWidth(WindowDecorationInterface::ExtraA);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraB) > 0 )
+            extraW[1] = nm->GetButtonWidth(WindowDecorationInterface::ExtraB);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraC) > 0 )
+            extraW[2] = nm->GetButtonWidth(WindowDecorationInterface::ExtraC);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraD) > 0 )
+            extraW[3] = nm->GetButtonWidth(WindowDecorationInterface::ExtraD);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraE) > 0 )
+            extraW[4] = nm->GetButtonWidth(WindowDecorationInterface::ExtraE);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraF) > 0 )
+            extraW[5] = nm->GetButtonWidth(WindowDecorationInterface::ExtraF);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraG) > 0 )
+            extraW[6] = nm->GetButtonWidth(WindowDecorationInterface::ExtraG);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraH) > 0 )
+            extraW[7] = nm->GetButtonWidth(WindowDecorationInterface::ExtraH);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraI) > 0 )
+            extraW[8] = nm->GetButtonWidth(WindowDecorationInterface::ExtraI);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraJ) > 0 )
+            extraW[9] = nm->GetButtonWidth(WindowDecorationInterface::ExtraJ);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraK) > 0 )
+            extraW[10] = nm->GetButtonWidth(WindowDecorationInterface::ExtraK);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraL) > 0 )
+            extraW[11] = nm->GetButtonWidth(WindowDecorationInterface::ExtraL);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraM) > 0 )
+            extraW[12] = nm->GetButtonWidth(WindowDecorationInterface::ExtraM);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraN) > 0 )
+            extraW[13] = nm->GetButtonWidth(WindowDecorationInterface::ExtraN);
+        if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraO) > 0 )
+            extraW[14] = nm->GetButtonWidth(WindowDecorationInterface::ExtraO);
+        /* pass 2: raw widths, unguarded, only ExtraA..ExtraK (11 slots) */
+        rawW[0] = nm->GetButtonWidth(WindowDecorationInterface::ExtraA);
+        rawW[1] = nm->GetButtonWidth(WindowDecorationInterface::ExtraB);
+        rawW[2] = nm->GetButtonWidth(WindowDecorationInterface::ExtraC);
+        rawW[3] = nm->GetButtonWidth(WindowDecorationInterface::ExtraD);
+        rawW[4] = nm->GetButtonWidth(WindowDecorationInterface::ExtraE);
+        rawW[5] = nm->GetButtonWidth(WindowDecorationInterface::ExtraF);
+        rawW[6] = nm->GetButtonWidth(WindowDecorationInterface::ExtraG);
+        rawW[7] = nm->GetButtonWidth(WindowDecorationInterface::ExtraH);
+        rawW[8] = nm->GetButtonWidth(WindowDecorationInterface::ExtraI);
+        rawW[9] = nm->GetButtonWidth(WindowDecorationInterface::ExtraJ);
+        rawW[10] = nm->GetButtonWidth(WindowDecorationInterface::ExtraK);
+        /* dead cascade: GetButtonIntervalWidth(ExtraK..ExtraN), clamped */
+        ivK = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraK);
+        if ( ivK < 0 ) ivK = 0;
+        ivL = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraL);
+        if ( ivL < 0 ) ivL = 0;
+        ivM = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraM);
+        if ( ivM < 0 ) ivM = 0;
+        ivN = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraN);
+        if ( ivN <= 0 ) ivN = 0;
+    } else {
+        rawW[0] = 0; rawW[1] = 0; rawW[2] = 0; rawW[3] = 0;
+        rawW[4] = 0; rawW[5] = 0; rawW[6] = 0; rawW[7] = 0;
+        rawW[8] = 0; rawW[9] = 0; rawW[10] = 0;
+        ivK = 0; ivL = 0; ivM = 0; ivN = 0;
+    }
 
     QRegion region;
+
+#define NP_EXTRA_REGION(k) \
+    if ( nm && nm->GetCustomButtons() > (k) ) { \
+        NMTitleButtonsInterface *nm2 = np1000_titleButtons( widget ); \
+        int x = rect.right() - extraW[k]; \
+        if ( !nm2 && ((DecorHackWidget *)widget)->needsOk() ) \
+            x -= okWidth; \
+        if ( helpExists() && widget->testWFlags( Qt::WStyle_ContextHelp ) ) \
+            x -= helpWidth; \
+        int x1 = x - closeWidth; \
+        for ( int i = 0; i < (k); i++ ) \
+            x1 -= extraW[i]; \
+        for ( int i = 0; i <= (k) && i < 11; i++ ) \
+            x1 -= rawW[i]; \
+        region = QRegion( QRect( x1, rect.top() - titleHeight, extraW[k], titleHeight ) ); \
+    } \
+    break;
 
     switch ((int)type) {
 	case Menu:
@@ -733,45 +869,43 @@ QRegion QPEDecoration::region(const QWidget *widget, const QRect &rect, QWSDecor
 	    if ( !widget->inherits( "QDialog" ) && qApp->desktop()->width() > 350 ) {
 		int maximizeWidth = wdiface->metric(WindowDecorationInterface::MaximizeWidth,&wd);
 		int left = rect.right() - maximizeWidth - closeWidth;
-		if ( ((DecorHackWidget *)widget)->needsOk() )
+		NMTitleButtonsInterface *nm2 = np1000_titleButtons( widget );
+		if ( !nm2 && ((DecorHackWidget *)widget)->needsOk() )
 		    left -= okWidth;
-		QRect r(left, rect.top() - titleHeight, closeWidth, titleHeight);
-		region = r;
+		region = QRegion( QRect( left, rect.top() - titleHeight, closeWidth, titleHeight ) );
 	    }
 	    break;
 	case Minimize:
-	    if ( ((DecorHackWidget *)widget)->needsOk() ) {
-		QRect r(rect.right() - okWidth,
-		    rect.top() - titleHeight, okWidth, titleHeight);
-		if (r.left() > rect.left() + titleHeight)
-		    region = r;
-	    }
 	    break;
 	case Close:
 	    {
 		int left = rect.right() - closeWidth;
-		if ( ((DecorHackWidget *)widget)->needsOk() )
+		NMTitleButtonsInterface *nm2 = np1000_titleButtons( widget );
+		if ( !nm2 && ((DecorHackWidget *)widget)->needsOk() )
 		    left -= okWidth;
-		QRect r(left, rect.top() - titleHeight, closeWidth, titleHeight);
-		region = r;
+		region = QRegion( QRect( left, rect.top() - titleHeight, closeWidth, titleHeight ) );
 	    }
 	    break;
     	case Title:
 	    if ( !widget->isMaximized() ) {
 		int width = rect.width() - helpWidth - closeWidth;
-		if ( ((DecorHackWidget *)widget)->needsOk() )
+		NMTitleButtonsInterface *nm2 = np1000_titleButtons( widget );
+		if ( !nm2 && ((DecorHackWidget *)widget)->needsOk() )
 		    width -= okWidth;
 		QRect r(rect.left()+helpWidth, rect.top() - titleHeight,
 			width, titleHeight);
 		if (r.width() > 0)
-		    region = r;
+		    region = QRegion( r );
 	    }
 	    break;
 	case Help:
-	    if ( helpExists() || widget->testWFlags(Qt::WStyle_ContextHelp) ) {
-		QRect r(rect.left(), rect.top() - titleHeight,
-			  helpWidth, titleHeight);
-		region = r;
+	    if ( helpExists() && widget->testWFlags( Qt::WStyle_ContextHelp ) ) {
+		NMTitleButtonsInterface *nm2 = np1000_titleButtons( widget );
+		int x = rect.right() - helpWidth;
+		if ( !nm2 && ((DecorHackWidget *)widget)->needsOk() )
+		    x -= okWidth;
+		region = QRegion( QRect( x - closeWidth, rect.top() - titleHeight,
+					 helpWidth, titleHeight ) );
 	    }
 	    break;
 	case Top:
@@ -846,12 +980,34 @@ QRegion QPEDecoration::region(const QWidget *widget, const QRect &rect, QWSDecor
 		region = m & QRect( br.right()-grab, br.bottom()-grab, grab, grab );
 	    }
 	    break;
-	case All:
-	    if ( widget->isMaximized() )
-		region = QWSDefaultDecoration::region(widget, rect, type);
-	    else
-		region = wdiface->mask(&wd) - rect;
+    case All:
+	if ( widget->isMaximized() )
+	    region = QWSDefaultDecoration::region(widget, rect, type);
+	else
+	    region = wdiface->mask(&wd) - rect;
 	    break;
+    case ExtraA: NP_EXTRA_REGION(0)
+    case ExtraB: NP_EXTRA_REGION(1)
+    case ExtraC: NP_EXTRA_REGION(2)
+    case ExtraD: NP_EXTRA_REGION(3)
+    case ExtraE: NP_EXTRA_REGION(4)
+    case ExtraF: NP_EXTRA_REGION(5)
+    case ExtraG: NP_EXTRA_REGION(6)
+    case ExtraH: NP_EXTRA_REGION(7)
+    case ExtraI: NP_EXTRA_REGION(8)
+    case ExtraJ: NP_EXTRA_REGION(9)
+    case ExtraK: NP_EXTRA_REGION(10)
+    case ExtraL: NP_EXTRA_REGION(11)
+    case ExtraM: NP_EXTRA_REGION(12)
+    case ExtraN: NP_EXTRA_REGION(13)
+    case ExtraO: NP_EXTRA_REGION(14)
+    case ExtraOK:
+	if ( !np1000_titleButtons( widget )
+	     && ((DecorHackWidget *)widget)->needsOk()
+	     && rect.left() + titleHeight < rect.right() - closeWidth )
+	    region = QRegion( QRect( rect.right()-closeWidth, rect.top() - titleHeight,
+				     closeWidth, titleHeight ) );
+	break;
 	default:
 	    region = QWSDefaultDecoration::region(widget, rect, type);
 	    break;
@@ -859,6 +1015,7 @@ QRegion QPEDecoration::region(const QWidget *widget, const QRect &rect, QWSDecor
 
     return region;
 }
+
 
 void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
 {
