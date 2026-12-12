@@ -145,7 +145,9 @@ void StorageInfo::update()
     //qDebug("StorageInfo::updating");
 #if defined(_OS_LINUX_) || defined(Q_OS_LINUX)
     struct mntent *me;
-    FILE *mntfp = setmntent( "/etc/mtab", "r" );
+    /* np1501 vendor: scan /proc/mounts (not /etc/mtab) — decoded from
+       libqpe.so.1.5.0 StorageInfo::update @0xe9dc8. */
+    FILE *mntfp = setmntent( "/proc/mounts", "r" );
 
     QStringList curdisks;
     QStringList curopts;
@@ -157,11 +159,12 @@ void StorageInfo::update()
         while ( (me = getmntent( mntfp )) != 0 )
         {
             QString fs = me->mnt_fsname;
-            if ( fs.left(7)=="/dev/hd" || fs.left(7)=="/dev/sd"
-                    || fs.left(8)=="/dev/mtd" || fs.left(9) == "/dev/mmcd"
-                    || fs.left( 14 ) == "/dev/mmc/part1"
-                    || fs.left(5)=="tmpfs" || fs.left(11)=="/dev/mmcblk"
-                    || fs.left(9)=="/dev/root" )
+            /* np1501 vendor filter (decoded): hd + mtd kept; sd/mmcd/
+               mmc-part1/tmpfs/mmcblk/root dropped; ssfdc (left(10) — the
+               vendor's own off-by-one, never matches) and a single
+               startsWith("/dev/mmc") (covers mmcd/mmcblk/mmc-part1) added. */
+            if ( fs.left(7)=="/dev/hd" || fs.left(8)=="/dev/mtd"
+                    || fs.left(10)=="/dev/ssfdc" || fs.startsWith("/dev/mmc") )
             {
                 n++;
                 curdisks.append(fs);
@@ -196,42 +199,29 @@ void StorageInfo::update()
             QString disk = *it;
             QString humanname;
             bool removable = FALSE;
-            if ( isCF(disk) )
-            {
-                humanname = tr("CF Card");
-                removable = TRUE;
-            }
-            else if ( disk == "/dev/hda1" )
+            /* np1501 vendor chain (decoded): isCF/mmcd/mmc-part1/sd/
+               mtdblock6/root/tmpfs branches dropped; the vanilla
+               survivors keep their relative order; ssfdc (left(10) —
+               vendor off-by-one, never matches) → "UsrDisk" and
+               startsWith("/dev/mmc") → "SD Card" (removable) added. */
+            if ( disk == "/dev/hda1" )
             {
                 humanname = tr("Hard Disk");
             }
-            else if ( disk.left(9) == "/dev/mmcd" )
-            {
-                humanname = tr("SD Card");
-                removable = TRUE;
-            }
-            else if ( disk.left( 14 ) == "/dev/mmc/part1" || disk.left(11) == "/dev/mmcblk" )
-            {
-                humanname = tr("MMC Card");
-                removable = TRUE;
-            }
             else if ( disk.left(7) == "/dev/hd" )
                 humanname = tr("Hard Disk") + " " + disk;
-            else if ( disk.left(7) == "/dev/sd" ) {
-                humanname = tr("SCSI Hard Disk") + " " + disk;
-                removable = TRUE;
-            } else if ( disk.left(14) == "/dev/mtdblock6" ) //openzaurus ramfs
-                humanname = tr("Internal Memory");
             else if ( disk == "/dev/mtdblock1" || humanname == "/dev/mtdblock/1" )
                 humanname = tr("Internal Storage");
             else if ( disk.left(14) == "/dev/mtdblock/" )
                 humanname = tr("Internal Storage") + " " + disk;
             else if ( disk.left(13) == "/dev/mtdblock" )
                 humanname = tr("Internal Storage") + " " + disk;
-            else if ( disk.left(9) == "/dev/root" )
-                humanname = tr("Internal Storage") + " " + disk;
-            else if ( disk.left(5) == "tmpfs" ) //ipaqs /mnt/ramfs
-                humanname = tr("Internal Memory");
+            else if ( disk.left(10) == "/dev/ssfdc" )
+                humanname = tr("UsrDisk");
+            else if ( disk.startsWith("/dev/mmc") ) {
+                humanname = tr("SD Card");
+                removable = TRUE;
+            }
             FileSystem *fs = new FileSystem( disk, *fsit, humanname, removable, opts );
             mFileSystems.append( fs );
         }
