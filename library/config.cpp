@@ -44,7 +44,7 @@
  */
 class ConfigPrivate {
 public:
-    ConfigPrivate() : multilang(FALSE) {}
+    ConfigPrivate();
     ConfigPrivate(const ConfigPrivate& o) :
         trfile(o.trfile),
         trcontext(o.trcontext),
@@ -62,6 +62,12 @@ public:
     QCString trcontext;
     bool multilang;
 };
+
+// vendor parity: emitted out-of-line (weak in vendor libqpe @0xaf748, 0x6c)
+ConfigPrivate::ConfigPrivate()
+{
+    multilang = FALSE;
+}
 
 /////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////
