@@ -1063,6 +1063,21 @@ void QPEApplication::mapToDefaultAction( QWSKeyEvent * ke, int key )
 */
 
 #ifdef QWS
+/*
+  noahmobile NP1501 (vendor) key-sequence detector: the eight arrow-key
+  presses followed by Key_Menu fire a hidden "QPE/Application/test"
+  "raise()" QCop action (GuiServer only). Decoded from libqpe.so.1.5.0
+  qwsEventFilter @0x8f354: table @0x181300, counter in .bss.
+*/
+static const int s_npSeqTable[9] = {
+    Qt::Key_Up, Qt::Key_Up,
+    Qt::Key_Down, Qt::Key_Down,
+    Qt::Key_Left, Qt::Key_Left,
+    Qt::Key_Right, Qt::Key_Right,
+    Qt::Key_Menu
+};
+static int s_npSeqPos;
+
 bool QPEApplication::qwsEventFilter( QWSEvent * e )
 {
     if ( !d->notbusysent && e->type == QWSEvent::Focus ) {
@@ -1084,86 +1099,114 @@ bool QPEApplication::qwsEventFilter( QWSEvent * e )
     }
     if ( e->type == QWSEvent::Key ) {
         QWSKeyEvent *ke = ( QWSKeyEvent * ) e;
-        if ( ke->simpleData.keycode == Qt::Key_F33 ) {
-            // Use special "OK" key to press "OK" on top level widgets
-            QWidget * active = activeWindow();
-            QWidget *popup = 0;
-            if ( active && active->isPopup() ) {
-                popup = active;
-                active = active->parentWidget();
+        // np1501: hidden Up Up Down Down Left Left Right Right Menu sequence
+        if ( type() == GuiServer && ke->simpleData.is_press ) {
+            if ( s_npSeqPos >= 9 )
+                s_npSeqPos = 0;
+            if ( ke->simpleData.keycode == s_npSeqTable[s_npSeqPos] ) {
+                s_npSeqPos++;
+                if ( s_npSeqPos == 9 ) {
+                    QCopEnvelope seqE( "QPE/Application/test", "raise()" );
+                    s_npSeqPos = 0;
+                }
             }
-            if ( active && ( int ) active->winId() == ke->simpleData.window &&
-                    !active->testWFlags( WStyle_Customize | WType_Popup | WType_Desktop ) ) {
-                if ( ke->simpleData.is_press ) {
-                    if ( popup )
-                        popup->close();
-                    if ( active->inherits( "QDialog" ) ) {
-                        HackDialog * d = ( HackDialog * ) active;
-                        d->acceptIt();
+            else {
+                s_npSeqPos = 0;
+            }
+        }
+        // np1501: device keys are Key_Menu and F1..F20 minus F5/F9/F10
+        if ( ke->simpleData.keycode == Qt::Key_Menu ||
+             ( ( ke->simpleData.keycode >= Qt::Key_F1 &&
+                 ke->simpleData.keycode <= Qt::Key_F20 ) &&
+               ke->simpleData.keycode != Qt::Key_F5 &&
+               ke->simpleData.keycode != Qt::Key_F9 &&
+               ke->simpleData.keycode != Qt::Key_F10 ) ) {
+            QWidget * active = activeWindow();
+            if ( !active )
+                return TRUE;
+            if ( (int) active->winId() != ke->simpleData.window )
+                return TRUE;
+            if ( d->kbgrabbed ) { // we grabbed the keyboard
+                QChar ch ( ke->simpleData.unicode );
+                QKeyEvent qke ( ke->simpleData.is_press ? QEvent::KeyPress : QEvent::KeyRelease,
+                                ke->simpleData.keycode,
+                                ch.latin1(),
+                                ke->simpleData.modifiers,
+                                QString( ch ),
+                                ke->simpleData.is_auto_repeat, 1 );
+
+                QObject *which = QWidget::keyboardGrabber();
+                if ( !which )
+                    which = QApplication::focusWidget();
+                if ( !which )
+                    which = QApplication::activeWindow();
+                if ( !which )
+                    which = qApp;
+
+                // np1501: notify() instead of sendEvent(); the return value
+                // decides whether F11 still reaches the helpbrowser.
+                if ( !qApp->notify( which, &qke ) ) {
+                    if ( ke->simpleData.keycode == Qt::Key_F11 &&
+                         ke->simpleData.is_press && type() != GuiServer ) {
+                        // np1501: F11 opens the helpbrowser for this app
+                        QString npTopic;
+                        QStringList npPaths = Global::helpPath();
+                        QString npName = QString( qApp->argv()[0] ) + "-" + active->name() + ".html";
+                        for ( QStringList::Iterator it = npPaths.begin();
+                              it != npPaths.end(); ++it ) {
+                            if ( QFile::exists( *it + "/" + npName ) ) {
+                                npTopic = npName;
+                                break;
+                            }
+                        }
+                        if ( npTopic.isNull() ) {
+                            npName = QString( qApp->argv()[0] ) + ".html";
+                            for ( QStringList::Iterator it = npPaths.begin();
+                                  it != npPaths.end(); ++it ) {
+                                if ( QFile::exists( *it + "/" + npName ) ) {
+                                    npTopic = npName;
+                                    break;
+                                }
+                            }
+                        }
+                        if ( !npTopic.isNull() )
+                            Global::execute( "helpbrowser", npTopic );
                         return TRUE;
                     }
-                    else if ( ( ( HackWidget * ) active ) ->needsOk() ) {
-                        QSignal s;
-                        s.connect( active, SLOT( accept() ) );
-                        s.activate();
-                    }
-                    else {
-                        // do the same as with the select key: Map to the default action of the widget:
-                        mapToDefaultAction( ke, Qt::Key_Return );
-                    }
+                    QCopEnvelope e2( "QPE/Desktop", "deviceButton(int,int,int)" );
+                    e2 << int( ke->simpleData.keycode ) << int( ke->simpleData.is_press ) << int( ke->simpleData.is_auto_repeat );
                 }
             }
-        }
-        else if ( ke->simpleData.keycode == Qt::Key_F30 ) {
-            // Use special "select" key to do whatever default action a widget has
-            mapToDefaultAction( ke, Qt::Key_Space );
-        }
-        else if ( ke->simpleData.keycode == Qt::Key_Escape &&
-                  ke->simpleData.is_press ) {
-            // Escape key closes app if focus on toplevel
-            QWidget * active = activeWindow();
-            if ( active && active->testWFlags( WType_TopLevel ) &&
-                    ( int ) active->winId() == ke->simpleData.window &&
-                    !active->testWFlags( WStyle_Dialog | WStyle_Customize | WType_Popup | WType_Desktop ) ) {
-                if ( active->inherits( "QDialog" ) ) {
-                    HackDialog * d = ( HackDialog * ) active;
-                    d->rejectIt();
+            else { // we didn't grab the keyboard, so send the event to the desktop
+                if ( ke->simpleData.keycode == Qt::Key_F11 &&
+                     ke->simpleData.is_press && type() != GuiServer ) {
+                    // np1501: F11 opens the helpbrowser for this app
+                    QString npTopic;
+                    QStringList npPaths = Global::helpPath();
+                    QString npName = QString( qApp->argv()[0] ) + "-" + active->name() + ".html";
+                    for ( QStringList::Iterator it = npPaths.begin();
+                          it != npPaths.end(); ++it ) {
+                        if ( QFile::exists( *it + "/" + npName ) ) {
+                            npTopic = npName;
+                            break;
+                        }
+                    }
+                    if ( npTopic.isNull() ) {
+                        npName = QString( qApp->argv()[0] ) + ".html";
+                        for ( QStringList::Iterator it = npPaths.begin();
+                              it != npPaths.end(); ++it ) {
+                            if ( QFile::exists( *it + "/" + npName ) ) {
+                                npTopic = npName;
+                                break;
+                            }
+                        }
+                    }
+                    if ( !npTopic.isNull() )
+                        Global::execute( "helpbrowser", npTopic );
                     return TRUE;
-                } else /*if ( strcmp( argv() [ 0 ], "embeddedkonsole" ) != 0 )*/ {
-                active->close();
                 }
-            }
-
-        }
-        else if ( ke->simpleData.keycode >= Qt::Key_F1 && ke->simpleData.keycode <= Qt::Key_F29 ) {
-            // this should be if ( ODevice::inst ( )-> buttonForKeycode ( ... ))
-            // but we cannot access libopie function within libqpe :(
-
-            QWidget * active = activeWindow ( );
-            if ( active && ((int) active-> winId ( ) == ke-> simpleData.window )) {
-                if ( d-> kbgrabbed ) { // we grabbed the keyboard
-                    QChar ch ( ke-> simpleData.unicode );
-                    QKeyEvent qke ( ke-> simpleData. is_press ? QEvent::KeyPress : QEvent::KeyRelease,
-                                    ke-> simpleData.keycode,
-                                    ch. latin1 ( ),
-                                    ke-> simpleData.modifiers,
-                                    QString ( ch ),
-                                    ke-> simpleData.is_auto_repeat, 1 );
-
-                    QObject *which = QWidget::keyboardGrabber ( );
-                    if ( !which )
-                        which = QApplication::focusWidget ( );
-                    if ( !which )
-                        which = QApplication::activeWindow ( );
-                    if ( !which )
-                        which = qApp;
-
-                    QApplication::sendEvent ( which, &qke );
-                }
-                else { // we didn't grab the keyboard, so send the event to the launcher
-                    QCopEnvelope e ( "QPE/Launcher", "deviceButton(int,int,int)" );
-                    e << int( ke-> simpleData.keycode ) << int( ke-> simpleData. is_press ) << int( ke-> simpleData.is_auto_repeat );
-                }
+                QCopEnvelope e2( "QPE/Desktop", "deviceButton(int,int,int)" );
+                e2 << int( ke->simpleData.keycode ) << int( ke->simpleData.is_press ) << int( ke->simpleData.is_auto_repeat );
             }
             return true;
         }
@@ -1171,10 +1214,18 @@ bool QPEApplication::qwsEventFilter( QWSEvent * e )
     if ( e->type == QWSEvent::Focus ) {
         QWSFocusEvent * fe = ( QWSFocusEvent* ) e;
         if ( !fe->simpleData.get_focus ) {
+            // np1501: close popups, but stop when activeWindow() stops
+            // changing (fixed-point guard vs the vanilla while loop).
             QWidget * active = activeWindow();
-            while ( active && active->isPopup() ) {
+            if ( active && active->isPopup() ) {
                 active->close();
-                active = activeWindow();
+                QWidget * prev = active;
+                while ( (active = activeWindow()) && active->isPopup() ) {
+                    active->close();
+                    if ( active == prev )
+                        break;
+                    prev = active;
+                }
             }
         }
         else {
@@ -1184,12 +1235,29 @@ bool QPEApplication::qwsEventFilter( QWSEvent * e )
                 topm->raise();
             }
         }
-        if ( fe->simpleData.get_focus && inputMethodDict ) {
-            InputMethodHint m = inputMethodHint( QWidget::find( e->window() ) );
-            if ( m == AlwaysOff )
-                Global::hideInputMethod();
-            if ( m == AlwaysOn )
-                Global::showInputMethod();
+        // np1501: input-method block — replaces the vanilla
+        // hide/showInputMethod; notifies QPE/TaskBar with the
+        // 0xffaa/0xffab marker and re-broadcasts per-widget IM flags.
+        if ( fe->simpleData.get_focus && type() != QApplication::GuiServer ) {
+            if ( inputMethodDict ) {
+                InputMethodHint m = inputMethodHint( QWidget::find( e->window() ) );
+                if ( inputMethods( QWidget::find( e->window() ) ) )
+                    Global::setInputMethods( inputMethods( QWidget::find( e->window() ) ) );
+                if ( m == AlwaysOn )
+                    Global::showInputMethodNew();
+                else {
+                    QByteArray data;
+                    QDataStream ds( data, IO_WriteOnly );
+                    ds << 0xffaa;
+                    QCopChannel::send( "QPE/TaskBar", "hideInputMethod(unsigned short)", data );
+                }
+            }
+            else {
+                QByteArray data;
+                QDataStream ds( data, IO_WriteOnly );
+                ds << 0xffab;
+                QCopChannel::send( "QPE/TaskBar", "hideInputMethod(unsigned short)", data );
+            }
         }
     }
 
