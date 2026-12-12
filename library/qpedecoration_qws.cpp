@@ -1350,11 +1350,16 @@ QPopupMenu *QPEDecoration::menu( const QWidget *, const QPoint & )
 class HackDialog : public QDialog
 {
 public:
+    /* np1501 vendor (decoded from libqpe.so.1.5.0): the vendor's
+       minimize() hoisted the QMessageBox isA()-gate + synthetic
+       KeyPress(Key_Enter) postEvent OUT of acceptIt() (the vendor lib
+       contains exactly ONE QKeyEvent construction — inside minimize;
+       the vanilla acceptIt body with isA+postEvent+accept would have
+       inlined a SECOND copy into minimize). The vendor's acceptIt is
+       the trivial accept() wrapper — inlined into minimize's else
+       branch as the QDialog::accept() virtual call (vtable+404). */
     void acceptIt() {
-	if ( isA( "QMessageBox" ) )
-	    qApp->postEvent( this, new QKeyEvent( QEvent::KeyPress, Key_Enter, '\n', 0, "\n" ) );
-	else
-	    accept();
+	accept();
     }
 };
 #endif
@@ -1364,17 +1369,39 @@ void QPEDecoration::minimize( QWidget *widget )
 {
 #ifndef QT_NO_DIALOG
     // We use the minimize button as an "accept" button.
+    /* np1501 vendor (decoded from libqpe.so.1.5.0 @0x83864, 0x2e4):
+       QDialog branch gains an isA("QMessageBox") gate — QMessageBoxes
+       get a SYNTHETIC KeyPress(Qt::Key_Enter,'\n',text="\n") posted
+       (their default button = OK accepts) instead of acceptIt(); other
+       dialogs keep acceptIt(). The non-dialog branch gains an
+       np1000_titleButtons() test FIRST: NMTBI widgets (nm != 0) go
+       straight to help(widget); everything else follows the vanilla
+       needsOk()/QSignal/help() split (needsOk inlines to wstate&0x10000
+       || the full inherits chain — the chain is re-checked here even
+       though !QDialog is known: dead-but-present). NOTE: the vendor's
+       connect() member string @0x1801D4 is the CORRUPTED pool fragment
+       "1accept()" (round-9 corruption class); we use the intended
+       SLOT(accept()). */
     if ( widget->inherits( "QDialog" ) ) {
-        HackDialog *d = (HackDialog *)widget;
-        d->acceptIt();
+	if ( widget->isA( "QMessageBox" ) ) {
+	    qApp->postEvent( widget,
+			     new QKeyEvent( QEvent::KeyPress, Qt::Key_Enter, '\n', 0,
+					    "\n" ) );
+	} else {
+	    HackDialog *d = (HackDialog *)widget;
+	    d->acceptIt();
+	}
     }
 #endif
-    else if ( ((DecorHackWidget *)widget)->needsOk() ) {
-	QSignal s;
-	s.connect( widget, SLOT( accept() ) );
-	s.activate();
-    } else {
-	help( widget );
+    else {
+	NMTitleButtonsInterface *nm = np1000_titleButtons( widget );
+	if ( !nm && ((DecorHackWidget *)widget)->needsOk() ) {
+	    QSignal s;
+	    s.connect( widget, SLOT( accept() ) );
+	    s.activate();
+	} else {
+	    help( widget );
+	}
     }
 }
 
