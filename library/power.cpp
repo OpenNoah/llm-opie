@@ -182,28 +182,42 @@ void PowerStatusManager::getStatus()
 */
 int getNp1000BattryPower(int& power)
 {
+    /* np1501 vendor (decoded from libqpe.so.1.5.0 @0xe8958, 0x11c — this
+       function is a vendor addition, not vanilla): the driver reports the
+       charge state THROUGH THE POINTER ARG (ioctl(fd,3,&charging) return
+       value DISCARDED; the logic branches on charging, not on the ioctl
+       result). volts/charging are zeroed BEFORE the open() call (decls up
+       front). strikes is a static int in .bss adjacent to haveProcApm.
+       charging==0 → strikes=0,power=0; charging!=1 → power=0;
+       charging==1 → strikes++ then power=(strikes==5)?charging:0. */
+    int volts = 0;
+    int charging = 0;
     int fd = open("/dev/jz-pw", O_RDONLY);
     if (fd < 0) {
         power = 1;
         return 4200;
     }
-    int volts = 0;
-    int charging = 0;
     ioctl(fd, 2, &volts);
-    int r = ioctl(fd, 3, &charging);
+    ioctl(fd, 3, &charging);
     static int strikes = 0;
-    if (r == 0) {
+    if (charging == 0) {
         strikes = 0;
         power = 0;
     } else if (strikes < 5) {
-        if (r != 1) {
-            power = 0;
-        } else {
+        if (charging == 1) {
             strikes++;
-            power = (strikes == 5) ? r : 0;
+            if (strikes == 5)
+                power = charging;
+            else
+                power = 0;
+        } else {
+            power = 0;
         }
     } else {
-        power = (strikes == 5) ? r : 0;
+        if (strikes == 5)
+            power = charging;
+        else
+            power = 0;
     }
     close(fd);
     return volts;
