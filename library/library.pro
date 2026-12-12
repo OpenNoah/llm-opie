@@ -119,6 +119,12 @@ SOURCES	=   calendar.cpp \
 # Qt 3 compatibility
 HEADERS += quuid.h qcom.h qlibrary.h qlibrary_p.h
 SOURCES += quuid.cpp qlibrary.cpp qlibrary_unix.cpp
+
+# noahmobile NP1000 custom titlebar classes (vendor)
+HEADERS += nmtitlebuttonsinterface.h nmcustomtitlebar.h \
+	nmqwidget.h nmqmainwindow.h nmqdialog.h nmqmessagebox.h
+SOURCES += nmtitlebuttonsinterface.cpp nmcustomtitlebar.cpp \
+	nmqwidget.cpp nmqmainwindow.cpp nmqdialog.cpp nmqmessagebox.cpp
 INCLUDEPATH += $(OPIEDIR)/include backend
 LIBS		+= -ldl -lcrypt -lm
 INTERFACES = passwordbase_p.ui categoryeditbase_p.ui lnkpropertiesbase_p.ui
