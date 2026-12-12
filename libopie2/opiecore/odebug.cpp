@@ -255,6 +255,19 @@ odbgstream odDebug(bool cond, int area)
     else return odbgstream(0, 0, false);
 }
 
+/* NP1000 debug stream (vendor add) - codegen from vendor
+ * libopiecore2.so.1.9.3 @0x16e10/@0x17468: ctor(initialString, area,
+ * level=1, print=true) / ctor(0,0,false). */
+odbgstream odNp1000Debug(int area)
+{
+    return odbgstream(nm_NP1000DebugInfo, area, 1, true);
+}
+odbgstream odNp1000Debug(bool cond, int area)
+{
+    if (cond) return odbgstream(nm_NP1000DebugInfo, area, 1, true);
+    else return odbgstream(0, 0, false);
+}
+
 odbgstream odError(int area)
 {
     return odbgstream("ERROR: ", area, Internal::ODEBUG_ERROR);

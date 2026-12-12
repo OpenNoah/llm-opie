@@ -119,47 +119,18 @@ ODevice *ODevice::inst()
 {
     static ODevice *dev = 0;
 
-    // rewrite this to only use /proc/cpuinfo or so
+    /* vendor mod: NP1000 has no /proc/cpuinfo Hardware/vendor_id detection
+     * (the upstream Zaurus/iPAQ/SIMpad/Jornada/Ramses/Beagle/GenuineIntel
+     * probing is gone - vendor inst() is 336 B vs upstream 2200 B, see
+     * notes/06). The device is always the repurposed GenuineIntel class
+     * (NP1000 hardware control lives in odevice_genuineintel.cpp). */
     QString cpu_info;
+    cpu_info = "";
 
     if ( !dev )
     {
-        QFile f( PATH_PROC_CPUINFO );
-        if ( f.open( IO_ReadOnly ) )
-        {
-            QTextStream s( &f );
-            while ( !s.atEnd() )
-            {
-                QString line;
-                line = s.readLine();
-                if ( line.startsWith( "Hardware" ) )
-                {
-                    qDebug( "ODevice() - found '%s'", (const char*) line );
-                    cpu_info = line;
-                    if ( line.contains( "sharp", false ) ) dev = new Internal::Zaurus();
-                    else if ( line.contains( "ipaq", false ) ) dev = new Internal::iPAQ();
-                    else if ( line.contains( "simpad", false ) ) dev = new Internal::SIMpad();
-                    else if ( line.contains( "jornada", false ) ) dev = new Internal::Jornada();
-                    else if ( line.contains( "ramses", false ) ) dev = new Internal::Ramses();
-                    else if ( line.contains( "Tradesquare.NL", false ) ) dev = new Internal::Beagle();
-                    else qWarning( "ODevice() - unknown hardware - using default." );
-                    break;
-                } else if ( line.startsWith( "vendor_id" ) ) {
-                    qDebug( "ODevice() - found '%s'", (const char*) line );
-                    cpu_info = line;
-                    if( line.contains( "genuineintel", false ) ) {
-                      dev = new Internal::GenuineIntel();
-                      break;
-                    }
-                }
-            }
-        }
-        else
-        {
-            qWarning( "ODevice() - can't open '%s' - unknown hardware - using default.", PATH_PROC_CPUINFO );
-        }
-        if ( !dev ) dev = new ODevice();
-        dev->init(cpu_info);
+        dev = new Internal::GenuineIntel();
+        dev->init( cpu_info );
     }
     return dev;
 }
@@ -275,7 +246,6 @@ bool ODevice::suspend()
 */
 bool ODevice::setDisplayStatus( bool on )
 {
-    qDebug( "ODevice::setDisplayStatus( %d ) - please override me.", on );
     return false; // don't do anything for unknown models
 }
 
@@ -287,7 +257,6 @@ bool ODevice::setDisplayStatus( bool on )
 */
 bool ODevice::setDisplayBrightness( int b )
 {
-    qDebug( "ODevice::setDisplayBrightness( %d ) - please override me.", b );
     return false;
 }
 
@@ -302,7 +271,6 @@ bool ODevice::setDisplayBrightness( int b )
  */
 int ODevice::displayBrightnessResolution() const
 {
-    qDebug( "ODevice::displayBrightnessResolution() - please override me." );
     return 16;
 }
 
@@ -313,7 +281,6 @@ int ODevice::displayBrightnessResolution() const
 */
 bool ODevice::setDisplayContrast( int p )
 {
-    qDebug( "ODevice::setDisplayContrast( %d ) - please override me.", p );
     return false;
 }
 
@@ -323,7 +290,6 @@ bool ODevice::setDisplayContrast( int p )
 */
 int ODevice::displayContrastResolution() const
 {
-    qDebug( "ODevice::displayBrightnessResolution() - please override me." );
     return 0;
 }
 

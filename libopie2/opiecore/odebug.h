@@ -435,6 +435,14 @@ inline ondbgstream& perror( ondbgstream & s) { return s; }
  */
 odbgstream odDebug(int area = 0);
 odbgstream odDebug(bool cond, int area = 0);
+
+/* NP1000 debug stream (vendor add - NP1000-era work, cf. xLab odebug.h
+ * "Add by Jimmy / modify by xiangxing @070308"). Returns an odbgstream
+ * prefixed with nm_NP1000DebugInfo; used via the onp1000debug macro. */
+#define nm_NP1000DebugInfo "NP1000DebugInfo: "
+#define onp1000debug Opie::Core::odNp1000Debug() << o_lineinfo << oendl
+odbgstream odNp1000Debug(int area = 0);
+odbgstream odNp1000Debug(bool cond, int area = 0);
 /**
  * Returns a backtrace.
  * @param levels the number of levels (-1 for unlimited) of the backtrace

@@ -51,6 +51,17 @@ class GenuineIntel : public ODevice, public QWSServer::KeyboardFilter
     virtual int displayBrightnessResolution() const;
 
     virtual void playAlarmSound();
+    virtual void playKeySound();
+    virtual void playTouchSound();
+    /* vendor add: NP1000 buzzer hook (virtual - vendor vtable slot 38,
+     * body empty on np1501). play*Sound forward to buzzer(7/6/5). */
+    virtual void buzzer( int snd );
+
+    /* vendor add: NP1000 raw display control via /dev/fb ioctls
+     * (0x468C brightness / 0x468B contrast, 0-255). Called from the
+     * vendor qpe (ServerApplication::reloadNp1000_light). */
+    int setNp1000Brightness( int b );
+    int setNp1000Contrast( int c );
 
     virtual QValueList <OLed> ledList() const;
     virtual QValueList <OLedState> ledStateList( OLed led ) const;
