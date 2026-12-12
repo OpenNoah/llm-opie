@@ -301,27 +301,14 @@ void QPEManager::drawTitle( QWidget *w )
 
 void QPEManager::whatsThisTimeout()
 {
-    if ( !QWhatsThis::inWhatsThisMode() ) {
-	if ( inWhatsThis ) {
-	    if ( whatsThis ) {
-		QWidget *w = whatsThis;
-		whatsThis = 0;
-		drawTitle( w );
-	    }
-	    wtTimer->stop();
-	} else {
-	    QWhatsThis::enterWhatsThisMode( 1, 0 );
-	    helpState = 0;
-	    updateActive();
-	    if ( active ) {
-		whatsThis = active;
-		drawTitle( active );
-		// check periodically to see if we've left whats this mode
-		wtTimer->start( 250 );
-	    }
-	}
-	inWhatsThis = !inWhatsThis;
-    }
+    /* np1501 vendor rewrite (decoded from libqpe @0x7d1f4, 0x94): the whole
+       inWhatsThis/wtTimer/pressTime toggle state machine is REPLACED by an
+       unconditional enter→leave(whatsThisText, cursor pos)→drawTitle(active).
+       leaveWhatsThisMode's pos default arg = QCursor::pos(); drawTitle(active)
+       compiles to the QGuardedPtr deref [[this+40]+40] (object() is inline). */
+    QWhatsThis::enterWhatsThisMode( 1, 0 );
+    QWhatsThis::leaveWhatsThisMode( whatsThisText );
+    drawTitle( active );
 }
 
 //===========================================================================

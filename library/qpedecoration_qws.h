@@ -132,6 +132,10 @@ protected:
     QTimer *wtTimer;
     bool inWhatsThis : 1;
     QGuardedPtr<QWidget> whatsThis;
+    /* np1501 vendor addition (decoded from libqpe QPEManager ctor @0x7d618 /
+       whatsThisTimeout @0x7d1f4): extra QString member at offset 72, passed
+       as the text arg to QWhatsThis::leaveWhatsThisMode(). */
+    QString whatsThisText;
 };
 
 
