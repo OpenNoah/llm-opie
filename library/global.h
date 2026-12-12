@@ -58,6 +58,11 @@ public:
     static void setBuiltinCommands( Command* );
 
     static void execute( const QString &exec, const QString &document=QString::null );
+    // np1501 vendor additions: qcop relays of execute() with vendor-specific
+    // message names (decoded from libqpe; bodies identical to execute()).
+    // NOTE: xxExecute's two-arg message carries a vendor typo: "xxEexecute(...)".
+    static void xxExecute( const QString &exec, const QString &document=QString::null );
+    static void exappExecute( const QString &exec, const QString &document=QString::null );
     static void setDocument( QWidget* receiver, const QString& document );
     static bool terminateBuiltin( const QString& );
     static void terminate( const AppLnk* );

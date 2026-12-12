@@ -971,6 +971,40 @@ void Global::execute( const QString &c, const QString& document )
     return;
 }
 
+/* np1501 vendor additions (decoded from libqpe.so.1.5.0 @0x3e604/@0x3eb4c):
+   byte-for-byte copies of Global::execute()'s body; only the qcop message
+   names differ. xxExecute's two-arg message has a vendor typo ("xxEexecute")
+   which must be preserved for bit-exactness. */
+void Global::xxExecute( const QString &c, const QString& document )
+{
+    // ask the server to do the work
+#if !defined(QT_NO_COP)
+    if ( document.isNull() ) {
+        QCopEnvelope e( "QPE/System", "xxExecute(QString)" );
+        e << c;
+    } else {
+        QCopEnvelope e( "QPE/System", "xxEexecute(QString,QString)" );
+        e << c << document;
+    }
+#endif
+    return;
+}
+
+void Global::exappExecute( const QString &c, const QString& document )
+{
+    // ask the server to do the work
+#if !defined(QT_NO_COP)
+    if ( document.isNull() ) {
+        QCopEnvelope e( "QPE/System", "exappExecute(QString)" );
+        e << c;
+    } else {
+        QCopEnvelope e( "QPE/System", "exappExecute(QString,QString)" );
+        e << c << document;
+    }
+#endif
+    return;
+}
+
 /*!
   Returns the string \a s with the characters '\', '"', and '$' quoted
   by a preceeding '\'.
