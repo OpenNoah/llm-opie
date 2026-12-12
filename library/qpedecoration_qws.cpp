@@ -1395,10 +1395,14 @@ void QPEDecoration::help( QWidget *w )
 void QPEDecoration::windowData( const QWidget *w, WindowDecorationInterface::WindowData &wd ) const
 {
     wd.rect = w->rect();
-    if ( qpeManager->whatsThisWidget() == w )
-        wd.caption = QObject::tr( "What's this..." );
-    else
-	wd.caption = w->caption();
+    /* np1501 vendor (decoded from libqpe.so.1.5.0 @0x7e0a0, 0x198): the
+       whatsThis caption branch is REMOVED — wd.caption = w->caption()
+       unconditionally (QString sret + operator= + temp cleanup). The rest
+       is vanilla: QApplication::palette() is STATIC with default arg 0
+       (a0=sret, a1=NULL), isMaximized() a real call, testWFlags
+       (WStyle_Dialog=0x2000) and activeWidget() (qm->active.d->o) inlined
+       into the flags computation. */
+    wd.caption = w->caption();
     wd.palette = qApp->palette();
     wd.flags = 0;
     wd.flags |= w->isMaximized() ? WindowDecorationInterface::WindowData::Maximized : 0;
