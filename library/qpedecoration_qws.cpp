@@ -36,6 +36,7 @@
 #include "global.h"
 #include "qlibrary.h"
 #include "windowdecorationinterface.h"
+#include "nmtitlebuttonsinterface.h"
 #include <qpe/qlibrary.h>
 #include <qfile.h>
 #include <qsignal.h>
@@ -106,6 +107,9 @@ public:
 		 (inherits("QDialog") && !inherits("QMessageBox")
 		  && !inherits("QWizard") );
     }
+    /* np1501: public state accessor for QPEDecoration::np1000PaintButton's
+       decoded WState_Reserved1 test (vendor read widget_state@56 directly). */
+    uint wstate() const { return getWState(); }
 };
 
 static QImage scaleButton( const QImage &img, int height )
@@ -589,6 +593,30 @@ QRect QPEDecoration::buttonRect(const QWidget *w, Region r)
     return region( w, w->rect(), r ).boundingRect();
 }
 
+/* np1501 vendor local helper (decoded @0x7c6a0 — vendor .text position
+   right after paintWindowIcon). Locates the NMTitleButtonsInterface that
+   the NMQ* classes carry as SECOND base class:
+     NMQWidget     : QWidget(156)     + NMTBI @156
+     NMQDialog     : QDialog(168)     + NMTBI @168
+     NMQMessageBox : QMessageBox(184) + NMTBI @184
+     NMQMainWindow : QMainWindow(160) + NMTBI @160
+   NOTE: the vendor binary's inherits() strings are corrupted .rodata
+   fragments (mid-string pointers into the qcop name table), so the checks
+   always failed there and the helper always returned 0; the real class
+   names are recovered from the base-class offsets. */
+static __attribute__((noinline)) NMTitleButtonsInterface *np1000_titleButtons( const QWidget *w )
+{
+    if ( w->inherits( "NMQWidget" ) )
+        return (NMTitleButtonsInterface *)((char *)w + 156);
+    if ( w->inherits( "NMQDialog" ) )
+        return (NMTitleButtonsInterface *)((char *)w + 168);
+    if ( w->inherits( "NMQMessageBox" ) )
+        return (NMTitleButtonsInterface *)((char *)w + 184);
+    if ( w->inherits( "NMQMainWindow" ) )
+        return (NMTitleButtonsInterface *)((char *)w + 160);
+    return 0;
+}
+
 int QPEDecoration::getTitleHeight( const QWidget *w )
 {
     WindowDecorationInterface::WindowData wd;
@@ -840,6 +868,130 @@ void QPEDecoration::paintButton(QPainter *painter, const QWidget *w,
     wdiface->drawArea( WindowDecorationInterface::Title, painter, &wd );
     wdiface->drawButton( b, painter, &wd, brect.x(), brect.y(), brect.width(), brect.height(), (QWSButton::State)state );
     painter->setClipRegion( oldClip );
+}
+
+/* np1501 vendor addition (decoded from libqpe.so.1.5.0 @0x84118, size-exact
+   0x53c target): paintButton variant for the NP1000 hardware button strip.
+   Structure = paintButton's tail (WindowData/metric/brect/pen/drawArea) but:
+   - switch covers Close/Minimize/Maximize/QPERegion::Help + ExtraA..ExtraO
+     + ExtraOK (106-entry jump table on type-11),
+   - NO setClipRegion flicker reduction (oldClip saved+destroyed only),
+   - drawButton y = titleHeight + brect.y(), w/h get +1,
+   - for ExtraA..ExtraO buttons it delegates to the embedded
+     NMTitleButtonsInterface::drawButton (dead in the vendor binary: its
+     finder helper's inherits() strings are corrupted -> nm always 0),
+   - the ExtraOK/nm==0 path contains two vendor artifacts reproduced here:
+     (1) a widget_state test whose mask register holds a stale value
+         (lui v1,0x1 = WState_Reserved1 materialization parked on the other
+         branch), (2) an uninitialized width argument on the NMTBI path. */
+void QPEDecoration::np1000PaintButton( QPainter *painter, const QWidget *w,
+                                       QWSDecoration::Region type, int state )
+{
+    NMTitleButtonsInterface *nm = np1000_titleButtons( w );
+    WindowDecorationInterface::Button b;
+    switch ( (int)type ) {
+    case Close:
+        b = WindowDecorationInterface::Close;
+        break;
+    case Minimize:
+        b = WindowDecorationInterface::Minimize;
+        break;
+    case Maximize:
+        b = WindowDecorationInterface::Maximize;
+        break;
+    case Help:
+        b = WindowDecorationInterface::Help;
+        break;
+    case ExtraA: b = WindowDecorationInterface::ExtraA; break;
+    case ExtraB: b = WindowDecorationInterface::ExtraB; break;
+    case ExtraC: b = WindowDecorationInterface::ExtraC; break;
+    case ExtraD: b = WindowDecorationInterface::ExtraD; break;
+    case ExtraE: b = WindowDecorationInterface::ExtraE; break;
+    case ExtraF: b = WindowDecorationInterface::ExtraF; break;
+    case ExtraG: b = WindowDecorationInterface::ExtraG; break;
+    case ExtraH: b = WindowDecorationInterface::ExtraH; break;
+    case ExtraI: b = WindowDecorationInterface::ExtraI; break;
+    case ExtraJ: b = WindowDecorationInterface::ExtraJ; break;
+    case ExtraK: b = WindowDecorationInterface::ExtraK; break;
+    case ExtraL: b = WindowDecorationInterface::ExtraL; break;
+    case ExtraM: b = WindowDecorationInterface::ExtraM; break;
+    case ExtraN: b = WindowDecorationInterface::ExtraN; break;
+    case ExtraO: b = WindowDecorationInterface::ExtraO; break;
+    case ExtraOK:
+        /* vendor calls the finder helper a SECOND time here (its entry call
+           result feeds the later drawButton branch; this one feeds only the
+           ExtraOK decision) — two call sites, reproduced. */
+        if ( np1000_titleButtons( w ) ) {
+            if ( !helpExists() )
+                return;
+            b = WindowDecorationInterface::Help;
+        } else {
+            /* vendor: this store lands in the bnez delay slot (executes on
+               BOTH arms — the goto path gets b=OK too, not garbage). */
+            b = WindowDecorationInterface::OK;
+            if ( ((DecorHackWidget *)w)->wstate() & Qt::WState_Reserved1 )
+                goto np1000Draw;
+            if ( w->inherits( "QDialog" ) && !w->inherits( "QMessageBox" )
+                 && !w->inherits( "QWizard" ) )
+                b = WindowDecorationInterface::OK;
+            else {
+                if ( !helpExists() )
+                    return;
+                b = WindowDecorationInterface::Help;
+            }
+        }
+        break;
+    default:
+        return;
+    }
+np1000Draw:
+    WindowDecorationInterface::WindowData wd;
+    windowData( w, wd );
+
+    int titleHeight = wdiface->metric(WindowDecorationInterface::TitleHeight,&wd);
+    QRect brect = region( w, w->rect(), type ).boundingRect();
+
+    const QColorGroup &cg = w->palette().active();
+    if ( wd.flags & WindowDecorationInterface::WindowData::Active )
+        painter->setPen( cg.color(QColorGroup::HighlightedText) );
+    else
+        painter->setPen( cg.color(QColorGroup::Text) );
+
+    QRegion oldClip = painter->clipRegion();
+    wdiface->drawArea( WindowDecorationInterface::Title, painter, &wd );
+    if ( nm && b >= WindowDecorationInterface::ExtraA
+         && b < WindowDecorationInterface::Maximize ) {
+        /* vendor artifact: the width argument evaluates to nm+1 (an
+           uninitialized variable in the vendor source landed in the register
+           holding nm; dead path — the vendor helper always returned 0).
+           Reproduced deterministically; an uninitialized local here instead
+           poisons the whole argument list in gcc 4.1.2.
+           NOTE: gcc 4.1.2 CSEs this arm's brect.height() subu with call-A's
+           and sinks it BELOW the branch (producer not dominating this arm —
+           a live-range bug), leaving the function 2 bytes (1 h-store setup
+           pair) smaller than the vendor's. Function has no callers anywhere
+           (dead export) and the arm is unreachable in the vendor binary, so
+           the residual is cosmetic. asm barriers do not defeat the CSE. */
+        nm->drawButton( wdiface, b, painter, &wd, brect.x(),
+                        titleHeight + brect.y(), (int)nm + 1,
+                        brect.height(), (QWSButton::State)state );
+    } else {
+        /* np1000 special Close: when the widget's qt_vendor_reserved low
+           byte (QWidget@48) is set, the Close button is drawn with button
+           id 20 instead of WDI::Close(1). The vendor's `li s3,20` lives in
+           the delay slot of the branch to the shared drawButton call —
+           reproduced with the if/else-goto form below. */
+        if ( b == WindowDecorationInterface::Close ) {
+            if ( ((const unsigned char *)w)[48] )
+                b = (WindowDecorationInterface::Button)20;
+            else
+                goto np1000DrawButton;
+        }
+      np1000DrawButton:
+        wdiface->drawButton( b, painter, &wd, brect.x(),
+                             titleHeight + brect.y(), brect.width(),
+                             brect.height(), (QWSButton::State)state );
+    }
 }
 
 //#define QPE_DONT_SHOW_TITLEBAR

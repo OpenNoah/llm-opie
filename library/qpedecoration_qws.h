@@ -54,6 +54,11 @@ public:
     void maximize( QWidget * );
     void minimize( QWidget * );
     virtual QPopupMenu *menu( const QWidget *, const QPoint & );
+    /* np1501 vendor addition (decoded from libqpe @0x84118, size-exact 0x53c
+       target): paintButton variant for the NP1000 hardware button strip.
+       Vendor vtable appends it BEFORE help (declaration order) and
+       paintWindowIcon after help. */
+    virtual void np1000PaintButton( QPainter *painter, const QWidget *w, QWSDecoration::Region type, int state );
     virtual void help( QWidget * );
 
     /* np1501/xLab vendor extension (xLab qpedecoration_qws.h): extra region

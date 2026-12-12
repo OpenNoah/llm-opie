@@ -47,13 +47,21 @@ struct WindowDecorationInterface : public QUnknownInterface
 	Q_UINT32 reserved;
     };
 
-    enum Metric { TitleHeight, LeftBorder, RightBorder, TopBorder, BottomBorder, OKWidth, CloseWidth, HelpWidth, MaximizeWidth, CornerGrabSize };
+    /* np1501 vendor extension (xLab windowdecorationinterface.h; confirmed by
+       vendor libqpe: WDI::metric jumps on sltiu-26, WDI::drawButton on
+       sltiu-20). MinimizeWidth INSERTED before CornerGrabSize (9->10!). */
+    enum Metric { TitleHeight, LeftBorder, RightBorder, TopBorder, BottomBorder, OKWidth, CloseWidth, HelpWidth, MaximizeWidth, MinimizeWidth, CornerGrabSize ,
+		ExtraAWidth, ExtraBWidth, ExtraCWidth,ExtraDWidth,ExtraEWidth,ExtraFWidth,
+		ExtraGWidth, ExtraHWidth, ExtraIWidth,ExtraJWidth,ExtraKWidth,ExtraLWidth,
+		ExtraMWidth, ExtraNWidth, ExtraOWidth};
     virtual int metric( Metric m, const WindowData * ) const;
 
     enum Area { Border, Title, TitleText };
     virtual void drawArea( Area a, QPainter *, const WindowData * ) const;
 
-    enum Button { OK, Close, Help, Maximize };
+    /* np1501 vendor: Maximize moved from 3 to the END (19); Minimize=3,
+       ExtraA..ExtraO = 4..18 (hardware button strip). */
+    enum Button { OK, Close, Help, Minimize,/*Maximize,*/ ExtraA, ExtraB, ExtraC,ExtraD,ExtraE,ExtraF,ExtraG,ExtraH,ExtraI,ExtraJ,ExtraK,ExtraL,ExtraM,ExtraN,ExtraO,Maximize};
     virtual void drawButton( Button b, QPainter *, const WindowData *, int x, int y, int w, int h, QWSButton::State ) const;
 
     virtual QRegion mask( const WindowData * ) const;

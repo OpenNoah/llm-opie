@@ -100,6 +100,11 @@ public:
     static int Np1000_getSdSize(double& total, double& freeSize);
     static int Np1000_getSdSize(QString& total, QString& freeSize);
 
+    // noahmobile NP1000 screensaver extension (vendor; imported by bin/qpe)
+    static int Np1000_restartScreenSaver();
+    static void setDefaultBlueStormStyle();
+    static void setFileTypeToApp( const QStringList& fileTypes, const QString& app, bool b );
+
     static void writeHWClock();
 
     static QString shellQuote(const QString& s);

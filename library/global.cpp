@@ -723,6 +723,176 @@ int Global::Np1000_getSdSize(QString& total, QString& freeSize)
     return r;
 }
 
+/* noahmobile NP1000 vendor addition (decoded from libqpe.so.1.5.0):
+   Np1000_getDiskSize is a FREE function (xLab's global.h declares a
+   Global member of the same name, but the vendor np1501 symbol is
+   _Z18Np1000_getDiskSizeR7QStringS0_S0_S0_ — no Global:: mangling).
+   No vendor binary imports it (dead export), but it is reproduced for
+   completeness.
+
+   The vendor's local static helper (@0x41a50, no dynsym entry) converts
+   one disk's block counts to KB with a peculiar, fully preserved
+   arithmetic:
+
+       k = blkSize / 1024            (truncating idiom: bltz -> +1023, sra)
+       d = 1024 / blkSize            (checked div; traps on blkSize == 0)
+       if (k == 0) { if (d != 0) k = 1; else d = 1; }   // k stays 0 if d==0
+       else if (d == 0) d = 1;
+       total = k * totalBlks / d     (32x32 mult + checked div)
+       avail = k * availBlks / d
+       used  = total - avail         (total RELOADED from memory)
+
+   For power-of-two blkSize this equals totalBlks*blkSize/1024; the
+   k/d clamps repair the truncations (k==0 when blkSize<1024, d==0 when
+   blkSize>1024). The (k==0 && d==0) arm is unreachable (k==0 needs
+   |blkSize|<1024, d==0 needs |blkSize|>1024) but is emitted verbatim.
+   FileSystem has no vtable: fsdisk@0 fspath@4 humanname@8 blkSize@12
+   totalBlks@16 availBlks@20 — the helper loads the members directly.
+
+   getDiskSize itself: StorageInfo si; si.update(); six helper calls
+   (mtdblock0..4 + ssfdc1); three "%1".arg(x/1024, 0, 'f', 2) results
+   (x/1024 again the truncating idiom) assigned to params 2/3/4; param 1
+   is NEVER written (a0 dies unsave'd in the prologue); always returns 1.
+   Aggregates: q2 = sum(total, mtd0..3); q3 = total(mtd4)+total(ssfdc1);
+   q4 = avail(mtd4)+avail(ssfdc1). The helper's bool result is discarded
+   at every call site (stored then dropped). */
+
+static bool np1000_diskSizeOf(StorageInfo& si, const char* disk,
+                              int& total, int& avail, int& used)
+{
+    const FileSystem* fs = si.fileSystemOf_disk(disk);
+    if (!fs) {
+        total = 0;
+        avail = 0;
+        used = 0;
+        return false;
+    }
+    long blk = fs->blockSize();
+    long k = blk / 1024;
+    long d = 1024 / blk;
+    if (k == 0) {
+        if (d != 0)
+            k = 1;
+        else
+            d = 1;
+    } else if (d == 0) {
+        d = 1;
+    }
+    total = k * fs->totalBlocks() / d;
+    avail = k * fs->availBlocks() / d;
+    used = total - avail;
+    return true;
+}
+
+int Np1000_getDiskSize(QString& q1, QString& q2, QString& q3, QString& q4)
+{
+    StorageInfo si;
+    si.update();
+    int t0, a0, u0;
+    int t1, a1, u1;
+    int t2, a2, u2;
+    int t3, a3, u3;
+    int t4, a4, u4;
+    int t5, a5, u5;
+    np1000_diskSizeOf(si, "/dev/mtdblock0", t0, a0, u0);
+    np1000_diskSizeOf(si, "/dev/mtdblock1", t1, a1, u1);
+    np1000_diskSizeOf(si, "/dev/mtdblock2", t2, a2, u2);
+    np1000_diskSizeOf(si, "/dev/mtdblock3", t3, a3, u3);
+    np1000_diskSizeOf(si, "/dev/mtdblock4", t4, a4, u4);
+    np1000_diskSizeOf(si, "/dev/ssfdc1", t5, a5, u5);
+    q2 = QString("%1").arg((t0 + t1 + t2 + t3) / 1024, 0, 'f', 2);
+    q3 = QString("%1").arg((t4 + t5) / 1024, 0, 'f', 2);
+    q4 = QString("%1").arg((a4 + a5) / 1024, 0, 'f', 2);
+    return 1;
+}
+
+/* noahmobile NP1000 vendor addition (decoded from libqpe.so.1.5.0 @0x40ddc;
+   imported by bin/qpe): re-reads the screensaver intervals from the "apm"
+   user config, group [Battery], and reprograms QWSServer.
+   Vendor quirks preserved verbatim:
+   - readNumEntry("Suspend", 0)'s result is DISCARDED.
+   - The ms[0]/ms[2] stores land in branch DELAY SLOTS in the vendor binary
+     (unconditional — reading the raw code as straight-line misses this).
+   - eventBlockLevel passed explicitly as 0; dim==0 && lightoff==0 uses the
+     single-interval setter with 0. Always returns 1. */
+int Global::Np1000_restartScreenSaver()
+{
+    Config cfg( "apm", Config::User );
+    cfg.setGroup( "Battery" );
+    int dim = cfg.readNumEntry( "Dim", 600 );
+    int lightoff = cfg.readNumEntry( "LightOff", 150 );
+    cfg.readNumEntry( "Suspend", 0 );    // vendor: result unused
+
+    int ms[3];
+    int i0 = lightoff * 1000;
+    if ( i0 < 100 )
+        i0 = 100;
+    int i1 = dim * 1000;
+    if ( i1 < 100 )
+        i1 = 100;
+    /* NOTE: the vendor binary is 4 bytes smaller here — its gcc filled the
+       i1-clamp branch's delay slot with the ms[0] store; ours emits a nop.
+       Pure scheduler artifact (semantics identical); source order kept
+       natural. Revisit with asm surgery in the convergence phase if needed. */
+    ms[0] = i0;
+    ms[1] = i1;
+    ms[2] = 0;
+    if ( dim == 0 && lightoff == 0 )
+        QWSServer::setScreenSaverInterval( 0 );
+    else
+        QWSServer::setScreenSaverIntervals( ms, 0 );
+    return 1;
+}
+
+/* noahmobile vendor addition (decoded from libqpe.so.1.5.0 @0x3ed6c, target
+   size-exact 0x580): writes the BlueStorm theme defaults into the [Appearance]
+   group of the user qpe config.
+   NOTE: the vendor binary's 8th writeEntry key reference is corrupted — it
+   points 8 bytes early into "DesktopTabGreenValue" (yielding "alue"); the
+   intended key "DesktopTabBlueValue" exists 8 bytes later and is used here.
+   Same .rodata corruption family as the NMTBI helper's inherits() strings. */
+void Global::setDefaultBlueStormStyle()
+{
+    Config cfg( "qpe", Config::User );
+    cfg.setGroup( "Appearance" );
+    cfg.writeEntry( "Decoration", "libbluestorm.so" );
+    cfg.writeEntry( "LeftHand", false );
+    cfg.writeEntry( "Style", "libtheme.so" );
+    cfg.writeEntry( "rotatedir", 0 );
+    cfg.writeEntry( "TimeForeColor", "FFFFFF" );
+    cfg.writeEntry( "DesktopTabRedValue", 255 );
+    cfg.writeEntry( "DesktopTabGreenValue", 255 );
+    cfg.writeEntry( "DesktopTabBlueValue", 255 );
+}
+
+/* noahmobile vendor addition (decoded from libqpe.so.1.5.0 @0x421c0, target
+   size 0x6d4): rewrites the [MineType] group (vendor typo preserved!) of the
+   "Resourcemanager" user config for a list of file types.
+   VENDOR BUG reproduced faithfully: `tp` is UNINITIALIZED and assigned only
+   in the b-branch; the else branch dereferences it (stale register — the
+   vendor binary passes the stale s1 to readEntryDirect AND to the second
+   lower()). The b==0 path is therefore garbage in the vendor binary too.
+   Loop = QStringList::Iterator (begin()/end() DETACH per Qt2 — end() in the
+   loop condition re-runs the detach check every iteration, exactly as the
+   vendor code does). */
+void Global::setFileTypeToApp( const QStringList& fileTypes, const QString& app, bool b )
+{
+    Config cfg( "Resourcemanager", Config::User );
+    cfg.setGroup( "MineType" );
+    QStringList types = fileTypes;
+    for ( QStringList::Iterator it = types.begin(); it != types.end(); ++it ) {
+        QString* tp;
+        if ( b ) {
+            tp = &(*it);
+            cfg.writeEntry( tp->lower(), app );
+        } else {
+            QString existing = cfg.readEntryDirect( *tp, QString::null );
+            if ( !existing.isNull() && !existing.isEmpty() )
+                cfg.writeEntry( tp->lower(), app );
+        }
+    }
+}
+
 /*!
   Explicitly hide the current input method.
 
