@@ -44,6 +44,10 @@ public:
     virtual ~QPEDecoration();
 
     virtual QRegion region(const QWidget *, const QRect &rect, Region);
+    /* np1501 vendor override (decoded from libqpe @0x7cef4, size-exact 0xb8):
+       base QWSDecoration::buttonRect was added to the vendor Qt vtable;
+       QPEDecoration computes it via region() over the widget contents rect. */
+    virtual QRect buttonRect(const QWidget *, Region);
     virtual void paint(QPainter *, const QWidget *);
     virtual void paintButton(QPainter *, const QWidget *, Region, int state);
 
@@ -52,7 +56,20 @@ public:
     virtual QPopupMenu *menu( const QWidget *, const QPoint & );
     virtual void help( QWidget * );
 
-    enum QPERegion { Help=LastRegion+1 };
+    /* np1501/xLab vendor extension (xLab qpedecoration_qws.h): extra region
+       ids for the hardware button strip; UserDefined=100 lives in the vendor
+       Qt's QWSDecoration::Region enum. */
+    enum QPERegion { Help=LastRegion+1 ,ExtraA=UserDefined+1,
+			ExtraB=UserDefined+2, ExtraC=UserDefined+3,
+			ExtraD=UserDefined+4, ExtraE=UserDefined+5,
+			ExtraF=UserDefined+6, ExtraG=UserDefined+7,
+			ExtraH=UserDefined+8, ExtraI=UserDefined+9,
+			ExtraJ=UserDefined+10, ExtraK=UserDefined+11,
+			ExtraL=UserDefined+12, ExtraM=UserDefined+13,
+			ExtraN=UserDefined+14, ExtraO=UserDefined+15,
+			ExtraMin=ExtraA, ExtraMax=ExtraO,
+			ExtraOK=ExtraMax+1
+		};
     void buttonClicked( QPERegion r );
 
 protected:
@@ -62,6 +79,10 @@ protected:
     virtual const char **minimizePixmap();
     virtual const char **maximizePixmap();
     virtual const char **normalizePixmap();
+    /* np1501/xLab vendor addition (xLab header line 76; np1501 binary @0x7c698
+       is an EMPTY 0x8 stub). Virtual — vendor vtable appends it last, after
+       np1000PaintButton and help. */
+    virtual void paintWindowIcon(QPainter *painter, const QWidget *w, int titleHeight);
 
 private:
     void windowData( const QWidget *w, WindowDecorationInterface::WindowData &wd ) const;

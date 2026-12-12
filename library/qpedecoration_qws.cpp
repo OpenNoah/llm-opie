@@ -574,6 +574,21 @@ const char **QPEDecoration::normalizePixmap()
     return (const char **)0;
 }
 
+/* np1501 vendor addition (decoded from libqpe.so.1.5.0 @0x7c698): EMPTY stub,
+   size-exact 0x8 (jr ra; nop). Declared virtual (xLab header); the vendor
+   never filled it in. */
+void QPEDecoration::paintWindowIcon(QPainter*, const QWidget*, int)
+{
+}
+
+/* np1501 vendor override (decoded from libqpe.so.1.5.0 @0x7cef4, size-exact
+   0xb8): region() over the widget's contents rect (w->rect() ==
+   QRect(0,0,crect.width(),crect.height())), then boundingRect(). */
+QRect QPEDecoration::buttonRect(const QWidget *w, Region r)
+{
+    return region( w, w->rect(), r ).boundingRect();
+}
+
 int QPEDecoration::getTitleHeight( const QWidget *w )
 {
     WindowDecorationInterface::WindowData wd;
