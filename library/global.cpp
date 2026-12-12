@@ -1292,12 +1292,20 @@ QStringList Global::languageList()
 QStringList Global::helpPath()
 {
     QString qpeDir = QPEApplication::qpeDir();
+    /* np1501 vendor (decoded from libqpe.so.1.5.0 @0x474d8, 0x19a8):
+       exappDir() is fetched up-front and EVERY language entry is
+       appended twice — once under qpeDir (vanilla), once under
+       exappDir (vendor addition; the exappDir-based external apps
+       carry their own help trees). */
+    QString exappDir = QPEApplication::exappDir();
     QStringList path;
     QStringList langs = Global::languageList();
     for (QStringList::ConstIterator it = langs.fromLast(); it!=langs.end(); --it) {
     QString lang = *it;
-    if ( !lang.isEmpty() )
+    if ( !lang.isEmpty() ) {
         path += qpeDir + "/help/" + lang + "/html";
+        path += exappDir + "/help/" + lang + "/html";
+    }
     }
     path += qpeDir + "/pics";
     path += qpeDir + "/help/html";
