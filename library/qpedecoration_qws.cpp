@@ -1373,10 +1373,23 @@ void QPEDecoration::help( QWidget *w )
     if ( helpExists() ) {
 	QString hf = helpFile;
 	QString localHelpFile = QString(qApp->argv()[0]) + "-" + w->name() + ".html";
+	/* np1501 vendor (decoded from libqpe.so.1.5.0 @0x80c90, 0xde4):
+	   a second candidate help file — the BARE widget name + ".html"
+	   (no app-name prefix, no '-') — is checked as a fallback inside
+	   the helpPath loop (second QFile::exists per iteration; hit →
+	   hf = localHelpFile2 + break). Built right after localHelpFile:
+	   QString(w->name()) ctor + operator+(QString,const char*)
+	   (copy + fromLatin1(".html") + +=), temps freed before the
+	   helpPath() call. */
+	QString localHelpFile2 = QString(w->name()) + ".html";
 	QStringList helpPath = Global::helpPath();
 	for (QStringList::ConstIterator it=helpPath.begin(); it!=helpPath.end(); ++it) {
 	    if ( QFile::exists( *it + "/" + localHelpFile ) ) {
 		hf = localHelpFile;
+		break;
+	    }
+	    if ( QFile::exists( *it + "/" + localHelpFile2 ) ) {
+		hf = localHelpFile2;
 		break;
 	    }
 	}
