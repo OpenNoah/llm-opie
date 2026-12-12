@@ -22,6 +22,7 @@
 
 #include <qstringlist.h>
 #include <qguardedptr.h>
+#include <qpixmap.h>
 class QDawg;
 class QLabel;
 class QWidget;
@@ -70,6 +71,29 @@ public:
     static QWidget *restart( bool = FALSE );
     static void hideInputMethod();
     static void showInputMethod();
+
+    // noahmobile NP1000 extensions (vendor)
+    static void OpenLEDLight_Cycle(int);
+    static void OpenLEDLight_One(int);
+    static void CloseLEDLight();
+    static int Np1000_getDeviceInfo(QString& model, QString& version,
+                                    QString& revision, QString& serial);
+    static int Np1000_version_check();
+    static void showInputMethodNew();
+    static void setInputMethods(ushort m);
+
+    // noahmobile NP1000 desktop-background extensions (vendor)
+    static int getDesktopMode();
+    static int getDesktopBackgroupMode();
+    static QPixmap getDesktopBackgroupPixmap();
+    static int setDesktopBackgroupPixmap(const QPixmap& pm);
+    static void setDesktopBackgroupMode(int mode);
+
+    // noahmobile NP1000 disk-size extensions (vendor)
+    static int Np1000_getUsrDiskSize(double& total, double& freeSize);
+    static int Np1000_getUsrDiskSize(QString& total, QString& freeSize);
+    static int Np1000_getSdSize(double& total, double& freeSize);
+    static int Np1000_getSdSize(QString& total, QString& freeSize);
 
     static void writeHWClock();
 

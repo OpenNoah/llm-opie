@@ -41,7 +41,6 @@
 #include <qtextstream.h>
 #include <qpalette.h>
 #include <qbuffer.h>
-#include <qptrdict.h>
 #include <qregexp.h>
 #include <qdir.h>
 #include <qlabel.h>
@@ -70,6 +69,7 @@
 #include "lightstyle.h"
 
 #include <qpe/qlibrary.h>
+#include <qptrdict.h> // vendor NP1000 input-method dict
 #endif
 #include "global.h"
 #include "resource.h"
@@ -1254,6 +1254,32 @@ QString QPEApplication::documentDir()
         return QString( base ) + "/Documents";
 
     return QString( "../Documents" );
+}
+
+/*
+  noahmobile NP1000 extensions (vendor): the external-application
+  directory below qpeDir(), and the per-widget input-method flag map
+  (QPtrDict<void>: QWidget* -> method bits stored as the dict item).
+*/
+QString QPEApplication::exappDir()
+{
+    return qpeDir() + QString::fromLatin1("/extendapps/program/");
+}
+
+static QPtrDict<void>* s_inputMethods = 0;
+
+ushort QPEApplication::inputMethods(QWidget* w)
+{
+    if (!s_inputMethods || !w)
+        return 0;
+    return (ushort)((uint)s_inputMethods->find(w) & 0xffff);
+}
+
+void QPEApplication::setInputMethods(QWidget* w, ushort m)
+{
+    if (!s_inputMethods)
+        s_inputMethods = new QPtrDict<void>(17);
+    s_inputMethods->insert(w, (const void*)(uint)m);
 }
 
 static int deforient = -1;

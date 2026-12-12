@@ -86,6 +86,10 @@ public:
 
     static QString qpeDir();
     static QString documentDir();
+    // noahmobile NP1000 extensions (vendor)
+    static QString exappDir();
+    static ushort inputMethods(QWidget* w);
+    static void setInputMethods(QWidget* w, ushort m);
     void applyStyle();
     void reset();
     static int defaultRotation();

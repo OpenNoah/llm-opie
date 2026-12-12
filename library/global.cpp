@@ -18,6 +18,10 @@
 **
 **********************************************************************/
 #define QTOPIA_INTERNAL_LANGLIST
+// vendor NP1000 code reaches into QPixmap::data (protected); relax access
+// for this TU only (layout/codegen unchanged).
+#define private public
+#define protected public
 #include <qpe/qpedebug.h>
 #include <qpe/global.h>
 #include <qpe/qdawg.h>
@@ -26,6 +30,7 @@
 #include <qpe/storage.h>
 #include <qpe/applnk.h>
 #include <qpe/qcopenvelope_qws.h>
+#include <qdatastream.h> // vendor NP1000 setInputMethods
 #include <qpe/config.h>
 
 #include <qlabel.h>
@@ -424,6 +429,298 @@ void Global::showInputMethod()
 #if !defined(QT_NO_COP)
     QCopChannel::send( "QPE/TaskBar", "showInputMethod()" );
 #endif
+}
+
+/*
+  noahmobile NP1000 extensions (vendor) — LED control was stubbed out
+  on the np1500/1501 hardware (empty 8-byte functions in the vendor lib).
+*/
+void Global::OpenLEDLight_Cycle(int)
+{
+}
+
+void Global::OpenLEDLight_One(int)
+{
+}
+
+void Global::CloseLEDLight()
+{
+}
+
+/*
+  Fixed NP1000 device info (about box): model, version, revision, serial.
+  Always reports success (1).
+*/
+int Global::Np1000_getDeviceInfo(QString& model, QString& version,
+                                 QString& revision, QString& serial)
+{
+    model = "NP1000";
+    version = "V1.00";
+    revision = "V1.00";
+    serial = "S/N 12345678-12345678";
+    return 1;
+}
+
+/*
+  Scans /proc/devices for the "ssfdc" driver: returns 1 when the driver
+  is absent (older kernel), 0 when present or when /proc/devices cannot
+  be opened.
+*/
+int Global::Np1000_version_check()
+{
+    FILE* f = fopen("/proc/devices", "r");
+    if (!f)
+        return 0;
+    static char buf[250];
+    while (fgets(buf, sizeof(buf), f)) {
+        if (strstr(buf, "ssfdc")) {
+            fclose(f);
+            return 0;
+        }
+    }
+    fclose(f);
+    return 1;
+}
+
+/*
+  NP1000 input methods: the "always on" taskbar input-method variant
+  (the plain showInputMethod() toggles; this one forces the IME strip
+  permanently visible).
+*/
+void Global::showInputMethodNew()
+{
+#if !defined(QT_NO_COP)
+    QCopChannel::send( "QPE/TaskBar", "showInputMethodAlwaysOn()" );
+#endif
+}
+
+/*
+  Broadcast the NP1000 input-method flags: (short)m serialized into a
+  QByteArray via QDataStream(IO_WriteOnly), sent to QPE/IME as
+  "setInputMethods(unsigned short)".
+*/
+void Global::setInputMethods(ushort m)
+{
+    QByteArray data;
+    QDataStream ds(data, IO_WriteOnly);
+    ds << (short)m;
+#if !defined(QT_NO_COP)
+    QCopChannel::send( "QPE/IME", "setInputMethods(unsigned short)", data );
+#endif
+}
+
+/*
+  noahmobile NP1000 desktop-background extensions (vendor).
+
+  getDesktopMode()/getDesktopBackgroupMode() are byte-identical in the
+  vendor build: both read Appearance/DesktopTheme from the "qpe" user
+  config (default -1).
+
+  The background pixmap lives in [DeskTopBackground] of the same config:
+  NoBackGroundImage (bool) + ImagePath (string). setDesktopBackgroupPixmap()
+  always saves to qpeDir()+"pics/np1000/defaultbackgroundpixmap.jpg" (jpg
+  format = ""), records that path, and clears the no-background flag; a
+  null/zero-width pixmap instead sets NoBackGroundImage=TRUE and returns 1.
+  Note: the vendor build binds the CONST readBoolEntry/readEntryDirect
+  overloads here (ours bind non-const — same call shape, same behavior
+  for reads).
+*/
+int Global::getDesktopMode()
+{
+    Config cfg("qpe", Config::User);
+    cfg.setGroup("Appearance");
+    return cfg.readNumEntry("DesktopTheme", -1);
+}
+
+int Global::getDesktopBackgroupMode()
+{
+    Config cfg("qpe", Config::User);
+    cfg.setGroup("Appearance");
+    return cfg.readNumEntry("DesktopTheme", -1);
+}
+
+QPixmap Global::getDesktopBackgroupPixmap()
+{
+    Config cfg("qpe", Config::User);
+    cfg.setGroup("DeskTopBackground");
+    if (cfg.readBoolEntry("NoBackGroundImage", FALSE))
+        return QPixmap(0);
+    QString path = cfg.readEntryDirect("ImagePath");
+    return QPixmap(path);
+}
+
+int Global::setDesktopBackgroupPixmap(const QPixmap& pm)
+{
+    Config cfg("qpe", Config::User);
+    cfg.setGroup("DeskTopBackground");
+    if (!pm.data || !pm.data->w) {
+        cfg.writeEntry("NoBackGroundImage", TRUE);
+        return 1;
+    }
+    QString path = qpeDir() + "pics/np1000/defaultbackgroundpixmap.jpg";
+    cfg.writeEntry("NoBackGroundImage", FALSE);
+    cfg.writeEntry("ImagePath", path);
+    return pm.save(path, "");
+}
+
+void Global::setDesktopBackgroupMode(int mode)
+{
+    Config cfg("qpe", Config::User);
+    cfg.setGroup("DeskTopBackground");
+    cfg.writeEntry("LayoutMode", mode);
+}
+
+/*
+  noahmobile NP1000 disk-size extensions (vendor).
+
+  mmc_fat_check: the vendor build exports this as a NO-ARG symbol
+  (Np1000_mmc_fat_checkEv) while the body writes the result QString
+  through the caller's a0 — a vendor toolchain/header mismatch. We
+  reproduce the exact vendor symbol with an asm label.
+
+  It parses /proc/partitions (lines 9..14) for mmcblk0/p1..p5 block
+  counts, then picks the SD disk: first partition with >= 2 blocks
+  (a 1-block partition falls through to mmcblk0p5 if present); with no
+  partition at all it reports "/dev/mmcblk0".
+
+  getUsrDiskSize: the "/dev/ssfdc1" user disk via StorageInfo.
+  getSdSize: the mmc disk found by mmc_fat_check.
+  Both return 1 and set total/freeSize in bytes; the QString overloads
+  reformat MB values ("%1".arg(x/1048576.0, 0, 'f', 2)) around the
+  double version's result.
+*/
+
+struct Np1000MmcParts {
+    int mmcblk0;
+    int p1;
+    int p2;
+    int p3;
+    int p4;
+    int p5;
+};
+
+static Np1000MmcParts s_mmcParts;
+
+void np1000_mmc_fat_check(QString& disk)
+    asm("_ZN6Global20Np1000_mmc_fat_checkEv");
+
+void np1000_mmc_fat_check(QString& disk)
+{
+    char line[250];
+    char name[100];
+    int major = 0;
+    int minor, blocks;
+    int n = 0;
+    memset(line, 0, sizeof(line));
+    memset(name, 0, sizeof(name));
+    FILE* f = fopen("/proc/partitions", "r");
+    if (f) {
+        for (;;) {
+            if (!fgets(line, sizeof(line), f))
+                break;
+            n++;
+        check_line:
+            if ((unsigned)(n - 1) < 8)
+                continue;
+            if (n >= 15)
+                break;
+            if (sscanf(line, " %d %d %d %[^\n ]",
+                       &major, &minor, &blocks, name) != 4)
+                continue;
+            if (strcmp(name, "mmcblk0") == 0) {
+                s_mmcParts.mmcblk0 = blocks;
+                if (fgets(line, sizeof(line), f)) {
+                    n--;
+                    goto check_line;
+                }
+                break;
+            }
+            if (strncmp(name, "mmcblk0", 7) == 0) {
+                if (strcmp(name, "mmcblk0p1") == 0)
+                    s_mmcParts.p1 = blocks;
+                else if (strcmp(name, "mmcblk0p2") == 0)
+                    s_mmcParts.p2 = blocks;
+                else if (strcmp(name, "mmcblk0p3") == 0)
+                    s_mmcParts.p3 = blocks;
+                else if (strcmp(name, "mmcblk0p4") == 0)
+                    s_mmcParts.p4 = blocks;
+                else if (strcmp(name, "mmcblk0p5") == 0)
+                    s_mmcParts.p5 = blocks;
+            }
+        }
+        fclose(f);
+    }
+    if (s_mmcParts.p1 != 0) {
+        if (s_mmcParts.p1 >= 2)
+            disk = "/dev/mmcblk0p1";
+        else if (s_mmcParts.p5 != 0)
+            disk = "/dev/mmcblk0p5";
+    } else if (s_mmcParts.p2 != 0) {
+        if (s_mmcParts.p2 >= 2)
+            disk = "/dev/mmcblk0p2";
+        else if (s_mmcParts.p5 != 0)
+            disk = "/dev/mmcblk0p5";
+    } else if (s_mmcParts.p3 != 0) {
+        if (s_mmcParts.p3 >= 2)
+            disk = "/dev/mmcblk0p3";
+        else if (s_mmcParts.p5 != 0)
+            disk = "/dev/mmcblk0p5";
+    } else if (s_mmcParts.p4 != 0) {
+        if (s_mmcParts.p4 >= 2)
+            disk = "/dev/mmcblk0p4";
+        else if (s_mmcParts.p5 != 0)
+            disk = "/dev/mmcblk0p5";
+    } else {
+        disk = "/dev/mmcblk0";
+    }
+}
+
+int Global::Np1000_getUsrDiskSize(double& total, double& freeSize)
+{
+    StorageInfo si;
+    si.update();
+    const FileSystem* fs = si.fileSystemOf_disk("/dev/ssfdc1");
+    if (fs) {
+        total = (double)fs->totalBlocks() * fs->blockSize();
+        freeSize = (double)fs->availBlocks() * fs->blockSize();
+        return 1;
+    }
+    return 0;
+}
+
+int Global::Np1000_getUsrDiskSize(QString& total, QString& freeSize)
+{
+    double t, f;
+    int r = Np1000_getUsrDiskSize(t, f);
+    total = QString("%1").arg(t / (1024.0 * 1024.0), 0, 'f', 2);
+    freeSize = QString("%1").arg(f / (1024.0 * 1024.0), 0, 'f', 2);
+    return r;
+}
+
+int Global::Np1000_getSdSize(double& total, double& freeSize)
+{
+    StorageInfo si;
+    si.update();
+    QString disk;
+    np1000_mmc_fat_check(disk);
+    if (disk.isNull() || disk.isEmpty())
+        return 0;
+    const FileSystem* fs = si.fileSystemOf_disk(disk);
+    if (fs) {
+        total = (double)fs->totalBlocks() * fs->blockSize();
+        freeSize = (double)fs->availBlocks() * fs->blockSize();
+        return 1;
+    }
+    return 0;
+}
+
+int Global::Np1000_getSdSize(QString& total, QString& freeSize)
+{
+    double t, f;
+    int r = Np1000_getSdSize(t, f);
+    total = QString("%1").arg(t / (1024.0 * 1024.0), 0, 'f', 2);
+    freeSize = QString("%1").arg(f / (1024.0 * 1024.0), 0, 'f', 2);
+    return r;
 }
 
 /*!

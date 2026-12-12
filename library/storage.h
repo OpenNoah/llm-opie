@@ -34,6 +34,7 @@ public:
 
     const QList<FileSystem> &fileSystems() const { return mFileSystems; }
     const FileSystem *fileSystemOf( const QString &filename );
+    const FileSystem *fileSystemOf_disk( const QString &disk );
     static bool hasCf();
     static bool hasSd();
     static bool hasMmc();

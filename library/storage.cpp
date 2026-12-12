@@ -113,6 +113,19 @@ const FileSystem *StorageInfo::fileSystemOf( const QString &filename )
     return 0;
 }
 
+/*! Vendor NP1000 variant: returns the FileSystem whose disk() prefix
+   matches \a disk (fileSystemOf() matches path() instead).
+*/
+const FileSystem *StorageInfo::fileSystemOf_disk( const QString &disk )
+{
+    for (QListIterator<FileSystem> i(mFileSystems); i.current(); ++i)
+    {
+        if ( disk.startsWith( (*i)->disk() ) )
+            return (*i);
+    }
+    return 0;
+}
+
 
 void StorageInfo::cardMessage( const QCString& msg, const QByteArray& )
 {

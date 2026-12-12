@@ -80,6 +80,11 @@ private:
     static PowerStatusManager *powerManager;
 };
 
+// noahmobile NP1000 extension (vendor): battery power via /dev/jz-pw.
+// Sets `power` (5-strike debounced charge state) and returns the raw
+// voltage reading (4200 when the device cannot be opened).
+int getNp1000BattryPower(int& power);
+
 
 #endif
 

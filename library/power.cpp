@@ -169,3 +169,41 @@ void PowerStatusManager::getStatus()
 #endif
     }
 }
+
+/*!
+  \internal
+  noahmobile NP1000 extension (vendor): battery status via the Ingenic
+  /dev/jz-pw character device. ioctl 2 returns the raw voltage reading,
+  ioctl 3 the charge state. The charge state is debounced: five
+  consecutive "charging" (1) readings are required before it is
+  reported. Sets `power` and returns the voltage (4200 when the device
+  cannot be opened, with power=1).
+*/
+int getNp1000BattryPower(int& power)
+{
+    int fd = open("/dev/jz-pw", O_RDONLY);
+    if (fd < 0) {
+        power = 1;
+        return 4200;
+    }
+    int volts = 0;
+    int charging = 0;
+    ioctl(fd, 2, &volts);
+    int r = ioctl(fd, 3, &charging);
+    static int strikes = 0;
+    if (r == 0) {
+        strikes = 0;
+        power = 0;
+    } else if (strikes < 5) {
+        if (r != 1) {
+            power = 0;
+        } else {
+            strikes++;
+            power = (strikes == 5) ? r : 0;
+        }
+    } else {
+        power = (strikes == 5) ? r : 0;
+    }
+    close(fd);
+    return volts;
+}
