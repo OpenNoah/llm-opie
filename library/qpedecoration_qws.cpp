@@ -702,9 +702,19 @@ static __attribute__((noinline)) NMTitleButtonsInterface *np1000_titleButtons( c
 
 int QPEDecoration::getTitleHeight( const QWidget *w )
 {
+    /* np1501 vendor (decoded from libqpe.so.1.5.0 @0x7fc28, 0x1c8): the
+       title height collapses to 0 when the widget's NMTBI strip says the
+       title is hidden (bHasTitle == false, byte @40 of NMTitleButtons-
+       Interface). np1000_titleButtons() is called FIRST (before the
+       WindowData inits); the metric result is kept in a callee-saved reg
+       across the IsTitleVisible() call (delay-slot capture move s0,v0). */
+    NMTitleButtonsInterface *nm = np1000_titleButtons( w );
     WindowDecorationInterface::WindowData wd;
     windowData( w, wd );
-    return wdiface->metric(WindowDecorationInterface::TitleHeight,&wd);
+    int th = wdiface->metric(WindowDecorationInterface::TitleHeight,&wd);
+    if ( th > 0 && nm && !nm->IsTitleVisible() )
+	th = 0;
+    return th;
 }
 
 /*
