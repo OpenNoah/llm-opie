@@ -175,6 +175,21 @@ int QPEManager::pointInQpeRegion( QWidget *w, const QPoint &p )
 		(QWSDecoration::Region)QPEDecoration::Help ).contains(p) )
 	return QPEDecoration::Help;
 
+    /* np1501 vendor (decoded from libqpe @0x7c9f4): Minimize and the NMTBI
+       hardware-button-strip regions (ExtraOK, ExtraA..ExtraO) are checked
+       BEFORE the generic LastRegion..Title loop. */
+    if ( decoration->region( w, rect, QWSDecoration::Minimize ).contains(p) )
+	return QWSDecoration::Minimize;
+
+    if ( decoration->region( w, rect,
+		(QWSDecoration::Region)QPEDecoration::ExtraOK ).contains(p) )
+	return QPEDecoration::ExtraOK;
+
+    for ( int i = QPEDecoration::ExtraA; i != QPEDecoration::ExtraOK; i++ ) {
+	if ( decoration->region( w, rect, (QWSDecoration::Region)i ).contains(p) )
+	    return i;
+    }
+
     for (int i = QWSDecoration::LastRegion; i >= QWSDecoration::Title; i--) {
 	if (decoration->region(w, rect, (QWSDecoration::Region)i).contains(p))
 	    return (QWSDecoration::Region)i;
