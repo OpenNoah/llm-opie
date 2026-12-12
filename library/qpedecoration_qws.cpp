@@ -290,7 +290,7 @@ void QPEManager::whatsThisTimeout()
 	    }
 	    wtTimer->stop();
 	} else {
-	    QWhatsThis::enterWhatsThisMode();
+	    QWhatsThis::enterWhatsThisMode( 1, 0 );
 	    helpState = 0;
 	    updateActive();
 	    if ( active ) {
@@ -901,7 +901,7 @@ void QPEDecoration::help( QWidget *w )
 	}
 	Global::execute( "helpbrowser", hf );
     } else if ( w && w->testWFlags(Qt::WStyle_ContextHelp) ) {
-	QWhatsThis::enterWhatsThisMode();
+	QWhatsThis::enterWhatsThisMode( 1, 0 );
         QWhatsThis::leaveWhatsThisMode( QObject::tr(
 	    "<Qt>Comprehensive help is not available for this application, "
 	    "however there is context-sensitive help.<p>To use context-sensitive help:<p>"
