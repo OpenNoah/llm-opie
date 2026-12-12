@@ -2054,7 +2054,10 @@ bool QPEApplication::eventFilter( QObject *o, QEvent *e )
                                 d->presstimer = 0;
                             }
                             if ( d->rightpressed && d->presswidget ) {
-                              printf( "Send ButtonRelease\n" );
+                                /* np1501 vendor (decoded from libqpe.so.1.5.0
+                                   @0x8abb0, 0x5ac): the debug
+                                   printf("Send ButtonRelease\n") is REMOVED
+                                   (vanilla qpeapplication.cpp:2057). */
                                 // Right released
                                 postEvent( d->presswidget,
                                            new QMouseEvent( QEvent::MouseButtonRelease, me->pos(),
