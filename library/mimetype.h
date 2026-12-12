@@ -51,6 +51,9 @@ public:
     const AppLnk* application() const;
 
     static QString appsFolderName();
+    /* np1501 vendor addition (decoded from libqpe @0x4c794, size-exact 0x128):
+       copy of appsFolderName() with the "apps2" suffix. */
+    static QString apps2FolderName();
     static void updateApplications();
 
     // These shouldn't be needed

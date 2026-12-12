@@ -513,6 +513,19 @@ const QPixmap& AppLnk::bigPixmap() const
     return d->mPixmaps[1];
 }
 
+/* np1501 vendor addition (decoded from libqpe.so.1.5.0 @0xb52a4, size-exact
+   0x108): unscaled original icon pixmap, lazily loaded from mIconFile into
+   cache slot 2 of AppLnkPrivate::mPixmaps. Follows the pixmap()/bigPixmap()
+   isNull() idiom; three operator[] calls (check/convert/return) as in vendor. */
+const QPixmap& AppLnk::originalPixmap()
+{
+    if ( d->mPixmaps[2].isNull() ) {
+        QImage img = Resource::loadImage( mIconFile );
+        d->mPixmaps[2].convertFromImage( img );
+    }
+    return d->mPixmaps[2];
+}
+
 /*!
   Returns the type of the AppLnk. For applications, games and
   settings the type is \c Application; for documents the type is the
@@ -530,6 +543,15 @@ QString AppLnk::type() const
   }
     }
     return mType;
+}
+
+/* np1501 vendor addition (decoded from libqpe.so.1.5.0 @0xb37e0, size-exact
+   0x74): the vendor left a qDebug trace in this function - reproduced
+   verbatim, including the "#%s#\n" format and the label string. */
+QString AppLnk::orgType() const
+{
+    qDebug("#%s#\n", "QString AppLnk::orgType() const");
+    return mOrgType;
 }
 
 /*!
@@ -789,6 +811,13 @@ void AppLnk::setType( const QString& type )
     mType = type;
 }
 
+/* np1501 vendor addition (decoded @0xb30e0): pure tail-call wrapper,
+   compiles to the vendor's 0x1c-byte form. */
+void AppLnk::setOrgType( const QString& orgtype )
+{
+    mOrgType = orgtype;
+}
+
 /*!
   \fn QString AppLnk::icon() const
 
@@ -989,6 +1018,7 @@ public :
           IconName = ImageName;
           Small = 0;
           Big = 0;
+          Original = 0;   // np1501 vendor (decoded: third zero-store in inlined ctor @0xbca98)
       }
       ~AppLnkImagePrivate( ) {
           if ( Small ) delete Small;
@@ -1018,6 +1048,11 @@ public :
       QString   IconName;
       QPixmap * Small;
       QPixmap * Big;
+      /* np1501 vendor: cache for the unscaled original pixmap (offset 12;
+         sizeof goes 12 -> 16). NOTE: the vendor destructor does NOT delete
+         Original (verified in QDict<AppLnkImagePrivate>::deleteItem @0xc2fa8)
+         - a vendor leak that must be preserved for bit-exactness. */
+      QPixmap * Original;
 };
 
 class AppLnkSetPrivate {
@@ -1240,6 +1275,26 @@ QPixmap AppLnkSet::typeBigPixmap( const QString& t ) const
 {
     AppLnkImagePrivate *alip = d->typPix.find(t);
     return alip ? *(alip->big()) : QPixmap();
+}
+
+/* np1501 vendor addition (decoded from libqpe.so.1.5.0 @0xb3a40, size-exact
+   0x190): like typePixmap() but caches the UNSCALED icon in the vendor-added
+   AppLnkImagePrivate::Original slot. Quirk preserved: when the first load
+   yields a null-bits image (QImage::isNull() == data->bits==0), the vendor
+   loads the very same image a second time and uses that copy. */
+QPixmap AppLnkSet::typeOriginalPixmap( const QString& t )
+{
+    AppLnkImagePrivate *alip = d->typPix.find(t);
+    if ( !alip )
+        return QPixmap();
+    if ( !alip->Original ) {
+        QImage img = Resource::loadImage( alip->IconName );
+        if ( img.isNull() )
+            img = Resource::loadImage( alip->IconName );
+        alip->Original = new QPixmap;
+        alip->Original->convertFromImage( img );
+    }
+    return *alip->Original;
 }
 
 /*!

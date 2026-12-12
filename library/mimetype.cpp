@@ -351,6 +351,13 @@ QString MimeType::appsFolderName()
     return QPEApplication::qpeDir() + "apps";
 }
 
+/* np1501 vendor addition (decoded from libqpe.so.1.5.0 @0x4c794, size-exact
+   0x128): exact copy of appsFolderName() with the "apps2" folder name. */
+QString MimeType::apps2FolderName()
+{
+    return QPEApplication::qpeDir() + "apps2";
+}
+
 /*!
     Reloads application definitions.
 */

@@ -47,9 +47,17 @@ public:
     QString name() const { return mName; }
     const QPixmap& pixmap() const;
     const QPixmap& bigPixmap() const;
+    /* np1501 vendor addition: lazily loads the unscaled icon pixmap into
+       cache slot 2 (decoded from libqpe.so.1.5.0 @0xb52a4).
+       NOTE: vendor declared this NON-const (_ZN6AppLnk14originalPixmapEv,
+       no K marker) - preserve for symbol-table exactness. */
+    const QPixmap& originalPixmap();
     QString icon() const { return mIconFile; }
     virtual QString exec() const { return mExec; }
     QString type() const;
+    /* np1501 vendor additions: original mime type (decoded @0xb37e0/@0xb30e0) */
+    QString orgType() const;
+    void setOrgType( const QString& orgtype );
     QString rotation() const { return mRotation; }
     QString comment() const { return mComment; }
     QString file() const;
@@ -99,6 +107,10 @@ protected:
 
     QString mExec;
     QString mType;
+    /* np1501 vendor: inserted between mType and mRotation.
+       Vendor layout (from setter offsets): mOrgType@48, mRotation@52,
+       mComment@56, mFile@60, mLinkFile@64, mIconFile@68, d@84, sizeof=88. */
+    QString mOrgType;
     QString mRotation;
     QString mComment;
     QString mFile;
@@ -156,6 +168,11 @@ public:
     QString typeName( const QString& ) const;
     QPixmap typePixmap( const QString& ) const;
     QPixmap typeBigPixmap( const QString& ) const;
+    /* np1501 vendor addition (decoded from libqpe @0xb3a40): like typePixmap()
+       but returns the unscaled original icon pixmap.
+       NOTE: vendor declared this NON-const (unlike typePixmap/typeBigPixmap) -
+       preserve for symbol-table exactness. */
+    QPixmap typeOriginalPixmap( const QString& );
 
     void add(AppLnk*);
     bool remove(AppLnk*);
