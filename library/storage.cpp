@@ -317,12 +317,13 @@ bool StorageInfo::hasSd()
  */
 bool StorageInfo::hasMmc()
 {
-    bool hasMmc=false;
-    if( deviceTab("/dev/mmc/part"))
-        hasMmc=true;
-    if( deviceTab("/dev/mmcd"))
-        hasMmc=true;
-    return hasMmc;
+    /* np1501 vendor (decoded from libqpe.so.1.5.0 @0xe9d48, 0x40): the
+       vanilla two-check body (deviceTab("/dev/mmc/part") ||
+       deviceTab("/dev/mmcd")) is REPLACED by a single tail call —
+       the mmcblk0 world (cf. the vendor hasSd() /proc/partitions
+       rewrite). The '/dev/mmcblk0' string @0x15d274 is tail-shared
+       with hasSd()'s fallback path. */
+    return deviceTab("/dev/mmcblk0");
 }
 
 /*! \fn const QList<FileSystem> &StorageInfo::fileSystems() const
