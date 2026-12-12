@@ -43,11 +43,12 @@ PowerStatusManager::PowerStatusManager()
 {
     powerManager = this;
     ps = new PowerStatus;
-    FILE *f = fopen("/proc/apm", "r");
-    if ( f ) {
-	fclose(f);
-	haveProcApm = TRUE;
-    }
+    /* np1501 vendor (decoded from libqpe.so.1.5.0 @0xe8e28, 0x6c): the
+       fopen("/proc/apm","r") probe is REMOVED — the device has no /proc/apm;
+       power state comes from the NP1000 battery interface
+       (getNp1000BattryPower / getStatus rewrite). The vendor ctor stores
+       haveProcApm = FALSE explicitly (sb zero into the .bss byte). */
+    haveProcApm = FALSE;
 }
 
 const PowerStatus &PowerStatusManager::readStatus()
