@@ -1,0 +1,49 @@
+# Build artifacts from the np1501 vendor-firmware reproduction build
+# (host kconfig/qmake + cross opie libs). Tracked files are unaffected by
+# gitignore; this only hides generated/untracked output.
+.config
+.config.old
+.config.cmd
+.depends
+.depends.cfgs
+.tmpconfig.h
+gen.pro
+stamp-headers
+stamp-headers-x11
+library/custom.h
+bin/qmake
+mkspecs/default
+qmake/qmake
+qmake/*.o
+# generated dir-level kconfig inputs (leaf */config.in are tracked)
+core/applets/config.in
+core/apps/config.in
+core/multimedia/config.in
+core/pim/config.in
+core/pim/today/plugins/config.in
+core/settings/config.in
+development/config.in
+inputmethods/config.in
+noncore/applets/config.in
+noncore/apps/config.in
+noncore/apps/opie-console/test/config.in
+noncore/comm/config.in
+noncore/decorations/config.in
+noncore/games/config.in
+noncore/graphics/config.in
+noncore/multimedia/config.in
+noncore/net/config.in
+noncore/net/opietooth/config.in
+noncore/settings/config.in
+noncore/styles/config.in
+noncore/tools/config.in
+noncore/todayplugins/config.in
+examples/config.in
+noncore/securityplugins/config.in
+# generated header farm + outputs
+include/
+lib/*.so*
+lib/*.a
+.obj/
+.moc/
+Makefile

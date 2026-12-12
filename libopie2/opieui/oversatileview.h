@@ -56,6 +56,8 @@ class QIconDragItem;
 namespace Opie {
 namespace Ui   {
 class OListView;
+class OVersatileViewItem; /* build fix: friend-decl does not declare
+                             * the name for lookup on gcc 4.x+; codegen-neutral */
 
 class OVersatileView : public QWidgetStack
 {
