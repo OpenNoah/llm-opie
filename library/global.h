@@ -99,6 +99,7 @@ public:
     static int Np1000_getUsrDiskSize(QString& total, QString& freeSize);
     static int Np1000_getSdSize(double& total, double& freeSize);
     static int Np1000_getSdSize(QString& total, QString& freeSize);
+    static QString Np1000_mmc_fat_check();
 
     // noahmobile NP1000 screensaver extension (vendor; imported by bin/qpe)
     static int Np1000_restartScreenSaver();

@@ -573,15 +573,24 @@ void Global::setDesktopBackgroupMode(int mode)
 /*
   noahmobile NP1000 disk-size extensions (vendor).
 
-  mmc_fat_check: the vendor build exports this as a NO-ARG symbol
-  (Np1000_mmc_fat_checkEv) while the body writes the result QString
-  through the caller's a0 — a vendor toolchain/header mismatch. We
-  reproduce the exact vendor symbol with an asm label.
+  mmc_fat_check: a STATIC Global member returning QString by value
+  (return type is not mangled, so the symbol is the natural
+  _ZN6Global20Np1000_mmc_fat_checkEv; bin/qpe imports and calls it).
+  Decoded from the vendor codegen: the callee C1-constructs the result
+  QString directly at the caller's sret pointer (a0) and returns it in
+  v0. The vendor source OMITS the final return (control falls off the
+  end of the non-void function): on the pX<0 and pX==1&&p5==0 paths the
+  sret object is returned unconstructed, and the caller's
+  "QString disk = Np1000_mmc_fat_check();" then reads uninitialized
+  stack — the vendor lives with that (its getSdSize check is the same
+  isNull/isEmpty inline we have).
 
   It parses /proc/partitions (lines 9..14) for mmcblk0/p1..p5 block
-  counts, then picks the SD disk: first partition with >= 2 blocks
-  (a 1-block partition falls through to mmcblk0p5 if present); with no
-  partition at all it reports "/dev/mmcblk0".
+  counts, then picks the SD disk: the first partition present (p1..p4,
+  in order) with >= 2 blocks; a partition with exactly 1 block falls
+  back to mmcblk0p5 if present; a partition with < 0 blocks (or 1 block
+  with no p5) returns nothing; with no partition at all it reports
+  "/dev/mmcblk0".
 
   getUsrDiskSize: the "/dev/ssfdc1" user disk via StorageInfo.
   getSdSize: the mmc disk found by mmc_fat_check.
@@ -601,23 +610,17 @@ struct Np1000MmcParts {
 
 static Np1000MmcParts s_mmcParts;
 
-void np1000_mmc_fat_check(QString& disk)
-    asm("_ZN6Global20Np1000_mmc_fat_checkEv");
-
-void np1000_mmc_fat_check(QString& disk)
+QString Global::Np1000_mmc_fat_check()
 {
     char line[250];
     char name[100];
-    int major = 0;
-    int minor, blocks;
+    int major = 0, minor = 0, blocks = 0;
     int n = 0;
     memset(line, 0, sizeof(line));
     memset(name, 0, sizeof(name));
     FILE* f = fopen("/proc/partitions", "r");
     if (f) {
-        for (;;) {
-            if (!fgets(line, sizeof(line), f))
-                break;
+        while (fgets(line, sizeof(line), f)) {
             n++;
         check_line:
             if ((unsigned)(n - 1) < 8)
@@ -629,11 +632,10 @@ void np1000_mmc_fat_check(QString& disk)
                 continue;
             if (strcmp(name, "mmcblk0") == 0) {
                 s_mmcParts.mmcblk0 = blocks;
-                if (fgets(line, sizeof(line), f)) {
-                    n--;
-                    goto check_line;
-                }
-                break;
+                if (!fgets(line, sizeof(line), f))
+                    break;
+                n++;
+                goto check_line;
             }
             if (strncmp(name, "mmcblk0", 7) == 0) {
                 if (strcmp(name, "mmcblk0p1") == 0)
@@ -652,27 +654,32 @@ void np1000_mmc_fat_check(QString& disk)
     }
     if (s_mmcParts.p1 != 0) {
         if (s_mmcParts.p1 >= 2)
-            disk = "/dev/mmcblk0p1";
-        else if (s_mmcParts.p5 != 0)
-            disk = "/dev/mmcblk0p5";
+            return QString("/dev/mmcblk0p1");
+        if (s_mmcParts.p1 == 1 && s_mmcParts.p5 != 0)
+            return QString("/dev/mmcblk0p5");
     } else if (s_mmcParts.p2 != 0) {
         if (s_mmcParts.p2 >= 2)
-            disk = "/dev/mmcblk0p2";
-        else if (s_mmcParts.p5 != 0)
-            disk = "/dev/mmcblk0p5";
+            return QString("/dev/mmcblk0p2");
+        if (s_mmcParts.p2 == 1 && s_mmcParts.p5 != 0)
+            return QString("/dev/mmcblk0p5");
     } else if (s_mmcParts.p3 != 0) {
         if (s_mmcParts.p3 >= 2)
-            disk = "/dev/mmcblk0p3";
-        else if (s_mmcParts.p5 != 0)
-            disk = "/dev/mmcblk0p5";
+            return QString("/dev/mmcblk0p3");
+        if (s_mmcParts.p3 == 1 && s_mmcParts.p5 != 0)
+            return QString("/dev/mmcblk0p5");
     } else if (s_mmcParts.p4 != 0) {
         if (s_mmcParts.p4 >= 2)
-            disk = "/dev/mmcblk0p4";
-        else if (s_mmcParts.p5 != 0)
-            disk = "/dev/mmcblk0p5";
+            return QString("/dev/mmcblk0p4");
+        if (s_mmcParts.p4 == 1 && s_mmcParts.p5 != 0)
+            return QString("/dev/mmcblk0p5");
     } else {
-        disk = "/dev/mmcblk0";
+        return QString("/dev/mmcblk0");
     }
+    /* NOTE: deliberately NO return here. The vendor binary falls off
+       the end of this non-void function on the pX<0 and
+       pX==1&&p5==0 paths, returning the sret object unconstructed
+       (the caller then reads uninitialized stack). Reproduced exactly
+       by omitting the return; do not "fix" it. */
 }
 
 int Global::Np1000_getUsrDiskSize(double& total, double& freeSize)
@@ -701,8 +708,13 @@ int Global::Np1000_getSdSize(double& total, double& freeSize)
 {
     StorageInfo si;
     si.update();
-    QString disk;
-    np1000_mmc_fat_check(disk);
+    /* Direct initialization: gcc constructs the return value directly
+       into disk (sret), so there is NO default construction of disk —
+       matching the vendor, which has no shared_null init here. On the
+       vendor's unconstructed-return paths disk holds stack garbage;
+       the isNull()/isEmpty() check below then reads it, exactly as
+       the vendor binary does. */
+    QString disk = Np1000_mmc_fat_check();
     if (disk.isNull() || disk.isEmpty())
         return 0;
     const FileSystem* fs = si.fileSystemOf_disk(disk);
