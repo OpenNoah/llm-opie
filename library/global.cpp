@@ -699,8 +699,13 @@ int Global::Np1000_getUsrDiskSize(QString& total, QString& freeSize)
 {
     double t, f;
     int r = Np1000_getUsrDiskSize(t, f);
-    total = QString("%1").arg(t / (1024.0 * 1024.0), 0, 'f', 2);
-    freeSize = QString("%1").arg(f / (1024.0 * 1024.0), 0, 'f', 2);
+    /* Vendor computes the MB conversion BEFORE the QString("%1")
+       temporary is constructed (the result lives in callee-saved
+       f20/f21 across the ctor call) — bind it to a local. */
+    double td = t / (1024.0 * 1024.0);
+    total = QString("%1").arg(td, 0, 'f', 2);
+    double fd = f / (1024.0 * 1024.0);
+    freeSize = QString("%1").arg(fd, 0, 'f', 2);
     return r;
 }
 
@@ -730,8 +735,10 @@ int Global::Np1000_getSdSize(QString& total, QString& freeSize)
 {
     double t, f;
     int r = Np1000_getSdSize(t, f);
-    total = QString("%1").arg(t / (1024.0 * 1024.0), 0, 'f', 2);
-    freeSize = QString("%1").arg(f / (1024.0 * 1024.0), 0, 'f', 2);
+    double td = t / (1024.0 * 1024.0);
+    total = QString("%1").arg(td, 0, 'f', 2);
+    double fd = f / (1024.0 * 1024.0);
+    freeSize = QString("%1").arg(fd, 0, 'f', 2);
     return r;
 }
 
