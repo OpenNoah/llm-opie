@@ -142,7 +142,9 @@ public:
 
 
 QPEManager::QPEManager( QPEDecoration *d, QObject *parent )
-    : QObject( parent ), decoration( d ), helpState(0), inWhatsThis(FALSE)
+    : QObject( parent ), decoration( d ), helpState(0),
+      np1501_evState0(0), np1501_evState1(0), np1501_evState2(0),
+      inWhatsThis(FALSE)
 {
     wtTimer = new QTimer( this );
     connect( wtTimer, SIGNAL(timeout()), this, SLOT(whatsThisTimeout()) );
@@ -205,7 +207,11 @@ bool QPEManager::eventFilter( QObject *o, QEvent *e )
     switch ( e->type() ) {
 	case QEvent::MouseButtonPress:
 	    {
-		pressTime = QTime::currentTime();
+		/* np1501 vendor: pressTime member removed (write-only in
+		   vanilla); the currentTime() call is retained but its
+		   result discarded (decoded from libqpe eventFilter @0x82dfc
+		   — the call's v0 is overwritten without a store). */
+		QTime::currentTime();
 		QPoint p = ((QMouseEvent*)e)->globalPos();
 		int inRegion = pointInQpeRegion( w, p );
 #ifdef WHATSTHIS_MODE
