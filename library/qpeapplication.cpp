@@ -1700,7 +1700,13 @@ bool QPEApplication::raiseAppropriateWindow()
     }
 
     d->show_mx(top,d->nomaximize, d->appName);
-    top->raise();
+    /* np1501 vendor (decoded from libqpe.so.1.5.0
+       QPEApplication::raiseAppropriateWindow @0x97478): the explicit
+       top->raise() is GONE — show_mx() raises the widget, and the loop
+       below excludes top (w != top), so top is not raised a second time.
+       The two loops are merged into one that raises widgets up to and
+       INCLUDING lastraised (then breaks), instead of the vanilla
+       foundlast two-pass cycle. */
     }
 
     QWidget *topm = activeModalWidget();
@@ -1711,24 +1717,14 @@ bool QPEApplication::raiseAppropriateWindow()
     //     that repeated calls cycle through widgets.
     QWidgetList *list = topLevelWidgets();
     if ( list ) {
-    bool foundlast = FALSE;
     QWidget* topsub = 0;
-    if ( d->lastraised ) {
-        for (QWidget* w = list->first(); w; w = list->next()) {
-        if ( !w->parentWidget() && w != topm && w->isVisible() && !w->isDesktop() ) {
-            if ( w == d->lastraised )
-            foundlast = TRUE;
-            if ( foundlast ) {
+    for (QWidget* w = list->first(); w; w = list->next()) {
+        if ( !w->parentWidget() && w != topm && w != top && w->isVisible() && !w->isDesktop() ) {
+        if ( w == d->lastraised ) {
             w->raise();
             topsub = w;
-            }
-        }
-        }
-    }
-    for (QWidget* w = list->first(); w; w = list->next()) {
-        if ( !w->parentWidget() && w != topm && w->isVisible() && !w->isDesktop() ) {
-        if ( w == d->lastraised )
             break;
+        }
         w->raise();
         topsub = w;
         }
