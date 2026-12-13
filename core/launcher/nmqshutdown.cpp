@@ -26,8 +26,16 @@ NMQShutDown::NMQShutDown( QWidget *parent, const char *name, uint flags )
     installEventFilter( this );
     QImage img = Resource::loadImage( "np1000/systemsettings/auto_turnoff.png" );
     m_pixmap.convertFromImage( img.smoothScale( 320, 240 ), 0 );
-    // RE-FINE: ctor tail (0x4753e8+) — timer creation/interval + countdown
-    // init (vendor timeout reads the countdown member; starts at 10).
+    // ctor tail (0x475440+): QLabel child (m_label@168) + QTimer + countdown.
+    m_label = new QLabel( this, 0, 0 );        // vendor new QLabel(this) @0x47545c
+    m_label->setTextFormat( Qt::RichText );    // vendor setTextFormat @0x4754f4
+    m_timer = new QTimer( this );              // vendor QTimer ctor @0x4756b0
+    connect( m_timer, SIGNAL( timeout() ), this, SLOT( timeout() ) ); // @0x4756f0
+    m_countdown = 10;                          // vendor li s0,10 @0x475524
+    m_done = 0;                                // vendor sb zero,164 @0x4756a4
+    // RE-FINE: m_timer->start(interval) @0x4756cc (interval unknown), QLabel
+    // geometry (vendor li 20/180/280 @0x4754bc), initial countdown HTML setText,
+    // the colourGroup setup (@0x475478+), exact member offsets.
 }
 
 NMQShutDown::~NMQShutDown()
