@@ -1490,7 +1490,13 @@ void QPEApplication::applyStyle()
 
     // Font
     QString ff = config.readEntry( "FontFamily", font().family() );
-    int fs = config.readNumEntry( "FontSize", font().pointSize() );
+    /* np1501 vendor (decoded from libqpe.so.1.5.0
+       QPEApplication::applyStyle @0x8dd74): the FontSize default is the
+       CONSTANT 16, not font().pointSize(). The vanilla source (Michael
+       Lauer 2004) uses font().pointSize(); the vendor's codegen has no
+       pointSize() call and passes li a2,16 to Config::readNumEntry, so
+       font() is called only once (for family()). */
+    int fs = config.readNumEntry( "FontSize", 16 );
 
     setFont ( QFont ( ff, fs ), true );
 #endif
