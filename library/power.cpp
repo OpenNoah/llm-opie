@@ -27,6 +27,7 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 #include <fcntl.h>
 #include <sys/ioctl.h>
 
@@ -133,42 +134,110 @@ bool PowerStatusManager::getProcApmStatus( int &ac, int &bs, int &bf, int &pc, i
     return ok;
 }
 
+/* np1501 vendor battery state globals (decoded from libqpe.so.1.5.0
+   getStatus @0xe8a74, size 0x3b4). idx lives in .data initialized to -1
+   ("history not primed"); hist in .bss. */
+static int np1501_battIdx = -1;
+static int np1501_battHist[16];
+
+static int np1501_cmpInt( const void *a, const void *b )
+{
+    return *(const int *)a - *(const int *)b;
+}
+
+/* np1501 vendor rewrite (the /proc/apm probe path is dead: the vendor
+   ctor never sets haveProcApm). Algorithm decoded from the binary:
+   - five debounced /dev/jz-pw voltage readings (getNp1000BattryPower),
+     sorted; the middle three are averaged (sum3/3)
+   - USB insertion is detected by reading the first token of
+     /proc/jz/udc: "INSERT" → ac=Online, otherwise ac=Offline. When the
+     file cannot be opened, the stale ps->ac is kept and only re-checked
+     when it says Online.
+   - power==1 (the /dev/jz-pw open failed inside the LAST
+     getNp1000BattryPower call) together with ac Online → AC mode:
+     bs=Np1000Ac(0x40), pct=100, and the history is reset (idx=-1).
+   - otherwise a 16-entry history of the current avg is maintained
+     (idx cycles 0..15; the -1 "priming" state fills the whole history
+     with avg and pins slots 11..15 to {3500,4000,3500,4000,3500}).
+     The reported (bs,pct) come from a trimmed mean: history[1..15]
+     copied next to a 0 sentinel, sorted, and the mean of the ten
+     middle entries (sorted indices 4..13) divided by ten, mapped:
+       >=4001 → (High,90)  >=3900 → (High,80)  >=3750 → (Low,50)
+       >=3600 → (VeryLow,20)  >=3520 → (Critical,10)  <3520 → (NotPresent,3)
+     (the final else (NotPresent,0) is emitted by gcc but unreachable). */
 void PowerStatusManager::getStatus()
 {
-    bool usedApm = FALSE;
+    int power = 0;
+    int volts[5];
+    char token[32];
+    int window[16];
+    int i, bs, pct, sum3, avg3, sum10, avg10;
+    bool checkPower;
+    FILE *f;
 
-    ps->percentAccurate = TRUE;
+    memset( window, 0, sizeof( window ) );
+    for ( i = 0; i < 5; i++ )
+	volts[i] = getNp1000BattryPower( power );
+    qsort( volts, 5, sizeof( int ), np1501_cmpInt );
+    sum3 = volts[1] + volts[2] + volts[3];
 
-    // Some iPAQ kernel builds don't have APM. If this is not the case we
-    // save ourselves an ioctl by testing if /proc/apm exists in the
-    // constructor and we use /proc/apm instead
-    int ac, bs, bf, pc, sec;
-    if ( haveProcApm )
-	usedApm = getProcApmStatus( ac, bs, bf, pc, sec );
-
-    if ( !usedApm ) {
-#ifdef QT_QWS_IPAQ_NO_APM
-	int fd;
-	int err;
-	struct bat_dev batt_info;
-
-	memset(&batt_info, 0, sizeof(batt_info));
-
-	fd = ::open("/dev/ts",O_RDONLY);
-	if( fd < 0 )
-	    return;
-
-	ioctl(fd, GET_BATTERY_STATUS, &batt_info);
-	ac_status = batt_info.ac_status;
-	ps->percentRemain = ( 425 * batt_info.batt1_voltage ) / 1000 - 298; // from h3600_ts.c
-	ps->secsRemain = -1; // seconds is bogus on iPAQ
-	::close (fd);
-#else
-	ps->percentRemain = 100;
-	ps->secsRemain = -1;
-	ps->percentAccurate = FALSE;
-#endif
+    f = fopen( "/proc/jz/udc", "r" );
+    if ( f ) {
+	fscanf( f, "%s", token );
+	fclose( f );
+	if ( strstr( token, "INSERT" ) ) {
+	    ps->ac = PowerStatus::Online;
+	    checkPower = TRUE;
+	} else {
+	    ps->ac = PowerStatus::Offline;
+	    checkPower = FALSE;
+	}
+    } else {
+	checkPower = ( ps->ac == PowerStatus::Online );
     }
+
+    if ( checkPower && power == 1 ) {
+	np1501_battIdx = -1;
+	bs = PowerStatus::Np1000Ac;
+	pct = 100;
+    } else {
+	avg3 = sum3 / 3;
+	if ( np1501_battIdx == -1 ) {
+	    for ( i = 0; i < 16; i++ )
+		np1501_battHist[i] = avg3;
+	    np1501_battHist[11] = 3500;
+	    np1501_battHist[12] = 4000;
+	    np1501_battHist[13] = 3500;
+	    np1501_battHist[14] = 4000;
+	    np1501_battHist[15] = 3500;
+	    np1501_battIdx = 0;
+	} else if ( (unsigned)np1501_battIdx >= 16 ) {
+	    np1501_battIdx = 0;
+	}
+	np1501_battHist[np1501_battIdx] = avg3;
+	np1501_battIdx++;
+
+	for ( i = 0; i < 15; i++ )
+	    window[i+1] = np1501_battHist[i+1];
+	qsort( window, 16, sizeof( int ), np1501_cmpInt );
+	sum10 = 0;
+	for ( i = 4; i < 14; i++ )
+	    sum10 += window[i];
+	avg10 = sum10 / 10;
+
+	if ( avg10 >= 4001 )      { bs = PowerStatus::High;       pct = 90; }
+	else if ( avg10 >= 3900 && avg10 < 4001 ) { bs = PowerStatus::High;       pct = 80; }
+	else if ( avg10 >= 3750 && avg10 < 3900 ) { bs = PowerStatus::Low;        pct = 50; }
+	else if ( avg10 >= 3600 && avg10 < 3750 ) { bs = PowerStatus::VeryLow;    pct = 20; }
+	else if ( avg10 >= 3520 && avg10 < 3600 ) { bs = PowerStatus::Critical;   pct = 10; }
+	else if ( avg10 <  3520 ) { bs = PowerStatus::NotPresent; pct = 3;  }
+	else                      { bs = PowerStatus::NotPresent; pct = 0;  }
+    }
+
+    ps->bs = (PowerStatus::BatteryStatus)bs;
+    ps->percentRemain = pct;
+    ps->secsRemain = -1;
+    ps->percentAccurate = FALSE;
 }
 
 /*!
@@ -187,9 +256,17 @@ int getNp1000BattryPower(int& power)
        charge state THROUGH THE POINTER ARG (ioctl(fd,3,&charging) return
        value DISCARDED; the logic branches on charging, not on the ioctl
        result). volts/charging are zeroed BEFORE the open() call (decls up
-       front). strikes is a static int in .bss adjacent to haveProcApm.
+       front). strikes is a static int in .bss (vendor places it directly
+       AFTER the getStatus history array).
        charging==0 → strikes=0,power=0; charging!=1 → power=0;
-       charging==1 → strikes++ then power=(strikes==5)?charging:0. */
+       charging==1 → strikes++ then power=(strikes==5)?charging:0.
+       strikes>=5 → power=0 ALWAYS (the vendor's else-branch compares
+       strikes against 0 — a dead condition gcc tail-merges with the
+       strikes==5 check above; power=1 is reported only on the transition
+       INTO the 5th strike, never while strikes stays at 5). The `strikes
+       == 0` form below reproduces the vendor codegen exactly (size-exact
+       0x11c); plain `power = 0` folds to the same behavior but a shorter
+       block layout. */
     int volts = 0;
     int charging = 0;
     int fd = open("/dev/jz-pw", O_RDONLY);
@@ -214,7 +291,7 @@ int getNp1000BattryPower(int& power)
             power = 0;
         }
     } else {
-        if (strikes == 5)
+        if (strikes == 0)
             power = charging;
         else
             power = 0;
