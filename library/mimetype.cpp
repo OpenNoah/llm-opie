@@ -191,7 +191,8 @@ QPixmap MimeType::pixmap() const
 */
 QString MimeType::extension() const
 {
-    return extensions().first();
+    QStringList exts = extensions();
+    return exts.first();
 }
 
 
