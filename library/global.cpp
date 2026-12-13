@@ -1046,7 +1046,17 @@ void Global::invoke(const QString &c)
 #if !defined(QT_NO_COP)
     // an attempt to show a wait...
     // more logic should be used, but this will be fine for the moment...
-    QCopEnvelope ( "QPE/System", "busy()" );
+    /* np1501 vendor (decoded from libqpe.so.1.5.0 Global::invoke @0x460f0):
+       the busy message carries the app name — "busy(QString)". The
+       envelope is NAMED (function scope: its dtor runs at the
+       if(success)/else merge, after StartingAppList::add /
+       QMessageBox::warning; reverse-destruction order puts it before
+       the QStrList dtor). The operand is QString(args[0]) built
+       explicitly (operator<<(QString const&) free function — NOT
+       QDataStream::operator<<(const char*), which writes a different
+       wire format). */
+    QCopEnvelope env( "QPE/System", "busy(QString)" );
+    env << QString( args[0] );
 #endif
 
 #ifdef HAVE_QUICKEXEC
