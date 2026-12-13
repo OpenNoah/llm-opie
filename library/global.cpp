@@ -1277,7 +1277,14 @@ void Global::findDocuments(DocLnkSet* folder, const QString &mimefilter)
 
 QStringList Global::languageList()
 {
-    QString lang = getenv("LANG");
+    /* np1501 vendor (decoded from libqpe.so.1.5.0 @0x44860, 0xa64):
+       when the app is launched as <qpeDir>/bin/qpe, the QPELANG
+       environment variable overrides LANG. */
+    QString lang;
+    if ((QPEApplication::qpeDir() + "bin/qpe").compare(qApp->argv()[0]) == 0)
+        lang = getenv("QPELANG");
+    else
+        lang = getenv("LANG");
     QStringList langs;
     langs.append(lang);
     int i  = lang.find(".");
