@@ -23,13 +23,13 @@
 
 #include <qframe.h>
 #include <qlist.h>
-#include <qtimer.h>
 
 class AppLnk;
-class AppLnkSet;
 class QCString;
-class QProcess;
-class QMessageBox;
+class QPaintEvent;
+class QMouseEvent;
+class QSize;
+class QString;
 
 class RunningAppBar : public QFrame
 {
@@ -46,43 +46,16 @@ public:
 	void mouseReleaseEvent(QMouseEvent*);
 	QSize sizeHint() const;
 
+	void applicationLaunched(const QString &);
+	void applicationTerminated(const QString &);
+
 private slots:
-	void newQcopChannel(const QString& channel);
-	void removedQcopChannel(const QString& channel);
 	void received(const QCString& msg, const QByteArray& data);
 
 private:
-	AppLnkSet* m_AppLnkSet;
-	QList<AppLnk> m_AppList;
-	int m_SelectedAppIndex;
+	QList<AppLnk> appList;
+	int selectedAppIndex;
 	int spacing;
 };
 
-/**
- * Internal class that checks back in on the process when timerExpired is called
- * to make sure the process is on top.  If it's not it displays a dialog
- * box asking permission to kill it.
- */
-class AppMonitor : public QObject
-{
-	Q_OBJECT
-
-public:
-	static const int RAISE_TIMEOUT_MS;
-
-	AppMonitor(const AppLnk& app, RunningAppBar& owner);
-	~AppMonitor();
-
-private slots:
-	void timerExpired();
-	void received(const QCString& msg, const QByteArray& data);
-
-private:
-	RunningAppBar& m_Owner;
-	const AppLnk& m_App;
-	QTimer m_Timer;
-	QMessageBox* m_AppKillerBox;
-};
-
 #endif
-
