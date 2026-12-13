@@ -200,6 +200,29 @@ int QPEManager::pointInQpeRegion( QWidget *w, const QPoint &p )
     return QWSDecoration::None;
 }
 
+static NMTitleButtonsInterface *np1000_titleButtons( const QWidget *w );
+
+/* np1501 vendor eventFilter (decoded from libqpe @0x82cc0, 0xba4): vanilla
+   helpState Press/Release/Move skeleton + the NMTBI hardware-button-strip
+   feature layered on it. Key vendor quirks, all reproduced:
+   - Press: dead QTime::currentTime() (pressTime member removed); region
+     tracked in np1501_evState2 via a DELAY-SLOT store.
+   - Press VENDOR BUG: `inRegion` holds w->geometry().contains() (a BOOL),
+     not pointInQpeRegion — so every region case body (11/12/13/16/
+     101..115) is dead at runtime but still compiled (the contains call is
+     out-of-line, gcc cannot fold the switch). Verified: our build
+     reproduces the same shape (ours @0x8379c compares s3=contains vs 16).
+   - Press !contains: whatsThisText = "" then the switch; default arm does
+     nm->GetButtonTip(inRegion-97) (sret); then wtTimer->start(1200,TRUE)
+     unless Close; clear all three state members; FALL THROUGH to the
+     region checks (no return).
+   - Release: wtTimer->stop() moved BEFORE the helpState check
+     (unconditional) and duplicated inside the vanilla block.
+   - Release NMTBI: state0 && (state1&Clicked) → drawTitle +
+     nm->ButtonClicked(state0-97) + clear state0.
+   - Release Minimize: argv[0] basename → QCop "hide()" to
+     "QPE/Application/<prog>"; ExtraOK: QSignal accept() hack.
+   - DblClick/KeyPress/KeyRelease: wtTimer->stop() + default (vendor). */
 bool QPEManager::eventFilter( QObject *o, QEvent *e )
 {
     QWSManager *mgr = (QWSManager *)o;
@@ -207,61 +230,106 @@ bool QPEManager::eventFilter( QObject *o, QEvent *e )
     switch ( e->type() ) {
 	case QEvent::MouseButtonPress:
 	    {
-		/* np1501 vendor: pressTime member removed (write-only in
-		   vanilla); the currentTime() call is retained but its
-		   result discarded (decoded from libqpe eventFilter @0x82dfc
-		   — the call's v0 is overwritten without a store). */
-		QTime::currentTime();
+		QTime t = QTime::currentTime();
 		QPoint p = ((QMouseEvent*)e)->globalPos();
 		int inRegion = pointInQpeRegion( w, p );
-#ifdef WHATSTHIS_MODE
-		if ( !w->geometry().contains(p) && QWhatsThis::inWhatsThisMode() ) {
-		    QString text;
+		np1501_evState2 = inRegion;
+		if ( !w->geometry().contains( p ) ) {
+		    whatsThisText = QString( "" );
 		    switch ( inRegion ) {
-			case QWSDecoration::Close:
-			    if ( ((DecorHackWidget*)w)->needsOk() )
-				text = tr("Click to close this window, discarding changes.");
-			    else
-				text = tr("Click to close this window.");
-			    break;
 			case QWSDecoration::Minimize:
-			    text = tr("Click to close this window and apply changes.");
+			    whatsThisText = tr( "Click to minimize this window." );
 			    break;
 			case QWSDecoration::Maximize:
 			    if ( w->isMaximized() )
-				text = tr("Click to make this window movable.");
+				whatsThisText = tr( "Click to make this window movable." );
 			    else
-				text = tr("Click to make this window use all available screen area.");
+				whatsThisText = tr( "Click to make this window use all available screen area." );
+			    break;
+			case QWSDecoration::Close:
+			    if ( np1000_titleButtons( w )
+				 || !((DecorHackWidget*)w)->needsOk() ) {
+				if ( w->qt_vendor_reserved )
+				    whatsThisText = tr( "Click to back to the prev window." );
+				else
+				    whatsThisText = tr( "Click to close this window." );
+			    } else
+				whatsThisText = tr( "Click to close this window, discarding changes." );
 			    break;
 			default:
+			    NMTitleButtonsInterface *nm = np1000_titleButtons( w );
+			    if ( nm )
+				whatsThisText = nm->GetButtonTip(
+				    (WindowDecorationInterface::Button)(inRegion - 97) );
 			    break;
 		    }
-		    QWhatsThis::leaveWhatsThisMode( text );
-		    whatsThisTimeout();
+		    if ( inRegion != QWSDecoration::Close )
+			wtTimer->start( 1200, TRUE );
 		    helpState = 0;
-		    return true;
+		    np1501_evState0 = 0;
+		    np1501_evState1 = 0;
 		}
-#endif
 		if ( inRegion == QPEDecoration::Help ) {
-#ifdef WHATSTHIS_MODE
-		    wtTimer->start( 400, TRUE );
-#endif
 		    helpState = QWSButton::Clicked|QWSButton::MouseOver;
 		    drawButton( w, QPEDecoration::Help, helpState );
 		    return true;
 		}
+		if ( inRegion >= QPEDecoration::ExtraA
+		     && inRegion <= QPEDecoration::ExtraO ) {
+		    np1501_evState1 = QWSButton::Clicked|QWSButton::MouseOver;
+		    np1501_evState0 = inRegion;
+		    drawButton( w, (QPEDecoration::QPERegion)inRegion,
+				np1501_evState1 );
+		    return true;
+		}
 	    }
 	    break;
+	case QEvent::MouseButtonDblClick:
+	case QEvent::KeyPress:
+	case QEvent::KeyRelease:
+	    wtTimer->stop();
+	    break;
 	case QEvent::MouseButtonRelease:
-	    if ( helpState & QWSButton::Clicked ) {
+	    {
 		wtTimer->stop();
-		helpState = 0;
-		drawButton( w, QPEDecoration::Help, helpState );
-		QPoint p = ((QMouseEvent*)e)->globalPos();
-		if ( pointInQpeRegion( w, p ) == QPEDecoration::Help ) {
-		    decoration->help( w );
+		if ( helpState & QWSButton::Clicked ) {
+		    wtTimer->stop();
+		    helpState = 0;
+		    drawButton( w, QPEDecoration::Help, helpState );
+		    QPoint p = ((QMouseEvent*)e)->globalPos();
+		    if ( pointInQpeRegion( w, p ) == QPEDecoration::Help ) {
+			decoration->help( w );
+		    }
+		    return true;
 		}
-		return true;
+		if ( np1501_evState0 && (np1501_evState1 & QWSButton::Clicked) ) {
+		    drawTitle( w );
+		    np1501_evState1 = 0;
+		    NMTitleButtonsInterface *nm = np1000_titleButtons( w );
+		    if ( nm )
+			nm->ButtonClicked(
+			    (WindowDecorationInterface::Button)(np1501_evState0 - 97) );
+		    np1501_evState0 = 0;
+		    return true;
+		}
+		QPoint p = ((QMouseEvent*)e)->globalPos();
+		if ( pointInQpeRegion( w, p ) == QWSDecoration::Minimize ) {
+		    QString appName( qApp->argv()[0] );
+		    int pos = appName.findRev( '/', -1, TRUE );
+		    if ( pos >= 0 )
+			appName = appName.mid( pos + 1 );
+		    QString channel = QString::fromLatin1( "QPE/Application/" );
+		    channel += appName;
+		    QCopEnvelope env( QCString( channel.latin1() ),
+				      QCString( "hide()" ) );
+		    return true;
+		}
+		if ( pointInQpeRegion( w, p ) == QPEDecoration::ExtraOK ) {
+		    QSignal s;
+		    s.connect( w, SLOT( accept() ) );
+		    s.activate();
+		    return true;
+		}
 	    }
 	    break;
 	case QEvent::MouseMove:
@@ -275,6 +343,18 @@ bool QPEManager::eventFilter( QObject *o, QEvent *e )
 		}
 		if ( helpState != oldState )
 		    drawButton( w, QPEDecoration::Help, helpState );
+	    }
+	    if ( np1501_evState0 ) {
+		int oldState = np1501_evState1;
+		QPoint p = ((QMouseEvent*)e)->globalPos();
+		if ( pointInQpeRegion( w, p ) == np1501_evState0 ) {
+		    np1501_evState1 = QWSButton::Clicked|QWSButton::MouseOver;
+		} else {
+		    np1501_evState1 = 0;
+		}
+		if ( np1501_evState1 != oldState )
+		    drawButton( w, (QPEDecoration::QPERegion)np1501_evState0,
+				np1501_evState1 );
 	    }
 	    break;
 	default:
