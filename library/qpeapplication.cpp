@@ -1622,10 +1622,12 @@ void QPEApplication::systemMessage( const QCString& msg, const QByteArray& data 
         emit dateFormatChanged( tmp );
     }
     else if ( msg == "setVolume(int,int)" ) {
-        int t, v;
-        stream >> t >> v;
-        setVolume( t, v );
-        emit volumeChanged( muted );
+        if ( type() == GuiServer ) {
+            int t, v;
+            stream >> t >> v;
+            setVolume( t, v );
+            emit volumeChanged( muted );
+        }
     }
     else if ( msg == "volumeChange(bool)" ) {
         stream >> muted;
