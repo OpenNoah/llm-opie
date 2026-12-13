@@ -277,10 +277,22 @@ void TimerReceiverObject::timerEvent( QTimerEvent * )
 		if ( nearestTimerEvent->UTCtime
 		        <= TimeConversion::toUTC(QDateTime::currentDateTime()) ) {
 #ifndef QT_NO_COP
-			QCopEnvelope e( nearestTimerEvent->channel,
-			                nearestTimerEvent->message );
-			e << TimeConversion::fromUTC( nearestTimerEvent->UTCtime )
-			<< nearestTimerEvent->data;
+			/* np1501 vendor (decoded from libqpe.so.1.5.0
+			   TimerReceiverObject::timerEvent @0xdcb70): an extra empty
+			   QCopEnvelope("QPE/System","exitCharge()") is fired on the
+			   alarm. Codegen proves construction order (exitCharge FIRST,
+			   then the alarm envelope) and destruction order (alarm, then
+			   exitCharge) both BEFORE timerEventList.remove() — i.e. the
+			   two envelopes share an inner scope that closes before the
+			   remove. The exitCharge string is referenced exactly once in
+			   the whole library. */
+			{
+				QCopEnvelope exitCharge( "QPE/System", "exitCharge()" );
+				QCopEnvelope e( nearestTimerEvent->channel,
+				                nearestTimerEvent->message );
+				e << TimeConversion::fromUTC( nearestTimerEvent->UTCtime )
+				<< nearestTimerEvent->data;
+			}
 #endif
 
 			timerEventList.remove( nearestTimerEvent );
