@@ -1171,15 +1171,31 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
 	QBrush titleBrush;
 	QPen   titlePen;
 
+	/* np1501 vendor (decoded @0x8201c-0x82198): the title pen is the
+	   GLOBAL Qt::white on BOTH branches — QPen(white, 0, SolidLine) via
+	   the implicit converting ctor (temp@sp+48 + operator= + ~QPen at
+	   0x82058-0x820a0), NOT the palette's HighlightedText/Text. The
+	   old "zero-slot pen-color global" mystery is RESOLVED: the slot is
+	   Qt::white (_ZN2Qt5whiteE), a QColor& static member of class Qt,
+	   so the toolchain emits GOT double-indirection (lw v0,GOT[ref];
+	   lw a1,0(v0)) — the identical pattern our build emits for
+	   ImageEdit::setPixmap's fill(white) (vendor 0x78818 / ours 0x78958,
+	   same imm 0x868c/0x8688 @ gp-const). Brush roles unchanged:
+	   Highlight=12 (active, 0x8202c) / Background=10 (else, 0x82340) —
+	   the vendor's scattered 12/10 immediates ARE these enums
+	   (qpalette.h: ColorRole { Foreground,Button,Light,Midlight,Dark,Mid,
+	   Text,BrightText,ButtonText,Base,Background,Shadow,Highlight,
+	   HighlightedText }). The drawArea(Title) call is GONE: the vendor
+	   paint has ONLY the Border (0x81fc0, a1=0) and TitleText (0x82198,
+	   a1=2) drawArea calls — the image pipeline above replaces the
+	   title area. */
 	if ( wd.flags & WindowDecorationInterface::WindowData::Active ) {
 	    titleBrush = cg.brush(QColorGroup::Highlight);
-	    titlePen   = cg.color(QColorGroup::HighlightedText);
+	    titlePen   = Qt::white;
 	} else {
 	    titleBrush = cg.brush(QColorGroup::Background);
-	    titlePen   = cg.color(QColorGroup::Text);
+	    titlePen   = Qt::white;
 	}
-
-	wdiface->drawArea( WindowDecorationInterface::Title, painter, &wd );
 
 	// Draw caption
 	painter->setPen(titlePen);
