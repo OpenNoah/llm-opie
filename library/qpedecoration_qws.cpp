@@ -1149,8 +1149,31 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
                count. (vendor compiles this as a scattered 15-case cascade;
                regions 11/16 + the tail paintButton(12/116)/paintWindowIcon
                calls still being refined against the diff.) */
-            for ( int k = 1; k <= npbuttons && k <= 15; k++ )
-                np1000PaintButton( &npp, widget, (QWSDecoration::Region)(100 + k), 0 );
+            /* np1501 vendor: the strip is 15 EXPLICIT gated calls, NOT a
+               loop. Verified: gcc 4.1.2 -O2 does NOT unroll a constant-
+               trip loop containing a virtual call (keeps a rotated loop
+               w/ runtime region compute — both loop forms tested). The
+               vendor's 17-call-site cascade (k=1 `blez` inline @0x81d88,
+               k=2 `slti 2`/bnez inline @0x81dac, k=3-15 `slti K`/beqz →
+               scattered cold blocks @0x82344+, gate chain w/ move-a0
+               between gates @0x81de0-0x81e48) is EXACTLY what 15 explicit
+               `if (npbuttons>=K)` calls compile to (standalone test:
+               blez / slti+bnez / slti+beqz chain + scattered blocks). */
+            if ( npbuttons >= 1 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraA, 0 );
+            if ( npbuttons >= 2 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraB, 0 );
+            if ( npbuttons >= 3 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraC, 0 );
+            if ( npbuttons >= 4 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraD, 0 );
+            if ( npbuttons >= 5 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraE, 0 );
+            if ( npbuttons >= 6 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraF, 0 );
+            if ( npbuttons >= 7 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraG, 0 );
+            if ( npbuttons >= 8 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraH, 0 );
+            if ( npbuttons >= 9 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraI, 0 );
+            if ( npbuttons >= 10 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraJ, 0 );
+            if ( npbuttons >= 11 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraK, 0 );
+            if ( npbuttons >= 12 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraL, 0 );
+            if ( npbuttons >= 13 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraM, 0 );
+            if ( npbuttons >= 14 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraN, 0 );
+            if ( npbuttons >= 15 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraO, 0 );
             /* Help(=QPERegion 16) + Close(=11) are drawn unconditionally
                (the vendor's npbuttons-gated cascade falls through to them). */
             np1000PaintButton( &npp, widget, (QWSDecoration::Region)Help, 0 );
