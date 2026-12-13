@@ -823,7 +823,18 @@ QPEApplication::QPEApplication( int & argc, char **argv, Type t )
     d->loadTextCodecs();
     d->loadImageCodecs();
 
-    setFont( QFont( d->fontFamily, d->fontSize ) );
+    /* np1501 vendor (decoded from libqpe.so.1.5.0 QPEApplication ctor
+       @0x94f2c): the ctor hardcodes the default font instead of the
+       config-driven d->fontFamily/d->fontSize ("Vera"/10). Codegen:
+       QString("unifont") [const char* ctor] + the 5-arg
+       QFont(const QString&,int,int,bool,CharSet) ctor with pointSize=16,
+       weight=QFont::Normal(50), italic=FALSE, charSet=QFont::Unicode(22)
+       — the 5-arg overload (CharSet param, no defaults) vs vanilla's
+       4-arg QFont(QString,int). The named QFont local (not a temp in the
+       setFont call) is what reproduces the vendor's stack-slot QFont
+       temp + out-of-line ~QFont (size 0xfc0 exact). */
+    QFont font( "unifont", 16, QFont::Normal, FALSE, QFont::Unicode );
+    setFont( font );
     AppLnk::setSmallIconSize( d->smallIconSize );
     AppLnk::setBigIconSize( d->bigIconSize );
 
