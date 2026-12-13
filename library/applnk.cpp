@@ -447,6 +447,10 @@ AppLnk& AppLnk::operator=(const AppLnk &copy)
 
     mExec = copy.mExec;
     mType = copy.mType;
+    /* np1501 vendor: mOrgType copied too (vendor libqpe operator= @0xb8e08:
+       operator=(&mOrgType@48, &copy.mOrgType) between mType@44 and
+       mRotation@52 — preserve ordering for codegen exactness). */
+    mOrgType = copy.mOrgType;
     mRotation = copy.mRotation;
     mComment = copy.mComment;
     mFile = copy.mFile;
@@ -665,6 +669,12 @@ AppLnk::AppLnk( const AppLnk &copy )
     mBigPixmap = copy.mBigPixmap;
     mExec = copy.mExec;
     mType = copy.mType;
+    /* np1501 vendor: mOrgType copied too (vendor libqpe C2ERKS_ @0xb5ac8:
+       operator=(&mOrgType@48, &copy.mOrgType) between mType@44 and
+       mRotation@52). Note: the 48-store in the function HEAD (shared_null)
+       is the implicit default-construction of class-type members (no
+       mem-init list) — NOT this copy. */
+    mOrgType = copy.mOrgType;
     mRotation = copy.mRotation;
     mComment = copy.mComment;
     mFile = copy.mFile;
