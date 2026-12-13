@@ -1,0 +1,40 @@
+/**********************************************************************
+ ** NMQShutDown — np1000 auto-shutdown widget. RECONSTRUCTED from the
+ ** vendor qpe binary (stripped; np1501 RE, 06-opie.md round 27y). The
+ ** vendor source does not exist in-tree; this is rebuilt from the
+ ** disassembly. Vendor method set: ctor/dtor/timeout/hide/eventFilter +
+ ** moc. Status: structure + ctor/hide/eventFilter decoded; the 1380B
+ ** timeout() countdown/color logic is PARTIAL (marked RE-FINE below).
+ **********************************************************************/
+#ifndef NMQ_SHUTDOWN_H
+#define NMQ_SHUTDOWN_H
+
+#include <qwidget.h>
+#include <qpixmap.h>
+
+class QTimer;
+
+class NMQShutDown : QWidget
+{
+    Q_OBJECT
+public:
+    NMQShutDown( QWidget *parent = 0, const char *name = 0, uint flags = 0 );
+    virtual ~NMQShutDown();
+
+    // vendor override: emits QCop QPE/System NP1000_shutdown(int) + stops timer
+    void hide();
+
+protected:
+    // vendor: intercepts QEvent types 2..7 (MouseButtonPress..KeyRelease)
+    virtual bool eventFilter( QObject *o, QEvent *e );
+
+private slots:
+    void timeout();
+
+private:
+    QPixmap m_pixmap;      // auto_turnoff.png smoothScaled(320,240)
+    int     m_countdown;   // countdown value (vendor member @ offset 160)
+    QTimer *m_timer;       // countdown timer
+};
+
+#endif // NMQ_SHUTDOWN_H
