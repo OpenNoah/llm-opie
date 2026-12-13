@@ -1125,6 +1125,37 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
     // title bar rect
     QRect tbr( rect.left(), rect.top() - titleHeight, rect.width(), titleHeight );
 
+    /* np1501 vendor (decoded @0x81a74): np1000 title-bar background. Load
+       title_bar_bg.png, scale it to the title height, overlay the NMTBI
+       custom-button strip on a 2nd QPainter, then composite the result onto
+       the title bar. (FIRST DRAFT — NMTBI strip dispatch + pen-color +
+       local-QPalette + the ExtraOK/region button calls still being refined
+       against the vendor diff.) */
+    {
+        NMTitleButtonsInterface *npnm = np1000_titleButtons( widget );
+        int npbuttons = npnm ? npnm->GetCustomButtons() : 0;
+        QString npbgFile = QPEApplication::qpeDir()
+                         + QString::fromLatin1( "pics/np1000/system/title/title_bar_bg.png" );
+        QImage npbg( npbgFile, (const char *)0 );
+        QPixmap npbgpm;
+        npbgpm.convertFromImage( npbg.smoothScale( 320, titleHeight ),
+                                 (QPixmap::ColorMode)0 );
+        {
+            QPainter npp( &npbgpm );
+            /* np1000 title button strip: draw the ExtraA..ExtraO custom
+               buttons (QWSDecoration::Region UserDefined+1..+15 = 101..115)
+               onto the background pixmap via the virtual np1000PaintButton
+               (vtable slot confirmed = _ZTV+80), gated by the custom-button
+               count. (vendor compiles this as a scattered 15-case cascade;
+               regions 11/16 + the tail paintButton(12/116)/paintWindowIcon
+               calls still being refined against the diff.) */
+            for ( int k = 1; k <= npbuttons && k <= 15; k++ )
+                np1000PaintButton( &npp, widget, (QWSDecoration::Region)(100 + k), 0 );
+            npp.end();
+        }
+        painter->drawPixmap( 0, rect.top() - titleHeight, npbgpm );
+    }
+
 #ifndef QT_NO_PALETTE
     QRegion oldClip = painter->clipRegion();
     painter->setClipRegion( oldClip - QRegion( tbr ) );	// reduce flicker
@@ -1148,7 +1179,7 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
 
 	// Draw caption
 	painter->setPen(titlePen);
-	QFont f( QApplication::font() );
+	QFont f( "noah", 16, QFont::Normal, FALSE );   // np1501 vendor: noah title font
 	f.setWeight( QFont::Bold );
 	painter->setFont(f);
 	wdiface->drawArea( WindowDecorationInterface::TitleText, painter, &wd );
