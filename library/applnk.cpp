@@ -379,6 +379,11 @@ AppLnk::AppLnk( const QString &file )
       mName = config.readEntry( "Name", file );
       mExec = config.readEntry( "Exec" );
       mType = config.readEntry( "Type", QString::null );
+      /* np1501 vendor: mOrgType ALSO read from "Type" (decoded from the
+         vendor C2 @0xc45d8-region: two readEntry("Type",null) calls —
+         first → mType@44, second → mOrgType@48; both non-const overload,
+         i.e. explicit QString::null default). */
+      mOrgType = config.readEntry( "Type", QString::null );
       mIconFile = config.readEntry( "Icon", QString::null );
       mRotation = config.readEntry( "Rotation", "" );
       mComment = config.readEntry( "Comment", QString::null );
