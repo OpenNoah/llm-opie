@@ -76,6 +76,10 @@ public:
         QPixmap pix;
         mPixmaps.insert(0, pix );
         mPixmaps.insert(1,  pix);
+        /* np1501 vendor: slot 2 pre-created too (originalPixmap()
+           caches the unscaled icon there; decoded from the vendor
+           ctor @0xc45d8 — keys 0/1/2 stored at node+32). */
+        mPixmaps.insert(2, pix);
     }
 
     QStringList mCatList; // always correct
