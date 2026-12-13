@@ -1151,6 +1151,10 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
                calls still being refined against the diff.) */
             for ( int k = 1; k <= npbuttons && k <= 15; k++ )
                 np1000PaintButton( &npp, widget, (QWSDecoration::Region)(100 + k), 0 );
+            /* Help(=QPERegion 16) + Close(=11) are drawn unconditionally
+               (the vendor's npbuttons-gated cascade falls through to them). */
+            np1000PaintButton( &npp, widget, (QWSDecoration::Region)Help, 0 );
+            np1000PaintButton( &npp, widget, Close, 0 );
             npp.end();
         }
         painter->drawPixmap( 0, rect.top() - titleHeight, npbgpm );
@@ -1186,7 +1190,14 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
     }
 #endif //QT_NO_PALETTE
 
-    paintButton( painter, widget, (QWSDecoration::Region)Help, 0 );
+    /* np1501 vendor tail: paint the window icon + the Minimize and ExtraOK
+       buttons on the main painter. The vanilla paintButton(Help) is GONE —
+       Help (=QPERegion 16) is painted in the np1000 title-button strip
+       above via np1000PaintButton (region 16), so the tail only adds
+       paintWindowIcon + Minimize(12) + ExtraOK(116). */
+    paintWindowIcon( painter, widget, titleHeight );
+    paintButton( painter, widget, Minimize, 0 );
+    paintButton( painter, widget, (QWSDecoration::Region)ExtraOK, 0 );
 }
 
 /* np1501 vendor rewrite (decoded from libqpe.so.1.5.0 @0x83b48, 0x5d0):
