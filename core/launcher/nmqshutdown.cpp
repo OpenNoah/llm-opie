@@ -19,11 +19,10 @@
 NMQShutDown::NMQShutDown( QWidget *parent, const char *name, uint flags )
     : QWidget( parent, name, flags ), m_countdown( 0 ), m_timer( 0 )
 {
-    // vendor ctor @0x475300: load auto_turnoff.png, smoothScale(320,240),
-    // convertFromImage(mode 0), installEventFilter(this).
+    // vendor ctor order: installEventFilter FIRST (0x475354), then image load.
+    installEventFilter( this );
     QImage img = Resource::loadImage( "np1000/systemsettings/auto_turnoff.png" );
     m_pixmap.convertFromImage( img.smoothScale( 320, 240 ), 0 );
-    installEventFilter( this );
     // RE-FINE: ctor tail (0x4753e8+) — timer creation/interval + countdown
     // init (vendor timeout reads the countdown member; starts at 10).
 }
