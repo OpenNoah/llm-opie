@@ -13,11 +13,14 @@
 #include <qevent.h>
 #include <qcolor.h>
 #include <qstring.h>
+#include <qlabel.h>
+#include <qpalette.h>
 #include <qtopia/qcopenvelope_qws.h>
 #include <qpe/resource.h>
 
 NMQShutDown::NMQShutDown( QWidget *parent, const char *name, uint flags )
-    : QWidget( parent, name, flags ), m_countdown( 0 ), m_timer( 0 )
+    : QWidget( parent, name, flags ), m_countdown( 0 ), m_timer( 0 ),
+      m_label( 0 ), m_done( 0 )
 {
     // vendor ctor order: installEventFilter FIRST (0x475354), then image load.
     installEventFilter( this );
@@ -45,29 +48,35 @@ void NMQShutDown::hide()
 
 void NMQShutDown::timeout()
 {
-    // vendor @0x474d04 (1380B). Decoded control flow:
-    //  - reads the countdown member (obj+160); if <= 0 -> EXPIRY path.
-    //  - EXPIRY (0x475268): p = member@156; if p[36] >= 0 -> call fn@0x4752d8;
-    //    else -> member@164 (byte flag) = 1; virtual call vtable+204(this, 0).
-    //  - else: a 9-LEVEL countdown switch — each level (beq a0,v0) jumps back
-    //    to a distinct render path (0x474e24/0x4750dc/0x474fbc/0x475004/
-    //    0x47504c/0x475094/0x47521c/0x47517c) that builds the HTML countdown
-    //    with a level-specific colour, then QString::arg + QColor::name:
-    //      "<qt><table ><tr>"
-    //      "<td align=center>&nbsp;%1</td>"
-    //      "<td bgcolor=\"%1\" align=\"center\" ><font color=\"%2\" >&nbsp;%3</font></td>"
-    //      "</tr></table></qt>"
-    //    countdown base = 10 (li s2,10).
-    // RE-FINE (not yet byte-faithful): the exact level->colour thresholds +
-    // the 8 render paths; the member@156 object type + p[36] test; the
-    // vtable+204 virtual target; the countdown decrement/timer re-arm.
+    // vendor @0x474d04 (1380B): a countdown scale. Each tick: if countdown
+    // <= 0 -> EXPIRY; else rebuild an HTML table of cells numbered 1..9
+    // (vendor loop s0=1, exits at s0==s2(10)); the cell equal to m_countdown
+    // is highlighted with the widget colourGroup colours, the rest plain.
+    // Show on m_label (member@168, virtual vtable+452 = setText), notify
+    // ODevice, then decrement m_countdown (0x4751dc: member@160--).
     if ( m_countdown <= 0 ) {
-        // EXPIRY: m_done = TRUE; <virtual call vtable+204(this,0)>; return.
-        // (RE-FINE member@156/p[36]/vtable+204 — see notes 06 27y.)
+        // EXPIRY (0x475268): RE-FINE — member@156 p[36] test; else
+        // m_done (member@164) = 1 + virtual call vtable+204(this, 0).
         return;
     }
-    // RENDER: coloured HTML countdown table for the current level (RE-FINE
-    // the 9 level render paths + colour thresholds).
+    QString html = "<qt><table ><tr>";
+    for ( int i = 1; i < 10; i++ ) {   // vendor s0=1..9 (exit s0==10); RE-FINE bounds
+        if ( i == m_countdown )
+            // RE-FINE: exact colourGroup roles (vendor reads cg data offsets
+            // 0 + 40 -> bgcolor / font colour); placeholders below.
+            html += QString(
+                "<td bgcolor=\"%1\" align=\"center\" ><font color=\"%2\" >&nbsp;%3</font></td>" )
+                .arg( colorGroup().background().name() )
+                .arg( colorGroup().highlight().name() )
+                .arg( i );
+        else
+            html += QString( "<td align=center>&nbsp;%1</td>" ).arg( i );
+    }
+    html += "</tr></table></qt>";
+    if ( m_label )
+        m_label->setText( html );   // member@168 (RE-FINE: created in ctor tail)
+    // RE-FINE: ODevice::inst()-><vtable+100>() device notification.
+    m_countdown--;
 }
 
 bool NMQShutDown::eventFilter( QObject *o, QEvent *e )

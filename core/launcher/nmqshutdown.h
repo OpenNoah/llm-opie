@@ -13,6 +13,7 @@
 #include <qpixmap.h>
 
 class QTimer;
+class QLabel;
 
 class NMQShutDown : QWidget
 {
@@ -35,6 +36,11 @@ private:
     QPixmap m_pixmap;      // auto_turnoff.png smoothScaled(320,240)
     int     m_countdown;   // countdown value (vendor member @ offset 160)
     QTimer *m_timer;       // countdown timer
+    QLabel *m_label;       // countdown-HTML display (vendor member @ offset 168;
+                           //   timeout sets it via virtual vtable+452 = setText)
+    char    m_done;        // expiry flag (vendor member @ offset 164)
+    // RE-FINE: vendor member @ offset 156 (pointer; expiry path tests p[36])
+    //   + the ctor tail (0x4753e8+) that creates m_label/m_timer/m_done.
 };
 
 #endif // NMQ_SHUTDOWN_H
