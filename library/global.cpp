@@ -905,7 +905,14 @@ void Global::setFileTypeToApp( const QStringList& fileTypes, const QString& app,
             tp = &(*it);
             cfg.writeEntry( tp->lower(), app );
         } else {
-            QString existing = cfg.readEntryDirect( *tp, QString::null );
+            /* np1501 vendor: 1-arg form — binds the CONST readEntryDirect
+               overload (the only one with a `= QString::null` default), which
+               is a thin wrapper delegating to the non-const. Vendor setFileTypeToApp
+               @0x421c0 calls const _ZNK6Config15readEntryDirectE @0xa9d20; the
+               2-arg `(*tp, QString::null)` form binds the non-const overload
+               instead (@0xa8ed0 in ours). Semantically identical (const wraps
+               non-const); matches the vendor's call target. */
+            QString existing = cfg.readEntryDirect( *tp );
             if ( !existing.isNull() && !existing.isEmpty() )
                 cfg.writeEntry( tp->lower(), app );
         }
