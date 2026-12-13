@@ -681,6 +681,15 @@ void Config::clearGroup()
 */
 void Config::write( const QString &fn )
 {
+    // vendor parity: np1500 customization — skip the rewrite entirely when
+    // nothing changed. Vendor libqpe @0xae778: lbu changed@20; bnez main;
+    // else local8Bit(&tmp, &filename) [sret QCString] + qWarning(
+    // "not modify of the file :%s", tmp.data()) + ~QCString + return.
+    if ( !changed ) {
+	qWarning( "not modify of the file :%s", filename.local8Bit().data() );
+	return;
+    }
+
     QString oldGroup = git.key();
 
     QString strNewFile;
@@ -719,7 +728,12 @@ void Config::write( const QString &fn )
 
     f.close();
     // now rename the file...
-    if ( rename( strNewFile, filename ) < 0 ) {
+    // vendor parity: rename via local8Bit().data() temporaries (QCString
+    // sret buffers destroyed AFTER the rename call — vendor @0xaef00-0xaef7c:
+    // q2=strNewFile.local8Bit(), q1=filename.local8Bit(), rename(q2.data(),
+    // q1.data()), ~q1, ~q2). The original relies on operator const char*
+    // (=latin1()) — the vendor's compiled code proves explicit local8Bit().
+    if ( rename( strNewFile.local8Bit().data(), filename.local8Bit().data() ) < 0 ) {
 	qWarning( "problem renaming the file %s to %s", strNewFile.latin1(),
 		  filename.latin1() );
         QFile::remove( strNewFile );
