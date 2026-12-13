@@ -44,7 +44,12 @@
  */
 class ConfigPrivate {
 public:
-    ConfigPrivate();
+    // vendor parity: defined IN-CLASS (implicitly inline). The vendor libqpe
+    // inlines the ctor at all three `new ConfigPrivate` sites in parse()
+    // (new(16) + QString() + QGArray() + multilang=0 appear inline there;
+    // zero calls to the ctor from parse), while still emitting the weak
+    // out-of-line copy (@0xaf748, 0x6c) called from the ConfigCache sites.
+    ConfigPrivate() { multilang = FALSE; }
     ConfigPrivate(const ConfigPrivate& o) :
         trfile(o.trfile),
         trcontext(o.trcontext),
@@ -63,11 +68,7 @@ public:
     bool multilang;
 };
 
-// vendor parity: emitted out-of-line (weak in vendor libqpe @0xaf748, 0x6c)
-ConfigPrivate::ConfigPrivate()
-{
-    multilang = FALSE;
-}
+
 
 /////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////
