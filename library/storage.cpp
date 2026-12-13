@@ -301,11 +301,14 @@ bool StorageInfo::hasCf()
    /proc/partitions — lines 9..14 ONLY (the first 8 entries are skipped,
    entry 15 ends the scan) — for "mmcblk0" / "mmcblk0p1".."mmcblk0p5"
    and record each entry's #blocks in a persistent static table
-   {dev,p1,p2,p3,p4,p5}. Then pick a device path: the first partition
-   with #blocks>=2 wins; a partition whose #blocks==1 defers to p5 (if
-   p5 exists); if no partition qualifies, fall back to the raw
-   "/dev/mmcblk0". Return !path.isEmpty() — i.e. TRUE for every case
-   except "a 1-block partition and no p5" (where the path stays null).
+   {dev,p1,p2,p3,p4,p5}. Then pick a device path with the SAME
+   !=0-chain shape as Global::Np1000_mmc_fat_check: the first partition
+   present (p1..p4 in order) with #blocks>=2 wins; a present partition
+   with exactly #blocks==1 defers to p5 (if p5 exists); a present
+   partition with #blocks<0 (or 1 with no p5) leaves x NULL (the
+   remaining partitions are NOT consulted); with no partition at all x
+   becomes the raw "/dev/mmcblk0". Return x.unicode() && x.length()>0
+   — TRUE for every case except a null x.
    sscanf format " %d %d %d %[^\n ]" (4 conversions required). The
    per-branch QString temporaries and the null-initialized local x
    (shared_null ref dance) are the vendor's own codegen shape. */
@@ -321,7 +324,7 @@ bool StorageInfo::hasSd()
 
     memset( line, 0, sizeof( line ) );
     memset( name, 0, sizeof( name ) );
-    major = minor = blocks = 0;
+    major = 0; minor = 0; blocks = 0;
 
     f = fopen( "/proc/partitions", "r" );
     if ( f ) {
@@ -350,15 +353,21 @@ bool StorageInfo::hasSd()
 	fclose( f );
     }
 
-    if      ( sdBlocks[1] >= 2 ) x = QString( "/dev/mmcblk0p1" );
-    else if ( sdBlocks[1] == 1 ) { if ( sdBlocks[5] ) x = QString( "/dev/mmcblk0p5" ); }
-    else if ( sdBlocks[2] >= 2 ) x = QString( "/dev/mmcblk0p2" );
-    else if ( sdBlocks[2] == 1 ) { if ( sdBlocks[5] ) x = QString( "/dev/mmcblk0p5" ); }
-    else if ( sdBlocks[3] >= 2 ) x = QString( "/dev/mmcblk0p3" );
-    else if ( sdBlocks[3] == 1 ) { if ( sdBlocks[5] ) x = QString( "/dev/mmcblk0p5" ); }
-    else if ( sdBlocks[4] >= 2 ) x = QString( "/dev/mmcblk0p4" );
-    else if ( sdBlocks[4] == 1 ) { if ( sdBlocks[5] ) x = QString( "/dev/mmcblk0p5" ); }
-    else                         x = QString( "/dev/mmcblk0" );
+    if      ( sdBlocks[1] != 0 ) {
+        if ( sdBlocks[1] >= 2 ) x = QString( "/dev/mmcblk0p1" );
+        else if ( sdBlocks[1] == 1 && sdBlocks[5] ) x = QString( "/dev/mmcblk0p5" );
+    } else if ( sdBlocks[2] != 0 ) {
+        if ( sdBlocks[2] >= 2 ) x = QString( "/dev/mmcblk0p2" );
+        else if ( sdBlocks[2] == 1 && sdBlocks[5] ) x = QString( "/dev/mmcblk0p5" );
+    } else if ( sdBlocks[3] != 0 ) {
+        if ( sdBlocks[3] >= 2 ) x = QString( "/dev/mmcblk0p3" );
+        else if ( sdBlocks[3] == 1 && sdBlocks[5] ) x = QString( "/dev/mmcblk0p5" );
+    } else if ( sdBlocks[4] != 0 ) {
+        if ( sdBlocks[4] >= 2 ) x = QString( "/dev/mmcblk0p4" );
+        else if ( sdBlocks[4] == 1 && sdBlocks[5] ) x = QString( "/dev/mmcblk0p5" );
+    } else {
+        x = QString( "/dev/mmcblk0" );
+    }
 
     return x.unicode() && x.length() > 0;
 }

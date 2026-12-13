@@ -2261,8 +2261,9 @@ int QPEApplication::exec()
 */
 void QPEApplication::tryQuit()
 {
-    if ( activeModalWidget() )
-        return ; // Inside modal loop or konsole. Too hard to save state.
+    /* Vendor: the vanilla "if (activeModalWidget()) return;" early-out is
+       REMOVED — the vendor codegen has no QApplication::activeModalWidget()
+       call in tryQuit and is exactly 28 bytes smaller. */
 #ifndef QT_NO_COP
 
     {
