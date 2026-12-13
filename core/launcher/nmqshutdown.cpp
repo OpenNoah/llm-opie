@@ -46,17 +46,29 @@ void NMQShutDown::hide()
 
 void NMQShutDown::timeout()
 {
-    // RE-FINE: vendor timeout @0x474d04 is 1380B. Decoded structure:
-    //   reads countdown member (obj offset 160); if <= 0 -> end (0x475268).
-    //   countdown base = 10 (li s2,10). Renders a colored HTML countdown:
-    //     "<qt><table ><tr>"
-    //     "<td align=center>&nbsp;%1</td>"
-    //     "<td bgcolor=\"%1\" align=\"center\" ><font color=\"%2\" >&nbsp;%3</font></td>"
-    //   using QColor::name() (bg + font color, thresholded by countdown level)
-    //   and QString::arg() for the countdown text. Exact thresholds/loop need
-    //   full RE before this is byte-faithful.
-    if ( m_countdown <= 0 )
+    // vendor @0x474d04 (1380B). Decoded control flow:
+    //  - reads the countdown member (obj+160); if <= 0 -> EXPIRY path.
+    //  - EXPIRY (0x475268): p = member@156; if p[36] >= 0 -> call fn@0x4752d8;
+    //    else -> member@164 (byte flag) = 1; virtual call vtable+204(this, 0).
+    //  - else: a 9-LEVEL countdown switch — each level (beq a0,v0) jumps back
+    //    to a distinct render path (0x474e24/0x4750dc/0x474fbc/0x475004/
+    //    0x47504c/0x475094/0x47521c/0x47517c) that builds the HTML countdown
+    //    with a level-specific colour, then QString::arg + QColor::name:
+    //      "<qt><table ><tr>"
+    //      "<td align=center>&nbsp;%1</td>"
+    //      "<td bgcolor=\"%1\" align=\"center\" ><font color=\"%2\" >&nbsp;%3</font></td>"
+    //      "</tr></table></qt>"
+    //    countdown base = 10 (li s2,10).
+    // RE-FINE (not yet byte-faithful): the exact level->colour thresholds +
+    // the 8 render paths; the member@156 object type + p[36] test; the
+    // vtable+204 virtual target; the countdown decrement/timer re-arm.
+    if ( m_countdown <= 0 ) {
+        // EXPIRY: m_done = TRUE; <virtual call vtable+204(this,0)>; return.
+        // (RE-FINE member@156/p[36]/vtable+204 — see notes 06 27y.)
         return;
+    }
+    // RENDER: coloured HTML countdown table for the current level (RE-FINE
+    // the 9 level render paths + colour thresholds).
 }
 
 bool NMQShutDown::eventFilter( QObject *o, QEvent *e )
