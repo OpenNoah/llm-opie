@@ -143,7 +143,7 @@ public:
 
 QPEManager::QPEManager( QPEDecoration *d, QObject *parent )
     : QObject( parent ), decoration( d ), helpState(0),
-      np1501_evState0(0), np1501_evState1(0), np1501_evState2(0),
+      np1501_evState0(0), np1501_evState1(0),
       inWhatsThis(FALSE)
 {
     wtTimer = new QTimer( this );
@@ -205,17 +205,15 @@ static NMTitleButtonsInterface *np1000_titleButtons( const QWidget *w );
 /* np1501 vendor eventFilter (decoded from libqpe @0x82cc0, 0xba4): vanilla
    helpState Press/Release/Move skeleton + the NMTBI hardware-button-strip
    feature layered on it. Key vendor quirks, all reproduced:
-   - Press: dead QTime::currentTime() (pressTime member removed); region
-     tracked in np1501_evState2 via a DELAY-SLOT store.
-   - Press VENDOR BUG: `inRegion` holds w->geometry().contains() (a BOOL),
-     not pointInQpeRegion — so every region case body (11/12/13/16/
-     101..115) is dead at runtime but still compiled (the contains call is
-     out-of-line, gcc cannot fold the switch). Verified: our build
-     reproduces the same shape (ours @0x8379c compares s3=contains vs 16).
-   - Press !contains: whatsThisText = "" then the switch; default arm does
-     nm->GetButtonTip(inRegion-97) (sret); then wtTimer->start(1200,TRUE)
-     unless Close; clear all three state members; FALL THROUGH to the
-     region checks (no return).
+    - Press: `pressTime = QTime::currentTime()` -- the write-only QTime
+      member at +56 (NOT dead: gcc schedules the pressTime store into the
+      pointInQpeRegion call's DELAY SLOT, capturing the pre-A v0 = QTime;
+      hence the `lw v0,176(sp)` sret-buffer reload).
+    - Press: `inRegion = pointInQpeRegion(w,p)` = the REGION; contains()
+      is ONLY the !contains branch. ds-capture: the `move s4,v0` in the
+      contains call's delay slot captures the PRE-call v0 = inRegion (A),
+      so s4 = the region (switch/Help/Extra/state0 key off it). No
+      "bool bug" -- an earlier reading was a delay-slot misread.
    - Release: wtTimer->stop() moved BEFORE the helpState check
      (unconditional) and duplicated inside the vanilla block.
    - Release NMTBI: state0 && (state1&Clicked) → drawTitle +
@@ -230,10 +228,9 @@ bool QPEManager::eventFilter( QObject *o, QEvent *e )
     switch ( e->type() ) {
 	case QEvent::MouseButtonPress:
 	    {
-		QTime t = QTime::currentTime();
+		pressTime = QTime::currentTime();
 		QPoint p = ((QMouseEvent*)e)->globalPos();
 		int inRegion = pointInQpeRegion( w, p );
-		np1501_evState2 = inRegion;
 		if ( !w->geometry().contains( p ) ) {
 		    whatsThisText = QString( "" );
 		    switch ( inRegion ) {

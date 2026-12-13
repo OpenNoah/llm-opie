@@ -128,16 +128,18 @@ protected:
     QPEDecoration *decoration;
     QGuardedPtr<QWidget> active;
     int helpState;
-    /* np1501 vendor: the vanilla write-only `QTime pressTime` (4 bytes,
-       assigned QTime::currentTime() in eventFilter and never read) is
-       REPLACED by three zero-initialized ints — the eventFilter's
-       region-tracking state at +48/+52/+56 (decoded from libqpe ctor
-       @0x7d618 zero-init stores + eventFilter @0x82cc0 usage). This
-       pushes wtTimer/inWhatsThis/whatsThis/whatsThisText +8 to the
-       vendor offsets (wtTimer@60 etc.). */
+    /* np1501 vendor: the vanilla `QTime pressTime` (write-only — assigned
+       QTime::currentTime() in eventFilter, never read) is KEPT at +56
+       (pressTime = currentTime(); the ds-store at A's delay slot deposits
+       the QTime there). Two NEW zero-init ints at +48/+52 are the
+       eventFilter's NMTBI region-tracking state (state0 = pressed Extra
+       region, state1 = button state). This pushes wtTimer/... +8 to the
+       vendor offsets (wtTimer@60 etc.). Decoded from libqpe ctor @0x7d618
+       zero-init stores + eventFilter @0x82cc0 (the +56 store captures the
+       pre-A v0 = QTime, NOT the pointInQpeRegion result). */
     int np1501_evState0;
     int np1501_evState1;
-    int np1501_evState2;
+    QTime pressTime;
     QTimer *wtTimer;
     bool inWhatsThis : 1;
     QGuardedPtr<QWidget> whatsThis;
