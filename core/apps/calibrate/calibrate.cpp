@@ -148,8 +148,14 @@ Calibrate::Calibrate( QWidget* parent, const char * name, WFlags wf ) :
     else
         delete trans;
 
-    s_np1000HidUncalibrated = np1000_usbHidDetected()
-                          && ::access( "/Settings/pointercal", F_OK ) == 0;
+    // np1000 vendor (add102 RE, Calibrate ctor): the flag is cleared first,
+    // then BOTH probes run unconditionally (access, then np1000_usbHidDetected)
+    // and only then combined — no short-circuit (decomp @0x44b7e8: store 0,
+    // access(...,0), np1000_usbHidDetected(), flag = hid != 0 && rc == 0).
+    s_np1000HidUncalibrated = 0;
+    int pointercalRc = ::access( "/Settings/pointercal", F_OK );
+    bool hidDetected = np1000_usbHidDetected();
+    s_np1000HidUncalibrated = ( hidDetected && pointercalRc == 0 );
 }
 
 Calibrate::~Calibrate()
