@@ -49,6 +49,20 @@ using namespace Opie::Core;
 #include <unistd.h>
 #include <errno.h>
 #include <string.h>
+// np1000 vendor (add56): Global::OpenLEDLight_Cycle in main()
+#include <qtopia/global.h>
+
+// np1000 vendor (add56): the build banner + NOAH logo — the vendor's
+// displayLogo (_Z11displayLogoi, T @0x454230) is the FIRST function of
+// main.o; main calls it with 31 = the ANSI red color code. The date
+// strings are the vendor's build timestamp — verbatim; the art literal
+// is .rodata-exact (552 bytes: ESC[<color>;1m, the art, ESC[0m).
+void displayLogo( int color )
+{
+    qDebug( "Program Builded Time: %s %s\n", "Jan 24 2009", "22:39:18" );
+    qDebug( "\x1b[%d;1m\n\t           _             _           _      _           _            _     \n\t          ' )    )     /' `\\     _--~/'   /' `\\       /' `\\        /' `\\   \n\t          //   /'    /'     )   ~  /'   /'     `    /'     )     /'     )  \n\t        /'/  /'    /' (___,/'    /'    (____      /'      /'   /'      /'  \n\t      /' / /'    /'            /'           )   /'      /'   /'      /'    \n\t    /'  //'    /'            /'           /'  /'      /'   /'      /'      \n\t(,/'    (_,(,/'            /'    (_____,/'   (_____,/'    (_____,/'        \n\x1b[0m\n", color );
+    qDebug( "\x1b[0m" );
+}
 
 void create_pidfile();
 void remove_pidfile();
@@ -231,12 +245,23 @@ void handle_sigterm( int sig )
 
 int main( int argc, char ** argv )
 {
+    // np1000 vendor (add56): the vendor's main opens the LED and draws
+    // the build banner/logo BEFORE the signal setup (codegen @0x4573b4:
+    // OpenLEDLight_Cycle(1) then displayLogo(31)). The signal set is
+    // upstream's — NOTE this toolchain's asm-mips/signal.h uses the IRIX
+    // numbering (SIGCHLD=18, SIGBUS=10, SIGUSR1=16, SIGCONT=25), so the
+    // vendor's li a0,18 / li a0,10 ARE SIGCHLD / SIGBUS. The ONE
+    // difference: the vendor's main registers NO SIGINT handler (5
+    // calls, then a dead li a0,2 before setsid() — a leftover the
+    // source cannot reproduce).
+    Global::OpenLEDLight_Cycle( 1 );
+    displayLogo( 31 );
+
     ::signal( SIGCHLD, SIG_IGN );
     ::signal( SIGSEGV, handle_sigterm );
     ::signal( SIGBUS, handle_sigterm );
     ::signal( SIGILL, handle_sigterm );
     ::signal( SIGTERM, handle_sigterm );
-    ::signal ( SIGINT, handle_sigterm );
     ::setsid();
     ::setpgid( 0, 0 );
 
