@@ -33,7 +33,8 @@ HEADERS		+= server.h \
 		  screensaver.h \
         $$(OPIEDIR)/noncore/settings/mediummount/mediumwidget.h \
                   mediadlg.h \
-		  nmqshutdown.h
+		  nmqshutdown.h \
+		  nmqpoweroff.h
 
 SOURCES		+= server.cpp \
       qrr.cpp \
@@ -66,7 +67,8 @@ SOURCES		+= server.cpp \
 		  screensaver.cpp \
         $$(OPIEDIR)/noncore/settings/mediummount/mediumwidget.cc \
                   mediadlg.cpp \
-		  nmqshutdown.cpp
+		  nmqshutdown.cpp \
+		  nmqpoweroff.cpp
 
 
 INCLUDEPATH += $(OPIEDIR)/core/apps/calibrate
@@ -78,7 +80,7 @@ DEPENDPATH	+= $(OPIEDIR)/rsync
 INCLUDEPATH += $(OPIEDIR)/noncore/settings/mediummount
 DEPENDPATH  += $(OPIEDIR)/noncore/settings/mediummount
 
-LIBS        += -lqpe -lopiecore2 -lopieui2 -lopiesecurity2 -lqrsync -lfreetype -lnm -lnmturnon
+LIBS        += -lqpe -lopiecore2 -lopieui2 -lopiesecurity2 -lqrsync -lfreetype -lnm -lnmturnon -lmadplayer -lpthread
 TARGET       = qpe
 
 ## not ready for use yet
