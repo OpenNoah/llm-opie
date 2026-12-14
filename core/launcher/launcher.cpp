@@ -16,6 +16,7 @@
 #include "serverinterface.h"
 #include "batterymeter.h"
 #include "runningappbar.h"
+#include "chargewidget.h"    // np1000: ChargeWidget::instance() in the ctor
 #include "nm/nmdesktopbase.h"
 #include "nm/nmturnondisplay.h"
 #include "nm/nmmessagedialog.h"
@@ -116,6 +117,11 @@ Launcher::Launcher()
     Config cfg( "Launcher" );
     cfg.setGroup( "DocTab" );
     m_docTabEnabled = cfg.readBoolEntry( "Enable", true );
+    // np1000 vendor (0x445ed8): create the ChargeWidget singleton at
+    // startup — after the readBoolEntry sequence, before ~Config (the
+    // vendor calls it unconditionally; on np1500 the widget stays hidden
+    // and inert — nothing shows it, so no activate/timeout ever fires).
+    ChargeWidget::instance();
 }
 
 Launcher::~Launcher()
@@ -142,7 +148,11 @@ void Launcher::createGUI()
             break;
         }
         fprintf( stderr, "\xce\xde\xb7\xa8\xd4\xd8\xc8\xeb\xd7\xc0\xc3\xe6\xbf\xe2\xa3\xba\x25\x73\x0a",
-                 desktopLibFile().local8Bit() );   // "无法载入桌面库：%s\n" (GBK)
+                 desktopLibFile().local8Bit().data() ); // "无法载入桌面库：%s\n" (GBK)
+        // vendor @0x448574: fprintf(a2 = [shd+4]) — the QCString::data()
+        // chain (QGArray::data() = shd->data, qgarray.h:67). WITHOUT the
+        // .data() the QCString object goes through varargs and ABORTS at
+        // runtime (non-POD) — the vendor passes the char*.
         sleep( 2 );
     }
 
