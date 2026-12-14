@@ -1,827 +1,706 @@
 /**********************************************************************
-** Copyright (C) 2000-2002 Trolltech AS.  All rights reserved.
-**
-** This file is part of the Qtopia Environment.
-**
-** This file may be distributed and/or modified under the terms of the
-** GNU General Public License version 2 as published by the Free Software
-** Foundation and appearing in the file LICENSE.GPL included in the
-** packaging of this file.
-**
-** This file is provided AS IS with NO WARRANTY OF ANY KIND, INCLUDING THE
-** WARRANTY OF DESIGN, MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.
-**
-** See http://www.trolltech.com/gpl/ for GPL licensing information.
-**
-** Contact info@trolltech.com if any conditions of this licensing are
-** not clear to you.
-**
-**********************************************************************/
+ ** Launcher — np1000 tab-less core. RECONSTRUCTED from the vendor qpe
+ ** binary (np1501 RE, 06-opie.md rounds 27y-27z). See launcher.h for the
+ ** class overview. This file reproduces the vendor Launcher: the dlopen'd
+ ** NMDesktopBase desktop plugin as the central widget, BatteryMeter +
+ ** RunningAppBar, and the np1000 status-icon / wifi / usb / alarm-card /
+ ** clock / QCop machinery. The upstream tabbed launcher (LauncherTabWidget /
+ ** LauncherView) is gone; the ServerInterface tab/document methods are stubs.
+ **
+ ** GBK string literals are the vendor's exact bytes (hex-escaped) — the
+ ** vendor source was GBK-encoded and the np1000 dialogs/messages run through
+ ** QTextCodec::codecForName("GBK").
+ **********************************************************************/
 
-#include "startmenu.h"
-#include "taskbar.h"
-#include "serverinterface.h"
-#include "launcherview.h"
 #include "launcher.h"
-#include "server.h"
+#include "serverinterface.h"
+#include "batterymeter.h"
+#include "runningappbar.h"
+#include "nm/nmdesktopbase.h"
+#include "nm/nmturnondisplay.h"
+#include "nm/nmmessagedialog.h"
 
 /* OPIE */
 #include <opie2/odebug.h>
 #include <qtopia/global.h>
-#ifdef Q_WS_QWS
 #include <qtopia/qcopenvelope_qws.h>
-#endif
-#include <qtopia/resource.h>
 #include <qtopia/applnk.h>
 #include <qtopia/config.h>
 #include <qtopia/qpeapplication.h>
-#include <qtopia/mimetype.h>
+#ifdef Q_WS_QWS
 #include <qtopia/private/categories.h>
 #define QTOPIA_INTERNAL_FSLP
 #include <qtopia/lnkproperties.h>
+#endif
 
 /* QT */
-#include <qdir.h>
-#ifdef Q_WS_QWS
-#include <qkeyboard_qws.h>
-#include <qwindowsystem_qws.h>
-#endif
+#include <qapplication.h>
+#include <qevent.h>
 #include <qtimer.h>
-#include <qcombobox.h>
-#include <qvbox.h>
-#include <qlayout.h>
-#include <qstyle.h>
-#include <qpushbutton.h>
-#include <qtabbar.h>
-#include <qwidgetstack.h>
-#include <qregexp.h>
+#include <qdatastream.h>
+#include <qtextcodec.h>
 #include <qmessagebox.h>
-#include <qframe.h>
-#include <qpainter.h>
-#include <qlabel.h>
-#include <qtextstream.h>
-#include <qpopupmenu.h>
+#include <qstring.h>
+#include <qpicture.h>
 
 /* STD */
 #include <stdlib.h>
-#include <assert.h>
-#if defined(_OS_LINUX_) || defined(Q_OS_LINUX)
-#include <unistd.h>
 #include <stdio.h>
-#include <sys/vfs.h>
-#include <mntent.h>
-#endif
+#include <string.h>
+#include <dlfcn.h>
+#include <unistd.h>
 
+//---------------------------------------------------------------------------
+// np1000 file-scope state (vendor qpe .bss globals g+0x38d0/0x38d4/0x38d8).
+static bool  g_sdPresent   = false;  // g+0x38d4 — last SD-card inserted state
+static void *g_desktopLib  = 0;      // g+0x38d8 — dlopen'd libnmdesktop handle
+static void *g_imeLib      = 0;      // g+0x38d0 — dlopen'd IME module handle
 
-static bool isVisibleWindow( int );
-//===========================================================================
-
-LauncherTabWidget::LauncherTabWidget( Launcher* parent ) :
-    QVBox( parent ), docview( 0 ),docTabEnabled(true),m_DocumentTabId(0)
+// GBK -> Unicode (vendor helper @0x444254: QTextCodec::codecForName("GBK")->toUnicode).
+static QString gbkMessage( const char *s )
 {
-    docLoadingWidgetEnabled = false;
-    docLoadingWidget = 0;
-    docLoadingWidgetProgress = 0;
-    launcher = parent;
-    categoryBar = new LauncherTabBar( this );
-    QPalette pal = categoryBar->palette();
-    pal.setColor( QColorGroup::Light, pal.color(QPalette::Active,QColorGroup::Shadow) );
-    pal.setColor( QColorGroup::Background, pal.active().background().light(110) );
-    categoryBar->setPalette( pal );
-    stack = new QWidgetStack(this);
-    connect( categoryBar, SIGNAL(selected(int)), this, SLOT(raiseTabWidget()) );
-    categoryBar->show();
-    stack->show();
-
-#if defined(Q_WS_QWS) && !defined(QT_NO_COP)
-    QCopChannel *channel = new QCopChannel( "QPE/Launcher", this );
-    connect( channel, SIGNAL(received(const QCString&,const QByteArray&)),
-             this, SLOT(launcherMessage(const QCString&,const QByteArray&)) );
-    connect( qApp, SIGNAL(appMessage(const QCString&,const QByteArray&)),
-         this, SLOT(appMessage(const QCString&,const QByteArray&)));
-#endif
-
-    createDocLoadingWidget();
+    return QTextCodec::codecForName( "GBK" )->toUnicode( s );
 }
 
-void LauncherTabWidget::createDocLoadingWidget()
+// Run a noah_net_power_manager.sh command, GBK-decode each output line, return
+// the last parsed integer (vendor helper @0x44433c / resetWifiStatus inline).
+static int runWifiCmd( const char *cmd )
 {
-    // Construct the 'doc loading widget' shown when finding documents
-
-    // ### LauncherView class needs changing to be more generic so
-    // this widget can change its background similar to the iconviews
-    // so the background for this matches
-    docLoadingWidget = new LauncherView( stack );
-    docLoadingWidget->hideIcons();
-    QVBox *docLoadingVBox = new QVBox( docLoadingWidget );
-
-    docLoadingVBox->setSpacing( 20 );
-    docLoadingVBox->setMargin( 10 );
-
-    QWidget *space1 = new QWidget( docLoadingVBox );
-    docLoadingVBox->setStretchFactor( space1, 1 );
-
-    QLabel *waitPixmap = new QLabel( docLoadingVBox );
-    waitPixmap->setSizePolicy( QSizePolicy( (QSizePolicy::SizeType)5, (QSizePolicy::SizeType)5, waitPixmap->sizePolicy().hasHeightForWidth() ) );
-    waitPixmap->setPixmap( Resource::loadPixmap( "bigwait" ) );
-    waitPixmap->setAlignment( int( QLabel::AlignCenter ) );
-
-    Config cfg( "Launcher" );
-    cfg.setGroup( "DocTab" );
-    docTabEnabled = cfg.readBoolEntry( "Enable", true );
-
-    QLabel *textLabel = new QLabel( docLoadingVBox );
-    textLabel->setAlignment( int( QLabel::AlignCenter ) );
-    docLoadingWidgetProgress = new QProgressBar( docLoadingVBox );
-    docLoadingWidgetProgress->setProgress( 0 );
-    docLoadingWidgetProgress->setCenterIndicator( TRUE );
-    docLoadingWidgetProgress->setBackgroundMode( NoBackground ); // No flicker
-    setProgressStyle();
-
-    if ( docTabEnabled )
-    {
-        textLabel->setText( tr( "<b>Finding Documents...</b>" ) );
-    }
-    else
-    {
-        textLabel->setText( tr( "<b>The Documents Tab<p>has been disabled.<p>"
-                                "Use Settings->Launcher->DocTab<p>to reenable it.</b></center>" ) );
-        docLoadingWidgetProgress->hide();
-        docLoadingWidgetEnabled = true;
-    }
-
-    QWidget *space2 = new QWidget( docLoadingVBox );
-    docLoadingVBox->setStretchFactor( space2, 1 );
-
-    cfg.setGroup( "Tab Documents" ); // No tr
-    setTabViewAppearance( docLoadingWidget, cfg );
-
-    stack->addWidget( docLoadingWidget, 0 );
-}
-
-void LauncherTabWidget::initLayout()
-{
-    layout()->activate();
-    docView()->setFocus();
-    categoryBar->showTab("Documents");
-}
-
-void LauncherTabWidget::appMessage(const QCString& message, const QByteArray&)
-{
-    if ( message == "nextView()" )
-        categoryBar->nextTab();
-}
-
-void LauncherTabWidget::raiseTabWidget()
-{
-    if ( categoryBar->currentView() == docView()
-         && docLoadingWidgetEnabled ) {
-        stack->raiseWidget( docLoadingWidget );
-        docLoadingWidget->updateGeometry();
-    } else {
-        stack->raiseWidget( categoryBar->currentView() );
-    }
-}
-
-void LauncherTabWidget::tabProperties()
-{
-    LauncherView *view = categoryBar->currentView();
-    QPopupMenu *m = new QPopupMenu( this );
-    m->insertItem( tr("Icon View"), LauncherView::Icon );
-    m->insertItem( tr("List View"), LauncherView::List );
-    m->setItemChecked( (int)view->viewMode(), TRUE );
-    int rv = m->exec( QCursor::pos() );
-    if ( rv >= 0 && rv != view->viewMode() ) {
-        view->setViewMode( (LauncherView::ViewMode)rv );
-    }
-
-    delete m;
-}
-
-void LauncherTabWidget::deleteView( const QString& id )
-{
-    LauncherTab *t = categoryBar->launcherTab(id);
-    if ( t ) {
-        stack->removeWidget( t->view );
-        delete t->view;
-        categoryBar->removeTab( t );
-    }
-}
-
-LauncherView* LauncherTabWidget::newView( const QString& id, const QPixmap& pm, const QString& label )
-{
-    LauncherView* view = new LauncherView( stack );
-    connect( view, SIGNAL(clicked(const AppLnk*)),
-        this, SIGNAL(clicked(const AppLnk*)));
-    connect( view, SIGNAL(rightPressed(AppLnk*)),
-        this, SIGNAL(rightPressed(AppLnk*)));
-
-
-    int n = categoryBar->count();
-
-    stack->addWidget( view, n );
-
-    LauncherTab *tab = new LauncherTab( id, view, pm, label );
-    categoryBar->insertTab( tab, n-1 );
-    if ( id == "Documents" ) {
-        docview = view;
-        m_DocumentTabId = n;
-    }
-
-    odebug << "inserting " << id << " at " << n-1 << "" << oendl;
-
-    Config cfg("Launcher");
-    setTabAppearance( tab, cfg );
-
-    cfg.setGroup( "GUI" );
-    view->setBusyIndicatorType( cfg.readEntry( "BusyType", QString::null ) );
-
-    return view;
-}
-
-LauncherView *LauncherTabWidget::view( const QString &id )
-{
-    LauncherTab *t = categoryBar->launcherTab(id);
-    if ( !t )
+    printf( "#%s#\n", cmd );
+    FILE *f = popen( cmd, "r" );
+    if ( !f ) {
+        qDebug( "Could not execute :%s\n", cmd );
         return 0;
-    return t->view;
-}
-
-LauncherView *LauncherTabWidget::docView()
-{
-    return docview;
-}
-
-void LauncherTabWidget::setLoadingWidgetEnabled( bool v )
-{
-    if ( v != docLoadingWidgetEnabled && docLoadingWidget ) {
-        docLoadingWidgetEnabled = v;
-        raiseTabWidget();
     }
-}
-
-void LauncherTabWidget::setLoadingProgress( int percent )
-{
-    docLoadingWidgetProgress->setProgress( (percent / 4) * 4 );
-}
-
-// ### this function could more to LauncherView
-void LauncherTabWidget::setTabViewAppearance( LauncherView *v, Config &cfg )
-{
-    // View
-    QString view = cfg.readEntry( "View", "Icon" );
-    if ( view == "List" ) // No tr
-    v->setViewMode( LauncherView::List );
-    QString bgType = cfg.readEntry( "BackgroundType", "Image" );
-    if ( bgType == "Image" ) { // No tr
-    QString pm = cfg.readEntry( "BackgroundImage", "launcher/opie-background" );
-    v->setBackgroundType( LauncherView::Image, pm );
-    } else if ( bgType == "SolidColor" ) {
-    QString c = cfg.readEntry( "BackgroundColor" );
-    v->setBackgroundType( LauncherView::SolidColor, c );
-    } else {
-    v->setBackgroundType( LauncherView::Ruled, QString::null );
+    int result = 0;
+    char buf[128];
+    while ( fgets( buf, sizeof(buf), f ) ) {
+        printf( "#result:%s#\n", buf );
+        QString s = QTextCodec::codecForName( "gbk" )->toUnicode( buf );
+        s.stripWhiteSpace();
+        result = s.toInt();
     }
-    QString textCol = cfg.readEntry( "TextColor" );
-    if ( textCol.isEmpty() )
-    v->setTextColor( QColor() );
-    else
-    v->setTextColor( QColor(textCol) );
-//    bool customFont = cfg.readBoolEntry( "CustomFont", FALSE );
-
-    v->setColNumber( cfg.readNumEntry( "Columns", 0 ) );
-
-    QStringList font = cfg.readListEntry( "Font", ',' );
-    if ( font.count() == 4 )
-        v->setViewFont( QFont(font[0], font[1].toInt(), font[2].toInt(), font[3].toInt()!=0) );
-
-    // ### FIXME TabColor TabTextColor
-
+    pclose( f );
+    return result;
 }
 
-// ### Could move to LauncherTab
-void LauncherTabWidget::setTabAppearance( LauncherTab *tab, Config &cfg )
+// vendor gate3698 @0x443698: is the g_file_storage (USB mass-storage) kernel
+// module loaded? (gates the SD/card NMMessageDialog popups.)
+static bool gFileStorageLoaded()
 {
-    cfg.setGroup( QString( "Tab %1" ).arg(tab->type) ); // No tr
-
-    setTabViewAppearance( tab->view, cfg );
-
-    // Tabs
-    QString tabCol = cfg.readEntry( "TabColor" );
-    if ( tabCol.isEmpty() )
-    tab->bgColor = QColor();
-    else
-    tab->bgColor = QColor(tabCol);
-    QString tabTextCol = cfg.readEntry( "TabTextColor" );
-    if ( tabTextCol.isEmpty() )
-    tab->fgColor = QColor();
-    else
-    tab->fgColor = QColor(tabTextCol);
-}
-
-void LauncherTabWidget::paletteChange( const QPalette &p )
-{
-    QVBox::paletteChange( p );
-    QPalette pal = palette();
-    pal.setColor( QColorGroup::Light, pal.color(QPalette::Active,QColorGroup::Shadow) );
-    pal.setColor( QColorGroup::Background, pal.active().background().light(110) );
-    categoryBar->setPalette( pal );
-    categoryBar->update();
-}
-
-void LauncherTabWidget::styleChange( QStyle & )
-{
-    QTimer::singleShot( 0, this, SLOT(setProgressStyle()) );
-}
-
-void LauncherTabWidget::setProgressStyle()
-{
-    if (docLoadingWidgetProgress) {
-    docLoadingWidgetProgress->setFrameShape( QProgressBar::Box );
-    docLoadingWidgetProgress->setFrameShadow( QProgressBar::Plain );
-    docLoadingWidgetProgress->setMargin( 1 );
-    docLoadingWidgetProgress->setLineWidth( 1 );
+    FILE *f = fopen( "/proc/modules", "r" );
+    if ( !f )
+        return false;
+    char buf[250];
+    bool found = false;
+    while ( fgets( buf, sizeof(buf), f ) ) {
+        if ( strstr( buf, "g_file_storage" ) ) { found = true; break; }
     }
-}
-
-/*
- * FIXME
- * The following NULL check is triggered by inserting, then removing a tab on the fly
- * as you would if you had removable media (which I do). Without this check
- * the first app launched after a tab removal causes qpe to Segfault.
- * This obviously has a more sinister cause, but this works around it with no
- * obvious adverse effects. Please FIXME
- * bkc - 17/6/2004
- *
- */
-
-void LauncherTabWidget::setBusy(bool on)
-{
-    if ( on )
-    currentView()->setBusy(TRUE);
-    else {
-    for ( int i = 0; i < categoryBar->count(); i++ ) {
-    if (categoryBar->tab(i)) {
-        LauncherView *view = ((LauncherTab *)categoryBar->tab(i))->view;
-        view->setBusy( FALSE );
-    } else {
-        odebug << "Averting Disaster with tab " << i << " == NULL! " << oendl;
-    }
-    }
-    }
-}
-
-void LauncherTabWidget::setBusyIndicatorType( const QString& str ) {
-    for (int i = 0; i < categoryBar->count(); i++ ) {
-        LauncherView* view = static_cast<LauncherTab*>( categoryBar->tab(i) )->view;
-        view->setBusyIndicatorType( str );
-    }
-}
-
-LauncherView *LauncherTabWidget::currentView(void)
-{
-    return (LauncherView*)stack->visibleWidget();
-}
-
-
-
-void LauncherTabWidget::launcherMessage( const QCString &msg, const QByteArray &data)
-{
-    QDataStream stream( data, IO_ReadOnly );
-    if ( msg == "setTabView(QString,int)" ) {
-        QString id;
-        stream >> id;
-        int mode;
-        stream >> mode;
-        if ( view(id) )
-            view(id)->setViewMode( (LauncherView::ViewMode)mode );
-    } else if ( msg == "setTabBackground(QString,int,QString)" ) {
-        QString id;
-        stream >> id;
-        int mode;
-        stream >> mode;
-        QString pixmapOrColor;
-        stream >> pixmapOrColor;
-        if ( view(id) )
-            view(id)->setBackgroundType( (LauncherView::BackgroundType)mode, pixmapOrColor );
-        if ( id == "Documents" )
-            docLoadingWidget->setBackgroundType( (LauncherView::BackgroundType)mode, pixmapOrColor );
-    } else if ( msg == "setTextColor(QString,QString)" ) {
-        QString id;
-        stream >> id;
-        QString color;
-        stream >> color;
-        if ( view(id) )
-            view(id)->setTextColor( QColor(color) );
-        if ( id == "Documents" )
-            docLoadingWidget->setTextColor( QColor(color) );
-    } else if ( msg == "setIconColumns(QString,int)" ) {
-        QString id;
-        stream >> id;
-        int number;
-        stream >> number;
-        if ( view(id ) )
-            view(id)->setColNumber( number );
-    } else if ( msg == "setFont(QString,QString,int,int,int)" ) {
-        QString id;
-        stream >> id;
-        QString fam;
-        stream >> fam;
-        int size;
-        stream >> size;
-        int weight;
-        stream >> weight;
-        int italic;
-        stream >> italic;
-        if ( view(id) ) {
-            if ( !fam.isEmpty() ) {
-                view(id)->setViewFont( QFont(fam, size, weight, italic!=0) );
-                odebug << "setFont: " << fam << ", " << size << ", " << weight << ", " << italic << "" << oendl;
-            } else {
-                view(id)->clearViewFont();
-            }
-        }
-    }else if ( msg == "setBusyIndicatorType(QString)" ) {
-        QString type;
-        stream >> type;
-        setBusyIndicatorType( type );
-    }else if ( msg == "home()" ) {
-        if ( isVisibleWindow( static_cast<QWidget*>(parent())->winId() ) ) {
-            if (categoryBar)
-                categoryBar->nextTab();
-        }else {
-            static_cast<QWidget*>(parent())->raise();
-        }
-    } else if (msg=="doctabEnabled(int)") {
-        int id; stream >> id;
-        odebug << "Doctab enabled " << id << oendl;
-        reCheckDoctab(id);
-    } else if ( msg == "setStaticBackground(bool)" ) {
-        int set; stream >> set;
-        odebug << "setStaticBackground " << set << oendl;
-        for (int i = 0; i < categoryBar->count(); i++ )
-        {
-            LauncherView* view = static_cast<LauncherTab*>( categoryBar->tab(i) )->view;
-            view->iconView()->setStaticBackgroundPicture( set );
-        }
-    }
-}
-
-void LauncherTabWidget::reCheckDoctab(int how)
-{
-    if ((bool)how == docTabEnabled) {
-        /* nothing to do */
-        return;
-    }
-    if (docLoadingWidget) {
-        stack->removeWidget(docLoadingWidget);
-        delete docLoadingWidget;
-        docLoadingWidget = 0;
-    }
-    createDocLoadingWidget();
-    {
-        QCopEnvelope( "QPE/System", "reforceDocuments()" );
-        odebug << "Sending doc rescan" << oendl;
-    }
+    fclose( f );
+    return found;
 }
 
 //---------------------------------------------------------------------------
-
 Launcher::Launcher()
     : QMainWindow( 0, "PDA User Interface", QWidget::WStyle_Customize | QWidget::WGroupLeader )
 {
-    tabs = 0;
-    tb = 0;
+    m_desktop      = 0;
+    m_batteryMeter = 0;
+    m_runningAppBar= 0;
+    m_wifiFlag     = 0;
+    m_wifiTimer    = 0;
+    // m_taskDict (LauncherTaskDict) self-initializes: QGDict(17, StringKey, false, true).
     Config cfg( "Launcher" );
     cfg.setGroup( "DocTab" );
-    docTabEnabled = cfg.readBoolEntry( "Enable", true );
-}
-
-void Launcher::createGUI()
-{
-    setCaption( tr("Launcher") );
-
-    // we have a pretty good idea how big we'll be
-    setGeometry( 0, 0, qApp->desktop()->width(), qApp->desktop()->height() );
-
-    tb = new TaskBar;
-    tabs = new LauncherTabWidget( this );
-    setCentralWidget( tabs );
-
-    ServerInterface::dockWidget( tb, ServerInterface::Bottom );
-    tb->show();
-
-    qApp->installEventFilter( this );
-
-    connect( tb, SIGNAL(tabSelected(const QString&)),
-    this, SLOT(showTab(const QString&)) );
-    connect( tabs, SIGNAL(selected(const QString&)),
-    this, SLOT(viewSelected(const QString&)) );
-    connect( tabs, SIGNAL(clicked(const AppLnk*)),
-    this, SLOT(select(const AppLnk*)));
-    connect( tabs, SIGNAL(rightPressed(AppLnk*)),
-    this, SLOT(properties(AppLnk*)));
-
-#if defined(Q_WS_QWS) && !defined(QT_NO_COP)
-    QCopChannel* sysChannel = new QCopChannel( "QPE/System", this );
-    connect( sysChannel, SIGNAL(received(const QCString&,const QByteArray&)),
-             this, SLOT(systemMessage(const QCString&,const QByteArray&)) );
-#endif
-
-    // all documents
-    QImage img( Resource::loadImage( "DocsIcon" ) );
-    QPixmap pm;
-    pm = img.smoothScale( AppLnk::smallIconSize(), AppLnk::smallIconSize() );
-    // It could add this itself if it handles docs
-
-    tabs->newView("Documents", pm, tr("Documents") )->setToolsEnabled( TRUE );
-
-    QTimer::singleShot( 0, tabs, SLOT( initLayout() ) );
-    qApp->setMainWidget( this );
-    QTimer::singleShot( 500, this, SLOT( makeVisible() ) );
+    m_docTabEnabled = cfg.readBoolEntry( "Enable", true );
 }
 
 Launcher::~Launcher()
 {
-    if ( tb )
-    destroyGUI();
+    // vendor ~Launcher (0x443904): trivial — the QGDict member + bases
+    // self-destruct; m_desktop is a child (cleaned by ~QMainWindow) and/or
+    // destroyGUI() (called by the Server on shutdown).
 }
 
- bool Launcher::requiresDocuments() const
- {
+//---------------------------------------------------------------------------
+// ServerInterface — GUI lifecycle
+//---------------------------------------------------------------------------
+void Launcher::createGUI()
+{
+    setCaption( tr( "Launcher" ) );
+
+    // The np1000 desktop is an EXTERNAL plugin (libnmdesktopbase, dlopen'd via
+    // createNMDesktop). Retry until it loads (vendor 0x448078 while-loop).
+    while ( !m_desktop ) {
+        m_desktop = newDesktop( this );
+        if ( m_desktop ) {
+            connect( m_desktop, SIGNAL( clickStatusIcon(int,int) ),
+                     this, SLOT( procStatusIconClicked(int,int) ) );
+            break;
+        }
+        fprintf( stderr, "\xce\xde\xb7\xa8\xd4\xd8\xc8\xeb\xd7\xc0\xc3\xe6\xbf\xe2\xa3\xba\x25\x73\x0a",
+                 desktopLibFile().local8Bit() );   // "无法载入桌面库：%s\n" (GBK)
+        sleep( 2 );
+    }
+
+    m_wifiTimer = 0;
+    m_taskDict.reset();
+    initStatusIcon();
+    setCentralWidget( m_desktop );          // vendor vtable[100] = setCentralWidget
+    qApp->installEventFilter( this );
+
+    // four QCop channels (vendor createGUI):
+    QCopChannel *sys = new QCopChannel( "QPE/System", this );
+    connect( sys, SIGNAL( received(const QCString&,const QByteArray&) ),
+             this, SLOT( systemMessage(const QCString&,const QByteArray&) ) );
+    QTimer::singleShot( 100, this, SLOT( makeVisible() ) );
+
+    QCopChannel *clk = new QCopChannel( "QPE/UpdateClock", this );
+    connect( clk, SIGNAL( received(const QCString&,const QByteArray&) ),
+             this, SLOT( clockMessage(const QCString&,const QByteArray&) ) );
+
+    QCopChannel *alm = new QCopChannel( "QPE/AlarmClockApplet", this );
+    connect( alm, SIGNAL( received(const QCString&,const QByteArray&) ),
+             this, SLOT( alarmClockMessage(const QCString&,const QByteArray&) ) );
+
+    checkAlarmClock();
+
+    QCopChannel *card = new QCopChannel( "QPE/Card", this );
+    connect( card, SIGNAL( received(const QCString&,const QByteArray&) ),
+             this, SLOT( cardMessage(const QCString&,const QByteArray&) ) );
+
+    m_batteryMeter = new BatteryMeter( this );
+    connect( m_batteryMeter, SIGNAL( setBatteryIcon(int) ),
+             this, SLOT( procBatteryValue(int) ) );
+
+    m_runningAppBar = new RunningAppBar( this );
+    connect( m_runningAppBar, SIGNAL( taskChanged(const AppLnk&,int) ),
+             this, SLOT( procTaskChanged(const AppLnk&,int) ) );
+}
+
+void Launcher::destroyGUI()
+{
+    // vendor 0x443490: delete the desktop plugin object (via its vtable D0).
+    if ( m_desktop ) {
+        delete m_desktop;
+        m_desktop = 0;
+    }
+}
+
+//---------------------------------------------------------------------------
+// np1000 IME plugin (vendor createIMEGUI 0x449908 / destroyIMEGUI stub)
+//---------------------------------------------------------------------------
+void Launcher::createIMEGUI()
+{
+    if ( !g_imeLib )
+        g_imeLib = dlopen( imeLibFile().local8Bit(), RTLD_LAZY );
+    if ( !g_imeLib ) {
+        fprintf( stderr, "%s\n", dlerror() );
+        return;
+    }
+    void (*entry)( Launcher * ) = (void (*)(Launcher*)) dlsym( g_imeLib, "createIME" );
+    if ( entry )
+        entry( this );
+    else
+        fprintf( stderr, "%s\n", dlerror() );
+}
+
+void Launcher::destroyIMEGUI()
+{
+    // vendor 0x4435b8: empty stub.
+}
+
+//---------------------------------------------------------------------------
+// ServerInterface — application/document updates (tab-less: stubs + desktop
+// forwards; the real work lives in the desktop plugin + np1000 handlers).
+//---------------------------------------------------------------------------
+void Launcher::typeAdded( const QString& type, const QString& name,
+                          const QPixmap&, const QPixmap&, const QPixmap& icon )
+{
+    // vendor 0x4434e8: desktop->newView(type, icon, name)  (vtable[100]).
+    if ( m_desktop )
+        m_desktop->newView( type, icon, name );
+}
+
+void Launcher::typeRemoved( const QString& )
+{
+    // vendor 0x443508: empty stub.
+}
+
+void Launcher::applicationAdded( const QString& type, const AppLnk& app )
+{
+    // vendor 0x443510: forward to the desktop plugin (NMDesktopBase::applicationAdded, vtable[101]).
+    if ( m_desktop )
+        m_desktop->applicationAdded( type, app );
+}
+
+void Launcher::applicationRemoved( const QString&, const AppLnk& )
+{
+    // vendor: empty stub (the desktop plugin handles removal).
+}
+
+void Launcher::allApplicationsRemoved()
+{
+    // vendor 0x443538: empty stub.
+}
+
+void Launcher::applicationStateChanged( const QString& name, ApplicationState state )
+{
+    // vendor 0x443794: Launching/Terminated -> RunningAppBar::applicationLaunched/Terminated.
+    if ( !m_runningAppBar )
+        return;
+    if ( state == Launching )
+        m_runningAppBar->applicationLaunched( name );
+    else if ( state == Terminated )
+        m_runningAppBar->applicationTerminated( name );
+}
+
+void Launcher::documentAdded( const DocLnk& )          { /* vendor stub */ }
+void Launcher::documentRemoved( const DocLnk& )        { /* vendor stub */ }
+void Launcher::allDocumentsRemoved()                   { /* vendor stub */ }
+void Launcher::documentChanged( const DocLnk&, const DocLnk& ) { /* vendor stub */ }
+void Launcher::storageChanged( const QList<FileSystem> & )     { /* vendor stub */ }
+void Launcher::applicationScanningProgress( int )      { /* vendor stub */ }
+void Launcher::documentScanningProgress( int )         { /* vendor stub */ }
+
+bool Launcher::requiresDocuments() const
+{
     Config cfg( "Launcher" );
     cfg.setGroup( "DocTab" );
     return cfg.readBoolEntry( "Enable", true );
 }
 
-void Launcher::makeVisible()
+//---------------------------------------------------------------------------
+// np1000 desktop plugin loader (vendor newDesktop 0x447eec)
+//---------------------------------------------------------------------------
+NMDesktopBase *Launcher::newDesktop( QWidget *parent )
 {
-    showMaximized();
+    if ( !g_desktopLib )
+        g_desktopLib = dlopen( desktopLibFile().local8Bit(), RTLD_LAZY );
+    if ( g_desktopLib ) {
+        NMDesktopBase * (*entry)( QWidget * ) =
+            (NMDesktopBase * (*)(QWidget*)) dlsym( g_desktopLib, "createNMDesktop" );
+        if ( entry )
+            return entry( parent );
+        fprintf( stderr, "%s\n", dlerror() );
+    }
+    return 0;
 }
 
-void Launcher::destroyGUI()
+// vendor desktopLibFile 0x447b14: qpeDir() + "plugins/nmdesktop/" +
+//   Config("qpe").Appearance.readEntry("Desktop", "libnmdesktop.so")
+QString Launcher::desktopLibFile()
 {
-    delete tb;
-    tb = 0;
-    delete tabs;
-    tabs =0;
+    QString lib = QPEApplication::qpeDir() + QString::fromLatin1( "plugins/nmdesktop/", -1 );
+    Config cfg( "qpe" );
+    cfg.setGroup( "Appearance" );
+    lib += cfg.readEntry( "Desktop", "libnmdesktop.so" );
+    return lib;
 }
 
-bool Launcher::eventFilter( QObject*, QEvent *ev )
+// vendor imeLibFile 0x449530: qpeDir() + "plugins/nminputmethod/" +
+//   Config("qpe").Appearance.readEntry("NMIME", "libimemodule.so")
+QString Launcher::imeLibFile()
 {
-#ifdef QT_QWS_CUSTOM
-    if ( ev->type() == QEvent::KeyPress ) {
-    QKeyEvent *ke = (QKeyEvent *)ev;
-    if ( ke->key() == Qt::Key_F11 ) { // menu key
-        QWidget *active = qApp->activeWindow();
-        if ( active && active->isPopup() )
-        active->close();
-        else {
-        Global::terminateBuiltin("calibrate"); // No tr
-        tb->launchStartMenu();
+    QString lib = QPEApplication::qpeDir() + QString::fromLatin1( "plugins/nminputmethod/", -1 );
+    Config cfg( "qpe" );
+    cfg.setGroup( "Appearance" );
+    lib += cfg.readEntry( "NMIME", "libimemodule.so" );
+    return lib;
+}
+
+//---------------------------------------------------------------------------
+// np1000 status-icon bar (vendor initStatusIcon 0x445f34, 1980B)
+//---------------------------------------------------------------------------
+void Launcher::initStatusIcon()
+{
+    if ( !m_desktop )
+        return;
+    Config cfg( "qpe" );
+    cfg.setGroup( "StatusIcon" );
+    int k, v;
+    k = cfg.readNumEntry( "Status0_key",   0 );  v = cfg.readNumEntry( "Status0_value",   1 );
+    if ( k != -1 && v != -1 ) m_desktop->setStatusIcon( k, v );
+    k = cfg.readNumEntry( "Status1_key",   1 );  v = cfg.readNumEntry( "Status1_value",   1 );
+    if ( k != -1 && v != -1 ) m_desktop->setStatusIcon( k, v );
+    resetWifiStatus();
+    k = cfg.readNumEntry( "Status3_key",  -1 );  v = cfg.readNumEntry( "Status3_value",  -1 );
+    if ( k != -1 && v != -1 ) m_desktop->setStatusIcon( k, v );
+    k = cfg.readNumEntry( "Status4_key",  -1 );  v = cfg.readNumEntry( "Status4_value",  -1 );
+    if ( k != -1 && v != -1 ) m_desktop->setStatusIcon( k, v );
+    k = cfg.readNumEntry( "Status5_key",  -1 );  v = cfg.readNumEntry( "Status5_value",  -1 );
+    if ( k != -1 && v != -1 ) m_desktop->setStatusIcon( k, v );
+}
+
+//---------------------------------------------------------------------------
+// np1000 status-icon / battery / wifi / usb / task handlers
+//---------------------------------------------------------------------------
+void Launcher::procBatteryValue( int value )
+{
+    // vendor 0x443598: desktop->setStatusIcon(7, value)  (type 7 = battery).
+    if ( m_desktop )
+        m_desktop->setStatusIcon( 7, value );
+}
+
+void Launcher::resetWifiStatus()
+{
+    // vendor 0x444650: noah_net_valid -> icon; if non-zero, get_status -> icon 1/2.
+    if ( !m_desktop )
+        return;
+    int result = runWifiCmd( "/sbin/noah_net_power_manager.sh noah_net_valid" );
+    if ( result != 0 ) {
+        if ( runWifiCmd( "/sbin/noah_net_power_manager.sh get_status" ) == 0 )
+            m_desktop->setStatusIcon( 6, 1 );    // type 6 = wifi
+        else
+            m_desktop->setStatusIcon( 6, 2 );
+    } else {
+        m_desktop->setStatusIcon( 6, 0 );
+    }
+}
+
+void Launcher::procWifiTimeout()
+{
+    // vendor 0x443eb0: if wifi idle, stop the wifi service + re-check in 1s.
+    if ( m_wifiFlag == 0 ) {
+        QString cmd( "/sbin/noah_net_power_manager.sh stop_service " );
+        printf( "##%s#\n", cmd.ascii() );
+        system( cmd.ascii() );
+        QTimer::singleShot( 1000, this, SLOT( resetWifiStatus() ) );
+    }
+}
+
+void Launcher::wifiWillStop()
+{
+    // vendor 0x4435c0: (re)arm the 180 s single-shot wifi-stop timer.
+    if ( !m_wifiTimer ) {
+        m_wifiTimer = new QTimer( 0, 0 );
+        connect( m_wifiTimer, SIGNAL( timeout() ), this, SLOT( procWifiTimeout() ) );
+        m_wifiTimer->start( 180000, true );
+    } else {
+        m_wifiTimer->start( 180000, true );
+    }
+}
+
+void Launcher::procFirstStartUsb()
+{
+    // vendor 0x4466f0: /proc/jz/udc INSERT_CABLE -> QCop usb(QString) "cable-add".
+    FILE *f = fopen( "/proc/jz/udc", "r" );
+    if ( !f )
+        return;
+    char buf[32];
+    fscanf( f, "%s", buf );
+    fclose( f );
+    if ( strstr( buf, "INSERT_CABLE" ) ) {
+        QCopEnvelope env( "QPE/System", "usb(QString)" );
+        env << QString( "cable-add" );
+    }
+}
+
+void Launcher::procTaskChanged( const AppLnk &app, int state )
+{
+    // vendor 0x444a38: wifi-app task tracking + forward to the desktop (setTask).
+    if ( state == 1 )
+        QCopEnvelope( "QPE/IME", "imeEnableShow()" );
+
+    QString wifiCheck = app.property( "WifiCheck" );
+    if ( wifiCheck.toInt() == 1 ) {
+        printf( "##wifi:%s,%d###\n", app.exec().ascii(), state );
+        if ( state == 1 ) {
+            // vendor: `if (m_wifiTimer && m_wifiTimer->id > -1) m_wifiTimer->stop();`
+            // (QTimer::id is private; isActive() == (id >= 0) is the public equivalent).
+            if ( m_wifiTimer && m_wifiTimer->isActive() )
+                m_wifiTimer->stop();
+            if ( m_wifiFlag == 0 ) {
+                if ( runWifiCmd( "/sbin/noah_net_power_manager.sh get_status" ) == 0 ) {
+                    QString cmd = QString( "/sbin/noah_net_power_manager.sh start_service %1 " ).arg( app.exec() );
+                    printf( "#%s#\n", cmd.ascii() );
+                    system( cmd.ascii() );
+                }
+                QTimer::singleShot( 1000, this, SLOT( resetWifiStatus() ) );
+            }
+            // track the running wifi task by its exec (RE-FINE: the vendor stores
+            // a heap QString value via QGDict::look_string(key, value, 2)).
+            m_taskDict.look_string( app.exec(), 0, 2 );
+        } else if ( state == 0 ) {
+            m_taskDict.untrack( app.exec() );
+            if ( m_wifiFlag == 0 )
+                wifiWillStop();
         }
-        return TRUE;
     }
-    }
-#else
-    Q_UNUSED(ev);
-#endif
-    return FALSE;
+
+    if ( m_desktop )
+        m_desktop->setTask( app, state );    // vendor vtable[103]
 }
 
-static bool isVisibleWindow(int wid)
+void Launcher::procStatusIconClicked( int type, int value )
 {
-#ifdef Q_WS_QWS
-    const QList<QWSWindow> &list = qwsServer->clientWindows();
-    QWSWindow* w;
-    for (QListIterator<QWSWindow> it(list); (w=it.current()); ++it) {
-    if ( w->winId() == wid )
-        return !w->isFullyObscured();
+    // vendor 0x4450a8: debug printf + a 9-entry jump table (types 0,1,4,6,8 launch
+    // an app via Global::execute; 2,3,5,7 are no-ops).
+    printf( "#########%d#%s##s:%d#v:%d########\n",
+            __LINE__, __PRETTY_FUNCTION__, type, value );
+    switch ( type ) {
+    case 0: Global::execute( "VolumeControl" );  break;
+    case 1: Global::execute( "desktopsearch" );  break;
+    case 2: break;
+    case 3: break;
+    case 4: Global::execute( "alarmsetting" );   break;
+    case 5: break;
+    case 6: Global::execute( "WifiControl" );    break;
+    case 7: break;
+    case 8: Global::execute( "timesettings" );   break;
     }
-#endif
-    return FALSE;
 }
 
-void Launcher::viewSelected(const QString& s)
+//---------------------------------------------------------------------------
+// np1000 SD-card status (vendor checkSdStatus 0x4468e8)
+//---------------------------------------------------------------------------
+void Launcher::checkSdStatus( int )
 {
-    setCaption( s + tr(" - Launcher") );
+    if ( !m_desktop )
+        return;
+    bool prev    = g_sdPresent;
+    bool inserted = false;
+    g_sdPresent  = false;
+
+    FILE *f = fopen( "/proc/jz/mmc", "r" );
+    if ( !f ) {
+        m_desktop->setStatusIcon( 2, 0 );          // type 2 = SD/MMC
+    } else {
+        char buf[32];
+        fscanf( f, "%s", buf );
+        fclose( f );
+        if ( !strstr( buf, "INSERT" ) ) {
+            system( "/etc/udev/scripts/mmc_test.sh remove" );
+            m_desktop->setStatusIcon( 2, 0 );
+        } else {
+            system( "/etc/udev/scripts/mmc_test.sh add" );
+            g_sdPresent = true;
+            inserted    = true;
+            m_desktop->setStatusIcon( 2, 1 );
+        }
+    }
+
+    if ( g_sdPresent != prev ) {
+        // state changed -> popup (gated on the g_file_storage module being absent).
+        if ( !gFileStorageLoaded() ) {
+            if ( g_sdPresent )
+                NMMessageDialog::information( 0, gbkMessage( "\x54\x46\xbf\xa8\xb2\xe5\xc8\xeb\x21" ), 3000, 220, 124 );  // TF卡插入!
+            else if ( !inserted )
+                NMMessageDialog::information( 0, gbkMessage( "\x54\x46\xbf\xa8\xb0\xce\xb3\xf6\x21" ), 3000, 220, 124 );  // TF卡拔出!
+        }
+        Global::OpenLEDLight_One( -1 );
+    }
 }
 
-void Launcher::showTab(const QString& id)
+//---------------------------------------------------------------------------
+// np1000 alarm clock (vendor checkAlarmClock 0x447864 / alarmClockMessage 0x447a9c)
+//---------------------------------------------------------------------------
+void Launcher::checkAlarmClock()
 {
-    tabs->categoryBar->showTab(id);
+    if ( !m_desktop )
+        return;
+    Config cfg( "qpe" );
+    cfg.setGroup( "AlarmClock" );
+    bool visible = cfg.readBoolEntry( "Visible", 0 );
+    m_desktop->setStatusIcon( 4, visible ? 1 : 0 );   // type 4 = alarm
+}
+
+void Launcher::alarmClockMessage( const QCString &msg, const QByteArray& )
+{
+    if ( msg == "checkAlarmClock()" )
+        checkAlarmClock();
+}
+
+//---------------------------------------------------------------------------
+// np1000 clock (vendor clockMessage 0x443b20)
+//---------------------------------------------------------------------------
+void Launcher::clockMessage( const QCString &msg, const QByteArray& )
+{
+    if ( msg == "updateClock()" ) {
+        QCopEnvelope env( "QPE/System", "setScreenSaverInterval(int)" );
+        env << -1;
+        if ( m_desktop )
+            m_desktop->setStatusIcon( 8, 1 );        // type 8 = clock
+        // ChargeWidget::instance()->resetQpeLaunchTime() — RE-FINE: ChargeWidget
+        // is a vendor singleton not yet reconstructed; the reset is omitted.
+    }
+}
+
+//---------------------------------------------------------------------------
+// np1000 card / mount notifications (vendor cardMessage 0x446dc4, 2720B)
+//---------------------------------------------------------------------------
+void Launcher::cardMessage( const QCString &msg, const QByteArray &data )
+{
+    QDataStream stream( data, IO_ReadOnly );
+    if ( msg == "sd_device_changed()" ) {
+        checkSdStatus( 0 );
+    } else if ( msg == "setMouseMount(QString)" ) {
+        QString s; stream >> s; s = s.lower();
+        if ( s == "on" ) {
+            NMMessageDialog::information( 0, gbkMessage( "\xca\xf3\xb1\xea\xd2\xd1\xbd\xd3\xc8\xeb\x21" ), 3000, 220, 124 );  // 鼠标已接入!
+            Global::OpenLEDLight_One( -1 );
+        } else if ( s == "off" ) {
+            NMMessageDialog::information( 0, gbkMessage( "\xca\xf3\xb1\xea\xd2\xd1\xb0\xce\xb3\xf6\x21" ), 3000, 220, 124 );  // 鼠标已拔出!
+            Global::OpenLEDLight_One( -1 );
+        }
+    } else if ( msg == "setKeyboardMount(QString)" ) {
+        QString s; stream >> s; s = s.lower();
+        if ( s == "on" ) {
+            NMMessageDialog::information( 0, gbkMessage( "\xbc\xfc\xc5\xcc\xd2\xd1\xbd\xd3\xc8\xeb\x21" ), 3000, 220, 124 );  // 键盘已接入!
+            Global::OpenLEDLight_One( -1 );
+        } else if ( s == "off" ) {
+            NMMessageDialog::information( 0, gbkMessage( "\xbc\xfc\xc5\xcc\xd2\xd1\xb0\xce\xb3\xf6\x21" ), 3000, 220, 124 );  // 键盘已拔出!
+            Global::OpenLEDLight_One( -1 );
+        }
+    } else if ( msg == "setNetMount(QString,QString)" ) {
+        QString s; stream >> s; s = s.lower();
+        if ( s == "add" ) {
+            NMMessageDialog::information( 0, gbkMessage( "\xcd\xf8\xbf\xa8\xd2\xd1\xbd\xd3\xc8\xeb\x21" ), 3000, 220, 124 );  // 网卡已接入!
+            Global::OpenLEDLight_One( -1 );
+        } else if ( s == "remove" ) {
+            NMMessageDialog::information( 0, gbkMessage( "\xcd\xf8\xbf\xa8\xd2\xd1\xd2\xc6\xb3\xfd\x21" ), 3000, 220, 124 );  // 网卡已移除!
+            Global::OpenLEDLight_One( -1 );
+        }
+    }
+}
+
+//---------------------------------------------------------------------------
+// np1000 flashCurrentIcon (vendor 0x443590: empty stub)
+//---------------------------------------------------------------------------
+void Launcher::flashCurrentIcon()
+{
+}
+
+//---------------------------------------------------------------------------
+// vestigial tab-UI slots (present in the vendor, UNWIRED — tab UI gone)
+//---------------------------------------------------------------------------
+void Launcher::viewSelected( const QString& s )
+{
+    setCaption( s + tr( " - Launcher" ) );
+}
+
+void Launcher::showTab( const QString& )
+{
     raise();
 }
 
 void Launcher::select( const AppLnk *appLnk )
 {
-    if ( appLnk->type() == "Folder" ) { // No tr
-    // Not supported: flat is simpler for the user
+    if ( appLnk->type() == "Folder" ) {          // No tr — not supported (flat is simpler)
     } else {
-    if ( appLnk->exec().isNull() ) {
-        int i = QMessageBox::information(this,tr("No application"),
-        tr("<p>No application is defined for this document."
-        "<p>Type is %1.").arg(appLnk->type()), tr("OK"), tr("View as text"), 0, 0, 1);
-
-            /* ### Fixme */
-        if ( i == 1 )
-        Global::execute("textedit",appLnk->file());
-
-        return;
-    }
-    tabs->setBusy(TRUE);
-    emit executing( appLnk );
-    appLnk->execute();
+        if ( appLnk->exec().isNull() ) {
+            int i = QMessageBox::information( this, tr( "No application" ),
+                    tr( "<p>No application is defined for this document.<p>Type is %1." ).arg( appLnk->type() ),
+                    tr( "OK" ), tr( "View as text" ), 0, 0, 1 );
+            if ( i == 1 )
+                Global::execute( "textedit", appLnk->file() );
+            return;
+        }
+        emit executing( appLnk );
+        appLnk->execute();
     }
 }
 
 void Launcher::properties( AppLnk *appLnk )
 {
-    if ( appLnk->type() == "Folder" ) { // No tr
-    // Not supported: flat is simpler for the user
-    } else {
-/* ### libqtopia FIXME also moving docLnks... */
-        LnkProperties prop(appLnk,0 );
-
-        if (QPEApplication::execDialog( &prop )==QDialog::Accepted && tabs->currentView()==tabs->docView()) {
-        }
+    if ( appLnk->type() != "Folder" ) {          // No tr
+        // vendor np1000: the properties dialog (execDialog) was dropped — the
+        // LnkProperties object is constructed + destroyed (vestigial, 0x445300).
+        LnkProperties prop( appLnk, 0 );
+        (void) prop;
     }
 }
 
-void Launcher::storageChanged( const QList<FileSystem> & )
+//---------------------------------------------------------------------------
+// np1000 power-on sequence (vendor makeVisible 0x4437e8, 284B)
+//---------------------------------------------------------------------------
+void Launcher::makeVisible()
 {
-    // ### update combo boxes if we had a combo box for the storage type
+    qApp->processEvents();
+    showMaximized();
+    qApp->processEvents();
+    if ( m_desktop )
+        m_desktop->raise();
+    qApp->processEvents();
+    NMTurnonDisplay::instance( FALSE )->exec();
+    qApp->processEvents();
+    QTimer::singleShot( 3000, this, SLOT( procFirstStartUsb() ) );
+    qApp->processEvents();
 }
 
-void Launcher::systemMessage( const QCString &msg, const QByteArray &data)
+//---------------------------------------------------------------------------
+// eventFilter (vendor 0x443cbc): on window activation, show the task bar (if
+// the active window is not a dialog) + hide the input method.
+//---------------------------------------------------------------------------
+bool Launcher::eventFilter( QObject *, QEvent *ev )
+{
+    if ( ev->type() == QEvent::WindowActivate ) {
+        QWidget *active = qApp->activeWindow();
+        if ( active && !active->inherits( "QDialog" ) )
+            QCopEnvelope( "QPE/TaskBar", "showTaskBar()" );
+        QCopEnvelope( "QPE/IME", "hideInputMethod()" );
+    }
+    return false;
+}
+
+//---------------------------------------------------------------------------
+// np1000 QCop system hub (vendor systemMessage 0x448618, 3864B)
+//---------------------------------------------------------------------------
+void Launcher::systemMessage( const QCString &msg, const QByteArray &data )
 {
     QDataStream stream( data, IO_ReadOnly );
     if ( msg == "busy()" ) {
-    tb->startWait();
+        if ( m_desktop ) m_desktop->setAllTask( 2 );
+    } else if ( msg == "busy(QString)" ) {
+        QString app; stream >> app;
+        const AppLnk *a = ServerInterface::appLnks().findExec( app );
+        if ( !a ) a = ServerInterface::app2Lnks().findExec( app );
+        if ( a ) procTaskChanged( *a, 2 );
     } else if ( msg == "notBusy(QString)" ) {
-    QString app;
-    stream >> app;
-    tabs->setBusy(FALSE);
-    tb->stopWait(app);
-    } else if (msg == "applyStyle()") {
-    tabs->currentView()->relayout();
+        QString app; stream >> app;
+        const AppLnk *a = ServerInterface::appLnks().findExec( app );
+        if ( !a ) a = ServerInterface::app2Lnks().findExec( app );
+        if ( a ) procTaskChanged( *a, 3 );
+    } else if ( msg == "allNotBusy()" ) {
+        if ( m_desktop ) m_desktop->setAllTask( 3 );
+    } else if ( msg == "notApp(QString)" ) {
+        QString app; stream >> app;
+        const AppLnk *a = ServerInterface::appLnks().findExec( app );
+        if ( !a ) a = ServerInterface::app2Lnks().findExec( app );
+        if ( a ) procTaskChanged( *a, 4 );
+        NMMessageDialog::information( this,
+            tr( "<qt>Could not locate application <b>%1</b></qt>" ).arg( app ),
+            gbkMessage( "\xc8\xb7\xb6\xa8" ),          // "确定" (OK)
+            QString::null, QString::null );
+    } else if ( msg == "desktopBgChanged()" ) {
+        if ( m_desktop ) m_desktop->resetDesktopBg();
+    } else if ( msg == "applyStyle()" ) {
+        // vendor: empty (the tab UI's relayout is gone).
+    } else if ( msg == "nmExecuteAppByFileName(QString)" ) {
+        // vendor np1000: launch an app by file name — resolve the exec via the
+        // resourcemanager config (OPIEDIR/apps/resourcemanager.app, group MineType),
+        // terminate any existing instance, then xxExecute the new one (GBK msg).
+        // RE-FINE: the exact %1 of the "%1######%2" message + the val-validity check.
+        QString app; stream >> app;
+        QString s = app;
+        s.remove( 0, s.findRev( '.', -1, 1 ) + 1 );
+        QString env = getenv( "OPIEDIR" );
+        QString cfgFile = QString( env ) + QString::fromLatin1( "/apps/resourcemanager.app", -1 );
+        Config cfg( cfgFile );
+        cfg.setGroup( "MineType" );
+        QString val = cfg.readEntryDirect( s.lower(), QString::null );
+        if ( !val.isNull() ) {
+            QString file = QPEApplication::qpeDir() + val;
+            AppLnk lnk( file );
+            Global::terminate( &lnk );
+            QString m = tr( "%1######%2" ).arg( val ).arg( app );
+            QString ub = QTextCodec::codecForName( "gbk" )->toUnicode( m.local8Bit() );
+            Global::xxExecute( ub, QString::null );
+        }
+    } else if ( msg == "resetWifiStatus()" ) {
+        QTimer::singleShot( 1000, this, SLOT( resetWifiStatus() ) );
+        wifiWillStop();
+    } else if ( msg == "stopWifiNow()" ) {
+        procWifiTimeout();
     }
 }
-
-// These are the update functions from the server
-void Launcher::typeAdded( const QString& type, const QString& name,
-                    const QPixmap& pixmap, const QPixmap&, const QPixmap& )
-{
-    tabs->newView( type, pixmap, name );
-    ids.append( type );
-    /* this will be called in applicationScanningProgress with value 100! */
-//    tb->refreshStartMenu();
-
-    static bool first = TRUE;
-    if ( first ) {
-    first = FALSE;
-        tabs->categoryBar->showTab(type);
-    }
-
-    tabs->view( type )->setUpdatesEnabled( FALSE );
-    tabs->view( type )->setSortEnabled( FALSE );
-}
-
-void Launcher::typeRemoved( const QString& type )
-{
-    tabs->view( type )->removeAllItems();
-    tabs->deleteView( type );
-    ids.remove( type );
-    /* this will be called in applicationScanningProgress with value 100! */
-//    tb->refreshStartMenu();
-}
-
-void Launcher::applicationAdded( const QString& type, const AppLnk& app )
-{
-    if ( app.type() == "Separator" )  // No tr
-    return;
-
-    LauncherView *view = tabs->view( type );
-    if ( view )
-    view->addItem( new AppLnk( app ), FALSE );
-    else
-    owarn << "addAppLnk: No view for type " << type.latin1() << ". Can't add app "
-             << app.name().latin1() << "!",
-
-    MimeType::registerApp( app );
-}
-
-void Launcher::applicationRemoved( const QString& type, const AppLnk& app )
-{
-    LauncherView *view = tabs->view( type );
-    if ( view )
-    view->removeLink( app.linkFile() );
-    else
-    owarn << "removeAppLnk: No view for " << type << "!" << oendl;
-}
-
-void Launcher::allApplicationsRemoved()
-{
-    MimeType::clear();
-    for ( QStringList::ConstIterator it=ids.begin(); it!= ids.end(); ++it)
-    tabs->view( (*it) )->removeAllItems();
-}
-
-void Launcher::documentAdded( const DocLnk& doc )
-{
-    tabs->docView()->addItem( new DocLnk( doc ), FALSE );
-}
-
-void Launcher::aboutToAddBegin()
-{
-    tabs->docView()->setUpdatesEnabled( false );
-}
-
-void Launcher::aboutToAddEnd()
-{
-    tabs->docView()->setUpdatesEnabled( true );
-}
-
-void Launcher::showLoadingDocs()
-{
-    tabs->docView()->hide();
-}
-
-void Launcher::showDocTab()
-{
-    if ( tabs->categoryBar->currentView() == tabs->docView() )
-    tabs->docView()->show();
-}
-
-void Launcher::documentRemoved( const DocLnk& doc )
-{
-    tabs->docView()->removeLink( doc.linkFile() );
-}
-
-void Launcher::documentChanged( const DocLnk& oldDoc, const DocLnk& newDoc )
-{
-#if 0
-    documentRemoved( oldDoc );
-    documentAdded( newDoc );
-//    tabs->docView()->updateTools();
-#else
-    tabs->docView()->changeItem(oldDoc,new DocLnk(newDoc));
-#endif
-}
-
-void Launcher::allDocumentsRemoved()
-{
-    tabs->docView()->removeAllItems();
-}
-
-void Launcher::applicationStateChanged( const QString& name, ApplicationState state )
-{
-    tb->setApplicationState( name, state );
-}
-
-void Launcher::applicationScanningProgress( int percent )
-{
-    switch ( percent ) {
-        case 0: {
-        for ( QStringList::ConstIterator it=ids.begin(); it!= ids.end(); ++it) {
-        tabs->view( (*it) )->setUpdatesEnabled( FALSE );
-        tabs->view( (*it) )->setSortEnabled( FALSE );
-        }
-        break;
-        }
-        case 100: {
-        for ( QStringList::ConstIterator it=ids.begin(); it!= ids.end(); ++it) {
-        tabs->view( (*it) )->setUpdatesEnabled( TRUE );
-        tabs->view( (*it) )->setSortEnabled( TRUE );
-        }
-            tb->refreshStartMenu();
-        break;
-        }
-        default:
-            break;
-    }
-}
-
-void Launcher::documentScanningProgress( int percent )
-{
-    switch ( percent ) {
-        case 0: {
-        tabs->setLoadingProgress( 0 );
-        tabs->setLoadingWidgetEnabled( TRUE );
-        tabs->docView()->setUpdatesEnabled( FALSE );
-        tabs->docView()->setSortEnabled( FALSE );
-        break;
-        }
-        case 100: {
-        tabs->docView()->updateTools();
-        tabs->docView()->setSortEnabled( TRUE );
-        tabs->docView()->setUpdatesEnabled( TRUE );
-        tabs->setLoadingWidgetEnabled( FALSE );
-        break;
-        }
-        default:
-        tabs->setLoadingProgress( percent );
-            break;
-    }
-}
-
