@@ -97,9 +97,22 @@ void initEnvironment()
     // language
     config.setGroup( "Language" );
     QString lang = config.readEntry( "Language", getenv("LANG") ).stripWhiteSpace();
-    if( lang.isNull() || lang.isEmpty()) lang = "en_US";
+    // np1000 vendor (add65 RE): the default is "zh_CN" — upstream's
+    // "en_US" is GONE (vendor .rodata: 0× 'en_US', 1× 'zh_CN' shared with
+    // the QPELanguage default below).
+    if( lang.isNull() || lang.isEmpty()) lang = "zh_CN";
     setenv( "LANG", lang, 1 );
     config.writeEntry("Language", lang);
+
+    // np1000 vendor (add65 RE): the QPELANG block — same readEntry/strip/
+    // default/setenv/writeEntry pattern, SAME "Language" group (no
+    // setGroup in between; vendor codegen reuses the group), same zh_CN
+    // default (shared string).
+    QString ql = config.readEntry( "QPELanguage", getenv("QPELANG") ).stripWhiteSpace();
+    if (ql.isNull() || ql.isEmpty()) ql = "zh_CN";
+    setenv( "QPELANG", ql, 1 );
+    config.writeEntry("QPELanguage", ql);
+
     config.write();
 
     // rotation
@@ -116,6 +129,51 @@ void initEnvironment()
     }
     else
         odebug << "QWS_DISPLAY already set as '" << env << "' - overriding ODevice transformation" << oendl;
+
+    // np1000 vendor (add65 RE): the Appearance/DesktopTheme block — the
+    // vendor picks the /Settings/np1000 picture symlink from the qpe
+    // config's Appearance group (decompiled @0x454484; the vendor's
+    // initEnvironment is 6088B vs the tree's 2484B upstream body).
+    // DesktopTheme: 1100/1200 = blackstorm (np1100.bak link); EVERYTHING
+    // ELSE — the -100 readNumEntry default AND unexpected values (the
+    // vendor's `!= 1200` check jumps INTO the 1000 block) — = bluestorm
+    // (np1000.bak link). Each path: writeEntry(s) + write + system("sync")
+    // + system(cmd.ascii()) with
+    //   'rm -f /Settings/np1000;ln -s %0/pics/npXXXX.bak /Settings/np1000;sync;'
+    //   .arg(QPEApplication::qpeDir()).
+    // The 1100 path reads DesktopSubTheme and DISCARDS it (vendor quirk);
+    // the 1200 path writes it to 0. Theme strings go through the
+    // writeEntry(const QString&, const char*) overload (raw .rodata
+    // literals in the vendor call), DesktopTheme/DesktopSubTheme through
+    // the int overload.
+    {
+        Config cfg2("qpe");
+        cfg2.setGroup( "Appearance" );
+        int theme = cfg2.readNumEntry( "DesktopTheme", -100 );
+        QString cmd;
+        if ( theme == 1100 ) {
+            cfg2.writeEntry( "DesktopTheme", 1100 );
+            cfg2.writeEntry( "Theme", "blackstorm" );
+            cfg2.write();
+            system( "sync" );
+            cfg2.readNumEntry( "DesktopSubTheme", 0 );  // read & DISCARD — vendor quirk
+            cmd = QString( "rm -f /Settings/np1000;ln -s %0/pics/np1100.bak /Settings/np1000;sync;" ).arg( QPEApplication::qpeDir() );
+        } else if ( theme == 1200 ) {
+            cfg2.writeEntry( "DesktopTheme", 1200 );
+            cfg2.writeEntry( "DesktopSubTheme", 0 );
+            cfg2.writeEntry( "Theme", "blackstorm" );
+            cfg2.write();
+            system( "sync" );
+            cmd = QString( "rm -f /Settings/np1000;ln -s %0/pics/np1100.bak /Settings/np1000;sync;" ).arg( QPEApplication::qpeDir() );
+        } else {
+            cfg2.writeEntry( "DesktopTheme", 1000 );
+            cfg2.writeEntry( "Theme", "bluestorm" );
+            cfg2.write();
+            system( "sync" );
+            cmd = QString( "rm -f /Settings/np1000;ln -s %0/pics/np1000.bak /Settings/np1000;sync;" ).arg( QPEApplication::qpeDir() );
+        }
+        system( cmd.ascii() );
+    }
 
     QPEApplication::defaultRotation(); /* to ensure deforient matches reality */   
 }
