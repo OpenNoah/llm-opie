@@ -726,7 +726,12 @@ static bool deviceMounted( const char *dev )
 // add53 body got inlined into usbChange — the 9508B-vs-5880B sweep
 // delta); no-match falls straight to the next fgets (verified: the
 // final strcmp's bnez targets the fgets loop head, no ascii/sysScript).
-static void np1300_mount_check()
+// np1000 vendor (add95 RE): the vendor keeps np1300_mount_check OUT OF
+// LINE (usbChange calls it through a direct internal GOT address, @0x4671D8
+// in the vendor). gcc -O2 inlines this single-caller static into
+// usbChange (tree usbChange 0x25dc vs vendor 0x16f8). noinline reproduces
+// the vendor's call boundary.
+static void __attribute__((noinline)) np1300_mount_check()
 {
     printf( "#######%s#######\n", "void np1300_mount_check()" );
     char line[250] = "";     // vendor memset(acStack_22a, 0, 250)
@@ -786,7 +791,11 @@ void ServerApplication::usbChange( const QString &msg )
 
     QString cmd = " ";    // vendor local_84 — the script accumulator
 
-    if ( msg.upper() != "CABLE-ADD" ) {
+    // np1000 vendor (add95): the vendor tests `upper() == "CABLE-ADD"` and
+    // branches on the negation (operator== @ the entry compare); the
+    // `!=` spelling would call operator!=, which Qt 2.3 has only out of
+    // line — the == form reproduces the vendor's single compare.
+    if ( !( msg.upper() == "CABLE-ADD" ) ) {
         // ---------- CABLE-REMOVE / POWER-* ----------
         if ( msg.upper() == "CABLE-REMOVE" && m_np1000Slot6c == 0 ) {
             ChargeWidget::instance()->reject();
