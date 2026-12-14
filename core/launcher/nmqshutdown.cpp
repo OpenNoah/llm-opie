@@ -1,9 +1,8 @@
 /**********************************************************************
  ** NMQShutDown — np1000 auto-shutdown widget. RECONSTRUCTED from the
- ** vendor qpe binary (06-opie.md round 27y). WIP: ctor image-load +
- ** hide + eventFilter decoded from the disassembly; the 1380B timeout()
- ** countdown/color logic and the ctor timer/countdown init are marked
- ** RE-FINE (need full disassembly). Not yet byte-faithful.
+ ** vendor qpe binary (06-opie.md round 27y). Ctor FULLY decoded and byte-faithful (add71: 1284B vs
+ ** vendor 1276B); hide + eventFilter decoded; the 1380B timeout()
+ ** countdown/color logic is still partially RE-FINE (add5x-era reading).
  **********************************************************************/
 #include "nmqshutdown.h"
 
@@ -19,27 +18,45 @@
 #include <qpe/resource.h>
 
 NMQShutDown::NMQShutDown( QWidget *parent, const char *name, uint flags )
-    : QWidget( parent, name, flags ), m_timer( 0 ), m_countdown( 0 ),
-      m_done( 0 ), m_label( 0 )
+    : QWidget( parent, name, flags )
 {
-    // vendor ctor order: installEventFilter FIRST (0x475354), then image load.
-    installEventFilter( this );
+    // np1000 vendor (add71 RE — ctor @0x475300, 1276B, FULLY decoded; every
+    // add5x RE-FINE item resolved). Corrections to the add5x notes:
+    //  - the image is NOT discarded — setBackgroundPixmap(pixmap) follows
+    //    the convertFromImage (the old "verified scan" missed the call);
+    //  - no member zero-init list (the vendor ctor stores members directly);
+    //  - m_countdown starts at 9 (the cells are 1..9 — the add5x "li s0,10"
+    //    note misread the loop counter).
+    // vendor order: installEventFilter FIRST, image+background, QLabel child,
+    // geometry/alignment/format, countdown HTML, members, timer+connect.
+    installEventFilter( this );                        // self-filter @0x475354
     QImage img = Resource::loadImage( "np1000/systemsettings/auto_turnoff.png" );
-    // vendor: the image is loaded + scaled + converted but DISCARDED —
-    // the vendor's NMQShutDown has NO pixmap member (sizeof 172) and no
-    // setBackgroundPixmap in the ctor (verified scan 0x475300-0x475d00).
     QPixmap pixmap;
     pixmap.convertFromImage( img.smoothScale( 320, 240 ), 0 );
-    // ctor tail (0x475440+): QLabel child (m_label@168) + QTimer + countdown.
-    m_label = new QLabel( this, 0, 0 );        // vendor new QLabel(this) @0x47545c
-    m_label->setTextFormat( Qt::RichText );    // vendor setTextFormat @0x4754f4
-    m_timer = new QTimer( this );              // vendor QTimer ctor @0x4756b0
+    setBackgroundPixmap( pixmap );
+    m_label = new QLabel( this, 0, 0 );                // new(228) @0x47545c
+    // @0x475478+: vtable[20] = QWidget::setBackgroundColor(QColor const&),
+    // arg computed inline as *(br+0x28)+8 — i.e.
+    // m_label->colorGroup().background(): QColorGroup{QBrush* br@0, d@4} →
+    // br[Background=10] @+0x28 → QBrushData{count@0(QShared), style@4,
+    // color@8} via the inline QBrush::color() — a self-referential
+    // background set (vendor quirk, reproduced verbatim).
+    m_label->setBackgroundColor( m_label->colorGroup().background() );
+    m_label->setGeometry( 20, 180, 280, 20 );          // vtable[49] (li 20/180/280 + stack 20)
+    m_label->setAlignment( Qt::AlignTop | Qt::AlignHCenter );  // vtable[110], arg 36 = 0x24
+    m_label->setTextFormat( Qt::RichText );            // @0x4754f4
+    // initial countdown HTML: template + nine numbered cells + close —
+    // the same table timeout() rebuilds each tick.
+    QString html( "<qt><table ><tr>" );                // "<qt><table ><tr>"
+    for ( int i = 1; i < 10; i++ )
+        html += QString( "<td align=center>&nbsp;%1</td>" ).arg( i, 0, 10 );
+    html += QString( "</tr></table></qt>" );
+    m_label->setText( html );                          // vtable[113]
+    m_countdown = 9;
+    m_done = 0;                                        // sb zero,164 @0x4756a4
+    m_timer = new QTimer( this );                      // new(44) @0x4756b0
+    m_timer->start( 1000, 0 );                         // @0x4756cc: 1000ms, singleShot=0
     connect( m_timer, SIGNAL( timeout() ), this, SLOT( timeout() ) ); // @0x4756f0
-    m_countdown = 10;                          // vendor li s0,10 @0x475524
-    m_done = 0;                                // vendor sb zero,164 @0x4756a4
-    // RE-FINE: m_timer->start(interval) @0x4756cc (interval unknown), QLabel
-    // geometry (vendor li 20/180/280 @0x4754bc), initial countdown HTML setText,
-    // the colourGroup setup (@0x475478+), exact member offsets.
 }
 
 NMQShutDown::~NMQShutDown()
