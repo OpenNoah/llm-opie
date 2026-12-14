@@ -22,6 +22,11 @@
 #include "serverapp.h"
 #include "stabmon.h"
 #include "firstuse.h"
+// np1000 vendor (add60): the boot splash — SplashScreen/DirectMovie are
+// header-only (the vendor defined both classes inline in a header: every
+// method is W in the vendor dynsym, no ctor symbols, `splash`/`killed`
+// are COMMON/B).
+#include "splashscreen.h"
 
 /* OPIE */
 #include <opie2/odebug.h>
@@ -247,6 +252,17 @@ int initApplication( int argc, char ** argv )
         return 0;
     }
 
+    // np1000 vendor (add60 RE): the boot-splash pair, vendor codegen
+    // @0x456d7c-0x456e50: Np1000_restartScreenSaver() (no-arg import,
+    // slot 0x4d2614), then `splash = new SplashScreen` (operator_new
+    // 240 + inlined ctor), then splash() handed qpeDir()+boot.png —
+    // which splash() IGNORES (vendor quirk: the parameter is never read;
+    // the forked child rebuilds both paths itself). The parent returns
+    // from splash() immediately after fork(); the child animates.
+    Global::Np1000_restartScreenSaver();
+    splash = new SplashScreen;
+    splash->splash( QPEApplication::qpeDir() + "/pics/np1000/system/boot.png" );
+
     {
         QCopEnvelope e("QPE/System", "setBacklight(int)" );
         e << -3; // Forced on
@@ -258,7 +274,14 @@ int initApplication( int argc, char ** argv )
 #ifdef QWS
     Network::createServer(s);
 #endif
-    s->show();
+    // np1000 vendor (add60 RE): the Server is NOT shown here (upstream's
+    // s->show() is GONE in the vendor) — the pointer goes into the splash
+    // widget slot (@0x45706c: splash->0xE4 = s, in the CloseLEDLight
+    // delay slot) and SplashScreen::timerEvent shows+lowers it once the
+    // 3s animation timer fires. Then the LED goes dark (vendor calls
+    // Global::CloseLEDLight() @0x457068, slot 0x4d263c).
+    splash->m_widget = s;
+    Global::CloseLEDLight();
 
 #if 0   
     if ( QDate::currentDate().year() < 2005 )

@@ -26,6 +26,8 @@ HEADERS		+= server.h \
                   mediadlg.h \
 		  nmqshutdown.h \
 		  nmqusbmsgbox.h \
+		  directmovie.h \
+		  splashscreen.h \
 		  chargewidget.h \
 		  nmqpoweroff.h \
 		  batterystatus.h \
