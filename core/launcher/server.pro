@@ -26,6 +26,7 @@ HEADERS		+= server.h \
                   mediadlg.h \
 		  nmqshutdown.h \
 		  nmqusbmsgbox.h \
+		  chargewidget.h \
 		  nmqpoweroff.h \
 		  batterystatus.h \
 		  batterymeter.h
@@ -53,6 +54,7 @@ SOURCES		+= server.cpp \
                   mediadlg.cpp \
 		  nmqshutdown.cpp \
 		  nmqusbmsgbox.cpp \
+		  chargewidget.cpp \
 		  nmqpoweroff.cpp \
 		  batterystatus.cpp \
 		  batterymeter.cpp

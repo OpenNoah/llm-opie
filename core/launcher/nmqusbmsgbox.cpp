@@ -15,9 +15,12 @@ namespace Ui {
 
 NMQUSBMsgBox::NMQUSBMsgBox( QWidget *parent, const char *name,
                             bool modal, WFlags f )
-    : QDialog( parent, name, modal, f )
+    : QDialog( parent, name, TRUE, (WFlags)( f | WStyle_Customize ) )
 {
-    // np1000 vendor (ctor @ 0x475fd8): the np1000 USB background image
+    // np1000 vendor (ctor @ 0x475fd8): the base call FORCES modal=TRUE
+    // (`li a3,1` @0x476008) and passes f|0x10 (WStyle_Customize — `ori
+    // v0,v0,0x10` @0x476004, spilled as the o32 5th arg) regardless of the
+    // incoming modal/f. Then: the np1000 USB background image
     // (qpeDir() + "pics/np1000/systemsettings/usb.png" — the exact string),
     // StrongFocus (the vendor's setFocusPolicy(3)), setFocus, full screen,
     // and the SELF event filter that consumes ESC.
