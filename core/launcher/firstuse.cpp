@@ -417,15 +417,18 @@ void FirstUse::reloadLanguages()
 	transLib = 0;
     }
     loadPixmaps();
-    //###language/font hack; should look it up somewhere
-#ifdef Q_WS_QWS
-    if ( l == "ja" || l == "zh_CN" || l == "zh_TW" || l == "ko" ) {
-	QFont fn = FontManager::unicodeFont( FontManager::Proportional );
-	qApp->setFont( fn, TRUE );
-    } else {
-	qApp->setFont( defaultFont, TRUE );
-    }
-#endif
+    // np1000 vendor (add94 RE, reloadLanguages @0x45c738, 0xee4 vs the
+    // tree's 0xfd0): the "language/font hack" is REMOVED — the vendor's
+    // reloadLanguages has NO FontManager::unicodeFont / qApp->setFont
+    // calls and NO ja/zh_CN/zh_TW/ko comparisons (the call diff shows the
+    // tree's two setFont blocks — the CJK-branch unicodeFont+setFont and
+    // the else-branch defaultFont setFont — as tree-only; the vendor has
+    // NEITHER). loadPixmaps() above stays (both have it). The remaining
+    // #endif closes the #ifndef QT_NO_TRANSLATION at the top of this
+    // block. (add93 had mislabeled reloadLanguages as part of the
+    // deferred FirstUse cluster — it is INDEPENDENT: no InputMethods, no
+    // date/time/bluestorm refs; the strings "language message"/"installing
+    // translator" are in BOTH binaries, so it is not an owarn removal.)
 #endif
 }
 
