@@ -52,6 +52,11 @@ using namespace Opie::Core;
 
 AppLnkSet *DocumentList::appLnkSet = 0;
 
+// np1000 vendor (add62 RE): tentative definition — the vendor symbol is
+// B @0x4d3864 (zero-filled .bss, NO .data initializer; unlike appLnkSet's
+// tree-side `= 0`).
+AppLnkSet *DocumentList::app2LnkSet;
+
 static const int MAX_SEARCH_DEPTH = 10;
 
 
@@ -211,6 +216,12 @@ void DocumentList::timerEvent( QTimerEvent *te )
 
 void DocumentList::reloadAppLnks()
 {
+    // np1000 vendor (add62 RE, decompiled @0x42ca68): the vendor brackets
+    // the reload with TWO qDebug markers. The OPENING one is the odd
+    // "##%s#\n" (vendor .rodata @0x48a3a8 — NOT "#start#") with
+    // __PRETTY_FUNCTION__ — gcc 4.1.2 expands it to "void
+    // DocumentList::reloadAppLnks()", byte-exact vs the vendor string.
+    qDebug( "##%s#\n", __PRETTY_FUNCTION__ );
     if ( d->sendAppLnks && d->serverGui ) {
     d->serverGui->applicationScanningProgress( 0 );
     d->serverGui->allApplicationsRemoved();
@@ -260,6 +271,16 @@ void DocumentList::reloadAppLnks()
 
     if ( d->sendAppLnks && d->serverGui )
     d->serverGui->applicationScanningProgress( 100 );
+
+    // np1000 vendor (add62 RE): the closing marker (#end#%s#\n + the same
+    // __PRETTY_FUNCTION__ literal) and the SECOND app set built from
+    // MimeType::apps2FolderName() (libqpe T @0x4c794; the vendor stores it
+    // into DocumentList::app2LnkSet right before the iterator teardown —
+    // decompiled tail @0x42dcf4-region). VENDOR QUIRK: the previous
+    // app2LnkSet is NEVER deleted — a fresh AppLnkSet(44) leaks on every
+    // reloadAppLnks() call (only appLnkSet gets the delete+recreate).
+    qDebug( "#end#%s#\n", __PRETTY_FUNCTION__ );
+    app2LnkSet = new AppLnkSet( MimeType::apps2FolderName() );
 }
 
 void DocumentList::reloadDocLnks()

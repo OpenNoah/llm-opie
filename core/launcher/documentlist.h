@@ -54,6 +54,12 @@ public:
     void rescan();
 
     static AppLnkSet *appLnkSet;
+    // np1000 vendor (add62 RE): the SECOND app set — vendor B @0x4d3864
+    // (_ZN12DocumentList10app2LnkSetE). Built by reloadAppLnks() from
+    // MimeType::apps2FolderName() (libqpe T @0x4c794); returned by
+    // ServerInterface::app2Lnks(); the findExec fallback set consulted by
+    // AppLauncher::sigStopped(). PUBLIC — three TUs reference it.
+    static AppLnkSet *app2LnkSet;
 
 /*
     void resend();

@@ -364,16 +364,16 @@ const AppLnkSet& ServerInterface::appLnks()
     return *DocumentList::appLnkSet;
 }
 
-// np1000 vendor addition (RE-FINE): a second AppLnkSet consulted as a
-// findExec() fallback by RunningAppBar::applicationLaunched/Terminated and
-// Launcher::systemMessage (busy/notBusy/notApp). The vendor's app2Lnks()
-// reads a distinct global set; the tree only has DocumentList::appLnkSet, so
-// this placeholder returns the same set (the fallback is then redundant but
-// harmless — the primary appLnks() lookup still resolves the app). Pin the
-// real second set when the vendor DocumentList statics are identified.
+// np1000 vendor addition (RE-FINE, add62 RESOLVED): a second AppLnkSet
+// consulted as a findExec() fallback by RunningAppBar::applicationLaunched/
+// Terminated, Launcher::systemMessage (busy/notBusy/notApp) and — directly
+// in sigStopped — the DocumentList::app2LnkSet member. The vendor's
+// app2Lnks() @0x4244e0 is two loads (GOT slot 0x4d1fe8 -> &app2LnkSet ->
+// the pointer value): the former placeholder (returning the PRIMARY set)
+// is superseded now that DocumentList::app2LnkSet exists.
 const AppLnkSet& ServerInterface::app2Lnks()
 {
-    return *DocumentList::appLnkSet;
+    return *DocumentList::app2LnkSet;
 }
 
 #include "serverinterface.moc"

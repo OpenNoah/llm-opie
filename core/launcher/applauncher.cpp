@@ -354,6 +354,14 @@ void AppLauncher::sigStopped(int sigPid, int sigStatus)
     bool preloadDisabled = FALSE;
     if ( !DocumentList::appLnkSet ) return;
     const AppLnk* app = DocumentList::appLnkSet->findExec( appName );
+    // np1000 vendor (add62 RE): the findExec FALLBACK into the second app
+    // set — vendor sigStopped @0x4353ec loads DocumentList::app2LnkSet
+    // (GOT slot 0x4d1fe8) and calls findExec directly, with NO null check
+    // on app2LnkSet itself (vendor quirk: crashes if the first reload never
+    // ran). Both-fail skips the whole block to the plain return — same as
+    // the tree's early return below.
+    if ( !app )
+        app = DocumentList::app2LnkSet->findExec( appName );
     if ( !app ) return; // QCop messages processed to slow?
     if ( crashed && app->isPreloaded() ) {
 	Config cfg("Launcher");
