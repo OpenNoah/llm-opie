@@ -570,8 +570,12 @@ void OpieScreenSaver::setBacklightInternal ( int bright )
         bright = m_backlight_current ? 0 : -1;
         m_backlight_forcedoff = !bright;
     }
+    // np1000 vendor (add103 RE, setBacklightInternal @0x46f180): the -1 (and
+    // the forced-on -3, which falls through to the same load) use the NORMAL
+    // brightness (this+0x58) unconditionally — the vendor never selects the
+    // light-sensor value in this function.
     if ( bright == -1 )
-        bright = m_use_light_sensor ? m_backlight_sensor : m_backlight_normal;
+        bright = m_backlight_normal;
 
     if ( bright != m_backlight_current ) {
         ODevice::inst ( )-> setDisplayBrightness ( bright );
