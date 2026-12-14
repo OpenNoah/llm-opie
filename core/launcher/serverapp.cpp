@@ -302,17 +302,19 @@ bool KeyFilter::checkButtonAction(bool db, int keycode,  int press, int autoRepe
         if ( press ) emit backlight();
         return TRUE;
     }
-    if ( keycode == Key_F32 ) {
-#ifndef QT_NO_COP
-        if ( press ) QCopEnvelope e( "QPE/Desktop", "startSync()" );
-#endif
-        return TRUE;
-    }
-    if ( keycode == Key_F31 ) {
-        if ( press ) emit symbol();
-        QWSServer::screenSaverActivate(FALSE);
-        return TRUE;
-    }
+    // np1000 vendor (add84 RE, checkButtonAction @0x4640c0, 0x42c vs the
+    // tree's 0x50c): the Key_F32 startSync + Key_F31 symbol blocks are
+    // REMOVED — the vendor's !db path goes HardKey_Suspend(F34)/
+    // HardKey_Backlight(F35) straight to Key_NumLock/Key_CapsLock/keyClick
+    // (decompiled: keycode 0x1051 -> power(), 0x1052 -> backlight(),
+    // 0x1025 -> numLockStateToggle(), 0x1024 -> capsLockStateToggle(),
+    // then the shared keyClick tail — no 0x104f/0x104e checks). F32
+    // (0x104f) now arrives via the add74 eventFilter broadcast
+    // (deviceButton -> launcherMessage -> db path); F31 falls through to
+    // keyClick. The db branch's keycode & 0xffff mask = the implicit
+    // ushort conversion of buttonForKeycode(ushort) — the tree's andi
+    // 0xffff already matches; the loggedin global (@0x4d3930) + the
+    // serverApp->keyClick tail (@0x4d393c) match unchanged.
 
     if ( keycode == Key_NumLock )
         if ( press ) emit numLockStateToggle();
