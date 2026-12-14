@@ -239,6 +239,14 @@ void DocumentList::reloadAppLnks()
             QString name = appLnkSet->typeName(*ittypes);
             QPixmap pm = appLnkSet->typePixmap(*ittypes);
             QPixmap bgPm = appLnkSet->typeBigPixmap(*ittypes);
+            // np1000 vendor (add67 RE): the vendor ALSO fetches the cached
+            // UNSCALED type pixmap (AppLnkSet::typeOriginalPixmap — the
+            // vendor-added library method caching into AppLnkImagePrivate::
+            // Original, applnk.cpp:1304) and passes IT as typeAdded's 5th
+            // argument — upstream passed pm. Call order: typeName,
+            // typePixmap, typeBigPixmap, typeOriginalPixmap (decompiled
+            // @0x42d620-region).
+            QPixmap origPm = appLnkSet->typeOriginalPixmap(*ittypes);
 
             if (pm.isNull()) {
             QImage img( Resource::loadImage( "UnknownDocument" ) );
@@ -249,7 +257,7 @@ void DocumentList::reloadAppLnks()
             //odebug << "adding type " << (*ittypes) << "" << oendl;
 
             // ### our current launcher expects docs tab to be last
-            d->serverGui->typeAdded( *ittypes, name.isNull() ? (*ittypes) : name, pm, bgPm, pm );
+            d->serverGui->typeAdded( *ittypes, name.isNull() ? (*ittypes) : name, pm, bgPm, origPm );
         }
         prevTypeList.remove(*ittypes);
         }
@@ -374,6 +382,9 @@ void DocumentList::DiffAppLnks()
             QString name = appLnkSet2->typeName(*ittypes);
             QPixmap pm = appLnkSet2->typePixmap(*ittypes);
             QPixmap bgPm = appLnkSet2->typeBigPixmap(*ittypes);
+            // np1000 vendor (add67 RE): see reloadAppLnks — typeOriginalPixmap
+            // result becomes typeAdded's 5th argument (decompiled @0x42ac24).
+            QPixmap origPm = appLnkSet2->typeOriginalPixmap(*ittypes);
 
             if (pm.isNull()) {
             QImage img( Resource::loadImage( "UnknownDocument" ) );
@@ -384,7 +395,7 @@ void DocumentList::DiffAppLnks()
             odebug << "adding type " << (*ittypes) << "" << oendl;
 
             // ### our current launcher expects docs tab to be last
-            d->serverGui->typeAdded( *ittypes, name.isNull() ? (*ittypes) : name, pm, bgPm, pm );
+            d->serverGui->typeAdded( *ittypes, name.isNull() ? (*ittypes) : name, pm, bgPm, origPm );
         }
         prevTypeList.remove(*ittypes);
         }

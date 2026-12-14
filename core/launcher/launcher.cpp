@@ -722,9 +722,17 @@ void Launcher::systemMessage( const QCString &msg, const QByteArray &data )
         s.remove( 0, s.findRev( '.', -1, 1 ) + 1 );
         QString env = getenv( "OPIEDIR" );
         QString cfgFile = QString( env ) + QString::fromLatin1( "/apps/resourcemanager.app", -1 );
-        Config cfg( cfgFile );
+        // np1000 vendor (add67 RE): the Domain argument is EXPLICIT File (the
+        // vendor's Config ctor call passes a2=0; the tree's default User=1 was
+        // wrong — an absolute path config is read verbatim). And the
+        // readEntryDirect call takes ONE argument: the const overload is the
+        // only one with a default for deflt (config.h:71 vs :80), so a
+        // one-arg call binds to the CONST version — matching the vendor's
+        // _ZNK6Config15readEntryDirect import (the tree's two-arg call bound
+        // the non-const "for compatibility" wrapper at config.cpp:597).
+        Config cfg( cfgFile, Config::File );
         cfg.setGroup( "MineType" );
-        QString val = cfg.readEntryDirect( s.lower(), QString::null );
+        QString val = cfg.readEntryDirect( s.lower() );
         if ( !val.isNull() ) {
             QString file = QPEApplication::qpeDir() + val;
             AppLnk lnk( file );

@@ -32,12 +32,17 @@
 #endif
 #include "documentlist.h"
 #include "qrr.h"
+// np1000 vendor (add67 RE): complete types for the Server::desktopMessage
+// deviceButton visibility gates (ServerApplication's USB dialog members).
+#include "nm/nmmessagedialog.h"
+#include "nmqusbmsgbox.h"
 
 /* OPIE */
 #include <opie2/odebug.h>
 #include <opie2/odevicebutton.h>
 #include <opie2/odevice.h>
 #include <opie2/oprocess.h>
+#include <opie2/oglobal.h>   // np1000 vendor (add67): OGlobal::builtinCommands/builtinRunning
 
 #include <qtopia/applnk.h>
 #include <qtopia/private/categories.h>
@@ -57,6 +62,7 @@ using namespace Opie::Core;
 #include <qtextstream.h>
 #include <qwindowsystem_qws.h>
 #include <qgfx_qws.h>
+#include <qregexp.h>   // np1000 vendor (add67): QCString::replace(QRegExp) in desktopMessage
 
 /* STD */
 #include <unistd.h>
@@ -827,48 +833,101 @@ void Server::prepareDirectAccess()
 void Server::desktopMessage( const QCString &message, const QByteArray &data )
 {
     QDataStream stream( data, IO_ReadOnly );
-    if ( message == "flushDone(QString)" ) {
-    QString app;
-    stream >> app;
-    qDebug( "flushDone from %s", app.latin1() );
-    if ( --pendingFlushes == 0 ) {
-        qDebug( "pendingFlushes == 0, all the apps responded" );
-        runDirectAccess();
+    // np1000 vendor (add67 RE): the vendor REPLACED the entire upstream body
+    // — the flushDone/installStarted/installStep/installDone/installFailed/
+    // removeStarted/removeDone/removeFailed qDebug chain AND the trailing
+    // `if (qrr && qrr->waitingForMessages) qrr->desktopMessage(...)`
+    // delegation (the np1000 has no PC sync: the install/flush machinery is
+    // dead weight there; QueuedRequestRunner::desktopMessage is NOT a qrr
+    // slot, so with this call gone nothing references it and old-ld stops
+    // exporting it — matching the vendor, whose dynsym lacks it) — with a
+    // single "deviceButton(int,int,int)" handler (decompiled @0x41b2f4,
+    // 1820B vs the tree's 2092B upstream body). The SENDER is QPEApplication's
+    // QWS key path (qpeapplication.cpp:1187/1219: keycode, is_press,
+    // is_auto_repeat on QPE/Desktop); the OTHER receiver, ServerApplication::
+    // launcherMessage (serverapp.cpp:1330), feeds the same triple to
+    // kf->checkButtonAction. Everything else the desktop broadcasts is
+    // ignored by the vendor's Server.
+    if ( message == "deviceButton(int,int,int)" ) {
+        // Vendor gate 1: ignore device buttons while EITHER USB dialog (the
+        // usbChange message boxes, ServerApplication members @0x68/@0x64)
+        // is visible. qApp is the ServerApplication instance `a` that
+        // initApplication puts on ITS stack — the member loads are inlined
+        // here (no call), hence the friend in serverapp.h. isVisible() is
+        // the inline testWState(WState_Visible=0x4) on widget_state@0x38.
+        ServerApplication* app = (ServerApplication*)qApp;
+        if ( (app->m_usbMsgBox && app->m_usbMsgBox->isVisible()) ||
+             (app->m_usbDlg1  && app->m_usbDlg1->isVisible()) )
+            return;
+        // Vendor gate 2: ignore device buttons while the "calibrate" builtin
+        // is running AND visible. The scan compares Command.file POINTERS
+        // against the literal (`==`, not strcmp — vendor quirk; Command =
+        // {file@0, func@4, maximized@8, documentary@9}, 12-byte stride,
+        // qpe/global.h:52). builtinRunning()'s QGuardedPtr<QWidget> converts
+        // via priv->obj @0x28 — QShared is NON-polymorphic ({count@0x24,
+        // obj@0x28} after the 0x24-byte QObject base), so the guarded widget
+        // is *(priv+0x28) and the visibility test is its widget_state@0x38.
+        Global::Command* cmds = OGlobal::builtinCommands();
+        QGuardedPtr<QWidget>* running = OGlobal::builtinRunning();
+        if ( cmds && cmds[0].file ) {
+            int i = 0;
+            for (; cmds[i].file; i++)
+                if ( cmds[i].file == "calibrate" )
+                    break;
+            if ( cmds[i].file ) {         // found — else the loop exited on file==0
+                QWidget* w = running[i];
+                if ( w && w->isVisible() )
+                    return;
+            }
+        }
+        int keycode, press, autoRepeat;
+        stream >> keycode >> press >> autoRepeat;
+        if ( keycode == 0x1037 && press ) {
+            // np1000 vendor: the acsync key on press — tell the desktop to
+            // show the "acsync/" subwindow (the QCop payload is the raw
+            // C-string "acsync/") and keep the np1kill watchdog config.
+            QCopEnvelope e( "QPE/System", "showSubWindow(QString)" );
+            e << "acsync/";
+            system( "np1kill keep /opt/QtPalmtop/bin/.np1kill.conf" );
+        } else {
+            // np1000 vendor: map the keycode (low 16 bits — the vendor loads
+            // it halfword-wide for the ushort parameter) to the device
+            // button. The eight codes {0x1039-0x103b, 0x1044-0x1048} skip
+            // the watchdog channel lookup (the range test compiles to
+            // (keycode-0x1039) <u 3).
+            const ODeviceButton* button = ODevice::inst()->buttonForKeycode( keycode );
+            if ( !( (keycode >= 0x1039 && keycode <= 0x103b) ||
+                    keycode == 0x1044 || keycode == 0x1045 ||
+                    keycode == 0x1046 || keycode == 0x1047 ||
+                    keycode == 0x1048 ) ) {
+                if ( !button )
+                    return;
+                // np1kill watchdog: the button's QCop channel is
+                // "QPE/Application/<app>" — strip everything through the
+                // last '/' (greedy regex ".*/" replaced with "") and, if
+                // that app is NOT alive (isRunning's __getpgid liveness
+                // check + emit terminated, add66), resurrect it via the
+                // np1kill keep command, then give the system 200ms.
+                OQCopMessage msg = button->pressedAction();
+                QCString channel = msg.channel();
+                channel.replace( QRegExp( ".*/" ), "" );
+                QString appName( channel );
+                if ( !appLauncher->isRunning( appName ) ) {
+                    system( "np1kill keep /opt/QtPalmtop/bin/.np1kill.conf" );
+                    usleep( 200000 );
+                }
+            }
+            if ( button && autoRepeat == 0 && press ) {
+                // Clean press (no auto-repeat) on a mapped button. Vendor
+                // quirk: e1 is constructed AND destructed with NO payload —
+                // it sends nothing (vestigial statement; the vendor's
+                // codegen keeps both ctor+dtor).
+                QCopEnvelope e1( "QPE/TaskBar", "showTaskBar()" );
+                QCopEnvelope e2( "QPE/System", "allNotBusy()" );
+                activate( button, false );
+            }
+        }
     }
-    } else if ( message == "installStarted(QString)" ) {
-    QString package;
-    stream >> package;
-    qDebug( "\tInstall Started for package %s", package.latin1() );
-    } else if ( message == "installStep(QString)" ) {
-    QString step;
-    stream >> step;
-    qDebug( "\tInstall Step %s", step.latin1() );
-    } else if ( message == "installDone(QString)" ) {
-    QString package;
-    stream >> package;
-    qDebug( "\tInstall Finished for package %s", package.latin1() );
-    } else if ( message == "installFailed(QString,int,QString)" ) {
-    QString package, error;
-    int status;
-    stream >> package >> status >> error;
-    qDebug( "\tInstall Failed for package %s with error code %d and error message %s",
-        package.latin1(), status, error.latin1() );
-    } else if ( message == "removeStarted(QString)" ) {
-    QString package;
-    stream >> package;
-    qDebug( "\tRemove Started for package %s", package.latin1() );
-    } else if ( message == "removeDone(QString)" ) {
-    QString package;
-    stream >> package;
-    qDebug( "\tRemove Finished for package %s", package.latin1() );
-    } else if ( message == "removeFailed(QString)" ) {
-    QString package;
-    stream >> package;
-    qDebug( "\tRemove Failed for package %s", package.latin1() );
-    }
-
-    if ( qrr && qrr->waitingForMessages )
-    qrr->desktopMessage( message, data );
 }
 
 

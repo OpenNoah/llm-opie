@@ -99,6 +99,13 @@ private:
 class ServerApplication : public Opie::Core::OApplication
 {
     Q_OBJECT
+    // np1000 vendor (add67 RE): Server::desktopMessage reads m_usbMsgBox/
+    // m_usbDlg1 directly (the deviceButton(int,int,int) visibility gates —
+    // the vendor's server.o inlines the member loads at qApp+0x68/+0x64),
+    // so the members must be accessible from Server. public-vs-friend is
+    // indistinguishable from the binary (access specifiers do not affect
+    // codegen); friend keeps the class API surface unchanged.
+    friend class Server;
 public:
     ServerApplication( int& argc, char **argv, Type t );
     ~ServerApplication();
