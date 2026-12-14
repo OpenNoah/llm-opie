@@ -152,11 +152,24 @@ protected:
     void screenClick(bool press);
 
 protected slots:
+    // np1000 vendor (add82 RE): the vendor's ServerApplication meta-object
+    // carries THIRTEEN slots (staticMetaObject 0x73c vs the tree's 0x78c):
+    // systemMessage/launcherMessage/rereadVolumes (PUBLIC — unchanged) +
+    // TEN protected in THIS order (moc emits in declaration order):
+    // setListenModel, shutdown(ShutdownImpl::Type), apmTimeout, showSafeMode,
+    // clearSafeMode, togglePower, toggleLight, usbChange, powerChange,
+    // np1100_Shutdown. Decoded @0x483ef0: new_metadata(13)/
+    // new_metaaccess(13), access 2,2,2,1×10; slot names .rodata 0x48DF08/
+    // 0x48E2E0/0x48E314/0x48DE74/0x48E33C..0x48E3C4; class "Server-
+    // Application" (0x48E24C), super "Opie::Core::OApplication" (0x48E3D8);
+    // 10 signals menu/home/launch/power/... (unchanged — the tree's order
+    // matches). The tree's reloadNp1000_light() was a SLOT — the vendor's
+    // is a plain METHOD (demoted below; the vendor has it @0x467d20
+    // 0x8c0 = the tree's, EXACT). The tree's order differed (shutdown
+    // first, np1100_Shutdown 3rd) — reordered to the vendor's.
+    void setListenModel(bool);
     void shutdown(ShutdownImpl::Type);
     void apmTimeout();
-    void np1100_Shutdown();
-    void reloadNp1000_light();
-    void setListenModel(bool);
     void showSafeMode();
     void clearSafeMode();
     void togglePower();
@@ -171,10 +184,14 @@ protected slots:
     // suspend/resume orchestrator with the blackwidget + rtc + ChargeWidget
     // exec loop).
     void powerChange( const QString &msg );
+    void np1100_Shutdown();
 
 private:
     static ServerApplication *me ();
     void reloadPowerWarnSettings();
+    // np1000 vendor (add82 RE): NOT a slot in the vendor (the 13-slot
+    // meta-object lacks it) — a plain private method.
+    void reloadNp1000_light();
     // np1000 vendor layout (np1501 RE, 06-opie round 27z-add50): the vendor
     // ServerApplication member map is: 0x64/0x68 = the two NMQUSBMsgBox
     // dialogs (ctor nulls BOTH — raw-disasm verified; usbChange creates/

@@ -41,7 +41,12 @@ signals:
     //   connects to it to render battery<N>.png.
     void setBatteryIcon( int );
 
-public slots:
+protected slots:
+    // np1000 vendor (add82 RE): the vendor's slot access for onlineTimeout
+    // is 1 = **Protected** (new_metaaccess(1) writes 1 — decoded
+    // @0x485... BatteryMeter::staticMetaObject; the tree had it public →
+    // access 2). The string-based connect (SLOT(onlineTimeout())) routes
+    // through the moc metacall regardless of access — no caller change.
     // vendor @0x4766dc: the 1 s QTimer target. fopen("/proc/jz/udc","r") +
     //   fscanf("%s") + fclose + strstr(buf,"INSERT"); on INSERT ->
     //   s_np1000UsbInserted=1 + m_cycleGate=1 (charge animation on); on
