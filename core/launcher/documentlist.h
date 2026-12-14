@@ -37,7 +37,8 @@ public:
 
     void linkChanged( QString link );
     void restoreDone();
-    void storageChanged();
+    // np1000 vendor (add45c): storageChanged() removed (no vendor symbol —
+    // Server::storageChanged no longer calls it).
     void sendAllDocLinks();
 
     void reloadAppLnks();
@@ -46,7 +47,8 @@ public:
     void DiffAppLnks();
 
 // Orig DocList stuff
-    void start();
+    // np1000 vendor (add45c): start() removed (no vendor symbol; it was a
+    // dead resume() wrapper).
     void pause();
     void resume();
     void rescan();

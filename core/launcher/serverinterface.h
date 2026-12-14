@@ -52,8 +52,11 @@ public:
     virtual void destroyGUI() = 0;
 
     // np1000 vendor additions: IME GUI plugin load/unload (vtable 110/111).
-    virtual void createIMEGUI() {}
-    virtual void destroyIMEGUI() {}
+    // np1000 vendor (add45c): PURE virtual (no inline default bodies — the
+    // vendor emits no weak ServerInterface::createIMEGUI/destroyIMEGUI
+    // symbols; Launcher is the only implementor and overrides both).
+    virtual void createIMEGUI() = 0;
+    virtual void destroyIMEGUI() = 0;
 
     // These notify of the application categories, like what is used in the current launcher tabs,
     // for example "Applications", "Games" etc.
@@ -89,7 +92,9 @@ public:
     virtual bool requiresDocuments() const = 0;
 
     enum DockArea { Top, Bottom, Left, Right };
-    static void dockWidget( QWidget *w, DockArea placement );
+    // np1000 vendor (add45c): dockWidget() removed (no vendor symbol — the
+    // vendor keeps the DockArea enum + LayoutManager::addDocked, but not the
+    // ServerInterface::dockWidget static wrapper).
 };
 
 

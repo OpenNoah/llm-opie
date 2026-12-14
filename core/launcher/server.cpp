@@ -738,9 +738,12 @@ void Server::applicationConnected(const QString &app)
 
 void Server::storageChanged()
 {
-    system( "opie-update-symlinks" );
+    // np1000 vendor (add45c, decomp @ 0x41a008): the vendor's storageChanged
+    // is JUST the serverGui->storageChanged(storage->fileSystems()) vcall
+    // (ServerInterface vtable[18]=0x48) — the system("opie-update-symlinks")
+    // and docList->storageChanged() calls are removed (the vendor has no
+    // DocumentList::storageChanged symbol).
     serverGui->storageChanged( storage->fileSystems() );
-    docList->storageChanged();
 }
 
 

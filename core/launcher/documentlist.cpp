@@ -135,11 +135,8 @@ void DocumentList::add( const DocLnk& doc )
 }
 
 
-void DocumentList::start()
-{
-    resume();
-}
-
+// np1000 vendor (add45c): DocumentList::start() REMOVED — no vendor symbol
+// (it was a dead resume() wrapper).
 
 void DocumentList::pause()
 {
@@ -422,24 +419,9 @@ void DocumentList::DiffAppLnks()
     appLnkSet = appLnkSet2;
 
 }
-void DocumentList::storageChanged()
-{
-    QTime t;
-    // ### can implement better
-
-    t.start();
-    DiffAppLnks();
-//    reloadAppLnks();
-    odebug << "Reload App links took " << t.elapsed() << " ms" << oendl;
-    reloadDocLnks();
-//    odebug << "Reload links took " << t.elapsed() << " ms " << oendl;
-    odebug << "Reload All links took " << t.elapsed() << " ms" << oendl;
-// ### Optimization opportunity
-    // Could be a bit more intelligent and somehow work out which
-    // mtab entry has changed and then only scan that and add and remove
-    // links appropriately.
-//    rescan();
-}
+// np1000 vendor (add45c): DocumentList::storageChanged() REMOVED — no vendor
+// symbol (Server::storageChanged no longer calls it; the vendor's
+// Server::storageChanged is just the serverGui->storageChanged vcall).
 
 void DocumentList::sendAllDocLinks()
 {
