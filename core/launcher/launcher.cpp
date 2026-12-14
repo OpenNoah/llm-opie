@@ -829,7 +829,7 @@ void Launcher::systemMessage( const QCString &msg, const QByteArray &data )
             AppLnk lnk( file );
             Global::terminate( &lnk );
             QString m = tr( "%1######%2" ).arg( val ).arg( app );
-            QString ub = QTextCodec::codecForName( "gbk" )->toUnicode( m.local8Bit() );
+            QString ub = QTextCodec::codecForName( "gbk" )->toUnicode( m.local8Bit().data() );
             Global::xxExecute( ub, QString::null );
         }
     } else if ( msg == "resetWifiStatus()" ) {

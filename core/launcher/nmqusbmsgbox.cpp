@@ -26,7 +26,7 @@ NMQUSBMsgBox::NMQUSBMsgBox( QWidget *parent, const char *name,
     // and the SELF event filter that consumes ESC.
     QPixmap pix( QPEApplication::qpeDir() +
                  QString::fromLatin1( "pics/np1000/systemsettings/usb.png", -1 ),
-                 0, 0 );
+                 0, QPixmap::Auto );
     setBackgroundPixmap( pix );
     setFocusPolicy( StrongFocus );
     setFocus();

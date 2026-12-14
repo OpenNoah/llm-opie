@@ -1697,9 +1697,9 @@ void ServerApplication::rereadVolumes()
     Config cfg( "qpe" );
     cfg. setGroup ( "Volume" );
 
-    m_screentap_sound = cfg. readBoolEntry ( "TouchSound" );
-    m_keyclick_sound  = cfg. readBoolEntry ( "KeySound" );
-    m_alarm_sound     = cfg. readBoolEntry ( "AlarmSound" );
+    m_screentap_sound = cfg. readBoolEntry ( "TouchSound", FALSE );
+    m_keyclick_sound  = cfg. readBoolEntry ( "KeySound", FALSE );
+    m_alarm_sound     = cfg. readBoolEntry ( "AlarmSound", FALSE );
 }
 
 

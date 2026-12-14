@@ -176,7 +176,10 @@ inline void SplashScreen::splash( const QString& )
                     if ( dm.m_looping != 0 && --dm.m_looping == 0 )
                         break;
                     ::signal( SIGTERM, SIG_DFL );
-                    file.at( 0 );   // virtual (QIODevice::at, qiodevice.h:121)
+                    // virtual dispatch through the QIODevice base (vendor: a
+                    // vtable call, not a direct QFile::at import)
+                    QIODevice &dev = file;
+                    dev.at( 0 );
                     delete decoder;
                     decoder = new QImageDecoder( &dm );
                 }

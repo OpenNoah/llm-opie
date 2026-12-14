@@ -36,7 +36,7 @@ NMQShutDown::NMQShutDown( QWidget *parent, const char *name, uint flags )
     installEventFilter( this );                        // self-filter @0x475354
     QImage img = Resource::loadImage( "np1000/systemsettings/auto_turnoff.png" );
     QPixmap pixmap;
-    pixmap.convertFromImage( img.smoothScale( 320, 240 ), 0 );
+    pixmap.convertFromImage( img.smoothScale( 320, 240 ), QPixmap::Auto );
     setBackgroundPixmap( pixmap );
     m_label = new QLabel( this, 0, 0 );                // new(228) @0x47545c
     // @0x475478+: vtable[20] = QWidget::setBackgroundColor(QColor const&),
