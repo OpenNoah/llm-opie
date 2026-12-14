@@ -559,7 +559,14 @@ bool AppLauncher::executeBuiltin(const QString &c, const QString &document)
 
 bool AppLauncher::execute(const QString &c, const QString &docParam, bool noRaise)
 {
-    owarn << "AppLauncher::execute '" <<  c << "' '" <<  docParam << "'" << oendl;
+    // np1000 vendor (add88 RE, execute @0x438c98, 0x1d44 vs the tree's
+    // 0x2214): the entry `owarn << "AppLauncher::execute ..." << oendl;`
+    // debug line is REMOVED — the vendor's execute goes straight into the
+    // two QStringList::split(QRegExp("  *"), ...) calls (QString-literal +
+    // QRegExp-ctor + split + QRegExp-dtor, x2). owarn = odWarning() is
+    // UNGATED (odebug.h:64, no OPIE_NO_DEBUG #ifdef) and the vendor still
+    // IMPORTS odWarning/odbgstream (used by other TUs), so this is a
+    // source-level removal, not a build-flag strip.
     // Convert the command line in to a list of arguments
     QStringList list = QStringList::split(QRegExp("  *"),c);
     QStringList arglist = QStringList::split(QRegExp("  *"),docParam);
