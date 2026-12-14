@@ -603,37 +603,57 @@ void Launcher::clockMessage( const QCString &msg, const QByteArray& )
 //---------------------------------------------------------------------------
 void Launcher::cardMessage( const QCString &msg, const QByteArray &data )
 {
+    // np1000 vendor (add70 RE, decompiled @0x446dc4, 2720B): the structure
+    // differs from the add5x normalization in three ways:
+    //  1. The comparisons are `s.lower().compare("on") == 0` — lower() is
+    //     called SEPARATELY per comparison (two external calls per branch
+    //     in the vendor codegen), and QString::compare(QString const&)
+    //     (slot 0x4d2a24) with the implicit char*→QString literal, NOT
+    //     operator== on a pre-lowered s.
+    //  2. The LED call is SHARED after the chain (vendor joined_r0x00447710:
+    //     conditional gbkMessage-temp cleanup → OpenLEDLight_One(-1) → s
+    //     cleanup → ~stream), not per-branch.
+    //  3. VENDOR QUIRK: the mouse branch has NO `else return` — a
+    //     setMouseMount message that is neither "on" nor "off" FALLS
+    //     THROUGH to the LED call, while setKeyboardMount/setNetMount
+    //     mismatches return (LAB_00447080: skip the LED). The sd branch
+    //     returns right after checkSdStatus(0) (LAB_00446e64), unknown
+    //     messages never reach the LED.
     QDataStream stream( data, IO_ReadOnly );
     if ( msg == "sd_device_changed()" ) {
         checkSdStatus( 0 );
-    } else if ( msg == "setMouseMount(QString)" ) {
-        QString s; stream >> s; s = s.lower();
-        if ( s == "on" ) {
+        return;
+    }
+    if ( msg == "setMouseMount(QString)" ) {
+        QString s; stream >> s;
+        if ( s.lower().compare( "on" ) == 0 ) {
             NMMessageDialog::information( 0, gbkMessage( "\xca\xf3\xb1\xea\xd2\xd1\xbd\xd3\xc8\xeb\x21" ), 3000, 220, 124 );  // 鼠标已接入!
-            Global::OpenLEDLight_One( -1 );
-        } else if ( s == "off" ) {
+        } else if ( s.lower().compare( "off" ) == 0 ) {
             NMMessageDialog::information( 0, gbkMessage( "\xca\xf3\xb1\xea\xd2\xd1\xb0\xce\xb3\xf6\x21" ), 3000, 220, 124 );  // 鼠标已拔出!
-            Global::OpenLEDLight_One( -1 );
         }
+        // quirk: neither-matched also reaches the LED below
     } else if ( msg == "setKeyboardMount(QString)" ) {
-        QString s; stream >> s; s = s.lower();
-        if ( s == "on" ) {
+        QString s; stream >> s;
+        if ( s.lower().compare( "on" ) == 0 ) {
             NMMessageDialog::information( 0, gbkMessage( "\xbc\xfc\xc5\xcc\xd2\xd1\xbd\xd3\xc8\xeb\x21" ), 3000, 220, 124 );  // 键盘已接入!
-            Global::OpenLEDLight_One( -1 );
-        } else if ( s == "off" ) {
+        } else if ( s.lower().compare( "off" ) == 0 ) {
             NMMessageDialog::information( 0, gbkMessage( "\xbc\xfc\xc5\xcc\xd2\xd1\xb0\xce\xb3\xf6\x21" ), 3000, 220, 124 );  // 键盘已拔出!
-            Global::OpenLEDLight_One( -1 );
+        } else {
+            return;
         }
     } else if ( msg == "setNetMount(QString,QString)" ) {
-        QString s; stream >> s; s = s.lower();
-        if ( s == "add" ) {
+        QString s; stream >> s;
+        if ( s.lower().compare( "add" ) == 0 ) {
             NMMessageDialog::information( 0, gbkMessage( "\xcd\xf8\xbf\xa8\xd2\xd1\xbd\xd3\xc8\xeb\x21" ), 3000, 220, 124 );  // 网卡已接入!
-            Global::OpenLEDLight_One( -1 );
-        } else if ( s == "remove" ) {
+        } else if ( s.lower().compare( "remove" ) == 0 ) {
             NMMessageDialog::information( 0, gbkMessage( "\xcd\xf8\xbf\xa8\xd2\xd1\xd2\xc6\xb3\xfd\x21" ), 3000, 220, 124 );  // 网卡已移除!
-            Global::OpenLEDLight_One( -1 );
+        } else {
+            return;
         }
+    } else {
+        return;
     }
+    Global::OpenLEDLight_One( -1 );
 }
 
 //---------------------------------------------------------------------------
