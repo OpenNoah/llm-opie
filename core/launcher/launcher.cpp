@@ -528,8 +528,24 @@ void Launcher::procStatusIconClicked( int type, int value )
 //---------------------------------------------------------------------------
 void Launcher::checkSdStatus( int )
 {
-    if ( !m_desktop )
-        return;
+    // np1000 vendor (add71 RE, decompiled @0x4468e8, 1244B): three deltas
+    // over the add5x normalization:
+    //  1. NO m_desktop guard — the vendor dereferences m_desktop@0xa4
+    //     unconditionally (the tree's `if (!m_desktop) return;` was a
+    //     normalization; setStatusIcon = virtual slot 98/0x198).
+    //  2. The state-changed block builds a DEAD QString pair first:
+    //     statusText = QString::null += tr("Ejected: SD/MMC" / "New card:
+    //     SD/MMC") and buttonText = QString::null, then buttonText =
+    //     "off"/"on" (QString::operator=(const char*)) — NEITHER is ever
+    //     read (vestigial, likely an older NMMessageDialog overload that
+    //     took title/button args; the vendor codegen builds + destroys
+    //     them around the popup). Reproduced verbatim.
+    //  3. The gFileStorageLoaded() gate is INSIDE each branch and skips
+    //     the LED call too (vendor goto LAB_00446a40 = QString cleanup +
+    //     return): with g_file_storage loaded there is NO popup AND NO
+    //     LED — the tree had the LED outside the gate. The removed branch
+    //     also carries a DEAD `if (inserted) skip` check (inserted ⇒
+    //     g_sdPresent, so unreachable here — vendor quirk, reproduced).
     bool prev    = g_sdPresent;
     bool inserted = false;
     g_sdPresent  = false;
@@ -553,14 +569,26 @@ void Launcher::checkSdStatus( int )
     }
 
     if ( g_sdPresent != prev ) {
-        // state changed -> popup (gated on the g_file_storage module being absent).
-        if ( !gFileStorageLoaded() ) {
-            if ( g_sdPresent )
-                NMMessageDialog::information( 0, gbkMessage( "\x54\x46\xbf\xa8\xb2\xe5\xc8\xeb\x21" ), 3000, 220, 124 );  // TF卡插入!
-            else if ( !inserted )
-                NMMessageDialog::information( 0, gbkMessage( "\x54\x46\xbf\xa8\xb0\xce\xb3\xf6\x21" ), 3000, 220, 124 );  // TF卡拔出!
+        QString statusText = QString::null;
+        QString buttonText = QString::null;
+        if ( !g_sdPresent ) {
+            if ( inserted )
+                goto sdDone;                       // dead check (vendor quirk)
+            statusText += tr( "Ejected: SD/MMC" );
+            buttonText   = "off";
+            if ( gFileStorageLoaded() )
+                goto sdDone;                       // vendor: no LED either
+            NMMessageDialog::information( 0, gbkMessage( "\x54\x46\xbf\xa8\xb0\xce\xb3\xf6\x21" ), 3000, 220, 124 );  // TF卡拔出!
+        } else {
+            statusText += tr( "New card: SD/MMC" );
+            buttonText   = "on";
+            if ( gFileStorageLoaded() )
+                goto sdDone;
+            NMMessageDialog::information( 0, gbkMessage( "\x54\x46\xbf\xa8\xb2\xe5\xc8\xeb\x21" ), 3000, 220, 124 );  // TF卡插入!
         }
         Global::OpenLEDLight_One( -1 );
+sdDone:
+        ;
     }
 }
 
