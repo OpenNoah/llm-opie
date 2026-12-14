@@ -70,7 +70,11 @@ static int np1000_usbHidDetected()
 // (USB-Mouse text instead of the crosshair instructions) and
 // mousePressEvent... mouseReleaseEvent gates on it (a tap just hides the
 // dialog — calibration is impossible with an uncalibrated USB-HID mouse).
-static char s_np1000HidUncalibrated;
+// UNSIGNED char (add76 RE fix): the vendor's two test-loads are lbu
+// (0x44a928 paintEvent / 0x44b19c mouseRelease — `lbu v1,14560(v0)` via
+// the data base; the writes are sb) — a signed char would emit lb. Same
+// size either way (EE's sizes matched), but the encoding must match.
+static unsigned char s_np1000HidUncalibrated;
 
 // np1000 vendor (add72 RE): the show()-created QCop channel (vendor BSS
 // @0x4d38e4 — right after the flag) wired to qcopReceive; hide() deletes
