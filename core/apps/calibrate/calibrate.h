@@ -66,6 +66,17 @@ private:
 #ifdef QWS
     QWSPointerCalibrationData goodcd,cd;
     QWSPointerCalibrationData::Location location;
+    // np1000 vendor (add72 RE): the vendor adds a THIRD QWSPointerCalibration
+    // Data @0x17C (between location and crossPos) — the calibration data
+    // that is ACTUALLY stored: goodcd = np1000cd (ctor + mouseRelease
+    // completion), np1000cd.devPoints receive penPos, np1000cd.screenPoints
+    // are the FP-scaled screen points (ctor), xoff/yoff = the np1000X/Y
+    // corrections. The QPoint member arrays default-construct (inline
+    // zeroing ctors) — matching the vendor ctor's zero-init loops. The
+    // upstream cd keeps only the RAW screenPoints (fromDevice targets);
+    // cd.devPoints are never used by the vendor. Name unrecoverable
+    // (vendor stripped) — np1000cd chosen descriptively.
+    QWSPointerCalibrationData np1000cd;
 #endif
     QPoint crossPos;
     QPoint penPos;
@@ -74,6 +85,16 @@ private:
     int dx;
     int dy;
     bool showCross;
+    // np1000 vendor (add72 RE): four vendor-added ints @0x204-0x210
+    // (after showCross). The ctor FP block: np1000W=(int)(deviceWidth*
+    // 71.4/61.2), np1000H=(int)(deviceHeight*53.9/46.0), np1000X=(int)
+    // (np1000W*5.2/61.2), np1000Y=0. mousePressEvent maps through
+    // QSize(np1000W, np1000H); np1000X/Y feed np1000cd.screenPoints+xoff/
+    // yoff. Names unrecoverable — descriptive picks.
+    int np1000X;
+    int np1000Y;
+    int np1000W;
+    int np1000H;
 };
 
 //#endif // _WS_QWS_

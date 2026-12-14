@@ -40,6 +40,8 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>   // np1000 vendor (add72): system("sync") in store()
+#include <qfont.h>    // np1000 vendor (add72): the paintEvent font block
 
 
 // np1000 vendor (add55): vendor FUN @0x44a808 — scans
@@ -63,9 +65,17 @@ static int np1000_usbHidDetected()
     return 0;
 }
 
-// np1000 vendor (add55): the vendor BSS byte @0x4d38e0 — written by BOTH
-// Calibrate ctors, never read inside qpe (write-only).
+// np1000 vendor (add55): the vendor BSS byte @0x4d38e0 — written by the
+// Calibrate ctor. add72 UPDATE: NOT write-only — paintEvent branches on it
+// (USB-Mouse text instead of the crosshair instructions) and
+// mousePressEvent... mouseReleaseEvent gates on it (a tap just hides the
+// dialog — calibration is impossible with an uncalibrated USB-HID mouse).
 static char s_np1000HidUncalibrated;
+
+// np1000 vendor (add72 RE): the show()-created QCop channel (vendor BSS
+// @0x4d38e4 — right after the flag) wired to qcopReceive; hide() deletes
+// it. Name unrecoverable (vendor stripped).
+static QCopChannel *s_qcopChannel = 0;
 
 
 Calibrate::Calibrate( QWidget* parent, const char * name, WFlags wf ) :
@@ -76,17 +86,44 @@ Calibrate::Calibrate( QWidget* parent, const char * name, WFlags wf ) :
 	const int offset = 30;
 	QRect desk = qApp->desktop() ->geometry();
 	setGeometry( 0, 0, desk.width(), desk.height() );
-	crosshair.convertFromImage( Resource::loadImage("launcher/crosshair") );
-
-        splash.convertFromImage( Resource::loadImage("launcher/firstuse").smoothScale( width(), height() ) );
-        setBackgroundPixmap( splash );
+	// np1000 vendor (add72 RE, decompiled @0x44b7e8, 3032B): the vendor
+	// REPLACES the upstream crosshair/firstuse Resource::loadImage pair
+	// with np1000 PNG file loads — crosshair gets the 3-arg
+	// QPixmap::load(QString, char*=0, ColorMode=Auto) of target.png (the
+	// vendor-only UNDEF import; the (0,0) are the header defaults) and the
+	// background is a TEMP QPixmap built the same way from calibrate.png.
+	// The splash member stays default-constructed (null) — upstream's
+	// splash.convertFromImage(...smoothScale)/setBackgroundPixmap(splash)
+	// pair is GONE.
+	crosshair.load( QPEApplication::qpeDir() + "/pics/np1000/system/target.png" );
+	QPixmap pixmap( QPEApplication::qpeDir() + "/pics/np1000/system/calibrate.png" );
+	setBackgroundPixmap( pixmap );
 
 	cd.screenPoints[ QWSPointerCalibrationData::TopLeft ] = QPoint( offset, offset );
 	cd.screenPoints[ QWSPointerCalibrationData::BottomLeft ] = QPoint( offset, qt_screen->deviceHeight() - offset );
 	cd.screenPoints[ QWSPointerCalibrationData::BottomRight ] = QPoint( qt_screen->deviceWidth() - offset, qt_screen->deviceHeight() - offset );
 	cd.screenPoints[ QWSPointerCalibrationData::TopRight ] = QPoint( qt_screen->deviceWidth() - offset, offset );
 	cd.screenPoints[ QWSPointerCalibrationData::Center ] = QPoint( qt_screen->deviceWidth() / 2, qt_screen->deviceHeight() / 2 );
-	goodcd = cd;
+	// np1000 vendor (add72 RE): the FP scaling block (doubles 71.4/61.2,
+	// 53.9/46.0, 5.2 — the vendor's .rodata; the double→int casts emit the
+	// FPCR ROUND/FLOOR dance) + np1000cd init + goodcd = np1000cd (NOT cd —
+	// the stored calibration is the SCALED set). np1000cd.screenPoints
+	// mirror cd's pattern with the offsets np1000X/Y and raw W/H mixed in
+	// (BottomRight/TopRight use the RAW width — vendor quirk, reproduced).
+	int w = qt_screen->deviceWidth();
+	int h = qt_screen->deviceHeight();
+	np1000W = (int)( w * 71.4 / 61.2 );
+	np1000H = (int)( h * 53.9 / 46.0 );
+	np1000X = (int)( np1000W * 5.2 / 61.2 );
+	np1000Y = 0;
+	np1000cd.screenPoints[ QWSPointerCalibrationData::TopLeft ] = QPoint( np1000X + offset, offset );
+	np1000cd.screenPoints[ QWSPointerCalibrationData::BottomLeft ] = QPoint( np1000X + offset, h + np1000Y - offset );
+	np1000cd.screenPoints[ QWSPointerCalibrationData::BottomRight ] = QPoint( w + np1000X - offset, h + np1000Y - offset );
+	np1000cd.screenPoints[ QWSPointerCalibrationData::TopRight ] = QPoint( w + np1000X - offset, offset );
+	np1000cd.screenPoints[ QWSPointerCalibrationData::Center ] = QPoint( np1000W / 2, np1000H / 2 - np1000Y );
+	np1000cd.xoff = np1000X;
+	np1000cd.yoff = np1000Y;
+	goodcd = np1000cd;
 	reset();
 
 	timer = new QTimer( this );
@@ -97,8 +134,8 @@ Calibrate::Calibrate( QWidget* parent, const char * name, WFlags wf ) :
     // i18n load — the same idiom as IrServer::IrServer /
     // FirstUse::reloadLanguages (the operator+ chain is what compiles to
     // the vendor's copy+fromLatin1+operator+= sequence, tree-verified via
-    // IrServer's codegen) — and then sets the write-only
-    // USB-HID/pointercal flag.
+    // IrServer's codegen) — and then sets the USB-HID/pointercal flag
+    // (add72: NOT write-only — paintEvent + mouseReleaseEvent read it).
     QTranslator* trans = new QTranslator( qApp );
     QString tfn = QPEApplication::qpeDir() + "i18n/" + QTextCodec::locale()
                   + "/calibrate.qm";
@@ -123,6 +160,9 @@ Calibrate::~Calibrate()
 // that overload is in the vendor's dynsym), and the hide() is the
 // virtual slot-40 dispatch = Calibrate::hide (the vendor's vtable holds
 // it there — which is why show/hide are virtual).
+// add72 UPDATE: the add55 note "nothing inside qpe connects it" is
+// RETRACTED — Calibrate::show() creates the QCopChannel("QPE/System") and
+// connects received() → this slot (verified via the decomp @0x44ad08).
 void Calibrate::qcopReceive( const QCString& msg, const QByteArray& data )
 {
     if ( msg == "setMouseMount(QString)" ) {
@@ -137,6 +177,15 @@ void Calibrate::qcopReceive( const QCString& msg, const QByteArray& data )
 void Calibrate::show()
 {
 #ifdef QWS
+	// np1000 vendor (add72 RE, decompiled @0x44ad08): show() CREATES the
+	// QCop channel and wires it to qcopReceive — new QCopChannel
+	// ("QPE/System", this) into the file-static (bss @0x4d38e4) + connect
+	// (SIGNAL received(const QCString&,const QByteArray&) → SLOT
+	// qcopReceive(...)). The add55 note "nothing inside qpe connects
+	// qcopReceive" is RETRACTED — show() is the connection point.
+	s_qcopChannel = new QCopChannel( "QPE/System", this );
+	connect( s_qcopChannel, SIGNAL( received(const QCString&, const QByteArray&) ),
+		 this, SLOT( qcopReceive(const QCString&, const QByteArray&) ) );
 	grabMouse();
 	QWSServer::mouseHandler() ->getCalibration( &goodcd );
 	QWSServer::mouseHandler() ->clearCalibration();
@@ -148,6 +197,10 @@ void Calibrate::store()
 {
 #ifdef QWS
 	QWSServer::mouseHandler() ->calibrate( &goodcd );
+	// np1000 vendor (add72 RE): releaseMouse + the "sync" system() added
+	// (vendor @0x44a594: calibrate → releaseMouse → system("sync")).
+	releaseMouse();
+	system( "sync" );
 #endif
 }
 
@@ -161,6 +214,10 @@ void Calibrate::hide()
 			QCopEnvelope e( "QPE/System", "closing(QString)" );
 			e << QString ( "calibrate" );
 		}
+		// np1000 vendor (add72 RE): tear down the show()-created channel
+		// (vendor: vtable[1] = deleting dtor call + the global zeroed).
+		delete s_qcopChannel;
+		s_qcopChannel = 0;
 	}
 	QDialog::hide();
 }
@@ -187,13 +244,16 @@ QPoint Calibrate::fromDevice( const QPoint &p )
 bool Calibrate::sanityCheck()
 {
 #ifdef QWS
-	QPoint tl = cd.devPoints[QWSPointerCalibrationData::TopLeft];
-	QPoint tr = cd.devPoints[QWSPointerCalibrationData::TopRight];
-	QPoint bl = cd.devPoints[QWSPointerCalibrationData::BottomLeft];
-	QPoint br = cd.devPoints[QWSPointerCalibrationData::BottomRight];
+	// np1000 vendor (add72 RE): the vendor's sanityCheck reads/writes
+	// np1000cd.devPoints (@0x17C region — same code size 0x46c, different
+	// member base), NOT cd.devPoints.
+	QPoint tl = np1000cd.devPoints[QWSPointerCalibrationData::TopLeft];
+	QPoint tr = np1000cd.devPoints[QWSPointerCalibrationData::TopRight];
+	QPoint bl = np1000cd.devPoints[QWSPointerCalibrationData::BottomLeft];
+	QPoint br = np1000cd.devPoints[QWSPointerCalibrationData::BottomRight];
 
 	// not needed anywhere .. just calculate it, so it's there
-	cd.devPoints[QWSPointerCalibrationData::Center] = QRect( tl, br ).normalize().center();
+	np1000cd.devPoints[QWSPointerCalibrationData::Center] = QRect( tl, br ).normalize().center();
 
 	int dlx = QABS( bl. x ( ) - tl. x ( ));
 	int dly = QABS( bl. y ( ) - tl. y ( ));
@@ -246,35 +306,61 @@ void Calibrate::paintEvent( QPaintEvent * )
 	QPainter p( this );
 	int y = height() / 3;
 
-	p.drawText( 0, y + height() / 8, width(), height() - y, AlignHCenter,
-	            tr( "Touch the crosshairs firmly and\n"
-	                "accurately to calibrate your screen." ) );
+	// np1000 vendor (add72 RE): the font block — the vendor's codegen copies
+	// an UNINITIALIZED stack QFont (QFont::QFont(QFont const&) from a
+	// never-written 236B buffer — their patched Qt had an inline font()
+	// accessor the tree's Qt lacks; the vendor's libqte differs from the
+	// tree's). The tree uses the default-constructed QFont — same call
+	// shape (one init + 3 setters + setFont + dtor) and a safe d (QFont()
+	// is out-of-line; setPointSize has NO null-d check in libqte, so the
+	// vendor's garbage copy is UB that happens to work there).
+	QFont f;
+	f.setPointSize( 16 );
+	f.setItalic( FALSE );
+	f.setWeight( 50 );
+	p.setFont( f );
 
-	if ( !showCross ) return;
+	// np1000 vendor (add72 RE): the HID-uncalibrated branch — the vendor
+	// splits on s_np1000HidUncalibrated: the normal path draws the upstream
+	// text + the crosshair; the HID path draws different text ("postion"
+	// typo is the vendor's) and NO crosshair. The +30 on the drawText y is
+	// the vendor's (both branches). The crosshair drawing is the upstream
+	// #if 0'd block, ENABLED by the vendor (isNull check + the drawPixmap
+	// else-branch at (x-12, y-12) — the target.png replaces the vector
+	// crosshair when loaded).
+	if ( !s_np1000HidUncalibrated ) {
+		p.drawText( 0, y + height() / 8 + 30, width(), height() - y, AlignHCenter,
+		            tr( "Touch the crosshairs firmly and\n"
+		                "accurately to calibrate your screen." ) );
 
-#if 0
-	if ( crosshair.isNull() ) {
-#endif
-		p.setPen( QColor( 0, 0, 155 ) );
-		p.drawEllipse( crossPos.x()-8, crossPos.y()-8, 16, 16 );
-		p.setPen( QColor( 250, 220, 220 ) );
-		p.drawRoundRect( crossPos.x()-12, crossPos.y()-12, 24, 24, 75, 75 );
-		p.setPen( QColor( 0, 0, 120 ) );
-		p.drawRect( crossPos.x() - 1, crossPos.y() - 14, 2, 13 );
-		p.drawRect( crossPos.x() - 1, crossPos.y() + 1, 2, 13 );
-		p.drawRect( crossPos.x() - 14, crossPos.y() - 1, 13, 2 );
-		p.drawRect( crossPos.x() + 1, crossPos.y() - 1, 13, 2 );
-#if 0
+		if ( showCross ) {
+			if ( crosshair.isNull() ) {
+				p.setPen( QColor( 0, 0, 155 ) );
+				p.drawEllipse( crossPos.x()-8, crossPos.y()-8, 16, 16 );
+				p.setPen( QColor( 250, 220, 220 ) );
+				p.drawRoundRect( crossPos.x()-12, crossPos.y()-12, 24, 24, 75, 75 );
+				p.setPen( QColor( 0, 0, 120 ) );
+				p.drawRect( crossPos.x() - 1, crossPos.y() - 14, 2, 13 );
+				p.drawRect( crossPos.x() - 1, crossPos.y() + 1, 2, 13 );
+				p.drawRect( crossPos.x() - 14, crossPos.y() - 1, 13, 2 );
+				p.drawRect( crossPos.x() + 1, crossPos.y() - 1, 13, 2 );
+			}
+			else p.drawPixmap( crossPos.x()-12, crossPos.y()-12, crosshair );
+		}
+	} else {
+		p.drawText( 0, y + height() / 8 + 30, width(), height() - y, AlignHCenter,
+		            tr( "You are using USB Mouse\ntouch any postion to exit." ) );
 	}
-	else p.drawPixmap( crossPos.x(), crossPos.y(), crosshair );
-#endif
 }
 
 void Calibrate::mousePressEvent( QMouseEvent *e )
 {
 #ifdef QWS
 	// map to device coordinates
-	QPoint devPos = qt_screen->mapToDevice( e->pos(), QSize( qt_screen->width(), qt_screen->height() ) );
+	// np1000 vendor (add72 RE): the QSize comes from the ctor's FP-scaled
+	// np1000W/np1000H members (vendor decompile @0x44aae4), not
+	// qt_screen->width()/height().
+	QPoint devPos = qt_screen->mapToDevice( e->pos(), QSize( np1000W, np1000H ) );
 	if ( penPos.isNull() )
 		penPos = devPos;
 	else
@@ -286,19 +372,29 @@ void Calibrate::mousePressEvent( QMouseEvent *e )
 void Calibrate::mouseReleaseEvent( QMouseEvent * )
 {
 #ifdef QWS
+	// np1000 vendor (add72 RE): the HID-uncalibrated gate — when the flag
+	// is set, ANY tap just hides the dialog (calibration impossible with
+	// an uncalibrated USB-HID mouse; the vendor calls hide() through
+	// vtable[40] = the virtual Calibrate::hide).
+	if ( s_np1000HidUncalibrated ) {
+		hide();
+		return;
+	}
 	if ( timer->isActive() )
 		return ;
 
 	bool doMove = TRUE;
 
-	cd.devPoints[ location ] = penPos;
+	// np1000 vendor (add72 RE): penPos goes into np1000cd.devPoints (NOT
+	// cd) — np1000cd is the stored calibration.
+	np1000cd.devPoints[ location ] = penPos;
 	if ( location < QWSPointerCalibrationData::TopRight ) {
 		location = (QWSPointerCalibrationData::Location) ( int( location ) + 1 );
 	}
 	else {
 		if ( sanityCheck() ) {
 			reset();
-			goodcd = cd;
+			goodcd = np1000cd;
 			hide();
 			emit accept();
 			doMove = FALSE;
