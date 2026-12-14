@@ -202,13 +202,15 @@ void FirstUse::calcMaxWindowRect()
 #ifdef Q_WS_QWS
     QRect wr;
     int displayWidth  = qApp->desktop()->width();
-    QRect ir = inputMethods->inputRect();
-    if ( ir.isValid() ) {
-	wr.setCoords( 0, 0, displayWidth-1, ir.top()-1 );
-    } else {
-	wr.setCoords( 0, 0, displayWidth-1,
-		qApp->desktop()->height() - controlHeight-1);
-    }
+    // np1000 vendor (add86 RE, @0x4586ac, 0x100 vs the tree's 0x180):
+    // the inputMethods->inputRect()/isValid() branch is REMOVED — the
+    // else-form is unconditional, and controlHeight is reset to 0
+    // first (sw zero,212(s1) @0x4586fc, RELOADED @0x458718 after the
+    // second desktop() call — a vendor bug/quirk, reproduced exactly;
+    // gcc must reload the member across the desktop() call).
+    controlHeight = 0;
+    wr.setCoords( 0, 0, displayWidth-1,
+		qApp->desktop()->height() - controlHeight - 1);
 
 #if QT_VERSION < 0x030000
     QWSServer::setMaxWindowRect( qt_screen->mapToDevice(wr,
