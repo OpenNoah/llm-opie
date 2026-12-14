@@ -55,7 +55,9 @@ using namespace Opie::Core;
 
 /* STD */
 #include <stdlib.h>
+#include <sys/time.h>
 #include <sys/types.h>
+#include <qtopia/timeconversion.h>
 #if defined(Q_OS_LINUX) || defined(_OS_LINUX_)
 #include <unistd.h>
 #endif
@@ -90,6 +92,9 @@ FirstUse::FirstUse(QWidget* parent, const char * name, WFlags wf) :
     transApp(0), transLib(0), needCalibrate(FALSE), currApp(-1),
     waitForExit(-1), waitingForLaunch(FALSE), needRestart(FALSE)
 {
+    // np1000 vendor (add96 RE): the vendor applies the blue-storm style
+    // first thing in the ctor (before the Config reads).
+    Global::setDefaultBlueStormStyle();
     ServerApplication::allowRestart = FALSE;
     // we force our height beyound the maximum (which we set anyway)
     QRect desk = qApp->desktop()->geometry();
@@ -171,6 +176,34 @@ FirstUse::FirstUse(QWidget* parent, const char * name, WFlags wf) :
         if ( !QFile::exists("/etc/pointercal") ) {
             needCalibrate = TRUE;
             grabMouse();
+        }
+    }
+
+    // np1000 vendor (add96 RE, FirstUse::FirstUse @0x45dbc0): the date/time
+    // step. The vendor builds QDate(2008,10,1) + QTime(0,0,0,0) +
+    // QDateTime(d,t), and when that cutoff is valid and the current time
+    // is BEFORE it (secsTo > 0), it sets the system clock to the cutoff
+    // (toUTC -> settimeofday, only when toUTC != -1) and runs
+    // `/sbin/hwclock --systohc --utc`. (The vendor's second isValid()
+    // test in that path reads an uninitialised stack QDateTime slot
+    // (sp+280) — not reproducible, so only the cutoff's own validity is
+    // tested here.)
+    {
+        QDate cutoffDate( 2008, 10, 1 );
+        QTime cutoffTime( 0, 0, 0, 0 );
+        QDateTime cutoff( cutoffDate, cutoffTime );
+        if ( cutoff.isValid() ) {
+            QDateTime now = QDateTime::currentDateTime();
+            if ( now.secsTo( cutoff ) > 0 ) {
+                time_t t = TimeConversion::toUTC( cutoff );
+                if ( t != (time_t)-1 ) {
+                    struct timeval tv;
+                    tv.tv_sec = t;
+                    tv.tv_usec = 0;
+                    ::settimeofday( &tv, 0 );
+                }
+                ::system( "/sbin/hwclock --systohc --utc" );
+            }
         }
     }
 
