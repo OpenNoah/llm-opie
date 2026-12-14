@@ -237,10 +237,16 @@ void np1000_init_mount_usb_mmc()
     QString disk = "/dev/mmcblk0p1";
     disk = Global::Np1000_mmc_fat_check();
 
-    if ( disk != "" && mmcInserted ) {
-        cmd += QString::fromLatin1( " umount -f /mnt/mmc ; mount -t vfat -o codepage=936,iocharset=cp936  " )
-               + disk
-               + QString::fromLatin1( "  /mnt/mmc; " );
+    // np1000 vendor (add103 RE, np1000_init_mount_usb_mmc @0x455c4c): the test is
+    // the negated operator== (operator== on the empty literal), not operator!=.
+    if ( !( disk == "" ) && mmcInserted ) {
+        // Vendor order (decomp lines 79-86): head = fromLatin1(...); head += disk;
+        // part = head (copy); part += fromLatin1(tail); cmd += part.
+        QString head = QString::fromLatin1( " umount -f /mnt/mmc ; mount -t vfat -o codepage=936,iocharset=cp936  ", -1 );
+        head += disk;
+        QString part = head;
+        part += QString::fromLatin1( "  /mnt/mmc; ", -1 );
+        cmd += part;
         cmd += " umount -f /mnt/UsrDisk ; mount -t vfat -o codepage=936,iocharset=cp936 /dev/ssfdc1 /mnt/UsrDisk ";
     }
     else {
