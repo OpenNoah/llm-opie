@@ -254,8 +254,8 @@ void Launcher::typeRemoved( const QString& )
 void Launcher::applicationAdded( const QString& type, const AppLnk& app )
 {
     // vendor 0x443510: forward to the desktop plugin (NMDesktopBase::applicationAdded, vtable[101]).
-    if ( m_desktop )
-        m_desktop->applicationAdded( type, app );
+    // np1000 vendor (add102 RE): unguarded tail call.
+    m_desktop->applicationAdded( type, app );
 }
 
 void Launcher::applicationRemoved( const QString&, const AppLnk& )
@@ -358,8 +358,6 @@ QString Launcher::imeLibFile()
 //---------------------------------------------------------------------------
 void Launcher::initStatusIcon()
 {
-    if ( !m_desktop )
-        return;
     Config cfg( "qpe" );
     cfg.setGroup( "StatusIcon" );
     int k, v;
@@ -501,8 +499,7 @@ void Launcher::procTaskChanged( const AppLnk &app, int state )
         }
     }
 
-    if ( m_desktop )
-        m_desktop->setTask( app, state );    // vendor vtable[103]
+    m_desktop->setTask( app, state );    // vendor vtable[103] (unguarded)
 }
 
 void Launcher::procStatusIconClicked( int type, int value )
