@@ -335,6 +335,11 @@ void FirstUse::nextDialog()
 		Config config( "qpe" );
 		config.setGroup( "Startup" );
 		config.writeEntry( "FirstUse", FALSE );
+		// np1000 vendor (add102 RE, nextDialog @0x45b2a8): the Config is
+		// flushed with write() right after the FirstUse=0 entry (the vendor's
+		// write(QString const& = null) call); the tree's Config dtor alone
+		// did not persist it in time for the reboot path.
+		config.write();
 		QPixmap pix = Resource::loadPixmap("bigwait");
 		QLabel *lblWait = new QLabel(0, "wait hack!", // No tr
 			QWidget::WStyle_Customize | QWidget::WDestructiveClose |
