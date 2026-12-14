@@ -458,7 +458,7 @@ ServerApplication::~ServerApplication()
 // .bss globals at g+0x3940/0x3944/0x3948/0x394c (names mine — the vendor is
 // stripped). The GBK dialog strings are the vendor's exact bytes
 // (电池电量低,请及时充电! / 充电完成! — ASCII comma/exclamation, GBK Han).
-static int s_np1100ChargedDone   = 0;   // vendor g+0x3940
+static unsigned char s_np1100ChargedDone = 0;   // vendor g+0x3940 (byte flag: sb/lbu)
 static int s_np1100ChargedTicks  = 0;   // vendor g+0x3944
 static int s_np1100VeryLowTicks  = 0;   // vendor g+0x3948
 static int s_np1100CriticalTicks = 0;   // vendor g+0x394c
