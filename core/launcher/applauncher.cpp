@@ -299,20 +299,18 @@ void AppLauncher::timerEvent( QTimerEvent *e )
 
         // odebug << "Checking in on " << appKillerName << "" << oendl;
 
-	    // We store this incase the application responds while we're
-	    // waiting for user input so we know not to delete ourselves.
-	    appKillerBox = new QMessageBox(tr("Application Problem"),
-		    tr("<p>%1 is not responding.</p>").arg(appKillerName) +
-		    tr("<p>Would you like to force the application to exit?</p>"),
-		    QMessageBox::Warning, QMessageBox::Yes,
-		    QMessageBox::No | QMessageBox::Default,
-		    QMessageBox::NoButton);
-	    if (appKillerBox->exec() == QMessageBox::Yes) {
-        // odebug << "Killing the app!!! Bwuhahahaha!" << oendl;
-		int pid = pidForName(appKillerName);
-		if ( pid > 0 )
-		    kill( pid );
-	    }
+	    // np1000 vendor (add95 RE, timerEvent @0x43ef70): the
+	    // "Application Problem" QMessageBox + its exec()==Yes gate are
+	    // REMOVED — the vendor kills the app directly on heartbeat
+	    // timeout (decomp: appKillerName=key -> killTimer -> remove ->
+	    // pidForName -> if(pid>0) kill -> appKillerName=null ->
+	    // delete appKillerBox -> appKillerBox=0). The dialog strings are
+	    // absent from the vendor .rodata. The appKillerBox guard above
+	    // is KEPT (the vendor still tests it); appKillerBox is now never
+	    // set, so the guard and the delete below are dead (vendor quirk).
+	    int pid = pidForName(appKillerName);
+	    if ( pid > 0 )
+		kill( pid );
 	    appKillerName = QString::null;
 	    delete appKillerBox;
 	    appKillerBox = 0;
