@@ -16,59 +16,68 @@
 ** Contact info@trolltech.com if any conditions of this licensing are
 ** not clear to you.
 **
-**********************************************************************/
+***********************************************************************/
 
 #ifndef RUNNING_APP_BAR_H
 #define RUNNING_APP_BAR_H
 
-#include <qframe.h>
-#include <qlist.h>
+#include <qobject.h>
+#include <qpixmap.h>
+#include <qcstring.h>   // QCString class + the QByteArray typedef (Qt2: a
+                        // typedef, not a class — cannot be forward-declared)
 
 class AppLnk;
-class QCString;
-class QPaintEvent;
-class QMouseEvent;
-class QSize;
 class QString;
 
-// np1000 vendor reconstruction (np1501 RE, 06-opie round 27z): the vendor
-// RunningAppBar is a QObject-based (non-visual) task tracker whose addTask/
-// removeTask simply emit taskChanged(const AppLnk&, int); Launcher::
-// procTaskChanged is connected to that signal (createGUI) and forwards the
-// task state to the NMDesktopBase desktop (setTask). The tree's QFrame-based
-// visual bar is kept here for build continuity (taskbar.cpp); the appList/
-// paint/mouse machinery is vestigial once the tab-less Launcher (which never
-// shows the bar) lands. RE-FINE: the vendor base is QObject, ctor(QObject*).
-class RunningAppBar : public QFrame
+// np1000 vendor reconstruction (np1501 RE, 06-opie rounds 27z/27z-add46):
+// the vendor RunningAppBar is a **QObject-based (NON-VISUAL) task tracker**,
+// NOT the tree's QFrame visual bar. Vendor symbol set (16 syms):
+// ctor(QObject*), received(QCString,QByteArray) [its OWN QCopChannel
+// ("QPE/System") created in the ctor], applicationLaunched(QString const&),
+// applicationTerminated(QString const&), addTask(AppLnk const&) =
+// taskChanged(app,1), removeTask(AppLnk const&) = taskChanged(app,0),
+// taskChanged(AppLnk const&,int) [signal], moc boilerplate. NO
+// paintEvent/mousePressEvent/mouseReleaseEvent/sizeHint/tr — the vendor
+// np1000 UI has no running-app bar widget (the desktop plugin renders
+// everything).
+//
+// Vendor layout (ctor @ 0x432950): QObject@0 (36B), int selectedAppIndex
+// @0x24 (initialized -1; never read again — vestigial), QPixmap @0x2c
+// (default-constructed; unused by any method — vestigial). The tree's
+// appList/spacing members and the appList bookkeeping + update() calls in
+// addTask/removeTask are REMOVED (the vendor's addTask/removeTask are pure
+// emits; no method touches a list).
+class RunningAppBar : public QObject
 {
 	Q_OBJECT
 
 public:
-	RunningAppBar(QWidget* parent);
+	RunningAppBar(QObject* parent);
 	~RunningAppBar();
 
 	void addTask(const AppLnk& appLnk);
 	void removeTask(const AppLnk& appLnk);
-	void paintEvent(QPaintEvent* event);
-	void mousePressEvent(QMouseEvent*);
-	void mouseReleaseEvent(QMouseEvent*);
-	QSize sizeHint() const;
 
 	void applicationLaunched(const QString &);
 	void applicationTerminated(const QString &);
 
 signals:
-	// np1000 vendor addition: emitted by addTask(1)/removeTask(0); connected
-	// by the vendor Launcher::createGUI to Launcher::procTaskChanged.
+	// emitted by addTask(1)/removeTask(0); connected by the vendor
+	// Launcher::createGUI to Launcher::procTaskChanged.
 	void taskChanged(const AppLnk&, int);
 
 private slots:
 	void received(const QCString& msg, const QByteArray& data);
 
 private:
-	QList<AppLnk> appList;
-	int selectedAppIndex;
-	int spacing;
+	int selectedAppIndex;   // vendor @0x24 (= -1; vestigial)
+	int spacing;            // vendor @0x28 — UNINITIALIZED in the vendor ctor
+	                        // (a vestigial 4-byte member from the visual-bar
+	                        // era — the tree's original `spacing`; the vendor
+	                        // ctor never initializes it and no vendor method
+	                        // touches it; the name is a guess — the layout
+	                        // slot @0x28 is what matters)
+	QPixmap pm;             // vendor @0x2c (vestigial; name unknown)
 };
 
-#endif
+#endif // RUNNING_APP_BAR_H

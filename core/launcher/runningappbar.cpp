@@ -29,19 +29,22 @@
 using namespace Opie::Core;
 
 /* QT */
-#include <qpainter.h>
+#include <qdatastream.h>
 
-/* STD */
-#include <stdlib.h>
+// np1000 vendor reconstruction (np1501 RE, 06-opie round 27z-add46): every
+// method below is reconstructed from the vendor decompilation (addresses in
+// the comments). The class is a QObject task tracker (see runningappbar.h).
 
-RunningAppBar::RunningAppBar(QWidget* parent)
-  : QFrame(parent), selectedAppIndex(-1)
+RunningAppBar::RunningAppBar(QObject* parent)
+  : QObject(parent), selectedAppIndex(-1)
 {
+    // vendor ctor @ 0x432950: QObject base + selectedAppIndex=-1 (@0x24) +
+    // the vestigial QPixmap member (@0x2c) + its OWN QCopChannel("QPE/System")
+    // wired received() -> received(). (The tree's `spacing =
+    // AppLnk::smallIconSize()+3` is gone — no spacing member in the vendor.)
     QCopChannel* channel = new QCopChannel( "QPE/System", this );
     connect( channel, SIGNAL(received(const QCString&,const QByteArray&)),
-	     this, SLOT(received(const QCString&,const QByteArray&)) );
-
-    spacing = AppLnk::smallIconSize()+3;
+ 	     this, SLOT(received(const QCString&,const QByteArray&)) );
 }
 
 RunningAppBar::~RunningAppBar()
@@ -49,123 +52,51 @@ RunningAppBar::~RunningAppBar()
 }
 
 void RunningAppBar::received(const QCString& msg, const QByteArray& data) {
+    // vendor received @ 0x432618: fastAppShowing(QString) -> addTask /
+    // fastAppHiding(QString) -> removeTask (strings byte-verified @
+    // 0x48AA20/0x48AA38), each with the app2Lnks() findExec fallback (the
+    // tree lacked the fallback here; the vendor's ternary
+    // findExec(appLnks)?:app2Lnks double-call compiles to the same
+    // try-then-fallback behavior as below).
     // Since fast apps appear and disappear without disconnecting from their
     // channel we need to watch for the showing/hiding events and update according.
     QDataStream stream( data, IO_ReadOnly );
     if ( msg == "fastAppShowing(QString)") {
 	QString appName;
 	stream >> appName;
-    //    odebug << "fastAppShowing " << appName.data() << "" << oendl;
 	const AppLnk* f = ServerInterface::appLnks().findExec(appName);
+	if ( !f )
+	    f = ServerInterface::app2Lnks().findExec(appName);
 	if ( f ) addTask(*f);
     } else if ( msg == "fastAppHiding(QString)") {
 	QString appName;
 	stream >> appName;
 	const AppLnk* f = ServerInterface::appLnks().findExec(appName);
+	if ( !f )
+	    f = ServerInterface::app2Lnks().findExec(appName);
 	if ( f ) removeTask(*f);
     }
 }
 
 void RunningAppBar::addTask(const AppLnk& appLnk) {
-    // np1000 vendor: addTask emits taskChanged(app, 1) — the vendor's
-    // Launcher::procTaskChanged (connected in createGUI) handles the task
-    // state + forwards to the desktop. The appList bookkeeping below is the
-    // tree's visual-bar machinery (vestigial under the tab-less Launcher).
+    // vendor addTask @ 0x4323e4: JUST emit taskChanged(app, 1) — no appList
+    // bookkeeping, no odebug, no update() (the visual-bar machinery is gone;
+    // the Launcher::procTaskChanged connection handles the task state and
+    // forwards to the NMDesktopBase desktop).
     emit taskChanged(appLnk, 1);
-    odebug << "Added " << appLnk.name() << " to app list." << oendl;
-    AppLnk* newApp = new AppLnk(appLnk);
-    newApp->setExec(appLnk.exec());
-    appList.prepend(newApp);
-    update();
 }
 
 void RunningAppBar::removeTask(const AppLnk& appLnk) {
-  // np1000 vendor: removeTask emits taskChanged(app, 0).
-  emit taskChanged(appLnk, 0);
-  unsigned int i = 0;
-  for (; i < appList.count() ; i++) {
-    AppLnk* target = appList.at(i);
-    if (target->exec() == appLnk.exec()) {
-       odebug << "Removing " << appLnk.name() << " from app list." << oendl;
-      appList.remove();
-      delete target;
-    }
-  }
-  update();
-}
-
-void RunningAppBar::mousePressEvent(QMouseEvent *e)
-{
-  // Find out if the user is clicking on an app icon...
-  // If so, snag the index so when we repaint we show it
-  // as highlighed.
-  selectedAppIndex = 0;
-  int x=0;
-  QListIterator<AppLnk> it( appList );
-  for ( ; it.current(); ++it,++selectedAppIndex,x+=spacing ) {
-    if ( x + spacing <= width() ) {
-      if ( e->x() >= x && e->x() < x+spacing ) {
-	if ( selectedAppIndex < (int)appList.count() ) {
-	  repaint(FALSE);
-	  return;
-	}
-      }
-    } else {
-      break;
-    }
-  }
-  selectedAppIndex = -1;
-  repaint( FALSE );
-}
-
-void RunningAppBar::mouseReleaseEvent(QMouseEvent *e)
-{
-    if (e->button() == QMouseEvent::RightButton)
-	return;
-    if ( selectedAppIndex >= 0 ) {
-	QString app = appList.at(selectedAppIndex)->exec();
-	QCopEnvelope e("QPE/System", "raise(QString)");
-	e << app;
-	selectedAppIndex = -1;
-	update();
-    }
-}
-
-void RunningAppBar::paintEvent( QPaintEvent * )
-{
-    QPainter p( this );
-    AppLnk *curApp;
-    int x = 0;
-    int y = (height() - AppLnk::smallIconSize()) / 2;
-    int i = 0;
-
-    p.fillRect( 0, 0, width(), height(), colorGroup().background() );
-
-    QListIterator<AppLnk> it(appList);
-
-    for (; it.current(); i++, ++it ) {
-      if ( x + spacing <= width() ) {
-	curApp = it.current();
-        owarn << "Drawing " << curApp->name() << "" << oendl;
- 	if ( (int)i == selectedAppIndex )
- 	  p.fillRect( x, y, spacing, curApp->pixmap().height()+1, colorGroup().highlight() );
-  	else
-	  p.eraseRect( x, y, spacing, curApp->pixmap().height()+1 );
-	p.drawPixmap( x, y, curApp->pixmap() );
-	x += spacing;
-      }
-    }
-}
-
-QSize RunningAppBar::sizeHint() const
-{
-    return QSize( frameWidth(), AppLnk::smallIconSize()+frameWidth()*2+3 );
+    // vendor removeTask @ 00432300: JUST emit taskChanged(app, 0).
+    emit taskChanged(appLnk, 0);
 }
 
 void RunningAppBar::applicationLaunched(const QString &appName)
 {
-    odebug << "desktop:: app: " << appName.data() << " launched with pid " << oendl;
-    // np1000 vendor: findExec falls back to app2Lnks() (the second AppLnkSet).
+    // vendor @ 0x432514: appLnks() findExec with the app2Lnks() fallback +
+    // the isPreloaded() gate (preloaded fast apps are not tracked).
+    // (RE-FINE: the decomp shows a leading QString::latin1() call whose
+    // operands Ghidra lost — possibly an odebug artifact; behavior-neutral.)
     const AppLnk* newGuy = ServerInterface::appLnks().findExec(appName);
     if ( !newGuy )
 	newGuy = ServerInterface::app2Lnks().findExec(appName);
@@ -176,7 +107,7 @@ void RunningAppBar::applicationLaunched(const QString &appName)
 
 void RunningAppBar::applicationTerminated(const QString &app)
 {
-    // np1000 vendor: findExec falls back to app2Lnks().
+    // vendor @ 0x43231c: appLnks() findExec with the app2Lnks() fallback.
     const AppLnk* gone = ServerInterface::appLnks().findExec(app);
     if ( !gone )
 	gone = ServerInterface::app2Lnks().findExec(app);
@@ -184,6 +115,3 @@ void RunningAppBar::applicationTerminated(const QString &app)
 	removeTask(*gone);
     }
 }
-
-
-
