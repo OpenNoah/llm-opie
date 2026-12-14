@@ -606,15 +606,15 @@ void DocumentListPrivate::initialize()
     QDir docDir( QPEApplication::documentDir() );
     if ( docDir.exists() )
     docPaths += QPEApplication::documentDir();
-    int i = 1;
-    const QList<FileSystem> &fs = storage->fileSystems();
-    QListIterator<FileSystem> it( fs );
-    for ( ; it.current(); ++it ) {
-        if ( (*it)->isRemovable() ) {
-            appendDocpath((*it));
-            ++i;
-        }
-    }
+    // np1000 vendor (add87 RE, DocumentListPrivate::initialize @0x426780,
+    // 0x788 vs the tree's 0x830): the storage->fileSystems() scan loop is
+    // REMOVED — the vendor's initialize only seeds docPaths with
+    // documentDir() (the QDir/exists/append region + the dls/docPaths/
+    // reference clears + the MAX_SEARCH_DEPTH reset + the tail all match;
+    // the vendor NEVER touches `storage` (@0xF8), never calls
+    // isRemovable()/appendDocpath()). The dead `int i = 1; ++i` goes with
+    // it. Side effect: appendDocpath loses its only caller -> unexported
+    // (add68 rule), tree-only DEFINED 42 -> 41.
 
     for ( int i = 0; i < MAX_SEARCH_DEPTH; ++i ) {
     if ( listDirs[i] ) {
