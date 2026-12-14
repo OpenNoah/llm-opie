@@ -241,7 +241,7 @@ void DocumentList::reloadAppLnks()
             //odebug << "adding type " << (*ittypes) << "" << oendl;
 
             // ### our current launcher expects docs tab to be last
-            d->serverGui->typeAdded( *ittypes, name.isNull() ? (*ittypes) : name, pm, bgPm );
+            d->serverGui->typeAdded( *ittypes, name.isNull() ? (*ittypes) : name, pm, bgPm, pm );
         }
         prevTypeList.remove(*ittypes);
         }
@@ -366,7 +366,7 @@ void DocumentList::DiffAppLnks()
             odebug << "adding type " << (*ittypes) << "" << oendl;
 
             // ### our current launcher expects docs tab to be last
-            d->serverGui->typeAdded( *ittypes, name.isNull() ? (*ittypes) : name, pm, bgPm );
+            d->serverGui->typeAdded( *ittypes, name.isNull() ? (*ittypes) : name, pm, bgPm, pm );
         }
         prevTypeList.remove(*ittypes);
         }

@@ -670,7 +670,7 @@ void Launcher::systemMessage( const QCString &msg, const QByteArray &data)
 
 // These are the update functions from the server
 void Launcher::typeAdded( const QString& type, const QString& name,
-                    const QPixmap& pixmap, const QPixmap& )
+                    const QPixmap& pixmap, const QPixmap&, const QPixmap& )
 {
     tabs->newView( type, pixmap, name );
     ids.append( type );
