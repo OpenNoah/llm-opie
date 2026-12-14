@@ -452,7 +452,13 @@ void AppLauncher::sigStopped(int sigPid, int sigStatus)
 	    QFileInfo fi(QString::fromLatin1("/tmp/qcop-msg-") + appName);
 	    if ( fi.exists() && fi.size() ) {
 		emit terminated(sigPid, appName);
-                owarn << "Re executing obmitted for " << appName << "" << oendl;
+		// np1000 vendor (add88 RE): the `owarn << "Re executing
+		// obmitted for "` debug line is REMOVED — the vendor's
+		// sigStopped (@0x434294) goes emit-terminated -> ~QFileInfo ->
+		// return with NO odWarning call between (decomp @0x434e80-ish:
+		// terminated() then goto LAB_00434e9c), and the string
+		// "Re executing obmitted for" is ABSENT from the vendor .rodata.
+		// owarn = odWarning() is UNGATED (odebug.h:64).
 //		execute( appName, QString::null );
 		return;
 	    }
