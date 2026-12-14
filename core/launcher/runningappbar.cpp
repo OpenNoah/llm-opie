@@ -95,8 +95,10 @@ void RunningAppBar::applicationLaunched(const QString &appName)
 {
     // vendor @ 0x432514: appLnks() findExec with the app2Lnks() fallback +
     // the isPreloaded() gate (preloaded fast apps are not tracked).
-    // (RE-FINE: the decomp shows a leading QString::latin1() call whose
-    // operands Ghidra lost — possibly an odebug artifact; behavior-neutral.)
+    // np1000 vendor (add102 RE): the leading QString::latin1() call is the
+    // operand of a debug statement — odebug (ondDebug no-op under
+    // OPIE_NO_DEBUG) discards the stream but the operand is still evaluated.
+    odebug << appName.latin1() << oendl;
     const AppLnk* newGuy = ServerInterface::appLnks().findExec(appName);
     if ( !newGuy )
 	newGuy = ServerInterface::app2Lnks().findExec(appName);
