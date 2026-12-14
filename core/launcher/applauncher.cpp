@@ -393,11 +393,13 @@ void AppLauncher::sigStopped(int sigPid, int sigStatus)
 	preloadDisabled = TRUE;
     }
 
-    // clean up
-    if ( exitStatus ) {
-	QCopEnvelope e("QPE/System", "notBusy(QString)");
-	e << app->exec();
-    }
+    // np1000 vendor (add64 RE): the upstream "clean up" block
+    //     if ( exitStatus ) { QCopEnvelope e("QPE/System",
+    //     "notBusy(QString)"); e << app->exec(); }
+    // is GONE in the vendor — the vendor sigStopped (@0x434294) has ZERO
+    // references to the "notBusy(QString)" string (its other two qpe
+    // users — newQcopChannel @0x4332f4 and executeBuiltin @0x433578 —
+    // are intact). Removed.
 /*
     // debug info
     for (it = runningApps.begin(); it != runningApps.end(); ++it) {
@@ -426,11 +428,26 @@ void AppLauncher::sigStopped(int sigPid, int sigStatus)
 	if ( preloadDisabled )
 	    sig += tr("<qt><p>Fast loading has been disabled for this application.  Tap and hold the application icon to reenable it.</qt>");
 
-	QString str = tr("<qt><b>%1</b> was terminated due to signal code %2</qt>").arg( app->name() ).arg( sig );
-	QMessageBox::information(0, tr("Application terminated"), str );
+	// np1000 vendor (add64 RE): the message build + QMessageBox are GONE —
+	// the vendor still BUILDS `sig` (16-way jump table @0x435380 over
+	// exitStatus < 0x10 = the IRIX-numbered SIGxxx cases, the
+	// "Unkown %1".arg(exitStatus) default, the preloadDisabled suffix tr
+	// @-0x58ac) and then DISCARDS it (~QString) — dead computation,
+	// reproduced as-is. The strings 'Application terminated' +
+	// '<qt><b>%1</b> was terminated due to signal code %2</qt>' are
+	// absent from the vendor .rodata.
+//	QString str = tr("<qt><b>%1</b> was terminated due to signal code %2</qt>").arg( app->name() ).arg( sig );
+//	QMessageBox::information(0, tr("Application terminated"), str );
     } else {
 	if ( exitStatus == 255 ) {  //could not find app (because global returns -1)
-	    QMessageBox::information(0, tr("Application not found"), tr("<qt>Could not locate application <b>%1</b></qt>").arg( app->exec() ) );
+	    // np1000 vendor (add64 RE): the QMessageBox ("Application not
+	    // found" title — string GONE from the vendor .rodata — plus the
+	    // "<qt>Could not locate application <b>%1</b></qt>" message, which
+	    // survives ORPHANED @0x8b298 with zero code refs) is REPLACED by a
+	    // QCop notification. AppLnk::exec() is virtual vtable[2]
+	    // (applnk.h:56) — the vendor's vtable call matches.
+	    QCopEnvelope e( "QPE/System", "notApp(QString)" );
+	    e << app->exec();
 	} else  {
 	    QFileInfo fi(QString::fromLatin1("/tmp/qcop-msg-") + appName);
 	    if ( fi.exists() && fi.size() ) {
