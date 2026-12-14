@@ -63,25 +63,36 @@ static QString gbkMessage( const char *s )
     return QTextCodec::codecForName( "GBK" )->toUnicode( s );
 }
 
-// Run a noah_net_power_manager.sh command, GBK-decode each output line, return
-// the last parsed integer (vendor helper @0x44433c / resetWifiStatus inline).
-static int runWifiCmd( const char *cmd )
+// np1000 vendor (add69 RE — supersedes the add5x-era generic looping
+// runWifiCmd normalization): the vendor has NO generic command helper.
+// The only popen helper is SPECIALIZED @0x44433C (name unrecoverable,
+// vendor stripped): fixed get_status script, ONE fgets (first line only,
+// no loop), strip-then-toInt on the DECODED copy, and an UNCONDITIONAL
+// pclose — on the popen-failure path it calls pclose(NULL) (vendor bug,
+// reproduced: the failure path then dies in libc, or falls through to
+// the callers' icon(6,0)/start_service logic). The two function-scope
+// null QStrings (s,t) explain the entry shared-null refcount pairs +
+// exit cleanup in the vendor codegen. Callers (verified via the PIC
+// static-call idiom scan): Launcher::procTaskChanged + Launcher::
+// resetWifiStatus — both rewritten to the vendor shape below.
+static int getWifiStatus()
 {
-    printf( "#%s#\n", cmd );
-    FILE *f = popen( cmd, "r" );
-    if ( !f ) {
-        qDebug( "Could not execute :%s\n", cmd );
-        return 0;
-    }
+    QString s, t;
     int result = 0;
-    char buf[128];
-    while ( fgets( buf, sizeof(buf), f ) ) {
-        printf( "#result:%s#\n", buf );
-        QString s = QTextCodec::codecForName( "gbk" )->toUnicode( buf );
-        s.stripWhiteSpace();
-        result = s.toInt();
+    printf( "#%s#\n", "/sbin/noah_net_power_manager.sh get_status" );
+    FILE *f = popen( "/sbin/noah_net_power_manager.sh get_status", "r" );
+    if ( !f ) {
+        qDebug( "Could not execute :%s\n", "/sbin/noah_net_power_manager.sh get_status" );
+    } else {
+        char buf[128];
+        if ( fgets( buf, sizeof(buf), f ) ) {
+            printf( "#result:%s#\n", buf );
+            s = QTextCodec::codecForName( "gbk" )->toUnicode( buf );
+            t = s.stripWhiteSpace();
+            result = t.toInt();
+        }
     }
-    pclose( f );
+    pclose( f );   // vendor bug: NULL on the failure path — reproduced
     return result;
 }
 
@@ -377,17 +388,40 @@ void Launcher::procBatteryValue( int value )
 
 void Launcher::resetWifiStatus()
 {
-    // vendor 0x444650: noah_net_valid -> icon; if non-zero, get_status -> icon 1/2.
-    if ( !m_desktop )
-        return;
-    int result = runWifiCmd( "/sbin/noah_net_power_manager.sh noah_net_valid" );
-    if ( result != 0 ) {
-        if ( runWifiCmd( "/sbin/noah_net_power_manager.sh get_status" ) == 0 )
-            m_desktop->setStatusIcon( 6, 1 );    // type 6 = wifi
-        else
-            m_desktop->setStatusIcon( 6, 2 );
+    // np1000 vendor (add69 RE, decompiled @0x444650, 1000B): the vendor
+    // INLINES the noah_net_valid popen loop (the tree's normalized
+    // runWifiCmd call is gone — the vendor has no generic helper), reads
+    // EVERY line (last parsed integer wins), and calls the specialized
+    // getWifiStatus() for the second script. NO m_desktop guard (the tree's
+    // `if (!m_desktop) return;` was a normalization — the vendor
+    // dereferences m_desktop@0xa4 unconditionally; virtual slot 98 =
+    // setStatusIcon). The failure path qDebugs + pclose(NULL) (vendor bug)
+    // and STILL falls through to icon(6,0). The two function-scope null
+    // QStrings = the entry shared-null refcount pair in the vendor codegen.
+    QString s, t;
+    int result = 0;
+    printf( "#%s#\n", "/sbin/noah_net_power_manager.sh noah_net_valid" );
+    FILE *f = popen( "/sbin/noah_net_power_manager.sh noah_net_valid", "r" );
+    if ( !f ) {
+        qDebug( "Could not execute :%s\n", "/sbin/noah_net_power_manager.sh noah_net_valid" );
+        pclose( f );    // vendor bug: NULL — reproduced
     } else {
-        m_desktop->setStatusIcon( 6, 0 );
+        char buf[128];
+        while ( fgets( buf, sizeof(buf), f ) ) {
+            printf( "#result:%s#\n", buf );
+            s = QTextCodec::codecForName( "gbk" )->toUnicode( buf );
+            t = s.stripWhiteSpace();
+            result = t.toInt();
+        }
+        pclose( f );
+        if ( result != 0 ) {
+            if ( getWifiStatus() == 0 )
+                m_desktop->setStatusIcon( 6, 1 );    // type 6 = wifi
+            else
+                m_desktop->setStatusIcon( 6, 2 );
+        } else {
+            m_desktop->setStatusIcon( 6, 0 );
+        }
     }
 }
 
@@ -444,7 +478,9 @@ void Launcher::procTaskChanged( const AppLnk &app, int state )
             if ( m_wifiTimer && m_wifiTimer->isActive() )
                 m_wifiTimer->stop();
             if ( m_wifiFlag == 0 ) {
-                if ( runWifiCmd( "/sbin/noah_net_power_manager.sh get_status" ) == 0 ) {
+                // np1000 vendor (add69 RE): the specialized single-line
+                // get_status helper (vendor @0x44433c), not a generic loop.
+                if ( getWifiStatus() == 0 ) {
                     QString cmd = QString( "/sbin/noah_net_power_manager.sh start_service %1 " ).arg( app.exec() );
                     printf( "#%s#\n", cmd.ascii() );
                     system( cmd.ascii() );
