@@ -24,6 +24,7 @@
 /* OPIE */
 #include <opie2/odebug.h>
 #include <opie2/odevice.h>
+#include <opie2/odevice_genuineintel.h>
 #include <opie2/multiauthpassword.h>
 
 #include <qtopia/config.h>
@@ -438,6 +439,36 @@ void ServerApplication::np1100_Shutdown()
 {
     QCopEnvelope e( "QPE/System", "NP1000_shutdown(int)" );
     e << 1;
+}
+
+/* np1000: reload the LCD "light" settings from the "apm" config. Light/
+   Brightness + Light/Contrast are applied to the panel through GenuineIntel's
+   raw /dev/fb ioctls; the Battery/AC Dim + LightOff defaults are ensured.
+   Decoded from vendor qpe @0x467d20 (Ghidra decomp). */
+void ServerApplication::reloadNp1000_light()
+{
+    Config cfgLight( "apm", Config::User );
+    cfgLight.setGroup( "Light" );
+    int brightness = cfgLight.readNumEntry( "Brightness", 64 );
+    int contrast   = cfgLight.readNumEntry( "Contrast", 53 );
+    Opie::Core::Internal::GenuineIntel *gi =
+        static_cast<Opie::Core::Internal::GenuineIntel *>( ODevice::inst() );
+    gi->setNp1000Contrast( contrast );
+    gi->setNp1000Brightness( brightness );
+
+    Config cfg( "apm", Config::User );
+    cfg.setGroup( "Battery" );
+    int dim      = cfg.readNumEntry( "Dim", -1 );
+    int lightOff = cfg.readNumEntry( "LightOff", -1 );
+    if ( dim < 0 )      cfg.writeEntry( "Dim", 600 );
+    if ( lightOff < 0 ) cfg.writeEntry( "LightOff", 150 );
+    cfg.write();
+    cfg.setGroup( "AC" );
+    dim      = cfg.readNumEntry( "Dim", -1 );
+    lightOff = cfg.readNumEntry( "LightOff", -1 );
+    if ( dim < 0 )      cfg.writeEntry( "Dim", 600 );
+    if ( lightOff < 0 ) cfg.writeEntry( "LightOff", 150 );
+    cfg.write();
 }
 
 void ServerApplication::systemMessage( const QCString& msg,

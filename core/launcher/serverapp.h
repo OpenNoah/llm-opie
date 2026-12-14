@@ -137,6 +137,7 @@ protected slots:
     void shutdown(ShutdownImpl::Type);
     void apmTimeout();
     void np1100_Shutdown();
+    void reloadNp1000_light();
     void showSafeMode();
     void clearSafeMode();
     void togglePower();
