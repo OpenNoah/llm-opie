@@ -472,16 +472,45 @@ void AppLauncher::sigStopped(int sigPid, int sigStatus)
 
 bool AppLauncher::isRunning(const QString &app)
 {
-    for (QMap<int,QString>::ConstIterator it = runningApps.begin(); it != runningApps.end(); ++it) {
+    for (QMap<int,QString>::Iterator it = runningApps.begin(); it != runningApps.end(); ++it) {
 	if ( *it == app ) {
-#ifdef Q_OS_UNIX
+	    // np1000 vendor (add66 RE): upstream's #ifdef Q_OS_UNIX guard is
+	    // GONE — Qt 2.3.10's qglobal.h defines no Q_OS_UNIX anywhere, so
+	    // the guard compiled the whole liveness check out on this platform
+	    // (the pre-add66 tree binary had ZERO __getpgid references and a
+	    // 872B body), while the vendor imports __getpgid and runs the
+	    // check (2196B). The guard is dropped here to reproduce the
+	    // vendor's live code. The loop uses the NON-const Iterator (as the
+	    // vendor's other runningApps loop in this file does): begin()/end()
+	    // on the non-const member hit the non-const QMap overloads, which
+	    // detach() (qmap.h:522-523,575) — the vendor's inlined begin-detach
+	    // prologue + its two detach calls (loop-entry and per-iteration
+	    // end()) all come from that; remove(const Key&) adds two more
+	    // detaches of its own (qmap.h:552-557 — the second via the
+	    // non-const end() in `it != end()`), which is why the inlined
+	    // detach-copy blocks (new×3/operator=/copy×2 each) appear three
+	    // times. Tree codegen rotates the loop (one inlined end-detach site
+	    // serves loop-entry + per-iteration) and calls remove()'s end()
+	    // detach instead — 2184B vs 2196B, same call multiset modulo that
+	    // scheduling choice; ConstIterator measured 2172B.
 	    pid_t t = ::__getpgid( it.key() );
 	    if ( t == -1 ) {
-        odebug << "appLauncher bug, " << app.data() << " believed running, but pid " << it.key() << " is not existing" << oendl;
+		// np1000 vendor (add66 RE): the vendor writes app.latin1()
+		// here, not upstream's app.data() — under OPIE_NO_DEBUG (gen.pro
+		// DEFINES; -DOPIE_NO_DEBUG in CXXFLAGS) odebug == ondDebug, an
+		// inline no-op stream: the stream machinery and the string
+		// literals dead-code-eliminate, but latin1() is an external
+		// libqte call gcc cannot remove — the vendor's lone
+		// QString::latin1() call in this branch is exactly that
+		// artifact (data() is inline and would leave no trace).
+	        odebug << "appLauncher bug, " << app.latin1() << " believed running, but pid " << it.key() << " is not existing" << oendl;
 		runningApps.remove( it.key() );
+		// np1000 vendor (add66 RE): added vs upstream — the stale-pid
+		// reap notifies Server::applicationTerminated via the moc
+		// signal (cross-TU call through the GOT, matching the vendor).
+		emit terminated( it.key(), app );
 		return FALSE;
 	    }
-#endif
 	    return TRUE;
 	}
     }
