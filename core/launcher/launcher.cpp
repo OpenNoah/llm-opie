@@ -619,10 +619,17 @@ void Launcher::clockMessage( const QCString &msg, const QByteArray& )
     if ( msg == "updateClock()" ) {
         QCopEnvelope env( "QPE/System", "setScreenSaverInterval(int)" );
         env << -1;
-        if ( m_desktop )
-            m_desktop->setStatusIcon( 8, 1 );        // type 8 = clock
-        // ChargeWidget::instance()->resetQpeLaunchTime() — RE-FINE: ChargeWidget
-        // is a vendor singleton not yet reconstructed; the reset is omitted.
+        // np1000 vendor (add91 RE, clockMessage @0x443b20, 0x19c vs the
+        // tree's 0x174): (1) the `if (m_desktop)` guard is REMOVED — the
+        // vendor dereferences m_desktop UNCONDITIONALLY (lw a0,164(s3);
+        // lw v0,0(a0); lw t9,408(v0) = setStatusIcon vtable slot 98; jalr
+        // — no beqz null-check, unlike the tree's `beqz v0` @0x44f450).
+        // (2) ChargeWidget::instance()->resetQpeLaunchTime() is ADDED
+        // (vendor jalr instance() @0x443c68 + resetQpeLaunchTime @0x443c80)
+        // — ChargeWidget IS reconstructed now (chargewidget.h, increment
+        // MM), so the old "omitted / not yet reconstructed" note was stale.
+        m_desktop->setStatusIcon( 8, 1 );        // type 8 = clock
+        ChargeWidget::instance()->resetQpeLaunchTime();
     }
 }
 
