@@ -332,6 +332,8 @@ ServerApplication::ServerApplication( int& argc, char **argv, Type t )
 
     reloadPowerWarnSettings();
 
+    reloadNp1000_light();
+
     QCopChannel *channel = new QCopChannel( "QPE/System", this );
     connect(channel, SIGNAL(received(const QCString&,const QByteArray&) ),
             this, SLOT(systemMessage(const QCString&,const QByteArray&) ) );
