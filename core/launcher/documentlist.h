@@ -45,6 +45,8 @@ public:
     void reloadDocLnks();
     void reforceDocuments();
     void DiffAppLnks();
+    // np1000 vendor (add96 RE, dead helper @0x42b2c0): see documentlist.cpp.
+    void relinkTimed();
 
 // Orig DocList stuff
     // np1000 vendor (add45c): start() removed (no vendor symbol; it was a

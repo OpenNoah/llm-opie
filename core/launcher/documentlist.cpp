@@ -120,6 +120,26 @@ DocumentList::DocumentList( ServerInterface *serverGui, bool /*scanDocs*/,
     QTimer::singleShot( 10, this, SLOT( startInitialScan() ) );
 }
 
+// np1000 vendor (add96 RE, the helper @0x42b2c0, 0xb0 bytes — EXACT and
+// instruction-identical modulo the gp constant): an UNREFERENCED
+// DocumentList member — no direct call, no GOT slot, no vtable/moc entry;
+// the only reference to its address is its .pdr procedure descriptor. It
+// times the two relinks: QTime::start, DiffAppLnks(), elapsed(),
+// reloadDocLnks(), elapsed(). The elapsed() results are discarded because
+// odebug (OPIE_NO_DEBUG -> ondDebug no-op stream) still evaluates the
+// operands. Its name is lost (the vendor is stripped) — `relinkTimed` is a
+// placeholder. Keeping it is what makes DiffAppLnks referenced (and
+// exported) in the vendor, and why the vendor imports QTime::start/elapsed.
+void DocumentList::relinkTimed()
+{
+    QTime t;
+    t.start();
+    DiffAppLnks();
+    odebug << "DiffAppLnks: " << t.elapsed() << oendl;
+    reloadDocLnks();
+    odebug << "reloadDocLnks: " << t.elapsed() << oendl;
+}
+
 void DocumentList::startInitialScan()
 {
     reloadAppLnks();
