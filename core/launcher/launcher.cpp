@@ -597,12 +597,19 @@ sdDone:
 //---------------------------------------------------------------------------
 void Launcher::checkAlarmClock()
 {
-    if ( !m_desktop )
-        return;
+    // np1000 vendor (add102 RE, checkAlarmClock @0x447864, 0x238 vs the
+    // tree's 0x218): the `if (!m_desktop) return;` guard is REMOVED (the
+    // vendor dereferences m_desktop unconditionally, as in clockMessage,
+    // add91), and the status value is dispatched with TWO setStatusIcon
+    // call sites (iVar1==0 -> (4,0), else -> (4,1)) rather than one call
+    // with a ternary.
     Config cfg( "qpe" );
     cfg.setGroup( "AlarmClock" );
     bool visible = cfg.readBoolEntry( "Visible", 0 );
-    m_desktop->setStatusIcon( 4, visible ? 1 : 0 );   // type 4 = alarm
+    if ( visible )
+        m_desktop->setStatusIcon( 4, 1 );   // type 4 = alarm
+    else
+        m_desktop->setStatusIcon( 4, 0 );
 }
 
 void Launcher::alarmClockMessage( const QCString &msg, const QByteArray& )
