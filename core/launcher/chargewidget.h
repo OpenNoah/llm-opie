@@ -67,9 +67,24 @@ public:
     // lazy singleton — vendor instance() @0x46e9e0 (self @BSS 0x4d3950)
     static ChargeWidget *instance();
 
-    void updateStatus();
-    void showBattery();
     void resetQpeLaunchTime();
+
+    // np1000 vendor (add80 RE): the vendor's moc meta-object carries TWO
+    // SLOTS — staticMetaObject 0x17c vs the tree's 0xb0 for zero entries:
+    // showBattery() + updateStatus() — BOTH Private access (the vendor's
+    // new_metaaccess(2) writes 0/0; QMetaData::Access {Private=0}), 0
+    // signals. Decoded from the vendor's lazy-init @0x4858e4: the slot
+    // names "showBattery()"/"updateStatus()" (.rodata 0x48E420/0x48E430),
+    // class "ChargeWidget" (0x48E410), super "QDialog" (0x48ABF4). moc
+    // emits entries in DECLARATION order → showBattery() BEFORE
+    // updateStatus() (the tree's public section had them reversed).
+    // Access public→private is safe: every caller is internal (showBattery
+    // calls updateStatus; the ctor's string-based connect "1showBattery()"
+    // routes through the moc metacall regardless of access). The tree's
+    // moc + gcc reproduce the vendor's moc codegen exactly (add79).
+private slots:
+    void showBattery();
+    void updateStatus();
 
 protected:
     virtual void paintEvent( QPaintEvent * );
