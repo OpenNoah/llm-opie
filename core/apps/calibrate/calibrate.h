@@ -34,8 +34,13 @@ public:
     Calibrate(QWidget* parent=0, const char * name=0, WFlags=0);
     ~Calibrate();
 
-    void show();
-    void hide();
+    // np1000 vendor (add55): VIRTUAL in the vendor — its Calibrate vtable
+    // (@0x4d0a00) holds Calibrate::show/hide directly in slots 39/40 as
+    // statically-filled entries (no relocs — they are local symbols),
+    // i.e. they override QWidget::show/hide. Non-virtual declarations
+    // would leave slots 39/40 = QWidget's (relocated imports).
+    virtual void show();
+    virtual void hide();
 
 private:
     QPoint fromDevice( const QPoint &p );
@@ -47,6 +52,11 @@ private:
 
 private slots:
     void timeout();
+    // np1000 vendor (add55): QCop slot — vendor @0x44ae7c, its moc string
+    // "1qcopReceive(const QCString&,const QByteArray&)" is in this class's
+    // meta-object. Nothing inside qpe connects it (the GOT slot @0x4d2730
+    // is never loaded by any code) — reachable by name only.
+    void qcopReceive( const QCString& msg, const QByteArray& data );
 
 private:
     void store();

@@ -32,6 +32,40 @@
 #include <qtimer.h>
 #include <qwindowsystem_qws.h>
 #include <qgfx_qws.h>
+// np1000 vendor (add55): i18n load + USB-HID scan in the ctor, QCop slot
+#include <qdatastream.h>
+#include <qtranslator.h>
+#include <qtextcodec.h>
+#include <qtopia/qpeapplication.h>
+#include <unistd.h>
+#include <stdio.h>
+#include <string.h>
+
+
+// np1000 vendor (add55): vendor FUN @0x44a808 — scans
+// /proc/bus/usb/devices for the USB-HID interface line (the needle sits
+// directly before this class's moc strings in the vendor's .rodata —
+// same TU).
+static int np1000_usbHidDetected()
+{
+    char buf[2048];
+    memset( buf, 0, sizeof( buf ) );
+    FILE* f = fopen( "/proc/bus/usb/devices", "r" );
+    if ( f ) {
+        while ( fgets( buf, 250, f ) ) {
+            if ( strstr( buf, "Cls=03(HID  ) Sub=01 Prot=02 Driver=usbhid" ) ) {
+                fclose( f );
+                return 1;
+            }
+        }
+        fclose( f );
+    }
+    return 0;
+}
+
+// np1000 vendor (add55): the vendor BSS byte @0x4d38e0 — written by BOTH
+// Calibrate ctors, never read inside qpe (write-only).
+static char s_np1000HidUncalibrated;
 
 
 Calibrate::Calibrate( QWidget* parent, const char * name, WFlags wf ) :
@@ -58,11 +92,46 @@ Calibrate::Calibrate( QWidget* parent, const char * name, WFlags wf ) :
 	timer = new QTimer( this );
 	connect( timer, SIGNAL( timeout() ), this, SLOT( timeout() ) );
 #endif
+
+    // np1000 vendor (add55): the vendor ctor (C1 @0x44b7e8) appends an
+    // i18n load — the same idiom as IrServer::IrServer /
+    // FirstUse::reloadLanguages (the operator+ chain is what compiles to
+    // the vendor's copy+fromLatin1+operator+= sequence, tree-verified via
+    // IrServer's codegen) — and then sets the write-only
+    // USB-HID/pointercal flag.
+    QTranslator* trans = new QTranslator( qApp );
+    QString tfn = QPEApplication::qpeDir() + "i18n/" + QTextCodec::locale()
+                  + "/calibrate.qm";
+    if ( trans->load( tfn ) )
+        qApp->installTranslator( trans );
+    else
+        delete trans;
+
+    s_np1000HidUncalibrated = np1000_usbHidDetected()
+                          && ::access( "/Settings/pointercal", F_OK ) == 0;
 }
 
 Calibrate::~Calibrate()
 {
 	store();
+}
+
+// np1000 vendor (add55): QCop slot (vendor @0x44ae7c). Decoded:
+// msg == "setMouseMount(QString)" → read a QString from the payload and
+// hide() when it is "on". The vendor calls operator==(const char*,
+// const QString&) (qstring.h:761 — hence the literal-first spelling;
+// that overload is in the vendor's dynsym), and the hide() is the
+// virtual slot-40 dispatch = Calibrate::hide (the vendor's vtable holds
+// it there — which is why show/hide are virtual).
+void Calibrate::qcopReceive( const QCString& msg, const QByteArray& data )
+{
+    if ( msg == "setMouseMount(QString)" ) {
+        QString s;
+        QDataStream stream( data, IO_ReadOnly );
+        stream >> s;
+        if ( "on" == s )
+            hide();
+    }
 }
 
 void Calibrate::show()

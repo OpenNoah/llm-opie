@@ -1198,11 +1198,6 @@ void ServerApplication::systemMessage( const QCString& msg,
     else if ( msg == "reloadNp1000_light()" ) {
         reloadNp1000_light();
     }
-    else if ( msg == "setListenModel(int)" ) {
-        int m;
-        stream >> m;
-        setListenModel( m == 1 );
-    }
     else if ( msg == "setDisplayState(int)" ) {
         int state;
         stream >> state;
@@ -1220,6 +1215,96 @@ void ServerApplication::systemMessage( const QCString& msg,
             QString mimetype = "text/x-vCard";
             e << tr( "business card" ) << card << mimetype;
         }
+    }
+    // np1000 vendor (add55 RE): the dispatch tail below is vendor-only —
+    // upstream Opie stops at sendBusinessCard(). Branch order = the
+    // vendor's strcmp chain (systemMessage decomp @0x46bb8c; every
+    // message string verified in .rodata). The vendor ALSO moved
+    // setListenModel(int) from its upstream position (after
+    // reloadNp1000_light()) into this block — RE add55.
+    else if ( msg == "setMouseMount(QString)" ) {
+        QString s;
+        stream >> s;
+        if ( s.lower().compare( "on" ) == 0 ) {
+            QCopEnvelope e( "QPE/Card", "setMouseMount(QString)" );
+            e << QString( "on" );
+        }
+        else if ( s.lower().compare( "off" ) == 0 ) {
+            QCopEnvelope e( "QPE/Card", "setMouseMount(QString)" );
+            e << QString( "off" );
+        }
+    }
+    else if ( msg == "setKeyboardMount(QString)" ) {
+        QString s;
+        stream >> s;
+        if ( s.lower().compare( "on" ) == 0 ) {
+            QCopEnvelope e( "QPE/Card", "setKeyboardMount(QString)" );
+            e << QString( "on" );
+        }
+        else if ( s.lower().compare( "off" ) == 0 ) {
+            QCopEnvelope e( "QPE/Card", "setKeyboardMount(QString)" );
+            e << QString( "off" );
+        }
+    }
+    else if ( msg == "usb(QString)" ) {
+        QString s;
+        stream >> s;
+        usbChange( s );
+    }
+    else if ( msg == "net(QString,QString)" ) {
+        QString s1, s2;
+        stream >> s1 >> s2;
+        QCopEnvelope e( "QPE/Card", "setNetMount(QString,QString)" );
+        e << s1 << s2;
+    }
+    else if ( msg == "setJoystick(QString)" ) {
+        // the vendor reads the payload and drops it — no action
+        QString s;
+        stream >> s;
+    }
+    else if ( msg == "NP1000_shutdown(int)" ) {
+        int i;
+        stream >> i;
+        puts( "**********************  suspend !!!!! " );
+        powerChange( "suspend" );
+    }
+    else if ( msg == "power(QString)" ) {
+        QString s;
+        stream >> s;
+        powerChange( s );
+    }
+    else if ( msg == "setListenModel(int)" ) {
+        int m;
+        stream >> m;
+        setListenModel( m == 1 );
+    }
+    else if ( msg == "test()" ) {
+        // the vendor's test dialog: a HEAP QMessageBox that is never
+        // deleted (the leak is reproduced); caption = the GBK bytes of
+        // "测试", text = 17 x 'A'; f = WStyle_StaysOnTop | WType_Modal |
+        // WType_TopLevel = 0x1003; buttons Yes|Default / No|Escape with
+        // their texts re-set to "Yes"/"No".
+        QMessageBox* box = new QMessageBox( "\xb2\xe2\xca\xd4",
+                                            "AAAAAAAAAAAAAAAAA",
+                                            QMessageBox::NoIcon,
+                                            QMessageBox::Yes | QMessageBox::Default,
+                                            QMessageBox::No | QMessageBox::Escape,
+                                            0, qApp->activeWindow(), "pmb", TRUE,
+                                            WStyle_StaysOnTop | WType_Modal | WType_TopLevel );
+        box->setButtonText( QMessageBox::Yes, "Yes" );
+        box->setButtonText( QMessageBox::No, "No" );
+        box->exec();
+    }
+    else if ( msg == "exitCharge()" ) {
+        m_np1000Flag3 = FALSE;
+        ChargeWidget::instance()->accept();
+        m_screensaver->setInterval( -1 );
+    }
+    else if ( msg == "test2()" ) {
+        ChargeWidget::instance()->accept();
+    }
+    else if ( msg == "test3()" ) {
+        ChargeWidget::instance()->reject();
     }
 }
 
