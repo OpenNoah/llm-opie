@@ -430,6 +430,16 @@ void ServerApplication::apmTimeout()
     }
 }
 
+/* np1000: broadcast the auto-shutdown event. NMQShutDown receives
+   QPE/System NP1000_shutdown(int) and shows the shutdown countdown; its
+   hide() re-emits the same message. apmTimeout's critical-battery path
+   fires this via QTimer::singleShot(3000, this, "np1100_Shutdown()"). */
+void ServerApplication::np1100_Shutdown()
+{
+    QCopEnvelope e( "QPE/System", "NP1000_shutdown(int)" );
+    e << 1;
+}
+
 void ServerApplication::systemMessage( const QCString& msg,
                                        const QByteArray& data )
 {
