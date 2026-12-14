@@ -70,6 +70,15 @@ private:
     static void signalHandler(int sig);
     bool executeBuiltin(const QString &c, const QString &document);
     bool execute(const QString &c, const QString &document, bool noRaise = FALSE);
+    // np1000 vendor (add63 RE): the two execute() variants dispatched by
+    // AppLauncher::received for the vendor's extra QCop cases
+    // "xxExecute(QString)" / "exappExecute(QString)" — sent by
+    // Global::xxExecute / Global::exappExecute (libqpe; the
+    // nmExecuteAppByFileName case of Launcher::systemMessage builds the
+    // "%1######%2" GBK command and fires them). Byte-copies of execute()
+    // with small vendor deltas — see applauncher.cpp.
+    bool xxExecute(const QString &c, const QString &document, bool noRaise = FALSE);
+    bool exappExecute(const QString &c, const QString &document, bool noRaise = FALSE);
     void kill( int pid );
     int pidForName( const QString & );
 

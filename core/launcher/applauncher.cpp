@@ -43,6 +43,7 @@ using namespace Opie::Core;
 #include <qwindowsystem_qws.h>
 #include <qmessagebox.h>
 #include <qfileinfo.h>
+#include <qtextcodec.h>   // np1000 vendor (add63): QTextCodec "gbk" in xx/exappExecute
 
 /* STD */
 #include <sys/stat.h>
@@ -55,6 +56,7 @@ using namespace Opie::Core;
 #include <signal.h>
 #include <sys/types.h>
 #include <stdlib.h>
+#include <stdio.h>       // np1000 vendor (add63): printf entry markers
 
 const int AppLauncher::RAISE_TIMEOUT_MS = 5000;
 
@@ -168,6 +170,24 @@ void AppLauncher::received(const QCString& msg, const QByteArray& data)
 	stream >> t;
 	if ( !executeBuiltin( t, QString::null ) )
 	    execute(t, QString::null);
+    } else if ( msg == "xxExecute(QString)" ) {
+	// np1000 vendor (add63 RE): the "######"-delimited GBK variant —
+	// Global::xxExecute sends this one-arg message (Launcher::systemMessage's
+	// nmExecuteAppByFileName case builds "%1######%2" and fires it). Vendor
+	// case order: immediately after "execute(QString)". The vendor merged
+	// the three execute-family call sites into one tail (pcVar23) — the
+	// source is three separate calls.
+	QString t;
+	stream >> t;
+	if ( !executeBuiltin( t, QString::null ) )
+	    xxExecute( t, QString::null );
+    } else if ( msg == "exappExecute(QString)" ) {
+	// np1000 vendor (add63 RE): the extendapps/program/bin variant —
+	// Global::exappExecute sends this one-arg message.
+	QString t;
+	stream >> t;
+	if ( !executeBuiltin( t, QString::null ) )
+	    exappExecute( t, QString::null );
     } else if ( msg == "execute(QString,QString)" ) {
 	QString t,d;
 	stream >> t >> d;
@@ -619,6 +639,294 @@ bool AppLauncher::execute(const QString &c, const QString &docParam, bool noRais
     delete [] args;
     return TRUE;
 }
+
+// np1000 vendor (add63 RE): xxExecute @0x43a9dc — a byte-copy of
+// execute() with three deltas (call/string set diffs vs the vendor
+// execute decomp @0x438c98):
+//  1. the GBK entry marker printf("xxExecute: ##%s#\n", ...) (.rodata
+//     @0x8a89f) replacing the owarn line;
+//  2. the command line splits on "######" instead of "  *" — the
+//     Launcher::systemMessage nmExecuteAppByFileName case builds the
+//     "%1######%2" command (tr) and Global::xxExecute QCops it here;
+//  3. the argv conversion: codecForName("gbk")->fromUnicode(list[j])
+//     INSTEAD OF list[j].utf8() — args reach execv as GBK bytes, not
+//     UTF-8. (codecForName is re-run per iteration in the vendor codegen
+//     — the source form below reproduces that.)
+// Dispatched by AppLauncher::received for "xxExecute(QString)".
+bool AppLauncher::xxExecute(const QString &c, const QString &docParam, bool noRaise)
+{
+    // np1000 vendor (add63 RE): the GBK entry marker (first emitted
+    // statement @0x43a9f0; see exappExecute for the owarn note).
+    printf( "xxExecute: ##%s#\n",
+            QTextCodec::codecForName( "gbk" )->fromUnicode( c ).data() );
+    // Convert the command line in to a list of arguments
+    QStringList list = QStringList::split(QRegExp("######"),c);
+    QStringList arglist = QStringList::split(QRegExp("  *"),docParam);
+    for ( QStringList::Iterator it = arglist.begin(); it != arglist.end(); ++it )
+        list.append( *it );
+
+    QString appName = list[0];
+    if ( isRunning(appName) ) {
+	QCString channel = "QPE/Application/";
+	channel += appName.latin1();
+
+	// Need to lock it to avoid race conditions with QPEApplication::processQCopFile
+        QFile f(QString::fromLatin1("/tmp/qcop-msg-") + appName);
+	if ( !noRaise && f.open(IO_WriteOnly | IO_Append) ) {
+#ifndef Q_OS_WIN32
+	    flock(f.handle(), LOCK_EX);
+#endif
+
+	    QDataStream ds(&f);
+	    QByteArray b;
+	    QDataStream bstream(b, IO_WriteOnly);
+	    if ( !f.size() ) {
+		ds << channel << QCString("raise()") << b;
+		if ( !waitingHeartbeat.contains( appName ) && appKillerName != appName ) {
+		    int id = startTimer(RAISE_TIMEOUT_MS);
+		    waitingHeartbeat.insert( appName, id );
+		}
+	    }
+	    if ( !docParam.isEmpty() ) {
+		bstream << docParam;
+		ds << channel << QCString("setDocument(QString)") << b;
+	    }
+
+	    f.flush();
+#ifndef Q_OS_WIN32
+	    flock(f.handle(), LOCK_UN);
+#endif
+	    f.close();
+	}
+	if ( QCopChannel::isRegistered(channel) ) // avoid unnecessary warnings
+	    QCopChannel::send(channel,"QPEProcessQCop()");
+
+	return TRUE;
+    }
+
+#ifdef QT_NO_QWS_MULTIPROCESS
+    QMessageBox::warning( 0, tr("Error"), tr("<qt>Could not find the application %1</qt>").arg(c),
+	tr("OK"), 0, 0, 0, 1 );
+#else
+
+    QStrList slist;
+    unsigned j;
+    for ( j = 0; j < list.count(); j++ )
+		slist.append( QTextCodec::codecForName( "gbk" )->fromUnicode( list[j] ) );
+
+    const char **args = new const char *[slist.count() + 1];
+    for ( j = 0; j < slist.count(); j++ )
+	args[j] = slist.at(j);
+    args[j] = NULL;
+
+#ifndef Q_OS_WIN32
+#ifdef Q_OS_MACX
+    if ( qlPid && qlReady && QFile::exists( QPEApplication::qpeDir()+"plugins/application/lib"+args[0] + ".dylib" ) ) {
+#else
+    if ( qlPid && qlReady && QFile::exists( QPEApplication::qpeDir()+"plugins/application/lib"+args[0] + ".so" ) ) {
+#endif /* Q_OS_MACX */
+    odebug << "Quick launching: " << args[0] << "" << oendl;
+	if ( getuid() == 0 )
+	    setpriority( PRIO_PROCESS, qlPid, 0 );
+	QCString qlch("QPE/QuickLauncher-");
+	qlch += QString::number(qlPid);
+	QCopEnvelope env( qlch, "execute(QStrList)" );
+	env << slist;
+	runningApps[qlPid] = QString(args[0]);
+	emit launched(qlPid, QString(args[0]));
+	QCopEnvelope e("QPE/System", "busy()");
+	qlPid = 0;
+	qlReady = FALSE;
+	QTimer::singleShot( getuid() == 0 ? 800 : 1500, this, SLOT(createQuickLauncher()) );
+    } else {
+	int pid = ::vfork();
+	if ( !pid ) {
+	    for ( int fd = 3; fd < 100; fd++ )
+		::close( fd );
+	    ::setpgid( ::getpid(), ::getppid() );
+	    // Try bindir first, so that foo/bar works too
+	    ::execv( QPEApplication::qpeDir()+"bin/"+args[0], (char * const *)args );
+	    ::execvp( args[0], (char * const *)args );
+	    _exit( -1 );
+	}
+
+	runningApps[pid] = QString(args[0]);
+	emit launched(pid, QString(args[0]));
+	QCopEnvelope e("QPE/System", "busy()");
+    }
+#else
+    QProcess *proc = new QProcess(this);
+    if (proc){
+	for (int i=0; i < slist.count(); i++)
+	    proc->addArgument(args[i]);
+	connect(proc, SIGNAL(processExited()), this, SLOT(processExited()));
+	if (!proc->start()){
+        odebug << "Unable to start application " << args[0] << "" << oendl;
+	}else{
+	    PROCESS_INFORMATION *procInfo = (PROCESS_INFORMATION *)proc->processIdentifier();
+	    if (procInfo){
+		DWORD pid = procInfo->dwProcessId;
+		runningApps[pid] = QString(args[0]);
+		runningAppsProc.append(proc);
+		emit launched(pid, QString(args[0]));
+		QCopEnvelope e("QPE/System", "busy()");
+	    }else{
+        odebug << "Unable to read process inforation #1 for " << args[0] << "" << oendl;
+	    }
+	}
+    }else{
+    odebug << "Unable to create process for application " << args[0] << "" << oendl;
+	return FALSE;
+    }
+#endif
+#endif //QT_NO_QWS_MULTIPROCESS
+
+    delete [] args;
+    return TRUE;}
+
+// np1000 vendor (add63 RE): exappExecute @0x436ef0 — a byte-copy of
+// execute() with two deltas (call/string set diffs vs the vendor execute
+// decomp @0x438c98):
+//  1. the GBK entry marker printf("exappExecute: ##%s#\n", ...) (.rodata
+//     @0x8a7fa) replacing the owarn line;
+//  2. the child execv path uses "extendapps/program/bin/" INSTEAD OF
+//     "bin/" — the "exapp" = extended-apps folder. Everything else (the
+//     "  *" splits, the utf8() argv conversion, quicklaunch, vfork child)
+//     is identical.
+// Dispatched by AppLauncher::received for "exappExecute(QString)".
+bool AppLauncher::exappExecute(const QString &c, const QString &docParam, bool noRaise)
+{
+    // np1000 vendor (add63 RE): the GBK entry marker — codecForName +
+    // fromUnicode + printf is the FIRST emitted statement (@0x436f14);
+    // execute()'s owarn line compiles to nothing in this build (debug
+    // off), so whether the vendor kept it is undeterminable. No null
+    // check on the codec (vendor quirk).
+    printf( "exappExecute: ##%s#\n",
+            QTextCodec::codecForName( "gbk" )->fromUnicode( c ).data() );
+    // Convert the command line in to a list of arguments
+    QStringList list = QStringList::split(QRegExp("  *"),c);
+    QStringList arglist = QStringList::split(QRegExp("  *"),docParam);
+    for ( QStringList::Iterator it = arglist.begin(); it != arglist.end(); ++it )
+        list.append( *it );
+
+    QString appName = list[0];
+    if ( isRunning(appName) ) {
+	QCString channel = "QPE/Application/";
+	channel += appName.latin1();
+
+	// Need to lock it to avoid race conditions with QPEApplication::processQCopFile
+        QFile f(QString::fromLatin1("/tmp/qcop-msg-") + appName);
+	if ( !noRaise && f.open(IO_WriteOnly | IO_Append) ) {
+#ifndef Q_OS_WIN32
+	    flock(f.handle(), LOCK_EX);
+#endif
+
+	    QDataStream ds(&f);
+	    QByteArray b;
+	    QDataStream bstream(b, IO_WriteOnly);
+	    if ( !f.size() ) {
+		ds << channel << QCString("raise()") << b;
+		if ( !waitingHeartbeat.contains( appName ) && appKillerName != appName ) {
+		    int id = startTimer(RAISE_TIMEOUT_MS);
+		    waitingHeartbeat.insert( appName, id );
+		}
+	    }
+	    if ( !docParam.isEmpty() ) {
+		bstream << docParam;
+		ds << channel << QCString("setDocument(QString)") << b;
+	    }
+
+	    f.flush();
+#ifndef Q_OS_WIN32
+	    flock(f.handle(), LOCK_UN);
+#endif
+	    f.close();
+	}
+	if ( QCopChannel::isRegistered(channel) ) // avoid unnecessary warnings
+	    QCopChannel::send(channel,"QPEProcessQCop()");
+
+	return TRUE;
+    }
+
+#ifdef QT_NO_QWS_MULTIPROCESS
+    QMessageBox::warning( 0, tr("Error"), tr("<qt>Could not find the application %1</qt>").arg(c),
+	tr("OK"), 0, 0, 0, 1 );
+#else
+
+    QStrList slist;
+    unsigned j;
+    for ( j = 0; j < list.count(); j++ )
+	slist.append( list[j].utf8() );
+
+    const char **args = new const char *[slist.count() + 1];
+    for ( j = 0; j < slist.count(); j++ )
+	args[j] = slist.at(j);
+    args[j] = NULL;
+
+#ifndef Q_OS_WIN32
+#ifdef Q_OS_MACX
+    if ( qlPid && qlReady && QFile::exists( QPEApplication::qpeDir()+"plugins/application/lib"+args[0] + ".dylib" ) ) {
+#else
+    if ( qlPid && qlReady && QFile::exists( QPEApplication::qpeDir()+"plugins/application/lib"+args[0] + ".so" ) ) {
+#endif /* Q_OS_MACX */
+    odebug << "Quick launching: " << args[0] << "" << oendl;
+	if ( getuid() == 0 )
+	    setpriority( PRIO_PROCESS, qlPid, 0 );
+	QCString qlch("QPE/QuickLauncher-");
+	qlch += QString::number(qlPid);
+	QCopEnvelope env( qlch, "execute(QStrList)" );
+	env << slist;
+	runningApps[qlPid] = QString(args[0]);
+	emit launched(qlPid, QString(args[0]));
+	QCopEnvelope e("QPE/System", "busy()");
+	qlPid = 0;
+	qlReady = FALSE;
+	QTimer::singleShot( getuid() == 0 ? 800 : 1500, this, SLOT(createQuickLauncher()) );
+    } else {
+	int pid = ::vfork();
+	if ( !pid ) {
+	    for ( int fd = 3; fd < 100; fd++ )
+		::close( fd );
+	    ::setpgid( ::getpid(), ::getppid() );
+	    // Try bindir first, so that foo/bar works too
+	    ::execv( QPEApplication::qpeDir()+"extendapps/program/bin/"+args[0], (char * const *)args );
+	    ::execvp( args[0], (char * const *)args );
+	    _exit( -1 );
+	}
+
+	runningApps[pid] = QString(args[0]);
+	emit launched(pid, QString(args[0]));
+	QCopEnvelope e("QPE/System", "busy()");
+    }
+#else
+    QProcess *proc = new QProcess(this);
+    if (proc){
+	for (int i=0; i < slist.count(); i++)
+	    proc->addArgument(args[i]);
+	connect(proc, SIGNAL(processExited()), this, SLOT(processExited()));
+	if (!proc->start()){
+        odebug << "Unable to start application " << args[0] << "" << oendl;
+	}else{
+	    PROCESS_INFORMATION *procInfo = (PROCESS_INFORMATION *)proc->processIdentifier();
+	    if (procInfo){
+		DWORD pid = procInfo->dwProcessId;
+		runningApps[pid] = QString(args[0]);
+		runningAppsProc.append(proc);
+		emit launched(pid, QString(args[0]));
+		QCopEnvelope e("QPE/System", "busy()");
+	    }else{
+        odebug << "Unable to read process inforation #1 for " << args[0] << "" << oendl;
+	    }
+	}
+    }else{
+    odebug << "Unable to create process for application " << args[0] << "" << oendl;
+	return FALSE;
+    }
+#endif
+#endif //QT_NO_QWS_MULTIPROCESS
+
+    delete [] args;
+    return TRUE;}
 
 void AppLauncher::kill( int pid )
 {
