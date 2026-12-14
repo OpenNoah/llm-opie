@@ -408,9 +408,11 @@ void Launcher::resetWifiStatus()
         char buf[128];
         while ( fgets( buf, sizeof(buf), f ) ) {
             printf( "#result:%s#\n", buf );
-            s = QTextCodec::codecForName( "gbk" )->toUnicode( buf );
-            t = s.stripWhiteSpace();
-            result = t.toInt();
+            // np1000 vendor (add103 RE): per-line TEMPORARIES (toUnicode ->
+            // stripWhiteSpace -> toInt), not assignments into s/t — the vendor
+            // builds two fresh QStrings each iteration.
+            QString u = QTextCodec::codecForName( "gbk" )->toUnicode( buf );
+            result = u.stripWhiteSpace().toInt();
         }
         pclose( f );
         if ( result != 0 ) {
@@ -418,10 +420,14 @@ void Launcher::resetWifiStatus()
                 m_desktop->setStatusIcon( 6, 1 );    // type 6 = wifi
             else
                 m_desktop->setStatusIcon( 6, 2 );
-        } else {
-            m_desktop->setStatusIcon( 6, 0 );
+            return;
         }
     }
+    // np1000 vendor (add103 RE, decomp @0x444650): the zero-result AND the
+    // popen-failure paths both fall through to the final setStatusIcon(6,0)
+    // (the failure path does NOT return early — the vendor calls icon(6,0)
+    // after its qDebug + pclose(NULL)).
+    m_desktop->setStatusIcon( 6, 0 );
 }
 
 void Launcher::procWifiTimeout()
