@@ -115,6 +115,81 @@ void initEnvironment()
     QPEApplication::defaultRotation(); /* to ensure deforient matches reality */   
 }
 
+// np1000 vendor (add57 RE, vendor T _Z25np1000_init_mount_usb_mmcv @0x455c4c):
+// the USB/MMC mount-command builder — called UNCONDITIONALLY from
+// initApplication right before create_pidfile() (vendor codegen
+// @0x457080). Decoded shape:
+//   - SIGCHLD (IRIX 18) ignored for the duration of the system() call,
+//     the old handler restored after.
+//   - /proc/jz/udc read with fscanf("%s") and DISCARDED (vendor quirk;
+//     the 36-byte buffer is the vendor's unbounded-%s overflow risk).
+//   - base command: "  rmmod   g_file_storage;   rmmod   jz4740_udc; "
+//   - /proc/jz/mmc strstr "INSERT" -> mmcInserted.
+//   - /proc/jz/mmcwp: "RW"/"RO" -> a ' ro=0 '/' ro=1 ' string is
+//     computed and DISCARDED (vendor dead code — reproduced).
+//   - disk = Global::Np1000_mmc_fat_check() — ASSIGNED OVER a dead
+//     "/dev/mmcblk0p1" initialization (vendor quirk: ctor then
+//     QString::operator=(QString const&) — [0x4d2ae8]).
+//   - if (disk != "" && mmcInserted): the mmc mount chain (operator+
+//     compiles to the vendor's fromLatin1 + in-place += + copy shape)
+//     plus the single-space UsrDisk tail; else the two-space UsrDisk
+//     tail. Every command string is byte-exact from .rodata (the two
+//     UsrDisk variants differ ONLY in the trailing space count!).
+//   - system(cmd.latin1()) + fflush(stdout).
+void np1000_init_mount_usb_mmc()
+{
+    void (*oldChld)(int) = ::signal( SIGCHLD, SIG_IGN );
+
+    char buf[36];
+    FILE* f = ::fopen( "/proc/jz/udc", "r" );
+    if ( f ) {
+        ::fscanf( f, "%s", buf );
+        ::fclose( f );
+    }
+
+    QString cmd = "  rmmod   g_file_storage;   rmmod   jz4740_udc; ";
+
+    bool mmcInserted = FALSE;
+    f = ::fopen( "/proc/jz/mmc", "r" );
+    if ( f ) {
+        ::fscanf( f, "%s", buf );
+        ::fclose( f );
+        mmcInserted = ( ::strstr( buf, "INSERT" ) != 0 );
+    }
+
+    QString wp = " ro=0 ";
+    f = ::fopen( "/proc/jz/mmcwp", "r" );
+    if ( f ) {
+        ::fscanf( f, "%s", buf );
+        ::fclose( f );
+        if ( ::strstr( buf, "RW" ) == 0 ) {
+            if ( ::strstr( buf, "RO" ) != 0 )
+                wp = " ro=1 ";
+        }
+        else
+            wp = " ro=0 ";
+    }
+    // (wp is never used — the vendor computes and discards it)
+
+    QString disk = "/dev/mmcblk0p1";
+    disk = Global::Np1000_mmc_fat_check();
+
+    if ( disk != "" && mmcInserted ) {
+        cmd += QString::fromLatin1( " umount -f /mnt/mmc ; mount -t vfat -o codepage=936,iocharset=cp936  " )
+               + disk
+               + QString::fromLatin1( "  /mnt/mmc; " );
+        cmd += " umount -f /mnt/UsrDisk ; mount -t vfat -o codepage=936,iocharset=cp936 /dev/ssfdc1 /mnt/UsrDisk ";
+    }
+    else {
+        cmd += " umount -f /mnt/UsrDisk ; mount -t vfat -o codepage=936,iocharset=cp936 /dev/ssfdc1 /mnt/UsrDisk  ";
+    }
+
+    ::system( cmd.latin1() );
+    ::fflush( stdout );
+
+    ::signal( SIGCHLD, oldChld );
+}
+
 static void initKeyboard()
 {
     Config config("qpe");
@@ -197,6 +272,11 @@ int initApplication( int argc, char ** argv )
             }
     }
 #endif
+
+    // np1000 vendor (add57): the mount-command builder runs
+    // unconditionally here (vendor codegen @0x457080, right before
+    // create_pidfile).
+    np1000_init_mount_usb_mmc();
 
     create_pidfile();
     odebug << "--> mainloop in" << oendl;
