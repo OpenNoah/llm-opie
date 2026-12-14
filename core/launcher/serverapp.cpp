@@ -147,18 +147,45 @@ public:
     alertCount = 0;
     }
 
-    // np1000 vendor (add50): alert() REMOVED — the vendor's
-    // DesktopPowerAlerter has no alert symbol (the class is dead: the vendor
-    // ctor nulls the dialog members instead of constructing it, and the
-    // rewritten apmTimeout uses NMMessageDialog directly).
+    // np1000 vendor (add68 RE — RETRACTS add50's removal): alert() IS in
+    // the vendor, as DEAD CODE. add50 deleted it because the vendor dynsym
+    // lacks the symbol — but old-ld exports only REFERENCED globals, and
+    // alert() is defined-but-uncalled in the vendor's serverapp.o (the
+    // rewritten apmTimeout uses NMMessageDialog directly), so it stays
+    // symtab-only and is invisible in the stripped vendor. It surfaces
+    // through its IMPORTS instead: the dead function @0x46292c in
+    // serverapp.o is alert()'s machine code verbatim (alertCount++ via the
+    // bnez delay slot, both priority guards, QMessageBox::setText, tail
+    // call vtable slot 39 = the virtual show()), and the vendor-only
+    // QMessageBox::setText dynsym import exists for exactly this reason.
+    void alert( const QString &text, int priority );
     void hideEvent( QHideEvent * );
 private:
     int currentPriority;
     int alertCount;
 };
 
-// np1000 vendor (add50): DesktopPowerAlerter::alert() definition REMOVED
-// (no vendor symbol — the class is dead; see the declaration comment).
+// np1000 vendor (add68 RE — retracts add50): restored VERBATIM from the
+// Qtopia 1.7 import (c2a5fee94). Dead in the vendor (no caller — the power
+// alerts go through NMMessageDialog now) but present in serverapp.o as
+// unreferenced strong text; the vendor's QMessageBox::setText import and
+// the dead function @0x46292c (alertCount@0xBC / currentPriority@0xB8 —
+// members confirmed by the identical guard shape) are its fingerprints.
+// Unreferenced strong definitions are NOT exported by old-ld, so the tree
+// gains no export for it (verified: tree-only DEFINED unchanged); the
+// vendor-only UNDEF QMessageBox::setText disappears instead.
+
+void DesktopPowerAlerter::alert( const QString &text, int priority )
+{
+    alertCount++;
+    if ( alertCount < priority )
+        return;
+    if ( priority > currentPriority )
+        return;
+    currentPriority = priority;
+    setText( text );
+    show();
+}
 
 void DesktopPowerAlerter::hideEvent( QHideEvent *e )
 {
