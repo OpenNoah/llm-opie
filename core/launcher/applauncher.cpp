@@ -226,7 +226,13 @@ void AppLauncher::received(const QCString& msg, const QByteArray& data)
 		}
 		bool alreadyRunning = isRunning( appName );
 		if ( execute(appName, QString::null) ) {
-		    int id = startTimer(RAISE_TIMEOUT_MS + alreadyRunning?2000:0);
+		    // np1000 vendor (add104 RE, received @0x43c75c): the heartbeat
+		    // timer is ALWAYS 2000 ms. The vendor tests the isRunning() bool
+		    // against -5000 (never true) and picks 2000 otherwise. The old
+		    // expression `RAISE_TIMEOUT_MS + alreadyRunning ? 2000 : 0` only
+		    // reached 2000 by accident of its precedence; write the constant.
+		    (void)alreadyRunning;
+		    int id = startTimer( 2000 );
 		    waitingHeartbeat.insert( appName, id );
 		}
 	    }
