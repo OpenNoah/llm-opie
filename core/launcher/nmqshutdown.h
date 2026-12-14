@@ -3,8 +3,8 @@
  ** vendor qpe binary (stripped; np1501 RE, 06-opie.md round 27y). The
  ** vendor source does not exist in-tree; this is rebuilt from the
  ** disassembly. Vendor method set: ctor/dtor/timeout/hide/eventFilter +
- ** moc. Status: structure + ctor/hide/eventFilter decoded; the 1380B
- ** timeout() countdown/color logic is PARTIAL (marked RE-FINE below).
+ ** moc. Status: FULLY decoded (add78: timeout/eventFilter/dtors — the
+ ** old "1380B timeout PARTIAL" note was a stale sweep; vendor 1532B).
  **********************************************************************/
 #ifndef NMQ_SHUTDOWN_H
 #define NMQ_SHUTDOWN_H
