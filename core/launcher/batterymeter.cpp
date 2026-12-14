@@ -13,18 +13,36 @@
 #include <string.h>
 
 BatteryMeter::BatteryMeter( QObject *parent )
-    : QObject( parent ), m_status( 0 ), m_timer( 0 )
+    : QObject( parent ), m_unused48( 0 ), m_cycleGate( 0 )
 {
     // vendor ctor @0x4769b8:
     m_status = new PowerStatus();      // @36: operator new(24); PowerStatus()
                                        //   default = {ac=Offline, bs=bbs=NotPresent,
                                        //   percentRemain=-1, secsRemain=-1} (matches
                                        //   the vendor field init {0,32,32,-1,-1})
-    // RE-FINE: vendor also sets this[48]=0 (byte) and this[60]=0 here.
     startTimer( 10000 );               // @0x476a24 li a1,10000 -> 10 s battery poll
     m_timer = new QTimer( this );      // @40: operator new(44)=sizeof(QTimer) + QTimer(this,0)
     m_timer->start( 1000, FALSE );     // @0x476a84 li a1,1000 -> 1 s, singleShot=FALSE
     connect( m_timer, SIGNAL( timeout() ), this, SLOT( onlineTimeout() ) );
+    // np1000 vendor (add76 RE): the INITIAL battery refresh — the vendor
+    // calls timerEvent(0) right after the connect (0x476ab8-0x476ac8:
+    // [move a0,s1; lw t9,[0x4d2c84]; jalr; move a1,zero] — the GOT slot
+    // prefills timerEvent's direct address 0x476814, the add73 internal
+    // mechanism; timerEvent ignores its arg, NULL is safe). The UI gets
+    // a status immediately instead of waiting for the first 10 s poll.
+    // The C2 clone @0x476aec carries the same call (slot ref @0x476bf0).
+    // THEN the tail member inits: [56]=0 (0x476ad0) then [52]=0
+    // (0x476ad4) — in THAT order. The init list holds ONLY m_unused48/
+    // m_cycleGate: the vendor's [48]=0b/[60]=0 stores sit right after
+    // the base init (0x476a00/0x476a08) = the init-list residue; an
+    // m_status(0)/m_timer(0) pair would leave dead zero stores at
+    // [36]/[40] that gcc 4.1.2 KEEPS across the operator new (+8B vs
+    // the vendor — measured, hence removed). m_percent (@44) is
+    // deliberately never initialized (the vendor's uninitialized-read
+    // quirk; nothing reads it anyway).
+    timerEvent( 0 );
+    m_iconCycle = 0;
+    m_unused52 = 0;
 }
 
 BatteryMeter::~BatteryMeter()
@@ -36,48 +54,114 @@ BatteryMeter::~BatteryMeter()
 
 void BatteryMeter::timerEvent( QTimerEvent * )
 {
-    // vendor @0x476814: PowerStatusManager::readStatus() (the np1000 battery
-    //   source, in libqpe) -> copy into the cached m_status. RE-FINE: the
-    //   vendor also stores a value at this[44] here, and whether it compares
-    //   before updating / calls updateBatteryIcon (the icon refresh actually
-    //   happens in onlineTimeout on USB INSERT).
+    // vendor @0x476814 (144B): PowerStatusManager::readStatus() (the np1000
+    //   battery source, in libqpe) -> memberwise copy into the cached
+    //   m_status (5 words + 1 byte = the 24B PowerStatus). The event arg
+    //   is IGNORED — onlineTimeout's removal path calls timerEvent(0) 25×
+    //   (NULL is safe). The icon refresh does NOT happen here (it happens
+    //   in onlineTimeout/updateBatteryIcon).
     *m_status = PowerStatusManager::readStatus();
+    // np1000 vendor (add76 RE): the @44 cache — percentRemain
+    //   ([m_status+0xC] → [this+44], 0x47688c). WRITE-ONLY in the vendor
+    //   (no reader anywhere in qpe) and never ctor-initialized (quirk).
+    m_percent = m_status->batteryPercentRemaining();
+}
+
+// np1000 vendor (add76 RE): the vendor BSS byte @0x4d3970 — the "USB was
+// inserted" memory: set to 1 on INSERT, checked+cleared on removal (it
+// gates the 25× refresh loop). UNSIGNED char: the vendor's test-load is
+// lbu (0x4767d0) — a signed char would emit lb. Name unrecoverable
+// (vendor stripped).
+static unsigned char s_np1000UsbInserted;
+
+void BatteryMeter::onlineTimeout()
+{
+    // vendor @0x4766dc (312B vs the tree's 228B): the 1 s QTimer target.
+    //   Read /proc/jz/udc (the np1000 USB OTG/host detect node); fscanf's
+    //   return is NOT checked (the tree's ==1 gate was a RE-FINE artifact)
+    //   and fclose precedes the strstr. INSERT → s_np1000UsbInserted=1 +
+    //   m_cycleGate=1 (the updateBatteryIcon charge-animation branch
+    //   activates). Removal → if a USB had been seen: the vendor's 25×
+    //   timerEvent(0) refresh loop (rotated for-loop: body-first, bottom
+    //   test bne, the calls are the VIRTUAL slot-10 dispatch @vtable+0x28
+    //   — timerEvent ignores its arg), then the flag clears. m_cycleGate=0
+    //   runs on BOTH removal paths (it sits in the merge jump's delay slot
+    //   @0x476810). updateBatteryIcon() is called UNCONDITIONALLY (the
+    //   tree's strstr-gated call was wrong — the vendor refreshes the icon
+    //   on every 1 s poll, not just on INSERT).
+    FILE *f = fopen( "/proc/jz/udc", "r" );
+    if ( f ) {
+        char buf[32];
+        fscanf( f, "%s", buf );
+        fclose( f );
+        if ( strstr( buf, "INSERT" ) ) {
+            s_np1000UsbInserted = 1;
+            m_cycleGate = 1;
+        } else {
+            if ( s_np1000UsbInserted ) {
+                for ( int i = 0; i < 25; ++i )
+                    timerEvent( 0 );
+                s_np1000UsbInserted = 0;
+            }
+            m_cycleGate = 0;
+        }
+        updateBatteryIcon();
+    }
 }
 
 void BatteryMeter::updateBatteryIcon()
 {
-    // vendor @0x476530: map the cached battery status to an icon level and
-    //   emit setBatteryIcon(int). bs->icon chain (prior RE, 06-opie round 27,
-    //   from power.h Np1000Ac note): High(1)->4, Low(2)->3, VeryLow(4)->2,
-    //   Critical(8)->1, NotPresent(32)->0, Np1000Ac(64)->5 (battery5.png).
-    //   RE-FINE: the vendor has ~11 setBatteryIcon call sites — likely
-    //   charging / percent-band cases beyond these 6 bs states.
-    int icon;
-    switch ( m_status->batteryStatus() ) {
-    case PowerStatus::High:       icon = 4; break;
-    case PowerStatus::Low:        icon = 3; break;
-    case PowerStatus::VeryLow:    icon = 2; break;
-    case PowerStatus::Critical:   icon = 1; break;
-    case PowerStatus::NotPresent: icon = 0; break;
-    case PowerStatus::Np1000Ac:   icon = 5; break;
-    default:                      icon = 0; break;   // RE-FINE
-    }
-    setBatteryIcon( icon );
-}
+    // vendor @0x476530 (428B vs the tree's 156B): map the cached battery
+    //   status to an icon and emit setBatteryIcon(int) — with the np1000
+    //   CHARGE-ANIMATION branch the tree lacked. 11 separate setBatteryIcon
+    //   call sites (each case emits its own `lw t9,[slot]` + arg setup;
+    //   several converge on the shared tail-jr @0x47663c, which is why
+    //   Ghidra's decompile shows a phi'd "uVar2" — the raw code has 11
+    //   slot loads + 1 fflush @0x4765e0).
+    //   GATE branch (m_cycleGate==1, i.e. USB inserted): Np1000Ac → icon 5
+    //   (the call site @0x476668 is SHARED with the bs-map case); else
+    //   fflush(stdout) + the counter chain on ++m_iconCycle (the store
+    //   sits in the first beq's delay slot — always taken): 1→icon1,
+    //   2→icon2, 3→icon3, 4→icon4 + reset m_iconCycle=0 (NOT a tail call —
+    //   the reset store follows), anything else → bare return (unreachable:
+    //   the counter only ever holds 0-3 → ++ ∈ 1-4). The 1-2-3-4 icon
+    //   cycle = the charging animation, one step per 1 s poll.
+    //   SOURCE SHAPE (add76): the counter is an IF-ELSE CHAIN, not a
+    //   switch — the vendor's codegen is the linear `li v0,N; beq` chain
+    //   (1 checked first against the entry-setup s1=1), while a switch
+    //   makes gcc 4.1.2 build a BINARY tree (case 2 first, slti<3 split)
+    //   = +12B. The bs-map below IS a switch (its comparison tree — bs==4
+    //   first, then the slti bs<5 band with 1/2/else, then 0x20/0x40/8/
+    //   default — matches the vendor's exactly).
+    int bs = m_status->batteryStatus();
 
-void BatteryMeter::onlineTimeout()
-{
-    // vendor @0x4766dc: the 1 s QTimer target. Read /proc/jz/udc (the np1000
-    //   USB OTG/host detect node); when it reports "INSERT" (a USB device is
-    //   attached -> charging state changes), refresh the battery icon.
-    //   RE-FINE: the fscanf format / non-INSERT branch / what else it updates.
-    FILE *f = fopen( "/proc/jz/udc", "r" );
-    if ( f ) {
-        char buf[64];
-        if ( fscanf( f, "%s", buf ) == 1 ) {
-            if ( strstr( buf, "INSERT" ) )
-                updateBatteryIcon();
+    if ( m_cycleGate == 1 ) {
+        if ( bs == PowerStatus::Np1000Ac ) {
+            setBatteryIcon( 5 );
+            return;
         }
-        fclose( f );
+        fflush( stdout );
+        int c = ++m_iconCycle;
+        if ( c == 1 )
+            setBatteryIcon( 1 );
+        else if ( c == 2 )
+            setBatteryIcon( 2 );
+        else if ( c == 3 )
+            setBatteryIcon( 3 );
+        else if ( c == 4 ) {
+            setBatteryIcon( 4 );
+            m_iconCycle = 0;
+        }
+        return;
+    }
+
+    switch ( bs ) {
+    case PowerStatus::High:       setBatteryIcon( 4 ); break;
+    case PowerStatus::Low:        setBatteryIcon( 3 ); break;
+    case PowerStatus::VeryLow:    setBatteryIcon( 2 ); break;
+    case PowerStatus::Critical:   setBatteryIcon( 1 ); break;
+    case PowerStatus::NotPresent: setBatteryIcon( 0 ); break;
+    case PowerStatus::Np1000Ac:   setBatteryIcon( 5 ); break;
+    default:                      setBatteryIcon( 0 ); break;
     }
 }
