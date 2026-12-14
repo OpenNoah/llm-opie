@@ -72,7 +72,8 @@ void NMQPowerOff::timeout()
     //   start(3000) the id is >= 0, so the guard is effectively always true
     //   and stop() runs). Then the np1000 power-off sequence, each command
     //   via the nmPowerOffExec() helper (printf "#%s#\n" + system).
-    m_timer->stop();
+    if ( m_timer->isActive() )      // inline id >= 0 (qtimer.h), vendor bltz @0x4625b8
+        m_timer->stop();
     nmPowerOffExec( "/sbin/noah_net_power_manager.sh suspend" );
     nmPowerOffExec( "echo  0 > /proc/jz/rtc " );
     nmPowerOffExec( " /opt/QtPalmtop/bin/opiealarm  " );
