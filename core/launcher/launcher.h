@@ -40,17 +40,15 @@ class BatteryMeter;
 class RunningAppBar;
 class QTimer;
 
-// np1000 task dictionary. QGDict's ctor/clear()/remove_string()/dtor are
-// PROTECTED (qgdict.h); the vendor Launcher calls them directly (its Qt headers
-// exposed them). A thin public subclass gives the reconstructed Launcher access
-// without modifying the Qt headers. Layout == QGDict (no added members).
-class LauncherTaskDict : public QGDict
-{
-public:
-    LauncherTaskDict() : QGDict( 17, QGDict::StringKey, false, true ) {}
-    void  reset()                  { clear(); }
-    bool  untrack( const QString &key ) { return remove_string( key, 0 ); }
-};
+// np1000 task dictionary: the vendor Launcher member @0xb4 is a **QDict<QString>**
+// (Qt2 template, qdict.h — derived from QGDict). PROOF (np1501 RE, 06-opie
+// round 27z-add45): the vendor Launcher ctor calls the QGDict BASE ctor C2
+// (17, StringKey, 1, 0) = QDict(17)->QGDict(17, StringKey, caseSensitive=TRUE,
+// copyKeys=FALSE) and then stores the QDict<QString> VTABLE at 0xb4; the
+// vendor binary carries the weak QDict<QString>:: inline-method symbols
+// (count/clear/~QDict x2/deleteItem) and ONLY C2/D2 QGDict refs (no C1/D1).
+// The dict is used through QDict's public API: replace() -> look_string(k,v,2),
+// remove() -> QGDict::remove_string(k), clear() -> QGDict::clear().
 
 class Launcher : public QMainWindow, public ServerInterface
 {
@@ -126,7 +124,9 @@ private:
     BatteryMeter    *m_batteryMeter;   // @0xa8
     RunningAppBar   *m_runningAppBar;  // @0xac
     bool             m_docTabEnabled;  // @0xb0 (Config DocTab/Enable)
-    LauncherTaskDict m_taskDict;       // @0xb4 — running wifi-task registry
+    QDict<QString>   m_taskDict;       // @0xb4 — running wifi-task registry
+                                       // (QDict(17) -> QGDict(17, StringKey,
+                                       //  TRUE, FALSE); ctor in the init list)
     int              m_wifiFlag;       // @0xc4
     QTimer          *m_wifiTimer;      // @0xd0 — 180 s wifi-stop timer
 };

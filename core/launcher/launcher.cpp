@@ -102,14 +102,17 @@ static bool gFileStorageLoaded()
 
 //---------------------------------------------------------------------------
 Launcher::Launcher()
-    : QMainWindow( 0, "PDA User Interface", QWidget::WStyle_Customize | QWidget::WGroupLeader )
+    : QMainWindow( 0, "PDA User Interface", QWidget::WStyle_Customize | QWidget::WGroupLeader ),
+      m_taskDict( 17 )
 {
     m_desktop      = 0;
     m_batteryMeter = 0;
     m_runningAppBar= 0;
     m_wifiFlag     = 0;
     m_wifiTimer    = 0;
-    // m_taskDict (LauncherTaskDict) self-initializes: QGDict(17, StringKey, false, true).
+    // m_taskDict initialized in the init list: QDict(17) -> base
+    // QGDict(17, StringKey, caseSensitive=TRUE, copyKeys=FALSE) — the
+    // vendor ctor's C2 call args are exactly (17, 0, 1, 0) (np1501 add45).
     Config cfg( "Launcher" );
     cfg.setGroup( "DocTab" );
     m_docTabEnabled = cfg.readBoolEntry( "Enable", true );
@@ -144,7 +147,7 @@ void Launcher::createGUI()
     }
 
     m_wifiTimer = 0;
-    m_taskDict.reset();
+    m_taskDict.clear();
     initStatusIcon();
     setCentralWidget( m_desktop );          // vendor vtable[100] = setCentralWidget
     qApp->installEventFilter( this );
@@ -418,11 +421,14 @@ void Launcher::procTaskChanged( const AppLnk &app, int state )
                 }
                 QTimer::singleShot( 1000, this, SLOT( resetWifiStatus() ) );
             }
-            // track the running wifi task by its exec (RE-FINE: the vendor stores
-            // a heap QString value via QGDict::look_string(key, value, 2)).
-            m_taskDict.look_string( app.exec(), 0, 2 );
+            // track the running wifi task by its exec. RE-FINE RESOLVED
+            // (np1501 add45): the vendor calls QDict<QString>::replace —
+            // look_string(key, value, 2) with value = a HEAP QString copy of
+            // app.exec() (the decomp shows operator_new(4) + the virtual
+            // AppLnk::exec() — vtable[2] — writing into it).
+            m_taskDict.replace( app.exec(), new QString( app.exec() ) );
         } else if ( state == 0 ) {
-            m_taskDict.untrack( app.exec() );
+            m_taskDict.remove( app.exec() );
             if ( m_wifiFlag == 0 )
                 wifiWillStop();
         }
