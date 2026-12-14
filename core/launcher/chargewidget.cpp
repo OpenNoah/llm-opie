@@ -116,7 +116,9 @@ void ChargeWidget::updateStatus()
             if ( m_launchTime.daysTo( now ) < 3 )
                 return;
             QDateTime now2 = QDateTime::currentDateTime();
-            if ( m_activateTime.secsTo( now2 ) < 897 )   // idle < ~15 min
+            // np1000 vendor (add103 RE, updateStatus @0x46e4c8): the idle
+            // threshold is 0x385 = 901 seconds (cmp with 0x385), not 897.
+            if ( m_activateTime.secsTo( now2 ) < 901 )   // idle < 901 s (~15 min)
                 return;
             // Watchdog fires: docked + full + >= 3 days since launch +
             // idle >= 897s -> reboot. GBK string (vendor @0x48D190, 52
