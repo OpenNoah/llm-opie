@@ -31,6 +31,14 @@ class QMouseEvent;
 class QSize;
 class QString;
 
+// np1000 vendor reconstruction (np1501 RE, 06-opie round 27z): the vendor
+// RunningAppBar is a QObject-based (non-visual) task tracker whose addTask/
+// removeTask simply emit taskChanged(const AppLnk&, int); Launcher::
+// procTaskChanged is connected to that signal (createGUI) and forwards the
+// task state to the NMDesktopBase desktop (setTask). The tree's QFrame-based
+// visual bar is kept here for build continuity (taskbar.cpp); the appList/
+// paint/mouse machinery is vestigial once the tab-less Launcher (which never
+// shows the bar) lands. RE-FINE: the vendor base is QObject, ctor(QObject*).
 class RunningAppBar : public QFrame
 {
 	Q_OBJECT
@@ -48,6 +56,11 @@ public:
 
 	void applicationLaunched(const QString &);
 	void applicationTerminated(const QString &);
+
+signals:
+	// np1000 vendor addition: emitted by addTask(1)/removeTask(0); connected
+	// by the vendor Launcher::createGUI to Launcher::procTaskChanged.
+	void taskChanged(const AppLnk&, int);
 
 private slots:
 	void received(const QCString& msg, const QByteArray& data);

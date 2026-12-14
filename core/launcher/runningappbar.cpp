@@ -67,6 +67,11 @@ void RunningAppBar::received(const QCString& msg, const QByteArray& data) {
 }
 
 void RunningAppBar::addTask(const AppLnk& appLnk) {
+    // np1000 vendor: addTask emits taskChanged(app, 1) — the vendor's
+    // Launcher::procTaskChanged (connected in createGUI) handles the task
+    // state + forwards to the desktop. The appList bookkeeping below is the
+    // tree's visual-bar machinery (vestigial under the tab-less Launcher).
+    emit taskChanged(appLnk, 1);
     odebug << "Added " << appLnk.name() << " to app list." << oendl;
     AppLnk* newApp = new AppLnk(appLnk);
     newApp->setExec(appLnk.exec());
@@ -75,6 +80,8 @@ void RunningAppBar::addTask(const AppLnk& appLnk) {
 }
 
 void RunningAppBar::removeTask(const AppLnk& appLnk) {
+  // np1000 vendor: removeTask emits taskChanged(app, 0).
+  emit taskChanged(appLnk, 0);
   unsigned int i = 0;
   for (; i < appList.count() ; i++) {
     AppLnk* target = appList.at(i);
@@ -158,7 +165,10 @@ QSize RunningAppBar::sizeHint() const
 void RunningAppBar::applicationLaunched(const QString &appName)
 {
     odebug << "desktop:: app: " << appName.data() << " launched with pid " << oendl;
+    // np1000 vendor: findExec falls back to app2Lnks() (the second AppLnkSet).
     const AppLnk* newGuy = ServerInterface::appLnks().findExec(appName);
+    if ( !newGuy )
+	newGuy = ServerInterface::app2Lnks().findExec(appName);
     if ( newGuy && !newGuy->isPreloaded() ) {
 	addTask( *newGuy );
     }
@@ -166,7 +176,10 @@ void RunningAppBar::applicationLaunched(const QString &appName)
 
 void RunningAppBar::applicationTerminated(const QString &app)
 {
+    // np1000 vendor: findExec falls back to app2Lnks().
     const AppLnk* gone = ServerInterface::appLnks().findExec(app);
+    if ( !gone )
+	gone = ServerInterface::app2Lnks().findExec(app);
     if ( gone ) {
 	removeTask(*gone);
     }
