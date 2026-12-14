@@ -34,7 +34,8 @@ HEADERS		+= server.h \
         $$(OPIEDIR)/noncore/settings/mediummount/mediumwidget.h \
                   mediadlg.h \
 		  nmqshutdown.h \
-		  nmqpoweroff.h
+		  nmqpoweroff.h \
+		  batterystatus.h
 
 SOURCES		+= server.cpp \
       qrr.cpp \
@@ -68,7 +69,8 @@ SOURCES		+= server.cpp \
         $$(OPIEDIR)/noncore/settings/mediummount/mediumwidget.cc \
                   mediadlg.cpp \
 		  nmqshutdown.cpp \
-		  nmqpoweroff.cpp
+		  nmqpoweroff.cpp \
+		  batterystatus.cpp
 
 
 INCLUDEPATH += $(OPIEDIR)/core/apps/calibrate
