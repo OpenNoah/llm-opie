@@ -35,6 +35,13 @@
 #include <qtopia/qcopenvelope_qws.h>
 #endif
 #include <qtopia/global.h>
+// np1000 vendor (np1501 RE, 06-opie round 27z-add50): the apmTimeout rewrite
+// needs NMMessageDialog (libnm), OProcess::processPID (libopiecore2), the
+// GBK codec and puts().
+#include "nm/nmmessagedialog.h"
+#include <opie2/oprocess.h>
+#include <qtextcodec.h>
+#include <stdio.h>
 using namespace Opie::Core;
 
 /* QT */
@@ -123,25 +130,18 @@ public:
     alertCount = 0;
     }
 
-    void alert( const QString &text, int priority );
+    // np1000 vendor (add50): alert() REMOVED — the vendor's
+    // DesktopPowerAlerter has no alert symbol (the class is dead: the vendor
+    // ctor nulls the dialog members instead of constructing it, and the
+    // rewritten apmTimeout uses NMMessageDialog directly).
     void hideEvent( QHideEvent * );
 private:
     int currentPriority;
     int alertCount;
 };
 
-void DesktopPowerAlerter::alert( const QString &text, int priority )
-{
-    alertCount++;
-    if ( alertCount < priority )
-    return;
-    if ( priority > currentPriority )
-    return;
-    currentPriority = priority;
-    setText( text );
-    show();
-}
-
+// np1000 vendor (add50): DesktopPowerAlerter::alert() definition REMOVED
+// (no vendor symbol — the class is dead; see the declaration comment).
 
 void DesktopPowerAlerter::hideEvent( QHideEvent *e )
 {
@@ -327,7 +327,14 @@ ServerApplication::ServerApplication( int& argc, char **argv, Type t )
 
     m_ps = new PowerStatus;
     m_ps_last = new PowerStatus;
-    pa = new DesktopPowerAlerter( 0 );
+    // np1000 vendor (add50): the vendor ctor NULLS the two NMQUSBMsgBox
+    // dialog members (@0x64/@0x68 — raw-disasm verified: sw zero,100/104)
+    // and sets bit 3 of the bitfield int (0x9c |= 8). The tree's
+    // `pa = new DesktopPowerAlerter(0)` is REMOVED — the vendor never
+    // constructs the alerter (dead class).
+    m_usbDlg1 = 0;
+    m_usbMsgBox = 0;
+    m_np1000Flag3 = 1;
 
     m_apm_timer = new QTimer( this );
     connect(m_apm_timer, SIGNAL( timeout() ),
@@ -394,54 +401,129 @@ ServerApplication::~ServerApplication()
 {
     ungrabKeyboard();
 
-    delete pa;
+    // np1000 vendor (add50): `delete pa;` removed — the pa member is gone
+    // (the vendor never constructs the DesktopPowerAlerter).
     delete m_ps;
     delete m_ps_last;
 }
 
+// np1000 vendor (np1501 RE, 06-opie rounds 27z-add49/50): apmTimeout's
+// battery-warning state machine + its 4 counter statics. The vendor's are
+// .bss globals at g+0x3940/0x3944/0x3948/0x394c (names mine — the vendor is
+// stripped). The GBK dialog strings are the vendor's exact bytes
+// (电池电量低,请及时充电! / 充电完成! — ASCII comma/exclamation, GBK Han).
+static int s_np1100ChargedDone   = 0;   // vendor g+0x3940
+static int s_np1100ChargedTicks  = 0;   // vendor g+0x3944
+static int s_np1100VeryLowTicks  = 0;   // vendor g+0x3948
+static int s_np1100CriticalTicks = 0;   // vendor g+0x394c
+
+// GBK -> Unicode (the same codec pattern as launcher.cpp's gbkMessage —
+// the vendor constructs the dialog QStrings from the GBK bytes via
+// QTextCodec::toUnicode).
+static QString gbkMessage( const char *s )
+{
+    return QTextCodec::codecForName( "GBK" )->toUnicode( s );
+}
+
 void ServerApplication::apmTimeout()
 {
-    // np1000 vendor (add45c): the checkMemory() call is removed with the
-    // method. (The vendor's apmTimeout is a REWRITE — a battery-warning state
-    // machine — deferred to the ServerApplication front; the tree body stays
-    // the original minus the call.)
+    // np1000 vendor (decomp @ 0x466690): the battery-warning state machine.
+    // The tree's QMessageBox/pa->alert flow is REPLACED by the vendor's
+    // rate-limited NMMessageDialog GBK warnings + np1100_Shutdown auto-
+    // shutdown + the bat==100 "充电完成!" charge-complete flow.
     *m_ps_last = *m_ps;
     *m_ps = PowerStatusManager::readStatus();
 
-    if ( m_ps->acStatus() != m_ps_last-> acStatus() )
-        m_screensaver-> powerStatusChanged( *m_ps );
+    if ( m_ps->acStatus() != m_ps_last->acStatus() )
+        m_screensaver->powerStatusChanged( *m_ps );
 
     if ( m_ps->acStatus() == PowerStatus::Online ) {
+        // the vendor does NOT return here — it resets the two low-battery
+        // counters and falls through (bat is ~100 when charging -> the
+        // bat==100 path handles it).
+        s_np1100CriticalTicks = 0;
+        s_np1100VeryLowTicks = 0;
+    }
+
+    int bat = m_ps->batteryPercentRemaining();
+
+    if ( bat <= m_powerVeryLow ) {
+        int C = s_np1100CriticalTicks;
+        s_np1100CriticalTicks = C + 1;
+        s_np1100ChargedTicks = 0;
+        if ( C + 1 > 12 || s_np1100VeryLowTicks > 10 ) {
+            s_np1100CriticalTicks = 0;
+            NMMessageDialog::information( 0,
+                gbkMessage( "\xb5\xe7\xb3\xd8\xb5\xe7\xc1\xbf\xb5\xcd\x2c"
+                           "\xc7\xeb\xbc\xb0\xca\xb1\xb3\xe4\xb5\xe7\x21" ),
+                3000, 0xdc, 0x7c );
+            Global::OpenLEDLight_One( -1 );
+        }
+        if ( bat <= m_powerCritical ) {
+            s_np1100ChargedTicks = 0;
+            int V = s_np1100VeryLowTicks;
+            s_np1100VeryLowTicks = V + 1;
+            if ( V + 1 > 12 ) {
+                NMMessageDialog::information( 0,
+                    gbkMessage( "\xb5\xe7\xb3\xd8\xb5\xe7\xc1\xbf\xb5\xcd\x2c"
+                               "\xc7\xeb\xbc\xb0\xca\xb1\xb3\xe4\xb5\xe7\x21" ),
+                    3000, 0xdc, 0x7c );
+                Global::OpenLEDLight_One( -1 );
+                puts( " =========== shutdown ============ " );
+                s_np1100VeryLowTicks = 0;
+                QTimer::singleShot( 3000, this, SLOT( np1100_Shutdown() ) );
+            }
+        }
+        s_np1100ChargedDone = 0;
         return;
     }
-
-    int bat = m_ps-> batteryPercentRemaining();
-
-    if ( bat < m_ps_last-> batteryPercentRemaining() ) {
-        if ( bat <= m_powerCritical ) {
-        QMessageBox battlow(
-        tr("WARNING"),
-        tr("<p>The battery level is critical!"
-            "<p>Keep power off until AC is restored"),
-        QMessageBox::Warning,
-        QMessageBox::Cancel, QMessageBox::NoButton, QMessageBox::NoButton,
-        0, QString::null, TRUE, WStyle_StaysOnTop);
-        battlow.setButtonText(QMessageBox::Cancel, tr("Ok"));
-        battlow.exec();
-        } else if ( bat <= m_powerVeryLow )
-            pa->alert( tr( "The battery is running very low. "), 2 );
+    if ( m_powerCritical < bat && bat < 100 ) {
+        // normal range — reset ALL the counters.
+        s_np1100VeryLowTicks = 0;
+        s_np1100CriticalTicks = 0;
+        s_np1100ChargedDone = 0;
+        s_np1100ChargedTicks = 0;
+        return;
     }
-
-    if ( m_ps-> backupBatteryStatus() == PowerStatus::VeryLow ) {
-        QMessageBox battlow(
-        tr("WARNING"),
-        tr("<p>The Back-up battery is very low"
-            "<p>Please charge the back-up battery"),
-        QMessageBox::Warning,
-        QMessageBox::Cancel, QMessageBox::NoButton, QMessageBox::NoButton,
-        0, QString::null, TRUE, WStyle_StaysOnTop);
-        battlow.setButtonText(QMessageBox::Cancel, tr("Ok"));
-        battlow.exec();
+    if ( bat == 100 ) {
+        int x = s_np1100ChargedTicks;
+        s_np1100VeryLowTicks = 0;
+        s_np1100CriticalTicks = 0;
+        s_np1100ChargedTicks = x + 1;
+        if ( 1 < x + 1 ) {
+            s_np1100ChargedTicks = 0;
+            if ( s_np1100ChargedDone == 0 ) {
+                // the vendor shows "充电完成!" only when neplayer is NOT
+                // running (OProcess::processPID < 1 — libopiecore2).
+                if ( Opie::Core::OProcess::processPID( "neplayer" ) < 1 ) {
+                    // The vendor gate: skip while EITHER NMQUSBMsgBox dialog
+                    // has widget_state bit 2 (testWState(4)). NMQUSBMsgBox is
+                    // forward-declared only until the usbChange front — the
+                    // void* casts are the incomplete-type workaround (the
+                    // chain NMQUSBMsgBox : QDialog : QWidget is single,
+                    // offset 0 — the cast is address-preserving).
+                    QWidget *w1 = reinterpret_cast<QWidget*>(
+                        reinterpret_cast<void*>( m_usbMsgBox ) );
+                    QWidget *w2 = reinterpret_cast<QWidget*>(
+                        reinterpret_cast<void*>( m_usbDlg1 ) );
+                    if ( !( w1 && w1->testWState( 4 ) ) &&
+                         !( w2 && w2->testWState( 4 ) ) ) {
+                        NMMessageDialog::information( 0,
+                            gbkMessage( "\xb3\xe4\xb5\xe7\xcd\xea\xb3\xc9\x21" ),
+                            3000, 0xdc, 0x7c );
+                        Global::OpenLEDLight_One( -1 );
+                        s_np1100ChargedDone = 1;
+                        return;
+                    }
+                }
+            }
+            s_np1100ChargedDone = 1;
+        }
+    }
+    else {
+        s_np1100CriticalTicks = 0;
+        s_np1100VeryLowTicks = 0;
+        s_np1100ChargedTicks = 0;
     }
 }
 

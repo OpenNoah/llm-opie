@@ -32,6 +32,13 @@
 
 class PowerStatus;
 class DesktopPowerAlerter;
+// np1000 vendor (np1501 RE, 06-opie round 27z-add50): the vendor
+// ServerApplication holds TWO Opie::Ui::NMQUSBMsgBox dialog pointers
+// (@0x64/@0x68 — usbChange creates/deletes them; the powerChange/apmTimeout
+// gates skip the power flow while either dialog has widget_state bit 2).
+// NMQUSBMsgBox itself is not yet reconstructed (the usbChange front) —
+// forward-declared here for the member layout.
+namespace Opie { namespace Ui { class NMQUSBMsgBox; } }
 
 class OpieScreenSaver;
 namespace Opie {
@@ -147,11 +154,25 @@ protected slots:
 private:
     static ServerApplication *me ();
     void reloadPowerWarnSettings();
+    // np1000 vendor layout (np1501 RE, 06-opie round 27z-add50): the vendor
+    // ServerApplication member map is: 0x64/0x68 = the two NMQUSBMsgBox
+    // dialogs (ctor nulls BOTH — raw-disasm verified; usbChange creates/
+    // deletes them), 0x6c = a dead 4-byte slot (no method touches it), then
+    // kf@0x70, m_ps@0x74, m_ps_last@0x78, m_screensaver@0x7c, m_apm_timer@
+    // 0x80, m_suspendTime@0x84 (QDateTime = 12B: QDate vptr+jd + QTime),
+    // m_powerVeryLow@0x90, m_powerCritical@0x94, m_currentPowerLevel@0x98,
+    // the bitfield int@0x9c (bits 0-2 = the tree's three sound flags + the
+    // vendor's bit 3, set in the ctor and in powerChange). The tree's
+    // `pa` (DesktopPowerAlerter*) member is REMOVED — the vendor has no pa
+    // between kf and m_ps and never constructs the alerter (the class stays
+    // compiled for the moc symbols; DesktopPowerAlerter is dead code).
+    Opie::Ui::NMQUSBMsgBox *m_usbDlg1;   // @0x64 — usbChange dialog #1
+    Opie::Ui::NMQUSBMsgBox *m_usbMsgBox; // @0x68 — usbChange dialog #2
+    void *m_np1000Slot6c;                // @0x6c — dead slot in the vendor
     KeyFilter *kf;
 
 
 private:
-    DesktopPowerAlerter *pa;
     PowerStatus *m_ps,  *m_ps_last;
     OpieScreenSaver *m_screensaver;
     QTimer *m_apm_timer;
@@ -163,6 +184,11 @@ private:
     bool m_keyclick_sound  : 1;
     bool m_screentap_sound : 1;
     bool m_alarm_sound     : 1;
+    // np1000 vendor (add50): bit 3 — set in the ctor (0x9c |= 8) and in
+    // powerChange; powerChange's resume flow execs NMTurnonDisplay::
+    // instance(FALSE) while it is set. (Name unknown — the vendor is
+    // stripped; bit 3 of the bitfield int is what matters.)
+    bool m_np1000Flag3     : 1;
     static bool ms_is_starting;
 
 
