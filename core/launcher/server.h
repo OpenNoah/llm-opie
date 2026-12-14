@@ -55,6 +55,20 @@ public:
 
     static bool setKeyboardLayout( const QString &kb );
 
+    // np1000 vendor (add61 RE): Server::tr is NOT declared here — the
+    // Q_OBJECT macro's QT_TR_FUNCTION (qobjectdefs.h:51, noahmobile Qt)
+    // declares `static QString tr(const char*); static QString tr(const
+    // char*, const char*);` for every Q_OBJECT class, and the moc output
+    // (moc_server.cpp:54/59) defines them as `qApp->translate("Server",
+    // s[, c])` — byte-identical semantics to the vendor's T @0x47f0a0
+    // (sret pass-through of translate's buffer). The vendor exports tr
+    // because its ORPHANED prepareDirectAccess (restored below) calls it;
+    // old-ld exports REFERENCED globals only — an unreferenced moc tr
+    // stays symtab-only (that was the 10th vendor-only name's whole
+    // story: SyncDialog::tr 1-arg is exported (called in syncdialog.cpp),
+    // its 2-arg twin is not, IrServer::tr is not, Server::tr wasn't
+    // until prepareDirectAccess came back).
+
 public slots:
     void systemMsg(const QCString &, const QByteArray &);
     void receiveTaskBar(const QCString &msg, const QByteArray &data);
@@ -85,6 +99,18 @@ private:
     void layout();
     void startTransferServer();
     void preloadApps();
+    // np1000 vendor (add61 RE): RESTORED — the vendor binary keeps the
+    // ORPHANED prepareDirectAccess body (@0x41ad9c: no callers — the
+    // vendor's systemMsg dropped the QCop case, add45). As an
+    // unreferenced member it is symtab-only in the tree and invisible in
+    // the stripped vendor dynsym. Restored because it is the ONLY caller
+    // of Server::tr — old-ld exports referenced globals only, so without
+    // it the tree cannot export _ZN6Server2trEPKc. postDirectAccess /
+    // cardInfoString stay REMOVED (the vendor compiled postDirectAccess
+    // EMPTY — no 'Server::postDirectAccess()'/'restartMonitor()'/
+    // 'categoriesChanged()' strings in vendor .rodata — and both are
+    // symbol-invisible dead members anyway).
+    void prepareDirectAccess();
     QString installLocationsString();
 
     QCopBridge *qcopBridge;

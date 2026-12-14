@@ -322,6 +322,11 @@ bool Server::setKeyboardLayout( const QString &kb )
 }
 #endif
 
+// np1000 vendor (add61 RE): Server::tr is moc-generated (QT_TR_FUNCTION +
+// moc_server.cpp:54) — `qApp->translate("Server", s, 0)`, which is exactly
+// the vendor's T @0x47f0a0 body (sret pass-through). Its export depends on
+// being REFERENCED — see the prepareDirectAccess restoration below.
+
 void Server::systemMsg(const QCString &msg, const QByteArray &data)
 {
     QDataStream stream( data, IO_ReadOnly );
@@ -758,6 +763,63 @@ void Server::preloadApps()
         QCopEnvelope e("QPE/Application/"+(*it).local8Bit(), "enablePreload()");
 #endif
     }
+}
+
+// np1000 vendor (add61 RE): ORPHANED dead code — restored verbatim against
+// the vendor body @0x41ad9c, which the decompilation matches line for line:
+// qDebug banner; tr("USB Lock") (sret) -> new SyncDialog(this, title) ->
+// syncDialog store @0xb0 -> syncDialog->show() (vtable[39]); terminateServers;
+// the EMPTY "QPE/Stabmon"/"suspendMonitor()" envelope; pendingFlushes=1 @0xc0
+// + directAccessRun=FALSE @0xc4 + the QMap<int,QString>::ConstIterator count
+// over appLauncher->runningApplications() (the vendor's red-black-tree walk
+// reads runningApps@0x24 — QObject is 0x24 bytes of direct instance members
+// in Qt 2.3); the "QPE/System"/"flush()" envelope; and
+// QTimer::singleShot(10000, this, SLOT(runDirectAccess())) — the "1" prefix
+// of "1runDirectAccess()" is SLOT_CODE. The vendor's systemMsg has NO
+// prepareDirectAccess() case, so nothing calls this; it sits in the vendor
+// binary as dead text. Restoring it reproduces that dead code (project
+// rules) AND gives Server::tr its only reference so the tree exports it
+// like the vendor does.
+// This is only called if QPE_HAVE_DIRECT_ACCESS is defined
+void Server::prepareDirectAccess()
+{
+    qDebug( "Server::prepareDirectAccess()" );
+    // Put up a pretty dialog
+    syncDialog = new SyncDialog( this, tr("USB Lock") );
+    syncDialog->show();
+
+    // Prevent the PDA from acting as a PDA
+    terminateServers();
+
+    // suspend the mtab monitor
+#ifndef QT_NO_COP
+    {
+    QCopEnvelope e( "QPE/Stabmon", "suspendMonitor()" );
+    }
+#endif
+
+    // send out a flush message
+    // once flushes are done call runDirectAccess()
+    // We just count the number of apps and set a timer.
+    // Either the timer expires or the correct number of apps responds.
+    // Note: quicklauncher isn't in the runningApps list but it responds
+    //       to the flush so we start the counter at 1
+    pendingFlushes = 1;
+    directAccessRun = FALSE;
+    for ( QMap<int,QString>::ConstIterator it =
+        appLauncher->runningApplications().begin();
+      it != appLauncher->runningApplications().end();
+      ++it ) {
+    pendingFlushes++;
+    }
+#ifndef QT_NO_COP
+    QCopEnvelope e1( "QPE/System", "flush()" );
+#endif
+    QTimer::singleShot( 10000, this, SLOT(runDirectAccess()) );
+#warning FIXME support TempScreenSaverMode
+#if 0
+    QPEApplication::setTempScreenSaverMode(QPEApplication::DisableSuspend);
+#endif
 }
 
 // This is only connected if QPE_HAVE_DIRECT_ACCESS is defined
