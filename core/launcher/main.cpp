@@ -411,10 +411,12 @@ int main( int argc, char ** argv )
     // OpenLEDLight_Cycle(1) then displayLogo(31)). The signal set is
     // upstream's — NOTE this toolchain's asm-mips/signal.h uses the IRIX
     // numbering (SIGCHLD=18, SIGBUS=10, SIGUSR1=16, SIGCONT=25), so the
-    // vendor's li a0,18 / li a0,10 ARE SIGCHLD / SIGBUS. The ONE
-    // difference: the vendor's main registers NO SIGINT handler (5
-    // calls, then a dead li a0,2 before setsid() — a leftover the
-    // source cannot reproduce).
+    // vendor's li a0,18 / li a0,10 ARE SIGCHLD / SIGBUS. (add90
+    // CORRECTION: add56 here claimed the vendor registers NO SIGINT
+    // handler and that a `li a0,2` was a dead leftover — WRONG. The
+    // li a0,2 is signal call #6's delay-slot argument; the vendor
+    // DOES register SIGINT(2) -> handle_sigterm. See the SIGINT line
+    // below.)
     Global::OpenLEDLight_Cycle( 1 );
     displayLogo( 31 );
 
@@ -423,6 +425,17 @@ int main( int argc, char ** argv )
     ::signal( SIGBUS, handle_sigterm );
     ::signal( SIGILL, handle_sigterm );
     ::signal( SIGTERM, handle_sigterm );
+    // np1000 vendor (add90 RE, CORRECTION to add56): the vendor's main
+    // registers a SIXTH handler — SIGINT(2) -> handle_sigterm. add56 read
+    // the `li a0,2` as a dead leftover, but it is signal call #6's
+    // DELAY-SLOT argument: the vendor @0x457468 is `jalr signal` with
+    // a1=handle_sigterm (lw @0x457464) and a0=2 in the delay slot
+    // (@0x45746c); the Ghidra decomp shows it explicitly as
+    // signal(2, handle_sigterm). asm-mips/signal.h: SIGINT=2 (and
+    // SIGILL=4/SIGBUS=10/SIGSEGV=11/SIGTERM=15/SIGCHLD=18 match the
+    // vendor's li a0 immediates 4/10/11/15/18). The vendor order is
+    // SIGCHLD, SIGSEGV, SIGBUS, SIGILL, SIGTERM, SIGINT.
+    ::signal( SIGINT, handle_sigterm );
     ::setsid();
     ::setpgid( 0, 0 );
 
@@ -436,6 +449,15 @@ int main( int argc, char ** argv )
         for ( int fd = 3; fd < 100; fd++ ) close( fd );
         execl( (QPEApplication::qpeDir()+"bin/qpe").latin1(), "qpe", 0 );
     }
+
+    // np1000 vendor (add90 RE, main @0x457390, 0x334 vs the tree's 0x304):
+    // the vendor's main calls Global::CloseLEDLight() right before
+    // `return retVal;` (jalr @0x457684; move v0,s2; epilogue) — main opened
+    // the LED with OpenLEDLight_Cycle(1) at the top but the tree NEVER
+    // closed it (the LED would stay lit after qpe exits). CloseLEDLight()
+    // is reached on the non-restart path (the execl above does not return
+    // on success). Global::CloseLEDLight() is static void (global.h:83).
+    Global::CloseLEDLight();
 
     return retVal;
 }
