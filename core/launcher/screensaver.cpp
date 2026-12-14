@@ -511,9 +511,12 @@ void OpieScreenSaver::setMode ( int mode )
 void OpieScreenSaver::setBacklight ( int bright )
 {
     // Read from config
+    // np1000 vendor (add103 RE, setBacklight @0x46f560): the group is ALWAYS
+    // "Battery" (the vendor literal at apm/Battery; no AC branch) and the
+    // Brightness default is 20 (0x14), not the upstream 255/127 AC split.
     Config config ( "apm" );
-    config. setGroup ( m_on_ac ? "AC" : "Battery" );
-    m_backlight_normal = config. readNumEntry ( "Brightness", m_on_ac ? 255 : 127 );
+    config. setGroup ( "Battery" );
+    m_backlight_normal = config. readNumEntry ( "Brightness", 20 );
     int contrast = config. readNumEntry ( "Contrast", 127);
     m_use_light_sensor = config. readBoolEntry ( "LightSensor", false );
 
