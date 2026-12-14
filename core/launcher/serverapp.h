@@ -138,6 +138,7 @@ protected slots:
     void apmTimeout();
     void np1100_Shutdown();
     void reloadNp1000_light();
+    void setListenModel(bool);
     void showSafeMode();
     void clearSafeMode();
     void togglePower();

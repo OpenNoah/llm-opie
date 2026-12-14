@@ -54,6 +54,12 @@ using namespace Opie::Core;
 #include <unistd.h>
 #endif
 #include <stdlib.h>
+#include <stdio.h>
+
+/* np1000 "listen model" (battery power-save) temp config values — vendor
+   serverapp.cpp file-scope statics (.data, init -1). */
+static int iTmpDim      = -1;
+static int iTmpLightOff = -1;
 
 static ServerApplication *serverApp = 0;
 static int loggedin=0;
@@ -469,6 +475,55 @@ void ServerApplication::reloadNp1000_light()
     if ( dim < 0 )      cfg.writeEntry( "Dim", 600 );
     if ( lightOff < 0 ) cfg.writeEntry( "LightOff", 150 );
     cfg.write();
+}
+
+/* np1000 "listen model" = battery power-save mode. ON: backlight off
+   (setBacklight 0), read Battery LightOff/Dim into the temps; if they were
+   set, clear them (Battery + AC groups) and broadcast setScreenSaverInterval
+   (-1). OFF: restore backlight (setBacklight -3); if the temps are set, write
+   them back (Battery + AC), broadcast setScreenSaverInterval(-1), then clear
+   the temps. Decoded from vendor qpe @0x464ae4 (Ghidra decomp). */
+void ServerApplication::setListenModel(bool on)
+{
+    if ( on ) {
+        QCopEnvelope e( "QPE/System", "setBacklight(int)" );
+        e << 0;
+        Config cfg( "apm", Config::User );
+        cfg.setGroup( "Battery" );
+        iTmpLightOff = cfg.readNumEntry( "LightOff", 150 );
+        iTmpDim      = cfg.readNumEntry( "Dim", 600 );
+        printf( "-------iTmpLightOff=%d---------------\n", iTmpLightOff );
+        printf( "-------iTmpDim=%d---------------\n", iTmpDim );
+        if ( iTmpLightOff >= 1 || iTmpDim >= 1 ) {
+            cfg.writeEntry( "LightOff", 0 );
+            cfg.writeEntry( "Dim", 0 );
+            cfg.setGroup( "AC" );
+            cfg.writeEntry( "LightOff", 0 );
+            cfg.writeEntry( "Dim", 0 );
+            cfg.write();
+            QCopEnvelope e2( "QPE/System", "setScreenSaverInterval(int)" );
+            e2 << -1;
+        }
+    } else {
+        QCopEnvelope e( "QPE/System", "setBacklight(int)" );
+        e << -3;
+        Config cfg( "apm", Config::User );
+        cfg.setGroup( "Battery" );
+        if ( iTmpLightOff > 0 || iTmpDim > 0 ) {
+            cfg.writeEntry( "LightOff", iTmpLightOff );
+            cfg.writeEntry( "Dim", iTmpDim );
+            cfg.setGroup( "AC" );
+            cfg.writeEntry( "LightOff", iTmpLightOff );
+            cfg.writeEntry( "Dim", iTmpDim );
+            cfg.write();
+            printf( "-------SaveBatteryConfig=%d-----%d-----------\n",
+                    iTmpLightOff, iTmpDim );
+            QCopEnvelope e2( "QPE/System", "setScreenSaverInterval(int)" );
+            e2 << -1;
+        }
+        iTmpDim      = -1;
+        iTmpLightOff = -1;
+    }
 }
 
 void ServerApplication::systemMessage( const QCString& msg,
