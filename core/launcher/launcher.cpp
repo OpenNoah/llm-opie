@@ -242,8 +242,8 @@ void Launcher::typeAdded( const QString& type, const QString& name,
                           const QPixmap&, const QPixmap&, const QPixmap& icon )
 {
     // vendor 0x4434e8: desktop->newView(type, icon, name)  (vtable[100]).
-    if ( m_desktop )
-        m_desktop->newView( type, icon, name );
+    // np1000 vendor (add102 RE): UNGUARDED tail call on m_desktop.
+    m_desktop->newView( type, icon, name );
 }
 
 void Launcher::typeRemoved( const QString& )
@@ -271,8 +271,8 @@ void Launcher::allApplicationsRemoved()
 void Launcher::applicationStateChanged( const QString& name, ApplicationState state )
 {
     // vendor 0x443794: Launching/Terminated -> RunningAppBar::applicationLaunched/Terminated.
-    if ( !m_runningAppBar )
-        return;
+    // np1000 vendor (add102 RE): no m_runningAppBar null check — the vendor
+    // dispatches through this+0xac directly (tail calls).
     if ( state == Launching )
         m_runningAppBar->applicationLaunched( name );
     else if ( state == Terminated )
@@ -382,8 +382,9 @@ void Launcher::initStatusIcon()
 void Launcher::procBatteryValue( int value )
 {
     // vendor 0x443598: desktop->setStatusIcon(7, value)  (type 7 = battery).
-    if ( m_desktop )
-        m_desktop->setStatusIcon( 7, value );
+    // np1000 vendor (add102 RE): UNGUARDED — the vendor tail-calls the vtable
+    // slot on m_desktop (lw a0,164(a0); lw v0,0(a0); lw t9,408(v0); jr t9).
+    m_desktop->setStatusIcon( 7, value );
 }
 
 void Launcher::resetWifiStatus()
