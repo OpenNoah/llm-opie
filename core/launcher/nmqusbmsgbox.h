@@ -49,9 +49,25 @@ public:
     virtual ~NMQUSBMsgBox();
 
     void show();
+
+    // np1000 vendor (add79 RE): the vendor's moc meta-object carries TWO
+    // SLOTS — staticMetaObject 0x184 vs the tree's 0xb0 for zero entries:
+    // hide() (access Public=2) + eventFilter(QObject*,QEvent*) (access
+    // Protected=1), i.e. slot_tbl entries + new_metadata(2)/
+    // new_metaaccess(2) + new_metaobject(..., slots, 2, NULL, 0, ...) +
+    // set_slot_access. Decoded from the vendor's lazy-init codegen
+    // (@0x486004): the `move s0,v0` at +0xc4 is the new_metaaccess CALL's
+    // DELAY SLOT (captures new_metadata's result BEFORE the call clobbers
+    // v0 — MIPS delay-slot semantics; s1 = the access array). The tree's
+    // moc + gcc reproduce the vendor's moc codegen exactly (proven:
+    // BatteryMeter::staticMetaObject 0x18c = 0x18c), so these two
+    // declarations (hide BEFORE eventFilter — moc emits in declaration
+    // order) restore the vendor's staticMetaObject. They were plain
+    // methods upstream; the vendor simply listed them under slots.
+public slots:
     void hide();
 
-protected:
+protected slots:
     // the self-installed event filter — consumes ESC (Key_Escape) so the
     // USB dialog cannot be dismissed with the keyboard.
     virtual bool eventFilter( QObject *o, QEvent *e );
