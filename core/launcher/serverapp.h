@@ -32,12 +32,16 @@
 
 class PowerStatus;
 class DesktopPowerAlerter;
-// np1000 vendor (np1501 RE, 06-opie round 27z-add50): the vendor
-// ServerApplication holds TWO Opie::Ui::NMQUSBMsgBox dialog pointers
-// (@0x64/@0x68 — usbChange creates/deletes them; the powerChange/apmTimeout
-// gates skip the power flow while either dialog has widget_state bit 2).
-// NMQUSBMsgBox itself is not yet reconstructed (the usbChange front) —
-// forward-declared here for the member layout.
+// np1000 vendor (np1501 RE, 06-opie round 27z-add50/51): the vendor
+// ServerApplication holds TWO dialog pointers before kf: @0x64 = an
+// Opie::Ui::NMQUSBMsgBox (usbChange dialog #1 — qpe-side, reconstructed as
+// nmqusbmsgbox.h) and @0x68 = a libnm NMMessageDialog (usbChange dialog #2
+// — created NMMessageDialog(activeWindow, 1, "", 0x1003) + setIcon(1) +
+// exec). Both are nulled in the ctor; the powerChange/apmTimeout gates skip
+// the power flow while either has widget_state bit 2. NMMessageDialog's
+// full declaration lives in nm/nmmessagedialog.h (serverapp.cpp includes
+// it; a forward declaration suffices here for the pointer member).
+class NMMessageDialog;
 namespace Opie { namespace Ui { class NMQUSBMsgBox; } }
 
 class OpieScreenSaver;
@@ -166,8 +170,8 @@ private:
     // `pa` (DesktopPowerAlerter*) member is REMOVED — the vendor has no pa
     // between kf and m_ps and never constructs the alerter (the class stays
     // compiled for the moc symbols; DesktopPowerAlerter is dead code).
-    Opie::Ui::NMQUSBMsgBox *m_usbDlg1;   // @0x64 — usbChange dialog #1
-    Opie::Ui::NMQUSBMsgBox *m_usbMsgBox; // @0x68 — usbChange dialog #2
+    Opie::Ui::NMQUSBMsgBox *m_usbDlg1;   // @0x64 — usbChange dialog #1 (NMQUSBMsgBox)
+    NMMessageDialog *m_usbMsgBox;        // @0x68 — usbChange dialog #2 (libnm NMMessageDialog)
     void *m_np1000Slot6c;                // @0x6c — dead slot in the vendor
     KeyFilter *kf;
 

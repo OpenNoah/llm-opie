@@ -25,6 +25,7 @@ HEADERS		+= server.h \
         $$(OPIEDIR)/noncore/settings/mediummount/mediumwidget.h \
                   mediadlg.h \
 		  nmqshutdown.h \
+		  nmqusbmsgbox.h \
 		  nmqpoweroff.h \
 		  batterystatus.h \
 		  batterymeter.h
@@ -51,6 +52,7 @@ SOURCES		+= server.cpp \
         $$(OPIEDIR)/noncore/settings/mediummount/mediumwidget.cc \
                   mediadlg.cpp \
 		  nmqshutdown.cpp \
+		  nmqusbmsgbox.cpp \
 		  nmqpoweroff.cpp \
 		  batterystatus.cpp \
 		  batterymeter.cpp

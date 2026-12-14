@@ -39,6 +39,9 @@
 // needs NMMessageDialog (libnm), OProcess::processPID (libopiecore2), the
 // GBK codec and puts().
 #include "nm/nmmessagedialog.h"
+// np1000 vendor (add51): NMQUSBMsgBox (the usbChange dialog #1) — complete
+// type for the apmTimeout/powerChange gate casts.
+#include "nmqusbmsgbox.h"
 #include <opie2/oprocess.h>
 #include <qtextcodec.h>
 #include <stdio.h>
@@ -496,16 +499,12 @@ void ServerApplication::apmTimeout()
                 // the vendor shows "充电完成!" only when neplayer is NOT
                 // running (OProcess::processPID < 1 — libopiecore2).
                 if ( Opie::Core::OProcess::processPID( "neplayer" ) < 1 ) {
-                    // The vendor gate: skip while EITHER NMQUSBMsgBox dialog
-                    // has widget_state bit 2 (testWState(4)). NMQUSBMsgBox is
-                    // forward-declared only until the usbChange front — the
-                    // void* casts are the incomplete-type workaround (the
-                    // chain NMQUSBMsgBox : QDialog : QWidget is single,
-                    // offset 0 — the cast is address-preserving).
-                    QWidget *w1 = reinterpret_cast<QWidget*>(
-                        reinterpret_cast<void*>( m_usbMsgBox ) );
-                    QWidget *w2 = reinterpret_cast<QWidget*>(
-                        reinterpret_cast<void*>( m_usbDlg1 ) );
+                    // The vendor gate: skip while EITHER dialog has
+                    // widget_state bit 2 (testWState(4)). Both are
+                    // complete types here (nmqusbmsgbox.h / nmmessagedialog.h)
+                    // — single inheritance chains up to QWidget.
+                    QWidget *w1 = static_cast<QWidget*>( m_usbMsgBox );
+                    QWidget *w2 = static_cast<QWidget*>( m_usbDlg1 );
                     if ( !( w1 && w1->testWState( 4 ) ) &&
                          !( w2 && w2->testWState( 4 ) ) ) {
                         NMMessageDialog::information( 0,
