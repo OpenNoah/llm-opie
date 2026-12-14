@@ -829,12 +829,18 @@ void OpieScreenSaver::setDisplayState ( bool on )
  */
 void OpieScreenSaver::powerStatusChanged ( PowerStatus ps )
 {
-    bool newonac = ( ps. acStatus ( ) == PowerStatus::Online );
-
-    if ( newonac != m_on_ac ) {
-        m_on_ac = newonac;
-        setInterval ( -1 );
-        setBacklight ( -1 );
-        restore ( );
-    }
+    // np1000 vendor (add75 RE, @0x46f100, 16B vs upstream 148B): the
+    // vendor EMPTIES the body — the 16B is pure by-value-struct ABI
+    // residue: this toolchain's O32 passes PowerStatus's 6 int fields
+    // split across a1/a2/a3 + stack 16/20/24(sp) (the apmTimeout caller
+    // is codegen-identical to the tree's, verified instruction-for-
+    // instruction @0x466758/0x46ec90), and the callee reassembles the
+    // register-passed fields into the contiguous area at 4(sp)..28(sp):
+    // [sw a1,4(sp); sw a2,8(sp); jr ra; sw a3,12(sp)] — fields 3-5 are
+    // already in place as the incoming stack args, and the stores alias
+    // the caller's frame so gcc keeps them even though the empty body
+    // never reads ps. The upstream acStatus-comparison + m_on_ac +
+    // setInterval/setBacklight/restore flow is GONE — np1000 handles
+    // power-state changes in apmTimeout's own flows (add10:
+    // NMMessageDialog warnings + np1100_Shutdown auto-shutdown).
 }
