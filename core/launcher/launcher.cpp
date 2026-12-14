@@ -276,6 +276,26 @@ bool Launcher::requiresDocuments() const
 //---------------------------------------------------------------------------
 // np1000 desktop plugin loader (vendor newDesktop 0x447eec)
 //---------------------------------------------------------------------------
+
+// np1000 vendor (np1501 RE, 06-opie round 27z-add46): the dlopen'd desktop
+// plugin (libnmdesktop.so / libnmdesktopbase.so) IMPORTS this 1-byte BSS
+// global from the executable — a cross-reference of the plugin's undefined
+// syms against every library shows it is the ONLY symbol the plugins need
+// from qpe itself (objectDict/InitPlayWAV/DestroyPlayWAVfast/
+// IsPlayWAVOnIdle all resolve from libqpe/libopiecore2). The vendor qpe
+// defines it (B @0x4d3960, size 1); its ONLY in-qpe references are GOT
+// address-loads inside **ServerApplication::powerChange** (the vendor's
+// power/QCop handler touches the desktop-sound flag — powerChange is not
+// yet reconstructed here, see the ServerApplication front), which is what
+// gets it into the vendor's .dynsym. Until powerChange lands, gDesktop-
+// SoundFlag keeps the address-taken reference so the linker exports the
+// symbol (a plain definition stays symtab-only and the plugin's data
+// relocations would fail at dlopen — RTLD_LAZY still resolves data
+// symbols eagerly). Value semantics: the vendor NEVER writes it — it stays
+// 0 (sound disabled); do not assign.
+char B_IS_SXC_DESKTOP_SOUND_OPENG;
+void *gDesktopSoundFlag = &B_IS_SXC_DESKTOP_SOUND_OPENG;
+
 NMDesktopBase *Launcher::newDesktop( QWidget *parent )
 {
     if ( !g_desktopLib )
