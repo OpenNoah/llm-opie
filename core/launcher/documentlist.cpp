@@ -394,7 +394,10 @@ void DocumentList::restoreDone()
     reloadDocLnks();
 }
 
-void DocumentList::DiffAppLnks()
+// np1000 vendor (add99 RE): kept OUT OF LINE — the vendor's DiffAppLnks is a
+// separate function (0x1978, instruction-exact with noinline). Without it gcc
+// inlines/reshapes this body once relinkTimed (the only caller) exists.
+void __attribute__((noinline)) DocumentList::DiffAppLnks()
 {
     static AppLnkSet *appLnkSet2;
 
