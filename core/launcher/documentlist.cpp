@@ -123,7 +123,14 @@ DocumentList::DocumentList( ServerInterface *serverGui, bool /*scanDocs*/,
 void DocumentList::startInitialScan()
 {
     reloadAppLnks();
-    reloadDocLnks();
+    // np1000 vendor (add89 RE, startInitialScan @0x42e184, 0x1c vs the
+    // tree's 0x48): the reloadDocLnks() call is REMOVED — the vendor's
+    // startInitialScan is a SINGLE TAIL CALL (jr t9, no frame) to
+    // DocumentList::reloadAppLnks() (GOT target 0x42ca68). The tree's
+    // second call reloadDocLnks() (vendor 0x427340, still exported —
+    // called from the other sites below) is gone here. With one call the
+    // tail-call needs no frame (the tree's full ra/s0/gp frame existed to
+    // save `this` across the first of TWO calls).
 }
 
 DocumentList::~DocumentList()
