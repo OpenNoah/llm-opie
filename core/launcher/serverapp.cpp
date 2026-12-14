@@ -556,6 +556,14 @@ void ServerApplication::systemMessage( const QCString& msg,
     else if ( msg == "reloadPowerWarnSettings()" ) {
         reloadPowerWarnSettings();
     }
+    else if ( msg == "reloadNp1000_light()" ) {
+        reloadNp1000_light();
+    }
+    else if ( msg == "setListenModel(int)" ) {
+        int m;
+        stream >> m;
+        setListenModel( m == 1 );
+    }
     else if ( msg == "setDisplayState(int)" ) {
         int state;
         stream >> state;
