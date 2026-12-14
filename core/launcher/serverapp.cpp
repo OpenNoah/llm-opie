@@ -714,6 +714,16 @@ static bool deviceMounted( const char *dev )
 // np1000 vendor (add53): np1300_mount_check @0x4671D8 — see the section
 // header. Buffers/formats verbatim (the 3rd %s targets the vendor's
 // zero-initialized 12-byte slot region; `mnt` is NOT zeroed by the vendor).
+// np1000 vendor (add68 RE): the vendor copies mnt into a FRESH 30-byte
+// stack buffer per branch via strcpy (9 distinct buffers at 0x1E stride:
+// auStack_130/112/f4/d6/b8/9a/7c/5e/40 — the vendor-only strcpy import!)
+// and builds the QString from THAT buffer; the add53 normalization
+// (arg(mnt,0) implicit) had dropped the strcpy. Also the command goes
+// out via QString::ascii() (vendor slot 0x4d35c4), not latin1(). The
+// larger vendor-shaped body also keeps the function OUT-OF-LINE (the
+// add53 body got inlined into usbChange — the 9508B-vs-5880B sweep
+// delta); no-match falls straight to the next fgets (verified: the
+// final strcmp's bnez targets the fgets loop head, no ascii/sysScript).
 static void np1300_mount_check()
 {
     printf( "#######%s#######\n", "void np1300_mount_check()" );
@@ -731,27 +741,36 @@ static void np1300_mount_check()
                      dev, mnt, type, opts, &d1, &d2 ) != 6 )
             continue;
         QString cmd;
-        if      ( !strcmp( dev, "/dev/loop0" ) )
-            cmd = QString( "umount %1;losetup -d /dev/loop0" ).arg( mnt, 0 );
-        else if ( !strcmp( dev, "/dev/loop1" ) )
-            cmd = QString( "umount %1;losetup -d /dev/loop1" ).arg( mnt, 0 );
-        else if ( !strcmp( dev, "/dev/loop2" ) )
-            cmd = QString( "umount %1;losetup -d /dev/loop2" ).arg( mnt, 0 );
-        else if ( !strcmp( dev, "/dev/loop3" ) )
-            cmd = QString( "umount %1;losetup -d /dev/loop3" ).arg( mnt, 0 );
-        else if ( !strcmp( dev, "/dev/loop4" ) )
-            cmd = QString( "umount %1;losetup -d /dev/loop4" ).arg( mnt, 0 );
-        else if ( !strcmp( dev, "/dev/loop5" ) )
-            cmd = QString( "umount %1;losetup -d /dev/loop5" ).arg( mnt, 0 );
-        else if ( !strcmp( dev, "/dev/loop6" ) )
-            cmd = QString( "umount %1;losetup -d /dev/loop6" ).arg( mnt, 0 );
-        else if ( !strcmp( dev, "/dev/loop7" ) )
-            cmd = QString( "umount %1;losetup -d /dev/loop7" ).arg( mnt, 0 );
-        else if ( !strcmp( dev, "/dev/loop8" ) )
-            cmd = QString( "umount %1;losetup -d /dev/loop8" ).arg( mnt, 0 );
-        else
+        if      ( !strcmp( dev, "/dev/loop0" ) ) {
+            char mp[30]; strcpy( mp, mnt );
+            cmd = QString( "umount %1;losetup -d /dev/loop0" ).arg( QString( mp ), 0 );
+        } else if ( !strcmp( dev, "/dev/loop1" ) ) {
+            char mp[30]; strcpy( mp, mnt );
+            cmd = QString( "umount %1;losetup -d /dev/loop1" ).arg( QString( mp ), 0 );
+        } else if ( !strcmp( dev, "/dev/loop2" ) ) {
+            char mp[30]; strcpy( mp, mnt );
+            cmd = QString( "umount %1;losetup -d /dev/loop2" ).arg( QString( mp ), 0 );
+        } else if ( !strcmp( dev, "/dev/loop3" ) ) {
+            char mp[30]; strcpy( mp, mnt );
+            cmd = QString( "umount %1;losetup -d /dev/loop3" ).arg( QString( mp ), 0 );
+        } else if ( !strcmp( dev, "/dev/loop4" ) ) {
+            char mp[30]; strcpy( mp, mnt );
+            cmd = QString( "umount %1;losetup -d /dev/loop4" ).arg( QString( mp ), 0 );
+        } else if ( !strcmp( dev, "/dev/loop5" ) ) {
+            char mp[30]; strcpy( mp, mnt );
+            cmd = QString( "umount %1;losetup -d /dev/loop5" ).arg( QString( mp ), 0 );
+        } else if ( !strcmp( dev, "/dev/loop6" ) ) {
+            char mp[30]; strcpy( mp, mnt );
+            cmd = QString( "umount %1;losetup -d /dev/loop6" ).arg( QString( mp ), 0 );
+        } else if ( !strcmp( dev, "/dev/loop7" ) ) {
+            char mp[30]; strcpy( mp, mnt );
+            cmd = QString( "umount %1;losetup -d /dev/loop7" ).arg( QString( mp ), 0 );
+        } else if ( !strcmp( dev, "/dev/loop8" ) ) {
+            char mp[30]; strcpy( mp, mnt );
+            cmd = QString( "umount %1;losetup -d /dev/loop8" ).arg( QString( mp ), 0 );
+        } else
             continue;
-        sysScript( cmd.latin1() );
+        sysScript( cmd.ascii() );
     }
     fclose( f );
 }
