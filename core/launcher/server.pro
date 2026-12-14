@@ -12,7 +12,6 @@ HEADERS		+= server.h \
                   runningappbar.h \
 		  applauncher.h \
 		  stabmon.h \
-		  inputmethods.h \
 		  shutdownimpl.h \
 		  launcher.h \
 		  $$(OPIEDIR)/core/apps/calibrate/calibrate.h \
@@ -41,7 +40,6 @@ SOURCES		+= server.cpp \
                   runningappbar.cpp \
 		  applauncher.cpp \
 		  stabmon.cpp \
-		  inputmethods.cpp \
 		  shutdownimpl.cpp \
 		  launcher.cpp \
 		  $$(OPIEDIR)/core/apps/calibrate/calibrate.cpp \

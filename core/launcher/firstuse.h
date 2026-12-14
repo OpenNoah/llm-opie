@@ -21,7 +21,6 @@
 #include <qdialog.h>
 #include <qpixmap.h>
 
-class InputMethods;
 class QCString;
 class QPushButton;
 class QTranslator;
@@ -61,7 +60,6 @@ private:
     QPixmap splash;
     QPixmap buttons;
 
-    InputMethods *inputMethods;
     QPushButton *back;
     QPushButton *next;
     int controlHeight;

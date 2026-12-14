@@ -26,7 +26,6 @@
 #define protected public
 #endif
 #include "firstuse.h"
-#include "inputmethods.h"
 #include "applauncher.h"
 #include "serverapp.h"
 #include "calibrate.h"
@@ -133,10 +132,11 @@ FirstUse::FirstUse(QWidget* parent, const char * name, WFlags wf) :
 
     taskBar = new QWidget(0, 0, WStyle_Tool | WStyle_Customize | WStyle_StaysOnTop | WGroupLeader);
 
-    inputMethods = new InputMethods(taskBar);
-    connect(inputMethods, SIGNAL(inputToggled(bool)),
-	    this, SLOT(calcMaxWindowRect()));
-
+    // np1000 vendor (add97 RE): the vendor FirstUse has NO InputMethods
+    // (no InputMethods symbol, no inputToggled string anywhere in the vendor
+    // binary), so the input-method button and its inputToggled ->
+    // calcMaxWindowRect connection are REMOVED; the two dialog buttons take
+    // the whole task-bar width.
     back = new QPushButton(tr("<< Back"), taskBar);
     back->setFocusPolicy(NoFocus);
     connect(back, SIGNAL(clicked()), this, SLOT(previousDialog()) );
@@ -146,14 +146,10 @@ FirstUse::FirstUse(QWidget* parent, const char * name, WFlags wf) :
     connect(next, SIGNAL(clicked()), this, SLOT(nextDialog()) );
 
     // need to set the geom to lower corner
-    QSize sz = inputMethods->sizeHint();
-    int buttonWidth = (width() - sz.width()) / 2;
+    int buttonWidth = width() / 2;
     int x = 0;
 
     controlHeight = back->sizeHint().height();
-
-    inputMethods->setGeometry(0,0, sz.width(), controlHeight );
-    x += sz.width();
 
     back->setGeometry(x, 0, buttonWidth, controlHeight);
     x += buttonWidth;
@@ -213,13 +209,11 @@ FirstUse::FirstUse(QWidget* parent, const char * name, WFlags wf) :
 
     defaultFont = font();
 
-    //###language/font hack; should look it up somewhere
-#ifdef Q_WS_QWS
-    if ( lang == "ja" || lang == "zh_CN" || lang == "zh_TW" || lang == "ko" ) {
-	QFont fn = FontManager::unicodeFont( FontManager::Proportional );
-	qApp->setFont( fn, TRUE );
-    }
-#endif
+    // np1000 vendor (add97 RE, FirstUse::FirstUse): the CJK font hack
+    // (FontManager::unicodeFont + qApp->setFont for ja/zh_CN/zh_TW/ko) is
+    // REMOVED — the vendor ctor only copies the widget font into defaultFont
+    // (decomp: QFont(this+0x68) -> operator= into the member at +0x100) and
+    // never calls setFont or FontManager. Same decision as reloadLanguages (AAA).
 }
 
 FirstUse::~FirstUse()
