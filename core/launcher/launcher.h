@@ -90,22 +90,39 @@ public slots:
     void properties( AppLnk * );
     void makeVisible();
 
-    // np1000 status / power / task handlers (connected in createGUI):
-    void procBatteryValue( int );                 // BatteryMeter::setBatteryIcon
-    void procStatusIconClicked( int, int );       // NMDesktopBase::clickStatusIcon
-    void procTaskChanged( const AppLnk&, int );   // RunningAppBar::taskChanged
-    void procWifiTimeout();
-    void procFirstStartUsb();
-    void resetWifiStatus();
-    void clockMessage( const QCString&, const QByteArray& );       // QPE/UpdateClock
-    void alarmClockMessage( const QCString&, const QByteArray& );  // QPE/AlarmClockApplet
-    void cardMessage( const QCString&, const QByteArray& );        // QPE/Card
-
 signals:
     void executing( const AppLnk * );
 
+    // np1000 vendor (add82 RE): the vendor's moc meta-object carries SEVENTEEN
+    // SLOTS — staticMetaObject 0x608 vs the tree's 0x588: the 5 tab-UI
+    // slots (PUBLIC — unchanged) + TWELVE PRIVATE ones in this order
+    // (moc emits in declaration order): systemMessage, alarmClockMessage,
+    // cardMessage, clockMessage, procBatteryValue, procTaskChanged,
+    // flashCurrentIcon, procFirstStartUsb, procStatusIconClicked,
+    // procWifiTimeout, resetWifiStatus, wifiWillStop. Decoded from the
+    // vendor's lazy-init @0x4816c4: new_metadata(17)/new_metaaccess(17),
+    // access = 2,2,2,2,2,0×12 (QMetaData::Access Public/Private); slot
+    // names .rodata 0x48DE94..0x48DFD4 + "resetWifiStatus()" 0x48B34C +
+    // "wifiWillStop()" 0x48E06C; class "Launcher" (0x48C670), super
+    // "QMainWindow" (0x48E098); 1 signal executing(const AppLnk*)
+    // (0x48E07C). The tree had 14 of them under PUBLIC slots + systemMessage
+    // private + flashCurrentIcon/wifiWillStop as plain private methods —
+    // the vendor made them ALL private slots (12) in the order above.
+    // Access public→private is safe: every use is a SLOT() string (moc
+    // metacall) or an internal call (grepped).
 private slots:
     void systemMessage( const QCString &, const QByteArray &);     // QPE/System
+    void alarmClockMessage( const QCString&, const QByteArray& );  // QPE/AlarmClockApplet
+    void cardMessage( const QCString&, const QByteArray& );        // QPE/Card
+    void clockMessage( const QCString&, const QByteArray& );       // QPE/UpdateClock
+    void procBatteryValue( int );                 // BatteryMeter::setBatteryIcon
+    void procTaskChanged( const AppLnk&, int );   // RunningAppBar::taskChanged
+    void flashCurrentIcon();
+    void procFirstStartUsb();
+    void procStatusIconClicked( int, int );       // NMDesktopBase::clickStatusIcon
+    void procWifiTimeout();
+    void resetWifiStatus();
+    void wifiWillStop();
 
 protected:
     bool eventFilter( QObject *o, QEvent *ev );
@@ -115,10 +132,8 @@ private:
     void initStatusIcon();
     void checkSdStatus( int );
     void checkAlarmClock();
-    void wifiWillStop();
     QString desktopLibFile();
     QString imeLibFile();
-    void flashCurrentIcon();
 
     NMDesktopBase   *m_desktop;        // vendor @0xa4 — dlopen'd desktop plugin
     BatteryMeter    *m_batteryMeter;   // @0xa8

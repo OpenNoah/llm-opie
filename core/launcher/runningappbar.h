@@ -58,6 +58,23 @@ public:
 	void addTask(const AppLnk& appLnk);
 	void removeTask(const AppLnk& appLnk);
 
+	// np1000 vendor (add81 RE): the vendor's moc meta-object carries THREE
+	// SLOTS — staticMetaObject 0x21c vs the tree's 0x188 for one:
+	// applicationLaunched(const QString&) + applicationTerminated(const
+	// QString&) (BOTH Public access — the vendor's new_metaaccess(3)
+	// writes 2/2/0; the tree had them as plain public methods) +
+	// received(...) (Private — unchanged). Decoded from the vendor's
+	// lazy-init @0x47ff14: slot names "applicationLaunched(const
+	// QString&)"/"applicationTerminated(const QString&)" (.rodata
+	// 0x48DCC0/0x48DCE4) + "received(const QCString&,const
+	// QByteArray&)" (0x48DD0C); class "RunningAppBar" (0x48DCB0), super
+	// "QObject" (0x48A1E8); 1 signal taskChanged (moc-normalized WITHOUT
+	// the space: "taskChanged(const AppLnk&,int)" @0x48DD38 — the tree's
+	// declaration keeps the space; moc strips it). Declaration order =
+	// moc order (proven by NMQUSBMsgBox add79): appLaunched BEFORE
+	// appTerm BEFORE received. The Launcher's direct calls
+	// (launcher.cpp:277/279) still work — public slots are public.
+public slots:
 	void applicationLaunched(const QString &);
 	void applicationTerminated(const QString &);
 
