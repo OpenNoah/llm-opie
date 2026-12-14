@@ -46,6 +46,7 @@ using namespace Opie::Core;
 #include <qpushbutton.h>
 #include <qlabel.h>
 #include <qtimer.h>
+#include <qtextcodec.h>
 
 #if defined( Q_WS_QWS )
 #include <qwsdisplay_qws.h>
@@ -94,6 +95,26 @@ FirstUse::FirstUse(QWidget* parent, const char * name, WFlags wf) :
     // np1000 vendor (add96 RE): the vendor applies the blue-storm style
     // first thing in the ctor (before the Config reads).
     Global::setDefaultBlueStormStyle();
+
+    // np1000 vendor (add97 RE, decomp 0x45dbc0 lines 106-228): first-boot
+    // turn-on picture/music defaults. Only when TurnonSetting/TYPE is still
+    // the -100 sentinel: setGroup("Setting"), PICTURE and MUSIC = qpeDir()
+    // + the GBK-encoded path (the literals are GBK "内置一.gif" and
+    // "音效一.mp3" — see the \x escapes), TYPE=1, write().
+    {
+        Config tcfg( "TurnonSetting" );
+        if ( tcfg.readNumEntry( "TYPE", -100 ) == -100 ) {
+            QTextCodec *gbk = QTextCodec::codecForName( "gbk" );
+            tcfg.setGroup( "Setting" );
+            tcfg.writeEntry( "PICTURE", QPEApplication::qpeDir() +
+                gbk->toUnicode( "data/system/turnon/picture/01\xc4\xda\xd6\xc3\xd2\xbb.gif" ) );
+            tcfg.writeEntry( "MUSIC", QPEApplication::qpeDir() +
+                gbk->toUnicode( "data/system/turnon/music/01\xd2\xf4\xd0\xa7\xd2\xbb.mp3" ) );
+            tcfg.writeEntry( "TYPE", 1 );
+            tcfg.write();
+        }
+    }
+
     ServerApplication::allowRestart = FALSE;
     // we force our height beyound the maximum (which we set anyway)
     QRect desk = qApp->desktop()->geometry();
@@ -206,6 +227,50 @@ FirstUse::FirstUse(QWidget* parent, const char * name, WFlags wf) :
     Config config("locale");
     config.setGroup( "Language");
     lang = config.readEntry( "Language", "en");
+
+    // np1000 vendor (add97 RE, decomp lines 414-696): the first-boot default
+    // writes that follow the language read. Each block is one Config object
+    // (group, key, value, write()). Note the vendor's quirks, reproduced:
+    // MONDAY is written while still in the "Time" group (no setGroup between
+    // AMPM and MONDAY), and ClockApplet/ShortOrder/LongOrder land in "Date".
+    {
+        Config qcfg( "qpe" );
+        qcfg.setGroup( "Volume" );
+        qcfg.writeEntry( "VolumePercent", 0x3c );
+        qcfg.setGroup( "Time" );
+        qcfg.writeEntry( "AMPM", 0 );
+        qcfg.writeEntry( "MONDAY", 1 );
+        qcfg.setGroup( "Date" );
+        qcfg.writeEntry( "Separator", "/" );
+        qcfg.writeEntry( "ShortOrder", 0x111 );
+        qcfg.writeEntry( "LongOrder", 0x111 );
+        qcfg.writeEntry( "ClockApplet", 0 );
+        qcfg.write();
+    }
+    {
+        Config lcfg( "locale" );
+        lcfg.setGroup( "Location" );
+        lcfg.writeEntry( "Timezone", "America/New_York" );
+        lcfg.write();
+    }
+    {
+        Config tts( "tts" );
+        tts.setGroup( "config" );
+        tts.writeEntry( "Volume", 0x4ccc );
+        tts.writeEntry( "VoiceSpeed", 5 );
+        tts.writeEntry( "VoiceTone", 0 );
+        tts.writeEntry( "Language", 1 );
+        tts.writeEntry( "Role", 0 );
+        tts.write();
+    }
+    {
+        Config apm( "apm" );
+        apm.setGroup( "Battery" );
+        apm.writeEntry( "Brightness", 0x1e );
+        apm.setGroup( "AC" );
+        apm.writeEntry( "Brightness", 0x1e );
+        apm.write();
+    }
 
     defaultFont = font();
 
