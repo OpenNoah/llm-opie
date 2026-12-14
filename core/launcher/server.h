@@ -27,8 +27,6 @@
 
 class QCopBridge;
 class QHostAddress;
-class TransferServer;
-class PackageHandler;
 class ServiceRequest;
 class TempScreenSaverMonitor;
 class AppLauncher;
@@ -87,14 +85,18 @@ private:
     void layout();
     void startTransferServer();
     void preloadApps();
-    void prepareDirectAccess();
-    void postDirectAccess();
-    QString cardInfoString();
     QString installLocationsString();
 
     QCopBridge *qcopBridge;
-    TransferServer *transferServer;
-    PackageHandler *packageHandler;
+    // np1000 vendor restructure (np1501 RE, 06-opie.md round 27z-add45): the
+    // TransferServer/PackageHandler pointer members are REMOVED — the vendor
+    // qpe has no TransferServer/PackageHandler classes (transferserver.cpp /
+    // packageslave.cpp are not compiled) and the vendor Server ctor/timerEvent
+    // member offsets prove it: qcopBridge@0x9c, QDate last_today_show@0xa0
+    // (Qt2 QDate is POLYMORPHIC — vptr + jd, 8 bytes), tid_xfer@0xa8. Keeping
+    // last_today_show (the vendor kept it: the ctor stores the QDate vtable +
+    // QDate::currentDate().jd) and dropping the two pointers reproduces the
+    // vendor layout exactly.
     QDate last_today_show;
     int tid_xfer;
     /* ### FIXME two below### */

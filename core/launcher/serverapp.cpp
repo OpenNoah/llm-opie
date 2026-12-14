@@ -25,7 +25,8 @@
 #include <opie2/odebug.h>
 #include <opie2/odevice.h>
 #include <opie2/odevice_genuineintel.h>
-#include <opie2/multiauthpassword.h>
+// np1000 vendor (add45): #include <opie2/multiauthpassword.h> removed — the
+// Security authentication calls are gone (no libopiesecurity2 link).
 
 #include <qtopia/config.h>
 #include <qtopia/power.h>
@@ -626,10 +627,14 @@ bool ServerApplication::screenLocked()
 
 void ServerApplication::login(bool at_poweron)
 {
+    // np1000 vendor (add45 RE, decomp @ 0x465fe8): the MultiauthPassword
+    // authentication is REMOVED (the vendor qpe links no libopiesecurity2 and
+    // has no Security symbols). The vendor login = loggedin check +
+    // terminateBuiltin("calibrate") + loggedin=1 + QPE/Desktop unlocked()
+    // envelope — strings byte-verified. at_poweron is unused (as in the
+    // vendor: the decompiled login never reads the parameter).
     if ( !loggedin ) {
         Global::terminateBuiltin("calibrate"); // No tr
-        int lockMode = at_poweron ? Opie::Security::IfPowerOn : Opie::Security::IfResume;
-        Opie::Security::MultiauthPassword::authenticate(lockMode);
         loggedin=1;
 #ifndef QT_NO_COP
         QCopEnvelope e( "QPE/Desktop", "unlocked()" );
@@ -683,15 +688,9 @@ void ServerApplication::togglePower()
     loggedin = 0;
     m_suspendTime = QDateTime::currentDateTime();
 
-#ifdef QWS
-    if ( Opie::Security::MultiauthPassword::needToAuthenticate ( true ) && qt_screen ) {
-        // Should use a big black window instead.
-        // But this would not show up fast enough
-        QGfx *g = qt_screen-> screenGfx ( );
-        g-> fillRect ( 0, 0, qt_screen-> width ( ), qt_screen-> height ( ));
-        delete g;
-    }
-#endif
+    // np1000 vendor (add45 RE): the MultiauthPassword::needToAuthenticate
+    // blackout block is REMOVED (no libopiesecurity2 / no Security symbols in
+    // the vendor qpe).
 
     ODevice::inst ( )-> suspend ( );
 

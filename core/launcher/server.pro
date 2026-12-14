@@ -7,29 +7,20 @@ DESTDIR		= $$(OPIEDIR)/bin
 HEADERS		+= server.h \
 	    qrr.h \
 		  serverinterface.h \
-		  launchertab.h \
 		  documentlist.h \
 		  appicons.h \
-		  taskbar.h \
                   runningappbar.h \
 		  applauncher.h \
 		  stabmon.h \
 		  inputmethods.h \
-		  systray.h \
-		  wait.h \
 		  shutdownimpl.h \
 		  launcher.h \
-		  launcherview.h \
 		  $$(OPIEDIR)/core/apps/calibrate/calibrate.h \
-		  startmenu.h \
-		  transferserver.h \
 		  qcopbridge.h \
-		  packageslave.h \
 		  irserver.h \
 		  firstuse.h \
 		  syncdialog.h \
 		  serverapp.h \
-		  qprocess.h \
 		  screensaver.h \
         $$(OPIEDIR)/noncore/settings/mediummount/mediumwidget.h \
                   mediadlg.h \
@@ -41,31 +32,21 @@ HEADERS		+= server.h \
 SOURCES		+= server.cpp \
       qrr.cpp \
 		  serverinterface.cpp \
-		  launchertab.cpp \
 		  documentlist.cpp \
 		  appicons.cpp \
-		  taskbar.cpp \
                   runningappbar.cpp \
 		  applauncher.cpp \
 		  stabmon.cpp \
 		  inputmethods.cpp \
-		  systray.cpp \
-		  wait.cpp \
 		  shutdownimpl.cpp \
 		  launcher.cpp \
-		  launcherview.cpp \
 		  $$(OPIEDIR)/core/apps/calibrate/calibrate.cpp \
-		  transferserver.cpp \
-		  packageslave.cpp \
    		  irserver.cpp \
 		  qcopbridge.cpp \
-		  startmenu.cpp \
 		  main.cpp \
 		  firstuse.cpp \
 		  syncdialog.cpp \
 		  serverapp.cpp \
-		  qprocess.cpp \
-		  qprocess_unix.cpp \
 		  screensaver.cpp \
         $$(OPIEDIR)/noncore/settings/mediummount/mediumwidget.cc \
                   mediadlg.cpp \
@@ -84,7 +65,18 @@ DEPENDPATH	+= $(OPIEDIR)/rsync
 INCLUDEPATH += $(OPIEDIR)/noncore/settings/mediummount
 DEPENDPATH  += $(OPIEDIR)/noncore/settings/mediummount
 
-LIBS        += -lqpe -lopiecore2 -lopieui2 -lopiesecurity2 -lqrsync -lfreetype -lnm -lnmturnon -lmadplayer -lpthread
+# np1000 vendor restructure (add45): the LIBS line matches the vendor qpe's
+# DT_NEEDED order EXACTLY: libqpe, libopiecore2, libnmturnon, libpthread,
+# libnmdesktopbase, libnm, librecorder, libfreetype, libmadplayer (+ the
+# mkspec/toolchain tail: qte, stdc++, m, gcc_s, c, dl). DROPPED vs the tree:
+# -lopieui2 (OWait left wait.cpp, which leaves the build), -lopiesecurity2
+# (MultiauthPassword left serverapp.cpp), -lqrsync (static, unused; the QRsync
+# rdiff cases left server.cpp — and transferserver.cpp's crypt() reference is
+# gone, so libcrypt drops out of DT_NEEDED like the vendor's). ADDED:
+# -lnmdesktopbase -lrecorder — the vendor links them (DT_NEEDED) though it
+# references no symbols from them (old-ld: every -l shared lib on the line
+# gets a DT_NEEDED entry).
+LIBS        += -lqpe -lopiecore2 -lnmturnon -lpthread -lnmdesktopbase -lnm -lrecorder -lfreetype -lmadplayer
 TARGET       = qpe
 
 ## not ready for use yet

@@ -20,14 +20,10 @@
 
 #include "server.h"
 #include "serverapp.h"
-#include "startmenu.h"
 #include "launcher.h"
-#include "transferserver.h"
 #include "qcopbridge.h"
 #include "irserver.h"
-#include "packageslave.h"
 #include "calibrate.h"
-#include "qrsync.h"
 #include "syncdialog.h"
 #include "shutdownimpl.h"
 #include "applauncher.h"
@@ -133,8 +129,6 @@ extern const char *directAccessQueueFile();
 Server::Server() :
     QWidget( 0, 0, WStyle_Tool | WStyle_Customize ),
     qcopBridge( 0 ),
-    transferServer( 0 ),
-    packageHandler( 0 ),
     syncDialog( 0 ),
     process( 0 )
 {
@@ -153,6 +147,10 @@ Server::Server() :
 
     serverGui = new Launcher;
     serverGui->createGUI();
+    // np1000 vendor: the IME GUI plugin loads at startup (the vendor Server
+    // ctor calls serverGui->createIMEGUI() — vtable[4] — right after
+    // createGUI(); RE'd from the vendor ctor @ 0x41c0bc, np1501 add45).
+    serverGui->createIMEGUI();
 
     docList = new DocumentList( serverGui );
     appLauncher = new AppLauncher(this);
@@ -164,11 +162,12 @@ Server::Server() :
     connect( storage, SIGNAL(disksChanged()), this, SLOT(storageChanged()) );
 
 
-#ifdef QPE_HAVE_DIRECT_ACCESS
+    // np1000 vendor: the QPE/Desktop channel is connected UNCONDITIONALLY
+    // (the tree had it under #ifdef QPE_HAVE_DIRECT_ACCESS; the vendor ctor
+    // creates it always — connect strings byte-verified, np1501 add45).
     QCopChannel *desktopChannel = new QCopChannel( "QPE/Desktop", this );
     connect( desktopChannel, SIGNAL(received( const QCString &, const QByteArray & )),
          this, SLOT(desktopMessage( const QCString &, const QByteArray & )) );
-#endif
 
     soundServerExited();
 
@@ -176,7 +175,6 @@ Server::Server() :
     startTransferServer();
     (void) new IrServer( this );
 
-    packageHandler = new PackageHandler( this );
     connect(qApp, SIGNAL(activate(const Opie::Core::ODeviceButton*,bool)),
             this,SLOT(activate(const Opie::Core::ODeviceButton*,bool)));
 
@@ -207,7 +205,6 @@ Server::~Server()
     serverGui->destroyGUI();
     delete docList;
     delete qcopBridge;
-    delete transferServer;
     delete serverGui;
 #if 0
     delete tsmMonitor;
@@ -330,9 +327,8 @@ void Server::systemMsg(const QCString &msg, const QByteArray &data)
     QDataStream stream( data, IO_ReadOnly );
 
     if ( msg == "securityChanged()" ) {
-    if ( transferServer )
-       transferServer->authorizeConnections();
-
+    // np1000 vendor: transferServer->authorizeConnections() removed with the
+    // TransferServer class (add45 RE).
     if ( qcopBridge )
         qcopBridge->authorizeConnections();
 #warning FIXME support TempScreenSaverMode
@@ -356,28 +352,11 @@ void Server::systemMsg(const QCString &msg, const QByteArray &data)
         stream >> dir;
         if ( !dir.isEmpty() )
             mkdir( dir );
-    } else if ( msg == "rdiffGenSig(QString,QString)" ) {
-        QString baseFile, sigFile;
-        stream >> baseFile >> sigFile;
-        QRsync::generateSignature( baseFile, sigFile );
-    } else if ( msg == "rdiffGenDiff(QString,QString,QString)" ) {
-        QString baseFile, sigFile, deltaFile;
-        stream >> baseFile >> sigFile >> deltaFile;
-        QRsync::generateDiff( baseFile, sigFile, deltaFile );
-    } else if ( msg == "rdiffApplyPatch(QString,QString)" ) {
-        QString baseFile, deltaFile;
-        stream >> baseFile >> deltaFile;
-        if ( !QFile::exists( baseFile ) ) {
-            QFile f( baseFile );
-            f.open( IO_WriteOnly );
-            f.close();
-        }
-        QRsync::applyDiff( baseFile, deltaFile );
-#ifndef QT_NO_COP
-        QCopEnvelope e( "QPE/Desktop", "patchApplied(QString)" );
-        e << baseFile;
-#endif
     } else if ( msg == "rdiffCleanup()" ) {
+        // np1000 vendor: the three QRsync delta-sync cases (rdiffGenSig /
+        // rdiffGenDiff / rdiffApplyPatch) are REMOVED — the vendor qpe links
+        // no libqrsync and its .rodata has "rdiffCleanup()" + "/tmp/rdiff"
+        // but no "rdiffGenSig..."/"patchApplied..." strings (add45 RE).
         mkdir( "/tmp/rdiff" );
         QDir dir;
         dir.setPath( "/tmp/rdiff" );
@@ -475,13 +454,8 @@ void Server::systemMsg(const QCString &msg, const QByteArray &data)
     } else if ( msg == "getAllDocLinks()" ) {
         docList->sendAllDocLinks();
     }
-#ifdef QPE_HAVE_DIRECT_ACCESS
-    else if ( msg == "prepareDirectAccess()" ) {
-    prepareDirectAccess();
-    } else if ( msg == "postDirectAccess()" ) {
-    postDirectAccess();
-    }
-#endif
+    // np1000 vendor: the prepareDirectAccess()/postDirectAccess() QCop cases
+    // are removed with the DirectAccess trio (add45 RE).
 #ifdef Q_WS_QWS
 
  else if ( msg == "setMouseProto(QString)" ) {
@@ -555,33 +529,9 @@ void Server::systemMsg(const QCString &msg, const QByteArray &data)
 #endif
 }
 
-QString Server::cardInfoString()
-{
-    storage->update();
-    const QList<FileSystem> &fs = storage->fileSystems();
-    QListIterator<FileSystem> it ( fs );
-    QString s;
-    QString homeDir = getenv("HOME");
-    QString homeFs, homeFsPath;
-    for ( ; it.current(); ++it ) {
-    int k4 = (*it)->blockSize()/256;
-    if ( (*it)->isRemovable() ) {
-        s += (*it)->name() + "=" + (*it)->path() + "/Documents " // No tr
-         + QString::number( (*it)->availBlocks() * k4/4 )
-         + "K " + (*it)->options() + ";";
-    } else if ( homeDir.contains( (*it)->path() ) &&
-          (*it)->path().length() > homeFsPath.length() ) {
-        homeFsPath = (*it)->path();
-        homeFs =
-        (*it)->name() + "=" + homeDir + "/Documents " // No tr
-        + QString::number( (*it)->availBlocks() * k4/4 )
-        + "K " + (*it)->options() + ";";
-    }
-    }
-    if ( !homeFs.isEmpty() )
-    s += homeFs;
-    return s;
-}
+// np1000 vendor (add45 RE): Server::cardInfoString() REMOVED — the vendor
+// qpe has no cardInfoString symbol (it fed the DirectAccess readyDirectAccess
+// call, which the vendor also removed; runDirectAccess is empty there).
 
 QString Server::installLocationsString()
 {
@@ -694,31 +644,21 @@ void Server::styleChange( QStyle &s )
 
 void Server::startTransferServer()
 {
-    if ( !qcopBridge ) {
-       // start qcop bridge server
-       qcopBridge = new QCopBridge( 4243 );
-       if ( qcopBridge->ok() ) {
-           // ... OK
-           connect( qcopBridge, SIGNAL(connectionClosed(const QHostAddress&)),
-               this, SLOT(syncConnectionClosed(const QHostAddress&)) );
-       } else {
-           delete qcopBridge;
-           qcopBridge = 0;
-       }
-    }
+    // np1000 vendor (add45 RE, decomp @ 0x41a114): the TransferServer block
+    // (port 4242) and the tid_xfer retry timer are REMOVED — the vendor keeps
+    // ONLY the qcop-bridge block, with an early return when it already runs.
+    if ( qcopBridge )
+        return;
 
-    if ( !transferServer ) {
-        // start transfer server
-        transferServer = new TransferServer( 4242 );
-        if ( transferServer->ok() ) {
-            // ... OK
-        } else {
-            delete transferServer;
-            transferServer = 0;
-        }
-
-        if ( !qcopBridge )
-            tid_xfer = startTimer( 2000 );
+    // start qcop bridge server
+    qcopBridge = new QCopBridge( 4243 );
+    if ( qcopBridge->ok() ) {
+        // ... OK
+        connect( qcopBridge, SIGNAL(connectionClosed(const QHostAddress&)),
+            this, SLOT(syncConnectionClosed(const QHostAddress&)) );
+    } else {
+        delete qcopBridge;
+        qcopBridge = 0;
     }
 }
 
@@ -750,9 +690,9 @@ void Server::timerEvent( QTimerEvent *e )
 
 void Server::terminateServers()
 {
-    delete transferServer;
+    // np1000 vendor (add45 RE, decomp @ 0x419f50): deletes ONLY qcopBridge
+    // (the transferServer delete is gone with the class).
     delete qcopBridge;
-    transferServer = 0;
     qcopBridge = 0;
 }
 
@@ -817,48 +757,6 @@ void Server::preloadApps()
     }
 }
 
-// This is only called if QPE_HAVE_DIRECT_ACCESS is defined
-void Server::prepareDirectAccess()
-{
-    qDebug( "Server::prepareDirectAccess()" );
-    // Put up a pretty dialog
-    syncDialog = new SyncDialog( this, tr("USB Lock") );
-    syncDialog->show();
-
-    // Prevent the PDA from acting as a PDA
-    terminateServers();
-
-    // suspend the mtab monitor
-#ifndef QT_NO_COP
-    {
-    QCopEnvelope e( "QPE/Stabmon", "suspendMonitor()" );
-    }
-#endif
-
-    // send out a flush message
-    // once flushes are done call runDirectAccess()
-    // We just count the number of apps and set a timer.
-    // Either the timer expires or the correct number of apps responds.
-    // Note: quicklauncher isn't in the runningApps list but it responds
-    //       to the flush so we start the counter at 1
-    pendingFlushes = 1;
-    directAccessRun = FALSE;
-    for ( QMap<int,QString>::ConstIterator it =
-        appLauncher->runningApplications().begin();
-      it != appLauncher->runningApplications().end();
-      ++it ) {
-    pendingFlushes++;
-    }
-#ifndef QT_NO_COP
-    QCopEnvelope e1( "QPE/System", "flush()" );
-#endif
-    QTimer::singleShot( 10000, this, SLOT(runDirectAccess()) );
-#warning FIXME support TempScreenSaverMode
-#if 0
-    QPEApplication::setTempScreenSaverMode(QPEApplication::DisableSuspend);
-#endif
-}
-
 // This is only connected if QPE_HAVE_DIRECT_ACCESS is defined
 // It fakes the presence of Qtopia Desktop
 void Server::desktopMessage( const QCString &message, const QByteArray &data )
@@ -912,62 +810,15 @@ void Server::desktopMessage( const QCString &message, const QByteArray &data )
 // This is only connected if QPE_HAVE_DIRECT_ACCESS is defined
 void Server::runDirectAccess()
 {
-#ifdef QPE_HAVE_DIRECT_ACCESS
-    // The timer must have fired after all the apps responded
-    // with flushDone(). Just ignore it.
-    if ( directAccessRun )
-    return;
-
-    directAccessRun = TRUE;
-    ::readyDirectAccess(cardInfoString(), installLocationsString());
-#endif
+    // np1000 vendor (add45 RE, decomp @ 0x41a028): EMPTY — the vendor's
+    // runDirectAccess is just `return;` (the DirectAccess machinery —
+    // readyDirectAccess/cardInfoString — is gone). The tree body is already
+    // #ifdef'd out (QPE_HAVE_DIRECT_ACCESS undefined) => identical machine
+    // code; the body is dropped to match the vendor source shape.
 }
 
-// This is only called if QPE_HAVE_DIRECT_ACCESS is defined
-void Server::postDirectAccess()
-{
-#ifdef QPE_HAVE_DIRECT_ACCESS
-    qDebug( "Server::postDirectAccess()" );
-
-    // Categories may have changed
-    QCopEnvelope e1( "QPE/System", "categoriesChanged()" );
-    // Apps need to reload their data
-    QCopEnvelope e2( "QPE/System", "reload()" );
-    // Reload DocLinks
-    docList->storageChanged();
-    // Restart the PDA server stuff
-    startTransferServer();
-
-    // restart the mtab monitor
-#ifndef QT_NO_COP
-    {
-    QCopEnvelope e( "QPE/Stabmon", "restartMonitor()" );
-    }
-#endif
-
-    // Process queued requests
-    const char *queueFile = ::directAccessQueueFile();
-    QFile *file = new QFile( queueFile );
-    if ( !file->exists() ) {
-    delete file;
-    // Get rid of the dialog
-    if ( syncDialog ) {
-        delete syncDialog;
-        syncDialog = 0;
-    }
-#warning FIXME support TempScreenSaverMode
-#if 0
-    QPEApplication::setTempScreenSaverMode(QPEApplication::Enable);
-#endif
-    } else {
-    qrr = new QueuedRequestRunner( file, syncDialog );
-    connect( qrr, SIGNAL(finished()),
-         this, SLOT(finishedQueuedRequests()) );
-    QTimer::singleShot( 100, qrr, SLOT(process()) );
-    // qrr will remove the sync dialog later
-    }
-#endif
-}
+// np1000 vendor (add45 RE): Server::postDirectAccess() REMOVED with the
+// DirectAccess trio (no vendor symbol).
 
 void Server::finishedQueuedRequests()
 {

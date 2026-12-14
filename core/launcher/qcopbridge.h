@@ -43,7 +43,7 @@ public:
     virtual ~QCopBridge();
 
     void newConnection( int socket );
-    void closeOpenConnections();
+    // np1000 vendor (add45): closeOpenConnections() removed (no vendor symbol).
     void authorizeConnections();
 
 public slots:

@@ -19,7 +19,9 @@
 **********************************************************************/
 
 #include "qcopbridge.h"
-#include "transferserver.h"
+// np1000 vendor (add45): #include "transferserver.h" removed — vestigial (no
+// TransferServer usage) and the header/class leave the build with the
+// server.pro restructure.
 
 /* OPIE */
 #include <opie2/odebug.h>
@@ -136,13 +138,8 @@ void QCopBridge::closed( QCopBridgePI *pi )
     }
 }
 
-void QCopBridge::closeOpenConnections()
-{
-    QCopBridgePI *pi;
-    for ( pi = openConnections.first(); pi != 0; pi = openConnections.next() )
-	pi->close();
-}
-
+// np1000 vendor (add45 RE): QCopBridge::closeOpenConnections() REMOVED — no
+// vendor symbol (its only caller was already commented out in serverapp.cpp).
 
 void QCopBridge::desktopMessage( const QCString &command, const QByteArray &data )
 {
@@ -260,20 +257,17 @@ QCopBridgePI::QCopBridgePI( int socket, QObject *parent, const char* name )
     peerport = peerPort();
     peeraddress = peerAddress();
 
-#ifndef INSECURE
-    if ( !SyncAuthentication::isAuthorized(peeraddress) ) {
-	state = Forbidden;
-	close();
-    } else
-#endif
+    // np1000 vendor (add45 RE, ctor @ 0x44fff0): the SyncAuthentication
+    // isAuthorized gate (#ifndef INSECURE) and the challenge/loginname/
+    // displayname intro fields are REMOVED — the vendor qpe has no
+    // SyncAuthentication symbols. The vendor intro is exactly
+    // "220 Qtopia " + QPE_VERSION ("1.2.0") + ";" (strings byte-verified),
+    // state Connected(0) -> send -> Wait_USER(1).
     {
 	state = Connected;
 	connect( this, SIGNAL( readyRead() ), SLOT( read() ) );
 	QString intro="220 Qtopia ";
-	intro += QPE_VERSION; intro += ";";
-	intro += "challenge="; intro += SyncAuthentication::serverId(); intro += ";"; // No tr
-	intro += "loginname="; intro += SyncAuthentication::loginName(); intro += ";";
-	intro += "displayname="; intro += SyncAuthentication::ownerName(); intro += ";";
+	intro += QPE_VERSION; intro += ";"; // No tr
 	send( intro );
 	state = Wait_USER;
     }
@@ -293,10 +287,9 @@ QCopBridgePI::~QCopBridgePI()
 
 bool QCopBridgePI::verifyAuthorised()
 {
-    if ( !SyncAuthentication::isAuthorized(peerAddress()) ) {
-	state = Forbidden;
-	return FALSE;
-    }
+    // np1000 vendor (add45 RE, decomp @ 0044eea0): ALWAYS TRUE — the
+    // SyncAuthentication::isAuthorized check is gone (no SyncAuthentication
+    // symbols in the vendor qpe).
     return TRUE;
 }
 
@@ -374,10 +367,11 @@ void QCopBridgePI::process( const QString& message )
     // waiting for user name
     if ( Wait_USER == state ) {
 
-	if ( cmd != "USER" || msg.count() < 2 || !SyncAuthentication::checkUser( arg ) ) {
-	    send( "530 Please login with USER and PASS" ); // No tr
-	    return;
-	}
+	// np1000 vendor (add45 RE, process @ 00451a40): the USER command check
+	// + SyncAuthentication::checkUser + the "530 Please login..." response
+	// are REMOVED — any message advances to Wait_PASS (the vendor has no
+	// "USER"/"PASS"/"530..." strings; "331 User name ok, need password" +
+	// "230 User logged in, proceed" survive byte-exact).
 	send( "331 User name ok, need password" ); // No tr
 	state = Wait_PASS;
 	return;
@@ -386,10 +380,6 @@ void QCopBridgePI::process( const QString& message )
     // waiting for password
     if ( Wait_PASS == state ) {
 
-	if ( cmd != "PASS" || !SyncAuthentication::checkPassword( arg ) ) {
-	    send( "530 Please login with USER and PASS" ); // No tr
-	    return;
-	}
 	send( "230 User logged in, proceed" ); // No tr
 	state = Ready;
 	if ( sendSync ) {
