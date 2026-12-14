@@ -17,16 +17,20 @@
  **   (idx 101, the applicationAdded forward). A QWidget-only declaration
  **   reproduces the PRIMARY vtable (setStatusIcon lands at 102), so qpe's
  **   primary-vtable calls are correct.
- ** - MI (RE-FINE): the vendor ctor stores a SECONDARY vptr at this[36] (a
- **   2nd base subobject @36; the secondary vtable holds QPaintDevice-ish
- **   virtuals — cmd/fontMet/fontInf + scanLine/bytesPerLine/graphicsContext/
- **   metric thunks — + NMDesktopBase dtor thunks). The 2nd base's identity is
- **   UNRESOLVED (only QWidget's ctor is imported → it has an inline/empty
- **   ctor). This header declares NMDesktopBase : QWidget only. That shifts
- **   clickStatusIcon (106 here vs 118 vendor) but NOT setStatusIcon/
- **   applicationAdded (both < the MI thunks). Byte-exact MI needs the 2nd base.
- ** - clickStatusIcon sits at vendor idx 118 (AFTER the MI thunks 108-116);
- **   with QWidget-only it lands at 106. RE-FINE with the MI.
+ ** - MI @36 RESOLVED: Qt 2.3.10 `class QWidget : public QObject, public
+ **   QPaintDevice` (qwidget.h:61) — QWidget is MI, so EVERY QWidget-derived
+ **   class has QObject@0 (vptr@0) + QPaintDevice@36 (vptr@36, offset-to-top
+ **   -36). The vendor ctor's SECONDARY vptr at this[36] IS QPaintDevice (the
+ **   secondary vtable's cmd/fontMet/fontInf/scanLine/bytesPerLine/
+ **   graphicsContext/metric thunks are QPaintDevice's virtual set). This header
+ **   declares NMDesktopBase : QWidget, which reproduces the QPaintDevice
+ **   secondary @36 automatically — the MI is NOT a vendor wall.
+ ** - clickStatusIcon: qpe reaches it via a QCop/moc connect (createGUI:
+ **   connect(desktop, SIGNAL(clickStatusIcon(int,int)), ...)), NOT a vtable
+ **   call — so its vtable index is functionally irrelevant (the connect matches
+ **   libnmdesktopbase's runtime meta-object). The first four own-virtuals
+ **   (newView/applicationAdded/setStatusIcon/setTask @100-103) are what qpe
+ **   calls by vtable offset; those are confirmed correct (setStatusIcon@102).
  ** - AppLnk: libnmdesktopbase mangles it as global `AppLnk` (RK6AppLnk) —
  **   CONFIRMED: the tree's AppLnk is the GLOBAL class in <qtopia/applnk.h>
  **   (not Opie::Core::), so the signatures match directly.
