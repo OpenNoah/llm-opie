@@ -42,9 +42,15 @@
 // np1000 vendor (add51): NMQUSBMsgBox (the usbChange dialog #1) — complete
 // type for the apmTimeout/powerChange gate casts.
 #include "nmqusbmsgbox.h"
+// np1000 vendor (add53): usbChange needs ChargeWidget + AppLauncher::me().
+#include "chargewidget.h"
+#include "applauncher.h"
 #include <opie2/oprocess.h>
 #include <qtextcodec.h>
 #include <stdio.h>
+// np1000 vendor (add53): mntent (deviceMounted) + strcmp/strstr.
+#include <mntent.h>
+#include <string.h>
 using namespace Opie::Core;
 
 /* QT */
@@ -564,6 +570,301 @@ void ServerApplication::reloadNp1000_light()
     if ( dim < 0 )      cfg.writeEntry( "Dim", 600 );
     if ( lightOff < 0 ) cfg.writeEntry( "LightOff", 150 );
     cfg.write();
+}
+
+/**********************************************************************
+** np1000 vendor reconstruction (np1501 RE, 06-opie round 27z-add53):
+**
+** usbChange — the np1000 USB cable/mode handler (CABLE-ADD/REMOVE,
+** POWER-ADD/REMOVE). Decoded from the vendor decompilation @0x46a494
+** (509 lines) + raw disassembly; every script/string below is the
+** vendor's EXACT bytes (verified). Three vendor static helpers live in
+** the same vendor serverapp.cpp region (all local functions — no dynsym):
+**
+**   sysScript @0x46253C (right after ServerApplication::shutdown):
+**     printf("#%s#\n", cmd); system(cmd);  — the debug+execute wrapper
+**     every script goes through.
+**   deviceMounted @0x469010: setmntent("/proc/mounts","r") + getmntent
+**     loop; matches QFile::decodeName(QCString(ent->mnt_fsname)).left(11)
+**     .contains(dev, TRUE). NOTE: left(11) truncates "/dev/mmcblk0"
+**     (12 chars) so that probe NEVER matches — a vendor bug, reproduced
+**     exactly. The vendor leaks the mount table on a hit (no endmntent
+**     before `return 1`); we close on every path.
+**   np1300_mount_check @0x4671D8: parses /proc/mounts (sscanf format
+**     " %s %s %s %s %d %d" — six conversions required) and for every
+**     /dev/loop0..8 mount runs sysScript("umount <mnt>;losetup -d
+**     /dev/loopN") — loop mounts block the USB mass-storage export, so
+**     this runs after entering U-disk mode.
+**
+** Flow (msg.upper() — five separate upper() calls in the vendor):
+**   CABLE-ADD: gate on ChargeWidget->testWState(4); kill flash if
+**     AppLauncher::me()->isRunning("flash"); mount probes + udc probe;
+**     kill -23 script; then the GBK 您想进入U盘模式? NMMessageDialog
+**     (Button0=是/Button1=否, IconInformation) with the screensaver
+**     backlight off (m_screensaver->setBacklight(-1)). exec()==0
+**     (confirmed): flag=1 + kill -25 script + m_usbMsgBox=0. exec()!=0:
+**     flag=0 + mmcwp RW/RO -> ro option + kill -9/umount/modprobe
+**     g_file_storage script + NMQUSBMsgBox(0,"",TRUE,0x1003) + exec +
+**     np1300_mount_check().
+**   CABLE-REMOVE (flag==0): ChargeWidget->reject(); udc/mmcwp probes +
+**     the (DEAD — computed, never used) ro-option string;
+**     Np1000_mmc_fat_check() disk; rmmod g_file_storage + mount/remount
+**     scripts; delete m_usbDlg1.
+**   POWER-ADD: nothing (the vendor branch is EMPTY). POWER-REMOVE:
+**     ChargeWidget->reject() + delete m_usbDlg1.
+**   Tail (every message): CABLE-REMOVE again — reject() + close any
+**     lingering m_usbMsgBox (testWState(4)) + flag=0.
+**
+** The flag @0x6c (m_np1000Slot6c) is a BYTE (sb/lbu) the vendor ctor
+** does NOT initialize — reproduced. CHECK_PTR fires at the vendor's
+** serverapp.cpp line 1503 (0x5df).
+**********************************************************************/
+
+// np1000 vendor (add53): the debug+execute wrapper @0x46253C.
+static void sysScript( const char *cmd )
+{
+    printf( "#%s#\n", cmd );
+    system( cmd );
+}
+
+// np1000 vendor (add53): deviceMounted @0x469010 — see the section header
+// (the left(11) truncation bug is reproduced; the vendor's hit-path mount-
+// table leak is fixed here).
+static bool deviceMounted( const char *dev )
+{
+    FILE *f = setmntent( "/proc/mounts", "r" );
+    if ( !f )
+        return false;
+    struct mntent *ent;
+    while ( ( ent = getmntent( f ) ) != 0 ) {
+        QString fs = QFile::decodeName( QCString( ent->mnt_fsname ) );
+        if ( fs.left( 11 ).contains( dev, TRUE ) ) {
+            endmntent( f );
+            return true;
+        }
+    }
+    endmntent( f );
+    return false;
+}
+
+// np1000 vendor (add53): np1300_mount_check @0x4671D8 — see the section
+// header. Buffers/formats verbatim (the 3rd %s targets the vendor's
+// zero-initialized 12-byte slot region; `mnt` is NOT zeroed by the vendor).
+static void np1300_mount_check()
+{
+    printf( "#######%s#######\n", "void np1300_mount_check()" );
+    char line[250] = "";     // vendor memset(acStack_22a, 0, 250)
+    char opts[100] = "";     // vendor memset(acStack_28e, 0, 100)
+    char dev[30] = "";       // vendor memset(acStack_2ca, 0, 30)
+    char mnt[30];            // vendor acStack_2ac (not zeroed)
+    char type[12] = "";      // vendor: the zeroed local_2d4/2d0/2cc region
+    int d1 = 0, d2 = 0;      // vendor: the zeroed local_2e0/local_2dc
+    FILE *f = fopen( "/proc/mounts", "r" );
+    if ( !f )
+        return;
+    while ( fgets( line, 250, f ) ) {
+        if ( sscanf( line, " %s %s %s %s %d %d",
+                     dev, mnt, type, opts, &d1, &d2 ) != 6 )
+            continue;
+        QString cmd;
+        if      ( !strcmp( dev, "/dev/loop0" ) )
+            cmd = QString( "umount %1;losetup -d /dev/loop0" ).arg( mnt, 0 );
+        else if ( !strcmp( dev, "/dev/loop1" ) )
+            cmd = QString( "umount %1;losetup -d /dev/loop1" ).arg( mnt, 0 );
+        else if ( !strcmp( dev, "/dev/loop2" ) )
+            cmd = QString( "umount %1;losetup -d /dev/loop2" ).arg( mnt, 0 );
+        else if ( !strcmp( dev, "/dev/loop3" ) )
+            cmd = QString( "umount %1;losetup -d /dev/loop3" ).arg( mnt, 0 );
+        else if ( !strcmp( dev, "/dev/loop4" ) )
+            cmd = QString( "umount %1;losetup -d /dev/loop4" ).arg( mnt, 0 );
+        else if ( !strcmp( dev, "/dev/loop5" ) )
+            cmd = QString( "umount %1;losetup -d /dev/loop5" ).arg( mnt, 0 );
+        else if ( !strcmp( dev, "/dev/loop6" ) )
+            cmd = QString( "umount %1;losetup -d /dev/loop6" ).arg( mnt, 0 );
+        else if ( !strcmp( dev, "/dev/loop7" ) )
+            cmd = QString( "umount %1;losetup -d /dev/loop7" ).arg( mnt, 0 );
+        else if ( !strcmp( dev, "/dev/loop8" ) )
+            cmd = QString( "umount %1;losetup -d /dev/loop8" ).arg( mnt, 0 );
+        else
+            continue;
+        sysScript( cmd.latin1() );
+    }
+    fclose( f );
+}
+
+void ServerApplication::usbChange( const QString &msg )
+{
+    // Vendor @0x46a494: the banner prints the raw message + the vendor's
+    // own signature (their debug style — same as showBattery/etc.).
+    printf( "#####%s####%s#######\n", msg.ascii(),
+            "void ServerApplication::usbChange(const QString&)" );
+
+    QString cmd = " ";    // vendor local_84 — the script accumulator
+
+    if ( msg.upper() != "CABLE-ADD" ) {
+        // ---------- CABLE-REMOVE / POWER-* ----------
+        if ( msg.upper() == "CABLE-REMOVE" && m_np1000Slot6c == 0 ) {
+            ChargeWidget::instance()->reject();
+
+            char udcBuf[30];              // vendor acStack_78
+            FILE *f = fopen( "/proc/jz/mmc", "r" );
+            if ( f ) { fscanf( f, "%s", udcBuf ); fclose( f ); }
+
+            // The vendor builds a read-only option string here but NEVER
+            // uses it downstream in this branch (dead code — reproduced).
+            QString roOpt = " ";          // vendor local_80
+            char wpBuf[34];               // vendor acStack_5a
+            f = fopen( "/proc/jz/mmcwp", "r" );
+            if ( !f ) {
+                roOpt = "  ";
+            } else {
+                fscanf( f, "%s", wpBuf );
+                fclose( f );
+                if ( strstr( wpBuf, "RW" ) )
+                    roOpt = "  ";
+                else if ( strstr( wpBuf, "RO" ) )
+                    roOpt = " -r ";
+            }
+
+            QString disk = Global::Np1000_mmc_fat_check();
+
+            if ( !strstr( udcBuf, "INSERT" ) ) {
+                sysScript( "rmmod g_file_storage; \t\t\t   rmmod jz4740_udc " );
+                if ( !deviceMounted( "/dev/ssfdc1" ) )
+                    sysScript( " mount -t vfat -o codepage=936,iocharset=cp936 /dev/ssfdc1 /mnt/UsrDisk " );
+                else
+                    sysScript( " mount -o remount /mnt/UsrDisk  " );
+            } else {
+                sysScript( "rmmod g_file_storage; \t\t\t   rmmod jz4740_udc  " );
+                if ( !deviceMounted( "/dev/mmcblk0" ) ) {
+                    if ( disk != "" ) {
+                        QString s = QString::fromLatin1(
+                            " mount -t vfat -o codepage=936,iocharset=cp936 ", -1 );
+                        s += disk;
+                        QString s2 = s;
+                        s2 += QString::fromLatin1( " /mnt/mmc ", -1 );
+                        sysScript( s2.latin1() );
+                    }
+                } else {
+                    sysScript( " mount -o remount /mnt/mmc  " );
+                }
+                if ( !deviceMounted( "/dev/ssfdc1" ) )
+                    sysScript( " mount -t vfat -o codepage=936,iocharset=cp936 /dev/ssfdc1 /mnt/UsrDisk " );
+                else
+                    sysScript( " mount -o remount /mnt/UsrDisk  " );
+            }
+            if ( m_usbDlg1 ) { delete m_usbDlg1; m_usbDlg1 = 0; }
+        }
+        else if ( msg.upper() == "POWER-ADD" ) {
+            // The vendor branch is EMPTY — nothing happens.
+        }
+        else if ( msg.upper() == "POWER-REMOVE" ) {
+            ChargeWidget::instance()->reject();
+            if ( m_usbDlg1 ) { delete m_usbDlg1; m_usbDlg1 = 0; }
+        }
+    }
+    else {
+        // ---------- CABLE-ADD ----------
+        // Gate: skip everything while the ChargeWidget dialog is visible
+        // (widget_state bit 2 — the apmTimeout/powerChange pattern).
+        if ( ChargeWidget::instance()->testWState( 4 ) )
+            return;
+
+        if ( AppLauncher::me()->isRunning( "flash" ) )
+            sysScript( " killall flash " );
+
+        bool ssfdc1  = deviceMounted( "/dev/ssfdc1" );
+        bool mmcblk0 = deviceMounted( "/dev/mmcblk0" );
+
+        char udcBuf[34];              // vendor acStack_5a
+        FILE *f = fopen( "/proc/jz/mmc", "r" );
+        if ( f ) { fscanf( f, "%s", udcBuf ); fclose( f ); }
+
+        if ( ssfdc1 )
+            cmd = "kill -23   `fuser  -m /mnt/UsrDisk`; ";
+        cmd += " killall -23  nflash  flash dc dv  sfcplayer gbcplayer nesplayer driller bomberclone mame;";
+        if ( strstr( udcBuf, "INSERT" ) && mmcblk0 )
+            cmd += " kill -23  `fuser -m /mnt/mmc` ";
+        sysScript( cmd.latin1() );
+
+        if ( m_usbMsgBox ) { delete m_usbMsgBox; m_usbMsgBox = 0; }
+        m_usbMsgBox = new NMMessageDialog( qApp->activeWindow(), TRUE, "", 0x1003 );
+        CHECK_PTR( m_usbMsgBox );    // vendor serverapp.cpp line 1503 (0x5df)
+        m_usbMsgBox->setText( gbkMessage(
+            "\xc4\xfa\xcf\xeb\xbd\xf8\xc8\xeb\x55\xc5\xcc\xc4\xa3\xca\xbd\x3f" ) );
+        m_usbMsgBox->setButton( NMMessageDialog::Button0,
+                                gbkMessage( "\xca\xc7" ), 0, 0 );   // 是
+        m_usbMsgBox->setButton( NMMessageDialog::Button1,
+                                gbkMessage( "\xb7\xf1" ), 0, 0 );   // 否
+        m_usbMsgBox->setIcon( NMMessageDialog::IconInformation );
+        m_screensaver->setBacklight( -1 );
+
+        if ( m_usbMsgBox->exec() == 0 ) {
+            // ----- U-disk mode CONFIRMED -----
+            m_np1000Slot6c = 1;
+            delete m_usbMsgBox;     // the vendor does NOT null it here
+            cmd = " ";
+            if ( ssfdc1 )
+                cmd += "kill -25  `fuser -m /mnt/UsrDisk` ; ";
+            cmd += " killall  -25  nflash flash dv dc  sfcplayer gbcplayer nesplayer driller bomberclone mame; ";
+            if ( strstr( udcBuf, "INSERT" ) && mmcblk0 )
+                cmd += " kill -25 `fuser  -m /mnt/mmc` ";
+            sysScript( cmd.latin1() );
+            m_usbMsgBox = 0;
+        }
+        else {
+            // ----- declined / closed -----
+            m_np1000Slot6c = 0;
+            bool mmcblk0b = deviceMounted( "/dev/mmcblk0" );  // vendor re-checks
+            QString roOpt = " ";
+            char wpBuf[30];           // vendor acStack_78
+            f = fopen( "/proc/jz/mmcwp", "r" );
+            if ( !f ) {
+                roOpt = " ro=0,0 ";
+            } else {
+                fscanf( f, "%s", wpBuf );
+                fclose( f );
+                if ( strstr( wpBuf, "RW" ) )
+                    roOpt = " ro=0,0 ";
+                else if ( strstr( wpBuf, "RO" ) )
+                    roOpt = " ro=0,1 ";
+            }
+            char udcBuf2[34];         // vendor re-reads /proc/jz/mmc
+            f = fopen( "/proc/jz/mmc", "r" );
+            if ( f ) { fscanf( f, "%s", udcBuf2 ); fclose( f ); }
+            cmd = " ";
+            if ( !strstr( udcBuf2, "INSERT" ) || !mmcblk0b ) {
+                if ( ssfdc1 )
+                    cmd += "kill -9 `fuser -m  /mnt/UsrDisk ` ; ";
+                cmd += " killall -9  nflash dc dv  sfcplayer  gbcplayer nesplayer  driller  bomberclone mame;  \t\t\t   umount -f /mnt/UsrDisk; \t\t\t   modprobe jz4740_udc udc_debug=0; \t\t\t   modprobe g_file_storage file=/dev/ssfdc1 ";
+            } else {
+                cmd += " kill -9 `fuser  -m /mnt/mmc `; ";
+                if ( ssfdc1 )
+                    cmd += " kill -9 `fuser  -m /mnt/UsrDisk`; ";
+                QString big = QString::fromLatin1(
+                    "killall -9  nflash dc dv  sfcplayer gbcplayer nesplayer driller  bomberclone  mame;  \t\t\t   umount -f /mnt/mmc;  \t\t\t   umount -f /mnt/UsrDisk;  \t\t\t   modprobe jz4740_udc udc_debug=0;  \t\t\t   modprobe g_file_storage file=/dev/ssfdc1,/dev/mmcblk0 ", -1 );
+                big += roOpt;
+                cmd += big;
+            }
+            sysScript( cmd.latin1() );
+            if ( !m_usbDlg1 ) {
+                m_usbDlg1 = new Opie::Ui::NMQUSBMsgBox( 0, "", TRUE, 0x1003 );
+                m_usbDlg1->exec();
+                np1300_mount_check();
+            }
+        }
+    }
+
+    // Tail (every message): CABLE-REMOVE closes a lingering USB dialog.
+    // (The vendor's CABLE-ADD gate jumps past this — but the check is a
+    // no-op for CABLE-ADD messages anyway.)
+    if ( msg.upper() == "CABLE-REMOVE" ) {
+        ChargeWidget::instance()->reject();
+        if ( m_usbMsgBox && m_usbMsgBox->testWState( 4 ) ) {
+            m_usbMsgBox->close();
+            m_np1000Slot6c = 0;
+        }
+    }
 }
 
 /* np1000 "listen model" = battery power-save mode. ON: backlight off

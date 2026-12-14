@@ -62,6 +62,13 @@ const int AppLauncher::RAISE_TIMEOUT_MS = 5000;
 
 static AppLauncher* appLauncherPtr;
 
+// np1000 vendor (add53): me() @0x432b68 — the singleton accessor
+// (vendor reads the BSS global at g+0x38b0 = appLauncherPtr).
+AppLauncher *AppLauncher::me()
+{
+    return appLauncherPtr;
+}
+
 const int appStopEventID = 1290;
 
 class AppStoppedEvent : public QCustomEvent

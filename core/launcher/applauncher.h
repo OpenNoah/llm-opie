@@ -39,6 +39,12 @@ public:
     ~AppLauncher();
 
     bool isRunning(const QString &app);
+    // np1000 vendor (np1501 RE, 06-opie round 27z-add53): the singleton
+    // accessor — vendor AppLauncher::me() @0x432b68 = `return *(g+0x38b0)`
+    // = the file-static appLauncherPtr (set in the ctor @0x433d88/0x4341ec,
+    // cleared in the dtors). ServerApplication::usbChange uses
+    // AppLauncher::me()->isRunning("flash").
+    static AppLauncher *me();
     const QMap<int,QString> &runningApplications() { return runningApps; }
 
     static const int RAISE_TIMEOUT_MS;

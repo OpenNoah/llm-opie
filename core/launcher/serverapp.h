@@ -154,6 +154,11 @@ protected slots:
     void clearSafeMode();
     void togglePower();
     void toggleLight();
+    // np1000 vendor (np1501 RE, 06-opie round 27z-add53): the USB
+    // cable/mode handler — vendor T @0x46a494 (CABLE-ADD/REMOVE +
+    // POWER-ADD/REMOVE; called from systemMessage). powerChange (@0x469270)
+    // follows in a later increment.
+    void usbChange( const QString &msg );
 
 private:
     static ServerApplication *me ();
@@ -161,7 +166,11 @@ private:
     // np1000 vendor layout (np1501 RE, 06-opie round 27z-add50): the vendor
     // ServerApplication member map is: 0x64/0x68 = the two NMQUSBMsgBox
     // dialogs (ctor nulls BOTH — raw-disasm verified; usbChange creates/
-    // deletes them), 0x6c = a dead 4-byte slot (no method touches it), then
+    // deletes them), 0x6c = the usbChange flag (RE-FINE add53: NOT dead —
+    // a BYTE member, sb/lbu accesses: 1 = the NMMessageDialog exec()==0
+    // (U-disk-mode confirmed) path, 0 = the exec()!=0 path or after the
+    // CABLE-REMOVE close; the CABLE-REMOVE umount/rmmod scripts run only
+    // while it is 0 — the vendor ctor does NOT initialize it), then
     // kf@0x70, m_ps@0x74, m_ps_last@0x78, m_screensaver@0x7c, m_apm_timer@
     // 0x80, m_suspendTime@0x84 (QDateTime = 12B: QDate vptr+jd + QTime),
     // m_powerVeryLow@0x90, m_powerCritical@0x94, m_currentPowerLevel@0x98,
@@ -172,7 +181,8 @@ private:
     // compiled for the moc symbols; DesktopPowerAlerter is dead code).
     Opie::Ui::NMQUSBMsgBox *m_usbDlg1;   // @0x64 — usbChange dialog #1 (NMQUSBMsgBox)
     NMMessageDialog *m_usbMsgBox;        // @0x68 — usbChange dialog #2 (libnm NMMessageDialog)
-    void *m_np1000Slot6c;                // @0x6c — dead slot in the vendor
+    char m_np1000Slot6c;                 // @0x6c — usbChange flag (BYTE: sb/lbu;
+                                         //         1 = U-disk mode confirmed — see above)
     KeyFilter *kf;
 
 

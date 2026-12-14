@@ -78,6 +78,13 @@ protected:
 private:
     static ChargeWidget *self;    // vendor B @0x4d3950
 
+    // np1000 vendor (add53): ServerApplication::usbChange/powerChange call
+    // QDialog::reject() (PROTECTED) on the instance via the vtable
+    // (vtable[102]) — friendship grants the access without adding any
+    // symbol (the vendor's source had equivalent access; the codegen is
+    // the plain virtual call either way).
+    friend class ServerApplication;
+
     // vendor layout (sizeof == 0xd0 == 208, verified via operator_new):
     int         m_np1000Reserved; // @0xa8 — 4 bytes the vendor never touches
     int         m_state;          // @0xac — charge state 0-4 (icon selector;
