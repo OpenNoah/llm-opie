@@ -35,7 +35,8 @@ HEADERS		+= server.h \
                   mediadlg.h \
 		  nmqshutdown.h \
 		  nmqpoweroff.h \
-		  batterystatus.h
+		  batterystatus.h \
+		  batterymeter.h
 
 SOURCES		+= server.cpp \
       qrr.cpp \
@@ -70,7 +71,8 @@ SOURCES		+= server.cpp \
                   mediadlg.cpp \
 		  nmqshutdown.cpp \
 		  nmqpoweroff.cpp \
-		  batterystatus.cpp
+		  batterystatus.cpp \
+		  batterymeter.cpp
 
 
 INCLUDEPATH += $(OPIEDIR)/core/apps/calibrate
