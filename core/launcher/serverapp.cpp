@@ -282,7 +282,9 @@ bool KeyFilter::checkButtonAction(bool db, int keycode,  int press, int autoRepe
     return FALSE;
 }
 
-enum MemState { MemUnknown, MemVeryLow, MemLow, MemNormal } memstate=MemUnknown;
+// np1000 vendor (add45c): the MemState enum + memstate static are removed
+// with ServerApplication::checkMemory() (no vendor symbol; QPE_HAVE_MEMALERTER
+// was never defined anyway).
 
 #if defined(QPE_HAVE_MEMALERTER)
 QPE_MEMALERTER_IMPL
@@ -399,7 +401,10 @@ ServerApplication::~ServerApplication()
 
 void ServerApplication::apmTimeout()
 {
-    serverApp-> checkMemory( ); // in case no events are generated
+    // np1000 vendor (add45c): the checkMemory() call is removed with the
+    // method. (The vendor's apmTimeout is a REWRITE — a battery-warning state
+    // machine — deferred to the ServerApplication front; the tree body stays
+    // the original minus the call.)
     *m_ps_last = *m_ps;
     *m_ps = PowerStatusManager::readStatus();
 
@@ -742,7 +747,9 @@ bool ServerApplication::eventFilter( QObject *o, QEvent *e) {
 #ifdef Q_WS_QWS
 bool ServerApplication::qwsEventFilter( QWSEvent *e )
 {
-    checkMemory();
+    // np1000 vendor (add45c): the checkMemory() call is removed with the
+    // method (the vendor qwsEventFilter == the tree's minus this line —
+    // Mouse/Key/base-call verified against the decomp @ 0x4644ec).
 
     if ( e->type == QWSEvent::Mouse ) {
         QWSMouseEvent *me = (QWSMouseEvent *)e;
@@ -884,51 +891,11 @@ void ServerApplication::rereadVolumes()
 }
 
 
-void ServerApplication::checkMemory()
-{
-#if defined(QPE_HAVE_MEMALERTER)
-    static bool ignoreNormal=TRUE;
-    static bool existingMessage=FALSE;
-
-    if(existingMessage)
-    return; // don't show a second message while still on first
-
-    existingMessage = TRUE;
-    switch ( memstate ) {
-    case MemUnknown:
-        break;
-    case MemLow:
-        memstate = MemUnknown;
-        if ( !recoverMemory() ) {
-        QMessageBox::warning( 0 , tr("Memory Status"),
-            tr("Memory Low\nPlease save data.") );
-        ignoreNormal = FALSE;
-        }
-        break;
-    case MemNormal:
-        memstate = MemUnknown;
-        if ( !ignoreNormal ) {
-        ignoreNormal = TRUE;
-        QMessageBox::information ( 0 , tr("Memory Status"),
-            "Memory OK" );
-        }
-        break;
-    case MemVeryLow:
-        memstate = MemUnknown;
-        QMessageBox::critical( 0 , tr("Memory Status"),
-        tr("Critical Memory Shortage\n"
-        "Please end this application\n"
-        "immediately.") );
-        recoverMemory();
-    }
-    existingMessage = FALSE;
-#endif
-}
-
-bool ServerApplication::recoverMemory()
-{
-    return FALSE;
-}
+// np1000 vendor (add45c): ServerApplication::checkMemory() + recoverMemory()
+// REMOVED — no vendor symbols (the memory-alert machinery was QPE_HAVE_MEMALERTER
+// guarded and never compiled; the vendor dropped it entirely). isStarting()
+// removed too (no vendor symbol; the ms_is_starting STATIC stays — the vendor
+// keeps it as D @0x4d1f21 and exec() still sets it).
 
 void ServerApplication::keyClick(int , bool press, bool )
 {
@@ -951,11 +918,6 @@ void ServerApplication::soundAlarm() {
 ServerApplication *ServerApplication::me ( )
 {
     return static_cast<ServerApplication*>( qApp );
-}
-
-bool ServerApplication::isStarting()
-{
-    return ms_is_starting;
 }
 
 int ServerApplication::exec()
