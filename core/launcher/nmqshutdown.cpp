@@ -81,13 +81,18 @@ NMQShutDown::~NMQShutDown()
 
 void NMQShutDown::hide()
 {
-    // vendor hide @0x474bb0: QCopEnvelope("QPE/System","NP1000_shutdown(int)")
-    // + QTimer::stop().
-    QCopEnvelope e( "QPE/System", "NP1000_shutdown(int)" );
-    // RE-FINE: the int argument (countdown? reason?) — verify vs disasm.
-    e << m_countdown;
-    if ( m_timer )
+    // np1000 vendor (add102 RE, decomp @0x474bb0): the timer is stopped when
+    // active (inline QTimer::isActive, id >= 0 — unguarded member deref), and
+    // the NP1000_shutdown(int) QCop message is sent ONLY on the expiry path:
+    // if m_done is set it is cleared and the message carries the constant 1
+    // (not the countdown). Then QWidget::hide().
+    if ( m_timer->isActive() )
         m_timer->stop();
+    if ( m_done ) {
+        m_done = 0;
+        QCopEnvelope e( "QPE/System", "NP1000_shutdown(int)" );
+        e << 1;
+    }
     QWidget::hide();
 }
 
