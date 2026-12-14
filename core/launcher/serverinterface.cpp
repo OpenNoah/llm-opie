@@ -54,11 +54,19 @@ LayoutManager::LayoutManager()
 
 void LayoutManager::addDocked( QWidget *w, ServerInterface::DockArea placement )
 {
-    Item *i = new Item;
-    i->w = w;
-    i->p = placement;
-    w->installEventFilter( this );
-    docked.append(i);
+    // np1000 vendor (add73 RE, @0x4249b4, 28B vs upstream 160B): the
+    // vendor's addDocked is JUST a tail call to layout() — the whole body
+    // is [lw t9,[0x4d3700]; jr t9] with (this, w, placement) passed
+    // through unchanged, and the .got slot is prefilled with layout()'s
+    // own address (0x424908 — internal functions get direct prefills,
+    // externals get .MIPS.stubs addresses; desktop()'s slot @0x4d24c8 →
+    // 0x488e30 stub, setMaxWindowRect's @0x4d3198 → 0x487c00 stub). The
+    // upstream Item allocation + installEventFilter + docked.append are
+    // GONE — the np1000 launcher never docks widgets, which also makes
+    // eventFilter's Destroy/Hide/Show paths inert (findWidget → 0) while
+    // keeping the same 0x134 codegen, and layout()'s removed loop (see
+    // below) moot. Tree-verified: the tree's addDocked already ends in
+    // the same [lw t9,[layout slot]; jr t9] tail — same mechanism.
     layout();
 }
 
@@ -97,38 +105,21 @@ bool LayoutManager::eventFilter( QObject *object, QEvent *event )
 
 void LayoutManager::layout()
 {
+    // np1000 vendor (add73 RE, decompiled @0x424908, 172B vs upstream
+    // 692B): the vendor REMOVES the entire docked-item loop — the np1000
+    // launcher has no docked panels, and the 172B codegen (prologue saves
+    // ra/s0/gp only, no QListIterator ctor, no loop body) leaves just the
+    // desktop-rect copy + mapToDevice + setMaxWindowRect tail. The
+    // qApp->desktop()->geometry() part is IDENTICAL codegen to upstream:
+    // desktop() is STATIC (qapplication.h:122) and geometry() is INLINE
+    // (qwidget.h:676) returning the cached QRect& at QWidget offset 0x4C —
+    // hence the four raw field reads (+0x4C/+0x50/+0x54/+0x58) with no
+    // vtable call. The tail matches the QT_VERSION < 0x030000 branch:
+    // qt_screen->width()/height() are the inline w@0x41C/h@0x424 members,
+    // mapToDevice is QScreen vtable slot 27 (0x6c/4, the
+    // QRect-const&-overload per qgfx_qws.h), and the returned 16B QRect
+    // (sret buffer) is passed straight to QWSServer::setMaxWindowRect.
     QRect mwr( qApp->desktop()->geometry() );
-    QListIterator<Item> it( docked );
-    Item *item;
-    for ( ; (item = it.current()); ++it ) {
-	QWidget *w = item->w;
-	if ( !w->isVisible() )
-	    continue;
-
-        QSize sh = w->sizeHint();
-	switch ( item->p ) {
-	    case ServerInterface::Top:
-                w->setGeometry( mwr.left(), mwr.top(),
-                                mwr.width(), sh.height() );
-		mwr.setTop( w->geometry().bottom() + 1 );
-		break;
-	    case ServerInterface::Bottom:
-                w->setGeometry( mwr.left(), mwr.bottom() - sh.height(),
-                                mwr.width(), sh.height() );
-		mwr.setBottom( w->geometry().top() - 1 );
-		break;
-	    case ServerInterface::Left:
-                w->setGeometry( mwr.left(), mwr.top(),
-                                sh.width(), mwr.height() );
-		mwr.setLeft( w->geometry().right() + 1 );
-		break;
-	    case ServerInterface::Right:
-                w->setGeometry( mwr.right() - sh.width(), mwr.top(),
-                                sh.width(), mwr.height() );
-		mwr.setRight( w->geometry().left() - 1 );
-		break;
-	}
-    }
 
 #ifdef Q_WS_QWS
 # if QT_VERSION < 0x030000
