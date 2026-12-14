@@ -15,15 +15,24 @@
 class QTimer;
 class QLabel;
 
-class NMQShutDown : QWidget
+// add58: PUBLIC inheritance — the tree had `: QWidget` (class-default
+// PRIVATE) from the 27y reconstruction; it never surfaced because
+// nothing ever constructed NMQShutDown. The vendor's save()/restore()
+// call QWidget members on NMQShutDown* from outside (showFullScreen,
+// the widget_state gate) — impossible under private inheritance.
+class NMQShutDown : public QWidget
 {
     Q_OBJECT
 public:
     NMQShutDown( QWidget *parent = 0, const char *name = 0, uint flags = 0 );
     virtual ~NMQShutDown();
 
-    // vendor override: emits QCop QPE/System NP1000_shutdown(int) + stops timer
-    void hide();
+    // vendor override: emits QCop QPE/System NP1000_shutdown(int) + stops
+    // timer. VIRTUAL in the vendor (add58): its vtable (@0x4d1508) holds
+    // NMQShutDown::hide (0x474bb0) in slot 40 as a statically-filled
+    // entry — no reloc = local symbol = override (slot 39 = QWidget::show
+    // via reloc). OpieScreenSaver::restore calls it through vtable[40].
+    virtual void hide();
 
 protected:
     // vendor: intercepts QEvent types 2..7 (MouseButtonPress..KeyRelease)
@@ -33,14 +42,18 @@ private slots:
     void timeout();
 
 private:
-    QPixmap m_pixmap;      // auto_turnoff.png smoothScaled(320,240)
-    int     m_countdown;   // countdown value (vendor member @ offset 160)
-    QTimer *m_timer;       // countdown timer
-    QLabel *m_label;       // countdown-HTML display (vendor member @ offset 168;
+    // Vendor layout (add58, CONFIRMED): sizeof = 172 = the operator_new
+    // (0xac) in OpieScreenSaver::save — QWidget base 156 + FOUR members:
+    //   m_timer@156 (the expiry path's "p[36]" test = QTimer::id, id@+36),
+    //   m_countdown@160, m_done@164, m_label@168.
+    // NO pixmap member — the ctor's image is a dead temporary (the
+    // vendor ctor has no setBackgroundPixmap; verified scan of
+    // 0x475300-0x475d00).
+    QTimer *m_timer;       // countdown timer (vendor @156)
+    int     m_countdown;   // countdown value (vendor @160)
+    char    m_done;        // expiry flag (vendor @164)
+    QLabel *m_label;       // countdown-HTML display (vendor @168;
                            //   timeout sets it via virtual vtable+452 = setText)
-    char    m_done;        // expiry flag (vendor member @ offset 164)
-    // RE-FINE: vendor member @ offset 156 (pointer; expiry path tests p[36])
-    //   + the ctor tail (0x4753e8+) that creates m_label/m_timer/m_done.
 };
 
 #endif // NMQ_SHUTDOWN_H

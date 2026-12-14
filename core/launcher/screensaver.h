@@ -6,6 +6,9 @@
 
 #include <qpe/power.h>
 
+// np1000 vendor (add58): the auto-powerdown dialog member @0x68
+class NMQShutDown;
+
 class OpieScreenSaver : public QObject, public QWSScreenSaver
 {
 public:
@@ -69,6 +72,13 @@ private:
 	bool m_on_ac;
 	
 	int m_level;
+
+	// np1000 vendor (add58): the auto-powerdown dialog — vendor @0x68
+	// (save()'s level==1 tail creates it, restore() hides+deletes it,
+	// save()'s level==1 head deletes a previous pass). sizeof layout:
+	// m_level@0x64 is the last upstream member, so this lands @0x68
+	// exactly as the vendor's.
+	NMQShutDown *m_np1000ShutDown;
 };
 
 #endif

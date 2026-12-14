@@ -19,13 +19,17 @@
 #include <qpe/resource.h>
 
 NMQShutDown::NMQShutDown( QWidget *parent, const char *name, uint flags )
-    : QWidget( parent, name, flags ), m_countdown( 0 ), m_timer( 0 ),
-      m_label( 0 ), m_done( 0 )
+    : QWidget( parent, name, flags ), m_timer( 0 ), m_countdown( 0 ),
+      m_done( 0 ), m_label( 0 )
 {
     // vendor ctor order: installEventFilter FIRST (0x475354), then image load.
     installEventFilter( this );
     QImage img = Resource::loadImage( "np1000/systemsettings/auto_turnoff.png" );
-    m_pixmap.convertFromImage( img.smoothScale( 320, 240 ), 0 );
+    // vendor: the image is loaded + scaled + converted but DISCARDED —
+    // the vendor's NMQShutDown has NO pixmap member (sizeof 172) and no
+    // setBackgroundPixmap in the ctor (verified scan 0x475300-0x475d00).
+    QPixmap pixmap;
+    pixmap.convertFromImage( img.smoothScale( 320, 240 ), 0 );
     // ctor tail (0x475440+): QLabel child (m_label@168) + QTimer + countdown.
     m_label = new QLabel( this, 0, 0 );        // vendor new QLabel(this) @0x47545c
     m_label->setTextFormat( Qt::RichText );    // vendor setTextFormat @0x4754f4

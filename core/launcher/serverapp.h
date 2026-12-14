@@ -212,6 +212,10 @@ private:
 
 
     friend class KeyFilter;
+    // np1000 vendor (add58): OpieScreenSaver::save()'s usb-dialog gates
+    // read m_usbMsgBox/m_usbDlg1 through qApp (this==qApp) — the vendor's
+    // screensaver TU had this access (its codegen reads the members raw).
+    friend class OpieScreenSaver;
 };
 
 
