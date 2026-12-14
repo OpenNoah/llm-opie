@@ -40,15 +40,21 @@ NMQUSBMsgBox::~NMQUSBMsgBox()
 
 void NMQUSBMsgBox::show()
 {
-    // np1000 vendor (show @ 0x475ed8): center on the desktop, then show.
-    // The vendor reads the raw crect fields (x@0x4c, w@0x54 / y@0x50,
-    // h@0x58): move((desk.w - desk.x + 1)/2 - (this.w - this.x + 1)/2, ...)
-    // per axis; move() is virtual (qwidget.h:350) so the vendor's vtable[47]
-    // call is our move().
-    QRect dg = qApp->desktop()->geometry();
-    QRect rg = geometry();
-    move( (dg.width() - dg.x() + 1) / 2 - (rg.width() - rg.x() + 1) / 2,
-          (dg.height() - dg.y() + 1) / 2 - (rg.height() - rg.y() + 1) / 2 );
+    // np1000 vendor (show @ 0x475ed8, add83 RE — the earlier transcription
+    // was WRONG): center on the desktop, then show:
+    // move( desktop.width()/2 - this->width()/2, desktop.height()/2 -
+    // this->height()/2 ). The vendor calls qApp->desktop() TWICE (once per
+    // axis — NO QRect local: the x-axis reads [dg+0x4C]/[dg+0x54] = x1/x2,
+    // the y-axis [dg+0x50]/[dg+0x58] = y1/y2 — the inline width()/
+    // height() = x2-x1+1 (qwidget.h:691/qrect.h:233) on the cached crect;
+    // the this-side fields come from s1 = this+0x4C, captured in the FIRST
+    // desktop() call's DELAY SLOT (a0 was still `this` — static desktop()
+    // needs no a0). width()/2 is the SIGNED division — gcc's srl-31+addu+
+    // sra dance. The old "(w - x + 1)/2" transcription misread x2-x1 as
+    // width-x (wrong for non-origin geometries). move() = vtable slot 47
+    // (0xbc, preloaded); QWidget::show() is the tail call (jr t9).
+    move( qApp->desktop()->width() / 2 - width() / 2,
+          qApp->desktop()->height() / 2 - height() / 2 );
     QWidget::show();
 }
 
