@@ -1498,14 +1498,51 @@ bool ServerApplication::eventFilter( QObject *o, QEvent *e) {
          e->type() != QEvent::KeyRelease )
         return QPEApplication::eventFilter( o, e );
 
+    // np1000 vendor (add74 RE, decompiled @0x464708, 504B vs upstream
+    // 216B): the upstream kf->checkButtonAction() direct call is GONE —
+    // the vendor routes FUNCTION KEY events through the deviceButton
+    // QCop pipeline instead. Keys Key_F1..Key_F20 (0x1030-0x1043) and
+    // Key_F32 (0x104f) are SWALLOWED (return true for both press and
+    // release); on KeyPress the vendor re-broadcasts them as
+    // deviceButton(int,int,int) << k << 1 << 0 on QPE/Desktop — the same
+    // message the libqpe QWS key path sends (qpeapplication.cpp:1187/
+    // 1219: keycode, is_press, is_auto_repeat). The receivers are
+    // Server::desktopMessage's deviceButton handler (server.cpp:851,
+    // increment X) and ServerApplication::launcherMessage
+    // (serverapp.cpp:1376 — which feeds kf->checkButtonAction, so the
+    // button-action machinery still sees the keys, via the QCop
+    // loopback). The release broadcast is deliberately absent — the
+    // (1, 0) = is_press/is_auto_repeat pair is hardcoded for presses.
+    // Branch shape verified against the raw codegen: k==F32 (beq 0x104f)
+    // short-circuits to the type check first, then slti k,0x1030 → base,
+    // then slti k,0x1044 (the k>F20 test) → broadcast/swallow, else
+    // base. The vendor re-reads [e+0x10] (lhu a1,16(s4)) for the <<
+    // argument — the source re-evaluates ke->key() at the call (the
+    // upstream QKeyEvent *ke line kept), NOT a local int k: a first
+    // attempt with `int k = ke->key()` gave 496B (-8B) because gcc 4.1.2
+    // (a) kept k live in s4 across the ctor calls (no argument reload)
+    // and (b) folded `k<F1 || k>F20` into the sub+sliu range-test idiom
+    // (addiu k,-0x1030; sltiu k,20). The repeated ke->key() calls defeat
+    // both: two separate slti comparisons (the vendor's idiom) + the
+    // argument reload → 504B EXACT, instruction-multiset identical
+    // (only block order/polarity + link-time string-base constants
+    // differ). The base call is QPEApplication::eventFilter (GOT slot
+    // 0x4d270c). The QCopEnvelope block is the upstream sender pattern
+    // verbatim (QCopEnvelope(QCString const&, QCString const&) ctor +
+    // three QDataStream::operator<<(int) @0x4d2c30 + the SENDING dtor
+    // @0x4d2090); the two QCString temporaries ("QPE/Desktop" @0x489814,
+    // "deviceButton(int,int,int)" @0x4898B0) die via QGArray::~QGArray
+    // @0x4d24a0 after the ctor.
     QKeyEvent *ke = static_cast<QKeyEvent*>( e );
-    if ( kf->checkButtonAction( true, ke->key(),
-                                e->type() == QEvent::KeyPress,
-                                ke-> isAutoRepeat() ))
-        return true;
+    if ( ke->key() != Qt::Key_F32 &&
+         ( ke->key() < Qt::Key_F1 || ke->key() > Qt::Key_F20 ) )
+        return QPEApplication::eventFilter( o, e );
 
-    return QPEApplication::eventFilter( o, e );
-
+    if ( e->type() == QEvent::KeyPress ) {
+        QCopEnvelope e2( "QPE/Desktop", "deviceButton(int,int,int)" );
+        e2 << ke->key() << 1 << 0;
+    }
+    return true;
 }
 
 #ifdef Q_WS_QWS
