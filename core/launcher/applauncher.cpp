@@ -529,6 +529,17 @@ bool AppLauncher::executeBuiltin(const QString &c, const QString &document)
     Global::Command* builtin = OGlobal::builtinCommands();
     QGuardedPtr<QWidget> *running = OGlobal::builtinRunning();
 
+    // np1000 vendor (add92 RE, executeBuiltin @0x433384, 0x648 vs the
+    // tree's 0x5f8): the vendor calls Global::terminateBuiltin("calibrate")
+    // UNCONDITIONALLY at the top — after the two accessors, before the
+    // builtin loop (decomp: QString("calibrate") @0x... + terminateBuiltin
+    // + ~QString, the +3 calls / +80 bytes the tree lacked). The string
+    // "calibrate" is the vendor's -0x675c rodata literal. Global::
+    // terminateBuiltin (global.h:67, imported U in qpe; OGlobal has no
+    // terminateBuiltin) — the same call server.cpp:248 + serverapp.cpp:
+    // 1408 make.
+    Global::terminateBuiltin("calibrate"); // No tr
+
     // Attempt to execute the app using a builtin class for the app
     if (builtin) {
 	for (int i = 0; builtin[i].file; i++) {
