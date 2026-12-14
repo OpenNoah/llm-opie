@@ -119,8 +119,12 @@ void initEnvironment()
     int t = ODevice::inst()->rotation();
     odebug << "ODevice reports transformation to be " << t << oendl;
     
-    QString env( getenv("QWS_DISPLAY") );
-    if ( env.isEmpty() )
+    // np1000 vendor (add104 RE, initEnvironment): the test is on the getenv()
+    // pointer being NULL (the QString's data pointer, [3]==0 in the decomp) —
+    // a QWS_DISPLAY that is set to "" counts as already set and is kept.
+    const char *qwsEnvPtr = getenv("QWS_DISPLAY");
+    QString env( qwsEnvPtr ? qwsEnvPtr : "" );
+    if ( qwsEnvPtr == 0 )
     {
             int rot = ODevice::inst()->rotation() * 90;
             QString qws_display = QString("Transformed:Rot%1:0").arg(rot);
