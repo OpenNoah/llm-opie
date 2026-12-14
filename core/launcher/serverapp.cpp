@@ -1333,7 +1333,13 @@ void ServerApplication::systemMessage( const QCString& msg,
     else if ( msg == "setListenModel(int)" ) {
         int m;
         stream >> m;
-        setListenModel( m == 1 );
+        // np1000 vendor (add102 RE, systemMessage @0x46bb8c): two call sites —
+        // m == 1 -> setListenModel(true), else -> setListenModel(false) —
+        // rather than one call with the comparison as the argument.
+        if ( m == 1 )
+            setListenModel( true );
+        else
+            setListenModel( false );
     }
     else if ( msg == "test()" ) {
         // the vendor's test dialog: a HEAP QMessageBox that is never
