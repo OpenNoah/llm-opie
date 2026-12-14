@@ -640,41 +640,44 @@ bool OpieScreenSaver::save( int level )
  */
 void OpieScreenSaver::setIntervals ( int dim, int lightoff, int suspend )
 {
+    // np1000 vendor (add59 RE, vendor @0x46ff14): the vendor REWROTE
+    // setIntervals:
+    //   - FLAT writes to m_enable_dim/lightoff/suspend + m_onlylcdoff
+    //     (0x2c-0x2f) — NO AC-variant writes at all (m_enable_*_ac /
+    //     m_onlylcdoff_ac stay false from the ctor forever);
+    //   - config defaults are flat 600/150/0 (upstream: AC-dependent
+    //     60:30 / 120:20 / 0:60);
+    //   - the intervals array is {lightoff, dim} SWAPPED and 0-
+    //     terminated at v[2] — the suspend term is GONE — and the call
+    //     is the 2-ARG overload with eventBlockLevel 0 (upstream:
+    //     1-arg = -1). The callee scans the 0-terminated list
+    //     (qwindowsystem_qws.cpp:3283: while (*t++) n++ ... memcpy).
     Config config ( "apm" );
     config. setGroup ( m_on_ac ? "AC" : "Battery" );
 
-    int v[ 4 ];
     if ( dim < 0 )
-        dim = config. readNumEntry ( "Dim", m_on_ac ? 60 : 30 );
+        dim = config. readNumEntry ( "Dim", 600 );
     if ( lightoff < 0 )
-        lightoff = config. readNumEntry ( "LightOff", m_on_ac ? 120 : 20 );
+        lightoff = config. readNumEntry ( "LightOff", 150 );
     if ( suspend < 0 )
-        suspend = config. readNumEntry ( "Suspend", m_on_ac ? 0 : 60 );
+        suspend = config. readNumEntry ( "Suspend", 0 );
 
-    if ( m_on_ac ) {
-        m_enable_dim_ac = ( dim > 0 );
-        m_enable_lightoff_ac = ( lightoff > 0 );
-        m_enable_suspend_ac = ( suspend > 0 );
-        m_onlylcdoff_ac = config.readBoolEntry ( "LcdOffOnly", false );
-    }
-    else {
-        m_enable_dim = ( dim > 0 );
-        m_enable_lightoff = ( lightoff > 0 );
-        m_enable_suspend = ( suspend > 0 );
-        m_onlylcdoff = config.readBoolEntry ( "LcdOffOnly", false );
-    }
+    m_enable_dim = ( dim > 0 );
+    m_enable_lightoff = ( lightoff > 0 );
+    m_enable_suspend = ( suspend > 0 );
+    m_onlylcdoff = config.readBoolEntry ( "LcdOffOnly", false );
 
     //odebug << "screen saver intervals: " << dim << " " << lightoff << " " << suspend << "" << oendl;
 
-    v [ 0 ] = QMAX( 1000 * dim, 100 );
-    v [ 1 ] = QMAX( 1000 * lightoff, 100 );
-    v [ 2 ] = QMAX( 1000 * suspend, 100 );
-    v [ 3 ] = 0;
+    int v[ 3 ];
+    v [ 0 ] = QMAX( 1000 * lightoff, 100 );
+    v [ 1 ] = QMAX( 1000 * dim, 100 );
+    v [ 2 ] = 0;
 
-    if ( !dim && !lightoff && !suspend )
+    if ( !dim && !lightoff )
         QWSServer::setScreenSaverInterval( 0 );
     else
-        QWSServer::setScreenSaverIntervals( v );
+        QWSServer::setScreenSaverIntervals( v, 0 );
 }
 
 
