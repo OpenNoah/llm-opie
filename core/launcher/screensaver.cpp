@@ -141,210 +141,109 @@ bool OpieScreenSaver::save( int level )
         // sets it on a hit; the innermost assigns isRunning directly —
         // the compiler's boolean-identity fold of the same if/else).
         AppLauncher* al = AppLauncher::me();
-        bool anyRunning = false;
-        if ( !al->isRunning( "cinema" ) ) {
-            if ( !al->isRunning( "recorder" ) ) {
-                if ( !al->isRunning( "nflash" ) ) {
-                    if ( !al->isRunning( "flash" ) ) {
-                        if ( !al->isRunning( "NEClassical" ) ) {
-                            if ( !al->isRunning( "Studysync_Word" ) ) {
-                                if ( !al->isRunning( "Studysync_Assist" ) ) {
-                                    if ( !al->isRunning( "Studysync_Text" ) ) {
-                                        if ( !al->isRunning( "Studysync_Integ" ) ) {
-                                            if ( !al->isRunning( "Studysync_Other" ) ) {
-                                                if ( !al->isRunning( "Examaid_Eng" ) ) {
-                                                    if ( !al->isRunning( "Examaid_Chi" ) ) {
-                                                        if ( !al->isRunning( "Examaid_Math" ) ) {
-                                                            if ( !al->isRunning( "Examaid_Phy" ) ) {
-                                                                if ( !al->isRunning( "Examaid_Chy" ) ) {
-                                                                    if ( !al->isRunning( "Examaid_Pol" ) ) {
-                                                                        if ( !al->isRunning( "Examaid_Bio" ) ) {
-                                                                            if ( !al->isRunning( "Examaid_His" ) ) {
-                                                                                if ( !al->isRunning( "Examaid_Geo" ) ) {
-                                                                                    if ( !al->isRunning( "Examaid_Other" ) ) {
-                                                                                        if ( !al->isRunning( "Videoteach_Eng" ) ) {
-                                                                                            if ( !al->isRunning( "Videoteach_Chi" ) ) {
-                                                                                                if ( !al->isRunning( "Videoteach_Math" ) ) {
-                                                                                                    if ( !al->isRunning( "Videoteach_Phy" ) ) {
-                                                                                                        if ( !al->isRunning( "Videoteach_Chy" ) ) {
-                                                                                                            if ( !al->isRunning( "Videoteach_Pol" ) ) {
-                                                                                                                if ( !al->isRunning( "Videoteach_Bio" ) ) {
-                                                                                                                    if ( !al->isRunning( "Videoteach_His" ) ) {
-                                                                                                                        if ( !al->isRunning( "Videoteach_Geo" ) ) {
-                                                                                                                            if ( !al->isRunning( "Videoteach_Other" ) ) {
-                                                                                                                                if ( !al->isRunning( "Testroom_Eng" ) ) {
-                                                                                                                                    if ( !al->isRunning( "Testroom_Chi" ) ) {
-                                                                                                                                        if ( !al->isRunning( "Testroom_Math" ) ) {
-                                                                                                                                            if ( !al->isRunning( "Testroom_Phy" ) ) {
-                                                                                                                                                if ( !al->isRunning( "Testroom_Chy" ) ) {
-                                                                                                                                                    if ( !al->isRunning( "Testroom_Pol" ) ) {
-                                                                                                                                                        if ( !al->isRunning( "Testroom_Bio" ) ) {
-                                                                                                                                                            if ( !al->isRunning( "Testroom_His" ) ) {
-                                                                                                                                                                if ( !al->isRunning( "Testroom_Geo" ) ) {
-                                                                                                                                                                    if ( !al->isRunning( "Testroom_Other" ) ) {
-                                                                                                                                                                        if ( !al->isRunning( "tshow" ) ) {
-                                                                                                                                                                            if ( !al->isRunning( "seehear" ) ) {
-                                                                                                                                                                                if ( !al->isRunning( "conversation" ) ) {
-                                                                                                                                                                                    if ( !al->isRunning( "vainteract" ) ) {
-                                                                                                                                                                                        if ( !al->isRunning( "neplayer" ) ) {
-                                                                                                                                                                                            if ( !al->isRunning( "ebook" ) ) {
-                                                                                                                                                                                                if ( !al->isRunning( "dc" ) ) {
-                                                                                                                                                                                                    if ( !al->isRunning( "dv" ) ) {
-                                                                                                                                                                                                        if ( !al->isRunning( "rmanager" ) ) {
-                                                                                                                                                                                                            if ( !al->isRunning( "engspirit" ) ) {
-                                                                                                                                                                                                                anyRunning = false;
-                                                                                                                                                                                                            }
-                                                                                                                                                                                                            else
-                                                                                                                                                                                                                anyRunning = true;
-                                                                                                                                                                                                        }
-                                                                                                                                                                                                        else
-                                                                                                                                                                                                            anyRunning = true;
-                                                                                                                                                                                                    }
-                                                                                                                                                                                                    else
-                                                                                                                                                                                                        anyRunning = true;
-                                                                                                                                                                                                }
-                                                                                                                                                                                                else
-                                                                                                                                                                                                    anyRunning = true;
-                                                                                                                                                                                            }
-                                                                                                                                                                                            else
-                                                                                                                                                                                                anyRunning = true;
-                                                                                                                                                                                        }
-                                                                                                                                                                                        else
-                                                                                                                                                                                            anyRunning = true;
-                                                                                                                                                                                    }
-                                                                                                                                                                                    else
-                                                                                                                                                                                        anyRunning = true;
-                                                                                                                                                                                }
-                                                                                                                                                                                else
-                                                                                                                                                                                    anyRunning = true;
-                                                                                                                                                                            }
-                                                                                                                                                                            else
-                                                                                                                                                                                anyRunning = true;
-                                                                                                                                                                        }
-                                                                                                                                                                        else
-                                                                                                                                                                            anyRunning = true;
-                                                                                                                                                                    }
-                                                                                                                                                                    else
-                                                                                                                                                                        anyRunning = true;
-                                                                                                                                                                }
-                                                                                                                                                                else
-                                                                                                                                                                    anyRunning = true;
-                                                                                                                                                            }
-                                                                                                                                                            else
-                                                                                                                                                                anyRunning = true;
-                                                                                                                                                        }
-                                                                                                                                                        else
-                                                                                                                                                            anyRunning = true;
-                                                                                                                                                    }
-                                                                                                                                                    else
-                                                                                                                                                        anyRunning = true;
-                                                                                                                                                }
-                                                                                                                                                else
-                                                                                                                                                    anyRunning = true;
-                                                                                                                                            }
-                                                                                                                                            else
-                                                                                                                                                anyRunning = true;
-                                                                                                                                        }
-                                                                                                                                        else
-                                                                                                                                            anyRunning = true;
-                                                                                                                                    }
-                                                                                                                                    else
-                                                                                                                                        anyRunning = true;
-                                                                                                                                }
-                                                                                                                                else
-                                                                                                                                    anyRunning = true;
-                                                                                                                            }
-                                                                                                                            else
-                                                                                                                                anyRunning = true;
-                                                                                                                        }
-                                                                                                                        else
-                                                                                                                            anyRunning = true;
-                                                                                                                    }
-                                                                                                                    else
-                                                                                                                        anyRunning = true;
-                                                                                                                }
-                                                                                                                else
-                                                                                                                    anyRunning = true;
-                                                                                                            }
-                                                                                                            else
-                                                                                                                anyRunning = true;
-                                                                                                        }
-                                                                                                        else
-                                                                                                            anyRunning = true;
-                                                                                                    }
-                                                                                                    else
-                                                                                                        anyRunning = true;
-                                                                                                }
-                                                                                                else
-                                                                                                    anyRunning = true;
-                                                                                            }
-                                                                                            else
-                                                                                                anyRunning = true;
-                                                                                        }
-                                                                                        else
-                                                                                            anyRunning = true;
-                                                                                    }
-                                                                                    else
-                                                                                        anyRunning = true;
-                                                                                }
-                                                                                else
-                                                                                    anyRunning = true;
-                                                                            }
-                                                                            else
-                                                                                anyRunning = true;
-                                                                        }
-                                                                        else
-                                                                            anyRunning = true;
-                                                                    }
-                                                                    else
-                                                                        anyRunning = true;
-                                                                }
-                                                                else
-                                                                    anyRunning = true;
-                                                            }
-                                                            else
-                                                                anyRunning = true;
-                                                        }
-                                                        else
-                                                            anyRunning = true;
-                                                    }
-                                                    else
-                                                        anyRunning = true;
-                                                }
-                                                else
-                                                    anyRunning = true;
-                                            }
-                                            else
-                                                anyRunning = true;
-                                        }
-                                        else
-                                            anyRunning = true;
-                                    }
-                                    else
-                                        anyRunning = true;
-                                }
-                                else
-                                    anyRunning = true;
-                            }
-                            else
-                                anyRunning = true;
-                        }
-                        else
-                            anyRunning = true;
-                    }
-                    else
-                        anyRunning = true;
-                }
-                else
-                    anyRunning = true;
-            }
-            else
-                anyRunning = true;
-        }
-        else
-            anyRunning = true;
-
-        if ( anyRunning )
+        // vendor (add99 RE): flat early returns — each hit returns TRUE at
+        // once (the vendor stores the flag and returns it); a miss falls
+        // through to the next check. The nested anyRunning chain was the
+        // same logic with the continuation nested inside each level.
+        if ( al->isRunning( "cinema" ) )
+            return true;
+        if ( al->isRunning( "recorder" ) )
+            return true;
+        if ( al->isRunning( "nflash" ) )
+            return true;
+        if ( al->isRunning( "flash" ) )
+            return true;
+        if ( al->isRunning( "NEClassical" ) )
+            return true;
+        if ( al->isRunning( "Studysync_Word" ) )
+            return true;
+        if ( al->isRunning( "Studysync_Assist" ) )
+            return true;
+        if ( al->isRunning( "Studysync_Text" ) )
+            return true;
+        if ( al->isRunning( "Studysync_Integ" ) )
+            return true;
+        if ( al->isRunning( "Studysync_Other" ) )
+            return true;
+        if ( al->isRunning( "Examaid_Eng" ) )
+            return true;
+        if ( al->isRunning( "Examaid_Chi" ) )
+            return true;
+        if ( al->isRunning( "Examaid_Math" ) )
+            return true;
+        if ( al->isRunning( "Examaid_Phy" ) )
+            return true;
+        if ( al->isRunning( "Examaid_Chy" ) )
+            return true;
+        if ( al->isRunning( "Examaid_Pol" ) )
+            return true;
+        if ( al->isRunning( "Examaid_Bio" ) )
+            return true;
+        if ( al->isRunning( "Examaid_His" ) )
+            return true;
+        if ( al->isRunning( "Examaid_Geo" ) )
+            return true;
+        if ( al->isRunning( "Examaid_Other" ) )
+            return true;
+        if ( al->isRunning( "Videoteach_Eng" ) )
+            return true;
+        if ( al->isRunning( "Videoteach_Chi" ) )
+            return true;
+        if ( al->isRunning( "Videoteach_Math" ) )
+            return true;
+        if ( al->isRunning( "Videoteach_Phy" ) )
+            return true;
+        if ( al->isRunning( "Videoteach_Chy" ) )
+            return true;
+        if ( al->isRunning( "Videoteach_Pol" ) )
+            return true;
+        if ( al->isRunning( "Videoteach_Bio" ) )
+            return true;
+        if ( al->isRunning( "Videoteach_His" ) )
+            return true;
+        if ( al->isRunning( "Videoteach_Geo" ) )
+            return true;
+        if ( al->isRunning( "Videoteach_Other" ) )
+            return true;
+        if ( al->isRunning( "Testroom_Eng" ) )
+            return true;
+        if ( al->isRunning( "Testroom_Chi" ) )
+            return true;
+        if ( al->isRunning( "Testroom_Math" ) )
+            return true;
+        if ( al->isRunning( "Testroom_Phy" ) )
+            return true;
+        if ( al->isRunning( "Testroom_Chy" ) )
+            return true;
+        if ( al->isRunning( "Testroom_Pol" ) )
+            return true;
+        if ( al->isRunning( "Testroom_Bio" ) )
+            return true;
+        if ( al->isRunning( "Testroom_His" ) )
+            return true;
+        if ( al->isRunning( "Testroom_Geo" ) )
+            return true;
+        if ( al->isRunning( "Testroom_Other" ) )
+            return true;
+        if ( al->isRunning( "tshow" ) )
+            return true;
+        if ( al->isRunning( "seehear" ) )
+            return true;
+        if ( al->isRunning( "conversation" ) )
+            return true;
+        if ( al->isRunning( "vainteract" ) )
+            return true;
+        if ( al->isRunning( "neplayer" ) )
+            return true;
+        if ( al->isRunning( "ebook" ) )
+            return true;
+        if ( al->isRunning( "dc" ) )
+            return true;
+        if ( al->isRunning( "dv" ) )
+            return true;
+        if ( al->isRunning( "rmanager" ) )
+            return true;
+        if ( al->isRunning( "engspirit" ) )
             return true;
 
         // the usb-dialog gates — qApp IS the ServerApplication
@@ -397,210 +296,109 @@ bool OpieScreenSaver::save( int level )
         // semantics; reproduced exactly.
         if ( m_enable_lightoff ) {
             AppLauncher* al = AppLauncher::me();
-            bool anyRunning = false;
-            if ( !al->isRunning( "cinema" ) ) {
-                if ( !al->isRunning( "NEClassical" ) ) {
-                    if ( !al->isRunning( "Studysync_Word" ) ) {
-                        if ( !al->isRunning( "Studysync_Assist" ) ) {
-                            if ( !al->isRunning( "Studysync_Text" ) ) {
-                                if ( !al->isRunning( "Studysync_Integ" ) ) {
-                                    if ( !al->isRunning( "Studysync_Other" ) ) {
-                                        if ( !al->isRunning( "Examaid_Eng" ) ) {
-                                            if ( !al->isRunning( "Examaid_Chi" ) ) {
-                                                if ( !al->isRunning( "Examaid_Math" ) ) {
-                                                    if ( !al->isRunning( "Examaid_Phy" ) ) {
-                                                        if ( !al->isRunning( "Examaid_Chy" ) ) {
-                                                            if ( !al->isRunning( "Examaid_Pol" ) ) {
-                                                                if ( !al->isRunning( "Examaid_Bio" ) ) {
-                                                                    if ( !al->isRunning( "Examaid_His" ) ) {
-                                                                        if ( !al->isRunning( "Examaid_Geo" ) ) {
-                                                                            if ( !al->isRunning( "Examaid_Other" ) ) {
-                                                                                if ( !al->isRunning( "Videoteach_Eng" ) ) {
-                                                                                    if ( !al->isRunning( "Videoteach_Chi" ) ) {
-                                                                                        if ( !al->isRunning( "Videoteach_Math" ) ) {
-                                                                                            if ( !al->isRunning( "Videoteach_Phy" ) ) {
-                                                                                                if ( !al->isRunning( "Videoteach_Chy" ) ) {
-                                                                                                    if ( !al->isRunning( "Videoteach_Pol" ) ) {
-                                                                                                        if ( !al->isRunning( "Videoteach_Bio" ) ) {
-                                                                                                            if ( !al->isRunning( "Videoteach_His" ) ) {
-                                                                                                                if ( !al->isRunning( "Videoteach_Geo" ) ) {
-                                                                                                                    if ( !al->isRunning( "Videoteach_Other" ) ) {
-                                                                                                                        if ( !al->isRunning( "Testroom_Eng" ) ) {
-                                                                                                                            if ( !al->isRunning( "Testroom_Chi" ) ) {
-                                                                                                                                if ( !al->isRunning( "Testroom_Math" ) ) {
-                                                                                                                                    if ( !al->isRunning( "Testroom_Phy" ) ) {
-                                                                                                                                        if ( !al->isRunning( "Testroom_Chy" ) ) {
-                                                                                                                                            if ( !al->isRunning( "Testroom_Pol" ) ) {
-                                                                                                                                                if ( !al->isRunning( "Testroom_Bio" ) ) {
-                                                                                                                                                    if ( !al->isRunning( "Testroom_His" ) ) {
-                                                                                                                                                        if ( !al->isRunning( "Testroom_Geo" ) ) {
-                                                                                                                                                            if ( !al->isRunning( "Testroom_Other" ) ) {
-                                                                                                                                                                if ( !al->isRunning( "vainteract" ) ) {
-                                                                                                                                                                    if ( !al->isRunning( "nflash" ) ) {
-                                                                                                                                                                        if ( !al->isRunning( "flash" ) ) {
-                                                                                                                                                                            if ( !al->isRunning( "neplayer" ) ) {
-                                                                                                                                                                                if ( !al->isRunning( "tshow" ) ) {
-                                                                                                                                                                                    if ( !al->isRunning( "seehear" ) ) {
-                                                                                                                                                                                        if ( !al->isRunning( "conversation" ) ) {
-                                                                                                                                                                                            if ( !al->isRunning( "recorder" ) ) {
-                                                                                                                                                                                                if ( !al->isRunning( "ebook" ) ) {
-                                                                                                                                                                                                    if ( !al->isRunning( "photo" ) ) {
-                                                                                                                                                                                                        if ( !al->isRunning( "dc" ) ) {
-                                                                                                                                                                                                            if ( !al->isRunning( "dv" ) ) {
-                                                                                                                                                                                                                if ( !al->isRunning( "engspirit" ) ) {
-                                                                                                                                                                                                                    anyRunning = false;
-                                                                                                                                                                                                                }
-                                                                                                                                                                                                                else
-                                                                                                                                                                                                                    anyRunning = true;
-                                                                                                                                                                                                            }
-                                                                                                                                                                                                            else
-                                                                                                                                                                                                                anyRunning = true;
-                                                                                                                                                                                                        }
-                                                                                                                                                                                                        else
-                                                                                                                                                                                                            anyRunning = true;
-                                                                                                                                                                                                    }
-                                                                                                                                                                                                    else
-                                                                                                                                                                                                        anyRunning = true;
-                                                                                                                                                                                                }
-                                                                                                                                                                                                else
-                                                                                                                                                                                                    anyRunning = true;
-                                                                                                                                                                                            }
-                                                                                                                                                                                            else
-                                                                                                                                                                                                anyRunning = true;
-                                                                                                                                                                                        }
-                                                                                                                                                                                        else
-                                                                                                                                                                                            anyRunning = true;
-                                                                                                                                                                                    }
-                                                                                                                                                                                    else
-                                                                                                                                                                                        anyRunning = true;
-                                                                                                                                                                                }
-                                                                                                                                                                                else
-                                                                                                                                                                                    anyRunning = true;
-                                                                                                                                                                            }
-                                                                                                                                                                            else
-                                                                                                                                                                                anyRunning = true;
-                                                                                                                                                                        }
-                                                                                                                                                                        else
-                                                                                                                                                                            anyRunning = true;
-                                                                                                                                                                    }
-                                                                                                                                                                    else
-                                                                                                                                                                        anyRunning = true;
-                                                                                                                                                                }
-                                                                                                                                                                else
-                                                                                                                                                                    anyRunning = true;
-                                                                                                                                                            }
-                                                                                                                                                            else
-                                                                                                                                                                anyRunning = true;
-                                                                                                                                                        }
-                                                                                                                                                        else
-                                                                                                                                                            anyRunning = true;
-                                                                                                                                                    }
-                                                                                                                                                    else
-                                                                                                                                                        anyRunning = true;
-                                                                                                                                                }
-                                                                                                                                                else
-                                                                                                                                                    anyRunning = true;
-                                                                                                                                            }
-                                                                                                                                            else
-                                                                                                                                                anyRunning = true;
-                                                                                                                                        }
-                                                                                                                                        else
-                                                                                                                                            anyRunning = true;
-                                                                                                                                    }
-                                                                                                                                    else
-                                                                                                                                        anyRunning = true;
-                                                                                                                                }
-                                                                                                                                else
-                                                                                                                                    anyRunning = true;
-                                                                                                                            }
-                                                                                                                            else
-                                                                                                                                anyRunning = true;
-                                                                                                                        }
-                                                                                                                        else
-                                                                                                                            anyRunning = true;
-                                                                                                                    }
-                                                                                                                    else
-                                                                                                                        anyRunning = true;
-                                                                                                                }
-                                                                                                                else
-                                                                                                                    anyRunning = true;
-                                                                                                            }
-                                                                                                            else
-                                                                                                                anyRunning = true;
-                                                                                                        }
-                                                                                                        else
-                                                                                                            anyRunning = true;
-                                                                                                    }
-                                                                                                    else
-                                                                                                        anyRunning = true;
-                                                                                                }
-                                                                                                else
-                                                                                                    anyRunning = true;
-                                                                                            }
-                                                                                            else
-                                                                                                anyRunning = true;
-                                                                                        }
-                                                                                        else
-                                                                                            anyRunning = true;
-                                                                                    }
-                                                                                    else
-                                                                                        anyRunning = true;
-                                                                                }
-                                                                                else
-                                                                                    anyRunning = true;
-                                                                            }
-                                                                            else
-                                                                                anyRunning = true;
-                                                                        }
-                                                                        else
-                                                                            anyRunning = true;
-                                                                    }
-                                                                    else
-                                                                        anyRunning = true;
-                                                                }
-                                                                else
-                                                                    anyRunning = true;
-                                                            }
-                                                            else
-                                                                anyRunning = true;
-                                                        }
-                                                        else
-                                                            anyRunning = true;
-                                                    }
-                                                    else
-                                                        anyRunning = true;
-                                                }
-                                                else
-                                                    anyRunning = true;
-                                            }
-                                            else
-                                                anyRunning = true;
-                                        }
-                                        else
-                                            anyRunning = true;
-                                    }
-                                    else
-                                        anyRunning = true;
-                                }
-                                else
-                                    anyRunning = true;
-                            }
-                            else
-                                anyRunning = true;
-                        }
-                        else
-                            anyRunning = true;
-                    }
-                    else
-                        anyRunning = true;
-                }
-                else
-                    anyRunning = true;
-            }
-            else
-                anyRunning = true;
-
-            if ( anyRunning )
+            // vendor (add99 RE): flat early returns — each hit returns TRUE at
+            // once (the vendor stores the flag and returns it); a miss falls
+            // through to the next check. The nested anyRunning chain was the
+            // same logic with the continuation nested inside each level.
+            if ( al->isRunning( "cinema" ) )
+                return true;
+            if ( al->isRunning( "NEClassical" ) )
+                return true;
+            if ( al->isRunning( "Studysync_Word" ) )
+                return true;
+            if ( al->isRunning( "Studysync_Assist" ) )
+                return true;
+            if ( al->isRunning( "Studysync_Text" ) )
+                return true;
+            if ( al->isRunning( "Studysync_Integ" ) )
+                return true;
+            if ( al->isRunning( "Studysync_Other" ) )
+                return true;
+            if ( al->isRunning( "Examaid_Eng" ) )
+                return true;
+            if ( al->isRunning( "Examaid_Chi" ) )
+                return true;
+            if ( al->isRunning( "Examaid_Math" ) )
+                return true;
+            if ( al->isRunning( "Examaid_Phy" ) )
+                return true;
+            if ( al->isRunning( "Examaid_Chy" ) )
+                return true;
+            if ( al->isRunning( "Examaid_Pol" ) )
+                return true;
+            if ( al->isRunning( "Examaid_Bio" ) )
+                return true;
+            if ( al->isRunning( "Examaid_His" ) )
+                return true;
+            if ( al->isRunning( "Examaid_Geo" ) )
+                return true;
+            if ( al->isRunning( "Examaid_Other" ) )
+                return true;
+            if ( al->isRunning( "Videoteach_Eng" ) )
+                return true;
+            if ( al->isRunning( "Videoteach_Chi" ) )
+                return true;
+            if ( al->isRunning( "Videoteach_Math" ) )
+                return true;
+            if ( al->isRunning( "Videoteach_Phy" ) )
+                return true;
+            if ( al->isRunning( "Videoteach_Chy" ) )
+                return true;
+            if ( al->isRunning( "Videoteach_Pol" ) )
+                return true;
+            if ( al->isRunning( "Videoteach_Bio" ) )
+                return true;
+            if ( al->isRunning( "Videoteach_His" ) )
+                return true;
+            if ( al->isRunning( "Videoteach_Geo" ) )
+                return true;
+            if ( al->isRunning( "Videoteach_Other" ) )
+                return true;
+            if ( al->isRunning( "Testroom_Eng" ) )
+                return true;
+            if ( al->isRunning( "Testroom_Chi" ) )
+                return true;
+            if ( al->isRunning( "Testroom_Math" ) )
+                return true;
+            if ( al->isRunning( "Testroom_Phy" ) )
+                return true;
+            if ( al->isRunning( "Testroom_Chy" ) )
+                return true;
+            if ( al->isRunning( "Testroom_Pol" ) )
+                return true;
+            if ( al->isRunning( "Testroom_Bio" ) )
+                return true;
+            if ( al->isRunning( "Testroom_His" ) )
+                return true;
+            if ( al->isRunning( "Testroom_Geo" ) )
+                return true;
+            if ( al->isRunning( "Testroom_Other" ) )
+                return true;
+            if ( al->isRunning( "vainteract" ) )
+                return true;
+            if ( al->isRunning( "nflash" ) )
+                return true;
+            if ( al->isRunning( "flash" ) )
+                return true;
+            if ( al->isRunning( "neplayer" ) )
+                return true;
+            if ( al->isRunning( "tshow" ) )
+                return true;
+            if ( al->isRunning( "seehear" ) )
+                return true;
+            if ( al->isRunning( "conversation" ) )
+                return true;
+            if ( al->isRunning( "recorder" ) )
+                return true;
+            if ( al->isRunning( "ebook" ) )
+                return true;
+            if ( al->isRunning( "photo" ) )
+                return true;
+            if ( al->isRunning( "dc" ) )
+                return true;
+            if ( al->isRunning( "dv" ) )
+                return true;
+            if ( al->isRunning( "engspirit" ) )
                 return true;
 
             // the usb-dialog gates — qApp IS the ServerApplication
