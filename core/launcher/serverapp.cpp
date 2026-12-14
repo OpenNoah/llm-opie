@@ -45,6 +45,14 @@
 // np1000 vendor (add53): usbChange needs ChargeWidget + AppLauncher::me().
 #include "chargewidget.h"
 #include "applauncher.h"
+// np1000 vendor (add54): powerChange needs NMTurnonDisplay + NMQPowerOff.
+#include "nm/nmturnondisplay.h"
+#include "nmqpoweroff.h"
+// np1000 vendor (add54): qt_screen/QGfx (unconditional — like firstuse.cpp
+// /server.cpp) + open/ioctl (the tree's copies sit under QPE_HAVE_TOGGLELIGHT).
+#include <qgfx_qws.h>
+#include <sys/ioctl.h>
+#include <fcntl.h>
 #include <opie2/oprocess.h>
 #include <qtextcodec.h>
 #include <stdio.h>
@@ -627,6 +635,35 @@ static void sysScript( const char *cmd )
     system( cmd );
 }
 
+// np1000 vendor (add54): the desktop-plugin-exported sound flag — defined
+// in launcher.cpp (add46); powerChange reads AND clears it (the add46
+// comment's "never writes" predates the powerChange decode).
+extern char B_IS_SXC_DESKTOP_SOUND_OPENG;
+
+// np1000 vendor (add54): librecorder's C symbol (unmangled T in
+// librecorder.so.1.0.0) — stops the desktop WAV playback.
+extern "C" void DestroyPlayWAVfast();
+
+// np1000 vendor (add54): the vendor BSS globals — blackwidget @0x4d3938
+// (QWidget*) + the suspend-flow re-entry flag @0x4d3935 (char, sb/lbu).
+static QWidget *s_blackWidget = 0;
+static char     s_np1000SuspendFlag = 0;
+
+// np1000 vendor (add54): udcInserted @0x462488 — the /proc/jz/udc probe
+// (same strings as ChargeWidget::updateStatus): fopen "r" + fscanf "%s" +
+// strstr "INSERT" -> bool (sltu). NOTE: the vendor strstr's the buffer
+// even when fopen FAILED (uninitialized stack — vendor bug, reproduced).
+static bool udcInserted()
+{
+    char buf[32];
+    FILE *f = fopen( "/proc/jz/udc", "r" );
+    if ( f ) {
+        fscanf( f, "%s", buf );
+        fclose( f );
+    }
+    return strstr( buf, "INSERT" ) != 0;
+}
+
 // np1000 vendor (add53): deviceMounted @0x469010 — see the section header
 // (the left(11) truncation bug is reproduced; the vendor's hit-path mount-
 // table leak is fixed here).
@@ -864,6 +901,220 @@ void ServerApplication::usbChange( const QString &msg )
             m_usbMsgBox->close();
             m_np1000Slot6c = 0;
         }
+    }
+}
+
+/**********************************************************************
+** np1000 vendor reconstruction (np1501 RE, 06-opie round 27z-add54):
+**
+** powerChange — the np1000 power handler ("poweroff"/"suspend"/"resume";
+** vendor @0x469270, 355-line decomp — add49 + this round's full decode).
+** Every script string is the vendor's EXACT bytes.
+**
+**   banner printf("#####%s####%s#######", msg.ascii(), signature)
+**   gates: m_usbMsgBox/m_usbDlg1 visible (testWState(4)) -> return
+**          (the vendor reads qApp+0x68/0x64 — this==qApp)
+**   cmd = " " — the vendor's DEAD accumulator (freed at exit, never used)
+**   m_np1000Flag3 = TRUE (this+0x9c |= 8 — the suspend tail checks it)
+**
+**   "poweroff": !udcInserted -> new NMQPowerOff(0,"qpf",TRUE,0) +
+**     Global::OpenLEDLight_Cycle(1) + exec; else RECURSE powerChange
+**     ("suspend").
+**   "resume": puts("...hotplug -> resume...") only.
+**   "suspend": the orchestrator —
+**     ChargeWidget visible -> accept() (vtable[101]) + return;
+**     NMTurnonDisplay::instance(FALSE) busy-flag (m_np1000Busy @0x24 —
+**     the vendor derefs WITHOUT a null check) or the re-entry flag set
+**     -> return;
+**     setListenModel(false); re-entry flag = 1;
+**     sysScript(noah_net_power_manager.sh stop_service);
+**     if (!udcInserted): the BIG loop — per iteration: stop the desktop
+**       WAV (B_IS_SXC flag + DestroyPlayWAVfast + echo 0>/proc/jz/amp +
+**       clear), QCop "allNotBusy()" (envelope dtor sends), np1kill ap,
+**       usleep(300000), rm /tmp files, opiealarm, fflush(stdout),
+**       Config("TurnonSetting",User)/setGroup("Setting")/readNumEntry
+**       ("TYPE",0) — TYPE!=0: clear the screen via qt_screen->screenGfx()
+**       -> fillRect(0,0,w,h) -> DELETE the gfx (vendor quirk) + recreate
+**       the blackwidget (320x240, QColor(0,0,0), showFullScreen);
+**       echo 0>/proc/jz/rtc; NMTurnonDisplay::instance(TRUE);
+**       m_screensaver->setInterval(-1); /bin/sync; umount /mnt/mmc;
+**       first pass only: noah_net_power_manager.sh suspend; blackwidget
+**       showFullScreen again; qApp->processEvents(); !udcInserted ->
+**       echo 1>/proc/sys/pm/suspend; puts("resume start!!!");
+**       setInterval(-1) again; /proc/jz/rtc "rw" fscanf %s + strstr
+**       ENABLE -> re-echo rtc + rtcEnabled; open("/dev/rtc",2) +
+**       ioctl(0x20007002) + close; !udcInserted -> break the loop;
+**       blackwidget->hide(); np1kill ap; rmmod g_file_storage/jz4740_udc;
+**       ChargeWidget exec()==1 -> break; firstPass=false.
+**     else (cable present): the simple path — same WAV stop + np1kill ap
+**       + rmmod; ChargeWidget exec()==1 -> done; else RE-ENTER the big
+**       loop.
+**     tailCheck: m_np1000Flag3 -> NMTurnonDisplay::instance(FALSE)->exec
+**       (its own exec @0x4d357c); !done -> sysScript(noah_net_power_
+**       manager.sh resume) — the big loop with rtcEnabled jumps past the
+**       tailCheck straight to the common tail after its own resume script.
+**     commonTail: QCopEnvelope("QPE/System","resetWifiStatus()") (dtor
+**       sends); sysScript(noah_net_service_manager.sh start_net_service
+**       telnetd); puts("resume end!!!"); delete the blackwidget; clear
+**       the re-entry flag.
+**********************************************************************/
+
+void ServerApplication::powerChange( const QString &msg )
+{
+    printf( "#####%s####%s#######\n", msg.ascii(),
+            "void ServerApplication::powerChange(const QString&)" );
+
+    // Gates — the vendor reads qApp+0x68/0x64 (this==qApp: the two usb
+    // dialog members); skip while either dialog is visible.
+    if ( m_usbMsgBox && m_usbMsgBox->testWState( 4 ) )
+        return;
+    if ( m_usbDlg1 && m_usbDlg1->testWState( 4 ) )
+        return;
+
+    QString cmd = " ";   // vendor local_100 — dead accumulator (never appended)
+
+    m_np1000Flag3 = TRUE;    // vendor: this+0x9c |= 8 — the tail checks it
+
+    if ( msg.lower() == "poweroff" ) {
+        if ( !udcInserted() ) {
+            NMQPowerOff *w = new NMQPowerOff( 0, "qpf", TRUE, 0 );
+            Global::OpenLEDLight_Cycle( 1 );
+            w->exec();
+        } else {
+            powerChange( "suspend" );   // the vendor recurses with "suspend"
+        }
+        return;
+    }
+
+    if ( msg.lower() == "suspend" ) {
+        ChargeWidget *cw = ChargeWidget::instance();
+        if ( cw->testWState( 4 ) ) {
+            cw->accept();       // vtable[101] = QDialog::accept (friend)
+            return;
+        }
+        NMTurnonDisplay *tnd = NMTurnonDisplay::instance( FALSE );
+        // The vendor derefs without a null check — reproduced.
+        if ( tnd->m_np1000Busy || s_np1000SuspendFlag )
+            return;
+        setListenModel( false );
+        s_np1000SuspendFlag = 1;
+        sysScript( "/sbin/noah_net_power_manager.sh stop_service " );
+
+        bool rtcEnabled = false;     // vendor local_48
+        bool done = false;           // vendor bVar1
+        bool firstPass = true;       // vendor local_44
+        bool simple = udcInserted(); // vendor: check() picks the path
+        for ( ;; ) {
+            if ( simple ) {
+                // ---------- simple path (cable present at entry) ----------
+                if ( B_IS_SXC_DESKTOP_SOUND_OPENG ) {
+                    DestroyPlayWAVfast();
+                    sysScript( "echo 0 > /proc/jz/amp" );
+                    B_IS_SXC_DESKTOP_SOUND_OPENG = 0;
+                }
+                sysScript( "np1kill ap" );
+                sysScript( "rmmod g_file_storage;rmmod jz4740_udc" );
+                if ( ChargeWidget::instance()->exec() == 1 ) {
+                    done = true;
+                    break;           // -> tailCheck
+                }
+                simple = false;      // vendor: goto the big loop
+                continue;
+            }
+            // ---------- the big suspend/resume loop ----------
+            if ( B_IS_SXC_DESKTOP_SOUND_OPENG ) {
+                DestroyPlayWAVfast();
+                sysScript( "echo 0 > /proc/jz/amp" );
+                B_IS_SXC_DESKTOP_SOUND_OPENG = 0;
+            }
+            // The vendor's env+Config live to the iteration end (~Config
+            // @296 then ~env @298; break paths destroy them at 300/301) —
+            // loop-body scope reproduces that (reverse destruction order).
+            QCopEnvelope env( "QPE/System", "allNotBusy()" );   // dtor sends
+            sysScript( " np1kill  ap  " );
+            usleep( 300000 );
+            sysScript( " rm -rf  /tmp/subtitle~  /tmp/playlist~  /tmp/*.wav  /tmp/*.png " );
+            sysScript( " /opt/QtPalmtop/bin/opiealarm  " );
+            fflush( stdout );
+            Config config( "TurnonSetting", Config::User );
+            config.setGroup( "Setting" );
+            int n = config.readNumEntry( "TYPE", 0 );
+            if ( n != 0 ) {
+                // Clear the screen via the QScreen backend — screenGfx(),
+                // fillRect(0,0,w,h), then DELETE the gfx (vendor quirk —
+                // reproduced; w/h = qt_screen->width()/height() = the
+                // vendor's [qt_screen+0x41c]/[qt_screen+0x424] reads).
+                if ( qt_screen ) {
+                    QGfx *g = qt_screen->screenGfx();
+                    g->fillRect( 0, 0, qt_screen->width(), qt_screen->height() );
+                    delete g;
+                }
+                if ( s_blackWidget ) { delete s_blackWidget; s_blackWidget = 0; }
+                s_blackWidget = new QWidget( 0, "blackwidget", 0 );
+                s_blackWidget->resize( 320, 240 );
+                s_blackWidget->setBackgroundColor( QColor( 0, 0, 0 ) );
+                s_blackWidget->showFullScreen();
+            }
+            sysScript( "echo  0 > /proc/jz/rtc " );
+            NMTurnonDisplay::instance( TRUE );
+            m_screensaver->setInterval( -1 );
+            sysScript( " /bin/sync " );
+            sysScript( "umount /mnt/mmc" );
+            if ( firstPass )
+                sysScript( "/sbin/noah_net_power_manager.sh suspend" );
+            if ( s_blackWidget )
+                s_blackWidget->showFullScreen();
+            qApp->processEvents();
+            if ( !udcInserted() )
+                sysScript( " echo 1 > /proc/sys/pm/suspend  " );
+            puts( "======================== resume start!!! =========== " );
+            m_screensaver->setInterval( -1 );
+            char rtcBuf[32] = "";    // vendor zeroes ~30B, then fscanf %s
+            FILE *f = fopen( "/proc/jz/rtc", "rw" );
+            if ( f ) {
+                fscanf( f, "%s", rtcBuf );
+                fclose( f );
+                if ( strstr( rtcBuf, "ENABLE" ) ) {
+                    sysScript( "echo  0 > /proc/jz/rtc " );
+                    rtcEnabled = true;
+                } else {
+                    rtcEnabled = false;
+                }
+            }
+            int fd = open( "/dev/rtc", 2 );   // O_RDWR — the vendor's raw 2
+            if ( fd > -1 ) {
+                ioctl( fd, 0x20007002 );
+                close( fd );
+            }
+            if ( !udcInserted() )
+                break;
+            if ( s_blackWidget )
+                s_blackWidget->hide();
+            sysScript( "np1kill ap" );
+            sysScript( "rmmod g_file_storage;rmmod jz4740_udc" );
+            if ( ChargeWidget::instance()->exec() == 1 )
+                break;
+            firstPass = false;
+        }   // ~config, ~env here (vendor: 296/298 continue, 300/301 exit)
+        if ( rtcEnabled ) {
+            sysScript( "/sbin/noah_net_power_manager.sh resume " );
+            goto commonTail;    // the vendor falls past the tailCheck
+        }
+        // else: done stays false -> tailCheck
+        // tailCheck (vendor LAB_0046a160):
+        if ( m_np1000Flag3 )
+            NMTurnonDisplay::instance( FALSE )->exec();
+        if ( !done )
+            sysScript( "/sbin/noah_net_power_manager.sh resume " );
+    commonTail:
+        QCopEnvelope( "QPE/System", "resetWifiStatus()" );   // dtor sends
+        sysScript( "/sbin/noah_net_service_manager.sh  start_net_service telnetd" );
+        puts( "======================== resume end!!! =========== " );
+        if ( s_blackWidget ) { delete s_blackWidget; s_blackWidget = 0; }
+        s_np1000SuspendFlag = 0;
+    }
+    else if ( msg.lower() == "resume" ) {
+        puts( "======================= hotplug -> resume ==== " );
     }
 }
 

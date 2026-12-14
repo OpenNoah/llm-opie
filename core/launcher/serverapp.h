@@ -159,6 +159,11 @@ protected slots:
     // POWER-ADD/REMOVE; called from systemMessage). powerChange (@0x469270)
     // follows in a later increment.
     void usbChange( const QString &msg );
+    // np1000 vendor (add54): the power handler — vendor T @0x469270
+    // ("poweroff"/"suspend"/"resume"; the suspend flow is the np1000
+    // suspend/resume orchestrator with the blackwidget + rtc + ChargeWidget
+    // exec loop).
+    void powerChange( const QString &msg );
 
 private:
     static ServerApplication *me ();

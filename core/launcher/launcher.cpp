@@ -294,15 +294,15 @@ bool Launcher::requiresDocuments() const
 // from qpe itself (objectDict/InitPlayWAV/DestroyPlayWAVfast/
 // IsPlayWAVOnIdle all resolve from libqpe/libopiecore2). The vendor qpe
 // defines it (B @0x4d3960, size 1); its ONLY in-qpe references are GOT
-// address-loads inside **ServerApplication::powerChange** (the vendor's
-// power/QCop handler touches the desktop-sound flag — powerChange is not
-// yet reconstructed here, see the ServerApplication front), which is what
-// gets it into the vendor's .dynsym. Until powerChange lands, gDesktop-
-// SoundFlag keeps the address-taken reference so the linker exports the
-// symbol (a plain definition stays symtab-only and the plugin's data
-// relocations would fail at dlopen — RTLD_LAZY still resolves data
-// symbols eagerly). Value semantics: the vendor NEVER writes it — it stays
-// 0 (sound disabled); do not assign.
+// address-loads inside **ServerApplication::powerChange** (RE-FINE add54:
+// powerChange IS reconstructed now — the suspend loop's sound-stop gate
+// reads the flag and CLEARS it after DestroyPlayWAVfast +
+// "echo 0 > /proc/jz/amp"; the set side belongs to the desktop-sound
+// subsystem), which is what gets it into the vendor's .dynsym.
+// gDesktopSoundFlag keeps the address-taken reference so the linker
+// exports the symbol (a plain definition stays symtab-only and the
+// plugin's data relocations would fail at dlopen — RTLD_LAZY still
+// resolves data symbols eagerly).
 char B_IS_SXC_DESKTOP_SOUND_OPENG;
 void *gDesktopSoundFlag = &B_IS_SXC_DESKTOP_SOUND_OPENG;
 
