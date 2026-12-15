@@ -19,12 +19,12 @@ MADDIR   ?= ../libmadplayer
 VENDORLIB ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib
 VENDOR   ?= $(VENDORLIB)/libscical.so
 
-GROUPS = mypushbutton nmtagbutton myselfnewline nmqtextview
+GROUPS = mypushbutton nmtagbutton myselfnewline nmqtextview nk2lineedit nk2multilineedit
 
 SRCS = $(addsuffix .cpp,$(GROUPS))
 OBJS = $(addsuffix .o,$(GROUPS))
 # Groups whose header has Q_OBJECT (their .cpp includes the moc output).
-MOCGROUPS = nmqtextview
+MOCGROUPS = nmqtextview nk2lineedit nk2multilineedit
 MOCS = $(addsuffix .moc,$(MOCGROUPS))
 
 all: libscical.so
