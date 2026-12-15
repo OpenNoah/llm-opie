@@ -22,6 +22,9 @@
 #include <qscrollbar.h>
 #include <qpalette.h>
 #include <qwidget.h>
+#include <qpixmap.h>
+#include <qdrawutil.h>
+#include <qtopia/resource.h>
 
 #include "nmpushbutton.h"
 
@@ -41,8 +44,11 @@ static const int kText = QColorGroup::Text;
 static const int kBase = QColorGroup::Base;
 static const int kBackground = QColorGroup::Background;
 
+// Used where the vendor ignores a parameter (the compiler warnings are off, but keep it explicit).
+#define Q_UNUSED_NMSTYLE( a, b ) (void)(a); (void)(b)
+
 // Subtract the rectangle [x1,x2] x [y1,y2] (inclusive corners) from a region.
-static void subtractBand( QRegion &r, int x1, int y1, int x2, int y2 )
+static inline void subtractBand( QRegion &r, int x1, int y1, int x2, int y2 )
 {
     r -= QRegion( QRect( QPoint( x1, y1 ), QPoint( x2, y2 ) ), QRegion::Rectangle );
 }
@@ -61,19 +67,21 @@ int NMStyle::buttonMargin() const
     return 2;
 }
 
+// RE: vendor rect functions (the frame width is the virtual defaultFrameWidth()).
 QRect NMStyle::buttonRect( int x, int y, int w, int h )
 {
-    return QRect( x, y, w, h );
+    int dfw = defaultFrameWidth();
+    return QRect( x + dfw, y, w - 2 * dfw, h );
 }
 
 QRect NMStyle::comboButtonFocusRect( int x, int y, int w, int h )
 {
-    return QRect( x, y, w, h );
+    return QRect( x + 1, y + 1, w - 21, h - 2 );
 }
 
 QRect NMStyle::comboButtonRect( int x, int y, int w, int h )
 {
-    return QRect( x, y, w, h );
+    return QRect( x + 1, y + 1, w - 21, h - 2 );
 }
 
 int NMStyle::defaultFrameWidth() const
@@ -81,10 +89,11 @@ int NMStyle::defaultFrameWidth() const
     return 1;
 }
 
+// RE: vendor drawBevelButton tail-calls the virtual drawButton.
 void NMStyle::drawBevelButton( QPainter *p, int x, int y, int w, int h,
                                const QColorGroup &cg, bool sunken, const QBrush *fill )
 {
-    QWindowsStyle::drawButton( p, x, y, w, h, cg, sunken, fill );
+    drawButton( p, x, y, w, h, cg, sunken, fill );
 }
 
 // RE: vendor drawButtonMask: colour1 fill, then the corner marks in colour0.
@@ -106,16 +115,32 @@ void NMStyle::drawButtonMask( QPainter *p, int x, int y, int w, int h )
     p->setPen( oldPen );
 }
 
+// RE: vendor drawButton: a flat fill of the button colour, one pixel inside the frame. The
+// vendor ignores sunken and fill here.
 void NMStyle::drawButton( QPainter *p, int x, int y, int w, int h, const QColorGroup &cg,
                           bool sunken, const QBrush *fill )
 {
-    QWindowsStyle::drawButton( p, x, y, w, h, cg, sunken, fill );
+    Q_UNUSED_NMSTYLE( sunken, fill );
+    p->fillRect( x + 1, y + 1, w - 2, h - 2, cg.brush( QColorGroup::Button ) );
 }
 
+// RE: vendor drawComboButton: plain frame, the bevel button, and the arrow pixmap at the right
+// edge (shifted 1 px down when sunken). editable and enabled are not used by the vendor.
 void NMStyle::drawComboButton( QPainter *p, int x, int y, int w, int h, const QColorGroup &cg,
                                bool sunken, bool editable, bool enabled, const QBrush *fill )
 {
-    QWindowsStyle::drawComboButton( p, x, y, w, h, cg, sunken, editable, enabled, fill );
+    Q_UNUSED_NMSTYLE( editable, enabled );
+    qDrawPlainRect( p, x, y, w, h, cg.color( QColorGroup::Foreground ), 1, 0 );
+    QPixmap arrow = Resource::loadPixmap( QString( "public/control/combobox_arrow.png" ) );
+    int pw = arrow.width();
+    int ph = arrow.height();
+    drawBevelButton( p, x, y, w, h, cg, FALSE, fill );
+    int ax = x + w - pw;
+    drawBevelButton( p, ax - 6, y, pw + 6, h, cg, sunken, fill );
+    if ( sunken )
+        p->drawPixmap( ax - 3, y + h / 2 - ph / 2 + 1, arrow, 0, 0, -1, -1 );
+    else
+        p->drawPixmap( ax - 4, y + h / 2 - ph / 2, arrow, 0, 0, -1, -1 );
 }
 
 // RE: vendor drawExclusiveIndicator: a radio dot made of three point tables.
@@ -211,8 +236,7 @@ void NMStyle::drawIndicator( QPainter *p, int x, int y, int w, int h, const QCol
 void NMStyle::drawPanel( QPainter *p, int x, int y, int w, int h, const QColorGroup &cg,
                          bool sunken, int lw, const QBrush *fill )
 {
-    qDrawShadePanel( p, QRect( QPoint( x, y ), QPoint( x + w - 1, y + h - 1 ) ), cg,
-                     sunken, lw, fill );
+    qDrawShadePanel( p, QRect( x, y, w, h ), cg, sunken, lw, fill );
 }
 
 void NMStyle::drawPopupMenuItem( QPainter *p, bool checkable, int maxpmw, int tab,
@@ -488,8 +512,15 @@ int NMStyle::sliderLength() const
     return 12;
 }
 
+// RE: vendor tabbarMetrics: rounded-above tabs take the TabHMargin metric plus 15.
 void NMStyle::tabbarMetrics( const QTabBar *tb, int &a, int &b, int &c )
 {
+    if ( tb->shape() == QTabBar::RoundedAbove ) {
+        a = pixelMetric( TabHMargin ) + 15;
+        b = 2;
+        c = 0;
+        return;
+    }
     QWindowsStyle::tabbarMetrics( tb, a, b, c );
 }
 
