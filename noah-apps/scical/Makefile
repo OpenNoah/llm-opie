@@ -9,7 +9,8 @@
 TC       ?= mipsel-linux-
 LIBDIR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib
 QTLIBDIR ?= ../../../qt-2.3.10/lib
-CXXFLAGS ?= -O2 -fno-exceptions -fno-rtti -DQWS -w
+QTDIR    ?= ../../../qt-2.3.10
+CXXFLAGS ?= -O2 -fno-exceptions -fno-rtti -DQWS -w -I$(QTDIR)/include
 VENDOR   ?= SciCal.vendor
 
 # NEEDED order matches the vendor binary.

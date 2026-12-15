@@ -11,6 +11,13 @@
  */
 #include <iostream>
 
+// The vendor main.cpp includes a Qt header that pulls in qglist.h, so the
+// vendor binary defines the weak QGList vtable/count and imports the QGList/
+// QCollection virtuals. Including it here reproduces that import set (audit
+// 2026-12-15: `make check` imports were short 8 names without it). It does not
+// change behaviour -- the shim does not use QGList.
+#include <qglist.h>
+
 using namespace std;
 
 extern "C++" int ScicalProgram( int argc, char **argv );
