@@ -14,7 +14,7 @@ CXXFLAGS ?= -O2 -fPIC -DQWS -fno-exceptions -fno-rtti -w
 INCPATH  = -I$(OPIEDIR)/include -I$(QTDIR)/include
 VENDOR   ?= libnm.so.1.vendor
 
-GROUPS = nmmsgbutton rcbbutton nmpushbutton nmtapbutton nmcheckbox nmradiobutton nmlabel nmlineedit nmslider nmimagesets nmradiosview nmfontsetting nmdialog nmpopupdialog nmpopupmenu nmanimationdialog nminputdialog nmmessagedialog
+GROUPS = nmmsgbutton rcbbutton nmpushbutton nmtapbutton nmcheckbox nmradiobutton nmlabel nmlineedit nmslider nmimagesets nmradiosview nmfontsetting nmdialog nmpopupdialog nmpopupmenu nmanimationdialog nminputdialog nmmessagedialog nmpopupinputdialog
 
 SRCS = $(addsuffix .cpp,$(GROUPS))
 OBJS = $(addsuffix .o,$(GROUPS))
