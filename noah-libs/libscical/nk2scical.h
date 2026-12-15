@@ -1,0 +1,91 @@
+/*
+ * NK2Scical -- the scientific-calculator page of SciCal (libscical.so).
+ *
+ * Reconstructed from the vendor binary (the disassembly and the GOT callee names; the
+ * button table and the picture tables are the vendor values, see nk2scical.cpp).
+ * An NMQWidget subclass with a meta-object. Layout (vendor offsets):
+ *   +0xc8 .. +0x174  NMTagButton* btn[44] (scientific keys, table order)
+ *   +0x178 int  iMode           (0 decimal, 1 hex, 2 binary, 3 octal)
+ *   +0x180 NK2MultiLineEdit* display
+ *   +0x184 QLabel* lblDec ("dec" icon), +0x188 lblDeg (angle icon), +0x18c lbl2nd,
+ *   +0x190 lblHyp (hidden at start), +0x194 lblMem (hidden at start)
+ *   +0x198 int  iJinziItemNo    (checked item of the number-base menu)
+ *   +0x19c int  iDegreeItemNo   (checked item of the angle menu)
+ * Signals: singalCreatePushButton(), CalToSimpleCalSignal(), ScicalImpl_scical_display_pCalDspBuf().
+ * Slots: createAllPushButton(), the mode slots (decimalScical ... gradScical), and the two
+ * menu slots (setMenuJinziItemChecked, setMenuJiaoDuItemChecked).
+ * RE: the slot/signal access (public here) is not recovered from the moc table.
+ */
+#ifndef SCICAL_NK2_SCICAL_H
+#define SCICAL_NK2_SCICAL_H
+
+#include "nmqwidget.h"
+#include <qlabel.h>
+#include <qstring.h>
+#include "nmtagbutton.h"
+#include "nk2multilineedit.h"
+
+// C-level helpers of libscical (declared with C linkage in the vendor).
+extern "C" {
+    void scical_WM_NOTIFY_PARM_ID_MENU_NUM( int );
+    void scical_key_process_program( int );
+    void scical_wm_create_init( void );
+    void scical_set_TrigMode( void );
+}
+
+class NK2Scical : public NMQWidget
+{
+    Q_OBJECT
+public:
+    NK2Scical( QWidget *parent, const char *name, WFlags f, bool hasTaskBar );
+    ~NK2Scical();
+
+public slots:
+    void createAllPushButton();
+    void decimalScical();
+    void hexScical();
+    void binaryScical();
+    void octavoScical();
+    void degreeScical();
+    void radianScical();
+    void gradScical();
+    void setMenuJinziItemChecked( int );
+    void setMenuJiaoDuItemChecked( int );
+
+signals:
+    void singalCreatePushButton();
+    void CalToSimpleCalSignal();
+    void ScicalImpl_scical_display_pCalDspBuf();
+
+public:
+    void hexOctEnableBtn();
+    void octBinEnableBtn();
+    void hexOctDisableBtn();
+    void octBinDisableBtn();
+    void decHexEnableBtn();
+    void decHexDisableBtn();
+    void displayJinziIcon();
+    void displayDegreeIcon();
+    void jinzhiPopupMenu();
+    void anglePopupMenu();
+    void setjinzhiPopMenuItemno();
+    void setDegreePopMenuItemno();
+    void setDecButtonPicDisplay();
+    void setHexButtonPicDisplay();
+    void setOctButtonPicDisplay();
+    void setBinButtonPicDisplay();
+
+protected:
+    NMTagButton *btn[44];           // +0xc8
+    int iMode;                      // +0x178
+    NK2MultiLineEdit *display;      // +0x180
+    QLabel *lblDec;                 // +0x184
+    QLabel *lblDeg;                 // +0x188
+    QLabel *lbl2nd;                 // +0x18c
+    QLabel *lblHyp;                 // +0x190
+    QLabel *lblMem;                 // +0x194
+    int iJinziItemNo;               // +0x198
+    int iDegreeItemNo;              // +0x19c
+};
+
+#endif
