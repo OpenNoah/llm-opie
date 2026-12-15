@@ -20,12 +20,12 @@ VENDORLIB ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib
 VENDOR   ?= $(VENDORLIB)/libscical.so
 
 GROUPS = mypushbutton nmtagbutton myselfnewline nmqtextview nk2lineedit nk2multilineedit \
-	nk2simplecal nk2simplecalimpl nk2scical
+	nk2simplecal nk2simplecalimpl nk2scical nk2scicalimpl
 
 SRCS = $(addsuffix .cpp,$(GROUPS))
 OBJS = $(addsuffix .o,$(GROUPS))
 # Groups whose header has Q_OBJECT (their .cpp includes the moc output).
-MOCGROUPS = nmqtextview nk2lineedit nk2multilineedit nk2simplecal nk2simplecalimpl nk2scical
+MOCGROUPS = nmqtextview nk2lineedit nk2multilineedit nk2simplecal nk2simplecalimpl nk2scical nk2scicalimpl
 MOCS = $(addsuffix .moc,$(MOCGROUPS))
 
 all: libscical.so

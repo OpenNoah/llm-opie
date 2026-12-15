@@ -78,6 +78,7 @@ public:
 protected:
     NMTagButton *btn[44];           // +0xc8
     int iMode;                      // +0x178
+    int pad_17c;                    // +0x17c (not used by the vendor functions)
     NK2MultiLineEdit *display;      // +0x180
     QLabel *lblDec;                 // +0x184
     QLabel *lblDeg;                 // +0x188
