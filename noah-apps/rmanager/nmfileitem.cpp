@@ -1,0 +1,451 @@
+/*
+ * NMFileItem -- see nmfileitem.h.
+ *
+ * Constructor, getFileSize, getFileType, isLib, getFileDate and sizeString follow the vendor
+ * code (disassembly checked: callee sequence and constants). Remaining methods are marked
+ * with RE: where they are approximate.
+ */
+#include "nmfileitem.h"
+#include "nmfiletypeiconset.h"
+
+#include <qpe/global.h>
+#include <qtextcodec.h>
+#include <qdatetime.h>
+#include <qdir.h>
+#include <qstring.h>
+#include <qpixmap.h>
+#include <qfileinfo.h>
+#include <qcstring.h>
+#include <qapplication.h>
+#include <qregexp.h>
+#include <qmessagebox.h>
+#include <qfile.h>
+#include <qtextstream.h>
+#include <qdatetime.h>
+#include <qpe/config.h>
+#include <qpe/applnk.h>
+#include <qpe/qpeapplication.h>
+#include <qpe/qcopenvelope_qws.h>
+#include "nmfilebrowser.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+NMFileItem::~NMFileItem()
+{
+}
+
+NMFileItem::NMFileItem( QListView * parent, const QFileInfo & fi )
+    : QListViewItem( parent ), fileInfo( fi )
+{
+    qDebug( "#filepath#%s#\n", fileInfo.filePath().ascii() );
+
+    QString iconName;
+    QString path = fileInfo.filePath();
+
+    if ( path.compare( QString( "/mnt/UsrDisk" ) ) == 0 ) {
+        // Internal user disk.
+        iconName = "LOCAL";
+        setText( 0, QObject::tr( "local" ) );
+        double total = 0, avail = 0;
+        if ( Global::Np1000_getUsrDiskSize( total, avail ) == 0 ) {
+            setText( 1, QObject::tr( "Unknow" ) );
+            setText( 2, QObject::tr( "Unknow" ) );
+        } else {
+            setText( 1, sizeString( total ) + QString::fromLatin1( " ", -1 ) );
+            setText( 2, sizeString( avail ) + QString::fromLatin1( " ", -1 ) );
+        }
+    } else if ( path.compare( QString( "/mnt/mmc" ) ) == 0 ) {
+        // SD card. The vendor queries Np1000_getSdSize three times before the test; the
+        // first two results are unused (RE: reproduced as found).
+        iconName = "SD_CARD";
+        setText( 0, QObject::tr( "storage" ) );
+        double total = 0, avail = 0;
+        Global::Np1000_getSdSize( total, avail );
+        Global::Np1000_getSdSize( total, avail );
+        if ( Global::Np1000_getSdSize( total, avail ) == 0 ) {
+            setText( 1, QObject::tr( "Unknow" ) );
+            setText( 2, QObject::tr( "Unknow" ) );
+        } else {
+            setText( 1, sizeString( total ) + QString::fromLatin1( " ", -1 ) );
+            setText( 2, sizeString( avail ) + QString::fromLatin1( " ", -1 ) );
+        }
+    } else {
+        // Ordinary entry: name decoded from the file system encoding (GBK).
+        QTextCodec * codec = QTextCodec::codecForName( "gbk", 0 );
+        QCString name8 = fileInfo.fileName().local8Bit();
+        setText( 0, codec->toUnicode( name8.data() ) );
+
+        if ( fileInfo.isDir() == 0 ) {
+            int isz = fileInfo.size();
+            double dsz = (double)isz;
+            if ( isz < 0 )
+                dsz += 4294967296.0;    // 2^32: sizes above 2 GB come back negative
+            setText( 1, sizeString( dsz ) + QString::fromLatin1( " ", -1 ) );
+        } else {
+            setText( 1, QString( "<DIR> " ) );
+        }
+
+        if ( fileInfo.isDir() != 0 ) {
+            QString tail = fileInfo.filePath().right( 2 );
+            if ( tail.compare( QString( ".." ) ) == 0 )
+                iconName = "UPDIRECT";
+            else
+                iconName = "FOLDER";
+        } else {
+            QString ext = fileInfo.fileName();
+            ext.remove( 0, ext.findRev( QChar( '.' ) ) + 1 );
+            iconName = ext;
+        }
+    }
+
+    QPixmap icon = NMFileTypeIconSet::Instance()->icon( QString( iconName ) );
+    setPixmap( 0, icon );
+}
+
+QString NMFileItem::key( int column, bool ascending ) const
+{
+    // Two one-character direction prefixes (QChar row 0; the cell byte is 0x00 or 0xff).
+    QString s1 = QString( QChar( (uchar)( ascending ? 0x00 : 0xff ) ) );
+    QString s2 = QString( QChar( (uchar)( ascending ? 0xff : 0x00 ) ) );
+    QString ret;
+
+    if ( fileInfo.isDir() == 0 ) {
+        if ( column == 1 ) {
+            QString sz;
+            sz.sprintf( "%08d", (int)fileInfo.size() );
+            ret = s1 + s2 + s2;
+            ret += sz;
+        } else {
+            ret = s1 + s2 + s2;
+            ret += text( column ).lower();
+        }
+    } else if ( column == 0 ) {
+        // ".." (up) and the user disk sort ahead of the other directories.
+        bool special = fileInfo.filePath().right( 2 ).compare( QString( ".." ) ) == 0;
+        if ( !special )
+            special = fileInfo.filePath().compare( QString( "/mnt/UsrDisk" ) ) == 0;
+        if ( special )
+            ret = s1 + s1 + s1;
+        else
+            ret = s1 + s1 + s2;
+        ret += text( 0 ).lower();
+    } else if ( column == 1 ) {
+        QString sz;
+        sz.sprintf( "%08d", (int)fileInfo.size() );
+        bool updir = fileInfo.filePath().right( 2 ).compare( QString( ".." ) ) == 0;
+        if ( updir )
+            ret = s1 + s1 + s1;
+        else
+            ret = s1 + s1 + s2;
+        ret += sz;
+    } else {
+        ret = s1 + s2;
+        ret += text( column ).lower();
+    }
+    return ret;
+}
+
+QString NMFileItem::getFileType()
+{
+    QString t = fileInfo.fileName();
+    t.remove( 0, t.findRev( QChar( '.' ) ) + 1 );
+    return t;
+}
+
+unsigned int NMFileItem::getFileSize()
+{
+    return fileInfo.size();
+}
+
+QString NMFileItem::getFileDate()
+{
+    QDate d = fileInfo.lastModified().date();
+    QString s;
+    return s.sprintf( "%4d-%02d-%02d", d.year(), d.month(), d.day() );
+}
+
+bool NMFileItem::isLib()
+{
+    QString base = fileInfo.baseName();
+    bool r = false;
+    const char * s = base.latin1();
+    if ( s != 0 && strncmp( s, "lib", 3 ) == 0 ) {
+        r = true;
+        if ( fileInfo.extension( TRUE ).contains( "so", TRUE ) == 0 )
+            r = fileInfo.extension( TRUE ).contains( "a", TRUE ) != 0;
+    }
+    return r;
+}
+
+QString NMFileItem::sizeString( double size )
+{
+    QString s;
+    if ( size > 1073741824.0 ) {                       // > 1 GiB
+        s = s.sprintf( "%.1f", size * 9.313225746154785e-10 );
+        s += QString::fromLatin1( "G", -1 );
+    } else if ( size <= 1048576.0 ) {                  // <= 1 MiB
+        if ( size <= 1024.0 ) {
+            s = QString::number( size );
+            s += QString::fromLatin1( "B", -1 );
+        } else {
+            s = s.sprintf( "%.1f", size * 9.765625e-04 );
+            s += QString::fromLatin1( "K", -1 );
+        }
+    } else {                                           // 1 MiB .. 1 GiB
+        s = s.sprintf( "%.1f", size * 9.5367431640625e-07 );
+        s += QString::fromLatin1( "M", -1 );
+    }
+    return s;
+}
+
+int NMFileItem::privateLaunch()
+{
+    // Package handling for the file types the vendor knows: _tnm_p (unpack and run
+    // install.sh), ipk (ipkg-cl install), unipk (ipkg-cl remove for each listed package).
+    // Anything else returns -1.
+    printf( "######%s######\n", "int NMFileItem::privateLaunch()" );
+    system( "rm /tmp/ipkg_can_not_uninstall -f" );
+
+    QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
+    QString ext = getFileType().lower();
+
+    if ( ext.compare( QString( "_tnm_p" ) ) == 0 ) {
+        QString dir = "/mnt/UsrDisk/_tnm_p_tmp./";
+        QString cmd = QString( "rm -rf %1 \n" ).arg( dir, 0 );
+        cmd += QString( "mkdir -p %1 \n" ).arg( dir, 0 );
+        cmd += QString( "tar -zxvf %1 -C %2 \n" ).arg( fileInfo.filePath(), 0 ).arg( dir, 0 );
+        cmd += QString( "chmod 777 %1%2 \n" ).arg( dir, 0 ).arg( QString( "install.sh" ), 0 );
+        cmd += QString( "%1%2 \n" ).arg( dir, 0 ).arg( QString( "install.sh" ), 0 );
+        cmd += QString( "rm -rf %1 \n" ).arg( dir, 0 );
+        system( cmd.local8Bit().data() );
+        return 0;
+    }
+
+    if ( ext.compare( QString( "ipk" ) ) == 0 ) {
+        // RE: owner window recovered as the list view's parent (see notes).
+        NMFileBrowser * owner = (NMFileBrowser *) listView()->parent();
+        owner->showTip( gbk->toUnicode( "\xb0\xb2\xd7\xb0\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) ); // 安装中...\n请稍候..
+
+        QString pre = QString( "mount -o remount rw /\n" );
+        pre += QString( "mount -o remount rw /mnt/Data\n" );
+        pre += QString( "mount -o remount rw /mnt/ProgFS\n" );
+        system( pre.local8Bit().data() );
+
+        QString cmd = QString( "ipkg-cl install %1  -force-overwrite 2>&1\n" ).arg( fileInfo.filePath(), 0 );
+        QString pkg;
+        int flag = -1;
+        FILE * fp = popen( cmd.local8Bit().data(), "r" );
+        if ( fp != 0 ) {
+            char buf[132];
+            bool first = TRUE;
+            while ( fgets( buf, 0x82, fp ) != 0 ) {
+                QString line = QString( buf );
+                line = line.left( line.length() - 1 );
+                if ( first ) {
+                    // The package name is the second space-separated word of the first line.
+                    int i1 = line.find( QChar( ' ' ), 0, TRUE );
+                    int i2 = line.find( QChar( ' ' ), i1 + 1, TRUE );
+                    pkg = line.mid( i1 + 1, ( i2 - i1 ) - 1 );
+                }
+                if ( line.contains( "Successfully", TRUE ) != 0 )
+                    flag = 0;
+                QCopEnvelope env( QCString( "QPE/System" ), QCString( "setScreenSaverInterval(int)" ) );
+                env << -1;
+                qApp->processEvents();
+                first = FALSE;
+            }
+            pclose( fp );
+
+            if ( flag == 0 ) {
+                QString marker = "/tmp/ipkg_can_not_uninstall";
+                if ( QFile::exists( marker ) == 0 ) {
+                    system( "rm /tmp/ipkg_can_not_uninstall -f" );
+                    QString dir2 = gbk->toUnicode( "/mnt/UsrDisk/\xb9\xa4\xbe\xdf" );  // /mnt/UsrDisk/工具
+                    QString rec = QString( "mkdir -p %1\n" ).arg( dir2, 0 );
+                    QString un = gbk->toUnicode( "\xd0\xb6\xd4\xd8" );                 // 卸载
+                    rec += QString( "echo \"%1\" > %2/%3.unipk\n" ).arg( pkg, 0 ).arg( dir2, 0 ).arg( un + pkg, 0 );
+                    QString here = fileInfo.filePath();
+                    QString dirname = here.left( here.findRev( QChar( '/' ), -1, TRUE ) );
+                    rec += QString( "echo \"%1\" > %2/%3.unipk\n" ).arg( pkg, 0 ).arg( dirname, 0 ).arg( un + pkg, 0 );
+                    system( rec.local8Bit().data() );
+                }
+            }
+        }
+
+        QString post = QString( "sync\n" );
+        post += QString( "mount -o remount r /mnt/ProgFS\n" );
+        post += QString( "mount -o remount r /mnt/Data\n" );
+        post += QString( "mount -o remount r /\n" );
+        system( post.local8Bit().data() );
+        owner->hideTip();
+
+        if ( flag == 0 ) {
+            int answer = QMessageBox::warning( 0,
+                gbk->toUnicode( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                    // 信息提示
+                gbk->toUnicode( "\xb0\xb2\xd7\xb0\xb3\xc9\xb9\xa6,\n\xcf\xb5\xcd\xb3\xd0\xe8\xd2\xaa\xd6\xd8\xc6\xf4\xd2\xd4\xca\xb9\xb0\xb2\xd7\xb0\xc9\xfa\xd0\xa7,\n\xca\xc7\xb7\xf1\xcf\xd6\xd4\xda\xd6\xd8\xc6\xf4?\n" ), // 安装成功,\n系统需要重启以使安装生效,\n是否现在重启?\n
+                gbk->toUnicode( "\xca\xc7" ),                                             // 是
+                gbk->toUnicode( "\xb7\xf1" ),                                             // 否
+                QString(), 0, -1 );
+            if ( answer == 0 )
+                system( "sync;sleep 2;reboot" );
+        } else {
+            QMessageBox::warning( listView(),
+                gbk->toUnicode( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                    // 信息提示
+                gbk->toUnicode( "\xb0\xb2\xd7\xb0\xca\xa7\xb0\xdc!" ),                   // 安装失败!
+                gbk->toUnicode( "\xc8\xb7\xb6\xa8" ),                                    // 确定
+                QString(), QString(), 0, -1 );
+        }
+        return flag;
+    }
+
+    if ( ext.compare( QString( "unipk" ) ) != 0 )
+        return -1;
+
+    // unipk: remove every package listed in the file, one ipkg-cl remove per line.
+    NMFileBrowser * owner = (NMFileBrowser *) listView()->parent();
+    owner->showTip( gbk->toUnicode( "\xd0\xb6\xd4\xd8\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) ); // 卸载中...\n请稍候..
+
+    QFile file( fileInfo.filePath() );
+    int flag = -1;
+    if ( file.open( IO_ReadOnly ) ) {
+        QString pre = QString( "mount -o remount rw /\n" );
+        pre += QString( "mount -o remount rw /mnt/Data\n" );
+        pre += QString( "mount -o remount rw /mnt/ProgFS\n" );
+        system( pre.local8Bit().data() );
+
+        QTextStream ts( &file );
+        int counter = 1;
+        while ( !file.atEnd() ) {                         // RE: vendor exit test (vtable slot 8)
+            QString line = ts.readLine();
+            printf( "%3d: %s\n", counter, line.latin1() );
+
+            QString rm = QString( "ipkg-cl remove %1 2>&1\n" ).arg( line, 0 );
+            FILE * fp = popen( rm.local8Bit().data(), "r" );
+            if ( fp == 0 ) {
+                flag = -1;
+            } else {
+                char buf[132];
+                while ( fgets( buf, 0x82, fp ) != 0 ) {
+                    QString s = QString( buf );
+                    s = s.left( s.length() - 1 );
+                    if ( s.contains( "Successfully", TRUE ) != 0 )
+                        flag = 0;
+                    QCopEnvelope env( QCString( "QPE/System" ), QCString( "setScreenSaverInterval(int)" ) );
+                    env << -1;
+                    qApp->processEvents();
+                }
+                pclose( fp );
+                if ( flag == 0 ) {
+                    QString dir2 = gbk->toUnicode( "/mnt/UsrDisk/\xb9\xa4\xbe\xdf" );  // /mnt/UsrDisk/工具
+                    QString un = gbk->toUnicode( "\xd0\xb6\xd4\xd8" );                 // 卸载
+                    QString cmd = QString( "rm -f %1/%2.unipk\n" ).arg( dir2, 0 ).arg( un + line, 0 );
+                    cmd += QString( "rm -f %1\n" ).arg( fileInfo.filePath(), 0 );
+                    system( cmd.local8Bit().data() );
+                }
+            }
+            counter++;
+        }
+
+        QString post = QString( "sync\n" );
+        post += QString( "mount -o remount r /mnt/ProgFS\n" );
+        post += QString( "mount -o remount r /mnt/Data\n" );
+        post += QString( "mount -o remount r /\n" );
+        system( post.local8Bit().data() );
+        file.close();
+        owner->hideTip();
+
+        if ( flag == 0 ) {
+            int answer = QMessageBox::warning( 0,
+                gbk->toUnicode( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                    // 信息提示
+                gbk->toUnicode( "\xd0\xb6\xd4\xd8\xb3\xc9\xb9\xa6,\n\xcf\xb5\xcd\xb3\xd0\xe8\xd2\xaa\xd6\xd8\xc6\xf4\xd2\xd4\xca\xb9\xd0\xb6\xd4\xd8\xc9\xfa\xd0\xa7,\n\xca\xc7\xb7\xf1\xcf\xd6\xd4\xda\xd6\xd8\xc6\xf4?\n" ), // 卸载成功,\n系统需要重启以使卸载生效,\n是否现在重启?\n
+                gbk->toUnicode( "\xca\xc7" ),
+                gbk->toUnicode( "\xb7\xf1" ),
+                QString(), 0, -1 );
+            if ( answer == 0 )
+                system( "sync;sleep 2;reboot" );
+            return flag;
+        }
+    } else {
+        owner->hideTip();
+    }
+
+    QMessageBox::warning( listView(),
+        gbk->toUnicode( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                            // 信息提示
+        gbk->toUnicode( "\xd0\xb6\xd4\xd8\xca\xa7\xb0\xdc!" ),                           // 卸载失败!
+        gbk->toUnicode( "\xc8\xb7\xb6\xa8" ),                                            // 确定
+        QString(), QString(), 0, -1 );
+    return flag;
+}
+
+int NMFileItem::launch()
+{
+    // Application association: $OPIEDIR/apps/resourcemanager.app, group MineType, keyed by
+    // the lower-cased extension.
+    QString cfgPath = QString( getenv( "OPIEDIR" ) );
+    cfgPath += QString::fromLatin1( "/apps/resourcemanager.app", -1 );
+    Config cfg( cfgPath, Config::User );
+    cfg.setGroup( QString( "MineType" ) );
+
+    QString ext = getFileType().lower();
+    QString app = cfg.readEntryDirect( ext, QString() );
+
+    if ( !app.isNull() && !app.isEmpty() ) {
+        QString lnkPath = QPEApplication::qpeDir();
+        lnkPath += app;
+        AppLnk lnk( lnkPath );
+        QString exe = lnk.exec();
+        if ( exe.isNull() || exe.length() != 0 ) {
+            Global::terminate( &lnk );
+            QString fmt = QString( "%1######%2" ).arg( exe, 0 );
+            QString cmd = fmt.arg( fileInfo.filePath(), 0 );
+            QTextCodec * gbk = QTextCodec::codecForName( "gbk", 0 );
+            QCString c8 = cmd.local8Bit();
+            QString u = gbk->toUnicode( c8.data() );
+            Global::xxExecute( u, QString() );
+            return 0;
+        }
+        return -1;
+    }
+    return privateLaunch();
+}
+
+bool NMFileItem::rename( const QString & name )
+{
+    if ( name.isNull() )
+        return FALSE;
+
+    // Characters that are not allowed in a file name: / " ' * ?
+    QRegExp bad( "[/\"'\\*\\?]", TRUE, FALSE );
+    if ( name.contains( bad ) != 0 )
+        return FALSE;
+
+    // A leading dot is refused as well.
+    if ( name.startsWith( QString( "." ) ) )
+        return FALSE;
+
+    QString oldPath = fileInfo.filePath();
+    QString newPath = fileInfo.dirPath( FALSE );
+    newPath += QString::fromLatin1( "/", -1 );
+    newPath += name;
+
+    if ( QFile::exists( newPath ) ) {
+        // "File name in use, replace?" -- GBK strings, decoded here as the vendor does.
+        QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
+        QString caption = gbk->toUnicode( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" );   // 信息提示
+        QString text    = gbk->toUnicode( "\xce\xc4\xbc\xfe\xd6\xd8\xc3\xfb,\xc8\xb7\xb6\xa8\xcc\xe6\xbb\xbb?" ); // 文件重名,确定替换?
+        QString yes     = gbk->toUnicode( "\xca\xc7" );   // 是
+        QString no      = gbk->toUnicode( "\xb7\xf1" );   // 否
+        int answer = QMessageBox::warning( 0, caption, text, yes, no, QString(), 0, -1 );
+        if ( answer != 0 )
+            return TRUE;
+    }
+
+    int r = ::rename( oldPath.local8Bit().data(), newPath.local8Bit().data() );
+    if ( r == 0 ) {
+        system( "/bin/sync" );
+        return TRUE;
+    }
+    perror( "rename\n" );
+    return FALSE;
+}
