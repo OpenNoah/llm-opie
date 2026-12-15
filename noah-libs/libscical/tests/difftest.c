@@ -90,8 +90,9 @@ double CalcParser(const char *s)
         v = v * 0.5 + (double)(unsigned char)s[i];
     return v;
 }
-void CalcDouble2Str(double x, char *out)
+void CalcDouble2Str(double x, int unused_a0, int unused_a1, char *out)
 {
+    (void)unused_a0; (void)unused_a1;
     sprintf(out, "%.6g", x);
 }
 double CalcStr2Double(const char *s)
@@ -451,7 +452,7 @@ typedef int (*f_iret)(void);
 typedef double (*f_dret)(void);
 typedef short (*f_sret_int)(int);
 typedef double (*f_dret_str)(char *);
-typedef void (*f_d2s)(double, char *);
+typedef void (*f_d2s)(double, int, int, char *);
 
 struct vfuncs {
     f_int formula;
@@ -500,9 +501,9 @@ static void run_vendor(const struct vfuncs *v, const struct st *s, struct res *r
     case 12: r->dret = v->s2(s->str); break;
     case 13: r->dret = v->s8(s->str); break;
     case 14: r->dret = v->s16(s->str); break;
-    case 15: v->d2s2(s->x, outA); break;
-    case 16: v->d2s8(s->x, outA); break;
-    case 17: v->d2s16(s->x, outA); break;
+    case 15: v->d2s2(s->x, 0, 0, outA); break;
+    case 16: v->d2s8(s->x, 0, 0, outA); break;
+    case 17: v->d2s16(s->x, 0, 0, outA); break;
     }
     capture(r, 1);
 }
@@ -526,9 +527,9 @@ static void run_ours(const struct st *s, struct res *r)
     case 12: r->dret = CalcStr2Double2(s->str); break;
     case 13: r->dret = CalcStr2Double8(s->str); break;
     case 14: r->dret = CalcStr2Double16(s->str); break;
-    case 15: CalcDouble2Str2(s->x, outA); break;
-    case 16: CalcDouble2Str8(s->x, outA); break;
-    case 17: CalcDouble2Str16(s->x, outA); break;
+    case 15: CalcDouble2Str2(s->x, 0, 0, outA); break;
+    case 16: CalcDouble2Str8(s->x, 0, 0, outA); break;
+    case 17: CalcDouble2Str16(s->x, 0, 0, outA); break;
     }
     capture(r, 0);
 }
@@ -588,8 +589,8 @@ int main(int argc, char **argv)
             if (bad) {
                 fails++;
                 if (fails <= 3)
-                    printf("  trial %ld: param %d key %d sort %d opidx %d cstate %d disp=\"%s\"\n",
-                           t, s.param, s.key, s.sort, s.opidx, s.cstate, s.disp);
+                    printf("  trial %ld: param %d key %d sort %d opidx %d cstate %d x %.17g disp=\"%s\"\n",
+                           t, s.param, s.key, s.sort, s.opidx, s.cstate, s.x, s.disp);
             }
         }
         printf("%-18s %ld trials, %ld mismatching\n", case_names[c], trials, fails);

@@ -70,18 +70,23 @@ static void scical_double2str_base(double x, char *out, double base, double scal
     out[0] = 0;
 }
 
-void CalcDouble2Str2(double x, char *out)
+/* ABI (round 2): the vendor reads the output pointer from $a2 (the third integer argument);
+ * $a0 and $a1 are unused. Callers pass (x, 0, 0, out). See libsciparser CalcDouble2Str. */
+void CalcDouble2Str2(double x, int unused_a0, int unused_a1, char *out)
 {
+    (void)unused_a0; (void)unused_a1;
     scical_double2str_base(x, out, 2.0, 0.5, 0);
 }
 
-void CalcDouble2Str8(double x, char *out)
+void CalcDouble2Str8(double x, int unused_a0, int unused_a1, char *out)
 {
+    (void)unused_a0; (void)unused_a1;
     scical_double2str_base(x, out, 8.0, 0.125, 0);
 }
 
-void CalcDouble2Str16(double x, char *out)
+void CalcDouble2Str16(double x, int unused_a0, int unused_a1, char *out)
 {
+    (void)unused_a0; (void)unused_a1;
     scical_double2str_base(x, out, 16.0, 0.0625, 1);
 }
 
@@ -146,10 +151,10 @@ void InitDspBuf(double x)
     memset(pCalDspBuf, 0, 0x400);
     if ((signed char)_CalcErr >= 0) {
         switch (iCalSort) {
-        case 1:  CalcDouble2Str(x, pCalDspBuf); break;
-        case 0:  CalcDouble2Str16(x, pCalDspBuf); break;
-        case 2:  CalcDouble2Str8(x, pCalDspBuf); break;
-        case 3:  CalcDouble2Str2(x, pCalDspBuf); break;
+        case 1:  CalcDouble2Str(x, 0, 0, pCalDspBuf); break;
+        case 0:  CalcDouble2Str16(x, 0, 0, pCalDspBuf); break;
+        case 2:  CalcDouble2Str8(x, 0, 0, pCalDspBuf); break;
+        case 3:  CalcDouble2Str2(x, 0, 0, pCalDspBuf); break;
         default: break;
         }
     }
@@ -1187,7 +1192,7 @@ static void fb_tokenize_eval(char *disp, int len)
                     d = CalcStr2Double8(s5);
                 else
                     d = CalcStr2Double2(s5);
-                CalcDouble2Str(d, s2);
+                CalcDouble2Str(d, 0, 0, s2);
             } else {
                 strcpy(s2, s5);
             }

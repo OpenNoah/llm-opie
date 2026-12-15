@@ -40,9 +40,10 @@ short CalKeyTransS(int key);
 double CalcStr2Double2(char *s);
 double CalcStr2Double8(char *s);
 double CalcStr2Double16(char *s);
-void CalcDouble2Str2(double x, char *out);
-void CalcDouble2Str8(double x, char *out);
-void CalcDouble2Str16(double x, char *out);
+/* Hard-float o32: x in $f12, $a0/$a1 unused, out in $a2 (callers pass 0, 0, out). */
+void CalcDouble2Str2(double x, int unused_a0, int unused_a1, char *out);
+void CalcDouble2Str8(double x, int unused_a0, int unused_a1, char *out);
+void CalcDouble2Str16(double x, int unused_a0, int unused_a1, char *out);
 
 void scical_set_TrigMode(void);
 void scical_wm_create(void);
