@@ -43,14 +43,17 @@ public:
     QListViewItem * firstChild() const;
     void setDir( const QString & dir );
     QString cd();
-    void showTip( const QString & tip );
-    void hideTip();
 
 public slots:
+    // Vendor slot table (10 entries, staticMetaObject @0x43d7a0: new_metaaccess(10),
+    // access [2,2,2,0*7]): changeCaption, showTip and hideTip are public slots; the
+    // other seven are private slots. showTip/hideTip were plain methods in ours --
+    // the SLOT(hideTip()) connects then failed at run time ("No such slot",
+    // audit 2026-12-15 S1). showTip/hideTip stay callable from NMFileItem via
+    // the public access.
     void changeCaption( const QString & );
-    void dirSelected( int id );
-    void updateStateLabel( bool );
-    void cardMessage( const QCString &, const QByteArray & );
+    void showTip( const QString & tip );
+    void hideTip();
 
 signals:
     void lostFocus();
@@ -65,10 +68,13 @@ protected:
     bool eventFilter( QObject *, QEvent * );
 
 private slots:
-    void movingPath();
-    void cleanUp();
+    void cardMessage( const QCString &, const QByteArray & );
     void updateDirMenu();
+    void updateStateLabel( bool );
+    void dirSelected( int id );
+    void cleanUp();
     void accept();
+    void movingPath();
 
 private:
     void init( const QString & dir );

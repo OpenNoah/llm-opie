@@ -29,35 +29,41 @@ public:
 
     void insertItem( QString & name );
     void selectedFirstItem();
+
+public slots:
+    // Vendor slot table (17 entries, staticMetaObject @0x440310: new_metadata(17),
+    // access [2,2,2,2,0*13]): changeCaption, procDirItem, showTip and hideTip are
+    // public; the other thirteen are private slots. showTip/hideTip were plain
+    // methods in ours -- the SLOT(hideTip()) connects then failed at run time
+    // ("No such slot", audit 2026-12-15 S1).
+    void changeCaption( const QString & );
+    void procDirItem( QString );
     void showTip( const QString & tip );
     void hideTip();
 
-public slots:
-    void changeCaption( const QString & );
-    void dirSelected( int );
+protected:
+    void closeEvent( QCloseEvent * );
+
+private slots:
+    void pcmciaMessage( const QCString &, const QByteArray & );
     void sortName();
-    void sortSize();
     void sortDate();
+    void sortSize();
     void sortType();
     void updateSorting();
     void updateShowHidden();
     void updateShowSymlinks();
     void updateShowThumbnails();
-    void pcmciaMessage( const QCString &, const QByteArray & );
-
-protected:
-    void closeEvent( QCloseEvent * );
-
-protected slots:
-    void procDirItem( QString );
-    void cleanUp();
     void updateStateLabel();
+    void dirSelected( int );
+    void cleanUp();
     void accept();
 
 signals:
+    // Vendor signal table (3 entries): lostFocus, clickDirItem, fileChanged.
+    void lostFocus();
     void clickDirItem( QString );
     void fileChanged( E_TreatType, QString );
-    void lostFocus();
 
 private:
     void init( const QString & dir );

@@ -25,16 +25,19 @@ public:
     ~NMFileSearch();
 
     virtual void setText( const QString & );
-    void setSearchDir( QString dir );
     void search( QString keyword );
     QString searchDir() const { return m_searchDir; }
+
+public slots:
+    // Vendor slot table (2 entries, staticMetaObject @0x43fbc0: new_metaaccess(2),
+    // access [2,2]): showResult and setSearchDir, both public slots. setSearchDir was
+    // a plain method in ours (audit 2026-12-15 S1).
+    void showResult();
+    void setSearchDir( QString dir );
 
 protected:
     void closeEvent( QCloseEvent * );
     void paintEvent( QPaintEvent * );
-
-private slots:
-    void showResult();
 
 signals:
     void lostFocus();

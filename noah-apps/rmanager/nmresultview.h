@@ -35,16 +35,16 @@ public:
     void setNameFilter( const QString & nameFilter );
 
 public slots:
+    // Vendor slot table (14 entries, staticMetaObject @0x440b08: new_metadata(14),
+    // access [2]*8 + [1]*6): the first eight public, the last six protected.
     void updateDir();
     void parentDir();
     void lastDir();
-    void viewAsText();
-    void cut();
     void copy();
     void del();
+    void cut();
+    void viewAsText();
     void chPerm();
-    void run();
-    void addToDocuments();
 
 protected:
     void contentsMousePressEvent( QMouseEvent * e );
@@ -57,12 +57,20 @@ protected slots:
     void itemDblClicked( QListViewItem * i );
     void showFileMenu();
     void cancelMenuTimer();
+    void addToDocuments();
+    void run();
 
 signals:
-    void dirChanged();
-    void fileChanged( E_TreatType, QString );
+    // Vendor signal table (7 entries): clickDirItem, endDeleting, fileChanged,
+    // lostFocus, dirChanged, textViewActivated, textViewDeactivated -- ours lacked
+    // lostFocus/textViewActivated/textViewDeactivated (audit 2026-12-15 S1).
     void clickDirItem( QString );
     void endDeleting();
+    void fileChanged( E_TreatType, QString );
+    void lostFocus();
+    void dirChanged();
+    void textViewActivated( QWidget * w );
+    void textViewDeactivated();
 
 private:
     int  launch( QListViewItem * item );
