@@ -11,7 +11,8 @@
  **   QWidget/QObject virtuals occupy indices 2-99; NMDesktopBase's OWN
  **   virtuals follow in declaration order:
  **       newView(100), applicationAdded(101), setStatusIcon(102),
- **       setTask(103), setAllTask(104), resetDesktopBg(105), clickStatusIcon(118)
+ **       setTask(103), setAllTask(104), resetDesktopBg(105)
+ **   (clickStatusIcon is a moc SIGNAL, not a vtable slot; see the class below)
  **   qpe calls setStatusIcon (vtable[0x198] = idx 102; procBatteryValue →
  **   type 7 battery, resetWifiStatus → type 6 wifi) + applicationAdded
  **   (idx 101, the applicationAdded forward). A QWidget-only declaration
@@ -61,7 +62,13 @@ public:
     virtual void setTask( const AppLnk &, int );
     virtual void setAllTask( int );
     virtual void resetDesktopBg();
-    virtual void clickStatusIcon( int type, int value ); // vendor vtable idx 118
+
+signals:
+    // Signal (moc meta-object entry), not a virtual: the launcher connects to
+    // SIGNAL(clickStatusIcon(int,int)), which only exists when moc sees it here. The
+    // vendor's primary vtable has 110 entries and ends at resetDesktopBg (noah-libs/
+    // libnmdesktopbase reproduces its layout), so this does not move any vtable slot.
+    void clickStatusIcon( int type, int value );
 };
 
 // Desktop-plugin entry point (dlsym'd by Launcher::newDesktop from the

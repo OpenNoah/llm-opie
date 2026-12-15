@@ -1,0 +1,5 @@
+nmdesktopbase.o
+nmdesktopbase.moc
+libnmdesktopbase.so.1
+needed.*
+exports.*
