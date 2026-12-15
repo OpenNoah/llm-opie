@@ -65,9 +65,8 @@ char CalcGetDispMode(void);
 void CalcSetSignif(unsigned char p);
 char CalcGetSignif(void);
 void CalcSetSep(char p);
-/* Hard-float o32: x is in $f12; $a0 and $a1 are ignored by the vendor; out is in $a2 (the
- * third integer argument). Callers pass (x, 0, 0, out). */
-void CalcDouble2Str(double x, int unused_a0, int unused_a1, char *out);
+/* o32 hard-float: x is in $f12 and occupies the first two integer slots, so out is $a2. */
+void CalcDouble2Str(double x, char *out);
 double CalcStr2Double(const char *s);
 
 double CalcPercent(double x);

@@ -880,13 +880,11 @@ double CalcSqrt(double x)
 /* RE: approximate. The digit extraction and the fixed/scientific choice follow the
  * decompile; the engineering grouping and the 'E' exponent layout are not verified
  * against the vendor. Not byte-identical; see the notes.
- * ABI FIXED (round 2): the vendor takes x in $f12 and the output pointer in $a2 (its
- * code reads a2 and never reads a0 or a1, disassembly 0x292c..0x299c). The two integer
- * arguments are therefore part of the signature; callers pass 0, 0. */
-void CalcDouble2Str(double x, int unused_a0, int unused_a1, char *out)
+ * ABI (checked, round 2): o32 hard-float passes x in $f12 and the double also takes the
+ * first two integer slots, so (double x, char *out) puts out in $a2, which is where the
+ * vendor reads it (disassembly 0x292c..0x299c; InitDspBuf tail-calls it with a2 = buffer). */
+void CalcDouble2Str(double x, char *out)
 {
-    (void)unused_a0;
-    (void)unused_a1;
     int n, m, cnt = 0, neg, sig, i, p = 0, ex;
     double a, tol, half, ip, frac, t = 10.0;
     char dig[32];

@@ -28,7 +28,7 @@ typedef double (*d1_t)(double);
 typedef double (*d2_t)(double, double);
 typedef double (*d3_t)(double, int, int);
 typedef double (*s_t)(const char *);
-typedef void (*f_t)(double, int, int, char *);
+typedef void (*f_t)(double, char *);
 typedef void (*m_t)(unsigned char);
 
 static double bits2d(const char *h)
@@ -125,15 +125,15 @@ int main(int argc, char **argv)
             printf("%s(\"%s\") = %.17g [%016llx] err=%d\n", fn, text, r,
                    (unsigned long long)*(uint64_t *)&r, *errc);
         } else if (kind[0] == 'f') {
-            /* vendor ABI: double in f12, the two integer slots a0/a1 are unused, and the
-             * output pointer is the third integer argument (a2). */
+            /* o32 hard-float: double in f12 takes the first two integer slots, so the
+             * output pointer is $a2 (the same as the vendor's callers). */
             f_t f = sym(lib, fn);
             sscanf(line, "%*s %*s %255s", a);
             if (!f) continue;
             memset(out, 'Z', sizeof out);
             out[sizeof out - 1] = 0;
             *errc = 0;
-            f(bits2d(a), 0, 0, out);
+            f(bits2d(a), out);
             printf("%s(%s) -> \"%s\" err=%d\n", fn, a, out, *errc);
         } else if (kind[0] == 'm') {
             m_t f = sym(lib, fn);
