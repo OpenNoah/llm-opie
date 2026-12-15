@@ -836,13 +836,11 @@ double CalcSqrt(double x)
 /* RE: approximate. The digit extraction and the fixed/scientific choice follow the
  * decompile; the engineering grouping and the 'E' exponent layout are not verified
  * against the vendor. Not byte-identical; see the notes. */
-void CalcDouble2Str(double x, int u2, int u3, char *out)
+void CalcDouble2Str(double x, char *out)
 {
     int n, m, cnt = 0, neg, sig, i, p = 0, ex;
     double a, tol, half, ip, frac, t = 10.0;
     char dig[32];
-    (void)u2;
-    (void)u3;
 
     _CalcErr = 0;
     if (x != x) {
