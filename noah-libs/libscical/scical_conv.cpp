@@ -24,9 +24,12 @@ extern "C" void scical_set_TrigMode(void)
 }
 
 /* Creates the display and temporary buffers and the calculator defaults (vendor
- * scical_wm_create_without_clrMr). RE: the vendor also clears one byte at offset 7137 of an
- * object reached through a GOT slot (gp-32740) whose link-time value is 0xa00; that object is
- * not identified, so the store is not reproduced here. */
+ * scical_wm_create_without_clrMr). Audit 2026-12-15: the vendor also clears one byte
+ * (sb zero) at offset 7137 of an object reached through a GOT slot (gp-32740) whose
+ * link-time value is 0xa0000 (not 0xa00), so the target is 0xa1be1 -- a file-static byte
+ * in .bss between sCalCurOp (0xa1bd0+16) and g_CJGS_Opie_Path (0xa1bf0). That store is
+ * write-only with no other reference in the library (a dead store, no observable effect),
+ * so it is not reproduced here. */
 void scical_wm_create_without_clrMr(void)
 {
     pCalDspBuf = (char *)malloc(0x400);

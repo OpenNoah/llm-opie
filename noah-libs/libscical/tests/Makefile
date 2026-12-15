@@ -20,8 +20,10 @@ got_table.inc: gen_got.py $(VENDOR)
 ../scical_calc.o: ../scical_calc.c ../scical_c.h ../scical_formula.inc ../scical_keytab.inc
 	$(MAKE) -C .. scical_calc.o TC=$(TC)
 
-# The reconstruction is built for mips2 in the test: the mips1 FP compare/branch sequence is not
-# executed correctly by qemu-mipsel (the device is MIPS32; the code is the same source).
+# The reconstruction is compiled with the toolchain defaults (no -mips2; file(1) shows
+# MIPS-I). The earlier note that it was "built for mips2 in the test" was stale -- the rule
+# below passes no -mips2. qemu-mipsel's FP-compare/branch problem is avoided by linking the
+# difftest dynamically (the device is MIPS32; the code is the same source).
 scical_calc_t.o: ../scical_calc.c ../scical_c.h ../scical_formula.inc ../scical_keytab.inc
 	$(TC)gcc -O2 -fPIC -DQWS -std=gnu99 -w -c ../scical_calc.c -o $@
 
