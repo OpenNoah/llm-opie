@@ -103,6 +103,8 @@ private:
     QValueList<int> m_cancelKeys;
     int m_result;
     int m_timeout;
+    bool m_present[ 3 ];    // buttons set with text (the vendor's button pointers, count at +0x30)
+    bool m_keyHandled;      // the vendor's +0xb4: a key press was handled here
     bool m_autoDelete;
 };
 

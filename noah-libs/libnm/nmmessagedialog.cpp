@@ -20,6 +20,8 @@ NMMessageDialog::NMMessageDialog( QWidget *parent, bool modal, const char *name,
 {
     m_result = ButtonNone;
     m_timeout = 0;
+    m_keyHandled = FALSE;
+    m_present[ 0 ] = m_present[ 1 ] = m_present[ 2 ] = FALSE;
     m_autoDelete = FALSE;
     m_timer = new QTimer( this, "message timer" );
     connect( m_timer, SIGNAL( timeout() ), this, SLOT( procTimeout() ) );
@@ -161,6 +163,7 @@ bool NMMessageDialog::eventFilter( QObject *o, QEvent *e )
 
 void NMMessageDialog::keyReleaseEvent( QKeyEvent *e )
 {
+    m_keyHandled = FALSE;
     QDialog::keyReleaseEvent( e );
 }
 
@@ -174,18 +177,42 @@ static bool containsKey( const QValueList<int> &list, int key )
     return FALSE;
 }
 
+// F4 (0x1033) is accepted by the vendor, but it never presses a button.
+static const int kKeyNoButton = 0x1033;
+
+// Button for an OK key: the lowest button that is set. For a Cancel key: the highest one.
+static int okKeyButton( const bool *present )
+{
+    return present[ 0 ] ? 0 : present[ 1 ] ? 1 : present[ 2 ] ? 2 : 0;
+}
+
+static int cancelKeyButton( const bool *present )
+{
+    return present[ 2 ] ? 2 : present[ 1 ] ? 1 : present[ 0 ] ? 0 : 2;
+}
+
+// RE: the vendor's keyPressEvent. With no buttons set, any key presses button 0. Otherwise
+// the cancel keys are tested first, then the OK keys. A matching key is accepted and presses
+// the chosen button (F4 excepted); an unaccepted event goes to QDialog.
 void NMMessageDialog::keyPressEvent( QKeyEvent *e )
 {
-    int k = e->key();
-    if ( containsKey( m_okKeys, k ) ) {
-        accept();
-        return;
+    int key = e->key();
+    int count = ( m_present[ 0 ] ? 1 : 0 ) + ( m_present[ 1 ] ? 1 : 0 ) + ( m_present[ 2 ] ? 1 : 0 );
+    int button = -1;
+    if ( count == 0 )
+        button = Button0;
+    else if ( containsKey( m_cancelKeys, key ) )
+        button = cancelKeyButton( m_present );
+    else if ( containsKey( m_okKeys, key ) )
+        button = okKeyButton( m_present );
+    if ( button >= 0 && key != kKeyNoButton ) {
+        e->accept();
+        procButtonEvent( (Button)button );
     }
-    if ( containsKey( m_cancelKeys, k ) ) {
-        reject();
-        return;
-    }
-    QDialog::keyPressEvent( e );
+    if ( !e->isAccepted() )
+        QDialog::keyPressEvent( e );
+    else
+        m_keyHandled = TRUE;
 }
 
 void NMMessageDialog::procButtonEvent( Button b )
@@ -220,9 +247,14 @@ QString NMMessageDialog::adjustString( const QString &s, QFont font )
     return adjustString( s, font, 0, 0 );
 }
 
+// RE: the vendor creates a button only when its text is non-empty; that makes it "set" for
+// the key handling below.
 void NMMessageDialog::setButton( Button b, const QString &text, const QObject *receiver,
                                  const char *slot )
 {
+    if ( text.isEmpty() )
+        return;
+    m_present[ b ] = TRUE;
     NMMsgButton *btn = m_buttons[ b ];
     btn->setText( text );
     if ( receiver )
