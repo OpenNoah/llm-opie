@@ -278,13 +278,18 @@ void NMResultView::parentDir()
 
 void NMResultView::lastDir()
 {
-    // RE: approximate. Pops the directory history and returns to the previous directory.
+    // RE: approximate. Pops the directory history and returns to the previous
+    // directory. Deviations kept (audit 2026-12-15, TRIAGE): the vendor's lastDir
+    // (0x42f2b4) only manipulates m_dirHistory (+0xcc) -- it never writes +0xc8 and
+    // never emits dirChanged (its list code carries QValueList iterator ASSERTs,
+    // qvaluelist.h, plus an operator== the audit left undecoded). Ours keeps the
+    // m_currentDir assignment for push/pop coherence; nothing observes it (no cd()
+    // callers, no dirChanged connects on this class).
     if ( m_dirHistory.isEmpty() )
         return;
     QString dir = m_dirHistory.last();
     m_dirHistory.remove( m_dirHistory.fromLast() );
     m_currentDir = dir;
-    emit dirChanged();
 }
 
 void NMResultView::setDir( const QString & dir )
@@ -297,8 +302,10 @@ void NMResultView::setDir( const QString & dir )
         return;
     }
     m_dirHistory.append( m_currentDir );
+    // The vendor's setDir (0x42fb80) does not emit dirChanged (nothing on this class
+    // connects to it) and does not write +0xc8; the assignment is kept for push/pop
+    // coherence -- see the note in lastDir().
     m_currentDir = dir;
-    emit dirChanged();
 }
 
 #include "nmresultview.moc"

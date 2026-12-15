@@ -70,7 +70,13 @@ private:
     QListViewItem * selectedItem() const;
 
     QString         m_currentDir;     // +0xd4
+public:
+    // Public because the vendor's NMFileSearch::showResult reads it directly
+    // (m_pResult+0xd8) and calls QListView::clear (vtable slot 139) on re-search
+    // (0x42bf40); no accessor symbol exists in the vendor. Declaration order
+    // (and thus the layout) is unchanged.
     NMResultView *  m_pView;          // +0xd8
+private:
     void *          m_reserved0;      // +0xdc (not used by the vendor constructor)
     void *          m_reserved1[2];   // +0xe0, +0xe4
     QVBoxLayout *   m_pVLayout;       // +0xe8

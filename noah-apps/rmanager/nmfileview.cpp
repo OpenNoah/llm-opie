@@ -146,18 +146,27 @@ void NMFileView::generateDir( const QString & dir )
         return;
 
     m_currentDir = d.canonicalPath();
-    if ( !m_showHidden ) {
-        d.setFilter( 3 );
-        d.setFilter( 0x107 );
-    }
+    // RE vendor 0x417044: m_showHidden (!= 0) selects the hidden-inclusive
+    // filter 0x107 (Dirs|Files|Hidden), otherwise 3 (Dirs|Files).
+    d.setFilter( m_showHidden ? 0x107 : 3 );
     d.setSorting( 0x1c );
     d.setNameFilter( m_NameFilter );
     d.setMatchAllDirs( TRUE );
 
+    // RE: the vendor calls entryInfoList( 1, -1 ) at 0x4170b4.  filterSpec 1
+    // is Dirs in stock Qt 2, which would list directories only and contradict
+    // the file manager's behaviour, so the vendor's libqte evidently differs
+    // (open question).  We keep the default-argument call, which honours the
+    // setFilter() above.
+    const QFileInfoList * list = d.entryInfoList();
+
+    // RE vendor 0x4170ec: clear() via vtable slot 139, after the listing was
+    // taken (order is unobservable — the QFileInfo list is independent).
     clear();
     bool atMnt = m_currentDir == QString( "/mnt" );
     if ( atMnt ) {
-        // RE: the /mnt root shows the storage areas with total/usable size columns.
+        // RE: the /mnt root shows the storage areas with total/usable size
+        // columns (vendor 0x417a04 block).
         if ( columns() == 2 ) {
             removeColumn( 1 );
             addColumn( tr( "TotalSize" ), -1 );
@@ -169,41 +178,60 @@ void NMFileView::generateDir( const QString & dir )
             setColumnAlignment( 1, AlignRight );
             setColumnAlignment( 2, AlignRight );
         }
-    } else if ( columns() == 3 ) {
-        removeColumn( 1 );
-        removeColumn( 1 );
-        addColumn( tr( "Size" ), -1 );
-        setColumnWidth( 0, 240 );
-        setColumnWidth( 1, 60 );
-        setColumnWidthMode( 0, Manual );
-        setColumnAlignment( 1, AlignRight );
+        // RE vendor 0x417994/0x417ba0 (+ delay slots): at /mnt the paste and
+        // new-folder toolbar buttons are disabled.
+        m_enPaste = 0;
+        m_enNewFolder = 0;
+    } else {
+        // RE vendor 0x417118-0x417134: outside /mnt the paste button follows
+        // m_pasteMode (normalised to 1 when non-zero — the delay-slot li v0,1
+        // at 0x417124/0x417968 proves the store is a literal 1, not the raw
+        // mode) and the new-folder button is enabled.
+        m_enPaste = ( m_pasteMode != 0 );
+        m_enNewFolder = 1;
+        if ( columns() == 3 ) {
+            // RE vendor 0x417bbc block: collapse back to the single Size
+            // column; the enable bytes above are left untouched on this path.
+            removeColumn( 1 );
+            removeColumn( 1 );
+            addColumn( tr( "Size" ), -1 );
+            setColumnWidth( 0, 240 );
+            setColumnWidth( 1, 60 );
+            setColumnWidthMode( 0, Manual );
+            setColumnAlignment( 1, AlignRight );
+        }
     }
 
-    const QFileInfoList * list = d.entryInfoList();
-    QListViewItem * first = 0;
     if ( list != 0 ) {
         QFileInfoListIterator it( *list );
         for ( QFileInfo * fi; ( fi = it.current() ) != 0; ++it ) {
             QString name = fi->fileName();
             if ( atMnt && name == QString( "mmc" ) ) {
-                // The SD card entry is shown only when a card is present.
-                double total = 0, avail = 0;
-                if ( Global::Np1000_getSdSize( total, avail ) == 0 )
+                // RE vendor 0x4172a0: the QString& overload of
+                // Np1000_getSdSize.  On failure a marker is printed and the
+                // entry skipped (0x417898 + iterator++); on success one is
+                // printed too (0x4172c8).  The SD card entry is only shown
+                // with a card present.  (The parallel "UsrDisk" compare at
+                // 0x4177a0 and the vendor's per-entry /mnt re-test at
+                // 0x417178 could not be decoded reliably — left as-is.)
+                QString total, avail;
+                if ( Global::Np1000_getSdSize( total, avail ) == 0 ) {
+                    puts( "#####false##Global::Np1000_getSdSize(totalSize,availSize)#####" );
                     continue;
+                }
+                puts( "#####true##Global::Np1000_getSdSize(totalSize,availSize)#####" );
             }
             if ( name == QString( "." ) )
                 continue;
             if ( !m_showSymlinks && fi->isSymLink() )
                 continue;
-            NMFileItem * item = new NMFileItem( this, *fi );
-            if ( first == 0 )
-                first = item;
+            new NMFileItem( this, *fi );
         }
     }
-    if ( first != 0 ) {
-        setCurrentItem( first );
-        setSelected( first, TRUE );
-    }
+    // RE vendor 0x417460/0x417488: the first child is selected
+    // unconditionally — there is no "an item was created" guard in the vendor.
+    setCurrentItem( firstChild() );
+    setSelected( firstChild(), TRUE );
     emit dirChanged();
 
     // Watch the directory for changes (dnotify, as the vendor does).

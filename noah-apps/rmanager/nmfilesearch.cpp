@@ -12,6 +12,7 @@
  */
 #include "nmfilesearch.h"
 #include "nmsearchresult.h"
+#include "nmresultview.h"
 
 #include <qpe/qpeapplication.h>
 #include <qpe/global.h>
@@ -118,8 +119,12 @@ void NMFileSearch::showResult()
                  this, SIGNAL( entryDir( QString ) ) );
         connect( m_pResult, SIGNAL( clickDirItem( QString ) ),
                  this, SLOT( accept() ) );
+    } else {
+        // Vendor 0x42bf40: on a re-search the old result list is cleared first
+        // (QListView::clear, vtable slot 139, reached via m_pResult+0xd8). Ours
+        // used to accumulate the stale items.
+        m_pResult->m_pView->clear();
     }
-    // RE: vendor virtual call on a member of m_pResult (vtable slot 139): not reproduced.
     m_found = FALSE;
 
     QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );

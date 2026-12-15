@@ -77,7 +77,10 @@ void NMDirectoryCreate::procOK()
 {
     QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
 
-    if ( text().isEmpty() ) {
+    // Vendor 0x4299d0: the empty test is text().isNull() || text().isEmpty() --
+    // the unicode pointer is checked first (0x429a28), then the length from a
+    // second text() call (0x429a54).
+    if ( text().isNull() || text().isEmpty() ) {
         QString caption = gbk->toUnicode( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" );      // 信息提示
         QString msg = gbk->toUnicode( "\xc7\xeb\xca\xe4\xc8\xeb\xce\xc4\xbc\xfe\xbc\xd0\xc3\xfb\xb3\xc6!" ); // 请输入文件夹名称!
         QString ok = gbk->toUnicode( "\xc8\xb7\xb6\xa8" );                           // 确定
@@ -89,13 +92,13 @@ void NMDirectoryCreate::procOK()
     path += QString::fromLatin1( "/", -1 );
     path += text();
     if ( QFile::exists( path ) == 0 ) {
-        accept();       // RE: vendor virtual at slot 101 (accept assumed)
+        accept();       // vendor: virtual vtable slot 101 = QDialog::accept (0x429fcc)
         emit lostFocus();
         return;
     }
 
     QString caption = gbk->toUnicode( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" );      // 信息提示
-    QString msg = gbk->toUnicode( "\xce\xc4\xbc\xfe(\xbc\xd0)\xc3\xfb\xd2\xd1\xb4\xe6\xd4\xda\xa3\xac\xc7\xeb\xd6\xd8\xd0\xc2\xca\xe4\xc8\xeb!" ); // 文件(夹)名称已存在,请重新输入!
+    QString msg = gbk->toUnicode( "\xce\xc4\xbc\xfe(\xbc\xd0)\xc3\xfb\xd2\xd1\xb4\xe6\xd4\xda\xa3\xac\xc7\xeb\xd6\xd8\xd0\xc2\xca\xe4\xc8\xeb!" ); // 文件(夹)名已存在，请重新输入! (vendor 0x44493c -- no 称; the old comment said 名称)
     QString ok = gbk->toUnicode( "\xc8\xb7\xb6\xa8" );                               // 确定
     QMessageBox::warning( this, caption, msg, ok, QString(), QString(), 0, -1 );
 }
