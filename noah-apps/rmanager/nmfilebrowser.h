@@ -45,7 +45,6 @@ public:
     QString cd();
     void showTip( const QString & tip );
     void hideTip();
-    void toRootDir();
 
 public slots:
     void changeCaption( const QString & );
@@ -55,6 +54,11 @@ public slots:
 
 signals:
     void lostFocus();
+    // The vendor's NMFileBrowser::toRootDir is a pure signal (moc emitter at
+    // 0x43d6c0, identical to NMFileView's; never connected anywhere in the
+    // binary). Qt2 signals are protected, so the old "fileView->toRootDir()"
+    // forward could not exist in the vendor.
+    void toRootDir();
 
 protected:
     void closeEvent( QCloseEvent * );

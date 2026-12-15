@@ -412,17 +412,23 @@ int NMFileItem::launch()
 
 bool NMFileItem::rename( const QString & name )
 {
-    if ( name.isNull() )
+    // Vendor 0x41d7b4. Note the return-value quirks, verified in the disassembly:
+    // the vendor returns NON-ZERO (success-like) for a name containing forbidden
+    // characters, for a leading dot, and even when ::rename(2) fails (a scratch
+    // register) -- only an EMPTY name returns 0. endRenaming() therefore shows
+    // "Rename failed!" only for the empty name; the other cases are silent no-ops
+    // (the ::rename(2) failure does perror("rename\n") to stderr).
+    if ( name.isEmpty() )            // vendor reads name.d->len == 0 (0x41d830)
         return FALSE;
 
     // Characters that are not allowed in a file name: / " ' * ?
     QRegExp bad( "[/\"'\\*\\?]", TRUE, FALSE );
     if ( name.contains( bad ) != 0 )
-        return FALSE;
+        return TRUE;                 // vendor quirk: non-zero, silent no-op
 
-    // A leading dot is refused as well.
+    // A leading dot is "accepted" the same way (non-zero, nothing renamed).
     if ( name.startsWith( QString( "." ) ) )
-        return FALSE;
+        return TRUE;                 // vendor quirk
 
     QString oldPath = fileInfo.filePath();
     QString newPath = fileInfo.dirPath( FALSE );
@@ -431,6 +437,7 @@ bool NMFileItem::rename( const QString & name )
 
     if ( QFile::exists( newPath ) ) {
         // "File name in use, replace?" -- GBK strings, decoded here as the vendor does.
+        // The vendor passes parent = 0 (NMFileItem is not a QWidget) -- 0x41df18.
         QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
         QString caption = gbk->toUnicode( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" );   // 信息提示
         QString text    = gbk->toUnicode( "\xce\xc4\xbc\xfe\xd6\xd8\xc3\xfb,\xc8\xb7\xb6\xa8\xcc\xe6\xbb\xbb?" ); // 文件重名,确定替换?
@@ -438,7 +445,7 @@ bool NMFileItem::rename( const QString & name )
         QString no      = gbk->toUnicode( "\xb7\xf1" );   // 否
         int answer = QMessageBox::warning( 0, caption, text, yes, no, QString(), 0, -1 );
         if ( answer != 0 )
-            return TRUE;
+            return TRUE;             // vendor: 否/escape also returns non-zero
     }
 
     int r = ::rename( oldPath.local8Bit().data(), newPath.local8Bit().data() );
@@ -447,5 +454,5 @@ bool NMFileItem::rename( const QString & name )
         return TRUE;
     }
     perror( "rename\n" );
-    return FALSE;
+    return TRUE;                     // vendor quirk: non-zero scratch register (0x41e0ec)
 }

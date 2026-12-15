@@ -267,10 +267,9 @@ QString NMFileBrowser::cd()
     return fileView->cd();
 }
 
-void NMFileBrowser::toRootDir()
-{
-    fileView->toRootDir();
-}
+// NMFileBrowser::toRootDir is a pure signal in the vendor (emitter 0x43d6c0);
+// the old "fileView->toRootDir()" forward was ours (and impossible: Qt2 signals
+// are protected).
 
 void NMFileBrowser::showTip( const QString & tip )
 {
