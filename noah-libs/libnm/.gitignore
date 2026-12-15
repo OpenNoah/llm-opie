@@ -1,0 +1,5 @@
+*.o
+*.moc
+libnm.so.1
+needed.*
+exports.*
