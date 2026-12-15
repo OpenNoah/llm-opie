@@ -260,13 +260,10 @@ int getNp1000BattryPower(int& power)
        AFTER the getStatus history array).
        charging==0 → strikes=0,power=0; charging!=1 → power=0;
        charging==1 → strikes++ then power=(strikes==5)?charging:0.
-       strikes>=5 → power=0 ALWAYS (the vendor's else-branch compares
-       strikes against 0 — a dead condition gcc tail-merges with the
-       strikes==5 check above; power=1 is reported only on the transition
-       INTO the 5th strike, never while strikes stays at 5). The `strikes
-       == 0` form below reproduces the vendor codegen exactly (size-exact
-       0x11c); plain `power = 0` folds to the same behavior but a shorter
-       block layout. */
+       strikes>=5 → power=(strikes==5)?charging:0 (vendor disassembly
+       0xe8a18-0xe8a50 — the tree had compared strikes with 0 here, which
+       reported AC only on the transition read; corrected 2026-12-15, a
+       behaviour fix over size). */
     int volts = 0;
     int charging = 0;
     int fd = open("/dev/jz-pw", O_RDONLY);
@@ -291,7 +288,11 @@ int getNp1000BattryPower(int& power)
             power = 0;
         }
     } else {
-        if (strikes == 0)
+        /* np1000 vendor (audit 2026-12-15, getNp1000BattryPower in libqpe @0xe8a18-0xe8a50):
+           the strikes>=5 branch tests strikes == 5 (bne a0,v0=5), not 0. power = charging
+           only while strikes == 5 (the transition read and the reads that follow it while
+           charging stays set); strikes > 5 reports 0. */
+        if (strikes == 5)
             power = charging;
         else
             power = 0;
