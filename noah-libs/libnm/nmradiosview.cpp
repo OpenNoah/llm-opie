@@ -35,7 +35,9 @@ void NMRadiosView::initRadios( QList<QString> names )
 {
     int n = names.count();
     m_grid = new QGridLayout( this, n / 2 + ( n % 2 ), 2, 0, -1, 0 );
-    m_grid->setSpacing( 10 );
+    // Audit 2026-12-15 (libnm 10): the vendor calls setMargin(10) here (QLayout
+    // vtable slot 15, 0x338c8), not setSpacing(10) (slot 16).
+    m_grid->setMargin( 10 );
     m_radios.clear();
 
     for ( int i = 0; i < n; i++ ) {

@@ -63,8 +63,10 @@ void NMRadioButton::init()
 
     QPalette pal( palette() );
     QColor white_( white );
+    // Audit 2026-12-15 (libnm 11): the vendor sets only QColorGroup::Foreground
+    // (role 0, 0x32054) here, not Text (role 6) as well. (NMCheckBox does set
+    // both roles -- 0x30b70 and 0x30ba0 -- so its source is correct.)
     pal.setColor( QColorGroup::Foreground, white_ );
-    pal.setColor( QColorGroup::Text, white_ );
     setPalette( pal );
 }
 

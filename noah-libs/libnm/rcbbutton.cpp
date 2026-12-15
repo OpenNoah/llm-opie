@@ -42,7 +42,11 @@ void RCBButton::setGeometry( int x, int y, int w, int h )
 
 void RCBButton::drawButton( QPainter *p )
 {
-    QButton::drawButton( p );
+    // Audit 2026-12-15 (libnm, RCBButton lead -- now verified): the vendor's
+    // first call is QPushButton::drawButton (GOT -30840 = _ZN11QPushButton10
+    // drawButtonEP8QPainter, 0x2befc), not QButton::drawButton. QButton:: skips
+    // QPushButton's drawButton (the bevelled/default-button rendering).
+    QPushButton::drawButton( p );
 
     QPen old = p->pen();
     int n;

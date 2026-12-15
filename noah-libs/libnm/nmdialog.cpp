@@ -13,7 +13,9 @@
 // destructors of the vendor come from this code.
 static void sendTabKey( NMDialog *dialog, int state )
 {
-    QKeyEvent ev( QEvent::KeyPress, Qt::Key_Tab, 0, state, QString::null, FALSE, 1 );
+    // Audit 2026-12-15 (libnm 12): the vendor's synthetic Tab uses ascii 1
+    // (the QKeyEvent `a` uchar field, 0x1fab4/0x1fab8), not 0.
+    QKeyEvent ev( QEvent::KeyPress, Qt::Key_Tab, 1, state, QString::null, FALSE, 1 );
     qApp->notify( dialog, &ev );
 }
 

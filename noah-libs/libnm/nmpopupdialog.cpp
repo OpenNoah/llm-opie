@@ -6,8 +6,20 @@
 #include <qpainter.h>
 #include <qevent.h>
 
+// Audit 2026-12-15 (libnm 6): the vendor adds WStyle_DialogBorder when neither
+// WStyle_Customize nor WStyle_NormalBorder is set (0x2b394..0x2b3a4), before
+// calling QDialog. Done here in a helper so it applies to the base ctor argument.
+static uint popupDialogFlags( uint f )
+{
+    // WStyle_Customize|WStyle_NormalBorder = 0x30, WStyle_DialogBorder = 0x40
+    // (numeric, as elsewhere in this library -- e.g. NMDialog's f | 0x10).
+    if ( ( f & 0x30 ) == 0 )
+        f |= 0x40;
+    return f;
+}
+
 NMPopupDialog::NMPopupDialog( QWidget *parent, const char *name, bool modal, uint f )
-    : QDialog( parent, name, modal, f )
+    : QDialog( parent, name, modal, popupDialogFlags( f ) )
 {
     init();
 }
@@ -21,6 +33,9 @@ void NMPopupDialog::init()
 {
     m_flag = new char;
     *m_flag = 0;
+    // Audit 2026-12-15 (libnm 7): the vendor calls setBackgroundMode(PaletteBase)
+    // (vtable 0x4c, mode 11, 0x2b2d8..0x2b2fc) after allocating the flag.
+    setBackgroundMode( PaletteBase );
 }
 
 void NMPopupDialog::initHeader()
@@ -35,8 +50,10 @@ void NMPopupDialog::setTitle( const QString &title )
 {
     if ( title.length() == 0 )
         return;
-    // RE: the vendor calls a virtual with no arguments here (vtable slot 30); a redraw.
-    update();
+    // Audit 2026-12-15 (libnm 5): the vendor tail-calls vtable slot 30 =
+    // QWidget::setCaption(const QString&) with the title (0x2b160..0x2b170);
+    // this is not the no-argument redraw the earlier RE note claimed.
+    setCaption( title );
 }
 
 void NMPopupDialog::title()

@@ -54,9 +54,13 @@ void NMSlider::mousePressEvent( QMouseEvent *e )
     update();
 }
 
-void NMSlider::mouseReleaseEvent( QMouseEvent * )
+void NMSlider::mouseReleaseEvent( QMouseEvent *e )
 {
-    releaseMouse();
+    // Audit 2026-12-15 (libnm 3): the vendor calls mousePressEvent(e) through
+    // the vtable (slot 0xf8 = NMSlider::mousePressEvent, 0x359d4..0x359e4) and
+    // then emits clicked(m_value); ours called releaseMouse() (which does not
+    // update the value to the release position).
+    mousePressEvent( e );
     emit clicked( m_value );
 }
 
@@ -113,9 +117,12 @@ void NMSlider::paintContent( QPainter &p )
     p.drawPixmap( x - knob.width() / 2, third + ( third - knob.height() ) / 2, knob,
                   0, 0, -1, -1 );
 
-    p.drawText( 0, 0, rect().right() - rect().left() + 1, 20, AlignLeft | AlignTop, m_label );
+    // Audit 2026-12-15 (libnm 4): the vendor aligns the label/value vertically
+    // centred (li v0,33 / li v0,34 = AlignLeft|AlignVCenter / AlignRight|
+    // AlignVCenter, 0x3652c/0x365a8); ours used AlignTop (9/10).
+    p.drawText( 0, 0, rect().right() - rect().left() + 1, 20, AlignLeft | AlignVCenter, m_label );
     QString value = QString( "%1" ).arg( m_value, 0, 10 );
-    p.drawText( 0, 0, rect().right() - rect().left() + 1, 20, AlignRight | AlignTop, value );
+    p.drawText( 0, 0, rect().right() - rect().left() + 1, 20, AlignRight | AlignVCenter, value );
 }
 
 #include "nmslider.moc"

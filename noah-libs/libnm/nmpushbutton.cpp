@@ -99,7 +99,10 @@ void NMPushButton::focusInEvent( QFocusEvent *e )
 {
     if ( m_data->pixOn && !m_data->pixOn->isNull() )
         setBackgroundPixmap( *m_data->pixOn );
-    QButton::focusInEvent( e );
+    // Audit 2026-12-15 (libnm 1): the vendor calls QPushButton::focusInEvent
+    // (0x2848c), not QButton:: -- QButton:: skips QPushButton's autoDefault /
+    // dialog-default handling.
+    QPushButton::focusInEvent( e );
     emit focusIn();
 }
 
@@ -107,7 +110,9 @@ void NMPushButton::focusOutEvent( QFocusEvent *e )
 {
     if ( m_data->pixOff && !m_data->pixOff->isNull() && state() == Off )
         setBackgroundPixmap( *m_data->pixOff );
-    QButton::focusOutEvent( e );
+    // Audit 2026-12-15 (libnm 1): the vendor calls QPushButton::focusOutEvent
+    // (0x28630), not QButton::.
+    QPushButton::focusOutEvent( e );
     emit focusOut();
 }
 

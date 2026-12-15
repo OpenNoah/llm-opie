@@ -27,7 +27,10 @@ QString NMLineEdit::text() const
 {
     if ( !m_showComment )
         return QLineEdit::text();
-    return m_comment;
+    // Audit 2026-12-15 (libnm 2): the vendor returns a null string here
+    // (QString::shared_null, 0x202c0..0x20308), not the comment; it calls
+    // QLineEdit::text() only when the flag is clear (0x20368).
+    return QString::null;
 }
 
 void NMLineEdit::setComment( const QString &comment )

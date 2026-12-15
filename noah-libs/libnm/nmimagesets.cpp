@@ -44,7 +44,10 @@ void NMImageSets::setAllOff()
 void NMImageSets::initRadios( QList<QString> names )
 {
     m_group = new QButtonGroup( this, 0 );
-    m_group->setExclusive( FALSE );
+    // Audit 2026-12-15 (libnm 8): the vendor calls setLineWidth(0) here
+    // (vtable slot 0x194 = QFrame::setLineWidth, 0x34208), not setExclusive(FALSE)
+    // (slot 0x1c4). The group therefore keeps its default exclusivity.
+    m_group->setLineWidth( 0 );
     m_group->setGeometry( 0, 0, 0xe0, 0x2a );
     connect( m_group, SIGNAL( clicked(int) ), this, SLOT( SlotProcButtonGroup(int) ) );
 
@@ -106,7 +109,11 @@ void NMImageSets::LoadConfig()
             m_group->setButton( k );
             NMRadioButton *rb = m_radios.at( k );
             if ( rb )
-                rb->show();
+                // Audit 2026-12-15 (libnm 9): the vendor calls setFocus() here
+                // (vtable slot 34 = QWidget::setFocus, 0x35208), not show()
+                // (slot 39). The vendor does not null-check; the guard is redundant
+                // (m_radios.at(k) with k < 3 is always a valid element).
+                rb->setFocus();
 
             QPixmap pm;
             QImage img( m_bgPath );
