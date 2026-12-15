@@ -54,7 +54,7 @@ void NMPushButton::init()
     m_data->pixOff = 0;
     setWFlags( WRepaintNoErase );
     setFocusPolicy( StrongFocus );
-    setToggleButton( TRUE );
+    setAutoMask( TRUE );
 }
 
 void NMPushButton::setAlignment( int align )
@@ -98,7 +98,7 @@ void NMPushButton::drawButtonLabel( QPainter *p )
 void NMPushButton::focusInEvent( QFocusEvent *e )
 {
     if ( m_data->pixOn && !m_data->pixOn->isNull() )
-        setPixmap( *m_data->pixOn );
+        setBackgroundPixmap( *m_data->pixOn );
     QButton::focusInEvent( e );
     emit focusIn();
 }
@@ -106,7 +106,7 @@ void NMPushButton::focusInEvent( QFocusEvent *e )
 void NMPushButton::focusOutEvent( QFocusEvent *e )
 {
     if ( m_data->pixOff && !m_data->pixOff->isNull() && state() == Off )
-        setPixmap( *m_data->pixOff );
+        setBackgroundPixmap( *m_data->pixOff );
     QButton::focusOutEvent( e );
     emit focusOut();
 }
@@ -120,7 +120,7 @@ void NMPushButton::setSelected( bool on )
     QPixmap *pix = on ? m_data->pixOn : m_data->pixOff;
     if ( !pix || pix->isNull() )
         return;
-    setPixmap( *pix );
+    setBackgroundPixmap( *pix );
 }
 
 void NMPushButton::setFocusPixmap( const QPixmap &on, const QPixmap &off )
@@ -128,7 +128,7 @@ void NMPushButton::setFocusPixmap( const QPixmap &on, const QPixmap &off )
     if ( on.isNull() )
         return;
     if ( off.isNull() ) {
-        setPixmap( on );
+        setBackgroundPixmap( on );
         return;
     }
     m_data->mask = 1;
@@ -142,11 +142,11 @@ void NMPushButton::setFocusPixmap( const QPixmap &on, const QPixmap &off )
     if ( state() == Off && !hasFocus() ) {
         if ( m_data->pixOff->isNull() )
             return;
-        setPixmap( *m_data->pixOff );
+        setBackgroundPixmap( *m_data->pixOff );
     } else {
         if ( m_data->pixOn->isNull() )
             return;
-        setPixmap( *m_data->pixOn );
+        setBackgroundPixmap( *m_data->pixOn );
     }
 }
 
@@ -228,7 +228,7 @@ void NMPushButton::setEnabled( bool enable )
         }
         if ( ( ( state() != Off || hasFocus() ) && m_data->pixOn && !m_data->pixOn->isNull() ) ||
              ( state() == Off && !hasFocus() && m_data->pixOff && !m_data->pixOff->isNull() ) )
-            setPixmap( ( state() != Off || hasFocus() ) ? *m_data->pixOn : *m_data->pixOff );
+            setBackgroundPixmap( ( state() != Off || hasFocus() ) ? *m_data->pixOn : *m_data->pixOff );
     }
 }
 

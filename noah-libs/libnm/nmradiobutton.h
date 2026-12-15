@@ -33,7 +33,7 @@ public:
     void setImage( const QPixmap &, const QPixmap &, const QPixmap &, const QPixmap & );
     QRect labelRect();
     QRect buttonRect();
-    void setChecked( bool );
+    virtual void setChecked( bool );   // RE: virtual in the vendor (vtable slot 112)
 
 public slots:
     void slotThemeChanged();

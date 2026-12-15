@@ -33,19 +33,12 @@ NMImageSets::~NMImageSets()
 {
 }
 
-// RE: QButton::setOn is protected; the vendor calls it through the vtable on the selected
-// button. This accessor (no data of its own) makes the same virtual call.
-class NMButtonAccess : public QButton
-{
-public:
-    void clearOn() { setOn( FALSE ); }
-};
-
 void NMImageSets::setAllOff()
 {
+    // RE: the selected button is a NMRadioButton; the vendor calls its virtual setChecked.
     QButton *b = m_group->selected();
     if ( b )
-        ( (NMButtonAccess *)b )->clearOn();
+        ( (NMRadioButton *)b )->setChecked( FALSE );
 }
 
 void NMImageSets::initRadios( QList<QString> names )

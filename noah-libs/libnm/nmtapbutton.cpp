@@ -55,7 +55,7 @@ void NMTapButton::init()
     m_data->pixOff = 0;
     setWFlags( WRepaintNoErase );
     setFocusPolicy( StrongFocus );
-    setToggleButton( TRUE );
+    setAutoMask( TRUE );
 }
 
 void NMTapButton::setAlignment( int align )
