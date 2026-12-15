@@ -16,6 +16,16 @@
 // Button table, in member order btn[0..26] (vendor this+0xd8 + 4*i).
 // name: picture base name (normal "pic_sim_<name>.png", clicked "pic_sim_<name>s.png").
 // x, y, w, h: setGeometry arguments (vendor values).
+// RE VERIFIED identical 2026-12-15 (fix pass round 2d) against the vendor
+// createAllPushButton (0x4a9a0, 28044 B — the vendor inlines qpeDir()+literal+QPixmap+set
+// per button; we hoist the dir, codegen only): the creation order, all 27 geometries
+// (x=21..263, y=80..170 step 30/..., 30x23, '=' 30x51), the store offsets (+0xd8+4*i in
+// creation order), the plain NMTagButton(QWidget*,const char*) for the FIRST created
+// button (btn[2], 0x4a9e0) vs the 26 QString-label ctors, the single tr() (btn[22],
+// 0x4b940) and the two pixmap loops (27x setPixmapData 0x4bda8..0x4e648, then 27x
+// setClkPixmapData 0x4e7d8..0x51078) all match.  The vendor's 54 picture literals
+// (full "/pics/np1000/calc/simplecalpic/pic_sim_<name>[s].png" paths, creation order)
+// match our dir+name[+"s"]+".png" construction byte-for-byte.
 struct SimpleCalBtn { int x, y, w, h; const char *name; };
 static const SimpleCalBtn simpleCalBtns[27] = {
     /* 0  +0xd8 */ { 21, 140, 30, 23, "madd" },

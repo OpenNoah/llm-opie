@@ -14,6 +14,21 @@
  *    name. One error found and fixed: button 4 in scientific mode with iCalSort != 1
  *    uses pic_degree_btn_.png for both alt states (see the branch comment).
  *    Deviation kept: the vendor reads pSimplePage without a NULL check; ours guards.
+ *    RE FULLY RE-VERIFIED 2026-12-15 (fix pass round 2d) against the vendor 8900 B
+ *    (ours 1008 B — the vendor inlines qpeDir()+dir+name+QImage per branch, 14 path
+ *    blocks; we build the path once): dispatch beq 5/6/4 else empty QImage (0x10770..
+ *    0x1079c); the entry `srl v0,s1,0x1` (0x1077c) is the DELAY SLOT of `bnez v0,107c0`
+ *    and feeds `andi a3,v0,0x1` at 0x107c0 — so the pressed path's alt marker IS
+ *    (state>>1)&1, the unpressed path a3=0 (0x10788), matching `alt = pressed ?
+ *    ((state>>1)&1) : 0`; button 5: bSciMode (lbu this+0xd8) -> 0x10f34 jinzhi
+ *    (alt ? jinzhi2 : jinzhi), else iSpeakerOn (*(pSimplePage+0xc8)==1, pSimplePage
+ *    this+0xd0) -> 0x11f24 speakeron else speakeroff; button 6: !bSciMode -> empty
+ *    (0x10a8c beqz -> 0x107a4), else to_simplecal (alt ? btn2 : btn); button 4:
+ *    !bSciMode -> to_scical (alt ? btn2 : btn), bSciMode -> the iCalSort import read
+ *    (lw &iCalSort via GOT -30688 @0x11184, lw, beq 1 -> 0x1216c: alt ? degree_btn2 :
+ *    degree_btn), iCalSort != 1 -> pic_degree_btn_.png for BOTH alts (0x1119c bnez a3
+ *    -> 0x11ce4 and the 0x111a4 fallthrough — the two degree_btn_ literal refs
+ *    0x11274/0x11db4). All 13 unique name literals + 14 dir literals match ours.
  *  - +0xd4 (pAux) is deleted in the destructor as the vendor does; its type is not identified.
  */
 #include "nk2calculator.h"
