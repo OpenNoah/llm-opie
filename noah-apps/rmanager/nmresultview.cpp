@@ -23,8 +23,16 @@
  *     code is a dead list of the selected items' filePaths -- it is never
  *     read, the warning answer is ignored and there is no permission change
  *     anywhere; the confirmation below is behaviour-identical.
- *   - del: after a successful removal the vendor's end-of-deletion signal is assumed to be
- *     emitted (endDeleting is used by NMSearchResult to hide the tip).
+ *   - del: DECODED (fix pass round 6, vendor 0x439130, 3412 B): no-selection ->
+ *     endDeleting + return; collect ALL selected paths first (QGArray list, the
+ *     sibling walk tests the selected bit); per path system("/bin/rm -rf \"P\"")
+ *     -- NO ";sync" here (that is NMFileView::del, a different function); on
+ *     success removeItem(selectedItem()) (vtable slot 552) and CONTINUE; on
+ *     failure: endDeleting (0x4398c4), warning(tr("Delete"), tr("Delete
+ *     failed!"), tr("Ok"), null, null, 0, -1), then endDeleting AGAIN (0x439a44
+ *     -- the failure path falls into it); the loop-end check (0x4396bc beq) also
+ *     jumps to 0x439a44, so the success path emits endDeleting once.  The old
+ *     "assumed emitted on success" note is now verified: it IS.
  */
 #include "nmresultview.h"
 #include "nmresultitem.h"
@@ -296,13 +304,18 @@ void NMResultView::del()
         }
         removeItem( selectedItem() );
     }
-    emit endDeleting();
+    // RE vendor 0x439130 (decoded, fix pass round 6): the failure path emits
+    // endDeleting BEFORE the warning (0x4398c4) and falls into a SECOND
+    // endDeleting after it (0x439a44); the loop-end check (0x4396bc) jumps to
+    // the same second site, so the success path emits it once.  Match that.
     if ( failed ) {
+        emit endDeleting();
         QString title = tr( "Delete" );
         QString text  = tr( "Delete failed!" );
         QString ok    = tr( "Ok" );
         QMessageBox::warning( this, title, text, ok, QString(), QString(), 0, -1 );
     }
+    emit endDeleting();
 }
 
 void NMResultView::chPerm()
