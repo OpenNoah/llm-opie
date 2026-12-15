@@ -244,8 +244,19 @@ void NMFileView::contentsMouseReleaseEvent( QMouseEvent * e )
 void NMFileView::keyReleaseEvent( QKeyEvent * e )
 {
     if ( e->key() == 0x1005 || e->key() == 0x1004 ) {
-        if ( currentItem() != 0 )
-            itemDblClicked( currentItem() );
+        QListViewItem * item = currentItem();
+        if ( item == 0 )
+            return;
+        // Audit 2026-12-15: the vendor opens a directory (setDir), or opens an
+        // already-selected file; an UNSELECTED file is only selected
+        // (setSelected(TRUE)), not launched. Ours always called itemDblClicked.
+        NMFileItem * fi = (NMFileItem *) item;
+        if ( fi->isDir() )
+            setDir( fi->getFilePath() );
+        else if ( item->isSelected() )
+            itemDblClicked( item );
+        else
+            item->setSelected( TRUE );
     }
 }
 
@@ -494,7 +505,9 @@ void NMFileView::search()
 
 void NMFileView::entrySearchDir( QString dir )
 {
-    setDir( dir );
+    // Audit 2026-12-15: the vendor calls generateDir(dir) directly (no /dev
+    // check, no history append); ours called setDir().
+    generateDir( dir );
 }
 
 void NMFileView::chPerm()
