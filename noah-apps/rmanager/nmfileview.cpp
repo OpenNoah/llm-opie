@@ -66,14 +66,15 @@ NMFileView::~NMFileView()
 
 void NMFileView::setShowHidden( bool hidden )
 {
+    // Audit 2026-12-15: the vendor stores only (8 bytes; no updateDir -- the
+    // refresh happens elsewhere). Ours used to tail-call updateDir().
     m_showHidden = hidden;
-    updateDir();
 }
 
 void NMFileView::setShowSymlinks( bool symlinks )
 {
+    // Audit 2026-12-15: the vendor stores only (no updateDir).
     m_showSymlinks = symlinks;
-    updateDir();
 }
 
 void NMFileView::setShowThumbnails( bool thumbnails )
@@ -89,6 +90,8 @@ void NMFileView::setMenuKeepsOpen( bool keepOpen )
 void NMFileView::setNameFilter( const QString & nameFilter )
 {
     m_NameFilter = nameFilter;
+    // Audit 2026-12-15: the vendor calls updateDir() after assigning (0x4193b0).
+    updateDir();
 }
 
 QString NMFileView::nameFilter() const
@@ -222,7 +225,9 @@ void NMFileView::toRootDir()
 void NMFileView::resizeEvent( QResizeEvent * e )
 {
     int w = width() - 1;
-    setColumnWidth( 0, w - lineWidth() * 2 - columnWidth( 1 ) - 19 );
+    // Audit 2026-12-15: the vendor also subtracts columnWidth(2) (0x40e760),
+    // which matters for the 3-column /mnt view.
+    setColumnWidth( 0, w - lineWidth() * 2 - columnWidth( 1 ) - columnWidth( 2 ) - 19 );
     QListView::resizeEvent( e );
 }
 
@@ -494,10 +499,16 @@ void NMFileView::entrySearchDir( QString dir )
 
 void NMFileView::chPerm()
 {
-    // RE: approximate: the confirmation only (the vendor changes the mode bits).
-    QMessageBox::warning( this, tr( "Change permissions" ),
-                          tr( "Are you sure?" ), tr( "Yes" ),
-                          tr( "No" ), QString(), 0, -1 );
+    // Audit 2026-12-15: the vendor does NO chmod/system call here -- it asks
+    // "Change permissions / Are you sure?" with Yes/No and, on Yes (button 0),
+    // calls updateDir() (0x419270). The earlier "vendor changes the mode bits"
+    // note was wrong. (The vendor also collects the selected paths but never
+    // uses them; omitted.) QMessageBox::warning returns the clicked button
+    // number (0, 1 or 2).
+    if ( QMessageBox::warning( this, tr( "Change permissions" ),
+                               tr( "Are you sure?" ), tr( "Yes" ),
+                               tr( "No" ), QString(), 0, -1 ) == 0 )
+        updateDir();
 }
 
 void NMFileView::textViewActivated( QWidget * )
@@ -517,7 +528,13 @@ void NMFileView::treatFileChanged( E_TreatType type, QString path )
 
 void NMFileView::selectAll()
 {
-    QListView::selectAll( TRUE );
+    // Audit 2026-12-15: the vendor selects only the non-directories
+    // (setSelected(item,TRUE) for !isDir); ours selected all items.
+    for ( QListViewItem * it = firstChild(); it != 0; it = it->nextSibling() ) {
+        NMFileItem * fi = (NMFileItem *) it;
+        if ( fi != 0 && !fi->isDir() )
+            it->setSelected( TRUE );
+    }
 }
 
 void NMFileView::deselectAll()
