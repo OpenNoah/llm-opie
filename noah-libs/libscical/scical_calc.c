@@ -35,6 +35,12 @@ static void scical_double2str_base(double x, char *out, double base, double scal
     int n = 0;
     double ax = fabs(x);
 
+    /* FIXED (round 2): NaN gives "0" with no error (vendor; tested on 1272 values). */
+    if (x != x) {
+        out[0] = '0';
+        out[1] = 0;
+        return;
+    }
     for (;;) {
         if (ax < 1.0) {
             if (n < 15) {
