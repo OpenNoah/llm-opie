@@ -13,18 +13,19 @@ OPIEDIR  ?= ../..
 QTDIR    ?= ../../../qt-2.3.10
 MOC      ?= $(QTDIR)/bin/moc
 CXXFLAGS ?= -O2 -fPIC -DQWS -fno-exceptions -fno-rtti -w
-INCPATH  = -I$(OPIEDIR)/include -I$(QTDIR)/include
+INCPATH  = -I$(OPIEDIR)/include -I$(QTDIR)/include -I$(OPIEDIR)/library
 SCIPDIR  ?= ../libsciparser
 MADDIR   ?= ../libmadplayer
 VENDORLIB ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib
 VENDOR   ?= $(VENDORLIB)/libscical.so
 
-GROUPS = mypushbutton nmtagbutton myselfnewline nmqtextview nk2lineedit nk2multilineedit
+GROUPS = mypushbutton nmtagbutton myselfnewline nmqtextview nk2lineedit nk2multilineedit \
+	nk2simplecal
 
 SRCS = $(addsuffix .cpp,$(GROUPS))
 OBJS = $(addsuffix .o,$(GROUPS))
 # Groups whose header has Q_OBJECT (their .cpp includes the moc output).
-MOCGROUPS = nmqtextview nk2lineedit nk2multilineedit
+MOCGROUPS = nmqtextview nk2lineedit nk2multilineedit nk2simplecal
 MOCS = $(addsuffix .moc,$(MOCGROUPS))
 
 all: libscical.so
