@@ -653,10 +653,31 @@ void CalButton(unsigned int key)
 
     int k = (int)key;
     switch (idx) {
-    case 0:                                         /* key 10 */
-        if (iCalState == 0)
-            iCalCurKey = 10;
+    case 0: {                                       /* key 10 */
+        /* RE round 6: the vendor's "iCalCurKey = 10" store sits in the delay slot of
+         * the "iCalState != 0" branch (0x17254/0x17258) -- it is UNCONDITIONAL. The
+         * display edit that follows runs only when iCalState == 0 (0x1725c..0x172b4):
+         * with pos = the display length (the count loop stops at 32), a length of
+         * 0 or 1 becomes "0", a length of 2..31 keeps its first pos-1 characters
+         * (the last one is replaced by NUL), and a full 32-character buffer is
+         * truncated to 31.  Note the loop's exit increment (0x17288) is in the
+         * branch delay slot and runs on the NUL exit too -- that is why the keep
+         * length is pos-1 and not pos-2. */
+        iCalCurKey = 10;
+        if (iCalState == 0) {
+            char *buf = pCalDspBuf;
+            int pos = 0;
+            while (pos != 32 && buf[pos] != 0)
+                pos++;
+            if (pos >= 32)
+                buf[31] = 0;
+            else if (pos >= 2)
+                buf[pos - 1] = 0;
+            else
+                buf[0] = '0';
+        }
         break;
+    }
     case 7: case 8: case 9: case 10: case 11: case 13:   /* 17..21, 23: single operand, decimal */
         if (sort == 1) {
             iCalCurKey = k;

@@ -659,6 +659,14 @@ int main(int argc, char **argv)
                 s.x = atof(getenv("DT_XFORCE"));
             if (getenv("DT_SORTFORCE"))
                 s.sort = atoi(getenv("DT_SORTFORCE"));
+            if (getenv("DT_DISPFORCE"))
+                strcpy(s.disp, getenv("DT_DISPFORCE"));
+            if (getenv("DT_KEYFORCE"))
+                s.key = atoi(getenv("DT_KEYFORCE"));
+            if (getenv("DT_CSTATEFORCE"))
+                s.cstate = atoi(getenv("DT_CSTATEFORCE"));
+            if (getenv("DT_ERRCFORCE"))
+                s.errc = (char)atoi(getenv("DT_ERRCFORCE"));
             if (only_trial >= 0 && t != only_trial)
                 continue;
             apply(&s, 1);
