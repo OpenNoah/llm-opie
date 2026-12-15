@@ -13,6 +13,7 @@ OPIEDIR  ?= ../..
 QTDIR    ?= ../../../qt-2.3.10
 MOC      ?= $(QTDIR)/bin/moc
 CXXFLAGS ?= -O2 -fPIC -DQWS -fno-exceptions -fno-rtti -w
+CFLAGS   ?= -O2 -fPIC -DQWS -std=gnu99 -w
 INCPATH  = -I$(OPIEDIR)/include -I$(QTDIR)/include -I$(OPIEDIR)/library
 SCIPDIR  ?= ../libsciparser
 MADDIR   ?= ../libmadplayer
@@ -22,8 +23,12 @@ VENDOR   ?= $(VENDORLIB)/libscical.so
 GROUPS = mypushbutton nmtagbutton myselfnewline nmqtextview nk2lineedit nk2multilineedit \
 	nk2simplecal nk2simplecalimpl nk2scical nk2scicalimpl nk2calculator
 
+# C-level SciCal code (no class headers): scical_calc.c (pure logic, plain C), scical_conv.cpp
+# (C++-linkage window entry points) and scical_keys.cpp (Qt side: ScicalProgram, key entry).
+CGROUPS = scical_conv scical_keys scical_calc
+
 SRCS = $(addsuffix .cpp,$(GROUPS))
-OBJS = $(addsuffix .o,$(GROUPS))
+OBJS = $(addsuffix .o,$(GROUPS)) $(addsuffix .o,$(CGROUPS))
 # Groups whose header has Q_OBJECT (their .cpp includes the moc output).
 MOCGROUPS = nmqtextview nk2lineedit nk2multilineedit nk2simplecal nk2simplecalimpl nk2scical nk2scicalimpl nk2calculator
 MOCS = $(addsuffix .moc,$(MOCGROUPS))
@@ -37,6 +42,12 @@ all: libscical.so
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
 
 $(addsuffix .o,$(MOCGROUPS)): $(MOCS)
+
+scical_conv.o scical_keys.o: %.o: %.cpp scical_c.h
+	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
+
+scical_calc.o: scical_calc.c scical_c.h scical_formula.inc scical_keytab.inc
+	$(TC)gcc $(CFLAGS) -c $< -o $@
 
 # Every object depends on every header: a changed class declaration changes the vtables.
 $(OBJS): $(wildcard *.h)
