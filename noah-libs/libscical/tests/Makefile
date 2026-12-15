@@ -25,11 +25,18 @@ got_table.inc: gen_got.py $(VENDOR)
 scical_calc_t.o: ../scical_calc.c ../scical_c.h ../scical_formula.inc ../scical_keytab.inc
 	$(TC)gcc -O2 -fPIC -DQWS -std=gnu99 -w -c ../scical_calc.c -o $@
 
+# Dynamic link on purpose: qemu-mipsel mis-executes FP code in STATIC binaries
+# (round 6: FP comparisons return contradictory results -- "ip==7 && ip==0 &&
+# ip==-99" all true -- and the formatter loop never terminates; the dynamic
+# binary is correct).  The vendor image is mapped by the test itself, so only
+# the test binary's own FP behaviour depends on the linking.
+SYSROOT ?= $(abspath ../../../../mipseltools-gcc412-lnx26)
+
 difftest: difftest.c got_table.inc scical_calc_t.o
-	$(TC)gcc -static -O1 -std=gnu99 -w -o $@ difftest.c scical_calc_t.o -lm
+	$(TC)gcc -O1 -std=gnu99 -w -o $@ difftest.c scical_calc_t.o -lm
 
 run: difftest
-	$(QEMU) ./difftest $(VENDOR) $(TRIALS) $(SEED)
+	$(QEMU) -L $(SYSROOT) -E LD_LIBRARY_PATH=$(SYSROOT)/lib:$(SYSROOT)/mipsel-linux/lib ./difftest $(VENDOR) $(TRIALS) $(SEED)
 
 clean:
 	rm -f difftest got_table.inc scical_calc_t.o

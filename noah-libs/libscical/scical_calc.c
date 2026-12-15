@@ -505,7 +505,10 @@ void CalDOpr(int prio, int op)
 }
 
 /* ---- CalSOpr: the single-operand keys (vendor CalSOpr(p, key)) ----
- * The key index is key - 0x11 (51 entries). The value is (double)p. The result of the
+ * The key index is key - 0x11 (51 entries). The value is GetInput() (the display
+ * value); RE round 4: the vendor parameter p is dead -- (double)p is stored on the
+ * stack (0x16924) but overwritten by the GetInput result (0x1693c) before the
+ * dispatch, and every handler works on f0 (the GetInput result). The result of the
  * operation replaces the value, then the display is shown and the state is 2.
  * Entries (RE from the vendor table): 0x11 pi; 0x12 exp; 0x13 sin family; 0x14 cos family;
  * 0x15 tan family; 0x17 sqrt; 0x19 square; 0x1a ln; 0x1b log10; 0x1c factorial; 0x1d 1/x;
@@ -527,8 +530,11 @@ static void scical_trig_family(double *r, double x, double (*plain)(double), dou
     } else if (iCalHyp > 0) {
         *r = inverse ? invhyp(x) : hyp(x);
     } else {
-        /* the vendor's no-op path stores the hyp value into both flags (0) */
-        iCalInv = iCalHyp;
+        /* RE (round 4): the vendor's iCalHyp == 0 no-op path resets BOTH flags to -1
+         * (the "li v0,-1" in the blez delay slot feeds the shared store block at
+         * 0x169cc); the earlier 0/0 reconstruction was wrong. */
+        iCalHyp = -1;
+        iCalInv = -1;
         return;
     }
     iCalHyp = -1;
@@ -537,10 +543,10 @@ static void scical_trig_family(double *r, double x, double (*plain)(double), dou
 
 void CalSOpr(int p, int key)
 {
-    double x = (double)p;
-    double r = x;
+    (void)p;                            /* RE: dead in the vendor (see above) */
     IsResult = 0;
-    GetInput();                         /* vendor call; its value is not used here */
+    double x = GetInput();
+    double r = x;
 
     unsigned idx = (unsigned)(key - 0x11);
     if (idx < 51) {

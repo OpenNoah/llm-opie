@@ -68,15 +68,38 @@ char *pCalBufTmp;
 char *pCalDspBuf;
 char _CalcErr;
 
-/* ---- libm (hard-float, as on the device; the toolchain's libm.a is soft-float) ---- */
+/* ---- libm (hard-float, as on the device) ----
+ * RE round 6: the mocks must NOT use 64-bit conversions.  With a static link the
+ * toolchain's libm.a soft-float __fixdfdi/__floatdidf win over libgcc's and read
+ * their double argument from a0/a1; hard-float code passes it in f12/f13, so
+ * (long long) casts returned garbage that depended on leftover a0/a1 -- different
+ * on the vendor and reconstruction runs, which made every formatter comparison
+ * meaningless (modf(7.0) returned ip = -4294967296, non-deterministically).
+ * basetest.c already documents this ("the toolchain's static libm is soft-float
+ * and gives wrong results") and links libm dynamically.
+ * (double)(int)x compiles to the cfc1/ctc1 rounding-mode dance + cvt.w.d (base
+ * ISA, reads f12, truncates) with no external calls -- the same sequence the
+ * vendor binary uses for its (int) conversions.  Values outside the 32-bit int
+ * range truncate to the overflow value (deterministic); the test cases stay
+ * inside it, and both sides call these same mocks, so the comparison stays
+ * valid either way.
+ * The test binary itself is linked dynamically as well: qemu-mipsel mis-executes
+ * FP code in static binaries of this toolchain (FP comparisons return
+ * contradictory results).  See notes/14-scical-libs.md round 6.
+ */
+static double dbl_trunc(double x)
+{
+    return (double)(int)x;
+}
 double fmod(double x, double y)
 {
-    double t = (double)(long long)(x / y);
-    return x - t * y;
+    if (y == 0.0)
+        return 0.0;
+    return x - dbl_trunc(x / y) * y;
 }
 double modf(double x, double *ip)
 {
-    double t = (double)(long long)x;
+    double t = dbl_trunc(x);
     *ip = t;
     return x - t;
 }
@@ -296,7 +319,11 @@ static void random_state(struct st *s)
     int i;
     memset(s, 0, sizeof(*s));
     s->sort = rnd() % 4;
-    s->opidx = (rnd() % 12) - 1;
+    /* RE: iCalOpIndex stays within the sCalOp depth (the vendor sCalOp is 80 bytes =
+     * 5 x 16, confirmed from the vendor symbol size). Values above 4 make both sides
+     * read/write past the array into different .bss neighbours (unrepeatable UB), so
+     * the generator keeps the reachable range -1..4. */
+    s->opidx = (rnd() % 6) - 1;
     s->cstate = (rnd() % 4) ? states[rnd() % (sizeof(states) / sizeof(states[0]))] : (int)(rnd() % 66);
     s->ctype = (rnd() % 5) ? 1 : (int)(rnd() % 3);
     s->cinv = (rnd() % 3 == 0) ? 0 : ((rnd() & 1) ? 1 : -1);
@@ -550,7 +577,57 @@ int main(int argc, char **argv)
     tmpA = calloc(1, 1024);
     pCalDspBuf = dspA;
     pCalBufTmp = tmpA;
+    if (getenv("DT_PRE")) {
+        /* mock sanity check with exactly-representable values (printf's variadic
+         * double printing is not reliable in the static binary -- compare instead) */
+        char pb[64];
+        double ip = -1.0;
+        int ok = modf(7.5, &ip) == 0.5 && ip == 7.0
+                 && fmod(7.0, 16.0) == 7.0 && fmod(-7.5, 2.0) == -1.5;
+        memset(pb, 0xAA, sizeof(pb));
+        _CalcErr = 0;
+        CalcDouble2Str16(7.0, pb);
+        printf("PRE: mocks %s;  CalcDouble2Str16(7.0)=\"%s\" errc=%d\n",
+               ok ? "OK" : "SUSPECT", pb, (int)_CalcErr);
+    }
     load_vendor(lib);
+    if (getenv("DT_PROBE")) {
+        /* probe the image's GetInput/InitDspBuf with a full state (DT_PROBE_SORT) */
+        struct st ps;
+        int sort = getenv("DT_PROBE_SORT") ? atoi(getenv("DT_PROBE_SORT")) : 3;
+        memset(&ps, 0, sizeof(ps));
+        ps.sort = sort;
+        ps.cstate = 0;
+        ps.errc = 0;
+        strcpy(ps.disp, "0");
+        apply(&ps, 1);
+        double (*gi)(void) = (double (*)(void))(vbase + vaddr_of("GetInput"));
+        void (*id)(double) = (void (*)(double))(vbase + vaddr_of("InitDspBuf"));
+        double g = gi();
+        printf("PROBE(sort=%d): GetInput()=%.17g\n", sort, g);
+        id(0.0);
+        printf("PROBE: after InitDspBuf(0.0): dsp=\"%s\"\n", dspA);
+        memset(dspA, 0, 1024);
+        id(30.0);
+        printf("PROBE: after InitDspBuf(30.0): dsp=\"%s\"\n", dspA);
+        /* ours vs the image on fixed values, both called from here */
+        {
+            void (*ours16)(double, char *) = CalcDouble2Str16;
+            void (*img16)(double, char *) =
+                (void (*)(double, char *))(vbase + vaddr_of("CalcDouble2Str16"));
+            double tv[] = { 0.0, 1.0, 6.0, 7.0, 30.0, 255.0, -7.0, 0.5 };
+            for (unsigned k = 0; k < sizeof(tv) / sizeof(tv[0]); k++) {
+                char bo[64], bi[64];
+                memset(bo, 0, sizeof(bo));
+                memset(bi, 0, sizeof(bi));
+                ours16(tv[k], bo);
+                img16(tv[k], bi);
+                printf("PROBE16 x=%8.2f: ours=\"%s\" image=\"%s\"%s\n", tv[k], bo, bi,
+                       strcmp(bo, bi) ? "   <<< DIFFER" : "");
+            }
+        }
+        return 0;
+    }
     v.formula = (f_int)(vbase + vaddr_of("FormulaButton"));
     v.button = (f_uint)(vbase + vaddr_of("CalButton"));
     v.equal = (f_void)(vbase + vaddr_of("CalEqual"));
@@ -578,12 +655,25 @@ int main(int argc, char **argv)
         for (t = 0; t < trials; t++) {
             int bad;
             random_state(&s);
+            if (getenv("DT_XFORCE"))
+                s.x = atof(getenv("DT_XFORCE"));
+            if (getenv("DT_SORTFORCE"))
+                s.sort = atoi(getenv("DT_SORTFORCE"));
             if (only_trial >= 0 && t != only_trial)
                 continue;
             apply(&s, 1);
+            if (getenv("DT_DEBUG"))
+                printf("DBG t=%ld: before vendor: dsp=\"%s\" p=%d key=%d errc=%d sort=%d\n",
+                       t, dspA, s.p, s.key, (int)_CalcErr, s.sort);
             run_vendor(&v, &s, &vr);
+            if (getenv("DT_DEBUG"))
+                printf("DBG t=%ld: after vendor:  dsp=\"%s\" opidx=%d cstate=%d\n",
+                       t, dspA, iCalOpIndex, iCalState);
             apply(&s, 0);
             run_ours(&s, &orr);
+            if (getenv("DT_DEBUG"))
+                printf("DBG t=%ld: after ours:    dsp=\"%s\" opidx=%d cstate=%d\n",
+                       t, dspA, iCalOpIndex, iCalState);
             bad = compare(&vr, &orr, case_names[c]);
             if (bad) {
                 fails++;
