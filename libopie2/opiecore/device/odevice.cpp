@@ -164,7 +164,9 @@ ODevice::ODevice()
     // identified by /etc/familiar-version or /etc/oz_version.
     // Then check for OpenEmbedded and lastly, read /etc/issue
 
-    for ( unsigned int i = 0; i < sizeof distributions; ++i )
+    // np1000 vendor (add115 finding): the bound is the ELEMENT count (vendor loop bound
+    // immediate 4); sizeof gave the byte count and walked past the table.
+    for ( unsigned int i = 0; i < sizeof distributions / sizeof distributions[0]; ++i )
     {
         if ( QFile::exists( distributions[i].sysvfile ) )
         {
