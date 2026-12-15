@@ -59,7 +59,7 @@ QString NMFileRename::text() const
 void NMFileRename::closeEvent( QCloseEvent * e )
 {
     Global::hideInputMethod();
-    e->accept();    // RE: the vendor makes a virtual call on the event here (accept assumed)
+    reject();       // vendor: virtual call through vtable slot 102 (QDialog::reject)
     emit lostFocus();
     QDialog::closeEvent( e );
 }

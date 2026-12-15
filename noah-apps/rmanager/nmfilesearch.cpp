@@ -1,0 +1,167 @@
+/*
+ * NMFileSearch -- see nmfilesearch.h. Bodies follow the vendor disassembly and decompile.
+ *
+ * Fixed sizes and positions (window-size pass: do not change here):
+ *   line edit setGeometry(18,32,218,24); OK button setGeometry(240,30,60,28);
+ *   prompt "Input:" at (18,26); result page: pixmap pics/np1000/systemsettings/tis_1.png
+ *   centred with (320 - width)/2 at y=60; status text at (x+60,88) and (x+60,110);
+ *   repaint(0,0,width(),height()).
+ * RE: the vendor makes a virtual call on a member of the result window (vtable slot 139)
+ * in showResult; not reproduced yet (see notes). The search output lines are accumulated
+ * in an unused 100 KB stack buffer in the vendor; not reproduced.
+ */
+#include "nmfilesearch.h"
+#include "nmsearchresult.h"
+
+#include <qpe/qpeapplication.h>
+#include <qpe/global.h>
+#include <qpixmap.h>
+#include <qpainter.h>
+#include <qregexp.h>
+#include <qtextcodec.h>
+#include <qmessagebox.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+NMFileSearch::NMFileSearch( QWidget * parent, const char * name, bool modal, WFlags f )
+    : NMQDialog( parent, name, modal, f ), m_searchDir( "." )
+{
+    m_pResult = 0;
+    m_found = FALSE;
+    setName( "FileSearch" );
+    setWFlags( getWFlags() | WStyle_ContextHelp );
+    // RE: the vendor also sets a flag byte at +0x30 of the dialog base here (not recovered).
+
+    setCaption( tr( "Search" ) );
+
+    m_pLineEdit = new QLineEdit( this, 0 );
+    m_pLineEdit->setFrame( FALSE );
+    m_pLineEdit->setGeometry( 18, 32, 218, 24 );
+    connect( m_pLineEdit, SIGNAL( returnPressed() ), this, SLOT( showResult() ) );
+
+    m_pOkButton = new QPushButton( this, 0 );
+    m_pOkButton->setText( tr( "OK" ) );
+    m_pOkButton->setGeometry( 240, 30, 60, 28 );
+    connect( m_pOkButton, SIGNAL( clicked() ), this, SLOT( showResult() ) );
+
+    QString bg = QPEApplication::qpeDir();
+    bg += QString::fromLatin1( "pics/np1000/systemsettings/search_bg.png", -1 );
+    setBackgroundPixmap( QPixmap( bg, 0, QPixmap::Auto ) );
+}
+
+NMFileSearch::~NMFileSearch()
+{
+}
+
+void NMFileSearch::setText( const QString & text )
+{
+    m_pLineEdit->setText( text );
+}
+
+void NMFileSearch::setSearchDir( QString dir )
+{
+    qDebug( "#%s#\n", "void NMFileSearch::setSearchDir(QString)" );
+    m_searchDir = dir;
+}
+
+void NMFileSearch::search( QString keyword )
+{
+    // Quotes are dropped; each letter A..Z becomes a case-insensitive class [Xx].
+    keyword = keyword.replace( QRegExp( "\"", TRUE, FALSE ), QString( "" ) );
+    for ( int c = 'A'; c != 'Z' + 1; c++ ) {
+        QString letter = QString( "" );
+        letter += (char)c;
+        QRegExp re( letter, FALSE, FALSE );
+        QString rep = QString( "[%1%2]" ).arg( letter, 0 ).arg( letter.lower(), 0 );
+        keyword = keyword.replace( re, rep );
+    }
+
+    QString cmd = QString( "find %1 -name \"*%2*\"" ).arg( m_searchDir, 0 ).arg( keyword, 0 );
+    if ( m_searchDir.compare( QString( "/mnt" ) ) == 0 )
+        cmd = QString( "find /mnt/mmc/ /mnt/UsrDisk/ -name \"*%1*\"" ).arg( keyword, 0 );
+
+    QTextCodec * gbk = QTextCodec::codecForName( "gbk", 0 );
+    printf( "search string:%s#\n", gbk->fromUnicode( cmd ).data() );
+
+    char line[0xff];
+    memset( line, 0, 0xff );
+    FILE * fp = popen( gbk->fromUnicode( cmd ).data(), "r" );
+    if ( fp == 0 )
+        return;                                       // RE: vendor does not check
+    while ( fgets( line, 0xff, fp ) != 0 ) {
+        QString s = gbk->toUnicode( line );
+        s = s.stripWhiteSpace();
+        // The roots of the two storage areas are not results.
+        bool skip = s.compare( QString( "/mnt/UsrDisk/" ) ) == 0
+                 || s.compare( QString( "/mnt/mmc/" ) ) == 0
+                 || s.compare( QString( "/mnt/UsrDisk" ) ) == 0
+                 || s.compare( QString( "/mnt/mmc" ) ) == 0;
+        if ( !skip ) {
+            if ( !m_found )
+                m_found = TRUE;
+            m_pResult->insertItem( s );
+        }
+        memset( line, 0, 0xff );
+    }
+    pclose( fp );
+}
+
+void NMFileSearch::showResult()
+{
+    if ( m_pResult == 0 ) {
+        qDebug( "####here####\n" );
+        m_pResult = new NMSearchResult( 0, 0, 0, 0 );
+        connect( m_pResult, SIGNAL( fileChanged( E_TreatType, QString ) ),
+                 this, SIGNAL( fileChanged( E_TreatType, QString ) ) );
+        connect( m_pResult, SIGNAL( clickDirItem( QString ) ),
+                 this, SIGNAL( entryDir( QString ) ) );
+        connect( m_pResult, SIGNAL( clickDirItem( QString ) ),
+                 this, SLOT( accept() ) );
+    }
+    // RE: vendor virtual call on a member of m_pResult (vtable slot 139): not reproduced.
+    m_found = FALSE;
+
+    QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
+    QPainter p( this );
+    QString bg = QPEApplication::qpeDir();
+    bg += QString::fromLatin1( "pics/np1000/systemsettings/tis_1.png", -1 );
+    QPixmap pix( bg, 0, QPixmap::Auto );
+    int x = ( 320 - pix.width() ) / 2;
+    p.drawPixmap( x, 60, pix, 0, 0, -1, -1 );
+    p.drawText( x + 60, 88, gbk->toUnicode( "\xcb\xd1\xcb\xf7\xd6\xd0..." ), -1 );        // 搜索中...
+    p.drawText( x + 60, 110, gbk->toUnicode( "\xc7\xeb\xc9\xd4\xba\xf2..." ), -1 );      // 请稍候...
+
+    search( m_pLineEdit->text() );
+
+    if ( !m_found ) {
+        Global::hideInputMethod();
+        repaint( 0, 0, width(), height(), TRUE );
+        QString title = gbk->toUnicode( "\xcb\xd1\xcb\xf7\xcd\xea\xb1\xcf" );              // 搜索完毕
+        QString text  = gbk->toUnicode( "\xc3\xbb\xd3\xd0\xd5\xd2\xb5\xbd\xcf\xe0\xd3\xa6\xb5\xc4\xce\xc4\xbc\xfe!" ); // 没有找到相应的文件!
+        QString ok    = gbk->toUnicode( "\xc8\xb7\xb6\xa8" );                               // 确定
+        QMessageBox::warning( this, title, text, ok, QString(), QString(), 0, -1 );
+    } else {
+        m_pResult->showMaximized();
+        hide();
+        m_pResult->selectedFirstItem();
+        m_pResult->setActiveWindow();
+    }
+}
+
+void NMFileSearch::closeEvent( QCloseEvent * e )
+{
+    Global::hideInputMethod();
+    reject();       // vendor: virtual call through vtable slot 102 (QDialog::reject)
+    emit lostFocus();
+    QDialog::closeEvent( e );
+}
+
+void NMFileSearch::paintEvent( QPaintEvent * e )
+{
+    QWidget::paintEvent( e );
+    QPainter p( this );
+    p.drawText( 18, 26, tr( "Input:" ), -1 );
+}
+
+#include "nmfilesearch.moc"

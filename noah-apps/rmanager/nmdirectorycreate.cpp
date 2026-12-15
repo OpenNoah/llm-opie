@@ -61,7 +61,7 @@ QString NMDirectoryCreate::text() const
 void NMDirectoryCreate::closeEvent( QCloseEvent * e )
 {
     Global::hideInputMethod();
-    e->accept();    // RE: vendor makes a virtual call on the event here (accept assumed)
+    reject();       // vendor: virtual call through vtable slot 102 (QDialog::reject)
     emit lostFocus();
     QDialog::closeEvent( e );
 }

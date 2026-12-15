@@ -1,12 +1,14 @@
 /*
  * NMSearchResult -- the search-result window (rmanager). PARTIAL: only the members that the
- * NMResultItem code calls are declared; the full class is reconstructed in a later batch.
+ * NMResultItem and NMFileSearch code calls are declared here; the full class is
+ * reconstructed in a later batch.
  */
 #ifndef NMSEARCHRESULT_H
 #define NMSEARCHRESULT_H
 
 #include <qstring.h>
 #include "nmqdialog.h"
+#include "nmtreattype.h"
 
 class NMSearchResult : public NMQDialog
 {
@@ -18,6 +20,12 @@ public:
 
     void showTip( const QString & tip );
     void hideTip();
+    void insertItem( QString & name );
+    void selectedFirstItem();
+
+signals:
+    void clickDirItem( QString );
+    void fileChanged( E_TreatType, QString );
 };
 
 #endif /* NMSEARCHRESULT_H */
