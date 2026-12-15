@@ -1,0 +1,315 @@
+/*
+ * NMSearchResult -- see nmsearchresult.h. Bodies follow the vendor disassembly and decompile.
+ *
+ * Fixed sizes and positions (window-size pass: do not change here):
+ *   title label setFixedWidth(290); tip label centred in 320x200 (x=(320-w)/2, y=(200-h)/2),
+ *   alignment 0x24; the "Filebrowser" config keys (View/Menu groups) set the view options.
+ * RE:
+ *   - updateStateLabel posts a paint event to the top-level widget in the vendor (topData
+ *     field); reproduced as update().
+ *   - the vendor's hide/state handling of the title-bar overlay flag byte at +0x30 is not
+ *     recovered.
+ */
+#include "nmsearchresult.h"
+#include "nmresultview.h"
+#include "nmresultitem.h"
+#include "nmfiletypeiconset.h"
+
+#include <qpe/qpeapplication.h>
+#include <qpe/global.h>
+#include <qpe/config.h>
+#include <qpe/applnk.h>
+#include <qpe/windowdecorationinterface.h>
+#include <qpixmap.h>
+#include <qdir.h>
+#include <qfileinfo.h>
+#include <qtextcodec.h>
+#include <qmessagebox.h>
+#include <qlayout.h>
+#include <qtimer.h>
+#include <qpainter.h>
+#include <qcolor.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+NMSearchResult::NMSearchResult( QWidget * parent, const char * name, bool modal, WFlags f )
+    : NMQDialog( parent, name, modal, f )
+{
+    m_cut = FALSE;
+    m_copy = FALSE;
+    m_rename = FALSE;
+    m_delete = FALSE;
+    m_pView = 0;
+    init( QDir::current().canonicalPath() );
+}
+
+NMSearchResult::~NMSearchResult()
+{
+    // RE: the vendor destroys its child widgets explicitly (six virtual deletes; the order is
+    // not recovered). Qt removes each child from its parent on destruction, so this is safe.
+    delete m_pTip;
+    delete m_pIcon;
+    delete m_pTitle;
+    delete m_pZoneC;
+    delete m_pView;
+}
+
+void NMSearchResult::init( const QString & dir )
+{
+    setName( "SearchResult" );
+    SetCustomButtons( 3 );
+    setWFlags( getWFlags() | WStyle_ContextHelp );
+    // RE: the vendor also sets a flag byte at +0x30 of the dialog base here (not recovered).
+
+    QString lnk = QPEApplication::qpeDir();
+    lnk += QString::fromLatin1( "apps/5Settings/resourcemanager.desktop", -1 );
+    AppLnk app( lnk );
+    setIcon( app.pixmap() );
+
+    setCaption( tr( "Search" ) );
+
+    connect( qApp, SIGNAL( aboutToQuit() ), this, SLOT( cleanUp() ) );
+
+    Config cfg( QString( "Filebrowser" ), Config::File );
+    cfg.setGroup( QString( "View" ) );
+    bool hidden = cfg.readEntry( QString( "Hidden" ), QString( "FALSE" ) ) == QString( "TRUE" );
+    bool symlinks = cfg.readEntry( QString( "Symlinks" ), QString( "TRUE" ) ) == QString( "TRUE" );
+    bool thumbnails = cfg.readEntry( QString( "Thumbnails" ), QString( "FALSE" ) ) == QString( "TRUE" );
+    cfg.setGroup( QString( "Menu" ) );
+    bool keepOpen = cfg.readEntry( QString( "KeepOpen" ), QString( "TRUE" ) ) == QString( "TRUE" );
+
+    QColor bg( 0xbe, 0xc5, 0xca );
+    QWidget * zone = new QWidget( this, 0, 0 );
+    zone->setBackgroundColor( bg );
+    m_pZoneC = zone;
+
+    QLabel * icon = new QLabel( zone, 0, 0 );
+    icon->setBackgroundColor( bg );
+    m_pIcon = icon;
+    QString pic = QPEApplication::qpeDir();
+    pic += QString::fromLatin1( "pics/np1000/explorer/local.png", -1 );
+    icon->setPixmap( QPixmap( pic, 0, QPixmap::Auto ) );
+    icon->hide();
+
+    QLabel * title = new QLabel( zone, 0, 0 );
+    title->setBackgroundColor( bg );
+    title->setFixedWidth( 290 );
+    title->setAlignment( 1 );
+    title->setText( tr( "Search Result" ) );
+    m_pTitle = title;
+
+    m_pHLayout = new QHBoxLayout( zone, 0, -1, 0 );
+    m_pHLayout->addWidget( icon, 0, 0 );
+    m_pHLayout->addWidget( title, 0, 0 );
+
+    m_pView = new NMResultView( dir, this, 0, hidden, symlinks, thumbnails );
+    m_pView->setAllColumnsShowFocus( TRUE );
+    m_pView->setMenuKeepsOpen( keepOpen );
+
+    m_pVLayout = new QVBoxLayout( this, 0, -1, 0 );
+    m_pVLayout->addWidget( zone, 0, 0 );
+    m_pVLayout->addWidget( m_pView, 0, 0 );
+
+    connect( m_pView, SIGNAL( fileChanged( E_TreatType, QString ) ),
+             this, SIGNAL( fileChanged( E_TreatType, QString ) ) );
+    connect( m_pView, SIGNAL( endDeleting() ), this, SLOT( hideTip() ) );
+    connect( m_pView, SIGNAL( selectionChanged() ), this, SLOT( updateStateLabel() ) );
+    connect( m_pView, SIGNAL( clickDirItem( QString ) ), this, SLOT( procDirItem( QString ) ) );
+
+    setWFlags( getWFlags() & ~0x200 );
+
+    QLabel * tip = new QLabel( this, 0, 0x11 );
+    m_pTip = tip;
+    QString tp = QPEApplication::qpeDir();
+    tp += QString::fromLatin1( "pics/np1000/systemsettings/tis_1.png", -1 );
+    QPixmap pix( tp, 0, QPixmap::Auto );
+    tip->setPixmap( pix );
+    tip->setGeometry( ( 320 - pix.width() ) / 2, ( 200 - pix.height() ) / 2,
+                      pix.width(), pix.height() );
+    tip->setAlignment( 0x24 );
+    tip->hide();
+}
+
+QListViewItem * NMSearchResult::selectedItem() const
+{
+    return m_pView->selectedItem();
+}
+
+void NMSearchResult::insertItem( QString & name )
+{
+    QFileInfo fi( name );
+    new NMResultItem( m_pView, fi );
+}
+
+void NMSearchResult::selectedFirstItem()
+{
+    m_pView->setCurrentItem( m_pView->firstChild() );
+    m_pView->setSelected( m_pView->firstChild(), TRUE );
+}
+
+void NMSearchResult::showTip( const QString & tip )
+{
+    m_pTip->show();
+    m_pTip->setText( tip );
+}
+
+void NMSearchResult::hideTip()
+{
+    m_pTip->hide();
+}
+
+void NMSearchResult::changeCaption( const QString & caption )
+{
+    setCaption( caption );
+}
+
+void NMSearchResult::dirSelected( int )
+{
+}
+
+void NMSearchResult::sortName()
+{
+}
+
+void NMSearchResult::sortSize()
+{
+}
+
+void NMSearchResult::sortDate()
+{
+}
+
+void NMSearchResult::sortType()
+{
+}
+
+void NMSearchResult::updateSorting()
+{
+}
+
+void NMSearchResult::updateShowHidden()
+{
+}
+
+void NMSearchResult::updateShowSymlinks()
+{
+}
+
+void NMSearchResult::updateShowThumbnails()
+{
+}
+
+void NMSearchResult::pcmciaMessage( const QCString &, const QByteArray & )
+{
+}
+
+void NMSearchResult::updateStateLabel()
+{
+    bool any = selectedItem() != 0;
+    m_cut = any;
+    m_copy = any;
+    m_rename = any;
+    m_delete = any;
+    update();   // RE: the vendor posts a paint event to the top-level widget
+}
+
+void NMSearchResult::procDirItem( QString dir )
+{
+    qDebug( "#%s#\n", "void NMSearchResult::procDirItem(QString)" );
+    emit clickDirItem( dir );
+    close( FALSE );
+}
+
+void NMSearchResult::cleanUp()
+{
+    QString cmd = QString( "rm -rf /tmp/filebrowserThumbnailCache" );
+    system( cmd.local8Bit().data() );
+}
+
+void NMSearchResult::accept()
+{
+    // A single selected directory is opened in the list instead of closing the window.
+    if ( m_pView->isMultiSelection() == 0 && selectedItem() != 0 ) {
+        NMResultItem * item = (NMResultItem *) selectedItem();
+        if ( item->isDir() ) {
+            m_pView->setDir( item->getFilePath() );
+            return;
+        }
+    }
+    QDialog::accept();
+    emit lostFocus();
+}
+
+void NMSearchResult::closeEvent( QCloseEvent * e )
+{
+    reject();       // vendor: virtual call through vtable slot 102 (QDialog::reject)
+    emit lostFocus();
+    QDialog::closeEvent( e );
+}
+
+QString NMSearchResult::GetButtonImageSrc( WindowDecorationInterface::Button button, int state ) const
+{
+    // state bit 0: pressed; bit 1 (inverted) selects the "clicked" variant.
+    bool clk = FALSE;
+    if ( state & 1 )
+        clk = ( ( ( state >> 1 ) ^ 1 ) & 1 ) == 0;
+
+    QString s = QPEApplication::qpeDir();
+    s += QString( "pics/np1000/explorer/" );
+    switch ( button ) {
+    case 4:     // delete
+        if ( m_delete )
+            s += QString( clk ? "delete_clk.png" : "delete.png" );
+        else
+            s += QString( "delete_gry.png" );
+        break;
+    case 5:     // cut
+        if ( m_cut )
+            s += QString( clk ? "cut_clk.png" : "cut.png" );
+        else
+            s += QString( "cut_gry.png" );
+        break;
+    case 6:     // copy
+        if ( m_copy )
+            s += QString( clk ? "copy_clk.png" : "copy.png" );
+        else
+            s += QString( "copy_gry.png" );
+        break;
+    case 7:     // rename
+        if ( m_rename )
+            s += QString( clk ? "rename_clk.png" : "rename.png" );
+        else
+            s += QString( "rename_gry.png" );
+        break;
+    default:
+        break;
+    }
+    return s;
+}
+
+void NMSearchResult::ButtonClicked( WindowDecorationInterface::Button button )
+{
+    if ( button == 5 ) {
+        if ( m_cut )
+            m_pView->cut();
+    } else if ( button == 6 ) {
+        if ( m_copy )
+            m_pView->copy();
+    } else if ( button == 4 && m_delete ) {
+        QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
+        QString caption = gbk->toUnicode( "\xc9\xbe\xb3\xfd" );                               // 删除
+        QString text    = gbk->toUnicode( "\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd?" );             // 确定删除?
+        QString yes     = gbk->toUnicode( "\xca\xc7" );                                       // 是
+        QString no      = gbk->toUnicode( "\xb7\xf1" );                                       // 否
+        int answer = QMessageBox::warning( this, caption, text, yes, no, QString(), 0, -1 );
+        if ( answer == 0 ) {
+            QString tip = gbk->toUnicode( "\xc9\xbe\xb3\xfd\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ); // 删除中...\n请稍候..
+            m_pTip->show();
+            m_pTip->setText( tip );
+            QTimer::singleShot( 0, m_pView, SLOT( del() ) );
+        }
+    }
+    system( "sync" );
+}
+
+#include "nmsearchresult.moc"

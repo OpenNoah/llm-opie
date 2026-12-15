@@ -16,6 +16,8 @@ public:
     ~NMResultItem();
 
     QString key( int column, bool ascending = TRUE ) const;
+    QString getFilePath() { return fileInfo.filePath(); }
+    bool    isDir() { return fileInfo.isDir(); }
     QString getFileType();
     QString sizeString( unsigned int size );
     int     launch();

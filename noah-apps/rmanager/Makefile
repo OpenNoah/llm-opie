@@ -21,7 +21,7 @@ INCPATH   = -I$(OPIEINC) -I$(NMINC) -I$(QTINC)
 VENDOR   ?= rmanager.vendor
 
 # Source groups (one .h/.cpp pair each). Extend as classes are reconstructed.
-GROUPS = nmfileitem nmfiletypeiconset nmshiftlabel nmfilerename nmdirectorycreate nmresultitem nmfilesearch
+GROUPS = nmfileitem nmfiletypeiconset nmshiftlabel nmfilerename nmdirectorycreate nmresultitem nmfilesearch nmsearchresult
 SRCS   = $(addsuffix .cpp,$(GROUPS))
 OBJS   = $(addsuffix .o,$(GROUPS)) main.o
 
@@ -31,7 +31,7 @@ LIBS = -lqpe -lopiecore2 -lnmui -lfreetype -lqte -lstdc++ -lm -lgcc_s -lc
 all: rmanager
 
 # Groups whose header has Q_OBJECT get a moc file (host moc from the Qt 2.3.10 tree).
-MOCGROUPS = nmshiftlabel nmfilerename nmdirectorycreate nmfilesearch
+MOCGROUPS = nmshiftlabel nmfilerename nmdirectorycreate nmfilesearch nmsearchresult
 MOCS = $(addsuffix .moc,$(MOCGROUPS))
 
 %.moc: %.h
