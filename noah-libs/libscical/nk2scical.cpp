@@ -32,6 +32,13 @@ struct SciBtn {
     int trText;
 };
 
+// RE verified 2026-12-15 (fix pass round 2c): every x/y/w/h and every label below
+// matches the vendor createAllPushButton (0x41858) — 44 NMTagButton ctors in this
+// order (stores +0xc8..+0x174), the 5 mode labels (4,1/15/29/43/57,30,13 + icon
+// pixmaps + QSizePolicy(Fixed,Fixed)=0; hyp/mem hidden via the VIRTUAL QWidget::hide,
+// vtable slot 160), the display setup and the iMode=0 at entry (0x418a0
+// sw zero,376(a0)).  The two tr() calls are exactly the \xa1\xcc / "2\xa1\xcc"
+// (√ / 2√) labels.
 static const SciBtn sciBtns[44] = {
     {  20,  74, 30, 23, "N!", 0 },   // +0x0c8
     {  20, 102, 30, 23, "MR", 0 },   // +0x0cc
@@ -46,8 +53,8 @@ static const SciBtn sciBtns[44] = {
     {  86,  74, 30, 23, "2nd", 0 },   // +0x0f0
     {  86, 102, 30, 23, "log", 0 },   // +0x0f4
     {  86, 130, 30, 23, "ln", 0 },   // +0x0f8
-    {  86, 158, 30, 23, "\xa1\xcc", 1 },   // +0x0fc
-    {  86, 186, 30, 23, "2\xa1\xcc", 1 },   // +0x100
+    {  86, 158, 30, 23, "\xa1\xcc", 1 },   // +0x0fc  (GBK √, via tr)
+    {  86, 186, 30, 23, "2\xa1\xcc", 1 },   // +0x100  (GBK 2√, via tr)
     { 118,  74, 30, 23, "EE", 0 },   // +0x104
     { 118, 102, 30, 23, "Hyp", 0 },   // +0x108
     { 118, 130, 30, 23, "sin", 0 },   // +0x10c
@@ -80,6 +87,11 @@ static const SciBtn sciBtns[44] = {
 };
 
 // Picture pairs per mode (normal, clicked): index i is the button at +0xc8 + 4*i.
+// RE verified 2026-12-15 (fix pass round 2c): all four tables match the vendor's
+// setXxxButtonPicDisplay literals byte-for-byte (44 normals then 44 clicked per
+// function — the vendor inlines qpeDir()+literal per button; we hoist the dir, a
+// codegen-only difference).  The pic_oct +0x118 clicked = "pic_f_bs.png" oddity is
+// IN the vendor (its oct clicked #20 literal is literally pic_f_bs.png) and is kept.
 struct SciPicPair {
     const char *normal;
     const char *clk;
