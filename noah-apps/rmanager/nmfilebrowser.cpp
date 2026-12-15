@@ -8,9 +8,11 @@
  * alignment 0x24.
  *
  * RE (approximate, see notes):
- *   - GetButtonImageSrc: the image name for search (4) is not found in the literal table;
- *     the enable/greyed variants are approximated from the selection state.
- *   - GetButtonIntervalWidth and GetButtonTip: the vendor values are not recovered.
+ *   [2026-12-15 fix pass: GetButtonImageSrc, GetButtonIntervalWidth, GetButtonTip and
+ *    ButtonClicked are now decoded from the vendor disassembly (0x410dfc/0x40e320/
+ *    0x40fa4c/0x41ce80) -- the enable-byte gating, the _clk/_gry image states, the
+ *    delete/paste progress tips and the per-button system("sync;cat /proc/jz/ssfdc")
+ *    are all reproduced.]
  *   - the SIGRTMIN+1 handler installed in init: the vendor's sa_handler field is not set in
  *     the recovered code; SIG_IGN is used here.
  *   - updateDirMenu and updateStateLabel and the event filter: approximate.
@@ -150,62 +152,110 @@ void NMFileBrowser::init( const QString & dir )
 
 QString NMFileBrowser::GetButtonImageSrc( WindowDecorationInterface::Button button, int state ) const
 {
-    // RE: approximate. The vendor image names are delete, paste, cut, copy, rename and new
-    // (each with _clk and _gry variants); search has no name in the recovered table.
+    // Vendor 0x410dfc. The names are the vendor's (X.png / X_clk.png / X_gry.png under
+    // pics/np1000/explorer/). State decode: disabled (the NMFileView enable byte is 0)
+    // -> X_gry.png; clicked -> X_clk.png; else X.png. The vendor's "clicked" test is
+    // (state & 1) && ((state >> 1) & 1) (0x410eb4..0x410fc4, delay-slot dance).
+    // Out-of-range buttons return the bare directory (no file name) -- vendor quirk.
     bool clk = FALSE;
     if ( state & 1 )
         clk = ( ( ( state >> 1 ) ^ 1 ) & 1 ) == 0;
-    QString name;
-    switch ( button ) {
-    case 4:  name = "search"; break;
-    case 5:  name = "delete"; break;
-    case 6:  name = "paste";  break;
-    case 7:  name = "cut";    break;
-    case 8:  name = "copy";   break;
-    case 9:  name = "rename"; break;
-    case 10: name = "new";    break;
-    default: break;
-    }
     QString s = QPEApplication::qpeDir();
     s += QString( "pics/np1000/explorer/" );
-    s += name;
-    if ( clk )
-        s += QString( "_clk" );
-    s += QString( ".png" );
+    switch ( button ) {
+    case 4:
+        s += !fileView->enSearch()    ? QString( "search_gry.png" )
+           : clk                      ? QString( "search_clk.png" )
+                                      : QString( "search.png" );
+        break;
+    case 5:
+        s += !fileView->enDelete()    ? QString( "delete_gry.png" )
+           : clk                      ? QString( "delete_clk.png" )
+                                      : QString( "delete.png" );
+        break;
+    case 6:
+        s += !fileView->enPaste()     ? QString( "paste_gry.png" )
+           : clk                      ? QString( "paste_clk.png" )
+                                      : QString( "paste.png" );
+        break;
+    case 7:
+        s += !fileView->enCut()       ? QString( "cut_gry.png" )
+           : clk                      ? QString( "cut_clk.png" )
+                                      : QString( "cut.png" );
+        break;
+    case 8:
+        s += !fileView->enCopy()      ? QString( "copy_gry.png" )
+           : clk                      ? QString( "copy_clk.png" )
+                                      : QString( "copy.png" );
+        break;
+    case 9:
+        s += !fileView->enRename()    ? QString( "rename_gry.png" )
+           : clk                      ? QString( "rename_clk.png" )
+                                      : QString( "rename.png" );
+        break;
+    case 10:
+        s += !fileView->enNewFolder() ? QString( "new_gry.png" )
+           : clk                      ? QString( "new_clk.png" )
+                                      : QString( "new.png" );
+        break;
+    default:
+        break;                    // vendor: the directory alone
+    }
     return s;
 }
 
 void NMFileBrowser::ButtonClicked( WindowDecorationInterface::Button button )
 {
+    // Vendor 0x41ce80: a jump table over button-4 (valid range [4..10]); EVERY exit --
+    // including out-of-range buttons and disabled buttons -- ends with
+    // system("sync;cat /proc/jz/ssfdc") (0x44429c). The delete button confirms with
+    // the GBK dialog 删除/确定删除?/是/否 and, on 是, shows the progress tip
+    // 删除中...\n请稍候.. before the deferred del(); paste shows 粘贴中...\n请稍候..
+    // (the vendor inlines m_pTip->show() + m_pTip->setText(tip) -- showTip() is the
+    // same two calls). The tips use singleShot(0, fileView, SLOT(...)) so the view
+    // runs the operation after this handler returns. The vendor calls codecForName
+    // per message inside each case; one call per case here is behaviour-identical.)
     switch ( button ) {
     case 4:
-        fileView->search();
-        return;
-    case 5: {
-        QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
-        QString caption = gbk->toUnicode( "\xc9\xbe\xb3\xfd" );                                   // 删除
-        QString text    = gbk->toUnicode( "\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd?" );                 // 确定删除?
-        QString yes     = gbk->toUnicode( "\xca\xc7" );                                           // 是
-        QString no      = gbk->toUnicode( "\xb7\xf1" );                                           // 否
-        if ( QMessageBox::warning( this, caption, text, yes, no, QString(), 0, -1 ) == 0 )
-            QTimer::singleShot( 0, fileView, SLOT( del() ) );
-        return;
-    }
+        if ( fileView->enSearch() )
+            fileView->search();
+        break;
+    case 5:
+        if ( fileView->enDelete() ) {
+            QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
+            QString caption = gbk->toUnicode( "\xc9\xbe\xb3\xfd" );                                   // 删除
+            QString text    = gbk->toUnicode( "\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd?" );                 // 确定删除?
+            QString yes     = gbk->toUnicode( "\xca\xc7" );                                           // 是
+            QString no      = gbk->toUnicode( "\xb7\xf1" );                                           // 否
+            if ( QMessageBox::warning( this, caption, text, yes, no, QString(), 0, -1 ) == 0 ) {
+                showTip( gbk->toUnicode( "\xc9\xbe\xb3\xfd\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) ); // 删除中...\n请稍候..
+                QTimer::singleShot( 0, fileView, SLOT( del() ) );
+            }
+        }
+        break;
     case 6:
-        QTimer::singleShot( 0, fileView, SLOT( paste() ) );
-        return;
+        if ( fileView->enPaste() ) {
+            QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
+            showTip( gbk->toUnicode( "\xd5\xb3\xcc\xf9\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) );    // 粘贴中...\n请稍候..
+            QTimer::singleShot( 0, fileView, SLOT( paste() ) );
+        }
+        break;
     case 7:
-        fileView->cut();
-        return;
+        if ( fileView->enCut() )
+            fileView->cut();
+        break;
     case 8:
-        fileView->copy();
-        return;
+        if ( fileView->enCopy() )
+            fileView->copy();
+        break;
     case 9:
-        fileView->rename();
-        return;
+        if ( fileView->enRename() )
+            fileView->rename();
+        break;
     case 10:
-        fileView->newFolder();
-        return;
+        if ( fileView->enNewFolder() )
+            fileView->newFolder();
+        break;
     default:
         break;
     }
@@ -214,12 +264,23 @@ void NMFileBrowser::ButtonClicked( WindowDecorationInterface::Button button )
 
 int NMFileBrowser::GetButtonIntervalWidth( WindowDecorationInterface::Button )
 {
-    return 0;   // RE: vendor value not recovered
+    return 2;   // vendor 0x40e320: li v0,2 (ours returned 0)
 }
 
-QString NMFileBrowser::GetButtonTip( WindowDecorationInterface::Button )
+QString NMFileBrowser::GetButtonTip( WindowDecorationInterface::Button button )
 {
-    return QString();   // RE: vendor tips not recovered
+    // Vendor 0x40fa4c: jump table over button-4; out of range -> empty. The typos
+    // "paster" and "creat" are the vendor's.
+    switch ( button ) {
+    case 4:  return tr( "clicked to search" );
+    case 5:  return tr( "clicked to delete the select item" );
+    case 6:  return tr( "clicked to paster the file" );
+    case 7:  return tr( "clicked to cut the select file" );
+    case 8:  return tr( "clicked to copy the select file" );
+    case 9:  return tr( "clicked to rename the select file" );
+    case 10: return tr( "clicked to creat new folder" );
+    default: return QString();
+    }
 }
 
 void NMFileBrowser::setMultiSelection( bool enable )
