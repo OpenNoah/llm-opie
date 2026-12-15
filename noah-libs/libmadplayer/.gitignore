@@ -1,0 +1,7 @@
+# Build outputs of the libmadplayer.so reconstruction (see Makefile).
+*.o
+libmadplayer.so
+needed.ours
+needed.vendor
+exports.ours
+exports.vendor
