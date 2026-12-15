@@ -44,6 +44,13 @@ public:
     void setDir( const QString & dir );
     QString cd() const { return m_currentDir; }
     QStringList history() const { return m_dirHistory; }
+    // RE 2026-12-15 (fix pass round 6): the vendor's NMFileBrowser::eventFilter
+    // calls fileView->generateDir(cd() + "/..") directly (0x419f50), so this
+    // cannot be protected in the vendor's source -- it is public there (or
+    // NMFileBrowser is a friend; the binary cannot tell the two apart, public
+    // chosen).  It is NOT a slot (the vendor's 22-entry slot table has no
+    // generateDir name string), so the access change has no moc effect.
+    void generateDir( const QString & dir );
 
     void setShowHidden( bool hidden );
     void setShowSymlinks( bool symlinks );
@@ -83,7 +90,6 @@ public slots:
     void deselectAll();
 
 protected:
-    void generateDir( const QString & dir );
     void resizeEvent( QResizeEvent * e );
     void contentsMousePressEvent( QMouseEvent * e );
     void contentsMouseReleaseEvent( QMouseEvent * e );

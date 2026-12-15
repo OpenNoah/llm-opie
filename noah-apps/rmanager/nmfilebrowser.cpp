@@ -13,9 +13,12 @@
  *    0x40fa4c/0x41ce80) -- the enable-byte gating, the _clk/_gry image states, the
  *    delete/paste progress tips and the per-button system("sync;cat /proc/jz/ssfdc")
  *    are all reproduced.]
- *   - the SIGRTMIN+1 handler installed in init: the vendor's sa_handler field is not set in
- *     the recovered code; SIG_IGN is used here.
- *   - updateDirMenu and updateStateLabel and the event filter: approximate.
+ *   - the SIGRTMIN+1 handler installed in init: DECODED (fix pass round 6) --
+ *     a real handler { if (fileView) fileView->updateDir(); } at vendor
+ *     0x419468, installed with SA_SIGINFO and an empty mask; the old
+ *     "sa_handler not set / SIG_IGN" note missed the delay-slot store.
+ *   - updateStateLabel and the event filter: DECODED (fix pass round 6 -- see
+ *     the per-function comments). updateDirMenu: still approximate.
  */
 #include "nmfilebrowser.h"
 #include "nmfileview.h"
@@ -29,6 +32,8 @@
 #include <qpe/applnk.h>
 #include <qpe/qpeapplication.h>
 #include <qpe/qcopenvelope_qws.h>
+#include <qapplication.h>
+#include <qevent.h>
 #include <qpixmap.h>
 #include <qdir.h>
 #include <qtextcodec.h>
@@ -60,6 +65,21 @@ NMFileBrowser::NMFileBrowser( QWidget * parent, const char * name, bool modal, W
 
 NMFileBrowser::~NMFileBrowser()
 {
+}
+
+// RE vendor 0x419468 (decoded, fix pass round 6): the SIGRTMIN+1 handler init
+// installs is a REAL function, not SIG_IGN -- the old note missed the delay-slot
+// store in init (the handler address 0x419468 is loaded at 0x41b230 and stored
+// to sa_handler via the sigemptyset-call delay slot at 0x41b238; sa_flags =
+// SA_SIGINFO (8) goes in via the __libc_current_sigrtmin-call delay slot at
+// 0x41b250).  The handler (0x419468, 0x34 B) loads the static fileView and,
+// when non-null, tail-calls NMFileView::updateDir() -- a directory-change
+// notification refreshes the file list.  Its SA_SIGINFO arguments are ignored,
+// like the vendor's.
+static void dirChangedSignal( int, siginfo_t *, void * )
+{
+    if ( NMFileBrowser::fileView != 0 )
+        NMFileBrowser::fileView->updateDir();
 }
 
 void NMFileBrowser::init( const QString & dir )
@@ -146,11 +166,15 @@ void NMFileBrowser::init( const QString & dir )
     m_pTip->setAlignment( 0x24 );
     m_pTip->hide();
 
-    // RE: the vendor installs a real-time signal action for the directory-change notification.
+    // RE vendor 0x41b224..0x41b268 (decoded, fix pass round 6): sa_flags =
+    // SA_SIGINFO, sa_sigaction = dirChangedSignal (a REAL handler -- see above;
+    // the vendor's sa_handler field IS set, via the sigemptyset-call delay
+    // slot), empty mask; sigaction(SIGRTMIN+1, &sa, 0).  The glibc struct is
+    // sa_flags@0, handler@4, mask@8 -- the vendor's stores match (sp+304/308/312).
     struct sigaction sa;
     sigemptyset( &sa.sa_mask );
     sa.sa_flags = SA_SIGINFO;
-    sa.sa_handler = SIG_IGN;
+    sa.sa_sigaction = dirChangedSignal;
     sigaction( SIGRTMIN + 1, &sa, 0 );
 }
 
@@ -356,10 +380,24 @@ void NMFileBrowser::dirSelected( int )
 {
 }
 
-void NMFileBrowser::updateStateLabel( bool )
+void NMFileBrowser::updateStateLabel( bool selected )
 {
-    // RE: approximate. The button enable state follows the selection.
-    update();
+    // RE vendor 0x40e5c8 (decoded, fix pass round 6): the vendor does NOT
+    // update() here.  false -> do nothing (0x40e5f0 beqz -> epilogue); true ->
+    // post the title-bar-strip QPaintEvent to the window-system manager -- the
+    // same recipe as libscical's F1 fix: rec = QRect(0,-24,width(),24), whose
+    // stored corners are x1=0, y1=-24, x2=width()-1 = crect.p2.x-crect.p1.x
+    // (the vendor computes that difference directly: lw this+0x4c/this+0x54,
+    // subu -- crect sits at +0x4c after fpos +0x44), y2=-1; reg =
+    // QRegion(rec,Rectangle); erase=FALSE (sb zero,32); posted=0 (sb zero,8);
+    // then QApplication::postEvent(topData()->qwsManager, ev) -- QTLWExtra+40
+    // is qwsManager (QRegion is 4 B, QWS-manager block enabled).  The vendor
+    // has no NULL check on topData()/qwsManager; both are non-null for this
+    // realized top-level window.
+    if ( !selected )
+        return;
+    QApplication::postEvent( topData()->qwsManager,
+                             new QPaintEvent( QRect( 0, -24, width(), 24 ), FALSE ) );
 }
 
 void NMFileBrowser::cardMessage( const QCString &, const QByteArray & data )
@@ -370,7 +408,11 @@ void NMFileBrowser::cardMessage( const QCString &, const QByteArray & data )
 
 void NMFileBrowser::movingPath()
 {
-    m_pPathShift->moveText( -1 );     // RE: scroll step not recovered
+    // RE vendor 0x40e3b8 (decoded, fix pass round 6): m_pPathShift->moveText(-2)
+    // (the step is -2, not -1) and then m_timer->changeInterval(200) -- the
+    // vendor resets the timer interval to 200 ms on every tick.
+    m_pPathShift->moveText( -2 );
+    m_timer->changeInterval( 200 );
 }
 
 void NMFileBrowser::cleanUp()
@@ -408,7 +450,29 @@ void NMFileBrowser::closeEvent( QCloseEvent * e )
 
 bool NMFileBrowser::eventFilter( QObject * o, QEvent * e )
 {
-    // RE: approximate. The vendor filters the dialog and the file view; not recovered.
+    // RE vendor 0x419d04 (decoded, fix pass round 6): KeyPress (type 6) only.
+    // Escape (0x1000): cd().compare("/mnt") == 0 -> close() -- the inline
+    // QWidget::close() -> the VIRTUAL QWidget::close(bool) with FALSE (vtable
+    // slot 204, a1=0); else fileView->generateDir( cd() + "/.." ) -- the vendor
+    // copies cd(), builds QString::fromLatin1("/..") and operator+'s them, then
+    // calls NMFileView::generateDir on the static fileView (0x419f50).
+    // Backspace (0x1003): ButtonClicked(5) -- the DELETE button, a virtual call
+    // through vtable slot 424 (0x419da0).  Every path falls into the default:
+    // QObject::eventFilter(o, e) (0x419d48; it returns FALSE -- qobject.cpp:741
+    // -- so the event is NOT consumed; neither NMQDialog nor QWidget overrides
+    // eventFilter in this tree).  The key is read as ushort @16 (lhu), like the
+    // vendor.
+    if ( e->type() == QEvent::KeyPress ) {
+        QKeyEvent * ke = (QKeyEvent *) e;
+        if ( ke->key() == Qt::Key_Escape ) {
+            if ( cd() == "/mnt" )
+                close();
+            else
+                fileView->generateDir( cd() + "/.." );
+        } else if ( ke->key() == Qt::Key_Backspace ) {
+            ButtonClicked( (WindowDecorationInterface::Button) 5 );
+        }
+    }
     return QObject::eventFilter( o, e );
 }
 
