@@ -81,11 +81,15 @@ void NMFileBrowser::init( const QString & dir )
 
     Config cfg( QString( "Filebrowser" ), Config::File );
     cfg.setGroup( QString( "View" ) );
+    // Audit 2026-12-15 lead, now verified in the vendor init (0x41a044): the
+    // defaults are Hidden="FALSE" (0x41a498), Symlinks="TRUE" (0x41a5e0),
+    // Thumbnails="FALSE" (0x41a71c) -- ours had Symlinks="FALSE".
     bool hidden = cfg.readEntry( QString( "Hidden" ), QString( "FALSE" ) ) == QString( "TRUE" );
-    bool symlinks = cfg.readEntry( QString( "Symlinks" ), QString( "FALSE" ) ) == QString( "TRUE" );
+    bool symlinks = cfg.readEntry( QString( "Symlinks" ), QString( "TRUE" ) ) == QString( "TRUE" );
     bool thumbnails = cfg.readEntry( QString( "Thumbnails" ), QString( "FALSE" ) ) == QString( "TRUE" );
     cfg.setGroup( QString( "Menu" ) );
-    bool keepOpen = cfg.readEntry( QString( "KeepOpen" ), QString( "FALSE" ) ) == QString( "TRUE" );
+    // KeepOpen defaults to "TRUE" in the vendor (0x41a8e4); ours had "FALSE".
+    bool keepOpen = cfg.readEntry( QString( "KeepOpen" ), QString( "TRUE" ) ) == QString( "TRUE" );
 
     QColor bg( 0xbe, 0xc5, 0xca );
     m_pZone = new QWidget( this, 0 );
