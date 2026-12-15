@@ -158,11 +158,13 @@ void NMFileView::generateDir( const QString & dir )
     d.setNameFilter( m_NameFilter );
     d.setMatchAllDirs( TRUE );
 
-    // RE: the vendor calls entryInfoList( 1, -1 ) at 0x4170b4.  filterSpec 1
-    // is Dirs in stock Qt 2, which would list directories only and contradict
-    // the file manager's behaviour, so the vendor's libqte evidently differs
-    // (open question).  We keep the default-argument call, which honours the
-    // setFilter() above.
+    // RE vendor 0x4170bc: entryInfoList(-1, -1) -- the `li a1,-1` at 0x4170c0
+    // is the CALL's DELAY SLOT (it executes before the callee body), so the
+    // `li a1,1` at 0x4170a8 belonged to setMatchAllDirs(TRUE), not to this
+    // call.  Default filter+sort -- our no-argument call has the same
+    // semantics and honours the setFilter()/setSorting() above.  (The round-3
+    // "entryInfoList(1,-1) / vendor libqte differs" open question was a
+    // delay-slot misread.)
     const QFileInfoList * list = d.entryInfoList();
 
     // RE vendor 0x4170ec: clear() via vtable slot 139, after the listing was
@@ -211,20 +213,30 @@ void NMFileView::generateDir( const QString & dir )
         QFileInfoListIterator it( *list );
         for ( QFileInfo * fi; ( fi = it.current() ) != 0; ++it ) {
             QString name = fi->fileName();
-            if ( atMnt && name == QString( "mmc" ) ) {
-                // RE vendor 0x4172a0: the QString& overload of
-                // Np1000_getSdSize.  On failure a marker is printed and the
-                // entry skipped (0x417898 + iterator++); on success one is
-                // printed too (0x4172c8).  The SD card entry is only shown
-                // with a card present.  (The parallel "UsrDisk" compare at
-                // 0x4177a0 and the vendor's per-entry /mnt re-test at
-                // 0x417178 could not be decoded reliably — left as-is.)
-                QString total, avail;
-                if ( Global::Np1000_getSdSize( total, avail ) == 0 ) {
-                    puts( "#####false##Global::Np1000_getSdSize(totalSize,availSize)#####" );
+            // RE vendor 0x417150-0x417894 (decoded, fix pass round 5): at /mnt
+            // ONLY the two storage entries are listed -- "mmc" (with the
+            // SD-card check below) and "UsrDisk" (compare at 0x4177d4, string
+            // "UsrDisk" @0x443e9c); every other entry, INCLUDING "." and "..",
+            // is skipped (0x417874 beqz -> generic path for the two matches,
+            // else 0x41787c = iterator++ skip).  The matches then fall through
+            // the generic checks (mmc: 0x417330 -> 0x417360).  The old code
+            // listed every /mnt entry, which added a self-navigating ".." item.
+            if ( atMnt ) {
+                if ( name == QString( "mmc" ) ) {
+                    // RE vendor 0x4172a0: the QString& overload of
+                    // Np1000_getSdSize.  On failure a marker is printed and
+                    // the entry skipped (0x417898 + iterator++); on success
+                    // one is printed too (0x4172c8).  The SD card entry is
+                    // only shown with a card present.
+                    QString total, avail;
+                    if ( Global::Np1000_getSdSize( total, avail ) == 0 ) {
+                        puts( "#####false##Global::Np1000_getSdSize(totalSize,availSize)#####" );
+                        continue;
+                    }
+                    puts( "#####true##Global::Np1000_getSdSize(totalSize,availSize)#####" );
+                } else if ( name != QString( "UsrDisk" ) ) {
                     continue;
                 }
-                puts( "#####true##Global::Np1000_getSdSize(totalSize,availSize)#####" );
             }
             if ( name == QString( "." ) )
                 continue;
