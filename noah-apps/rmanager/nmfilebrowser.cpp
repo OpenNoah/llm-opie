@@ -68,7 +68,7 @@ void NMFileBrowser::init( const QString & dir )
 
     setWFlags( getWFlags() | WStyle_ContextHelp );
     SetCustomButtons( 7 );
-    setCaption( QObject::tr( "Resource Manager" ) );
+    setCaption( tr( "Resource Manager" ) );
 
     QString lnk = QPEApplication::qpeDir();
     lnk += QString::fromLatin1( "apps/5Settings/resourcemanager.desktop", -1 );

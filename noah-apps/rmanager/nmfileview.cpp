@@ -50,8 +50,8 @@ NMFileView::NMFileView( const QString & dir, QWidget * parent, const char * name
     m_NameFilter = "*";
 
     setShowSortIndicator( TRUE );
-    addColumn( QObject::tr( "Name" ), -1 );
-    addColumn( QObject::tr( "Size" ), -1 );
+    addColumn( tr( "Name" ), -1 );
+    addColumn( tr( "Size" ), -1 );
     setColumnWidthMode( 0, Manual );
     setColumnAlignment( 1, AlignRight );
     generateDir( dir );
@@ -99,9 +99,9 @@ QString NMFileView::nameFilter() const
 void NMFileView::setDir( const QString & dir )
 {
     if ( dir.startsWith( QString( "/dev" ) ) ) {
-        QString caption = QObject::tr( "File Manager" );
-        QString text    = QObject::tr( "Can't show /dev/ directory." );
-        QString ok      = QObject::tr( "&Ok" );
+        QString caption = tr( "File Manager" );
+        QString text    = tr( "Can't show /dev/ directory." );
+        QString ok      = tr( "&Ok" );
         QMessageBox::warning( this, caption, text, ok, QString(), QString(), 0, -1 );
         return;
     }
@@ -138,8 +138,8 @@ void NMFileView::generateDir( const QString & dir )
         // RE: the /mnt root shows the storage areas with total/usable size columns.
         if ( columns() == 2 ) {
             removeColumn( 1 );
-            addColumn( QObject::tr( "TotalSize" ), -1 );
-            addColumn( QObject::tr( "UsableSize" ), -1 );
+            addColumn( tr( "TotalSize" ), -1 );
+            addColumn( tr( "UsableSize" ), -1 );
             setColumnWidth( 0, 170 );
             setColumnWidth( 1, 60 );
             setColumnWidth( 2, 80 );
@@ -150,7 +150,7 @@ void NMFileView::generateDir( const QString & dir )
     } else if ( columns() == 3 ) {
         removeColumn( 1 );
         removeColumn( 1 );
-        addColumn( QObject::tr( "Size" ), -1 );
+        addColumn( tr( "Size" ), -1 );
         setColumnWidth( 0, 240 );
         setColumnWidth( 1, 60 );
         setColumnWidthMode( 0, Manual );
@@ -283,19 +283,19 @@ void NMFileView::showFileMenu()
         NMFileItem * fi = (NMFileItem *) item;
         if ( !fi->isDir() ) {
             if ( fi->getFileType().lower() == QString( "txt" ) )
-                menu->insertItem( QObject::tr( "View as text" ), this, SLOT( viewAsText() ) );
-            menu->insertItem( QObject::tr( "Add to Documents" ), this, SLOT( addToDocuments() ) );
-            menu->insertItem( QObject::tr( "Run" ), this, SLOT( run() ) );
+                menu->insertItem( tr( "View as text" ), this, SLOT( viewAsText() ) );
+            menu->insertItem( tr( "Add to Documents" ), this, SLOT( addToDocuments() ) );
+            menu->insertItem( tr( "Run" ), this, SLOT( run() ) );
         }
-        menu->insertItem( QObject::tr( "Cut" ), this, SLOT( cut() ) );
-        menu->insertItem( QObject::tr( "Copy" ), this, SLOT( copy() ) );
-        menu->insertItem( QObject::tr( "Paste" ), this, SLOT( paste() ) );
-        menu->insertItem( QObject::tr( "Delete" ), this, SLOT( del() ) );
-        menu->insertItem( QObject::tr( "Rename" ), this, SLOT( rename() ) );
-        menu->insertItem( QObject::tr( "Change Permissions" ), this, SLOT( chPerm() ) );
+        menu->insertItem( tr( "Cut" ), this, SLOT( cut() ) );
+        menu->insertItem( tr( "Copy" ), this, SLOT( copy() ) );
+        menu->insertItem( tr( "Paste" ), this, SLOT( paste() ) );
+        menu->insertItem( tr( "Delete" ), this, SLOT( del() ) );
+        menu->insertItem( tr( "Rename" ), this, SLOT( rename() ) );
+        menu->insertItem( tr( "Change Permissions" ), this, SLOT( chPerm() ) );
     }
-    menu->insertItem( QObject::tr( "Select all" ), this, SLOT( selectAll() ) );
-    menu->insertItem( QObject::tr( "Deselect all" ), this, SLOT( deselectAll() ) );
+    menu->insertItem( tr( "Select all" ), this, SLOT( selectAll() ) );
+    menu->insertItem( tr( "Deselect all" ), this, SLOT( deselectAll() ) );
     menu->popup( QCursor::pos() );
 }
 
@@ -382,9 +382,9 @@ void NMFileView::paste()
             ? QString( "/bin/mv -f \"" ) + src + QString( "\" \"" ) + target + QString( "\"" )
             : QString( "/bin/cp -fpR \"" ) + src + QString( "\" \"" ) + target + QString( "\"" );
         if ( system( cmd.local8Bit().data() ) != 0 ) {
-            QString title = QObject::tr( "Paste file" );
-            QString text  = QObject::tr( "Paste failed!" );
-            QString ok    = QObject::tr( "Ok" );
+            QString title = tr( "Paste file" );
+            QString text  = tr( "Paste failed!" );
+            QString ok    = tr( "Ok" );
             QMessageBox::warning( this, title, text, ok, QString(), QString(), 0, -1 );
             break;
         }
@@ -419,9 +419,9 @@ void NMFileView::del()
     }
     endDeleting();
     if ( failed ) {
-        QString title = QObject::tr( "Delete" );
-        QString text  = QObject::tr( "Delete failed!" );
-        QString ok    = QObject::tr( "Ok" );
+        QString title = tr( "Delete" );
+        QString text  = tr( "Delete failed!" );
+        QString ok    = tr( "Ok" );
         QMessageBox::warning( this, title, text, ok, QString(), QString(), 0, -1 );
     }
 }
@@ -450,9 +450,9 @@ void NMFileView::endRenaming()
     QString name = m_pRename->text();
     if ( name != m_itemToRename->getFileName() ) {
         if ( !m_itemToRename->rename( name ) ) {
-            QString ok = QObject::tr( "&Ok" );
-            QString caption = QObject::tr( "Rename" );
-            QString text = QObject::tr( "Rename failed!" );
+            QString ok = tr( "&Ok" );
+            QString caption = tr( "Rename" );
+            QString text = tr( "Rename failed!" );
             QMessageBox::warning( this, caption, text, ok, QString(), QString(), 0, -1 );
         }
     }
@@ -495,9 +495,9 @@ void NMFileView::entrySearchDir( QString dir )
 void NMFileView::chPerm()
 {
     // RE: approximate: the confirmation only (the vendor changes the mode bits).
-    QMessageBox::warning( this, QObject::tr( "Change permissions" ),
-                          QObject::tr( "Are you sure?" ), QObject::tr( "Yes" ),
-                          QObject::tr( "No" ), QString(), 0, -1 );
+    QMessageBox::warning( this, tr( "Change permissions" ),
+                          tr( "Are you sure?" ), tr( "Yes" ),
+                          tr( "No" ), QString(), 0, -1 );
 }
 
 void NMFileView::textViewActivated( QWidget * )

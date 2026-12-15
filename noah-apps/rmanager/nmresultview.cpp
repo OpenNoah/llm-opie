@@ -47,8 +47,8 @@ NMResultView::NMResultView( const QString & dir, QWidget * parent, const char * 
     m_showThumbnails = thumbnails;
 
     setShowSortIndicator( TRUE );
-    addColumn( QObject::tr( "Name" ), -1 );
-    addColumn( QObject::tr( "Size" ), -1 );
+    addColumn( tr( "Name" ), -1 );
+    addColumn( tr( "Size" ), -1 );
     setColumnWidthMode( 0, Manual );
     setColumnAlignment( 1, AlignRight );
     connect( this, SIGNAL( clicked( QListViewItem * ) ), this, SLOT( itemClicked( QListViewItem * ) ) );
@@ -171,17 +171,17 @@ void NMResultView::showFileMenu()
         if ( !ri->isDir() ) {
             QString ext = ri->getFileType().lower();
             if ( ext.compare( QString( "txt" ) ) == 0 )
-                menu->insertItem( QObject::tr( "View as text" ), this, SLOT( viewAsText() ) );
-            menu->insertItem( QObject::tr( "Add to Documents" ), this, SLOT( addToDocuments() ) );
-            menu->insertItem( QObject::tr( "Run" ), this, SLOT( run() ) );
+                menu->insertItem( tr( "View as text" ), this, SLOT( viewAsText() ) );
+            menu->insertItem( tr( "Add to Documents" ), this, SLOT( addToDocuments() ) );
+            menu->insertItem( tr( "Run" ), this, SLOT( run() ) );
         }
-        menu->insertItem( QObject::tr( "Cut" ), this, SLOT( cut() ) );
-        menu->insertItem( QObject::tr( "Copy" ), this, SLOT( copy() ) );
-        menu->insertItem( QObject::tr( "Delete" ), this, SLOT( del() ) );
-        menu->insertItem( QObject::tr( "Change Permissions" ), this, SLOT( chPerm() ) );
+        menu->insertItem( tr( "Cut" ), this, SLOT( cut() ) );
+        menu->insertItem( tr( "Copy" ), this, SLOT( copy() ) );
+        menu->insertItem( tr( "Delete" ), this, SLOT( del() ) );
+        menu->insertItem( tr( "Change Permissions" ), this, SLOT( chPerm() ) );
     }
-    menu->insertItem( QObject::tr( "Select all" ), this, SLOT( selectAll() ) );
-    menu->insertItem( QObject::tr( "Deselect all" ), this, SLOT( selectAll() ) );
+    menu->insertItem( tr( "Select all" ), this, SLOT( selectAll() ) );
+    menu->insertItem( tr( "Deselect all" ), this, SLOT( selectAll() ) );
     menu->popup( QCursor::pos() );
 }
 
@@ -253,9 +253,9 @@ void NMResultView::del()
     }
     emit endDeleting();
     if ( failed ) {
-        QString title = QObject::tr( "Delete" );
-        QString text  = QObject::tr( "Delete failed!" );
-        QString ok    = QObject::tr( "Ok" );
+        QString title = tr( "Delete" );
+        QString text  = tr( "Delete failed!" );
+        QString ok    = tr( "Ok" );
         QMessageBox::warning( this, title, text, ok, QString(), QString(), 0, -1 );
     }
 }
@@ -264,9 +264,9 @@ void NMResultView::chPerm()
 {
     // RE: approximate. The vendor asks "Are you sure?" with Yes/No under the title
     // "Change permissions" and then changes the mode bits (not reproduced).
-    QMessageBox::warning( this, QObject::tr( "Change permissions" ),
-                          QObject::tr( "Are you sure?" ), QObject::tr( "Yes" ),
-                          QObject::tr( "No" ), QString(), 0, -1 );
+    QMessageBox::warning( this, tr( "Change permissions" ),
+                          tr( "Are you sure?" ), tr( "Yes" ),
+                          tr( "No" ), QString(), 0, -1 );
 }
 
 void NMResultView::parentDir()
@@ -290,9 +290,9 @@ void NMResultView::lastDir()
 void NMResultView::setDir( const QString & dir )
 {
     if ( dir.startsWith( QString( "/dev" ) ) ) {
-        QString caption = QObject::tr( "File Manager" );
-        QString text    = QObject::tr( "Can't show /dev/ directory." );
-        QString ok      = QObject::tr( "&Ok" );
+        QString caption = tr( "File Manager" );
+        QString text    = tr( "Can't show /dev/ directory." );
+        QString ok      = tr( "&Ok" );
         QMessageBox::warning( this, caption, text, ok, QString(), QString(), 0, -1 );
         return;
     }
