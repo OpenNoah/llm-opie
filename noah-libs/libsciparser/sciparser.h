@@ -11,24 +11,37 @@
 extern "C" {
 #endif
 
-/* Calculator state shared with the UI (libscical). RE: meanings from the UI code. */
-extern int iCalTm;
-extern double fCalMNum;
-extern int iShift;
-extern int iCalOpIndex;
-extern int iCalInv;
-extern int iCalCurKey;
-extern int iCalSort;
-extern int iCalHyp;
-extern int iCalState;
-extern int iCalType;
-extern char iCalMState;
-extern double iResult;
-extern int IsResult;
-extern double fCalEquOpd;
-extern char *pCalBufTmp;
-extern char *pCalDspBuf;
-extern char _CalcErr;
+/* Calculator state shared with the UI (libscical). Types verified against the vendor's
+ * exported symbol sizes (round 7: 4-byte int, 8-byte double, 1-byte char as declared
+ * here; _CalcErr lives in .bss, the rest in .sbss -- a linker alignment detail, both
+ * zero-started). Meanings follow the vendor's own use sites: the C-level state machine
+ * (difftest-verified against the vendor) and the nk2scical decompiles. */
+extern int iCalTm;       /* angle mode: 0 deg, 1 rad, 2 grad (3 = menu-only value);
+                          * copied into the parser's CalcTrigMode by libscical's
+                          * scical_set_TrigMode -> CalcSetTrigMode (clamped to 0..2). */
+extern double fCalMNum;   /* the memory register's value (MC clears it; M+/M- update it). */
+extern int iShift;        /* shift state: -1 off, +1 armed; CalKeyTransC toggles it on
+                           * key 0x10 and every other key clears it. */
+extern int iCalOpIndex;   /* index of the pending operator in sCalOp (CalEqual/CalDOpr). */
+extern int iCalInv;       /* trig inverse flag: -1 normal, +1 inverse, 0 = trig no-op
+                           * reset (the trig family resets both flags to -1 after use). */
+extern int iCalCurKey;    /* the key code the last CalButton action handled. */
+extern int iCalSort;      /* number base: 1 decimal, 0 hex, 2 octal, 3 binary (also
+                           * gates digit entry and some key translations). */
+extern int iCalHyp;       /* hyperbolic flag: -1 plain, +1 hyperbolic, 0 = no-op reset. */
+extern int iCalState;     /* display edit state: 0 = editing the display buffer,
+                           * 1 = an operator is pending (CalEqual/CalDOpr). */
+extern int iCalType;      /* 0 normal mode, 1 formula mode (keys go to FormulaButton). */
+extern char iCalMState;   /* memory flag: 1 after M+/M-, 0 after MC. */
+extern double iResult;    /* the last CalcParser/FormulationCalcParser result. */
+extern int IsResult;      /* 1 while the display shows a result (cleared on digit entry
+                           * and binary-operator keys). */
+extern double fCalEquOpd; /* left operand kept for a repeated '=' (CalEqual swaps it
+                           * back into the operator slot when tagA == 0x2e). */
+extern char *pCalBufTmp;  /* 0x400-byte scratch buffer (allocated by FormulationCalcParser). */
+extern char *pCalDspBuf;  /* 0x400-byte display buffer (the calculator's live display). */
+extern char _CalcErr;     /* last error code: 0 ok, -3 undefined/overflow, -4..-6 syntax,
+                           * -7 not parsed, -8 domain error. */
 
 /* Operator stack (linked list). RE: layout from push/pop/stackinit. */
 typedef struct CalcNode {

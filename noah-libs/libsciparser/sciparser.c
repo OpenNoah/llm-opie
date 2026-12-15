@@ -20,7 +20,9 @@
 #include <stdio.h>
 #include "sciparser.h"
 
-/* Globals of the calculator UI (exported, used by libscical). RE: meaning per use. */
+/* Globals of the calculator UI (exported, used by libscical). Types verified against
+ * the vendor's symbol sizes (round 7); meanings per the vendor's use sites -- see
+ * sciparser.h for the per-variable table. */
 int iCalTm;
 double fCalMNum;
 int iShift;
@@ -1315,6 +1317,10 @@ CalcStack *strtoin(CalcStack *out, const char *text)
     const char *cur = text;
     stackinit(&st);
     if (!(*cur == '-' && cur[1] == '\0')) {
+        /* RE: the implicit '(' sentinel (vendor 0x5cd0) -- the bottom-of-stack guard
+         * that makes intopost's pop-until-'(' loops terminate; a lone "-" yields an
+         * empty token list (vendor jumps to the epilogue, no sentinel). The vendor's
+         * sentinel leaves aux uninitialized; 0 here (unobservable). */
         it.tag = 1; it.aux = 0; it.val = 0.0;
         pushitem(&st, &it);
         if (*cur == '-') {
@@ -1376,7 +1382,23 @@ CalcStack *intopost(CalcStack *out, CalcStack *in)
         if (tag == 2) {
             pop((CalcStack *)&top, &ops);
             while ((signed char)top.tag != 1) {
-                /* RE: vendor loops forever on an unmatched ')'; here it stops. */
+                /* RE (round 7, decoded + runtime-verified): strtoin pushes an implicit
+                 * '(' (tag 1) sentinel first (vendor 0x5cd0, mirrored above), and the
+                 * END marker shares tag 2 with ')'. The sentinel is what makes this
+                 * loop terminate on balanced input: the final END flushes the operators
+                 * down to the sentinel and stops. The vendor's loop (intopost
+                 * 0x7098..0x7100) has NO empty-stack check -- unlike the operator
+                 * branch's inner loop, which tests tag == -1 and goes to push_cur
+                 * (0x6f7c) -- so an unmatched ')' pops the sentinel off the operator
+                 * stack and the NEXT tag-2 token (another ')' or the END marker)
+                 * underflows: the vendor keeps popping tag -1 and pushing the garbage
+                 * item {tag:-1, val:0} onto the output stack, 24 malloc bytes per
+                 * iteration, until malloc fails; push (0x50cc) never checks malloc's
+                 * return and the store at 0x511c writes through the NULL node.
+                 * Verified with qemu -strace on "1+2)": mmap storm -> ENOMEM ->
+                 * SIGSEGV si_addr=NULL. The reconstruction stops here instead and
+                 * CalcParser returns calpost's 3. Deviation kept: the vendor
+                 * behaviour is an OOM crash, not behaviour worth replicating. */
                 if ((signed char)top.tag == -1)
                     break;
                 pushitem(&res, &top);
