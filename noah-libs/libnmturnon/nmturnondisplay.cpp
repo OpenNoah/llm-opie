@@ -343,11 +343,11 @@ bool NMTurnonDisplay::eventFilter( QObject *o, QEvent *e )
 	    goto play;
 	return FALSE;
     }
-stop:
-    stopAll();
-    return TRUE;
 play:
     gotoPlayCarton();
+    return TRUE;
+stop:
+    stopAll();
     return TRUE;
 }
 
