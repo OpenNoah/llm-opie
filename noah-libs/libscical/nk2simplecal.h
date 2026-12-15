@@ -18,9 +18,12 @@
 #include "nk2lineedit.h"
 #include "nmtagbutton.h"
 
+class NK2Calculator;
+
 class NK2SimpleCal : public NMQWidget
 {
     Q_OBJECT
+    friend class NK2Calculator;   // reads the speaker flag (the vendor reads +0xc8 directly)
 public:
     NK2SimpleCal( QWidget *parent, const char *name, WFlags f, bool hasTaskBar );
     ~NK2SimpleCal();

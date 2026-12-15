@@ -73,3 +73,5 @@ void NK2MultiLineEdit::textChangeEvent()
     QScrollBar *sb = verticalScrollBar();
     sb->setValue( verticalScrollBar()->maxValue() );
 }
+
+#include "nk2multilineedit.moc"

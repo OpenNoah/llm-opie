@@ -1,0 +1,204 @@
+/*
+ * NK2Calculator -- the SciCal main window (libscical.so).
+ *
+ * Reconstructed from the vendor disassembly and the decompile (ctor 0x1062c, page switches
+ * 0x1ff28 / 0x200f8 / 0x100f8, ButtonClicked 0x102ac, GetButtonImage 0x10730).
+ *
+ * RE (approximate, marked where used):
+ *  - ButtonClicked(5): the vendor posts a window-system region event to refresh the title
+ *    bar after the speaker or the number-base popup; here update() is called instead.
+ *  - GetButtonImage: the file names and the simple-mode and button-6 branches are the vendor
+ *    values; the scientific-mode icons of buttons 4 and 5 follow the vendor nesting as read
+ *    from the decompile (not verified on the device).
+ *  - +0xd4 (pAux) is deleted in the destructor as the vendor does; its type is not identified.
+ */
+#include "nk2calculator.h"
+
+#include <qpe/qpeapplication.h>
+#include <qpe/global.h>
+#include <qaccel.h>
+#include <qtimer.h>
+#include <qpixmap.h>
+#include <qimage.h>
+#include <qmainwindow.h>
+
+// libsciparser: iCalSort (the number-base sort of the scientific page).
+#include "../libsciparser/sciparser.h"
+
+// Path of the title-bar button pictures (vendor string, prefixed with qpeDir()).
+static const char kBtnDir[] = "/pics/np1000/calc/btl_button/";
+
+NK2Calculator::NK2Calculator( QWidget *parent, const char *name, WFlags f, bool hasTaskBar )
+    : NMQMainWindow( parent, name, f, hasTaskBar )
+{
+    clearWFlags( 0x200 );
+    bSciMode = false;
+    bSciCreated = false;
+    NK2CalculatorToSimpleCal();
+
+    QAccel *accel = new QAccel( this, (const char *)0 );
+    int id = accel->insertItem( 0x1000 );      // Key_Escape
+    accel->connectItem( id, this, SLOT( pressQuitWindow() ) );
+}
+
+NK2Calculator::~NK2Calculator()
+{
+    delete pSciPage;
+    delete pSimplePage;
+    delete pAux;
+}
+
+void NK2Calculator::pressQuitWindow()
+{
+    close( FALSE );
+}
+
+// Drops the simple page (the vendor deletes it through its virtual destructor).
+void NK2Calculator::deleteAP()
+{
+    delete pSimplePage;
+    pSimplePage = 0;
+}
+
+void NK2Calculator::keyPressEvent( QKeyEvent *e )
+{
+    if ( e->key() == 0x1000 )
+        close( FALSE );
+}
+
+void NK2Calculator::paintEvent( QPaintEvent *e )
+{
+    setFixedSize( 320, 240 );
+    QMainWindow::paintEvent( e );
+}
+
+void NK2Calculator::closeEvent( QCloseEvent *e )
+{
+    if ( pSimplePage != 0 )
+        pSimplePage->calcStopMp3();
+    QMainWindow::closeEvent( e );
+}
+
+// Title-bar buttons: 5 speaker (simple page) or number-base menu (scientific page);
+// 6 switch to the simple page; 4 switch to the scientific page or the angle menu.
+void NK2Calculator::ButtonClicked( WindowDecorationInterface::Button b )
+{
+    int button = (int)b;
+    if ( button == 5 ) {
+        if ( !bSciMode ) {
+            if ( pSimplePage != 0 )
+                pSimplePage->speakerBtnProcess();
+        } else {
+            if ( pSciPage != 0 )
+                pSciPage->jinzhiPopupMenu();
+        }
+        update();                       // RE: vendor posts a region event here
+        return;
+    }
+    if ( button == 6 ) {
+        if ( bSciMode )
+            NK2CalculatorToSimpleCal();
+        return;
+    }
+    if ( button == 4 ) {
+        if ( !bSciMode )
+            NK2CalculatorToSciCal();
+        else if ( bSciCreated && pSciPage != 0 )
+            pSciPage->anglePopupMenu();
+    }
+}
+
+// Button width: 39 except button 5 in the simple mode (the base width).
+int NK2Calculator::GetButtonWidth( WindowDecorationInterface::Button b )
+{
+    if ( (int)b == 5 && !bSciMode )
+        return NMTitleButtonsInterface::GetButtonWidth( b );
+    return 0x27;
+}
+
+int NK2Calculator::GetButtonIntervalWidth( WindowDecorationInterface::Button )
+{
+    return 1;
+}
+
+void NK2Calculator::hideTaskBarProgram()
+{
+}
+
+// Title-bar icon for the button and the state (bit 0 pressed, bit 1 the alternate picture).
+QImage NK2Calculator::GetButtonImage( WindowDecorationInterface::Button button, int state ) const
+{
+    int b = (int)button;
+    bool pressed = ( state & 1 ) != 0;
+    int alt = pressed ? ( ( state >> 1 ) & 1 ) : 0;
+    const char *name = 0;
+    bool speakerOn = pSimplePage != 0 && pSimplePage->iSpeakerOn == 1;
+
+    if ( b == 6 ) {
+        if ( !bSciMode )
+            return QImage();
+        name = alt ? "pic_to_simplecal_btn2.png" : "pic_to_simplecal_btn.png";
+    } else if ( b == 4 ) {
+        if ( !bSciMode )
+            name = alt ? "pic_to_scical_btn2.png" : "pic_to_scical_btn.png";
+        else if ( iCalSort == 1 )
+            name = alt ? "pic_degree_btn2.png" : "pic_degree_btn.png";
+        else
+            name = alt ? "pic_jinzhi_btn2.png" : "pic_jinzhi_btn.png";
+    } else if ( b == 5 ) {
+        if ( !bSciMode ) {
+            if ( speakerOn )
+                name = alt ? "pic_speakeron2.png" : "pic_speakeron.png";
+            else
+                name = alt ? "pic_speakeroff2.png" : "pic_speakeroff.png";
+        } else {
+            name = alt ? "pic_jinzhi_btn2.png" : "pic_jinzhi_btn.png";
+        }
+    }
+    if ( name == 0 )
+        return QImage();
+    QString path = QPEApplication::qpeDir() + kBtnDir;
+    path += QString( name );
+    return QImage( path, 0 );
+}
+
+// Switches to the scientific page (creating it on the first use).
+void NK2Calculator::NK2CalculatorToSciCal()
+{
+    bSciMode = true;
+    SetCustomButtons( 3 );
+    iCalSort = 1;
+    if ( pSciPage == 0 ) {
+        pSciPage = new NK2ScicalImpl( this, 0, 0x4000, 0 );
+        bSciCreated = true;
+    }
+    setName( "SciCalWindow" );
+    setCentralWidget( pSciPage );
+    setCaption( tr( "\xbf\xc6\xd1\xa7\xbc\xc6\xcb\xe3\xc6\xf7" ) );  // 科学计算器
+    QPEApplication::setInputMethodHint( this, QPEApplication::AlwaysOff );
+    Global::hideInputMethod();
+    if ( pSimplePage != 0 ) {
+        pSimplePage->calcStopMp3();
+        QTimer::singleShot( 10, this, SLOT( deleteAP() ) );
+    }
+}
+
+// Switches to the simple page (creating it on the first use).
+void NK2Calculator::NK2CalculatorToSimpleCal()
+{
+    bSciMode = false;
+    if ( pSimplePage == 0 )
+        pSimplePage = new NK2SimpleCalImpl( this, 0, 0, 0 );
+    setName( "SimpleWindow" );
+    setCaption( tr( "\xbc\xf2\xb5\xa5\xbc\xc6\xcb\xe3\xc6\xf7" ) );  // 简单计算器
+    setCentralWidget( pSimplePage );
+    SetCustomButtons( 2 );
+    QPEApplication::setInputMethodHint( this, QPEApplication::AlwaysOff );
+    Global::hideInputMethod();
+    if ( pSciPage != 0 ) {
+        delete pSciPage;
+        pSciPage = 0;
+    }
+}
+
+#include "nk2calculator.moc"
