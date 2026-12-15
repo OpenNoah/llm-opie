@@ -190,7 +190,9 @@ FirstUse::FirstUse(QWidget* parent, const char * name, WFlags wf) :
     m_calHandler = ( QWSServer::mouseHandler() && QWSServer::mouseHandler()->inherits("QCalibratedMouseHandler") ) ? true : false;
 
     if ( m_calHandler) {
-        if ( !QFile::exists("/etc/pointercal") ) {
+        // np1000 vendor (audit 2026-12-15, FirstUse::FirstUse @0x45dbc0): the same
+        // ProgFS Settings path as initApplication.
+        if ( !QFile::exists("/mnt/ProgFS/QtPalmtop/Settings/pointercal") ) {
             needCalibrate = TRUE;
             grabMouse();
         }

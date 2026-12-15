@@ -283,7 +283,9 @@ static bool firstUse()
     bool needFirstUse = FALSE;
     if ( QWSServer::mouseHandler() &&
          QWSServer::mouseHandler() ->inherits("QCalibratedMouseHandler") ) {
-        if ( !QFile::exists( "/etc/pointercal" ) )
+        // np1000 vendor (audit 2026-12-15, initApplication @0x45632c): the calibration
+        // check uses the ProgFS Settings path, not /etc/pointercal.
+        if ( !QFile::exists( "/mnt/ProgFS/QtPalmtop/Settings/pointercal" ) )
             needFirstUse = TRUE;
     }
 

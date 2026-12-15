@@ -1376,7 +1376,10 @@ void ServerApplication::reloadPowerWarnSettings ( )
     Config cfg ( "apm" );
     cfg. setGroup ( "Warnings" );
 
-    int iv = cfg. readNumEntry ( "checkinterval", 10000 );
+    // np1000 vendor (audit 2026-12-15, reloadPowerWarnSettings @0x466364): the
+    // checkinterval default is 5000 ms, not 10 s. This is the source of the
+    // vendor's 5 s apmTimeout reads (the battery poll seen in the scenario traces).
+    int iv = cfg. readNumEntry ( "checkinterval", 5000 );
 
     m_apm_timer-> stop ( );
     if ( iv )
