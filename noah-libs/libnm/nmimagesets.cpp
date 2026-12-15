@@ -1,0 +1,151 @@
+/*
+ * NMImageSets -- see nmimagesets.h.
+ */
+#include "nmimagesets.h"
+#include "nmradiobutton.h"
+
+#include <qpainter.h>
+#include <qpixmap.h>
+#include <qimage.h>
+#include <qlabel.h>
+#include <qbutton.h>
+#include <qbuttongroup.h>
+#include <qlayout.h>
+#include <qtopia/config.h>
+#include <qtopia/qcopenvelope_qws.h>
+#include <qtopia/resource.h>
+#include <stdlib.h>
+
+// RE: exported globals of the vendor library. The three background file names, and the
+// directory prefix that the desktop sets (empty here until it does).
+char *picName[3] = { "bg1.png", "bg2.png", "bg3.png" };
+QString g_BackgroundPath;
+
+NMImageSets::NMImageSets( QList<QString> names, QWidget *parent, const char *name )
+    : QWidget( parent, name, 0 )
+{
+    initRadios( names );
+    names.clear();
+    LoadConfig();
+}
+
+NMImageSets::~NMImageSets()
+{
+}
+
+// RE: QButton::setOn is protected; the vendor calls it through the vtable on the selected
+// button. This accessor (no data of its own) makes the same virtual call.
+class NMButtonAccess : public QButton
+{
+public:
+    void clearOn() { setOn( FALSE ); }
+};
+
+void NMImageSets::setAllOff()
+{
+    QButton *b = m_group->selected();
+    if ( b )
+        ( (NMButtonAccess *)b )->clearOn();
+}
+
+void NMImageSets::initRadios( QList<QString> names )
+{
+    m_group = new QButtonGroup( this, 0 );
+    m_group->setExclusive( FALSE );
+    m_group->setGeometry( 0, 0, 0xe0, 0x2a );
+    connect( m_group, SIGNAL( clicked(int) ), this, SLOT( SlotProcButtonGroup(int) ) );
+
+    int n = names.count();
+    m_grid = new QGridLayout( m_group, n - 2 * ( n / 3 ), 3, 0, -1, 0 );
+    m_radios.clear();
+    for ( int i = 0; i < 3; i++ ) {
+        NMRadioButton *rb = new NMRadioButton( m_group, 0 );
+        QPalette pal( rb->palette() );
+        pal.setColor( QColorGroup::Foreground, black );
+        rb->setPalette( pal );
+
+        QString *name_ = names.at( i );
+        if ( name_ )
+            rb->setText( *name_ );
+        m_grid->addWidget( rb, 0, i % 3, 0 );
+        m_radios.append( rb );
+    }
+
+    m_preview = new QLabel( this, 0, 0 );
+    m_preview->setGeometry( 0x1c, 0x2d, 0xaa, 0x7e );
+    m_preview->setBackgroundColor( black );
+}
+
+void NMImageSets::SlotProcButtonGroup( int index )
+{
+    if ( (uint)index >= 3 )
+        return;
+
+    QPixmap pm;
+    QString path = g_BackgroundPath + QString::fromLatin1( picName[index] );
+    QImage img( path );
+    img = img.smoothScale( m_preview->width(), m_preview->height() );
+    pm.convertFromImage( img, 0 );
+    m_preview->setPixmap( pm );
+
+    m_bgPath = g_BackgroundPath + QString::fromLatin1( picName[index] );
+}
+
+void NMImageSets::SaveConfig()
+{
+    Config cfg( "qpe" );
+    cfg.setGroup( "Appearance" );
+    cfg.writeEntry( "DesktopBg", m_bgPath );
+    system( "/bin/sync" );
+    QCopEnvelope e( "QPE/System", "desktopBgChanged()" );
+}
+
+void NMImageSets::LoadConfig()
+{
+    Config cfg( "qpe" );
+    cfg.setGroup( "Appearance" );
+    m_bgPath = cfg.readEntryDirect( "DesktopBg", QString::null );
+
+    if ( m_bgPath.length() != 0 ) {
+        QString digit = m_bgPath.right( 5 ).left( 1 );
+        uint k = digit.toUInt( 0, 10 ) - 1;
+        if ( k < 3 ) {
+            m_group->setButton( k );
+            NMRadioButton *rb = m_radios.at( k );
+            if ( rb )
+                rb->show();
+
+            QPixmap pm;
+            QImage img( m_bgPath );
+            img = img.smoothScale( m_preview->width(), m_preview->height() );
+            pm.convertFromImage( img, 0 );
+            m_preview->setPixmap( pm );
+        }
+    }
+}
+
+void NMImageSets::paintEvent( QPaintEvent *e )
+{
+    int x = e->rect().x();
+    int y = e->rect().y();
+    int w = ( e->rect().right() - x ) + 1;
+    int h = ( e->rect().bottom() - y ) + 1;
+
+    QPixmap buffer( QSize( w, h ), -1, QPixmap::DefaultOptim );
+    buffer.fill( this, x, y );
+
+    QPainter p( &buffer );
+    p.translate( -x, -y );
+    paintContent( p );
+    p.end();
+
+    bitBlt( this, x, y, &buffer, 0, 0, -1, -1, CopyROP, FALSE );
+}
+
+void NMImageSets::paintContent( QPainter &p )
+{
+    QPixmap frame = Resource::loadPixmap( "/np1000/systemsettings/image_frame.png" );
+    p.drawPixmap( m_preview->x() - 7, m_preview->y() - 6, frame, 0, 0, -1, -1 );
+}
+
+#include "nmimagesets.moc"
