@@ -294,8 +294,13 @@ void NMTurnonDisplay::gotoPlayCarton()
 
 bool NMTurnonDisplay::eventFilter( QObject *o, QEvent *e )
 {
-    // RE: the vendor shares one stopAll() and one gotoPlayCarton() call site between
-    // the branches (goto labels below); kept the same way.
+    // RE: the vendor has two stopAll() call sites (the !m_carton mouse/key path at
+    // 0x8450 and the FocusOut path at 0x8484) and one gotoPlayCarton() site (0x8408,
+    // the KeyRelease/Enter path); the goto labels below mirror that. The vendor's
+    // static block order (gotoPlayCarton first) is pure layout by GCC 3.3.1 -- each
+    // site is guarded by a different branch, so the runtime order cannot differ
+    // (round 4 analysis; the hit-test constants 136/242/212/236/317 and the key
+    // constants 0x1000/0x1005 match the vendor exactly).
     int type = e->type();
     if ( m_label == o ) {
 	if ( type == QEvent::FocusOut ) {
