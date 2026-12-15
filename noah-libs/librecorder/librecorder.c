@@ -47,11 +47,13 @@ static int   g_pos_val;              /* position in 0.1 s units */
 static volatile signed char g_play_state;   /* STATE_STOP, STATE_PAUSE, 0 */
 static char  g_play_name[256];
 static int   g_bits;                 /* bits per sample */
-static int   g_rate;                 /* sample rate */
-static float g_seek_factor;          /* wav_seek() fraction */
+static int   g_rate = 16000;         /* sample rate (audit D7: vendor .data initial 16000) */
+static float g_seek_factor = 1.0f;   /* wav_seek() fraction (audit D7: vendor .data initial 1.0f) */
 static int   g_remaining;            /* bytes left to play */
 static int   g_total;                /* bytes in the file */
-static int   g_play_fd = -1;         /* /dev/dsp for playback */
+static int   g_play_fd;              /* /dev/dsp for playback (audit D7: vendor keeps this in
+                                          .bss, so it starts at 0, not -1; observable only if
+                                          Destroy/Pause/Continue run before InitPlayWAV) */
 static int   g_rec_fd = -1;          /* /dev/dsp for recording */
 static volatile signed char g_rec_state;    /* STATE_STOP, STATE_PAUSE, 0 */
 static int   g_rec_bytes;
@@ -232,7 +234,15 @@ unsigned int getWavFileTime(const char *path)
 
 /* ---- Playback from memory ---------------------------------------------------------- */
 
-/* Write buf to /dev/dsp in WAV_CHUNK pieces, honouring stop and pause. */
+/* Write buf to /dev/dsp in WAV_CHUNK pieces, honouring stop and pause.
+ *
+ * Audit 2026-12-15 D3/D6 (deviation kept): the vendor passes an UNINITIALISED stack
+ * slot (44(s8), never written) as both the write() count and the len decrement, and
+ * uses the computed chunk (36(s8) = min(len,1024)) only for the memcpy; it also has a
+ * "+++++++ -1   ------- " puts when len <= 0 and that slot happens to be -1. We use the
+ * computed chunk throughout (deterministic, no uninitialised read) and omit the
+ * diagnostic. The vendor's behaviour depends on stack garbage (if the slot is 0 it would
+ * write 0 bytes forever), so it is not reproduced. */
 static int playbuffer(const unsigned char *buf, int len)
 {
     unsigned char tmp[WAV_CHUNK + 8];
@@ -271,13 +281,23 @@ static int playbuffer(const unsigned char *buf, int len)
     return 0;
 }
 
-/* RE: the vendor calls test_wavefile() with the header pointer as the first argument and
- * a stale second register; the worker here passes the header for both. Behaviour is
- * checked by the differential run in np1501/tests/librecorder. */
+/* Audit 2026-12-15 D4 (deviation kept): the vendor calls test_wavefile() with the
+ * header pointer as the first argument and a STALE second register -- the last
+ * memcpy(hdr+26, buf+26, 18) at 0x1494 leaves a1 = a->buf+44 (glibc 2.3.6 memcpy
+ * advances a1 by the bytes copied), so the vendor validates the PCM bytes AFTER the
+ * header and a normal in-memory WAV fails (returns -1, g_playing cleared). We pass the
+ * header for both, so we parse the real header and play. This is the wav_set_filestream
+ * path; no firmware binary calls wav_set_filestream, so there is no in-firmware
+ * consumer. The earlier claim that "behaviour is checked by the differential run" was
+ * wrong: wav_thread never runs under the qemu harness (clone() -> EINVAL). */
 static void *wav_thread(void *arg)
 {
     struct wav_arg *a = (struct wav_arg *)arg;
-    unsigned char hdr[44];
+    /* Audit 2026-12-15 D8: the vendor's header buffer is ~1 KB (s8+28..1052); test_wavefile's
+     * fact path reads hdr[48..55]. Ours was 44 bytes, so that read ran past the end (UB).
+     * Enlarged to 1024 to match the vendor and remove the out-of-bounds read (the bytes
+     * past the 44-byte header are uninitialised here, as in the vendor). */
+    unsigned char hdr[1024];
     int v;
 
     g_playing = 1;
@@ -340,7 +360,12 @@ int wav_set_filestream(const unsigned char *buf, int len)
 
 /* ---- Playback from a file ---------------------------------------------------------- */
 
-/* Copy the remaining bytes from fd to /dev/dsp, honouring stop, pause and seek requests. */
+/* Copy the remaining bytes from fd to /dev/dsp, honouring stop, pause and seek requests.
+ *
+ * Audit 2026-12-15 D5: the vendor has an extra static sample-converter helper at 0x2b3c
+ * (344 bytes; called from playbuffer 0x11f8 and here 0x2284 only when two locals are
+ * non-zero, which never happens -- they are set to 0 and not changed). It is dead code
+ * with no behaviour impact, so it is not reproduced. */
 static void play_loop(int fd)
 {
     unsigned char buf[WAV_CHUNK + 8];
@@ -436,8 +461,11 @@ static void *playfile_thread(void *arg)
             close(g_play_fd);
             g_play_fd = -1;
             printf("=====wav======set SNDCTL_DSP_SPEED  %d error!!!! \n", g_rate);
-            if (fd != 0)
-                close(fd);
+            /* Audit 2026-12-15 D2: the vendor does NOT close the WAV file fd on
+             * this (SPEED) error path -- it branches straight to the epilogue
+             * (0x30c8..0x3160), leaking fd. The SAMPLESIZE/SETFMT/STEREO paths do
+             * close it (0x2e48/0x2f54/0x305c), as ours does. Matched here: the fd
+             * is intentionally left open, as in the vendor. */
             return NULL;
         }
         play_loop(fd);
@@ -792,21 +820,26 @@ int getRecordMaxTime(const char *path)
 int open_dsp(const char *dev, int flags)
 {
     struct stat st;
-    dev_t rdev = 0;
-    int have_rdev = 0;
+    ino_t ino = 0;
+    int have_ino = 0;
     int i;
     int fd;
 
     if (dev == NULL)
         return -1;
-    /* RE: the vendor leaves its device number unset when stat() fails, so nothing matches
-     * then. Without have_rdev a zero st_rdev would match any open pipe or file. */
+    /* Audit 2026-12-15 D1: the vendor compares the inode number (struct stat
+     * offset 16, st_ino), NOT st_rdev (offset 36) -- it saves stat(dev).st_ino
+     * (0x47c0) and the loop compares fstat(i).st_ino against it (0x4804/0x4808),
+     * without checking st_dev, so it can match an unrelated file on another
+     * filesystem. On stat() failure the vendor compares against an UNINITIALISED
+     * stack slot (28(s8) is never written); we keep the have_ino guard instead of
+     * reproducing that uninitialised read (deviation). */
     if (stat(dev, &st) == 0) {
-        rdev = st.st_rdev;
-        have_rdev = 1;
+        ino = st.st_ino;
+        have_ino = 1;
     }
     for (i = 255; i >= 0; i--) {
-        if (fstat(i, &st) == 0 && have_rdev && st.st_rdev == rdev) {
+        if (fstat(i, &st) == 0 && have_ino && st.st_ino == ino) {
             printf(" ================== dsp  is alreadyed  open!!!!!============ %d \n", i);
             return i;
         }
