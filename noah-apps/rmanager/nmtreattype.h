@@ -3,15 +3,14 @@
  * views (NMFileSearch::fileChanged, NMSearchResult/NMResultView). The vendor's mangled names
  * use the tag name tagTreatType; the signal strings use the typedef E_TreatType.
  *
- * RE: only the values 1 and 2 are observed (fileChanged(this,1,..) and (this,2,..)); the
- * meanings of the names below are assumed.
+ * Values 1 and 2 are the cut and copy operations (NMResultView::cut/copy emit them).
  */
 #ifndef NMTREATTYPE_H
 #define NMTREATTYPE_H
 
 typedef enum tagTreatType {
-    TreatCreated = 1,   // RE: value 1 observed
-    TreatRemoved = 2    // RE: value 2 observed
+    TreatCut  = 1,      // value 1: the first selected item is cut (NMResultView::cut)
+    TreatCopy = 2       // value 2: the first selected item is copied (NMResultView::copy)
 } E_TreatType;
 
 #endif /* NMTREATTYPE_H */
