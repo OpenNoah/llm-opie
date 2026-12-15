@@ -1,0 +1,393 @@
+/*
+ * NMTurnonDisplay -- see nmturnondisplay.h. Reconstructed from libnmturnon.so.1.
+ * Function bodies follow the vendor decompile/disassembly; string literals are the
+ * vendor's (GBK bytes written as octal escapes). RE: marks vendor quirks.
+ */
+#include "nmturnondisplay.h"
+#include "nmturnonlabel.h"
+
+#include <qtimer.h>
+#include <qapplication.h>
+#include <qtextcodec.h>
+#include <qmessagebox.h>
+#include <qfile.h>
+#include <qfontmetrics.h>
+#include <qpainter.h>
+#include <qpixmap.h>
+#include <qtopia/applnk.h>
+#include <qtopia/config.h>
+#include <qtopia/global.h>
+#include <qtopia/qpeapplication.h>
+#include <stdlib.h>
+
+/* libmadplayer entry points (not reconstructed here; left undefined, as in the vendor). */
+extern "C" {
+int  InitMp3();
+int  IsMp3OnIdle();
+void playmp3( const char *file );
+void repeatPlaymp3( const char *file, int count );
+void StopMp3();
+void DestroyMp3();
+}
+
+NMTurnonDisplay *NMTurnonDisplay::td = 0;
+
+
+NMTurnonDisplay::NMTurnonDisplay()
+    : QObject( 0, 0 ), m_label( 0 ), m_timer( 0 ), m_check( 0 )
+{
+    m_carton = FALSE;
+    m_busy = FALSE;
+    m_mp3 = FALSE;
+    m_label = new NMTurnonLabel( 0, 0, 0 );
+    m_label->setFocusPolicy( QWidget::StrongFocus );
+    m_label->setFocus();
+    m_label->setAlignment( AlignHCenter | AlignVCenter );
+    m_label->setBackgroundColor( Qt::black );
+
+    m_timer = new QTimer( this, 0 );
+    connect( m_timer, SIGNAL(timeout()), this, SLOT(checkStatus()) );
+    m_check = new QTimer( this, 0 );
+    connect( m_check, SIGNAL(timeout()), this, SLOT(checkStatus()) );
+    m_stop = new QTimer( this, 0 );
+    connect( m_stop, SIGNAL(timeout()), this, SLOT(stopAll()) );
+    init();
+}
+
+
+NMTurnonDisplay::~NMTurnonDisplay()
+{
+    if ( m_label )
+	delete m_label;
+    m_label = 0;
+    if ( m_timer )
+	delete m_timer;
+    m_timer = 0;
+    if ( m_check )
+	delete m_check;
+    m_check = 0;
+    if ( m_stop )
+	delete m_stop;
+    m_stop = 0;
+}
+
+
+NMTurnonDisplay *NMTurnonDisplay::instance( bool init )
+{
+    if ( !td ) {
+	td = new NMTurnonDisplay;
+    } else if ( init ) {
+	td->init();
+    }
+    return td;
+}
+
+
+void NMTurnonDisplay::init()
+{
+    Config cfg( QString( "TurnonSetting" ), Config::User );
+    cfg.setGroup( QString( "Setting" ) );
+}
+
+
+bool NMTurnonDisplay::isDefaultStop()
+{
+    Global::Np1000_restartScreenSaver();
+    QMovie *mv = m_label->movie();
+    if ( !mv || !mv->running() )
+	return IsMp3OnIdle() != 0;
+    return FALSE;
+}
+
+
+void NMTurnonDisplay::stopMp3()
+{
+    if ( !m_mp3 )
+	return;
+    m_mp3 = FALSE;
+    StopMp3();
+    DestroyMp3();
+}
+
+
+void NMTurnonDisplay::stopAll()
+{
+    m_busy = FALSE;
+    m_timer->stop();
+    m_check->stop();
+    m_stop->stop();
+    m_label->loop = FALSE;
+    m_label->close( FALSE );
+    stopMp3();
+    qApp->removeEventFilter( this );
+    Global::Np1000_restartScreenSaver();
+}
+
+
+void NMTurnonDisplay::playMp3( const char *file )
+{
+    if ( InitMp3() == 1 ) {
+	m_mp3 = TRUE;
+	playmp3( file );
+    }
+}
+
+
+void NMTurnonDisplay::checkStatus()
+{
+    if ( isDefaultStop() )
+	stopAll();
+    else
+	m_check->start( 500, TRUE );
+}
+
+
+void NMTurnonDisplay::showImage( const QImage &img )
+{
+    QImage copy( img );
+    QPixmap pix;
+    {
+	QImage scaled = copy.smoothScale( 320, 240 );
+	pix.convertFromImage( scaled, QPixmap::Auto );
+    }
+    m_label->setPixmap( pix );
+    m_label->showFullScreen();
+}
+
+
+void NMTurnonDisplay::showMovie( const QMovie &movie, bool loop )
+{
+    m_label->loop = loop;
+    m_label->setMovie( movie );
+    m_label->showFullScreen();
+}
+
+
+void NMTurnonDisplay::showCarton()
+{
+    m_carton = TRUE;
+    QString gif = QString( QPEApplication::qpeDir() );
+    gif += QString::fromLatin1( "data/system/turnon/carton/bg.gif", -1 );
+    QMovie movie( gif, 1024 );
+    showMovie( movie, TRUE );
+    int i = 0;
+    do {
+	i = i + 1;
+	qApp->processEvents();
+    } while ( i != 5 );
+
+    QString mp3 = QString( QPEApplication::qpeDir() );
+    mp3 += QString::fromLatin1( "data/system/turnon/carton/bg.mp3", -1 );
+    if ( InitMp3() == 1 ) {
+	m_mp3 = TRUE;
+	QCString cs = QTextCodec::codecForName( "gbk", 0 )->fromUnicode( mp3 );
+	repeatPlaymp3( cs.data(), -1 );
+    }
+    m_stop->start( 20000, TRUE );
+}
+
+
+void NMTurnonDisplay::showFile( QString file )
+{
+    // RE: m_file is compared with operator!= but never assigned in the vendor code.
+    QString ext = file.mid( file.length() - 4 ).lower();
+    if ( ext == ".gif" ) {
+	if ( !( m_file != file ) ) {
+	    if ( !m_movie.isNull() ) {
+		showMovie( m_movie, FALSE );
+		return;
+	    }
+	}
+	QMovie mv( file, 1024 );
+	if ( mv.isNull() )
+	    stopAll();
+	else
+	    showMovie( mv, FALSE );
+    } else {
+	if ( !( m_file != file ) ) {
+	    if ( !m_image.isNull() ) {
+		showImage( m_image );
+		return;
+	    }
+	}
+	QImage img( file, 0 );
+	if ( img.isNull() )
+	    stopAll();
+	else
+	    showImage( img );
+    }
+}
+
+
+void NMTurnonDisplay::showText( const QString &text )
+{
+    QFontMetrics fm( m_label->font() );
+    QString out( "" );
+    int start = 0;
+    if ( text.length() != 0 ) {
+	int end = 0;
+	int next = 0;
+	do {
+	    end = next;
+	    int w = fm.width( text.mid( start, end - start ), -1 );
+	    if ( w > 300 ) {
+		QString piece( text.mid( start, end - start ) );
+		piece += QString::fromLatin1( "\n", -1 );
+		out += piece;
+		start = end;
+	    }
+	    next = end + 1;
+	} while ( next < text.length() );
+    }
+    out += text.mid( start, 0xffffffff );
+    m_label->setBackgroundColor( m_label->colorGroup().background() );
+    m_label->setText( out );
+    m_label->showFullScreen();
+}
+
+
+void NMTurnonDisplay::gotoPlayCarton()
+{
+    m_stop->stop();
+    if ( !QFile::exists( QString::fromLocal8Bit( "/mnt/UsrDisk/\271\246\304\334\321\335\312\276.swf", -1 ) ) ) {
+	stopAll();
+	QString caption( "\314\341\312\276\320\305\317\242" );
+	caption = QTextCodec::codecForName( "GBK", 0 )->toUnicode( "\314\341\312\276\320\305\317\242" );
+	QString text( "\261\276\265\330\264\305\305\314\326\320\303\273\323\320\"\271\246\304\334\321\335\312\276\"\266\257\273\255\243\254\012\307\353\265\275www.noahedu.com\317\302\324\330." );
+	text = QTextCodec::codecForName( "GBK", 0 )->toUnicode( "\261\276\265\330\264\305\305\314\326\320\303\273\323\320\"\271\246\304\334\321\335\312\276\"\266\257\273\255\243\254\012\307\353\265\275www.noahedu.com\317\302\324\330." );
+	QString ok( "\310\267\266\250" );
+	ok = QTextCodec::codecForName( "GBK", 0 )->toUnicode( "\310\267\266\250" );
+	QMessageBox::warning( 0, caption, text, ok, QString::null, QString::null, 0, -1 );
+	return;
+    }
+
+    QString opie( getenv( "OPIEDIR" ) );
+    QString mine( opie );
+    mine += QString::fromLatin1( "/apps/resourcemanager.app", -1 );
+    Config cfg( mine, Config::File );
+    cfg.setGroup( QString( "MineType" ) );
+    QString app = cfg.readEntryDirect( QString( "swf" ), QString::null );
+    if ( !app.isEmpty() ) {
+	AppLnk lnk( QString( QPEApplication::qpeDir() ) += app );
+	if ( !lnk.exec().isEmpty() ) {
+	    Global::terminate( &lnk );
+	    QString fmt( "%1######%2" );
+	    QString name( lnk.name() );
+	    QString msg = fmt.arg( name, 0 ).arg( QString::fromLocal8Bit( "/mnt/UsrDisk/\271\246\304\334\321\335\312\276.swf", -1 ), 0 );
+	    QCString cs = msg.local8Bit();
+	    QString cmd = QTextCodec::codecForName( "GBK", 0 )->toUnicode( cs.data() );
+	    Global::xxExecute( cmd, QString::null );
+	}
+    }
+}
+
+
+bool NMTurnonDisplay::eventFilter( QObject *o, QEvent *e )
+{
+    int type = e->type();
+    if ( m_label == o ) {
+	if ( type == QEvent::FocusOut ) {
+	    stopAll();
+	    return TRUE;
+	}
+    }
+    if ( !m_carton ) {
+	if ( type != QEvent::MouseButtonPress && type != QEvent::MouseButtonRelease &&
+	     type != QEvent::MouseButtonDblClick && type != QEvent::KeyPress &&
+	     type != QEvent::KeyRelease ) {
+	    if ( m_label != o )
+		return FALSE;
+	    if ( type != QEvent::WindowDeactivate )
+		return FALSE;
+	}
+	stopAll();
+	return TRUE;
+    }
+    if ( type == QEvent::KeyRelease ) {
+	QKeyEvent *ke = (QKeyEvent *)e;
+	if ( ke->key() == Key_Escape ) {
+	    stopAll();
+	    return TRUE;
+	}
+	if ( ke->key() == Key_Enter ) {
+	    gotoPlayCarton();
+	    return TRUE;
+	}
+	return FALSE;
+    }
+    if ( type != QEvent::MouseButtonRelease )
+	return FALSE;
+    QMouseEvent *me = (QMouseEvent *)e;
+    int x = me->x();
+    int y = me->y();
+    if ( x < 0x88 || y < 0xd4 || x > 0xeb ) {
+	if ( x < 0xf2 )
+	    return FALSE;
+	if ( y < 0xd4 )
+	    return FALSE;
+	if ( x > 0x13c )
+	    return FALSE;
+	if ( y > 0xeb )
+	    return FALSE;
+	stopAll();
+	return TRUE;
+    }
+    if ( y < 0xec ) {
+	gotoPlayCarton();
+	return TRUE;
+    }
+    return FALSE;
+}
+
+
+void NMTurnonDisplay::exec()
+{
+    qApp->processEvents();
+    Global::Np1000_restartScreenSaver();
+    m_carton = FALSE;
+    if ( m_busy )
+	return;
+    m_busy = TRUE;
+
+    Config cfg( QString( "TurnonSetting" ), Config::User );
+    cfg.setGroup( QString( "Setting" ) );
+    int type = cfg.readNumEntry( QString( "TYPE" ), 4 );
+    QString music = cfg.readEntryDirect( QString( "MUSIC" ), QString::null );
+    QString picture = cfg.readEntryDirect( QString( "PICTURE" ), QString::null );
+    QString greeting = cfg.readEntryDirect( QString( "GREETING" ), QString::null );
+
+    if ( type == 3 ) {
+	if ( !greeting.isEmpty() ) {
+	    if ( !music.isEmpty() ) {
+		QCString cs = QTextCodec::codecForName( "gbk", 0 )->fromUnicode( music );
+		playMp3( cs.data() );
+	    }
+	    showText( greeting );
+	    m_timer->start( 4000, TRUE );
+	    qApp->installEventFilter( this );
+	    m_label->showFullScreen();
+	    return;
+	}
+	m_busy = FALSE;
+    } else if ( type == 4 ) {
+	showCarton();
+	qApp->installEventFilter( this );
+	m_label->showFullScreen();
+	return;
+    } else if ( type == 1 && !picture.isEmpty() ) {
+	if ( !music.isEmpty() ) {
+	    QCString cs = QTextCodec::codecForName( "gbk", 0 )->fromUnicode( music );
+	    playMp3( cs.data() );
+	}
+	QCString cs2 = QTextCodec::codecForName( "gbk", 0 )->fromUnicode( picture );
+	showFile( QString( cs2.data() ) );
+	m_timer->start( 4000, TRUE );
+	qApp->installEventFilter( this );
+	m_label->showFullScreen();
+	return;
+    } else {
+	m_busy = FALSE;
+    }
+}
+
+#include "nmturnondisplay.moc"

@@ -1,0 +1,50 @@
+# libnmturnon.so.1 reconstruction (NP1501, JZ4740, MIPS o32, Qt 2.3.10 / Opie).
+#
+#   make            build libnmturnon.so.1 (needs the MIPS toolchain on PATH, or TC=<prefix>)
+#   make check      compare exports and NEEDED with the vendor library (VENDOR=<path>)
+#
+# MOC is the host moc from the Qt 2.3.10 tree; the class meta-objects come from it.
+# StopMp3 / repeatPlaymp3 / playmp3 / InitMp3 / IsMp3OnIdle / DestroyMp3 are libmadplayer
+# symbols: left undefined here, as in the vendor (libmadplayer is not in NEEDED).
+
+TC       ?= mipsel-linux-
+OPIEDIR  ?= ../..
+QTDIR    ?= ../../../qt-2.3.10
+MOC      ?= $(QTDIR)/bin/moc
+CXXFLAGS ?= -O2 -fPIC -DQWS -fno-exceptions -fno-rtti -w
+INCPATH  = -I$(OPIEDIR)/include -I$(QTDIR)/include
+VENDOR   ?= libnmturnon.so.1.vendor
+
+OBJS = nmturnondisplay.o nmturnonlabel.o
+
+all: libnmturnon.so.1
+
+nmturnondisplay.moc: nmturnondisplay.h
+	$(MOC) $< -o $@
+
+nmturnonlabel.moc: nmturnonlabel.h
+	$(MOC) $< -o $@
+
+nmturnondisplay.o: nmturnondisplay.cpp nmturnondisplay.h nmturnonlabel.h nmturnondisplay.moc
+	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
+
+nmturnonlabel.o: nmturnonlabel.cpp nmturnonlabel.h nmturnonlabel.moc
+	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
+
+# NEEDED order matches the vendor: libqte, libstdc++, libm, libgcc_s, libc.
+libnmturnon.so.1: $(OBJS)
+	$(TC)g++ -shared -nodefaultlibs -o $@ $(OBJS) -Wl,-soname,libnmturnon.so.1 \
+		-L$(QTDIR)/lib -lqte -lstdc++ -lm -lgcc_s -lc
+
+check: libnmturnon.so.1
+	@$(TC)readelf -d libnmturnon.so.1 | grep NEEDED | sed 's/.*\[//' > needed.ours
+	@$(TC)readelf -d $(VENDOR) | grep NEEDED | sed 's/.*\[//' > needed.vendor
+	@diff needed.vendor needed.ours && echo "NEEDED: identical"
+	@$(TC)readelf -DWs libnmturnon.so.1 | awk 'NR>2 && $$8!="UND" {print $$9}' | sort > exports.ours
+	@$(TC)readelf -DWs $(VENDOR) | awk 'NR>2 && $$8!="UND" {print $$9}' | sort > exports.vendor
+	@diff exports.vendor exports.ours && echo "exports: identical"
+
+clean:
+	rm -f $(OBJS) nmturnondisplay.moc nmturnonlabel.moc libnmturnon.so.1 needed.* exports.*
+
+.PHONY: all check clean

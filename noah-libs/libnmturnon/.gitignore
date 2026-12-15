@@ -1,0 +1,7 @@
+nmturnondisplay.o
+nmturnonlabel.o
+nmturnondisplay.moc
+nmturnonlabel.moc
+libnmturnon.so.1
+needed.*
+exports.*
