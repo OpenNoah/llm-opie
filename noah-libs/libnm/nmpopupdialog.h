@@ -21,7 +21,7 @@ public:
     NMPopupDialog( QWidget *parent, const char *name, bool modal, uint f );
     ~NMPopupDialog();
 
-    virtual void initHeader();
+    void initHeader();
     virtual void resetStyle();
     void setTitle( const QString & );
     void title();

@@ -32,6 +32,9 @@ all: libnm.so.1
 
 $(addsuffix .o,$(MOCGROUPS)): $(MOCS)
 
+# Every object depends on every header: a changed class declaration changes the vtables.
+$(OBJS): $(wildcard *.h)
+
 # NEEDED order matches the vendor: libqte, libstdc++, libm, libgcc_s, libc.
 libnm.so.1: $(OBJS)
 	$(TC)g++ -shared -nodefaultlibs -o $@ $(OBJS) -Wl,-soname,libnm.so.1 \

@@ -33,7 +33,7 @@ public:
     void showAnimation( const QString &, const QString &, int );
 
 private slots:
-    void adjustForm();
+    virtual void adjustForm();
     void stepAnimation();
 
 protected:

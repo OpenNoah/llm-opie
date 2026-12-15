@@ -28,13 +28,14 @@ public:
     void setBackgroundShape( QColor *, QPixmap * );
     void setDisplayCount( int );
     void setImage( const QString &, const QString & );
-    void resetStyle();
     void popup( const QPoint &, int );
     void polish();
     void exec( const QPoint &, int );
     QRect contentsRect() const;
     void clearAllItems();
-    QSize sizeHint();
+    // NMPopupMenu-own virtuals (vendor slots 118, 119: keep this order).
+    virtual QSize sizeHint();
+    virtual void resetStyle();
 
 private slots:
     void procAboutToShow();

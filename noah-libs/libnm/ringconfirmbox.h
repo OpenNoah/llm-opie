@@ -39,7 +39,7 @@ public:
     void setAutoStopRing( bool );
     void setButton( Button, const QString &, const QObject *, const char * );
     void setButtons( const QString &, const QString & );
-    void setCustomBgPixmap( QPixmap );
+    virtual void setCustomBgPixmap( QPixmap );
     void setIconImage( const QPixmap & );
     void setIconImage( const QString & );
     void setIcon( Icon );

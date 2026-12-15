@@ -89,7 +89,7 @@ private slots:
     void procButtonEvent( Button );
 
 private:
-    void adjustForm();
+    virtual void adjustForm();
 
     NMMsgButton *m_buttons[ 3 ];
     QLabel *m_text;

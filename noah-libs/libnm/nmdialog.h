@@ -22,9 +22,9 @@ public:
     NMDialog( QWidget *parent, const char *name, uint f );
     ~NMDialog();
 
-    virtual void setTitle( const QString & );
-    virtual void setTitle( QString & );
-    virtual void setTitle( const char * );
+    void setTitle( const QString & );
+    void setTitle( QString & );
+    void setTitle( const char * );
     void title();
     void setGeometry( int, int, int, int );
 
