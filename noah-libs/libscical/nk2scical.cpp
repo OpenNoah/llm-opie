@@ -660,6 +660,12 @@ void NK2Scical::jinzhiPopupMenu()
 void NK2Scical::anglePopupMenu()
 {
     setDegreePopMenuItemno();
+    // RE vendor 0x197ec (decoded, libscical fix pass round 2): the angle menu
+    // exists only in decimal mode -- iMode (+0x178) is read right after
+    // setDegreePopMenuItemno() and a non-zero mode returns before the menu is
+    // built (0x19824 lw/0x1982c beqz -> epilogue).  The old code had no guard.
+    if ( iMode != 0 )
+        return;
     QPopupMenu *menu = new QPopupMenu( this, 0 );
     menu->insertItem( tr( kMenuDeg ), this, "1degreeScical()", 0, 0 );
     menu->insertItem( tr( kMenuRad ), this, "1radianScical()", 0, 1 );
@@ -670,7 +676,9 @@ void NK2Scical::anglePopupMenu()
     connect( menu, SIGNAL( activated(int) ), this, SLOT( setMenuJiaoDuItemChecked(int) ) );
     QPoint pos = mapToGlobal( QPoint( 200, 0 ) );
     menu->popup( pos, 0 );
-    menu->setFocus();
+    // RE vendor 0x19ae4-0x19afc: popup goes STRAIGHT to exec -- there is no
+    // setFocus() (vtable slot 136) in the vendor; the old call was ours (the
+    // audit's "one extra virtual call").
     menu->exec();
     delete menu;
 }
