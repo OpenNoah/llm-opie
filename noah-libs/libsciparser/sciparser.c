@@ -43,7 +43,7 @@ char _CalcErr;
 static char CalcTrigMode;     /* 0 deg, 1 rad, 2 grad */
 static char CalcSignif;      /* significant digits, < 15 */
 static char CalcDispMode = 3; /* 0 normal, 1 fixed, 2 sci, 3 eng */
-static char CalcSepFlag = 1;  /* digit grouping */
+static char CalcSepFlag = 1;  /* 0: apostrophe every three digits; 1: no grouping */
 
 /* ---- token items and the operator stack ------------------------------- */
 
@@ -877,25 +877,41 @@ double CalcSqrt(double x)
 
 /* ---- number formatting ------------------------------------------------- */
 
-/* RE: approximate. The digit extraction and the fixed/scientific choice follow the
- * decompile; the engineering grouping and the 'E' exponent layout are not verified
- * against the vendor. Not byte-identical; see the notes.
+/* Decimal number to text. FIXED (round 3): transcribed instruction by instruction from the
+ * vendor routine (disassembly 0x292c..0x31dc; delay slots followed) and checked against the
+ * vendor machine code under qemu-mipsel (tests/vimg.c, tests/fmt-diff.sh).
  * ABI (checked, round 2): o32 hard-float passes x in $f12 and the double also takes the
  * first two integer slots, so (double x, char *out) puts out in $a2, which is where the
- * vendor reads it (disassembly 0x292c..0x299c; InitDspBuf tail-calls it with a2 = buffer). */
+ * vendor reads it (InitDspBuf tail-calls it with a2 = buffer).
+ * Settings: CalcDispMode 0 normal, 1 fixed (CalcSignif decimals), 2 scientific,
+ * 3 engineering; CalcSepFlag 0 inserts an apostrophe every three digits (both sides of the
+ * point, and as the '+' of a positive exponent); CalcSignif 0 means 14 significant digits
+ * and no zero padding. */
+static int div3_rem0(int v)
+{
+    return v == 3 * (v / 3);
+}
+
 void CalcDouble2Str(double x, char *out)
 {
-    int n, m, cnt = 0, neg, sig, i, p = 0, ex;
-    double a, tol, half, ip, frac, t = 10.0;
+    double a, f12, f22, f2, ip;
+    int mode = (unsigned char)CalcDispMode; /* s5 at entry */
+    int e, cnt, sig, nd, i, eneg, mode_eff, lead, ex, exneg, pos, ndig, fidx, k;
     char dig[32];
 
     _CalcErr = 0;
     if (x != x) {
-        strcpy(out, "NaN");
+        out[1] = 'a';
+        out[2] = 'N';
+        out[3] = '\0';
+        out[0] = 'N';
         return;
     }
     if (isinf(x)) {
-        strcpy(out, "Inf");
+        out[0] = 'I';
+        out[1] = 'n';
+        out[2] = 'f';
+        out[3] = '\0';
         return;
     }
     if (x == 0.0) {
@@ -904,85 +920,181 @@ void CalcDouble2Str(double x, char *out)
         return;
     }
     a = fabs(x);
-    n = (int)floor(log10(a));
-    m = n < 0 ? -n : n;
-    while (m > 0) {
-        a = (n < 1) ? a * 10.0 : a / 10.0;
-        m--;
+    e = (int)floor(log10(a));
+    /* normalise to [1, 10): one division (or multiplication) by 10 per step */
+    cnt = e < 0 ? -e : e;
+    while (cnt != 0) {
+        if (e > 0)
+            a = a / 10.0;
+        else
+            a = a * 10.0;
+        cnt--;
     }
     sig = (unsigned char)CalcSignif;
-    if (CalcDispMode == 1)
-        sig = sig + n + 1;
+    if ((unsigned char)CalcDispMode == 1)
+        sig = sig + e + 1;
     if ((unsigned int)(sig - 1) >= 14)
         sig = 14;
-    tol = 10.0;
-    half = 5.0;
-    for (i = 0; i < sig; i++) {
-        half = half / 10.0;
-        tol = tol / 10.0;
+    f22 = 10.0;
+    f2 = 5.0;
+    for (i = sig; i > 0; i--) {
+        f2 = f2 / 10.0;
+        f22 = f22 / 10.0;
     }
-    a = a + half;
-    if (a < 10.0) {
-        neg = (n < 0);
-    } else {
-        a = a / 10.0;
-        n = n + 1;
-        neg = (n < 0);
+    f12 = f2 + a;
+    if (10.0 <= f12) {
+        f12 = f12 / 10.0;
+        e = e + 1;
     }
-    frac = a;
-    if (sig > 0 && tol < a) {
-        double x0 = a;
-        do {
-            frac = modf(x0, &ip);
-            cnt++;
-            dig[cnt - 1] = (char)((int)ip + '0');
-            dig[cnt] = '\0';
-            if (cnt == sig)
+    eneg = e < 0; /* s8 */
+    nd = 0;       /* s2: digits produced */
+    if (sig > 0 && f22 < f12) {
+        for (;;) {
+            f12 = modf(f12, &ip);
+            nd++;
+            dig[nd - 1] = (char)((int)ip + '0');
+            dig[nd] = '\0';
+            if (nd == sig)
                 break;
-            tol = tol * t;
-            x0 = frac * t;
-        } while (tol < frac * t);
+            f12 = f12 * 10.0;
+            f22 = f22 * 10.0;
+            if (!(f22 < f12))
+                break;
+        }
     }
-    if (x < 0.0)
-        out[p++] = '-';
-    if (CalcDispMode == 2 || CalcDispMode == 3) {
-        ex = n;
-        if (CalcDispMode == 3) {
-            int r = ex % 3;
-            if (r < 0)
-                r += 3;
-            ex -= r;
+
+    /* layout: lead = index of the last integer digit (s6/a3), ex = exponent (t7) */
+    mode_eff = mode; /* t6 */
+    if (mode < 2) {
+        int sci = 0;
+        if (!eneg) {
+            if (!(e < sig))
+                sci = 1;
+        } else if (mode == 0) {
+            if (!(nd - e - sig < 5) || e < -6)
+                sci = 1;
         }
-        out[p++] = dig[0];
-        if (cnt > 1) {
-            out[p++] = '.';
-            for (i = 1; i < cnt; i++)
-                out[p++] = dig[i];
+        if (sci) {
+            mode_eff = 2;
+            lead = 0;
+            ex = e;
+        } else {
+            lead = e;
+            ex = 0;
         }
-        out[p++] = 'E';
-        if (ex < 0) {
-            out[p++] = '-';
-            ex = -ex;
-        }
-        if (ex > 99) {
-            out[p++] = (char)(ex / 100) + '0';
-            ex = ex % 100;
-        }
-        out[p++] = (char)(ex / 10) + '0';
-        out[p++] = (char)(ex % 10) + '0';
+    } else if (mode == 3) {
+        int r = (e < 0 ? -e : e) % 3;
+        if (eneg && r != 0)
+            r = 3 - r;
+        lead = r;
+        ex = e - r;
     } else {
-        int intd = (n >= 0) ? n + 1 : 1;
-        for (i = 0; i < intd; i++)
-            out[p++] = (i < cnt) ? dig[i] : '0';
-        if (cnt > intd) {
-            out[p++] = '.';
-            for (i = intd; i < cnt; i++)
-                out[p++] = dig[i];
+        lead = 0;
+        ex = e;
+    }
+    exneg = ex < 0; /* s5 */
+
+    pos = 0; /* t1 */
+    if (x < 0.0)
+        out[pos++] = '-';
+
+    if (lead < 0) {
+        /* "0." then -lead-1 zeros, then the digits */
+        out[pos++] = '0';
+        out[pos++] = '.';
+        fidx = 1; /* t4: fraction position, for the grouping */
+        if (lead < -1) {
+            int sep = (unsigned char)CalcSepFlag;
+            int sg = (unsigned char)CalcSignif;
+            k = -1;
+            for (;;) {
+                out[pos++] = '0';
+                if (!sep && div3_rem0(fidx))
+                    out[pos++] = '\'';
+                if (mode_eff == 1 && !(fidx < (sg ? sg : 14))) {
+                    out[pos] = '\0';
+                    return;
+                }
+                k--;
+                fidx++;
+                if (k == lead)
+                    break;
+            }
+        }
+        ndig = 0; /* a2 */
+    } else {
+        int sep = (unsigned char)CalcSepFlag;
+        int left = lead;
+        for (i = 0;; i++, left--) {
+            out[pos++] = (i < nd) ? dig[i] : '0';
+            if (left == 0)
+                break;
+            if (!sep && div3_rem0(left))
+                out[pos++] = '\'';
+        }
+        ndig = lead + 1;
+        fidx = 1;
+        if (!(ndig < nd)) {
+            int dot = 0;
+            if (ndig < sig) {
+                if (mode_eff == 1)
+                    dot = 1;
+                else if ((unsigned char)CalcSignif != 0 && (unsigned char)CalcDispMode != 0)
+                    dot = 1;
+            }
+            if (dot)
+                out[pos++] = '.';
+            goto pad;
+        }
+        out[pos++] = '.';
+    }
+    /* fraction digits ndig .. nd-1 */
+    if (ndig < nd) {
+        int sep = (unsigned char)CalcSepFlag;
+        int n = nd - ndig;
+        for (i = 0; i < n; i++) {
+            out[pos++] = dig[ndig + i];
+            if (!sep && div3_rem0(fidx + i))
+                out[pos++] = '\'';
+        }
+        ndig += n;
+        fidx += n;
+    }
+pad:
+    if (mode_eff == 1 ||
+        ((unsigned char)CalcSignif != 0 && (unsigned char)CalcDispMode != 0)) {
+        if (ndig < sig) {
+            int sep = (unsigned char)CalcSepFlag;
+            int n = sig - ndig;
+            for (i = 0; i < n; i++) {
+                out[pos++] = '0';
+                if (!sep && div3_rem0(fidx))
+                    out[pos++] = '\'';
+                fidx++;
+            }
         }
     }
-    out[p] = '\0';
-    (void)neg;
-    (void)CalcSepFlag;
+    if (ex != 0 || mode_eff == 3 || mode_eff == 2) {
+        int sep = (unsigned char)CalcSepFlag;
+        out[pos++] = 'E';
+        if (exneg) {
+            out[pos++] = '-';
+            ex = -ex;
+        } else if (!sep) {
+            out[pos++] = '\'';
+        }
+        if (ex >= 100) {
+            out[pos++] = (char)(ex / 100 + '0');
+            ex -= ex / 100 * 100;
+        }
+        out[pos++] = (char)(ex / 10 + '0');
+        out[pos++] = (char)(ex - ex / 10 * 10 + '0');
+    }
+    out[pos] = '\0';
+    if (out[0] == '0' && out[1] == 'E') {
+        out[1] = '.';
+        out[2] = '\0';
+    }
 }
 
 /* Decimal text to double. FIXED (round 2) from the disassembly of the vendor
