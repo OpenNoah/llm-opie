@@ -56,6 +56,7 @@ public slots:
     void chPerm();
     void selectAll();
     void deselectAll();
+    void search();
 
 protected:
     void generateDir( const QString & dir );
@@ -72,7 +73,6 @@ protected slots:
     void addToDocuments();
     void run();
     void endRenaming();
-    void search();
     void endCreating();
     void currentItemChanged();
     void textViewActivated( QWidget * w );

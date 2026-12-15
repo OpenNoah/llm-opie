@@ -1,12 +1,25 @@
 /*
- * NMFileBrowser -- the file manager dialog (rmanager). PARTIAL: only the members that the
- * NMFileItem code calls are declared here; the full class is reconstructed in a later batch.
+ * NMFileBrowser -- the file manager dialog (rmanager): title-bar buttons (search, delete, paste,
+ * cut, copy, rename, new folder), a path label (NMShiftLabel), the file view (NMFileView, held
+ * in the static pointer fileView) and a centred tip. Base NMQDialog.
+ *
+ * Layout from the vendor code: m_pTip (QLabel*) +0x100; vbox +0xe4; hbox +0xe8; overlay widget
+ * +0xec; path label +0xf8; shift label +0xf4; icon label +0xfc; timer +0x104.
  */
 #ifndef NMFILEBROWSER_H
 #define NMFILEBROWSER_H
 
 #include <qstring.h>
+#include <qlabel.h>
+#include <qlistview.h>
+#include <qtimer.h>
+#include <qlayout.h>
+#include <qwidget.h>
 #include "nmqdialog.h"
+#include "nmtreattype.h"
+
+class NMFileView;
+class NMShiftLabel;
 
 class NMFileBrowser : public NMQDialog
 {
@@ -16,8 +29,60 @@ public:
     NMFileBrowser( QWidget * parent = 0, const char * name = 0, bool modal = FALSE, WFlags f = 0 );
     ~NMFileBrowser();
 
+    QString GetButtonImageSrc( WindowDecorationInterface::Button, int state ) const;
+    void    ButtonClicked( WindowDecorationInterface::Button );
+    int     GetButtonIntervalWidth( WindowDecorationInterface::Button );
+    QString GetButtonTip( WindowDecorationInterface::Button );
+
+    void setMultiSelection( bool enable );
+    bool isMultiSelection() const;
+    void setNameFilter( const QString & nameFilter );
+    QString nameFilter() const;
+    bool isSelected( const QListViewItem * ) const;
+    QListViewItem * selectedItem() const;
+    QListViewItem * firstChild() const;
+    void setDir( const QString & dir );
+    QString cd();
     void showTip( const QString & tip );
     void hideTip();
+    void toRootDir();
+
+public slots:
+    void changeCaption( const QString & );
+    void dirSelected( int id );
+    void updateStateLabel( bool );
+    void cardMessage( const QCString &, const QByteArray & );
+
+signals:
+    void lostFocus();
+
+protected:
+    void closeEvent( QCloseEvent * );
+    bool eventFilter( QObject *, QEvent * );
+
+private slots:
+    void movingPath();
+    void cleanUp();
+    void updateDirMenu();
+    void accept();
+
+private:
+    void init( const QString & dir );
+
+    QString        m_fileToCopy;   // +0xd4 (RE: the vendor's copy-source string)
+    void *         m_reserved[3];  // +0xd8..+0xe0 (actions; not recovered)
+    QVBoxLayout *  m_pVLayout;     // +0xe4
+    QHBoxLayout *  m_pHLayout;     // +0xe8
+    QWidget *      m_pZone;        // +0xec
+    void *         m_reserved2;    // +0xf0
+    NMShiftLabel * m_pPathShift;   // +0xf4
+    QLabel *       m_pPathLabel;   // +0xf8
+    QLabel *       m_pIcon;        // +0xfc
+    QLabel *       m_pTip;         // +0x100
+    QTimer *       m_timer;        // +0x104
+
+public:
+    static NMFileView * fileView;
 };
 
 #endif /* NMFILEBROWSER_H */
