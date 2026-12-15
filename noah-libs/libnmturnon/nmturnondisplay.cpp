@@ -166,9 +166,10 @@ void NMTurnonDisplay::showMovie( const QMovie &movie, bool loop )
 void NMTurnonDisplay::showCarton()
 {
     m_carton = TRUE;
-    QString gif = QString( QPEApplication::qpeDir() );
-    gif += QString::fromLatin1( "data/system/turnon/carton/bg.gif", -1 );
-    QMovie movie( gif, 1024 );
+    // Audit 2026-12-15 2f: the vendor builds the path with the inline
+    // operator+(const QString&, const char*) inside one full-expression (the
+    // temporary is destroyed before showMovie); full-immediate identical.
+    QMovie movie( QPEApplication::qpeDir() + "data/system/turnon/carton/bg.gif", 1024 );
     showMovie( movie, TRUE );
     int i = 0;
     do {
@@ -176,8 +177,7 @@ void NMTurnonDisplay::showCarton()
 	qApp->processEvents();
     } while ( i != 5 );
 
-    QString mp3 = QString( QPEApplication::qpeDir() );
-    mp3 += QString::fromLatin1( "data/system/turnon/carton/bg.mp3", -1 );
+    QString mp3 = QPEApplication::qpeDir() + "data/system/turnon/carton/bg.mp3";
     if ( InitMp3() == 1 ) {
 	m_mp3 = TRUE;
 	QCString cs = QTextCodec::codecForName( "gbk", 0 )->fromUnicode( mp3 );
@@ -255,23 +255,28 @@ void NMTurnonDisplay::gotoPlayCarton()
     m_stop->stop();
     if ( QFile::exists( QString::fromLocal8Bit( "/mnt/UsrDisk/\271\246\304\334\321\335\312\276.swf", -1 ) ) ) {
 	QString opie( getenv( "OPIEDIR" ) );
-	QString mine( opie );
-	mine += QString::fromLatin1( "/apps/resourcemanager.app", -1 );
-	Config cfg( mine, Config::File );
+	// Audit 2026-12-15 2e: the vendor builds the Config path with the inline
+	// operator+(const QString&, const char*) (a temporary, not a named copy).
+	Config cfg( opie + "/apps/resourcemanager.app", Config::File );
 	cfg.setGroup( QString( "MineType" ) );
 	// RE: the vendor calls the const readEntryDirect overload here.
 	QString app = ((const Config &)cfg).readEntryDirect( QString( "swf" ), QString::null );
-	if ( !app.isEmpty() ) {
-	    AppLnk lnk( QString( QPEApplication::qpeDir() ) += app );
-	    if ( !lnk.exec().isEmpty() ) {
+	// Audit 2026-12-15 2e: the vendor tests !isNull() && !isEmpty() (logically
+	// the same as !isEmpty()).
+	if ( !app.isNull() && !app.isEmpty() ) {
+	    // 2e: the vendor uses operator+(QString,QString), not QString(..) += app.
+	    AppLnk lnk( QPEApplication::qpeDir() + app );
+	    // Audit 2026-12-15 2b: the vendor tests lnk.isValid() (!mLinkFile.isNull(),
+	    // AppLnk+64; 0x7f4c), not !lnk.exec().isEmpty().
+	    if ( lnk.isValid() ) {
 		Global::terminate( &lnk );
-		QString fmt( "%1######%2" );
-		QString name( lnk.name() );
-		QString msg = fmt.arg( name, 0 ).arg( QString::fromLocal8Bit( "/mnt/UsrDisk/\271\246\304\334\321\335\312\276.swf", -1 ), 0 );
-		QTextCodec *codec = QTextCodec::codecForName( "GBK", 0 );
-		QCString cs = msg.local8Bit();
-		QString cmd = codec->toUnicode( cs.data() );
-		Global::xxExecute( cmd, QString::null );
+		// Audit 2026-12-15 2c: the vendor formats lnk.exec() (AppLnk+40), not
+		// lnk.name(); 0x7fbc..0x7fc8. 2d: codec name "gbk" (0x8154), and the
+		// vendor calls toUnicode(const char*) on the local8Bit() temporary in
+		// one expression (the QCString is destroyed after xxExecute).
+		QString msg = QString( "%1######%2" ).arg( lnk.exec() ).arg( QString::fromLocal8Bit( "/mnt/UsrDisk/\271\246\304\334\321\335\312\276.swf", -1 ) );
+		QTextCodec *codec = QTextCodec::codecForName( "gbk", 0 );
+		Global::xxExecute( codec->toUnicode( msg.local8Bit().data() ), QString::null );
 	    }
 	}
 	m_timer->stop();
@@ -407,4 +412,5 @@ void NMTurnonDisplay::exec()
     }
 }
 
-#include "nmturnondisplay.moc"
+// (The moc output is compiled as a separate translation unit, moc_nmturnondisplay.cpp,
+// as in the vendor -- audit 2026-12-15 2a; it is no longer #included here.)

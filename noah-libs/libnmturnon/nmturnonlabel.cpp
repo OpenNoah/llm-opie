@@ -707,4 +707,5 @@ void NMTurnonLabel::setScaledContents( bool enable )
 
 #endif // QT_NO_LABEL
 
-#include "nmturnonlabel.moc"
+// (The moc output is compiled as a separate translation unit, moc_nmturnonlabel.cpp,
+// as in the vendor -- audit 2026-12-15 2a; it is no longer #included here.)

@@ -1,5 +1,6 @@
-nmturnondisplay.o
-nmturnonlabel.o
+*.o
+moc_nmturnondisplay.cpp
+moc_nmturnonlabel.cpp
 nmturnondisplay.moc
 nmturnonlabel.moc
 libnmturnon.so.1

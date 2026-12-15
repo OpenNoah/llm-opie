@@ -15,20 +15,30 @@ CXXFLAGS ?= -O2 -fPIC -DQWS -fno-exceptions -fno-rtti -w
 INCPATH  = -I$(OPIEDIR)/include -I$(QTDIR)/include
 VENDOR   ?= libnmturnon.so.1.vendor
 
-OBJS = nmturnondisplay.o nmturnonlabel.o
+# The vendor compiles the moc output as separate translation units (8 .comment
+# entries, .bss 0x40, the vtables/pmf tables and both staticMetaObject functions
+# layout-identical). Audit 2026-12-15 2a verified this; we match it (the moc code
+# is no longer #included into the main .cpp).
+OBJS = nmturnondisplay.o nmturnonlabel.o moc_nmturnondisplay.o moc_nmturnonlabel.o
 
 all: libnmturnon.so.1
 
-nmturnondisplay.moc: nmturnondisplay.h
+moc_nmturnondisplay.cpp: nmturnondisplay.h
 	$(MOC) $< -o $@
 
-nmturnonlabel.moc: nmturnonlabel.h
+moc_nmturnonlabel.cpp: nmturnonlabel.h
 	$(MOC) $< -o $@
 
-nmturnondisplay.o: nmturnondisplay.cpp nmturnondisplay.h nmturnonlabel.h nmturnondisplay.moc
+nmturnondisplay.o: nmturnondisplay.cpp nmturnondisplay.h nmturnonlabel.h
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
 
-nmturnonlabel.o: nmturnonlabel.cpp nmturnonlabel.h nmturnonlabel.moc
+nmturnonlabel.o: nmturnonlabel.cpp nmturnonlabel.h
+	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
+
+moc_nmturnondisplay.o: moc_nmturnondisplay.cpp nmturnondisplay.h
+	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
+
+moc_nmturnonlabel.o: moc_nmturnonlabel.cpp nmturnonlabel.h
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
 
 # NEEDED order matches the vendor: libqte, libstdc++, libm, libgcc_s, libc.
@@ -45,6 +55,6 @@ check: libnmturnon.so.1
 	@diff exports.vendor exports.ours && echo "exports: identical"
 
 clean:
-	rm -f $(OBJS) nmturnondisplay.moc nmturnonlabel.moc libnmturnon.so.1 needed.* exports.*
+	rm -f $(OBJS) moc_nmturnondisplay.cpp moc_nmturnonlabel.cpp libnmturnon.so.1 needed.* exports.*
 
 .PHONY: all check clean

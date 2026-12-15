@@ -10,12 +10,15 @@
  *   +0x24  bool  m_busy        set in exec() while a turn-on sequence runs; cleared in stopAll()
  *   +0x25  bool  m_mp3         set by playMp3()/showCarton(); cleared by stopMp3()
  *   +0x28  NMTurnonLabel *m_label
- *   +0x2c  QTimer *m_timer     started in exec() (4000 ms) and showText path; stopped in stopAll
+ *   +0x2c  QTimer *m_timer     started in exec() (4000 ms, the type 1 and type 3 branches
+ *                              share the start at 0x9054); stopped in stopAll. (showText does
+ *                              not start it -- audit 2026-12-15.)
  *   +0x30  QTimer *m_check     started by checkStatus() (500 ms); stopped in gotoPlayCarton
  *   +0x34  QTimer *m_stop      started by showCarton() (20000 ms), slot stopAll()
  *   +0x38  QMovie m_movie      embedded
  *   +0x3c  QImage m_image      embedded
- *   +0x40  QString m_file      name of the file last shown by showFile()
+ *   +0x40  QString m_file      never assigned in the vendor (showFile compares it with
+ *                              operator!= but no code stores to it); kept for layout only.
  *   +0x44  bool  m_carton      set by showCarton(), cleared by exec()
  */
 #ifndef NM_TURNONDISPLAY_H
