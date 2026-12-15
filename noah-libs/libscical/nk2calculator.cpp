@@ -5,8 +5,8 @@
  * 0x1ff28 / 0x200f8 / 0x100f8, ButtonClicked 0x102ac, GetButtonImage 0x10730).
  *
  * RE (approximate, marked where used):
- *  - ButtonClicked(5): the vendor posts a window-system region event to refresh the title
- *    bar after the speaker or the number-base popup; here update() is called instead.
+ *  - ButtonClicked(5): the vendor posts a QPaintEvent for the title-bar strip to
+ *    topData()->qwsManager (round-8 fix, audit 2026-12-15 F1; was update()).
  *  - GetButtonImage: round 8 verified the whole branch tree against the disassembly
  *    (0x10730..0x129f4): the button dispatch (5/6/4, else empty), the pressed/alt bits
  *    (state&1, (state>>1)&1 when pressed), the bSciMode checks (this+0xd8), the
@@ -20,6 +20,8 @@
 
 #include <qpe/qpeapplication.h>
 #include <qpe/global.h>
+#include <qapplication.h>
+#include <qevent.h>
 #include <qaccel.h>
 #include <qtimer.h>
 #include <qpixmap.h>
@@ -96,7 +98,19 @@ void NK2Calculator::ButtonClicked( WindowDecorationInterface::Button b )
             if ( pSciPage != 0 )
                 pSciPage->jinzhiPopupMenu();
         }
-        update();                       // RE: vendor posts a region event here
+        /* Audit 2026-12-15 (F1): the vendor does not update() here. It posts a
+         * QPaintEvent covering the title-bar strip (the rows above the client
+         * area) to the window-system manager so the decoration (the speaker
+         * icon) is repainted. Vendor 0x10328..0x103d4 (speaker) and
+         * 0x10474..0x10504 (jinzhi): ev = new QPaintEvent; ev->type = Paint;
+         * rec = (0,-24, crect.x2-crect.x1, -1) -- i.e. QRect(0,-24,width(),24),
+         * whose stored corners are x1=0, y1=-24, x2=width()-1 = crect.x2-
+         * crect.x1, y2=-1; reg = QRegion(rec, Rectangle); erase = FALSE; then
+         * QApplication::postEvent(topData()->qwsManager, ev). The vendor has no
+         * NULL check on topData()/qwsManager; both are non-null for this
+         * realized top-level window. */
+        QApplication::postEvent( topData()->qwsManager,
+                                 new QPaintEvent( QRect( 0, -24, width(), 24 ), FALSE ) );
         return;
     }
     if ( button == 6 ) {

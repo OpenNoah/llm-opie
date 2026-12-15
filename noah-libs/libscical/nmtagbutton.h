@@ -23,7 +23,7 @@ public:
     NMTagButton( QWidget *parent, const char *name );
     ~NMTagButton();
 
-    int getTag() const { return tag; }
+    int getTag() const;   /* out-of-line in the vendor (GLOBAL FUNC _ZNK11NMTagButton6getTagEv) */
     void setTag( int );
 
     void setPixmapData( const QPixmap & );

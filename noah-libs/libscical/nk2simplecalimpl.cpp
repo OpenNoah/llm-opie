@@ -37,6 +37,7 @@ extern "C" {
     int InitMp3( void );
     int IsMp3OnIdle( void );
     void StopMp3( void );
+    void DestroyMp3( void );   /* audit 2026-12-15 F4: called by ~NK2SimpleCalImpl */
     void PlayMp3File( const char *file, int mode, int size, int flags );
 }
 
@@ -84,7 +85,13 @@ NK2SimpleCalImpl::NK2SimpleCalImpl( QWidget *parent, const char *name, WFlags f,
 
 NK2SimpleCalImpl::~NK2SimpleCalImpl()
 {
-    // Vendor: calcStopMp3(), DestroyMp3(), then the base destructor.
+    /* Audit 2026-12-15 F4: the vendor dtor (0x51d40) calls calcStopMp3() and
+     * DestroyMp3() before the member QButtonGroups and the base destructor, so
+     * mp3 playback and the decoder are released when the simple page is deleted
+     * (deleteAP, ToSimpleCal/ToSciCal). The five ~QButtonGroup calls and the
+     * base dtor are implicit (members / base). */
+    calcStopMp3();
+    DestroyMp3();
 }
 
 void NK2SimpleCalImpl::setSoundEnable()
@@ -150,6 +157,11 @@ double NK2SimpleCalImpl::execCalcTwice( Operation op )
     }
     if ( op >= OpPlus && op <= OpDivide )
         iErrState = getCalcGetLastError( r );
+    /* Audit 2026-12-15 F7: the vendor normalises -0.0 to +0.0 on every return
+     * path (0x51b7c..0x51b9c: c.eq.d r,0.0 / bc1f / mov.d r,0.0 -- i.e.
+     * if (r == 0.0) r = 0.0;). Without it a "-0" result could display as "-0". */
+    if ( r == 0.0 )
+        r = 0.0;
     return r;
 }
 

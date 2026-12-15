@@ -312,6 +312,12 @@ NK2Scical::NK2Scical( QWidget *parent, const char *name, WFlags f, bool hasTaskB
 
 NK2Scical::~NK2Scical()
 {
+    /* Audit 2026-12-15 F3: the vendor dtor (0x18b14/0x18b8c/0x18bec) calls
+     * wm_delete_process() after the vptr init and before ~NMQWidget, freeing
+     * the display/temp buffers (pCalDspBuf/pCalBufTmp) that
+     * scical_wm_create_without_clrMr mallocs on each create. Without it those
+     * buffers leak on every page switch. */
+    wm_delete_process();
 }
 
 // Creates the mode labels, the display and the 44 keys, then the decimal picture set.

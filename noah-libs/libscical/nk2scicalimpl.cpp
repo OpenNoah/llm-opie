@@ -12,8 +12,8 @@
  *    the key is not changed (vendor).
  *  - popErrorInformation: the message texts are the vendor's GBK strings; error codes 1..-9
  *    not listed in the vendor jump table use the generic message.
- *  - timerEvent: the vendor posts a custom event (type 19) to the dialog; the event is
- *    created here with the default autodelete (the vendor clears it; RE).
+ *  - timerEvent: the vendor synchronously sends a QCloseEvent to the dialog
+ *    (QApplication::sendEvent, audit 2026-12-15 F2); the event is leaked, as the vendor's is.
  */
 #include "nk2scicalimpl.h"
 
@@ -67,9 +67,7 @@ NK2ScicalImpl::NK2ScicalImpl( QWidget *parent, const char *name, WFlags f, bool 
     pErrBox = 0;
 }
 
-NK2ScicalImpl::~NK2ScicalImpl()
-{
-}
+// (No user destructor: the vendor's NK2ScicalImpl dtor is compiler-generated.)
 
 // Wires the key groups to their handlers (vendor order: group, then the connects).
 void NK2ScicalImpl::scicalImplInit()
@@ -143,14 +141,20 @@ void NK2ScicalImpl::scicalImplInit()
     connect( display, SIGNAL( calculator_equ_process_signal() ), this, SLOT( calculator_equ_process_program() ) );
 }
 
-// Vendor: the timer (started by the error dialog) posts a custom event to the dialog.
+// Vendor: the timer (started by the error dialog) synchronously sends a close
+// event to the dialog (audit 2026-12-15 F2; was postEvent of a QCustomEvent).
 void NK2ScicalImpl::timerEvent( QTimerEvent * )
 {
     if ( pErrBox == 0 )
         return;
     killTimers();
-    QCustomEvent *ev = new QCustomEvent( 19 );
-    qApp->postEvent( pErrBox, ev );
+    /* Vendor 0x44c5c..0x44cac: ev = new QCloseEvent (type Close=19, posted=0,
+     * accepted=0); then a tail call qApp->notify(pErrBox, ev), which is the
+     * inline QApplication::sendEvent(pErrBox, ev). Synchronous, and the event
+     * is never deleted (the vendor leaks it; sendEvent/notify do not delete).
+     * The previous QCustomEvent(19)+postEvent was asynchronous and its
+     * isAccepted() read padding (QCustomEvent has no accepted field). */
+    QApplication::sendEvent( pErrBox, new QCloseEvent );
 }
 
 // Enter/Return runs the '=' command.
@@ -346,6 +350,13 @@ void NK2ScicalImpl::dealDigitBtnGrp( int id )
 }
 
 // Memory keys: id 0 MR (recalls the memory value as text), 1 MC, 2 M-, 3 M+.
+// Audit 2026-12-15 F5 (deviations kept, low severity): the vendor (0x46670) differs in
+// three ways -- (a) it calls scical_display_pCalDspBuf() unconditionally (ours only when
+// the buffer has no last digit; the extra call just redraws an unchanged buffer), (b) its
+// digit loop runs len+1 times and sends kMemChar[12] == -1 for the NUL (a no-op in normal
+// mode; in formula mode it would reach CalKeyTransC(-1)/FormulaButton -- not reproduced
+// because it is unverifiable without the device), and (c) it reads kMemKeys[id] with no
+// range check (ours guards id 0..3). Kept as the safer, normal-mode-equivalent form.
 void NK2ScicalImpl::dealmemoryBtnGrp( int id )
 {
     printf( "----NK2ScicalImpl::dealmemoryBtnGrp(int =%d )-----\n", id );

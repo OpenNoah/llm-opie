@@ -31,7 +31,9 @@ public:
     };
 
     NK2ScicalImpl( QWidget *parent, const char *name, WFlags f, bool hasTaskBar );
-    ~NK2ScicalImpl();
+    /* No user destructor: the vendor's is compiler-generated (D0/D1 WEAK, no
+     * separate D2). The implicit one destroys grp[7], opList and the base, as
+     * the vendor's does (audit 2026-12-15). */
 
 public slots:
     void scicalImplInit();

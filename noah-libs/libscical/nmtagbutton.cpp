@@ -42,6 +42,11 @@ NMTagButton::~NMTagButton()
 {
 }
 
+int NMTagButton::getTag() const
+{
+    return tag;
+}
+
 void NMTagButton::setTag( int t )
 {
     tag = t;

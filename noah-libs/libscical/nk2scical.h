@@ -32,6 +32,7 @@ extern "C" {
     void scical_WM_NOTIFY_PARM_ID_MENU_NUM( int );
     void scical_wm_create_init( void );
     void scical_set_TrigMode( void );
+    void wm_delete_process( void );   /* audit 2026-12-15 F3: called by ~NK2Scical */
 }
 
 class NK2Scical : public NMQWidget
