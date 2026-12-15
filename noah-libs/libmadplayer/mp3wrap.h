@@ -5,6 +5,16 @@
  * RE: in the vendor binary these objects are not exported; the madplay code reads the
  * command byte and the in-memory/ranged input descriptors directly. They are declared
  * hidden here so the reconstruction exports the same names as the vendor library.
+ *
+ * Audit 2026-12-15 D1 (deviation kept, codegen-only): the vendor reaches these addresses
+ * through the GOT local-page form (lw rX,%got(sym)(gp); lb rY,%lo(sym)(rX)), which is how
+ * GCC 4.1.2 addresses FILE-STATIC variables -- so in the vendor the wrapper and player.c
+ * are ONE translation unit with this state file-static (the vendor player.c assert __LINE__
+ * values are ~540 higher than ours, and the wrapper functions sit immediately before
+ * player_init). Reproducing that would mean moving the mp3wrap.c body into player.c, making
+ * the state static and reordering ~20 functions; it changes only codegen/layout (the
+ * semantics are identical), so it is not done here. get_free_mem/reclaim_mem stay a separate
+ * object linked after audio_oss, as in the vendor.
  */
 #ifndef MP3WRAP_H
 # define MP3WRAP_H

@@ -2414,7 +2414,12 @@ enum mad_flow tty_filter(void *data, struct mad_frame *frame)
   return flow;
 
  stop:
-  stop_audio(player, 1);
+  /* Audit 2026-12-15 D2: the vendor's tty_filter stop: label calls
+   * stop_audio(player, 0) (lw a0,48(s8); move a1,zero; jal stop_audio at
+   * 0x15e18+), not the upstream 1. tty_filter is never installed by the
+   * vendor (setup_filters always adds mp3_cmd_filter), so this is dead
+   * code; matched anyway. */
+  stop_audio(player, 0);
   return MAD_FLOW_STOP;
 }
 # endif
