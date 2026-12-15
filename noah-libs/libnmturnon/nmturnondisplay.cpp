@@ -221,8 +221,8 @@ void NMTurnonDisplay::showFile( QString file )
 
 void NMTurnonDisplay::showText( const QString &text )
 {
-    QFontMetrics fm( m_label->font() );
     QString out( "" );
+    QFontMetrics fm( m_label->font() );
     int start = 0;
     if ( text.length() != 0 ) {
 	int end = 0;
@@ -231,15 +231,19 @@ void NMTurnonDisplay::showText( const QString &text )
 	    end = next;
 	    int w = fm.width( text.mid( start, end - start ), -1 );
 	    if ( w > 300 ) {
-		QString piece( text.mid( start, end - start ) );
-		piece += QString::fromLatin1( "\n", -1 );
-		out += piece;
+		QString piece = text.mid( start, end - start );
+		QString line( piece );
+		line += QString::fromLatin1( "\n", -1 );
+		out += line;
 		start = end;
 	    }
 	    next = end + 1;
 	} while ( next < text.length() );
     }
-    out += text.mid( start, 0xffffffff );
+    {
+	QString rest = text.mid( start, 0xffffffff );
+	out += rest;
+    }
     m_label->setBackgroundColor( m_label->colorGroup().background() );
     m_label->setText( out );
     m_label->showFullScreen();
@@ -249,7 +253,33 @@ void NMTurnonDisplay::showText( const QString &text )
 void NMTurnonDisplay::gotoPlayCarton()
 {
     m_stop->stop();
-    if ( !QFile::exists( QString::fromLocal8Bit( "/mnt/UsrDisk/\271\246\304\334\321\335\312\276.swf", -1 ) ) ) {
+    if ( QFile::exists( QString::fromLocal8Bit( "/mnt/UsrDisk/\271\246\304\334\321\335\312\276.swf", -1 ) ) ) {
+	QString opie( getenv( "OPIEDIR" ) );
+	QString mine( opie );
+	mine += QString::fromLatin1( "/apps/resourcemanager.app", -1 );
+	Config cfg( mine, Config::File );
+	cfg.setGroup( QString( "MineType" ) );
+	// RE: the vendor calls the const readEntryDirect overload here.
+	QString app = ((const Config &)cfg).readEntryDirect( QString( "swf" ), QString::null );
+	if ( !app.isEmpty() ) {
+	    AppLnk lnk( QString( QPEApplication::qpeDir() ) += app );
+	    if ( !lnk.exec().isEmpty() ) {
+		Global::terminate( &lnk );
+		QString fmt( "%1######%2" );
+		QString name( lnk.name() );
+		QString msg = fmt.arg( name, 0 ).arg( QString::fromLocal8Bit( "/mnt/UsrDisk/\271\246\304\334\321\335\312\276.swf", -1 ), 0 );
+		QTextCodec *codec = QTextCodec::codecForName( "GBK", 0 );
+		QCString cs = msg.local8Bit();
+		QString cmd = codec->toUnicode( cs.data() );
+		Global::xxExecute( cmd, QString::null );
+	    }
+	}
+	m_timer->stop();
+	m_check->stop();
+	stopMp3();
+	qApp->removeEventFilter( this );
+	QTimer::singleShot( 3500, this, SLOT(stopAll()) );
+    } else {
 	stopAll();
 	QString caption( "\314\341\312\276\320\305\317\242" );
 	caption = QTextCodec::codecForName( "GBK", 0 )->toUnicode( "\314\341\312\276\320\305\317\242" );
@@ -258,32 +288,14 @@ void NMTurnonDisplay::gotoPlayCarton()
 	QString ok( "\310\267\266\250" );
 	ok = QTextCodec::codecForName( "GBK", 0 )->toUnicode( "\310\267\266\250" );
 	QMessageBox::warning( 0, caption, text, ok, QString::null, QString::null, 0, -1 );
-	return;
-    }
-
-    QString opie( getenv( "OPIEDIR" ) );
-    QString mine( opie );
-    mine += QString::fromLatin1( "/apps/resourcemanager.app", -1 );
-    Config cfg( mine, Config::File );
-    cfg.setGroup( QString( "MineType" ) );
-    QString app = cfg.readEntryDirect( QString( "swf" ), QString::null );
-    if ( !app.isEmpty() ) {
-	AppLnk lnk( QString( QPEApplication::qpeDir() ) += app );
-	if ( !lnk.exec().isEmpty() ) {
-	    Global::terminate( &lnk );
-	    QString fmt( "%1######%2" );
-	    QString name( lnk.name() );
-	    QString msg = fmt.arg( name, 0 ).arg( QString::fromLocal8Bit( "/mnt/UsrDisk/\271\246\304\334\321\335\312\276.swf", -1 ), 0 );
-	    QCString cs = msg.local8Bit();
-	    QString cmd = QTextCodec::codecForName( "GBK", 0 )->toUnicode( cs.data() );
-	    Global::xxExecute( cmd, QString::null );
-	}
     }
 }
 
 
 bool NMTurnonDisplay::eventFilter( QObject *o, QEvent *e )
 {
+    // RE: the vendor shares one stopAll() and one gotoPlayCarton() call site between
+    // the branches (goto labels below); kept the same way.
     int type = e->type();
     if ( m_label == o ) {
 	if ( type == QEvent::FocusOut ) {
@@ -300,43 +312,43 @@ bool NMTurnonDisplay::eventFilter( QObject *o, QEvent *e )
 	    if ( type != QEvent::WindowDeactivate )
 		return FALSE;
 	}
-	stopAll();
-	return TRUE;
+	goto stop;
     }
     if ( type == QEvent::KeyRelease ) {
 	QKeyEvent *ke = (QKeyEvent *)e;
-	if ( ke->key() == Key_Escape ) {
-	    stopAll();
-	    return TRUE;
-	}
-	if ( ke->key() == Key_Enter ) {
-	    gotoPlayCarton();
-	    return TRUE;
-	}
+	if ( ke->key() == Key_Escape )
+	    goto stop;
+	if ( ke->key() == Key_Enter )
+	    goto play;
 	return FALSE;
     }
     if ( type != QEvent::MouseButtonRelease )
 	return FALSE;
-    QMouseEvent *me = (QMouseEvent *)e;
-    int x = me->x();
-    int y = me->y();
-    if ( x < 0x88 || y < 0xd4 || x > 0xeb ) {
-	if ( x < 0xf2 )
-	    return FALSE;
-	if ( y < 0xd4 )
-	    return FALSE;
-	if ( x > 0x13c )
-	    return FALSE;
-	if ( y > 0xeb )
-	    return FALSE;
-	stopAll();
-	return TRUE;
+    {
+	QMouseEvent *me = (QMouseEvent *)e;
+	int x = me->x();
+	int y = me->y();
+	if ( x < 0x88 || y < 0xd4 || x > 0xeb ) {
+	    if ( x < 0xf2 )
+		return FALSE;
+	    if ( y < 0xd4 )
+		return FALSE;
+	    if ( x > 0x13c )
+		return FALSE;
+	    if ( y > 0xeb )
+		return FALSE;
+	    goto stop;
+	}
+	if ( y < 0xec )
+	    goto play;
+	return FALSE;
     }
-    if ( y < 0xec ) {
-	gotoPlayCarton();
-	return TRUE;
-    }
-    return FALSE;
+stop:
+    stopAll();
+    return TRUE;
+play:
+    gotoPlayCarton();
+    return TRUE;
 }
 
 
