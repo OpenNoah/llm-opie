@@ -43,7 +43,7 @@ QPixmap NMFileTypeIconSet::icon( QString name )
         QString rel = cfg.readEntryDirect( name.upper(), fallback );
         QString path = QPEApplication::qpeDir();
         path += rel;
-        pm = new QPixmap( path, 0, 0 );
+        pm = new QPixmap( path, 0, QPixmap::Auto );
 
         if ( pm->isNull() ) {
             // RE: the vendor replaces the object here without deleting the first one.
@@ -51,7 +51,7 @@ QPixmap NMFileTypeIconSet::icon( QString name )
                                                 QString( "pics/np1000/filetype/unknown.png" ) );
             QString pathU = QPEApplication::qpeDir();
             pathU += relU;
-            pm = new QPixmap( pathU, 0, 0 );
+            pm = new QPixmap( pathU, 0, QPixmap::Auto );
         }
         insert_string( name, pm, 1, 0 );
     }

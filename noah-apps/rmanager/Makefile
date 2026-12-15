@@ -11,7 +11,9 @@
 TC       ?= mipsel-linux-
 LIBDIR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib
 QTLIBDIR ?= ../../../qt-2.3.10/lib
-QTINC    ?= ../../../qt-2.3.10/include
+QTDIR    ?= ../../../qt-2.3.10
+QTINC    ?= $(QTDIR)/include
+MOC      ?= $(QTDIR)/bin/moc
 OPIEINC  ?= ../../include
 NMINC    ?= ../../library
 CXXFLAGS ?= -O2 -fno-exceptions -fno-rtti -DQWS -w
@@ -19,7 +21,7 @@ INCPATH   = -I$(OPIEINC) -I$(NMINC) -I$(QTINC)
 VENDOR   ?= rmanager.vendor
 
 # Source groups (one .h/.cpp pair each). Extend as classes are reconstructed.
-GROUPS = nmfileitem nmfiletypeiconset
+GROUPS = nmfileitem nmfiletypeiconset nmshiftlabel nmfilerename
 SRCS   = $(addsuffix .cpp,$(GROUPS))
 OBJS   = $(addsuffix .o,$(GROUPS)) main.o
 
@@ -28,8 +30,17 @@ LIBS = -lqpe -lopiecore2 -lnmui -lfreetype -lqte -lstdc++ -lm -lgcc_s -lc
 
 all: rmanager
 
+# Groups whose header has Q_OBJECT get a moc file (host moc from the Qt 2.3.10 tree).
+MOCGROUPS = nmshiftlabel nmfilerename
+MOCS = $(addsuffix .moc,$(MOCGROUPS))
+
+%.moc: %.h
+	$(MOC) $< -o $@
+
 %.o: %.cpp %.h
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
+
+$(addsuffix .o,$(MOCGROUPS)): $(MOCS)
 
 main.o: main.cpp
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
@@ -51,6 +62,6 @@ check: rmanager
 	@diff exports.vendor exports.ours && echo "exports: identical"
 
 clean:
-	rm -f $(addsuffix .o,$(GROUPS)) main.o rmanager librmanager-partial.so needed.* exports.* imports.*
+	rm -f $(addsuffix .o,$(GROUPS)) $(MOCS) main.o rmanager librmanager-partial.so needed.* exports.* imports.*
 
 .PHONY: all objs partial check clean
