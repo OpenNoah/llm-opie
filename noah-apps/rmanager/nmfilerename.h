@@ -2,9 +2,9 @@
  * NMFileRename -- the "Rename" dialog (rmanager): one line edit, OK button, caption "Rename",
  * prompt "Input:" painted at (18,26). Base NMQDialog (library/nmqdialog.h).
  *
- * Layout from the vendor code: m_pLineEdit at +0xdc, m_pOkButton at +0xec. The words at
- * +0xe0..+0xe8 are not used by the vendor constructor (the 2008 SDK header lists more
- * members there; the vendor binary decides), kept as placeholders so the offsets match.
+ * Layout from the vendor code: m_pLineEdit at +0xdc, m_pOkButton at +0xec.  These are
+ * the VENDOR's offsets only: our compiled layout places the members 8 bytes LOWER
+ * (vendor m_pLineEdit +0xdc, ours +0xd4 — audit S5, cosmetic, not an ABI issue).
  */
 #ifndef NMFILERENAME_H
 #define NMFILERENAME_H

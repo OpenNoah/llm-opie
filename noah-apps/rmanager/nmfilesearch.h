@@ -3,8 +3,10 @@
  * background pics/np1000/systemsettings/search_bg.png, prompt "Input:" at (18,26).
  *
  * Layout from the vendor code: m_pLineEdit +0xdc, m_pResult (NMSearchResult*) +0xe0,
- * m_pOkButton +0xf0, search directory QString +0xf8, found flag +0xfc. The other words are
- * unused placeholders kept so that the offsets match the vendor.
+ * m_pOkButton +0xf0, search directory QString +0xf8, found flag +0xfc.  These are the
+ * VENDOR's offsets only: our compiled layout places the members 8 bytes LOWER
+ * (vendor m_pLineEdit +0xdc, ours +0xd4 — audit S5, cosmetic, not an ABI issue;
+ * NMQDialog has no data members and the bases are the same size in both).
  */
 #ifndef NMFILESEARCH_H
 #define NMFILESEARCH_H

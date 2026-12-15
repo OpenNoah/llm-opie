@@ -3,7 +3,9 @@
  * "NewFolder", background pics/np1000/systemsettings/create_bg.png. Base NMQDialog.
  *
  * Layout from the vendor code: m_pLineEdit +0xdc, m_pOkButton +0xec, current directory
- * QString +0xf4. The word at +0xe0..+0xe8 and +0xf0 are unused placeholders (see notes).
+ * QString +0xf4.  These are the VENDOR's offsets only: our compiled layout places the
+ * members 8 bytes LOWER (vendor m_pLineEdit +0xdc, ours +0xd4 — audit S5, cosmetic,
+ * not an ABI issue).
  */
 #ifndef NMDIRECTORYCREATE_H
 #define NMDIRECTORYCREATE_H
