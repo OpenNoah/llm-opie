@@ -5,8 +5,8 @@
  * +0xa8 (set on key press, cleared on key release, which then drops the key event's 0x100
  * modifier bit). The title methods are empty in this class (subclasses override them).
  *
- * RE open item: the vendor's keyPressEvent dispatches the key codes 0x1000..0x1030 through a
- * jump table that Ghidra does not recover; only the default path is reconstructed here.
+ * keyPressEvent: the vendor dispatches 0x1000..0x1030 through a gp-relative jump table; the
+ * table is decoded in nmdialog.cpp (Escape, Backspace, F1 ignored; Up/Down send Tab).
  */
 #ifndef NM_DIALOG_H
 #define NM_DIALOG_H

@@ -17,6 +17,7 @@
 #include <qpixmap.h>
 #include <qfont.h>
 #include <qlist.h>
+#include <qvaluelist.h>
 
 class NMMsgButton;
 class NMLabel;
@@ -96,8 +97,10 @@ private:
     QLabel *m_confirm;
     QLabel *m_icon;
     QTimer *m_timer;
-    QList<int> m_okKeys;
-    QList<int> m_cancelKeys;
+    // Key lists: the vendor stores them as QValueList<int> (refcounted d-pointer at +0xac and
+    // +0xb0); the public confirm() takes QList<int> pointers (mangled names).
+    QValueList<int> m_okKeys;
+    QValueList<int> m_cancelKeys;
     int m_result;
     int m_timeout;
     bool m_autoDelete;

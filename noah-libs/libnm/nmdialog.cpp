@@ -6,6 +6,16 @@
 #include <qpainter.h>
 #include <qpalette.h>
 #include <qevent.h>
+#include <qapplication.h>
+
+// Dispatch a synthetic Tab key press to this dialog (see NMDialog::keyPressEvent). The vendor
+// builds the event inline and calls qApp->notify(this, &event); the QKeyEvent vtable and
+// destructors of the vendor come from this code.
+static void sendTabKey( NMDialog *dialog, int state )
+{
+    QKeyEvent ev( QEvent::KeyPress, Qt::Key_Tab, 0, state, QString::null, FALSE, 1 );
+    qApp->notify( dialog, &ev );
+}
 
 NMDialog::NMDialog( QString &title, QWidget *parent, const char *name, uint f )
     : QDialog( parent, name, TRUE, f | 0x10 )
@@ -72,14 +82,33 @@ QRect NMDialog::bodyRect()
     return r;
 }
 
+// Key codes 0x1000..0x1030 go through a jump table in the vendor (decoded from the .rodata
+// table; see np1501/notes/12-libnm.md). Escape, Backspace and F1 are ignored; Up and Down send
+// a synthetic Tab key press to the dialog (Shift+Tab for Up, Tab for Down) through
+// qApp->notify(). Every other key clears the 0x100 state bit of the event and goes to the base
+// handler.
 void NMDialog::keyPressEvent( QKeyEvent *e )
 {
     *m_flag = 1;
-    // RE open item: the vendor dispatches 0x1000..0x1030 through a jump table; only the
-    // default path (clear the 0x100 state bit, then the base handler) is reconstructed.
+    switch ( e->key() ) {
+    case Qt::Key_Escape:
+    case Qt::Key_Backspace:
+    case Qt::Key_F1:
+        return;
+    case Qt::Key_Up:
+        sendTabKey( this, Qt::ShiftButton );
+        return;
+    case Qt::Key_Down:
+        sendTabKey( this, 0 );
+        return;
+    default:
+        break;
+    }
     *(uint *)( (char *)e + 0x14 ) &= 0xfffffeff;
     QDialog::keyPressEvent( e );
 }
+
+
 
 void NMDialog::keyReleaseEvent( QKeyEvent *e )
 {

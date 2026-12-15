@@ -1,19 +1,51 @@
 /*
  * NMStyle -- see nmstyle.h.
  *
- * RE: the vendor's NoMobile drawing (drawScrollBarControls alone is 5976 bytes) is not
- * reconstructed. The overrides here forward to QWindowsStyle, so the class has the vendor's
- * export names and the QStyle slots the vendor's widgets call; the look is the Qt default.
- * Metrics that the vendor returns as constants are returned as constants (see below).
+ * The drawing bodies marked "RE" below are transcribed from the vendor's disassembly and
+ * decompile; the colour roles use QColorGroup's br[role] layout (qpalette.cpp), the point
+ * tables of the exclusive indicator are read from the vendor's .rodata. Bodies not yet
+ * reconstructed (drawButton, drawComboButton, drawPushButton, drawScrollBarControls,
+ * drawPopupMenuItem, drawSlider, drawTab, drawToolButton, ...) forward to QWindowsStyle; see
+ * the notes in np1501/notes/12-libnm.md for the open list.
  */
 #include "nmstyle.h"
 
 #include <qpainter.h>
+#include <qpen.h>
+#include <qbrush.h>
+#include <qpointarray.h>
+#include <qregion.h>
+#include <qdrawutil.h>
 #include <qpushbutton.h>
 #include <qtoolbutton.h>
 #include <qtabbar.h>
 #include <qscrollbar.h>
 #include <qpalette.h>
+#include <qwidget.h>
+
+#include "nmpushbutton.h"
+
+// Points of the exclusive (radio) indicator: outer ring (12), inner ring (12), disc (8).
+static const QCOORD kRadioOuter[ 24 ] = {
+    1, 9,  1, 8,  0, 7,  0, 4,  1, 3,  1, 2,  2, 1,  3, 1,  4, 0,  7, 0,  8, 1,  9, 1 };
+static const QCOORD kRadioInner[ 24 ] = {
+    2, 10, 3, 10, 4, 11, 7, 11, 8, 10, 9, 10, 10, 9, 10, 8, 11, 7, 11, 4, 10, 3, 10, 2 };
+static const QCOORD kRadioDisc[ 16 ] = {
+    4, 2,  7, 2,  9, 4,  9, 7,  7, 9,  4, 9,  2, 7,  2, 4 };
+
+// Colour roles, as indices into QColorGroup (see QColorGroup::ColorRole).
+static const int kButton = QColorGroup::Button;
+static const int kLight = QColorGroup::Light;
+static const int kDark = QColorGroup::Dark;
+static const int kText = QColorGroup::Text;
+static const int kBase = QColorGroup::Base;
+static const int kBackground = QColorGroup::Background;
+
+// Subtract the rectangle [x1,x2] x [y1,y2] (inclusive corners) from a region.
+static void subtractBand( QRegion &r, int x1, int y1, int x2, int y2 )
+{
+    r -= QRegion( QRect( QPoint( x1, y1 ), QPoint( x2, y2 ) ), QRegion::Rectangle );
+}
 
 NMStyle::NMStyle()
     : QWindowsStyle()
@@ -26,7 +58,7 @@ NMStyle::~NMStyle()
 
 int NMStyle::buttonMargin() const
 {
-    return 0;
+    return 2;
 }
 
 QRect NMStyle::buttonRect( int x, int y, int w, int h )
@@ -55,9 +87,23 @@ void NMStyle::drawBevelButton( QPainter *p, int x, int y, int w, int h,
     QWindowsStyle::drawButton( p, x, y, w, h, cg, sunken, fill );
 }
 
+// RE: vendor drawButtonMask: colour1 fill, then the corner marks in colour0.
 void NMStyle::drawButtonMask( QPainter *p, int x, int y, int w, int h )
 {
-    QWindowsStyle::drawButtonMask( p, x, y, w, h );
+    p->fillRect( x, y, w, h, QBrush( Qt::color1, Qt::SolidPattern ) );
+    QPen oldPen( p->pen() );
+    p->setPen( QPen( Qt::color0, 1, Qt::SolidLine ) );
+    int r = x + w - 1;
+    int b = y + h - 1;
+    p->drawLine( x, y, x + 2, y );
+    p->drawLine( x, y, x, y + 2 );
+    p->drawLine( r - 2, y, r, y );
+    p->drawLine( r, y + 2, r, y );
+    p->drawLine( x, b, x, b - 2 );
+    p->drawLine( x, b, x + 2, b );
+    p->drawLine( r, b, r, b - 2 );
+    p->drawLine( r, b, r - 2, b );
+    p->setPen( oldPen );
 }
 
 void NMStyle::drawButton( QPainter *p, int x, int y, int w, int h, const QColorGroup &cg,
@@ -72,28 +118,101 @@ void NMStyle::drawComboButton( QPainter *p, int x, int y, int w, int h, const QC
     QWindowsStyle::drawComboButton( p, x, y, w, h, cg, sunken, editable, enabled, fill );
 }
 
+// RE: vendor drawExclusiveIndicator: a radio dot made of three point tables.
 void NMStyle::drawExclusiveIndicator( QPainter *p, int x, int y, int w, int h,
                                       const QColorGroup &cg, bool on, bool down, bool enabled )
 {
-    QWindowsStyle::drawExclusiveIndicator( p, x, y, w, h, cg, on, down, enabled );
+    p->fillRect( x, y, w, h, QBrush( p->backgroundColor(), Qt::SolidPattern ) );
+
+    QPointArray pts( 12, kRadioOuter );
+    pts.translate( x, y );
+    p->setPen( cg.color( (QColorGroup::ColorRole)kDark ) );
+    p->drawPolyline( pts, 0, -1 );
+
+    pts.setPoints( 12, kRadioInner );
+    pts.translate( x, y );
+    p->setPen( cg.color( (QColorGroup::ColorRole)kLight ) );
+    p->drawPolyline( pts, 0, -1 );
+
+    pts.setPoints( 8, kRadioDisc );
+    pts.translate( x, y );
+    QColor fill = ( down || !enabled ) ? cg.color( (QColorGroup::ColorRole)kButton )
+                                       : cg.color( (QColorGroup::ColorRole)kBase );
+    p->setPen( fill );
+    p->setBrush( fill );
+    p->drawPolygon( pts, FALSE, 0, -1 );
+
+    if ( on ) {
+        p->setPen( Qt::NoPen );
+        p->setBrush( cg.color( (QColorGroup::ColorRole)kText ) );
+        p->drawRect( x + 5, y + 4, 2, 4 );
+        p->drawRect( x + 4, y + 5, 4, 2 );
+    }
 }
 
+// RE: vendor drawFocusRect. The pen is left set on the painter (as in the vendor).
 void NMStyle::drawFocusRect( QPainter *p, const QRect &r, const QColorGroup &cg,
                              const QColor *bg, bool atBorder )
 {
-    QWindowsStyle::drawFocusRect( p, r, cg, bg, atBorder );
+    QPen pen( p->pen() );
+    if ( bg == 0 )
+        bg = &cg.color( QColorGroup::Foreground );
+    pen.setColor( *bg );
+    p->setPen( pen );
+    p->setBrush( Qt::NoBrush );
+    if ( !atBorder ) {
+        p->drawRect( r.left(), r.top() + 1, r.width(), r.bottom() - 1 - r.top() );
+        p->drawRect( r.left() + 1, r.top(), r.right() - 1 - r.left(), r.height() );
+    }
 }
 
+// RE: vendor drawIndicator. The box is drawn through the virtual drawPanel (vendor slot 0x78,
+// nine arguments); the check mark is seven line segments. The "on" background handling is
+// the vendor's (transparent mode, Qt::green background, dense hatch of the base colour).
 void NMStyle::drawIndicator( QPainter *p, int x, int y, int w, int h, const QColorGroup &cg,
                              int state, bool down, bool enabled )
 {
-    QWindowsStyle::drawIndicator( p, x, y, w, h, cg, state, down, enabled );
+    QBrush fill;
+    if ( state == 1 ) {
+        QBrush oldBrush( p->brush() );
+        QColor oldBg( p->backgroundColor() );
+        p->setBackgroundMode( Qt::TransparentMode );
+        p->setBackgroundColor( Qt::green );
+        QBrush hatch( cg.color( (QColorGroup::ColorRole)kBase ), Qt::Dense4Pattern );
+        fill = hatch;
+        p->setBackgroundColor( oldBg );
+        p->setBrush( oldBrush );
+    } else {
+        QColorGroup::ColorRole role = down ? (QColorGroup::ColorRole)kButton
+                                           : ( enabled ? (QColorGroup::ColorRole)kBase
+                                                       : (QColorGroup::ColorRole)kBackground );
+        fill = cg.brush( role );
+    }
+    drawPanel( p, x, y, w, h, cg, TRUE, 1, &fill );
+
+    if ( state == 0 )
+        return;
+
+    p->setPen( state == 1 ? cg.color( (QColorGroup::ColorRole)kDark )
+                          : cg.color( (QColorGroup::ColorRole)kText ) );
+    QPointArray pts( 14 );
+    int i;
+    for ( i = 0; i < 3; i++ ) {
+        pts.setPoint( 2 * i, x + 3 + i, y + 5 + i );
+        pts.setPoint( 2 * i + 1, x + 3 + i, y + 7 + i );
+    }
+    for ( i = 0; i < 4; i++ ) {
+        pts.setPoint( 6 + 2 * i, x + 6 + i, y + 6 - i );
+        pts.setPoint( 7 + 2 * i, x + 6 + i, y + 8 - i );
+    }
+    p->drawLineSegments( pts, 0, -1 );
 }
 
 void NMStyle::drawPanel( QPainter *p, int x, int y, int w, int h, const QColorGroup &cg,
                          bool sunken, int lw, const QBrush *fill )
 {
-    QWindowsStyle::drawPanel( p, x, y, w, h, cg, sunken, lw, fill );
+    qDrawShadePanel( p, QRect( QPoint( x, y ), QPoint( x + w - 1, y + h - 1 ) ), cg,
+                     sunken, lw, fill );
 }
 
 void NMStyle::drawPopupMenuItem( QPainter *p, bool checkable, int maxpmw, int tab,
@@ -104,12 +223,52 @@ void NMStyle::drawPopupMenuItem( QPainter *p, bool checkable, int maxpmw, int ta
                                       x, y, w, h );
 }
 
-void NMStyle::drawPopupPanelMask( QPainter *, int, int, int, int, bool )
+// RE: vendor drawPopupPanelMask(QRegion&). The mask is the popup rectangle with the corner
+// and edge bands cut out. The vendor assigns the rectangle first (operator=), then subtracts
+// each band; the bands are listed in the vendor's order.
+void NMStyle::drawPopupPanelMask( QRegion &mask, int x, int y, int w, int h, bool shadow )
 {
+    int right = x + w - 1;
+    int bottom = y + h - 1;
+    mask = QRegion( QRect( QPoint( x, y ), QPoint( right, bottom ) ), QRegion::Rectangle );
+    if ( shadow ) {
+        subtractBand( mask, x, y, x + 2, y );
+        subtractBand( mask, x, y + 1, x, y + 2 );
+        subtractBand( mask, right - 4, y, right, y );
+        subtractBand( mask, right - 2, y + 1, right, y + 2 );
+        subtractBand( mask, right - 1, y + 3, right, y + 15 );
+        subtractBand( mask, right, y + 16, right, y + 17 );
+        subtractBand( mask, x, bottom - 6, x, bottom - 5 );
+        subtractBand( mask, x, bottom - 4, x + 2, bottom - 4 );
+        subtractBand( mask, x, bottom - 3, x + 10, bottom - 2 );
+        subtractBand( mask, x, bottom - 1, x + 11, bottom - 1 );
+        subtractBand( mask, x, bottom, x + 13, bottom );
+        subtractBand( mask, right, bottom - 3, right, bottom - 2 );
+        subtractBand( mask, right - 1, bottom - 1, right, bottom - 1 );
+        subtractBand( mask, right - 3, bottom, right, bottom );
+    } else {
+        subtractBand( mask, right - 2, y, right, y );
+        subtractBand( mask, right, y + 1, right, y + 2 );
+        subtractBand( mask, x, bottom - 2, x, bottom - 1 );
+        subtractBand( mask, x, bottom, x + 2, bottom );
+        subtractBand( mask, right, bottom - 2, right, bottom - 1 );
+        subtractBand( mask, right - 2, bottom, right, bottom );
+    }
 }
 
-void NMStyle::drawPopupPanelMask( QRegion &, int, int, int, int, bool )
+// RE: vendor drawPopupPanelMask(QPainter*): the area outside the mask is filled with colour0.
+void NMStyle::drawPopupPanelMask( QPainter *p, int x, int y, int w, int h, bool shadow )
 {
+    QRegion mask;
+    QRegion area( x, y, w, h, QRegion::Rectangle );
+    drawPopupPanelMask( mask, x, y, w, h, shadow );
+    area -= mask;
+    QArray<QRect> rects = area.rects();
+    for ( uint i = 0; i < rects.count(); i++ ) {
+        const QRect &r = rects[ i ];
+        p->fillRect( r.left(), r.top(), r.width(), r.height(),
+                     QBrush( Qt::color0, Qt::SolidPattern ) );
+    }
 }
 
 void NMStyle::drawPopupPanel( QPainter *p, int x, int y, int w, int h, const QColorGroup &cg,
@@ -123,9 +282,52 @@ void NMStyle::drawPushButtonLabel( QPushButton *btn, QPainter *p )
     QWindowsStyle::drawPushButtonLabel( btn, p );
 }
 
-void NMStyle::drawPushButtonMask( QPushButton *, QPainter * )
+// RE: vendor drawPushButtonMask. A push button gets the rounded-corner mask (NMPushButton
+// shape 1..7); other buttons get the plain button mask. Unused points are set to the origin
+// (the vendor leaves them unset).
+void NMStyle::drawPushButtonMask( QPushButton *btn, QPainter *p )
 {
-    // RE open item: the vendor draws the rounded mask of the button; not reconstructed.
+    int w = btn->width() - 1;
+    int h = btn->height() - 1;
+    p->fillRect( 0, 0, w + 1, h + 1, QBrush( Qt::color1, Qt::SolidPattern ) );
+    QPen oldPen( p->pen() );
+    p->setPen( QPen( Qt::color0, 1, Qt::SolidLine ) );
+    if ( btn == 0 || !btn->inherits( "NMPushButton" ) ) {
+        drawButtonMask( p, 0, 0, w + 1, h + 1 );
+    } else {
+        int shape = static_cast<NMPushButton *>( btn )->shape();
+        QPointArray pts( 8 );
+        int i;
+        for ( i = 0; i < 8; i++ )
+            pts.setPoint( i, 0, 0 );
+        if ( shape >= 1 && shape <= 3 ) {
+            pts.setPoint( 0, 0, 0 );
+            pts.setPoint( 1, w, 0 );
+            pts.setPoint( 2, w, h );
+            pts.setPoint( 3, 0, h );
+            if ( shape == 2 ) {
+                pts.setPoint( 4, 0, h - 1 );
+                pts.setPoint( 5, 1, h );
+            }
+        } else if ( shape == 7 ) {
+            pts.setPoint( 0, 0, 0 );
+            pts.setPoint( 1, w, 0 );
+            pts.setPoint( 2, w, h );
+            pts.setPoint( 3, 0, h );
+            pts.setPoint( 4, 0, h - 1 );
+            pts.setPoint( 5, 1, h );
+        } else {
+            drawButtonMask( p, 0, 0, w + 1, h + 1 );
+            p->setPen( oldPen );
+            return;
+        }
+        if ( shape == 1 || shape == 7 ) {
+            pts.setPoint( 4, w, h - 1 );
+            pts.setPoint( 5, w - 1, h );
+        }
+        p->drawPoints( pts, 0, -1 );
+    }
+    p->setPen( oldPen );
 }
 
 void NMStyle::drawPushButton( QPushButton *btn, QPainter *p )
@@ -133,6 +335,7 @@ void NMStyle::drawPushButton( QPushButton *btn, QPainter *p )
     QWindowsStyle::drawPushButton( btn, p );
 }
 
+// RE open item: the vendor draws the riffle lines (colour0 and colour1 pens); not reconstructed.
 void NMStyle::drawRiffles( QPainter *, int, int, int, int, const QColorGroup &, bool )
 {
 }
@@ -143,16 +346,27 @@ void NMStyle::drawScrollBarControls( QPainter *p, const QScrollBar *sb, int slid
     QWindowsStyle::drawScrollBarControls( p, sb, sliderStart, controls, activeControls );
 }
 
+// RE: vendor drawSliderGrooveMask: a 4 px groove in colour1 along the slider.
 void NMStyle::drawSliderGrooveMask( QPainter *p, int x, int y, int w, int h,
                                     const QColorGroup &cg, int lw, Qt::Orientation o )
 {
-    QWindowsStyle::drawSliderGroove( p, x, y, w, h, cg, lw, o );
+    (void)cg;
+    if ( o == Qt::Horizontal )
+        p->fillRect( x, y + lw - 2, w, 4, QBrush( Qt::color1, Qt::SolidPattern ) );
+    else
+        p->fillRect( x + lw - 2, y, 4, h, QBrush( Qt::color1, Qt::SolidPattern ) );
 }
 
+// RE: vendor drawSliderMask: the groove is shortened by 3 px at a tick side and/or an active side.
 void NMStyle::drawSliderMask( QPainter *p, int x, int y, int w, int h, Qt::Orientation o,
                               bool tick, bool active )
 {
-    QWindowsStyle::drawSliderMask( p, x, y, w, h, o, tick, active );
+    int t = tick ? 3 : 0;
+    int a = active ? 3 : 0;
+    if ( o == Qt::Horizontal )
+        p->fillRect( x, y + t, w, ( h - t ) - a, QBrush( Qt::color1, Qt::SolidPattern ) );
+    else
+        p->fillRect( x + t, y, ( w - t ) - a, h, QBrush( Qt::color1, Qt::SolidPattern ) );
 }
 
 void NMStyle::drawSlider( QPainter *p, int x, int y, int w, int h, const QColorGroup &cg,
@@ -161,9 +375,50 @@ void NMStyle::drawSlider( QPainter *p, int x, int y, int w, int h, const QColorG
     QWindowsStyle::drawSlider( p, x, y, w, h, cg, o, tick, active );
 }
 
+// RE: vendor drawTabMask. Non-rounded-above tabs use the Windows mask; rounded tabs get the
+// bevelled corners (outside a QTabWidget) or a flat polygon (inside one).
 void NMStyle::drawTabMask( QPainter *p, const QTabBar *tb, QTab *tab, bool selected )
 {
-    QWindowsStyle::drawTabMask( p, tb, tab, selected );
+    if ( tb->shape() != QTabBar::RoundedAbove ) {
+        QWindowsStyle::drawTabMask( p, tb, tab, selected );
+        return;
+    }
+    QRect r = tab->rect();
+    int x1 = r.left(), y1 = r.top(), x2 = r.right(), y2 = r.bottom();
+    p->fillRect( x1, y1, x2 - x1 + 1, y2 - y1 + 1, QBrush( Qt::color1, Qt::SolidPattern ) );
+
+    QPen oldPen( p->pen() );
+    QBrush oldBrush( p->brush() );
+    QPointArray pts;
+    QWidget *pw = tb->parentWidget();
+    if ( pw == 0 || !pw->inherits( "QTabWidget" ) ) {
+        p->setPen( QPen( Qt::color0, 1, Qt::SolidLine ) );
+        pts.setPoints( 3, x1, y1 + 4, x1, y1, x1 + 4, y1 );
+        p->drawPolyline( pts, 0, -1 );
+        pts.setPoints( 3, x2 - 4, y1, x2, y1, x2, y1 + 4 );
+        p->drawPolyline( pts, 0, -1 );
+        pts.setPoints( 3, x1, y2 - 4, x1, y2, x1 + 4, y2 );
+        p->drawPolyline( pts, 0, -1 );
+        pts.setPoints( 3, x2 - 4, y2, x2, y2, x2, y2 - 4 );
+        p->drawPolyline( pts, 0, -1 );
+        pts.setPoints( 3, x1 + 1, y1 + 2, x1 + 1, y1 + 1, x1 + 2, y1 + 1 );
+        p->drawPolyline( pts, 0, -1 );
+        pts.setPoints( 3, x2 - 2, y1 + 1, x2 - 1, y1 - 1, x2 - 1, y1 + 2 );
+        p->drawPolyline( pts, 0, -1 );
+        pts.setPoints( 3, x1 + 1, y2 - 2, x1 + 1, y2 - 1, x1 + 2, y2 - 1 );
+        p->drawPolyline( pts, 0, -1 );
+        pts.setPoints( 3, x2 - 2, y2 - 1, x2 - 1, y2 - 1, x2 - 1, y2 - 2 );
+        p->drawPolyline( pts, 0, -1 );
+    } else {
+        p->setPen( QPen( Qt::color0, 1, Qt::SolidLine ) );
+        p->setBrush( Qt::color0 );
+        pts.setPoints( 3, x1, y1 + 2, x1, y1, x1 + 2, y1 );
+        p->drawPolyline( pts, 0, -1 );
+        pts.setPoints( 3, x2 - 13, y1, x2, y1, x2, y1 + 13 );
+        p->drawPolygon( pts, FALSE, 0, -1 );
+    }
+    p->setPen( oldPen );
+    p->setBrush( oldBrush );
 }
 
 void NMStyle::drawTab( QPainter *p, const QTabBar *tb, QTab *tab, bool selected )
@@ -184,8 +439,8 @@ int NMStyle::extraPopupMenuItemWidth( bool checkable, int maxpmw, QMenuItem *mi,
 
 void NMStyle::getButtonShift( int &dx, int &dy )
 {
-    dx = 0;
-    dy = 0;
+    dx = 1;
+    dy = 1;
 }
 
 int NMStyle::menuButtonIndicatorWidth( int h )
@@ -210,7 +465,7 @@ int NMStyle::popupMenuItemHeight( bool checkable, QMenuItem *mi, const QFontMetr
 
 int NMStyle::popupPanelFrameWidth()
 {
-    return 1;
+    return 5;
 }
 
 QRect NMStyle::pushButtonContentsRect( QPushButton *btn )
@@ -220,7 +475,7 @@ QRect NMStyle::pushButtonContentsRect( QPushButton *btn )
 
 int NMStyle::scrollBarExtent() const
 {
-    return 16;  // RE: the vendor's scroll bar extent (constant in this build; approximate)
+    return 22;
 }
 
 void NMStyle::scrollBarMetrics( const QScrollBar *sb, int &a, int &b, int &c, int &d )
@@ -230,7 +485,7 @@ void NMStyle::scrollBarMetrics( const QScrollBar *sb, int &a, int &b, int &c, in
 
 int NMStyle::sliderLength() const
 {
-    return QWindowsStyle::sliderLength();
+    return 12;
 }
 
 void NMStyle::tabbarMetrics( const QTabBar *tb, int &a, int &b, int &c )
@@ -242,4 +497,3 @@ void NMStyle::unPolish( QWidget *w )
 {
     QWindowsStyle::unPolish( w );
 }
-

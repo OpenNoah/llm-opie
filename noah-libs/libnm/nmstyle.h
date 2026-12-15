@@ -1,10 +1,12 @@
 /*
  * NMStyle -- the NoMobile widget style (libnm.so.1). A QWindowsStyle subclass.
  *
- * Reconstructed from the export list of the vendor binary. The overrides cover the QStyle
- * drawing and metrics virtuals (NMPushButton::drawButtonLabel reaches drawPushButtonLabel
- * through the style pointer). The NMStyle drawing bodies are approximate: each override
- * forwards to the QWindowsStyle drawing unless the NoMobile look is known (see the sources).
+ * Reconstructed from the export list and the vtable of the vendor binary. The overrides cover
+ * the QStyle drawing and metrics virtuals (NMPushButton::drawButtonLabel reaches
+ * drawPushButtonLabel through the style pointer). The vtable has three NMStyle-own virtuals
+ * after the QStyle slots, in this order: drawPushButtonMask, drawPopupPanelMask(QPainter*),
+ * drawPopupPanelMask(QRegion&) (vendor slots 0x110, 0x114, 0x118 from the vptr; checked with
+ * readelf -r on the vendor vtable). Keep that declaration order.
  */
 #ifndef NM_STYLE_H
 #define NM_STYLE_H
@@ -38,12 +40,9 @@ public:
                     const QBrush * );
     void drawPopupMenuItem( QPainter *, bool, int, int, QMenuItem *, const QPalette &, bool,
                             bool, int, int, int, int );
-    void drawPopupPanelMask( QPainter *, int, int, int, int, bool );
-    void drawPopupPanelMask( QRegion &, int, int, int, int, bool );
-    void drawPopupPanel( QPainter *, int, int, int, int, const QColorGroup &, int,
+    void drawPopupPanel( QPainter *p, int x, int y, int w, int h, const QColorGroup &cg, int,
                          const QBrush * );
     void drawPushButtonLabel( QPushButton *, QPainter * );
-    void drawPushButtonMask( QPushButton *, QPainter * );
     void drawPushButton( QPushButton *, QPainter * );
     void drawRiffles( QPainter *, int, int, int, int, const QColorGroup &, bool );
     void drawScrollBarControls( QPainter *, const QScrollBar *, int, uint, uint );
@@ -68,6 +67,11 @@ public:
     int sliderLength() const;
     void tabbarMetrics( const QTabBar *, int &, int &, int & );
     void unPolish( QWidget * );
+
+    // NMStyle-own virtuals (vendor vtable slots after the QStyle ones; keep this order).
+    virtual void drawPushButtonMask( QPushButton *, QPainter * );
+    virtual void drawPopupPanelMask( QPainter *, int, int, int, int, bool );
+    virtual void drawPopupPanelMask( QRegion &, int, int, int, int, bool );
 };
 
 #endif // NM_STYLE_H

@@ -6,6 +6,9 @@
 
 #include <qvalidator.h>
 
+// RE: the vendor constructor calls setLineEditMode(FALSE) and setSearchDictionaryText(title)
+// after the button set-up (addInputButton / addInputOneButton). The vendor creates its line
+// edit elsewhere; the line edit is created here (approximate, see the notes).
 NMPopupInputDialog::NMPopupInputDialog( QWidget *parent, const QString &title,
                                         const QString &text, const QString &label )
     : NMMessageDialog( parent, TRUE, 0, 0 )
@@ -13,7 +16,8 @@ NMPopupInputDialog::NMPopupInputDialog( QWidget *parent, const QString &title,
     m_edit = new NMLineEdit( this, 0 );
     m_edit->setText( text );
     m_edit->setComment( label );
-    setText( title );
+    setLineEditMode( FALSE );
+    setSearchDictionaryText( title );
     adjustForm();
 }
 
@@ -36,9 +40,11 @@ QString NMPopupInputDialog::getInputText()
     return m_edit->text();
 }
 
+// RE: the vendor shows this text in a QLabel of its own; here it is the message text.
 void NMPopupInputDialog::setSearchDictionaryText( const QString &text )
 {
     m_dictionaryText = text;
+    setText( text );
 }
 
 void NMPopupInputDialog::setLineEditText( const QString &text )

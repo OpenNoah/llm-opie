@@ -21,8 +21,6 @@ NMMessageDialog::NMMessageDialog( QWidget *parent, bool modal, const char *name,
     m_result = ButtonNone;
     m_timeout = 0;
     m_autoDelete = FALSE;
-    m_okKeys.setAutoDelete( TRUE );
-    m_cancelKeys.setAutoDelete( TRUE );
     m_timer = new QTimer( this, "message timer" );
     connect( m_timer, SIGNAL( timeout() ), this, SLOT( procTimeout() ) );
 
@@ -166,11 +164,11 @@ void NMMessageDialog::keyReleaseEvent( QKeyEvent *e )
     QDialog::keyReleaseEvent( e );
 }
 
-static bool containsKey( const QList<int> &list, int key )
+static bool containsKey( const QValueList<int> &list, int key )
 {
-    QListIterator<int> it( list );
-    for ( ; it.current(); ++it ) {
-        if ( *it.current() == key )
+    QValueList<int>::ConstIterator it;
+    for ( it = list.begin(); it != list.end(); ++it ) {
+        if ( *it == key )
             return TRUE;
     }
     return FALSE;
@@ -240,12 +238,12 @@ void NMMessageDialog::addButtons( const QString &b0, const QString &b1 )
 
 void NMMessageDialog::addOKKey( int key )
 {
-    m_okKeys.append( new int( key ) );
+    m_okKeys.append( key );
 }
 
 void NMMessageDialog::addCancelKey( int key )
 {
-    m_cancelKeys.append( new int( key ) );
+    m_cancelKeys.append( key );
 }
 
 void NMMessageDialog::adjustForm()
