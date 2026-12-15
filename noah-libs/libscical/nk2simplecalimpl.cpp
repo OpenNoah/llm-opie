@@ -181,7 +181,14 @@ void NK2SimpleCalImpl::callKuPlayMp3File( QString path )
         StopMp3();
     if ( iMp3Ok != 1 )
         return;
-    QFileInfo fi( path );
+    // RE vendor 0x52318 (decoded, libscical fix pass round 2): the QFileInfo
+    // is built from QString( path.latin1() ) -- a latin1 round-trip of the
+    // path (the QString temporary at sp+24, the QFileInfo at sp+28;
+    // 0x523b4-0x523e4).  For ASCII paths -- the only realistic ones here,
+    // g_CJGS_Opie_Path + "/data/calc/" + cal_*.mp3 -- that is identical to
+    // fi(path); reproduced as found.  PlayMp3File then gets the ORIGINAL
+    // path's latin1 (a third latin1 call, 0x52460), 0, the size and 0.
+    QFileInfo fi( QString( path.latin1() ) );
     int size = fi.size();
     PlayMp3File( path.latin1(), 0, size, 0 );
     qApp->processEvents();
@@ -210,10 +217,13 @@ void NK2SimpleCalImpl::playSound( int idx )
 
 void NK2SimpleCalImpl::playSoundOneByOne( int idx )
 {
-    if ( iMp3Stop == 1 ) {
-        calcStopMp3();
-        return;
-    }
+    // RE vendor 0x54ad8 (decoded, libscical fix pass round 2): there is NO
+    // early iMp3Stop check -- the function starts with the base string
+    // construction.  With iMp3Stop == 1 at entry and the speaker gate open,
+    // the vendor's do-while still plays once when IsMp3OnIdle() (callKuPlayMp3File
+    // + return) and otherwise falls out to calcStopMp3(); the old early
+    // return deviated.  (playResultSound -- unlike here -- DOES have the
+    // early check, vendor 0x54e50, and gates its calls with it.)
     QString base = g_CJGS_Opie_Path + QString( "/data/calc/" );
     if ( iSpeakerOn == 1 && idx >= 0 ) {
         QString full = base + QString( kSoundFiles[idx] );
@@ -407,7 +417,15 @@ void NK2SimpleCalImpl::dealFuncBtnGrp( int id )
 // order in simplecalImplInit (0..9 digits, 10 '.').
 void NK2SimpleCalImpl::simplecaDigitDelKeyProcess( int param )
 {
-    // Vendor tables: key codes, ascii codes and the key labels (index 11 is Backspace).
+    // RE vendor 0x535a0 (decoded, libscical fix pass round 2): the vendor copies
+    // its two 12-entry tables onto the stack per call (ascii @rodata 0x5dce8,
+    // keys @0x5dcb4 -- the two are IDENTICAL for indices 0..11, they differ
+    // only at index 12: 0x1003/0x1007 vs nothing) and builds the 13 label
+    // QStrings up front; it also fills the event with k = ascii[param] and
+    // a = keys[param] (the tables agree for 0..11, so the swapped sources are
+    // unobservable) and clamps with min(param,13) instead of >12->12.  Every
+    // reachable caller passes 0..11 (dealDigitBtnGrp ids, dealCommandBtnGrp's
+    // 11), so the static tables below produce the same event.
     static const int keys[13] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.',
                                   0x1003, 0x1007 };
     static const int ascii[12] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.',
@@ -422,8 +440,15 @@ void NK2SimpleCalImpl::simplecaDigitDelKeyProcess( int param )
     mouseInputFlag = 1;
     int a = ( param < 12 ) ? ascii[param] : 0;
     const char *t = ( param < 12 ) ? texts[param] : "";
-    QKeyEvent ev( QEvent::KeyPress, keys[param], a, 0, QString( t ), FALSE, 1 );
-    qApp->sendEvent( focus, &ev );
+    // RE vendor 0x53880: the event is heap-allocated (new 24) and NEVER
+    // deleted -- sendEvent is qApp->notify (qapplication.h:410) and does not
+    // take ownership, so the vendor leaks one QKeyEvent per keypress.
+    // Reproduced as found (same call as the F2 QCloseEvent fix).  The field
+    // stores match the constructor below: type 6 (KeyPress), posted 0, state
+    // 0, accpt=1/autor=0 (the |0x100 &~0x200 word op at 0x538e8), count 1.
+    QKeyEvent *ev = new QKeyEvent( QEvent::KeyPress, keys[param], a, 0,
+                                   QString( t ), FALSE, 1 );
+    qApp->sendEvent( focus, ev );
 }
 
 // Clear / delete / DEL keys: id 0 DEL, 1 AC, 2 CE.
@@ -472,13 +497,27 @@ void NK2SimpleCalImpl::dealDigitBtnGrp( int id )
         iDigitFlagState = 0;
         iOperation = 0;
         labelOprDisplay( QString( "" ) );
-        display->setText( QString( "0" ) );
+        // RE vendor 0x53ec0: the reset clears the display to "" (the empty
+        // literal @0x5ce24, the same one labelOprDisplay gets), not to "0".
+        // The following digit event then inserts into ""; our old "0" was
+        // replaced by the digit anyway -- same end state, but keep it exact.
+        display->setText( QString( "" ) );
     }
     if ( iCalState == 0 ) {
         simplecaDigitDelKeyProcess( id );
     } else {
+        // RE vendor 0x53d6c: the display is re-read and normalised to "0"
+        // when it holds ANYTHING ELSE -- operator!=(const char*, QString)
+        // with the literal on the left (0x53d98), then QString::operator=
+        // (const char*) (0x53f44) + the vtable setText (0x53f64).  That is
+        // what makes the first digit after an operator REPLACE instead of
+        // appending.  The old code had the condition inverted (`cur == "0"`
+        // -> setText("0")), which was a no-op and left e.g. "5" on the
+        // display to become "53".  (The vendor also reads display->text()
+        // once at 0x53ca4 before the state dispatch -- that value is dead,
+        // the != branch overwrites the temporary with "0" before using it.)
         QString cur = display->text();
-        if ( cur == QString( "0" ) )
+        if ( cur != QString( "0" ) )
             display->setText( QString( "0" ) );
         iCalState = 0;
         simplecaDigitDelKeyProcess( id );
@@ -555,9 +594,22 @@ void NK2SimpleCalImpl::dealStdBtnGrp( int id )
             iDigitFlagState = 0;
             labelOprDisplay( QString( labels[id] ) );
         } else {
-            // '=': repeat with the stored second operand, or apply the pending operation.
+            // '=' — RE vendor 0x55660 (decoded, libscical fix pass round 2): the
+            // iCalState==1 test comes FIRST.  State 1 always takes the
+            // execCalcTwice path; with iDigitFlagState==0 it routes through the
+            // input path first (dOpd = input value: 0x55820 -> 0x55670 ->
+            // 0x55830), with iDigitFlagState!=0 it goes directly (no dOpd
+            // store).  The other states store dOpd = input and apply the
+            // pending operation via execCalc only for states 0/2 (0x558e0 /
+            // 0x5598c); every other state just sets the flags.  The old code
+            // tested iDigitFlagState first and so took execCalcTwice for
+            // states 0/2 with iDigitFlagState!=0 -- a real deviation (e.g.
+            // state 2 reached via dealFuncBtnGrp's bNeedClear with digits
+            // entered).
             double r;
-            if ( iDigitFlagState != 0 ) {
+            if ( iCalState == 1 ) {
+                if ( iDigitFlagState == 0 )
+                    dOpd = simpleCalGetInputValue();
                 r = execCalcTwice( (Operation)iOperation );
                 dAcc = r;
                 display->setText( QString::number( r, 'g', 14 ) );
@@ -565,10 +617,6 @@ void NK2SimpleCalImpl::dealStdBtnGrp( int id )
                 dOpd = simpleCalGetInputValue();
                 if ( iCalState == 0 || iCalState == 2 ) {
                     r = execCalc( (Operation)iOperation );
-                    dAcc = r;
-                    display->setText( QString::number( r, 'g', 14 ) );
-                } else if ( iCalState == 1 ) {
-                    r = execCalcTwice( (Operation)iOperation );
                     dAcc = r;
                     display->setText( QString::number( r, 'g', 14 ) );
                 }
