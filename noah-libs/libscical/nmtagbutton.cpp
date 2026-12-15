@@ -5,9 +5,6 @@
 
 #include <qpainter.h>
 #include <qevent.h>
-#include <qapplication.h>
-
-#include <stdio.h>
 
 NMTagButton::NMTagButton( const QIconSet &icon, const QPixmap &pixmap, const QPixmap &clkPixmap,
                           const QString &text, QWidget *parent, const char *name )

@@ -116,7 +116,7 @@ MySelfNewLineClass::MySelfNewLineClass( QString s, unsigned int w )
     : QString()
 {
     if ( !( s == QString::null ) && w != 0 ) {
-        // RE: the vendor sizes the buffer from the QString data block; length() is used here.
+        // The vendor sizes the buffer from the data block's len field (length()).
         unsigned int size = s.length() * 2 + 1;
         char *buf = new char[ size ];
         memset( buf, 0, size );
