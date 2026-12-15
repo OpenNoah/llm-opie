@@ -17,12 +17,13 @@
  *     a real handler { if (fileView) fileView->updateDir(); } at vendor
  *     0x419468, installed with SA_SIGINFO and an empty mask; the old
  *     "sa_handler not set / SIG_IGN" note missed the delay-slot store.
- *   - updateStateLabel and the event filter: DECODED (fix pass round 6 -- see
- *     the per-function comments). updateDirMenu: still approximate.
+ *   - updateStateLabel, the event filter and updateDirMenu: DECODED (fix pass
+ *     round 6 -- see the per-function comments).
  */
 #include "nmfilebrowser.h"
 #include "nmfileview.h"
 #include "nmfileitem.h"
+#include "nmfiletypeiconset.h"
 #include "nmshiftlabel.h"
 #include "nmtitlebuttonsinterface.h"
 
@@ -34,6 +35,7 @@
 #include <qpe/qcopenvelope_qws.h>
 #include <qapplication.h>
 #include <qevent.h>
+#include <qfontmetrics.h>
 #include <qpixmap.h>
 #include <qdir.h>
 #include <qtextcodec.h>
@@ -423,8 +425,61 @@ void NMFileBrowser::cleanUp()
 
 void NMFileBrowser::updateDirMenu()
 {
-    // RE: approximate. The path label shows the current directory of the file view.
-    m_pPathShift->setText( fileView->cd() );
+    // RE vendor 0x40fe94 (decoded, fix pass round 6; was an approximation that
+    // only did setText(cd())).  The vendor:
+    //  1. round-trips the view's current directory through the GBK codec:
+    //     s0 = QString(fileView->m_currentDir) (direct member copy at +0xd0),
+    //     codecForName("gbk", 0), s0.local8Bit(), codec->toUnicode(data) -> s4;
+    //  2. s4 == "/mnt" (compare) -> s4 = tr("My Disks"), icon name "LOCAL";
+    //     else s4.startsWith("/mnt/mmc") -> s4 = tr("storage:") + s4.mid(8),
+    //     icon name "SD_CARD"; else startsWith("/mnt/UsrDisk") ->
+    //     s4 = tr("local:") + s4.mid(12), icon name "LOCAL"; else s4 stays
+    //     (icon name = a global initial value the vendor carries through a
+    //     zero GOT slot, retained at entry and released at exit --
+    //     UNOBSERVABLE: every absolute cd contains '/', so step 3 overwrites
+    //     the name with "FOLDER" before it is ever used);
+    //  3. if s4.contains('/', TRUE) -- QString::contains COUNTS occurrences
+    //     (qstring.cpp:13062) and the vendor skips the overwrite on count <= 0
+    //     (blez, 0x4100cc) -- icon name = "FOLDER";
+    //  4. pix = NMFileTypeIconSet::Instance()->icon(name) (icon() takes QString
+    //     by value; the vendor copies the name first), m_pIcon->setPixmap(pix)
+    //     -- VIRTUAL (QLabel::setPixmap, qlabel.h:101; vtable slot 456;
+    //     m_pIcon at this+0xfc);
+    //  5. m_pPathShift->setText(s4);
+    //  6. fm = QFontMetrics(m_pPathShift->font()) -- the inline QWidget fnt
+    //     member at +0x68; w = fm.width(s4, -1) (the -1 is the default);
+    //     w < 291: if m_timer->isActive() (the inline id >= 0 -- the vendor
+    //     reads QTimer::id at +36 and bgez) -> m_timer->stop();
+    //     w >= 291: m_timer->start(3000, FALSE) -- the 3000 arrives via the
+    //     beqz DELAY SLOT (0x410228 li a1,3000) so BOTH paths get it;
+    //     FALSE = sshot (a REPEATING 3 s timer -- the scroll driver);
+    //  7. updateStateLabel(TRUE) -- the title-bar repaint for the new state.
+    QString dir = fileView->cd();
+    QByteArray lb = dir.local8Bit();
+    QString text = QTextCodec::codecForName( "gbk", 0 )->toUnicode( lb.data() );
+    QString iconName;
+    if ( text == "/mnt" ) {
+        text = tr( "My Disks" );
+        iconName = "LOCAL";
+    } else if ( text.startsWith( QString( "/mnt/mmc" ) ) ) {
+        text = tr( "storage:" ) + text.mid( 8 );
+        iconName = "SD_CARD";
+    } else if ( text.startsWith( QString( "/mnt/UsrDisk" ) ) ) {
+        text = tr( "local:" ) + text.mid( 12 );
+        iconName = "LOCAL";
+    }
+    if ( text.contains( '/', TRUE ) > 0 )
+        iconName = "FOLDER";
+    m_pIcon->setPixmap( NMFileTypeIconSet::Instance()->icon( iconName ) );
+    m_pPathShift->setText( text );
+    QFontMetrics fm( m_pPathShift->font() );
+    if ( fm.width( text ) < 291 ) {
+        if ( m_timer->isActive() )
+            m_timer->stop();
+    } else {
+        m_timer->start( 3000, FALSE );
+    }
+    updateStateLabel( TRUE );
 }
 
 void NMFileBrowser::accept()
