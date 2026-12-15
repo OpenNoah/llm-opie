@@ -372,11 +372,31 @@ double CalcMultiply(double a, double b)
     return 0.0;
 }
 
-/* RE: approximate. The decompile shows a decimal-alignment step (scale by
- * 10^(max exponent - 14), round, unscale) whose intermediate values Ghidra lost; this
- * version does the IEEE sum with the same error checks. Not verified. */
+/* Error exit of the sum: NaN or infinity gives -3 and 0; otherwise the raw sum. */
+static double calcplus_bail(double s)
+{
+    if (s != s || isinf(s)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return s;
+}
+
+/* Sum with decimal alignment. FIXED (round 2) from the disassembly of the vendor CalcPlus
+ * (0x358c..0x3a00; calls log10, floor, pow, isinf, modf):
+ *   em = max(floor(log10|a|), floor(log10|b|))      (the larger decimal exponent)
+ *   p  = 10^(em-14)                                  (the alignment scale)
+ *   s  = a + b
+ *   p NaN/inf -> bail; |s| < p -> 0; es = floor(log10|s|); es >= em -> bail
+ *   q  = 10^(14-em); sc = s*q; sc NaN/inf -> s
+ *   t  = sc + 0.5 (s > 0) or sc - 0.5 (s <= 0); t NaN/inf -> s
+ *   result = p * trunc(t)                            (rounded to 14 digits below em)
+ * Checked against the vendor under qemu (tests/cases-num.txt): 1 + (-1e-15) = 1 (es = -1 < em
+ * is rounded), 1 + 1e-15 = 1.0000000000000011 (es = 0 >= em is returned as the raw sum). */
 double CalcPlus(double a, double b)
 {
+    double s, p, q, sc, t, ip;
+    int ea, eb, em, es;
     if (!CalcParamOk(a, b)) {
         _CalcErr = -8;
         return 0.0;
@@ -386,14 +406,29 @@ double CalcPlus(double a, double b)
         return b;
     if (b == 0.0)
         return a;
-    {
-        double s = a + b;
-        if (s != s || isinf(s)) {
-            _CalcErr = -3;
-            return 0.0;
-        }
+    ea = (int)floor(log10(fabs(a)));
+    eb = (int)floor(log10(fabs(b)));
+    em = (ea < eb) ? eb : ea;
+    s = a + b;
+    p = pow(10.0, (double)(em - 14));
+    if (p != p || isinf(p))
+        return calcplus_bail(s);
+    if (fabs(s) < p)
+        return 0.0;
+    es = (int)floor(log10(fabs(s)));
+    if (es >= em)
+        return calcplus_bail(s);
+    q = pow(10.0, (double)(14 - em));
+    if (q != q || isinf(q))
         return s;
-    }
+    sc = s * q;
+    if (sc != sc || isinf(sc))
+        return s;
+    t = (0.0 < s) ? sc + 0.5 : sc - 0.5;
+    if (t != t || isinf(t))
+        return s;
+    modf(t, &ip);
+    return p * ip;
 }
 
 double CalcMinus(double a, double b)
@@ -403,18 +438,16 @@ double CalcMinus(double a, double b)
     return CalcPlus(a, b);
 }
 
-/* Round half up of |x| (floor or ceil by the fraction). RE: the decompile lost the
- * fmod result; returns the value in f0 as the vendor does (void in the header). */
+/* Round half away from zero: floor or ceil of |x| by the fraction, then the sign.
+ * FIXED (round 2): the vendor keeps the sign (a negative x sets s0 and the result is
+ * negated at the end, disassembly 0x1c10..0x1cf4; tested: CalcRound(-1.5) = -2). */
 double CalcRound(double x)
 {
-    double frac, ip;
-    if (x < 0.0)
-        x = -x;
-    frac = fmod(x, 1.0);
-    (void)ip;
-    if (0.5 <= frac)
-        return ceil(x);
-    return floor(x);
+    int neg = (x < 0.0);
+    double a = neg ? -x : x;
+    double frac = fmod(a, 1.0);
+    double r = (0.5 <= frac) ? ceil(a) : floor(a);
+    return neg ? -r : r;
 }
 
 double CalcExp(double x)
@@ -465,23 +498,25 @@ double CalcExpY(double a, double b)
     return r;
 }
 
-/* b to the power 1/a. RE: the sign handling for negative b is from the decompile. */
+/* a to the power 1/b (the root of order b of a). FIXED (round 2) from the disassembly of
+ * the vendor CalcExp1Y (0x31e0): the base is the first argument and the order the second;
+ * for a < 0 the vendor tests fmod(b, 2) == 0 (error -3), then returns -pow(-a, 1/b).
+ * Checked against the vendor under qemu (cases-num.txt). */
 double CalcExp1Y(double a, double b)
 {
     double r;
-    if (b == 0.0 || (a == 0.0 && b <= 0.0) || (b < 0.0 && fmod(a, 2.0) == 0.0)) {
+    if (b == 0.0 || (a == 0.0 && b <= 0.0) || (a < 0.0 && fmod(b, 2.0) == 0.0)) {
         _CalcErr = -3;
         return 0.0;
     }
     if (_CalcErr != 0)
         return 0.0;
     _CalcErr = 0;
-    if (0.0 <= b) {
-        r = pow(b, 1.0 / a);
-        return r;
+    if (a < 0.0) {
+        r = pow(-a, 1.0 / b);
+        return -r;
     }
-    r = pow(-b, 1.0 / a);
-    return -r;
+    return pow(a, 1.0 / b);
 }
 
 /* Factorial; integers below 21 by product, larger integers by Stirling's series
@@ -776,16 +811,21 @@ double CalcTan(double x)
     return 0.0;
 }
 
+/* FIXED (round 2): the vendor returns 0 at the poles x = pi/2 + k*pi (modf of
+ * |x - pi/2|/pi below 1e-14, no error code); the test was missing here. Disassembly
+ * 0x4d08..0x4e74; tested at 90 degrees (cases-num.txt). */
 double CalcCos(double x)
 {
-    double r = 0.0, ip;
+    double r = 0.0, ip, frac;
     if (!CalcParamOk(x, 0.0)) {
         _CalcErr = -8;
         return r;
     }
     _CalcErr = 0;
     CalcAngle(&x, 0);
-    modf(fabs(x - 1.5707963267948966) / 3.141592653589793, &ip);
+    frac = modf(fabs(x - 1.5707963267948966) / 3.141592653589793, &ip);
+    if (frac < 1e-14)
+        return 0.0;
     r = cos(x);
     if (r != r || isinf(r)) {
         _CalcErr = -3;
@@ -794,16 +834,20 @@ double CalcCos(double x)
     return r;
 }
 
+/* FIXED (round 2): zero at the multiples of pi (modf of |x|/pi below 1e-14), as the
+ * vendor (disassembly 0x4e78..0x4fd4). */
 double CalcSin(double x)
 {
-    double r = 0.0, ip;
+    double r = 0.0, ip, frac;
     if (!CalcParamOk(x, 0.0)) {
         _CalcErr = -8;
         return r;
     }
     _CalcErr = 0;
     CalcAngle(&x, 0);
-    modf(fabs(x) / 3.141592653589793, &ip);
+    frac = modf(fabs(x) / 3.141592653589793, &ip);
+    if (frac < 1e-14)
+        return 0.0;
     r = sin(x);
     if (r != r || isinf(r)) {
         _CalcErr = -3;
@@ -835,9 +879,14 @@ double CalcSqrt(double x)
 
 /* RE: approximate. The digit extraction and the fixed/scientific choice follow the
  * decompile; the engineering grouping and the 'E' exponent layout are not verified
- * against the vendor. Not byte-identical; see the notes. */
-void CalcDouble2Str(double x, char *out)
+ * against the vendor. Not byte-identical; see the notes.
+ * ABI FIXED (round 2): the vendor takes x in $f12 and the output pointer in $a2 (its
+ * code reads a2 and never reads a0 or a1, disassembly 0x292c..0x299c). The two integer
+ * arguments are therefore part of the signature; callers pass 0, 0. */
+void CalcDouble2Str(double x, int unused_a0, int unused_a1, char *out)
 {
+    (void)unused_a0;
+    (void)unused_a1;
     int n, m, cnt = 0, neg, sig, i, p = 0, ex;
     double a, tol, half, ip, frac, t = 10.0;
     char dig[32];
@@ -938,22 +987,102 @@ void CalcDouble2Str(double x, char *out)
     (void)CalcSepFlag;
 }
 
-/* RE: approximate. The vendor scans the string through a character-class jump table
- * (CalcStr2Double, 852 bytes); this version uses strtod and the same error codes. */
+/* Decimal text to double. FIXED (round 2) from the disassembly of the vendor
+ * CalcStr2Double (0x1cf8..0x204c, 852 bytes, a character-class jump table) and checked
+ * against the vendor under qemu-mipsel (tests/numh.c, cases in tests/):
+ *   - states: 0 start, 1 integer digits, 2 fraction digits (after '.' or ','),
+ *     3 after 'e', 4 exponent digits. Spaces are skipped everywhere.
+ *   - a sign is accepted at the start and right after 'e' (once each); 'e' is accepted
+ *     after digits, after '.', or after a sign; other signs give -4, a second '.' or any
+ *     '.' in the exponent gives -5, 'e' without a mantissa gives -6, any other character -7.
+ *   - the value is accumulated as the vendor does, not with strtod: integer digits by
+ *     Horner (f = 10 f + d), the k-th fraction digit as d divided by 10 k times and added,
+ *     the sign (only for a nonzero value), then the exponent count applied as repeated
+ *     multiplication (or division for a negative exponent). Results differ from strtod by
+ *     a few ulps for about a third of random decimals; the vendor's values are kept.
+ *   - a result that is NaN or infinite gives -3 and 0. Empty text gives 0 with no error.
+ * The exponent loop stops early when the value is 0 or infinite (same result, no time
+ * spent on huge exponents). */
 double CalcStr2Double(const char *s)
 {
-    double r;
+    int st = 0, sseen = 0, neg = 0, esseen = 0, eneg = 0, nfrac = 0;
+    long ex = 0;
+    double f = 0.0;
+    const char *p;
     _CalcErr = 0;
-    if (*s == '\0') {
+    if (*s == '\0')
+        return 0.0;
+    for (p = s; *p; p++) {
+        int c = (unsigned char)*p;
+        if (c == ' ')
+            continue;
+        if (c == '+' || c == '-') {
+            if (st == 0 && !sseen) {
+                sseen = 1;
+                neg = (c == '-');
+                continue;
+            }
+            if (st == 3 && !esseen) {
+                esseen = 1;
+                eneg = (c == '-');
+                continue;
+            }
+            _CalcErr = -4;
+            return 0.0;
+        }
+        if (c >= '0' && c <= '9') {
+            int d = c - '0';
+            if (st == 0 || st == 1) {
+                st = 1;
+                f = f * 10.0 + (double)d;
+            } else if (st == 2) {
+                double t = (double)d;
+                int k;
+                nfrac++;
+                for (k = 0; k < nfrac; k++)
+                    t = t / 10.0;
+                f = f + t;
+            } else {
+                st = 4;
+                if (ex < 100000000L)
+                    ex = ex * 10 + d;
+            }
+            continue;
+        }
+        if (c == '.' || c == ',') {
+            if (st == 0 || st == 1) {
+                st = 2;
+                continue;
+            }
+            _CalcErr = -5;
+            return 0.0;
+        }
+        if (c == 'e' || c == 'E') {
+            if (st == 1 || st == 2 || (st == 0 && sseen)) {
+                st = 3;
+                continue;
+            }
+            _CalcErr = -6;
+            return 0.0;
+        }
         _CalcErr = -7;
         return 0.0;
     }
-    r = strtod(s, NULL);
-    if (isinf(r)) {
+    if (neg && f != 0.0)
+        f = -f;
+    {
+        long k;
+        for (k = 0; k < ex; k++) {
+            if (f == 0.0 || isinf(f))
+                break;
+            f = eneg ? f / 10.0 : f * 10.0;
+        }
+    }
+    if (f != f || isinf(f)) {
         _CalcErr = -3;
         return 0.0;
     }
-    return r;
+    return f;
 }
 
 /* ---- string tokens ----------------------------------------------------- */
