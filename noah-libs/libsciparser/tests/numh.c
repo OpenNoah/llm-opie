@@ -68,7 +68,9 @@ int main(int argc, char **argv)
     while (fgets(line, sizeof line, fp)) {
         pid_t pid;
         int st;
-        pid = fork();   /* one process per case: a crash is reported and the run goes on */
+        /* one process per case, so a crash is reported and the run goes on; NOFORK=1 runs all
+         * cases in one process (needed for state set by 'm' lines, e.g. the display mode) */
+        pid = getenv("NOFORK") ? 0 : fork();
         if (pid < 0)
             return 3;
         if (pid > 0) {
@@ -142,7 +144,8 @@ int main(int argc, char **argv)
                 f((unsigned char)i1);
         }
         } while (0);
-        _exit(0);
+        if (pid == 0 && !getenv("NOFORK"))
+            _exit(0);
     }
     fclose(fp);
     return 0;
