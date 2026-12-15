@@ -149,7 +149,12 @@ inline void SplashScreen::splash( const QString& )
 
         QFile file( gifPath );
         if ( file.open( IO_ReadOnly ) ) {
-            QImageDecoder* decoder = new QImageDecoder( &dm );
+            // np1000 vendor (add105 RE): the decoder is stored in the
+            // DirectMovie member (@0x14), which frameDone() reads. The old
+            // local `decoder` shadowed it, so frameDone() dereferenced an
+            // uninitialized pointer on the first frame and the child
+            // segfaulted (found by the runtime boot test).
+            dm.decoder = new QImageDecoder( &dm );
             gettimeofday( &dm.deadline, 0 );
             uchar buf[2048];
             for ( ;; ) {
@@ -160,7 +165,7 @@ inline void SplashScreen::splash( const QString& )
                     // next readBlock).
                     uchar* p = buf;
                     for ( ;; ) {
-                        int used = decoder->decode( p, n );
+                        int used = dm.decoder->decode( p, n );
                         if ( used <= 0 )
                             break;
                         n -= used;
@@ -180,8 +185,8 @@ inline void SplashScreen::splash( const QString& )
                     // vtable call, not a direct QFile::at import)
                     QIODevice &dev = file;
                     dev.at( 0 );
-                    delete decoder;
-                    decoder = new QImageDecoder( &dm );
+                    delete dm.decoder;
+                    dm.decoder = new QImageDecoder( &dm );
                 }
             }
             // VENDOR QUIRK: `decoder` is never deleted here — leaked on
