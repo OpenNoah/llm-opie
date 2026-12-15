@@ -20,6 +20,10 @@ NMLabel::NMLabel( QWidget *parent, const char *name, uint f )
     init();
 }
 
+NMLabel::~NMLabel()
+{
+}
+
 void NMLabel::init()
 {
     m_pressed = FALSE;

@@ -17,7 +17,7 @@ class NMLabel : public QLabel
 public:
     NMLabel( const QString &text, QWidget *parent, const char *name, uint f );
     NMLabel( QWidget *parent, const char *name, uint f );
-    ~NMLabel() {}   // RE: inline in the vendor (weak D0/D1 symbols, no out-of-line D2)
+    ~NMLabel();
 
 signals:
     void clicked();

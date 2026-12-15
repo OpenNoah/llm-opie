@@ -23,7 +23,7 @@ public:
     ~NMPushButton();
 
     void setAlignment( int );
-    int shape() const;
+    int shape();
     void setMask( const QRegion & );
     void setMask( const QBitmap & );
     void clearMask();

@@ -63,7 +63,7 @@ void NMTapButton::setAlignment( int align )
     m_data->align = align;
 }
 
-int NMTapButton::shape() const
+int NMTapButton::shape()
 {
     return m_data->shape;
 }
@@ -89,6 +89,148 @@ void NMTapButton::clearMask()
 void NMTapButton::keyPressEvent( QKeyEvent *e )
 {
     QButton::keyPressEvent( e );
+}
+
+void NMTapButton::drawButtonLabel( QPainter *p )
+{
+    style().drawPushButtonLabel( this, p );
+}
+
+void NMTapButton::focusInEvent( QFocusEvent *e )
+{
+    if ( m_data->pixOn && !m_data->pixOn->isNull() )
+        setBackgroundPixmap( *m_data->pixOn );
+    QButton::focusInEvent( e );
+    emit focusIn();
+}
+
+void NMTapButton::focusOutEvent( QFocusEvent *e )
+{
+    if ( m_data->pixOff && !m_data->pixOff->isNull() && state() == Off )
+        setBackgroundPixmap( *m_data->pixOff );
+    QButton::focusOutEvent( e );
+    emit focusOut();
+}
+
+void NMTapButton::setSelected( bool on )
+{
+    if ( toggleType() == SingleShot )
+        setToggleType( Toggle );
+    setOn( on );
+
+    QPixmap *pix = on ? m_data->pixOn : m_data->pixOff;
+    if ( !pix || pix->isNull() )
+        return;
+    setBackgroundPixmap( *pix );
+}
+
+void NMTapButton::setFocusPixmap( const QPixmap &on, const QPixmap &off )
+{
+    if ( on.isNull() )
+        return;
+    if ( off.isNull() ) {
+        setBackgroundPixmap( on );
+        return;
+    }
+    m_data->mask = 1;
+    if ( m_data->pixOn )
+        delete m_data->pixOn;
+    if ( m_data->pixOff )
+        delete m_data->pixOff;
+    m_data->pixOn = new QPixmap( on );
+    m_data->pixOff = new QPixmap( off );
+
+    if ( state() == Off && !hasFocus() ) {
+        if ( m_data->pixOff->isNull() )
+            return;
+        setBackgroundPixmap( *m_data->pixOff );
+    } else {
+        if ( m_data->pixOn->isNull() )
+            return;
+        setBackgroundPixmap( *m_data->pixOn );
+    }
+}
+
+void NMTapButton::setFocusImage( QPixmap &on, QPixmap &off )
+{
+    setFocusPixmap( on, off );
+}
+
+void NMTapButton::setShape( int shape )
+{
+    m_data->shape = shape;
+    if ( shape == 0 )
+        return;
+    resize( width(), 31 );
+}
+
+void NMTapButton::mousePressEvent( QMouseEvent *e )
+{
+    if ( e->button() != LeftButton )
+        return;
+    if ( isFlat() ) {
+        m_data->pressed = 1;
+        QButton::mousePressEvent( e );
+        return;
+    }
+    if ( !m_data->pressed )
+        move( x() + 1, y() + 1 );
+    m_data->pressed = 1;
+    QButton::mousePressEvent( e );
+}
+
+void NMTapButton::setBackgroundPixmap( const QPixmap &pm )
+{
+    if ( pm.isNull() )
+        return;
+    QPalette pal( palette() );
+    QBrush brush( gray, pm );
+    pal.setBrush( QColorGroup::Button, brush );
+    setPalette( pal );
+    if ( pm.mask() )
+        setMask( *pm.mask() );
+}
+
+void NMTapButton::mouseReleaseEvent( QMouseEvent *e )
+{
+    if ( e->button() != LeftButton )
+        return;
+    if ( isFlat() ) {
+        m_data->pressed = 0;
+        QButton::mouseReleaseEvent( e );
+        return;
+    }
+    if ( m_data->pressed )
+        move( x() - 1, y() - 1 );
+    m_data->pressed = 0;
+    QButton::mouseReleaseEvent( e );
+}
+
+void NMTapButton::setEnabled( bool enable )
+{
+    if ( isEnabled() != enable ) {
+        QWidget::setEnabled( enable );
+        if ( !isEnabled() ) {
+            QPalette pal( palette() );
+            const QBrush &normal = pal.normal().brush( QColorGroup::Button );
+            QPixmap *pix = normal.pixmap();
+            if ( pix ) {
+                if ( normal == pal.disabled().brush( QColorGroup::Button ) ) {
+                    QPixmap *dis = new QPixmap( *pix );
+                    QImage img = dis->convertToImage();
+                    dis->convertFromImage( img, 0 );
+                    QBrush brush( white, *dis );
+                    pal.setBrush( QPalette::Disabled, QColorGroup::Button, brush );
+                    setPalette( pal );
+                    delete dis;
+                }
+            }
+            return;
+        }
+        if ( ( ( state() != Off || hasFocus() ) && m_data->pixOn && !m_data->pixOn->isNull() ) ||
+             ( state() == Off && !hasFocus() && m_data->pixOff && !m_data->pixOff->isNull() ) )
+            setBackgroundPixmap( ( state() != Off || hasFocus() ) ? *m_data->pixOn : *m_data->pixOff );
+    }
 }
 
 void NMTapButton::drawButton( QPainter *p )

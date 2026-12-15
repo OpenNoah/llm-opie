@@ -82,3 +82,5 @@ void NMLineEdit::focusOutEvent( QFocusEvent *e )
     }
     QLineEdit::focusOutEvent( e );
 }
+
+#include "nmlineedit.moc"

@@ -62,7 +62,7 @@ void NMPushButton::setAlignment( int align )
     m_data->align = align;
 }
 
-int NMPushButton::shape() const
+int NMPushButton::shape()
 {
     return m_data->shape;
 }
