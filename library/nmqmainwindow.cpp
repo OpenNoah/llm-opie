@@ -22,5 +22,9 @@ NMQMainWindow::~NMQMainWindow()
 
 bool NMQMainWindow::event(QEvent *e)
 {
-    return QWidget::event(e);
+    /* Audit 2026-12-15 (qt-opie 2c.1): the vendor calls QMainWindow::event,
+     * not QWidget::event (libqpe callee at the NMQMainWindow::event slot;
+     * cmp-callseq re-verified). Calling QWidget::event skips QMainWindow's
+     * toolbar/menubar layout and child-event handling. */
+    return QMainWindow::event(e);
 }
