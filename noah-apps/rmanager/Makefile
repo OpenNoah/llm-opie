@@ -21,7 +21,7 @@ INCPATH   = -I$(OPIEINC) -I$(NMINC) -I$(QTINC)
 VENDOR   ?= rmanager.vendor
 
 # Source groups (one .h/.cpp pair each). Extend as classes are reconstructed.
-GROUPS = nmfileitem nmfiletypeiconset nmshiftlabel nmfilerename nmdirectorycreate
+GROUPS = nmfileitem nmfiletypeiconset nmshiftlabel nmfilerename nmdirectorycreate nmresultitem
 SRCS   = $(addsuffix .cpp,$(GROUPS))
 OBJS   = $(addsuffix .o,$(GROUPS)) main.o
 
