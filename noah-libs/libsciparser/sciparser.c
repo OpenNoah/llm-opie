@@ -1,0 +1,1287 @@
+/*
+ * libsciparser.so reconstruction (NP1501, JZ4740, MIPS o32).
+ *
+ * Expression parser for the SciCal calculator:
+ *   strtoin   text -> token list (numbers, operators, end marker tag 2)
+ *   intopost  infix token list -> postfix token list (shunting yard)
+ *   calpost   postfix evaluation (switch on the token code)
+ * plus the number formatter CalcDouble2Str and the libm wrappers, which set _CalcErr.
+ *
+ * _CalcErr (signed char): 0 ok, -3 (0xfd) undefined or overflow, -7 (0xf9) not
+ * parsed, -8 (0xf8) domain error.
+ *
+ * RE: marks behaviour recovered from Ghidra output and disassembly without a test
+ * vector. Vendor quirks are kept and marked "RE: vendor".
+ */
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <stdio.h>
+#include "sciparser.h"
+
+/* Globals of the calculator UI (exported, used by libscical). RE: meaning per use. */
+int iCalTm;
+double fCalMNum;
+int iShift;
+int iCalOpIndex;
+int iCalInv;
+int iCalCurKey;
+int iCalSort;
+int iCalHyp;
+int iCalState;
+int iCalType;
+char iCalMState;
+double iResult;
+int IsResult;
+double fCalEquOpd;
+char *pCalBufTmp;
+char *pCalDspBuf;
+char _CalcErr;
+
+/* Display settings (not exported). Defaults from .data: disp mode 3, separator on. */
+static char CalcTrigMode;     /* 0 deg, 1 rad, 2 grad */
+static char CalcSignif;      /* significant digits, < 15 */
+static char CalcDispMode = 3; /* 0 normal, 1 fixed, 2 sci, 3 eng */
+static char CalcSepFlag = 1;  /* digit grouping */
+
+/* ---- token items and the operator stack ------------------------------- */
+
+/* A token item is 16 bytes; a list node adds prev/next (24 bytes). RE: from pop/push. */
+typedef struct CalcItem {
+    int tag;
+    int aux;
+    double val;
+} CalcItem;
+
+/* Stack header: first and last node of a list whose head is a sentinel. */
+#define HEAD(s) ((s)->head)
+#define TAIL(s) ((s)->tail)
+
+static void pushitem(CalcStack *s, const CalcItem *it)
+{
+    int w[4];
+    memcpy(w, it, sizeof w);
+    /* the double occupies words 2 and 3 */
+    memcpy(w + 2, &it->val, 8);
+    push(s, NULL, w[0], w[1], w[2], w[3]);
+}
+
+void stackinit(CalcStack *s)
+{
+    CalcNode *n = malloc(sizeof(CalcNode));
+    s->head = n;
+    s->tail = n;
+    n->tag = 0;
+    n->aux = 0;
+    n->val = 0.0;
+    n->prev = NULL;
+    n->next = NULL;
+}
+
+void push(CalcStack *s, void *unused, int w0, int w1, int w2, int w3)
+{
+    CalcNode *n = malloc(sizeof(CalcNode));
+    CalcNode *old = TAIL(s);
+    old->next = n;
+    n->tag = w0;
+    n->aux = w1;
+    memcpy(&n->val, (int[]){w2, w3}, 8);
+    s->tail = n;
+    n->prev = old;
+    n->next = NULL;
+    (void)unused;
+}
+
+/* Pops the front (FIFO) into out. RE: an empty list gives tag byte 0xff.
+ * RE: vendor bug kept: when the popped node is the tail, the tail pointer is left
+ * pointing at the freed node. */
+CalcStack *pop_front(CalcStack *out_, CalcStack *s)
+{
+    CalcItem *out = (CalcItem *)out_;
+    CalcNode *n = HEAD(s)->next;
+    unsigned char tag = 0xff;
+    if (n) {
+        out->tag = n->tag;
+        out->aux = n->aux;
+        out->val = n->val;
+        tag = (unsigned char)n->tag;
+        if (n == TAIL(s)) {
+            HEAD(s)->next = NULL;
+        } else {
+            HEAD(s)->next = n->next;
+            HEAD(s)->next->prev = HEAD(s);
+        }
+        free(n);
+    }
+    *(unsigned char *)out = tag;
+    return out_;
+}
+
+/* Pops the back (LIFO) into out. Empty list: tag byte 0xff, value 0. */
+CalcStack *pop(CalcStack *out_, CalcStack *s)
+{
+    CalcItem *out = (CalcItem *)out_;
+    CalcNode *n = TAIL(s);
+    unsigned char tag = 0xff;
+    out->val = 0.0;
+    if (HEAD(s)->next) {
+        out->tag = n->tag;
+        out->aux = n->aux;
+        out->val = n->val;
+        TAIL(s) = n->prev;
+        TAIL(s)->next = NULL;
+        tag = (unsigned char)n->tag;
+        free(n);
+    }
+    *(unsigned char *)out = tag;
+    return out_;
+}
+
+/* RE: vendor. Frees the predecessor of each node after the head; the last node is not
+ * freed, and free(NULL) is the final call. */
+void stackdestroy(CalcStack *s)
+{
+    CalcNode *n;
+    for (n = HEAD(s)->next; n; n = n->next)
+        free(n->prev);
+    free(NULL);
+}
+
+/* ---- trig / display settings ------------------------------------------ */
+
+int CalcGetLastError(void)
+{
+    return (int)_CalcErr;
+}
+
+void CalcSetTrigMode(char m)
+{
+    char next;
+    if (m != 3) {
+        if ((unsigned char)CalcTrigMode < 3)
+            CalcTrigMode = m;
+        return;
+    }
+    next = 1;
+    if (CalcTrigMode == 1) {
+        next = 2;
+    } else if (CalcTrigMode != 0) {
+        CalcTrigMode = 0;
+        return;
+    }
+    CalcTrigMode = next;
+}
+
+char CalcGetTrigMode(void)
+{
+    return CalcTrigMode;
+}
+
+void CalcSetDispMode(char m)
+{
+    char next;
+    if (m != 4) {
+        if ((unsigned char)CalcDispMode < 4)
+            CalcDispMode = m;
+        return;
+    }
+    next = 1;
+    if (CalcDispMode == 1) {
+        next = 2;
+    } else if (CalcDispMode != 0) {
+        if (CalcDispMode != 2) {
+            CalcDispMode = 0;
+            return;
+        }
+        next = 3;
+    }
+    CalcDispMode = next;
+}
+
+char CalcGetDispMode(void)
+{
+    return CalcDispMode;
+}
+
+void CalcSetSignif(unsigned char p)
+{
+    if (p < 0xf)
+        CalcSignif = p;
+}
+
+char CalcGetSignif(void)
+{
+    return CalcSignif;
+}
+
+void CalcSetSep(char p)
+{
+    CalcSepFlag = (p != 0) ? 1 : 0;
+}
+
+/* Converts an angle between the trig mode and radians. RE: static helper. */
+static void CalcAngle(double *x, char inverse)
+{
+    if (!inverse) {
+        if (CalcTrigMode == 0) { *x = *x * 0.017453292519943295; return; }
+        if (CalcTrigMode == 2) { *x = *x * 0.015707963267948967; return; }
+    } else {
+        if (CalcTrigMode == 0) { *x = *x * 57.29577951308232; return; }
+        if (CalcTrigMode == 2) { *x = *x * 63.66197723675813; return; }
+    }
+}
+
+/* ---- arithmetic -------------------------------------------------------- */
+
+double CalcPercent(double x)
+{
+    return x / 100.0;
+}
+
+int CalcParamOk(double a, double b)
+{
+    if (a == a && !isinf(a)) {
+        if (b == b)
+            return !isinf(b);
+    }
+    return 0;
+}
+
+double CalcNeg(double x)
+{
+    if (x == 0.0)
+        return 0.0;
+    if (x == x && !isinf(x)) {
+        _CalcErr = 0;
+        return -x;
+    }
+    _CalcErr = -8;
+    return 0.0;
+}
+
+double CalcInverse(double x)
+{
+    if (x != x || isinf(x)) {
+        _CalcErr = -8;
+        return 0.0;
+    }
+    if (x == 0.0) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    x = 1.0 / x;
+    if (x != x || isinf(x)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return x;
+}
+
+double CalcCube(double x)
+{
+    _CalcErr = 0;
+    x = x * x * x;
+    if (x != x || isinf(x)) {
+        _CalcErr = -3;
+        x = 0.0;
+    }
+    return x;
+}
+
+/* RE: the constant at .rodata 0x7690 is 3.1415926535898 (not the true pi; 0x7710 is). */
+double CalcDeg(double x)
+{
+    double r = 0.0;
+    if (!CalcParamOk(x, 0.0)) {
+        _CalcErr = -8;
+        return r;
+    }
+    _CalcErr = 0;
+    r = (x / 3.1415926535898) * 180.0;
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+double CalcSquare(double x)
+{
+    double r = 0.0;
+    if (!CalcParamOk(x, 0.0)) {
+        _CalcErr = -8;
+        return r;
+    }
+    r = x * x;
+    _CalcErr = 0;
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+double CalcMod(double a, double b)
+{
+    if (!CalcParamOk(a, b)) {
+        _CalcErr = -8;
+    } else if (b == 0.0) {
+        _CalcErr = -3;
+    } else {
+        double r;
+        _CalcErr = 0;
+        r = fmod(a, b);
+        if (r == r && !isinf(r))
+            return r;
+        _CalcErr = -3;
+    }
+    return 0.0;
+}
+
+double CalcDivide(double a, double b)
+{
+    if (!CalcParamOk(a, b)) {
+        _CalcErr = -8;
+    } else if (b == 0.0) {
+        _CalcErr = -3;
+    } else {
+        a = a / b;
+        _CalcErr = 0;
+        if (a == a && !isinf(a))
+            return a;
+        _CalcErr = -3;
+    }
+    return 0.0;
+}
+
+double CalcMultiply(double a, double b)
+{
+    if (a == 0.0 || b == 0.0)
+        return 0.0;
+    if (!CalcParamOk(a, b)) {
+        _CalcErr = -8;
+        return 0.0;
+    }
+    a = a * b;
+    _CalcErr = 0;
+    if (a == a && !isinf(a))
+        return a;
+    _CalcErr = -3;
+    return 0.0;
+}
+
+/* RE: approximate. The decompile shows a decimal-alignment step (scale by
+ * 10^(max exponent - 14), round, unscale) whose intermediate values Ghidra lost; this
+ * version does the IEEE sum with the same error checks. Not verified. */
+double CalcPlus(double a, double b)
+{
+    if (!CalcParamOk(a, b)) {
+        _CalcErr = -8;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    if (a == 0.0)
+        return b;
+    if (b == 0.0)
+        return a;
+    {
+        double s = a + b;
+        if (s != s || isinf(s)) {
+            _CalcErr = -3;
+            return 0.0;
+        }
+        return s;
+    }
+}
+
+double CalcMinus(double a, double b)
+{
+    if (b != 0.0)
+        b = -b;
+    return CalcPlus(a, b);
+}
+
+/* Round half up of |x| (floor or ceil by the fraction). RE: the decompile lost the
+ * fmod result; returns the value in f0 as the vendor does (void in the header). */
+double CalcRound(double x)
+{
+    double frac, ip;
+    if (x < 0.0)
+        x = -x;
+    frac = fmod(x, 1.0);
+    (void)ip;
+    if (0.5 <= frac)
+        return ceil(x);
+    return floor(x);
+}
+
+double CalcExp(double x)
+{
+    double r;
+    if (x != x || isinf(exp(x))) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    r = exp(x);
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+double CalcExp10(double x)
+{
+    double r;
+    if (x != x || isinf(x)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    r = pow(10.0, x);
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+double CalcExpY(double a, double b)
+{
+    double r;
+    if (!CalcParamOk(a, b)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    r = pow(a, b);
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+/* b to the power 1/a. RE: the sign handling for negative b is from the decompile. */
+double CalcExp1Y(double a, double b)
+{
+    double r;
+    if (b == 0.0 || (a == 0.0 && b <= 0.0) || (b < 0.0 && fmod(a, 2.0) == 0.0)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    if (_CalcErr != 0)
+        return 0.0;
+    _CalcErr = 0;
+    if (0.0 <= b) {
+        r = pow(b, 1.0 / a);
+        return r;
+    }
+    r = pow(-b, 1.0 / a);
+    return -r;
+}
+
+/* Factorial; integers below 21 by product, larger integers by Stirling's series
+ * (constants 12, -360, 1260, -1680 from .rodata). RE: the decompile lost pow results;
+ * the series and the sqrt(2*pi*x) * (x/e)^x form follow the constants. */
+double CalcFact(double x, int u2, int u3)
+{
+    double ip, res, e1;
+    (void)u2;
+    (void)u3;
+    if (x == 0.0)
+        return 1.0;
+    if (x < 0.0) {
+        _CalcErr = -8;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    modf(x, &ip);
+    if (x - ip == 0.0) {
+        if (ip < 21.0) {
+            if (0 < (int)ip) {
+                double p = 1.0;
+                int i;
+                for (i = 1; i <= (int)ip; i++)
+                    p = p * (double)i;
+                return p;
+            }
+            return 1.0;
+        }
+        e1 = (1.0 / ip) / 12.0;
+        e1 = e1 + pow(ip, -3.0) / -360.0;
+        e1 = e1 + pow(ip, -5.0) / 1260.0;
+        e1 = e1 + pow(ip, -7.0) / -1680.0;
+        if (e1 != e1 || isinf(e1)) {
+            _CalcErr = -3;
+            return 0.0;
+        }
+        res = exp(e1);
+        res = res * pow(ip / 2.718281828459045, ip);
+        res = res * pow(ip * 6.283185307179586, 0.5);
+        if (res != res || isinf(res)) {
+            _CalcErr = -3;
+            return 0.0;
+        }
+        return res;
+    }
+    _CalcErr = -8;
+    return 0.0;
+}
+
+int factorial(void)
+{
+    return 0;
+}
+
+double CalcCbrt(double x)
+{
+    _CalcErr = 0;
+    return cbrt(x);
+}
+
+double CalcHypot(double a, double b)
+{
+    double r;
+    if (!CalcParamOk(a, b)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    r = hypot(a, b);
+    if (r == r && !isinf(r))
+        return r;
+    _CalcErr = -3;
+    return 0.0;
+}
+
+double CalcLogY(double a, double b)
+{
+    _CalcErr = 0;
+    return log(a) / log(b);
+}
+
+double CalcLog10(double x)
+{
+    double r = 0.0;
+    if (_CalcErr == -3)
+        return r;
+    if (x == x && 0.0 < x && !isinf(x)) {
+        _CalcErr = 0;
+        r = log10(x);
+        if (r != r || isinf(r)) {
+            _CalcErr = -3;
+            return 0.0;
+        }
+        return r;
+    }
+    _CalcErr = -3;
+    return r;
+}
+
+double CalcLog(double x)
+{
+    double r;
+    if (x == x && 0.0 < x && !isinf(x)) {
+        _CalcErr = 0;
+        r = log(x);
+        if (r != r || isinf(r)) {
+            _CalcErr = -3;
+            return 0.0;
+        }
+        return r;
+    }
+    _CalcErr = -8;
+    return 0.0;
+}
+
+double CalcAtanh(double x)
+{
+    double r;
+    if (x <= -1.0 || 1.0 <= x || x != x || isinf(x)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    r = atanh(x);
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+double CalcAcosh(double x)
+{
+    double r;
+    if (x < 1.0 || x != x || isinf(x)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    r = acosh(x);
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+double CalcAsinh(double x)
+{
+    double r;
+    if (x != x || isinf(x)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    r = asinh(x);
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+double CalcTanh(double x)
+{
+    double r;
+    if (x != x || isinf(x)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    r = tanh(x);
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+double CalcCosh(double x)
+{
+    double r;
+    if (x != x || isinf(x)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    r = cosh(x);
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+double CalcSinh(double x)
+{
+    double r;
+    if (x != x || isinf(x)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    r = sinh(x);
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+double CalcAtan(double x)
+{
+    double r;
+    if (x != x || isinf(x)) {
+        _CalcErr = -8;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    r = atan(x);
+    CalcAngle(&r, 1);
+    if (r == r && !isinf(r))
+        return r;
+    _CalcErr = -3;
+    return 0.0;
+}
+
+double CalcAcos(double x)
+{
+    double r;
+    if (x < -1.0 || 1.0 < x) {
+        _CalcErr = -8;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    r = acos(x);
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    CalcAngle(&r, 1);
+    if (r == r && !isinf(r))
+        return r;
+    _CalcErr = -3;
+    return 0.0;
+}
+
+double CalcAsin(double x)
+{
+    double r;
+    if (x < -1.0 || 1.0 < x) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    _CalcErr = 0;
+    r = asin(x);
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    CalcAngle(&r, 1);
+    if (r == r && !isinf(r))
+        return r;
+    _CalcErr = -3;
+    return 0.0;
+}
+
+/* RE: the decompile lost the modf results that drive the pole checks; the pole checks
+ * are kept as in the decompile (distance to pi/2 and to multiples of pi, 1e-14). */
+double CalcTan(double x)
+{
+    double r = 0.0, ip, frac;
+    if (!CalcParamOk(x, 0.0)) {
+        _CalcErr = -8;
+        return r;
+    }
+    _CalcErr = 0;
+    CalcAngle(&x, 0);
+    frac = modf(fabs(x - 1.5707963267948966) / 3.141592653589793, &ip);
+    if (frac < 1e-14) {
+        _CalcErr = -3;
+        return r;
+    }
+    frac = modf(fabs(x) / 3.141592653589793, &ip);
+    if (frac < 1e-14)
+        return 0.0;
+    r = tan(x);
+    if (r == r && !isinf(r))
+        return r;
+    _CalcErr = -3;
+    return 0.0;
+}
+
+double CalcCos(double x)
+{
+    double r = 0.0, ip;
+    if (!CalcParamOk(x, 0.0)) {
+        _CalcErr = -8;
+        return r;
+    }
+    _CalcErr = 0;
+    CalcAngle(&x, 0);
+    modf(fabs(x - 1.5707963267948966) / 3.141592653589793, &ip);
+    r = cos(x);
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+double CalcSin(double x)
+{
+    double r = 0.0, ip;
+    if (!CalcParamOk(x, 0.0)) {
+        _CalcErr = -8;
+        return r;
+    }
+    _CalcErr = 0;
+    CalcAngle(&x, 0);
+    modf(fabs(x) / 3.141592653589793, &ip);
+    r = sin(x);
+    if (r != r || isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+double CalcSqrt(double x)
+{
+    if (!CalcParamOk(x, 0.0)) {
+        _CalcErr = -8;
+        return 0.0;
+    }
+    if (0.0 <= x) {
+        double r;
+        _CalcErr = 0;
+        r = sqrt(x);
+        if (r == r && !isinf(r))
+            return r;
+        _CalcErr = -3;
+        return 0.0;
+    }
+    _CalcErr = -3;
+    return 0.0;
+}
+
+/* ---- number formatting ------------------------------------------------- */
+
+/* RE: approximate. The digit extraction and the fixed/scientific choice follow the
+ * decompile; the engineering grouping and the 'E' exponent layout are not verified
+ * against the vendor. Not byte-identical; see the notes. */
+void CalcDouble2Str(double x, int u2, int u3, char *out)
+{
+    int n, m, cnt = 0, neg, sig, i, p = 0, ex;
+    double a, tol, half, ip, frac, t = 10.0;
+    char dig[32];
+    (void)u2;
+    (void)u3;
+
+    _CalcErr = 0;
+    if (x != x) {
+        strcpy(out, "NaN");
+        return;
+    }
+    if (isinf(x)) {
+        strcpy(out, "Inf");
+        return;
+    }
+    if (x == 0.0) {
+        out[0] = '0';
+        out[1] = '\0';
+        return;
+    }
+    a = fabs(x);
+    n = (int)floor(log10(a));
+    m = n < 0 ? -n : n;
+    while (m > 0) {
+        a = (n < 1) ? a * 10.0 : a / 10.0;
+        m--;
+    }
+    sig = (unsigned char)CalcSignif;
+    if (CalcDispMode == 1)
+        sig = sig + n + 1;
+    if ((unsigned int)(sig - 1) >= 14)
+        sig = 14;
+    tol = 10.0;
+    half = 5.0;
+    for (i = 0; i < sig; i++) {
+        half = half / 10.0;
+        tol = tol / 10.0;
+    }
+    a = a + half;
+    if (a < 10.0) {
+        neg = (n < 0);
+    } else {
+        a = a / 10.0;
+        n = n + 1;
+        neg = (n < 0);
+    }
+    frac = a;
+    if (sig > 0 && tol < a) {
+        double x0 = a;
+        do {
+            frac = modf(x0, &ip);
+            cnt++;
+            dig[cnt - 1] = (char)((int)ip + '0');
+            dig[cnt] = '\0';
+            if (cnt == sig)
+                break;
+            tol = tol * t;
+            x0 = frac * t;
+        } while (tol < frac * t);
+    }
+    if (x < 0.0)
+        out[p++] = '-';
+    if (CalcDispMode == 2 || CalcDispMode == 3) {
+        ex = n;
+        if (CalcDispMode == 3) {
+            int r = ex % 3;
+            if (r < 0)
+                r += 3;
+            ex -= r;
+        }
+        out[p++] = dig[0];
+        if (cnt > 1) {
+            out[p++] = '.';
+            for (i = 1; i < cnt; i++)
+                out[p++] = dig[i];
+        }
+        out[p++] = 'E';
+        if (ex < 0) {
+            out[p++] = '-';
+            ex = -ex;
+        }
+        if (ex > 99) {
+            out[p++] = (char)(ex / 100) + '0';
+            ex = ex % 100;
+        }
+        out[p++] = (char)(ex / 10) + '0';
+        out[p++] = (char)(ex % 10) + '0';
+    } else {
+        int intd = (n >= 0) ? n + 1 : 1;
+        for (i = 0; i < intd; i++)
+            out[p++] = (i < cnt) ? dig[i] : '0';
+        if (cnt > intd) {
+            out[p++] = '.';
+            for (i = intd; i < cnt; i++)
+                out[p++] = dig[i];
+        }
+    }
+    out[p] = '\0';
+    (void)neg;
+    (void)CalcSepFlag;
+}
+
+/* RE: approximate. The vendor scans the string through a character-class jump table
+ * (CalcStr2Double, 852 bytes); this version uses strtod and the same error codes. */
+double CalcStr2Double(const char *s)
+{
+    double r;
+    _CalcErr = 0;
+    if (*s == '\0') {
+        _CalcErr = -7;
+        return 0.0;
+    }
+    r = strtod(s, NULL);
+    if (isinf(r)) {
+        _CalcErr = -3;
+        return 0.0;
+    }
+    return r;
+}
+
+/* ---- string tokens ----------------------------------------------------- */
+
+/* SciConverSort: copies the expression into out, replacing the GBK pi (0xa6 0xd0) by
+ * its digits and "e" (not before x or g) by the digits of e. The decompile shows the
+ * replacement strings at .rodata 0x7724 and 0x773c (22 characters each). */
+void SciConverSort(char *in, char *out)
+{
+    char *p = in, *o = out;
+    char c;
+    for (;;) {
+        char *q;
+        c = *p;
+        q = p;
+        for (;;) {
+            if (c == '\0') {
+                *o = '\0';
+                strcpy(in, out);
+                return;
+            }
+            p = q + 1;
+            if (!((unsigned char)(c + 0xbf) <= 5) && !((unsigned char)(c - 0x30) <= 9))
+                break;
+            while (1) {
+                c = *p;
+                if ((unsigned char)(c + 0xbf) <= 5 || (unsigned char)(c - 0x30) <= 9)
+                    p++;
+                else
+                    break;
+            }
+            *p = '\0';
+            strcpy(o, q);
+            o += strlen(o);
+            *p = c;
+            c = *p;
+            q = p;
+        }
+        if (c == (char)0xa6 && q[1] == (char)0xd0) {
+            p = q + 2;
+            memcpy(o, "3.14159265358979323846", 23);
+            o += 22;
+            c = *p;
+            continue;
+        }
+        if (c == 'e') {
+            p = q + 1;
+            if (*p != 'x' && *p != 'g') {
+                memcpy(o, "2.71828182845904523535", 23);
+                o += 22;
+                continue;
+            }
+        }
+        p = q + 1;
+        *o = c;
+        o++;
+    }
+}
+
+/* Operator names (RE: .rodata at 0x7750..0x7830; codes from calpost). */
+static const struct { const char *name; int code; } opnames[] = {
+    {"-", 4}, {"+", 3}, {"(", 1}, {")", 2}, {"*", 5}, {"x", 5}, {"/", 6},
+    {"acos", 7}, {"cos", 9}, {"asin", 11}, {"sin", 13}, {"atan", 15}, {"tan", 17},
+    {"exp", 20}, {"abs", 21}, {"mod", 22}, {"ceil", 27}, {"floor", 28},
+    {"ln", 30}, {"log", 31}, {"sqrt", 32}, {"inv", 33}, {"^", 34}, {"neg", 35},
+    {"!", 29}, {"\xa1\xcc", 36}, {"int", 37}, {"or", 23}, {"and", 24}, {"xor", 25},
+    {"not", 38}, {"lsh", 26}, {"deg", 19}, {"%", 39}, {NULL, 0}
+};
+
+
+/* Reads one token at s; *consumed is advanced by its length. Returns the token code
+ * (0 when no name matches before the end of the text). RE: the vendor checks the
+ * 5-letter names, then the 4-letter names, then the shortest exact name. */
+int strtoop(const char *s, const char **consumed)
+{
+    size_t len = strlen(s);
+    int i;
+    char buf[100];
+    if (len >= 5) {
+        if (!strncmp(s, "acosh", 5)) { *consumed += 5; return 8; }
+        if (!strncmp(s, "asinh", 5)) { *consumed += 5; return 12; }
+        if (!strncmp(s, "atanh", 5)) { *consumed += 5; return 16; }
+        if (!strncmp(s, "round", 5)) { *consumed += 5; return 40; }
+    }
+    if (len >= 4) {
+        if (!strncmp(s, "cosh", 4)) { *consumed += 4; return 10; }
+        if (!strncmp(s, "sinh", 4)) { *consumed += 4; return 14; }
+        if (!strncmp(s, "tanh", 4)) { *consumed += 4; return 18; }
+    }
+    /* Shortest name that is a prefix of s (the vendor grows the token one character at
+     * a time and compares it with each name). RE: no match consumes the rest of the text
+     * and returns 0 (the vendor scans to the end as well, and pushes a zero value). */
+    (void)buf;
+    (void)i;
+    {
+        size_t best = 0, k;
+        int code = 0;
+        for (k = 0; opnames[k].name; k++) {
+            size_t l = strlen(opnames[k].name);
+            if (strncmp(s, opnames[k].name, l) == 0 && (best == 0 || l < best)) {
+                best = l;
+                code = opnames[k].code;
+            }
+        }
+        if (best) {
+            *consumed += (int)best;
+            return code;
+        }
+        *consumed += (int)len;
+        return 0;
+    }
+}
+
+/* Text to token list. RE: the vendor's layout of the list is the 2-word header with
+ * an initial '(' item (tag 1) and a final end item (tag 2). */
+CalcStack *strtoin(CalcStack *out, const char *text)
+{
+    CalcStack st;
+    CalcItem it;
+    const char *cur = text;
+    stackinit(&st);
+    if (!(*cur == '-' && cur[1] == '\0')) {
+        it.tag = 1; it.aux = 0; it.val = 0.0;
+        pushitem(&st, &it);
+        if (*cur == '-') {
+            it.val = strtod(cur, (char **)&cur);
+            it.tag = 0;
+            pushitem(&st, &it);
+        }
+        while (*cur != '\0') {
+            const char *tok;
+            int c;
+            while (*cur == ' ')
+                cur++;
+            tok = cur;
+            c = (unsigned char)*cur;
+            if (c == '-') {
+                int prev = (cur > text) ? (unsigned char)cur[-1] : 0;
+                if (!isdigit(prev) && prev != ')' && prev != '!') {
+                    it.val = strtod(tok, (char **)&cur);
+                    it.tag = 0;
+                    pushitem(&st, &it);
+                    continue;
+                }
+                it.tag = strtoop(tok, &cur);
+                it.val = 0.0;
+                pushitem(&st, &it);
+                continue;
+            }
+            if (isdigit(c) || c == '.') {
+                it.val = strtod(tok, (char **)&cur);
+                it.tag = 0;
+                pushitem(&st, &it);
+                continue;
+            }
+            it.tag = strtoop(tok, &cur);
+            it.val = 0.0;
+            pushitem(&st, &it);
+        }
+        it.tag = 2; it.aux = 0; it.val = 0.0;
+        pushitem(&st, &it);
+    }
+    *out = st;
+    return out;
+}
+
+/* Infix to postfix (shunting yard). RE: from the decompile; the right-associative
+ * '^' (34) is not popped against '^'. */
+CalcStack *intopost(CalcStack *out, CalcStack *in)
+{
+    CalcStack res, ops;
+    CalcNode *cur = HEAD(in)->next;
+    CalcItem top, it;
+    stackinit(&res);
+    stackinit(&ops);
+    for (; cur; cur = cur->next) {
+        signed char tag = (signed char)cur->tag;
+        it.tag = cur->tag;
+        it.aux = cur->aux;
+        it.val = cur->val;
+        if (tag == 2) {
+            pop((CalcStack *)&top, &ops);
+            while ((signed char)top.tag != 1) {
+                /* RE: vendor loops forever on an unmatched ')'; here it stops. */
+                if ((signed char)top.tag == -1)
+                    break;
+                pushitem(&res, &top);
+                pop((CalcStack *)&top, &ops);
+            }
+            continue;
+        } else if (tag != 1) {
+            if (tag == 0) {
+                pushitem(&res, &it);
+                continue;
+            }
+            pop((CalcStack *)&top, &ops);
+            if ((signed char)top.tag != -1) {
+                int ct = (signed char)cur->tag;
+                if (ct - (signed char)top.tag < 1 && (signed char)top.tag != 1) {
+                    while (!(ct == 0x22 && (signed char)top.tag == 0x22)) {
+                        pushitem(&res, &top);
+                        pop((CalcStack *)&top, &ops);
+                        if ((signed char)top.tag == -1)
+                            goto push_cur;
+                        ct = (signed char)cur->tag;
+                        if (0 < ct - (signed char)top.tag || (signed char)top.tag == 1)
+                            break;
+                    }
+                }
+                pushitem(&ops, &top);
+            }
+        }
+push_cur:
+        pushitem(&ops, &it);
+    }
+    stackdestroy(&ops);
+    *out = res;
+    return out;
+}
+
+/* Postfix evaluation. RE: from the decompile; the operands are popped top first, as
+ * the vendor does (CalcMinus and CalcDivide take the second-popped operand first).
+ * Stops at the first error. Returns the top of the result stack. */
+double calpost(CalcStack *s)
+{
+    CalcStack st;
+    CalcItem it, a, b, cur;
+    double res;
+    stackinit(&st);
+    _CalcErr = 0;
+    while (HEAD(s)->next != NULL) {
+        pop_front((CalcStack *)&it, s);
+        cur = it;
+        {
+            double v = cur.val;
+            signed char op = (signed char)cur.tag;
+            double r = 0.0;
+            int handled = 1;
+            switch (op) {
+            case 3:  pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st); r = CalcPlus(a.val, b.val); break;
+            case 4:  pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st); r = CalcMinus(b.val, a.val); break;
+            case 5:  pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st); r = CalcMultiply(a.val, b.val); break;
+            case 6:  pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st); r = CalcDivide(b.val, a.val); break;
+            case 7:  pop((CalcStack *)&a, &st); r = CalcAcos(a.val); break;
+            case 8:  pop((CalcStack *)&a, &st); r = CalcAcosh(a.val); break;
+            case 9:  pop((CalcStack *)&a, &st); r = CalcCos(a.val); break;
+            case 10: pop((CalcStack *)&a, &st); r = CalcCosh(a.val); break;
+            case 11: pop((CalcStack *)&a, &st); r = CalcAsin(a.val); break;
+            case 12: pop((CalcStack *)&a, &st); r = CalcAsinh(a.val); break;
+            case 13: pop((CalcStack *)&a, &st); r = CalcSin(a.val); break;
+            case 14: pop((CalcStack *)&a, &st); r = CalcSinh(a.val); break;
+            case 15: pop((CalcStack *)&a, &st); r = CalcAtan(a.val); break;
+            case 16: pop((CalcStack *)&a, &st); r = CalcAtanh(a.val); break;
+            case 17: pop((CalcStack *)&a, &st); r = CalcTan(a.val); break;
+            case 18: pop((CalcStack *)&a, &st); r = CalcTanh(a.val); break;
+            case 19: pop((CalcStack *)&a, &st); r = CalcDeg(a.val); break;
+            case 20: pop((CalcStack *)&a, &st); r = CalcExp(a.val); break;
+            case 21: pop((CalcStack *)&a, &st); r = fabs(a.val); break;
+            case 22: pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st); r = CalcMod(b.val, a.val); break;
+            case 23: pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st);
+                     r = (double)((int)floor(a.val) | (int)floor(b.val)); break;
+            case 24: pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st);
+                     r = (double)((int)floor(a.val) & (int)floor(b.val)); break;
+            case 25: pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st);
+                     r = (double)((int)floor(a.val) ^ (int)floor(b.val)); break;
+            case 26: pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st);
+                     r = (double)((int)floor(a.val) << ((int)floor(b.val) & 0x1f)); break;
+            case 27: pop((CalcStack *)&a, &st); r = ceil(a.val); break;
+            case 28: pop((CalcStack *)&a, &st); r = floor(a.val); break;
+            case 29: pop((CalcStack *)&a, &st); r = CalcFact(a.val, 0, 0); break;
+            case 30: pop((CalcStack *)&a, &st); r = CalcLog10(a.val) / CalcLog10(2.718281828459045); break;
+            case 31: pop((CalcStack *)&a, &st); r = CalcLog10(a.val); break;
+            case 32: pop((CalcStack *)&a, &st); r = CalcSqrt(a.val); break;
+            case 33: pop((CalcStack *)&a, &st); r = CalcInverse(a.val); break;
+            case 34: pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st); r = CalcExpY(b.val, a.val); break;
+            case 35: pop((CalcStack *)&a, &st); r = CalcNeg(a.val); break;
+            case 36: pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st); r = CalcExp1Y(a.val, b.val); break;
+            case 37: pop((CalcStack *)&a, &st); { double ip; modf(a.val, &ip); r = ip; } break;
+            case 38: pop((CalcStack *)&a, &st); r = (double)~(int)floor(a.val); break;
+            case 39: pop((CalcStack *)&a, &st); r = CalcDivide(a.val, 100.0); break;
+            case 40: pop((CalcStack *)&a, &st); r = CalcRound(a.val); break;
+            default:
+                handled = 0;
+                break;
+            }
+            if (handled) {
+                pushitem(&st, &(CalcItem){0, 0, r});
+            } else {
+                pushitem(&st, &(CalcItem){cur.tag, cur.aux, v});
+            }
+        }
+        if ((signed char)_CalcErr < 0)
+            break;
+    }
+    pop((CalcStack *)&it, &st);
+    res = it.val;
+    stackdestroy(&st);
+    return res;
+}
+
+double CalcParser(const char *s)
+{
+    CalcStack a, b;
+    double r;
+    strtoin(&a, s);
+    intopost(&b, &a);
+    r = calpost(&b);
+    stackdestroy(&a);
+    stackdestroy(&b);
+    return r;
+}
+
+double FormulationCalcParser(const char *s)
+{
+    CalcStack a, b;
+    double r;
+    char *in = (char *)s;
+    pCalDspBuf = malloc(0x400);
+    pCalBufTmp = malloc(0x400);
+    SciConverSort(in, pCalBufTmp);
+    strtoin(&a, s);
+    intopost(&b, &a);
+    r = calpost(&b);
+    stackdestroy(&a);
+    stackdestroy(&b);
+    free(pCalDspBuf);
+    free(pCalBufTmp);
+    return r;
+}
