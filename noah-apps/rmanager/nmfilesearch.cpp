@@ -87,6 +87,16 @@ void NMFileSearch::search( QString keyword )
 
     char line[0xff];
     memset( line, 0, 0xff );
+    // RE vendor 0x42a600 (decoded, fix pass round 4): the vendor ALSO zeroes a
+    // 102400-byte stack buffer (dynamic frame via subu sp,sp,0x111e0 at
+    // 0x42a640; memset at 0x42abd0) and strcat()s every fgets result into it
+    // (0x42acd8) -- the buffer is NEVER read, so the accumulation is dead and
+    // is not reproduced here.  The vendor re-runs codecForName("gbk") per line
+    // (0x42acec); the single call above is behaviour-identical (the codec is
+    // cached).  The skip set and its order ("/mnt/UsrDisk/", "/mnt/mmc/",
+    // "/mnt/UsrDisk", "/mnt/mmc"), m_found (byte +0xfc), m_pResult (+0xe0),
+    // insertItem, the per-line memset(line,0,0xff) and the unchecked popen
+    // (0x42ac44 -- ours returns instead of crashing on fgets(NULL)) all match.
     FILE * fp = popen( gbk->fromUnicode( cmd ).data(), "r" );
     if ( fp == 0 )
         return;                                       // RE: vendor does not check

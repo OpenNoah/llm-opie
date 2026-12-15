@@ -128,8 +128,13 @@ void NMFileView::setDir( const QString & dir )
         return;
     }
     m_dirHistory.append( m_currentDir );
+    // RE vendor 0x418290: append(m_currentDir) -- the value is loaded from
+    // 208(s7) at 0x418550 -- then generateDir(dir), which ends with the
+    // unconditional firstChild() selection; the vendor's setDir imports no
+    // firstChild/setCurrentItem, so the old redundant setCurrentItem call
+    // here was ours (it became a duplicate once generateDir selected
+    // firstChild() itself, fix pass round 3).
     generateDir( dir );
-    setCurrentItem( firstChild() );
 }
 
 void NMFileView::generateDir( const QString & dir )
@@ -260,7 +265,15 @@ void NMFileView::lastDir()
     if ( m_dirHistory.isEmpty() )
         return;
     QString dir = m_dirHistory.last();
-    m_dirHistory.remove( m_dirHistory.fromLast() );
+    // RE vendor 0x417cfc: the removal is QValueList's VALUE overload --
+    // remove( last() ) -- which deletes EVERY node equal to the last entry
+    // (the eq loop plus the dead ASSERT "it.node != node", qvaluelist.h:226,
+    // reached at 0x418088/0x4181f4), not just the last node.  The history
+    // can contain duplicates (A->B->A->B), so this is observable; the old
+    // remove(fromLast()) popped exactly one entry.  (QStringList IS
+    // QValueList<QString> in Qt 2.3.10 -- qstringlist.h:45 -- so the member
+    // type and layout already match the vendor's +0xd4.)
+    m_dirHistory.remove( m_dirHistory.last() );
     generateDir( dir );
 }
 

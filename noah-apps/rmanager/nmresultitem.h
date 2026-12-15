@@ -18,6 +18,7 @@ public:
     QString key( int column, bool ascending = TRUE ) const;
     QString getFilePath() { return fileInfo.filePath(); }
     bool    isDir() { return fileInfo.isDir(); }
+    bool    isExecutable() { return fileInfo.isExecutable(); }
     QString getFileType();
     QString sizeString( unsigned int size );
     int     launch();

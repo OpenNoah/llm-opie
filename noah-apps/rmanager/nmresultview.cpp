@@ -6,12 +6,23 @@
  * columns are added with addColumn(-1 = width mode).
  *
  * RE (approximate):
- *   - setDir, lastDir: the vendor's QStringList copy-on-write is reproduced with QStringList
- *     operations; the warning text for /dev is as in the vendor.
- *   - showFileMenu: the vendor's menu entries (texts decoded) are built with QPopupMenu; the
- *     exact conditions for each entry are approximated.
- *   - chPerm: only the "Are you sure?" confirmation is reproduced; the permission change
- *     itself is not (open item).
+ *   - setDir, lastDir: DECODED (fix pass round 4, vendor 0x42fb80/0x42f2b4) --
+ *     setDir appends m_currentDir after the /dev check and returns (no +0xc8
+ *     write, no navigation); lastDir value-removes the last history entry
+ *     (QValueList<QString>::remove(const T&), the ASSERT "it.node != node" at
+ *     qvaluelist.h:226). QStringList IS QValueList<QString> in Qt 2.3.10.
+ *   - showFileMenu: DECODED (fix pass round 4, vendor 0x42dfe0): no current
+ *     item -> no menu at all; files get Add to Documents + separator +
+ *     (Open in <app> [AppLnk icon] | Run [loadPixmap of the item's own text,
+ *     if executable]) + unconditional View as text [loadPixmap("txt")] +
+ *     separator; both kinds get the common tail Rename/Cut/Copy/Paste/Change
+ *     Permissions/Delete/separator/Select all/Deselect all, then popup at
+ *     QCursor::pos(). The rename/paste/selectAll/deselectAll slots do not
+ *     exist on the class -- their connects fail at run time in the vendor too.
+ *   - chPerm: DECODED (fix pass round 4, vendor 0x431a88): the vendor's extra
+ *     code is a dead list of the selected items' filePaths -- it is never
+ *     read, the warning answer is ignored and there is no permission change
+ *     anywhere; the confirmation below is behaviour-identical.
  *   - del: after a successful removal the vendor's end-of-deletion signal is assumed to be
  *     emitted (endDeleting is used by NMSearchResult to hide the tip).
  */
@@ -23,6 +34,8 @@
 #include <qpe/config.h>
 #include <qpe/qcopenvelope_qws.h>
 #include <qpe/applnk.h>
+#include <qpe/mimetype.h>
+#include <qpe/resource.h>
 #include <qpe/qpeapplication.h>
 #include <qpopupmenu.h>
 #include <qcursor.h>
@@ -161,27 +174,59 @@ void NMResultView::run()
 
 void NMResultView::showFileMenu()
 {
-    // RE: approximate. Entries with their vendor texts: Add to Documents, Open in / Run,
-    // View as text (txt files), Rename, Cut, Copy, Paste, Delete, Change Permissions,
-    // Select all, Deselect all.
-    QPopupMenu * menu = new QPopupMenu( this );
+    // RE vendor 0x42dfe0 (decoded, fix pass round 4): no current item -> NOTHING
+    // happens; 0x42e028 jumps straight to the epilogue (the old code built and
+    // popped a Select all/Deselect all menu, and the vendor creates the
+    // QPopupMenu only after the item check).
     QListViewItem * item = currentItem();
-    if ( item != 0 ) {
-        NMResultItem * ri = (NMResultItem *) item;
-        if ( !ri->isDir() ) {
-            QString ext = ri->getFileType().lower();
-            if ( ext.compare( QString( "txt" ) ) == 0 )
-                menu->insertItem( tr( "View as text" ), this, SLOT( viewAsText() ) );
-            menu->insertItem( tr( "Add to Documents" ), this, SLOT( addToDocuments() ) );
-            menu->insertItem( tr( "Run" ), this, SLOT( run() ) );
-        }
-        menu->insertItem( tr( "Cut" ), this, SLOT( cut() ) );
-        menu->insertItem( tr( "Copy" ), this, SLOT( copy() ) );
-        menu->insertItem( tr( "Delete" ), this, SLOT( del() ) );
-        menu->insertItem( tr( "Change Permissions" ), this, SLOT( chPerm() ) );
+    if ( !item )
+        return;
+    QPopupMenu * menu = new QPopupMenu( this );
+    NMResultItem * ri = (NMResultItem *) item;
+    if ( !ri->isDir() ) {
+        menu->insertItem( tr( "Add to Documents" ), this, SLOT( addToDocuments() ) );
+        menu->insertSeparator();
     }
+    // RE 0x42e09c/0x42e0f8: the MimeType and its application() are computed
+    // for BOTH paths -- the dir result is dead (0x42e124 discards it);
+    // reproduced as found. MimeType has no dtor in the class (qpe/mimetype.h).
+    MimeType mt( ri->getFilePath() );
+    const AppLnk * app = mt.application();
+    if ( !ri->isDir() ) {
+        if ( app ) {
+            // RE 0x42e168: the label copies AppLnk::mName (+0x4, after the
+            // vptr) -- the inlined name() accessor -- then latin1()s the
+            // COMBINED string and tr()s THAT runtime string (0x42e1b8/0x42e1d0).
+            menu->insertItem( QIconSet( app->pixmap() ),
+                              tr( ( QString( "Open in " ) + app->name() ).latin1() ),
+                              this, SLOT( run() ) );
+        } else if ( ri->isExecutable() ) {
+            // RE 0x42ee2c: the Run icon is loadPixmap of the item's OWN
+            // column-0 text -- reproduced as found (usually a null pixmap).
+            menu->insertItem( QIconSet( Resource::loadPixmap( ri->text( 0 ) ) ),
+                              tr( "Run" ), this, SLOT( run() ) );
+        }
+        // RE 0x42e2dc: "View as text" is UNCONDITIONAL for files -- the "txt"
+        // string at 0x444b10 is the PIXMAP name (loadPixmap), not an extension
+        // test; the old code gated the item on the file type.
+        menu->insertItem( QIconSet( Resource::loadPixmap( "txt" ) ),
+                          tr( "View as text" ), this, SLOT( viewAsText() ) );
+        menu->insertSeparator();
+    }
+    // Common tail (dirs jump here at 0x42e454; files fall through after the
+    // separator at 0x42e43c). The rename/paste/selectAll/deselectAll slots do
+    // not exist on NMResultView -- their connects fail at run time exactly as
+    // in the vendor (SLOT(a) expands to "1a...", qobjectdefs.h:106, matching
+    // the vendor's literal "1rename()" strings).
+    menu->insertItem( tr( "Rename" ), this, SLOT( rename() ) );
+    menu->insertItem( QIconSet( Resource::loadPixmap( "cut" ) ), tr( "Cut" ), this, SLOT( cut() ) );
+    menu->insertItem( QIconSet( Resource::loadPixmap( "copy" ) ), tr( "Copy" ), this, SLOT( copy() ) );
+    menu->insertItem( QIconSet( Resource::loadPixmap( "paste" ) ), tr( "Paste" ), this, SLOT( paste() ) );
+    menu->insertItem( tr( "Change Permissions" ), this, SLOT( chPerm() ) );
+    menu->insertItem( QIconSet( Resource::loadPixmap( "close" ) ), tr( "Delete" ), this, SLOT( del() ) );
+    menu->insertSeparator();
     menu->insertItem( tr( "Select all" ), this, SLOT( selectAll() ) );
-    menu->insertItem( tr( "Deselect all" ), this, SLOT( selectAll() ) );
+    menu->insertItem( tr( "Deselect all" ), this, SLOT( deselectAll() ) );
     menu->popup( QCursor::pos() );
 }
 
@@ -262,8 +307,13 @@ void NMResultView::del()
 
 void NMResultView::chPerm()
 {
-    // RE: approximate. The vendor asks "Are you sure?" with Yes/No under the title
-    // "Change permissions" and then changes the mode bits (not reproduced).
+    // RE vendor 0x431a88 (decoded, fix pass round 4): the vendor builds a list of
+    // the selected items' filePaths (sibling walk from firstChild testing the
+    // `selected` bitfield bit, 0x431b70-0x431b94) but NEVER reads it, asks
+    // exactly this question and ignores the answer -- there is no chmod,
+    // system or exec anywhere in the function (both warning branches fall
+    // into the QString cleanup). The old comment claiming the vendor "changes
+    // the mode bits" was wrong; this simplified form is behaviour-identical.
     QMessageBox::warning( this, tr( "Change permissions" ),
                           tr( "Are you sure?" ), tr( "Yes" ),
                           tr( "No" ), QString(), 0, -1 );
@@ -278,18 +328,16 @@ void NMResultView::parentDir()
 
 void NMResultView::lastDir()
 {
-    // RE: approximate. Pops the directory history and returns to the previous
-    // directory. Deviations kept (audit 2026-12-15, TRIAGE): the vendor's lastDir
-    // (0x42f2b4) only manipulates m_dirHistory (+0xcc) -- it never writes +0xc8 and
-    // never emits dirChanged (its list code carries QValueList iterator ASSERTs,
-    // qvaluelist.h, plus an operator== the audit left undecoded). Ours keeps the
-    // m_currentDir assignment for push/pop coherence; nothing observes it (no cd()
-    // callers, no dirChanged connects on this class).
+    // RE vendor 0x42f2b4 (fully decoded, fix pass round 4): the removal is the
+    // QValueList VALUE overload -- remove( last() ) -- the same shape as
+    // NMFileView::lastDir (eq loop + dead ASSERT "it.node != node",
+    // qvaluelist.h:226, at 0x42f620/0x42f780) MINUS the generateDir: no
+    // navigation, no +0xc8 write, no dirChanged.  The old code popped exactly
+    // one node via fromLast() and wrote m_currentDir back; the slots are not
+    // connected in either build (unobservable), but the vendor form is kept.
     if ( m_dirHistory.isEmpty() )
         return;
-    QString dir = m_dirHistory.last();
-    m_dirHistory.remove( m_dirHistory.fromLast() );
-    m_currentDir = dir;
+    m_dirHistory.remove( m_dirHistory.last() );
 }
 
 void NMResultView::setDir( const QString & dir )
@@ -301,11 +349,13 @@ void NMResultView::setDir( const QString & dir )
         QMessageBox::warning( this, caption, text, ok, QString(), QString(), 0, -1 );
         return;
     }
+    // RE vendor 0x42fb80 (fully decoded, fix pass round 4): append(m_currentDir)
+    // and RETURN.  The vendor never writes +0xc8 (the append value is loaded
+    // from 200(s8) at 0x42fe40; no store to it exists in the function, which
+    // ends at 0x42fe9c) and never navigates -- m_currentDir is invariant after
+    // construction.  The old code wrote m_currentDir = dir; the slots are not
+    // connected in either build (unobservable), but the vendor form is kept.
     m_dirHistory.append( m_currentDir );
-    // The vendor's setDir (0x42fb80) does not emit dirChanged (nothing on this class
-    // connects to it) and does not write +0xc8; the assignment is kept for push/pop
-    // coherence -- see the note in lastDir().
-    m_currentDir = dir;
 }
 
 #include "nmresultview.moc"
