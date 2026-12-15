@@ -87,6 +87,12 @@
 # include "tag.h"
 # include "rgain.h"
 
+/* RE: vendor wrapper interface (mp3wrap.c) and the command filter defined below. */
+# include "mp3wrap.h"
+extern unsigned int get_free_mem(void);
+extern int reclaim_mem(int);
+static enum mad_flow mp3_cmd_filter(void *data, struct mad_frame *frame);
+
 # define MPEG_BUFSZ	40000	/* 2.5 s at 128 kbps; 1 s at 320 kbps */
 # define FREQ_TOLERANCE	2	/* percent sampling frequency tolerance */
 
@@ -222,35 +228,10 @@ void player_finish(struct player *player)
 static
 int message(char const *format, ...)
 {
-  int len, newline, result;
-  va_list args;
-
-  len = strlen(format);
-  newline = (len > 0 && format[len - 1] == '\n');
-
-  if (on_same_line && newline && len > 1)
-    fputc('\n', stderr);
-
-  va_start(args, format);
-  result = vfprintf(stderr, format, args);
-  va_end(args);
-
-  if (on_same_line && !newline && result < on_same_line) {
-    unsigned int i;
-
-    i = on_same_line - result;
-    while (i--)
-      putc(' ', stderr);
-  }
-
-  on_same_line = newline ? 0 : result;
-
-  if (!newline) {
-    fputc('\r', stderr);
-    fflush(stderr);
-  }
-
-  return result;
+  /* RE: the NP1501 build prints no messages from madplay (playback runs on the wrapper's
+   * thread); the vendor body is a stub that returns 0. */
+  (void) format;
+  return 0;
 }
 
 /*
@@ -475,9 +456,17 @@ enum mad_flow decode_input_mmap(void *data, struct mad_stream *stream)
 static
 enum mad_flow decode_input_read(void *data, struct mad_stream *stream)
 {
+  /* RE: vendor rewrite of the upstream reader (vendor FUN_0001ded0). It reads from one of
+   * three sources chosen by mp3_mode: the file (read()), a byte range of the file XOR-decoded
+   * with mp3_range.key (MP3_MODE_FILE_RANGE), or the XOR-decoded memory image
+   * (MP3_MODE_BUFFER). The 40000-byte buffer is on the stack, as in the vendor build. */
   struct player *player = data;
   struct input *input = &player->input;
+  unsigned char buf[40008];
+  unsigned int pos;
   int len;
+  int n;
+  unsigned int i;
 
   if (input->eof)
     return MAD_FLOW_STOP;
@@ -488,11 +477,46 @@ enum mad_flow decode_input_read(void *data, struct mad_stream *stream)
   }
 
   do {
-    len = read(input->fd, input->data + input->length,
-	       MPEG_BUFSZ - input->length);
+    if (mp3_mode == MP3_MODE_FILE_RANGE) {
+      pos = lseek(input->fd, mp3_range.start + mp3_range.consumed, 0);
+      if ((unsigned int) (mp3_range.start + mp3_range.length) <
+	  (unsigned int) (pos - input->length) + 40000U)
+	n = (mp3_range.start + mp3_range.length) - pos;
+      else
+	n = 40000 - input->length;
+
+      len = read(input->fd, buf, n);
+      if (len < 1)
+	goto done;
+
+      for (i = 0; i < (unsigned int) len; i++)
+	input->data[input->length + i] = buf[i] ^ mp3_range.key;
+
+      mp3_range.consumed += len;
+      if ((unsigned int) (mp3_range.start + mp3_range.length) <= pos + len)
+	goto done;
+    }
+    else if (mp3_mode == MP3_MODE_BUFFER) {
+      if (mp3_membuf.len < (mp3_membuf.pos - input->length) + 40000U)
+	n = mp3_membuf.len - mp3_membuf.pos;
+      else
+	n = 40000 - input->length;
+
+      len = n;
+      if (len < 1)
+	goto done;
+
+      memcpy(input->data + input->length, mp3_membuf.data + mp3_membuf.pos, len);
+      mp3_membuf.pos += len;
+      goto done;
+    }
+    else {
+      len = read(input->fd, input->data + input->length, 40000 - input->length);
+    }
   }
   while (len == -1 && errno == EINTR);
 
+ done:
   if (len == -1) {
     error("input", ":read");
     return MAD_FLOW_BREAK;
@@ -500,10 +524,10 @@ enum mad_flow decode_input_read(void *data, struct mad_stream *stream)
   else if (len == 0) {
     input->eof = 1;
 
-    assert(MPEG_BUFSZ - input->length >= MAD_BUFFER_GUARD);
+    assert(40000 - input->length >= 8);
 
-    while (len < MAD_BUFFER_GUARD)
-      input->data[input->length + len++] = 0;
+    for (; len < MAD_BUFFER_GUARD; len++)
+      input->data[input->length + len] = 0;
   }
 
   mad_stream_buffer(stream, input->data, input->length += len);
@@ -1792,7 +1816,10 @@ int decode(struct player *player)
   struct mad_decoder decoder;
   int options, result;
 
-  if (fstat(player->input.fd, &stat) == -1) {
+  /* RE: vendor build. Buffer mode (mp3_mode 2) has no file descriptor, so the stat and
+   * the file mapping are skipped (the vendor then reads the stat buffer as it is). */
+  if (mp3_mode != MP3_MODE_BUFFER &&
+      fstat(player->input.fd, &stat) == -1) {
     error("decode", ":fstat");
     return -1;
   }
@@ -1802,10 +1829,11 @@ int decode(struct player *player)
 
   tag_init(&player->input.tag);
 
-  /* prepare input buffers */
+  /* prepare input buffers: plain files are mapped (mode 0 only) */
 
 # if defined(HAVE_MMAP)
-  if (S_ISREG(stat.st_mode) && stat.st_size > 0) {
+  if (mp3_mode == MP3_MODE_FILE_PLAIN &&
+      S_ISREG(stat.st_mode) && stat.st_size > 0) {
     player->input.length = stat.st_size;
 
     player->input.fdm = map_file(player->input.fd, player->input.length);
@@ -1817,7 +1845,7 @@ int decode(struct player *player)
 # endif
 
   if (player->input.data == 0) {
-    player->input.data = malloc(MPEG_BUFSZ);
+    player->input.data = malloc(40000);
     if (player->input.data == 0) {
       error("decode", _("not enough memory to allocate input buffer"));
       return -1;
@@ -1864,15 +1892,14 @@ int decode(struct player *player)
   mad_decoder_finish(&decoder);
 
 # if defined(HAVE_MMAP)
-  if (player->input.fdm) {
+  if (mp3_mode == MP3_MODE_FILE_PLAIN && player->input.fdm) {
     if (unmap_file(player->input.fdm, player->input.length) == -1) {
       error("decode", ":munmap");
       result = -1;
     }
 
     player->input.fdm = 0;
-
-    if (!player->input.eof)
+    if (player->input.eof == 0)
       player->input.data = 0;
   }
 # endif
@@ -1881,8 +1908,6 @@ int decode(struct player *player)
     free(player->input.data);
     player->input.data = 0;
   }
-
-  tag_finish(&player->input.tag);
 
   return result;
 }
@@ -1897,21 +1922,46 @@ int play_one(struct player *player)
   char const *file = player->playlist.entries[player->playlist.current];
   int result;
 
-  if (strcmp(file, "-") == 0) {
-    if (isatty(STDIN_FILENO)) {
-      error(0, "%s: %s", _("stdin"), _("is a tty"));
-      return -1;
-    }
+  /* RE: vendor build. In buffer mode (mp3_mode 2) there is no input file: the open,
+   * the stdin check and the memory reclaim below are skipped. */
+  if (mp3_mode != MP3_MODE_BUFFER) {
+    if (strcmp(file, "-") == 0) {
+      if (isatty(STDIN_FILENO)) {
+	error(0, "%s: %s", _("stdin"), _("is a tty"));
+	return -1;
+      }
 
-    player->input.path = _("stdin");
-    player->input.fd   = STDIN_FILENO;
-  }
-  else {
-    player->input.path = file;
-    player->input.fd   = open(file, O_RDONLY | O_BINARY);
-    if (player->input.fd == -1) {
-      error(0, ":", file);
-      return -1;
+      player->input.path = _("stdin");
+      player->input.fd   = STDIN_FILENO;
+    }
+    else {
+      int iVar1, iVar2;
+      long local_18;
+      FILE *fp;
+
+      player->input.path = file;
+      player->input.fd   = open(file, O_RDONLY | O_BINARY);
+      if (player->input.fd == -1) {
+	error(0, ":", file);
+	return -1;
+      }
+
+      /* RE: vendor addition. Before decoding a file, size it and reclaim memory when the
+       * free memory (MB, from get_free_mem) is below the file size plus 2 MB. */
+      iVar2 = get_free_mem();
+      fp = fopen(file, "r");
+      fseek(fp, 0, SEEK_END);
+      local_18 = ftell(fp);
+      if (local_18 < 0)
+	local_18 = local_18 + 0x3ff;
+      iVar1 = local_18 >> 10;
+      fclose(fp);
+      if (iVar2 < iVar1 + 0x800) {
+	if (iVar1 < 0x3c01)
+	  reclaim_mem(iVar1 + 0x800);
+	else
+	  reclaim_mem(0x4400);
+      }
     }
   }
 
@@ -1929,8 +1979,9 @@ int play_one(struct player *player)
 
   player->output.replay_gain &= ~PLAYER_RGAIN_SET;
 
-  /* try reading ID3 tag information now (else read later from stream) */
-  {
+  /* try reading ID3 tag information now (else read later from stream).
+   * RE: vendor: only for plain files (mp3_mode 0). */
+  if (mp3_mode == MP3_MODE_FILE_PLAIN) {
     int fd;
     struct id3_file *file;
 
@@ -1988,7 +2039,8 @@ int play_one(struct player *player)
 	    _("clipped sample") : _("clipped samples"));
   }
 
-  if (player->input.fd != STDIN_FILENO &&
+  if (mp3_mode != MP3_MODE_BUFFER &&
+      player->input.fd != STDIN_FILENO &&
       close(player->input.fd) == -1 && result == 0) {
     error(0, ":", player->input.path);
     result = -1;
@@ -2392,18 +2444,6 @@ int addfilter(struct player *player, filter_func_t *func, void *data)
 static
 int setup_filters(struct player *player)
 {
-  /* filters must be added in reverse order */
-
-# if defined(EXPERIMENTAL)
-  if ((player->options & PLAYER_OPTION_EXTERNALMIX) &&
-      addfilter(player, mixer_filter, stdout) == -1)
-    return -1;
-
-  if ((player->options & PLAYER_OPTION_EXPERIMENTAL) &&
-      addfilter(player, experimental_filter, 0) == -1)
-    return -1;
-# endif
-
   if ((player->options & PLAYER_OPTION_FADEIN) &&
       addfilter(player, fadein_filter, player) == -1)
     return -1;
@@ -2414,13 +2454,97 @@ int setup_filters(struct player *player)
       addfilter(player, mono_filter, player) == -1)
     return -1;
 
-# if defined(USE_TTY)
-  if ((player->options & PLAYER_OPTION_TTYCONTROL) &&
-      addfilter(player, tty_filter, player) == -1)
-    return -1;
-# endif
+  /* RE: the NP1501 build always installs the wrapper's command filter (upstream adds
+   * tty_filter only when PLAYER_OPTION_TTYCONTROL is set, and the vendor clears that flag
+   * in player_run()). The result is not checked, as in the vendor. */
+  addfilter(player, mp3_cmd_filter, player);
 
   return 0;
+}
+
+/*
+ * RE: the vendor's control filter (vendor 0x164d8). It replaces upstream tty_filter(): the
+ * key source is the wrapper's command byte (mp3_cmd) instead of the terminal. Cases kept:
+ * stop ('s'), pause ('p'), forward ('f', '>', ^N), back ('b', '<', ^P), quit ('q', 'Q', ^C)
+ * and seek ('r'). The info, time and gain keys are not handled.
+ */
+static
+enum mad_flow mp3_cmd_filter(void *data, struct mad_frame *frame)
+{
+  struct player *player = data;
+  enum mad_flow flow = MAD_FLOW_CONTINUE;
+  int stopped = 0;
+  signed char command;
+
+  /* readkey(0): take the pending command, if any, without waiting */
+  command = mp3_cmd;
+  mp3_cmd = 0;
+
+ again:
+  switch (command) {
+  case 's':
+    stopped = 1;
+
+    player->control = PLAYER_CONTROL_REPLAY;
+    flow = MAD_FLOW_STOP;
+
+    /* fall through */
+
+  case 'p':
+    stop_audio(player, stopped);
+    message(" --%s--", stopped ? _("Stopped") : _("Paused"));
+
+    /* readkey(1): wait for the next command (the wrapper's pause/continue or stop) */
+    while (mp3_cmd == 0)
+      usleep(1000);
+    command = mp3_cmd;
+    mp3_cmd = 0;
+
+    if (command != 'p')
+      goto again;
+
+    break;
+
+  case 'f':
+  case '>':
+  case KEY_CTRL('n'):
+    player->control = PLAYER_CONTROL_NEXT;
+    goto stop;
+
+  case 'b':
+  case '<':
+  case KEY_CTRL('p'):
+    {
+      mad_timer_t threshold;
+
+      mad_timer_set(&threshold, 4, 0, 0);
+
+      player->control =
+	(stopped ||
+	 mad_timer_compare(player->stats.play_timer, threshold) < 0) ?
+	PLAYER_CONTROL_PREVIOUS : PLAYER_CONTROL_REPLAY;
+    }
+    goto stop;
+
+  case 'q':
+  case 'Q':
+  case KEY_CTRL('c'):
+    player->control = PLAYER_CONTROL_STOP;
+    goto stop;
+
+  case 'r':
+    player->control = PLAYER_CONTROL_REPLAY;
+    goto stop;
+
+  default:
+    break;
+  }
+
+  return flow;
+
+ stop:
+  stop_audio(player, 0);
+  return MAD_FLOW_STOP;
 }
 
 # if defined(USE_TTY) && !defined(_WIN32)
@@ -2706,11 +2830,11 @@ int player_run(struct player *player, int argc, char const *argv[])
 
   /* set up terminal settings */
 
-# if defined(USE_TTY) && !defined(_WIN32)
-  if ((player->options & PLAYER_OPTION_TTYCONTROL) &&
-      setup_tty() == -1)
+  /* RE: the NP1501 build does not call setup_tty(); the upstream test
+   * "(options & TTYCONTROL) && setup_tty() == -1" is reduced to clearing the flag
+   * (the vendor's player_run tests the flag and clears it, nothing else). */
+  if (player->options & PLAYER_OPTION_TTYCONTROL)
     player->options &= ~PLAYER_OPTION_TTYCONTROL;
-# endif
 
   /* initialize ancillary data output file */
 

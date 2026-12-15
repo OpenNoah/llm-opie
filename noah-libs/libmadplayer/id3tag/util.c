@@ -26,7 +26,7 @@
 # include "global.h"
 
 # include <stdlib.h>
-# include <zlib.h>
+/* RE: vendor build: no zlib (see id3_util_compress/decompress below). */
 
 # include "id3tag.h"
 # include "util.h"
@@ -96,26 +96,23 @@ id3_length_t id3_util_deunsynchronise(id3_byte_t *data, id3_length_t length)
 id3_byte_t *id3_util_compress(id3_byte_t const *data, id3_length_t length,
 			      id3_length_t *newlength)
 {
+  /* RE: the NP1501 build has no zlib. The vendor's id3_util_compress() keeps the upstream
+   * size computation and buffer allocation but performs no deflate step (the buffer is
+   * allocated and re-sized, and the input is not copied). */
   id3_byte_t *compressed;
+
+  (void) data;
+  (void) length;
 
   *newlength  = length + 12;
   *newlength += *newlength / 1000;
 
   compressed = malloc(*newlength);
   if (compressed) {
-    if (compress2(compressed, newlength, data, length,
-		  Z_BEST_COMPRESSION) != Z_OK ||
-	*newlength >= length) {
-      free(compressed);
-      compressed = 0;
-    }
-    else {
-      id3_byte_t *resized;
+    id3_byte_t *resized = realloc(compressed, *newlength ? *newlength : 1);
 
-      resized = realloc(compressed, *newlength ? *newlength : 1);
-      if (resized)
-	compressed = resized;
-    }
+    if (resized)
+      compressed = resized;
   }
 
   return compressed;
@@ -128,20 +125,10 @@ id3_byte_t *id3_util_compress(id3_byte_t const *data, id3_length_t length,
 id3_byte_t *id3_util_decompress(id3_byte_t const *data, id3_length_t length,
 				id3_length_t newlength)
 {
-  id3_byte_t *decompressed;
+  /* RE: vendor stub (see id3_util_compress): returns a newlength-byte buffer, uncompressed
+   * data is not produced. */
+  (void) data;
+  (void) length;
 
-  decompressed = malloc(newlength ? newlength : 1);
-  if (decompressed) {
-    id3_length_t size;
-
-    size = newlength;
-
-    if (uncompress(decompressed, &size, data, length) != Z_OK ||
-	size != newlength) {
-      free(decompressed);
-      decompressed = 0;
-    }
-  }
-
-  return decompressed;
+  return malloc(newlength ? newlength : 1);
 }

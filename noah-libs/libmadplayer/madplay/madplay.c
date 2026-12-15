@@ -54,6 +54,11 @@
 # include "version.h"
 # include "audio.h"
 # include "player.h"
+# include <semaphore.h>
+
+/* RE: wrapper hand-off globals (defined in mp3wrap.c, exported by the vendor library). */
+extern struct player *mp3_decoder_player;
+extern sem_t *mp3_decoder_threadSem;
 
 # define FADE_DEFAULT	"0:05"
 
@@ -739,6 +744,10 @@ int main(int argc, char *argv[])
   struct player player;
   int result = 0;
 
+  /* RE: the vendor build resets getopt on every entry (madplayer() is called once per
+   * playback from the wrapper thread). Upstream main() does not. */
+  optind = 1;
+
   argv0 = argv[0];
 
   /* ensure binary standard I/O */
@@ -768,10 +777,16 @@ int main(int argc, char *argv[])
 
   get_options(argc, argv, &player);
 
+  /* RE: vendor wrapper hand-off. The NP1501 build publishes the player to the wrapper
+   * (mp3wrap.c) and releases the thread waiting in playmp3()/PlayMP3_File() right after
+   * option parsing. */
+  mp3_decoder_player = &player;
+  sem_post(mp3_decoder_threadSem);
+
   /* main processing */
 
-  if (player.verbosity >= 0)
-    ver_banner(stderr);
+  /* RE: the vendor build does not print the version banner (upstream: if (verbosity >= 0)
+   * ver_banner(stderr)). */
 
   if (player.options & PLAYER_OPTION_CROSSFADE) {
     if (!(player.options & PLAYER_OPTION_GAP))

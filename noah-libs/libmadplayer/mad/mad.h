@@ -24,7 +24,9 @@
 extern "C" {
 # endif
 
-# define FPM_INTEL
+# define FPM_MIPS
+/* RE: the upstream tarball ships mad.h generated with FPM_INTEL; configure regenerates
+   this line from the FPM setting (mipsel host: FPM_MIPS), which is the vendor's build. */
 
 
 
