@@ -663,7 +663,10 @@ bool AppLauncher::execute(const QString &c, const QString &docParam, bool noRais
 	env << slist;
 	runningApps[qlPid] = QString(args[0]);
 	emit launched(qlPid, QString(args[0]));
-	QCopEnvelope e("QPE/System", "busy()");
+	// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
+	// application name (args[0]), not the unnamed busy().
+	QCopEnvelope e("QPE/System", "busy(QString)");
+	e << QString( args[0] );
 	qlPid = 0;
 	qlReady = FALSE;
 	QTimer::singleShot( getuid() == 0 ? 800 : 1500, this, SLOT(createQuickLauncher()) );
@@ -681,7 +684,10 @@ bool AppLauncher::execute(const QString &c, const QString &docParam, bool noRais
 
 	runningApps[pid] = QString(args[0]);
 	emit launched(pid, QString(args[0]));
-	QCopEnvelope e("QPE/System", "busy()");
+	// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
+	// application name (args[0]), not the unnamed busy().
+	QCopEnvelope e("QPE/System", "busy(QString)");
+	e << QString( args[0] );
     }
 #else
     QProcess *proc = new QProcess(this);
@@ -698,7 +704,10 @@ bool AppLauncher::execute(const QString &c, const QString &docParam, bool noRais
 		runningApps[pid] = QString(args[0]);
 		runningAppsProc.append(proc);
 		emit launched(pid, QString(args[0]));
-		QCopEnvelope e("QPE/System", "busy()");
+		// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
+	// application name (args[0]), not the unnamed busy().
+	QCopEnvelope e("QPE/System", "busy(QString)");
+	e << QString( args[0] );
 	    }else{
         odebug << "Unable to read process inforation #1 for " << args[0] << "" << oendl;
 	    }
@@ -808,7 +817,10 @@ bool AppLauncher::xxExecute(const QString &c, const QString &docParam, bool noRa
 	env << slist;
 	runningApps[qlPid] = QString(args[0]);
 	emit launched(qlPid, QString(args[0]));
-	QCopEnvelope e("QPE/System", "busy()");
+	// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
+	// application name (args[0]), not the unnamed busy().
+	QCopEnvelope e("QPE/System", "busy(QString)");
+	e << QString( args[0] );
 	qlPid = 0;
 	qlReady = FALSE;
 	QTimer::singleShot( getuid() == 0 ? 800 : 1500, this, SLOT(createQuickLauncher()) );
@@ -826,7 +838,10 @@ bool AppLauncher::xxExecute(const QString &c, const QString &docParam, bool noRa
 
 	runningApps[pid] = QString(args[0]);
 	emit launched(pid, QString(args[0]));
-	QCopEnvelope e("QPE/System", "busy()");
+	// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
+	// application name (args[0]), not the unnamed busy().
+	QCopEnvelope e("QPE/System", "busy(QString)");
+	e << QString( args[0] );
     }
 #else
     QProcess *proc = new QProcess(this);
@@ -843,7 +858,10 @@ bool AppLauncher::xxExecute(const QString &c, const QString &docParam, bool noRa
 		runningApps[pid] = QString(args[0]);
 		runningAppsProc.append(proc);
 		emit launched(pid, QString(args[0]));
-		QCopEnvelope e("QPE/System", "busy()");
+		// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
+	// application name (args[0]), not the unnamed busy().
+	QCopEnvelope e("QPE/System", "busy(QString)");
+	e << QString( args[0] );
 	    }else{
         odebug << "Unable to read process inforation #1 for " << args[0] << "" << oendl;
 	    }
@@ -952,7 +970,10 @@ bool AppLauncher::exappExecute(const QString &c, const QString &docParam, bool n
 	env << slist;
 	runningApps[qlPid] = QString(args[0]);
 	emit launched(qlPid, QString(args[0]));
-	QCopEnvelope e("QPE/System", "busy()");
+	// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
+	// application name (args[0]), not the unnamed busy().
+	QCopEnvelope e("QPE/System", "busy(QString)");
+	e << QString( args[0] );
 	qlPid = 0;
 	qlReady = FALSE;
 	QTimer::singleShot( getuid() == 0 ? 800 : 1500, this, SLOT(createQuickLauncher()) );
@@ -970,7 +991,10 @@ bool AppLauncher::exappExecute(const QString &c, const QString &docParam, bool n
 
 	runningApps[pid] = QString(args[0]);
 	emit launched(pid, QString(args[0]));
-	QCopEnvelope e("QPE/System", "busy()");
+	// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
+	// application name (args[0]), not the unnamed busy().
+	QCopEnvelope e("QPE/System", "busy(QString)");
+	e << QString( args[0] );
     }
 #else
     QProcess *proc = new QProcess(this);
@@ -987,7 +1011,10 @@ bool AppLauncher::exappExecute(const QString &c, const QString &docParam, bool n
 		runningApps[pid] = QString(args[0]);
 		runningAppsProc.append(proc);
 		emit launched(pid, QString(args[0]));
-		QCopEnvelope e("QPE/System", "busy()");
+		// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
+	// application name (args[0]), not the unnamed busy().
+	QCopEnvelope e("QPE/System", "busy(QString)");
+	e << QString( args[0] );
 	    }else{
         odebug << "Unable to read process inforation #1 for " << args[0] << "" << oendl;
 	    }

@@ -505,7 +505,10 @@ void Launcher::procTaskChanged( const AppLnk &app, int state )
         }
     }
 
-    m_desktop->setTask( app, state );    // vendor vtable[103] (unguarded)
+    // np1000 vendor (audit 2026-12-15, procTaskChanged @0x444a38): the vendor guards
+    // this call on m_desktop (0xa4) != NULL; vtable[103] = setTask.
+    if ( m_desktop )
+        m_desktop->setTask( app, state );
 }
 
 void Launcher::procStatusIconClicked( int type, int value )
