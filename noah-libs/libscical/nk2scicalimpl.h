@@ -35,10 +35,10 @@ public:
      * separate D2). The implicit one destroys grp[7], opList and the base, as
      * the vendor's does (audit 2026-12-15). */
 
+    // RE 2026-12-15 (fix pass round 2d): vendor meta-object slot order (0x56a94,
+    // 1048 B) -- deal* first, then scical_display_pCalDspBuf/calculator_equ_process_program.
 public slots:
     void scicalImplInit();
-    void scical_display_pCalDspBuf();
-    void calculator_equ_process_program();
     void dealDigitBtnGrp( int );
     void dealmemoryBtnGrp( int );
     void dealCommandBtnGrp( int );
@@ -46,6 +46,8 @@ public slots:
     void dealOneFuncBtnGrp( int );
     void dealTwoFuncBtnGrp( int );
     void dealConvBtnGrp( int );
+    void scical_display_pCalDspBuf();
+    void calculator_equ_process_program();
 
 signals:
     void scicalInit();

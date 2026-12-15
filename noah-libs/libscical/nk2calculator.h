@@ -23,7 +23,12 @@ public:
     NK2Calculator( QWidget *parent, const char *name, WFlags f, bool hasTaskBar );
     ~NK2Calculator();
 
+    // RE 2026-12-15 (fix pass round 2d): the vendor meta-object (0x55e24, 520 B)
+    // declares these four as slots, in this order, all Public -- the two page-switch
+    // methods were plain (protected) methods here; the vendor has them as slots.
 public slots:
+    void NK2CalculatorToSimpleCal();
+    void NK2CalculatorToSciCal();
     void pressQuitWindow();
     void deleteAP();
 
@@ -40,8 +45,6 @@ public:
 
 protected:
     void hideTaskBarProgram();
-    void NK2CalculatorToSciCal();
-    void NK2CalculatorToSimpleCal();
 
 private:
     NK2ScicalImpl *pSciPage;        // +0xcc

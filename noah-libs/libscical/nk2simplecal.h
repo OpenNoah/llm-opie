@@ -28,15 +28,18 @@ public:
     NK2SimpleCal( QWidget *parent, const char *name, WFlags f, bool hasTaskBar );
     ~NK2SimpleCal();
 
+    // RE 2026-12-15 (fix pass round 2d): vendor meta-object order (0x57f58, 664 B):
+    // slots speakerBtnProcess/createAllPushButton, signals CalToScicalSignal/
+    // calcSpeakerChange/signalLineEditkeyPressEvent/singalCreatePushButton.
 public slots:
-    void createAllPushButton();
     void speakerBtnProcess();
+    void createAllPushButton();
 
 signals:
-    void singalCreatePushButton();
-    void calcSpeakerChange( int );
     void CalToScicalSignal();
+    void calcSpeakerChange( int );
     void signalLineEditkeyPressEvent( QKeyEvent * );
+    void singalCreatePushButton();
 
 protected:
     int iSpeakerOn;             // +0xc8

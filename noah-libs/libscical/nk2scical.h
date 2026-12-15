@@ -42,12 +42,19 @@ public:
     NK2Scical( QWidget *parent, const char *name, WFlags f, bool hasTaskBar );
     ~NK2Scical();
 
+    // RE 2026-12-15 (fix pass round 2d): vendor meta-object (0x56314, 1320 B) declares
+    // the twelve slots in THIS order (all Public) and the three signals as
+    // CalToSimpleCalSignal / ScicalImpl_scical_display_pCalDspBuf / singalCreatePushButton.
+    // jinzhiPopupMenu/anglePopupMenu were plain methods here; the vendor has them as
+    // slots (they are the menu-popup entry points).
 public slots:
     void createAllPushButton();
-    void decimalScical();
-    void hexScical();
+    void jinzhiPopupMenu();
+    void anglePopupMenu();
     void binaryScical();
     void octavoScical();
+    void decimalScical();
+    void hexScical();
     void degreeScical();
     void radianScical();
     void gradScical();
@@ -55,9 +62,9 @@ public slots:
     void setMenuJiaoDuItemChecked( int );
 
 signals:
-    void singalCreatePushButton();
     void CalToSimpleCalSignal();
     void ScicalImpl_scical_display_pCalDspBuf();
+    void singalCreatePushButton();
 
 public:
     void hexOctEnableBtn();
@@ -68,8 +75,6 @@ public:
     void decHexDisableBtn();
     void displayJinziIcon();
     void displayDegreeIcon();
-    void jinzhiPopupMenu();
-    void anglePopupMenu();
     void setjinzhiPopMenuItemno();
     void setDegreePopMenuItemno();
     void setDecButtonPicDisplay();

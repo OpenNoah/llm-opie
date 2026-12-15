@@ -45,20 +45,34 @@ public:
     NK2SimpleCalImpl( QWidget *parent, const char *name, WFlags f, bool hasTaskBar );
     ~NK2SimpleCalImpl();
 
+    // RE 2026-12-15 (fix pass round 2d): the vendor's meta-object (staticMetaObject
+    // 0x585f4, 1048 B) declares these TEN as slots, in this order, all Public:
+    // dealDigitBtnGrp/dealmemoryBtnGrp/dealCommandBtnGrp/dealStdBtnGrp/dealFuncBtnGrp/
+    // saveCalcSpeakerSet/setSoundEnable/calcStopMp3/simplecalImplInit/keyPressEvent.
+    // The deal*/save slots are the targets of the grp1..grp5 and calcSpeakerChange
+    // connects below -- WITHOUT them in the meta-object, QObject::connect's slot
+    // lookup (qobject.cpp: rmeta->slot(member,TRUE) -> return FALSE when absent)
+    // fails at runtime and the simple-calculator buttons do nothing.  The old header
+    // had only simplecalImplInit() here; the rest were plain methods.  keyPressEvent
+    // is public in the vendor's meta (access array all 2 = Public).
 public slots:
+    void dealDigitBtnGrp( int );
+    void dealmemoryBtnGrp( int );
+    void dealCommandBtnGrp( int );
+    void dealStdBtnGrp( int );
+    void dealFuncBtnGrp( int );
+    void saveCalcSpeakerSet();
+    void setSoundEnable();
+    void calcStopMp3();
     void simplecalImplInit();
+    void keyPressEvent( QKeyEvent * );
 
 signals:
     void simplecalInit();
 
-protected:
-    void keyPressEvent( QKeyEvent * );
-
 public:
-    void setSoundEnable();
     void initCalcParam();
     void labelOprDisplay( QString );
-    void calcStopMp3();
     int getCalcGetLastError( double );
     double execCalcTwice( Operation );
     void processACKeyOperate();
@@ -72,16 +86,10 @@ public:
     void initializeValue();
     void displayErrorMessage();
     double processMinusSubProgram();
-    void dealFuncBtnGrp( int );
     void simplecaDigitDelKeyProcess( int );
-    void dealCommandBtnGrp( int );
-    void dealDigitBtnGrp( int );
-    void saveCalcSpeakerSet();
     void loadCalcSpeakerSet();
     void processACKey();
-    void dealmemoryBtnGrp( int );
     void checkMemoryDisplay();
-    void dealStdBtnGrp( int );
 
 protected:
     QButtonGroup grp1;      // +0x144 digits 0-9 and '.'
