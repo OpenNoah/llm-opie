@@ -14,12 +14,12 @@ CXXFLAGS ?= -O2 -fPIC -DQWS -fno-exceptions -fno-rtti -w
 INCPATH  = -I$(OPIEDIR)/include -I$(QTDIR)/include
 VENDOR   ?= libnm.so.1.vendor
 
-GROUPS = nmmsgbutton rcbbutton nmpushbutton nmtapbutton nmcheckbox nmradiobutton nmlabel nmlineedit nmslider nmimagesets nmradiosview nmfontsetting nmdialog nmpopupdialog nmpopupmenu nmanimationdialog nminputdialog nmmessagedialog nmpopupinputdialog nmstyle
+GROUPS = nmmsgbutton rcbbutton nmpushbutton nmtapbutton nmcheckbox nmradiobutton nmlabel nmlineedit nmslider nmimagesets nmradiosview nmfontsetting nmdialog nmpopupdialog nmpopupmenu nmanimationdialog nminputdialog nmmessagedialog nmpopupinputdialog nmstyle ringconfirmbox
 
 SRCS = $(addsuffix .cpp,$(GROUPS))
 OBJS = $(addsuffix .o,$(GROUPS))
 # Groups whose header has Q_OBJECT (their .cpp includes the moc output).
-MOCGROUPS = nmpushbutton nmtapbutton nmcheckbox nmradiobutton nmlabel nmlineedit nmslider nmimagesets nmradiosview nmfontsetting nmdialog nmpopupdialog nmpopupmenu nmanimationdialog nminputdialog nmmessagedialog
+MOCGROUPS = nmpushbutton nmtapbutton nmcheckbox nmradiobutton nmlabel nmlineedit nmslider nmimagesets nmradiosview nmfontsetting nmdialog nmpopupdialog nmpopupmenu nmanimationdialog nminputdialog nmmessagedialog ringconfirmbox
 MOCS = $(addsuffix .moc,$(MOCGROUPS))
 
 all: libnm.so.1
