@@ -7,9 +7,13 @@
  * RE (approximate, marked where used):
  *  - ButtonClicked(5): the vendor posts a window-system region event to refresh the title
  *    bar after the speaker or the number-base popup; here update() is called instead.
- *  - GetButtonImage: the file names and the simple-mode and button-6 branches are the vendor
- *    values; the scientific-mode icons of buttons 4 and 5 follow the vendor nesting as read
- *    from the decompile (not verified on the device).
+ *  - GetButtonImage: round 8 verified the whole branch tree against the disassembly
+ *    (0x10730..0x129f4): the button dispatch (5/6/4, else empty), the pressed/alt bits
+ *    (state&1, (state>>1)&1 when pressed), the bSciMode checks (this+0xd8), the
+ *    speaker check (*(pSimplePage+0xc8) == 1, pSimplePage at this+0xd0) and every file
+ *    name. One error found and fixed: button 4 in scientific mode with iCalSort != 1
+ *    uses pic_degree_btn_.png for both alt states (see the branch comment).
+ *    Deviation kept: the vendor reads pSimplePage without a NULL check; ours guards.
  *  - +0xd4 (pAux) is deleted in the destructor as the vendor does; its type is not identified.
  */
 #include "nk2calculator.h"
@@ -144,7 +148,12 @@ QImage NK2Calculator::GetButtonImage( WindowDecorationInterface::Button button, 
         else if ( iCalSort == 1 )
             name = alt ? "pic_degree_btn2.png" : "pic_degree_btn.png";
         else
-            name = alt ? "pic_jinzhi_btn2.png" : "pic_jinzhi_btn.png";
+            /* RE round 8 (disassembly-verified): the vendor uses pic_degree_btn_.png
+             * (rodata 0x59ad8) for BOTH alt states here -- the two identical blocks
+             * at 0x111a4/0x11ce4. The reconstruction had the jinzhi icons (a
+             * decompile-nesting misread); the jinzhi pair belongs to button 5's
+             * scientific-mode branch only (0x10f34: alt ? jinzhi2 : jinzhi). */
+            name = "pic_degree_btn_.png";
     } else if ( b == 5 ) {
         if ( !bSciMode ) {
             if ( speakerOn )
