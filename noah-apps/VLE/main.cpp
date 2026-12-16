@@ -47,17 +47,17 @@
 #include <unistd.h>
 
 /* ------------------------------------------------------------------ */
-/* vendor globals — exported OBJECT symbols in .bss (all four accessed
- * by main/createDefautDir through statically-resolved .got address
- * slots, the vendor linker's local-data pattern). Values are set by
- * static-init code (later rounds); the observed runtime values from the
- * qemu run are in the comments.                            */
+/* vendor globals — the framework/path QString cluster is DEFINED in
+ * vlfile.cpp (round 2: the vendor's static-init layer assigns them);
+ * main.cpp externs the ones createDefautDir/main use. All are exported
+ * OBJECT symbols in the vendor .bss, accessed through statically-
+ * resolved .got address slots (the vendor linker's local-data pattern).
+ * Values: see vlfile.cpp / notes/16-vle.md §10.                    */
 /* ------------------------------------------------------------------ */
-QString VLE_DEFAULT_DIR;     /* 0x6484a0 — "/mnt/UsrDisk/学习/…/电学实验室/…" (GBK bytes on the shell) */
-QString VLE_TEMP_DIR;        /* 0x6484a4 — "/tmp/vle/" */
-QString FILE_EXTENDED_NAME;  /* 0x6484a8 — courseware extension compared against s.right(4); never initialised in the binary (dead path on device) */
-QString VLE_PICTURE_DIR;     /* 0x6484ac */
-QString CONFIG_PATH;         /* 0x648490 — "/mnt/Settings/VLE/" (recent.cfg lives here) */
+extern QString VLE_DEFAULT_DIR;     /* 0x6484a0 — GBK UsrDisk path */
+extern QString VLE_TEMP_DIR;        /* 0x6484a4 — "/tmp/vle/" */
+extern QString FILE_EXTENDED_NAME;  /* 0x6484a8 — ".vle" */
+extern QString CONFIG_PATH;         /* 0x648490 — "/mnt/Settings/VLE/" */
 
 class VLEMainWindow;         /* real class: round 2+ */
 class VLMainWnd;             /* suite framework class: round 2+ */
@@ -198,9 +198,8 @@ int main(int argc, char **argv)
         QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
         QString s = gbk->toUnicode(app.argv()[1]);
         if (s.right(4) == FILE_EXTENDED_NAME) {
-            /* FILE_EXTENDED_NAME is a zero-init .bss QString never written in
-             * the binary — this comparison would trap if reached; dead on
-             * the device like everything past the gate. */
+            /* FILE_EXTENDED_NAME = ".vle" (vlfile.cpp static-init; the
+             * courseware extension) */
             VLEMainWindow *w = new VLEMainWindow(app.argv()[1], 0, 0);
             g_pMainWindow = w;
             app.setMainWidget(w);

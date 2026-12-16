@@ -21,10 +21,9 @@ CXXFLAGS ?= -O2 -fno-rtti -DQWS -w
 INCPATH   = -I$(OPIEINC) -I$(QTINC)
 VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/VLE
 
-# Round 1: main.cpp only (the integrity gate + createDefautDir + globals +
-# dispatch skeleton with VLMainWnd/VLEMainWindow stubs). Extend as classes
-# are reconstructed.
-GROUPS =
+# Round 2: main.cpp + vlfile.cpp (framework globals/recent/mount layer).
+# Extend as classes are reconstructed.
+GROUPS = vlfile
 SRCS   = $(addsuffix .cpp,$(GROUPS))
 OBJS   = $(addsuffix .o,$(GROUPS)) main.o
 
