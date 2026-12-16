@@ -77,27 +77,77 @@
 #include <qscrollview.h>
 #include <qstring.h>
 #include <qbrush.h>
+#include <qpalette.h>    /* QColorGroup — the engine's +24/+32 (8 B) */
+
+class CRichText;          /* the 156-B parser (engine+4, lazy) */
+
+/* The vendor's raw new(124) engine @0x4e5f34 (NO ctor — the +0/+4/+8
+ * are left UNINITIALIZED by the vendor, a latent bug masked by the
+ * allocator; this struct value-initializes them so richText()'s
+ * [engine+4]==0 lazy check works). The field offsets are VERIFIED
+ * against init()/the accessors: +4 the lazy CRichText*, +8 the
+ * QMimeSourceFactory*, +12 text, +16 a QString (shared_null in
+ * init), +20 context, +24/+32 the two QColorGroups (8 B each —
+ * QColorGroup = {QBrush* br; QColorGroupPrivate* d}, qpalette.h:50),
+ * +40..+123 the opaque tail (the +40-52/+76-80 ints, the +68 format,
+ * the +84/96/108 color groups + the -1 sentinels — modeled opaque;
+ * the accessors read only +8/+12/+20/+32). */
+struct CRichTextEngine
+{
+    CRichTextEngine() { memset(m_opaque, 0, sizeof(m_opaque)); }
+    uint                m_u0;        /* +0  */
+    CRichText*          m_richText;  /* +4  (lazy — createRichText) */
+    class QMimeSourceFactory* m_factory; /* +8 */
+    QString             m_text;      /* +12 */
+    QString             m_q16;       /* +16 */
+    QString             m_context;   /* +20 */
+    QColorGroup         m_cg24;      /* +24 (8 B) */
+    QColorGroup         m_paper;     /* +32 (8 B) — paperColorGroup */
+    char                m_opaque[84];/* +40..+123 */
+};                                  /* sizeof == 124 */
 
 class CTextEdit : public QScrollView
 {
 public:
     CTextEdit(QWidget* parent = 0, const char* name = 0);
-        /* vendor @0x4e6564 — QScrollView base verified */
+        /* vendor @0x4e6564 (156 B): QScrollView(parent, name,
+         * 0x800000) + init() — round 8ax */
     ~CTextEdit();
 
     void setText(const QString& text);
-        /* vendor @0x4e52e0 (36 B) — [skeleton stub] */
+        /* vendor @0x4e52e0 (36 B) — the TAIL of the virtual
+         * setText(text, QString::null) via vtable slot 135 — the
+         * virtual setter @0x4ed5dc (1164 B) is a future round */
     void setTextFormat(int fmt);
-        /* vendor @0x4e5374 (28 B) — Qt::TextFormat (1 = RichText);
-         * the int form avoids the enum-availability question —
-         * [skeleton stub] */
+        /* vendor @0x4e5374 (28 B): [engine+68] = fmt then the TAIL
+         * the virtual setText(&text, &context) — future round */
     void setPaper(const QBrush& b);
-        /* vendor @0x4e5854 (204 B) — the paper/background brush —
-         * [skeleton stub] */
+        /* vendor @0x4e5854 (204 B) — engine+24 AND engine+32
+         * .setBrush(role, b) + the viewport repaint — future round */
+    QString text() const;
+        /* vendor @0x4e5628 (72 B) — returns engine->m_text (+12) */
+    QString context() const;
+        /* vendor @0x4e55e0 (72 B) — returns engine->m_context (+20) */
+    const QColorGroup& paperColorGroup() const;
+        /* vendor @0x4e5304 (12 B) — returns engine+32 */
+    QBrush paper() const;
+        /* vendor @0x4e57d4 (32 B) — engine+32 .brush(Base=9) */
     class QMimeSourceFactory* mimeSourceFactory() const;
-        /* vendor @0x4e5920 (52 B) — [skeleton stub: 0] */
+        /* vendor @0x4e5920 (52 B) — engine->m_factory (+8) ?:
+         * QMimeSourceFactory::defaultFactory() */
     void setMimeSourceFactory(class QMimeSourceFactory* f);
-        /* vendor @0x4e540c (68 B) — [skeleton stub] */
+        /* vendor @0x4e540c (68 B) — [viewport+8] = f (THE +8
+         * mismatch — it writes viewport+8, mimeSourceFactory reads
+         * engine+8) + viewport->update() — future round */
+
+protected:
+    void init();
+        /* vendor @0x4e5efc (1640 B) — round 8ax PARTIAL: the engine
+         * new + the field init; the '<p></p>' + the two 'qt_resizetimer'
+         * QTimer connects ('2timeout()'→'1doResize()'/'1doAutoScroll()')
+         * + the QColorGroup/QColor legs are future rounds */
+
+    CRichTextEngine* m_engine;   /* +192 — the engine (sizeof 196) */
 };
 
 #endif /* CTEXTEDIT_H */
