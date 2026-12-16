@@ -8,6 +8,7 @@
 #include "ctextedit.h"
 #include <qmime.h>        /* QMimeSourceFactory — mimeSourceFactory */
 #include <qtimer.h>       /* QTimer — the init() resize machinery */
+#include <qstylesheet.h>  /* QStyleSheet — styleSheet/setText sources */
 #include <string.h>       /* memset — the engine's opaque tail */
 
 CTextEdit::CTextEdit(QWidget* parent, const char* name)
@@ -33,14 +34,47 @@ void CTextEdit::init()
 {
     /* vendor @0x4e5efc (1640 B) — round 8ax: the raw new(124) engine
      * → [this+192] (@0x4e5f34-0x4e6000) + the field init (the QString
-     * text/context = shared_null, the +24/+32 QColorGroups, the
-     * +40-52/+76-80 ints, the +84 color group from [this+100], the
-     * -1 sentinels). The CRichTextEngine ctor value-initializes the
-     * equivalent state (+4/+8 = 0 so the richText() lazy check works
-     * — the vendor leaves them uninitialized, a latent bug masked by
-     * the allocator). Round 8az: the timer machinery (below). The
-     * '<p></p>' + the QColor assigns are future rounds. */
+     * text/context = shared_null — the ctor's default QStrings; the
+     * vendor's explicit copies of [0x6467D4 = &QString::shared_null]
+     * into +12/+16/+20 @0x4e5f44-0x4e5f9c with the makeSharedNull()
+     * fallback @0x4e6374; the +24/+32 QColorGroups — the ctor's
+     * default-constructed members). The CRichTextEngine ctor
+     * value-initializes +0/+4/+8 (the vendor's explicit zero stores
+     * @0x4e60e8-0x4e60f0 — equivalent). Rounds 8az/8ba: the timer
+     * machinery + the QColor legs + the flags + the widget config +
+     * '<p></p>' (below). The +84 color group / -1 sentinel legs are
+     * pending. */
     m_engine = new CRichTextEngine();
+
+    /* vendor @0x4e6050-0x4e607c — THE QColor LEGS: QColor::
+     * operator=(&eng+40, Qt::blue) (@0x4e6050-0x4e6064 — the source
+     * [0x645098] = &Qt::blue, a GOT slot runtime-verified to resolve
+     * to libqte VA 0x526300 = Qt::blue, the QColor& reference to
+     * stdcol[9], qcolor.cpp:139/qnamespace.h:52) AND QColor::
+     * operator=(&eng+48, &eng+40) (@0x4e606c-0x4e607c). QColor =
+     * 8 B {uint pix@0; QRgb rgbVal@4} (qcolor.h:146-147). */
+    m_engine->m_color40 = Qt::blue;
+    m_engine->m_color48 = m_engine->m_color40;
+
+    /* vendor @0x4e608c-0x4e6094: [eng+56] = 1 (the `sb v0,56` byte
+     * store) and [eng+72] = 0 (the `sw zero,72` — the ctor covers
+     * +72). Then the widget config: setKeyCompression(true)
+     * (@0x4e609c — vtable slot 98 @0x643b08 = QWidget::
+     * setKeyCompression), setVScrollBarMode(Auto=0) (@0x4e60b4 —
+     * slot 113 @0x643b44), setHScrollBarMode(Auto=0) (@0x4e60cc —
+     * slot 114 @0x643b48; the ScrollBarMode enum {Auto, AlwaysOff,
+     * AlwaysOn}, qscrollview.h:83 — the a1 = zero delay slots). */
+    m_engine->m_flag56 = 1;
+    setKeyCompression(true);
+    setVScrollBarMode(QScrollView::Auto);
+    setHScrollBarMode(QScrollView::Auto);
+
+    /* vendor @0x4e60e0-0x4e6118 — '<p></p>': QString::fromLatin1
+     * (str@0x5cfeb0, -1) into the local @sp+24, then QString::
+     * operator=(&eng+16, local) — the parse SOURCE starts as an
+     * empty paragraph. (The +0/+4/+8 zero stores @0x4e60e8-0x4e60f0
+     * are covered by the ctor.) */
+    m_engine->m_q16 = QString::fromLatin1("<p></p>", -1);
 
     /* vendor @0x4e6244-0x4e6300 — THE TIMER MACHINERY (the last leg
      * of init()): TWO new(44) QTimers PARENTED TO THIS (the a1 = s2 =
@@ -117,17 +151,168 @@ QMimeSourceFactory* CTextEdit::mimeSourceFactory() const
                                : QMimeSourceFactory::defaultFactory();
 }
 
-void CTextEdit::setText(const QString&)
+void CTextEdit::setText(const QString& text)
 {
     /* vendor @0x4e52e0 (36 B): the TAIL of the virtual
-     * setText(text, QString::null) via vtable slot 135 — the virtual
-     * setter @0x4ed5dc (1164 B) is a future round. */
+     * setText(text, QString::null) via [vptr+540] = slot 135 — the
+     * context arg = [0x6451bc] = &QString::null (a GOT slot,
+     * runtime-verified via the gdb probe to resolve to libqte VA
+     * 0x5432d4 = QString::null — the file value 0 is just the static
+     * content; the loader fills it). */
+    setText(text, QString::null);
 }
 
-void CTextEdit::setTextFormat(int)
+void CTextEdit::setText(const QString& text, const QString& context)
 {
-    /* vendor @0x4e5374 (28 B): [engine+68] = fmt then the TAIL the
-     * virtual setText(&text@+12, &context@+20) — future round. */
+    /* vendor @0x4ed5dc (1164 B) — vtable slot 135 — FULLY DECODED,
+     * round 8ba:
+     * 1. the OLD rich-text teardown (@0x4ed610-0x4ed6a0): rt =
+     *    [eng+4]; if (rt) { d = [rt+4] (the QDict<CTextCharFormat>*);
+     *    ~CRichText(rt) + operator delete (@0x4ed620-0x4ed644); if
+     *    (d) { the vendor's vtable-switch (to _ZTV5QDictI15
+     *    CTextCharFormatE) + QGDict::clear + QGDict::~QGDict +
+     *    operator delete (@0x4ed654-0x4ed698) — exactly what
+     *    `delete d` generates (QDict<T>::~QDict() { clear(); },
+     *    qdict.h:52); then the engine reload (@0x4ed6a0). }
+     * 2. @0x4ed6a8-0x4ed6e0: [eng+120] &= ~1 (the `li v1,-2; and`);
+     *    [eng+4] = 0; QString::operator=(&eng+12, text);
+     *    (&eng+20, context).
+     * 3. the SOURCE selection (@0x4ed6e4-0x4ed9b0): if (text.len()
+     *    == 0 — [text.d+12], the QStringData len field) → m_q16 =
+     *    fromLatin1('<p></p>', -1) (@0x4ed8c0, str@0x5cfeb0); else
+     *    fmt = [eng+68]: fmt==2 → mightBeRichText(text) ? text :
+     *    convertFromPlainText(text) (@0x4ed920/0x4ed960); fmt==0 →
+     *    convertFromPlainText (@0x4ed840); else (fmt==1) → text
+     *    (@0x4ed718). All → QString::operator=(&eng+16, ...). The
+     *    vendor's inlined local-QString dtors only store ref-1 when
+     *    it reaches 0 (the shared case skips the decrement — a
+     *    refcount quirk); the dead ref==1 path would read the
+     *    shared_null GOT slot — never taken (the map/local are
+     *    always shared after the operator=). Natural C++ locals are
+     *    behaviourally equivalent.
+     * 4. the COMMON tail (@0x4ed72c-0x4ed818): setContentsPos(0,0)
+     *    (the vtable slot 117 @0x643b54 = QScrollView::setContentsPos
+     *    — a virtual call); richText() (lazy-create);
+     *    CTextParagraph::invalidateLayout; richText()->flow()
+     *    ([par+120]) → CTextFlow::initialize(visibleWidth());
+     *    updateLayout(); viewport()->update(). The vendor calls
+     *    richText() twice — the second returns the cached pointer
+     *    (the single cache here is behaviourally identical).
+     * The unreachable tail block @0x4ed9b4-0x4eda64 (self-referential
+     * only; calls a data-slot function pointer — suspected EH
+     * cleanup) is NOT reproduced (dead vendor code). */
+    CRichTextEngine* eng = m_engine;
+    CRichText* rt = eng->m_richText;
+    if (rt) {
+        QDict<CTextCharFormat>* d = rt->m_dict4;
+        delete rt;
+        if (d)
+            delete d;
+        eng = m_engine;            /* the vendor's reload @0x4ed6a0 */
+    }
+    eng->m_flag120 &= ~1;
+    eng->m_richText = 0;
+    eng->m_text = text;
+    eng->m_context = context;
+    if (text.isEmpty()) {   /* vendor: [text.d+12] == 0 (the len field) */
+        eng->m_q16 = QString::fromLatin1("<p></p>", -1);
+    } else if (eng->m_format == 2) {
+        if (QStyleSheet::mightBeRichText(text))
+            eng->m_q16 = text;
+        else
+            eng->m_q16 = QStyleSheet::convertFromPlainText(text);
+    } else if (eng->m_format == 0) {
+        eng->m_q16 = QStyleSheet::convertFromPlainText(text);
+    } else {
+        eng->m_q16 = text;
+    }
+    setContentsPos(0, 0);
+    CTextParagraph* par = richText();
+    par->invalidateLayout();
+    par->flow()->initialize(visibleWidth());
+    updateLayout();
+    viewport()->update();
+}
+
+void CTextEdit::setTextFormat(int fmt)
+{
+    /* vendor @0x4e5374 (28 B): [eng+68] = fmt (@0x4e5380 `sw a1,68`),
+     * then the TAIL jump to the virtual setText via [vptr+540] with
+     * a1 = eng+12, a2 = eng+20 (the delay-slot addiu's @0x4e5384/
+     * 0x4e538c) — i.e. setText(m_text, m_context). */
+    m_engine->m_format = fmt;
+    setText(m_engine->m_text, m_engine->m_context);
+}
+
+QStyleSheet* CTextEdit::styleSheet() const
+{
+    /* vendor @0x4e5954 (52 B): v0 = [eng+0]; return v0 ? v0 :
+     * QStyleSheet::defaultSheet() (the tail @0x4e5980 — the beqz
+     * @0x4e5970). */
+    return m_engine->m_styleSheet ? m_engine->m_styleSheet
+                                  : QStyleSheet::defaultSheet();
+}
+
+CRichText* CTextEdit::richText() const
+{
+    /* vendor @0x4e978c (108 B): v1 = eng; v0 = [eng+4]; if (v0)
+     * return [eng+4] (the reload @0x4e97c0); else createRichText()
+     * (@0x4e97d4) and return [eng+4] (@0x4e97dc-0x4e97e4). The
+     * vendor's richText() is CONST (_ZNK...) while createRichText()
+     * is not — the const_cast reproduces that (the vendor's source
+     * must have done the same). */
+    if (!m_engine->m_richText)
+        const_cast<CTextEdit*>(this)->createRichText();
+    return m_engine->m_richText;
+}
+
+void CTextEdit::createRichText()
+{
+    /* vendor @0x4e858c (4608 B) — round 8ba SKELETON (the full decode
+     * is in notes §38aa; the pending legs are upgraded by the cluster
+     * rounds). The PROVEN head (implemented below):
+     *  - @0x4e85c8-0x4e85dc: if (QColorGroup::operator==(&eng+24,
+     *    &eng+32)) — i.e. m_cg24 == m_paper;
+     *  - @0x4e85e8/0x4e8600: QColorGroup::operator=(&eng+32, &eng+24)
+     *    (the self-assign — no-op) + QColor::operator=(&eng+48,
+     *    &eng+40);
+     *  - @0x4e8610-0x4e8630: the [this+76]/[this+84] range check
+     *    ((v1-v0+1) < 240 → s6 = 8 else 4) — the margin int for the
+     *    ctor; the widget fields are PENDING → the skeleton passes 8;
+     *  - @0x4e8634-0x4e8658: the local QFont = the copy-ctor of
+     *    [viewport+104] (the QWidget `fnt` member, qwidget.h:585 —
+     *    font() reads it);
+     *  - @0x4e8664/0x4e867c: factory = mimeSourceFactory(); ss =
+     *    styleSheet();
+     *  - @0x4e8694-0x4e86e8: rt = new(156) CRichText; the 6-arg ctor
+     *    @0x5174e8 (source = eng+16, the font, context = eng+20, s6,
+     *    factory, ss — the stack args @0x4e86ac-0x4e86b4); ~QFont;
+     *    [eng+4] = rt.
+     * PENDING (decoded, stubbed): the style-attribute loop
+     * @0x4e86ec-0x4e9194 — for each of 'bgcolor' (str@0x5cff28) /
+     * 'link' (@0x5cff30) / 'text' (@0x5cb5f0) / ...: copy the
+     * QMap<QString,QString> at [rt+80] (the QShared ref++ @0x4e870c),
+     * the inlined QMapNode tree walk (operator<(node.key@+20, name);
+     * left@+0/right@+4), if found: QMap::operator[] → value.latin1()
+     * → QColor(char const*) → the engine color-group stores (the
+     * 0x40000000 spec-mask logic @0x4e88ec) → ~QMap; the tail
+     * @0x4e9194/0x4e923c. */
+    if (m_engine->m_cg24 == m_engine->m_paper) {
+        m_engine->m_paper = m_engine->m_cg24;
+        m_engine->m_color48 = m_engine->m_color40;
+    }
+    QFont f = viewport()->font();
+    CRichText* rt = new CRichText(m_engine->m_q16, f, m_engine->m_context,
+                                  8, mimeSourceFactory(), styleSheet());
+    m_engine->m_richText = rt;
+}
+
+void CTextEdit::updateLayout()
+{
+    /* vendor @0x4ea420 (828 B) — the layout driver (the
+     * CRichTextFormatter/CTextParagraph machinery — showEvent
+     * @0x4ea75c and the setText tail call it). Cluster-dependent
+     * STUB — APPROXIMATE. */
 }
 
 void CTextEdit::setPaper(const QBrush& b)

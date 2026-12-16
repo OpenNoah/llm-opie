@@ -78,14 +78,17 @@
 #include <qstring.h>
 #include <qbrush.h>
 #include <qpalette.h>    /* QColorGroup — the engine's +24/+32 (8 B) */
+#include <qcolor.h>      /* QColor — the engine's +40/+48 */
 #include <qevent.h>      /* QFocusEvent/QMouseEvent/QResizeEvent — the
                           * empty event overrides */
+#include "crichtext.h"   /* CRichText/CTextParagraph/CTextFlow — the
+                          * cluster skeleton (round 8ba) */
 
-class CRichText;          /* the 156-B parser (engine+4, lazy) */
 class QTimer;             /* the +60/+64 resize/autoscroll timers */
 /* forward-declared (moc 2.3's grammar chokes on elaborated
  * `class X*` member declarations — use the bare name): */
 class QMimeSourceFactory;
+class QStyleSheet;
 
 /* The vendor's raw new(124) engine @0x4e5f34 (NO ctor — the +0/+4/+8
  * are left UNINITIALIZED by the vendor, a latent bug masked by the
@@ -102,24 +105,48 @@ struct CRichTextEngine
 {
     CRichTextEngine()
     {
-        memset(m_opaque40, 0, sizeof(m_opaque40));
+        m_styleSheet = 0;
+        m_richText = 0;
+        m_factory = 0;
+        m_flag56 = 0;
+        memset(m_pad57, 0, sizeof(m_pad57));
         m_timer60 = m_timer64 = 0;
-        memset(m_opaque68, 0, sizeof(m_opaque68));
+        m_format = 0;
+        memset(m_opaque72, 0, sizeof(m_opaque72));
+        m_flag120 = 0;
     }
-    uint                m_u0;        /* +0  */
-    CRichText*          m_richText;  /* +4  (lazy — createRichText) */
-    QMimeSourceFactory*  m_factory; /* +8 */
-    QString             m_text;      /* +12 */
-    QString             m_q16;       /* +16 */
-    QString             m_context;   /* +20 */
-    QColorGroup         m_cg24;      /* +24 (8 B) */
-    QColorGroup         m_paper;     /* +32 (8 B) — paperColorGroup */
-    char                m_opaque40[20];/* +40..+59 */
-    QTimer*             m_timer60;   /* +60 — the 'qt_resizetimer'
-                                      * (init @0x4e6280 stores it) */
-    QTimer*             m_timer64;   /* +64 — the autoscroll timer
-                                      * (init @0x4e62e4 stores it) */
-    char                m_opaque68[56];/* +68..+123 */
+    QStyleSheet*        m_styleSheet; /* +0 — styleSheet() @0x4e5954
+                                       * reads it (?: defaultSheet);
+                                       * init zeroes it @0x4e60ec */
+    CRichText*          m_richText;   /* +4  (lazy — createRichText) */
+    QMimeSourceFactory* m_factory;    /* +8 */
+    QString             m_text;       /* +12 */
+    QString             m_q16;        /* +16 — the parse SOURCE; init
+                                       * sets it '<p></p>' @0x4e6118 */
+    QString             m_context;    /* +20 */
+    QColorGroup         m_cg24;       /* +24 (8 B) */
+    QColorGroup         m_paper;      /* +32 (8 B) — paperColorGroup */
+    QColor              m_color40;    /* +40 (8 B) — init: Qt::blue
+                                       * (@0x4e6050-0x4e6064) */
+    QColor              m_color48;    /* +48 (8 B) — init: = m_color40
+                                       * (@0x4e606c-0x4e607c) */
+    char                m_flag56;     /* +56 — init: 1 (@0x4e6090 sb) */
+    char                m_pad57[3];   /* +57..+59 */
+    QTimer*             m_timer60;    /* +60 — the 'qt_resizetimer'
+                                       * (init @0x4e6280 stores it) */
+    QTimer*             m_timer64;    /* +64 — the autoscroll timer
+                                       * (init @0x4e62e4 stores it) */
+    int                 m_format;     /* +68 — setTextFormat @0x4e5374
+                                       * stores it; setText @0x4ed704
+                                       * reads it (0=plain, 1=rich,
+                                       * 2=auto/sniff) */
+    char                m_opaque72[48];/* +72..+119 — init: +72 = 0
+                                       * (@0x4e6094); the -1 sentinels
+                                       * @+88/92/100/104/112/116 + the
+                                       * color groups @+84/+96/+108 —
+                                       * pending the init decode */
+    int                 m_flag120;    /* +120 — setText clears bit 0
+                                       * (@0x4ed6ac `li v1,-2; and`) */
 };                                  /* sizeof == 124 */
 
 class CTextEdit : public QScrollView
@@ -132,12 +159,27 @@ public:
     ~CTextEdit();
 
     void setText(const QString& text);
-        /* vendor @0x4e52e0 (36 B) — the TAIL of the virtual
+        /* vendor @0x4e52e0 (36 B): the TAIL of the virtual
          * setText(text, QString::null) via vtable slot 135 — the
-         * virtual setter @0x4ed5dc (1164 B) is a future round */
+         * context arg = [0x6451bc] = &QString::null (GOT slot,
+         * runtime-verified: resolves to libqte QString::null
+         * @0x5432d4) — implemented (round 8ba) */
+    virtual void setText(const QString& text, const QString& context);
+        /* vendor @0x4ed5dc (1164 B) — vtable slot 135 ([vptr+540],
+         * statically linked 0x643b9c = 0x4ed5dc) — implemented
+         * (round 8ba): the old rich-text teardown, the +120 bit-0
+         * clear, text/context stores, the source-string selection
+         * ('<p></p>' / mightBeRichText / convertFromPlainText), the
+         * common layout tail */
     void setTextFormat(int fmt);
         /* vendor @0x4e5374 (28 B): [engine+68] = fmt then the TAIL
-         * the virtual setText(&text, &context) — future round */
+         * the virtual setText(&text, &context) — implemented (8ba) */
+    QStyleSheet* styleSheet() const;
+        /* vendor @0x4e5954 (52 B): engine+0 ?: QStyleSheet::
+         * defaultSheet() (tail) — implemented (round 8ba) */
+    CRichText* richText() const;
+        /* vendor @0x4e978c (108 B): if (!engine+4) createRichText();
+         * return engine+4 — implemented (round 8ba) */
     void setPaper(const QBrush& b);
         /* vendor @0x4e5854 (204 B) — engine+24 AND engine+32
          * .setBrush(role, b) + the viewport repaint — future round */
@@ -159,10 +201,18 @@ public:
 
 protected:
     void init();
-        /* vendor @0x4e5efc (1640 B) — round 8ax PARTIAL: the engine
-         * new + the field init; the '<p></p>' + the two 'qt_resizetimer'
-         * QTimer connects ('2timeout()'→'1doResize()'/'1doAutoScroll()')
-         * + the QColorGroup/QColor legs are future rounds */
+        /* vendor @0x4e5efc (1640 B) — rounds 8ax/8az/8ba: the engine
+         * new + the field init + the QColor legs (Qt::blue) + the
+         * +56 flag + setKeyCompression + the scroll-bar modes +
+         * '<p></p>' + the two 'qt_resizetimer' QTimer connects; the
+         * +84 color group / -1 sentinel legs pending */
+    void createRichText();
+        /* vendor @0x4e858c (4608 B) — round 8ba SKELETON: the color
+         * head + the 6-arg CRichText ctor wiring; the style-attribute
+         * loop (decoded, notes §38aa) + the tail pending */
+    void updateLayout();
+        /* vendor @0x4ea420 (828 B) — the layout driver (the
+         * CRichTextFormatter machinery) — cluster-dependent stub */
 
     /* the EMPTY event overrides (@0x4e533c-0x4e5404 — each just
      * `jr ra`): the vendor SUPPRESSES the QScrollView/QWidget base
