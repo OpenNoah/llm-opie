@@ -55,6 +55,38 @@
 #include <qstring.h>
 #include <qpixmap.h>
 #include <qmap.h>
+#include <qpoint.h>
+#include <qscrollview.h>
+#include <qbutton.h>
+
+/* ---- NK2TabButton — the tab-strip arrow button (QButton-derived) ---- */
+
+class NK2TabButton : public QButton
+{
+public:
+    NK2TabButton(const QString& normal, const QString& clickedName,
+                 const QString& gray, QWidget* parent = 0,
+                 const char* name = 0);
+        /* vendor @0x45d27c (1116 B) — round 8ak SKELETON: QButton
+         * (parent, name, 0) @0x45d2d4; the THREE QImage default ctors
+         * @0x45d2e8-0x45d32c; the [0x64735c] call @0x45d364;
+         * setBackgroundOrigin @0x45d380; the name comparisons
+         * (operator==(QString,QString) @0x45d398) + the QImage
+         * operator=/D1 churn — the image loading from the three names
+         * ('nk2tableft'/'_clk'/'_gry', 'nk2tabright'/...) lands with
+         * the NK2TabButton round. The skeleton keeps the names. */
+    ~NK2TabButton();
+        /* vendor D1 @0x45dbfc (408 B) — PENDING */
+
+private:
+    QString m_normal;    /* the three state names — PENDING: the images */
+    QString m_clicked;
+    QString m_gray;
+};
+    /* No Q_OBJECT in the vendor (no NK2TabButton::staticMetaObject —
+     * the QButton meta-object serves; the clicked() signal is QButton's
+     * — initUI's connects target it). drawButton @0x45d180 overrides
+     * QButton::drawButton — PENDING. */
 
 /* ---- NK2TabItem ---- */
 
@@ -139,8 +171,15 @@ class NK2TabBar : public QWidget
     Q_OBJECT
 public:
     NK2TabBar(bool, bool, QWidget* parent = 0, const char* name = 0);
-        /* vendor @0x459020 — QWidget base verified; the 2 bools +
-         * the UI build PENDING */
+        /* vendor @0x459020 (2384 B) — round 8ak IMPLEMENTED: the
+         * QWidget(parent, name, WResizeNoErase=0x100000) base
+         * @0x459070; the field inits @0x459124-0x45918c; the map init
+         * + the inline clear @0x459080-0x4593a4 (the QMap member
+         * default-ctor equivalent; the ref!=1 twin @0x459570
+         * UNREACHABLE — a fresh map is always ref 1); initUI; the
+         * point math + reparents + the QScrollView("scroll") build.
+         * The vendor's second vtable at +36 = _ZTV9NK2TabBar+416
+         * @0x45908c-0x45909c — the MI quirk, not reproduced. */
     ~NK2TabBar();
         /* vendor D1 @0x45a2c0 / D0 @0x45a874 — pending */
 
@@ -180,12 +219,41 @@ protected:
         /* vendor @0x4588e0 — the pure QWidget base tail (probe) */
 
 private:
+    void initUI();
+        /* vendor @0x458a34 (1516 B) — round 8ak IMPLEMENTED: the two
+         * NK2TabButton arrows + the clicked()→left/rightbtnClicked
+         * connects */
+
+private:
     QMap<long, NK2TabItem*> m_map;   /* the vendor +156 */
-    int m_gate168;   /* +168 — the rightKeyPress gate (semantics
-                      * pending the reNew/C1 round) */
-    int m_edge192;   /* +192 — the carousel edge */
-    int m_count208;  /* +208 — the insert counter (= count()) */
-    int m_cur240;    /* +240 — the current item */
+    bool m_b160;      /* +160 = 1 (C1 init) */
+    bool m_b161;      /* +161 = 1 (C1 init) */
+    bool m_b162;      /* +162 = C1 arg 2 — the left-button reparent
+                       * guard (0x4593e4) */
+    bool m_b163;      /* +163 = C1 arg 3 — the compact scroll-view
+                       * path (the +232 point + the height 29) */
+    int  m_x164;      /* +164 = 1 — the width-math factor */
+    int  m_gate168;   /* +168 = 4 — the rightKeyPress gate + the
+                       * width-math multiplier (semantics pending the
+                       * reNew round) */
+    QString m_x172;   /* +172 — the null QString (the shared_null
+                       * ref++ @0x459110-0x459174) — consumer pending */
+    int  m_x176;      /* +176 = 0 — the +224.x accumulator (+30) */
+    int  m_x180;      /* +180 = 0 — the +224.x accumulator (+[164]) */
+    int  m_btnW184;   /* +184 = 63 — the tab/button width */
+    int  m_btnH188;   /* +188 = 25 — the tab/button height */
+    int  m_edge192;   /* +192 = 0 — the carousel edge */
+    NK2TabButton* m_right196;  /* +196 — initUI */
+    NK2TabButton* m_left200;   /* +200 — initUI */
+    QScrollView*  m_scroll204; /* +204 — the "scroll" container (C1) */
+    int  m_count208;  /* +208 — the insert counter (= count()) */
+    int  m_x212;      /* +212 = 0 — the reNew save slot */
+    QPoint m_pt216;   /* +216 = (-1, 0) — the left-button position */
+    QPoint m_pt224;   /* +224 = (31, 0) — the scroll-view position */
+    QPoint m_pt232;   /* +232 = (291, 0) compact / (0,0) — the
+                       * computed point (consumer pending the reNew
+                       * round) */
+    int  m_cur240;    /* +240 = 0 — the current item */
 };
 
 #endif /* NK2TABBAR_H */

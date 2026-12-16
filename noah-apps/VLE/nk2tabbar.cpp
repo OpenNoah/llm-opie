@@ -110,18 +110,128 @@ void NK2TabItem::mouseReleaseEvent(QMouseEvent* e)
 /* ------------------------------------------------------------------ */
 /* NK2TabBar                                                           */
 
-NK2TabBar::NK2TabBar(bool, bool, QWidget* parent, const char* name)
-    : QWidget(parent, name, 0)
+NK2TabBar::NK2TabBar(bool b1, bool b2, QWidget* parent, const char* name)
+    : QWidget(parent, name, WResizeNoErase)
 {
-    /* vendor C1 @0x459020 (2384 B): the QWidget(parent, name, 0)
-     * base via the [0x644FB8] stub (verified) + the 2384-B tab-bar
-     * UI build (initUI @0x458a34) + the field inits — PENDING. Ours:
-     * the four ints zeroed (the vendor's C1/initUI init values land
-     * with that round). */
-    m_gate168 = 0;
-    m_edge192 = 0;
-    m_count208 = 0;
-    m_cur240 = 0;
+    /* vendor @0x459020 (2384 B) — round 8ak. The QWidget base with
+     * the flags 0x100000 = WResizeNoErase (qnamespace.h:172 — the
+     * lui a3,0x10 @0x459070). The field inits @0x459124-0x45918c
+     * (the vendor's sb/sw chain); the +172 QString = the null init
+     * (the shared_null ref++ @0x459110-0x459174). The map init
+     * (new(12) {ref=1, 0, header-node} + new(24) node + the inline
+     * tree-clear @0x459198-0x4593a4) = the QMap member's default
+     * construction (behaviourally; the inline clear is a no-op on
+     * the empty map). The ref!=1 twin @0x459570 (a second inline
+     * clear + the setFixedWidth/Height on +204) is UNREACHABLE — a
+     * freshly-created map is always ref 1. */
+    m_b160 = true;              /* +160 */
+    m_b161 = true;              /* +161 */
+    m_b162 = b1;                /* +162 — C1 arg 2 */
+    m_b163 = b2;                /* +163 — C1 arg 3 */
+    m_x164 = 1;                 /* +164 */
+    m_gate168 = 4;              /* +168 */
+    m_x176 = 0;                 /* +176 */
+    m_x180 = 0;                 /* +180 */
+    m_btnW184 = 63;             /* +184 */
+    m_btnH188 = 25;             /* +188 */
+    m_edge192 = 0;              /* +192 */
+    m_count208 = 0;             /* +208 */
+    m_x212 = 0;                 /* +212 */
+    m_pt232 = QPoint(0, 0);     /* +232/+236 zeroed */
+    m_cur240 = 0;               /* +240 */
+
+    initUI();                   /* 0x4593a8 */
+
+    /* the +224 point = ([176]+30) + [164] + [180] = (31, 0)
+     * @0x4593b8-0x4593e0; the +216 = (-1, 0) @0x4593d0/0x4593e8
+     * (the vendor writes [216] = -1 AFTER the earlier 0-init — the
+     * final value wins; [220] = 0). The left-button reparent is
+     * guarded by arg-2 @0x4593e4. */
+    m_pt224 = QPoint(m_x176 + 30 + m_x164 + m_x180, 0);
+    m_pt216 = QPoint(-1, 0);
+    if (m_b162)
+        m_left200->reparent(this, 0, m_pt216, TRUE);
+                                 /* 0x4593ec-0x459408 — vslot 57 =
+                                  * QWidget::reparent (probe) */
+
+    m_scroll204 = new QScrollView(this, "scroll", 2064);
+                                 /* 0x459418-0x459448 — the flags
+                                  * 2064 = WStyle_Tool|WStyle_Customize;
+                                  * the new(192) + the sret */
+    m_scroll204->setVScrollBarMode(QScrollView::AlwaysOff);
+                                 /* 0x459454 — vslot 113 (probe) */
+    m_scroll204->setHScrollBarMode(QScrollView::AlwaysOff);
+                                 /* 0x459474 — vslot 114 (probe) */
+    m_scroll204->setResizePolicy(QScrollView::Manual);
+                                 /* 0x459494 — vslot 110 (probe) */
+    if (m_b163) {
+        m_pt232 = QPoint((m_btnW184 + 1 + m_x164) * m_gate168
+                         + m_pt224.x(), 0);
+                                 /* 0x4594a4-0x4594dc = (291, 0) with
+                                  * the init values; [236] = 0
+                                  * unconditional (0x4594cc) */
+        m_scroll204->setFixedWidth((m_x164 + m_btnW184) * m_gate168
+                                   + m_x164 + 2);
+                                 /* 0x4594e0-0x4594f8 = 259 (the delay
+                                  * slot a1 = 256+3) */
+        m_scroll204->setFixedHeight(m_btnH188 + 4);
+                                 /* 0x459504-0x459514 = 29 (the delay
+                                  * slot a1 = 25+4) */
+    } else {
+        m_scroll204->setFixedWidth((m_x164 + m_btnW184) * m_gate168
+                                   + m_x164 + 2);
+                                 /* 0x459760-0x459778 = 259 */
+        m_scroll204->setFixedHeight(m_btnW184 + 2);
+                                 /* 0x459784-0x459794 = 65 (the delay
+                                  * slot a1 = 63+2 — the +2 lands in
+                                  * the callee) */
+    }
+    m_scroll204->reparent(this, 0, m_pt224, TRUE);
+                                 /* 0x459518-0x459534 — the merge */
+}
+
+void NK2TabBar::initUI()
+{
+    /* vendor @0x458a34 (1516 B) — round 8ak: the two arrow buttons
+     * (NK2TabButton, the vendor new(188)) + the connects. The
+     * '2clicked()' = SIGNAL(clicked()) — QButton's signal; the
+     * '1left/rightbtnClicked()' = the SLOTs (SLOT="1", SIGNAL="2" —
+     * qobjectdefs.h:102-104 — the summary's earlier note had them
+     * swapped). The three names per button @0x5ccfb4-0x5cd010. */
+    m_left200 = new NK2TabButton(QString("nk2tableft"),
+                                 QString("nk2tableft_clk"),
+                                 QString("nk2tableft_gry"), this, 0);
+                                 /* 0x458ac0-0x458b08 ([this+200]) */
+    connect(m_left200, SIGNAL(clicked()), this, SLOT(leftbtnClicked()));
+                                 /* 0x458be0-0x458bf0 */
+    m_right196 = new NK2TabButton(QString("nk2tabright"),
+                                  QString("nk2tabright_clk"),
+                                  QString("nk2tabright_gry"), this, 0);
+                                 /* 0x458c54-0x458c9c ([this+196]) */
+    connect(m_right196, SIGNAL(clicked()), this, SLOT(rightbtnClicked()));
+                                 /* 0x458d70-0x458d84 */
+}
+
+NK2TabButton::NK2TabButton(const QString& normal, const QString& clickedName,
+                           const QString& gray, QWidget* parent,
+                           const char* name)
+    : QButton(parent, name, 0)
+{
+    /* vendor @0x45d27c (1116 B) — round 8ak SKELETON: QButton(parent,
+     * name, 0) @0x45d2d4 (the flags a3 = 0); the three names saved
+     * (s6/s5/s7). PENDING: the THREE QImage default ctors
+     * @0x45d2e8-0x45d32c; the [0x64735c] call @0x45d364;
+     * setBackgroundOrigin @0x45d380; the name comparisons
+     * @0x45d398 + the QImage operator=/D1 churn @0x45d3b8-0x45d3f0
+     * — the image loading from the three names. */
+    m_normal = normal;
+    m_clicked = clickedName;
+    m_gray = gray;
+}
+
+NK2TabButton::~NK2TabButton()
+{
+    /* vendor D1 @0x45dbfc (408 B) — PENDING */
 }
 
 NK2TabBar::~NK2TabBar()
