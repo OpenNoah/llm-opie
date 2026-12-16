@@ -316,15 +316,27 @@ void VLFileBrowser::procUp()
 void VLFileBrowser::procIconViewItemClicked(QListViewItem* item)
 {
     if (!item)
-        return;               /* vendor: the 0x4db978 path — PENDING */
+        return;               /* vendor: the beqz @0x4db6a4 → 0x4db978
+                                 = the cleanup + epilogue — confirmed
+                                 round 8ab */
 
     QDomNode node = ((FileIconItem*)item)->nodeItem()->m_node;
     m_root.setNode(node);
 
     if (m_root.m_strTag != "item") {
-        g_vlCurrentNode = node;
+        /* ROUND 8ab CORRECTION (the 6e misread): the vendor's DIR
+         * path @0x4db99c-0x4db9fc = QDomNode() default-ctor (the
+         * [0x647090] stub) → operator=(&g_vlCurrentNode, null)
+         * (@0x4db9bc — the a1 = s0 = the FRESH NULL node, not the
+         * clicked one — 6e read the dest as the source) → ~QDomNode
+         * → loadItem(m_root) (@0x4db9f4 — the [0x647844] slot; the
+         * a1 = s1 = &m_root via the 0x4db9f8 delay slot) → the
+         * 0x4db95c tail = ~QDomNode(s5) + the epilogue — CLEANUP
+         * ONLY (the 6d "merge/focus" note was speculative). So
+         * entering a directory NULLS the tracker — loadItem's
+         * selection-restore falls to the firstChild fallback. */
+        g_vlCurrentNode = QDomNode();
         loadItem(m_root);
-        /* the merge/focus tail @0x4db95c — PENDING */
     } else {
         /* ITEM path @0x4db754 — the experiment-opening action (round
          * 6f), fully traced:
