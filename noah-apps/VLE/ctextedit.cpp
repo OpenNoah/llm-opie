@@ -104,14 +104,135 @@ void CTextEdit::init()
 void CTextEdit::doResize()
 {
     /* vendor @0x4ec5c0 (308 B) — the 'qt_resizetimer' timeout slot;
-     * the body drives the layout/CRichText machinery (cluster-
-     * dependent). STUB until the cluster core round — APPROXIMATE. */
+     * CLUSTER-DEPENDENT STUB (decoded so far): [eng+72] (a
+     * CRichTextFormatter* per the call annotation @0x4ec60c — but
+     * init() zeroes +72, so the formatter must be created in a
+     * pending createRichText/ctor leg) → CRichTextFormatter::
+     * updateLayout(f, 0, [f+84]+1000+[f_vptr+100]) — the vtable-slot
+     * addend unresolved (annotation suspect); then the QTimer::start
+     * re-arm (@0x4ec61c — the debounce), richText()->flow(), the
+     * [flow+4]-1 vs visibleWidth() slt (@0x4ec678 — the autoscroll
+     * decision?) and slot 116 @0x643b50 = QScrollView::resizeContents
+     * ([vptr+464] @0x4ec668). Upgraded by the cluster round.
+     * APPROXIMATE. */
 }
 
 void CTextEdit::doAutoScroll()
 {
     /* vendor @0x4e9f34 (252 B) — the autoscroll timeout slot;
-     * cluster-dependent. STUB — APPROXIMATE. */
+     * cluster-dependent (the scroll/flow machinery). STUB —
+     * APPROXIMATE. */
+}
+
+void CTextEdit::showEvent(QShowEvent*)
+{
+    /* vendor @0x4ea75c (56 B): v1 = eng; v0 = [eng+120] & 2; if
+     * (v0) TAIL updateLayout() (@0x4ea8c `jr t9`), else return. The
+     * QWidget::showEvent base is SUPPRESSED (no base call). */
+    if (m_engine->m_flag120 & 2)
+        updateLayout();
+}
+
+void CTextEdit::focusInEvent(QFocusEvent*)
+{
+    /* vendor @0x4e5398 (108 B): the QWidget::focusInEvent base is
+     * SUPPRESSED (no base call). The four ints @this+76..+88 =
+     * crect (QWidget::crect @+76 — offsetof-verified under qemu:
+     * widget_state=56 widget_flags=60 crect=76 bg_col=92 pal=100
+     * fnt=104; QRect = {x1,y1,x2,y2} corner coords, qrect.h):
+     * dx = crect.x2-crect.x1 (the width), dy = crect.y2-crect.y1
+     * (the height); the call = vtable slot 99 @0x643b0c = QWidget::
+     * setMicroFocusHint(int x, int y, int w, int h, bool text)
+     * (qwidget.h:523) with x = ((dx+1) + sign) >> 1 — the vendor's
+     * srl 31 / addu / sra 1 sequence (sign = 1 for negative),
+     * y = 0, w = 1, h = dy+1, text = FALSE. */
+    int w = geometry().width() + 1;          /* the +1 @0x4e53c0 */
+    int x = (w + (int)((unsigned)w >> 31)) >> 1;
+    setMicroFocusHint(x, 0, 1, geometry().height() + 1, FALSE);
+}
+
+void CTextEdit::paletteChange(const QPalette& p)
+{
+    /* vendor @0x4e5494 (136 B): FIRST the base — QWidget::
+     * paletteChange(p) via the DIRECT call @0x4e54b8 (the
+     * devirtualized qualified base call — the GOT slot 0x646c7c
+     * runtime-verified to resolve to libqte VA 0x2e7668 = QWidget::
+     * paletteChange, 8 B). Then: if (([eng+120] & 8) == 0) — bit 3
+     * CLEAR (no custom colors): QColorGroup::operator=(&eng+24,
+     * &pal.data->active) (@0x4e54ec — a0 = eng+24 set in the BEQZ's
+     * delay slot @0x4e54d8; a1 = [this+100] = pal.data — QPalette =
+     * {QPalData* data} 4 B, offsetof-verified; QPalData : QShared
+     * {count@0, normal@4, disabled@12, ACTIVE@20, ser_no@28,
+     * inactive@32} (qpalette.h:152-158) — so +20 = active;
+     * pal.data->active == palette().active()). Then the TAIL
+     * QColorGroup::operator=(&eng+32, &eng+24) (@0x4e54fc-0x4e5510).
+     * Bit 3 SET → early return (the custom colors — setPaper etc. —
+     * survive the palette change). The vendor reads its OWN pal
+     * member ([this+100]), not the arg — palette() reproduces it
+     * (the inline `return pal`). */
+    QWidget::paletteChange(p);
+    if (!(m_engine->m_flag120 & 8)) {
+        m_engine->m_cg24 = palette().active();
+        m_engine->m_paper = m_engine->m_cg24;
+    }
+}
+
+void CTextEdit::resizeEvent(QResizeEvent* e)
+{
+    /* vendor @0x4ec428 (408 B):
+     * if (e->size().height() != e->oldSize().height()) — the [e+12]
+     * vs [e+20] compare (QEvent base 8 B {vptr,type}; s@8 {w@8,
+     * h@12}; olds@16 {w@16,h@20}; qevent.h:296-307):
+     *   setUpdatesEnabled(FALSE) (@0x4ec478 — vtable slot 38
+     *   @0x643a18 = QWidget::setUpdatesEnabled);
+     *   QScrollView::resizeEvent(e) (@0x4ec490);
+     *   setUpdatesEnabled(TRUE) (@0x4ec4a8);
+     *   → the relayout block (@0x4ec4b8): richText()->
+     *     invalidateLayout(); richText()->flow()->
+     *     initialize(visibleWidth()); updateLayout() (the TAIL).
+     * else (@0x4ec564): oldW = visibleWidth(); QScrollView::
+     *   resizeEvent(e); if (visibleWidth() != oldW) → the relayout
+     *   block (@0x4ec5a0 bne → 0x4ec4b8) — oldW saved in the delay
+     *   slot @0x4ec580 BEFORE the base call (the decode trap: the
+     *   `move s0,v0` carries the FIRST visibleWidth, not the base's
+     *   void result).
+     * The relayout block's two richText() calls cache to one
+     * pointer (the 2nd returns the cached value — as in setText). */
+    if (e->size().height() != e->oldSize().height()) {
+        setUpdatesEnabled(FALSE);
+        QScrollView::resizeEvent(e);
+        setUpdatesEnabled(TRUE);
+        CTextParagraph* par = richText();
+        par->invalidateLayout();
+        par->flow()->initialize(visibleWidth());
+        updateLayout();
+    } else {
+        int oldW = visibleWidth();
+        QScrollView::resizeEvent(e);
+        if (visibleWidth() != oldW) {
+            CTextParagraph* par = richText();
+            par->invalidateLayout();
+            par->flow()->initialize(visibleWidth());
+            updateLayout();
+        }
+    }
+}
+
+int CTextEdit::heightForWidth(int width) const
+{
+    /* vendor @0x4e5988 (380 B) — CLUSTER-DEPENDENT STUB (decoded
+     * for the cluster round): vp = viewport(); s4 = vp+16 (the
+     * margin source — PENDING); the local QFont @sp+40 = the copy
+     * of [vp+104] (the fnt member); factory = mimeSourceFactory();
+     * ss = styleSheet(); rt = new(156) CRichText(&eng+16, font,
+     * &eng+20, margin, factory, ss) — the 6-arg ctor @0x5174e8
+     * (the ctor call @0x4e5a38); ~QFont; rt->doLayout(NULL, width)
+     * (@0x4e5a6c — CRichText::doLayout(QPainter*, int) @0x500598,
+     * 256 B); ~CRichText; return [sp+144] (the spill — PENDING).
+     * The cleanup path @0x4e5ac8: ~QFont + the [0x644e18] call
+     * (= 0x5cad50 — the same data-slot fnptr as the setText orphan
+     * block — the EH-suspect family) + ~CRichText. */
+    return 0;   /* STUB — APPROXIMATE */
 }
 
 QString CTextEdit::text() const

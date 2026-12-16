@@ -198,6 +198,10 @@ public:
         /* vendor @0x4e540c (68 B) — [viewport+8] = f (THE +8
          * mismatch — it writes viewport+8, mimeSourceFactory reads
          * engine+8) + viewport->update() — future round */
+    int heightForWidth(int width) const;
+        /* vendor @0x4e5988 (380 B) — public (QWidget:371), const
+         * (slot 55) — cluster-dependent STUB (round 8bb): the temp
+         * CRichText + doLayout(NULL, width) decode is in the cpp */
 
 protected:
     void init();
@@ -221,6 +225,21 @@ protected:
     void clipboardChanged() {}
     void viewportMouseMoveEvent(QMouseEvent*) {}
     void viewportResizeEvent(QResizeEvent*) {}
+
+    void showEvent(QShowEvent*);
+        /* vendor @0x4ea75c (56 B): if ([eng+120] & 2) updateLayout()
+         * (the TAIL) — the base is SUPPRESSED — implemented (8bb) */
+    void focusInEvent(QFocusEvent*);
+        /* vendor @0x4e5398 (108 B): setMicroFocusHint over crect —
+         * the base is SUPPRESSED — implemented (8bb) */
+    void paletteChange(const QPalette&);
+        /* vendor @0x4e5494 (136 B): the base QWidget::paletteChange
+         * + the conditional palette→engine color-group sync —
+         * implemented (8bb) */
+    void resizeEvent(QResizeEvent*);
+        /* vendor @0x4ec428 (408 B): the height/width-change relayout
+         * driver (the setUpdatesEnabled bracket + the flow re-init) —
+         * implemented (8bb) */
 
 private slots:
     void doResize();
