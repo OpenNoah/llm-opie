@@ -473,7 +473,30 @@ QString VLNodeItem::dirPath()
 
 NK2Config::NK2Config() : Config(QString(""), Config::File) { }
 NK2Config::~NK2Config() { }
-int NK2Config::load(const QString&) { return 0; }
+/* NK2Config::load @0x4471d4 (1556 B) — CALL-FLOW-LEVEL (round 8w):
+ *   groups.clear();            (@0x447228 — [0x6450B4] = 0x44d0c4 =
+ *                               QMap<QString,QMap<QString,QString> >::
+ *                               clear — the ConfigGroupMap member)
+ *   filename = path;           (@0x447240 — the PROTECTED Config::
+ *                               filename member — the 8g finding)
+ *   [the new(12)/new(24)×2 + threading cluster @0x447264-0x4472d4 =
+ *    the INLINED QMap/iterator housekeeping ({1,self} ref nodes,
+ *    self-links, +8/+12/+16/+20 threading) — PENDING the detail
+ *    trace; the essential behavior rides Config::read]
+ *   Config::read();            (@0x4473e0 — the [0x646144] slot →
+ *                               libqpe Config::read() — opie
+ *                               library/config.cpp:761: the missing-
+ *                               file path returns silently (git =
+ *                               groups.end()) — gate-safe)
+ *   return 0;                  (the vendor's v0 at the epilogue —
+ *                               the call sites ignore it) */
+int NK2Config::load(const QString& path)
+{
+    groups.clear();
+    filename = path;
+    Config::read();
+    return 0;
+}
 
 void NK2Config::write(const QString& name)
 {

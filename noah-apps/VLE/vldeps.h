@@ -441,15 +441,10 @@ public:
          * Config::writeEntry on the +244 member. */
     ~NK2Config();
     int load(const QString& path);
-        /* @0x4471d4 (1556 B) — PENDING [skeleton stub]: initUI's
-         * config load (VLPkgBrowser) + loadPkgFromConfig's tool.
-         * Decoded head (8g): groups.clear() (@0x447228 — the
-         * [0x6450B4] slot = 0x44d0c4 = QMap<QString,QMap<QString,
-         * QString> >::clear — the ConfigGroupMap member) then
-         * filename = path (@0x447240 — QString::operator= on this+8
-         * = Config::filename, the PROTECTED member — opie
-         * library/config.h: groups@0, git@4, filename@8). The
-         * remaining vendor methods declare in their rounds. */
+        /* @0x4471d4 (1556 B) — CALL-FLOW-LEVEL (8w): groups.clear()
+         * + filename = path (the PROTECTED Config member) +
+         * Config::read() (libqpe — the missing-file path returns
+         * silently). The cpp documents the inlined QMap cluster. */
     void write(const QString& name);
         /* @0x4467c8 (560 B) — INSTRUCTION-LEVEL (round 8g):
          *   if (name.len() != 0)  filename = name;
