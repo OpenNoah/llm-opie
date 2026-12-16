@@ -93,10 +93,17 @@ public:
          * ctor stays for the QDict surface). */
 };
 
-/* The format collection — skeleton (full class = cluster round:
- * ctor 96 B, registerFormat 560 B, unregisterFormat 320 B). The
- * vendor news 32 B (@0x517530 — sizeof(CTextFormatCollection) = 32;
- * the skeleton pads to match). */
+/* The format collection — SKELETON (full class = cluster round).
+ * DECODED (round 8bp): the ctor @0x4f196c (96 B) = QGDict::QGDict
+ * (199, StringKey, TRUE, FALSE) (the base ctor @0x4f1988 — a1 = 199
+ * the bucket count, a2 = 0 = StringKey, a3 = 1 = case-sensitive,
+ * [sp+16] = 0 = copyk) + [s0+16] = 0 (numItems) + **the vptr =
+ * _ZTV5QDictI15CTextCharFormatE+8** (@0x4f19ac-0x4f19b8) — CONFIRMING
+ * CTextFormatCollection : QDict<CTextCharFormat> with NO own virtuals
+ * (no _ZTV9CTextFormatCollection — shares the QDict's vtable; the
+ * 8bn inference proven). registerFormat @0x4fa6f8 (560 B) /
+ * unregisterFormat @0x4f182c (320 B) — pending. The skeleton keeps
+ * the opaque 32 B (== the vendor's new(32) == QGDict's 28 + padding). */
 class CTextFormatCollection
 {
 public:

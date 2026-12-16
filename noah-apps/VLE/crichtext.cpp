@@ -219,10 +219,24 @@ CRichText::CRichText(const QString& source, const QFont& font,
 
 CRichText::~CRichText()
 {
-    /* vendor @0x5031f4 (396 B) — the real teardown: pending. NOTE:
-     * the [rt+4] QDict<CTextCharFormat> is NOT deleted here (setText
-     * @0x4ed620-0x4ed69c deletes it separately after ~CRichText —
-     * the dict is owned by the caller's teardown sequence). */
+    /* vendor @0x5031f4 (396 B) — FULLY DECODED (round 8bp):
+     *   if ([this+76] item): ~QStyleSheetItem (D1 @0x503224) +
+     *     operator delete (@0x50323c) — the item IS owned here;
+     *   if ([this+120] flow): ~CTextFlow (D1 @0x503260) + operator
+     *     delete (@0x503278) — the flow IS owned here (the root's
+     *     flow — parse creates it; the children INHERIT the pointer
+     *     (init @0x50a31c) but are not CRichTexts);
+     *   the +128 context QString member dtor (@0x50328c-0x5032cc —
+     *   the dead-path family; the skeleton's QString member destroys
+     *   automatically);
+     *   TAIL CTextParagraph::~CTextParagraph (D2 @0x5032d8 — the 944 B
+     *   base chain: pending).
+     * NOTE: the +4 collection is NOT deleted here — setText's teardown
+     * deletes it separately (@0x4ed654-0x4ed698). */
+    if (m_item76)
+        delete m_item76;
+    if (m_flow120)
+        delete m_flow120;
 }
 
 char CRichText::space_;   /* the vendor's static char @0x647ec0 (.bss) */
