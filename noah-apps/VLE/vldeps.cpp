@@ -618,11 +618,45 @@ PKGIconViewItem::~PKGIconViewItem()
  * stores the VLNodeItem* and does setText(0)/setPixmap via the
  * zero-GOT-slot family (item rounds decode). The base chains (view,
  * after) — a top-level item after `after`. */
+/* FileIconItem::C1(VLNodeItem*, QListView*, QListViewItem*) @0x4dc6b4
+ * (1076 B) — INSTRUCTION-LEVEL (round 8q):
+ *   QListViewItem(view, after)          (@0x4dc6e8 — the [0x645618]
+ *                                        stub = QListViewItem::C2)
+ *   [this+36] = node                   (@0x4dc6fc — the stored
+ *                                        VLNodeItem*)
+ *   setText(0, node->m_strName)        (@0x4dc730 — [0x645274] =
+ *                                        QListViewItem::setText(int,
+ *                                        QString const&) (qlistview.
+ *                                        h:105); the arg = the node+12
+ *                                        copy @0x4dc70c)
+ *   if (node->m_strTag == "item")      (@0x4dc788-0x4dc800 — the
+ *                                        node+8 copy + operator==
+ *                                        (QString, char const*) vs
+ *                                        "item" @0x5cfa08)
+ *       setPixmap(0, vleLoadPixmap("labsmall"));
+ *                                      (@0x4dc838/0x4dc850 — "labsmall"
+ *                                       @0x5cf590; vleLoadPixmap via
+ *                                       [0x64611C]; setPixmap(0, pix)
+ *                                       via the [0x644A24] resolver
+ *                                       slot = QListViewItem::setPixmap
+ *                                       (int, QPixmap const&)
+ *                                       (qlistview.h:108))
+ *   else
+ *       setPixmap(0, vleLoadPixmap("foldersmall"));
+ *                                      (@0x4dc8d0-branch — "foldersmall"
+ *                                       @0x5cfd70)
+ * The dtors @0x4dc5a0 (80 B) / @0x4dc5f0 (32 B) = the QListViewItem
+ * D2 + release tails — RAII covers. */
 FileIconItem::FileIconItem(VLNodeItem* node, QListView* view,
                            QListViewItem* after)
     : QListViewItem(view, after)
 {
-    m_nodeItem = node;        /* vendor +36 */
+    m_nodeItem = node;                    /* vendor +36 */
+    setText(0, node->m_strName);
+    if (node->m_strTag == "item")
+        setPixmap(0, vleLoadPixmap(QString("labsmall")));
+    else
+        setPixmap(0, vleLoadPixmap(QString("foldersmall")));
 }
 /* addRecentItemToList: IMPLEMENTED in vlfree.cpp (round 4,
  * instruction-level — the MRU writer with the 15-node/5-item cap). */
