@@ -628,7 +628,15 @@ QPixmap nk2LoadPixmap(const QString& name)
         return pm;
     QString s = QString(kNk2PicPrefix) + name;
     s += QString::fromLatin1(".png");   /* vendor: fromLatin1 @0x454680 */
-    if (pm.load(s, 0, QPixmap::Auto) && !pm.isNull())
+    /* round 8s: the vendor ignores the load() retval — the png-leg
+     * gate is the [pm+12]/[data+4] isNull pair alone @0x4547b8-0x4547d0
+     * (verified); the load()&& was a round-5f approximation. The
+     * vendor's prefix global = 0x647AB0 ([0x6446FC]+31408, runtime-
+     * probed) — a THIRD copy of "/pics/np1000/nk2pub/" (0x647a70/
+     * 0x647a90/0x647ab0 all hold it — the vendor static-init made
+     * several copies; same value). */
+    pm.load(s, 0, QPixmap::Auto);
+    if (!pm.isNull())
         return pm;
     s = QString(kNk2PicPrefix) + name;
     s += QString::fromLatin1(".bmp");   /* vendor: fromLatin1 @0x454834 */
