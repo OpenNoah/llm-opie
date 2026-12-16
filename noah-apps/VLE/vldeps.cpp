@@ -35,8 +35,21 @@ NK2SkinLabel::NK2SkinLabel(QWidget* parent, const QPixmap&, const QPixmap&,
                            const QPixmap&, const QString&, const char* name)
     : QWidget(parent, name) { }
 
-VLRecentListItem::VLRecentListItem(QString&, QString&, QString&, QListView*) { }
-VLRecentListItem::~VLRecentListItem() { }
+VLRecentListItem::VLRecentListItem(QString& s1, QString& s2, QString& s3,
+                                   QListView* view)
+    : QListViewItem(view)
+{
+    m_str1 = s1;
+    m_str2 = s2;
+    m_str3 = s3;
+    /* vendor @0x4cac54 additionally: empty-check (operator!=(QString,
+     * "")), caption elision (QFontMetrics/width/"..." + operator+(QChar)
+     * — the NK2Dialog::resetCaption pattern), the vleLoadPixmap
+     * ("labsmall") icon, and the path→name derivation (findRev('/') +
+     * right(len-pos-1), findRev('.') + left(dotPos)) — register-level
+     * pass pending (notes §15f). */
+}
+VLRecentListItem::~VLRecentListItem() { }   /* vendor D1 544 B — pending */
 
 QPixmap vleLoadPixmap(const QString&) { return QPixmap(); }
 void addRecentItemToList(QString, QString, QString) { }

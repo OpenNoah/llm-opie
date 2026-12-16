@@ -83,16 +83,29 @@ public:
 };
 
 /* ---- VLRecentListItem — QListViewItem-family recent-file view item
- * holding THREE QStrings (caption/path/icon — the recent list stores 3
- * QString nodes per item; recent.cfg = 3 lines/item). Ctor
+ * holding THREE QStrings (the recent list stores 3 QString nodes per
+ * item; recent.cfg = 3 lines/item). Ctor
  * (QString&, QString&, QString&, QListView*) @0x4cac54 (2764 B),
- * D1 @0x4cb720, D0 @0x4caa20, _ZTV 104 B. Full round pending. */
+ * D1 @0x4cb720, D0 @0x4caa20, _ZTV 104 B, 48-byte object. The vendor's
+ * three QString members sit at +36/+40/+44 (+36 = the path —
+ * procRecentClicked reads it; loadRecent passes the path first).
+ * Functional partial (round 3b+++): real QListViewItem base (so items
+ * populate the view) + the three members; the ctor's extra work
+ * (caption elision via QFontMetrics/"...", the vleLoadPixmap
+ * ("labsmall") icon @0x4cb020, and the path→name derivation
+ * findRev('/')+right(len-pos-1) / findRev('.')+left(dotPos)
+ * @0x4cb13c-0x4cb230) is pending the register-level pass — notes §15f. */
 class QListView;
-class VLRecentListItem
+class QListViewItem;
+#include <qlistview.h>
+class VLRecentListItem : public QListViewItem
 {
 public:
-    VLRecentListItem(QString&, QString&, QString&, QListView*);
+    VLRecentListItem(QString& s1, QString& s2, QString& s3, QListView* view);
     ~VLRecentListItem();
+    QString m_str1;   /* +36: path (loadRecent's first ctor arg) */
+    QString m_str2;   /* +40 */
+    QString m_str3;   /* +44 */
 };
 
 /* ---- VLEMainWindow — the VLE app main window (showMainWindow
