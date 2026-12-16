@@ -3,12 +3,14 @@
  * lines name its own source file: ../vlpublic/pkgbrowser/vlmainwnd.cpp
  * (lines 160/171/178 for the three button procs — reproduced verbatim).
  *
- * FIDELITY LEVELS:
- *  - INSTRUCTION-LEVEL: ctors, dtor, closeEvent, procDirectLoadFile,
- *    procFlashHelpClick, procNewClick, procOpenAllClick, loadRecent,
- *    procRecentClicked (round 4 — the item field roles [caption, pkg,
- *    labfile] and the pkg-join + rejoin structure fully decoded).
- *  - CALL-FLOW-LEVEL (APPROXIMATE — marked in the body): initUI.
+ * FIDELITY: every body is INSTRUCTION-LEVEL as of round 4 — ctors,
+ * dtor, closeEvent, the four proc* handlers, loadRecent,
+ * procRecentClicked (item field roles [caption, pkg, labfile], the
+ * pkg-join + rejoin structure) and initUI (the three-state button
+ * pixmaps, the vtable-resolved widget configuration sequence, the
+ * SIGNAL/SLOT macro strings, the setFocusPolicy pointer quirk). The
+ * deferred procDirectLoadFile connection lives in ctor2's
+ * QTimer::singleShot(0).
  *
  * GBK string literals are byte-exact from the vendor .rodata (the app
  * is GBK throughout; tr() receives the raw bytes like the vendor's). */
@@ -19,8 +21,10 @@
 #include <qnamespace.h>   /* Qt 2.3: qDebug/qWarning */
 #include <qfile.h>
 #include <qlistview.h>
+#include <qheader.h>      /* QListView::header()->hide() */
 #include <qapplication.h>
 #include <qtextcodec.h>
+#include <qtimer.h>       /* ctor2's deferred procDirectLoadFile */
 
 /* vlfile.cpp layer (round 2) — app-internal free symbols, no header. */
 extern QString VLE_DEFAULT_DIR;
@@ -47,13 +51,14 @@ void losetuploop();
 /* ------------------------------------------------------------------ */
 
 /* vendor @0x4ca29c (368 B): NK2DialogC2(this, parent, name, 1, 1, 0)
- * → flags=1 (taskbar hidden), modal=1, f=0; m_path = QString("");
- * initUI(). */
+ * → flags=1 (taskbar hidden), modal=1, f=0; m_path = null then
+ * operator=(const char*, "") (@0x4ca328); initUI() (@0x4ca348).
+ * NO singleShot (m_path = "" folds the ctor2 condition away) and NO
+ * explicit m_pkgBrowser = 0 (initUI zeroes +252 @0x4c8f70). */
 VLMainWnd::VLMainWnd(QWidget *parent, const char *name)
     : NK2Dialog(parent, name, 1, 1, 0)
 {
-    m_pkgBrowser = 0;              /* +252 */
-    m_path = QString("");          /* +256 */
+    m_path = "";                   /* +256 — operator=(const char*) */
     initUI();
 }
 
@@ -67,10 +72,16 @@ VLMainWnd::VLMainWnd(QWidget *parent, const char *name)
 VLMainWnd::VLMainWnd(const char *path, QWidget *parent, const char *name)
     : NK2Dialog(parent, name, 1, 1, 0)
 {
-    m_pkgBrowser = 0;              /* +252 */
     QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-    m_path = gbk->toUnicode(path); /* +256 */
-    initUI();
+    m_path = gbk->toUnicode(path); /* +256 @0x4c9dd8-0x4c9df8 */
+    initUI();                      /* @0x4c9e44 */
+    /* The deferred direct-load (@0x4c9e9c): a 0-ms timer fires
+     * procDirectLoadFile() on the next event-loop pass — THAT is how
+     * the slot connects (no QObject::connect exists for it; the
+     * "1procDirectLoadFile()" string @0x5cf6ec is referenced only
+     * here — and in the vendor's C2 mirror @0x4ca164). */
+    if (m_path != "")
+        QTimer::singleShot(0, this, SLOT(procDirectLoadFile()));
 }
 
 /* vendor D0 @0x4c61d4 / D1 @0x4c6344 / D2 @0x4c64a0 (identical):
@@ -173,50 +184,120 @@ void VLMainWnd::procOpenAllClick()
 }
 
 /* ------------------------------------------------------------------ */
-/* initUI @0x4c8f28 (3572 B) — CALL-FLOW-LEVEL (APPROXIMATE) */
+/* initUI @0x4c8f28 (3572 B) — INSTRUCTION-LEVEL (fully decoded round 4;
+ * the vendor's C2 mirror of ctor2 carries a duplicated singleShot exit
+ * @0x4ca15c — no extra semantics).
+ *
+ * Decoded sequence:
+ *  - m_pkgBrowser = 0 (+252 @0x4c8f70); setCaption(gs_Caption) —
+ *    QWidget::setCaption is VIRTUAL in this Qt (vtable[30], verified
+ *    via the vendor libqte _ZTV7QWidget relocations); the window
+ *    background: setBackgroundPixmap(vleLoadPixmap("mainwndbackground"))
+ *    (vtable[21] @0x4c9008 — also virtual here).
+ *  - three function-scope null QStrings (base/clk/gry — shared-null
+ *    data ref ×3 @0x4c8f84-0x4c8fc8), destroyed after loadRecent.
+ *  - button loop (3 iterations; the vendor's counter s7 = 40/95/150,
+ *    stride 55, exit at 205): name from the static table
+ *    {createnew, openall, flashhelp} @0x63c5b4 (operator=(const
+ *    char*)), clk = gry = base, then — guarded by a vendor defensive
+ *    isEmpty() check (@0x4c90f8) — clk += "_clk" (@0x5ccf34),
+ *    gry += "_gry" (@0x5ccf40); the three-state pixmaps
+ *    vleLoadPixmap(base/clk/gry) @0x4c9200-0x4c9244 (NO ".png" here —
+ *    vleLoadPixmap appends it); new(280) NK2SkinLabel(this, pm_norm,
+ *    pm_clk, pm_gry, tr(text), 0) @0x4c928c — texts from the static
+ *    table {创建新实验, 打开实验范例, 学习指引} @0x63c5c0 — stored to
+ *    +236+4i (@0x4c92b0); setGeometry(15, 40+55i, 123, 35) via
+ *    vtable[49] (QWidget::setGeometry — VIRTUAL in this Qt).
+ *  - connects (SIGNAL/SLOT macros — the "2"/"1" prefixes in the
+ *    vendor strings @0x5cb764/0x5cf648-6c are Qt 2.3's macro codes,
+ *    qobjectdefs.h: SIGNAL(a)="2"a, SLOT(a)="1"a):
+ *      btn0 clicked()      → procNewClick()
+ *      btn1 clicked()      → procOpenAllClick()
+ *      btn2 clicked()      → procFlashHelpClick()
+ *  - m_recentView = new(196) QListView(this, 0) — name = 0! (@0x4c93e0;
+ *    "mainwndbackground" is the BACKGROUND PIXMAP, not the object name);
+ *    setGeometry(160, 72, 130, 100) via vtable[49];
+ *    header()->hide() (QHeader vtable[40] = QWidget::hide @0x4c9460);
+ *    addColumn("icon", -1) (@0x5cb64c) + addColumn("name", -1)
+ *    (@0x5cf684) via vtable[140]; setAllColumnsShowFocus(1) [152];
+ *    setHScrollBarMode(1) [114] + setVScrollBarMode(1) [113] —
+ *    ScrollBarMode {Auto=0, AlwaysOff=1, AlwaysOn=2} → BOTH **AlwaysOff**;
+ *    setColumnWidth(0, 10) + setColumnWidth(1, 100) [144] — icon column
+ *    10 px, name column 100 px; setSelectionMode(Single) (direct call,
+ *    NOT virtual, @0x4c9618); setSorting(-1, 1) [155]; setItemMargin(1)
+ *    [153]; setFrameStyle(0) [100] (QFrame::NoFrame);
+ *    setBackgroundPixmap(vleLoadPixmap("mainwndbackground")) again —
+ *    the VIEW gets the same background @0x4c96d8.
+ *  - VENDOR QUIRK @0x4c974c: setFocusPolicy(vtable[37]) is called with
+ *    the VIEW POINTER ([this+248]) as its FocusPolicy argument — not
+ *    clean C++; reproduced with the cast (runtime value = heap address,
+ *    bit-masked by the focus machinery; dead-gated, unobservable).
+ *  - connects: clicked(QListViewItem *) → procRecentClicked(QListViewItem *)
+ *    AND returnPressed(QListViewItem *) → procRecentClicked — BOTH to
+ *    procRecentClicked (@0x4c9764/0x4c9784 — the earlier §12g claim
+ *    "returnPressed → procDirectLoadFile" was WRONG: procDirectLoadFile
+ *    fires via ctor2's QTimer::singleShot(0) instead). The signal
+ *    strings carry the source's spaces ("clicked(QListViewItem *)").
+ *  - loadRecent() (@0x4c97a0). */
 /* ------------------------------------------------------------------ */
 
 void VLMainWnd::initUI()
 {
-    /* Decoded structure (notes §12g): caption = gs_Caption (电学实验室);
-     * +252 = 0; three NK2SkinLabel toolbar buttons (three-state pixmaps
-     * via vleLoadPixmap — the "labsmall" base @0x5cf590 with _clk/_gry
-     * state fragments @0x5ccf34/0x5ccf40; exact path assembly pending
-     * the register pass); connects → the three proc* slots; QListView
-     * (+248, "mainwndbackground" @0x5cf634) with header items "icon"
-     * (@0x5cb64c) / "name" (@0x5cf684) + setSelectionMode; connects
-     * clicked(QListViewItem*) → procRecentClicked and returnPressed
-     * (QListViewItem*) → procDirectLoadFile; loadRecent(); +256 member
-     * handling. The widget construction ORDER below is the decoded
-     * skeleton, not necessarily the vendor's exact sequence. */
-    setCaption(gs_Caption);
-    m_pkgBrowser = 0;
+    m_pkgBrowser = 0;                       /* +252 @0x4c8f70 */
+    setCaption(gs_Caption);                 /* 电学实验室 — vtable[30] */
+    setBackgroundPixmap(vleLoadPixmap(QString("mainwndbackground")));
 
+    /* the vendor's three function-scope null QStrings (base/clk/gry —
+     * shared-null ref ×3), reassigned per iteration, destroyed after
+     * loadRecent (@0x4c97b0-0x4c9884) */
+    QString base, clk, gry;
+
+    /* static tables: .data.rel.ro 0x63c5b4 (names) / 0x63c5c0 (texts) */
     static const char *names[3] = { "createnew", "openall", "flashhelp" };
     static const char *texts[3] = { GBK_NEWLAB, GBK_OPENEX, GBK_GUIDE };
-    static const char *slotNames[3] = { "procNewClick()", "procOpenAllClick()",
-                                    "procFlashHelpClick()" };
+
     for (int i = 0; i < 3; i++) {
-        /* APPROXIMATE: the vendor assembles base+"_clk"/base+"_gry"
-         * pixmap paths around "labsmall" (+ ".png" @0x5cf500) — the
-         * exact QString sequence is pending; placeholders here. */
-        NK2SkinLabel *b = new NK2SkinLabel(this,
-                          vleLoadPixmap(QString("labsmall")),
-                          vleLoadPixmap(QString("labsmall")),
-                          vleLoadPixmap(QString("labsmall")),
-                          tr(texts[i]), names[i]);
-        connect(b, "clicked()", this, slotNames[i]);
+        base = names[i];                    /* operator=(const char*) */
+        clk = base;
+        gry = base;
+        if (!base.isEmpty()) {              /* vendor guard @0x4c90f8 */
+            clk += QString("_clk");   /* @0x5ccf34 */
+            gry += QString("_gry");   /* @0x5ccf40 */
+        }
+        m_btn[i] = new NK2SkinLabel(this,
+                        vleLoadPixmap(base), vleLoadPixmap(clk),
+                        vleLoadPixmap(gry), tr(texts[i]), 0);
+        m_btn[i]->setGeometry(15, 40 + 55 * i, 123, 35);   /* vtable[49] */
     }
 
-    m_recentView = new QListView(this, "mainwndbackground");
-    /* header items "icon"/"name" + selection mode — APPROXIMATE
-     * (the vendor uses header() @0x5c... and setSelectionMode @4c9618;
-     * the mode value + item insertion sequence pending). */
+    connect(m_btn[0], SIGNAL(clicked()), this, SLOT(procNewClick()));
+    connect(m_btn[1], SIGNAL(clicked()), this, SLOT(procOpenAllClick()));
+    connect(m_btn[2], SIGNAL(clicked()), this, SLOT(procFlashHelpClick()));
+
+    m_recentView = new QListView(this, 0);  /* 196 B — name = 0! */
+    m_recentView->setGeometry(160, 72, 130, 100);
+    m_recentView->header()->hide();
+    m_recentView->addColumn(QString("icon"), -1);
+    m_recentView->addColumn(QString("name"), -1);
+    m_recentView->setAllColumnsShowFocus(1);
+    m_recentView->setHScrollBarMode(QScrollView::AlwaysOff);   /* 1 */
+    m_recentView->setVScrollBarMode(QScrollView::AlwaysOff);   /* 1 */
+    m_recentView->setColumnWidth(0, 10);    /* icon column */
+    m_recentView->setColumnWidth(1, 100);   /* name column */
     m_recentView->setSelectionMode(QListView::Single);
-    connect(m_recentView, "clicked(QListViewItem *)",
-            this, "procRecentClicked(QListViewItem *)");
-    connect(m_recentView, "returnPressed(QListViewItem *)",
-            this, "procDirectLoadFile()");
+    m_recentView->setSorting(-1, 1);
+    m_recentView->setItemMargin(1);
+    m_recentView->setFrameStyle(0);         /* QFrame::NoFrame */
+    m_recentView->setBackgroundPixmap(
+        vleLoadPixmap(QString("mainwndbackground")));
+
+    /* vendor quirk @0x4c974c — the view POINTER as the policy enum */
+    setFocusPolicy((QWidget::FocusPolicy)(long)m_recentView);
+
+    connect(m_recentView, SIGNAL(clicked(QListViewItem *)),
+            this, SLOT(procRecentClicked(QListViewItem *)));
+    connect(m_recentView, SIGNAL(returnPressed(QListViewItem *)),
+            this, SLOT(procRecentClicked(QListViewItem *)));
 
     loadRecent();
 }

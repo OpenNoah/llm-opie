@@ -16,10 +16,9 @@
  * first param; an earlier reading as QWidget* was wrong — notes §12h).
  * path arrives GBK-encoded (codecForName("GBK")->toUnicode → +256).
  *
- * Fidelity: everything except initUI is instruction-level decoded
- * (round 4 promoted loadRecent's item layout + procRecentClicked's
- * full branch structure — see notes §15/§16); initUI remains
- * call-flow decoded (marked APPROXIMATE in the .cpp). */
+ * Fidelity: ALL bodies instruction-level as of round 4 (loadRecent's
+ * item layout [caption, pkg, labfile], procRecentClicked's branch
+ * structure, initUI's full sequence — see notes §15/§16). */
 
 #include "nk2dialog.h"
 #include "vldeps.h"
@@ -52,8 +51,12 @@ public slots:   /* the vendor's shared meta-string table @0x5d3cdc lists
     void procDirectLoadFile();
 
 private:
+    NK2SkinLabel *m_btn[3];        /* +236/+240/+244 — the three toolbar
+                                    * buttons (createnew/openall/flashhelp),
+                                    * stored in the initUI loop @0x4c92b0 */
     QListView     *m_recentView;   /* +248 */
-    VLPkgBrowser  *m_pkgBrowser;   /* +252 */
+    VLPkgBrowser  *m_pkgBrowser;   /* +252 — zeroed by initUI @0x4c8f70
+                                    * (the ctors do NOT) */
     QString        m_path;         /* +256 */
 };
 
