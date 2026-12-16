@@ -27,12 +27,12 @@ VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/VLE
 # Round 3a: nk2dialog (NK2 framework dialog base) + mytoolbar/nk2skinbutton
 # (partial declarations + stub bodies — see their headers).
 # Extend as classes are reconstructed.
-GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton
+GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton vlmainwnd vldeps
 SRCS   = $(addsuffix .cpp,$(GROUPS))
 OBJS   = $(addsuffix .o,$(GROUPS)) main.o
 
 # Headers with Q_OBJECT (their .cpp includes the generated <name>.moc).
-MOCGROUPS = nk2dialog
+MOCGROUPS = nk2dialog vlmainwnd
 MOCS = $(addsuffix .moc,$(MOCGROUPS))
 
 # NEEDED order matches the vendor binary.

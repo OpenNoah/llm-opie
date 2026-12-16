@@ -1,0 +1,108 @@
+#ifndef VLDEPS_H
+#define VLDEPS_H
+
+/* PARTIAL dependency declarations for the VL/NK2 framework classes and
+ * free functions that VLMainWnd (round 3b) references. Each is a later
+ * reconstruction round of its own; the bodies here are DOCUMENTED STUBS
+ * (dead behind the integrity gate). Signatures are taken from the
+ * vendor's mangled names / call sites — all verified against dynsym.
+ * Vendor addresses in the comments = bin/VLE .text VAs. */
+
+#include <qstring.h>
+#include <qwidget.h>
+#include <qdialog.h>
+#include <qpixmap.h>
+#include "nk2dialog.h"   /* VLFileBrowser/VLPkgBrowser are NK2Dialog descendants (Thn168 thunks) */
+
+/* ---- VLPackage @0x464xxx region — the courseware package loader.
+ * 76-byte object; ties into the /mnt/vleiso loop-mount layer.
+ * Full round pending. */
+class VLPackage
+{
+public:
+    VLPackage(const QString& path);          /* C1 @? — 76 B object */
+    ~VLPackage();                            /* D1 */
+    int  isValidPkg();                       /* 0 = OK; error codes index
+                                                VLPKG_ERROR_MSG: 1=数据包文件
+                                                不存在, 2=数据包格式错误,
+                                                3=未知错误 */
+    /* later round: parseInfo, parseTagConfig, readPackageInfo, mountISO,
+     * umountISO, getItemListByNode(VLNodeItem&, QList<VLNodeItem>&) */
+};
+
+/* Exported error-message table (vendor dynsym OBJECT, size 20 = 4 ptrs
+ * + NULL terminator; strings at 0x5cdb94/0x5cf610/0x5cfb94/0x5cdc9c). */
+extern const char *const VLPKG_ERROR_MSG[];
+
+/* ---- VLFileBrowser @0x44ffxx — the package file browser dialog
+ * (NK2Dialog descendant; procDirectLoadFile creates it with
+ * objectName "vlfilebrowser" and exec(true)s it). Full round pending. */
+class VLFileBrowser : public NK2Dialog
+{
+public:
+    VLFileBrowser(VLPackage* pkg, QWidget* parent, const char* name);
+    /* later round: showFileBrowser-side methods */
+};
+
+/* ---- VLPkgBrowser — the "open all" package browser (procOpenAllClick
+ * creates it lazily with objectName "all", 280-byte object). Vendor
+ * surface (~15 methods, 12 KB): initIconView, initTitleWidgets,
+ * addOnePackage(QString const&), addPackageToView, procSearchPkg,
+ * toProcSearchPkg, loadPkgFromConfig, procLoadPkg, showFileBrowser,
+ * procIconViewItemClicked(QIconViewItem*), procTitleButtonClicked + moc
+ * (signals: clicked(QIconViewItem*), oneFileHaveFound(QString const&),
+ * ...). Full round pending. */
+class VLPkgBrowser : public NK2Dialog
+{
+public:
+    VLPkgBrowser(QWidget* parent, const char* name);
+};
+
+/* ---- NK2MessageBox — the NK2 message-box helper (static message/
+ * warning). Parameter semantics unconfirmed (vendor call sites pass
+ * ("", tr(text), QString::null, parent-or-0, 0) for message and
+ * (parent, "", tr(text), null, null, 0, -1) for warning). Full round
+ * pending. */
+class NK2MessageBox
+{
+public:
+    static void message(const QString&, const QString&, const QString&,
+                        QWidget* = 0, const char* = 0);
+    static void warning(QWidget*, const QString&, const QString&,
+                        const QString&, const QString&, int, int);
+};
+
+/* ---- NK2SkinLabel — three-state pixmap label/button (initUI's
+ * toolbar): ctor(QWidget*, QPixmap, QPixmap, QPixmap, QString const&,
+ * char const*) — normal/_clk/_gry pixmaps. Full round pending. */
+class NK2SkinLabel : public QWidget
+{
+public:
+    NK2SkinLabel(QWidget* parent, const QPixmap& n, const QPixmap& c,
+                 const QPixmap& g, const QString& text, const char* name = 0);
+};
+
+/* ---- VLRecentListItem — QListViewItem-family recent-file view item
+ * holding THREE QStrings (caption/path/icon — the recent list stores 3
+ * QString nodes per item; recent.cfg = 3 lines/item). Ctor
+ * (QString&, QString&, QString&, QListView*) @0x4cac54 (2764 B),
+ * D1 @0x4cb720, D0 @0x4caa20, _ZTV 104 B. Full round pending. */
+class QListView;
+class VLRecentListItem
+{
+public:
+    VLRecentListItem(QString&, QString&, QString&, QListView*);
+    ~VLRecentListItem();
+};
+
+/* ---- VL free functions (round-2 inventory; full rounds pending) ---- */
+QPixmap vleLoadPixmap(const QString&);   /* @? — toolbar icon loader */
+void    showMainWindow(const char*);     /* @0x55c3d0 (384 B — static-init
+                                            region neighbour) */
+void    execNEPlayer(const char*);       /* @0x4c388c (2508 B — the flash
+                                            help player launcher) */
+int     isExistsSDCard();                /* @0x4643c8 (232 B) */
+void    addRecentItemToList(QString, QString, QString); /* @0x4c4258
+                                            (5696 B) */
+
+#endif /* VLDEPS_H */
