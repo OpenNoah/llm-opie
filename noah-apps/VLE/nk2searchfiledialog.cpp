@@ -11,7 +11,11 @@
 #include <qlabel.h>       /* QLabel — the +172 info label */
 #include <qevent.h>       /* QShowEvent/QCloseEvent/QKeyEvent/QTimerEvent */
 #include <stdio.h>        /* puts — the vendor debug print in stop() */
+#include <stdlib.h>       /* system — searchDir's shell-out (round 8as) */
 #include <qvaluelist.h>   /* QValueList<QString> — the +188 dir queue */
+#include <qdir.h>         /* QDir — searchDir's absPath leg (round 8as) */
+#include <qregexp.h>      /* QRegExp — searchDir's newline strip */
+#include <qtextcodec.h>   /* QTextCodec — the GBK/locale decode legs */
 
 NK2SearchFileDialog::NK2SearchFileDialog(QWidget* parent, const char* name)
     : QDialog(parent, name, TRUE, 0x10)
@@ -68,16 +72,114 @@ void NK2SearchFileDialog::run()
     m_state204 = 2;
 }
 
-void NK2SearchFileDialog::searchDir(const QString&)
+/* GBK literals (vendor .rodata): 本地磁盘: @0x5ccdf4, 存储卡: @0x5cce00
+ * — the getShortPathInfo friendly-name prefixes (round 8as). */
+#define GBK_LOCAL_DISK "\xb1\xbe\xb5\xd8\xb4\xc5\xc5\xcc:"
+#define GBK_STORAGE_CARD "\xb4\xe6\xb4\xa2\xbf\xa8:"
+
+QString NK2SearchFileDialog::getShortPathInfo(const QString& path)
 {
-    /* vendor @0x44eb2c (2960 B) — PENDING [skeleton stub]: the
-     * per-directory search (the QDir churn + the oneFileHaveFound
-     * emits + the getShortPathInfo calls — the next round). */
+    /* vendor @0x44e368 (1988 B) — round 8as FULLY DECODED. The
+     * friendly-name converter:
+     *   1. s = path (the copy-ctor @0x44e398 — the sret slot IS the
+     *      return object; the libqte copy-ctor writes other.d to
+     *      *a0 and returns the NEW REFCOUNT in v0, libqte 0x13d8ac —
+     *      the `move s3,a0` delay-slot @0x44e39c keeps the SLOT, not
+     *      v0);
+     *   2. startsWith("/mnt/UsrDisk") @0x44e3c0 → replace(0, 12,
+     *      GBK-decoded 本地磁盘:) @0x44e460 (the 12 = the prefix
+     *      length; the friendly string = codecForName("GBK")->
+     *      toUnicode(bytes) @0x44e424-0x44e454);
+     *   3. else startsWith("/mnt/mmc") @0x44e51c → replace(0, 8,
+     *      GBK-decoded 存储卡:) @0x44e5bc;
+     *   4. the length check @0x44e4c0 reads QStringData.len ([d+12],
+     *      qstring.h:337 — ref@0/unicode@4/ascii@8/len@12): len < 21
+     *      → return s as-is; else return left(10) + "..." + right(10)
+     *      (the left @0x44e5f8, the fromLatin1("...",-1) @0x44e634,
+     *      the += @0x44e650, the right @0x44e6ac, the second +=
+     *      @0x44e6e4, the final operator= into the slot @0x44e6fc).
+     *      NOTE the vendor quirk: the "short" form is 23 chars —
+     *      LONGER than the 21+ it replaces (reproduced literally). */
+    QString s = path;
+    QTextCodec* gbk = QTextCodec::codecForName("GBK");
+    if (s.startsWith("/mnt/UsrDisk"))
+        s.replace(0, 12, gbk->toUnicode(GBK_LOCAL_DISK));
+    else if (s.startsWith("/mnt/mmc"))
+        s.replace(0, 8, gbk->toUnicode(GBK_STORAGE_CARD));
+    if (s.length() >= 21)
+        return s.left(10) + "..." + s.right(10);
+    return s;
 }
 
-void NK2SearchFileDialog::getShortPathInfo(const QString&)
+void NK2SearchFileDialog::searchDir(const QString& dir)
 {
-    /* vendor @0x44e368 (1988 B) — PENDING [skeleton stub]. */
+    /* vendor @0x44eb2c (2960 B) — round 8as FULLY DECODED. The
+     * per-directory search body:
+     *   1. QDir d(dir, null, 16, 7) @0x44eb68 — the sortSpec 16 =
+     *      Name|IgnoreCase (QDir::Name = 0x00, IgnoreCase = 0x10,
+     *      qdir.h:74-83) and the filterSpec 7 = All (qdir.h:59) —
+     *      BOTH are the ctor defaults, passed explicitly by the
+     *      vendor (behaviourally identical to QDir d(dir));
+     *      absPath() @0x44eb98;
+     *   2. getShortPathInfo(abs) → m_info180 (@0x44ebb8-0x44ebdc —
+     *      the display copy);
+     *   3. cmd = 'find %1 -name "*%1" -print > /tmp/sslfile.lst'
+     *      @0x5cce08 .arg(dir, 0) @0x44eca8 .arg(m_ext192, 0)
+     *      @0x44ecc8 (the two %1 — the QString::arg(QString,int)
+     *      stub @0x6476f8);
+     *   4. the vendor's DOUBLE GBK conversion: codecForName("GBK")->
+     *      fromUnicode(cmd) → printf("cmd: %s\n", ba.data())
+     *      @0x44ed64-0x44edac (the debug print; the QByteArray/QCString
+     *      data() = [array_data+4], qgarray.h:51-55), THEN a SECOND
+     *      fromUnicode → system(bytes) @0x44edd4-0x44ee18 — the
+     *      shell-out (reproduced literally: two conversions);
+     *   5. QFile f("/tmp/sslfile.lst") @0x5cce44 @0x44ee40; if
+     *      (f.exists()) f.open(IO_ReadOnly) @0x44f004 (the mode 1 =
+     *      IO_ReadOnly, qiodevice.h:61). The vendor's exists-gate
+     *      carries an EH refcount save/restore dance @0x44eec8-
+     *      0x44ef44 (the .gcc_except_table) — behaviourally just the
+     *      if; the file-absent path's stray makeSharedNull() call
+     *      @0x44efe8 is a no-op quirk (NOT reproduced);
+     *   6. the read loop @0x44f124: atEnd() OR state(+204)==3 (stop()
+     *      fired) OR readLine == -1 → exit; else strip the newline
+     *      (QRegExp("\n") @0x44f1bc — caseSensitive=TRUE/wildcard=
+     *      FALSE are the defaults), latin1()-round-trip the bytes
+     *      through codecForLocale()->toUnicode (the readLine
+     *      latin1-decode → GBK re-decode, @0x44f1f0-0x44f218),
+     *      getShortPathInfo(line) → m_info180, emit
+     *      oneFileHaveFound(line) @0x44f0f4 (the signal body
+     *      @0x5b0584 → VLPkgBrowser::addOnePackage), processEvents()
+     *      @0x44f114;
+     *   7. exit: f.close() @0x44f288; the cmd/QDir/QFile temporaries
+     *      destroy (RAII here). */
+    QDir d(dir, QString::null, 16, 7);
+    QString abs = d.absPath();
+    m_info180 = getShortPathInfo(abs);
+    QString cmd = QString("find %1 -name \"*%1\" -print > /tmp/sslfile.lst")
+                      .arg(dir, 0).arg(m_ext192, 0);
+    QByteArray gbk = QTextCodec::codecForName("GBK")->fromUnicode(cmd);
+    printf("cmd: %s\n", gbk.data());
+    system(QTextCodec::codecForName("GBK")->fromUnicode(cmd).data());
+    QFile f("/tmp/sslfile.lst");
+    if (f.exists())
+        f.open(IO_ReadOnly);
+    QTextCodec* locale = QTextCodec::codecForLocale();
+    while (!f.atEnd() && m_state204 != 3) {
+        QString line;
+        if (f.readLine(line, 1024) == -1)
+            break;
+        line.replace(QRegExp("\n"), QString::null);
+        line = locale->toUnicode(line.latin1());
+        m_info180 = getShortPathInfo(line);
+        emit oneFileHaveFound(line);
+        /* the vendor's processEvents @0x44f114 carries a JUNK this
+         * (a0 clobbered by the emit's activate_signal_strref tail-
+         * call) — QApplication::processEvents(int) never touches
+         * this (qapplication_qws.cpp:2827), so it is behaviourally
+         * qApp->processEvents() (reproduced that way). */
+        qApp->processEvents();
+    }
+    f.close();
 }
 
 /* ------------------------------------------------------------------ */
@@ -86,8 +188,8 @@ void NK2SearchFileDialog::getShortPathInfo(const QString&)
  * +196/+200 the timer ids, +204 the state — initUI @0x44ddf0 builds
  * the label: the new(228) QLabel @0x44e0a8, setAlignment vslot 21,
  * setFixedWidth(185) @0x44e108, the new(88) QVBoxLayout(this,10,8)
- * @0x44e130 → +176). PENDING: start/run/searchDir/getShortPathInfo/
- * initUI/C1/the dtors. */
+ * @0x44e130 → +176). Round 8as landed searchDir/getShortPathInfo
+ * (above). PENDING: initUI/C1/the dtors. */
 
 void NK2SearchFileDialog::showEvent(QShowEvent* e)
 {

@@ -1,22 +1,28 @@
-/* NK2SearchFileDialog — dependency-class skeleton (round 8h).
+/* NK2SearchFileDialog — dependency class (round 8h; searchDir/
+ * getShortPathInfo landed round 8as).
  *
  * The vendor compiles a FULL class into VLE (Q_OBJECT — metaObj
  * @0x7653d0, vtable @0x63da98 (468 B), tr @0x5b0820, initMetaObject
  * @0x5b087c, className, metaObject). sizeof = 208 — toProcSearchPkg's
- * new(208) @0x4ce514. Vendor method map (bodies PENDING — the full
- * class is its own round):
+ * new(208) @0x4ce514. Vendor method map:
  *
  *   C1(QWidget*, char const*) @0x450170 (1548 B): QDialog(parent,
  *       name, TRUE, 0x10) via the [0x644EC0] stub
  *       (_ZN7QDialogC2EP7QWidgetPKcbj — a3 = 1 modal, [sp+16] = 16
- *       WFlags) + the full search UI construction.
+ *       WFlags) + the full search UI construction. PENDING.
+ *   initUI @0x44ddf0 (1400 B) — the label/layout build. PENDING.
  *   start(QStringList const&, QString const&) @0x44f96c (504 B):
  *       kicks off the search — toProcSearchPkg passes the path list
  *       {"/mnt/mmc", "/mnt/UsrDisk"} + gs_PackageExt (".dtb").
- *   run() @0x44f6bc (688 B) — the search loop.
- *   getShortPathInfo(QString const&) @0x44e368 (1988 B).
- *   stop() @0x44db90 (132 B).
+ *       Round 8ar IMPLEMENTED.
+ *   run() @0x44f6bc (688 B) — the search loop. Round 8ar IMPLEMENTED.
+ *   searchDir(QString const&) @0x44eb2c (2960 B) — the per-dir
+ *       find/system + /tmp/sslfile.lst read loop. Round 8as IMPLEMENTED.
+ *   getShortPathInfo(QString const&) -> QString @0x44e368 (1988 B) —
+ *       the friendly-name converter. Round 8as IMPLEMENTED.
+ *   stop() @0x44db90 (132 B). Round 8aq IMPLEMENTED.
  *   timerEvent(QTimerEvent*) @0x44dd30 (192 B) — protected.
+ *       Round 8aq IMPLEMENTED.
  *   oneFileHaveFound(QString const&) @0x5b0584 (36 B) — the SIGNAL
  *       body (meta-emit); toProcSearchPkg connects it to
  *       VLPkgBrowser::addOnePackage — every found ".dtb" file becomes
@@ -24,7 +30,7 @@
  *   D1 @0x451078 (1432 B) / D0 @0x451dbc (244 B) + non-virtual thunk
  *       @0x451bb0 (36 B) — the MI pattern seen on NK2MessageBox
  *       (conforming single inheritance here, documented not
- *       reproduced).
+ *       reproduced). PENDING.
  */
 
 #ifndef NK2SEARCHFILEDIALOG_H
@@ -78,11 +84,16 @@ signals:
 
 private:
     void searchDir(const QString& dir);
-        /* vendor @0x44eb2c (2960 B) — PENDING [skeleton stub] — the
+        /* vendor @0x44eb2c (2960 B) — round 8as IMPLEMENTED — the
          * per-directory search body (run()'s direct-call target
-         * @0x44f860) */
-    void getShortPathInfo(const QString& path);
-        /* vendor @0x44e368 (1988 B) — PENDING [skeleton stub] */
+         * @0x44f860): QDir churn → find/system shell-out → the
+         * /tmp/sslfile.lst read loop → oneFileHaveFound emits */
+    QString getShortPathInfo(const QString& path);
+        /* vendor @0x44e368 (1988 B) — round 8as IMPLEMENTED — the
+         * friendly-name converter (存储卡:/本地磁盘: + the
+         * left(10)+"..."+right(10) truncation). NOTE the vendor
+         * returns QString (the sret slot in a0, v0 = the slot) —
+         * the skeleton's void was wrong. */
 
     /* the vendor fields (round 8aq/8ar decode): */
     class QLabel*   m_label172;   /* +172 — the info QLabel (initUI's
