@@ -346,9 +346,39 @@ public:
     ~NK2Config();
     int load(const QString& path);
         /* @0x4471d4 (1556 B) — PENDING [skeleton stub]: initUI's
-         * config load (VLPkgBrowser) + loadPkgFromConfig's tool. The
-         * remaining vendor methods (removeGroup/createDir/write/
-         * initGroup/groupIsEmpty) declare in their rounds. */
+         * config load (VLPkgBrowser) + loadPkgFromConfig's tool.
+         * Decoded head (8g): groups.clear() (@0x447228 — the
+         * [0x6450B4] slot = 0x44d0c4 = QMap<QString,QMap<QString,
+         * QString> >::clear — the ConfigGroupMap member) then
+         * filename = path (@0x447240 — QString::operator= on this+8
+         * = Config::filename, the PROTECTED member — opie
+         * library/config.h: groups@0, git@4, filename@8). The
+         * remaining vendor methods declare in their rounds. */
+    void write(const QString& name);
+        /* @0x4467c8 (560 B) — INSTRUCTION-LEVEL (round 8g):
+         *   if (name.len() != 0)  filename = name;
+         *                          (@0x4467f0-0x446800 the len check
+         *                           — [arg] = d, [d+12] = len;
+         *                           @0x446958-0x44696c operator= on
+         *                           this+8 = Config::filename)
+         *   i = filename.findRev(QString::fromLatin1("/", -1), -1, TRUE)
+         *                          (@0x446820 fromLatin1 — "/"
+         *                           @0x5d23b4; @0x44683c findRev
+         *                           (str, from = -1, before = 1))
+         *   if (i > 0) createDir(filename.left(i));
+         *                          (@0x4468a0 left(uint); @0x4468b8
+         *                           createDir — [0x645DC8] = 0x446500)
+         *   Config::write(filename); (@0x446914 — the [0x6457B8] stub
+         *                           → libqpe Config::write(QString
+         *                           const& = fn) — QUALIFIED: NK2Config
+         *                           ::write shadows the non-virtual
+         *                           Config::write)
+         *   system("sync");         (@0x446930 — "sync" @0x5ccd90 —
+         *                           flush the FS on the device) */
+    void createDir(const QString& path);
+        /* @0x446500 (712 B) — PENDING [skeleton stub]: the directory
+         * creator write() calls; signature/return unverified (the
+         * write() call site ignores any return). */
 };
 
 /* ---- NK2MessageBox — moved to nk2messagebox.h (round 5a): the full

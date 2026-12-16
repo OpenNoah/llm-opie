@@ -15,6 +15,11 @@
 #include <qtextcodec.h>   /* QTextCodec */
 
 void losetuploop();   /* vlfile.cpp @0x4c26b8 — detach loop devices 0..7 */
+
+/* the vendor's trace macro (procSearchPkg @line 180; the same scheme
+ * as vlmainwnd.cpp's VL_TRACE) */
+#define VL_TRACE(line) \
+    qDebug("[%s:%d]%s", "../vlpublic/pkgbrowser/vlpkgbrowser.cpp", line, __func__)
 extern QString CONFIG_PATH;      /* vlfile.cpp @0x648490 = "/mnt/Settings/VLE/" */
 extern QString PACK_CONFIG_NAME; /* vlfile.cpp @0x647e14 = "package.cfg" */
 
@@ -347,8 +352,69 @@ void VLPkgBrowser::loadPkgFromConfig()
     }
 }
 
+/* procSearchPkg @0x4cc6e0 (1564 B) — INSTRUCTION-LEVEL (round 8g):
+ * the "wipe the package list, go to search mode" action (procLoadPkg
+ * tails here when the config is empty):
+ *   VL_TRACE(180)                               (@0x4cc73c — "[%s:%d]%s"
+ *                                                @0x5ce508, file
+ *                                                @0x5cf878, line 180 =
+ *                                                0xb4, "procSearchPkg"
+ *                                                @0x5cf9bc)
+ *   m_iconView->clear();                        (@0x4cc75c vtable[144])
+ *   bool ok;
+ *   uint num = m_config.readEntry("PACK_NUM", QString::null)
+ *                  .toUInt(&ok, 10);            (@0x4cc78c readEntry;
+ *                                                @0x4cc7fc toUInt
+ *                                                (bool*, int) — UINT
+ *                                                here, toInt in
+ *                                                loadPkgFromConfig)
+ *   if (ok) {                                   (@0x4cc828-0x4cc838 —
+ *                                                !ok jumps PAST the
+ *                                                PACK_NUM removal
+ *                                                straight to the write)
+ *       for (uint i = 0; i < num; i++) {
+ *           QString key = QString("PACK%1").arg((ulong)i, 0, 10);
+ *           m_config.removeEntry(key);          (@0x4cc864 — the [GP-
+ *                                                30496] stub = Config::
+ *                                                removeEntry(QString
+ *                                                const&))
+ *       }
+ *       m_config.removeEntry(QString("PACK_NUM"));
+ *   }                                           (@0x4cc964-0x4cc988)
+ *   m_config.write(QString::null);              (@0x4cc9e4 — [0x645CF8]
+ *                                                = 0x4467c8 = NK2Config
+ *                                                ::write — the a1 =
+ *                                                [0x6451bc] = QString::
+ *                                                null reference; null →
+ *                                                keep the current
+ *                                                filename, persist +
+ *                                                system("sync"))
+ *   QTimer::singleShot(10, this, SLOT(toProcSearchPkg()));
+ *       (@0x4cca00 — VENDOR UB QUIRK: NO a0 (msec) setup exists —
+ *        the register passes through NK2Config::write, which clobbers
+ *        a0 (its last call = system("sync")) → the vendor's msec is
+ *        the libc residual, run-dependent. The compiler's dead
+ *        `li a0,10` in the call's delay slot (@0x4cca04) is the
+ *        strongest intent signal → reproduced as 10. The slot string
+ *        "1toProcSearchPkg()" @0x5cf7b8 = SLOT(toProcSearchPkg())
+ *        exactly (qobjectdefs.h:102 — SLOT(a) = "1"a; the leading
+ *        digit is the type code, NOT an arg count). */
 void VLPkgBrowser::procSearchPkg()
 {
+    VL_TRACE(180);
+    m_iconView->clear();
+    bool ok;
+    uint num = m_config.readEntry(QString("PACK_NUM"), QString::null)
+                     .toUInt(&ok, 10);
+    if (ok) {
+        for (uint i = 0; i < num; i++) {
+            QString key = QString("PACK%1").arg((ulong)i, 0, 10);
+            m_config.removeEntry(key);
+        }
+        m_config.removeEntry(QString("PACK_NUM"));
+    }
+    m_config.write(QString::null);
+    QTimer::singleShot(10, this, SLOT(toProcSearchPkg()));
 }
 
 void VLPkgBrowser::toProcSearchPkg()

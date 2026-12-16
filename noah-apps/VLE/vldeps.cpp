@@ -469,9 +469,25 @@ QString VLNodeItem::dirPath()
 /* NK2Config @0x4463e4 (284 B) / D0 @0x4469cc (148 B) — PENDING
  * [stubs]: the config-file class bodies land with the config round
  * (the vendor map is in vldeps.h). */
+#include <stdlib.h>   /* system() — NK2Config::write */
+
 NK2Config::NK2Config() : Config(QString(""), Config::File) { }
 NK2Config::~NK2Config() { }
 int NK2Config::load(const QString&) { return 0; }
+
+void NK2Config::write(const QString& name)
+{
+    if (!name.isEmpty())
+        filename = name;                       /* @0x446960 — Config::filename */
+    int i = filename.findRev(QString::fromLatin1("/", -1), -1, TRUE);
+                                               /* @0x446820/0x44683c */
+    if (i > 0)
+        createDir(filename.left(i));           /* @0x4468a0/0x4468b8 */
+    Config::write(filename);                   /* @0x446914 — qualified! */
+    system("sync");                            /* @0x446930 — FS flush */
+}
+
+void NK2Config::createDir(const QString&) { }
 
 /* NK2MessageBox::message/warning stubs REMOVED (round 5a): the class
  * now lives in nk2messagebox.{h,cpp} (Q_OBJECT dialog, full static

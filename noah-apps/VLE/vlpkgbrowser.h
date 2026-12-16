@@ -16,7 +16,7 @@
  *   showEvent(QShowEvent*) @0x4cbde4 (260 B)      [skeleton]
  *   addPackageToView(QString const&) @0x4cbee8 (368 B) [skeleton]
  *   initIconView()      @0x4cc34c  (916 B)        [skeleton]
- *   procSearchPkg()     @0x4cc6e0 (1564 B)        [skeleton]
+ *   procSearchPkg()     @0x4cc6e0 (1564 B)        done 8g
  *   initTitleWidgets()  @0x4cccfc (1924 B)        [skeleton]
  *   initUI()            @0x4cd480  (696 B)        [skeleton — 8b]
  *   loadPkgFromConfig() @0x4cd928 (1520 B)        [skeleton — NK2Config]
@@ -108,7 +108,7 @@ private:
     void loadPkgFromConfig();
                            /* @0x4cd928 (1520 B) — INSTRUCTION-LEVEL
                             * (8f): clear + PACK_NUM loop. */
-    void procSearchPkg();  /* @0x4cc6e0 (1564 B) — skeleton, 8b */
+    void procSearchPkg();  /* @0x4cc6e0 (1564 B) — INSTRUCTION-LEVEL (8g) */
     void toProcSearchPkg();/* @0x4ce4cc (3584 B) — skeleton, 8b */
 
     QWidget*    m_ownButton;  /* vendor +236 — procTitleButtonClicked's
