@@ -28,6 +28,18 @@
 class NK2SkinButton : public QWidget
 {
 public:
+    /* Vendor ctor @mangled _ZN13NK2SkinButtonC1EP7QWidgetRK7QPixmapS4_S4_
+     * RK7QStringbPKc = (QWidget* parent, QPixmap const&, QPixmap const&,
+     * QPixmap const&, QString const& caption, bool, char const* name).
+     * ODR MISMATCH (round 6b): the VLFileBrowser::initTitleWidgets call
+     * site (@0x4d9e68) writes FOUR stack words {gry-pixmap, caption, 0, 0}
+     * and never sets a4-a6 — the call site was compiled against a wider
+     * declaration than the definition's; same class as NK2MessageBox's
+     * information/warning quirk. The reconstruction calls the documented
+     * 7-param form with the intended values. Body PENDING [skeleton]. */
+    NK2SkinButton(QWidget* parent, const QPixmap& pm0, const QPixmap& pm1,
+                  const QPixmap& pm2, const QString& caption,
+                  bool b = false, const char* name = 0);
     /* Values observed at NK2Dialog call sites: pixmap(2) = disabled-state
      * image, pixmap(0)/pixmap(1) = normal/alternate. Semantic names
      * unconfirmed (vendor's three-pixmap ctor order suggests

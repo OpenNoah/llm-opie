@@ -59,9 +59,11 @@
  *   procUp navigate it (VLPkgBrowser/VLMainWnd connect strings).
  * ================================================================== */
 
-#include "vldeps.h"        /* VLNodeItem, VLPackage, NK2Dialog */
+#include "vldeps.h"        /* VLNodeItem, VLPackage, NK2Dialog, vleLoadPixmap */
+#include "nk2skinbutton.h" /* the up button */
 
 #include <qlist.h>
+#include <qlistview.h>
 #include <qstring.h>
 
 class QListViewItem;
@@ -89,15 +91,20 @@ protected:
               /* @0x4db61c (84 B) — skeleton. */
 
 private:
-    void initUI();           /* @0x4da374 (520 B) — skeleton, 6b */
-    void initIconView();     /* @0x4d99dc (568 B) — skeleton, 6b */
-    void initTitleWidgets(); /* @0x4d9c14 (1888 B) — skeleton, 6b */
+    void initUI();           /* @0x4da374 (520 B) — CALL-FLOW-LEVEL (6b) */
+    void initIconView();     /* @0x4d99dc (568 B) — INSTRUCTION-LEVEL (6b) */
+    void initTitleWidgets(); /* @0x4d9c14 (1888 B) — CALL-FLOW-LEVEL (6b;
+                                the up button + cleanup paths) */
     void loadItem(VLNodeItem& node);
                              /* @0x4da8e4 (2656 B) — structure decoded
                               * (header); body 6b. */
     void procUp();           /* @0x4db344 (728 B) — skeleton */
     void procEnter();        /* @0x4dbbd4 (136 B) — skeleton */
 
+    NK2SkinButton*  m_upButton;   /* vendor +236 — the 向上 (up) button
+                                     on customBar(); initTitleWidgets */
+    QListView*       m_view;      /* vendor +240 — the icon view
+                                     (initUI: new QListView(this, 0)) */
     VLPackage*          m_pkg;    /* vendor +244 */
     QList<VLNodeItem>   m_items;  /* vendor +248 (QGList 32 B + the
                                      QList<VLNodeItem> vtable) */

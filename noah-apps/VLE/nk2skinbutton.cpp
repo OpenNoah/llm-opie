@@ -4,6 +4,16 @@
 
 #include "nk2skinbutton.h"
 
+/* Vendor ctor — PENDING [skeleton]: the state-block init (the +0xb0-style
+ * member block per the libnm pattern) lands with the NK2SkinButton round.
+ * The QWidget base carries parent/name. */
+NK2SkinButton::NK2SkinButton(QWidget* parent, const QPixmap&, const QPixmap&,
+                             const QPixmap&, const QString&, bool,
+                             const char* name)
+    : QWidget(parent, name)
+{
+}
+
 void NK2SkinButton::setCaptionButton(bool)
 {
 }
