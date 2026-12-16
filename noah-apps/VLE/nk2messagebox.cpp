@@ -111,12 +111,16 @@ NK2MessageBox::NK2MessageBox(const QString& caption, const QString& text,
     qApp->processEvents();
 }
 
-/* C2 @0x442000 (448 B) — (QWidget*, char const*). PENDING: the vendor
- * body is a full second construction path (448 B suggests it inlines
- * init-equivalent work). One decoded piece: @0x4422f4 reads the
- * about-Qt global ([0x647a98]) and tails into setText with it — the
- * "about box" constructor. APPROXIMATE: base-only + that setText
- * until the full round. */
+/* C2 @0x442000 (448 B) — (QWidget*, char const*). ROUND 8af FINDING:
+ * the ctor's ONLY caller = the unnamed factory @0x4421c0 (the
+ * new(188) + C1 + about-Qt-global setText path @0x442244/0x4422f4 —
+ * the "about box" builder) — and THAT factory has NO caller in the
+ * binary (no direct call, no GOT slot, no data reference beyond the
+ * .eh_frame FDE entries @0x5d9250/0x609a20; not in dynsym) → the
+ * about-box feature is DEAD CODE in the shipped binary. The ctor
+ * stays (the symtab exports it; the reconstruction keeps the
+ * approximate base-only + setText form — harmless, mirrors a dead
+ * path). The queue item closes as dead. */
 NK2MessageBox::NK2MessageBox(QWidget* parent, const char* name)
     : QDialog(parent, name)
 {
