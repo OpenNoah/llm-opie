@@ -39,7 +39,10 @@ VLRecentListItem::VLRecentListItem(QString&, QString&, QString&, QListView*) { }
 VLRecentListItem::~VLRecentListItem() { }
 
 QPixmap vleLoadPixmap(const QString&) { return QPixmap(); }
-void showMainWindow(const char*) { }
 void execNEPlayer(const char*) { }
-int isExistsSDCard() { return 0; }
 void addRecentItemToList(QString, QString, QString) { }
+
+VLEMainWindow::VLEMainWindow(QWidget* parent, const char* name)
+    : NK2Dialog(parent, name) { }
+VLEMainWindow::VLEMainWindow(const char*, QWidget* parent, const char* name)
+    : NK2Dialog(parent, name) { }

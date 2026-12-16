@@ -95,13 +95,25 @@ public:
     ~VLRecentListItem();
 };
 
+/* ---- VLEMainWindow — the VLE app main window (showMainWindow
+ * creates it: 552-byte object). Ctors verified from showMainWindow's
+ * call sites: C1EP7QWidgetPKc (QWidget* parent, char* name) and
+ * C1EPKcP7QWidgetS1_ = (char* path, QWidget* parent, char* name)
+ * (S1_ = PKc — the vendor gcc substitutes the first param). Full
+ * reconstruction (32 funcs/22.5 KB) = a later round. */
+class VLEMainWindow : public NK2Dialog
+{
+public:
+    VLEMainWindow(QWidget* parent = 0, const char* name = 0);
+    VLEMainWindow(const char* path, QWidget* parent, const char* name);
+};
+
 /* ---- VL free functions (round-2 inventory; full rounds pending) ---- */
 QPixmap vleLoadPixmap(const QString&);   /* @? — toolbar icon loader */
-void    showMainWindow(const char*);     /* @0x55c3d0 (384 B — static-init
-                                            region neighbour) */
+void    showMainWindow(const char*);     /* @0x55c3d0 — IMPLEMENTED (vlfree.cpp) */
 void    execNEPlayer(const char*);       /* @0x4c388c (2508 B — the flash
                                             help player launcher) */
-int     isExistsSDCard();                /* @0x4643c8 (232 B) */
+int     isExistsSDCard();                /* @0x4643c8 — IMPLEMENTED (vlfree.cpp) */
 void    addRecentItemToList(QString, QString, QString); /* @0x4c4258
                                             (5696 B) */
 
