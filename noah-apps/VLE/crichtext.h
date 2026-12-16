@@ -480,6 +480,35 @@ public:
          * bools @0x4f8828/0x4f882c). The word/tag-name parser —
          * STUB (the cluster round). */
 
+    QChar parseHTMLSpecialChar(const QString& source, int& pos);
+        /* vendor @0x4f6334 (1952 B) — RETURNS **QChar** (NOT QString!)
+         * via the hidden sret (a0 = the caller's 2-byte buffer) —
+         * PROVEN round 8bu: BOTH callers feed the sret buffer straight
+         * to QString::operator+=(QChar) (parseWord @0x4f8ae8 a1=s2 =
+         * the sret @0x4f8ac4 `addiu s2,sp,26`; parsePlainText
+         * @0x4f85cc a1=s1 = the sret @0x4f85a8) — so the decoded
+         * entity is ONE QChar (QChar is non-trivial — the user-defined
+         * copy ctor → the sret/invisible-ref ABI). The HTML entity
+         * parser (&name; / &#NNN;): builds an internal
+         * QMap<QCString,QChar> entity table (the QGArray +
+         * QMapPrivate<QString,QChar>::copy + strcmp + QCString::toInt
+         * for the numeric form) + isSpace/strlen/mid. The full body
+         * decode is PENDING (the container tangle is deep — round 8bu
+         * investigation). STUB. */
+    QString parsePlainText(const QString& source, int& pos,
+                           QStyleSheetItem::WhiteSpaceMode wsm, bool b);
+        /* vendor @0x4f82a4 (1336 B) — RETURNS **QString** via the
+         * hidden sret — PROVEN round 8bu: the sret is init'd to a NULL
+         * QString (@0x4f8308 `sw v1,0(s3)` = shared_null.d) then the
+         * chars append. The plain-text parser: loops source[pos..],
+         * stops at '<' (@0x4f834c), handles NBSP (160, @0x4f8390),
+         * isSpace, the WhiteSpaceMode (s5=[sp+96]) + bool (s4=
+         * [sp+100]) cases, dispatches '&' (38, @0x4f8510) to
+         * parseHTMLSpecialChar, uses isBreakable (@0x4f8364 — round
+         * 8br), appends via operator+=(QChar/char), writes m_flag124
+         * (@0x4f8598). The WhiteSpaceMode branches make the full
+         * decode PENDING. STUB. */
+
     void doLayout(QPainter* p, int width);
         /* vendor @0x500598 (256 B) — CRichText::doLayout(QPainter*,
          * int) — FULLY DECODED (round 8bl), call-flow-level: the

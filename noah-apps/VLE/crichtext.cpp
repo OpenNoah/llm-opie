@@ -548,6 +548,29 @@ QString CRichText::parseWord(const QString&, int&, bool, bool)
     return QString::null;
 }
 
+QChar CRichText::parseHTMLSpecialChar(const QString&, int&)
+{
+    /* vendor @0x4f6334 (1952 B) — the HTML entity parser — STUB —
+     * APPROXIMATE (the cluster round). Returns a QChar (the decoded
+     * entity — the sret is fed to operator+=(QChar) at both callers,
+     * round 8bu). The real body builds the QMap<QCString,QChar>
+     * entity table + handles the numeric &#NNN; form (toInt) — the
+     * container tangle decode is pending. */
+    return QChar();
+}
+
+QString CRichText::parsePlainText(const QString&, int&,
+                                  QStyleSheetItem::WhiteSpaceMode, bool)
+{
+    /* vendor @0x4f82a4 (1336 B) — the plain-text parser — STUB —
+     * APPROXIMATE (the cluster round). Returns the parsed QString (the
+     * sret is init'd to null + the chars append, round 8bu). The real
+     * body loops to '<', handles NBSP/isSpace/the WhiteSpaceMode +
+     * bool cases, dispatches '&' to parseHTMLSpecialChar, uses
+     * isBreakable — the WhiteSpaceMode-branch decode is pending. */
+    return QString::null;
+}
+
 CRichTextFormatter::CRichTextFormatter(CRichText&)
 {
     /* vendor @0x4efd24 (132 B) — SKELETON stub (the formatter round). */
