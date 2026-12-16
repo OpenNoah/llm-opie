@@ -36,9 +36,13 @@ VLFileBrowser::VLFileBrowser(VLPackage* pkg, QWidget* parent,
     loadItem(m_root);
 }
 
-/* D1 @0x4dbe0c (420 B) / D0 @0x4dbfb0 (396 B) — PENDING [skeleton]:
- * the member cleanup list comes with 6b. The QList<VLNodeItem> and
- * the VLNodeItem root are compiler-managed members here (no leak). */
+/* D1 @0x4dbe0c (420 B) / D0 @0x4dbfb0 (396 B) — SCANNED (round 8v):
+ * QGList::clear ([0x644D9C] — the m_items list) + ~QGList ×3 +
+ * operator delete + the QString release tails — pure RAII. NO
+ * losetuploop (contrast VLPkgBrowser's dtor), no widget deletes (Qt
+ * parent-child) — the C++ member destruction covers it (the
+ * QList<VLNodeItem> m_items + the VLNodeItem m_root are
+ * compiler-managed). */
 VLFileBrowser::~VLFileBrowser()
 {
 }
