@@ -18,9 +18,10 @@ QTDIR    ?= ../../../qt-2.3.10
 QTINC    ?= $(QTDIR)/include
 OPIEINC  ?= ../../include
 LIBINC   ?= ../../library
+NMLIB    ?= ../../noah-libs/libnm
 MOC      ?= $(QTDIR)/bin/moc
 CXXFLAGS ?= -O2 -fno-rtti -DQWS -w
-INCPATH   = -I$(OPIEINC) -I$(QTINC) -I$(LIBINC)
+INCPATH   = -I$(OPIEINC) -I$(QTINC) -I$(LIBINC) -I$(NMLIB)
 VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/VLE
 
 # Round 2: vlfile (framework globals/recent/mount layer).

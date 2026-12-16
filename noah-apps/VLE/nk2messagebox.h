@@ -67,25 +67,33 @@
  *   +32   clicked-widget pointer (buttonClicked scans for it; inside
  *         the QWidget/QDialog base region — vendor reuses a base
  *         field; set by the events round, pending)
- *   +168  QWidget*  — the message TEXT widget ([[+168]]->vtable[113]
- *          = setText, ->vtable[21] = setBackgroundPixmap,
- *          ->vtable[20] = setBackgroundColor; the widget CLASS is
- *          revealed by init — pending)
+ *   +168  QLabel*  — the message TEXT widget (init @0x43fda8:
+ *          new(228) QLabel(this, "text", 0), then setAlignment(1057)
+ *          via vtable[110]; setText = vtable[113] = QLabel::setText
+ *          — virtual in this build, verified vs libqte _ZTV6QLabel;
+ *          setBackgroundPixmap/Color = vtable[21]/[20])
  *   +172  Nk2BtnCont* — the button container (see below)
- *   +176..+187  pending (init round)
+ *   +176  int  — zeroed by init (@0x440294)
+ *   +180  int  — zeroed by init (@0x44028c)
+ *   +184  unsigned char — set near the auto-close singleShot
+ *          (@0x440650 sb v0,184); total 188 B (184+4)
  *
- * ---- The button container ([this+172], from indexOf/setButtonText/
- * ---- buttonClicked) --------------------------------------------------
- *   +0    int count
- *   +236  int ids[7]      — button numbers (1/2/3...), parallel array
- *   +264  QWidget* widgets[7] — the button widgets
- *   indexOf(id) = the slot i with ids[i] == id (linear scan from 0;
+ * ---- The button container ([this+172]) — VERIFIED in round 5b
+ * ---- against init (@0x43fe54 new(276)) + indexOf/setButtonText/
+ * ---- buttonClicked: see the Nk2BtnCont struct below for the
+ * ---- field-by-field layout (count@0, embedded QLabel "icon"@8,
+ * ---- specs@236 {type&7 | 0x100 default | 0x200 escape},
+ * ---- defIndex@248, escIndex@252, widgets@264).
+ *   indexOf(spec) = the slot i with specs[i] == spec (linear scan;
  *   vendor checks [base+236] first, then walks +240.. while a0 !=
  *   count — reproduced). setButtonText(n, text): i = indexOf(n);
  *   widgets[i]->vtable[100](text); then resizeButtons(). buttonClicked:
- *   find widgets[i] == [this+32] → QDialog::done(ids[i]) (slot 100 =
+ *   find widgets[i] == [this+32] → QDialog::done(specs[i]) (slot 100 =
  *   done; the vendor's loop double-increments its counter in a delay
- *   slot — semantics pinned as "last matching id, else 0").
+ *   slot — semantics pinned as "last matching spec, else 0").
+ *   Button labels: the spec's low 3 bits index the vendor table
+ *   @0x63c320 = {NULL, OK, Cancel, Yes, No, Abort, Retry, Ignore}
+ *   (wrapped in NK2MessageBox::tr at creation, @0x440038).
  *
  * ---- The vendor PLT/resolver scheme (round 5a discovery) ------------
  *   VLE's .got (0x6446f0-0x6479fc, 571 zero slots in the file) has NO
@@ -210,16 +218,40 @@
 #include <qpixmap.h>
 #include <qcolor.h>
 
-/* The button container ([this+172]) — modeNk2BtnCont: the real vendor
- * class is revealed by init (pending). Offsets are vendor-verified
- * (indexOf/setButtonText/buttonClicked); the reconstruction models the
- * three known fields with the vendor's exact offsets. */
+/* The button container ([this+172]) — vendor: new(276) in init
+ * @0x43fe54. Layout VERIFIED field-by-field against init's stores,
+ * indexOf (@0x43e290), setButtonText (@0x43ebf4) and buttonClicked
+ * (@0x43e33c):
+ *   +0    int count        — buttons created so far (init ++'s it)
+ *   +8    QLabel icon      — EMBEDDED QLabel (objectName "icon",
+ *                            constructed at container+8 @0x43fe78;
+ *                            8+228 = 236 → the ids start right after)
+ *   +236  int specs[3]     — the f0/f1/f2 button specs: low 3 bits =
+ *                            button type (1=OK 2=Cancel 3=Yes 4=No
+ *                            5=Abort 6=Retry 7=Ignore — the label
+ *                            table @0x63c320), 0x100 = default,
+ *                            0x200 = escape
+ *   +248  int defIndex     — slot with the default bit (-1 = none)
+ *   +252  int escIndex     — slot with the escape bit  (-1 = none)
+ *   +256  int (-1)         — pending (init inits to -1)
+ *   +260  int (-1)         — pending (init inits to -1)
+ *   +264  QWidget* widgets[3] — the NMPushButtons
+ *   Total 276 B. The validation loop also reads [container+232+4i]
+ *   (the last 4 bytes of the embedded QLabel — semantics pending).
+ * Allocated with operator new + placement-new QLabel (vendor pattern). */
+#include <qlabel.h>   /* the container EMBEDS a QLabel by value */
+
 struct Nk2BtnCont
 {
-    int   count;          /* vendor +0   */
-    char  pad_[232];      /* vendor +4..+235 (unknown) */
-    int   ids[7];         /* vendor +236 */
-    QWidget* widgets[7];  /* vendor +264 */
+    int      count;         /* +0   */
+    char     pad0_[4];      /* +4   (alignment) */
+    QLabel   iconLabel;     /* +8   embedded, objectName "icon" */
+    int      specs[3];      /* +236 */
+    int      defIndex;      /* +248 */
+    int      escIndex;      /* +252 */
+    int      pad256_;       /* +256 */
+    int      pad260_;       /* +260 */
+    QWidget* widgets[3];    /* +264 */
 };
 
 class NK2MessageBox : public QDialog
@@ -299,12 +331,20 @@ private:
                         int sel1, int sel2);
                      /* the common impl @0x440df4 (local symbol) */
 
-    QWidget*     m_textWidget;   /* vendor +168 — the text widget    */
+    QLabel*      m_textWidget;   /* vendor +168 — the text QLabel    */
     Nk2BtnCont*  m_buttons;      /* vendor +172 — the button container */
+    int          m_w176;         /* vendor +176 — zeroed by init @0x440294 */
+    int          m_w180;         /* vendor +180 — zeroed by init @0x44028c */
+    unsigned char m_b184;        /* vendor +184 — set near the auto-close
+                                    singleShot @0x440650 (sb v0,184) */
     /* vendor +32 (clicked widget — buttonClicked scans for it; inside
      * the QWidget/QDialog base region, i.e. the vendor reuses a base
      * field) modelled as a named member; set by the events round: */
     QWidget*     m_clickedWidget;
+    static QString* s_pAboutQt;  /* vendor .bss 0x647a98 — the lazily
+                                    built tr("<h3>About Qt</h3>...")
+                                    .arg("2.3.10") string; C2 reads it
+                                    for its setText @0x4422f4 */
 };
 
 #endif /* NK2MESSAGEBOX_H */
