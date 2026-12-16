@@ -254,17 +254,28 @@ void VLInstructor::initUI()
     m_textEdit = new CTextEdit(this, 0);
     m_textEdit->move(10, 35);
     m_textEdit->setTextFormat(1);                  /* RichText */
-    /* APPROXIMATE — the vendor: setFixedSize(300, [this+88]-79) with
-     * the vendor-QWidget inline-geometry field; 214-window hypothesis */
-    m_textEdit->setFixedSize(300, 135);
+    /* ROUND 8ae: the layout RESOLVED — the vendor-QWidget inline
+     * geometry: fpos@68 (x@68, y@72) + crect@76 = {x1@76, y1@80,
+     * x2@84, y2@88} (QRect = {x1,y1,x2,y2}, QCOORD = Q_INT32 —
+     * qwindowdefs.h:150; the member order qrect.h:130-133; fpos/crect
+     * qwidget.h:579-580; geometry() = crect — qwidget.h:676; QColor =
+     * 8 B {pix, rgbVal} — qcolor.h). So [this+88] = crect.y2 =
+     * geometry().y() + height() - 1 = 213 → the height = 213-79 =
+     * 134 (the 8l "135" hypothesis was 1 px off — y2 is inclusive). */
+    m_textEdit->setFixedSize(300, geometry().y() + geometry().height()
+                                 - 1 - 79);
     QPushButton* enter = new QPushButton(QString(GBK_ENTER_LAB), this, 0);
     enter->setFixedSize(70, 24);
-    /* APPROXIMATE — the vendor: move((( [this+84]-[this+76] ) -
-     * ([enter+84]-[enter+76]) )/2, [textEdit+72] +
-     * ([textEdit+88]-[textEdit+80]) + 11) — the inline-geometry
-     * cluster; vertical-centering shape */
-    enter->move((height() - enter->height()) / 2,
-                m_textEdit->y() + m_textEdit->height() + 11);
+    /* ROUND 8ae: the exact vendor formulas — x = ((crect.x2 -
+     * crect.x1) - (enter.crect.x2 - enter.crect.x1))/2 =
+     * (width()-1 - (70-1))/2 = (320-70)/2 = 125 (the horizontal
+     * centering); y = textEdit.fpos.y + (textEdit.crect.y2 -
+     * textEdit.crect.y1) + 11 = 35 + (134-1) + 11 = 179 (11 px below
+     * the text-edit bottom — [textEdit+72] = fpos.y, the
+     * y2-y1 = height()-1). The 8l approximation ((height-btnH)/2,
+     * y+h+11 → (125, 181)) was 2 px off. */
+    enter->move((geometry().width() - enter->width()) / 2,
+                m_textEdit->y() + m_textEdit->height() - 1 + 11);
     connect(enter, SIGNAL(clicked()), this, SLOT(procEnterLab()));
     id = accel->insertItem(4101, -1);              /* 0x1005 — Enter-ish */
     accel->connectItem(id, this, SLOT(procEnterLab()));
