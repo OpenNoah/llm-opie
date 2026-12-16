@@ -7,6 +7,7 @@
 #include "vlfilebrowser.h"
 
 #include <qheader.h>
+#include "vlinstructor.h"  /* the ITEM path opens the instructor */
 #include <qnamespace.h>   /* qDebug */
 
 /* C1 @0x4dc2c8 (432 B) — INSTRUCTION-LEVEL (header documents the
@@ -274,7 +275,41 @@ void VLFileBrowser::procIconViewItemClicked(QListViewItem* item)
         loadItem(m_root);
         /* the merge/focus tail @0x4db95c — PENDING */
     } else {
-        /* the ITEM path — PENDING (mount + VLInstructor; header notes) */
+        /* ITEM path @0x4db754 — the experiment-opening action (round
+         * 6f), fully traced:
+         *   s3 = QString(m_pkg->m_strMountDir (+52))     (@0x4db75c)
+         *   s3 += "/"                                    (@0x4db79c —
+         *                                                 the string
+         *                                                 @0x5d23b4)
+         *   s0 = m_root.dirPath()                        (@0x4db800 —
+         *                                                 the [0x64745C]
+         *                                                 slot = 0x4d7d78
+         *                                                 = VLNodeItem::
+         *                                                 dirPath — the
+         *                                                 round-4f
+         *                                                 skeleton's core
+         *                                                 consumer)
+         *   s3 += s0                                     (@0x4db818)
+         *   VLInstructor ins(s3, true, m_pkg, this,
+         *                    "vlinstructor")             (@0x4db888 —
+         *                                                 the [0x6459D0]
+         *                                                 slot = 0x4e2468;
+         *                                                 STACK-constructed
+         *                                                 at sp+72 — the
+         *                                                 vendor's sret
+         *                                                 buffer)
+         *   ins.exec()                                   (@0x4db8a0 —
+         *                                                 NK2Dialog::exec()
+         *                                                 @0x43a5f4 (28 B)
+         *                                                 — modal)
+         *   then the QDomNode-impl vtable[6] call @0x4db8c8 (sret sp+64,
+         *   arg = [item+36] = the VLNodeItem*) + the cleanup tail —
+         *   PENDING (the QDomNode impl internals). */
+        QString labPath = m_pkg->m_strMountDir;
+        labPath += "/";
+        labPath += m_root.dirPath();
+        VLInstructor ins(labPath, true, m_pkg, this, "vlinstructor");
+        ins.exec();
     }
 }
 
