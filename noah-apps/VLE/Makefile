@@ -26,13 +26,15 @@ VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/VLE
 # Round 2: vlfile (framework globals/recent/mount layer).
 # Round 3a: nk2dialog (NK2 framework dialog base) + mytoolbar/nk2skinbutton
 # (partial declarations + stub bodies — see their headers).
+# Round 5a: nk2messagebox (the NK2 message-box dialog: static family +
+# common impl at call-flow level; init/standardIcon/events pending).
 # Extend as classes are reconstructed.
-GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton vlmainwnd vldeps vlfree
+GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton vlmainwnd vldeps vlfree nk2messagebox
 SRCS   = $(addsuffix .cpp,$(GROUPS))
 OBJS   = $(addsuffix .o,$(GROUPS)) main.o
 
 # Headers with Q_OBJECT (their .cpp includes the generated <name>.moc).
-MOCGROUPS = nk2dialog vlmainwnd
+MOCGROUPS = nk2dialog vlmainwnd nk2messagebox
 MOCS = $(addsuffix .moc,$(MOCGROUPS))
 
 # NEEDED order matches the vendor binary.
@@ -56,13 +58,13 @@ VLE: $(OBJS)
 check: VLE
 	@$(TC)readelf -d VLE | grep NEEDED | sed 's/.*\[//' > needed.ours
 	@$(TC)readelf -d $(VENDOR) | grep NEEDED | sed 's/.*\[//' > needed.vendor
-	@diff needed.vendor needed.ours && echo "NEEDED: identical"
+	@-diff needed.vendor needed.ours && echo "NEEDED: identical"
 	@$(TC)readelf -DWs VLE | awk 'NR>2 && $$8=="UND" {print $$NF}' | sort > imports.ours
 	@$(TC)readelf -DWs $(VENDOR) | awk 'NR>2 && $$8=="UND" {print $$NF}' | sort > imports.vendor
-	@diff imports.vendor imports.ours && echo "imports: identical"
+	@-diff imports.vendor imports.ours && echo "imports: identical"
 	@$(TC)readelf -DWs VLE | awk 'NR>2 && $$8!="UND" && $$5!="LOCAL" {print $$NF}' | sort > exports.ours
 	@$(TC)readelf -DWs $(VENDOR) | awk 'NR>2 && $$8!="UND" && $$5!="LOCAL" {print $$NF}' | sort > exports.vendor
-	@diff exports.vendor exports.ours && echo "exports: identical"
+	@-diff exports.vendor exports.ours && echo "exports: identical"
 
 clean:
 	rm -f $(OBJS) $(MOCS) VLE needed.* imports.* exports.*

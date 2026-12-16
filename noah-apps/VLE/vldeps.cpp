@@ -414,10 +414,9 @@ VLFileBrowser::VLFileBrowser(VLPackage*, QWidget* parent, const char* name)
 VLPkgBrowser::VLPkgBrowser(QWidget* parent, const char* name)
     : NK2Dialog(parent, name) { }
 
-void NK2MessageBox::message(const QString&, const QString&, const QString&,
-                            QWidget*, const char*) { }
-void NK2MessageBox::warning(QWidget*, const QString&, const QString&,
-                            const QString&, const QString&, int, int) { }
+/* NK2MessageBox::message/warning stubs REMOVED (round 5a): the class
+ * now lives in nk2messagebox.{h,cpp} (Q_OBJECT dialog, full static
+ * family + common impl at call-flow level). */
 
 NK2SkinLabel::NK2SkinLabel(QWidget* parent, const QPixmap&, const QPixmap&,
                            const QPixmap&, const QString&, const char* name)

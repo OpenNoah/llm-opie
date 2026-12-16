@@ -273,59 +273,20 @@ public:
     VLPkgBrowser(QWidget* parent, const char* name);
 };
 
-/* ---- NK2MessageBox — the NK2 message-box DIALOG class (round 4g
- * decoded the static family; the class round is pending). Exports:
- * ctor @0x440b34 (704 B — (QString const&, QString const&, Icon, int,
- * int, int, QWidget*, char const*, bool, uint)), D0/D1, init(int,int,int)
- * @0x43fd50 (3556 B), standardIcon(Icon,Qt::GUIStyle) @0x43f308 (1520 B),
- * setText/setIcon/setBackgroundColor/setBackgroundPixmap,
- * keyPress/mousePress/resizeEvent, staticMetaObject @0x5af504.
- *
- * The static family (all decoded, round 4g):
- *  - message @0x441460 (388 B): btn = button.isEmpty() ?
- *    NK2MessageBox::tr("OK") (@0x5af698, "OK" @0x5cb7a0 — the tr data
- *    len@+12 check @0x441490) : button; then
- *    **information(parent, caption, text, btn, null, null, 0, -1)**
- *    (the name param is DISCARDED). The tr/QString sret pattern: the
- *    vendor's per-class tr symbols (NK2MessageBox::tr, VLMainWnd::tr —
- *    92 B each) take the destination buffer in a0.
- *  - information @0x441270 (108 B) / warning @0x441204 (108 B): twins —
- *    both tail into the LOCAL common impl **@0x440DF4** (1040 B; right
- *    after C1; the call = [0x644704]=0x440000 + addiu 0xDF4 —
- *    page-anchor + offset scheme) with a1 = TYPE CODE (information=1,
- *    warning=2) and the params shuffled (parent, type, Q1, Q2, Q3, Q4,
- *    i1, i2, X). The common impl, decoded so far:
- *      - Q3.len / Q4.len (data len@+12) → a 3-entry flag array
- *        {(Q3.len>0), (Q4.len>0)*2, 0} @sp+60 + a 3-iteration
- *        selection loop comparing the flags against i2 and X (branches
- *        @0x4410c4/0x4410d8) — the button-slot selection;
- *      - i1 is a **QString\* type-punned through the mangled int slot**:
- *        the common impl derefs it ([[i1]+12] = len — non-empty →
- *        0x441098 alternate layout). Real call sites (e.g.
- *        VLNoteEdit::saveData @0x46aaf0) pass the [0x6451bc] shared-
- *        null value and place -1 in the EXTRA stack slot, which
- *        warning/information read as their 9th (X) arg;
- *      - qt_check_pointer(bool, "../nk2public/src/nk2messagebox.cpp",
- *        LINE) — the vendor source path (@0x5cb5f8) + the assert;
- *      - "OK" @0x5cb7a0 + "information" @0x5cb794 (the objectName);
- *      - **new(188)** NK2MessageBox @0x440ecc → ... → **QDialog::exec**
- *        (@0x441034 — modal) → delete @0x441170.
- *    The class round decodes the rest (C1's 704 B, init's 3556 B,
- *    standardIcon's 1520 B, the button layout).
- *  - query @0x4412dc (388 B) — the third static (message-shaped).
- * Call sites: procRecentClicked/procDirectLoadFile pass
- * ("", tr(text), QString::null, 0, 0) to message; procFlashHelpClick
- * passes (this, "", tr(text), null, null, 0, -1) to warning. */
-class NK2MessageBox
-{
-public:
-    static void message(const QString&, const QString&, const QString&,
-                        QWidget* = 0, const char* = 0);
-    static void warning(QWidget*, const QString&, const QString&,
-                        const QString&, const QString&, int, int);
-    /* the class round adds: information/query statics, the ctor,
-     * Icon enum, init/standardIcon/setText/setIcon/... members */
-};
+/* ---- NK2MessageBox — moved to nk2messagebox.h (round 5a): the full
+ * Q_OBJECT class (188-B dialog, static family message/query/
+ * information/warning + the common impl @0x440DF4, C1/init/
+ * setButtonText/indexOf/buttonClicked decoded; init/standardIcon/
+ * adjustSize/events/C2/D0 pending). Also decoded this round: the
+ * vendor PLT/resolver scheme ([0x6451bc] = &QString::null,
+ * [0x6467d4] = &QString::shared_null, [0x645710] = &qApp,
+ * [0x645f60] = &QApplication::main_widget, [0x644d30] =
+ * &Qt::arrowCursor, [0x64509c] = QWidget::setCaption, [0x646844] =
+ * QWidget::setIcon — all verified via a qemu sdbbp+gdbstub probe at
+ * main) and the toolchain's +16 stack-argument shift convention
+ * (reconstruction toolchain uses the same one — verified with
+ * .frame args=24 for a 2-stack-arg function). */
+#include "nk2messagebox.h"
 
 /* ---- NK2SkinLabel — three-state pixmap label/button (initUI's
  * toolbar): ctor(QWidget*, QPixmap, QPixmap, QPixmap, QString const&,
