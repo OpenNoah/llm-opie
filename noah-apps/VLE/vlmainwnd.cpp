@@ -18,6 +18,7 @@
 #include "vlmainwnd.h"
 #include "vldeps.h"
 #include "vlfilebrowser.h"  /* round 6a: VLFileBrowser class */
+#include "vlpkgbrowser.h"   /* round 8a: VLPkgBrowser class */
 
 #include <qnamespace.h>   /* Qt 2.3: qDebug/qWarning */
 #include <qfile.h>

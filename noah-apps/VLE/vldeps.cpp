@@ -463,8 +463,14 @@ QString VLNodeItem::dirPath()
 /* VLFileBrowser ctor stub REMOVED (round 6a): the class moved to
  * vlfilebrowser.{h,cpp} (ctor instruction-level; bodies pending 6b). */
 
-VLPkgBrowser::VLPkgBrowser(QWidget* parent, const char* name)
-    : NK2Dialog(parent, name) { }
+/* VLPkgBrowser ctor stub REMOVED (round 8a): the class moved to
+ * vlpkgbrowser.{h,cpp}. */
+
+/* NK2Config @0x4463e4 (284 B) / D0 @0x4469cc (148 B) — PENDING
+ * [stubs]: the config-file class bodies land with the config round
+ * (the vendor map is in vldeps.h). */
+NK2Config::NK2Config() { }
+NK2Config::~NK2Config() { }
 
 /* NK2MessageBox::message/warning stubs REMOVED (round 5a): the class
  * now lives in nk2messagebox.{h,cpp} (Q_OBJECT dialog, full static

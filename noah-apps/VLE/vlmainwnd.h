@@ -27,6 +27,7 @@
 
 class QListView;
 class QListViewItem;
+class VLPkgBrowser;   /* full class in vlpkgbrowser.h (round 8a) */
 
 class VLMainWnd : public NK2Dialog
 {

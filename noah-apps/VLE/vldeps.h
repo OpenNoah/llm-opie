@@ -285,10 +285,22 @@ private:
  * procIconViewItemClicked(QIconViewItem*), procTitleButtonClicked + moc
  * (signals: clicked(QIconViewItem*), oneFileHaveFound(QString const&),
  * ...). Full round pending. */
-class VLPkgBrowser : public NK2Dialog
+/* ---- VLPkgBrowser — moved to vlpkgbrowser.h (round 8a): the package
+ * browser (the "open all" dialog). ---- */
+
+/* ---- NK2Config @0x446140-0x449dcc region — the VLE config-file class
+ * (QSettings-ish; VLPkgBrowser's +244 member + loadPkgFromConfig's
+ * tool). Vendor map: C1 @0x4463e4 (284 B), D0 @0x4469cc (148 B),
+ * removeGroup @0x446140 (112 B), createDir @0x446500 (712 B),
+ * write @0x4467c8 (560 B), initGroup @0x446b20 (1716 B),
+ * load @0x4471d4 (1556 B), groupIsEmpty @0x4499cc (2800 B). NO
+ * staticMetaObject export → NOT a QObject. All bodies PENDING (the
+ * config round); the stubs keep VLPkgBrowser's C1 compiling. */
+class NK2Config
 {
 public:
-    VLPkgBrowser(QWidget* parent, const char* name);
+    NK2Config();
+    ~NK2Config();
 };
 
 /* ---- NK2MessageBox — moved to nk2messagebox.h (round 5a): the full
