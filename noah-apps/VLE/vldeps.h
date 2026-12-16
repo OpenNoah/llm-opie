@@ -466,10 +466,10 @@ public:
          *                           Config::write)
          *   system("sync");         (@0x446930 — "sync" @0x5ccd90 —
          *                           flush the FS on the device) */
-    void createDir(const QString& path);
-        /* @0x446500 (712 B) — PENDING [skeleton stub]: the directory
-         * creator write() calls; signature/return unverified (the
-         * write() call site ignores any return). */
+    int createDir(const QString& path);
+        /* @0x446500 (712 B) — INSTRUCTION-LEVEL (8x): the recursive
+         * mkdir -p (exists → 1; recurse on the parent; mkdir(path,
+         * TRUE)). The write() call site ignores the return. */
 };
 
 /* ---- NK2MessageBox — moved to nk2messagebox.h (round 5a): the full

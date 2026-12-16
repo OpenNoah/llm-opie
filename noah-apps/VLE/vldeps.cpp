@@ -470,6 +470,7 @@ QString VLNodeItem::dirPath()
  * [stubs]: the config-file class bodies land with the config round
  * (the vendor map is in vldeps.h). */
 #include <stdlib.h>   /* system() — NK2Config::write */
+#include <qdir.h>     /* QDir — NK2Config::createDir */
 
 NK2Config::NK2Config() : Config(QString(""), Config::File) { }
 NK2Config::~NK2Config() { }
@@ -510,7 +511,38 @@ void NK2Config::write(const QString& name)
     system("sync");                            /* @0x446930 — FS flush */
 }
 
-void NK2Config::createDir(const QString&) { }
+/* NK2Config::createDir @0x446500 (712 B) — INSTRUCTION-LEVEL (round
+ * 8x): the recursive mkdir -p (write()'s directory ensure):
+ *   QDir dir;                             (@0x446538 — default ctor)
+ *   if (dir.exists(path, TRUE))           (@0x446554 — QDir::exists
+ *                                          (name, acceptAbsPath =
+ *                                          TRUE) — qdir.h:162)
+ *       return 1;                         (@0x44657c-0x446598)
+ *   i = path.findRev(QString::fromLatin1("/", -1), -1, TRUE);
+ *                                        (@0x4465d0 — the "/" @0x5d23b4)
+ *   if (!createDir(path.left(i)))         (@0x44664c — the [0x645DC8]
+ *                                          slot = 0x446500 = ITSELF —
+ *                                          the recursion; the failure
+ *                                          path @0x446670 returns 0
+ *                                          WITHOUT the mkdir)
+ *       return 0;
+ *   QDir dir2;
+ *   return dir2.mkdir(path, TRUE);        (@0x44669c — QDir::mkdir
+ *                                          (dirName, acceptAbsPath =
+ *                                          TRUE) — qdir.h:143; the
+ *                                          result in v0 @0x4466bc)
+ * The write() call site ignores the return. */
+int NK2Config::createDir(const QString& path)
+{
+    QDir dir;
+    if (dir.exists(path, TRUE))
+        return 1;
+    int i = path.findRev(QString::fromLatin1("/", -1), -1, TRUE);
+    if (!createDir(path.left(i)))
+        return 0;
+    QDir dir2;
+    return dir2.mkdir(path, TRUE) ? 1 : 0;
+}
 
 /* NK2MessageBox::message/warning stubs REMOVED (round 5a): the class
  * now lives in nk2messagebox.{h,cpp} (Q_OBJECT dialog, full static
