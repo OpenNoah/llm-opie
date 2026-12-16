@@ -210,9 +210,9 @@ public:
         /* vendor @0x4e5920 (52 B) — engine->m_factory (+8) ?:
          * QMimeSourceFactory::defaultFactory() */
     void setMimeSourceFactory(QMimeSourceFactory* f);
-        /* vendor @0x4e540c (68 B) — [viewport+8] = f (THE +8
-         * mismatch — it writes viewport+8, mimeSourceFactory reads
-         * engine+8) + viewport->update() — future round */
+        /* vendor @0x4e540c (68 B) — [engine+8] = f + viewport->
+         * update() — the 8ax "[vp+8] mismatch" was a DELAY-SLOT
+         * MISREAD (round 8bi) */
     int heightForWidth(int width) const;
         /* vendor @0x4e5988 (380 B) — public (QWidget:371), const
          * (slot 55) — cluster-dependent STUB (round 8bb): the temp

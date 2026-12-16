@@ -476,23 +476,43 @@ void CTextEdit::updateLayout()
 
 void CTextEdit::setPaper(const QBrush& b)
 {
-    /* vendor @0x4e5854 (204 B): engine+24.setBrush(Base=9, b)
-     * (@0x4e588c — the role 9 = `li a1,9`) AND engine+32.setBrush
-     * (Base=9, b) (@0x4e58a8) — BOTH color groups take the paper
-     * brush (the +32 = paperColorGroup, mirroring paper()'s
-     * .brush(Base)). The vendor's viewport leg (@0x4e58b0-0x4e5914:
-     * viewport(); [vp+8] = [vp+0]; viewport()->update()) is the
-     * same [vp+8] quirk family as setMimeSourceFactory — NOT
-     * reproduced (the update() repaint is the only behavioural
-     * effect; documented deviation). */
+    /* vendor @0x4e5854 (204 B) — FULLY DECODED (round 8bi — the
+     * 8ay "[vp+8] quirk" was a DELAY-SLOT MISREAD): engine+24.
+     * setBrush(Base=9, b) (@0x4e588c — the role 9 = `li a1,9`) AND
+     * engine+32.setBrush(Base=9, b) (@0x4e58a8) — BOTH color groups
+     * take the paper brush; THEN @0x4e58b0-0x4e58cc: **flag120 |= 8**
+     * (the `ori v0,v0,8` + the delay-slot store [eng+120] — the
+     * paletteChange bit-3 "custom colors" flag — THE SEMANTICS:
+     * setPaper marks the colors custom so paletteChange stops
+     * syncing); THEN @0x4e58d0-0x4e58e4: **viewport()->
+     * setBackgroundColor(b.color())** — the viewport vtable slot 20
+     * @0x52e300 (libqte _ZTV7QWidget) = QWidget::setBackgroundColor
+     * (QColor const&), a1 = [s1]+8 = &QBrushData::color (QBrush =
+     * {data@0} — the pointer wrapper; color() = data->color —
+     * qbrush.h:61 — the same address); THEN the TAIL @0x4e58f0-
+     * 0x4e5918: viewport()->update(). */
     m_engine->m_cg24.setBrush(QColorGroup::Base, b);
     m_engine->m_paper.setBrush(QColorGroup::Base, b);
+    m_engine->m_flag120 |= 8;
+    viewport()->setBackgroundColor(b.color());
+    viewport()->update();
 }
 
-void CTextEdit::setMimeSourceFactory(QMimeSourceFactory*)
+void CTextEdit::setMimeSourceFactory(QMimeSourceFactory* f)
 {
-    /* vendor @0x4e540c (68 B): [viewport+8] = f (THE +8 mismatch —
-     * it writes viewport+8, mimeSourceFactory reads engine+8) +
-     * viewport->update() — future round. */
+    /* vendor @0x4e540c (68 B) — FULLY DECODED (round 8bi — the
+     * 8ax "[vp+8] mismatch" was a DELAY-SLOT MISREAD): v0 = eng
+     * (@0x4e5424); the `sw a1,8(v0)` @0x4e5434 is the viewport()
+     * JALR's DELAY SLOT — it runs BEFORE the callee, with v0 still
+     * = ENGINE (the viewport() result hasn't overwritten it) →
+     * **[engine+8] = f** — the CORRECT mimeSourceFactory field (no
+     * quirk — the same trap family as resizeEvent's oldW save and
+     * setText's flow save). Then the TAIL @0x4e5438-0x4e544c:
+     * viewport()->update(). The twin @0x4e5450 ([engine+0] = a1 —
+     * the m_styleSheet field — + update, the same delay-slot store)
+     * has NO dynsym symbol and NO callers — dead, documented not
+     * reproduced. */
+    m_engine->m_factory = f;
+    viewport()->update();
 }
 #include "ctextedit.moc"
