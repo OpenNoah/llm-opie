@@ -157,12 +157,62 @@ void VLPkgBrowser::initTitleWidgets()
 {
 }
 
-void VLPkgBrowser::addPackageToView(const QString&)
+/* addPackageToView @0x4cbee8 (368 B) — INSTRUCTION-LEVEL (round 8e):
+ *   pkg = new VLPackage(path)              (@0x4cbf0c — new(76) =
+ *                                          sizeof(VLPackage) ✓ +
+ *                                          VLPackage::C1)
+ *   if (pkg->isValidPkg() != 0) {          (@0x4cbf44 — the error-code
+ *       delete pkg; return 0;              semantics: 0 = OK)
+ *                                          }
+ *   item = new PKGIconViewItem(pkg, m_iconView)
+ *                                          (@0x4cbfb0 — new(116) =
+ *                                          sizeof(PKGIconViewItem);
+ *                                          the QIconViewItem ctor ADDS
+ *                                          the item to the view)
+ *   m_iconView->ensureItemVisible(item);   (@0x4cbfe4)
+ *   return 1; */
+int VLPkgBrowser::addPackageToView(const QString& path)
 {
+    VLPackage* pkg = new VLPackage(path);
+    if (pkg->isValidPkg() != 0) {
+        delete pkg;
+        return 0;
+    }
+    PKGIconViewItem* item = new PKGIconViewItem(pkg, m_iconView);
+    m_iconView->ensureItemVisible(item);
+    return 1;
 }
 
-void VLPkgBrowser::addOnePackage(const QString&)
+/* addOnePackage @0x4ce008 (1220 B) — INSTRUCTION-LEVEL (round 8e):
+ * the config-write side (the loadPkgFromConfig counterpart):
+ *   if (!addPackageToView(path)) return;   (@0x4ce034 — the [0x644DEC]
+ *                                           slot = 0x4cbee8 =
+ *                                           addPackageToView; 0 =
+ *                                           invalid → return)
+ *   count = m_iconView->count();           (@0x4ce070 — INCLUDES the
+ *                                           just-added item)
+ *   key = QString("PACK%1").arg(count-1, 0, 10)
+ *                                          (@0x5cf7b0 — "PACK%1";
+ *                                           QString::arg(ulong,
+ *                                           fieldwidth = 0, base = 10)
+ *                                           — qstring.h:388; the
+ *                                           vendor's ulong cast +
+ *                                           a3 = 0 + [16] = 10)
+ *   m_config.writeEntry(key, path);        (@0x4ce118 — a0 = this+244,
+ *                                           a2 = s3 = the path arg)
+ *   m_config.writeEntry("PACK_NUM",        (@0x5cf8a0)
+ *       QString("%1").arg(count, 0, 10));  (@0x5cf7b4 — "%1"; a2 = s4 =
+ *                                           count, NO -1)
+ * The three QString temps' cleanup @0x4ce0c4-0x4ce2dc. */
+void VLPkgBrowser::addOnePackage(const QString& path)
 {
+    if (!addPackageToView(path))
+        return;
+    int count = m_iconView->count();
+    QString key = QString("PACK%1").arg((unsigned long)(count - 1), 0, 10);
+    m_config.writeEntry(key, path);
+    m_config.writeEntry(QString("PACK_NUM"),
+                        QString("%1").arg((unsigned long)count, 0, 10));
 }
 
 void VLPkgBrowser::loadPkgFromConfig()
@@ -177,11 +227,34 @@ void VLPkgBrowser::toProcSearchPkg()
 {
 }
 
-/* procLoadPkg @0x4cdf18 (240 B) — PENDING [skeleton]: the slot for
- * showEvent's 50ms auto-populate (empty view → load the packages from
- * the config). */
+/* procLoadPkg @0x4cdf18 (240 B) — INSTRUCTION-LEVEL (round 8e):
+ *   loadPkgFromConfig();                   (@0x4cdf3c)
+ *   if (m_iconView->count() != 0) {
+ *       m_iconView->setCurrentItem(m_iconView->firstItem());
+ *                                          (@0x4cdf9c-0x4cfc0 — vtable
+ *                                          [137] = QIconView::
+ *                                          setCurrentItem via the
+ *                                          libqte reloc table)
+ *       m_iconView->verticalScrollBar()->setValue(0);
+ *                                          (@0x4cdfd0-0x4cdfe8 — the
+ *                                          [0x6475A4] stub →
+ *                                          QScrollView::
+ *                                          verticalScrollBar; the tail
+ *                                          slot = QScrollBar::setValue)
+ *   } else {
+ *       tail procSearchPkg();              (@0x4cdf94)
+ *   }
+ * The showEvent 50ms auto-populate slot: config → view → select the
+ * first package (or search mode when the config is empty). */
 void VLPkgBrowser::procLoadPkg()
 {
+    loadPkgFromConfig();
+    if (m_iconView->count() != 0) {
+        m_iconView->setCurrentItem(m_iconView->firstItem());
+        m_iconView->verticalScrollBar()->setValue(0);
+    } else {
+        procSearchPkg();
+    }
 }
 
 /* showEvent @0x4cbde4 (260 B) — CALL-FLOW-LEVEL (round 8c), decoded:

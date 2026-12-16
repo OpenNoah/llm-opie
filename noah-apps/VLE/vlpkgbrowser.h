@@ -99,10 +99,12 @@ private:
     void initUI();         /* @0x4cd480 (696 B) — skeleton, 8b */
     void initIconView();   /* @0x4cc34c (916 B) — skeleton, 8b */
     void initTitleWidgets();/* @0x4cccfc (1924 B) — skeleton, 8b */
-    void addPackageToView(const QString&);
-                           /* @0x4cbee8 (368 B) — skeleton, 8b */
+    int  addPackageToView(const QString&);
+                           /* @0x4cbee8 (368 B) — INSTRUCTION-LEVEL
+                            * (8e): 1 = added, 0 = invalid pkg. */
     void addOnePackage(const QString&);
-                           /* @0x4ce008 (1220 B) — skeleton, 8b */
+                           /* @0x4ce008 (1220 B) — INSTRUCTION-LEVEL
+                            * (8e): the config-write side. */
     void loadPkgFromConfig();/* @0x4cd928 (1520 B) — skeleton, 8b */
     void procSearchPkg();  /* @0x4cc6e0 (1564 B) — skeleton, 8b */
     void toProcSearchPkg();/* @0x4ce4cc (3584 B) — skeleton, 8b */

@@ -14,6 +14,7 @@
 #include <qpixmap.h>
 #include <qlistview.h>
 #include <qiconview.h>
+#include <qpe/config.h>   /* Config — libqpe's config class (NK2Config's base) */
 #include <stdio.h>       /* VLPackage::m_file */
 #include "nk2dialog.h"   /* VLFileBrowser/VLPkgBrowser are NK2Dialog descendants (Thn168 thunks) */
 
@@ -332,10 +333,16 @@ private:
  * load @0x4471d4 (1556 B), groupIsEmpty @0x4499cc (2800 B). NO
  * staticMetaObject export → NOT a QObject. All bodies PENDING (the
  * config round); the stubs keep VLPkgBrowser's C1 compiling. */
-class NK2Config
+class NK2Config : public Config
 {
 public:
     NK2Config();
+        /* vendor @0x4463e4 (284 B): Config(this, QString(""),
+         * Domain(0) = File) via the [0x644B68] stub → Config::Config
+         * (verified) + further init PENDING. NK2Config : Config —
+         * NON-polymorphic (no _ZTV9NK2Config in the vendor's symtab;
+         * Config has no virtuals); addOnePackage calls the inherited
+         * Config::writeEntry on the +244 member. */
     ~NK2Config();
     int load(const QString& path);
         /* @0x4471d4 (1556 B) — PENDING [skeleton stub]: initUI's
@@ -384,6 +391,7 @@ class QListView;
 class QListViewItem;
 #include <qlistview.h>
 #include <qiconview.h>
+#include <qpe/config.h>   /* Config — libqpe's config class (NK2Config's base) */
 class VLRecentListItem : public QListViewItem
 {
 public:

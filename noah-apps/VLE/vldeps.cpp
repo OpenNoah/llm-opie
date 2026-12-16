@@ -469,7 +469,7 @@ QString VLNodeItem::dirPath()
 /* NK2Config @0x4463e4 (284 B) / D0 @0x4469cc (148 B) — PENDING
  * [stubs]: the config-file class bodies land with the config round
  * (the vendor map is in vldeps.h). */
-NK2Config::NK2Config() { }
+NK2Config::NK2Config() : Config(QString(""), Config::File) { }
 NK2Config::~NK2Config() { }
 int NK2Config::load(const QString&) { return 0; }
 
