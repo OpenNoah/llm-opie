@@ -8,7 +8,8 @@
 #include <qtextcodec.h>
 #include <qarray.h>     /* Qt 2.3: QByteArray lives in qarray.h */
 #include <qfileinfo.h>  /* QFileInfo */
-#include <qdatetime.h>  /* QDateTime — lastModified().hour() etc. */
+#include <qdatetime.h>  /* QDateTime — lastModified().time() etc. */
+#include <qdom.h>       /* QDomDocument/QDomElement/QDomNode — parseInfo */
 #include <stdlib.h>     /* system() */
 #include <string.h>     /* memset */
 
@@ -235,9 +236,104 @@ int VLPackage::readPackageInfo()
     return 0;   /* vendor: unspecified (v0 clobbered); no caller checks */
 }
 
+/* ------------------------------------------------------------------ */
+/* parseInfo @0x4d5940 (6068 B) — INSTRUCTION-LEVEL (round 4c).
+ *
+ * Execution order (the linear address layout is scrambled by gcc —
+ * the document-creation block @0x4d6068 jumps BACK to the fopen
+ * region @0x4d5a98):
+ *  1. m_pInfoDoc = new QDomDocument("info") (+60) — the 8-byte
+ *     polymorphic wrapper; the vendor's `addiu a0,s1,1` delay-slot
+ *     trick below shows how carefully gcc scheduled this function.
+ *  2. infoPath = m_strMountDir + fromLatin1("/") +
+ *     PACK_CONFIG_INFO_NAME ("info.xml").
+ *  3. FILE* f = fopen(gbk->fromUnicode(infoPath).data(), "rb");
+ *     null → cleanup+return (@0x4d5d08).
+ *  4. Whole-file read: fseek(0, SEEK_END) → ftell → fseek(0,
+ *     SEEK_SET) → buf = new char[size + 1] → fread(buf, 1, size, f)
+ *     → **buf[size] = 0** (NUL-termination @0x4d5b9c) → fclose.
+ *  5. xml = QString::fromUtf8(buf, size); m_pInfoDoc->setContent(xml)
+ *     (the content is UTF-8 — the GBK codec is only for PATHS);
+ *     delete[] buf.
+ *  6. root = documentElement(); if (root.tagName() == "root"):
+ *       ver = root.attribute("ver")                       → tagPackag+0
+ *       child loop (firstChild/isNull/toElement/nextSibling):
+ *         "name"       → text()            → tagPackag+4
+ *         "stage"      → text()            → tagPackag+8
+ *         "subject"    → text()            → tagPackag+12
+ *         "data_size"  → text().toInt(0,10)→ tagPackag+16 (int)
+ *         "index_size" → text().toInt(0,10)→ tagPackag+20 (int)
+ *         "publisher"  → attribute("code") → tagPackag+24
+ *                      + attribute("name") → tagPackag+28
+ *         "module"     → attribute("code") → tagPackag+32  (the "dx"
+ *                       check field) + attribute("name") → +36
+ *         "tags_type"  → attribute("code") → tagPackag+40
+ *                      + attribute("name") → tagPackag+44
+ *     (toInt args verified: a1 = 0 null bool*, a2 = 10.)
+ *  7. Cleanup: ~QDomNode/~QDomElement + temporaries (0x4d6890-
+ *     0x4d6a34 + _Unwind pads). The 'grade' string @0x5cfb18 appears
+ *     at 0x4d689c in the cleanup region with no member destination —
+ *     dispatch tail detail pending. */
+/* ------------------------------------------------------------------ */
+
+void VLPackage::parseInfo()
+{
+    m_pInfoDoc = new QDomDocument("info");
+
+    QString dirSlash = m_strMountDir;
+    dirSlash += QString::fromLatin1("/", -1);
+    QString infoPath = dirSlash;
+    infoPath += PACK_CONFIG_INFO_NAME;
+
+    QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
+    QByteArray path = gbk->fromUnicode(infoPath);
+    FILE *f = fopen(path.data(), "rb");
+    if (!f)
+        return;
+    fseek(f, 0, SEEK_END);
+    int size = (int)ftell(f);
+    fseek(f, 0, SEEK_SET);
+    char *buf = new char[size + 1];
+    fread(buf, 1, size, f);
+    buf[size] = 0;
+    fclose(f);
+    QString xml = QString::fromUtf8(buf, size);
+    delete[] buf;
+    m_pInfoDoc->setContent(xml);
+
+    QDomElement root = m_pInfoDoc->documentElement();
+    if (root.tagName() == "root") {
+        m_tag.ver = root.attribute("ver");
+        QDomNode child = root.firstChild();
+        while (!child.isNull()) {
+            QDomElement el = child.toElement();
+            if (el.tagName() == "name")
+                m_tag.name = el.text();
+            else if (el.tagName() == "stage")
+                m_tag.stage = el.text();
+            else if (el.tagName() == "subject")
+                m_tag.subject = el.text();
+            else if (el.tagName() == "data_size")
+                m_tag.data_size = el.text().toInt(0, 10);
+            else if (el.tagName() == "index_size")
+                m_tag.index_size = el.text().toInt(0, 10);
+            else if (el.tagName() == "publisher") {
+                m_tag.publisher_code = el.attribute("code");
+                m_tag.publisher_name = el.attribute("name");
+            } else if (el.tagName() == "module") {
+                m_tag.module = el.attribute("code");
+                m_tag.module_name = el.attribute("name");
+            } else if (el.tagName() == "tags_type") {
+                m_tag.tags_type_code = el.attribute("code");
+                m_tag.tags_type_name = el.attribute("name");
+            }
+            child = child.nextSibling();
+        }
+    }
+}
+
 /* the remaining content methods — documented stubs (skeletons in
  * vldeps.h; full decodes pending their rounds): */
-void VLPackage::parseInfo()       { }
 void VLPackage::parseTagConfig()  { }
 void VLPackage::getItemListByNode(VLNodeItem&, QList<VLNodeItem>&) { }
 

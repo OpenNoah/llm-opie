@@ -16,25 +16,35 @@
 #include "nk2dialog.h"   /* VLFileBrowser/VLPkgBrowser are NK2Dialog descendants (Thn168 thunks) */
 
 /* ---- tagPackag — the embedded package-metadata tag struct (48 B =
- * 12 QStrings; vendor WEAK inline ctor @0x4d91e8 (1856 B) / dtor
- * @0x4d8868 (1712 B): the ctor null-inits all 12 then operator=("")
- * ×12 → shared-null state; subject = tagPackag+12, module =
- * tagPackag+32 per parseInfo's stores (obj+16 / obj+36). Inline
- * definitions keep our linkage weak/COMDAT like the vendor's. */
+ * 10 QStrings + 2 ints; vendor WEAK inline ctor @0x4d91e8 (1856 B) /
+ * dtor @0x4d8868 (1712 B): 10× operator=("") + the int slots zeroed →
+ * shared-null state). Member names/offsets from parseInfo's dispatch
+ * (round 4c): the info.xml tree <root ver="..."><name>..</name>
+ * <stage>..</stage><subject>..</subject><data_size>N</data_size>
+ * <index_size>N</index_size><publisher code=".." name=".."/>
+ * <module code=".." name=".."/><tags_type code=".." name=".."/>…
+ * Inline definitions keep our linkage weak/COMDAT like the vendor's. */
 class tagPackag
 {
 public:
-    inline tagPackag() { }              /* 12 null QStrings = vendor state */
+    inline tagPackag() { data_size = 0; index_size = 0; }
+                                        /* null QStrings + 0 ints = vendor state */
     inline ~tagPackag() { }
-    QString f0, f1, f2;                 /* +0/+4/+8   (obj +4/+8/+12) */
-    QString subject;                    /* +12        (obj +16 — parseInfo
-                                         * 'subject' tag → QDomElement::text) */
-    QString f4, f5, f6, f7;             /* +16..+28   (obj +20..+32) */
-    QString module;                     /* +32        (obj +36 — parseInfo
-                                         * 'module' tag → attribute("code");
-                                         * isValidPkg compares it with
-                                         * gs_PackageFlag ("dx" = 电学) */
-    QString f9, f10, f11;               /* +36..+44   (obj +40..+48) */
+    QString ver;            /* +0  (obj +4)  root.attribute("ver") */
+    QString name;           /* +4  (obj +8)  <name> text */
+    QString stage;          /* +8  (obj +12) <stage> text */
+    QString subject;        /* +12 (obj +16) <subject> text */
+    int data_size;          /* +16 (obj +20) <data_size> text.toInt(0, 10) */
+    int index_size;         /* +20 (obj +24) <index_size> text.toInt(0, 10) */
+    QString publisher_code; /* +24 (obj +28) <publisher> attribute("code") */
+    QString publisher_name; /* +28 (obj +32) <publisher> attribute("name") */
+    QString module;         /* +32 (obj +36) <module> attribute("code") —
+                             * isValidPkg compares with gs_PackageFlag
+                             * ("dx" = 电学); the +36 QString is never
+                             * destroyed (vendor leak quirk) */
+    QString module_name;    /* +36 (obj +40) <module> attribute("name") */
+    QString tags_type_code; /* +40 (obj +44) <tags_type> attribute("code") */
+    QString tags_type_name; /* +44 (obj +48) <tags_type> attribute("name") */
 };
 
 class QDomDocument;
@@ -97,12 +107,15 @@ public:
                                                 → m_strMountDir = gs_isonode +
                                                 key → mkdir -p → mountISO →
                                                 parseInfo + parseTagConfig */
-    void parseInfo();                        /* @0x4d5940 (6068 B) — info.xml:
-                                                root/ver/name/info/stage/subject/
-                                                data_size/index_size/publisher/
-                                                code/module/tags_type; 'subject'
-                                                → text → obj+16; 'module' →
-                                                attribute("code") → obj+36 */
+    void parseInfo();                        /* @0x4d5940 (6068 B) — IMPLEMENTED
+                                                (round 4c): new QDomDocument
+                                                ("info") → info.xml whole-file
+                            read (new char[size+1], buf[size]=0) →
+                                                fromUtf8 → setContent → root
+                                                check → ver attribute + the
+                                                name/stage/subject/data_size/
+                                                index_size/publisher/module/
+                                                tags_type child dispatch */
     void parseTagConfig();                   /* @0x4d30e4 (7284 B) — config.xml:
                                                 taginfo/ver/taglist/tags/type/tag/
                                                 detail/'true'; g_nodeTagList
