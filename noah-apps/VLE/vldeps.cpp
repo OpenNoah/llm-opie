@@ -5,6 +5,9 @@
  * reaching a stub would differ from the vendor — none can (gate). */
 
 #include "vldeps.h"
+#include <qtextcodec.h>
+#include <qarray.h>     /* Qt 2.3: QByteArray lives in qarray.h */
+#include <stdlib.h>     /* system() */
 
 /* VLPKG_ERROR_MSG — the vendor's exported table (0x6444a0, size 20):
  * {正常, 数据包文件不存在, 数据包格式错误, 未知错误} (GBK). */
@@ -16,9 +19,108 @@ const char *const VLPKG_ERROR_MSG[] = {
     0
 };
 
-VLPackage::VLPackage(const QString&) { }
-VLPackage::~VLPackage() { }
-int VLPackage::isValidPkg() { return 0; }
+/* ------------------------------------------------------------------ */
+/* VLPackage — round 4: the core lifecycle INSTRUCTION-LEVEL, the five
+ * content methods documented stubs (their rounds pending).
+ *
+ * Ctor @0x4d77c8 (728 B): m_strPath = path (operator=); the tagPackag
+ * member default-inits (vendor: 12× null + 12× operator=("") → the
+ * same shared-null state); m_strMountDir = null; +56/+60/+64/+68/+72
+ * zeroed; readPackageInfo() (@0x4d7884); if (isValidPkg() == 0)
+ * (@0x4d789c) → m_file = fopen(gbk->fromUnicode(m_strPath).data(),
+ * "rb") (@0x4d78dc-0x4d7930, codecForName("GBK") lowercase... the
+ * string is "GBK" @0x5ccdf0); the QByteArray temporary destroyed
+ * after. Invalid → m_file stays NULL. The tail (0x4d7994+) is the
+ * exception-cleanup landing pad (tagPackag + path dtors, _Unwind).
+ *
+ * isValidPkg @0x4d0620 (136 B): the cache pattern with the delay-slot
+ * trick — `li v0,2` sits in the bnez delay slot (executes on both
+ * paths, overwriting operator!='s 1 before the store), i.e.:
+ *   if (m_errCache) return m_errCache;
+ *   if (m_tag.module != gs_PackageFlag) m_errCache = 2;
+ *   return m_errCache;
+ * gs_PackageFlag = "dx" (电学 — vlfile.cpp static init; the module
+ * code must match or the package is 数据包格式错误). The +36 QString
+ * is NOT destroyed by the dtor (vendor leak quirk — module data stays
+ * shared with the parse result; documented).
+ *
+ * umountISO @0x4d06a8 (196 B): gbk->fromUnicode(m_strMountDir) →
+ * sprintf(buf, "umount %s ", ba.data()) (@0x5cf9f0 — the trailing
+ * space is the vendor's) → system(buf).
+ *
+ * D1 @0x4d076c (696 B): [vendor quirk #2: a call through the ZERO GOT
+ * slot 0x644d9c with a0 = &g_nodeTagList (0x647e70, 32-B .bss object)
+ * — unresolved import, no reloc/writer anywhere in the binary, 99
+ * read sites — semantically a node-tag-list reset; not reproducible
+ * as code, documented]; then delete m_pContentDoc/m_pInfoDoc/
+ * m_pTagDoc (the vendor's `lw v0,0(p); lw t9,4(v0); jalr` = vtable[1]
+ * = QDomDocument's DELETING dtor D0Ev — verified against the vendor
+ * libqte _ZTV12QDomDocument relocations — i.e. plain `delete`, each
+ * pointer nulled after); fclose(m_file) + null; umountISO()
+ * UNCONDITIONALLY (@0x4d0858); member destruction order (compiler):
+ * m_strMountDir → tagPackag → m_strPath ✓ (matches the vendor's
+ * explicit sequence @0x4d0868/0x4d08b4/0x4d08c4).
+ * ------------------------------------------------------------------ */
+
+extern QString gs_PackageFlag;   /* vlfile.cpp — "dx" */
+
+VLPackage::VLPackage(const QString& path)
+    : m_pContentDoc(0), m_pInfoDoc(0), m_pTagDoc(0), m_errCache(0), m_file(0)
+{
+    m_strPath = path;
+    readPackageInfo();
+    if (isValidPkg() == 0)
+        m_file = fopen(QTextCodec::codecForName("GBK", 0)
+                       ->fromUnicode(m_strPath).data(), "rb");
+}
+
+int VLPackage::isValidPkg()
+{
+    if (m_errCache != 0)
+        return m_errCache;
+    if (m_tag.module != gs_PackageFlag)
+        m_errCache = 2;              /* VLPKG_ERROR_MSG[2] = 数据包格式错误 */
+    return m_errCache;
+}
+
+void VLPackage::umountISO()
+{
+    QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
+    QByteArray ba = gbk->fromUnicode(m_strMountDir);
+    char buf[512];
+    sprintf(buf, "umount %s ", ba.data());   /* @0x5cf9f0 — vendor literal */
+    system(buf);
+}
+
+VLPackage::~VLPackage()
+{
+    /* vendor @0x4d0790: [zero GOT slot 0x644d9c](&g_nodeTagList) —
+     * unresolved vendor import (quirk #2); node-tag-list reset; not
+     * reproducible as code. */
+    delete m_pContentDoc;  m_pContentDoc = 0;
+    delete m_pInfoDoc;     m_pInfoDoc = 0;
+    delete m_pTagDoc;      m_pTagDoc = 0;
+    if (m_file) {
+        fclose(m_file);
+        m_file = 0;
+    }
+    umountISO();                   /* unconditional @0x4d0858 */
+}
+
+/* the five content methods — documented stubs (skeletons in vldeps.h;
+ * full decodes pending their rounds): */
+void VLPackage::mountISO()        { }
+void VLPackage::readPackageInfo() { }
+void VLPackage::parseInfo()       { }
+void VLPackage::parseTagConfig()  { }
+void VLPackage::getItemListByNode(VLNodeItem&, QList<VLNodeItem>&) { }
+
+/* VLNodeItem — declared-only exports (stubs until its round) */
+VLNodeItem::VLNodeItem() { }
+VLNodeItem::VLNodeItem(QDomNode&) { }
+VLNodeItem::~VLNodeItem() { }
+void VLNodeItem::setNode(QDomNode&) { }
+QString VLNodeItem::dirPath() { return QString::null; }
 
 VLFileBrowser::VLFileBrowser(VLPackage*, QWidget* parent, const char* name)
     : NK2Dialog(parent, name) { }

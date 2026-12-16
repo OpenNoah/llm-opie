@@ -12,29 +12,114 @@
 #include <qwidget.h>
 #include <qdialog.h>
 #include <qpixmap.h>
+#include <stdio.h>       /* VLPackage::m_file */
 #include "nk2dialog.h"   /* VLFileBrowser/VLPkgBrowser are NK2Dialog descendants (Thn168 thunks) */
 
-/* ---- VLPackage @0x464xxx region — the courseware package loader.
- * 76-byte object; ties into the /mnt/vleiso loop-mount layer.
- * Full round pending. */
+/* ---- tagPackag — the embedded package-metadata tag struct (48 B =
+ * 12 QStrings; vendor WEAK inline ctor @0x4d91e8 (1856 B) / dtor
+ * @0x4d8868 (1712 B): the ctor null-inits all 12 then operator=("")
+ * ×12 → shared-null state; subject = tagPackag+12, module =
+ * tagPackag+32 per parseInfo's stores (obj+16 / obj+36). Inline
+ * definitions keep our linkage weak/COMDAT like the vendor's. */
+class tagPackag
+{
+public:
+    inline tagPackag() { }              /* 12 null QStrings = vendor state */
+    inline ~tagPackag() { }
+    QString f0, f1, f2;                 /* +0/+4/+8   (obj +4/+8/+12) */
+    QString subject;                    /* +12        (obj +16 — parseInfo
+                                         * 'subject' tag → QDomElement::text) */
+    QString f4, f5, f6, f7;             /* +16..+28   (obj +20..+32) */
+    QString module;                     /* +32        (obj +36 — parseInfo
+                                         * 'module' tag → attribute("code");
+                                         * isValidPkg compares it with
+                                         * gs_PackageFlag ("dx" = 电学) */
+    QString f9, f10, f11;               /* +36..+44   (obj +40..+48) */
+};
+
+class QDomDocument;
+class QDomNode;
+class VLNodeItem;
+template <class T> class QList;
+
+/* ---- VLNodeItem — the package content-tree node (QDom-backed).
+ * Exports: VLNodeItem() @0x4d0cdc (664 B), VLNodeItem(QDomNode&)
+ * @0x4d1d9c (604 B), ~VLNodeItem @0x4d120c (640 B), setNode(QDomNode&)
+ * @0x4d148c (1680 B), dirPath() @0x4d7d78 (2444 B). Layout/members
+ * pending the VLNodeItem round. */
+class VLNodeItem
+{
+public:
+    VLNodeItem();
+    VLNodeItem(QDomNode& node);
+    ~VLNodeItem();
+    void setNode(QDomNode& node);
+    QString dirPath();
+};
+
+/* ---- VLPackage — the courseware package loader. 76-byte object;
+ * layout RESOLVED (round 4):
+ *   +0   QString m_strPath        (the package file path)
+ *   +4   tagPackag m_tag          (48 B — subject @+16, module @+36)
+ *   +52  QString m_strMountDir    (loop-mount point; procRecentClicked
+ *                                  joins mountDir + "/" + labfile)
+ *   +56  QDomDocument* m_pContentDoc  (getItemListByNode: QDomDocument
+ *                                  ("content") + the content.xml parse)
+ *   +60  QDomDocument* m_pInfoDoc     (parseInfo: QDomDocument ("info"))
+ *   +64  QDomDocument* m_pTagDoc      (parseTagConfig: QDomDocument
+ *                                  ("taginfo") — config.xml)
+ *   +68  int m_errCache           (isValidPkg's cached error code)
+ *   +72  FILE* m_file             (fopen(path_gbk, "rb") in the ctor —
+ *                                  only when isValidPkg() == 0) */
 class VLPackage
 {
 public:
-    VLPackage(const QString& path);          /* C1 @0x4d77c8 (728 B) */
-    ~VLPackage();                            /* D1 @0x4d076c (696 B) */
-    int  isValidPkg();                       /* @0x4d0620 (136 B) — 0 = OK;
-                                                error codes index
-                                                VLPKG_ERROR_MSG: 1=数据包文件
-                                                不存在, 2=数据包格式错误,
-                                                3=未知错误 (procRecentClicked
-                                                indexes WITHOUT bounds check) */
-    QString m_strMountDir;  /* the package's mount/extract dir — vendor
-                             * offset +52 (procRecentClicked joins it with
-                             * the labfile path: mountDir + "/" + labfile).
-                             * The partial layout firms up in the VLPackage
-                             * round. */
-    /* later round: parseInfo, parseTagConfig, readPackageInfo, mountISO,
-     * umountISO, getItemListByNode(VLNodeItem&, QList<VLNodeItem>&) */
+    VLPackage(const QString& path);          /* @0x4d77c8 (728 B) — IMPLEMENTED */
+    ~VLPackage();                            /* @0x4d076c (696 B) — IMPLEMENTED */
+    int  isValidPkg();                       /* @0x4d0620 (136 B) — IMPLEMENTED:
+                                                cached; module != gs_PackageFlag
+                                                → 2 (数据包格式错误); callers
+                                                index VLPKG_ERROR_MSG WITHOUT
+                                                bounds check */
+    void umountISO();                        /* @0x4d06a8 (196 B) — IMPLEMENTED:
+                                                system("umount <mountDir> ") */
+    void mountISO();                         /* @0x4d2bb8 (1324 B) — call-flow
+                                                decoded (notes §17): mount-dir
+                                                assembly, mount -t iso9660
+                                                "%s" %s -o loop, printf trace
+                                                (../vlpublic/pkgbrowser/
+                                                vlpackage.cpp), system(),
+                                                puts("mount error") + umount
+                                                rollback on failure */
+    void readPackageInfo();                  /* @0x4d70f4 (1748 B) — skeleton
+                                                decoded: /mnt/mmc gate,
+                                                QFileInfo.exists, size() +
+                                                lastModified() → sprintf
+                                                "%d_%02d%02d%02d%03d" cache-key */
+    void parseInfo();                        /* @0x4d5940 (6068 B) — info.xml:
+                                                root/ver/name/info/stage/subject/
+                                                data_size/index_size/publisher/
+                                                code/module/tags_type; 'subject'
+                                                → text → obj+16; 'module' →
+                                                attribute("code") → obj+36 */
+    void parseTagConfig();                   /* @0x4d30e4 (7284 B) — config.xml:
+                                                taginfo/ver/taglist/tags/type/tag/
+                                                detail/'true'; g_nodeTagList
+                                                interactions; 'Error: parse
+                                                config.xml failed' /
+                                                'Error: open config.xml failed' */
+    void getItemListByNode(VLNodeItem& node, QList<VLNodeItem>& list);
+                                             /* @0x4d4d58 (3048 B) — the
+                                                content tree: grade/chapter/
+                                                section/item/content */
+    QString m_strPath;          /* +0 */
+    tagPackag m_tag;            /* +4 */
+    QString m_strMountDir;      /* +52 */
+    QDomDocument *m_pContentDoc;/* +56 */
+    QDomDocument *m_pInfoDoc;   /* +60 */
+    QDomDocument *m_pTagDoc;    /* +64 */
+    int m_errCache;             /* +68 */
+    FILE* m_file;               /* +72 */
 };
 
 /* Exported error-message table (vendor dynsym OBJECT, size 20 = 4 ptrs
