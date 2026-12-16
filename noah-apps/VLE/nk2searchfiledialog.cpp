@@ -116,10 +116,15 @@ NK2SearchFileDialog::~NK2SearchFileDialog()
      * base (@0x4515xx). The QString/QValueList members are automatic
      * in C++; the three pointer fields are deleted explicitly here
      * (reproduced — the vendor deletes them BEFORE the base dtor,
-     * proven safe against the same libqte this links). The D0
-     * (deleting) @0x451dbc + the non-virtual thunk @0x451bb0 + the
-     * D2-variant @0x45077c are the compiler-generated dtor trio
-     * (single inheritance — documented not reproduced). */
+     * proven safe against the same libqte this links). The dtor-
+     * artifact family: the vendor binary carries TWO
+     * ~NK2SearchFileDialog functions (@0x451078 1432 B + @0x45077c
+     * 1452 B) + TWO non-virtual thunks (@0x451bb0/@0x451bd4, 36 B)
+     * + the C1 secondary-vptr-store (+432 @0x4501e8) — but QDialog
+     * is single-inheritance (`: public QWidget`, qdialog.h:52) and
+     * C1 sets only ONE vptr, so these are vendor-build artifacts;
+     * my compiler generates the standard D0/D1 trio (documented not
+     * reproduced). */
     delete m_label168;
     m_label168 = 0;
     delete m_label172;

@@ -9,8 +9,9 @@
  *   C1(QWidget*, char const*) @0x450170 (1548 B): QDialog(parent,
  *       name, TRUE, 0x10) via the [0x644EC0] stub
  *       (_ZN7QDialogC2EP7QWidgetPKcbj — a3 = 1 modal, [sp+16] = 16
- *       WFlags) + the full search UI construction. PENDING.
- *   initUI @0x44ddf0 (1400 B) — the label/layout build. PENDING.
+ *       WFlags) + the field init + initUI(). Round 8at IMPLEMENTED.
+ *   initUI @0x44ddf0 (1400 B) — the label/layout build. Round 8at
+ *       IMPLEMENTED.
  *   start(QStringList const&, QString const&) @0x44f96c (504 B):
  *       kicks off the search — toProcSearchPkg passes the path list
  *       {"/mnt/mmc", "/mnt/UsrDisk"} + gs_PackageExt (".dtb").
@@ -27,10 +28,14 @@
  *       body (meta-emit); toProcSearchPkg connects it to
  *       VLPkgBrowser::addOnePackage — every found ".dtb" file becomes
  *       a package (the search-mode populate path).
- *   D1 @0x451078 (1432 B) / D0 @0x451dbc (244 B) + non-virtual thunk
- *       @0x451bb0 (36 B) — the MI pattern seen on NK2MessageBox
- *       (conforming single inheritance here, documented not
- *       reproduced). PENDING.
+ *   Dtor artifacts: TWO ~NK2SearchFileDialog functions (@0x451078
+ *       1432 B + @0x45077c 1452 B) + TWO non-virtual thunks
+ *       (@0x451bb0/@0x451bd4, 36 B) + the C1 secondary-vptr-store
+ *       (+432 @0x4501e8) — but QDialog is single-inheritance
+ *       (qdialog.h:52) and C1 sets only ONE vptr, so these are
+ *       vendor-build artifacts (the conforming single inheritance
+ *       here, documented not reproduced). Round 8at IMPLEMENTED.
+ *       NOTE: @0x451dbc is NK2SpinBox::~NK2SpinBox, NOT this class.
  */
 
 #ifndef NK2SEARCHFILEDIALOG_H
