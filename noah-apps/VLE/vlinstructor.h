@@ -1,0 +1,89 @@
+#ifndef VLINSTRUCTOR_H
+#define VLINSTRUCTOR_H
+
+/* ==================================================================
+ * VLInstructor — the experiment ("lab") instructor window: the app's
+ * core view — opened when the user activates a package item
+ * (VLFileBrowser::procIconViewItemClicked's ITEM path, objectName
+ * "vlinstructor" @0x5cfd7c). Round 7a (2026-12-16): class skeleton +
+ * ctor CALL-FLOW-LEVEL; the method bodies are PENDING (decode rounds
+ * 7b+).
+ *
+ * ---- Vendor map (10 exports, ~12.9 KB) ------------------------------
+ *   C1(QString&, bool, VLPackage*, QWidget*, char const*)
+ *       @0x4e2468 (1960 B) — CALL-FLOW-LEVEL (below)
+ *   D1 @0x4e33b8 (2068 B) / D0 @0x4e3bcc (2048 B)   [skeletons]
+ *   initTabBar()   @0x4dcb80  (408 B)               [skeleton — 7b]
+ *   initUI()       @0x4ddb54 (2280 B)               [skeleton — 7b]
+ *   procEnterLab() @0x4de43c (3540 B)               [skeleton — 7b;
+ *                           the biggest method — the lab entry action]
+ *   procSelectTab(int) @0x4e202c (328 B)            [skeleton — 7b]
+ *   staticMetaObject @0x5c18c8 (380 B), tr @0x5c1aa0 (92 B),
+ *   initMetaObject @0x5c1afc (176 B)                — moc territory.
+ *
+ * ---- C1 @0x4e2468 decoded fragments (round 7a) ----------------------
+ *   Base: NK2Dialog(parent, name, 1, true, 0) — the [0x647648] slot =
+ *   NK2Dialog::C1 @0x43b1ec (verified: file value 0x43b1ec); the same
+ *   (QWidget*, char const*, char, bool, uint) form as VLFileBrowser's.
+ *   vtable stores: primary + secondary (the nk2 MI pattern).
+ *   Members (fragment-level):
+ *     - QString member = the first arg (QString::operator= @0x4e2528)
+ *       — the LAB PATH;
+ *     - QString member = path + ".xml" (@0x4e2548-0x4e2580: copy +
+ *       fromLatin1(".xml") @0x5cf4e8 + operator+=) — the XML path;
+ *     - SIX QString members = "" (@0x4e25f4-0x4e2654 —
+ *       QString::operator=(const char*) with "" @0x5cf380, ×6);
+ *     - a byte flag = 1 (@0x4e266c [s2+24]) + a QList clear via the
+ *       [0x644d9c] quirk slot (@0x4e2670-678, a0 = s2+16) — s2's
+ *       object PENDING (a +16-QList/+24-byte-flag structure);
+ *     - &QString::shared_null loaded (@0x4e24c4 [0x6467d4]) for the
+ *       member null-inits;
+ *     - **initUI(this)** (@0x4e2690 — the [0x6462B8] slot = 0x4ddb54,
+ *       file value verified);
+ *     - QGList dtors ×2 (@0x4e27d4/0x4e2bdc — temporary lists, likely
+ *       the tag/content scratch) + QString cleanup tails.
+ *   The bool arg (s4 = a1... the 2nd param) and the VLPackage* (s1 =
+ *   a3) storage sites: PENDING (the ctor's mid-section).
+ *
+ * ---- Cross-round connections ---------------------------------------
+ *   The ITEM path of VLFileBrowser::procIconViewItemClicked builds
+ *   mountDir + " -o loop " + "/" and opens this class with objectName
+ *   "vlinstructor" — the ITEM-path round wires the construction call.
+ * ================================================================== */
+
+#include "vldeps.h"        /* NK2Dialog, VLPackage */
+
+#include <qstring.h>
+
+class VLInstructor : public NK2Dialog
+{
+    Q_OBJECT
+public:
+    VLInstructor(QString& path, bool b, VLPackage* pkg,
+                 QWidget* parent = 0, const char* name = 0);
+    ~VLInstructor();
+              /* vendor D1 @0x4e33b8 (2068 B) / D0 @0x4e3bcc (2048 B)
+               * — skeletons; the member cleanup lists come with 7b. */
+
+public slots:
+    void procSelectTab(int);
+              /* @0x4e202c (328 B) — the tab selection (tab-bar connect
+               * target — confirm with initTabBar's connect strings,
+               * 7b); skeleton. */
+    void procEnterLab();
+              /* @0x4de43c (3540 B) — the lab entry action (slot status
+               * pending initUI's connect strings); skeleton. */
+
+private:
+    void initUI();         /* @0x4ddb54 (2280 B) — skeleton, 7b */
+    void initTabBar();     /* @0x4dcb80 (408 B) — skeleton, 7b */
+
+    QString  m_path;       /* the lab path (ctor arg 1) */
+    QString  m_xmlPath;    /* = path + ".xml" (@0x4e2580) */
+    VLPackage* m_pkg;      /* ctor arg 3 (storage site pending) */
+    bool     m_auto;       /* ctor arg 2 (storage site pending) */
+    /* the six "" QString members + the s2 (+16 QList / +24 byte flag)
+     * structure: offsets pending the 7b trace. */
+};
+
+#endif /* VLINSTRUCTOR_H */
