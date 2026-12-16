@@ -52,7 +52,8 @@ VLRecentListItem::VLRecentListItem(QString& s1, QString& s2, QString& s3,
 VLRecentListItem::~VLRecentListItem() { }   /* vendor D1 544 B — pending */
 
 QPixmap vleLoadPixmap(const QString&) { return QPixmap(); }
-void addRecentItemToList(QString, QString, QString) { }
+/* addRecentItemToList: IMPLEMENTED in vlfree.cpp (round 4,
+ * instruction-level — the MRU writer with the 15-node/5-item cap). */
 
 VLEMainWindow::VLEMainWindow(QWidget* parent, const char* name)
     : NK2Dialog(parent, name) { }

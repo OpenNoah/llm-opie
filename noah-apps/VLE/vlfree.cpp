@@ -1,8 +1,9 @@
 /* VL free functions — the app-level helpers outside the class tree.
  * Round 3b: isExistsSDCard + showMainWindow (both INSTRUCTION-LEVEL
- * decoded from the vendor bin/VLE). execNEPlayer (0x4c388c, 2508 B),
- * addRecentItemToList (0x4c4258, 5696 B) and vleLoadPixmap remain
- * documented stubs in vldeps.cpp until their rounds. */
+ * decoded from the vendor bin/VLE). Round 4: addRecentItemToList
+ * (0x4c4258, 5696 B) INSTRUCTION-LEVEL. execNEPlayer (0x4c388c) stays
+ * call-flow-level; vleLoadPixmap remains a documented stub in
+ * vldeps.cpp until its round. */
 
 #include "vldeps.h"
 
@@ -109,4 +110,90 @@ void showMainWindow(const char* path)
         delete g_pMainWindow;        /* virtual D0 via vtable slot 1 */
         g_pMainWindow = 0;
     }
+}
+/* ------------------------------------------------------------------ */
+/* addRecentItemToList @0x4c4258 (5696 B) — INSTRUCTION-LEVEL (fully
+ * decoded 2026-12-16, round 4).
+ *
+ * The recent-list MRU writer. The vendor's list global sits at
+ * 0x647e44 (unnamed .bss between gs_flashHelp @0x647e3c and
+ * g_nodeTagList @0x647e70) — the same s_recentList getRecentList()
+ * (@0x4c26a0, 24 B = return &s_recentList) exposes; the function
+ * indexes its sh pointer directly (lw 32324(0x640000)).
+ *
+ * Decoded structure — every repeated new(12)/link block is gcc
+ * inlining QValueList template code from qvaluelist.h:
+ *   detach() = `if (sh->count > 1) { sh->deref();
+ *               sh = new QValueListPrivate<T>(*sh); }` — the copy-ctor
+ *   inlined: new private (count=1) + new sentinel Node (data =
+ *   QString() → shared-null ref++) + insert(i, *b++) per element with
+ *   a QString copy-ctor each. gcc dropped deref's dead delete branch
+ *   (count >= 2 there → post-decrement >= 1).
+ *
+ *  1. itemCount = sh->nodes / 3 (0xaaaaaaab mult magic, mfhi, srl —
+ *     3 QString nodes per item; recent.cfg = 3 lines/item); <= 0 →
+ *     skip the scan (blez @0x4c42c0).
+ *  2. Scan i = 0..itemCount-1: list[i*3] == p3 && list[i*3+1] == p2
+ *     && list[i*3+2] == p1 (operator== @0x4c4428/0x4c4590/0x4c46fc;
+ *     each list[j] = operator[] = detach + sh->at(j), carrying the
+ *     "i <= nodes" ASSERT @qvaluelist.h:284).
+ *  3. Triple match → 0x4c52a4: remove the whole item node-by-node —
+ *     counter @sp+28, three iterations of list.remove(list.at(i*3))
+ *     (@0x4c52a8-0x4c55d8): each remove() detaches again, ASSERTs
+ *     "it.node != node" (@qvaluelist.h:226), unlinks, derefs the
+ *     node's QString (QStringData::deleteSelf when ref hits 0 and
+ *     it's not the shared null @0x6467d4), deletes the node, nodes--;
+ *     every removal shifts the list so at(i*3) hits the item's next
+ *     field — 3 iterations remove all three. Then fall into append.
+ *  4. Append p3, p2, p1 (@0x4c4948/0x4c4ba4/0x4c4e00) — each
+ *     append() = detach() + end()'s own detach() (hence the pairs of
+ *     consecutive detach checks) + sh->insert(end(), x). Item layout
+ *     in the list: [p3, p2, p1].
+ *  5. Trim cap (@0x4c4e50): nodes < 16 → return; else
+ *     while (nodes >= 16) remove(begin()) (@0x4c4e6c-0x4c5118 loop,
+ *     re-checking nodes each pass). Cap = 15 nodes = 5 items; MRU at
+ *     the end, oldest evicted from the front.
+ *
+ * Caller: VLMainWnd::procRecentClicked @0x4c84c0 passes the clicked
+ * item's three QString members (item+36/+40/+44) by value — three
+ * stack temporaries @sp+36/40/44 copy-constructed at the call site,
+ * destroyed by the CALLER after the call (the callee never touches
+ * their lifetime). p2 = the path (lands in item[1] — the field
+ * loadRecent QFile-checks); the re-append restores the original field
+ * order because the VLRecentListItem ctor swaps fields 0/1 into
+ * members 1/0 (call site passes (m_str3, m_str1, m_str2)).
+ *
+ * The vendor's "i <= nodes"/"it.node != node" qWarnings + the
+ * /home/1500/source/np1500_sdk path come from qvaluelist.h asserts —
+ * the same header our asserts-enabled build uses, so the warnings
+ * reproduce. The O(n^2)-under-sharing detach-per-access quirk
+ * reproduces naturally (same API, same shared global).
+ * ------------------------------------------------------------------ */
+
+QStringList* getRecentList();   /* vlfile.cpp — returns &s_recentList */
+
+void addRecentItemToList(QString p1, QString p2, QString p3)
+{
+    QStringList& list = *getRecentList();
+
+    int itemCount = list.count() / 3;
+    for (int i = 0; i < itemCount; i++) {
+        if (list[i * 3] == p3 &&
+            list[i * 3 + 1] == p2 &&
+            list[i * 3 + 2] == p1) {
+            /* duplicate found: remove the old item node-by-node (each
+             * removal shifts the list, so at(i*3) hits the next field);
+             * the append below then moves it to the end (MRU). */
+            for (int j = 0; j < 3; j++)
+                list.remove(list.at(i * 3));
+            break;
+        }
+    }
+
+    list.append(p3);
+    list.append(p2);
+    list.append(p1);
+
+    while (list.count() >= 16)        /* cap: 15 nodes = 5 items */
+        list.remove(list.begin());
 }
