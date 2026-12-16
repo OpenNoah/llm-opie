@@ -101,7 +101,22 @@ public:
  * _ZTV5QDictI15CTextCharFormatE+8** (@0x4f19ac-0x4f19b8) — CONFIRMING
  * CTextFormatCollection : QDict<CTextCharFormat> with NO own virtuals
  * (no _ZTV9CTextFormatCollection — shares the QDict's vtable; the
- * 8bn inference proven). registerFormat @0x4fa6f8 (560 B) /
+ * 8bn inference proven).
+ * registerFormat(CTextCharFormat const&) @0x4fa6f8 (560 B, 126 inst) —
+ * investigated (round 8bz; STUB): the format INTERN —
+ *   - `[format+40]` = a COLLECTION BACK-POINTER; if == this → the
+ *     already-registered early path (@0x4fa728 beq → 0x4fa854);
+ *   - compares the format's QString KEY @+20 vs an existing entry's
+ *     key (`[collection+28]+20`, operator==(QString,QString) @0x4fa740)
+ *     + QGDict::look_string(key, ...) (@0x4fa7c8/0x4fa8bc);
+ *   - if absent: `new` + the CTextCharFormat COPY ctor (@0x4fa790/
+ *     0x4fa8a4) + the QDict insert; returns the format handle (the
+ *     CTextCharFormat* stored at the rich-string element+8 — 8by).
+ * **CTextCharFormat structure hints**: a QString key @+20 + the
+ * collection back-pointer @+40 → it is ≥ 44 B (the reads at +20/+40
+ * are in-bounds) — consistent with FILLING the CTextParagraph m_opaque8
+ * [+8..+59, 52 B] fmt member (the 8bn "16 B" note was off — the real
+ * size decode is pending the ctor @0x4f9f38 / copy @0x4fa4f0).
  * unregisterFormat @0x4f182c (320 B) — pending. The skeleton keeps
  * the opaque 32 B (== the vendor's new(32) == QGDict's 28 + padding). */
 class CTextFormatCollection
