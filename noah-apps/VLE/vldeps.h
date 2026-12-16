@@ -273,11 +273,35 @@ public:
     VLPkgBrowser(QWidget* parent, const char* name);
 };
 
-/* ---- NK2MessageBox — the NK2 message-box helper (static message/
- * warning). Parameter semantics unconfirmed (vendor call sites pass
- * ("", tr(text), QString::null, parent-or-0, 0) for message and
- * (parent, "", tr(text), null, null, 0, -1) for warning). Full round
- * pending. */
+/* ---- NK2MessageBox — the NK2 message-box DIALOG class (round 4g
+ * decoded the static family; the class round is pending). Exports:
+ * ctor @0x440b34 (704 B — (QString const&, QString const&, Icon, int,
+ * int, int, QWidget*, char const*, bool, uint)), D0/D1, init(int,int,int)
+ * @0x43fd50 (3556 B), standardIcon(Icon,Qt::GUIStyle) @0x43f308 (1520 B),
+ * setText/setIcon/setBackgroundColor/setBackgroundPixmap,
+ * keyPress/mousePress/resizeEvent, staticMetaObject @0x5af504.
+ *
+ * The static family (all decoded, round 4g):
+ *  - message @0x441460 (388 B): btn = button.isEmpty() ?
+ *    NK2MessageBox::tr("OK") (@0x5af698, "OK" @0x5cb7a0 — the tr data
+ *    len@+12 check @0x441490) : button; then
+ *    **information(parent, caption, text, btn, null, null, 0, -1)**
+ *    (the name param is DISCARDED). The tr/QString sret pattern: the
+ *    vendor's per-class tr symbols (NK2MessageBox::tr, VLMainWnd::tr —
+ *    92 B each) take the destination buffer in a0.
+ *  - information @0x441270 (108 B) / warning @0x441204 (108 B): twins —
+ *    both tail into the LOCAL common impl **@0x440DF4** (right after
+ *    C1; the call = [0x644704]=0x440000 + addiu 0xDF4 — page-anchor
+ *    + offset scheme) with a1 = TYPE CODE (information=1, warning=2)
+ *    and the params shuffled (parent, type, Q1, Q2, Q3, Q4, i1, i2,
+ *    X) — X read from one slot past warning's/information's parameter
+ *    area (vendor sloppiness — the callee ignores it, evidently).
+ *    The common impl builds + shows the box (QStringData len@+12
+ *    checks; the NK2MessageBox round decodes it).
+ *  - query @0x4412dc (388 B) — the third static (message-shaped).
+ * Call sites: procRecentClicked/procDirectLoadFile pass
+ * ("", tr(text), QString::null, 0, 0) to message; procFlashHelpClick
+ * passes (this, "", tr(text), null, null, 0, -1) to warning. */
 class NK2MessageBox
 {
 public:
@@ -285,6 +309,8 @@ public:
                         QWidget* = 0, const char* = 0);
     static void warning(QWidget*, const QString&, const QString&,
                         const QString&, const QString&, int, int);
+    /* the class round adds: information/query statics, the ctor,
+     * Icon enum, init/standardIcon/setText/setIcon/... members */
 };
 
 /* ---- NK2SkinLabel — three-state pixmap label/button (initUI's
