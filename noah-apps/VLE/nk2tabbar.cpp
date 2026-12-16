@@ -217,21 +217,42 @@ NK2TabButton::NK2TabButton(const QString& normal, const QString& clickedName,
                            const char* name)
     : QButton(parent, name, 0)
 {
-    /* vendor @0x45d27c (1116 B) — round 8ak SKELETON: QButton(parent,
-     * name, 0) @0x45d2d4 (the flags a3 = 0); the three names saved
-     * (s6/s5/s7). PENDING: the THREE QImage default ctors
-     * @0x45d2e8-0x45d32c; the [0x64735c] call @0x45d364;
-     * setBackgroundOrigin @0x45d380; the name comparisons
-     * @0x45d398 + the QImage operator=/D1 churn @0x45d3b8-0x45d3f0
-     * — the image loading from the three names. */
-    m_normal = normal;
-    m_clicked = clickedName;
-    m_gray = gray;
+    /* vendor @0x45d27c (1116 B) — round 8al. The QButton base
+     * (parent, name, 0 — the flags a3 = 0 @0x45d2d0). The vptr + the
+     * second vtable at +36 = _ZTV12NK2TabButton+464 @0x45d2e4-0x45d2f8
+     * (the MI quirk — not reproduced). The three QImage default ctors
+     * @0x45d2e8-0x45d330 (+172/+176/+180 — QImage = the 4-B pointer
+     * in Qt2). The +184 QString null init (the shared_null ref++
+     * @0x45d33c-0x45d360, the lazy makeSharedNull @0x45d578).
+     * setFocusPolicy(NoFocus=0) via the [0x64735c] slot @0x45d364
+     * (probe: QWidget::setFocusPolicy — a direct PLT call — the tab
+     * buttons are not focusable). setBackgroundOrigin(1 = ParentOrigin)
+     * @0x45d380. Then the per-name loads — the null tests are the
+     * operator==(QString, QString::null) (the [0x6451bc] slot — the
+     * isNull semantics: a GENUINE null skips the load; the literal
+     * names from initUI are never null):
+     *   clickedName != null → m_imgClicked = nk2LoadPixmap(clickedName)
+     *     (0x45d4e0)
+     *   normal != null → m_imgNormal = nk2LoadPixmap(normal)
+     *     (0x45d52c)
+     *   gray ALWAYS → m_imgGray = nk2LoadPixmap(gray) (0x45d464 — the
+     *     QImage::operator=(QPixmap const&) @0x45d484, qimage.h:90).
+     * The vendor's null-branch empty-temp assignments (0x45d3b0-
+     * 0x45d3f8) = the already-default images (no-ops). The exception
+     * path 0x45d594+ (the QImage D1 ×3 + QButton D2 + rethrow) — the
+     * landing pads, not reproduced. */
+    setFocusPolicy(NoFocus);
+    setBackgroundOrigin(ParentOrigin);
+    if (clickedName != QString::null)
+        m_imgClicked = nk2LoadPixmap(clickedName);
+    if (normal != QString::null)
+        m_imgNormal = nk2LoadPixmap(normal);
+    m_imgGray = nk2LoadPixmap(gray);
 }
 
 NK2TabButton::~NK2TabButton()
 {
-    /* vendor D1 @0x45dbfc (408 B) — PENDING */
+    /* vendor D1 @0x45dbfc (408 B) — PENDING [skeleton stub] */
 }
 
 NK2TabBar::~NK2TabBar()

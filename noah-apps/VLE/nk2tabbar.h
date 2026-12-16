@@ -54,6 +54,7 @@
 #include <qwidget.h>
 #include <qstring.h>
 #include <qpixmap.h>
+#include <qimage.h>
 #include <qmap.h>
 #include <qpoint.h>
 #include <qscrollview.h>
@@ -67,26 +68,28 @@ public:
     NK2TabButton(const QString& normal, const QString& clickedName,
                  const QString& gray, QWidget* parent = 0,
                  const char* name = 0);
-        /* vendor @0x45d27c (1116 B) — round 8ak SKELETON: QButton
-         * (parent, name, 0) @0x45d2d4; the THREE QImage default ctors
-         * @0x45d2e8-0x45d32c; the [0x64735c] call @0x45d364;
-         * setBackgroundOrigin @0x45d380; the name comparisons
-         * (operator==(QString,QString) @0x45d398) + the QImage
-         * operator=/D1 churn — the image loading from the three names
-         * ('nk2tableft'/'_clk'/'_gry', 'nk2tabright'/...) lands with
-         * the NK2TabButton round. The skeleton keeps the names. */
+        /* vendor @0x45d27c (1116 B) — round 8al IMPLEMENTED */
     ~NK2TabButton();
-        /* vendor D1 @0x45dbfc (408 B) — PENDING */
+        /* vendor D1 @0x45dbfc (408 B) — PENDING [skeleton stub] */
+
+    /* PENDING: drawButton @0x45d180 (the QButton::drawButton
+     * override — the three-state render) */
 
 private:
-    QString m_normal;    /* the three state names — PENDING: the images */
-    QString m_clicked;
-    QString m_gray;
+    QImage  m_imgNormal;   /* +172 — nk2LoadPixmap(normal) when the
+                            * name is not a genuine null */
+    QImage  m_imgClicked;  /* +176 — nk2LoadPixmap(clickedName) when
+                            * not null */
+    QImage  m_imgGray;     /* +180 — nk2LoadPixmap(gray) ALWAYS */
+    QString m_str184;      /* +184 — the null QString (the shared_null
+                            * ref++ @0x45d33c-0x45d360) — consumer
+                            * pending (drawButton round?) */
 };
     /* No Q_OBJECT in the vendor (no NK2TabButton::staticMetaObject —
      * the QButton meta-object serves; the clicked() signal is QButton's
-     * — initUI's connects target it). drawButton @0x45d180 overrides
-     * QButton::drawButton — PENDING. */
+     * — initUI's connects target it). The vendor's second vtable at
+     * +36 = _ZTV12NK2TabButton+464 @0x45d2ec — the MI quirk (the
+     * NK2TabBar/NK2TabItem family), not reproduced. */
 
 /* ---- NK2TabItem ---- */
 
