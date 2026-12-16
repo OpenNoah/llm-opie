@@ -380,7 +380,16 @@ VLNodeItem::VLNodeItem(QDomNode& node)
                                   * does the default-ctor-then-assign;
                                   * the member-init list is equivalent */
 {
-    /* the three QStrings stay NULL — vendor asymmetry (no "" here) */
+    /* ROUND 8ac CORRECTION (the 4f note incomplete): the vendor ctor
+     * @0x4d1dcc-0x4d1e44 = the members ← shared_null (the [0x6467EC]
+     * slot; the ref++ dance) THEN **setNode(node)** (@0x4d1e40 — the
+     * [0x645BE0] slot = 0x4d148c) — the ctor DERIVES tag/name/dir
+     * from the node. The 4f "members stay NULL" = only the missing ""
+     * assignment (the C1 default-ctor sets "" — this one doesn't);
+     * the setNode call fills them. The loadItem selection-restore
+     * (round 8ac) depends on it: curNode(g_vlCurrentNode) carries the
+     * tracker's derived properties. */
+    setNode(node);
 }
 
 VLNodeItem::~VLNodeItem()

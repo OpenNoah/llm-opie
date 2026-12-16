@@ -459,12 +459,54 @@ void VLFileBrowser::loadItem(VLNodeItem& node)
         prev = item;
     }
 
-    if (!node.m_node.isNull()) {
-        QListViewItem* fc = m_view->firstChild();
-        if (fc) {
-            m_view->setCurrentItem(fc);
-            m_view->setOpen(fc, true);
+    /* --- the selection-restore tail (round 8ac — the operands
+     * RESOLVED; the 8t "PENDING" cleared) ---
+     *   curNode = VLNodeItem(g_vlCurrentNode)   (@0x4dab9c — the
+     *     [0x6462F4] slot = 0x4d1d9c; the ctor DERIVES the members
+     *     via setNode — the 8ac vldeps.cpp correction — so curNode
+     *     carries the tracker's tag/name/dir)
+     *   s2 = m_view->firstChild()               (@0x4dab70)
+     *   s2 == 0 → the currentItem region (@0x4dad70)
+     *   the match loop (@0x4dabb4-0x4dad68): s1 = [s2+36] = the
+     *     FileIconItem's VLNodeItem; the THREE chained gates —
+     *     operator==(QString,QString) ×3: tag (@0x4dac14 — bnez →
+     *     the name gate), name (@0x4dade4 — beqz → the release+loop),
+     *     dir (@0x4dae3c — s0 = (v0 > 0) via the sltu @0x4dae50);
+     *     the s4/s6/s7/s8 flags = the RELEASE guards (not match
+     *     indicators); the walk = s2 = [s2+24] = the DELAY-SLOT
+     *     nextSibling field read (@0x4dad60 — QListViewItem::
+     *     nextSibling(), qlistview.h:187)
+     *   match → the action @0x4daf14-0x4daf98: setCurrentItem(s2)
+     *     (QListView vtable[151]) + setSelected(s2, TRUE) (vtable
+     *     [149], a2 = 1) + verticalScrollBar()->setValue(itemPos
+     *     (s2)) → b 0x4dad70 → currentItem() != 0 → ~curNode +
+     *     cleanup + return
+     *   no match (s2 == 0) → the currentItem region: currentItem()
+     *     != 0 → cleanup+return (defensive); == 0 → the fallback
+     *     @0x4dafa8-0x4db038: setCurrentItem(firstChild()) +
+     *     setSelected(firstChild(), TRUE) + verticalScrollBar()->
+     *     setValue(0) — scroll to top (the [s1-vtable] calls = the
+     *     vtable[151]/[149] loads @0x4dafb8/0x4dafe4)
+     * The round-6c approximation (firstChild + setOpen) is REPLACED —
+     * the vendor loadItem has NO setOpen. */
+    VLNodeItem curNode(g_vlCurrentNode);
+    QListViewItem* s2 = m_view->firstChild();
+    for (; s2; s2 = s2->nextSibling()) {
+        VLNodeItem* in = ((FileIconItem*)s2)->nodeItem();
+        if (curNode.m_strTag == in->m_strTag &&
+            curNode.m_strName == in->m_strName &&
+            curNode.m_strDir == in->m_strDir) {
+            m_view->setCurrentItem(s2);
+            m_view->setSelected(s2, TRUE);
+            m_view->verticalScrollBar()->setValue(m_view->itemPos(s2));
+            break;
         }
+    }
+    if (!s2 && !m_view->currentItem()) {
+        QListViewItem* fc = m_view->firstChild();
+        m_view->setCurrentItem(fc);
+        m_view->setSelected(fc, TRUE);
+        m_view->verticalScrollBar()->setValue(0);
     }
 }
 
