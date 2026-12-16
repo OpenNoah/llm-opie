@@ -6,6 +6,7 @@
 #include "nk2tabbar.h"
 #include "nk2tabbar.moc"
 #include <qevent.h>
+#include <qpainter.h>   /* QPainter — NK2TabButton::drawButton (round 8al) */
 
 extern QPixmap nk2LoadPixmap(const QString&);
     /* nk2messagebox.cpp @0x5222f0-family — PICS_PATH + name + ".png"
@@ -253,6 +254,41 @@ NK2TabButton::NK2TabButton(const QString& normal, const QString& clickedName,
 NK2TabButton::~NK2TabButton()
 {
     /* vendor D1 @0x45dbfc (408 B) — PENDING [skeleton stub] */
+}
+
+void NK2TabButton::drawButton(QPainter* p)
+{
+    /* vendor @0x45d180 (252 B) — round 8al. The field decodes:
+     * [+56]&2 = widget_state & WState_Disabled (qnamespace.h:119 —
+     * +56 = widget_state: the QWidget layout winid@52, widget_state@56,
+     * widget_flags@60, bitfields@64, fpos@68 — the geometry-round
+     * anchor) = **!isEnabled()** (the inline testWState — qwidget.h:673
+     * — the exact local bit test); [+164]&4 = the QButton bitfield
+     * word (btext@156, bpixmap@160, bitfields@164, d@168 — the
+     * toggleTyp:2/buttonDown:1 layout) = **isDown()** (qbutton.h:183 —
+     * `return buttonDown`); [img.data+32] = QImageData::bits
+     * (qimage.h:200-208: QShared ref@0, w@4, h@8, d@12, ncols@16,
+     * nbytes@20, bitordr@24, ctbl@28, **bits@32**) = **!isNull()**
+     * (qimage.h:99 — `data->bits == 0` — the exact check). The three
+     * drawImage calls: (2, 0, img, 0, 0, -1, -1) — the dx=2 set
+     * pre-branch @0x45d1ac, the dy=0 + the x1/y1/w/h stack args
+     * @0x45d1ec-0x45d1fc/0x45d24c-0x45d258. The GRAY path is
+     * UNCONDITIONAL (no bits check, no base fallback — 0x45d24c →
+     * the epilogue); the clicked/normal paths fall back to the TAIL
+     * QButton::drawButton on the null image (0x45d240). */
+    if (!isEnabled())
+        p->drawImage(2, 0, m_imgGray, 0, 0, -1, -1);
+    else if (isDown()) {
+        if (!m_imgClicked.isNull())
+            p->drawImage(2, 0, m_imgClicked, 0, 0, -1, -1);
+        else
+            QButton::drawButton(p);
+    } else {
+        if (!m_imgNormal.isNull())
+            p->drawImage(2, 0, m_imgNormal, 0, 0, -1, -1);
+        else
+            QButton::drawButton(p);
+    }
 }
 
 NK2TabBar::~NK2TabBar()

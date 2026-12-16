@@ -72,8 +72,11 @@ public:
     ~NK2TabButton();
         /* vendor D1 @0x45dbfc (408 B) — PENDING [skeleton stub] */
 
-    /* PENDING: drawButton @0x45d180 (the QButton::drawButton
-     * override — the three-state render) */
+    void drawButton(QPainter*);
+        /* vendor @0x45d180 (252 B) — round 8al IMPLEMENTED: the
+         * three-state render (gray when disabled — unconditional;
+         * clicked when isDown; normal otherwise; the bits-null
+         * fallback to QButton::drawButton) */
 
 private:
     QImage  m_imgNormal;   /* +172 — nk2LoadPixmap(normal) when the
