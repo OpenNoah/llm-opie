@@ -24,7 +24,12 @@
 #include "nmpushbutton.h"   /* noah-libs/libnm — libnm's NMPushButton  */
 #include "resource.h"       /* opie-vendor/library — Resource::loadPixmap */
 
-int NK2MessageBox::s_iCloseTime = 0;   /* vendor .data 0x6442c0 */
+int NK2MessageBox::s_iCloseTime = 2000; /* vendor .data 0x6442c0 = 0x7d0
+                                           (ms) — the auto-close default */
+
+/* nk2public shared pixmap loader @0x4545a4 (2012 B) — forward decl
+ * (skeleton body below; init consumes it for "bg_popup_large"). */
+QPixmap nk2LoadPixmap(const QString&);
 QString* NK2MessageBox::s_pAboutQt = 0; /* vendor .bss 0x647a98 */
 
 /* Button label table — vendor .data.rel.ro 0x63c320 (8 entries,
@@ -449,8 +454,8 @@ void NK2MessageBox::init(int f0, int f1, int f2)
     m_buttons->specs[2]   = f2;
     m_buttons->defIndex   = -1;
     m_buttons->escIndex   = -1;
-    m_buttons->pad256_    = -1;
-    m_buttons->pad260_    = -1;
+    m_buttons->btnWidth     = -1;
+    m_buttons->btnHeight  = -1;
     m_buttons->widgets[0] = 0;
     m_buttons->widgets[1] = 0;
     m_buttons->widgets[2] = 0;
@@ -502,23 +507,104 @@ void NK2MessageBox::init(int f0, int f1, int f2)
          * exact roles (header §6). */
     }
 
-    /* 7. post-creation */
+    /* 7. post-creation (@0x44026c) */
     resizeButtons();
     setFontPropagation(QWidget::SameFont);
-    setPalettePropagation(QWidget::SameFont);
     m_w180 = 0;
     m_w176 = 0;
+    setPalettePropagation(QWidget::SameFont);
     if (m_textWidget)
         m_textWidget->setBackgroundOrigin(QWidget::ParentOrigin);
+    if (m_buttons)
+        m_buttons->iconLabel.setBackgroundOrigin(QWidget::ParentOrigin);
 
-    /* 8/9. palette + bg_popup_large + processEvents ×3 + the
-     * auto-close singleShot: sources PENDING (header §8/§9) — the
-     * structure lands with the events/paint round. */
+    /* 8. palette (@0x4402e8-0x440314): copy the box's palette,
+     *    setColor(Foreground, Qt::white) — the [0x644f10] probe =
+     *    &Qt::white (libqte .data 0x5262e8); role 0 = Foreground
+     *    (white text on the dark popup bg); box->setPalette(copy)
+     *    (vtable[22]). The vtable[50] call @0x440324 PENDING. */
+    {
+        QPalette pal = palette();
+        pal.setColor(QColorGroup::Foreground, Qt::white);
+        setPalette(pal);
+    }
+
+    /* 9. background (@0x440350-0x44044c): processEvents #1;
+     *    setBackgroundMode((BackgroundMode)2) (vtable[19]);
+     *    processEvents #2; setBackgroundPixmap(nk2LoadPixmap
+     *    ("bg_popup_large" @0x5cb784)) — the vendor calls vtable[21]
+     *    = its own override; ours routes through the (incomplete)
+     *    override — documented deviation; processEvents #3. */
+    qApp->processEvents();
+    setBackgroundMode((QWidget::BackgroundMode)2);
+    qApp->processEvents();
+    setBackgroundPixmap(nk2LoadPixmap(QString("bg_popup_large")));
+    qApp->processEvents();
+
+    /* 10. auto-close (@0x440464-0x440664): if the button count != 0:
+     *     m_b184 = (unsigned char)count   (sb v0,184 — v0 = count;
+     *     the click/any-key-to-close flag) + QTimer::singleShot
+     *     (s_iCloseTime, this, SLOT(close())) — "1close()" @0x5cb368;
+     *     s_iCloseTime initial = 2000 ms (.data 0x6442c0 = 0x7d0;
+     *     setCloseTime overrides; the app sets it at 0x44fd18/
+     *     0x450324). Else m_b184 = 0 (@0x440498). */
+    if (m_buttons && m_buttons->count != 0) {
+        m_b184 = (unsigned char)m_buttons->count;
+        QTimer::singleShot(s_iCloseTime, this, SLOT(close()));
+    } else {
+        m_b184 = 0;
+    }
 }
 
-/* resizeButtons @0x43e674 (324 B) — PENDING [skeleton]. */
+/* resizeButtons @0x43e674 (324 B) — INSTRUCTION-LEVEL (round 5e):
+ *   count = [container+0]; maxW = 0
+ *   for i in 0..count-1:
+ *       sz = widgets[i]->sizeHint()      (vtable[52] = QWidget::
+ *                                         sizeHint — QDialog::sizeHint
+ *                                         for the box itself, the
+ *                                         button class's for NMPushButton;
+ *                                         QSize sret @sp+32)
+ *       maxW = max(maxW, sz.width())     (@0x43e6ec-0x43e720 — the
+ *                                         exact comparison registers
+ *                                         are fuzzy; max-width is the
+ *                                         semantics — APPROXIMATE)
+ *   if (maxW == 0) maxW = 45             (@0x43e73c li a2,45)
+ *   [container+256] = maxW               (btnWidth)
+ *   [container+260] = 22                 (btnHeight — FIXED 22, s1 @0x43e6c0)
+ *   for i in 0..count-1:
+ *       QPushButton::resize(widgets[i], QSize(maxW, 22))
+ *                                         (@0x43e770 — the vendor's
+ *                                          imported mangled symbol
+ *                                          _ZN11QPushButton6resizeERK5QSize;
+ *                                          ours dispatches virtually)
+ */
 void NK2MessageBox::resizeButtons()
 {
+    if (!m_buttons)
+        return;               /* vendor: no guard (init runs first) */
+    Nk2BtnCont* c = m_buttons;
+    int maxW = 0;
+    for (int i = 0; i < c->count; i++) {
+        QSize sz = c->widgets[i]->sizeHint();
+        if (sz.width() > maxW)
+            maxW = sz.width();
+    }
+    if (maxW == 0)
+        maxW = 45;
+    c->btnWidth  = maxW;
+    c->btnHeight = 22;
+    for (int i = 0; i < c->count; i++)
+        c->widgets[i]->resize(QSize(maxW, 22));
+}
+
+/* nk2LoadPixmap @0x4545a4 (2012 B) — the nk2public shared pixmap
+ * loader (PENDING [skeleton]: name suggests Resource::loadPixmap +
+ * fallback/scaling; init consumes it for "bg_popup_large"). Declared
+ * here; moves to a shared nk2public unit if other apps need it. */
+QPixmap nk2LoadPixmap(const QString&);
+QPixmap nk2LoadPixmap(const QString&)
+{
+    return QPixmap();
 }
 
 /* adjustSize @0x43e7b8 (1084 B) — PENDING [skeleton, virtual

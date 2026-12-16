@@ -249,8 +249,9 @@ struct Nk2BtnCont
     int      specs[3];      /* +236 */
     int      defIndex;      /* +248 */
     int      escIndex;      /* +252 */
-    int      pad256_;       /* +256 */
-    int      pad260_;       /* +260 */
+    int      btnWidth;      /* +256 — init -1; resizeButtons writes
+                               max sizeHint width (45 when none) */
+    int      btnHeight;     /* +260 — init -1; resizeButtons: 22 */
     QWidget* widgets[3];    /* +264 */
 };
 
