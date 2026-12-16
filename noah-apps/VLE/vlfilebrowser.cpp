@@ -206,19 +206,71 @@ void VLFileBrowser::procEnter()
     procIconViewItemClicked(it);
 }
 
-/* procUp @0x4db344 (728 B) — PENDING [fragments decoded, round 6d]:
- *   - the source node = m_root (+280): QDomNode::operator= copies
- *     m_root.m_node into the **.bss global QDomNode @0x647ea4**
- *     (@0x4db378-0x4db388 — the same global loadItem's isNull-gate
- *     region reads @0x4daa64: the shared "current node" tracker);
- *   - toElement → tagName → **== "root"** (@0x5cfad0) branch
- *     (@0x4db394-0x4db3ec);
- *   - QDomNode parent navigation (operator=/isNull/dtors @0x4db424-
- *     0x4db57c) + QString cleanup tail (@0x4db58c-0x4db614);
- *   - NO view/package calls — procUp moves the DOM node state only;
- *     the view rebuild rides a later loadItem. Full trace pending. */
+/* the vendor's shared "current node" tracker — .bss QDomNode @0x647ea4
+ * (written by procIconViewItemClicked's dir path @0x4db9bc and by
+ * procUp @0x4db460; read in loadItem's isNull-gate region @0x4daa64) */
+static QDomNode g_vlCurrentNode;
+
+/* procUp @0x4db344 (728 B) — INSTRUCTION-LEVEL (round 8u; the 6d
+ * fragments completed):
+ *   g_vlCurrentNode = m_root.m_node       (@0x4db384 — the QDomNode::
+ *                                          operator= [0x646... the
+ *                                          -26940 slot]; the a0 =
+ *                                          [0x6446FC]+32420 = 0x647EA4
+ *                                          = &g_vlCurrentNode — the
+ *                                          shared .bss tracker; the
+ *                                          a1 = &m_root (+280) = the
+ *                                          in-place m_node)
+ *   el = g_vlCurrentNode.toElement();     (@0x4db39c)
+ *   if (el.tagName() == "root")           (@0x4db3d0 vs "root"
+ *                                          @0x5cfad0 — operator==
+ *                                          (QString, char const*))
+ *       g_vlCurrentNode = QDomNode();     (@0x4db440-0x4db478 — the
+ *                                          default-ctor + operator= +
+ *                                          dtor churn = the null node)
+ *       accept();                         (@0x4db490 — vtable[101] =
+ *                                          QDialog::accept — the 8i
+ *                                          resolution)
+ *       return;
+ *   parent = m_root.m_node.parentNode();  (@0x4db4bc-0x4db4cc — the
+ *                                          [[m_root]+24] = QDomNode
+ *                                          vtable slot 6 = QDomNode::
+ *                                          parentNode() const — VERIFIED
+ *                                          via the libqte _ZTV8QDomNode
+ *                                          reloc; QDomNode IS
+ *                                          polymorphic — the m_node
+ *                                          vptr sits at VLNodeItem+0)
+ *   if (parent.isNull())                  (@0x4db4dc — [0x646A88] stub)
+ *       accept();                         (@0x4db538 — vtable[101])
+ *   else {
+ *       m_root.setNode(parent);           (@0x4db500 — [0x645BE0] =
+ *                                          0x4d148c = VLNodeItem::
+ *                                          setNode — round 4f)
+ *       loadItem(m_root);                 (@0x4db518 — [0x647844] =
+ *                                          0x4da8e4)
+ *   }
+ * VENDOR LAG (reproduced): g_vlCurrentNode keeps the OLD node through
+ * the non-root path — setNode (@0x4d148c-0x4d1798 scanned: zero
+ * 0x7ea4/32420 references) does NOT refresh it — the loadItem tail's
+ * VLNodeItem(g_vlCurrentNode) restore thus sees the pre-up node.
+ * The "root" branch's accept = the up-button at the root CLOSES the
+ * browser (the escape hatch); the null-parent branch = the same. */
 void VLFileBrowser::procUp()
 {
+    g_vlCurrentNode = m_root.m_node;
+    QDomElement el = g_vlCurrentNode.toElement();
+    if (el.tagName() == "root") {
+        g_vlCurrentNode = QDomNode();
+        accept();
+        return;
+    }
+    QDomNode parent = m_root.m_node.parentNode();
+    if (parent.isNull())
+        accept();
+    else {
+        m_root.setNode(parent);
+        loadItem(m_root);
+    }
 }
 
 /* procIconViewItemClicked(QListViewItem*) @0x4db670 (1380 B) — PENDING
@@ -230,11 +282,6 @@ void VLFileBrowser::procUp()
  * window); the mode strings 'l'/'ll'/'all' (@0x5cfd78-7a); QDomNode
  * default-ctor + operator= + dtor churn. Full trace pending (rides
  * with the VLInstructor round). */
-/* the vendor's shared "current node" tracker — .bss QDomNode @0x647ea4
- * (written by procIconViewItemClicked's dir path @0x4db9bc and by
- * procUp @0x4db460; read in loadItem's isNull-gate region @0x4daa64) */
-static QDomNode g_vlCurrentNode;
-
 /* procIconViewItemClicked(QListViewItem*) @0x4db670 (1380 B) —
  * CALL-FLOW-LEVEL (round 6e) — the item-activation dispatcher:
  *   if (!item) → the 0x4db978 path (PENDING)
