@@ -32,6 +32,12 @@
 
 #include <qdialog.h>
 #include <qstringlist.h>
+#include <qvaluelist.h>   /* QValueList — the +188 dir queue
+                           * (QStringList : public QValueList<QString>,
+                           * qstringlist.h:51. QValueList::operator[]
+                           * DETACHes — qvaluelist.h:383 — the
+                           * vendor's per-iteration churn; the
+                           * 'i <= nodes' assert @qvaluelist.h:284) */
 
 class NK2SearchFileDialog : public QDialog
 {
@@ -43,13 +49,13 @@ public:
         /* vendor D1 @0x451078 (1432 B) / D0 @0x451dbc (244 B) — pending */
 
     void start(const QStringList& paths, const QString& ext);
-        /* vendor @0x44f96c (504 B) — [skeleton stub] */
+        /* vendor @0x44f96c (504 B) — round 8ar IMPLEMENTED */
 
 public slots:
     void run();
-        /* vendor @0x44f6bc (688 B) — [skeleton stub] — A SLOT: the
-         * showEvent's singleShot(10, this, SLOT(run())) resolves it
-         * through the meta-object ('1run()' @0x5ccdb0) */
+        /* vendor @0x44f6bc (688 B) — round 8ar IMPLEMENTED — A SLOT:
+         * the showEvent's singleShot(10, this, SLOT(run())) resolves
+         * it through the meta-object ('1run()' @0x5ccdb0) */
     void stop();
         /* vendor @0x44db90 (132 B) — round 8aq IMPLEMENTED */
     void updateInfo();
@@ -71,7 +77,14 @@ signals:
         /* vendor signal @0x5b0584 — the found-file emitter */
 
 private:
-    /* the vendor fields (round 8aq decode): */
+    void searchDir(const QString& dir);
+        /* vendor @0x44eb2c (2960 B) — PENDING [skeleton stub] — the
+         * per-directory search body (run()'s direct-call target
+         * @0x44f860) */
+    void getShortPathInfo(const QString& path);
+        /* vendor @0x44e368 (1988 B) — PENDING [skeleton stub] */
+
+    /* the vendor fields (round 8aq/8ar decode): */
     class QLabel*   m_label172;   /* +172 — the info QLabel (initUI's
                                    * new(228) @0x44e0a8; the setAlignment
                                    * vslot 21 + setFixedWidth(185)) */
@@ -79,11 +92,25 @@ private:
                                    * holder (new(88) @0x44e114) */
     QString         m_info180;    /* +180 — the info text (updateInfo's
                                    * source) */
+    /* hmm — the vendor order: +180/+184 the QString pair, +188 the
+     * dir-queue list, +192 the ext — the declarations below keep the
+     * offsets in the comments */
     QString         m_shown184;   /* +184 — the last-shown text (the
                                    * sync target) */
-    int             m_timer196;   /* +196 — timer id #1 (→ updateInfo) */
-    int             m_timer200;   /* +200 — timer id #2 (→ the state/
-                                   * killTimers/accept path) */
+    QValueList<QString> m_list188; /* +188 — the dir queue (start()
+                                   * copy-assigns the paths — the
+                                   * ref-shared QValueListPrivate;
+                                   * run() iterates via the DETACHING
+                                   * operator[]; the node = {next@0,
+                                   * prev@4, QString data@8} — 12 B) */
+    QString         m_ext192;     /* +192 — the extension (".dtb" —
+                                   * start()'s operator= @0x44fad8) */
+    int             m_timer196;   /* +196 — timer id #1 (60 ms —
+                                   * start()'s startTimer(60) @0x44fb08
+                                   * → updateInfo) */
+    int             m_timer200;   /* +200 — timer id #2 (100 ms —
+                                   * start()'s startTimer(100) @0x44fb20
+                                   * → the state/killTimers/accept path) */
     int             m_state204;   /* +204 — the search state (0/1/2/3 —
                                    * the stop()/timerEvent machine) */
 };

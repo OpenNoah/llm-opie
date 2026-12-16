@@ -11,6 +11,7 @@
 #include <qlabel.h>       /* QLabel — the +172 info label */
 #include <qevent.h>       /* QShowEvent/QCloseEvent/QKeyEvent/QTimerEvent */
 #include <stdio.h>        /* puts — the vendor debug print in stop() */
+#include <qvaluelist.h>   /* QValueList<QString> — the +188 dir queue */
 
 NK2SearchFileDialog::NK2SearchFileDialog(QWidget* parent, const char* name)
     : QDialog(parent, name, TRUE, 0x10)
@@ -24,12 +25,59 @@ NK2SearchFileDialog::~NK2SearchFileDialog()
 {
 }
 
-void NK2SearchFileDialog::start(const QStringList&, const QString&)
+void NK2SearchFileDialog::start(const QStringList& paths, const QString& ext)
 {
+    /* vendor @0x44f96c (504 B) — round 8ar: the QValueList<QString>
+     * copy-assign to +188 (the ref++/old-release churn
+     * @0x44f9a0-0x44fad4 — the delay-slot store @0x44faf0 = the
+     * [paths] priv pointer → [this+188]); the QString::operator=
+     * ext → +192 (@0x44fad8-0x44faec); then startTimer(60) → +196
+     * (@0x44faf4-0x44fb08 — the li a1,60 delay slot) and
+     * startTimer(100) → +200 (@0x44fb0c-0x44fb20 — the li a1,100).
+     * The state is NOT set here — run() sets it (the singleShot
+     * chain: showEvent → 10 ms → run). */
+    m_list188 = paths;
+    m_ext192 = ext;
+    m_timer196 = startTimer(60);
+    m_timer200 = startTimer(100);
 }
 
 void NK2SearchFileDialog::run()
 {
+    /* vendor @0x44f6bc (688 B) — round 8ar: state(+204) = 1
+     * (RUNNING @0x44f700); the count read ONCE ([list+8] @0x44f704
+     * — the QValueListPrivate numNodes); per element: searchDir
+     * (&list[i]) — the DIRECT call @0x44f860 (the a1 = node+8 = the
+     * QString element); the list access carries the vendor's
+     * QValueList detach (the ref>=2 churn @0x44f724-0x44f824) and
+     * the assert: qWarning("ASSERT: \"i <= nodes\" in
+     * /home/1500/source/np1500_sdk/qt-2.3.10/include/qvaluelist.h
+     * (284)") @0x44f8cc-0x44f8ec — THE VENDOR BUILD PATH LEAKS
+     * (np1500_sdk!) — the assert WARNS and CONTINUES (b 0x44f83c).
+     * After each element: if state == 3 (stop() fired during the
+     * search) → break (0x44f88c); loop end OR break → state = 2
+     * (DONE @0x44f894). The 100-ms timer then sees state 2 →
+     * killTimers + accept. */
+    m_state204 = 1;
+    int count = m_list188.count();
+    for (int i = 0; i < count; i++) {
+        searchDir(m_list188[i]);
+        if (m_state204 == 3)
+            break;
+    }
+    m_state204 = 2;
+}
+
+void NK2SearchFileDialog::searchDir(const QString&)
+{
+    /* vendor @0x44eb2c (2960 B) — PENDING [skeleton stub]: the
+     * per-directory search (the QDir churn + the oneFileHaveFound
+     * emits + the getShortPathInfo calls — the next round). */
+}
+
+void NK2SearchFileDialog::getShortPathInfo(const QString&)
+{
+    /* vendor @0x44e368 (1988 B) — PENDING [skeleton stub]. */
 }
 
 /* ------------------------------------------------------------------ */
