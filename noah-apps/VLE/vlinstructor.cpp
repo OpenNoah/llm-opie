@@ -303,18 +303,29 @@ void VLInstructor::initUI()
      *                                     directory for the rich text)
      * m_textEdit->setMimeSourceFactory(f);(@0x4de08c — [0x646EB4] =
      *                                     0x4e540c)
-     * [vtable+136](m_textEdit, f);       (@0x4de0ac — CTextEdit vtable
-     *                                     slot 34 — a libqte-internal
-     *                                     virtual, no dynamic reloc,
-     *                                     statically unidentifiable.
-     * VENDOR BUG: CTextEdit::C1 @0x4e659c sets the vptr from the
-     * [0x645960] slot = the QString::find PLT stub (0x5ca390, runtime-
-     * probed) instead of the real vtable (vtable for CTextEdit
-     * @0x643978, 604 B) — a vendor GOT-slot collision; EVERY virtual
-     * call on the vendor's CTextEdit (including initUI's move(10,35)
-     * [vptr+188] = 0x03e07821 = instruction bytes) jumps into garbage.
-     * Our conforming CTextEdit : QScrollView carries a valid vtable —
-     * documented deviation; this slot-34 call is skipped.]
+     * m_textEdit->setFocus();            (@0x4de0ac — [vptr+136] =
+     *                                     vtable slot 34 — ROUND 8ap
+     *                                     RESOLVED via .rel.dyn:
+     *                                     [0x643a08] = R_MIPS_REL32 →
+     *                                     QWidget::setFocus() — the
+     *                                     a1 = f rides harmlessly)
+     * ROUND 8ap CORRECTION — the §35a "CTextEdit vtable corruption"
+     * was a PHANTOM: the raw word at 0x4e659c = lw v0,-28064(gp) →
+     * slot 0x64C6E0-0x6DA0 = **0x645940** (not 0x645960 — the old
+     * session's slot arithmetic slipped by 0x20) and [0x645940] =
+     * 0x643978 = **_ZTV9CTextEdit** — C1 sets the CORRECT vptr
+     * (0x643980 = _ZTV+8), verified against the full vtable dump:
+     * [0]/[1] = ~CTextEdit D1/D0, [4]/[5]/[9] = metaObject/className/
+     * initMetaObject (Q_OBJECT!), [55] heightForWidth, [67]
+     * keyPressEvent, [69]/[70] focusIn/Out, [75] resizeEvent, [77]
+     * showEvent, [88] paletteChange, [124]-[128] the viewport*
+     * overrides, [130] drawContentsOffset, **[135] the VIRTUAL
+     * setText(QString const&, QString const&) @0x4ed5dc (1164 B)**,
+     * [136] text(), [137] context(), [140]/[141] the _ZThn36_ thunks
+     * (the +36 secondary base — the nk2 MI family). The vtables DO
+     * carry standard R_MIPS_REL32 relocations (.rel.dyn — 6040
+     * entries; the "no relocations" note applies to the .got call
+     * slots only). The setFocus call above is now made.]
      * initTabBar();                      (@0x4de0bc — [0x6456A0] =
      *                                     0x4dcb80)
      * if (m_tabBar->count() != 0)        (@0x4de0d4 — [0x646E30] =
@@ -326,6 +337,11 @@ void VLInstructor::initUI()
     QString dir = m_path.left(m_path.findRev('/', -1, TRUE) + 1);
     fac->addFilePath(dir);
     m_textEdit->setMimeSourceFactory(fac);
+    m_textEdit->setFocus();               /* @0x4de0ac — [vptr+136] =
+                                           * slot 34 = QWidget::setFocus
+                                           * (round 8ap relocation-
+                                           * resolved — the §35a skip
+                                           * is lifted) */
     initTabBar();
     if (m_tabBar->count() != 0)
         m_tabBar->setCurrentItem(0);
