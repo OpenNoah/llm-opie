@@ -2,6 +2,7 @@
  * header; the bodies land with the CRichText-cluster round. */
 
 #include "ctextedit.h"
+#include <qmime.h>
 
 CTextEdit::CTextEdit(QWidget* parent, const char* name)
     : QScrollView(parent, name, 0)
@@ -20,5 +21,18 @@ void CTextEdit::setText(const QString&)
 }
 
 void CTextEdit::setTextFormat(int)
+{
+}
+
+void CTextEdit::setPaper(const QBrush&)
+{
+}
+
+QMimeSourceFactory* CTextEdit::mimeSourceFactory() const
+{
+    return 0;
+}
+
+void CTextEdit::setMimeSourceFactory(QMimeSourceFactory*)
 {
 }

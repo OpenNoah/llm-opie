@@ -29,6 +29,7 @@
 
 #include <qscrollview.h>
 #include <qstring.h>
+#include <qbrush.h>
 
 class CTextEdit : public QScrollView
 {
@@ -43,6 +44,13 @@ public:
         /* vendor @0x4e5374 (28 B) — Qt::TextFormat (1 = RichText);
          * the int form avoids the enum-availability question —
          * [skeleton stub] */
+    void setPaper(const QBrush& b);
+        /* vendor @0x4e5854 (204 B) — the paper/background brush —
+         * [skeleton stub] */
+    class QMimeSourceFactory* mimeSourceFactory() const;
+        /* vendor @0x4e5920 (52 B) — [skeleton stub: 0] */
+    void setMimeSourceFactory(class QMimeSourceFactory* f);
+        /* vendor @0x4e540c (68 B) — [skeleton stub] */
 };
 
 #endif /* CTEXTEDIT_H */

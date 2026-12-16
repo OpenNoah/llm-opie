@@ -8,6 +8,8 @@
 #include <qfile.h>        /* QFile — procEnterLab */
 #include <qtextcodec.h>   /* QTextCodec — procEnterLab's GBK leg */
 #include <qgarray.h>      /* QGArray — fromUnicode's result (vleBytes) */
+#include <qbrush.h>       /* QBrush — setPaper */
+#include <qmime.h>         /* QMimeSourceFactory — the image dir */
 
 extern QString FILE_EXTENDED_NAME; /* vlfile.cpp @0x6484a8 = ".vle" */
 void showMainWindow(const char* path); /* vlfree.cpp @0x55c3d0 */
@@ -24,6 +26,7 @@ void showMainWindow(const char* path); /* vlfree.cpp @0x55c3d0 */
 #define GBK_GUIDE_SUFFIX \
     "\xa3\xad\xa3\xad\xca\xb5\xd1\xe9\xd6\xb8\xb5\xbc"
 #define GBK_ENTER_LAB "�\xf8\xc8\xeb\xca\xb5\xd1\xe9"
+#define GBK_GUIDE_PLAIN "\xcaµÑéÖ¸µ¼"   /* 实验指导 @0x5cfdd0 */
 #include <qaccel.h>        /* QAccel — initUI's key accelerators */
 #include <qpushbutton.h>   /* the 进入实验 button */
 
@@ -220,6 +223,9 @@ void VLInstructor::initUI()
     move(0, 0);
     if (m_rubric.str4 != QString(""))
         setCaption(m_rubric.str4 + QString(GBK_GUIDE_SUFFIX));
+    else
+        setCaption(QString(GBK_GUIDE_PLAIN));   /* the vendor's 0x4de158
+                                                   else-branch */
     QAccel* accel = new QAccel(this, (const char*)0);
     m_tabBar = new NK2TabBar(TRUE, TRUE, this, 0);
     m_tabBar->setFixedSize(320, 30);
@@ -247,8 +253,56 @@ void VLInstructor::initUI()
     connect(enter, SIGNAL(clicked()), this, SLOT(procEnterLab()));
     id = accel->insertItem(4101, -1);              /* 0x1005 — Enter-ish */
     accel->connectItem(id, this, SLOT(procEnterLab()));
-    /* the content-load tail @0x4ddfbC PENDING (the m_path directory
-     * extraction + the CTextEdit fill). */
+    /* ---- the tail (decoded round 8o) ----
+     * [the caption else-branch: the vendor laid the str4 == "" path at
+     *  0x4de158 — setCaption("实验指导" @0x5cfdd0) then b back into the
+     *  accel section; our if/else covers it — see the code above]
+     * QBrush brush(color, PatternBrush = 1);
+     *     [0x644F10] — runtime-probed: 0x2bc982e8 (libqte) → the
+     *     pointee = the pointer run 0x2bcb600c/14/1c/24 — a libqte
+     *     internal global (the QColor-ish paper color; the exact
+     *     identification pending the QColor-layout round). APPROX-
+     *     IMATE: the default brush.
+     * m_textEdit->setPaper(brush);       (@0x4ddfe8 — [0x6463F8] =
+     *                                     0x4e5854 = CTextEdit::setPaper)
+     * f = m_textEdit->mimeSourceFactory();(@0x4de018 — [0x6476B0] =
+     *                                     0x4e5920)
+     * dir = m_path.left(m_path.findRev('/', -1, TRUE) + 1);
+     *                                    (@0x4de028-0x4de060 — the
+     *                                     findRev QChar('/') via the
+     *                                     stack byte-pair; left(idx+1)
+     *                                     keeps the trailing separator)
+     * f->addFilePath(dir);               (@0x4de074 — QMimeSourceFactory::
+     *                                     addFilePath — the lab's image
+     *                                     directory for the rich text)
+     * m_textEdit->setMimeSourceFactory(f);(@0x4de08c — [0x646EB4] =
+     *                                     0x4e540c)
+     * [vtable+136](m_textEdit, f);       (@0x4de0ac — CTextEdit vtable
+     *                                     slot 34 — a libqte-internal
+     *                                     virtual, no dynamic reloc,
+     *                                     statically unidentifiable.
+     * VENDOR BUG: CTextEdit::C1 @0x4e659c sets the vptr from the
+     * [0x645960] slot = the QString::find PLT stub (0x5ca390, runtime-
+     * probed) instead of the real vtable (vtable for CTextEdit
+     * @0x643978, 604 B) — a vendor GOT-slot collision; EVERY virtual
+     * call on the vendor's CTextEdit (including initUI's move(10,35)
+     * [vptr+188] = 0x03e07821 = instruction bytes) jumps into garbage.
+     * Our conforming CTextEdit : QScrollView carries a valid vtable —
+     * documented deviation; this slot-34 call is skipped.]
+     * initTabBar();                      (@0x4de0bc — [0x6456A0] =
+     *                                     0x4dcb80)
+     * if (m_tabBar->count() != 0)        (@0x4de0d4 — [0x646E30] =
+     *  m_tabBar->setCurrentItem(0);       0x4588b8; @0x4de240 —
+     *                                     [0x6457E0] = 0x4588fc) */
+    m_textEdit->setPaper(QBrush());       /* APPROXIMATE — the vendor
+                                            color global pending */
+    QMimeSourceFactory* fac = m_textEdit->mimeSourceFactory();
+    QString dir = m_path.left(m_path.findRev('/', -1, TRUE) + 1);
+    fac->addFilePath(dir);
+    m_textEdit->setMimeSourceFactory(fac);
+    initTabBar();
+    if (m_tabBar->count() != 0)
+        m_tabBar->setCurrentItem(0);
 }
 
 /* initTabBar @0x4dcb80 (408 B) — INSTRUCTION-LEVEL (round 8m): the
