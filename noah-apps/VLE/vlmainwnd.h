@@ -17,9 +17,10 @@
  * path arrives GBK-encoded (codecForName("GBK")->toUnicode → +256).
  *
  * Fidelity: ctor1/ctor2/dtor/closeEvent/procDirectLoadFile/
- * procFlashHelpClick/procNewClick/procOpenAllClick are instruction-level
- * decoded; initUI/loadRecent/procRecentClicked are call-flow decoded
- * (register-level detail pending — see notes §12e/§12g) and marked
+ * procFlashHelpClick/procNewClick/procOpenAllClick/loadRecent are
+ * instruction-level decoded (loadRecent: the per-item string→field
+ * order pending); initUI/procRecentClicked are call-flow decoded
+ * (register-level detail pending — see notes §12e/§12g/§15) and marked
  * APPROXIMATE in the .cpp. */
 
 #include "nk2dialog.h"

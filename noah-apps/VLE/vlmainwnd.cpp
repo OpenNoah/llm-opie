@@ -5,10 +5,11 @@
  *
  * FIDELITY LEVELS:
  *  - INSTRUCTION-LEVEL: ctors, dtor, closeEvent, procDirectLoadFile,
- *    procFlashHelpClick, procNewClick, procOpenAllClick.
+ *    procFlashHelpClick, procNewClick, procOpenAllClick, loadRecent
+ *    (the per-item string→field order is the only pending detail).
  *  - CALL-FLOW-LEVEL (APPROXIMATE — marked in each body; register
  *    detail + the dependency classes' real members land in their
- *    rounds): initUI, loadRecent, procRecentClicked.
+ *    rounds): initUI, procRecentClicked.
  *
  * GBK string literals are byte-exact from the vendor .rodata (the app
  * is GBK throughout; tr() receives the raw bytes like the vendor's). */
@@ -222,44 +223,60 @@ void VLMainWnd::initUI()
 }
 
 /* ------------------------------------------------------------------ */
-/* loadRecent @0x4c65fc (5692 B) — CALL-FLOW-LEVEL (APPROXIMATE) */
+/* loadRecent @0x4c65fc (5692 B) — INSTRUCTION-LEVEL (the per-item
+ * string→field order is the only pending register detail) */
 /* ------------------------------------------------------------------ */
 
 QStringList* getRecentList();   /* vlfile.cpp */
 
 void VLMainWnd::loadRecent()
 {
-    /* Decoded flow: clear the view (opening vtable[139] call on +248 =
-     * QListView clear-family; firstChild @0x4c74d8 = item iteration);
-     * recent = getRecentList() (QStringList — Qt2 QValueList COW node
-     * list); item count = nodes/3 (3 QStrings per item; recent.cfg =
-     * 3 lines/item); isExistsSDCard() gate; per item: SD-path check
-     * (contains "/mnt/mmc" @0x5cf760) + QFile.exists filter → keep;
-     * new VLRecentListItem(caption, path, icon, view) @0x4c75ec for
-     * survivors; the QValueList ASSERT warnings ("i <= nodes" @0x5cce70
-     * + the vendor SDK path /home/1500/source/np1500_sdk/... in
-     * qvaluelist.h, "it.node != node" @0x5cf384) fire on index
-     * overflow. Loop-register detail pending. */
-    if (m_recentView)
-        m_recentView->clear();
+    /* Decoded structure:
+     *  - view->clear() — QListView vtable slot 139 = clear() (verified
+     *    against the vendor libqte's _ZTV9QListView relocations);
+     *  - recent = getRecentList() (QStringList — Qt2 QValueList COW);
+     *    itemCount = QValueListPrivate.nodes / 3 (3 QStrings per item;
+     *    the 0xaaaaaaab magic = divide-by-3);
+     *  - sd = isExistsSDCard(); itemCount <= 0 → return (the vendor
+     *    jumps past the loop AND the trailing setCurrentItem);
+     *  - per item: the vendor's repeated new(12)/circular-link blocks
+     *    are QValueList copy/detach semantics inlined by the compiler
+     *    at its source-level copy sites — read-only indexing is
+     *    behaviourally identical;
+     *  - filter: skip when (!sd && path.contains("/mnt/mmc", true))
+     *    (SD-only item, no card) or !QFile(path).exists();
+     *  - survivor: new VLRecentListItem(path, s6, s3, view) — 48-byte
+     *    object (@0x4c75bc);
+     *  - after the loop: view->setCurrentItem(view->firstChild()) —
+     *    vtable slot 151 (verified).
+     * The QValueList ASSERT warnings the vendor carries ("i <= nodes"
+     * @qvaluelist.h:284, "it.node != node" :226, from
+     * /home/1500/source/np1500_sdk/qt-2.3.10/include/qvaluelist.h)
+     * come from the same header our build uses. */
+    m_recentView->clear();
 
-    QStringList *recent = getRecentList();
-    int items = recent->count() / 3;
+    QStringList* recent = getRecentList();
+    int itemCount = recent->count() / 3;
     int sd = isExistsSDCard();
-    if (items <= 0)
+    if (itemCount <= 0)
         return;
 
-    for (int i = 0; i < items; i++) {
-        QString caption = (*recent)[i * 3];
-        QString path    = (*recent)[i * 3 + 1];
-        QString icon    = (*recent)[i * 3 + 2];
-        if (sd && path.contains("/mnt/mmc")) {
-            QFile f(path);
-            if (!f.exists())
-                continue;
-        }
-        new VLRecentListItem(caption, path, icon, m_recentView);
+    for (int i = 0; i < itemCount; i++) {
+        /* APPROXIMATE detail: which of the three stored strings is the
+         * path — the vendor reads s2 (the QFile'd, contains("/mnt/mmc")
+         * -checked one) from a specific node index; node→field order
+         * pending the register pass. s2 = path below. */
+        QString s1 = (*recent)[i * 3];
+        QString s2 = (*recent)[i * 3 + 1];   /* the path (filter target) */
+        QString s3 = (*recent)[i * 3 + 2];
+        if (!sd && s2.contains("/mnt/mmc", true))
+            continue;                        /* SD-only item, no card */
+        QFile f(s2);
+        if (!f.exists())
+            continue;
+        new VLRecentListItem(s2, s1, s3, m_recentView);
     }
+    m_recentView->setCurrentItem(m_recentView->firstChild());
 }
 
 /* ------------------------------------------------------------------ */
