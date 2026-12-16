@@ -571,9 +571,30 @@ QString CRichText::parsePlainText(const QString&, int&,
     return QString::null;
 }
 
-CRichTextFormatter::CRichTextFormatter(CRichText&)
+CRichTextFormatter::CRichTextFormatter(CRichText& rt)
 {
-    /* vendor @0x4efd24 (132 B) — SKELETON stub (the formatter round). */
+    /* vendor @0x4efd24 (132 B) — FULLY DECODED (round 8bv):
+     *   [this+0]  = &rt   (@0x4efd34 `sw a1,0(a0)`)
+     *   [this+80] = &rt   (@0x4efd3c — the SECOND rt store)
+     *   $f0 = 0.0   (@0x4efd38 lwc1 [0x5CD3B0]) → [this+96] = [this+104]
+     *   $f1 = 1.875 (@0x4efd40 lwc1 [0x5CD3B4]) → [this+100] = [this+108]
+     *   [this+12] = -1    (@0x4efd44 li v0,-1 + @0x4efd50)
+     *   zeroes +8, +16..+72, +84, +88 (@0x4efd54-0x4efd98).
+     * The vendor leaves +4/+76/+92 UNINITIALIZED (the latent bug —
+     * masked by the allocator); the skeleton ZEROES them via the pad
+     * arrays (the defensive deviation, documented in the header).
+     * The float consts read from the rodata base 0x5d0000 (= the
+     * [gp-32736] slot = s6) - 11344/-11340 = 0x5CD3B0/0x5CD3B4. */
+    m_rt0 = &rt;
+    m_rt80 = &rt;
+    memset(m_pad4, 0, sizeof(m_pad4));   /* +4 gap + +8 */
+    m_x12 = -1;
+    memset(m_op16, 0, sizeof(m_op16));   /* +16..+72 zeroes + +76 gap */
+    memset(m_pad84, 0, sizeof(m_pad84)); /* +84/+88 zeroes + +92 gap */
+    m_f96 = 0.0f;
+    m_f100 = 1.875f;
+    m_f104 = 0.0f;
+    m_f108 = 1.875f;
 }
 
 void CRichTextFormatter::initParagraph(QPainter*, CTextParagraph*)

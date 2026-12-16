@@ -384,14 +384,43 @@ class CRichTextFormatter
 {
 public:
     CRichTextFormatter(CRichText& rt);
-        /* vendor @0x4efd24 (132 B) — SKELETON stub. */
+        /* vendor @0x4efd24 (132 B) — FULLY DECODED (round 8bv),
+         * implemented: [this+0] = [this+80] = &rt; [this+12] = -1;
+         * the float consts $f0 = 0.0 (@0x5CD3B0) / $f1 = 1.875
+         * (@0x5CD3B4) → [this+96] = [this+104] = 0.0, [this+100] =
+         * [this+108] = 1.875; zeroes +8, +16..+72, +84, +88. The
+         * vendor leaves +4/+76/+92 UNINITIALIZED (a latent bug masked
+         * by the allocator) — the skeleton ZEROES them (the defensive
+         * deviation, documented). */
     void initParagraph(QPainter* p, CTextParagraph* par);
-        /* vendor @0x4fb218 (76 B) — SKELETON stub. */
+        /* vendor @0x4fb218 (76 B) — decoded (round 8bv): propagates
+         * [par+96] DOWN the [par+84] child chain (each child's +96 =
+         * the parent's; [par+100] = 0) then TAILS gotoParagraph(p,
+         * par) (@0x4fb254 — the -19728(gp) slot). STUB (the child
+         * +96/+84 fields are opaque + gotoParagraph pending). */
     void updateLayout(QPainter* p, int width);
         /* vendor — SKELETON stub. doLayout calls it (p, **-1** — the
          * `li a2,-1` delay slot @0x50065c) — the +100 height write
          * happens in here or initParagraph (the heightForWidth return
          * field) — PENDING the formatter round. */
+
+private:
+    /* The vendor's formatter state — the ctor @0x4efd24 writes +0..
+     * +108 (sizeof 112; doLayout's 160-B stack frame @0x5005a4 fits
+     * it). The semantics are MOSTLY OPAQUE (the layout engine decodes
+     * pending) — modeled by offset; the gaps (+4/+76/+92, which the
+     * vendor's ctor leaves uninitialized) are folded into the pad
+     * arrays and ZEROED (the defensive deviation). */
+    CRichText* m_rt0;        /* +0  — the CRichText& (stored at +0 AND +80) */
+    char       m_pad4[8];    /* +4..+11 — the +4 gap + the +8 zero */
+    int        m_x12;        /* +12 — = -1 (the ctor) */
+    char       m_op16[64];   /* +16..+79 — the +16..+72 zeroes + the +76 gap */
+    CRichText* m_rt80;       /* +80 — the CRichText& (the second store) */
+    char       m_pad84[12];  /* +84..+95 — the +84/+88 zeroes + the +92 gap */
+    float      m_f96;        /* +96  — 0.0  */
+    float      m_f100;       /* +100 — 1.875 */
+    float      m_f104;       /* +104 — 0.0  */
+    float      m_f108;       /* +108 — 1.875 */
 };
 
 /* The rich text — the parser + the document root (a CTextParagraph).
