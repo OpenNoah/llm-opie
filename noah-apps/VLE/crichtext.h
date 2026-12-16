@@ -186,10 +186,33 @@ public:
  * newCap = length*2; alloc = new(newCap*16 + 4) (the 4-B capacity header
  * + the 16-B elements); [alloc+0] = newCap; copy the old elements; the
  * old alloc → operator delete[] (_ZdaPv); m_array0 = alloc; m_cap4 =
- * newCap; m_len8 = length. The element CONTENTS (16 B each — a format
- * + a QStringData, per clear's unregisterFormat/deleteSelf walk) decode
- * pending. clear @0x4f7bb0 (296 B): per element unregisterFormat([e+12])
- * + QStringData::deleteSelf + delete[] the array, then zero +0/+4/+8. */
+ * newCap; m_len8 = length.
+ *
+ * The ELEMENT (16 B each — decoded round 8by from insert @0x4fa928):
+ *   +4  = the REFCOUNT/flags (`|= 0x3fffffff` @0x4fa9dc; the shift
+ *        path manipulates with 0x3fffffff/0xbfffffff/0xc000/0x40000000
+ *        masks — a shared/detached refcount);
+ *   +8  = the FORMAT — a CTextCharFormat* = the result of
+ *        CTextFormatCollection::registerFormat(format) (`sw s7,8(s0)`
+ *        @0x4fa9e8 — registerFormat @0x4fa6f8, 560 B);
+ *   +12 = the TEXT — a QStringData* (the OLD one → QStringData::
+ *        deleteSelf @0x4fa9c0 on replace; clear's deleteSelf walk);
+ *   +0  = pending (copied verbatim by the shift).
+ * So CTextRichString = an ARRAY of formatted text-runs {text, format},
+ * NOT a plain string.
+ *
+ * insert(int position, QString const& text, CTextCharFormat const&
+ * format) @0x4fa928 (436 B) — investigated (STUB; needs registerFormat):
+ *   1. coll->registerFormat(format) → the format handle (s7);
+ *   2. if (position >= m_len8): setLength(position+1) (grow to fit);
+ *      else: setLength(m_len8+1) (grow by 1) + SHIFT the elements
+ *      [position..len) up by one (the 16-B copy with the refcount
+ *      mask dance @0x4faa2c+);
+ *   3. element[position]: deleteSelf(old text@+12); +4 |= 0x3fffffff;
+ *      +8 = the format handle (the new text store pending confirmation).
+ * clear @0x4f7bb0 (296 B): per element unregisterFormat(coll, format@+8)
+ * + QStringData::deleteSelf(text@+12) + operator delete[] the array,
+ * then zero +0/+4/+8. */
 
 class CTextFlow
 {
