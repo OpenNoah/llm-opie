@@ -597,14 +597,43 @@ void NK2MessageBox::resizeButtons()
         c->widgets[i]->resize(QSize(maxW, 22));
 }
 
-/* nk2LoadPixmap @0x4545a4 (2012 B) — the nk2public shared pixmap
- * loader (PENDING [skeleton]: name suggests Resource::loadPixmap +
- * fallback/scaling; init consumes it for "bg_popup_large"). Declared
- * here; moves to a shared nk2public unit if other apps need it. */
-QPixmap nk2LoadPixmap(const QString&);
-QPixmap nk2LoadPixmap(const QString&)
+/* nk2public shared pixmap loader @0x4545a4 (2012 B) —
+ * CALL-FLOW-LEVEL (round 5f). Structure decoded:
+ *   pm = QPixmap(name)                       (@0x4545f4, format 0,
+ *                                             ColorMode Auto — the
+ *                                             sret IS the return
+ *                                             buffer)
+ *   if (pm has data && data->w) return pm    (@0x454604-0x45461c:
+ *                                             [pm+12] = data, [data+4]
+ *                                             = w — the isNull pair;
+ *                                             valid → 0x4547c0 → 0x454968
+ *                                             return)
+ *   s = PREFIX + name; s += ".png"           (@0x454624-0x45469c —
+ *                                             fromLatin1(".png")
+ *                                             @0x5cf500)
+ *   pm.load(s) → valid → return              (@0x45479c)
+ *   s = PREFIX + name; s += ".bmp"           (@0x4547d8-0x454850 —
+ *                                             fromLatin1(".bmp")
+ *                                             @0x5d1928)
+ *   pm.load(s); return pm                    (@0x454950)
+ * PREFIX = the QString global at vendor .bss 0x647a70 (ctor-
+ * initialized; runtime probe: UCS-2 "/pics/np1000/nk2pub/", len 20 —
+ * the nk2public pixmap directory). */
+static const char kNk2PicPrefix[] = "/pics/np1000/nk2pub/";
+
+QPixmap nk2LoadPixmap(const QString& name)
 {
-    return QPixmap();
+    QPixmap pm(name);
+    if (!pm.isNull())
+        return pm;
+    QString s = QString(kNk2PicPrefix) + name;
+    s += QString::fromLatin1(".png");   /* vendor: fromLatin1 @0x454680 */
+    if (pm.load(s, 0, QPixmap::Auto) && !pm.isNull())
+        return pm;
+    s = QString(kNk2PicPrefix) + name;
+    s += QString::fromLatin1(".bmp");   /* vendor: fromLatin1 @0x454834 */
+    pm.load(s, 0, QPixmap::Auto);
+    return pm;
 }
 
 /* adjustSize @0x43e7b8 (1084 B) — PENDING [skeleton, virtual
