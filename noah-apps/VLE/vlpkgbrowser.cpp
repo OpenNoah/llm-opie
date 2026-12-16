@@ -11,6 +11,8 @@
 #include <qnamespace.h>   /* qDebug */
 #include <qiconview.h>    /* QIconView */
 #include <qtimer.h>       /* QTimer::singleShot */
+#include <qfontmetrics.h> /* QFontMetrics */
+#include <qtextcodec.h>   /* QTextCodec */
 
 void losetuploop();   /* vlfile.cpp @0x4c26b8 — detach loop devices 0..7 */
 extern QString CONFIG_PATH;      /* vlfile.cpp @0x648490 = "/mnt/Settings/VLE/" */
@@ -149,8 +151,86 @@ void VLPkgBrowser::initUI()
 
 /* initIconView @0x4cc34c (916 B) — PENDING [skeleton]: the QIconView
  * setup (initUI's tail call). */
+/* initIconView @0x4cc34c (916 B) — INSTRUCTION-LEVEL (round 8f).
+ * The first call is on THIS, not the view: [[this]+148] = QWidget
+ * vtable slot 37 (verified via the libqte _ZTV7QWidget reloc table;
+ * VLPkgBrowser has no override) → setFocusProxy(m_iconView).
+ * The rest are m_iconView-> calls; every vtable slot resolved via
+ * the libqte _ZTV9QIconView reloc table:
+ *   [37→148] this->setFocusProxy(m_iconView)   (@0x4cc380)
+ *   [100→400] setFrameStyle(0 = NoFrame)       (@0x4cc3a0)
+ *   [155→620] setShowToolTips(...)             (@0x4cc3c0 — VENDOR
+ *            QUIRK: no a1 setup between the two calls — the arg
+ *            passes THROUGH QFrame::setFrameStyle, which clobbers
+ *            a1 (libqte @0x315034 li a1,1 / @0x315064 li a1,325 +
+ *            nested calls) → the vendor's tooltip flag is
+ *            indeterminate. Reproduced as the intended FALSE; zero
+ *            observable effect in QWS (no hover in the gate).
+ *   [38→152] setUpdatesEnabled(FALSE)          (@0x4cc3e0)
+ *   [156→624] setItemsMovable(TRUE)            (@0x4cc400)
+ *   [154→616] setAutoArrange(FALSE)            (@0x4cc420)
+ *   [139→556] setSelectionMode(Multi = 1)      (@0x4cc440 — literal
+ *            1; QIconView::Single is 0 in this Qt)
+ *   [102→408] setMargin(0)                     (@0x4cc460)
+ *   [147→588] setSpacing(0)                    (@0x4cc480)
+ *   setSorting(8, 1)                           (@0x4cc498 — stub
+ *            setSorting(bool,bool); 8 = nonzero bool = true — the
+ *            delay-slot li a1,8 @0x4cc484 feeds it literally)
+ *   [157→628] setWordWrapIconText(FALSE)       (@0x4cc4b8)
+ *   QFontMetrics fm(m_iconView->font())        (@0x4cc4d0 — QFont
+ *            copy-ctor from view+104 = the inlined QWidget::font()
+ *            `return fnt` (qwidget.h:732; fnt = the direct member,
+ *            qwidget.h:585); the QFont temp dies @0x4cc500 = end of
+ *            the fm init full-expression ✓)
+ *   w = fm.width(QTextCodec::codecForName("GBK")->toUnicode("\xb9\xfa"))
+ *                                              (@0x4cc514 codecForName
+ *                                               ("GBK" @0x5ccdf0,
+ *                                               accuracy = 0 — the
+ *                                               2-param signature
+ *                                               (hint, accuracy=0));
+ *                                               @0x4cc538 toUnicode —
+ *                                               the 1-param
+ *                                               _ZNK10QTextCodec9to
+ *                                               UnicodeEPKc overload;
+ *                                               the literal bytes
+ *                                               @0x5cf80c = B9 FA =
+ *                                               GBK "国"; @0x4cc55c
+ *                                               width(QString, -1))
+ *   [152→608] setMaxItemWidth(w * 5)           (@0x4cc5c0 — sll a1,
+ *            s1,2 + addu a1,a1,s1 = *5)
+ *   connect(m_iconView, "2clicked(QIconViewItem *)", this,
+ *           "1procIconViewItemClicked(QIconViewItem *)")
+ *                                              (@0x4cc5e4 — signal
+ *                                               @0x5cf810, slot
+ *                                               @0x5cf82c)
+ *   connect(m_iconView, "2returnPressed(QIconViewItem *)", this,
+ *           "1procIconViewItemClicked(QIconViewItem *)")
+ *                                              (@0x4cc604 — signal
+ *                                               @0x5cf858)
+ *   ~QFontMetrics                               (@0x4cc614 — after
+ *            the connects; the fm scope covers them) */
 void VLPkgBrowser::initIconView()
 {
+    setFocusProxy(m_iconView);
+    m_iconView->setFrameStyle(0);              /* NoFrame */
+    m_iconView->setShowToolTips(FALSE);        /* vendor arg quirk — see above */
+    m_iconView->setUpdatesEnabled(FALSE);
+    m_iconView->setItemsMovable(TRUE);
+    m_iconView->setAutoArrange(FALSE);
+    m_iconView->setSelectionMode(QIconView::Multi);
+    m_iconView->setMargin(0);
+    m_iconView->setSpacing(0);
+    m_iconView->setSorting(8, TRUE);           /* literal 8 = true (bool) */
+    m_iconView->setWordWrapIconText(FALSE);
+    QFontMetrics fm(m_iconView->font());
+    int w = fm.width(QTextCodec::codecForName("GBK")
+                         ->toUnicode("\xb9\xfa"),  /* GBK "国" */
+                     -1);
+    m_iconView->setMaxItemWidth(w * 5);
+    connect(m_iconView, "2clicked(QIconViewItem *)",
+            this, "1procIconViewItemClicked(QIconViewItem *)");
+    connect(m_iconView, "2returnPressed(QIconViewItem *)",
+            this, "1procIconViewItemClicked(QIconViewItem *)");
 }
 
 void VLPkgBrowser::initTitleWidgets()
@@ -215,8 +295,56 @@ void VLPkgBrowser::addOnePackage(const QString& path)
                         QString("%1").arg((unsigned long)count, 0, 10));
 }
 
+/* loadPkgFromConfig @0x4cd928 (1520 B) — INSTRUCTION-LEVEL (round 8f):
+ *   m_iconView->clear();                       (@0x4cd980 — vtable[144]
+ *                                               = QIconView::clear via
+ *                                               the libqte reloc table)
+ *   bool ok;
+ *   int num = m_config.readEntry("PACK_NUM", QString::null)
+ *                 .toInt(&ok, 10);             (@0x4cd9ac readEntry —
+ *                                               [0x6457D0] stub; "PACK
+ *                                               _NUM" @0x5cf8a0; @0x4cd
+ *                                               a10 toInt(bool*, int))
+ *   if (ok && num > 0) {                       (@0x4cda48-0x4cda58)
+ *       for (int i = 0; i < num; i++) {
+ *           QString key = QString("PACK%1").arg((long)i, 0, 10);
+ *                                          (@0x4cda7c ctor "PACK%1"
+ *                                           @0x5cf7b0; @0x4cda9c arg
+ *                                           — _ZNK7QString3argElii =
+ *                                           arg(LONG, 0, 10) — note:
+ *                                           addOnePackage used the
+ *                                           ulong overload; vendor
+ *                                           inconsistency, same values)
+ *           QString path = m_config.readEntry(key, QString::null);
+ *                                          (@0x4cdb5c)
+ *           if (!path.isEmpty())               (@0x4cdbd8 — [path.data
+ *                                               +12] = len; isEmpty()
+ *                                               = length() == 0, the
+ *                                               compiler-inlined form)
+ *               addPackageToView(path);        (@0x4cdbf0 — [0x644DEC]
+ *                                               slot = 0x4cbee8; NOT
+ *                                               addOnePackage — this is
+ *                                               the READ side, no
+ *                                               config writes)
+ *       }
+ *   }
+ * Vendor quirk: the key temp is pre-initialized to QString("") @0x4cda
+ * 34 so the epilogue releases (sp+56/sp+52/sp+40 @0x4cdc10-0x4cdcf8)
+ * are unconditional even when the loop never runs. */
 void VLPkgBrowser::loadPkgFromConfig()
 {
+    m_iconView->clear();
+    bool ok;
+    int num = m_config.readEntry(QString("PACK_NUM"), QString::null)
+                  .toInt(&ok, 10);
+    if (ok && num > 0) {
+        for (int i = 0; i < num; i++) {
+            QString key = QString("PACK%1").arg((long)i, 0, 10);
+            QString path = m_config.readEntry(key, QString::null);
+            if (!path.isEmpty())
+                addPackageToView(path);
+        }
+    }
 }
 
 void VLPkgBrowser::procSearchPkg()
