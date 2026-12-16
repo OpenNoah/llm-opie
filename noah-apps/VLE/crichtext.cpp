@@ -146,11 +146,115 @@ CRichText::~CRichText()
      * the dict is owned by the caller's teardown sequence). */
 }
 
-void CRichText::init(const QString&, int&)
+char CRichText::space_;   /* the vendor's static char @0x647ec0 (.bss) */
+
+void CRichText::init(const QString& source, int& state)
 {
-    /* vendor @0x5148ec (2204 B) — the parser init (the source string
-     * + the state int&) — the parse family's entry. Cluster-dependent
-     * STUB (round 8bf — the parser rounds). APPROXIMATE. */
+    /* vendor @0x5148ec (2204 B) — FULLY DECODED (round 8bh),
+     * call-flow-level (the parse family = the documented stubs):
+     *  - flow == 0 → flow120 = new CTextFlow — the new(80) + CTextFlow()
+     *    @0x514e0c-0x514e3c (sizeof(CTextFlow) = 80; the store in the
+     *    `b 0x51493c` delay slot).
+     *  - L = QString('') (@0x51493c-0x514954); item = m_ss136->item(L)
+     *    — the CONST QStyleSheet::item overload (the stub index 2464
+     *    @0x4e... 0x514960); m_rootItem144 = item (@0x514978); ~L.
+     *  - flag124 = 1 (@0x5149c8 — the sticky eat flag INIT); space_ = 0
+     *    (@0x5149cc — the static char zeroed every init).
+     *  - if (!flag148): the single-pass path @0x514d9c: fmt = the copy
+     *    of the +8 charFormat member; parse(this, this, m_item76, 0,
+     *    fmt, source, state, WhiteSpaceNormal); ~fmt; [this+152] = 0
+     *    (the `sw zero,152` delay slot @0x514e00); RETURN — DEAD in
+     *    practice (the 6-arg ctor sets +148 = 1 @0x51782c before the
+     *    init call @0x517834).
+     *  - the LOOP path (flag148 != 0 — the normal case): fmt = the
+     *    copy of +8 (the copy ctor @0x5149e4 from s8 = this+8);
+     *    parse(this, m_item76, 0, fmt, source, state, wsm=0)
+     *    (@0x514a1c — a0 = this (NO sret), a1 = par = this, a2 =
+     *    item76, a3 = par2 = 0, [sp+16] = &fmt, [sp+20] = source,
+     *    [sp+24] = state, [sp+28] = 0); ~fmt (@0x514a2c).
+     *  - the tag dispatch @0x514ab0-0x514b04 — **DEAD via the vendor's
+     *    QChar byte-reversal quirk**: the hasPrefix QChar args are
+     *    built on the stack as {byte0=0, byte1=60} (@0x514ab4-0x514abc,
+     *    a3 = sp+43) and {0,47} (@0x514adc-0x514ae8, a3 = sp+41) =
+     *    QChar 0x3C00 / 0x2F00 — NOT '<' (0x003C) / '/' (0x002F) — so
+     *    hasPrefix never matches and the dispatch always falls to the
+     *    state++ exit. REPRODUCED LITERALLY (the QChar(0x3C00)/
+     *    QChar(0x2F00) values + the parseCloseTag/parseOpenTag legs).
+     *    The dispatch would: hasPrefix(source, state, QChar(0x3C00)) →
+     *    if so: hasPrefix(source, state+1, QChar(0x2F00)) → if so
+     *    parseCloseTag(source, state) (the QString sret @sp+52,
+     *    ~ret); else { attrs = QMap() (the new(12)+new(24) = the
+     *    default ctor); b = false (@sp+40); parseOpenTag(source, state,
+     *    attrs, b) (the QString sret @sp+48); ~ret; ~attrs }.
+     *  - the exit: state++ (@0x514d14-0x514d1c — the `addiu s0,s0,1`
+     *    + the [s3] store); if (state < len-1 — the SIGNED slt
+     *    @0x514a64-0x514a74) → the loop restart (@0x5149e4 — the fmt
+     *    re-copy + parse); else m_exit152 = 0 (@0x514a7c) + return. */
+    if (!m_flow120)
+        m_flow120 = new CTextFlow;
+    {
+        QString l("");
+        m_rootItem144 = const_cast<const QStyleSheet*>(m_ss136)->item(l);
+    }
+    m_flag124 = 1;
+    space_ = 0;
+    if (!m_flag148) {
+        /* the dead single-pass path */
+        CTextCharFormat fmt = *(CTextCharFormat*)(m_opaque8 + 0);
+        parse(this, m_item76, 0, fmt, source, state,
+              QStyleSheetItem::WhiteSpaceNormal);
+        m_exit152 = 0;
+        return;
+    }
+    for (;;) {
+        CTextCharFormat fmt = *(CTextCharFormat*)(m_opaque8 + 0);
+        parse(this, m_item76, 0, fmt, source, state,
+              QStyleSheetItem::WhiteSpaceNormal);
+        /* the tag dispatch — dead via the byte-reversed QChars
+         * (reproduced literally; see the comment above) */
+        if (hasPrefix(source, state, QChar(0x3C00))) {
+            if (hasPrefix(source, state + 1, QChar(0x2F00))) {
+                QString ret = parseCloseTag(source, state);
+            } else {
+                QMap<QString, QString> attrs;
+                bool b = false;
+                QString ret = parseOpenTag(source, state, attrs, b);
+            }
+        }
+        state++;
+        if (state < (int)(source.length() - 1))
+            continue;   /* the signed slt — the (int) cast matches */
+        m_exit152 = 0;
+        return;
+    }
+}
+
+void CRichText::parse(CTextParagraph*, const QStyleSheetItem*,
+                      CTextParagraph*, const CTextCharFormat&,
+                      const QString&, int&, QStyleSheetItem::WhiteSpaceMode)
+{
+    /* vendor @0x5108dc (16040 B) — the parser BODY (the paragraph
+     * tree builder — the largest function in the cluster) — the
+     * cluster round. STUB — APPROXIMATE. */
+}
+
+QString CRichText::parseOpenTag(const QString&, int& pos,
+                                QMap<QString, QString>&, bool& b)
+{
+    /* vendor @0x50757c (5168 B) — the open-tag parser (the attrs map
+     * fills — createRichText's attribute loop reads it) — decoded so
+     * far in the header; the cluster round. STUB — APPROXIMATE. The
+     * entry side effects the vendor guarantees (*pos += 1 @0x5075e4,
+     * *b = 0 @0x5075e8) are NOT reproduced (the stub keeps them —
+     * documented deviation; the real body lands with the cluster). */
+    return QString::null;
+}
+
+QString CRichText::parseCloseTag(const QString&, int&)
+{
+    /* vendor @0x4f8e3c (292 B) — the close-tag parser — STUB —
+     * APPROXIMATE (the cluster round). */
+    return QString::null;
 }
 
 bool CRichText::eat(const QString& source, int& pos, QChar c)

@@ -101,10 +101,18 @@ public:
 
 /* The text flow — the layout container (full class = cluster round:
  * ctor 244 B / dtor 308 B; the +16/+48 sub-object constructions in
- * initialize() are pending identification). */
+ * initialize() are pending identification). sizeof = 80 — the
+ * vendor's new(80) @0x514e18 (init's flow==0 leg @0x514e0c). */
 class CTextFlow
 {
 public:
+    CTextFlow()
+    {
+        m_width0 = 0;
+        m_x4 = 0;
+        m_x8 = 0;
+        memset(m_opaque, 0, sizeof(m_opaque));
+    }   /* vendor @0x4f3020 (244 B) — SKELETON zero-init. */
     void initialize(int width);
         /* vendor @0x4efff8 (84 B): [this+0] = width, [this+4] = 0,
          * [this+8] = 0 (@0x4f001c-0x4f0024), then two gp-slot calls
@@ -114,7 +122,7 @@ public:
     int  m_width0;   /* +0  — the width (initialize's arg) */
     int  m_x4;       /* +4  — 0 after initialize */
     int  m_x8;       /* +8  — 0 after initialize */
-    char m_opaque[64]; /* +12.. — the rest: pending */
+    char m_opaque[68]; /* +12..+79 — sizeof 80 (the vendor's new(80)) */
 };
 
 /* The paragraph — full class = cluster round (init 1644 B, the ctors
@@ -152,9 +160,10 @@ public:
         m_item132 = 0;
         m_ss136 = 0;
         m_factory140 = 0;
-        memset(m_pad144, 0, sizeof(m_pad144));
+        m_rootItem144 = 0;
         m_flag148 = 0;
         memset(m_pad149, 0, sizeof(m_pad149));
+        m_exit152 = 0;
     }
     CTextParagraph(CTextParagraph* parent, CTextFormatCollection* coll,
                    const CTextCharFormat& fmt, const QStyleSheetItem* item);
@@ -179,27 +188,45 @@ public:
         /* vendor @0x4efc44 (12 B): return [this+120]. */
 
     QDict<CTextCharFormat>* m_dict4;   /* +4 */
-    char m_opaque8[68];                /* +8..+75 */
+    char m_opaque8[68];                /* +8..+75 — the +8 LEG: the
+                                        * CTextCharFormat member (the
+                                        * 4-arg base ctor's fmt copy —
+                                        * PROVEN: init @0x5149f4/0x514db0
+                                        * copies a CTextCharFormat from
+                                        * this+8; the skeleton's type is
+                                        * empty so the region stays
+                                        * opaque — init reaches it via
+                                        * the documented reinterpret) */
     QStyleSheetItem* m_item76;         /* +76 — the base's item */
     QMap<QString, QString> m_attr80;   /* +80 — the style-attribute map */
     char m_opaque84[36];               /* +84..+119 */
-    CTextFlow* m_flow120;              /* +120 */
+    CTextFlow* m_flow120;              /* +120 — init: new CTextFlow
+                                        * (new(80)) when 0 @0x514e0c */
     char m_flag124;                    /* +124 — the STICKY eat flag:
                                         * eat @0x4ef58c sets it (1 =
                                         * matched, 0 = failed) and a
                                         * 0 makes eat/hasPrefix#1 fail
                                         * WITHOUT comparing (the
                                         * failure sticks across the
-                                        * chain); the parser rounds
-                                        * reset it */
+                                        * chain); init sets it 1
+                                        * (@0x5149c8) */
     char m_pad125[3];                  /* +125..+127 */
     QString m_context128;              /* +128 — the context */
     QStyleSheetItem* m_item132;        /* +132 — the +76 copy */
-    QStyleSheet* m_ss136;              /* +136 — zeroed after init */
+    QStyleSheet* m_ss136;              /* +136 — zeroed after init;
+                                        * init: item = ss->item("")
+                                        * (the CONST overload) */
     QMimeSourceFactory* m_factory140;  /* +140 — zeroed after init */
-    char m_pad144[4];                  /* +144..+147 */
-    char m_flag148;                    /* +148 — the byte flag (= 1) */
-    char m_pad149[7];                  /* +149..+155 */
+    const QStyleSheetItem* m_rootItem144; /* +144 — init: the root item
+                                        * from ss->item("") @0x514978
+                                        * (the CONST overload) */
+    char m_flag148;                    /* +148 — the byte flag (= 1 —
+                                        * the 6-arg ctor @0x51782c;
+                                        * init branches on it) */
+    char m_pad149[3];                  /* +149..+151 */
+    int m_exit152;                     /* +152 — init zeroes it at
+                                        * every exit (@0x514a7c /
+                                        * @0x514e00) */
 };                                   /* sizeof == 156 == the vendor's new(156) */
 
 /* The rich text — the parser + the document root (a CTextParagraph).
@@ -229,9 +256,41 @@ public:
          * Virtual (the base's vptr@0 — see CTextParagraph). */
 
     void init(const QString& source, int& state);
-        /* vendor @0x5148ec (2204 B) — the parser init (the source
-         * string + the state int&) — cluster-dependent STUB (round
-         * 8bf; the parse family is the next rounds). */
+        /* vendor @0x5148ec (2204 B) — the parser init — FULLY DECODED
+         * (round 8bh), call-flow-level implementation (the parse family
+         * are the documented stubs below). */
+
+    /* ---- the parser family (skeleton stubs — the cluster rounds) ---- */
+    static char space_;
+        /* the vendor's CRichText::space_ — the static char @0x647ec0
+         * (.bss); init zeroes it (@0x5149cc) */
+
+    void parse(CTextParagraph* par, const QStyleSheetItem* item,
+               CTextParagraph* par2, const CTextCharFormat& fmt,
+               const QString& source, int& state,
+               QStyleSheetItem::WhiteSpaceMode wsm);
+        /* vendor @0x5108dc (16040 B) — the parser body. NO sret (a0 =
+         * this @0x514a14 — void return; the result is unused at the
+         * call site) — 7 declared args: this/par/item/par2 in
+         * a0-a3, fmt/source/state/wsm on the stack ([sp+16..28] — the
+         * fmt slot carries the ADDRESS @0x5149fc (the by-value
+         * mangling quirk family — the reference declaration matches
+         * the data flow)). The call @0x4a1c: parse(this, this,
+         * m_item76, 0, fmt, source, state, WhiteSpaceNormal=0). */
+    QString parseOpenTag(const QString& source, int& pos,
+                         QMap<QString, QString>& attrs, bool& b);
+        /* vendor @0x50757c (5168 B) — RETURNS QString (the hidden
+         * sret a0 @0x514bc0 = init's local @sp+48; this = a1; source
+         * = a2; pos = a3 — read + written back @0x5075e4; attrs =
+         * [sp+136] (the QMap detach inlined @0x507990); b = [sp+140]
+         * — *b = 0 at entry @0x5075e8). Decoded so far: hasPrefix
+         * (pos+1, '!') then hasPrefix#2 (pos+2, "--") — the "<!"/
+         * "<!--" comment/declaration detection (@0x5075bc-0x507640,
+         * "--" @0x5d085c). The rest = the cluster round. */
+    QString parseCloseTag(const QString& source, int& pos);
+        /* vendor @0x4f8e3c (292 B) — RETURNS QString (the hidden sret
+         * a0 @0x514d24 = init's local @sp+52; this = a1 (the delay-
+         * slot pre-set @0x514b08); source = a2; pos = a3). STUB. */
 
     /* ---- the parser primitives (round 8bg — FULLY DECODED) ---- */
     bool eat(const QString& source, int& pos, QChar c);
