@@ -113,6 +113,8 @@ struct CRichTextEngine
         m_timer60 = m_timer64 = 0;
         m_format = 0;
         memset(m_opaque72, 0, sizeof(m_opaque72));
+        for (int i = 0; i < 9; i++)
+            m_sent84[i] = -1;   /* the vendor's nine -1 words */
         m_flag120 = 0;
     }
     QStyleSheet*        m_styleSheet; /* +0 — styleSheet() @0x4e5954
@@ -139,14 +141,27 @@ struct CRichTextEngine
     int                 m_format;     /* +68 — setTextFormat @0x4e5374
                                        * stores it; setText @0x4ed704
                                        * reads it (0=plain, 1=rich,
-                                       * 2=auto/sniff) */
-    char                m_opaque72[48];/* +72..+119 — init: +72 = 0
-                                       * (@0x4e6094); the -1 sentinels
-                                       * @+88/92/100/104/112/116 + the
-                                       * color groups @+84/+96/+108 —
-                                       * pending the init decode */
-    int                 m_flag120;    /* +120 — setText clears bit 0
-                                       * (@0x4ed6ac `li v1,-2; and`) */
+                                       * 2=auto/sniff). init() DEFAULTS
+                                       * IT TO 2 (@0x4e616c) */
+    char                m_opaque72[12];/* +72..+83 — init: the ints
+                                       * @+72 (0x4e6094), @+76/@+80
+                                       * (0x4e5ff8/ffc) = 0 */
+    int                 m_sent84[9];  /* +84..+119 — init fills NINE
+                                       * -1 words (@0x4e6004-0x4e6030:
+                                       * +84/+88/+92/+96/+100/+104/
+                                       * +108/+112/+116) — three
+                                       * QColorGroup-shaped slots
+                                       * (br/d + a trailing word each)
+                                       * with the 0xffffffff sentinel
+                                       * — typed as raw ints until the
+                                       * semantics decode */
+    int                 m_flag120;    /* +120 — the flag word: init's
+                                       * choreography |= 2, &= ~1,
+                                       * &= ~5, &= ~9 (@0x4e6170-
+                                       * 0x4e61c0); setText clears
+                                       * bit 0 (@0x4ed6ac); showEvent
+                                       * gates on bit 1; paletteChange
+                                       * gates on bit 3 */
 };                                  /* sizeof == 124 */
 
 class CTextEdit : public QScrollView
@@ -205,11 +220,14 @@ public:
 
 protected:
     void init();
-        /* vendor @0x4e5efc (1640 B) — rounds 8ax/8az/8ba: the engine
-         * new + the field init + the QColor legs (Qt::blue) + the
-         * +56 flag + setKeyCompression + the scroll-bar modes +
-         * '<p></p>' + the two 'qt_resizetimer' QTimer connects; the
-         * +84 color group / -1 sentinel legs pending */
+        /* vendor @0x4e5efc (1640 B) — rounds 8ax/8az/8ba/8bc: FULLY
+         * DECODED — the engine new + the field init + the color-group
+         * init (eng+24 = pal.data->active; eng+32 = eng+24) + the
+         * QColor legs (Qt::blue) + the +56 flag + setKeyCompression +
+         * the scroll-bar modes + '<p></p>' + the format=2 default +
+         * the flag120 choreography + the viewport config
+         * (setBackgroundMode(PaletteBase)/setFocusProxy/
+         * setFocusPolicy) + the two 'qt_resizetimer' QTimer connects. */
     void createRichText();
         /* vendor @0x4e858c (4608 B) — round 8ba SKELETON: the color
          * head + the 6-arg CRichText ctor wiring; the style-attribute

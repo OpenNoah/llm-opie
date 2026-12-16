@@ -46,6 +46,16 @@ void CTextEdit::init()
      * pending. */
     m_engine = new CRichTextEngine();
 
+    /* vendor @0x4e602c/0x4e6044 — THE COLOR-GROUP INIT: QColorGroup::
+     * operator=(&eng+24, &pal.data->active) (@0x4e602c — a1 =
+     * [this+100]+20 = QPalData::active, the same +20 leg as
+     * paletteChange) + the TAIL operator=(&eng+32, &eng+24)
+     * (@0x4e6044). (The nine -1 sentinel words @+84..116 — the
+     * vendor stores them @0x4e6004-0x4e6030; the struct ctor sets
+     * them.) */
+    m_engine->m_cg24 = palette().active();
+    m_engine->m_paper = m_engine->m_cg24;
+
     /* vendor @0x4e6050-0x4e607c — THE QColor LEGS: QColor::
      * operator=(&eng+40, Qt::blue) (@0x4e6050-0x4e6064 — the source
      * [0x645098] = &Qt::blue, a GOT slot runtime-verified to resolve
@@ -75,6 +85,32 @@ void CTextEdit::init()
      * empty paragraph. (The +0/+4/+8 zero stores @0x4e60e8-0x4e60f0
      * are covered by the ctor.) */
     m_engine->m_q16 = QString::fromLatin1("<p></p>", -1);
+
+    /* vendor @0x4e6160-0x4e616c: [eng+68] = 2 — the DEFAULT format
+     * is 2 (the auto/sniff mode of setText). */
+    m_engine->m_format = 2;
+
+    /* vendor @0x4e6170-0x4e61c0 — the flag120 choreography (four
+     * literal read-modify-writes, each reloading [eng+120]):
+     * |= 2; &= ~1; &= ~5; &= ~9. */
+    m_engine->m_flag120 |= 2;
+    m_engine->m_flag120 &= ~1;
+    m_engine->m_flag120 &= ~5;
+    m_engine->m_flag120 &= ~9;
+
+    /* vendor @0x4e61b4-0x4e6238 — THE VIEWPORT CONFIG (three virtual
+     * calls through the VIEWPORT's vtable — the plain QWidget's,
+     * libqte's _ZTV7QWidget @0x52e2a8, slots resolved from its
+     * relocations): setBackgroundMode(PaletteBase=11) (@0x4e61bc —
+     * slot 19 @0x52e2fc; the enum qwidget.h:213-216 — the viewport
+     * paints the palette's BASE color = the paper); setFocusProxy
+     * (this) (@0x4e6204 — slot 37 @0x52e344); setFocusPolicy(7 =
+     * TabFocus|ClickFocus|StrongFocus) (@0x4e6234 — slot 36
+     * @0x52e340). */
+    viewport()->setBackgroundMode(QWidget::PaletteBase);
+    viewport()->setFocusProxy(this);
+    viewport()->setFocusPolicy(static_cast<QWidget::FocusPolicy>(
+        QWidget::TabFocus | QWidget::ClickFocus | QWidget::StrongFocus));
 
     /* vendor @0x4e6244-0x4e6300 — THE TIMER MACHINERY (the last leg
      * of init()): TWO new(44) QTimers PARENTED TO THIS (the a1 = s2 =
@@ -397,9 +433,10 @@ void CTextEdit::createRichText()
      *  - @0x4e85e8/0x4e8600: QColorGroup::operator=(&eng+32, &eng+24)
      *    (the self-assign — no-op) + QColor::operator=(&eng+48,
      *    &eng+40);
-     *  - @0x4e8610-0x4e8630: the [this+76]/[this+84] range check
-     *    ((v1-v0+1) < 240 → s6 = 8 else 4) — the margin int for the
-     *    ctor; the widget fields are PENDING → the skeleton passes 8;
+     *  - @0x4e8610-0x4e8630: the margin check — [this+84]-[this+76]+1
+     *    = crect.width()+1 (crect @+76 — the 8bb layout unlock;
+     *    QRect {x1,y1,x2,y2}) — (width+1) < 240 → margin 8 else 4
+     *    (the `slti v1,240` int for the ctor);
      *  - @0x4e8634-0x4e8658: the local QFont = the copy-ctor of
      *    [viewport+104] (the QWidget `fnt` member, qwidget.h:585 —
      *    font() reads it);
@@ -423,8 +460,9 @@ void CTextEdit::createRichText()
         m_engine->m_color48 = m_engine->m_color40;
     }
     QFont f = viewport()->font();
+    int margin = (geometry().width() + 1 < 240) ? 8 : 4;
     CRichText* rt = new CRichText(m_engine->m_q16, f, m_engine->m_context,
-                                  8, mimeSourceFactory(), styleSheet());
+                                  margin, mimeSourceFactory(), styleSheet());
     m_engine->m_richText = rt;
 }
 
