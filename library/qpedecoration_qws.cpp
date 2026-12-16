@@ -1128,60 +1128,58 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
     /* np1501 vendor (decoded @0x81a74): np1000 title-bar background. Load
        title_bar_bg.png, scale it to the title height, overlay the NMTBI
        custom-button strip on a 2nd QPainter, then composite the result onto
-       the title bar. (FIRST DRAFT — NMTBI strip dispatch + pen-color +
-       local-QPalette + the ExtraOK/region button calls still being refined
-       against the vendor diff.) */
-    {
-        NMTitleButtonsInterface *npnm = np1000_titleButtons( widget );
-        int npbuttons = npnm ? npnm->GetCustomButtons() : 0;
-        QString npbgFile = QPEApplication::qpeDir()
-                         + QString::fromLatin1( "pics/np1000/system/title/title_bar_bg.png" );
-        QImage npbg( npbgFile, (const char *)0 );
-        QPixmap npbgpm;
-        npbgpm.convertFromImage( npbg.smoothScale( 320, titleHeight ),
-                                 (QPixmap::ColorMode)0 );
-        {
-            QPainter npp( &npbgpm );
-            /* np1000 title button strip: draw the ExtraA..ExtraO custom
-               buttons (QWSDecoration::Region UserDefined+1..+15 = 101..115)
-               onto the background pixmap via the virtual np1000PaintButton
-               (vtable slot confirmed = _ZTV+80), gated by the custom-button
-               count. (vendor compiles this as a scattered 15-case cascade;
-               regions 11/16 + the tail paintButton(12/116)/paintWindowIcon
-               calls still being refined against the diff.) */
-            /* np1501 vendor: the strip is 15 EXPLICIT gated calls, NOT a
-               loop. Verified: gcc 4.1.2 -O2 does NOT unroll a constant-
-               trip loop containing a virtual call (keeps a rotated loop
-               w/ runtime region compute — both loop forms tested). The
-               vendor's 17-call-site cascade (k=1 `blez` inline @0x81d88,
-               k=2 `slti 2`/bnez inline @0x81dac, k=3-15 `slti K`/beqz →
-               scattered cold blocks @0x82344+, gate chain w/ move-a0
-               between gates @0x81de0-0x81e48) is EXACTLY what 15 explicit
-               `if (npbuttons>=K)` calls compile to (standalone test:
-               blez / slti+bnez / slti+beqz chain + scattered blocks). */
-            if ( npbuttons >= 1 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraA, 0 );
-            if ( npbuttons >= 2 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraB, 0 );
-            if ( npbuttons >= 3 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraC, 0 );
-            if ( npbuttons >= 4 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraD, 0 );
-            if ( npbuttons >= 5 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraE, 0 );
-            if ( npbuttons >= 6 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraF, 0 );
-            if ( npbuttons >= 7 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraG, 0 );
-            if ( npbuttons >= 8 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraH, 0 );
-            if ( npbuttons >= 9 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraI, 0 );
-            if ( npbuttons >= 10 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraJ, 0 );
-            if ( npbuttons >= 11 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraK, 0 );
-            if ( npbuttons >= 12 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraL, 0 );
-            if ( npbuttons >= 13 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraM, 0 );
-            if ( npbuttons >= 14 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraN, 0 );
-            if ( npbuttons >= 15 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraO, 0 );
-            /* Help(=QPERegion 16) + Close(=11) are drawn unconditionally
-               (the vendor's npbuttons-gated cascade falls through to them). */
-            np1000PaintButton( &npp, widget, (QWSDecoration::Region)Help, 0 );
-            np1000PaintButton( &npp, widget, Close, 0 );
-            npp.end();
-        }
-        painter->drawPixmap( 0, rect.top() - titleHeight, npbgpm );
-    }
+       the title bar. Vendor SCOPE: npbg/npbgpm/npp are FUNCTION-scope
+       locals — ~QPainter/~QPixmap/~QImage run at function end (0x8226c-
+       0x8229c, after ~QRegion(oldClip), before ~QPalette) and drawPixmap
+       runs before them. The path uses the const-char* operator+ overload
+       (qpeDir → QString copy → fromLatin1 → +=, 0x81bd4-0x81c0c); the
+       concat temp is destroyed right after the QImage ctor (0x81cb4/
+       0x81cfc). Fully decoded — no first-draft uncertainty left. */
+    NMTitleButtonsInterface *npnm = np1000_titleButtons( widget );
+    int npbuttons = npnm ? npnm->GetCustomButtons() : 0;
+    QImage npbg( QPEApplication::qpeDir()
+                 + "pics/np1000/system/title/title_bar_bg.png", (const char *)0 );
+    QPixmap npbgpm;
+    npbgpm.convertFromImage( npbg.smoothScale( 320, titleHeight ),
+                             (QPixmap::ColorMode)0 );
+    QPainter npp( &npbgpm );
+    /* np1000 title button strip: draw the ExtraA..ExtraO custom
+       buttons (QWSDecoration::Region UserDefined+1..+15 = 101..115)
+       onto the background pixmap via the virtual np1000PaintButton
+       (vtable slot confirmed = _ZTV+80), gated by the custom-button
+       count. (vendor compiles this as a scattered 15-case cascade;
+       the call sites are verified exact against the diff.) */
+    /* np1501 vendor: the strip is 15 EXPLICIT gated calls, NOT a
+       loop. Verified: gcc 4.1.2 -O2 does NOT unroll a constant-
+       trip loop containing a virtual call (keeps a rotated loop
+       w/ runtime region compute — both loop forms tested). The
+       vendor's 17-call-site cascade (k=1 `blez` inline @0x81d88,
+       k=2 `slti 2`/bnez inline @0x81dac, k=3-15 `slti K`/beqz →
+       scattered cold blocks @0x82344+, gate chain w/ move-a0
+       between gates @0x81de0-0x81e48) is EXACTLY what 15 explicit
+       `if (npbuttons>=K)` calls compile to (standalone test:
+       blez / slti+bnez / slti+beqz chain + scattered blocks). */
+    if ( npbuttons >= 1 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraA, 0 );
+    if ( npbuttons >= 2 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraB, 0 );
+    if ( npbuttons >= 3 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraC, 0 );
+    if ( npbuttons >= 4 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraD, 0 );
+    if ( npbuttons >= 5 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraE, 0 );
+    if ( npbuttons >= 6 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraF, 0 );
+    if ( npbuttons >= 7 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraG, 0 );
+    if ( npbuttons >= 8 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraH, 0 );
+    if ( npbuttons >= 9 )  np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraI, 0 );
+    if ( npbuttons >= 10 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraJ, 0 );
+    if ( npbuttons >= 11 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraK, 0 );
+    if ( npbuttons >= 12 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraL, 0 );
+    if ( npbuttons >= 13 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraM, 0 );
+    if ( npbuttons >= 14 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraN, 0 );
+    if ( npbuttons >= 15 ) np1000PaintButton( &npp, widget, (QWSDecoration::Region)ExtraO, 0 );
+    /* Help(=QPERegion 16) + Close(=11) are drawn unconditionally
+       (the vendor's npbuttons-gated cascade falls through to them). */
+    np1000PaintButton( &npp, widget, (QWSDecoration::Region)Help, 0 );
+    np1000PaintButton( &npp, widget, Close, 0 );
+    npp.end();
+    painter->drawPixmap( 0, rect.top() - titleHeight, npbgpm );
 
 #ifndef QT_NO_PALETTE
     QRegion oldClip = painter->clipRegion();

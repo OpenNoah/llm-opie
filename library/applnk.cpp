@@ -41,8 +41,14 @@
 
 int AppLnk::lastId = 5000;
 
-static int smallSize = 14;
-static int bigSize = 32;
+/* np1501 vendor: the .data initializers differ from upstream OPIE — the
+   vendor libqpe .data hold smallSize=18 / bigSize=63 (confirmed by the
+   the setSmallIconSize/setBigIconSize stores: setSmallIconSize @0xb3070
+   writes [gp-18252]=0x1cb8b4 whose file value is 18; setBigIconSize
+   @0xb30a8 writes 0x1cb8b8 whose file value is 63). Upstream defaults
+   (14/32) would change every lazily-scaled icon on the NP1000. */
+static int smallSize = 18;
+static int bigSize = 63;
 
 static QString safeFileName(const QString& n)
 {
@@ -484,15 +490,36 @@ const QPixmap& AppLnk::pixmap( int pos, int size ) const {
             return that->d->mPixmaps[pos];
         }
 
-        QImage unscaledIcon = Resource::loadImage( that->mIconFile );
+        /* np1501 vendor (decoded @0xb7bc8): default-construct then assign —
+           the vendor emits QImage() (out-of-line; init() allocates a
+           QImageData with bits=0) + an isNull() guard around the assign
+           (always true after the default ctor, but the compiler cannot see
+           into the external ctor, so the branch stays: 0xb7c6c-0xb7c7c) +
+           QImage::operator= (0xb7fa0). Upstream's copy-init
+           `QImage unscaledIcon = Resource::loadImage(...)` calls the inline
+           copy ctor instead — different callee set (QImage()/QImage::operator=
+           vs none) and −36 B. */
+        QImage unscaledIcon;
+        if ( unscaledIcon.isNull() )
+            unscaledIcon = Resource::loadImage( that->mIconFile );
         if ( unscaledIcon.isNull() ) {
            //  qDebug( "Cannot find icon: %s", that->mIconFile.latin1() );
             that->d->mPixmaps[pos].convertFromImage(
                 Resource::loadImage("UnknownDocument")
                 .smoothScale( size, size ) );
         } else {
-            that->d->mPixmaps[0].convertFromImage( unscaledIcon.smoothScale( smallSize, smallSize ) );
-            that->d->mPixmaps[1].convertFromImage( unscaledIcon.smoothScale( bigSize, bigSize ) );
+            /* np1501 vendor: NOT upstream's two-line scale-both-slots. The
+               vendor gates on the requested size: size==smallSize → slot 0
+               scaled smallSize×smallSize (0xb80b8: key=0, smoothScale
+               reloads the smallSize global); otherwise slot 1 scaled by the
+               LITERALS 78×63 (0xb7cc4 `li a2,78` / 0xb7cc8 `li a3,63`) —
+               bigSize is never read inside this function (bigPixmap() passes
+               it as the `size` argument only). Both arms share the
+               convertFromImage + return block (tail-merged at 0xb7ccc). */
+            if ( size == smallSize )
+                that->d->mPixmaps[0].convertFromImage( unscaledIcon.smoothScale( smallSize, smallSize ) );
+            else
+                that->d->mPixmaps[1].convertFromImage( unscaledIcon.smoothScale( 78, 63 ) );
         }
         return that->d->mPixmaps[pos];
     }

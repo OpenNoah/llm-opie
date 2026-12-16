@@ -90,13 +90,40 @@ void setNearestTimerEvent()
 		timerEventReceiver->deleteTimer();
 }
 
+/* np1501 vendor (decoded @0xdbef8): file-local copy of the
+   Global::applicationFileName logic (global.cpp) rooted at $HOME/Settings/
+   instead of $HOME/Applications/. The vendor's saveState and
+   AlarmServer::initialize call THIS static helper (initialize @0xdc1e8
+   reaches it via a computed t9: GOT slot 0x1cc784=0xe0000 + addiu -16648;
+   saveState's call is at 0xdc60c) — the exported
+   Global::applicationFileName @0x40780 still uses "/Applications/" and is
+   not called from this TU at all. Same body as global.cpp's
+   applicationFileName (QDir::mkdir's 2nd arg is acceptAbsPath, default
+   TRUE — the vendor's `li a2,1` matches the 1-arg call), directory
+   swapped; compiles to the same 752-byte shape. */
+static QString settingsFileName( const QString& appname, const QString& filename )
+{
+	QDir d;
+	QString r = getenv("HOME");
+	r += "/Settings/";
+	if ( !QFile::exists( r ) )
+	if ( d.mkdir(r) == false )
+		return QString::null;
+	r += appname;
+	if ( !QFile::exists( r ) )
+	if ( d.mkdir(r) == false )
+		return QString::null;
+	r += "/"; r += filename;
+	return r;
+}
+
 
 //store current state to file
 //Simple implementation. Should run on a timer.
 
 static void saveState()
 {
-	QString savefilename = Global::applicationFileName( "AlarmServer", "saveFile" );
+	QString savefilename = settingsFileName( "AlarmServer", "saveFile" );
 	if ( timerEventList.isEmpty() ) {
 		unlink( savefilename );
 		return ;
@@ -132,7 +159,10 @@ void AlarmServer::initialize()
 {
 	//read autosave file and put events in timerEventList
 
-	QString savefilename = Global::applicationFileName( "AlarmServer", "saveFile" );
+	/* np1501 vendor: the file-local settingsFileName() helper ($HOME/Settings/
+	   root — see its comment above), NOT the exported
+	   Global::applicationFileName ($HOME/Applications/). */
+	QString savefilename = settingsFileName( "AlarmServer", "saveFile" );
 
 	QFile savefile(savefilename);
 	if ( savefile.open(IO_ReadOnly) ) {

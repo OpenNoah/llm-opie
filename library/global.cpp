@@ -512,18 +512,27 @@ void Global::setInputMethods(ushort m)
 /*
   noahmobile NP1000 desktop-background extensions (vendor).
 
-  getDesktopMode()/getDesktopBackgroupMode() are byte-identical in the
-  vendor build: both read Appearance/DesktopTheme from the "qpe" user
-  config (default -1).
+  getDesktopMode()/getDesktopBackgroupMode() read the same
+  Appearance/DesktopTheme key (default -1) and are both 476 B, but they are
+  NOT byte-identical in the vendor build: getDesktopMode binds the NON-const
+  readNumEntry while getDesktopBackgroupMode binds the CONST overload (only
+  the GOT-slot immediate differs).
 
   The background pixmap lives in [DeskTopBackground] of the same config:
   NoBackGroundImage (bool) + ImagePath (string). setDesktopBackgroupPixmap()
   always saves to qpeDir()+"pics/np1000/defaultbackgroundpixmap.jpg" (jpg
   format = ""), records that path, and clears the no-background flag; a
   null/zero-width pixmap instead sets NoBackGroundImage=TRUE and returns 1.
-  Note: the vendor build binds the CONST readBoolEntry/readEntryDirect
-  overloads here (ours bind non-const — same call shape, same behavior
-  for reads).
+  Overload note (same class as the setFileTypeToApp fix): the vendor binds
+  the CONST readNumEntry/readBoolEntry/readEntryDirect overloads in
+  getDesktopBackgroupMode/getDesktopBackgroupPixmap — the const forms carry
+  the `= -1` / `= FALSE` / `= QString::null` defaults while the non-const
+  "For compatibility" forms do not, so the 1-arg calls below bind const
+  (thin wrappers delegating to the non-const, config.cpp:1029-1032 —
+  behavior identical). getDesktopMode keeps the explicit 2-arg form: the
+  vendor's getDesktopMode binds the NON-const readNumEntry (the two
+  functions are NOT symmetric, though both are 476 B and differ only in the
+  GOT-slot immediate).
 */
 int Global::getDesktopMode()
 {
@@ -536,14 +545,20 @@ int Global::getDesktopBackgroupMode()
 {
     Config cfg("qpe", Config::User);
     cfg.setGroup("Appearance");
-    return cfg.readNumEntry("DesktopTheme", -1);
+    /* np1501 vendor: 1-arg form — binds the CONST readNumEntry overload
+       (vendor @0x3f4c8 calls _ZNK6Config12readNumEntryERK7QStringi; the
+       default -1 is the same value the explicit arg passed). */
+    return cfg.readNumEntry("DesktopTheme");
 }
 
 QPixmap Global::getDesktopBackgroupPixmap()
 {
     Config cfg("qpe", Config::User);
     cfg.setGroup("DeskTopBackground");
-    if (cfg.readBoolEntry("NoBackGroundImage", FALSE))
+    /* np1501 vendor: 1-arg form — binds the CONST readBoolEntry overload
+       (vendor @0x3f6a4 calls _ZNK6Config13readBoolEntryERK7QStringb; the
+       default FALSE is the same value the explicit arg passed). */
+    if (cfg.readBoolEntry("NoBackGroundImage"))
         return QPixmap(0);
     QString path = cfg.readEntryDirect("ImagePath");
     return QPixmap(path);
