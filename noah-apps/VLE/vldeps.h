@@ -169,8 +169,53 @@ public:
 };
 
 /* Exported error-message table (vendor dynsym OBJECT, size 20 = 4 ptrs
- * + NULL terminator; strings at 0x5cdb94/0x5cf610/0x5cfb94/0x5cdc9c). */
-extern const char *const VLPKG_ERROR_MSG[];
+ * + NULL terminator; strings at 0x5cdb94/0x5cf610/0x5cfb94/0x5cdc9c).
+ * Vendor places it in .data (0x6444a0 — writable pointer array, NOT
+ * .rodata): declared non-const-array to match the section. */
+extern const char *VLPKG_ERROR_MSG[];
+
+/* ------------------------------------------------------------------ */
+/* g_nodeTagList / loadDefaultTag / VLTagItem / DEFAULT_TAG — round 4g.
+ *
+ * g_nodeTagList — vendor .bss 0x647e70, size 32 = **QGList** exactly
+ * (vptr@0, del_item@4, firstNode@8, lastNode@12, curNode@16,
+ * curIndex@20, numNodes@24, iterators@28). parseTagConfig's entry
+ * `sb 1,4(v1)` = the inlined **setAutoDelete(TRUE)** (QCollection's
+ * del_item bool — qcollection.h), then clear() via the unresolved
+ * zero-slot (quirk #2 — we call the real clear); its @0x4d354c check
+ * `lw 24(a0); bnez` = the inlined **count() == 0** → loadDefaultTag.
+ *
+ * VLTagItem — the 16-byte heap item the list holds (NOT VLNodeItem:
+ * loadDefaultTag inlines FOUR QString null-inits at +0/+4/+8/+12 —
+ * no QDomNode ctor). Consumer rounds name the fields; the defaults:
+ *   +0 code, +4 name, +8/+12 = tr("true") flags.
+ *
+ * loadDefaultTag @0x4d2254 (1432 B, GLOBAL): clear → per DEFAULT_TAG
+ * entry: new(16) item, f0 = QObject::tr(code), f4 = QObject::tr(name),
+ * f8 = f12 = QObject::tr("true"), QGList::append(void*). The tr
+ * context is QObject itself (not a class tr).
+ *
+ * DEFAULT_TAG — vendor .data 0x6444b4 (right after VLPKG_ERROR_MSG),
+ * size 48 = 12 pointers = 6 {code, name} pairs (实验默认标签): */
+#include <qglist.h>
+#include <qlist.h>
+struct VLTagItem            /* working name — consumer rounds finalize */
+{
+    QString code;           /* +0  tr(DEFAULT_TAG[2i])   — "symd"… */
+    QString name;           /* +4  tr(DEFAULT_TAG[2i+1]) — 实验目的… */
+    QString f8;             /* +8  tr("true") */
+    QString f12;            /* +12 tr("true") */
+};
+/* QList<VLTagItem> (32 B — QList adds nothing to QGList): its PUBLIC
+ * inline wrappers explain the vendor's call sites — clear() →
+ * QGList::clear (UND import 193; the vendor linker anomalously routed
+ * it through the zero GOT slot — quirk #2; we call the real one),
+ * append(const T*) → QGList::append(void*) (the vendor's stub call),
+ * count() inlined from numNodes@+24, setAutoDelete public (QCollection)
+ * — parseTagConfig's `sb 1,4` entry store. */
+extern QList<VLTagItem> g_nodeTagList;   /* 0x647e70 (.bss, 32 B) */
+extern const char *DEFAULT_TAG[];        /* 0x6444b4 (.data, 48 B) */
+void loadDefaultTag();                   /* 0x4d2254 (1432 B) */
 
 /* ---- VLFileBrowser @0x44ffxx — the package file browser dialog
  * (NK2Dialog descendant; procDirectLoadFile creates it with

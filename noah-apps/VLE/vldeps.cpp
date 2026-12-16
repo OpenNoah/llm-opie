@@ -13,9 +13,10 @@
 #include <stdlib.h>     /* system() */
 #include <string.h>     /* memset */
 
-/* VLPKG_ERROR_MSG — the vendor's exported table (0x6444a0, size 20):
- * {正常, 数据包文件不存在, 数据包格式错误, 未知错误} (GBK). */
-const char *const VLPKG_ERROR_MSG[] = {
+/* VLPKG_ERROR_MSG — the vendor's exported table (0x6444a0 .data, size
+ * 20): {正常, 数据包文件不存在, 数据包格式错误, 未知错误} (GBK).
+ * Non-const array → .data like the vendor's. */
+const char *VLPKG_ERROR_MSG[] = {
     "\xd5\xfd\xb3\xa3",                                            /* 正常 */
     "\xca\xfd\xbe\xdd\xb0\xfc\xce\xc4\xbc\xfe\xb2\xbb\xb4\xe6\xd4\xda", /* 数据包文件不存在 */
     "\xca\xfd\xbe\xdd\xb0\xfc\xb8\xf1\xca\xbd\xb4\xed\xce\xf3",    /* 数据包格式错误 */
@@ -505,3 +506,40 @@ VLEMainWindow::VLEMainWindow(QWidget* parent, const char* name)
     : NK2Dialog(parent, name) { }
 VLEMainWindow::VLEMainWindow(const char*, QWidget* parent, const char* name)
     : NK2Dialog(parent, name) { }
+/* ------------------------------------------------------------------ */
+/* g_nodeTagList / DEFAULT_TAG / loadDefaultTag — round 4g.
+ * See vldeps.h for the layout decode (QGList 32 B, setAutoDelete
+ * inline, count()==0 → default tags). loadDefaultTag @0x4d2254:
+ * clear (vendor: via the unresolved zero-slot quirk #2 — we call the
+ * real clear) → 6 iterations over DEFAULT_TAG: new(16) item (the
+ * vendor inlines the four QString default ctors — nullData ref ×4),
+ * f0 = QObject::tr(code), f4 = QObject::tr(name), f8 = f12 =
+ * QObject::tr("true"), QGList::append(void*) (&g_nodeTagList, item).
+ * The 实验默认标签: 实验目的/实验器材/实验步骤/相关知识/同步练习/
+ * 答疑解惑 with the pinyin-style codes symd/syqc/syzb... (exact
+ * strings below — GBK byte-exact from 0x5cfba4-0x5cfc10). */
+/* ------------------------------------------------------------------ */
+
+QList<VLTagItem> g_nodeTagList;   /* 0x647e70 .bss 32 B */
+
+const char *DEFAULT_TAG[] = {   /* 0x6444b4 .data 48 B — 6 {code,name} */
+    "symd", "\xca\xb5\xd1\xe9\xc4\xbf\xb5\xc4",             /* 实验目的 */
+    "syqc", "\xca\xb5\xd1\xe9\xc6\xf7\xb2\xc4",             /* 实验器材 */
+    "sybz", "\xca\xb5\xd1\xe9\xb2\xbd\xd6\xe8",             /* 实验步骤 */
+    "xgzs", "\xcf\xe0\xb9\xd8\xd6\xaa\xca\xb6",             /* 相关知识 */
+    "tblx", "\xcd\xac\xb2\xbd\xc1\xb7\xcf\xb0",             /* 同步练习 */
+    "dyjh", "\xb4\xf0\xd2\xc9\xbd\xe2\xbb\xf3"              /* 答疑解惑 */
+};
+
+void loadDefaultTag()
+{
+    g_nodeTagList.clear();
+    for (int i = 0; i < 12; i += 2) {
+        VLTagItem *it = new VLTagItem;
+        it->code = QObject::tr(DEFAULT_TAG[i]);
+        it->name = QObject::tr(DEFAULT_TAG[i + 1]);
+        it->f8   = QObject::tr("true");
+        it->f12  = QObject::tr("true");
+        g_nodeTagList.append(it);
+    }
+}
