@@ -466,6 +466,10 @@ public:
          *                           Config::write)
          *   system("sync");         (@0x446930 — "sync" @0x5ccd90 —
          *                           flush the FS on the device) */
+    void removeGroup(const QString& name);
+        /* @0x446140 (112 B) — INSTRUCTION-LEVEL (8z): the empty-name
+         * tail → Config::removeGroup(); else the 1-arg + changed =
+         * TRUE (the PROTECTED Config member). */
     void initGroup();
         /* @0x446b20 (1716 B) — PARTIAL (8y): the load's post-read
          * group-cursor setup — the DefaultGroup fallback + setGroup;

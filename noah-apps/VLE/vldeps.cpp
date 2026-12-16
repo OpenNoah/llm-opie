@@ -501,6 +501,34 @@ NK2Config::~NK2Config() { }
  * setGroup(<the string at the node+20>) (@0x446d24). The cluster +
  * the node+20 string source PENDING the focused retrace — the stub
  * keeps the cursor default (the gate never writes config). */
+/* NK2Config::removeGroup @0x446140 (112 B) — INSTRUCTION-LEVEL
+ * (round 8z):
+ *   if (name.len() == 0)                (@0x446164 — [d+12] = len;
+ *                                        the bnez @0x446170)
+ *       tail Config::removeGroup();     (@0x446180 jr — the [0x645A8C]
+ *                                        stub = the 0-arg libqpe
+ *                                        version — opie config.h's
+ *                                        QTOPIA_MERGED_METHOD(void
+ *                                        removeGroup()))
+ *   else {
+ *       Config::removeGroup(name);      (@0x44618c — the [0x644C04]
+ *                                        stub = the 1-arg libqpe
+ *                                        version)
+ *       changed = TRUE;                 (@0x44619c sb — Config::changed
+ *                                        @+20 — the PROTECTED member;
+ *                                        the 0-arg tail path does NOT
+ *                                        set it)
+ *   } */
+void NK2Config::removeGroup(const QString& name)
+{
+    if (name.isEmpty())
+        Config::removeGroup();
+    else {
+        Config::removeGroup(name);
+        changed = TRUE;
+    }
+}
+
 void NK2Config::initGroup()
 {
 }
