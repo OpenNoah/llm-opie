@@ -283,13 +283,48 @@ QString CRichText::parseWord(const QString&, int&, bool, bool)
     return QString::null;
 }
 
-void CRichText::doLayout(QPainter*, int)
+CRichTextFormatter::CRichTextFormatter(CRichText&)
 {
-    /* vendor @0x500598 (256 B) — the layout driver: heightForWidth
-     * calls it (NULL, width) and reads the HEIGHT from rt+100 after
-     * (the +100 field = doLayout's output — the m_height100 field).
-     * The formatter/flow machinery — STUB (the cluster round).
-     * APPROXIMATE. */
+    /* vendor @0x4efd24 (132 B) — SKELETON stub (the formatter round). */
+}
+
+void CRichTextFormatter::initParagraph(QPainter*, CTextParagraph*)
+{
+    /* vendor @0x4fb218 (76 B) — SKELETON stub. */
+}
+
+void CRichTextFormatter::updateLayout(QPainter*, int)
+{
+    /* vendor — SKELETON stub. The doLayout (p, -1) driver target —
+     * the +100 height write happens in here or initParagraph —
+     * PENDING the formatter round. */
+}
+
+void CRichText::doLayout(QPainter* p, int width)
+{
+    /* vendor @0x500598 (256 B) — FULLY DECODED (round 8bl),
+     * call-flow-level (the formatter = the documented stubs):
+     *   CRichTextFormatter fmt — the STACK local @sp+24, ctor
+     *   (CRichText&) (@0x5005c4-0x5005d8 — a0 = the local, a1 = this);
+     *   invalidateLayout() (@0x5005e8 — CTextParagraph::invalidate
+     *   Layout(this));
+     *   flow()->initialize(width) (@0x500600-0x500624 — flow() =
+     *   [this+120]; initialize(flow, width) — a1 = s2 = the width
+     *   via the delay slot);
+     *   fmt.initParagraph(p, this) (@0x500634 — a2 = s0 = this via
+     *   the delay slot @0x500640);
+     *   fmt.updateLayout(p, **-1**) (@0x500650 — a1 = s3 = the
+     *   painter, a2 = -1 via the `li a2,-1` delay slot @0x50065c —
+     *   NOT the width!);
+     *   void return (no v0 setup — the epilogue @0x500660-0x500678).
+     * The +100 height write (heightForWidth's return field) happens
+     * inside the formatter's updateLayout/initParagraph — PENDING the
+     * formatter round. */
+    CRichTextFormatter fmt(*this);
+    invalidateLayout();
+    m_flow120->initialize(width);
+    fmt.initParagraph(p, this);
+    fmt.updateLayout(p, -1);
 }
 
 bool CRichText::eat(const QString& source, int& pos, QChar c)

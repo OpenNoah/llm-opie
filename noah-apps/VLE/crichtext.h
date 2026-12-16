@@ -69,6 +69,7 @@
 class QMimeSourceFactory;
 class QStyleSheet;
 class QPainter;
+class CRichText;
 
 /* The char format — skeleton (full class = cluster round: the
  * (QFont,QColor) ctor 732 B, the copy ctor 520 B, the dtor 712 B,
@@ -238,6 +239,28 @@ public:
                                         * @0x514e00) */
 };                                   /* sizeof == 156 == the vendor's new(156) */
 
+/* The formatter — SKELETON (full class = the formatter round: ctor
+ * (CRichText&) @0x4efd24 (132 B), makeLineLayout @0x4ff8f4 (2912 B),
+ * gotoNextItem @0x4ff518 (988 B), drawLabel @0x50c020 (2332 B),
+ * rightOneItem @0x500ad4 (336 B), lazyRightOneItem @0x4fb13c (220 B),
+ * initParagraph @0x4fb218 (76 B), update @0x5015f0 (256 B), pastEnd
+ * @0x4efdd4 (28 B), updateLayout(QPainter*, int) — the doResize/doLayout
+ * driver). doLayout @0x500598 constructs it as a STACK local @sp+24
+ * and drives it. */
+class CRichTextFormatter
+{
+public:
+    CRichTextFormatter(CRichText& rt);
+        /* vendor @0x4efd24 (132 B) — SKELETON stub. */
+    void initParagraph(QPainter* p, CTextParagraph* par);
+        /* vendor @0x4fb218 (76 B) — SKELETON stub. */
+    void updateLayout(QPainter* p, int width);
+        /* vendor — SKELETON stub. doLayout calls it (p, **-1** — the
+         * `li a2,-1` delay slot @0x50065c) — the +100 height write
+         * happens in here or initParagraph (the heightForWidth return
+         * field) — PENDING the formatter round. */
+};
+
 /* The rich text — the parser + the document root (a CTextParagraph).
  * Full class = the cluster rounds. */
 class CRichText : public CTextParagraph
@@ -313,10 +336,10 @@ public:
 
     void doLayout(QPainter* p, int width);
         /* vendor @0x500598 (256 B) — CRichText::doLayout(QPainter*,
-         * int) — the layout driver; heightForWidth calls it (NULL,
-         * width) @0x4e5a6c and reads the HEIGHT from rt+100 after —
-         * the +100 field is doLayout's output. STUB (the cluster
-         * round — the formatter machinery). */
+         * int) — FULLY DECODED (round 8bl), call-flow-level: the
+         * formatter local + invalidateLayout + flow()->initialize
+         * (width) + fmt.initParagraph(p, this) + fmt.updateLayout
+         * (p, **-1**) — the formatter = stubs. */
 
     /* ---- the parser primitives (round 8bg — FULLY DECODED) ---- */
     bool eat(const QString& source, int& pos, QChar c);
