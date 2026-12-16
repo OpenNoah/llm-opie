@@ -76,7 +76,8 @@ public:
     VLPkgBrowser(QWidget* parent, const char* name = 0);
     ~VLPkgBrowser();
               /* vendor D0 @0x4cbb44 (240 B) / D1 @0x4cbc34 (216 B) —
-               * skeletons; the member cleanup lists come with 8b. */
+               * INSTRUCTION-LEVEL (8j): losetuploop() + the member/
+               * base dtor chain. */
 
 public slots:
     void showFileBrowser();
@@ -88,7 +89,9 @@ public slots:
                * singleShot(50, this, "1procLoadPkg()") (the empty-view
                * auto-populate) targets it. */
     void procTitleButtonClicked();
-              /* @0x4cba98 (172 B) — fragments (header). */
+              /* @0x4cba98 (172 B) — INSTRUCTION-LEVEL (8j): the 刷新
+               * button tails procSearchPkg via the {func,X} pair
+               * @0x63CA88 = {procSearchPkg, 0}. */
     void procIconViewItemClicked(QIconViewItem*);
               /* @0x4cf2cc (3216 B) — INSTRUCTION-LEVEL (8i). */
     void addOnePackage(const QString&);
@@ -110,7 +113,7 @@ protected:
 private:
     void initUI();         /* @0x4cd480 (696 B) — skeleton, 8b */
     void initIconView();   /* @0x4cc34c (916 B) — INSTRUCTION-LEVEL (8f) */
-    void initTitleWidgets();/* @0x4cccfc (1924 B) — skeleton, 8b */
+    void initTitleWidgets();/* @0x4cccfc (1924 B) — INSTRUCTION-LEVEL (8j) */
     int  addPackageToView(const QString&);
                            /* @0x4cbee8 (368 B) — INSTRUCTION-LEVEL
                             * (8e): 1 = added, 0 = invalid pkg. */

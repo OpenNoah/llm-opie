@@ -18,6 +18,7 @@
 #include <qregexp.h>      /* QRegExp — procIconViewItemClicked */
 #include "nk2searchfiledialog.h" /* round 8h: the search dialog */
 #include "vlfilebrowser.h" /* round 8i: the package's file browser */
+#include "nk2skinbutton.h" /* round 8j: the 刷新 title button */
 
 void losetuploop();   /* vlfile.cpp @0x4c26b8 — detach loop devices 0..7 */
 extern QString gs_PackageExt; /* vlfile.cpp @0x647e34 = ".dtb" */
@@ -34,6 +35,7 @@ extern QString gs_PackageExt; /* vlfile.cpp @0x647e34 = ".dtb" */
 #define GBK_MEMCARD    "\xb4\xe6\xb4\xa2\xbf\xa8:"                     /* 存储卡:   @0x5cce00 */
 #define GBK_QUOTE_L    "\xa1\xb0"                                     /* “       @0x5cf980 */
 #define GBK_QUOTE_RNF  "\xa1\xb1\xce\xc4\xbc\xfe\xb2\xbb\xb4\xe6\xd4\xda" /* ”文件不存在 @0x5cf984 */
+#define GBK_REFRESH   "\xcb\xa2\xd0\xc2"                        /* 刷新 @0x5cf8b4 */
 
 /* the vendor's trace macro (procSearchPkg @line 180; the same scheme
  * as vlmainwnd.cpp's VL_TRACE) */
@@ -69,8 +71,34 @@ VLPkgBrowser::VLPkgBrowser(QWidget* parent, const char* name)
  * the member cleanup lists (the nested dialog, the icon-view items,
  * the title widgets) come with 8b. m_config/m_nested are
  * compiler-managed here. */
+/* D0 @0x4cbb44 (240 B) / D1 @0x4cbc34 (216 B) — INSTRUCTION-LEVEL
+ * (round 8j); both = the same sequence minus the delete tail:
+ *   [this] = _ZTV+8; [this+36] = _ZTV+452;   (@0x4cbb68-0x4cbb7c —
+ *                                             the MI vtable-reset
+ *                                             pattern — compiler
+ *                                             machinery for the
+ *                                             conforming form, not
+ *                                             reproduced)
+ *   losetuploop();                            (@0x4cbb88/0x4cbc78 —
+ *                                             THE DESTRUCTOR DETACHES
+ *                                             THE LOOP DEVICES — the
+ *                                             [0x647434] slot; the
+ *                                             [this+168] = _ZTV+496
+ *                                             store is the call's
+ *                                             delay slot)
+ *   ~NK2Config(&m_config);                    (@0x4cbba0/0x4cbc90 —
+ *                                             C++ member dtor)
+ *   ~NK2Dialog(this);                         (@0x4cbbb8/0x4cbcb0 —
+ *                                             C++ base dtor)
+ *   D0 tail: operator delete(this)            (@0x4cbbd8 jr — the
+ *                                             [0x6446E0]... the
+ *                                             -32160 stub)
+ * m_iconView (+240) is a child widget — Qt's parent-child cleanup;
+ * m_nested (+272) is NOT deleted here (showFileBrowser's cleanup owns
+ * it — a live nested dialog at destruction leaks, vendor behavior). */
 VLPkgBrowser::~VLPkgBrowser()
 {
+    losetuploop();
 }
 
 /* showFileBrowser @0x4cb9d8 (192 B) — INSTRUCTION-LEVEL (round 8a
@@ -124,10 +152,39 @@ void VLPkgBrowser::showFileBrowser()
  *   @0x63CBB8 (the VLFileBrowser pattern — X = 0 → direct tail; the
  *   pair's func pending initTitleWidgets, 8b).
  * PENDING body. */
+/* procTitleButtonClicked @0x4cba98 (172 B) — INSTRUCTION-LEVEL
+ * (round 8j):
+ *   qDebug("%s", "procTitleButtonClicked")    (@0x4cbac8 — "%s"
+ *                                              @0x5cff5c + the string
+ *                                              @0x5cf9cc)
+ *   if (m_titleClicked == m_ownButton)        (@0x4cbad4-0x4cbae4 —
+ *                                              [this+32] vs [this+236])
+ *       tail procSearchPkg();                 (via the {func,X} pair
+ *                                              dispatcher: a1 =
+ *                                              [0x6446FC] = 0x640000
+ *                                              (the -32740(gp) slot —
+ *                                              the round-5a page
+ *                                              anchor, NOT 0x440000);
+ *                                              a0 = 0x640000-13688 =
+ *                                              0x63CA88 = {0x4CC6E0 =
+ *                                              VLPkgBrowser::
+ *                                              procSearchPkg, X = 0};
+ *                                              X&1 == 0 → the vendor's
+ *                                              generic tail = proc-
+ *                                              SearchPkg — the 刷新
+ *                                              (refresh) button WIPES
+ *                                              the config + enters
+ *                                              search mode. The
+ *                                              m_titleClicked setter
+ *                                              still pending with the
+ *                                              NK2Dialog title-button
+ *                                              mechanism round.)
+ *   else: plain return. */
 void VLPkgBrowser::procTitleButtonClicked()
 {
     qDebug("%s", "procTitleButtonClicked");
-    /* the m_titleClicked == m_ownButton dispatcher — PENDING (8b) */
+    if (m_titleClicked == (QWidget*)m_ownButton)
+        procSearchPkg();
 }
 
 /* initUI @0x4cd480 (696 B) — CALL-FLOW-LEVEL (round 8b), decoded:
@@ -275,8 +332,60 @@ void VLPkgBrowser::initIconView()
             this, "1procIconViewItemClicked(QIconViewItem *)");
 }
 
+/* initTitleWidgets @0x4cccfc (1924 B) — INSTRUCTION-LEVEL (round
+ * 8j): the 刷新 (refresh) title button:
+ *   base = "fresh"                            (@0x4ccd7c operator=
+ *                                              from the "fresh"
+ *                                              literal @0x5cf8ac —
+ *                                              the vendor's opening
+ *                                              shared-null refcount
+ *                                              dance @0x4ccd38-0x4ccd70
+ *                                              = the three null
+ *                                              QString temps; the
+ *                                              [data+12] len check
+ *                                              @0x4ccdc4 guards the
+ *                                              suffix builds — dead
+ *                                              for the literal)
+ *   m_ownButton = new NK2SkinButton(256 B)    (@0x4ccf30 — the
+ *                                              [0x6458DC] stub =
+ *                                              NK2SkinButton::C1;
+ *                                              a1 = customBar()
+ *                                              (@0x4cceb8 — the
+ *                                              [0x646EE4] slot =
+ *                                              0x439e88); the pixmaps
+ *                                              via vleLoadPixmap
+ *                                              (@0x64611C): "fresh"
+ *                                              → a2, "fresh"+ "_clk"
+ *                                              (@0x5ccf34, the
+ *                                              operator+ @0x4cce00) →
+ *                                              a3, "fresh"+ "_gry"
+ *                                              (@0x5ccf40, @0x4cce78)
+ *                                              → [16]; caption =
+ *                                              tr("刷新") @0x5cf8b4
+ *                                              → [20]; [24] = 0, [28]
+ *                                              = 0 = the ctor's
+ *                                              defaulted b/name
+ *                                              materialized (the 7-param
+ *                                              form — nk2skinbutton.h)
+ *   [this+236] = button                       (@0x4ccf7c — m_ownButton)
+ *   ~QPixmap ×3 + ~QString temps              (@0x4ccfb4-0x4ccfec)
+ *   connect(m_ownButton, SIGNAL(clicked()),   (@0x4cd010 — "2clicked()"
+ *           this, SLOT(procTitleButtonClicked()))
+ *                                              @0x5cb764 + "1procTitle-
+ *                                              ButtonClicked()" @0x5cecc0)
+ * The runtime name concatenation (base + "_clk"/"_gry") is behavior-
+ * identical to the literals "fresh_clk"/"fresh_gry"; reproduced as
+ * concatenation (the vendor's source shape). */
 void VLPkgBrowser::initTitleWidgets()
 {
+    QString base("fresh");
+    m_ownButton = new NK2SkinButton(customBar(),
+                                    vleLoadPixmap(base),
+                                    vleLoadPixmap(base + QString("_clk")),
+                                    vleLoadPixmap(base + QString("_gry")),
+                                    tr(GBK_REFRESH));
+    connect(m_ownButton, SIGNAL(clicked()),
+            this, SLOT(procTitleButtonClicked()));
 }
 
 /* addPackageToView @0x4cbee8 (368 B) — INSTRUCTION-LEVEL (round 8e):
