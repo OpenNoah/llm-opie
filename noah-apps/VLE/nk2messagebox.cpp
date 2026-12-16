@@ -637,9 +637,20 @@ QPixmap nk2LoadPixmap(const QString& name)
 }
 
 /* adjustSize @0x43e7b8 (1084 B) — PENDING [skeleton, virtual
- * override]. The vendor body sizes the box from its content; C1 pins
- * the result with setFixedSize(205, 79) right after, so the skeleton
- * is behaviourally absorbed there. */
+ * override]. Structure decoded (round 5f): a text-metric + style-
+ * metric size calculator — the text label's measurement
+ * (@0x43e818-0x43e850: [box+168] + its +76/+8/+4 size fields),
+ * QStyle::buttonDefaultIndicatorWidth() (@0x43e888), a style-number
+ * check (v1 == 4 → s5 = 7, @0x43e8d8-0x43e8e4), the container's
+ * contribution (@0x43e8ec), width arithmetic s3 = s0*3 + s3 + s2
+ * (@0x43e8fc-0x43e908), then TWO QDialog::resize(QSize) calls
+ * (@0x43e9e0/0x43ea94) and QApplication::sendPostedEvents(0, ...)
+ * (@0x43eaac — flush). BEHAVIOURALLY ABSORBED: C1 pins the result
+ * with setFixedSize(205, 79) immediately after adjustSize() — the
+ * box is always fixed-size, so the skeleton cannot change any
+ * observable outcome. resizeEvent @0x43ed54 (804 B) is the same
+ * machinery for live resizes — likewise pending (the box never
+ * resizes: setFixedSize). */
 void NK2MessageBox::adjustSize()
 {
 }
