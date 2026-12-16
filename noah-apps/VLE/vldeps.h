@@ -290,14 +290,28 @@ public:
  *    vendor's per-class tr symbols (NK2MessageBox::tr, VLMainWnd::tr —
  *    92 B each) take the destination buffer in a0.
  *  - information @0x441270 (108 B) / warning @0x441204 (108 B): twins —
- *    both tail into the LOCAL common impl **@0x440DF4** (right after
- *    C1; the call = [0x644704]=0x440000 + addiu 0xDF4 — page-anchor
- *    + offset scheme) with a1 = TYPE CODE (information=1, warning=2)
- *    and the params shuffled (parent, type, Q1, Q2, Q3, Q4, i1, i2,
- *    X) — X read from one slot past warning's/information's parameter
- *    area (vendor sloppiness — the callee ignores it, evidently).
- *    The common impl builds + shows the box (QStringData len@+12
- *    checks; the NK2MessageBox round decodes it).
+ *    both tail into the LOCAL common impl **@0x440DF4** (1040 B; right
+ *    after C1; the call = [0x644704]=0x440000 + addiu 0xDF4 —
+ *    page-anchor + offset scheme) with a1 = TYPE CODE (information=1,
+ *    warning=2) and the params shuffled (parent, type, Q1, Q2, Q3, Q4,
+ *    i1, i2, X). The common impl, decoded so far:
+ *      - Q3.len / Q4.len (data len@+12) → a 3-entry flag array
+ *        {(Q3.len>0), (Q4.len>0)*2, 0} @sp+60 + a 3-iteration
+ *        selection loop comparing the flags against i2 and X (branches
+ *        @0x4410c4/0x4410d8) — the button-slot selection;
+ *      - i1 is a **QString\* type-punned through the mangled int slot**:
+ *        the common impl derefs it ([[i1]+12] = len — non-empty →
+ *        0x441098 alternate layout). Real call sites (e.g.
+ *        VLNoteEdit::saveData @0x46aaf0) pass the [0x6451bc] shared-
+ *        null value and place -1 in the EXTRA stack slot, which
+ *        warning/information read as their 9th (X) arg;
+ *      - qt_check_pointer(bool, "../nk2public/src/nk2messagebox.cpp",
+ *        LINE) — the vendor source path (@0x5cb5f8) + the assert;
+ *      - "OK" @0x5cb7a0 + "information" @0x5cb794 (the objectName);
+ *      - **new(188)** NK2MessageBox @0x440ecc → ... → **QDialog::exec**
+ *        (@0x441034 — modal) → delete @0x441170.
+ *    The class round decodes the rest (C1's 704 B, init's 3556 B,
+ *    standardIcon's 1520 B, the button layout).
  *  - query @0x4412dc (388 B) — the third static (message-shaped).
  * Call sites: procRecentClicked/procDirectLoadFile pass
  * ("", tr(text), QString::null, 0, 0) to message; procFlashHelpClick
