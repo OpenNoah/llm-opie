@@ -8,7 +8,8 @@
 #include "nk2searchfiledialog.moc"
 #include <qtimer.h>       /* QTimer::singleShot — showEvent (round 8aq) */
 #include <qapplication.h> /* QApplication::processEvents — updateInfo */
-#include <qlabel.h>       /* QLabel — the +172 info label */
+#include <qlabel.h>       /* QLabel — the +168/+172 labels (round 8at) */
+#include <qlayout.h>      /* QVBoxLayout — the +176 layout holder (8at) */
 #include <qevent.h>       /* QShowEvent/QCloseEvent/QKeyEvent/QTimerEvent */
 #include <stdio.h>        /* puts — the vendor debug print in stop() */
 #include <stdlib.h>       /* system — searchDir's shell-out (round 8as) */
@@ -16,17 +17,115 @@
 #include <qdir.h>         /* QDir — searchDir's absPath leg (round 8as) */
 #include <qregexp.h>      /* QRegExp — searchDir's newline strip */
 #include <qtextcodec.h>   /* QTextCodec — the GBK/locale decode legs */
+#include <qpalette.h>     /* QPalette — initUI's white-Foreground (8at) */
+#include <qpainter.h>     /* QPixmap/QRect — initUI's bg pixmap + geometry */
+#include <qpe/qpeapplication.h> /* QPEApplication::setInputMethodHint (8at) */
+
+extern QPixmap nk2LoadPixmap(const QString&); /* the vendor image loader */
 
 NK2SearchFileDialog::NK2SearchFileDialog(QWidget* parent, const char* name)
     : QDialog(parent, name, TRUE, 0x10)
 {
-    /* vendor C1 @0x450170: the QDialog(parent, name, TRUE, 0x10) base
-     * via the [0x644EC0] stub (verified) + the 1548-B UI build
-     * PENDING. */
+    /* vendor C1 @0x450170 (1548 B) — round 8at: the QDialog(parent,
+     * name, TRUE, 0x10) base via the [0x644EC0] stub
+     * (_ZN7QDialogC2EP7QWidgetPKcbj — a3 = 1 modal, [sp+16] = 16
+     * WFlags) @0x4501ac; then the vptr = _ZTV19NK2SearchFileDialog+8
+     * + the SECONDARY vptr = +432 @0x4501e8 (the MI pattern — the
+     * conforming single inheritance here, documented not reproduced);
+     * then the field init: m_info180 = QString::null (the vendor
+     * ALIASES the shared_null cell @0x4501fc), m_shown184 = ""
+     * (@0x450210), m_list188 = the empty QValueList (the two new(12)
+     * node churn @0x450220-0x450314), m_ext192 = the shared_null cell
+     * aliased (@0x4502a4 — a vendor quirk; the default-null QString
+     * here is behaviourally identical); m_timer196/m_timer200/
+     * m_state204 = 0 (@0x450318-0x450320); then initUI() @0x450324.
+     * The QString/QValueList members auto-init in C++ (the vendor's
+     * explicit null/empty construction + the shared_null aliasing are
+     * behaviourally identical to the defaults). */
+    m_timer196 = 0;
+    m_timer200 = 0;
+    m_state204 = 0;
+    initUI();
+}
+
+void NK2SearchFileDialog::initUI()
+{
+    /* vendor @0x44ddf0 (1400 B) — round 8at FULLY DECODED. The
+     * dialog UI build:
+     *   1. the palette: QPalette pal = palette() (the copy-ctor
+     *      @0x44de1c) + pal.setColor(Foreground, Qt::white)
+     *      (@0x44de40 — the [0x644f10] probe = &Qt::white, libqte
+     *      .data 0x5262e8; role 0 = Foreground — the white text on
+     *      the dark popup bg) + setPalette(pal) (vtable[22]
+     *      @0x44de58);
+     *   2. setCaption(tr("Search")) (vtable[30] @0x44de98 — the tr()
+     *      = QApplication::translate("NK2SearchFileDialog", ...));
+     *   3. setGeometry(QRect) (vtable[50] @0x44def8 — the vendor's
+     *      GLOBAL QRect @0x647a74, probed (57,67,261,145) = a 204x78
+     *      dialog; the .bss init source not found statically — the
+     *      probed values are used, documented);
+     *   4. setBackgroundPixmap(nk2LoadPixmap("bg_popup_large"))
+     *      (vtable[21] @0x44df8c — the pixmap @0x5cb784);
+     *   5. the label +168 = QLabel(tr("搜索..."), this, 0) (the
+     *      new(228) @0x44dfb8); setBackgroundOrigin(ParentOrigin=1)
+     *      + setBackgroundPixmap(same pixmap) + setFixedWidth(185);
+     *   6. the label +172 = QLabel(this, 0) (the new(228) @0x44e088;
+     *      NO text); the same bg-origin/pixmap/fixedWidth(185);
+     *   7. the layout +176 = QVBoxLayout(this, 10, 8) (the new(88)
+     *      @0x44e114) + addWidget(+168) + addWidget(+172);
+     *   8. QPEApplication::setInputMethodHint(this, AlwaysOff=1)
+     *      (@0x44e18c — the search dialog is display-only).
+     * The vendor's vtable[21/22/30/50] calls are the direct C++
+     * methods here (the same virtual dispatch). */
+    static const QRect s_geometry(57, 67, 261, 145); /* the vendor
+        * global @0x647a74 — the probed values (see the header note) */
+    QPalette pal = palette();
+    pal.setColor(QColorGroup::Foreground, Qt::white);
+    setPalette(pal);
+    setCaption(tr("Search"));
+    setGeometry(s_geometry);
+    QPixmap bg = nk2LoadPixmap(QString("bg_popup_large"));
+    setBackgroundPixmap(bg);
+    QLabel* lab1 = new QLabel(tr("搜索..."), this, 0);
+    m_label168 = lab1;
+    lab1->setBackgroundOrigin(QWidget::ParentOrigin);
+    lab1->setBackgroundPixmap(bg);
+    lab1->setFixedWidth(185);
+    QLabel* lab2 = new QLabel(this, 0);
+    m_label172 = lab2;
+    lab2->setBackgroundOrigin(QWidget::ParentOrigin);
+    lab2->setBackgroundPixmap(bg);
+    lab2->setFixedWidth(185);
+    QVBoxLayout* layout = new QVBoxLayout(this, 10, 8);
+    m_layout176 = layout;
+    layout->addWidget(lab1);
+    layout->addWidget(lab2);
+    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
 }
 
 NK2SearchFileDialog::~NK2SearchFileDialog()
 {
+    /* vendor D1 @0x451078 (1432 B) — round 8at: the vptrs reset to
+     * the base (_ZTV19NK2SearchFileDialog+8 / +432 secondary — the
+     * MI pattern, automatic here); then the vendor EXPLICITLY
+     * deletes the two labels (+168 @0x4510ac, +172 @0x4510e4 — the
+     * virtual dtor via vtable[1]) and the layout (+176 @0x451114),
+     * nulling each after; then m_ext192 (+192 @0x451144) and the
+     * QValueList (+188 @0x45118c — the inlined ~QValueList node
+     * walk) and the QString members destroy; then the QDialogD2
+     * base (@0x4515xx). The QString/QValueList members are automatic
+     * in C++; the three pointer fields are deleted explicitly here
+     * (reproduced — the vendor deletes them BEFORE the base dtor,
+     * proven safe against the same libqte this links). The D0
+     * (deleting) @0x451dbc + the non-virtual thunk @0x451bb0 + the
+     * D2-variant @0x45077c are the compiler-generated dtor trio
+     * (single inheritance — documented not reproduced). */
+    delete m_label168;
+    m_label168 = 0;
+    delete m_label172;
+    m_label172 = 0;
+    delete m_layout176;
+    m_layout176 = 0;
 }
 
 void NK2SearchFileDialog::start(const QStringList& paths, const QString& ext)

@@ -94,28 +94,48 @@ private:
          * left(10)+"..."+right(10) truncation). NOTE the vendor
          * returns QString (the sret slot in a0, v0 = the slot) —
          * the skeleton's void was wrong. */
+    void initUI();
+        /* vendor @0x44ddf0 (1400 B) — round 8at IMPLEMENTED — the
+         * dialog UI build (white-Foreground palette, "Search"
+         * caption, the geometry global, the bg_popup_large pixmap,
+         * the two labels + the QVBoxLayout, setInputMethodHint).
+         * Called by C1 @0x450324. */
 
-    /* the vendor fields (round 8aq/8ar decode): */
-    class QLabel*   m_label172;   /* +172 — the info QLabel (initUI's
-                                   * new(228) @0x44e0a8; the setAlignment
-                                   * vslot 21 + setFixedWidth(185)) */
+    /* the vendor fields (round 8aq/8ar decode; the +168 label leg
+     * found in round 8at — initUI stores THREE pointers: +168/+172
+     * the two QLabels + +176 the QVBoxLayout; the 8aq header had
+     * only +172/+176, shifting every later field by 4 — FIXED here,
+     * sizeof 208 = the vendor's new(208) again): */
+    class QLabel*   m_label168;   /* +168 — the text QLabel (initUI's
+                                   * new(228) @0x44dfb8 = the
+                                   * tr("搜索...") label; setBackground
+                                   * Origin(ParentOrigin) + the
+                                   * bg_popup_large pixmap (vtable[21]
+                                   * = setBackgroundPixmap, NOT
+                                   * setAlignment — the 8aq guess was
+                                   * wrong) + setFixedWidth(185)) */
+    class QLabel*   m_label172;   /* +172 — the second QLabel (initUI's
+                                   * new(228) @0x44e0a8; NO text; the
+                                   * same bg-origin/pixmap/fixedWidth) */
     class QVBoxLayout* m_layout176; /* +176 — the QVBoxLayout(this,10,8)
                                    * holder (new(88) @0x44e114) */
     QString         m_info180;    /* +180 — the info text (updateInfo's
-                                   * source) */
-    /* hmm — the vendor order: +180/+184 the QString pair, +188 the
-     * dir-queue list, +192 the ext — the declarations below keep the
-     * offsets in the comments */
+                                   * source; searchDir's getShortPathInfo
+                                   * target; C1 aliases it to
+                                   * QString::null @0x4501fc) */
     QString         m_shown184;   /* +184 — the last-shown text (the
-                                   * sync target) */
+                                   * sync target; C1 = "" @0x450210) */
     QValueList<QString> m_list188; /* +188 — the dir queue (start()
                                    * copy-assigns the paths — the
                                    * ref-shared QValueListPrivate;
                                    * run() iterates via the DETACHING
                                    * operator[]; the node = {next@0,
-                                   * prev@4, QString data@8} — 12 B) */
+                                   * prev@4, QString data@8} — 12 B;
+                                   * C1 builds the empty list @0x450220) */
     QString         m_ext192;     /* +192 — the extension (".dtb" —
-                                   * start()'s operator= @0x44fad8) */
+                                   * start()'s operator= @0x44fad8;
+                                   * C1 aliases it to the shared_null
+                                   * cell @0x4502a4 — a vendor quirk) */
     int             m_timer196;   /* +196 — timer id #1 (60 ms —
                                    * start()'s startTimer(60) @0x44fb08
                                    * → updateInfo) */
