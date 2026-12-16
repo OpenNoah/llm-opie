@@ -10,6 +10,7 @@
 
 #include <qnamespace.h>   /* qDebug */
 #include <qiconview.h>    /* QIconView */
+#include <qtimer.h>       /* QTimer::singleShot */
 
 void losetuploop();   /* vlfile.cpp @0x4c26b8 — detach loop devices 0..7 */
 extern QString CONFIG_PATH;      /* vlfile.cpp @0x648490 = "/mnt/Settings/VLE/" */
@@ -142,7 +143,6 @@ void VLPkgBrowser::initUI()
  *   procSearchPkg         @0x4cc6e0 (1564 B)
  *   initTitleWidgets      @0x4cccfc (1924 B)
  *   loadPkgFromConfig     @0x4cd928 (1520 B)
- *   procLoadPkg           @0x4cdf18  (240 B)
  *   addOnePackage         @0x4ce008 (1220 B)
  *   toProcSearchPkg       @0x4ce4cc (3584 B)
  *   procIconViewItemClicked @0x4cf2cc (3216 B) */
@@ -177,12 +177,65 @@ void VLPkgBrowser::toProcSearchPkg()
 {
 }
 
+/* procLoadPkg @0x4cdf18 (240 B) — PENDING [skeleton]: the slot for
+ * showEvent's 50ms auto-populate (empty view → load the packages from
+ * the config). */
 void VLPkgBrowser::procLoadPkg()
 {
 }
 
-void VLPkgBrowser::showEvent(QShowEvent*)
+/* showEvent @0x4cbde4 (260 B) — CALL-FLOW-LEVEL (round 8c), decoded:
+ *   if (m_nested) {                          (@0x4cbe08-0x4cbe14 —
+ *                                             the +272 gate)
+ *       item = m_iconView->currentItem();    (@0x4cbe1c — QIconView::
+ *                                             currentItem)
+ *       if (item) {
+ *           pkg = (VLPackage*)item->[+112];  (@0x4cbe3c — the
+ *                                             PKGIconViewItem's package
+ *                                             field @+112 — the
+ *                                             PKGIconViewItem class
+ *                                             @0x4d01a4 (1148 B) is a
+ *                                             later round)
+ *           pkg->mountISO();                 (@0x4cbe40)
+ *           pkg->parseTagConfig();           (@0x4cbe58)
+ *       }
+ *       QTimer::singleShot(0, this,
+ *                          SLOT(showFileBrowser()));
+ *   }                                        (@0x4cbe6c — msec 0,
+ *                                             "1showFileBrowser()"
+ *                                             @0x5cf7e0)
+ *   if (m_iconView->count() == 0)            (@0x4cbe88 — QIconView::
+ *     QTimer::singleShot(50, this,             count via the [0x6450A4]
+ *     SLOT(procLoadPkg()));                    stub → dynsym; @0x4cbe9c
+ *                                             — msec 50, "1procLoadPkg()"
+ *                                             @0x5cf7f4 — the empty-view
+ *                                             auto-populate)
+ *   tail: QWidget::showEvent(e)              (@0x4cbec4 — the [0x645DB8]
+ *                                             slot; runtime probe =
+ *                                             libqte 0x2eaef8 =
+ *                                             QWidget::showEvent — the
+ *                                             symbol is absent from the
+ *                                             dynsym → the round-5d
+ *                                             vtable technique:
+ *                                             _ZTV7QWidget slot 77) */
+extern const void* nk2_qwVtable[] __asm__("_ZTV7QWidget");
+typedef void (*Nk2BaseShowFn)(QWidget*, QShowEvent*);
+#define NK2_QW_SHOWEVENT 77   /* QWidget::showEvent slot */
+
+void VLPkgBrowser::showEvent(QShowEvent* e)
 {
+    if (m_nested) {
+        QIconViewItem* item = m_iconView->currentItem();
+        if (item) {
+            VLPackage* pkg = *(VLPackage**)((char*)item + 112);
+            pkg->mountISO();
+            pkg->parseTagConfig();
+        }
+        QTimer::singleShot(0, this, SLOT(showFileBrowser()));
+    }
+    if (m_iconView->count() == 0)
+        QTimer::singleShot(50, this, SLOT(procLoadPkg()));
+    ((Nk2BaseShowFn)nk2_qwVtable[2 + NK2_QW_SHOWEVENT])(this, e);
 }
 
 void VLPkgBrowser::procIconViewItemClicked(QIconViewItem*)

@@ -77,10 +77,15 @@ public:
               /* vendor D0 @0x4cbb44 (240 B) / D1 @0x4cbc34 (216 B) —
                * skeletons; the member cleanup lists come with 8b. */
 
-    void showFileBrowser();
-              /* @0x4cb9d8 (192 B) — CALL-FLOW-LEVEL (below). */
-
 public slots:
+    void showFileBrowser();
+              /* @0x4cb9d8 (192 B) — CALL-FLOW-LEVEL (below). A SLOT —
+               * showEvent's singleShot(0, this, "1showFileBrowser()")
+               * targets it through the meta-object. */
+    void procLoadPkg();
+              /* @0x4cdf18 (240 B) — skeleton. A SLOT — showEvent's
+               * singleShot(50, this, "1procLoadPkg()") (the empty-view
+               * auto-populate) targets it. */
     void procTitleButtonClicked();
               /* @0x4cba98 (172 B) — fragments (header). */
     void procIconViewItemClicked(QIconViewItem*);
@@ -101,7 +106,6 @@ private:
     void loadPkgFromConfig();/* @0x4cd928 (1520 B) — skeleton, 8b */
     void procSearchPkg();  /* @0x4cc6e0 (1564 B) — skeleton, 8b */
     void toProcSearchPkg();/* @0x4ce4cc (3584 B) — skeleton, 8b */
-    void procLoadPkg();    /* @0x4cdf18 (240 B) — skeleton, 8b */
 
     QWidget*    m_ownButton;  /* vendor +236 — procTitleButtonClicked's
                                  comparison target */
