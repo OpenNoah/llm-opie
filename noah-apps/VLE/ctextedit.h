@@ -78,6 +78,8 @@
 #include <qstring.h>
 #include <qbrush.h>
 #include <qpalette.h>    /* QColorGroup — the engine's +24/+32 (8 B) */
+#include <qevent.h>      /* QFocusEvent/QMouseEvent/QResizeEvent — the
+                          * empty event overrides */
 
 class CRichText;          /* the 156-B parser (engine+4, lazy) */
 
@@ -146,6 +148,14 @@ protected:
          * new + the field init; the '<p></p>' + the two 'qt_resizetimer'
          * QTimer connects ('2timeout()'→'1doResize()'/'1doAutoScroll()')
          * + the QColorGroup/QColor legs are future rounds */
+
+    /* the EMPTY event overrides (@0x4e533c-0x4e5404 — each just
+     * `jr ra`): the vendor SUPPRESSES the QScrollView/QWidget base
+     * behavior (a quirk — reproduced so the vtable matches). */
+    void focusOutEvent(QFocusEvent*) {}
+    void clipboardChanged() {}
+    void viewportMouseMoveEvent(QMouseEvent*) {}
+    void viewportResizeEvent(QResizeEvent*) {}
 
     CRichTextEngine* m_engine;   /* +192 — the engine (sizeof 196) */
 };

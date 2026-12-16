@@ -22,6 +22,12 @@ NMLIB    ?= ../../noah-libs/libnm
 MOC      ?= $(QTDIR)/bin/moc
 CXXFLAGS ?= -O2 -fno-rtti -DQWS -w
 INCPATH   = -I$(OPIEINC) -I$(QTINC) -I$(LIBINC) -I$(NMLIB)
+# Automatic header dependencies (-MMD -MP): a header-only edit (e.g. an
+# inline method in a .h) must recompile the .cpp that includes it — the
+# bare `%.o: %.cpp` rule missed this and produced a STALE ctextedit.o
+# (round 8ax's empty event overrides never compiled in). -MP adds phony
+# header targets so a deleted header doesn't break the build.
+DEPFLAGS  = -MMD -MP
 VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/VLE
 
 # Round 2: vlfile (framework globals/recent/mount layer).
@@ -33,6 +39,7 @@ VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/VLE
 GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton vlmainwnd vldeps vlfree nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser nk2searchfiledialog nk2tabbar ctextedit
 SRCS   = $(addsuffix .cpp,$(GROUPS))
 OBJS   = $(addsuffix .o,$(GROUPS)) main.o
+DEPS   = $(OBJS:.o=.d)
 
 # Headers with Q_OBJECT (their .cpp includes the generated <name>.moc).
 MOCGROUPS = nk2dialog vlmainwnd nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser vlinstructor nk2searchfiledialog nk2tabbar
@@ -44,9 +51,11 @@ LIBS = -lqpe -lnmui -lpthread -lfreetype -lnm -lmadplayer -lqte -lstdc++ -lm -lg
 all: VLE
 
 %.o: %.cpp
-	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
+	$(TC)g++ $(CXXFLAGS) $(DEPFLAGS) $(INCPATH) -c $< -o $@
 
 main.o: main.cpp
+
+-include $(DEPS)
 
 %.moc: %.h
 	$(MOC) $< -o $@
@@ -68,4 +77,4 @@ check: VLE
 	@-diff exports.vendor exports.ours && echo "exports: identical"
 
 clean:
-	rm -f $(OBJS) $(MOCS) VLE needed.* imports.* exports.*
+	rm -f $(OBJS) $(DEPS) $(MOCS) VLE needed.* imports.* exports.*

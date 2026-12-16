@@ -95,10 +95,19 @@ void CTextEdit::setTextFormat(int)
      * virtual setText(&text@+12, &context@+20) — future round. */
 }
 
-void CTextEdit::setPaper(const QBrush&)
+void CTextEdit::setPaper(const QBrush& b)
 {
-    /* vendor @0x4e5854 (204 B): engine+24 AND engine+32
-     * .setBrush(role, b) + the viewport repaint — future round. */
+    /* vendor @0x4e5854 (204 B): engine+24.setBrush(Base=9, b)
+     * (@0x4e588c — the role 9 = `li a1,9`) AND engine+32.setBrush
+     * (Base=9, b) (@0x4e58a8) — BOTH color groups take the paper
+     * brush (the +32 = paperColorGroup, mirroring paper()'s
+     * .brush(Base)). The vendor's viewport leg (@0x4e58b0-0x4e5914:
+     * viewport(); [vp+8] = [vp+0]; viewport()->update()) is the
+     * same [vp+8] quirk family as setMimeSourceFactory — NOT
+     * reproduced (the update() repaint is the only behavioural
+     * effect; documented deviation). */
+    m_engine->m_cg24.setBrush(QColorGroup::Base, b);
+    m_engine->m_paper.setBrush(QColorGroup::Base, b);
 }
 
 void CTextEdit::setMimeSourceFactory(QMimeSourceFactory*)
