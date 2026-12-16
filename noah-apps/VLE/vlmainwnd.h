@@ -11,11 +11,10 @@
  * virtual), +252 VLPkgBrowser* (lazy, in procOpenAllClick; virtual-
  * deleted in dtor + procOpenAllClick), +256 QString (the package path).
  *
- * Vendor quirk (ctor2): the mangled third parameter is S1_ = P7QWidget
- * (same type as param2), but the body passes it to NK2Dialog's const
- * char* name slot — type-confused in the vendor binary (dead path; the
- * name reaches NMQDialog/QObject::setObjectName as a QWidget*).
- * Reproduced with the vendor's declared type.
+ * Ctor2 (0x4c9d1c): (const char* path, QWidget* parent, const char*
+ * name) — the mangled S1_ = PKc (the vendor's gcc substitutes the
+ * first param; an earlier reading as QWidget* was wrong — notes §12h).
+ * path arrives GBK-encoded (codecForName("GBK")->toUnicode → +256).
  *
  * Fidelity: ctor1/ctor2/dtor/closeEvent/procDirectLoadFile/
  * procFlashHelpClick/procNewClick/procOpenAllClick are instruction-level
@@ -35,22 +34,23 @@ class VLMainWnd : public NK2Dialog
 {
     Q_OBJECT
 public:
-    VLMainWnd(const char *path, QWidget *parent, QWidget *third);
+    VLMainWnd(const char *path, QWidget *parent, const char *name);
     VLMainWnd(QWidget *parent = 0, const char *name = 0);
     ~VLMainWnd();
 
     void initUI();
     void loadRecent();
-    void procDirectLoadFile();
 
 protected:
     virtual void closeEvent(QCloseEvent *);
 
-public slots:
+public slots:   /* the vendor's shared meta-string table @0x5d3cdc lists
+                   exactly these five as VLMainWnd's slots */
     void procNewClick();
     void procOpenAllClick();
     void procFlashHelpClick();
     void procRecentClicked(QListViewItem *);
+    void procDirectLoadFile();
 
 private:
     QListView     *m_recentView;   /* +248 */

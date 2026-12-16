@@ -1,39 +1,46 @@
 /* VLMainWnd — round 3b reconstruction. Decoded from the vendor bin/VLE
- * (vendor addresses in comments; gp = 0x64c6e0; the qDebug trace macro
- * reproduces the vendor's source-path/line/function literals — its own
- * file was ../vlpublic/pkgbrowser/vlmainwnd.cpp).
+ * (vendor addresses in comments; gp = 0x64c6e0). The vendor's trace
+ * lines name its own source file: ../vlpublic/pkgbrowser/vlmainwnd.cpp
+ * (lines 160/171/178 for the three button procs — reproduced verbatim).
  *
  * FIDELITY LEVELS:
  *  - INSTRUCTION-LEVEL: ctors, dtor, closeEvent, procDirectLoadFile,
  *    procFlashHelpClick, procNewClick, procOpenAllClick.
- *  - CALL-FLOW-LEVEL (APPROXIMATE — register detail pending, notes
- *    §12e): initUI, loadRecent, procRecentClicked. The control flow and
- *    the side-effect sequence are decoded; the exact widget/string
- *    arrangement inside initUI and the per-item loop body of loadRecent
- *    are reconstructed from the call skeleton and will be tightened in
- *    the next batch. */
+ *  - CALL-FLOW-LEVEL (APPROXIMATE — marked in each body; register
+ *    detail + the dependency classes' real members land in their
+ *    rounds): initUI, loadRecent, procRecentClicked.
+ *
+ * GBK string literals are byte-exact from the vendor .rodata (the app
+ * is GBK throughout; tr() receives the raw bytes like the vendor's). */
 
 #include "vlmainwnd.h"
 #include "vldeps.h"
 
-#include <qnamespace.h>   /* qDebug/qWarning */
+#include <qnamespace.h>   /* Qt 2.3: qDebug/qWarning */
 #include <qfile.h>
 #include <qlistview.h>
 #include <qapplication.h>
 #include <qtextcodec.h>
 
-/* vlfile.cpp layer (round 2) — the vendor exports these as free
- * symbols; no header exists (app-internal), extern'd here. */
+/* vlfile.cpp layer (round 2) — app-internal free symbols, no header. */
 extern QString VLE_DEFAULT_DIR;
 extern QString gs_Caption;
 extern QString gs_flashHelp;
 extern QString CONFIG_PATH;
 void losetuploop();
 
-/* the vendor's trace macro (every proc* starts with it):
+/* the vendor's trace macro (button procs):
  * qDebug("[%s:%d]%s", "../vlpublic/pkgbrowser/vlmainwnd.cpp", LINE, FUNC) */
 #define VL_TRACE(line) \
     qDebug("[%s:%d]%s", "../vlpublic/pkgbrowser/vlmainwnd.cpp", line, __func__)
+
+/* GBK literals (vendor .rodata addresses in comments) */
+#define GBK_NEWLAB   "\xb4\xb4\xbd\xa8\xd0\xc2\xca\xb5\xd1\xe9"            /* 创建新实验 @0x5cf734 */
+#define GBK_OPENEX   "\xb4\xf2\xbf\xaa\xca\xb5\xd1\xe9\xb7\xb6\xc0\xfd"    /* 打开实验范例 @0x5cf740 */
+#define GBK_GUIDE    "\xd1\xa7\xcf\xb0\xd6\xb8\xd2\xfd"                    /* 学习指引   @0x5cf750 */
+#define GBK_NOFILE   "\xca\xd4\xd1\xe9\xce\xc4\xbc\xfe\xb2\xbb\xb4\xe6\xd4\xda" /* 试验文件不存在 @0x5cf624 */
+#define GBK_NOPKG    "\xca\xfd\xbe\xdd\xb0\xfc\xce\xc4\xbc\xfe\xb2\xbb\xb4\xe6\xd4\xda" /* 数据包文件不存在 @0x5cf610 */
+#define GBK_NOHELP   "\xd1\xa7\xcf\xb0\xd6\xb8\xd2\xfd\xce\xc4\xbc\xfe\xb2\xbb\xb4\xe6\xd4\xda!" /* 学习指引文件不存在! @0x5cf5d4 */
 
 /* ------------------------------------------------------------------ */
 /* construction / destruction */
@@ -50,13 +57,15 @@ VLMainWnd::VLMainWnd(QWidget *parent, const char *name)
     initUI();
 }
 
-/* vendor @0x4c9d1c (704 B): same NK2Dialog call; m_path =
- * codecForName("GBK")->toUnicode(path) — path arrives GBK-encoded.
- * Quirk: the vendor's third parameter is typed QWidget* (mangled S1_ =
- * P7QWidget) yet lands in NK2Dialog's const char* name slot — type-
- * confused dead path; reproduced with the vendor's declared type. */
-VLMainWnd::VLMainWnd(const char *path, QWidget *parent, QWidget *third)
-    : NK2Dialog(parent, (const char*)third, 1, 1, 0)
+/* vendor @0x4c9d1c (704 B): mangled C1EPKcP7QWidgetS1_ with S1_ = PKc
+ * (the vendor's gcc substitutes the first param) → the signature is
+ * (const char* path, QWidget* parent, const char* name). Same
+ * NK2DialogC2(this, parent, name, 1, 1, 0); m_path =
+ * codecForName("GBK")->toUnicode(param1) — path arrives GBK-encoded;
+ * param3 = the dialog objectName. (An earlier notes §12a claim of a
+ * "type-confused QWidget* name slot" was WRONG — corrected in §12h.) */
+VLMainWnd::VLMainWnd(const char *path, QWidget *parent, const char *name)
+    : NK2Dialog(parent, name, 1, 1, 0)
 {
     m_pkgBrowser = 0;              /* +252 */
     QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
@@ -65,7 +74,8 @@ VLMainWnd::VLMainWnd(const char *path, QWidget *parent, QWidget *third)
 }
 
 /* vendor D0 @0x4c61d4 / D1 @0x4c6344 / D2 @0x4c64a0 (identical):
- * virtual-delete m_pkgBrowser, release m_path (compiler), NK2Dialog dtor. */
+ * virtual-delete m_pkgBrowser (+252), release m_path (compiler),
+ * NK2Dialog dtor. */
 VLMainWnd::~VLMainWnd()
 {
     if (m_pkgBrowser) {
@@ -84,7 +94,9 @@ void VLMainWnd::closeEvent(QCloseEvent *e)
 }
 
 /* ------------------------------------------------------------------ */
-/* procDirectLoadFile @0x4c58bc (924 B) — INSTRUCTION-LEVEL */
+/* procDirectLoadFile @0x4c58bc (924 B) — INSTRUCTION-LEVEL.
+ * A moc SLOT (shared meta-string table @0x5d3cdc+: connected as the
+ * listview's returnPressed target — see initUI). */
 /* ------------------------------------------------------------------ */
 
 void VLMainWnd::procDirectLoadFile()
@@ -99,7 +111,7 @@ void VLMainWnd::procDirectLoadFile()
         delete pkg;
         return;
     }
-    VLFileBrowser *b = new VLFileBrowser(pkg, this, "vlfilebrowser");
+    VLFileBrowser *b = new VLFileBrowser(pkg, this, "vlfilebrowser"); /* @0x5cf59c */
     b->exec(true);              /* NK2Dialog::exec(devirtualised target) */
     delete b;
     delete pkg;
@@ -122,11 +134,11 @@ void VLMainWnd::procFlashHelpClick()
         execNEPlayer(bytes.data());
     } else {
         /* vendor: behind a TAUTOLOGICAL if (s == "") check (s was just
-         * constructed from the empty string) — reproduced verbatim. */
+         * constructed from the empty string @0x5cf380) — reproduced. */
         QString t = QString("");
         if (t == QString("")) {
             NK2MessageBox::warning(this, QString(""),
-                                   tr("学习指导文件不存在!"),
+                                   tr(GBK_NOHELP),
                                    QString::null, QString::null, 0, -1);
         }
     }
@@ -151,7 +163,7 @@ void VLMainWnd::procOpenAllClick()
 {
     VL_TRACE(160);
     if (!m_pkgBrowser)
-        m_pkgBrowser = new VLPkgBrowser(this, "all");
+        m_pkgBrowser = new VLPkgBrowser(this, "vlpkgbrowser"); /* @0x5cf704 */
     m_pkgBrowser->exec(true);
     loadRecent();
     if (m_pkgBrowser) {
@@ -166,45 +178,45 @@ void VLMainWnd::procOpenAllClick()
 
 void VLMainWnd::initUI()
 {
-    /* skeleton (notes §12g): caption = gs_Caption; +252 = 0; toolbar
-     * buttons = NK2SkinLabel with three-state pixmaps (vleLoadPixmap of
-     * base/_clk/_gry paths) + connects to procNewClick/procOpenAllClick/
-     * procFlashHelpClick; +248 = QListView (header "icon"/"name",
-     * setSelectionMode, clicked/returnPressed(QListViewItem*) connects →
-     * procRecentClicked); one more vleLoadPixmap; loadRecent(); +256
-     * member handling. Register-level detail pending — the widget
-     * arrangement below is the decoded structure, not the vendor's
-     * exact construction order. */
+    /* Decoded structure (notes §12g): caption = gs_Caption (电学实验室);
+     * +252 = 0; three NK2SkinLabel toolbar buttons (three-state pixmaps
+     * via vleLoadPixmap — the "labsmall" base @0x5cf590 with _clk/_gry
+     * state fragments @0x5ccf34/0x5ccf40; exact path assembly pending
+     * the register pass); connects → the three proc* slots; QListView
+     * (+248, "mainwndbackground" @0x5cf634) with header items "icon"
+     * (@0x5cb64c) / "name" (@0x5cf684) + setSelectionMode; connects
+     * clicked(QListViewItem*) → procRecentClicked and returnPressed
+     * (QListViewItem*) → procDirectLoadFile; loadRecent(); +256 member
+     * handling. The widget construction ORDER below is the decoded
+     * skeleton, not necessarily the vendor's exact sequence. */
     setCaption(gs_Caption);
     m_pkgBrowser = 0;
 
-    /* three toolbar buttons (paths assembled with _clk/_gry suffixes) */
-    struct { const char *path; const char *slot; } buttons[3] = {
-        { "_clk", "procNewClick()" },       /* placeholder paths — the
-                                               vendor builds them from
-                                               anchor strings + suffixes
-                                               (PICS_PATH cluster) */
-        { "_gry", "procOpenAllClick()" },
-        { "",    "procFlashHelpClick()" },
-    };
-    /* NOTE: the placeholder table above documents the APPROXIMATION;
-     * the vendor's exact path strings/members land with the register-
-     * level pass. Buttons + connects: */
+    static const char *names[3] = { "createnew", "openall", "flashhelp" };
+    static const char *texts[3] = { GBK_NEWLAB, GBK_OPENEX, GBK_GUIDE };
+    static const char *slotNames[3] = { "procNewClick()", "procOpenAllClick()",
+                                    "procFlashHelpClick()" };
     for (int i = 0; i < 3; i++) {
+        /* APPROXIMATE: the vendor assembles base+"_clk"/base+"_gry"
+         * pixmap paths around "labsmall" (+ ".png" @0x5cf500) — the
+         * exact QString sequence is pending; placeholders here. */
         NK2SkinLabel *b = new NK2SkinLabel(this,
-                          vleLoadPixmap(QString(buttons[i].path)),
-                          vleLoadPixmap(QString(buttons[i].path)),
-                          vleLoadPixmap(QString(buttons[i].path)),
-                          tr(buttons[i].path), "vlbtn");
-        connect(b, "clicked()", this, buttons[i].slot);
+                          vleLoadPixmap(QString("labsmall")),
+                          vleLoadPixmap(QString("labsmall")),
+                          vleLoadPixmap(QString("labsmall")),
+                          tr(texts[i]), names[i]);
+        connect(b, "clicked()", this, slotNames[i]);
     }
 
-    m_recentView = new QListView(this, "recent");
+    m_recentView = new QListView(this, "mainwndbackground");
+    /* header items "icon"/"name" + selection mode — APPROXIMATE
+     * (the vendor uses header() @0x5c... and setSelectionMode @4c9618;
+     * the mode value + item insertion sequence pending). */
     m_recentView->setSelectionMode(QListView::Single);
     connect(m_recentView, "clicked(QListViewItem *)",
             this, "procRecentClicked(QListViewItem *)");
     connect(m_recentView, "returnPressed(QListViewItem *)",
-            this, "procRecentClicked(QListViewItem *)");
+            this, "procDirectLoadFile()");
 
     loadRecent();
 }
@@ -217,15 +229,17 @@ QStringList* getRecentList();   /* vlfile.cpp */
 
 void VLMainWnd::loadRecent()
 {
-    /* skeleton (notes §12d/§12f): clear the view (vtable[139] =
-     * QListView clear-family); recent = getRecentList() (QStringList,
-     * Qt2 QValueList COW); item count = nodes/3 (3 QStrings per item);
-     * isExistsSDCard() gate; per item: SD-path check (contains
-     * "/mnt/mmc") + QFile.exists → keep; new VLRecentListItem(s1, s2,
-     * s3, view) for survivors; QValueList ASSERT warnings ("i <=
-     * nodes", "it.node != node") on index overflow. Register-level
-     * loop detail pending — structure below is the decoded control
-     * flow. */
+    /* Decoded flow: clear the view (opening vtable[139] call on +248 =
+     * QListView clear-family; firstChild @0x4c74d8 = item iteration);
+     * recent = getRecentList() (QStringList — Qt2 QValueList COW node
+     * list); item count = nodes/3 (3 QStrings per item; recent.cfg =
+     * 3 lines/item); isExistsSDCard() gate; per item: SD-path check
+     * (contains "/mnt/mmc" @0x5cf760) + QFile.exists filter → keep;
+     * new VLRecentListItem(caption, path, icon, view) @0x4c75ec for
+     * survivors; the QValueList ASSERT warnings ("i <= nodes" @0x5cce70
+     * + the vendor SDK path /home/1500/source/np1500_sdk/... in
+     * qvaluelist.h, "it.node != node" @0x5cf384) fire on index
+     * overflow. Loop-register detail pending. */
     if (m_recentView)
         m_recentView->clear();
 
@@ -254,39 +268,57 @@ void VLMainWnd::loadRecent()
 
 void VLMainWnd::procRecentClicked(QListViewItem *item)
 {
-    /* skeleton: VL_TRACE; item → the three strings (caption/path/icon);
-     * isExistsSDCard + path checks; missing file →
-     * NK2MessageBox::message("", tr("试验文件不存在"), null, ...) +
-     * loadRecent() + return; missing package → tr("数据包文件不存在")
-     * message; present → VLPackage flow like procDirectLoadFile
-     * (browser + exec + losetuploop). Register-level detail pending. */
-    VL_TRACE(0);   /* vendor line number unconfirmed */
+    /* the vendor's trace variant: the full signature literal @0x5cf5e8 */
+    qDebug("procRecentClicked(QListViewItem *pItem)");
     if (!item)
-        return;
-    /* the decoded check sequence (abbreviated — full detail pending): */
-    QString path = QString("");   /* placeholder for item->text(1) */
-    if (!isExistsSDCard() || !QFile(path).exists()) {
-        NK2MessageBox::message(QString(""),
-                               tr("试验文件不存在"),
+        return;                      /* vendor @0x4c7c90 */
+
+    /* APPROXIMATE: the vendor reads the item's three QString members
+     * (VLRecentListItem +36/+40/+44 — s7 = item+36 @0x4c7c94); the
+     * partial VLRecentListItem has no members yet → placeholders until
+     * its round. The decoded check sequence (0x4c7ce8-0x4c8668):
+     * isExistsSDCard + operator!=(QString,char*) + QFile.exists →
+     * 试验文件不存在 message + loadRecent; contains("/mnt/mmc") +
+     * QFile.exists → 数据包文件不存在 message + loadRecent (×2 sites);
+     * VLPackage.isValidPkg != 0 → VLPKG_ERROR_MSG[code] message +
+     * delete + loadRecent; then the success path:
+     * addRecentItemToList(s1,s2,s3) @0x4c84c0 (promote the clicked
+     * item), codecForName("GBK")->fromUnicode(path) →
+     * showMainWindow(gbkPath) @0x4c85e8 (open the lab!), loadRecent,
+     * VLPackage cleanup + losetuploop; a fromLatin1 + operator+= ×2
+     * path-assembly block @0x4c86d4 (branch placement pending). */
+    QString s1 = QString(""), s2 = QString(""), s3 = QString("");
+
+    int sd = isExistsSDCard();
+    if (sd && s2 != QString("") && !QFile(s2).exists()) {
+        NK2MessageBox::message(QString(""), tr(GBK_NOFILE),
                                QString::null, 0, 0);
         loadRecent();
         return;
     }
-    VLPackage *pkg = new VLPackage(path);
-    if (pkg->isValidPkg() != 0) {
-        NK2MessageBox::message(QString(""),
-                               tr(VLPKG_ERROR_MSG[pkg->isValidPkg()]),
+    if (s2.contains("/mnt/mmc") && !QFile(s2).exists()) {
+        NK2MessageBox::message(QString(""), tr(GBK_NOPKG),
+                               QString::null, 0, 0);
+        loadRecent();
+        return;
+    }
+    VLPackage *pkg = new VLPackage(s2);
+    int err = pkg->isValidPkg();
+    if (err != 0) {
+        NK2MessageBox::message(QString(""), tr(VLPKG_ERROR_MSG[err]),
                                QString::null, 0, 0);
         delete pkg;
         loadRecent();
         return;
     }
-    VLFileBrowser *b = new VLFileBrowser(pkg, this, "vlfilebrowser");
-    b->exec(true);
-    delete b;
     delete pkg;
-    losetuploop();
+
+    addRecentItemToList(s1, s2, s3);
+    QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
+    QCString bytes = gbk->fromUnicode(s2);
+    showMainWindow(bytes.data());
     loadRecent();
+    losetuploop();
 }
 
 #include "vlmainwnd.moc"
