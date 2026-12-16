@@ -7,6 +7,7 @@
 #include "vlfilebrowser.h"
 
 #include <qheader.h>
+#include <qnamespace.h>   /* qDebug */
 
 /* C1 @0x4dc2c8 (432 B) — INSTRUCTION-LEVEL (header documents the
  * vendor sequence):
@@ -142,28 +143,92 @@ void VLFileBrowser::initTitleWidgets()
             this, SLOT(procTitleButtonClicked()));
 }
 
-/* PENDING [skeletons] — vendor addresses/sizes:
- *   procUp             @0x4db344  (728 B)
- *   procEnter          @0x4dbbd4  (136 B)
- *   keyPressEvent      @0x4db61c   (84 B)
- *   procTitleButtonClicked @0x4d9930 (172 B)
- *   procIconViewItemClicked @0x4db670 (1380 B) */
+/* procTitleButtonClicked @0x4d9930 (172 B) — INSTRUCTION-LEVEL (round
+ * 6d):
+ *   qDebug("%s", "procTitleButtonClicked")   (@0x5cfd90 + "%s"
+ *                                             @0x5cff5c)
+ *   if ([box+32] == m_upButton)              (@0x4d996c-0x4d997c —
+ *                                             the NK2Dialog clicked-
+ *                                             title-widget field, our
+ *                                             m_titleClicked)
+ *       tail procUp(box)                     (via the {func,X} pair
+ *                                             @0x63CB58 = {procUp, 0}:
+ *                                             X = 0 → the vendor's
+ *                                             generic dispatcher
+ *                                             tail-calls procUp(box);
+ *                                             the X&1 indirection
+ *                                             ([[box+X>>1]+func][0])
+ *                                             is vestigial — it would
+ *                                             fault with the shipped
+ *                                             data)
+ *   else: plain return. */
+void VLFileBrowser::procTitleButtonClicked()
+{
+    qDebug("%s", "procTitleButtonClicked");
+    if (m_titleClicked == (QWidget*)m_upButton)
+        procUp();
+}
+
+/* keyPressEvent @0x4db61c (84 B) — INSTRUCTION-LEVEL (round 6d):
+ *   if (!e) return;                          (@0x4db628 → 0x4db668 jr ra)
+ *   key = e->key()
+ *   if (key == 4096 (Key_Escape) || 4100 (Key_Return))
+ *       procUp();                            (@0x4db63c/0x4db64c →
+ *                                             0x4db65c tail)
+ *   else NK2Dialog::keyPressEvent(e);        (@0x4db648 — the vendor
+ *                                             tails the NK2Dialog impl;
+ *                                             ours chains keyPressBase —
+ *                                             no virtual-recursion) */
+void VLFileBrowser::keyPressEvent(QKeyEvent* e)
+{
+    if (!e)
+        return;
+    if (e->key() == 4096 || e->key() == 4100)
+        procUp();
+    else
+        keyPressBase(e);
+}
+
+/* procEnter @0x4dbbd4 (136 B) — INSTRUCTION-LEVEL (round 6d):
+ *   it = m_view->currentItem()               (@0x4dbbf0)
+ *   if (!it) { it = m_view->firstChild();    (@0x4dbc34)
+ *              if (!it) return; }            (@0x4dbc4c)
+ *   tail procIconViewItemClicked(it)         (@0x4dbc18-0x4dbc2c) */
+void VLFileBrowser::procEnter()
+{
+    QListViewItem* it = m_view->currentItem();
+    if (!it) {
+        it = m_view->firstChild();
+        if (!it)
+            return;
+    }
+    procIconViewItemClicked(it);
+}
+
+/* procUp @0x4db344 (728 B) — PENDING [fragments decoded, round 6d]:
+ *   - the source node = m_root (+280): QDomNode::operator= copies
+ *     m_root.m_node into the **.bss global QDomNode @0x647ea4**
+ *     (@0x4db378-0x4db388 — the same global loadItem's isNull-gate
+ *     region reads @0x4daa64: the shared "current node" tracker);
+ *   - toElement → tagName → **== "root"** (@0x5cfad0) branch
+ *     (@0x4db394-0x4db3ec);
+ *   - QDomNode parent navigation (operator=/isNull/dtors @0x4db424-
+ *     0x4db57c) + QString cleanup tail (@0x4db58c-0x4db614);
+ *   - NO view/package calls — procUp moves the DOM node state only;
+ *     the view rebuild rides a later loadItem. Full trace pending. */
 void VLFileBrowser::procUp()
 {
 }
 
-void VLFileBrowser::procEnter()
-{
-}
-
-void VLFileBrowser::keyPressEvent(QKeyEvent*)
-{
-}
-
-void VLFileBrowser::procTitleButtonClicked()
-{
-}
-
+/* procIconViewItemClicked(QListViewItem*) @0x4db670 (1380 B) — PENDING
+ * [fragments decoded, round 6d]: the item-activation dispatcher —
+ * QDomNode copy + QString != "item" (@0x5cfa08) checks; the mount
+ * string **" -o loop "** (@0x5cfa3c — the mountISO family) + "/"
+ * (@0x5d23b4) path assembly; **"vlinstructor"** (@0x5cfd7c — the
+ * VLInstructor objectName: package activation opens the instructor
+ * window); the mode strings 'l'/'ll'/'all' (@0x5cfd78-7a); QDomNode
+ * default-ctor + operator= + dtor churn. Full trace pending (rides
+ * with the VLInstructor round). */
 void VLFileBrowser::procIconViewItemClicked(QListViewItem*)
 {
 }

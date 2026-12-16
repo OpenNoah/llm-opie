@@ -81,8 +81,20 @@ public slots:                  /* connect/singleShot targets (vendor moc) */
 
 protected:
     virtual void keyPressEvent(QKeyEvent *);
+    void keyPressBase(QKeyEvent *);
+        /* non-virtual extract of the keyPressEvent body — derived
+         * overrides (e.g. VLFileBrowser @0x4db61c) chain through it
+         * without the virtual-dispatch recursion a qualified base
+         * call would cause */
     virtual void resizeEvent(QResizeEvent *);
     virtual void closeEvent(QCloseEvent *);
+
+    QWidget*    m_titleClicked;   /* vendor +32 — the clicked title-bar
+                                     widget field (VLFileBrowser::
+                                     procTitleButtonClicked @0x4d996c
+                                     compares it against its up button);
+                                     the setter lands with the title-
+                                     button mechanism round */
 
 private:
     uint        m_flags;          /* +212: bit0 = !taskbar visible,

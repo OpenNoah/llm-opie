@@ -60,6 +60,9 @@ NK2Dialog::NK2Dialog(QWidget *parent, const char *name,
     : NMQDialog(parent, name, modal, f, !(flags & 1))
 {
     m_flags = flags;             /* +212 */
+    m_titleClicked = 0;          /* vendor +32 — the clicked title-bar
+                                    widget field; the setter lands with
+                                    the title-button mechanism round */
     m_centralLayout = 0;         /* +224 */
     /* m_caption (+232): the vendor copies the lazily shared-null QString
      * (makeSharedNull global @slot 0x6467d4, ref++) — QString's default
@@ -291,7 +294,17 @@ QString NK2Dialog::GetButtonTip(WindowDecorationInterface::Button b)
 /* events */
 /* ------------------------------------------------------------------ */
 
-void NK2Dialog::keyPressEvent(QKeyEvent *e)
+/* The vendor's tail chain: QDialog::keyPressEvent via the [0x6469ec]
+ * slot — the symbol is absent from EVERY dynsym (the vendor's custom
+ * resolver reaches full symtabs), and a qualified C++ base call would
+ * re-dispatch virtually into NK2Dialog::keyPressEvent (recursion).
+ * Round 5d technique: the exported _ZTV7QDialog vtable — slot 67 =
+ * QDialog::keyPressEvent (libqte reloc table; the QWidget subobject
+ * sits at +0 so `this` passes through). */
+extern const void* nk2_qdVtable[] __asm__("_ZTV7QDialog");
+typedef void (*Nk2QdkpFn)(QDialog*, QKeyEvent*);
+
+void NK2Dialog::keyPressBase(QKeyEvent *e)
 {
     /* vendor @0x439ffc (228 B) */
     if (!e)
@@ -302,7 +315,12 @@ void NK2Dialog::keyPressEvent(QKeyEvent *e)
         if (m_flags & 0x40)
             qApp->quit();   /* vendor: a0 = qApp via slot [0x645710] */
     }
-    QDialog::keyPressEvent(e);      /* vendor: stub-resolved @0x6469ec */
+    ((Nk2QdkpFn)nk2_qdVtable[2 + 67])(this, e);
+}
+
+void NK2Dialog::keyPressEvent(QKeyEvent *e)
+{
+    keyPressBase(e);
 }
 
 void NK2Dialog::resizeEvent(QResizeEvent *e)
