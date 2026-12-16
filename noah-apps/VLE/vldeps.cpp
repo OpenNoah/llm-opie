@@ -406,7 +406,59 @@ void VLNodeItem::setNode(QDomNode& node)
         m_strDir = el.attribute("dir");
 }
 
-QString VLNodeItem::dirPath() { return QString::null; }
+/* VLNodeItem::dirPath @0x4d7d78 (2444 B) — CALL-FLOW-LEVEL (round
+ * 7b). The ancestor dir-path builder — now a CORE-path consumer
+ * (procIconViewItemClicked's ITEM path: mountDir + "/" + dirPath()):
+ *   result = ""                                    (@0x4d7db0)
+ *   if (m_strTag == "item")                        (@0x4d7dd0)
+ *       result = m_strDir;                         (@0x4d7df4)
+ *   else if (!m_strDir.isEmpty())                  (@0x4d7e48)
+ *       result = m_strDir + "/";                   (@0x4d7e68-0x4d7f0c)
+ *   if (m_node.isNull()) return result;            (@0x4d7e04/0x4d7e18)
+ *   walk upward:
+ *     parent = n.parentNode();                     (@0x4d7f64 first,
+ *                                                   @0x4d8244 loop)
+ *     if (parent.isNull()) break;                  (@0x4d7f90 → 0x4d837c)
+ *     el = parent.toElement();                     (@0x4d7f9c)
+ *     if (el.tagName() == "root") break;           (@0x5cfad0 —
+ *                                                   @0x4d7fd0 → 0x4d8364)
+ *     dir = el.attribute("dir", QString::null);    (@0x5cfa18 —
+ *                                                   @0x4d8058; the
+ *                                                   default = [0x6451bc]
+ *                                                   = &QString::null)
+ *     if (!dir.isEmpty())                          (@0x4d80b8 eq "":
+ *       result = dir + "/" + result;               equal → skip; the
+ *                                                   prepend @0x4d80d4-
+ *                                                   0x4d81a0 — the
+ *                                                   exact register flow
+ *                                                   APPROXIMATE)
+ *     n = parent;                                  (@0x4d825c)
+ *   return result;
+ */
+QString VLNodeItem::dirPath()
+{
+    QString result;
+    if (m_strTag == "item")
+        result = m_strDir;
+    else if (!m_strDir.isEmpty())
+        result = m_strDir + "/";
+    if (m_node.isNull())
+        return result;
+    QDomNode n = m_node;
+    while (true) {
+        QDomNode parent = n.parentNode();
+        if (parent.isNull())
+            break;
+        QDomElement el = parent.toElement();
+        if (el.tagName() == "root")
+            break;
+        QString dir = el.attribute("dir", QString::null);
+        if (!dir.isEmpty())
+            result = dir + "/" + result;
+        n = parent;
+    }
+    return result;
+}
 
 /* VLFileBrowser ctor stub REMOVED (round 6a): the class moved to
  * vlfilebrowser.{h,cpp} (ctor instruction-level; bodies pending 6b). */
