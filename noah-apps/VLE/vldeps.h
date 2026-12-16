@@ -337,6 +337,21 @@ public:
  * by the item id. Ours: a global of the public-construction subclass
  * (the vendor's bss instance gets its vptr from the vendor's
  * init path — pending the loadDefaultTag round). */
+/* QGArray's copy ctor/dtor are PROTECTED (qgarray.h:60-61) — the
+ * same pattern as tagRubricList; the vendor's fromUnicode sret call
+ * (procEnterLab @0x4deab8, buffer sp+100) implies their build had a
+ * public path. The subclass adds nothing. */
+class vleBytes : public QGArray
+{
+public:
+    vleBytes() { }
+    vleBytes(const QGArray& a) : QGArray(a) { }
+    ~vleBytes() { }
+    char* data() { return QGArray::data(); }
+        /* QGArray::data() is PROTECTED (qgarray.h:67) — the public
+         * wrapper (the vendor reads the byte pointer for showMainWindow). */
+};
+
 class tabNameList : public QGList
 {
 public:

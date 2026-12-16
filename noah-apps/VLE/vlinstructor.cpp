@@ -5,8 +5,22 @@
  */
 
 #include "vlinstructor.h"
+#include <qfile.h>        /* QFile — procEnterLab */
+#include <qtextcodec.h>   /* QTextCodec — procEnterLab's GBK leg */
+#include <qgarray.h>      /* QGArray — fromUnicode's result (vleBytes) */
 
-/* GBK literals (vendor .rodata): －－实验指导 @0x5cfdcc, 进入实验 @0x5cfe00 */
+extern QString FILE_EXTENDED_NAME; /* vlfile.cpp @0x6484a8 = ".vle" */
+void showMainWindow(const char* path); /* vlfree.cpp @0x55c3d0 */
+
+/* GBK literals (vendor .rodata): －－实验指导 @0x5cfdcc, 进入实验 @0x5cfe00,
+ * 实例试验文件不存在，是否创建新的试验? @0x5cfe1c, 是 @0x5cecb8, 否 @0x5cecbc */
+#define GBK_LAB_NOT_EXIST \
+    "\xca\xb5\xc0\xfd\xca\xd4\xd1\xe9\xce\xc4\xbc\xfe\xb2\xbb\xb4\xe6\xd4\xda\xa3\xac\xca\xc7\xb7\xf1\xb4\xb4\xbd\xa8\xd0\xc2\xb5\xc4\xca\xd4\xd1\xe9\x3f"
+#define GBK_YES \
+    "\xca\xc7"
+#define GBK_NO \
+    "\xb7\xf1"
+
 #define GBK_GUIDE_SUFFIX \
     "\xa3\xad\xa3\xad\xca\xb5\xd1\xe9\xd6\xb8\xb5\xbc"
 #define GBK_ENTER_LAB "�\xf8\xc8\xeb\xca\xb5\xd1\xe9"
@@ -276,8 +290,87 @@ void VLInstructor::initTabBar()
     }
 }
 
+/* procEnterLab @0x4de43c (3540 B) — CALL-FLOW-LEVEL (round 8n; the
+ * middle temp churn @0x4de90c-0x4dea30 partially traced, the
+ * information-return convention pending):
+ *   p = m_path + FILE_EXTENDED_NAME       (@0x4de478-0x4de4a8 — the
+ *                                          [0x6457CC] slot = 0x6484a8 =
+ *                                          &FILE_EXTENDED_NAME ".vle" —
+ *                                          runtime-probed: the global
+ *                                          @0x6484a8 = ".vle" (len 4))
+ *   QFile f(p);                           (@0x4de4b8)
+ *   if (!f.exists()) {                    (@0x4de514/0x4de528)
+ *       NK2MessageBox::information(this, QString(""),
+ *           GBK_LAB_NOT_EXIST, GBK_YES, GBK_NO, &QString::null, 0, -1);
+ *                                           (@0x4de5d0 — [0x646E60] =
+ *                                            0x441270 = information —
+ *                                            the 是/否 strings as the
+ *                                            button/detail1 params;
+ *                                            the query function
+ *                                            (0x4412dc) is NOT used
+ *                                            here)
+ *       [VENDOR QUIRK CORNER @0x4de5dc/0x4de6f8/0x4dec24: the vendor
+ *        captures the information v0 residual (move s0,v0 before the
+ *        release clobbers it) and branches: s0 == 0 → showMainWindow(0)
+ *        @0x4dec24 (the bare main window). The vendor's information
+ *        returns the dialog result; ours is void — the return-value
+ *        convention lands with the NK2MessageBox return round.
+ *        Documented, not reproduced.]
+ *       return;                            (@0x4de73c — QFile D1 + epilogue)
+ *   }
+ *   [the exists path:]
+ *   p = m_path + FILE_EXTENDED_NAME;      (@0x4de744-0x4de768 — the s4
+ *                                          rebuild; s4 = sp+88 via the
+ *                                          0x4de528 b's DELAY SLOT)
+ *   if (m_pkg) {                          (@0x4de7a0/0x4de7a8 —
+ *                                          [this+300]; null → 0x4de90c)
+ *       p.replace(0, m_pkg->m_strMountDir.length() + 1, QString(""));
+ *                                           (@0x4de820-0x4de874 — the
+ *                                            mountDir copy @0x4de82c;
+ *                                            v1 = [mountDir.d+12] = len
+ *                                            @0x4de83c; X = len+1 (the
+ *                                            separator); replace(uint,
+ *                                            uint, QString&) strips the
+ *                                            "mountDir/" prefix)
+ *   }
+ *   addRecentItemToList(p, QString(""), m_rubric.str4);
+ *                                           (@0x4de970 — [0x645578] =
+ *                                            0x4c4258 = vlfree.cpp's
+ *                                            round-4 function — the lab
+ *                                            joins the recent list with
+ *                                            the STRIPPED path + the
+ *                                            rubric title)
+ *   bytes = QTextCodec::codecForName("GBK")->fromUnicode(
+ *               m_path + FILE_EXTENDED_NAME);
+ *                                           (@0x4dea54-0x4deab8 — the
+ *                                            UNSTRIPPED path, GBK-
+ *                                            encoded; codecForName
+ *                                            ("GBK"@0x5ccdf0, 0))
+ *   showMainWindow(bytes.data());          (@0x4dead0 — [0x6470AC] =
+ *                                            0x55c3d0 = showMainWindow
+ *                                            (char const*) — vlfree.cpp
+ *                                            round 3b: VLEMainWindow
+ *                                            (path, parent, 0) + exec —
+ *                                            the lab opens in the main
+ *                                            window)
+ *   [~QGArray + the temp releases + QFile D1 → return] */
 void VLInstructor::procEnterLab()
 {
+    QString p = m_path + FILE_EXTENDED_NAME;
+    QFile f(p);
+    if (!f.exists()) {
+        NK2MessageBox::information(this, QString(""),
+            GBK_LAB_NOT_EXIST, GBK_YES, GBK_NO,
+            &QString::null, 0, -1);
+        return;
+    }
+    p = m_path + FILE_EXTENDED_NAME;
+    if (m_pkg)
+        p.replace(0, m_pkg->m_strMountDir.length() + 1, QString(""));
+    addRecentItemToList(p, QString(""), m_rubric.str4);
+    vleBytes bytes = QTextCodec::codecForName("GBK")
+                        ->fromUnicode(m_path + FILE_EXTENDED_NAME);
+    showMainWindow(bytes.data());
 }
 
 /* procSelectTab @0x4e202c (328 B) — INSTRUCTION-LEVEL (round 8m):

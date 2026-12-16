@@ -73,8 +73,9 @@ public slots:
                * selection — m_textEdit->setText(converRichText(…)).
                * initUI's connect target (verified 8l). */
     void procEnterLab();
-              /* @0x4de43c (3540 B) — the lab entry action (slot status
-               * pending initUI's connect strings); skeleton. */
+              /* @0x4de43c (3540 B) — CALL-FLOW-LEVEL (8n): the .vle
+               * check + the recent-list add + showMainWindow(GBK path).
+               * initUI's connect target (verified 8l). */
 
 private:
     void initUI();         /* @0x4ddb54 (2280 B) — CALL-FLOW-LEVEL
