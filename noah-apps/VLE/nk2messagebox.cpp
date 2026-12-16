@@ -18,6 +18,7 @@
 #include <qevent.h>
 #include <qlabel.h>
 #include <qtimer.h>
+#include <qstyle.h>
 #include <qpalette.h>
 #include <new>              /* placement new for the embedded QLabel */
 #include "nmpushbutton.h"   /* noah-libs/libnm — libnm's NMPushButton  */
@@ -124,12 +125,24 @@ NK2MessageBox::NK2MessageBox(QWidget* parent, const char* name)
         setText(*s_pAboutQt);   /* vendor @0x4422f4 */
 }
 
-/* D0 @0x43f140 (208 B) / D1 @0x43f210 (188 B) — PENDING: the vendor
- * destructors carry member cleanup (container deletion etc.). With
- * init a skeleton, m_buttons is always 0 → nothing to leak; the
- * conforming default destructor is behaviourally identical today. */
+/* D1 @0x43f210 (188 B) — INSTRUCTION-LEVEL (round 5d). Vendor:
+ *   vtable reset ([this] = _ZTV+8, [this+36] = _ZTV+432
+ *   @0x43f230-0x43f24c — compiler-generated);
+ *   if ([this+172]) { QLabel::~QLabel(container+8) — the delay-slot
+ *     addiu a0,s0,8 @0x43f25c verified; operator delete(container)
+ *     @0x43f268-274); }
+ *   tail QDialog::~QDialog (@0x43f280 — compiler-generated).
+ * D0 @0x43f140 (208 B) = D1 + operator delete(this) — the compiler's
+ * deleting dtor. m_buttons is a raw pointer → no automatic member
+ * destruction; the explicit ~QLabel + delete below is the whole
+ * vendor body. */
 NK2MessageBox::~NK2MessageBox()
 {
+    if (m_buttons) {
+        m_buttons->iconLabel.~QLabel();
+        operator delete(m_buttons);
+        m_buttons = 0;
+    }
 }
 
 /* ------------------------------------------------------------------ */
@@ -145,15 +158,32 @@ void NK2MessageBox::setText(const QString& text)
         m_textWidget->setText(text);
 }
 
-/* setIconPixmap @0x43e624 (80 B) — PENDING [skeleton]. */
-void NK2MessageBox::setIconPixmap(const QPixmap&)
+/* setIconPixmap @0x43e624 (80 B) — INSTRUCTION-LEVEL:
+ *   QLabel::setPixmap([this+172]+8, pm)  — the vendor's direct call
+ *     into libqte's QLabel::setPixmap (@0x43e644 lw a0,172(a0) +
+ *     the delay-slot addiu a0,a0,8 @0x43e654 — the EMBEDDED icon
+ *     label at container+8; resolved via the [0x646100] slot probe:
+ *     libqte 0x323998 = QLabel::setPixmap);
+ *   [container+4] = 0  (@0x43e660 — the flag4 field).
+ * DEVIATION: the vendor has no null guard; ours returns early when
+ * init hasn't run (defensive). */
+void NK2MessageBox::setIconPixmap(const QPixmap& pm)
 {
+    if (!m_buttons)
+        return;
+    m_buttons->iconLabel.setPixmap(pm);
+    m_buttons->flag4 = 0;
 }
 
-/* setIcon(Icon) @0x43f8f8 (212 B) — PENDING [skeleton]: maps the Icon
- * to a pixmap (standardIcon machinery) and shows it. */
-void NK2MessageBox::setIcon(Icon)
+/* setIcon(Icon) @0x43f8f8 (212 B) — INSTRUCTION-LEVEL:
+ *   QStyle* st = style();                       (@0x43f91c)
+ *   setIconPixmap(standardIcon(icon, [st+36]))  (@0x43f934-0x43f958 —
+ *     [st+36] = QStyle's gs field (qstyle.h:61, the GUIStyle the
+ *     conversion operator yields); QPixmap dtor after) */
+void NK2MessageBox::setIcon(Icon icon)
 {
+    QStyle& st = style();          /* QWidget::style() returns QStyle& */
+    setIconPixmap(standardIcon(icon, (Qt::GUIStyle)st));
 }
 
 /* ------------------------------------------------------------------ */
@@ -596,21 +626,83 @@ void NK2MessageBox::setBackgroundPixmap(const QPixmap& pm)
 }
 
 /* ------------------------------------------------------------------ */
-/* Event handlers — PENDING [skeletons]:
- *   keyPressEvent   @0x43f078 (200 B)
- *   mousePressEvent @0x43f2cc ( 60 B)
- *   resizeEvent     @0x43ed54 (804 B)
- * The empty bodies do NOT chain to the base (a qualified call would
- * re-enter via virtual dispatch); the base behaviour is restored when
- * the events round decodes them. */
-void NK2MessageBox::keyPressEvent(QKeyEvent*)
+/* ------------------------------------------------------------------ */
+/* Event handlers.
+ *
+ * The vendor tails keyPress/mousePress into libqte's
+ * QWidget::mousePressEvent / QDialog::keyPressEvent — symbols that
+ * are NOT in any library's dynsym (the vendor's custom resolver
+ * reaches the full symtab; the reconstruction cannot import them).
+ * Solution (round 5d): read the function pointers from the EXPORTED
+ * base vtables — _ZTV7QWidget / _ZTV7QDialog are WEAK OBJECTs in
+ * libqte's dynsym, slot-filled by REL32 relocs at load. Slot indices
+ * from libqte's relocation table: mousePressEvent = slot 62 of
+ * _ZTV7QWidget, keyPressEvent = slot 67 of _ZTV7QDialog. Layout-
+ * compatible: the QWidget subobject sits at +0 of every descendant,
+ * so `this` passes through unchanged. This executes the EXACT vendor
+ * library code (no source re-implementation drift).
+ */
+extern const void* nk2_qwVtable[] __asm__("_ZTV7QWidget");
+extern const void* nk2_qdVtable[] __asm__("_ZTV7QDialog");
+typedef void (*Nk2WmpFn)(QWidget*, QMouseEvent*);
+typedef void (*Nk2QdkpFn)(QDialog*, QKeyEvent*);
+#define NK2_QW_SLOTPRESS   62   /* QWidget::mousePressEvent   */
+#define NK2_QD_KEYPRESS    67   /* QDialog::keyPressEvent     */
+
+/* keyPressEvent @0x43f078 (200 B) — INSTRUCTION-LEVEL:
+ *   key = e->key()            (the vendor reads the ushort k field
+ *                              at QEvent... QKeyEvent+16 with lhu —
+ *                              key() returns it; @0x43f0a4)
+ *   if (m_b184 && key != 0xffff)      (@0x43f09c/0x43f0ac)
+ *       QWidget::close(0);            (vtable[51](this, 0) — the
+ *                                      click/any-key-to-close flag)
+ *       return;
+ *   if (key == 0x1000)                (Key_Escape @0x43f0d0)
+ *       if (escIndex >= 0) {
+ *           widgets[escIndex]->animateClick();   (QButton::animateClick
+ *                                                 via the [0x645318]
+ *                                                 stub → dynsym idx;
+ *                                                 @0x43f118)
+ *           [event+20] |= 0x100;      (@0x43f120-0x43f12c — the
+ *                                      accpt byte of QKeyEvent = e->accept())
+ *           return;
+ *       }
+ *   QDialog::keyPressEvent(e);        (tail @0x43f0dc — via the
+ *                                      exported vtable slot 67)
+ * 0xffff = (ushort)-1: the synthetic key value the vendor exempts
+ * from close-on-key. */
+void NK2MessageBox::keyPressEvent(QKeyEvent* e)
 {
+    if (m_b184 && e->key() != 0xffff) {
+        close(false);
+        return;
+    }
+    if (e->key() == 0x1000 && m_buttons && m_buttons->escIndex >= 0) {
+        NMPushButton* esc = (NMPushButton*)m_buttons->widgets[m_buttons->escIndex];
+        if (esc)
+            esc->animateClick();
+        e->accept();               /* vendor: [event+20] |= 0x100 */
+        return;
+    }
+    ((Nk2QdkpFn)nk2_qdVtable[2 + NK2_QD_KEYPRESS])(this, e);
 }
 
-void NK2MessageBox::mousePressEvent(QMouseEvent*)
+/* mousePressEvent @0x43f2cc (60 B) — INSTRUCTION-LEVEL:
+ *   if (m_b184)  QWidget::close(0);   (vtable[51](this, 0) @0x43f2e8)
+ *   else         QWidget::mousePressEvent(e);  (tail via the
+ *                [0x647574] slot = libqte 0x2ec8a0 — the probe;
+ *                reconstruction: exported vtable slot 62) */
+void NK2MessageBox::mousePressEvent(QMouseEvent* e)
 {
+    if (m_b184) {
+        close(false);
+    } else {
+        ((Nk2WmpFn)nk2_qwVtable[2 + NK2_QW_SLOTPRESS])(this, e);
+    }
 }
 
+/* resizeEvent @0x43ed54 (804 B) — PENDING [skeleton]: the vendor body
+ * re-lays-out the label/buttons on resize (decode next round). */
 void NK2MessageBox::resizeEvent(QResizeEvent*)
 {
 }

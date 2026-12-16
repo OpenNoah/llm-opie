@@ -244,7 +244,7 @@
 struct Nk2BtnCont
 {
     int      count;         /* +0   */
-    char     pad0_[4];      /* +4   (alignment) */
+    int      flag4;         /* +4   — zeroed by setIconPixmap @0x43e660 */
     QLabel   iconLabel;     /* +8   embedded, objectName "icon" */
     int      specs[3];      /* +236 */
     int      defIndex;      /* +248 */
