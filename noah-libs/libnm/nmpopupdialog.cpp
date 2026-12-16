@@ -91,8 +91,11 @@ void NMPopupDialog::keyReleaseEvent( QKeyEvent *e )
 
 QRect NMPopupDialog::bodyRect()
 {
-    // RE open item: the vendor sets the rect from the widget's crect, then calls
-    // isActiveWindow() and moveTopLeft(); the arguments of the latter are not recovered.
+    // Audit 2026-12-15 (libnm): the open item is RESOLVED -- the vendor (0x2b260..0x2b280)
+    // sets the rect from crect, calls isActiveWindow() (result unused) and then
+    // moveTopLeft(QPoint(0,0)) (0x2b278/0x2b280 store zeros), giving QRect(0,0,w,h),
+    // which equals rect() for this widget -- the source result is the same, so the
+    // body below is behaviour-identical (the vendor's extra moveTopLeft is cosmetic).
     QRect r = rect();
     r.setRect( r.left(), r.top(), r.width(), r.height() );
     isActiveWindow();

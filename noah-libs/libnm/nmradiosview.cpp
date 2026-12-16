@@ -17,7 +17,8 @@ NMRadiosView::NMRadiosView( QList<QString> names, QWidget *parent, const char *n
 
 NMRadiosView::~NMRadiosView()
 {
-    m_radios.clear();
+    // Audit 2026-12-15 (libnm, cosmetic): the vendor's dtor body is EMPTY --
+    // ~QList does the clear; the explicit m_radios.clear() was ours (harmless).
 }
 
 void NMRadiosView::setAllOff()

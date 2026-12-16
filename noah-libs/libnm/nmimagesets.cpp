@@ -25,7 +25,6 @@ NMImageSets::NMImageSets( QList<QString> names, QWidget *parent, const char *nam
     : QWidget( parent, name, 0 )
 {
     initRadios( names );
-    names.clear();
     LoadConfig();
 }
 
