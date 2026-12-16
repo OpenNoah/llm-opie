@@ -235,10 +235,13 @@ extern const char *VLPKG_ERROR_MSG[];
  * size 48 = 12 pointers = 6 {code, name} pairs (实验默认标签): */
 #include <qglist.h>
 #include <qlist.h>
-struct VLTagItem            /* working name — consumer rounds finalize */
+struct VLTagItem            /* round 8ai FINALIZED: the registry item */
 {
-    QString code;           /* +0  tr(DEFAULT_TAG[2i])   — "symd"… */
-    QString name;           /* +4  tr(DEFAULT_TAG[2i+1]) — 实验目的… */
+    QString code;           /* +0  tr(DEFAULT_TAG[2i])   — "symd"… —
+                            * parseRubric's scan matches the element
+                            * tagName against this (@0x4dd4a0) */
+    QString name;           /* +4  tr(DEFAULT_TAG[2i+1]) — 实验目的… —
+                            * initTabBar reads this (@0x4dcc38) */
     QString f8;             /* +8  tr("true") */
     QString f12;            /* +12 tr("true") */
 };
@@ -324,6 +327,9 @@ public:
         /* QGList::clear is PROTECTED (qglist.h:104) — the vendor
          * calls it through the [0x644D9C] stub (C calls bypass
          * access); the public wrapper restores the call shape. */
+    void append(void* d) { QGList::append(d); }
+        /* QGList::append is PROTECTED (qglist.h:88) — the vendor's
+         * stub call @0x4dd5f0 (parseRubric); round 8ai wrapper. */
     void* itemAt(uint i) { return at(i); }
         /* the vendor walks via the protected QGList::locate(i)->data
          * ([0x645724] stub); QGList::at(uint) is the public
@@ -352,34 +358,45 @@ public:
          * wrapper (the vendor reads the byte pointer for showMainWindow). */
 };
 
-class tabNameList : public QGList
+/* ROUND 8ai CONSOLIDATION: the round-8k `tabNameList g_tabNames` and
+ * the round-4g `QList<VLTagItem> g_nodeTagList` were TWO rebuild
+ * globals for the ONE vendor object @0x647e70 (symtab: g_nodeTagList;
+ * the [0x6468bc] slot = its address, read by all 15 -24100(gp) sites
+ * incl. initTabBar @0x4dcc20 and parseRubric @0x4dd448). They are now
+ * ONE: g_nodeTagList (the symtab name). The tabNameList class is gone. */
+
+/* the rubric item parseRubric appends (the vendor new(8) @0x4dd538): */
+struct rubricItem
 {
-public:
-    tabNameList() { }
-    ~tabNameList() { }
-    void* itemAt(uint i) { return at(i); }
+    int     idx;   /* +0  the g_nodeTagList index at the match
+                     *     (@0x4dd578 sw s1,0(s2)) — initTabBar maps
+                     *     it back to the VLTagItem (@0x4dcc20) */
+    QString str;   /* +4  elem.text() — the shared_null init @0x4dd56c
+                     *     then the operator= @0x4dd59c */
 };
-extern tabNameList g_tabNames;
 
 class tagRubric
 {
 public:
     tagRubric() { }
     ~tagRubric() { }
-    QString       str1; /* @0  — semantic names pending parseRubric */
-    QString       str2; /* @4  */
-    QString       str3; /* @8  */
-    QString       str4; /* @12 */
-    QString       str5; /* @16 */
-    tagRubricList items; /* @20 — the lab item list */
+    QString       str1; /* @0  — the root <... ver> attribute (@0x4dd074) */
+    QString       str2; /* @4  — the <row_id> text  (@0x4dd1c8) */
+    QString       str3; /* @8  — the <dms_id> text  (@0x4dd370) */
+    QString       str4; /* @12 — the <title> text   (@0x4dd3f8) */
+    QString       str5; /* @16 — the <kp> text        (@0x4dd65c) */
+    tagRubricList items; /* @20 — the lab item list: rubricItem* per
+                          * registry-matched element (round 8ai) */
 };
 
 int parseRubric(QString& xmlPath, tagRubric& rubric);
-    /* vendor @0x4dcd18 (3644 B) — PENDING [skeleton stub]: parses the
-     * lab XML (the path + ".xml") into the rubric; C1 branches on the
-     * return (nonzero = keep the parsed data, zero = reset the rubric
-     * to empty + del_item = 1 + clear). Stub: return 1 (the keep
-     * path — the rubric stays ctor-empty). */
+    /* vendor @0x4dcd18 (3644 B) — FULLY DECODED round 8ai
+     * (CALL-FLOW-LEVEL; the vendor tail 0x4dd710+ = exception
+     * cleanup pads). Reads the lab XML at `xmlPath` (GBK-encoded
+     * PATH, UTF-8 CONTENT — the vendor asymmetry, literal), returns
+     * 1 on success / 0 on fopen-setContent-bad-root-tag; C1 branches
+     * on the return (nonzero = keep, zero = reset the rubric).
+     * Implementation in vldeps.cpp. */
 
 
 QString converRichText(QString& rich);

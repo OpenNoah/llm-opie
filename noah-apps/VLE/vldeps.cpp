@@ -19,6 +19,7 @@
 #include <qcolor.h>     /* QColor::setRgb */
 #include <qfile.h>      /* QFile::exists — string2img collision loop */
 #include <stdlib.h>     /* system() */
+#include <stdio.h>      /* fopen/fseek/ftell/fread/fclose — parseRubric */
 #include <string.h>     /* memset */
 
 /* VLPKG_ERROR_MSG — the vendor's exported table (0x6444a0 .data, size
@@ -724,11 +725,157 @@ QPixmap vleLoadPixmap(const QString& name)
     return pm;
 }
 
-/* parseRubric — skeleton stub (round 8k; the vendor map is in
- * vldeps.h). */
-tabNameList g_tabNames;   /* vendor 0x647e70 — the tab-name registry */
+/* ROUND 8ai CONSOLIDATION: the round-8k `tabNameList g_tabNames`
+ * global is REMOVED — it and the round-4g `QList<VLTagItem>
+ * g_nodeTagList` (@1116 below) were two rebuild globals for the ONE
+ * vendor object @0x647e70 (symtab g_nodeTagList; the [0x6468bc] slot
+ * = its address). initTabBar now reads g_nodeTagList too. */
 
-int parseRubric(QString&, tagRubric&) { return 1; }
+/* ------------------------------------------------------------------ */
+/* parseRubric @0x4dcd18 (3644 B) — FULL DECODE round 8ai,
+ * CALL-FLOW-LEVEL. Decoded structure (addresses in-line):
+ *
+ *  1. QDomDocument doc("rubric") (0x4dcd5c/0x4dcd80 — the vendor's
+ *     name-ctor extension, qdom.cpp:5089 — the name rides into
+ *     QDOM_DocumentPrivate; behaviourless).
+ *  2. codec = QTextCodec::codecForName("GBK", FALSE) (0x4dcde0 — the
+ *     caseSensitive arg is EXPLICITLY 0 — vendor quirk). The PATH is
+ *     GBK-encoded: QByteArray b = codec->fromUnicode(xmlPath)
+ *     (0x4dce00 — the sret @80(sp) + the QGArrayD2 after the data
+ *     pointer extraction @0x4dce14-0x4dce28: fopen(b.data(), "rb") —
+ *     the vendor's Chinese-path support).
+ *  3. fopen fail → return 0 (0x4dd6e8 → 0x4dd2e0 with s0 = 0).
+ *  4. Whole-file read: fseek END (0x4dce60) / ftell → size (0x4dce78)
+ *     / rewind (0x4dce90) / buf = new char[size+1] (0x4dceac — the +1
+ *     for the NUL) / fread(buf, 1, size, f) (0x4dcec8) / buf[size] = 0
+ *     (0x4dcee4) / fclose (0x4dcee8).
+ *  5. xml = QString::fromUtf8(buf, size) (0x4dcefc — **UTF-8 content
+ *     despite the GBK path** — the vendor asymmetry, literal);
+ *     setContent fail → delete buf + return 0 (0x4dd2c0-0x4dd2e0);
+ *     success → delete buf (0x4dcf80 — before documentElement).
+ *  6. doc.setContent(xml) (0x4dcf1c); root = doc.documentElement()
+ *     (0x4dcfa0 — the QDomElement @96(sp), &elem cached at 120(sp));
+ *     root.tagName() != "root" (0x4dcfb8/0x4dcfd4 @0x5cfad0) →
+ *     return 0 (0x4dd02c → 0x4dd6a0 with s0 = the eq = 0).
+ *  7. rubric.str1 = root.attribute("ver", QString::null) (0x4dd034-
+ *     0x4dd084 — the vendor passes the null default EXPLICITLY via
+ *     the [0x6451bc] slot = QString::null; 'ver' @0x5cfad8).
+ *  8. The sibling walk: node = root.firstChild() (0x4dd120); while
+ *     (!node.isNull()) (0x4dd138): elem = node.toElement() (0x4dd154);
+ *     tag = elem.tagName() (0x4dd16c); dispatch —
+ *       "row_id" (0x4dd188 @0x5cfdb8) → str2 = elem.text() (0x4dd1c8)
+ *       "dms_id" (0x4dd328 @0x5cfa10) → str3 = elem.text() (0x4dd370)
+ *       "title"  (0x4dd3b0 @0x5cfdc0) → str4 = elem.text() (0x4dd3f8)
+ *       "kp"     (0x4dd428→0x4dd638 @0x5cfdc8) → str5 = elem.text()
+ *       else     → the REGISTRY SCAN (below)
+ *     then node = node.nextSibling() (0x4dd21c/0x4dd230 — the temp +
+ *     operator= + D1 shape; the tagName/elem temps die @0x4dd24c-
+ *     0x4dd2b8) and loop.
+ *  9. The registry scan (the else branch, 0x4dd444): if
+ *     g_nodeTagList.count() == 0 ([list+24] = numNodes, 0x4dd450) →
+ *     loadDefaultTag() (0x4dd608 — the direct [0x644dac] call) →
+ *     re-check (0x4dd618): still 0 → SKIP this node (0x4dd624 → the
+ *     nextSibling chain); else (re)scan from i = 0 (0x4dd460 — a1 = 0
+ *     via the 0x4dd468 delay slot). Per i: it = locate(i)->data
+ *     (0x4dd480-0x4dd49c — the QLNode.data = the VLTagItem*); if
+ *     (tag == it->code) (0x4dd4a0 — the operator==(QString,QString)
+ *     vs the code field @VLTagItem+0) → text = elem.text() (0x4dd4bc);
+ *     if (text != "" — the operator!=(QString,char*) @0x645... vs
+ *     0x5cf380, 0x4dd4d8) → ri = new rubricItem (0x4dd538 — the
+ *     new(8): idx @0 = i (0x4dd578), str @4 = the shared_null init
+ *     (0x4dd56c — the [0x6467f4] cell, lazy makeSharedNull @0x4dd6c0)
+ *     then the operator= (0x4dd59c)) → rubric.items.append(ri)
+ *     (0x4dd5f0 — ownership passes to the list) → the nextSibling
+ *     chain (0x4dd600 — ONE append per element: the first non-empty
+ *     match wins). text == "" → the scan CONTINUES (0x4dd530 — a
+ *     later matching entry may still carry text).
+ * 10. Loop end (node.isNull(), 0x4dd14c) → QDomNode D1 + **return 1**
+ *     (0x4dd688-0x4dd69c). The 0x4dd710+ region = the exception
+ *     cleanup pads (the _Unwind resume @0x4dd7dc) — not reproduced.
+ * The vendor's locate walk (with its curNode caching) = our at()
+ * (the established locate-walk deviation, tagRubricList). The
+ * `it &&` guard is defensive (locate(i < count) never returns 0 —
+ * the vendor's eq(tag, 0) path at 0x4dd4a0 is unreachable).
+ */
+int parseRubric(QString& xmlPath, tagRubric& rubric)
+{
+    QDomDocument doc("rubric");           /* 0x4dcd80 */
+    QTextCodec* codec = QTextCodec::codecForName("GBK", FALSE);
+                                         /* 0x4dcde0 */
+    QByteArray pathBytes = codec->fromUnicode(xmlPath);
+                                         /* 0x4dce00 — the GBK path */
+    FILE* f = fopen(pathBytes.data(), "rb");
+                                         /* 0x4dce20 */
+    if (!f)
+        return 0;                         /* 0x4dd6e8 */
+    fseek(f, 0, SEEK_END);                /* 0x4dce60 */
+    long size = ftell(f);                 /* 0x4dce78 */
+    fseek(f, 0, SEEK_SET);                /* 0x4dce90 */
+    char* buf = new char[size + 1];       /* 0x4dceac */
+    fread(buf, 1, size, f);               /* 0x4dcec8 */
+    buf[size] = 0;                        /* 0x4dcee4 */
+    fclose(f);                            /* 0x4dcee8 */
+    QString xml = QString::fromUtf8(buf, size);
+                                         /* 0x4dcefc — UTF-8 content */
+    if (!doc.setContent(xml)) {           /* 0x4dcf1c */
+        delete[] buf;                     /* 0x4dd2c8 */
+        return 0;                         /* 0x4dd2dc */
+    }
+    delete[] buf;                         /* 0x4dcf80 */
+    QDomElement root = doc.documentElement();
+                                         /* 0x4dcfa0 */
+    if (root.tagName() != "root")         /* 0x4dcfb8/0x4dcfd4 */
+        return 0;                         /* 0x4dd02c */
+    rubric.str1 = root.attribute("ver", QString::null);
+                                         /* 0x4dd05c/0x4dd074 */
+    QDomNode node = root.firstChild();    /* 0x4dd120 */
+    while (!node.isNull()) {              /* 0x4dd138 */
+        QDomElement elem = node.toElement();
+                                         /* 0x4dd154 */
+        QString tag = elem.tagName();     /* 0x4dd16c */
+        if (tag == "row_id") {            /* 0x4dd188 */
+            rubric.str2 = elem.text();    /* 0x4dd1c8 */
+        } else if (tag == "dms_id") {     /* 0x4dd328 */
+            rubric.str3 = elem.text();    /* 0x4dd370 */
+        } else if (tag == "title") {      /* 0x4dd3b0 */
+            rubric.str4 = elem.text();    /* 0x4dd3f8 */
+        } else if (tag == "kp") {         /* 0x4dd638 */
+            rubric.str5 = elem.text();    /* 0x4dd65c */
+        } else {
+            if (g_nodeTagList.count() == 0) {
+                                         /* 0x4dd450 */
+                loadDefaultTag();         /* 0x4dd608 */
+                if (g_nodeTagList.count() == 0)
+                    goto next;            /* 0x4dd618/0x4dd624 — skip */
+            }
+            uint n = g_nodeTagList.count();
+            for (uint i = 0; i < n; i++) {
+                VLTagItem* it = g_nodeTagList.at(i);
+                                         /* locate(i)->data, 0x4dd480 */
+                if (it && tag == it->code) {
+                                         /* 0x4dd4a0 — the guard is
+                                         * defensive (see above) */
+                    QString text = elem.text();
+                                         /* 0x4dd4bc */
+                    if (text != "") {     /* 0x4dd4d8 */
+                        rubricItem* ri = new rubricItem;
+                                         /* 0x4dd538 — new(8) */
+                        ri->idx = (int)i; /* 0x4dd578 */
+                        ri->str = text;   /* 0x4dd59c */
+                        rubric.items.append(ri);
+                                         /* 0x4dd5f0 — ownership passes */
+                        goto next;        /* 0x4dd600 — one append per
+                                           * element */
+                    }
+                    /* text == "" → the scan continues (0x4dd530) */
+                }
+            }
+        }
+    next:
+        node = node.nextSibling();        /* 0x4dd21c/0x4dd230 */
+    }
+    return 1;                             /* 0x4dd69c */
+}
 
 extern QString VLE_TEMP_DIR;   /* vlfile.cpp @0x6484a4 = "/tmp/vle/" */
 

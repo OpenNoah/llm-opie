@@ -339,7 +339,7 @@ void VLInstructor::initUI()
  *                                                 [list+24] = numNodes
  *                                                 each iteration)
  *       data = m_rubric.items.locate(i)->data;  (@0x4dcbfc)
- *       data2 = g_tabNames.locate((uint)data[0])->data;
+ *       data2 = g_nodeTagList.locate((uint)data[0])->data;
  *                                            (@0x4dcc20 — a0 =
  *                                             [0x6468BC] = 0x647e70 =
  *                                             the global registry; the
@@ -355,17 +355,25 @@ void VLInstructor::initUI()
  *                                              appendItem; a0 =
  *                                              [this+304])
  *       ~name;                                (@0x4dcc60-0x4dcc84)
- * The item/registry struct layouts ({int id@0, QString@4}) are the
- * parseRubric/loadDefaultTag pending. */
+ * The item/registry struct layouts RESOLVED round 8ai: the rubric
+ * item = rubricItem {int idx@0, QString str@4} (the vendor new(8)
+ * @0x4dd538); the registry item = VLTagItem {code@0, name@4, f8@8,
+ * f12@12} (loadDefaultTag round 4g). */
 void VLInstructor::initTabBar()
 {
     uint n = m_rubric.items.count();
     for (uint i = 0; i < n; i++) {
-        char* data = (char*)m_rubric.items.itemAt(i);
-        char* data2 = (char*)g_tabNames.itemAt(*(unsigned*)data);
-        if (data2) {
-            QString name = *(QString*)(data2 + 4);
-            m_tabBar->appendItem(name);
+        rubricItem* ri = (rubricItem*)m_rubric.items.itemAt(i);
+                                         /* the vendor raw pointer @0x4dcbfc */
+        VLTagItem* it = g_nodeTagList.at((uint)ri->idx);
+                                         /* locate(idx)->data @0x4dcc20 —
+                                          * the [0x6468bc] slot = 0x647e70 =
+                                          * g_nodeTagList (round 8ai
+                                          * consolidation: the g_tabNames
+                                          * duplicate is gone) */
+        if (it) {
+            QString name = it->name;     /* *(QString*)(data2+4) @0x4dcc38 */
+            m_tabBar->appendItem(name);  /* the copy temp = the vendor's */
         }
     }
 }
