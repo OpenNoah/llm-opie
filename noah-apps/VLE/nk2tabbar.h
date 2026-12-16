@@ -24,9 +24,10 @@
  *   NK2TabItem — the item class (init_param(QString&, int,
  *   QWidget*) seen at 0x45e374) — its own round.
  *
- * The base = QWidget (verified via the C1's first call). Q_OBJECT
- * status pending the initUI round (the left/right button handlers
- * smell like slots/signals). */
+ * The base = QWidget (verified via the C1's first call). Q_OBJECT +
+ * the selected(int) signal + the left/right button slots added in
+ * round 8l (initUI's connect/connectItem strings target them — the
+ * meta-object must carry them for the runtime resolution). */
 
 #include <qwidget.h>
 #include <qstring.h>
@@ -35,6 +36,7 @@ class NK2TabItem;
 
 class NK2TabBar : public QWidget
 {
+    Q_OBJECT
 public:
     NK2TabBar(bool, bool, QWidget* parent = 0, const char* name = 0);
         /* vendor @0x459020 — QWidget base verified; UI build pending */
@@ -49,6 +51,20 @@ public:
         /* vendor @0x4588fc (196 B) — [skeleton stub] */
     int  count() const;
         /* vendor @0x4588b8 (12 B) — [skeleton stub: 0] */
+
+public slots:
+    void leftbtnClicked();
+        /* vendor @0x45c194 (28 B) — the QAccel key-4114 target
+         * (initUI's connectItem); [skeleton stub] */
+    void rightbtnClicked();
+        /* vendor @0x45c004 (28 B) — the QAccel key-4116 target;
+         * [skeleton stub] */
+
+signals:
+    void selected(int);
+        /* vendor signal — initUI connects it to
+         * VLInstructor::procSelectTab(int) ("2selected(int)"
+         * @0x5cfddc → "1procSelectTab(int)" @0x5cfdec) */
 };
 
 #endif /* NK2TABBAR_H */

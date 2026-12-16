@@ -30,12 +30,12 @@ VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/VLE
 # Round 5a: nk2messagebox (the NK2 message-box dialog: static family +
 # common impl at call-flow level; init/standardIcon/events pending).
 # Extend as classes are reconstructed.
-GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton vlmainwnd vldeps vlfree nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser nk2searchfiledialog nk2tabbar
+GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton vlmainwnd vldeps vlfree nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser nk2searchfiledialog nk2tabbar ctextedit
 SRCS   = $(addsuffix .cpp,$(GROUPS))
 OBJS   = $(addsuffix .o,$(GROUPS)) main.o
 
 # Headers with Q_OBJECT (their .cpp includes the generated <name>.moc).
-MOCGROUPS = nk2dialog vlmainwnd nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser vlinstructor nk2searchfiledialog
+MOCGROUPS = nk2dialog vlmainwnd nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser vlinstructor nk2searchfiledialog nk2tabbar
 MOCS = $(addsuffix .moc,$(MOCGROUPS))
 
 # NEEDED order matches the vendor binary.

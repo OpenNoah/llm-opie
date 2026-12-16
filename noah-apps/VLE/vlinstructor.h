@@ -53,6 +53,7 @@
 
 #include "vldeps.h"        /* NK2Dialog, VLPackage, tagRubric */
 #include "nk2tabbar.h"     /* round 8k: the +304 tab bar */
+#include "ctextedit.h"     /* round 8l: the +244 rich-text area */
 
 #include <qstring.h>
 
@@ -76,7 +77,8 @@ public slots:
                * pending initUI's connect strings); skeleton. */
 
 private:
-    void initUI();         /* @0x4ddb54 (2280 B) — skeleton, 7b */
+    void initUI();         /* @0x4ddb54 (2280 B) — CALL-FLOW-LEVEL
+                              (8l; the content-load tail pending) */
     void initTabBar();     /* @0x4dcb80 (408 B) — skeleton, 7b */
 
     /* ---- the member map (round 8k — the 7a "six '' members + s2
@@ -105,7 +107,9 @@ private:
      * released in the cleanup tail @0x4e2698 — no member. */
     QString     m_path;     /* +236 */
     bool        m_b;        /* +240 (the vendor's byte) */
-    tagRubric   m_rubric;   /* +248 */
+    CTextEdit*  m_textEdit; /* +244 — initUI's new(196) CTextEdit */
+    tagRubric   m_rubric;   /* +248 — str4 @+260 = the initUI caption
+                               base (the lab title, parseRubric-filled) */
     VLPackage*  m_pkg;      /* +300 */
     NK2TabBar*  m_tabBar;   /* +304 */
 };

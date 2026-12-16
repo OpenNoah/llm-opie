@@ -2,6 +2,7 @@
  * header; the bodies land with the class round. */
 
 #include "nk2tabbar.h"
+#include "nk2tabbar.moc"
 
 NK2TabBar::NK2TabBar(bool, bool, QWidget* parent, const char* name)
     : QWidget(parent, name, 0)
@@ -30,4 +31,12 @@ void NK2TabBar::setCurrentItem(int)
 int NK2TabBar::count() const
 {
     return 0;
+}
+
+void NK2TabBar::leftbtnClicked()
+{
+}
+
+void NK2TabBar::rightbtnClicked()
+{
 }

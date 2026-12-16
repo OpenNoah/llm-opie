@@ -6,6 +6,13 @@
 
 #include "vlinstructor.h"
 
+/* GBK literals (vendor .rodata): －－实验指导 @0x5cfdcc, 进入实验 @0x5cfe00 */
+#define GBK_GUIDE_SUFFIX \
+    "\xa3\xad\xa3\xad\xca\xb5\xd1\xe9\xd6\xb8\xb5\xbc"
+#define GBK_ENTER_LAB "�\xf8\xc8\xeb\xca\xb5\xd1\xe9"
+#include <qaccel.h>        /* QAccel — initUI's key accelerators */
+#include <qpushbutton.h>   /* the 进入实验 button */
+
 /* C1 @0x4e2468 (1960 B) — CALL-FLOW-LEVEL (round 7a; fragments in the
  * header):
  *   NK2Dialog(parent, name, 1, true, 0)   (@0x4e249c — the [0x647648]
@@ -101,8 +108,133 @@ VLInstructor::~VLInstructor()
  *   initTabBar   @0x4dcb80  (408 B)
  *   procEnterLab @0x4de43c (3540 B)
  *   procSelectTab @0x4e202c (328 B) */
+/* initUI @0x4ddb54 (2280 B) — CALL-FLOW-LEVEL (round 8l; the
+ * content-load tail PENDING the detail trace):
+ *   setFixedSize(320, 214);                 (@0x4ddb8c)
+ *   move(0, 0);                             (@0x4ddba4 — vtable[47]
+ *                                            = QDialog::move via the
+ *                                            _ZTV12VLInstructor reloc)
+ *   if (m_rubric.str4 != QString(""))       (@0x4ddbc0 — operator!=
+ *                                            (QString const&, char
+ *                                            const*) — str4 = the
+ *                                            +260 member = tagRubric
+ *                                            +12, parseRubric-filled)
+ *       setCaption(str4 + "－－实验指导");   (@0x4ddbe4-0x4ddc30 —
+ *                                            the suffix @0x5cfdcc
+ *                                            "－－实验指导"; the
+ *                                            [vtable+120] = slot 30 =
+ *                                            setCaption — the NK2MessageBox
+ *                                            vtable note; the vendor
+ *                                            calls it virtually)
+ *   accel = new QAccel(this, (const char*)0);            (@0x4ddc9c — new(40) =
+ *                                            sizeof(QAccel))
+ *   m_tabBar = new NK2TabBar(TRUE, TRUE, this, 0);
+ *                                           (@0x4ddcd4 — new(244) =
+ *                                            sizeof(NK2TabBar); the
+ *                                            [0x64550C] slot =
+ *                                            0x459020 = NK2TabBar::C1
+ *                                            — the (bool, bool,
+ *                                            QWidget*, char const*)
+ *                                            form verified)
+ *   m_tabBar->setFixedSize(320, 30);        (@0x4ddd10)
+ *   m_tabBar->move(0, 0);                   (@0x4ddd3c)
+ *   connect(m_tabBar, SIGNAL(selected(int)),
+ *           this, SLOT(procSelectTab(int)));
+ *                                           (@0x4ddd60 — "2selected
+ *                                            (int)" @0x5cfddc + "1
+ *                                            procSelectTab(int)"
+ *                                            @0x5cfdec)
+ *   accel->insertItem(4114, -1) + connectItem(id, m_tabBar,
+ *           SLOT(leftbtnClicked()));        (@0x4ddd70-0x4ddd98 —
+ *                                            key 4114 = 0x1012; the
+ *                                            [0x645A9C]/[0x645A64]
+ *                                            stubs = insertItem/
+ *                                            connectItem; the slot
+ *                                            string @0x5ccfe0)
+ *   accel->insertItem(4116, -1) + connectItem(id, m_tabBar,
+ *           SLOT(rightbtnClicked()));       (@0x4ddda4-0x4dddd4 —
+ *                                            key 4116 = 0x1014; slot
+ *                                            @0x5cd020)
+ *   m_textEdit = new CTextEdit(this, 0);    (@0x4ddde0 — new(196) =
+ *                                            sizeof(CTextEdit); the
+ *                                            [0x644EC8] slot = 0x4e6564)
+ *   m_textEdit->move(10, 35);               (@0x4dde24)
+ *   [this+244] = m_textEdit;                (@0x4dde28)
+ *   m_textEdit->setTextFormat(1);           (@0x4dde3c — [0x645B1C] =
+ *                                            0x4e5374 = CTextEdit::
+ *                                            setTextFormat; 1 =
+ *                                            RichText)
+ *   m_textEdit->setFixedSize(300, [this+88]-79);
+ *                                           (@0x4dde70 — APPROXIMATE:
+ *                                            the [this+88] = the
+ *                                            vendor QWidget's inline
+ *                                            geometry field (the
+ *                                            +72..+88 cluster — the
+ *                                            layout round resolves
+ *                                            it; the 214-window
+ *                                            hypothesis → 135)
+ *   enter = new QPushButton(QString("进入实验"), this, 0);
+ *                                           (@0x4dde9c — new(176) =
+ *                                            sizeof(QPushButton); the
+ *                                            caption @0x5cfe00)
+ *   enter->setFixedSize(70, 24);            (@0x4ddef8)
+ *   enter->move((( [this+84]-[this+76] ) - ([enter+84]-[enter+76]) )/2,
+ *               [textEdit+72] + ([textEdit+88]-[textEdit+80]) + 11);
+ *                                           (@0x4ddf50 — APPROXIMATE:
+ *                                            the same inline-geometry
+ *                                            cluster; the vertical-
+ *                                            centering shape —
+ *                                            (windowH-btnH)/2 — with
+ *                                            the y from the text-edit
+ *                                            fields; pending)
+ *   connect(enter, SIGNAL(clicked()),
+ *           this, SLOT(procEnterLab()));    (@0x4ddf74 — "2clicked()"
+ *                                            @0x5cb764 + "1procEnterLab
+ *                                            ()" @0x5cfe0c)
+ *   accel->insertItem(4101, -1) + connectItem(id, this,
+ *           SLOT(procEnterLab()));          (@0x4ddf84-0x4ddfac —
+ *                                            key 4101 = 0x1005)
+ *   --- the content-load tail @0x4ddfbC-0x4de43C PENDING detail:
+ *   the m_path findRev("/", -1, TRUE)/left directory extraction
+ *   (@0x4de004-0x4de054 — s1 = this+236 = &m_path; the [0x6469AC]/
+ *   [0x646184] stubs = findRev/left — the NK2Config::write pattern)
+ *   + the CTextEdit content fill (the s2 = v0 chain @0x4de018-0x4de024
+ *   + the byte-pair @0x4de040 = the "/"-ish scratch). */
 void VLInstructor::initUI()
 {
+    setFixedSize(320, 214);
+    move(0, 0);
+    if (m_rubric.str4 != QString(""))
+        setCaption(m_rubric.str4 + QString(GBK_GUIDE_SUFFIX));
+    QAccel* accel = new QAccel(this, (const char*)0);
+    m_tabBar = new NK2TabBar(TRUE, TRUE, this, 0);
+    m_tabBar->setFixedSize(320, 30);
+    m_tabBar->move(0, 0);
+    connect(m_tabBar, SIGNAL(selected(int)),
+            this, SLOT(procSelectTab(int)));
+    int id = accel->insertItem(4114, -1);          /* 0x1012 — Left-ish */
+    accel->connectItem(id, m_tabBar, SLOT(leftbtnClicked()));
+    id = accel->insertItem(4116, -1);              /* 0x1014 — Right-ish */
+    accel->connectItem(id, m_tabBar, SLOT(rightbtnClicked()));
+    m_textEdit = new CTextEdit(this, 0);
+    m_textEdit->move(10, 35);
+    m_textEdit->setTextFormat(1);                  /* RichText */
+    /* APPROXIMATE — the vendor: setFixedSize(300, [this+88]-79) with
+     * the vendor-QWidget inline-geometry field; 214-window hypothesis */
+    m_textEdit->setFixedSize(300, 135);
+    QPushButton* enter = new QPushButton(QString(GBK_ENTER_LAB), this, 0);
+    enter->setFixedSize(70, 24);
+    /* APPROXIMATE — the vendor: move((( [this+84]-[this+76] ) -
+     * ([enter+84]-[enter+76]) )/2, [textEdit+72] +
+     * ([textEdit+88]-[textEdit+80]) + 11) — the inline-geometry
+     * cluster; vertical-centering shape */
+    enter->move((height() - enter->height()) / 2,
+                m_textEdit->y() + m_textEdit->height() + 11);
+    connect(enter, SIGNAL(clicked()), this, SLOT(procEnterLab()));
+    id = accel->insertItem(4101, -1);              /* 0x1005 — Enter-ish */
+    accel->connectItem(id, this, SLOT(procEnterLab()));
+    /* the content-load tail @0x4ddfbC PENDING (the m_path directory
+     * extraction + the CTextEdit fill). */
 }
 
 void VLInstructor::initTabBar()
