@@ -65,6 +65,7 @@
 #include "vldeps.h"        /* NK2Dialog, NK2Config */
 
 class QIconViewItem;
+class QIconView;
 class QShowEvent;
 
 class VLPkgBrowser : public NK2Dialog
@@ -105,8 +106,14 @@ private:
     QWidget*    m_ownButton;  /* vendor +236 — procTitleButtonClicked's
                                  comparison target */
     NK2Config   m_config;     /* vendor +244 — C1 constructs it */
+    QIconView*  m_iconView;   /* vendor +240 — initUI: new(196)
+                                 QIconView(this, 0, 0), move(0,0),
+                                 setFixedSize(320, 214) */
     NK2Dialog*  m_nested;     /* vendor +272 — showFileBrowser execs it,
                                  D0s it on non-accept, clears it */
+    unsigned char m_flag276;  /* vendor +276 — initUI zeroes it
+                                 (sb zero,276 @0x4cd4c0); the setter's
+                                 pending */
 };
 
 #endif /* VLPKG_BROWSER_H */

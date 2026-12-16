@@ -9,8 +9,11 @@
 #include "vlpkgbrowser.h"
 
 #include <qnamespace.h>   /* qDebug */
+#include <qiconview.h>    /* QIconView */
 
 void losetuploop();   /* vlfile.cpp @0x4c26b8 — detach loop devices 0..7 */
+extern QString CONFIG_PATH;      /* vlfile.cpp @0x648490 = "/mnt/Settings/VLE/" */
+extern QString PACK_CONFIG_NAME; /* vlfile.cpp @0x647e14 = "package.cfg" */
 
 /* C1 @0x4cd738 (248 B) — INSTRUCTION-LEVEL (header documents the
  * vendor sequence):
@@ -29,7 +32,9 @@ VLPkgBrowser::VLPkgBrowser(QWidget* parent, const char* name)
     : NK2Dialog(parent, name, 1, true, 0)
 {
     m_ownButton = 0;       /* vendor +236 — initTitleWidgets (8b) */
-    m_nested = 0;          /* vendor +272 — initUI (8b) */
+    m_iconView = 0;        /* vendor +240 — initUI */
+    m_nested = 0;          /* vendor +272 — initUI */
+    m_flag276 = 0;         /* vendor +276 */
     initUI();
 }
 
@@ -80,22 +85,70 @@ void VLPkgBrowser::procTitleButtonClicked()
     /* the m_titleClicked == m_ownButton dispatcher — PENDING (8b) */
 }
 
+/* initUI @0x4cd480 (696 B) — CALL-FLOW-LEVEL (round 8b), decoded:
+ *   [this+272] = 0; [this+276] = 0 (byte)   (@0x4cd4bc/0x4cd4c0 —
+ *                                            the nested-dialog pointer
+ *                                            + the flag byte)
+ *   setCaption(tr("实验范例浏览"))            (@0x5cf8bc — the SAME
+ *                                            caption as VLFileBrowser;
+ *                                            via vtable[30])
+ *   setFixedSize(320, 240)                   (@0x4cd52c — the same box
+ *                                            size as VLFileBrowser)
+ *   initTitleWidgets()                       (@0x4cd548 — the [0x64514C]
+ *                                            slot = 0x4cccfc)
+ *   m_config.load(CONFIG_PATH + PACK_CONFIG_NAME)
+ *                                           (@0x4cd560-0x4cd59c — the
+ *                                            two .bss QString globals
+ *                                            probed at runtime:
+ *                                            0x648490 = "/mnt/Settings/
+ *                                            VLE/" (= CONFIG_PATH,
+ *                                            vlfile.cpp) + 0x647e14 =
+ *                                            "package.cfg" (=
+ *                                            PACK_CONFIG_NAME,
+ *                                            vlfile.cpp); the load slot
+ *                                            [0x6472D8] = 0x4471d4 =
+ *                                            NK2Config::load — body
+ *                                            pending the config round)
+ *   m_iconView = new QIconView(this, 0, 0)   (@0x4cd5ec — new(196) =
+ *                                            sizeof(QIconView) +
+ *                                            QIconView(parent, name, uint))
+ *   m_iconView->move(0, 0)                   (@0x4cd61c — vtable[47] =
+ *                                            QWidget::move(int,int) —
+ *                                            the same placement as
+ *                                            VLFileBrowser's view)
+ *   [this+240] = m_iconView                  (@0x4cd628)
+ *   m_iconView->setFixedSize(320, 214)       (@0x4cd63c — the same view
+ *                                            size as VLFileBrowser's)
+ *   initIconView()                           (@0x4cd660 — the [0x645D14]
+ *                                            slot = 0x4cc34c) */
+void VLPkgBrowser::initUI()
+{
+    m_nested = 0;
+    m_flag276 = 0;
+    setCaption(tr("实验范例浏览"));
+    setFixedSize(320, 240);
+    initTitleWidgets();
+    m_config.load(CONFIG_PATH + PACK_CONFIG_NAME);
+    m_iconView = new QIconView(this, 0, 0);
+    m_iconView->move(0, 0);
+    m_iconView->setFixedSize(320, 214);
+    initIconView();
+}
+
 /* PENDING [skeletons] — vendor addresses/sizes:
  *   showEvent             @0x4cbde4  (260 B)
  *   addPackageToView      @0x4cbee8  (368 B)
  *   initIconView          @0x4cc34c  (916 B)
  *   procSearchPkg         @0x4cc6e0 (1564 B)
  *   initTitleWidgets      @0x4cccfc (1924 B)
- *   initUI                @0x4cd480  (696 B)
  *   loadPkgFromConfig     @0x4cd928 (1520 B)
  *   procLoadPkg           @0x4cdf18  (240 B)
  *   addOnePackage         @0x4ce008 (1220 B)
  *   toProcSearchPkg       @0x4ce4cc (3584 B)
  *   procIconViewItemClicked @0x4cf2cc (3216 B) */
-void VLPkgBrowser::initUI()
-{
-}
 
+/* initIconView @0x4cc34c (916 B) — PENDING [skeleton]: the QIconView
+ * setup (initUI's tail call). */
 void VLPkgBrowser::initIconView()
 {
 }

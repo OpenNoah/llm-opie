@@ -301,6 +301,11 @@ class NK2Config
 public:
     NK2Config();
     ~NK2Config();
+    int load(const QString& path);
+        /* @0x4471d4 (1556 B) — PENDING [skeleton stub]: initUI's
+         * config load (VLPkgBrowser) + loadPkgFromConfig's tool. The
+         * remaining vendor methods (removeGroup/createDir/write/
+         * initGroup/groupIsEmpty) declare in their rounds. */
 };
 
 /* ---- NK2MessageBox — moved to nk2messagebox.h (round 5a): the full

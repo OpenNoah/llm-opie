@@ -471,6 +471,7 @@ QString VLNodeItem::dirPath()
  * (the vendor map is in vldeps.h). */
 NK2Config::NK2Config() { }
 NK2Config::~NK2Config() { }
+int NK2Config::load(const QString&) { return 0; }
 
 /* NK2MessageBox::message/warning stubs REMOVED (round 5a): the class
  * now lives in nk2messagebox.{h,cpp} (Q_OBJECT dialog, full static
