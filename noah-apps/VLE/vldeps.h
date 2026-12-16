@@ -381,10 +381,24 @@ int parseRubric(QString& xmlPath, tagRubric& rubric);
      * to empty + del_item = 1 + clear). Stub: return 1 (the keep
      * path — the rubric stays ctor-empty). */
 
+
 QString converRichText(QString& rich);
-    /* vendor @0x4e0ee8 (4420 B) — PENDING [skeleton stub]: the
-     * rich-text → plain conversion (procSelectTab @0x4e206c converts
-     * the selected tab's stored rich text). Stub: return the input. */
+    /* vendor @0x4e0ee8 (4420 B) — FULLY DECODED round 8ag
+     * (CALL-FLOW-LEVEL; the vendor tail 0x4e1a00-0x4e202c = exception
+     * landing pads). Converts every <sub>x</sub> / <sup>y</sup> pair in
+     * a copy of `rich` into an <img> tag via string2img(x, dir, 0/1).
+     * Implementation in vldeps.cpp. */
+
+QString string2img(QString s, QString dir, int flag);
+    /* vendor @0x4df210 (7384 B) — renders `s` to a PNG under `dir`
+     * (date-time filename) and returns <img src = "path" />. flag
+     * 0 = sub, 1 = sup. ONLY callers = converRichText (0x4e1054 sub /
+     * 0x4e1598 sup — probe-verified: the -27652(gp) slot 0x645adc has
+     * exactly those two load sites). PREFIX DECODED round 8ag
+     * (instruction level): strip <br/>/&nbsp/; → QString::null
+     * (the [0x6451bc] slot = QString::null — libqte 0x5432d4,
+     * runtime-probe-verified), then the double empty-check → null.
+     * The render core @0x4df5ac+ is PENDING [skeleton stub]. */
 
 /* ---- PKGIconViewItem @0x4d01a4 (1148 B) — the package icon-view
  * item (VLPkgBrowser's QIconView entries). : QIconViewItem — the

@@ -10,6 +10,7 @@
 #include <qfileinfo.h>  /* QFileInfo */
 #include <qdatetime.h>  /* QDateTime — lastModified().time() etc. */
 #include <qdom.h>       /* QDomDocument/QDomElement/QDomNode — parseInfo */
+#include <qregexp.h>    /* QRegExp — converRichText/string2img (round 8ag) */
 #include <stdlib.h>     /* system() */
 #include <string.h>     /* memset */
 
@@ -716,12 +717,152 @@ QPixmap vleLoadPixmap(const QString& name)
     return pm;
 }
 
-/* parseRubric/converRichText — skeleton stubs (round 8k; the vendor
- * maps are in vldeps.h). */
+/* parseRubric — skeleton stub (round 8k; the vendor map is in
+ * vldeps.h). */
 tabNameList g_tabNames;   /* vendor 0x647e70 — the tab-name registry */
 
 int parseRubric(QString&, tagRubric&) { return 1; }
-QString converRichText(QString& rich) { return rich; }
+
+extern QString VLE_TEMP_DIR;   /* vlfile.cpp @0x6484a4 = "/tmp/vle/" */
+
+/* ------------------------------------------------------------------ */
+/* converRichText @0x4e0ee8 (4420 B) — FULL DECODE round 8ag,
+ * CALL-FLOW-LEVEL. Decoded structure (addresses in-line):
+ *
+ *  - Prologue 0x4e0ee8: gp = 0x64c6e0 (the lui 0x17 / addiu -18440 /
+ *    addu t9 idiom — re-verified by raw decode); the RETURN QString is
+ *    constructed IN PLACE from `rich` (0x4e0f24 — the o32 hidden
+ *    return pointer lands in a0 = s5). The body works on that copy;
+ *    `rich` itself is never written.
+ *  - String base: s6/s8 = [0x644700] = 0x5d0000 (runtime-probe-
+ *    verified); the tags are base-relative: '<sub>' = base-368
+ *    (0x5cfe90), '</sub>' = -360, '<sup>' = -352, '</sup>' = -344.
+ *  - SUB block: reSub = QRegExp("<sub>", TRUE, FALSE) (0x4e0f58 —
+ *    the Qt2 ctor is (pattern, caseSensitive=TRUE, wildcard=FALSE);
+ *    the vendor passes the defaults explicitly); open = s.find(reSub,
+ *    0) (0x4e0f78). Loop body: close = s.find(fromLatin1("</sub>",
+ *    -1), open+1, TRUE) (0x4e12c4/0x4e12ec — the 3-arg find with
+ *    cs=TRUE); close == -1 → the SUP block (0x4e1348 → 0x4e1478 —
+ *    an unterminated <sub> skips ALL remaining sub work, it is NOT a
+ *    per-iteration abort of anything earlier); content = s.mid(open +
+ *    len("<sub>"), (close-open) - len("<sub>")) (0x4e13a4 — the
+ *    vendor builds QString("<sub>") TWICE, 0x4e1350/0x4e137c —
+ *    behaviourless); img = string2img(content, VLE_TEMP_DIR, 0)
+ *    (0x4e1054 — s1/s0 = copies of content/dir, a3 = 0); then
+ *    s.replace(open, (close-open) + len("</sub>"), img) (0x4e1124 —
+ *    the span covers the WHOLE pair: open .. close+6); then
+ *    open = s.find(reSub, open + img.length()) (0x4e11c0 — the vendor
+ *    rebuilds the QRegExp from a fresh QString("<sub>") EVERY
+ *    iteration, 0x4e1190 — behaviourless, reused here). The re-search
+ *    index reads the img length BEFORE the temp cleanup (0x4e11a8).
+ *  - SUP block (0x4e1478): the exact mirror — '<sup>'/'</sup>',
+ *    string2img(..., 1) (0x4e1598/0x4e15a4), close == -1 → the
+ *    epilogue (0x4e188c → 0x4e19bc).
+ *  - Epilogue 0x4e19bc: move v0,s5; the standard restores; jr ra.
+ *    0x4e1a00-0x4e202c = the exception landing pads (the .gcc_except_
+ *    table FDEs — cleanup of the temporaries; not reproduced under
+ *    our build, behaviourless outside OOM).
+ *  - Every temp dies through the QStringData refcount → deleteSelf →
+ *    shared_null ([0x6467f4]) idiom — standard, not noted per-site.
+ */
+QString converRichText(QString& rich)
+{
+    QString s = rich;                 /* 0x4e0f24 — in-place return copy */
+
+    QRegExp reSub("<sub>", TRUE, FALSE);          /* 0x4e0f58 */
+    int open = s.find(reSub, 0);                  /* 0x4e0f78 */
+    while (open != -1) {
+        int close = s.find(QString::fromLatin1("</sub>", -1),
+                           open + 1, TRUE);       /* 0x4e12c4/0x4e12ec */
+        if (close == -1)
+            break;                /* 0x4e1348 — unterminated → the sup block */
+        QString content = s.mid(open + QString("<sub>").length(),
+                                close - open - QString("<sub>").length());
+                                 /* 0x4e13a4 — the vendor builds the
+                                  * "<sub>" QString twice here */
+        QString img = string2img(content, VLE_TEMP_DIR, 0);
+                                 /* 0x4e1054 — flag 0 = sub */
+        s.replace(open, (close - open) + QString("</sub>").length(), img);
+                                 /* 0x4e1124 — the whole <sub>..</sub> span */
+        open = s.find(reSub, open + img.length());
+                                 /* 0x4e11c0 — vendor rebuilds the regexp
+                                  * every iteration (behaviourless) */
+    }
+
+    QRegExp reSup("<sup>", TRUE, FALSE);          /* 0x4e149c */
+    int open2 = s.find(reSup, 0);                 /* 0x4e14bc */
+    while (open2 != -1) {
+        int close = s.find(QString::fromLatin1("</sup>", -1),
+                           open2 + 1, TRUE);      /* 0x4e1808/0x4e1830 */
+        if (close == -1)
+            break;                /* 0x4e188c — unterminated → the epilogue */
+        QString content = s.mid(open2 + QString("<sup>").length(),
+                                close - open2 - QString("<sup>").length());
+        QString img = string2img(content, VLE_TEMP_DIR, 1);
+                                 /* 0x4e1598 — flag 1 = sup */
+        s.replace(open2, (close - open2) + QString("</sup>").length(), img);
+                                 /* 0x4e165c */
+        open2 = s.find(reSup, open2 + img.length());
+                                 /* 0x4e16f8 */
+    }
+
+    return s;                       /* 0x4e19bc — move v0,s5 */
+}
+
+/* ------------------------------------------------------------------ */
+/* string2img @0x4df210 (7384 B) — PARTIAL DECODE round 8ag.
+ * Signature (symtab): string2img(QString, QString, int) — by-value
+ * QStrings (o32: the hidden return pointer in a0, saved at 712(sp);
+ * s8 = dir, s4 = flag). EXACTLY TWO callers — converRichText's sub
+ * (0x4e1054) and sup (0x4e1598) paths (the -27652(gp) slot 0x645adc
+ * scan). DECODED PREFIX (0x4df24c-0x4df514, instruction level):
+ *
+ *  1. s = content (0x4df24c — a copy at 152(sp)).
+ *  2. s.replace(QRegExp("<br/>", TRUE, FALSE), X)  (0x4df274-0x4df2ac)
+ *     s.replace(QRegExp("&nbsp", TRUE, FALSE), X)  (0x4df320-0x4df364)
+ *     s.replace(QRegExp(";",     TRUE, FALSE), X)  (0x4df3dc-0x4df41c)
+ *     — X = [0x6451bc] = QString::null (the file-zero slot resolves at
+ *     load; runtime probe: 0x2bcb52d4, and libqte exports
+ *     QString::null @0x5432d4 — the low bits match exactly; the
+ *     QStringData there = {ref=126981, unicode=0, ascii=0, len=0} —
+ *     the null pattern). So: the three markup fragments are STRIPPED.
+ *  3. t = s.stripWhiteSpace() (0x4df48c); if (t == QString::null)
+ *     (0x4df4b0 — the Qt2 operator== compares length AND isNull AND
+ *     memcmp — qstring.cpp:14731) → return QString::null (0x4df51c —
+ *     the copy ctor from X into the hidden return slot).
+ *  4. Out-of-line continuation (0x4e02ac — the t != null path):
+ *     u = s.stripWhiteSpace() AGAIN (0x4e02b0 — redundant vendor
+ *     re-compute); if (u == "" — the operator==(QString, char const*)
+ *     @0x644980 stub vs 0x5cf380) → return null; else → the render
+ *     core. Since strip returns either null or non-empty, step 4's
+ *     check is only reachable for a non-null empty u — the pair of
+ *     checks together = "empty → null". Reproduced as the single
+ *     step-3 check + a documented note (behaviourally total).
+ *
+ * PENDING round 8ah — the RENDER CORE @0x4df5ac+ (skeleton stub):
+ * QApplication::fontMetrics, QColor::setRgb ×2, QPixmap::fill ×2,
+ * QPainter::setPen ×2, QPixmap::save(path, "PNG"-format), the 'PNG'
+ * signature @0x5cdaf4, QFileInfo::isFile, the date-time filename via
+ * QDateTime::currentDateTime ×7 + QTime/QDate getters + QString::arg
+ * ×7 over '%1%1%1%1%1%1' @0x5cfe58 / '%1%1%1%1' @0x5cfe5c, the
+ * '<img src = "' @0x5cfe6c + path + '" />' @0x5cfe7c assembly, the
+ * '-' @0x5cfe68 and '' @0x5cfe64 strings, and the flag-0/1 (sub/sup)
+ * rendering variants. Skeleton: return QString::null (APPROXIMATE —
+ * the vendor returns the <img> tag; unreachable in the gate flow).
+ */
+QString string2img(QString s, QString dir, int flag)
+{
+    s.replace(QRegExp("<br/>", TRUE, FALSE), QString::null);
+                                 /* 0x4df274-0x4df2ac */
+    s.replace(QRegExp("&nbsp", TRUE, FALSE), QString::null);
+                                 /* 0x4df320-0x4df364 */
+    s.replace(QRegExp(";", TRUE, FALSE), QString::null);
+                                 /* 0x4df3dc-0x4df41c */
+    if (s.stripWhiteSpace() == QString::null)
+        return QString::null;    /* 0x4df48c/0x4df4b0/0x4df51c */
+    /* APPROXIMATE — PENDING render core @0x4df5ac (round 8ah). */
+    return QString::null;
+}
 
 /* PKGIconViewItem @0x4d01a4 (1148 B) — C1 INSTRUCTION-LEVEL (round
  * 8d; the vendor sequence in vldeps.h). PACK_ICON_NAME/losetuploop
