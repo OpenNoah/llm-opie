@@ -324,7 +324,27 @@ public:
         /* QGList::clear is PROTECTED (qglist.h:104) — the vendor
          * calls it through the [0x644D9C] stub (C calls bypass
          * access); the public wrapper restores the call shape. */
+    void* itemAt(uint i) { return at(i); }
+        /* the vendor walks via the protected QGList::locate(i)->data
+         * ([0x645724] stub); QGList::at(uint) is the public
+         * equivalent (the established locate-walk deviation). */
 };
+
+/* the vendor's global tab-name registry: the embedded QGList @0x647e70
+ * (.bss) — loadDefaultTag fills it (the [0x6468BC] slot = its address;
+ * the users @0x4d0794 VLPackage::~VLPackage QGList::clear, 0x4d2290/
+ * 0x4d248c loadDefaultTag), VLInstructor::initTabBar looks names up
+ * by the item id. Ours: a global of the public-construction subclass
+ * (the vendor's bss instance gets its vptr from the vendor's
+ * init path — pending the loadDefaultTag round). */
+class tabNameList : public QGList
+{
+public:
+    tabNameList() { }
+    ~tabNameList() { }
+    void* itemAt(uint i) { return at(i); }
+};
+extern tabNameList g_tabNames;
 
 class tagRubric
 {

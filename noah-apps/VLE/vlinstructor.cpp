@@ -237,16 +237,86 @@ void VLInstructor::initUI()
      * extraction + the CTextEdit fill). */
 }
 
+/* initTabBar @0x4dcb80 (408 B) — INSTRUCTION-LEVEL (round 8m): the
+ * tab-bar populate:
+ *   for (uint i = 0; i < m_rubric.items.count(); i++)
+ *                                                (@0x4dcbaC/0x4dcbe0
+ *                                                 — the count re-read
+ *                                                 [list+24] = numNodes
+ *                                                 each iteration)
+ *       data = m_rubric.items.locate(i)->data;  (@0x4dcbfc)
+ *       data2 = g_tabNames.locate((uint)data[0])->data;
+ *                                            (@0x4dcc20 — a0 =
+ *                                             [0x6468BC] = 0x647e70 =
+ *                                             the global registry; the
+ *                                             index = data[0] = the
+ *                                             item id)
+ *       [the vendor reads data2+4 UNGUARDED when locate returns 0
+ *        (a1 = 0+4 → crash @0x4dcc38) — the id is always in range
+ *        in the vendor's flow; ours guards (documented deviation)]
+ *       name = *(QString*)(data2 + 4);        (@0x4dcc38-0x4dcc40 —
+ *                                              the QString copy-ctor)
+ *       m_tabBar->appendItem(name);           (@0x4dcc58 — [0x645D48]
+ *                                              = 0x45c1b0 = NK2TabBar::
+ *                                              appendItem; a0 =
+ *                                              [this+304])
+ *       ~name;                                (@0x4dcc60-0x4dcc84)
+ * The item/registry struct layouts ({int id@0, QString@4}) are the
+ * parseRubric/loadDefaultTag pending. */
 void VLInstructor::initTabBar()
 {
+    uint n = m_rubric.items.count();
+    for (uint i = 0; i < n; i++) {
+        char* data = (char*)m_rubric.items.itemAt(i);
+        char* data2 = (char*)g_tabNames.itemAt(*(unsigned*)data);
+        if (data2) {
+            QString name = *(QString*)(data2 + 4);
+            m_tabBar->appendItem(name);
+        }
+    }
 }
 
 void VLInstructor::procEnterLab()
 {
 }
 
-void VLInstructor::procSelectTab(int)
+/* procSelectTab @0x4e202c (328 B) — INSTRUCTION-LEVEL (round 8m):
+ * the tab-selection slot (initUI's connect(m_tabBar, selected(int),
+ * this, procSelectTab(int))):
+ *   node = m_rubric.items.locate(index)       (@0x4e2054 — the
+ *                                              [0x645724] stub =
+ *                                              QGList::locate (the
+ *                                              protected walk — our
+ *                                              itemAt(at()) wrapper);
+ *                                              a0 = this+268 = the
+ *                                              rubric list)
+ *   if (node) {                               (@0x4e2060)
+ *       data = node->data;                    (@0x4e2068 — [node])
+ *       text = converRichText(*(QString*)(data+4));
+ *                                            (@0x4e2078 — [0x645418]
+ *                                             = 0x4e0ee8 =
+ *                                             converRichText(QString&)
+ *                                             — the sret sp+24; the
+ *                                             arg ALIASES the list's
+ *                                             stored rich text at
+ *                                             data+4 — the item struct
+ *                                             {int id@0, QString
+ *                                             rich@4} is pending
+ *                                             parseRubric)
+ *       [the vendor's operator=(s0, s0) self-assignment @0x4e2090 =
+ *        the gcc2 artifact — not reproduced]
+ *       m_textEdit->setText(text);            (@0x4e20a8 — [0x645F20]
+ *                                              = 0x4e52e0 = CTextEdit::
+ *                                              setText; a0 = [this+244])
+ *   } */
+void VLInstructor::procSelectTab(int index)
 {
+    if (index >= 0 && (uint)index < m_rubric.items.count()) {
+        char* data = (char*)m_rubric.items.itemAt(index);
+        QString* rich = (QString*)(data + 4);
+        QString text = converRichText(*rich);
+        m_textEdit->setText(text);
+    }
 }
 
 #include "vlinstructor.moc"

@@ -576,6 +576,8 @@ QPixmap vleLoadPixmap(const QString&) { return QPixmap(); }
 
 /* parseRubric/converRichText — skeleton stubs (round 8k; the vendor
  * maps are in vldeps.h). */
+tabNameList g_tabNames;   /* vendor 0x647e70 — the tab-name registry */
+
 int parseRubric(QString&, tagRubric&) { return 1; }
 QString converRichText(QString& rich) { return rich; }
 

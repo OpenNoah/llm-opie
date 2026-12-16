@@ -69,9 +69,9 @@ public:
 
 public slots:
     void procSelectTab(int);
-              /* @0x4e202c (328 B) — the tab selection (tab-bar connect
-               * target — confirm with initTabBar's connect strings,
-               * 7b); skeleton. */
+              /* @0x4e202c (328 B) — INSTRUCTION-LEVEL (8m): the tab
+               * selection — m_textEdit->setText(converRichText(…)).
+               * initUI's connect target (verified 8l). */
     void procEnterLab();
               /* @0x4de43c (3540 B) — the lab entry action (slot status
                * pending initUI's connect strings); skeleton. */
@@ -79,7 +79,8 @@ public slots:
 private:
     void initUI();         /* @0x4ddb54 (2280 B) — CALL-FLOW-LEVEL
                               (8l; the content-load tail pending) */
-    void initTabBar();     /* @0x4dcb80 (408 B) — skeleton, 7b */
+    void initTabBar();     /* @0x4dcb80 (408 B) — INSTRUCTION-LEVEL
+                              (8m): the rubric→registry→tab-bar walk */
 
     /* ---- the member map (round 8k — the 7a "six '' members + s2
      * structure" resolved):
