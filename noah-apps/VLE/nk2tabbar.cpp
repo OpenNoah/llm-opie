@@ -34,8 +34,13 @@ NK2TabItem::NK2TabItem(const QString& text, int id, const QString& base,
 
 NK2TabItem::~NK2TabItem()
 {
-    /* vendor D1 @0x45e8e4 (376 B) — PENDING [skeleton stub] (the
-     * priv delete presumably lands with the dtor round). */
+    /* vendor D1 @0x45e8e4 (376 B) — round 8ao DECODED: the vtable
+     * reset; if (priv) (@0x45e920 — the priv==0 guard = the
+     * delete-null no-op): the QString text release (priv+40
+     * @0x45e928-0x45e964), the QPixmap D1 ×2 (priv+0 @0x45e974,
+     * priv+16 @0x45e98c), operator delete(priv) @0x45e9a4; QWidget
+     * D2 @0x45e9bc. The priv holds every member — one delete. */
+    delete m_priv;
 }
 
 void NK2TabItem::init_param(const QString& text, int id, QWidget* parent)
@@ -253,7 +258,12 @@ NK2TabButton::NK2TabButton(const QString& normal, const QString& clickedName,
 
 NK2TabButton::~NK2TabButton()
 {
-    /* vendor D1 @0x45dbfc (408 B) — PENDING [skeleton stub] */
+    /* vendor D1 @0x45dbfc (408 B) — round 8ao DECODED: the vtable
+     * reset; the QString@184 release (the refcount chain
+     * @0x45dc1c-0x45dc54); the QImage D1 ×3 @0x45dc78-0x45dcb0;
+     * QButton D2 @0x45dcc0; operator delete @0x45dcd8. ALL
+     * automatic in C++ (the members + the base) — the empty body
+     * stands. */
 }
 
 void NK2TabButton::drawButton(QPainter* p)
@@ -293,6 +303,16 @@ void NK2TabButton::drawButton(QPainter* p)
 
 NK2TabBar::~NK2TabBar()
 {
+    /* vendor D1 @0x45a2c0 (1460 B) / D0 @0x45a874 (1436 B) — round
+     * 8ao DECODED: the vtable reset; the QString@172 release
+     * (deleteSelf @0x45a350); the QMap teardown (the ref-- guard
+     * @0x45a36c-0x45a380, the QMapPrivate::clear recursive node
+     * free @0x45a438-0x45a594, the priv free); QWidget D2
+     * @0x45a5a4 — which destroys the CHILDREN (the two NK2TabButton
+     * arrows + the QScrollView; the items live under the scrollview
+     * viewport via addChild — the whole widget tree goes with it);
+     * operator delete @0x45a5bc. ALL automatic in C++ (the members +
+     * the QObject children) — the empty body stands. */
 }
 
 int NK2TabBar::count() const
