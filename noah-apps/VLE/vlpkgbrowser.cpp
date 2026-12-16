@@ -14,7 +14,10 @@
 #include <qfontmetrics.h> /* QFontMetrics */
 #include <qtextcodec.h>   /* QTextCodec */
 #include <qstringlist.h>  /* QStringList — toProcSearchPkg */
+#include <qfile.h>        /* QFile — procIconViewItemClicked */
+#include <qregexp.h>      /* QRegExp — procIconViewItemClicked */
 #include "nk2searchfiledialog.h" /* round 8h: the search dialog */
+#include "vlfilebrowser.h" /* round 8i: the package's file browser */
 
 void losetuploop();   /* vlfile.cpp @0x4c26b8 — detach loop devices 0..7 */
 extern QString gs_PackageExt; /* vlfile.cpp @0x647e34 = ".dtb" */
@@ -25,6 +28,12 @@ extern QString gs_PackageExt; /* vlfile.cpp @0x647e34 = ".dtb" */
 #define GBK_NOPKGFOUND     "\xc3\xbb\xd3\xd0\xb7\xa2\xcf\xd6\xca\xfd\xbe\xdd\xb0\xfc," \
     "\xc7\xeb\xb5\xc7\xc2\xbc\xd2\xd4\xcf\xc2\xcd\xf8\xd5\xbe" \
     "\xcf\xc2\xd4\xd8\nwww.noahedu.com"
+
+/* round 8i GBK literals (vendor .rodata addresses in comments) */
+#define GBK_LOCALDISK  "\xb1\xbe\xb5\xd8\xb4\xc5\xc5\xcc:"               /* 本地磁盘: @0x5ccdf4 */
+#define GBK_MEMCARD    "\xb4\xe6\xb4\xa2\xbf\xa8:"                     /* 存储卡:   @0x5cce00 */
+#define GBK_QUOTE_L    "\xa1\xb0"                                     /* “       @0x5cf980 */
+#define GBK_QUOTE_RNF  "\xa1\xb1\xce\xc4\xbc\xfe\xb2\xbb\xb4\xe6\xd4\xda" /* ”文件不存在 @0x5cf984 */
 
 /* the vendor's trace macro (procSearchPkg @line 180; the same scheme
  * as vlmainwnd.cpp's VL_TRACE) */
@@ -64,29 +73,47 @@ VLPkgBrowser::~VLPkgBrowser()
 {
 }
 
-/* showFileBrowser @0x4cb9d8 (192 B) — CALL-FLOW-LEVEL (round 8a;
- * header documents the vendor sequence):
- *   v0 = ((NK2Dialog*)m_nested)->exec(true)   (@0x4cb9f8 —
- *                                              NK2Dialog::exec(bool)
- *                                              @0x43a778)
- *   if (v0 == 1) → the 0x4cba74 accept path (PENDING)
- *   else: focusNextPrevChild (vtable[101], @0x4cba20 — the same slot
- *         as VLFileBrowser::procUp's tail); then if (m_nested)
- *         m_nested->vtable[1] = D0 (@0x4cba40 — delete the nested
- *         dialog); m_nested = 0 (@0x4cba5c)
- *   tail: losetuploop()   (@0x4cb960... — the round-2 vlfile.cpp
- *         function: detach loop devices 0..7)
- * DEVIATION: the vendor's exec-on-[this+272] + D0-on-fail sequence
- * with the raw vtable calls; ours uses the C++ equivalents (exec /
- * delete). The accept path (@0x4cba74) is PENDING. */
+/* showFileBrowser @0x4cb9d8 (192 B) — INSTRUCTION-LEVEL (round 8a
+ * skeleton; the accept path + the slot-101 correction land in 8i):
+ *   v0 = m_nested->exec(true)                (@0x4cb9fc-0x4cba00 —
+ *                                             NK2Dialog::exec(bool)
+ *                                             @0x43a778 via the
+ *                                             [0x644A38] slot — NO
+ *                                             null guard in the
+ *                                             vendor; every call site
+ *                                             guarantees m_nested != 0:
+ *                                             showEvent's singleShot is
+ *                                             inside the m_nested gate,
+ *                                             procIconViewItemClicked
+ *                                             creates it first)
+ *   if (v0 == 1)  → the accept path @0x4cba74: cleanup only
+ *   else          → accept() (@0x4cba20 — vtable[101] = QDialog::
+ *                   accept via the VLE _ZTV12VLPkgBrowser reloc
+ *                   @0x64347c — the round-8a "focusNextPrevChild"
+ *                   note was WRONG; focusNextPrevChild is slot 97)
+ *                   then the same cleanup
+ *   cleanup: if (m_nested) { delete m_nested; m_nested = 0; }
+ *                                             (@0x4cba30-0x4cba5c —
+ *                                              vtable[1] = D0)
+ *   tail: losetuploop()                       (@0x4cba60-0x4cba90 —
+ *                                              the round-2 vlfile.cpp
+ *                                              function: detach loop
+ *                                              devices 0..7; the
+ *                                              ret==1/null path tails
+ *                                              it directly @0x4cba84) */
 void VLPkgBrowser::showFileBrowser()
 {
-    if (m_nested) {
-        if (m_nested->exec(true) != 1) {
+    if (m_nested->exec(true) == 1) {
+        if (m_nested) {
             delete m_nested;
             m_nested = 0;
         }
-        /* the accept path @0x4cba74 — PENDING */
+    } else {
+        accept();
+        if (m_nested) {
+            delete m_nested;
+            m_nested = 0;
+        }
     }
     losetuploop();
 }
@@ -596,8 +623,112 @@ void VLPkgBrowser::showEvent(QShowEvent* e)
     ((Nk2BaseShowFn)nk2_qwVtable[2 + NK2_QW_SHOWEVENT])(this, e);
 }
 
-void VLPkgBrowser::procIconViewItemClicked(QIconViewItem*)
+/* procIconViewItemClicked @0x4cf2cc (3216 B) — INSTRUCTION-LEVEL
+ * (round 8i): the package-icon click — the browser's core action:
+ *   qDebug("procIconViewItemClicked()")     (@0x4cf30c — the plain
+ *                                            format @0x5cf944, NOT
+ *                                            the VL_TRACE scheme)
+ *   if (item == 0) return;                  (@0x4cf318)
+ *   pkg = (PKGIconViewItem*)item -> m_pkg;  (@0x4cf324 — [item+112])
+ *   path = pkg->m_strPath;                  (@0x4cf320 — the QString
+ *                                            copy-ctor from pkg+0)
+ *   QFile f(path);                          (@0x4cf338)
+ *   if (!f.exists()) {                      (@0x4cf350/0x4cf364)
+ *       NK2MessageBox::setCloseTime(4000);  (@0x4cf6c8 — the delay-
+ *                                            slot li a0,4000; the
+ *                                            [0x644B44] slot =
+ *                                            0x43e3bc = the static
+ *                                            setter — 4 s for the
+ *                                            warning)
+ *       disp = path;
+ *       disp.replace(QRegExp("/mnt/UsrDisk", TRUE, FALSE),
+ *                    tr(GBK_LOCALDISK));    (@0x4cf378-0x4cf3d8 —
+ *                                            "/mnt/UsrDisk" @0x5cf960;
+ *                                            the QRegExp(pattern,
+ *                                            caseSensitive = 1,
+ *                                            wildcard = 0) signature
+ *                                            qregexp.h:50; tr via
+ *                                            [0x646F9C])
+ *       disp.replace(QRegExp("/mnt/mmc", TRUE, FALSE),
+ *                    tr(GBK_MEMCARD));      (@0x4cf490-0x4cf4ec —
+ *                                            "/mnt/mmc" @0x5cf970)
+ *       disp.replace(QRegExp("/", TRUE, FALSE), "\\");
+ *                                           (@0x4cf5ac-0x4cf608 — "/"
+ *                                            @0x5d23b4; the replacement
+ *                                            = the single 0x5C byte
+ *                                            @0x5cf97c)
+ *       msg = tr(GBK_QUOTE_L) + disp + tr(GBK_QUOTE_RNF);
+ *                                           (@0x4cf6e4-0x4cf784 — the
+ *                                            vendor's copy+operator+=
+ *                                            chain = the + chain)
+ *       NK2MessageBox::warning(this, QString(""), msg, QString::null,
+ *                              QString::null, &QString::null, 0, -1);
+ *                                           (@0x4cf7b8 — [0x645C40] =
+ *                                            0x441204 = warning — the
+ *                                            a1 = the QString("")
+ *                                            caption temp @0x4cf6e4,
+ *                                            the a3 = [0x6451bc] =
+ *                                            null, the stack args
+ *                                            [16]/[20] = &null, [24] =
+ *                                            0, [28] = -1 — the +16
+ *                                            convention)
+ *       NK2MessageBox::setCloseTime(2000);  (@0x4cf908 — the delay-slot
+ *                                            li a0,2000 — restore the
+ *                                            default)
+ *       m_flag276 = 1;                      (@0x4cf918 sb — the flag's
+ *                                            ONLY setter in the class;
+ *                                            initUI zeroes it @0x4cd4c0;
+ *                                            nothing in VLPkgBrowser
+ *                                            ever READS +276)
+ *       accept();                           (@0x4cf924 — vtable[101] =
+ *                                            QDialog::accept via the
+ *                                            VLE _ZTV12VLPkgBrowser
+ *                                            reloc @0x64347c — the
+ *                                            round-8a "focusNextPrev-
+ *                                            Child" note was WRONG:
+ *                                            focusNextPrevChild is
+ *                                            slot 97/byte 388)
+ *   } else {
+ *       pkg->mountISO();                    (@0x4cf93c — [0x645450] =
+ *                                            0x4d2bb8)
+ *       if (m_nested == 0)                  (@0x4cf944/0x4cf94c —
+ *                                            [this+272])
+ *           m_nested = new VLFileBrowser(pkg, this, "vlfilebrowser");
+ *                                           (@0x4cfa28 — new(300) =
+ *                                            sizeof(VLFileBrowser);
+ *                                            C1 @0x4dc2c8 via
+ *                                            [0x644FF4]; the store
+ *                                            m_nested = fb is the b
+ *                                            's DELAY SLOT @0x4cfa68!)
+ *       showFileBrowser();                  (@0x4cfa64 b → 0x4cf954 —
+ *                                            BOTH paths reach it)
+ *   } */
+void VLPkgBrowser::procIconViewItemClicked(QIconViewItem* item)
 {
+    qDebug("procIconViewItemClicked()");
+    if (item == 0)
+        return;
+    VLPackage* pkg = ((PKGIconViewItem*)item)->pkg();
+    QString path = pkg->m_strPath;
+    QFile f(path);
+    if (!f.exists()) {
+        NK2MessageBox::setCloseTime(4000);
+        QString disp = path;
+        disp.replace(QRegExp("/mnt/UsrDisk", TRUE, FALSE), tr(GBK_LOCALDISK));
+        disp.replace(QRegExp("/mnt/mmc", TRUE, FALSE), tr(GBK_MEMCARD));
+        disp.replace(QRegExp("/", TRUE, FALSE), "\\");
+        QString msg = tr(GBK_QUOTE_L) + disp + tr(GBK_QUOTE_RNF);
+        NK2MessageBox::warning(this, QString(""), msg, QString::null,
+                              QString::null, &QString::null, 0, -1);
+        NK2MessageBox::setCloseTime(2000);
+        m_flag276 = 1;
+        accept();
+    } else {
+        pkg->mountISO();
+        if (m_nested == 0)
+            m_nested = new VLFileBrowser(pkg, this, "vlfilebrowser");
+        showFileBrowser();
+    }
 }
 
 #include "vlpkgbrowser.moc"

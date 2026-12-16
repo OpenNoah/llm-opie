@@ -49,7 +49,8 @@
  *                                                NK2Dialog::exec(bool)
  *                                                @0x43a778)
  *   if (v0 == 1) → 0x4cba74 (the accept path — pending)
- *   else: vtable[101](this) = focusNextPrevChild (@0x4cba20);
+ *   else: vtable[101](this) = QDialog::accept (@0x4cba20 — the
+ *         VLE _ZTV12VLPkgBrowser reloc @0x64347c; 8i correction);
  *         if ([this+272]) → its vtable[1] = D0 (@0x4cba40) — the
  *         nested dialog is DELETED; [this+272] = 0 (@0x4cba5c)
  *   tail: losetuploop()  (@0x4cb960... — vlfile.cpp's round-2
@@ -89,7 +90,7 @@ public slots:
     void procTitleButtonClicked();
               /* @0x4cba98 (172 B) — fragments (header). */
     void procIconViewItemClicked(QIconViewItem*);
-              /* @0x4cf2cc (3216 B) — skeleton, 8b+. */
+              /* @0x4cf2cc (3216 B) — INSTRUCTION-LEVEL (8i). */
     void addOnePackage(const QString&);
               /* @0x4ce008 (1220 B) — INSTRUCTION-LEVEL (8e). A SLOT —
                * toProcSearchPkg's connect(dlg, SIGNAL(oneFileHaveFound
