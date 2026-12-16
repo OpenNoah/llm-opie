@@ -79,12 +79,49 @@ CTextParagraph::CTextParagraph(CTextParagraph* parent,
     init();
 }
 
+/* The vendor's global paragraph counter — the .bss word @0x647EAC
+ * (accessed via the [0x6446FC] data.rel.ro base slot + 32452 —
+ * @0x50a2e8-0x50a300). */
+static int s_paragraphId;
+
 void CTextParagraph::init()
 {
-    /* vendor @0x50a2ac (1644 B) — the FIELD initializer (the base
-     * ctor's last leg @0x50aa2c): the +84/+88/+92 list pointers
-     * (nextInDocument/prevInDocument's chain), the +100 height, the
-     * +120 flow, ... — cluster-dependent STUB. APPROXIMATE. */
+    /* vendor @0x50a2ac (1644 B) — decoded to the field-init + the
+     * attribute PATTERNS (round 8bo; the full attribute
+     * interpretation pending):
+     *  - the global counter: v1 = s_paragraphId; [this+108] = v1;
+     *    [this+104] = 1 (byte); s_paragraphId = v1+1
+     *    (@0x50a2e8-0x50a300);
+     *  - the zeroes: [this+88] = [this+92] = [this+84] = [this+96] =
+     *    0 (@0x50a304-0x50a310 — the list pointers + +96); [this+100]
+     *    = 0 (the height); [this+105] = 0 (byte @0x50a318);
+     *    [this+112] = 0 (@0x50a50c — before the 'clear' leg);
+     *  - the flow: [this+120] = 0 then IF (parent) [this+120] =
+     *    parent->flow() — the FLOW INHERITANCE (@0x50a31c beqz skip
+     *    — the zero in the delay slot @0x50a320; the CRichText root
+     *    passes parent = 0);
+     *  - [this+116] = -1 — the ALIGNMENT default (@0x50a344/0x50a350);
+     *  - the attribute phase (PENDING — the patterns):
+     *      'align' (@0x5d07f0): the inlined QMap find (the operator<
+     *      node walk @0x50a37c-0x50a3d4) → if found: value.lower()
+     *      (@0x50a460) → operator==(QString, char const*) "center"
+     *      (@0x5d0864 @0x50a48c-0x50a498) → **[this+116] = 36**
+     *      (@0x50a4a8/0x50a4ac — 0x24); the other compares
+     *      (@0x50a790 — left/right/justify → other values) pending;
+     *      'clear' (@0x5d06fc): the find → ... pending (the +112
+     *      zero precedes it).
+     * The skeleton does the field init only — the attribute phase
+     * lands with the paragraph round. APPROXIMATE. */
+    m_id108 = s_paragraphId++;
+    m_flag104 = 1;
+    memset(m_opaque84, 0, sizeof(m_opaque84));
+    m_height100 = 0;
+    m_flag105 = 0;
+    m_x112 = 0;
+    m_flow120 = 0;
+    if (m_parent0)
+        m_flow120 = m_parent0->flow();
+    m_align116 = -1;
 }
 
 /* The vendor's default item: new(4) QStyleSheetItem((QStyleSheet*)0,

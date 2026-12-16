@@ -279,9 +279,36 @@ public:
                                         * doLayout writes it;
                                         * heightForWidth returns it
                                         * ([sp+144] = rt+100 @0x4e5a80) */
-    char m_opaque104[16];              /* +104..+119 */
-    CTextFlow* m_flow120;              /* +120 — init: new CTextFlow
-                                        * (new(80)) when 0 @0x514e0c */
+    char m_flag104;                    /* +104 — the byte flag = 1
+                                        * (init @0x50a2fc — pairs with
+                                        * the +108 id) */
+    char m_flag105;                    /* +105 — init zeroes the byte
+                                        * (@0x50a318) */
+    char m_pad106[2];                  /* +106..+107 */
+    int m_id108;                       /* +108 — the paragraph ID: the
+                                        * global .bss counter @0x647EAC
+                                        * (accessed via the [0x6446FC]
+                                        * data.rel.ro base + 32452 —
+                                        * @0x50a2e8-0x50a300) */
+    int m_x112;                        /* +112 — init zeroes it before
+                                        * the 'clear' attribute leg
+                                        * (@0x50a50c) */
+    int m_align116;                    /* +116 — the ALIGNMENT: default
+                                        * -1 (@0x50a344/0x50a350); the
+                                        * 'align' attribute (@0x5d07f0):
+                                        * value.lower() == "center"
+                                        * (@0x5d0864) → **36**
+                                        * (@0x50a4a8/0x50a4ac); the
+                                        * other compares (@0x50a790 —
+                                        * left/right/justify?) pending */
+    CTextFlow* m_flow120;              /* +120 — the FLOW: init ZEROES
+                                        * it then INHERITS: if (parent)
+                                        * [this+120] = parent->flow()
+                                        * (@0x50a31c beqz skip — the
+                                        * CRichText root passes parent =
+                                        * 0); CTextEdit::init: new
+                                        * CTextFlow (new(80)) when 0
+                                        * @0x514e0c */
     char m_flag124;                    /* +124 — the STICKY eat flag:
                                         * eat @0x4ef58c sets it (1 =
                                         * matched, 0 = failed) and a
