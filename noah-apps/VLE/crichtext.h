@@ -430,6 +430,18 @@ public:
          * slot pre-set @0x514b08); source = a2; pos = a3) — FULLY
          * DECODED (round 8bk), implemented. */
 
+    int eatCloseTag(const QString& source, int& pos,
+                    const QString& name);
+        /* vendor @0x4f8f60 (980 B) — CRichText::eatCloseTag(QString
+         * const&, int&, QString const&) — FULLY DECODED (round 8bq),
+         * call-flow-level: parseCloseTag + the m_flag124 state
+         * machine + the two "QText Warning: Document not valid"
+         * reports via QStyleSheet::error (vtable slot 17 — the
+         * libqte reloc @0x52d9d4) + returns the match flag. LIVE —
+         * called from parse() @0x5124d0/0x512d58/0x512fb4 (the GOT
+         * slot -25312(gp)); the caller tests the return (beqz v0 →
+         * the mismatch/skip path @0x513d4c). */
+
     QString parseWord(const QString& source, int& pos, bool b1, bool b2);
         /* vendor @0x4f87dc (1632 B) — RETURNS QString (the hidden
          * sret: parseCloseTag passes ITS OWN sret straight through

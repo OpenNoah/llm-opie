@@ -369,6 +369,79 @@ QString CRichText::parseCloseTag(const QString& source, int& pos)
     return ret;
 }
 
+int CRichText::eatCloseTag(const QString& source, int& pos,
+                           const QString& name)
+{
+    /* vendor @0x4f8f60 (980 B) — FULLY DECODED (round 8bq),
+     * call-flow-level:
+     *   [sp+32] = parseCloseTag(source, pos) — consumes "</name>" and
+     *     ADVANCES pos (@0x4f8fb0 — a0 = the sret local, a1 = this,
+     *     a2 = source, a3 = pos);
+     *   if (m_flag124 == 0):            (@0x4f8fc0 `bnez v0,0x4f91bc`
+     *     — the "no close expected" state)
+     *       m_ss136->error(sprintf(
+     *         "QText Warning: Document not valid ( '%s' not closing #%d)",
+     *         name.ascii(), pos));      (@0x4f8ff0-0x4f903c — the warn
+     *         QString is built at [sp+36] (init'd to shared_null.d +
+     *         ref++ @0x4f8fe4-0x4fec), error() via QStyleSheet's
+     *         vtable slot 17 = error(QString const&) (the libqte
+     *         reloc @0x52d9d4); the vendor does NOT null-check
+     *         m_ss136 — see the LATENT-NULL note below);
+     *       m_flag124 = 1;              (@0x4f9058 — control flow:
+     *         the reload @0x4f9088 + bnez reaches the compare)
+     *   the compare (@0x4f91bc — operator==(parsed, name), the
+     *   _ZeqRK7QStringS1_ stub) — ALWAYS runs (both legs converge):
+     *     if (parsed == name):  m_flag124 = 1;   (@0x4f920c)
+     *     else:                 m_flag124 = 0;   (@0x4f91dc)
+     *           m_ss136->error(sprintf(
+     *             "QText Warning: Document not valid ( '%s' not closed
+     *              before '%s' #%d)",
+     *             name.ascii(), parsed.ascii(), pos));
+     *                                    (@0x4f90a8-0x4f9128 — *pos is
+     *         the 3rd vararg via the stack slot [sp+16] @0x4f90f0);
+     *   return m_flag124;                (@0x4f9194 v0 = s0 = the
+     *     reload [this+124] @0x4f9150) — 1 = matched, 0 = mismatch
+     *     (the caller's beqz v0 path).
+     * The net: return == (parsed == name); warn1 fires iff the
+     * INITIAL m_flag124 == 0; warn2 fires iff parsed != name (so both
+     * can fire). The QString refcount dance (the shared_null.data
+     * ref++ @0x4f8fe8 / the deleteSelf tails) is the vendor compiler's
+     * lowering of the sprintf temporaries — the skeleton's real
+     * QString manages its own refs. The EH pads NOT reproduced.
+     *
+     * LATENT-NULL (vendor quirk, reproduced literally): the 6-arg
+     * ctor ZEROES m_ss136/m_factory140 after init() (the vendor
+     * @0x517848-0x51784c `sw zero,136/140(s1)`; the skeleton's
+     * 6-arg ctor lines 216-217 match) — so m_ss136 is NULL once the
+     * object is built, and this error() path would null-deref IF
+     * reached. It is NOT reached in the skeleton: eatCloseTag is only
+     * called from parse(), which is still a stub. In the vendor the
+     * path is the malformed-HTML recovery (likely never hit on valid
+     * input, or m_ss136 is re-established before parse — unresolved).
+     * Reproduced literally (no guard) per the vendor-quirk policy. */
+    QString parsed = parseCloseTag(source, pos);
+    if (m_flag124 == 0) {
+        QString warn;
+        warn.sprintf(
+            "QText Warning: Document not valid ( '%s' not closing #%d)",
+            name.ascii(), pos);
+        m_ss136->error(warn);
+        m_flag124 = 1;
+    }
+    if (parsed == name) {
+        m_flag124 = 1;
+    } else {
+        m_flag124 = 0;
+        QString warn;
+        warn.sprintf(
+            "QText Warning: Document not valid ( '%s' not closed "
+            "before '%s' #%d)",
+            name.ascii(), parsed.ascii(), pos);
+        m_ss136->error(warn);
+    }
+    return m_flag124;
+}
+
 QString CRichText::parseWord(const QString&, int&, bool, bool)
 {
     /* vendor @0x4f87dc (1632 B) — the word/tag-name parser — STUB —
