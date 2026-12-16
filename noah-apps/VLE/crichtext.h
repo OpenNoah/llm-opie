@@ -125,6 +125,26 @@ class CTextCustomItem
  * clear() @72). sizeof(QList<CTextCustomItem>) = sizeof(QGList) =
  * 32 (verified). sizeof(CTextFlow) = 80 — the vendor's new(80)
  * @0x514e18. */
+/* The rich string — skeleton (full class = cluster round: ctor
+ * (CTextFormatCollection*) @0x4efc64 (20 B — TRIVIAL: stores the
+ * collection), dtor @0x4f7fc0 (28 B), operator= @0x4f7cd8 (744 B),
+ * insert(int, QString const&, CTextCharFormat const&) @0x4fa928
+ * (436 B), clear @0x4f7bb0 (296 B), setLength(int) @0x4f7674
+ * (896 B), length()...). EMBEDDED at CTextParagraph+60 (16 B —
+ * +60..75; the base ctor constructs it @0x50a978-0x50a984 with the
+ * coll @+4). */
+class CTextRichString
+{
+public:
+    CTextRichString(CTextFormatCollection* coll) { m_coll = coll; }
+        /* vendor @0x4efc64 (20 B) — the 20-B trivial ctor stores the
+         * collection (the skeleton's inline equivalent). */
+    ~CTextRichString() {}
+        /* vendor @0x4f7fc0 (28 B) — SKELETON stub. */
+    CTextFormatCollection* m_coll;  /* +0 — the collection */
+    char m_opaque[12];              /* +4..15 — sizeof 16 */
+};
+
 class CTextFlow
 {
 public:
@@ -176,60 +196,85 @@ public:
 class CTextParagraph
 {
 public:
-    CTextParagraph()
-    {
-        m_dict4 = 0;
-        memset(m_opaque8, 0, sizeof(m_opaque8));
-        m_item76 = 0;
-        memset(m_opaque84, 0, sizeof(m_opaque84));
-        m_height100 = 0;
-        memset(m_opaque104, 0, sizeof(m_opaque104));
-        m_flow120 = 0;
-        m_flag124 = 0;
-        memset(m_pad125, 0, sizeof(m_pad125));
-        m_item132 = 0;
-        m_ss136 = 0;
-        m_factory140 = 0;
-        m_rootItem144 = 0;
-        m_flag148 = 0;
-        memset(m_pad149, 0, sizeof(m_pad149));
-        m_exit152 = 0;
-    }
     CTextParagraph(CTextParagraph* parent, CTextFormatCollection* coll,
                    const CTextCharFormat& fmt, const QStyleSheetItem* item);
-        /* vendor @0x50a918 (1004 B) — the 4-arg base ctor called by
-         * the CRichText 6-arg ctor @0x5175e8 (parent = 0). It stores
-         * the item at +76 (PROVEN by the derived's +76→+132 copy).
-         * SKELETON: stores the item only — APPROXIMATE. */
+        /* vendor @0x50a918 (1004 B) — FULLY DECODED (round 8bn),
+         * call-flow-level (the cpp documents the sequence):
+         * [this+0] = parent; [this+4] = coll; CTextCharFormat copy
+         * ctor → +8; CTextRichString(this+60, coll); [this+76] =
+         * item; the +80 map default-ctor (inline new(12)+new(24)+
+         * shared_null — the member's automatic construction is
+         * identical); CTextParagraph::init() @0x50aa2c. The EH
+         * cleanup region @0x50aaa4-0x50acd0 (the dtor cluster —
+         * unreachable in the normal flow) NOT reproduced. */
     CTextParagraph(CTextParagraph* parent, CTextFormatCollection* coll,
                    const CTextCharFormat& fmt, const QStyleSheetItem* item,
                    const QMap<QString, QString>& attr);
-        /* vendor @0x50b370 (640 B) — the 5-arg base ctor (+ the QMap
-         * attribute map — the +80 member) used by the dead 9-arg
+        /* vendor @0x50b370 (640 B) — the 5-arg variant (+ the QMap
+         * attribute map → the +80 member) used by the dead 9-arg
          * CRichText ctor. SKELETON stub. */
-    /* VIRTUAL (round 8ba): the vendor's member offsets (+4 dict,
-     * +80 map, +120 flow) prove a vptr at +0 — the skeleton's
-     * virtual destructor materializes it (sizeof → 156). */
-    virtual ~CTextParagraph() {}   /* the vendor's real dtors (944 B x2): pending */
+    ~CTextParagraph() {}
+        /* the vendor's real dtors (944 B x2 @0x502a94/0x502e44):
+         * pending. NON-VIRTUAL (round 8bn correction): CTextParagraph
+         * is NOT polymorphic — NO _ZTV14CTextParagraph/_ZTV9CRichText/
+         * _ZTV9CTextFlow exists in the dynsym, the base ctor stores
+         * the parent arg at +0 (@0x50a95c — no vptr store), and every
+         * call site is a direct call. The 8ba "virtual dtor" was a
+         * layout inference — WRONG; the +0 parent field takes the
+         * slot (the +4.. offsets are unchanged). */
+
+    void init();
+        /* vendor @0x50a2ac (1644 B) — the FIELD initializer (called
+         * by the base ctor @0x50aa2c — initializes the +84/+88/+92
+         * list pointers, the +100 height, the +120 flow, ...).
+         * Cluster-dependent STUB. */
 
     void invalidateLayout();
         /* vendor @0x4ef954 (104 B) — cluster-dependent stub. */
     CTextFlow* flow() const { return m_flow120; }
         /* vendor @0x4efc44 (12 B): return [this+120]. */
 
-    QDict<CTextCharFormat>* m_dict4;   /* +4 */
-    char m_opaque8[68];                /* +8..+75 — the +8 LEG: the
-                                        * CTextCharFormat member (the
-                                        * 4-arg base ctor's fmt copy —
-                                        * PROVEN: init @0x5149f4/0x514db0
-                                        * copies a CTextCharFormat from
-                                        * this+8; the skeleton's type is
-                                        * empty so the region stays
-                                        * opaque — init reaches it via
-                                        * the documented reinterpret) */
-    QStyleSheetItem* m_item76;         /* +76 — the base's item */
-    QMap<QString, QString> m_attr80;   /* +80 — the style-attribute map */
-    char m_opaque84[16];               /* +84..+99 */
+    CTextParagraph* m_parent0;         /* +0 — the parent (the first
+                                        * arg — PROVEN round 8bn: the
+                                        * base ctor stores a1 at +0
+                                        * @0x50a95c; prevInDocument
+                                        * falls back to [this+0]
+                                        * @0x4efa74) */
+    QDict<CTextCharFormat>* m_dict4;   /* +4 — the SECOND arg: the
+                                        * CTextFormatCollection*
+                                        * (@0x50a960 — CTextFormatCollection
+                                        * derives QDict<CTextCharFormat>
+                                        * with NO own vtable — shares
+                                        * the QDict's; setText's teardown
+                                        * deletes it as QDict<CTextCharFormat>*) */
+    char m_opaque8[52];                /* +8..+59 — the CTextCharFormat
+                                        * member (the third arg's copy
+                                        * ctor → this+8 @0x50a950-
+                                        * 0x50a96c — the vendor's
+                                        * CTextCharFormat size pending —
+                                        * opaque) */
+    CTextRichString m_rich60;          /* +60..75 — the rich-string
+                                        * member (constructed from the
+                                        * coll @0x50a978-0x50a984) */
+    QStyleSheetItem* m_item76;         /* +76 — the fourth arg (item)
+                                        * (@0x50a990) */
+    QMap<QString, QString> m_attr80;   /* +80 — the style-attribute map
+                                        * (the base ctor's inline
+                                        * default-ctor @0x50a994-0x50aa28:
+                                        * new(12) QMapPrivate{count=1,
+                                        * node_count=0} + new(24) header
+                                        * node{leaf, data/key = shared_null
+                                        * refs} + [this+80] = sh @0x50aa18
+                                        * — the member's automatic
+                                        * construction is IDENTICAL) */
+    char m_opaque84[16];               /* +84..+99 — +84/+88/+92 = the
+                                        * list pointers (nextInDocument
+                                        * descends from [this+92] via
+                                        * the [+84] chain @0x4ef9c8-
+                                        * 0x4ef9ec; prevInDocument:
+                                        * [this+88], the [this+0] parent
+                                        * fallback @0x4efa74) — the
+                                        * semantics pending */
     int m_height100;                   /* +100 — the HEIGHT field:
                                         * doLayout writes it;
                                         * heightForWidth returns it
@@ -310,7 +355,8 @@ public:
     ~CRichText();
         /* vendor @0x5031f4 (396 B) — the real teardown: pending. The
          * setText caller deletes [rt+4] separately (not owned here).
-         * Virtual (the base's vptr@0 — see CTextParagraph). */
+         * NON-virtual (round 8bn: CTextParagraph is not polymorphic
+         * — no _ZTV9CRichText; setText calls ~CRichText D1 directly). */
 
     void init(const QString& source, int& state);
         /* vendor @0x5148ec (2204 B) — the parser init — FULLY DECODED

@@ -21,28 +21,70 @@ CTextCharFormat::CTextCharFormat(const CTextCharFormat&)
     /* vendor @0x4fa4f0 (520 B) — SKELETON stub. APPROXIMATE. */
 }
 
-CTextParagraph::CTextParagraph(CTextParagraph*, CTextFormatCollection*,
+CTextParagraph::CTextParagraph(CTextParagraph* parent,
+                               CTextFormatCollection* coll,
                                const CTextCharFormat&,
                                const QStyleSheetItem* item)
+    : m_rich60(coll)
 {
-    /* vendor @0x50a918 (1004 B) — the real base ctor: the vptr, the
-     * dict4, the format registration (the collection's registerFormat
-     * 560 B), the item@+76, the flow, ... — cluster round. The
-     * skeleton stores the PROVEN item@+76 (the derived 6-arg ctor
-     * copies +76 → +132 @0x51766c/0x517680 and drives the item
-     * setters through +132). APPROXIMATE. */
+    /* vendor @0x50a918 (1004 B) — FULLY DECODED (round 8bn),
+     * call-flow-level:
+     *   [this+0] = parent (@0x50a95c — NO vptr: CTextParagraph is
+     *   NOT polymorphic — no _ZTV14CTextParagraph exists, the +0
+     *   slot is the parent arg);
+     *   [this+4] = coll (@0x50a960 — the CTextFormatCollection* =
+     *   the QDict<CTextCharFormat>* setText's teardown deletes);
+     *   CTextCharFormat copy ctor → this+8 (@0x50a950-0x50a96c —
+     *   the fmt member — OPAQUE in the skeleton (the vendor's
+     *   CTextCharFormat size pending; the skeleton's empty type
+     *   can't hold it — documented deviation: the copy is inert));
+     *   CTextRichString(this+60, coll) (@0x50a978-0x50a984 — the
+     *   m_rich60 member init-list entry; the vendor ctor @0x4efc64
+     *   is the 20-B trivial coll store — the skeleton's inline
+     *   equivalent);
+     *   [this+76] = item (@0x50a988-0x50a990 — the 4th arg via the
+     *   stack slot);
+     *   the +80 map: the inline QMap default-ctor (@0x50a994-0x50aa28
+     *   — new(12) QMapPrivate{count=1, node_count=0} + new(24)
+     *   header node{leaf, data/key = shared_null refs} + [this+80]
+     *   = sh @0x50aa18) — the m_attr80 member's AUTOMATIC
+     *   construction is IDENTICAL (QMap() { sh = new QMapPrivate; });
+     *   CTextParagraph::init() (@0x50aa2c — the field initializer —
+     *   stub).
+     * The EH cleanup region @0x50aaa4-0x50acd0 (the dtor cluster:
+     * ~CTextRichString/~CTextCharFormat/deleteSelf/delete/QMap
+     * Private::clear — unreachable in the normal flow: the only
+     * entries are the makeSharedNull retries @0x50aa6c/0x50aa88
+     * which rejoin @0x50aa04/0x50a9e8) NOT reproduced. */
+    m_parent0 = parent;
+    m_dict4 = 0;
     m_item76 = const_cast<QStyleSheetItem*>(item);
+    init();
 }
 
-CTextParagraph::CTextParagraph(CTextParagraph*, CTextFormatCollection*,
+CTextParagraph::CTextParagraph(CTextParagraph* parent,
+                               CTextFormatCollection* coll,
                                const CTextCharFormat&,
                                const QStyleSheetItem*,
                                const QMap<QString, QString>&)
+    : m_rich60(coll)
 {
     /* vendor @0x50b370 (640 B) — the 5-arg variant (+ the QMap
-     * attribute map → the +80 member) — used only by the dead 9-arg
-     * CRichText ctor @0x515188 (no callers — documented not
-     * reproduced). SKELETON stub. APPROXIMATE. */
+     * attribute map → the +80 member — the map arg replaces the
+     * default-ctor) used by the dead 9-arg CRichText ctor @0x515188
+     * (no callers — documented not reproduced). SKELETON stub.
+     * APPROXIMATE. */
+    m_parent0 = parent;
+    m_dict4 = 0;
+    init();
+}
+
+void CTextParagraph::init()
+{
+    /* vendor @0x50a2ac (1644 B) — the FIELD initializer (the base
+     * ctor's last leg @0x50aa2c): the +84/+88/+92 list pointers
+     * (nextInDocument/prevInDocument's chain), the +100 height, the
+     * +120 flow, ... — cluster-dependent STUB. APPROXIMATE. */
 }
 
 /* The vendor's default item: new(4) QStyleSheetItem((QStyleSheet*)0,
