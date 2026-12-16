@@ -408,8 +408,8 @@ void VLNodeItem::setNode(QDomNode& node)
 
 QString VLNodeItem::dirPath() { return QString::null; }
 
-VLFileBrowser::VLFileBrowser(VLPackage*, QWidget* parent, const char* name)
-    : NK2Dialog(parent, name) { }
+/* VLFileBrowser ctor stub REMOVED (round 6a): the class moved to
+ * vlfilebrowser.{h,cpp} (ctor instruction-level; bodies pending 6b). */
 
 VLPkgBrowser::VLPkgBrowser(QWidget* parent, const char* name)
     : NK2Dialog(parent, name) { }

@@ -249,15 +249,14 @@ extern QList<VLTagItem> g_nodeTagList;   /* 0x647e70 (.bss, 32 B) */
 extern const char *DEFAULT_TAG[];        /* 0x6444b4 (.data, 48 B) */
 void loadDefaultTag();                   /* 0x4d2254 (1432 B) */
 
-/* ---- VLFileBrowser @0x44ffxx — the package file browser dialog
- * (NK2Dialog descendant; procDirectLoadFile creates it with
- * objectName "vlfilebrowser" and exec(true)s it). Full round pending. */
-class VLFileBrowser : public NK2Dialog
-{
-public:
-    VLFileBrowser(VLPackage* pkg, QWidget* parent, const char* name);
-    /* later round: showFileBrowser-side methods */
-};
+/* ---- VLFileBrowser — the package file browser dialog (NK2Dialog
+ * descendant; procDirectLoadFile creates it with objectName
+ * "vlfilebrowser" and exec(true)s it). Moved to vlfilebrowser.h
+ * (round 6a): the class skeleton + ctor instruction-level (NK2Dialog
+ * base, +244 VLPackage*, +248 QList<VLNodeItem>, +280 VLNodeItem
+ * root, loadItem(root) in the ctor); the 12-method vendor map
+ * (~12.5 KB) and the loadItem structure are documented in that
+ * header — bodies land in 6b+. */
 
 /* ---- VLPkgBrowser — the "open all" package browser (procOpenAllClick
  * creates it lazily with objectName "all", 280-byte object). Vendor
