@@ -260,6 +260,12 @@ class FileIconItem : public QListViewItem
 {
 public:
     FileIconItem(VLNodeItem* node, QListView* view, QListViewItem* after);
+    VLNodeItem* nodeItem() const { return m_nodeItem; }
+        /* the vendor reads [item+36] raw (procIconViewItemClicked
+         * @0x4db6b4: QDomNode(item->[+36]) — the stored VLNodeItem*,
+         * whose +0 is the QDomNode) */
+private:
+    VLNodeItem* m_nodeItem;   /* vendor +36 */
 };
 
 /* ---- VLFileBrowser — the package file browser dialog (NK2Dialog

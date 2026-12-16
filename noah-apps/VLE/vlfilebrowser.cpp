@@ -229,8 +229,53 @@ void VLFileBrowser::procUp()
  * window); the mode strings 'l'/'ll'/'all' (@0x5cfd78-7a); QDomNode
  * default-ctor + operator= + dtor churn. Full trace pending (rides
  * with the VLInstructor round). */
-void VLFileBrowser::procIconViewItemClicked(QListViewItem*)
+/* the vendor's shared "current node" tracker — .bss QDomNode @0x647ea4
+ * (written by procIconViewItemClicked's dir path @0x4db9bc and by
+ * procUp @0x4db460; read in loadItem's isNull-gate region @0x4daa64) */
+static QDomNode g_vlCurrentNode;
+
+/* procIconViewItemClicked(QListViewItem*) @0x4db670 (1380 B) —
+ * CALL-FLOW-LEVEL (round 6e) — the item-activation dispatcher:
+ *   if (!item) → the 0x4db978 path (PENDING)
+ *   node = QDomNode(item->[+36])        (@0x4db6ac-0x4db6bc — the
+ *                                        FileIconItem's stored
+ *                                        VLNodeItem*, +0 = m_node)
+ *   m_root.setNode(node)                (@0x4db6c4-0x4db6d4 — the
+ *                                        round-4f setNode: m_node =
+ *                                        node + tag/name/dir members)
+ *   if (m_root.m_strTag != "item")      (@0x4db6e0-0x4db754 — the
+ *                                        QString != "item" @0x5cfa08;
+ *                                        the ROOT node's tag was just
+ *                                        refreshed by setNode)
+ *       DIR path (@0x4db99c):
+ *         g_vlCurrentNode = node        (@0x4db9bc — the .bss 0x647ea4
+ *                                        global)
+ *         loadItem(m_root)              (@0x4db9ec — the ctor's slot
+ *                                        -20124 = loadItem; the view
+ *                                        rebuilds under the new node)
+ *         merge/focus tail @0x4db95c    (PENDING)
+ *   else ITEM path (@0x4db754) — PENDING: s3 = QString(m_pkg->
+ *         mountDir (+52)) (@0x4db75c-0x4db768); the " -o loop "
+ *         (@0x5cfa3c) + "/" (@0x5d23b4) assembly via operator+= ×2
+ *         (@0x4db79c/0x4db810); the VLInstructor open ("vlinstructor"
+ *         @0x5cfd7c, ctor @0x4e2468 1960 B — the instructor window for
+ *         the experiment); the 'l'/'ll'/'all' mode strings
+ *         (@0x5cfd78-7a) pending their sites. */
+void VLFileBrowser::procIconViewItemClicked(QListViewItem* item)
 {
+    if (!item)
+        return;               /* vendor: the 0x4db978 path — PENDING */
+
+    QDomNode node = ((FileIconItem*)item)->nodeItem()->m_node;
+    m_root.setNode(node);
+
+    if (m_root.m_strTag != "item") {
+        g_vlCurrentNode = node;
+        loadItem(m_root);
+        /* the merge/focus tail @0x4db95c — PENDING */
+    } else {
+        /* the ITEM path — PENDING (mount + VLInstructor; header notes) */
+    }
 }
 
 /* loadItem(VLNodeItem&) @0x4da8e4 (2656 B) — CALL-FLOW-LEVEL (round

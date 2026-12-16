@@ -503,9 +503,11 @@ QPixmap vleLoadPixmap(const QString&) { return QPixmap(); }
  * stores the VLNodeItem* and does setText(0)/setPixmap via the
  * zero-GOT-slot family (item rounds decode). The base chains (view,
  * after) — a top-level item after `after`. */
-FileIconItem::FileIconItem(VLNodeItem*, QListView* view, QListViewItem* after)
+FileIconItem::FileIconItem(VLNodeItem* node, QListView* view,
+                           QListViewItem* after)
     : QListViewItem(view, after)
 {
+    m_nodeItem = node;        /* vendor +36 */
 }
 /* addRecentItemToList: IMPLEMENTED in vlfree.cpp (round 4,
  * instruction-level — the MRU writer with the 15-node/5-item cap). */
