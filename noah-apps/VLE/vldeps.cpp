@@ -35,6 +35,42 @@ NK2SkinLabel::NK2SkinLabel(QWidget* parent, const QPixmap&, const QPixmap&,
                            const QPixmap&, const QString&, const char* name)
     : QWidget(parent, name) { }
 
+/* ------------------------------------------------------------------ */
+/* VLRecentListItem ctor @0x4cac54 (2764 B) — INSTRUCTION-LEVEL (round 4
+ * register pass). Decoded body:
+ *
+ *  - QListViewItem(view) base; the three members default-init to the
+ *    shared-null QString (ref ×3 via the lazy [0x6467d4] global), then
+ *    m_str1 = s1 / m_str2 = s2 / m_str3 = s3 (QString::operator=).
+ *  - display name:  if (m_str3 != "")            (operator!=(QString,
+ *    "" @0x5cf380))  name = m_str3;  else derive from the path:
+ *      name  = m_str1;                           (dead — overwritten)
+ *      name  = m_str1.right(m_str1.length() - m_str1.findRev('/',-1,1) - 1)
+ *      name  = name.left(name.findRev('.', -1, 1))
+ *    — strips directory + extension (@0x4cb124-0x4cb270; the second
+ *    findRev runs on the right()-result).
+ *  - elision to 101 px (@0x4cadc0-0x4cafc0): QFontMetrics fm(view's
+ *    font — vendor copies the QFont at QListView+104 = QWidget::fnt,
+ *    qwidget.h:585); if (fm.width(name,-1) >= 101) { res accumulates
+ *    name[i] via operator+=(QChar) while width("...") + width(res) <
+ *    101 — the overflow-causing char STAYS in res — then res += "..."
+ *    (operator+=(QString)) and name = res; }.
+ *  - setText(1, name) @0x4caff0 and setPixmap(0, vleLoadPixmap
+ *    ("labsmall")) @0x4cb020/0x4cb03c — the item's column layout:
+ *    col 0 = labsmall icon, col 1 = display name.
+ *
+ * VENDOR QUIRK: the setText/setPixmap calls are `lw t9,[got]; jalr t9`
+ * through GOT slots 0x645274/0x644a24 that are ZERO in the file with
+ * no reloc and no writer anywhere in the binary — QListViewItem::
+ * setText/setPixmap are UND imports (dynsym 362/1100, present in the
+ * vendor libqte) the modified vendor linker left WITHOUT indexed
+ * stubs. Either the vendor loader pre-fills import GOT slots or the
+ * sites are latent jump-to-zero bugs — unreachable either way behind
+ * the dead gate. FileIconItem's ctor (@0x4dc728) uses the same slots
+ * (setText(0, name)), confirming the targets. We emit the plain calls
+ * (documented deviation — strictly correct).
+ * ------------------------------------------------------------------ */
+
 VLRecentListItem::VLRecentListItem(QString& s1, QString& s2, QString& s3,
                                    QListView* view)
     : QListViewItem(view)
@@ -42,14 +78,37 @@ VLRecentListItem::VLRecentListItem(QString& s1, QString& s2, QString& s3,
     m_str1 = s1;
     m_str2 = s2;
     m_str3 = s3;
-    /* vendor @0x4cac54 additionally: empty-check (operator!=(QString,
-     * "")), caption elision (QFontMetrics/width/"..." + operator+(QChar)
-     * — the NK2Dialog::resetCaption pattern), the vleLoadPixmap
-     * ("labsmall") icon, and the path→name derivation (findRev('/') +
-     * right(len-pos-1), findRev('.') + left(dotPos)) — register-level
-     * pass pending (notes §15f). */
+
+    QString name;
+    if (m_str3 != "") {
+        name = m_str3;
+    } else {
+        name = m_str1;                /* vendor dead assignment */
+        name = m_str1.right(m_str1.length()
+                            - m_str1.findRev('/', -1, 1) - 1);
+        name = name.left(name.findRev('.', -1, 1));
+    }
+    {
+        QFontMetrics fm(view->font());   /* vendor: QFont(view+104) */
+        if (fm.width(name, -1) >= 101) {
+            QString res;
+            int dw = fm.width("...", -1);
+            for (uint i = 0; i < name.length(); i++) {
+                res += name[i];
+                if (dw + fm.width(res, -1) >= 101)
+                    break;
+            }
+            res += "...";
+            name = res;
+        }
+        setText(1, name);
+    }
+    QPixmap pm = vleLoadPixmap("labsmall");
+    setPixmap(0, pm);
 }
-VLRecentListItem::~VLRecentListItem() { }   /* vendor D1 544 B — pending */
+VLRecentListItem::~VLRecentListItem() { }   /* vendor D1 544 B: ~QListViewItem
+                                             + the three QString derefs —
+                                             the implicit body is equivalent */
 
 QPixmap vleLoadPixmap(const QString&) { return QPixmap(); }
 /* addRecentItemToList: IMPLEMENTED in vlfree.cpp (round 4,
