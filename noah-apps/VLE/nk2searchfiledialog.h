@@ -44,18 +44,48 @@ public:
 
     void start(const QStringList& paths, const QString& ext);
         /* vendor @0x44f96c (504 B) — [skeleton stub] */
+
+public slots:
     void run();
-        /* vendor @0x44f6bc (688 B) — [skeleton stub] */
+        /* vendor @0x44f6bc (688 B) — [skeleton stub] — A SLOT: the
+         * showEvent's singleShot(10, this, SLOT(run())) resolves it
+         * through the meta-object ('1run()' @0x5ccdb0) */
     void stop();
-        /* vendor @0x44db90 (132 B) — [skeleton stub] */
+        /* vendor @0x44db90 (132 B) — round 8aq IMPLEMENTED */
+    void updateInfo();
+        /* vendor @0x44dc5c (212 B) — round 8aq IMPLEMENTED */
 
 protected:
     void timerEvent(QTimerEvent*);
-        /* vendor @0x44dd30 (192 B) — [skeleton stub] */
+        /* vendor @0x44dd30 (192 B) — round 8aq IMPLEMENTED */
+    void showEvent(QShowEvent*);
+        /* vendor @0x44db10 (100 B) — round 8aq IMPLEMENTED */
+    void closeEvent(QCloseEvent*);
+        /* vendor @0x44db74 (28 B) — the pure QDialog::closeEvent
+         * tail (probe: [0x647794] = QDialog::closeEvent) */
+    void keyPressEvent(QKeyEvent*);
+        /* vendor @0x44dc14 (72 B) — round 8aq IMPLEMENTED */
 
 signals:
     void oneFileHaveFound(const QString&);
         /* vendor signal @0x5b0584 — the found-file emitter */
+
+private:
+    /* the vendor fields (round 8aq decode): */
+    class QLabel*   m_label172;   /* +172 — the info QLabel (initUI's
+                                   * new(228) @0x44e0a8; the setAlignment
+                                   * vslot 21 + setFixedWidth(185)) */
+    class QVBoxLayout* m_layout176; /* +176 — the QVBoxLayout(this,10,8)
+                                   * holder (new(88) @0x44e114) */
+    QString         m_info180;    /* +180 — the info text (updateInfo's
+                                   * source) */
+    QString         m_shown184;   /* +184 — the last-shown text (the
+                                   * sync target) */
+    int             m_timer196;   /* +196 — timer id #1 (→ updateInfo) */
+    int             m_timer200;   /* +200 — timer id #2 (→ the state/
+                                   * killTimers/accept path) */
+    int             m_state204;   /* +204 — the search state (0/1/2/3 —
+                                   * the stop()/timerEvent machine) */
 };
 
 #endif /* NK2SEARCHFILEDIALOG_H */
