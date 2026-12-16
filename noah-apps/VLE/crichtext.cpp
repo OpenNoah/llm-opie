@@ -153,6 +153,104 @@ void CRichText::init(const QString&, int&)
      * STUB (round 8bf — the parser rounds). APPROXIMATE. */
 }
 
+bool CRichText::eat(const QString& source, int& pos, QChar c)
+{
+    /* vendor @0x4ef58c (124 B) — FULLY DECODED (round 8bg): the
+     * STICKY-flag consume: if (![this+124]) → flag = 0, return 0
+     * (the previous eat failed — the failure sticks across the
+     * chain: the entry `lbu v0,124; beqz → 0x4ef5e0`). Else compare
+     * source[pos] with c BYTEWISE (the high byte first @0x4ef5cc/
+     * 0x4ef5d0, then the low @0x4ef5d4/0x4ef5d8 — QChar = ushort LE;
+     * equivalent to the QChar ==): match → pos++ (@0x4ef5f4/f8),
+     * flag = 1, return 1; mismatch → flag = 0, return 0 (@0x4ef5e0).
+     * NO range check (the parse loop guards). The source buffer =
+     * source.d->unicode ([d+4] — the QStringData {ref@0, unicode@4,
+     * ascii@8, len@12}, qstring.h:343-351; 2 B/char — the `sll 1`)
+     * or the [0x64743C] GOT slot when d == 0 (@0x4ef5ac — file 0,
+     * loader-resolved — PENDING identification). The skeleton uses
+     * at() (the uint conversion vs the vendor's signed index — the
+     * OOB edge documented). */
+    if (!m_flag124) {
+        m_flag124 = 0;
+        return false;
+    }
+    if (source.at(pos) == c) {
+        pos++;
+        m_flag124 = 1;
+        return true;
+    }
+    m_flag124 = 0;
+    return false;
+}
+
+bool CRichText::lookAhead(const QString& source, int& pos, QChar c)
+{
+    /* vendor @0x4ef608 (84 B) — FULLY DECODED (round 8bg): the
+     * NON-consuming compare: source[pos] == c → 1 else 0 (the byte-
+     * wise high/low compare @0x4ef638-0x4ef650 — the xor/sltiu
+     * trick: (low ^ low) < 1 unsigned = equal; the high mismatch →
+     * the delay-slot a3 = 0 → return 0). pos UNTOUCHED. No range
+     * check, no sticky flag. */
+    return source.at(pos) == c;
+}
+
+bool CRichText::hasPrefix(const QString& source, int pos, QChar c)
+{
+    /* vendor @0x4ef65c (96 B) — FULLY DECODED (round 8bg):
+     * (pos < source.len — the SIGNED slt @0x4ef66c) && [this+124]
+     * != 0 (@0x4ef678 — the sticky flag: 0 → return 0 WITHOUT
+     * comparing) && source[pos] == c (the byte-wise compare
+     * @0x4ef69c-0x4ef6b8). The && short-circuit order matches. */
+    return pos < (int)source.length() && m_flag124
+           && source.at(pos) == c;
+}
+
+bool CRichText::hasPrefix(const QString& source, int pos, const QString& s)
+{
+    /* vendor @0x4ef6bc (156 B) — FULLY DECODED (round 8bg):
+     * (pos + s.len) < source.len — the UNSIGNED sltu @0x4ef6d8/dc
+     * (QUIRK: the STRICT < — a prefix ending exactly at the source's
+     * end is REJECTED) → out of range → 0; s.len <= 0 → 1 (@0x4ef6e8
+     * blez → @0x4ef750 li v0,1); else the bytewise loop
+     * (@0x4ef700-0x4ef744: the high bytes first, then the lows —
+     * all match → 1 at i == s.len, mismatch → 0). NO sticky-flag
+     * check (unlike the QChar variant). The QChar == is equivalent
+     * to the byte compares. */
+    if ((unsigned)(pos + (int)s.length()) >= (unsigned)source.length())
+        return false;
+    if (s.length() == 0)
+        return true;
+    for (uint i = 0; i < s.length(); i++)
+        if (source.at(pos + (int)i) != s.at(i))
+            return false;
+    return true;
+}
+
+bool CRichText::eatSpace(const QString& source, int& pos, bool b)
+{
+    /* vendor @0x4f0c34 (344 B) — FULLY DECODED (round 8bg):
+     * start = pos (the s4 save in the BEQZ's delay slot @0x4f0c80);
+     * while (pos < len — the SIGNED slt @0x4f0c74/0x4f0cd0 — and
+     * source[pos].isSpace() — QChar::isSpace() via the &source[pos]
+     * pointer @0x4f0cec): if (b) pos++ (@0x4f0d08-0x4f0d24 — the
+     * consume + the len re-check); else the NBSP path @0x4f0c8c:
+     * beq source[pos].HIGH, s3 → 0x4f0d50 { bnez low → consume;
+     * else stop (the undo @0x4f0d58) }; high != s3 → consume (the
+     * fall-through @0x4f0cc0). **QUIRK: `li s3,160` @0x4f0c88 is
+     * DEAD** (the `b 0x4f0cdc` @0x4f0c84 skips it and no branch
+     * targets it) — so s3 = the CALLER'S STALE callee-saved register
+     * and the compare is against garbage (a vendor bug); the
+     * consume path dominates in practice. Return = (start < pos) —
+     * "ate at least one" (the slt @0x4f0d2c/0x4f0d60/0x4f0d6c).
+     * The skeleton consumes while isSpace (the dominant behavior);
+     * the stale-register quirk is documented, not reproducible in
+     * C++. */
+    int start = pos;
+    while (pos < (int)source.length() && source.at(pos).isSpace())
+        pos++;
+    return pos > start;
+}
+
 void CTextParagraph::invalidateLayout()
 {
     /* vendor @0x4ef954 (104 B) — invalidates the paragraph's layout

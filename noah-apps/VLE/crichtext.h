@@ -147,7 +147,8 @@ public:
         memset(m_opaque8, 0, sizeof(m_opaque8));
         m_item76 = 0;
         m_flow120 = 0;
-        memset(m_opaque124, 0, sizeof(m_opaque124));
+        m_flag124 = 0;
+        memset(m_pad125, 0, sizeof(m_pad125));
         m_item132 = 0;
         m_ss136 = 0;
         m_factory140 = 0;
@@ -183,7 +184,15 @@ public:
     QMap<QString, QString> m_attr80;   /* +80 — the style-attribute map */
     char m_opaque84[36];               /* +84..+119 */
     CTextFlow* m_flow120;              /* +120 */
-    char m_opaque124[4];               /* +124..+127 */
+    char m_flag124;                    /* +124 — the STICKY eat flag:
+                                        * eat @0x4ef58c sets it (1 =
+                                        * matched, 0 = failed) and a
+                                        * 0 makes eat/hasPrefix#1 fail
+                                        * WITHOUT comparing (the
+                                        * failure sticks across the
+                                        * chain); the parser rounds
+                                        * reset it */
+    char m_pad125[3];                  /* +125..+127 */
     QString m_context128;              /* +128 — the context */
     QStyleSheetItem* m_item132;        /* +132 — the +76 copy */
     QStyleSheet* m_ss136;              /* +136 — zeroed after init */
@@ -223,6 +232,18 @@ public:
         /* vendor @0x5148ec (2204 B) — the parser init (the source
          * string + the state int&) — cluster-dependent STUB (round
          * 8bf; the parse family is the next rounds). */
+
+    /* ---- the parser primitives (round 8bg — FULLY DECODED) ---- */
+    bool eat(const QString& source, int& pos, QChar c);
+        /* vendor @0x4ef58c (124 B) */
+    bool lookAhead(const QString& source, int& pos, QChar c);
+        /* vendor @0x4ef608 (84 B) */
+    bool hasPrefix(const QString& source, int pos, QChar c);
+        /* vendor @0x4ef65c (96 B) */
+    bool hasPrefix(const QString& source, int pos, const QString& s);
+        /* vendor @0x4ef6bc (156 B) */
+    bool eatSpace(const QString& source, int& pos, bool b);
+        /* vendor @0x4f0c34 (344 B) */
 };
 
 #endif /* CRICHTEXT_H */
