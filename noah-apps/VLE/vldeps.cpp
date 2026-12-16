@@ -11,6 +11,13 @@
 #include <qdatetime.h>  /* QDateTime — lastModified().time() etc. */
 #include <qdom.h>       /* QDomDocument/QDomElement/QDomNode — parseInfo */
 #include <qregexp.h>    /* QRegExp — converRichText/string2img (round 8ag) */
+#include <qapplication.h> /* QApplication::fontMetrics/active_window — string2img */
+#include <qwidget.h>    /* QWidget::colorGroup */
+#include <qpainter.h>   /* QPainter::drawText/setFont/setPen */
+#include <qpixmap.h>    /* QPixmap fill/save/width/height */
+#include <qfontmetrics.h> /* QFontMetrics */
+#include <qcolor.h>     /* QColor::setRgb */
+#include <qfile.h>      /* QFile::exists — string2img collision loop */
 #include <stdlib.h>     /* system() */
 #include <string.h>     /* memset */
 
@@ -725,6 +732,14 @@ int parseRubric(QString&, tagRubric&) { return 1; }
 
 extern QString VLE_TEMP_DIR;   /* vlfile.cpp @0x6484a4 = "/tmp/vle/" */
 
+/* The vendor binary reads QApplication's PRIVATE static active_window
+ * directly: the slot [0x6475c4] resolves at load to libqte's
+ * _ZN12QApplication13active_windowE (0x543f8c — probe + symbol
+ * verified), dereferenced at 0x4df670/0x4df710 (the inlined
+ * activeWindow() pattern). Reference the same exported symbol by its
+ * mangled name — variable symbols are not re-mangled. */
+extern QWidget* _ZN12QApplication13active_windowE;
+
 /* ------------------------------------------------------------------ */
 /* converRichText @0x4e0ee8 (4420 B) — FULL DECODE round 8ag,
  * CALL-FLOW-LEVEL. Decoded structure (addresses in-line):
@@ -810,58 +825,194 @@ QString converRichText(QString& rich)
 }
 
 /* ------------------------------------------------------------------ */
-/* string2img @0x4df210 (7384 B) — PARTIAL DECODE round 8ag.
- * Signature (symtab): string2img(QString, QString, int) — by-value
- * QStrings (o32: the hidden return pointer in a0, saved at 712(sp);
- * s8 = dir, s4 = flag). EXACTLY TWO callers — converRichText's sub
- * (0x4e1054) and sup (0x4e1598) paths (the -27652(gp) slot 0x645adc
- * scan). DECODED PREFIX (0x4df24c-0x4df514, instruction level):
+/* string2img @0x4df210 (7384 B) — FULL DECODE round 8ah,
+ * CALL-FLOW-LEVEL. The private sub/sup renderer: strips the markup
+ * fragments, renders the text into a PNG under `dir` (date-time +
+ * random-suffix filename, retried until unused), and returns the
+ * <img> tag. Symtab signature: string2img(QString, QString, int) —
+ * the o32 hidden return pointer is saved at 712(sp) (0x4df254);
+ * s8 = dir, s4 = flag. EXACTLY TWO callers — converRichText's sub
+ * (0x4e1054, flag 0) and sup (0x4e1598, flag 1) paths (the -27652(gp)
+ * slot 0x645adc scan). Decoded structure (addresses in-line):
  *
- *  1. s = content (0x4df24c — a copy at 152(sp)).
- *  2. s.replace(QRegExp("<br/>", TRUE, FALSE), X)  (0x4df274-0x4df2ac)
- *     s.replace(QRegExp("&nbsp", TRUE, FALSE), X)  (0x4df320-0x4df364)
- *     s.replace(QRegExp(";",     TRUE, FALSE), X)  (0x4df3dc-0x4df41c)
- *     — X = [0x6451bc] = QString::null (the file-zero slot resolves at
- *     load; runtime probe: 0x2bcb52d4, and libqte exports
- *     QString::null @0x5432d4 — the low bits match exactly; the
- *     QStringData there = {ref=126981, unicode=0, ascii=0, len=0} —
- *     the null pattern). So: the three markup fragments are STRIPPED.
- *  3. t = s.stripWhiteSpace() (0x4df48c); if (t == QString::null)
+ *  1. s = content (0x4df24c — a copy at 152(sp)); then the three
+ *     markup strips, each replace(QRegExp(tag, TRUE, FALSE), X) with
+ *     X = [0x6451bc] = QString::null (libqte 0x5432d4 — the runtime
+ *     probe 0x2bcb52d4 matches the low bits; the QStringData there =
+ *     {unicode=0, len=0} — the null pattern):
+ *       "<br/>" @0x4df274-0x4df2ac, "&nbsp" @0x4df320-0x4df364,
+ *       ";" @0x4df3dc-0x4df41c. (The ';' strip removes EVERY
+ *       semicolon — vendor quirk, literal.)
+ *  2. t = s.stripWhiteSpace() (0x4df48c); if (t == QString::null)
  *     (0x4df4b0 — the Qt2 operator== compares length AND isNull AND
- *     memcmp — qstring.cpp:14731) → return QString::null (0x4df51c —
- *     the copy ctor from X into the hidden return slot).
- *  4. Out-of-line continuation (0x4e02ac — the t != null path):
- *     u = s.stripWhiteSpace() AGAIN (0x4e02b0 — redundant vendor
- *     re-compute); if (u == "" — the operator==(QString, char const*)
- *     @0x644980 stub vs 0x5cf380) → return null; else → the render
- *     core. Since strip returns either null or non-empty, step 4's
- *     check is only reachable for a non-null empty u — the pair of
- *     checks together = "empty → null". Reproduced as the single
- *     step-3 check + a documented note (behaviourally total).
- *
- * PENDING round 8ah — the RENDER CORE @0x4df5ac+ (skeleton stub):
- * QApplication::fontMetrics, QColor::setRgb ×2, QPixmap::fill ×2,
- * QPainter::setPen ×2, QPixmap::save(path, "PNG"-format), the 'PNG'
- * signature @0x5cdaf4, QFileInfo::isFile, the date-time filename via
- * QDateTime::currentDateTime ×7 + QTime/QDate getters + QString::arg
- * ×7 over '%1%1%1%1%1%1' @0x5cfe58 / '%1%1%1%1' @0x5cfe5c, the
- * '<img src = "' @0x5cfe6c + path + '" />' @0x5cfe7c assembly, the
- * '-' @0x5cfe68 and '' @0x5cfe64 strings, and the flag-0/1 (sub/sup)
- * rendering variants. Skeleton: return QString::null (APPROXIMATE —
- * the vendor returns the <img> tag; unreachable in the gate flow).
+ *     memcmp — qstring.cpp:14731) → return QString::null (0x4df51c).
+ *     The out-of-line continuation (0x4e02ac — the t != null path)
+ *     strips s AGAIN (0x4df48c's twin at 0x4e02b0) and compares with
+ *     "" via operator==(QString, char const*) @0x644980 vs 0x5cf380
+ *     → also returns null; since strip returns either null or
+ *     non-empty, the pair of checks together = "empty → null" (the
+ *     second is unreachable-false for the first's complement — the
+ *     vendor redundancy, behaviourally total, reproduced as the
+ *     single check).
+ *  3. Metrics (0x4df5ac): the vendor's QApplication::fontMetrics()
+ *     returns QFontMetrics BY VALUE (qapplication.h:114 — vendor
+ *     Qt): first temp @320 → h = height() + 4 (0x4df5c8, D1
+ *     @0x4df5e0); second temp @308 → w = width(s, -1) (0x4df614,
+ *     D1 @0x4df62c).
+ *  4. QPixmap pm(w, h, -1) (0x4df650 — the ctor is
+ *     QPixmap(int,int,int depth=-1,Optimization=DefaultOptim): a3 =
+ *     depth = -1, the Optimization arg rides the stack 16(sp) = 0).
+ *  5. Fill (0x4df668): s0 = [0x6475c4] = &QApplication::
+ *     active_window (libqte 0x543f8c — probe+symbol verified; the
+ *     private static read DIRECTLY — the vendor's inlined
+ *     activeWindow() pattern; the reconstruction externs the mangled
+ *     symbol); P = [s0]. If P: pm.fill(P->colorGroup().background()) — the
+ *     [cg+0] = br array, [br+40] = br[Background=10].data, +8 =
+ *     QBrushData::color (QShared ref@0, style@4, color@8) — the
+ *     inline accessor colorGroup.background() (qpalette.h:87). If
+ *     !P: an unconstructed QColor temp @204 + setRgb(240, 243, 248)
+ *     (0x4e0350 — a1 = 240 from the 0x4df67c delay slot) → fill.
+ *  6. QPainter p(&pm) (0x4df6b4 — s7 = 400(sp)); the font: the
+ *     vendor copies the painter's INTERNAL cfont — QPainter+28 =
+ *     428(sp) (the layout: uint flags@0, pdev@4, QColor bg_col@8
+ *     (8 B), bg_mode/rop/pu@16-18, QPoint bro@20 (8 B), QFont
+ *     cfont@28) — i.e. QFont f = p.font() (0x4df6d0, temp @156);
+ *     f.setPointSize(12) (0x4df6e8); p.setFont(f) (0x4df700).
+ *  7. Pen (0x4df710): if P: p.setPen(P->colorGroup().foreground())
+ *     — [br+0] = br[Foreground=0].data, +8 = its color. If !P:
+ *     QColor temp @196 + setRgb(0, 0, 0) (0x4e03cc — a1 = 0 from
+ *     the 0x4df71c delay slot) → black.
+ *  8. drawText (0x4df788 — the 9-arg overload qpainter.h:231):
+ *     (0, 0, pm.width(), pm.height(), flags, s, -1, 0, 0) — the
+ *     w/h are the INLINE pm.width()/pm.height() = [data+4]/[data+8]
+ *     read via [392(sp)] = pm.data (the QWS QPaintDevice carries
+ *     HANDLE hd → QPixmap = {vptr@0, hd@4, devFlags@8, painters@10,
+ *     data@12} — qpaintdevice.h:200-210; QPixmapData : QShared
+ *     {QCOORD w@4, h@8} — qpixmap.h:181-183). The flags: sub
+ *     (flag==0, fall-through) = 20 = AlignBottom|AlignHCenter;
+ *     sup (flag!=0, 0x4e0334) = 12 = AlignTop|AlignHCenter
+ *     (qnamespace.h:96-102) — the sub/sup text rides the bottom/top
+ *     of the image; the +4 height is the offset.
+ *  9. The default-constructed `QString path;` is hoisted here
+ *     (0x4df7a4 — the shared_null ([0x6467f4] cell, lazily
+ *     makeSharedNull @0x4e03b0) ref++ + store at 160(sp) — the
+ *     Qt2 default ctor).
+ * 10. The datetime name (0x4df7d0): template QString("%1%1%1%1%1%1")
+ *     @0x5cfe58 (C1(char const*) @0x4df7d8); then SEVEN chained
+ *     arg(value, 0, 10) calls — the Qt 2.3.10 arg is
+ *     (long a, int fieldwidth=0, int base=10) (qstring.h:387) — the
+ *     vendor stub is argElii = arg(long,int,int), so the values are
+ *     cast to long and the base 10 passed explicitly; EACH call has
+ *     its OWN fresh QDateTime::currentDateTime() (six for
+ *     year/month/day/hour/minute/second — a tick between calls can
+ *     skew the name; the vendor timing quirk, literal), plus a
+ *     SEVENTH dead msec arg (0x4dfa18 — no %1 left, QString::arg is
+ *     a no-op). The QDate
+ *     copies at 0x4df804-0x4df814 etc. = {vptr = _ZTV5QDate+8,
+ *     jd} — the vendor QDate is POLYMORPHIC (virtual monthName/
+ *     dayName — qdatetime.h:67-68; QDate = {vptr@0, jd@4}, QTime =
+ *     {ds@0}, QDateTime = {QDate@0, QTime@8} = 12 B) — behaviourally
+ *     .date().year() etc. The arg chain: @108→@112→@116→@120→@124→
+ *     @128→@164 (s5 = the name; all seven temps cleaned @0x4dfaa8-
+ *     0x4dfc28).
+ * 11. The path + collision loop (0x4dff08/0x4dfc40): path = dir +
+ *     name + QString::fromLatin1("-") + QString::number((unsigned
+ *     long)(rand() * 1000000000), 10) + fromLatin1(".png") — the
+ *     rand*1000000000 is a SIGNED mult, mflo = the low 32 bits
+ *     (0x3b9acaa0 @0x4dfc58), passed as unsigned long (o32: the
+ *     int→ulong conversion is bit-preserving) — so negative products
+ *     render as huge unsigned digits (vendor quirk, literal). Then:
+ *     if (QFile::exists(path) && QFileInfo(path).isFile()) → REGEN
+ *     (back to 0x4dff08 — the SAME name, a fresh rand); else save.
+ *     (The '-'/'.png' temps: fromLatin1(x, -1) @0x4dfcd8/0x4dfe00-
+ *     region; the path assignment = QString::operator= @0x4dfd4c.)
+ * 12. pm.save(path, "PNG") (0x4dffd4 — the format string @0x5cdaf4
+ *     via base-9484; the RETURN VALUE IS IGNORED — a failed save
+ *     still yields the img tag; vendor quirk, literal).
+ * 13. Return (0x4dffec): "<img src = \" (@0x5cfe6c, C1 @0x4dfff4)
+ *     + path + "\" /> (@0x5cfe7c, fromLatin1 @0x4e005c) — assembled
+ *     through the copy/+= chain @0x4dff08-0x4e0084 (the s4@168
+ *     operator= reuse @0x4e00c8), then the hidden return slot
+ *     712(sp) = QString(s4) @0x4e0160; cleanups @168/@164/@160,
+ *     QFont D1 @0x4e0230 (temp @156), QPainter D1 @0x4e024c,
+ *     QPixmap D1 @0x4e0264, then the shared content@152 cleanup +
+ *     epilogue @0x4df530-0x4df5a8.
+ * 14. '%1%1%1%1' @0x5cfe5c = a DEAD .rodata string (no -420 load
+ *     anywhere — like 'l'/'ll'/'all').
  */
 QString string2img(QString s, QString dir, int flag)
 {
     s.replace(QRegExp("<br/>", TRUE, FALSE), QString::null);
-                                 /* 0x4df274-0x4df2ac */
+                                 /* 0x4df274 */
     s.replace(QRegExp("&nbsp", TRUE, FALSE), QString::null);
-                                 /* 0x4df320-0x4df364 */
+                                 /* 0x4df320 */
     s.replace(QRegExp(";", TRUE, FALSE), QString::null);
-                                 /* 0x4df3dc-0x4df41c */
+                                 /* 0x4df3dc — strips EVERY ';' */
     if (s.stripWhiteSpace() == QString::null)
         return QString::null;    /* 0x4df48c/0x4df4b0/0x4df51c */
-    /* APPROXIMATE — PENDING render core @0x4df5ac (round 8ah). */
-    return QString::null;
+
+    QFontMetrics fm = QApplication::fontMetrics();
+                                 /* 0x4df5ac — by-value in the vendor Qt */
+    int h = fm.height() + 4;     /* 0x4df5c8 */
+    int w = QApplication::fontMetrics().width(s, -1);
+                                 /* 0x4df614 — the second temp */
+
+    QPixmap pm(w, h, -1);        /* 0x4df650 */
+    QWidget* aw = _ZN12QApplication13active_windowE;
+                                 /* 0x4df668 — the private static, direct */
+    if (aw)
+        pm.fill(aw->colorGroup().background());
+                                 /* 0x4df680 — br[10].data->color */
+    else {
+        QColor c;
+        c.setRgb(240, 243, 248); /* 0x4e0350 */
+        pm.fill(c);
+    }
+    QPainter p(&pm);             /* 0x4df6b4 */
+    QFont f = p.font();          /* 0x4df6d0 — the painter's cfont */
+    f.setPointSize(12);          /* 0x4df6e8 */
+    p.setFont(f);                /* 0x4df700 */
+    if (aw)
+        p.setPen(aw->colorGroup().foreground());
+                                 /* 0x4df720 — br[0].data->color */
+    else {
+        QColor c;
+        c.setRgb(0, 0, 0);       /* 0x4e03cc — black */
+        p.setPen(c);
+    }
+    p.drawText(0, 0, pm.width(), pm.height(),
+               flag ? (Qt::AlignTop | Qt::AlignHCenter)     /* 12 */
+                    : (Qt::AlignBottom | Qt::AlignHCenter), /* 20 */
+               s, -1, 0, 0);    /* 0x4df788/0x4e0334 */
+
+    QString path;                /* 0x4df7a4 — the hoisted default ctor */
+    do {
+        QString name = QString("%1%1%1%1%1%1");
+                                 /* 0x4df7d8 — 0x5cfe58 */
+        name = name.arg((long)QDateTime::currentDateTime().date().year(), 0, 10);
+        name = name.arg((long)QDateTime::currentDateTime().date().month(), 0, 10);
+        name = name.arg((long)QDateTime::currentDateTime().date().day(), 0, 10);
+        name = name.arg((long)QDateTime::currentDateTime().time().hour(), 0, 10);
+        name = name.arg((long)QDateTime::currentDateTime().time().minute(), 0, 10);
+        name = name.arg((long)QDateTime::currentDateTime().time().second(), 0, 10);
+        name = name.arg((long)QDateTime::currentDateTime().time().msec(), 0, 10);
+                                 /* the seventh arg is DEAD — no %1 left;
+                                  * the fresh currentDateTime + the skew
+                                  * across calls are vendor quirks */
+        path = dir + name;       /* 0x4dff08 */
+        path += QString::fromLatin1("-", -1);
+        path += QString::number((unsigned long)(rand() * 1000000000), 10);
+                                 /* 0x4dfc48 — signed mult, low 32 bits,
+                                  * reinterpreted unsigned */
+        path += QString::fromLatin1(".png", -1);
+                                 /* 0x4dfcd8 */
+    } while (QFile::exists(path) && QFileInfo(path).isFile());
+                                 /* 0x4dfea0/0x4dfebc — regen on collision */
+
+    pm.save(path, "PNG");        /* 0x4dffd4 — the result ignored */
+    return QString("<img src = \"") + path
+           + QString::fromLatin1("\" />", -1);
+                                 /* 0x4dffec/0x4e005c */
 }
 
 /* PKGIconViewItem @0x4d01a4 (1148 B) — C1 INSTRUCTION-LEVEL (round

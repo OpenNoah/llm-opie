@@ -390,15 +390,14 @@ QString converRichText(QString& rich);
      * Implementation in vldeps.cpp. */
 
 QString string2img(QString s, QString dir, int flag);
-    /* vendor @0x4df210 (7384 B) — renders `s` to a PNG under `dir`
-     * (date-time filename) and returns <img src = "path" />. flag
-     * 0 = sub, 1 = sup. ONLY callers = converRichText (0x4e1054 sub /
-     * 0x4e1598 sup — probe-verified: the -27652(gp) slot 0x645adc has
-     * exactly those two load sites). PREFIX DECODED round 8ag
-     * (instruction level): strip <br/>/&nbsp/; → QString::null
-     * (the [0x6451bc] slot = QString::null — libqte 0x5432d4,
-     * runtime-probe-verified), then the double empty-check → null.
-     * The render core @0x4df5ac+ is PENDING [skeleton stub]. */
+    /* vendor @0x4df210 (7384 B) — FULLY DECODED round 8ah
+     * (CALL-FLOW-LEVEL): strips <br/>/&nbsp/; → QString::null,
+     * renders the text (point size 12, the active_window colorGroup
+     * background fill + foreground pen, sub = AlignBottom|AlignHCenter
+     * / sup = AlignTop|AlignHCenter over an fm.height()+4 pixmap) into
+     * dir + "<datetime>-<rand>.png" (collision-retried), returns
+     * <img src = "path" />. Called ONLY from converRichText
+     * (0x4e1054 sub / 0x4e1598 sup). Implementation in vldeps.cpp. */
 
 /* ---- PKGIconViewItem @0x4d01a4 (1148 B) — the package icon-view
  * item (VLPkgBrowser's QIconView entries). : QIconViewItem — the
