@@ -39,7 +39,6 @@ VLRecentListItem::VLRecentListItem(QString&, QString&, QString&, QListView*) { }
 VLRecentListItem::~VLRecentListItem() { }
 
 QPixmap vleLoadPixmap(const QString&) { return QPixmap(); }
-void execNEPlayer(const char*) { }
 void addRecentItemToList(QString, QString, QString) { }
 
 VLEMainWindow::VLEMainWindow(QWidget* parent, const char* name)
