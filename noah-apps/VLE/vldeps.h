@@ -14,6 +14,7 @@
 #include <qpixmap.h>
 #include <qlistview.h>
 #include <qiconview.h>
+#include <qglist.h>       /* QGList — tagRubric's item list (8k) */
 #include <qpe/config.h>   /* Config — libqpe's config class (NK2Config's base) */
 #include <stdio.h>       /* VLPackage::m_file */
 #include "nk2dialog.h"   /* VLFileBrowser/VLPkgBrowser are NK2Dialog descendants (Thn168 thunks) */
@@ -290,6 +291,66 @@ private:
 /* ---- VLPkgBrowser — moved to vlpkgbrowser.h (round 8a): the package
  * browser (the "open all" dialog). ---- */
 
+/* ---- tagRubric — the lab rubric: VLInstructor's parsed lab structure
+ * (round 8k). The vendor: C1 @0x4e2468 constructs it as the +248
+ * member (tagRubric::tagRubric() @0x4e4dcc, 1148 B — the five QString
+ * members = null + the embedded QGList init + the del_item byte = 0
+ * @0x4e4f44); parseRubric(QString&, tagRubric&) @0x4dcd18 (3644 B)
+ * fills it from the lab XML. Layout (VERIFIED via the ctor stores +
+ * the C1/parseRubric/initTabBar/procSelectTab uses):
+ *   +0..+16  five QString members (the C1 reset path re-assigns ""
+ *            ×5 @0x4e25f4-0x4e265c — semantic names PENDING
+ *            parseRubric; neutral str1..str5 here)
+ *   +20      QGList items — the lab item list: vptr@+20,
+ *            del_item@+24 (the QCollection protected byte — the C1
+ *            reset path pokes it to 1 @0x4e266c), firstNode@+28,
+ *            lastNode@+32, curNode@+36, curIndex@+40,
+ *            numNodes@+44 (initTabBar's count read = [list+24] =
+ *            numNodes ✓), iterators@+48
+ * The item TYPE is pending parseRubric (initTabBar walks the items:
+ * locate(i)->data → [data] = an index into the global QGList
+ * registry @0x647e70 → locate → data2 → QString(data2+4) = the tab
+ * name → NK2TabBar::appendItem). ---- */
+/* QGList's ctor/dtor are PROTECTED in this Qt (qglist.h:80/82) —
+ * the vendor embeds a QGList at tagRubric+20 (the vptr sits there),
+ * so their build had a public-construction path; the minimal
+ * subclass below adds nothing (same layout, same vtable). */
+class tagRubricList : public QGList
+{
+public:
+    tagRubricList() { }
+    ~tagRubricList() { }
+    void clear() { QGList::clear(); }
+        /* QGList::clear is PROTECTED (qglist.h:104) — the vendor
+         * calls it through the [0x644D9C] stub (C calls bypass
+         * access); the public wrapper restores the call shape. */
+};
+
+class tagRubric
+{
+public:
+    tagRubric() { }
+    ~tagRubric() { }
+    QString       str1; /* @0  — semantic names pending parseRubric */
+    QString       str2; /* @4  */
+    QString       str3; /* @8  */
+    QString       str4; /* @12 */
+    QString       str5; /* @16 */
+    tagRubricList items; /* @20 — the lab item list */
+};
+
+int parseRubric(QString& xmlPath, tagRubric& rubric);
+    /* vendor @0x4dcd18 (3644 B) — PENDING [skeleton stub]: parses the
+     * lab XML (the path + ".xml") into the rubric; C1 branches on the
+     * return (nonzero = keep the parsed data, zero = reset the rubric
+     * to empty + del_item = 1 + clear). Stub: return 1 (the keep
+     * path — the rubric stays ctor-empty). */
+
+QString converRichText(QString& rich);
+    /* vendor @0x4e0ee8 (4420 B) — PENDING [skeleton stub]: the
+     * rich-text → plain conversion (procSelectTab @0x4e206c converts
+     * the selected tab's stored rich text). Stub: return the input. */
+
 /* ---- PKGIconViewItem @0x4d01a4 (1148 B) — the package icon-view
  * item (VLPkgBrowser's QIconView entries). : QIconViewItem — the
  * vendor vtable (_ZTV15PKGIconViewItem @0x63c9f0, 148 B) = the
@@ -421,6 +482,7 @@ class QListView;
 class QListViewItem;
 #include <qlistview.h>
 #include <qiconview.h>
+#include <qglist.h>       /* QGList — tagRubric's item list (8k) */
 #include <qpe/config.h>   /* Config — libqpe's config class (NK2Config's base) */
 class VLRecentListItem : public QListViewItem
 {

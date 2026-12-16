@@ -51,7 +51,8 @@
  *   "vlinstructor" — the ITEM-path round wires the construction call.
  * ================================================================== */
 
-#include "vldeps.h"        /* NK2Dialog, VLPackage */
+#include "vldeps.h"        /* NK2Dialog, VLPackage, tagRubric */
+#include "nk2tabbar.h"     /* round 8k: the +304 tab bar */
 
 #include <qstring.h>
 
@@ -78,12 +79,35 @@ private:
     void initUI();         /* @0x4ddb54 (2280 B) — skeleton, 7b */
     void initTabBar();     /* @0x4dcb80 (408 B) — skeleton, 7b */
 
-    QString  m_path;       /* the lab path (ctor arg 1) */
-    QString  m_xmlPath;    /* = path + ".xml" (@0x4e2580) */
-    VLPackage* m_pkg;      /* ctor arg 3 (storage site pending) */
-    bool     m_auto;       /* ctor arg 2 (storage site pending) */
-    /* the six "" QString members + the s2 (+16 QList / +24 byte flag)
-     * structure: offsets pending the 7b trace. */
+    /* ---- the member map (round 8k — the 7a "six '' members + s2
+     * structure" resolved):
+     *   +236 m_path   — the lab path (ctor arg 1; the manual d-store
+     *                   + refcount++ @0x4e2508, the redundant
+     *                   operator= @0x4e2530; the null-path guard
+     *                   @0x4e24f4 → QString::makeSharedNull @0x4e2700
+     *                   = the null-safe copy our QString assignment
+     *                   covers natively)
+     *   +240 m_b      — ctor arg 2 (the BYTE store sb @0x4e2540)
+     *   +248 m_rubric — the tagRubric member (ctor @0x4e4dcc; the
+     *                   7a "s2 object": its +16 = the FIFTH QString
+     *                   (the reset path's "" ×5 = str1..str5), its
+     *                   +20 = the embedded QGList (the 7a "QList
+     *                   clear via [0x644d9c]" = QGList::clear — the
+     *                   slot runtime-probed = libqte 0x1371ec), its
+     *                   +24 = the QGList's del_item byte (= 1 in the
+     *                   reset path))
+     *   +300 m_pkg    — ctor arg 3 (@0x4e253c)
+     *   +304 m_tabBar — the NK2TabBar* (initTabBar's appendItem
+     *                   target; initUI creates it — pending)
+     * The 7a "path + .xml member" was WRONG: the ".xml" string
+     * (@0x4e2548-0x4e2588: m_path copy + fromLatin1(".xml") +
+     * operator+) is a TEMPORARY (sp+36) fed to parseRubric and
+     * released in the cleanup tail @0x4e2698 — no member. */
+    QString     m_path;     /* +236 */
+    bool        m_b;        /* +240 (the vendor's byte) */
+    tagRubric   m_rubric;   /* +248 */
+    VLPackage*  m_pkg;      /* +300 */
+    NK2TabBar*  m_tabBar;   /* +304 */
 };
 
 #endif /* VLINSTRUCTOR_H */

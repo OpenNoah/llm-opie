@@ -574,6 +574,11 @@ VLRecentListItem::~VLRecentListItem() { }   /* vendor D1 544 B: ~QListViewItem
 
 QPixmap vleLoadPixmap(const QString&) { return QPixmap(); }
 
+/* parseRubric/converRichText — skeleton stubs (round 8k; the vendor
+ * maps are in vldeps.h). */
+int parseRubric(QString&, tagRubric&) { return 1; }
+QString converRichText(QString& rich) { return rich; }
+
 /* PKGIconViewItem @0x4d01a4 (1148 B) — C1 INSTRUCTION-LEVEL (round
  * 8d; the vendor sequence in vldeps.h). PACK_ICON_NAME/losetuploop
  * live in vlfile.cpp; vleLoadPixmap above. */
