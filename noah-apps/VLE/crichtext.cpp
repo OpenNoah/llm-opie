@@ -172,20 +172,22 @@ void CRichText::init(const QString& source, int& state)
      *    (@0x514a1c — a0 = this (NO sret), a1 = par = this, a2 =
      *    item76, a3 = par2 = 0, [sp+16] = &fmt, [sp+20] = source,
      *    [sp+24] = state, [sp+28] = 0); ~fmt (@0x514a2c).
-     *  - the tag dispatch @0x514ab0-0x514b04 — **DEAD via the vendor's
-     *    QChar byte-reversal quirk**: the hasPrefix QChar args are
-     *    built on the stack as {byte0=0, byte1=60} (@0x514ab4-0x514abc,
-     *    a3 = sp+43) and {0,47} (@0x514adc-0x514ae8, a3 = sp+41) =
-     *    QChar 0x3C00 / 0x2F00 — NOT '<' (0x003C) / '/' (0x002F) — so
-     *    hasPrefix never matches and the dispatch always falls to the
-     *    state++ exit. REPRODUCED LITERALLY (the QChar(0x3C00)/
-     *    QChar(0x2F00) values + the parseCloseTag/parseOpenTag legs).
-     *    The dispatch would: hasPrefix(source, state, QChar(0x3C00)) →
-     *    if so: hasPrefix(source, state+1, QChar(0x2F00)) → if so
-     *    parseCloseTag(source, state) (the QString sret @sp+52,
-     *    ~ret); else { attrs = QMap() (the new(12)+new(24) = the
-     *    default ctor); b = false (@sp+40); parseOpenTag(source, state,
-     *    attrs, b) (the QString sret @sp+48); ~ret; ~attrs }.
+     *  - the tag dispatch @0x514ab0-0x514b04 — **ALIVE (round 8bk
+     *    CORRECTION — the 8bh "byte-reversal quirk" was WRONG)**:
+     *    the hasPrefix QChar args are stack-built as {byte@0=0,
+     *    byte@1=60} (@0x514ab4-0x514abc, a3 = sp+43) and {0,47}
+     *    (@0x514adc-0x514ae8, a3 = sp+41) — and **QChar = {rw@0,
+     *    cl@1}** (TWO chars — qstring.h:217-247: QChar(char) {rw=0;
+     *    cl=c}, QChar(ushort) {rw=rc>>8; cl=rc&0xff}) — so the
+     *    bytes ARE QChar('<') = {0, 0x3C} / QChar('/') = {0, 0x2F}
+     *    — CORRECT, no quirk. The dispatch: hasPrefix(source,
+     *    state, QChar('<')) → if so: hasPrefix(source, state+1,
+     *    QChar('/')) → if so parseCloseTag(source, state) (the
+     *    QString sret @sp+52, ~ret); else { attrs = QMap() (the
+     *    new(12)+new(24) = the default ctor); b = false (@sp+40);
+     *    parseOpenTag(source, state, attrs, b) (the QString sret
+     *    @sp+48); ~ret; ~attrs }. (The 8bh "dead dispatcher"
+     *    conclusion RETRACTED — the parser loop is real.)
      *  - the exit: state++ (@0x514d14-0x514d1c — the `addiu s0,s0,1`
      *    + the [s3] store); if (state < len-1 — the SIGNED slt
      *    @0x514a64-0x514a74) → the loop restart (@0x5149e4 — the fmt
@@ -210,10 +212,11 @@ void CRichText::init(const QString& source, int& state)
         CTextCharFormat fmt = *(CTextCharFormat*)(m_opaque8 + 0);
         parse(this, m_item76, 0, fmt, source, state,
               QStyleSheetItem::WhiteSpaceNormal);
-        /* the tag dispatch — dead via the byte-reversed QChars
-         * (reproduced literally; see the comment above) */
-        if (hasPrefix(source, state, QChar(0x3C00))) {
-            if (hasPrefix(source, state + 1, QChar(0x2F00))) {
+        /* the tag dispatch — ALIVE (the 8bk QChar correction:
+         * QChar = {rw@0, cl@1} — the vendor's stack bytes {0,60}/
+         * {0,47} ARE QChar('<')/QChar('/')) */
+        if (hasPrefix(source, state, QChar('<'))) {
+            if (hasPrefix(source, state + 1, QChar('/'))) {
                 QString ret = parseCloseTag(source, state);
             } else {
                 QMap<QString, QString> attrs;
@@ -250,9 +253,32 @@ QString CRichText::parseOpenTag(const QString&, int& pos,
     return QString::null;
 }
 
-QString CRichText::parseCloseTag(const QString&, int&)
+QString CRichText::parseCloseTag(const QString& source, int& pos)
 {
-    /* vendor @0x4f8e3c (292 B) — the close-tag parser — STUB —
+    /* vendor @0x4f8e3c (292 B) — FULLY DECODED (round 8bk):
+     * *pos += 2 (skip "</" — @0x4f8e64-0x4f8e74);
+     * QString ret = parseWord(source, pos, true, true) — the sret
+     *   PASS-THROUGH (@0x4f8e8c — a0 = own sret, a1 = this, a2 =
+     *   source, a3 = pos, [sp+16] = [sp+20] = 1; the result lands
+     *   directly in parseCloseTag's return slot);
+     * eatSpace(source, pos, true) (@0x4f8ea4 — a3 = 1 via the delay
+     *   slot @0x4f8eb0);
+     * eat(source, pos, QChar('>')) (@0x4f8ebc — the stack QChar
+     *   {rw=0@32, cl=62@33} = QChar(0x003E) = '>' — the QChar
+     *   {rw@0, cl@1} layout — the 8bk correction; the 8bh
+     *   "byte-reversed" reading was WRONG);
+     * return the parseWord result (v0 = s3 = sret @0x4f8edc).
+     * The EH pad @0x4f8f00+ ([0x644E18] = _Unwind_Resume — 8bh). */
+    pos += 2;
+    QString ret = parseWord(source, pos, true, true);
+    eatSpace(source, pos, true);
+    eat(source, pos, QChar('>'));
+    return ret;
+}
+
+QString CRichText::parseWord(const QString&, int&, bool, bool)
+{
+    /* vendor @0x4f87dc (1632 B) — the word/tag-name parser — STUB —
      * APPROXIMATE (the cluster round). */
     return QString::null;
 }
@@ -268,13 +294,16 @@ void CRichText::doLayout(QPainter*, int)
 
 bool CRichText::eat(const QString& source, int& pos, QChar c)
 {
-    /* vendor @0x4ef58c (124 B) — FULLY DECODED (round 8bg): the
-     * STICKY-flag consume: if (![this+124]) → flag = 0, return 0
-     * (the previous eat failed — the failure sticks across the
-     * chain: the entry `lbu v0,124; beqz → 0x4ef5e0`). Else compare
-     * source[pos] with c BYTEWISE (the high byte first @0x4ef5cc/
-     * 0x4ef5d0, then the low @0x4ef5d4/0x4ef5d8 — QChar = ushort LE;
-     * equivalent to the QChar ==): match → pos++ (@0x4ef5f4/f8),
+    /* vendor @0x4ef58c (124 B) — FULLY DECODED (round 8bg; the
+     * 8bk QChar correction): the STICKY-flag consume: if (![this+124])
+     * → flag = 0, return 0 (the previous eat failed — the failure
+     * sticks across the chain: the entry `lbu v0,124; beqz →
+     * 0x4ef5e0`). Else compare source[pos] with c BYTEWISE — **QChar
+     * = {rw@0, cl@1}** (qstring.h:217-247 — the high byte rw FIRST in
+     * memory): the callee compares byte@1 (= cl, the LOW byte) first
+     * @0x4ef5cc/0x4ef5d0, then byte@0 (= rw) @0x4ef5d4/0x4ef5d8 —
+     * consistent with the QString buffer's {rw, cl} QChar pairs —
+     * equivalent to the QChar ==: match → pos++ (@0x4ef5f4/f8),
      * flag = 1, return 1; mismatch → flag = 0, return 0 (@0x4ef5e0).
      * NO range check (the parse loop guards). The source buffer =
      * source.d->unicode ([d+4] — the QStringData {ref@0, unicode@4,
@@ -298,12 +327,14 @@ bool CRichText::eat(const QString& source, int& pos, QChar c)
 
 bool CRichText::lookAhead(const QString& source, int& pos, QChar c)
 {
-    /* vendor @0x4ef608 (84 B) — FULLY DECODED (round 8bg): the
-     * NON-consuming compare: source[pos] == c → 1 else 0 (the byte-
-     * wise high/low compare @0x4ef638-0x4ef650 — the xor/sltiu
-     * trick: (low ^ low) < 1 unsigned = equal; the high mismatch →
-     * the delay-slot a3 = 0 → return 0). pos UNTOUCHED. No range
-     * check, no sticky flag. */
+    /* vendor @0x4ef608 (84 B) — FULLY DECODED (round 8bg; the 8bk
+     * QChar correction): the NON-consuming compare: source[pos] == c
+     * → 1 else 0 (the byte-wise compare @0x4ef638-0x4ef650 — **QChar
+     * = {rw@0, cl@1}**: byte@1 (= cl, the LOW byte) compared FIRST
+     * with the bne (mismatch → the delay-slot a3 = 0 → return 0),
+     * then byte@0 (= rw) via the xor/sltiu trick — (rw ^ rw) < 1
+     * unsigned = equal). pos UNTOUCHED. No range check, no sticky
+     * flag. */
     return source.at(pos) == c;
 }
 
@@ -320,15 +351,16 @@ bool CRichText::hasPrefix(const QString& source, int pos, QChar c)
 
 bool CRichText::hasPrefix(const QString& source, int pos, const QString& s)
 {
-    /* vendor @0x4ef6bc (156 B) — FULLY DECODED (round 8bg):
-     * (pos + s.len) < source.len — the UNSIGNED sltu @0x4ef6d8/dc
-     * (QUIRK: the STRICT < — a prefix ending exactly at the source's
-     * end is REJECTED) → out of range → 0; s.len <= 0 → 1 (@0x4ef6e8
-     * blez → @0x4ef750 li v0,1); else the bytewise loop
-     * (@0x4ef700-0x4ef744: the high bytes first, then the lows —
-     * all match → 1 at i == s.len, mismatch → 0). NO sticky-flag
-     * check (unlike the QChar variant). The QChar == is equivalent
-     * to the byte compares. */
+    /* vendor @0x4ef6bc (156 B) — FULLY DECODED (round 8bg; the 8bk
+     * QChar correction): (pos + s.len) < source.len — the UNSIGNED
+     * sltu @0x4ef6d8/dc (QUIRK: the STRICT < — a prefix ending
+     * exactly at the source's end is REJECTED) → out of range → 0;
+     * s.len <= 0 → 1 (@0x4ef6e8 blez → @0x4ef750 li v0,1); else the
+     * bytewise loop (@0x4ef700-0x4ef744 — **QChar = {rw@0, cl@1}**:
+     * byte@1 (= cl, the LOW byte) compared first @0x4ef734/0x4ef740,
+     * then byte@0 (= rw) @0x4ef700 — all match → 1 at i == s.len,
+     * mismatch → 0). NO sticky-flag check (unlike the QChar
+     * variant). The QChar == is equivalent to the byte compares. */
     if ((unsigned)(pos + (int)s.length()) >= (unsigned)source.length())
         return false;
     if (s.length() == 0)
@@ -341,23 +373,27 @@ bool CRichText::hasPrefix(const QString& source, int pos, const QString& s)
 
 bool CRichText::eatSpace(const QString& source, int& pos, bool b)
 {
-    /* vendor @0x4f0c34 (344 B) — FULLY DECODED (round 8bg):
-     * start = pos (the s4 save in the BEQZ's delay slot @0x4f0c80);
-     * while (pos < len — the SIGNED slt @0x4f0c74/0x4f0cd0 — and
-     * source[pos].isSpace() — QChar::isSpace() via the &source[pos]
-     * pointer @0x4f0cec): if (b) pos++ (@0x4f0d08-0x4f0d24 — the
-     * consume + the len re-check); else the NBSP path @0x4f0c8c:
-     * beq source[pos].HIGH, s3 → 0x4f0d50 { bnez low → consume;
-     * else stop (the undo @0x4f0d58) }; high != s3 → consume (the
-     * fall-through @0x4f0cc0). **QUIRK: `li s3,160` @0x4f0c88 is
-     * DEAD** (the `b 0x4f0cdc` @0x4f0c84 skips it and no branch
-     * targets it) — so s3 = the CALLER'S STALE callee-saved register
-     * and the compare is against garbage (a vendor bug); the
-     * consume path dominates in practice. Return = (start < pos) —
-     * "ate at least one" (the slt @0x4f0d2c/0x4f0d60/0x4f0d6c).
-     * The skeleton consumes while isSpace (the dominant behavior);
-     * the stale-register quirk is documented, not reproducible in
-     * C++. */
+    /* vendor @0x4f0c34 (344 B) — FULLY DECODED (round 8bg; the 8bk
+     * QChar correction): start = pos (the s4 save in the BEQZ's
+     * delay slot @0x4f0c80); while (pos < len — the SIGNED slt
+     * @0x4f0c74/0x4f0cd0 — and source[pos].isSpace() — QChar::isSpace
+     * via the &source[pos] pointer @0x4f0cec): if (b) pos++
+     * (@0x4f0d08-0x4f0d24 — the consume + the len re-check); else
+     * the NBSP path @0x4f0c8c: beq source[pos].BYTE@1 (= cl, the
+     * LOW byte — QChar {rw@0, cl@1}), s3 → 0x4f0d50 { bnez BYTE@0
+     * (= rw) → consume; else stop (the undo @0x4f0d58) }; cl != s3 →
+     * consume (the fall-through @0x4f0cc0). **QUIRK: `li s3,160`
+     * @0x4f0c88 is DEAD** (the `b 0x4f0cdc` @0x4f0c84 skips it; no
+     * branch targets it — raw-disasm-verified) — so s3 = the CALLER'S
+     * STALE callee-saved register. The INTENT is clear though: 160 =
+     * 0xA0 = NBSP's cl — the b==0 path would stop eating at a pure
+     * NBSP (cl == 0xA0 && rw == 0) — "eat spaces but not NBSP"
+     * (b = "also eat NBSP"). parseCloseTag calls with b=1 — the
+     * stale-register path is likely dead in practice. Return =
+     * (start < pos) — "ate at least one" (the slt @0x4f0d2c/
+     * 0x4f0d60/0x4f0d6c). The skeleton consumes while isSpace (the
+     * dominant behavior for both b values); the stale-register
+     * quirk is documented, not reproducible in C++. */
     int start = pos;
     while (pos < (int)source.length() && source.at(pos).isSpace())
         pos++;

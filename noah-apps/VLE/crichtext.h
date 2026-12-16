@@ -299,7 +299,17 @@ public:
     QString parseCloseTag(const QString& source, int& pos);
         /* vendor @0x4f8e3c (292 B) — RETURNS QString (the hidden sret
          * a0 @0x514d24 = init's local @sp+52; this = a1 (the delay-
-         * slot pre-set @0x514b08); source = a2; pos = a3). STUB. */
+         * slot pre-set @0x514b08); source = a2; pos = a3) — FULLY
+         * DECODED (round 8bk), implemented. */
+
+    QString parseWord(const QString& source, int& pos, bool b1, bool b2);
+        /* vendor @0x4f87dc (1632 B) — RETURNS QString (the hidden
+         * sret: parseCloseTag passes ITS OWN sret straight through
+         * @0x4f8e8c — a0 = sret, a1 = this, a2 = source, a3 = pos,
+         * [sp+16]/[sp+20] = the two bools; the prologue saves s3 = a0
+         * (sret), s5 = a1 (this), s1 = a2 (source), s4/s6 = the
+         * bools @0x4f8828/0x4f882c). The word/tag-name parser —
+         * STUB (the cluster round). */
 
     void doLayout(QPainter* p, int width);
         /* vendor @0x500598 (256 B) — CRichText::doLayout(QPainter*,
