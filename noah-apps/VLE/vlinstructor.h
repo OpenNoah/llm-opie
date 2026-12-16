@@ -65,7 +65,9 @@ public:
                  QWidget* parent = 0, const char* name = 0);
     ~VLInstructor();
               /* vendor D1 @0x4e33b8 (2068 B) / D0 @0x4e3bcc (2048 B)
-               * — skeletons; the member cleanup lists come with 7b. */
+               * — SCANNED (8p): vtable resets + rubric-list clears +
+               * QString/QGList teardown + operator delete — pure
+               * RAII; no non-RAII action (the cpp documents). */
 
 public slots:
     void procSelectTab(int);

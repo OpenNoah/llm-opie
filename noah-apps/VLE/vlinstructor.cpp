@@ -116,6 +116,21 @@ VLInstructor::VLInstructor(QString& path, bool b, VLPackage* pkg,
 /* D1 @0x4e33b8 (2068 B) / D0 @0x4e3bcc (2048 B) — PENDING [skeleton]:
  * the member cleanup lists (the six QStrings, the s2 structure, the
  * tab widgets) come with 7b. */
+/* D1 @0x4e33b8 (2068 B) / D0 @0x4e3bcc (2048 B) — scanned (round
+ * 8p): the MI vtable-reset stores ([this]/[this+36]/[this+168] =
+ * _ZTV+8/+452/+496 + the [this+268] = _ZTV+460 QGList-vptr surgery
+ * @0x4e3428 — compiler machinery) + **m_rubric.items QGList::clear
+ * ×2** (@0x4e3404/0x4e3420 — the [0x644D9C] slot, the same list
+ * twice) + ~QGList ×4 (@0x4e343c/0x4e3714/0x4e3a08/0x4e3a2c — the
+ * rubric list + the QString-member teardown chain) + the QString
+ * release sequences + operator delete @0x4e3618. D0 mirrors with the
+ * extra landing-pad sets (0x4e4418-0x4e4a2c). NO non-RAII action —
+ * no losetuploop (contrast VLPkgBrowser's dtor), no widget deletes
+ * (Qt parent-child) — the C++ member destruction covers it all.
+ * DEVIATION (documented): the vendor's del_item = 1 (the C1 reset
+ * path) makes ~QGList free the item structs; ours leaves the default
+ * del_item = 0 — no observable difference while parseRubric is a
+ * stub (the list stays empty). */
 VLInstructor::~VLInstructor()
 {
 }
