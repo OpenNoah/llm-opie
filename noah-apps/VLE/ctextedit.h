@@ -82,6 +82,10 @@
                           * empty event overrides */
 
 class CRichText;          /* the 156-B parser (engine+4, lazy) */
+class QTimer;             /* the +60/+64 resize/autoscroll timers */
+/* forward-declared (moc 2.3's grammar chokes on elaborated
+ * `class X*` member declarations — use the bare name): */
+class QMimeSourceFactory;
 
 /* The vendor's raw new(124) engine @0x4e5f34 (NO ctor — the +0/+4/+8
  * are left UNINITIALIZED by the vendor, a latent bug masked by the
@@ -96,20 +100,31 @@ class CRichText;          /* the 156-B parser (engine+4, lazy) */
  * the accessors read only +8/+12/+20/+32). */
 struct CRichTextEngine
 {
-    CRichTextEngine() { memset(m_opaque, 0, sizeof(m_opaque)); }
+    CRichTextEngine()
+    {
+        memset(m_opaque40, 0, sizeof(m_opaque40));
+        m_timer60 = m_timer64 = 0;
+        memset(m_opaque68, 0, sizeof(m_opaque68));
+    }
     uint                m_u0;        /* +0  */
     CRichText*          m_richText;  /* +4  (lazy — createRichText) */
-    class QMimeSourceFactory* m_factory; /* +8 */
+    QMimeSourceFactory*  m_factory; /* +8 */
     QString             m_text;      /* +12 */
     QString             m_q16;       /* +16 */
     QString             m_context;   /* +20 */
     QColorGroup         m_cg24;      /* +24 (8 B) */
     QColorGroup         m_paper;     /* +32 (8 B) — paperColorGroup */
-    char                m_opaque[84];/* +40..+123 */
+    char                m_opaque40[20];/* +40..+59 */
+    QTimer*             m_timer60;   /* +60 — the 'qt_resizetimer'
+                                      * (init @0x4e6280 stores it) */
+    QTimer*             m_timer64;   /* +64 — the autoscroll timer
+                                      * (init @0x4e62e4 stores it) */
+    char                m_opaque68[56];/* +68..+123 */
 };                                  /* sizeof == 124 */
 
 class CTextEdit : public QScrollView
 {
+    Q_OBJECT
 public:
     CTextEdit(QWidget* parent = 0, const char* name = 0);
         /* vendor @0x4e6564 (156 B): QScrollView(parent, name,
@@ -134,10 +149,10 @@ public:
         /* vendor @0x4e5304 (12 B) — returns engine+32 */
     QBrush paper() const;
         /* vendor @0x4e57d4 (32 B) — engine+32 .brush(Base=9) */
-    class QMimeSourceFactory* mimeSourceFactory() const;
+    QMimeSourceFactory* mimeSourceFactory() const;
         /* vendor @0x4e5920 (52 B) — engine->m_factory (+8) ?:
          * QMimeSourceFactory::defaultFactory() */
-    void setMimeSourceFactory(class QMimeSourceFactory* f);
+    void setMimeSourceFactory(QMimeSourceFactory* f);
         /* vendor @0x4e540c (68 B) — [viewport+8] = f (THE +8
          * mismatch — it writes viewport+8, mimeSourceFactory reads
          * engine+8) + viewport->update() — future round */
@@ -156,6 +171,20 @@ protected:
     void clipboardChanged() {}
     void viewportMouseMoveEvent(QMouseEvent*) {}
     void viewportResizeEvent(QResizeEvent*) {}
+
+private slots:
+    void doResize();
+        /* vendor @0x4ec5c0 (308 B) — the 'qt_resizetimer' timeout
+         * slot (connected in init @0x4e628c: timer1 '2timeout()' →
+         * this '1doResize()'; the strings '1doResize()' @0x5cfec8,
+         * the bare moc name @0x613ea4). The body is cluster-dependent
+         * (the layout/CRichText machinery) — stub until the cluster
+         * core round. */
+    void doAutoScroll();
+        /* vendor @0x4e9f34 (252 B) — the autoscroll timeout slot
+         * (connected in init @0x4e62ec: timer2 '2timeout()' → this
+         * '1doAutoScroll()'; '1doAutoScroll()' @0x5cfed4, the bare
+         * moc name @0x613ec4). Cluster-dependent — stub. */
 
     CRichTextEngine* m_engine;   /* +192 — the engine (sizeof 196) */
 };
