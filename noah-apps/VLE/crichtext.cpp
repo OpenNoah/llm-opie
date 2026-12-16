@@ -178,17 +178,39 @@ void CTextParagraph::init()
      *    — the zero in the delay slot @0x50a320; the CRichText root
      *    passes parent = 0);
      *  - [this+116] = -1 — the ALIGNMENT default (@0x50a344/0x50a350);
-     *  - the attribute phase (PENDING — the patterns):
-     *      'align' (@0x5d07f0): the inlined QMap find (the operator<
-     *      node walk @0x50a37c-0x50a3d4) → if found: value.lower()
-     *      (@0x50a460) → operator==(QString, char const*) "center"
-     *      (@0x5d0864 @0x50a48c-0x50a498) → **[this+116] = 36**
-     *      (@0x50a4a8/0x50a4ac — 0x24); the other compares
-     *      (@0x50a790 — left/right/justify → other values) pending;
-     *      'clear' (@0x5d06fc): the find → ... pending (the +112
-     *      zero precedes it).
-     * The skeleton does the field init only — the attribute phase
-     * lands with the paragraph round. APPROXIMATE. */
+     *  - the attribute phase (round 8bs INVESTIGATION — the strings
+     *    are now IDENTIFIED, the full dispatch is still PENDING):
+     *    the string base = 0x5d0000 (= s6 = [gp-32736] = [0x644700];
+     *    the SAME base eatCloseTag's format strings use). The six
+     *    attribute/value strings:
+     *        'align'  = base+2032 = 0x5d07f0
+     *        'center' = base+2148 = 0x5d0864
+     *        'clear'  = base+1788 = 0x5d06fc
+     *        'both'   = base+1796 = 0x5d0704
+     *        'left'   = base-12504 = 0x5ccf28   (a DIFFERENT, lower
+     *        'right'  = base-12576 = 0x5ccee0    string pool)
+     *    — so the 8bo "left/right/justify?" guess was HALF-right:
+     *    'left'/'right' DO exist, 'justify' does NOT.
+     *    'align' (@0x50a34c): the inlined QMap find (the operator<
+     *    node walk @0x50a37c-0x50a3d4) → if found: value.lower()
+     *    (@0x50a460) → operator==(QString, char const*) "center"
+     *    (@0x50a48c-0x50a498) → **[this+116] = 36** (@0x50a4a8/
+     *    0x50a4ac — 0x24); the NOT-center leg → @0x50a790.
+     *    The value compares: 'right' @0x50a7a4 (→ the @0x50a7b4
+     *    `li v0,2` + @0x50a7bc `sw v0,116` → +116 = 2, then b
+     *    @0x50a4b0); 'left' @0x50a724 (→ the @0x50a738 `li v0,1` +
+     *    @0x50a73c `sw v0,112` → **+112** = 1 — a DIFFERENT field!);
+     *    'both' @0x50a828 (→ the @0x50a83c/0x50a868 `li v0,3`).
+     *    The full dispatch is TANGLED (the branches interleave
+     *    @0x50a71c/0x50a790/0x50a7d0/0x50a7f8/0x50a828 with the
+     *    `li v0,1` beqz-delay-slot traps + the +112-vs-+116 field
+     *    split) — a fragment reading is UNRELIABLE, so the exact
+     *    value→field mapping (+116 ∈ {-1 default, 36 center, 2, 3};
+     *    +112 ← 'left'?) stays PENDING a dedicated full trace.
+     *    'clear' (@0x50a508/0x50a690): the find → ... pending (the
+     *    +112 zero @0x50a50c precedes it).
+     * The skeleton does the field init only (m_align116 = -1) — the
+     * attribute phase lands with the dedicated trace. APPROXIMATE. */
     m_id108 = s_paragraphId++;
     m_flag104 = 1;
     memset(m_opaque84, 0, sizeof(m_opaque84));
