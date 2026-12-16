@@ -444,12 +444,14 @@ void CTextParagraph::invalidateLayout()
 void CTextFlow::initialize(int width)
 {
     /* vendor @0x4efff8 (84 B): [this+0] = width, [this+4] = 0,
-     * [this+8] = 0 (@0x4f001c-0x4f0024), then two gp-slot calls
-     * constructing sub-objects at +16 (@0x4f0028-0x4f002c, the
-     * delay-slot a0 = this+16) and +48 (@0x4f0038-0x4f0044, the tail
-     * jump) — the sub-object constructors are pending identification
-     * (the skeleton does the three proven stores only — APPROXIMATE). */
+     * [this+8] = 0 (@0x4f001c-0x4f0024), then **QGList::clear()**
+     * (libqte 0x1371EC — runtime-GOT-probe-resolved, 8bm) on both
+     * lists (+16 @0x4f0028, +48 @0x4f0038 — the tail jump) —
+     * "re-init = width + clear both custom-item lists" (the 8ba
+     * "constructing sub-objects" reading was WRONG). */
     m_width0 = width;
     m_x4 = 0;
     m_x8 = 0;
+    m_items16.clear();
+    m_items48.clear();
 }

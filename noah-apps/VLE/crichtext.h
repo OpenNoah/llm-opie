@@ -64,6 +64,9 @@
 #include <qcolor.h>
 #include <qstylesheet.h>   /* QStyleSheetItem — PUBLIC (include/qstylesheet.h:54) */
 #include <qmime.h>
+#include <qlist.h>         /* QList<T> : public QGList (qlist.h:46 — the
+                            * PUBLIC ctor/dtor/clear re-exposing the
+                            * protected QGList ones) */
 #include <string.h>      /* memset — the skeleton zero-init */
 
 class QMimeSourceFactory;
@@ -101,31 +104,53 @@ public:
     char m_opaque[32];           /* the vendor's 32-B span */
 };
 
+/* The custom item — skeleton (full class = cluster round: the
+ * registerFloatingItem @0x4f0b8c / drawFloatingItems @0x4f01bc /
+ * CTextFlow list machinery reference it). Only the TYPE is needed
+ * here — the CTextFlow +16/+48 QList members' parameter. */
+class CTextCustomItem
+{
+};
+
 /* The text flow — the layout container (full class = cluster round:
- * ctor 244 B / dtor 308 B; the +16/+48 sub-object constructions in
- * initialize() are pending identification). sizeof = 80 — the
- * vendor's new(80) @0x514e18 (init's flow==0 leg @0x514e0c). */
+ * the remaining methods — adjustFlow/adjustLM-RMargin/
+ * drawFloatingItems/registerFloatingItem). The +16/+48 members are
+ * the **QList<CTextCustomItem>** lists (PROVEN round 8bm: the ctor
+ * runs QGList::QGList() (libqte 0x136440 — the runtime GOT probe) +
+ * the vptr stores (_ZTV5QListI15CTextCustomItemE+8); initialize()
+ * calls **QGList::clear()** (libqte 0x1371EC — the same probe) on
+ * both; the dtor = ~QList()'s { clear(); } + ~QGList — EXACTLY the
+ * QList<T> shape (qlist.h:46-72: the public ctor/dtor/clear
+ * re-exposing the protected QGList ones; ~QList() { clear(); } @51,
+ * clear() @72). sizeof(QList<CTextCustomItem>) = sizeof(QGList) =
+ * 32 (verified). sizeof(CTextFlow) = 80 — the vendor's new(80)
+ * @0x514e18. */
 class CTextFlow
 {
 public:
-    CTextFlow()
-    {
-        m_width0 = 0;
-        m_x4 = 0;
-        m_x8 = 0;
-        memset(m_opaque, 0, sizeof(m_opaque));
-    }   /* vendor @0x4f3020 (244 B) — SKELETON zero-init. */
+    CTextFlow() { m_width0 = 0; m_x4 = 0; m_x8 = 0; m_x12 = 0; }
+        /* vendor @0x4f3020 (244 B): the two QList ctors (QGList()
+         * + the vptr stores @0x4f3058-0x4f3080) + [this+0/4/8/12] = 0
+         * (@0x4f3084-0x4f3090). */
+    ~CTextFlow() {}
+        /* vendor @0x4f2db8 (308 B): per list (+48 first, then +16 —
+         * the tail @0x4f2e5c): the vptr switch + QGList::clear() +
+         * QGList::~QGList (D2) = exactly ~QList() { clear(); } +
+         * the base dtor. The member destructors cover it. */
     void initialize(int width);
         /* vendor @0x4efff8 (84 B): [this+0] = width, [this+4] = 0,
-         * [this+8] = 0 (@0x4f001c-0x4f0024), then two gp-slot calls
-         * constructing sub-objects at +16 (@0x4f0028) and +48
-         * (@0x4f0038-0x4f0044, the tail) — pending. The skeleton
-         * does the three proven stores only. */
+         * [this+8] = 0 (@0x4f001c-0x4f0024), then **QGList::clear()**
+         * on both lists (+16 @0x4f0028, +48 @0x4f0038 — the tail
+         * jump) — "re-init = width + clear both custom-item lists"
+         * (the 8ba "constructing sub-objects" reading was WRONG —
+         * the slots resolve to QGList::clear(), 8bm). */
     int  m_width0;   /* +0  — the width (initialize's arg) */
     int  m_x4;       /* +4  — 0 after initialize */
     int  m_x8;       /* +8  — 0 after initialize */
-    char m_opaque[68]; /* +12..+79 — sizeof 80 (the vendor's new(80)) */
-};
+    int  m_x12;      /* +12 — the ctor zeroes it; initialize leaves it */
+    QList<CTextCustomItem> m_items16; /* +16 */
+    QList<CTextCustomItem> m_items48; /* +48 */
+};                                   /* sizeof == 80 == the vendor's new(80) */
 
 /* The paragraph — full class = cluster round (init 1644 B, the ctors
  * 1004/640 B). The skeleton models the proven offsets:
