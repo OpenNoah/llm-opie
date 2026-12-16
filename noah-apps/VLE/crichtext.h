@@ -1,24 +1,25 @@
 #ifndef CRICHTEXT_H
 #define CRICHTEXT_H
 
-/* CRichText cluster — SKELETON (round 8ba).
+/* CRichText cluster — SKELETON (round 8ba) + the ctor chain (8bf).
  *
  * The vendor's rich-text engine (a Qt-3-era rich-text-edit prototype
  * lineage compiled into VLE). The FULL method map (dynsym):
  *   CRichText: parse @0x5108dc (16040), parseOpenTag @0x50757c (5168),
  *     parseHTMLSpecialChar @0x4f6334 (1952), parseWord @0x4f87dc
  *     (1632), parsePlainText @0x4f82a4 (1336), init(QString,int&)
- *     @0x5148ec (2204), 9-arg ctor @0x515188 (772), 6-arg ctor
- *     @0x5174e8 (1444), ~CRichText @0x5031f4 (396), append @0x514784
- *     (360), eatCloseTag @0x4f8f60 (980), eatSpace @0x4f0c34 (344),
- *     eat @0x4ef58c (124), lookAhead @0x4ef608 (84), hasPrefix
- *     @0x4ef65c (96)/@0x4ef6bc (156), doLayout @0x500598 (256),
- *     draw @0x50e2d0 (584), space_ (.bss char @0x647ec0)
- *   CTextParagraph: ctors @0x50ad04 (1004)/@0x50b370 (640), dtors
- *     @0x502a94/@0x502e44 (944 each), init @0x50a2ac (1644),
- *     listStyle @0x50b8e4 (1852), numberOfSubParagraph @0x50b5f0
- *     (756), invalidateLayout @0x4ef954 (104), flow @0x4efc44 (12),
- *     alignment/top/bottom/totalMargin/labelMargin (WEAK),
+ *     @0x5148ec (2204), 9-arg ctor @0x515188 (772 — NO CALLERS: dead,
+ *     documented not reproduced), 6-arg ctor @0x5174e8 (1444),
+ *     ~CRichText @0x5031f4 (396), append @0x514784 (360), eatCloseTag
+ *     @0x4f8f60 (980), eatSpace @0x4f0c34 (344), eat @0x4ef58c (124),
+ *     lookAhead @0x4ef608 (84), hasPrefix @0x4ef65c (96)/@0x4ef6bc
+ *     (156), doLayout @0x500598 (256), draw @0x50e2d0 (584), space_
+ *     (.bss char @0x647ec0)
+ *   CTextParagraph: 4-arg ctor @0x50a918 (1004), 5-arg ctor (+QMap)
+ *     @0x50b370 (640), dtors @0x502a94/@0x502e44 (944 each), init
+ *     @0x50a2ac (1644), listStyle @0x50b8e4 (1852),
+ *     numberOfSubParagraph @0x50b5f0 (756), invalidateLayout
+ *     @0x4ef954 (104), flow @0x4efc44 (12), the margin family,
  *     lastChild/nextInDocument/prevInDocument
  *   CTextFlow: ctor @0x4f3020 (244), dtor @0x4f2db8 (308),
  *     initialize(int) @0x4efff8 (84), adjustFlow @0x4efef8 (172),
@@ -29,7 +30,13 @@
  *     makeLineLayout @0x4ff8f4 (2912), gotoNextItem @0x4ff518 (988),
  *     drawLabel @0x50c020 (2332), rightOneItem @0x500ad4 (336),
  *     lazyRightOneItem @0x4fb13c (220), initParagraph @0x4fb218
- *     (76), update @0x5015f0 (256), pastEnd @0x4efdd4 (28)
+ *     (76), update @0x5015f0 (256), pastEnd @0x4efdd4 (28),
+ *     updateLayout(QPainter*,int) @0x4fa... (the doResize leg)
+ *   CTextCharFormat: ctor(QFont const&, QColor const&) @0x4f9f38
+ *     (732), copy ctor @0x4fa4f0 (520), dtor @0x4f9708 (712),
+ *     createKey @0x4f938c (892), makeTextFormat @0x4fb578 (4968)
+ *   CTextFormatCollection: ctor @0x4f196c (96), registerFormat
+ *     @0x4fa6f8 (560), unregisterFormat @0x4f182c (320)
  *   CRichTextIterator: goTo @0x50227c (960); CTextTable:
  *     verticalBreak @0x4f09f8 (404); QDict<CTextCharFormat>:
  *     count/deleteItem/clear/~QDict @0x4edc10-0x4edddc (template
@@ -37,34 +44,59 @@
  *
  * This skeleton models ONLY the offsets PROVEN by the decoded callers
  * (CTextEdit::setText @0x4ed5dc, createRichText @0x4e858c,
- * CTextParagraph::flow @0x4efc44 = [this+120]). The bodies are
- * documented stubs — the full classes are the cluster rounds.
+ * CTextParagraph::flow @0x4efc44 = [this+120], the CRichText 6-arg
+ * ctor @0x5174e8). The bodies are documented stubs — the full classes
+ * are the cluster rounds.
  *
  * Inheritance: CRichText derives from CTextParagraph (PROVEN: setText
  * passes richText() — a CRichText* — to CTextParagraph::invalidateLayout
- * and CTextParagraph::flow; the [rt+4] QDict<CTextCharFormat>* teardown
- * in setText reads it through the same pointer). Member attribution
- * (base vs derived) is PENDING — the skeleton puts everything in the
- * base and sizes it so sizeof(CRichText) = 156 (the vendor's
- * new(156) @0x4e8694). */
+ * and CTextParagraph::flow; the 6-arg ctor calls the CTextParagraph
+ * 4-arg base ctor). sizeof(CRichText) = 156 (the vendor's new(156)
+ * @0x4e8694); CRichText adds NO members beyond the base's 156 B (the
+ * +128..+155 fields are written through the CRichText this but the
+ * sizes force them into the base's span — base-vs-derived attribution
+ * PENDING the base ctor/init decode). */
 
 #include <qstring.h>
 #include <qmap.h>
 #include <qdict.h>
 #include <qfont.h>
+#include <qcolor.h>
+#include <qstylesheet.h>   /* QStyleSheetItem — PUBLIC (include/qstylesheet.h:54) */
+#include <qmime.h>
 #include <string.h>      /* memset — the skeleton zero-init */
 
 class QMimeSourceFactory;
 class QStyleSheet;
 
-/* The char format — opaque in the skeleton (full class = cluster
- * round). Only needs to be complete for the QDict<CTextCharFormat>
- * template instantiation (deleteItem deletes items — the vendor
- * instantiates it @0x4edc1c, 56 B). */
+/* The char format — skeleton (full class = cluster round: the
+ * (QFont,QColor) ctor 732 B, the copy ctor 520 B, the dtor 712 B,
+ * createKey 892 B, makeTextFormat 4968 B). Only the ctor/dtor are
+ * needed by the decoded callers; the complete type serves the
+ * QDict<CTextCharFormat> instantiation (deleteItem deletes items —
+ * the vendor instantiates it @0x4edc1c, 56 B). */
 class CTextCharFormat
 {
 public:
-    ~CTextCharFormat() {}   /* the vendor's real destructor: pending */
+    CTextCharFormat(const QFont& f, const QColor& c);
+        /* vendor @0x4f9f38 (732 B) — SKELETON stub. */
+    ~CTextCharFormat();
+        /* vendor @0x4f9708 (712 B) — SKELETON stub. */
+    CTextCharFormat(const CTextCharFormat& other);
+        /* vendor @0x4fa4f0 (520 B) — SKELETON stub (the 9-arg CRichText
+         * ctor uses it — that ctor is dead (no callers) but the copy
+         * ctor stays for the QDict surface). */
+};
+
+/* The format collection — skeleton (full class = cluster round:
+ * ctor 96 B, registerFormat 560 B, unregisterFormat 320 B). The
+ * vendor news 32 B (@0x517530 — sizeof(CTextFormatCollection) = 32;
+ * the skeleton pads to match). */
+class CTextFormatCollection
+{
+public:
+    CTextFormatCollection() {}   /* vendor @0x4f196c (96 B) — stub */
+    char m_opaque[32];           /* the vendor's 32-B span */
 };
 
 /* The text flow — the layout container (full class = cluster round:
@@ -85,15 +117,26 @@ public:
     char m_opaque[64]; /* +12.. — the rest: pending */
 };
 
-/* The paragraph — full class = cluster round (init 1644 B, the two
- * ctors 1004/640 B). The skeleton models the proven offsets:
+/* The paragraph — full class = cluster round (init 1644 B, the ctors
+ * 1004/640 B). The skeleton models the proven offsets:
  *   +4   the QDict<CTextCharFormat>* (setText's teardown deletes it
  *        explicitly AFTER ~CRichText — so neither destructor owns it)
+ *   +76  the QStyleSheetItem* (the base ctor's item arg — PROVEN: the
+ *        6-arg CRichText ctor copies [this+76] → +132 @0x51766c/0x517680
+ *        and drives the item setters through +132)
  *   +80  the QMap<QString,QString> attribute map (createRichText
  *        copies it — the QShared ref++ on the QMapPrivate — and walks
  *        its QMapNode tree: left@+0/right@+4, key@+20, the QString
  *        data@+16; qmap.h:47-79 + the QShared count@0)
  *   +120 the CTextFlow* (flow() @0x4efc44 = `lw v0,120(a0); jr ra`)
+ *   +128 the QString context (the 6-arg ctor: [this+128] = shared_null
+ *        .d ref++ then operator=(context) @0x517668-0x517690)
+ *   +132 the QStyleSheetItem* (the +76 copy — the setters' receiver)
+ *   +136 the QStyleSheet* (the 6-arg ctor: ss ?: defaultSheet; ZEROED
+ *        after init @0x517848)
+ *   +140 the QMimeSourceFactory* (factory ?: defaultFactory; ZEROED
+ *        after init @0x51784c)
+ *   +148 the byte flag = 1 (the 6-arg ctor @0x51782c `sb v0,148`)
  * sizeof padded so sizeof(CRichText) = 156 (the vendor's new(156)). */
 class CTextParagraph
 {
@@ -102,10 +145,28 @@ public:
     {
         m_dict4 = 0;
         memset(m_opaque8, 0, sizeof(m_opaque8));
-        memset(m_opaque84, 0, sizeof(m_opaque84));
+        m_item76 = 0;
         m_flow120 = 0;
         memset(m_opaque124, 0, sizeof(m_opaque124));
+        m_item132 = 0;
+        m_ss136 = 0;
+        m_factory140 = 0;
+        memset(m_pad144, 0, sizeof(m_pad144));
+        m_flag148 = 0;
+        memset(m_pad149, 0, sizeof(m_pad149));
     }
+    CTextParagraph(CTextParagraph* parent, CTextFormatCollection* coll,
+                   const CTextCharFormat& fmt, const QStyleSheetItem* item);
+        /* vendor @0x50a918 (1004 B) — the 4-arg base ctor called by
+         * the CRichText 6-arg ctor @0x5175e8 (parent = 0). It stores
+         * the item at +76 (PROVEN by the derived's +76→+132 copy).
+         * SKELETON: stores the item only — APPROXIMATE. */
+    CTextParagraph(CTextParagraph* parent, CTextFormatCollection* coll,
+                   const CTextCharFormat& fmt, const QStyleSheetItem* item,
+                   const QMap<QString, QString>& attr);
+        /* vendor @0x50b370 (640 B) — the 5-arg base ctor (+ the QMap
+         * attribute map — the +80 member) used by the dead 9-arg
+         * CRichText ctor. SKELETON stub. */
     /* VIRTUAL (round 8ba): the vendor's member offsets (+4 dict,
      * +80 map, +120 flow) prove a vptr at +0 — the skeleton's
      * virtual destructor materializes it (sizeof → 156). */
@@ -117,11 +178,19 @@ public:
         /* vendor @0x4efc44 (12 B): return [this+120]. */
 
     QDict<CTextCharFormat>* m_dict4;   /* +4 */
-    char m_opaque8[72];                /* +8..+79 */
+    char m_opaque8[68];                /* +8..+75 */
+    QStyleSheetItem* m_item76;         /* +76 — the base's item */
     QMap<QString, QString> m_attr80;   /* +80 — the style-attribute map */
     char m_opaque84[36];               /* +84..+119 */
     CTextFlow* m_flow120;              /* +120 */
-    char m_opaque124[32];              /* +124..+155 */
+    char m_opaque124[4];               /* +124..+127 */
+    QString m_context128;              /* +128 — the context */
+    QStyleSheetItem* m_item132;        /* +132 — the +76 copy */
+    QStyleSheet* m_ss136;              /* +136 — zeroed after init */
+    QMimeSourceFactory* m_factory140;  /* +140 — zeroed after init */
+    char m_pad144[4];                  /* +144..+147 */
+    char m_flag148;                    /* +148 — the byte flag (= 1) */
+    char m_pad149[7];                  /* +149..+155 */
 };                                   /* sizeof == 156 == the vendor's new(156) */
 
 /* The rich text — the parser + the document root (a CTextParagraph).
@@ -129,22 +198,31 @@ public:
 class CRichText : public CTextParagraph
 {
 public:
-    CRichText(const QString& source, const QFont& f1,
+    CRichText(const QString& source, const QFont& font,
               const QString& context, int margin,
               const QMimeSourceFactory* factory, const QStyleSheet* ss);
-        /* vendor @0x5174e8 (1444 B): the 6-arg ctor called from
-         * createRichText @0x4e86bc with (eng+16 the source, the
-         * viewport font, eng+20 the context, the s6 margin int,
-         * mimeSourceFactory(), styleSheet()). The 9-arg ctor
-         * @0x515188 (772 B) — (QMap<QString,QString> const&, QString
-         * const&, int&, QStyleSheetItem const*, CTextCharFormat
-         * const&, QString const&, int, QMimeSourceFactory const*,
-         * QStyleSheet const*) — is presumably the one it tails.
-         * SKELETON: zero-inits the base only. */
+        /* vendor @0x5174e8 (1444 B) — FULLY DECODED (round 8bf),
+         * implemented at call-flow level (the cpp documents the
+         * sequence: the new(32) collection + the (QFont,QColor())
+         * char format + the new(4) QStyleSheetItem(NULL, "") + the
+         * 4-arg base ctor + the item setters (DisplayBlock, the font
+         * properties, setLogicalFontSize(3), setMargin(MarginAll,
+         * margin)) + the +128 context + the +136/+140 ss/factory
+         * (zeroed after init) + the +148 flag + CRichText::init.
+         * The dead teardown region @0x51790c-0x517a8c (~CTextParagraph
+         * + collection delete + dtors — unreachable in the ctor) is
+         * NOT reproduced. The 9-arg ctor @0x515188 (772 B — the
+         * copy-variant with the 5-arg base ctor + the QMap) has NO
+         * callers (dead — documented not reproduced). */
     ~CRichText();
         /* vendor @0x5031f4 (396 B) — the real teardown: pending. The
          * setText caller deletes [rt+4] separately (not owned here).
          * Virtual (the base's vptr@0 — see CTextParagraph). */
+
+    void init(const QString& source, int& state);
+        /* vendor @0x5148ec (2204 B) — the parser init (the source
+         * string + the state int&) — cluster-dependent STUB (round
+         * 8bf; the parse family is the next rounds). */
 };
 
 #endif /* CRICHTEXT_H */
