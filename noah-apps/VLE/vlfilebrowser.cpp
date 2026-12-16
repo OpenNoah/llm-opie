@@ -348,6 +348,37 @@ void VLFileBrowser::procIconViewItemClicked(QListViewItem* item)
  * [0x644d9c] QList<T>::clear quirk slots (@0x4dab14/0x4db0b4), the
  * QGList dtor ×3 + operator delete tail (@0x4dab2c/0x4db0d4/0x4db110/
  * 0x4db304), and the isNull-true else path (@0x4dab70). */
+/* loadItem @0x4da8e4 (2656 B) — the view populate + the selection-
+ * restore tail. The head (clear + the pkg guard + getItemListByNode +
+ * the FileIconItem loop) = round 6c. The TAIL (round 8t decode):
+ *   - the m_items QGList cleanup (@0x4dab08-0x4dab34 — the
+ *     [0x644D9C] clear + ~QGList — RAII in ours);
+ *   - s2 = m_view->firstChild()                  (@0x4dab70);
+ *   - the STACK VLNodeItem curNode(g_vlCurrentNode)
+ *     (@0x4dab9c — [0x6462F4] = 0x4d1d9c = VLNodeItem(QDomNode&);
+ *     the a1 = [0x6446FC]+32420 = 0x647EA4 = &g_vlCurrentNode — the
+ *     shared .bss tracker; the sret = sp+48);
+ *   - s2 == 0 → the currentItem branch (@0x4dad70): currentItem() ==
+ *     0 → the fallback @0x4dafa8 (firstChild ×2 + the two [s1-vtable]
+ *     calls + verticalScrollBar()->setValue(0) — scroll to top);
+ *     currentItem != 0 → ~VLNodeItem(curNode) (@0x4dad98 — [0x64515C]
+ *     = 0x4d120c — the qDebug-trace dtor) + cleanup + return;
+ *   - s2 != 0 → the comparison state machine (@0x4dabc0-0x4dae44):
+ *     operator==(QString, QString) ×3 — node->m_strName (s1+12) /
+ *     node->m_strDir (s1+16) vs the current-text copies (the sp+24/32
+ *     stack buffers); the s4/s6/s7/s8 flags = the RELEASE guards
+ *     (0x4dac28-0x4dad58), NOT match indicators; **s0 = the last
+ *     comparison result** (sltu s0,zero,v0 @0x4dae50);
+ *   - s0 != 0 → the match action (@0x4daf14-0x4daf98 — INSTRUCTION-
+ *     LEVEL): m_view->setCurrentItem(s2) (QListView vtable[151] via
+ *     the libqte _ZTV9QListView relocs) + m_view->setSelected(s2,
+ *     TRUE) (vtable[149], a2 = 1) + m_view->verticalScrollBar()->
+ *     setValue(m_view->itemPos(s2));
+ *   - s0 == 0 → 0x4dabb4 (the continuation).
+ * PENDING the focused retrace: the comparison OPERANDS (what the
+ * sp+24/32/44/56/60 buffers hold — the currentItem text chain) —
+ * the implementation below keeps the round-6c selection approximation
+ * (no behavior regression) until then. */
 void VLFileBrowser::loadItem(VLNodeItem& node)
 {
     m_view->clear();
