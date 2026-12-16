@@ -589,12 +589,38 @@ CRichTextFormatter::CRichTextFormatter(CRichText& rt)
     m_rt80 = &rt;
     memset(m_pad4, 0, sizeof(m_pad4));   /* +4 gap + +8 */
     m_x12 = -1;
-    memset(m_op16, 0, sizeof(m_op16));   /* +16..+72 zeroes + +76 gap */
+    m_x16 = 0;                           /* +16 zeroed (@0x4efd7c) */
+    memset(m_op20, 0, sizeof(m_op20));   /* +20..+72 zeroes + +76 gap */
     memset(m_pad84, 0, sizeof(m_pad84)); /* +84/+88 zeroes + +92 gap */
     m_f96 = 0.0f;
     m_f100 = 1.875f;
     m_f104 = 0.0f;
     m_f108 = 1.875f;
+}
+
+bool CRichTextFormatter::pastEndOfLine() const
+{
+    /* vendor @0x4efdf0 (16 B, const) — round 8bw: return [this+12] <
+     * [this+16] (the m_x12 position vs the m_x16 end-of-line
+     * threshold). */
+    return m_x12 < m_x16;
+}
+
+bool CRichTextFormatter::atEnd() const
+{
+    /* vendor @0x4efdb8 (28 B, const) — round 8bw: return [rt+68]-2 <
+     * [this+16]. [rt+68] = the rich-string LENGTH: rt = m_rt0
+     * (CRichText), m_rich60 spans CRichText +60..75 so +68 =
+     * m_rich60+8 = m_len8 (CTextRichString+8 — setLength's
+     * `sw a1,8(a0)` @0x4f76c4, PROVEN 8bw; m_rich60 is public). */
+    return m_rt0->m_rich60.m_len8 - 2 < m_x16;
+}
+
+bool CRichTextFormatter::pastEnd() const
+{
+    /* vendor @0x4efdd4 (28 B, const) — round 8bw: return [rt+68]-1 <
+     * [this+16] = (the rich-string length - 1 vs the m_x16 threshold). */
+    return m_rt0->m_rich60.m_len8 - 1 < m_x16;
 }
 
 void CRichTextFormatter::initParagraph(QPainter*, CTextParagraph*)

@@ -143,13 +143,32 @@ class CTextCustomItem
 class CTextRichString
 {
 public:
-    CTextRichString(CTextFormatCollection* coll) { m_coll = coll; }
-        /* vendor @0x4efc64 (20 B) — the 20-B trivial ctor stores the
-         * collection (the skeleton's inline equivalent). */
+    CTextRichString(CTextFormatCollection* coll)
+    { m_x0 = 0; m_x4 = 0; m_len8 = 0; m_coll = coll; }
+        /* vendor @0x4efc64 (20 B) — CTextRichString::CTextRichString
+         * (CTextFormatCollection*) — FULLY DECODED (round 8bw — CORRECTS
+         * 8bn): `sw a1,12(a0)` @0x4efc64 stores the collection at
+         * **+12** (NOT +0 — the 8bn "trivial coll store @+0" model was
+         * WRONG); `sw zero,4/0/8(a0)` @0x4efc68-74 zeroes +0/+4/+8. The
+         * caller (the CTextParagraph 4-arg ctor @0x50a978) passes
+         * a1 = [this+4] = the m_dict4 collection. */
     ~CTextRichString() {}
         /* vendor @0x4f7fc0 (28 B) — SKELETON stub. */
-    CTextFormatCollection* m_coll;  /* +0 — the collection */
-    char m_opaque[12];              /* +4..15 — sizeof 16 */
+    int m_x0;                       /* +0 — zeroed by the ctor (@0x4efc6c) */
+    int m_x4;                       /* +4 — zeroed by the ctor (@0x4efc68);
+                                     * setLength READS it (`lw v0,4(a0)` +
+                                     * `slt v0,v0,len` @0x4f76b0-6b8 — the
+                                     * current capacity/length? pending) */
+    int m_len8;                     /* +8 — the LENGTH (setLength's arg:
+                                     * `sw a1,8(a0)` @0x4f76c4 — PROVEN
+                                     * 8bw; zeroed by the ctor @0x4efc74).
+                                     * The formatter's atEnd/pastEnd read
+                                     * [rt+68] = m_rich60+8 = THIS (the
+                                     * CRichText +68; m_rich60 spans
+                                     * +60..75). */
+    CTextFormatCollection* m_coll;  /* +12 — the collection (the ctor's
+                                     * arg @0x4efc64 `sw a1,12(a0)` —
+                                     * CORRECTS 8bn's m_coll@0) */
 };
 
 class CTextFlow
@@ -404,6 +423,18 @@ public:
          * happens in here or initParagraph (the heightForWidth return
          * field) — PENDING the formatter round. */
 
+    /* ---- the small predicates (round 8bw — FULLY DECODED) ---- */
+    bool pastEndOfLine() const;
+        /* vendor @0x4efdf0 (16 B, const): return [this+12] < [this+16]
+         * (the m_x12 position vs the m_x16 end-of-line threshold). */
+    bool atEnd() const;
+        /* vendor @0x4efdb8 (28 B, const): return [rt+68]-2 < [this+16]
+         * = (m_rt0->m_rich60.m_len8 - 2 < m_x16) — the rich-string
+         * LENGTH (CTextRichString+8, 8bw) minus 2 vs the threshold. */
+    bool pastEnd() const;
+        /* vendor @0x4efdd4 (28 B, const): return [rt+68]-1 < [this+16]
+         * = (m_rt0->m_rich60.m_len8 - 1 < m_x16). */
+
 private:
     /* The vendor's formatter state — the ctor @0x4efd24 writes +0..
      * +108 (sizeof 112; doLayout's 160-B stack frame @0x5005a4 fits
@@ -413,8 +444,14 @@ private:
      * arrays and ZEROED (the defensive deviation). */
     CRichText* m_rt0;        /* +0  — the CRichText& (stored at +0 AND +80) */
     char       m_pad4[8];    /* +4..+11 — the +4 gap + the +8 zero */
-    int        m_x12;        /* +12 — = -1 (the ctor) */
-    char       m_op16[64];   /* +16..+79 — the +16..+72 zeroes + the +76 gap */
+    int        m_x12;        /* +12 — = -1 (the ctor); pastEndOfLine reads it */
+    int        m_x16;        /* +16 — the END-OF-LINE threshold (named 8bw:
+                             * gotoLineStart sets it from +8; all three
+                             * predicates compare against it) */
+    char       m_op20[60];   /* +20..+79 — the +20..+72 zeroes + the +76
+                             * gap (+20/+32/+36/+40/+44/+48/+56/+60 are the
+                             * layout state gotoLineStart/lineGeometry read
+                             * + write — the typed model pending) */
     CRichText* m_rt80;       /* +80 — the CRichText& (the second store) */
     char       m_pad84[12];  /* +84..+95 — the +84/+88 zeroes + the +92 gap */
     float      m_f96;        /* +96  — 0.0  */
