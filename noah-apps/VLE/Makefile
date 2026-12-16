@@ -17,15 +17,23 @@ QTLIBDIR ?= ../../../qt-2.3.10/lib
 QTDIR    ?= ../../../qt-2.3.10
 QTINC    ?= $(QTDIR)/include
 OPIEINC  ?= ../../include
+LIBINC   ?= ../../library
+MOC      ?= $(QTDIR)/bin/moc
 CXXFLAGS ?= -O2 -fno-rtti -DQWS -w
-INCPATH   = -I$(OPIEINC) -I$(QTINC)
+INCPATH   = -I$(OPIEINC) -I$(QTINC) -I$(LIBINC)
 VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/VLE
 
-# Round 2: main.cpp + vlfile.cpp (framework globals/recent/mount layer).
+# Round 2: vlfile (framework globals/recent/mount layer).
+# Round 3a: nk2dialog (NK2 framework dialog base) + mytoolbar/nk2skinbutton
+# (partial declarations + stub bodies — see their headers).
 # Extend as classes are reconstructed.
-GROUPS = vlfile
+GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton
 SRCS   = $(addsuffix .cpp,$(GROUPS))
 OBJS   = $(addsuffix .o,$(GROUPS)) main.o
+
+# Headers with Q_OBJECT (their .cpp includes the generated <name>.moc).
+MOCGROUPS = nk2dialog
+MOCS = $(addsuffix .moc,$(MOCGROUPS))
 
 # NEEDED order matches the vendor binary.
 LIBS = -lqpe -lnmui -lpthread -lfreetype -lnm -lmadplayer -lqte -lstdc++ -lm -lgcc_s -lc
@@ -36,6 +44,11 @@ all: VLE
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
 
 main.o: main.cpp
+
+%.moc: %.h
+	$(MOC) $< -o $@
+
+$(addsuffix .o,$(MOCGROUPS)): $(MOCS)
 
 VLE: $(OBJS)
 	$(TC)g++ -nodefaultlibs -rdynamic -o $@ $(OBJS) -Wl,--no-as-needed -L$(LIBDIR) -L$(QTLIBDIR) $(LIBS) -Wl,--as-needed
@@ -52,4 +65,4 @@ check: VLE
 	@diff exports.vendor exports.ours && echo "exports: identical"
 
 clean:
-	rm -f $(OBJS) VLE needed.* imports.* exports.*
+	rm -f $(OBJS) $(MOCS) VLE needed.* imports.* exports.*

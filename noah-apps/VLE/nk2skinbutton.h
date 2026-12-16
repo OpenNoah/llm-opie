@@ -1,0 +1,43 @@
+#ifndef NK2SKINBUTTON_H
+#define NK2SKINBUTTON_H
+
+/* NK2SkinButton — the NK2 framework's skinned titlebar button (three
+ * state pixmaps + text label; the WindowDecorationInterface button images
+ * come from its pixmap(E_STATE)).
+ *
+ * PARTIAL DECLARATION (round 3a, 2026-12-16): only the surface NK2Dialog
+ * uses. The vendor's full class lives statically in bin/VLE — ~4 KB:
+ *   ctor(QWidget*,QPixmap,QPixmap,QPixmap,QString const&,bool,char const*)
+ *       @0x43d534 (580 B), drawButton(QPainter*) @0x43dc1c (1564 B),
+ *       setIconSet @0x43c5a0, pixmap() @0x43c720, pixmap(E_STATE) @0x43cad0,
+ *       text() @0x43c3c0, setText @0x43c404, click(QPoint) @0x43c7c4,
+ *       setCaptionButton(bool) @0x43c0e8, setMargin @0x43c0c0,
+ *       slotPressed/slotReleased, show/hide, enabledChange, initVar,
+ *       signal repaintTitleBar() (32 B emitter @0x5af0e4),
+ *       Q_OBJECT metaobject @0x5af040-0x5af390.
+ * Base class: the vendor's real base is not yet decoded (Thn36 dtor thunks
+ * put it in the QWidget family; drawButton suggests a custom button base).
+ * QWidget here is a DOCUMENTED APPROXIMATION. Bodies = stubs (dead behind
+ * the integrity gate); full reconstruction = a later round. */
+
+#include <qwidget.h>
+#include <qpixmap.h>
+#include <qstring.h>
+#include <qpoint.h>
+
+class NK2SkinButton : public QWidget
+{
+public:
+    /* Values observed at NK2Dialog call sites: pixmap(2) = disabled-state
+     * image, pixmap(0)/pixmap(1) = normal/alternate. Semantic names
+     * unconfirmed (vendor's three-pixmap ctor order suggests
+     * normal/disabled/pressed-ish). */
+    enum E_STATE { ES_State0 = 0, ES_State1 = 1, ES_State2 = 2, ES_State3 = 3 };
+
+    void     setCaptionButton(bool);
+    QPixmap  pixmap(E_STATE) const;
+    QString  text() const;
+    void     click(QPoint p);
+};
+
+#endif /* NK2SKINBUTTON_H */
