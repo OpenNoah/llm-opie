@@ -168,15 +168,65 @@ void VLFileBrowser::procIconViewItemClicked(QListViewItem*)
 {
 }
 
-/* loadItem(VLNodeItem&) @0x4da8e4 (2656 B) — PENDING [structure
- * decoded, header]: the icon-view rebuild from the XML tree — QGList
- * local + QListView::ensureItemVisible/childCount/firstChild walks +
- * verticalScrollBar/setValue + the QList<T>::clear quirk slot
- * [0x644d9c] + QString copy/== ×6/×4 + currentItem/itemPos +
- * operator delete. The 6b round lights up getItemListByNode/
- * parseTagConfig together with this. */
-void VLFileBrowser::loadItem(VLNodeItem&)
+/* loadItem(VLNodeItem&) @0x4da8e4 (2656 B) — CALL-FLOW-LEVEL (round
+ * 6c). Decoded phases:
+ *  1. m_view->clear()                        (@0x4da934 — QListView::
+ *                                             clear via vtable[139])
+ *  2. if (!m_pkg) → the vendor's tail cleanup path @0x4dab40
+ *  3. a LOCAL QList<VLNodeItem> at sp+68 (QGList ctor @0x4da954 + the
+ *     _ZTV5QListI10VLNodeItemE vtable store @0x4da978) — consumed by
+ *     the cleanup tail (QGList dtors ×3 region) — PENDING
+ *  4. m_pkg->getItemListByNode(node, m_items) (@0x4da97c — the mangled
+ *     _ZN9VLPackage17getItemListByNodeER10VLNodeItemR5QListIS0_E =
+ *     (VLNodeItem&, QList<VLNodeItem>&) — the round-4g structure
+ *     confirmed at the call-site level; fills the +248 member list)
+ *  5. the creation loop (@0x4da9b0-0x4daa10; gated on the
+ *     getItemListByNode return + m_items numNodes ([s4+24]) != 0):
+ *     for each node: new(40) FileIconItem(n, m_view, prev) (@0x4da9d4
+ *     slot = FileIconItem::FileIconItem(VLNodeItem*, QListView*,
+ *     QListViewItem*)); m_view->ensureItemVisible(item) (@0x4da9ec);
+ *     prev = item. The vendor walks with the PRIVATE QGList::locate(i)
+ *     — QLNode = {data@0, prev@4, next@8} (qglist.h:50 — DATA FIRST,
+ *     the doc-comment order lies) — s3 = [locate(i)+0] = the
+ *     VLNodeItem*; the reconstruction uses the public QListIterator
+ *     (same order — documented deviation; locate is private in this
+ *     tree, the vendor's headers evidently differed).
+ *  6. selection/scroll (@0x4daa38+): childCount; the QDomNode::isNull
+ *     gate on the argument node; non-null → firstChild →
+ *     setCurrentItem(firstChild) (vtable[151] @0x4daa94) →
+ *     setOpen(firstChild, true) (vtable[149] @0x4daac8 — "li a2,1")
+ *     → scroll verticalScrollBar()->setValue(itemPos(...))
+ *     (@0x4daf5c-0x4daf8c).
+ * PENDING (documented): the current-dir-restore text-compare phase
+ * (QString copy/== ×6/×4 + QListView::currentItem @0x4dac0c-
+ * 0x4dae3c), the 0x647ea4 .bss global (@0x4daa64), the
+ * [0x644d9c] QList<T>::clear quirk slots (@0x4dab14/0x4db0b4), the
+ * QGList dtor ×3 + operator delete tail (@0x4dab2c/0x4db0d4/0x4db110/
+ * 0x4db304), and the isNull-true else path (@0x4dab70). */
+void VLFileBrowser::loadItem(VLNodeItem& node)
 {
+    m_view->clear();
+
+    if (!m_pkg)
+        return;              /* vendor: tail cleanup path @0x4dab40 */
+
+    m_pkg->getItemListByNode(node, m_items);
+
+    QListViewItem* prev = 0;
+    QListIterator<VLNodeItem> it(m_items);
+    for (it.toFirst(); it.current() != 0; ++it) {
+        FileIconItem* item = new FileIconItem(it.current(), m_view, prev);
+        m_view->ensureItemVisible(item);
+        prev = item;
+    }
+
+    if (!node.m_node.isNull()) {
+        QListViewItem* fc = m_view->firstChild();
+        if (fc) {
+            m_view->setCurrentItem(fc);
+            m_view->setOpen(fc, true);
+        }
+    }
 }
 
 #include "vlfilebrowser.moc"

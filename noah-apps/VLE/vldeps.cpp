@@ -498,6 +498,15 @@ VLRecentListItem::~VLRecentListItem() { }   /* vendor D1 544 B: ~QListViewItem
                                              the implicit body is equivalent */
 
 QPixmap vleLoadPixmap(const QString&) { return QPixmap(); }
+
+/* FileIconItem @0x4dc6b4 (1076 B) — PENDING [skeleton]: the vendor ctor
+ * stores the VLNodeItem* and does setText(0)/setPixmap via the
+ * zero-GOT-slot family (item rounds decode). The base chains (view,
+ * after) — a top-level item after `after`. */
+FileIconItem::FileIconItem(VLNodeItem*, QListView* view, QListViewItem* after)
+    : QListViewItem(view, after)
+{
+}
 /* addRecentItemToList: IMPLEMENTED in vlfree.cpp (round 4,
  * instruction-level — the MRU writer with the 15-node/5-item cap). */
 

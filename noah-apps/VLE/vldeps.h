@@ -12,6 +12,7 @@
 #include <qwidget.h>
 #include <qdialog.h>
 #include <qpixmap.h>
+#include <qlistview.h>
 #include <stdio.h>       /* VLPackage::m_file */
 #include "nk2dialog.h"   /* VLFileBrowser/VLPkgBrowser are NK2Dialog descendants (Thn168 thunks) */
 
@@ -248,6 +249,18 @@ struct VLTagItem            /* working name — consumer rounds finalize */
 extern QList<VLTagItem> g_nodeTagList;   /* 0x647e70 (.bss, 32 B) */
 extern const char *DEFAULT_TAG[];        /* 0x6444b4 (.data, 48 B) */
 void loadDefaultTag();                   /* 0x4d2254 (1432 B) */
+
+/* ---- FileIconItem @0x4dc6b4 (1076 B) — the QListViewItem subclass of
+ * the icon-view entries (loadItem news 40 B = sizeof(FileIconItem);
+ * ctor (VLNodeItem*, QListView*, QListViewItem* after) @slot 0x645974).
+ * Body PENDING: the vendor ctor stores the node and does
+ * setText(0)/setPixmap via the zero-GOT-slot family (the VLPkgBrowser/
+ * item rounds decode it). The stub chains the base (view, after). */
+class FileIconItem : public QListViewItem
+{
+public:
+    FileIconItem(VLNodeItem* node, QListView* view, QListViewItem* after);
+};
 
 /* ---- VLFileBrowser — the package file browser dialog (NK2Dialog
  * descendant; procDirectLoadFile creates it with objectName
