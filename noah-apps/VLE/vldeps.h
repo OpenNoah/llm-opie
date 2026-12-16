@@ -116,12 +116,28 @@ public:
                                                 name/stage/subject/data_size/
                                                 index_size/publisher/module/
                                                 tags_type child dispatch */
-    void parseTagConfig();                   /* @0x4d30e4 (7284 B) — config.xml:
-                                                taginfo/ver/taglist/tags/type/tag/
-                                                detail/'true'; g_nodeTagList
-                                                interactions; 'Error: parse
-                                                config.xml failed' /
-                                                'Error: open config.xml failed' */
+    void parseTagConfig();                   /* @0x4d30e4 (7284 B) — structure
+                                                decoded (round 4e), body pending
+                                                the VLNodeItem round:
+          entry: g_nodeTagList.byte@+4 = 1; [zero slot](clear)(&g_nodeTagList)
+          configPath = mountDir + "/" + PACK_CONFIG_TAG_NAME ("config.xml")
+          f = fopen(GBK(configPath), "rb")
+          if (!f) { puts("Error: open config.xml failed"); loadDefaultTag(); return; }
+          whole-file read (parseInfo pattern) → m_pTagDoc = new QDomDocument
+          ("taginfo") (+64) → fromUtf8 → setContent → delete[]
+          root = documentElement(); if (root.tagName() != "root") {
+              puts("Error: parse config.xml failed"); loadDefaultTag(); return; }
+          if (g_nodeTagList.@+24 == 0) loadDefaultTag();   /* slot 0x644dac
+              → loadDefaultTag @0x4d2254 (1432 B) */
+          ver = root.attribute("ver")
+          <taglist> search loop (firstChild/isNull/toElement/nextSibling)
+            <tags type=".."> loop:  type = attribute("type")
+              <tag> loop: detail = attribute("detail"); if (detail == "true") …
+                code/name/index/detail = attribute("code"/"name"/"index"/"detail")
+                → operator= ×4 (destinations = VLNodeItem fields — pending)
+                [slot 0x64631C](&g_nodeTagList, item)   /* per-tag append */
+          The config.xml shape: <root ver=".."><taglist><tags type="..">
+          <tag detail code index name/>…</tags></taglist></root> */
     void getItemListByNode(VLNodeItem& node, QList<VLNodeItem>& list);
                                              /* @0x4d4d58 (3048 B) — the
                                                 content tree: grade/chapter/
