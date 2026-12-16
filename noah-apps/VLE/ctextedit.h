@@ -215,8 +215,9 @@ public:
          * MISREAD (round 8bi) */
     int heightForWidth(int width) const;
         /* vendor @0x4e5988 (380 B) — public (QWidget:371), const
-         * (slot 55) — cluster-dependent STUB (round 8bb): the temp
-         * CRichText + doLayout(NULL, width) decode is in the cpp */
+         * (slot 55) — FULLY DECODED (round 8bj): the STACK-local
+         * CRichText (margin 8 hardwired) + doLayout(NULL, width) +
+         * return rt+100 (the m_height100 field) */
 
 protected:
     void init();

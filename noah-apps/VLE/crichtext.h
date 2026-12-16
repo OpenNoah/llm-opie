@@ -68,6 +68,7 @@
 
 class QMimeSourceFactory;
 class QStyleSheet;
+class QPainter;
 
 /* The char format — skeleton (full class = cluster round: the
  * (QFont,QColor) ctor 732 B, the copy ctor 520 B, the dtor 712 B,
@@ -154,6 +155,9 @@ public:
         m_dict4 = 0;
         memset(m_opaque8, 0, sizeof(m_opaque8));
         m_item76 = 0;
+        memset(m_opaque84, 0, sizeof(m_opaque84));
+        m_height100 = 0;
+        memset(m_opaque104, 0, sizeof(m_opaque104));
         m_flow120 = 0;
         m_flag124 = 0;
         memset(m_pad125, 0, sizeof(m_pad125));
@@ -199,7 +203,12 @@ public:
                                         * the documented reinterpret) */
     QStyleSheetItem* m_item76;         /* +76 — the base's item */
     QMap<QString, QString> m_attr80;   /* +80 — the style-attribute map */
-    char m_opaque84[36];               /* +84..+119 */
+    char m_opaque84[16];               /* +84..+99 */
+    int m_height100;                   /* +100 — the HEIGHT field:
+                                        * doLayout writes it;
+                                        * heightForWidth returns it
+                                        * ([sp+144] = rt+100 @0x4e5a80) */
+    char m_opaque104[16];              /* +104..+119 */
     CTextFlow* m_flow120;              /* +120 — init: new CTextFlow
                                         * (new(80)) when 0 @0x514e0c */
     char m_flag124;                    /* +124 — the STICKY eat flag:
@@ -291,6 +300,13 @@ public:
         /* vendor @0x4f8e3c (292 B) — RETURNS QString (the hidden sret
          * a0 @0x514d24 = init's local @sp+52; this = a1 (the delay-
          * slot pre-set @0x514b08); source = a2; pos = a3). STUB. */
+
+    void doLayout(QPainter* p, int width);
+        /* vendor @0x500598 (256 B) — CRichText::doLayout(QPainter*,
+         * int) — the layout driver; heightForWidth calls it (NULL,
+         * width) @0x4e5a6c and reads the HEIGHT from rt+100 after —
+         * the +100 field is doLayout's output. STUB (the cluster
+         * round — the formatter machinery). */
 
     /* ---- the parser primitives (round 8bg — FULLY DECODED) ---- */
     bool eat(const QString& source, int& pos, QChar c);

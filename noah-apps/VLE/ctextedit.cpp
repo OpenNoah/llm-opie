@@ -256,19 +256,34 @@ void CTextEdit::resizeEvent(QResizeEvent* e)
 
 int CTextEdit::heightForWidth(int width) const
 {
-    /* vendor @0x4e5988 (380 B) — CLUSTER-DEPENDENT STUB (decoded
-     * for the cluster round): vp = viewport(); s4 = vp+16 (the
-     * margin source — PENDING); the local QFont @sp+40 = the copy
-     * of [vp+104] (the fnt member); factory = mimeSourceFactory();
-     * ss = styleSheet(); rt = new(156) CRichText(&eng+16, font,
-     * &eng+20, margin, factory, ss) — the 6-arg ctor @0x5174e8
-     * (the ctor call @0x4e5a38); ~QFont; rt->doLayout(NULL, width)
-     * (@0x4e5a6c — CRichText::doLayout(QPainter*, int) @0x500598,
-     * 256 B); ~CRichText; return [sp+144] (the spill — PENDING).
-     * The cleanup path @0x4e5ac8: ~QFont + the [0x644e18] call
-     * (= 0x5cad50 — the same data-slot fnptr as the setText orphan
-     * block — the EH-suspect family) + ~CRichText. */
-    return 0;   /* STUB — APPROXIMATE */
+    /* vendor @0x4e5988 (380 B) — FULLY DECODED (round 8bj):
+     * **CRichText rt — a STACK local @sp+44 (156 B — the vendor
+     * elides the new; the 6-arg ctor call @0x4e5a40 with a0 = s1 =
+     * sp+44)**:
+     *   source = eng+16 (s4 — the delay-slot save @0x4e59cc: v0 =
+     *   eng BEFORE viewport() overwrites it — the trap family again;
+     *   a1 = s4 @0x4e5a30);
+     *   font = viewport()->font() (the [vp+104] = fnt copy ctor
+     *   @0x4e59d8 — a1 = v0+104 with v0 = vp post-call);
+     *   context = &eng+20 (s2 @0x4e59f4);
+     *   margin = **8 HARDWIRED** (the `li v1,8` @0x4e5a1c → [sp+16]
+     *   — NOT the crect check!);
+     *   factory = mimeSourceFactory() (s0 @0x4e5a04); ss = styleSheet()
+     *   (v0);
+     *   ~QFont right after the ctor (@0x4e5a50 — the natural
+     *   temporary's lifetime).
+     * rt.doLayout(NULL, width) (@0x4e5a6c — a1 = 0 via the delay slot
+     * @0x4e5a78, a2 = s5 = the width arg);
+     * **return rt+100** ([sp+144] = sp+44+100 @0x4e5a80 — the height
+     * field doLayout writes — the m_height100 field);
+     * ~CRichText (@0x4e5a84 — the 396 B real teardown — skeleton).
+     * The EH cleanup path @0x4e5ac8: ~QFont + [_Unwind_Resume via
+     * the [0x644E18] slot — 8bh-confirmed] + ~CRichText — the
+     * landing pad (exceptions ON). */
+    CRichText rt(m_engine->m_q16, viewport()->font(), m_engine->m_context,
+                 8, mimeSourceFactory(), styleSheet());
+    rt.doLayout(0, width);
+    return rt.m_height100;
 }
 
 QString CTextEdit::text() const

@@ -257,6 +257,15 @@ QString CRichText::parseCloseTag(const QString&, int&)
     return QString::null;
 }
 
+void CRichText::doLayout(QPainter*, int)
+{
+    /* vendor @0x500598 (256 B) — the layout driver: heightForWidth
+     * calls it (NULL, width) and reads the HEIGHT from rt+100 after
+     * (the +100 field = doLayout's output — the m_height100 field).
+     * The formatter/flow machinery — STUB (the cluster round).
+     * APPROXIMATE. */
+}
+
 bool CRichText::eat(const QString& source, int& pos, QChar c)
 {
     /* vendor @0x4ef58c (124 B) — FULLY DECODED (round 8bg): the
