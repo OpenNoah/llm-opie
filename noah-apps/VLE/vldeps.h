@@ -53,10 +53,21 @@ class VLNodeItem;
 template <class T> class QList;
 
 /* ---- VLNodeItem — the package content-tree node (QDom-backed).
- * Exports: VLNodeItem() @0x4d0cdc (664 B), VLNodeItem(QDomNode&)
- * @0x4d1d9c (604 B), ~VLNodeItem @0x4d120c (640 B), setNode(QDomNode&)
- * @0x4d148c (1680 B), dirPath() @0x4d7d78 (2444 B). Layout/members
- * pending the VLNodeItem round. */
+ * Layout RESOLVED (round 4f): +0 QDomNode m_node (constructed IN PLACE
+ * at `this` — the vendor calls QDomNode::QDomNode(this)), +8/+12/+16
+ * QStrings. Ctor @0x4d0cdc: members = "" (null-init + operator=
+ * (const char*) ×3). Ctor(QDomNode&) @0x4d1d9c: m_node = node +
+ * members stay NULL (no "" assignment — vendor asymmetry, reproduced).
+ * Dtor @0x4d120c: **qDebug("~VLNodeItem") trace** (@0x5cf9fc) + the
+ * three QStrings + ~QDomNode tail call. setNode @0x4d148c: m_node =
+ * node; isNull → the vendor's no-op pair (construct + destruct a stack
+ * VLNodeItem @0x4d1798 — only observable via the dtor trace;
+ * reproduced); else tagName → +8, attribute("name") → +12, and +16 =
+ * attribute("dms_id") when tagName == "item" ELSE attribute("dir").
+ * dirPath @0x4d7d78 (2444 B): the ancestor dir-path builder — walks
+ * parentNode() up, prepending attribute("dir") + "/" per level,
+ * "root"-terminated, "item"-special-cased at the head; body pending. */
+#include <qdom.h>
 class VLNodeItem
 {
 public:
@@ -65,6 +76,11 @@ public:
     ~VLNodeItem();
     void setNode(QDomNode& node);
     QString dirPath();
+    QDomNode m_node;     /* +0  the XML node */
+    QString  m_strTag;   /* +8  el.tagName() */
+    QString  m_strName;  /* +12 el.attribute("name") */
+    QString  m_strDir;   /* +16 attribute("dms_id") for "item" nodes,
+                          *    else attribute("dir") */
 };
 
 /* ---- VLPackage — the courseware package loader. 76-byte object;
@@ -127,15 +143,15 @@ public:
           ("taginfo") (+64) → fromUtf8 → setContent → delete[]
           root = documentElement(); if (root.tagName() != "root") {
               puts("Error: parse config.xml failed"); loadDefaultTag(); return; }
-          if (g_nodeTagList.@+24 == 0) loadDefaultTag();   /* slot 0x644dac
-              → loadDefaultTag @0x4d2254 (1432 B) */
+          if (g_nodeTagList.@+24 == 0) loadDefaultTag();   [slot 0x644dac
+              → loadDefaultTag @0x4d2254 (1432 B)]
           ver = root.attribute("ver")
           <taglist> search loop (firstChild/isNull/toElement/nextSibling)
             <tags type=".."> loop:  type = attribute("type")
               <tag> loop: detail = attribute("detail"); if (detail == "true") …
                 code/name/index/detail = attribute("code"/"name"/"index"/"detail")
                 → operator= ×4 (destinations = VLNodeItem fields — pending)
-                [slot 0x64631C](&g_nodeTagList, item)   /* per-tag append */
+                [slot 0x64631C](&g_nodeTagList, item)   [per-tag append]
           The config.xml shape: <root ver=".."><taglist><tags type="..">
           <tag detail code index name/>…</tags></taglist></root> */
     void getItemListByNode(VLNodeItem& node, QList<VLNodeItem>& list);

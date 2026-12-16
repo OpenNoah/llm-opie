@@ -337,11 +337,74 @@ void VLPackage::parseInfo()
 void VLPackage::parseTagConfig()  { }
 void VLPackage::getItemListByNode(VLNodeItem&, QList<VLNodeItem>&) { }
 
-/* VLNodeItem — declared-only exports (stubs until its round) */
-VLNodeItem::VLNodeItem() { }
-VLNodeItem::VLNodeItem(QDomNode&) { }
-VLNodeItem::~VLNodeItem() { }
-void VLNodeItem::setNode(QDomNode&) { }
+/* ------------------------------------------------------------------ */
+/* VLNodeItem — round 4f: ctors/dtor/setNode INSTRUCTION-LEVEL,
+ * dirPath documented stub (ancestor-path skeleton in vldeps.h).
+ *
+ * VLNodeItem() @0x4d0cdc (664 B): QDomNode() constructed IN PLACE at
+ * `this` (the vendor calls QDomNode::QDomNode with a0 = this — the
+ * +0 member); the three QStrings null-init via the lazy [0x6467d4]
+ * global (ref ×3) then operator=(const char*, "") ×3 (@0x5cf380).
+ *
+ * VLNodeItem(QDomNode&) @0x4d1d9c (604 B): same in-place QDomNode() +
+ * QDomNode::operator=(this, param) (@0x4d1e40) + the three members
+ * NULL-init — **no "" assignment** (the vendor asymmetry vs the
+ * default ctor — reproduced: the members stay QString::null here).
+ *
+ * ~VLNodeItem @0x4d120c (640 B): **qDebug("~VLNodeItem")** (@0x5cf9fc
+ * — the vendor traces every node destruction) + the three QString
+ * derefs (@+16/@+12/@+8) + QDomNode::~QDomNode tail call (@0x4d1320).
+ * The C++ implicit member destruction matches the order.
+ *
+ * setNode(QDomNode&) @0x4d148c (1680 B): m_node = node; if
+ * (m_node.isNull()) → the vendor's NO-OP PAIR: VLNodeItem() construct
+ * + ~VLNodeItem destruct of a stack local
+ * @sp+60 (@0x4d1798/0x4d17b0 — no observable effect beyond the dtor's
+ * qDebug trace; reproduced literally); else: el = m_node.toElement(),
+ * m_strTag = el.tagName() (@0x4d1528), m_strName = el.attribute
+ * ("name") (@0x4d15c8), then — comparing the STORED tag member
+ * (@0x4d1670) — m_strDir = el.attribute("dms_id") when tagName ==
+ * "item" (@0x4d17e8) else el.attribute("dir") (@0x4d16d8). */
+/* ------------------------------------------------------------------ */
+
+VLNodeItem::VLNodeItem()
+{
+    m_strTag = "";
+    m_strName = "";
+    m_strDir = "";
+}
+
+VLNodeItem::VLNodeItem(QDomNode& node)
+    : m_node(node)               /* QDomNode() + operator= — the vendor
+                                  * does the default-ctor-then-assign;
+                                  * the member-init list is equivalent */
+{
+    /* the three QStrings stay NULL — vendor asymmetry (no "" here) */
+}
+
+VLNodeItem::~VLNodeItem()
+{
+    qDebug("~VLNodeItem");       /* @0x5cf9fc — vendor trace */
+}
+
+void VLNodeItem::setNode(QDomNode& node)
+{
+    m_node = node;
+    if (m_node.isNull()) {
+        VLNodeItem tmp;          /* vendor no-op pair @0x4d1798 — the
+                                  * ctor+dtor of a stack local; only
+                                  * observable via the dtor trace */
+        return;
+    }
+    QDomElement el = m_node.toElement();
+    m_strTag = el.tagName();
+    m_strName = el.attribute("name");
+    if (m_strTag == "item")
+        m_strDir = el.attribute("dms_id");
+    else
+        m_strDir = el.attribute("dir");
+}
+
 QString VLNodeItem::dirPath() { return QString::null; }
 
 VLFileBrowser::VLFileBrowser(VLPackage*, QWidget* parent, const char* name)
