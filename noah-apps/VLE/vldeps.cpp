@@ -7,7 +7,10 @@
 #include "vldeps.h"
 #include <qtextcodec.h>
 #include <qarray.h>     /* Qt 2.3: QByteArray lives in qarray.h */
+#include <qfileinfo.h>  /* QFileInfo */
+#include <qdatetime.h>  /* QDateTime — lastModified().hour() etc. */
 #include <stdlib.h>     /* system() */
+#include <string.h>     /* memset */
 
 /* VLPKG_ERROR_MSG — the vendor's exported table (0x6444a0, size 20):
  * {正常, 数据包文件不存在, 数据包格式错误, 未知错误} (GBK). */
@@ -107,10 +110,133 @@ VLPackage::~VLPackage()
     umountISO();                   /* unconditional @0x4d0858 */
 }
 
-/* the five content methods — documented stubs (skeletons in vldeps.h;
- * full decodes pending their rounds): */
-void VLPackage::mountISO()        { }
-void VLPackage::readPackageInfo() { }
+/* ------------------------------------------------------------------ */
+/* mountISO @0x4d2bb8 (1324 B) — INSTRUCTION-LEVEL (round 4b).
+ *
+ *   infoPath = m_strMountDir + QString::fromLatin1("/") +
+ *              PACK_CONFIG_INFO_NAME ("info.xml");
+ *   if (QFileInfo(infoPath).exists())  return;   [already mounted]
+ *   pkg = codecForName("GBK")->fromUnicode(m_strPath);   (this = &first
+ *   member — the vendor passes `this` as the QString&)
+ *   dir = codecForName("GBK")->fromUnicode(m_strMountDir);  (the vendor
+ *   calls codecForName a SECOND time — reproduced literally)
+ *   sprintf(buf, "mount -t iso9660 \"%s\" %s -o loop ", pkg.data(),
+ *           dir.data());                              [@0x5cfa24]
+ *   printf("[%s:%d]%s\n", "../vlpublic/pkgbrowser/vlpackage.cpp", 609,
+ *          buf);                              [LINE 609 recovered]
+ *   if (system(buf) == -1) {                 [QUIRK: only -1 (spawn
+ *       puts("mount error");                 [failure) triggers the
+ *       dir2 = codecForName("GBK")->fromUnicode(m_strMountDir);
+ *       sprintf(buf, "umount %s ", dir2.data());   [@0x5cf9f0]
+ *       system(buf);                         [rollback]
+ *   }
+ * The rollback re-converts (third codecForName) rather than reusing
+ * dir. Frame 616 — buf ≈ 500 B (512 here). */
+/* ------------------------------------------------------------------ */
+
+extern QString gs_isonode;            /* vlfile.cpp — "/mnt/vleiso/" */
+extern QString PACK_CONFIG_INFO_NAME; /* vlfile.cpp — "info.xml" */
+
+void VLPackage::mountISO()
+{
+    QString dirSlash = m_strMountDir;
+    dirSlash += QString::fromLatin1("/", -1);
+    QString infoPath = dirSlash;
+    infoPath += PACK_CONFIG_INFO_NAME;
+    QFileInfo fi(infoPath);
+    if (fi.exists())
+        return;
+    QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
+    QByteArray pkg = gbk->fromUnicode(m_strPath);
+    gbk = QTextCodec::codecForName("GBK", 0);     /* vendor: second call */
+    QByteArray dir = gbk->fromUnicode(m_strMountDir);
+    char buf[512];
+    sprintf(buf, "mount -t iso9660 \"%s\" %s -o loop ",
+            pkg.data(), dir.data());
+    printf("[%s:%d]%s\n", "../vlpublic/pkgbrowser/vlpackage.cpp", 609, buf);
+    if (system(buf) == -1) {
+        puts("mount error");
+        gbk = QTextCodec::codecForName("GBK", 0); /* vendor: third call */
+        QByteArray dir2 = gbk->fromUnicode(m_strMountDir);
+        sprintf(buf, "umount %s ", dir2.data());
+        system(buf);
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* readPackageInfo @0x4d70f4 (1748 B) — INSTRUCTION-LEVEL (round 4b).
+ *
+ *  - errCache short-circuit at the head (@0x4d7128 — same cache shape
+ *    as isValidPkg).
+ *  - !isExistsSDCard() && m_strPath.contains("/mnt/mmc", true) →
+ *    errCache = 1 (数据包文件不存在 — SD package, no card) + return.
+ *  - !QFileInfo(m_strPath).exists() → errCache = 1 + return.
+ *  - timestamp cache key: char tsbuf[256] zeroed (the vendor splits it
+ *    as leading rodata-zero byte + memset(255));
+ *    sprintf(tsbuf, "%d_%02d%02d%02d%03d" @0x5cfb80, fi.size(),
+ *    lastModified().hour(), .minute(), .second(), .msec() — the vendor
+ *    calls lastModified() FOUR times, one temporary per field).
+ *  - m_strMountDir = gs_isonode ("/mnt/vleiso/") + operator+=
+ *    (QString(tsbuf)) → "/mnt/vleiso/<size>_<hh><mm><ss><mmm>".
+ *  - sprintf(buf, "mkdir -p %s", m_strMountDir.latin1()) + system(buf)
+ *    (@0x4d73e8-0x4d7408 — the same latin1()-into-%s shape as
+ *    losetuploop's umount/rm/mkdir lines).
+ *  - mountISO() (@0x4d7428).
+ *  - infoPath = m_strMountDir + "/" + PACK_CONFIG_INFO_NAME;
+ *    QFileInfo(infoPath).exists() — **the result is DISCARDED** (both
+ *    paths merge at parseInfo; the `li v0,2` sits in the beqz delay
+ *    slot — vendor quirk, reproduced as the dead check).
+ *  - parseInfo(); parseTagConfig();  (@0x4d7580/0x4d7598)
+ *  - the success return value is UNSPECIFIED in the vendor (v0 is
+ *    clobbered by the QFileInfo dtor chain); no caller checks it (the
+ *    ctor validates via isValidPkg). We return 0. */
+/* ------------------------------------------------------------------ */
+
+int VLPackage::readPackageInfo()
+{
+    if (m_errCache != 0)
+        return m_errCache;
+    if (!isExistsSDCard() && m_strPath.contains("/mnt/mmc", true)) {
+        m_errCache = 1;                 /* 数据包文件不存在 */
+        return 1;
+    }
+    QFileInfo fi(m_strPath);            /* vendor: QFileInfo(this) */
+    if (!fi.exists()) {
+        m_errCache = 1;
+        return 1;
+    }
+    char tsbuf[256];
+    memset(tsbuf, 0, sizeof(tsbuf));
+    sprintf(tsbuf, "%d_%02d%02d%02d%03d", (int)fi.size(),
+            fi.lastModified().time().hour(),
+            fi.lastModified().time().minute(),
+            fi.lastModified().time().second(),
+            fi.lastModified().time().msec());
+    m_strMountDir = gs_isonode;         /* "/mnt/vleiso/" */
+    m_strMountDir += QString(tsbuf);
+    {
+        char buf[512];
+        sprintf(buf, "mkdir -p %s", m_strMountDir.latin1());
+        system(buf);
+    }
+    mountISO();
+    {
+        QString dirSlash = m_strMountDir;
+        dirSlash += QString::fromLatin1("/", -1);
+        QString infoPath = dirSlash;
+        infoPath += PACK_CONFIG_INFO_NAME;
+        QFileInfo fi2(infoPath);
+        /* vendor quirk: the exists() result is discarded — both paths
+         * merge at parseInfo (the `li v0,2` delay slot is dead) */
+        (void)fi2.exists();
+    }
+    parseInfo();
+    parseTagConfig();
+    return 0;   /* vendor: unspecified (v0 clobbered); no caller checks */
+}
+
+/* the remaining content methods — documented stubs (skeletons in
+ * vldeps.h; full decodes pending their rounds): */
 void VLPackage::parseInfo()       { }
 void VLPackage::parseTagConfig()  { }
 void VLPackage::getItemListByNode(VLNodeItem&, QList<VLNodeItem>&) { }

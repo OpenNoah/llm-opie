@@ -83,19 +83,20 @@ public:
                                                 bounds check */
     void umountISO();                        /* @0x4d06a8 (196 B) — IMPLEMENTED:
                                                 system("umount <mountDir> ") */
-    void mountISO();                         /* @0x4d2bb8 (1324 B) — call-flow
-                                                decoded (notes §17): mount-dir
-                                                assembly, mount -t iso9660
-                                                "%s" %s -o loop, printf trace
-                                                (../vlpublic/pkgbrowser/
-                                                vlpackage.cpp), system(),
-                                                puts("mount error") + umount
-                                                rollback on failure */
-    void readPackageInfo();                  /* @0x4d70f4 (1748 B) — skeleton
-                                                decoded: /mnt/mmc gate,
-                                                QFileInfo.exists, size() +
-                                                lastModified() → sprintf
-                                                "%d_%02d%02d%02d%03d" cache-key */
+    void mountISO();                         /* @0x4d2bb8 (1324 B) — IMPLEMENTED
+                                                (round 4b): info.xml exists →
+                                                return; mount -t iso9660 "%s"
+                                                %s -o loop; printf trace line
+                                                609; system() == -1 → puts
+                                                ("mount error") + umount
+                                                rollback */
+    int  readPackageInfo();                  /* @0x4d70f4 (1748 B) — IMPLEMENTED
+                                                (round 4b): errCache gate →
+                                                SD//mnt/mmc + exists gates
+                                                (err 1) → timestamp cache key
+                                                → m_strMountDir = gs_isonode +
+                                                key → mkdir -p → mountISO →
+                                                parseInfo + parseTagConfig */
     void parseInfo();                        /* @0x4d5940 (6068 B) — info.xml:
                                                 root/ver/name/info/stage/subject/
                                                 data_size/index_size/publisher/
