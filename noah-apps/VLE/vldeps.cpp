@@ -509,16 +509,49 @@ NK2Config::~NK2Config() { }
  *                               groups.end()) — gate-safe)
  *   return 0;                  (the vendor's v0 at the epilogue —
  *                               the call sites ignore it) */
-/* PARTIAL (round 8y): initGroup @0x446b20 (1716 B) — the load's
- * post-read group-cursor setup (the [0x644DD0] slot, called @0x4473f8
- * right after Config::read): the entry checks [[this]+4] (the
- * QMapPrivateBase header region — the groups.d chain) — null →
- * setGroup("DefaultGroup" @0x5ccda0) (@0x446dcc); else the
- * new(12)/new(24)×2 + threading cluster (the same pattern as load's
- * @0x447264 — the inlined QMap/group-node housekeeping) →
- * setGroup(<the string at the node+20>) (@0x446d24). The cluster +
- * the node+20 string source PENDING the focused retrace — the stub
- * keeps the cursor default (the gate never writes config). */
+/* PARTIAL (round 8y) → FULLY DECODED (round 8bd): initGroup @0x446b20
+ * (1716 B) — the load's post-read group-cursor setup (called @0x4473f8
+ * right after Config::read):
+ *   if (groups.isEmpty())                 the [sh+4] = node_count == 0
+ *                                         check (@0x446b64-6c — QMap::
+ *                                         isEmpty() = node_count == 0,
+ *                                         qmap.h:543)
+ *       setGroup("DefaultGroup");         @0x446dac — the local L =
+ *                                         QString("DefaultGroup") via
+ *                                         the QString(const char*) ctor
+ *                                         (@0x446db0 — qstring.h:364,
+ *                                         str@0x5ccda0); setGroup(L)
+ *                                         @0x446dcc; the L dtor
+ *   else                                  the count < 2 (unique) normal
+ *       setGroup(<first key>);            path @0x446cfc: header = [sh+8];
+ *                                         min = [header+0] (header->left —
+ *                                         QMapPrivate::begin() = header->left,
+ *                                         qmap.h:383); L = *(QString*)(min+20)
+ *                                         (the QString copy ctor @0x446d00 —
+ *                                         QMapNode<QString,ConfigGroup>'s
+ *                                         key@20, QMapIterator::key() =
+ *                                         node->key, qmap.h:114); setGroup(L)
+ *                                         @0x446d2c — == setGroup(groups.
+ *                                         begin().key())
+ * The count ≥ 2 cluster (@0x446b84-0x446cf8 — the 4× new(12)/new(16)/
+ * new(24) + the QMapPrivate<QString,QString>::copy recursion + the
+ * clear @0x4470b0) = the INLINED QMap::detach() (qmap.h:575 — `if
+ * (sh->count > 1) { sh->deref(); sh = new QMapPrivate(sh); }`): new(12)
+ * = the new QMapPrivate (12 B = {count, node_count, header}), new(16) =
+ * the header node, new(24) = the QMapNode<QString,ConfigGroup> tree
+ * nodes (16-B base + data@16 + key@20), the copy() recursion = the
+ * deep copy of the inner ConfigGroup maps. The non-const begin()
+ * detaches (qmap.h:522) — so `groups.begin().key()` reproduces the
+ * whole structure. */
+void NK2Config::initGroup()
+{
+    if (groups.isEmpty())
+        setGroup(QString("DefaultGroup"));
+    else {
+        QString first = groups.begin().key();
+        setGroup(first);
+    }
+}
 /* NK2Config::removeGroup @0x446140 (112 B) — INSTRUCTION-LEVEL
  * (round 8z):
  *   if (name.len() == 0)                (@0x446164 — [d+12] = len;
@@ -547,17 +580,15 @@ void NK2Config::removeGroup(const QString& name)
     }
 }
 
-void NK2Config::initGroup()
-{
-}
-
 int NK2Config::load(const QString& path)
 {
     groups.clear();
     filename = path;
     Config::read();
     /* the vendor calls initGroup() here (@0x4473f8 — the [0x644DD0]
-     * slot) — the stub no-ops (documented above) */
+     * slot, right after Config::read) — round 8bd: the call lands now
+     * that initGroup is implemented */
+    initGroup();
     return 0;
 }
 

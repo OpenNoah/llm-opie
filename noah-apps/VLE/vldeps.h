@@ -501,9 +501,11 @@ public:
          * tail → Config::removeGroup(); else the 1-arg + changed =
          * TRUE (the PROTECTED Config member). */
     void initGroup();
-        /* @0x446b20 (1716 B) — PARTIAL (8y): the load's post-read
-         * group-cursor setup — the DefaultGroup fallback + setGroup;
-         * the cluster detail pending (the cpp documents). */
+        /* @0x446b20 (1716 B) — FULLY DECODED (8bd): the load's
+         * post-read group-cursor setup — groups.isEmpty() →
+         * setGroup("DefaultGroup"); else setGroup(groups.begin().
+         * key()) (the count≥2 cluster = the inlined QMap::detach —
+         * the cpp documents the full decode). */
     int createDir(const QString& path);
         /* @0x446500 (712 B) — INSTRUCTION-LEVEL (8x): the recursive
          * mkdir -p (exists → 1; recurse on the parent; mkdir(path,
