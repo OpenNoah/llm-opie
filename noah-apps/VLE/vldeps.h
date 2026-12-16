@@ -20,12 +20,19 @@
 class VLPackage
 {
 public:
-    VLPackage(const QString& path);          /* C1 @? — 76 B object */
-    ~VLPackage();                            /* D1 */
-    int  isValidPkg();                       /* 0 = OK; error codes index
+    VLPackage(const QString& path);          /* C1 @0x4d77c8 (728 B) */
+    ~VLPackage();                            /* D1 @0x4d076c (696 B) */
+    int  isValidPkg();                       /* @0x4d0620 (136 B) — 0 = OK;
+                                                error codes index
                                                 VLPKG_ERROR_MSG: 1=数据包文件
                                                 不存在, 2=数据包格式错误,
-                                                3=未知错误 */
+                                                3=未知错误 (procRecentClicked
+                                                indexes WITHOUT bounds check) */
+    QString m_strMountDir;  /* the package's mount/extract dir — vendor
+                             * offset +52 (procRecentClicked joins it with
+                             * the labfile path: mountDir + "/" + labfile).
+                             * The partial layout firms up in the VLPackage
+                             * round. */
     /* later round: parseInfo, parseTagConfig, readPackageInfo, mountISO,
      * umountISO, getItemListByNode(VLNodeItem&, QList<VLNodeItem>&) */
 };
@@ -101,11 +108,13 @@ class VLRecentListItem : public QListViewItem
 public:
     VLRecentListItem(QString& s1, QString& s2, QString& s3, QListView* view);
     ~VLRecentListItem();
-    QString m_str1;   /* +36: the path (list field 1 — loadRecent's
-                         first ctor arg; the ctor derives the display
-                         name from it when m_str3 is empty) */
-    QString m_str2;   /* +40: list field 0 (unused in the ctor body) */
-    QString m_str3;   /* +44: list field 2 — the caption; when non-empty
+    QString m_str1;   /* +36: 试验文件 lab-file path (list field [i*3+2]
+                         — loadRecent's QFile filter target; the ctor
+                         derives the display name from it when m_str3
+                         is empty) */
+    QString m_str2;   /* +40: 数据包 package path (list field [i*3+1] —
+                         procRecentClicked's VLPackage source) */
+    QString m_str3;   /* +44: caption (list field [i*3]); when non-empty
                          it IS the display name (setText column 1) */
 };
 

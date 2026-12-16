@@ -5,11 +5,10 @@
  *
  * FIDELITY LEVELS:
  *  - INSTRUCTION-LEVEL: ctors, dtor, closeEvent, procDirectLoadFile,
- *    procFlashHelpClick, procNewClick, procOpenAllClick, loadRecent
- *    (the per-item string→field order is the only pending detail).
- *  - CALL-FLOW-LEVEL (APPROXIMATE — marked in each body; register
- *    detail + the dependency classes' real members land in their
- *    rounds): initUI, procRecentClicked.
+ *    procFlashHelpClick, procNewClick, procOpenAllClick, loadRecent,
+ *    procRecentClicked (round 4 — the item field roles [caption, pkg,
+ *    labfile] and the pkg-join + rejoin structure fully decoded).
+ *  - CALL-FLOW-LEVEL (APPROXIMATE — marked in the body): initUI.
  *
  * GBK string literals are byte-exact from the vendor .rodata (the app
  * is GBK throughout; tr() receives the raw bytes like the vendor's). */
@@ -223,8 +222,8 @@ void VLMainWnd::initUI()
 }
 
 /* ------------------------------------------------------------------ */
-/* loadRecent @0x4c65fc (5692 B) — INSTRUCTION-LEVEL (the per-item
- * string→field order is the only pending register detail) */
+/* loadRecent @0x4c65fc (5692 B) — INSTRUCTION-LEVEL (item layout
+ * resolved in round 4: [caption, pkg, labfile] per item) */
 /* ------------------------------------------------------------------ */
 
 QStringList* getRecentList();   /* vlfile.cpp */
@@ -262,79 +261,149 @@ void VLMainWnd::loadRecent()
         return;
 
     for (int i = 0; i < itemCount; i++) {
-        /* APPROXIMATE detail: which of the three stored strings is the
-         * path — the vendor reads s2 (the QFile'd, contains("/mnt/mmc")
-         * -checked one) from a specific node index; node→field order
-         * pending the register pass. s2 = path below. */
-        QString s1 = (*recent)[i * 3];
-        QString s2 = (*recent)[i * 3 + 1];   /* the path (filter target) */
-        QString s3 = (*recent)[i * 3 + 2];
-        if (!sd && s2.contains("/mnt/mmc", true))
+        /* Item layout RESOLVED (round 4): the ctor call passes
+         * (list[3k+2], list[3k+1], list[3k]) → m_str1/m_str2/m_str3,
+         * and procRecentClicked's re-append is field-identity only
+         * under [caption, pkg, labfile]:
+         *   [i*3]   = caption (m_str3 — display name; the ctor derives
+         *             one from the labfile path when empty)
+         *   [i*3+1] = package path (m_str2 — VLPackage's source)
+         *   [i*3+2] = lab-file path (m_str1 — the QFile'd/contains-
+         *             checked filter target, @0x4c7570) */
+        QString caption = (*recent)[i * 3];
+        QString pkgPath = (*recent)[i * 3 + 1];
+        QString labfile = (*recent)[i * 3 + 2];
+        if (!sd && labfile.contains("/mnt/mmc", true))
             continue;                        /* SD-only item, no card */
-        QFile f(s2);
+        QFile f(labfile);
         if (!f.exists())
             continue;
-        new VLRecentListItem(s2, s1, s3, m_recentView);
+        new VLRecentListItem(labfile, pkgPath, caption, m_recentView);
     }
     m_recentView->setCurrentItem(m_recentView->firstChild());
 }
 
 /* ------------------------------------------------------------------ */
-/* procRecentClicked @0x4c7c38 (4848 B) — CALL-FLOW-LEVEL (APPROXIMATE) */
+/* procRecentClicked @0x4c7c38 (4848 B) — INSTRUCTION-LEVEL (fully
+ * decoded 2026-12-16, round 4).
+ *
+ * The recent-item click handler — opens the clicked lab. Role analysis
+ * (cross-referencing the ctor, addRecentItemToList's identity re-append
+ * and VLPackage's construction source): the three item fields are
+ *   item+36 = m_str1 = 试验文件 lab-file path (list field [i*3+2])
+ *   item+40 = m_str2 = 数据包 package path     (list field [i*3+1])
+ *   item+44 = m_str3 = caption                 (list field [i*3])
+ * so the recent.cfg item layout is [caption, pkg, labfile] and the
+ * re-append (addRecentItemToList(p1,p2,p3) storing [p3,p2,p1]) is
+ * field-IDENTITY when called with (m_str1, m_str2, m_str3) — as the
+ * vendor does (@0x4c8468 copies item+36/+40/+44 into the three
+ * by-value temporaries).
+ *
+ * Decoded flow:
+ *  - qDebug trace literal @0x5cf5e8; !item → plain return (@0x4c7c90).
+ *  - three member copies (@0x4c7c98-0x4c7cdc); sd = isExistsSDCard()
+ *    (@0x4c7ce8).
+ *  - pkg != "" branch (@0x4c7d1c → 0x4c7fb4):
+ *      * !sd && pkg.contains("/mnt/mmc", true) (@0x4c7fc0) →
+ *        message(tr(数据包文件不存在)) + loadRecent + return;
+ *      * !QFile(pkg).exists() (@0x4c80e0) → same message + loadRecent;
+ *      * pkg = new VLPackage(pkg) (@0x4c8210, 76 B); err =
+ *        isValidPkg() (@0x4c8244); err != 0 → message(tr
+ *        (VLPKG_ERROR_MSG[err])) + delete + return — **NO loadRecent**
+ *        (@0x4c8380 → 0x4c7e94 skips the call — corrects §12g);
+ *      * success (@0x4c8698): labfile = pkg->m_strMountDir (vendor
+ *        member +52) + "/" + labfile (@0x4c869c-0x4c8780 — copy L1 =
+ *        pkg+52, L2 = L1, L3 = L2, L3 += fromLatin1("/"), L3 +=
+ *        labfile, labfile = L3), then the vendor destroys QFile(pkg)
+ *        and REJOINS the shared check at 0x4c7d34 (delay-slot s8 =
+ *        sp+120) — the joined path gets the labfile existence check.
+ *  - pkg == "" branch (@0x4c7d24): !sd && labfile.contains
+ *    ("/mnt/mmc", true) (@0x4c8388) → message(tr(试验文件不存在)) +
+ *    loadRecent; else fall into the shared check.
+ *  - shared QFile(labfile).exists() (@0x4c7d30/0x4c7d34): !exists →
+ *    delete pkg first (@0x4c7d70 beqz s2 — pkg-path cleanup) +
+ *    message(tr(试验文件不存在)) + loadRecent + return.
+ *  - success (@0x4c8468): addRecentItemToList(m_str1, m_str2, m_str3)
+ *    (the ORIGINAL members — identity re-append); shared tail
+ *    (@0x4c85a0): gbk = codecForName("GBK", 0);
+ *    showMainWindow(gbk->fromUnicode(labfile).data()) — the MODAL
+ *    call that opens the lab (the joined path for pkg items);
+ *    loadRecent(); if (pkg) delete pkg (@0x4c8630); losetuploop()
+ *    (@0x4c8668 = 0x4c26b8, 140 B — the loop-mount teardown).
+ *
+ * VENDOR QUIRKS reproduced: the isValidPkg error path skips
+ * loadRecent; VLPKG_ERROR_MSG[err] is indexed WITHOUT bounds check
+ * (sll err*4 — err > 3 reads past the 5-entry table); the tr() calls
+ * go through the vendor's own VLMainWnd::tr symbol (@0x5c05d4, 92 B —
+ * the same QObject::tr machinery our inherited static uses); message's
+ * third arg = the shared-null QString slot [0x6451bc]. */
 /* ------------------------------------------------------------------ */
 
 void VLMainWnd::procRecentClicked(QListViewItem *item)
 {
-    /* the vendor's trace variant: the full signature literal @0x5cf5e8 */
     qDebug("procRecentClicked(QListViewItem *pItem)");
     if (!item)
-        return;                      /* vendor @0x4c7c90 */
+        return;
 
-    /* APPROXIMATE: the vendor reads the item's three QString members
-     * (VLRecentListItem +36/+40/+44 — s7 = item+36 @0x4c7c94); the
-     * partial VLRecentListItem has no members yet → placeholders until
-     * its round. The decoded check sequence (0x4c7ce8-0x4c8668):
-     * isExistsSDCard + operator!=(QString,char*) + QFile.exists →
-     * 试验文件不存在 message + loadRecent; contains("/mnt/mmc") +
-     * QFile.exists → 数据包文件不存在 message + loadRecent (×2 sites);
-     * VLPackage.isValidPkg != 0 → VLPKG_ERROR_MSG[code] message +
-     * delete + loadRecent; then the success path:
-     * addRecentItemToList(s1,s2,s3) @0x4c84c0 (promote the clicked
-     * item), codecForName("GBK")->fromUnicode(path) →
-     * showMainWindow(gbkPath) @0x4c85e8 (open the lab!), loadRecent,
-     * VLPackage cleanup + losetuploop; a fromLatin1 + operator+= ×2
-     * path-assembly block @0x4c86d4 (branch placement pending). */
-    QString s1 = QString(""), s2 = QString(""), s3 = QString("");
+    VLRecentListItem *ri = (VLRecentListItem *)item;
+    QString labfile = ri->m_str1;        /* 试验文件 (item+36) */
+    QString pkgPath = ri->m_str2;        /* 数据包   (item+40) */
+    QString caption = ri->m_str3;        /* caption  (item+44) */
 
     int sd = isExistsSDCard();
-    if (sd && s2 != QString("") && !QFile(s2).exists()) {
+    VLPackage *pkg = 0;
+
+    if (pkgPath != "") {
+        if (!sd && pkgPath.contains("/mnt/mmc", true)) {
+            NK2MessageBox::message(QString(""), tr(GBK_NOPKG),
+                                   QString::null, 0, 0);
+            loadRecent();
+            return;
+        }
+        if (!QFile(pkgPath).exists()) {
+            NK2MessageBox::message(QString(""), tr(GBK_NOPKG),
+                                   QString::null, 0, 0);
+            loadRecent();
+            return;
+        }
+        pkg = new VLPackage(pkgPath);
+        int err = pkg->isValidPkg();
+        if (err != 0) {
+            NK2MessageBox::message(QString(""), tr(VLPKG_ERROR_MSG[err]),
+                                   QString::null, 0, 0);
+            delete pkg;              /* vendor: NO loadRecent on this path */
+            return;
+        }
+        /* package-backed: the labfile is package-relative — join with
+         * the package's mount dir (vendor member +52). */
+        labfile = pkg->m_strMountDir + "/" + labfile;
+    } else if (!sd && labfile.contains("/mnt/mmc", true)) {
         NK2MessageBox::message(QString(""), tr(GBK_NOFILE),
                                QString::null, 0, 0);
         loadRecent();
         return;
     }
-    if (s2.contains("/mnt/mmc") && !QFile(s2).exists()) {
-        NK2MessageBox::message(QString(""), tr(GBK_NOPKG),
-                               QString::null, 0, 0);
-        loadRecent();
-        return;
-    }
-    VLPackage *pkg = new VLPackage(s2);
-    int err = pkg->isValidPkg();
-    if (err != 0) {
-        NK2MessageBox::message(QString(""), tr(VLPKG_ERROR_MSG[err]),
-                               QString::null, 0, 0);
-        delete pkg;
-        loadRecent();
-        return;
-    }
-    delete pkg;
 
-    addRecentItemToList(s1, s2, s3);
+    /* shared labfile existence check (both paths rejoin here) */
+    if (!QFile(labfile).exists()) {
+        if (pkg)
+            delete pkg;              /* @0x4c7d70 — cleanup before message */
+        NK2MessageBox::message(QString(""), tr(GBK_NOFILE),
+                               QString::null, 0, 0);
+        loadRecent();
+        return;
+    }
+
+    /* success: re-promote the clicked item (original members — the
+     * re-append is field-identity: [caption, pkg, labfile]) */
+    addRecentItemToList(ri->m_str1, ri->m_str2, ri->m_str3);
+
     QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-    QCString bytes = gbk->fromUnicode(s2);
-    showMainWindow(bytes.data());
+    QByteArray ba = gbk->fromUnicode(labfile);  /* joined for pkg items */
+    showMainWindow(ba.data());                  /* modal — opens the lab */
     loadRecent();
+    if (pkg)
+        delete pkg;                             /* @0x4c8630 */
     losetuploop();
 }
 

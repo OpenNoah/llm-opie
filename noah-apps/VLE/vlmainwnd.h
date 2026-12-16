@@ -16,12 +16,10 @@
  * first param; an earlier reading as QWidget* was wrong — notes §12h).
  * path arrives GBK-encoded (codecForName("GBK")->toUnicode → +256).
  *
- * Fidelity: ctor1/ctor2/dtor/closeEvent/procDirectLoadFile/
- * procFlashHelpClick/procNewClick/procOpenAllClick/loadRecent are
- * instruction-level decoded (loadRecent: the per-item string→field
- * order pending); initUI/procRecentClicked are call-flow decoded
- * (register-level detail pending — see notes §12e/§12g/§15) and marked
- * APPROXIMATE in the .cpp. */
+ * Fidelity: everything except initUI is instruction-level decoded
+ * (round 4 promoted loadRecent's item layout + procRecentClicked's
+ * full branch structure — see notes §15/§16); initUI remains
+ * call-flow decoded (marked APPROXIMATE in the .cpp). */
 
 #include "nk2dialog.h"
 #include "vldeps.h"
