@@ -428,9 +428,18 @@ void VLInstructor::procEnterLab()
     QString p = m_path + FILE_EXTENDED_NAME;
     QFile f(p);
     if (!f.exists()) {
-        NK2MessageBox::information(this, QString(""),
+        /* round 8aa: the 8n quirk corner RESOLVED — the vendor's
+         * information returns exec_result - 1 (the common impl
+         * @0x441060) and the caller captures it (move s0,v0
+         * @0x4de5dc) BEFORE the releases; beqz s0 @0x4de6f8 →
+         * showMainWindow(0) @0x4dec24. So: ACCEPTED (exec == 1 →
+         * r == 0) → the bare main window opens; otherwise the
+         * QFile D1 + return. */
+        int r = NK2MessageBox::information(this, QString(""),
             GBK_LAB_NOT_EXIST, GBK_YES, GBK_NO,
             &QString::null, 0, -1);
+        if (r == 0)
+            showMainWindow(0);
         return;
     }
     p = m_path + FILE_EXTENDED_NAME;

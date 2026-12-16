@@ -306,12 +306,12 @@ public:
     static void query(const QString& caption, const QString& text,
                       const QString& button, const QString& detail,
                       QWidget* parent = 0, const char* name = 0);
-    static void information(QWidget* parent, const QString& caption,
+    static int  information(QWidget* parent, const QString& caption,
                             const QString& text, const QString& button,
                             const QString& detail1,
                             const QString* detail2,
                             int sel1 = 0, int sel2 = -1);
-    static void warning(QWidget* parent, const QString& caption,
+    static int  warning(QWidget* parent, const QString& caption,
                         const QString& text, const QString& button,
                         const QString& detail1,
                         const QString* detail2,
@@ -329,7 +329,7 @@ private:
     void init(int f0, int f1, int f2);   /* @0x43fd50 (3556 B) [skel] */
     static QPixmap standardIcon(Icon, Qt::GUIStyle);
                      /* @0x43f308 (1520 B) [skel — next round] */
-    static void showBox(QWidget* parent, int type, const QString& caption,
+    static int  showBox(QWidget* parent, int type, const QString& caption,
                         const QString& text, const QString& button,
                         const QString& detail1, const QString* detail2,
                         int sel1, int sel2);

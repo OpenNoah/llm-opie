@@ -852,22 +852,33 @@ void NK2MessageBox::resizeEvent(QResizeEvent*)
  * named parameters. The mangled vendor prototypes declare 7 params
  * but every call site + the common impl use 8 stack-visible words —
  * the reconstruction uses honest prototypes (header). */
-void NK2MessageBox::information(QWidget* parent, const QString& caption,
-                                const QString& text, const QString& button,
-                                const QString& detail1,
-                                const QString* detail2,
-                                int sel1, int sel2)
+/* round 8aa: the RETURN convention — the vendor's common impl
+ * @0x440DF4 ends: exec() → s0 = result (@0x441044) → delete the
+ * dialog (@0x441058) → **return s0 - 1** (@0x441060 addiu v0,s0,-1)
+ * → the jr ra @0x441090; the information/warning thunks (108 B
+ * twins, type 1/2 via the li a1 + the [0x644704]+3572 = 0x440DF4
+ * common-impl call) pass v0 through (the epilogue @0x44125c-0x441268
+ * never touches it). So information/warning return **exec_result - 1**
+ * (0 = the dialog was ACCEPTED). procEnterLab's beqz-s0 corner
+ * (round 8n) branches on it — resolved there. */
+int NK2MessageBox::information(QWidget* parent, const QString& caption,
+                               const QString& text, const QString& button,
+                               const QString& detail1,
+                               const QString* detail2,
+                               int sel1, int sel2)
 {
-    showBox(parent, 1, caption, text, button, detail1, detail2, sel1, sel2);
+    return showBox(parent, 1, caption, text, button, detail1, detail2,
+                   sel1, sel2) - 1;
 }
 
-void NK2MessageBox::warning(QWidget* parent, const QString& caption,
-                            const QString& text, const QString& button,
-                            const QString& detail1,
-                            const QString* detail2,
-                            int sel1, int sel2)
+int NK2MessageBox::warning(QWidget* parent, const QString& caption,
+                           const QString& text, const QString& button,
+                           const QString& detail1,
+                           const QString* detail2,
+                           int sel1, int sel2)
 {
-    showBox(parent, 2, caption, text, button, detail1, detail2, sel1, sel2);
+    return showBox(parent, 2, caption, text, button, detail1, detail2,
+                   sel1, sel2) - 1;
 }
 
 /* message @0x441460 (388 B): btn = button.isEmpty() ? tr("OK") :
@@ -914,7 +925,7 @@ void NK2MessageBox::query(const QString& caption, const QString& text,
  *  - qt_check_pointer(box, "nk2messagebox.cpp", 1472) → new aborts on
  *    OOM anyway; not reproduced.
  */
-void NK2MessageBox::showBox(QWidget* parent, int type,
+int NK2MessageBox::showBox(QWidget* parent, int type,
                             const QString& caption, const QString& text,
                             const QString& button, const QString& detail1,
                             const QString* detail2, int sel1, int sel2)
@@ -951,11 +962,15 @@ void NK2MessageBox::showBox(QWidget* parent, int type,
 
     box->setCursor(Qt::arrowCursor); /* vtable[26] via [0x644d30] */
 
-    box->exec();                     /* QDialog::exec — MODAL; the
-                                        result is DISCARDED (void API,
-                                        s0 epilogue restore @0x44108c) */
+    int result = box->exec();        /* QDialog::exec — MODAL; the
+                                        result = the vendor's s0
+                                        (@0x441044) — round 8aa */
 
     delete box;                      /* vendor: vtable[1] = D0 */
+    return result;                   /* the common impl returns
+                                        result - 1 (@0x441060) — the
+                                        -1 lands in the information/
+                                        warning wrappers */
 }
 
 #include "nk2messagebox.moc"
