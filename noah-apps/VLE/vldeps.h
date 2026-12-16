@@ -13,6 +13,7 @@
 #include <qdialog.h>
 #include <qpixmap.h>
 #include <qlistview.h>
+#include <qiconview.h>
 #include <stdio.h>       /* VLPackage::m_file */
 #include "nk2dialog.h"   /* VLFileBrowser/VLPkgBrowser are NK2Dialog descendants (Thn168 thunks) */
 
@@ -288,6 +289,41 @@ private:
 /* ---- VLPkgBrowser — moved to vlpkgbrowser.h (round 8a): the package
  * browser (the "open all" dialog). ---- */
 
+/* ---- PKGIconViewItem @0x4d01a4 (1148 B) — the package icon-view
+ * item (VLPkgBrowser's QIconView entries). : QIconViewItem — the
+ * vendor vtable (_ZTV15PKGIconViewItem @0x63c9f0, 148 B) = the
+ * standard QIconView table with D1 @0x4d0044 (208)/D0 @0x4cff60
+ * (228) swapped in — NO virtual overrides. C1(VLPackage*, QIconView*)
+ * INSTRUCTION-LEVEL (round 8d):
+ *   base QIconViewItem(view); [this+112] = pkg; vptr store
+ *   setText(pkg->m_tag.name)          (@0x4d0200 — [0x647260] probe =
+ *                                      libqte QIconViewItem::setText;
+ *                                      the arg = pkg+8 = tagPackag.name)
+ *   pm = QPixmap(pkg->m_strMountDir + "/" + PACK_ICON_NAME, 0, Auto)
+ *                                      (@0x4d02c8 — PACK_ICON_NAME =
+ *                                      "icon.png" @0x647e24, probed)
+ *   if (pm valid)  setPixmap(pm)      (@0x4d0478 — [0x645de4] probe =
+ *                                      libqte QIconViewItem::setPixmap)
+ *   else { pm = vleLoadPixmap("folder")   (@0x4d0324 — [0x64611C] =
+ *                                          0x522240)
+ *          if (pm valid) setPixmap(pm)
+ *          else { pkg->umountISO();       (@0x4d03d4 — [0x646F84] =
+ *                                          0x4d06a8)
+ *                 losetuploop();          (@0x4d03ec — [0x647434] =
+ *                                          0x4c26b8)
+ *                 [no icon — cleanup + return] } }
+ * The validity check = the [pm+12]/[data+4] isNull pair. */
+class PKGIconViewItem : public QIconViewItem
+{
+public:
+    PKGIconViewItem(VLPackage* pkg, QIconView* view);
+    ~PKGIconViewItem();   /* vendor D1 @0x4d0044 (208)/D0 @0x4cff60
+                             (228) — [skeletons] */
+    VLPackage* pkg() const { return m_pkg; }   /* vendor +112 */
+private:
+    VLPackage* m_pkg;
+};
+
 /* ---- NK2Config @0x446140-0x449dcc region — the VLE config-file class
  * (QSettings-ish; VLPkgBrowser's +244 member + loadPkgFromConfig's
  * tool). Vendor map: C1 @0x4463e4 (284 B), D0 @0x4469cc (148 B),
@@ -347,6 +383,7 @@ public:
 class QListView;
 class QListViewItem;
 #include <qlistview.h>
+#include <qiconview.h>
 class VLRecentListItem : public QListViewItem
 {
 public:

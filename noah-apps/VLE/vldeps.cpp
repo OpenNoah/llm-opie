@@ -558,6 +558,39 @@ VLRecentListItem::~VLRecentListItem() { }   /* vendor D1 544 B: ~QListViewItem
 
 QPixmap vleLoadPixmap(const QString&) { return QPixmap(); }
 
+/* PKGIconViewItem @0x4d01a4 (1148 B) — C1 INSTRUCTION-LEVEL (round
+ * 8d; the vendor sequence in vldeps.h). PACK_ICON_NAME/losetuploop
+ * live in vlfile.cpp; vleLoadPixmap above. */
+extern QString PACK_ICON_NAME;   /* vlfile.cpp @0x647e24 = "icon.png" */
+void losetuploop();              /* vlfile.cpp @0x4c26b8 */
+
+PKGIconViewItem::PKGIconViewItem(VLPackage* pkg, QIconView* view)
+    : QIconViewItem(view)
+{
+    m_pkg = pkg;                                  /* vendor +112 */
+    setText(pkg->m_tag.name);                     /* @0x4d0200 */
+    QString iconPath = pkg->m_strMountDir;        /* @0x4d020c-0x4d0274 */
+    iconPath += "/";
+    iconPath += PACK_ICON_NAME;
+    QPixmap pm(iconPath, 0, QPixmap::Auto);       /* @0x4d02c8 */
+    if (!pm.isNull()) {                           /* the [pm+12]/[data+4] pair */
+        setPixmap(pm);                            /* @0x4d0478 */
+    } else {
+        pm = vleLoadPixmap(QString("folder"));    /* @0x4d0324 */
+        if (!pm.isNull())
+            setPixmap(pm);
+        else {
+            pkg->umountISO();                     /* @0x4d03d4 */
+            losetuploop();                        /* @0x4d03ec */
+            /* no icon — the vendor's cleanup + return */
+        }
+    }
+}
+
+PKGIconViewItem::~PKGIconViewItem()
+{
+}
+
 /* FileIconItem @0x4dc6b4 (1076 B) — PENDING [skeleton]: the vendor ctor
  * stores the VLNodeItem* and does setText(0)/setPixmap via the
  * zero-GOT-slot family (item rounds decode). The base chains (view,
