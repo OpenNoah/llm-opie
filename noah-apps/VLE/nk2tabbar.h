@@ -198,7 +198,10 @@ public:
     int  count() const;
         /* vendor @0x4588b8 (12 B): `lw v0,208(a0)` — the counter */
     void reNew();
-        /* vendor @0x45b3ac (2656 B) — PENDING [skeleton stub] */
+        /* vendor @0x45b3ac (2656 B) — round 8an IMPLEMENTED: the
+         * edge setEnabled pair + the full disconnect walk + the
+         * edge192-window reconnect/addChild(item, x*64, 0) walk +
+         * the right-button reparent(m_pt232) + update tail */
 
 public slots:
     void leftbtnClicked();
@@ -253,7 +256,11 @@ private:
     NK2TabButton* m_left200;   /* +200 — initUI */
     QScrollView*  m_scroll204; /* +204 — the "scroll" container (C1) */
     int  m_count208;  /* +208 — the insert counter (= count()) */
-    int  m_x212;      /* +212 = 0 — the reNew save slot */
+    NK2TabItem* m_x212;
+        /* +212 = 0 — the reNew save slot: the LAST processed item
+         * (Phase 1: the pre-disconnect store @0x45b73c; Phase 4: the
+         * post-connect store @0x45bb30 — addChild reads it back
+         * @0x45bb4c). Consumer pending. */
     QPoint m_pt216;   /* +216 = (-1, 0) — the left-button position */
     QPoint m_pt224;   /* +224 = (31, 0) — the scroll-view position */
     QPoint m_pt232;   /* +232 = (291, 0) compact / (0,0) — the

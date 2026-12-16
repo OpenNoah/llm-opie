@@ -352,9 +352,99 @@ void NK2TabBar::appendItem(QString& text)
 
 void NK2TabBar::reNew()
 {
-    /* vendor @0x45b3ac (2656 B) — PENDING [skeleton stub]: the
-     * re-layout/re-render of the tab strip (the +168/+192 semantics
-     * land with that round). */
+    /* vendor @0x45b3ac (2656 B) — FULL DECODE round 8an,
+     * CALL-FLOW-LEVEL. The structure (the inlined QMap detach/copy
+     * churn @0x45b450-0x45b94c = the compiler's copy-on-write guards
+     * — invisible at ref 1, skipped; the three tree walks share the
+     * successor code tracts):
+     *
+     *  1. The edge buttons (vtable slot 15 = **QWidget::setEnabled**
+     *     — runtime-probed): cur == 0 → left DISABLED else enabled
+     *     (0x45b3e4-0x45b410/0x45bd48); cur >= count-1 (the signed
+     *     slt @0x45be98-style) → right DISABLED else enabled
+     *     (0x45b414-0x45b448/0x45bd1c).
+     *  2. PHASE 1 (the L2 loop, 0x45b5b0-0x45b7ec): s4 = the
+     *     MINIMUM (header->left — the Qt2 QMap sentinel: header->parent
+     *     = root, header->left = minimum, header->right = maximum —
+     *     qmap.h:340); per node: m_x212 = item; disconnect(item,
+     *     SIGNAL(clicked(int)), this, SLOT(selectionChanged(int)))
+     *     (Block A @0x45b72c-0x45b74c — the [0x6470ec] stub =
+     *     QObject::disconnect, the '2clicked(int)'/'1selectionChanged
+     *     (int)' strings @0x5cd03c/4c); then the plain in-order
+     *     successor (right→minimum, else up-walk); s4 == header →
+     *     Phase 3. EVERY node's clicked connection is dropped.
+     *  3. PHASE 3 (the L1 walk, 0x45b950-0x45b9a4): edge192 <= 0 →
+     *     the window starts AT the minimum (the blez @0x45b960 —
+     *     NOTE: it SKIPS the s7=0 at 0x45b964 — the vendor binary
+     *     runs Block B on the CALLER's s7 register there; the source
+     *     intent is plainly x = 0 — documented deviation: we init
+     *     x = 0); else s4 = succ^edge192(minimum) (the a2/a3 counter
+     *     loop), s7 = 0.
+     *  4. PHASE 4 (the L3 loop, 0x45b9a8-0x45bbf8): per node from
+     *     the window start: connect(item, SIGNAL(clicked(int)), this,
+     *     SLOT(selectionChanged(int))) (Block B @0x45bb0c-0x45bb2c —
+     *     the [0x64706c] stub = QObject::connect); m_x212 = item
+     *     (0x45bb30); **m_scroll204->addChild(item, s7 *
+     *     (m_btnW184 + m_x164) = s7*64, 0)** (0x45bb34-0x45bb5c —
+     *     vtable slot 111 = QScrollView::addChild — probe; the
+     *     horizontal 64-px strip); s7++ (0x45bb90/0x45bc00); the
+     *     successor walk; s4 == header (0x45bb08) → the tail. Only
+     *     the WINDOW items keep their clicked connections — the
+     *     scrolled-off-left ones stay disconnected (vendor quirk,
+     *     literal).
+     *  5. THE TAIL (0x45bc80-0x45bcd8): **m_right196->reparent(this,
+     *     0, m_pt232, TRUE)** (vslot 57 = reparent — probe; the
+     *     carousel layout: left@(-1,0) from C1, scroll@(31,0),
+     *     right@m_pt232 = (291,0) compact) + TAIL update().
+     *
+     * The traversal: the keys are the DENSE insertion counters
+     * (insertItem: map[count++] — no removals anywhere), so the
+     * in-order walk = the key order 0..count-1; Qt 2.3.10's
+     * QMapIterator has NO toFront/isNull and no QMap ctor (qmap.h:102-
+     * 104 — the vendor source reached the tree internals), so the
+     * rebuild walks the dense keys — identical order, identical
+     * per-node effects. The vendor's per-iteration detach checks
+     * (the ref<2 gates) = the map-share guard — skipped at ref 1,
+     * content-identical at ref>=2 — not reproduced. The vendor's
+     * edge192-walk past the end wraps the tree (no header check in
+     * L1); ours clamps (defensive, documented). */
+    if (m_cur240 == 0)
+        m_left200->setEnabled(false);
+    else
+        m_left200->setEnabled(true);
+    if (m_cur240 >= m_count208 - 1)
+        m_right196->setEnabled(false);
+    else
+        m_right196->setEnabled(true);
+
+    for (int k = 0; k < m_count208; k++) {   /* Phase 1 */
+        NK2TabItem* item = m_map[(long)k];
+        m_x212 = item;               /* 0x45b73c */
+        disconnect(item, SIGNAL(clicked(int)),
+                   this, SLOT(selectionChanged(int)));
+                                         /* 0x45b748 */
+    }
+
+    int start = m_edge192 > 0 ? m_edge192 : 0;
+                                         /* Phase 3 — the vendor's
+                                          * blez skip vs the walk */
+    int x = 0;                          /* s7 — the vendor's register
+                                         * garbage on the blez path
+                                         * documented above */
+    for (int k = start; k < m_count208; k++) {  /* Phase 4 */
+        NK2TabItem* item = m_map[(long)k];
+        connect(item, SIGNAL(clicked(int)),
+                this, SLOT(selectionChanged(int)));
+                                         /* 0x45bb2c */
+        m_x212 = item;                  /* 0x45bb30 */
+        m_scroll204->addChild(item, x, 0);
+                                         /* 0x45bb58 — s7*64 */
+        x += m_btnW184 + m_x164;        /* 0x45bb44 — the *64 */
+    }
+
+    m_right196->reparent(this, 0, m_pt232, TRUE);
+                                         /* 0x45bc80-0x45bca0 */
+    update();                           /* 0x45bcac — the tail */
 }
 
 void NK2TabBar::leftbtnClicked()
