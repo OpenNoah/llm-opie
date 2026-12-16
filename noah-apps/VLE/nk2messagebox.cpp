@@ -156,10 +156,173 @@ void NK2MessageBox::setIcon(Icon)
 {
 }
 
-/* standardIcon @0x43f308 (1520 B) — PENDING [skeleton]. */
-QPixmap NK2MessageBox::standardIcon(Icon, Qt::GUIStyle)
+/* ------------------------------------------------------------------ */
+/* standardIcon(Icon, Qt::GUIStyle) @0x43f308 (1520 B) —
+ * CALL-FLOW-LEVEL (round 5c). Vendor structure:
+ *
+ *   Icon dispatch (@0x43f340-0x43f354): 2 → XPM array @0x63C3DC
+ *   (32x32, None/yellow #ffff00/black #999999/gray — the warning
+ *   badge), 3 → @0x63C470 (32x32, None/gray/red #ff0000/white — the
+ *   red error disc), 1 → @0x63C33C, else → QPixmap() empty.
+ *
+ *   VENDOR DATA BUG (documented, reproduced): the Icon-1 base
+ *   @0x63C33C points at the LABEL TABLE's last entry — the array
+ *   there is {"Ignore", NULL}, one line of nothing. The real
+ *   5-colour 32x32 XPM (black/gray/white/blue — the information
+ *   art) starts 8 bytes later @0x63C344. QImage's XPM parser fails
+ *   on the "Ignore" header → standardIcon(Icon 1) returns an EMPTY
+ *   pixmap in the vendor binary. The reconstruction reproduces the
+ *   vendor's base (kNk2Icon1Xpm = {"Ignore"}) so the behaviour —
+ *   information boxes without icons — matches.
+ *
+ *   The XPM arrays in the vendor are contiguous runs in
+ *   .data.rel.ro (the parser consumes header + colour lines +
+ *   width*height rows and ignores the trailing strings — the runs
+ *   continue into the app's toolbar names: xianquan0/1, citie0/1,
+ *   add/edit/delete, 添加/编辑/删除/变量编辑器/... GBK labels).
+ *
+ *   Style dispatch (@0x43f3d4): style == 4 → the PALETTE path
+ *   (@0x43f4c4: QApplication::palette(0) → QColorGroup copy from
+ *   the palette's +28 group → per-icon recolour with EIGHT
+ *   QImage::warningIndexRange("setColor", i) guards (@0x43f668-
+ *   0x43f814) mapping the XPM colour indices onto the app palette —
+ *   the per-index colour selection is PENDING (documented).
+ *   Any other style → the SCALE path (@0x43f3dc):
+ *     avail = qt_maxWindowRect.w - qt_maxWindowRect.x + 1
+ *             (the vendor reads [obj+0] = x and [obj+8] = w of the
+ *             libqte global QRect qt_maxWindowRect @0x5435d0 —
+ *             [0x647610] = &qt_maxWindowRect, resolver-filled;
+ *             runtime probe at main: QRect(0,0,-1,-1) pre-screen)
+ *     if (avail < image.width * 8)          (@0x43f3fc slt)
+ *         image = image.smoothScale(avail >> 3, avail >> 3);
+ *                                             (@0x43f408-0x43f41c —
+ *                                              square, 1/8 of avail)
+ *   then QPixmap::convertFromImage(image, AutoColor = 0)
+ *   (@0x43f458-0x43f468).
+ */
+extern QRect qt_maxWindowRect;   /* libqte global (QRect @0x5435d0) */
+
+static const char* kNk2Icon2Xpm[] = {
+    "32 32 4 1",
+    ". c None",
+    "a c #ffff00",
+    "* c #000000",
+    "b c #999999",
+    ".............***................",
+    "............*aaa*...............",
+    "...........*aaaaa*b.............",
+    "...........*aaaaa*bb............",
+    "..........*aaaaaaa*bb...........",
+    "..........*aaaaaaa*bb...........",
+    ".........*aaaaaaaaa*bb..........",
+    ".........*aaaaaaaaa*bb..........",
+    "........*aaaaaaaaaaa*bb.........",
+    "........*aaaa***aaaa*bb.........",
+    ".......*aaaa*****aaaa*bb........",
+    ".......*aaaa*****aaaa*bb........",
+    "......*aaaaa*****aaaaa*bb.......",
+    "......*aaaaa*****aaaaa*bb.......",
+    ".....*aaaaaa*****aaaaaa*bb......",
+    ".....*aaaaaa*****aaaaaa*bb......",
+    "....*aaaaaaaa***aaaaaaaa*bb.....",
+    "....*aaaaaaaa***aaaaaaaa*bb.....",
+    "...*aaaaaaaaa***aaaaaaaaa*bb....",
+    "...*aaaaaaaaaa*aaaaaaaaaa*bb....",
+    "..*aaaaaaaaaaa*aaaaaaaaaaa*bb...",
+    "..*aaaaaaaaaaaaaaaaaaaaaaa*bb...",
+    ".*aaaaaaaaaaaa**aaaaaaaaaaa*bb..",
+    ".*aaaaaaaaaaa****aaaaaaaaaa*bb..",
+    "*aaaaaaaaaaaa****aaaaaaaaaaa*bb.",
+    "*aaaaaaaaaaaaa**aaaaaaaaaaaa*bb.",
+    "*aaaaaaaaaaaaaaaaaaaaaaaaaaa*bbb",
+    "*aaaaaaaaaaaaaaaaaaaaaaaaaaa*bbb",
+    ".*aaaaaaaaaaaaaaaaaaaaaaaaa*bbbb",
+    "..*************************bbbbb",
+    "....bbbbbbbbbbbbbbbbbbbbbbbbbbb.",
+    ".....bbbbbbbbbbbbbbbbbbbbbbbbb..",
+};
+
+static const char* kNk2Icon3Xpm[] = {
+    "32 32 4 1",
+    ". c None",
+    "a c #999999",
+    "* c #ff0000",
+    "b c #ffffff",
+    "...........********.............",
+    ".........************...........",
+    ".......****************.........",
+    "......******************........",
+    ".....********************a......",
+    "....**********************a.....",
+    "...************************a....",
+    "..*******b**********b*******a...",
+    "..******bbb********bbb******a...",
+    ".******bbbbb******bbbbb******a..",
+    ".*******bbbbb****bbbbb*******a..",
+    "*********bbbbb**bbbbb*********a.",
+    "**********bbbbbbbbbb**********a.",
+    "***********bbbbbbbb***********aa",
+    "************bbbbbb************aa",
+    "************bbbbbb************aa",
+    "***********bbbbbbbb***********aa",
+    "**********bbbbbbbbbb**********aa",
+    "*********bbbbb**bbbbb*********aa",
+    ".*******bbbbb****bbbbb*******aa.",
+    ".******bbbbb******bbbbb******aa.",
+    "..******bbb********bbb******aaa.",
+    "..*******b**********b*******aa..",
+    "...************************aaa..",
+    "....**********************aaa...",
+    "....a********************aaa....",
+    ".....a******************aaa.....",
+    "......a****************aaa......",
+    ".......aa************aaaa.......",
+    ".........aa********aaaaa........",
+    "...........aaaaaaaaaaa..........",
+    ".............aaaaaaa............",
+};
+
+
+/* vendor @0x63C33C — the off-by-8 base (see above): {"Ignore"} */
+static const char* kNk2Icon1Xpm[] = {
+    "Ignore",
+    0
+};
+
+QPixmap NK2MessageBox::standardIcon(Icon icon, Qt::GUIStyle style)
 {
-    return QPixmap();
+    const char** xpm;
+    switch (icon) {
+    case 1: xpm = kNk2Icon1Xpm; break;   /* @0x43f4b8 → 0x63C33C */
+    case 2: xpm = kNk2Icon2Xpm; break;   /* @0x43f394 → 0x63C3DC */
+    case 3: xpm = kNk2Icon3Xpm; break;   /* @0x43f4ac → 0x63C470 */
+    default:
+        return QPixmap();                /* @0x43f35c */
+    }
+
+    QImage image(xpm);                   /* @0x43f3bc QImage(char**) */
+
+    if (style == 4) {
+        /* palette recolour path @0x43f4c4 — PENDING (eight
+         * warningIndexRange("setColor") guards; per-index colour
+         * selection not yet decoded). Falls through with the
+         * uncoloured XPM for now (APPROXIMATE). */
+    } else {
+        /* the vendor reads [obj+8] with a 32-bit lw — the PACKED w|h
+         * word of the QRect (both fields are 16-bit) — arithmetic
+         * that only makes sense for degenerate rects; with any
+         * realistic screen rect the packed value is ≥ 65536 > 32*8
+         * so the scale never fires. Reproduced with width() (the
+         * sensible reading — documented deviation, same effective
+         * behaviour). */
+        int avail = qt_maxWindowRect.width() - qt_maxWindowRect.x() + 1;
+        if (avail < image.width() * 8)
+            image = image.smoothScale(avail >> 3, avail >> 3);
+    }
+
+    QPixmap pm;
+    pm.convertFromImage(image, QPixmap::Auto);
+    return pm;
 }
 
 /* ------------------------------------------------------------------ */

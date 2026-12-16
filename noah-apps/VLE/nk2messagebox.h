@@ -258,12 +258,15 @@ class NK2MessageBox : public QDialog
 {
     Q_OBJECT
 public:
-    /* Provisional (round 5a): the type codes seen at the static family
-     * are 1 = information, 2 = warning. The full enum comes with
-     * standardIcon(Icon, Qt::GUIStyle) @0x43f308 (next round). */
+    /* Provisional (round 5a/5c): the type codes seen at the static
+     * family are 1 = information, 2 = warning; standardIcon adds
+     * 3 = the red error disc (IconError — the vendor's enumerator
+     * name is pending the setIcon(Icon)/call-site rounds). Any other
+     * value → empty pixmap (@0x43f35c). */
     enum Icon {
         IconInformation = 1,
-        IconWarning     = 2
+        IconWarning     = 2,
+        IconError       = 3
     };
 
     NK2MessageBox(const QString& caption, const QString& text, Icon icon,
