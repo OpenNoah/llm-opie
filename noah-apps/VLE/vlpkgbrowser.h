@@ -90,6 +90,17 @@ public slots:
               /* @0x4cba98 (172 B) — fragments (header). */
     void procIconViewItemClicked(QIconViewItem*);
               /* @0x4cf2cc (3216 B) — skeleton, 8b+. */
+    void addOnePackage(const QString&);
+              /* @0x4ce008 (1220 B) — INSTRUCTION-LEVEL (8e). A SLOT —
+               * toProcSearchPkg's connect(dlg, SIGNAL(oneFileHaveFound
+               * (const QString&)), this, "1addOnePackage(const QString
+               * &)") @0x4ce554 targets it through the meta-object
+               * (the vendor string's " &" spacing normalizes away —
+               * qt_rmWS). */
+    void toProcSearchPkg();
+              /* @0x4ce4cc (3584 B) — CALL-FLOW-LEVEL (8h). A SLOT —
+               * procSearchPkg's singleShot(10, this,
+               * "1toProcSearchPkg()") targets it. */
 
 protected:
     void showEvent(QShowEvent*);
@@ -102,14 +113,10 @@ private:
     int  addPackageToView(const QString&);
                            /* @0x4cbee8 (368 B) — INSTRUCTION-LEVEL
                             * (8e): 1 = added, 0 = invalid pkg. */
-    void addOnePackage(const QString&);
-                           /* @0x4ce008 (1220 B) — INSTRUCTION-LEVEL
-                            * (8e): the config-write side. */
     void loadPkgFromConfig();
                            /* @0x4cd928 (1520 B) — INSTRUCTION-LEVEL
                             * (8f): clear + PACK_NUM loop. */
     void procSearchPkg();  /* @0x4cc6e0 (1564 B) — INSTRUCTION-LEVEL (8g) */
-    void toProcSearchPkg();/* @0x4ce4cc (3584 B) — skeleton, 8b */
 
     QWidget*    m_ownButton;  /* vendor +236 — procTitleButtonClicked's
                                  comparison target */

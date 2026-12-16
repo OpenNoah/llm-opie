@@ -13,8 +13,18 @@
 #include <qtimer.h>       /* QTimer::singleShot */
 #include <qfontmetrics.h> /* QFontMetrics */
 #include <qtextcodec.h>   /* QTextCodec */
+#include <qstringlist.h>  /* QStringList — toProcSearchPkg */
+#include "nk2searchfiledialog.h" /* round 8h: the search dialog */
 
 void losetuploop();   /* vlfile.cpp @0x4c26b8 — detach loop devices 0..7 */
+extern QString gs_PackageExt; /* vlfile.cpp @0x647e34 = ".dtb" */
+
+/* GBK literal (vendor .rodata): 没有发现数据包,请登录以下网站下载\n
+ * www.noahedu.com @0x5cf910 (the ASCII ',' + real 0x0A verified in
+ * the vendor bytes) */
+#define GBK_NOPKGFOUND     "\xc3\xbb\xd3\xd0\xb7\xa2\xcf\xd6\xca\xfd\xbe\xdd\xb0\xfc," \
+    "\xc7\xeb\xb5\xc7\xc2\xbc\xd2\xd4\xcf\xc2\xcd\xf8\xd5\xbe" \
+    "\xcf\xc2\xd4\xd8\nwww.noahedu.com"
 
 /* the vendor's trace macro (procSearchPkg @line 180; the same scheme
  * as vlmainwnd.cpp's VL_TRACE) */
@@ -417,8 +427,89 @@ void VLPkgBrowser::procSearchPkg()
     QTimer::singleShot(10, this, SLOT(toProcSearchPkg()));
 }
 
+/* toProcSearchPkg @0x4ce4cc (3584 B) — CALL-FLOW-LEVEL (round 8h):
+ * the search-mode action (procSearchPkg's 10ms tail):
+ *   dlg = new NK2SearchFileDialog(this, 0)   (@0x4ce508 — new(208) =
+ *                                            vendor sizeof ✓; C1
+ *                                            @0x450170 — the
+ *                                            [0x646C74] slot)
+ *   connect(dlg, SIGNAL(oneFileHaveFound(const QString&)), this,
+ *           SLOT(addOnePackage(const QString&)))
+ *                                           (@0x4ce554 — signal
+ *                                            @0x5cf8cc "2oneFileHave
+ *                                            Found(const QString &)",
+ *                                            slot @0x5cf8f0 "1
+ *                                            addOnePackage(const
+ *                                            QString &)" — every
+ *                                            found ".dtb" becomes a
+ *                                            package)
+ *   QStringList paths; paths.append("/mnt/mmc"); paths.append
+ *   ("/mnt/UsrDisk");  (@0x4ce5e4/0x4ce88c — the literals @0x5cf9a0/
+ *                       0x5cf9ac; the vendor's ~10 new(12) + 6
+ *                       QString-copy blocks @0x4ce590-0x4ceb2c are
+ *                       the INLINED QValueList/QStringList append +
+ *                       copy mechanics — 12-B nodes {prev, next,
+ *                       QString@8}, circular insert, count field; the
+ *                       container content is the 2-element list)
+ *   dlg->start(paths, gs_PackageExt)        (@0x4ceb38 — [0x647228] =
+ *                                            0x44f96c = NK2Search
+ *                                            FileDialog::start(QString
+ *                                            List const&, QString
+ *                                            const&); the a2 =
+ *                                            [0x645C7C] = 0x647e34 =
+ *                                            &gs_PackageExt ".dtb")
+ *   dlg->exec();                            (@0x4ceb50 — [0x646250]
+ *                                            stub = QDialog::exec)
+ *   delete dlg;                             (@0x4ceb74 — vtable[1] =
+ *                                            the deleting dtor D0,
+ *                                            the beqz-guarded gcc2
+ *                                            delete pattern)
+ *   if (m_iconView->count() != 0) {         (@0x4ceb8c/0x4ceb98)
+ *       m_iconView->setCurrentItem(m_iconView->firstItem());
+ *       m_iconView->verticalScrollBar()->setValue(0);
+ *   }                                           (@0x4ced8c-0x4ceddc —
+ *                                            the procLoadPkg triple)
+ *   else {
+ *       msg = tr(GBK_NOPKGFOUND)            (@0x4cebb4 — [0x646F9C] =
+ *                                            0x5c0d88 = VLPkgBrowser
+ *                                            ::tr)
+ *       NK2MessageBox::information(this, QString::null, msg, msg,
+ *                                  QString::null, &QString::null, 0, -1)
+ *                                            (@0x4cebe8 — [0x646CD0] =
+ *                                            0x441270 = NK2MessageBox
+ *                                            ::information — the a3 =
+ *                                            v0 = the tr result → the
+ *                                            SAME QString for text and
+ *                                            button; the stack args
+ *                                            [16]/[20] = &QString::
+ *                                            null (the +16 convention),
+ *                                            [24] = 0, [28] = -1)
+ *       close(FALSE);                       (@0x4cec08 — vtable[51] =
+ *                                            QWidget::close(bool) via
+ *                                            the libqte reloc table —
+ *                                            the browser closes itself
+ *                                            when nothing is found)
+ *   } */
 void VLPkgBrowser::toProcSearchPkg()
 {
+    NK2SearchFileDialog* dlg = new NK2SearchFileDialog(this, 0);
+    connect(dlg, SIGNAL(oneFileHaveFound(const QString&)),
+            this, SLOT(addOnePackage(const QString&)));
+    QStringList paths;
+    paths.append("/mnt/mmc");
+    paths.append("/mnt/UsrDisk");
+    dlg->start(paths, gs_PackageExt);
+    dlg->exec();
+    delete dlg;
+    if (m_iconView->count() != 0) {
+        m_iconView->setCurrentItem(m_iconView->firstItem());
+        m_iconView->verticalScrollBar()->setValue(0);
+    } else {
+        QString msg = tr(GBK_NOPKGFOUND);
+        NK2MessageBox::information(this, QString::null, msg, msg,
+                                   QString::null, &QString::null, 0, -1);
+        close(FALSE);
+    }
 }
 
 /* procLoadPkg @0x4cdf18 (240 B) — INSTRUCTION-LEVEL (round 8e):
