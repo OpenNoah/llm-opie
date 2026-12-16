@@ -491,11 +491,27 @@ NK2Config::~NK2Config() { }
  *                               groups.end()) — gate-safe)
  *   return 0;                  (the vendor's v0 at the epilogue —
  *                               the call sites ignore it) */
+/* PARTIAL (round 8y): initGroup @0x446b20 (1716 B) — the load's
+ * post-read group-cursor setup (the [0x644DD0] slot, called @0x4473f8
+ * right after Config::read): the entry checks [[this]+4] (the
+ * QMapPrivateBase header region — the groups.d chain) — null →
+ * setGroup("DefaultGroup" @0x5ccda0) (@0x446dcc); else the
+ * new(12)/new(24)×2 + threading cluster (the same pattern as load's
+ * @0x447264 — the inlined QMap/group-node housekeeping) →
+ * setGroup(<the string at the node+20>) (@0x446d24). The cluster +
+ * the node+20 string source PENDING the focused retrace — the stub
+ * keeps the cursor default (the gate never writes config). */
+void NK2Config::initGroup()
+{
+}
+
 int NK2Config::load(const QString& path)
 {
     groups.clear();
     filename = path;
     Config::read();
+    /* the vendor calls initGroup() here (@0x4473f8 — the [0x644DD0]
+     * slot) — the stub no-ops (documented above) */
     return 0;
 }
 

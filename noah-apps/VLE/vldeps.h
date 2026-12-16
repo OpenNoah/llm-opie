@@ -466,6 +466,10 @@ public:
          *                           Config::write)
          *   system("sync");         (@0x446930 — "sync" @0x5ccd90 —
          *                           flush the FS on the device) */
+    void initGroup();
+        /* @0x446b20 (1716 B) — PARTIAL (8y): the load's post-read
+         * group-cursor setup — the DefaultGroup fallback + setGroup;
+         * the cluster detail pending (the cpp documents). */
     int createDir(const QString& path);
         /* @0x446500 (712 B) — INSTRUCTION-LEVEL (8x): the recursive
          * mkdir -p (exists → 1; recurse on the parent; mkdir(path,
