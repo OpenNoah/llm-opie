@@ -342,10 +342,58 @@ QPixmap NK2MessageBox::standardIcon(Icon icon, Qt::GUIStyle style)
     QImage image(xpm);                   /* @0x43f3bc QImage(char**) */
 
     if (style == 4) {
-        /* palette recolour path @0x43f4c4 — PENDING (eight
-         * warningIndexRange("setColor") guards; per-index colour
-         * selection not yet decoded). Falls through with the
-         * uncoloured XPM for now (APPROXIMATE). */
+        /* vendor @0x43f4c4-0x43f830 — FULLY DECODED (round 8be):
+         * QPalette pal = QApplication::palette(0);   (the static —
+         *                                            qapplication.h:107;
+         *                                            sret @sp+28)
+         * QColorGroup g = pal.normal();              (the copy ctor
+         *                                            @0x43f4e4 from
+         *                                            [pal.data+4] =
+         *                                            QPalData::normal —
+         *                                            DEEP copy (new
+         *                                            QBrush[14],
+         *                                            qpalette.cpp:180-
+         *                                            186) — the vendor
+         *                                            destroys pal early
+         *                                            @0x43f4fc, safe)
+         * Per-icon recolour — setColor(i, brush(role).color().rgb() |
+         * 0xff000000):
+         *   icon 1: (2, Dark) (3, Base) (4, Text)
+         *   icon 2: (1, Base) (2, Text) (3, Dark)
+         *   icon 3: (1, Dark) (2, Text) (3, Base)
+         * roles: br[4]=Dark, br[6]=Text, br[9]=Base (the ColorRole
+         * enum qpalette.h:70-73 — Base=9 ✓ the setPaper round); the
+         * color source = [QBrushData+12] = color.rgbVal (QBrush::
+         * color() = data->color, qbrush.h:61 — QBrush is the pointer
+         * wrapper: [g.br+4*role] = br[role].data; brush(r) = br[r],
+         * qpalette.cpp:288-291).
+         * setColor = the INLINE (qimage.h:357-364): if (i >=
+         * data->ncols) warningIndexRange("setColor", i); if (data->
+         * ctbl) data->ctbl[i] = c — CHECK_RANGE defined (qglobal.h:
+         * 535) → the warning qWarning ("QImage::setColor: Index %d
+         * out of range", qimage.cpp:726-734); the vendor's guard
+         * calls (@0x43f668-0x43f820 — eight of them, 'setColor'
+         * @0x5cb4a4) REJOIN the write (@0x43f830 b 0x43f568) = exactly
+         * that inline (ncols = [image.data+16], ctbl = [image.data+
+         * 28] — the QImageData struct, src/kernel/qimage.h:200-222).
+         * The "other icon" dispatch (@0x43f52c: ~QColorGroup → the
+         * scale path @0x43f3dc) = dead (the entry switch already
+         * returned for icons ≠ 1/2/3). */
+        QPalette pal = QApplication::palette(0);
+        QColorGroup g(pal.normal());
+        if (icon == 1) {
+            image.setColor(2, g.brush(QColorGroup::Dark).color().rgb() | 0xff000000);
+            image.setColor(3, g.brush(QColorGroup::Base).color().rgb() | 0xff000000);
+            image.setColor(4, g.brush(QColorGroup::Text).color().rgb() | 0xff000000);
+        } else if (icon == 2) {
+            image.setColor(1, g.brush(QColorGroup::Base).color().rgb() | 0xff000000);
+            image.setColor(2, g.brush(QColorGroup::Text).color().rgb() | 0xff000000);
+            image.setColor(3, g.brush(QColorGroup::Dark).color().rgb() | 0xff000000);
+        } else {   /* icon == 3 */
+            image.setColor(1, g.brush(QColorGroup::Dark).color().rgb() | 0xff000000);
+            image.setColor(2, g.brush(QColorGroup::Text).color().rgb() | 0xff000000);
+            image.setColor(3, g.brush(QColorGroup::Base).color().rgb() | 0xff000000);
+        }
     } else {
         /* the vendor reads [obj+8] with a 32-bit lw — the PACKED w|h
          * word of the QRect (both fields are 16-bit) — arithmetic
