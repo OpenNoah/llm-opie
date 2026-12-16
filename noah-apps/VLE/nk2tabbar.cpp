@@ -1,42 +1,283 @@
-/* NK2TabBar — skeleton bodies (round 8k). The vendor map is in the
- * header; the bodies land with the class round. */
+/* NK2TabBar / NK2TabItem — round 8aj: the small-method cluster + the
+ * NK2TabItem core. The vendor map (every function address, the field
+ * offsets, the probe results) is in the header. The PENDING pieces:
+ * the C1/initUI build, reNew, the dtors, NK2TabButton. */
 
 #include "nk2tabbar.h"
 #include "nk2tabbar.moc"
+#include <qevent.h>
+
+extern QPixmap nk2LoadPixmap(const QString&);
+    /* nk2messagebox.cpp @0x5222f0-family — PICS_PATH + name + ".png"
+     * (the png→bmp chain, 8r note) */
+
+/* ------------------------------------------------------------------ */
+/* NK2TabItem                                                          */
+
+NK2TabItem::NK2TabItem(const QString& text, int id, const QString& base,
+                       const QString& clickedName, QWidget* parent,
+                       const char* name, unsigned flags)
+    : QWidget(parent, name, flags)
+{
+    /* vendor @0x45e64c (296 B): the QWidget base via the
+     * _ZN7QWidgetC2EPS_PKcj stub (parent = the +32 priv field's source,
+     * name/flags pass through); init_param @0x45e6c4; setPixmap
+     * @0x45e6e0; setFixedWidth(63) @0x45e6f8; setFixedHeight(25)
+     * @0x45e710. The vendor's second vtable store at +36 (the MI
+     * quirk) is not reproduced. */
+    init_param(text, id, parent);
+    setPixmap(base, clickedName);
+    setFixedWidth(63);
+    setFixedHeight(25);
+}
+
+NK2TabItem::~NK2TabItem()
+{
+    /* vendor D1 @0x45e8e4 (376 B) — PENDING [skeleton stub] (the
+     * priv delete presumably lands with the dtor round). */
+}
+
+void NK2TabItem::init_param(const QString& text, int id, QWidget* parent)
+{
+    /* vendor @0x45e2cc (400 B): the new(48) @0x45e2fc; the two
+     * QPixmap default ctors @0x45e320/+16-stride @0x45e338; parent
+     * @+32 (0x45e374); active/pressed = 0 @+36/+37 (0x45e384/
+     * 0x45e388); text @+40 — the shared_null init (0x45e350-0x45e380,
+     * the lazy makeSharedNull @0x45e3c8) then the operator= (0x45e390);
+     * id @+44 (0x45e3a0); the store at this+156 (0x45e37c). */
+    m_priv = new NK2TabItemPriv;
+    m_priv->parent = parent;
+    m_priv->active = false;
+    m_priv->pressed = false;
+    m_priv->text = text;
+    m_priv->id = id;
+}
+
+void NK2TabItem::setPixmap(const QString& base, const QString& clickedName)
+{
+    /* vendor @0x45e100 (460 B): pxNormal(+16) = nk2LoadPixmap(base)
+     * (0x45e128-0x45e158 — the temp @sp+40, the operator=, the D1);
+     * pxClicked(+0) = nk2LoadPixmap(clickedName) (0x45e174-0x45e1a0);
+     * update() @0x45e1c8. */
+    m_priv->pxNormal = nk2LoadPixmap(base);
+    m_priv->pxClicked = nk2LoadPixmap(clickedName);
+    update();
+}
+
+void NK2TabItem::setPixmapData(const QPixmap& p1, const QPixmap& p2)
+{
+    /* vendor @0x45dff4 (112 B): pxClicked(+0) = p2 (0x45e014-0x45e028
+     * — the FIRST operator= takes the SECOND arg); pxNormal(+16) = p1
+     * (0x45e030-0x45e040); update() @0x45e04c. */
+    m_priv->pxClicked = p2;
+    m_priv->pxNormal = p1;
+    update();
+}
+
+void NK2TabItem::setActive(bool b)
+{
+    /* vendor @0x45dfd4 (32 B): priv->active(+36) = b; tail
+     * QWidget::update() (the [gp-30864] slot). */
+    m_priv->active = b;
+    update();
+}
+
+void NK2TabItem::mousePressEvent(QMouseEvent* e)
+{
+    /* vendor @0x45dfb0: priv->pressed(+37) = 1 (0x45dfd0 — the li
+     * v1,1 @0x45dfc0); tail QWidget::mousePressEvent via [0x647574]
+     * (runtime-probed: the base). */
+    m_priv->pressed = true;
+    QWidget::mousePressEvent(e);
+}
+
+void NK2TabItem::mouseReleaseEvent(QMouseEvent* e)
+{
+    /* vendor @0x45df40: if priv->pressed → clicked(priv->id)
+     * (0x45df78 — THE id consumer) + pressed = false (0x45df8c);
+     * then the base tail via [0x646514]. ARTIFACT: the runtime slot
+     * resolves to QWidget::setFocusProxy (probe 0x2ba5be84 = libqte
+     * 0x2e9e84) — a broken tail call (setFocusProxy(this, event));
+     * the intent = QWidget::mouseReleaseEvent — documented deviation
+     * (the same loader-artifact family as rightbtnClicked→setOpen). */
+    if (m_priv->pressed) {
+        clicked(m_priv->id);
+        m_priv->pressed = false;
+    }
+    QWidget::mouseReleaseEvent(e);
+}
+
+/* ------------------------------------------------------------------ */
+/* NK2TabBar                                                           */
 
 NK2TabBar::NK2TabBar(bool, bool, QWidget* parent, const char* name)
     : QWidget(parent, name, 0)
 {
     /* vendor C1 @0x459020 (2384 B): the QWidget(parent, name, 0)
-     * base via the [0x644FB8] stub (verified) + the 2384-B tab-bar UI
-     * build PENDING. */
+     * base via the [0x644FB8] stub (verified) + the 2384-B tab-bar
+     * UI build (initUI @0x458a34) + the field inits — PENDING. Ours:
+     * the four ints zeroed (the vendor's C1/initUI init values land
+     * with that round). */
+    m_gate168 = 0;
+    m_edge192 = 0;
+    m_count208 = 0;
+    m_cur240 = 0;
 }
 
 NK2TabBar::~NK2TabBar()
 {
 }
 
-void NK2TabBar::appendItem(QString&)
-{
-}
-
-void NK2TabBar::insertItem(NK2TabItem*)
-{
-}
-
-void NK2TabBar::setCurrentItem(int)
-{
-}
-
 int NK2TabBar::count() const
 {
-    return 0;
+    return m_count208;   /* vendor @0x4588b8: `lw v0,208(a0)` */
+}
+
+void NK2TabBar::insertItem(NK2TabItem* item)
+{
+    /* vendor @0x4589dc (88 B): v1 = [this+208]; [this+208] = v1+1
+     * (0x4589f8-0x458a08); map[v1] = item (0x4589fc-0x458a20 — the
+     * operator[] + the sw s0,0(v0)). */
+    long key = m_count208;
+    m_count208 = key + 1;
+    m_map[key] = item;
+}
+
+void NK2TabBar::setCurrentItem(int item)
+{
+    /* vendor @0x4588fc (196 B): the old cur ([this+240]) is the first
+     * operator[] key (the delay-slot store @0x458940); map[old]
+     * → setActive(FALSE) (0x458948-0x458958 — the [v0] deref loads
+     * the item from the map value slot); map[item] → setActive(TRUE)
+     * (0x458960-0x458988 — a missing key creates a NULL entry → the
+     * vendor null-derefs — quirk, same shape here); cur = item
+     * (0x458998); then the TAIL selected(item) via [0x645e20]
+     * (0x45899c-0x4589a0 — NK2TabBar::selected @0x5b2774). */
+    m_map[m_cur240]->setActive(false);
+    m_map[item]->setActive(true);
+    m_cur240 = item;
+    selected(item);
+}
+
+void NK2TabBar::appendItem(QString& text)
+{
+    /* vendor @0x45c1b0 (672 B): the count() call FIRST (0x45c1e0 —
+     * the result DROPPED by the vendor binary); the two class-name
+     * QStrings 'nk2tabitem' @0x5cd064 / 'nk2tabitem_clk' @0x5cd070;
+     * the new(160) @0x45c234; the C1 with (text, s2, &str44, &str40,
+     * 0, 0, 0) — s2 = the v0 leftover of the QString C1. ARTIFACT:
+     * the vendor libqte's sret QString ctors return the new
+     * QStringData* in v0 (NOT the dest — verified at libqte 0x13e934's
+     * epilogue), so the vendor's int arg = the QStringData* of
+     * 'nk2tabitem' — a heap pointer as the id; the source intent was
+     * plainly count() (the call exists precisely for it). The id's
+     * only consumer = the clicked(int) emit (0x45df78) — the wiring
+     * pending the initUI round. We pass count() (documented
+     * deviation — the vendor value is an unpredictable heap pointer).
+     * Then insertItem (0x45c30c) + reNew (0x45c324). */
+    NK2TabItem* item = new NK2TabItem(text, count(),
+                                      QString("nk2tabitem"),
+                                      QString("nk2tabitem_clk"),
+                                      0, 0, 0);
+    insertItem(item);
+    reNew();
+}
+
+void NK2TabBar::reNew()
+{
+    /* vendor @0x45b3ac (2656 B) — PENDING [skeleton stub]: the
+     * re-layout/re-render of the tab strip (the +168/+192 semantics
+     * land with that round). */
 }
 
 void NK2TabBar::leftbtnClicked()
 {
+    /* vendor @0x45c194 (28 B): the tail leftKeyPress via [0x644f04]
+     * (the direct internal value). */
+    leftKeyPress();
 }
 
 void NK2TabBar::rightbtnClicked()
 {
+    /* vendor @0x45c004 (28 B): the tail via [0x645b2c] — ARTIFACT:
+     * the load-resolved slot = QListViewItem::setOpen (probe
+     * 0x2babfec4 = libqte 0x34dec4) — a broken tail call (setOpen
+     * reinterpreted onto the NK2TabBar — it would rewrite bit 15 of
+     * [this+16]); the intent = rightKeyPress (the leftbtn symmetry —
+     * the same loader-artifact family as mouseRelease→setFocusProxy).
+     * Documented deviation. */
+    rightKeyPress();
+}
+
+void NK2TabBar::selectionChanged(int item)
+{
+    /* vendor @0x4589c0 (28 B): the tail setCurrentItem via
+     * [gp-28416]. */
+    setCurrentItem(item);
+}
+
+void NK2TabBar::leftKeyPress()
+{
+    /* vendor @0x45c020 (372 B): cur = [this+240]; cur == 0 → RETURN
+     * (0x45c050 — no wrap at 0). The cur == [this+192] check (0x45c058
+     * /0x45c068) picks the two paths — both: map[cur] → setActive
+     * (FALSE); cur--; map[cur] → setActive (TRUE); the edge path ALSO
+     * [this+192]-- (0x45c180-0x45c190 — before the merge). Merge
+     * (0x45c0dc): selected(cur); cur = [this+240]; reNew(). */
+    int cur = m_cur240;
+    if (cur == 0)
+        return;
+    bool atEdge = (cur == m_edge192);
+    m_map[cur]->setActive(false);
+    cur--;
+    m_map[cur]->setActive(true);
+    if (atEdge)
+        m_edge192--;
+    selected(cur);
+    m_cur240 = cur;
+    reNew();
+}
+
+void NK2TabBar::rightKeyPress()
+{
+    /* vendor @0x45be68 (412 B): v1 = [this+208] (count); a2 =
+     * [this+240] (cur); if (cur >= count-1 — the signed slt
+     * 0x45be98-0x45bea0) → RETURN (no wrap at the last). The gate:
+     * a3 = [this+168] (0x45bea8); special = (a3 < count — the slt
+     * 0x45beb4) && (a3 < count - [this+192] — 0x45bec8-0x45bed8);
+     * the special path (0x45bf90) additionally [this+192]++ (0x45bff0
+     * -0x45c000 — before the merge). Both: map[cur] → setActive
+     * (FALSE); cur++; map[cur] → setActive (TRUE); merge (0x45bf48):
+     * selected(cur); cur = [this+240]; reNew(). The +168/+192
+     * semantics pending the reNew/C1 round. */
+    int count = m_count208;
+    int cur = m_cur240;
+    if (cur >= count - 1)
+        return;
+    bool special = (m_gate168 < count) &&
+                   (m_gate168 < count - m_edge192);
+    m_map[cur]->setActive(false);
+    cur++;
+    m_map[cur]->setActive(true);
+    if (special)
+        m_edge192++;
+    selected(cur);
+    m_cur240 = cur;
+    reNew();
+}
+
+void NK2TabBar::keyPressEvent(QKeyEvent* e)
+{
+    /* vendor @0x4588c4 (28 B): the PURE tail QWidget::keyPressEvent
+     * via [0x646fc0] (runtime-probed: 0x2ba5ea1c = libqte 0x2eca1c =
+     * QWidget::keyPressEvent+0) — a placeholder override. */
+    QWidget::keyPressEvent(e);
+}
+
+void NK2TabBar::focusInEvent(QFocusEvent* e)
+{
+    /* vendor @0x4588e0 (28 B): the PURE tail QWidget::focusInEvent
+     * via [0x646c3c] (runtime-probed: 0x2ba5b32c = libqte 0x2e932c =
+     * QWidget::focusInEvent+0). */
+    QWidget::focusInEvent(e);
 }
