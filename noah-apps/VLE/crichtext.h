@@ -144,7 +144,7 @@ class CTextRichString
 {
 public:
     CTextRichString(CTextFormatCollection* coll)
-    { m_x0 = 0; m_x4 = 0; m_len8 = 0; m_coll = coll; }
+    { m_array0 = 0; m_cap4 = 0; m_len8 = 0; m_coll = coll; }
         /* vendor @0x4efc64 (20 B) — CTextRichString::CTextRichString
          * (CTextFormatCollection*) — FULLY DECODED (round 8bw — CORRECTS
          * 8bn): `sw a1,12(a0)` @0x4efc64 stores the collection at
@@ -154,22 +154,42 @@ public:
          * a1 = [this+4] = the m_dict4 collection. */
     ~CTextRichString() {}
         /* vendor @0x4f7fc0 (28 B) — SKELETON stub. */
-    int m_x0;                       /* +0 — zeroed by the ctor (@0x4efc6c) */
-    int m_x4;                       /* +4 — zeroed by the ctor (@0x4efc68);
-                                     * setLength READS it (`lw v0,4(a0)` +
-                                     * `slt v0,v0,len` @0x4f76b0-6b8 — the
-                                     * current capacity/length? pending) */
+    int m_array0;                   /* +0 — the ELEMENT-ARRAY allocation
+                                     * pointer (zeroed by the ctor
+                                     * @0x4efc6c; setLength's GROW stores
+                                     * it @0x4f78c4/0x4f7928 `sw v0,0(...)`).
+                                     * The alloc = `new(capacity*16 + 4)`:
+                                     * a 4-BYTE CAPACITY HEADER at +0
+                                     * (`sw s3,-4(v1)` @0x4f7734) + the
+                                     * 16-BYTE ELEMENTS at +4 (`sll a0,s3,
+                                     * 0x4` @0x4f7714 — 16 B/element). */
+    int m_cap4;                     /* +4 — the CAPACITY (element count).
+                                     * setLength: `lw v0,4(a0)` + `slt
+                                     * v0,v0,len` @0x4f76b0-6b8 (grow when
+                                     * capacity < length); the grow sets
+                                     * capacity = length*2 (`sll s3,v0,0x1`
+                                     * @0x4f7700 + `sw s3,4(s5)` @0x4f7718).
+                                     * Zeroed by the ctor @0x4efc68. */
     int m_len8;                     /* +8 — the LENGTH (setLength's arg:
-                                     * `sw a1,8(a0)` @0x4f76c4 — PROVEN
-                                     * 8bw; zeroed by the ctor @0x4efc74).
-                                     * The formatter's atEnd/pastEnd read
-                                     * [rt+68] = m_rich60+8 = THIS (the
-                                     * CRichText +68; m_rich60 spans
-                                     * +60..75). */
+                                     * `sw a1,8(a0)` @0x4f76c4 / `sw v1,8
+                                     * (s5)` @0x4f7920 — PROVEN 8bw; zeroed
+                                     * by the ctor @0x4efc74). The formatter's
+                                     * atEnd/pastEnd read [rt+68] =
+                                     * m_rich60+8 = THIS (the CRichText +68;
+                                     * m_rich60 spans +60..75). */
     CTextFormatCollection* m_coll;  /* +12 — the collection (the ctor's
                                      * arg @0x4efc64 `sw a1,12(a0)` —
                                      * CORRECTS 8bn's m_coll@0) */
 };
+/* setLength(int) @0x4f7674 (896 B) — the resize (investigated 8bx,
+ * STUB): if (m_cap4 >= length) { m_len8 = length; return } else GROW —
+ * newCap = length*2; alloc = new(newCap*16 + 4) (the 4-B capacity header
+ * + the 16-B elements); [alloc+0] = newCap; copy the old elements; the
+ * old alloc → operator delete[] (_ZdaPv); m_array0 = alloc; m_cap4 =
+ * newCap; m_len8 = length. The element CONTENTS (16 B each — a format
+ * + a QStringData, per clear's unregisterFormat/deleteSelf walk) decode
+ * pending. clear @0x4f7bb0 (296 B): per element unregisterFormat([e+12])
+ * + QStringData::deleteSelf + delete[] the array, then zero +0/+4/+8. */
 
 class CTextFlow
 {
