@@ -548,7 +548,9 @@ public:
 };
 
 /* ---- VL free functions (round-2 inventory; full rounds pending) ---- */
-QPixmap vleLoadPixmap(const QString&);   /* @? — toolbar icon loader */
+QPixmap vleLoadPixmap(const QString&);
+    /* @0x522240 (1216 B) — INSTRUCTION-LEVEL (8r): direct attempt +
+     * PICS_PATH+name+".png" fallback (the cpp documents). */
 void    showMainWindow(const char*);     /* @0x55c3d0 — IMPLEMENTED (vlfree.cpp) */
 void    execNEPlayer(const char*);       /* @0x4c388c (2508 B — the flash
                                             help player launcher) */

@@ -572,7 +572,41 @@ VLRecentListItem::~VLRecentListItem() { }   /* vendor D1 544 B: ~QListViewItem
                                              + the three QString derefs —
                                              the implicit body is equivalent */
 
-QPixmap vleLoadPixmap(const QString&) { return QPixmap(); }
+/* vleLoadPixmap @0x522240 (1216 B) — INSTRUCTION-LEVEL (round 8r):
+ *   QPixmap pm(name, 0, QPixmap::Auto)   (@0x522294 — the [0x644B5C]
+ *                                         ... the -31620 slot = the
+ *                                          QPixmap(QString, char const*,
+ *                                          ColorMode) ctor; a2 = 0,
+ *                                          a3 = 0 = Auto)
+ *   if (!pm.isNull()) return pm;         (@0x52229c-0x5222b4 — the
+ *                                         [pm+12]/[data+4] isNull
+ *                                         pair — the established
+ *                                         pattern)
+ *   path = PICS_PATH + name + fromLatin1(".png", -1)
+ *                                       (@0x5222bc-0x522334 — the
+ *                                        [0x645E2C] slot = 0x648498 =
+ *                                        &PICS_PATH "/pics/np1000/VLE/"
+ *                                        — runtime-probed len 17;
+ *                                        ".png" @0x5cf500; the vendor
+ *                                        operator=-overwrites the name
+ *                                        buffer @0x522384 — quirk,
+ *                                        ours uses a local)
+ *   pm.load(path, 0, QPixmap::Auto);    (@0x522434 — the -29828 slot
+ *                                         = QPixmap::load(QString,
+ *                                         char const*, ColorMode))
+ *   return pm;
+ * NO ".bmp" leg (contrast nk2LoadPixmap's png→bmp chain — 8r note). */
+extern QString PICS_PATH;   /* vlfile.cpp @0x648498 = "/pics/np1000/VLE/" */
+
+QPixmap vleLoadPixmap(const QString& name)
+{
+    QPixmap pm(name, 0, QPixmap::Auto);
+    if (!pm.isNull())
+        return pm;
+    QString path = PICS_PATH + name + QString::fromLatin1(".png", -1);
+    pm.load(path, 0, QPixmap::Auto);
+    return pm;
+}
 
 /* parseRubric/converRichText — skeleton stubs (round 8k; the vendor
  * maps are in vldeps.h). */
