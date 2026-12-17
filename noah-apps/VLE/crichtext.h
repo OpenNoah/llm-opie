@@ -246,6 +246,13 @@ public:
          *   - IMPLEMENTATION BLOCKED on: the [format+32] gate meaning,
          *     the QDict +28 layout, and the skeleton's opaque
          *     CTextFormatCollection (no QDict internals yet). */
+    CTextCharFormat* registerFormat(const CTextCharFormat& format);
+        /* vendor @0x4fa6f8 (560 B) — DECLARED (round 8ch; insert calls
+         * it FIRST). The BODY stays a STUB (the QDict intern — 8bz;
+         * blocked on the opaque collection + the CTextCharFormat
+         * opacity). The stub returns &format — an APPROXIMATION of the
+         * "already registered" early path ([format+40] == this →
+         * return format); unreachable in the gate. */
     char m_opaque[32];           /* the vendor's 32-B span */
 };
 
@@ -378,6 +385,27 @@ public:
          * `b` @0x4f7f10 to the epilogue) — the src array's texts are
          * NEVER released (a leak; reproduced literally). Returns this
          * (@0x4f7f0c move v0,s4). */
+    void insert(int position, const QString& text,
+                const CTextCharFormat& format);
+        /* vendor @0x4fa928 (436 B, _ZN15CTextRichString6insertEiRK7
+         * QStringRK15CTextCharFormat) — IMPLEMENTED (round 8ch; the
+         * decode in crichtext.cpp):
+         *  1. handle = m_coll->registerFormat(format) (@0x4fa968-78 —
+         *     BEFORE the setLength; a1 = the format arg a3);
+         *  2. if (position >= m_len8) setLength(position+1)
+         *     (@0x4fa988-0x4fa9a4 — the `slt` + the delay-slot
+         *     m_len8+1) else setLength(m_len8+1) (@0x4faa1c-28) + the
+         *     SHIFT loop: elements [position..len-2] move UP to
+         *     [position+1..len-1] (dst = m_array0 + (len-1)*16 down;
+         *     the +0 copy + the TWO-STAGE flags merge — final = (dst &
+         *     0x80000000) | (src & 0x7fffffff) — the +8 format VERBATIM
+         *     (NO refcount++, unlike operator='s copy!) + the +12 text
+         *     via QString::operator=; the loop guard `position < s1`
+         *     pre-checked @0x4faa38 + re-checked @0x4faac4);
+         *  3. element[position]: +12 text = text (operator= @0x4fa9b8-
+         *     7c4 — releases the old); +4 |= 0x3fffffff (@0x4fa9d4-7e4
+         *     — OR ONLY, no mask); +8 = handle (@0x4fa9e8). +0 (m_x0)
+         *     UNTOUCHED. Returns void. */
      int m_array0;                   /* +0 — the ELEMENT-ARRAY allocation
                                      * pointer (zeroed by the ctor
                                      * @0x4efc6c; setLength's GROW stores

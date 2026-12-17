@@ -1115,3 +1115,78 @@ CTextRichString& CTextRichString::operator=(const CTextRichString& src)
      * unreachable dead code (the leak is reproduced literally). */
     return *this;
 }
+
+
+CTextCharFormat* CTextFormatCollection::registerFormat(const CTextCharFormat& format)
+{
+    /* vendor @0x4fa6f8 (560 B) — STUB (round 8ch; the QDict intern —
+     * 8bz; blocked on the opaque collection + the CTextCharFormat
+     * opacity). The stub returns &format — an APPROXIMATION of the
+     * "already registered" early path ([format+40] == this → return
+     * format, 8bz @0x4fa728). insert() calls it (unreachable in the
+     * gate). */
+    return (CTextCharFormat*)&format;
+}
+
+void CTextRichString::insert(int position, const QString& text,
+                             const CTextCharFormat& format)
+{
+    /* vendor @0x4fa928 (436 B) — round 8ch, IMPLEMENTED. The header
+     * comment carries the decode; the load-bearing facts:
+     *
+     * - registerFormat FIRST (@0x4fa968-78 — a0 = m_coll, a1 = the
+     *   format arg a3; the handle → s7) — BEFORE the setLength.
+     * - if (position >= m_len8): setLength(position+1) (@0x4fa988
+     *   `slt` + the delay-slot `addiu a1,a1,1` = m_len8+1 for the
+     *   OTHER path; @0x4fa998-0x4fa9a4 setLength(position+1)).
+     * - else: setLength(m_len8+1) (@0x4faa1c-28 — a1 = the delay-slot
+     *   m_len8+1) + the SHIFT loop (@0x4faa2c-0x4faad4): elements
+     *   [position..len-2] move UP to [position+1..len-1] — dst starts
+     *   at m_array0 + (len-1)*16, src = dst-16; the +0 word copy
+     *   (@0x4faa68-70); the TWO-STAGE flags merge (the first store
+     *   @0x4faa90 DEAD — final = (dst & 0x80000000) | (src &
+     *   0x7fffffff), @0x4faa74-7aa4); the +8 format VERBATIM (NO
+     *   refcount++ — @0x4faaa8-7ab0 — unlike operator='s copy @0x4f7ee4!);
+     *   the +12 text via QString::operator= (@0x4faaac-7ac0 — a1 =
+     *   src+12 = dst-4). The loop guard `position < s1` pre-checked
+     *   @0x4faa38 (skip when position >= len-1) + re-checked after
+     *   s1-- @0x4faac4.
+     * - element[position] setup (@0x4fa9ac-0x4fa9e8 — BOTH paths
+     *   merge here): +12 text = text (operator= @0x4fa9b8-7c4 —
+     *   releases the old); +4 |= 0x3fffffff (@0x4fa9d4-7e4 — OR ONLY,
+     *   no mask — vs setLength's init (|0x3fffffff)&0xbfffffff);
+     *   +8 = handle (@0x4fa9e8). +0 (m_x0) UNTOUCHED. Returns void. */
+    CTextCharFormat* handle = m_coll->registerFormat(format);
+    if (position >= m_len8) {
+        setLength(position + 1);
+    } else {
+        setLength(m_len8 + 1);
+        int s1 = m_len8 - 1;
+        if (position < s1) {
+            char* dst = (char*)m_array0 + (m_len8 - 1)*16;
+            for (;;) {
+                char* src = dst - 16;
+                ((int*)dst)[0] = ((int*)src)[0];       /* +0 copy */
+                int nf = ((int*)dst)[1];
+                int of = ((int*)src)[1];
+                int f1 = (nf & (int)0xc0000000u)
+                       | ((int)(((unsigned)of << 2) >> 2) & 0x3fffffff);
+                ((int*)dst)[1] = f1;                   /* DEAD store #1 */
+                ((int*)dst)[1] = (f1 & (int)0xbfffffffu)
+                               | (of & (int)0x40000000u);  /* FINAL */
+                ((CTextRichStringElement*)dst)->m_format8 =
+                    ((CTextRichStringElement*)src)->m_format8;  /* verbatim */
+                *(QString*)(dst + 12) = *(QString*)(src + 12);  /* operator= */
+                s1--;
+                if (!(position < s1))
+                    break;
+                dst -= 16;
+            }
+        }
+    }
+    CTextRichStringElement* e =
+        (CTextRichStringElement*)((char*)m_array0 + position*16);
+    *(QString*)((char*)e + 12) = text;         /* releases the old text */
+    e->m_ref4 = e->m_ref4 | 0x3fffffff;        /* OR ONLY */
+    e->m_format8 = handle;
+}
