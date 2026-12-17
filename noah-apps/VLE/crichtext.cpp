@@ -3392,33 +3392,85 @@ CTextTableCell::CTextTableCell(CTextTable* table, int row, int col,
       m_row36(row), m_col40(col), m_rowSpan44(1), m_colSpan48(1),
       m_pct52(0), m_w56(32767), m_w60(0), m_flag64(0)
 {
-    /* vendor @0x51548c (3756 B) — STUB (round 8cy; the attribute parse
-     * PENDING — the proven init sequence):
-     *   +0 vptr = _ZTV14CTextTableCell+8 (@0x5154c0-cc/d0);
-     *   +4 align = 0 (the QLayoutItem(0) default — the vendor's
-     *     `sw zero,4(s4)` @0x5154dc; the skeleton's base ctor default);
-     *   +8..+20 = the DEFAULT QRect (0/0/-1/-1 — @0x5154e4-ec the four
-     *     stores via v1 = this+8; the skeleton's m_rect8() member init
-     *     == `QRect() { x1 = y1 = 0; x2 = y2 = -1; }` qrect.h:53);
-     *   +24 = table (a1 @0x5154e0); +36 = row (a2 @0x5154f8);
-     *   +40 = col (a3 @0x5154fc); +52 = 0 (@0x515504); +56 = 32767
-     *     (@0x5154f4 — the "no width" sentinel); +60 = 0 (@0x515500);
-     *   +44 = +48 = 1 (rowSpan/colSpan @0x515580-84 — `li v0,1`);
-     *   +32 = 0 (@0x515960); +64 = 0 (byte @0x515b88);
-     *   +28 = the rich text: new(156) (@0x515508-14) + the CRichText
-     *     9-arg ctor (@0x51555c-64: attr, source2, state, ssItem,
-     *     fmt1, context, **[table+72]** margin, factory, ss) — the
-     *     stub does NOT construct it (m_rich28 = 0; the 9-arg ctor is
-     *     not declared in the skeleton — the cell/parse round).
-     * The attribute scan: 'colspan' → toInt → +48 (@0x515724);
-     * 'rowspan' → toInt → +44 (@0x515910); 'bgcolor' → the QBrush
-     * path → +32 (@0x515b40); 'width' → the %-suffix path (the last
-     * QChar == 37 '%' @0x515fe0-ff) → toInt(left) → +52 (@0x51603c),
-     * or the numeric path (toInt ok) → +56 = +60 = value + the +64 = 1
-     * flag (@0x515da4-da8). The ctor SELF-REGISTERS via CTextTable::
-     * addCell(this) (@0x515df4/0x516ca0). */
-    (void)attr; (void)ssItem; (void)fmt1; (void)context;
-    (void)factory; (void)ss; (void)source2; (void)state;
+    /* vendor @0x51548c (3756 B, 941 inst) — round 8dz, IMPLEMENTED.
+     * **THE SOURCE FOUND**: vendor-src/qt-2.3.10/src/kernel/qrichtext.cpp
+     * :3005-3053 (QTextTableCell's ctor — transcribed verbatim; the
+     * member map: parent→m_table24, richtext→m_rich28, background→
+     * m_brush32, row_→m_row36, col_→m_col40, rowspan_→m_rowSpan44,
+     * colspan_→m_colSpan48, stretch_→m_pct52, maxw→m_w56, minw→
+     * m_w60, hasFixedWidth→m_flag64, geom→m_rect8 (the QRect()
+     * default {0,0,-1,-1} — qrect.h:53 ≡ the machine's +8..+20 stores
+     * + the align=0 at +4 (the QLayoutItem member — qabstractlayout.h:
+     * 91-92/117 — the machine's `sw zero,4(s4)` @0x5154dc ≡ the
+     * skeleton's base-ctor default; **sizeof == 68 == the machine's
+     * new(68) @0x515ff04-08 from parseTable**)). THE MACHINE MATCHES
+     * the source leg for leg:
+     *   - maxw = QWIDGETSIZE_MAX (**32767** — qwidget.h:882 — the
+     *     `li v0,32767` @0x5154d8 + the [s4+56] store @0x5154f4);
+     *     minw = 0; parent/row_/col_/stretch_ (the init list ≡ the
+     *     machine's @0x5154e0-515504);
+     *   - **richtext = new CRichText(attr, source2, state, ssItem,
+     *     fmt1, context, table->m_margin72, &factory, ss)** — the
+     *     new(156) @0x515508-14 + the 9-arg ctor @0x51555c-64 (8dy)
+     *     — **the margin arg = [table+72] = cellpadding** @0x51553c
+     *     (the source's parent->cellpadding — the QTextTable member
+     *     map @qrichtext.cpp:96-118: layout/cells/painter/cachewidth/
+     *     fixwidth/**cellpadding@+72** / cellspacing/border/outerborder/
+     *     stretch/innerborder/place ≡ the skeleton's m_grid24/m_cells28/
+     *     m_painter60/m_x64/m_x68/**m_margin72** / m_cellspacing76/
+     *     m_border80/m_x84/m_x88/m_x92/m_placement96);
+     *   - rowspan_/colspan_ = 1 (the init list ≡ the machine's
+     *     @0x515580-84) + the **colspan/rowspan attr overwrites**
+     *     (the contains gates + the operator[] descents + the toInt
+     *     — 'colspan' str@5d08a8 @0x515588-0x51570c, 'rowspan'
+     *     str@5d08b0 @0x515774-0x5158f8);
+     *   - background = 0 (the init list ≡ @0x515960) + the **bgcolor
+     *     leg**: contains → QColor(attr["bgcolor"]) (the QString ctor
+     *     @0x515aec) → new QBrush(QColor, SolidPattern default)
+     *     (@0x515b04/0x515b24 — qbrush.h:53);
+     *   - hasFixedWidth = FALSE (the init list ≡ @0x515b88 — the BYTE
+     *     store sb ≡ the char member) + the **width leg**: contains →
+     *     s = attr["width"] (the copy ctor @0x515d1c) → w =
+     *     s.toInt(&b) (@0x515d78 — the bool temp @sp+48) → b: **maxw
+     *     = minw = w + hasFixedWidth = TRUE** (@0x515da0-515dac —
+     *     [s4+60]/[s4+64]=1/[s4+56]); !b: **s = s.stripWhiteSpace()**
+     *     (@0x515f44) → **s.length() > 1 && s[len-1] == '%'** (the
+     *     sltiu <2 @0x515fc4) → **stretch_ = s.left(len-1).toInt()**
+     *     (@0x51600c leftEj + the toInt);
+     *   - **parent->addCell(this)** @0x515df4-0x515e00 (the 8cy
+     *     implementation — QGList::append + QGridLayout::addMultiCell
+     *     (..., align=0) — the machine's direct stub call @0x4f0188).
+     * The mangled name matches the vendor (_ZN14CTextTableCellC1E
+     * P10CTextTableiiRK4QMapI7QStringS3_EPK15QStyleSheetItemRK15
+     * CTextCharFormatRKS3_RK18QMimeSourceFactoryPK11QStyleSheetSE_Ri —
+     * verified in the 8dx parseTable call site). */
+    m_rich28 = new CRichText( attr, source2, state, ssItem,
+                              fmt1, context, table->m_margin72, &factory, ss );
+    if ( attr.contains("colspan") )
+        m_colSpan48 = attr["colspan"].toInt();
+    if ( attr.contains("rowspan") )
+        m_rowSpan44 = attr["rowspan"].toInt();
+
+    if ( attr.contains("bgcolor") ) {
+        m_brush32 = new QBrush(QColor( attr["bgcolor"] ));
+    }
+
+    if ( attr.contains("width") ) {
+        bool b;
+        QString s( attr["width"] );
+        int w = s.toInt( &b );
+        if ( b ) {
+            m_w56 = w;
+            m_w60 = m_w56;
+            m_flag64 = 1;
+        } else {
+            s = s.stripWhiteSpace();
+            if ( s.length() > 1 && s[ (int)s.length()-1 ] == '%' )
+                m_pct52 = s.left( s.length()-1).toInt();
+        }
+    }
+
+    table->addCell( this );
 }
 
 CTextTableCell::~CTextTableCell()
