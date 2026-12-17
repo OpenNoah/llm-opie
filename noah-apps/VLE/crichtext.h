@@ -61,6 +61,7 @@
 #include <qmap.h>
 #include <qdict.h>
 #include <qfont.h>
+#include <qfontmetrics.h>  /* QFontMetrics — labelMargin (round 8cl) */
 #include <qcolor.h>
 #include <qstylesheet.h>   /* QStyleSheetItem — PUBLIC (include/qstylesheet.h:54) */
 #include <qmime.h>
@@ -602,6 +603,17 @@ public:
          * 10 levels @0x51857c-0x518754 + TAIL-self-recurses
          * alignment(parent) @0x51876c for deeper chains); else -1
          * (@0x51852c/0x518584). */
+
+    int labelMargin() const;
+        /* vendor @0x4f7ff8 (508 B, const) — IMPLEMENTED (round 8cl;
+         * the decode in crichtext.cpp): the LIST-LABEL margin — 0
+         * unless m_item76->displayMode() == DisplayListItem(2)
+         * (qstylesheet.h:68-73); else the width of the placeholder
+         * label "123. " (str@5d070c) in the paragraph FORMAT's font
+         * (QFontMetrics::width — qfontmetrics.h:71). The font read is
+         * the RAW this+16 (= the fmt member @+8's font @+8 — 8cf; the
+         * skeleton's m_opaque8[52] is opaque/unconstructed — the raw
+         * read mirrors the vendor's memory model). */
 
     /* ---- the document-order navigation (round 8ca — control flow
      * DECODED; the +84/+88/+92 tree-link semantics RESOLVED round 8ci:

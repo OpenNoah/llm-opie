@@ -891,6 +891,42 @@ int CTextParagraph::alignment() const
     return -1;
 }
 
+int CTextParagraph::labelMargin() const
+{
+    /* vendor @0x4f7ff8 (508 B, const) — round 8cl, IMPLEMENTED. The
+     * LIST-LABEL margin:
+     *
+     * - if (m_item76->displayMode() != DisplayListItem) return 0
+     *   (@0x4f801c-0x4f8044 — the QStyleSheetItem::displayMode() call
+     *   + `li v1,2` + `beq v0,v1,4f8060`; the DisplayMode enum
+     *   qstylesheet.h:68-73: DisplayBlock=0, DisplayInline=1,
+     *   DisplayListItem=2, DisplayNone=3 — the label margin applies
+     *   ONLY to list items).
+     * - else: the placeholder label **"123. "** (str@5d070c — the list
+     *   numbering example) measured in the paragraph FORMAT's font:
+     *   - tmp = QFont(fmt.font) (@0x4f8060-68 — the a1 = this+16 =
+     *     the fmt member @+8's font @+8 — 8cf; the stack tmp @sp+28);
+     *   - fm = QFontMetrics(tmp) (@0x4f8078-84 — the stack @sp+32);
+     *   - ~tmp font (@0x4f8090-98 — QFontMetrics copied it);
+     *   - return fm.width(QString::fromLatin1("123. ", -1))
+     *     (@0x4f80a4-0xd0 — qfontmetrics.h:71 `int width(const
+     *     QString&, int len = -1) const`);
+     * - the QString temp release (@0x4f80e0-0x4f811c — the inlined
+     *   ~QString idiom) + ~QFontMetrics (@0x4f8124-0x4f8130); return
+     *   the width (@0x4f8134 move v0,s0). The exception landing pad
+     *   @0x4f815c+ = the EH cleanup machinery (not modeled).
+     *
+     * The skeleton's fmt member (m_opaque8[52]) is OPAQUE/unconstructed
+     * (the ctor stub ignores the fmt arg) — the font read is the RAW
+     * this+16, mirroring the vendor's memory model (the vendor
+     * copy-constructs the CTextCharFormat at +8 in the real ctor). */
+    if (m_item76->displayMode() != QStyleSheetItem::DisplayListItem)
+        return 0;
+    const QFont& f = *(const QFont*)((char*)this + 16);
+    QFontMetrics fm(f);
+    return fm.width(QString::fromLatin1("123. ", -1));
+}
+
 void CTextFlow::initialize(int width)
 {
     /* vendor @0x4efff8 (84 B): [this+0] = width, [this+4] = 0,
