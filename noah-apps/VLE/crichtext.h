@@ -288,12 +288,24 @@ typedef char crOffFlagsChk[(offsetof(CTextCharFormat, m_flags48) == 48) ? 1 : -1
  * flags@+48 (|= 1). ≥ 52 B — fills the CTextParagraph m_opaque8
  * [+8..+59] fmt member (the 8bn "16 B" note off).
  * unregisterFormat @0x4f182c (320 B) — investigated (round 8cf; the
- * decode in the declaration comment below). The skeleton keeps
- * the opaque 32 B (== the vendor's new(32) == QGDict's 28 + padding). */
-class CTextFormatCollection
+ * decode in the declaration comment below). Round 8ct: the skeleton's
+ * CTextFormatCollection is now a REAL QDict<CTextCharFormat> base (the
+ * m_opaque[32] span replaced by the QGDict fields + the QDict vtable;
+ * the vendor's new(32) == QGDict's 28 + padding). */
+class CTextFormatCollection : public QDict<CTextCharFormat>
 {
 public:
-    CTextFormatCollection() {}   /* vendor @0x4f196c (96 B) — stub */
+    CTextFormatCollection() : QDict<CTextCharFormat>(199, TRUE) {}
+        /* vendor @0x4f196c (96 B) — the QDict base ctor: the vendor runs
+         * QGDict(199, StringKey, TRUE, FALSE) (@0x4f1988 — 199 buckets,
+         * STRING keys, case-sensitive, no copy; 8bp/8cr). QDict's ctor
+         * `QDict(size=17, caseSensitive=TRUE) : QGDict(size, StringKey,
+         * caseSensitive, FALSE)` (qdict.h:49-50) → QDict<CTextCharFormat>
+         * (199, TRUE) = the SAME QGDict(199, StringKey, TRUE, FALSE).
+         * Round 8ct: the collection is now a REAL QDict<CTextCharFormat>
+         * base (the m_opaque[32] span is replaced by the QGDict fields +
+         * the QDict vtable). The CRichText ctor's `new CTextFormatCollection`
+         * now runs the real QGDict init. */
     void unregisterFormat(const CTextCharFormat& format);
         /* vendor @0x4f182c (320 B) — DECLARED (round 8cc; CTextRichString::
          * clear @0x4f7bb0 calls it per active element — the vendor passes
@@ -334,7 +346,9 @@ public:
          * opacity). The stub returns &format — an APPROXIMATION of the
          * "already registered" early path ([format+40] == this →
          * return format); unreachable in the gate. */
-    char m_opaque[32];           /* the vendor's 32-B span */
+    /* the m_opaque[32] span is REPLACED by the QDict<CTextCharFormat>
+     * base (round 8ct) — the QGDict fields + the QDict vtable. The
+     * vendor's new(32) == QGDict's 28 + padding. */
 };
 
 /* The custom item — skeleton (full class = cluster round). The TYPE is
