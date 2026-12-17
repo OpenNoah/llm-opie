@@ -52,14 +52,12 @@ void auto_make_dotxy()
     /* STUB — @0x5C5998 (348 B) — the free-functions round. */
 }
 
-/* make_fact_two_obj_pici — @0x590AF4 (360 B) — the vendor's free function
- * (VOID(void) — the mangling _Z21make_fact_two_obj_pici carries NO param
- * suffix — changePictureOrSymbol's a0 = i setup is DEAD (the vendor's
- * dead-setup pattern again)). The free-functions round will fill it. */
-void make_fact_two_obj_pici()
-{
-    /* STUB — @0x590AF4 (360 B) — the free-functions round. */
-}
+/* make_fact_two_obj_pic — the 8fr CORRECTION: the mangled name
+ * _Z21make_fact_two_obj_pici = the 21-char name "make_fact_two_obj_pic"
+ * + the int PARAM "i" (the 8fe c++filt rule — the old "VOID(void) /
+ * dead-setup" reading was the same misparse). The REAL implementation
+ * lives in the post-globals block (it reads fact_two_obj/
+ * bmp_fact_two_obj/show_sign). */
 
 /* makeFactImageTurn_90 — @0x5905B8 (632 B) — the vendor's free function
  * (turnObject's image rotation — the 90° step; _Z20makeFactImageTurn_90i).
@@ -217,6 +215,97 @@ void initPuTongFuTeBiaoJieXianZhu(int i)
         e[17] = -3;   e[18] = 25;             /* +68/+72 */
         e[20] = -18;  e[21] = 25;             /* +80/+84 */
     }
+}
+
+/* loadFactImage — @0x58DC40 (2044 B) — the vendor's free function (the
+ * fact_two_obj image loader — make_fact_two_obj_pic calls it per claim;
+ * _Z13loadFactImagei). STUBBED (8fr — the image-loading/resource round
+ * will fill it); the stub name-matches. */
+void loadFactImage(int)
+{
+    /* STUB — @0x58DC40 (2044 B) — the resource round. */
+}
+
+/* makeFactImageSymbol — @0x58E43C (6880 B) — the vendor's free function
+ * (the SYMBOL image maker — make_fact_two_obj_pic's show_sign path;
+ * _Z19makeFactImageSymboli). STUBBED (8fr — the image round); the stub
+ * name-matches. */
+void makeFactImageSymbol(int)
+{
+    /* STUB — @0x58E43C (6880 B) — the image round. */
+}
+
+/* makeFactImageTurn2 — @0x590830 (508 B) — the vendor's free function
+ * (makeFactImageTurn's non-22/24-type tail target; _Z18makeFactImageTurn2ib
+ * = the 18-char name + (int, bool) — the machine's a2/a3 at the tail jr
+ * are the CALLER's leftovers; the callee reads a0/a1 only). STUBBED
+ * (8fr — the image round); the stub name-matches. */
+void makeFactImageTurn2(int, bool)
+{
+    /* STUB — @0x590830 (508 B) — the image round. */
+}
+
+/* makeFactImageTurn — @0x590A2C (200 B — DECODED REAL 8fr — the image
+ * turn dispatcher). THE MACHINE: e = &fact_two_obj[i] (the 312-stride);
+ * type = e[1] (+4); state = e[2] (+8 — THE ROTATION STATE, the
+ * turnObject 1→3→5→7 cycle field); type == 22 || type == 24 → if
+ * (state == 3): makeFactImageTurn_90(i) + makeFactImageTurn_180(i) +
+ * makeFactImageTurn_90(i) (THE TRIPLE — the turnObject PATH A default's
+ * shape); else return. Other types → the TAIL CALL
+ * makeFactImageTurn2(i, false) (the machine's jr t9 with a0 = i, a1 = 0
+ * — the (int, bool) params; a2/a3 = the caller's leftovers). */
+void makeFactImageTurn(int i)
+{
+    int* e = (int*)((char*)fact_two_obj + i * 312);
+    int type = e[1];                   /* +4 */
+    if (type == 22 || type == 24) {
+        if (e[2] == 3) {               /* +8 — the state == 3 check */
+            makeFactImageTurn_90(i);   /* the STUB free functions */
+            makeFactImageTurn_180(i);
+            makeFactImageTurn_90(i);
+        }
+        return;
+    }
+    makeFactImageTurn2(i, 0);          /* the vendor's tail call */
+}
+
+/* make_fact_two_obj_pic — @0x590AF4 (360 B — DECODED REAL 8fr — THE
+ * MANGLED-NAME CORRECTION: _Z21make_fact_two_obj_pici = the 21-char
+ * name "make_fact_two_obj_pic" + the int param "i" (the 8fe rule — the
+ * old VOID(void)/"dead-setup" reading was the misparse; the create*-
+ * family's delay-slot `move a0,s4` and changePictureOrSymbol's
+ * `move a0,s0` are LIVE). THE MACHINE: if (!bmp_fact_two_obj[i]) →
+ * bmp_fact_two_obj[i] = new QImage (the new(4) + QImage() + store,
+ * @0x590BF4-590C28 — the store is the b's delay slot); loadFactImage(i)
+ * [STUB]; type = fact_two_obj[i]+4; **if (type < 83)** → the gp-relative
+ * JUMP TABLE at de+12004 @0x5D2EF4 (83 entries, read programmatically):
+ * the 11 types {2, 9, 10, 17, 18, 19, 20, 21, 57, 58, 78} → 0x590BA0:
+ * if (show_sign == 1) → makeFactImageSymbol(i) [STUB] (the [gp-21516]
+ * = slot 0x6472D4 → 0x7656E4 = show_sign ✓); the other 68 types →
+ * 0x590BD0: the tail makeFactImageTurn(i) [the 8fr REAL]; **types
+ * 79/80/81/82 →
+ * 0x5932D8/0x592848/0x59E5D0 — ALL INSIDE dingyibl** (its default path
+ * @+0xAEC, its case-0 block @+0x5C, and an internal block @+0xBDE4 —
+ * the vendor's table REUSES dingyibl's dispatch blocks for these types;
+ * NOT reproduced — dingyibl is stubbed and NO current create* writes
+ * types 79-82; gate-inert); type >= 83 → straight to the tail
+ * makeFactImageTurn(i). */
+void make_fact_two_obj_pic(int i)
+{
+    if (!bmp_fact_two_obj[i])
+        bmp_fact_two_obj[i] = (int)new QImage;
+    loadFactImage(i);                          /* the STUB */
+    int type = ((int*)((char*)fact_two_obj + i * 312))[1];   /* +4 */
+    if (type >= 79 && type <= 82)
+        return;   /* the vendor tail-calls into dingyibl's blocks — documented */
+    if (type < 83 &&
+        (type == 2  || type == 9  || type == 10 || type == 17 ||
+         type == 18 || type == 19 || type == 20 || type == 21 ||
+         type == 57 || type == 58 || type == 78)) {
+        if (show_sign == 1)
+            makeFactImageSymbol(i);            /* the STUB */
+    }
+    makeFactImageTurn(i);                      /* the 8fr REAL */
 }
 
 /* make_fun_graph_bitmap — @0x58C01C (8 B) — the vendor's free function
@@ -987,7 +1076,9 @@ int VLECanvasView::createDianZhuShi()
                 *(float*)&e[67] = 1.875f;   /* +268 */
                 e[4] = 0;                   /* +16 */
                 just_obj_no = i;
-                make_fact_two_obj_pici();   /* the machine's a0 = i is DEAD */
+                make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
+                                            the mangled _Z21make_fact_two_obj_pici
+                                            = the 21-char name + the int param */
                 dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
                 creat_key = 0;
                 return 1;
@@ -1441,7 +1532,9 @@ int VLECanvasView::createBianZhuXiang()
                 *(float*)&e[59] = 2.890625f;/* +236 (bit-clean) */
                 e[4] = 0;                   /* +16 */
                 just_obj_no = i;
-                make_fact_two_obj_pici();   /* the machine's a0 = i is DEAD */
+                make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
+                                            the mangled _Z21make_fact_two_obj_pici
+                                            = the 21-char name + the int param */
                 dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
                 creat_key = 0;
                 return 1;
@@ -1535,7 +1628,9 @@ int VLECanvasView::createGanDianChiZhu()
                 e[4] = 0;                   /* +16 */
                 e[67] = 0;                  /* +268 — the extra zero field */
                 just_obj_no = i;
-                make_fact_two_obj_pici();   /* the machine's a0 = i is DEAD */
+                make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
+                                            the mangled _Z21make_fact_two_obj_pici
+                                            = the 21-char name + the int param */
                 dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
                 creat_key = 0;
                 return 1;
@@ -1627,7 +1722,9 @@ int VLECanvasView::createXuDianChiZhu()
                 e[4] = 0;                   /* +16 */
                 e[67] = 0;                  /* +268 — the extra zero field */
                 just_obj_no = i;
-                make_fact_two_obj_pici();   /* the machine's a0 = i is DEAD */
+                make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
+                                            the mangled _Z21make_fact_two_obj_pici
+                                            = the 21-char name + the int param */
                 dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
                 creat_key = 0;
                 return 1;
@@ -1712,7 +1809,9 @@ int VLECanvasView::createDianChi9V()
                 *(float*)&e[61] = 2.53125f; /* +244 */
                 e[4] = 0;                   /* +16 */
                 just_obj_no = i;
-                make_fact_two_obj_pici();   /* the machine's a0 = i is DEAD */
+                make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
+                                            the mangled _Z21make_fact_two_obj_pici
+                                            = the 21-char name + the int param */
                 dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
                 creat_key = 0;
                 return 1;
@@ -2145,7 +2244,9 @@ int VLECanvasView::createXinHaoDeng()
                 *(float*)&e[67] = 1.875f;   /* +268 */
                 e[4] = 0;                   /* +16 */
                 just_obj_no = i;
-                make_fact_two_obj_pici();   /* the machine's a0 = i is DEAD */
+                make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
+                                            the mangled _Z21make_fact_two_obj_pici
+                                            = the 21-char name + the int param */
                 dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
                 creat_key = 0;
                 return 1;
@@ -2224,7 +2325,9 @@ int VLECanvasView::createDianLing()
                 *(float*)&e[59] = 2.8125f;  /* +236 */
                 e[4] = 0;                   /* +16 */
                 just_obj_no = i;
-                make_fact_two_obj_pici();   /* the machine's a0 = i is DEAD */
+                make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
+                                            the mangled _Z21make_fact_two_obj_pici
+                                            = the 21-char name + the int param */
                 dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
                 creat_key = 0;
                 return 1;
@@ -2853,8 +2956,9 @@ void VLECanvasView::changePictureOrSymbol()
      * loop } — both paths run the SAME loop: for (i = 0; i < 200; ) {
      * f8 = fact_two_obj[i].field8 (s1 = fact_two_obj+8, +312/iter — the
      * stride-312 entries); i++; if (f8 == 0) → break (the delay-slot s1
-     * advance is dead on this path); make_fact_two_obj_pici(a0 = i — DEAD:
-     * pici is VOID(void)); if (i == 200) → break; } redraw(this) (tail
+     * advance is dead on this path); make_fact_two_obj_pic(i) (the 8fr
+     * CORRECTION: a0 = i is LIVE — _Z21make_fact_two_obj_pici = the
+     * 21-char name + the int param); if (i == 200) → break; } redraw(this) (tail
      * @0x526884). The skeleton's loop (the machine's rotated form
      * normalized): */
     if (show_sign)
@@ -2864,7 +2968,10 @@ void VLECanvasView::changePictureOrSymbol()
     for (int i = 0; i < 200; i++) {
         if (((int*)fact_two_obj)[i * 78 + 2] == 0)   /* field8 @+8 = int 2 (stride 312 = 78 ints) */
             break;
-        make_fact_two_obj_pici();
+        make_fact_two_obj_pic(i);   /* 8fr CORRECTION: a0 = i is LIVE — the
+                                     * mangled _Z21...pici = the 21-char name
+                                     * + the int param (the old "DEAD" reading
+                                     * was the misparse) */
     }
     redraw();   /* the tail @0x526884 */
 }
@@ -3278,11 +3385,12 @@ int VLECanvasView::createErJiGuan()
                 just_obj_no = i;
                 creat_key = 0;
                 e[4] = 0;                   /* +16 */
-                make_fact_two_obj_pici();   /* the machine's a0 = i setup is
-                                               DEAD — pici = VOID(void) (the
-                                               mangling _Z21make_fact_two_obj_
-                                               pici — no suffix) — the
-                                               dead-setup pattern */
+                make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
+                                            the mangled _Z21make_fact_two_obj_pici
+                                            = the 21-char name "make_fact_two_obj_pic"
+                                            + the int param "i" (the 8fe c++filt
+                                            rule); the old "VOID(void)/dead-setup"
+                                            reading was the misparse */
                 return 1;
             }
             break;   /* the free slot at i >= 198 → the warning */
