@@ -345,12 +345,18 @@ public:
          *     the QDict +28 layout, and the skeleton's opaque
          *     CTextFormatCollection (no QDict internals yet). */
     CTextCharFormat* registerFormat(const CTextCharFormat& format);
-        /* vendor @0x4fa6f8 (560 B) — DECLARED (round 8ch; insert calls
-         * it FIRST). The BODY stays a STUB (the QDict intern — 8bz;
-         * blocked on the opaque collection + the CTextCharFormat
-         * opacity). The stub returns &format — an APPROXIMATION of the
-         * "already registered" early path ([format+40] == this →
-         * return format); unreachable in the gate. */
+        /* vendor @0x4fa6f8 (560 B) — IMPLEMENTED (round 8cv; the 8cu/
+         * 38bt decode; the body in crichtext.cpp). The format INTERN —
+         * the 5 paths: (1) backptr==this → m_current28=format,
+         * format.m_ref4++, return format; (2) m_current28 key-match →
+         * m_current28->m_ref4++, return m_current28; (3) the
+         * [[format+32]+12] gate (= m_str32.length()) NON-EMPTY →
+         * new(52) copy, m_current28=new, return new (NOT dict-managed);
+         * (4) +32 EMPTY, find(key) HIT → m_current28=entry,
+         * entry->m_ref4++, return entry; (5) +32 EMPTY, MISS →
+         * new(52) copy, new->m_backptr40=this, insert(key,new),
+         * m_current28=new, return new. The gate is the SAME as
+         * unregisterFormat's (8cf) — the [format+32] MEANING pending. */
     /* the m_opaque[32] span is REPLACED by the QDict<CTextCharFormat>
      * base (round 8ct) — the QGDict fields (28 B: vptr + del_item +
      * vec/vlen/numItems/bitfields/iterators — qgdict.h:148-155) + the

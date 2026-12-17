@@ -1383,13 +1383,68 @@ CTextRichString& CTextRichString::operator=(const CTextRichString& src)
 
 CTextCharFormat* CTextFormatCollection::registerFormat(const CTextCharFormat& format)
 {
-    /* vendor @0x4fa6f8 (560 B) — STUB (round 8ch; the QDict intern —
-     * 8bz; blocked on the opaque collection + the CTextCharFormat
-     * opacity). The stub returns &format — an APPROXIMATION of the
-     * "already registered" early path ([format+40] == this → return
-     * format, 8bz @0x4fa728). insert() calls it (unreachable in the
-     * gate). */
-    return (CTextCharFormat*)&format;
+    /* vendor @0x4fa6f8 (560 B, 126 inst) — round 8cv, IMPLEMENTED
+     * (the 8cu/38bt decode). The format INTERN — the 5 paths:
+     *
+     *  1. **backptr early** (@0x4fa720-28 → @0x4fa854): if
+     *     (format.m_backptr40 == this) — the format is ALREADY
+     *     registered in this collection → m_current28 = format;
+     *     format.m_ref4++ (the vendor increments THROUGH the const&
+     *     — the const_cast reproduces it); return format.
+     *  2. **cache key match** (@0x4fa730-54 → @0x4fa81c): if
+     *     (m_current28 != 0 AND m_current28->m_key20 == format.m_key20,
+     *     operator== @0x4fa740) → m_current28->m_ref4++; return
+     *     m_current28 (the cache fast-path).
+     *  3. **+32 NON-EMPTY** (@0x4fa75c-76: the gate [[format+32]+12] =
+     *     m_str32.length() != 0 — QString::length() = d->len,
+     *     qstring.h:671) → @0x4fa770: new(52) CTextCharFormat(format)
+     *     (the copy ctor); m_current28 = new; return new. **NOT
+     *     dict-managed** (no look_string/insert; the copy's backptr
+     *     stays 0).
+     *  4. **+32 EMPTY, dict HIT** (@0x4fa7c8: find(format.m_key20) =
+     *     look_string mode 0) → if found: m_current28 = entry;
+     *     entry->m_ref4++; return entry.
+     *  5. **+32 EMPTY, dict MISS** (@0x4fa888) → new(52)
+     *     CTextCharFormat(format); **new->m_backptr40 = this**
+     *     (@0x4fa8c0); insert(new->m_key20, new) (look_string mode 1
+     *     @0x4fa8bc-cc); m_current28 = new; return new.
+     *
+     * The [[format+32]+12] GATE (path 3 vs 4/5) is the SAME as
+     * unregisterFormat's (@0x4f1850) — +32 non-empty → NOT
+     * dict-managed (cached in m_current28, copy-on-register,
+     * direct-D0-on-unregister); +32 empty → dict-managed. The gate's
+     * MEANING (what makes +32 non-empty) is still pending.
+     *
+     * The QDict find/insert (qdict.h:59-68): find(k) → look_string
+     * (k,0,0) mode 0; insert(k,d) → look_string(k,d,1) mode 1.
+     * insert() calls this (the element+8 handle = the return). */
+    if (format.m_backptr40 == this) {                  /* path 1 */
+        CTextCharFormat* f = const_cast<CTextCharFormat*>(&format);
+        m_current28 = f;                               /* @0x4fa858 */
+        f->m_ref4++;                                   /* @0x4fa854-860 */
+        return f;                                      /* @0x4fa864 */
+    }
+    if (m_current28 != 0 && m_current28->m_key20 == format.m_key20) {
+        m_current28->m_ref4++;                         /* path 2 @0x4fa81c */
+        return m_current28;
+    }
+    if (format.m_str32.length() != 0) {                /* path 3 — the gate */
+        CTextCharFormat* newF = new CTextCharFormat(format);  /* @0x4fa774 */
+        m_current28 = newF;                            /* @0x4fa7a4 */
+        return newF;                                   /* @0x4fa7a8 */
+    }
+    CTextCharFormat* entry = find(format.m_key20);     /* path 4 @0x4fa7c8 */
+    if (entry != 0) {
+        m_current28 = entry;                           /* @0x4fa7ec */
+        entry->m_ref4++;                               /* @0x4fa7e8-7f4 */
+        return entry;                                  /* @0x4fa7f8 */
+    }
+    /* path 5 — dict miss → insert (@0x4fa888) */
+    CTextCharFormat* newF = new CTextCharFormat(format);
+    newF->m_backptr40 = this;                          /* @0x4fa8c0 */
+    insert(newF->m_key20, newF);                       /* @0x4fa8bc-cc mode 1 */
+    m_current28 = newF;                                /* @0x4fa8e0 */
+    return newF;                                       /* @0x4fa7a8 */
 }
 
 void CTextRichString::insert(int position, const QString& text,
