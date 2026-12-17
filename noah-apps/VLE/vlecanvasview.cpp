@@ -822,7 +822,85 @@ int VLECanvasView::createDengPao()
      *   semantics). */
     return 0;   /* STUB — the dialog-gated machine above (8ff decoded) */
 }
-int VLECanvasView::createDanDanKaiGuan() { return 0; /* @0x52eaa4 — STUB */ }
+#define GBK_DANDANKAIGUAN \
+    "\xb5\xa5\xb5\xb6\xb5\xa5\xd6\xc0\xbf\xaa\xb9\xd8" /* 单刀单掷开关 @0x5D10E4 — the SPST switch name */
+
+#define GBK_DANDANKAIGUAN_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb5\xa5\xb5\xb6\xb5\xa5\xd6\xc0\xbf\xaa\xb9\xd8" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的单刀单掷开关已经用完了。 @0x5D10C0 (已经用完了) */
+
+int VLECanvasView::createDanDanKaiGuan()
+{
+    /* @0x52eaa4 (1196 B — DECODED REAL 8fi — THE SIMPLEST create*: no
+     * dialog, no dingyibl, no pici, and NO NAME LOOP). THE MACHINE:
+     * - THE CLAIM (i < 198): [4]=7 (the type — E_KEY_7); [20]/[24] =
+     *   raw584/588 (directly via this — s1 = a0, no sp-save).
+     * - **NO NAME-UNIQUENESS LOOP**: name = tr(单刀单掷开关 @0x5D10E4)
+     *   ALONE — NO number(s1) concatenation, NO judge_name poll (the
+     *   only create* without them — the switch's name is fixed). The
+     *   operator= @+0 stores the bare tr().
+     * - THE ATTRIBUTE BLOCK ([40]=-18, [44]=8, [48]=-18, [52]=8,
+     *   [104]=16, [108]=8, [112]=16, [116]=8, [224]=14, [228]=23, the
+     *   {23,14} mid-block-swap block [168..220] — the DianLing SHAPE:
+     *   23,14,23,14,14,23,14,23,23,14,23,14,14,23).
+     * - THE TAIL: +28=jd+1, +32=jd+2, jie_dot_no=jd+3, +36=jd+3;
+     *   [8]=1; [16]=1 (NOT 0); +232/+236 = the words of double 1e-80
+     *   @0x5D0F68 (0x174d6123 / 0x2f52f8ac — DIRTY, union casts — the
+     *   WenDuJi/ShuiWeiJi pair; NO other float fields); creat_key = 0;
+     *   just_obj_no=i; bmp_fact_two_obj[i] = new QImage — PLAIN (no
+     *   copy leg — the DianLiuJi shape); return 1. NO dingyibl, NO
+     *   pici, NO +240..+276, NO +580.
+     * - THE FAIL PATH: caption "", text 单刀单掷开关 message @0x5D10C0,
+     *   warning(...) — the NULL-global [gp-29988] quirk, return 0. */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 198) {
+                e[1] = 7;                   /* +4 — the type (E_KEY_7) */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                /* NO NAME LOOP — the bare tr() (the only create* without
+                 * the number(s1) + judge_name poll) */
+                QString name = tr(GBK_DANDANKAIGUAN);
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                   /* +8 — the scan flag */
+                e[9] = jd + 3;              /* +36 */
+                /* THE TYPE-CONFUSED DOUBLE WORDS (§38fk): */
+                union { int i; float f; } fb;
+                fb.i = (int)0x174d6123;     /* the low word of double 1e-80 */
+                *(float*)&e[58] = fb.f;     /* +232 */
+                fb.i = (int)0x2f52f8ac;     /* the high word of double 1e-80 */
+                *(float*)&e[59] = fb.f;     /* +236 */
+                e[4] = 1;                   /* +16 — NOT 0 */
+                e[10] = -18; e[12] = -18;   /* +40/48 */
+                e[11] = 8;   e[13] = 8;     /* +44/52 */
+                e[26] = 16;  e[27] = 8;     /* +104/108 */
+                e[28] = 16;  e[29] = 8;     /* +112/116 */
+                e[56] = 14;  e[57] = 23;    /* +224/228 */
+                e[42] = 23; e[43] = 14; e[44] = 23; e[45] = 14;
+                e[46] = 14; e[47] = 23; e[48] = 14; e[49] = 23;
+                e[50] = 23; e[51] = 14; e[52] = 23; e[53] = 14;
+                e[54] = 14; e[55] = 23;     /* +168..220 — the {23,14} swap block */
+                just_obj_no = i;
+                creat_key = 0;
+                bmp_fact_two_obj[i] = (int)new QImage;  /* PLAIN — no copy leg */
+                /* NO dingyibl, NO pici — the vendor calls NEITHER */
+                return 1;
+            }
+            break;   /* the free slot at i >= 198 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_DANDANKAIGUAN_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — the standard 0 */
+}
 #define GBK_BAOXIANSHI \
     "\xb1\xa3\xcf\xd5\xcb\xbf" /* 保险丝 @0x5CE9B8 — the fuse name */
 
