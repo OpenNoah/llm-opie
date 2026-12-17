@@ -3461,6 +3461,46 @@ int CTextParagraph::topMargin() const
     return s1;
 }
 
+/* ---- round 8dW: the OUT-OF-LINE ctor/dtor/flow moves (the symbol
+ * matches: the vendor exports _ZN15CTextRichStringC1EP21CTextFormat
+ * Collection + D1, _ZN9CTextFlowC1Ev + D1, _ZNK14CTextParagraph4flow
+ * Ev + _ZN14CTextParagraphD1Ev as T — the skeleton's inline forms
+ * emitted none (or weak) — the source structure: qrichtext.cpp
+ * :1720/1728 (rich-string), :2730 (flow), qrichtext_p.h:323 (flow()
+ * decl). **~CTextParagraph: THE CHILD LOOP** (the machine's D1 leg 1
+ * — the recursive tree teardown — the 8bt "no children" note obsolete
+ * (parse implemented — the children heap @994+ — the DisplayNone
+ * deletes @1157 happen BEFORE the linking → no double-free —
+ * verified). The ~CRichText flow/+132 legs: PENDING (the ownership
+ * ambiguity — @627 borrow vs @866 new). ---- */
+
+CTextRichString::CTextRichString(CTextFormatCollection* coll)
+{ m_array0 = 0; m_cap4 = 0; m_len8 = 0; m_coll = coll; }
+
+CTextRichString::~CTextRichString() { clear(); }
+
+CTextFlow::CTextFlow() { m_width0 = 0; m_x4 = 0; m_x8 = 0; m_x12 = 0; }
+
+CTextFlow::~CTextFlow() {}
+
+CTextFlow* CTextParagraph::flow() const { return m_flow120; }
+
+CTextParagraph::~CTextParagraph()
+{
+    /* the machine's D1 leg 1 (@0x502ac0-502b08): the child teardown
+     * loop — the recursive tree deletion (the source qrichtext.cpp
+     * :1656-1662: while (child) { tmp = child; child = child->next;
+     * delete tmp; } — the machine: s0 = [this+84]; loop { v0 =
+     * [s0+92]; [this+84] = v0; ~D1(s0); operator delete(s0) }).
+     * Legs 2/3/5 (m_attr80/m_rich60/m_context128) = the automatic
+     * member dtors; leg 4 (fmt+8 — opaque) — the documented gap. */
+    while (m_firstChild84) {
+        CTextParagraph* tmp = m_firstChild84;
+        m_firstChild84 = tmp->m_nextSibling92;
+        delete tmp;
+    }
+}
+
 void CTextFlow::initialize(int width)
 {
     /* vendor @0x4efff8 (84 B): [this+0] = width, [this+4] = 0,

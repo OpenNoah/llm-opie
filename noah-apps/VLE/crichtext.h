@@ -880,8 +880,10 @@ struct CTextRichStringElement
 class CTextRichString
 {
 public:
-    CTextRichString(CTextFormatCollection* coll)
-    { m_array0 = 0; m_cap4 = 0; m_len8 = 0; m_coll = coll; }
+    CTextRichString(CTextFormatCollection* coll);
+        /* round 8dW — MOVED OUT-OF-LINE (the vendor T _ZN15CTextRich
+         * StringC1EP21CTextFormatCollection — the source qrichtext
+         * .cpp:1720 out-of-line — the body unchanged, in the cpp). */
         /* vendor @0x4efc64 (20 B) — CTextRichString::CTextRichString
          * (CTextFormatCollection*) — FULLY DECODED (round 8bw — CORRECTS
          * 8bn): `sw a1,12(a0)` @0x4efc64 stores the collection at
@@ -889,7 +891,9 @@ public:
          * WRONG); `sw zero,4/0/8(a0)` @0x4efc68-74 zeroes +0/+4/+8. The
          * caller (the CTextParagraph 4-arg ctor @0x50a978) passes
          * a1 = [this+4] = the m_dict4 collection. */
-    ~CTextRichString() { clear(); }
+    ~CTextRichString();
+        /* round 8dW — MOVED OUT-OF-LINE (the vendor T D1 — the source
+         * qrichtext.cpp:1728 = clear() — the body unchanged). */
         /* vendor @0x4f7fc0 (28 B) — FULLY DECODED (round 8cc): a TAIL
          * CALL to clear() (@0x4f7fcc `lw t9,-22136(gp)` — the slot
          * annotated _ZN15CTextRichString5clearEv; `jr t9`). The
@@ -1071,11 +1075,19 @@ public:
 class CTextFlow
 {
 public:
-    CTextFlow() { m_width0 = 0; m_x4 = 0; m_x8 = 0; m_x12 = 0; }
+    CTextFlow();
+        /* round 8dW — MOVED OUT-OF-LINE (the vendor T _ZN9CTextFlow
+         * C1Ev — the source qrichtext.cpp:2730 — the body unchanged;
+         * the machine's 244 B = the two QList member ctors (the
+         * QGList::QGList stub calls) + the field inits — the
+         * skeleton's implicit member ctors ≡). */
         /* vendor @0x4f3020 (244 B): the two QList ctors (QGList()
          * + the vptr stores @0x4f3058-0x4f3080) + [this+0/4/8/12] = 0
          * (@0x4f3084-0x4f3090). */
-    ~CTextFlow() {}
+    ~CTextFlow();
+        /* round 8dW — MOVED OUT-OF-LINE (the vendor T D1Ev — the
+         * source's empty body — the machine's 308 B = the two QList
+         * member dtors — the skeleton's implicit member dtors ≡). */
         /* vendor @0x4f2db8 (308 B): per list (+48 first, then +16 —
          * the tail @0x4f2e5c): the vptr switch + QGList::clear() +
          * QGList::~QGList (D2) = exactly ~QList() { clear(); } +
@@ -1199,8 +1211,21 @@ public:
         /* vendor @0x50b370 (640 B) — the 5-arg variant (+ the QMap
          * attribute map → the +80 member) used by the dead 9-arg
          * CRichText ctor. SKELETON stub. */
-    ~CTextParagraph() {}
-        /* the vendor's real dtors (944 B x2 @0x502a94 D1 /0x502e44
+    ~CTextParagraph();
+        /* round 8dW — MOVED OUT-OF-LINE + **THE CHILD LOOP
+         * IMPLEMENTED** (the machine's D1 @0x502a94 leg 1: while
+         * (child) { next = child->next; child = next; ~D1(child);
+         * operator delete(child) } — the RECURSIVE tree teardown —
+         * **the 8bt "no children exist anyway (parse is a stub)"
+         * note OBSOLETE — parse IS implemented (the children heap
+         * @994/1043/1083/1098 — the DisplayNone deletes @1157 happen
+         * BEFORE the linking → NO double-free — verified)** — legs
+         * 2/3/5 (m_attr80/m_rich60/m_context128) = the automatic
+         * member dtors ≡; leg 4 (fmt+8 — OPAQUE m_opaque8[52]) —
+         * the documented gap; the ~CRichText flow(+120)/[+132] legs
+         * — SEPARATE (the ownership ambiguity: @627 borrow vs @866
+         * new vs the machine's unconditional delete — PENDING).
+         * the vendor's real dtors (944 B x2 @0x502a94 D1 /0x502e44
          * D2) — round 8bt INVESTIGATION (the teardown IDENTIFIED; the
          * full control flow PENDING — it is ambiguous + the skeleton
          * can't reproduce the opaque legs):
@@ -1250,8 +1275,11 @@ public:
 
     void invalidateLayout();
         /* vendor @0x4ef954 (104 B) — cluster-dependent stub. */
-    CTextFlow* flow() const { return m_flow120; }
-        /* vendor @0x4efc44 (12 B): return [this+120]. */
+    CTextFlow* flow() const;
+        /* vendor @0x4efc44 (12 B): return [this+120]. ROUND 8dW —
+         * MOVED OUT-OF-LINE (the vendor T _ZNK14CTextParagraph4flow
+         * Ev — the source qrichtext_p.h:323 declares + the cpp
+         * defines — the 8?? inline form emitted no symbol). */
 
     int alignment() const;
         /* vendor @0x5184fc (636 B, const) — IMPLEMENTED (round 8ck;
