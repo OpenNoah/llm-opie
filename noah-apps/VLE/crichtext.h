@@ -1930,6 +1930,30 @@ public:
          * mangling quirk family — the reference declaration matches
          * the data flow)). The call @0x4a1c: parse(this, this,
          * m_item76, 0, fmt, source, state, WhiteSpaceNormal=0). */
+
+    CTextCustomItem* parseTable(const QMap<QString, QString>& attr,
+                                const CTextCharFormat& fmt,
+                                const QString& source, int& pos);
+        /* vendor @0x50f31c (5568 B, 1392 inst — _ZN9CRichText
+         * 10parseTableERK4QMapI7QStringS1_ERK15CTextCharFormatRKS1_Ri)
+         * — round 8dx, IMPLEMENTED (**THE SOURCE FOUND**:
+         * vendor-src qrichtext.cpp:721-793 — transcribed verbatim;
+         * the machine matches at every spot-checked leg: the
+         * attr["bgcolor"] descent, the eatSpace(doc,pos) with the
+         * a3 = zero delay slot @0x50f534 (includeNbsp = FALSE), the
+         * hasPrefix '<'/'/' checks, the parseCloseTag + the "table"
+         * compare (str@5d0894) + the pos = beforePos rewind, the
+         * parseOpenTag @0x50f8c0, the "tr"/"td"/"th" compares, the
+         * qt_is_cell_in_use INLINED (the QGList first/next walk
+         * @0x50fbe4/50fc58 + the raw [cell+36/40/44/48] reads), the
+         * sheet_->item CONST overload @0x50fc8c (_ZNK — the
+         * skeleton's m_ss136 is non-const → the call-site cast),
+         * the makeTextFormat call @50fedc (8dt), the new(68) + the
+         * cell-ctor call @0x50ff48, the colspan<2/rowspan append
+         * check + the QGList::append @0x50ff8c, and the col +=
+         * colspan-1 @0x50ffa0-ffb8). The DEPENDENCIES: the CTextTable
+         * 1-arg ctor (the 8cy field-init stub) + the cell-ctor STUB
+         * (the chain stays gate-dead via parse()). */
     QString parseOpenTag(const QString& source, int& pos,
                          QMap<QString, QString>& attrs, bool& b);
         /* vendor @0x50757c (5168 B) — RETURNS QString (the hidden
@@ -2297,6 +2321,16 @@ public:
          * above) + implemented. The declaration order is IRRELEVANT to
          * the vtable (the inherited slots keep their positions — the
          * compiler overrides in place — the vendor's slots 2-12 match). */
+
+    /* ---- round 8dx: the cell accessors (the vendor qrichtext_p.h:
+     * 511-514 — PUBLIC inline; the parseTable's qt_is_cell_in_use
+     * uses them; the machine INLINES them to the raw word reads
+     * ([cell+36] row, [cell+40] column, [cell+44] rowspan, [cell+48]
+     * colspan @0x50fbfc-50fc50 — the skeleton's field map matches) */
+    int row() const { return m_row36; }
+    int column() const { return m_col40; }
+    int rowspan() const { return m_rowSpan44; }
+    int colspan() const { return m_colSpan48; }
 
     QPainter* painter() const;
         /* vendor @0x4effe4 (20 B, const, NON-virtual): return

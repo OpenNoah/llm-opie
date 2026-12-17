@@ -943,6 +943,149 @@ QString CRichText::parseOpenTag(const QString& source, int& pos,
     return tag;
 }
 
+/* ---- round 8dx — the parseTable support (the vendor qrichtext.cpp:
+ * 711-719 — the static helper; the machine INLINES it into parseTable
+ * as the QGList first/next walk @0x50fbe4/0x50fc58 + the raw cell word
+ * reads ([cell+36] row, [cell+40] column, [cell+44] rowspan, [cell+48]
+ * colspan — the 8dx accessor map) ---- */
+
+static bool qt_is_cell_in_use( QList<CTextTableCell>& cells, int row, int col )
+{
+    for ( CTextTableCell* c = cells.first(); c; c = cells.next() ) {
+        if ( row >= c->row() && row < c->row() + c->rowspan()
+             && col >= c->column() && col < c->column() + c->colspan() )
+            return TRUE;
+    }
+    return FALSE;
+}
+
+CTextCustomItem* CRichText::parseTable(const QMap<QString, QString>& attr,
+                                       const CTextCharFormat& fmt,
+                                       const QString& source, int& pos)
+{
+    /* vendor @0x50f31c (5568 B, 1392 inst) — round 8dx, IMPLEMENTED.
+     * **THE SOURCE FOUND**: vendor-src/qt-2.3.10/src/kernel/qrichtext.cpp
+     * :721-793 (QRichText::parseTable — transcribed verbatim; doc →
+     * source, valid → m_flag124, contxt → m_context128, factory_ →
+     * m_factory140, sheet_ → m_ss136). THE MACHINE MATCHES at every
+     * spot-checked leg:
+     *   - the table = new CTextTable(attr) @0x50f358 (the new — the
+     *     8cy sizeof-100 map);
+     *   - tablebgcolor = attr["bgcolor"] (the const operator[] descent
+     *     @0x50f414/0x50f45c + the copy ctor @0x50f484);
+     *   - the multicells QList<CTextTableCell> (the QGList() @0x50f4e0
+     *     — the Qt2 type-erased QList : QGList (qlist.h:46 — the
+     *     template type only casts first()/next() to type* — the
+     *     source's QList<QTextTableCell> holds POINTERS: the
+     *     append(cell) takes the const type* ✓ the skeleton compiles
+     *     the source verbatim);
+     *   - (void) eatSpace(doc, pos) @0x50f520 with **a3 = ZERO**
+     *     @0x50f534 (the includeNbsp = FALSE default — the 8dw
+     *     declaration default);
+     *   - the loop: the hasPrefix '<' @0x50f56c / the '/' @0x50f72c /
+     *     the parseCloseTag @0x50f758 / the "table" compare (str@
+     *     5d0894) @0x50f7e0-7ec → **pos = beforePos + return table**;
+     *     the parseOpenTag @0x50f8c0 / the "tr" (str@5d089c) @0x50f944
+     *     / the "td" (str@5d08a0) @0x50fbbc / the "th" (str@5d08a4)
+     *     @0x510028;
+     *   - the qt_is_cell_in_use INLINED: the QGList::first @0x50fbe4 +
+     *     the next @0x50fc58 + the raw reads [cell+36] row / [cell+44]
+     *     rowspan / [cell+40] column / [cell+48] colspan @0x50fbfc-
+     *     0x50fc50 (the 8dx accessor map ≡);
+     *   - sheet_->item(tagname) @0x50fc8c — **the CONST overload
+     *     (_ZNK11QStyleSheet4itemERK7QString)** — the skeleton's
+     *     m_ss136 is NON-const (QStyleSheet*) → the call-site cast to
+     *     bind the const overload (the two overloads are behaviorally
+     *     identical — qstylesheet.cpp:1140-1152: the name.isNull() →
+     *     0 guard + the styles[name] lookup — but the machine's symbol
+     *     is the const one);
+     *   - the fmt.makeTextFormat(s, attr2, 0) @0x50fedc (the 8dt
+     *     implementation — the sret local + the CTextCharFormat D1
+     *     @0x50ff68 after the cell-ctor call);
+     *   - **the new(68) + the cell-ctor call @0x50ff04-0x50ff48** (the
+     *     11-arg mangled ctor — the header's 2091 "li a0,68" note —
+     *     the STUB (the chain gate-dead via parse()));
+     *   - the colspan<2/rowspan append check (the [cell+48] slti @
+     *     0x50ff78-84) + the QGList::append @0x50ff8c + the **col +=
+     *     cell->colspan()-1** @0x50ffa0-ffb8 (the [sp+212] col +
+     *     [cell+48] - 1);
+     *   - the valid byte-load (the lbu [this+124] @0x50f540 — the
+     *     sticky-flag loop guard).
+     * The DEPENDENCY STUBS: the CTextTable 1-arg ctor (the 8cy
+     * field-init — the attr parse pending) + the cell-ctor STUB (the
+     * m_rich28 = 0 — the vendor's new(156) + the CRichText 9-arg ctor
+     * @0x515188 pending — the parse-family round). The eatSpace
+     * includeNbsp=FALSE corner (the NBSP stop — the source's own
+     * condition vs the skeleton's consume-while-isSpace + the machine's
+     * stale-s3 quirk — the 8bg documented deviation). */
+    CTextTable* table = new CTextTable( attr );
+    int row = -1;
+    int col = -1;
+
+    QString rowbgcolor;
+    QString rowalign;
+    QString tablebgcolor = attr["bgcolor"];
+
+    QList<CTextTableCell> multicells;
+
+    QString tagname;
+    (void) eatSpace(source, pos);
+    while ( m_flag124 && pos < int(source.length()) ) {
+        int beforePos = pos;
+        if (hasPrefix(source, pos, QChar('<')) ){
+            if (hasPrefix(source, pos+1, QChar('/'))) {
+                tagname = parseCloseTag( source, pos );
+                if ( tagname == "table" ) {
+                    pos = beforePos;
+                    return table;
+                }
+            } else {
+                QMap<QString, QString> attr2;
+                bool b = FALSE;
+                tagname = parseOpenTag( source, pos, attr2, b );
+                if ( tagname == "tr" ) {
+                    rowbgcolor = attr2["bgcolor"];
+                    rowalign = attr2["align"];
+                    row++;
+                    col = -1;
+                }
+                else if ( tagname == "td" || tagname == "th" ) {
+                    col++;
+                    while ( qt_is_cell_in_use( multicells, row, col ) ) {
+                        col++;
+                    }
+
+                    if ( row >= 0 && col >= 0 ) {
+                        const QStyleSheetItem* s =
+                            ((const QStyleSheet*)m_ss136)->item(tagname);
+                        if ( !attr2.contains("bgcolor") ) {
+                            if (!rowbgcolor.isEmpty() )
+                                attr2["bgcolor"] = rowbgcolor;
+                            else if (!tablebgcolor.isEmpty() )
+                                attr2["bgcolor"] = tablebgcolor;
+                        }
+                        if ( !attr2.contains("align") ) {
+                            if (!rowalign.isEmpty() )
+                                attr2["align"] = rowalign;
+                        }
+                        CTextTableCell* cell  = new CTextTableCell( table, row, col,
+                              attr2, s,
+                              fmt.makeTextFormat( s, attr2, 0 ),
+                              m_context128, *m_factory140, m_ss136, source, pos );
+                        if ( cell->colspan() > 1 || cell->rowspan() > 1 )
+                            multicells.append( cell );
+                        col += cell->colspan()-1;
+                    }
+                }
+            }
+
+        } else {
+            ++pos;
+        }
+    }
+    return table;
+}
+
 QString CRichText::parseCloseTag(const QString& source, int& pos)
 {
     /* vendor @0x4f8e3c (292 B) — FULLY DECODED (round 8bk):
