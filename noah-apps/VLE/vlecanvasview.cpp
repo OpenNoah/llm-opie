@@ -541,6 +541,10 @@ int VLECanvasView::createObject()
                    (the int assumption — §38en) */
 }
 
+int judge_name(const QString&);   /* fwd decl — the definition is below (8fR);
+                                   * HOISTED here in 8fT so the create-family
+                                   * implementations among the stubs can call it */
+
 /* The 26 create* stubs — the createObject dispatch targets (the bodies
  * land in the create-family rounds; the names/addresses per the header). */
 int VLECanvasView::createDianZhuShi() { return 0; /* @0x5479f4 (2164 B) — STUB */ }
@@ -618,7 +622,100 @@ int VLECanvasView::createBaoXianShi()
 }
 int VLECanvasView::createBianZhuQi() { return 0; /* @0x548268 (2300 B) — STUB */ }
 int VLECanvasView::createBianZhuXiang() { return 0; /* @0x55097c (2140 B) — STUB */ }
-int VLECanvasView::createGanDianChiZhu() { return 0; /* @0x54b52c (2160 B) — STUB */ }
+#define GBK_GANDIANCHIZHU \
+    "\xb8\xc9\xb5\xe7\xb3\xd8\xd7\xe9" /* 干电池组 @0x5CDEB4 — the dry-battery-pack name */
+
+#define GBK_GANDIANCHIZU_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb8\xc9\xb5\xe7\xb3\xd8" \
+    "\xd7\xe9\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的干电池组已经用完了。 @0x5D148C (已经用完了, not 使用完了) */
+
+int VLECanvasView::createGanDianChiZhu()
+{
+    /* @0x54b52c (2160 B — DECODED 8fT). THE MACHINE: the same
+     * fact_two_obj claim + name-uniqueness loop as createDianLing (8fS),
+     * with a DIFFERENT attribute palette (type 23: the {23,9,24} block
+     * instead of DianLing's {21,22}) and different tail floats. THE
+     * CLAIM: [4]=23 (the type — E_KEY_23); [20]/[24] = raw584/588; the
+     * attribute block ([40]=-24, [48]=-24, [44]=0, [52]=0, [104]=24,
+     * [108]=0, [112]=24, [116]=0, [208]=23, [224]=9, [228]=24, the
+     * 23/9/24 block [168..220]); name = the name-uniqueness loop (the
+     * vendor REBUILDS tr("干电池组")+number(s1) in the store phase — the
+     * loop's temps are destroyed; the skeleton's reuse is equivalent).
+     * THE TAIL: jd tail [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1;
+     * [240]/[244] = 0.0f/2.375f (the vendor loads them from
+     * [de-3536]/[de-3532] @0x5CF230/234); [256]/[260] = 0.0f/2.25f (from
+     * [de-144]/[de-140] @0x5CFF70/74 — DianLing's pair was 1.75f from
+     * 0x5CD250); [232]/[236] = INTEGER zeros (DianLing had the float
+     * pair 0.0f/2.8125f from 0x5CF240/244 here); the EXTRA zero fields
+     * [264]=0 and [268]=0 (DianLing has neither); [16]=0; just_obj_no=i;
+     * make_fact_two_obj_pici(); dingyibl(i, creat_key) [STUBBED];
+     * creat_key=0; return 1. NO QImage, NO +580. THE FAIL PATH: caption
+     * "", text 干电池组 message @0x5D148C, warning(...) — the vendor
+     * passes the NULL global [gp-29988] (=0, no reloc) as the three
+     * QString params 4-6 (an unreachable-path quirk; the skeleton's
+     * QString() temps are gate-inert), return 0. */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 198) {
+                e[1] = 23;                  /* +4 — the type (E_KEY_23) */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                e[10] = -24; e[12] = -24;   /* +40/48 */
+                e[11] = 0;  e[13] = 0;      /* +44/52 */
+                e[26] = 24; e[27] = 0;      /* +104/108 */
+                e[28] = 24; e[29] = 0;      /* +112/116 */
+                e[52] = 23; e[56] = 9;      /* +208 / +224 */
+                e[57] = 24;                 /* +228 */
+                e[42] = 23; e[43] = 9; e[44] = 23; e[45] = 9;
+                e[46] = 9;  e[47] = 24; e[48] = 9;  e[49] = 24;
+                e[50] = 23; e[51] = 9; e[53] = 9;  e[54] = 9;
+                e[55] = 24;                 /* +168..220 — the {23,9,24} block */
+                /* THE NAME-UNIQUENESS LOOP (§38fd/§38fg): name = 干电池组 +
+                 * number(s1), judge_name polls; s1++ until judge_name
+                 * returns 0 (available). The skeleton's arrays are empty
+                 * so judge_name returns 0 on the first try (s1 stays 1). */
+                int s1 = 1;
+                QString name;
+                for (;;) {
+                    name = tr(GBK_GANDIANCHIZHU);
+                    name += QString::number(s1, 10);
+                    if (judge_name(name) == 0)
+                        break;
+                    s1++;
+                }
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                   /* +8 — the scan flag */
+                e[9] = jd + 3;              /* +36 */
+                *(float*)&e[60] = 0.0f;     /* +240 */
+                *(float*)&e[61] = 2.375f;   /* +244 */
+                *(float*)&e[64] = 0.0f;     /* +256 */
+                *(float*)&e[65] = 2.25f;    /* +260 */
+                e[58] = 0;                  /* +232 — the INTEGER zero (not DianLing's float pair) */
+                e[59] = 0;                  /* +236 — the INTEGER zero (DianLing: 2.8125f) */
+                e[66] = 0;                  /* +264 — the extra zero field */
+                e[4] = 0;                   /* +16 */
+                e[67] = 0;                  /* +268 — the extra zero field */
+                just_obj_no = i;
+                make_fact_two_obj_pici();   /* the machine's a0 = i is DEAD */
+                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                creat_key = 0;
+                return 1;
+            }
+            break;   /* the free slot at i >= 198 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_GANDIANCHIZU_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — the standard 0 */
+}
 int VLECanvasView::createXuDianChiZhu() { return 0; /* @0x54a474 (2172 B) — STUB */ }
 int VLECanvasView::createDianChi9V() { return 0; /* @0x549c20 (2132 B) — STUB */ }
 int VLECanvasView::createPuTongFuTeBiao() { return 0; /* @0x54f740 — STUB */ }
@@ -710,7 +807,6 @@ int VLECanvasView::createWanYongBiao()
 }
 int VLECanvasView::createWeiAnBiao() { return 0; /* @0x54e36c (2584 B) — STUB */ }
 int VLECanvasView::createXinHaoDeng() { return 0; /* @0x552c74 (2160 B) — STUB */ }
-int judge_name(const QString&);   /* fwd decl — the definition is below (8fR) */
 
 #define GBK_DIANLING \
     "\xb5\xe7\xc1\xe5" /* 电铃 @0x5D1630 — the electric bell name */
