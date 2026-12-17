@@ -253,7 +253,7 @@ public:
          * adoption + the new dot) */
     void readDataList(QStringList& list);   /* @0x529834 (19644 B) — STUB */
     void saveDataList(QStringList& list);   /* @0x535b4c (48964 B) — STUB */
-    void haveAdjustedObject();/* @0x5233a8 (908 B) — STUB (the adjust family round) */
+    void haveAdjustedObject();/* @0x5233a8 (908 B) — the 8fm REAL (the adjust dispatcher — moving=0 + the clamps + the case paths) */
     void update_v();          /* @0x542114 (12604 B) — STUB (the voltage update —
                                  toCreateObject calls it; the proc family round) */
 

@@ -147,6 +147,9 @@ int dot_x;                /* @0x648360 (4 B) — the wire's first point */
 int dot_y;                /* @0x648364 (4 B) */
 int old_x;                /* @0x648368 (4 B) — the previous point */
 int old_y;                /* @0x64836C (4 B) */
+int d_x;                  /* @0x648370 (4 B) — the drag delta x (haveAdjustedObject's G1: the case paths store raw584 - d_x; the move family shares it) */
+int d_y;                  /* @0x648374 (4 B) — the drag delta y (G2 — raw588 - d_y) */
+int moving;               /* @0x64837C (4 B) — the move-family flag (haveAdjustedObject CLEARS it first — the 8fm entry store) */
 int fun_graph[960];       /* @0x7FBBA8 (3840 B = 10 × 384) — the function-
                              graph entries: {+24 float(-60.0 init), +28
                              float(60.0), +68 flag, +72 int, +76 int — the
@@ -2691,8 +2694,90 @@ void VLECanvasView::update_t()
 
 void VLECanvasView::haveAdjustedObject()
 {
-    /* @0x5233a8 (908 B) — STUB (the adjust family — adjust_key/object
-     * state checks — the proc family round). */
+    /* @0x5233a8 (908 B — DECODED REAL 8fm — the adjust dispatcher). THE
+     * MACHINE: moving = 0 ([gp-25124] = slot 0x6464BC → 0x64837C — THE
+     * ENTRY STORE); x = raw584 ([+584]); if (x <= 0) x = 10 (the store
+     * + the register); y = raw588; if (y <= 0) y = 10; the canvas-rect
+     * clamps: w = [+84]-[+76]+1, h = [+88]-[+80]+1; if (x >= w) raw584 =
+     * w-9; if (y >= h) raw588 = h-9 (the registers keep the OLD values —
+     * the case paths RE-READ the memory, so the clamped values are what
+     * the cases store). THEN the adjust_key dispatch (the delay-slot
+     * slti tricks: the >= 56 path's bnez carries v0 = (ak < 82) in its
+     * delay slot — ak >= 82 → the fact path):
+     * - ak ∈ {1, 2} (the < 9 chain's ak-1 <u 2 test) → FACT
+     * - ak ∈ {3..8, 9..11, 13..51} → RETURN (no-op)
+     * - ak == 12 → fact_hdbzq[jon]: +4 = raw584-d_x, +8 = raw588-d_y
+     *   (the 224-stride: jon<<8 - jon<<5)
+     * - ak ∈ {52..55} → FACT
+     * - ak >= 82 → FACT
+     * - ak == 71 → fact_ddszkg[jon]: +4/+8 (the 104-stride: ((16j-4j)+j)<<3)
+     * - ak ∈ {56..70} → FACT (the constant sltiu v0,1,2 quirk — always
+     *   taken; 71 checked first)
+     * - ak == 81 → fact_dcjdq[jon]: +4/+8 (the 136-stride: jon<<7+jon<<3)
+     * - ak ∈ {72..80} → RETURN
+     * FACT (52344c): fact_two_obj[jon]: +20 = raw584-d_x, +24 = raw588-d_y
+     * (G1 = [gp-24960] → d_x @0x648370; G2 = [gp-29204] → d_y @0x648374;
+     * the 312-stride). THE DEAD BLOCKS (documented, NOT reproduced —
+     * unreachable through the live edges): ak == 1000 → zhu_shi_s+56j
+     * (the ak>=82 → FACT edge preempts); ak >= 1001 → pic+16j; ak ∈
+     * [91,96) → FACT; ak == 41 → fact_3_15vbiao+144j; ak == 51 →
+     * fact_06_3abiao+144j; the 523524 chain internals (<13, <42). The
+     * dead cases corroborate the array sizes (zhu_shi_s 5600 = 100×56,
+     * pic 3200 = 200×16). The case paths all RE-READ just_obj_no and
+     * raw584/588 from memory. */
+    moving = 0;
+    int* X = (int*)(void*)&m_coords576[2];   /* +584 — raw584 */
+    int* Y = (int*)(void*)&m_coords576[3];   /* +588 — raw588 */
+    if (*X <= 0) *X = 10;
+    if (*Y <= 0) *Y = 10;
+    {
+        int* r = (int*)((char*)this + 76);   /* the rect {left, top, right, bottom} */
+        int w = r[2] - r[0] + 1;
+        int h = r[3] - r[1] + 1;
+        if (*X >= w) *X = w - 9;
+        if (*Y >= h) *Y = h - 9;
+    }
+    int ak = adjust_key;
+    if (ak < 56) {
+        if (ak < 52) {
+            if (ak < 9) {
+                if (ak == 1 || ak == 2)
+                    goto fact;               /* the (ak-1) <u 2 test */
+                return;                      /* 3..8 */
+            }
+            if (ak == 12) {
+                int* e = (int*)((char*)fact_hdbzq + just_obj_no * 224);
+                e[1] = *X - d_x;             /* +4 */
+                e[2] = *Y - d_y;             /* +8 */
+                return;
+            }
+            return;                          /* 9..11, 13..51 */
+        }
+        goto fact;                           /* 52..55 */
+    }
+    if (ak >= 82)
+        goto fact;
+    if (ak == 71) {
+        int* e = (int*)((char*)fact_ddszkg + just_obj_no * 104);
+        e[1] = *X - d_x;                     /* +4 */
+        e[2] = *Y - d_y;                     /* +8 */
+        return;
+    }
+    if (ak < 72)
+        goto fact;                           /* 56..70 — the constant sltiu quirk */
+    if (ak == 81) {
+        int* e = (int*)((char*)fact_dcjdq + just_obj_no * 136);
+        e[1] = *X - d_x;                     /* +4 */
+        e[2] = *Y - d_y;                     /* +8 */
+        return;
+    }
+    return;                                  /* 72..80 */
+fact:
+    {
+        int* e = (int*)((char*)fact_two_obj + just_obj_no * 312);
+        e[5] = *X - d_x;                     /* +20 */
+        e[6] = *Y - d_y;                     /* +24 */
+    }
 }
 
 /* The VLStorage pair — defined in vlfile.cpp (the VLStorage round —
