@@ -771,7 +771,88 @@ int VLECanvasView::createJiDianQi()
 }
 int VLECanvasView::createShuiWeiJi() { return 0; /* @0x551aec (2328 B) — STUB */ }
 int VLECanvasView::createWenDuJi() { return 0; /* @0x5511d8 (2324 B) — STUB */ }
-int VLECanvasView::createXianQuanChiTie() { return 0; /* @0x534ff0 (1336 B) — STUB */ }
+#define GBK_XIANQUAN_CHITIE \
+    "\xcf\xdf\xc8\xa6\xd3\xeb\xb4\xc5\xcc\xfa" /* 线圈与磁铁 @0x5CE6C0 — the coil-and-magnet name */
+
+#define GBK_XIANQUAN_CHITIE_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xcf\xdf\xc8\xa6\xba\xcd\xb4\xc5\xcc\xfa" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中线圈和磁铁已经用完了。 @0x5D12CC — note: 实验室中 (no 的)
+     * and 和 (not 与) — the vendor's literal wording */
+
+int VLECanvasView::createXianQuanChiTie()
+{
+    /* @0x534ff0 (1336 B — DECODED, 8fQ REAL): the coil-and-magnet (线圈与
+     * 磁铁) creation — the createJiuLiuFaDianJi template (fact_two_obj
+     * claim, flag @+8, i < 198 — the slti @0x535054) with the
+     * component-specific attribute block and the rich float layout. THE
+     * CLAIM: [4] = 91 (the type); [20]/[24] = raw584/588; [52]/[44] = -15;
+     * name = tr("线圈与磁铁" @0x5CE6C0) @+0; [228] = 22, [112] = 20,
+     * [116] = 11; the 22 block [168..224] (15 slots); [40]/[104]/[48] =
+     * 20, [108] = 11; THE TAIL: jd = jie_dot_no; [28] = jd+1; [32] = jd+2;
+     * [36] = jd+3; jie_dot_no = jd+3; [8] = 1; [232]/[236] = 0.0f/1.875f
+     * (the 'de'-11344 pair); [256]/[260] = 0.0f/3.3828125f (the 'de'+3976/
+     * 3980 pair); [264]/[268] = 0.0f/2.375f and [272]/[276] = 0.0f/2.375f
+     * (the 'de'-3536/3532 pair, stored TWICE); [16]/[240]/[244] = 0;
+     * creat_key = 0; just_obj_no = i; bmp_fact_two_obj[i] = new QImage —
+     * the MACHINE additionally assigns it a COPY of the bmp_xianquan0
+     * global (@0x53520c-535258, the same copy shape as createWanYongBiao's
+     * bmp_wanyongbiao). NO +580 WORD increment. return 1. THE bmp_xianquan0
+     * COPY is deferred with the resource round (the skeleton uses the
+     * sibling (int)new QImage pattern; the function is dead behind the
+     * gate). THE FAIL PATH (@0x53528c): caption = QString("") (literal
+     * @0x5CF380), text = tr("实验室中线圈和磁铁已经用完了。" @0x5D12CC —
+     * the vendor's wording: 实验室中 (no 的) + 和), NK2MessageBox::warning
+     * (..., 0, -1); return 0 (TRACED — the move v0,zero @0x535388). */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 198) {
+                e[1] = 91;                  /* +4 — the type */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                e[13] = -15; e[11] = -15;   /* +52/44 */
+                e[57] = 22;                 /* +228 */
+                e[28] = 20; e[29] = 11;     /* +112/116 */
+                e[42] = 22; e[43] = 22; e[44] = 22; e[45] = 22;
+                e[46] = 22; e[47] = 22; e[48] = 22; e[49] = 22;
+                e[50] = 22; e[51] = 22; e[52] = 22; e[53] = 22;
+                e[54] = 22; e[55] = 22; e[56] = 22;  /* +168..224 */
+                e[10] = 20; e[26] = 20; e[12] = 20;  /* +40/104/48 */
+                e[27] = 11;                 /* +108 */
+                QString name = tr(GBK_XIANQUAN_CHITIE);
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                   /* +8 — the scan flag */
+                e[9] = jd + 3;              /* +36 */
+                *(float*)&e[58] = 0.0f;     /* +232 */
+                *(float*)&e[59] = 1.875f;   /* +236 */
+                *(float*)&e[64] = 0.0f;     /* +256 */
+                *(float*)&e[65] = 3.3828125f; /* +260 */
+                *(float*)&e[66] = 0.0f;     /* +264 */
+                *(float*)&e[67] = 2.375f;   /* +268 */
+                *(float*)&e[68] = 0.0f;     /* +272 */
+                *(float*)&e[69] = 2.375f;   /* +276 */
+                e[4] = 0;                   /* +16 */
+                e[60] = 0; e[61] = 0;       /* +240/244 */
+                just_obj_no = i;
+                creat_key = 0;
+                bmp_fact_two_obj[i] = (int)new QImage;  /* + the bmp_xianquan0
+                                     * copy — deferred (the comment above) */
+                return 1;
+            }
+            break;   /* the free slot at i >= 198 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_XIANQUAN_CHITIE_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — TRACED 8fQ (move v0,zero @0x535388) */
+}
 /* the GENERIC device-full message (@0x5D1290 — the same bytes as
  * GBK_JIULIUFADIJI_FULL below; defined here because the 8fM functions
  * precede the 8fK block) */
