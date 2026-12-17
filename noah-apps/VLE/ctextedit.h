@@ -522,6 +522,25 @@ protected:
     void viewportMouseMoveEvent(QMouseEvent*) {}
     void viewportResizeEvent(QResizeEvent*) {}
 
+    void drawContentsOffset(QPainter* p, int ox, int oy,
+                            int cx, int cy, int cw, int ch);
+        /* vendor @0x4ec6f4 (~1344 inst incl. the out-of-line blocks —
+         * the vtable slot [130]) — round 8dV, IMPLEMENTED (**THE
+         * 8dU BLUEPRINT REALIZED** — the full doc in the cpp: the
+         * o32 [entry_sp+16] arg convention, [sp+228] =
+         * fmt.m_yQuery84 via the frame offset, the CTextOptions prep
+         * (linkColor = m_color48, linkUnderline = m_flag56, offsets =
+         * ox/oy, selstart/selend = the anchors B+C under flag120&1,
+         * **paper = m_color48.pix — the copy-ctor v0 artifact — the
+         * skeleton's paper = 0 ≡ (pix lazily 0 — documented)**), the
+         * QRegion(cx-ox, cy-oy, cw, ch), the stack formatter +
+         * getParBefore(cy), the paragraph/line loops (the m_flag104
+         * → updateLayout(p, cy+ch) branch + the (cy < geom.height())
+         * anomaly gate + drawLine 10-arg + gotoNextLine), the exit
+         * (selstart ← selend + drawFloatingItems + setClipRegion +
+         * the drawTiledPixmap/fillRect background + setClipping
+         * (FALSE)) — the fmt/fontMetrics dead construction kept
+         * literal. */
     void keyPressEvent(QKeyEvent*);
         /* vendor @0x4ebecc (564 B, _ZN9CTextEdit13keyPressEvent
          * EP9QKeyEvent) — round 8dQ, IMPLEMENTED (the full decode in

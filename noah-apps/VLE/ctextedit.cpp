@@ -803,6 +803,123 @@ void CTextEdit::clipboardChanged()
 {
 }
 
+/* ---- round 8dV: CTextEdit::drawContentsOffset — IMPLEMENTED
+ * (**THE 8dU BLUEPRINT REALIZED** — the DRAW entry, vtable slot
+ * [130]). The o32 arg convention (the 8dU empirical find): the first
+ * stack arg at [entry_sp+16] → cx/cy/cw/ch = the 4 stack args —
+ * passed through to drawLine/drawFloatingItems VERBATIM. THE
+ * [sp+228] = fmt.m_yQuery84 via the frame offset (the formatter
+ * @sp+144 — 144+84 = 228 — the compiler's direct-member shortcut —
+ * the skeleton reads fmt.m_yQuery84 — identical semantics).
+ * THE PREP deviations (documented): (1) the machine's prep paper()
+ * call — **the result DISCARDED** (the 4th discarded-call artifact —
+ * the skeleton omits the call — no observable effect); (2) the TWO
+ * QColor copies of m_color48 (copy1 @sp+60 — the intermediate;
+ * copy2 @sp+100 = **linkColor**) — the skeleton's single assignment
+ * ≡; (3) **the paper slot [sp+96] = the copy-ctor#1's v0 =
+ * m_color48.pix** (libqte's QColor copy-ctor returns src.pix in v0 —
+ * verified: the tail `lw v1,4(s0); sw v0,0(s1); sw v1,4(s1); jr ra` —
+ * v0 = [s0+0] = src.pix) — **the pix field is LAZY (0 until pixel()
+ * is called — qcolor.cpp doc) → 0 in practice → the skeleton's
+ * paper = 0 ≡ (the erase() null-check path identical — documented**;
+ * the skeleton's CTextOptions default ctor leaves paper = 0 ✓);
+ * (4) the selstart/selend UNINITIALIZED when flag120&1 clear (the
+ * machine's stack garbage — the skeleton's C++ default: the members
+ * uninitialized ≡ — the inSelection garbage-read equivalence
+ * documented); (5) the **QFontMetrics dead construction** (built
+ * @sp+68, &fm @sp+260, NEVER read in the loop — only the ~QFontMetrics
+ * teardowns — kept literal: the skeleton constructs it (the import
+ * call survives) + (void)fm). THE GATES: the paragraph exit (cy+ch <
+ * fmt.m_yQuery84 — the clip bottom above the line y); the paragraph
+ * draw gate (cy < fmt.m_yQuery84 + cur->m_height100); **THE LINE
+ * GATE ANOMALY: (cy < geom.height()) && (geom.y() < cy+ch)** — gate
+ * 1 = (cy < m_x48) — NOT (cy < geom.y()+geom.h()) — LITERAL. THE
+ * EXIT: selstart ← selend + flow->drawFloatingItems + setClipRegion +
+ * **the background: paper().pixmap() (the machine's [[brush+0]+16] =
+ * QBrushData.pixmap@16 — qbrush.h — the skeleton's paper().pixmap()
+ * accessor ≡ — the machine's paper() tail-returns &QBrush (the
+ * by-value/reference mismatch — the skeleton's by-value QBrush +
+ * .pixmap() ≡) → drawTiledPixmap(0,0,vw,vh,pixmap,ox,oy) else
+ * fillRect(0,0,vw,vh,paper())** + setClipping(FALSE). THE TEARDOWNS:
+ * the automatic dtors (fmt/clip/fm — the machine's manual ~formatter/
+ * ~QRegion/~QFontMetrics ≡). ---- */
+
+void CTextEdit::drawContentsOffset(QPainter* p, int ox, int oy,
+                                   int cx, int cy, int cw, int ch)
+{
+    /* THE ENTRY/SYNC (the 8dN block — flag120 bit 3 = the manual-
+     * paper protection) */
+    if (!(m_engine->m_flag120 & 8)) {
+        if (!(m_engine->m_cg24 == m_engine->m_paper)) {
+            m_engine->m_cg24 = colorGroup();
+            m_engine->m_paper = m_engine->m_cg24;
+        }
+    }
+    /* THE PREP — the CTextOptions @sp+96 (the paper = 0 deviation
+     * documented above) */
+    CTextOptions options;
+    options.linkColor = m_engine->m_color48;
+    options.linkUnderline = m_engine->m_flag56;
+    options.offsetx = ox;
+    options.offsety = oy;
+    if (m_engine->m_flag120 & 1) {
+        options.selstart = m_engine->m_anchorB96;
+        options.selend = m_engine->m_anchorC108;
+    }
+    QRegion clip(cx-ox, cy-oy, cw, ch);   /* RegionType Rectangle = 0 */
+    CRichTextFormatter fmt(*richText());
+    CTextParagraph* par = richText()->getParBefore(cy);
+    fmt.gotoParagraph(p, par);
+    QFontMetrics fm = p->fontMetrics();   /* the dead construction — literal */
+    (void)fm;
+    /* THE PARAGRAPH LOOP (s0 = fmt.m_rt0 — the [sp+144] reload ≡) */
+    CTextParagraph* s0 = fmt.m_rt0;
+    while (s0) {
+        if (cy + ch < fmt.m_yQuery84)     /* the exit gate ([sp+228]) */
+            break;
+        if (s0->m_flag104)
+            fmt.updateLayout(p, cy + ch);
+        fmt.gotoParagraph(p, s0);
+        CTextParagraph* cur = fmt.m_rt0;  /* the 4ec98c reload */
+        if (cy < fmt.m_yQuery84 + cur->m_height100) {
+            /* THE LINE LOOP */
+            for (;;) {
+                fmt.makeLineLayout(p);
+                QRect geom = fmt.lineGeometry();
+                if (cy < geom.height() && geom.y() < cy + ch) {
+                    /* gate 1 = (cy < geom.height()) — THE ANOMALY —
+                     * LITERAL */
+                    fmt.drawLine(p, ox, oy, cx, cy, cw, ch, clip,
+                                 paperColorGroup(), options);
+                }
+                if (!fmt.gotoNextLine(p))
+                    break;                /* → the next paragraph */
+            }
+        }
+        s0 = s0->nextInDocument();
+        if (!s0)
+            break;
+        if (cy + ch < fmt.m_yQuery84)     /* the second gate */
+            break;
+    }
+    /* THE EXIT */
+    options.selstart = options.selend;    /* the 4eca78 field copy */
+    CTextFlow* flow = richText()->flow();
+    flow->drawFloatingItems(p, ox, oy, cx, cy, cw, ch, clip,
+                            paperColorGroup(), options);
+    p->setClipRegion(clip);
+    const QBrush brushVal = paper();      /* the machine's &QBrush tail
+                                           * — the by-value ≡ */
+    if (brushVal.pixmap())
+        p->drawTiledPixmap(0, 0, visibleWidth(), visibleHeight(),
+                           *brushVal.pixmap(), ox, oy);
+    else
+        p->fillRect(0, 0, visibleWidth(), visibleHeight(), brushVal);
+    p->setClipping(FALSE);
+    /* the teardowns: fmt/clip/fm — automatic (the machine's manual
+     * ~CRichTextFormatter/~QRegion/~QFontMetrics ≡) */
+}
+
 /* ---- round 8dQ: CTextEdit::keyPressEvent — IMPLEMENTED (**the full
  * decode**) + copy() — the STUB (the 820 B decode pending).
  * Vendor keyPressEvent @0x4ebecc (564 B / 141 inst): key = [ev+16]
