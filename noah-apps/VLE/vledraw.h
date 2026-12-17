@@ -34,6 +34,9 @@ public:
                               stub VLECanvasView::redraw calls; the VLEDraw
                               round will fill it — the 53-symbol drawing
                               family's hub) */
+    void redrawFunGraph(QPixmap&); /* @0x56EBC0 (200 B) — STUB (the 8gC:
+                              mouseMove's fun_graph-drag target — the
+                              VLEDraw round will fill) */
 
 signals:
     void doing();   /* @0x5C3C88 (32 B) — the moc signal emitter (the

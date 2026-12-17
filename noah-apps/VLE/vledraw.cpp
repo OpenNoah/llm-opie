@@ -53,6 +53,13 @@ void VLEDraw::redraw(QPixmap&)
      * redraw lands with it. */
 }
 
+void VLEDraw::redrawFunGraph(QPixmap&)
+{
+    /* @0x56EBC0 (200 B) — STUB (the name-matched stub — the 8gC:
+     * mouseMove's fun_graph-drag redraw target; the VLEDraw round
+     * will fill). */
+}
+
 /* round 8fz — the .moc include (MOCGROUPS): VLEDraw gained Q_OBJECT +
  * the doing() signal (initUI's connect(&m_draw, '2doing()', ...) —
  * the 8fz). */

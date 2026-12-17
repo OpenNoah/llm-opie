@@ -289,6 +289,20 @@ int move_flag_39c;        /* @0x64839C (4 B) — same trio + mouseRelease */
 int move_prep_4c4;        /* @0x6484C4 (4 B) — mousePress + find_obj_to_move
                              (the 0x6484C8/need_redo neighborhood) */
 int move_prep_4c8;        /* @0x6484C8 (4 B) — same pair */
+int move_obj_idx;         /* @0x648398 (4 B) — findObject's selected-object
+                             index (the 8gC: mouseMove's move_flag_394 path
+                             reads fact_two_obj[move_obj_idx].type@+4 —
+                             84 → moveShuiWeiJiYeMian, 85 →
+                             moveWenDuJiYeMian; the findObject round sets
+                             it) */
+/* The dead color-pointer global (the 8gC decode — [gp-22480]→0x646F10 =
+ * **0 IN THE FILE** — no writer, no reloc, no .init_array; EVERY user
+ * (Draw_wenduji @0x55DAA0, vlColorLabel/ColorPanelButton::paintEvent,
+ * VLNoteEdit::D0/D1, VLEVarbCurve::C1, mouseMove's hhz preview) DEREFERENCES
+ * it unconditionally → those paths are DEAD-IN-PRACTICE (the vendor would
+ * crash if they ever ran — Draw_wenduji included). The skeleton mirrors
+ * the null: */
+QColor* g_color_ptr = 0;  /* the 0x646F10 slot equivalent */
 int need_redo;            /* @0x6484CC (4 B) — the redraw-request flag (8fp:
                              procLongPress's case tails set 1; the readers
                              are the update/move family) */
@@ -1621,8 +1635,8 @@ void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
      *    @0x5CD2B4 (MSW)} ≈ 0.008566864 (the SAME words as new_all_
      *    data's fun_graph f4/f5 — the §38fk double-pair reuse!);
      *    K2 = −0.5 ({0, 0xBFE00000} @0x5CD5E0/E4); CLAMP = 7.0
-     *    ({0, 0x401C0000} @0x5D0FD8/DC). (The 0x554618 store
-     *    (+256 = MSW-result) before the branch is OVERWRITTEN on both
+     *    ({0, 0x401C0000} @0x5D0FD8/DC). (The 0x554618 intermediate
+     *    store (+256 = the result's LSW slot) is OVERWRITTEN on both
      *    paths — harmless.) Then **moving = 0** (0x554628 — the
      *    [gp-25124] store, before the bc1t) and **TAIL doing()** (the
      *    8fw comment-only stub).
@@ -1679,9 +1693,196 @@ void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
     }
 }
 
-void VLECanvasView::mouseMoveEvent(QMouseEvent*)
+void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
 {
-    /* (1764 B) — STUB (the virtual override — the mouse rounds). */
+    /* @0x527700 (1764 B — DECODED REAL 8gC: THE DRAG HUB. THE MACHINE:
+     * 1. QWidget::mouseMoveEvent(e) FIRST (e == 0 → return); raw584 =
+     *    e->x(); raw588 = e->y().
+     * 2. THE THRESHOLD (@0x527760): if (**[timer+36] >= 0** — the
+     *    QTimer::id PRIVATE member (qtimer.h:68 `int id; bool single;`)
+     *    — the raw +36 read): dx0 = +592 − e->x() (the PRESS x),
+     *    dy0 = +596 − e->y() — **if (|dx0| <= K && |dy0| <= K) RETURN**
+     *    (within the drag threshold — the move is ignored, the procTiming
+     *    timer keeps running); K = the double {0x53F7CED9@0x5CE1B8 (LSW),
+     *    0x403685E3@0x5CE1BC (MSW)} = **22.523** (the C-LE order — the
+     *    8gB convention). id < 0 or beyond threshold → **timer->stop()**
+     *    (@0x5277a8) and continue.
+     * 3. THE fun_graph LOOP (@0x5277bc): t1 = 0, walker kk = 0 (the
+     *    machine's v1 = base+68+384·kk): loop { flag = fun_graph[kk]
+     *    .flag@+68; flag == 0 → EXIT; t1 != *(int*)(m_coords576+28)
+     *    (**+604** — the dragged-graph index) → { t1++; t1 == 10 →
+     *    EXIT; kk++; continue }; t1 == +604: byte601 (**((char*)
+     *    m_coords576)[25]**) == 0 → { t1 == 10 → EXIT; kk++; continue
+     *    (**t1 does NOT advance** — the divergence quirk) }; else
+     *    **t1++; t1-- (NET ZERO — the compiler artifact)** → DRAG.
+     * 4. THE DRAG (@0x527810): dx = raw584 − old_x; dy = raw588 −
+     *    old_y; **the +24/+28 FLOATS**: fun_graph[t1]+24 += (float)dx,
+     *    +28 += (float)dy (cvt.s.w + add.s); make_fun_graph_bitmap(t1)
+     *    (the 8fv NO-OP); **m_draw.redrawFunGraph(m_screen)**; repaint
+     *    (0, 0, rect().width(), rect().height(), FALSE) — the machine
+     *    reads the crect raw (+76..91: w = [84]−[76]+1, h = [88]−[80]+1
+     *    = crect.width()/height() — QWidget::rect() @qwidget.h:697
+     *    returns exactly that); old_x = raw584; old_y = raw588; return.
+     * 5. THE EXIT DISPATCH (@0x5278fc):
+     *    a. make_heihezi == 1 && byte600 == 1 → **THE HHZ RECTANGLE
+     *       PREVIEW**: m_back = m_screen; VLPainter painter(&m_screen);
+     *       QPen pen(**\*g_color_ptr**, 1, Qt::DashLine) — **g_color_ptr
+     *       = the [gp-22480]→0x646F10 slot = 0 IN THE FILE — the NULL
+     *       deref (the dead-path documentation); setPen; ~pen;
+     *       setBrush(Qt::NoBrush); old_x = raw584; old_y = raw588;
+     *       painter.Rectangle(heihezi_x1, heihezi_y1, raw584, raw588);
+     *       painter.end(); repaint; return. (make_heihezi == 1 &&
+     *       byte600 != 1 → falls to b.)
+     *    b. move_flag_38c == 1 → m_bgFlag(+212) = 1; **moveHuaPian()**.
+     *    c. move_flag_394 == 1 → type = fact_two_obj[**move_obj_idx**
+     *       (@0x648398 — findObject's output)].type@+4; 84 → m_bgFlag
+     *       = 1 + **moveShuiWeiJiYeMian()**; 85 → + **moveWenDuJiYeMian
+     *       ()**; else → falls to d.
+     *    d. move_flag_39c == 1 → m_bgFlag = 1; **moveCiTie()**.
+     *    e. dianxian_lian1 == 1 → **THE WIRE PREVIEW**: m_back =
+     *       m_screen; VLPainter painter(&m_screen); QColor c;
+     *       c.setRgb(150, 150, 250); QPen pen(c, 2, Qt::SolidLine);
+     *       setPen; ~pen; **painter.drawLine(dot_x, dot_y, raw584,
+     *       raw588)** (the wire from its first point to the cursor —
+     *       do_found_lian1's wire); old_x = raw584; old_y = raw588;
+     *       painter.end(); **m_original(+188) = m_screen**; repaint;
+     *       **m_bgFlag = 1**; return.
+     *    f. byte600 == 1 && moving == byte600 → m_bgFlag = moving;
+     *       **moveOther()**.
+     *    g. else → epilogue.
+     * GATE SAFETY: event-driven (the gate exits before app.exec()). */
+    QWidget::mouseMoveEvent(e);
+    if (!e)
+        return;
+    QTimer* t204 = (QTimer*)m_ptr204;
+    int x = e->x();
+    int y = e->y();
+    *(int*)(void*)&m_coords576[2] = x;     /* +584 raw584 */
+    *(int*)(void*)&m_coords576[3] = y;     /* +588 raw588 */
+    /* THE THRESHOLD (the +36 = QTimer::id private member — raw read): */
+    if (*(int*)((char*)t204 + 36) >= 0) {
+        union { double d; unsigned int w[2]; } uk;
+        uk.w[0] = 0x53F7CED9;              /* the LSW — @0x5CE1B8 */
+        uk.w[1] = 0x403685E3;              /* the MSW — @0x5CE1BC */
+        double dx0 = (double)(*(int*)(void*)&m_coords576[4] - x);  /* +592 */
+        if (dx0 < 0.0) dx0 = -dx0;         /* the abs.d */
+        if (dx0 <= uk.d) {
+            double dy0 = (double)(*(int*)(void*)&m_coords576[5] - y);  /* +596 */
+            if (dy0 < 0.0) dy0 = -dy0;
+            if (dy0 <= uk.d)
+                return;                    /* within the threshold */
+        }
+    }
+    t204->stop();
+    /* THE fun_graph LOOP: */
+    int t1 = 0;
+    int kk = 0;
+    int drag = 0;
+    for (;;) {
+        int* fl = (int*)((char*)fun_graph + kk * 384 + 68);
+        if (*fl == 0)
+            break;                         /* EXIT */
+        if (t1 != *(int*)((char*)m_coords576 + 28)) {   /* +604 */
+            t1++;
+            if (t1 == 10)
+                break;
+            kk++;
+            continue;
+        }
+        if (((char*)m_coords576)[25] == 0) {            /* byte601 */
+            if (t1 == 10)
+                break;
+            kk++;                                  /* t1 does NOT advance */
+            continue;
+        }
+        drag = 1;                                  /* (t1++; t1-- — net 0) */
+        break;
+    }
+    if (drag) {
+        int dx = *(int*)(void*)&m_coords576[2] - old_x;
+        int dy = *(int*)(void*)&m_coords576[3] - old_y;
+        int* e1 = (int*)((char*)fun_graph + t1 * 384);
+        *(float*)((char*)e1 + 28) += (float)dy;
+        *(float*)((char*)e1 + 24) += (float)dx;
+        old_x = *(int*)(void*)&m_coords576[2];
+        old_y = *(int*)(void*)&m_coords576[3];
+        make_fun_graph_bitmap(t1);
+        m_draw.redrawFunGraph(m_screen);
+        QRect r = rect();
+        repaint(0, 0, r.width(), r.height(), FALSE);
+        return;
+    }
+    /* THE EXIT DISPATCH: */
+    if (make_heihezi == 1 && ((char*)m_coords576)[24] == 1) {
+        /* a. THE HHZ RECTANGLE PREVIEW: */
+        m_back = m_screen;
+        VLPainter painter(&m_screen);
+        {
+            QPen pen(*g_color_ptr, 1, Qt::DashLine);  /* the NULL deref! */
+            painter.setPen(pen);
+        }                                   /* ~pen */
+        painter.setBrush(Qt::NoBrush);
+        old_x = *(int*)(void*)&m_coords576[2];
+        old_y = *(int*)(void*)&m_coords576[3];
+        painter.Rectangle(heihezi_x1, heihezi_y1,
+                          *(int*)(void*)&m_coords576[2],
+                          *(int*)(void*)&m_coords576[3]);
+        painter.end();
+        QRect r = rect();
+        repaint(0, 0, r.width(), r.height(), FALSE);
+        return;                             /* ~painter at scope exit */
+    }
+    if (move_flag_38c == 1) {
+        m_bgFlag = 1;
+        moveHuaPian();
+        return;
+    }
+    if (move_flag_394 == 1) {
+        int* e5 = (int*)((char*)fact_two_obj + move_obj_idx * 312);
+        int type = e5[1];                      /* +4 */
+        if (type == 84) {
+            m_bgFlag = 1;
+            moveShuiWeiJiYeMian();
+            return;
+        }
+        if (type == 85) {
+            m_bgFlag = 1;
+            moveWenDuJiYeMian();
+            return;
+        }
+        /* else falls to d */
+    }
+    if (move_flag_39c == 1) {
+        m_bgFlag = 1;
+        moveCiTie();
+        return;
+    }
+    if (dianxian_lian1 == 1) {
+        /* e. THE WIRE PREVIEW: */
+        m_back = m_screen;
+        VLPainter painter(&m_screen);
+        QColor c;
+        c.setRgb(150, 150, 250);
+        {
+            QPen pen(c, 2, Qt::SolidLine);
+            painter.setPen(pen);
+        }                                   /* ~pen */
+        painter.drawLine(dot_x, dot_y,
+                         *(int*)(void*)&m_coords576[2],
+                         *(int*)(void*)&m_coords576[3]);
+        old_x = *(int*)(void*)&m_coords576[2];
+        old_y = *(int*)(void*)&m_coords576[3];
+        painter.end();
+        m_original = m_screen;
+        QRect r = rect();
+        repaint(0, 0, r.width(), r.height(), FALSE);
+        m_bgFlag = 1;
+        return;                             /* ~painter at scope exit */
+    }
+    if (((char*)m_coords576)[24] == 1 && moving == ((char*)m_coords576)[24]) {
+        m_bgFlag = moving;
+        moveOther();
+    }
 }
 
 int VLECanvasView::findHeiHeZi(int x, int y)
@@ -1713,6 +1914,38 @@ int VLECanvasView::findObject(int x, int y)
      * find_obj_to_move @0x5244e4 per the slot-ref analysis). */
     (void)x; (void)y;
     return 0;
+}
+
+void VLECanvasView::moveHuaPian()
+{
+    /* @0x526448 (456 B) — STUB (the 8gC: mouseMove's move_flag_38c
+     * target — the §38eg move family; the HLS/move round will fill.
+     * The 8fE note: moveHuaPian's lwc1 $f6,584(a0) @0x526470 — it
+     * reads raw584). */
+}
+
+void VLECanvasView::moveCiTie()
+{
+    /* @0x525EE4 (516 B) — STUB (the 8gC: mouseMove's move_flag_39c
+     * target — the §38eg move family). */
+}
+
+void VLECanvasView::moveOther()
+{
+    /* @0x526EA4 (2140 B) — STUB (the 8gC: mouseMove's byte600/moving
+     * target — the §38eg move family's big one). */
+}
+
+void VLECanvasView::moveShuiWeiJiYeMian()
+{
+    /* @0x5262A8 (416 B) — STUB (the 8gC: mouseMove's move_flag_394 +
+     * type 84 target — the §38eg move family). */
+}
+
+void VLECanvasView::moveWenDuJiYeMian()
+{
+    /* @0x5260E8 (448 B) — STUB (the 8gC: mouseMove's move_flag_394 +
+     * type 85 target — the §38eg move family). */
 }
 
 int VLECanvasView::createObject()

@@ -214,6 +214,11 @@ public:
                                  the value (int — the documented assumption) */
     int findHeiHeZi(int x, int y);  /* @0x52373c (156 B) — the heihezi[] hit test (8fC) */
     int findObject(int x, int y);   /* @0x530d90 (1944 B) — STUB (the 8gA: mousePress's object hit test — the find/move round) */
+    void moveHuaPian();        /* @0x526448 (456 B) — STUB (the 8gC: mouseMove's move_flag_38c target — the §38eg move family) */
+    void moveCiTie();          /* @0x525ee4 (516 B) — STUB (the 8gC: move_flag_39c target) */
+    void moveOther();          /* @0x526ea4 (2140 B) — STUB (the 8gC: the byte600/moving target) */
+    void moveShuiWeiJiYeMian();/* @0x5262a8 (416 B) — STUB (the 8gC: move_flag_394 + type 84) */
+    void moveWenDuJiYeMian();  /* @0x5260e8 (448 B) — STUB (the 8gC: move_flag_394 + type 85) */
     void repairObject();      /* @0x528c88 (164 B) — the 8fD REAL (adjust_key 6/8) */
     void do_found_lian2();    /* @0x524468 (124 B) — the 8fD REAL (dianxian marker + jie_dot_no) */
     void turnObject();        /* @0x526610 (492 B) — the 8fj REAL (the rotation — the jump-table paths A/B + the state swap/cycle) */
@@ -289,7 +294,7 @@ public:
 
     void mousePressEvent(QMouseEvent*);    /* @0x554740 (624 B) — the 8gA REAL (the press hub — findHeiHeZi/findObject + the toCreateObject tail + the m_ptr204 timer) */
     void mouseReleaseEvent(QMouseEvent*);  /* @0x554488 (696 B) — the 8gB REAL (the release hub — the timer stop + the ck dispatch + adjustObject + the type-54 double op) */
-    void mouseMoveEvent(QMouseEvent*);     /* (1764 B) — STUB */
+    void mouseMoveEvent(QMouseEvent*);     /* @0x527700 (1764 B) — the 8gC REAL (the drag hub — the 22.523 threshold + the fun_graph/wire/hhz preview paths + the move* dispatch) */
 
 signals:
     void adjustObject(int);   /* @0x5c2b48 (36 B) — the moc activate body */
