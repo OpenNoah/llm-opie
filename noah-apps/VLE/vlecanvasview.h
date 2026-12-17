@@ -229,6 +229,12 @@ public:
         /* @0x535528 (1572 B) — the 8fF REAL: free_all_data + new_all_data +
          * the dianxian cleanup + readDataFromFile/readDataList + the blob's
          * QImage::loadFromData + doing/first_do = 1/redraw */
+    int createJiuLiuFaDianJi(); /* @0x533c30 (1260 B) — the 8fK REAL: the
+                                   AC-generator (交流发电机) creation — the
+                                   fact_two_obj claim (type@4 = 93) + the
+                                   float constants (0.0/1.875/2.3125 @232/
+                                   236/264/268/272/276) + bmp_fact_two_obj[i]
+                                   = new QImage + the +580 counter */
     int createErJiGuan();      /* @0x533328 (1096 B) — the 8fJ REAL: the
                                   diode (二极管) creation — the fact_two_obj
                                   slot claim (200 scan, i<198) + the

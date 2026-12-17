@@ -104,6 +104,9 @@ int fun_graph_map[10];    /* @0x6488E0 (40 B = 10 ptrs) — the QImage* map
 int make_heihezi;         /* @0x648380 (4 B) — createHeiHeZi's claim flag */
 int heihezi_x1;           /* @0x648384 (4 B) — createHeiHeZi's point (raw584) */
 int heihezi_y1;           /* @0x648388 (4 B) — (raw588) */
+int bmp_fact_two_obj[200]; /* @0x6485C0 (800 B = 200 QImage* ptrs) — the
+                              fact_two_obj image map (createJiuLiuFaDianJi/
+                              createQuXian-family + the 79 referencing sites) */
 
 /* make_fun_graph_bitmap — @0x58C01C (8 B) — the vendor's free function
  * (createQuXian's claim tail — the bitmap for the i-th graph). The
@@ -551,6 +554,15 @@ int VLECanvasView::createXianQuanChiTie() { return 0; /* @0x534ff0 (1336 B) — 
 int VLECanvasView::createZhiLiuDianDongJi() { return 0; /* @0x534608 (1260 B) — STUB */ }
 int VLECanvasView::createZhiLiuFaDianJi() { return 0; /* @0x53411c (1260 B) — STUB */ }
 int VLECanvasView::createZhuShi() { return 0; /* @0x53259c (1196 B) — STUB */ }
+
+#define GBK_JIULIUFADIANJI \
+    "\xbd\xbb\xc1\xf7\xb7\xa2\xb5\xe7\xbb\xfa" /* 交流发电机 @0x5CE8F8 */
+
+#define GBK_JIULIUFADIJI_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xc6\xf7\xbc\xfe" \
+    "\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的器件已经用完了。 @0x5D1290 — the GENERIC device warning */
+
 #define GBK_ERJI_GUAN \
     "\xb6\xfe\xbc\xab\xb9\xdc" /* 二极管 @0x5D1268 — the diode name */
 
@@ -942,6 +954,79 @@ int VLECanvasView::createErJiGuan()
     NK2MessageBox::warning(this, QString(), msg, QString(), QString(),
                            QString(), 0, -1);
     return 0;   /* the warning path's return — untraced (approximation) */
+}
+
+int VLECanvasView::createJiuLiuFaDianJi()
+{
+    /* @0x533c30 (1260 B — DECODED, 8fK REAL): the AC-generator (交流
+     * 发电机) creation — the fact_two_obj claim (the createErJiGuan
+     * pattern). THE MACHINE: scan the 200 entries (the field8@+8 == 0);
+     * the first free at i: if (i < 198) → THE CLAIM: [4] = 93 (the
+     * type); [20]/[24] = the raw584/588; [48]/[40] = 3; name =
+     * tr("交流发电机" @0x5CE8F8) → the QString @+0; [224] = 41, [228]
+     * = 28, [52] = 33, [112] = -6, [116] = 47; the 41/28 alternating
+     * block [168..220]; [44] = 33, [104] = -6, [108] = 47; THE TAIL:
+     * [28] = jd+1; [32] = jd+2; jie_dot_no = jd+3; [8] = 1; [36] =
+     * jd+3; [272] = 0.0f; [276] = 2.3125f; creat_key = 0; just_obj_no
+     * = i; [232] = 0.0f; [236] = 1.875f; [16] = 0; [240/244] = 0;
+     * [256/260] = 0; [264] = 0.0f; [268] = 2.3125f; bmp_fact_two_obj[i]
+     * = new QImage (the new(4) + the placement QImage()); the +580
+     * WORD += 1 (m_coords576[1] — the raw-int increment); return 1.
+     * The floats: f0/f2 = 0.0 ([0x5CD3B0]/[anchor+3960] — the §38eg
+     * "FP global" pair — the rodata constants), f1 = 1.875, f3/f3' =
+     * 2.3125. THE i >= 198 / full → the warning: "实验室中的器件已经
+     * 用完了。" @0x5D1290 — the GENERIC device message (not
+     * component-specific). The warning RETURN untraced (0 —
+     * approximation). */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {
+            if (i < 198) {
+                e[1] = 93;                       /* +4 — the type */
+                e[5] = *(int*)&m_coords576[2];   /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];   /* +24 = raw588 */
+                e[12] = 3; e[10] = 3;            /* +48/40 */
+                QString name = tr(GBK_JIULIUFADIANJI);
+                *(QString*)e = name;             /* the name @+0 */
+                e[56] = 41; e[57] = 28;          /* +224/228 */
+                e[13] = 33;                      /* +52 */
+                e[28] = -6; e[29] = 47;          /* +112/116 */
+                e[42] = 41; e[43] = 28;          /* +168/172 */
+                e[44] = 41; e[45] = 28;          /* +176/180 */
+                e[46] = 41; e[47] = 28;          /* +184/188 */
+                e[48] = 41; e[49] = 28;          /* +192/196 */
+                e[50] = 41; e[51] = 28;          /* +200/204 */
+                e[52] = 41; e[53] = 28;          /* +208/212 */
+                e[54] = 41; e[55] = 28;          /* +216/220 */
+                e[11] = 33; e[26] = -6; e[27] = 47;  /* +44/104/108 */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;                   /* +28 */
+                e[8] = jd + 2;                   /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                        /* +8 */
+                e[9] = jd + 3;                   /* +36 */
+                *(float*)&e[68] = 0.0f;          /* +272 = f2 */
+                *(float*)&e[69] = 2.3125f;       /* +276 = f3 */
+                creat_key = 0;
+                just_obj_no = i;
+                *(float*)&e[58] = 0.0f;          /* +232 = f0 */
+                *(float*)&e[59] = 1.875f;        /* +236 = f1 */
+                e[4] = 0;                        /* +16 */
+                e[60] = 0; e[61] = 0;            /* +240/244 */
+                e[64] = 0; e[65] = 0;            /* +256/260 */
+                *(float*)&e[66] = 0.0f;          /* +264 = f2 */
+                *(float*)&e[67] = 2.3125f;       /* +268 = f3 */
+                bmp_fact_two_obj[i] = (int)new QImage;
+                *(int*)&m_coords576[1] += 1;     /* +580 — the raw word */
+                return 1;
+            }
+            break;
+        }
+    }
+    QString msg = tr(GBK_JIULIUFADIJI_FULL);
+    NK2MessageBox::warning(this, QString(), msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* untraced (approximation) */
 }
 
 /* round 8fB — the .moc include (MOCGROUPS): Q_OBJECT; the 2 signals
