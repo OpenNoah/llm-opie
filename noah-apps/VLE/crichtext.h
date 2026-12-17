@@ -1594,7 +1594,14 @@ public:
          * the parent's; [par+100] = 0) then TAILS gotoParagraph(p,
          * par) (@0x4fb254 — the -19728(gp) slot). STUB (the child
          * +96/+84 fields are opaque + gotoParagraph pending). */
-    void updateLayout(QPainter* p, int width);
+    bool updateLayout(QPainter* p = 0, int ymax = -1);
+        /* round 8dJ — RETURN TYPE FIXED: void ' ' **bool** (the
+         * source qrichtext_p.h:434 `bool updateLayout( QPainter* p
+         * = 0, int ymax = -1 );` + the machine's `sltiu v0,s0,1`
+         * @0x50056c = (b == 0) ' ' the source's `return b == 0`
+         * (qrichtext.cpp:2698); doResize @0x4ec620 TESTS the return
+         * (beqz v0 ' ' the timer re-arm). The default args added per
+         * the source. */
         /* vendor @0x500454 (324 B) — IMPLEMENTED (round 8df; the
          * full decode in crichtext.cpp). doLayout calls it (p,
          * **-1** — the `li a2,-1` delay slot @0x50065c). The

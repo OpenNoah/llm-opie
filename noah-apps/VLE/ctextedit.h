@@ -112,7 +112,8 @@ struct CRichTextEngine
         memset(m_pad57, 0, sizeof(m_pad57));
         m_timer60 = m_timer64 = 0;
         m_format = 0;
-        memset(m_opaque72, 0, sizeof(m_opaque72));
+        m_formatter72 = 0;
+        memset(m_pad76, 0, sizeof(m_pad76));
         for (int i = 0; i < 9; i++)
             m_sent84[i] = -1;   /* the vendor's nine -1 words */
         m_flag120 = 0;
@@ -143,9 +144,23 @@ struct CRichTextEngine
                                        * reads it (0=plain, 1=rich,
                                        * 2=auto/sniff). init() DEFAULTS
                                        * IT TO 2 (@0x4e616c) */
-    char                m_opaque72[12];/* +72..+83 — init: the ints
-                                       * @+72 (0x4e6094), @+76/@+80
-                                       * (0x4e5ff8/ffc) = 0 */
+    CRichTextFormatter* m_formatter72;/* +72 — **the formatter**
+                                       * (named 8dJ — **THE MACHINE
+                                       * PROVES IT**: updateLayout
+                                       * @0x4ea558-594: new(112) (==
+                                       * sizeof(CRichTextFormatter) —
+                                       * crFmtSizeChk) + the ctor +
+                                       * `sw s1,72(s3)`; doResize
+                                       * @0x4ec5f0 reads it as the
+                                       * updateLayout `this`;
+                                       * updateLayout @0x4ea504-540
+                                       * deletes the old one (~D1 +
+                                       * operator delete). init
+                                       * zeroes it (@0x4e6094). */
+    char                m_pad76[8];   /* +76..+83 — init zeroes
+                                       * @+76/@+80 (0x4e5ff8/ffc) —
+                                       * the meaning pending (the
+                                       * former m_opaque72 tail) */
     int                 m_sent84[9];  /* +84..+119 — init fills NINE
                                        * -1 words (@0x4e6004-0x4e6030:
                                        * +84/+88/+92/+96/+100/+104/
@@ -235,7 +250,18 @@ protected:
          * loop (decoded, notes §38aa) + the tail pending */
     void updateLayout();
         /* vendor @0x4ea420 (828 B) — the layout driver (the
-         * CRichTextFormatter machinery) — cluster-dependent stub */
+         * CRichTextFormatter machinery) — round 8dJ, IMPLEMENTED
+         * (the full decode in the cpp: the [this+56]&4 gate ' ' the
+         * flag120 |= 2 deferral (the showEvent @0x4ea75c consumer —
+         * 8bb), the formatter create/delete, the ymax = contentsY +
+         * viewportSize(cH,cH).h + 1 double pass, the flow->
+         * initialize + resizeContents(QMAX) + the timer60 re-arm +
+         * the flag120 &= ~2 tail). */
+    void doSelection(const QPoint&);
+        /* vendor @0x4e97f8 (1852 B — _ZN9CTextEdit11doSelection
+         * ERK6QPoint) — STUB (round 8dJ — the selection cluster
+         * PENDING; declared for the doAutoScroll call — the 1852 B
+         * decode is a future round). */
 
     /* the EMPTY event overrides (@0x4e533c-0x4e5404 — each just
      * `jr ra`): the vendor SUPPRESSES the QScrollView/QWidget base

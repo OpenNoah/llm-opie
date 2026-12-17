@@ -8,6 +8,8 @@
 #include "ctextedit.h"
 #include <qmime.h>        /* QMimeSourceFactory — mimeSourceFactory */
 #include <qtimer.h>       /* QTimer — the init() resize machinery */
+#include <qcursor.h>       /* QCursor::pos — doAutoScroll (round 8dJ) */
+#include <qsize.h>         /* QSize — viewportSize (round 8dJ) */
 #include <qstylesheet.h>  /* QStyleSheet — styleSheet/setText sources */
 #include <string.h>       /* memset — the engine's opaque tail */
 
@@ -139,25 +141,104 @@ void CTextEdit::init()
 
 void CTextEdit::doResize()
 {
-    /* vendor @0x4ec5c0 (308 B) — the 'qt_resizetimer' timeout slot;
-     * CLUSTER-DEPENDENT STUB (decoded so far): [eng+72] (a
-     * CRichTextFormatter* per the call annotation @0x4ec60c — but
-     * init() zeroes +72, so the formatter must be created in a
-     * pending createRichText/ctor leg) → CRichTextFormatter::
-     * updateLayout(f, 0, [f+84]+1000+[f_vptr+100]) — the vtable-slot
-     * addend unresolved (annotation suspect); then the QTimer::start
-     * re-arm (@0x4ec61c — the debounce), richText()->flow(), the
-     * [flow+4]-1 vs visibleWidth() slt (@0x4ec678 — the autoscroll
-     * decision?) and slot 116 @0x643b50 = QScrollView::resizeContents
-     * ([vptr+464] @0x4ec668). Upgraded by the cluster round.
-     * APPROXIMATE. */
+    /* vendor @0x4ec5c0 (308 B) — the 'qt_resizetimer' timeout slot —
+     * round 8dJ, IMPLEMENTED (**the full decode** — the 8?? stub's
+     * "[eng+72] annotation suspect" RESOLVED: [eng+72] = the
+     * CRichTextFormatter* (the 8dJ m_formatter72 — updateLayout
+     * creates it) + the "[f_vptr+100] addend" = [f->m_rt0+100] =
+     * paragraph->m_height100 (NOT a vtable — f+0 = m_rt0) + the
+     * "autoscroll decision?" = the resizeContents QMAX). THE
+     * STRUCTURE:
+     *   f = m_engine->m_formatter72;               (@0x4ec5f0)
+     *   ymax = f->m_yQuery84 + 1000 + f->m_rt0->m_height100;
+     *                                               (@0x4ec5f8-610 —
+     *                                                the +1000 addiu
+     *                                                — the resize
+     *                                                slack)
+     *   if (!f->updateLayout(0, ymax))             (@0x4ec60c — the
+     *       m_engine->m_timer60->start(0, TRUE);   8dJ bool — the
+     *                                               beqz v0 ' ' the
+     *                                               li a2,1 DELAY
+     *                                               SLOT @0x4ec620-24
+     *                                               — unconditional —
+     *                                               the re-arm on
+     *                                               "more paragraphs
+     *                                               remain")
+     *   flow = richText()->flow();
+     *   w = flow->m_x4 - 1;                        (widthUsed-1)
+     *   if (visibleWidth() < w)                    (@0x4ec678 slt —
+     *       resizeContents(w, flow->m_x8);         the FIRST
+     *   else                                       visibleWidth call
+     *       resizeContents(visibleWidth(),         @0x4ec66c)
+     *           flow->m_x8);                       **the SECOND call
+     *                                               on the else path
+     *                                               @0x4ec6e0 —
+     *                                               transcribed
+     *                                               literally** — the
+     *                                               QMAX(vw, w)
+     *                                               pattern; the
+     *                                               tail call via
+     *                                               vtable[464] =
+     *                                               slot 116 =
+     *                                               resizeContents)
+     * NO null guards on f / m_rt0 (the machine derefs unconditionally
+     * @0x4ec5f8-600 — a crash if the formatter is absent — literal). */
+    CRichTextFormatter* f = m_engine->m_formatter72;
+    int ymax = f->m_yQuery84 + 1000 + f->m_rt0->m_height100;
+    if (!f->updateLayout(0, ymax))
+        m_engine->m_timer60->start(0, TRUE);
+    CTextFlow* flow = richText()->flow();
+    int w = flow->m_x4 - 1;
+    if (visibleWidth() < w)
+        resizeContents(w, flow->m_x8);
+    else
+        resizeContents(visibleWidth(), flow->m_x8);
 }
 
 void CTextEdit::doAutoScroll()
 {
-    /* vendor @0x4e9f34 (252 B) — the autoscroll timeout slot;
-     * cluster-dependent (the scroll/flow machinery). STUB —
-     * APPROXIMATE. */
+    /* vendor @0x4e9f34 (252 B) — the autoscroll timeout slot —
+     * round 8dJ, IMPLEMENTED. **THE ANOMALY (documented)**: the
+     * machine calls viewport() @0x4e9f64 and **DISCARDS the result**
+     * (v0 clobbered by the QCursor::pos call @0x4e9f7c before any
+     * save) + then calls mapFromGlobal with **a1 = the pos() return
+     * = the QPoint buffer address** (@0x4e9f94 — `move a1,s1` with
+     * s1 = v0 = the SRET buffer — libqte's pos returns the buffer in
+     * v0) — i.e. mapFromGlobal receives **the point buffer as `this`**
+     * (it reads [a1+60]/[a1+76]/[a1+80]/[a1+12] — stack garbage —
+     * the vendor's own latent bug; the result is nondeterministic
+     * garbage — NOT reproducible). Per the QChar::null precedent
+     * (the machine artifact documented, the SOURCE INTENT
+     * implemented): `viewport()->mapFromGlobal(p)` (the
+     * QScrollView::doDragAutoScroll pattern — qscrollview.cpp:
+     * `d->viewport.mapFromGlobal(QCursor::pos())`). THE STRUCTURE
+     * (the delay-slot mechanics RESOLVED — the ±32):
+     *   p = QCursor::pos();  mp = viewport()->mapFromGlobal(p);
+     *   y = mp.y();
+     *   if (y < 0)                    bltz @0x4e9fbc — the li a2,-32
+     *       scrollBy(0, -32);         DELAY @0x4e9fc0 (the cursor
+     *                                 above → scroll up)
+     *   else if (visibleHeight() < y) bnez @0x4e9fe4 — the li a2,32
+     *       scrollBy(0, 32);          DELAY @0x4e9fe8 — **the delay
+     *                                 slot executes on the TAKEN
+     *                                 path too** → a2 = 32 at
+     *                                 0x4ea01c (the cursor below →
+     *                                 scroll down — the +32 is NOT
+     *                                 dead)
+     *   doSelection(mp);              (@0x4e9fec — a1 = s3 = &mp via
+     *                                 the delay @0x4e9ff8; the
+     *                                 scrollBy paths b 4e9fec @
+     *                                 0x4ea028)
+     * The scrollBy calls: (this, 0, ±32) — a0 = s2 = this, a1 = 0
+     * (@0x4e9fb4/4e9fe0). */
+    QPoint p = QCursor::pos();
+    QPoint mp = viewport()->mapFromGlobal(p);
+    int y = mp.y();
+    if (y < 0)
+        scrollBy(0, -32);
+    else if (visibleHeight() < y)
+        scrollBy(0, 32);
+    doSelection(mp);
 }
 
 void CTextEdit::showEvent(QShowEvent*)
@@ -483,10 +564,88 @@ void CTextEdit::createRichText()
 
 void CTextEdit::updateLayout()
 {
-    /* vendor @0x4ea420 (828 B) — the layout driver (the
-     * CRichTextFormatter/CTextParagraph machinery — showEvent
-     * @0x4ea75c and the setText tail call it). Cluster-dependent
-     * STUB — APPROXIMATE. */
+    /* vendor @0x4ea420 (828 B, _ZN9CTextEdit12updateLayoutEv) —
+     * round 8dJ, IMPLEMENTED (**the full decode** — the layout
+     * driver; showEvent @0x4ea75c (8bb) + the setText tail call it).
+     * THE STRUCTURE:
+     *   if (!([this+56] & 4)) {              **the GATE** — the
+     *       m_engine->m_flag120 |= 2;        opaque CTextEdit+56
+     *       return;                          member bit 2 (the
+     *   }                                    viewport-ready check —
+     *                                        the raw word read — the
+     *                                        house idiom): the
+     *                                        DEFERRAL — flag120 bit 1
+     *                                        = showEvent @0x4ea75c
+     *                                        (8bb: `if ([eng+120] & 2)
+     *                                        updateLayout()`) runs it
+     *                                        later; the full path ends
+     *                                        flag120 &= ~2.
+     *   contentsWidth();                     **the result UNUSED —
+     *                                        literal** (the machine
+     *                                        discards it @0x4ea4a8 —
+     *                                        the vendor quirk).
+     *   QSize s = viewportSize(ch, ch);      **the vendor QUIRK —
+     *                                        BOTH args = contents
+     *                                        Height** (a2 = a3 = ch
+     *                                        @0x4ea4cc/d4 — the
+     *                                        contentsWidth result is
+     *                                        NOT passed — transcribed
+     *                                        literally).
+     *   the formatter delete + new(112) + the ctor + the +72 store;
+     *   initParagraph(0, richText());
+     *   ymax = contentsY() + s.h() + 1;
+     *   formatter->updateLayout(0, ymax);    (the CRichTextFormatter
+     *                                        one — the 8dJ bool)
+     *   flow = richText()->flow();
+     *   QSize s2 = viewportSize(flow->m_x4, flow->m_x8);  (the CLEAN
+     *                                        call — widthUsed, height
+     *                                        @0x4ea614-1c)
+     *   flow->initialize(s2.width());            (@0x4ea638 — the s3 =
+     *                                        flow delay-slot capture
+     *                                        @0x4ea62c)
+     *   richText()->invalidateLayout();      (@0x4ea668)
+     *   formatter->gotoParagraph(0, richText());  (@0x4ea698)
+     *   formatter->updateLayout(0, ymax);    **the SAME ymax again**
+     *                                        (@0x4ea6bc — s1 un-
+     *                                        changed — the machine's
+     *                                        two identical calls)
+     *   the resize decision: w = flow->m_x4 - 1; QMAX(w, s2.w()) →
+     *   resizeContents (the vtable[464] = slot 116 — the direct
+     *   virtual call ≡);
+     *   m_engine->m_timer60->start(0, TRUE); (@0x4ea700 — the li
+     *                                        a2,1 DELAY SLOT)
+     *   m_engine->m_flag120 &= ~2;           (@0x4ea710-720 — the
+     *                                        li v1,-3 / and / sw) */
+    const int* selfW = (const int*)this;
+    if (!(selfW[14] & 4)) {            /* +56 = word 14 — the gate */
+        m_engine->m_flag120 |= 2;
+        return;
+    }
+    contentsWidth();                   /* the result UNUSED — literal */
+    int ch = contentsHeight();
+    QSize s = viewportSize(ch, ch);    /* the (ch, ch) quirk — literal */
+    int cy = contentsY();
+    CRichTextFormatter* f = m_engine->m_formatter72;
+    if (f)
+        delete f;                      /* ~D1 + operator delete */
+    f = new CRichTextFormatter(*richText());   /* new(112) */
+    m_engine->m_formatter72 = f;
+    f->initParagraph(0, richText());
+    int ymax = cy + s.height() + 1;
+    f->updateLayout(0, ymax);
+    CTextFlow* flow = richText()->flow();
+    QSize s2 = viewportSize(flow->m_x4, flow->m_x8);
+    flow->initialize(s2.width());
+    richText()->invalidateLayout();
+    f->gotoParagraph(0, richText());
+    f->updateLayout(0, ymax);          /* the same ymax again */
+    int w = flow->m_x4 - 1;
+    if (w < s2.width())
+        resizeContents(s2.width(), flow->m_x8);
+    else
+        resizeContents(w, flow->m_x8);
+    m_engine->m_timer60->start(0, TRUE);
+    m_engine->m_flag120 &= ~2;
 }
 
 void CTextEdit::setPaper(const QBrush& b)
@@ -530,4 +689,15 @@ void CTextEdit::setMimeSourceFactory(QMimeSourceFactory* f)
     m_engine->m_factory = f;
     viewport()->update();
 }
+/* ---- round 8dJ: CTextEdit::doSelection — the STUB (the selection
+ * cluster PENDING — declared for the doAutoScroll call). Vendor
+ * @0x4e97f8 (1852 B, _ZN9CTextEdit11doSelectionERK6QPoint) — the
+ * machine: the selection machinery over the rich text at the mapped
+ * cursor point (the CRichTextIterator goTo(CQtTriple) companion —
+ * the 8de/8dI cluster). The 1852 B decode = a future round. ---- */
+
+void CTextEdit::doSelection(const QPoint&)
+{
+}
+
 #include "ctextedit.moc"

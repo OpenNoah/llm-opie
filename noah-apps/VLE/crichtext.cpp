@@ -5645,8 +5645,14 @@ void CRichTextFormatter::update(QPainter* p)
         right(p);
 }
 
-void CRichTextFormatter::updateLayout(QPainter* p, int width)
+bool CRichTextFormatter::updateLayout(QPainter* p, int ymax)
 {
+    /* ROUND 8dJ — RETURN TYPE FIXED: void ' ' **bool** (the source
+     * qrichtext.cpp:2695-2699 `return b == 0` + the machine's
+     * `sltiu v0,s0,1` @0x50056c). The three exits: par==0 after
+     * gotoParagraph ' ' TRUE (b == 0 — the doc end); the ymax gate
+     * ' ' FALSE (par != 0 — more paragraphs remain — doResize
+     * re-arms the timer on it); next==0 ' ' TRUE. */
     /* vendor @0x500454 (324 B) — round 8df, IMPLEMENTED (the 8bl
      * doLayout driver target; the STUB replaced). The sequence:
      *   s0 = m_rt0 ([f+0]); gotoParagraph(p, s0) (@0x500480-0x4f0094);
@@ -5681,10 +5687,10 @@ void CRichTextFormatter::updateLayout(QPainter* p, int width)
     CTextParagraph* par = m_rt0;
     gotoParagraph(p, par);
     if (par == 0)
-        return;
+        return true;   /* b == 0 — the doc end (the 8dJ return) */
     for (;;) {
-        if (width >= 0 && width < m_yQuery84)
-            return;
+        if (ymax >= 0 && ymax < m_yQuery84)
+            return false;   /* the ymax gate — more remains (8dJ) */
         if (par->m_flag104) {
             for (;;) {
                 makeLineLayout(p);
@@ -5697,7 +5703,7 @@ void CRichTextFormatter::updateLayout(QPainter* p, int width)
         }
         CTextParagraph* next = par->nextInDocument();
         if (next == 0)
-            return;
+            return true;   /* b == 0 (the 8dJ return) */
         par = next;
         if (par->m_flag104)
             initParagraph(p, par);
