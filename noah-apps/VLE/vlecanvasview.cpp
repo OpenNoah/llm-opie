@@ -13,7 +13,11 @@
 #include <qpaintdevice.h>   /* bitBlt */
 #include <qpaintevent.h>
 #include <qmouseevent.h>
+#include <qstringlist.h>  /* QStringList (saveToFile/openFromFile's lists) */
+#include <qimage.h>       /* QImage (the blob load/save) */
 #include <string.h>   /* memset (initGlobalVar) */
+#include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
+#include <stdlib.h>   /* malloc/free */
 
 /* free_all_data — @0x58d420 (284 B) — the vendor's free function (the
  * canvas data model cleanup — D1 calls it). The free-functions round (of
@@ -74,7 +78,15 @@ int dianxian[106016];     /* @0x77C628 (424064 B — the stride-848 wire array �
                              the §38eg HLS blueprint's; do_found_lian2's
                              marker fields: +4, +820, +824 = the counter) */
 int dianxian_lian1;       /* @0x648378 (4 B) — zeroed by do_found_lian2 +
-                             newProject's tail */
+                             newProject's tail + openFromFile */
+int pic[800];             /* @0x648934 (3200 B) — the PICTURE entry array:
+                             200 × 16-B entries {A@0 (12 B — the QImage-like
+                             image), B@12 (4 B — the ptr — NULL-checked)} —
+                             saveToFile's loop (entries @pic+12..pic+3196,
+                             the end = pic+3212) */
+int first_do;             /* @0x648354 (4 B) — openFromFile sets 1 (the
+                             neighbors: ddszkg_station @0x64835C, dot_x
+                             @0x648360 — the model round) */
 
 /* The initGlobalVar memset targets (the §38el blueprint — now NAMED): */
 int answer[1002];    /* @0x9E95A0 (4008 B) */
@@ -562,6 +574,133 @@ void VLECanvasView::haveAdjustedObject()
 {
     /* @0x5233a8 (908 B) — STUB (the adjust family — adjust_key/object
      * state checks — the proc family round). */
+}
+
+/* The VLStorage pair — defined in vlfile.cpp (the VLStorage round —
+ * saveDataToFile @0x464860 1108/1096, readDataFromFile @0x46583C
+ * 2416/2060 — both reconstructed there; the externs here link). */
+void readDataFromFile(const QString& path, QStringList& list);
+void saveDataToFile(const QString& path, QStringList& list);
+
+void VLECanvasView::saveToFile(const QString& listFile, const char* blobFile)
+{
+    /* @0x541a90 (1668 B — DECODED, 8fF REAL): the TWO-output save. THE
+     * MACHINE: if (!blobFile) → the tail; f1 = fopen(blobFile, "wb"
+     * @0x5CDA60); if (!f1) → the tail; for (e = pic+12; e != pic+3212;
+     * e += 16) { if (!*e) → cleanup; temp = QString("/tmp/tmpimg.png"
+     * @0x5CDB18 — the literal pool); ((QImage*)(e-12))->save(temp, ""
+     * @0x5CD9F4 — the extension-detected format); f2 = fopen(the literal,
+     * "rb" @0x5D3A68); if (!f2) → cleanup; fseek END; size = ftell;
+     * fseek SET; buf = malloc(size); if (!buf) → cleanup; fread(buf,
+     * size, 1, f2); fclose(f2); fwrite(&size, 4, 1, f1); fwrite(buf,
+     * size, 1, f1); free(buf); } cleanup: fclose(f1); remove(the
+     * literal); THE TAIL (@0x541d08 — even on the !blobFile path):
+     * list = the empty QStringList (the vendor's QValueListPrivate
+     * construction with the sentinel-data init — the vendor-QT patch
+     * pattern); saveDataList(this, &list); saveDataToFile(listFile,
+     * &list) (@0x464860 — the vlfile pair); m_bgFlag(+212) = 0
+     * (@0x541db4); ~list (the machine's teardown walk = the QValueList
+     * dtor — automatic). */
+    if (blobFile) {
+        FILE* f1 = fopen(blobFile, "wb");
+        if (f1) {
+            int* e = (int*)((char*)pic + 12);
+            int* end = (int*)((char*)pic + 3212);
+            while (e != end) {
+                if (*e == 0)
+                    break;                       /* the B-field NULL → cleanup */
+                QString temp("/tmp/tmpimg.png");
+                ((QImage*)((char*)e - 12))->save(temp, "");
+                FILE* f2 = fopen("/tmp/tmpimg.png", "rb");
+                if (!f2)
+                    break;
+                fseek(f2, 0, SEEK_END);
+                long size = ftell(f2);
+                fseek(f2, 0, SEEK_SET);
+                unsigned char* buf = (unsigned char*)malloc(size);
+                if (!buf)
+                    break;
+                fread(buf, size, 1, f2);
+                fclose(f2);
+                fwrite(&size, 4, 1, f1);         /* the size prefix */
+                fwrite(buf, size, 1, f1);        /* the image bytes */
+                free(buf);
+                e = (int*)((char*)e + 16);
+            }
+            fclose(f1);
+            remove("/tmp/tmpimg.png");
+        }
+    }
+    /* THE TAIL @0x541d08 */
+    QStringList list;
+    saveDataList(list);
+    saveDataToFile(listFile, list);
+    m_bgFlag = 0;
+}
+
+void VLECanvasView::openFromFile(const QString& listFile, const char* blobFile)
+{
+    /* @0x535528 (1572 B — DECODED, 8fF REAL): { free_all_data()
+     * (@0x535564); new_all_data() (@0x53557c); dianxian_lian1 = 0
+     * (@0x5355c8); dianxian[jon*848+816] = 0 (the delay-slot store
+     * @0x5355d0 — the stride jon*848); auto_make_dotxy() (@0x5355cc);
+     * m_original.resize(0, 0) (@0x5355dc); list = the empty QStringList;
+     * readDataFromFile(listFile, &list) (@0x46583C @0x535678);
+     * readDataList(this, &list) (@0x529834 @0x535690); f = fopen
+     * (blobFile, "rb") (@0x5356b4); fread(&size, 4, 1, f) (@0x53572c);
+     * buf = malloc(size); fread(buf, size, 1, f) (@0x535768); the
+     * QImage loadFromData(buf, size, "" @0x5CD9F4) (@0x535788 — THE
+     * GAP: the machine's a0 = [s1-12] — the register flow incomplete —
+     * and the QImage is heap-allocated (new(12) @0x5356e8 + the
+     * placement QImage() @0x535700) — the skeleton: the local QImage
+     * (the documented approximation — the destination semantics land
+     * with the pic-model round); free(buf); fclose(f);
+     * auto_make_dotxy() again (@0x5357d0); doing(this) (@0x5357e8);
+     * m_bgFlag = 0 (@0x535804); first_do = 1 (@0x535808 — the global
+     * @0x648354); redraw(this) (@0x53580c); ~list (automatic). The
+     * fopen-NULL guard: the skeleton keeps one (the machine's check
+     * untraced — unobservable). } */
+    free_all_data();
+    new_all_data();
+    dianxian_lian1 = 0;
+    ((int*)((char*)dianxian + just_obj_no * 848 * 4))[204] = 0;  /* +816 */
+    auto_make_dotxy();
+    m_original.resize(0, 0);
+    QStringList list;
+    readDataFromFile(listFile, list);
+    readDataList(list);
+    FILE* f = fopen(blobFile, "rb");
+    if (f) {
+        int size = 0;
+        fread(&size, 4, 1, f);
+        unsigned char* buf = (unsigned char*)malloc(size);
+        if (buf) {
+            fread(buf, size, 1, f);
+            QImage img;
+            img.loadFromData(buf, size, "");
+            free(buf);
+        }
+        fclose(f);
+    }
+    auto_make_dotxy();
+    doing();
+    m_bgFlag = 0;
+    first_do = 1;
+    redraw();
+}
+
+void VLECanvasView::readDataList(QStringList& list)
+{
+    /* @0x529834 (19644 B) — STUB (the data-list reader — the save/load
+     * monster round). */
+    (void)list;
+}
+
+void VLECanvasView::saveDataList(QStringList& list)
+{
+    /* @0x535b4c (48964 B — THE LARGEST METHOD IN THE BINARY) — STUB
+     * (the data-list writer — the save/load monster round). */
+    (void)list;
 }
 
 /* round 8fB — the .moc include (MOCGROUPS): Q_OBJECT; the 2 signals

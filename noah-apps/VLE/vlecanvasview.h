@@ -11,6 +11,7 @@
 class QTimer;
 class QPaintEvent;
 class QMouseEvent;
+class QStringList;
 
 /* VLECanvasView — the vendor's electrical-lab CANVAS (the circuit drawing
  * surface — 320×214 px per initUI's setFixedSize; the largest VLE class:
@@ -219,6 +220,17 @@ public:
     void toCreateHeiHeZi();   /* @0x531580 (1120 B) — STUB (the black-box create path) */
     void changePictureOrSymbol(); /* @0x5267fc (180 B) — the 8fE REAL (the show_sign toggle + the pici loop) */
     void update_t();          /* @0x52f464 (508 B) — STUB (the clock/elapsed FP — §38eo) */
+    void saveToFile(const QString& listFile, const char* blobFile);
+        /* @0x541a90 (1668 B) — the 8fF REAL: the TWO-output save — blobFile =
+         * the image blob (the pic[] entries' QImage::save → "/tmp/tmpimg.png"
+         * → size+bytes per entry), listFile = the data list (saveDataList +
+         * saveDataToFile) */
+    void openFromFile(const QString& listFile, const char* blobFile);
+        /* @0x535528 (1572 B) — the 8fF REAL: free_all_data + new_all_data +
+         * the dianxian cleanup + readDataFromFile/readDataList + the blob's
+         * QImage::loadFromData + doing/first_do = 1/redraw */
+    void readDataList(QStringList& list);   /* @0x529834 (19644 B) — STUB */
+    void saveDataList(QStringList& list);   /* @0x535b4c (48964 B) — STUB */
     void haveAdjustedObject();/* @0x5233a8 (908 B) — STUB (the adjust family round) */
     void update_v();          /* @0x542114 (12604 B) — STUB (the voltage update —
                                  toCreateObject calls it; the proc family round) */
