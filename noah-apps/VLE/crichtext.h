@@ -1303,30 +1303,105 @@ public:
         /* vendor @0x4efdd4 (28 B, const): return [rt+68]-1 < [this+16]
          * = (m_rt0->m_rich60.m_len8 - 1 < m_x16). */
 
-private:
+    int adjustHorizontalMargins(CTextCustomItem::Clear clear);
+        /* vendor @0x4f0520 (812 B, _ZN18CRichTextFormatter
+         * 23adjustHorizontalMarginsEN15CTextCustomItem5ClearE) —
+         * IMPLEMENTED (round 8db; the full 8cx decode + the 8db member
+         * remodel; the body in crichtext.cpp). The margin fixpoint:
+         *   Phase 1: extra = (int)(m_scale96 * 4.0); L = flow—
+         *     adjustLMargin(m_yQuery84, m_leftBase68, extra);
+         *     m_leftMargin60 = L.
+         *   clear → {1,3} (@ClearLeft/@ClearBoth): if (m_leftBase68 <
+         *     L) → the **L FIXPOINT** (LOOP_L2 @0x4f06bc): step =
+         *     (m_scale96 > 1.0) ? (int)m_scale96 : 1; m_leftMargin60 =
+         *     flow—adjustLMargin(m_yQuery84 + s1, m_leftBase68,
+         *     (int)(m_scale96*4.0)) with s1 += step per iteration,
+         *     while (m_leftBase68 < result) — the stable s1 carries
+         *     into Phase L (no reset — the 0x4f0768 → 0x4f05e0
+         *     jump).
+         *   Phase L (@0x4f05e0): m_leftMargin60 += m_leftIndent76
+         *     (BEFORE the R call @0x4f063c); m_rightMargin64 = flow—
+         *     adjustRMargin(s1 + m_yQuery84, m_rightBase72, extra).
+         *   clear → {2,3} ((clear-2) < 2 unsigned @0x4f064c-58): if
+         *     (m_rightBase72 < m_rightMargin64) → the **R FIXPOINT**
+         *     (LOOP_R2 @0x4f0798): the same step/accumulate pattern on
+         *     adjustRMargin, while (m_rightBase72 < result).
+         *   return s1. The callers: gotoParagraph @0x4faeac +
+         *   makeLineLayout @0x4ffe5c/0x5002ac (the Clear arg from the
+         *   line's items — CTextLineBreak::clearBehind's +24 field
+         *   family — the 8da mapping). */
+
+public:    /* round 8db: the member block went PUBLIC (the file-scope
+             * offsetof checks need access; the skeleton convention
+             * elsewhere — CTextParagraph/CTextFlow members are
+             * public; access specifiers do not affect layout/ABI) */
     /* The vendor's formatter state — the ctor @0x4efd24 writes +0..
      * +108 (sizeof 112; doLayout's 160-B stack frame @0x5005a4 fits
-     * it). The semantics are MOSTLY OPAQUE (the layout engine decodes
-     * pending) — modeled by offset; the gaps (+4/+76/+92, which the
-     * vendor's ctor leaves uninitialized) are folded into the pad
-     * arrays and ZEROED (the defensive deviation). */
+     * it). Round 8db REMODEL: the adjustHorizontalMargins @0x4f0520
+     * decode names +4/+60/+64/+68/+72/+76/+84/+96 — the typed model
+     * below; the remaining gaps (+8/+92 — the vendor's ctor leaves
+     * +4/+76/+92 UNINITIALIZED — the latent bug masked by the
+     * allocator) stay zeroed (the defensive deviation).
+     *
+     * **the +96 DOUBLE CORRECTION (8db — resolves the 8bv note)**:
+     * the ctor's four FLOAT stores ($f0 = 0.0f @[0x5CD3B0] — +96/+104;
+     * $f1 = 1.875f @[0x5CD3B4] — +100/+108 — @0x4efd38-48/0x4efd9c-
+     * a4 swc1) are the BIT-COPY of **two DOUBLE 1.0 values** (the
+     * compiler moves the 8-B constants through the FPU as two 32-B
+     * float transfers): [f+96..103] = double 1.0 (0x3FF00000_
+     * 00000000) + [f+104..111] = double 1.0. The 8cx adjustHorizontal
+     * Margins reads +96 as a DOUBLE (lwc1 $f0,96 + lwc1 $f1,100 +
+     * mul.d) — the model: `double m_scale96` (+96) + `double m_x104`
+     * (+104). The 8bv float model was BYTE-identical but could not
+     * express the double math. */
     CRichText* m_rt0;        /* +0  — the CRichText& (stored at +0 AND +80) */
-    char       m_pad4[8];    /* +4..+11 — the +4 gap + the +8 zero */
+    CTextFlow* m_flow4;      /* +4  — **the flow** (named 8db: adjustHorizontal
+                             * Margins' a0 source — `lw a0,4(s0)` @0x4f057c/
+                             * 0x4f0718/0x4f07f4 — flow→adjustLMargin/
+                             * adjustRMargin). The vendor's ctor leaves +4
+                             * UNINITIALIZED (the latent bug) — the skeleton
+                             * ZEROES it (defensive). */
+    char       m_pad8[4];    /* +8..+11 — the +8 zero */
     int        m_x12;        /* +12 — = -1 (the ctor); pastEndOfLine reads it */
     int        m_x16;        /* +16 — the END-OF-LINE threshold (named 8bw:
                              * gotoLineStart sets it from +8; all three
                              * predicates compare against it) */
-    char       m_op20[60];   /* +20..+79 — the +20..+72 zeroes + the +76
-                             * gap (+20/+32/+36/+40/+44/+48/+56/+60 are the
-                             * layout state gotoLineStart/lineGeometry read
-                             * + write — the typed model pending) */
+    char       m_op20[40];   /* +20..+59 — the +20..+56 zeroes (the layout
+                             * state gotoLineStart/lineGeometry read + write
+                             * — the typed model pending) */
+    int        m_leftMargin60;  /* +60 — **the L-margin accumulator** (named
+                             * 8db: adjustHorizontalMargins writes [f+60] = L
+                             * @0x4f05c4/0x4f0758, then += [f+76] @0x4f05f0-
+                             * 600/0x4f063c) */
+    int        m_rightMargin64; /* +64 — **the R-margin accumulator** (named
+                             * 8db: [f+64] = R @0x4f065c delay/0x4f0834) */
+    int        m_leftBase68;    /* +68 — **the L margin base** (named 8db:
+                             * adjustLMargin's margin arg @0x4f05ac/0x4f0750;
+                             * the fixpoint loop condition [f+68] < L) */
+    int        m_rightBase72;   /* +72 — **the R margin base** (named 8db:
+                             * adjustRMargin's margin arg @0x4f0634/0x4f082c;
+                             * the R fixpoint condition [f+72] < R) */
+    int        m_leftIndent76;  /* +76 — **the L indent** (named 8db: Phase L
+                             * adds it: [f+60] += [f+76] @0x4f05f8/0x4f0600.
+                             * The vendor's ctor leaves +76 UNINITIALIZED —
+                             * the skeleton ZEROES it (defensive). */
     CRichText* m_rt80;       /* +80 — the CRichText& (the second store) */
-    char       m_pad84[12];  /* +84..+95 — the +84/+88 zeroes + the +92 gap */
-    float      m_f96;        /* +96  — 0.0  */
-    float      m_f100;       /* +100 — 1.875 */
-    float      m_f104;       /* +104 — 0.0  */
-    float      m_f108;       /* +108 — 1.875 */
-};
+    int        m_yQuery84;      /* +84 — **the y query** (named 8db:
+                             * adjustLMargin/adjustRMargin's a1 (the line's Y
+                             * position — the item-span gate coordinate);
+                             * zeroed by the ctor @0x4efd68 */
+    char       m_pad88[8];   /* +88..+95 — the +88 zero + the +92 gap (the
+                             * vendor's ctor leaves +92 UNINITIALIZED) */
+    double     m_scale96;    /* +96  — **the scale double = 1.0** (the 8db
+                             * correction — the ctor's float-pair stores =
+                             * the double 1.0 bit-copy; adjustHorizontal
+                             * Margins: extra = (int)(scale * 4.0) @0x4f055c-
+                             * 5a0, the fixpoint step = (scale > 1.0) ?
+                             * (int)scale : 1 @0x4f06cc-704) */
+    double     m_x104;       /* +104 — the second double = 1.0 (the ctor's
+                             * other float pair — NO decoded reader —
+                             * PENDING the layout engine) */
+};                                   /* sizeof == 112 (unchanged) */
 
 /* The rich text — the parser + the document root (a CTextParagraph).
  * Full class = the cluster rounds. */
@@ -2140,5 +2215,18 @@ public:
 typedef char crLBSizeChk[(sizeof(CTextLineBreak) == 28) ? 1 : -1];
 typedef char crLBClearChk[(offsetof(CTextLineBreak, m_clear24) == 24) ? 1 : -1];
 typedef char crHLSizeChk[(sizeof(CTextHorizontalLine) == 24) ? 1 : -1];
+
+/* ---- the round-8db layout verification: the remodeled formatter
+ * members (the 8db block) + sizeof == 112 (unchanged). ---- */
+typedef char crFmtSizeChk[(sizeof(CRichTextFormatter) == 112) ? 1 : -1];
+typedef char crFmtFlowChk[(offsetof(CRichTextFormatter, m_flow4) == 4) ? 1 : -1];
+typedef char crFmtL60Chk[(offsetof(CRichTextFormatter, m_leftMargin60) == 60) ? 1 : -1];
+typedef char crFmtR64Chk[(offsetof(CRichTextFormatter, m_rightMargin64) == 64) ? 1 : -1];
+typedef char crFmtL68Chk[(offsetof(CRichTextFormatter, m_leftBase68) == 68) ? 1 : -1];
+typedef char crFmtR72Chk[(offsetof(CRichTextFormatter, m_rightBase72) == 72) ? 1 : -1];
+typedef char crFmtI76Chk[(offsetof(CRichTextFormatter, m_leftIndent76) == 76) ? 1 : -1];
+typedef char crFmtY84Chk[(offsetof(CRichTextFormatter, m_yQuery84) == 84) ? 1 : -1];
+typedef char crFmtS96Chk[(offsetof(CRichTextFormatter, m_scale96) == 96) ? 1 : -1];
+typedef char crFmtX104Chk[(offsetof(CRichTextFormatter, m_x104) == 104) ? 1 : -1];
 
 #endif /* CRICHTEXT_H */

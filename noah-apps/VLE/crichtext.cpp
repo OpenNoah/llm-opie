@@ -624,18 +624,124 @@ CRichTextFormatter::CRichTextFormatter(CRichText& rt)
      * masked by the allocator); the skeleton ZEROES them via the pad
      * arrays (the defensive deviation, documented in the header).
      * The float consts read from the rodata base 0x5d0000 (= the
-     * [gp-32736] slot = s6) - 11344/-11340 = 0x5CD3B0/0x5CD3B4. */
+     * [gp-32736] slot = s6) - 11344/-11340 = 0x5CD3B0/0x5CD3B4.
+     * ROUND 8db CORRECTION: the four swc1 stores are the BIT-COPY of
+     * **two DOUBLE 1.0 values** ([f+96..103] + [f+104..111]) — the
+     * adjustHorizontalMargins double math reads them (lwc1+lwc1+mul.d);
+     * the model is now `double m_scale96`/`double m_x104` = 1.0. */
     m_rt0 = &rt;
     m_rt80 = &rt;
-    memset(m_pad4, 0, sizeof(m_pad4));   /* +4 gap + +8 */
+    m_flow4 = 0;                         /* +4 gap — defensive zero
+                                          * (the vendor leaves +4
+                                          * UNINITIALIZED) */
+    memset(m_pad8, 0, sizeof(m_pad8));   /* +8 zeroed (@0x4efd6c) */
     m_x12 = -1;
     m_x16 = 0;                           /* +16 zeroed (@0x4efd7c) */
-    memset(m_op20, 0, sizeof(m_op20));   /* +20..+72 zeroes + +76 gap */
-    memset(m_pad84, 0, sizeof(m_pad84)); /* +84/+88 zeroes + +92 gap */
-    m_f96 = 0.0f;
-    m_f100 = 1.875f;
-    m_f104 = 0.0f;
-    m_f108 = 1.875f;
+    memset(m_op20, 0, sizeof(m_op20));   /* +20..+56 zeroes */
+    m_leftMargin60 = 0;                  /* +60 zeroed (@0x4efd84) */
+    m_rightMargin64 = 0;                 /* +64 zeroed (@0x4efd80) */
+    m_leftBase68 = 0;                    /* +68 zeroed (@0x4efd8c) */
+    m_rightBase72 = 0;                   /* +72 zeroed (@0x4efd88) */
+    m_leftIndent76 = 0;                  /* +76 gap — defensive zero
+                                          * (the vendor leaves +76
+                                          * UNINITIALIZED) */
+    m_yQuery84 = 0;                      /* +84 zeroed (@0x4efd68) */
+    memset(m_pad88, 0, sizeof(m_pad88)); /* +88 zeroed (@0x4efd98) + the
+                                          * +92 gap (defensive) */
+    m_scale96 = 1.0;                     /* the DOUBLE 1.0 — the 8db
+                                          * correction: the vendor's four
+                                          * FLOAT stores (0.0f/1.875f pairs
+                                          * @0x4efd48-4c/0x4efd9c-a4) are
+                                          * the bit-copy of two double 1.0
+                                          * values */
+    m_x104 = 1.0;
+}
+
+int CRichTextFormatter::adjustHorizontalMargins(CTextCustomItem::Clear clear)
+{
+    /* vendor @0x4f0520 (812 B, _ZN18CRichTextFormatter
+     * 23adjustHorizontalMarginsEN15CTextCustomItem5ClearE) — round
+     * 8db, IMPLEMENTED (the full 8cx decode + the 8db member remodel).
+     * The margin fixpoint for the floating items:
+     *
+     *  PHASE 1 (@0x4f055c-0x4f05c8): extra = (int)(m_scale96 * 4.0)
+     *    (the mul.d + the 0x51eb851f-family cvt.w.d @0x4f0570-0x4f05a0);
+     *    L = flow—adjustLMargin(m_yQuery84, m_leftBase68, extra)
+     *    (@0x4f0574-b4: a0 = [f+4], a1 = [f+84] @0x4f0580, a2 = [f+68]
+     *    @0x4f05ac); m_leftMargin60 = L (@0x4f05c4).
+     *  CLEAR → {1,3} (@0x4f05cc-d4: the == 1 / == 3 beq pair): if
+     *    (m_leftBase68 >= L) → Phase L directly (@0x4f069c beqz
+     *    @0x4f05dc with the s1 = 0 reset); else the **L FIXPOINT**
+     *    (s1 = 0 @0x4f06a0; LOOP_L2 @0x4f06bc): step = (m_scale96 >
+     *    1.0) ? (int)m_scale96 : 1 (the c.lt.d $f22(1.0),$f0 + the
+     *    bc1f/li v0,1 delay @0x4f06cc-0x4f0704); s1 += step
+     *    (@0x4f070c); L = adjustLMargin(m_yQuery84 + s1, m_leftBase68,
+     *    (int)(m_scale96*4.0)) (@0x4f0708-48); m_leftMargin60 = L
+     *    (@0x4f0758); loop while (m_leftBase68 < L) (@0x4f075c-60).
+     *    When stable: b @0x4f05e0 — Phase L WITHOUT the s1 reset
+     *    (the fixpoint s1 carries into the R pass).
+     *  PHASE L (@0x4f05dc/0x4f05e0): the s1 = 0 reset ONLY on the
+     *    non-fixpoint entries; then m_leftMargin60 += m_leftIndent76
+     *    (@0x4f05f0-0x4f0600 computed, stored @0x4f063c — BEFORE
+     *    the R call); m_rightMargin64 = flow—adjustRMargin(s1 +
+     *    m_yQuery84, m_rightBase72, extra) (@0x4f0604-48 + the delay
+     *    store @0x4f065c).
+     *  CLEAR → {2,3} (@0x4f064c-58: (clear-2) < 2 unsigned): if
+     *    (m_rightBase72 >= R) → return; else the **R FIXPOINT**
+     *    (LOOP_R2 @0x4f0798): the same step pattern (the 1.0 pair in
+     *    $f20/$f21 reloaded @0x4f078c-94, the 4.0 in $f22 via the
+     *    mov.d @0x4f0780); s1 += step; m_rightMargin64 =
+     *    adjustRMargin(s1 + m_yQuery84, m_rightBase72, extra); loop
+     *    while (m_rightBase72 < result) (@0x4f0838-3c).
+     *  RETURN s1 (@0x4f0668) — the accumulated fixpoint offset (the
+     *    callers: gotoParagraph @0x4faeac / makeLineLayout
+     *    @0x4ffe5c/0x5002ac).
+     *
+     * The C++ double math == the vendor's FPU path: (int)(scale * 4.0)
+     * = mul.d + cvt.w.d (truncate); (scale > 1.0) = c.lt.d; (int)scale
+     * = cvt.w.d + mfc1. With m_scale96 = 1.0 (the ctor default): extra
+     * = 4 and the step = 1 — the fixpoint walks the y query down in
+     * 1-px steps while the margin keeps growing. */
+    CTextFlow* flow = m_flow4;
+    int s1 = 0;
+    int L = flow->adjustLMargin(m_yQuery84, m_leftBase68,
+                                (int)(m_scale96 * 4.0));
+    m_leftMargin60 = L;
+    if (clear == CTextCustomItem::ClearLeft ||
+        clear == CTextCustomItem::ClearBoth) {
+        if (m_leftBase68 < L) {
+            for (;;) {                          /* LOOP_L2 */
+                int step = (m_scale96 > 1.0) ? (int)m_scale96 : 1;
+                s1 += step;
+                L = flow->adjustLMargin(m_yQuery84 + s1, m_leftBase68,
+                                        (int)(m_scale96 * 4.0));
+                m_leftMargin60 = L;
+                if (m_leftBase68 >= L)
+                    break;
+            }
+            goto phaseL;      /* stable → 0x4f05e0 (no s1 reset) */
+        }
+        s1 = 0;               /* @0x4f05dc via 0x4f069c (no-op here) */
+    }
+phaseL:
+    m_leftMargin60 += m_leftIndent76;           /* @0x4f05f0-63c (BEFORE
+                                                 * the R call) */
+    m_rightMargin64 = flow->adjustRMargin(s1 + m_yQuery84, m_rightBase72,
+                                          (int)(m_scale96 * 4.0));
+    if ((unsigned)(clear - CTextCustomItem::ClearNone - 2) < 2u) {
+        if (m_rightBase72 < m_rightMargin64) {
+            for (;;) {                          /* LOOP_R2 */
+                int step = (m_scale96 > 1.0) ? (int)m_scale96 : 1;
+                s1 += step;
+                m_rightMargin64 = flow->adjustRMargin(s1 + m_yQuery84,
+                                                      m_rightBase72,
+                                                      (int)(m_scale96 * 4.0));
+                if (m_rightBase72 >= m_rightMargin64)
+                    break;
+            }
+        }
+    }
+    return s1;
 }
 
 bool CRichTextFormatter::pastEndOfLine() const
