@@ -482,9 +482,9 @@ CTextCharFormat::CTextCharFormat(const CTextCharFormat& other)
 
 CTextParagraph::CTextParagraph(CTextParagraph* parent,
                                CTextFormatCollection* coll,
-                               const CTextCharFormat&,
+                               const CTextCharFormat& fmt,
                                const QStyleSheetItem* item)
-    : m_rich60(coll)
+    : m_fmt8(fmt), m_rich60(coll)
 {
     /* vendor @0x50a918 (1004 B) — FULLY DECODED (round 8bn),
      * call-flow-level:
@@ -516,17 +516,21 @@ CTextParagraph::CTextParagraph(CTextParagraph* parent,
      * entries are the makeSharedNull retries @0x50aa6c/0x50aa88
      * which rejoin @0x50aa04/0x50a9e8) NOT reproduced. */
     m_parent0 = parent;
-    m_dict4 = 0;
+    /* ROUND 8eA FIX: the coll store (the machine's [this+4] = coll
+     * @0x50a960 — the 8bn map — the skeleton's `= 0` was an
+     * approximation that would hand parse's children a NULL coll →
+     * the rich-string insert's format registration would null-deref) */
+    m_dict4 = coll;
     m_item76 = const_cast<QStyleSheetItem*>(item);
     init();
 }
 
 CTextParagraph::CTextParagraph(CTextParagraph* parent,
                                CTextFormatCollection* coll,
-                               const CTextCharFormat&,
-                               const QStyleSheetItem*,
-                               const QMap<QString, QString>&)
-    : m_rich60(coll)
+                               const CTextCharFormat& fmt,
+                               const QStyleSheetItem* item,
+                               const QMap<QString, QString>& attr)
+    : m_fmt8(fmt), m_rich60(coll)
 {
     /* vendor @0x50b370 (640 B) — the 5-arg variant (+ the QMap
      * attribute map → the +80 member — the map arg replaces the
@@ -534,7 +538,14 @@ CTextParagraph::CTextParagraph(CTextParagraph* parent,
      * (no callers — documented not reproduced). SKELETON stub.
      * APPROXIMATE. */
     m_parent0 = parent;
-    m_dict4 = 0;
+    m_dict4 = coll;    /* the 8eA fix (the 4-arg's note) */
+    /* ROUND 8eA FIX: the item + the attr map (the stub dropped BOTH —
+     * parse's block branch creates subparagraphs through THIS ctor and
+     * immediately reads subparagraph->m_item76->displayMode() — the
+     * uninitialized +76 would crash; the 4-arg ctor's pattern: the
+     * const_cast store) */
+    m_item76 = const_cast<QStyleSheetItem*>(item);
+    m_attr80 = attr;
     init();
 }
 
@@ -854,14 +865,14 @@ void CRichText::init(const QString& source, int& state)
     space_ = 0;
     if (!m_flag148) {
         /* the dead single-pass path */
-        CTextCharFormat fmt = *(CTextCharFormat*)(m_opaque8 + 0);
+        CTextCharFormat fmt = m_fmt8;   /* the 8eA real member */
         parse(this, m_item76, 0, fmt, source, state,
               QStyleSheetItem::WhiteSpaceNormal);
         m_exit152 = 0;
         return;
     }
     for (;;) {
-        CTextCharFormat fmt = *(CTextCharFormat*)(m_opaque8 + 0);
+        CTextCharFormat fmt = m_fmt8;   /* the 8eA real member */
         parse(this, m_item76, 0, fmt, source, state,
               QStyleSheetItem::WhiteSpaceNormal);
         /* the tag dispatch — ALIVE (the 8bk QChar correction:
@@ -884,13 +895,330 @@ void CRichText::init(const QString& source, int& state)
     }
 }
 
-void CRichText::parse(CTextParagraph*, const QStyleSheetItem*,
-                      CTextParagraph*, const CTextCharFormat&,
-                      const QString&, int&, QStyleSheetItem::WhiteSpaceMode)
+bool CRichText::parse(CTextParagraph* par, const QStyleSheetItem* item,
+                      CTextParagraph* par2, const CTextCharFormat& fmt,
+                      const QString& source, int& state,
+                      QStyleSheetItem::WhiteSpaceMode wsm)
 {
-    /* vendor @0x5108dc (16040 B) — the parser BODY (the paragraph
-     * tree builder — the largest function in the cluster) — the
-     * cluster round. STUB — APPROXIMATE. */
+    /* vendor @0x5108dc (16040 B, 4010 inst) — round 8eA, IMPLEMENTED.
+     * **THE SOURCE FOUND**: vendor-src/qt-2.3.10/src/kernel/qrichtext.cpp
+     * :522-708 (QRichText::parse — the largest function in the
+     * cluster; transcribed VERBATIM with the THREE MACROS EXPANDED —
+     * the vendor qrichtext.cpp:480-505: ENSURE_ENDTOKEN / CLOSE_TAG /
+     * PROVIDE_DUMMY). THE MEMBER MAPPING: valid → m_flag124,
+     * current → par, curstyle → item, dummy → par2, doc → source,
+     * pos → state, formats → m_dict4, nullstyle → m_rootItem144
+     * (the QRichText member @+144 — qrichtext_p.h:664 — AFTER
+     * factory_@+140, space_ static), style → m_item76, child →
+     * m_firstChild84, next → m_nextSibling92, prev → m_prevSibling88,
+     * text → m_rich60, format (the member) → m_fmt8 (the 8eA REAL
+     * member — the m_opaque8 cast era OVER), attributes_ →
+     * m_attr80, contxt → m_context128, factory_ → *m_factory140,
+     * sheet_ → m_ss136, id → m_id108, qt_text_paragraph_id →
+     * s_paragraphId (the 8bn file-static — the vendor's .bss @0x647EAC).
+     *
+     * THE MACHINE MATCHES (the call inventory of the 4010 inst):
+     *   - the space_ static ×6 (the _ZN9CRichText6space_E accesses);
+     *   - hasPrefix ×10, eatSpace ×8, eatCloseTag ×3 (the CLOSE_TAG
+     *     ×2 + the block branch's inline sloppy copy);
+     *   - the CTextParagraph 4-arg ctor ×6 (the PROVIDE_DUMMY ×3
+     *     expansions + the table/block dummy + the text-branch dummy)
+     *     + the 5-arg ctor ×1 (the subparagraph — the 8eA stub fix
+     *     lands HERE: the item + attr stores);
+     *   - **the parse RECURSION ×2** (the block + container branches)
+     *     — **the RETURN IS TESTED: s0 = v0 @0x512a5c + the D1 +
+     *     the beqz s0 @0x512a74** — parse RETURNS bool on the
+     *     machine (the 8bh "void return" note applied ONLY to the
+     *     outer init call sites — which ignore the result);
+     *   - whiteSpaceMode ×4 (the 2 recursion ternaries × the
+     *     twice-call idiom), isAnchor ×1, selfNesting ×1,
+     *     allowedInContext ×1, the item CONST overload ×1
+     *     (_ZNK11QStyleSheet4item — the call-site const-cast), ascii
+     *     ×2 (the sprintf warning), name ×2, displayMode ×14
+     *     (the ENSURE_ENDTOKEN expansions + the block branch),
+     *     eq(QString,const char*) ×4 ("br"/"title"/"table" + the
+     *     curstyle->name() compare), operator+=(QChar) ×1 (the
+     *     title branch's title += source[state]), the CTextLineBreak
+     *     ctor ×1, the CTextParagraph D1 ×1 (the DisplayNone
+     *     delete), parsePlainText/parseCloseTag/parseOpenTag/
+     *     parseTable ×1 each, makeTextFormat (the 8dt impl) + the
+     *     **sheet_->tag vtable+60 call @0x510d5c** (the return cast
+     *     to CTextCustomItem* — the vendor's app-local class rename
+     *     makes the libqte QTextCustomItem* layout-compatible),
+     *     the ownLine/placeInline vtable calls on custom, s_paragraphId
+     *     (the table branch's reserved_id), the +80 attr write
+     *     (attributes_), the +108 id write (dummy->id).
+     *
+     * THE TYPE BRIDGES (the skeleton's renames vs the Qt headers):
+     *   - m_ss136 is NON-const (QStyleSheet*) but the machine binds
+     *     the CONST item() overload → the call-site cast (the init's
+     *     established pattern);
+     *   - QStyleSheet::tag returns QTextCustomItem* (the incomplete
+     *     Qt type) → the C-style cast to CTextCustomItem* (the
+     *     pointer cast — layout-compatible per the vendor's rename);
+     *   - subparagraph->format → subparagraph->m_fmt8 (the +8 fmt
+     *     member — 8cf's layout; the 8eA real member);
+     *   - makeTextFormat's 3rd arg: the header default (= 0, 8eA) —
+     *     the 2-arg form in the table/block/container branches.
+     *
+     * THE MACROS (expanded inline — the vendor qrichtext.cpp:480-
+     * 505): ENSURE_ENDTOKEN = the DisplayBlock/DisplayListItem
+     * "\n" append to (dummy?dummy:current)->text; CLOSE_TAG = the
+     * eatSpace + the recoverPos + the valid = (hasPrefix('<') &&
+     * hasPrefix('/') && eatCloseTag) + the !valid → rewind + valid =
+     * TRUE + return TRUE; PROVIDE_DUMMY = the child-tail dummy
+     * creation + the sibling-chain append. The block branch's CLOSE_TAG
+     * copy is the SLOPPY variant (recover = TRUE instead of return
+     * TRUE — the source's own asymmetry). */
+    if ( wsm != QStyleSheetItem::WhiteSpacePre && !space_ )
+        space_ = !eatSpace(source, state);
+    while ( m_flag124 && state < int(source.length()) ) {
+        int beforePos = state;
+        if (hasPrefix(source, state, QChar('<')) ){
+            if (hasPrefix(source, state+1, QChar('/'))) {
+                /* ENSURE_ENDTOKEN */
+                if ( item->displayMode() == QStyleSheetItem::DisplayBlock
+                     || item->displayMode() == QStyleSheetItem::DisplayListItem ){
+                    (par2?par2:par)->m_rich60.append( "\n", fmt );
+                }
+                if ( item->isAnchor() ) {
+                    /* PROVIDE_DUMMY */
+                    if ( par->m_firstChild84 && !par2 ) {
+                        par2 = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt, m_rootItem144 );
+                        CTextParagraph* it = par->m_firstChild84;
+                        while ( it->m_nextSibling92 )
+                            it = it->m_nextSibling92;
+                        it->m_nextSibling92 = par2;
+                        par2->m_prevSibling88 = it;
+                    }
+                    (par2?par2:par)->m_rich60.append( "", fmt );
+                }
+                return true;
+            }
+            QMap<QString, QString> attr;
+            bool b = false;
+            QString tagname = parseOpenTag(source, state, attr, b);
+
+            const QStyleSheetItem* nstyle =
+                ((const QStyleSheet*)m_ss136)->item(tagname);
+            if ( nstyle && !nstyle->selfNesting() && ( tagname == item->name() ) ) {
+                state = beforePos;
+                /* ENSURE_ENDTOKEN */
+                if ( item->displayMode() == QStyleSheetItem::DisplayBlock
+                     || item->displayMode() == QStyleSheetItem::DisplayListItem ){
+                    (par2?par2:par)->m_rich60.append( "\n", fmt );
+                }
+                return false;
+            }
+            if ( nstyle && !nstyle->allowedInContext( item ) ) {
+                QString msg;
+                msg.sprintf( "QText Warning: Document not valid ( '%s' not allowed in '%s' #%d)",
+                         tagname.ascii(), par->m_item76->name().ascii(), state);
+                m_ss136->error( msg );
+                state = beforePos;
+                /* ENSURE_ENDTOKEN */
+                if ( item->displayMode() == QStyleSheetItem::DisplayBlock
+                     || item->displayMode() == QStyleSheetItem::DisplayListItem ){
+                    (par2?par2:par)->m_rich60.append( "\n", fmt );
+                }
+                return false;
+            }
+            if ( !nstyle ) {
+                if ( b )
+                    continue;
+                nstyle = m_rootItem144;
+            }
+
+            CTextCustomItem* custom = (CTextCustomItem*)m_ss136->tag( tagname, attr, m_context128, *m_factory140, b );
+            if ( custom || tagname == "br") {
+                /* PROVIDE_DUMMY */
+                if ( par->m_firstChild84 && !par2 ) {
+                    par2 = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt, m_rootItem144 );
+                    CTextParagraph* it = par->m_firstChild84;
+                    while ( it->m_nextSibling92 )
+                        it = it->m_nextSibling92;
+                    it->m_nextSibling92 = par2;
+                    par2->m_prevSibling88 = it;
+                }
+                if ( !custom && !attr.isEmpty() )
+                    custom = new CTextLineBreak( attr );
+                if ( custom ) {
+                    (par2?par2:par)->m_rich60.append( "", fmt.makeTextFormat( nstyle, attr, custom ) );
+                    if ( custom->ownLine() && custom->placeInline() ) {
+                        (par2?par2:par)->m_rich60.append( "\n", fmt );
+                        if ( wsm != QStyleSheetItem::WhiteSpacePre )
+                            eatSpace(source, state);
+                        space_ = false;
+                    }
+                } else { // br
+                    (par2?par2:par)->m_rich60.append( "\n", fmt );
+                    if ( wsm != QStyleSheetItem::WhiteSpacePre )
+                        eatSpace(source, state);
+                    space_ = false;
+                }
+            }
+            else if ( tagname == "title" ) {
+                QString title;
+                while ( state < (int)source.length() ) {
+                    if ( hasPrefix( source, state, QChar('<') ) &&
+                         hasPrefix( source, state+1, QChar('/') ) &&
+                         parseCloseTag( source, state ) == "title" )
+                        break;
+                    title += source[ state ];
+                    ++state;
+                }
+                attr.replace( "title", title );
+                m_attr80 = attr;
+            }
+            else if ( tagname == "table" ) {
+                /* PROVIDE_DUMMY */
+                if ( par->m_firstChild84 && !par2 ) {
+                    par2 = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt, m_rootItem144 );
+                    CTextParagraph* it = par->m_firstChild84;
+                    while ( it->m_nextSibling92 )
+                        it = it->m_nextSibling92;
+                    it->m_nextSibling92 = par2;
+                    par2->m_prevSibling88 = it;
+                }
+                int reserved_id = s_paragraphId++;
+                CTextCharFormat nfmt( fmt.makeTextFormat( nstyle, attr ) );
+                custom = parseTable( attr, nfmt, source, state );
+                (par2?par2:par)->m_rich60.append( "", fmt.makeTextFormat( nstyle, attr, custom ) );
+                (par2?par2:par)->m_rich60.append( "\n", fmt );
+                if ( custom->placeInline() ) {
+                    // inline tables need to be at the end of a paragraph for proper selection handling
+                    if ( !par->m_rich60.isEmpty() ){
+                        par2 = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt, m_rootItem144 );
+                        par2->m_id108 = reserved_id;
+                        par2->m_rich60 = par->m_rich60;
+                        par->m_rich60.clear();
+                        par->m_firstChild84 = par2;
+                    }
+                    par2 = 0;
+                }
+                /* CLOSE_TAG */
+                (void) eatSpace(source, state);
+                int recoverPos = state;
+                m_flag124 = (hasPrefix(source, state, QChar('<'))
+                         && hasPrefix(source, state+1, QChar('/'))
+                         && eatCloseTag(source, state, tagname) );
+                if (!m_flag124) {
+                    state = recoverPos;
+                    m_flag124 = true;
+                    return true;
+                }
+                (void) eatSpace( source, state );
+                space_ = false;
+            }
+            else if (nstyle->displayMode() == QStyleSheetItem::DisplayBlock
+                || nstyle->displayMode() == QStyleSheetItem::DisplayListItem
+                || nstyle->displayMode() == QStyleSheetItem::DisplayNone
+                ) {
+
+                if ( !par->m_rich60.isEmpty() ){
+                    par2 = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt, m_rootItem144 );
+                    par2->m_rich60 = par->m_rich60;
+                    par2->m_rich60.append( "\n", fmt );
+                    par->m_rich60.clear();
+                    par->m_firstChild84 = par2;
+                }
+
+                CTextParagraph* subparagraph = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt.makeTextFormat(nstyle,attr), nstyle, attr );
+
+                if ( par == this && !par->m_firstChild84 && m_rich60.isEmpty() )
+                    m_attr80 = attr; // propagate attributes
+
+                bool recover = false;
+                space_ = false;
+                if (parse( subparagraph, nstyle, 0, subparagraph->m_fmt8, source, state,
+                           nstyle->whiteSpaceMode() != QStyleSheetItem::WhiteSpaceNormal?
+                           nstyle->whiteSpaceMode() : wsm) ) {
+                    (void) eatSpace(source, state);
+                    int recoverPos = state;
+                    m_flag124 = (hasPrefix(source, state, QChar('<'))
+                             && hasPrefix(source, state+1, QChar('/'))
+                             && eatCloseTag(source, state, tagname) );
+                    // sloppy mode, warning was done in eatCloseTag
+                    if (!m_flag124) {
+                        state = recoverPos;
+                        m_flag124 = true;
+                        recover = true;
+                    }
+                }
+                if ( subparagraph->m_item76->displayMode() == QStyleSheetItem::DisplayNone ) {
+                    // delete invisible paragraphs
+                    delete subparagraph;
+                } else {
+                    // connect visible paragraphs
+                    if ( !par->m_firstChild84 )
+                        par->m_firstChild84 = subparagraph;
+                    else {
+                        CTextParagraph* it = par->m_firstChild84;
+                        while ( it->m_nextSibling92 )
+                            it = it->m_nextSibling92;
+                        it->m_nextSibling92 = subparagraph;
+                        subparagraph->m_prevSibling88 = it;
+                    }
+                    par2 = 0;
+                }
+
+                if ( recover ) {
+                    /* ENSURE_ENDTOKEN */
+                    if ( item->displayMode() == QStyleSheetItem::DisplayBlock
+                         || item->displayMode() == QStyleSheetItem::DisplayListItem ){
+                        (par2?par2:par)->m_rich60.append( "\n", fmt );
+                    }
+                    return true; // sloppy, we could return false to abort
+                }
+                (void) eatSpace(source, state);
+                space_ = false;
+            }
+            else { // containers and empty tags
+                if ( parse( par, nstyle, par2, fmt.makeTextFormat(nstyle, attr), source, state,
+                            nstyle->whiteSpaceMode() != QStyleSheetItem::WhiteSpaceNormal?
+                            nstyle->whiteSpaceMode() : wsm) ) {
+                    /* CLOSE_TAG */
+                    (void) eatSpace(source, state);
+                    int recoverPos = state;
+                    m_flag124 = (hasPrefix(source, state, QChar('<'))
+                             && hasPrefix(source, state+1, QChar('/'))
+                             && eatCloseTag(source, state, tagname) );
+                    if (!m_flag124) {
+                        state = recoverPos;
+                        m_flag124 = true;
+                        return true;
+                    }
+                    if ( par->m_firstChild84 && par->lastChild()->m_item76 == m_rootItem144 )
+                        par2 = par->lastChild();
+                    else
+                        par2 = 0;
+                    if ( wsm != QStyleSheetItem::WhiteSpacePre && !space_ )
+                        space_ = !eatSpace( source, state ); // start of line, eat space
+                }
+            }
+        }
+        else { // plain text
+            if ( par->m_firstChild84 && !par2 ) {
+                par2 = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt, m_rootItem144 );
+                CTextParagraph* it = par->m_firstChild84;
+                while ( it->m_nextSibling92 )
+                    it = it->m_nextSibling92;
+                it->m_nextSibling92 = par2;
+                par2->m_prevSibling88 = it;
+            }
+            QString word = parsePlainText( source, state, wsm, true );
+            if (m_flag124){
+                (par2?par2:par)->m_rich60.append( word, fmt );
+                space_ = word[(int)word.length()-1] != ' ';
+            }
+        }
+    }
+    /* ENSURE_ENDTOKEN */
+    if ( item->displayMode() == QStyleSheetItem::DisplayBlock
+         || item->displayMode() == QStyleSheetItem::DisplayListItem ){
+        (par2?par2:par)->m_rich60.append( "\n", fmt );
+    }
+    return true;
 }
 
 QString CRichText::parseOpenTag(const QString& source, int& pos,

@@ -278,7 +278,10 @@ public:
 
     CTextCharFormat makeTextFormat(const QStyleSheetItem* ssItem,
                                    const QMap<QString,QString>& attr,
-                                   CTextCustomItem* it) const;
+                                   CTextCustomItem* it = 0) const;
+        /* round 8eA: the item default (qrichtext_p.h:105-106
+         * `QTextCustomItem* item = 0`) — parse's table/block/
+         * container branches call the 2-arg form. */
         /* vendor @0x4fb578 (4968 B, 1242 inst — _ZNK15CTextCharFormat
          * 14makeTextFormatEPK15QStyleSheetItemRK4QMapI7QStringS4_
          * EP15CTextCustomItem) — round 8dt, IMPLEMENTED (the full
@@ -698,6 +701,13 @@ public:
         /* vendor @0x518090 (56 B): return expandsHorizontally() (the
          * vtable +32 slot call). */
 
+    bool placeInline() { return placement() == 0; }
+        /* round 8eA — the vendor qrichtext_p.h:183-185: `enum
+         * Placement { PlaceInline = 0, PlaceLeft, PlaceRight };` +
+         * `bool placeInline() { return placement() == PlaceInline; }`
+         * — the parse's custom-item checks (custom->ownLine() &&
+         * custom->placeInline() + the inline-table leg). */
+
     virtual void resize(QPainter*, int);
         /* vendor @0x5180c8 (8 B): m_w16 = the arg (the delay-slot
          * store `sw a2,16(a0)`). CTextTable overrides @0x4f15cc. */
@@ -871,6 +881,13 @@ public:
          * (@0x4f7f0c move v0,s4). */
     void insert(int position, const QString& text,
                 const CTextCharFormat& format);
+    /* ---- round 8eA: the parse-needed accessors (the vendor
+     * qrichtext_p.h:713-720 — INLINE: append = insert(length(), c,
+     * fmt); isEmpty = len == 0; length = the len member) ---- */
+    int length() const { return m_len8; }
+    bool isEmpty() const { return m_len8 == 0; }
+    void append(const QString& c, const CTextCharFormat& fmt)
+    { insert(m_len8, c, fmt); }
         /* vendor @0x4fa928 (436 B, _ZN15CTextRichString6insertEiRK7
          * QStringRK15CTextCharFormat) — IMPLEMENTED (round 8ch; the
          * decode in crichtext.cpp):
@@ -1259,12 +1276,20 @@ public:
                                         * with NO own vtable — shares
                                         * the QDict's; setText's teardown
                                         * deletes it as QDict<CTextCharFormat>*) */
-    char m_opaque8[52];                /* +8..+59 — the CTextCharFormat
+    CTextCharFormat m_fmt8;            /* +8..+59 — the CTextCharFormat
                                         * member (the third arg's copy
                                         * ctor → this+8 @0x50a950-
-                                        * 0x50a96c — the vendor's
-                                        * CTextCharFormat size pending —
-                                        * opaque) */
+                                        * 0x50a96c). ROUND 8eA: the REAL
+                                        * member (was char m_opaque8[52]
+                                        * — the "size pending" comment
+                                        * predated 8cs; the inert-copy
+                                        * deviation is OVER — parse's
+                                        * recursion reads subparagraph->
+                                        * m_fmt8 + init copies it — the
+                                        * garbage-fmt hazard closed; the
+                                        * automatic construction/destruction
+                                        * = the vendor's copy-ctor call
+                                        * @0x50a950 + the dtor's D1) */
     CTextRichString m_rich60;          /* +60..75 — the rich-string
                                         * member (constructed from the
                                         * coll @0x50a978-0x50a984) */
@@ -1945,7 +1970,7 @@ public:
           * (documented deviation); space_ = 0 in init mirrors the
           * vendor's memory op. */
 
-    void parse(CTextParagraph* par, const QStyleSheetItem* item,
+    bool parse(CTextParagraph* par, const QStyleSheetItem* item,
                CTextParagraph* par2, const CTextCharFormat& fmt,
                const QString& source, int& state,
                QStyleSheetItem::WhiteSpaceMode wsm);
@@ -2680,6 +2705,7 @@ typedef char crLayItemSizeChk[(sizeof(QLayoutItem) == 8) ? 1 : -1];
 typedef char crCellSizeChk[(sizeof(CTextTableCell) == 68) ? 1 : -1];
 typedef char crCellRectChk[(offsetof(CTextTableCell, m_rect8) == 8) ? 1 : -1];
 typedef char crCellTableChk[(offsetof(CTextTableCell, m_table24) == 24) ? 1 : -1];
+typedef char crOffParaFmtChk[(offsetof(CTextParagraph, m_fmt8) == 8) ? 1 : -1];
 typedef char crCellRichChk[(offsetof(CTextTableCell, m_rich28) == 28) ? 1 : -1];
 typedef char crCellBrushChk[(offsetof(CTextTableCell, m_brush32) == 32) ? 1 : -1];
 typedef char crCellRowChk[(offsetof(CTextTableCell, m_row36) == 36) ? 1 : -1];
