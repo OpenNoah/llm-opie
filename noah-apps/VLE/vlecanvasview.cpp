@@ -547,7 +547,103 @@ int judge_name(const QString&);   /* fwd decl — the definition is below (8fR);
 
 /* The 26 create* stubs — the createObject dispatch targets (the bodies
  * land in the create-family rounds; the names/addresses per the header). */
-int VLECanvasView::createDianZhuShi() { return 0; /* @0x5479f4 (2164 B) — STUB */ }
+#define GBK_DIANZHUSI \
+    "\xb5\xe7\xd7\xe8\xcb\xbf" /* 电阻丝 @0x5CEB28 — the resistance wire name */
+
+#define GBK_DIANZHUSI_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb5\xe7\xd7\xe8\xcb\xbf" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的电阻丝已经用完了。 @0x5D1398 (已经用完了) */
+
+int VLECanvasView::createDianZhuShi()
+{
+    /* @0x5479f4 (2164 B — DECODED 8fX). THE MACHINE: the same
+     * fact_two_obj claim + name-uniqueness loop as the family (8fS..8fW).
+     * THE CLAIM: [4]=13 (the type — NOT the dispatcher's key 1!);
+     * [20]/[24] = raw584/588; the attribute block ([40]=-14, [48]=-14,
+     * [44]=1, [52]=1, [104]=13, [108]=1, [112]=13, [116]=1 — THE ONES
+     * that use 1 where every other component used 0; [224]=5, [228]=17,
+     * the {17,5} mid-block-swap block [168..220] — the DianLing SHAPE:
+     * 17,5,17,5,5,17,5,17,17,5,17,5,5,17); name = the name-uniqueness
+     * loop (电阻丝 + number(s1); the vendor REBUILDS in the store phase —
+     * the skeleton's reuse is equivalent, §38fh). THE TAIL: jd tail
+     * [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1; [16]=0; just_obj_no=i;
+     * make_fact_two_obj_pici(); dingyibl(i, creat_key) [STUBBED];
+     * creat_key=0; return 1. THE FLOAT FIELDS (§38fk — the type-confused
+     * double words): +256/+260 = +272/+276 (THE NEW FIELDS) = the words
+     * of double 1e-6 @0x5CD200 (0xa0b5ed8d = -3.081979e-19f, 0x3eb0c6f7
+     * = 0.34526798f — DIRTY, union bit-casts); +232/+236 = +264/+268 =
+     * the words of double 1.0 @0x5CD3B0 (0.0f / 1.875f — clean). NO
+     * +240/+244, NO QImage, NO +580. THE FAIL PATH: caption "", text
+     * 电阻丝 message @0x5D1398, warning(...) — the same NULL-global
+     * [gp-29988] quirk (params 4-6; unreachable, gate-inert), return 0. */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 198) {
+                e[1] = 13;                  /* +4 — the type (NOT key 1!) */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                e[10] = -14; e[12] = -14;   /* +40/48 — BOTH -14 */
+                e[11] = 1;  e[13] = 1;      /* +44/52 — THE ONES that use 1 */
+                e[26] = 13; e[27] = 1;      /* +104/108 */
+                e[28] = 13; e[29] = 1;      /* +112/116 */
+                e[56] = 5;  e[57] = 17;     /* +224/228 */
+                e[42] = 17; e[43] = 5; e[44] = 17; e[45] = 5;
+                e[46] = 5;  e[47] = 17; e[48] = 5;  e[49] = 17;
+                e[50] = 17; e[51] = 5; e[52] = 17; e[53] = 5;
+                e[54] = 5;  e[55] = 17;     /* +168..220 — the {17,5} swap block */
+                /* THE NAME-UNIQUENESS LOOP (§38fd..§38fk): name = 电阻丝 +
+                 * number(s1), judge_name polls; s1++ until judge_name
+                 * returns 0 (available). The skeleton's arrays are empty
+                 * so judge_name returns 0 on the first try (s1 stays 1). */
+                int s1 = 1;
+                QString name;
+                for (;;) {
+                    name = tr(GBK_DIANZHUSI);
+                    name += QString::number(s1, 10);
+                    if (judge_name(name) == 0)
+                        break;
+                    s1++;
+                }
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                   /* +8 — the scan flag */
+                e[9] = jd + 3;              /* +36 */
+                /* THE TYPE-CONFUSED DOUBLE WORDS (§38fk) — +256/+260 =
+                 * +272/+276 = the words of double 1e-6 @0x5CD200: */
+                union { int i; float f; } fb;
+                fb.i = (int)0xa0b5ed8d;     /* the low word — -3.081979e-19f */
+                *(float*)&e[64] = fb.f;     /* +256 */
+                *(float*)&e[68] = fb.f;     /* +272 — the new fields, same pair */
+                fb.i = (int)0x3eb0c6f7;     /* the high word — 0.34526798f */
+                *(float*)&e[65] = fb.f;     /* +260 */
+                *(float*)&e[69] = fb.f;     /* +276 */
+                /* +232/+236 = +264/+268 = the words of double 1.0
+                 * @0x5CD3B0 (bit-clean: 0.0f / 1.875f): */
+                *(float*)&e[58] = 0.0f;     /* +232 */
+                *(float*)&e[59] = 1.875f;   /* +236 */
+                *(float*)&e[66] = 0.0f;     /* +264 */
+                *(float*)&e[67] = 1.875f;   /* +268 */
+                e[4] = 0;                   /* +16 */
+                just_obj_no = i;
+                make_fact_two_obj_pici();   /* the machine's a0 = i is DEAD */
+                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                creat_key = 0;
+                return 1;
+            }
+            break;   /* the free slot at i >= 198 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_DIANZHUSI_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — the standard 0 */
+}
 int VLECanvasView::createShuZiFuTeBiao() { return 0; /* @0x54cecc — STUB */ }
 int VLECanvasView::createDengPao() { return 0; /* @0x5534e4 (2632 B) — STUB */ }
 int VLECanvasView::createDanDanKaiGuan() { return 0; /* @0x52eaa4 — STUB */ }
