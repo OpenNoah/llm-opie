@@ -776,6 +776,26 @@ void CTextParagraph::invalidateLayout()
      * (the CRichTextFormatter machinery) — cluster-dependent stub. */
 }
 
+CTextParagraph* CTextParagraph::lastChild() const
+{
+    /* vendor @0x4efbf0 (84 B, const) — round 8ca (the control flow is
+     * decoded in the header; the +84/+92 tree-link semantics pending).
+     * STUB (unused — parse is a stub). APPROXIMATE. */
+    return 0;
+}
+
+CTextParagraph* CTextParagraph::nextInDocument() const
+{
+    /* vendor @0x4ef9bc (96 B, const) — round 8ca (header). STUB. */
+    return 0;
+}
+
+CTextParagraph* CTextParagraph::prevInDocument() const
+{
+    /* vendor @0x4efa1c (128 B, const) — round 8ca (header). STUB. */
+    return 0;
+}
+
 void CTextFlow::initialize(int width)
 {
     /* vendor @0x4efff8 (84 B): [this+0] = width, [this+4] = 0,

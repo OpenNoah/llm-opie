@@ -347,6 +347,28 @@ public:
     CTextFlow* flow() const { return m_flow120; }
         /* vendor @0x4efc44 (12 B): return [this+120]. */
 
+    /* ---- the document-order navigation (round 8ca — control flow
+     * DECODED; the +84/+88/+92 tree-link SEMANTICS pending; the
+     * skeleton stubs — unused, parse is a stub) ---- */
+    CTextParagraph* lastChild() const;
+        /* vendor @0x4efbf0 (84 B, const): a0 = [this+84]; if (a0 == 0)
+         * return this; while ([a0+92] != 0) a0 = [a0+92]; return
+         * lastChild(a0) — the TAIL recursion (@0x4efc2c/-29036(gp) =
+         * lastChild itself). Descends the +92 chain then recurses into
+         * a0's subtree. */
+    CTextParagraph* nextInDocument() const;
+        /* vendor @0x4ef9bc (96 B, const): v0 = [this+92]; if (v0 != 0)
+         * { while ([v0+84] != 0) v0 = [v0+84]; return v0; } (@0x4ef9e4
+         * descends the +84 chain); else if ([this+0] the parent) return
+         * nextInDocument(parent) — the TAIL recursion (@0x4efa0c/-28228
+         * (gp) = nextInDocument); else return 0. */
+    CTextParagraph* prevInDocument() const;
+        /* vendor @0x4efa1c (128 B, const): v0 = [this+88]; if (v0 == 0)
+         * → the parent path; else v1 = [v0+84]; if (v1 == 0) return v0;
+         * the loop (@0x4efa48-64) descends the +92/+84 chains; the
+         * parent path (@0x4efa74): if ([this+0]) return
+         * prevInDocument(parent) (tail, -23264(gp)); else return v0. */
+
     CTextParagraph* m_parent0;         /* +0 — the parent (the first
                                         * arg — PROVEN round 8bn: the
                                         * base ctor stores a1 at +0
