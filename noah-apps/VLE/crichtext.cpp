@@ -3,6 +3,12 @@
  * with the cluster rounds (the parser, the formatter, the layout). */
 
 #include "crichtext.h"
+/* round 8dD — the draw-cluster includes: QColorGroup (cg.text()/
+ * highlight()/highlightedText()) + QRegion (the copy/translate/
+ * subtract) — QPainter/QWMatrix/PaintDeviceMetrics come via
+ * crichtext.h's qpainter.h (8dg) chain */
+#include <qpalette.h>
+#include <qregion.h>
 
 /* The vendor's word-break helper — a FREE function (the GLOBAL symbol
  * _Z11isBreakablePK5QCharb). Callers: CRichText::parsePlainText
@@ -2627,22 +2633,240 @@ void CRichText::draw(QPainter* p, int x, int y,
     flow()->drawFloatingItems( p, ox-x, oy-y, cx-x, cy-y, cw, ch, backgroundRegion, cg, to );
 }
 
+CTextCharFormat* CRichTextFormatter::format() const
+{
+    /* the vendor qrichtext_p.h:748-751 — INLINE: `return
+     * paragraph->text.formatAt( current );` — NOT formatinuse (the
+     * 8dD discovery) — round 8dD, IMPLEMENTED (paragraph → m_rt0,
+     * text → m_rich60, current → m_x16). */
+    return m_rt0->m_rich60.formatAt(m_x16);
+}
+
 void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
                                   int cx, int cy, int cw, int ch,
                                   QRegion& backgroundRegion,
                                   const QColorGroup& cg, const CTextOptions& to)
 {
-    /* vendor @0x50c93c (6548 B) — round 8dC: STUB — APPROXIMATE.
-     * **THE SOURCE FOUND**: qrichtext.cpp:2120-2400+ — the full
-     * decode is the 8dD round (the dependency inventory in the
-     * header's declaration comment: the gotoLineStart/pastEndOfLine
-     * gates, the lmargin/rmargin/height clip rect, the customItem
-     * noErase clip mode, the isPrint devType, to.erase, the first==0
-     * label-margin walk, the per-char loop with the anchor/link pens
-     * + the selection highlight + the custom draws + the char draws).
-     * The skeleton's formatter member state for it: PENDING (the
-     * cursor members first/current/last/currentx/xpos + position() +
-     * the RichString items access). */
+    /* vendor @0x50c93c (6548 B, 1637 inst) — round 8dD, IMPLEMENTED.
+     * **THE SOURCE FOUND**: vendor-src qrichtext.cpp:2120-2312
+     * (QRichTextFormatter::drawLine — transcribed verbatim; the
+     * inactive #ifdef blocks (QT_KEYPAD_MODE / _WS_X11_ / _WS_WIN32_)
+     * KEPT with the skeleton names — never active). THE MEMBER MAP
+     * (the formatter + the custom-item + the RichString — all 8dD):
+     * paragraph → m_rt0, first → m_x8, last → m_x12, current → m_x16,
+     * currentx → m_x20, width → m_x40, widthUsed → m_x44, height →
+     * m_x48, base → m_x52, lmargin → m_leftMargin60, rmargin →
+     * m_rightMargin64, y() → m_yQuery84 (8dD), format() →
+     * m_rich60.formatAt(m_x16) (8dD), position() ✓ (8de),
+     * gotoLineStart/gotoNextItem ✓ (8dk/8dj), pastEndOfLine ✓ (8bw),
+     * items[current].width → m_rich60.widthAt(m_x16) (the 30-bit
+     * signed bitfield — 8ch's shift math), charAt/haveSameFormat →
+     * 8dD, the char-format accessors (anchorHref/useLinkColor/
+     * font/color/customItem) → 8dD, **the custom-item members:
+     * xpos → m_x8, ypos → m_y12, width → m_w16, height → m_h20**
+     * (the 8cy map — **m_flag4@+4 = the QShared count** — the
+     * machine's table-ctor `li v0,1; sw v0,4(a0)` @0x4fcf74 ≡ the
+     * source's QShared() {count = 1} — the 8cy "MEANING IS PENDING"
+     * RESOLVED; the layout {vptr@0, count@4, xpos@8, ypos@12,
+     * width@16, height@20} — the machine's table-ctor stores +8=0/
+     * +12=0/+16=-1/+20=0 ≡ xpos(0)/ypos(0)/width(-1)/height(0) +
+     * count=1 — qrichtext_p.h:172-174). THE MACHINE SPOT-CHECKS:
+     * gotoLineStart @0x50c978 + pastEndOfLine @0x50c998 + the
+     * [f+16] current read @0x50c9ec + the QStyleSheetItem::displayMode
+     * ×3 + **margin(Margin) @0x50cb50** (the label-margin walk) +
+     * the QPaintDeviceMetrics ctor + the **metric(6) = depth** call
+     * (@0x50ccec — `lw t9,24(v0)` = the device vtable metric slot +
+     * the li a1,6 — the PdmDepth=6 family — 8dp's DpiX=7/DpiY=8
+     * CORROBORATED) + the slti <2 (depth > 1) + setPen(QColor) +
+     * the QColor copy ctor @0x50cdf0 (a1 = fmt+12 = color_ ✓) +
+     * gotoNextItem @0x50ce70. The isPrint devType check: the 8dp
+     * devFlags byte-cast idiom (== 3 = QInternal::Printer). */
+    gotoLineStart( p );
+    if ( pastEndOfLine() )
+        return;
+
+    int gx = 0;
+    int gy = y();
+    int realWidth = QMAX( m_x40, m_x44 );
+    QRect r(gx-ox+m_leftMargin60, gy-oy, realWidth-m_leftMargin60-m_rightMargin64, m_x48);
+    bool clipMode = format()->customItem() && format()->customItem()->noErase();
+
+    /* the isPrint devType: devType() == QInternal::Printer (0x03) —
+     * the 8dp devFlags byte-cast idiom (QInternal NOT in the public
+     * include tree) */
+    bool isPrint;
+    {
+        QPaintDevice* devP = p->device();
+        const unsigned char* devBytesP = (const unsigned char*)devP;
+        isPrint = ((devBytesP[8] | (devBytesP[9] << 8)) & 0xf) == 3;
+    }
+
+    if (!clipMode )
+        to.erase( p, r );
+
+    if ( m_x8 == 0 ) {   /* first == 0 */
+        //#### TODO cache existence of label
+        CTextParagraph* it = m_rt0;   /* paragraph */
+        int m = 0;
+        while ( it &&
+                ( it->m_item76->displayMode() == QStyleSheetItem::DisplayListItem
+                  || it->m_prevSibling88 == 0 ) ) {
+            int itm = it->labelMargin();
+            m += itm;
+            drawLabel( p, it, gx+m_leftMargin60-m, gy, itm, m_x48, ox, oy, backgroundRegion, cg, to );
+            m += it->margin( QStyleSheetItem::MarginLeft );
+            if ( it->m_item76->displayMode() == QStyleSheetItem::DisplayListItem && it->m_prevSibling88 )
+                it = 0;
+            else
+                it = it->m_parent0;
+        }
+    }
+
+    QString c;
+    QString printString;
+    int printX = 0;
+    int printY = 0;
+    CTextCharFormat *fmt  = 0;
+    bool forceHighLight = false;
+    while ( m_x16 <= m_x12 && ( fmt = format() ) ) {   /* current <= last */
+#ifdef QT_KEYPAD_MODE
+        forceHighLight = false;   /* the skeleton never defines it */
+#endif
+	if ( !fmt->anchorHref().isEmpty() && fmt->useLinkColor() ) {
+	    if ( QPaintDeviceMetrics(p->device()).depth() > 1 || isPrint )
+                p->setPen( to.linkColor );
+            else
+                p->setPen( cg.text() );
+#ifdef QT_KEYPAD_MODE
+	    if ( m_rt80->selectedAnchorStartPos() ... )   /* the CTextEdit
+	                                                * selection API —
+	                                                * pending */
+	        forceHighLight = true;
+#endif
+            if ( to.linkUnderline ) {
+                QFont f = fmt->font();
+                f.setUnderline( true );
+                p->setFont( f );
+            }
+        } else {
+            if ( fmt->color().isValid() && ( QPaintDeviceMetrics(p->device()).depth() > 1 ||
+                isPrint ) )
+                p->setPen( fmt->color() );
+            else
+                p->setPen( cg.text() );
+        }
+        bool selected = !clipMode && to.inSelection( position() );
+        QRect highlight;
+        bool only_partially_highlighted = false;
+        CTextCustomItem* custom = fmt->customItem();
+        if ( selected || forceHighLight ) {
+            CQtTriple pos = position();
+            int offsetx = 0;
+            int w = m_rt0->m_rich60.widthAt( m_x16 );
+            if ( to.selstart.m_c && to.selstart.m_a == pos.m_a && to.selstart.m_b == pos.m_b ) {
+                QFontMetrics fm( p->fontMetrics() );
+                c = m_rt0->m_rich60.charAt( m_x16 );
+                offsetx = fm.width( c.left( to.selstart.m_c ) );
+                only_partially_highlighted = true;
+            }
+            if ( to.selend.m_c && to.selend.m_a == pos.m_a && to.selend.m_b == pos.m_b ) {
+                QFontMetrics fm( p->fontMetrics() );
+                c = m_rt0->m_rich60.charAt( m_x16 );
+                w -= fm.width( c.mid( to.selend.m_c ) );
+                only_partially_highlighted = true;
+            }
+	    if ( custom && custom->placeInline() ) {
+		if ( custom->m_w16 < 0 )
+		    custom->realize( p );
+		w = custom->m_w16;
+	    }
+            highlight.setRect( gx-ox+m_x20+offsetx, gy-oy+1, w- offsetx, m_x48 );
+            p->fillRect( highlight, cg.highlight() );
+            if ( !only_partially_highlighted )
+                p->setPen( cg.highlightedText() );
+        }
+
+        if ( custom ) {
+            int h = custom->m_h20;
+            if ( custom->placeInline() ) {
+                custom->m_x8 = gx + m_x20;
+                custom->m_y12 = gy + m_x52 - h;
+                custom->draw(p, custom->m_x8, custom->m_y12, ox, oy,
+                             cx, cy, cw, ch, backgroundRegion, cg, to );
+            }
+        } else {
+            c = m_rt0->m_rich60.charAt( m_x16 );
+            int l = c.length();
+            while ( l>0 && ( c[l-1]=='\n' || c[l-1]=='\r' ) )
+                --l;
+
+#ifdef _WS_X11_
+            //### workaround for broken courier fonts on X11
+            for ( int i2 = 0; i2 < l; i2++ ) {
+                if ( c[i2] == QChar(0x00a0U) )
+                    c[i2] = ' ';
+            }
+#endif
+#ifdef _WS_WIN32_
+            //### workaround for black squares
+            for ( int i = 0; i < l; i++ ) {
+                if ( c[i] == '\n' || c[i] == '\r' )
+                    c[i] = ' ';
+            }
+#endif
+            if ( l ) {
+                if ( isPrint ) {
+                    if ( printString.isEmpty() ) {
+                        printString = c;
+                        printX = gx + m_x20 - ox;
+                        printY = gy-oy+m_x52;
+                    }  else {
+                        printString += c.left(l);
+                    }
+                } else {
+                    p->drawText(gx+m_x20-ox, gy-oy+m_x52, c, l );
+                }
+            }
+            if ( only_partially_highlighted ) {
+		QRegion rg = highlight;
+#ifndef QT_NO_TRANSFORMATIONS
+		QWMatrix wm = p->worldMatrix();
+		rg.translate( int(wm.dx()), int(wm.dy()) );
+#endif
+                p->setClipRegion( rg );
+                p->setPen( cg.highlightedText() );
+                if ( l )
+                    p->drawText(gx+m_x20-ox, gy-oy+m_x52, c, l );
+                p->setClipping( false );
+            }
+
+        }
+        if ( selected )
+            p->setPen( ( isPrint || QPaintDeviceMetrics(p->device()).depth() > 1) ? fmt->color() : cg.text() );
+
+        if ( isPrint && !printString.isEmpty() && !m_rt0->m_rich60.haveSameFormat( m_x16, m_x16 + 1) ) {
+            p->drawText( printX, printY, printString );
+            printString = QString::null;
+        }
+        gotoNextItem( p );
+        gy = y();
+    }
+    if ( isPrint && !printString.isEmpty() ) {
+        p->drawText( printX, printY, printString );
+        printString = QString::null;
+    }
+
+    if (clipMode && !isPrint ) {
+	QRegion rg = backgroundRegion;
+#ifndef QT_NO_TRANSFORMATIONS
+	QWMatrix wm = p->worldMatrix();
+	rg.translate( int(wm.dx()), int(wm.dy()) );
+#endif
+        p->setClipRegion( rg );
+        to.erase( p, r);
+        p->setClipping( false );
+    }
+    backgroundRegion = backgroundRegion.subtract(r);
 }
 
 void CRichTextFormatter::drawLabel(QPainter* p, CTextParagraph* par, int x, int y,

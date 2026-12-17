@@ -374,6 +374,20 @@ public:
          * (rgb() destroys the DIRECT bit, pixel() ALLOCATES) → the
          * memcpy-overlay helpers in crichtext.cpp (mtfColorEq). */
 
+    /* ---- round 8dD: the char-format accessors (the vendor
+     * qrichtext_p.h:678-700 + 111-118 — ALL INLINE — drawLine's
+     * per-char pen/highlight selection; the member map: color_ →
+     * m_color12, font_ → m_font8, anchor_href → m_str32, anchor_name
+     * → m_str36, custom → m_item44, linkColor:1 → m_flags48 bit 0
+     * (the 8dt color leg's `&= -2` CLEARS linkColor — the bitfield
+     * semantics now identified) ---- */
+    QColor color() const { return m_color12; }
+    QFont font() const { return m_font8; }
+    QString anchorHref() const { return m_str32; }
+    QString anchorName() const { return m_str36; }
+    bool useLinkColor() const { return m_flags48 & 1; }
+    CTextCustomItem* customItem() const { return m_item44; }
+
     /* ---- the REAL 52-B field layout (round 8cs — the 8cr map made
      * concrete). The virtual dtor puts the vptr @+0; the declaration
      * order + the 4-B alignment (QFont=4, QColor=8, QString=4, all
@@ -950,6 +964,24 @@ public:
     bool isEmpty() const { return m_len8 == 0; }
     void append(const QString& c, const CTextCharFormat& fmt)
     { insert(m_len8, c, fmt); }
+    /* ---- round 8dD: the item readers (the vendor qrichtext_p.h:
+     * 750-767 + 743-746 — INLINE: charAt = items[index].c, formatAt
+     * = items[index].format, haveSameFormat = the format-pointer
+     * equality; the element +12 slot = the QString OBJECT (insert's
+     * `*(QString*)(e+12) = text` pattern — the m_text12 "QStringData*"
+     * view reads the same 4 bytes) + **widthAt** = the skeleton
+     * helper for the vendor's items[i].width — the 30-BIT SIGNED
+     * bitfield (Item {base@0, width:30 @bits 0-29, newline:1 @bit 30,
+     * format@8, c@12} — qrichtext_p.h:239-250; the extraction
+     * (word << 2) >> 2 ≡ the 8ch insert's shift-copy bit math) ---- */
+    QString charAt(int index) const
+    { return *(QString*)((char*)m_array0 + index*16 + 12); }
+    CTextCharFormat* formatAt(int index) const
+    { return ((CTextRichStringElement*)((char*)m_array0 + index*16))->m_format8; }
+    bool haveSameFormat(int index1, int index2) const
+    { return formatAt(index1) == formatAt(index2); }
+    int widthAt(int index) const
+    { return (((CTextRichStringElement*)((char*)m_array0 + index*16))->m_ref4 << 2) >> 2; }
         /* vendor @0x4fa928 (436 B, _ZN15CTextRichString6insertEiRK7
          * QStringRK15CTextCharFormat) — IMPLEMENTED (round 8ch; the
          * decode in crichtext.cpp):
@@ -1230,6 +1262,16 @@ public:
          * (@0x51852c/0x518584). */
 
     int labelMargin() const;
+
+    int margin(QStyleSheetItem::Margin m) const
+        /* round 8dD — the vendor qrichtext_p.h:325-330 inline:
+         * style->margin(m) != Undefined ? style->margin(m) : 0 —
+         * drawLine's label-margin walk (it->margin(MarginLeft)) */
+    {
+	if (m_item76->margin(m) != QStyleSheetItem::Undefined)
+	    return m_item76->margin(m);
+	return 0;
+    }
         /* vendor @0x4f7ff8 (508 B, const) — IMPLEMENTED (round 8cl;
          * the decode in crichtext.cpp): the LIST-LABEL margin — 0
          * unless m_item76->displayMode() == DisplayListItem(2)
@@ -1666,6 +1708,14 @@ public:
          * (x < computed → left(p)); return in; else while
          * (computed < x) right(p); (x < computed → left(p));
          * return in. */
+
+    /* ---- round 8dD: the y()/format() accessors (the vendor
+     * qrichtext_p.h:451 + 748-751 — INLINE: y() = y_ (@+84 =
+     * m_yQuery84); format() = **paragraph->text.formatAt(current)**
+     * — NOT formatinuse (the 8dD discovery — the +88 member is
+     * drawLabel's/other rounds' business) ---- */
+    int y() const { return m_yQuery84; }
+    CTextCharFormat* format() const;
 
     /* ---- the small predicates (round 8bw — FULLY DECODED) ---- */
     bool pastEndOfLine() const;
