@@ -292,7 +292,26 @@ public:
                              * (the ptr VALUE in the key — the "family"
                              * component). BORROWED (the flow lists own the
                              * items — the format dtor does NOT delete it).
-                             * The writer: makeTextFormat @0x4fb578 (pending) */
+                             * The writer PROVEN (the 8dr investigation):
+                             * makeTextFormat @0x4fb578 =
+                             * _ZNK15CTextCharFormat14makeTextFormatEPK15
+                             * QStyleSheetItemRK4QMapI7QStringS4_EP15
+                             * CTextCustomItem — RETURNS CTextCharFormat
+                             * BY VALUE (SRET!) — the entry copy-constructs
+                             * the return from *this (the copy ctor
+                             * @0x4fb5b4, a1 = this) and [sret+44] = the
+                             * item arg — UNCONDITIONAL (the 0x4fb5d4 beqz
+                             * delay slot @0x4fb5d8 — the ssItem == 0 path
+                             * gets the store too). The attrMap lookups =
+                             * the QMap red-black-tree lower_bound descent
+                             * (the node {left@0, right@4, parent@8,
+                             * color@12, data@16, key@20} — qmap.h:47-82;
+                             * [sh+8] = the header sentinel, [header+8] =
+                             * the root; node-key < search-key → RIGHT,
+                             * else candidate + LEFT; the VALUE =
+                             * [node+16] = node->data). The value-
+                             * application legs = the remaining PENDING
+                             * (the 8ds round). */
     int m_flags48;                       /* +48 flags (init |= 1 @0x4fa040) */
 };
 
