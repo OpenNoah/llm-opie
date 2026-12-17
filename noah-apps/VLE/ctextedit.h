@@ -113,8 +113,8 @@ struct CRichTextEngine
         m_timer60 = m_timer64 = 0;
         m_format = 0;
         m_formatter72 = 0;
-        m_cacheX76 = 0;             /* the 8dK identifications */
-        m_cacheY80 = 0;
+        /* the 8dK cache identification — 8dP: the QPoint form
+         * (m_cachePt76 — default (0,0)) */
         /* the +84..119 region: the three CQtTriple anchors
          * default-construct to {-1,-1,-1} (CQtTriple's default ctor —
          * qrichtext_p.h:80) ≡ the machine's NINE -1 words init
@@ -160,20 +160,25 @@ struct CRichTextEngine
                                        * deletes the old one (~D1 +
                                        * operator delete). init
                                        * zeroes it (@0x4e6094). */
-    int                 m_cacheX76;   /* +76 — **the cached selection
-                                       * point x** (named 8dK —
-                                       * doSelection: the computed x
-                                       * comparison @0x4e986c/4e987c +
-                                       * the store @0x4e9cf0 + **the
-                                       * it2.goTo(&cache) uses +76 as
-                                       * the QPoint** @0x4e9ae4 — the
-                                       * selection anchor point). init
-                                       * zeroes it (0x4e5ff8). */
-    int                 m_cacheY80;   /* +80 — **the cached selection
-                                       * point y** (comparison
-                                       * @0x4e99dc + store @0x4e9cec —
-                                       * the QPoint's +4 leg). init
-                                       * zeroes it (0x4e5ffc). */
+    QPoint              m_cachePt76;  /* +76..83 — **the cached
+                                       * selection point** (named 8dK
+                                       * as the m_cacheX76/Y80 int pair
+                                       * — **8dP: the QPoint form** —
+                                       * the machine's goTo(&cache76)
+                                       * passes +76 as a **QPoint***
+                                       * (the QPoint-form slot -31544
+                                       * @0x4ec1d0/0x4e9ae0 — the x@76/
+                                       * y@80 layout ≡ QPoint) + the
+                                       * press store (the same
+                                       * contentsY formula — x =
+                                       * contentsY()+p.x(), y =
+                                       * contentsY()+p.y() @0x4ec198-
+                                       * 4ec1ac — **the discarded
+                                       * contentsX() @0x4ec168 — the
+                                       * doSelection formula bug,
+                                       * CONSISTENT**) + doSelection's
+                                       * comparison/store. init zeroes
+                                       * it (0x4e5ff8/ffc). */
     CQtTriple           m_anchorA84;  /* +84..95 — **anchor A** (named
                                        * 8dK — **THE SOURCE PROVES IT**:
                                        * doSelection compares
@@ -392,6 +397,17 @@ protected:
     void viewportMouseMoveEvent(QMouseEvent*) {}
     void viewportResizeEvent(QResizeEvent*) {}
 
+    void viewportMousePressEvent(QMouseEvent*);
+        /* vendor @0x4ec100 (808 B, _ZN9CTextEdit23viewportMouse
+         * PressEventEP11QMouseEvent) — round 8dP, IMPLEMENTED (the
+         * full decode in the cpp: the LeftButton gate + **the cache
+         * point store (the doSelection formula — contentsX DISCARDED)**
+         * + it.goTo(&cache) + the flag120&1 branch: the ACTIVE path's
+         * [B, C) range check (operator>=/operator< — the CQtTriple
+         * operators) + the goTo-within condition → **the selection
+         * PRESERVED** (teardown + return); else **clearSelection() +
+         * the anchor reset (A ← pos; B ← A; C ← A; flag120 |= 4 —
+         * the 8dO bit-2 suppressor SETTER)**). */
     void viewportMouseReleaseEvent(QMouseEvent*);
         /* vendor @0x4ea384 (156 B, _ZN9CTextEdit25viewportMouse
          * ReleaseEventEP11QMouseEvent) — round 8dO, IMPLEMENTED

@@ -723,6 +723,75 @@ void CTextEdit::setMimeSourceFactory(QMimeSourceFactory* f)
  * selection); bit 2 clear → **the clearSelection() TAIL** (@0x4ea418
  * jr t9). ---- */
 
+/* ---- round 8dP: CTextEdit::viewportMousePressEvent — IMPLEMENTED
+ * (**the full decode**). Vendor @0x4ec100 (808 B / 202 inst):
+ *   1. **the LeftButton gate** (@0x4ec12c-158): [ev+28] = b != 1 →
+ *      return (the 8dO QMouseEvent layout).
+ *   2. **THE CACHE POINT STORE** (@0x4ec160-4ec1ac): **contentsX()
+ *      — the result DISCARDED** (@0x4ec168 — v0 overwritten by the
+ *      contentsY call @0x4ec180 — **the doSelection formula bug,
+ *      CONSISTENT**: x = contentsY() + p.x(), y = contentsY() +
+ *      p.y() — the pos() legs [ev+12]/[ev+16] = p.x()/p.y() — the
+ *      8dO layout: p@12) → **[engine+76] = x, [engine+80] = y — the
+ *      m_cachePt76 QPoint** (the 8dP conversion).
+ *   3. it = CRichTextIterator(*richText()) @sp+48 + **it.goTo
+ *      (&m_cachePt76)** — **the QPoint form** (the slot -31544
+ *      @0x4ec1d0 ≡ doSelection's it2.goTo(&cache76)) → **s1 = the
+ *      within result**.
+ *   4. **THE flag120&1 BRANCH** (@0x4ec1e8-f4): **ACTIVE (bit 0
+ *      set)** → @0x4ec2e8: pos = it.position() (@sp+36) + **operator
+ *      >= (pos, m_anchorB96)** (@0x4ec304-310 — the engine+96 leg) +
+ *      if false → the clearSelection path; if true: pos2 =
+ *      it.position() (@sp+24 — **the SECOND position call** —
+ *      literal) + **operator< (pos2, m_anchorC108)** (@0x4ec33c-348
+ *      — the engine+108 leg) + if false → the clear path; if true:
+ *      **if (within) → the selection PRESERVED** (@0x4ec358 bnez s1
+ *      → the teardown @0x4ec274 + return — **no clearSelection, no
+ *      flag write**); else → the clear path. **INACTIVE** → the
+ *      clear path.
+ *   5. **THE CLEAR PATH** (@0x4ec1fc): **clearSelection()** +
+ *      pos = it.position() (@sp+208 — **AFTER** the clear) +
+ *      **A ← pos** (@0x4ec238-240 — [84]/[88]/[92]) + **flag120 |= 4
+ *      ** (@0x4ec254 — **the 8dO bit-2 suppressor SETTER** — press→
+ *      release PRESERVES the selection) + **C ← A** (@0x4ec25c-264 —
+ *      [108]/[112]/[116]) + **B ← A** (@0x4ec268-270 — [96]/[100]/
+ *      [104]) — **all three anchors ← the press position**.
+ *   6. THE TEARDOWN (@0x4ec274-4ec2c0): the [sp+168] QList vtable
+ *      store + **the [0x644d9c] CRASH-SLOT call** (the 8dK artifact)
+ *      + QGListD2 + ~fc(@sp+56 = it.fc) — **the skeleton's AUTOMATIC
+ *      destructor = the intended teardown** (the artifact omitted —
+ *      the precedent). ---- */
+
+void CTextEdit::viewportMousePressEvent(QMouseEvent* ev)
+{
+    if (ev->button() != Qt::LeftButton)
+        return;
+    contentsX();                   /* the result UNUSED — literal (the
+                                    * doSelection formula bug) */
+    int cy = contentsY();
+    m_engine->m_cachePt76 = QPoint(cy + ev->pos().x(),
+                                   cy + ev->pos().y());
+    CRichTextIterator it(*richText());
+    bool within = it.goTo(m_engine->m_cachePt76);
+    bool preserve = FALSE;
+    if (m_engine->m_flag120 & 1) {
+        CQtTriple pos = it.position();
+        if (pos >= m_engine->m_anchorB96) {
+            CQtTriple pos2 = it.position();   /* the second call — literal */
+            if (pos2 < m_engine->m_anchorC108)
+                preserve = within;
+        }
+    }
+    if (preserve)
+        return;                    /* the selection PRESERVED */
+    clearSelection();
+    CQtTriple pos = it.position();
+    m_engine->m_anchorA84 = pos;
+    m_engine->m_anchorB96 = m_engine->m_anchorA84;
+    m_engine->m_anchorC108 = m_engine->m_anchorA84;
+    m_engine->m_flag120 |= 4;      /* the 8dO suppressor SETTER */
+}
+
 void CTextEdit::clearSelection()
 {
     if (!(m_engine->m_flag120 & 1))
