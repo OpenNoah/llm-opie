@@ -334,6 +334,52 @@ void free_all_data()
     }
 }
 
+/* deal_heihezi_data — @0x5C5CBC (232 B — DECODED REAL 8ft — the
+ * black-box data COMPACTION). THE MACHINE (called by openHeiHeZi after
+ * it clears a deleted heihezi's flag): (1) THE SCAN — walk the 100
+ * heihezi entries (28-B stride) for the FIRST FREE slot (flag @+0 ==
+ * 0): the non-empty path advances i and the byte offset (a0 = 28*i —
+ * the machine's dual counters), i == 100 (all full) → return (no
+ * compaction); the free slot found → if (i >= 99) return (the slti 99
+ * gate — a hole too late to compact). (2) THE COMPACTION — shift every
+ * entry from the hole up to slot 98 DOWN by one (dst = e_k, src =
+ * e_k+1, k = i..98): the six ints +0/+4/+8/+12/+16/+20 copied
+ * field-by-field (the machine reads dst+28..+48 = src's +0..+20 and
+ * writes dst's +0..+20 — read-before-write per field is irrelevant,
+ * the fields don't overlap) + the +24 QString via
+ * QString::operator=(dst+24, src+24). The hole closes; the last
+ * entry's old content survives at 99 (duplicated — the machine's
+ * bound). THE heihezi LAYOUT (28 B): flag@+0, x@+4, y@+8, w@+12,
+ * h@+16, ?@+20, QString name@+24 (the 8fo/8fo maps). */
+void deal_heihezi_data()
+{
+    int i = 0;
+    /* (1) THE SCAN — the first free slot */
+    for (;;) {
+        if (heihezi[i] != 0) {       /* the entry's flag @+0 */
+            i++;
+            if (i == 100)
+                return;              /* all full → no compaction */
+        } else {
+            break;                   /* the free slot found */
+        }
+    }
+    if (i >= 99)
+        return;                      /* the slti 99 gate */
+    /* (2) THE COMPACTION — e_k = e_k+1 for k = i..98 */
+    for (int k = i; k < 99; k++) {
+        int* dst = (int*)((char*)heihezi + k * 28);
+        int* src = dst + 7;          /* +28 — the next entry */
+        dst[0] = src[0];             /* +0  flag */
+        dst[1] = src[1];             /* +4  x */
+        dst[2] = src[2];             /* +8  y */
+        dst[3] = src[3];             /* +12 w */
+        dst[4] = src[4];             /* +16 h */
+        dst[5] = src[5];             /* +20 ? */
+        *(QString*)(void*)(dst + 6) = *(QString*)(void*)(src + 6);  /* +24 name */
+    }
+}
+
 /* auto_make_dotxy — @0x5C5998 (348 B — DECODED REAL 8fg — the dot
  * SYMMETRY generator). THE MACHINE: walks fact_two_obj from entry 0;
  * **the flag (+8) == 0 ENDS THE SCAN** (the contiguous-claim assumption
