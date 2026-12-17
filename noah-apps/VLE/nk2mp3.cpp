@@ -36,8 +36,10 @@ NK2Mp3::NK2Mp3()
      * shared_null data (ref++) — our tree leaves it uninitialized — the
      * documented vendor-QT patch difference), m_str (the vendor @0x4bcd98-
      * 0x4bcda8: d = shared_null ?: makeSharedNull, ref++ — our QString()
-     * default ctor @qstring.h:644 EXACT). m_reserved/m_state/m_timerId:
-     * uninitialized (matches the vendor). */
+     * default ctor @qstring.h:644 EXACT). m_state/m_timerId:
+     * uninitialized (matches the vendor — and NOTE: the 8fB §38el fix —
+     * the members sit at +36/+40/+44/+48 EXACT (the first members after
+     * the 36-B QObject; 8eZ's m_reserved[28] fabrication removed). */
     m_timerId = 0;      /* @0x4bcdb0 — sw zero,48(s2) */
     m_str = "";         /* @0x4bcdc0 — operator=(m_str, "") — a no-op (d ==
                            shared_null) — literal; the a0 = m_str rides the

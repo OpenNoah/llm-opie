@@ -17,11 +17,18 @@ class QTimerEvent;
  * 180 B — STATIC, the moc @0x5bf890-0x5bfb78, _ZTV @0x642c90 68 B).
  *
  * THE LAYOUT (the offsets proven by C1/D1/stop/timerEvent/play):
- *   +0   vptr
- *   +4   QObject::d_ptr
- *   +8..+35  28 B — m_reserved: UNTOUCHED by C1/D1/stop/timerEvent; play's
- *            use undecoded (play stubbed) — reserved, uninitialized (matches
- *            the vendor: C1 stores nothing here).
+ *   +0..+35  the QObject subobject — QObject : Qt (qobject.h:58) and
+ *            sizeof(QObject) = **36** in this toolchain (the Qt base
+ *            carries the +8..+35 state — PROVEN empirically in 8fB: the
+ *            VLECanvasView C1 member placement (m_timer@548 with the
+ *            296-B VLEDraw placeholder ⇒ 216+332) + the QWidget MI
+ *            (QPaintDevice@+36 — the secondary vptr). 8eZ's "m_reserved
+ *            [28] @+8..+35" was a FABRICATION from the wrong QObject = 8
+ *            assumption — REMOVED in 8fB (§38el): the vendor's NK2Mp3
+ *            members (+36/+40/+44/+48) are the FIRST members after
+ *            QObject — no reserved region. (The vendor's NK2Mp3 is never
+ *            constructed at run time — the offset shift was unobservable;
+ *            the fix lands the layout EXACT.)
  *   +36  int m_state — C1: if (InitMp3() != 1) m_state = 2 (the machine's
  *            intermediate m_state = r store @0x4bcdec is overwritten by the
  *            = 2 @0x4bcdf4 — dead — literal: only the =2 survives); stop's
@@ -130,8 +137,7 @@ protected:
     void timerEvent(QTimerEvent*);    /* @0x4bdfa4 (1696 B) */
 
 private:
-    char m_reserved[28];        /* +8..+35 — untouched by C1/D1/stop/timerEvent (see the header note) */
-    int  m_state;               /* +36 */
+    int  m_state;               /* +36 (the first member after the 36-B QObject — see the header note) */
     QValueList<QString> m_list; /* +40 */
     QString m_str;              /* +44 */
     int  m_timerId;             /* +48 */
