@@ -2232,9 +2232,42 @@ QPainter* CTextTableCell::painter() const
 
 void CTextTableCell::realize()
 {
-    /* vendor @0x500698 (216 B, NON-virtual) — STUB (round 8cy; the
-     * decode pending — it interacts with the rich-text realize path
-     * (the [this+28] CRichText) + the table geometry). */
+    /* vendor @0x500698 (216 B, NON-virtual) — round 8do, IMPLEMENTED
+     * (the full decode). The cell's width realization — the caller:
+     * CTextTable::realize @0x500908 (the direct non-virtual call).
+     *
+     * ENTRY (@0x5006b8): **if (m_flag64 != 0) → RETURN** (the numeric
+     * 'width' parsed — the computed widths must NOT overwrite it;
+     * the lbu + bnez). Else:
+     * - **m_rich28→>doLayout(painter(), 32767)** (@0x5006c8-0x5006e8
+     *   — the UNCONSTRAINED pass; 32767 = the "no width" sentinel —
+     *   the m_w56 default).
+     * - **m_w56 = m_rich28→>flow()→>m_x4 + 6** (@0x5006f0-0x500714 —
+     *   the natural width from the unconstrained layout (the flow's
+     *   m_x4 = the width tracker) + the 6 constant (the cell
+     *   margin/padding — the source-level meaning PENDING); the
+     *   [cell+56] store).
+     * - **m_rich28→>doLayout(painter(), 0)** (@0x500724-0x500734 —
+     *   the SECOND pass, width 0 — the minimal/natural-width query).
+     * - **m_w60 = m_rich28→>flow()→>m_x4** (@0x50073c-0x500758 — the
+     *   flow() re-called (the twice-call idiom) AFTER the second
+     *   layout; the [cell+60] store). The semantics: m_w56 = the
+     *   PREFERRED width (sizeHint's max base), m_w60 = the MINIMUM
+     *   width (minimumSize's cap) — the 8cy member map confirmed.
+     *
+     * The painter() re-call @0x500710 (the twice-call idiom — the
+     * skeleton re-calls per doLayout site). The flow() re-call after
+     * the second layout (the pointer = [cr+120] — doLayout doesn't
+     * re-point it; the m_x4 re-read is the point). */
+    if (m_flag64 != 0)
+        return;
+    CRichText* cr = m_rich28;
+    cr->doLayout(painter(), 32767);
+    CTextFlow* flow = cr->flow();
+    m_w56 = flow->m_x4 + 6;
+    cr->doLayout(painter(), 0);
+    flow = cr->flow();
+    m_w60 = flow->m_x4;
 }
 
 void CTextTableCell::draw(int, int, int, int, int, int, int, int,

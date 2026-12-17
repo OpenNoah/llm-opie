@@ -2183,8 +2183,12 @@ public:
          * [this+24]+60 = m_table24-—m_painter60. */
 
     void realize();
-        /* vendor @0x500698 (216 B, NON-virtual) — STUB (the decode
-         * pending). */
+        /* vendor @0x500698 (216 B, NON-virtual) — IMPLEMENTED (round
+         * 8do; the full decode in crichtext.cpp — the m_flag64 gate;
+         * the two doLayout passes (32767 unconstrained → m_w56 =
+         * flow->m_x4 + 6; 0 → m_w60 = flow->m_x4 — the preferred vs
+         * minimum width pair). The caller: CTextTable::realize
+         * @0x500908. */
 
     void draw(int, int, int, int, int, int, int, int,
               QRegion&, QColorGroup const&, CTextOptions const&);
