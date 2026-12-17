@@ -22,6 +22,7 @@
 #include <string.h>   /* memset (initGlobalVar) */
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
 #include <stdlib.h>   /* malloc/free */
+#include <math.h>     /* sqrt (find_obj_to_move's phase-2 collinearity — 8gW) */
 
 /* free_all_data — @0x58D420 (284 B) — the vendor's free function (the
  * canvas data model cleanup — D1 + newProject call it). The 8fh REAL
@@ -257,6 +258,13 @@ int pic[800];             /* @0x648934 (3200 B) — the PICTURE entry array:
                              image), B@12 (4 B — the ptr — NULL-checked)} —
                              saveToFile's loop (entries @pic+12..pic+3196,
                              the end = pic+3212) */
+int note_array[1400];     /* @0x7661E8 (5600 B = 100 × 56) — the NOTE
+                             array (vleNoteEdit::createData's — the 8gW
+                             find_obj_to_move phase 3 + new_all_data's
+                             L2 note-list): flag@+0, x1@+4, y1@+8,
+                             w@+12, h@+16, the list header@+48, byte@+52 */
+extern int fact_dcjdq[];   /* the 8fL definition below — the fwd for
+                              find_obj_to_move's phase 8 (8gW) */
 int first_do;             /* @0x648354 (4 B) — openFromFile sets 1 */
 /* The obj/ path globals (the 8fz initUI decode — the two .bss QStrings): */
 QString objdir_base;      /* .bss @0x648498 (4 B — the base dir; EMPTY at
@@ -270,6 +278,11 @@ QString objdir;           /* .bss @0x6483B0 (4 B — objdir_base + "obj/"
 /* The wire/move global pair-set (the 8fG names — the neighbors:
  * ddszkg_station @0x64835C, d_x @0x648370, d_y @0x648374, moving
  * @0x64837C — the move family declares the rest): */
+int ddszkg_station;       /* @0x64835C (4 B) — the ddszkg (单刀三掷?)
+                             station position — find_obj_to_move's phase-
+                             9 hit sets it (y < oy−10 → 0; x < ox → 1;
+                             else → 2 — the 8gW); haveAdjustedObject's
+                             G3 reads it */
 int dot_x;                /* @0x648360 (4 B) — the wire's first point */
 int dot_y;                /* @0x648364 (4 B) */
 int old_x;                /* @0x648368 (4 B) — the previous point */
@@ -2794,14 +2807,48 @@ int VLECanvasView::findObject(int x, int y)
     return find_obj_to_move(x, y);
 }
 
+/* fotm_collinear — THE 8gW phase-2 collinearity / point-on-segment test
+ * (the 0x524834/0x524984/0x524C4C three-sqrt chain): |(int)dist(a,b) −
+ * (dist(p,a) + dist(p,b))| <= 0.1585732123388423 — p lies on the a—b
+ * segment within tolerance. (The 0.15857 = the de−11344 pair — the
+ * simulation's universal tolerance — the 8gS correction. The (int)
+ * = the cvt.w.d truncation.) */
+static int fotm_collinear(int ax, int ay, int bx, int by, int px, int py)
+{
+    double dx1 = (double)(ax - bx), dy1 = (double)(ay - by);
+    double dx2 = (double)(px - ax), dy2 = (double)(py - ay);
+    double dx3 = (double)(px - bx), dy3 = (double)(py - by);
+    double dab = sqrt(dx1*dx1 + dy1*dy1);
+    double dpa = sqrt(dx2*dx2 + dy2*dy2);
+    double dpb = sqrt(dx3*dx3 + dy3*dy3);
+    double diff = (double)(int)dab - (dpa + dpb);
+    if (diff < 0.0)
+        diff = -diff;
+    return diff <= 0.1585732123388423;
+}
+
+/* fotm_hit — THE 8gW common drag-start handler (the 0x525204 block —
+ * every array-scan hit converges): adjust_key = <type>; just_obj_no =
+ * <idx>; d_x = x−ox, d_y = y−oy; moving = 1; old_x = x; old_y = y. */
+static void fotm_hit(int akey, int jobj, int ox, int oy, int x, int y)
+{
+    adjust_key = akey;
+    just_obj_no = jobj;
+    d_x = x - ox;
+    d_y = y - oy;
+    moving = 1;
+    old_x = x;
+    old_y = y;
+}
+
 int VLECanvasView::find_obj_to_move(int x, int y)
 {
-    /* @0x5244E4 (3836 B — DECODED 8gG, COMMENT-ONLY: THE BIG MULTI-ARRAY
+    /* @0x5244E4 (3836 B — DECODED 8gG, IMPLEMENTED 8gW: THE BIG MULTI-ARRAY
      * HIT-TEST DISPATCHER — findObject's tail target (the creat_key !=
-     * −1 path + the ret == −1 cleanup path). WHY COMMENT-ONLY: 3836 B
-     * of ≥5-phase geometry (sqrt ×12 + find_dianxian_xy ×4 — the 3216-B
-     * function needed as a stub); the full transcription lands with the
-     * find/move round. THE PHASE MAP (checkpoint):
+     * −1 path + the ret == −1 cleanup path). **IMPLEMENTED 8gW** (the
+     * full ~12-phase transcription below — the phase map that follows
+     * is the decode documentation; the code carries the per-phase
+     * comments). THE PHASE MAP (checkpoint):
      * PHASE 1 — THE DIANXIAN POINT SCAN (FULLY DECODED): walker =
      *    dianxian+820 (the [+820] field), 500 records, stride 848 (the
      *    847+1 split): [+820] == 1 || == 4 → the point count [+816]
@@ -2955,8 +3002,271 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    [gp-24432]→&geoB. The net-zero ++/-- hit artifacts (the
      *    findObject family pattern — the 0x524618/0x52461C a2++/a2--
      *    before the just_obj_no store). */
-    (void)x; (void)y;
-    return 0;
+    int i, j;
+    int* w;
+    int* rec;
+
+    /* PHASE 1 — the ±9 dianxian POINT scan (the mode 1/4 wires; the
+     * ±9 STRICT box on each point). Hit (0x524618): move_prep_4c8 = i;
+     * moving = 1; adjust_key = −1; just_obj_no = the point index (the
+     * net-zero a2++/a2-- quirk); move_prep_4c4 = 1; return 1. */
+    for (i = 0; i < 500; i++) {
+        w = dianxian + i * 212;
+        int mode = w[205];              /* +820 */
+        if (mode == 0)
+            break;                      /* the terminated list → phase 2 */
+        if (mode != 1 && mode != 4)
+            continue;
+        int cnt = w[204];               /* +816 */
+        if (cnt <= 0)
+            continue;
+        {
+            int* pts = (int*)((char*)w + 16);
+            for (j = 0; j < cnt; j++) {
+                int px = pts[2*j], py = pts[2*j + 1];
+                if (x > px - 9 && x < px + 9 && y > py - 9 && y < py + 9) {
+                    move_prep_4c8 = i;
+                    moving = 1;
+                    adjust_key = -1;
+                    just_obj_no = j;
+                    move_prep_4c4 = 1;
+                    return 1;
+                }
+            }
+        }
+    }
+
+    /* PHASE 2 — the collinearity wire GEOMETRY (the mode 1/4 wires;
+     * the 0.15857 three-sqrt test). THE SUB-PATHS: mode1&&cnt!=0 →
+     * endpoint1 + endpoint2 + segment loop; cnt==0 (mode 1 or 4) →
+     * anchor1—anchor2 (0x524B10); mode4&&cnt!=0 → skip. THE UNIFIED
+     * HIT: move_prep_4c4 = 1; move_prep_4c8 = i; adjust_key = −1;
+     * return 1. */
+    for (i = 0; i < 500; i++) {
+        w = dianxian + i * 212;
+        int mode = w[205];
+        if (mode == 0)
+            break;                      /* → phase 3 */
+        if (mode != 1 && mode != 4)
+            continue;
+        int cnt = w[204];
+        if (cnt == 0) {
+            /* the anchor test (0x524B10): the two find_dianxian_xy
+             * anchors, no points */
+            find_dianxian_xy(i, 1);
+            {
+                int a1x = geoA, a1y = geoB;
+                find_dianxian_xy(i, 2);
+                if (fotm_collinear(a1x, a1y, geoA, geoB, x, y))
+                    goto phase2_hit;
+            }
+        } else if (mode == 1) {
+            /* endpoint 1 (point1 = rec+16/rec+20) */
+            find_dianxian_xy(i, 1);
+            if (fotm_collinear(geoA, geoB, w[4], w[5], x, y))
+                goto phase2_hit;
+            /* endpoint 2 (the LAST point) */
+            find_dianxian_xy(i, 2);
+            {
+                int* last = (int*)((char*)w + 16 + 8 * (cnt - 1));
+                if (fotm_collinear(geoA, geoB, last[0], last[1], x, y))
+                    goto phase2_hit;
+            }
+            /* the segment loop (the consecutive point pairs) */
+            {
+                int* pts = (int*)((char*)w + 16);
+                for (j = 0; j < cnt - 1; j++) {
+                    if (fotm_collinear(pts[2*j], pts[2*j + 1],
+                                       pts[2*j + 2], pts[2*j + 3], x, y))
+                        goto phase2_hit;
+                }
+            }
+        }
+        /* mode==4 && cnt!=0 → skip */
+    }
+    goto phase3_start;
+phase2_hit:
+    move_prep_4c4 = 1;
+    move_prep_4c8 = i;
+    adjust_key = -1;
+    return 1;
+
+phase3_start:
+    /* PHASE 3 — the note-array box (0x7661E8, 100×56; the flag@0
+     * gate; the x1<y1<w<h STRICT box). adjust_key = 1000. */
+    for (i = 0; i < 100; i++) {
+        rec = note_array + i * 14;      /* 56 B = 14 words */
+        if (rec[0] == 0)
+            break;                      /* → phase 4 */
+        {
+            int x1 = rec[1], y1 = rec[2], ww = rec[3], hh = rec[4];
+            if (x > x1 && x < x1 + ww && y > y1 && y < y1 + hh) {
+                fotm_hit(1000, i, x1, y1, x, y);
+                return 1;
+            }
+        }
+    }
+
+    /* PHASE 4 — the fact_two_obj MOTOR scan ([rec+8] ∈ {93,94,95}) —
+     * **DEAD (8gV)**: the create* family stores the TYPE at [rec+4],
+     * the flag (0/1) at [rec+8]; the flag never matches {93,94,95} →
+     * the first record falls through to phase 5. Transcribed
+     * faithfully (the box is unreachable). */
+    for (i = 0; i < 200; i++) {
+        rec = fact_two_obj + i * 78;
+        int f = rec[2];                 /* +8 — the flag */
+        if (f < 93 || f > 95)
+            break;                      /* → phase 5 (always) */
+        {
+            int* elem = rec + (f - 1) * 2;
+            int xf = rec[5], yf = rec[6];
+            int rx = elem[42], ry = elem[43];
+            if (x > xf - rx && x < xf + rx && y > yf - ry && y < yf + ry) {
+                fotm_hit(rec[1], i, xf, yf, x, y);
+                return 1;
+            }
+        }
+    }
+
+    /* PHASE 5 — fact_06_3abiao (200×144, the walker @+32; the
+     * rec+4−30 < x < rec+4+27 && rec+8−30 < y < rec+8+27 box).
+     * adjust_key = 51. */
+    for (i = 0; i < 200; i++) {
+        rec = fact_06_3abiao + i * 36;
+        if (rec[8] == 0)
+            break;                      /* → phase 6 */
+        {
+            int ox = rec[1], oy = rec[2];
+            if (x > ox - 30 && x < ox + 27 && y > oy - 30 && y < oy + 27) {
+                fotm_hit(51, i, ox, oy, x, y);
+                return 1;
+            }
+        }
+    }
+
+    /* PHASE 6 — fact_3_15vbiao (200×144, the SAME −30/+27 box).
+     * adjust_key = 41. */
+    for (i = 0; i < 200; i++) {
+        rec = fact_3_15vbiao + i * 36;
+        if (rec[8] == 0)
+            break;                      /* → phase 7 */
+        {
+            int ox = rec[1], oy = rec[2];
+            if (x > ox - 30 && x < ox + 27 && y > oy - 30 && y < oy + 27) {
+                fotm_hit(41, i, ox, oy, x, y);
+                return 1;
+            }
+        }
+    }
+
+    /* PHASE 7 — fact_hdbzq (50×224, the walker @+12; the rec+4−48 <
+     * x < rec+4+48 && rec+8−19 < y < rec+8+19 box). adjust_key = 12. */
+    for (i = 0; i < 50; i++) {
+        rec = fact_hdbzq + i * 56;
+        if (rec[3] == 0)
+            break;                      /* → phase 8 */
+        {
+            int ox = rec[1], oy = rec[2];
+            if (x > ox - 48 && x < ox + 48 && y > oy - 19 && y < oy + 19) {
+                fotm_hit(12, i, ox, oy, x, y);
+                return 1;
+            }
+        }
+    }
+
+    /* PHASE 8 — fact_dcjdq (50×136, the walker @+12; the rec+4−21 <
+     * x < rec+4+21 && rec+8−14 < y < rec+8+14 box). adjust_key = 81. */
+    for (i = 0; i < 50; i++) {
+        rec = fact_dcjdq + i * 34;
+        if (rec[3] == 0)
+            break;                      /* → phase 9 */
+        {
+            int ox = rec[1], oy = rec[2];
+            if (x > ox - 21 && x < ox + 21 && y > oy - 14 && y < oy + 14) {
+                fotm_hit(81, i, ox, oy, x, y);
+                return 1;
+            }
+        }
+    }
+
+    /* PHASE 9 — fact_ddszkg (50×104, the walker @+12; the rec+4−26 <
+     * x < rec+4+26 && rec+8−17 < y < rec+8+17 box). adjust_key = 71
+     * + **THE STATION SELECTOR**: y < oy−10 → 0; else x < ox → 1;
+     * else → 2. */
+    for (i = 0; i < 50; i++) {
+        rec = fact_ddszkg + i * 26;
+        if (rec[3] == 0)
+            break;                      /* → phase 10 */
+        {
+            int ox = rec[1], oy = rec[2];
+            if (x > ox - 26 && x < ox + 26 && y > oy - 17 && y < oy + 17) {
+                fotm_hit(71, i, ox, oy, x, y);
+                ddszkg_station = (y < oy - 10) ? 0 : (x < ox) ? 1 : 2;
+                return 1;
+            }
+        }
+    }
+
+    /* PHASE 10 — the fact_two_obj CITIE scan ([rec+8] ∈ {91,92}) —
+     * **DEAD (8gV)**: the flag never matches {91,92} → phase 11. */
+    for (i = 0; i < 200; i++) {
+        rec = fact_two_obj + i * 78;
+        int f = rec[2];
+        if (f < 91 || f > 92)
+            break;                      /* → phase 11 (always) */
+        {
+            int* elem = rec + (f - 1) * 2;
+            int xf = rec[5], yf = rec[6];
+            int rx = elem[42], ry = elem[43];
+            if (x > xf - rx && x < xf + rx && y > yf - ry && y < yf + ry) {
+                fotm_hit(rec[1], i, xf, yf, x, y);
+                return 1;
+            }
+        }
+    }
+
+    /* PHASE 11 — the fact_two_obj CONNECTION scan (**NO type filter —
+     * ALL [rec+8] != 0 records**; the variable-radius box xf±[rec+168],
+     * yf±[rec+172] — **adjust_key = [rec+4] = the record's TYPE**). */
+    for (i = 0; i < 200; i++) {
+        rec = fact_two_obj + i * 78;
+        int f = rec[2];                 /* +8 — the flag */
+        if (f == 0)
+            break;                      /* → phase 12 */
+        {
+            int* elem = rec + (f - 1) * 2;   /* f=1 → rec */
+            int xf = rec[5], yf = rec[6];
+            int rx = elem[42], ry = elem[43];
+            if (x > xf - rx && x < xf + rx && y > yf - ry && y < yf + ry) {
+                fotm_hit(rec[1], i, xf, yf, x, y);
+                return 1;
+            }
+        }
+    }
+
+    /* PHASE 12 — the pic scan (0x648934, 200×16; the [entry+12] B-ptr
+     * guard; **the CENTER±HALF box** — the literal pointer chase
+     * [entry+0]→[·]→{+4 width, +8 height} (the 8gW finding: the
+     * semantics need saveToFile/loadOriginalImage, but the chase is
+     * transcribed literally)). adjust_key = 4000. */
+    for (i = 0; i < 200; i++) {
+        int* e = pic + i * 4;           /* the 16-B entry */
+        if (e[3] == 0)                  /* +12 — the B-ptr guard */
+            break;                      /* → return 0 (the last phase) */
+        {
+            int* P = (int*)e[0];        /* +0 — the image-descriptor ptr */
+            int* Q = (int*)P[0];        /* [P+0] — the chase */
+            int cx = e[1], cy = e[2];   /* +4, +8 — the center */
+            int hw = Q[1] / 2;          /* [Q+4] / 2 — the width/2 */
+            int hh = Q[2] / 2;          /* [Q+8] / 2 — the height/2 */
+            if (x > cx - hw && x < cx + hw && y > cy - hh && y < cy + hh) {
+                fotm_hit(4000, i, cx, cy, x, y);
+                return 1;
+            }
+        }
+    }
+
+    return 0;   /* no hit — findObject's tail → find_obj_to_move's 0 */
 }
 
 /* The shared terminal-table block (8gJ/8gK — both scan chains): */
