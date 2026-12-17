@@ -27,10 +27,14 @@
  *                     drawRect(r.x(), r.y(), r.width()=x2-x1+1, r.height())
  *   Ellipse(x1,y1,x2,y2)   @0x46351c — ditto, drawEllipse
  *
- * The FP arc-geometry trio + vlatan — RECONSTRUCTED (round 8eH, §38dr);
- * all DEAD CODE in the vendor (no caller loads their GOT slots — exported
- * GLOBAL symbols only), which is why the vendor's dimensional quirks below
- * survived untested. All reproduced LITERALLY:
+ * The FP arc-geometry trio + vlatan — RECONSTRUCTED (round 8eH, §38dr;
+ * reachability CORRECTED post-8eH — see §38dr's correction): Pie/Arc ARE
+ * called in the vendor (VLEDraw::Draw_ZLFDJ x2, VLEDraw::Draw_ZLDDJ x2,
+ * makeFactImageSymbol, + two symbol-less (VLPainter*, QRect*, QPoint*,
+ * QPoint*) wrappers @0x4635dc/0x463728 that have no callers themselves).
+ * The original 8eH "dead code" claim was a scanner bug (the GOT-load scan
+ * checked lw's rt field instead of its base field). The vendor's
+ * dimensional quirks below are live-code quirks, reproduced LITERALLY:
  *   calArc(int,int)  @0x462ca0 (236 B) — low-precision atan2(a2,a1) in
  *                     degrees: a1==0 → 90/0/270 (cardinals); else q = a2/a1
  *                     (INTEGER div), ang = vlatan(q)*180; a1>=0 → ang
@@ -84,11 +88,17 @@ public:
     void Rectangle(int x1, int y1, int x2, int y2);
     void Ellipse(int x1, int y1, int x2, int y2);
 
-    /* --- implemented (round 8eH — the FP arc geometry, DEAD CODE in the
-     * vendor: no caller anywhere loads the calArc/Pie/Arc GOT slots and no
-     * .text reference exists — exported GLOBAL symbols only. That is why
-     * the vendor's dimensional quirks below survived: never tested. All
-     * reproduced LITERALLY, quirks + bugs documented inline.) --- */
+    /* --- implemented (round 8eH — the FP arc geometry). NOTE (corrected
+     * post-8eH): the trio IS reachable in the vendor — Pie is called by
+     * VLEDraw::Draw_ZLFDJ (x2), VLEDraw::Draw_ZLDDJ (x2) + a symbol-less
+     * wrapper @0x463728; Arc by makeFactImageSymbol + a wrapper @0x4635dc
+     * (the wrappers take (VLPainter*, QRect*, QPoint*, QPoint*) and have no
+     * callers themselves — refactoring leftovers). The original 8eH note's
+     * "dead code" claim was a SCANNER BUG (the GOT-load scan checked the rt
+     * field instead of the base field of lw rt,off(gp)) — corrected here +
+     * in note §38dr. The vendor's dimensional quirks below are real
+     * live-code quirks, reproduced LITERALLY; whether they manifest depends
+     * on the caller args (VLEDraw round). --- */
     /* calArc @0x462ca0 — low-precision atan2(a2, a1) in degrees. */
     double calArc(int a1, int a2);
     /* Pie @0x462d8c / Arc @0x462f58 — rect + two points → drawPie/drawArc.

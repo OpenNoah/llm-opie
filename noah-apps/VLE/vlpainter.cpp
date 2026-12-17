@@ -80,13 +80,19 @@ void VLPainter::Ellipse(int x1, int y1, int x2, int y2)
 
 /* --- the FP arc-geometry trio + vlatan (round 8eH, §38dr) ---
  *
- * DEAD CODE in the vendor: no caller anywhere loads the calArc/Pie/Arc GOT
- * slots (whole-file scan: the slots at 0x645020/0x645904/0x64768c have no
- * .text readers; no baked .text references, no function-pointer tables) —
- * they exist as exported GLOBAL symbols only. That is why the vendor's
- * dimensional quirks below survived: this code was never tested. Everything
- * is reproduced LITERALLY (quirks + the Pie copy-paste bug included); the
- * gate never executes any of it.
+ * REACHABILITY (CORRECTED post-8eH — the original "dead code" claim was a
+ * scanner bug: the GOT-load scan checked lw's rt field instead of its base
+ * field): the trio IS reachable — Pie is called by VLEDraw::Draw_ZLFDJ
+ * (x2), VLEDraw::Draw_ZLDDJ (x2) + a symbol-less wrapper @0x463728; Arc by
+ * makeFactImageSymbol + a wrapper @0x4635dc. The wrappers take
+ * (VLPainter*, QRect*, QPoint*, QPoint*) — forwarding a0 unchanged and
+ * expanding rect+points to the 8 ints — and have no callers themselves
+ * (refactoring leftovers; only .eh_frame/.pdr reference them). calArc's
+ * only callers are Pie/Arc; vlatan's only caller is calArc; vlatan2's only
+ * caller is vlatan. Whether the vendor's dimensional quirks below MANIFEST
+ * depends on the caller args (VLEDraw round); the literal form is
+ * preserved regardless. Everything is reproduced LITERALLY (quirks + the
+ * Pie copy-paste bug included); the gate never executes any of it.
  *
  * vlatan/vlatan2: the vendor's atan pair (both GLOBAL: _Z6vlatand /
  * _Z7vlatan2d). vlatan @0x4620b0 (216 B) = the wrapper: odd-function sign
@@ -126,7 +132,7 @@ double vlatan2(double x)
  * — MISSING the /pi the a1<0 path has (radians*180, i.e. degrees*pi, not
  * degrees; calArc(1,1) → 141.37 instead of 45). The a1<0 path IS the
  * correct atan2 quadrant fix in degrees. Dimensionally inconsistent — a
- * vendor bug that survived because the trio is dead code. */
+ * vendor bug in live code (reached via Pie/Arc ← VLEDraw etc.). */
 double VLPainter::calArc(int a1, int a2)
 {
     if (a1 == 0) {
@@ -155,7 +161,8 @@ double VLPainter::calArc(int a1, int a2)
  * angle from (minX - w/2, minY - h/2) instead of the rect's center.
  * QUIRK 2: span = (int)((end_deg - startAngle16) * 16.0) — a scale
  * mismatch (1/16-degree units subtracted from degrees); correct only when
- * startAngle == 0. Both survive because the code is dead. */
+ * startAngle == 0. Both are live-code vendor bugs (reached via VLEDraw
+ * etc. — see the reachability correction above). */
 void VLPainter::Pie(int x1, int y1, int x2, int y2,
                     int px1, int py1, int px2, int py2)
 {
