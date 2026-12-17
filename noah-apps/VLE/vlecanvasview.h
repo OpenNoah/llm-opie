@@ -307,7 +307,7 @@ public slots:
     void initUI();            /* @0x559208 (1136 B) — the 8fz REAL (the construction tail — setFixedSize + new_all_data + the obj/ path globals + show_sign=0 + the 12-pt font + the TWO QTimers + the 3 connects + setBackgroundMode(NoBackground) + newProject + singleShot) */
     void newProject();        /* @0x5268b0 (436 B) — the 8fC+8fk REAL (the full machine — the tail filled 8fk, the +612 miss fixed) */
     void procLongPress();     /* @0x547680 (884 B) — the 8fp REAL (the long-press menu — the 9-case jump table + the negative-ID quirk documented) */
-    void procObjectAttribute();/* — STUB */
+    void procObjectAttribute();/* @0x528188 (2816 B) — DECODED 8gF COMMENT-ONLY (the attribute dialog factory — the level-1/2 adjust_key dispatch + the 12 missing dialog classes + the exec()==1 apply path) */
     void procTiming();       /* @0x558648 (3008 B) — DECODED 8gE COMMENT-ONLY (the runtime behavior engine — update_t + update_v + the note scan + the short-circuit warning table + the 电铃 bell.mp3 GBK path + the 线圈 citie auto-clear) */
     void initPopupMenu();     /* @0x528D2C (2824 B) — the 8fx REAL (the long-press menu builder — the 取消/打开盒子/7/71/table dispatch + the 修复/属性 tail) */
     void deleteObject();      /* @0x545250 (9264 B) — STUB (8fp — the delete round) */

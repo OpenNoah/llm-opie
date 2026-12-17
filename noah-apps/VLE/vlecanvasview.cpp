@@ -1196,7 +1196,39 @@ void VLECanvasView::deleteObject()
 
 void VLECanvasView::procObjectAttribute()
 {
-    /* — STUB (the slot — the moc "procObjectAttribute()"). */
+    /* @0x528188 (2816 B — DECODED 8gF, COMMENT-ONLY: THE ATTRIBUTE
+     * DIALOG FACTORY — the attribute-menu entry (procLongPress's / the
+     * menu's ID dispatch). WHY COMMENT-ONLY: **TWELVE DIALOG CLASSES
+     * MISSING** — vleYiBiao(YIBIAO_TYPE,...) ×7, vleCellSet(CELLTYPE,
+     * ...) ×6, vleDianZu(DIANZU_TYPE,...,uint) ×4, vleOutWin(OUT_TYPE,
+     * ...) ×3, vleFaDianJi(FADIANJI_TYPE,...) ×2, vleBaoXianSi,
+     * vleXianQuanCiTie, vleQieGeCiLiXian, vleJiDianQi, vleNoteEdit —
+     * all absent (NK2Dialog::exec ×11). THE STRUCTURE (checkpoint —
+     * the full map lands with the dialog round):
+     * 0. qDebug('pp' @0x5CE528, 1303, 'ute' @0x5D21A8 — **THE TAIL OF
+     *    "procObjectAttribute"** (0x5D21A0 = "procObjectAttribute\0" —
+     *    the tail-sharing quirk), 'vlecanvasview.cpp' @0x5D1014) — the
+     *    debug remnant; then stop() (the m_timer).
+     * 1. THE LEVEL-1 DISPATCH on adjust_key (the DEAD delay-slot li
+     *    12/52/81 quirk — overwritten by the next li): k == 25 →
+     *    0x528328; k < 26 → 0x5282B8 (LEVEL 2: k == 1 → 0x5285CC
+     *    (the vleDianZu region); k < 13 → 0x5284F0; ...); k == 62
+     *    (电铃) → 0x528588 (vleOutWin); k < 63 → 0x528488; k == 92
+     *    (qiege) → 0x528790 (vleQieGeCiLiXian); k < 93 → 0x5286A8
+     *    (vleCellSet/vleXianQuanCiTie region); k == 95 → 0x5289FC
+     *    (vleFaDianJi); k == 1000 → 0x528AE4 (**vleNoteEdit**); k ==
+     *    93 → 0x528260 (vleFaDianJi(FADIANJI_TYPE 0, [this+12], 0));
+     *    else → 0x528450: **run()** → epilogue (the timer restart, no
+     *    dialog).
+     * 2. THE DIALOG-PATH PATTERN: the stack object (sret = sp+840) →
+     *    ctor(type const, parent, name=0) — the sampled parent =
+     *    **[this+12]** (the QWidget-base field — identity TBD) →
+     *    NK2Dialog::exec() → dtor → s0 = result → 0x528448: **if
+     *    (s0 == 1) → 0x52856C (the apply path)**; else run() →
+     *    epilogue.
+     * 3. THE DEPS: the twelve dialog classes + NK2Dialog (the skeleton
+     *    HAS nk2dialog.h — exec? verify) + the apply path (0x52856C —
+     *    the result application, undecoded here). */
 }
 
 void VLECanvasView::procTiming()
