@@ -2505,6 +2505,159 @@ void CRichTextFormatter::initParagraph(QPainter* p, CTextParagraph* par)
     gotoParagraph(p, par);
 }
 
+/* ---- round 8dC — the draw-cluster support: the CQtTriple operators
+ * + CTextOptions::erase/inSelection (the vendor qrichtext.cpp:1378-
+ * 1408 + 125-143; the machine: _ZgeRK9CQtTripleS1_ @0x4ef838 +
+ * _ZltRK9CQtTripleS1_ @0x4ef7ec + inSelection @0x4ef884) ---- */
+
+bool operator!=( const CQtTriple &t1, const CQtTriple &t2 )
+{
+    /* the vendor qrichtext.cpp:1384-1386 — the machine @0x4ef7a4
+     * (72 B — the 8de map) */
+    return (t1.m_a != t2.m_a) || (t1.m_b != t2.m_b) || (t1.m_c != t2.m_c);
+}
+
+bool operator<( const CQtTriple &t1, const CQtTriple &t2 )
+{
+    /* the vendor qrichtext.cpp:1387-1396 — lexicographic a→b→c —
+     * the machine @0x4ef7ec (76 B) */
+    if ( t1.m_a != t2.m_a )
+        return t1.m_a < t2.m_a;
+    else if ( t1.m_b != t2.m_b )
+        return t1.m_b < t2.m_b;
+    else if ( t1.m_c != t2.m_c )
+        return t1.m_c < t2.m_c;
+    return false;
+}
+
+bool operator>=( const CQtTriple &t1, const CQtTriple &t2 )
+{
+    /* the vendor qrichtext.cpp:1398-1408 — lexicographic a→b→c —
+     * the machine @0x4ef838 (76 B) */
+    if ( t1.m_a != t2.m_a )
+        return t1.m_a > t2.m_a;
+    else if ( t1.m_b != t2.m_b )
+        return t1.m_b > t2.m_b;
+    else if ( t1.m_c != t2.m_c )
+        return t1.m_c > t2.m_c;
+    return true;
+}
+
+void CTextOptions::erase( QPainter* p, const QRect& r ) const
+{
+    /* vendor @qrichtext.cpp:125-137 — IMPLEMENTED (8dC). The source:
+     *   if ( !paper ) return;
+     *   if ( p->device()->devType() == QInternal::Printer ) return;
+     *   if ( paper->pixmap() )
+     *       p->drawTiledPixmap( r, *paper->pixmap(),
+     *                           QPoint(r.x()+offsetx, r.y()+offsety) );
+     *   else
+     *       p->fillRect(r, *paper );
+     * The devType() == Printer check: QInternal::Printer = 0x03 (the
+     * src qnamespace.h:626 PaintDeviceFlags enum — NOT in the public
+     * include tree) → the 8dp/8dq/8dB devFlags byte-cast idiom
+     * ((devBytes[8] | devBytes[9]<<8) & 0xf) == 3. QBrush::pixmap() =
+     * the public inline (qbrush.h:63 — the data->pixmap word — 0 for
+     * non-pixmap brushes). drawTiledPixmap(QRect, QPixmap, QPoint) =
+     * qpainter.h:215; fillRect(QRect, QBrush) ✓. */
+    if ( !paper )
+        return;
+    QPaintDevice* dev = p->device();
+    const unsigned char* devBytes = (const unsigned char*)dev;
+    if (((devBytes[8] | (devBytes[9] << 8)) & 0xf) == 3)
+        return;
+    if ( paper->pixmap() )
+        p->drawTiledPixmap( r, *paper->pixmap(),
+                            QPoint(r.x()+offsetx, r.y()+offsety) );
+    else
+        p->fillRect(r, *paper );
+}
+
+bool CTextOptions::inSelection( const CQtTriple& pos ) const
+{
+    /* vendor @0x4ef884 (_ZNK12CTextOptions11inSelectionERK9CQtTriple)
+     * — IMPLEMENTED (8dC — the source qrichtext.cpp:139-143: t =
+     * selstart; t.c = 0; return (pos >= t) && (pos < selend)). THE
+     * MACHINE: the stack-build of t ([this+24] a, [this+28] b, the
+     * `sw zero,32(sp)` delay = c := 0 — the selstart COPY + the c
+     * zeroing) + the operator>= call (a0 = pos, a1 = &t — the
+     * _ZgeRK9CQtTripleS1_ slot @0x4ef8ac) + the beqz v0 short-circuit
+     * (the v1 = 0 delay @0x4ef8e4) + the operator< call (a0 = pos,
+     * a1 = this+36 = &selend — the _ZltRK9CQtTripleS1_ slot
+     * @0x4ef8d8) ≡ the source. The selstart/selend default-init:
+     * {-1,-1,-1} (the vendor's QtTriple() member ctor — qrichtext_p.h
+     * :80 — the 8dC struct extension) — NOT garbage (the earlier
+     * header note corrected). */
+    CQtTriple t = selstart; t.m_c = 0;
+    return (pos >= t )  && (pos < selend);
+}
+
+void CRichText::draw(QPainter* p, int x, int y,
+                     int ox, int oy, int cx, int cy, int cw, int ch,
+                     QRegion& backgroundRegion, const QColorGroup& cg,
+                     const CTextOptions& to)
+{
+    /* vendor @0x50e2d0 (584 B, 146 inst) — round 8dC, IMPLEMENTED.
+     * **THE SOURCE FOUND**: vendor-src qrichtext.cpp:1321-1340
+     * (QRichText::draw — transcribed verbatim; contxt... the member
+     * map: paragraph → m_rt0 (the formatter's current-paragraph
+     * member @+0 — 8dh). THE MACHINE MATCHES call-for-call: the
+     * CRichTextFormatter ctor @0x50e310 + gotoParagraph @0x50e358 +
+     * makeLineLayout @0x50e390 + lineGeometry @0x50e3a8 (const) +
+     * the geom.bottom()+y > cy && geom.top()+y < cy+ch clip test +
+     * drawLine @0x50e41c (ox-x, oy-y, cx-x, cy-y, cw, ch, region, cg,
+     * to) + gotoNextLine @0x50e374 (the do-while) + nextInDocument
+     * @0x50e440 (const — the b walk) + flow() @0x50e45c (const —
+     * _ZNK14CTextParagraph4flowEv) + drawFloatingItems @0x50e4bc
+     * (the floating-item tail — the 8dk implementation). The drawLine
+     * callee = the 8dC STUB (the 8dD round). */
+    CRichTextFormatter tc( *this );
+    CTextParagraph* b = this;
+    while ( b ) {
+        tc.gotoParagraph( p, b );
+        do {
+            tc.makeLineLayout( p );
+            QRect geom( tc.lineGeometry() );
+            if ( geom.bottom()+y > cy && geom.top()+y < cy+ch )
+                tc.drawLine( p, ox-x, oy-y, cx-x, cy-y, cw, ch, backgroundRegion, cg, to );
+        }
+        while ( tc.gotoNextLine( p ) );
+        b = tc.m_rt0->nextInDocument();
+    }
+    flow()->drawFloatingItems( p, ox-x, oy-y, cx-x, cy-y, cw, ch, backgroundRegion, cg, to );
+}
+
+void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
+                                  int cx, int cy, int cw, int ch,
+                                  QRegion& backgroundRegion,
+                                  const QColorGroup& cg, const CTextOptions& to)
+{
+    /* vendor @0x50c93c (6548 B) — round 8dC: STUB — APPROXIMATE.
+     * **THE SOURCE FOUND**: qrichtext.cpp:2120-2400+ — the full
+     * decode is the 8dD round (the dependency inventory in the
+     * header's declaration comment: the gotoLineStart/pastEndOfLine
+     * gates, the lmargin/rmargin/height clip rect, the customItem
+     * noErase clip mode, the isPrint devType, to.erase, the first==0
+     * label-margin walk, the per-char loop with the anchor/link pens
+     * + the selection highlight + the custom draws + the char draws).
+     * The skeleton's formatter member state for it: PENDING (the
+     * cursor members first/current/last/currentx/xpos + position() +
+     * the RichString items access). */
+}
+
+void CRichTextFormatter::drawLabel(QPainter* p, CTextParagraph* par, int x, int y,
+                                   int w, int h, int ox, int oy,
+                                   QRegion& backgroundRegion,
+                                   const QColorGroup& cg, const CTextOptions& to)
+{
+    /* vendor @0x50c020 (2332 B) — round 8dC: STUB — APPROXIMATE.
+     * **THE SOURCE FOUND**: qrichtext.cpp:2044-2118 — the full decode
+     * is the 8dE round (the dependency inventory in the header's
+     * declaration comment: the listStyle() switch + the xscale/base
+     * formatter members + numberOfSubParagraph + the parent->format
+     * font() accessor — ALL PENDING in the skeleton). */
+}
+
 void CRichText::doLayout(QPainter* p, int width)
 {
     /* vendor @0x500598 (256 B) — FULLY DECODED (round 8bl),

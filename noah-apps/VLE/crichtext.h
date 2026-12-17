@@ -117,10 +117,72 @@ class CTextCustomItem;          /* fwd — the CTextCharFormat +44
                                 * calls prove it—s the item ptr) */
 class QRegion;                 /* fwd — CTextCustomItem::draw's QRegion& param (8cx) */
 class QColorGroup;             /* fwd — draw's QColorGroup const& (qpalette.h:50) */
-class CTextOptions;            /* fwd — draw's CTextOptions const& (the vendor's
-                                * own type — NOT Qt; the skeleton never
-                                * instantiates it; the full model is a
-                                * draw-cluster round) */
+/* ---- round 8dC — CQtTriple + CTextOptions (the vendor's OWN types,
+ * NOT Qt — qrichtext_p.h:78-92 (QtTriple — **renamed CQtTriple in the
+ * app build**: the machine's symbols _ZgeRK9CQtTripleS1_ @0x4ef838 +
+ * _ZltRK9CQtTripleS1_ @0x4ef7ec + _ZNK12CTextOptions11inSelection
+ * ERK9CQtTriple @0x4ef884) + qrichtext_p.h:151-168 (QTextOptions →
+ * CTextOptions). The 8dC round completes the model: the full class
+ * (the 8dC-earlier "never instantiated" note OBSOLETE — erase/
+ * inSelection now live; the construction sites = the CTextEdit
+ * cluster, pending). THE LAYOUT (the machine's inSelection reads):
+ * paper@+0 (const QBrush*), linkColor@+4 (QColor 8 B → 4..11),
+ * linkUnderline@+12, offsetx@+16, offsety@+20, selstart@+24 (a@24,
+ * b@28, c@32), selend@+36 (a@36, b@40, c@44) — sizeof 48. ---- */
+
+/* the 8de struct MOVED here (8dC — CTextOptions needs it BEFORE this
+ * point) + EXTENDED with the vendor's default ctor (qrichtext_p.h:80:
+ * `QtTriple() : a(-1), b(-1), c(-1) {}` — so CTextOptions's
+ * selstart/selend default-init to {-1,-1,-1} ≡ the vendor's member
+ * ctors; the 8de position()'s `CQtTriple t;` + member assigns stay
+ * compatible). The old definition site (pre-CRichTextFormatter) keeps
+ * a pointer comment. */
+struct CQtTriple
+{
+    CQtTriple() : m_a(-1), m_b(-1), m_c(-1) {}
+    int m_a;   /* +0 — = [[rt+108] (the paragraph ID) in position() */
+    int m_b;   /* +4 — = [f+16] (m_x16) in position() */
+    int m_c;   /* +8 — = [f+32] in position() */
+};
+/* the comparison operators (the vendor qrichtext.cpp:1378-1408 —
+ * lexicographic a→b→c; the MACHINE family (the 8de map): operator!=
+ * @0x4ef7a4 (72 B) / operator< @0x4ef7ec (76 B) / operator>= @0x4ef838
+ * (76 B) — the ==/> inlined/eliminated (no machine symbols) — the
+ * skeleton defines the three machine-verified ones EXTERNALLY (the
+ * mangled-name match: _ZneRK9CQtTripleS1_ / _ZltRK9CQtTripleS1_ /
+ * _ZgeRK9CQtTripleS1_) */
+bool operator!=( const CQtTriple &t1, const CQtTriple &t2 );
+bool operator<( const CQtTriple &t1, const CQtTriple &t2 );
+bool operator>=( const CQtTriple &t1, const CQtTriple &t2 );
+
+class CTextOptions {
+public:
+    CTextOptions( const QBrush* p = 0, QColor lc = Qt::blue, bool lu = true )
+	:paper( p ), linkColor( lc ), linkUnderline( lu ), offsetx( 0 ), offsety( 0 )
+    {
+    };
+        /* the vendor's ctor (qrichtext_p.h:154-157) — selstart/selend
+         * NOT in the init list — they get their OWN default ctors
+         * ({-1,-1,-1} — qrichtext_p.h:80 — the 8dC struct extension
+         * above) — NOT garbage (the earlier note corrected) */
+    const QBrush* paper;
+    QColor linkColor;
+    bool linkUnderline;
+    int offsetx;
+    int offsety;
+    void erase( QPainter* p, const QRect& r ) const;
+        /* vendor @qrichtext.cpp:125-137 — IMPLEMENTED (8dC — the
+         * devType() == Printer check via the 8dp devFlags byte-cast
+         * idiom ((devBytes[8]|devBytes[9]<<8)&0xf) == 3 → return) */
+    bool inSelection( const CQtTriple& ) const;
+        /* vendor @0x4ef884 (_ZNK12CTextOptions11inSelectionERK9CQtTriple)
+         * — IMPLEMENTED (8dC — the source qrichtext.cpp:139-143:
+         * t = selstart; t.c = 0; return (pos >= t) && (pos < selend) —
+         * the machine's stack-build of t ([this+24]/[this+28]/0) +
+         * the operator>= then operator< calls ≡) */
+    CQtTriple selstart;
+    CQtTriple selend;
+};
 
 /* QString::shared_null — a PRIVATE static member (qstring.h:553), but
  * libqte EXPORTS it (dynsym _ZN7QString11shared_nullE @0x5432d0 OBJECT;
@@ -1440,12 +1502,8 @@ public:
  * OPAQUE here (the names/semantics pending the iterator/selection
  * cluster — the skeleton defines the minimal 3-int shape for the
  * by-value returns). */
-struct CQtTriple
-{
-    int m_a;   /* +0 — = [[rt+108] (the paragraph ID) in position() */
-    int m_b;   /* +4 — = [f+16] (m_x16) in position() */
-    int m_c;   /* +8 — = [f+32] in position() */
-};
+/* the CQtTriple struct MOVED UP to the CTextOptions block (8dC —
+ * with the vendor's {-1,-1,-1} default ctor added) */
 
 class CRichTextFormatter
 {
@@ -1688,6 +1746,45 @@ public:
          * drawLine @0x50c978. */
 
     QRect lineGeometry() const;
+
+    void drawLine(QPainter* p, int ox, int oy,
+                  int cx, int cy, int cw, int ch,
+                  QRegion& backgroundRegion,
+                  const QColorGroup& cg, const CTextOptions& to);
+        /* vendor @0x50c93c (6548 B — _ZN18CRichTextFormatter8drawLine
+         * EP8QPainteriiiiiiR7QRegionRK11QColorGroupRK12CTextOptions) —
+         * round 8dC: DECLARED + STUB (**THE SOURCE FOUND**:
+         * qrichtext.cpp:2120-2400+ — the line renderer: the gotoLineStart
+         * + pastEndOfLine gate, the clip rect (lmargin/rmargin/height),
+         * the format()->customItem()->noErase() clip mode, the isPrint
+         * devType check, to.erase, the first==0 label-margin walk
+         * (drawLabel chain + labelMargin + margin(MarginLeft)), the
+         * per-char loop (current <= last && (fmt = format())) with the
+         * anchor/link-color pen selection (depth() > 1 || Printer),
+         * the selection highlight (to.inSelection(position()) + the
+         * selstart.c/selend.c partial-highlight widths + the custom
+         * placeInline realize/width), the custom-item draws (xpos/ypos
+         * = gx+currentx / gy+base-h), the char draws... — the FULL
+         * decode is the 8dD round (the formatter cursor members +
+         * position() + the RichString item access). */
+
+    void drawLabel(QPainter* p, CTextParagraph* par, int x, int y,
+                   int w, int h, int ox, int oy,
+                   QRegion& backgroundRegion,
+                   const QColorGroup& cg, const CTextOptions& to);
+        /* vendor @0x50c020 (2332 B — _ZN18CRichTextFormatter9drawLabel
+         * EP8QPainterP14CTextParagraphiiiiiiiR7QRegionRK11QColorGroup
+         * RK12CTextOptions) — round 8dC: DECLARED + STUB (**THE SOURCE
+         * FOUND**: qrichtext.cpp:2044-2118 — the list-item label
+         * renderer: the parent/DisplayListItem gates, to.erase +
+         * backgroundRegion.subtract, the listStyle() switch (the
+         * decimal/lower-alpha/upper-alpha number labels — numberOfSub-
+         * Paragraph(par, TRUE) + setNum/fromLatin1(". ") — the SQUARE/
+         * CIRCLE/DISC bullets — size = lineSpacing()/3 capped at 12*
+         * xscale), the font swap (parent->format.font()), the pen/brush
+         * state — the FULL decode is the 8dE round (the xscale/base
+         * formatter members + listStyle/numberOfSubParagraph + the
+         * ListStyle enum are all PENDING in the skeleton). */
         /* vendor @0x4efe00 (72 B, const) — IMPLEMENTED (round 8de):
          * the QRect sret = {x1 = 0, y1 = m_yQuery84, x2 =
          * max(m_x40, m_x44) − 1, y2 = m_yQuery84 + m_x48
@@ -1942,6 +2039,21 @@ public:
          * zeroing @0x515330-34. The ONLY caller: the cell-ctor
          * @0x51555c (the new(156) rich text — the chain gate-dead
          * via the cell-ctor stub). */
+    void draw(QPainter* p, int x, int y,
+              int ox, int oy, int cx, int cy, int cw, int ch,
+              QRegion& backgroundRegion, const QColorGroup& cg,
+              const CTextOptions& to);
+        /* vendor @0x50e2d0 (584 B, 146 inst — _ZN9CRichText4drawEP8
+         * QPainteriiiiiiiiR7QRegionRK11QColorGroupRK12CTextOptions) —
+         * round 8dC, IMPLEMENTED (**THE SOURCE FOUND**: qrichtext.cpp
+         * :1321-1340 — NON-virtual; the machine matches the source
+         * call-for-call: the CRichTextFormatter ctor @0x50e310 +
+         * gotoParagraph @0x50e358 + makeLineLayout @0x50e390 +
+         * lineGeometry @0x50e3a8 + the geom clip test + drawLine
+         * @0x50e41c + gotoNextLine @0x50e374 + nextInDocument
+         * @0x50e440 + flow() @0x50e45c (_ZNK const) + drawFloatingItems
+         * @0x50e4bc). The drawLine callee = the 8dC stub. */
+
     ~CRichText();
         /* vendor @0x5031f4 (396 B) — the real teardown: pending. The
          * setText caller deletes [rt+4] separately (not owned here).
