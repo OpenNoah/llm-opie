@@ -15,3 +15,9 @@ VLEDraw::~VLEDraw()
 {
     /* @0x567ecc (144 B) — STUB — the VLEDraw round. */
 }
+
+void VLEDraw::redraw(QPixmap&)
+{
+    /* @0x588FE8 (688 B) — STUB (8fl) — the VLEDraw round (the drawing
+     * family's hub — VLECanvasView::redraw calls it with &m_screen). */
+}

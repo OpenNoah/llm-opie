@@ -300,7 +300,7 @@ public slots:
     void newProject();        /* @0x5268b0 (436 B) — the 8fC+8fk REAL (the full machine — the tail filled 8fk, the +612 miss fixed) */
     void procLongPress();     /* @0x547680 (884 B) — STUB */
     void procObjectAttribute();/* — STUB */
-    void redraw();            /* @0x525e14 (208 B) — STUB (the partial decode above) */
+    void redraw();            /* @0x525e14 (208 B) — the 8fl REAL (fill + VLEDraw::redraw + repaint) */
     void doing();             /* @0x526038? (932 B) — STUB (§38eg HLS caller) */
     void setKey(E_CREATE_KEY);/* @0x526a9c (252 B) — STUB (the partial decode above) */
     void loadOriginalImage(); /* @0x5549b0 (15512 B) — STUB */

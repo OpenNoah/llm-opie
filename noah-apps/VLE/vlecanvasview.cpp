@@ -427,13 +427,23 @@ void VLECanvasView::procObjectAttribute()
 
 void VLECanvasView::redraw()
 {
-    /* @0x525e14 (208 B — PARTIAL DECODE, STUB): the local call @0x5255d0
-     * (a0 = s1, a1 = s0 @0x525e3c-4c) → QPixmap::fill(QColor const&)
-     * (@0x525e5c — the a1 = s1 color) → the local call @0x588fe8
-     * (@0x525e74-7c) → QWidget::repaint(int,int,int,int,bool)
-     * (@0x525ea8 — a0 = s0, a1 = 0, a2 = 0, ...) — the register mapping
-     * (s0/s1/s2) + the 0x5255d0/0x588fe8 identities = the initUI/update
-     * rounds. The setBackgroundColor tail-calls here. */
+    /* @0x525e14 (208 B — DECODED REAL 8fl). THE MACHINE:
+     * QColor c = backgroundColor() (the BY-VALUE hider @0x5255d0 — the
+     * sret buffer at sp+32, a1 = this) → m_screen.fill(c) (QPixmap::fill
+     * @0x525e5c — a0 = this+156, a1 = the color temp) → m_draw.redraw(
+     * m_screen) (VLEDraw::redraw @0x588FE8 688 B — a0 = this+216 in the
+     * jalr's delay slot, a1 = &m_screen) → repaint(0, 0, w, h, false)
+     * (QWidget::repaint(int,int,int,int,bool) @0x525ea8 — the rect =
+     * the +76..+88 {left, top, right, bottom} fields: w = [+84]-[+76]+1,
+     * h = [+88]-[+80]+1 — the SAME rect math as newProject's; a1 = a2 =
+     * 0, the bool = 0 via the stack slots [sp+16]/[sp+20]). The
+     * setBackgroundColor tail calls here (8fE). */
+    m_screen.fill(backgroundColor());
+    m_draw.redraw(m_screen);
+    {
+        int* r = (int*)((char*)this + 76);   /* the rect {left, top, right, bottom} */
+        repaint(0, 0, r[2] - r[0] + 1, r[3] - r[1] + 1, 0);
+    }
 }
 
 void VLECanvasView::doing()

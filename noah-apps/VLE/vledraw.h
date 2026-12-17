@@ -2,6 +2,7 @@
 #define VLEDRAW_H
 
 #include <qobject.h>
+#include <qpixmap.h>
 
 /* VLEDraw — PLACEHOLDER (round 8fB §38el): the VLECanvasView member @+216
  * (the vendor's VLEDraw::C1 @0x567d9c constructs it there; VLEDraw::D1
@@ -22,6 +23,11 @@ public:
     VLEDraw();      /* @0x567d9c — STUB (the round will fill: QObject base +
                        the +40 construction + the rest) */
     ~VLEDraw();     /* @0x567ecc (144 B) — STUB */
+
+    void redraw(QPixmap&); /* @0x588FE8 (688 B) — STUB (8fl — the name-matched
+                              stub VLECanvasView::redraw calls; the VLEDraw
+                              round will fill it — the 53-symbol drawing
+                              family's hub) */
 
 private:
     char m_reserved[268];   /* +36..+303 — the vendor's members (sizeof 304
