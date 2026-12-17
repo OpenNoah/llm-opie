@@ -276,12 +276,93 @@ struct CRichTextEngine
  *     visibleHeight() + paper() + **QPainter::fillRect(0, 0, vw, vh,
  *     paper)** (the paper-colored background fill — a3 = s2 = vw??
  *     the arg legs TBD) → b 4ecbd4 (the loop entry?).
- * **WHY THE PARTIAL**: the 304 B frame + the arg shuffle + the
- * multi-path structure (the flag120 bits 1/3 gates, the QRegion
- * setup, the formatter + getParBefore, the draw loop, the QFontMetrics,
- * the 6 _ZdlPv + 11 QStringData::deleteSelf teardowns) — the full
- * decode + implementation = a future round (the decode progress
- * documented here so it is not lost). ---- */
+ * **ROUND 8dU — THE COMPLETE DECODE (the implementation blueprint —
+ * the function is NOT declared/defined in the skeleton yet — the vtable
+ * slot [130] = the QScrollView base — the IMPLEMENTATION = a future
+ * round; this blueprint makes it mechanical)**:
+ *
+ * **THE o32 STACK-ARG CONVENTION (THE KEY — verified empirically:
+ * the gcc 4.1.2 test — callee(int,int,int,int,int,int) reads p3 from
+ * [sp+16] + the caller writes [sp+16] — **the FIRST stack arg is at
+ * [entry_sp+16]**, NOT [entry_sp+4]): the args = a0 = this (s5),
+ * a1 = the painter (s3), a2 = ox ([sp+312]), a3 = oy ([sp+316]),
+ * **cx = s8 = [sp+320], cy = s4 = [sp+324], cw = [sp+328],
+ * ch = s7 = [sp+332]** — the clip rect (cx,cy,cw,ch) passes through
+ * to drawLine/drawFloatingItems VERBATIM.
+ *
+ * **THE [sp+228] MYSTERY SOLVED**: NEVER WRITTEN in the function —
+ * **[sp+228] = formatter+84 = m_yQuery84 accessed via the FRAME
+ * OFFSET** (the formatter object lives at sp+144 — 144+84 = 228 —
+ * the compiler's direct-member-access shortcut!) — the gates are
+ * SEMANTIC: exit when (cy+ch < formatter.y) = the clip bottom above
+ * the current line y; draw the paragraph when (cy < y +
+ * par->m_height100).
+ *
+ * THE STRUCTURE:
+ *   1. ENTRY/SYNC (the 8dN block): flag120&8 → the m_cg24/m_paper
+ *      operator== sync → the prep.
+ *   2. THE PREP (@0x4ec760): **paper() — the result DISCARDED** (yet
+ *      another vendor artifact — the 4th discarded call!) + **the TWO
+ *      QColor copy ctors of engine->m_color48** (copy1 @sp+60,
+ *      copy2 @sp+100 — [sp+96] = &copy1) + m_flag56 → [sp+108] +
+ *      ox/oy → [sp+112]/[sp+116] + **the flag120&1 gate → the anchors
+ *      B+C → [sp+120..140]**.
+ *   3. **THE CTextOptions @sp+96** (sizeof 48 — the 8dC model):
+ *      paper@0 = **&QColor copy1** (the m_color48 copy), linkColor@4
+ *      = **QColor copy2** (by value), linkUnderline@12 = m_flag56
+ *      (byte), offsetx@16 = ox, offsety@20 = oy, selstart@24 =
+ *      **anchorB96**, selend@36 = **anchorC108** (the selection rect
+ *      for the drawLine selection rendering!) — **the field types
+ *      (paper = QColor*?) need the 8dC CTextOptions verification at
+ *      implementation time**.
+ *   4. **THE QRegion @sp+56** = QRegion(**cx-ox, cy-oy, cw, ch, 0**)
+ *      (@0x4ec83c — the subu legs — the clip in OFFSET coords) +
+ *      [sp+256] = &QRegion.
+ *   5. **THE FORMATTER** @sp+144 = CRichTextFormatter(*richText()) +
+ *      **getParBefore(cy)** (@0x4ec8ac — a1 = s4 = cy) +
+ *      **gotoParagraph(p, getParBefore-result)** + **QPainter::
+ *      fontMetrics()** (SRET @sp+68; [sp+260] = &fm — the ~QFontMetrics
+ *      @0x4ecbf0 — hmm: the fm USE in the loop = TBD/pending).
+ *   6. **THE PARAGRAPH LOOP** (@0x4ec8fc): s0 = formatter.m_rt0
+ *      ([sp+144] — @0x4ec8e8); !s0 → the exit; **the gate (cy+ch <
+ *      formatter.y) → the exit**; s6 = &CTextOptions (sp+96);
+ *      @0x4ec950: **if (par->m_flag104) updateLayout(p, cy+ch)**
+ *      (@0x4ec950-96c — the dirty-flag branch); **gotoParagraph(p,
+ *      par)**; THE LINE LOOP (@0x4eca20): makeLineLayout(p) +
+ *      geom = lineGeometry() (@sp+80) + **the gates: (cy < geom.h)
+ *      && (geom.y < cy+ch)** (@0x4eca48-68 — **gate 1 = (cy < m_x48)
+ *      — NOT (cy < geom.y+geom.h) — the anomaly — LITERAL**) →
+ *      @0x4ec9b4: **drawLine(p, ox, oy, cx, cy, cw, ch, QRegion&,
+ *      paperColorGroup(), CTextOptions&)** (the 10-arg form — the
+ *      stack args [sp+16..40] = cx/cy/cw/ch/&QRegion/&cg/&options)
+ *      → **gotoNextLine(p)** (@0x4eca04 — true → the next line;
+ *      false → nextInDocument @0x4ec920 → s0 = next → the gates →
+ *      the next paragraph or the exit).
+ *   7. **THE EXIT** (@0x4eca78): **selstart ← selend** ([sp+132..140]
+ *      → [sp+120..128] — the CTextOptions field copy);
+ *      flow = richText()->flow(); **flow->drawFloatingItems(p, ox, oy,
+ *      cx, cy, cw, ch, QRegion&, paperColorGroup(), CTextOptions&)**
+ *      (@0x4ecaf8 — the 8dC flow method!); **painter->setClipRegion
+ *      (QRegion&)** (@0x4ecb14); **THE BACKGROUND**: paper() → the
+ *      brush → [[brush+0]+16] = the pixmap handle (@0x4ecb40-48 —
+ *      the QBrush layout mapping pending) — **if (pixmap)
+ *      drawTiledPixmap(p, 0, 0, visibleWidth(), visibleHeight(),
+ *      pixmap, ox, oy)** (@0x4ecb58-4ebd0 — the 2nd paper() call +
+ *      the a3 = visibleWidth + [sp+16] = visibleHeight + [sp+20] =
+ *      pixmap + [sp+24]/[sp+28] = ox/oy) **else fillRect(p, 0, 0,
+ *      visibleWidth(), visibleHeight(), paper())** (@0x4eccd0-4ecd34);
+ *      **painter->setClipping(FALSE)** (@0x4ecbd8); ~QFontMetrics
+ *      ([sp+260]); ~CRichTextFormatter (s1 = sp+144); ~QRegion
+ *      ([sp+256]) (@0x4ecc20); the epilogue (@0x4ecc38).
+ *   8. THE SYNC BLOCK (@0x4ecc68 — the 8dN block) + THE EARLY-EXIT
+ *      LEGS (@0x4ecd00 — the fillRect path → b 4ecbd4 — the setClipping
+ *      tail).
+ * **WHY STILL A STUB**: the CTextOptions field types (paper = QColor*
+ * vs the 8dC QBrush* model), the QBrush pixmap extraction
+ * ([[brush+0]+16] — the layout mapping), the fontMetrics in-loop use
+ * (TBD), + the drawLine CTextOptions consumption (the selection
+ * rendering — the 8dD drawLine skeleton) — the implementation = the
+ * future round (the blueprint above = the map). ---- */
 class CTextEdit : public QScrollView
 {
     Q_OBJECT
@@ -432,7 +513,12 @@ protected:
      * `jr ra`): the vendor SUPPRESSES the QScrollView/QWidget base
      * behavior (a quirk — reproduced so the vtable matches). */
     void focusOutEvent(QFocusEvent*) {}
-    void clipboardChanged() {}
+    void clipboardChanged();
+        /* round 8dU — MOVED OUT-OF-LINE: the vendor exports the T
+         * symbol (the 8 B `jr ra; nop` empty — @0x4e5390) — the
+         * skeleton's inline {} emitted NO symbol — the out-of-line
+         * empty def in the cpp matches (_ZN9CTextEdit16clipboard
+         * ChangedEv — the vtable behavior identical either way). */
     void viewportMouseMoveEvent(QMouseEvent*) {}
     void viewportResizeEvent(QResizeEvent*) {}
 

@@ -795,6 +795,14 @@ void CTextEdit::viewportMousePressEvent(QMouseEvent* ev)
     m_engine->m_flag120 |= 4;      /* the 8dO suppressor SETTER */
 }
 
+/* ---- round 8dU: clipboardChanged — the OUT-OF-LINE empty (the
+ * vendor's 8 B `jr ra; nop` @0x4e5390 — the T symbol match; the
+ * skeleton's former inline {} emitted none). ---- */
+
+void CTextEdit::clipboardChanged()
+{
+}
+
 /* ---- round 8dQ: CTextEdit::keyPressEvent — IMPLEMENTED (**the full
  * decode**) + copy() — the STUB (the 820 B decode pending).
  * Vendor keyPressEvent @0x4ebecc (564 B / 141 inst): key = [ev+16]
