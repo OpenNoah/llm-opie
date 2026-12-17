@@ -131,6 +131,29 @@ int bmp_fact_two_obj[200]; /* @0x6485C0 (800 B = 200 QImage* ptrs) — the
                               fact_two_obj image map (createJiuLiuFaDianJi/
                               createQuXian-family + the 79 referencing sites) */
 
+/* initWeiAnBiaoJieXianZhu — @0x58BF88 (148 B — DECODED REAL 8fe). THE
+ * MACHINE ("微安表接线柱" init — the microammeter connection-POST palette;
+ * the vendor's mangled name _Z23initWeiAnBiaoJieXianZhui = the 23-char
+ * name + the int param "i" — c++filt-verified 8fe; the first attempt
+ * mis-parsed the trailing i as part of the name):
+ * e = &fact_two_obj[i]; t = e[2] (+8 — the meter type createWeiAnBiao's
+ * getType() wrote there); the per-type palette: t == 2 → +40=17, +44=25,
+ * +48=17, +52=25, +104=-18, +108=25, +112=-18, +116=25; else → +40=-18,
+ * +44=25, +48=-18, +52=25, +104=17, +108=25, +112=17, +116=25. The
+ * DianLiuJi palette-A/B shape — DianLiuJi INLINES its palettes, WeiAnBiao
+ * factors them out into this free function (which READS the +8 type). */
+void initWeiAnBiaoJieXianZhu(int i)
+{
+    int* e = (int*)((char*)fact_two_obj + i * 312);
+    if (e[2] == 2) {
+        e[10] = 17;  e[11] = 25;  e[12] = 17;  e[13] = 25;   /* +40..52 */
+        e[26] = -18; e[27] = 25;  e[28] = -18; e[29] = 25;   /* +104..116 */
+    } else {
+        e[10] = -18; e[11] = 25;  e[12] = -18; e[13] = 25;   /* +40..52 */
+        e[26] = 17;  e[27] = 25;  e[28] = 17;  e[29] = 25;   /* +104..116 */
+    }
+}
+
 /* make_fun_graph_bitmap — @0x58C01C (8 B) — the vendor's free function
  * (createQuXian's claim tail — the bitmap for the i-th graph). The
  * free-functions round will fill it; the stub name-matches. */
@@ -1430,7 +1453,54 @@ int VLECanvasView::createWanYongBiao()
                            QString(), 0, -1);
     return 0;   /* the warning path's return — TRACED 8fP (move v0,zero @0x52f2c4) */
 }
-int VLECanvasView::createWeiAnBiao() { return 0; /* @0x54e36c (2584 B) — STUB */ }
+int VLECanvasView::createWeiAnBiao()
+{
+    /* @0x54e36c (2584 B — DECODED 8fe, COMMENT-ONLY: the DIALOG-GATED
+     * sibling of createDianLiuJi (8fd) — the MISSING vleYiBiaoPan class
+     * blocks it; the FULL MACHINE is documented here so the implement
+     * round (after the 仪表盘 round) is a pure transcription). THE
+     * MACHINE:
+     * - THE CLAIM (i < 198 — the family limit): [4]=55 (the type —
+     *   E_KEY_55); [20]/[24] = raw584/588 (via s8 = this — NO [sp+672]
+     *   save trick here); the TINY block +168=30, +172=27, +176=30,
+     *   +180=27 (the DianLiuJi block, IDENTICAL).
+     * - THE NAME LOOP: name = tr(微安表 @0x5CE10C) + number(s1),
+     *   judge_name polls (§38fd..§38fr); the store phase rebuilds +
+     *   operator= @+0.
+     * - THE TAIL (pre-dialog): +28=jd+1, +32=jd+2, jie_dot_no=jd+3,
+     *   +36=jd+3; +232/+236 = 0.0f/3.390625f — the words of double
+     *   100.0 @0x5CDDC0 (§38fk; bit-clean); +256/+260 = 0.0f/1.875f —
+     *   the words of double 1.0 @0x5CD3B0; +240/+244 = INTEGER zeros
+     *   (sw zero — the only component with int-zero 240/244); +16=0.
+     * - THE DIALOG LEG: vleYiBiaoPan dlg(sp+80, YIBIAO_TYPE **3**,
+     *   (QWidget*)[this+12], 0) — DianLiuJi used type 2; r = exec()
+     *   (MODAL; the 680-B frame).
+     * - IF r == 1 (OK): t = dlg.getType(); entry+8 = t (the METER TYPE
+     *   in the "flag" slot — the 8fd splinter); **initWeiAnBiaoJieXianZhu(i)**
+     *   (the 8fe-REAL free function — the per-type palette, reading +8);
+     *   s0 = new(4) + QImage(); bmp_fact_two_obj[i] = s0 (the b's DELAY
+     *   SLOT — for ALL t); THEN t == 1 → bmp[i] = bmp[i].copy(
+     *   **bmp_haoanbiao** — [gp-26868] = slot 0x645DEC → 0x648530, the
+     *   milliammeter dial); t == 2 → copy(**bmp_haoanbiao2** —
+     *   [gp-31416] = slot 0x644C28 → 0x648534); else → NO copy. The
+     *   copies are the operator=(s0, temp)+~QImage(shape, 8fP pattern —
+     *   the bmp_ globals are null-until-resource-loaded, so the copies
+     *   are harmless no-ops behind the gate). Then dingyibl(i,
+     *   creat_key) [STUB]; creat_key = 0; ~dlg; return 1.
+     * - ELSE (cancel): entry+8 = 0 (redundant); adjust_key = 0
+     *   ([gp-29680] → 0x7656EC); adjustObject(this, 0) (the member
+     *   signal); creat_key = 0; ~dlg; return 1 (BOTH paths return 1).
+     * - THE FAIL PATH: caption "", text — **SHARED WITH DianLiuJi**:
+     *   tr(de+5440 = 0x5D1540) = 实验室中的灵敏电流计已经用完了。(the
+     *   微安表's fail message says 灵敏电流计 — the vendor's message
+     *   reuse!), warning(...) — the NULL-global [gp-29988] quirk,
+     *   return 0.
+     * - WHY STUBBED: the dialog-gating (vleYiBiaoPan absent — the 8fd
+     *   situation; the exec() return drives the paths — a fabricated
+     *   stub would invent semantics). initWeiAnBiaoJieXianZhu IS
+     *   implemented (8fe — fully decoded, no dialog involved). */
+    return 0;   /* STUB — the dialog-gated machine above (8fe decoded) */
+}
 #define GBK_XINHAODENG \
     "\xd0\xc5\xba\xc5\xb5\xc6" /* 信号灯 @0x5D1658 — the signal lamp name */
 
