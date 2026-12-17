@@ -1045,8 +1045,59 @@ void write_hls()
 }
 void write_answer()
 {
-    /* @0x5C515C (2108 B) — STUB (the §38eg HLS cluster — the move*
-     * family + doing's prelude call it; the HLS round will fill). */
+    /* @0x5C515C (2108 B — DECODED 8gR, COMMENT-ONLY: THE ANSWER
+     * WRITER — the doing()-prelude's SIXTH step + the move* family's
+     * (after write_answer... after NK2_HLS_fun). **THE INVERSE OF
+     * fact_to_obj**: it REBUILDS the six fact arrays FROM anon40000
+     * (+ the answer-derived values). WHY COMMENT-ONLY: the 659-line
+     * body's 8 phases are mechanical but the match-chain bne fall-
+     * throughs (which store fires when) need careful transcription —
+     * the gate-inert (the prelude is drag/timer-driven). THE
+     * STRUCTURE (checkpoint — single return @0x5C5990; NO QString —
+     * the operator= sites belong to deal_fact_dcjdq_data @0x5C5AF4):
+     *
+     * 1. (0x5C5168): the terminated-wire scan: per active wire
+     *    **wire.+832/+836 = the double at answer[wire.+8]** (end1 =
+     *    the write_hls phase-4 counter — **the +832/+836 fields
+     *    write_hls phase 1 CLEARED** — the pair!).
+     * 2. (0x5C51C8): the anon scan (the [+0] != 0 gate, all 500):
+     *    per active entry: **anon.+48..+63 = the THREE pairs at
+     *    answer[anon.+36], answer[anon.+40], answer[anon.+44]** (the
+     *    write_hls phase-3 ids!); **anon.+64..+71 = pair3**;
+     *    **anon.+72/+76 = sub.d(pair1, pair3)** (the §38fk double-
+     *    word convention — the pair registers round-trip exactly —
+     *    the 8gR empirical test).
+     * 3. (0x5C5258): **fact_two_obj ← anon**: per record (the
+     *    terminated [rec+8]-count scan; the cursor a1 = rec+8): the
+     *    id matches **[rec+28]==anon.+24 / [rec+32]==anon.+28 /
+     *    [rec+36]==anon.+32** → **rec.+288/+292 = anon.+48/+52;
+     *    rec.+296/+300 = anon.+56/+60; rec.+304/+308 = anon.+64/+68**
+     *    — **THE +304/+308 = THE SHORT-CIRCUIT DOUBLE GROUP** (the
+     *    findObject threshold pair's home!) — the match-chain bne
+     *    fall-throughs (multiple stores can fire per record).
+     * 4. (0x5C534C): **fact_ddszkg ← anon**: per record (the
+     *    terminated [rec+12]-guard scan; the cursor a0 = rec+12):
+     *    the id matches ([rec+24]/[rec+36]/... vs anon.+24/+28/+32)
+     *    → **rec.+72/+76 = anon.+48/+52; rec.+80/+84 = anon.+56/
+     *    +60; rec.+88/+92 = anon.+48/+52; rec.+96/+100 = anon.+56/
+     *    +60** (the 3 terminals' pairs — the +72..+100 zone).
+     * 5. (0x5C5460): **fact_dcjdq ← anon**: the 4-id match
+     *    ([rec+28]/[rec+40]/[rec+56]/[rec+68] vs anon.+24/+28/+32;
+     *    the cursor a0 = rec+12) → **rec.+96..+132 = the anon.+48..
+     *    +68 pairs** (the 4-5 terminals).
+     * 6. (0x5C55A4): **fact_hdbzq ← anon** (the same shape — the
+     *    hdbzq's 4 terminals).
+     * 7. (0x5C5768): **fact_3_15vbiao ← anon** (the 3 terminals).
+     * 8. (0x5C587C): **fact_06_3abiao ← anon** (the cursor a0 =
+     *    rec+32 — the meter guard offset; the rec.+112/+116 stores
+     *    @0x5C5978/0x5C5980 — [a0+80]/[a0+84]).
+     *
+     * THE SEMANTICS: **"rebuild the six fact arrays' terminal-point
+     * pairs from anon40000's answer-derived values (the +48..+76
+     * zone — phase 2's answer[3-id] triple + the sub.d) + the wires'
+     * +832/+836 = answer[end1]"** — the prelude's state-writeback
+     * step (fact_to_obj reads the facts → anon; write_answer writes
+     * anon → the facts). */
 }
 void make_dlk_apart()
 {
