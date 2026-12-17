@@ -621,8 +621,158 @@ int VLECanvasView::createJiDianQi()
 int VLECanvasView::createShuiWeiJi() { return 0; /* @0x551aec (2328 B) — STUB */ }
 int VLECanvasView::createWenDuJi() { return 0; /* @0x5511d8 (2324 B) — STUB */ }
 int VLECanvasView::createXianQuanChiTie() { return 0; /* @0x534ff0 (1336 B) — STUB */ }
-int VLECanvasView::createZhiLiuDianDongJi() { return 0; /* @0x534608 (1260 B) — STUB */ }
-int VLECanvasView::createZhiLiuFaDianJi() { return 0; /* @0x53411c (1260 B) — STUB */ }
+/* the GENERIC device-full message (@0x5D1290 — the same bytes as
+ * GBK_JIULIUFADIJI_FULL below; defined here because the 8fM functions
+ * precede the 8fK block) */
+#define GBK_DEVICE_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xc6\xf7\xbc\xfe" \
+    "\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3"
+
+#define GBK_ZHILIU_DIANDONGJI \
+    "\xd6\xb1\xc1\xf7\xb5\xe7\xb6\xaf\xbb\xfa" /* 直流电动机 @0x5D12AC */
+
+int VLECanvasView::createZhiLiuDianDongJi()
+{
+    /* @0x534608 (1260 B — DECODED, 8fM REAL): the DC motor (直流电动机)
+     * creation — the createJiuLiuFaDianJi template (the fact_two_obj claim,
+     * flag @+8, i < 198 — the slti @0x534184). THE CLAIM: [4] = 94 (the
+     * type); [20]/[24] = raw584/588; [40]/[48] = 1 (the JiuLiu template has
+     * 3 — the vendor's literal 1); name = tr("直流电动机") @+0; [224]=41,
+     * [228]=28; [52]=36 and [44]=36 (the JiuLiu template has 33); [112]=-6,
+     * [116]=47, [104]=-6, [108]=47; the 41/28 alternating block [168..220];
+     * THE TAIL (byte-identical to the JiuLiu tail): jd = jie_dot_no; [28] =
+     * jd+1; [32] = jd+2; [36] = jd+3; jie_dot_no = jd+3; [8] = 1; [272] =
+     * f2 (the 'de'+3960 pair), [276] = f3; [232] = 0.0f, [236] = 1.875f;
+     * [16] = 0; [240]/[244]/[256]/[260] = 0; [264] = f2, [268] = f3;
+     * creat_key = 0; just_obj_no = i; bmp_fact_two_obj[i] = new QImage;
+     * +580 WORD += 1; return 1. THE FAIL PATH (@0x534380): caption =
+     * QString("") (literal), text = tr("实验室中的器件已经用完了。" @0x5D1290 —
+     * the GENERIC device message), NK2MessageBox::warning(...), return 0
+     * (TRACED — the epilogue's move v0,zero @0x53447c). */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {
+            if (i < 198) {
+                e[1] = 94;                       /* +4 — the type */
+                e[5] = *(int*)&m_coords576[2];   /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];   /* +24 = raw588 */
+                e[12] = 1; e[10] = 1;            /* +48/40 */
+                QString name = tr(GBK_ZHILIU_DIANDONGJI);
+                *(QString*)e = name;             /* the name @+0 */
+                e[56] = 41; e[57] = 28;          /* +224/228 */
+                e[13] = 36;                      /* +52 */
+                e[28] = -6; e[29] = 47;          /* +112/116 */
+                e[42] = 41; e[43] = 28;          /* +168/172 */
+                e[44] = 41; e[45] = 28;          /* +176/180 */
+                e[46] = 41; e[47] = 28;          /* +184/188 */
+                e[48] = 41; e[49] = 28;          /* +192/196 */
+                e[50] = 41; e[51] = 28;          /* +200/204 */
+                e[52] = 41; e[53] = 28;          /* +208/212 */
+                e[54] = 41; e[55] = 28;          /* +216/220 */
+                e[11] = 36; e[26] = -6; e[27] = 47;  /* +44/104/108 */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;                   /* +28 */
+                e[8] = jd + 2;                   /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                        /* +8 */
+                e[9] = jd + 3;                   /* +36 */
+                *(float*)&e[68] = 0.0f;          /* +272 = f2 */
+                *(float*)&e[69] = 2.3125f;       /* +276 = f3 */
+                creat_key = 0;
+                just_obj_no = i;
+                *(float*)&e[58] = 0.0f;          /* +232 = f0 */
+                *(float*)&e[59] = 1.875f;        /* +236 = f1 */
+                e[4] = 0;                        /* +16 */
+                e[60] = 0; e[61] = 0;            /* +240/244 */
+                e[64] = 0; e[65] = 0;            /* +256/260 */
+                *(float*)&e[66] = 0.0f;          /* +264 = f2 */
+                *(float*)&e[67] = 2.3125f;       /* +268 = f3 */
+                bmp_fact_two_obj[i] = (int)new QImage;
+                *(int*)&m_coords576[1] += 1;     /* +580 */
+                return 1;
+            }
+            break;
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_DEVICE_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;
+}
+
+#define GBK_ZHILIU_FADIANJI \
+    "\xd6\xb1\xc1\xf7\xb7\xa2\xb5\xe7\xbb\xfa" /* 直流发电机 @0x5CE904 */
+
+int VLECanvasView::createZhiLiuFaDianJi()
+{
+    /* @0x53411c (1260 B — DECODED, 8fM REAL): the DC generator (直流发电机)
+     * creation — the createJiuLiuFaDianJi template (the fact_two_obj claim,
+     * flag @+8, i < 198 — the slti @0x534184). THE CLAIM: [4] = 95 (the
+     * type); [20]/[24] = raw584/588; [40]/[48] = 1 (the JiuLiu template has
+     * 3 — the vendor's literal 1); name = tr("直流发电机") @+0; [224]=41,
+     * [228]=28; [52]=36 and [44]=36 (the JiuLiu template has 33); [112]=-6,
+     * [116]=47, [104]=-6, [108]=47; the 41/28 alternating block [168..220];
+     * THE TAIL (byte-identical to the JiuLiu tail): jd = jie_dot_no; [28] =
+     * jd+1; [32] = jd+2; [36] = jd+3; jie_dot_no = jd+3; [8] = 1; [272] =
+     * f2 (the 'de'+3960 pair), [276] = f3; [232] = 0.0f, [236] = 1.875f;
+     * [16] = 0; [240]/[244]/[256]/[260] = 0; [264] = f2, [268] = f3;
+     * creat_key = 0; just_obj_no = i; bmp_fact_two_obj[i] = new QImage;
+     * +580 WORD += 1; return 1. THE FAIL PATH (@0x534380): caption =
+     * QString("") (literal), text = tr("实验室中的器件已经用完了。" @0x5D1290 —
+     * the GENERIC device message), NK2MessageBox::warning(...), return 0
+     * (TRACED — the epilogue's move v0,zero @0x53447c). */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {
+            if (i < 198) {
+                e[1] = 95;                       /* +4 — the type */
+                e[5] = *(int*)&m_coords576[2];   /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];   /* +24 = raw588 */
+                e[12] = 1; e[10] = 1;            /* +48/40 */
+                QString name = tr(GBK_ZHILIU_FADIANJI);
+                *(QString*)e = name;             /* the name @+0 */
+                e[56] = 41; e[57] = 28;          /* +224/228 */
+                e[13] = 36;                      /* +52 */
+                e[28] = -6; e[29] = 47;          /* +112/116 */
+                e[42] = 41; e[43] = 28;          /* +168/172 */
+                e[44] = 41; e[45] = 28;          /* +176/180 */
+                e[46] = 41; e[47] = 28;          /* +184/188 */
+                e[48] = 41; e[49] = 28;          /* +192/196 */
+                e[50] = 41; e[51] = 28;          /* +200/204 */
+                e[52] = 41; e[53] = 28;          /* +208/212 */
+                e[54] = 41; e[55] = 28;          /* +216/220 */
+                e[11] = 36; e[26] = -6; e[27] = 47;  /* +44/104/108 */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;                   /* +28 */
+                e[8] = jd + 2;                   /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                        /* +8 */
+                e[9] = jd + 3;                   /* +36 */
+                *(float*)&e[68] = 0.0f;          /* +272 = f2 */
+                *(float*)&e[69] = 2.3125f;       /* +276 = f3 */
+                creat_key = 0;
+                just_obj_no = i;
+                *(float*)&e[58] = 0.0f;          /* +232 = f0 */
+                *(float*)&e[59] = 1.875f;        /* +236 = f1 */
+                e[4] = 0;                        /* +16 */
+                e[60] = 0; e[61] = 0;            /* +240/244 */
+                e[64] = 0; e[65] = 0;            /* +256/260 */
+                *(float*)&e[66] = 0.0f;          /* +264 = f2 */
+                *(float*)&e[67] = 2.3125f;       /* +268 = f3 */
+                bmp_fact_two_obj[i] = (int)new QImage;
+                *(int*)&m_coords576[1] += 1;     /* +580 */
+                return 1;
+            }
+            break;
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_DEVICE_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;
+}
 int VLECanvasView::createZhuShi() { return 0; /* @0x53259c (1196 B) — STUB */ }
 
 #define GBK_JIULIUFADIANJI \
