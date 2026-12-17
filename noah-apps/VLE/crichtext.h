@@ -2324,11 +2324,20 @@ public:
                    const QStyleSheet* ss,
                    const QString& source2,
                    int& state);
-        /* vendor @0x51548c (3756 B) — STUB (the attribute parse
-         * PENDING; the init sequence PROVEN — documented in the cpp).
-         * The stub does NOT construct the +28 CRichText (the vendor's
-         * new(156) + 9-arg ctor — the 9-arg ctor is itself not
-         * declared in the skeleton). */
+        /* vendor @0x51548c (3756 B, 941 inst) — round 8dz,
+         * IMPLEMENTED (**THE SOURCE FOUND**: vendor-src qrichtext.cpp:
+         * 3005-3053 — transcribed verbatim; the full decode + the
+         * member map in crichtext.cpp: the new(156) + the 9-arg CRichText
+         * ctor (8dy) with **the margin arg = [table+72] = cellpadding**
+         * (the QTextTable member map @qrichtext.cpp:96-118 — the
+         * skeleton's m_margin72 IS cellpadding); the colspan/rowspan
+         * attr overwrites (str@5d08a8/b0); the bgcolor → new
+         * QBrush(QColor(name)); the width parse (the toInt(&b) fixed
+         * path vs the stripWhiteSpace + '%' stretch path); the
+         * parent→addCell(this) @0x515df4 (the 8cy implementation).
+         * **sizeof == 68 == the machine's new(68)** (the align@+4
+         * QLayoutItem member + the geom QRect() {0,0,-1,-1} —
+         * qrect.h:53). */
 
     ~CTextTableCell();
         /* vendor D1 @0x503504 (368 B) — IMPLEMENTED (the ownership:
