@@ -4926,7 +4926,8 @@ void CTextTable::realize(QPainter* p)
      * - **[table+60] = p** (@0x500798 — **the m_painter60 WRITER** —
      *   the 8cy "vendor-uninitialized" RESOLVED: realize stores the
      *   painter; the cells' painter() = [table+60] reads it back).
-     * - **THE DPI-SCALE BLOCK** (@0x50079c-0x5008e4 — NOT REPRODUCED;
+     * - **THE DPI-SCALE BLOCK** (@0x50079c-0x5008e4 — IMPLEMENTED
+     *   round 8dB (the source qrichtext.cpp:3266-3274);
      *   the SAME family as CTextImage::realize @0x4f0f68 + gotoParagraph
      *   8dh): device = [p+4]; **if ((lhu[device+8] & 0xf) != 3)**:
      *   QPaintDeviceMetrics(device); the device's vtable+24 slot
@@ -6183,27 +6184,28 @@ void CRichTextFormatter::gotoParagraph(QPainter* p, CTextParagraph* par)
      * initParagraph's tail @0x4fb254):
      *
      *  ENTRY (@0x4fab10): if (m_format88 == 0 && p != 0 && the device
-     *    type check ([p+4]+8 & 0xf) == 3) @AR@ the **DPI-SCALE path**
+     *    type check ([p+4]+8 & 0xf) == 3) → the **DPI-SCALE path**
      *    (@0x4fafa4-0x4fb054): QPaintDeviceMetrics on the device; the
      *    vtable+24 slot calls with a1 = **7** and **8** (the H/V DPI
-     *    metrics) @AR@ the 0x4EF550 helper = **div.d by the rodata
-     *    double 96.0 @0x5CFF68** (the 96-DPI normalization) @AR@
+     *    metrics) → the 0x4EF550 helper = **div.d by the rodata
+     *    double 96.0 @0x5CFF68** (the 96-DPI normalization) →
      *    m_scale96 = H-DPI/96.0 + m_x104 = V-DPI/96.0 (the +96/+104
      *    doubles' MEANING RESOLVED — the ctor's 1.0 = the unscaled
-     *    default). **NOT REPRODUCED** (the device-type check + the
-     *    QPaintDeviceMetrics + the vtable-slot metric calls = the
-     *    layout/draw cluster; the skeleton's scales stay the ctor's
-     *    1.0; the layout path is statically dead in the gate). The
-     *    painter-NULL / type!=3 cases fall through to the descent.
+     *    default). **IMPLEMENTED round 8dH** (**THE SOURCE FOUND**:
+     *    qrichtext.cpp:1884-1890 — the `!formatinuse` gate + the
+     *    PRINTER-only (== 3) direction + the scale_factor(logicalDpiX/
+     *    Y) → m_scale96/m_x104 — on screen the scales stay the
+     *    ctor's 1.0; the layout path is statically dead in the gate).
+     *    The painter-NULL / type!=3 cases fall through to the descent.
      *
      *  THE DESCENT (@0x4fab24): if (par == 0) RETURN (@0x4fab2c);
      *    while (par->m_firstChild84 != 0) par = par->m_firstChild84
      *    (@0x4fab34-0x4fab44 — the DEEPEST FIRST CHILD).
      *  m_rt0 = par (@0x4fab4c — [f+0] = the positioned paragraph);
-     *  **m_flow4 = par@AR@>flow()** (@0x4fab48-0x4f005c — the +4
+     *  **m_flow4 = par->flow()** (@0x4fab48-0x4f005c — the +4
      *    WRITER RESOLVED: the paragraph's flow; the vendor's ctor
      *    leaves +4 uninitialized, gotoParagraph sets it).
-     *  if (par@AR@>m_rich60.m_len8 == 0) (@0x4fab60 — the EMPTY
+     *  if (par->m_rich60.m_len8 == 0) (@0x4fab60 — the EMPTY
      *    paragraph): **insert " " (str@5d0710) at the END of the rich
      *    string** (@0x4fab70-0x4faba4: insert(m_len8, " ",
      *    *(CTextCharFormat*)(par+8) — the paragraph's fmt member @EM@
@@ -6211,56 +6213,56 @@ void CRichTextFormatter::gotoParagraph(QPainter* p, CTextParagraph* par)
      *    s0 = -1 either way (@0x4fabf0).
      *  THE RESET (@0x4fabf4): m_yQuery84 = 0; m_x56 = 0; m_x52 = 0;
      *    m_x48 = 0; m_x44 = 0; m_x40 = 0; m_x8 = 0; m_x12 = -1;
-     *    THEN m_yQuery84 = par@AR@>m_origin96 (@0x4fac14-0x4fac20).
+     *    THEN m_yQuery84 = par->m_origin96 (@0x4fac14-0x4fac20).
      *    NOTE: +68/+72 NOT reset (stale when the parent == 0 — the
      *    literal vendor behavior).
      *  BLOCK A — the top margin (@0x4fac14-0x4facc0):
-     *    s0 = par@AR@>m_item76@AR@>margin(MarginTop=2); -1 @AR@ 0
+     *    s0 = par->m_item76->margin(MarginTop=2); -1 → 0
      *    (the twice-call idiom);
-     *    if (par@AR@>m_prevSibling88 == 0 && par@AR@>m_parent0 != 0)
-     *        s0 += par@AR@>m_parent0@AR@>topMargin()
-     *        (@0x4faf1c-0x4faf54 — the no-prevSibling @AR@ the
+     *    if (par->m_prevSibling88 == 0 && par->m_parent0 != 0)
+     *        s0 += par->m_parent0->topMargin()
+     *        (@0x4faf1c-0x4faf54 — the no-prevSibling → the
      *        parent's top margin; the 8dd topMargin family);
      *    s4 = (int)((double)s0 * m_x104);   (@0x4fac5c-0x4faca8 —
      *      the V-scale double);
-     *    m_flow4@AR@>adjustFlow(m_yQuery84, m_x44, s4, true)
+     *    m_flow4->adjustFlow(m_yQuery84, m_x44, s4, true)
      *      (@0x4fac78-0x4fabb8 — the int& yQuery);
-     *    if (par@AR@>m_parent0 != 0) m_yQuery84 += s4
+     *    if (par->m_parent0 != 0) m_yQuery84 += s4
      *      (@0x4facd4-0x4facd8).
      *  BLOCKS B/C — the L/R margin bases (@0x4facdc-0x4fae18; ONLY
-     *    when par@AR@>m_parent0 != 0 — the parent==0 path skips both
-     *    stores (@0x4faf58/0x4faf68 @AR@ [f+68]/[f+72] stay 0)):
-     *    s3 = par@AR@>totalMargin(MarginLeft=0) + the item's
-     *      margin(MarginLeft=0) (-1 @AR@ skip the add; the twice-call);
+     *    when par->m_parent0 != 0 — the parent==0 path skips both
+     *    stores (@0x4faf58/0x4faf68 → [f+68]/[f+72] stay 0)):
+     *    s3 = par->totalMargin(MarginLeft=0) + the item's
+     *      margin(MarginLeft=0) (-1 → skip the add; the twice-call);
      *    m_leftBase68 = (int)((double)s3 * m_scale96);
-     *    s3 = par@AR@>totalMargin(MarginRight=1) + the item's
-     *      margin(MarginRight=1) (-1 @AR@ skip);
+     *    s3 = par->totalMargin(MarginRight=1) + the item's
+     *      margin(MarginRight=1) (-1 → skip);
      *    m_rightBase72 = (int)((double)s3 * m_scale96);
      *    (the margin() calls on the parent==0 path are side-effect
-     *    free @AR@ the skip is behaviorally identical).
+     *    free → the skip is behaviorally identical).
      *  BLOCK D — the label margins (@0x4fae1c-0x4fae8c):
-     *    s3 = par@AR@>totalLabelMargin() + par@AR@>labelMargin();
+     *    s3 = par->totalLabelMargin() + par->labelMargin();
      *    m_leftIndent76 = (int)((double)s3 * m_scale96).
      *  THE ALIGN CASCADE (@0x4fae90-0x4fb0d8):
-     *    s1 = par@AR@>m_align116;
+     *    s1 = par->m_align116;
      *    if (s1 == -1) { s1 = the item's alignment() (twice-call);
-     *      if (s1 == -1) { if (par@AR@>m_parent0 != 0)
-     *        s1 = par@AR@>m_parent0@AR@>alignment()  (the
+     *      if (s1 == -1) { if (par->m_parent0 != 0)
+     *        s1 = par->m_parent0->alignment()  (the
      *        CTextParagraph::alignment @0x4fb0a8 — the 8ck method!);
      *        else s1 = 1 (@0x4fb0d8 li s1,1 — the DEFAULT); } }
      *    m_align92 = s1 ([f+92] @0x4faea4);
-     *    m_x40 = m_flow4@AR@>m_width0 ([f+40] @0x4faea8-0x4faeb4 —
+     *    m_x40 = m_flow4->m_width0 ([f+40] @0x4faea8-0x4faeb4 —
      *      **gotoParagraph's [f+40] writer: the flow width** @EM@
      *      gotoNextLine's writer: the L result @EM@ the field is the
      *      line's right-boundary state);
-     *    res = adjustHorizontalMargins(**par@AR@>m_clear112**)
+     *    res = adjustHorizontalMargins(**par->m_clear112**)
      *      (@0x4faeac-0x4faeb8 — **the paragraph's +112 Clear level
      *      IS the adjustHorizontalMargins argument** @EM@ the 8da
      *      m_clear112 semantics CONFIRMED @EM@ the parse family's
      *      <br clear=> writer target);
      *    if (res != 0) { (@0x4faec4 bnez + the addu s0,s4,v0 delay)
      *      s0b = s4 + res;
-     *      m_flow4@AR@>adjustFlow(m_yQuery84, m_x44, s0b, true)
+     *      m_flow4->adjustFlow(m_yQuery84, m_x44, s0b, true)
      *        (@0x4faf70-0x4faf8c);
      *      m_yQuery84 += s0b (@0x4faf90-0x4fafa0);
      *    }
@@ -6271,10 +6273,33 @@ void CRichTextFormatter::gotoParagraph(QPainter* p, CTextParagraph* par)
      * The EH cleanup region @0x4fb0dc-0x4fb138 (the " " QString
      * release + the operator delete) — unreachable, NOT reproduced. */
     if (m_format88 == 0 && p != 0) {
-        /* the DPI-scale path (@0x4fafa4) — NOT REPRODUCED (documented
-         * above): the device-type check + the QPaintDeviceMetrics +
-         * the metric(7)/metric(8) vtable calls / 96.0 → the scales.
-         * The skeleton's m_scale96/m_x104 stay the ctor's 1.0. */
+        /* ROUND 8dH — the DPI-scale path (@0x4fafa4) now IMPLEMENTED.
+         * **THE SOURCE FOUND**: qrichtext.cpp:1884-1890:
+         *   if ( !formatinuse ) { // ### a bit hacky
+         *       if ( p && p->device()->devType() == QInternal::Printer ) {
+         *           QPaintDeviceMetrics metrics(p->device());
+         *           xscale = scale_factor( metrics.logicalDpiX() );
+         *           yscale = scale_factor( metrics.logicalDpiY() );
+         *       }
+         *   }
+         * — formatinuse = m_format88 (the +88 member — 8dD's map),
+         * xscale/yscale = m_scale96/m_x104 (the +96/+104 doubles —
+         * the 8db "double 1.0" ctor values — the default), scale_factor
+         * = v/96 (qrichtext.cpp:119-122 ≡ the 0x5CFF68 div.d const,
+         * 8dp), the devType == Printer (3) check: the 8dp devFlags
+         * byte-cast idiom. **The PRINTER-only direction** — on screen
+         * the scales stay 1.0 (every *xscale product a no-op) — the
+         * == 3 family (the image/hline realize+draw, gotoParagraph)
+         * vs the table realize's != 3 (8dB/8dF). The metric(7)/(8)
+         * vtable calls = the QPaintDeviceMetrics logicalDpiX/Y public
+         * API (the metrics-class-friend path, 8dp). */
+        QPaintDevice* devG = p->device();
+        const unsigned char* devBytesG = (const unsigned char*)devG;
+        if (((devBytesG[8] | (devBytesG[9] << 8)) & 0xf) == 3) {
+            QPaintDeviceMetrics metrics(devG);
+            m_scale96 = (double)metrics.logicalDpiX() / 96.0;
+            m_x104 = (double)metrics.logicalDpiY() / 96.0;
+        }
     }
     if (par == 0)
         return;
@@ -6367,16 +6392,16 @@ CTextParagraph* CRichText::getParBefore(int y) const
      *   THE PREV WALK (@0x4efb10): while (y < s0->m_origin96):
      *     prev = s0->prevInDocument() (the TWICE-CALL idiom
      *     @0x4efb1c/0x4efb34 — no CSE on the opaque call; one call
-     *     suffices); if (prev == 0) @AR@ the span check with the
+     *     suffices); if (prev == 0) → the span check with the
      *     unchanged s0 (@0x4efbe4); s0 = prev;
      *   THE SPAN CHECK (@0x4efb58): if (s0->m_origin96 +
-     *     s0->m_height100 < y) @AR@ the NEXT WALK; else return s0
+     *     s0->m_height100 < y) → the NEXT WALK; else return s0
      *     **UNCACHED** (@0x4efb70 b @0x4efbc8);
      *   THE NEXT WALK (@0x4efba0): loop: next = s0->nextInDocument()
      *     (the twice-call @0x4efba8/0x4efb78... @0x4efba8 + the
      *     reload); if (next == 0) { m_exit152 = s0 (the CACHE WRITE
      *     @0x4efbc4); return s0; } s0 = next; if the new s0's span
-     *     still ends below y @AR@ loop; else { m_exit152 = s0
+     *     still ends below y → loop; else { m_exit152 = s0
      *     (@0x4efb74); return s0; }
      * The m_exit152 writes happen INSIDE the const method → the
      * skeleton's member is **mutable** (the vendor's source needed
@@ -6422,14 +6447,14 @@ int CRichTextFormatter::goTo(QPainter* p, int x, int y)
      *     the move v0,zero delay).
      *   LOOP_P (@0x5020ac): gotoParagraph(p, s1); next = m_rt0->
      *     nextInDocument() (@0x5020c4-0x4f00d4 — [f+0]); if (next == 0)
-     *     @AR@ the LINE LOOP; s1 = next; if (y < m_yQuery84 +
+     *     → the LINE LOOP; s1 = next; if (y < m_yQuery84 +
      *     m_rt0->m_height100) (@0x5020e4-0x4f00fc — the CURRENT
-     *     paragraph's height) @AR@ LOOP_P; else @AR@ the LINE LOOP.
+     *     paragraph's height) → LOOP_P; else → the LINE LOOP.
      *   LINE LOOP (@0x502104): makeLineLayout(p); rect = lineGeometry()
      *     (the sret s4 @0x502118-0x4f0028); if (!(rect.bottom() < y))
-     *     (@0x50212c-0x4f0040 [s4+12] = y2) @AR@ the TAIL;
-     *     if (gotoNextLine(p)) @AR@ loop (@0x502148-0x4f0054 bnez);
-     *     else: if (s1 != 0) @AR@ LOOP_P (@0x50215c bnez s1); else
+     *     (@0x50212c-0x4f0040 [s4+12] = y2) → the TAIL;
+     *     if (gotoNextLine(p)) → loop (@0x502148-0x4f0054 bnez);
+     *     else: if (s1 != 0) → LOOP_P (@0x50215c bnez s1); else
      *     left(p); return 0.
      *   TAIL (@0x502180): gotoLineStart(p); QPoint pt(x, y) (@0x502194-
      *     0x4f009c sp+24/28); in = rect.contains(pt, FALSE)
@@ -6675,8 +6700,8 @@ void CRichTextFormatter::left(QPainter* p)
      *      0x4f0088); format = elem[m_x16].m_format8 (@0x500c8c-
      *      0x4f00a0); QFont font(format->m_font8) local + the
      *      QFontMetrics(font) (@0x500cb0-0x4f00d4); ~QFont; if
-     *      (p != 0): font2 copy @AR@>setFont @AR@ ~font2 @AR@ metrics
-     *      = p@AR@>fontMetrics() (@0x500cf4-0x4f00e4 — the painter's
+     *      (p != 0): font2 copy ->setFont → ~font2 → metrics
+     *      = p->fontMetrics() (@0x500cf4-0x4f00e4 — the painter's
      *      metrics OVERWRITE);
      *    **m_x32 = m_x32 - 1** (@0x500d90-0x4f009c);
      *    **m_x36 = metrics.width(text, m_x32)** (@0x500da0-0x4f00b4
@@ -6685,9 +6710,9 @@ void CRichTextFormatter::left(QPainter* p)
      *
      *  PATH 3 (m_x32 <= 0 && m_x16 == 0 @0x500e34/0x500e3c — the
      *    first element: go back a PARAGRAPH):
-     *    if (m_rt0@AR@>prevInDocument() == 0) return (@0x501054-
+     *    if (m_rt0->prevInDocument() == 0) return (@0x501054-
      *      0x4f0068 — the first call = the null check);
-     *    gotoParagraph(p, m_rt0@AR@>prevInDocument()) (@0x501070-
+     *    gotoParagraph(p, m_rt0->prevInDocument()) (@0x501070-
      *      0x4f0094 — the SECOND call = the twice-call idiom);
      *    makeLineLayout(p) (@0x5010a0); gotoLineStart(p) (@0x5010b8);
      *    **while (!atEnd()) rightOneItem(p)** (@0x5010ec-0x4f00108
@@ -6697,7 +6722,7 @@ void CRichTextFormatter::left(QPainter* p)
      *    the line start: REFRESH):
      *    gotoParagraph(p, m_rt0) (@0x501110-0x4f0018 — re-position
      *      the CURRENT paragraph); makeLineLayout(p) (@0x501128);
-     *    @AR@ fall into the shared section (@0x500e54).
+     *    → fall into the shared section (@0x500e54).
      *
      *  PATH 2 + the shared section (0 < m_x16 != m_x8 @0x500e54):
      *    gotoLineStart(p) (@0x500e54 — x16 = x8, the line start);
