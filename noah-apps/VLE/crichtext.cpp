@@ -786,13 +786,6 @@ void CRichTextFormatter::initParagraph(QPainter*, CTextParagraph*)
     /* vendor @0x4fb218 (76 B) — SKELETON stub. */
 }
 
-void CRichTextFormatter::updateLayout(QPainter*, int)
-{
-    /* vendor — SKELETON stub. The doLayout (p, -1) driver target —
-     * the +100 height write happens in here or initParagraph —
-     * PENDING the formatter round. */
-}
-
 void CRichText::doLayout(QPainter* p, int width)
 {
     /* vendor @0x500598 (256 B) — FULLY DECODED (round 8bl),
@@ -2632,4 +2625,235 @@ CQtTriple CRichTextFormatter::position() const
     t.m_b = m_x16;
     t.m_c = m_x32;
     return t;
+}
+
+/* ---- round 8df: the formatter's mover family — atEndOfLine /
+ * update / updateLayout / rightOneItem / lazyRightOneItem (the decls
+ * + the caller maps are in the header's 8df blocks) + the callee
+ * stubs (gotoParagraph/makeLineLayout/gotoNextItem/right). ---- */
+
+bool CRichTextFormatter::atEndOfLine() const
+{
+    /* vendor @0x501f48 (260 B, const) — round 8df, IMPLEMENTED. The
+     * sequence:
+     *   if (m_x12 < m_x16) return true;      (@0x501f70-0x4f0078: the
+     *     slt + the bnez with the li s0,1 delay)
+     *   if (m_x16 != m_x12) return false;    (@0x501f7c beq + the
+     *     move s0,zero delay @0x501f80)
+     *   ELSE (m_x16 == m_x12) the ELEMENT check (@0x501fac):
+     *     the vendor copies rich.m_array0[m_x16].m_text12 — the
+     *     QString copy ctor (@0x51fc0: a1 = array + x16*16 + 12) —
+     *     then releases it (the inlined ~QString @0x51fd0-0x50230:
+     *     len = [d+12], ref-- [d+0], the shared_null invalidate +
+     *     deleteSelf when ref hits 0) — a NET NO-OP on the data
+     *     (ref++/ref%; the deleteSelf leg unreachable — shared_null's
+     *     self-ref keeps ref > 0; the qstring.h:651-658 idiom family).
+     *     The observable effect: return !(m_x32 <S (int)len - 1)
+     *     (@0x501fd8-0x4f0028: the SIGNED slt — len = 0 → (int)len-1
+     *     = -1 → the comparison false → TRUE returned). The skeleton
+     *     reads len directly (the documented no-op equivalence). */
+    if (m_x12 < m_x16)
+        return true;
+    if (m_x16 != m_x12)
+        return false;
+    const CTextRichStringElement* e =
+        (const CTextRichStringElement*)((char*)m_rt0->m_rich60.m_array0 +
+                                        m_x16 * 16);
+    int lenM1 = (int)e->m_text12->len - 1;
+    return !(m_x32 < lenM1);
+}
+
+void CRichTextFormatter::update(QPainter* p)
+{
+    /* vendor @0x5015f0 (256 B) — round 8df, IMPLEMENTED. The
+     * re-layout driver:
+     *   s2 = m_x16 / s3 = m_x32 captured FIRST (@0x501624/0x501628 —
+     *     BEFORE the calls below move them);
+     *   gotoParagraph(p, m_rt0) (@0x501618-0x4f0030: a2 = [f+0]);
+     *   makeLineLayout(p) (@0x50163c);
+     *   gotoLineStart(p) (@0x501654);
+     *   while (m_x16 < s2): if (!rightOneItem(p)) break
+     *     (@0x501684-0x4f0098: the condition reload + the call + the
+     *     beqz exit);
+     *   while (m_x32 < s3): right(p) (@0x50169c-0x5006d0).
+     * HAZARD (documented in the header): the right() STUB is a no-op
+     * → the second loop SPINS if update() is invoked with m_x32 < s3.
+     * update is unreachable in the skeleton (the layout path is
+     * statically dead in the gate — 8dc's real gotoNextLine already
+     * proves it). */
+    int s2 = m_x16;
+    int s3 = m_x32;
+    gotoParagraph(p, m_rt0);
+    makeLineLayout(p);
+    gotoLineStart(p);
+    while (m_x16 < s2) {
+        if (!rightOneItem(p))
+            break;
+    }
+    while (m_x32 < s3)
+        right(p);
+}
+
+void CRichTextFormatter::updateLayout(QPainter* p, int width)
+{
+    /* vendor @0x500454 (324 B) — round 8df, IMPLEMENTED (the 8bl
+     * doLayout driver target; the STUB replaced). The sequence:
+     *   s0 = m_rt0 ([f+0]); gotoParagraph(p, s0) (@0x500480-0x4f0094);
+     *   if (s0 == 0) return (@0x50049c beqz);
+     *   LOOP (@0x5004a4):
+     *     if (width >= 0 && width < m_yQuery84) return
+     *       (@0x5004a4-0x4f00b8: the bltz skip + the slt/bnez);
+     *     if (s0->m_flag104) {           (@0x5004c0-0x4f00c8 lbu 104)
+     *       the LAYOUT loop (@0x500530):
+     *         makeLineLayout(p);
+     *         if (gotoNextLine(p)) repeat;   (@0x500548-0x4f005c bnez)
+     *         else fall to the walk;
+     *     } else {
+     *       m_yQuery84 = s0->m_origin96 + s0->m_height100
+     *         (@0x5004d0-0x4f00e0: [f+84] = [s0+96] + [s0+100] @EM@
+     *         **the +100 height-write family** — the 8bl note
+     *         resolved: yQuery RESET from the paragraph's
+     *         origin+height);
+     *     }
+     *     next = s0->nextInDocument() (@0x5004e4-0x4f00f0);
+     *     if (next == 0) return (@0x5004f8 beqz);
+     *     s0 = next;
+     *     if (s0->m_flag104) initParagraph(p, s0)   (@0x500510-20:
+     *       a0 = s1, a1 = s2 @0x500518, a2 = s0 delay);
+     *     else gotoParagraph(p, s0)  (@0x50058c cold: t9 + the
+     *       a0 = s1 delay @0x500594 + b @0x500518);
+     *     → loop (@0x500528 b 0x5004a4).
+     * The dead `sltiu v0,s0,1` artifacts (@0x5004a0/0x5004bc/
+     * 0x50056c) NOT reproduced. The skeleton's m_flow4 (+4) = 0
+     * (defensive) — the vendor leaves it UNINITIALIZED (the latent
+     * bug); the layout path never runs in the gate. */
+    CTextParagraph* par = m_rt0;
+    gotoParagraph(p, par);
+    if (par == 0)
+        return;
+    for (;;) {
+        if (width >= 0 && width < m_yQuery84)
+            return;
+        if (par->m_flag104) {
+            for (;;) {
+                makeLineLayout(p);
+                if (gotoNextLine(p))
+                    continue;
+                break;
+            }
+        } else {
+            m_yQuery84 = par->m_origin96 + par->m_height100;
+        }
+        CTextParagraph* next = par->nextInDocument();
+        if (next == 0)
+            return;
+        par = next;
+        if (par->m_flag104)
+            initParagraph(p, par);
+        else
+            gotoParagraph(p, par);
+    }
+}
+
+bool CRichTextFormatter::rightOneItem(QPainter* p)
+{
+    /* vendor @0x500ad4 (336 B) — round 8df, IMPLEMENTED. The
+     * sequence:
+     *   if (atEnd()) {                    (@0x500af8-0x4f00b14)
+     *     next = m_rt0->nextInDocument() (@0x500bc0-0x4f00bc4: a0 =
+     *       [s0+0]);
+     *     if (next == 0) return false;   (@0x500bd4 beqz + the
+     *       move v0,zero delay @0x500bd8);
+     *     if (next->m_flag104)           (@0x500bdc lbu 104)
+     *       updateLayout(p, -1);         (@0x500be0-0x500c20: the
+     *         `li a2,-1` delay @0x500bf0 + the cold jump @0x500c1c);
+     *     gotoParagraph(p, next);        (@0x500bf4-0x4f00c08);
+     *     makeLineLayout(p); gotoLineStart(p);   (@0x500c08 b
+     *       @0x500b48 → the shared tail);
+     *     return true;                   (@0x500b7c li v0,1);
+     *   }
+     *   if (m_x16 < m_x12) {             (@0x500b1c-0x4f00b34: the
+     *     gotoNextLine(p); return true;  slt + the bnez @0x500b98
+     *     (the shared epilogue).        }
+     *   gotoNextItem(p);                 (@0x500b3c-0x4f00b40);
+     *   makeLineLayout(p); gotoLineStart(p);
+     *   return true. */
+    if (atEnd()) {
+        CTextParagraph* next = m_rt0->nextInDocument();
+        if (next == 0)
+            return false;
+        if (next->m_flag104)
+            updateLayout(p, -1);
+        gotoParagraph(p, next);
+        makeLineLayout(p);
+        gotoLineStart(p);
+        return true;
+    }
+    if (m_x16 < m_x12) {
+        gotoNextLine(p);
+        return true;
+    }
+    gotoNextItem(p);
+    makeLineLayout(p);
+    gotoLineStart(p);
+    return true;
+}
+
+bool CRichTextFormatter::lazyRightOneItem(QPainter* p)
+{
+    /* vendor @0x4fb13c (220 B) — round 8df, IMPLEMENTED. The
+     * sequence:
+     *   if (atEnd()) {                   (@0x4fb158-0x4f00180)
+     *     next = m_rt0->nextInDocument(); (@0x4fb188-0x4f00190)
+     *     if (next == 0) return false;   (@0x4fb1ac beqz + the
+     *       move v1,zero delay @0x4fb1b0);
+     *     gotoParagraph(NULL, next);     (@0x4fb1a0-0x4f001b4: a1 =
+     *       ZERO @0x4fb1a8 @EM@ the LAZY variant passes a NULL
+     *       painter @EM@ the p arg is UNUSED);
+     *     return true;                   (@0x4fb1c0 li v1,1);
+     *   }
+     *   if (pastEnd()) return true;      (@0x4fb1d8-0x4f001e8: the
+     *     jalr pastEnd + the bnez with the li v1,1 delay);
+     *   m_x32 = 0;                       (@0x4fb1f0);
+     *   m_x16 = m_x16 + 1;               (@0x4fb1ec-0x4f00f8);
+     *   m_x36 = 0;                       (@0x4fb1fc);
+     *   return true. */
+    (void)p;
+    if (atEnd()) {
+        CTextParagraph* next = m_rt0->nextInDocument();
+        if (next == 0)
+            return false;
+        gotoParagraph(0, next);
+        return true;
+    }
+    if (pastEnd())
+        return true;
+    m_x32 = 0;
+    m_x16 = m_x16 + 1;
+    m_x36 = 0;
+    return true;
+}
+
+void CRichTextFormatter::gotoParagraph(QPainter*, CTextParagraph*)
+{
+    /* vendor @0x4faadc (1632 B) — STUB (round 8df; the paragraph
+     * positioning — the formatter round's big decode). */
+}
+
+void CRichTextFormatter::makeLineLayout(QPainter*)
+{
+    /* vendor @0x4ff8f4 (2912 B) — STUB (round 8df; the line layout
+     * engine — the formatter round's biggest decode). */
+}
+
+void CRichTextFormatter::gotoNextItem(QPainter*)
+{
+    /* vendor @0x4ff518 (988 B) — STUB (round 8df; the item advance). */
+}
+
+void CRichTextFormatter::right(QPainter*)
+{
+    /* vendor @0x501238 (952 B) — STUB (round 8df; the right advance —
+     * HAZARD: update()'s second loop spins on this no-op (documented
+     * in update()); unreachable in the skeleton). */
 }

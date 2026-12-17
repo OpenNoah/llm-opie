@@ -1333,10 +1333,65 @@ public:
          * par) (@0x4fb254 — the -19728(gp) slot). STUB (the child
          * +96/+84 fields are opaque + gotoParagraph pending). */
     void updateLayout(QPainter* p, int width);
-        /* vendor — SKELETON stub. doLayout calls it (p, **-1** — the
-         * `li a2,-1` delay slot @0x50065c) — the +100 height write
-         * happens in here or initParagraph (the heightForWidth return
-         * field) — PENDING the formatter round. */
+        /* vendor @0x500454 (324 B) — IMPLEMENTED (round 8df; the
+         * full decode in crichtext.cpp). doLayout calls it (p,
+         * **-1** — the `li a2,-1` delay slot @0x50065c). The
+         * paragraph-tree walk: gotoParagraph(p, m_rt0) FIRST; if
+         * (m_rt0 == 0) return; then per paragraph: if (width >= 0 &&
+         * width < m_yQuery84) return (@0x5004ac-b8); if
+         * (par->m_flag104): the LAYOUT loop { makeLineLayout(p);
+         * gotoNextLine(p) — repeat while non-zero (@0x500530-64) };
+         * else: m_yQuery84 = par->m_origin96 + par->m_height100
+         * (@0x5004d0-e0 — **the +100 height-write family** — the
+         * 8bl note resolved: yQuery RESET from the paragraph's
+         * origin+height); next = par->nextInDocument(); if (0) return;
+         * par = next; if (par->m_flag104) initParagraph(p, par) else
+         * gotoParagraph(p, par) (@0x500508-0x500594 — the cold
+         * path a0 = s1 via the 0x500594 delay); LOOP. */
+
+    bool rightOneItem(QPainter*);
+        /* vendor @0x500ad4 (336 B) — IMPLEMENTED (round 8df): if
+         * (atEnd()): next = m_rt0->nextInDocument(); if (!next) return
+         * false; if (next->m_flag104) updateLayout(p, **-1**)
+         * (@0x500be0-0x500c20 — the `li a2,-1` delay @0x500bf0);
+         * gotoParagraph(p, next); makeLineLayout(p); gotoLineStart(p);
+         * return true. else: if (m_x16 < m_x12): gotoNextLine(p);
+         * return true (@0x500b98-b4); gotoNextItem(p);
+         * makeLineLayout(p); gotoLineStart(p); return true
+         * (@0x500b3c-0x500b94). */
+
+    bool lazyRightOneItem(QPainter*);
+        /* vendor @0x4fb13c (220 B) — IMPLEMENTED (round 8df): if
+         * (atEnd()): next = m_rt0->nextInDocument(); if (!next) return
+         * false; gotoParagraph(**NULL**, next) (@0x4fb1a8
+         * `move a1,zero` — the LAZY variant passes a NULL painter
+         * — the p arg is UNUSED); return true. else: if (pastEnd())
+         * return true (@0x4fb1d8-0x4fb1e8); m_x32 = 0; m_x16 += 1;
+         * m_x36 = 0 (@0x4fb1ec-0x4f0200); return true. */
+
+    void gotoParagraph(QPainter*, CTextParagraph*);
+        /* vendor @0x4faadc (1632 B) — STUB (round 8df; the
+         * paragraph positioning — the formatter round's big
+         * decode). The callers: update @0x501618 / updateLayout
+         * @0x500480/0x50058c / lazyRightOneItem @0x4fb1a0 (NULL
+         * painter) / rightOneItem @0x500bf4 / initParagraph's tail
+         * @0x4fb254. */
+
+    void makeLineLayout(QPainter*);
+        /* vendor @0x4ff8f4 (2912 B) — STUB (round 8df; the line
+         * layout engine — the formatter round's biggest decode).
+         * The callers: update @0x50163c / updateLayout @0x500530 /
+         * rightOneItem @0x500b50/0x500c08-path. */
+
+    void gotoNextItem(QPainter*);
+        /* vendor @0x4ff518 (988 B) — STUB (round 8df; the item
+         * advance). The caller: rightOneItem @0x500b3c. */
+
+    void right(QPainter*);
+        /* vendor @0x501238 (952 B) — STUB (round 8df; the right
+         * advance — **HAZARD**: update()'s second loop spins on
+         * the no-op stub (documented there); unreachable in the
+         * skeleton). The caller: update @0x5016b0. */
 
     /* ---- the small predicates (round 8bw — FULLY DECODED) ---- */
     bool pastEndOfLine() const;
@@ -1433,6 +1488,32 @@ public:
          * @0x4efe50), m_x16 ([f+16]), m_x32 ([f+32])} (@0x4efe48-
          * 0x4f0068). The callers: CRichTextIterator::position
          * @0x4efea8/0x4efed0 / drawLine @0x50d260/0x50d298. */
+
+    bool atEndOfLine() const;
+        /* vendor @0x501f48 (260 B, const) — IMPLEMENTED (round 8df):
+         * if (m_x12 < m_x16) return true; if (m_x16 != m_x12) return
+         * false; else the ELEMENT check: the vendor copies
+         * rich.m_array0[m_x16].m_text12 (the QString copy ctor
+         * @0x51fc0) then releases it (the inlined ~QString @0x51fd0-
+         * 0x50230) — a NET NO-OP (ref++/ref%; the deleteSelf leg
+         * unreachable — shared_null's self-ref keeps ref > 0) —
+         * the observable effect: return !(m_x32 <S (int)len − 1)
+         * where len = element[m_x16].m_text12->len (the SIGNED slt
+         * @0x51fe4 — len = 0 → (int)len − 1 = −1 → the
+         * comparison is false → TRUE returned). */
+
+    void update(QPainter*);
+        /* vendor @0x5015f0 (256 B) — IMPLEMENTED (round 8df): the
+         * re-layout driver — s2 = m_x16 / s3 = m_x32 captured
+         * FIRST (@0x501624/0x501628); gotoParagraph(p, m_rt0);
+         * makeLineLayout(p); gotoLineStart(p); then
+         * while (m_x16 < s2) { if (!rightOneItem(p)) break; }
+         * (@0x501684-98); then while (m_x32 < s3) right(p)
+         * (@0x50169c-0x5006d0). HAZARD (documented): the right()
+         * STUB does nothing — the second loop SPINS if update()
+         * is invoked with m_x32 < s3 — update is unreachable in
+         * the skeleton (the layout path is statically dead in the
+         * gate — 8dc's real gotoNextLine already proves it). */
 
 public:    /* round 8db: the member block went PUBLIC (the file-scope
              * offsetof checks need access; the skeleton convention
