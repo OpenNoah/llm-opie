@@ -141,6 +141,42 @@ public:
          * CTextCharFormat is ≥ 52 B (fills the CTextParagraph
          * m_opaque8 [+8..+59] fmt member; the 8bn "16 B" note confirmed
          * off). */
+
+    /* createKey() — vendor @0x4f938c (892 B, 186 inst) — investigated
+     * (round 8cg; STUB — the skeleton's CTextCharFormat is opaque; the
+     * key format DECODED): it opens an IN-PLACE QTextStream over the
+     * **key member @+20** (`addiu a1,s3,20` @0x4f93d4; the QTextStream
+     * ctor @0x4f93c4 with filemode = **2** — the write direction; the
+     * stream object lives at sp+28 with the QTextOStream vptr
+     * _ZTV12QTextOStream+8 @0x4f93e4-0x4f93ec; setEncoding(RawUnicode)
+     * — qtextstream.cpp:500-512) and serializes:
+     *
+     *   << font.pointSize()        (QFont member @+8 — @0x4f93f0-3fc)
+     *   << '_'                     (the 0x5d079c literal)
+     *   << font.weight()           (@0x4f943c-448)
+     *   << '_'
+     *   << font.underline()        (@0x4f9484-490)
+     *   << font.italic()           (@0x4f94b4-4c0 — NO '_' between!)
+     *   << **[this+32]** (the 2nd QString — @0x4f94e4-4f0)
+     *   << '_'
+     *   << **[this+36]** (the 3rd QString — @0x4f9514-520)
+     *   << '_'
+     *   << color: if (color.rgbVal@+4 >= 0) << color.pix@+0 (uint)
+     *      ELSE QColor::alloc() first (@0x4f9664-66c — the colormap
+     *      allocation) then << the pixel (@0x4f953c-568 — the QColor
+     *      member @+12; {pix@0, rgbVal@4} — qcolor.h:146-147)
+     *   << font.family()           (the QString temp @sp+24, released
+     *      inline @0x4f95d0-4f9618 — @0x4f9578-59c)
+     *   << '_'
+     *   << **[this+44]** (as unsigned long — @0x4f95c0-5cc)
+     *
+     * then ~QTextStream (D2 @0x4f9620). So the KEY =
+     * "pointSize_weight_underlineitalic[+32]_[+36]_color_family_[+44]".
+     * **The +32/+36 QStrings + the +44 word are PART OF THE KEY** —
+     * they are format-identity fields (which reframes the
+     * unregisterFormat [[format+32]+12] gate, 8cf: +32 is a key
+     * component, not an incidental member). createKey stays a STUB
+     * (the skeleton's CTextCharFormat is opaque — no fields yet). */
 };
 
 /* The format collection — SKELETON (full class = cluster round).
