@@ -5,61 +5,166 @@
  * state pixmaps + text label; the WindowDecorationInterface button images
  * come from its pixmap(E_STATE)).
  *
- * PARTIAL DECLARATION (round 3a, 2026-12-16): only the surface NK2Dialog
- * uses. The vendor's full class lives statically in bin/VLE — ~4 KB:
- *   ctor(QWidget*,QPixmap,QPixmap,QPixmap,QString const&,bool,char const*)
- *       @0x43d534 (580 B), drawButton(QPainter*) @0x43dc1c (1564 B),
- *       setIconSet @0x43c5a0, pixmap() @0x43c720, pixmap(E_STATE) @0x43cad0,
- *       text() @0x43c3c0, setText @0x43c404, click(QPoint) @0x43c7c4,
- *       setCaptionButton(bool) @0x43c0e8, setMargin @0x43c0c0,
- *       slotPressed/slotReleased, show/hide, enabledChange, initVar,
- *       signal repaintTitleBar() (32 B emitter @0x5af0e4),
- *       Q_OBJECT metaobject @0x5af040-0x5af390.
- * Base class: the vendor's real base is not yet decoded (Thn36 dtor thunks
- * put it in the QWidget family; drawButton suggests a custom button base).
- * QWidget here is a DOCUMENTED APPROXIMATION. Bodies = stubs (dead behind
- * the integrity gate); full reconstruction = a later round. */
+ * ROUND 8eB (§38dl, 2026-12-17) — THE STRUCTURE DECODED from the vendor
+ * bin/VLE (the +36 secondary-vptr mystery that blocked this and MyToolBar
+ * is SOLVED — see notes/16-vle.md §38dl):
+ *
+ *   BASE CHAIN: NK2SkinButton : QPushButton : QButton : QWidget.
+ *   (The machine ctor @0x43d534 calls QPushButton::QPushButton(QWidget*,
+ *   char const*) @0x43d57c — the earlier "QWidget is a documented
+ *   approximation" note is superseded.)
+ *
+ *   THE +36 VPTR = the QPaintDevice sub-object. Qt 2.3.10's QWidget is
+ *   `class QWidget : public QObject, public QPaintDevice` (qwidget.h:61);
+ *   QObject = 36 B, so the QPaintDevice sub-object's vptr sits at
+ *   [this+36] with its vtable offset-to-top = -36 (0xffffffdc). This is
+ *   STANDARD Itanium MI — our own gcc 4.1.2 + the tree Qt emit the
+ *   IDENTICAL structure (verified: the probe objects + our VLE's
+ *   _ZTV13NK2SkinButton). The old note's "offset-to-top = -4 / fits no
+ *   secondary base / vendor-internal contradiction" was a MISREAD of
+ *   0xffffffdc — there is no contradiction.
+ *
+ *   PRIMARY VTABLE (117 slots — _ZTV13NK2SkinButton @0x63d270):
+ *     0-99    QObject(0-14) + QWidget(15-99)
+ *     100-111 QButton: setText/setPixmap/setAccel/setDown/setAutoResize/
+ *             setAutoRepeat/setToggleType/setState/hitButton/drawButton/
+ *             drawButtonLabel/setGroup   (qbutton.h:73-156)
+ *     112-116 QPushButton: setToggleButton/setAutoDefault/setDefault/
+ *             setIsMenuButton/setOn      (qpushbutton.h:78-98)
+ *     NK2SkinButton OVERRIDES (no new primary virtuals): setText@100,
+ *     drawButton@109, drawButtonLabel@110.
+ *
+ *   MEMBER MAP (the ctor @0x43d534 + initVar @0x43c060 + the accessors):
+ *     +176 QPixmap  m_pmNormal    (ctor pm1; initVar/slotReleased/
+ *                                  enabledChange(false) set it)
+ *     +192 QPixmap  m_pmPressed   (ctor pm2; slotPressed sets it)
+ *     +208 QPixmap  m_pmState2    (ctor pm3; enabledChange(true) sets it;
+ *                                  pixmap(ES_State2) returns it)
+ *     +224 QPixmap  m_pmFallback  (ctor: default-constructed; pixmap()'s
+ *                                  fallback)
+ *     +240 QString  m_caption     (ctor caption copy; setText/text)
+ *     +244 char     m_ctorFlag    (ctor bool arg; accessors @0x43c0d4/dc)
+ *     +248 int      m_margin      (setMargin; initVar = 2; getter @0x43c0c8)
+ *     +252 char     m_captionButton (setCaptionButton; gates hide/show/
+ *                                  enabledChange/click's repaintTitleBar)
+ *     +253 char     m_flag253     (initVar = 0; setter @0x43c0b0)
+ *     +254 char     m_flag254     (initVar = 0; setter @0x43c0b8)
+ *     (the vendor's pixmap members are 16 B apart; the skeleton's layout
+ *      follows declaration order — offsets not load-bearing.)
+ *
+ *   THE {func,0} PAIR TABLE RESOLVED (§38dl — NOT a vendor artifact):
+ *   past the 9 standard QPaintDevice slots sits one 8-byte {code,adj}
+ *   entry per SIGNAL/Slot (repaintTitleBar/slotReleased/slotPressed).
+ *   These are the STATIC MEMBER-FUNCTION-POINTER CONSTANTS that the
+ *   moc-generated staticMetaObject() takes (&NK2SkinButton::repaintTitleBar
+ *   etc.). The member-fn-ptr TYPE is 8 bytes {code, this-adjustment} for an
+ *   MI class (QWidget : QObject, QPaintDevice) — adjustment 0 for
+ *   most-derived members — so gcc emits a {func,0} constant per signal/slot
+ *   in .data.rel.ro after the vtable, and staticMetaObject loads them (the
+ *   three 8-byte-strided lw @0x41f2f8+). STANDARD gcc 4.1.2 + Qt 2.3.10
+ *   behaviour — our build reproduces it EXACTLY (the earlier probes missed
+ *   it: no Q_OBJECT → no staticMetaObject → no constants; and the region
+ *   past the vtable was never dumped). The vendor's MyToolBar/NK2LineEdit/
+ *   NK2MessageBox carry the same table for their signals.
+ *
+ * Bodies: the fully-decoded methods are IMPLEMENTED (round 8eB);
+ * drawButton/drawButtonLabel(setIconSet)/click/pixmap are DECODED-AND-
+ * DOCUMENTED (drawButton 1564 B + the state-bit member identification
+ * = future rounds). All dead behind the integrity gate. */
 
 #include <qwidget.h>
+#include <qpushbutton.h>
+#include <qiconset.h>
 #include <qpixmap.h>
 #include <qstring.h>
 #include <qpoint.h>
 
-class NK2SkinButton : public QWidget
+class NK2SkinButton : public QPushButton
 {
-    /* round 8dY — **Q_OBJECT ADDED** (the same finding as MyToolBar:
-     * the vendor's NK2SkinButton has the meta machinery (metaObject/
-     * className/initMetaObject/staticMetaObject T symbols) — the
-     * skeleton's header lacked the macro (the Q_OBJECT grep hit was a
-     * COMMENT) — VTABLE-SAFE (qobjectdefs.h:79-92 — no virtuals).
-     * The remaining 13 vendor-only symbols (drawButton/
-     * drawButtonLabel/setIconSet/slotPressed/slotReleased/enabled
-     * Change/repaintTitleBar/hide/show/initVar/setText/setMargin/
-     * pixmap — the stage-2 reconstruction) = FUTURE rounds. */
+    /* round 8dY — Q_OBJECT (the vendor's meta machinery: metaObject/
+     * className/initMetaObject/staticMetaObject). round 8eB — the
+     * repaintTitleBar SIGNAL added (the vendor's @0x5af0e4 = the 32 B
+     * moc body: QObject::activate_signal(this, "repaintTitleBar()") —
+     * moc now generates the identical body). */
     Q_OBJECT
 public:
-    /* Vendor ctor @mangled _ZN13NK2SkinButtonC1EP7QWidgetRK7QPixmapS4_S4_
-     * RK7QStringbPKc = (QWidget* parent, QPixmap const&, QPixmap const&,
-     * QPixmap const&, QString const& caption, bool, char const* name).
-     * ODR MISMATCH (round 6b): the VLFileBrowser::initTitleWidgets call
-     * site (@0x4d9e68) writes FOUR stack words {gry-pixmap, caption, 0, 0}
-     * and never sets a4-a6 — the call site was compiled against a wider
-     * declaration than the definition's; same class as NK2MessageBox's
-     * information/warning quirk. The reconstruction calls the documented
-     * 7-param form with the intended values. Body PENDING [skeleton]. */
+    /* Vendor ctor @0x43d534 (580 B): QPushButton(parent, name) + the two
+     * vptrs + the member inits (pm1/pm2/pm3 copies, fallback QPixmap(),
+     * caption copy, ctorFlag) + initVar(). ODR MISMATCH (round 6b): the
+     * VLFileBrowser::initTitleWidgets call site (@0x4d9e68) was compiled
+     * against a wider declaration — documented, unchanged. */
     NK2SkinButton(QWidget* parent, const QPixmap& pm0, const QPixmap& pm1,
                   const QPixmap& pm2, const QString& caption,
                   bool b = false, const char* name = 0);
-    /* Values observed at NK2Dialog call sites: pixmap(2) = disabled-state
-     * image, pixmap(0)/pixmap(1) = normal/alternate. Semantic names
-     * unconfirmed (vendor's three-pixmap ctor order suggests
-     * normal/disabled/pressed-ish). */
+
     enum E_STATE { ES_State0 = 0, ES_State1 = 1, ES_State2 = 2, ES_State3 = 3 };
 
-    void     setCaptionButton(bool);
-    QPixmap  pixmap(E_STATE) const;
-    QString  text() const;
-    void     click(QPoint p);
+    /* --- implemented (round 8eB — fully decoded) --- */
+    void    setCaptionButton(bool);       /* [this+252] = b (tail-store) */
+    void    setMargin(int);               /* [this+248] = m (tail-store) */
+    void    initVar();                    /* setPixmap(pmNormal); margin=2;
+                                             flag252/253/254 = 0 */
+    void    setText(const QString&);      /* m_caption = s — the BASE
+                                             QButton::setText is NOT called
+                                             (the skin button draws its own
+                                             label) */
+    QString text() const;                 /* return m_caption (copy) */
+    void    click(QPoint p);              /* if (captionButton && popup())
+                                             popup()->exec(&p, 0);
+                                             QButton::clicked() (tail) */
+    void    drawButtonLabel(QPainter*);   /* PURE FORWARDER to
+                                             QPushButton::drawButtonLabel
+                                             (the 8 B tail-call @0x43c2cc —
+                                             the redundant-override pattern
+                                             of the app-side NK2 headers) */
+    void    hide();                       /* [zero-slot call — inferred
+                                             QWidget::hide] + if
+                                             (captionButton) repaintTitleBar */
+    void    show();                       /* ditto (show) */
+    void    enabledChange(bool);          /* setPixmap(e ? pmState2 :
+                                             pmNormal) + [zero-slot X2 —
+                                             omitted] + if (captionButton)
+                                             repaintTitleBar */
+
+    /* --- decoded-documented, STUBBED (future rounds) --- */
+    void    drawButton(QPainter*);        /* @0x43dc1c — 1564 B renderer */
+    void    setIconSet(const QIconSet&);  /* @0x43c5a0 — extracts the state
+                                             pixmaps from a QIconSet into
+                                             m_pmNormal/Pressed/State2 via
+                                             QIconSet::pixmap(Size,Mode) */
+    /* The vendor's pixmap()/pixmap(E_STATE) return QPixmap* (the member
+     * address — NOT a by-value copy); the state selection reads the
+     * widget-state bits ([this+56]&2, [this+164]&4 — member identity
+     * pending) + hasFocus(). Kept by-value here (behaviour-equivalent for
+     * the NK2Dialog caller; the pointer return is an optimisation). */
+    QPixmap pixmap(E_STATE) const;        /* @0x43cad0 */
+    QPixmap pixmap() const;               /* @0x43c720 */
+
+public slots:
+    /* slotPressed/slotReleased — the state-pixmap swaps (QButton::
+     * setPixmap). Declared slots: the vendor keeps them as T symbols and
+     * in the dead secondary-vtable pair table; the connect surface may
+     * reach them by name. */
+    void    slotPressed();                /* QButton::setPixmap(m_pmPressed) */
+    void    slotReleased();               /* QButton::setPixmap(m_pmNormal) */
+
+signals:
+    void repaintTitleBar();               /* the vendor's moc signal body
+                                             = activate_signal("repaintTitleBar()") */
+
+protected:
+    /* the decoded member block (declaration order; the vendor's offsets
+     * +176..+254 are documented in the file header — not load-bearing) */
+    QPixmap m_pmNormal;                   /* +176 */
+    QPixmap m_pmPressed;                  /* +192 */
+    QPixmap m_pmState2;                   /* +208 */
+    QPixmap m_pmFallback;                 /* +224 */
+    QString m_caption;                    /* +240 */
+    char    m_ctorFlag;                   /* +244 (the ctor bool arg) */
+    int     m_margin;                     /* +248 (setMargin; initVar = 2) */
+    char    m_captionButton;              /* +252 (setCaptionButton) */
+    char    m_flag253;                    /* +253 */
+    char    m_flag254;                    /* +254 */
 };
 
 #endif /* NK2SKINBUTTON_H */
