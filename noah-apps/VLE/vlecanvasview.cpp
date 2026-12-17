@@ -2906,7 +2906,7 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    (11) two_obj connections (all); (12) pic center±half. The
      *    adjust_key values (the 8gG list): 41/51/1000/71/4000/81/12/
      *    1/−1. The REAL deferred (the phase 4/10 out-of-record oddity
-     *    needs runtime data.) */
+     *    needs runtime data.)
      * THE RESULT BLOCKS: 0x525204 = **THE DRAG START**: d_x = a1,
      *    d_y = a2 (the declared drag deltas @0x648370/74), moving = 1,
      *    old_x = x, old_y = y → return; 0x525380: adjust_key = 81 +
