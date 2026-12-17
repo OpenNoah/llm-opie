@@ -689,12 +689,88 @@ void CTextEdit::setMimeSourceFactory(QMimeSourceFactory* f)
     m_engine->m_factory = f;
     viewport()->update();
 }
-/* ---- round 8dJ: CTextEdit::doSelection — the STUB (the selection
- * cluster PENDING — declared for the doAutoScroll call). Vendor
- * @0x4e97f8 (1852 B, _ZN9CTextEdit11doSelectionERK6QPoint) — the
- * machine: the selection machinery over the rich text at the mapped
- * cursor point (the CRichTextIterator goTo(CQtTriple) companion —
- * the 8de/8dI cluster). The 1852 B decode = a future round. ---- */
+/* ---- round 8dK: CTextEdit::doSelection — **THE FULL STRUCTURAL
+ * DECODE (investigation round — the implementation PENDING)**.
+ * Vendor @0x4e97f8 (1852 B / 463 inst, _ZN9CTextEdit11doSelection
+ * ERK6QPoint — the ONLY caller: doAutoScroll @0x4e9fec; no direct
+ * calls). THE ALGORITHM (the machine, block by block):
+ *
+ *   1. PROLOGUE (@0x4e9830-4e9880): contentsX() — **result DISCARDED**
+ *      (the vendor artifact — the second call); x = contentsY() +
+ *      point.x(); y = contentsY() + point.y() — **THE FORMULA BUG**
+ *      (BOTH use contentsY — the contentsX result is never used —
+ *      transcribe-literal target for the future impl). The cache
+ *      check: if (x == [eng+76] && y == [eng+80]) — **the m_cacheX76/
+ *      m_cacheY80 pair (the 8dK identification)** — the same-point
+ *      path (step 5).
+ *   2. THE ITERATOR SETUP (@0x4e9884-4e98d8): it1 = CRichTextIterator
+ *      (*richText()) — the STACK local @sp+184 (the 8dI layout:
+ *      doc@184, fc@192, stack@304, dirty@328); it1.goTo(QPoint(x,y)
+ *      @sp+24); **flag120 |= 1** (bit 0 — the selection-active flag —
+ *      @0x4e98cc-d8).
+ *   3. THE ANCHOR GATES (@0x4e98dc-4e9a24): pos = it1.position()
+ *      (SRET @sp+104); **if (pos != m_anchorB96) { pos2 =
+ *      position(); if (pos2 == m_anchorC108) → the teardown+edge-
+ *      timer path (step 6); if (!(pos3 < m_anchorA84)) → 4e9d84;
+ *      m_anchorB96 = pos3; m_anchorC108 = m_anchorA84 (the C ← A
+ *      copy) → the walk section (step 4) } — the three CQtTriple
+ *      anchors (the 8dK m_anchorA84/B96/C108 identification — the
+ *      operator!=/< gates @0x4e98f8/4e9a10/4e9a48 with the a1 =
+ *      engine+96/+108/+84 addiu legs). The 4e9d84 variant (pos >=
+ *      A): **m_anchorB96 = m_anchorA84 (the rotation) + position()
+ *      again → b 4e9aac (the walk section)**.
+ *   4. THE WALK SECTION (@0x4e9aac-4e9ce0): it2 = CRichTextIterator
+ *      (*richText()) — @sp+344 (fc@352, stack@464); **it2.goTo
+ *      (&m_cacheX76) — the CACHED point as the QPoint** (@0x4e9ae4 —
+ *      the anchor-point iterator); accum (QRect @sp+164) =
+ *      it2.lineGeometry(); accum = accum.unite(it1.lineGeometry());
+ *      **loop 1**: while (it1.position() < it2.position()) { if
+ *      (!it1.right(FALSE)) break-to-check; accum = accum.
+ *      unite(it1.lineGeometry()); } — **loop 2**: while (it2.
+ *      position() < it1.position()) { if (!it2.right(FALSE)) → tail;
+ *      accum = accum.unite(it2.lineGeometry()); } — **the bidirectional
+ *      selection-span walk** (the two iterators converge; the united
+ *      line geometries = the selection rect). THE TAIL:
+ *      m_cacheY80 = y; m_cacheX76 = x (@0x4e9cec-f0); **repaintContents
+ *      (accum, FALSE)** (@0x4e9cf8-4e9d04 — the a2 = zero delay).
+ *   5. THE SAME-POINT PATH (@0x4e996c-4e99d4): if (point.y < 0 ||
+ *      visibleHeight() < point.y) → **m_timer64->start(100)** (the
+ *      autoscroll edge timer — @0x4e9994-4e99a4 — the a1 = 100 li +
+ *      the a2 = zero delay); else → 4e9d64: **m_timer64->stop()**
+ *      (@0x4e9d64-4e9d74) → the epilogue return.
+ *   6. THE TEARDOWN BLOCKS (@0x4e9914-4e9960 + @0x4e9d0c-4e9d5c):
+ *      ~it1/~it2 inlined — **[stack] = _ZTV5QListIN17CRichText
+ *      Iterator4ItemEE+8 + the call [gp-slot 0x644d9c] + QGListD2 +
+ *      ~CRichTextFormatter(&fc)** — **THE ANOMALY: the 0x644d9c slot
+ *      = 0 in the file with NO .rel.dyn entry (verified: the raw
+ *      .rel.dyn scan — 6040 entries — none at 0x644d9c/0x644da8) →
+ *      the jalr jumps to 0 = CRASH — the same unresolved slot appears
+ *      in QList<QObject>::D0 @0x460014 (D0 never runs — no heap
+ *      QList<QObject> deletes — the dead-code escape) — **the vendor
+ *      binary's own latent crash — NOT reproducible**; the walk path
+ *      (step 4's tail) ALSO passes through both teardowns → the
+ *      vendor's completed doSelection would crash → **the walk path
+ *      is evidently never reached in the field** (doAutoScroll's
+ *      garbage-this input — the 8dJ anomaly — makes the positions
+ *      unpredictable; the anchor gates likely divert to step 5/6).
+ *   7. THE s1-CLOBBER QUIRK: the edge-timer check (4e996c) uses s1 —
+ *      point.y on the early-teardown paths, but **the it2 POINTER
+ *      (sp+344) on the walk path** (s1 = it2 since @0x4e9ac0) →
+ *      (visibleHeight < sp+344) always true → **the walk path always
+ *      re-arms timer64->start(100)** (the register-reuse quirk —
+ *      documented, NOT "fixed").
+ *
+ * **WHY THE STUB (the investigation-round decision)**: the crash slot
+ * (not reproducible), the formula bug + the discarded contentsX
+ * (literal-transcribe targets), the s1-clobber quirk, the two walk
+ * variants + the three-anchor rotation (the exact A/B/C semantics
+ * still fuzzy — the 4e9d84 rotation path's C handling unread in
+ * full), and the DEAD-in-gate status (the only caller doAutoScroll
+ * is timer-driven; the gate never fires timers) — per the project
+ * doctrine ("comment-only investigation rounds acceptable when a
+ * function is too tangled to implement safely"), the implementation
+ * is DEFERRED. The 8dJ/8dK identifications (m_cacheX76/Y80 +
+ * m_anchorA84/B96/C108 + flag120 bit 0) are the durable value. ---- */
 
 void CTextEdit::doSelection(const QPoint&)
 {

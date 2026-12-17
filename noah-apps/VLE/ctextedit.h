@@ -113,9 +113,12 @@ struct CRichTextEngine
         m_timer60 = m_timer64 = 0;
         m_format = 0;
         m_formatter72 = 0;
-        memset(m_pad76, 0, sizeof(m_pad76));
-        for (int i = 0; i < 9; i++)
-            m_sent84[i] = -1;   /* the vendor's nine -1 words */
+        m_cacheX76 = 0;             /* the 8dK identifications */
+        m_cacheY80 = 0;
+        /* the +84..119 region: the three CQtTriple anchors
+         * default-construct to {-1,-1,-1} (CQtTriple's default ctor —
+         * qrichtext_p.h:80) ≡ the machine's NINE -1 words init
+         * (@0x4e6004-0x4e6030) */
         m_flag120 = 0;
     }
     QStyleSheet*        m_styleSheet; /* +0 — styleSheet() @0x4e5954
@@ -157,19 +160,43 @@ struct CRichTextEngine
                                        * deletes the old one (~D1 +
                                        * operator delete). init
                                        * zeroes it (@0x4e6094). */
-    char                m_pad76[8];   /* +76..+83 — init zeroes
-                                       * @+76/@+80 (0x4e5ff8/ffc) —
-                                       * the meaning pending (the
-                                       * former m_opaque72 tail) */
-    int                 m_sent84[9];  /* +84..+119 — init fills NINE
-                                       * -1 words (@0x4e6004-0x4e6030:
-                                       * +84/+88/+92/+96/+100/+104/
-                                       * +108/+112/+116) — three
-                                       * QColorGroup-shaped slots
-                                       * (br/d + a trailing word each)
-                                       * with the 0xffffffff sentinel
-                                       * — typed as raw ints until the
-                                       * semantics decode */
+    int                 m_cacheX76;   /* +76 — **the cached selection
+                                       * point x** (named 8dK —
+                                       * doSelection: the computed x
+                                       * comparison @0x4e986c/4e987c +
+                                       * the store @0x4e9cf0 + **the
+                                       * it2.goTo(&cache) uses +76 as
+                                       * the QPoint** @0x4e9ae4 — the
+                                       * selection anchor point). init
+                                       * zeroes it (0x4e5ff8). */
+    int                 m_cacheY80;   /* +80 — **the cached selection
+                                       * point y** (comparison
+                                       * @0x4e99dc + store @0x4e9cec —
+                                       * the QPoint's +4 leg). init
+                                       * zeroes it (0x4e5ffc). */
+    CQtTriple           m_anchorA84;  /* +84..95 — **anchor A** (named
+                                       * 8dK — **THE SOURCE PROVES IT**:
+                                       * doSelection compares
+                                       * it1.position() < A via
+                                       * operator<(CQtTriple,CQtTriple)
+                                       * @0x4e9a48-5c (a1 = engine+84)
+                                       * + the C ← A copy @0x4e9aa4-98
+                                       * + the B ← A rotation
+                                       * @0x4e9d84-4e9da0). The init's
+                                       * nine -1 words ≡ the three
+                                       * CQtTriple default ctors
+                                       * ({-1,-1,-1}). */
+    CQtTriple           m_anchorB96;  /* +96..107 — **anchor B** (the
+                                       * position() != B gate
+                                       * @0x4e98f8-4e990c (a1 =
+                                       * engine+96) + the position save
+                                       * @0x4e9a9c-4e9aa0). */
+    CQtTriple           m_anchorC108; /* +108..119 — **anchor C** (the
+                                       * position() != C gate
+                                       * @0x4e9a10-24 (a1 =
+                                       * engine+108) + the A → C copy
+                                       * @0x4e9aa4-98). The former
+                                       * m_sent84[9]. */
     int                 m_flag120;    /* +120 — the flag word: init's
                                        * choreography |= 2, &= ~1,
                                        * &= ~5, &= ~9 (@0x4e6170-
