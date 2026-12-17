@@ -703,6 +703,79 @@ CRichText::CRichText(const QString& source, const QFont& font,
     m_factory140 = 0;
 }
 
+CRichText::CRichText(const QMap<QString, QString>& attr, const QString& source,
+                     int& pos, const QStyleSheetItem* basestyle,
+                     const CTextCharFormat& fmt, const QString& context,
+                     int margin, const QMimeSourceFactory* factory,
+                     const QStyleSheet* sheet)
+    : CTextParagraph(0, new CTextFormatCollection(),
+                     CTextCharFormat(fmt), new QStyleSheetItem(*basestyle), attr)
+{
+    /* vendor @0x515188 (772 B, 193 inst) — round 8dy, IMPLEMENTED.
+     * **THE SOURCE FOUND**: vendor-src/qt-2.3.10/src/kernel/qrichtext.cpp
+     * :395-424 (QRichText's 9-arg ctor — transcribed verbatim; attr/
+     * doc/pos/basestyle/fmt/context/margin/factory/sheet; valid →
+     * m_flag124 (set by init), contxt → m_context128, base →
+     * m_item132, sheet_ → m_ss136, factory_ → m_factory140,
+     * keep_going → m_flag148). THE MACHINE MATCHES leg for leg:
+     *   - the new(32) CTextFormatCollection @0x5151c4-0x515200;
+     *   - the CTextCharFormat(fmt) COPY TEMP @sp+32 @0x515204-0x515218
+     *     (the mem-init `QTextCharFormat(fmt)` — the D1 @0x51527c
+     *     right after the base-ctor call ≡ the C++ temp lifetime);
+     *   - **the new(4) QStyleSheetItem(*basestyle)** @0x515220-0x515248
+     *     — the **4 bytes are CORRECT: QStyleSheetItem = the PIMPL
+     *     handle {QStyleSheetItemData* d}** (qstylesheet.h — the
+     *     class : public Qt, one private member; the copy ctor is
+     *     PUBLIC @qstylesheet.h:58; the accessors delegate to d);
+     *   - the 5-arg base ctor @0x51525c (the skeleton's STUB — the
+     *     chain gate-dead via the cell-ctor stub);
+     *   - the m_context128 null-init (the shared_null ref++ dance
+     *     @0x51529c-0x5152ac — the skeleton's QString member default
+     *     ctor = automatic) + **m_item132 = m_item76** (base =
+     *     (QStyleSheetItem*)style — the source's cast is for the
+     *     const style member; the skeleton's m_item76 is already
+     *     non-const @0x5152b4) + m_context128 = context (the
+     *     operator= @0x5152bc);
+     *   - the factory_/sheet_ ternaries @0x5152d0-0x5152e0 (the
+     *     null legs → the defaultFactory @0x5153a0 / defaultSheet
+     *     @0x515384 calls — the const_cast bridges per the 6-arg
+     *     ctor's pattern);
+     *   - base->setDisplayMode(DisplayBlock = 0) @0x5152e4 +
+     *     base->setMargin(MarginAll = 4, margin) @0x5152fc;
+     *   - **m_flag148 = FALSE (keep_going)** @0x515310 (the sb zero —
+     *     the BYTE store ≡ the char member; the 6-arg ctor sets
+     *     TRUE @0x51782c — the init branches: FALSE → the single
+     *     parse, TRUE → the recovery loop);
+     *   - **init(source, pos) with the params flowing STRAIGHT in**
+     *     @0x515314-0x515324 (the 8cy note: the 2nd/3rd params —
+     *     NOT a local — unlike the 6-arg ctor's local state);
+     *   - m_ss136 = 0 / m_factory140 = 0 @0x515330-34 (the tail —
+     *     "clear references that are no longer needed").
+     * The EH/unwind region @0x5153c4+ (the ~CTextParagraph D2 + the
+     * deletes + the D1s — unreachable in the normal flow) NOT
+     * reproduced. THE ONLY CALLER: the cell-ctor @0x51555c (the
+     * new(156) — the chain gate-dead via the cell-ctor stub). */
+    m_item132 = m_item76;           /* base = (QStyleSheetItem*)style */
+    m_context128 = context;         /* contxt = context */
+
+    // for access during parsing only
+    m_factory140 = const_cast<QMimeSourceFactory*>(
+        factory ? factory : QMimeSourceFactory::defaultFactory());
+    // for access during parsing only
+    m_ss136 = const_cast<QStyleSheet*>(
+        sheet ? sheet : (QStyleSheet*)QStyleSheet::defaultSheet());
+
+    m_item132->setDisplayMode(QStyleSheetItem::DisplayBlock);
+    m_item132->setMargin(QStyleSheetItem::MarginAll, margin);
+
+    m_flag148 = FALSE;              /* keep_going = FALSE */
+    init(source, pos);
+
+    // clear references that are no longer needed
+    m_factory140 = 0;
+    m_ss136 = 0;
+}
+
 CRichText::~CRichText()
 {
     /* vendor @0x5031f4 (396 B) — FULLY DECODED (round 8bp):

@@ -1887,9 +1887,36 @@ public:
          * 1c `move a1,s7; move a2,s8` — the 2nd/3rd params flow
          * STRAIGHT into init). The body: new(32) CTextFormatCollection
          * (@0x5151c4-1f8) + the base ctor + the item setters + init +
-         * [this+136]/[this+140] zeroed (@0x515330-34). The skeleton
-         * does NOT declare it (nothing references it yet — the cell
-         * ctor is a stub); the decode is the cell/parse round. */
+         * [this+136]/[this+140] zeroed (@0x515330-34). ROUND 8dy:
+         * **DECLARED + IMPLEMENTED** (the source-driven round — see the
+         * declaration below). */
+    CRichText(const QMap<QString, QString>& attr, const QString& source,
+              int& pos, const QStyleSheetItem* basestyle,
+              const CTextCharFormat& fmt, const QString& context,
+              int margin, const QMimeSourceFactory* factory,
+              const QStyleSheet* sheet);
+        /* vendor @0x515188 (772 B, 193 inst — _ZN9CRichTextC1ERK
+         * 4QMapI7QStringS1_ERKS1_RiPK15QStyleSheetItemRK15CTextChar
+         * FormatS6_iPK18QMimeSourceFactoryPK11QStyleSheet) — round
+         * 8dy, IMPLEMENTED. **THE SOURCE FOUND**: vendor-src
+         * qrichtext.cpp:395-424 (QRichText's 9-arg ctor — the
+         * machine matches the source leg for leg: the new(32)
+         * collection + the CTextCharFormat(fmt) temp + the
+         * **new(4) QStyleSheetItem(*basestyle)** (QStyleSheetItem
+         * = the PIMPL {QStyleSheetItemData* d} — qstylesheet.h:
+         * 4-byte — the new(4) is CORRECT) + the 5-arg base ctor
+         * @0x51525c + the temp D1 @0x51527c + the m_context128
+         * null-init + **m_item132 = m_item76 (base = style)**
+         * @0x5152b4 + the contxt = context + the factory_/sheet_
+         * ternaries (the defaultFactory/defaultSheet legs
+         * @0x5153a0/515384) + the setDisplayMode(DisplayBlock=0)
+         * + setMargin(MarginAll=4, margin) + **m_flag148 = FALSE
+         * (keep_going — the 6-arg ctor sets TRUE, the 9-arg
+         * FALSE @0x515310)** + init(source, pos) with the params
+         * flowing STRAIGHT in (@0x515314) + the [this+136/140]
+         * zeroing @0x515330-34. The ONLY caller: the cell-ctor
+         * @0x51555c (the new(156) rich text — the chain gate-dead
+         * via the cell-ctor stub). */
     ~CRichText();
         /* vendor @0x5031f4 (396 B) — the real teardown: pending. The
          * setText caller deletes [rt+4] separately (not owned here).
