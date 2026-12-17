@@ -78,6 +78,12 @@ class QStyleSheet;
 class QPainter;
 class CRichText;
 class CTextFormatCollection;   /* fwd — the CTextCharFormat back-ptr field (8cs) */
+class QRegion;                 /* fwd — CTextCustomItem::draw's QRegion& param (8cx) */
+class QColorGroup;             /* fwd — draw's QColorGroup const& (qpalette.h:50) */
+class CTextOptions;            /* fwd — draw's CTextOptions const& (the vendor's
+                                * own type — NOT Qt; the skeleton never
+                                * instantiates it; the full model is a
+                                * draw-cluster round) */
 
 /* QString::shared_null — a PRIVATE static member (qstring.h:553), but
  * libqte EXPORTS it (dynsym _ZN7QString11shared_nullE @0x5432d0 OBJECT;
@@ -389,69 +395,233 @@ public:
 typedef char crCTFCSizeChk[(sizeof(CTextFormatCollection) == 32) ? 1 : -1];
 typedef char crCTFCOff28Chk[(offsetof(CTextFormatCollection, m_current28) == 28) ? 1 : -1];
 
-/* The custom item — skeleton (full class = cluster round). The TYPE is
- * needed here — the CTextFlow +16/+48 QList members' parameter.
- *
- * INVESTIGATED (round 8cp — the VIRTUAL structure decoded; the DATA
- * fields + the derived-class layout PENDING):
+/* The custom item — REAL BASE CLASS (round 8cx). The TYPE is needed
+ * here — the CTextFlow +16/+48 QList members' parameter.
  *
  * **CTextCustomItem is an ABSTRACT POLYMORPHIC BASE** — its vtable
  * (_ZTV15CTextCustomItem @0x63cd78, 56 B = 2 header words + 12 slots;
- * the vptr = 0x63cd80):
- *   +0  D1  (~CTextCustomItem complete dtor @0x5181f4, 32 B)
- *   +4  D0  (deleting dtor @0x5181d4, 32 B)
- *   +8  **__cxa_pure_virtual** (the PURE virtual — slot 2; the one
- *       abstract method the derived classes implement; no base impl)
- *   +12 realize(QPainter*)      @0x518030 (8 B — empty default)
- *   +16 placement()             @0x518038 (8 B)
- *   +20 breakLine()             @0x518040 (56 B)
- *   +24 clearBehind()           @0x518078 (8 B)
- *   +28 noErase()               @0x518080 (8 B)
- *   +32 expandsHorizontally()   @0x518088 (8 B)
- *   +36 ownLine()               @0x518090 (56 B — DELEGATES to
- *       vtable+32 = expandsHorizontally(), @0x5180a4 `lw t9,32(v0)`)
- *   +40 resize(QPainter*, int)  @0x5180c8 (8 B — `jr ra`, EMPTY)
- *   +44 isTable()               @0x5180d0 (8 B)
- * Most accessors are 8-B empties (the derived classes override them).
+ * the vptr = _ZTV+8 = 0x63cd80 — the D1 @0x518200-210 stores exactly
+ * that):
+ *   +0  D1  (~CTextCustomItem complete dtor @0x5181f4, 32 B — the vptr
+ *       reset ONLY; NO data destruction — the members are POD)
+ *   +4  D0  (deleting dtor @0x5181d4, 32 B — the vptr reset + the TAIL
+ *       operator delete(_ZdlPv @0x5181e4))
+ *   +8  **draw** — the PURE virtual (slot 2 = 0 in the base vtable —
+ *       the 8cp "__cxa_pure_virtual" reading was a placeholder; the
+ *       DERIVED classes implement it: mangled
+ *       _ZN10CTextTable4drawEP8QPainteriiiiiiiiR7QRegionRK11QColor
+ *       GroupRK12CTextOptions = draw(QPainter*, int x8, int, int, int,
+ *       int, int, int, int, QRegion&, QColorGroup const&, CTextOptions
+ *       const&) — 8 ints; CTextTable::draw @0x50e9c0 (2396 B),
+ *       CTextImage::draw @0x4f1ac0 (1216 B), CTextLineBreak::draw
+ *       @0x5180f4 (EMPTY — `jr ra; nop`), CTextHorizontalLine::draw
+ *       @0x4f125c)
+ *   +12 realize(QPainter*)      @0x518030 (8 B — **NOT empty**: the
+ *       DELAY SLOT `sw zero,16(a0)` stores 0 into m_w16 — the base
+ *       resets the width on (re-)realize; the 8cp "empty default"
+ *       reading MISSED the delay slot)
+ *   +16 placement()             @0x518038 (8 B — `jr ra; move v0,zero`
+ *       — the base returns 0; the DERIVED override: CTextTable reads
+ *       [this+96] @0x518118, CTextImage reads [this+44] @0x5180fc —
+ *       the placement value 2 = RIGHT (PROVEN: the sole caller
+ *       makeLineLayout @0x4fff10 passes (item->placement() == 2) as
+ *       the bool — the vtable+16 call + `xori v0,v0,2` + `sltiu a2,
+ *       v0,1` @0x4fff04-1c))
+ *   +20 breakLine()             @0x518040 (56 B — DELEGATES: the vtable
+ *       +36 slot call = ownLine() — `lw t9,36(v0); jalr t9` @0x518054-
+ *       5c; CTextLineBreak overrides → 1 @0x5180e0)
+ *   +24 clearBehind()           @0x518078 (8 B — return 0; CTextLine
+ *       Break overrides → **[this+24]** @0x5180e8 — a DERIVED-specific
+ *       int field at +24 (the "clear level"; the Clear enum values
+ *       feed adjustHorizontalMargins))
+ *   +28 noErase()               @0x518080 (8 B — return 0; CTextTable
+ *       overrides → 1 @0x518108)
+ *   +32 expandsHorizontally()   @0x518088 (8 B — return 0; CTextTable
+ *       → 1 @0x518110, CTextHorizontalLine → 1 @0x5180d8)
+ *   +36 ownLine()               @0x518090 (56 B — DELEGATES to the
+ *       vtable +32 slot = expandsHorizontally() @0x5180a4)
+ *   +40 resize(QPainter*, int)  @0x5180c8 (8 B — **NOT empty**: the
+ *       DELAY SLOT `sw a2,16(a0)` stores the int arg into m_w16 — the
+ *       8cp "EMPTY" reading MISSED the delay slot; CTextTable overrides
+ *       @0x4f15cc (608 B))
+ *   +44 isTable()               @0x5180d0 (8 B — return 0; CTextTable
+ *       overrides → 1 @0x518124)
+ *
+ * **THE GEOMETRY QUAD LIVES IN THE BASE (round 8cx — CORRECTS 8cq's
+ * "BASE is VPTR-ONLY / geometry lives ENTIRELY in the DERIVED")**: the
+ * base's OWN out-of-line methods write [this+16] (realize → 0, resize
+ * → the arg) — a vptr-only base could not legally emit those stores, so
+ * the base DECLARES the member. The full quad (x@+8, y@+12, w@+16,
+ * h@+20) is proven by the consumers: CTextFlow::drawFloatingItems
+ * @0x4f01bc passes [item+8]/[item+12] as the draw() x/y args (@0x4f0248-
+ * 4c) — x/y are DRAW COORDINATES; adjustLMargin @0x4f0448 computes
+ * [item+8]+[item+16]+extra (x+w = the right edge — the left-margin
+ * candidate); adjustRMargin @0x4f0364 computes m_width0-[item+8]-extra
+ * (the right-margin candidate); both gate on [item+12] <= arg1 <
+ * [item+12]+[item+20] (the y..y+h vertical span). D1/D0 destroy
+ * NOTHING — the quad is POD (the 8cq "no data destruction" observation
+ * stands; the "no data MEMBERS" conclusion was WRONG).
  *
  * **the derived family** (each stores its OWN vtable @+0 — CTextTable
- * ctor @0x4fcf7c `sw v0,0(a0)` = _ZTV10CTextTable):
+ * ctor @0x4fcf7c `sw v0,0(a0)` = _ZTV10CTextTable; ALL FOUR D1/D0s are
+ * the base pattern — vptr → _ZTV15CTextCustomItem+8 (the compiler
+ * merged the derived dtor into the base reset) + D0 tails operator
+ * delete — so NO derived class destroys data either; CTextLineBreak/
+ * CTextHorizontalLine verified @0x4f23a4-0x4f2440):
  *   - **CTextTable**    (_ZTV10CTextTable @0x63cc58, 56 B; ctor
- *     @0x4fcf38, 4848 B)
- *   - **CTextImage**    (_ZTV10CTextImage @0x63cd00, 56 B)
+ *     @0x4fcf38, 4848 B — parseTable @0x50f384 calls it; overrides:
+ *     draw/realize/placement([+96])/noErase(1)/expandsHorizontally(1)/
+ *     resize/isTable(1); + addCell @0x4f0130 (140 B — called by the
+ *     CTextTableCell ctor @0x515df4 + 0x516ca0), adjustCells(int,int)
+ *     @0x4f084c (428 B), verticalBreak
+ *     (int, CTextFlow*) @0x4f09f8 (404 B); placement@+96 → sizeof >=
+ *     100; the cells = a QList<CTextTableCell> (_ZTV5QListI14CText
+ *     TableCellE @0x63cd48) — the FULL layout is the next round's
+ *     decode (the 4848-B ctor))
+ *   - **CTextImage**    (_ZTV10CTextImage @0x63cd00, 56 B; overrides:
+ *     draw/realize @0x4f0f68 (360 B)/placement([+44]); D1 @0x5089ac
+ *     (3064 B!) / D0 @0x503970 (3340 B!) — the BIG dtors (an owned
+ *     resource — QImage? QString? — the layout decode pending)
+ *   - **CTextLineBreak** (_ZTV14CTextLineBreak... _ZTV @0x63cc90, 56 B;
+ *     overrides: draw (EMPTY)/breakLine(1)/clearBehind([+24]); D1
+ *     @0x4f23a4 / D0 @0x4f2444 — the base pattern; the +24 int field
+ *     (the "clear level"))
+ *   - **CTextHorizontalLine** (_ZTV @0x63ccc8, 56 B; overrides: draw
+ *     @0x4f125c/realize @0x4f19cc/expandsHorizontally(1); D1 @0x4f2404
+ *     / D0 @0x4f23e4 — the base pattern)
  *   - CTextTableCell is SEPARATE (_ZTV14CTextTableCell @0x63cc08, 76 B
- *     = 19 words — its own QList<CTextTableCell> @0x63cd48).
+ *     = 2 header words + 11 slots + 6 pad: D1/D0 + the QLayoutItem-
+ *     shaped accessors sizeHint @0x4f11d4/minimumSize @0x4f1148/
+ *     maximumSize @0x4f1248/expanding @0x4effa4/setGeometry(QRect
+ *     const&) @0x500a0c/geometry() @0x4effb4/isEmpty @0x4effac/
+ *     hasHeightForWidth @0x4effdc/heightForWidth(int) @0x500954; the
+ *     ctor @0x51548c (3756 B — 10 params: (CTextTable*, int, int,
+ *     QMap<QString,QString> const&, QStyleSheetItem const&,
+ *     CTextCharFormat const&, CTextCharFormat const&,
+ *     QMimeSourceFactory const&, QStyleSheet const*&, int&) — parseTable
+ *     @0x50ff48 calls it))
  *
- * **the DATA fields (PENDING)**: CTextFlow::adjustLMargin @0x4f0448
- * reads [item+8], [item+12], [item+16], [item+20] (a geometry quad —
- * +12 = x?, +20 = width?, +8/+16 = margins? — it walks m_items16,
- * testing `arg1 < [item+12]` and `arg1 < [item+12]+[item+20]` (the item
- * spans arg1 horizontally), then accumulates `[item+8]+[item+16]+arg3`
- * — the required left margin). But the vptr@+0 means +8..+20 are the
- * DERIVED items' geometry (the base's own fields beyond +4 are not
- * decoded). The full CTextCustomItem model (the geometry fields + the
- * CTextTable/CTextImage layouts) is the prerequisite for
- * adjustLMargin/adjustRMargin/registerFloatingItem — PENDING.
+ * **QList<CTextCustomItem>::deleteItem @0x51812c (56 B)**: if
+ * ([list+4] the del_item flag != 0) and (item != 0) → TAIL the virtual
+ * **D0** (item->vtable[1] @0x518144-54); else return — EXACTLY the
+ * Qt 2.3 template `QList<type>::deleteItem { if (del_item) delete
+ * (type*)d; }` (qlist.h:104-107) with the virtual D0 = the deleting
+ * dtor. The skeleton's QList<CTextCustomItem> members model this
+ * (QGList is NODE-based — QLNode {data,prev,next} (qglist.h:46-58) —
+ * so the polymorphic base is list-safe).
  *
- * **the BASE is VPTR-ONLY (round 8cq)** — the D1 @0x5181f4 (32 B) and
- * D0 @0x5181d4 (32 B) JUST reset the vptr (`[this+0] =
- * _ZTV15CTextCustomItem+8` @0x518200-210/0x5181e0-1f0 — D0 = the vptr
- * reset + the TAIL operator delete) and RETURN — NO data destruction.
- * So the CTextCustomItem BASE has NO data members (only the vptr); the
- * geometry (+8..+20) lives ENTIRELY in the DERIVED classes
- * (CTextTable/CTextImage). **QList<CTextCustomItem>::deleteItem
- * @0x51812c (56 B)**: if ([list+4] the autoDelete/deep flag != 0) and
- * (item != 0) → TAIL the virtual **D0** (item->vtable[1] @0x518144-54
- * — the deleting destructor); else return. So the list owns the items
- * (deleting them via the virtual D0 when autoDelete) — the skeleton's
- * QList<CTextCustomItem> members model this. */
+ * The derived-class DECLARATIONS (the layouts) are the NEXT round —
+ * nothing in the skeleton instantiates them yet (parseTable is a
+ * stub); the base + the CTextFlow floating-item family (implemented
+ * below) are self-contained. */
 class CTextCustomItem
 {
+public:
+    /* The nested "clear level" enum — the mangled adjustHorizontal
+     * Margins(CTextCustomItem::Clear) proves the type; the VENDOR's
+     * enumerator NAMES are unknowable from the binary (the mangled
+     * name carries only the type). The VALUES are proven by
+     * CRichTextFormatter::adjustHorizontalMargins @0x4f0520's tests:
+     * clear == 1 or 3 → the L-margin FIXPOINT pre-check (@0x4f05cc-
+     * d4); clear == 2 or 3 → the R-margin fixpoint (@0x4f064c-58:
+     * (clear-2) < 2 unsigned). CTextLineBreak::clearBehind returns its
+     * +24 field (a Clear value). */
+    enum Clear { Clear0 = 0, Clear1 = 1, Clear2 = 2, Clear3 = 3 };
+
+    virtual ~CTextCustomItem();
+        /* vendor D1 @0x5181f4 (32 B): the vptr reset ONLY — no data
+         * destruction (the quad is POD). The empty body == D1; D0 =
+         * the implicit { vptr reset; operator delete } == the vendor's
+         * @0x5181d4. */
+
+    virtual void draw(QPainter*, int, int, int, int, int, int, int, int,
+                      QRegion&, QColorGroup const&, CTextOptions const&) = 0;
+        /* vendor vtable slot 2 = 0 (PURE) — the mangled derived
+         * impls prove the signature: draw(QPainter*, 8 ints, QRegion&,
+         * QColorGroup const&, CTextOptions const&). The 8 ints =
+         * (item x, item y, the 6 forwarded args) — drawFloatingItems
+         * @0x4f0240-0x4f0280. */
+
+    virtual void realize(QPainter*);
+        /* vendor @0x518030 (8 B): m_w16 = 0 (the delay-slot store
+         * `sw zero,16(a0)`). */
+
+    virtual int placement() const;
+        /* vendor @0x518038 (8 B): return 0. Derived: CTextTable
+         * [this+96], CTextImage [this+44]; 2 = RIGHT (the makeLine
+         * Layout caller test). */
+
+    virtual int breakLine() const;
+        /* vendor @0x518040 (56 B): return ownLine() (the vtable +36
+         * slot call). CTextLineBreak overrides → 1. */
+
+    virtual int clearBehind() const;
+        /* vendor @0x518078 (8 B): return 0. CTextLineBreak overrides
+         * → its +24 field. */
+
+    virtual int noErase() const;
+        /* vendor @0x518080 (8 B): return 0. CTextTable → 1. */
+
+    virtual int expandsHorizontally() const;
+        /* vendor @0x518088 (8 B): return 0. CTextTable/CTextHorizontal
+         * Line → 1. */
+
+    virtual int ownLine() const;
+        /* vendor @0x518090 (56 B): return expandsHorizontally() (the
+         * vtable +32 slot call). */
+
+    virtual void resize(QPainter*, int);
+        /* vendor @0x5180c8 (8 B): m_w16 = the arg (the delay-slot
+         * store `sw a2,16(a0)`). CTextTable overrides @0x4f15cc. */
+
+    virtual int isTable() const;
+        /* vendor @0x5180d0 (8 B): return 0. CTextTable → 1. */
+
+    int m_flag4;  /* +4  — CTextTable's ctor writes **1** here FIRST
+                  * (@0x4fcf74-78 `li v0,1; sw v0,4(a0)` — before the
+                  * vptr store @0x4fcf8c). The MEANING IS PENDING: no
+                  * read/write of [item+4] appears in any decoded
+                  * function (registerFloatingItem/drawFloatingItems/
+                  * adjustLM-RMargin/realize/resize/addCell all skip
+                  * it); the other derived ctors are inlined in the
+                  * parse family (not yet decoded). NOT QLayoutItem's
+                  * `align` (qabstractlayout.h:93) — CTextCustomItem
+                  * is NOT a QLayoutItem (different vtable; the CELL
+                  * class is the QLayoutItem — next round). It exists
+                  * to place the geometry quad at +8..+20 (the
+                  * base's realize/resize prove +16 is a base member;
+                  * the quad's +8 start proves a 4-B field at +4). */
+    int m_x8;    /* +8  — x (drawFloatingItems → draw's x arg;
+                  * adjustLMargin's x+w; adjustRMargin's width-x;
+                  * CTextTable's ctor zeroes it @0x4fcf90) */
+    int m_y12;   /* +12 — y (drawFloatingItems → draw's y arg; the
+                  * margin gate's span start; the ctor zeroes it
+                  * @0x4fcf94) */
+    int m_w16;   /* +16 — w (realize → 0; resize → arg; adjustLMargin
+                  * reads x+w; CTextTable's ctor sets **-1** @0x4fcf80
+                  * `li v1,-1; sw v1,16(a0)` — the "unset/auto"
+                  * sentinel) */
+    int m_h20;   /* +20 — h (the margin gate's span: y..y+h; the ctor
+                  * zeroes it @0x4fcf98) */
 };
 
-/* The text flow — the layout container (full class = cluster round:
- * the remaining methods — adjustFlow/adjustLM-RMargin/
- * drawFloatingItems/registerFloatingItem). The +16/+48 members are
+/* ---- the round-8cx layout verification: the +4 flag + the geometry
+ * quad (x@+8/y@+12/w@+16/h@+20 — the base's realize/resize write +16;
+ * drawFloatingItems reads +8/+12; the margin functions read all four;
+ * CTextTable's ctor @0x4fcf78-98 initializes +4=1/+8=0/+12=0/+16=-1/
+ * +20=0). C++98 negative-array checks (gcc 4.1.2 — no static_assert).
+ * ---- */
+typedef char crCTCIOff4Chk[(offsetof(CTextCustomItem, m_flag4) == 4) ? 1 : -1];
+typedef char crCTCIOff8Chk[(offsetof(CTextCustomItem, m_x8) == 8) ? 1 : -1];
+typedef char crCTCIOff12Chk[(offsetof(CTextCustomItem, m_y12) == 12) ? 1 : -1];
+typedef char crCTCIOff16Chk[(offsetof(CTextCustomItem, m_w16) == 16) ? 1 : -1];
+typedef char crCTCIOff20Chk[(offsetof(CTextCustomItem, m_h20) == 20) ? 1 : -1];
+
+/* The text flow — the layout container (the floating-item family
+ * adjustLMargin/adjustRMargin/registerFloatingItem/drawFloatingItems
+ * IMPLEMENTED round 8cx; the remaining method = adjustFlow @0x4efef8
+ * (172 B — SKIPPED: the real body has a `break 0x7` div-zero trap,
+ * round 8-series decision). The +16/+48 members are
  * the **QList<CTextCustomItem>** lists (PROVEN round 8bm: the ctor
  * runs QGList::QGList() (libqte 0x136440 — the runtime GOT probe) +
  * the vptr stores (_ZTV5QListI15CTextCustomItemE+8); initialize()
@@ -675,7 +845,56 @@ public:
          * jump) — "re-init = width + clear both custom-item lists"
          * (the 8ba "constructing sub-objects" reading was WRONG —
          * the slots resolve to QGList::clear(), 8bm). */
-    int  m_width0;   /* +0  — the width (initialize's arg) */
+    int adjustLMargin(int y, int margin, int extra);
+        /* vendor @0x4f0448 (216 B, _ZN9CTextFlow13adjustLMarginEiii) —
+         * IMPLEMENTED (round 8cx; the bodies in crichtext.cpp). The
+         * LEFT-margin fixpoint input: walks **m_items16** (the
+         * left-placed floating items — registerFloatingItem routes
+         * placement==0 here), gating each on the VERTICAL span
+         * (m_y12 <= y < m_y12+m_h20), and accumulates
+         * margin = max(margin, m_x8 + m_w16 + extra) — the widest
+         * (item right edge + extra gap) wins. The vendor walks via the
+         * UNTYPED QGList::first()/next() stubs (-20568/-25348(gp));
+         * the skeleton uses the typed QList<T> wrappers (qlist.h:88-91
+         * — identical casts). The caller adjustHorizontalMargins
+         * @0x4f0520 passes (y = [f+84]+s1, margin = [f+68], extra =
+         * (int)((double)[f+96]*4.0)). */
+    int adjustRMargin(int y, int margin, int extra);
+        /* vendor @0x4f0364 (228 B, _ZN9CTextFlow13adjustRMarginEiii) —
+         * IMPLEMENTED (round 8cx). The MIRROR: walks **m_items48**
+         * (the right-placed items), the same y-span gate, accumulating
+         * margin = max(margin, m_width0 - m_x8 - extra) — for a
+         * right-placed item only its LEFT edge matters (the item runs
+         * to the page edge); extra SUBTRACTS (vs adjustLMargin's
+         * add). */
+    void registerFloatingItem(CTextCustomItem* item, bool right);
+        /* vendor @0x4f0b8c (168 B, _ZN9CTextFlow20registerFloatingItem
+         * EP15CTextCustomItemb) — IMPLEMENTED (round 8cx). The
+         * registration: `and a2,a2,0xff` (the bool ABI hygiene) → if
+         * (right) dedupe+append to **m_items48**, else **m_items16**
+         * (QGList::contains -22896(gp) then append -25588(gp); the
+         * contains-false path TAILS append @0x4f0c2c). The SOLE caller
+         * makeLineLayout @0x4fff10 passes **(item->placement() == 2)**
+         * (the vtable+16 placement call @0x4ffef8 + `xori v0,v0,2`
+         * @0x4fff04 + `sltiu a2,v0,1` @0x4fff1c) — placement 2 =
+         * RIGHT. */
+    void drawFloatingItems(QPainter* p, int i2, int i3, int i4, int i5,
+                           int i6, int i7, QRegion& r, QColorGroup const& cg,
+                           CTextOptions const& opts);
+        /* vendor @0x4f01bc (424 B, _ZN9CTextFlow17drawFloatingItems
+         * EP8QPainteriiiiiiR7QRegionRK11QColorGroupRK12CTextOptions) —
+         * IMPLEMENTED (round 8cx). TWO passes (m_items16 @0x4f01f8
+         * first, then m_items48 @0x4f02b0 — s0 = this+48), each: for
+         * every item, the vtable +8 slot = **draw** (@0x4f0274
+         * `lw t9,8(v0)`), called as draw(p, item->m_x8, item->m_y12,
+         * i2, i3, i4, i5, i6, r, cg, opts) — the item's OWN x/y become
+         * draw's first two ints (@0x4f0248-4c), the six forwarded args
+         * follow (the outgoing stack 16..36(sp) = v1/s8/s7/s6/s5/s4
+         * @0x4f0250-68; the refs at 40/44/48 = s3/s2/s1). The callers:
+         * CRichText::draw @0x50e4bc + CTextEdit::drawContentsOffset
+         * @0x4ecafc. */
+    int  m_width0;   /* +0  — the width (initialize's arg; adjustRMargin
+                      * reads it — the page width) */
     int  m_x4;       /* +4  — 0 after initialize */
     int  m_x8;       /* +8  — 0 after initialize */
     int  m_x12;      /* +12 — the ctor zeroes it; initialize leaves it */

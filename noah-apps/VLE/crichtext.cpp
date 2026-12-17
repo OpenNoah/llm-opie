@@ -1075,6 +1075,208 @@ void CTextFlow::initialize(int width)
     m_items48.clear();
 }
 
+/* ---- round 8cx: CTextCustomItem — the REAL abstract base (the 8cp/
+ * 8cq investigation rounds' "vptr-only" reading CORRECTED: the base's
+ * OWN realize/resize write [this+16], so the base DECLARES the
+ * geometry quad x@+8/y@+12/w@+16/h@+20 — POD, no dtor teardown) +
+ * the CTextFlow floating-item family (adjustLMargin/adjustRMargin/
+ * registerFloatingItem/drawFloatingItems). The vtable slot order
+ * (D1/D0/draw-pure/realize/placement/breakLine/clearBehind/noErase/
+ * expandsHorizontally/ownLine/resize/isTable) == the declaration
+ * order → the compiler's vtable matches _ZTV15CTextCustomItem
+ * @0x63cd78 slot-for-slot. ---- */
+
+CTextCustomItem::~CTextCustomItem()
+{
+    /* vendor D1 @0x5181f4 (32 B): the vptr reset ONLY (`lw v0,-27048
+     * (gp)` = _ZTV15CTextCustomItem; `addiu v0,v0,8`; `sw v0,0(a0)`;
+     * `jr ra`) — NO data destruction (the quad is POD). The implicit
+     * dtor == D1; the implicit D0 == the vendor's @0x5181d4 (the same
+     * vptr reset + the TAIL operator delete via the -32160(gp) stub). */
+}
+
+void CTextCustomItem::realize(QPainter*)
+{
+    /* vendor @0x518030 (8 B): `jr ra` + the DELAY SLOT `sw zero,16
+     * (a0)` — m_w16 = 0 (the (re-)realize resets the width; the 8cp
+     * "empty default" reading MISSED the delay slot). */
+    m_w16 = 0;
+}
+
+int CTextCustomItem::placement() const
+{
+    /* vendor @0x518038 (8 B): `jr ra; move v0,zero` — return 0. The
+     * DERIVED overrides: CTextTable [this+96] @0x518118, CTextImage
+     * [this+44] @0x5180fc; placement 2 = RIGHT (the makeLineLayout
+     * caller @0x4fff04-1c tests == 2 for the registerFloatingItem
+     * bool). */
+    return 0;
+}
+
+int CTextCustomItem::breakLine() const
+{
+    /* vendor @0x518040 (56 B): the vtable +36 slot call = ownLine()
+     * (`lw v0,0(a0); lw t9,36(v0); jalr t9` @0x51804c-5c) — a VIRTUAL
+     * delegate. CTextLineBreak overrides → 1 @0x5180e0. */
+    return ownLine();
+}
+
+int CTextCustomItem::clearBehind() const
+{
+    /* vendor @0x518078 (8 B): `jr ra; move v0,zero` — return 0.
+     * CTextLineBreak overrides → its +24 field @0x5180e8 (`lw v0,
+     * 24(a0)`) — a Clear value. */
+    return 0;
+}
+
+int CTextCustomItem::noErase() const
+{
+    /* vendor @0x518080 (8 B): return 0. CTextTable overrides → 1
+     * @0x518108. */
+    return 0;
+}
+
+int CTextCustomItem::expandsHorizontally() const
+{
+    /* vendor @0x518088 (8 B): return 0. CTextTable → 1 @0x518110;
+     * CTextHorizontalLine → 1 @0x5180d8. */
+    return 0;
+}
+
+int CTextCustomItem::ownLine() const
+{
+    /* vendor @0x518090 (56 B): the vtable +32 slot call =
+     * expandsHorizontally() (`lw t9,32(v0); jalr t9` @0x51809c-ac) —
+     * a VIRTUAL delegate (the 8cq "ownLine→expandsHorizontally"
+     * reading CONFIRMED with the slot arithmetic: +36/4 = 9 = ownLine
+     * from the vptr, +32/4 = 8 = expandsHorizontally). */
+    return expandsHorizontally();
+}
+
+void CTextCustomItem::resize(QPainter*, int w)
+{
+    /* vendor @0x5180c8 (8 B): `jr ra` + the DELAY SLOT `sw a2,16(a0)`
+     * — m_w16 = w (the 8cp "EMPTY" reading MISSED the delay slot).
+     * CTextTable overrides @0x4f15cc (608 B). */
+    m_w16 = w;
+}
+
+int CTextCustomItem::isTable() const
+{
+    /* vendor @0x5180d0 (8 B): `jr ra; move v0,zero` — return 0.
+     * CTextTable overrides → 1 @0x518124. */
+    return 0;
+}
+
+int CTextFlow::adjustLMargin(int y, int margin, int extra)
+{
+    /* vendor @0x4f0448 (216 B, _ZN9CTextFlow13adjustLMarginEiii) —
+     * round 8cx, IMPLEMENTED. The left-margin walk over **m_items16**
+     * (s1 = a0+16 @0x4f0474; the QGList::first() -20568(gp) @0x4f0470
+     * + next() -25348(gp) @0x4f04a0 — the UNTYPED stubs; the typed
+     * QList<T> wrappers are identical casts, qlist.h:88-91):
+     *   gate (@0x4f049c-0c4): v1 = [item+12]; if (y < v1) skip;
+     *     v0 = v1 + [item+20]; if (!(y < v0)) skip — the item's
+     *     VERTICAL span [m_y12, m_y12+m_h20) must contain y;
+     *   accumulate (@0x4f04c8-0e8): v1 = [item+8] + [item+16] + extra
+     *     (x + w + extra — the item's RIGHT edge + the gap); if
+     *     (margin < v1) margin = v1 — the widest wins;
+     *   return margin (@0x4f0500 — s0).
+     * The caller adjustHorizontalMargins @0x4f0574/0x4f0714 passes
+     * (flow=[f+4], y=[f+84]+s1, margin=[f+68], extra=(int)((double)
+     * [f+96]*4.0) — the rodata double 4.0 @0x5CFF70). */
+    for (CTextCustomItem* item = m_items16.first(); item != 0;
+         item = m_items16.next()) {
+        if (y < item->m_y12)
+            continue;
+        if (y >= item->m_y12 + item->m_h20)
+            continue;
+        int v = item->m_x8 + item->m_w16 + extra;
+        if (margin < v)
+            margin = v;
+    }
+    return margin;
+}
+
+int CTextFlow::adjustRMargin(int y, int margin, int extra)
+{
+    /* vendor @0x4f0364 (228 B, _ZN9CTextFlow13adjustRMarginEiii) —
+     * round 8cx, IMPLEMENTED. The MIRROR over **m_items48** (s1 =
+     * a0+48 @0x4f0394; first() @0x4f0390 / next() @0x4f03c4):
+     *   gate (@0x4f03c0-3e4): the SAME y-span test on [item+12]/
+     *     [item+20];
+     *   accumulate (@0x4f03ec-40c): v1 = [this+0] - [item+8] - extra
+     *     (m_width0 - x - extra — a right-placed item runs to the
+     *     page edge, so only its LEFT edge + the gap matter); if
+     *     (margin < v1) margin = v1.
+     * The callers adjustHorizontalMargins @0x4f0604/0x4f07f0 +
+     * gotoNextLine @0x4f2630/0x4f2720. */
+    for (CTextCustomItem* item = m_items48.first(); item != 0;
+         item = m_items48.next()) {
+        if (y < item->m_y12)
+            continue;
+        if (y >= item->m_y12 + item->m_h20)
+            continue;
+        int v = m_width0 - item->m_x8 - extra;
+        if (margin < v)
+            margin = v;
+    }
+    return margin;
+}
+
+void CTextFlow::registerFloatingItem(CTextCustomItem* item, bool right)
+{
+    /* vendor @0x4f0b8c (168 B, _ZN9CTextFlow20registerFloatingItem
+     * EP15CTextCustomItemb) — round 8cx, IMPLEMENTED. The
+     * registration with the placement route + the dedupe:
+     *   `and a2,a2,0xff` @0x4f0bb4 (the bool ABI hygiene);
+     *   right (!= 0): contains(m_items48, item) (@0x4f0bcc — the
+     *     -22896(gp) stub) → if found, return (@0x4f0be0 beqz→
+     *     @0x4f0c1c is the NOT-found TAIL append); else TAIL
+     *     append(m_items48, item) (@0x4f0c2c `jr t9`);
+     *   left (== 0, @0x4f0c00): the same on **m_items16** (contains
+     *     then the TAIL append @0x4f0c1c-30).
+     * The SOLE caller makeLineLayout @0x4fff10 passes
+     * (item->placement() == 2) — the vtable +16 placement call
+     * @0x4ffef8 + `xori v0,v0,2` @0x4fff04 + `sltiu a2,v0,1`
+     * @0x4fff1c — placement 2 = RIGHT → m_items48. */
+    QList<CTextCustomItem>& list = right ? m_items48 : m_items16;
+    if (!list.contains(item))
+        list.append(item);
+}
+
+void CTextFlow::drawFloatingItems(QPainter* p, int i2, int i3, int i4,
+                                  int i5, int i6, int i7, QRegion& r,
+                                  QColorGroup const& cg,
+                                  CTextOptions const& opts)
+{
+    /* vendor @0x4f01bc (424 B, _ZN9CTextFlow17drawFloatingItems
+     * EP8QPainteriiiiiiR7QRegionRK11QColorGroupRK12CTextOptions) —
+     * round 8cx, IMPLEMENTED. TWO passes — m_items16 (s0 = a0+16
+     * @0x4f01fc; first() @0x4f01f8) THEN m_items48 (s0 = this+48
+     * @0x4f02b0; first() @0x4f02ac) — the SAME body (@0x4f0240-02a4
+     * and @0x4f02cc-0330, duplicated by the compiler):
+     *   per item: the vtable +8 slot = **draw** (@0x4f0274 `lw t9,
+     *     8(v0)` where v0 = [item+0] — slot 2 from the vptr: D1/+0,
+     *     D0/+4, draw/+8 ✓); called as draw(p, [item+8], [item+12],
+     *     i2, i3, i4, i5, i6, i7, r, cg, opts) — the item's OWN x/y
+     *     (@0x4f0248-4c `lw a2,8(a0); lw a3,12(a0)`) become draw's
+     *     first two ints; the six forwarded ints via the outgoing
+     *     stack 16..36(sp) = v1/s8/s7/s6/s5/s4 (@0x4f0250-68); the
+     *     three refs via 40/44/48(sp) = s3/s2/s1 (@0x4f026c-70).
+     *   the next() stub (-25348(gp)) loops while non-null
+     *     (@0x4f02a0/0x4f032c).
+     * The callers: CRichText::draw @0x50e4bc + CTextEdit::
+     * drawContentsOffset @0x4ecafc. */
+    CTextCustomItem* item;
+    for (item = m_items16.first(); item != 0; item = m_items16.next())
+        item->draw(p, item->m_x8, item->m_y12, i2, i3, i4, i5, i6, i7,
+                   r, cg, opts);
+    for (item = m_items48.first(); item != 0; item = m_items48.next())
+        item->draw(p, item->m_x8, item->m_y12, i2, i3, i4, i5, i6, i7,
+                   r, cg, opts);
+}
+
 /* ---- round 8cc: CTextFormatCollection::unregisterFormat (declared) +
  * CTextRichString::clear IMPLEMENTED. The shared_null alias is declared
  * in crichtext.h (extern + __asm__ label — libqte exports the storage;
