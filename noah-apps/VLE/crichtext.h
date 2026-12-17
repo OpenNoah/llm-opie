@@ -100,6 +100,11 @@
                           * QPainter is NOT polymorphic → pdev @+4 =
                           * the vendor's [p+4] device read = the
                           * public device()) */
+#include <qtextstream.h>    /* round 8ds — QTextStream (createKey's
+                          * in-place key serializer @0x4f938c — the
+                          * ctor QTextStream(QString*, int mode) +
+                          * the operator<< set: int / uint / unsigned
+                          * long / char const* / QString const&) */
 
 class QMimeSourceFactory;
 class QStyleSheet;
@@ -260,9 +265,16 @@ public:
      * **The +32/+36 QStrings + the +44 word are PART OF THE KEY** —
      * they are format-identity fields (which reframes the
      * unregisterFormat [[format+32]+12] gate, 8cf: +32 is a key
-     * component, not an incidental member). createKey stays a STUB
-     * (round 8cs: the fields now EXIST, but createKey's key-building
-     * is still pending — the ctor leaves the key shared_null). */
+     * component, not an incidental member). createKey IMPLEMENTED
+     * (round 8ds — the key-building now live; the ctor still leaves
+     * the key shared_null until createKey/registerFormat runs). */
+    void createKey();
+        /* vendor @0x4f938c (892 B, _ZN15CTextCharFormat9createKeyEv)
+         * — round 8ds, IMPLEMENTED (the full decode in crichtext.cpp
+         * — the 8cg investigation comment above IS the decode; the
+         * sequence: QTextStream(&m_key20, 2) + the 13 operator<< calls
+         * + the QColor::pixel() ≡ the dirty→alloc sequence + the
+         * family() temp release + the ~QTextStream). */
 
     /* ---- the REAL 52-B field layout (round 8cs — the 8cr map made
      * concrete). The virtual dtor puts the vptr @+0; the declaration

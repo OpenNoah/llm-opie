@@ -100,9 +100,15 @@ CTextCharFormat::CTextCharFormat(const QFont& font, const QColor& color)
                                         * (uninitialized on a fresh object — a
                                         * vendor quirk) ORs 1; the skeleton sets 1. */
 {
-    /* The vendor additionally calls createKey() @0x4fa050 (builds the
-     * key@+20) — createKey stays a STUB (the key remains shared_null).
-     * Round 8cs. */
+    /* The vendor calls createKey() @0x4fa050 as the ctor's LAST call
+     * (after ALL the fields — the flags48 |= 1 @0x4fa040-044 + the
+     * item44 = 0 @0x4fa048 — then `move a0,s1` + the createKey jalr
+     * @0x4fa050-058; the delay addiu s0,s1,36 = the epilogue's business)
+     * — WIRED (round 8ds — the key now builds from the final field
+     * values; the gate-unobservable: the key feeds the registerFormat
+     * interning, which the gate never reaches with differing formats —
+     * the 8cs "the key remains shared_null" note OBSOLETE). */
+    createKey();
 }
 
 CTextCharFormat::~CTextCharFormat()
@@ -112,6 +118,87 @@ CTextCharFormat::~CTextCharFormat()
      * does more (the refcount checks) — the stub-level approximation.
      * The dtor is VIRTUAL (round 8cs) → the compiler emits D1+D0 = the
      * {D1 @0x4f99d0, D0 @0x4f9708} vtable. */
+}
+
+void CTextCharFormat::createKey()
+{
+    /* vendor @0x4f938c (892 B, _ZN15CTextCharFormat9createKeyEv)
+     * — round 8ds, IMPLEMENTED (the full decode — the 8cg investigation
+     * comment in the header IS the decode; this attaches the
+     * implementation). The key build: the IN-PLACE QTextStream over
+     * **m_key20** (+20) — the ctor @0x4f93c4 (a1 = &m_key20, a2 =
+     * **2** — the write-mode literal; the stream object @sp+28 with
+     * the _ZTV12QTextOStream+8 vptr stored manually @0x4f93e4-0x4f93ec
+     * + re-stored before the D2 @0x4f961c-624 — the skeleton's
+     * QTextStream ctor/dtor handle the vptr automatically — the
+     * same library, equivalent) — serializing:
+     *
+     *   << m_font8.pointSize()    (<<int @0x4f93f0-414)
+     *   << "_"                    (<<char const* @0x4f9424-430 — the
+     *                              str@5d079c literal)
+     *   << m_font8.weight()       (@0x4f943c-460)
+     *   << "_"                    (@0x4f946c-478)
+     *   << m_font8.underline()    (@0x4f9484-4a8 — bool→int promotion
+     *                              = the vendor's <<int)
+     *   << m_font8.italic()       (@0x4f94b4-4d8 — NO '_' between!)
+     *   << m_str32                (<<QString const& @0x4f94e4-4f0 —
+     *                              a1 = this+32)
+     *   << "_"                    (@0x4f94fc-508)
+     *   << m_str36                (@0x4f9514-520 — a1 = this+36)
+     *   << "_"                    (@0x4f952c-538)
+     *   << the color pixel        (@0x4f953c-568: the rgbVal check
+     *                              ([this+16] — QColor's SECOND word
+     *                              — qcolor.h:146-147 {pix@0, rgbVal@4})
+     *                              < 0 = the DIRTY bit → QColor::alloc()
+     *                              @0x4f9664 (PUBLIC — qcolor.h:117 —
+     *                              a0 = &m_color12 still live; the
+     *                              RETURN = the new pixel → a1 via the
+     *                              0x4f9568 delay move) ELSE << pix
+     *                              ([this+12] — the 0x4f9554 reload).
+     *                              **The sequence ≡ QColor::pixel()**
+     *                              (qcolor.h:176 `(rgbVal &
+     *                              RGB_DIRTY) == 0 ? pix : alloc()` —
+     *                              the rgbVal < 0 check ≡ the dirty-bit
+     *                              check (RGB_DIRTY = 0x80000000 = the
+     *                              sign bit) → the skeleton uses the
+     *                              public pixel())
+     *   << m_font8.family()       (<<QString const& @0x4f9578-5a0 —
+     *                              family() returns QString VIA SRET
+     *                              (the local @sp+24), released inline
+     *                              @0x4f95d0-618 (the inlined ~QString:
+     *                              the refcount check + deleteSelf +
+     *                              the shared_null compare @0x4f965c) —
+     *                              the skeleton's temp dtor = equivalent)
+     *   << "_"                    (@0x4f95ac-5b8)
+     *   << (unsigned long)m_item44 (<<unsigned long @0x4f95c0-5cc —
+     *                              the ITEM POINTER as the key's final
+     *                              component — the 8cs "family"
+     *                              component; **the makeTextFormat
+     *                              @0x4fb91c createKey-on-item linkage**
+     *                              — when the item attaches, the key
+     *                              MUST include it).
+     *
+     * Then ~QTextStream (D2 @0x4f9620 — automatic). The EH leg
+     * @0x4f9680-0x4f969c (the D2 + operator delete) — NOT reproduced.
+     * The RETURN: UNUSED by both callers (registerFormat @0x4fa050 +
+     * makeTextFormat @0x4fb924 — the epilogue sets no v0) — declared
+     * void; the key LANDS IN m_key20 via the stream (the ctor's
+     * write-mode target). */
+    QTextStream stream(&m_key20, 2);
+    stream << m_font8.pointSize();
+    stream << "_";
+    stream << m_font8.weight();
+    stream << "_";
+    stream << m_font8.underline();
+    stream << m_font8.italic();
+    stream << m_str32;
+    stream << "_";
+    stream << m_str36;
+    stream << "_";
+    stream << m_color12.pixel();
+    stream << m_font8.family();
+    stream << "_";
+    stream << (unsigned long)m_item44;
 }
 
 CTextCharFormat::CTextCharFormat(const CTextCharFormat& other)
