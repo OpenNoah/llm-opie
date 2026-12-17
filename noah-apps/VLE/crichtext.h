@@ -2265,8 +2265,15 @@ public:
          * — the mangled name carries none; the callers unread). */
 
     int verticalBreak(int, CTextFlow*);
-        /* vendor @0x4f09f8 (404 B) — STUB (the return type UNVERIFIED
-         * — int assumed). */
+        /* vendor @0x4f09f8 (404 B) — IMPLEMENTED (round 8dm; the full
+         * decode in crichtext.cpp — the table's line-break against a
+         * flow: the grid gate (flow->m_x12 <= 0 → return); the cell
+         * loop (geometry().top(); cell->m_rich28->flow() — CRichText
+         * IS-A CTextParagraph; sum = y + m_x84 + top; adjustFlow(sum,
+         * m_w16, cellspacing*2 + flow->m_x8, true); adjustCells(top,
+         * the delta)). The callers: makeLineLayout's table branch
+         * @0x500208 + the floating-item walk @0x4fff78 (the return
+         * UNUSED — the vendor's is garbage). */
 
     QGridLayout* m_grid24;      /* +24 — the owned layout (new(84)) */
     QList<CTextTableCell> m_cells28; /* +28 — the owned cells (32 B) */

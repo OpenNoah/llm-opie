@@ -2348,11 +2348,71 @@ void CTextTable::adjustCells(int, int)
      * UNVERIFIED (the mangled name carries none; the callers unread). */
 }
 
-int CTextTable::verticalBreak(int, CTextFlow*)
+int CTextTable::verticalBreak(int y, CTextFlow* flow)
 {
-    /* vendor @0x4f09f8 (404 B) — STUB (round 8cy; the decode pending —
-     * the table's line-break handling against a flow). The return type
-     * UNVERIFIED (int assumed). */
+    /* vendor @0x4f09f8 (404 B, _ZN10CTextTable13verticalBreakEiP9CTextFlow)
+     * — round 8dm, IMPLEMENTED (the full decode). The table's
+     * line-break handling against a flow — the callers: makeLineLayout's
+     * table branch (@0x500208: item→>verticalBreak(m_yQuery84, m_flow4))
+     * + the floating-item walk (@0x4fff78: item→>verticalBreak(item→>
+     * m_y12, m_flow4)) — the return UNUSED at both.
+     *
+     * ENTRY (@0x4f0a2c): v0 = flow→>m_x12 (the adjustFlow GRID —
+     * CTextFlow+12); **blez → RETURN** (@0x4f0a38 — no grid, no
+     * break). The vendor's return value = GARBAGE (the blez path
+     * returns the grid value; the normal path the QGListIterator-D2
+     * result — the callers ignore it; the skeleton returns 0 — the
+     * int type UNVERIFIED but the callers discard).
+     *
+     * THE CELL LOOP: the vendor's QGListIterator over m_cells28
+     * (@0x4f0a40 — a1 = &m_cells28; NOTE: QGListIterator's ctor is
+     * PROTECTED in qglist.h:216 — the vendor's build evidently had it
+     * accessible; the skeleton uses the QList first()/next() pattern
+     * (drawFloatingItems' — the identical processing order: the
+     * vendor captures node→>data BEFORE the advance, the skeleton's
+     * first()/next() AFTER — equivalent as long as the body doesn't
+     * restructure the list; adjustCells = the width redistribution).
+     * s5 = 1 (the loop-constant — hoisted to the 0x4f0a5c delay slot;
+     * the adjustFlow 5th arg). Per cell:
+     * - **rect = cell→>geometry()** (@0x4f0a80-0x4f0a94 — the vtable
+     *   +28 = the QLayoutItem slot 7 (qabstractlayout.h:100) =
+     *   geometry() const — the sret {x1,y1,x2,y2}; only **rect.top()**
+     *   (= y1, [sret+4]) is used).
+     * - **cf = cell→>m_rich28→>flow()** (@0x4f0a98/0x4f0aa8 —
+     *   CTextParagraph::flow() @0x4efc44 = `lw v0,120(a0); jr ra` —
+     *   VALID: CRichText IS-A CTextParagraph (the skeleton's class!)
+     *   → m_flow120. NOTE: the skeleton's cell ctor is a STUB
+     *   (m_rich28 = 0 — the vendor's new(156) + the 9-arg ctor NOT
+     *   constructed) → the call would NULL-deref on a skeleton-built
+     *   cell — the path is reachable only via the statically-dead
+     *   makeLineLayout; reproduced literally, no guard (the vendor
+     *   has none).
+     * - **sum = y + m_x84 + rect.top()** (@0x4f0aa4-0x4f0ab4 — the
+     *   local [sp+32]; m_x84 = the table's border-path value).
+     * - **flow→>adjustFlow(sum, m_w16, m_cellspacing76*2 + cf→>m_x8,
+     *   true)** (@0x4f0ac8-0x4f0ae0 — the 5th arg (bool) on the
+     *   stack @16(sp) = s5 = 1; cf→>m_x8 = [cf+8]; sum UPDATES IN
+     *   PLACE (the int& y)).
+     * - **adjustCells(rect.top(), sum_after − sum_pre)** (@0x4f0ae4-
+     *   0x4f0b08 — the vendor's a1 = ((y + m_x84 + y1) − m_x84) − y =
+     *   y1 (the redundant double-subtraction — the result reproduced);
+     *   a2 = the adjustFlow delta).
+     *
+     * TEARDOWN: the QGListIterator D2 (@0x4f0b20) — automatic in the
+     * skeleton (the scope exit). The EH region @0x4f0b5c-0x4f0b90
+     * (the D2 leg + operator delete) — NOT reproduced. */
+    if (flow->m_x12 <= 0)
+        return 0;
+    CTextTableCell* cell;
+    for (cell = m_cells28.first(); cell != 0; cell = m_cells28.next()) {
+        QRect rect = cell->geometry();
+        CTextFlow* cf = cell->m_rich28->flow();
+        int sum = y + m_x84 + rect.top();
+        int sumPre = sum;
+        flow->adjustFlow(sum, m_w16, m_cellspacing76 * 2 + cf->m_x8,
+                         true);
+        adjustCells(rect.top(), sum - sumPre);
+    }
     return 0;
 }
 
