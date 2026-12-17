@@ -36,13 +36,13 @@ VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/VLE
 # Round 5a: nk2messagebox (the NK2 message-box dialog: static family +
 # common impl at call-flow level; init/standardIcon/events pending).
 # Extend as classes are reconstructed.
-GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton vlmainwnd vldeps vlfree nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser nk2searchfiledialog nk2tabbar ctextedit crichtext nk2lineedit vlpainter nk2widget nk2window vlcolorlabel colorpanelbutton vlcolordialog nk2multlineedit nk2skinlabel nk2table nk2waitdialog nk2spinbox nk2inputdialog
+GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton vlmainwnd vldeps vlfree nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser nk2searchfiledialog nk2tabbar ctextedit crichtext nk2lineedit vlpainter nk2widget nk2window vlcolorlabel colorpanelbutton vlcolordialog nk2multlineedit nk2skinlabel nk2table nk2waitdialog nk2spinbox nk2inputdialog nk2mp3
 SRCS   = $(addsuffix .cpp,$(GROUPS))
 OBJS   = $(addsuffix .o,$(GROUPS)) main.o
 DEPS   = $(OBJS:.o=.d)
 
 # Headers with Q_OBJECT (their .cpp includes the generated <name>.moc).
-MOCGROUPS = nk2dialog vlmainwnd nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser vlinstructor nk2searchfiledialog nk2tabbar ctextedit mytoolbar nk2skinbutton nk2lineedit nk2widget nk2window vlcolorlabel colorpanelbutton vlcolordialog nk2multlineedit nk2skinlabel nk2table nk2waitdialog nk2spinbox nk2inputdialog
+MOCGROUPS = nk2dialog vlmainwnd nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser vlinstructor nk2searchfiledialog nk2tabbar ctextedit mytoolbar nk2skinbutton nk2lineedit nk2widget nk2window vlcolorlabel colorpanelbutton vlcolordialog nk2multlineedit nk2skinlabel nk2table nk2waitdialog nk2spinbox nk2inputdialog nk2mp3
 MOCS = $(addsuffix .moc,$(MOCGROUPS))
 
 # NEEDED order matches the vendor binary.
