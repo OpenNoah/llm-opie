@@ -302,6 +302,12 @@ int hdbzq_idx;            /* @0x648390 (4 B) — the hdbzq scan's found
 int citie_idx;            /* @0x6483A0 (4 B) — the type-91 (线圈与磁铁)
                              scan's found index */
 int citie_y;              /* @0x6483A4 (4 B) — the type-91 scan's found y */
+int geoA;                 /* @0x6483A8 (4 B) — the wire-anchor X (the
+                             8gK: find_dianxian_xy's OUTPUT — the
+                             [gp-32344] slot → here; find_obj_to_move's
+                             phase-1 distance test reads it via the slot) */
+int geoB;                 /* @0x6483AC (4 B) — the wire-anchor Y (the
+                             [gp-24432] slot → here) */
 /* The dead color-pointer global (the 8gC decode — [gp-22480]→0x646F10 =
  * **0 IN THE FILE** — no writer, no reloc, no .init_array; EVERY user
  * (Draw_wenduji @0x55DAA0, vlColorLabel/ColorPanelButton::paintEvent,
@@ -2360,8 +2366,11 @@ int VLECanvasView::find_dianxian_xy(int a, int b)
  *      k = count−1+(show_sign != 0) (the t6 = sltu shift @0x52F6A0 —
  *      the [gp-21516] slot → 0x7656E4 = show_sign); TWO point sets
  *      share k: A @+40+8k (id @+28), B @+104+8k (id @+32); the origins
- *      +12/+16. (The A-hit's y-upper recheck @0x530054 + the B-hit's
- *      @0x530070 are the compiler's split of the same 4-way box.)
+ *      +20/+24 (xf/yf — the 8gJ-fix: the cursor t2 = rec+8, so the
+ *      machine's [t2+12]/[t2+16] = +20/+24 — the SAME origin pair
+ *      find_dianxian_xy's handlers read). (The A-hit's y-upper recheck
+ *      @0x530054 + the B-hit's @0x530070 are the compiler's split of
+ *      the same 4-way box.)
  *   2. fact_ddszkg (50×104): guard +12; origins +4/+8; triples
  *      (24,28,32), (36,40,44), (56,60,64).
  *   3. fact_dcjdq (50×136): guard +12; (40,44,48), (52,56,60),
@@ -2418,10 +2427,13 @@ static int dcd_find_terminal(int x, int y, int* pid)
         int k = cnt - 1 + (show_sign != 0);     /* the t6 shift */
         int* pA = rec + 10 + k * 2;             /* +40 + 8k */
         int* pB = rec + 26 + k * 2;             /* +104 + 8k */
-        int xA = rec[3] + pA[0];                /* +12 + dxA */
-        int yA = rec[4] + pA[1];                /* +16 + dyA */
-        int xB = rec[3] + pB[0];
-        int yB = rec[4] + pB[1];
+        int xA = rec[5] + pA[0];                /* +20 (xf) + dxA — the
+                                                   8gJ-fix: the machine's
+                                                   cursor t2 = rec+8, so
+                                                   [t2+12] = +20, NOT +12 */
+        int yA = rec[6] + pA[1];                /* +24 (yf) + dyA */
+        int xB = rec[5] + pB[0];
+        int yB = rec[6] + pB[1];
         if (x > xA - 6 && x < xA + 6 && y > yA - 6 && y < yA + 6) {
             *pid = rec[7];                      /* +28 — the A id */
             return 1;
