@@ -2347,14 +2347,229 @@ int VLECanvasView::find_dianxian_xy(int a, int b)
     return 0;
 }
 
+/* The do_creat_dianxian scan chain (8gJ — the wire-creation round): the
+ * vendor INLINES six terminated-list scans into the 5936-B body; the
+ * helpers below are behaviourally identical (the scan order, the
+ * break-on-zero-guard, and the STRICT ±6 box — the slt −6/+6 pairs:
+ * x > p−6 && x < p+6). The six arrays + their (id,dx,dy) terminal
+ * triples, verified offset-by-offset against the handler cluster
+ * @0x530888-0x530CA4 (the a1 = [cursor−off] loads — each handler's
+ * cursor offset differs per array, the id offset is the record's):
+ *   1. fact_two_obj (200×312) — SPECIAL (dcd_find_terminal's own loop):
+ *      the count@+8 doubles as the list terminator; the element index
+ *      k = count−1+(show_sign != 0) (the t6 = sltu shift @0x52F6A0 —
+ *      the [gp-21516] slot → 0x7656E4 = show_sign); TWO point sets
+ *      share k: A @+40+8k (id @+28), B @+104+8k (id @+32); the origins
+ *      +12/+16. (The A-hit's y-upper recheck @0x530054 + the B-hit's
+ *      @0x530070 are the compiler's split of the same 4-way box.)
+ *   2. fact_ddszkg (50×104): guard +12; origins +4/+8; triples
+ *      (24,28,32), (36,40,44), (56,60,64).
+ *   3. fact_dcjdq (50×136): guard +12; (40,44,48), (52,56,60),
+ *      (68,72,76), (80,84,88).
+ *   4. fact_hdbzq (50×224): guard +12; (96,100,104), (124,116,120),
+ *      (128,132,136), (156,148,152) — id2/id4 AFTER the pair (the
+ *      packed-struct quirk).
+ *   5/6. fact_3_15vbiao + fact_06_3abiao (200×144): guard +32;
+ *      (40,44,48), (64,68,72), (76,80,84) — the SAME handler targets
+ *      (0x530940/0x5308F4/0x5308AC phase A; 0x530A70/0x530A40/0x530A04
+ *      phase B — the cursor offsets differ per array).
+ * (The guard/stride/count table MATCHES judge_name's 8fR table — the
+ * same six arrays, the same flag offsets. The zero-guard = the
+ * terminated list: the create* family fills slots contiguously from 0,
+ * so the first zero ends the array's scan — the machine's beqz exits
+ * the WHOLE array loop, not just the record.) */
+extern int fact_dcjdq[];   /* the 8fL definition below — the fwd for here */
+
+struct DCDTrip { int id; int dx; int dy; };   /* the BYTE offsets */
+
+static int dcd_scan_terminals(int* arr, int n, int strideB, int guardB,
+                              int x, int y,
+                              const DCDTrip* trips, int ntrips, int* pid)
+{
+    int i;
+    for (i = 0; i < n; i++, arr += strideB / 4) {
+        if (*(int*)((char*)arr + guardB) == 0)
+            break;                    /* the terminated list (the beqz) */
+        int ox = arr[1];              /* +4 — the origin x */
+        int oy = arr[2];              /* +8 — the origin y */
+        int j;
+        for (j = 0; j < ntrips; j++) {
+            int px = ox + *(int*)((char*)arr + trips[j].dx);
+            int py = oy + *(int*)((char*)arr + trips[j].dy);
+            if (x > px - 6 && x < px + 6 && y > py - 6 && y < py + 6) {
+                *pid = *(int*)((char*)arr + trips[j].id);
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+static int dcd_find_terminal(int x, int y, int* pid)
+{
+    /* Scan 1 — fact_two_obj (the count-guard + the show_sign k-shift +
+     * the A/B dual point sets). */
+    int i;
+    for (i = 0; i < 200; i++) {
+        int* rec = fact_two_obj + i * 78;       /* the 312-B stride */
+        int cnt = rec[2];                       /* +8 — the count */
+        if (cnt == 0)
+            break;                              /* the terminator */
+        int k = cnt - 1 + (show_sign != 0);     /* the t6 shift */
+        int* pA = rec + 10 + k * 2;             /* +40 + 8k */
+        int* pB = rec + 26 + k * 2;             /* +104 + 8k */
+        int xA = rec[3] + pA[0];                /* +12 + dxA */
+        int yA = rec[4] + pA[1];                /* +16 + dyA */
+        int xB = rec[3] + pB[0];
+        int yB = rec[4] + pB[1];
+        if (x > xA - 6 && x < xA + 6 && y > yA - 6 && y < yA + 6) {
+            *pid = rec[7];                      /* +28 — the A id */
+            return 1;
+        }
+        if (x > xB - 6 && x < xB + 6 && y > yB - 6 && y < yB + 6) {
+            *pid = rec[8];                      /* +32 — the B id */
+            return 1;
+        }
+    }
+    /* Scans 2-6 — the (id,dx,dy)-triple shape. */
+    {
+        static const DCDTrip t_ddszkg[3] = {
+            { 24, 28, 32 }, { 36, 40, 44 }, { 56, 60, 64 } };
+        static const DCDTrip t_dcjdq[4] = {
+            { 40, 44, 48 }, { 52, 56, 60 },
+            { 68, 72, 76 }, { 80, 84, 88 } };
+        static const DCDTrip t_hdbzq[4] = {
+            { 96, 100, 104 }, { 124, 116, 120 },
+            { 128, 132, 136 }, { 156, 148, 152 } };
+        static const DCDTrip t_biao[3] = {
+            { 40, 44, 48 }, { 64, 68, 72 }, { 76, 80, 84 } };
+        if (dcd_scan_terminals(fact_ddszkg, 50, 104, 12, x, y,
+                               t_ddszkg, 3, pid))
+            return 1;
+        if (dcd_scan_terminals(fact_dcjdq, 50, 136, 12, x, y,
+                               t_dcjdq, 4, pid))
+            return 1;
+        if (dcd_scan_terminals(fact_hdbzq, 50, 224, 12, x, y,
+                               t_hdbzq, 4, pid))
+            return 1;
+        if (dcd_scan_terminals(fact_3_15vbiao, 200, 144, 32, x, y,
+                               t_biao, 3, pid))
+            return 1;
+        if (dcd_scan_terminals(fact_06_3abiao, 200, 144, 32, x, y,
+                               t_biao, 3, pid))
+            return 1;
+    }
+    return 0;
+}
+
+/* The no-free-wire message (the Phase B exhaustion path — @0x5D111C,
+ * 25 B — the ASCII '!' tail \x21, NOT the fullwidth ！): */
+#define GBK_DAOXIAN_QUANYONG \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb5\xbc\xcf\xdf" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\x21" \
+    /* 实验室中的导线已经用完了! @0x5D111C */
+
 int VLECanvasView::do_creat_dianxian(int x, int y)
 {
-    /* @0x52F660 (5936 B) — STUB (the name-matched stub — the wire-
-     * creation round will fill; findObject's creat_key == −1 tail calls
-     * it (ret 1/2 → return 50 + need_redo; ret −1 → the cleanup + the
-     * '已超过最大节点数' message). The stub returns 0 = "other" →
-     * find_obj_to_move. */
-    (void)x; (void)y;
+    /* @0x52F660 (5936 B — DECODED REAL 8gJ: THE WIRE CREATION —
+     * findObject's creat_key == −1 tail. THE TWO PHASES, gated on
+     * dianxian_lian1 (@0x52F68C — the [gp-32036] slot → 0x648378):
+     *
+     * PHASE B (lian1 == 0 — THE FIRST ENDPOINT): scan the 500 wires'
+     * mode field (+820 — do_found_lian2's 0xff9696fa marker vs 0 =
+     * free); **THE slti-498 QUIRK** (@0x52F6C0 → the merge @0x5300E8 —
+     * the delay-slot slti OVERWRITES the zero v0 before the branch):
+     * the found slot is accepted only if index < 498 (slots 498/499 →
+     * the message path!); no free slot in 0..499 → the message path:
+     * caption "" (@0x5CF380 — the de−3200 QString ctor) +
+     * tr('实验室中的导线已经用完了!') + warning(this, caption, msg,
+     * QString(), QString(), QString(), 0, −1) — the machine's THREE
+     * identical [slot 0x6451BC] loads = the CSE'd empty-QString + the
+     * INLINED defaults (sel1 = 0, sel2 = −1); the 28(sp) −1 spill =
+     * the 8th arg) → **return 0**. Else just_obj_no = idx (the
+     * [gp-26912] slot → 0x7656F4 — THE WIRE-INDEX GLOBAL — stored at
+     * 0x53010C in the b's delay slot); THE SCAN CHAIN
+     * (dcd_find_terminal); terminal hit → **[wire+8] = id** (THE FIRST
+     * ENDPOINT — the handler cluster's sw ...,8(v1) delay-slot stores)
+     * + do_found_lian1(x, y) (the adoption — it sets lian1 = 1) →
+     * **return 1**; no hit → **return 0** (the click is ignored).
+     *
+     * PHASE A (lian1 != 0 — THE SECOND ENDPOINT / BEND POINTS): the
+     * scan chain directly; terminal hit → THE COMMON TAIL (@0x5308B4):
+     * **[wire+12] = id ALWAYS** (the 0x5308E0 delay-slot store); if
+     * ([wire+8] != id) → do_found_lian2() (the connection COMPLETE —
+     * it zeroes lian1 + writes the +820 marker + the +824 jie_dot_no
+     * counter) → **return 2**; else (the SAME endpoint — the self-
+     * click) → **return 1**. NO hit → THE BEND PATH (@0x52FFB4):
+     * cnt = [wire+816]; **if (cnt >= 99) → THE RESET (the slti-99
+     * @0x52FFEC — the 100-point cap): [wire+820] = 0; dianxian_lian1
+     * = 0; [wire+816] = 0; m_original.resize(0, 0) (the this+188
+     * QPixmap @0x530914) → return −1** (findObject's tail → the
+     * '已超过最大节点数，电线创建无效' message); else **the count
+     * store FIRST** ([wire+816] = cnt+1 @0x53001C), then the point
+     * (x, y) @ +16+8·cnt, then do_found_lian1(x, y) → return 1.
+     *
+     * The 848-stride wire record: name@+0, the +4 sentinel
+     * 0xff9696fa, +8 = end1 id, +12 = end2 id, points@+16 (100×(x,y)),
+     * +816 = the point count, +820 = the mode/marker, +824 = the
+     * counter. (The 848·idx multiplies — the compiler's shift chains
+     * (a<<7 − a<<3 + a)<<3 − ... + a — are just ×848.) */
+    int id = 0;
+    int* w;
+    if (dianxian_lian1) {
+        /* PHASE A — the second endpoint / the bend points */
+        if (dcd_find_terminal(x, y, &id)) {
+            w = dianxian + just_obj_no * 212;   /* the 848-B stride */
+            w[3] = id;                          /* +12 = end2 (ALWAYS) */
+            if (w[2] != id) {                   /* +8 = end1 */
+                do_found_lian2();
+                return 2;
+            }
+            return 1;                           /* the self-click */
+        }
+        w = dianxian + just_obj_no * 212;
+        int cnt = w[204];                       /* +816 */
+        if (cnt >= 99) {                        /* the 100-point cap */
+            w[205] = 0;                         /* +820 — the reset */
+            dianxian_lian1 = 0;
+            w[204] = 0;
+            m_original.resize(0, 0);
+            return -1;
+        }
+        w[204] = cnt + 1;                       /* the count FIRST */
+        {
+            int* p = (int*)((char*)w + 16 + cnt * 8);
+            p[0] = x;
+            p[1] = y;
+        }
+        do_found_lian1(x, y);
+        return 1;
+    }
+    /* PHASE B — the first endpoint: the free-slot search */
+    {
+        int idx = -1;
+        int i;
+        for (i = 0; i < 500; i++) {
+            if (dianxian[i * 212 + 205] == 0) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx < 0 || idx >= 498) {            /* the slti-498 quirk */
+            QString caption("");
+            QString msg = tr(GBK_DAOXIAN_QUANYONG);
+            NK2MessageBox::warning(this, caption, msg, QString(),
+                                   QString(), QString(), 0, -1);
+            return 0;
+        }
+        just_obj_no = idx;
+    }
+    if (dcd_find_terminal(x, y, &id)) {
+        w = dianxian + just_obj_no * 212;
+        w[2] = id;                              /* +8 = end1 */
+        do_found_lian1(x, y);
+        return 1;
+    }
     return 0;
 }
 
