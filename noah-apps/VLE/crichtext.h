@@ -593,6 +593,16 @@ public:
     CTextFlow* flow() const { return m_flow120; }
         /* vendor @0x4efc44 (12 B): return [this+120]. */
 
+    int alignment() const;
+        /* vendor @0x5184fc (636 B, const) — IMPLEMENTED (round 8ck;
+         * the decode in crichtext.cpp): the effective alignment —
+         * m_align116 if != -1 (@0x51851c-24); else m_item76->
+         * alignment() if != -1 (@0x518544-58); else the +0 parent
+         * chain (the same two checks per ancestor — the vendor UNROLLS
+         * 10 levels @0x51857c-0x518754 + TAIL-self-recurses
+         * alignment(parent) @0x51876c for deeper chains); else -1
+         * (@0x51852c/0x518584). */
+
     /* ---- the document-order navigation (round 8ca — control flow
      * DECODED; the +84/+88/+92 tree-link semantics RESOLVED round 8ci:
      * +0 = parent, +84 = firstChild, +88 = prevSibling, +92 =

@@ -849,6 +849,48 @@ CTextParagraph* CTextParagraph::prevInDocument() const
     return v0;
 }
 
+int CTextParagraph::alignment() const
+{
+    /* vendor @0x5184fc (636 B, const) — round 8ck, IMPLEMENTED. The
+     * effective alignment:
+     *
+     * - m_align116 != -1 → return it (@0x51851c-24 `lw s1,116(a0)` +
+     *   `li v0,-1` + `beq s1,v0,518544`; the != -1 path returns v0 =
+     *   s1 @0x51852c).
+     * - else a = m_item76->alignment() (@0x518544-4c — [this+76] the
+     *   QStyleSheetItem); if (a != -1) TAIL return a (@0x518558 beq →
+     *   the fall-through @0x518560-78 tail-calls item->alignment()
+     *   again — the SAME value).
+     * - else climb the +0 parent chain (@0x51857c `lw s0,0(s0)`): per
+     *   ancestor — if (p->m_align116 != -1) return it (@0x51858c-94);
+     *   a = p->m_item76->alignment(); if (a != -1) return a
+     *   (@0x51859c-7b0 → 0x518560 tail); else p = p->parent. The
+     *   vendor UNROLLS 10 levels (the 10 QStyleSheetItem::alignment()
+     *   call sites @0x518544-0x518740, 60 B apart) + TAIL-self-recurses
+     *   alignment(parent) (@0x51875c-70 — a0 = [s0+0]; the -29348(gp)
+     *   slot = alignment itself) for deeper chains; the null-parent
+     *   exits return -1 (@0x518584/0x518764 → 0x51852c, v0 = s1 = -1).
+     *
+     * The skeleton: the while-loop equivalent (the unrolling + the
+     * tail recursion are codegen, not semantics). QStyleSheetItem::
+     * alignment() returns int (qstylesheet.h:78). */
+    if (m_align116 != -1)
+        return m_align116;
+    int a = m_item76->alignment();
+    if (a != -1)
+        return a;
+    const CTextParagraph* p = m_parent0;
+    while (p != 0) {
+        if (p->m_align116 != -1)
+            return p->m_align116;
+        a = p->m_item76->alignment();
+        if (a != -1)
+            return a;
+        p = p->m_parent0;
+    }
+    return -1;
+}
+
 void CTextFlow::initialize(int width)
 {
     /* vendor @0x4efff8 (84 B): [this+0] = width, [this+4] = 0,
