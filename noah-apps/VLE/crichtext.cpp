@@ -2947,18 +2947,6 @@ void CRichTextFormatter::makeLineLayout(QPainter*)
      * engine — the formatter round's biggest decode). */
 }
 
-void CRichTextFormatter::gotoNextItem(QPainter*)
-{
-    /* vendor @0x4ff518 (988 B) — STUB (round 8df; the item advance). */
-}
-
-void CRichTextFormatter::right(QPainter*)
-{
-    /* vendor @0x501238 (952 B) — STUB (round 8df; the right advance —
-     * HAZARD: update()'s second loop spins on this no-op (documented
-     * in update()); unreachable in the skeleton). */
-}
-
 void CRichTextFormatter::gotoParagraph(QPainter* p, CTextParagraph* par)
 {
     /* vendor @0x4faadc (1632 B, _ZN18CRichTextFormatter13gotoParagraph
@@ -3292,4 +3280,165 @@ void CRichTextFormatter::left(QPainter*)
     /* vendor @0x500c24 (1556 B) — STUB (round 8di; the LEFT advance
      * — the formatter round's decode; goTo's fallback + final logic
      * call it). */
+}
+
+/* ---- round 8dj: right() + gotoNextItem() — the mover family's last
+ * two stubs. The element m_ref4 MECHANISM RESOLVED (8dj): the +4
+ * field = the top-2-BIT FLAGS + the BOTTOM-30-BIT PIXEL-WIDTH CACHE
+ * (gotoNextItem computes metrics.width(text, −1) when (flags<<2) < 0
+ * and merges (flags & 0xc0000000) | (width & 0x3fffffff) back into
+ * elem->m_ref4 @0x4ff7f4-0x4f0018; the 8ch insert `|= 0x3fffffff` +
+ * the 8cd setLength `(garbage|0x3fffffff)&0xbfffffff` now make sense
+ * as the width-cache invalidation family). ---- */
+
+void CRichTextFormatter::right(QPainter* p)
+{
+    /* vendor @0x501238 (952 B) — round 8dj, IMPLEMENTED (the full
+     * decode). The right advance:
+     *   if (!pastEnd()): rightOneItem(p); return (@0x501268-0x4f0094);
+     *   if (pastEndOfLine()): rightOneItem(p); return
+     *     (@0x5012bc-0x4f00d0 — the pastEnd && !pastEndOfLine pair);
+     *   ELSE (the pastEnd && !pastEndOfLine — the LAST-ELEMENT case):
+     *     text = elem[m_x16].m_text12 (the QString copy @0x5012ec-
+     *       0x4f00f8 — the SAME element access as atEndOfLine);
+     *     if (m_x32 < (int)text.len − 1) (@0x501300-0x4f0014: [d+12]
+     *       = len; the SIGNED slt — more chars left in the element):
+     *       format = elem[m_x16].m_format8;   (@0x4f0078 [elem+8])
+     *       QFont font(format->m_font8) local copy (@0x4f0080-8c:
+     *         s3 = format+8);
+     *       QFontMetrics metrics(font) (@0x4f009c-0x4f00a8);
+     *       ~QFont(font);                     (@0x4f00b4-0x4f00c0)
+     *       if (p != 0):                      (@0x5013c8 beqz)
+     *         font2 copy → p->setFont(font2) → ~font2
+     *           (@0x4f00d0-0x4f0010);
+     *         metrics = p->fontMetrics() (@0x4f0020-0x4f005c — the
+     *           painter's metrics OVERWRITE (the sret + operator= +
+     *           the ~QFontMetrics));
+     *       m_x32 = m_x32 + 1;                (@0x501464-0x4f0070)
+     *       **m_x36 = metrics.width(text, m_x32)** (@0x501474-0x4f0088
+     *         — the width(const QString&, int len = -1) overload
+     *         qfontmetrics.h:71 — **the width of the first m_x32
+     *         chars = the CONSUMED-PREFIX width** (m_x32 = the chars
+     *         consumed in this element this line);
+     *       ~metrics + ~text (automatic).
+     *     ELSE (x32 >= len−1 — the element exhausted): ~text +
+     *       rightOneItem(p) (@0x50131c-0x4f0060 → @0x4f0084).
+     * The caller: update @0x5016b0 (the second loop — the 8df HAZARD
+     * RESOLVED: right() now advances m_x32 on the last-element case).
+     */
+    if (!pastEnd()) {
+        rightOneItem(p);
+        return;
+    }
+    if (pastEndOfLine()) {
+        rightOneItem(p);
+        return;
+    }
+    CTextRichString* rich = &m_rt0->m_rich60;
+    CTextRichStringElement* elem =
+        (CTextRichStringElement*)((char*)rich->m_array0 + m_x16 * 16);
+    QString text(*(QString*)&elem->m_text12);
+    if (m_x32 < (int)elem->m_text12->len - 1) {
+        CTextCharFormat* format = elem->m_format8;
+        QFont font(format->m_font8);
+        QFontMetrics metrics(font);
+        if (p != 0)
+            metrics = p->fontMetrics();
+        m_x32 = m_x32 + 1;
+        m_x36 = metrics.width(text, m_x32);
+    } else {
+        rightOneItem(p);
+    }
+}
+
+void CRichTextFormatter::gotoNextItem(QPainter* p)
+{
+    /* vendor @0x4ff518 (988 B) — round 8dj, IMPLEMENTED (the full
+     * decode). The item advance — THREE paths on the element at
+     * m_x16, then the SHARED formatCheck:
+     *   if (pastEnd()) return;                (@0x4ff548-0x4f005c)
+     *   elem = rich.m_array0[m_x16]; format = elem->m_format8;
+     *   if (format != m_format88)             (@0x4f0078-0x4f0098:
+     *     updateCharFormat(p);                the [f+88] compare!)
+     *   item = format->m_item44;              (@0x4f0080 [format+44])
+     *   PATH 1 — item != 0 && placement() != 0 (FLOATING):
+     *     m_x16 += 1; m_x36 = 0; m_x32 = 0 (@0x4f00cc-0x4f00e0 — NO
+     *     x20 change — the floating item doesn't advance the line);
+     *     (the placement() call = the vtable+16 slot @0x4f00a8-0x4f00bc).
+     *   PATH 2 — item != 0 && placement() == 0 (NON-FLOATING):
+     *     m_x20 += item->m_w16 (@0x4f00660-0x4f007c — the item's
+     *     width advances the line!); m_x16 += 1; m_x36 = 0; m_x32 = 0.
+     *   PATH 3 — item == 0 (PLAIN TEXT @0x4ff6a4):
+     *     text = elem->m_text12 (the QString copy);
+     *     font = **m_format88**->m_font8 (@0x4ff6b8-0x4ff6c0 — the
+     *       CACHED format's font, NOT the elem's!);
+     *     QFontMetrics metrics(font); if (p != 0)
+     *       metrics = p->fontMetrics() (@0x4ff708-0x4f0054);
+     *     flags = elem->m_ref4;
+     *     if ((flags << 2) < 0) (@0x4ff760-0x4f0064 — the top bit
+     *       set = the width cache INVALID):
+     *       w = metrics.width(text, −1) (the FULL text width
+     *         @0x4ff7e4-0x4f00ec);
+     *       elem->m_ref4 = (flags & 0xc0000000) | (w & 0x3fffffff)
+     *         (@0x4ff7f4-0x4f0018 — **the top-2-bit flags preserved,
+     *         the bottom-30-bit width cache filled**);
+     *       flags = elem->m_ref4;
+     *     m_x20 += (flags << 2) >> 2 (@0x4ff76c-0x4f007c — the
+     *       sign-extended bottom-30 = the sll+sra pair);
+     *     ~metrics + ~text; → the shared x16++ block (@0x4ff5cc).
+     *   SHARED (formatCheck @0x4ff5e4): if (m_x16 < rich.m_len8):
+     *     if (elem[m_x16_new]->m_format8 != elem[m_x16_new − 1]->
+     *     m_format8) updateCharFormat(p) (@0x4f001c-0x4f0058 — the
+     *     format-change detection across the advance).
+     * The element m_ref4 MECHANISM (8dj RESOLVED): the top-2-bit
+     * flags + the bottom-30-bit pixel-width cache — the 8ch insert
+     * `|= 0x3fffffff` + the 8cd setLength `(garbage|0x3fffffff) &
+     * 0xbfffffff` = the invalidation family. The caller: rightOneItem
+     * @0x500b3c. */
+    if (pastEnd())
+        return;
+    CTextRichString* rich = &m_rt0->m_rich60;
+    CTextRichStringElement* elem =
+        (CTextRichStringElement*)((char*)rich->m_array0 + m_x16 * 16);
+    CTextCharFormat* format = elem->m_format8;
+    if (format != m_format88)
+        updateCharFormat(p);
+    CTextCustomItem* item = format->m_item44;
+    if (item != 0) {
+        if (item->placement() == 0) {
+            /* PATH 2 — non-floating: the item width advances the line */
+            m_x20 = m_x20 + item->m_w16;
+        }
+        /* PATH 1 (floating) — no x20 change */
+        m_x16 = m_x16 + 1;
+        m_x36 = 0;
+        m_x32 = 0;
+    } else {
+        /* PATH 3 — plain text: the width cache + the signext add */
+        QString text(*(QString*)&elem->m_text12);
+        QFont font(m_format88->m_font8);
+        QFontMetrics metrics(font);
+        if (p != 0)
+            metrics = p->fontMetrics();
+        int flags = elem->m_ref4;
+        if ((flags << 2) < 0) {
+            int w = metrics.width(text, -1);
+            elem->m_ref4 = (flags & (int)0xc0000000) | (w & 0x3fffffff);
+            flags = elem->m_ref4;
+        }
+        m_x20 = m_x20 + ((flags << 2) >> 2);
+        m_x16 = m_x16 + 1;
+        m_x36 = 0;
+        m_x32 = 0;
+    }
+    /* the shared formatCheck */
+    if (m_x16 < rich->m_len8) {
+        CTextRichStringElement* eNew =
+            (CTextRichStringElement*)((char*)rich->m_array0 + m_x16 * 16);
+        CTextRichStringElement* eOld =
+            (CTextRichStringElement*)((char*)rich->m_array0
+                                      + (m_x16 - 1) * 16);
+        if (eNew->m_format8 != eOld->m_format8)
+            updateCharFormat(p);
+    }
 }

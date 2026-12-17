@@ -1437,14 +1437,34 @@ public:
          * rightOneItem @0x500b50/0x500c08-path. */
 
     void gotoNextItem(QPainter*);
-        /* vendor @0x4ff518 (988 B) — STUB (round 8df; the item
-         * advance). The caller: rightOneItem @0x500b3c. */
+        /* vendor @0x4ff518 (988 B) — IMPLEMENTED (round 8dj; the
+         * full decode in crichtext.cpp). The item advance: pastEnd
+         * → return; the format-change check (elem[x16]'s
+         * format vs m_format88 → updateCharFormat); the
+         * THREE paths on format→>m_item44: FLOATING (placement()
+         * != 0: x16++ only) / NON-FLOATING (m_x20 += item→>m_w16;
+         * x16++; x36 = x32 = 0) / PLAIN (the m_format88 font + the
+         * **width cache**: (flags<<2) < 0 → elem→>m_ref4 =
+         * (flags & 0xc0000000) | (width(text,' '1) & 0x3fffffff);
+         * m_x20 += signext(flags)); the shared formatCheck
+         * (elem[new].format vs elem[old].format →
+         * updateCharFormat). **the element m_ref4 MECHANISM
+         * RESOLVED**: top-2-bit flags + bottom-30-bit PIXEL-WIDTH
+         * CACHE. The caller: rightOneItem @0x500b3c. */
 
     void right(QPainter*);
-        /* vendor @0x501238 (952 B) — STUB (round 8df; the right
-         * advance — **HAZARD**: update()'s second loop spins on
-         * the no-op stub (documented there); unreachable in the
-         * skeleton). The caller: update @0x5016b0. */
+        /* vendor @0x501238 (952 B) — IMPLEMENTED (round 8dj; the
+         * full decode in crichtext.cpp). The right advance: !pastEnd
+         * → rightOneItem(p); pastEndOfLine →
+         * rightOneItem(p); else the LAST-ELEMENT case: text =
+         * elem[m_x16].m_text12 (the copy); if (m_x32 < len' ' 1):
+         * font/metrics from elem's format (@+8) + the painter's
+         * metrics overwrite; **m_x32++; m_x36 =
+         * metrics.width(text, m_x32)** (the CONSUMED-PREFIX width
+         * → the width(QString, int len = ' '1) overload
+         * qfontmetrics.h:71); else rightOneItem(p). **the 8df update()
+         * spin HAZARD RESOLVED** (right() advances m_x32). The
+         * caller: update @0x5016b0. */
 
     void left(QPainter*);
         /* vendor @0x500c24 (1556 B) — STUB (round 8di; the LEFT
