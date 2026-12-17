@@ -250,6 +250,15 @@ int pic[800];             /* @0x648934 (3200 B) — the PICTURE entry array:
                              saveToFile's loop (entries @pic+12..pic+3196,
                              the end = pic+3212) */
 int first_do;             /* @0x648354 (4 B) — openFromFile sets 1 */
+/* The obj/ path globals (the 8fz initUI decode — the two .bss QStrings): */
+QString objdir_base;      /* .bss @0x648498 (4 B — the base dir; EMPTY at
+                             startup — NO writer found; read by initUI (the
+                             'obj/' base), vleXiangLabel::vlDrawBianZuXiang,
+                             vleYiBiao::C1, vleYiBiaoPan::choiceType — the
+                             dialog classes) */
+QString objdir;           /* .bss @0x6483B0 (4 B — objdir_base + "obj/"
+                             (initUI step 3); loadOriginalImage's object-dir
+                             prefix — the 0x5549EC+ region reads it) */
 /* The wire/move global pair-set (the 8fG names — the neighbors:
  * ddszkg_station @0x64835C, d_x @0x648370, d_y @0x648374, moving
  * @0x64837C — the move family declares the rest): */
@@ -618,9 +627,10 @@ VLECanvasView::VLECanvasView(QWidget* parent, const char* name, uint wflags)
     m_ptr208 = 0;      /* @0x55971c — sw zero,208(s0) — EXACT */
     m_bgFlag = 0;      /* @0x559720 — sw zero,212(s0) — EXACT */
     /* THE DEVIATION (documented): the skeleton ALSO zeroes m_ptr204 (+204)
-     * and m_timer (+520) — the vendor leaves them for initUI (which the
-     * skeleton stubs); without the zero-init a constructed skeleton object
-     * would crash in D1 (delete garbage / stop() on garbage). */
+     * and m_timer (+520) — the vendor leaves them for initUI (since 8fz
+     * REAL — initUI news BOTH QTimers, so the zero-init is belt-and-
+     * braces; without it a constructed skeleton object would crash in D1
+     * if initUI ever failed to assign). */
     m_ptr204 = 0;
     m_timer = 0;
     initUI();          /* @0x55975c→0x559208 (1136 B) — STUB (the partial
@@ -734,16 +744,72 @@ void VLECanvasView::initGlobalVar()
 
 void VLECanvasView::initUI()
 {
-    /* @0x559208 (1136 B — STUB + PARTIAL DECODE): setFixedSize(320, 214)
-     * (@0x559230-3c) → a local call (@0x559254) → QString building
-     * (copy-ctor + fromLatin1(str, -1) + operator+= @0x559264-4a0 + the
-     * deleteSelf cleanup paths) → QString::operator= (@0x5592f4) → the
-     * 12-pt QFont (copy-ctor + setPointSize(12) @0x559354-380) + setFont
-     * (@0x559388-394) → the widget creations (li a0,44 @0x5593b0/0x559410
-     * ×2 + the anchor+6928 string @0x559464-47c + the further calls
-     * @0x559488-0x559664 — the map = the initUI round). The m_timer (+520)
-     * / m_ptr204 (+204) / m_ptr208 (+208) allocations live here (the D1
-     * delete targets — the types TBD). */
+    /* @0x559208 (1136 B — DECODED REAL 8fz: THE CONSTRUCTION TAIL — C1's
+     * last call. THE MACHINE:
+     * 1. setFixedSize(320, 214) (@0x559230).
+     * 2. new_all_data() (@0x55924c — the FULL reset; the 8fy doc).
+     * 3. THE obj/ PATH GLOBALS: QString tmp(objdir_base) (the copy-ctor
+     *    @0x559264 from the [gp-26772]→0x648498 .bss global — EMPTY at
+     *    startup, no writer found; read by vleXiangLabel::
+     *    vlDrawBianZuXiang + vleYiBiao::C1 + vleYiBiaoPan::choiceType —
+     *    the dialog classes); + QString::fromLatin1('obj/' @0x5CE1A8,
+     *    -1); operator+=; then operator= into the [gp-25956]→0x6483B0
+     *    .bss global (objdir — loadOriginalImage's object-dir prefix —
+     *    the 0x5549EC+ region reads it).
+     * 4. show_sign = 0 (the 0x559368 DELAY SLOT — the compiler hoisted
+     *    the [gp-21516]→0x7656E4 store into the QFont copy-ctor's delay
+     *    slot; the source had it here — AFTER new_all_data (the reset
+     *    reads the OLD show_sign — the hdbzq three-way, 8fy step 7) and
+     *    BEFORE the font work).
+     * 5. QFont f = font() (the copy-ctor from fnt@+104 — the
+     *    initPopupMenu pattern); f.setPointSize(12) (@0x559374);
+     *    setFont(f) — the VIRTUAL [vptr+92] call (@0x55938c — the same
+     *    slot as initPopupMenu's).
+     * 6. m_ptr204 (+204) = new QTimer(this, 0) — the operator new(44)
+     *    @0x5593a4 + QTimer::QTimer(@0x5593c4, name=0); **m_ptr204
+     *    NAMED: the QTimer***; connect(m_ptr204, '2timeout()'
+     *    @0x5CCF48, this, '1procLongPress()' @0x5D1AEC).
+     * 7. m_timer (+520) = new QTimer(this, 0) (new(44) @0x559404 + C1
+     *    @0x559424); connect(m_timer, '2timeout()', this,
+     *    **'1procTiming()' @0x5D1B00** — the procTiming slot
+     *    (@0x558648, 3008 B — STUB)).
+     * 8. connect(&m_draw (+216), **'2doing()' @0x5D1B10**, this,
+     *    '1doing()' @0x5D1B1C) — VLEDraw's doing() signal (the vendor's
+     *    VLEDraw::doing @0x5C3C88, 32 B — the moc emitter trampoline).
+     * 9. setBackgroundMode(NoBackground) — the [vptr+76] virtual call
+     *    (@0x55948c — slot 19; a1 = 2 = NoBackground — the qwidget.h:213
+     *    enum: FixedColor=0, FixedPixmap=1, NoBackground=2).
+     * 10. newProject() (@0x5594a4 — the 8fC/8fk REAL — which itself
+     *     calls new_all_data → THE RESET RUNS TWICE at construction).
+     * 11. QTimer::singleShot(50, this, '1loadOriginalImage()'
+     *     @0x5D1B28) (@0x5594c0 — a0 = 50 via the delay slot).
+     * 12. ~QFont(f); return.
+     * THE CONNECT-STRING CONVENTION (the 8fz discovery): the vendor's
+     * libqte uses the '1slot()'/'2signal()' PREFIXED strings in EVERY
+     * connect (VLE/cas/alarmsetting all confirm); the vendor's moc
+     * table is PLAIN ('procLongPress()' @0x5D3F7C) — so the runtime
+     * lookup handles the prefix (QObject::normalizeSignalSlot
+     * @0x29D9D4 in libqte is a NO-OP WRAPPER — it returns its input —
+     * the prefix handling lives in the lookup). The skeleton's older
+     * plain-string connects (nk2dialog/ctextedit/nk2spinbox…) predate
+     * this discovery — documented, NOT churned (they match the table
+     * format; the prefix is likely a table-selector). */
+    setFixedSize(320, 214);
+    new_all_data();
+    objdir = objdir_base + "obj/";
+    show_sign = 0;
+    QFont f = font();
+    f.setPointSize(12);
+    setFont(f);
+    QTimer* t204 = new QTimer(this, 0);
+    m_ptr204 = t204;                          /* +204 — the QTimer* (void* member) */
+    connect(t204, "2timeout()", this, "1procLongPress()");
+    m_timer = new QTimer(this, 0);
+    connect(m_timer, "2timeout()", this, "1procTiming()");
+    connect(&m_draw, "2doing()", this, "1doing()");
+    setBackgroundMode(NoBackground);
+    newProject();
+    QTimer::singleShot(50, this, "1loadOriginalImage()");
 }
 
 void VLECanvasView::newProject()
@@ -1099,6 +1165,14 @@ void VLECanvasView::deleteObject()
 void VLECanvasView::procObjectAttribute()
 {
     /* — STUB (the slot — the moc "procObjectAttribute()"). */
+}
+
+void VLECanvasView::procTiming()
+{
+    /* @0x558648 (3008 B) — STUB (the name-matched stub — the 8fz:
+     * initUI's m_timer timeout target (connect '2timeout()' →
+     * '1procTiming()'); the timing round will fill. NOTE: VLEVarbCurve
+     * has its OWN procTiming (@0x4B8F98, 28 B) — a different class. */
 }
 
 void VLECanvasView::redraw()

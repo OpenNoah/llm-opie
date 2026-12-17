@@ -52,3 +52,8 @@ void VLEDraw::redraw(QPixmap&)
      * round (53 symbols — Draw_baoxiansi et al.) reconstructs the class;
      * redraw lands with it. */
 }
+
+/* round 8fz — the .moc include (MOCGROUPS): VLEDraw gained Q_OBJECT +
+ * the doing() signal (initUI's connect(&m_draw, '2doing()', ...) —
+ * the 8fz). */
+#include "vledraw.moc"

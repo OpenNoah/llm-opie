@@ -19,6 +19,12 @@
  * then (VLEDrawC1Ev/VLEDrawD1Ev are vendor-only now — they match here). */
 class VLEDraw : public QObject
 {
+    Q_OBJECT    /* the 8fz addition — the vendor's VLEDraw HAS Q_OBJECT
+                   (the doing() signal — initUI's connect(&m_draw,
+                   '2doing()', this, '1doing()') @0x559474; the vendor's
+                   VLEDraw::doing @0x5C3C88, 32 B — the moc emitter
+                   trampoline). Qt2's Q_OBJECT adds NO instance data (the
+                   meta object is static) — the 304-B lock holds. */
 public:
     VLEDraw();      /* @0x567d9c — STUB (the round will fill: QObject base +
                        the +40 construction + the rest) */
@@ -28,6 +34,12 @@ public:
                               stub VLECanvasView::redraw calls; the VLEDraw
                               round will fill it — the 53-symbol drawing
                               family's hub) */
+
+signals:
+    void doing();   /* @0x5C3C88 (32 B) — the moc signal emitter (the
+                       vendor's trampoline tail-calls the activate with
+                       '2doing()'; initUI connects it → VLECanvasView::
+                       doing) */
 
 private:
     char m_reserved[268];   /* +36..+303 — the vendor's members (sizeof 304

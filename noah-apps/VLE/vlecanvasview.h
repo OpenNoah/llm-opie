@@ -296,10 +296,11 @@ signals:
 
 public slots:
     void initGlobalVar();     /* @0x525510 (128 B) — STUB (the 4 memsets — blueprint above) */
-    void initUI();            /* @0x559208 (1136 B) — STUB (the partial decode above) */
+    void initUI();            /* @0x559208 (1136 B) — the 8fz REAL (the construction tail — setFixedSize + new_all_data + the obj/ path globals + show_sign=0 + the 12-pt font + the TWO QTimers + the 3 connects + setBackgroundMode(NoBackground) + newProject + singleShot) */
     void newProject();        /* @0x5268b0 (436 B) — the 8fC+8fk REAL (the full machine — the tail filled 8fk, the +612 miss fixed) */
     void procLongPress();     /* @0x547680 (884 B) — the 8fp REAL (the long-press menu — the 9-case jump table + the negative-ID quirk documented) */
     void procObjectAttribute();/* — STUB */
+    void procTiming();       /* @0x558648 (3008 B) — STUB (the 8fz: m_timer's timeout target — the connect('2timeout()', '1procTiming()') named it) */
     void initPopupMenu();     /* @0x528D2C (2824 B) — the 8fx REAL (the long-press menu builder — the 取消/打开盒子/7/71/table dispatch + the 修复/属性 tail) */
     void deleteObject();      /* @0x545250 (9264 B) — STUB (8fp — the delete round) */
     void redraw();            /* @0x525e14 (208 B) — the 8fl REAL (fill + VLEDraw::redraw + repaint) */
@@ -315,7 +316,8 @@ private:
     QPixmap m_screen;      /* +156 */
     QPixmap m_back;        /* +172 */
     QPixmap m_original;    /* +188 */
-    void*   m_ptr204;      /* +204 — the D1 delete target (type TBD — initUI) */
+    void*   m_ptr204;      /* +204 — the QTimer* (NAMED 8fz: initUI news
+                              it — the procTiming source; D1 deletes) */
     void*   m_ptr208;      /* +208 — the QPopupMenu* (244 B — NAMED 8fx:
                               initPopupMenu news it with parent=this, name=0,
                               setFont(font()) at creation; initUI allocates;
