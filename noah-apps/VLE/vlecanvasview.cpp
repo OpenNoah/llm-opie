@@ -2681,15 +2681,33 @@ void VLECanvasView::changePictureOrSymbol()
 
 void VLECanvasView::update_t()
 {
-    /* @0x52f464 (508 B — PARTIAL DECODE, STUB — §38eo blueprint): the
-     * CLOCK/elapsed FP: clock() (@0x52f498) → the int → float (mtc1/cvt.s.w
-     * @0x52f4ac-b8); f20 = [this+612] (the FLOAT clock base —
-     * m_reserved612 @0x52f4b0); sub.s f20 = clock_f - base (the elapsed
-     * @0x52f4bc); div.s by [anchor+7132] (the float constant @0x5D1BD4 —
-     * the normalize factor @0x52f4c0-c8); the [0x6498F0] global → +64
-     * QString → toDouble(bool*) (@0x52f4cc-d8 — the string→double path);
-     * the f20-f23 callee-saved FP — the FP-heavy timing math — the
-     * proc/timing family round. */
+    /* @0x52f464 (508 B — DECODED 8fn, COMMENT-ONLY: the myallbl DEP
+     * blocks it — the §38gb documentation; the FULL MACHINE is here so
+     * the timing-family round is a pure transcription). THE MACHINE:
+     * f22 = (float)clock() (clock@GLIBC — the mtc1/cvt.s.w int→float);
+     * f20 = f22 - [this+612] (THE ELAPSED — m_reserved612 is the FLOAT
+     * clock base); f0 = [de+7132] @0x5D1BD8 = **2.0f** (the normalizer
+     * — the §38eo blueprint's 0x5D1BD4 was off by 4; the value read is
+     * the clean 2.0f); f20 = f20 / f0 (the NORMALIZED elapsed float).
+     * THE QString PATH: myallbl+64 (the QString member of the myallbl
+     * global @0x6498F0 — the dynsym OBJECT, size 0xa6044 misreported;
+     * the class UNKNOWN — the blocker) → toDouble(0) → f0 (double);
+     * f20 → cvt.d.s → f0 = f0 + f20; QString::number(f0, 'g'(103), 6)
+     * → temp; operator=(myallbl+64, temp) (the formatted string back).
+     * THE ACCUMULATOR: v1 = fun_graph+68 (entry 0's FLAG — [gp-25260]
+     * = slot 0x646434 → 0x7FBBA8 = fun_graph); if (*(&fun_graph[17]) !=
+     * 0): f0 = [fun_graph+376] (the DOUBLE — +308 from v1), f1 =
+     * [fun_graph+380]; f0 += (double)f20 (the normalized — STILL in
+     * f20); store f0/f1 back (+376/+380 — f1 unchanged). THE DEAD
+     * SETUP: a0 = fun_graph+3908 (@0x52f57c — never used; the
+     * stepRepaint call's a0 = this via the delay slot — the vendor's
+     * dead-setup pattern). THE TAIL: [this+612] = f22 (THE BASE UPDATE
+     * — swc1 f22,612(s2) @0x52f5c0, AFTER the accumulator);
+     * stepRepaint() (the signal). THE CALL SET: clock, toDouble,
+     * number(double,'g',6), operator=, stepRepaint. WHY STUBBED: the
+     * myallbl class/layout is unknown (the 680-KB object with the
+     * QString@+64 — the timing-family round must identify it first;
+     * the move-family/program-wnd rounds may name it). */
 }
 
 void VLECanvasView::haveAdjustedObject()
