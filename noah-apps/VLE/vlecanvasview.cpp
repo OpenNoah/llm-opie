@@ -90,6 +90,16 @@ int heihezi[700];    /* @0x7656F8 (2800 B = 100 × 28) — the black-box object
 int fact_two_obj[15600];  /* @0x7677C8 (62400 B = 200 × 312) — the two-object
                              fact array (repairObject/turnObject's — the
                              per-entry fields: state@8, ?@16 — the model round) */
+int fact_hdbzq[2800];     /* @0x779A68 (11200 B = 50 × 224) — the 滑动变阻器
+                             (slide rheostat) object array — createBianZhuQi's
+                             claim array (8fa; ALSO one of judge_name's six
+                             scan arrays — the decl lives HERE (not in the
+                             judge_name block) so the create-family above
+                             it can use it): flag@+12, +4/+8 = raw584/588,
+                             name@+0, jd fields @+80..156, floats @+24..44;
+                             deleteObject/saveDataList read the same layout
+                             (224*just_obj_no indexing, +96/+124/+128/+156,
+                             the +12 flag clear) */
 int dianxian[106016];     /* @0x77C628 (424064 B — the stride-848 wire array —
                              the §38eg HLS blueprint's; do_found_lian2's
                              marker fields: +4, +820, +824 = the counter) */
@@ -716,7 +726,120 @@ int VLECanvasView::createBaoXianShi()
                            QString(), 0, -1);
     return 0;   /* the warning path's return — TRACED 8fO (move v0,zero @0x533aa4) */
 }
-int VLECanvasView::createBianZhuQi() { return 0; /* @0x548268 (2300 B) — STUB */ }
+#define GBK_HDBZQ \
+    "\xbf\xc9\xb1\xe4\xb5\xe7\xb3\xd8" /* 可变电阻 @0x5D13DC — the variable-resistor name */
+
+#define GBK_HDBZQ_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xbb\xac\xb6\xaf\xb1\xe4\xd7\xe8\xc6\xf7" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的滑动变阻器已经用完了。 @0x5D13B8 — NOTE the vendor's
+     * wording split: the DISPLAY name is 可变电阻 but the message says
+     * 滑动变阻器 (the array's name) — transcribed literally */
+
+int VLECanvasView::createBianZhuQi()
+{
+    /* @0x548268 (2300 B — DECODED 8fa). THE MACHINE: NOT the
+     * fact_two_obj family — a DIFFERENT array: fact_hdbzq (50 × 224 B
+     * entries, flag @+12, i < 49; the 滑动变阻器 slide-rheostat array —
+     * deleteObject/saveDataList read the same layout). THE CLAIM: +4/+8 =
+     * raw584/588 (NO type field — the different object model); name =
+     * the name-uniqueness loop (可变电阻 + number(s1), judge_name polls —
+     * the skeleton's reuse is equivalent, §38fh; the store phase rebuilds
+     * like the family). THE ENTRY FIELDS: the jd refs +80=jd+3, +84=jd+6,
+     * +88=jd+9, +92=jd+12, +96=jd+1, +108=jd+2, +112=jd+4, +124=jd+5,
+     * +128=jd+7, +140=jd+8, +144=jd+10, +156=jd+11 (TWELVE dot refs —
+     * the rheostat's terminals); the floats +24/+28 = 0.0f/3.140625f
+     * (the words of double 50.0 @0x5D0F98 — §38fk; the count itself!)
+     * and +40/+44 = 0.0f/1.75f (the words of double 0.5 — DianLing's
+     * pair). THE TAIL: jie_dot_no = jd+12 (the machine's delay-slot
+     * store before the scan); THE DIANXIAN SCAN — the first free wire
+     (flag @+820 == 0, limit 500; EXHAUSTED → k=500 → the writes run
+     * past dianxian[502] — the vendor bug, reproduced literally); then
+     * THREE wire slots claimed: w0=dianxian[k]: +824=jd+13, +8=jd+2,
+     * +820=2, +12=jd+10; w1=dianxian[k+1]: +824=jd+14, +8=jd+4, +820=2,
+     * +12=jd+10; w2=dianxian[k+2]: +824=jd+15, +8=jd+8, +820=2, +12=
+     * jd+10 (the +8/+12 values READ BACK from the entry's own fields —
+     * the machine's register copies); the entry flag +12=1; jie_dot_no =
+     * jd+15 (the FINAL — the intermediate +12 unobservable);
+     * just_obj_no=i; NO pici, NO QImage, NO +580; dingyibl(i, creat_key)
+     * [STUBBED]; creat_key=0; return 1. THE FAIL PATH: caption "", text
+     * 滑动变阻器 message @0x5D13B8, warning(...) — the same NULL-global
+     * [gp-29988] quirk (params 4-6; unreachable, gate-inert), return 0. */
+    for (int i = 0; i < 50; i++) {
+        int* e = (int*)((char*)fact_hdbzq + i * 224);
+        if (e[3] == 0) {                  /* +12 — the scan flag */
+            if (i < 49) {
+                e[1] = *(int*)&m_coords576[2];  /* +4 = raw584 */
+                e[2] = *(int*)&m_coords576[3];  /* +8 = raw588 */
+                /* THE NAME-UNIQUENESS LOOP (§38fd..§38fn): name = 可变电阻
+                 * + number(s1), judge_name polls; s1++ until judge_name
+                 * returns 0 (available). The skeleton's arrays are empty
+                 * so judge_name returns 0 on the first try (s1 stays 1). */
+                int s1 = 1;
+                QString name;
+                for (;;) {
+                    name = tr(GBK_HDBZQ);
+                    name += QString::number(s1, 10);
+                    if (judge_name(name) == 0)
+                        break;
+                    s1++;
+                }
+                *(QString*)e = name;      /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                *(float*)&e[6] = 0.0f;      /* +24 — the double-50.0 words */
+                *(float*)&e[7] = 3.140625f; /* +28 (bit-clean) */
+                e[32] = jd + 7;             /* +128 */
+                e[39] = jd + 11;            /* +156 */
+                e[24] = jd + 1;             /* +96 */
+                e[27] = jd + 2;             /* +108 */
+                e[20] = jd + 3;             /* +80 */
+                e[28] = jd + 4;             /* +112 */
+                e[31] = jd + 5;             /* +124 */
+                e[21] = jd + 6;             /* +84 */
+                e[35] = jd + 8;             /* +140 */
+                e[22] = jd + 9;             /* +88 */
+                e[36] = jd + 10;            /* +144 */
+                e[23] = jd + 12;            /* +92 */
+                *(float*)&e[10] = 0.0f;     /* +40 — the double-0.5 words */
+                *(float*)&e[11] = 1.75f;    /* +44 (DianLing's pair) */
+                jie_dot_no = jd + 12;       /* the machine's delay-slot store */
+                /* THE DIANXIAN SCAN — the first free wire (flag @+820 ==
+                 * 0, limit 500; exhausted → k=500 → the writes below run
+                 * past dianxian[502] — the vendor bug, faithful) */
+                int k = 0;
+                while (k < 500 && dianxian[k * 212 + 205] != 0)
+                    k++;
+                int* w0 = dianxian + k * 212;
+                int* w1 = w0 + 212;         /* dianxian[k+1] */
+                int* w2 = w0 + 424;         /* dianxian[k+2] */
+                w0[206] = jd + 13;          /* +824 */
+                e[3] = 1;                   /* +12 — the entry flag */
+                w0[2] = e[27];              /* +8 = jd+2 (read back) */
+                w1[206] = jd + 14;          /* +824 */
+                w2[206] = jd + 15;          /* +824 */
+                jie_dot_no = jd + 15;       /* the FINAL (the +12 unobservable) */
+                w1[2] = e[28];              /* +8 = jd+4 */
+                just_obj_no = i;
+                w0[205] = 2;                /* +820 = 2 — the wire flag */
+                w0[3] = e[36];              /* +12 = jd+10 */
+                w1[205] = 2;
+                w1[3] = e[36];
+                w2[2] = e[35];              /* +8 = jd+8 */
+                w2[205] = 2;
+                w2[3] = e[36];
+                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                creat_key = 0;
+                return 1;
+            }
+            break;   /* the free slot at i >= 49 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_HDBZQ_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — the standard 0 */
+}
 #define GBK_BIANZHUXIANG \
     "\xb1\xe4\xd7\xe8\xcf\xe4" /* 变阻箱 @0x5CEB30 — the resistance box name */
 
@@ -1101,14 +1224,15 @@ int VLECanvasView::createShuZiOuMuBiao()
      * just_obj_no=i; NO pici; bmp_fact_two_obj[i] = new QImage — the
      * MACHINE additionally assigns it a COPY of the [gp-27388] source
      * (new(4) + QImage() then QImage::operator=(SRC.copy()) + ~QImage,
-     * @0x54c9fc-54ca70) — THE SOURCE-SLOT MYSTERY: [gp-27388] @0x645C1C
-     * (a .got-region slot, NO reloc) holds the static value 0x455E48 =
-     * &NK2Widget::repaintTitleBar — NOT a valid QImage this; WYB's
-     * source slot [gp-32032] @0x6449B0 = 0x7653F0 (.bss — a plausible
-     * static QImage; THIS CORRECTS §38fb's bmp_wanyongbiao@0x64852C).
-     * Presumably a runtime resource loader re-points the slot (the
-     * deferred story); the copy is DEFERRED with the resource round
-     * (8fP/8fQ pattern — the skeleton's (int)new QImage is gate-inert);
+     * @0x54c9fc-54ca70). THE SOURCE RESOLVED (8fa — the 8fZ "mystery"
+     * was an arithmetic slip in the slot addresses): [gp-27388] = slot
+     * 0x645BE4 → 0x648528 = bmp_oumubiao (the dynsym OBJECT — the
+     * ohmmeter bitmap global, null until the resource load; copy() on
+     * it is harmless). WYB's [gp-32032] = slot 0x6449C0 → 0x64852C =
+     * bmp_wanyongbiao (§38fb was RIGHT; the 8fZ "correction" is
+     * RETRACTED — see §38fo). The copy is DEFERRED with the resource
+     * round (8fP/8fQ pattern — the skeleton's (int)new QImage is
+     * gate-inert);
      * dingyibl(i, creat_key) [STUBBED]; creat_key=0; return 1. NO +580,
      * NO +256..+276. THE FAIL PATH: caption "", text 数字欧姆表 message
      * @0x5D14D4, warning(...) — the same NULL-global [gp-29988] quirk
@@ -1154,11 +1278,11 @@ int VLECanvasView::createShuZiOuMuBiao()
                 e[4] = 0;                   /* +16 */
                 just_obj_no = i;
                 /* NO make_fact_two_obj_pici() — the family DEVIATION */
-                bmp_fact_two_obj[i] = (int)new QImage;  /* + the [gp-27388]
+                bmp_fact_two_obj[i] = (int)new QImage;  /* + the bmp_oumubiao
                                      * source copy (new(4)+QImage()+
                                      * operator=(SRC.copy())+~QImage) —
                                      * DEFERRED with the resource round
-                                     * (the source-slot mystery above; the
+                                     * (the source resolved above; the
                                      * function is dead behind the gate) */
                 dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
                 creat_key = 0;
@@ -1442,11 +1566,11 @@ int fact_dcjdq[1700];
 
 /* judge_name's six scan arrays (8fR) — the name-uniqueness check's targets.
  * fact_two_obj (line ~77) and fact_dcjdq (above) are declared elsewhere;
- * these four complete the set. Sizes verified against the vendor .bss:
- * fact_ddszkg 5200 B (50 × 104), fact_hdbzq 11200 B (50 × 224),
+ * fact_hdbzq MOVED UP to the globals area in 8fa (createBianZhuQi needs
+ * it above this point); these three complete the set. Sizes verified
+ * against the vendor .bss: fact_ddszkg 5200 B (50 × 104),
  * fact_3_15vbiao / fact_06_3abiao 28800 B (200 × 144). */
 int fact_ddszkg[1300];      /* 5200 B = 50 × 104 */
-int fact_hdbzq[2800];       /* 11200 B = 50 × 224 */
 int fact_3_15vbiao[7200];   /* 28800 B = 200 × 144 */
 int fact_06_3abiao[7200];   /* 28800 B = 200 × 144 */
 
