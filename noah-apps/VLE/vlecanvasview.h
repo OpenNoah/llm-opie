@@ -213,6 +213,7 @@ public:
                                  (bnez v0 @0x5543f4) — the create* chain carries
                                  the value (int — the documented assumption) */
     int findHeiHeZi(int x, int y);  /* @0x52373c (156 B) — the heihezi[] hit test (8fC) */
+    int findObject(int x, int y);   /* @0x530d90 (1944 B) — STUB (the 8gA: mousePress's object hit test — the find/move round) */
     void repairObject();      /* @0x528c88 (164 B) — the 8fD REAL (adjust_key 6/8) */
     void do_found_lian2();    /* @0x524468 (124 B) — the 8fD REAL (dianxian marker + jie_dot_no) */
     void turnObject();        /* @0x526610 (492 B) — the 8fj REAL (the rotation — the jump-table paths A/B + the state swap/cycle) */
@@ -286,7 +287,7 @@ public:
     int createHeiHeZi();         /* @0x532328 (628 B) */
     int createTuPian();          /* @0x5319e0 (1572 B) */
 
-    void mousePressEvent(QMouseEvent*);    /* @0x525? (624 B) — STUB */
+    void mousePressEvent(QMouseEvent*);    /* @0x554740 (624 B) — the 8gA REAL (the press hub — findHeiHeZi/findObject + the toCreateObject tail + the m_ptr204 timer) */
     void mouseReleaseEvent(QMouseEvent*);  /* (696 B) — STUB */
     void mouseMoveEvent(QMouseEvent*);     /* (1764 B) — STUB */
 

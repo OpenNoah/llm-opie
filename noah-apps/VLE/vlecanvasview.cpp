@@ -278,6 +278,17 @@ int fun_graph_map[10];    /* @0x6488E0 (40 B = 10 ptrs) — the QImage* map
 int make_heihezi;         /* @0x648380 (4 B) — createHeiHeZi's claim flag */
 int heihezi_x1;           /* @0x648384 (4 B) — createHeiHeZi's point (raw584) */
 int heihezi_y1;           /* @0x648388 (4 B) — (raw588) */
+/* The move-family flags (the 8gA names — the mousePress zero-set + the
+ * findObject/mouseMove/mouseRelease/find_obj_to_move users): */
+int move_flag_38c;        /* @0x64838C (4 B) — mousePress zeroes; the
+                             mouseMove/findObject/mouseRelease users;
+                             mousePress's post-findObject timer gate
+                             (nonzero → no timer) */
+int move_flag_394;        /* @0x648394 (4 B) — same trio + mouseRelease */
+int move_flag_39c;        /* @0x64839C (4 B) — same trio + mouseRelease */
+int move_prep_4c4;        /* @0x6484C4 (4 B) — mousePress + find_obj_to_move
+                             (the 0x6484C8/need_redo neighborhood) */
+int move_prep_4c8;        /* @0x6484C8 (4 B) — same pair */
 int need_redo;            /* @0x6484CC (4 B) — the redraw-request flag (8fp:
                              procLongPress's case tails set 1; the readers
                              are the update/move family) */
@@ -1470,9 +1481,100 @@ void VLECanvasView::update_v()
      * doing-path calls it; the proc family round). */
 }
 
-void VLECanvasView::mousePressEvent(QMouseEvent*)
+void VLECanvasView::mousePressEvent(QMouseEvent* e)
 {
-    /* (624 B) — STUB (the virtual override — the mouse rounds). */
+    /* @0x554740 (624 B — DECODED REAL 8gA: THE PRESS HUB. THE MACHINE:
+     * 1. QWidget::mousePressEvent(e) FIRST (@0x554770 — even when e == 0;
+     *    then the beqz @0x554784 → return).
+     * 2. x = e->x() ([e+12] — the QMouseEvent p.x(); qevent.h:154 — the
+     *    class lives in qevent.h, NOT a qmouseevent.h (which DOESN'T
+     *    EXIST — the toolchain quirk below)); y = e->y() ([e+16]).
+     *    raw584 = x; raw588 = y (+584/+588 — the m_coords576[2]/[3]
+     *    int view).
+     * 3. THE ZERO-SET (@0x5547a4-5547e0, in order): moving (0x64837C) =
+     *    0; move_prep_4c8 (0x6484C8) = 0; move_prep_4c4 (0x6484C4) = 0;
+     *    move_flag_38c (0x64838C) = 0; move_flag_39c (0x64839C) = 0;
+     *    move_flag_394 (0x648394) = 0; **the +600 BYTE = 1**
+     *    (@0x5547d8 — m_coords576[24]); adjust_key = 0 (the 0x5547e0
+     *    DELAY SLOT of the findHeiHeZi call — before its body; the
+     *    function doesn't read adjust_key → unobservable).
+     * 4. hh = findHeiHeZi(x, y).
+     * 5. hh >= 0 (ON a heihezi, @0x5547e8 fallthrough): if creat_key ==
+     *    0 → **adjust_key = 2000** (the li v0,2000 @0x554804 IS THE
+     *    BEQZ'S DELAY SLOT — it executes on BOTH paths, making v0 = 2000
+     *    for the 0x554840 store); just_obj_no = hh (a3 — the bltz delay
+     *    slot's move); raw592 = x; raw596 = y (+592/+596); **tail →
+     *    ((QTimer*)m_ptr204)->start(300, true)** (@0x554874 — the
+     *    procTiming timer). creat_key != 0 → plain return (the li is
+     *    dead there).
+     * 6. hh < 0 (@0x55487c): creat_key == 0 → the findObject path;
+     *    creat_key == 2000 → **TAIL toCreateObject()** (@0x5548c4);
+     *    else → return.
+     * 7. THE findObject PATH (@0x5548cc): if (findObject(raw584,
+     *    raw588) == 0) return (the miss). HIT: if dianxian_lian1 != 1:
+     *    if adjust_key == -1 → auto_make_dotxy() (the 8fg REAL) then
+     *    redraw() (the 8fl REAL); else redraw(). Then the TIMER GATE:
+     *    move_flag_38c || move_flag_394 || move_flag_39c → return;
+     *    adjust_key == 0 && dianxian_lian1 != 1 → return; else
+     *    raw592 = x; raw596 = y; ((QTimer*)m_ptr204)->start(300, true).
+     *
+     * THE TOOLCHAIN QUIRK (the 8gA discovery): `#include <qmouseevent.h>`
+     * / `<qpaintevent.h>` (the cpp's lines 14-15) reference headers that
+     * **DO NOT EXIST** — gcc 4.1.2's -MMD/-MP dependency mode (the
+     * Makefile's DEPFLAGS) SILENTLY SKIPS missing includes (verified:
+     * -E -MMD shows no trace; -MD alone FAILS). The types resolve via
+     * qevent.h (through the qwidget.h chain). Do NOT "fix" those
+     * includes — the build depends on the quirk. */
+    QWidget::mousePressEvent(e);
+    if (!e)
+        return;
+    int x = e->x();
+    int y = e->y();
+    *(int*)(void*)&m_coords576[2] = x;     /* +584 raw584 */
+    *(int*)(void*)&m_coords576[3] = y;     /* +588 raw588 */
+    moving = 0;
+    move_prep_4c8 = 0;
+    move_prep_4c4 = 0;
+    move_flag_38c = 0;
+    move_flag_39c = 0;
+    move_flag_394 = 0;
+    ((char*)m_coords576)[24] = 1;          /* +600 the BYTE */
+    int hh = findHeiHeZi(x, y);
+    adjust_key = 0;                        /* the delay slot — pre-call */
+    if (hh >= 0) {
+        if (creat_key == 0) {
+            adjust_key = 2000;             /* the delay-slot li v0,2000 */
+            just_obj_no = hh;
+            *(int*)(void*)&m_coords576[4] = x;   /* +592 */
+            *(int*)(void*)&m_coords576[5] = y;   /* +596 */
+            ((QTimer*)m_ptr204)->start(300, true);
+        }
+        return;
+    }
+    if (creat_key == 2000) {
+        toCreateObject();                  /* the tail call */
+        return;
+    }
+    if (creat_key != 0)
+        return;
+    if (findObject(*(int*)(void*)&m_coords576[2],
+                   *(int*)(void*)&m_coords576[3]) == 0)
+        return;                            /* the miss */
+    if (dianxian_lian1 != 1) {
+        if (adjust_key == -1) {
+            auto_make_dotxy();
+            redraw();
+        } else {
+            redraw();
+        }
+    }
+    if (move_flag_38c || move_flag_394 || move_flag_39c)
+        return;
+    if (adjust_key == 0 && dianxian_lian1 != 1)
+        return;
+    *(int*)(void*)&m_coords576[4] = *(int*)(void*)&m_coords576[2];  /* +592 */
+    *(int*)(void*)&m_coords576[5] = *(int*)(void*)&m_coords576[3];  /* +596 */
+    ((QTimer*)m_ptr204)->start(300, true);
 }
 
 void VLECanvasView::mouseReleaseEvent(QMouseEvent*)
@@ -1504,6 +1606,16 @@ int VLECanvasView::findHeiHeZi(int x, int y)
         }
     }
     return -1;
+}
+
+int VLECanvasView::findObject(int x, int y)
+{
+    /* @0x530d90 (1944 B) — STUB (the name-matched stub — the 8gA:
+     * mousePress's object hit test (the find/move round will fill —
+     * the move_flag_38c/394/39c setters live in here + mouseMove +
+     * find_obj_to_move @0x5244e4 per the slot-ref analysis). */
+    (void)x; (void)y;
+    return 0;
 }
 
 int VLECanvasView::createObject()
