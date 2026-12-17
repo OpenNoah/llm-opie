@@ -1296,6 +1296,24 @@ public:
  * @0x4efdd4 (28 B), updateLayout(QPainter*, int) — the doResize/doLayout
  * driver). doLayout @0x500598 constructs it as a STACK local @sp+24
  * and drives it. */
+/* The round-8de CQtTriple — the VLE's OWN 12-B position triple (NOT
+ * a Qt type — absent from the vendor's qt-2.3.10 headers; the
+ * family: operator< @0x4ef7ec (76 B) / operator>= @0x4ef838 (76 B) /
+ * operator!= @0x4ef7a4 (72 B) / CTextOptions::inSelection(CQtTriple
+ * const&) @0x4ef884 (140 B) / CRichTextIterator::goTo(CQtTriple
+ * const&) @0x501e1c (300 B)). The formatter's position() @0x4efe48
+ * RETURNS it by value (the 12-B sret: {[[rt+108] = the paragraph
+ * m_id108, [f+16] = m_x16, [f+32] = the opaque +32}). The members are
+ * OPAQUE here (the names/semantics pending the iterator/selection
+ * cluster — the skeleton defines the minimal 3-int shape for the
+ * by-value returns). */
+struct CQtTriple
+{
+    int m_a;   /* +0 — = [[rt+108] (the paragraph ID) in position() */
+    int m_b;   /* +4 — = [f+16] (m_x16) in position() */
+    int m_c;   /* +8 — = [f+32] in position() */
+};
+
 class CRichTextFormatter
 {
 public:
@@ -1387,6 +1405,35 @@ public:
          * update — gotoNextLine's !atEnd path calls it @0x4f2790;
          * the full decode is the formatter round's next). */
 
+    void gotoLineStart(QPainter*);
+        /* vendor @0x4f22bc (52 B, _ZN18CRichTextFormatter13gotoLineStart
+         * EP8QPainter) — IMPLEMENTED (round 8de): m_x20 =
+         * m_leftMargin60 + m_x56 (@0x4f22c8-0x4f22dc); m_x16 = m_x8
+         * (@0x4f22d0/0x4f22e0 — the 8bw note CONFIRMED); m_x36 = 0
+         * (@0x4f22e4); m_x32 = 0 (the delay @0x4f22ec); TAIL
+         * updateCharFormat(painter) (@0x4f22e8 — a1 = the painter
+         * from entry). The callers: rightOneItem @0x500b68 / left
+         * @0x500e54/0x5010b8 / update @0x501654 / goTo @0x502180 /
+         * drawLine @0x50c978. */
+
+    QRect lineGeometry() const;
+        /* vendor @0x4efe00 (72 B, const) — IMPLEMENTED (round 8de):
+         * the QRect sret = {x1 = 0, y1 = m_yQuery84, x2 =
+         * max(m_leftResult40, m_x44) − 1, y2 = m_yQuery84 + m_x48
+         * − 1} (@0x4efe04-0x4efe44: the slt/max @0x4efe0c-18, the
+         * x2 −1 @0x4efe24, the y2 = yQuery+[f+48]−1 @0x4efe1c-
+         * 2c). The callers: CTextEdit::drawContentsOffset @0x4eca38 /
+         * CRichTextIterator::lineGeometry @0x5017e4/0x501840 / goTo
+         * @0x50211c / CRichTextIterator::goTo(QPoint) @0x502384 /
+         * CRichText::draw @0x50e3a8. */
+
+    CQtTriple position() const;
+        /* vendor @0x4efe48 (36 B, const) — IMPLEMENTED (round 8de):
+         * the 12-B CQtTriple sret = {[[this+0]->m_id108 ([rt+108]
+         * @0x4efe50), m_x16 ([f+16]), m_x32 ([f+32])} (@0x4efe48-
+         * 0x4f0068). The callers: CRichTextIterator::position
+         * @0x4efea8/0x4efed0 / drawLine @0x50d260/0x50d298. */
+
 public:    /* round 8db: the member block went PUBLIC (the file-scope
              * offsetof checks need access; the skeleton convention
              * elsewhere — CTextParagraph/CTextFlow members are
@@ -1417,7 +1464,11 @@ public:    /* round 8db: the member block went PUBLIC (the file-scope
                              * adjustRMargin). The vendor's ctor leaves +4
                              * UNINITIALIZED (the latent bug) — the skeleton
                              * ZEROES it (defensive). */
-    char       m_pad8[4];    /* +8..+11 — the +8 zero */
+    int        m_x8;         /* +8 — zeroed by the ctor; **gotoLineStart
+                             * copies it into m_x16** (@0x4f22d0/0x4f22e0
+                             * [f+16] = [f+8] — the 8bw "gotoLineStart
+                             * sets it from +8" note CONFIRMED); the
+                             * WRITER pending (the makeLineLayout family) */
     int        m_x12;        /* +12 — = -1 (the ctor); pastEndOfLine reads it */
     int        m_x16;        /* +16 — the END-OF-LINE threshold (named 8bw:
                              * gotoLineStart sets it from +8; all three
@@ -1427,9 +1478,15 @@ public:    /* round 8db: the member block went PUBLIC (the file-scope
                              * 0x4f277c [f+20] = [f+60]) — the reader
                              * pending (the lineGeometry/gotoLineStart
                              * family) */
-    char       m_op24[16];   /* +24..+39 — the +24/+32/+36 zeroes
-                             * (the layout state — the typed model
-                             * pending) */
+    char       m_op24[8];    /* +24..+31 — the +24/+28 zeroes (the
+                             * layout state — the typed model pending) */
+    int        m_x32;        /* +32 — **position()'s third triple
+                             * member** (@0x4efe54/0x4f0068 [f+32]);
+                             * gotoLineStart ZEROES it (@0x4f22ec the
+                             * delay `sw zero,32(a0)`) — the meaning
+                             * pending */
+    int        m_x36;        /* +36 — gotoLineStart ZEROES it
+                             * (@0x4f22e4) — the meaning pending */
     int        m_leftResult40; /* +40 — **the L-margin result** (named
                              * 8dc: gotoNextLine writes [f+40] = the
                              * adjustLMargin result on BOTH paths
@@ -1441,8 +1498,13 @@ public:    /* round 8db: the member block went PUBLIC (the file-scope
                              * the yQuery update ([f+84] = [f+48]+[f+84]
                              * +1 @0x4f24b8-0x4f24d8); ZEROED by
                              * gotoNextLine's !atEnd path (@0x4f278c) */
-    char       m_op52[8];    /* +52..+59 — the +52/+56 zeroes (the
-                             * layout state — the typed model pending) */
+    char       m_op52[4];    /* +52..+55 — the +52 zero (the layout
+                             * state — the typed model pending) */
+    int        m_x56;        /* +56 — **gotoLineStart reads it**:
+                             * m_x20 = m_leftMargin60 + m_x56 (@0x4f22cc/
+                             * 0x4f22d4 [f+60]+[f+56] — the line-start
+                             * X); the writer pending (the
+                             * makeLineLayout family) */
     int        m_leftMargin60;  /* +60 — **the L-margin accumulator** (named
                              * 8db: adjustHorizontalMargins writes [f+60] = L
                              * @0x4f05c4/0x4f0758, then += [f+76] @0x4f05f0-
@@ -2304,7 +2366,34 @@ typedef char crFmtX20Chk[(offsetof(CRichTextFormatter, m_x20) == 20) ? 1 : -1];
 typedef char crFmtL40Chk[(offsetof(CRichTextFormatter, m_leftResult40) == 40) ? 1 : -1];
 typedef char crFmtX44Chk[(offsetof(CRichTextFormatter, m_x44) == 44) ? 1 : -1];
 typedef char crFmtX48Chk[(offsetof(CRichTextFormatter, m_x48) == 48) ? 1 : -1];
+typedef char crFmtX8Chk[(offsetof(CRichTextFormatter, m_x8) == 8) ? 1 : -1];
+typedef char crFmtX32Chk[(offsetof(CRichTextFormatter, m_x32) == 32) ? 1 : -1];
+typedef char crFmtX36Chk[(offsetof(CRichTextFormatter, m_x36) == 36) ? 1 : -1];
+typedef char crFmtX56Chk[(offsetof(CRichTextFormatter, m_x56) == 56) ? 1 : -1];
+typedef char crTripleSizeChk[(sizeof(CQtTriple) == 12) ? 1 : -1];
 typedef char crFmtS96Chk[(offsetof(CRichTextFormatter, m_scale96) == 96) ? 1 : -1];
 typedef char crFmtX104Chk[(offsetof(CRichTextFormatter, m_x104) == 104) ? 1 : -1];
 
+
+/* ---- the round-8de DISCOVERY: **CRichTextIterator** — the rich-text
+ * cursor cluster (NOT yet modeled — the iterator/selection rounds).
+ * The exported family: ctor(CRichText&) @0x4fb264 (320 B) / position()
+ * const @0x4efe6c (140 B — calls the formatter's position TWICE
+ * @0x4efea8/0x4efed0 — the second with `addiu a1,v1,8` @0x4efedc
+ * (a1 = sret+8?! — the iterator's own sret juggling)) / format()
+ * const @0x4ef910 (68 B) / text() const @0x4f22f0 (180 B) / update()
+ * @0x5016f0 (168 B) / lineGeometry() const @0x501798 (604 B — calls
+ * the formatter's lineGeometry @0x5017e4/0x501840) / right(bool)
+ * @0x5019f4 (1064 B) / goTo(QPoint const&) @0x50227c (960 B — calls
+ * the formatter's lineGeometry @0x502384) / goTo(CQtTriple const&)
+ * @0x501e1c (300 B). The nested **CRichTextIterator::Item** type +
+ * its QList: _ZTV5QListIN17CRichTextIterator4ItemEE @0x63cb98 (44 B);
+ * the list ops: D1 @0x4edc70 (140 B) / D0 @0x4edf18 (164 B) / clear
+ * @0x4edc54 (28 B) / count @0x4ede68 (12 B) / **deleteItem @0x4edcfc
+ * (196 B — the BIGGEST deleteItem in the binary — the Item
+ * teardown is non-trivial)**. The CQtTriple link: goTo(CQtTriple
+ * const&) + CTextOptions::inSelection(CQtTriple const&) @0x4ef884 +
+ * the operator family (< @0x4ef7ec / >= @0x4ef838 / != @0x4ef7a4).
+ * The iterator is the CTextEdit selection/draw cluster's companion
+ * — PENDING. */
 #endif /* CRICHTEXT_H */

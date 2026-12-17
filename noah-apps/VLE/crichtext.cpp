@@ -634,15 +634,22 @@ CRichTextFormatter::CRichTextFormatter(CRichText& rt)
     m_flow4 = 0;                         /* +4 gap — defensive zero
                                           * (the vendor leaves +4
                                           * UNINITIALIZED) */
-    memset(m_pad8, 0, sizeof(m_pad8));   /* +8 zeroed (@0x4efd6c) */
+    m_x8 = 0;                         /* +8 zeroed (@0x4efd6c) @EM@
+                                       * gotoLineStart reads it into
+                                       * m_x16 (8de) */
     m_x12 = -1;
     m_x16 = 0;                           /* +16 zeroed (@0x4efd7c) */
     m_x20 = 0;                         /* +20 zeroed (@0x4efd78) */
-    memset(m_op24, 0, sizeof(m_op24)); /* +24/+32/+36 zeroes */
+    memset(m_op24, 0, sizeof(m_op24)); /* +24/+28 zeroes */
+    m_x32 = 0;                         /* +32 zeroed (@0x4efd68... the
+                                        * 8de split) */
+    m_x36 = 0;                         /* +36 zeroed */
     m_leftResult40 = 0;                /* +40 zeroed (@0x4efd64) */
     m_x44 = 0;                         /* +44 zeroed (@0x4efd60) */
     m_x48 = 0;                         /* +48 zeroed (@0x4efd5c) */
-    memset(m_op52, 0, sizeof(m_op52)); /* +52/+56 zeroes */
+    memset(m_op52, 0, sizeof(m_op52)); /* +52 zero */
+    m_x56 = 0;                         /* +56 zeroed @EM@ gotoLineStart
+                                        * reads it (8de) */
     m_leftMargin60 = 0;                  /* +60 zeroed (@0x4efd84) */
     m_rightMargin64 = 0;                 /* +64 zeroed (@0x4efd80) */
     m_leftBase68 = 0;                    /* +68 zeroed (@0x4efd8c) */
@@ -2564,4 +2571,65 @@ void CRichTextFormatter::updateCharFormat(QPainter*)
      * formatter round's next (it walks the rich string at m_x12/m_x16
      * applying the per-char formats — the makeTextFormat/updateCharFormat
      * family)). */
+}
+
+/* ---- round 8de: the formatter's small trio — gotoLineStart /
+ * lineGeometry / position (the CQtTriple return). ---- */
+
+void CRichTextFormatter::gotoLineStart(QPainter* p)
+{
+    /* vendor @0x4f22bc (52 B, _ZN18CRichTextFormatter13gotoLineStart
+     * EP8QPainter) — round 8de, IMPLEMENTED. The sequence:
+     *   v1 = [f+60] + [f+56]  (@0x4f22c8-0x4f22d4: m_leftMargin60 +
+     *     m_x56); [f+20] = v1 (@0x4f22dc: m_x20 = the line-start X);
+     *   [f+16] = [f+8]        (@0x4f22d0/0x4f22e0: m_x16 = m_x8 —
+     *     the 8bw "gotoLineStart sets it from +8" note CONFIRMED);
+     *   [f+36] = 0 (@0x4f22e4); [f+32] = 0 (the delay @0x4f22ec);
+     *   TAIL updateCharFormat(painter) (@0x4f22e8 `jr t9` — a0 =
+     *     this, a1 = the painter from entry).
+     * The callers: rightOneItem @0x500b68 / left @0x500e54/0x5010b8 /
+     * update @0x501654 / goTo @0x502180 / drawLine @0x50c978. */
+    m_x20 = m_leftMargin60 + m_x56;
+    m_x16 = m_x8;
+    m_x36 = 0;
+    m_x32 = 0;
+    updateCharFormat(p);
+}
+
+QRect CRichTextFormatter::lineGeometry() const
+{
+    /* vendor @0x4efe00 (72 B, const) — round 8de, IMPLEMENTED. The
+     * QRect sret (a0) = this (a1): x1 = 0 (@0x4f003c `sw zero,0(a3)`);
+     * y1 = m_yQuery84 (@0x4efe20/0x4f0044 [f+84]); x2 = max
+     * (m_leftResult40, m_x44) − 1 (@0x4efe00-0x4f0018: the slt/
+     * max swap + the −1 @0x4efe24); y2 = m_yQuery84 + m_x48 − 1
+     * (@0x4efe1c-0x4f002c: [f+84]+[f+48]−1). The C++ setCoords
+     * writes the same four members (the vendor's Qt QRect = {x1,y1,
+     * x2,y2} — qrect.h:128-133).
+     * The callers: CTextEdit::drawContentsOffset @0x4eca38 /
+     * CRichTextIterator::lineGeometry @0x5017e4/0x501840 / goTo
+     * @0x50211c / CRichTextIterator::goTo(QPoint) @0x502384 /
+     * CRichText::draw @0x50e3a8. */
+    QRect r;
+    int x2 = m_leftResult40;
+    if (x2 < m_x44)
+        x2 = m_x44;
+    r.setCoords(0, m_yQuery84, x2 - 1, m_yQuery84 + m_x48 - 1);
+    return r;
+}
+
+CQtTriple CRichTextFormatter::position() const
+{
+    /* vendor @0x4efe48 (36 B, const) — round 8de, IMPLEMENTED. The
+     * 12-B CQtTriple sret: m_a = [[this+0]->m_id108 (@0x4efe48-0x4f0050:
+     * v0 = [f+0] = the CRichText*, v1 = [rt+108] = the paragraph ID
+     * — the global .bss counter family, 8cr/8cs); m_b = m_x16
+     * (@0x4f004c [f+16]); m_c = m_x32 (@0x4f0054 [f+32]). The callers:
+     * CRichTextIterator::position @0x4efea8/0x4efed0 / drawLine
+     * @0x50d260/0x50d298. */
+    CQtTriple t;
+    t.m_a = m_rt0->m_id108;
+    t.m_b = m_x16;
+    t.m_c = m_x32;
+    return t;
 }
