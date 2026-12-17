@@ -547,7 +547,77 @@ int VLECanvasView::createWanYongBiao() { return 0; /* @0x52ef50 (1300 B) — STU
 int VLECanvasView::createWeiAnBiao() { return 0; /* @0x54e36c (2584 B) — STUB */ }
 int VLECanvasView::createXinHaoDeng() { return 0; /* @0x552c74 (2160 B) — STUB */ }
 int VLECanvasView::createDianLing() { return 0; /* @0x552404 (2160 B) — STUB */ }
-int VLECanvasView::createJiDianQi() { return 0; /* @0x532f44 (996 B) — STUB */ }
+/* @0x777FD8 (6800 B = 50 × 136) — the relay (继电器 — "ji dian qi") slot
+ * array: the fact_dcjdq global (the 8fL claim target of createJiDianQi). */
+int fact_dcjdq[1700];
+
+#define GBK_DIANCI_JIDIANQI \
+    "\xb5\xe7\xb4\xc5\xbc\xcc\xb5\xe7\xc6\xf7" /* 电磁继电器 @0x5CE9FC */
+
+#define GBK_DIANCI_JIDIANQI_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb5\xe7\xb4\xc5\xbc\xcc" \
+    "\xb5\xe7\xc6\xf7\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb" \
+    "\xa1\xa3" /* 实验室中的电磁继电器已经用完了。 @0x5D1244 */
+
+int VLECanvasView::createJiDianQi()
+{
+    /* @0x532f44 (996 B — DECODED, 8fL REAL): the relay (电磁继电器)
+     * creation — the fact_dcjdq claim (the createErJiGuan pattern on a
+     * 50-slot array of 136-B entries: the flag @+12 == 0 = free). THE
+     * MACHINE: scan i = 0..49 (the loop bound is 50 — the "i < 49"
+     * claim test below is the off-by-one the vendor wrote: the slti @
+     * 0x532fa8 rejects i == 49 with the warning). THE CLAIM (i < 49):
+     * [4] = raw584 (x), [8] = raw588 (y) (the type-confusion pattern —
+     * the raw coords), name = tr("电磁继电器" @0x5CE9FC) → the QString
+     * @+0, [12] = 1 (the scan flag), [20] = 0, [24] = 0.0f (word 0),
+     * [28] = 1.875f (word 0x3FF00000), [32] = the bit pattern 0x9999999A
+     * and [36] = 0x3FB99999 — THE DOUBLE 0.1 (0x3FB999999999999A) READ AS
+     * TWO LWC1 HALVES (the machine's lwc1 pair at [0x5CD208]/[0x5CD20C] —
+     * the raw words, NOT floats: -1.588e-23 and 1.45 are the bit patterns'
+     * float views — stored literally); the jd tail: jd = jie_dot_no;
+     * [40] = jd+1; [52] = jd+2; [64] = jd+3; [68] = jd+4; [80] = jd+5;
+     * [92] = jd+6; jie_dot_no = jd+6; creat_key = 0; just_obj_no = i;
+     * return 1. NO bmp_fact_two_obj QImage here (unlike the 200-slot
+     * family). THE FULL / i >= 49 PATH (@0x5330cc): caption = QString("")
+     * (the literal empty string — not the null QString), text =
+     * tr("实验室中的电磁继电器已经用完了。" @0x5D1244), NK2MessageBox::
+     * warning(this, "", text, null×3, 0, -1); return 0 (TRACED — the
+     * epilogue's move v0,zero @0x5331c8). */
+    for (int i = 0; i < 50; i++) {
+        int* e = fact_dcjdq + i * 34;          /* 136-B entries */
+        if (e[3] == 0) {                       /* +12 — the scan flag */
+            if (i < 49) {
+                e[1] = *(int*)&m_coords576[2]; /* +4 = raw584 */
+                e[2] = *(int*)&m_coords576[3]; /* +8 = raw588 */
+                QString name = tr(GBK_DIANCI_JIDIANQI);
+                *(QString*)e = name;           /* the name @+0 */
+                e[3] = 1;                      /* +12 — the scan flag */
+                e[5] = 0;                      /* +20 */
+                *(float*)&e[6] = 0.0f;         /* +24 */
+                *(float*)&e[7] = 1.875f;       /* +28 */
+                *(unsigned int*)&e[8] = 0x9999999Au;  /* +32 (lo of 0.1) */
+                *(unsigned int*)&e[9] = 0x3FB99999u;  /* +36 (hi of 0.1) */
+                int jd = jie_dot_no;
+                e[10] = jd + 1;                /* +40 */
+                e[13] = jd + 2;                /* +52 */
+                e[16] = jd + 3;                /* +64 */
+                e[17] = jd + 4;                /* +68 */
+                e[20] = jd + 5;                /* +80 */
+                e[23] = jd + 6;                /* +92 */
+                jie_dot_no = jd + 6;
+                creat_key = 0;
+                just_obj_no = i;
+                return 1;
+            }
+            break;   /* the free slot at i == 49 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_DIANCI_JIDIANQI_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;
+}
 int VLECanvasView::createShuiWeiJi() { return 0; /* @0x551aec (2328 B) — STUB */ }
 int VLECanvasView::createWenDuJi() { return 0; /* @0x5511d8 (2324 B) — STUB */ }
 int VLECanvasView::createXianQuanChiTie() { return 0; /* @0x534ff0 (1336 B) — STUB */ }
