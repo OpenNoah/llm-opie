@@ -31,3 +31,11 @@ void MyToolBar::setCanAddCustom(int)
 void MyToolBar::setChildNo(QObject *, int)
 {
 }
+
+/* round 8dY — the .moc include (the MOCGROUPS addition — the
+ * vendor exports the meta machinery (metaObject/className/
+ * initMetaObject/staticMetaObject) for this class — the Q_OBJECT
+ * was present but the moc never ran (the class was missing from
+ * MOCGROUPS + the include) — the house pattern: the include at
+ * the cpp tail (ctextedit.cpp:1029). */
+#include "mytoolbar.moc"

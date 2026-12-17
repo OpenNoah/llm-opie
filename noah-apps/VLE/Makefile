@@ -42,7 +42,7 @@ OBJS   = $(addsuffix .o,$(GROUPS)) main.o
 DEPS   = $(OBJS:.o=.d)
 
 # Headers with Q_OBJECT (their .cpp includes the generated <name>.moc).
-MOCGROUPS = nk2dialog vlmainwnd nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser vlinstructor nk2searchfiledialog nk2tabbar ctextedit
+MOCGROUPS = nk2dialog vlmainwnd nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser vlinstructor nk2searchfiledialog nk2tabbar ctextedit mytoolbar nk2skinbutton
 MOCS = $(addsuffix .moc,$(MOCGROUPS))
 
 # NEEDED order matches the vendor binary.

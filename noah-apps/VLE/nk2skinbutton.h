@@ -27,6 +27,16 @@
 
 class NK2SkinButton : public QWidget
 {
+    /* round 8dY — **Q_OBJECT ADDED** (the same finding as MyToolBar:
+     * the vendor's NK2SkinButton has the meta machinery (metaObject/
+     * className/initMetaObject/staticMetaObject T symbols) — the
+     * skeleton's header lacked the macro (the Q_OBJECT grep hit was a
+     * COMMENT) — VTABLE-SAFE (qobjectdefs.h:79-92 — no virtuals).
+     * The remaining 13 vendor-only symbols (drawButton/
+     * drawButtonLabel/setIconSet/slotPressed/slotReleased/enabled
+     * Change/repaintTitleBar/hide/show/initVar/setText/setMargin/
+     * pixmap — the stage-2 reconstruction) = FUTURE rounds. */
+    Q_OBJECT
 public:
     /* Vendor ctor @mangled _ZN13NK2SkinButtonC1EP7QWidgetRK7QPixmapS4_S4_
      * RK7QStringbPKc = (QWidget* parent, QPixmap const&, QPixmap const&,

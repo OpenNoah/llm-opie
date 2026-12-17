@@ -27,6 +27,20 @@ class NK2SkinButton;
 
 class MyToolBar : public QWidget
 {
+    /* round 8dY — **Q_OBJECT ADDED** (the vendor's MyToolBar has the
+     * full meta machinery — _ZN9MyToolBar metaObject/className/
+     * initMetaObject/staticMetaObject T symbols @the vendor binary —
+     * the skeleton's header LACKED the macro (the "Q_OBJECT" grep
+     * hits were COMMENTS) — moc: "No relevant classes found" — the
+     * MOCGROUPS/include wiring (8dY stage 1) was necessary but NOT
+     * sufficient. **VTABLE-SAFE**: Qt 2.3.10's Q_OBJECT (qobjectdefs.
+     * h:79-92) adds NO virtual functions (metaObject() INLINE +
+     * className/staticMetaObject/initMetaObject NON-virtual + the
+     * metaObj static + QT_TR_FUNCTION) — the vtable layout is
+     * UNCHANGED. The remaining MyToolBar vendor-only symbols
+     * (childEvent/init/widgetChildHide/Show/Inserted/Removed — the
+     * stage-2 reconstruction) = FUTURE rounds. */
+    Q_OBJECT
 public:
     MyToolBar(QWidget *parent = 0, const char *name = 0);
     ~MyToolBar();
