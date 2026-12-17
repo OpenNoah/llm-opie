@@ -365,6 +365,19 @@ protected:
          * viewportSize(cH,cH).h + 1 double pass, the flow->
          * initialize + resizeContents(QMAX) + the timer60 re-arm +
          * the flag120 &= ~2 tail). */
+    void clearSelection();
+        /* vendor @0x4ea030 (852 B, _ZN9CTextEdit14clearSelectionEv) —
+         * round 8dO, IMPLEMENTED (the full decode in the cpp: the
+         * flag120&1 gate + &= ~1 + the iterator goTo(anchorC)/
+         * lineGeometry + goTo(anchorB)/lineGeometry + the
+         * g1.h-g2.y vs visibleHeight decision: the scroll path
+         * (walk B→C while pos < anchorC with right(TRUE) + the
+         * unite accumulation + updateContents(g3)) vs viewport()->
+         * update()). THE TEARDOWN NOTE: the vendor's iterator
+         * teardown contains the [0x644d9c] CRASH-SLOT artifact (the
+         * 8dK doSelection finding) — the skeleton's AUTOMATIC
+         * destructor = the intended teardown (the artifact omitted —
+         * the QChar::null precedent). */
     void doSelection(const QPoint&);
         /* vendor @0x4e97f8 (1852 B — _ZN9CTextEdit11doSelection
          * ERK6QPoint) — STUB (round 8dJ — the selection cluster
@@ -378,6 +391,16 @@ protected:
     void clipboardChanged() {}
     void viewportMouseMoveEvent(QMouseEvent*) {}
     void viewportResizeEvent(QResizeEvent*) {}
+
+    void viewportMouseReleaseEvent(QMouseEvent*);
+        /* vendor @0x4ea384 (156 B, _ZN9CTextEdit25viewportMouse
+         * ReleaseEventEP11QMouseEvent) — round 8dO, IMPLEMENTED
+         * (NOT empty — out-of-line: the button() != LeftButton gate
+         * ([ev+28] = b — QEvent::posted@8 shifts the layout — b@28;
+         * LeftButton = 0x0001 per qnamespace.h:75) + timer64->stop()
+         * + the flag120 bit-2 gate: set → &= ~4 + return (the
+         * viewportMousePress @0x4ec254 ori-4 suppressor consumed);
+         * clear → the clearSelection() TAIL). */
 
     void showEvent(QShowEvent*);
         /* vendor @0x4ea75c (56 B): if ([eng+120] & 2) updateLayout()

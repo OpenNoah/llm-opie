@@ -689,6 +689,77 @@ void CTextEdit::setMimeSourceFactory(QMimeSourceFactory* f)
     m_engine->m_factory = f;
     viewport()->update();
 }
+/* ---- round 8dO: CTextEdit::clearSelection + viewportMouseRelease
+ * Event — IMPLEMENTED (the full decodes). Vendor clearSelection
+ * @0x4ea030 (852 B / 213 inst): the flag120&1 GATE (selection
+ * inactive → the early return @0x4ea070-094) + **flag120 &= ~1**
+ * (@0x4ea098-a0a8 — the li -2 / and / sw) + it = CRichTextIterator
+ * (*richText()) @sp+104 + **it.goTo(m_anchorC108)** (@0x4ea0cc-d4 —
+ * the engine+108 leg) + g1 = it.lineGeometry() (@sp+68) +
+ * **it.goTo(m_anchorB96)** (@004ea0fc-4ea10c — the engine+96 leg) +
+ * g2 = it.lineGeometry() (@sp+52) + **s1 = g1.height() - g2.y()**
+ * (@0x4ea104 lw s1,80(sp) = g1.h; @0x4ea12c lw v0,56(sp) = g2.y;
+ * @0x4ea134 subu) vs visibleHeight() (@0x4ea140 slt): **the scroll
+ * path** (g1.h-g2.y < vh @0x4ea1ec): g3 = it.lineGeometry() (@sp+84)
+ * + **the walk loop: while (it.position() < m_anchorC108) { if
+ * (!it.right(TRUE)) break; g3 = g3.unite(it.lineGeometry()); }**
+ * (@0x4ea20c-4ea2a0 — **right(TRUE)** — doFormat = 1 — unlike
+ * doAutoScroll's right(FALSE); the unite @0x4ea23c-270 with the
+ * [sp+264] SRET copy-back) + **updateContents(g3)** (@0x4ea2a8-b8);
+ * **the else path** (>= vh): **viewport()->update()** (@0x4ea150-
+ * 4ea174). THE TEARDOWN: the vendor's [sp+224] QList vtable store +
+ * **the [0x644d9c] CRASH-SLOT call** (@0x4ea184-4ea190 — the 8dK
+ * artifact) + QGListD2 + ~fc(@sp+112 = it.fc) — **the skeleton's
+ * AUTOMATIC destructor = the intended teardown** (the artifact
+ * omitted — the QChar::null/garbage-this precedent). Vendor
+ * viewportMouseReleaseEvent @0x4ea384 (156 B): **ev->button() !=
+ * LeftButton → return** ([ev+28] = b — **QEvent::posted@8 shifts the
+ * QMouseEvent layout: t@4, posted@8, p@12, g@20, b@28, s@32** — the
+ * 8dO identification; LeftButton = 0x0001 qnamespace.h:75) +
+ * **m_timer64->stop()** (@0x4ea3c4-3d0 — the autoscroll stop on
+ * release) + **the flag120 bit-2 gate**: bit 2 set → **flag120 &=
+ * ~4** + return (the suppressor CONSUMED — the setter: viewportMouse
+ * Press @0x4ec254 `ori v1,v1,0x4` — press→release PRESERVES the
+ * selection); bit 2 clear → **the clearSelection() TAIL** (@0x4ea418
+ * jr t9). ---- */
+
+void CTextEdit::clearSelection()
+{
+    if (!(m_engine->m_flag120 & 1))
+        return;                         /* the selection inactive */
+    m_engine->m_flag120 &= ~1;          /* the selection-active bit off */
+    CRichTextIterator it(*richText());
+    it.goTo(m_engine->m_anchorC108);
+    QRect g1 = it.lineGeometry();
+    it.goTo(m_engine->m_anchorB96);
+    QRect g2 = it.lineGeometry();
+    if (g1.height() - g2.y() < visibleHeight()) {
+        QRect g3 = it.lineGeometry();   /* it sits at anchor B */
+        while (it.position() < m_engine->m_anchorC108) {
+            if (!it.right(TRUE))
+                break;
+            g3 = g3.unite(it.lineGeometry());
+        }
+        updateContents(g3);
+    } else {
+        viewport()->update();
+    }
+    /* it's destructor: automatic (the vendor's [0x644d9c] teardown
+     * artifact omitted — the intended ~QList/~fc semantics). */
+}
+
+void CTextEdit::viewportMouseReleaseEvent(QMouseEvent* ev)
+{
+    if (ev->button() != Qt::LeftButton)
+        return;                         /* [ev+28] = b — the +28 layout */
+    m_engine->m_timer64->stop();        /* the autoscroll stop */
+    if (m_engine->m_flag120 & 4) {
+        m_engine->m_flag120 &= ~4;      /* the press-suppressor consumed */
+        return;                         /* — the selection PRESERVED */
+    }
+    clearSelection();                   /* the tail (jr t9) */
+}
+
 /* ---- round 8dK: CTextEdit::doSelection — **THE FULL STRUCTURAL
  * DECODE (investigation round — the implementation PENDING)**.
  * Vendor @0x4e97f8 (1852 B / 463 inst, _ZN9CTextEdit11doSelection
