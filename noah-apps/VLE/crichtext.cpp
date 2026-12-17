@@ -1063,20 +1063,440 @@ QString CRichText::parseWord(const QString& source, int& pos, bool b1, bool b2)
     return ret;
 }
 
-QChar CRichText::parseHTMLSpecialChar(const QString&, int&)
+/* ---- round 8dv — the HTML entity table (the 8bu "container tangle"
+ * RESOLVED via the SOURCE: vendor-src/qt-2.3.10/src/kernel/qrichtext.cpp
+ * :812-824 (html_map + qt_cleanup_html_map + map_insert) + 826-1091
+ * (htmlMap — the 258-entry table transcribed VERBATIM from the vendor
+ * source lines 831-1088: AElig 0x00c6 → zwnj 0x200c). MACHINE-VERIFIED:
+ * the insert blocks @0x4f3a50+ match the source order exactly (the
+ * `li v0,IMM` = the cl byte — the DECIMAL immediates (the 8dt lesson:
+ * 43 = '+', not 'C') + the `sb` rw (0, or 3 for the Greek entries via
+ * the hoisted `li s2,3`) ≡ QChar(hex); the name strings @0x5cffc8+ in
+ * insertion order). The outlined map_insert @0x4f3208 (453 inst) = the
+ * QCString(str) ctor + the QMap::insert DETACH (the ref>=2 copy dance —
+ * DEAD for the static map: its ref stays 1) + the tree insert. ---- */
+
+static QMap<QCString, QChar> *html_map = 0;   /* the vendor @0x647EEC (.bss) */
+
+static void qt_cleanup_html_map()
 {
-    /* vendor @0x4f6334 (1952 B) — the HTML entity parser — STUB —
-     * APPROXIMATE (the cluster round). Returns a QChar (the decoded
-     * entity — the sret is fed to operator+=(QChar) at both callers,
-     * round 8bu). The real body builds the QMap<QCString,QChar>
-     * entity table + handles the numeric &#NNN; form (toInt) — the
-     * container tangle decode is pending. **NOTE: the stub does NOT
-     * advance pos — the parseWord/parsePlainText '&' paths (now
-     * LIVE) would LOOP FOREVER on a '&' input while this is a stub;
-     * the chain stays gate-dead only because parse() itself is
-     * still a stub (no live caller reaches these). The 8dv round
-     * (parseHTMLSpecialChar) MUST land before parse(). */
-    return QChar();
+    delete html_map;
+    html_map = 0;
+}
+
+/* "Avoid bloat from excessive inlining." — the vendor comment
+ * @qrichtext.cpp:819. */
+static void map_insert(QMap<QCString, QChar>* map, const char* str, const QChar& ch)
+{
+    map->insert(str,ch);
+}
+
+QMap<QCString, QChar> *htmlMap();   /* the vendor: _Z7htmlMapv — global T
+ * @0x4f391c; the ONLY two callers in the VLE binary = the 0x4f653c /
+ * 0x4f671c slot loads = parseHTMLSpecialChar's two htmlMap() calls (the
+ * source's find + end) — file-local usage in the skeleton (the same TU) */
+
+// static ####################   (the vendor comment — kept)
+QMap<QCString, QChar> *htmlMap()
+{
+    if ( !html_map ){
+        html_map = new QMap<QCString, QChar>;
+        qAddPostRoutine( qt_cleanup_html_map );
+
+        map_insert( html_map,  "AElig", 0x00c6 );
+        map_insert( html_map,  "Aacute", 0x00c1 );
+        map_insert( html_map,  "Acirc", 0x00c2 );
+        map_insert( html_map,  "Agrave", 0x00c0 );
+        map_insert( html_map,  "Alpha", 0x0391 );
+        map_insert( html_map,  "AMP", 38 );
+        map_insert( html_map,  "Aring", 0x00c5 );
+        map_insert( html_map,  "Atilde", 0x00c3 );
+        map_insert( html_map,  "Auml", 0x00c4 );
+        map_insert( html_map,  "Beta", 0x0392 );
+        map_insert( html_map,  "Ccedil", 0x00c7 );
+        map_insert( html_map,  "Chi", 0x03a7 );
+        map_insert( html_map,  "Dagger", 0x2021 );
+        map_insert( html_map,  "Delta", 0x0394 );
+        map_insert( html_map,  "ETH", 0x00d0 );
+        map_insert( html_map,  "Eacute", 0x00c9 );
+        map_insert( html_map,  "Ecirc", 0x00ca );
+        map_insert( html_map,  "Egrave", 0x00c8 );
+        map_insert( html_map,  "Epsilon", 0x0395 );
+        map_insert( html_map,  "Eta", 0x0397 );
+        map_insert( html_map,  "Euml", 0x00cb );
+        map_insert( html_map,  "Gamma", 0x0393 );
+        map_insert( html_map,  "GT", 62 );
+        map_insert( html_map,  "Iacute", 0x00cd );
+        map_insert( html_map,  "Icirc", 0x00ce );
+        map_insert( html_map,  "Igrave", 0x00cc );
+        map_insert( html_map,  "Iota", 0x0399 );
+        map_insert( html_map,  "Iuml", 0x00cf );
+        map_insert( html_map,  "Kappa", 0x039a );
+        map_insert( html_map,  "Lambda", 0x039b );
+        map_insert( html_map,  "LT", 60 );
+        map_insert( html_map,  "Mu", 0x039c );
+        map_insert( html_map,  "Ntilde", 0x00d1 );
+        map_insert( html_map,  "Nu", 0x039d );
+        map_insert( html_map,  "OElig", 0x0152 );
+        map_insert( html_map,  "Oacute", 0x00d3 );
+        map_insert( html_map,  "Ocirc", 0x00d4 );
+        map_insert( html_map,  "Ograve", 0x00d2 );
+        map_insert( html_map,  "Omega", 0x03a9 );
+        map_insert( html_map,  "Omicron", 0x039f );
+        map_insert( html_map,  "Oslash", 0x00d8 );
+        map_insert( html_map,  "Otilde", 0x00d5 );
+        map_insert( html_map,  "Ouml", 0x00d6 );
+        map_insert( html_map,  "Phi", 0x03a6 );
+        map_insert( html_map,  "Pi", 0x03a0 );
+        map_insert( html_map,  "Prime", 0x2033 );
+        map_insert( html_map,  "Psi", 0x03a8 );
+        map_insert( html_map,  "QUOT", 34 );
+        map_insert( html_map,  "Rho", 0x03a1 );
+        map_insert( html_map,  "Scaron", 0x0160 );
+        map_insert( html_map,  "Sigma", 0x03a3 );
+        map_insert( html_map,  "THORN", 0x00de );
+        map_insert( html_map,  "Tau", 0x03a4 );
+        map_insert( html_map,  "Theta", 0x0398 );
+        map_insert( html_map,  "Uacute", 0x00da );
+        map_insert( html_map,  "Ucirc", 0x00db );
+        map_insert( html_map,  "Ugrave", 0x00d9 );
+        map_insert( html_map,  "Upsilon", 0x03a5 );
+        map_insert( html_map,  "Uuml", 0x00dc );
+        map_insert( html_map,  "Xi", 0x039e );
+        map_insert( html_map,  "Yacute", 0x00dd );
+        map_insert( html_map,  "Yuml", 0x0178 );
+        map_insert( html_map,  "Zeta", 0x0396 );
+        map_insert( html_map,  "aacute", 0x00e1 );
+        map_insert( html_map,  "acirc", 0x00e2 );
+        map_insert( html_map,  "acute", 0x00b4 );
+        map_insert( html_map,  "aelig", 0x00e6 );
+        map_insert( html_map,  "agrave", 0x00e0 );
+        map_insert( html_map,  "alefsym", 0x2135 );
+        map_insert( html_map,  "alpha", 0x03b1 );
+        map_insert( html_map,  "amp", 38 );
+        map_insert( html_map,  "and", 0x22a5 );
+        map_insert( html_map,  "ang", 0x2220 );
+        map_insert( html_map,  "apos", 0x0027 );
+        map_insert( html_map,  "aring", 0x00e5 );
+        map_insert( html_map,  "asymp", 0x2248 );
+        map_insert( html_map,  "atilde", 0x00e3 );
+        map_insert( html_map,  "auml", 0x00e4 );
+        map_insert( html_map,  "bdquo", 0x201e );
+        map_insert( html_map,  "beta", 0x03b2 );
+        map_insert( html_map,  "brvbar", 0x00a6 );
+        map_insert( html_map,  "bull", 0x2022 );
+        map_insert( html_map,  "cap", 0x2229 );
+        map_insert( html_map,  "ccedil", 0x00e7 );
+        map_insert( html_map,  "cedil", 0x00b8 );
+        map_insert( html_map,  "cent", 0x00a2 );
+        map_insert( html_map,  "chi", 0x03c7 );
+        map_insert( html_map,  "circ", 0x02c6 );
+        map_insert( html_map,  "clubs", 0x2663 );
+        map_insert( html_map,  "cong", 0x2245 );
+        map_insert( html_map,  "copy", 0x00a9 );
+        map_insert( html_map,  "crarr", 0x21b5 );
+        map_insert( html_map,  "cup", 0x222a );
+        map_insert( html_map,  "curren", 0x00a4 );
+        map_insert( html_map,  "dArr", 0x21d3 );
+        map_insert( html_map,  "dagger", 0x2020 );
+        map_insert( html_map,  "darr", 0x2193 );
+        map_insert( html_map,  "deg", 0x00b0 );
+        map_insert( html_map,  "delta", 0x03b4 );
+        map_insert( html_map,  "diams", 0x2666 );
+        map_insert( html_map,  "divide", 0x00f7 );
+        map_insert( html_map,  "eacute", 0x00e9 );
+        map_insert( html_map,  "ecirc", 0x00ea );
+        map_insert( html_map,  "egrave", 0x00e8 );
+        map_insert( html_map,  "empty", 0x2205 );
+        map_insert( html_map,  "emsp", 0x2003 );
+        map_insert( html_map,  "ensp", 0x2002 );
+        map_insert( html_map,  "epsilon", 0x03b5 );
+        map_insert( html_map,  "equiv", 0x2261 );
+        map_insert( html_map,  "eta", 0x03b7 );
+        map_insert( html_map,  "eth", 0x00f0 );
+        map_insert( html_map,  "euml", 0x00eb );
+        map_insert( html_map,  "euro", 0x20ac );
+        map_insert( html_map,  "exist", 0x2203 );
+        map_insert( html_map,  "fnof", 0x0192 );
+        map_insert( html_map,  "forall", 0x2200 );
+        map_insert( html_map,  "frac12", 0x00bd );
+        map_insert( html_map,  "frac14", 0x00bc );
+        map_insert( html_map,  "frac34", 0x00be );
+        map_insert( html_map,  "frasl", 0x2044 );
+        map_insert( html_map,  "gamma", 0x03b3 );
+        map_insert( html_map,  "ge", 0x2265 );
+        map_insert( html_map,  "gt", 62 );
+        map_insert( html_map,  "hArr", 0x21d4 );
+        map_insert( html_map,  "harr", 0x2194 );
+        map_insert( html_map,  "hearts", 0x2665 );
+        map_insert( html_map,  "hellip", 0x2026 );
+        map_insert( html_map,  "iacute", 0x00ed );
+        map_insert( html_map,  "icirc", 0x00ee );
+        map_insert( html_map,  "iexcl", 0x00a1 );
+        map_insert( html_map,  "igrave", 0x00ec );
+        map_insert( html_map,  "image", 0x2111 );
+        map_insert( html_map,  "infin", 0x221e );
+        map_insert( html_map,  "int", 0x222b );
+        map_insert( html_map,  "iota", 0x03b9 );
+        map_insert( html_map,  "iquest", 0x00bf );
+        map_insert( html_map,  "isin", 0x2208 );
+        map_insert( html_map,  "iuml", 0x00ef );
+        map_insert( html_map,  "kappa", 0x03ba );
+        map_insert( html_map,  "lArr", 0x21d0 );
+        map_insert( html_map,  "lambda", 0x03bb );
+        map_insert( html_map,  "lang", 0x2329 );
+        map_insert( html_map,  "laquo", 0x00ab );
+        map_insert( html_map,  "larr", 0x2190 );
+        map_insert( html_map,  "lceil", 0x2308 );
+        map_insert( html_map,  "ldquo", 0x201c );
+        map_insert( html_map,  "le", 0x2264 );
+        map_insert( html_map,  "lfloor", 0x230a );
+        map_insert( html_map,  "lowast", 0x2217 );
+        map_insert( html_map,  "loz", 0x25ca );
+        map_insert( html_map,  "lrm", 0x200e );
+        map_insert( html_map,  "lsaquo", 0x2039 );
+        map_insert( html_map,  "lsquo", 0x2018 );
+        map_insert( html_map,  "lt", 60 );
+        map_insert( html_map,  "macr", 0x00af );
+        map_insert( html_map,  "mdash", 0x2014 );
+        map_insert( html_map,  "micro", 0x00b5 );
+        map_insert( html_map,  "middot", 0x00b7 );
+        map_insert( html_map,  "minus", 0x2212 );
+        map_insert( html_map,  "mu", 0x03bc );
+        map_insert( html_map,  "nabla", 0x2207 );
+        map_insert( html_map,  "nbsp", 0x00a0 );
+        map_insert( html_map,  "ndash", 0x2013 );
+        map_insert( html_map,  "ne", 0x2260 );
+        map_insert( html_map,  "ni", 0x220b );
+        map_insert( html_map,  "not", 0x00ac );
+        map_insert( html_map,  "notin", 0x2209 );
+        map_insert( html_map,  "nsub", 0x2284 );
+        map_insert( html_map,  "ntilde", 0x00f1 );
+        map_insert( html_map,  "nu", 0x03bd );
+        map_insert( html_map,  "oacute", 0x00f3 );
+        map_insert( html_map,  "ocirc", 0x00f4 );
+        map_insert( html_map,  "oelig", 0x0153 );
+        map_insert( html_map,  "ograve", 0x00f2 );
+        map_insert( html_map,  "oline", 0x203e );
+        map_insert( html_map,  "omega", 0x03c9 );
+        map_insert( html_map,  "omicron", 0x03bf );
+        map_insert( html_map,  "oplus", 0x2295 );
+        map_insert( html_map,  "or", 0x22a6 );
+        map_insert( html_map,  "ordf", 0x00aa );
+        map_insert( html_map,  "ordm", 0x00ba );
+        map_insert( html_map,  "oslash", 0x00f8 );
+        map_insert( html_map,  "otilde", 0x00f5 );
+        map_insert( html_map,  "otimes", 0x2297 );
+        map_insert( html_map,  "ouml", 0x00f6 );
+        map_insert( html_map,  "para", 0x00b6 );
+        map_insert( html_map,  "part", 0x2202 );
+        map_insert( html_map,  "percnt", 0x0025 );
+        map_insert( html_map,  "permil", 0x2030 );
+        map_insert( html_map,  "perp", 0x22a5 );
+        map_insert( html_map,  "phi", 0x03c6 );
+        map_insert( html_map,  "pi", 0x03c0 );
+        map_insert( html_map,  "piv", 0x03d6 );
+        map_insert( html_map,  "plusmn", 0x00b1 );
+        map_insert( html_map,  "pound", 0x00a3 );
+        map_insert( html_map,  "prime", 0x2032 );
+        map_insert( html_map,  "prod", 0x220f );
+        map_insert( html_map,  "prop", 0x221d );
+        map_insert( html_map,  "psi", 0x03c8 );
+        map_insert( html_map,  "quot", 34 );
+        map_insert( html_map,  "rArr", 0x21d2 );
+        map_insert( html_map,  "radic", 0x221a );
+        map_insert( html_map,  "rang", 0x232a );
+        map_insert( html_map,  "raquo", 0x00bb );
+        map_insert( html_map,  "rarr", 0x2192 );
+        map_insert( html_map,  "rceil", 0x2309 );
+        map_insert( html_map,  "rdquo", 0x201d );
+        map_insert( html_map,  "real", 0x211c );
+        map_insert( html_map,  "reg", 0x00ae );
+        map_insert( html_map,  "rfloor", 0x230b );
+        map_insert( html_map,  "rho", 0x03c1 );
+        map_insert( html_map,  "rlm", 0x200f );
+        map_insert( html_map,  "rsaquo", 0x203a );
+        map_insert( html_map,  "rsquo", 0x2019 );
+        map_insert( html_map,  "sbquo", 0x201a );
+        map_insert( html_map,  "scaron", 0x0161 );
+        map_insert( html_map,  "sdot", 0x22c5 );
+        map_insert( html_map,  "sect", 0x00a7 );
+        map_insert( html_map,  "shy", 0x00ad );
+        map_insert( html_map,  "sigma", 0x03c3 );
+        map_insert( html_map,  "sigmaf", 0x03c2 );
+        map_insert( html_map,  "sim", 0x223c );
+        map_insert( html_map,  "spades", 0x2660 );
+        map_insert( html_map,  "sub", 0x2282 );
+        map_insert( html_map,  "sube", 0x2286 );
+        map_insert( html_map,  "sum", 0x2211 );
+        map_insert( html_map,  "sup1", 0x00b9 );
+        map_insert( html_map,  "sup2", 0x00b2 );
+        map_insert( html_map,  "sup3", 0x00b3 );
+        map_insert( html_map,  "sup", 0x2283 );
+        map_insert( html_map,  "supe", 0x2287 );
+        map_insert( html_map,  "szlig", 0x00df );
+        map_insert( html_map,  "tau", 0x03c4 );
+        map_insert( html_map,  "there4", 0x2234 );
+        map_insert( html_map,  "theta", 0x03b8 );
+        map_insert( html_map,  "thetasym", 0x03d1 );
+        map_insert( html_map,  "thinsp", 0x2009 );
+        map_insert( html_map,  "thorn", 0x00fe );
+        map_insert( html_map,  "tilde", 0x02dc );
+        map_insert( html_map,  "times", 0x00d7 );
+        map_insert( html_map,  "trade", 0x2122 );
+        map_insert( html_map,  "uArr", 0x21d1 );
+        map_insert( html_map,  "uacute", 0x00fa );
+        map_insert( html_map,  "uarr", 0x2191 );
+        map_insert( html_map,  "ucirc", 0x00fb );
+        map_insert( html_map,  "ugrave", 0x00f9 );
+        map_insert( html_map,  "uml", 0x00a8 );
+        map_insert( html_map,  "upsih", 0x03d2 );
+        map_insert( html_map,  "upsilon", 0x03c5 );
+        map_insert( html_map,  "uuml", 0x00fc );
+        map_insert( html_map,  "weierp", 0x2118 );
+        map_insert( html_map,  "xi", 0x03be );
+        map_insert( html_map,  "yacute", 0x00fd );
+        map_insert( html_map,  "yen", 0x00a5 );
+        map_insert( html_map,  "yuml", 0x00ff );
+        map_insert( html_map,  "zeta", 0x03b6 );
+        map_insert( html_map,  "zwj", 0x200d );
+        map_insert( html_map,  "zwnj", 0x200c );
+    }
+    return html_map;
+}
+
+QChar CRichText::parseHTMLSpecialChar(const QString& doc, int& pos)
+{
+    /* vendor @0x4f6334 (1952 B, 488 inst) — round 8dv, IMPLEMENTED.
+     * **THE SOURCE FOUND**: vendor-src/qt-2.3.10/src/kernel/qrichtext.cpp
+     * :1093-1124 (QRichText::parseHTMLSpecialChar — the VLE's CRichText
+     * build compiles this code; the machine matches the source line for
+     * line — the 8bu "container tangle" was the QMap internals, now
+     * resolved via the source + the htmlMap table above). THE VERBATIM
+     * TRANSCRIPTION + the per-leg machine verification:
+     *
+     *   QCString s;                  the name builder @sp+32 (the
+     *                                QCString = {QCString vptr@0,
+     *                                QGArray shd@4} — the shd read
+     *                                @sp+36 = the QGArray shd pointer)
+     *   pos++;                       0x4f639c — skip the '&' (s3 =
+     *                                recoverpos = pos+1)
+     *   int recoverpos = pos;        (s3)
+     *   while (pos < len && doc.unicode()[pos] != ';' &&
+     *          !doc.unicode()[pos].isSpace() &&
+     *          pos < recoverpos + 6)   — the FOUR conditions in the
+     *          source order = the machine's: the len slt @0x4f63a8
+     *          (entry) / the ';' cl==59 check @0x4f63d8 / the isSpace
+     *          stub call @0x4f63f8 / the window `pos < recoverpos + 6`
+     *          @0x4f6408-0x4f6418 (the s3+6 vs [s2] slt — **the 6-char
+     *          name window**); the append `s += doc.unicode()[pos]`
+     *          = QCString::operator+=(char) @0x4f6450 (the _ZN8QCString
+     *          pLEc stub) via the QChar→char conversion = **latin1() =
+     *          `rw ? 0 : cl`** (qstring.h:149) — the machine's rw!=0 →
+     *          append '\0' @0x4f643c-0x4f645c / rw==0 → append cl
+     *          @0x4f68e8 legs ≡ **the NUL-append quirk for non-ASCII —
+     *          automatic via the source form**; the unicode() reads are
+     *          the RAW pointer arithmetic (doc.unicode() = `d ? d->unicode
+     *          : &QChar::null` — qstring.h:502 — the d==0 legs load the
+     *          zero &QChar::null GOT slot 0x64743C = the §38ce latent-
+     *          fault family; and the exit check @0x4f6488 re-reads
+     *          source[pos] UNGUARDED — the pos==len OOB read is the
+     *          source's own (transcribed literally))
+     *   if (doc.unicode()[pos] != ';' && !isSpace) { pos = recoverpos;
+     *          return '&'; }         0x4f6488-0x4f64a8/0x4f6884 — the
+     *                                fail path: [s2] = s3 (pos =
+     *                                recoverpos — the 0x4f688c store) +
+     *                                sret = '&' (the {0,38} bytes)
+     *   pos++;                       0x4f64f0 — consume the terminator
+     *                                (';' or the space — the space is
+     *                                CONSUMED)
+     *   if (s.length() > 1 && s[0] == '#')   — s.length() = the INLINE
+     *                                qstrlen(data()) (qcstring.h:280-281)
+     *                                ≡ the machine's strlen call
+     *                                @0x4f64f4 (the vendor's qcstring.h
+     *                                also #defines strlen→qstrlen — the
+     *                                QT_GENUINE_STR diff — semantically
+     *                                identical for the non-null data);
+     *                                s[0] = QArray<char>::operator[](0)
+     *                                (vendor qarray.h:96 — the repo
+     *                                header is IDENTICAL) → QGArray::at(0)
+     *                                → the CHECK_RANGE len==0 →
+     *                                msg_index(0) leg @0x4f6514-0x4f651c
+     *                                — **DEAD** (strlen >= 2 implies
+     *                                len >= 2; the skeleton build has no
+     *                                CHECK_RANGE — the same reachable
+     *                                behavior); the data[0] == '#' (35)
+     *                                check @0x4f6524-0x4f6534
+     *       int num = s.mid(1).toInt();   0x4f699c — the QCString::mid(1,
+     *                                -1) SRET temp @sp+24 + toInt(0)
+     *       if (num == 151) return '-';   0x4f69f0-0x4f6a24 — **the
+     *                                "### hack for designer manual"**:
+     *                                151 = em-dash (0x97 in cp1252!) —
+     *                                num==151 → sret = '-' (the {0,45})
+     *       return num;              0x4f69fc-0x4f6a10 — sret = {rw =
+     *                                num>>8, cl = num} ≡ QChar((uint)num)
+     *                                (the int→QChar conversion — the
+     *                                vendor header resolved it; the
+     *                                skeleton transcribes `return num;`
+     *                                — gcc 4.1.2 accepts it, verified)
+     *   QMap<QCString,QChar>::Iterator it = htmlMap()->find(s);
+     *   if (it != htmlMap()->end()) return *it;
+     *                                — **THE TWO htmlMap() CALLS** = the
+     *                                machine's 0x4f653c (find) +
+     *                                0x4f671c (end); the non-const
+     *                                Iterator find()/end() → the DETACH
+     *                                (the ref>=2 copy dance @0x4f654c-
+     *                                0x4f6660/0x4f672c-0x4f6840 — DEAD
+     *                                for the static map: its ref stays 1
+     *                                → the bnez @0x4f6560/0x4f6740 always
+     *                                skips the dance); the find descent
+     *                                @0x4f6688-0x4f6718 = the QMap
+     *                                lower_bound (the strcmp(key,name)
+     *                                < 0 → RIGHT @0x4f691c else candidate
+     *                                + LEFT — the same !(key(x) < k)
+     *                                descent as makeTextFormat's); the
+     *                                end() comparison = `beq s5, header#2`
+     *                                @0x4f6848 (s5 = the find candidate
+     *                                or the header — with ref==1 both
+     *                                htmlMap() calls return the SAME map
+     *                                → the comparison is correct); the
+     *                                found leg @0x4f6850-0x4f6864 = sret
+     *                                = the node data (the QChar @node+
+     *                                16/17 — the {data@16, key@20} node
+     *                                layout, 8dr)
+     *   pos = recoverpos; return '&';  — the not-found fail path (the
+     *                                machine's fall-through @0x4f6884)
+     *
+     * The 8du stub warnings OBSOLETE: the pos advance + the '&' return
+     * now live — the parseWord/parsePlainText '&' paths terminate. */
+    QCString s;
+    pos++;
+    int recoverpos = pos;
+    while ( pos < int(doc.length()) && (doc.unicode())[pos] != ';' &&
+            !(doc.unicode())[pos].isSpace() && pos < recoverpos + 6) {
+        s += (doc.unicode())[pos];
+        pos++;
+    }
+    if ((doc.unicode())[pos] != ';' && !(doc.unicode())[pos].isSpace()) {
+        pos = recoverpos;
+        return '&';
+    }
+    pos++;
+
+    if ( s.length() > 1 && s[0] == '#') {
+        int num = s.mid(1).toInt();
+        if ( num == 151 ) // ### hack for designer manual
+            return '-';
+        return num;
+    }
+
+    QMap<QCString, QChar>::Iterator it = htmlMap()->find(s);
+    if ( it != htmlMap()->end() ) {
+        return *it;
+    }
+
+    pos = recoverpos;
+    return '&';
 }
 
 QString CRichText::parsePlainText(const QString& source, int& pos,

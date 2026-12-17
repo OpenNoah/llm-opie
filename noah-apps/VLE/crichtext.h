@@ -1988,14 +1988,15 @@ public:
          * parser (&name; / &#NNN;): builds an internal
          * QMap<QCString,QChar> entity table (the QGArray +
          * QMapPrivate<QString,QChar>::copy + strcmp + QCString::toInt
-         * for the numeric form) + isSpace/strlen/mid. The full body
-         * decode is PENDING (the container tangle is deep — round 8bu
-         * investigation). STUB. **The stub does NOT advance pos —
-         * the now-LIVE parseWord/parsePlainText '&' paths (round
-         * 8du) would loop forever on a '&' input while this is a
-         * stub; the chain stays gate-dead only because parse()
-         * itself is still a stub. This round MUST land before
-         * parse().** */
+         * for the numeric form) + isSpace/strlen/mid. IMPLEMENTED (round
+         * 8dv — **THE SOURCE FOUND**: vendor-src/qt-2.3.10/src/
+         * kernel/qrichtext.cpp:1093-1124 (QRichText::parseHTMLSpecialChar
+         * — the machine matches the source line for line; the
+         * transcription + the per-leg verification in crichtext.cpp).
+         * THE htmlMap() entity table (258 entries, AElig → zwnj) +
+         * map_insert + qt_cleanup_html_map transcribed verbatim from
+         * qrichtext.cpp:812-1091 into crichtext.cpp. The 8du stub
+         * warning OBSOLETE (the pos advance + the '&' return now live). */
     QString parsePlainText(const QString& source, int& pos,
                            QStyleSheetItem::WhiteSpaceMode wsm, bool b);
         /* vendor @0x4f82a4 (1336 B) — RETURNS **QString** via the
