@@ -2865,7 +2865,15 @@ public:
 
     virtual void draw(QPainter*, int, int, int, int, int, int, int, int,
                       QRegion&, QColorGroup const&, CTextOptions const&);
-        /* vendor @0x4f1ac0 (1216 B) — STUB (the draw cluster). */
+        /* vendor @0x4f1ac0 (1216 B) — round 8dG, IMPLEMENTED
+         * (qrichtext.cpp:263-297 — the null-pixmap cg.dark()
+         * placeholder + the Printer-only world-matrix blit (**the
+         * logicalDpiY×2 scale quirk**) + the screen blit with
+         * the region subtract + the reg unite leg — **reg =
+         * (QRegion*)m_entry24 — the +24 member IDENTIFIED: the
+         * vendor's QRegion* reg (always 0 in the source — the
+         * dead leg transcribed literally)**). The full decode in the
+         * cpp. */
 
     virtual void realize(QPainter*);
         /* vendor @0x4f0f68 (360 B) — IMPLEMENTED (round 8dp; the full
@@ -2988,11 +2996,12 @@ class CTextLineBreak : public CTextCustomItem
 {
 public:
     CTextLineBreak(const QMap<QString, QString>& attr);
-        /* vendor @0x4f6dbc (1116 B) %s STUB (round 8da; the 'clear'
-         * attribute parse PENDING %s the mapping PROVEN: lower(value)
-         * 'left'/'right'/'both'/'all' %s +24 = 1/2/3/3; the two map
-         * walks = the inlined QMap find idiom). The stub applies the
-         * PROVEN inits (+4 = 1, quad 0/0/-1/0, +24 = 0). */
+        /* vendor @0x4f6dbc (1116 B) — round 8dG, IMPLEMENTED
+         * (**THE SOURCE FOUND**: qrichtext.cpp:335-347 — the
+         * 'clear' attr parse: lower(value) 'left'/'right'/'both'/'
+         * all' → m_clear24 = 1/2/3/3 — **the 8da machine
+         * mapping CONFIRMED**; the base inits kept (the machine's
+         * inlined CTextCustomItem ctor: +4 = 1, quad 0/0/-1/0)). */
 
     ~CTextLineBreak() {}
         /* vendor D1 @0x4f23a4 (32 B) = the base pattern (the vptr
@@ -3044,8 +3053,12 @@ public:
 
     virtual void draw(QPainter*, int, int, int, int, int, int, int, int,
                       QRegion&, QColorGroup const&, CTextOptions const&);
-        /* vendor @0x4f125c (632 B) %s STUB (the draw cluster %s the
-         * <hr> line blit at the quad with the h thickness). */
+        /* vendor @0x4f125c (632 B) — round 8dG, IMPLEMENTED
+         * (qrichtext.cpp:318-334 — to.erase + the Printer/
+         * screen dual path: the QPen(cg.text(), height/8) drawLine
+         * vs qDrawShadeLine(…, TRUE, height/8) — the == 3
+         * direction confirming the 8dq realize). The full decode in
+         * the cpp. */
 
     virtual void realize(QPainter*);
         /* vendor @0x4f19cc (244 B) — IMPLEMENTED (round 8dq; the full

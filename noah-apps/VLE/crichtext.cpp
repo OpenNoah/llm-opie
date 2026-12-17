@@ -5038,14 +5038,77 @@ void CTextTable::resize(QPainter* p, int nwidth)
 /* ---- round 8cz: CTextImage — the draw/realize stubs (the field map +
  * the ctor/D1 proofs are in the header's 8cz block). ---- */
 
-void CTextImage::draw(QPainter*, int, int, int, int, int, int, int, int,
-                      QRegion&, QColorGroup const&, CTextOptions const&)
+void CTextImage::draw(QPainter* p, int x, int y, int ox, int oy,
+                      int, int, int, int,
+                      QRegion& backgroundRegion, const QColorGroup& cg,
+                      const CTextOptions&)
 {
-    /* vendor @0x4f1ac0 (1216 B) — STUB (round 8cz; the draw cluster —
-     * it blits the +28 QPixmap into the quad at the painter, with the
-     * 'align' placement + the +48 width copy in play; it reads NO field
-     * >= +40 directly (the pixmap via the inline/protected path + the
-     * quad via the base members)). */
+    /* vendor @0x4f1ac0 (1216 B) — round 8dG, IMPLEMENTED. **THE
+     * SOURCE FOUND**: qrichtext.cpp:263-297 (QTextImage::draw —
+     * transcribed verbatim; the source's four UNNAMED trailing ints
+     * (cx..ch UNUSED) + the commented-out `to` param kept). The
+     * member map: **pm → m_pixmap28** (the +28 embedded QPixmap —
+     * 16 B), **width/height → m_w16/m_h20** (the base members — the
+     * source's width = m_w16 ✓ the 8cy map), **reg → (QRegion*)
+     * m_entry24** (the +24 member — **NOW IDENTIFIED: the vendor's
+     * `QRegion* reg`** (qrichtext_p.h:402) — **ALWAYS 0 in the
+     * source** (the ctor's `reg = 0` — the only write; the `if (reg)`
+     * leg is DEAD in the source but transcribed literally — the
+     * machine reads the same word)). THE STRUCTURE:
+     *   if ( pm.isNull() ) { p->fillRect(x-ox, y-oy, width, height,
+     *                  cg.dark()); return; }   **the null-pixmap
+     *                  placeholder (cg.dark())**
+     *   if ( devType == Printer ) {              **the == 3 direction
+     *       saveWorldMatrix();                    (image family: the
+     *       metrics(logicalDpiY());               printer-only path —
+     *       translate(x-ox, y-oy);                the 8dp realize's
+     *       scale(scale_factor(logicalDpiY()),    == 3 ✓)**
+     *               scale_factor(logicalDpiY())); **THE Y×2 QUIRK —
+     *       drawPixmap(0, 0, pm);                 the source scales
+     *       restoreWorldMatrix();                 BOTH axes by the
+     *       return;                              logicalDpiY (NOT X
+     *   }                                        for the width — the
+     *                                            vendor's own bug,
+     *   QRect r(x-ox, y-oy, pm.width(), pm.height());  transcribed
+     *   backgroundRegion.subtract(r);            literally)
+     *   if ( reg ) { the region copy + translate + unite }
+     *   p->drawPixmap(x-ox, y-oy, pm);
+     * scale_factor = v/96 (qrichtext.cpp:119-122 — the 8dp helper).
+     * The 8cz "reads NO field >= +40" note SUPERSEDED: draw reads
+     * m_entry24 (+24, the reg word) + m_pixmap28 (+28) + m_w16/m_h20.
+     * The devType: the 8dp byte-cast idiom (== 3). */
+    if ( m_pixmap28.isNull() ) {
+        p->fillRect( x-ox , y-oy, m_w16, m_h20,  cg.dark() );
+        return;
+    }
+
+    QPaintDevice* devI = p->device();
+    const unsigned char* devBytesI = (const unsigned char*)devI;
+    if (((devBytesI[8] | (devBytesI[9] << 8)) & 0xf) == 3) {
+#ifndef QT_NO_TRANSFORMATIONS
+        p->saveWorldMatrix();
+        QPaintDeviceMetrics metrics(p->device());
+        p->translate( x-ox, y-oy );
+        p->scale( (double)metrics.logicalDpiY() / 96.0,
+                  (double)metrics.logicalDpiY() / 96.0 );
+        p->drawPixmap( 0, 0, m_pixmap28 );
+        p->restoreWorldMatrix();
+#else
+        p->drawPixmap( x-ox, y-oy, m_pixmap28 );
+#endif
+        return;
+    }
+
+    QRect r( x-ox, y-oy, m_pixmap28.width(), m_pixmap28.height() );
+    backgroundRegion = backgroundRegion.subtract( r );
+
+    QRegion* reg = (QRegion*)m_entry24;
+    if ( reg ){
+        QRegion tmp( *reg );
+        tmp.translate( x-ox, y-oy );
+        backgroundRegion = backgroundRegion.unite( tmp );
+    }
+    p->drawPixmap( x-ox , y-oy, m_pixmap28 );
 }
 
 void CTextImage::realize(QPainter* p)
@@ -5132,31 +5195,76 @@ void CTextImage::realize(QPainter* p)
 CTextLineBreak::CTextLineBreak(const QMap<QString, QString>& attr)
     : m_clear24(0)
 {
-    /* vendor @0x4f6dbc (1116 B) — STUB (round 8da; the 'clear'
-     * attribute parse PENDING — the mapping PROVEN: the value's
-     * lower() (@0x4f6ff8) then the QString::operator==(char const*)
-     * chain: 'left' → +24 = 1 (@0x4f7070-74), 'right' → 2
-     * (@0x4f7110-18), 'both' → 3 (@0x4f7148-50), 'all' → 3
-     * (@0x4f7174-7c); no match → +24 stays 0 — the two 'clear' map
-     * walks (@0x4f6e3c/0x4f6f58) = the inlined QMap find + the value-
-     * node access idiom). The stub applies the PROVEN inits:
-     * +4 = 1 (@0x4f6df0-f4), +16 = -1 (@0x4f6e00-08), +8/+12/+20 = 0
-     * (@0x4f6e10-1c), +24 = 0 (@0x4f6e1c — the member init). */
+    /* vendor @0x4f6dbc (1116 B) — round 8dG, IMPLEMENTED. **THE
+     * SOURCE FOUND**: qrichtext.cpp:335-347 (QTextLineBreak's ctor —
+     * transcribed verbatim; clr → m_clear24 — the 8da mapping
+     * CONFIRMED: 'left' → 1, 'right' → 2, 'both'/'all' → 3, no match
+     * → 0 = ClearNone ≡ the machine's @0x4f7070/0x4f7110/0x4f7148/
+     * 0x4f7174 stores). The Clear enum: CTextCustomItem::Clear
+     * (ClearNone=0/ClearLeft/ClearRight/ClearBoth — the skeleton's
+     * 8cx enum). attr["clear"].lower() — the const operator[] + the
+     * QString::lower. The base inits (the machine's inlined
+     * CTextCustomItem ctor — the 8da-proven stores): +4 = 1 (the
+     * QShared count), +16 = -1 (width), +8/+12/+20 = 0 (xpos/ypos/
+     * height). */
     m_flag4 = 1;
     m_x8 = 0;
     m_y12 = 0;
     m_w16 = -1;
     m_h20 = 0;
-    (void)attr;
+
+    m_clear24 = 0;   /* clr = ClearNone */
+    if ( attr.contains("clear") ) {
+        QString s = attr["clear"].lower();
+        if ( s  == "left" )
+            m_clear24 = 1;   /* ClearLeft */
+        else if ( s == "right" )
+            m_clear24 = 2;   /* ClearRight */
+        else if ( s == "both" || s == "all")
+            m_clear24 = 3;   /* ClearBoth */
+    }
 }
 
-void CTextHorizontalLine::draw(QPainter*, int, int, int, int, int, int,
-                               int, int, QRegion&, QColorGroup const&,
-                               CTextOptions const&)
+void CTextHorizontalLine::draw(QPainter* p, int x, int y,
+                               int ox, int oy, int, int, int, int,
+                               QRegion&, const QColorGroup& cg,
+                               const CTextOptions& to)
 {
-    /* vendor @0x4f125c (632 B) — STUB (round 8da; the draw cluster —
-     * the <hr> line blit at the quad with the +20 h thickness
-     * (default 8)). */
+    /* vendor @0x4f125c (632 B) — round 8dG, IMPLEMENTED. **THE
+     * SOURCE FOUND**: qrichtext.cpp:318-334 (QTextHorizontalLine::
+     * draw — transcribed verbatim; the source's own commented-out
+     * first param line + the four unnamed ints kept). The member
+     * map: width → m_w16, height → m_h20 (the +20 thickness — the
+     * 8cy default 8... hmm — the source's CTOR: height = 8 (the
+     * 8da "default 8" ✓ — the skeleton's hline ctor). THE STRUCTURE:
+     *   QRect r(x-ox, y-oy, width, height);
+     *   to.erase(p, r);                          **the 8dC erase**
+     *   if (devType == Printer) {                 **the == 3 direction
+     *       QPen oldPen = p->pen();               (the hline family:
+     *       p->setPen(QPen(cg.text(), height/8));  realize DURING
+     *       p->drawLine(r.left()-1, y-oy+height/2,   printer only —
+     *                    r.right()+1, y-oy+height/2);  the 8dq realize
+     *       p->setPen(oldPen);                    scales ONLY for the
+     *   } else {                                 printer — the source
+     *       qDrawShadeLine(p, r.left()-1, y-oy+height/2,   confirms the
+     *                    r.right()+1, y-oy+height/2, cg,  8dq == 3
+     *                    TRUE, height/8);         direction)**
+     *   }
+     * qDrawShadeLine(QPainter*, int, int, int, int, const QColorGroup&,
+     * bool sunken = TRUE, int lineWidth = 1, int midLineWidth = 0) —
+     * qdrawutil.h:53-55 ✓ (the include: 8dF). */
+    QRect r( x-ox, y-oy, m_w16, m_h20);
+    to.erase( p, r );
+    QPaintDevice* devH = p->device();
+    const unsigned char* devBytesH = (const unsigned char*)devH;
+    if (((devBytesH[8] | (devBytesH[9] << 8)) & 0xf) == 3) {
+        QPen oldPen = p->pen();
+        p->setPen( QPen( cg.text(), m_h20/8 ) );
+        p->drawLine( r.left()-1, y-oy+m_h20/2, r.right()+1, y-oy+m_h20/2 );
+        p->setPen( oldPen );
+    } else {
+        qDrawShadeLine( p, r.left()-1, y-oy+m_h20/2, r.right()+1, y-oy+m_h20/2, cg, true, m_h20/8 );
+    }
 }
 
 void CTextHorizontalLine::realize(QPainter* p)
