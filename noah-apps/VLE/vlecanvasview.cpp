@@ -674,8 +674,57 @@ void deal_dianxian_data();   /* the fwd (the definition + the 8gL stub @
                                the deleteObject area — make_dlk_apart's) */
 void fact_to_obj()
 {
-    /* @0x5C5DA4 (2260 B) — STUB (the §38eg HLS cluster — doing's prelude
-     * + the move* family call it; the HLS round will fill). */
+    /* @0x5C5DA4 (2260 B — DECODED 8gQ, COMMENT-ONLY: THE FACT→ANON
+     * CONVERTER + THE CITIE FORCE — the doing()-prelude's FIRST step +
+     * the move* family's. WHY COMMENT-ONLY: phase 3's sin() physics
+     * has the **lwc1 upper-bits ambiguity** (see below — the same
+     * question as NK2_HLS_fun's f18) — a full FP trace settles it.
+     * THE STRUCTURE (checkpoint):
+     *
+     * 1. (0x5C5DDC): **anon40000 FULLY ZEROED** — all 500 × 80-B
+     *    entries (+0..+76 — the 20-word unrolled clear).
+     * 2. (0x5C5E48): **fact_ddszkg → anon** (the terminated-list scan
+     *    — the [rec+12] guard): per record **TWO anon entries** spawn
+     *    (s3 and t4 = s3+1 — the 80·s3 index): t3 = [rec+20] selects
+     *    WHICH of the pair gets the **1e+30 pair** (de+16424/16428 =
+     *    {0x39A08CEA, 0x46293E59} — THE "INFINITE" sentinel — the
+     *    §38fk double-word pair) vs ZERO at +8/+12: t3 == 1 →
+     *    anon[s3].+0 = 1, anon[s3].+8/+12 = 0, anon[t4].+0 = 1,
+     *    anon[t4].+8/+12 = 1e+30; t3 == 2 → the +8/+12 of anon[t4] =
+     *    0 (the 0x5C5F64) instead; else both = 1e+30. (The anon[s3].+0
+     *    on the t3 != 1 paths = the PREVIOUS iteration's [v0] = t1
+     *    store — the entry chain.) The field copies: **[rec+24/+36/
+     *    +48] → anon[s3].+24/+28/+32**; **[rec+40/+44/+56] →
+     *    anon[t4].+24/+28/+32**; the +16/+20 = 0. (s3 += 1 per
+     *    record — the anon index tracks the ddszkg index.)
+     * 3. (0x5C5F70): **fact_two_obj → anon + THE CITIE FORCE** — the
+     *    terminated scan (the [rec+8] count guard): per record the
+     *    anon entry (+0 = 1 activation); **THE sin() PHYSICS**: the
+     *    +264/+268/+272/+276/+280/+284 double group (the neg.d/mul.d
+     *    chain → the **+240/+244 store** — **THE dbl@240 FIELD procTiming
+     *    auto-clears** (|val| > 4.434e-05)!); then **sin([s0+256] −
+     *    0.00045083818272095844** (the de−11800/−11796 pair —
+     *    {0x4025A800, 0x3F3D8BCF}) — the 0x5C6094/0x5C60F8 calls)** ×
+     *    the +264/+268 multipliers → the +240/+244 (the TWO sin sites
+     *    = the two record shapes — the 0x5C6040/0x5C60D8 loops).
+     *    **THE lwc1 AMBIGUITY: `lwc1 $f0,256(s0)` loads the LOW word
+     *    only (the MIPS spec — the upper 32 bits UNCHANGED) — the sin
+     *    argument's upper word = the PREVIOUS f0 content — the vendor
+     *    behavior is reproducible ONLY by the exact instruction
+     *    sequence (a C union-load would differ) — THE REAL ROUND'S
+     *    trace settles the intent.**
+     * 4-7. (0x5C621C/0x5C6308/0x5C6440/0x5C64F8): **fact_dcjdq →
+     *    anon; fact_hdbzq → anon; fact_3_15vbiao → anon; fact_06_3abiao
+     *    → anon** — the SAME conversion shape as phase 2 (the
+     *    terminated scans; the per-record field copies → the anon
+     *    +24/+28/+32; the +0 activations). (The 80-stride anon index
+     *    s3 continues across the phases.)
+     *
+     * THE RETURN: the single 0x5C65C4 jr ra (void). THE SEMANTICS:
+     * **"rebuild anon40000 from the six fact arrays (the jiei
+     * endpoint graph — make_dlk_link/found_first_jie's input) +
+     * recompute the citie (type-91) force dbl@240 via sin()"** — the
+     * prelude's state-refresh step. */
 }
 /* found_first_jie — @0x5C4774 (864 B — DECODED REAL 8gM/8gN: **THE
  * MANGLED NAME IS _Z15found_first_jiei = "found_first_jie" (15 chars)
