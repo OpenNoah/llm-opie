@@ -388,7 +388,7 @@ const QColorGroup& CTextEdit::paperColorGroup() const
     return m_engine->m_paper;
 }
 
-QBrush CTextEdit::paper() const
+QBrush CTextEdit::paper()
 {
     /* vendor @0x4e57d4 (32 B): the TAIL (engine+32).brush(Base=9)
      * — the paper color group's Base brush. */

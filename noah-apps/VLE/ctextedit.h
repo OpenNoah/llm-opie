@@ -229,7 +229,54 @@ struct CRichTextEngine
  * return [engine+120] & 1 — the flag120 bit-0 (selection-active)
  * reader — the doSelection companion (local, NOT dynsym-exported)**
  * and @0x4e5360+ (the QColorGroup::= family — local). The symbol-
- * type diff (W vs T) is cosmetic — the vtable behavior matches). ---- */
+ * type diff (W vs T) is cosmetic — the vtable behavior matches).
+ *
+ * **ROUND 8dN UPDATES**: paper() **FIXED** (the const REMOVED — the
+ * vendor _ZN9CTextEdit5paperEv NON-const — the 8?? const form was a
+ * MISMATCH — the decl+def fixed, the body unchanged — the tail
+ * (engine+32).brush(Base=9) — the 8dL list shrinks to 8).
+ * **drawContentsOffset @0x4ec6f4 — THE PARTIAL DECODE (the 950-inst
+ * region; the function = 0x4ec6f4..~0x4ecc64 + the 4ecc68 entry-sync
+ * block; the LOCAL helpers follow at 0x4eccd0+ — the range-dump
+ * bleed pattern again)**:
+ *   - THE ARG MAPPING: a0 = this (s5), a1 = **the painter** (s3 —
+ *     the fillRect a0 leg @0x4ecd24), a2 = ox ([sp+312]), a3 = oy
+ *     ([sp+316]), the stack args cx/cy/cw/ch (the s8/s4/s7 + the
+ *     [sp+328] reads — the frame shuffle).
+ *   - THE ENTRY GATE (@0x4ec73c-758): **flag120 & 8** (bit 3 — the
+ *     beqz → 4ecc68): bit 3 set → SKIP the sync (the manual-paper
+ *     protection); clear → 4ecc68: **QColorGroup::operator==
+ *     (engine+24 = m_cg24, engine+32 = m_paper)** (@0x4ecc68-74 —
+ *     a0 = engine, a1 = engine+32); if EQUAL → the prep @4ec760;
+ *     else **m_cg24 = this->colorGroup(); m_paper = m_cg24**
+ *     (@0x4ecc84-4eccc0 — the two QColorGroup::operator= legs) →
+ *     the prep @4ec760. BOTH paths reach the prep.
+ *   - THE PREP (@0x4ec760-4ec82c): paper() + **the TWO QColor copy
+ *     ctors of engine->m_color48** (@0x4ec778/4ec798 — the +48 member
+ *     — the copies @sp+60/@sp+100) + **s1 = [engine+56] = m_flag56
+ *     → [sp+108] (the byte)** + the ox/oy stores ([sp+112]/[sp+116])
+ *     + **the flag120 & 1 gate (@0x4ec7e4-7f0 — the selection-active
+ *     bit — the doSelection companion!)**: if set → **the anchors
+ *     B+C stack save** ([sp+120..140] ← engine+96..119 — the 8dK
+ *     m_anchorB96/C108 pair!); → v0 = sp+56 (the common).
+ *   - THE QRegion (@0x4ec83c): QRegion(sp+56, cx-ox?, cy-oy?, ..., 0)
+ *     (the subu legs — the arg mapping TBD) + richText() + **the
+ *     CRichTextFormatter ctor @sp+144** (the STACK formatter — the
+ *     8bl doLayout pattern) + **richText()->getParBefore(cy?)**
+ *     (@0x4ec8ac — _ZNK9CRichText12getParBeforeEi) + **the formatter
+ *     gotoParagraph(painter, getParBefore-result)** (@0x4ec8c8) +
+ *     **QPainter::fontMetrics()** (@0x4ec8e4 — the sp+68 QFontMetrics
+ *     SRET — the [sp+260] store) + ... the draw loop (TBD).
+ *   - **THE EARLY EXIT @0x4ecd00-4ecd34**: visibleWidth()/
+ *     visibleHeight() + paper() + **QPainter::fillRect(0, 0, vw, vh,
+ *     paper)** (the paper-colored background fill — a3 = s2 = vw??
+ *     the arg legs TBD) → b 4ecbd4 (the loop entry?).
+ * **WHY THE PARTIAL**: the 304 B frame + the arg shuffle + the
+ * multi-path structure (the flag120 bits 1/3 gates, the QRegion
+ * setup, the formatter + getParBefore, the draw loop, the QFontMetrics,
+ * the 6 _ZdlPv + 11 QStringData::deleteSelf teardowns) — the full
+ * decode + implementation = a future round (the decode progress
+ * documented here so it is not lost). ---- */
 class CTextEdit : public QScrollView
 {
     Q_OBJECT
@@ -275,7 +322,12 @@ public:
         /* vendor @0x4e55e0 (72 B) — returns engine->m_context (+20) */
     const QColorGroup& paperColorGroup() const;
         /* vendor @0x4e5304 (12 B) — returns engine+32 */
-    QBrush paper() const;
+    QBrush paper();
+        /* round 8dN — SIGNATURE FIXED: const REMOVED (the vendor
+         * mangles _ZN9CTextEdit5paperEv — **NON-const** — the 8??
+         * const form was a mangled-name MISMATCH; paperColorGroup()
+         * stays const (the vendor _ZNK...15paperColorGroupEv ✓)).
+         * The body unchanged (the tail (engine+32).brush(Base=9)). */
         /* vendor @0x4e57d4 (32 B) — engine+32 .brush(Base=9) */
     QMimeSourceFactory* mimeSourceFactory() const;
         /* vendor @0x4e5920 (52 B) — engine->m_factory (+8) ?:
