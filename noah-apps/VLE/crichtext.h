@@ -82,6 +82,11 @@
 #include <qbrush.h>      /* round 8cy — QBrush (the CTextTableCell +32
                           * owned background brush — the complete type
                           * for the ~QBrush + delete @0x503540-503568) */
+#include <qpixmap.h>     /* round 8cz — QPixmap (the CTextImage +28
+                          * EMBEDDED member — sizeof(QPixmap) == 16
+                          * COMPILE-VERIFIED (the negative-array probe)
+                          * — it fills +28..+43, leaving NO gap before
+                          * the +44 placement) */
 
 class QMimeSourceFactory;
 class QStyleSheet;
@@ -1801,6 +1806,169 @@ public:
     int m_placement96;          /* +96 — the 'align' — 1 or 2 (2 =
                                  * RIGHT — placement()) */
 };                                   /* sizeof == 100 == the vendor's new(100) */
+
+/* ---- the round-8cz CTextImage — the fields PROVEN by the inlined
+ * ctors + the D1/D0 teardowns + realize/placement/draw; the ctor's
+ * TRUE signature and the allocation site are NOT statically discoverable
+ * (the three ctor functions @0x50467c / 0x505dfc / ~0x5095b0 are LOCAL,
+ * called via the vendor's rld-filled GOT slots (file value 0 — no
+ * jal/branch/data/GOT reference exists — scanned exhaustively) —
+ * the parse family round).
+ *
+ * **the layout — sizeof == 56 INFERRED** (the largest proven field is
+ * the +52 QString; NO field beyond +52 appears in any decoded function;
+ * the vendor's new(N) for the image was NOT statically found — the
+ * check below marks the inference):
+ *   +0  vptr (_ZTV10CTextImage+8 @0x63cd00 — the ctor stores @0x5046c0-
+ *       cc/0x505e40-4c; D1 resets @0x5089f4 — the base _ZTV+8 @0x508b0c)
+ *   +4  m_flag4 = 1 (the ctor's FIRST store @0x5046b8-bc — the SAME
+ *       pattern as CTextTable's @0x4fcf74-78)
+ *   +8  m_x8 = 0 / +12 m_y12 = 0 / **—+16 m_w16 = -1** (@0x5046d4 —
+ *       the "auto width" sentinel — the SAME as CTextTable) / +20
+ *       m_h20 = 0 (@0x5046d8-e0); +16/+20 REWRITTEN by the ctor's a2/a3
+ *       args (a2 —5 stores — +16, a3 —4 — +20) + the 'height'
+ *       attribute (str@5d07f8 x2)
+ *   +24 **the owned cache-entry pointer** (0 @0x504b04; set on the
+ *       global-map hit @0x505310 after the QRegion::subtract @0x5052fc
+ *       call; the D1 teardown: ~QPixmap(entry+16) + delete entry — the
+ *       ENTRY object carries a QPixmap at +16). The global map: the
+ *       .bss QMap (via [0x640000+32496] = [0x647EF0] — the SAME walk
+ *       in D1 @0x5089e8 and the 3rd ctor ~0x5095e0) keyed by the +52
+ *       src string (— the map walk compares [node+36] vs a0+52 —
+ *       _ZltRK7QStringS1_); D1 REMOVES its entry (QMapPrivateBase::
+ *       removeAndRebalance). The entry's type/fields = PENDING (the
+ *       image-cache cluster); the skeleton models it as an opaque
+ *       char* (never set — the ctor stub).
+ *   +28 **QPixmap m_pixmap28 — EMBEDDED (16 B)** — the ctor calls
+ *       QPixmap::QPixmap() with a0 = this+28 IN PLACE (@0x5046f8-0x504704
+ *       — no new — sizeof(QPixmap) == 16 COMPILE-VERIFIED — it
+ *       fills +28..+43 with NO gap before the +44 placement); D1: the
+ *       ~QPixmap(s5+28) @0x508af0/0x509460 (x2 — the member dtor —
+ *       the skeleton's automatic member destruction == it)
+ *   +44 **m_placement44** (0 @0x504c58; the 'align' attribute: 'left'/
+ *       'right' (str@5ccf28/5ccee0) — 1 (@0x504d50) or 2 (@0x504fc0 —
+ *       2 = RIGHT — the 8cx registerFloatingItem bool test; the exact
+ *       left/right-to-value mapping PENDING); placement() @0x5180fc
+ *       returns it (`lw v0,44(a0)`)
+ *   +48 **m_w48 — the width copy** (the ONLY store: = [this+16]
+ *       (@0x504d54-60) ON BOTH placement paths — **NO head init —
+ *       the vendor leaves it UNINITIALIZED when no placement path runs**
+ *       — the skeleton ZEROES it (defensive, documented); realize(p):
+ *       if (p) **w = [this+48]** (@0x4f0f90-9c the delay-slot store) —
+ *       realize reads it back)
+ *   +52 **QString m_src52** (the head: the shared_null acquire — the
+ *       [gp-24332] = slot 0x6467d4 = &QString::shared_null ref++ pattern
+ *       (@0x504710-3c — `sw v1,52(s4)`); the 'src' (str@5d0800) /
+ *       'source' (str@5d0804) attributes — the QString::operator=
+ *       path; D1: the inline ~QString (the deleteSelf/shared_null
+ *       idiom — QStringData::deleteSelf x6 + makeSharedNull x4 in D1))
+ *
+ * **the ctor functions**: 0x50467c (the main — ~6.3 KB: the field
+ * init + the QPixmap + the QString + the global-map walk + the
+ * 'align'/'height'/'src'/'source' parses + the QMimeSourceFactory load
+ * — the debug strings 'CTextImage: no mimesource for ' (str@5d0818
+ * @0x5057e0) / 'CTextImage: cannot decode ' (str@5d083c @0x505790)
+ * + the '%1,%2,%3' format (str@5d080c)); 0x505dfc (the near-identical
+ * variant — the same head); ~0x5095b0 (the 3rd variant — the
+ * global-map walk FIRST (@0x5095e0 — the style-sheet path?) — it
+ * loads [0x6446fc+32496] = the .bss map global). The a2/a3 register
+ * args = the width/height (spilled to 160/164(sp) for the inner calls).
+ *
+ * **the vtable** (_ZTV10CTextImage @0x63cd00 — the 8cx map): the
+ * overrides = draw @0x4f1ac0 (1216 B) / realize @0x4f0f68 (360 B) /
+ * placement @0x5180fc ([+44]); D1 @0x5089ac (3064 B) / D0 @0x503970
+ * (3340 B) — everything else = the BASE slots (breakLine/clearBehind/
+ * noErase/expandsHorizontally/ownLine/resize/isTable — the 8cx base
+ * impls). **realize(QPainter*) @0x4f0f68 (360 B) partially decoded**:
+ * if (p != 0): [this+16] = [this+48] (the w restore); QPaintDeviceMetrics
+ * ctor on the painter's device; the device-type check (([?+8] & 0xf) ==
+ * 3 @0x4f0fa8-b8); then the double-precision scaling math (cvt.d.w/mul.d
+ * on [this+16]/[this+20] + the gp-slot[644730] call family) — STUB
+ * (the layout/draw cluster). **draw @0x4f1ac0 (1216 B)** — STUB (the
+ * draw cluster — it reads NO field >= +40 — the +28 pixmap via
+ * the virtual/inline path + the quad). */
+class CTextImage : public CTextCustomItem
+{
+public:
+    CTextImage()
+        : m_entry24(0), m_pixmap28(), m_placement44(0), m_w48(0),
+          m_src52()
+    {
+        /* the vendor's ctors are INLINED in the local parse helpers
+         * (0x50467c/0x505dfc/~0x5095b0 — the true signature UNKNOWN
+         * — the a2/a3 args = width/height). This default ctor applies
+         * the PROVEN field values: +4 = 1 (@0x5046b8), the quad 0/0/-1/0
+         * (@0x5046cc-e0); the +24 entry = 0 (@0x504b04); the +28 QPixmap
+         * default-ctor (@0x5046f8 — the member init); the +44
+         * placement = 0 (@0x504c58); the +52 QString = shared_null
+         * (@0x504710-3c — the member init). The +48 width copy: the
+         * vendor has NO init — zeroed defensively. */
+        m_flag4 = 1;
+        m_x8 = 0;
+        m_y12 = 0;
+        m_w16 = -1;
+        m_h20 = 0;
+    }
+
+    ~CTextImage()
+    {
+        /* vendor D1 @0x5089ac (3064 B): the +24 entry teardown (~QPixmap
+         * (entry+16) + delete entry — the 8 ~QPixmap sites: 2x
+         * a0 = s5+28 (the embedded member — automatic here), 3x
+         * a0 = s0+16 (the cache entries), + ~QPixmap(s0)/~QPixmap(s6)
+         * temps) + the +52 QString (the inline ~QString idiom) + the
+         * global-map removeAndRebalance + the base vptr reset. The
+         * skeleton: the QPixmap/QString members destroy automatically;
+         * the +24 entry is NEVER SET (the ctor stub — the map/cache
+         * cluster PENDING) — the vendor's entry-delete has no
+         * skeleton counterpart (no observable difference — documented
+         * deviation). */
+    }
+
+    virtual void draw(QPainter*, int, int, int, int, int, int, int, int,
+                      QRegion&, QColorGroup const&, CTextOptions const&);
+        /* vendor @0x4f1ac0 (1216 B) — STUB (the draw cluster). */
+
+    virtual void realize(QPainter*);
+        /* vendor @0x4f0f68 (360 B) — STUB (partially decoded — the
+         * 8cz block: the w = [this+48] restore + the QPaintDeviceMetrics
+         * device-type check + the double scaling math). */
+
+    virtual int placement() const { return m_placement44; }
+        /* vendor @0x5180fc (12 B): `lw v0,44(a0); jr ra` — return
+         * [this+44]. */
+
+    char*   m_entry24;     /* +24 — the owned cache-entry pointer (the
+                            * global-map hit @0x505310; D1: ~QPixmap
+                            * (entry+16) + delete; the type PENDING —
+                            * opaque, never set) */
+    QPixmap m_pixmap28;    /* +28 — the EMBEDDED pixmap (16 B —
+                            * sizeof COMPILE-VERIFIED; the ctor: the
+                            * in-place QPixmap() @0x5046f8; D1: the
+                            * ~QPixmap(s5+28) @0x508af0 — automatic) */
+    int     m_placement44; /* +44 — the 'align' placement (0/1/2; 2 =
+                            * RIGHT; placement() returns it) */
+    int     m_w48;         /* +48 — the width copy (= [this+16] on the
+                            * placement paths; realize restores w from
+                            * it; the vendor leaves it UNINITIALIZED w/o
+                            * placement — zeroed defensively) */
+    QString m_src52;       /* +52 — the 'src'/'source' (the default =
+                            * shared_null acquire @0x504710-3c; the
+                            * global-map key) */
+};                                   /* sizeof == 56 INFERRED (the +52
+                                      * QString is the largest proven
+                                      * field; the new(N) site not
+                                      * statically found) */
+
+/* ---- the round-8cz layout verification: the CTextImage fields + the
+ * inferred sizeof (56) + the QPixmap 16 B. ---- */
+typedef char crImgSizeChk[(sizeof(CTextImage) == 56) ? 1 : -1];
+typedef char crImgPixmapSizeChk[(sizeof(QPixmap) == 16) ? 1 : -1];
+typedef char crImgEntryChk[(offsetof(CTextImage, m_entry24) == 24) ? 1 : -1];
+typedef char crImgPixmapChk[(offsetof(CTextImage, m_pixmap28) == 28) ? 1 : -1];
+typedef char crImgPlaceChk[(offsetof(CTextImage, m_placement44) == 44) ? 1 : -1];
+typedef char crImgW48Chk[(offsetof(CTextImage, m_w48) == 48) ? 1 : -1];
+typedef char crImgSrcChk[(offsetof(CTextImage, m_src52) == 52) ? 1 : -1];
 
 /* ---- the round-8cy layout verification: the cell 68 B + the table
  * 100 B (the vendor's new() sizes from parseTable @0x50ff08/0x50f364)

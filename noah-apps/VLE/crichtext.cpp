@@ -2126,3 +2126,39 @@ void CTextTable::resize(QPainter*, int)
     /* vendor @0x4f15cc (608 B) — STUB (round 8cy; the layout cluster —
      * overrides the base's m_w16 = arg with the full cell-width pass). */
 }
+
+/* ---- round 8cz: CTextImage — the draw/realize stubs (the field map +
+ * the ctor/D1 proofs are in the header's 8cz block). ---- */
+
+void CTextImage::draw(QPainter*, int, int, int, int, int, int, int, int,
+                      QRegion&, QColorGroup const&, CTextOptions const&)
+{
+    /* vendor @0x4f1ac0 (1216 B) — STUB (round 8cz; the draw cluster —
+     * it blits the +28 QPixmap into the quad at the painter, with the
+     * 'align' placement + the +48 width copy in play; it reads NO field
+     * >= +40 directly (the pixmap via the inline/protected path + the
+     * quad via the base members)). */
+}
+
+void CTextImage::realize(QPainter* p)
+{
+    /* vendor @0x4f0f68 (360 B) — STUB (round 8cz; PARTIALLY DECODED —
+     * the layout/draw cluster completes it). The decoded head:
+     *   if (p != 0):                          (@0x4f0f98 beqz a1 → epi)
+     *     [this+16] = [this+48];              (@0x4f0f90-9c — the w
+     *       restore from the width copy — the DELAY-SLOT store)
+     *     QPaintDeviceMetrics metrics(painter device); (@0x4fa0-4f0fb4
+     *       — the -22984(gp) stub ctor; the device from [p+4])
+     *     if (([metrics?+8] & 0xf) == 3):     (@0x4f0fa8-b8 — the
+     *       device-type check; 3 = the QPaintDevice::Depth1?? enum —
+     *       PENDING)
+     *       the double-precision scaling math: f20 = (double)[this+16]
+     *       (@0x4f0fe8-0x4ff000); the vtable+24 call with a1 = 7
+     *       (@0x4ffef4-0x4f101c — the gp-slot[644730] family); mul.d
+     *       (@0x4f1024); the second vtable+24 call with a1 = 8
+     *       (@0x4f102c-54) + the cvt.w.d on [this+20]-derived double;
+     *   epilogue (@0x4f0fc0-d8).
+     * The stub does NOTHING (the w restore included — the vendor's
+     * layout never runs in the skeleton: parse is a stub). */
+    (void)p;
+}
