@@ -1272,6 +1272,33 @@ public:
 	    return m_item76->margin(m);
 	return 0;
     }
+
+    /* ---- round 8dE: the list-style trio (the drawLabel deps — the
+     * vendor sources qrichtext_p.h:310-313 + qrichtext.cpp:1563-1602;
+     * the machines: listStyle @0x50b8e4 (1852 B — the QMap::
+     * operator[] on the TEMPORARY map confirmed @0x50b94c) +
+     * numberOfSubParagraph @0x50b5f0 (756 B)) ---- */
+    inline QMap<QString, QString> attributes()  const
+    {
+	return m_attr80;
+    }
+        /* the vendor qrichtext_p.h:310-313 — RETURNS BY VALUE (the
+         * temporary absorbs listStyle's operator[] insert-if-missing
+         * — the real map untouched; the machine's a0 = sp+28
+         * temporary ✓) */
+
+    QStyleSheetItem::ListStyle listStyle();
+        /* vendor @0x50b8e4 (1852 B) — round 8dE, IMPLEMENTED (the
+         * source qrichtext.cpp:1563-1587 in the cpp — the
+         * attributes()["type"] gate + the "1"/"a"/"A" exact + the
+         * lower()'d square/disc/circle + the style->listStyle()
+         * fallback ×2) */
+
+    int numberOfSubParagraph(CTextParagraph* subparagraph, bool onlyListItems);
+        /* vendor @0x50b5f0 (756 B) — round 8dE, IMPLEMENTED (the
+         * source qrichtext.cpp:1589-1602 in the cpp — the child walk
+         * counting the list items (or all) up to subparagraph, with
+         * the attributes_["start"] initial value) */
         /* vendor @0x4f7ff8 (508 B, const) — IMPLEMENTED (round 8cl;
          * the decode in crichtext.cpp): the LIST-LABEL margin — 0
          * unless m_item76->displayMode() == DisplayListItem(2)
@@ -1824,17 +1851,16 @@ public:
                    const QColorGroup& cg, const CTextOptions& to);
         /* vendor @0x50c020 (2332 B — _ZN18CRichTextFormatter9drawLabel
          * EP8QPainterP14CTextParagraphiiiiiiiR7QRegionRK11QColorGroup
-         * RK12CTextOptions) — round 8dC: DECLARED + STUB (**THE SOURCE
+         * RK12CTextOptions) — round 8dE, IMPLEMENTED (**THE SOURCE
          * FOUND**: qrichtext.cpp:2044-2118 — the list-item label
          * renderer: the parent/DisplayListItem gates, to.erase +
          * backgroundRegion.subtract, the listStyle() switch (the
          * decimal/lower-alpha/upper-alpha number labels — numberOfSub-
          * Paragraph(par, TRUE) + setNum/fromLatin1(". ") — the SQUARE/
          * CIRCLE/DISC bullets — size = lineSpacing()/3 capped at 12*
-         * xscale), the font swap (parent->format.font()), the pen/brush
-         * state — the FULL decode is the 8dE round (the xscale/base
-         * formatter members + listStyle/numberOfSubParagraph + the
-         * ListStyle enum are all PENDING in the skeleton). */
+         * xscale (m_scale96 — the 8db double), base = m_x52), the font
+         * swap (parent->format.font() → m_parent0->m_fmt8.font()).
+         * The full transcription in the cpp. */
         /* vendor @0x4efe00 (72 B, const) — IMPLEMENTED (round 8de):
          * the QRect sret = {x1 = 0, y1 = m_yQuery84, x2 =
          * max(m_x40, m_x44) − 1, y2 = m_yQuery84 + m_x48

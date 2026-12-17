@@ -2869,17 +2869,148 @@ void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
     backgroundRegion = backgroundRegion.subtract(r);
 }
 
+QStyleSheetItem::ListStyle CTextParagraph::listStyle()
+{
+    /* vendor @0x50b8e4 (1852 B) — round 8dE, IMPLEMENTED. THE SOURCE:
+     * qrichtext.cpp:1563-1587 — transcribed verbatim. THE MACHINE:
+     * the 'type' QString temp (str@5cfaec) @0x50b930 + **the QMap::
+     * operator[] on the TEMPORARY map** (_ZN4QMapI7QStringS0_EixERKS0_
+     * @0x50b94c — a0 = sp+28 — the non-const operator[] = the
+     * detach + insert-if-missing ON THE TEMPORARY (the attributes()
+     * by-value return absorbs it — the real m_attr80 untouched) +
+     * the QString::operator! (qstring.h:512/668) gate + the latin1()/
+     * QCString compare chain + the style->listStyle() fallbacks ×2. */
+    QString s =  attributes()["type"];
+
+    if ( !s )
+        return m_item76->listStyle();   /* style */
+    else {
+        QCString sl = s.latin1();
+        if ( sl == "1" )
+            return QStyleSheetItem::ListDecimal;
+        else if ( sl == "a" )
+            return QStyleSheetItem::ListLowerAlpha;
+        else if ( sl == "A" )
+            return QStyleSheetItem::ListUpperAlpha;
+        sl = sl.lower();
+        if ( sl == "square" )
+            return QStyleSheetItem::ListSquare;
+        else if ( sl == "disc" )
+                return QStyleSheetItem::ListDisc;
+        else if ( sl == "circle" )
+            return QStyleSheetItem::ListCircle;
+    }
+    return m_item76->listStyle();   /* style */
+}
+
+int CTextParagraph::numberOfSubParagraph(CTextParagraph* subparagraph, bool onlyListItems)
+{
+    /* vendor @0x50b5f0 (756 B) — round 8dE, IMPLEMENTED. THE SOURCE:
+     * qrichtext.cpp:1589-1602 — transcribed (child → m_firstChild84,
+     * next → m_nextSibling92, attributes_ → m_attr80, style →
+     * m_item76). */
+    CTextParagraph* it = m_firstChild84;   /* child */
+    int i = 1;
+    if ( m_attr80.contains( "start" ) )   /* attributes_ */
+        i = m_attr80["start"].toInt();
+
+    while ( it && it != subparagraph ) {
+        if ( !onlyListItems || it->m_item76->displayMode() == QStyleSheetItem::DisplayListItem )
+            ++i;
+        it = it->m_nextSibling92;   /* next */
+    }
+    return i;
+}
+
 void CRichTextFormatter::drawLabel(QPainter* p, CTextParagraph* par, int x, int y,
                                    int w, int h, int ox, int oy,
                                    QRegion& backgroundRegion,
                                    const QColorGroup& cg, const CTextOptions& to)
 {
-    /* vendor @0x50c020 (2332 B) — round 8dC: STUB — APPROXIMATE.
-     * **THE SOURCE FOUND**: qrichtext.cpp:2044-2118 — the full decode
-     * is the 8dE round (the dependency inventory in the header's
-     * declaration comment: the listStyle() switch + the xscale/base
-     * formatter members + numberOfSubParagraph + the parent->format
-     * font() accessor — ALL PENDING in the skeleton). */
+    /* vendor @0x50c020 (2332 B) — round 8dE, IMPLEMENTED. THE SOURCE:
+     * qrichtext.cpp:2044-2118 (QRichTextFormatter::drawLabel — the
+     * list-item label renderer — transcribed verbatim; par → par,
+     * the member map: parent → m_parent0, style → m_item76, format
+     * → m_fmt8 (8dD's font() accessor), **xscale → m_scale96** (the
+     * +96 double — the 8db "double 1.0" identification — the vendor's
+     * `size > 12 * xscale` cap is DOUBLE math ✓), **base → m_x52**
+     * (the +52 line-ascent+leading/2 — 8ck), listStyle() +
+     * numberOfSubParagraph() → the 8dE paragraph methods, the
+     * ListStyle enum (qstylesheet.h:130-137: ListDisc=0/ListCircle/
+     * ListSquare/ListDecimal/ListLowerAlpha/ListUpperAlpha), to.erase
+     * → 8dC, cg.brush(QColorGroup::Foreground) → qpalette.h (8dD's
+     * include). The source's switch fallthrough (the LowerAlpha n<27
+     * leg FALLS INTO UpperAlpha — the vendor's own bug/quirk when
+     * n >= 27 — transcribed literally) + the labelMargin walk's
+     * drawLabel call from drawLine (8dD). */
+    if ( !par->m_parent0 )   /* parent */
+        return;
+    if ( par->m_item76->displayMode() != QStyleSheetItem::DisplayListItem )
+        return;
+
+    QRect r (x - ox, y-oy, w, h ); ///#### label width?
+    to.erase( p, r );
+    backgroundRegion = backgroundRegion.subtract( r );
+    QStyleSheetItem::ListStyle s = par->m_parent0->listStyle();
+
+    QFont font = p->font();
+    p->setFont( par->m_parent0->m_fmt8.font() );
+    QFontMetrics fm( p->fontMetrics() );
+    int size = fm.lineSpacing() / 3;
+    if ( size > 12 * m_scale96 )
+        size = int(12 * m_scale96);
+
+    switch ( s ) {
+    case QStyleSheetItem::ListDecimal:
+    case QStyleSheetItem::ListLowerAlpha:
+    case QStyleSheetItem::ListUpperAlpha:
+        {
+            int n = par->m_parent0->numberOfSubParagraph( par, true );
+            QString l;
+            switch ( s ) {
+            case QStyleSheetItem::ListLowerAlpha:
+                if ( n < 27 ) {
+                    l = QChar( ('a' + (char) (n-1)));
+                    break;
+                }
+            case QStyleSheetItem::ListUpperAlpha:
+                if ( n < 27 ) {
+                    l = QChar( ('A' + (char) (n-1)));
+                    break;
+                }
+                break;
+            default:  //QStyleSheetItem::ListDecimal:
+                l.setNum( n );
+                break;
+            }
+            l += QString::fromLatin1(". ");
+            p->drawText( r.right() - fm.width( l ), r.top() + m_x52, l );
+        }
+        break;
+    case QStyleSheetItem::ListSquare:
+        {
+            QRect er( r.right() - size * 2, r.top() + fm.height() / 2 - size / 2, size, size );
+            p->fillRect( er , cg.brush( QColorGroup::Foreground ) );
+        }
+        break;
+    case QStyleSheetItem::ListCircle:
+        {
+            QRect er( r.right()-size*2, r.top() + fm.height() / 2 - size / 2, size, size);
+            p->drawEllipse( er );
+        }
+        break;
+    case QStyleSheetItem::ListDisc:
+    default:
+        {
+            p->setBrush( cg.brush( QColorGroup::Foreground ));
+            QRect er( r.right()-size*2, r.top() + fm.height() / 2 - size / 2, size, size);
+            p->drawEllipse( er );
+            p->setBrush( Qt::NoBrush );
+        }
+        break;
+    }
+
+    p->setFont( font );
 }
 
 void CRichText::doLayout(QPainter* p, int width)
