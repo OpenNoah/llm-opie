@@ -60,6 +60,19 @@ void make_fact_two_obj_pici()
     /* STUB — @0x590AF4 (360 B) — the free-functions round. */
 }
 
+/* dingyibl — @0x5927EC (91592 B — a MONSTER function) — STUBBED (8fS). The
+ * vendor's dingyibl(int,int) (`_Z8dingyiblii`) is a 91 KB function (the
+ * object-finalize logic); it is NOT reproduced here. createDianLing's call
+ * dingyibl(i, creat_key) IGNORES the return (the machine overwrites v0 with
+ * the return-1 right after, @0x55287c), so a no-op stub is behaviorally
+ * inert for the gate. The return type is not part of the free-function
+ * mangling, so void vs int does not affect the symbol. DECODE dingyibl in a
+ * future round if faithful behavior is ever required. */
+void dingyibl(int, int)
+{
+    /* STUB — @0x5927EC (91592 B) — the dingyibl round. */
+}
+
 /* ================= THE DATA-MODEL GLOBALS (8fC §38em) ================
  * The vendor's named .bss globals (GLOBAL OBJECTs in the symtab — the
  * declarations below name-match them). The control block @0x7656E0..: */
@@ -697,7 +710,86 @@ int VLECanvasView::createWanYongBiao()
 }
 int VLECanvasView::createWeiAnBiao() { return 0; /* @0x54e36c (2584 B) — STUB */ }
 int VLECanvasView::createXinHaoDeng() { return 0; /* @0x552c74 (2160 B) — STUB */ }
-int VLECanvasView::createDianLing() { return 0; /* @0x552404 (2160 B) — STUB */ }
+int judge_name(const QString&);   /* fwd decl — the definition is below (8fR) */
+
+#define GBK_DIANLING \
+    "\xb5\xe7\xc1\xe5" /* 电铃 @0x5D1630 — the electric bell name */
+
+#define GBK_DIANLING_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb5\xe7\xc1\xe5" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的电铃已经用完了。 @0x5D1614 */
+
+int VLECanvasView::createDianLing()
+{
+    /* @0x552404 (2160 B — DECODED 8fS, the dingyibl call STUBBED). THE
+     * MACHINE: the fact_two_obj claim (flag @+8, i < 198) with the
+     * name-uniqueness loop. THE CLAIM: [4]=62 (the type); [20]/[24] =
+     * raw584/588; the attribute block ([40]=-14, [48]=-9, [44]=-19,
+     * [52]=0, [104]=15, [108]=-19, [112]=8, [116]=0, [224]=22, [228]=21,
+     * the 21/22 block [168..220]); name = the name-uniqueness loop. THE
+     * TAIL: jd tail [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1; [256]/[260]
+     * = 0.0f/1.75f; [232]/[236] = 0.0f/2.8125f; [16]=0; just_obj_no=i;
+     * make_fact_two_obj_pici(); dingyibl(i, creat_key) [STUBBED]; creat_key
+     * = 0; return 1. NO QImage, NO +580 (unlike the JiuLiu family). THE
+     * FAIL PATH: caption "", text 电铃 message @0x5D1614, warning(...),
+     * return 0. */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 198) {
+                e[1] = 62;                  /* +4 — the type */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                e[10] = -14; e[12] = -9;    /* +40/48 */
+                e[11] = -19; e[13] = 0;     /* +44/52 */
+                e[26] = 15; e[27] = -19;    /* +104/108 */
+                e[28] = 8; e[29] = 0;       /* +112/116 */
+                e[56] = 22; e[57] = 21;     /* +224/228 */
+                e[42] = 21; e[43] = 22; e[44] = 21; e[45] = 22;
+                e[46] = 22; e[47] = 21; e[48] = 22; e[49] = 21;
+                e[50] = 21; e[51] = 22; e[52] = 21; e[53] = 22;
+                e[54] = 22; e[55] = 21;     /* +168..220 */
+                /* THE NAME-UNIQUENESS LOOP (§38fd): name = 电铃 +
+                 * number(s1), judge_name polls; s1++ until judge_name
+                 * returns 0 (available). The skeleton's arrays are empty
+                 * so judge_name returns 0 on the first try (s1 stays 1). */
+                int s1 = 1;
+                QString name;
+                for (;;) {
+                    name = tr(GBK_DIANLING);
+                    name += QString::number(s1, 10);
+                    if (judge_name(name) == 0)
+                        break;
+                    s1++;
+                }
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                   /* +8 — the scan flag */
+                e[9] = jd + 3;              /* +36 */
+                *(float*)&e[64] = 0.0f;     /* +256 */
+                *(float*)&e[65] = 1.75f;    /* +260 */
+                *(float*)&e[58] = 0.0f;     /* +232 */
+                *(float*)&e[59] = 2.8125f;  /* +236 */
+                e[4] = 0;                   /* +16 */
+                just_obj_no = i;
+                make_fact_two_obj_pici();   /* the machine's a0 = i is DEAD */
+                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                creat_key = 0;
+                return 1;
+            }
+            break;   /* the free slot at i >= 198 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_DIANLING_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — the standard 0 */
+}
 /* @0x777FD8 (6800 B = 50 × 136) — the relay (继电器 — "ji dian qi") slot
  * array: the fact_dcjdq global (the 8fL claim target of createJiDianQi). */
 int fact_dcjdq[1700];
