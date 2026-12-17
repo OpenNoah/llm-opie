@@ -1170,10 +1170,11 @@ int VLECanvasView::createErJiGuan()
             break;   /* the free slot at i >= 198 → the warning */
         }
     }
+    QString caption("");   /* the literal "" @0x5CF380 (8fN verified) */
     QString msg = tr(GBK_ERJI_GUAN_FULL);
-    NK2MessageBox::warning(this, QString(), msg, QString(), QString(),
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
                            QString(), 0, -1);
-    return 0;   /* the warning path's return — untraced (approximation) */
+    return 0;   /* the warning path's return — TRACED 8fN (move v0,zero @0x533610) */
 }
 
 int VLECanvasView::createJiuLiuFaDianJi()
@@ -1243,10 +1244,11 @@ int VLECanvasView::createJiuLiuFaDianJi()
             break;
         }
     }
+    QString caption("");   /* the literal "" @0x5CF380 (8fN verified) */
     QString msg = tr(GBK_JIULIUFADIJI_FULL);
-    NK2MessageBox::warning(this, QString(), msg, QString(), QString(),
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
                            QString(), 0, -1);
-    return 0;   /* untraced (approximation) */
+    return 0;   /* TRACED 8fN (move v0,zero @0x533f90) */
 }
 
 /* round 8fB — the .moc include (MOCGROUPS): Q_OBJECT; the 2 signals
