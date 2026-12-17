@@ -21,17 +21,20 @@
  *   mouseDoubleClickEvent → QMultiLineEdit::mouseDoubleClickEvent + doubleClicked()
  *   focusInEvent          → QMultiLineEdit::focusInEvent          + focusIn()
  *   focusOutEvent         → QMultiLineEdit::focusOutEvent         + focusOut()
- * plus paintEvent (@0x457770, 28 B) — the vendor's TYPE-CONFUSED tail call
- * to QTableView::paintEvent (via the .MIPS.stubs entry @0x5C9910 — QMultiLineEdit
- * has NO paintEvent override (qmultilineedit.h) — the vendor's copy-paste
- * bug; QTableView::paintEvent is PROTECTED (qtableview.h:124-128) so the
- * literal form is not compilable without an access hack — the class is
- * never instantiated → STUBBED + documented (§38ds precedent)).
+ * plus paintEvent (@0x457770, 28 B) — **CORRECTED in round 8eQ (§38ea)**:
+ * the 8eO note called this "the vendor's TYPE-CONFUSED tail call to
+ * QTableView::paintEvent ... a copy-paste bug" — WRONG: **QMultiLineEdit :
+ * QTableView** (qmultilineedit.h:53 `class Q_EXPORT QMultiLineEdit :
+ * public QTableView`) — QTableView::paintEvent (qtableview.h:128 —
+ * PROTECTED) is the LEGITIMATE BASE paint handler — and the qualified
+ * protected call from the derived class COMPILES (the standard protected-
+ * access-via-derived rule) — the machine's tail call = the base extend/
+ * tail call, faithfully reproduced now (the 8eO stub replaced).
  *
  * THE DEAD CLASS (the §38dn "no ctor" question RESOLVED): the vendor has
  * TWO UNNAMED identical ctor bodies (@0x4579b4/0x457a5c — QMultiLineEdit
- * (parent, name) + the vptr pair + the §9c zero(this,0) call via the
- * permanently-zero slot 0x647230 — crash-if-run + [this+328] = 1) — with
+ * (parent, name) + the vptr pair + the §9c call via slot 0x647230 +
+ * [this+328] = 1) — with
  * **NO callers** (no GOT slot, no baked reference, whole-file scan) — the
  * class is NEVER instantiated (the vtable/dtors/moc/handlers exist via the
  * key-function rule only). The ctor is declared INLINE here (never
@@ -40,8 +43,12 @@
  * [this+328] = the FIRST OWN MEMBER: char m_flag328 (set to 1 in the ctor;
  * the vendor's meaning unknowable — the class is dead).
  *
- * The §9c zero(this,0) call in the vendor's ctor bodies is skipped +
- * documented (the intent unresolvable — a 2-arg init-ish call).
+ * §9c RESOLVED (round 8eQ — §38dz): the ctor's "zero(this,0)" call via
+ * slot 0x647230 → dynsym[2680] = **QFrame::setFrameStyle(int)** — the
+ * chain NK2MultiLineEdit → QMultiLineEdit → QTableView → **QFrame**
+ * (qtableview.h:51) makes it a LEGAL INHERITED call (public —
+ * qframe.h:65) — setFrameStyle(0) = NoFrame — REPRODUCED in the inline
+ * ctor (still never instantiated → no symbol — the surface unchanged).
  */
 class NK2MultiLineEdit : public QMultiLineEdit
 {
@@ -54,6 +61,11 @@ public:
     NK2MultiLineEdit(QWidget* parent = 0, const char* name = 0)
         : QMultiLineEdit(parent, name)
     {
+        /* §9c RESOLVED (8eQ — §38dz): the vendor's ctor call via slot
+         * 0x647230 → QFrame::setFrameStyle(0) (the chain through
+         * QTableView : QFrame — legal inherited public call — the
+         * machine order: base → vptr pair → this call → the flag store) */
+        setFrameStyle(0);
         m_flag328 = 1;
     }
     ~NK2MultiLineEdit();

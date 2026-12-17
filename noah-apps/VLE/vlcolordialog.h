@@ -48,9 +48,11 @@ class QMouseEvent;
  * the preview's setBackgroundColor (the preview's bg_col IS the dialog's
  * current colour) → clickOk → emit selected(preview bg_col) + accept().
  *
- * §9c: mouseReleaseEvent = ONE permanently-zero slot call (0x64651C — the
- * SAME slot as vlColorLabel's — the family's shared broken import; the
- * intent = the base pass-down) → stubbed + documented. The two symbol-less
+ * §9c RESOLVED (round 8eQ — §38dz): mouseReleaseEvent = ONE tail call —
+ * slot 0x64651C → dynsym[1843] = QWidget::mouseReleaseEvent (the chain
+ * NK2Dialog → NK2Widget → NMQWidget : QWidget — no intermediate override
+ * — the qualified protected call compiles) → REPRODUCED (the body = the
+ * base call — the 28-B surface, ours 28 ✓). The two symbol-less
  * functions @0x468860/0x468980 (NK2Dialog base ctor + vtable + a QColor
  * copy from a §9c NULL slot + a stack-dialog ctor/dtor) are UNREACHABLE
  * dead artifacts (no slot, no baked reference, no caller — crash-if-run

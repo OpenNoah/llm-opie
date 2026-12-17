@@ -31,11 +31,14 @@ ColorPanelButton::ColorPanelButton(const QColor &color, int x, int y,
      * 61 signature: QFrame(QWidget*, const char*, WFlags f=0, bool = TRUE)).
      * → the m_color default ([188]=0 pix, [192]=0x40000000=RGB_INVALID —
      * qcolor.h:46) + QColor::operator=(&m_color, &color).
-     * → §9c: setGeometry via the permanently-zero slot 0x644B50 (zero +
-     * no reloc, readelf-verified — crash-if-run) with (this, x, y, 20, 20)
+     * → §9c: setGeometry via the slot 0x644B50 — **RESOLVED in round
+     * 8eQ (§38dz/§38ea): dynsym[192] = QWidget::setGeometry(int,int,int,
+     * int) — the 8eJ context-guess CONFIRMED by the GOT→dynsym mapping**
+     * with (this, x, y, 20, 20)
      * (a3 = 20 in the jalr's delay slot + [sp+16] = 20 — the ONLY 5-int
-     * (this,...) candidate: QWidget::setGeometry(int,int,int,int) — the
-     * 20×20 swatch button at (x,y)) — RECONSTRUCTED with the direct call.
+     * (this,...) candidate: the 20×20 swatch button at (x,y)) — RECONSTRUCTED
+     * with the direct call (already done in 8eJ — the code below is the
+     * vendor's).
      * → setActive(FALSE) — the direct local call @0x466fd0 with a1 = zero
      * in the delay slot — UNCONDITIONAL (the ctor's bool param does NOT
      * reach setActive — it went to QFrame's WFlags).
@@ -68,7 +71,7 @@ void ColorPanelButton::setActive(bool b)
     setFrameStyle(50);
 }
 
-void ColorPanelButton::paintEvent(QPaintEvent *)
+void ColorPanelButton::paintEvent(QPaintEvent* e)
 {
     /* @0x467208 (416 B): §9c base-paint call (this, event) via 0x6448A4 —
      * THE SAME slot as vlColorLabel::paintEvent's (the family's shared
@@ -81,12 +84,23 @@ void ColorPanelButton::paintEvent(QPaintEvent *)
      * p.setPen(*[0x646F10]) (THE SAME broken data slot as vlColorLabel's
      * — NULL deref if run; the target unresolvable; reconstructed with
      * m_color, consistent with vlColorLabel) → p.drawRect(2, 2, 18, 18)
-     * (the border) → p.end() + ~QPainter. */
+     * (the border) → p.end() + ~QPainter.
+     *
+     * §9c RESOLVED (round 8eQ — §38dz): the base-paint call via slot
+     * 0x6448A4 → dynsym[21] = **QFrame::paintEvent** (the qualified
+     * protected call from the derived class compiles — the machine's
+     * FIRST action: (this, event) pass-through) — REPRODUCED; the setPen
+     * data via slot 0x646F10 → dynsym[2480] = **Qt::black** (the 4-B
+     * OBJECT — the `QT_STATIC_CONST QColor& black` static member of class
+     * Qt (qnamespace.h:54) — reference storage = the QColor* — the
+     * machine's double deref ✓ — the SAME pattern as qApp) — the border
+     * is drawn in BLACK, not m_color — REPRODUCED literally. */
+    QFrame::paintEvent(e);    /* §9c-resolved — the base extend-call FIRST */
     QPainter p;
     p.begin(this);
     QBrush brush(m_color, Qt::SolidPattern);
     p.fillRect(2, 2, 18, 18, brush);
-    p.setPen(m_color);
+    p.setPen(Qt::black);      /* §9c-resolved — the border colour = Qt::black */
     p.drawRect(2, 2, 18, 18);
     p.end();
 }
@@ -112,15 +126,17 @@ void ColorPanelButton::leaveEvent(QEvent *)
     setFrameStyle(0);
 }
 
-void ColorPanelButton::mousePressEvent(QMouseEvent *)
+void ColorPanelButton::mousePressEvent(QMouseEvent* e)
 {
-    /* @0x4671d0 (28 B) — the ENTIRE body = ONE §9c permanently-zero
-     * GOT-slot call (0x647574 — zero + no reloc, readelf-verified) with
-     * (this, event) — crash-if-run. Intent UNRESOLVABLE (the base
-     * QWidget::mousePressEvent pass-down is the obvious candidate — the
-     * (this, QMouseEvent*) shape matches paintEvent's base-call §9c —
-     * though via a DIFFERENT slot). STUBBED + documented (§38ds
-     * precedent). */
+    /* @0x4671d0 (28 B) — the ENTIRE body = ONE tail call with (this,
+     * event). §9c RESOLVED (round 8eQ — §38dz): slot 0x647574 →
+     * dynsym[2889] = **QWidget::mousePressEvent(QMouseEvent*)** (the 8eJ
+     * context-guess CONFIRMED — the chain ColorPanelButton → QFrame →
+     * QWidget — QFrame declares no mousePressEvent override → the
+     * vendor's direct call = the effective base — the qualified
+     * protected call from the derived class compiles) — REPRODUCED (the
+     * last statement → gcc may tail-call it ✓ — the 28-B surface). */
+    QWidget::mousePressEvent(e);
 }
 
 void ColorPanelButton::mouseReleaseEvent(QMouseEvent *)

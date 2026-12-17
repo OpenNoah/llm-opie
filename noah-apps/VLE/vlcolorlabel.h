@@ -31,17 +31,21 @@
  * vlColorDialog on the current colour and connects selected→drawNewColor;
  * paintEvent draws the swatch rect (the crect dims).
  *
- * §9c NOTE: the class is riddled with PERMANENTLY-ZERO GOT slots — the
- * ctor's two calls (0x6453EC / 0x64631C), paintEvent's call (0x6448A4) +
- * the setPen data load (0x646F10 → NULL deref), mouseRelease's call
- * (0x64651C) — zero + no reloc (readelf-verified): the vendor's code
- * CRASHES if executed → the family never ran in a working shipped app (or
- * the app crashes in those flows). Per the §9c precedent the calls are
- * stubbed + documented (intent where resolvable, blueprint where not).
- * mouseReleaseEvent — the blueprint was decoded in 8eI; the WIRING landed
- * with vlColorDialog (8eK, §38du): bg_col → stack dlg → connect(selected
- * → drawNewColor) → dlg.exec() (modal) — the §9c trailing base-call
- * (0x64651C, shared with vlColorDialog's mRE) documented, not reproduced.
+ * §9c NOTE — **RESOLVED in round 8eQ (§38dz/§38ea)**: the class's
+ * "permanently-zero GOT slots" are NOT broken imports — the GOT→dynsym
+ * mapping (sym = got_idx − 88) names them ALL: the ctor's two calls
+ * (0x6453EC → QWidget::setBackgroundColor, 0x64631C →
+ * QLabel::setAlignment(36 = AlignCenter)), paintEvent's call (0x6448A4 →
+ * QFrame::paintEvent — the qualified protected call compiles) + the
+ * setPen data (0x646F10 → Qt::black — the reference-typed static member;
+ * the machine's double deref = the stored QColor*), mouseRelease's call
+ * (0x64651C → QWidget::mouseReleaseEvent). ALL REPRODUCED (the vendor's
+ * "crash-if-run" signature was the vendor-linker's missing-stub artifact
+ * — the patched rootfs loader fills the slots at run time; the app DID
+ * run). mouseReleaseEvent — the blueprint was decoded in 8eI; the WIRING
+ * landed with vlColorDialog (8eK, §38du): bg_col → stack dlg →
+ * connect(selected → drawNewColor) → dlg.exec() (modal) → the trailing
+ * QWidget::mouseReleaseEvent(e) base call (8eQ).
  */
 class vlColorLabel : public QLabel
 {

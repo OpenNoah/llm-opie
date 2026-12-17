@@ -140,15 +140,17 @@ void vlColorDialog::clickOk()
     accept();
 }
 
-void vlColorDialog::mouseReleaseEvent(QMouseEvent *)
+void vlColorDialog::mouseReleaseEvent(QMouseEvent* e)
 {
-    /* @0x4670f4 (28 B) — the ENTIRE body = ONE §9c permanently-zero
-     * GOT-slot call (0x64651C — zero + no reloc, readelf-verified — THE
-     * SAME slot as vlColorLabel::mouseReleaseEvent's — the family's
-     * shared broken import; crash-if-run). Intent: the base
-     * QDialog/QWidget::mouseReleaseEvent pass-down (the (this,
-     * QMouseEvent*) shape — the vlColorLabel precedent). STUBBED +
-     * documented (§38ds precedent). */
+    /* @0x4670f4 (28 B) — the ENTIRE body = ONE TAIL CALL (jr, not jalr —
+     * the args pass through untouched): §9c RESOLVED (round 8eQ — §38dz):
+     * slot 0x64651C → dynsym[1843] = **QWidget::mouseReleaseEvent(QMouseEvent*)**
+     * (the chain vlColorDialog → NK2Dialog → NK2Widget → NMQWidget :
+     * QWidget — no intermediate override (verified) → the vendor's direct
+     * call = the effective base — the qualified protected call from the
+     * derived class compiles) — REPRODUCED (the last statement → gcc may
+     * tail-call it ✓). */
+    QWidget::mouseReleaseEvent(e);
 }
 
 void vlColorDialog::addColor(const int *rgb, int x, int y)

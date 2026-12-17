@@ -22,14 +22,17 @@
  * [75]/[83]/[100-109] = the QFrame group; vtable[100] =
  * QFrame::setFrameStyle(int)).
  *
- * THE CRASH-IF-RUN §9c FAMILY (the §38ds context): the ctor's
- * setGeometry call (slot 0x644B50) + paintEvent's base-paint call
- * (0x6448A4 — THE SAME slot as vlColorLabel::paintEvent's — the family's
- * shared broken import) + the setPen data (0x646F10 — same slot) +
- * mousePress's whole body (0x647574) are PERMANENTLY-ZERO GOT slots (zero
- * + no reloc, readelf-verified) — the vendor's code crashes if executed.
- * The resolvable intents are reconstructed (setGeometry(x,y,20,20);
- * setPen(m_color)); the unresolvable ones are stubbed + documented.
+ * THE §9c FAMILY — **RESOLVED in round 8eQ (§38dz/§38ea)**: the ctor's
+ * setGeometry call (slot 0x644B50 → dynsym[192] = QWidget::setGeometry
+ * (int,int,int,int) — the 8eJ guess CONFIRMED) + paintEvent's base-paint
+ * call (0x6448A4 → dynsym[21] = QFrame::paintEvent — the qualified
+ * protected call compiles) + the setPen data (0x646F10 → dynsym[2480] =
+ * Qt::black — the border is BLACK, not m_color — reproduced literally) +
+ * mousePress's whole body (0x647574 → dynsym[2889] = QWidget::
+ * mousePressEvent — the qualified base call) — the GOT→dynsym mapping
+ * (sym = got_idx − 88) names them ALL: the "crash-if-run" signature was
+ * the vendor-linker's missing-stub artifact (the patched rootfs loader
+ * fills the slots at run time). All reproduced.
  *
  * THE QUIRKS (all reproduced literally):
  * - setActive: the flags store happens ONLY when activating (b=true) —

@@ -29,16 +29,20 @@ vlColorLabel::vlColorLabel(QColor color, QWidget *parent, char *name)
      * optimise the invalid words away (immediately overwritten) — the
      * semantics are identical.
      *
-     * §9c: the vendor makes TWO permanently-zero GOT-slot calls here —
-     * (a0=this, a1=&m_color) via slot 0x6453EC and (a0=this, a1=36) via
-     * slot 0x64631C (both zero + no reloc, readelf-verified → the ctor
-     * would jump to 0 — the family's crash-if-run signature). Intent
-     * UNRESOLVABLE; candidates documented: (a1=&m_color): a
-     * setBackgroundColor(m_color)-ish / emit-ish initialiser; (a1=36): a
-     * frame/flags-ish setter (36 = 0x24 — under QFrame's MShape=0xf
-     * encoding, shape 4 + shadow 2-ish, or a WFlags value). STUBBED +
-     * documented (§9c precedent). */
+     * §9c RESOLVED (round 8eQ — the GOT→dynsym mapping sym = got_idx − 88,
+     * §38dz): the two "unresolvable" calls ARE resolved — (a0=this,
+     * a1=&m_color) via slot 0x6453EC → dynsym[743] = **QWidget::
+     * setBackgroundColor(QColor const&)** (the virtual [22] — no override
+     * here → the base — EXACT — the 8eI context-guess CONFIRMED) and
+     * (a0=this, a1=36) via slot 0x64631C → dynsym[1715] = **QLabel::
+     * setAlignment(int)** — 36 = **AlignCenter** (AlignVCenter|AlignHCenter
+     * = 0x20|0x04 — qnamespace.h:95-102 — Qt 2.3's AlignmentFlags:
+     * AlignTop=0x8/AlignBottom=0x10/AlignVCenter=0x20). Both REPRODUCED
+     * (the machine order: operator= FIRST @0x466810, then the calls
+     * @0x466828/0x466840). */
     m_color = color;
+    setBackgroundColor(m_color);      /* §9c-resolved — the swatch's bg = the colour */
+    setAlignment(Qt::AlignCenter);    /* §9c-resolved — 36 = AlignCenter (literal) */
 }
 
 vlColorLabel::~vlColorLabel()
@@ -66,7 +70,7 @@ QColor vlColorLabel::getColor()
     return m_color;
 }
 
-void vlColorLabel::paintEvent(QPaintEvent *)
+void vlColorLabel::paintEvent(QPaintEvent* e)
 {
     /* @0x4664b8 (308 B): the vendor: §9c call (this, event) via the
      * permanently-zero slot 0x6448A4 (intent: the base QWidget::paintEvent
@@ -83,11 +87,21 @@ void vlColorLabel::paintEvent(QPaintEvent *)
      * Reconstruction: the setPen colour semantically = the label's colour
      * → m_color (the class's own member — kept in sync by the ctor +
      * drawNewColor; setBackgroundColor(m_color) in drawNewColor makes
-     * bg_col == m_color anyway). The §9c base-call + the §9c setPen target
-     * are documented, not reproduced. */
+     * bg_col == m_color anyway. — SUPERSEDED (round 8eQ): the §9c setPen
+     * target RESOLVED = **Qt::black** (slot 0x646F10 → dynsym[2480] =
+     * Qt::black — a 4-B OBJECT: the `QT_STATIC_CONST QColor& black`
+     * static member of class Qt (qnamespace.h:54) — reference storage =
+     * the QColor* — the machine's double deref [slot] → &black → the
+     * stored pointer → setPen(QColor const&) ✓ — the SAME pattern as
+     * qApp). The border is drawn in BLACK, not m_color — reproduced
+     * literally. The §9c base-call RESOLVED = **QFrame::paintEvent**
+     * (slot 0x6448A4 → dynsym[21] — the qualified protected call from
+     * the derived class COMPILES — the machine's FIRST action: (this,
+     * event) pass-through @0x4664d8). */
+    QFrame::paintEvent(e);    /* §9c-resolved — the base extend-call FIRST */
     QPainter p;
     p.begin(this);
-    p.setPen(m_color);
+    p.setPen(Qt::black);      /* §9c-resolved — the border colour = Qt::black */
     QRect r = rect();
     /* the vendor's machine: w = [this+84]-[this+76]+1, h = [this+88]-
      * [this+80]+1 = crect's corner reads — the INLINED public width()/
@@ -99,7 +113,7 @@ void vlColorLabel::paintEvent(QPaintEvent *)
     p.end();
 }
 
-void vlColorLabel::mouseReleaseEvent(QMouseEvent *)
+void vlColorLabel::mouseReleaseEvent(QMouseEvent* e)
 {
     /* @0x466b5c (292 B) — the blueprint was decoded in 8eI (§38ds); the
      * wiring landed with vlColorDialog (8eK, §38du):
@@ -125,6 +139,14 @@ void vlColorLabel::mouseReleaseEvent(QMouseEvent *)
     vlColorDialog dlg(tmp, this, 0);
     connect(&dlg, "selected(const QColor&)", this, "drawNewColor(const QColor&)");
     dlg.exec();
+    /* §9c RESOLVED (round 8eQ): the trailing call (a0=this, a1=event —
+     * the machine @0x466c04-0x466c14: a0=s1=this, a1=s3=event via the
+     * delay slot) via slot 0x64651C → dynsym[1843] = **QWidget::
+     * mouseReleaseEvent(QMouseEvent*)** — REPRODUCED (the qualified
+     * protected call from the derived class compiles; the machine: the
+     * base call BEFORE the dlg dtor @0x467170 — the C++ scope-exit dtor
+     * runs after ✓). */
+    QWidget::mouseReleaseEvent(e);
 }
 
 void vlColorLabel::drawNewColor(const QColor &color)

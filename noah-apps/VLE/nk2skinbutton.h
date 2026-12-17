@@ -163,10 +163,13 @@ public:
                                              the clut-draw or centered-text
                                              path + flag253/254 decorations
                                              + the pen restore — the full
-                                             flow in the cpp; the §9c
-                                             disabled-setPen (0x647160 —
-                                             crash-if-disabled) documented
-                                             + skipped; the clut SIZE path's
+                                             flow in the cpp; the disabled-
+                                             caption pen RESOLVED in 8eQ
+                                             (§38dz/§38ea — the 8eN slot
+                                             address 0x647160 was a
+                                             TRANSCRIPTION ERROR; the real
+                                             slot 0x6474a0 → dynsym[2836] =
+                                             Qt::gray — reproduced); the clut SIZE path's
                                              vendor nonsense (w = (int)clut
                                              + 2·margin!) reproduced
                                              literally */

@@ -65,10 +65,13 @@ NK2SkinLabel::NK2SkinLabel(QWidget* parent, const QPixmap& n,
                                QFrame::setMargin(int)) */
     setAlignment(17);       /* §9c-resolved @0x4586f8 (0x64631c →
                                QLabel::setAlignment(int) — virtual,
-                               qlabel.h:78) — 17 = AlignTop|AlignLeft
-                               (vestigial — the label draws no text: the
-                               text param is dead and drawContents paints
-                               pixmaps only) */
+                               qlabel.h:78) — 17 = AlignBottom|AlignLeft
+                               (Qt 2.3 AlignmentFlags — qnamespace.h:95-102:
+                               AlignLeft=0x1, AlignBottom=0x10 — the 8eP
+                               note's "AlignTop|AlignLeft" was the Qt 3+
+                               enum misremembering) — vestigial: the
+                               label draws no text (the text param is dead
+                               and drawContents paints pixmaps only) */
     m_state = 0;            /* @0x458704 — the byte store [this+276] = 0 */
     setPixmap(m_pmN);       /* §9c-resolved @0x458708 (0x646100 →
                                QLabel::setPixmap(QPixmap const&) —

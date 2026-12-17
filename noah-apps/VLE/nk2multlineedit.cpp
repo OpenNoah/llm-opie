@@ -12,23 +12,26 @@
 
 #include "nk2multlineedit.h"
 
-void NK2MultiLineEdit::paintEvent(QPaintEvent *)
+void NK2MultiLineEdit::paintEvent(QPaintEvent* e)
 {
     /* @0x457770 (28 B) — the vendor: the TAIL CALL to QTableView::
      * paintEvent via the baked slot 0x646550 → the .MIPS.stubs entry
-     * @0x5C9910 (the standard shared-library call stub → libqt's
-     * QTableView::paintEvent) — a TYPE-CONFUSED call (this =
-     * NK2MultiLineEdit — not a QTableView; QMultiLineEdit has NO paintEvent
-     * override — qmultilineedit.h — so the "natural" base call doesn't
-     * exist; the vendor's source called QTableView::paintEvent — a
-     * copy-paste bug from a QTableView-based class — and QTableView::
-     * paintEvent is PROTECTED (qtableview.h:124-128), so their compilation
-     * used some access hack (unknown to us)). The class is NEVER
-     * instantiated (no ctor callers — verified: no GOT slot, no baked
-     * reference) → the behaviour is unobservable in every reachable
-     * scenario → STUBBED + documented (§38ds precedent — the literal form
-     * is not compilable without hack machinery the vendor's binary doesn't
-     * show). */
+     * @0x5C9910 (the import-dispatcher stub → libqt's QTableView::
+     * paintEvent).
+     *
+     * **CORRECTED in round 8eQ (§38ea)**: the 8eO note called this "the
+     * vendor's TYPE-CONFUSED call — a copy-paste bug — not compilable
+     * without an access hack" — WRONG: **QMultiLineEdit : QTableView**
+     * (qmultilineedit.h:53) — QTableView::paintEvent (qtableview.h:128 —
+     * PROTECTED) IS the legitimate base paint handler (QMultiLineEdit
+     * declares no paintEvent override — the base slot stands), and the
+     * qualified protected call from the derived class COMPILES (the
+     * standard protected-access-via-derived rule — the same mechanism the
+     * vlColorLabel/ColorPanelButton QFrame::paintEvent fixes use). The
+     * machine's tail call = the base tail call — REPRODUCED (the 8eO
+     * stub replaced; the class remains never-instantiated — the surface
+     * unchanged). */
+    QTableView::paintEvent(e);
 }
 
 void NK2MultiLineEdit::keyPressEvent(QKeyEvent *e)

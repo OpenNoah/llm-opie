@@ -271,11 +271,18 @@ void NK2SkinButton::drawButton(QPainter* p)
     int yOff = isDown() * 2;                      /* the sll is the beqz's DELAY SLOT —
                                                      BOTH paths → 2·isDown ALWAYS */
     if (!isEnabled()) {
-        /* §9c: the vendor: setPen(*[0x647160]) — the permanently-zero
-         * GOT slot (zero + no reloc — the family's broken import; the
-         * disabled pen colour, unresolvable) → CRASH-IF-DISABLED — NOT
-         * reproduced (documented; the §38ds precedent). The yOff doubling
-         * is unconditional (the delay slot) and IS reproduced. */
+        /* §9c RESOLVED (round 8eQ — §38dz): the "disabled-setPen" call —
+         * the 8eN note's slot address (0x647160) was a TRANSCRIPTION
+         * ERROR; the real slot = **0x6474a0** (−21056(gp) @0x43df5c —
+         * NO .text reference to 0x647160 exists) → dynsym[2836] =
+         * **Qt::gray** (the 4-B OBJECT — the `QColor& gray` static member
+         * of class Qt — reference storage = the QColor* — the machine's
+         * double deref: v0 = [slot] → a1 = [v0] → setPen(QColor const&)
+         * @0x43df68 — the SAME pattern as Qt::black/qApp). So: the
+         * disabled button's caption draws with the GRAY pen (then the
+         * pen restore @0x43e018 undoes it) — REPRODUCED. The yOff
+         * doubling is unconditional (the delay slot) and IS reproduced. */
+        p->setPen(Qt::gray);
     }
     p->drawText(0, yOff, r.width(), r.height() - yOff, Qt::AlignCenter,
                 m_caption, -1, 0, 0);
