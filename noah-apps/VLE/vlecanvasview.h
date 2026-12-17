@@ -300,10 +300,10 @@ public slots:
     void newProject();        /* @0x5268b0 (436 B) — the 8fC+8fk REAL (the full machine — the tail filled 8fk, the +612 miss fixed) */
     void procLongPress();     /* @0x547680 (884 B) — the 8fp REAL (the long-press menu — the 9-case jump table + the negative-ID quirk documented) */
     void procObjectAttribute();/* — STUB */
-    void initPopupMenu();     /* @0x528D2C (2824 B) — STUB (8fp — the menu builder; the menu lands at this+208) */
+    void initPopupMenu();     /* @0x528D2C (2824 B) — the 8fx REAL (the long-press menu builder — the 取消/打开盒子/7/71/table dispatch + the 修复/属性 tail) */
     void deleteObject();      /* @0x545250 (9264 B) — STUB (8fp — the delete round) */
     void redraw();            /* @0x525e14 (208 B) — the 8fl REAL (fill + VLEDraw::redraw + repaint) */
-    void doing();             /* @0x526038? (932 B) — STUB (§38eg HLS caller) */
+    void doing();             /* @0x527DE4 (932 B) — STUB (the 8fw decode — the HLS cluster + VLEProgramWnd deps) */
     void setKey(E_CREATE_KEY);/* @0x526a9c (252 B) — the 8fq REAL (the qDebug quirk + the -1-path wire cleanup + the resize) */
     void loadOriginalImage(); /* @0x5549b0 (15512 B) — STUB */
     void toCreateObject();    /* @0x554380 (264 B) — STUB */
@@ -316,7 +316,10 @@ private:
     QPixmap m_back;        /* +172 */
     QPixmap m_original;    /* +188 */
     void*   m_ptr204;      /* +204 — the D1 delete target (type TBD — initUI) */
-    void*   m_ptr208;      /* +208 — the D1 delete target (type TBD — initUI) */
+    void*   m_ptr208;      /* +208 — the QPopupMenu* (244 B — NAMED 8fx:
+                              initPopupMenu news it with parent=this, name=0,
+                              setFont(font()) at creation; initUI allocates;
+                              D1 deletes via vtable D0) */
     int     m_bgFlag;      /* +212 */
     VLEDraw m_draw;        /* +216 — 304 B (QObject 36 + 268 reserve — the placeholder locks it) */
     QTimer* m_timer;       /* +520 */

@@ -775,11 +775,179 @@ void VLECanvasView::procLongPress()
     }
 }
 
+/* The initPopupMenu label set (8fx — the ten GBK strings the vendor's
+ * tr() calls point at; 闭合 @0x5D1044 IS THE TAIL of 向右闭合 @0x5D1040
+ * — the vendor's string-sharing quirk, transcribed as its own literal): */
+#define GBK_QUXIAO_MENU   "\xc8\xa1\xcf\xfb"           /* 取消 @0x5CDD28 */
+#define GBK_SHANCHU_MENU  "\xc9\xbe\xb3\xfd"           /* 删除 @0x5CEC94 */
+#define GBK_SHUXING_MENU  "\xca\xf4\xd0\xd4"           /* 属性 @0x5CDF2C */
+#define GBK_DAKAI_MENU    "\xb4\xf2\xbf\xaa"           /* 打开 @0x5D0E24 */
+#define GBK_XIUFU_MENU    "\xd0\xde\xb8\xb4"           /* 修复 @0x5D0E54 */
+#define GBK_FANZHUAN_MENU "\xb7\xad\xd7\xaa"           /* 翻转 @0x5D0ECC */
+#define GBK_DAKAIHEZI     "\xb4\xf2\xbf\xaa\xba\xd0\xd7\xd3" /* 打开盒子 @0x5D1028 */
+#define GBK_XIANGZUOBIHE  "\xcf\xf2\xd7\xf3\xb1\xd5\xba\xcf" /* 向左闭合 @0x5D1034 */
+#define GBK_XIANGYOUBIHE  "\xcf\xf2\xd3\xd2\xb1\xd5\xba\xcf" /* 向右闭合 @0x5D1040 */
+#define GBK_BIHE_MENU     "\xb1\xd5\xba\xcf"           /* 闭合 @0x5D1044 (= the 向右闭合 tail!) */
+
 void VLECanvasView::initPopupMenu()
 {
-    /* @0x528D2C (2824 B) — STUB (8fp — the name-matched stub
-     * procLongPress calls; the menu-building round will fill it — the
-     * menu object lands at this+208 (m_ptr208 — the QPopupMenu*). */
+    /* @0x528D2C (2824 B — DECODED REAL 8fx: THE LONG-PRESS MENU BUILDER —
+     * procLongPress's ID-dispatch target. THE MACHINE:
+     *
+     * 1. THE MENU (@0x528D54): X = m_ptr208 (+208 — NOW NAMED: the
+     *    QPopupMenu*, 244 B — new @0x5292F0: operator new(244) →
+     *    QPopupMenu::QPopupMenu(X, this, 0) — parent = the canvas (a
+     *    QWidget), name = 0). If X == 0: X = new QPopupMenu(this, 0);
+     *    m_ptr208 = X (the 0x529340 delay slot); then **X->setFont
+     *    (font())** — the DOUBLE-VIRTUAL-PATTERN @0x529324-529350:
+     *    QFont tmp(sp+80) = QWidget::fnt (the inline font() @qwidget.h:732
+     *    — the COPY-CTOR jalr t9 @0x52933c with a1 = this+104 = the
+     *    BASE'S OWN fnt FIELD — the first "jalr s1" reading was a
+     *    MISREAD: 0x0320F809 = jalr t9, t9 = _ZN5QFontC1ERKS_ loaded
+     *    @0x529328); the second jalr t9 @0x52934c (t9 = s1 = [vptr+92]
+     *    = the QPopupMenu::setFont VTABLE SLOT — QWidget::setFont IS
+     *    virtual @qwidget.h:240, the vendor lib's old-ABI vtable has
+     *    D1 @ _ZTV+8 so slot 23-from-D1 = setFont @0x52F84C) = the
+     *    virtual dispatch; then ~QFont(tmp) @0x52935c.
+     * 2. QMenuData::clear(X+188) @0x528D64 — **QPopupMenu : public
+     *    QFrame, public QMenuData** (qpopupmenu.h:49 — the SECONDARY
+     *    BASE at +188 — the _ZThn188_ destructor thunks in the vendor
+     *    lib confirm it); qpopupmenu.h REDECLARES NO insertItem, so
+     *    menu->insertItem resolves straight to QMenuData::insertItem
+     *    (QString const&, int id, int index) — the vendor's direct
+     *    _ZN9QMenuData... calls with a0 = X+188 match exactly.
+     * 3. THE HAND-WRITTEN DISPATCH (@0x528D78-528DC8 — in order):
+     *    a. dianxian_lian1 (@0x648378) == 1 → insertItem(取消, 3, -1)
+     *       → RETURN (the wire-drawing mode's only item).
+     *    b. adjust_key (@0x7656EC) == 2000 → insertItem(打开盒子, 0, -1)
+     *       → RETURN (the HeiHeZi's only item).
+     *    c. adjust_key == 7 → e = &fact_two_obj[just_obj_no (@0x7656F4)]
+     *       (the 312-B stride); **e[4] (+16) == 1 → insertItem(闭合, 4)
+     *       ELSE insertItem(打开, 7)** — the switch-state item.
+     *    d. adjust_key == 71 → e = &fact_ddszkg[just_obj_no] (the 104-B
+     *       stride); v = e[5] (+20): v == 0 → 向左闭合(5) + 向右闭合(6);
+     *       v == 1 → 打开(7) + 向右闭合(6); ELSE → 打开(7) + 向左闭合(5).
+     *    e. (unsigned)adjust_key < 84 → THE 84-ENTRY JUMP TABLE
+     *       @0x5D1D40 (gp-relative offsets — the procLongPress pattern,
+     *       8fp): ONLY TWO TARGETS — the 翻转(8) block ×16 for types
+     *       {1,2,6,7,8,13,14,21,22,23,24,25,61,62,82,83}, else the
+     *       删除(0) block ×68. (Type 7's table entry = 翻转 — reached
+     *       only via the post-item re-dispatch, the hand-written ==7
+     *       wins at entry.)
+     *    f. ELSE (≥ 84) → insertItem(删除, 0, -1).
+     * 4. THE RE-DISPATCH: after c/d the code re-enters the TABLE-only
+     *    dispatch (@0x528DBC — no hand-written chain): type 7 → 翻转,
+     *    then 删除; type 71 → table[71] = 删除. (So 7's item list =
+     *    [打开|闭合, 翻转, 删除]; 71's = [the two ddszkg items, 删除].)
+     * 5. THE SHARED TAIL (after 删除's QString-deref dance,
+     *    @0x528E28/0x528F64/0x528FF8 — the refcount-0 branches route
+     *    through QStringData::deleteSelf with the null-data compare
+     *    against the [gp-24332] slot → 0x0 — the "shared null QString"
+     *    guard):
+     *    a. adjust_key == 6 || == 8 → insertItem(修复, 1, -1).
+     *    b. adjust_key < 86 (SIGNED): == 7 → RETURN (no 属性);
+     *       < 8: != -1 → insertItem(属性, 2, -1) then RETURN, == -1 →
+     *       RETURN (the 0x528F24 "li v0,54" is DEAD — overwritten by
+     *       "li v0,-1" @0x528F28).
+     *       (8..85, ≠ 7): fall to 属性.
+     *    c. ELSE (≥ 86): == 2000 || == 4000 || == 94 → RETURN (no
+     *       属性 — 2000 is DEFENSIVELY DEAD, entry catches it; 4000/94
+     *       are LIVE: their menu = [删除] only); ELSE 属性.
+     *    d. insertItem(属性, 2, -1) → epilogue.
+     *    THE DEAD BRANCH @0x52946C ("beq v1,v0" with v0 = the slti-8
+     *    result 0 while v1 ≥ 8 — never taken) + the dead "slti 82"
+     *    @0x528E50 — vendor/compiler artifacts, documented not
+     *    reproduced.
+     * 6. THE QString DANCE: every insertItem(tr(...)) — tr's temp
+     *    QString (refcount 1) → insertItem refs it (→ 2) → ~QString
+     *    (→ 1 ≠ 0 → the bnez "keep" branch — the deleteSelf/null-data
+     *    branches are the compiler's full destructor inlining, live
+     *    only if the menu did NOT ref). The C++ statement form
+     *    reproduces it exactly.
+     *
+     * THE PER-TYPE MENU SUMMARY (the behavioral contract):
+     *   dianxian_lian1 == 1:            [取消]
+     *   adjust_key == 2000:             [打开盒子]
+     *   7:   two_obj[just_obj_no].f16:  [打开|闭合, 翻转, 删除]
+     *   71:  ddszkg[just_obj_no].f20:   [向左闭合+向右闭合 | 打开+向右闭合
+     *                                    | 打开+向左闭合, 删除]
+     *   {1,2,6,7,8,13,14,21-25,61,62,82,83}: [翻转, 删除] (+修复+属性 for
+     *        6/8)
+     *   other < 84:                     [删除] (+属性 unless 0... no:
+     *        0 gets 属性 — [删除, 属性])
+     *   -1:                             [删除]
+     *   84/85:                          [删除, 属性]
+     *   94/4000 (and 2000 defensively): [删除]
+     *   other ≥ 86:                     [删除, 属性] */
+    QPopupMenu* menu = (QPopupMenu*)m_ptr208;   /* +208 — the QPopupMenu* */
+    if (!menu) {
+        menu = new QPopupMenu(this, 0);
+        m_ptr208 = menu;
+        menu->setFont(font());   /* the fnt(+104) temp — the virtual setFont */
+    }
+    menu->clear();               /* QMenuData::clear — the +188 secondary base */
+
+    if (dianxian_lian1 == 1) {
+        menu->insertItem(tr(GBK_QUXIAO_MENU), 3, -1);
+        return;
+    }
+    if (adjust_key == 2000) {
+        menu->insertItem(tr(GBK_DAKAIHEZI), 0, -1);
+        return;
+    }
+    if (adjust_key == 7) {
+        int* e = (int*)((char*)fact_two_obj + just_obj_no * 312);
+        if (e[4] == 1)           /* the +16 state field: 1 → 闭合 */
+            menu->insertItem(tr(GBK_BIHE_MENU), 4, -1);
+        else
+            menu->insertItem(tr(GBK_DAKAI_MENU), 7, -1);
+        menu->insertItem(tr(GBK_FANZHUAN_MENU), 8, -1);  /* the table[7] re-dispatch */
+    } else if (adjust_key == 71) {
+        int* e = (int*)((char*)fact_ddszkg + just_obj_no * 104);
+        int v = e[5];            /* the +20 state field */
+        if (v == 0) {
+            menu->insertItem(tr(GBK_XIANGZUOBIHE), 5, -1);
+            menu->insertItem(tr(GBK_XIANGYOUBIHE), 6, -1);
+        } else if (v == 1) {
+            menu->insertItem(tr(GBK_DAKAI_MENU), 7, -1);
+            menu->insertItem(tr(GBK_XIANGYOUBIHE), 6, -1);
+        } else {
+            menu->insertItem(tr(GBK_DAKAI_MENU), 7, -1);
+            menu->insertItem(tr(GBK_XIANGZUOBIHE), 5, -1);
+        }
+    } else if ((unsigned)adjust_key < 84) {
+        /* the 0x5D1D40 table — the 16 翻转 types, else 删除 */
+        switch (adjust_key) {
+        case 1: case 2: case 6: case 7: case 8:
+        case 13: case 14: case 21: case 22: case 23:
+        case 24: case 25: case 61: case 62: case 82:
+        case 83:
+            menu->insertItem(tr(GBK_FANZHUAN_MENU), 8, -1);
+            break;
+        default:
+            menu->insertItem(tr(GBK_SHANCHU_MENU), 0, -1);
+        }
+    } else {
+        menu->insertItem(tr(GBK_SHANCHU_MENU), 0, -1);
+    }
+    if (adjust_key == 7 || adjust_key == 71)
+        menu->insertItem(tr(GBK_SHANCHU_MENU), 0, -1);  /* the table re-dispatch: [71] → 删除 */
+
+    /* THE SHARED TAIL (the post-删除 chain): */
+    if (adjust_key == 6 || adjust_key == 8)
+        menu->insertItem(tr(GBK_XIUFU_MENU), 1, -1);
+    if (adjust_key < 86) {
+        if (adjust_key == 7)
+            return;              /* type 7: no 属性 */
+        if (adjust_key < 8) {
+            if (adjust_key != -1)
+                menu->insertItem(tr(GBK_SHUXING_MENU), 2, -1);
+            return;              /* -1: 删除 only */
+        }
+    } else if (adjust_key == 2000 || adjust_key == 4000 || adjust_key == 94) {
+        return;                  /* 删除 only (2000 defensively dead) */
+    }
+    menu->insertItem(tr(GBK_SHUXING_MENU), 2, -1);
 }
 
 void VLECanvasView::deleteObject()
