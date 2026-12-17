@@ -2526,8 +2526,45 @@ void VLECanvasView::moveHuaPian()
 
 void VLECanvasView::moveOther()
 {
-    /* @0x526EA4 (2140 B) — STUB (the 8gC: mouseMove's byte600/moving
-     * target — the §38eg move family's big one — the move round). */
+    /* @0x526EA4 (2140 B — DECODED 8gI, COMMENT-ONLY: THE GENERIC DRAG
+     * RENDERER — mouseMove's byte600/moving target. WHY COMMENT-ONLY:
+     * the 504-line branch tree with **14 VLPainter::Rectangle call
+     * sites** (527024/527094/527128/52719c/5273f4/527430/527490/
+     * 5274cc/52753c/527590/5275e8/527624/52767c/5276b8) — the full
+     * per-path coordinate math lands with the render round. THE
+     * STRUCTURE (checkpoint):
+     * 0. adjust_key == −1 → THE WIRE-POINT PATH (0x527260): if
+     *    move_prep_4c4 == 1 → 0x527338; else the wire-point draw (the
+     *    dianxian base + move_prep_4c8 + just_obj_no — the wire-mode
+     *    point being dragged).
+     * 1. THE SETUP: **m_back = m_screen** (QPixmap::operator= @0x526EF4
+     *    — the drag ghost base); VLPainter painter(sp+40, &m_screen);
+     *    QColor c(sp+32); **c.setRgb(0, 255, 255) — CYAN**;
+     *    painter.setPen(**the QColor overload** — NOT QPen!
+     *    _ZN8QPainter6setPenERK6QColor @0x526F48); setBrush(NoBrush).
+     * 2. THE DISPATCH on adjust_key (the slti-52 DEAD quirk —
+     *    overwritten by slti-86): == −1 → the wire path; < 56 →
+     *    0x5270AC (whose bnez → 0x5272FC ALWAYS — v0 = 1 held); < 86
+     *    → 0x5272CC; == 1000 → 0x5274E4 (the note); < 1001 → 0x5273A0;
+     *    == 4000 → **THE PIC PATH** (0x526FB0 — decoded); else →
+     *    0x5271C4.
+     * 3. THE PIC PATH (adjust_key == 4000 — THE PICTURE OBJECT —
+     *    FULLY DECODED): j = just_obj_no; **pic[j] (the 16-B entries —
+     *    [pic+j*16] → the image struct: +4 = w, +8 = h)**; the
+     *    centering halves: (w + (w>>31... the srl/addu/sra ROUNDING
+     *    idiom))/2 — **THE AXES TRANSPOSED (the quirk): the x-span uses
+     *    ± h/2 and the y-span uses ± w/2**; TWO RECTANGLES per image —
+     *    **the drag GHOST**: Rectangle((old_x−d_x)−h/2, (old_y−d_y)−
+     *    w/2, (old_x−d_x)+h/2, (old_y−d_y)+w/2) — the OLD position —
+     *    then Rectangle((raw584−d_x)−h/2, (raw588−d_y)−w/2, ...+h/2,
+     *    ...+w/2) — the CURRENT position; then b 0x5271B0.
+     * 4. THE TAILS: repaint(0, 0, crect.w, crect.h, FALSE) @0x527208
+     *    (the rect().width()/height() identity — the 8gC pattern);
+     *    redraw() @0x5272B0; the QPainter destructor ×2 (the painter
+     *    teardown sites).
+     * THE DEPS: VLPainter (8eE REAL ✓), QColor ✓, QPixmap ✓, repaint ✓,
+     * pic/old_x/old_y/d_x/d_y declared ✓ — NOTHING blocks it; the
+     * comment-only status is PURELY the 14-path math volume. */
 }
 
 int VLECanvasView::createObject()

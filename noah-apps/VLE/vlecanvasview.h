@@ -219,7 +219,7 @@ public:
     int do_creat_dianxian(int x, int y);/* @0x52f660 (5936 B) — STUB (the 8gD: findObject's wire tail — the wire round) */
     void moveHuaPian();        /* @0x526448 (456 B) — the 8gH REAL (the hdbzq slider drag — dbl@40 = the findObject hitbox driver) */
     void moveCiTie();          /* @0x525ee4 (516 B) — the 8gH REAL (the 磁贴 drag — dbl256 −= dy + the 97.5/97.0/60.0 clamp + the dbl240 formula) */
-    void moveOther();          /* @0x526ea4 (2140 B) — STUB (the 8gC: mouseMove's byte600/moving target — the move round) */
+    void moveOther();          /* @0x526ea4 (2140 B) — DECODED 8gI COMMENT-ONLY (the generic drag renderer — the cyan-pen setup + the 14-Rectangle dispatch tree + the PIC ghost path decoded) */
     void moveShuiWeiJiYeMian();/* @0x5262a8 (416 B) — the 8gH REAL (the 水位计 drag — clamp(−19,34) + the K-shifted flag) */
     void moveWenDuJiYeMian();  /* @0x5260e8 (448 B) — the 8gH REAL (the 温度计 drag — clamp(−45,46) + the flag) */
     void repairObject();      /* @0x528c88 (164 B) — the 8fD REAL (adjust_key 6/8) */
