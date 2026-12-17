@@ -60,6 +60,23 @@ void make_fact_two_obj_pici()
     /* STUB — @0x590AF4 (360 B) — the free-functions round. */
 }
 
+/* makeFactImageTurn_90 — @0x5905B8 (632 B) — the vendor's free function
+ * (turnObject's image rotation — the 90° step; _Z20makeFactImageTurn_90i).
+ * STUBBED (8fj — the image-rotation round will fill it); the stub
+ * name-matches. */
+void makeFactImageTurn_90(int)
+{
+    /* STUB — @0x5905B8 (632 B) — the image-rotation round. */
+}
+
+/* makeFactImageTurn_180 — @0x59031C (668 B) — the vendor's free function
+ * (turnObject's image rotation — the 180° step; _Z21makeFactImageTurn_180i).
+ * STUBBED (8fj); the stub name-matches. */
+void makeFactImageTurn_180(int)
+{
+    /* STUB — @0x59031C (668 B) — the image-rotation round. */
+}
+
 /* dingyibl — @0x5927EC (91592 B — a MONSTER function) — STUBBED (8fS). The
  * vendor's dingyibl(int,int) (`_Z8dingyiblii`) is a 91 KB function (the
  * object-finalize logic); it is NOT reproduced here. createDianLing's call
@@ -490,18 +507,62 @@ void VLECanvasView::do_found_lian2()
 
 void VLECanvasView::turnObject()
 {
-    /* @0x526610 (492 B — PARTIAL DECODE, STUB — the §38en blueprint): the
-     * jump-table switch over adjust_key < 84 (the table @0x5D1BF0 — the
-     * gp-relative entries: MOST keys → 0x526724 (the plain return — also
-     * the >= 84 path); keys {22, 24} → 0x526670 (path A); the rest →
-     * 0x526738 (path B)). Both paths: auto_make_dotxy() (@0x5C5998) +
-     * &fact_two_obj[jon*312] + the state check [entry+8] ∈ {1, 3, (5)} →
-     * the sub-blocks (0x5267d4/0x5267dc/0x5267e4/0x5267ec/0x5267f4+ —
-     * past the method's nominal end — the shared tail); path A's
-     * default: makeFactImageTurn_90(jon) (@0x5905B8 632 B) +
-     * makeFactImageTurn_180(jon) (@0x59031C 668 B) + makeFactImageTurn_90
-     * again + redraw(this) + m_flag212 = 1. turnObject = the object-image
-     * ROTATION (90/180°) — the fact_two_obj model round fills it. */
+    /* @0x526610 (492 B — DECODED REAL 8fj — the object-image ROTATION
+     * (90/180° steps)). THE MACHINE: the gp-relative JUMP TABLE at
+     * de+7152 @0x5D1BF0 (84 entries; the table read as word + gp):
+     * adjust_key >= 84 → the plain return (slti 84 @0x526640); keys
+     * {22, 24} → PATH A (@0x526670); the 14 keys {1, 2, 6, 7, 8, 13,
+     * 14, 21, 23, 25, 61, 62, 82, 83} → PATH B (@0x526738); the other
+     * 68 keys → the plain return (@0x526724). BOTH paths: &just_obj_no
+     * FIRST, then auto_make_dotxy() [STUB], then jon = just_obj_no RE-
+     * READ (after the call — the machine's order), entry =
+     * &fact_two_obj[jon*312] (the 312-stride math), state = entry[2]
+     * (+8):
+     * - PATH A: state 1 → 3, state 3 → 1 (THE SWAP); then the TURN
+     *   TRIPLE makeFactImageTurn_90(jon) + makeFactImageTurn_180(jon)
+     *   + makeFactImageTurn_90(jon) [STUBS].
+     * - PATH B: state 1 → 3, 3 → 5, 5 → 7, 7 → 1 (THE CYCLE); then
+     *   the TURN PAIR makeFactImageTurn_90(jon) +
+     *   makeFactImageTurn_180(jon) [STUBS].
+     * - The default states (not in the path's set): NO state write, the
+     *   turn sequence still runs. THE STATE WRITES happen BEFORE the
+     *   turns (the delay-slot sw + the shared b).
+     * - BOTH paths converge: redraw() [STUB] + m_bgFlag (this+212) = 1;
+     *   the plain-return paths skip both. The sub-blocks @0x5267cc-
+     *   0x5267f8 are the b+delay-slot pairs (the machine's branch-delay
+     *   state writes); changePictureOrSymbol follows @0x5267fc. */
+    if (adjust_key >= 84)
+        return;
+    if (adjust_key == 22 || adjust_key == 24) {
+        /* PATH A — the state swap + the turn triple */
+        auto_make_dotxy();               /* the STUB free function */
+        int jon = just_obj_no;           /* re-read AFTER the call */
+        int* e = (int*)((char*)fact_two_obj + jon * 312);
+        if (e[2] == 1)       e[2] = 3;
+        else if (e[2] == 3)  e[2] = 1;
+        makeFactImageTurn_90(jon);       /* the STUB free functions */
+        makeFactImageTurn_180(jon);
+        makeFactImageTurn_90(jon);
+    } else if (adjust_key == 1  || adjust_key == 2  || adjust_key == 6  ||
+               adjust_key == 7  || adjust_key == 8  || adjust_key == 13 ||
+               adjust_key == 14 || adjust_key == 21 || adjust_key == 23 ||
+               adjust_key == 25 || adjust_key == 61 || adjust_key == 62 ||
+               adjust_key == 82 || adjust_key == 83) {
+        /* PATH B — the state cycle + the turn pair */
+        auto_make_dotxy();               /* the STUB free function */
+        int jon = just_obj_no;           /* re-read AFTER the call */
+        int* e = (int*)((char*)fact_two_obj + jon * 312);
+        if (e[2] == 1)       e[2] = 3;
+        else if (e[2] == 3)  e[2] = 5;
+        else if (e[2] == 5)  e[2] = 7;
+        else if (e[2] == 7)  e[2] = 1;
+        makeFactImageTurn_90(jon);       /* the STUB free functions */
+        makeFactImageTurn_180(jon);
+    } else {
+        return;   /* the 68 plain-return keys — no redraw, no flag */
+    }
+    redraw();                            /* the member STUB */
+    m_bgFlag = 1;                        /* this+212 — setBackgroundColor's flag */
 }
 
 void VLECanvasView::openHeiHeZi()

@@ -215,7 +215,7 @@ public:
     int findHeiHeZi(int x, int y);  /* @0x52373c (156 B) — the heihezi[] hit test (8fC) */
     void repairObject();      /* @0x528c88 (164 B) — the 8fD REAL (adjust_key 6/8) */
     void do_found_lian2();    /* @0x524468 (124 B) — the 8fD REAL (dianxian marker + jie_dot_no) */
-    void turnObject();        /* @0x526610 (492 B) — STUB (the rotation — §38en blueprint) */
+    void turnObject();        /* @0x526610 (492 B) — the 8fj REAL (the rotation — the jump-table paths A/B + the state swap/cycle) */
     void openHeiHeZi();       /* @0x5253e0 (304 B) — STUB (the vleInputPassword dep — §38en) */
     void toCreateHeiHeZi();   /* @0x531580 (1120 B) — STUB (the black-box create path) */
     void changePictureOrSymbol(); /* @0x5267fc (180 B) — the 8fE REAL (the show_sign toggle + the pici loop) */
