@@ -981,7 +981,105 @@ int VLECanvasView::createWanYongBiao()
     return 0;   /* the warning path's return — TRACED 8fP (move v0,zero @0x52f2c4) */
 }
 int VLECanvasView::createWeiAnBiao() { return 0; /* @0x54e36c (2584 B) — STUB */ }
-int VLECanvasView::createXinHaoDeng() { return 0; /* @0x552c74 (2160 B) — STUB */ }
+#define GBK_XINHAODENG \
+    "\xd0\xc5\xba\xc5\xb5\xc6" /* 信号灯 @0x5D1658 — the signal lamp name */
+
+#define GBK_XINHAODENG_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xd0\xc5\xba\xc5\xb5\xc6" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的信号灯已经用完了。 @0x5D1638 (已经用完了) */
+
+int VLECanvasView::createXinHaoDeng()
+{
+    /* @0x552c74 (2160 B — DECODED 8fW). THE MACHINE: the same
+     * fact_two_obj claim + name-uniqueness loop as the family (8fS..8fV).
+     * THE CLAIM: [4]=61 (the type — E_KEY_61); [20]/[24] = raw584/588;
+     * the attribute block ([40]=-20, [44]=0, [48]=-12, [52]=0,
+     * [104]=20, [108]=0, [112]=10, [116]=0, [224]=9, [228]=20, the
+     * {20,9} mid-block-swap block [168..220] — the DianLing SHAPE:
+     * 20,9,20,9,9,20,9,20,20,9,20,9,9,20); name = the name-uniqueness
+     * loop (信号灯 + number(s1); the vendor REBUILDS in the store phase —
+     * the skeleton's reuse is equivalent, §38fh). THE TAIL: jd tail
+     * [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1; [16]=0; just_obj_no=i;
+     * make_fact_two_obj_pici(); dingyibl(i, creat_key) [STUBBED];
+     * creat_key=0; return 1. NO +240/+244. THE FLOAT PAIRS — THE
+     * TYPE-CONFUSED DOUBLE LOADS (§38fk): the sources are DOUBLES in the
+     * 0x5CD1F0+ table (π, 3π/2, 1e-6, 0.1, …, 0.5 @0x5CD250, …, 1.0
+     * @0x5CD3B0) and the machine lwc1's their WORDS as floats:
+     * +256/+260 = the words of double 0.1 @0x5CD208 (0x9999999a =
+     * -1.588187e-23f, 0x3fb99999 = 1.4499999f — NOT 1.45f!); +232/+236
+     * = +264/+268 = the SAME f2/f3 pair = the words of double 1.0
+     * @0x5CD3B0 (0.0f / 1.875f). DianLing's "0.0f/1.75f" and "0.0f/
+     * 2.8125f" were the same phenomenon (the words of double 0.5 /
+     * double 20.0 — deceptively clean). NO QImage, NO +580. THE FAIL
+     * PATH: caption "", text 信号灯 message @0x5D1638, warning(...) —
+     * the same NULL-global [gp-29988] quirk (params 4-6; unreachable,
+     * gate-inert), return 0. */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 198) {
+                e[1] = 61;                  /* +4 — the type (E_KEY_61) */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                e[10] = -20; e[12] = -12;   /* +40/48 */
+                e[11] = 0;  e[13] = 0;      /* +44/52 */
+                e[26] = 20; e[27] = 0;      /* +104/108 */
+                e[28] = 10; e[29] = 0;      /* +112/116 */
+                e[56] = 9;  e[57] = 20;     /* +224/228 */
+                e[42] = 20; e[43] = 9; e[44] = 20; e[45] = 9;
+                e[46] = 9;  e[47] = 20; e[48] = 9;  e[49] = 20;
+                e[50] = 20; e[51] = 9; e[52] = 20; e[53] = 9;
+                e[54] = 9;  e[55] = 20;     /* +168..220 — the {20,9} swap block */
+                /* THE NAME-UNIQUENESS LOOP (§38fd..§38fj): name = 信号灯 +
+                 * number(s1), judge_name polls; s1++ until judge_name
+                 * returns 0 (available). The skeleton's arrays are empty
+                 * so judge_name returns 0 on the first try (s1 stays 1). */
+                int s1 = 1;
+                QString name;
+                for (;;) {
+                    name = tr(GBK_XINHAODENG);
+                    name += QString::number(s1, 10);
+                    if (judge_name(name) == 0)
+                        break;
+                    s1++;
+                }
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                   /* +8 — the scan flag */
+                e[9] = jd + 3;              /* +36 */
+                /* THE TYPE-CONFUSED DOUBLE WORDS (§38fk) — +256/+260 =
+                 * the words of double 0.1 @0x5CD208: */
+                union { int i; float f; } fb;
+                fb.i = (int)0x9999999a;     /* the low word — -1.588187e-23f */
+                *(float*)&e[64] = fb.f;     /* +256 */
+                fb.i = (int)0x3fb99999;     /* the high word — 1.4499999f, NOT 1.45f */
+                *(float*)&e[65] = fb.f;     /* +260 */
+                /* +232/+236 = +264/+268 = the words of double 1.0
+                 * @0x5CD3B0 (bit-clean: 0.0f / 1.875f): */
+                *(float*)&e[58] = 0.0f;     /* +232 */
+                *(float*)&e[59] = 1.875f;   /* +236 */
+                *(float*)&e[66] = 0.0f;     /* +264 — the SAME pair */
+                *(float*)&e[67] = 1.875f;   /* +268 */
+                e[4] = 0;                   /* +16 */
+                just_obj_no = i;
+                make_fact_two_obj_pici();   /* the machine's a0 = i is DEAD */
+                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                creat_key = 0;
+                return 1;
+            }
+            break;   /* the free slot at i >= 198 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_XINHAODENG_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — the standard 0 */
+}
 
 #define GBK_DIANLING \
     "\xb5\xe7\xc1\xe5" /* 电铃 @0x5D1630 — the electric bell name */
