@@ -100,6 +100,18 @@ int fact_hdbzq[2800];     /* @0x779A68 (11200 B = 50 × 224) — the 滑动变�
                              deleteObject/saveDataList read the same layout
                              (224*just_obj_no indexing, +96/+124/+128/+156,
                              the +12 flag clear) */
+int fact_3_15vbiao[7200]; /* @0x7EDAA8 (28800 B = 200 × 144) — the 伏特表
+                             (voltmeter) object array — createPuTongFuTeBiao's
+                             claim array (8fg; ALSO one of judge_name's six
+                             scan arrays — moved HERE in 8fg so the
+                             create-family + initPuTongFuTeBiaoJieXianZhu can
+                             use it): flag@+32, +4/+8 = raw584/588, name@+0,
+                             jd fields @+40..124, +36 = 4 (the success path) */
+int fact_06_3abiao[7200]; /* @0x7F4B28 (28800 B = 200 × 144) — the sibling
+                             144-B array (the 0.6-3A 表 family — createPuTongAnPeiBiao's
+                             claim target per the vendor @0x550060 — NOT a
+                             skeleton method yet; ALSO a judge_name scan array
+                             — moved HERE in 8fg for symmetry) */
 int dianxian[106016];     /* @0x77C628 (424064 B — the stride-848 wire array —
                              the §38eg HLS blueprint's; do_found_lian2's
                              marker fields: +4, +820, +824 = the counter) */
@@ -151,6 +163,30 @@ void initWeiAnBiaoJieXianZhu(int i)
     } else {
         e[10] = -18; e[11] = 25;  e[12] = -18; e[13] = 25;   /* +40..52 */
         e[26] = 17;  e[27] = 25;  e[28] = 17;  e[29] = 25;   /* +104..116 */
+    }
+}
+
+/* initPuTongFuTeBiaoJieXianZhu — @0x58BE80 (132 B — DECODED REAL 8fg;
+ * the mangled name _Z28initPuTongFuTeBiaoJieXianZhui = the 28-char name
+ * + the int param "i" — the 8fe c++filt rule applied up front). THE
+ * MACHINE ("普通伏特表接线柱" init — the voltmeter connection-post
+ * palette): e = &fact_3_15vbiao[i] (the 144-B stride); t = e[8] (+32 —
+ * the type createPuTongFuTeBiao's getType() wrote there); the per-type
+ * palette: t == 1 → +44=-18, +48=25, +68=3, +72=25, +80=16, +84=25;
+ * else → +44=18, +48=25, +68=-3, +72=25, +80=-18, +84=25. The
+ * initWeiAnBiaoJieXianZhu shape (branch on the +32/+8 type, write the
+ * terminal palette) — for the 144-B entry array. */
+void initPuTongFuTeBiaoJieXianZhu(int i)
+{
+    int* e = (int*)((char*)fact_3_15vbiao + i * 144);
+    if (e[8] == 1) {           /* +32 — the type getType() wrote */
+        e[11] = -18; e[12] = 25;              /* +44/+48 */
+        e[17] = 3;    e[18] = 25;             /* +68/+72 */
+        e[20] = 16;   e[21] = 25;             /* +80/+84 */
+    } else {
+        e[11] = 18;  e[12] = 25;              /* +44/+48 */
+        e[17] = -3;   e[18] = 25;             /* +68/+72 */
+        e[20] = -18;  e[21] = 25;             /* +80/+84 */
     }
 }
 
@@ -1270,7 +1306,57 @@ int VLECanvasView::createDianChi9V()
                            QString(), 0, -1);
     return 0;   /* the warning path's return — the standard 0 */
 }
-int VLECanvasView::createPuTongFuTeBiao() { return 0; /* @0x54f740 — STUB */ }
+int VLECanvasView::createPuTongFuTeBiao()
+{
+    /* @0x54f740 (2336 B — DECODED 8fg, COMMENT-ONLY: the DIALOG-GATED
+     * fourth meter-family member — the MISSING vleYiBiaoPan class blocks
+     * it (the 8fd/8fe situation); the FULL MACHINE is documented here so
+     * the implement round (after the 仪表盘 round) is a pure
+     * transcription). THE MACHINE:
+     * - THE PROLOGUE saves this at [sp+680] (the 680-B frame; the
+     *   dialog object at sp+80); the claim reads raw584/588 via
+     *   [sp+680] (the DianLiuJi pattern).
+     * - THE ARRAY — NOT fact_two_obj: **fact_3_15vbiao** (200 × 144 B
+     *   entries — [gp-28992] = slot 0x6455A0 → 0x7EDAA8; the judge_name
+     *   scan array; i < 198): the flag @ **+32**; +4/+8 = raw584/588;
+     *   NO type write, NO attribute block, NO floats in the claim.
+     * - THE NAME LOOP: name = tr(伏特表 @0x5D21C0) + number(s1),
+     *   judge_name polls (§38fd..§38ft); the store phase rebuilds +
+     *   operator= @+0 (the name's QString lives at entry+0).
+     * - THE TAIL: the jd refs +40=jd+1, +52=jd+2, +120=jd+3, +64=jd+4,
+     *   +76=jd+5, +124=jd+6; jie_dot_no = jd+6 (the delay-slot store
+     *   before the scan); **THE DIANXIAN SCAN** (the BZQ shape: first
+     *   free wire — flag @+820 == 0, limit 500, exhausted → k=500 runs
+     *   past — the vendor bug) then ONE wire claimed: dianxian[k]+820 =
+     *   2, +824 = jd+7, +8 = entry+52 (jd+2), +12 = entry+64 (jd+4)
+     *   (ONE wire, endpoints = the entry's OWN jd refs — the BZQ
+     *   claimed THREE).
+     * - THE DIALOG LEG: vleYiBiaoPan dlg(sp+80, YIBIAO_TYPE **1**,
+     *   (QWidget*)[this+12], 0); r = dlg.exec() (MODAL).
+     * - IF r == 1 (OK): **entry+32 = getType()** (THE TYPE-in-flag
+     *   splinter — for THIS array the flag slot is +32);
+     *   **initPuTongFuTeBiaoJieXianZhu(i)** (the 8fg-REAL free
+     *   function — the per-type terminal palette, reading +32);
+     *   **entry+36 = 4** (the constant — no other component writes it);
+     *   dingyibl(i, creat_key) [STUB]; creat_key=0; ~dlg; return 1.
+     * - ELSE (cancel): **entry+32 = 0** (the claim UNDO — unique: no
+     *   other dialog-gated member resets its flag); adjust_key = 0;
+     *   adjustObject(this, 0); creat_key=0; ~dlg; return 1 (BOTH
+     *   paths return 1). **THE QUIRK: the claimed dianxian wire is
+     *   NOT unclaimed on cancel** (+820 stays 2 — the wire leak;
+     *   reproduced literally).
+     * - THE FAIL PATH: caption "", text 实验室中的伏特表已经用完了。
+     *   @0x5D1564, warning(...) — the NULL-global [gp-29988] quirk,
+     *   return 0.
+     * - WHY STUBBED: vleYiBiaoPan absent (the exec() return drives
+     *   the paths — a fabricated stub would invent semantics). The
+     *   init free function IS implemented (8fg). The vendor's
+     *   neighbouring createPuTongAnPeiBiao (@0x550060, the
+     *   fact_06_3abiao sibling) is NOT a createObject dispatch target
+     *   and NOT a skeleton method — out of scope (the createGanDianChi
+     *   situation). */
+    return 0;   /* STUB — the dialog-gated machine above (8fg decoded) */
+}
 int VLECanvasView::createDianLiuJi()
 {
     /* @0x54ed84 (2492 B — DECODED 8fd, COMMENT-ONLY: the function is
@@ -1737,14 +1823,12 @@ int VLECanvasView::createDianLing()
 int fact_dcjdq[1700];
 
 /* judge_name's six scan arrays (8fR) — the name-uniqueness check's targets.
- * fact_two_obj (line ~77) and fact_dcjdq (above) are declared elsewhere;
- * fact_hdbzq MOVED UP to the globals area in 8fa (createBianZhuQi needs
- * it above this point); these three complete the set. Sizes verified
- * against the vendor .bss: fact_ddszkg 5200 B (50 × 104),
- * fact_3_15vbiao / fact_06_3abiao 28800 B (200 × 144). */
+ * fact_two_obj (line ~77), fact_dcjdq (above), fact_hdbzq (8fa) and
+ * fact_3_15vbiao/fact_06_3abiao (8fg) are declared in the globals area
+ * (the create-family + the init functions need them above this point);
+ * fact_ddszkg is the last one declared here. Sizes verified against the
+ * vendor .bss: fact_ddszkg 5200 B (50 × 104). */
 int fact_ddszkg[1300];      /* 5200 B = 50 × 104 */
-int fact_3_15vbiao[7200];   /* 28800 B = 200 × 144 */
-int fact_06_3abiao[7200];   /* 28800 B = 200 × 144 */
 
 /* judge_name — @0x5900d0 (588 B) — the name-availability check the
  * createDianLing name-uniqueness loop polls. THE MACHINE: it scans SIX
