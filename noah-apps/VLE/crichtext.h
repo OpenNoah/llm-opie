@@ -1431,10 +1431,19 @@ public:
          * @0x500bf4 / initParagraph's tail @0x4fb254. */
 
     void makeLineLayout(QPainter*);
-        /* vendor @0x4ff8f4 (2912 B) — STUB (round 8df; the line
-         * layout engine — the formatter round's biggest decode).
-         * The callers: update @0x50163c / updateLayout @0x500530 /
-         * rightOneItem @0x500b50/0x500c08-path. */
+        /* vendor @0x4ff8f4 (2912 B) — IMPLEMENTED (round 8dl; the
+         * full decode in crichtext.cpp — the line-layout engine: the
+         * elem[x16] dispatch (item placement/isTable/ownLine/breakLine/
+         * clearBehind vs the plain-text last-char QChar), the ascent/
+         * descent accumulate cascade, the line-full/breakPending/
+         * isBreakable save-snapshot logic, the exit region (the line
+         * height → m_x48/m_x52; the align branches → m_x56; the m_x16/
+         * m_x44 rewind; the adjustHorizontalMargins + the MARGIN
+         * ROLLBACK; adjustFlow #2) + the floating-item WALK (y12/x8
+         * placement + registerFloatingItem). The m_op52 → m_x52 RETYPE
+         * (+52 = the exit's a2). The callers: update @0x50163c /
+         * updateLayout @0x500530 / rightOneItem @0x500b50/0x500c08-
+         * path. */
 
     void gotoNextItem(QPainter*);
         /* vendor @0x4ff518 (988 B) — IMPLEMENTED (round 8dj; the
@@ -1699,18 +1708,36 @@ public:    /* round 8db: the member block went PUBLIC (the file-scope
                              * lineGeometry (max(m_x40, m_x44)−1)
                              * + updateCharFormat's resize math) */
     int        m_x44;        /* +44 — gotoNextLine's adjustFlow a2
-                             * (@0x4f2590) — the meaning PENDING */
+                             * (@0x4f2590); **makeLineLayout (8dl)**:
+                             * ZEROED at the entry (@0x4ffaac); the
+                             * exit rewind stores s8+m_x64 (@0x4ffe38);
+                             * adjustFlow #2's limit arg — the meaning
+                             * PENDING */
     int        m_x48;        /* +48 — the line-height component of
                              * the yQuery update ([f+84] = [f+48]+[f+84]
                              * +1 @0x4f24b8-0x4f24d8); ZEROED by
-                             * gotoNextLine's !atEnd path (@0x4f278c) */
-    char       m_op52[4];    /* +52..+55 — the +52 zero (the layout
-                             * state — the typed model pending) */
+                             * gotoNextLine's !atEnd path (@0x4f278c);
+                             * **makeLineLayout (8dl) WRITES it**: the
+                             * exit's line height = max(savedAscDesc,
+                             * maxAsc+maxDesc+leading+1) (@0x4ffe00);
+                             * the adjustHorizontalMargins block may
+                             * overwrite it with the second-call result
+                             * (@0x4ffe88) */
+    int        m_x52;        /* +52 — **the line ascent+leading/2
+                             * component** (named 8dl: makeLineLayout's
+                             * exit stores a2 = savedAsc + halved-
+                             * leading1 @0x4ffe04 [the m_op52 RETYPE —
+                             * the typed model resolved]; the ctor +
+                             * the gotoParagraph reset zero it; the
+                             * reader pending) */
     int        m_x56;        /* +56 — **gotoLineStart reads it**:
                              * m_x20 = m_leftMargin60 + m_x56 (@0x4f22cc/
                              * 0x4f22d4 [f+60]+[f+56] — the line-start
-                             * X); the writer pending (the
-                             * makeLineLayout family) */
+                             * X); **the writer = makeLineLayout's exit
+                             * (8dl)**: the align branch — align2 →
+                             * (m_x40−m_x64)−s8 (@0x5002c8); align36 →
+                             * the halved form (@0x5002d8); else 0;
+                             * + the (m_x40 < m_x44) zeroing */
     int        m_leftMargin60;  /* +60 — **the L-margin accumulator** (named
                              * 8db: adjustHorizontalMargins writes [f+60] = L
                              * @0x4f05c4/0x4f0758, then += [f+76] @0x4f05f0-
