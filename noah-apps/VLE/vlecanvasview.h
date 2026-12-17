@@ -229,6 +229,12 @@ public:
         /* @0x535528 (1572 B) — the 8fF REAL: free_all_data + new_all_data +
          * the dianxian cleanup + readDataFromFile/readDataList + the blob's
          * QImage::loadFromData + doing/first_do = 1/redraw */
+    int createErJiGuan();      /* @0x533328 (1096 B) — the 8fJ REAL: the
+                                  diode (二极管) creation — the fact_two_obj
+                                  slot claim (200 scan, i<198) + the
+                                  attribute block + tr("二极管") name +
+                                  jie_dot_no += 3 + just_obj_no = i +
+                                  creat_key = 0 + pici(i) + return 1 */
     int createQuXian();          /* @0x532004 (804 B) — the 8fH REAL: the
                                     fun_graph slot claim (10×384, flag@+68,
                                     i<8 → claim + return 1; else the

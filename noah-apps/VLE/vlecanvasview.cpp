@@ -551,6 +551,14 @@ int VLECanvasView::createXianQuanChiTie() { return 0; /* @0x534ff0 (1336 B) — 
 int VLECanvasView::createZhiLiuDianDongJi() { return 0; /* @0x534608 (1260 B) — STUB */ }
 int VLECanvasView::createZhiLiuFaDianJi() { return 0; /* @0x53411c (1260 B) — STUB */ }
 int VLECanvasView::createZhuShi() { return 0; /* @0x53259c (1196 B) — STUB */ }
+#define GBK_ERJI_GUAN \
+    "\xb6\xfe\xbc\xab\xb9\xdc" /* 二极管 @0x5D1268 — the diode name */
+
+#define GBK_ERJI_GUAN_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb6\xfe\xbc\xab" \
+    "\xb9\xdc\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb" \
+    "\xa1\xa3" /* 实验室中的二极管已经用完了。 @0x5D121C */
+
 #define GBK_HEIHEZI_FULL \
     "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xba\xda\xba\xd0" \
     "\xd7\xd3\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb" \
@@ -866,6 +874,73 @@ int VLECanvasView::createQuXian()
                            QString(), 0, -1);   /* the caption = "" + the
         text = msg — the machine's slot pair ("" @sp+44, tr @sp+40 — the
         two destructor runs @0x532428/0x532470 prove both constructed) */
+    return 0;   /* the warning path's return — untraced (approximation) */
+}
+
+int VLECanvasView::createErJiGuan()
+{
+    /* @0x533328 (1096 B — DECODED, 8fJ REAL): the diode (二极管 —
+     * er-ji-guan!) creation — the fact_two_obj slot claim. THE MACHINE:
+     * scan the 200 entries (the stride-312; the field8(@+8) == 0 =
+     * free); the first free at i: if (i < 198 — slti @0x53338c — the
+     * createQuXian i<8 pattern scaled) → THE CLAIM (@0x5333ac):
+     * [entry+4] = 82 (the type — the key-space neighbor 81/84);
+     * [entry+20] = word584; [entry+24] = word588 (the raw coords — the
+     * type-confusion pattern); the attribute block: [228/188/196/
+     * 212/220] = 17; [208/168/176/200] = 16; [224/172/180/184/192/
+     * 204/216] = 4; [48/40] = -13; [112/104] = 14; [44/108/52/116] =
+     * 0; name = tr("二极管" @0x5D1268) → the QString::operator=
+     * (entry[0], name) — the name field @+0 (the zero-init .bss entry
+     * — the vendor's op, faithful); THE TAIL (@0x533484): jd =
+     * jie_dot_no; [28] = jd+1; [32] = jd+2; jie_dot_no = jd+3; [8] =
+     * 1 (the scan flag); [36] = jd+3; [232/236] = 0; just_obj_no = i;
+     * creat_key = 0; [16] = 0; make_fact_two_obj_pici(i); return 1.
+     * THE i >= 198 / full path → the warning (@0x533514):
+     * NK2MessageBox::warning(this, "", tr("实验室中的二极管已经用完了。"
+     * @0x5D121C), null×3, 0, -1) — the caption/text slot pair (§38es
+     * rule). The warning RETURN untraced (the skeleton returns 0 —
+     * documented). THE ENTRY LAYOUT (§38et): {QString name@0, type@4,
+     * scanFlag@8, ?@12, ?@16, x@20, y@24, jd1@28, jd2@32, jd3@36,
+     * attrs@40..52, ..., zeros@232/236} (312 B). */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 198) {
+                e[1] = 82;                  /* +4 — the type */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                e[57] = 17; e[47] = 17; e[49] = 17; e[53] = 17; e[55] = 17;
+                e[52] = 16; e[42] = 16; e[44] = 16; e[50] = 16;
+                e[56] = 4; e[43] = 4; e[45] = 4; e[46] = 4; e[48] = 4;
+                e[51] = 4; e[54] = 4;
+                e[12] = -13; e[10] = -13;
+                e[28] = 14; e[26] = 14;
+                e[11] = 0; e[27] = 0; e[13] = 0; e[29] = 0;
+                QString name = tr(GBK_ERJI_GUAN);
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                   /* +8 — the scan flag */
+                e[9] = jd + 3;              /* +36 */
+                e[58] = 0; e[59] = 0;       /* +232/236 */
+                just_obj_no = i;
+                creat_key = 0;
+                e[4] = 0;                   /* +16 */
+                make_fact_two_obj_pici();   /* the machine's a0 = i setup is
+                                               DEAD — pici = VOID(void) (the
+                                               mangling _Z21make_fact_two_obj_
+                                               pici — no suffix) — the
+                                               dead-setup pattern */
+                return 1;
+            }
+            break;   /* the free slot at i >= 198 → the warning */
+        }
+    }
+    QString msg = tr(GBK_ERJI_GUAN_FULL);
+    NK2MessageBox::warning(this, QString(), msg, QString(), QString(),
+                           QString(), 0, -1);
     return 0;   /* the warning path's return — untraced (approximation) */
 }
 
