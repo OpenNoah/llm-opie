@@ -1073,7 +1073,106 @@ int VLECanvasView::createDianChi9V()
 }
 int VLECanvasView::createPuTongFuTeBiao() { return 0; /* @0x54f740 — STUB */ }
 int VLECanvasView::createDianLiuJi() { return 0; /* @0x54ed84 (2492 B) — STUB */ }
-int VLECanvasView::createShuZiOuMuBiao() { return 0; /* @0x54c5ec (2272 B) — STUB */ }
+#define GBK_SHUZIOUMUBIAO \
+    "\xca\xfd\xd7\xd6\xc5\xb7\xc4\xb7\xb1\xed" /* 数字欧姆表 @0x5CE12C — the digital ohmmeter name */
+
+#define GBK_SHUZIOUMUBIAO_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xca\xfd\xd7\xd6\xc5\xb7\xc4\xb7\xb1\xed" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的数字欧姆表已经用完了。 @0x5D14D4 (已经用完了) */
+
+int VLECanvasView::createShuZiOuMuBiao()
+{
+    /* @0x54c5ec (2272 B — DECODED 8fZ). THE MACHINE: the fact_two_obj
+     * claim + name-uniqueness loop (8fS..8fY family) with THREE
+     * DEVIATIONS: (1) THE TINY ATTRIBUTE BLOCK — only [168]=18/[172]=17
+     * (NO +224/+228, NO full [168..220] block); (2) NO
+     * make_fact_two_obj_pici() call (the family all call it — SZOMB
+     * does NOT); (3) THE QImage LEG (the WYB/XQCT 8fP/8fQ shape). THE
+     * CLAIM: [4]=53 (the type — E_KEY_53); [20]/[24] = raw584/588; the
+     * attribute block ([40]=-8, [44]=15, [48]=-8, [52]=15, [104]=9,
+     * [108]=15, [112]=9, [116]=15, [168]=18, [172]=17); name = the
+     * name-uniqueness loop (数字欧姆表 + number(s1); the vendor REBUILDS
+     * in the store phase — the skeleton's reuse is equivalent, §38fh).
+     * THE TAIL: jd tail [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1;
+     * [232]/[236] = 0.0f/2.5625f — the words of double 10.0
+     * @0x5CDDC8 (§38fk; bit-clean); [240]/[244] = 0.0f/1.875f — the
+     * words of double 1.0 @0x5CD3B0 (the XHD/DZS pair); [16]=0;
+     * just_obj_no=i; NO pici; bmp_fact_two_obj[i] = new QImage — the
+     * MACHINE additionally assigns it a COPY of the [gp-27388] source
+     * (new(4) + QImage() then QImage::operator=(SRC.copy()) + ~QImage,
+     * @0x54c9fc-54ca70) — THE SOURCE-SLOT MYSTERY: [gp-27388] @0x645C1C
+     * (a .got-region slot, NO reloc) holds the static value 0x455E48 =
+     * &NK2Widget::repaintTitleBar — NOT a valid QImage this; WYB's
+     * source slot [gp-32032] @0x6449B0 = 0x7653F0 (.bss — a plausible
+     * static QImage; THIS CORRECTS §38fb's bmp_wanyongbiao@0x64852C).
+     * Presumably a runtime resource loader re-points the slot (the
+     * deferred story); the copy is DEFERRED with the resource round
+     * (8fP/8fQ pattern — the skeleton's (int)new QImage is gate-inert);
+     * dingyibl(i, creat_key) [STUBBED]; creat_key=0; return 1. NO +580,
+     * NO +256..+276. THE FAIL PATH: caption "", text 数字欧姆表 message
+     * @0x5D14D4, warning(...) — the same NULL-global [gp-29988] quirk
+     * (params 4-6; unreachable, gate-inert), return 0. */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 198) {
+                e[1] = 53;                  /* +4 — the type (E_KEY_53) */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                e[10] = -8;  e[12] = -8;    /* +40/48 — BOTH -8 */
+                e[11] = 15;  e[13] = 15;    /* +44/52 */
+                e[26] = 9;   e[27] = 15;    /* +104/108 */
+                e[28] = 9;   e[29] = 15;    /* +112/116 */
+                e[42] = 18;  e[43] = 17;    /* +168/172 — THE TINY BLOCK */
+                /* (NO +176..+228 writes — the attribute block ENDS here) */
+                /* THE NAME-UNIQUENESS LOOP (§38fd..§38fm): name =
+                 * 数字欧姆表 + number(s1), judge_name polls; s1++ until
+                 * judge_name returns 0 (available). The skeleton's arrays
+                 * are empty so judge_name returns 0 on the first try
+                 * (s1 stays 1). */
+                int s1 = 1;
+                QString name;
+                for (;;) {
+                    name = tr(GBK_SHUZIOUMUBIAO);
+                    name += QString::number(s1, 10);
+                    if (judge_name(name) == 0)
+                        break;
+                    s1++;
+                }
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                   /* +8 — the scan flag */
+                e[9] = jd + 3;              /* +36 */
+                *(float*)&e[58] = 0.0f;     /* +232 — the double-10.0 words */
+                *(float*)&e[59] = 2.5625f;  /* +236 (bit-clean) */
+                *(float*)&e[60] = 0.0f;     /* +240 — the double-1.0 words */
+                *(float*)&e[61] = 1.875f;   /* +244 */
+                e[4] = 0;                   /* +16 */
+                just_obj_no = i;
+                /* NO make_fact_two_obj_pici() — the family DEVIATION */
+                bmp_fact_two_obj[i] = (int)new QImage;  /* + the [gp-27388]
+                                     * source copy (new(4)+QImage()+
+                                     * operator=(SRC.copy())+~QImage) —
+                                     * DEFERRED with the resource round
+                                     * (the source-slot mystery above; the
+                                     * function is dead behind the gate) */
+                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                creat_key = 0;
+                return 1;
+            }
+            break;   /* the free slot at i >= 198 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_SHUZIOUMUBIAO_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — the standard 0 */
+}
 #define GBK_WANYONGBIAO \
     "\xcd\xf2\xd3\xc3\xb1\xed" /* 万用表 @0x5D1114 — the multimeter name */
 
