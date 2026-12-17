@@ -2834,22 +2834,55 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    move_prep_4c8 = n; adjust_key = −1; return 1 (the 0x5252A4
      *    target). PLUS the SEGMENT LOOP (points i → i+1 while
      *    i < count−1 — the same tolerance test → the 0x525370 result).
-     * PHASE 3 — THE NOTE-ARRAY BOX SCAN (0x7661E8, 100 × 56): the
-     *    flag@0 != 0 gate; **the box: rec+4 (x1), rec+8 (y1), rec+12
-     *    (w), rec+16 (h)**: x1 < x < x1+w && y1 < y < y1+h → hit
-     *    (the fields — consistent with new_all_data's partial reset:
-     *    +4..+16 NOT zeroed); 100 records, stride 56.
-     * PHASE 4 — THE fact_two_obj SCAN (200 × 312, walker @+8):
-     *    **type ∈ {93, 94, 95}** (the v0−93 < 3 test — JLFDJ/ZLDDJ/
-     *    ZLFDJ) + the per-type box tests → the result blocks writing
-     *    **adjust_key = 41/51/1000/71/4000/81/12/1** (the type values:
-     *    41 = PuTongFuTeBiao, 71 = ddszkg, 12 = BianZhuQi, 1000 = the
-     *    note, −1 = the wire, 4000/81 = ?) + just_obj_no +
-     *    ddszkg_station (@0x64835C — the [gp-20668] slot ×3) + the
-     *    drag-start block.
-     * PHASE 5 — THE fact_06_3abiao SCAN (0x7F4B28 — walker @+32, 200
-     *    records, [a1−28] = rec+4...) + further phases (fact_3_15vbiao?
-     *    heihezi?) — the full map DEFERRED to the impl round.
+     * PHASE 3 — THE NOTE-ARRAY BOX SCAN (0x7661E8, 100 × 56; the
+     *    8gT re-decode @0x524C88): the flag@0 != 0 gate (the [+0]
+     *    walker); **the box: rec+4 (x1), rec+8 (y1), rec+12 (w),
+     *    rec+16 (h)**: x1 < x < x1+w && y1 < y < y1+h (the STRICT
+     *    slt box) → hit (the 0x525284 target); the a1 = x − x1 drag
+     *    delta (the 0x524CE8 subu — the d_x/d_y source); 100 records,
+     *    stride 56.
+     * PHASE 4 — THE fact_two_obj MOTOR SCAN (200 × 312, the walker
+     *    @+8; the 8gT re-decode @0x524D0C): **the [+8] field is
+     *    POLYMORPHIC — for the MOTOR records it's the TYPE ∈ {93,
+     *    94, 95}** (the v0−93 < 3 sltiu test @0x524DA0 — JLFDJ/
+     *    ZLDDJ/ZLFDJ); records with [+8] == 0 or ∉ {93,94,95} SKIP
+     *    straight to the next array (the 0x524D24 beqz). **THE
+     *    ODDITY (documented, deferred)**: the element index
+     *    8×(39i + count−1) with count = the TYPE (93/94/95) →
+     *    a2 = rec_i + 736..752 = **rec_{i+2} + 112..120 — OUT OF
+     *    RECORD** (the box reads [a2+168]/[a2+172] = rec_{i+2}+280/
+     *    +284 — the write_answer phase-3 short-circuit fields!) —
+     *    the vendor's polymorphic-layout arithmetic; needs runtime
+     *    data to resolve (the connection records — count ≤ 39 — stay
+     *    in-record). The box: [a2+168]±(the xf/yf read @0x524D2C
+     *    [a3+12] = rec+20) → the 0x525234 hit.
+     * PHASE 5 — THE fact_06_3abiao SCAN (0x7F4B28, 200 × 144, the
+     *    walker @+32; @0x524DB0): **the origin box: rec+4−30 < x <
+     *    rec+4+27 && rec+8−30 < y < rec+8+27** (the ASYMMETRIC −30/
+     *    +27 box — the [a1−28]/[a1−24] = rec+4/rec+8 origins) → the
+     *    0x525264 hit.
+     * PHASE 6 — THE fact_3_15vbiao SCAN (0x7EDAA8, 200 × 144, the
+     *    walker @+32; @0x524E28): **the SAME −30/+27 box** → the
+     *    0x5251E8 hit.
+     * PHASE 7 — THE fact_hdbzq SCAN (0x779A68, 50 × 224, the walker
+     *    @+12; @0x524EA0): **the origin box: rec+4−48 < x < rec+4+48
+     *    && rec+8−19 < y < rec+8+19** (the −48/+48 x, −19/+19 y box)
+     *    → the 0x5253A0 hit.
+     * PHASE 8 — THE fact_dcjdq SCAN (0x777FD8, 50 × 136, the walker
+     *    @+12; @0x524F18): **the origin box: rec+4−21 < x < rec+4+21
+     *    && rec+8−14 < y < rec+8+14** → the 0x525380 hit.
+     * PHASE 9 — THE fact_ddszkg SCAN (0x776B88, 50 × 104, the walker
+     *    @+12; @0x524F90): **the origin box: rec+4−26 < x < rec+4+26**
+     *    (the y box follows — the 8gT partial).
+     * (THE 8gT BOX TABLE: the meters −30/+27; hdbzq −48/+48 & −19/+19;
+     *    dcjdq −21/+21 & −14/+14; ddszkg −26/+26 — the ASYMMETRIC
+     *    per-array origin boxes, all STRICT slt. The hit handlers
+     *    0x525284/0x525234/0x525264/0x5251E8/0x5253A0/0x525380 write
+     *    adjust_key/just_obj_no/ddszkg_station + the drag-start.
+     *    **THE adjust_key VALUES the handlers write (the 8gG list):
+     *    41 (PuTongFuTeBiao) / 51 / 1000 (the note) / 71 (ddszkg) /
+     *    4000 / 81 / 12 (BianZhuQi) / 1 / −1 (the wire)** — the
+     *    type-tag dispatch of the hit.)
      * THE RESULT BLOCKS: 0x525204 = **THE DRAG START**: d_x = a1,
      *    d_y = a2 (the declared drag deltas @0x648370/74), moving = 1,
      *    old_x = x, old_y = y → return; 0x525380: adjust_key = 81 +
