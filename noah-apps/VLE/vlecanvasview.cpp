@@ -1678,7 +1678,110 @@ int VLECanvasView::createJiDianQi()
     return 0;
 }
 int VLECanvasView::createShuiWeiJi() { return 0; /* @0x551aec (2328 B) — STUB */ }
-int VLECanvasView::createWenDuJi() { return 0; /* @0x5511d8 (2324 B) — STUB */ }
+#define GBK_WENDUJI \
+    "\xce\xc2\xb6\xc8\xbc\xc6" /* 温度计 @0x5D15E4 — the thermometer name */
+
+#define GBK_WENDUJI_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xce\xc2\xb6\xc8\xbc\xc6" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的温度计已经用完了。 @0x5D15C4 (已经用完了) */
+
+int VLECanvasView::createWenDuJi()
+{
+    /* @0x5511d8 (2324 B — DECODED 8fb). THE MACHINE: the fact_two_obj
+     * claim + name-uniqueness loop with FOUR DEVIATIONS: (1) the claim
+     * limit is i < **199** (slti 199 — NOT the family's 198!); (2) the
+     * claim writes NO type — the type 85 (E_KEY_85) is written in THE
+     * TAIL (+4 @0x55154c); (3) NO dingyibl, NO make_fact_two_obj_pici
+     * (neither is called); (4) THE QImage LEG (bmp_wenduji's copy —
+     * [gp-25524] = slot 0x64632C → 0x648598 = bmp_wenduji, the dynsym
+     * OBJECT; the 8fa-resolved slot mechanism; deferred with the
+     * resource round, 8fP/8fQ pattern) and creat_key = 0 happens
+     * BEFORE the leg. THE CLAIM: [20]/[24] = raw584/588; name = the
+     * name-uniqueness loop (温度计 + number(s1); the store-phase rebuild
+     * as §38fh). THE TAIL: [4]=85; jd tail [28]/[32]/[36] +
+     * jie_dot_no=jd+3; [8]=1 (the flag — also a tail write);
+     * [16]=1 (NOT 0); the attribute block ([40]=26, [44]=-55, [48]=26,
+     * [52]=-55, [104]=26, [108]=57, [112]=26, [116]=57, [224]=69,
+     * [228]=26, the {26,69} block [168..220] — the DianLing SHAPE but
+     * with the UNIQUE e[52..55] = 26,26,69,26); the floats (§38fk —
+     * the type-confused double words): +232/+236 = the words of double
+     * 1e-80 @0x5D0F68 (0x174d6123 = 6.636e-25f, 0x2f52f8ac = 1.919e-10f
+     * — DIRTY, union casts); +256/+260 = 0.0f/-2.71875f — the words of
+     * double **-15.0** @0x5D0FC0 (the FIRST NEGATIVE pair; bit-clean);
+     * +264/+268 = 0.0f/2.890625f — the words of double 25.0 @0x5D0FC8
+     * (BZX's pair; bit-clean). NO +240/+244. just_obj_no=i; return 1.
+     * THE FAIL PATH: caption "", text 温度计 message @0x5D15C4,
+     * warning(...) — the same NULL-global [gp-29988] quirk (params 4-6;
+     * unreachable, gate-inert), return 0. */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 199) {                  /* NOT 198 — the vendor's slti 199 */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                /* (NO type write in the claim — the type 85 is in the tail) */
+                /* THE NAME-UNIQUENESS LOOP (§38fd..§38fo): name = 温度计 +
+                 * number(s1), judge_name polls; s1++ until judge_name
+                 * returns 0 (available). The skeleton's arrays are empty
+                 * so judge_name returns 0 on the first try (s1 stays 1). */
+                int s1 = 1;
+                QString name;
+                for (;;) {
+                    name = tr(GBK_WENDUJI);
+                    name += QString::number(s1, 10);
+                    if (judge_name(name) == 0)
+                        break;
+                    s1++;
+                }
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[1] = 85;                  /* +4 — the type (THE TAIL WRITE) */
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[9] = jd + 3;              /* +36 */
+                e[4] = 1;                   /* +16 — NOT 0 */
+                e[56] = 69; e[57] = 26;     /* +224/228 */
+                e[10] = 26;  e[12] = 26;    /* +40/48 */
+                e[11] = -55; e[13] = -55;   /* +44/52 */
+                e[26] = 26;  e[27] = 57;    /* +104/108 */
+                e[28] = 26;  e[29] = 57;    /* +112/116 */
+                e[42] = 26; e[43] = 69; e[44] = 26; e[45] = 69;
+                e[46] = 69; e[47] = 26; e[48] = 69; e[49] = 26;
+                e[50] = 26; e[51] = 69; e[52] = 26; e[53] = 26;
+                e[54] = 69; e[55] = 26;     /* +168..220 — the {26,69} block,
+                                             * the UNIQUE e[52..55] = 26,26,69,26 */
+                e[2] = 1;                   /* +8 — the flag (tail write) */
+                /* THE TYPE-CONFUSED DOUBLE WORDS (§38fk): */
+                union { int i; float f; } fb;
+                fb.i = (int)0x174d6123;     /* the low word of double 1e-80 */
+                *(float*)&e[58] = fb.f;     /* +232 — 6.636e-25f */
+                fb.i = (int)0x2f52f8ac;     /* the high word of double 1e-80 */
+                *(float*)&e[59] = fb.f;     /* +236 — 1.919e-10f */
+                *(float*)&e[66] = 0.0f;     /* +264 — the double-25.0 words */
+                *(float*)&e[67] = 2.890625f;/* +268 (BZX's pair, bit-clean) */
+                *(float*)&e[64] = 0.0f;     /* +256 — the double-15.0 words */
+                *(float*)&e[65] = -2.71875f;/* +260 — THE FIRST NEGATIVE pair */
+                just_obj_no = i;
+                creat_key = 0;              /* BEFORE the QImage leg */
+                bmp_fact_two_obj[i] = (int)new QImage;  /* + the bmp_wenduji
+                                     * source copy (new(4)+QImage()+
+                                     * operator=(SRC.copy())+~QImage) —
+                                     * DEFERRED with the resource round
+                                     * (the function is dead behind the gate) */
+                /* NO dingyibl, NO pici — the vendor calls NEITHER */
+                return 1;
+            }
+            break;   /* the free slot at i >= 199 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_WENDUJI_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — the standard 0 */
+}
 #define GBK_XIANQUAN_CHITIE \
     "\xcf\xdf\xc8\xa6\xd3\xeb\xb4\xc5\xcc\xfa" /* 线圈与磁铁 @0x5CE6C0 — the coil-and-magnet name */
 
