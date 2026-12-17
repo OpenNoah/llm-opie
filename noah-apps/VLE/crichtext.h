@@ -299,7 +299,20 @@ public:
  * DERIVED items' geometry (the base's own fields beyond +4 are not
  * decoded). The full CTextCustomItem model (the geometry fields + the
  * CTextTable/CTextImage layouts) is the prerequisite for
- * adjustLMargin/adjustRMargin/registerFloatingItem — PENDING. */
+ * adjustLMargin/adjustRMargin/registerFloatingItem — PENDING.
+ *
+ * **the BASE is VPTR-ONLY (round 8cq)** — the D1 @0x5181f4 (32 B) and
+ * D0 @0x5181d4 (32 B) JUST reset the vptr (`[this+0] =
+ * _ZTV15CTextCustomItem+8` @0x518200-210/0x5181e0-1f0 — D0 = the vptr
+ * reset + the TAIL operator delete) and RETURN — NO data destruction.
+ * So the CTextCustomItem BASE has NO data members (only the vptr); the
+ * geometry (+8..+20) lives ENTIRELY in the DERIVED classes
+ * (CTextTable/CTextImage). **QList<CTextCustomItem>::deleteItem
+ * @0x51812c (56 B)**: if ([list+4] the autoDelete/deep flag != 0) and
+ * (item != 0) → TAIL the virtual **D0** (item->vtable[1] @0x518144-54
+ * — the deleting destructor); else return. So the list owns the items
+ * (deleting them via the virtual D0 when autoDelete) — the skeleton's
+ * QList<CTextCustomItem> members model this. */
 class CTextCustomItem
 {
 };
