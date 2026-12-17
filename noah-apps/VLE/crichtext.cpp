@@ -1761,3 +1761,368 @@ void CTextRichString::insert(int position, const QString& text,
     e->m_ref4 = e->m_ref4 | 0x3fffffff;        /* OR ONLY */
     e->m_format8 = handle;
 }
+
+/* ---- round 8cy: the table cluster — CTextTableCell (the QLayoutItem
+ * subclass, 68 B) + CTextTable (the CTextCustomItem subclass, 100 B).
+ * The full decode + the vtable/ownership proofs are in the header's
+ * 8cy block comment. ---- */
+
+CTextTableCell::CTextTableCell(CTextTable* table, int row, int col,
+                               const QMap<QString, QString>& attr,
+                               const QStyleSheetItem* ssItem,
+                               const CTextCharFormat& fmt1,
+                               const QString& context,
+                               const QMimeSourceFactory& factory,
+                               const QStyleSheet* ss,
+                               const QString& source2,
+                               int& state)
+    : m_rect8(), m_table24(table), m_rich28(0), m_brush32(0),
+      m_row36(row), m_col40(col), m_rowSpan44(1), m_colSpan48(1),
+      m_pct52(0), m_w56(32767), m_w60(0), m_flag64(0)
+{
+    /* vendor @0x51548c (3756 B) — STUB (round 8cy; the attribute parse
+     * PENDING — the proven init sequence):
+     *   +0 vptr = _ZTV14CTextTableCell+8 (@0x5154c0-cc/d0);
+     *   +4 align = 0 (the QLayoutItem(0) default — the vendor's
+     *     `sw zero,4(s4)` @0x5154dc; the skeleton's base ctor default);
+     *   +8..+20 = the DEFAULT QRect (0/0/-1/-1 — @0x5154e4-ec the four
+     *     stores via v1 = this+8; the skeleton's m_rect8() member init
+     *     == `QRect() { x1 = y1 = 0; x2 = y2 = -1; }` qrect.h:53);
+     *   +24 = table (a1 @0x5154e0); +36 = row (a2 @0x5154f8);
+     *   +40 = col (a3 @0x5154fc); +52 = 0 (@0x515504); +56 = 32767
+     *     (@0x5154f4 — the "no width" sentinel); +60 = 0 (@0x515500);
+     *   +44 = +48 = 1 (rowSpan/colSpan @0x515580-84 — `li v0,1`);
+     *   +32 = 0 (@0x515960); +64 = 0 (byte @0x515b88);
+     *   +28 = the rich text: new(156) (@0x515508-14) + the CRichText
+     *     9-arg ctor (@0x51555c-64: attr, source2, state, ssItem,
+     *     fmt1, context, **[table+72]** margin, factory, ss) — the
+     *     stub does NOT construct it (m_rich28 = 0; the 9-arg ctor is
+     *     not declared in the skeleton — the cell/parse round).
+     * The attribute scan: 'colspan' → toInt → +48 (@0x515724);
+     * 'rowspan' → toInt → +44 (@0x515910); 'bgcolor' → the QBrush
+     * path → +32 (@0x515b40); 'width' → the %-suffix path (the last
+     * QChar == 37 '%' @0x515fe0-ff) → toInt(left) → +52 (@0x51603c),
+     * or the numeric path (toInt ok) → +56 = +60 = value + the +64 = 1
+     * flag (@0x515da4-da8). The ctor SELF-REGISTERS via CTextTable::
+     * addCell(this) (@0x515df4/0x516ca0). */
+    (void)attr; (void)ssItem; (void)fmt1; (void)context;
+    (void)factory; (void)ss; (void)source2; (void)state;
+}
+
+CTextTableCell::~CTextTableCell()
+{
+    /* vendor D1 @0x503504 (368 B) — IMPLEMENTED. The sequence:
+     *   1. the vptr = _ZTV14CTextTableCell+8 (@0x503528-3c — automatic);
+     *   2. s0 = [cell+32] (the brush); if (s0): ~QBrush (D1 @0x503540)
+     *      + operator delete (@0x503558);
+     *   3. s0 = [cell+28] (the rich); if (s0): [cell+32] = 0 (@0x503578
+     *      — the re-zero); s1 = [cr+4] (the DICT — loaded BEFORE
+     *      ~CRichText @0x503580); ~CRichText D1 (@0x503584 — the
+     *      -24692(gp) slot) + operator delete (@0x503594); if (s1):
+     *      the vptr → _ZTV5QDictI15CTextCharFormatE+8 (@0x5035b0-bc) +
+     *      QGDict::clear (@0x5035b4-c4) + QGDict::D2 (@0x5035d0-dc) +
+     *      operator delete (@0x5035e8-f4) — == `delete s1` since
+     *      QGDict::~QGDict clears first (qgdict.cpp:260-262);
+     *   4. the TAIL QLayoutItem::D2 (@0x503600-1c) — automatic (the
+     *      base dtor).
+     * The [cr+4] dict ownership: NEITHER ~CRichText NOR ~CTextParagraph
+     * owns it (the skeleton's 8bp note family) — the CELL does. */
+    if (m_brush32 != 0) {
+        delete m_brush32;                 /* ~QBrush + operator delete */
+        m_brush32 = 0;                    /* the vendor's re-zero @0x503578 */
+    }
+    if (m_rich28 != 0) {
+        QDict<CTextCharFormat>* dict = m_rich28->m_dict4;  /* [cr+4] — the
+                                         * vendor loads it into s1 BEFORE
+                                         * ~CRichText */
+        delete m_rich28;                  /* ~CRichText + operator delete */
+        m_rich28 = 0;
+        if (dict != 0)
+            delete dict;                  /* the vptr+clear+D2+delete ==
+                                           * delete (~QGDict clears) */
+    }
+}
+
+QSize CTextTableCell::sizeHint() const
+{
+    /* vendor @0x4f11d4 (116 B, const) — IMPLEMENTED. The vtable +12
+     * call = **minimumSize()** (@0x4f11f0 `lw t9,12(v0)` where v0 =
+     * [this+0] — slot 3 from the vptr... i.e. the virtual minimumSize);
+     * a temp QSize at sp+24 receives it (@0x4f11fc a0 = sp+24); then
+     * w = max(m_w56, min.w) (@0x4f1210-1c `slt v1,s0,a0` + the swap);
+     * h = (min.h < 0) ? 0 : min.h (@0x4f120c `bltz v0` + the `move
+     * v0,zero` delay @0x4f1244); the stores [s1+4] = h / [s1+0] = w
+     * (@0x4f1220-24). The C++ virtual dispatch == the vendor's vtable
+     * call. */
+    QSize minSize = minimumSize();
+    int w = m_w56;
+    if (minSize.width() < w)
+        w = minSize.width();
+    int h = minSize.height();
+    if (h < 0)
+        h = 0;
+    return QSize(w, h);
+}
+
+QSize CTextTableCell::minimumSize() const
+{
+    /* vendor @0x4f1148 (140 B, const) — IMPLEMENTED. The percent path:
+     * a2 = [this+52]; if (a2 != 0): v1 = **[table+16]** (the TABLE's
+     * quad w — `lw v1,16(v0)` @0x4f1160 where v0 = [this+24]); a0 =
+     * **[table+76]** (the cellspacing — @0x4f1164); the product/100
+     * via the 0x51eb851f magic-div sequence (@0x4f1168-98 — the
+     * mult+mflo/mfhi+sra+subu 64-bit division family); computed =
+     * (pct * tableW) / 100 - cellspacing; w = min(computed, [this+60])
+     * (@0x4f119c-cc — `slt v1,v0,a1; bnez` → the computed store, else
+     * the a1 = width60 store via the `move v0,a1` delay @0x4f11d0);
+     * the PLAIN path (pct == 0, @0x4f11b8): w = [this+60]. h = 0
+     * ALWAYS (the `sw zero,4(a0)` @0x4f11bc/11b4). */
+    int w;
+    if (m_pct52 != 0) {
+        int computed = (m_pct52 * m_table24->m_w16) / 100
+                       - m_table24->m_cellspacing76;
+        w = (computed < m_w60) ? computed : m_w60;
+    } else {
+        w = m_w60;
+    }
+    return QSize(w, 0);
+}
+
+QSize CTextTableCell::maximumSize() const
+{
+    /* vendor @0x4f1248 (20 B, const) — IMPLEMENTED: `li v1,32767` +
+     * the two stores ([sret+4] in the delay @0x4f1250, [sret+0]
+     * @0x4f1258) — QSize(32767, 32767). */
+    return QSize(32767, 32767);
+}
+
+QSizePolicy::ExpandData CTextTableCell::expanding() const
+{
+    /* vendor @0x4effa4 (8 B, const): `jr ra; li v0,3` — **3 =
+     * QSizePolicy::BothDirections** (qsizepolicy.h:58-61:
+     * BothDirections = Horizontal|Vertical = 1|2). */
+    return QSizePolicy::BothDirections;
+}
+
+void CTextTableCell::setGeometry(const QRect& r)
+{
+    /* vendor @0x500a0c (200 B) — IMPLEMENTED. The sequence:
+     *   width = [r+8] - [r+0] + 1 (r.x2 - r.x1 + 1 — the raw member
+     *   reads @0x500a34-44 + the `addiu s1,v0,1` @0x500a58);
+     *   s3 = [this+28] (the rich); flow = rich->flow() (the
+     *   _ZNK14CTextParagraph4flowEv slot @0x500a40 — CRichText
+     *   INHERITS flow() (the skeleton: CRichText : CTextParagraph));
+     *   if (flow->m_width0 != width): painter() ([table+60] — the
+     *   _ZNK14CTextTableCell7painterEv slot @0x500a68) + rich-
+     *   >doLayout(painter, width) (the _ZN9CRichText8doLayoutEP8QPainter
+     *   i slot @0x500a84 — the skeleton's 8bl call-flow impl);
+     *   THEN the quad store (@0x500a98-af4): +8 = [r+0] (x1), +12 =
+     *   [r+4] (y1), +16 = [r+8] (x2), +20 = [r+12] (y2) — the raw
+     *   member copy == `m_rect8 = r`. */
+    int width = r.right() - r.left() + 1;
+    CRichText* cr = m_rich28;
+    CTextFlow* flow = cr->flow();
+    if (flow->m_width0 != width)
+        cr->doLayout(painter(), width);
+    m_rect8 = r;
+}
+
+QRect CTextTableCell::geometry() const
+{
+    /* vendor @0x4effb4 (40 B, const): the raw 4-word copy — [sret+0..
+     * 12] = [this+8..20] (@0x4effb8-d8 — t0/v1/a2/a3) — the cell's
+     * quad IS the QRect at +8 (the member order x1/y1/x2/y2 matches
+     * qrect.h:128-133) → == returning m_rect8. */
+    return m_rect8;
+}
+
+bool CTextTableCell::isEmpty() const
+{
+    /* vendor @0x4effac (8 B, const): `jr ra; move v0,zero` — false.
+     * The vendor NEVER reports a cell empty. */
+    return false;
+}
+
+bool CTextTableCell::hasHeightForWidth() const
+{
+    /* vendor @0x4effdc (8 B, const): `jr ra; li v0,1` — true. */
+    return true;
+}
+
+int CTextTableCell::heightForWidth(int w) const
+{
+    /* vendor @0x500954 (184 B, const) — IMPLEMENTED. The sequence:
+     *   s1 = [this+60]; if (s1 < w) s1 = w (@0x500978-8c — wMax =
+     *   max(m_w60, w));
+     *   s0 = [this+28] (the rich); flow = rich->flow() (@0x50097c/
+     *   0x500994 — the inherited flow());
+     *   if (flow->m_width0 ([flow+0] @0x50099c) != wMax): painter()
+     *   (@0x5009a8) + rich->doLayout(painter, wMax) (@0x5009c4 — the
+     *   a2 = s1 @0x5009d0);
+     *   return **flow->m_x8** (@0x5009ec `lw v0,8(v0)` — the flow's
+     *   laid-out HEIGHT field after doLayout — the 8ba/8bm +8 member;
+     *   the `beq v1,s1,5009dc` @0x5009ac skips doLayout when the
+     *   width already matches). */
+    int wMax = (m_w60 < w) ? w : m_w60;
+    CRichText* cr = m_rich28;
+    CTextFlow* flow = cr->flow();
+    if (flow->m_width0 != wMax)
+        cr->doLayout(painter(), wMax);
+    return flow->m_x8;
+}
+
+QPainter* CTextTableCell::painter() const
+{
+    /* vendor @0x4effe4 (20 B, const, NON-virtual — not a vtable slot):
+     * `lw v1,24(a0)` (the table back-ptr) + `lw v0,60(v1)` — return
+     * [table+60] = m_table24->m_painter60 (the table's current painter
+     * — set during the draw pass). */
+    return m_table24->m_painter60;
+}
+
+void CTextTableCell::realize()
+{
+    /* vendor @0x500698 (216 B, NON-virtual) — STUB (round 8cy; the
+     * decode pending — it interacts with the rich-text realize path
+     * (the [this+28] CRichText) + the table geometry). */
+}
+
+void CTextTableCell::draw(int, int, int, int, int, int, int, int,
+                          QRegion&, QColorGroup const&,
+                          CTextOptions const&)
+{
+    /* vendor @0x50e518 (1192 B, NON-virtual — NOT a vtable slot) —
+     * STUB (round 8cy; the draw cluster). NOTE the signature: **NO
+     * QPainter* param** (_ZN14CTextTableCell4drawEiiiiiiiiR7QRegion
+     * RK11QColorGroupRK12CTextOptions) — the painter comes from
+     * painter() = [table+60]. Called by CTextTable::draw @0x50e9c0
+     * (2396 B — itself a stub). */
+}
+
+CTextTable::CTextTable(const QMap<QString, QString>& attr)
+    : m_grid24(0), m_painter60(0), m_x64(0), m_x68(0), m_margin72(1),
+      m_cellspacing76(2), m_border80(0), m_x84(0), m_x88(0), m_x92(1),
+      m_placement96(0)
+{
+    /* vendor @0x4fcf38 (4848 B) — STUB (round 8cy; the attribute parse
+     * PENDING — the field-init map PROVEN, the addresses in the
+     * header's 8cy block):
+     *   +4 m_flag4 = 1 (@0x4fcf74-78 — FIRST, before the vptr);
+     *   vptr = _ZTV10CTextTable+8 (@0x4fcf7c-8c);
+     *   quad: +8 = 0 (@0x4fcf90), +12 = 0 (@0x4fcf94), **+16 = -1**
+     *     (@0x4fcf80-88 — the "auto width" sentinel), +20 = 0
+     *     (@0x4fcf98);
+     *   +28 the cells list: QGList::QGList() (@0x4fcfa8-fb) + the
+     *     _ZTV5QListI14CTextTableCellE+8 vptr store (@0x4fcfc0-d0) —
+     *     the skeleton's member ctor;
+     *   +76 = 2 (@0x4fcfbc-d4 — the cellspacing default); +72 = 1
+     *     (@0x4fd1c0-c8); +92 = 1 (@0x4fd3b4-bc); +64 = 0 (@0x4fd880);
+     *     +68 = 0 (@0x4fd510); +80 = 0 (@0x4fd3c0); +88 = 0 (@0x4fd514);
+     *     +96 = 0 (@0x4fd77c);
+     *   +24 the grid: **new(84)** (@0x4fd4cc-d8 — sizeof(QGridLayout)
+     *     == 84) + QGridLayout(1, 1, **[this+76]**, 0) (@0x4fd4ec-4fc
+     *     — the 4-arg (nRows, nCols, space, name) ctor qlayout.h:59) +
+     *     the store (@0x4fd50c) — the STUB constructs it (the faithful
+     *     live shape; the vendor's border-path +76 += 2 increment
+     *     (@0x4fd4b4-c0) is attribute-dependent → PENDING).
+     * The attribute scans: 'cellspacing' (@0x4fcfe4 → toInt → +76
+     * @0x4fd174), 'border' x3 (the 'true' → 1 @0x4fdae4 / toInt → +80
+     * @0x4fdeb0), 'align' x2 (→ +96 = 1 @0x4fd87c / 2 @0x4fdc64),
+     * 'width' x2 (→ +88 toInt @0x4fdda4?), 'cellpadding' x2 — the
+     * control flow REORDERS the parses (the sp+40..88 locals feed the
+     * second-phase writes) → the full mapping PENDING. The EH cleanup
+     * region @0x4fdf80-0x4fe228 (the QString temp releases + the list
+     * teardown + the base vptr reset + operator delete(this)) —
+     * unreachable in the normal flow, NOT reproduced.
+     * The defensive zeroings: +60 (the vendor leaves it UNINITIALIZED —
+     * written during the draw pass), +84 (written only on the border
+     * path) — the 8bv formatter-ctor pattern. */
+    m_flag4 = 1;
+    m_x8 = 0;
+    m_y12 = 0;
+    m_w16 = -1;
+    m_h20 = 0;
+    m_grid24 = new QGridLayout(1, 1, m_cellspacing76, 0);
+    (void)attr;
+}
+
+CTextTable::~CTextTable()
+{
+    /* vendor D1 @0x4f2b10 (340 B) — the sequence:
+     *   1. the vptr = _ZTV10CTextTable+8 (@0x4f2b34-48 — automatic);
+     *   2. a0 = [this+24] (the grid); if (a0): the **virtual D0** call
+     *      (the vtable+4 slot @0x4f2b4c-5c — the deleting dtor) ==
+     *      `delete m_grid24` (the COMPLETE type via qlayout.h — the
+     *      incomplete-type delete would skip the dtor);
+     *   3. the +28 list teardown (@0x4f2b6c-a4: the vptr →
+     *      _ZTV5QListI14CTextTableCellE+8 + the loader-filled slot
+     *      (gp 0x644d9c) + QGList::D2 — == ~QList() { clear(); } +
+     *      ~QGList — the member's automatic destruction; the list
+     *      OWNS the cells via the del_item gate —
+     *      QList<CTextTableCell>::deleteItem @0x518164);
+     *   4. the base vptr reset (@0x4f2bac-b8 — automatic).
+     * D0 @0x4f29bc (340 B) = the deleting variant (the same + the
+     * operator delete tail). */
+    if (m_grid24 != 0)
+        delete m_grid24;
+}
+
+void CTextTable::addCell(CTextTableCell* cell)
+{
+    /* vendor @0x4f0130 (140 B) — IMPLEMENTED (round 8cy). The
+     * sequence: QGList::append(&m_cells28, cell) (@0x4f0150-60 — the
+     * a0 = this+28 list, the untyped stub -25588(gp); the typed
+     * QList<T>::append == the same cast, qlist.h:60); then the grid
+     * registration (@0x4f0164-9c): a0 = [this+24] (the grid); the
+     * args from the CELL: a2 = [c+36] (row), a3 = [c+36]+[c+44]-1
+     * (toRow — the `addu a3,a2,a3` @0x4f0180 + the `addiu a3,a3,-1`
+     * delay @0x4f01a0), 16(sp) = [c+40] (col), 20(sp) = [c+40]+[c+48]
+     * -1 (toCol — @0x4f0164-68/78/84/8c), 24(sp) = **0** (align);
+     * QGridLayout::addMultiCell(QLayoutItem*, fromRow, toRow, fromCol,
+     * toCol, align) (qlayout.h:87-88 — the mangled ...EP11QLayoutItem
+     * iiiii = the 5-int form). The cell ctor SELF-CALLS this
+     * (@0x515df4/0x516ca0). */
+    m_cells28.append(cell);
+    m_grid24->addMultiCell(cell,
+                           cell->m_row36,
+                           cell->m_row36 + cell->m_rowSpan44 - 1,
+                           cell->m_col40,
+                           cell->m_col40 + cell->m_colSpan48 - 1,
+                           0);
+}
+
+void CTextTable::adjustCells(int, int)
+{
+    /* vendor @0x4f084c (428 B) — STUB (round 8cy; the decode pending
+     * — the column/row width redistribution. The return type
+     * UNVERIFIED (the mangled name carries none; the callers unread). */
+}
+
+int CTextTable::verticalBreak(int, CTextFlow*)
+{
+    /* vendor @0x4f09f8 (404 B) — STUB (round 8cy; the decode pending —
+     * the table's line-break handling against a flow). The return type
+     * UNVERIFIED (int assumed). */
+    return 0;
+}
+
+void CTextTable::draw(QPainter*, int, int, int, int, int, int, int, int,
+                      QRegion&, QColorGroup const&, CTextOptions const&)
+{
+    /* vendor @0x50e9c0 (2396 B) — STUB (round 8cy; the draw cluster —
+     * it drives the cells' draw @0x50e518 + sets [this+60] the painter
+     * the cells' painter() reads + the QGridLayout geometry). */
+}
+
+void CTextTable::realize(QPainter*)
+{
+    /* vendor @0x500770 (484 B) — STUB (round 8cy; the layout cluster —
+     * overrides the base's m_w16 = 0 with the table's cell-width
+     * accumulation). */
+}
+
+void CTextTable::resize(QPainter*, int)
+{
+    /* vendor @0x4f15cc (608 B) — STUB (round 8cy; the layout cluster —
+     * overrides the base's m_w16 = arg with the full cell-width pass). */
+}
