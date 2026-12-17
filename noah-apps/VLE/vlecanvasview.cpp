@@ -2812,20 +2812,28 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    index (the net-zero a2++/a2-- quirk — the findObject family
      *    artifact); move_prep_4c4 = 1; return 1.
      * PHASE 2 — THE WIRE GEOMETRY (the [+820] == 1 && [+816] != 0
-     *    records; the 847n/n/105n counter triple at [24/28/32(sp)]):
+     *    records; the 847n/n/105n counter triple at [24/28/32(sp)];
+     *    the 8gS re-decode CORRECTS the 8gG constant — see below):
      *    find_dianxian_xy(this, n, 1) + the THREE sqrt distances:
-     *    ((x,y) ↔ geoA = *[0x6483A8], geoB = *[0x6483AC] — the
-     *    anonymous wire anchors), ((x,y) ↔ record point 1 = (rec+16,
-     *    rec+20)), (geoA ↔ point 1) — **the test: |(int)dist((x,y),
-     *    geoA) − (the sum of the other two)| <= 0.008566864** (the
-     *    SAME dirty double pair as mouseRelease's K — {0x054FD1AC,
-     *    0x3F818B81} @0x5CD2B0/B4 — the collinearity check); then
-     *    find_dianxian_xy(this, n, 2) + the same triple on the
-     *    (106n + count − 1)-indexed point → the two hit results:
-     *    move_prep_4c4 = the [+820] value; move_prep_4c8 = n;
-     *    adjust_key = −1; return 1. PLUS the SEGMENT LOOP (points
-     *    i → i+1 while i < count−1 — the same tolerance test → the
-     *    0x525370 result).
+     *    **dist(geoA, point1), dist((x,y), geoA), dist((x,y),
+     *    point1)** where point1 = (rec+16, rec+20) (the FIRST point)
+     *    and geoA/geoB = *[0x6483A8]/[0x6483AC] (find_dianxian_xy's
+     *    outputs — the [gp-32344]/[gp-24432] slots); **the test
+     *    (@0x524834): |(int)dist(geoA, point1) − (dist((x,y), geoA)
+     *    + dist((x,y), point1))| <= 0.1585732123388423** — the
+     *    **de−11344/−11340 pair = {0x84822CC6, 0x3FC44C20} @0x5CD350
+     *    (f28/f29 → f26 via mov.d) — the 0.15857 constant SHARED with
+     *    write_hls/NK2_HLS_fun/fact_to_obj — NOT mouseRelease's K
+     *    (the 8gG map's {0x054FD1AC, 0x3F818B81} claim was WRONG —
+     *    CORRECTED 8gS)** — the collinearity / point-on-segment check
+     *    ((x,y) lies on the geoA—point1 segment within tolerance);
+     *    then find_dianxian_xy(this, n, 2) + the same triple on the
+     *    LAST point (the (106n + count − 1)<<3 + dianxian index —
+     *    [sp+32] = 105n, [sp+24] = n, +847n/848n the counter triple)
+     *    → the two hit results: move_prep_4c4 = the [+820] value;
+     *    move_prep_4c8 = n; adjust_key = −1; return 1 (the 0x5252A4
+     *    target). PLUS the SEGMENT LOOP (points i → i+1 while
+     *    i < count−1 — the same tolerance test → the 0x525370 result).
      * PHASE 3 — THE NOTE-ARRAY BOX SCAN (0x7661E8, 100 × 56): the
      *    flag@0 != 0 gate; **the box: rec+4 (x1), rec+8 (y1), rec+12
      *    (w), rec+16 (h)**: x1 < x < x1+w && y1 < y < y1+h → hit
@@ -2846,11 +2854,17 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    d_y = a2 (the declared drag deltas @0x648370/74), moving = 1,
      *    old_x = x, old_y = y → return; 0x525380: adjust_key = 81 +
      *    just_obj_no = a3 + a1 = x−?, a2 = y−? → falls into 0x525204.
-     * THE DEPS: find_dianxian_xy (the 3216-B stub — declared + stubbed
-     *    with this round), sqrt ✓, the declared globals (move_prep_
-     *    4c4/4c8, moving, d_x/d_y, old_x/old_y, ddszkg_station,
-     *    adjust_key, just_obj_no). The net-zero ++/-- hit artifacts
-     *    (the findObject family pattern). */
+     * THE DEPS: find_dianxian_xy (**the 8gK REAL** — geoA/geoB its
+     *    outputs), sqrt ✓, the declared globals (move_prep_4c4/4c8,
+     *    moving, d_x/d_y, old_x/old_y, ddszkg_station, adjust_key,
+     *    just_obj_no). **THE 8gS SLOT RESOLUTIONS (phase 1 — all
+     *    confirmed)**: [gp-21924]→&move_prep_4c8 (0x6484C8);
+     *    [gp-25124]→&moving (0x64837C); [gp-27628]→&move_prep_4c4
+     *    (0x6484C4); [gp-29680]→&adjust_key; [gp-26912]→&just_obj_no;
+     *    [gp-20668]→&ddszkg_station (0x64835C); [gp-32344]→&geoA;
+     *    [gp-24432]→&geoB. The net-zero ++/-- hit artifacts (the
+     *    findObject family pattern — the 0x524618/0x52461C a2++/a2--
+     *    before the just_obj_no store). */
     (void)x; (void)y;
     return 0;
 }
