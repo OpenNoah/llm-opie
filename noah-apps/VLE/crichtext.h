@@ -92,7 +92,48 @@ extern QStringData* nk2_qte_shared_null __asm__("_ZN7QString11shared_nullE");
  * createKey 892 B, makeTextFormat 4968 B). Only the ctor/dtor are
  * needed by the decoded callers; the complete type serves the
  * QDict<CTextCharFormat> instantiation (deleteItem deletes items —
- * the vendor instantiates it @0x4edc1c, 56 B). */
+ * the vendor instantiates it @0x4edc1c, 56 B).
+ *
+ * **THE DEFINITIVE 52-B LAYOUT MAP** (round 8cr — the offsets from the
+ * ctor @0x4f9f38 / copy ctor @0x4fa4f0 / createKey @0x4f938c decodes
+ * 8cf/8cg; sizeof(QFont) = 4 CONFIRMED — `QFontData *d` is QFont's only
+ * member, qfont.h:234 — so the fields sum EXACTLY to 52 = the
+ * CTextParagraph m_opaque8[52] span):
+ *   +0  vptr          (4 — _ZTV15CTextCharFormat+8 = 0x63cc00; the
+ *                      vtable = {D1 @0x4f99d0, D0 @0x4f9708} — a
+ *                      VIRTUAL dtor, NOT abstract (the pure virtual is
+ *                      CTextCustomItem's slot 2, a different class);
+ *                      the ctor stores it @0x4f9f84 `sw v0,0(a0)`)
+ *   +4  refcount      (4 — int; init 1, `sw v1,4(a0)` @0x4f9f80; the
+ *                      registerFormat/unregisterFormat deref target)
+ *   +8  font          (4 — QFont = {QFontData* d}; the ctor @obj+8
+ *                      `addiu s4,a0,8`)
+ *   +12 color         (8 — QColor = {uint pix@0, QRgb rgbVal@4},
+ *                      qcolor.h:146-147; the ctor @obj+12 `addiu
+ *                      a0,s1,12`)
+ *   +20 key           (4 — QString = {QStringData* d}; createKey's
+ *                      QTextStream output target, `addiu a1,s3,20`)
+ *   +24 field24       (4 — int; init 3, `li v1,3` + `sw v1,24(s1)`
+ *                      @0x4f9fe4)
+ *   +28 pointSize     (4 — int; QFont::pointSize() @0x4f9fe8-ff4 →
+ *                      `sw v0,28(s1)` @0x4fa008)
+ *   +32 str32         (4 — QString; shared_null ref++ @0x4fa00c-01c;
+ *                      a createKey key component)
+ *   +36 str36         (4 — QString; shared_null ref++ @0x4fa028-034;
+ *                      a createKey key component + the createKey a1)
+ *   +40 backptr       (4 — CTextFormatCollection*; init 0, `sw zero,
+ *                      40(s1)` @0x4fa03c; the registerFormat/unreg-
+ *                      isterFormat [format+40]==this check; the copy
+ *                      ctor ZEROES it)
+ *   +44 field44       (4 — int/unsigned; createKey prints it as
+ *                      unsigned long @0x4f95c0; a key component)
+ *   +48 flags         (4 — int; init |= 1, `ori v1,v1,0x1` + `sw
+ *                      v1,48(s1)` @0x4fa040-044)
+ *   TOTAL = 52 B — EXACTLY the CTextParagraph m_opaque8[52] fmt span
+ *   (+8..+59). The implementation path (make CTextCharFormat a real
+ *   class + model QGDict in CTextFormatCollection → the real
+ *   registerFormat/unregisterFormat/insert bodies) is UNBLOCKED by
+ *   this map — PENDING (a large structural round). */
 class CTextCharFormat
 {
 public:
