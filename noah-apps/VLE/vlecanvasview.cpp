@@ -534,7 +534,75 @@ int VLECanvasView::createDianZhuShi() { return 0; /* @0x5479f4 (2164 B) — STUB
 int VLECanvasView::createShuZiFuTeBiao() { return 0; /* @0x54cecc — STUB */ }
 int VLECanvasView::createDengPao() { return 0; /* @0x5534e4 (2632 B) — STUB */ }
 int VLECanvasView::createDanDanKaiGuan() { return 0; /* @0x52eaa4 — STUB */ }
-int VLECanvasView::createBaoXianShi() { return 0; /* @0x533770 (1216 B) — STUB */ }
+#define GBK_BAOXIANSHI \
+    "\xb1\xa3\xcf\xd5\xcb\xbf" /* 保险丝 @0x5CE9B8 — the fuse name */
+
+#define GBK_BAOXIANSHI_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb1\xa3\xcf\xd5\xcb\xbf" \
+    "\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的保险丝已经用完了。 @0x5D1270 */
+
+int VLECanvasView::createBaoXianShi()
+{
+    /* @0x533770 (1216 B — DECODED, 8fO REAL): the fuse (保险丝 — fuse!)
+     * creation — the createJiuLiuFaDianJi template (the fact_two_obj claim,
+     * flag @+8, i < 198 — the slti @0x5337d4). THE CLAIM: [4] = 8 (the
+     * type); [20]/[24] = raw584/588; name = tr("保险丝" @0x5CE9B8) @+0;
+     * [228/188/196/212/220] = 18; [208/168/176/200] = 17; [224/172/180/
+     * 184/192/204/216] = 3; [48]/[40] = -14; [112]/[104] = 14; [44/108/
+     * 52/116] = 0; THE TAIL (byte-identical to the JiuLiu tail): jd =
+     * jie_dot_no; [28] = jd+1; [32] = jd+2; [36] = jd+3; jie_dot_no = jd+3;
+     * [8] = 1; [248] = 0.0f, [252] = 1.875f (the 'de'-11344 pair); [232]/
+     * [236] = the RAW WORDS 0x174d6123/0x2f52f8ac (the 'de'+3944 pair —
+     * the machine's lwc1/swc1 pair, NOT floats: the float views are 6.6e-25
+     * /1.9e-10 — stored literally as words); [16] = 0; creat_key = 0;
+     * just_obj_no = i; bmp_fact_two_obj[i] = new QImage; +580 WORD += 1;
+     * return 1. THE FAIL PATH (@0x5339a8): caption = QString("") (literal
+     * @0x5CF380), text = tr("实验室中的保险丝已经用完了。" @0x5D1270),
+     * NK2MessageBox::warning(..., 0, -1); return 0 (TRACED — the
+     * move v0,zero @0x533aa4 before the epilogue). */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 198) {
+                e[1] = 8;                   /* +4 — the type */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                e[57] = 18; e[47] = 18; e[49] = 18; e[53] = 18; e[55] = 18;
+                e[52] = 17; e[42] = 17; e[44] = 17; e[50] = 17;
+                e[56] = 3; e[43] = 3; e[45] = 3; e[46] = 3; e[48] = 3;
+                e[51] = 3; e[54] = 3;
+                e[12] = -14; e[10] = -14;
+                e[28] = 14; e[26] = 14;
+                e[11] = 0; e[27] = 0; e[13] = 0; e[29] = 0;
+                QString name = tr(GBK_BAOXIANSHI);
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                   /* +8 — the scan flag */
+                e[9] = jd + 3;              /* +36 */
+                *(float*)&e[62] = 0.0f;     /* +248 */
+                *(float*)&e[63] = 1.875f;   /* +252 */
+                *(unsigned int*)&e[58] = 0x174d6123u;  /* +232 (lo of the 'de'+3944 pair) */
+                *(unsigned int*)&e[59] = 0x2f52f8acu;  /* +236 (hi) */
+                e[4] = 0;                   /* +16 */
+                just_obj_no = i;
+                creat_key = 0;
+                bmp_fact_two_obj[i] = (int)new QImage;
+                *(int*)&m_coords576[1] += 1;  /* +580 */
+                return 1;
+            }
+            break;   /* the free slot at i >= 198 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_BAOXIANSHI_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — TRACED 8fO (move v0,zero @0x533aa4) */
+}
 int VLECanvasView::createBianZhuQi() { return 0; /* @0x548268 (2300 B) — STUB */ }
 int VLECanvasView::createBianZhuXiang() { return 0; /* @0x55097c (2140 B) — STUB */ }
 int VLECanvasView::createGanDianChiZhu() { return 0; /* @0x54b52c (2160 B) — STUB */ }
