@@ -681,6 +681,22 @@ int hls_I;              /* @0x7FDA50 (4 B) — the HLS input global (the
                            move* family copies it to hls_J — the
                            delay-slot store BEFORE the call) */
 int hls_J;              /* @0x7FDA54 (4 B) — the HLS output global */
+int T4[4002];           /* @0x7FCAA8 (16008 B = 4002 ints — the write_hls
+                           24-B-entry builder: +0..7 = the header (never
+                           written by write_hls), then n_anon 24-B anon
+                           entries {id, anon+24, id+1, anon+28, id+2,
+                           anon+32} (phase 3), then n_wire 8-B wire
+                           entries {counter, wire+824} (phase 4). Max
+                           usage = 8+24×500+8×500 = 16008 B; the vendor's
+                           real allocation is UNKNOWN (stripped) — sized
+                           to the max usage. */
+extern int a[];         /* the 8gAC fwds — the definitions sit in the
+                           initGlobalVar-target block BELOW (the
+                           fact_dcjdq pattern); write_hls paints the
+                           model matrix (a — the 501-double rows) +
+                           resets b/answer */
+extern int b[];
+extern int answer[];
 
 /* The HLS cluster stubs (the 8gH — name-matched; the HLS round fills): */
 void deal_dianxian_data();   /* the fwd (the definition + the 8gL stub @
@@ -738,7 +754,7 @@ void fact_to_obj()
      * flag); ≤200 recs; ONE entry/rec, s3 += 1; THE TYPE DISPATCH
      * ([rec+4]) recomputes dbl@240 (92/93/95) or the range constants
      * (54 — the jump table @0x5D4040, the 8gZ decode: the multimeter's
-     * decades 148.0/14.8/1e-12/1e8/1480.0 + 0.15857/0); THE DEFAULT
+     * decades 148.0/14.8/1e-12/1e8/1480.0 + 1.0/0); THE DEFAULT
      * CONTINUATION (0x5C5FB4 — every path merges) copies to the anon
      * + THE QUIRK ([rec+16] == 1 → the anon's +8/+12 = 1e+30, the
      * 0x5C61D0 overwrite).
@@ -839,13 +855,17 @@ void fact_to_obj()
             if ((unsigned)idx < 8)          /* the 0x5C619C sltiu — the jump
                                              * table @0x5D4040 (8gZ decode) */
                 switch (idx) {
-                case 0:  /* 0x5C662C → 0x5C6604: 148.0 (de+9304) + 0.15857 (de−11344) */
+                case 0:  /* 0x5C662C → 0x5C6604: 148.0 (de+9304) + **1.0**
+                          * (de−11344 = 0x5CD3B0 — the 8gAC-fix CORRECTION:
+                          * the 8gZ/8gAA "0.15857" was the checkpoint's
+                          * MISLABELED address — 0.15857 lives at de−11440
+                          * (0x5CD350) and is used ONLY by vlsind!) */
                     *(double*)((char*)r + 232) = 148.0;
-                    *(double*)((char*)r + 240) = 0.1585732123388423;
+                    *(double*)((char*)r + 240) = 1.0;
                     break;
-                case 1:  /* 0x5C65F0 → 0x5C6604: 14.8 (de+9312) + 0.15857 */
+                case 1:  /* 0x5C65F0 → 0x5C6604: 14.8 (de+9312) + 1.0 (de−11344 — 8gAC-fix) */
                     *(double*)((char*)r + 232) = 14.8;
-                    *(double*)((char*)r + 240) = 0.1585732123388423;
+                    *(double*)((char*)r + 240) = 1.0;
                     break;
                 case 2:  /* 0x5C65CC: 1e-12 (de+16432) + 0 */
                     *(double*)((char*)r + 240) = 0.0;
@@ -864,9 +884,9 @@ void fact_to_obj()
                     r[4] = 1;
                     *(double*)((char*)r + 240) = 0.0;
                     break;
-                case 7:  /* 0x5C665C → 0x5C6604: 1480.0 (de+9328) + 0.15857 */
+                case 7:  /* 0x5C665C → 0x5C6604: 1480.0 (de+9328) + 1.0 (de−11344 — 8gAC-fix) */
                     *(double*)((char*)r + 232) = 1480.0;
-                    *(double*)((char*)r + 240) = 0.1585732123388423;
+                    *(double*)((char*)r + 240) = 1.0;
                     break;
                 }
         }
@@ -1190,8 +1210,11 @@ void NK2_HLS_fun()
      * 0. THE PREAMBLE: memset(over, 0, **hls_I×4 + 4**); memset(local,
      *    0, 2004); **hls_I <= 0 → RETURN** (the gate).
      * 1. THE CONSTANTS: f18 = lwc1 de−11344, f19 = lwc1 de−11340 —
-     *    **the 0.1585732123388423 double-word pair** (write_hls's
-     *    constant!); f18 → f10/f20/f4 (mov.d). **THE 8gX RESOLUTION:
+     *    **the 1.0 double-word pair** {0x00000000, 0x3FF00000}
+     *    (@0x5CD3B0 — write_hls's constant! **THE 8gAC-fix: NOT
+     *    0.15857 — that lives at de−11440 (@0x5CD350) and the
+     *    whole-binary scan shows ONLY vlsind (@0x4608b0) uses it!**);
+     *    f18 → f10/f20/f4 (mov.d). **THE 8gX RESOLUTION:
      *    the "f19 dead load" + the "upper-bits question" are NOT a
      *    problem — the lwc1-pair + .d convention is gcc's STANDARD
      *    double codegen (the 8gX empirical test: sin/sub/mul/div
@@ -1221,8 +1244,8 @@ void NK2_HLS_fun()
      *    b[i] = f2 × b[i]**; then THE ROW LOOP (the t5 = 4016+a /
      *    v1 += 4008 / a0 = b+8 strides — **the 4008/4016 = the
      *    answer-size row structure**): per row (a1 = hls_J bound):
-     *    f0 = [a3]; **f0 == 0 → skip; f0 == f6 (= f20 = the 0.15857
-     *    const?) → 0x5C4B0; else a2-row: [a2] = [a2] − f4 × f0**
+     *    f0 = [a3]; **f0 == 0 → skip; f0 == f6 (= f20 = the 1.0
+     *    const — 8gAC-fix?) → 0x5C4B0; else a2-row: [a2] = [a2] − f4 × f0**
      *    (sub.d + mul.d — **THE ELIMINATION STEP**); then 0x5C454:
      *    f2/f3 = [t2]; [a0] = [a0] − f4 × f2 (the b+8 elimination);
      *    the t1 counter → 0x5C4A0: beq t1,t6 → 0x5C118 (THE OUTER
@@ -1230,7 +1253,7 @@ void NK2_HLS_fun()
      *
      * THE SEMANTICS (shape): **an hls_I-iteration Gaussian-style
      * solver over the b/answer/a arrays (the 4008-B rows) with the
-     * 0.15857 constant as the pivot/comparison value, the over array
+     * 1.0 constant as the pivot/comparison value, the over array
      * as the free-slot/index tracker, and the 2004-B local as the
      * pair buffer.** (The exact FP semantics — the f18 question, the
      * f2 divisor's origin, the 0x5C4B0 path — the REAL round's trace.) */
@@ -3229,10 +3252,16 @@ int VLECanvasView::findObject(int x, int y)
 
 /* fotm_collinear — THE 8gW phase-2 collinearity / point-on-segment test
  * (the 0x524834/0x524984/0x524C4C three-sqrt chain): |(int)dist(a,b) −
- * (dist(p,a) + dist(p,b))| <= 0.1585732123388423 — p lies on the a—b
- * segment within tolerance. (The 0.15857 = the de−11344 pair — the
- * simulation's universal tolerance — the 8gS correction. The (int)
- * = the cvt.w.d truncation.) */
+ * (dist(p,a) + dist(p,b))| <= **1.0** — p lies on the a—b segment within
+ * tolerance. **THE 8gAC-fix CORRECTION**: the 8gS/8gW "0.1585732123388423"
+ * was the checkpoint's MISLABELED address — the constant pair is de−11344
+ * (0x5CD3B0 = **1.0** {0x00000000,0x3FF00000}), NOT de−11440 (0x5CD350 =
+ * 0.15857 — which the WHOLE-BINARY scan shows is used ONLY by vlsind
+ * (@0x4608b0, the vendor's own double sine)!). The vendor's machine
+ * (0x524834-0x524858): FCR dance + cvt.w.d ($f22→int) + cvt.d.w + sub.d
+ * ($f20 = dpa+dpb) + **abs.d** + c.le.d ($f26 = the 1.0 via the 0x5246b8
+ * load + 0x5246c8 mov.d) — the abs.d = the manual fabs below. The (int)
+ * = the cvt.w.d truncation (the 8gAA cvtconv probe). */
 static int fotm_collinear(int ax, int ay, int bx, int by, int px, int py)
 {
     double dx1 = (double)(ax - bx), dy1 = (double)(ay - by);
@@ -3242,9 +3271,7 @@ static int fotm_collinear(int ax, int ay, int bx, int by, int px, int py)
     double dpa = sqrt(dx2*dx2 + dy2*dy2);
     double dpb = sqrt(dx3*dx3 + dy3*dy3);
     double diff = (double)(int)dab - (dpa + dpb);
-    if (diff < 0.0)
-        diff = -diff;
-    return diff <= 0.1585732123388423;
+    return fabs(diff) <= 1.0;   /* the abs.d + c.le.d ($f26 = de−11344 = 1.0) */
 }
 
 /* fotm_hit — THE 8gW common drag-start handler (the 0x525204 block —
@@ -3287,19 +3314,21 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    and geoA/geoB = *[0x6483A8]/[0x6483AC] (find_dianxian_xy's
      *    outputs — the [gp-32344]/[gp-24432] slots); **the test
      *    (@0x524834): |(int)dist(geoA, point1) − (dist((x,y), geoA)
-     *    + dist((x,y), point1))| <= 0.1585732123388423** — the
-     *    **de−11344/−11340 pair = {0x84822CC6, 0x3FC44C20} @0x5CD350
-     *    (f28/f29 → f26 via mov.d) — the 0.15857 constant SHARED with
-     *    write_hls/NK2_HLS_fun/fact_to_obj — NOT mouseRelease's K
-     *    (the 8gG map's {0x054FD1AC, 0x3F818B81} claim was WRONG —
-     *    CORRECTED 8gS)** — the collinearity / point-on-segment check
+     *    + dist((x,y), point1))| <= 1.0** — the
+     *    **de−11344/−11340 pair = {0x00000000, 0x3FF00000} = 1.0
+     *    @0x5CD3B0 (f28/f29 → f26 via mov.d) — the 1.0 constant
+     *    SHARED with write_hls/NK2_HLS_fun/fact_to_obj/mouseRelease
+     *    (**THE 8gAC-fix**: the 8gS "0.15857 @0x5CD350 / NOT
+     *    mouseRelease's K" claim was WRONG — 0x5CD350 = de−11440 =
+     *    0.15857 belongs to vlsind ONLY; mouseRelease's K IS the same
+     *    de−11344 = 1.0)** — the collinearity / point-on-segment check
      *    ((x,y) lies on the geoA—point1 segment within tolerance);
      *    then find_dianxian_xy(this, n, 2) + the same triple on the
      *    LAST point (the (106n + count − 1)<<3 + dianxian index —
      *    [sp+32] = 105n, [sp+24] = n, +847n/848n the counter triple)
      *    → the hit (the 0x5252A4 target). PLUS the SEGMENT LOOP
      *    (points i → i+1 while i < count−1 — the same |(int)dist −
-     *    sum| <= 0.15857 test on each consecutive pair → the 0x525370
+     *    sum| <= 1.0 test on each consecutive pair → the 0x525370
      *    result). **THE 8gV STRUCTURE (the two-pass + the sub-paths)**:
      *    PHASE 1 (0x524548) and PHASE 2 are TWO PASSES over the SAME
      *    terminated wire list (the mode == 0 → next phase): PHASE 1 =
@@ -3396,7 +3425,7 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    12 = hdbzq; two_obj = the computed [rec+8·elem+4]; −1 = the
      *    wire (phases 1/2)**.)
      * (THE 8gU SCAN TABLE — ~12 scans: (1) ±9 dianxian points; (2)
-     *    0.15857 collinearity wire; (3) note x1/w/y1/h; (4) two_obj
+     *    1.0 collinearity wire; (3) note x1/w/y1/h; (4) two_obj
      *    motors 93-95; (5) 06_3abiao −30/+27; (6) 3_15vbiao −30/+27;
      *    (7) hdbzq −48/+48 & −19/+19; (8) dcjdq −21/+21 & −14/+14;
      *    (9) ddszkg −26/+26 & −17/+17 (+ the station); (10) two_obj
@@ -3457,7 +3486,7 @@ int VLECanvasView::find_obj_to_move(int x, int y)
     }
 
     /* PHASE 2 — the collinearity wire GEOMETRY (the mode 1/4 wires;
-     * the 0.15857 three-sqrt test). THE SUB-PATHS: mode1&&cnt!=0 →
+     * the 1.0 three-sqrt test). THE SUB-PATHS: mode1&&cnt!=0 →
      * endpoint1 + endpoint2 + segment loop; cnt==0 (mode 1 or 4) →
      * anchor1—anchor2 (0x524B10); mode4&&cnt!=0 → skip. THE UNIFIED
      * HIT: move_prep_4c4 = 1; move_prep_4c8 = i; adjust_key = −1;
