@@ -966,6 +966,30 @@ int CTextParagraph::totalLabelMargin() const
     return total;
 }
 
+int CTextParagraph::bottomMargin() const
+{
+    /* vendor @0x4edfbc (1100 B, const) — STUB (round 8cn; the
+     * margin-COLLAPSING semantics PENDING the full 18-block trace —
+     * the structure decode is in the header). The decoded shape:
+     * 18 QStyleSheetItem::margin(MarginBottom=3) call sites; the -1
+     * = UNSET sentinel; the [this+92] nextSibling branching (return
+     * own margin vs walk the parent); the ACCUMULATING parent walk
+     * (s1 += s2 per level — the last-child margin escape); the
+     * 18-level unrolling + the TAIL-self-recursion bottomMargin([s0+0])
+     * @0x4ee3ec. The CSS-style margin-collapsing HYPOTHESIS: a last
+     * child's bottom margin escapes to the parent; a non-last child's
+     * stays. STUB returns 0 (APPROXIMATE — unused in the gate). */
+    return 0;
+}
+
+int CTextParagraph::topMargin() const
+{
+    /* vendor @0x518778 (1100 B, const) — STUB (the bottomMargin MIRROR
+     * — MarginTop=2; the same 1100 B size; round 8cn). The decode
+     * pending WITH bottomMargin. STUB returns 0 (APPROXIMATE). */
+    return 0;
+}
+
 void CTextFlow::initialize(int width)
 {
     /* vendor @0x4efff8 (84 B): [this+0] = width, [this+4] = 0,

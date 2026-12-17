@@ -628,6 +628,28 @@ public:
          * jump into the accumulation with s0 = 0). The skeleton: the
          * equivalent while-loop. */
 
+    int bottomMargin() const;
+        /* vendor @0x4edfbc (1100 B, const) — INVESTIGATED (round 8cn;
+         * STUB — the margin-COLLAPSING semantics PENDING the full
+         * 18-block trace; the structure DECODED in crichtext.cpp):
+         * 18 QStyleSheetItem::margin() call sites (the Margin enum
+         * qstylesheet.h:117-125 — MarginLeft=0, MarginRight=1,
+         * MarginTop=2, **MarginBottom=3**, MarginAll=4, MarginVertical=
+         * 5, MarginHorizontal=6); the **-1 return = the UNSET
+         * sentinel**; the **SIBLING-DEPENDENT branching** ([this+92]
+         * nextSibling controls "return own margin" vs "walk the
+         * parent"); the **ACCUMULATING parent walk** (s1 += s2 per
+         * level, @0x4ee084+ — the last-child margin escape); the
+         * 18-level unrolling + the TAIL-self-recursion
+         * bottomMargin([s0+0]) @0x4ee3ec for deeper chains. The
+         * semantics = the CSS-style margin collapsing (a last child's
+         * bottom margin escapes to the parent; a non-last child's
+         * stays) — HYPOTHESIS, pending the full trace. */
+    int topMargin() const;
+        /* vendor @0x518778 (1100 B, const) — the MIRROR of bottomMargin
+         * (MarginTop=2; the same 1100 B size). Investigated-pending
+         * WITH bottomMargin (round 8cn). */
+
     /* ---- the document-order navigation (round 8ca — control flow
      * DECODED; the +84/+88/+92 tree-link semantics RESOLVED round 8ci:
      * +0 = parent, +84 = firstChild, +88 = prevSibling, +92 =
