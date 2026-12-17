@@ -229,6 +229,11 @@ public:
         /* @0x535528 (1572 B) — the 8fF REAL: free_all_data + new_all_data +
          * the dianxian cleanup + readDataFromFile/readDataList + the blob's
          * QImage::loadFromData + doing/first_do = 1/redraw */
+    int createQuXian();          /* @0x532004 (804 B) — the 8fH REAL: the
+                                    fun_graph slot claim (10×384, flag@+68,
+                                    i<8 → claim + return 1; else the
+                                    NK2MessageBox::warning "你已经用完了实验
+                                    中的函数对象。") */
     void do_found_lian1(int x, int y);
         /* @0x526b98 (780 B) — the 8fG REAL: the wire-connection dot placer
          * (first call: the point + the screen adoption; second call

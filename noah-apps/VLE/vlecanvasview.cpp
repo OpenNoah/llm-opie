@@ -17,6 +17,7 @@
 #include <qimage.h>       /* QImage (the blob load/save) */
 #include "vlpainter.h"    /* VLPainter : QPainter (do_found_lian1's wire) */
 #include <qpen.h>         /* QPen (the wire pen) */
+#include "nk2messagebox.h" /* NK2MessageBox::warning (createQuXian's full path) */
 #include <string.h>   /* memset (initGlobalVar) */
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
 #include <stdlib.h>   /* malloc/free */
@@ -94,6 +95,17 @@ int dot_x;                /* @0x648360 (4 B) — the wire's first point */
 int dot_y;                /* @0x648364 (4 B) */
 int old_x;                /* @0x648368 (4 B) — the previous point */
 int old_y;                /* @0x64836C (4 B) */
+int fun_graph[960];       /* @0x7FBBA8 (3840 B = 10 × 384) — the function-
+                             graph entries: {+24 float(-60.0 init), +28
+                             float(60.0), +68 flag, +72 int, +76 int — the
+                             createQuXian claim writes them} */
+int fun_graph_map[10];    /* @0x6488E0 (40 B = 10 ptrs) — the QImage* map
+                             (createQuXian: fun_graph_map[i] = new QImage) */
+
+/* make_fun_graph_bitmap — @0x58C01C (8 B) — the vendor's free function
+ * (createQuXian's claim tail — the bitmap for the i-th graph). The
+ * free-functions round will fill it; the stub name-matches. */
+void make_fun_graph_bitmap(int i);
 
 /* The initGlobalVar memset targets (the §38el blueprint — now NAMED): */
 int answer[1002];    /* @0x9E95A0 (4008 B) */
@@ -763,6 +775,61 @@ void VLECanvasView::do_found_lian1(int x, int y)
     old_y = y;
     dot_x = x;
     dot_y = y;
+}
+
+void make_fun_graph_bitmap(int i)
+{
+    /* STUB — @0x58C01C (8 B) — the free-functions round. */
+    (void)i;
+}
+
+#define GBK_QUXIAN_FULL \
+    "\xc4\xfa\xd2\xbe\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xca\xb5" \
+    "\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xba\xaf\xca\xfd\xb6\xd4" \
+    "\xcf\xf3\xa1\xa3" /* 你已经用完了实验中的函数对象。 @0x5D11BC */
+
+int VLECanvasView::createQuXian()
+{
+    /* @0x532004 (804 B — DECODED, 8fH REAL): the fun_graph slot claim.
+     * THE MACHINE: for (i = 0; i < 10; i++) if (fun_graph[i*384+68] == 0)
+     * → @0x532170 { if (i < 8) → the claim; else → the warning }; the
+     * loop exhausted → the warning. THE CLAIM (@0x532174): [entry+68] =
+     * 1; [entry+72] = word584 (the raw m_coords576[2] — the type
+     * confusion pattern); [entry+76] = word588; [entry+28] = 60.0f
+     * (@0x5D1BE4); [entry+24] = -60.0f (@0x5D1BE0); fun_graph_map[i] =
+     * new QImage (the new(4) + the placement QImage() — QImage = 4 B in
+     * this tree); just_obj_no = i; make_fun_graph_bitmap(i) (@0x58C01C);
+     * creat_key = 0 (@0x532210 — the li v1,1 @0x532204 feeds the RETURN,
+     * not the store — the store is zero); return 1. THE WARNING
+     * (@0x532058): temp = QString("") (@0x5CF380 — overwritten by the
+     * tr sret into the SAME slot sp+44 — the vendor's slot reuse);
+     * NK2MessageBox::warning(this, tr(GBK_QUXIAN_FULL), <uninit sp+40 —
+     * the vendor bug, approximated with QString()>, null-ref×3 (the
+     * machine's 0s — approximated with empty QStrings), 0, -1). The
+     * warning path's RETURN untraced (the skeleton returns 0 —
+     * documented approximation). */
+    for (int i = 0; i < 10; i++) {
+        if (((int*)((char*)fun_graph + i * 384))[17] == 0) {   /* +68 */
+            if (i < 8) {
+                int* e = (int*)((char*)fun_graph + i * 384);
+                e[17] = 1;                          /* the flag */
+                e[18] = *(int*)&m_coords576[2];     /* +72 = raw584 */
+                e[19] = *(int*)&m_coords576[3];     /* +76 = raw588 */
+                *(float*)&e[7] = 60.0f;             /* +28 */
+                *(float*)&e[6] = -60.0f;            /* +24 */
+                fun_graph_map[i] = (int)new QImage;
+                just_obj_no = i;
+                make_fun_graph_bitmap(i);
+                creat_key = 0;
+                return 1;
+            }
+            break;   /* the empty slot at i >= 8 → the warning */
+        }
+    }
+    QString msg = tr(GBK_QUXIAN_FULL);
+    NK2MessageBox::warning(this, msg, QString(), QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — untraced (approximation) */
 }
 
 /* round 8fB — the .moc include (MOCGROUPS): Q_OBJECT; the 2 signals
