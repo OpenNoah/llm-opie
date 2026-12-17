@@ -808,7 +808,91 @@ int VLECanvasView::createXuDianChiZhu()
                            QString(), 0, -1);
     return 0;   /* the warning path's return — the standard 0 */
 }
-int VLECanvasView::createDianChi9V() { return 0; /* @0x549c20 (2132 B) — STUB */ }
+#define GBK_DIANCHI9V \
+    "\xbe\xc5\xb7\xfc\xb5\xe7\xb3\xd8" /* 九伏电池 @0x5D1440 — the 9-volt battery name */
+
+#define GBK_DIANCHI9V_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xbe\xc5\xb7\xfc\xb5\xe7\xb3\xd8" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的九伏电池已经用完了。 @0x5D1420 (已经用完了) */
+
+int VLECanvasView::createDianChi9V()
+{
+    /* @0x549c20 (2132 B — DECODED 8fV). THE MACHINE: the same
+     * fact_two_obj claim + name-uniqueness loop as the battery family
+     * (8fS/8fT/8fU), with the {10,20} mid-block-swap palette (the
+     * DianLing block SHAPE) and THE SHORTEST TAIL of the family. THE
+     * CLAIM: [4]=25 (the type — E_KEY_25); [20]/[24] = raw584/588; the
+     * attribute block ([40]=-4, [44]=-17, [48]=-4, [52]=0, [104]=4,
+     * [108]=-17, [112]=4, [116]=0, [224]=20, [228]=10, the 10/20 block
+     * [168..220] with the DianLing-style mid-block swap:
+     * 10,20,10,20,20,10,20,10,10,20,10,20,20,10); name = the
+     * name-uniqueness loop (九伏电池 + number(s1); the vendor REBUILDS in
+     * the store phase — the skeleton's reuse is equivalent, §38fh).
+     * THE TAIL — THE SHORTEST: jd tail [28]/[32]/[36] + jie_dot_no=jd+3;
+     * [8]=1; [240]/[244] = 0.0f/2.53125f (the vendor loads from
+     * [de+4000]/[de+4004] @0x5D0FA0/A4 — a DIFFERENT region from the
+     * battery packs' 0x5CF230/234); [16]=0; just_obj_no=i;
+     * make_fact_two_obj_pici(); dingyibl(i, creat_key) [STUBBED];
+     * creat_key=0; return 1. NO [232]/[236], NO [256]/[260], NO
+     * [264]/[268] (the GDCZ/XDCZ extras), NO QImage, NO +580. THE FAIL
+     * PATH: caption "", text 九伏电池 message @0x5D1420, warning(...) —
+     * the same NULL-global [gp-29988] quirk (params 4-6; unreachable,
+     * gate-inert), return 0. */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 198) {
+                e[1] = 25;                  /* +4 — the type (E_KEY_25) */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                e[10] = -4;  e[12] = -4;    /* +40/48 — BOTH -4 */
+                e[11] = -17; e[13] = 0;     /* +44/52 */
+                e[26] = 4;   e[27] = -17;   /* +104/108 */
+                e[28] = 4;   e[29] = 0;     /* +112/116 */
+                e[56] = 20;  e[57] = 10;    /* +224/228 */
+                e[42] = 10; e[43] = 20; e[44] = 10; e[45] = 20;
+                e[46] = 20; e[47] = 10; e[48] = 20; e[49] = 10;
+                e[50] = 10; e[51] = 20; e[52] = 10; e[53] = 20;
+                e[54] = 20; e[55] = 10;     /* +168..220 — the {10,20} swap block */
+                /* THE NAME-UNIQUENESS LOOP (§38fd..§38fh): name = 九伏电池 +
+                 * number(s1), judge_name polls; s1++ until judge_name
+                 * returns 0 (available). The skeleton's arrays are empty
+                 * so judge_name returns 0 on the first try (s1 stays 1). */
+                int s1 = 1;
+                QString name;
+                for (;;) {
+                    name = tr(GBK_DIANCHI9V);
+                    name += QString::number(s1, 10);
+                    if (judge_name(name) == 0)
+                        break;
+                    s1++;
+                }
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                   /* +8 — the scan flag */
+                e[9] = jd + 3;              /* +36 */
+                *(float*)&e[60] = 0.0f;     /* +240 */
+                *(float*)&e[61] = 2.53125f; /* +244 */
+                e[4] = 0;                   /* +16 */
+                just_obj_no = i;
+                make_fact_two_obj_pici();   /* the machine's a0 = i is DEAD */
+                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                creat_key = 0;
+                return 1;
+            }
+            break;   /* the free slot at i >= 198 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_DIANCHI9V_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — the standard 0 */
+}
 int VLECanvasView::createPuTongFuTeBiao() { return 0; /* @0x54f740 — STUB */ }
 int VLECanvasView::createDianLiuJi() { return 0; /* @0x54ed84 (2492 B) — STUB */ }
 int VLECanvasView::createShuZiOuMuBiao() { return 0; /* @0x54c5ec (2272 B) — STUB */ }
