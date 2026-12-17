@@ -215,7 +215,7 @@ public:
     int findHeiHeZi(int x, int y);  /* @0x52373c (156 B) — the heihezi[] hit test (8fC) */
     int findObject(int x, int y);   /* @0x530d90 (1944 B) — the 8gD REAL (the hit-test hub — the hdbzq show_sign branch + the type 84/85/91 scans + the creat_key==−1 wire tail) */
     int find_obj_to_move(int x, int y); /* @0x5244e4 (3836 B) — DECODED 8gG COMMENT-ONLY (the big multi-array hit-test dispatcher — the 5-phase map in the stub) */
-    int find_dianxian_xy(int a, int b); /* @0x5237d8 (3216 B) — STUB (the 8gG: find_obj_to_move's wire-geometry phase — the find/move round) */
+    int find_dianxian_xy(int n, int end); /* @0x5237d8 (3216 B) — the 8gK REAL (the wire-endpoint geometry resolver: the end1/end2 id reverse-lookup over the six terminated lists → geoA/geoB = the terminal's screen coords; the two_obj last-element A/B special; the no-match pointer leftover; the dead &geoA return) */
     int do_creat_dianxian(int x, int y);/* @0x52f660 (5936 B) — the 8gJ REAL (the wire creation: the dianxian_lian1 two-phase gate — Phase B first-endpoint (the 500-slot mode scan + the slti-498 quirk + just_obj_no) / Phase A second-endpoint+bend ([wire+12]/lian2 / the 99-point cap reset → −1); the six terminated-list terminal scans (dcd_find_terminal)) */
     void moveHuaPian();        /* @0x526448 (456 B) — the 8gH REAL (the hdbzq slider drag — dbl@40 = the findObject hitbox driver) */
     void moveCiTie();          /* @0x525ee4 (516 B) — the 8gH REAL (the 磁贴 drag — dbl256 −= dy + the 97.5/97.0/60.0 clamp + the dbl240 formula) */

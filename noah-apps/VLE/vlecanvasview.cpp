@@ -2344,13 +2344,150 @@ int VLECanvasView::find_obj_to_move(int x, int y)
     return 0;
 }
 
-int VLECanvasView::find_dianxian_xy(int a, int b)
+/* The shared terminal-table block (8gJ/8gK — both scan chains): */
+extern int fact_dcjdq[];   /* the 8fL definition below — the fwd for
+                              both scan chains */
+
+struct DCDTrip { int id; int dx; int dy; };   /* the BYTE offsets */
+
+/* The (id,dx,dy) terminal tables — SHARED by the two scanners:
+ * dcd_find_terminal (8gJ — the ±6 hitbox scan) and fdx_scan_array
+ * (8gK — find_dianxian_xy's reverse-id resolution). The same six
+ * arrays, the same offsets (verified twice — the two functions'
+ * handler clusters agree). */
+static const DCDTrip t_ddszkg[3] = {
+    { 24, 28, 32 }, { 36, 40, 44 }, { 56, 60, 64 } };
+static const DCDTrip t_dcjdq[4] = {
+    { 40, 44, 48 }, { 52, 56, 60 },
+    { 68, 72, 76 }, { 80, 84, 88 } };
+static const DCDTrip t_hdbzq[4] = {
+    { 96, 100, 104 }, { 124, 116, 120 },
+    { 128, 132, 136 }, { 156, 148, 152 } };
+static const DCDTrip t_biao[3] = {
+    { 40, 44, 48 }, { 64, 68, 72 }, { 76, 80, 84 } };
+
+/* find_dianxian_xy's reverse-id scan — the machine's SIX stages (the
+ * same terminated lists + the same id offsets as do_creat_dianxian's
+ * chain). On a match it returns 1 with *px/*py = the terminal's SCREEN
+ * coordinates (origin + the delta pair — the handler cluster
+ * @0x523E7C-0x524454); on no match it returns 0 with *pCount = the
+ * stage's loop counter (the machine's tail leftover — geoB's no-match
+ * value; the counter = the first zero-guard index, or n on
+ * exhaustion). */
+static int fdx_scan_array(int* arr, int n, int strideB, int guardB,
+                          int idWanted, int* px, int* py,
+                          const DCDTrip* terms, int nterms, int* pCount)
 {
-    /* @0x5237D8 (3216 B) — STUB (the name-matched stub — the 8gG:
-     * find_obj_to_move's wire-geometry phase calls it (this, record n,
-     * 1|2) ×4; the find/move round will fill. The stub returns 0. */
-    (void)a; (void)b;
+    int i;
+    for (i = 0; i < n; i++, arr += strideB / 4) {
+        if (*(int*)((char*)arr + guardB) == 0)
+            break;                    /* the terminated list (the beqz) */
+        int j;
+        for (j = 0; j < nterms; j++) {
+            if (idWanted == *(int*)((char*)arr + terms[j].id)) {
+                *px = arr[1] + *(int*)((char*)arr + terms[j].dx);  /* +4 + dx */
+                *py = arr[2] + *(int*)((char*)arr + terms[j].dy);  /* +8 + dy */
+                return 1;
+            }
+        }
+    }
+    *pCount = i;
     return 0;
+}
+
+int VLECanvasView::find_dianxian_xy(int n, int end)
+{
+    /* @0x5237D8 (3216 B — DECODED REAL 8gK: THE WIRE-ENDPOINT GEOMETRY
+     * RESOLVER — find_obj_to_move's phase-1 wire test calls it
+     * (this, n, 1) + (this, n, 2) ×2 pairs. THE MACHINE: dispatch on
+     * end (1 → [gp... the b==1 chain @0x523B3C; 2 → the b==2 chain
+     * @0x523800; else → **return 2** — the dead path, v0 = 2 from the
+     * 0x5237EC delay-slot li). THE TWO CHAINS ARE THE SAME CODE with
+     * a different id source: b == 1 compares **wire[+8]** (end1),
+     * b == 2 compares **wire[+12]** (end2) — against the six arrays'
+     * id fields (the SAME terminated lists + the SAME id offsets as
+     * do_creat_dianxian's hitbox chain — the DCDTrip tables shared).
+     * ON A MATCH the handler cluster (@0x523E7C-0x524454 — 24 handlers,
+     * the per-array/per-terminal coordinate math) computes the
+     * terminal's SCREEN coordinates and the shared tail (@0x523B24 /
+     * @0x523E64 — the two chains' copies) stores **geoA = x; geoB =
+     * y** (the [gp-32344]/[gp-24432] slots → 0x6483A8/AC). THE
+     * two_obj handler's SPECIAL (0x523E7C/0x523F00): the element =
+     * the LAST one (k = count−1 — **NO show_sign shift here**, unlike
+     * do_creat_dianxian's scan); the A-id match → the A-set delta
+     * (+40/+44), the B-id match → the B-set (+104/+108); the origin =
+     * **+20/+24** (xf/yf — the SAME pair the hitbox scan uses — the
+     * 8gJ-fix cross-confirmation). THE NO-MATCH leftover (all six
+     * stages exhausted): geoA = **&dianxian[n]** (the record POINTER
+     * as the anchor — the caller's |(int)dist((x,y), geoA) − sum| ≤ K
+     * test fails on the pointer garbage → inert), geoB = stage 6's
+     * loop counter. THE RETURN (v0 = &geoA — the store-sequence
+     * leftover) is **DEAD at ALL FOUR call sites** (find_obj_to_move
+     * reads geoA/geoB via the slots — 0x52475C/0x524768 etc.). */
+    int* wire = dianxian + n * 212;   /* the 848-B stride */
+    int idWanted;
+    int px = 0, py = 0, cnt = 0, hit = 0;
+
+    if (end == 1)
+        idWanted = wire[2];           /* +8 — end1 */
+    else if (end == 2)
+        idWanted = wire[3];           /* +12 — end2 */
+    else
+        return 2;                     /* the machine's dead path */
+
+    /* Stage 1 — fact_two_obj (the SPECIAL: the last-element
+     * resolution + the A/B dual point sets + the +20/+24 origin). */
+    {
+        int i;
+        for (i = 0; i < 200; i++) {
+            int* rec = fact_two_obj + i * 78;
+            int cntR = rec[2];               /* +8 — the count */
+            char* elem;
+            if (cntR == 0)
+                break;                       /* the terminator */
+            elem = (char*)rec + 8 * (cntR - 1);   /* the LAST element */
+            if (idWanted == rec[7]) {        /* +28 — the A id */
+                px = rec[5] + *(int*)(elem + 40);   /* xf + dxA */
+                py = rec[6] + *(int*)(elem + 44);   /* yf + dyA */
+                hit = 1;
+                break;
+            }
+            if (idWanted == rec[8]) {        /* +32 — the B id */
+                px = rec[5] + *(int*)(elem + 104);  /* xf + dxB */
+                py = rec[6] + *(int*)(elem + 108);  /* yf + dyB */
+                hit = 1;
+                break;
+            }
+        }
+    }
+    /* Stages 2-6 — the (id,dx,dy)-triple arrays (the origins +4/+8). */
+    if (!hit) {
+        if (fdx_scan_array(fact_ddszkg, 50, 104, 12, idWanted,
+                           &px, &py, t_ddszkg, 3, &cnt))
+            hit = 1;
+        else if (fdx_scan_array(fact_dcjdq, 50, 136, 12, idWanted,
+                                &px, &py, t_dcjdq, 4, &cnt))
+            hit = 1;
+        else if (fdx_scan_array(fact_hdbzq, 50, 224, 12, idWanted,
+                                &px, &py, t_hdbzq, 4, &cnt))
+            hit = 1;
+        else if (fdx_scan_array(fact_3_15vbiao, 200, 144, 32, idWanted,
+                                &px, &py, t_biao, 3, &cnt))
+            hit = 1;
+        else if (fdx_scan_array(fact_06_3abiao, 200, 144, 32, idWanted,
+                                &px, &py, t_biao, 3, &cnt))
+            hit = 1;
+    }
+    if (hit) {
+        geoA = px;
+        geoB = py;
+    } else {
+        /* the machine's no-match leftover (inert — see above) */
+        geoA = (int)wire;
+        geoB = cnt;
+    }
+    return (int)&geoA;    /* the machine's v0 leftover — DEAD at all
+                             four call sites */
 }
 
 /* The do_creat_dianxian scan chain (8gJ — the wire-creation round): the
@@ -2387,10 +2524,6 @@ int VLECanvasView::find_dianxian_xy(int a, int b)
  * terminated list: the create* family fills slots contiguously from 0,
  * so the first zero ends the array's scan — the machine's beqz exits
  * the WHOLE array loop, not just the record.) */
-extern int fact_dcjdq[];   /* the 8fL definition below — the fwd for here */
-
-struct DCDTrip { int id; int dx; int dy; };   /* the BYTE offsets */
-
 static int dcd_scan_terminals(int* arr, int n, int strideB, int guardB,
                               int x, int y,
                               const DCDTrip* trips, int ntrips, int* pid)
@@ -2443,18 +2576,9 @@ static int dcd_find_terminal(int x, int y, int* pid)
             return 1;
         }
     }
-    /* Scans 2-6 — the (id,dx,dy)-triple shape. */
+    /* Scans 2-6 — the (id,dx,dy)-triple shape (the tables at the top —
+     * shared with fdx_scan_array). */
     {
-        static const DCDTrip t_ddszkg[3] = {
-            { 24, 28, 32 }, { 36, 40, 44 }, { 56, 60, 64 } };
-        static const DCDTrip t_dcjdq[4] = {
-            { 40, 44, 48 }, { 52, 56, 60 },
-            { 68, 72, 76 }, { 80, 84, 88 } };
-        static const DCDTrip t_hdbzq[4] = {
-            { 96, 100, 104 }, { 124, 116, 120 },
-            { 128, 132, 136 }, { 156, 148, 152 } };
-        static const DCDTrip t_biao[3] = {
-            { 40, 44, 48 }, { 64, 68, 72 }, { 76, 80, 84 } };
         if (dcd_scan_terminals(fact_ddszkg, 50, 104, 12, x, y,
                                t_ddszkg, 3, pid))
             return 1;
