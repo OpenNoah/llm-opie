@@ -217,6 +217,9 @@ public:
     void turnObject();        /* @0x526610 (492 B) — STUB (the rotation — §38en blueprint) */
     void openHeiHeZi();       /* @0x5253e0 (304 B) — STUB (the vleInputPassword dep — §38en) */
     void toCreateHeiHeZi();   /* @0x531580 (1120 B) — STUB (the black-box create path) */
+    void changePictureOrSymbol(); /* @0x5267fc (180 B) — the 8fE REAL (the show_sign toggle + the pici loop) */
+    void update_t();          /* @0x52f464 (508 B) — STUB (the clock/elapsed FP — §38eo) */
+    void haveAdjustedObject();/* @0x5233a8 (908 B) — STUB (the adjust family round) */
     void update_v();          /* @0x542114 (12604 B) — STUB (the voltage update —
                                  toCreateObject calls it; the proc family round) */
 
@@ -282,9 +285,13 @@ private:
     VLEDraw m_draw;        /* +216 — 304 B (QObject 36 + 268 reserve — the placeholder locks it) */
     QTimer* m_timer;       /* +520 */
     NK2Mp3  m_mp3;         /* +524 — 52 B */
-    char    m_reserved576[32]; /* +576..+607 — reserved (undecoded) — newProject's byte store @+601 (the 8fC) lands here */
+    float   m_coords576[8];   /* +576..+607 — the FLOAT coordinate set (8fE:
+                                 moveHuaPian's lwc1 $f6,584(a0) @0x526470;
+                                 newProject's +576/+580 int stores + the +601
+                                 BYTE store land here via casts) */
     QRgb    m_bgColor;     /* +608 */
-    QRgb    m_reserved612; /* +612..+615 — reserved */
+    float   m_reserved612; /* +612..+615 — the FLOAT clock field (update_t's
+                              [this+612] — the elapsed-time base — 8fE) */
 };
 
 #endif /* VLECANVASVIEW_H */

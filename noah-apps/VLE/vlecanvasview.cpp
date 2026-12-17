@@ -44,6 +44,15 @@ void auto_make_dotxy()
     /* STUB — @0x5C5998 (348 B) — the free-functions round. */
 }
 
+/* make_fact_two_obj_pici — @0x590AF4 (360 B) — the vendor's free function
+ * (VOID(void) — the mangling _Z21make_fact_two_obj_pici carries NO param
+ * suffix — changePictureOrSymbol's a0 = i setup is DEAD (the vendor's
+ * dead-setup pattern again)). The free-functions round will fill it. */
+void make_fact_two_obj_pici()
+{
+    /* STUB — @0x590AF4 (360 B) — the free-functions round. */
+}
+
 /* ================= THE DATA-MODEL GLOBALS (8fC §38em) ================
  * The vendor's named .bss globals (GLOBAL OBJECTs in the symtab — the
  * declarations below name-match them). The control block @0x7656E0..: */
@@ -225,7 +234,7 @@ void VLECanvasView::newProject()
      * is unnamed in the vendor); m_bgColor = 0xff7d7d7d (the light-gray
      * default @0x526924); m_back.resize(0,0); m_original.resize(0,0);
      * the +576/+580 words + the +612 word = 0; free_all_data() →
-     * m_reserved576[25] = 0 (the +601 BYTE @0x526970) → new_all_data()
+     * m_coords576[25] (byte) = 0 (the +601 BYTE @0x526970) → new_all_data()
      * (@0x5912d4 — the stub). THE TAIL (documented skip — the model round):
      * just_obj_no's stride-848 dianxian[] cleanup (dianxian[jon*848+816]
      * = 0 @0x5269d8; [[0x648378]] = 0 @0x5269d0; the call @0x5C5998
@@ -238,10 +247,10 @@ void VLECanvasView::newProject()
     m_bgColor = 0xff7d7d7d;
     m_back.resize(0, 0);
     m_original.resize(0, 0);
-    *(int*)(void*)&m_reserved576[0] = 0;   /* +576 */
-    *(int*)(void*)&m_reserved576[4] = 0;   /* +580 */
+    *(int*)(void*)&m_coords576[0] = 0;     /* +576 */
+    *(int*)(void*)&m_coords576[1] = 0;     /* +580 */
     free_all_data();
-    m_reserved576[25] = 0;                 /* +601 — the byte store */
+    ((char*)m_coords576)[25] = 0;          /* +601 — the byte store */
     new_all_data();
     /* THE TAIL — the documented skip above (the dianxian/just_obj_no
      * cleanup + the 0x5C5998 call + the resize tail — the model round). */
@@ -510,6 +519,50 @@ int VLECanvasView::createZhiLiuFaDianJi() { return 0; /* @0x53411c (1260 B) — 
 int VLECanvasView::createZhuShi() { return 0; /* @0x53259c (1196 B) — STUB */ }
 int VLECanvasView::createHeiHeZi() { return 0; /* @0x532328 (628 B) — STUB */ }
 int VLECanvasView::createTuPian() { return 0; /* @0x5319e0 (1572 B) — STUB */ }
+
+void VLECanvasView::changePictureOrSymbol()
+{
+    /* @0x5267fc (180 B — DECODED, 8fE REAL): the show_sign TOGGLE + the
+     * pici loop + the redraw tail. THE MACHINE: if (show_sign != 0) →
+     * path B @0x5268a8 { show_sign = 0 (the delay-slot store @0x5268ac);
+     * b → the loop }; else { show_sign = 1 (@0x526840); fall into the
+     * loop } — both paths run the SAME loop: for (i = 0; i < 200; ) {
+     * f8 = fact_two_obj[i].field8 (s1 = fact_two_obj+8, +312/iter — the
+     * stride-312 entries); i++; if (f8 == 0) → break (the delay-slot s1
+     * advance is dead on this path); make_fact_two_obj_pici(a0 = i — DEAD:
+     * pici is VOID(void)); if (i == 200) → break; } redraw(this) (tail
+     * @0x526884). The skeleton's loop (the machine's rotated form
+     * normalized): */
+    if (show_sign)
+        show_sign = 0;
+    else
+        show_sign = 1;
+    for (int i = 0; i < 200; i++) {
+        if (((int*)fact_two_obj)[i * 78 + 2] == 0)   /* field8 @+8 = int 2 (stride 312 = 78 ints) */
+            break;
+        make_fact_two_obj_pici();
+    }
+    redraw();   /* the tail @0x526884 */
+}
+
+void VLECanvasView::update_t()
+{
+    /* @0x52f464 (508 B — PARTIAL DECODE, STUB — §38eo blueprint): the
+     * CLOCK/elapsed FP: clock() (@0x52f498) → the int → float (mtc1/cvt.s.w
+     * @0x52f4ac-b8); f20 = [this+612] (the FLOAT clock base —
+     * m_reserved612 @0x52f4b0); sub.s f20 = clock_f - base (the elapsed
+     * @0x52f4bc); div.s by [anchor+7132] (the float constant @0x5D1BD4 —
+     * the normalize factor @0x52f4c0-c8); the [0x6498F0] global → +64
+     * QString → toDouble(bool*) (@0x52f4cc-d8 — the string→double path);
+     * the f20-f23 callee-saved FP — the FP-heavy timing math — the
+     * proc/timing family round. */
+}
+
+void VLECanvasView::haveAdjustedObject()
+{
+    /* @0x5233a8 (908 B) — STUB (the adjust family — adjust_key/object
+     * state checks — the proc family round). */
+}
 
 /* round 8fB — the .moc include (MOCGROUPS): Q_OBJECT; the 2 signals
  * (adjustObject(int)/stepRepaint() — the moc-generated Qt2 activate bodies)
