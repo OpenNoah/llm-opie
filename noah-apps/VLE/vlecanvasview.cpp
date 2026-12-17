@@ -35,6 +35,15 @@ void new_all_data()
      * fill (the heihezi/dianxian/fact_* arrays' setup). */
 }
 
+/* auto_make_dotxy — @0x5C5998 (348 B) — the vendor's free function (the
+ * automatic dot/point xy computation — toCreateObject's doing-path +
+ * turnObject's paths + newProject's tail call it). The free-functions
+ * round will fill it; the stub name-matches (_Z15auto_make_dotxyv). */
+void auto_make_dotxy()
+{
+    /* STUB — @0x5C5998 (348 B) — the free-functions round. */
+}
+
 /* ================= THE DATA-MODEL GLOBALS (8fC §38em) ================
  * The vendor's named .bss globals (GLOBAL OBJECTs in the symtab — the
  * declarations below name-match them). The control block @0x7656E0..: */
@@ -46,8 +55,17 @@ int adjust_key;      /* @0x7656EC (4 B) */
 int jie_dot_no;      /* @0x7656F0 (4 B) — do_found_lian2's counter */
 int just_obj_no;     /* @0x7656F4 (4 B) — the dianxian[] index */
 int heihezi[700];    /* @0x7656F8 (2800 B = 100 × 28) — the black-box object
-                        array: {flag@0, x@4, y@8, w@12, h@16, ?@20..27} per
-                        object (findHeiHeZi's hit test) */
+                        array: {flag@0, x@4, y@8, w@12, h@16, QString name@24}
+                        per object (findHeiHeZi's hit test; openHeiHeZi's
+                        name check — 8fD) */
+int fact_two_obj[15600];  /* @0x7677C8 (62400 B = 200 × 312) — the two-object
+                             fact array (repairObject/turnObject's — the
+                             per-entry fields: state@8, ?@16 — the model round) */
+int dianxian[106016];     /* @0x77C628 (424064 B — the stride-848 wire array —
+                             the §38eg HLS blueprint's; do_found_lian2's
+                             marker fields: +4, +820, +824 = the counter) */
+int dianxian_lian1;       /* @0x648378 (4 B) — zeroed by do_found_lian2 +
+                             newProject's tail */
 
 /* The initGlobalVar memset targets (the §38el blueprint — now NAMED): */
 int answer[1002];    /* @0x9E95A0 (4008 B) */
@@ -282,7 +300,107 @@ void VLECanvasView::loadOriginalImage()
 
 void VLECanvasView::toCreateObject()
 {
-    /* @0x554380 (264 B) — STUB (the slot — the moc "toCreateObject()"). */
+    /* @0x554380 (264 B — DECODED, 8fD REAL): { stop(); just_obj_no = -1;
+     * adjust_key = creat_key; if (createObject()) { doing(); update_v(this);
+     * m_flag212 = 1 (the delay-slot store @0x55444c — v0 = 1 @0x55443c);
+     * auto_make_dotxy(this); redraw(this); run(this) (tail); } else {
+     * adjust_key = 0; run(this) (tail); } } — the bnez v0 @0x5543f4
+     * branches on createObject's INT return (the 8fD finding — the chain
+     * carries the value). With the empty create* stubs createObject() == 0
+     * → the else path always (documented — the value semantics land with
+     * the create family). */
+    stop();
+    just_obj_no = -1;
+    adjust_key = creat_key;
+    if (createObject()) {
+        doing();
+        update_v();
+        m_bgFlag = 1;               /* +212 — the delay-slot store */
+        auto_make_dotxy();
+        redraw();
+    } else {
+        adjust_key = 0;
+    }
+    run();                          /* the tail run() on BOTH paths */
+}
+
+void VLECanvasView::repairObject()
+{
+    /* @0x528c88 (164 B — DECODED, 8fD REAL): { if (adjust_key == 6 ||
+     * adjust_key == 8) { m_flag212 = 1; fact_two_obj[jon*312+16] = 0;
+     * doing(); } } — the two adjust_key paths are SEMANTICALLY IDENTICAL
+     * (path A @0x528cbc sets the dead a1 = &fact_two_obj[jon*312] + a2 =
+     * jon before the tail doing(); path B @0x528cf0 doesn't — doing() is
+     * the no-arg _ZN...5doingEv — the a1/a2 setups are dead artifacts,
+     * the setKey dead-resize pattern again). The stride: jon*39*8 =
+     * jon*312 (sll 3/sll 7/addu/subu/sll 3 — fact_two_obj's entry size). */
+    if (adjust_key == 6 || adjust_key == 8) {
+        m_bgFlag = 1;               /* +212 */
+        ((int*)((char*)fact_two_obj + just_obj_no * 312 * 4))[4] = 0;  /* +16 */
+        doing();
+    }
+}
+
+void VLECanvasView::do_found_lian2()
+{
+    /* @0x524468 (124 B — DECODED, 8fD REAL): { jon = just_obj_no; jd =
+     * jie_dot_no; &dianxian[jon*848]: [+4] = 0xff9696fa (the marker);
+     * jie_dot_no = jd+1; [+824] = jd+1; [+820] = the marker;
+     * dianxian_lian1 = 0; m_original.resize(0, 0) (tail @0x5244dc). The
+     * stride = jon*848 (the machine: jon<<5, jon<<3, addu, subu, addu =
+     * jon*121; <<3, subu = jon*847; +jon = jon*848 — the §38eg
+     * stride-848 dianxian array). The marker 0xff9696fa = the vendor's
+     * literal (lui 0xff96/ori 0x96fa — QRgb-ish). */
+    int* e = dianxian + just_obj_no * 848;
+    e[1] = 0xff9696fa;              /* +4 */
+    jie_dot_no = jie_dot_no + 1;
+    e[206] = jie_dot_no;            /* +824 = 206*4 — the counter */
+    e[205] = 0xff9696fa;            /* +820 = 205*4 — the marker */
+    dianxian_lian1 = 0;
+    m_original.resize(0, 0);        /* the tail */
+}
+
+void VLECanvasView::turnObject()
+{
+    /* @0x526610 (492 B — PARTIAL DECODE, STUB — the §38en blueprint): the
+     * jump-table switch over adjust_key < 84 (the table @0x5D1BF0 — the
+     * gp-relative entries: MOST keys → 0x526724 (the plain return — also
+     * the >= 84 path); keys {22, 24} → 0x526670 (path A); the rest →
+     * 0x526738 (path B)). Both paths: auto_make_dotxy() (@0x5C5998) +
+     * &fact_two_obj[jon*312] + the state check [entry+8] ∈ {1, 3, (5)} →
+     * the sub-blocks (0x5267d4/0x5267dc/0x5267e4/0x5267ec/0x5267f4+ —
+     * past the method's nominal end — the shared tail); path A's
+     * default: makeFactImageTurn_90(jon) (@0x5905B8 632 B) +
+     * makeFactImageTurn_180(jon) (@0x59031C 668 B) + makeFactImageTurn_90
+     * again + redraw(this) + m_flag212 = 1. turnObject = the object-image
+     * ROTATION (90/180°) — the fact_two_obj model round fills it. */
+}
+
+void VLECanvasView::openHeiHeZi()
+{
+    /* @0x5253e0 (304 B — DECODED, STUB — the vleInputPassword dep): {
+     * jon = just_obj_no; if (heihezi[jon*28+24] != "") — the QString name
+     * field @+24 vs "" (operator==(QString const&, char const*) — the
+     * anchor+"" @0x5CF380): { heihezi[jon].flag = 0 (the delay-slot
+     * store @0x525460); deal_heihezi_data() (@0x5C5CBC 232 B — the
+     * free-functions round); } else { vleInputPassword dlg(this, 0)
+     * (@0x49C960 1992 B — the vendor-only class — 13 symbols — clieckOk
+     * typo #2 (vleHeiHeZi also has one!); : NK2Dialog lineage — exec()
+     * called via NK2Dialog::exec @0x43A5F4); dlg.exec(); ~dlg
+     * (@0x49C1F0 48 B). } — the password-dialog path lands with the
+     * vleInputPassword round. */
+}
+
+void VLECanvasView::toCreateHeiHeZi()
+{
+    /* @0x531580 (1120 B) — STUB (the black-box create path — the
+     * creat_key = 2000 setup family — the create-family rounds). */
+}
+
+void VLECanvasView::update_v()
+{
+    /* @0x542114 (12604 B) — STUB (the voltage update — toCreateObject's
+     * doing-path calls it; the proc family round). */
 }
 
 void VLECanvasView::mousePressEvent(QMouseEvent*)
@@ -321,7 +439,7 @@ int VLECanvasView::findHeiHeZi(int x, int y)
     return -1;
 }
 
-void VLECanvasView::createObject()
+int VLECanvasView::createObject()
 {
     /* @0x553f2c (1108 B — DECODED via the 8fC mini-emulator trace): the
      * creat_key dispatcher — the vendor's binary-search switch over the
@@ -332,64 +450,66 @@ void VLECanvasView::createObject()
      * the DEAD li artifacts (2,3,5,13,21,22,51,82,83,86,96,2001,3000 —
      * they trace to the default — not cases). */
     switch (creat_key) {
-    case E_KEY_1:    createDianZhuShi();      break;
-    case E_KEY_4:    createShuZiFuTeBiao();   break;
-    case E_KEY_6:    createDengPao();         break;
-    case E_KEY_7:    createDanDanKaiGuan();   break;
-    case E_KEY_8:    createBaoXianShi();      break;
-    case E_KEY_12:   createBianZhuQi();       break;
-    case E_KEY_14:   createBianZhuXiang();    break;
-    case E_KEY_23:   createGanDianChiZhu();   break;
-    case E_KEY_24:   createXuDianChiZhu();    break;
-    case E_KEY_25:   createDianChi9V();       break;
-    case E_KEY_41:   createPuTongFuTeBiao();  break;
-    case E_KEY_52:   createDianLiuJi();       break;
-    case E_KEY_53:   createShuZiOuMuBiao();   break;
-    case E_KEY_54:   createWanYongBiao();     break;
-    case E_KEY_55:   createWeiAnBiao();       break;
-    case E_KEY_61:   createXinHaoDeng();      break;
-    case E_KEY_62:   createDianLing();        break;
-    case E_KEY_81:   createJiDianQi();        break;
-    case E_KEY_84:   createShuiWeiJi();       break;
-    case E_KEY_85:   createWenDuJi();         break;
-    case E_KEY_91:   createXianQuanChiTie();  break;
-    case E_KEY_94:   createZhiLiuDianDongJi();break;
-    case E_KEY_95:   createZhiLiuFaDianJi();  break;
-    case E_KEY_1000: createZhuShi();          break;
-    case E_KEY_2000: createHeiHeZi();         break;
-    case E_KEY_4000: createTuPian();          break;
-    default: break;   /* @0x5540e8 — return (v0 = 0) */
+    case E_KEY_1:    return createDianZhuShi();      
+    case E_KEY_4:    return createShuZiFuTeBiao();   
+    case E_KEY_6:    return createDengPao();         
+    case E_KEY_7:    return createDanDanKaiGuan();   
+    case E_KEY_8:    return createBaoXianShi();      
+    case E_KEY_12:   return createBianZhuQi();       
+    case E_KEY_14:   return createBianZhuXiang();    
+    case E_KEY_23:   return createGanDianChiZhu();   
+    case E_KEY_24:   return createXuDianChiZhu();    
+    case E_KEY_25:   return createDianChi9V();       
+    case E_KEY_41:   return createPuTongFuTeBiao();  
+    case E_KEY_52:   return createDianLiuJi();       
+    case E_KEY_53:   return createShuZiOuMuBiao();   
+    case E_KEY_54:   return createWanYongBiao();     
+    case E_KEY_55:   return createWeiAnBiao();       
+    case E_KEY_61:   return createXinHaoDeng();      
+    case E_KEY_62:   return createDianLing();        
+    case E_KEY_81:   return createJiDianQi();        
+    case E_KEY_84:   return createShuiWeiJi();       
+    case E_KEY_85:   return createWenDuJi();         
+    case E_KEY_91:   return createXianQuanChiTie();  
+    case E_KEY_94:   return createZhiLiuDianDongJi();
+    case E_KEY_95:   return createZhiLiuFaDianJi();  
+    case E_KEY_1000: return createZhuShi();          
+    case E_KEY_2000: return createHeiHeZi();         
+    case E_KEY_4000: return createTuPian();          
+    default: return 0;  /* @0x5540e8 — move v0,zero; jr ra — the INT 0 */
     }
+    return 0;   /* unreachable-with-empty-cases — the create* chain's value
+                   (the int assumption — §38en) */
 }
 
 /* The 26 create* stubs — the createObject dispatch targets (the bodies
  * land in the create-family rounds; the names/addresses per the header). */
-void VLECanvasView::createDianZhuShi()     { /* @0x5479f4 (2164 B) — STUB */ }
-void VLECanvasView::createShuZiFuTeBiao()  { /* @0x54cecc — STUB */ }
-void VLECanvasView::createDengPao()        { /* @0x5534e4 (2632 B) — STUB */ }
-void VLECanvasView::createDanDanKaiGuan()  { /* @0x52eaa4 — STUB */ }
-void VLECanvasView::createBaoXianShi()     { /* @0x533770 (1216 B) — STUB */ }
-void VLECanvasView::createBianZhuQi()      { /* @0x548268 (2300 B) — STUB */ }
-void VLECanvasView::createBianZhuXiang()   { /* @0x55097c (2140 B) — STUB */ }
-void VLECanvasView::createGanDianChiZhu()  { /* @0x54b52c (2160 B) — STUB */ }
-void VLECanvasView::createXuDianChiZhu()   { /* @0x54a474 (2172 B) — STUB */ }
-void VLECanvasView::createDianChi9V()      { /* @0x549c20 (2132 B) — STUB */ }
-void VLECanvasView::createPuTongFuTeBiao() { /* @0x54f740 — STUB */ }
-void VLECanvasView::createDianLiuJi()      { /* @0x54ed84 (2492 B) — STUB */ }
-void VLECanvasView::createShuZiOuMuBiao()  { /* @0x54c5ec (2272 B) — STUB */ }
-void VLECanvasView::createWanYongBiao()    { /* @0x52ef50 (1300 B) — STUB */ }
-void VLECanvasView::createWeiAnBiao()      { /* @0x54e36c (2584 B) — STUB */ }
-void VLECanvasView::createXinHaoDeng()     { /* @0x552c74 (2160 B) — STUB */ }
-void VLECanvasView::createDianLing()       { /* @0x552404 (2160 B) — STUB */ }
-void VLECanvasView::createJiDianQi()       { /* @0x532f44 (996 B) — STUB */ }
-void VLECanvasView::createShuiWeiJi()      { /* @0x551aec (2328 B) — STUB */ }
-void VLECanvasView::createWenDuJi()        { /* @0x5511d8 (2324 B) — STUB */ }
-void VLECanvasView::createXianQuanChiTie() { /* @0x534ff0 (1336 B) — STUB */ }
-void VLECanvasView::createZhiLiuDianDongJi() { /* @0x534608 (1260 B) — STUB */ }
-void VLECanvasView::createZhiLiuFaDianJi() { /* @0x53411c (1260 B) — STUB */ }
-void VLECanvasView::createZhuShi()         { /* @0x53259c (1196 B) — STUB */ }
-void VLECanvasView::createHeiHeZi()        { /* @0x532328 (628 B) — STUB */ }
-void VLECanvasView::createTuPian()         { /* @0x5319e0 (1572 B) — STUB */ }
+int VLECanvasView::createDianZhuShi() { return 0; /* @0x5479f4 (2164 B) — STUB */ }
+int VLECanvasView::createShuZiFuTeBiao() { return 0; /* @0x54cecc — STUB */ }
+int VLECanvasView::createDengPao() { return 0; /* @0x5534e4 (2632 B) — STUB */ }
+int VLECanvasView::createDanDanKaiGuan() { return 0; /* @0x52eaa4 — STUB */ }
+int VLECanvasView::createBaoXianShi() { return 0; /* @0x533770 (1216 B) — STUB */ }
+int VLECanvasView::createBianZhuQi() { return 0; /* @0x548268 (2300 B) — STUB */ }
+int VLECanvasView::createBianZhuXiang() { return 0; /* @0x55097c (2140 B) — STUB */ }
+int VLECanvasView::createGanDianChiZhu() { return 0; /* @0x54b52c (2160 B) — STUB */ }
+int VLECanvasView::createXuDianChiZhu() { return 0; /* @0x54a474 (2172 B) — STUB */ }
+int VLECanvasView::createDianChi9V() { return 0; /* @0x549c20 (2132 B) — STUB */ }
+int VLECanvasView::createPuTongFuTeBiao() { return 0; /* @0x54f740 — STUB */ }
+int VLECanvasView::createDianLiuJi() { return 0; /* @0x54ed84 (2492 B) — STUB */ }
+int VLECanvasView::createShuZiOuMuBiao() { return 0; /* @0x54c5ec (2272 B) — STUB */ }
+int VLECanvasView::createWanYongBiao() { return 0; /* @0x52ef50 (1300 B) — STUB */ }
+int VLECanvasView::createWeiAnBiao() { return 0; /* @0x54e36c (2584 B) — STUB */ }
+int VLECanvasView::createXinHaoDeng() { return 0; /* @0x552c74 (2160 B) — STUB */ }
+int VLECanvasView::createDianLing() { return 0; /* @0x552404 (2160 B) — STUB */ }
+int VLECanvasView::createJiDianQi() { return 0; /* @0x532f44 (996 B) — STUB */ }
+int VLECanvasView::createShuiWeiJi() { return 0; /* @0x551aec (2328 B) — STUB */ }
+int VLECanvasView::createWenDuJi() { return 0; /* @0x5511d8 (2324 B) — STUB */ }
+int VLECanvasView::createXianQuanChiTie() { return 0; /* @0x534ff0 (1336 B) — STUB */ }
+int VLECanvasView::createZhiLiuDianDongJi() { return 0; /* @0x534608 (1260 B) — STUB */ }
+int VLECanvasView::createZhiLiuFaDianJi() { return 0; /* @0x53411c (1260 B) — STUB */ }
+int VLECanvasView::createZhuShi() { return 0; /* @0x53259c (1196 B) — STUB */ }
+int VLECanvasView::createHeiHeZi() { return 0; /* @0x532328 (628 B) — STUB */ }
+int VLECanvasView::createTuPian() { return 0; /* @0x5319e0 (1572 B) — STUB */ }
 
 /* round 8fB — the .moc include (MOCGROUPS): Q_OBJECT; the 2 signals
  * (adjustObject(int)/stepRepaint() — the moc-generated Qt2 activate bodies)

@@ -206,37 +206,48 @@ public:
                                         Q_PROPERTY READ pair — qwidget.h:92 —
                                         the sret convention proves the by-value
                                         return: a0 = &ret, a1 = this) */
-    void createObject();      /* @0x553f2c (1108 B) — the creat_key dispatcher (26 cases) */
+    int createObject();       /* @0x553f2c (1108 B) — the creat_key dispatcher (26
+                                 cases) — INT: the default returns 0 (move v0,zero
+                                 @0x5540ec) and toCreateObject BRANCHES on it
+                                 (bnez v0 @0x5543f4) — the create* chain carries
+                                 the value (int — the documented assumption) */
     int findHeiHeZi(int x, int y);  /* @0x52373c (156 B) — the heihezi[] hit test (8fC) */
+    void repairObject();      /* @0x528c88 (164 B) — the 8fD REAL (adjust_key 6/8) */
+    void do_found_lian2();    /* @0x524468 (124 B) — the 8fD REAL (dianxian marker + jie_dot_no) */
+    void turnObject();        /* @0x526610 (492 B) — STUB (the rotation — §38en blueprint) */
+    void openHeiHeZi();       /* @0x5253e0 (304 B) — STUB (the vleInputPassword dep — §38en) */
+    void toCreateHeiHeZi();   /* @0x531580 (1120 B) — STUB (the black-box create path) */
+    void update_v();          /* @0x542114 (12604 B) — STUB (the voltage update —
+                                 toCreateObject calls it; the proc family round) */
 
     /* The 26 create* stubs (the createObject dispatch targets — the bodies
      * land in the create-family rounds; the stubs name-match now). */
-    void createDianZhuShi();      /* @0x5479f4 (2164 B) */
-    void createShuZiFuTeBiao();   /* @0x54cecc — STUB */
-    void createDengPao();         /* @0x5534e4 (2632 B) */
-    void createDanDanKaiGuan();   /* @0x52eaa4 — STUB */
-    void createBaoXianShi();      /* @0x533770 (1216 B) */
-    void createBianZhuQi();       /* @0x548268 (2300 B) */
-    void createBianZhuXiang();    /* @0x55097c (2140 B) */
-    void createGanDianChiZhu();   /* @0x54b52c (2160 B) */
-    void createXuDianChiZhu();    /* @0x54a474 (2172 B) */
-    void createDianChi9V();       /* @0x549c20 (2132 B) */
-    void createPuTongFuTeBiao();  /* @0x54f740 — STUB */
-    void createDianLiuJi();       /* @0x54ed84 (2492 B) */
-    void createShuZiOuMuBiao();   /* @0x54c5ec (2272 B) */
-    void createWanYongBiao();     /* @0x52ef50 (1300 B) */
-    void createWeiAnBiao();       /* @0x54e36c (2584 B) */
-    void createXinHaoDeng();      /* @0x552c74 (2160 B) */
-    void createDianLing();        /* @0x552404 (2160 B) */
-    void createJiDianQi();        /* @0x532f44 (996 B) */
-    void createShuiWeiJi();       /* @0x551aec (2328 B) */
-    void createWenDuJi();         /* @0x5511d8 (2324 B) */
-    void createXianQuanChiTie();  /* @0x534ff0 (1336 B) */
-    void createZhiLiuDianDongJi();/* @0x534608 (1260 B) */
-    void createZhiLiuFaDianJi();  /* @0x53411c (1260 B) */
-    void createZhuShi();          /* @0x53259c (1196 B) */
-    void createHeiHeZi();         /* @0x532328 (628 B) */
-    void createTuPian();          /* @0x5319e0 (1572 B) */
+    int createDianZhuShi();      /* @0x5479f4 (2164 B) */
+    int createShuZiFuTeBiao();   /* @0x54cecc — STUB */
+    int createDengPao();         /* @0x5534e4 (2632 B) */
+    int createDanDanKaiGuan();   /* @0x52eaa4 — STUB */
+    int createBaoXianShi();      /* @0x533770 (1216 B) */
+    int createBianZhuQi();       /* @0x548268 (2300 B) */
+    int createBianZhuXiang();    /* @0x55097c (2140 B) */
+    int createGanDianChiZhu();   /* @0x54b52c (2160 B) */
+    int createXuDianChiZhu();    /* @0x54a474 (2172 B) */
+    int createDianChi9V();       /* @0x549c20 (2132 B) */
+    int createPuTongFuTeBiao();  /* @0x54f740 — STUB */
+    int createDianLiuJi();       /* @0x54ed84 (2492 B) */
+    int createShuZiOuMuBiao();   /* @0x54c5ec (2272 B) */
+    int createWanYongBiao();     /* @0x52ef50 (1300 B) */
+    int createWeiAnBiao();       /* @0x54e36c (2584 B) */
+    int createXinHaoDeng();      /* @0x552c74 (2160 B) */
+    int createDianLing();        /* @0x552404 (2160 B) */
+    int createJiDianQi();        /* @0x532f44 (996 B) */
+    int createShuiWeiJi();       /* @0x551aec (2328 B) */
+    int createWenDuJi();         /* @0x5511d8 (2324 B) */
+    int createXianQuanChiTie();  /* @0x534ff0 (1336 B) */
+    int createZhiLiuDianDongJi();/* @0x534608 (1260 B) */
+    int createZhiLiuFaDianJi();  /* @0x53411c (1260 B) */
+    int createZhuShi();          /* @0x53259c (1196 B) */
+    int createHeiHeZi();         /* @0x532328 (628 B) */
+    int createTuPian();          /* @0x5319e0 (1572 B) */
 
     void mousePressEvent(QMouseEvent*);    /* @0x525? (624 B) — STUB */
     void mouseReleaseEvent(QMouseEvent*);  /* (696 B) — STUB */
