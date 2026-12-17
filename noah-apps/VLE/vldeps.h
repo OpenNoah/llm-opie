@@ -510,6 +510,14 @@ public:
         /* @0x446500 (712 B) — INSTRUCTION-LEVEL (8x): the recursive
          * mkdir -p (exists → 1; recurse on the parent; mkdir(path,
          * TRUE)). The write() call site ignores the return. */
+    bool groupIsEmpty(const QString& group);
+        /* @0x4499cc (2800 B) — CALL-FLOW-LEVEL (8eW/§38eg): the group-
+         * emptiness query — the empty-name path returns TRUE (the
+         * len@+12 check @0x449a10 → 0x449e10 `li v0,1`); the main body
+         * = the groups-map lookup + the ConfigGroup (QMap<QString,
+         * QString>) emptiness check — the 2800 B = the inlined
+         * QString/QMap COW-detach machinery (deleteSelf ×9,
+         * makeSharedNull ×6, operator< ×2 — the find ordering). */
 };
 
 /* ---- NK2MessageBox — moved to nk2messagebox.h (round 5a): the full

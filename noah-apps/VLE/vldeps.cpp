@@ -637,6 +637,32 @@ int NK2Config::createDir(const QString& path)
     return dir2.mkdir(path, TRUE) ? 1 : 0;
 }
 
+bool NK2Config::groupIsEmpty(const QString& group)
+{
+    /* @0x4499cc (2800 B) — CALL-FLOW-LEVEL (round 8eW/§38eg): the
+     * group-emptiness query. THE DECODE: the empty-name path — the
+     * len@+12 check @0x449a10 (`lw v1,0(a1); lw v0,12(v1); beqz →
+     * 0x449e10: li v0,1`) → **TRUE for an empty group name**; the main
+     * body = the `groups` ConfigGroupMap lookup (the operator< ×2 =
+     * the QMap find ordering) + the ConfigGroup (QMap<QString,QString>)
+     * emptiness check — the 2800 B are the inlined QString/QMap COW-
+     * detach machinery (the QStringData::deleteSelf ×9 +
+     * makeSharedNull ×6 + the refcount/new(12) detach cluster — the
+     * same shape as initGroup's count≥2 cluster, 8bd). The caller =
+     * the local fn @0x44a5cc (the QString(str@0x5CCDA0) + the call +
+     * the result-to-s0 — the config round's helper). The find-vs-
+     * operator[] ambiguity (the missing-group side effect) — the
+     * non-destructive find form here; the machine's detach cluster
+     * fits either (the difference is unobservable through the gate —
+     * the call path doesn't run under qemu). */
+    if (group.isEmpty())
+        return true;               /* @0x449e10 — li v0,1 */
+    ConfigGroupMap::Iterator it = groups.find(group);
+    if (it == groups.end())
+        return true;               /* no such group → empty */
+    return it.data().isEmpty();
+}
+
 /* NK2MessageBox::message/warning stubs REMOVED (round 5a): the class
  * now lives in nk2messagebox.{h,cpp} (Q_OBJECT dialog, full static
  * family + common impl at call-flow level). */
