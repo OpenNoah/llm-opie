@@ -10,6 +10,9 @@
 #include <qtimer.h>       /* QTimer — the init() resize machinery */
 #include <qcursor.h>       /* QCursor::pos — doAutoScroll (round 8dJ) */
 #include <qsize.h>         /* QSize — viewportSize (round 8dJ) */
+#include <qregexp.h>       /* QRegExp — copy (round 8dR) */
+#include <qapplication.h>  /* QApplication::clipboard — copy (round 8dR) */
+#include <qclipboard.h>    /* QClipboard — copy (round 8dR) */
 #include <qstylesheet.h>  /* QStyleSheet — styleSheet/setText sources */
 #include <string.h>       /* memset — the engine's opaque tail */
 
@@ -893,13 +896,146 @@ void CTextEdit::keyPressEvent(QKeyEvent* ev)
     *(int*)((char*)ev + 20) &= ~0x100;
 }
 
-/* ---- round 8dQ: CTextEdit::copy — the STUB (the 820 B decode
- * pending — declared for the keyPressEvent call; the clipboard
- * machinery = a future round). Vendor @0x4ebb98
- * (_ZN9CTextEdit4copyEv). ---- */
+/* ---- round 8dR: CTextEdit::selectedText + copy — IMPLEMENTED
+ * (**the full decodes**). Vendor selectedText @0x4eb2d8 (const —
+ * a0 = the SRET return buffer (s7), a1 = this (s2)):
+ *   1. **the flag120&1 GATE** (@0x4eb310-324): selection inactive →
+ *      return the empty QString (the static-empty copy ctor
+ *      @0x4eb32c-340).
+ *   2. it = CRichTextIterator(*richText()) @sp+112 (@0x4eb370-394) +
+ *      **it.goTo(m_anchorB96)** (@0x4eb39c-3ac).
+ *   3. **THE B==C SAME-ELEMENT SPECIAL CASE** (@0x4eb3b8-3c4 →
+ *      @0x4eb840-88c): if (B.a == C.a && B.b == C.b) → **return
+ *      it.text().mid(B.c, C.c - B.c)** — the direct substring
+ *      (the SRET write @0x4eb88c) + the teardown.
+ *   4. THE GENERAL WALK: result @sp+40 = the empty init (the
+ *      shared-null data ref++ @0x4eb3cc-3f4 ≡ QString()) +
+ *      **mid = it.text().mid(B.c)** (@0x4eb400-428 — from B.c =
+ *      the currentoffset to the element end; the temp teardown) +
+ *      acc = 0 (@0x4eb46c — the 80-cap accumulator). THE LOOP:
+ *      while (it.position() < m_anchorC108) (@0x4eb474-4a0):
+ *        - mid.len == 0 → the advance (@0x4eb4b8 → 4eb528)
+ *        - **mid.len + acc >= 80 → THE CAP** (@0x4eb4bc-c4 →
+ *          @0x4eb6c8): **wsm = it.m_fc8.m_rt0->m_item76->
+ *          whiteSpaceMode()** — the CURRENT PARAGRAPH's style
+ *          ([sp+120] = fc.m_rt0 = the paragraph — the 8dR
+ *          re-read; whiteSpaceMode on paragraph->m_item76 —
+ *          **WhiteSpaceNormal (0)** → result += '\n' + acc = 0
+ *          (@0x4eb730-74c); else nothing (@0x4eb6e4-ec));
+ *        - **THE 2-BYTE APPEND SCAN** (@0x4eb4cc-4dc → @0x4eb6f4-
+ *          720 — EVERY append): v0 = mid.d->unicode + 1 — reads
+ *          [v0] = **u0.high** and [v0+1] = **u1.low** (the
+ *          QStringData layout: unicode@4 — qstring.h:337-352 —
+ *          {ref@0, unicode@4, ascii@8, len@12, maxl/dirty@16}):
+ *          if (u1.low == '\n'): u0.high != 0 → the append (acc
+ *          unchanged); u0.high == 0 → **acc = 0** + the append —
+ *          ALL paths append mid; the scan only resets the cap
+ *          accumulator. **The len==1 over-read** (the machine
+ *          reads unicode+2 unconditionally when len != 0 — the
+ *          guard (len >= 2) = the intended semantics — the
+ *          QChar::null precedent) + the DEAD len==0 leg (@0x4eb4e0
+ *          — the [GOT 64743c] = &QChar::null unresolved slot —
+ *          the latent bug — never taken (len != 0 guaranteed).
+ *        - result += mid (@0x4eb500-510) + acc += mid.len
+ *          (@0x4eb514-524).
+ *      THE ADVANCE (@0x4eb528): posA = it.position().m_a (@sp+84) +
+ *      **if (!it.right(FALSE)) → the exit** (@0x4eb540-554) +
+ *      pos2 = it.position() (@sp+72) + **if (posA != pos2.m_a) —
+ *      the PARAGRAPH CHANGE — result += '\n' (@0x4eb57c-588 —
+ *      operator+=(char)) + acc = 0** (@0x4eb590) +
+ *      **mid = it.text()** (@0x4eb594-5bc — the re-fetch via @sp+28
+ *      + operator= + the old-temp teardown) + **THE C-REACHED
+ *      CHECK** (@0x4eb604-664): pos3 = it.position(); if (pos3.m_a
+ *      == C.m_a && pos3.m_b == C.m_b) → **mid = mid.left(C.m_c)**
+ *      (the endpoint truncation @0x4eb650-464 — the machine's
+ *      double position call — one suffices (position() is pure
+ *      between the calls — documented)).
+ *   5. THE EXIT (@0x4eb750): **return result** (the SRET copy
+ *      @0x4eb750-75c) + the mid/result teardowns + **the iterator
+ *      teardown** ([sp+232] QList vtable + **the [0x644d9c]
+ *      CRASH-SLOT** (@0x4eb7f4) + QGListD2 + ~fc(@sp+120) — the
+ *      8dK artifact — **the skeleton's AUTOMATIC dtor = the
+ *      intended teardown**).
+ * Vendor copy @0x4ebb98 (820 B): **selected = selectedText()**
+ * (the SRET @sp+36) + **pattern = QString(QChar(0x00A0))** —
+ * **NBSP** (@0x4ebbd4-4ebec — the li -96 / sb 25 / sb zero 24 /
+ * the by-REFERENCE QChar passing — **gcc 4.1.2 emits the IDENTICAL
+ * pattern** (verified: the qctest compile) + libqte's ctor
+ * dereferences a1 (lbu 0(s1)/1(s1) — the by-ref convention —
+ * consistent) + @sp+32) + **QRegExp rx(pattern, 1, 0)**
+ * (@0x4ebc00-4e c10 — caseSensitive=1, unicode=0 — @sp+40) +
+ * **replacement = QString(" ")** (@0x4ebc60-78 — str@5d0710 = ' ')
+ * + **selected.replace(rx, replacement)** (@0x4ebc80-94 — the
+ * NBSP→space conversion for the clipboard!) +
+ * **QApplication::clipboard()->setText(selected)** (@0x4ebce4-
+ * 4ebd08) + the rx/QString teardowns (automatic in the skeleton). ---- */
+
+QString CTextEdit::selectedText() const
+{
+    if (!(m_engine->m_flag120 & 1))
+        return QString();                     /* the inactive gate */
+    CRichTextIterator it(*richText());
+    it.goTo(m_engine->m_anchorB96);
+    if (m_engine->m_anchorB96.m_a == m_engine->m_anchorC108.m_a
+        && m_engine->m_anchorB96.m_b == m_engine->m_anchorC108.m_b) {
+        /* the same-element special case — the direct substring */
+        QString t = it.text();
+        return t.mid(m_engine->m_anchorB96.m_c,
+                     m_engine->m_anchorC108.m_c - m_engine->m_anchorB96.m_c);
+    }
+    QString result;                           /* the empty init */
+    QString mid = it.text().mid(m_engine->m_anchorB96.m_c);
+    int acc = 0;                              /* the 80-cap accumulator */
+    for (;;) {
+        if (!(it.position() < m_engine->m_anchorC108))
+            break;                            /* the exit */
+        if (mid.length() != 0) {
+            if (mid.length() + acc >= 80) {
+                /* THE CAP — the paragraph style's whiteSpaceMode */
+                if (it.m_fc8.m_rt0->m_item76->whiteSpaceMode() == 0) {
+                    result += '\n';
+                    acc = 0;
+                }
+            }
+            /* THE 2-BYTE APPEND SCAN (the u0.high / u1.low check —
+             * the len>=2 guard = the intended semantics) */
+            if (mid.length() >= 2) {
+                ushort u0 = mid[0].unicode();
+                ushort u1 = mid[1].unicode();
+                if ((u0 >> 8) == 0 && (u1 & 0xff) == 10)
+                    acc = 0;
+            }
+            result += mid;
+            acc += mid.length();
+        }
+        /* THE ADVANCE */
+        CQtTriple posA = it.position();
+        if (!it.right(FALSE))
+            break;                            /* the exit */
+        CQtTriple pos2 = it.position();
+        if (posA.m_a != pos2.m_a) {           /* the paragraph change */
+            result += '\n';
+            acc = 0;
+        }
+        mid = it.text();
+        CQtTriple pos3 = it.position();
+        if (pos3.m_a == m_engine->m_anchorC108.m_a
+            && pos3.m_b == m_engine->m_anchorC108.m_b)
+            mid = mid.left(m_engine->m_anchorC108.m_c);   /* the truncation */
+    }
+    return result;
+}
 
 void CTextEdit::copy()
 {
+    QString selected = selectedText();
+    QString pattern = QString(QChar(0x00A0));  /* NBSP — the by-ref
+                                                * QChar passing ≡ the
+                                                * machine (gcc 4.1.2
+                                                * verified) */
+    QRegExp rx(pattern, TRUE, FALSE);          /* caseSensitive=1, unicode=0 */
+    selected.replace(rx, QString(" "));        /* the NBSP→space */
+    QApplication::clipboard()->setText(selected);
 }
 
 void CTextEdit::clearSelection()

@@ -370,11 +370,25 @@ protected:
          * viewportSize(cH,cH).h + 1 double pass, the flow->
          * initialize + resizeContents(QMAX) + the timer60 re-arm +
          * the flag120 &= ~2 tail). */
+    QString selectedText() const;
+        /* vendor @0x4eb2d8 (~2240 B region, _ZNK9CTextEdit12
+         * selectedTextEv — const, returns QString by SRET) — round
+         * 8dR, IMPLEMENTED (the full decode in the cpp: the
+         * flag120&1 gate + goTo(anchorB) + **the B==C same-element
+         * special case (text.mid(B.c, C.c-B.c))** + the general walk
+         * (mid = text().mid(B.c); the while pos<C loop: the 80-char
+         * cap with the paragraph-style whiteSpaceMode() == 0 →
+         * result += '\n' + acc=0; **the 2-byte append scan
+         * (u0.high==0 && u1.low=='\n' → acc=0)**; result += mid;
+         * acc += len) + the advance (right(FALSE) + the paragraph-
+         * change '\n' + acc=0 + mid = text() + **the C-reached
+         * mid.left(C.c) truncation**)). The iterator teardown: the
+         * [0x644d9c] artifact — the automatic dtor = the intent. */
     void copy();
-        /* vendor @0x4ebb98 (820 B, _ZN9CTextEdit4copyEv) — STUB
-         * (round 8dQ — declared for the keyPressEvent call (Ctrl+C
-         * + Key_F16); the 820 B decode = a future round — the
-         * clipboard machinery). */
+        /* vendor @0x4ebb98 (820 B, _ZN9CTextEdit4copyEv) — round
+         * 8dR, IMPLEMENTED (selectedText → **the NBSP→space QRegExp
+         * replace** → QApplication::clipboard()->setText — the full
+         * decode in the cpp). */
     void clearSelection();
         /* vendor @0x4ea030 (852 B, _ZN9CTextEdit14clearSelectionEv) —
          * round 8dO, IMPLEMENTED (the full decode in the cpp: the
