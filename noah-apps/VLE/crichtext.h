@@ -65,6 +65,8 @@
 #include <qcolor.h>
 #include <qstylesheet.h>   /* QStyleSheetItem — PUBLIC (include/qstylesheet.h:54) */
 #include <qmime.h>
+#include <qpoint.h>        /* round 8dI — QPoint (the CRichTextIterator::
+                         * goTo(const QPoint&) param) */
 #include <qlist.h>         /* QList<T> : public QGList (qlist.h:46 — the
                             * PUBLIC ctor/dtor/clear re-exposing the
                             * protected QGList ones) */
@@ -1609,7 +1611,11 @@ public:
          * gotoParagraph(p, par) (@0x500508-0x500594 — the cold
          * path a0 = s1 via the 0x500594 delay); LOOP. */
 
-    bool rightOneItem(QPainter*);
+    bool rightOneItem(QPainter* p = 0);   /* round 8dI — the default arg
+                                       * (= 0) added per the source
+                                       * (qrichtext_p.h:460) + the
+                                       * iterator's f->rightOneItem()
+                                       * call site */
         /* vendor @0x500ad4 (336 B) — IMPLEMENTED (round 8df): if
          * (atEnd()): next = m_rt0->nextInDocument(); if (!next) return
          * false; if (next->m_flag104) updateLayout(p, **-1**)
@@ -1620,7 +1626,15 @@ public:
          * makeLineLayout(p); gotoLineStart(p); return true
          * (@0x500b3c-0x500b94). */
 
-    bool lazyRightOneItem(QPainter*);
+    bool lazyRightOneItem();   /* round 8dI — SIGNATURE FIXED: the
+                                    * param REMOVED (the source:
+                                    * qrichtext_p.h:461 `bool
+                                    * lazyRightOneItem();` + the
+                                    * machine _ZN18CRichTextFormatter
+                                    * 16lazyRightOneItem**Ev** —
+                                    * the 8df (QPainter*) form was a
+                                    * mangled-name MISMATCH; the body
+                                    * never used p) */
         /* vendor @0x4fb13c (220 B) — IMPLEMENTED (round 8df): if
          * (atEnd()): next = m_rt0->nextInDocument(); if (!next) return
          * false; gotoParagraph(**NULL**, next) (@0x4fb1a8
@@ -1891,7 +1905,11 @@ public:
          * @0x51fe4 — len = 0 → (int)len − 1 = −1 → the
          * comparison is false → TRUE returned). */
 
-    void update(QPainter*);
+    void update(QPainter* p = 0);   /* round 8dI — the default arg (= 0)
+                                       * added per the source
+                                       * (qrichtext_p.h:416) + the
+                                       * iterator's fc.update() call
+                                       * site */
         /* vendor @0x5015f0 (256 B) — IMPLEMENTED (round 8df): the
          * re-layout driver — s2 = m_x16 / s3 = m_x32 captured
          * FIRST (@0x501624/0x501628); gotoParagraph(p, m_rt0);
@@ -1964,13 +1982,24 @@ public:    /* round 8db: the member block went PUBLIC (the file-scope
     int        m_descent28;  /* +28 — **the descent** (named 8dg:
                              * updateCharFormat writes [f+28] =
                              * metrics.descent() @0x4f2128) */
-    int        m_x32;        /* +32 — **position()'s third triple
-                             * member** (@0x4efe54/0x4f0068 [f+32]);
-                             * gotoLineStart ZEROES it (@0x4f22ec the
-                             * delay `sw zero,32(a0)`) — the meaning
-                             * pending */
-    int        m_x36;        /* +36 — gotoLineStart ZEROES it
-                             * (@0x4f22e4) — the meaning pending */
+    int        m_x32;        /* +32 — **currentoffset** (named 8dI —
+                             * **THE SOURCE FOUND**: qrichtext_p.h:427
+                             * + position() = QtTriple(paragraph->id,
+                             * current, currentoffset) (qrichtext.cpp
+                             * :2725-2728 — the third triple member,
+                             * @0x4efe54/0x4f0068 [f+32] ≡ the 8de
+                             * CQtTriple m_c map); gotoLineStart ZEROES
+                             * it (@0x4f22ec the delay `sw zero,32(a0)`)
+                             * + lazyRightOneItem zeroes it together
+                             * with currentoffsetx (qrichtext.cpp:2352) */
+    int        m_x36;        /* +36 — **currentoffsetx** (named 8dI —
+                             * **THE SOURCE FOUND**: the gotoLineStart
+                             * (:2008) + lazyRightOneItem (:2352) pair-
+                             * zero `currentoffset = currentoffsetx = 0`
+                             * + the 8dt writer `m_x36 = metrics.width
+                             * (text, m_x32)` = the PIXEL offset of
+                             * currentoffset; gotoLineStart ZEROES it
+                             * (@0x4f22e4)) */
     int        m_x40; /* +40 — **the line right-boundary
                              * state** (named 8dh: TWO writers —
                              * gotoParagraph stores flow→>m_width0
@@ -3128,5 +3157,83 @@ typedef char crFmtX104Chk[(offsetof(CRichTextFormatter, m_x104) == 104) ? 1 : -1
  * const&) + CTextOptions::inSelection(CQtTriple const&) @0x4ef884 +
  * the operator family (< @0x4ef7ec / >= @0x4ef838 / != @0x4ef7a4).
  * The iterator is the CTextEdit selection/draw cluster's companion
- * — PENDING. */
+ * — round 8dI: **DECLARED + IMPLEMENTED** (see the class below the
+ * 8de block). */
+
+/* ---- round 8dI — **CRichTextIterator** — declared + implemented
+ * (**THE SOURCE FOUND**: vendor-src qrichtext.cpp:1409-1560 —
+ * QRichTextIterator renamed CRichTextIterator in the app build; ALL
+ * NINE method symbols match the machine byte-for-byte (ctor
+ * _ZN17CRichTextIteratorC1ER9CRichText @0x4fb264 / position
+ * @0x4efe6c / right @0x5019f4 / text @0x4f22f0 / format @0x4ef910 /
+ * lineGeometry @0x501798 / goTo(QPoint) @0x50227c / goTo(CQtTriple)
+ * @0x501e1c / update @0x5016f0) + the QList<CRichTextIterator::Item>
+ * family (the vtable _ZTV...4ItemEE @0x63cb98 — the 8de discovery).
+ * THE MACHINE LAYOUT (the ctor + method dumps) — **EXACTLY REPRODUCED
+ * by the skeleton's declaration order (doc, fc, stack, dirty)**:
+ * doc@0 (the reference store `sw a1,0(s0)` @0x4fb2a4) + **4 B
+ * PADDING** (the formatter's doubles need 8-alignment) + fc@8 (the
+ * formatter ctor called with a0 = this+8 @0x4fb29c; sizeof = 112 —
+ * crFmtSizeChk) + stack@120 (**QList<Item> = 32 B** — QGList =
+ * qcollection.h {vptr@0, del_item@4} + qglist.h:138-144 {firstNode
+ * @8, lastNode@12, curNode@16, **curIndex@20**, numNodes@24,
+ * **iterators@28**} → vptr@120 (the _ZTV...4ItemEE+8 store
+ * @0x4fb2d0-dc) + del_item@124 (the inlined setAutoDelete `sb s2,
+ * 124(s0)` @0x4fb2d4) + firstNode@128 + **lastNode@132** (the
+ * format() getLast() leg reads [this+132] @0x4ef910 — 120+12 ≡) +
+ * curNode@136 + curIndex@140 + numNodes@144 + iterators@148 — the
+ * @144/@148 pair is touched ONLY via the QGList library methods
+ * (hence the machine's weak QList<Item> count/deleteItem/clear
+ * symbols) + **dirty@152** (the ctor `sb s2,152(s0)` @0x4fb2fc
+ * AFTER gotoParagraph + update's `sb zero,152(s1)` @0x501780 +
+ * right's `sb v0,152(a0)` @0x501a38 + lineGeometry's `lbu v0,152
+ * (a1)` @0x5017d4 — the BYTE accesses throughout). The checks below
+ * PROVE the skeleton lands on the same offsets. The vendor's free
+ * `bool operator>(const QRichTextIterator&, const QRichTextIterator&)`
+ * (qrichtext_p.h:569) — NOT exported by the machine → dead vendor
+ * code, NOT reproduced. */
+class CRichTextIterator
+{
+public:
+    CRichTextIterator(CRichText& document);
+
+    CQtTriple position() const;
+    QString text() const;
+    QRect lineGeometry() const;
+    CTextCharFormat* format() const;
+    CTextParagraph* outmostParagraph() const { return m_fc8.m_rt0; }
+
+    bool goTo(const QPoint& pos);
+    void goTo(const CQtTriple& position);
+    bool right(bool doFormat = TRUE);
+
+/* round 8dI note: the source declares Item + the data members
+ * PRIVATE (qrichtext_p.h:556-567) — the skeleton makes them PUBLIC
+ * (the house style: every other skeleton class has public members —
+ * the cross-object accesses (m_table24->m_painter60 in 8dF etc.)
+ * require it; the offsetof layout checks below also require public
+ * access under gcc 4.1.2). */
+public:
+    struct Item {
+        Item(const CRichTextFormatter& cur, QList<CTextTableCell>& cells)
+            : fc(cur), it(cells)
+        {}
+        CRichTextFormatter fc;
+        QListIterator<CTextTableCell> it;
+    };
+    CRichText& m_doc0;              /* +0 — the document reference */
+    CRichTextFormatter m_fc8;       /* +8 — the MAIN formatter (the
+                                     * +4 gap = the alignment padding) */
+    QList<Item> m_stack120;         /* +120 — the table-descent stack
+                                     * (setAutoDelete(TRUE)) */
+    bool m_dirty152;                /* +152 — the layout-dirty flag
+                                     * (the machine: the BYTE accesses
+                                     * @0x4fb2fc/0x501780/0x501a38/
+                                     * 0x5017d4 — EXACT — the checked
+                                     * below) */
+    void update();
+};
+
+typedef char crIterStackChk[(offsetof(CRichTextIterator, m_stack120) == 120) ? 1 : -1];
+typedef char crIterDirtyChk[(offsetof(CRichTextIterator, m_dirty152) == 152) ? 1 : -1];
 #endif /* CRICHTEXT_H */

@@ -5750,9 +5750,13 @@ bool CRichTextFormatter::rightOneItem(QPainter* p)
     return true;
 }
 
-bool CRichTextFormatter::lazyRightOneItem(QPainter* p)
+bool CRichTextFormatter::lazyRightOneItem()
 {
-    /* vendor @0x4fb13c (220 B) — round 8df, IMPLEMENTED. The
+    /* vendor @0x4fb13c (220 B) — round 8df, IMPLEMENTED. ROUND 8dI:
+     * the signature FIXED — the param REMOVED (the source: qrichtext_p
+     * .h:461 `bool lazyRightOneItem();` + the machine _ZN18CRichText
+     * Formatter16lazyRightOneItem**Ev** — the 8df (QPainter*) form was
+     * a mangled-name MISMATCH; the body never used p). The
      * sequence:
      *   if (atEnd()) {                   (@0x4fb158-0x4f00180)
      *     next = m_rt0->nextInDocument(); (@0x4fb188-0x4f00190)
@@ -5769,7 +5773,6 @@ bool CRichTextFormatter::lazyRightOneItem(QPainter* p)
      *   m_x16 = m_x16 + 1;               (@0x4fb1ec-0x4f00f8);
      *   m_x36 = 0;                       (@0x4fb1fc);
      *   return true. */
-    (void)p;
     if (atEnd()) {
         CTextParagraph* next = m_rt0->nextInDocument();
         if (next == 0)
@@ -6792,4 +6795,247 @@ void CRichTextFormatter::left(QPainter* p)
             metrics = p->fontMetrics();
         m_x36 = metrics.width(text, m_x32);
     }
+}
+
+
+/* ---- round 8dI: CRichTextIterator — IMPLEMENTED (**THE SOURCE
+ * FOUND**: vendor-src qt-2.3.10/src/kernel/qrichtext.cpp:1409-1560 —
+ * QRichTextIterator renamed CRichTextIterator in the app build; all
+ * nine methods transcribed verbatim with the member map). The member
+ * map (the 8dD/8dE/8dB identifications): doc → m_doc0, fc → m_fc8,
+ * stack → m_stack120, dirty → m_dirty152; Item::fc → fc, Item::it →
+ * it. Formatter: paragraph → m_rt0, current → m_x16, currentx →
+ * m_x20, currentoffset → m_x32 (the 8dI naming), base → m_x52,
+ * richText → CTextRichString m_rich60 (length()/charAt() — 8dA/8dD).
+ * Table: cells → m_cells28 (QList<CTextTableCell> — the 8dB map),
+ * outerborder → m_x84, height → m_h20. Cell: geometry() → m_rect8
+ * (the 8cy accessor), richText → m_rich28 (the 8dz owned CRichText —
+ * CRichText : public CTextParagraph (crichtext.h:2060) so
+ * gotoParagraph(0, cell->m_rich28) binds). CQtTriple: m_a/m_b/m_c
+ * (the 8de map; m_c = [f+32] = currentoffset — the 8dI naming).
+ * formatter::format() = paragraph->text.formatAt(current) (8dD);
+ * rightOneItem(QPainter* p = 0) / update(QPainter* p = 0) — the 8dI
+ * default args; lazyRightOneItem() — the 8dI signature fix.
+ * The machine layout (the ctor dump) — EXACTLY reproduced: doc@0 +
+ * pad@4 + fc@8 (112 B) + stack@120 (QList<Item> = 32 B — the QGList
+ * {vptr, del_item, firstNode, lastNode, curNode, curIndex, numNodes,
+ * iterators} — qcollection.h + qglist.h:138-144) + dirty@152 — the
+ * checked via crIterStackChk/crIterDirtyChk.
+ * The vendor's free operator>(iterator, iterator) — NOT exported by
+ * the machine → NOT reproduced. */
+
+CRichTextIterator::CRichTextIterator(CRichText& document)
+    : m_doc0(document), m_fc8(document)
+{
+    /* vendor @0x4fb264 (the ctor dump): the doc reference store
+     * (`sw a1,0(s0)` @0x4fb2a4) + the formatter ctor call (a0 =
+     * this+8 @0x4fb29c-2a8) + the QGList ctor + the _ZTV...4ItemEE+8
+     * vtable store @0x4fb2d0-dc + `li s2,1` / `sb s2,124(s0)` (the
+     * **del_item** BYTE store @0x4fb2d4 — the INLINED setAutoDelete
+     * (QCollection::setAutoDelete → del_item at QList+4) + the
+     * gotoParagraph(0, &document) call (a0 = this+8, a1 = zero, a2 =
+     * &doc @0x4fb2e0-f0) + **`sb s2,152(s0)` @0x4fb2fc (the dirty=
+     * TRUE BYTE store — AFTER gotoParagraph, at the epilogue)**.
+     * The source: : doc(document), fc(document) { stack.setAuto
+     * Delete(TRUE); fc.gotoParagraph(0, &document); dirty = TRUE; } */
+    m_stack120.setAutoDelete( TRUE );
+    m_fc8.gotoParagraph( 0, &document );
+    m_dirty152 = TRUE;
+}
+
+CQtTriple CRichTextIterator::position() const
+{
+    /* vendor @0x4efe6c (the machine's position) — qrichtext.cpp:1417-
+     * 1420: return (stack.getLast()?stack.getLast()->fc: fc).position
+     * () — the TOP-of-stack formatter's position, else the main
+     * formatter's. The formatter position() = CQtTriple(paragraph->id,
+     * current, currentoffset) (qrichtext.cpp:2725-2728 — the 8dI m_x32
+     * confirmation; the skeleton's formatter position() @5565). */
+    return (m_stack120.getLast()?m_stack120.getLast()->fc: m_fc8).position();
+}
+
+bool CRichTextIterator::right(bool doFormat)
+{
+    /* vendor @0x5019f4 — qrichtext.cpp:1422-1458: the dirty management
+     * (!doFormat → dirty = TRUE; else if dirty → update()) + the f
+     * selection (the top-of-stack fc, else fc) + **the INLINE-TABLE
+     * DESCENT** (c && c->isTable() && c->placeInline() → the table
+     * with cells → new Item(*f, table->cells) + stack.append + the
+     * cell formatter init + gotoParagraph → return TRUE) + the
+     * rightOneItem/lazyRightOneItem step + **the STACK-POP loop**
+     * (!ok && !stack.isEmpty() → ++item->it → the next cell? → init +
+     * ok = TRUE : stack.removeLast() → the parent formatter → retry).
+     * The 8dI signature fixes feed in here: f->rightOneItem() (the
+     * default arg) + f->lazyRightOneItem() (the no-param form). */
+    if ( !doFormat )
+        m_dirty152 = TRUE;
+    else if ( m_dirty152 )
+        update();
+    CRichTextFormatter* f = m_stack120.getLast()?&m_stack120.getLast()->fc: &m_fc8;
+
+    CTextCustomItem* c = f->format()->customItem();
+    if ( c && c->isTable() && c->placeInline() ) {
+        CTextTable* table = (CTextTable*) c;
+        if ( !table->m_cells28.isEmpty() ) {
+            Item* item = new Item( *f, table->m_cells28 );
+            m_stack120.append( item );
+            CTextTableCell* cell = item->it.current();
+            item->fc = CRichTextFormatter( *cell->m_rich28 );
+            item->fc.gotoParagraph( 0, cell->m_rich28 );
+            return TRUE;
+        }
+    }
+    bool ok = doFormat?f->rightOneItem():f->lazyRightOneItem();
+    while ( !ok && !m_stack120.isEmpty() ) {
+        Item* item = m_stack120.getLast();
+        ++item->it;
+        if ( item->it.current() ) {
+            CTextTableCell* cell = item->it.current();
+            item->fc = CRichTextFormatter( *cell->m_rich28 );
+            item->fc.gotoParagraph( 0, cell->m_rich28 );
+            ok = TRUE;
+            break;
+        }
+        m_stack120.removeLast();
+        f = m_stack120.getLast()?&m_stack120.getLast()->fc: &m_fc8;
+        ok = doFormat?f->rightOneItem():f->lazyRightOneItem();
+    }
+    return ok;
+}
+
+QString CRichTextIterator::text() const
+{
+    /* vendor @0x4f22f0 — qrichtext.cpp:1460-1466: the top-of-stack
+     * formatter's current char (paragraph->text.charAt(current)) or
+     * QString::null when current >= the length. The member map:
+     * paragraph → m_rt0, text → m_rich60 (the CTextRichString —
+     * length()/charAt() — 8dA/8dD), current → m_x16. */
+    const CRichTextFormatter& f = m_stack120.getLast()?m_stack120.getLast()->fc:m_fc8;
+    if ( f.m_x16 < f.m_rt0->m_rich60.length() )
+        return f.m_rt0->m_rich60.charAt( f.m_x16 );
+    return QString::null;
+}
+
+CTextCharFormat* CRichTextIterator::format() const
+{
+    /* vendor @0x4ef910 — qrichtext.cpp:1468-1472: the top-of-stack
+     * formatter's format() (= paragraph->text.formatAt(current) —
+     * the 8dD identification). */
+    const CRichTextFormatter& f = m_stack120.getLast()?m_stack120.getLast()->fc:m_fc8;
+    return f.format();
+}
+
+QRect CRichTextIterator::lineGeometry() const
+{
+    /* vendor @0x501798 — qrichtext.cpp:1474-1496: the dirty check
+     * (the const-cast `that->update()` idiom) + the fc.lineGeometry()
+     * base + **the stack walk** (QListIterator<Item> — the machine's
+     * QGListIterator family) with the geometry accumulation:
+     * geom.setRect(geom.x() + currentx + outerborder + r.x() +
+     * cell->geometry().x(), geom.y() + base - height + outerborder +
+     * r.y() + cell->geometry().y(), r.width(), r.height()). The
+     * member map: currentx → m_x20, base → m_x52, outerborder →
+     * m_x84, height → m_h20 (the 8dB table map), geometry() →
+     * m_rect8 (the 8cy accessor). NOTE: the table cast is from
+     * f->format()->customItem() EACH iteration (the f advances to
+     * &item->fc at the tail). */
+    if ( m_dirty152 ) {
+        CRichTextIterator* that = (CRichTextIterator*) this;
+        that->update();
+    }
+    QRect geom( m_fc8.lineGeometry() );
+    const CRichTextFormatter* f = &m_fc8;
+    QListIterator<Item> it( m_stack120 );
+    while ( it.current() ) {
+        Item* item = it.current();
+        ++it;
+        CTextTable* table = (CTextTable*)f->format()->customItem();
+        CTextTableCell* cell = item->it.current();
+        QRect r( item->fc.lineGeometry() );
+        geom.setRect( geom.x() + f->m_x20 + table->m_x84 + r.x() + cell->geometry().x(),
+                      geom.y() + f->m_x52 - table->m_h20 + table->m_x84 + r.y() + cell->geometry().y(),
+                      r.width(), r.height() );
+        f = &item->fc;
+    }
+    return geom;
+}
+
+bool CRichTextIterator::goTo(const QPoint& pos)
+{
+    /* vendor @0x50227c — qrichtext.cpp:1498-1532: dirty = FALSE +
+     * stack.clear() + **the fc.goTo(0, x, y)** (the 8e-formatter
+     * goTo — the int return → bool) + **the INLINE-TABLE DESCENT
+     * loop** (while c && isTable && placeInline: the cells-empty →
+     * return FALSE gate; the coord transform x -= geom.x()+currentx,
+     * y -= geom.y()+base-height; the Item push + the cell scan
+     * (while !atLast: the p = (x-outerborder, y-outerborder) contains
+     * test → break; ++it) + the cell formatter init + the coord
+     * transform x/y -= outerborder + cell geometry + the nested
+     * goTo + the f/c advance). The member map: currentx → m_x20,
+     * base → m_x52, outerborder → m_x84, height → m_h20, geometry()
+     * → m_rect8, richText → m_rich28. */
+    m_dirty152 = FALSE;
+    m_stack120.clear();
+    int x = pos.x();
+    int y = pos.y();
+    bool within = m_fc8.goTo( 0, x, y );
+    CRichTextFormatter* f = &m_fc8;
+    CTextCustomItem* c = f->format()->customItem();
+    while ( c && c->isTable() && c->placeInline() ) {
+        CTextTable* table = (CTextTable*) c;
+        if ( table->m_cells28.isEmpty() )
+            return FALSE;
+        QRect geom( f->lineGeometry() );
+        x -= geom.x() + f->m_x20;
+        y -= geom.y() + f->m_x52 - table->m_h20;
+        Item* item = new Item( *f, table->m_cells28 );
+        m_stack120.append( item );
+        while ( !item->it.atLast() ) {
+            QPoint p( x - table->m_x84, y - table->m_x84 );
+            QRect r( item->it.current()->geometry() );
+            if ( r.contains( p ) )
+                break;
+            ++item->it;
+        }
+        CTextTableCell* cell = item->it.current();
+        item->fc = CRichTextFormatter( *cell->m_rich28 );
+        x -= table->m_x84 + cell->geometry().x();
+        y -= table->m_x84 + cell->geometry().y();
+        within = item->fc.goTo( 0, x, y );
+        f = &item->fc;
+        c = f->format()->customItem();
+    }
+    return within;
+}
+
+void CRichTextIterator::goTo(const CQtTriple& pos)
+{
+    /* vendor @0x501e1c — qrichtext.cpp:1534-1542: **the TRIPLE form**
+     * (the CTextEdit selection companion — the 8de CQtTriple family):
+     * rawpos = pos with c zeroed + stack.clear() + gotoParagraph(0,
+     * &doc) + **the walk loop** (while position() < rawpos && right
+     * (FALSE)) — the CQtTriple operator< (@0x4ef7ec — the 8de external
+     * definition) + the currentoffset restore (f.currentoffset =
+     * pos.c → **f.m_x32 = pos.m_c** — the 8dI currentoffset naming;
+     * the top-of-stack formatter, else fc). */
+    CQtTriple rawpos = pos; rawpos.m_c = 0;
+    m_stack120.clear();
+    m_fc8.gotoParagraph( 0, &m_doc0 );
+    while ( position() < rawpos && right( FALSE ) ) { }
+    CRichTextFormatter& f = m_stack120.getLast()?m_stack120.getLast()->fc: m_fc8;
+    f.m_x32 = pos.m_c;
+}
+
+void CRichTextIterator::update()
+{
+    /* vendor @0x5016f0 — qrichtext.cpp:1544-1550: fc.update() (the
+     * 8dI default arg — the machine's _ZN18CRichTextFormatter6update
+     * EP8QPainter @0x5015f0; the a0 = this+8 store @0x501720) + the
+     * stack walk (the QGList first/next family — the loop @0x501740-
+     * 78 with the Item's fc.update() at Item+0) + **`sb zero,152
+     * (s1)` @0x501780 (the dirty=FALSE BYTE store)**. */
+    m_fc8.update();
+    for ( Item* i = m_stack120.first(); i; i = m_stack120.next() )
+        i->fc.update();
+    m_dirty152 = FALSE;
 }
