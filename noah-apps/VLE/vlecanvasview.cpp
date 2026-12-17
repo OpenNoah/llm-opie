@@ -15,6 +15,8 @@
 #include <qmouseevent.h>
 #include <qstringlist.h>  /* QStringList (saveToFile/openFromFile's lists) */
 #include <qimage.h>       /* QImage (the blob load/save) */
+#include "vlpainter.h"    /* VLPainter : QPainter (do_found_lian1's wire) */
+#include <qpen.h>         /* QPen (the wire pen) */
 #include <string.h>   /* memset (initGlobalVar) */
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
 #include <stdlib.h>   /* malloc/free */
@@ -84,9 +86,14 @@ int pic[800];             /* @0x648934 (3200 B) — the PICTURE entry array:
                              image), B@12 (4 B — the ptr — NULL-checked)} —
                              saveToFile's loop (entries @pic+12..pic+3196,
                              the end = pic+3212) */
-int first_do;             /* @0x648354 (4 B) — openFromFile sets 1 (the
-                             neighbors: ddszkg_station @0x64835C, dot_x
-                             @0x648360 — the model round) */
+int first_do;             /* @0x648354 (4 B) — openFromFile sets 1 */
+/* The wire/move global pair-set (the 8fG names — the neighbors:
+ * ddszkg_station @0x64835C, d_x @0x648370, d_y @0x648374, moving
+ * @0x64837C — the move family declares the rest): */
+int dot_x;                /* @0x648360 (4 B) — the wire's first point */
+int dot_y;                /* @0x648364 (4 B) */
+int old_x;                /* @0x648368 (4 B) — the previous point */
+int old_y;                /* @0x64836C (4 B) */
 
 /* The initGlobalVar memset targets (the §38el blueprint — now NAMED): */
 int answer[1002];    /* @0x9E95A0 (4008 B) */
@@ -701,6 +708,61 @@ void VLECanvasView::saveDataList(QStringList& list)
     /* @0x535b4c (48964 B — THE LARGEST METHOD IN THE BINARY) — STUB
      * (the data-list writer — the save/load monster round). */
     (void)list;
+}
+
+void VLECanvasView::do_found_lian1(int x, int y)
+{
+    /* @0x526b98 (780 B — DECODED, 8fG REAL): the wire-connection dot
+     * placer. THE MACHINE (the CFG merge @0x526c04 — both paths):
+     * if (dianxian_lian1 == 1) → the SECOND call: m_back = m_screen;
+     * VLPainter painter(&m_screen) (@0x4633EC — VLPainter : QPainter);
+     * QColor::setRgb(150, 150, 250) (the light-blue); QPen(color, 2,
+     * SolidLine); painter.setPen; ~pen; painter.drawLine(dot_x, dot_y,
+     * word584, word588) — THE TYPE CONFUSION: +584/+588 = m_coords576
+     * [2]/[3] — moveHuaPian reads them as FLOAT (lwc1) but drawLine
+     * takes the RAW WORDS (lw → int args — the vendor's type confusion,
+     * kept literally via the int* casts); old_x = word584; old_y =
+     * word588; painter.end(); m_original = m_screen; THEN the merge:
+     * else (the FIRST call): straight to the merge. THE MERGE
+     * (@0x526c04): data = [m_original+12] (the QPixmap data — the
+     * offset cast — the paintEvent back-buffer check's offset); if
+     * (data) { dianxian_lian1 = 1; if ([data+4] (the w)) { the adopt:
+     * m_screen = m_original; m_back = m_screen; m_original.resize(0,
+     * 0); repaint(0, 0, r[2]-r[0]+1, r[3]-r[1]+1, FALSE) — the +76
+     * rect (newProject's) } }. THE STORE (@0x526c24 — both paths):
+     * old_x = x; old_y = y; dot_x = x; dot_y = y. */
+    if (dianxian_lian1 == 1) {
+        /* The second call — the wire segment */
+        m_back = m_screen;
+        VLPainter painter((QPaintDevice*)&m_screen);
+        QColor color;
+        color.setRgb(150, 150, 250);
+        QPen pen(color, 2, Qt::SolidLine);
+        painter.setPen(pen);
+        painter.drawLine(dot_x, dot_y,
+                         *(int*)&m_coords576[2], *(int*)&m_coords576[3]);
+        old_x = *(int*)&m_coords576[2];
+        old_y = *(int*)&m_coords576[3];
+        painter.end();
+        m_original = m_screen;
+    }
+    /* THE MERGE @0x526c04 — the adoption check */
+    void* data = *(void**)((char*)&m_original + 12);   /* the [m_original+12] */
+    if (data) {
+        dianxian_lian1 = 1;
+        if (*(int*)((char*)data + 4)) {                /* the [data+4] = w */
+            m_screen = m_original;
+            m_back = m_screen;
+            m_original.resize(0, 0);
+            int* r = (int*)((char*)this + 76);         /* the +76 rect */
+            repaint(0, 0, r[2] - r[0] + 1, r[3] - r[1] + 1, FALSE);
+        }
+    }
+    /* THE STORE @0x526c24 */
+    old_x = x;
+    old_y = y;
+    dot_x = x;
+    dot_y = y;
 }
 
 /* round 8fB — the .moc include (MOCGROUPS): Q_OBJECT; the 2 signals

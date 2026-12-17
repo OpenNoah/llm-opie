@@ -229,6 +229,11 @@ public:
         /* @0x535528 (1572 B) — the 8fF REAL: free_all_data + new_all_data +
          * the dianxian cleanup + readDataFromFile/readDataList + the blob's
          * QImage::loadFromData + doing/first_do = 1/redraw */
+    void do_found_lian1(int x, int y);
+        /* @0x526b98 (780 B) — the 8fG REAL: the wire-connection dot placer
+         * (first call: the point + the screen adoption; second call
+         * (dianxian_lian1 == 1): the wire segment dot→current + the
+         * adoption + the new dot) */
     void readDataList(QStringList& list);   /* @0x529834 (19644 B) — STUB */
     void saveDataList(QStringList& list);   /* @0x535b4c (48964 B) — STUB */
     void haveAdjustedObject();/* @0x5233a8 (908 B) — STUB (the adjust family round) */
