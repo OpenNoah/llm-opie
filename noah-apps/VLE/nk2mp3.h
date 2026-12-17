@@ -94,16 +94,25 @@ class QTimerEvent;
  * proof the path never ran) + QTextCodec::codecForName/fromUnicode +
  * QGArray + qWarning (4be480-4be534) — OMITTED (blueprint §38ej). } }.
  *
- * play @0x4be644 (5464 B) — STUBBED + blueprinted (the call-graph scan):
- * reads m_state @entry; 5× QTextCodec::codecForName + 5× toUnicode (the
- * char*-ptr/QString conversion sites); QValueList<QString>::append (the
- * 944-B symbol — list build), detach ×5 (0x4bfc50 — the 472-B symbol —
- * COW copies), operator[] (the 600-B symbol — reads); stop ×2;
- * QObject::startTimer ×1 (id → m_timerId); PauseMp3Play ×1; IsMp3OnIdle
- * ×1; new(12)×27/delete×29 (inlined node ops); QString copy-ctor ×14;
- * deleteSelf ×9; makeSharedNull ×7; anchor "" ×5. → The three
- * QValueList<QString> template symbols are play-ONLY — they stay
- * vendor-only until the play decode (round 8fA).
+ * play @0x4be644 (5464 B) — ENTRY GATE EXACT + body STUBBED (round 8fA
+ * §38ek): { if (m_state == 1) → the body; else return m_state }. The body
+ * is mode-dispatched on a2 (= mode — play is a MEMBER: a0 = this, a1 =
+ * file, a2 = mode): case 1 → 0x4becb4; case 0 → 0x4bed68; case 2 →
+ * 0x4be9d4; case 3 → 0x4bef10; default → codecForName("GBK" @0x5CCDF0) +
+ * toUnicode (the GBK char*→QString sites) + the list COW rebuild + ...
+ * THE UNREACHABILITY PROOF: m_state == 1 is never legitimately set — C1
+ * leaves it UNINITIALIZED on InitMp3() success (the beq @0x4bcde8 skips
+ * both stores) / stores 2 on failure; stop's wait loop (which stores the
+ * usleep result) only runs when m_state == 1 (circular); no other writer,
+ * no setter. The body (5300+ B) requires heap coincidence — the early
+ * return is the ONLY observable behavior. Body blueprint (call-graph
+ * scan): 5× codecForName + 5× toUnicode; QValueList<QString>::append (the
+ * 944-B symbol — list build), detach ×5 (0x4bfc50 — COW), operator[] (the
+ * 600-B symbol — reads); stop ×2; startTimer ×1 (id → m_timerId);
+ * PauseMp3Play ×1; IsMp3OnIdle ×1; new(12)×27/delete×29; QString
+ * copy-ctor ×14; deleteSelf ×9; makeSharedNull ×7; anchor "" ×5. → The
+ * three QValueList<QString> template symbols are BODY-ONLY — they stay
+ * vendor-only (the body decode deferred as unreachable dead code).
  */
 class NK2Mp3 : public QObject
 {

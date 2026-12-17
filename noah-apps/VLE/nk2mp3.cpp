@@ -67,21 +67,48 @@ NK2Mp3::~NK2Mp3()
 
 int NK2Mp3::play(const char* file, int mode)
 {
-    /* @0x4be644 (5464 B) — STUB + BLUEPRINT (round 8eZ §38ej): the
-     * call-graph scan — reads m_state ([this+36] @0x4be680) at entry;
-     * 5× QTextCodec::codecForName + 5× QTextCodec::toUnicode (the char*-ptr/
-     * QString conversion sites); QValueList<QString>::append (the 944-B
-     * symbol @0x? — the list build), detach ×5 (0x4bfc50 — the 472-B
-     * symbol — COW copies), operator[] (the 600-B symbol — reads); stop
-     * ×2 (@0x4bc980); QObject::startTimer ×1 (the id → m_timerId);
+    /* @0x4be644 (5464 B) — the ENTRY GATE decoded EXACTLY; the BODY
+     * stubbed (round 8fA §38ek).
+     *
+     * THE GATE: s0 = m_state ([this+36] @0x4be680); if (m_state == 1) →
+     * the body @0x4be6c8; else return m_state (@0x4be694). The body is
+     * mode-dispatched on a2 (= mode — play is a MEMBER: a0 = this, a1 =
+     * file, a2 = mode): case 1 → 0x4becb4; case <2 (0) → 0x4bed68; case 2
+     * → 0x4be9d4; case 3 → 0x4bef10; default → the codec path:
+     * QTextCodec::codecForName("GBK" @0x5CCDF0 — the anchor 0x5D0000 -
+     * 12816) + toUnicode (the GBK char*→QString conversion — the 5
+     * conversion sites) + the list COW rebuild (4be71c-...) + ...
+     *
+     * THE UNREACHABILITY PROOF (the §38ek finding): m_state == 1 is never
+     * legitimately set — C1 leaves it UNINITIALIZED when InitMp3() == 1
+     * (the success path stores NOTHING — the beq @0x4bcde8 skips both
+     * stores; the failure path stores 2) and C1 stores 2 otherwise;
+     * stop()'s wait loop stores the usleep result (0 on success) but only
+     * RUNS when m_state == 1 (circular); no other method writes +36; no
+     * setter exists (m_state is private). The body (5300+ B) therefore
+     * requires heap coincidence at construction — the gate's early return
+     * is the ONLY observable behavior. (NK2Mp3 is in fact never even
+     * constructed in the vendor binary.)
+     *
+     * THE BODY BLUEPRINT (the call-graph scan — 8eZ §38ej): 5×
+     * codecForName + 5× toUnicode; QValueList<QString>::append (the 944-B
+     * symbol — the list build), detach ×5 (0x4bfc50 — the 472-B symbol —
+     * COW copies), operator[] (the 600-B symbol — reads); stop ×2
+     * (@0x4bc980); QObject::startTimer ×1 (the id → m_timerId);
      * PauseMp3Play ×1; IsMp3OnIdle ×1; new(12)×27/delete×29 (the inlined
      * node ops); QString copy-ctor ×14; deleteSelf ×9; makeSharedNull ×7;
      * the anchor "" ×5. → The three QValueList<QString> template symbols
-     * (append/detach/operator[]) are play-ONLY — they stay vendor-only
-     * until the play decode (round 8fA). The stub returns 0. */
+     * are BODY-ONLY — they stay vendor-only (3 of the 825; the body decode
+     * deferred as unreachable dead code). */
     (void)file;
     (void)mode;
-    return 0;
+    if (m_state == 1) {
+        /* The body @0x4be6c8 — the mode switch + the playback logic —
+         * stubbed (unreachable — the proof above). */
+    }
+    return m_state;   /* @0x4be694 — the early return (the only reachable
+                         path; the body's return value is undecoded — the
+         skeleton returns m_state on both paths — documented) */
 }
 
 int NK2Mp3::stop()
