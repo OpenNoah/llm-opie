@@ -90,7 +90,19 @@ public:
     CTextCharFormat(const CTextCharFormat& other);
         /* vendor @0x4fa4f0 (520 B) — SKELETON stub (the 9-arg CRichText
          * ctor uses it — that ctor is dead (no callers) but the copy
-         * ctor stays for the QDict surface). */
+         * ctor stays for the QDict surface).
+         *
+         * The STRUCTURE (round 8cb, decoded from this copy ctor): it
+         * copies a **font** (QFont ctor @0x4fa520), a **color** (QColor
+         * ctor @0x4fa554), **three QStrings** (the key @+20 among them —
+         * QString ctor ×3 @0x4fa56c/594/5ac), the plain-word fields
+         * **+24/+28/+44/+48**, and **ZEROES +40** (`sw zero,40(s0)` —
+         * the collection BACK-POINTER; a fresh copy is unregistered →
+         * corroborates registerFormat's [format+40]==this check, 8bz).
+         * So CTextCharFormat is ≥ 52 B (fills the CTextParagraph
+         * m_opaque8 [+8..+59] fmt member; the 8bn "16 B" note confirmed
+         * off). The exact font/color/QString offsets pending the
+         * createKey @0x4fa050 / ctor @0x4f9f38 decode. */
 };
 
 /* The format collection — SKELETON (full class = cluster round).
