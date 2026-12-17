@@ -678,7 +678,60 @@ int VLECanvasView::createDianZhuShi()
     return 0;   /* the warning path's return — the standard 0 */
 }
 int VLECanvasView::createShuZiFuTeBiao() { return 0; /* @0x54cecc — STUB */ }
-int VLECanvasView::createDengPao() { return 0; /* @0x5534e4 (2632 B) — STUB */ }
+int VLECanvasView::createDengPao()
+{
+    /* @0x5534e4 (2632 B — DECODED 8ff, COMMENT-ONLY: the DIALOG-GATED
+     * third meter-family member — the MISSING vleBulbChoice class blocks
+     * it (the ctor @0x488338 2812 B, drawPic 1312 B, choiceBulb 168 B,
+     * keyPressEvent, vtable @0x640640 — a full Qt class, absent from
+     * the skeleton); the FULL MACHINE is documented here so the
+     * implement round (after the 灯泡选择 dialog round) is a pure
+     * transcription). THE MACHINE:
+     * - THE PROLOGUE saves this at [sp+552] (the 552-B frame — the
+     *   biggest; the dialog object at sp+76, the QImage temp at sp+40);
+     *   the claim reads raw584/588 via [sp+552] (the DianLiuJi pattern).
+     * - THE CLAIM (i < 198): [4]=6 (the type — E_KEY_6); [20]/[24] =
+     *   raw584/588; the attribute block ([40]=-7, [44]=4, [48]=-12,
+     *   [52]=0, [104]=9, [108]=4, [112]=12, [116]=0, [224]=10, [228]=10,
+     *   the **UNIFORM 10 BLOCK** [168..220] — all 14 slots = 10 (the
+     *   only uniform block in the family)).
+     * - THE NAME LOOP: name = tr(电灯 @0x5D167C) + number(s1), judge_name
+     *   polls (§38fd..§38fs); the store phase rebuilds + operator= @+0.
+     * - THE TAIL (pre-dialog): +28=jd+1, +32=jd+2, jie_dot_no=jd+3,
+     *   +36=jd+3; [8]=1; +16=0; the floats (§38fk — the type-confused
+     *   double words): +232/+236 = +256/+260 = +272/+276 = the words of
+     *   double 10.0 @0x5CDDC8 (0.0f/2.5625f — SZOMB's pair, stored
+     *   **THREE TIMES**); +248/+252 = the words of double **1.5**
+     *   @0x5CE040 (0.0f/1.9375f — NEW fields +248/+252); +264/+268 =
+     *   the words of double **8.0** @0x5D0FD0 (0.0f/2.5f). All
+     *   bit-clean literals.
+     * - THE QImage LEG (BEFORE the dialog — unique!): bmp_fact_two_obj[i]
+     *   = new QImage (new(4) + QImage(); the bmp store is the copy
+     *   jalr's DELAY SLOT) then bmp[i] = bmp[i].copy(**bmp_deng** —
+     *   [gp-31052] = slot 0x644D94 → 0x648908 = bmp_deng, the dynsym
+     *   OBJECT — the 44-B "size" misreport; the light-bulb bitmap;
+     *   null-until-resource-loaded → harmless behind the gate) +
+     *   operator= + ~QImage(temp) (the 8fP shape).
+     * - THE DIALOG LEG: vleBulbChoice dlg(sp+76, (QWidget*)[this+12],
+     *   (char*)0) — TWO params (NO YIBIAO_TYPE — the bulb choice is
+     *   picked INSIDE the dialog); r = dlg.exec() (MODAL).
+     * - IF r == 1 (OK): make_fact_two_obj_pici(i) (THE pici — called
+     *   HERE, on the success path only); dingyibl(i, creat_key) [STUB];
+     *   creat_key = 0; ~dlg; return 1. The pre-dialog QImage SURVIVES.
+     * - ELSE (cancel): **the QImage is FREED**: s0 = bmp[i]; if s0:
+     *   ~QImage(s0) + operator delete(s0) + bmp[i] = 0 (the only
+     *   free-the-bitmap cancel path in the family); then entry+8 = 0
+     *   (redundant); adjust_key = 0 ([gp-29680] → 0x7656EC);
+     *   adjustObject(this, 0); creat_key = 0; ~dlg; return 1 (BOTH
+     *   paths return 1).
+     * - THE FAIL PATH: caption "", text 实验室中的电灯已经用完了。
+     *   @0x5D1660, warning(...) — the NULL-global [gp-29988] quirk,
+     *   return 0.
+     * - WHY STUBBED: vleBulbChoice absent (the 8fd/8fe situation — the
+     *   exec() return drives the paths; a fabricated stub would invent
+     *   semantics). */
+    return 0;   /* STUB — the dialog-gated machine above (8ff decoded) */
+}
 int VLECanvasView::createDanDanKaiGuan() { return 0; /* @0x52eaa4 — STUB */ }
 #define GBK_BAOXIANSHI \
     "\xb1\xa3\xcf\xd5\xcb\xbf" /* 保险丝 @0x5CE9B8 — the fuse name */
