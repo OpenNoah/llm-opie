@@ -1201,10 +1201,75 @@ void VLECanvasView::procObjectAttribute()
 
 void VLECanvasView::procTiming()
 {
-    /* @0x558648 (3008 B) — STUB (the name-matched stub — the 8fz:
-     * initUI's m_timer timeout target (connect '2timeout()' →
-     * '1procTiming()'); the timing round will fill. NOTE: VLEVarbCurve
-     * has its OWN procTiming (@0x4B8F98, 28 B) — a different class. */
+    /* @0x558648 (3008 B — DECODED 8gE, COMMENT-ONLY: THE RUNTIME
+     * BEHAVIOR ENGINE — the m_timer 50-ms tick (initUI's connect
+     * '2timeout()' → '1procTiming()'). WHY COMMENT-ONLY: update_t
+     * (the myallbl = allbl blocker — 8fn), update_v (12604 B —
+     * undecoded), the __cxa_guard function-local static + the atexit
+     * cleanup @0x531528, the QTextCodec GBK path — the implementation
+     * round comes after update_t/update_v. NOTE: VLEVarbCurve has its
+     * OWN procTiming (@0x4B8F98, 28 B — different class). THE FULL
+     * PHASE MAP:
+     * 0. update_t() (@0x52F464 — the clock/elapsed function — blocked
+     *    on allbl/myallbl).
+     * 1. THE GATE: dianxian_lian1 == 1 || byte600 == 1 → check ONLY
+     *    move_flag_38c/39c/394: any != 0 → the phase-2 redraw gate;
+     *    all == 0 → EPILOGUE. (The wire-drawing/pressed states skip
+     *    everything else.)
+     * 2. if ([this+576] > 0) → redraw().
+     * 3. if ([this+580] > 0) → need_redo = 1. Both paths: update_v()
+     *    (the 12604-B stub — the voltage update).
+     * 4. THE NOTE-ARRAY SCAN (the 100×56 @0x7661E8 — walker stride
+     *    56, limit 5600): WHILE flag@0 != 0: byte@52 != 0 →
+     *    need_redo = 1 → phase 5's doing path; else advance. flag == 0
+     *    → scan ends. (**Only the CONTIGUOUS ACTIVE PREFIX is scanned**
+     *    — the quirk.)
+     * 5. need_redo == 1 → doing() (the 8fw stub) → phase 6. ELSE THE
+     *    SHORT-CIRCUIT SCAN (fact_two_obj walker @+8, stride 312, end
+     *    @+62408 = 200×312): flag != 0 && **|double@rec+304| >
+     *    1e7** (the clean double @0x5D0FE0/E4 — the overload
+     *    threshold) && type@+4 ∈ {2, 21, 23, 24, 25} → **THE 26-ENTRY
+     *    JUMP TABLE @0x5D2130** (gp-relative; type < 26): 2 →
+     *    '您使电源短路了！' @0x5D1A60; 21 → '您使干电池短路了！'
+     *    @0x5D1A74; 23 → '您使干电池组短路了！' @0x5D1A9C; 24 →
+     *    '您使蓄电池组短路了！' @0x5D1AB4; 25 → '您使9V电池短路了！'
+     *    @0x5D1ACC; **entry 22 = DEAD** (the li v0,22 @0x5587E4 never
+     *    taken — type 22 never triggers); entries 0-20 → the common
+     *    empty-message path (operator!=(msg, "") fails → 0x558BF4 =
+     *    the skip → the scan continues). Message set → **need_redo =
+     *    −1** (unless already −1) → NK2MessageBox::warning(this, "",
+     *    msg, the [gp-29988]→0 NULL quirk, NULL, 0, −1) → the scan
+     *    CONTINUES → phase 6 anyway.
+     * 6. THE TYPE-62 SCAN (电铃 — createDianLing's type!): flag != 0 &&
+     *    type == 62 && **double@rec+256 != 0** && **(dbl256 − 0.001)
+     *    <= |double@rec+304|** (0.001 = the clean double @0x5CE1B0):
+     *    → the __cxa_guard FUNCTION-LOCAL STATIC (guard byte @0x6483D0
+     *    — via the [gp-32676]→0x650000 base; acquire/release/abort):
+     *    **bellpath = QString(QString@0x64849C — the anonymous .bss
+     *    base, writer unknown) + fromLatin1('bell.mp3' @0x5D1AE0,
+     *    −1)** stored @0x6483D8; **atexit(0x531528)** — the cleanup
+     *    function right after findObject (the [gp-32672]→0x530000 +
+     *    5416 — it releases the static QString). Then: if
+     *    **m_mp3's field @this+568 (= +524+44 — NK2Mp3's current file
+     *    QString) != bellpath** → QTextCodec::codecForName('GBK'
+     *    @0x5CCDF0) → fromUnicode(bellpath) → **NK2Mp3::play(&m_mp3
+     *    (+524), bytes@+4, 0)** → the QByteArray release (QGArrayD2) →
+     *    need_redo = 1 → phase 7. ELSE (same file): need_redo = 1 →
+     *    phase 7 (no replay). Scan ends with no bell → **NK2Mp3::stop
+     *    (&m_mp3)** → phase 7.
+     * 7. THE TYPE-91 SCAN (线圈与磁铁 — findObject's citie type!):
+     *    flag != 0 && type == 91 && **|double@rec+240| >
+     *    4.43424607608362e-05** (the DIRTY words {0x59AF98AC,
+     *    0x3F073F8B} @0x5CD7E8 — transcribe as-is — §38fk) →
+     *    **zero rec+240/244** (the auto-clear). Scan end (limit
+     *    reached) → **need_redo = 1**; the flag==0 early exit →
+     *    need_redo unchanged.
+     * 8. Epilogue.
+     * THE DEPS (the comment-only reasons): update_t (allbl), update_v
+     * (12604), NK2Mp3::play(const char*, int)/stop (the nk2mp3 class
+     * EXISTS in the skeleton — the declarations verified at impl time),
+     * QTextCodec (Qt ✓), atexit (stdlib ✓), __cxa_guard (ABI ✓), the
+     * static-local QString (0x6483D8) + its base (0x64849C). */
 }
 
 void VLECanvasView::redraw()
