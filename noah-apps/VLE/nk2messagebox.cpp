@@ -189,6 +189,16 @@ void NK2MessageBox::setIconPixmap(const QPixmap& pm)
  *   setIconPixmap(standardIcon(icon, [st+36]))  (@0x43f934-0x43f958 —
  *     [st+36] = QStyle's gs field (qstyle.h:61, the GUIStyle the
  *     conversion operator yields); QPixmap dtor after) */
+void NK2MessageBox::setIcon(const QPixmap& pm)
+{
+    /* @0x43e608 (28 B): the pure tail (jr — the vendor: gp setup +
+     * lw t9,[0x646844] + jr t9) to QWidget::setIcon(QPixmap const&) —
+     * the §9c-resolved import (round 8eS — §38dz mapping). The virtual
+     * override reproduces the vendor's vtable-slot-31 surface; the
+     * behaviour is the base's (identical). */
+    QWidget::setIcon(pm);
+}
+
 void NK2MessageBox::setIcon(Icon icon)
 {
     QStyle& st = style();          /* QWidget::style() returns QStyle& */
@@ -916,20 +926,20 @@ void NK2MessageBox::resizeEvent(QResizeEvent*)
 int NK2MessageBox::information(QWidget* parent, const QString& caption,
                                const QString& text, const QString& button,
                                const QString& detail1,
-                               const QString* detail2,
+                               const QString& detail2,
                                int sel1, int sel2)
 {
-    return showBox(parent, 1, caption, text, button, detail1, detail2,
+    return showBox(parent, 1, caption, text, button, detail1, &detail2,
                    sel1, sel2) - 1;
 }
 
 int NK2MessageBox::warning(QWidget* parent, const QString& caption,
                            const QString& text, const QString& button,
                            const QString& detail1,
-                           const QString* detail2,
+                           const QString& detail2,
                            int sel1, int sel2)
 {
-    return showBox(parent, 2, caption, text, button, detail1, detail2,
+    return showBox(parent, 2, caption, text, button, detail1, &detail2,
                    sel1, sel2) - 1;
 }
 
@@ -945,7 +955,7 @@ void NK2MessageBox::message(const QString& caption, const QString& text,
 {
     QString btn = button.isEmpty() ? tr("OK") : button;
     information(parent, caption, text, btn,
-                QString::null, &QString::null, 0, -1);
+                QString::null, QString::null, 0, -1);
 }
 
 /* query @0x4412dc (388 B): the detail-string variant of message —
@@ -960,7 +970,7 @@ void NK2MessageBox::query(const QString& caption, const QString& text,
 {
     QString btn = button.isEmpty() ? tr("OK") : button;
     information(parent, caption, text, btn, detail,
-                &QString::null, 0, -1);
+                QString::null, 0, -1);
 }
 
 /* ------------------------------------------------------------------ */

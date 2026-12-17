@@ -142,12 +142,15 @@
  *   information/warning @0x441270/0x441204 (108 B twins): tail into
  *   the common impl with a1 = TYPE (1/2), a2 = caption, a3 = text and
  *   the stack words re-parked (button, detail1, detail2, sel1, sel2).
- *   NOTE the vendor ODR quirk: the mangled prototypes declare
- *   (QWidget*, Q, Q, Q, Q, int, int) = 7 params (3 stack words), but
- *   EVERY call site writes 4 stack words and the common impl reads a
- *   5th (sel2) — the headers and callers disagree by one word; the
- *   reconstruction uses honest prototypes (below) with identical
- *   runtime behaviour.
+ *   NOTE the vendor ODR quirk (CORRECTED round 8eS): the mangled
+ *   prototypes declare (QWidget*, Q, Q, Q, Q, Q, int, int) = 8 params
+ *   (4 stack words) — consistent with EVERY call site (the earlier
+ *   "7 params (3 stack words)" was an S4_ miscount) — but the common
+ *   impl reads a 5th stack word (sel2) — the real ODR quirk. The
+ *   reconstruction uses the vendor's EXACT prototypes since 8eS
+ *   (detail2 = const QString& — the 5a "honest prototype"'s QString*
+ *   was a mangling mismatch, ABI identical) with identical runtime
+ *   behaviour.
  *
  * ---- The common impl @0x440df4 (CALL-FLOW-LEVEL) ---------------------
  *   flags[3] = { button.len > 0,
@@ -284,6 +287,14 @@ public:
     void setText(const QString&);            /* INSTRUCTION-LEVEL tail */
     void setIconPixmap(const QPixmap&);      /* @0x43e624 (80 B) [skel] */
     void setIcon(Icon);                      /* @0x43f8f8 (212 B) [skel] */
+    void setIcon(const QPixmap&);
+        /* @0x43e608 (28 B) — round 8eS: the PURE TAIL to
+         * QWidget::setIcon(QPixmap const&) (the §9c-resolved slot
+         * 0x646844 → dynsym[2045] = QWidget::setIcon — UND, the
+         * vendor-linker's missing-stub artifact) — the virtual override
+         * (vtable slot 31 = this local pure tail, per the vtable notes)
+         * — behaviourally identical to the base; reproduced for the
+         * vendor's symbol surface */
     using QWidget::setIcon;   /* un-hide the base setIcon(QPixmap const&)
                                  (vendor slot 31 = a pure tail to it, so
                                  the base virtual serves the slot) */
@@ -309,12 +320,16 @@ public:
     static int  information(QWidget* parent, const QString& caption,
                             const QString& text, const QString& button,
                             const QString& detail1,
-                            const QString* detail2,
+                            const QString& detail2,
                             int sel1 = 0, int sel2 = -1);
+        /* round 8eS: detail2 = **const QString&** (the vendor's mangled
+         * prototype — `...EP7QWidgetRK7QStringS4_S4_S4_S4_ii` = 8 params,
+         * FIVE Q-refs — the 5a "honest prototype"'s QString* was a
+         * mangling mismatch (ABI identical — both 4-byte words)) */
     static int  warning(QWidget* parent, const QString& caption,
                         const QString& text, const QString& button,
                         const QString& detail1,
-                        const QString* detail2,
+                        const QString& detail2,
                         int sel1 = 0, int sel2 = -1);
 
 public slots:

@@ -151,13 +151,13 @@ void VLMainWnd::procFlashHelpClick()
         QString t = QString("");
         if (t == QString("")) {
             /* vendor call writes FOUR stack words {&null, &null, 0, -1}
-             * for the mangled 7-param prototype (round 5a ODR note in
-             * nk2messagebox.h) — reconstructed as the honest 8-param
-             * form with identical runtime values. */
+             * for the mangled 8-param prototype (round 8eS correction —
+             * the ODR note in nk2messagebox.h) — the references'
+             * addresses materialise identically. */
             NK2MessageBox::warning(this, QString(""),
                                    tr(GBK_NOHELP),
                                    QString::null, QString::null,
-                                   &QString::null, 0, -1);
+                                   QString::null, 0, -1);
         }
     }
 }

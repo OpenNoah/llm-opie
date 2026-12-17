@@ -472,7 +472,7 @@ void VLInstructor::procEnterLab()
          * QFile D1 + return. */
         int r = NK2MessageBox::information(this, QString(""),
             GBK_LAB_NOT_EXIST, GBK_YES, GBK_NO,
-            &QString::null, 0, -1);
+            QString::null, 0, -1);
         if (r == 0)
             showMainWindow(0);
         return;

@@ -643,7 +643,7 @@ void VLPkgBrowser::toProcSearchPkg()
     } else {
         QString msg = tr(GBK_NOPKGFOUND);
         NK2MessageBox::information(this, QString::null, msg, msg,
-                                   QString::null, &QString::null, 0, -1);
+                                   QString::null, QString::null, 0, -1);
         close(FALSE);
     }
 }
@@ -771,7 +771,7 @@ void VLPkgBrowser::showEvent(QShowEvent* e)
  *                                            vendor's copy+operator+=
  *                                            chain = the + chain)
  *       NK2MessageBox::warning(this, QString(""), msg, QString::null,
- *                              QString::null, &QString::null, 0, -1);
+ *                              QString::null, QString::null, 0, -1);
  *                                           (@0x4cf7b8 — [0x645C40] =
  *                                            0x441204 = warning — the
  *                                            a1 = the QString("")
@@ -828,7 +828,7 @@ void VLPkgBrowser::procIconViewItemClicked(QIconViewItem* item)
         disp.replace(QRegExp("/", TRUE, FALSE), "\\");
         QString msg = tr(GBK_QUOTE_L) + disp + tr(GBK_QUOTE_RNF);
         NK2MessageBox::warning(this, QString(""), msg, QString::null,
-                              QString::null, &QString::null, 0, -1);
+                              QString::null, QString::null, 0, -1);
         NK2MessageBox::setCloseTime(2000);
         m_flag276 = 1;
         accept();
