@@ -2830,10 +2830,26 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    then find_dianxian_xy(this, n, 2) + the same triple on the
      *    LAST point (the (106n + count − 1)<<3 + dianxian index —
      *    [sp+32] = 105n, [sp+24] = n, +847n/848n the counter triple)
-     *    → the two hit results: move_prep_4c4 = the [+820] value;
-     *    move_prep_4c8 = n; adjust_key = −1; return 1 (the 0x5252A4
-     *    target). PLUS the SEGMENT LOOP (points i → i+1 while
-     *    i < count−1 — the same tolerance test → the 0x525370 result).
+     *    → the hit (the 0x5252A4 target). PLUS the SEGMENT LOOP
+     *    (points i → i+1 while i < count−1 — the same |(int)dist −
+     *    sum| <= 0.15857 test on each consecutive pair → the 0x525370
+     *    result). **THE 8gV STRUCTURE (the two-pass + the sub-paths)**:
+     *    PHASE 1 (0x524548) and PHASE 2 are TWO PASSES over the SAME
+     *    terminated wire list (the mode == 0 → next phase): PHASE 1 =
+     *    the ±9 POINT scan (mode 1/4 records only — the point box);
+     *    PHASE 2 = the collinearity GEOMETRY (the walker RESTARTS at
+     *    dianxian+820). PHASE 2's sub-paths: **mode==1 && count!=0 →
+     *    0x524740** (endpoint1 test → endpoint2 test → segment loop);
+     *    **count==0 (mode 1 or 4) → 0x524B10** (endpoint1 + endpoint2
+     *    tests ONLY — no segment loop; the hit → move_prep_4c4 = s6 =
+     *    1); **mode==4 && count!=0 → SKIP** (the 0x524738 bne s4,1 →
+     *    the next record). **THE UNIFIED PHASE-2 HIT (all three
+     *    sub-paths): move_prep_4c4 = 1 (the mode/s6 — always 1 here),
+     *    move_prep_4c8 = n ([sp+24]), adjust_key = −1, return 1** (the
+     *    s4/s6 register tangle resolves to 1 consistently — the 8gV
+     *    finding). (Phase 1's hit is DIFFERENT: 0x524618 — move_prep_
+     *    4c8 = n; moving = 1; adjust_key = −1; just_obj_no = the point
+     *    index; move_prep_4c4 = 1; return 1.)
      * PHASE 3 — THE NOTE-ARRAY BOX SCAN (0x7661E8, 100 × 56; the
      *    8gT re-decode @0x524C88): the flag@0 != 0 gate (the [+0]
      *    walker); **the box: rec+4 (x1), rec+8 (y1), rec+12 (w),
@@ -2874,6 +2890,14 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      * PHASE 9 — THE fact_ddszkg SCAN (0x776B88, 50 × 104, the walker
      *    @+12; @0x524F90): **the origin box: rec+4−26 < x < rec+4+26
      *    && rec+8−17 < y < rec+8+17** (the 8gU y-box) → 0x5252E4.
+     *    **THE 8gV ddszkg STATION SELECTOR (the 0x5252E4 handler —
+     *    the ONLY scan whose hit does more than the common drag-
+     *    start)**: adjust_key = 71; just_obj_no = t1; d_x/d_y/old_x/
+     *    old_y/moving = 1 (the common); THEN **ddszkg_station ([gp-
+     *    20668]→0x64835C) = the 3-way test: y < (a3−10) → 0 (the
+     *    0x5253C0); else x < t0 → 1 (the 0x5253D0); else → 2 (the
+     *    0x52533C li v1,2)** — the ddszkg (单刀三掷?) station position
+     *    from the click's y/x vs the origin.
      * PHASE 10 — THE fact_two_obj CITIE SCAN (200 × 312, walker @+8;
      *    @0x525008): **the [+8] TYPE ∈ {91, 92}** (the v0−91 < 2
      *    sltiu @0x5250A4 — 线圈与磁铁 citie!); the SAME out-of-record
@@ -2896,17 +2920,26 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    0x648374 = d_y); (4) **moving = 1** (the [gp-25124]→0x64837C);
      *    (5) **old_x = x; old_y = y** (the [gp-25968]/[gp-28448]
      *    slots); (6) **return 1** (the 0x524654 epilogue). (THE
-     *    0x525234 two_obj handler: adjust_key = the two_obj type +
-     *    just_obj_no = the element index.)
+     *    0x525234/0x5252C8 two_obj handlers: **adjust_key = [fact_two_
+     *    obj + 8·elem + 4]** (the COMPUTED field — for a count=1
+     *    connection that's rec+4 = the record's TYPE; the 8gV finding)
+     *    + just_obj_no = t1 (the element index). THE EXACT adjust_key
+     *    MAP (8gV): **41 = 3_15vbiao; 51 = 06_3abiao; 1000 = note;
+     *    71 = ddszkg (+ the station selector); 4000 = pic; 81 = dcjdq;
+     *    12 = hdbzq; two_obj = the computed [rec+8·elem+4]; −1 = the
+     *    wire (phases 1/2)**.)
      * (THE 8gU SCAN TABLE — ~12 scans: (1) ±9 dianxian points; (2)
      *    0.15857 collinearity wire; (3) note x1/w/y1/h; (4) two_obj
      *    motors 93-95; (5) 06_3abiao −30/+27; (6) 3_15vbiao −30/+27;
      *    (7) hdbzq −48/+48 & −19/+19; (8) dcjdq −21/+21 & −14/+14;
-     *    (9) ddszkg −26/+26 & −17/+17; (10) two_obj citie 91-92;
-     *    (11) two_obj connections (all); (12) pic center±half. The
-     *    adjust_key values (the 8gG list): 41/51/1000/71/4000/81/12/
-     *    1/−1. The REAL deferred (the phase 4/10 out-of-record oddity
-     *    needs runtime data.)
+     *    (9) ddszkg −26/+26 & −17/+17 (+ the station); (10) two_obj
+     *    citie 91-92; (11) two_obj connections (all); (12) pic
+     *    center±half. **THE REAL is deferred (8gV): the phase-4/10
+     *    [rec+8]∈{91-95}-vs-flag contradiction (the dead-code oddity)
+     *    + the phase-2 two-pass/sub-path tangle + the gate-inert
+     *    (mouse-driven) unverifiability — the map is now COMPLETE
+     *    (a future REAL is a pure transcription); the runtime data
+     *    would settle the phase-4/10 semantics.**
      * THE RESULT BLOCKS: 0x525204 = **THE DRAG START**: d_x = a1,
      *    d_y = a2 (the declared drag deltas @0x648370/74), moving = 1,
      *    old_x = x, old_y = y → return; 0x525380: adjust_key = 81 +
