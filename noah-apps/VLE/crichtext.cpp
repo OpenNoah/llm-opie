@@ -3275,12 +3275,7 @@ tail:
     }
 }
 
-void CRichTextFormatter::left(QPainter*)
-{
-    /* vendor @0x500c24 (1556 B) — STUB (round 8di; the LEFT advance
-     * — the formatter round's decode; goTo's fallback + final logic
-     * call it). */
-}
+
 
 /* ---- round 8dj: right() + gotoNextItem() — the mover family's last
  * two stubs. The element m_ref4 MECHANISM RESOLVED (8dj): the +4
@@ -3440,5 +3435,110 @@ void CRichTextFormatter::gotoNextItem(QPainter* p)
                                       + (m_x16 - 1) * 16);
         if (eNew->m_format8 != eOld->m_format8)
             updateCharFormat(p);
+    }
+}
+
+void CRichTextFormatter::left(QPainter* p)
+{
+    /* vendor @0x500c24 (1556 B) — round 8dk, IMPLEMENTED (the full
+     * decode). The left advance (backspace) — FOUR paths:
+     *
+     *  PATH 1 (m_x32 > 0 @0x500c54 — chars left in the element):
+     *    the EXACT MIRROR of right()'s font path (@0x501238):
+     *    text = elem[m_x16].m_text12 (the QString copy @0x500c78-
+     *      0x4f0088); format = elem[m_x16].m_format8 (@0x500c8c-
+     *      0x4f00a0); QFont font(format->m_font8) local + the
+     *      QFontMetrics(font) (@0x500cb0-0x4f00d4); ~QFont; if
+     *      (p != 0): font2 copy @AR@>setFont @AR@ ~font2 @AR@ metrics
+     *      = p@AR@>fontMetrics() (@0x500cf4-0x4f00e4 — the painter's
+     *      metrics OVERWRITE);
+     *    **m_x32 = m_x32 - 1** (@0x500d90-0x4f009c);
+     *    **m_x36 = metrics.width(text, m_x32)** (@0x500da0-0x4f00b4
+     *      — the CONSUMED-PREFIX width, right()'s mirror);
+     *    ~metrics + ~text (automatic); return.
+     *
+     *  PATH 3 (m_x32 <= 0 && m_x16 == 0 @0x500e34/0x500e3c — the
+     *    first element: go back a PARAGRAPH):
+     *    if (m_rt0@AR@>prevInDocument() == 0) return (@0x501054-
+     *      0x4f0068 — the first call = the null check);
+     *    gotoParagraph(p, m_rt0@AR@>prevInDocument()) (@0x501070-
+     *      0x4f0094 — the SECOND call = the twice-call idiom);
+     *    makeLineLayout(p) (@0x5010a0); gotoLineStart(p) (@0x5010b8);
+     *    **while (!atEnd()) rightOneItem(p)** (@0x5010ec-0x4f00108
+     *      — the drain loop); return.
+     *
+     *  PATH 4 (m_x32 <= 0 && m_x16 == m_x8 @0x500e44/0x500e4c — at
+     *    the line start: REFRESH):
+     *    gotoParagraph(p, m_rt0) (@0x501110-0x4f0018 — re-position
+     *      the CURRENT paragraph); makeLineLayout(p) (@0x501128);
+     *    @AR@ fall into the shared section (@0x500e54).
+     *
+     *  PATH 2 + the shared section (0 < m_x16 != m_x8 @0x500e54):
+     *    gotoLineStart(p) (@0x500e54 — x16 = x8, the line start);
+     *    **while (m_x16 < x16orig - 1) rightOneItem(p)** (@0x500e64-
+     *      0x4f0098 — the re-advance to the PREVIOUS element; x16orig
+     *      = the entry m_x16 @0x500e34, kept in s0 throughout);
+     *    text = elem[m_x16].m_text12 (the copy @0x500ea0-0x4f00c0
+     *      — the re-advanced element);
+     *    if (text.len >= 2) (@0x500ecc-0x4f00d8 — the sltiu len,2
+     *      UNSIGNED): format = elem[m_x16].m_format8;
+     *      **m_x32 = (int)len - 1** (@0x500ef8/0x4f0004 — the END of
+     *      the element); the font/metrics + the painter overwrite
+     *      (@0x500f08-0x4f00e4); **m_x36 = metrics.width(text,
+     *      m_x32)** (@0x500fe8-0x501000);
+     *    ~text (automatic); return.
+     *
+     * The EH cleanup region @0x501144-0x501238 (the QFont/QFontMetrics
+     * destructor legs + the QString releases + the operator delete) —
+     * unreachable, NOT reproduced. The callers: goTo @0x502164/
+     * @0x502260. */
+    if (m_x32 > 0) {
+        /* PATH 1 — right()'s font-path mirror */
+        CTextRichString* rich = &m_rt0->m_rich60;
+        CTextRichStringElement* elem =
+            (CTextRichStringElement*)((char*)rich->m_array0 + m_x16 * 16);
+        QString text(*(QString*)&elem->m_text12);
+        CTextCharFormat* format = elem->m_format8;
+        QFont font(format->m_font8);
+        QFontMetrics metrics(font);
+        if (p != 0)
+            metrics = p->fontMetrics();
+        m_x32 = m_x32 - 1;
+        m_x36 = metrics.width(text, m_x32);
+        return;
+    }
+    int x16orig = m_x16;
+    if (x16orig == 0) {
+        /* PATH 3 — the first element: back a paragraph */
+        if (m_rt0->prevInDocument() == 0)
+            return;
+        gotoParagraph(p, m_rt0->prevInDocument());
+        makeLineLayout(p);
+        gotoLineStart(p);
+        while (!atEnd())
+            rightOneItem(p);
+        return;
+    }
+    if (x16orig == m_x8) {
+        /* PATH 4 — at the line start: refresh */
+        gotoParagraph(p, m_rt0);
+        makeLineLayout(p);
+    }
+    /* PATH 2 + the shared section */
+    gotoLineStart(p);
+    while (m_x16 < x16orig - 1)
+        rightOneItem(p);
+    CTextRichString* rich = &m_rt0->m_rich60;
+    CTextRichStringElement* elem =
+        (CTextRichStringElement*)((char*)rich->m_array0 + m_x16 * 16);
+    QString text(*(QString*)&elem->m_text12);
+    if (elem->m_text12->len >= 2) {
+        CTextCharFormat* format = elem->m_format8;
+        m_x32 = (int)elem->m_text12->len - 1;
+        QFont font(format->m_font8);
+        QFontMetrics metrics(font);
+        if (p != 0)
+            metrics = p->fontMetrics();
+        m_x36 = metrics.width(text, m_x32);
     }
 }

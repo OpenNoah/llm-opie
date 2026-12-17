@@ -1467,9 +1467,22 @@ public:
          * caller: update @0x5016b0. */
 
     void left(QPainter*);
-        /* vendor @0x500c24 (1556 B) — STUB (round 8di; the LEFT
-         * advance — the formatter round's decode. The callers:
-         * goTo @0x502164/0x502260 + the rightOneItem family. */
+        /* vendor @0x500c24 (1556 B) — IMPLEMENTED (round 8dk; the
+         * full decode in crichtext.cpp). The left advance (backspace)
+         * — FOUR paths: PATH 1 (m_x32 > 0: right()'s font-path
+         * MIRROR → **m_x32−= m_x32−1; m_x36 =
+         * metrics.width(text, m_x32)** → the CONSUMED-PREFIX
+         * width); PATH 3 (x32 <= 0 && x16 == 0: the paragraph-back
+         * → prevInDocument() null-check + the twice-call
+         * gotoParagraph + makeLineLayout + gotoLineStart + **while
+         * (!atEnd()) rightOneItem(p)**); PATH 4 (x32 <= 0 && x16 ==
+         * m_x8: the REFRESH → gotoParagraph(m_rt0) +
+         * makeLineLayout + fall into PATH 2); PATH 2 + shared
+         * (gotoLineStart; **while (m_x16 < x16orig − 1)
+         * rightOneItem(p)** → the re-advance to the PREVIOUS
+         * element; then len >= 2 (UNSIGNED) → m_x32 = len− 1 +
+         * m_x36 = width(text, m_x32)). The callers: goTo
+         * @0x502164/0x502260. */
 
     int goTo(QPainter* p, int x, int y);
         /* vendor @0x50204c (560 B, _ZN18CRichTextFormatter4goToEP8QPainterii)
