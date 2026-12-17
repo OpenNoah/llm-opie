@@ -651,9 +651,10 @@ typedef char crCTCIOff20Chk[(offsetof(CTextCustomItem, m_h20) == 20) ? 1 : -1];
 
 /* The text flow — the layout container (the floating-item family
  * adjustLMargin/adjustRMargin/registerFloatingItem/drawFloatingItems
- * IMPLEMENTED round 8cx; the remaining method = adjustFlow @0x4efef8
- * (172 B — SKIPPED: the real body has a `break 0x7` div-zero trap,
- * round 8-series decision). The +16/+48 members are
+ * IMPLEMENTED round 8cx; adjustFlow IMPLEMENTED round 8dc — the
+ * "div-zero trap" SKIP decision CORRECTED: the `break 0x7` @0x4eff3c
+ * is DEAD — the `blez a2` @0x4eff24 (m_x12 <= 0 → skip) makes
+ * the div/break unreachable). The +16/+48 members are
  * the **QList<CTextCustomItem>** lists (PROVEN round 8bm: the ctor
  * runs QGList::QGList() (libqte 0x136440 — the runtime GOT probe) +
  * the vptr stores (_ZTV5QListI15CTextCustomItemE+8); initialize()
@@ -877,6 +878,20 @@ public:
          * jump) — "re-init = width + clear both custom-item lists"
          * (the 8ba "constructing sub-objects" reading was WRONG —
          * the slots resolve to QGList::clear(), 8bm). */
+    void adjustFlow(int& y, int limit, int diff, bool b);
+        /* vendor @0x4efef8 (172 B, _ZN9CTextFlow10adjustFlowERiiib =
+         * (int&, int, int, bool)) — IMPLEMENTED (round 8dc; the full
+         * decode in crichtext.cpp). The y-grid snap + the x4/x8
+         * accumulation: t1 = diff (the entry delay-slot move @0x4f000c);
+         * if (m_x4 < limit) m_x4 = limit (@0x4f0010); if (b && m_x12 >
+         * 0): rem = y % m_x12 (the div+mfhi @0x4eff38-40 — the
+         * div-zero `break 0x7` @0x4eff3c DEAD — the blez guard);
+         * rem < 3 → y = (y %rem) + 2 (@0x4eff98); else if (m_x12
+         * − 2 < t1 + rem) → y = (m_x12 − rem) + (y + 2)
+         * (@0x4eff60-68); then m_x8 = max(m_x8, t1 + y) (@0x4f0078-8c).
+         * The caller gotoNextLine @0x4f2588 passes (&yQuery84, [f+44],
+         * s3, TRUE) on the margin-collapse path. */
+
     int adjustLMargin(int y, int margin, int extra);
         /* vendor @0x4f0448 (216 B, _ZN9CTextFlow13adjustLMarginEiii) —
          * IMPLEMENTED (round 8cx; the bodies in crichtext.cpp). The
@@ -1194,10 +1209,15 @@ public:
                                         * the dtor's walk @0x502ad0; the
                                         * parse writer @0x511138
                                         * `sw s6,92(v1)`) */
-    char m_opaque96[4];                /* +96..+99 — the tail of the old
-                                        * m_opaque84[16] span (unknown —
-                                        * never touched by the decoded
-                                        * tree code) */
+    int m_origin96;                    /* +96..+99 — **the Y origin**
+                                        * (named 8dc: gotoNextLine's atEnd
+                                        * path computes m_height100 =
+                                        * yQuery84 − m_origin96
+                                        * (@0x4f2680-0x4f2690); initParagraph
+                                        * propagates [par+96] DOWN the
+                                        * [par+84] child chain (8bv) —
+                                        * the 8db-era "never touched" note
+                                        * CORRECTED) */
     int m_height100;                   /* +100 — the HEIGHT field:
                                         * doLayout writes it;
                                         * heightForWidth returns it
@@ -1331,6 +1351,33 @@ public:
          *   line's items — CTextLineBreak::clearBehind's +24 field
          *   family — the 8da mapping). */
 
+    int gotoNextLine(QPainter*);
+        /* vendor @0x4f2464 (972 B, _ZN18CRichTextFormatter12gotoNextLine
+         * EP8QPainter) — IMPLEMENTED (round 8dc; the full decode in
+         * crichtext.cpp). The line advance — TWO paths on atEnd():
+         *   atEnd TRUE (@0x4f24b4): the yQuery update ([f+84] =
+         *     [f+48]+[f+84]+1, [f+16] = pos+1); s3 = the own item's
+         *     margin(MarginBottom=3) (-1 → 0); if (!m_nextSibling92)
+         *     s3 += m_parent0->bottomMargin() (@0x4f2804-0x4f282c —
+         *     the 8cn margin-collapsing family); next =
+         *     nextInDocument(); if (next): s2 = next's item's
+         *     margin(MarginTop=2) (-1 → 0); if (!next->
+         *     m_prevSibling88) s2 += next->m_parent0->topMargin()
+         *     (@0x4f27c8-0x4f27e8); s3 -= s2; if (s3 > 0):
+         *     flow->adjustFlow(yQuery84, m_x44, s3, TRUE) then yQuery84
+         *     += s3; the L/R pair → m_leftResult40 = L, m_leftMargin60
+         *     = L + m_leftIndent76 (the delay store), m_rightMargin64
+         *     = R; m_height100 = yQuery84 − m_origin96; m_flag104 =
+         *     0; return 0.
+         *   atEnd FALSE (@0x4f269c): the yQuery update; the L/R pair
+         *     (same stores); m_x20 = m_leftMargin60; m_x16 += 1;
+         *     m_x48 = 0; updateCharFormat(painter); return 1. */
+
+    void updateCharFormat(QPainter*);
+        /* vendor @0x4f1f80 (828 B) — STUB (round 8dc; the char-format
+         * update — gotoNextLine's !atEnd path calls it @0x4f2790;
+         * the full decode is the formatter round's next). */
+
 public:    /* round 8db: the member block went PUBLIC (the file-scope
              * offsetof checks need access; the skeleton convention
              * elsewhere — CTextParagraph/CTextFlow members are
@@ -1366,9 +1413,27 @@ public:    /* round 8db: the member block went PUBLIC (the file-scope
     int        m_x16;        /* +16 — the END-OF-LINE threshold (named 8bw:
                              * gotoLineStart sets it from +8; all three
                              * predicates compare against it) */
-    char       m_op20[40];   /* +20..+59 — the +20..+56 zeroes (the layout
-                             * state gotoLineStart/lineGeometry read + write
-                             * — the typed model pending) */
+    int        m_x20;         /* +20 — written = m_leftMargin60 by
+                             * gotoNextLine's !atEnd path (@0x4f2770/
+                             * 0x4f277c [f+20] = [f+60]) — the reader
+                             * pending (the lineGeometry/gotoLineStart
+                             * family) */
+    char       m_op24[16];   /* +24..+39 — the +24/+32/+36 zeroes
+                             * (the layout state — the typed model
+                             * pending) */
+    int        m_leftResult40; /* +40 — **the L-margin result** (named
+                             * 8dc: gotoNextLine writes [f+40] = the
+                             * adjustLMargin result on BOTH paths
+                             * (@0x4f2614/0x4f2708) — the current
+                             * line's left margin) */
+    int        m_x44;        /* +44 — gotoNextLine's adjustFlow a2
+                             * (@0x4f2590) — the meaning PENDING */
+    int        m_x48;        /* +48 — the line-height component of
+                             * the yQuery update ([f+84] = [f+48]+[f+84]
+                             * +1 @0x4f24b8-0x4f24d8); ZEROED by
+                             * gotoNextLine's !atEnd path (@0x4f278c) */
+    char       m_op52[8];    /* +52..+59 — the +52/+56 zeroes (the
+                             * layout state — the typed model pending) */
     int        m_leftMargin60;  /* +60 — **the L-margin accumulator** (named
                              * 8db: adjustHorizontalMargins writes [f+60] = L
                              * @0x4f05c4/0x4f0758, then += [f+76] @0x4f05f0-
@@ -2226,6 +2291,10 @@ typedef char crFmtL68Chk[(offsetof(CRichTextFormatter, m_leftBase68) == 68) ? 1 
 typedef char crFmtR72Chk[(offsetof(CRichTextFormatter, m_rightBase72) == 72) ? 1 : -1];
 typedef char crFmtI76Chk[(offsetof(CRichTextFormatter, m_leftIndent76) == 76) ? 1 : -1];
 typedef char crFmtY84Chk[(offsetof(CRichTextFormatter, m_yQuery84) == 84) ? 1 : -1];
+typedef char crFmtX20Chk[(offsetof(CRichTextFormatter, m_x20) == 20) ? 1 : -1];
+typedef char crFmtL40Chk[(offsetof(CRichTextFormatter, m_leftResult40) == 40) ? 1 : -1];
+typedef char crFmtX44Chk[(offsetof(CRichTextFormatter, m_x44) == 44) ? 1 : -1];
+typedef char crFmtX48Chk[(offsetof(CRichTextFormatter, m_x48) == 48) ? 1 : -1];
 typedef char crFmtS96Chk[(offsetof(CRichTextFormatter, m_scale96) == 96) ? 1 : -1];
 typedef char crFmtX104Chk[(offsetof(CRichTextFormatter, m_x104) == 104) ? 1 : -1];
 

@@ -253,7 +253,7 @@ void CTextParagraph::init()
                                        * the vendor zeroes the span) */
     m_prevSibling88 = 0;
     m_nextSibling92 = 0;
-    memset(m_opaque96, 0, sizeof(m_opaque96));
+    m_origin96 = 0;                    /* +96 named 8dc (the Y origin) */
     m_height100 = 0;
     m_flag105 = 0;
     m_x112 = 0;
@@ -637,7 +637,12 @@ CRichTextFormatter::CRichTextFormatter(CRichText& rt)
     memset(m_pad8, 0, sizeof(m_pad8));   /* +8 zeroed (@0x4efd6c) */
     m_x12 = -1;
     m_x16 = 0;                           /* +16 zeroed (@0x4efd7c) */
-    memset(m_op20, 0, sizeof(m_op20));   /* +20..+56 zeroes */
+    m_x20 = 0;                         /* +20 zeroed (@0x4efd78) */
+    memset(m_op24, 0, sizeof(m_op24)); /* +24/+32/+36 zeroes */
+    m_leftResult40 = 0;                /* +40 zeroed (@0x4efd64) */
+    m_x44 = 0;                         /* +44 zeroed (@0x4efd60) */
+    m_x48 = 0;                         /* +48 zeroed (@0x4efd5c) */
+    memset(m_op52, 0, sizeof(m_op52)); /* +52/+56 zeroes */
     m_leftMargin60 = 0;                  /* +60 zeroed (@0x4efd84) */
     m_rightMargin64 = 0;                 /* +64 zeroed (@0x4efd80) */
     m_leftBase68 = 0;                    /* +68 zeroed (@0x4efd8c) */
@@ -1274,6 +1279,54 @@ int CTextCustomItem::isTable() const
     return 0;
 }
 
+void CTextFlow::adjustFlow(int& y, int limit, int diff, bool b)
+{
+    /* vendor @0x4efef8 (172 B, _ZN9CTextFlow10adjustFlowERiiib =
+     * (int&, int, int, bool)) — round 8dc, IMPLEMENTED (the full
+     * decode — the earlier "div-zero trap SKIP" decision CORRECTED:
+     * the `break 0x7` @0x4eff3c is DEAD — `blez a2` @0x4eff24 (the
+     * m_x12 <= 0 → tail-skip guard) makes the div+break unreachable).
+     * The sequence:
+     *   t1 = diff            (the entry delay-slot move @0x4f000c —
+     *                        unconditional);
+     *   if (m_x4 < limit) m_x4 = limit;   (@0x4eff00-0x4f0010);
+     *   if (!b) → tail (@0x4eff14 beqz v1 → @0x4eff74: a3 = y reload);
+     *   if (m_x12 <= 0) → tail (@0x4eff24 blez);
+     *   a3 = y;              (@0x4eff2c);
+     *   rem = y % m_x12;     (the div+mfhi @0x4eff38-40 — the signed
+     *                        remainder == the C++ %);
+     *   if (rem < 3):        (@0x4eff44-48 slti+bnez; the subu v0,a3,t0
+     *                        @0x4eff4c runs in BOTH paths — delay)
+     *       y = (y - rem) + 2;          (@0x4eff98 + the sw a3,0(a1)
+     *                                    delay store @0x4effa0);
+     *   else if (m_x12 - 2 < t1 + rem): (@0x4eff50-5c: the addu v0,t1,t0
+     *       + the slt — the condition is (m_x12 - 2) < (t1 + rem))
+     *       y = (m_x12 - rem) + (y + 2); (@0x4eff60-68 + the sw delay
+     *                                    store @0x4f0070);
+     *   tail (@0x4f0078-8c): if (m_x8 < t1 + a3) m_x8 = t1 + a3
+     *     (a3 = the final y — the possibly-snapped value, or the
+     *     reload on the tail paths).
+     * The caller gotoNextLine @0x4f2588 (the margin-collapse path):
+     * adjustFlow(yQuery84, m_x44, s3, TRUE) — yQuery84 = the int&
+     * (the &([f+84]) a1 @0x4f259c), m_x44 = the a2 ([f+44] @0x4f2590),
+     * s3 = the a3 (the margin difference), TRUE = the stack bool
+     * (16(sp) @0x4f2598). */
+    int t1 = diff;
+    if (m_x4 < limit)
+        m_x4 = limit;
+    int a3 = y;
+    if (b && m_x12 > 0) {
+        int rem = a3 % m_x12;
+        if (rem < 3) {
+            a3 = (a3 - rem) + 2;
+        } else if (m_x12 - 2 < t1 + rem) {
+            a3 = (m_x12 - rem) + (a3 + 2);
+        }
+        y = a3;
+    }
+    if (m_x8 < t1 + a3)
+        m_x8 = t1 + a3;
+}
 int CTextFlow::adjustLMargin(int y, int margin, int extra)
 {
     /* vendor @0x4f0448 (216 B, _ZN9CTextFlow13adjustLMarginEiii) —
@@ -2317,4 +2370,135 @@ void CTextHorizontalLine::realize(QPainter* p)
      * gp-slot[644730] call family. The stub does NOTHING (the layout
      * never runs in the skeleton: parse is a stub). */
     (void)p;
+}
+
+int CRichTextFormatter::gotoNextLine(QPainter* painter)
+{
+    /* vendor @0x4f2464 (972 B, _ZN18CRichTextFormatter12gotoNextLine
+     * EP8QPainter) — round 8dc, IMPLEMENTED (the full decode). The
+     * line advance — TWO paths on atEnd():
+     *
+     *  COMMON: s1 = m_x12 (pos @0x4f2494); m_x16 = pos (@0x4f249c —
+     *    BEFORE atEnd reads [f+16]!); s2 = painter (@0x4f24a8 delay).
+     *
+     *  atEnd TRUE (@0x4f24b4 fall-through @EM@ the margin-collapse
+     *  path — returns 0):
+     *   - m_x16 = pos+1 (@0x4f24d4); the yQuery update: [f+84] =
+     *     m_x48 + [f+84] + 1 (@0x4f24b8-0x4f24d8);
+     *   - s3 = the own item's bottom margin: rt->m_item76->margin
+     *     (MarginBottom=3) @0x4f24cc-0x4f2508 — the -1 UNSET → 0; the
+     *     vendor calls margin() TWICE (the first = the -1 check, the
+     *     second = the value — reproduced literally);
+     *   - if (!rt->m_nextSibling92): s3 += rt->m_parent0->bottomMargin()
+     *     (@0x4f2804-0x4f282c — the 8cn margin-collapsing family; the
+     *     parent null-check @0x4f280c);
+     *   - next = rt->nextInDocument() (@0x4f251c); if (next):
+     *     s2 = next->m_item76->margin(MarginTop=2) (-1 → 0; the
+     *     twice-call @0x4f2538-0x4f256c); if (!next->m_prevSibling88):
+     *     s2 += next->m_parent0->topMargin() (@0x4f27c8-0x4f27e8);
+     *   - s3 = s3 - s2 (the COLLAPSE @0x4f2580/0x4f27f4);
+     *   - if (s3 > 0) (@0x4f2584 blez → skip): m_flow4->adjustFlow
+     *     (m_yQuery84, m_x44, s3, TRUE) (@0x4f2588-0x4f25a4 — the int&
+     *     yQuery) THEN m_yQuery84 += s3 (the reload @0x4f25a8 + add
+     *     @0x4f25b0 + store @0x4f25b4);
+     *   - the L/R pair: L = adjustLMargin(m_yQuery84, m_leftBase68,
+     *     (int)(m_scale96*4.0)) (@0x4f25b8-0x4f2610 — the dead
+     *     [flow+0] load @0x4f25d4); m_leftResult40 = L (@0x4f2614);
+     *     v0 = L + m_leftIndent76 (@0x4f2618-0x4f262c); R =
+     *     adjustRMargin(m_yQuery84, m_rightBase72, extra2)
+     *     (@0x4f2630-0x4f266c); m_leftMargin60 = v0 (the DELAY-slot
+     *     store @0x4f2670 — BEFORE the R callee runs); m_rightMargin64
+     *     = R (@0x4f267c);
+     *   - rt->m_height100 = m_yQuery84 - rt->m_origin96 (@0x4f2680-
+     *     0x4f2690); rt->m_flag104 = 0 (the byte, the delay @0x4f2698);
+     *   - return 0 (the a1 = 0 @0x4f2688 delay).
+     *
+     *  atEnd FALSE (@0x4f269c @EM@ the plain advance — returns 1):
+     *   - the yQuery update (the same formula @0x4f26b0-0x4f26c8);
+     *   - the L/R pair (the same stores @0x4f26f8-0x4f2784 — no
+     *     adjustFlow, no margin walk, no [rt+100]/[rt+104]);
+     *   - m_x20 = m_leftMargin60 (@0x4f2770/0x4f277c — the [f+60]
+     *     reload AFTER the delay store); m_x16 = m_x16 + 1 (@0x4f276c/
+     *     0x4f2774/0x4f2788); m_x48 = 0 (@0x4f278c);
+     *   - updateCharFormat(painter) (@0x4f2790 — the stub);
+     *   - return 1 (the li a1,1 @0x4f279c + the epilogue move v0,a1).
+     *
+     * The bottomMargin/topMargin STUBS (0-return, 8cn) make the
+     * collapse arithmetic approximate (s3 = the item margins only —
+     * the parent-chain legs contribute 0); the full 1100-B traces are
+     * the pending 8cn completion. */
+    int pos = m_x12;
+    m_x16 = pos;
+    if (atEnd()) {
+        m_x16 = pos + 1;
+        m_yQuery84 = m_x48 + m_yQuery84 + 1;
+        CRichText* rt = m_rt0;
+        int s3;
+        int m = rt->m_item76->margin(QStyleSheetItem::MarginBottom);
+        if (m == -1)
+            s3 = 0;
+        else
+            s3 = rt->m_item76->margin(QStyleSheetItem::MarginBottom);
+        if (rt->m_nextSibling92 == 0) {
+            CTextParagraph* par = rt->m_parent0;
+            if (par != 0)
+                s3 += par->bottomMargin();
+        }
+        CTextParagraph* next = rt->nextInDocument();
+        int s2 = 0;
+        if (next != 0) {
+            int m2 = next->m_item76->margin(QStyleSheetItem::MarginTop);
+            if (m2 == -1)
+                s2 = 0;
+            else
+                s2 = next->m_item76->margin(QStyleSheetItem::MarginTop);
+            if (next->m_prevSibling88 == 0) {
+                CTextParagraph* npar = next->m_parent0;
+                if (npar != 0)
+                    s2 += npar->topMargin();
+            }
+        }
+        s3 = s3 - s2;
+        if (s3 > 0) {
+            m_flow4->adjustFlow(m_yQuery84, m_x44, s3, true);
+            m_yQuery84 = m_yQuery84 + s3;
+        }
+        int L = m_flow4->adjustLMargin(m_yQuery84, m_leftBase68,
+                                       (int)(m_scale96 * 4.0));
+        m_leftResult40 = L;
+        int v0 = L + m_leftIndent76;
+        m_leftMargin60 = v0;              /* the delay-slot store — BEFORE
+                                           * the R callee */
+        int R = m_flow4->adjustRMargin(m_yQuery84, m_rightBase72,
+                                       (int)(m_scale96 * 4.0));
+        m_rightMargin64 = R;
+        rt->m_height100 = m_yQuery84 - rt->m_origin96;
+        rt->m_flag104 = 0;
+        return 0;
+    }
+    /* the plain advance (atEnd FALSE) */
+    m_yQuery84 = m_x48 + m_yQuery84 + 1;
+    int L = m_flow4->adjustLMargin(m_yQuery84, m_leftBase68,
+                                   (int)(m_scale96 * 4.0));
+    m_leftResult40 = L;
+    int v0 = L + m_leftIndent76;
+    m_leftMargin60 = v0;                  /* the delay-slot store */
+    int R = m_flow4->adjustRMargin(m_yQuery84, m_rightBase72,
+                                   (int)(m_scale96 * 4.0));
+    m_rightMargin64 = R;
+    m_x20 = m_leftMargin60;
+    m_x16 = m_x16 + 1;
+    m_x48 = 0;
+    updateCharFormat(painter);
+    return 1;
+}
+
+void CRichTextFormatter::updateCharFormat(QPainter*)
+{
+    /* vendor @0x4f1f80 (828 B) — STUB (round 8dc; the char-format
+     * update — gotoNextLine's plain-advance path calls it @0x4f2790
+     * after the [f+20]/[f+16]/[f+48] stores; the full decode is the
+     * formatter round's next (it walks the rich string at m_x12/m_x16
+     * applying the per-char formats — the makeTextFormat/updateCharFormat
+     * family)). */
 }
