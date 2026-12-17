@@ -716,7 +716,98 @@ int VLECanvasView::createGanDianChiZhu()
                            QString(), 0, -1);
     return 0;   /* the warning path's return — the standard 0 */
 }
-int VLECanvasView::createXuDianChiZhu() { return 0; /* @0x54a474 (2172 B) — STUB */ }
+#define GBK_XUDIANCHIZHU \
+    "\xd0\xee\xb5\xe7\xb3\xd8\xd7\xe9" /* 蓄电池组 @0x5CDEC0 — the storage-battery-pack name */
+
+#define GBK_XUDIANCHIZHU_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xd0\xee\xb5\xe7\xb3\xd8" \
+    "\xd7\xe9\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的蓄电池组已经用完了。 @0x5D144C (已经用完了) */
+
+int VLECanvasView::createXuDianChiZhu()
+{
+    /* @0x54a474 (2172 B — DECODED 8fU). THE MACHINE: the same
+     * fact_two_obj claim + name-uniqueness loop as createDianLing (8fS) /
+     * createGanDianChiZhu (8fT), with ITS OWN attribute palette (type 24:
+     * the {25,24} STRICTLY-ALTERNATING block — no DianLing-style mid-block
+     * swap) and its own tail floats. THE CLAIM: [4]=24 (the type —
+     * E_KEY_24); [20]/[24] = raw584/588; the attribute block
+     * ([40]=-17, [44]=-13, [48]=-17, [52]=0, [104]=15, [108]=-21,
+     * [112]=17, [116]=0, [224]=25, [228]=24, the 25/24 block
+     * [168..220]); name = the name-uniqueness loop (蓄电池组 + number(s1);
+     * the vendor REBUILDS in the store phase — the skeleton's reuse is
+     * equivalent, §38fh). THE TAIL: jd tail [28]/[32]/[36] +
+     * jie_dot_no=jd+3; [8]=1; [240]/[244] = 0.0f/2.375f (THE SAME floats
+     * as GDCZ — [de-3536]/[de-3532] @0x5CF230/234, shared); [256]/[260] =
+     * 0.0f/2.125f (from [de-7736]/[de-7732] @0x5CE1C8/CC — GDCZ's pair
+     * was 2.25f @0x5CFF70/74); [232]/[236] = INTEGER zeros; the EXTRA
+     * zero fields [264]=0, [268]=0 (the GDCZ shape); [16]=0;
+     * just_obj_no=i; make_fact_two_obj_pici(); dingyibl(i, creat_key)
+     * [STUBBED]; creat_key=0; return 1. NO QImage, NO +580. THE FAIL
+     * PATH: caption "", text 蓄电池组 message @0x5D144C, warning(...) —
+     * the same NULL-global [gp-29988] quirk as GDCZ/DianLing (params 4-6;
+     * unreachable path, gate-inert), return 0. */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 198) {
+                e[1] = 24;                  /* +4 — the type (E_KEY_24) */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                e[10] = -17; e[12] = -17;   /* +40/48 — BOTH -17 */
+                e[11] = -13; e[13] = 0;     /* +44/52 */
+                e[26] = 15; e[27] = -21;    /* +104/108 */
+                e[28] = 17; e[29] = 0;      /* +112/116 */
+                e[56] = 25; e[57] = 24;     /* +224/228 */
+                e[42] = 25; e[43] = 24; e[44] = 25; e[45] = 24;
+                e[46] = 25; e[47] = 24; e[48] = 25; e[49] = 24;
+                e[50] = 25; e[51] = 24; e[52] = 25; e[53] = 24;
+                e[54] = 25; e[55] = 24;     /* +168..220 — the {25,24} block */
+                /* THE NAME-UNIQUENESS LOOP (§38fd/§38fg/§38fh): name =
+                 * 蓄电池组 + number(s1), judge_name polls; s1++ until
+                 * judge_name returns 0 (available). The skeleton's arrays
+                 * are empty so judge_name returns 0 on the first try
+                 * (s1 stays 1). */
+                int s1 = 1;
+                QString name;
+                for (;;) {
+                    name = tr(GBK_XUDIANCHIZHU);
+                    name += QString::number(s1, 10);
+                    if (judge_name(name) == 0)
+                        break;
+                    s1++;
+                }
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                   /* +8 — the scan flag */
+                e[9] = jd + 3;              /* +36 */
+                *(float*)&e[60] = 0.0f;     /* +240 — the GDCZ-shared pair */
+                *(float*)&e[61] = 2.375f;   /* +244 */
+                *(float*)&e[64] = 0.0f;     /* +256 */
+                *(float*)&e[65] = 2.125f;   /* +260 */
+                e[58] = 0;                  /* +232 — the INTEGER zero */
+                e[59] = 0;                  /* +236 — the INTEGER zero */
+                e[66] = 0;                  /* +264 — the extra zero field */
+                e[4] = 0;                   /* +16 */
+                e[67] = 0;                  /* +268 — the extra zero field */
+                just_obj_no = i;
+                make_fact_two_obj_pici();   /* the machine's a0 = i is DEAD */
+                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                creat_key = 0;
+                return 1;
+            }
+            break;   /* the free slot at i >= 198 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_XUDIANCHIZHU_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — the standard 0 */
+}
 int VLECanvasView::createDianChi9V() { return 0; /* @0x549c20 (2132 B) — STUB */ }
 int VLECanvasView::createPuTongFuTeBiao() { return 0; /* @0x54f740 — STUB */ }
 int VLECanvasView::createDianLiuJi() { return 0; /* @0x54ed84 (2492 B) — STUB */ }
