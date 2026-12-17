@@ -213,7 +213,12 @@ void CTextParagraph::init()
      * attribute phase lands with the dedicated trace. APPROXIMATE. */
     m_id108 = s_paragraphId++;
     m_flag104 = 1;
-    memset(m_opaque84, 0, sizeof(m_opaque84));
+    m_firstChild84 = 0;               /* the tree links (8ci — +84/+88/+92
+                                       * = firstChild/prevSibling/nextSibling;
+                                       * the vendor zeroes the span) */
+    m_prevSibling88 = 0;
+    m_nextSibling92 = 0;
+    memset(m_opaque96, 0, sizeof(m_opaque96));
     m_height100 = 0;
     m_flag105 = 0;
     m_x112 = 0;

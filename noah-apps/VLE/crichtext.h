@@ -551,11 +551,15 @@ public:
          *   dynsym; the base ctor stores the parent at +0 (@0x50a95c);
          *   every call site is direct.
          *   The teardown (D2 @0x502e44):
-         *     1. the [this+84] CHILD-PARAGRAPH list — a LOOP
-         *        (@0x502e70-0x502eb4: s0 = [this+84]; while (s0) {
-         *        v0 = [s0+92]; [this+84] = v0; ~CTextParagraph D1(s0)
-         *        (the RECURSIVE child dtor, the -30716(gp) slot);
-         *        bnez s0 → loop }) — the paragraph TREE teardown.
+         *     1. the [this+84] child teardown — a LOOP
+         *        (@0x502e70-0x502eb4 — D1's @0x502ac0-0x502b04 is the
+         *        same: s0 = [this+84] = the FIRST CHILD (8ci); while
+         *        (s0) { v0 = [s0+92] = the NEXT sibling; [this+84] = v0
+         *        (unlink); ~CTextParagraph D1(s0) (the RECURSIVE child
+         *        dtor, the -30716(gp) slot) + operator delete(s0)
+         *        (@0x502aec — the D0 equivalent inlined); s0 = [this+84]
+         *        → loop }) — walks the firstChild's sibling chain = ALL
+         *        direct children; the paragraph TREE teardown.
          *     2. QMapPrivate<QString,QString>::clear (@0x502ee4 —
          *        the m_attr80 +80 map) + the node deletes.
          *     3. ~CTextRichString D1 (@0x502fd8 — the m_rich60 +60).
@@ -590,8 +594,12 @@ public:
         /* vendor @0x4efc44 (12 B): return [this+120]. */
 
     /* ---- the document-order navigation (round 8ca — control flow
-     * DECODED; the +84/+88/+92 tree-link SEMANTICS pending; the
-     * skeleton stubs — unused, parse is a stub) ---- */
+     * DECODED; the +84/+88/+92 tree-link semantics RESOLVED round 8ci:
+     * +0 = parent, +84 = firstChild, +88 = prevSibling, +92 =
+     * nextSibling — see the field comments; nextInDocument = the
+     * inorder SUCCESSOR, prevInDocument = the inorder PREDECESSOR,
+     * lastChild = the deepest last descendant. The skeleton stubs —
+     * unused, parse is a stub) ---- */
     CTextParagraph* lastChild() const;
         /* vendor @0x4efbf0 (84 B, const): a0 = [this+84]; if (a0 == 0)
          * return this; while ([a0+92] != 0) a0 = [a0+92]; return
@@ -644,14 +652,45 @@ public:
                                         * refs} + [this+80] = sh @0x50aa18
                                         * — the member's automatic
                                         * construction is IDENTICAL) */
-    char m_opaque84[16];               /* +84..+99 — +84/+88/+92 = the
-                                        * list pointers (nextInDocument
-                                        * descends from [this+92] via
-                                        * the [+84] chain @0x4ef9c8-
-                                        * 0x4ef9ec; prevInDocument:
-                                        * [this+88], the [this+0] parent
-                                        * fallback @0x4efa74) — the
-                                        * semantics pending */
+    CTextParagraph* m_firstChild84;    /* +84 — the FIRST CHILD (tree link,
+                                        * round 8ci — the semantics RESOLVED
+                                        * from the readers + the writer): the
+                                        * paragraph tree = a FIRST-CHILD /
+                                        * NEXT-SIBLING representation with a
+                                        * parent back-pointer: **+0 = parent,
+                                        * +84 = firstChild, +88 = prevSibling,
+                                        * +92 = nextSibling**. Proof:
+                                        * nextInDocument @0x4ef9bc = the
+                                        * inorder SUCCESSOR (nextSibling →
+                                        * its leftmost descendant via +84;
+                                        * else climb the +0 parent);
+                                        * prevInDocument @0x4efa1c = the
+                                        * inorder PREDECESSOR (prevSibling →
+                                        * its rightmost descendant);
+                                        * lastChild @0x4efbf0 = the deepest
+                                        * last descendant; ~CTextParagraph
+                                        * D1 @0x502ac0-0x502b04 walks the
+                                        * firstChild's +92 sibling chain
+                                        * (= ALL direct children) destroying
+                                        * each (D1 + operator delete). The
+                                        * WRITER: CRichText::parse @0x511110-
+                                        * 511138 — the append-to-sibling-chain
+                                        * idiom (v1 = [a0+84]; while ([v1+92])
+                                        * v1 = [v1+92]; [s6+88] = v1;
+                                        * [v1+92] = s6). */
+    CTextParagraph* m_prevSibling88;   /* +88 — the PREVIOUS sibling (the
+                                        * prevInDocument entry @0x4efa28;
+                                        * the parse writer @0x511130
+                                        * `sw v1,88(s6)`) */
+    CTextParagraph* m_nextSibling92;   /* +92 — the NEXT sibling (the
+                                        * nextInDocument entry @0x4ef9c8;
+                                        * the dtor's walk @0x502ad0; the
+                                        * parse writer @0x511138
+                                        * `sw s6,92(v1)`) */
+    char m_opaque96[4];                /* +96..+99 — the tail of the old
+                                        * m_opaque84[16] span (unknown —
+                                        * never touched by the decoded
+                                        * tree code) */
     int m_height100;                   /* +100 — the HEIGHT field:
                                         * doLayout writes it;
                                         * heightForWidth returns it
