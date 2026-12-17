@@ -96,25 +96,51 @@ class CTextCharFormat
 {
 public:
     CTextCharFormat(const QFont& f, const QColor& c);
-        /* vendor @0x4f9f38 (732 B) — SKELETON stub. */
+        /* vendor @0x4f9f38 (732 B) — SKELETON stub. The PROLOGUE
+         * (round 8cf) decoded the layout PREFIX: `[obj+0] =
+         * _ZTV15CTextCharFormat+8` (@0x4f9f68-74/0x4f9f84 — the vptr =
+         * 0x63cc00; the vtable = {D1 @0x4f99d0, D0 @0x4f9708} —
+         * CTextCharFormat is POLYMORPHIC with a virtual dtor), `[obj+4]
+         * = 1` (@0x4f9f80 — the REFCOUNT, init 1), the QFont member
+         * **@+8** (the QFont ctor @0x4f9f88-90, a0 = obj+8 — `addiu
+         * s4,a0,8`), the QColor member **@+12** (the QColor ctor
+         * @0x4f9fa0-08, a0 = obj+12 — the delay slot `addiu a0,s1,12`
+         * @0x4f9fac). The ctor then: shared_null → key@+20 (ref++
+         * @0x4f9fc0-7e0), `[obj+24] = 3` (@0x4f9fe4), QFont::
+         * pointSize() → `[obj+28]` (@0x4f9fe8-ff4/0x4fa008),
+         * shared_null → +32 (ref++ @0x4fa00c-01c) and +36 (ref++
+         * @0x4fa028-034) — the THREE QString members are **+20 (key) /
+         * +32 / +36**; `[obj+40] = 0` (@0x4fa03c — the collection
+         * back-ptr, UNREGISTERED); `[obj+48] |= 1` (@0x4fa040-044 — a
+         * FLAG); `[obj+44] = 0` (@0x4fa048); then **createKey()**
+         * (@0x4fa050 — a0 = obj, a1 = obj+36 — `addiu s0,s1,36`
+         * @0x4fa05c). The makeSharedNull ×3 @0x4fa088/0a4/0c0 = the
+         * null-fallback detours (jump back to 0x4f9fd0/0x4fa028/
+         * 0x4fa00c). */
     ~CTextCharFormat();
-        /* vendor @0x4f9708 (712 B) — SKELETON stub. */
+        /* vendor D1 @0x4f99d0 (692 B, the COMPLETE dtor — vtable slot
+         * 0) + D0 @0x4f9708 (712 B, the DELETING dtor — vtable slot 1
+         * = {D1; operator delete}) — SKELETON stubs. (The 8cb note's
+         * "~CTextCharFormat @0x4f9708" was D0 — the deleting dtor;
+         * round 8cf.) */
     CTextCharFormat(const CTextCharFormat& other);
         /* vendor @0x4fa4f0 (520 B) — SKELETON stub (the 9-arg CRichText
          * ctor uses it — that ctor is dead (no callers) but the copy
          * ctor stays for the QDict surface).
          *
-         * The STRUCTURE (round 8cb, decoded from this copy ctor): it
-         * copies a **font** (QFont ctor @0x4fa520), a **color** (QColor
-         * ctor @0x4fa554), **three QStrings** (the key @+20 among them —
+         * The STRUCTURE (round 8cb, decoded from this copy ctor; the
+         * offsets NOW MAPPED round 8cf — see the ctor comment): it
+         * copies a **font** (QFont ctor @0x4fa520 → member @+8), a
+         * **color** (QColor ctor @0x4fa554 → member @+12), **three
+         * QStrings** (the key **+20** among them + **+32/+36** —
          * QString ctor ×3 @0x4fa56c/594/5ac), the plain-word fields
-         * **+24/+28/+44/+48**, and **ZEROES +40** (`sw zero,40(s0)` —
-         * the collection BACK-POINTER; a fresh copy is unregistered →
-         * corroborates registerFormat's [format+40]==this check, 8bz).
-         * So CTextCharFormat is ≥ 52 B (fills the CTextParagraph
+         * **+24 (the 3) / +28 (pointSize) / +44 / +48 (the flags)**,
+         * and **ZEROES +40** (`sw zero,40(s0)` — the collection
+         * BACK-POINTER; a fresh copy is unregistered → corroborates
+         * registerFormat's [format+40]==this check, 8bz).
+         * CTextCharFormat is ≥ 52 B (fills the CTextParagraph
          * m_opaque8 [+8..+59] fmt member; the 8bn "16 B" note confirmed
-         * off). The exact font/color/QString offsets pending the
-         * createKey @0x4fa050 / ctor @0x4f9f38 decode. */
+         * off). */
 };
 
 /* The format collection — SKELETON (full class = cluster round).
@@ -136,12 +162,16 @@ public:
  *   - if absent: `new` + the CTextCharFormat COPY ctor (@0x4fa790/
  *     0x4fa8a4) + the QDict insert; returns the format handle (the
  *     CTextCharFormat* stored at the rich-string element+8 — 8by).
- * **CTextCharFormat structure hints**: a QString key @+20 + the
- * collection back-pointer @+40 → it is ≥ 44 B (the reads at +20/+40
- * are in-bounds) — consistent with FILLING the CTextParagraph m_opaque8
- * [+8..+59, 52 B] fmt member (the 8bn "16 B" note was off — the real
- * size decode is pending the ctor @0x4f9f38 / copy @0x4fa4f0).
- * unregisterFormat @0x4f182c (320 B) — pending. The skeleton keeps
+ * **CTextCharFormat structure — NOW MAPPED (round 8cf, from the ctor
+ * @0x4f9f38 prologue — see the class comment above)**: vptr@+0
+ * (_ZTV15CTextCharFormat+8 = 0x63cc00; the vtable = {D1 @0x4f99d0, D0
+ * @0x4f9708} — POLYMORPHIC, virtual dtor), refcount@+4 (init 1),
+ * QFont@+8, QColor@+12, key QString@+20, field@+24 (= 3), pointSize@+28,
+ * QString@+32, QString@+36, collection back-ptr@+40 (init 0), +44,
+ * flags@+48 (|= 1). ≥ 52 B — fills the CTextParagraph m_opaque8
+ * [+8..+59] fmt member (the 8bn "16 B" note off).
+ * unregisterFormat @0x4f182c (320 B) — investigated (round 8cf; the
+ * decode in the declaration comment below). The skeleton keeps
  * the opaque 32 B (== the vendor's new(32) == QGDict's 28 + padding). */
 class CTextFormatCollection
 {
@@ -150,8 +180,36 @@ public:
     void unregisterFormat(const CTextCharFormat& format);
         /* vendor @0x4f182c (320 B) — DECLARED (round 8cc; CTextRichString::
          * clear @0x4f7bb0 calls it per active element — the vendor passes
-         * [elem+8] verbatim, no null check). The BODY stays pending (the
-         * QDict removal — the mirror of registerFormat, 8bz). */
+         * [elem+8] verbatim, no null check). The BODY stays pending —
+         * the control flow DECODED (round 8cf):
+         *   - the GATE (@0x4f1850-60): v1 = [format+32] (the SECOND
+         *     QString member); v0 = [[format+32]+12] (the QStringData
+         *     field @+12 — len per qstring.h:337-353); if (v0 != 0) →
+         *     PATH A, else PATH B. The gate's MEANING pending (why a
+         *     non-empty +32-string takes the dict-free path?).
+         *   - PATH A (@0x4f1864-0x4f18ac — format NOT dict-managed):
+         *     ref = [format+4] (the refcount); [format+4] = ref-1; if
+         *     (ref-1 != 0) return; else if (format == [this+28])
+         *     [this+28] = 0 (@0x4f195c-60 — the "current format" cache);
+         *     TAIL format->vtable[1]() = **D0 — the DELETING dtor**
+         *     (@0x4f188c-0x4f18ac — [format+0] = the vptr; +4 = slot 1
+         *     = D0 @0x4f9708).
+         *   - PATH B (@0x4f18b0-0x4f1938 — the dict path): if
+         *     ([format+40] == this) entry = format (@0x4f1954-58 —
+         *     registered in THIS collection); else entry =
+         *     QGDict::look_string(key@+20, 0, 0) (@0x4f18bc-0x4f18cc);
+         *     if (!entry) return; ref = [entry+4]; [entry+4] = ref-1;
+         *     if (ref-1 != 0) return; else if (entry == [this+28])
+         *     [this+28] = 0 (@0x4f1964-68); QGDict::remove_string
+         *     (key@+20, 0) (@0x4f1900-0x4f1910); TAIL
+         *     entry->vtable[1]() = D0 (@0x4f1914-0x4f1938).
+         *   - **[this+28]** = the collection's "current format" cache
+         *     (zeroed before the D0 in both paths) — the same +28 the
+         *     registerFormat key-compare reads ([collection+28]+20,
+         *     8bz) — the QDict/QGDict layout at +28 pending.
+         *   - IMPLEMENTATION BLOCKED on: the [format+32] gate meaning,
+         *     the QDict +28 layout, and the skeleton's opaque
+         *     CTextFormatCollection (no QDict internals yet). */
     char m_opaque[32];           /* the vendor's 32-B span */
 };
 
