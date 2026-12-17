@@ -535,13 +535,30 @@ public:
     /* The nested "clear level" enum — the mangled adjustHorizontal
      * Margins(CTextCustomItem::Clear) proves the type; the VENDOR's
      * enumerator NAMES are unknowable from the binary (the mangled
-     * name carries only the type). The VALUES are proven by
-     * CRichTextFormatter::adjustHorizontalMargins @0x4f0520's tests:
-     * clear == 1 or 3 → the L-margin FIXPOINT pre-check (@0x4f05cc-
-     * d4); clear == 2 or 3 → the R-margin fixpoint (@0x4f064c-58:
-     * (clear-2) < 2 unsigned). CTextLineBreak::clearBehind returns its
-     * +24 field (a Clear value). */
-    enum Clear { Clear0 = 0, Clear1 = 1, Clear2 = 2, Clear3 = 3 };
+     * name carries only the type) — the names below are the
+     * skeleton's. The VALUES are DOUBLE-PROVEN:
+     *  (1) CRichTextFormatter::adjustHorizontalMargins @0x4f0520's
+     *      tests: clear == 1 or 3 → the L-margin FIXPOINT pre-check
+     *      (@0x4f05cc-d4); clear == 2 or 3 → the R-margin fixpoint
+     *      (@0x4f064c-58: (clear-2) < 2 unsigned).
+     *  (2) round 8da — the CTextLineBreak ctor @0x4f6dbc's 'clear'
+     *      attribute mapping (the value lower()'d @0x4f6ff8 then
+     *      QString::operator==(char const*)-compared): **'left' → 1**
+     *      (@0x4f7070-74), **'right' → 2** (@0x4f7110-18), **'both'
+     *      → 3** (@0x4f7148-50), **'all' → 3** (@0x4f7174-7c), no
+     *      match → the +24 field stays 0. CTextLineBreak::clearBehind
+     *      returns its +24 field (the Clear value). The semantics
+     *      CONFIRM (1): clear LEFT(1)/BOTH(3) → the L fixpoint;
+     *      clear RIGHT(2)/BOTH(3) → the R fixpoint — the HTML
+     *      <br clear=...> flow-around logic. */
+    enum Clear {
+        ClearNone  = 0,   /* no 'clear' attr / no match — the 0
+                           * default (@0x4f6e1c) */
+        ClearLeft  = 1,   /* 'left' (@0x4f7070-74) */
+        ClearRight = 2,   /* 'right' (@0x4f7110-18) */
+        ClearBoth  = 3    /* 'both' (@0x4f7148-50) or 'all'
+                           * (@0x4f7174-7c) */
+    };
 
     virtual ~CTextCustomItem();
         /* vendor D1 @0x5181f4 (32 B): the vptr reset ONLY — no data
@@ -1994,5 +2011,134 @@ typedef char crTblCellsChk[(offsetof(CTextTable, m_cells28) == 28) ? 1 : -1];
 typedef char crTblPainterChk[(offsetof(CTextTable, m_painter60) == 60) ? 1 : -1];
 typedef char crTblSpaceChk[(offsetof(CTextTable, m_cellspacing76) == 76) ? 1 : -1];
 typedef char crTblPlaceChk[(offsetof(CTextTable, m_placement96) == 96) ? 1 : -1];
+
+/* ---- the round-8da remaining derived classes: CTextLineBreak +
+ * CTextHorizontalLine %s the CTextCustomItem family is now COMPLETE
+ * (base + all four derived: CTextTable/CTextImage/CTextLineBreak/
+ * CTextHorizontalLine).
+ *
+ * **CTextLineBreak** %s the exported ctor
+ * _ZN14CTextLineBreakC1ERK4QMapI7QStringS1_E @0x4f6dbc (1116 B) %s
+ * CTextLineBreak(QMap<QString,QString> const& attr):
+ *   +0  vptr (_ZTV14CTextLineBreak+8 @0x63cc90 %s @0x4f6df8-0c)
+ *   +4  m_flag4 = 1 (FIRST @0x4f6df0-f4 %s the table/image pattern)
+ *   +8  x = 0 / +12 y = 0 / +16 w = -1 (@0x4f6e00-08 — the "auto"
+ *       sentinel) / +20 h = 0 (@0x4f6e10-18)
+ *   +24 **m_clear24 = 0** (@0x4f6e1c %s the Clear level %s clearBehind()
+ *       returns it)
+ *   then the 'clear' attribute (str@5d06fc x2 — the TWO map walks:
+ *   the find + the value-node access, the vendor's inlined QMap find
+ *   idiom): the value's **lower()** (@0x4f6ff8) then the
+ *   QString::operator==(char const*) chain: **'left' %s +24 = 1**
+ *   (@0x4f7054-74), **'right' %s 2** (@0x4f70f4-7118), **'both' %s 3**
+ *   (@0x4f712c-50), **'all' %s 3** (@0x4f7154-7c); no match %s +24
+ *   stays 0. The mapping PROVES the Clear enum (the CTextCustomItem
+ *   block above). sizeof == 28 INFERRED (the +24 int is the last
+ *   proven field; no ctor/D1 write beyond it; the new(N) site is an
+ *   rld-slot local %s not statically found).
+ *   The overrides (the 8cx vtable map): draw @0x5180f4 (EMPTY %s
+ *   `jr ra; nop`), breakLine @0x5180e0 (%s 1), clearBehind @0x5180e8
+ *   (%s [this+24]); D1 @0x4f23a4 / D0 @0x4f2444 = the base pattern
+ *   (32 B each %s no owned data).
+ *
+ * **CTextHorizontalLine** %s NO exported ctor %s TWO IDENTICAL local
+ * variants @0x4f10d0 / 0x4f110c (~60 B each %s the vendor artifact
+ * family): the body = **+20 h = 8** (`li v0,8` — the LINE THICKNESS
+ * default!), +4 = 1, +16 = -1, vptr (_ZTV19CTextHorizontalLine+8
+ * @0x63ccc8), +8 = 0, +12 = 0, `jr ra` %s **NO fields beyond the
+ * base quad** %s sizeof == 24 INFERRED (the base size; no ctor/D1
+ * write beyond +20; D1 @0x4f2404 / D0 @0x4f23e4 = the base pattern
+ * 32 B). The overrides: realize @0x4f19cc (244 B %s the SAME
+ * QPaintDeviceMetrics family as CTextImage::realize %s it reads
+ * **[this+20] (the h thickness)** into the double math (@0x4f1a3c
+ * `lwc1 $f0,20(s0)`) with the vtable+24 a1 = 8 call @0x4f1a44 %s
+ * STUB), draw @0x4f125c (632 B %s STUB, the draw cluster),
+ * expandsHorizontally @0x5180d8 (%s 1); everything else = the BASE
+ * slots. The h = 8 default is the ONLY class-specific data %s the
+ * <hr> line draws 8 px thick by default. */
+class CTextLineBreak : public CTextCustomItem
+{
+public:
+    CTextLineBreak(const QMap<QString, QString>& attr);
+        /* vendor @0x4f6dbc (1116 B) %s STUB (round 8da; the 'clear'
+         * attribute parse PENDING %s the mapping PROVEN: lower(value)
+         * 'left'/'right'/'both'/'all' %s +24 = 1/2/3/3; the two map
+         * walks = the inlined QMap find idiom). The stub applies the
+         * PROVEN inits (+4 = 1, quad 0/0/-1/0, +24 = 0). */
+
+    ~CTextLineBreak() {}
+        /* vendor D1 @0x4f23a4 (32 B) = the base pattern (the vptr
+         * reset only %s no owned data). */
+
+    virtual void draw(QPainter*, int, int, int, int, int, int, int, int,
+                      QRegion&, QColorGroup const&, CTextOptions const&)
+    { }
+        /* vendor @0x5180f4 (8 B): EMPTY (`jr ra; nop`) %s the <br>
+         * draws NOTHING (it only affects the flow %s breakLine/clear
+         * Behind). */
+
+    virtual int breakLine() const { return 1; }
+        /* vendor @0x5180e0 (8 B): 1 %s the line break ALWAYS breaks
+         * the line (the base breakLine delegates to ownLine() %s
+         * expandsHorizontally() = 0 %s the override makes <br> a real
+         * break). */
+
+    virtual int clearBehind() const { return m_clear24; }
+        /* vendor @0x5180e8 (12 B): return [this+24] %s the Clear level
+         * (the formatter's adjustHorizontalMargins input %s the 8cx
+         * decode). */
+
+    int m_clear24;   /* +24 %s the Clear level (0 = ClearNone default;
+                      * 'left'/'right'/'both'/'all' %s 1/2/3/3) */
+};                                   /* sizeof == 28 INFERRED (the +24
+                                      * int is the last proven field) */
+
+class CTextHorizontalLine : public CTextCustomItem
+{
+public:
+    CTextHorizontalLine()
+    {
+        /* the vendor's ctors: the TWO IDENTICAL local variants
+         * @0x4f10d0/0x4f110c (~60 B %s no exported ctor; the true
+         * signature UNKNOWN %s no observable param use). The PROVEN
+         * inits: +4 = 1, **+20 h = 8** (the line-thickness default %s
+         * the ONLY class-specific data), +16 = -1, +8 = 0, +12 = 0. */
+        m_flag4 = 1;
+        m_x8 = 0;
+        m_y12 = 0;
+        m_w16 = -1;
+        m_h20 = 8;
+    }
+
+    ~CTextHorizontalLine() {}
+        /* vendor D1 @0x4f2404 (32 B) = the base pattern (no owned
+         * data). */
+
+    virtual void draw(QPainter*, int, int, int, int, int, int, int, int,
+                      QRegion&, QColorGroup const&, CTextOptions const&);
+        /* vendor @0x4f125c (632 B) %s STUB (the draw cluster %s the
+         * <hr> line blit at the quad with the h thickness). */
+
+    virtual void realize(QPainter*);
+        /* vendor @0x4f19cc (244 B) %s STUB (partially decoded %s the
+         * SAME QPaintDeviceMetrics family as CTextImage::realize: if
+         * (p): the metrics ctor on [p+4], the device-type check
+         * (([?+8] & 0xf) == 3), then the double math on **[this+20]
+         * (the h thickness)** (@0x4f1a3c) with the vtable+24 a1 = 8
+         * call @0x4f1a44 %s the layout/draw cluster). */
+
+    virtual int expandsHorizontally() const { return 1; }
+        /* vendor @0x5180d8 (8 B): 1 %s the <hr> spans the full width
+         * (the base expandsHorizontally = 0). */
+};                                   /* sizeof == 24 INFERRED (== the
+                                      * base %s NO fields beyond the
+                                      * quad) */
+
+/* ---- the round-8da layout verification: the CTextLineBreak 28 B
+ * (inferred) + the m_clear24 @+24; the CTextHorizontalLine 24 B
+ * (inferred %s == the base). ---- */
+typedef char crLBSizeChk[(sizeof(CTextLineBreak) == 28) ? 1 : -1];
+typedef char crLBClearChk[(offsetof(CTextLineBreak, m_clear24) == 24) ? 1 : -1];
+typedef char crHLSizeChk[(sizeof(CTextHorizontalLine) == 24) ? 1 : -1];
 
 #endif /* CRICHTEXT_H */

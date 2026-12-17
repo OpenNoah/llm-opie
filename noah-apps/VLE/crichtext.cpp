@@ -2162,3 +2162,53 @@ void CTextImage::realize(QPainter* p)
      * layout never runs in the skeleton: parse is a stub). */
     (void)p;
 }
+
+/* ---- round 8da: CTextHorizontalLine — the draw/realize stubs (the
+ * h = 8 thickness default + the field proofs are in the header's 8da
+ * block). CTextLineBreak is fully inline (the empty draw + the
+ * breakLine/clearBehind overrides + the ctor stub below). ---- */
+
+CTextLineBreak::CTextLineBreak(const QMap<QString, QString>& attr)
+    : m_clear24(0)
+{
+    /* vendor @0x4f6dbc (1116 B) — STUB (round 8da; the 'clear'
+     * attribute parse PENDING — the mapping PROVEN: the value's
+     * lower() (@0x4f6ff8) then the QString::operator==(char const*)
+     * chain: 'left' → +24 = 1 (@0x4f7070-74), 'right' → 2
+     * (@0x4f7110-18), 'both' → 3 (@0x4f7148-50), 'all' → 3
+     * (@0x4f7174-7c); no match → +24 stays 0 — the two 'clear' map
+     * walks (@0x4f6e3c/0x4f6f58) = the inlined QMap find + the value-
+     * node access idiom). The stub applies the PROVEN inits:
+     * +4 = 1 (@0x4f6df0-f4), +16 = -1 (@0x4f6e00-08), +8/+12/+20 = 0
+     * (@0x4f6e10-1c), +24 = 0 (@0x4f6e1c — the member init). */
+    m_flag4 = 1;
+    m_x8 = 0;
+    m_y12 = 0;
+    m_w16 = -1;
+    m_h20 = 0;
+    (void)attr;
+}
+
+void CTextHorizontalLine::draw(QPainter*, int, int, int, int, int, int,
+                               int, int, QRegion&, QColorGroup const&,
+                               CTextOptions const&)
+{
+    /* vendor @0x4f125c (632 B) — STUB (round 8da; the draw cluster —
+     * the <hr> line blit at the quad with the +20 h thickness
+     * (default 8)). */
+}
+
+void CTextHorizontalLine::realize(QPainter* p)
+{
+    /* vendor @0x4f19cc (244 B) — STUB (round 8da; PARTIALLY DECODED —
+     * the SAME QPaintDeviceMetrics family as CTextImage::realize
+     * @0x4f0f68: if (p != 0) (@0x4f19f0 beqz a1 → epi): the metrics
+     * ctor on [p+4] (@0x4f19f8-4f19fc); the device-type check
+     * (([?+8] & 0xf) == 3 @0x4f1a00-10); then the double math: f20 =
+     * (double)**[this+20]** (the h thickness @0x4f1a3c `lwc1
+     * $f0,20(s0)`) + the vtable+24 call with a1 = 8 (@0x4f1a40-54 —
+     * the same family as the image realize's a1 = 7/8 pair) + the
+     * gp-slot[644730] call family. The stub does NOTHING (the layout
+     * never runs in the skeleton: parse is a stub). */
+    (void)p;
+}
