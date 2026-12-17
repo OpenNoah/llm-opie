@@ -297,7 +297,7 @@ signals:
 public slots:
     void initGlobalVar();     /* @0x525510 (128 B) — STUB (the 4 memsets — blueprint above) */
     void initUI();            /* @0x559208 (1136 B) — STUB (the partial decode above) */
-    void newProject();        /* @0x5268b0 (436 B) — STUB */
+    void newProject();        /* @0x5268b0 (436 B) — the 8fC+8fk REAL (the full machine — the tail filled 8fk, the +612 miss fixed) */
     void procLongPress();     /* @0x547680 (884 B) — STUB */
     void procObjectAttribute();/* — STUB */
     void redraw();            /* @0x525e14 (208 B) — STUB (the partial decode above) */

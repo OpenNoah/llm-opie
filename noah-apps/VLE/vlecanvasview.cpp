@@ -363,33 +363,56 @@ void VLECanvasView::initUI()
 
 void VLECanvasView::newProject()
 {
-    /* @0x5268b0 (436 B — DECODED, 8fC REAL up to new_all_data): stop() →
-     * m_screen.resize(rect) — the rect = the +76..+88 fields {left@76,
-     * top@80, right@84, bottom@88} (w = right-left+1, h = bottom-top+1 —
-     * the offset cast: +76 is inside the QWidget base region — the member
-     * is unnamed in the vendor); m_bgColor = 0xff7d7d7d (the light-gray
-     * default @0x526924); m_back.resize(0,0); m_original.resize(0,0);
-     * the +576/+580 words + the +612 word = 0; free_all_data() →
-     * m_coords576[25] (byte) = 0 (the +601 BYTE @0x526970) → new_all_data()
-     * (@0x5912d4 — the stub). THE TAIL (documented skip — the model round):
-     * just_obj_no's stride-848 dianxian[] cleanup (dianxian[jon*848+816]
-     * = 0 @0x5269d8; [[0x648378]] = 0 @0x5269d0; the call @0x5C5998
-     * @0x5269d4; the QPixmap::resize tail @0x5269e4+). */
+    /* @0x5268b0 (436 B — DECODED REAL 8fC + THE TAIL FILLED 8fk — THE
+     * FULL MACHINE now): stop() → m_screen.resize(rect) — the rect =
+     * the +76..+88 fields {left@76, top@80, right@84, bottom@88}
+     * (w = right-left+1, h = bottom-top+1 — the offset cast: +76 is
+     * inside the QWidget base region) → m_bgColor = 0xff7d7d7d (the
+     * light-gray default @0x526924, [+608]) → **+576/+580 = 0** (the
+     * 8fC comment's order: the stores come BEFORE the resizes) →
+     * m_back.resize(0,0) → m_original.resize(0,0) → **+612 = 0** (THE
+     * 8fC MISS — the machine's sw zero,612(s0) @0x526960 between
+     * m_original.resize and free_all_data; fixed 8fk) → free_all_data()
+     * → +601 BYTE = 0 (@0x526970) → new_all_data() (@0x5912d4 — the
+     * stub). THE TAIL (8fk): jon = just_obj_no read BEFORE the call
+     * (@0x52699c — the turnObject OPPOSITE order); w = dianxian +
+     * jon*848; **dianxian_lian1 = 0** ([gp-32036] = slot 0x6449BC →
+     * 0x648378); **auto_make_dotxy()** [STUB]; **dianxian[jon]+816 = 0**
+     * (w[204] — the +816 field, NOT the +820/+824 pair); **m_original
+     * .resize(0,0) AGAIN** (the second resize — a0 = s1 = this+188 in
+     * the jalr's delay slot); **first_do = 1** ([gp-30136] = slot
+     * 0x645128 → 0x648354); redraw(); **m_bgFlag = 0** (+212 — the
+     * CLEAR, vs setBackgroundColor's 1); initGlobalVar(); run();
+     * stepRepaint() (THE TAIL CALL — jr t9; the signal emit). */
     stop();
     {
         int* r = (int*)((char*)this + 76);   /* the rect {left, top, right, bottom} */
         m_screen.resize(r[2] - r[0] + 1, r[3] - r[1] + 1);
     }
     m_bgColor = 0xff7d7d7d;
+    *(int*)(void*)&m_coords576[0] = 0;     /* +576 (the machine's order: before the resizes) */
+    *(int*)(void*)&m_coords576[1] = 0;     /* +580 */
     m_back.resize(0, 0);
     m_original.resize(0, 0);
-    *(int*)(void*)&m_coords576[0] = 0;     /* +576 */
-    *(int*)(void*)&m_coords576[1] = 0;     /* +580 */
+    *(int*)(void*)&m_reserved612 = 0;      /* +612 — THE 8fC MISS, fixed 8fk */
     free_all_data();
     ((char*)m_coords576)[25] = 0;          /* +601 — the byte store */
     new_all_data();
-    /* THE TAIL — the documented skip above (the dianxian/just_obj_no
-     * cleanup + the 0x5C5998 call + the resize tail — the model round). */
+    /* THE TAIL (8fk): */
+    {
+        int jon = just_obj_no;             /* read BEFORE auto_make_dotxy */
+        int* w = dianxian + jon * 212;     /* the 848-B stride = 212 ints */
+        dianxian_lian1 = 0;                /* [gp-32036] → 0x648378 */
+        auto_make_dotxy();                 /* the STUB free function */
+        w[204] = 0;                        /* dianxian[jon]+816 */
+    }
+    m_original.resize(0, 0);               /* the SECOND resize (the tail) */
+    first_do = 1;                          /* [gp-30136] → 0x648354 */
+    redraw();
+    m_bgFlag = 0;                          /* +212 — the CLEAR */
+    initGlobalVar();
+    run();
+    stepRepaint();                         /* the tail call — the signal */
 }
 
 void VLECanvasView::procLongPress()
