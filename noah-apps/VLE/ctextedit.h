@@ -206,6 +206,22 @@ struct CRichTextEngine
                                        * gates on bit 3 */
 };                                  /* sizeof == 124 */
 
+/* ---- round 8dL — THE CTextEdit GAP INVENTORY (the vendor-vs-
+ * skeleton symbol diff — 10 functions in the vendor, MISSING here):
+ * keyPressEvent(QKeyEvent*) / setTextFormat(Qt::TextFormat) (the
+ * 8dL signature fix — the body exists) / clearSelection() @0x4ea030
+ * (852 B) / clipboardChanged() (the vendor exports T — the skeleton's
+ * inline {} emits none) / drawContentsOffset(QPainter*, int x6) —
+ * **the DRAW entry** / viewportMousePressEvent @0x4ec100 /
+ * viewportMouseReleaseEvent @0x4ea384 / copy() / paper() / selectAll
+ * @0x4ea794 (540 B). The 8dL state: the signature fixed + the
+ * inventory documented; the 9 remaining implementations = the future
+ * CTextEdit event/draw cluster rounds. The weak-symbol matches
+ * (focusOutEvent/viewportResizeEvent/viewportMouseMoveEvent — the
+ * skeleton's inline {}s emit W, the vendor T — behavior-equivalent
+ * empties... EXCEPT viewportMouseMoveEvent @0x4e5358 which the 8dJ-
+ * era read showed REAL calls (QColorGroup::=/QString::=/update/
+ * viewport) — re-verify in the cluster round). ---- */
 class CTextEdit : public QScrollView
 {
     Q_OBJECT
@@ -228,7 +244,12 @@ public:
          * clear, text/context stores, the source-string selection
          * ('<p></p>' / mightBeRichText / convertFromPlainText), the
          * common layout tail */
-    void setTextFormat(int fmt);
+    void setTextFormat(Qt::TextFormat fmt);
+        /* round 8dL — SIGNATURE FIXED: int ' ' **Qt::TextFormat**
+         * (the vendor mangles _ZN9CTextEdit13setTextFormat
+         * **EN2Qt10TextFormatE** — the 8?? (int) form was a
+         * mangled-name MISMATCH; the body unchanged — the enum is
+         * int-sized and m_engine->m_format stays int). */
         /* vendor @0x4e5374 (28 B): [engine+68] = fmt then the TAIL
          * the virtual setText(&text, &context) — implemented (8ba) */
     QStyleSheet* styleSheet() const;

@@ -253,7 +253,7 @@ void VLInstructor::initUI()
     accel->connectItem(id, m_tabBar, SLOT(rightbtnClicked()));
     m_textEdit = new CTextEdit(this, 0);
     m_textEdit->move(10, 35);
-    m_textEdit->setTextFormat(1);                  /* RichText */
+    m_textEdit->setTextFormat(Qt::RichText);       /* the 8dL fix °Ñ == RichText */
     /* ROUND 8ae: the layout RESOLVED â€” the vendor-QWidget inline
      * geometry: fpos@68 (x@68, y@72) + crect@76 = {x1@76, y1@80,
      * x2@84, y2@88} (QRect = {x1,y1,x2,y2}, QCOORD = Q_INT32 â€”

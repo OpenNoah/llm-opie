@@ -487,7 +487,7 @@ void CTextEdit::setText(const QString& text, const QString& context)
     viewport()->update();
 }
 
-void CTextEdit::setTextFormat(int fmt)
+void CTextEdit::setTextFormat(Qt::TextFormat fmt)
 {
     /* vendor @0x4e5374 (28 B): [eng+68] = fmt (@0x4e5380 `sw a1,68`),
      * then the TAIL jump to the virtual setText via [vptr+540] with
