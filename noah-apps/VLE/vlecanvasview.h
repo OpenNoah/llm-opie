@@ -217,11 +217,11 @@ public:
     int find_obj_to_move(int x, int y); /* @0x5244e4 (3836 B) — DECODED 8gG COMMENT-ONLY (the big multi-array hit-test dispatcher — the 5-phase map in the stub) */
     int find_dianxian_xy(int a, int b); /* @0x5237d8 (3216 B) — STUB (the 8gG: find_obj_to_move's wire-geometry phase — the find/move round) */
     int do_creat_dianxian(int x, int y);/* @0x52f660 (5936 B) — STUB (the 8gD: findObject's wire tail — the wire round) */
-    void moveHuaPian();        /* @0x526448 (456 B) — STUB (the 8gC: mouseMove's move_flag_38c target — the §38eg move family) */
-    void moveCiTie();          /* @0x525ee4 (516 B) — STUB (the 8gC: move_flag_39c target) */
-    void moveOther();          /* @0x526ea4 (2140 B) — STUB (the 8gC: the byte600/moving target) */
-    void moveShuiWeiJiYeMian();/* @0x5262a8 (416 B) — STUB (the 8gC: move_flag_394 + type 84) */
-    void moveWenDuJiYeMian();  /* @0x5260e8 (448 B) — STUB (the 8gC: move_flag_394 + type 85) */
+    void moveHuaPian();        /* @0x526448 (456 B) — the 8gH REAL (the hdbzq slider drag — dbl@40 = the findObject hitbox driver) */
+    void moveCiTie();          /* @0x525ee4 (516 B) — the 8gH REAL (the 磁贴 drag — dbl256 −= dy + the 97.5/97.0/60.0 clamp + the dbl240 formula) */
+    void moveOther();          /* @0x526ea4 (2140 B) — STUB (the 8gC: mouseMove's byte600/moving target — the move round) */
+    void moveShuiWeiJiYeMian();/* @0x5262a8 (416 B) — the 8gH REAL (the 水位计 drag — clamp(−19,34) + the K-shifted flag) */
+    void moveWenDuJiYeMian();  /* @0x5260e8 (448 B) — the 8gH REAL (the 温度计 drag — clamp(−45,46) + the flag) */
     void repairObject();      /* @0x528c88 (164 B) — the 8fD REAL (adjust_key 6/8) */
     void do_found_lian2();    /* @0x524468 (124 B) — the 8fD REAL (dianxian marker + jie_dot_no) */
     void turnObject();        /* @0x526610 (492 B) — the 8fj REAL (the rotation — the jump-table paths A/B + the state swap/cycle) */

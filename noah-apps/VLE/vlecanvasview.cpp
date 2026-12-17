@@ -638,6 +638,51 @@ void auto_make_dotxy()
  * matches the vendor exactly. */
 void make_fun_graph_bitmap(int i);
 
+/* The HLS cluster (the §38eg — the doing() prelude's free functions; the
+ * 8gH declarations — the move* family shares the prelude; the HLS round
+ * will fill): */
+void fact_to_obj();     /* @0x5C5DA4 (2260 B) — STUB (the 8fw note's "176?"
+                           was a GUESS — the real size is 2260) */
+void make_dlk_link();   /* @0x5C80B0 (504 B) — STUB */
+void NK2_Write_hls();   /* @0x58C024 (28 B) — STUB */
+void NK2_HLS_fun();     /* @0x58C040 (1168 B) — STUB */
+void write_answer();    /* @0x5C515C (2108 B) — STUB */
+void make_dlk_apart();  /* @0x5C7228 (176 B) — STUB */
+/* (runcx @0x5ACE28, 3672 B — doing's poll loop only — NOT declared yet.) */
+int hls_I;              /* @0x7FDA50 (4 B) — the HLS input global (the
+                           doing prelude reads it before NK2_HLS_fun; the
+                           move* family copies it to hls_J — the
+                           delay-slot store BEFORE the call) */
+int hls_J;              /* @0x7FDA54 (4 B) — the HLS output global */
+
+/* The HLS cluster stubs (the 8gH — name-matched; the HLS round fills): */
+void fact_to_obj()
+{
+    /* @0x5C5DA4 (2260 B) — STUB (the §38eg HLS cluster — doing's prelude
+     * + the move* family call it; the HLS round will fill). */
+}
+void make_dlk_link()
+{
+    /* @0x5C80B0 (504 B) — STUB (the §38eg HLS cluster). */
+}
+void NK2_Write_hls()
+{
+    /* @0x58C024 (28 B) — STUB (the §38eg HLS cluster). */
+}
+void NK2_HLS_fun()
+{
+    /* @0x58C040 (1168 B) — STUB (the §38eg HLS cluster — doing's poll
+     * loop + the move* family call it). */
+}
+void write_answer()
+{
+    /* @0x5C515C (2108 B) — STUB (the §38eg HLS cluster). */
+}
+void make_dlk_apart()
+{
+    /* @0x5C7228 (176 B) — STUB (the §38eg HLS cluster). */
+}
+
 /* The initGlobalVar memset targets (the §38el blueprint — now NAMED): */
 int answer[1002];    /* @0x9E95A0 (4008 B) */
 int over[501];       /* @0x9E8DC8 (2004 B) */
@@ -2313,36 +2358,176 @@ int VLECanvasView::do_creat_dianxian(int x, int y)
     return 0;
 }
 
-void VLECanvasView::moveHuaPian()
-{
-    /* @0x526448 (456 B) — STUB (the 8gC: mouseMove's move_flag_38c
-     * target — the §38eg move family; the HLS/move round will fill.
-     * The 8fE note: moveHuaPian's lwc1 $f6,584(a0) @0x526470 — it
-     * reads raw584). */
-}
-
 void VLECanvasView::moveCiTie()
 {
-    /* @0x525EE4 (516 B) — STUB (the 8gC: mouseMove's move_flag_39c
-     * target — the §38eg move family). */
+    /* @0x525EE4 (516 B — DECODED REAL 8gH: THE 磁贴 (type-91 citie) DRAG —
+     * mouseMove's move_flag_39c target. THE MACHINE:
+     * rec = &fact_two_obj[citie_idx] (the 312 stride); dy = raw588 −
+     * citie_y; **d2 = dbl@rec+256 − (double)dy** (the drag delta on the
+     * physical quantity); THE CLAMP (the half-store quirk!): w256[0] =
+     * d2's LSW UNCONDITIONALLY; then if (97.5 < d2) → dbl256 = **97.0**
+     * ({0, 0x40584000} @0x5D0EE0); else if (d2 < 60.0) → dbl256 = 60.0
+     * ({0, 0x404E0000} @0x5D0EE8); ELSE (60.0 <= d2 <= 97.5) → **the
+     * HALF-STORE state** (d2's LSW @256 + the OLD MSW @260 — the
+     * compiler's split FP-pair stores around the branches — transcribed
+     * via the word-level union). Then: frac = newdbl256 − (double)
+     * (int)olddbl256 (the cvt.w.d + cvt.d.w round-trip); **dbl@rec+240
+     * = ((−frac) × dbl@264 × dbl@272) / 200.0** ({0, 0x40690000} @
+     * 0x5D0EF0 — the explicit mul/div chain); citie_y = raw588; THE HLS
+     * PRELUDE (fact_to_obj → make_dlk_link → NK2_Write_hls → **hls_J =
+     * hls_I (the DELAY-SLOT store @0x526064 — BEFORE NK2_HLS_fun)** →
+     * NK2_HLS_fun → write_answer → make_dlk_apart → redraw tail).
+     * (dbl@240 — procTiming phase 7's auto-clear field! |dbl240| >
+     * 4.434e-05 → zeroed.) */
+    int* rec = (int*)((char*)fact_two_obj + citie_idx * 312);
+    int raw588 = *(int*)(void*)&m_coords576[3];
+    int dy = raw588 - citie_y;
+    unsigned int* w256 = (unsigned int*)((char*)rec + 256);
+    union { double d; unsigned int w[2]; } uo, un, uc, ur;
+    uo.w[0] = w256[0]; uo.w[1] = w256[1];     /* the old dbl256 */
+    un.d = uo.d - (double)dy;                 /* d2 */
+    w256[0] = un.w[0];                        /* the LSW — unconditional */
+    if (97.5 < un.d) {
+        uc.d = 97.0;
+        w256[0] = uc.w[0]; w256[1] = uc.w[1];
+    } else if (un.d < 60.0) {
+        uc.d = 60.0;
+        w256[0] = uc.w[0]; w256[1] = uc.w[1];
+    }
+    /* else: THE HALF-STORE state (the quirk) */
+    ur.w[0] = w256[0]; ur.w[1] = w256[1];     /* the read-back */
+    double frac = ur.d - (double)(int)uo.d;
+    double r = -frac;
+    r = r * *(double*)((char*)rec + 264);
+    r = r * *(double*)((char*)rec + 272);
+    r = r / 200.0;
+    *(double*)((char*)rec + 240) = r;
+    citie_y = raw588;
+    fact_to_obj();
+    make_dlk_link();
+    NK2_Write_hls();
+    hls_J = hls_I;                            /* the delay-slot store */
+    NK2_HLS_fun();
+    write_answer();
+    make_dlk_apart();
+    redraw();
+}
+
+void VLECanvasView::moveWenDuJiYeMian()
+{
+    /* @0x5260E8 (448 B — DECODED REAL 8gH: THE 温度计 (type-85) DRAG —
+     * mouseMove's move_flag_394 + type 85 target. THE MACHINE: rec =
+     * &fact_two_obj[move_obj_idx]; **d = (double)(raw588 − rec[6]
+     * (+24))**; THE CLEAN CLAMP: if (46.0 < d) → dbl@264 = 46.0
+     * ({0, 0x40470000} @0x5D0EF8); else dbl264 = d; then if (d < −45.0)
+     * → dbl264 = −45.0 ({0, 0xC0468000} @0x5D0F00) — i.e.
+     * dbl264 = clamp(d, −45.0, 46.0); then **rec+16 (INT) =
+     * (dbl@256 < dbl@264) ? 1 : 0** (the comparison flag); THE HLS
+     * PRELUDE + redraw. */
+    int* rec = (int*)((char*)fact_two_obj + move_obj_idx * 312);
+    int raw588 = *(int*)(void*)&m_coords576[3];
+    double d = (double)(raw588 - rec[6]);     /* +24 */
+    if (d > 46.0)
+        d = 46.0;
+    else if (d < -45.0)
+        d = -45.0;
+    *(double*)((char*)rec + 264) = d;
+    *(int*)((char*)rec + 16) =
+        (*(double*)((char*)rec + 256) < d) ? 1 : 0;
+    fact_to_obj();
+    make_dlk_link();
+    NK2_Write_hls();
+    hls_J = hls_I;
+    NK2_HLS_fun();
+    write_answer();
+    make_dlk_apart();
+    redraw();
+}
+
+void VLECanvasView::moveShuiWeiJiYeMian()
+{
+    /* @0x5262A8 (416 B — DECODED REAL 8gH: THE 水位计 (type-84) DRAG —
+     * mouseMove's move_flag_394 + type 84 target. THE MACHINE: the same
+     * clamp shape as moveWenDuJiYeMian with **34.0** ({0, 0x40410000} @
+     * 0x5D0F08) / **−19.0** ({0, 0xC0330000} @0x5D0F10): dbl@264 =
+     * clamp((double)(raw588 − rec[6]), −19.0, 34.0); then **rec+16 =
+     * ((dbl@256 + 0.008566864) < dbl@264) ? 1 : 0** — **the K double
+     * ({0x054FD1AC, 0x3F818B81} @0x5CD2B0/B4 — the mouseRelease/find_
+     * obj_to_move pair — the add.d BEFORE the compare)**; THE HLS
+     * PRELUDE + redraw. */
+    int* rec = (int*)((char*)fact_two_obj + move_obj_idx * 312);
+    int raw588 = *(int*)(void*)&m_coords576[3];
+    double d = (double)(raw588 - rec[6]);     /* +24 */
+    if (d > 34.0)
+        d = 34.0;
+    else if (d < -19.0)
+        d = -19.0;
+    *(double*)((char*)rec + 264) = d;
+    union { double d; unsigned int w[2]; } uk;
+    uk.w[0] = 0x054FD1AC;                     /* the LSW — @0x5CD2B0 */
+    uk.w[1] = 0x3F818B81;                     /* the MSW — @0x5CD2B4 */
+    *(int*)((char*)rec + 16) =
+        (*(double*)((char*)rec + 256) + uk.d < d) ? 1 : 0;
+    fact_to_obj();
+    make_dlk_link();
+    NK2_Write_hls();
+    hls_J = hls_I;
+    NK2_HLS_fun();
+    write_answer();
+    make_dlk_apart();
+    redraw();
+}
+
+void VLECanvasView::moveHuaPian()
+{
+    /* @0x526448 (456 B — DECODED REAL 8gH: THE 滑片 (hdbzq — type-12
+     * 变阻器 slider) DRAG — mouseMove's move_flag_38c target. THE
+     * MACHINE (the 8fE note confirmed: the lwc1 $f6,584 @0x526470 —
+     * raw584): rec = &fact_hdbzq[hdbzq_idx] (the 224 stride);
+     * **t = ((double)(float)raw584 − ((double)(float)rec[1] (+4) −
+     * 23.0)) / 46.0 × 100.0** (the cvt.s.w/cvt.d.s chain — {0,
+     * 0x40370000} = 23.0 @0x5D0F18; 46.0 @0x5D0EF8; 100.0 {0,
+     * 0x40590000} @0x5CDDC0); i = (int)t (cvt.w.d); **f = (float)i /
+     * 100.0f** ({0x42C80000} @0x5D1BD4 — the div.s); THEN THE TRIPLE
+     * CLAMP (the FLOAT compares): f < 0.0 → **dbl@rec+40 = 0.0** (the
+     * mtc1-zero pair); f > **1.0f** ({0x3F800000} @0x5CD9F8) →
+     * **dbl@rec+40 = 0.008566864** (the K pair @0x5CD2B0/B4 — the
+     * ODD upper clamp); else dbl@rec+40 = (double)f. **THE rec+40
+     * DOUBLE — findObject's hdbzq hitbox driver (the a0 = (int)
+     * (float)(d × 93.0/60.0) slider scale!)** — the drag moves the
+     * hitbox. THE HLS PRELUDE + redraw. */
+    int* rec = (int*)((char*)fact_hdbzq + hdbzq_idx * 224);
+    int raw584 = *(int*)(void*)&m_coords576[2];
+    int r4 = rec[1];                          /* +4 */
+    double t = ((double)(float)raw584
+                - ((double)(float)r4 - 23.0)) / 46.0 * 100.0;
+    float f = (float)(int)t / 100.0f;
+    double* pd = (double*)((char*)rec + 40);
+    if (f < 0.0f) {
+        *pd = 0.0;
+    } else {
+        union { double d; unsigned int w[2]; } uk;
+        uk.w[0] = 0x054FD1AC;                 /* the LSW — @0x5CD2B0 */
+        uk.w[1] = 0x3F818B81;                 /* the MSW — @0x5CD2B4 */
+        if (1.0f < f)
+            *pd = uk.d;                       /* the odd upper clamp */
+        else
+            *pd = (double)f;
+    }
+    fact_to_obj();
+    make_dlk_link();
+    NK2_Write_hls();
+    hls_J = hls_I;
+    NK2_HLS_fun();
+    write_answer();
+    make_dlk_apart();
+    redraw();
 }
 
 void VLECanvasView::moveOther()
 {
     /* @0x526EA4 (2140 B) — STUB (the 8gC: mouseMove's byte600/moving
-     * target — the §38eg move family's big one). */
-}
-
-void VLECanvasView::moveShuiWeiJiYeMian()
-{
-    /* @0x5262A8 (416 B) — STUB (the 8gC: mouseMove's move_flag_394 +
-     * type 84 target — the §38eg move family). */
-}
-
-void VLECanvasView::moveWenDuJiYeMian()
-{
-    /* @0x5260E8 (448 B) — STUB (the 8gC: mouseMove's move_flag_394 +
-     * type 85 target — the §38eg move family). */
+     * target — the §38eg move family's big one — the move round). */
 }
 
 int VLECanvasView::createObject()
