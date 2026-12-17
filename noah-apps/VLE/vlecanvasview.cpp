@@ -450,9 +450,11 @@ void auto_make_dotxy()
     }
 }
 
-/* make_fun_graph_bitmap — @0x58C01C (8 B) — the vendor's free function
- * (createQuXian's claim tail — the bitmap for the i-th graph). The
- * free-functions round will fill it; the stub name-matches. */
+/* make_fun_graph_bitmap — @0x58C01C (8 B — DECODED 8fv: the vendor's
+ * function IS A NO-OP — `jr ra` + nop, the int param unused; createQuXian's
+ * claim tail calls it but it does NOTHING — the "bitmap for the i-th
+ * graph" name is a red herring). The skeleton's empty body ALREADY
+ * matches the vendor exactly. */
 void make_fun_graph_bitmap(int i);
 
 /* The initGlobalVar memset targets (the §38el blueprint — now NAMED): */
@@ -3421,7 +3423,9 @@ void VLECanvasView::do_found_lian1(int x, int y)
 
 void make_fun_graph_bitmap(int i)
 {
-    /* STUB — @0x58C01C (8 B) — the free-functions round. */
+    /* @0x58C01C (8 B — DECODED 8fv: THE VENDOR'S FUNCTION IS A NO-OP —
+     * `jr ra` + nop, the param unused. The empty body matches the
+     * vendor exactly. */
     (void)i;
 }
 
