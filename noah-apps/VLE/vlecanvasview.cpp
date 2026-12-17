@@ -244,6 +244,14 @@ int dianxian[106016];     /* @0x77C628 (424064 B — the stride-848 wire array �
                              marker fields: +4, +820, +824 = the counter) */
 int dianxian_lian1;       /* @0x648378 (4 B) — zeroed by do_found_lian2 +
                              newProject's tail + openFromFile */
+int anon40000[10000];     /* @0x7E3E68 (40000 B = 500 × 80) — the JIE-action
+                             ( Junction? ) array — found_first_jie's +
+                             make_dlk_link's (the 8gM): +0 = the active
+                             flag/terminator, +4 = the VISITED flag
+                             (make_dlk_link's inner clear resets it;
+                             found_first_jie checks == 1 → early exit +
+                             sets it to 1), +24 = the endpoint value
+                             (the wire's end1/end2 source) */
 int pic[800];             /* @0x648934 (3200 B) — the PICTURE entry array:
                              200 × 16-B entries {A@0 (12 B — the QImage-like
                              image), B@12 (4 B — the ptr — NULL-checked)} —
@@ -662,18 +670,103 @@ int hls_I;              /* @0x7FDA50 (4 B) — the HLS input global (the
 int hls_J;              /* @0x7FDA54 (4 B) — the HLS output global */
 
 /* The HLS cluster stubs (the 8gH — name-matched; the HLS round fills): */
+void deal_dianxian_data();   /* the fwd (the definition + the 8gL stub @
+                               the deleteObject area — make_dlk_apart's) */
 void fact_to_obj()
 {
     /* @0x5C5DA4 (2260 B) — STUB (the §38eg HLS cluster — doing's prelude
      * + the move* family call it; the HLS round will fill). */
 }
+/* found_first_jie — @0x5C4774 (864 B) — STUB (the 8gM: **THE MANGLED
+ * NAME IS _Z15found_first_jiei = "found_first_jie" (15 chars) + the
+ * trailing i = the INT param** — the mangled-name rule; the skeleton's
+ * earlier "found_first_jiei" reading was the 16-char miscount). THE
+ * MACHINE (partial — the 8gN): a1 = anon40000; if (entry0.+0 == 0) →
+ * the exit; a0 = &anon40000[n] (the 80·n shift chain); if
+ * (entry[n].+4 == 1) → the exit (the VISITED flag); else it sets
+ * entry[n].+4 = 1 (the 0x5C47E8 delay-slot store) and scans (the s0 =
+ * dianxian+820 mode cursor + the s2 = dianxian+0x67B74 = 0x7E419C
+ * global). The stub returns 0 = "not found" → make_dlk_link CREATES
+ * (the gate-inert direction). */
+int found_first_jie(int n);
+int found_first_jie(int n)
+{
+    /* @0x5C4774 (864 B) — STUB (the 8gN will fill). */
+    (void)n;
+    return 0;
+}
+
 void make_dlk_link()
 {
-    /* @0x5C80B0 (504 B) — STUB (the §38eg HLS cluster). */
+    /* @0x5C80B0 (504 B — DECODED REAL 8gM: THE MODE-3 WIRE CREATOR —
+     * the doing()-prelude + the move* family's SECOND step (after
+     * fact_to_obj, before NK2_Write_hls). THE MACHINE: s3 = anon40000
+     * (the [gp-20036] slot → 0x7E3E68); s5 = &jie_dot_no (the
+     * [gp-31772] slot → 0x7656F0); the QString null-attach preamble
+     * (the [gp-24332] slot — the makeSharedNull lazy-init + the
+     * detach tail — a function-lifetime local, inert). **THE GATE:
+     * anon40000[entry0].+0 == 0 → the detach + RETURN** (no jiei
+     * active → nothing to link). THE OUTER LOOP (s0 = k = 1..499;
+     * s1 = &anon40000[k] — the 80-stride):
+     * - **entry[k].+0 == 0 → the detach + RETURN** (the terminator —
+     *   NOT a break — the full return).
+     * - THE INNER CLEAR (every iteration): for ALL 500 entries (the
+     *   v1 = s3..s3+40000 stride-80 walk): if (entry.+0 != 0) →
+     *   **entry.+4 = 0** (the VISITED-flag reset — found_first_jie's
+     *   gate field).
+     * - **found_first_jie(k) != 0 → SKIP** (s0++ — the next k).
+     * - ELSE CREATE THE DLK WIRE: the first free slot (the mode == 0
+     *   scan — **NO slti-498 quirk here** (unlike do_creat_dianxian's
+     *   Phase B); no free slot → i = 500 → &dianxian[500] — the OOB
+     *   write, transcribed literally); **jie_dot_no = *s5 + 1** (the
+     *   store-back @0x5C8204); w.+824 = jie_dot_no; **w.+8 =
+     *   anon40000[entry0].+24** (end1 — ALWAYS entry0's); **w.+12 =
+     *   anon40000[k].+24** (end2); **w.+820 = 3** (s7 = 3 — **THE MODE-3
+     *   DLK WIRE** — make_dlk_apart's target!). (The a1 register
+     *   double-duty: the free-index counter, then OVERWRITTEN by
+     *   [s1+24] @0x5C81E8 — the &dianxian[i] already computed.) */
+    int* jiei = anon40000;
+    if (jiei[0] == 0)                 /* the gate: entry0.+0 */
+        return;
+    {
+        int k;                        /* the outer counter (1..499) */
+        for (k = 1; k < 500; k++) {
+            int* ek = jiei + k * 20;  /* the 80-B stride = 20 words */
+            if (ek[0] == 0)           /* the terminator — the RETURN */
+                return;
+            /* the inner clear — ALL 500 entries, every iteration */
+            {
+                int j;
+                for (j = 0; j < 500; j++) {
+                    int* e = jiei + j * 20;
+                    if (e[0] != 0)
+                        e[1] = 0;     /* +4 = 0 — the VISITED reset */
+                }
+            }
+            if (found_first_jie(k))
+                continue;             /* the skip */
+            /* the free-slot scan (no 498 quirk — the OOB literal) */
+            {
+                int i = 0;
+                while (i < 500 && dianxian[i * 212 + 205] != 0)
+                    i++;
+                int* w = dianxian + i * 212;
+                jie_dot_no = jie_dot_no + 1;
+                w[206] = jie_dot_no;          /* +824 */
+                w[2] = jiei[6];               /* +8 = entry0.+24 */
+                w[3] = ek[6];                 /* +12 = entry[k].+24 */
+                w[205] = 3;                   /* +820 = MODE 3 */
+            }
+        }
+    }
 }
 void NK2_Write_hls()
 {
-    /* @0x58C024 (28 B) — STUB (the §38eg HLS cluster). */
+    /* @0x58C024 (28 B — DECODED 8gM: **A PURE TAIL-JUMP TO write_hls**
+     * (the 0x58C038 `jr t9` — _Z9write_hlsv @0x5C4AD4, 1664 B — NOT
+     * yet declared; the HLS round will). The stub's empty body matches
+     * the vendor's INERT direction (the write_hls content lands with
+     * the HLS round). */
 }
 void NK2_HLS_fun()
 {
@@ -686,7 +779,36 @@ void write_answer()
 }
 void make_dlk_apart()
 {
-    /* @0x5C7228 (176 B) — STUB (the §38eg HLS cluster). */
+    /* @0x5C7228 (176 B — DECODED REAL 8gM: THE MODE-3 WIRE REMOVER —
+     * the doing()-prelude + the move* family's LAST step (after
+     * write_answer, before redraw's tail). THE MACHINE (the s0 = i /
+     * s1 = 847·i split — v0 = s3 + s1 + s0 = &dianxian[i], the 848i
+     * across two registers): scan from wire 0; **mode ([w+820]) == 0
+     * → RETURN** (the terminated-list end — NOT a skip); **mode != 3 →
+     * i++**; **mode == 3 → [w+820] = 0 + deal_dianxian_data() + i
+     * UNCHANGED** (the 0x5C7294/0x5C72A0 s0−1/+1 + the 0x5C72A4/0x5C72B4
+     * s1∓847 net-zero pairs — the RE-VISIT of the same wire finds
+     * mode == 0 → the loop EXITS). **SO: the function clears AT MOST
+     * ONE mode-3 wire — the FIRST one — then returns** (the make_dlk_link
+     * pair: link CREATES the mode-3 wires, apart removes the first —
+     * the vendor's asymmetry, transcribed literally). (The 500-bound
+     * (slti @0x5C7268/0x5C72A8) — the mode-3 path's re-check is
+     * vacuous; the mode!=3 path's fires only if ALL 500 wires are
+     * non-zero-mode.) */
+    int i = 0;
+    while (i < 500) {
+        int* w = dianxian + i * 212;   /* the 848-B stride */
+        int mode = w[205];             /* +820 */
+        if (mode == 0)
+            break;                     /* the terminated list — RETURN */
+        if (mode == 3) {
+            w[205] = 0;
+            deal_dianxian_data();
+            continue;                  /* i UNCHANGED — the re-visit
+                                          finds mode == 0 → break */
+        }
+        i++;
+    }
 }
 
 /* The initGlobalVar memset targets (the §38el blueprint — now NAMED): */
