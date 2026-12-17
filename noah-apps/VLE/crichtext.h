@@ -1094,26 +1094,35 @@ public:
          * the equivalent while-loop (the sum is commutative). */
 
     int bottomMargin() const;
-        /* vendor @0x4edfbc (1100 B, const) — INVESTIGATED (round 8cn;
-         * STUB — the margin-COLLAPSING semantics PENDING the full
-         * 18-block trace; the structure DECODED in crichtext.cpp):
-         * 18 QStyleSheetItem::margin() call sites (the Margin enum
-         * qstylesheet.h:117-125 — MarginLeft=0, MarginRight=1,
-         * MarginTop=2, **MarginBottom=3**, MarginAll=4, MarginVertical=
-         * 5, MarginHorizontal=6); the **-1 return = the UNSET
-         * sentinel**; the **SIBLING-DEPENDENT branching** ([this+92]
-         * nextSibling controls "return own margin" vs "walk the
-         * parent"); the **ACCUMULATING parent walk** (s1 += s2 per
-         * level, @0x4ee084+ — the last-child margin escape); the
-         * 18-level unrolling + the TAIL-self-recursion
-         * bottomMargin([s0+0]) @0x4ee3ec for deeper chains. The
-         * semantics = the CSS-style margin collapsing (a last child's
-         * bottom margin escapes to the parent; a non-last child's
-         * stays) — HYPOTHESIS, pending the full trace. */
+        /* vendor @0x4edfbc (1100 B, const) — IMPLEMENTED (round 8dd
+         * — the full trace COMPLETES 8cn's stub; the body in
+         * crichtext.cpp). The source-level semantics (the vendor's
+         * 18-level UNROLLED parent-chain walk + the TAIL-self-recursion
+         * bottomMargin([s0+0]) @0x4ee3ec = the compiler's unroll of
+         * the loop):
+         *   s1 = own margin(MarginBottom=3), -1 (UNSET) → 0;
+         *   if (own has a nextSibling) return s1;
+         *   for each ancestor up the +0 parent chain:
+         *       s2 = the ancestor's margin(MarginBottom=3), -1 → 0;
+         *       if (the ancestor has a nextSibling):
+         *           s1 += s2; return s1;      (the accumulate-and-stop
+         *               @0x4ee0dc-0x4ee0e0)
+         *       else: skip it, climb          (the LAST-child skip)
+         *   return s1.
+         * The 8cn HYPOTHESIS REFINED: the walk STOPS at the first
+         * ancestor WITH a nextSibling (adding its margin); last-child
+         * ancestors contribute NOTHING. The Margin enum (qstylesheet.h
+         * :117-125): MarginLeft=0, MarginRight=1, MarginTop=2,
+         * **MarginBottom=3**, MarginAll=4, MarginVertical=5,
+         * MarginHorizontal=6. The callers: gotoNextLine @0x4f2814/
+         * 0x4f27d8 (the 8dc margin-collapse legs). */
     int topMargin() const;
-        /* vendor @0x518778 (1100 B, const) — the MIRROR of bottomMargin
-         * (MarginTop=2; the same 1100 B size). Investigated-pending
-         * WITH bottomMargin (round 8cn). */
+        /* vendor @0x518778 (1100 B, const) — IMPLEMENTED (round 8dd
+         * — the bottomMargin MIRROR CONFIRMED: the same 18 margin()
+         * call sites, ALL `li a1,2` (MarginTop=2), the same
+         * sibling-branching + accumulate-and-stop/last-child-skip
+         * pattern, the TAIL-self-recursion topMargin([s0+0])
+         * @0x518ba8). The caller: gotoNextLine @0x4f27d8. */
 
     /* ---- the document-order navigation (round 8ca — control flow
      * DECODED; the +84/+88/+92 tree-link semantics RESOLVED round 8ci:

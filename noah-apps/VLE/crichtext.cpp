@@ -1149,26 +1149,88 @@ int CTextParagraph::totalMargin(QStyleSheetItem::Margin m) const
 
 int CTextParagraph::bottomMargin() const
 {
-    /* vendor @0x4edfbc (1100 B, const) — STUB (round 8cn; the
-     * margin-COLLAPSING semantics PENDING the full 18-block trace —
-     * the structure decode is in the header). The decoded shape:
-     * 18 QStyleSheetItem::margin(MarginBottom=3) call sites; the -1
-     * = UNSET sentinel; the [this+92] nextSibling branching (return
-     * own margin vs walk the parent); the ACCUMULATING parent walk
-     * (s1 += s2 per level — the last-child margin escape); the
-     * 18-level unrolling + the TAIL-self-recursion bottomMargin([s0+0])
-     * @0x4ee3ec. The CSS-style margin-collapsing HYPOTHESIS: a last
-     * child's bottom margin escapes to the parent; a non-last child's
-     * stays. STUB returns 0 (APPROXIMATE — unused in the gate). */
-    return 0;
+    /* vendor @0x4edfbc (1100 B, const, _ZNK14CTextParagraph12bottomMarginEv)
+     * — round 8dd, IMPLEMENTED (the full trace COMPLETES 8cn's stub).
+     * The source-level semantics (the vendor's 18-level UNROLLED
+     * parent-chain walk + the TAIL-self-recursion bottomMargin([s0+0])
+     * @0x4ee3ec are the COMPILER's unroll of the loop below — the
+     * register shuffling (s1/s5/s4 + the cross-adds) verified
+     * equivalent level-by-level; the recursion at the unroll
+     * exhaustion re-enters the SAME semantics at the next ancestor,
+     * so the whole == the loop):
+     *
+     *   s1 = own margin(MarginBottom=3), -1 (UNSET) → 0;
+     *   if (own has a nextSibling) return s1;   (the non-last child:
+     *       own margin alone @0x4ee030-0x4ee070)
+     *   for each ancestor up the +0 parent chain:
+     *       s2 = ancestor's margin(MarginBottom=3), -1 → 0;
+     *       if (the ancestor has a nextSibling):
+     *           s1 += s2; return s1;            (the accumulate-and-
+     *               stop @0x4ee0dc-0x4ee0e0: the addu in the return
+     *               branch's delay slot)
+     *       else: skip the ancestor's margin, climb (@0x4ee0e4-0x4ee0ec
+     *           — the LAST-child skip: its margin does NOT count and
+     *           the walk continues)
+     *   return s1 (the chain exhausted).
+     *
+     * The 8cn HYPOTHESIS ("a last child's bottom margin escapes to
+     * the parent; a non-last child's stays") REFINED: the walk STOPS
+     * at the first ancestor WITH a nextSibling (adding its margin);
+     * last-child ancestors contribute NOTHING (skip + climb). The
+     * twice-call margin() idiom per level (the -1 check call + the
+     * value call — @0x4ee01c/0x4ee094 etc.) = the compiler's lack of
+     * CSE on the opaque external call; margin() is const/pure → the
+     * single call below is equivalent.
+     *
+     * The callers: gotoNextLine @0x4f2814 (the own-paragraph leg via
+     * the parent) + @0x4f27d8 (the next->parent leg — round 8dc) +
+     * the margin-collapse family. */
+    int s1 = m_item76->margin(QStyleSheetItem::MarginBottom);
+    if (s1 == -1)
+        s1 = 0;
+    if (m_nextSibling92 != 0)
+        return s1;
+    const CTextParagraph* n = m_parent0;
+    while (n != 0) {
+        int s2 = n->m_item76->margin(QStyleSheetItem::MarginBottom);
+        if (s2 == -1)
+            s2 = 0;
+        if (n->m_nextSibling92 != 0) {
+            s1 += s2;
+            return s1;
+        }
+        n = n->m_parent0;
+    }
+    return s1;
 }
 
 int CTextParagraph::topMargin() const
 {
-    /* vendor @0x518778 (1100 B, const) — STUB (the bottomMargin MIRROR
-     * — MarginTop=2; the same 1100 B size; round 8cn). The decode
-     * pending WITH bottomMargin. STUB returns 0 (APPROXIMATE). */
-    return 0;
+    /* vendor @0x518778 (1100 B, const, _ZNK14CTextParagraph9topMarginEv)
+     * — round 8dd, IMPLEMENTED (the bottomMargin MIRROR — CONFIRMED:
+     * the same 18 margin() call sites, ALL `li a1,2` (MarginTop=2),
+     * the same nextSibling branching, the same accumulate-and-stop /
+     * last-child-skip pattern, and the TAIL-self-recursion
+     * topMargin([s0+0]) @0x518ba8). The semantics == bottomMargin()
+     * with MarginTop. The caller: gotoNextLine @0x4f27d8 (the next's
+     * parent leg — round 8dc). */
+    int s1 = m_item76->margin(QStyleSheetItem::MarginTop);
+    if (s1 == -1)
+        s1 = 0;
+    if (m_nextSibling92 != 0)
+        return s1;
+    const CTextParagraph* n = m_parent0;
+    while (n != 0) {
+        int s2 = n->m_item76->margin(QStyleSheetItem::MarginTop);
+        if (s2 == -1)
+            s2 = 0;
+        if (n->m_nextSibling92 != 0) {
+            s1 += s2;
+            return s1;
+        }
+        n = n->m_parent0;
+    }
+    return s1;
 }
 
 void CTextFlow::initialize(int width)
@@ -2423,10 +2485,11 @@ int CRichTextFormatter::gotoNextLine(QPainter* painter)
      *   - updateCharFormat(painter) (@0x4f2790 — the stub);
      *   - return 1 (the li a1,1 @0x4f279c + the epilogue move v0,a1).
      *
-     * The bottomMargin/topMargin STUBS (0-return, 8cn) make the
-     * collapse arithmetic approximate (s3 = the item margins only —
-     * the parent-chain legs contribute 0); the full 1100-B traces are
-     * the pending 8cn completion. */
+     * ROUND 8dd UPDATE: the bottomMargin/topMargin legs are now REAL
+     * (the 8cn completion — the full 1100-B traces implemented: the
+     * own/next parent-chain walks with the accumulate-and-stop +
+     * last-child-skip semantics) — the collapse arithmetic is
+     * FULLY real. */
     int pos = m_x12;
     m_x16 = pos;
     if (atEnd()) {
