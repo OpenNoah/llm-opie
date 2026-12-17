@@ -201,6 +201,266 @@ void CTextCharFormat::createKey()
     stream << (unsigned long)m_item44;
 }
 
+/* ---- round 8dt — the makeTextFormat color-comparison helpers ---- */
+
+typedef char mtfColorSizeChk[(sizeof(QColor) == 8) ? 1 : -1];
+
+/* The vendor's raw QColor word reads ([c+12] = pix, [c+16] = rgbVal —
+ * QColor = {uint pix@0, QRgb rgbVal@4} — qcolor.h:146-147). The
+ * members are PROTECTED and NO public accessor reaches them raw:
+ * rgb() = rgbVal | ~RGB_MASK (qcolor.h:163-164) FORCES bits 24-31
+ * (destroying RGB_DIRECT/RGB_INVALID), pixel() ALLOCATES when dirty
+ * (a colormap side effect the vendor's comparison never has). The
+ * makeTextFormat tail (0x4fbc1c-4fbca8) compares the raw words, so
+ * the skeleton reads them via memcpy (aliasing-safe under gcc 4.1
+ * -O2 -fstrict-aliasing; the layout pinned by mtfColorSizeChk). */
+static inline uint mtfColorWord(const QColor& c, int word)
+{
+    uint v;
+    memcpy(&v, (const char*)&c + word * 4, 4);   /* 0 = pix, 1 = rgbVal */
+    return v;
+}
+
+/* The vendor's INLINED QColor equality (0x4fbc1c-4fbca8) — a = the
+ * sret color (the vendor's a0 = [s5+16] rgbVal / [s5+12] pix),
+ * b = the source color (a1 = [this+16] / [this+12]). The branch
+ * structure, LITERAL:
+ *   bit30 (RGB_INVALID) differs                        → NOT equal
+ *       (0x4fbc28-40: the (x>>30 ^1)&1 pair compare ≡
+ *        the isValid()==c.isValid() part)
+ *   else if ((ra|rb) & RGB_DIRECT) == 0:               (0x4fbc50 leg)
+ *       the mask equality alone decides                (0x4fbc68)
+ *   else: ra & RGB_DIRECT == 0                         → NOT equal
+ *       (0x4fbc70 ANDs ((ra|rb)&DIRECT) with ra — the
+ *        absorption (ra|rb)&DIRECT&ra = ra&DIRECT; 0x4fbc74)
+ *       then the mask equality (0x4fbc88), then the
+ *       pix equality (0x4fbca4) decide.
+ * NOTE: the vendor's second disjunct tests **ra & RGB_DIRECT ONLY** —
+ * the repo qcolor.h:182-189 operator== has (rgbVal & c.rgbVal &
+ * RGB_DIRECT) — the vendor's build-time header was WEAKER here (an
+ * a-side-DIRECT color with matching mask+pix compares EQUAL where
+ * the repo header would say NOT equal). The repo header and the
+ * vendor's compiled inline differ — reproduce the VENDOR literally,
+ * not the repo header's operator==. */
+static inline bool mtfColorEq(const QColor& a, const QColor& b)
+{
+    const uint RGB_INVALID = 0x40000000u;   /* qcolor.h:46 */
+    const uint RGB_DIRECT  = 0x20000000u;   /* qcolor.h:47 */
+    const uint RGB_MASK    = 0x00ffffffu;   /* qcolor.h:48 */
+    uint ra = mtfColorWord(a, 1);
+    uint rb = mtfColorWord(b, 1);
+    if ((ra & RGB_INVALID) != (rb & RGB_INVALID))      /* 0x4fbc40 */
+        return false;
+    if ((ra | rb) & RGB_DIRECT) {                      /* 0x4fbc50 */
+        if ((ra & RGB_DIRECT) == 0)                    /* 0x4fbc70-74 */
+            return false;
+        if ((ra & RGB_MASK) != (rb & RGB_MASK))        /* 0x4fbc88 */
+            return false;
+        return mtfColorWord(a, 0) == mtfColorWord(b, 0); /* 0x4fbca4 */
+    }
+    return (ra & RGB_MASK) == (rb & RGB_MASK);         /* 0x4fbc68 */
+}
+
+CTextCharFormat CTextCharFormat::makeTextFormat(const QStyleSheetItem* ssItem,
+                         const QMap<QString,QString>& attr,
+                         CTextCustomItem* it) const
+{
+    /* vendor @0x4fb578 (4968 B, 1242 inst) — round 8dt, IMPLEMENTED.
+     * The FULL map (the 8dr/8ds investigation + this round's leg
+     * trace of 0x4fbc00-0x4fc8e0):
+     *
+     * ENTRY: the copy ctor from *this @0x4fb5b4 (SRET — the return
+     * object IS the sret buffer; a0 = the hidden return ptr = s5,
+     * a1 = this, a2 = ssItem = s4, a3 = attr = s6, [old_sp+16] =
+     * it = s8 via the 0x4fb5b8 lw). **[sret+44] = it UNCONDITIONAL**
+     * (the 0x4fb5d4 beqz ssItem DELAY SLOT @0x4fb5d8 — the m_item44
+     * writer, 8dr/§38cc).
+     *
+     * THE QMap DESCENT = QMapPrivate::find EXACTLY (qmap.h:388-406):
+     * the vendor's manual walks (0x4fb690 etc.) compare lt(node->key,
+     * search) → RIGHT else candidate+LEFT — the same `!(key(x) < k)`
+     * descent; the not-found legs (candidate == header OR search <
+     * candidate->key) ≡ find's `y == header || k < key(y)` → the
+     * header. So: the first-search GATE ≡ contains(k) and the
+     * found-leg VALUE read ([node+16]) ≡ the const operator[]'s
+     * find(k).data() — the skeleton uses the library methods (the
+     * same two descents; the vendor's found-leg re-searches are the
+     * twice-call idiom on the opaque library calls).
+     *
+     * THE ssItem==0 PATH (0x4fb5d4 beqz → 0x4fb910): s2 = 0 → the
+     * tail directly (no attribute processing).
+     *
+     * THE name()=="font" GATE (0x4fb5e0-0x4fb654): name() (SRET temp
+     * @sp+72) + operator==(QString const&, char const*) @0x4fb5fc
+     * (_ZeqRK7QStringPKc — qstring.h:755) vs str@5d07a0 'font'; the
+     * temp released inline (the refcount/deleteSelf/shared_null idiom
+     * = the skeleton's automatic dtor).
+     *
+     * THE "font" BRANCH (0x4fb658) — the three attrMap legs, each
+     * gated on the first-search found:
+     *   "color" (gate 0x4fb670-0x4fb6e8): found → the 0x4fc1a4 leg —
+     *     the RE-SEARCH (0x4fc1c0) + setNamedColor(&sret->m_color12,
+     *     [node+16]) @0x4fc248 (the node data DIRECT — no copy) +
+     *     **m_flags48 &= -2** (0x4fc2a0-2b0 — the li v1,-2 =
+     *     0xFFFFFFFE clears BIT 0 — NOT ~2 = 0xFFFFFFFD which would
+     *     clear bit 1! — the delay-slot store executes on the leg);
+     *     not-found → skip (the release legs 0x4fbd5c/0x4fbd64 set
+     *     s0 = header → the 0x4fb738 bne falls through → "size").
+     *   "size" (gate 0x4fb758-0x4fb7d0): found → the 0x4fbd8c leg —
+     *     the RE-SEARCH + the value COPY (QString ctor @0x4fbe34) +
+     *     n = value.toInt(0, 10) @0x4fbe8c + the FIRST-QChar check
+     *     @0x4fbeb8-4fbef0: the raw QChar bytes ([data+4] = the
+     *     unicode ptr; byte0 = rw, byte1 = cl — QChar {rw@0, cl@1},
+     *     unicode() = (rw<<8)|cl — qstring.h:150): cl == 43 ('+')
+     *     with rw == 0 → the ADD path (0x4fc604-0c: n += [s5+24]);
+     *     cl == 45 ('-') with rw == 0 → the ADD path (0x4fc610
+     *     beqz a0); else PLAIN — the HTML RELATIVE sizes ("+2"/"-1")
+     *     against the CURRENT logical size [s5+24]. **The len==0 leg
+     *     (0x4fbeb8) loads the GOT slot 0x64743C — statically 0 with
+     *     NO relocation (a weak-undefined link artifact — the
+     *     deref would fault; a latent vendor bug, the path
+     *     unreachable while the parser stores non-empty sizes).**
+     *     The skeleton guards with isEmpty() → the PLAIN path = the
+     *     only sane reading. Then [s5+24] = n (0x4fbefc/0x4fc61c) +
+     *     setPointSize(&font, [s5+28]) (0x4fbf00 — the reset to the
+     *     BASE point size — redundant on the fresh copy but literal)
+     *     + **styleSheet()->scaleFont(&font, [s5+24])** (0x4fbf18-3c
+     *     — the vtable+64 call: the vendor libqte vtable RELOCS
+     *     @0x532180: D1@0, D0@4, event@8, eventFilter@12,
+     *     metaObject@16, className@20, setName@24, insertChild@28,
+     *     removeChild@32, initMetaObject@36, timerEvent@40,
+     *     childEvent@44, connectNotify@48, disconnectNotify@52,
+     *     checkConnectArgs@56, tag@60, **scaleFont@64**, error@68 —
+     *     the repo qobject.h:151-159 + qstylesheet.h:179-190 match
+     *     EXACTLY, so the skeleton's public scaleFont() call lands
+     *     on the same slot). scaleFont (vendor libqte @0x2e6874) =
+     *     the table-driven logical-size scaling of font.pointSize().
+     *   "face" (gate 0x4fb840-0x4fb8b8): found → the 0x4fc2b4 leg —
+     *     the RE-SEARCH + the value COPY @0x4fc354 + **the comma
+     *     truncation**: contains(QChar(','), cs=TRUE) @0x4fc3b8 →
+     *     value = value.left(value.find(QChar(','), 0, TRUE))
+     *     @0x4fc3e0-4fc428 (the char overloads @qstring.h:405/419
+     *     ≡) + setFamily(&font, value) @0x4fc478. Not-found → the
+     *     0x4fb908 bne falls through (s0 = s1 = header) → s2 = 0 →
+     *     the tail.
+     *
+     * THE ELSE BRANCH (0x4fb964 — name != "font"): isAnchor()
+     * @0x4fb964 → true → the 0x4fbf90 ANCHOR path: the "href" leg
+     * (0x4fbfb0 descent) + the "name" leg (0x4fc098 — str@5cf684) —
+     * **BOTH UNCONDITIONAL**: sret->m_str32 = attr["href"]
+     * (0x4fc03c — s7 = s5+32), sret->m_str36 = attr["name"]
+     * (0x4fc144 — s7 = s5+36) — the found → [node+16], the
+     * not-found → [header+16] = the EMPTY QString (the const
+     * operator[] ≡ — qmap.h:535-536 + Priv::find's header return
+     * @qmap.h:403-405) — then **forceKey = true** (0x4fc1a0 li
+     * s2,1 — m_str32/m_str36 ARE createKey components → the key
+     * MUST rebuild) → falls into the shared property chain.
+     * Non-anchor: s2 = 0 (0x4fb980) → the chain directly.
+     *
+     * THE SHARED PROPERTY CHAIN (0x4fb984 — both branches):
+     *   fontWeight() != -1 → setWeight(fontWeight()) (0x4fb984-
+     *     4fb9c8 — the twice-call idiom; -1 = AdditionalStyleValues::
+     *     Undefined — qstylesheet.h:70)
+     *   fontSize() != -1 → setPointSize(fontSize()) (0x4fb9d4-
+     *     4fba14 — twice-call)
+     *   else logicalFontSize() != -1 → [s5+24] = logicalFontSize()
+     *     + setPointSize([s5+28]) + scaleFont (0x4fc550-4fc5c8 —
+     *     the s0 = -1 from the 0x4fb9ec delay; the twice-call)
+     *   else logicalFontSizeStep() != 0 → [s5+24] += step + the
+     *     same pair (0x4fc640-4fc674 — the twice-call; step == 0 →
+     *     the 0x4fc654 beqz → 0x4fba20 SKIP)
+     *   fontFamily(): the len word [data+12] != 0 → setFamily
+     *     (0x4fba20-4fbaac — the first call's temp @sp+32 released,
+     *     the SECOND call @sp+28 feeds setFamily — the twice-call;
+     *     isEmpty() ≡ the len read)
+     *   color(): the temp @sp+88; [sp+92] & RGB_INVALID (0x40000000)
+     *     == 0 (≡ the inline isValid — qcolor.h:157-160) → the
+     *     SECOND color() (temp @sp+80) → QColor::operator=
+     *     (&sret->m_color12) @0x4fbb24-48 (the twice-call)
+     *   definesFontItalic() → setItalic(fontItalic()) (0x4fbb54-
+     *     4fbb94 — twice-call)
+     *   definesFontUnderline() → setUnderline(fontUnderline())
+     *     (0x4fbba0-4fbbe4 — twice-call; false → the 0x4fbbb4 beqz
+     *     → the tail)
+     *
+     * THE TAIL (0x4fb914/0x4fbbf4): it != 0 → createKey (0x4fb91c);
+     * else the three independent checks → createKey: the QFont::
+     * operator!= (&this->m_font8 vs &sret->m_font8 — 0x4fbbf8-0c,
+     * _ZNK5QFontneERKS_), the forceKey flag (0x4fbc14), the color
+     * inequality (the inline mtfColorEq — 0x4fbc1c-4fbca8). All
+     * jump to the one createKey call; the epilogue returns v0 = s5
+     * (0x4fb930-34). The font branch always reaches the tail with
+     * s2 = 0; the anchor path with s2 = 1 (→ createKey whenever
+     * it == 0 too).
+     */
+    CTextCharFormat r(*this);            /* the entry copy ctor @0x4fb5b4 */
+    r.m_item44 = it;                     /* [sret+44] = it — UNCONDITIONAL (0x4fb5d8) */
+    bool forceKey = false;               /* the vendor's s2 flag */
+    if (ssItem != 0) {                   /* 0x4fb5d4 beqz */
+        if (ssItem->name() == "font") {  /* 0x4fb5e0-0x4fb654 */
+            if (attr.contains("color")) {        /* the gate descent 0x4fb670 */
+                r.m_color12.setNamedColor(attr["color"]);  /* 0x4fc248 — the found leg */
+                r.m_flags48 &= -2;               /* 0x4fc2a0 — clears BIT 0 (li -2 = 0xFFFFFFFE — NOT ~2!) */
+            }
+            if (attr.contains("size")) {         /* the gate descent 0x4fb758 */
+                QString v = attr["size"];        /* the found-leg copy @0x4fbe34 */
+                int n = v.toInt(0, 10);          /* 0x4fbe8c */
+                /* the first-QChar '+'/'-' check (0x4fbeb8-4fbef0) —
+                 * the HTML relative sizes; the vendor's len==0 leg
+                 * derefs the zero GOT slot 0x64743C (latent bug) —
+                 * the skeleton guards → PLAIN (see the header
+                 * comment block) */
+                if (!v.isEmpty() && (v[0] == '+' || v[0] == '-'))
+                    n += r.m_field24;            /* 0x4fc604-0c — the ADD path */
+                r.m_field24 = n;                 /* 0x4fbefc / 0x4fc61c */
+                r.m_font8.setPointSize(r.m_pointSize28);  /* 0x4fbf00 — the base reset */
+                ssItem->styleSheet()->scaleFont(r.m_font8, r.m_field24); /* 0x4fbf18 — vtable+64 */
+            }
+            if (attr.contains("face")) {         /* the gate descent 0x4fb840 */
+                QString v = attr["face"];        /* the found-leg copy @0x4fc354 */
+                if (v.contains(','))             /* 0x4fc3b8 — contains(QChar(','), TRUE) */
+                    v = v.left(v.find(','));     /* 0x4fc3e0-4fc428 — left(find(',')) */
+                r.m_font8.setFamily(v);          /* 0x4fc478 */
+            }
+        } else {
+            if (ssItem->isAnchor()) {            /* 0x4fb964 */
+                r.m_str32 = attr["href"];        /* 0x4fc03c — UNCONDITIONAL (str@5d07c0) */
+                r.m_str36 = attr["name"];        /* 0x4fc144 — UNCONDITIONAL (str@5cf684) */
+                forceKey = true;                 /* 0x4fc1a0 — the key components changed */
+            }
+            /* ---- the shared property chain @0x4fb984 ---- */
+            if (ssItem->fontWeight() != -1)      /* 0x4fb984-9c */
+                r.m_font8.setWeight(ssItem->fontWeight());   /* 0x4fb9a4-c8 */
+            if (ssItem->fontSize() != -1)        /* 0x4fb9d4-e8 */
+                r.m_font8.setPointSize(ssItem->fontSize());  /* 0x4fb9f0-a14 */
+            else if (ssItem->logicalFontSize() != -1) {  /* 0x4fc550-64 */
+                r.m_field24 = ssItem->logicalFontSize();  /* 0x4fc56c-84 */
+                r.m_font8.setPointSize(r.m_pointSize28);  /* 0x4fc588 */
+                ssItem->styleSheet()->scaleFont(r.m_font8, r.m_field24); /* 0x4fc5a0 */
+            } else if (ssItem->logicalFontSizeStep() != 0) {  /* 0x4fc640-54 */
+                r.m_field24 += ssItem->logicalFontSizeStep(); /* 0x4fc65c-74 */
+                r.m_font8.setPointSize(r.m_pointSize28);      /* 0x4fc588 via 0x4fc670 */
+                ssItem->styleSheet()->scaleFont(r.m_font8, r.m_field24);
+            }
+            /* (step == 0 → 0x4fba20 — the size block skipped) */
+            if (!ssItem->fontFamily().isEmpty()) /* 0x4fba20-78 — the len word */
+                r.m_font8.setFamily(ssItem->fontFamily());   /* 0x4fba84 */
+            if (ssItem->color().isValid())       /* 0x4fbaf8-0x4fbb18 */
+                r.m_color12 = ssItem->color();   /* 0x4fbb24-48 — QColor::operator= */
+            if (ssItem->definesFontItalic())     /* 0x4fbb54 */
+                r.m_font8.setItalic(ssItem->fontItalic());   /* 0x4fbb70 */
+            if (ssItem->definesFontUnderline())  /* 0x4fbba0 */
+                r.m_font8.setUnderline(ssItem->fontUnderline()); /* 0x4fbbbc */
+        }
+    }
+    /* ---- the tail @0x4fb914/0x4fbbf4 ---- */
+    if (it != 0)                                 /* 0x4fb914 beqz s8 */
+        r.createKey();                           /* 0x4fb91c */
+    else if (m_font8 != r.m_font8 || forceKey || !mtfColorEq(r.m_color12, m_color12))
+        r.createKey();                           /* 0x4fbc0c / 0x4fbc14 / 0x4fbc40-4fbca4 */
+    return r;
+}
+
 CTextCharFormat::CTextCharFormat(const CTextCharFormat& other)
     : m_ref4(1),                       /* the vendor `li v1,1` + `sw v1,4(a0)`
                                         * @0x4fa524/538 — a FRESH object's

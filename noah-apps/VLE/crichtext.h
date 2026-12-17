@@ -276,6 +276,39 @@ public:
          * + the QColor::pixel() ≡ the dirty→alloc sequence + the
          * family() temp release + the ~QTextStream). */
 
+    CTextCharFormat makeTextFormat(const QStyleSheetItem* ssItem,
+                                   const QMap<QString,QString>& attr,
+                                   CTextCustomItem* it) const;
+        /* vendor @0x4fb578 (4968 B, 1242 inst — _ZNK15CTextCharFormat
+         * 14makeTextFormatEPK15QStyleSheetItemRK4QMapI7QStringS4_
+         * EP15CTextCustomItem) — round 8dt, IMPLEMENTED (the full
+         * decode + the leg map in crichtext.cpp). THE SHAPE (8dr/8ds):
+         * RETURNS CTextCharFormat BY VALUE (SRET — the entry
+         * copy-constructs the return from *this @0x4fb5b4; the o32
+         * 5th-arg slot [sp+152] = it). [sret+44] = it UNCONDITIONALLY
+         * (the 0x4fb5d4 beqz DELAY SLOT @0x4fb5d8 — THE m_item44
+         * WRITER). The body: ssItem==0 → the tail; name()=="font" →
+         * the attrMap color/size/face legs (each: the contains-gate
+         * descent + the found-leg re-search — the value legs); else
+         * isAnchor → the href/name legs (sret->m_str32/m_str36 =
+         * attr["href"]/attr["name"] — UNCONDITIONAL: the const
+         * operator[] @qmap.h:535-536 = find(k).data() + Priv::find's
+         * header return @qmap.h:403-405 ≡ the vendor's not-found →
+         * [header+16] = the EMPTY QString) + forceKey; then the
+         * SHARED property chain (fontWeight / fontSize |
+         * logicalFontSize | logicalFontSizeStep+scaleFont /
+         * fontFamily / color / italic / underline); the tail
+         * @0x4fb914/0x4fbbf4: it!=0 → createKey; else the
+         * font!=/forceKey/color!= checks → createKey. The color
+         * comparison = the INLINED QColor::operator== with the
+         * VENDOR's qcolor.h variant — the second disjunct tests
+         * rgbVal & RGB_DIRECT ONLY (the 0x4fbc70 ANDs ((ra|rb)&
+         * DIRECT) with ra = the absorption ra&DIRECT), NOT the repo
+         * header's (rgbVal & c.rgbVal & RGB_DIRECT) @qcolor.h:182-
+         * 189 — the raw rgbVal/pix words have no public accessor
+         * (rgb() destroys the DIRECT bit, pixel() ALLOCATES) → the
+         * memcpy-overlay helpers in crichtext.cpp (mtfColorEq). */
+
     /* ---- the REAL 52-B field layout (round 8cs — the 8cr map made
      * concrete). The virtual dtor puts the vptr @+0; the declaration
      * order + the 4-B alignment (QFont=4, QColor=8, QString=4, all
