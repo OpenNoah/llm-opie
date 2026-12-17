@@ -298,8 +298,10 @@ public slots:
     void initGlobalVar();     /* @0x525510 (128 B) — STUB (the 4 memsets — blueprint above) */
     void initUI();            /* @0x559208 (1136 B) — STUB (the partial decode above) */
     void newProject();        /* @0x5268b0 (436 B) — the 8fC+8fk REAL (the full machine — the tail filled 8fk, the +612 miss fixed) */
-    void procLongPress();     /* @0x547680 (884 B) — STUB */
+    void procLongPress();     /* @0x547680 (884 B) — the 8fp REAL (the long-press menu — the 9-case jump table + the negative-ID quirk documented) */
     void procObjectAttribute();/* — STUB */
+    void initPopupMenu();     /* @0x528D2C (2824 B) — STUB (8fp — the menu builder; the menu lands at this+208) */
+    void deleteObject();      /* @0x545250 (9264 B) — STUB (8fp — the delete round) */
     void redraw();            /* @0x525e14 (208 B) — the 8fl REAL (fill + VLEDraw::redraw + repaint) */
     void doing();             /* @0x526038? (932 B) — STUB (§38eg HLS caller) */
     void setKey(E_CREATE_KEY);/* @0x526a9c (252 B) — STUB (the partial decode above) */

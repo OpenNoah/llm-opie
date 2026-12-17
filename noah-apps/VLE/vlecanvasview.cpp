@@ -15,6 +15,7 @@
 #include <qmouseevent.h>
 #include <qstringlist.h>  /* QStringList (saveToFile/openFromFile's lists) */
 #include <qimage.h>       /* QImage (the blob load/save) */
+#include <qpopupmenu.h>   /* QPopupMenu (procLongPress's long-press menu — 8fp) */
 #include "vlpainter.h"    /* VLPainter : QPainter (do_found_lian1's wire) */
 #include <qpen.h>         /* QPen (the wire pen) */
 #include "nk2messagebox.h" /* NK2MessageBox::warning (createQuXian's full path) */
@@ -129,6 +130,11 @@ int fact_06_3abiao[7200]; /* @0x7F4B28 (28800 B = 200 × 144) — the sibling
                              claim target per the vendor @0x550060 — NOT a
                              skeleton method yet; ALSO a judge_name scan array
                              — moved HERE in 8fg for symmetry) */
+int fact_ddszkg[1300];    /* @0x776B88 (5200 B = 50 × 104) — the 电磁继电器-family
+                             104-B array (a judge_name scan array — MOVED UP in
+                             8fp so procLongPress's ID 5/6/7 cases can use it:
+                             +20 = the state field (1/2/0); haveAdjustedObject's
+                             == 71 case reads +4/+8) */
 int dianxian[106016];     /* @0x77C628 (424064 B — the stride-848 wire array —
                              the §38eg HLS blueprint's; do_found_lian2's
                              marker fields: +4, +820, +824 = the counter) */
@@ -159,6 +165,9 @@ int fun_graph_map[10];    /* @0x6488E0 (40 B = 10 ptrs) — the QImage* map
 int make_heihezi;         /* @0x648380 (4 B) — createHeiHeZi's claim flag */
 int heihezi_x1;           /* @0x648384 (4 B) — createHeiHeZi's point (raw584) */
 int heihezi_y1;           /* @0x648388 (4 B) — (raw588) */
+int need_redo;            /* @0x6484CC (4 B) — the redraw-request flag (8fp:
+                             procLongPress's case tails set 1; the readers
+                             are the update/move family) */
 int bmp_fact_two_obj[200]; /* @0x6485C0 (800 B = 200 QImage* ptrs) — the
                               fact_two_obj image map (createJiuLiuFaDianJi/
                               createQuXian-family + the 79 referencing sites) */
@@ -420,7 +429,130 @@ void VLECanvasView::newProject()
 
 void VLECanvasView::procLongPress()
 {
-    /* @0x547680 (884 B) — STUB (the slot — the moc "procLongPress()"). */
+    /* @0x547680 (884 B — DECODED REAL 8fp — the long-press menu handler).
+     * THE MACHINE: adjustObject(adjust_key) (the direct member call —
+     * the signal emit with the CURRENT key) → initPopupMenu() [STUB —
+     * builds the menu at this+208] → **the +600 BYTE = 0**
+     * (((char*)m_coords576)[24]) → QPoint pt(raw584+10, raw588+20) (the
+     * touch point + the offsets) → id = ((QPopupMenu*)m_ptr208)->exec(pt,
+     * 0) → **if (id >= 9) return** (slti 9) → the gp-relative JUMP TABLE
+     * at de+8460 @0x5D210C (the 9 entries read programmatically):
+     * - ID 0 → stop(); deleteObject() [STUB]; run()
+     * - ID 1 → repairObject() (the 8fD REAL)
+     * - ID 2 → procObjectAttribute() [STUB]
+     * - ID 3 → THE newProject-TAIL CLONE: jon = just_obj_no (read BEFORE
+     *   auto_make_dotxy); w = dianxian + jon*848; dianxian_lian1 = 0;
+     *   creat_key = 0; auto_make_dotxy() [STUB]; dianxian[jon]+816 = 0;
+     *   m_original.resize(0,0); redraw()
+     * - ID 4 → fact_two_obj[jon]+16 = 0; need_redo = 1; redraw();
+     *   m_bgFlag = 1
+     * - ID 5 → fact_ddszkg[jon]+20 = 1; need_redo = 1; redraw(); m_bgFlag = 1
+     * - ID 6 → fact_ddszkg[jon]+20 = 2; need_redo = 1; redraw(); m_bgFlag = 1
+     * - ID 7 → the adjust_key sub-switch: == 7 → fact_two_obj[jon]+16 = 1;
+     *   == 71 → fact_ddszkg[jon]+20 = 0; else no write; then need_redo = 1;
+     *   redraw(); m_bgFlag = 1
+     * - ID 8 → turnObject() (the 8fj REAL)
+     * THE COMMON TAIL (IDs 4-7): need_redo = 1 (the [gp-31264] → 0x6484CC
+     * — the NEW global; the store is redraw's DELAY SLOT in the ID 4/5/6
+     * paths, before the call in ID 7's); redraw(); m_bgFlag (this+212) = 1.
+     * THE NEGATIVE-ID QUIRK (documented, NOT reproduced): the table's
+     * indices -1/-2 (0x5D2108/0x5D2104) hold gp-relative offsets to
+     * 0x543240 and index -3 to 0x5423E0 — BOTH INSIDE update_v
+     * (@0x542114, 12604 B): the vendor's switch REACHES INTO update_v's
+     * code for negative ids (the exec() cancel path?). Unreproducible
+     * without the update_v decode — the C++ default falls through to
+     * the return. THE DEPENDENCIES: all present (the initPopupMenu/
+     * deleteObject/procObjectAttribute/auto_make_dotxy STUBS are
+     * name-matched; repairObject/turnObject/run/redraw/newProject-tail
+     * are REAL; QPopupMenu::exec is Qt). */
+    adjustObject(adjust_key);
+    initPopupMenu();                          /* the STUB — the menu at this+208 */
+    ((char*)m_coords576)[24] = 0;             /* +600 — the byte store */
+    {
+        int x = *(int*)(void*)&m_coords576[2];  /* +584 raw584 */
+        int y = *(int*)(void*)&m_coords576[3];  /* +588 raw588 */
+        QPoint pt(x + 10, y + 20);
+        int id = ((QPopupMenu*)m_ptr208)->exec(pt, 0);
+        if (id >= 9)
+            return;
+        switch (id) {
+        case 0:
+            stop();
+            deleteObject();                   /* the STUB */
+            run();
+            break;
+        case 1:
+            repairObject();                   /* the 8fD REAL */
+            break;
+        case 2:
+            procObjectAttribute();            /* the STUB */
+            break;
+        case 3: {
+            /* THE newProject-TAIL CLONE (8fk's tail, inline) */
+            int jon = just_obj_no;            /* read BEFORE the call */
+            int* w = dianxian + jon * 212;    /* the 848-B stride */
+            dianxian_lian1 = 0;
+            creat_key = 0;
+            auto_make_dotxy();                /* the STUB */
+            w[204] = 0;                       /* dianxian[jon]+816 */
+            m_original.resize(0, 0);
+            redraw();
+            break;
+        }
+        case 4: {
+            int* e = (int*)((char*)fact_two_obj + just_obj_no * 312);
+            e[4] = 0;                         /* +16 */
+            need_redo = 1;
+            redraw();
+            m_bgFlag = 1;
+            break;
+        }
+        case 5: {
+            int* e = (int*)((char*)fact_ddszkg + just_obj_no * 104);
+            e[5] = 1;                         /* +20 */
+            need_redo = 1;
+            redraw();
+            m_bgFlag = 1;
+            break;
+        }
+        case 6: {
+            int* e = (int*)((char*)fact_ddszkg + just_obj_no * 104);
+            e[5] = 2;                         /* +20 */
+            need_redo = 1;
+            redraw();
+            m_bgFlag = 1;
+            break;
+        }
+        case 7:
+            if (adjust_key == 7) {
+                int* e = (int*)((char*)fact_two_obj + just_obj_no * 312);
+                e[4] = 1;                     /* +16 */
+            } else if (adjust_key == 71) {
+                int* e = (int*)((char*)fact_ddszkg + just_obj_no * 104);
+                e[5] = 0;                     /* +20 */
+            }
+            need_redo = 1;
+            redraw();
+            m_bgFlag = 1;
+            break;
+        case 8:
+            turnObject();                     /* the 8fj REAL */
+            break;
+        }
+    }
+}
+
+void VLECanvasView::initPopupMenu()
+{
+    /* @0x528D2C (2824 B) — STUB (8fp — the name-matched stub
+     * procLongPress calls; the menu-building round will fill it — the
+     * menu object lands at this+208 (m_ptr208 — the QPopupMenu*). */
+}
+
+void VLECanvasView::deleteObject()
+{
+    /* @0x545250 (9264 B) — STUB (8fp — the name-matched stub
+     * procLongPress's ID-0 case calls; the delete round will fill it). */
 }
 
 void VLECanvasView::procObjectAttribute()
@@ -2088,12 +2220,11 @@ int VLECanvasView::createDianLing()
 int fact_dcjdq[1700];
 
 /* judge_name's six scan arrays (8fR) — the name-uniqueness check's targets.
- * fact_two_obj (line ~77), fact_dcjdq (above), fact_hdbzq (8fa) and
- * fact_3_15vbiao/fact_06_3abiao (8fg) are declared in the globals area
- * (the create-family + the init functions need them above this point);
- * fact_ddszkg is the last one declared here. Sizes verified against the
+ * ALL SIX now live in the globals area (fact_two_obj + fact_dcjdq at the
+ * top; fact_hdbzq moved up in 8fa; fact_3_15vbiao/fact_06_3abiao in 8fg;
+ * fact_ddszkg in 8fp — the create-family + the init functions +
+ * procLongPress need them above this point). Sizes verified against the
  * vendor .bss: fact_ddszkg 5200 B (50 × 104). */
-int fact_ddszkg[1300];      /* 5200 B = 50 × 104 */
 
 /* judge_name — @0x5900d0 (588 B) — the name-availability check the
  * createDianLing name-uniqueness loop polls. THE MACHINE: it scans SIX
