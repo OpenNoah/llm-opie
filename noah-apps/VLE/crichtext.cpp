@@ -2699,17 +2699,41 @@ void CTextHorizontalLine::draw(QPainter*, int, int, int, int, int, int,
 
 void CTextHorizontalLine::realize(QPainter* p)
 {
-    /* vendor @0x4f19cc (244 B) — STUB (round 8da; PARTIALLY DECODED —
-     * the SAME QPaintDeviceMetrics family as CTextImage::realize
-     * @0x4f0f68: if (p != 0) (@0x4f19f0 beqz a1 → epi): the metrics
-     * ctor on [p+4] (@0x4f19f8-4f19fc); the device-type check
-     * (([?+8] & 0xf) == 3 @0x4f1a00-10); then the double math: f20 =
-     * (double)**[this+20]** (the h thickness @0x4f1a3c `lwc1
-     * $f0,20(s0)`) + the vtable+24 call with a1 = 8 (@0x4f1a40-54 —
-     * the same family as the image realize's a1 = 7/8 pair) + the
-     * gp-slot[644730] call family. The stub does NOTHING (the layout
-     * never runs in the skeleton: parse is a stub). */
-    (void)p;
+    /* vendor @0x4f19cc (244 B, _ZN18CTextHorizontalLine7realizeEP8QPainter)
+     * — round 8dq, IMPLEMENTED (the full decode — THE DPI-FAMILY
+     * FOURTH member, reproduced with the 8dp technique).
+     *
+     * ENTRY (@0x4f19f0): **if (p == 0) → RETURN** (the beqz → the
+     * epilogue). The device = [p+4] = pdev (QPainter NOT polymorphic
+     * — 8dp: {flags@0, pdev@4, ...}); **if ((lhu[dev+8] & 0xf) ==
+     * 3)** — the devFlags check (the QWS layout {vptr@0, HANDLE hd@4,
+     * ushort devFlags@8, ...} — the == 3 → scale direction =
+     * CTextImage::realize / gotoParagraph's, the OPPOSITE of
+     * CTextTable::realize's): QPaintDeviceMetrics metrics(dev)
+     * (@0x4f19fc/0x4f1a30 — the ctor INSIDE the branch); **scaleV =
+     * metric(8)/96.0** (@0x4f1a38-0x4f1a70 — the vtable+24 = metric,
+     * a1 = 8 = PdmDpiY — **the V-DPI metric ONLY** (no 7 call —
+     * unlike the image's 7+8 pair); the 0x4EF550 helper via the
+     * gp-slot[644730] = 0x4f0000 then the addiu −0xAB0 = the /96.0);
+     * **m_h20 = (int)(scaleV * m_h20)** (@0x4f1a74 mul.d + the
+     * 0x4f1a98 cvt.w.d round-to-nearest idiom + the 0x4f1aa4 swc1
+     * [this+20] — **the line thickness scales with the V-DPI** —
+     * the thickness is a vertical dimension, makes sense).
+     *
+     * The semantics: m_h20 = the 8 thickness (the 8da's ONLY
+     * class-specific data) — the DPI scaling adjusts the drawn
+     * thickness on the DPI-3 devices. The 8da "never runs in the
+     * skeleton" note STANDS (the hline items need the parse family —
+     * fidelity-only, gate-unreachable). */
+    if (p == 0)
+        return;
+    QPaintDevice* dev = p->device();
+    const unsigned char* devBytes = (const unsigned char*)dev;
+    if (((devBytes[8] | (devBytes[9] << 8)) & 0xf) == 3) {
+        QPaintDeviceMetrics metrics(dev);
+        double scaleV = (double)metrics.logicalDpiY() / 96.0;
+        m_h20 = (int)(scaleV * m_h20);
+    }
 }
 
 int CRichTextFormatter::gotoNextLine(QPainter* painter)

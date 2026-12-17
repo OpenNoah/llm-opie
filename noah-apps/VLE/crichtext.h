@@ -2625,12 +2625,11 @@ public:
          * <hr> line blit at the quad with the h thickness). */
 
     virtual void realize(QPainter*);
-        /* vendor @0x4f19cc (244 B) %s STUB (partially decoded %s the
-         * SAME QPaintDeviceMetrics family as CTextImage::realize: if
-         * (p): the metrics ctor on [p+4], the device-type check
-         * (([?+8] & 0xf) == 3), then the double math on **[this+20]
-         * (the h thickness)** (@0x4f1a3c) with the vtable+24 a1 = 8
-         * call @0x4f1a44 %s the layout/draw cluster). */
+        /* vendor @0x4f19cc (244 B) — IMPLEMENTED (round 8dq; the full
+         * decode in crichtext.cpp — THE DPI-FAMILY FOURTH member: the
+         * devFlags == 3 check + the metric(8) V-DPI-ONLY scale of
+         * m_h20 (the thickness) via logicalDpiY()/96.0 — the
+         * 8dp technique). */
 
     virtual int expandsHorizontally() const { return 1; }
         /* vendor @0x5180d8 (8 B): 1 %s the <hr> spans the full width
