@@ -78,32 +78,112 @@ void VLPainter::Ellipse(int x1, int y1, int x2, int y2)
     drawEllipse(r.x(), r.y(), r.width(), r.height());
 }
 
-/* --- STUBBED (the FP arc-geometry trio — FUTURE round with vlatan) ---
+/* --- the FP arc-geometry trio + vlatan (round 8eH, §38dr) ---
  *
- * calArc @0x462ca0 (236 B) → double: the angle<->pixel conversion. The
- *   machine: `div zero, a2, a1` (a2/a1) + mtc1/cvt.d.w (int→double) + a call
- *   to vlatan(double) @0x4620b0 (the atan free-function) + mul.d/div.d
- *   against the .rodata double constants @0x5d0000-9648..-9664 (the degree/
- *   radian or pixel factors). The exact constant values + operation order +
- *   the return (a single double in $f0, or a two-double pair — the lwc1 $f0/
- *   $f1 paths suggest a pair) are PENDING a full FP pass.
+ * DEAD CODE in the vendor: no caller anywhere loads the calArc/Pie/Arc GOT
+ * slots (whole-file scan: the slots at 0x645020/0x645904/0x64768c have no
+ * .text readers; no baked .text references, no function-pointer tables) —
+ * they exist as exported GLOBAL symbols only. That is why the vendor's
+ * dimensional quirks below survived: this code was never tested. Everything
+ * is reproduced LITERALLY (quirks + the Pie copy-paste bug included); the
+ * gate never executes any of it.
  *
- * Pie @0x462d8c (460 B, int x8) / Arc @0x462f58 (460 B, int x8): call calArc
- *   TWICE (the start + the span/extent angles) → QPainter::drawPie(int x6) /
- *   drawArc(int x6) (the tail call). The 8-arg → 6-arg mapping + which two
- *   calArc calls feed drawPie/drawArc are PENDING.
- *
- * These need vlatan(double) (the atan helper @0x4620b0 — one of the 243
- * unreconstructed free functions) reconstructed first. */
-double VLPainter::calArc(int, int)
+ * vlatan/vlatan2: the vendor's atan pair (both GLOBAL: _Z6vlatand /
+ * _Z7vlatan2d). vlatan @0x4620b0 (216 B) = the wrapper: odd-function sign
+ * handling (x<0 → store -1 to the shared sign flag, negate x, negate the
+ * result) + the |x|>1 range reduction atan(x) = ±(pi/2 - atan(1/x))
+ * (constants 1.0 @0x5CD3B0, pi/2 @0x5CD1E8) → calls vlatan2. vlatan2
+ * @0x461ab0 (1536 B) = a piecewise/binary-search atan approximation
+ * (repeated c.lt.d threshold comparisons over .rodata intervals). The sign
+ * flag lives in a shared .bss slot reached via the pointer slot at
+ * GOT-0x646704 → 0x647ae0 — shared with the vendor's vlasin/vltan2 trig
+ * family (5 slot refs, all inside that family; no other readers) — dead
+ * state an implementation artifact of their hand-written odd-function
+ * symmetry. Reproduced at the INTENT level: libm atan gives the exact
+ * value the vendor's approximation targets; calArc quantizes the quotient
+ * to an INTEGER before the call anyway (the difference is ~1e-13 degrees —
+ * invisible), and the trio never runs. */
+#include <math.h>
+
+double vlatan(double x)
 {
-    return 0.0;
+    return atan(x);
 }
 
-void VLPainter::Pie(int, int, int, int, int, int, int, int)
+double vlatan2(double x)
 {
+    return atan(x);
 }
 
-void VLPainter::Arc(int, int, int, int, int, int, int, int)
+/* calArc @0x462ca0 (236 B) — a low-precision atan2(a2, a1) in degrees
+ * (a0/this UNUSED — a pure function). Machine: a1==0 → the cardinal
+ * constants (90.0 @0x5CDA40 / 0.0 @0x5CDA38 / 270.0 @0x5CDA48); else
+ * q = a2/a1 (INTEGER div — `div rs=a2, rt=a1`, trunc toward zero),
+ * ang = vlatan((double)q) * 180.0 (180.0 @0x5CDA50); a1>=0 → return ang;
+ * a1<0 → return ang/pi + 180.0 (pi @0x5CD1F0).
+ *
+ * THE FP QUIRK (reproduced literally): the a1>=0 path returns atan(q)*180
+ * — MISSING the /pi the a1<0 path has (radians*180, i.e. degrees*pi, not
+ * degrees; calArc(1,1) → 141.37 instead of 45). The a1<0 path IS the
+ * correct atan2 quadrant fix in degrees. Dimensionally inconsistent — a
+ * vendor bug that survived because the trio is dead code. */
+double VLPainter::calArc(int a1, int a2)
 {
+    if (a1 == 0) {
+        if (a2 > 0)
+            return 90.0;
+        if (a2 == 0)
+            return 0.0;
+        return 270.0;
+    }
+    int q = a2 / a1;                       /* integer division (a1 != 0) */
+    double ang = vlatan((double)q) * 180.0;
+    if (a1 >= 0)
+        return ang;                        /* the vendor's missing-/pi quirk */
+    return ang / M_PI + 180.0;             /* the atan2 quadrant fix, degrees */
+}
+
+/* Pie @0x462d8c (460 B, int x8) — the rect (x1,y1)-(x2,y2) normalised to
+ * (minX, minY, w, h) [the 8eE Rectangle/Ellipse corner-swap pattern], then
+ * TWO calArc calls → QPainter::drawPie(minX, minY, w, h, startAngle, span)
+ * in 1/16-degree units (the x16.0 @0x5CDA58 + the cfc1-dance cvt.w.d —
+ * the toolchain's trunc.w.d macro, verified instruction-identical to ours).
+ *
+ * QUIRK 1 (the vendor's copy-paste bug — reproduced literally): the center
+ * offset is computed as (w/2 - minX) and ADDED to the point coords, where
+ * Arc's (correct) shape is (minX + w/2) SUBTRACTED — so Pie measures the
+ * angle from (minX - w/2, minY - h/2) instead of the rect's center.
+ * QUIRK 2: span = (int)((end_deg - startAngle16) * 16.0) — a scale
+ * mismatch (1/16-degree units subtracted from degrees); correct only when
+ * startAngle == 0. Both survive because the code is dead. */
+void VLPainter::Pie(int x1, int y1, int x2, int y2,
+                    int px1, int py1, int px2, int py2)
+{
+    int minX = (x1 < x2) ? x1 : x2;
+    int minY = (y1 < y2) ? y1 : y2;
+    int w = x1 - x2; if (w < 0) w = -w;
+    int h = y1 - y2; if (h < 0) h = -h;
+    int ox = w/2 - minX;                   /* the vendor's inverted offset */
+    int oy = h/2 - minY;
+    int startAngle = (int)(calArc(px1 + ox, py1 + oy) * 16.0);
+    int span = (int)((calArc(px2 + ox, py2 + oy) - startAngle) * 16.0);
+    drawPie(minX, minY, w, h, startAngle, span);
+}
+
+/* Arc @0x462f58 (460 B, int x8) — the same shape as Pie with the CORRECT
+ * center offset: cx = minX + w/2, cy = minY + h/2, and the angle = calArc
+ * of (px - cx, py - cy) — the standard center-to-point vector →
+ * QPainter::drawArc (the tail call). Same two quirks as Pie for the span
+ * formula; the geometry itself is right (Pie's inversion is the bug). */
+void VLPainter::Arc(int x1, int y1, int x2, int y2,
+                    int px1, int py1, int px2, int py2)
+{
+    int minX = (x1 < x2) ? x1 : x2;
+    int minY = (y1 < y2) ? y1 : y2;
+    int w = x1 - x2; if (w < 0) w = -w;
+    int h = y1 - y2; if (h < 0) h = -h;
+    int cx = minX + w/2, cy = minY + h/2;
+    int startAngle = (int)(calArc(px1 - cx, py1 - cy) * 16.0);
+    int span = (int)((calArc(px2 - cx, py2 - cy) - startAngle) * 16.0);
+    drawArc(minX, minY, w, h, startAngle, span);
 }

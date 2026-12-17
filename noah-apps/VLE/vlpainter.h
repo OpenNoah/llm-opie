@@ -27,17 +27,39 @@
  *                     drawRect(r.x(), r.y(), r.width()=x2-x1+1, r.height())
  *   Ellipse(x1,y1,x2,y2)   @0x46351c — ditto, drawEllipse
  *
- * STUBBED (the FP arc-geometry trio — they need the vlatan(double) atan
- * free-function, itself one of the 243 unreconstructed free functions; the
- * decode blueprint is in vlpainter.cpp):
- *   calArc(int,int)  @0x462ca0 — double; div(a2/a1) + cvt.d.w + the
- *                     vlatan(double)@0x4620b0 call + mul.d/div.d against the
- *                     .rodata double constants @0x5d0000-9648..-9664 (the
- *                     angle<->pixel conversion)
- *   Pie(int x8)      @0x462d8c — calArc twice (the start + the span angles)
- *                     → QPainter::drawPie(int x6)
- *   Arc(int x8)      @0x462f58 — calArc twice → QPainter::drawArc(int x6)
- * The arc trio + vlatan form a cohesive FUTURE round. */
+ * The FP arc-geometry trio + vlatan — RECONSTRUCTED (round 8eH, §38dr);
+ * all DEAD CODE in the vendor (no caller loads their GOT slots — exported
+ * GLOBAL symbols only), which is why the vendor's dimensional quirks below
+ * survived untested. All reproduced LITERALLY:
+ *   calArc(int,int)  @0x462ca0 (236 B) — low-precision atan2(a2,a1) in
+ *                     degrees: a1==0 → 90/0/270 (cardinals); else q = a2/a1
+ *                     (INTEGER div), ang = vlatan(q)*180; a1>=0 → ang
+ *                     (QUIRK: missing the /pi the a1<0 branch has), a1<0 →
+ *                     ang/pi + 180 (the atan2 quadrant fix, in degrees).
+ *   Pie(int x8)      @0x462d8c (460 B) — rect normalisation + TWO calArc
+ *                     calls (the start + the end angle) → drawPie(x,y,w,h,
+ *                     startAngle, span) in 1/16-degree units. QUIRK: the
+ *                     center offset is INVERTED vs Arc's (w/2 - minX, added
+ *                     to the point — the vendor's copy-paste bug); span =
+ *                     (end_deg - startAngle16)*16 (scale mismatch — only
+ *                     correct when startAngle == 0).
+ *   Arc(int x8)      @0x462f58 (460 B) — the same shape with the CORRECT
+ *                     center offset (minX + w/2; the angle = calArc of
+ *                     (px - cx, py - cy) — the standard center-to-point
+ *                     vector) → drawArc.
+ *   vlatan(double)   @0x4620b0 (216 B) — the atan wrapper (sign handling +
+ *                     the |x|>1 range reduction) → vlatan2; vlatan2 @0x461ab0
+ *                     (1536 B) — the piecewise atan core. Both GLOBAL,
+ *                     reproduced at the intent level via libm atan (the
+ *                     vendor's is an approximation; calArc quantizes the
+ *                     quotient to an int first — the difference is ~1e-13,
+ *                     invisible, and the whole trio never runs). The vendor's
+ *                     shared dead sign-flag (GOT-0x646704 → 0x647ae0, shared
+ *                     with the vlasin/vltan2 family) has no equivalent.
+ * The (int) casts in Pie/Arc compile to the vendor's exact codegen: the
+ * toolchain's trunc.w.d macro expansion (cfc1 / ori at,v0,3 / xori at,at,2 /
+ * ctc1 / cvt.w.d / ctc1) — verified instruction-identical (420 occurrences
+ * vendor-wide; our gcc+binutils emit the same sequence for (int)double). */
 
 #include <qpainter.h>
 #include <qstring.h>
@@ -62,10 +84,32 @@ public:
     void Rectangle(int x1, int y1, int x2, int y2);
     void Ellipse(int x1, int y1, int x2, int y2);
 
-    /* --- STUBBED (the FP arc geometry — needs vlatan; future round) --- */
-    double calArc(int a, int b);
-    void   Pie(int x1, int y1, int x2, int y2, int a, int b, int c, int d);
-    void   Arc(int x1, int y1, int x2, int y2, int a, int b, int c, int d);
+    /* --- implemented (round 8eH — the FP arc geometry, DEAD CODE in the
+     * vendor: no caller anywhere loads the calArc/Pie/Arc GOT slots and no
+     * .text reference exists — exported GLOBAL symbols only. That is why
+     * the vendor's dimensional quirks below survived: never tested. All
+     * reproduced LITERALLY, quirks + bugs documented inline.) --- */
+    /* calArc @0x462ca0 — low-precision atan2(a2, a1) in degrees. */
+    double calArc(int a1, int a2);
+    /* Pie @0x462d8c / Arc @0x462f58 — rect + two points → drawPie/drawArc.
+     * NOTE: Pie's center-offset sign is INVERTED vs Arc's (the vendor's
+     * copy-paste bug — Arc has the correct geometry); both literal. */
+    void   Pie(int x1, int y1, int x2, int y2,
+               int px1, int py1, int px2, int py2);
+    void   Arc(int x1, int y1, int x2, int y2,
+               int px1, int py1, int px2, int py2);
 };
+
+/* The vendor's atan pair — GLOBAL free functions (mangled _Z6vlatand /
+ * _Z7vlatan2d), implemented in vlpainter.cpp at the intent level (libm
+ * atan): vlatan @0x4620b0 (216 B) = the atan wrapper (odd-function sign
+ * handling + the |x|>1 range reduction atan(x) = ±(pi/2 - atan(1/x)));
+ * vlatan2 @0x461ab0 (1536 B) = the piecewise/binary-search atan core. The
+ * vendor also threads a sign flag through a shared .bss slot (via the
+ * pointer slot at GOT-0x646704 → 0x647ae0) shared with its vlasin/vltan2
+ * trig family — dead state, no readers outside that family; libm needs no
+ * equivalent. Declared here for the symbol surface; see vlpainter.cpp. */
+double vlatan(double x);
+double vlatan2(double x);
 
 #endif /* VLPAINTER_H */
