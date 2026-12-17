@@ -217,7 +217,7 @@ public:
     void do_found_lian2();    /* @0x524468 (124 B) — the 8fD REAL (dianxian marker + jie_dot_no) */
     void turnObject();        /* @0x526610 (492 B) — the 8fj REAL (the rotation — the jump-table paths A/B + the state swap/cycle) */
     void openHeiHeZi();       /* @0x5253e0 (304 B) — STUB (the vleInputPassword dep — §38en) */
-    void toCreateHeiHeZi();   /* @0x531580 (1120 B) — STUB (the black-box create path) */
+    void toCreateHeiHeZi();   /* @0x531580 (1120 B) — DECODED 8fo, COMMENT-ONLY (the vleHeiHeZi dialog-gated black-box create — the full machine documented) */
     void changePictureOrSymbol(); /* @0x5267fc (180 B) — the 8fE REAL (the show_sign toggle + the pici loop) */
     void update_t();          /* @0x52f464 (508 B) — STUB (the clock/elapsed FP — §38eo) */
     void saveToFile(const QString& listFile, const char* blobFile);

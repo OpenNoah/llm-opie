@@ -618,8 +618,44 @@ void VLECanvasView::openHeiHeZi()
 
 void VLECanvasView::toCreateHeiHeZi()
 {
-    /* @0x531580 (1120 B) — STUB (the black-box create path — the
-     * creat_key = 2000 setup family — the create-family rounds). */
+    /* @0x531580 (1120 B — DECODED 8fo, COMMENT-ONLY: the DIALOG-GATED
+     * black-box create — the MISSING vleHeiHeZi class (the vendor-only
+     * 13-symbol dialog — the openHeiHeZi sibling; the clieckOk typo #2
+     * holder) blocks it; the FULL MACHINE is documented here so the
+     * implement round (after the vleHeiHeZi round) is a pure
+     * transcription). THE MACHINE:
+     * - THE EARLY RETURNS: if (raw584 == heihezi_x1) return; if (raw588
+     *   == heihezi_y1) return (the plain epilogue — no undo, no
+     *   dialog). ([gp-28772] → heihezi_x1 @0x648384; [gp-31192] →
+     *   heihezi_y1 @0x648388 — the skeleton decls.)
+     * - THE heihezi SCAN: the first free slot (flag @+0 == 0) among
+     *   **100 entries × 28 B** ([gp-24232] → heihezi @0x7656F8 — the
+     *   skeleton's heihezi[700] = 2800 B ✓); EXHAUSTED (i == 100) →
+     *   make_heihezi = 0; creat_key = 0; return (no undo needed).
+     * - THE CLAIM (found i): flag = 1; **x = min(heihezi_x1, raw584)**
+     *   (+4 — the slt/bnez min, both branches store); **y =
+     *   min(heihezi_y1, raw588)** (+8); **w = (int)abs(raw584 -
+     *   heihezi_x1)** (+12 — the mtc1/cvt.d.w/abs.d/cvt.w.d chain =
+     *   the int abs via doubles); **h = (int)abs(raw588 - heihezi_y1)**
+     *   (+16). The +20/+24 (the QString name) UNTOUCHED.
+     * - THE h < 5 CHECK: if (h < 5): warning("", tr(您创建的黑盒子太小,
+     *   创建无效 @0x5D1158 — "the black box you created is too small,
+     *   creation invalid"), the NULL-global quirk, 0, -1); then THE
+     *   UNDO: just_obj_no = -1; heihezi[i].flag = 0; make_heihezi = 0
+     *   ([gp-25912] → 0x648380); creat_key = 0; return.
+     * - THE DIALOG LEG (h >= 5): just_obj_no = i (THE CLAIM INDEX —
+     *   the sw a2,0(s2) at 0x53187c); vleHeiHeZi dlg(sp+48,
+     *   (QWidget*)[this+12], 0); r = dlg.exec() (MODAL).
+     * - IF r == 0 (cancel — the bnez v0 SKIPS the undo): just_obj_no =
+     *   -1; heihezi[i].flag = 0. IF r != 0 (OK): the claim SURVIVES
+     *   (the dialog's clieckOk commits the black box into the
+     *   pre-claimed slot). BOTH: make_heihezi = 0; creat_key = 0;
+     *   ~vleHeiHeZi(dlg); return (VOID).
+     * - WHY STUBBED: vleHeiHeZi absent (the exec() return drives the
+     *   undo-vs-keep choice — a fabricated stub would invent
+     *   semantics). The pre-dialog claim math (the mins, the abs
+     *   chain, the h<5 warning + undo) is fully transcribable once
+     *   the class lands. */
 }
 
 void VLECanvasView::update_v()
