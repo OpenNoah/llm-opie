@@ -1195,7 +1195,56 @@ int VLECanvasView::createDianChi9V()
     return 0;   /* the warning path's return — the standard 0 */
 }
 int VLECanvasView::createPuTongFuTeBiao() { return 0; /* @0x54f740 — STUB */ }
-int VLECanvasView::createDianLiuJi() { return 0; /* @0x54ed84 (2492 B) — STUB */ }
+int VLECanvasView::createDianLiuJi()
+{
+    /* @0x54ed84 (2492 B — DECODED 8fd, COMMENT-ONLY: the function is
+     * DIALOG-GATED behind the MISSING vleYiBiaoPan class — the 8fZ-style
+     * deferral; the FULL MACHINE is documented here so the implement
+     * round (after the 仪表盘 round) is a pure transcription). THE
+     * MACHINE:
+     * - The prologue SAVES this at [sp+672] (the 672-B frame — the
+     *   dialog object lives at sp+72); the claim reads raw584/588 via
+     *   [sp+672], NOT via a0.
+     * - THE CLAIM (i < 198 — the family limit): [4]=52 (the type —
+     *   E_KEY_52, a CLAIM write); [20]/[24] = raw584/588; the TINY
+     *   block +168=30, +172=27, +176=30, +180=27 (e[42..45] — the
+     *   {30,27} pair, NO other block fields).
+     * - THE NAME LOOP: name = tr(灵敏电流计 @0x5CE100 — the DISPLAY name
+     *   is 灵敏电流计 "sensitive galvanometer") + number(s1), judge_name
+     *   polls (§38fd..§38fq); the store phase rebuilds + operator= @+0.
+     * - THE TAIL (pre-dialog): +28=jd+1, +32=jd+2, jie_dot_no=jd+3,
+     *   +36=jd+3; +232/+236 = 0.0f/3.37109375f — the words of double
+     *   95.0 @0x5D0FB0 (§38fk; bit-clean); +256/+260 = 0.0f/1.875f —
+     *   the words of double 1.0 @0x5CD3B0; +16=0.
+     * - THE DIALOG LEG: vleYiBiaoPan dlg(sp+72, YIBIAO_TYPE 2,
+     *   (QWidget*)[this+12], (char*)0) — the ctor @0x48005c (1484 B);
+     *   r = dlg.exec() (NK2Dialog::exec — MODAL).
+     * - IF r == 1 (OK): t = dlg.getType() (@0x47c2d0, 12 B); entry+8 = t
+     *   (THE +8 "flag" slot receives the METER TYPE — not a boolean!);
+     *   t == 1 → palette A: +40=-18, +44=25, +48=-18, +52=25, +104=17,
+     *   +108=25, +112=17, +116=25; t == 2 → palette B: +40=17, +44=2,
+     *   +48=17, +52=2, +56=17, +60=2, +104=-18, +108=2, +112=-18,
+     *   +116=2, +120=-18, +124=2; else → NO palette writes. Then
+     *   dingyibl(i, creat_key) [the STUB]; bmp_fact_two_obj[i] =
+     *   new QImage — PLAIN (new(4) + QImage() — NO copy leg, NO
+     *   ~QImage: the only QImage leg in the family without a copy).
+     * - ELSE (cancel): entry+8 = 0 (the redundant write); **adjust_key =
+     *   0** ([gp-29680] = slot 0x6452F0 → 0x7656EC — the 8fD global);
+     *   adjustObject(0) (the member SIGNAL — the skeleton has it).
+     * - THE COMMON EPILOGUE: creat_key = 0; ~vleYiBiaoPan(dlg);
+     *   return 1 (BOTH paths return 1!).
+     * - THE FAIL PATH (no slot): caption "", text 实验室中的灵敏电流计
+     *   已经用完了。 @0x5D1540, warning(...) — the NULL-global [gp-29988]
+     *   quirk, return 0.
+     * - WHY STUBBED: vleYiBiaoPan (the 仪表盘 meter-dial dialog — ctor
+     *   1484 B, getType, clieckOk, choiceRadio, choiceType 10120 B,
+     *   setCaptionIni, keyPressEvent, vtable @0x640200 — a full Qt
+     *   class) is ABSENT from the skeleton (the createZhuShi/vleNoteEdit
+     *   and createTuPian/NMFileBrowser situation). The exec() return
+     *   drives the paths — a fabricated stub would invent semantics.
+     *   DEFERRED to the 仪表盘 round. */
+    return 0;   /* STUB — the dialog-gated machine above (8fd decoded) */
+}
 #define GBK_SHUZIOUMUBIAO \
     "\xca\xfd\xd7\xd6\xc5\xb7\xc4\xb7\xb1\xed" /* 数字欧姆表 @0x5CE12C — the digital ohmmeter name */
 
