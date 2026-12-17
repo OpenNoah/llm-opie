@@ -9,6 +9,7 @@
  * crichtext.h's qpainter.h (8dg) chain */
 #include <qpalette.h>
 #include <qregion.h>
+#include <qdrawutil.h>   /* round 8dF — qDrawPlainRect/qDrawShadePanel (the table draw border rendering) */
 
 /* The vendor's word-break helper — a FREE function (the GLOBAL symbol
  * _Z11isBreakablePK5QCharb). Callers: CRichText::parsePlainText
@@ -4520,16 +4521,61 @@ void CTextTableCell::realize()
     m_w60 = flow->m_x4;
 }
 
-void CTextTableCell::draw(int, int, int, int, int, int, int, int,
-                          QRegion&, QColorGroup const&,
-                          CTextOptions const&)
+void CTextTableCell::draw(int x, int y, int ox, int oy, int cx, int cy,
+                          int cw, int ch,
+                          QRegion& backgroundRegion, const QColorGroup& cg,
+                          const CTextOptions& to)
 {
     /* vendor @0x50e518 (1192 B, NON-virtual — NOT a vtable slot) —
-     * STUB (round 8cy; the draw cluster). NOTE the signature: **NO
-     * QPainter* param** (_ZN14CTextTableCell4drawEiiiiiiiiR7QRegion
-     * RK11QColorGroupRK12CTextOptions) — the painter comes from
-     * painter() = [table+60]. Called by CTextTable::draw @0x50e9c0
-     * (2396 B — itself a stub). */
+     * round 8dF, IMPLEMENTED. **THE SOURCE FOUND**: qrichtext.cpp
+     * :3133-3158 (QTextTableCell::draw — the QPainter-LESS form: the
+     * painter comes from painter() = [table+60] (the 8cy mapping —
+     * IMPLEMENTED: m_table24->m_painter60)). The member map:
+     * richtext -> m_rich28 (the 8dz cell-ctor's owned CRichText),
+     * geom -> m_rect8, background -> m_brush32. THE SOURCE:
+     *   if ( richtext->flow()->width != geom.width() )
+     *       richtext->doLayout(painter(), geom.width());
+     *   QTextOptions o(to);              **the OPTIONS COPY** (the
+     *                                    implicit memberwise copy —
+     *                                    the vendor's QTextOptions has
+     *                                    NO explicit copy ctor)
+     *   if ( background ) o.paper = background;   **the bgcolor
+     *                                    override on the COPY** (the
+     *                                    8dB m_brush32 — the cell's
+     *                                    'bgcolor' brush)
+     *   QRect r(x-ox+geom.x(), y-oy+geom.y(), geom.width(), geom.height());
+     *   richtext->draw(painter(), x+geom.x(), y+geom.y(), ox, oy, cx,
+     *                  cy, cw, ch, backgroundRegion, cg, o);   **the
+     *                  8dC CRichText::draw recursion into the cell's
+     *                  rich text**
+     *   if ( devType != Printer ) { the region copy + the worldMatrix
+     *                  translate + setClipRegion + o.erase(painter(), r) }
+     *   backgroundRegion = backgroundRegion.subtract(r);
+     * The flow()->width = m_rich28->flow()->m_width0 (the CTextFlow
+     * +0 member). doLayout = the 8bl call-flow implementation. The
+     * devType != Printer check: the 8dp byte-cast idiom (!= 3). */
+    if ( m_rich28->flow()->m_width0 != m_rect8.width() )
+        m_rich28->doLayout(painter(), m_rect8.width());
+
+    CTextOptions o(to);
+    if ( m_brush32 )
+        o.paper = m_brush32;
+
+    QRect r(x-ox+m_rect8.x(), y-oy+m_rect8.y(), m_rect8.width(), m_rect8.height());
+    m_rich28->draw(painter(), x+m_rect8.x(), y+m_rect8.y(), ox, oy, cx, cy, cw, ch, backgroundRegion, cg, o );
+
+    QPaintDevice* devC = painter()->device();
+    const unsigned char* devBytesC = (const unsigned char*)devC;
+    if (((devBytesC[8] | (devBytesC[9] << 8)) & 0xf) != 3) {
+        QRegion rg = backgroundRegion;
+#ifndef QT_NO_TRANSFORMATIONS
+        QWMatrix wm = painter()->worldMatrix();
+        rg.translate( int(wm.dx()), int(wm.dy()) );
+#endif
+        painter()->setClipRegion( rg );
+        o.erase( painter(), r );
+    }
+    backgroundRegion = backgroundRegion.subtract( r );
 }
 
 CTextTable::CTextTable(const QMap<QString, QString>& attr)
@@ -4794,12 +4840,78 @@ int CTextTable::verticalBreak(int y, CTextFlow* flow)
     return 0;
 }
 
-void CTextTable::draw(QPainter*, int, int, int, int, int, int, int, int,
-                      QRegion&, QColorGroup const&, CTextOptions const&)
+void CTextTable::draw(QPainter* p, int x, int y,
+                      int ox, int oy, int cx, int cy, int cw, int ch,
+                      QRegion& backgroundRegion, const QColorGroup& cg,
+                      const CTextOptions& to)
 {
-    /* vendor @0x50e9c0 (2396 B) — STUB (round 8cy; the draw cluster —
-     * it drives the cells' draw @0x50e518 + sets [this+60] the painter
-     * the cells' painter() reads + the QGridLayout geometry). */
+    /* vendor @0x50e9c0 (2396 B) — round 8dF, IMPLEMENTED. **THE
+     * SOURCE FOUND**: qrichtext.cpp:2919-2964 (QTextTable::draw —
+     * transcribed verbatim; the member map: painter → m_painter60
+     * (the FIRST store — painter = p), cells → m_cells28, outerborder
+     * → m_x84, cellspacing → m_cellspacing76, border → m_border80,
+     * innerborder → m_x92 (all the 8dB identifications), width →
+     * m_w16, height → m_h20). The structure: the cell walk (the
+     * QGList first/next — the drawFloatingItems convention) with the
+     * Y-clip gate (y+outerborder+top-cellspacing < cy+ch && ...
+     * +2*cellspacing+bottom >= cy) → cell->draw (the 8dF QPainter-
+     * LESS form) + the per-cell border rect (the geometry ± innerborder
+     * + 2*innerborder) with the **Printer → qDrawPlainRect(p, r,
+     * cg.text(), innerborder)** / **else the 4 fillRect strips
+     * (cg.button()) + qDrawShadePanel(p, r, cg, TRUE, innerborder)**
+     * (the s = QMAX(cellspacing-2*innerborder, 0) gap strips); the
+     * table-outer border block (the same dual path with border +
+     * **qDrawShadePanel(p, r, cg, FALSE, border)** — sunken=FALSE
+     * here vs TRUE per-cell) + **backgroundRegion.subtract(r)**.
+     * The qDraw helpers: qdrawutil.h (the include added — qDrawPlain
+     * Rect(QPainter*, const QRect&, const QColor&, int) + qDrawShade
+     * Panel(QPainter*, const QRect&, const QColorGroup&, bool, int)).
+     * The devType: the 8dp byte-cast idiom (== 3). */
+    m_painter60 = p;
+    for (CTextTableCell* cell = m_cells28.first(); cell; cell = m_cells28.next() ) {
+	if ( y + m_x84 + cell->m_rect8.top() - m_cellspacing76 < cy+ch
+	     && y + m_x84 + 2*m_cellspacing76 + cell->m_rect8.bottom() >= cy ) {
+	    cell->draw( x+m_x84, y+m_x84, ox, oy, cx, cy, cw, ch, backgroundRegion, cg, to );
+	    if ( m_border80 ) {
+		QRect r( x+m_x84+cell->m_rect8.x()-m_x92-ox,
+			 y+m_x84+cell->m_rect8.y()-m_x92-oy,
+			 cell->m_rect8.width()+2*m_x92,
+			 cell->m_rect8.height()+2*m_x92);
+		QPaintDevice* devT = p->device();
+		const unsigned char* devBytesT = (const unsigned char*)devT;
+		if (((devBytesT[8] | (devBytesT[9] << 8)) & 0xf) == 3) {
+		    qDrawPlainRect( p, r, cg.text(), m_x92 );
+		} else {
+		    int s = QMAX( m_cellspacing76-2*m_x92, 0);
+		    if ( s ) {
+			p->fillRect( r.left()-s, r.top(), s+1, r.height(), cg.button() );
+			p->fillRect( r.right(), r.top(), s+1, r.height(), cg.button() );
+			p->fillRect( r.left()-s, r.top()-s, r.width()+2*s, s, cg.button() );
+			p->fillRect( r.left()-s, r.bottom(), r.width()+2*s, s, cg.button() );
+		    }
+		    qDrawShadePanel( p, r, cg, true, m_x92 );
+		}
+	    }
+	}
+    }
+    if ( m_border80 ) {
+	QRect r ( x-ox, y-oy, m_w16, m_h20 );
+	QPaintDevice* devT2 = p->device();
+	const unsigned char* devBytesT2 = (const unsigned char*)devT2;
+	if (((devBytesT2[8] | (devBytesT2[9] << 8)) & 0xf) == 3) {
+	    qDrawPlainRect( p, QRect(r.x()+1, r.y()+1, r.width()-2, r.height()-2), cg.text(), m_border80 );
+	} else {
+	    int s = m_border80+QMAX( m_cellspacing76-2*m_x92, 0);
+	    if ( s ) {
+		p->fillRect( r.left(), r.top(), s, r.height(), cg.button() );
+		p->fillRect( r.right()-s, r.top(), s, r.height(), cg.button() );
+		p->fillRect( r.left(), r.top(), r.width(), s, cg.button() );
+		p->fillRect( r.left(), r.bottom()-s, r.width(), s, cg.button() );
+	    }
+	    qDrawShadePanel( p, r, cg, false, m_border80 );
+	}
+	backgroundRegion = backgroundRegion.subtract( r );
+    }
 }
 
 void CTextTable::realize(QPainter* p)
@@ -4882,10 +4994,45 @@ void CTextTable::realize(QPainter* p)
     m_w16 = 0;
 }
 
-void CTextTable::resize(QPainter*, int)
+void CTextTable::resize(QPainter* p, int nwidth)
 {
-    /* vendor @0x4f15cc (608 B) — STUB (round 8cy; the layout cluster —
-     * overrides the base's m_w16 = arg with the full cell-width pass). */
+    /* vendor @0x4f15cc (608 B) — round 8dF, IMPLEMENTED. **THE
+     * SOURCE FOUND**: qrichtext.cpp:2966-2996 (QTextTable::resize —
+     * transcribed verbatim; the member map: cachewidth → m_x64 (the
+     * 8dB identification — the GATE), stretch → m_x88 (the 8dB %
+     * path), width → m_w16, outerborder → m_x84, layout → m_grid24,
+     * fixwidth → m_x68 (the 8dB width-b path), height → m_h20). The
+     * "play it again, Sam" double-pass (the vendor comment — the
+     * second invalidate/minimumSize pass fixes the stretches) +
+     * layout->heightForWidth/setGeometry/geometry. */
+    if ( nwidth == m_x64 )   /* cachewidth */
+        return;
+    m_x64 = nwidth;
+    m_painter60 = p;   /* painter */
+
+    if ( m_x88 )   /* stretch */
+        nwidth = nwidth * m_x88 / 100;
+
+    m_w16 = nwidth + 2*m_x84;   /* width */
+    m_grid24->invalidate();   /* layout */
+    int shw = m_grid24->sizeHint().width() + 2*m_x84;
+    int mw = m_grid24->minimumSize().width() + 2*m_x84;
+    if ( m_x88 )
+        m_w16 = QMAX( mw, nwidth );
+    else
+        m_w16 = QMAX( mw, QMIN( nwidth, shw ) );
+
+    if ( m_x68 )   /* fixwidth */
+        m_w16 = m_x68;
+
+    // play it again, Sam, to fix the stretches
+    m_grid24->invalidate();
+    mw = m_grid24->minimumSize().width() + 2*m_x84;
+    m_w16 = QMAX( m_w16, mw );
+
+    int h = m_grid24->heightForWidth( m_w16-2*m_x84 );
+    m_grid24->setGeometry( QRect(0, 0, m_w16-2*m_x84, h) );
+    m_h20 = m_grid24->geometry().height()+2*m_x84;   /* height */
 }
 
 /* ---- round 8cz: CTextImage — the draw/realize stubs (the field map +

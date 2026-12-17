@@ -2596,8 +2596,12 @@ public:
     void draw(int, int, int, int, int, int, int, int,
               QRegion&, QColorGroup const&, CTextOptions const&);
         /* vendor @0x50e518 (1192 B, NON-virtual — NOT a vtable slot) —
-         * STUB (the draw cluster). NO QPainter* param — the painter
-         * comes from painter() = [table+60]. */
+         * round 8dF, IMPLEMENTED (**THE SOURCE FOUND**: qrichtext.cpp
+         * :3133-3158 — the QPainter-LESS form (the painter from
+         * painter() = [table+60]); the flow-width gate + doLayout,
+         * the CTextOptions COPY + the bgcolor paper override, the
+         * CRichText::draw recursion (8dC), the erase-under-clip leg.
+         * The full decode in the cpp). */
 
     QRect   m_rect8;      /* +8  — the geometry IS a QRect (x1/y1/x2/y2
                            * — the vendor's Qt QRect member order —
@@ -2638,7 +2642,10 @@ public:
 
     virtual void draw(QPainter*, int, int, int, int, int, int, int, int,
                       QRegion&, QColorGroup const&, CTextOptions const&);
-        /* vendor @0x50e9c0 (2396 B) — STUB (the draw cluster). */
+        /* vendor @0x50e9c0 (2396 B) — round 8dF, IMPLEMENTED
+         * (qrichtext.cpp:2919-2964 — the cell walk + the border
+         * rendering (qDrawPlainRect/qDrawShadePanel) — the full
+         * decode in the cpp). */
 
     virtual void realize(QPainter*);
         /* vendor @0x500770 (484 B) — IMPLEMENTED (round 8dn; the full
@@ -2658,9 +2665,11 @@ public:
     virtual int expandsHorizontally() const { return 1; }
         /* vendor @0x518110 (8 B): 1. */
 
-    virtual void resize(QPainter*, int);
-        /* vendor @0x4f15cc (608 B) — STUB (the layout cluster — it
-         * overrides the base's m_w16 = arg). */
+        virtual void resize(QPainter*, int);
+        /* vendor @0x4f15cc (608 B) — round 8dF, IMPLEMENTED
+         * (qrichtext.cpp:2966-2996 — the stretch/fixwidth width
+         * computation + the "play it again, Sam" double layout pass
+         * — the full decode in the cpp). */
 
     virtual int isTable() const { return 1; }
         /* vendor @0x518124 (8 B): 1. */
