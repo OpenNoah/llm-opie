@@ -2341,11 +2341,64 @@ void CTextTable::addCell(CTextTableCell* cell)
                            0);
 }
 
-void CTextTable::adjustCells(int, int)
+void CTextTable::adjustCells(int top, int delta)
 {
-    /* vendor @0x4f084c (428 B) — STUB (round 8cy; the decode pending
-     * — the column/row width redistribution. The return type
-     * UNVERIFIED (the mangled name carries none; the callers unread). */
+    /* vendor @0x4f084c (428 B, _ZN10CTextTable11adjustCellsEii)
+     * — round 8dn, IMPLEMENTED (the full decode). The vertical-break
+     * cell adjust — the caller: verticalBreak @0x4f0afc (the
+     * adjustCells(rect.top(), the adjustFlow delta)). NON-virtual
+     * (the mangled name carries no return type; the epilogue sets no
+     * v0 — void; the callers unread).
+     *
+     * THE CELL LOOP (the QGListIterator over m_cells28 @0x4f0884 —
+     * the protected-ctor caveat, the same as verticalBreak; the
+     * skeleton uses the QList first()/next() — the identical
+     * processing order; the vendor advances BEFORE the processing).
+     * Per cell:
+     * - **rect = cell→>geometry()** (@0x4f08dc-0x4f08f0 — the vtable
+     *   +28 = the QLayoutItem slot 7 — the sret {x1,y1,x2,y2} at
+     *   sp+32).
+     * - **rect.top() >= top** (@0x4f08fc slt + the 0x4f0900 beqz →
+     *   0x4f0998): **rect.moveBy(0, delta)** (@0x4f0998-0x4f09a4 —
+     *   a1 = 0, a2 = delta — the in-place member fn, qrect.h:96) +
+     *   **cell→>setGeometry(rect)** (@0x4f09b0-0x4f09bc — the vtable
+     *   +24) + s2 = 1 (the changed flag — set via the 0x4f093c bnez
+     *   DELAY SLOT — every changed cell sets it, mid-loop included).
+     * - else **rect.bottom() >= top** (@0x4f0910 slt + the 0x4f0914
+     *   bnez → the loop head — SKIP): **rect.y2 = delta + rect.y2**
+     *   (@0x4f0918-0x4f0920 — the direct [sret+12] write — the
+     *   skeleton's setBottom(delta + bottom()): the vendor Qt's
+     *   setBottom = `y2 = (QCOORD)pos` qrect.h:209) + setGeometry +
+     *   s2 = 1.
+     * - else (the cell ENTIRELY above the line — bottom < top): the
+     *   skip, s2 untouched.
+     *
+     * POST-LOOP (@0x4f0944): **if (s2): [table+20] += delta**
+     * (@0x4f094c-0x4f0958 — **m_h20 absorbs the delta** — the table's
+     * height grows by the grid-snap amount). The teardown: the
+     * QGListIterator D2 @0x4f095c — automatic; the EH region
+     * @0x4f09c8-0x4f09f0 NOT reproduced.
+     *
+     * NOTE: the two branches are behaviorally IDENTICAL (moveBy(0,
+     * delta) = y2 += delta — the top unchanged); the vendor uses the
+     * different source forms for the cells entirely BELOW the line
+     * (the moveBy) vs STRADDLING it (the direct y2 write). */
+    bool changed = false;
+    CTextTableCell* cell;
+    for (cell = m_cells28.first(); cell != 0; cell = m_cells28.next()) {
+        QRect rect = cell->geometry();
+        if (rect.top() >= top) {
+            rect.moveBy(0, delta);
+            cell->setGeometry(rect);
+            changed = true;
+        } else if (rect.bottom() >= top) {
+            rect.setBottom(delta + rect.bottom());
+            cell->setGeometry(rect);
+            changed = true;
+        }
+    }
+    if (changed)
+        m_h20 += delta;
 }
 
 int CTextTable::verticalBreak(int y, CTextFlow* flow)
@@ -2424,11 +2477,61 @@ void CTextTable::draw(QPainter*, int, int, int, int, int, int, int, int,
      * the cells' painter() reads + the QGridLayout geometry). */
 }
 
-void CTextTable::realize(QPainter*)
+void CTextTable::realize(QPainter* p)
 {
-    /* vendor @0x500770 (484 B) — STUB (round 8cy; the layout cluster —
-     * overrides the base's m_w16 = 0 with the table's cell-width
-     * accumulation). */
+    /* vendor @0x500770 (484 B, _ZN10CTextTable7realizeEP8QPainter)
+     * — round 8dn, IMPLEMENTED (the full decode MINUS the DPI-scale
+     * block — NOT reproduced, the same cluster dependency as
+     * gotoParagraph 8dh).
+     *
+     * ENTRY (@0x500790): **if (p == 0) → the cell loop directly**
+     * (@0x500794 beqz → 0x5008e8). Else:
+     * - **[table+60] = p** (@0x500798 — **the m_painter60 WRITER** —
+     *   the 8cy "vendor-uninitialized" RESOLVED: realize stores the
+     *   painter; the cells' painter() = [table+60] reads it back).
+     * - **THE DPI-SCALE BLOCK** (@0x50079c-0x5008e4 — NOT REPRODUCED;
+     *   the SAME family as CTextImage::realize @0x4f19cc + gotoParagraph
+     *   8dh): device = [p+4]; **if ((lhu[device+8] & 0xf) != 3)**:
+     *   QPaintDeviceMetrics(device); the device's vtable+24 slot
+     *   called with a1 = **7** (the H-DPI metric) → mtc1/cvt.d.w →
+     *   the **0x4EF550 helper** (= the div.d by the rodata 96.0
+     *   @0x5CFF68 — the SAME helper as 8dh; reached via the
+     *   gp-slot[644730] = 0x4f0000 then the addiu −0xAB0) → scale =
+     *   metric(7)/96.0; then the FOUR round-to-nearest double
+     *   multiplies (@0x500804-0x5008cc — the cfc1/ctc1 rounding
+     *   dance + cvt.w.d): **[76] = (int)(scale * [76])** (the
+     *   cellspacing), **[80] = (int)(scale * [80])** (the border),
+     *   **[92] = (int)(scale * [92])** (the +92 field — the table
+     *   ctor's attribute mapping PENDING), **[84] = (int)(scale *
+     *   [84])** (m_x84). NOTE: only ONE metric call (the 7 H-DPI —
+     *   NO 8/V call here — unlike gotoParagraph's 7+8 pair). The
+     *   skeleton's fields stay UNSCALED (the device-type path is
+     *   gate-unreachable).
+     *
+     * THE CELL LOOP (@0x5008e8 — the QGList::first/next over
+     * m_cells28 — NOT an iterator this time): **cell→>realize()**
+     * (@0x500908 — _ZN14CTextTableCell7realizeEv — the NON-virtual
+     * direct call, a0 = cell; the cell's realize @0x500698 = the
+     * skeleton STUB).
+     *
+     * THE TAIL (@0x50093c — BOTH paths merge): **[table+16] = 0** —
+     * **m_w16 = 0** (the table's width ZEROED after the cells'
+     * realize — the 8cy stub comment's "overrides the base's m_w16 =
+     * 0 with the table's cell-width accumulation" CORRECTED: realize
+     * zeroes m_w16; the accumulation would be the cells'-realize's
+     * business — PENDING). Return: void. */
+    if (p != 0) {
+        m_painter60 = p;
+        /* the DPI-scale block @0x50079c-0x5008e4 — NOT REPRODUCED
+         * (the [p+4] device + the (lhu[dev+8] & 0xf) == 3 type check
+         * + the QPaintDeviceMetrics + the vtable metric(7) call +
+         * the 0x4EF550 div.d-96.0 helper — the same cluster
+         * dependency as gotoParagraph 8dh). */
+    }
+    CTextTableCell* cell;
+    for (cell = m_cells28.first(); cell != 0; cell = m_cells28.next())
+        cell->realize();
+    m_w16 = 0;
 }
 
 void CTextTable::resize(QPainter*, int)

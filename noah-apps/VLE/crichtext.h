@@ -2233,7 +2233,13 @@ public:
         /* vendor @0x50e9c0 (2396 B) — STUB (the draw cluster). */
 
     virtual void realize(QPainter*);
-        /* vendor @0x500770 (484 B) — STUB (the layout cluster). */
+        /* vendor @0x500770 (484 B) — IMPLEMENTED (round 8dn; the full
+         * decode in crichtext.cpp — the painter store (the m_painter60
+         * WRITER — the 8cy "vendor-uninitialized" RESOLVED) + the
+         * DPI-scale block (NOT reproduced — the same QPaintDeviceMetrics
+         * family as gotoParagraph 8dh / CTextImage::realize) + the
+         * per-cell cell→>realize() loop + **m_w16 = 0** (the 8cy
+         * "cell-width accumulation" comment CORRECTED). */
 
     virtual int placement() const { return m_placement96; }
         /* vendor @0x518118 (12 B): return [this+96]. */
@@ -2261,8 +2267,12 @@ public:
          */
 
     void adjustCells(int, int);
-        /* vendor @0x4f084c (428 B) — STUB (the return type UNVERIFIED
-         * — the mangled name carries none; the callers unread). */
+        /* vendor @0x4f084c (428 B) — IMPLEMENTED (round 8dn; the full
+         * decode in crichtext.cpp — the vertical-break cell adjust:
+         * per cell — top() >= y → moveBy(0, delta); else bottom() >=
+         * y → setBottom(delta + bottom()); setGeometry; if ANY cell
+         * changed → m_h20 += delta). The caller: verticalBreak
+         * @0x4f0afc. */
 
     int verticalBreak(int, CTextFlow*);
         /* vendor @0x4f09f8 (404 B) — IMPLEMENTED (round 8dm; the full
