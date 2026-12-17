@@ -32,7 +32,7 @@
 /* ------------------------------------------------------------------ */
 
 NK2Widget::NK2Widget(QWidget *parent, const char *name,
-                     uint flags, uint f)
+                     unsigned long flags, uint f)
     /* vendor @0x45690c: NMQWidget(parent, name, f, !(flags & 1)) — the
      * ctor's uint param bit0 inverts into the interface's hasTaskBar (the
      * 4th param f goes to NMQWidget's WFlags). */

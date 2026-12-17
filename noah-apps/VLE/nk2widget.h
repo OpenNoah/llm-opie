@@ -116,7 +116,13 @@ class NK2Widget : public NMQWidget
     Q_OBJECT
 public:
     NK2Widget(QWidget *parent = 0, const char *name = 0,
-              uint flags = 0, uint f = 0);
+              unsigned long flags = 0, uint f = 0);
+        /* vendor @0x45690c (340 B — C2 only): the param-3 type =
+         * **unsigned long** (the mangling `_ZN9NK2WidgetC2EP7QWidget
+         * PKcmj` — `m` = ulong, `j` = uint — round 8eR fix: the 8eF
+         * `uint flags` mangled `...PKcjj` — a mismatch vs the vendor's
+         * `...PKcmj`; the o32 ABI identical (both 4-byte args) — the
+         * body's truncation (m_flags = flags) + !(flags & 1) unchanged) */
     ~NK2Widget();
 
     /* NMTitleButtonsInterface overrides (NK2Dialog's set, byte-identical

@@ -7,6 +7,7 @@
 #include "nk2tabbar.moc"
 #include <qevent.h>
 #include <qpainter.h>   /* QPainter — NK2TabButton::drawButton (round 8al) */
+#include <qfont.h>      /* QFont — NK2TabItem::paintEvent (round 8eR) */
 
 extern QPixmap nk2LoadPixmap(const QString&);
     /* nk2messagebox.cpp @0x5222f0-family — PICS_PATH + name + ".png"
@@ -111,6 +112,43 @@ void NK2TabItem::mouseReleaseEvent(QMouseEvent* e)
         m_priv->pressed = false;
     }
     QWidget::mouseReleaseEvent(e);
+}
+
+void NK2TabItem::paintEvent(QPaintEvent*)
+{
+    /* vendor @0x45ea5c (708 B) — round 8eR (§38eb) IMPLEMENTED. The
+     * full decode: QPainter p(sp+56) @0x45ea84 → p.begin((QPaintDevice-
+     * *)(this+36)) @0x45eaa0-0x45eac (the implicit conversion — the QPD
+     * secondary vptr ✓) → the pixmap: the guard lbu[priv+36] @0x45eab8
+     * = **active** (NOT pressed — pressed is @+37!) → drawPixmap(0, 0,
+     * pm, 0, 0, -1, -1) @0x45ead8-0x45eae8 — the active path a3 = priv+0
+     * (pxClicked), the guard==0 path @0x45ec54: a3 += 16 (pxNormal) — and
+     * the `li v0,-1` @0x45eac4 RIDES THE beqz's DELAY SLOT → BOTH paths
+     * get the full-size stack args (the drawPixmap defaults 0,0,-1,-1 —
+     * qpainter.h:200-201 ✓) → the font: QString("noah") @0x45eaf4-0x45eb04
+     * (the family = "noah" @0x5cd080 — the VLE's custom font — the
+     * copyright line's "NOAH") + QFont(family, 12, 50, italic=FALSE via
+     * the [sp+16]=0 STACK arg — the 5th value) @0x45eb18-0x45eb28 +
+     * setFont @0x45eb3c → the text: drawText(0, 0, x2-x1+1, y2-y1+1,
+     * 36 = **AlignCenter** (qnamespace.h:95-102), *(QString*)(priv+40),
+     * -1, 0, 0) @0x45ebf0-0x45ec00 (qpainter.h:231-233 — the defaults
+     * -1,0,0 materialized ✓; the crect corner reads @0x45eba4-0x45ebec
+     * ≡ geometry().width()/height() EXACT) → end() @0x45ec0c + ~QPainter
+     * @0x45ec24. The inlined QString dtor of the "noah" temporary
+     * (@0x45eb5c-0x45ec6c — refcount-- → deleteSelf) reads a ZERO slot
+     * for the shared-null check (the vendor-linker artifact — the §9c
+     * family, the same shape as initUI's @0x4c91d0) — our C++ handles
+     * it (the temporary's destruction order vs setFont: behaviourally
+     * identical — the QFont holds its own family copy). */
+    QPainter p;
+    p.begin(this);
+    p.drawPixmap(0, 0, m_priv->active ? m_priv->pxClicked : m_priv->pxNormal);
+    QFont fnt(QString("noah"), 12, 50);
+    p.setFont(fnt);
+    const QRect& r = geometry();
+    p.drawText(0, 0, r.width(), r.height(), Qt::AlignCenter, m_priv->text,
+               -1, 0, 0);
+    p.end();
 }
 
 /* ------------------------------------------------------------------ */
@@ -315,9 +353,12 @@ NK2TabBar::~NK2TabBar()
      * the QObject children) — the empty body stands. */
 }
 
-int NK2TabBar::count() const
+int NK2TabBar::count()
 {
-    return m_count208;   /* vendor @0x4588b8: `lw v0,208(a0)` */
+    return m_count208;   /* vendor @0x4588b8: `lw v0,208(a0)` — NON-const
+                            (the 8eR fix: the 8k `const` mangled ours
+                            `_ZNK...` — a mismatch vs the vendor's
+                            `_ZN9NK2TabBar5countEv`) */
 }
 
 void NK2TabBar::insertItem(NK2TabItem* item)

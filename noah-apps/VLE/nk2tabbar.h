@@ -156,6 +156,20 @@ signals:
          * mouseReleaseEvent emits it with priv->id (0x45df78). */
 
 protected:
+    void paintEvent(QPaintEvent*);
+        /* vendor @0x45ea5c (708 B) — round 8eR (§38eb) IMPLEMENTED:
+         * QPainter p; p.begin((QPaintDevice*)(this+36)) (the implicit
+         * conversion ✓) → drawPixmap(0, 0, m_priv->active ? pxClicked
+         * : pxNormal) — the guard = lbu[priv+36] = **active** (NOT
+         * pressed — pressed is @+37!) — the `li v0,-1` @0x45eac4 rides
+         * the beqz's DELAY SLOT → BOTH paths get the full-size args
+         * (0,0,-1,-1 = the drawPixmap defaults ✓); then QFont("noah",
+         * 12, 50, italic=FALSE via the [sp+16] stack arg) + setFont →
+         * drawText(0, 0, crect w, h, 36 = AlignCenter, text@priv+40,
+         * -1, 0, 0) → end(). The inlined QString dtor's shared-null
+         * check reads a ZERO slot (the vendor-linker artifact — the
+         * §9c family) — our C++ handles it. The vtable 452 B = the
+         * vendor's (already — the slot existed with the base impl). */
     void mousePressEvent(QMouseEvent*);
         /* vendor @0x45dfb0: priv->pressed = true; tail
          * QWidget::mousePressEvent (probe: [0x647574] = the base) */
@@ -195,8 +209,11 @@ public:
         /* vendor @0x4589dc (88 B) — round 8aj: m_map[count++] = item */
     void setCurrentItem(int item);
         /* vendor @0x4588fc (196 B) — round 8aj */
-    int  count() const;
-        /* vendor @0x4588b8 (12 B): `lw v0,208(a0)` — the counter */
+    int  count();
+        /* vendor @0x4588b8 (12 B): `lw v0,208(a0)` — the counter —
+         * **NON-const** (the mangling `_ZN9NK2TabBar5countEv` — no K —
+         * round 8eR fix: the 8k `const` made ours `_ZNK...` — a
+         * mangling mismatch, vendor-only) */
     void reNew();
         /* vendor @0x45b3ac (2656 B) — round 8an IMPLEMENTED: the
          * edge setEnabled pair + the full disconnect walk + the
