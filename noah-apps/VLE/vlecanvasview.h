@@ -147,23 +147,96 @@ class QMouseEvent;
  * HeiHeZi, initPopupMenu 2824, openHeiHeZi 304, the mouse×3 virtuals
  * (624/696/1764), free_all_data (284).
  */
+/* THE E_CREATE_KEY enum — GLOBAL scope (the vendor's mangling:
+ * setKeyE12E_CREATE_KEY — the length-prefixed UNQUALIFIED name — NOT the
+ * nested NS_ form; the 8fC fix). The 26 machine-verified values (the
+ * 8fB/§38em mini-emulator trace of createObject's binary-search switch
+ * @0x553f2c — the names are INVENTED (the vendor's source names are
+ * unrecoverable — the enum is not in the moc data; the VALUES are exact).
+ * The vendor's tree also carries DEAD li artifacts (2,3,5,13,21,22,51,82,
+ * 83,86,96,2001,3000 — they trace to the default) — not cases. */
+enum E_CREATE_KEY {
+    E_KEY_1 = 1,      /* createDianZhuShi */
+    E_KEY_4 = 4,      /* createShuZiFuTeBiao */
+    E_KEY_6 = 6,      /* createDengPao */
+    E_KEY_7 = 7,      /* createDanDanKaiGuan */
+    E_KEY_8 = 8,      /* createBaoXianShi */
+    E_KEY_12 = 12,    /* createBianZhuQi */
+    E_KEY_14 = 14,    /* createBianZhuXiang */
+    E_KEY_23 = 23,    /* createGanDianChiZhu */
+    E_KEY_24 = 24,    /* createXuDianChiZhu */
+    E_KEY_25 = 25,    /* createDianChi9V */
+    E_KEY_41 = 41,    /* createPuTongFuTeBiao */
+    E_KEY_52 = 52,    /* createDianLiuJi */
+    E_KEY_53 = 53,    /* createShuZiOuMuBiao */
+    E_KEY_54 = 54,    /* createWanYongBiao */
+    E_KEY_55 = 55,    /* createWeiAnBiao */
+    E_KEY_61 = 61,    /* createXinHaoDeng */
+    E_KEY_62 = 62,    /* createDianLing */
+    E_KEY_81 = 81,    /* createJiDianQi */
+    E_KEY_84 = 84,    /* createShuiWeiJi */
+    E_KEY_85 = 85,    /* createWenDuJi */
+    E_KEY_91 = 91,    /* createXianQuanChiTie */
+    E_KEY_94 = 94,    /* createZhiLiuDianDongJi */
+    E_KEY_95 = 95,    /* createZhiLiuFaDianJi */
+    E_KEY_1000 = 1000, /* createZhuShi */
+    E_KEY_2000 = 2000, /* createHeiHeZi */
+    E_KEY_4000 = 4000, /* createTuPian */
+    E_KEY_NONE = 0    /* the default (the vendor's creat_key init) */
+    /* NOTE: createDianZhu/createDianYuan/createQuXian/createDaoXian/
+     * createChiLiXian/createErJiGuan/createGanDianChi/createXuDianChi/
+     * createDanShuangKaiGuan/createShuZiAnPeiBiao/createPuTongAnPeiBiao/
+     * createJiuLiuFaDianJi are NOT dispatched here — their creation paths
+     * = the other rounds (do_creat_dianxian/toCreateObject/the wire
+     * family). */
+};
+
 class VLECanvasView : public QWidget
 {
     Q_OBJECT
 public:
-    enum E_CREATE_KEY {
-        E_CREATE_KEY_INVALID = -1   /* the placeholder — the values land with
-                                       the create-family rounds (setKey's
-                                       machine: current == -1 → the special
-                                       path @0x526af8) */
-    };
-
     VLECanvasView(QWidget* parent = 0, const char* name = 0, uint wflags = 0);
     ~VLECanvasView();
 
     void run();               /* @0x5255b0 (32 B) — m_timer->start(50, FALSE) */
     void stop();              /* @0x525590 (32 B) — m_timer->stop() */
     void setBackgroundColor(const QColor&);  /* @0x526a64 (56 B) — the virtual override */
+    QColor backgroundColor() const;  /* @0x5255d0 (72 B) — the BY-VALUE hider of
+                                        QWidget's const QColor& version (the
+                                        Q_PROPERTY READ pair — qwidget.h:92 —
+                                        the sret convention proves the by-value
+                                        return: a0 = &ret, a1 = this) */
+    void createObject();      /* @0x553f2c (1108 B) — the creat_key dispatcher (26 cases) */
+    int findHeiHeZi(int x, int y);  /* @0x52373c (156 B) — the heihezi[] hit test (8fC) */
+
+    /* The 26 create* stubs (the createObject dispatch targets — the bodies
+     * land in the create-family rounds; the stubs name-match now). */
+    void createDianZhuShi();      /* @0x5479f4 (2164 B) */
+    void createShuZiFuTeBiao();   /* @0x54cecc — STUB */
+    void createDengPao();         /* @0x5534e4 (2632 B) */
+    void createDanDanKaiGuan();   /* @0x52eaa4 — STUB */
+    void createBaoXianShi();      /* @0x533770 (1216 B) */
+    void createBianZhuQi();       /* @0x548268 (2300 B) */
+    void createBianZhuXiang();    /* @0x55097c (2140 B) */
+    void createGanDianChiZhu();   /* @0x54b52c (2160 B) */
+    void createXuDianChiZhu();    /* @0x54a474 (2172 B) */
+    void createDianChi9V();       /* @0x549c20 (2132 B) */
+    void createPuTongFuTeBiao();  /* @0x54f740 — STUB */
+    void createDianLiuJi();       /* @0x54ed84 (2492 B) */
+    void createShuZiOuMuBiao();   /* @0x54c5ec (2272 B) */
+    void createWanYongBiao();     /* @0x52ef50 (1300 B) */
+    void createWeiAnBiao();       /* @0x54e36c (2584 B) */
+    void createXinHaoDeng();      /* @0x552c74 (2160 B) */
+    void createDianLing();        /* @0x552404 (2160 B) */
+    void createJiDianQi();        /* @0x532f44 (996 B) */
+    void createShuiWeiJi();       /* @0x551aec (2328 B) */
+    void createWenDuJi();         /* @0x5511d8 (2324 B) */
+    void createXianQuanChiTie();  /* @0x534ff0 (1336 B) */
+    void createZhiLiuDianDongJi();/* @0x534608 (1260 B) */
+    void createZhiLiuFaDianJi();  /* @0x53411c (1260 B) */
+    void createZhuShi();          /* @0x53259c (1196 B) */
+    void createHeiHeZi();         /* @0x532328 (628 B) */
+    void createTuPian();          /* @0x5319e0 (1572 B) */
 
     void mousePressEvent(QMouseEvent*);    /* @0x525? (624 B) — STUB */
     void mouseReleaseEvent(QMouseEvent*);  /* (696 B) — STUB */
@@ -198,7 +271,7 @@ private:
     VLEDraw m_draw;        /* +216 — 304 B (QObject 36 + 268 reserve — the placeholder locks it) */
     QTimer* m_timer;       /* +520 */
     NK2Mp3  m_mp3;         /* +524 — 52 B */
-    QRgb    m_reserved576[8];  /* +576..+607 — reserved (undecoded) */
+    char    m_reserved576[32]; /* +576..+607 — reserved (undecoded) — newProject's byte store @+601 (the 8fC) lands here */
     QRgb    m_bgColor;     /* +608 */
     QRgb    m_reserved612; /* +612..+615 — reserved */
 };

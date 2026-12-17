@@ -13,6 +13,7 @@
 #include <qpaintdevice.h>   /* bitBlt */
 #include <qpaintevent.h>
 #include <qmouseevent.h>
+#include <string.h>   /* memset (initGlobalVar) */
 
 /* free_all_data — @0x58d420 (284 B) — the vendor's free function (the
  * canvas data model cleanup — D1 calls it). The free-functions round (of
@@ -23,6 +24,39 @@ void free_all_data()
     /* STUB — @0x58d420 (284 B): the data-model global cleanup — the
      * blueprint: the §38eg HLS territory (the 0x7FDA58.. region arrays). */
 }
+
+/* new_all_data — @0x5912d4 (2976 B) — the vendor's free function (the
+ * canvas data model ALLOCATOR/initializer — newProject calls it after
+ * free_all_data). The free-functions round will fill it; the empty stub
+ * name-matches for the newProject link (_Z13new_all_datav — the same). */
+void new_all_data()
+{
+    /* STUB — @0x5912d4 (2976 B): the model allocator — the round will
+     * fill (the heihezi/dianxian/fact_* arrays' setup). */
+}
+
+/* ================= THE DATA-MODEL GLOBALS (8fC §38em) ================
+ * The vendor's named .bss globals (GLOBAL OBJECTs in the symtab — the
+ * declarations below name-match them). The control block @0x7656E0..: */
+int now_file;        /* @0x7656E0 (4 B) */
+int show_sign;       /* @0x7656E4 (4 B) */
+int creat_key;       /* @0x7656E8 (4 B) — the createObject/setKey key (the
+                        vendor's typo "creat" — KEPT (the symbol name)) */
+int adjust_key;      /* @0x7656EC (4 B) */
+int jie_dot_no;      /* @0x7656F0 (4 B) — do_found_lian2's counter */
+int just_obj_no;     /* @0x7656F4 (4 B) — the dianxian[] index */
+int heihezi[700];    /* @0x7656F8 (2800 B = 100 × 28) — the black-box object
+                        array: {flag@0, x@4, y@8, w@12, h@16, ?@20..27} per
+                        object (findHeiHeZi's hit test) */
+
+/* The initGlobalVar memset targets (the §38el blueprint — now NAMED): */
+int answer[1002];    /* @0x9E95A0 (4008 B) */
+int over[501];       /* @0x9E8DC8 (2004 B) */
+int b[1002];         /* @0x9E7E20 (4008 B) — the §38eg NK2_HLS_fun "FP global" */
+int a[500002];       /* @0x7FDA58 (2000008 B) — the big model array (the
+                        §38eg I/J @0x7FDA50/54 sit just before it) */
+/* The element types are GUESSES (int — the sizes are 4-divisible; the
+ * memset doesn't care; the HLS/wire rounds will retype as needed). */
 
 VLECanvasView::VLECanvasView(QWidget* parent, const char* name, uint wflags)
     : QWidget(parent, name, wflags)   /* @0x5596ac — the 3-param QWidget ctor */
@@ -113,6 +147,19 @@ void VLECanvasView::setBackgroundColor(const QColor& c)
     redraw();
 }
 
+QColor VLECanvasView::backgroundColor() const
+{
+    /* @0x5255d0 (72 B — DECODED, 8fC REAL): the BY-VALUE hider of
+     * QWidget's const QColor& backgroundColor() const (qwidget.h:224 —
+     * non-virtual — the Q_PROPERTY READ pair, qwidget.h:92). The sret
+     * convention proves the by-value return: a0 = &ret (the caller's
+     * slot), a1 = this → [this+608] = m_bgColor → the QColor(QRgb, uint)
+     * ctor (qcolor.h:84 — pixel defaults 0xffffffff) called with
+     * (m_bgColor, (uint)-1) — the default passed EXPLICITLY (@0x5255fc
+     * li a2,-1) — literal kept; v0 = &ret (the sret epilogue). */
+    return QColor(m_bgColor, (uint)-1);
+}
+
 /* stepRepaint (@0x5c2b6c 32 B) / adjustObject (@0x5c2b48 36 B) — the
  * SIGNALS THEMSELVES: the vendor's bodies ARE the moc-generated Qt2
  * activate calls (QObject::activate_signal(this, "stepRepaint()"
@@ -125,16 +172,16 @@ void VLECanvasView::setBackgroundColor(const QColor& c)
 
 void VLECanvasView::initGlobalVar()
 {
-    /* @0x525510 (128 B — DECODED, STUBBED): four memsets zeroing the
-     * canvas data model .bss globals:
-     *   memset(0x9E95A0, 0, 4008);
-     *   memset(0x9E8DC8, 0, 2004);
-     *   memset(0x9E7E20, 0, 4008);   ← the §38eg NK2_HLS_fun FP global!
-     *   memset(0x7FDA58, 0, 0x1EA3C8 = 2000008);
-     * The region 0x7FDA58..0x9EA5D8 (~2.1 MB) = the canvas data model —
-     * the globals belong to the canvas data model / HLS rounds (the
-     * skeleton's .bss layout differs — the addresses/sizes recorded here;
-     * the stub lands with them). */
+    /* @0x525510 (128 B — DECODED, 8fC REAL): the four memsets zeroing the
+     * canvas data model .bss globals (the §38el addresses — now NAMED):
+     *   memset(answer, 0, 4008);   @0x9E95A0
+     *   memset(over, 0, 2004);     @0x9E8DC8
+     *   memset(b, 0, 4008);        @0x9E7E20 — the §38eg HLS FP global
+     *   memset(a, 0, 2000008);     @0x7FDA58 — the big model array */
+    memset(answer, 0, sizeof(answer));   /* 4008 */
+    memset(over, 0, sizeof(over));       /* 2004 */
+    memset(b, 0, sizeof(b));             /* 4008 */
+    memset(a, 0, sizeof(a));             /* 2000008 */
 }
 
 void VLECanvasView::initUI()
@@ -153,7 +200,33 @@ void VLECanvasView::initUI()
 
 void VLECanvasView::newProject()
 {
-    /* @0x5268b0 (436 B) — STUB (the slot — the moc "newProject()"). */
+    /* @0x5268b0 (436 B — DECODED, 8fC REAL up to new_all_data): stop() →
+     * m_screen.resize(rect) — the rect = the +76..+88 fields {left@76,
+     * top@80, right@84, bottom@88} (w = right-left+1, h = bottom-top+1 —
+     * the offset cast: +76 is inside the QWidget base region — the member
+     * is unnamed in the vendor); m_bgColor = 0xff7d7d7d (the light-gray
+     * default @0x526924); m_back.resize(0,0); m_original.resize(0,0);
+     * the +576/+580 words + the +612 word = 0; free_all_data() →
+     * m_reserved576[25] = 0 (the +601 BYTE @0x526970) → new_all_data()
+     * (@0x5912d4 — the stub). THE TAIL (documented skip — the model round):
+     * just_obj_no's stride-848 dianxian[] cleanup (dianxian[jon*848+816]
+     * = 0 @0x5269d8; [[0x648378]] = 0 @0x5269d0; the call @0x5C5998
+     * @0x5269d4; the QPixmap::resize tail @0x5269e4+). */
+    stop();
+    {
+        int* r = (int*)((char*)this + 76);   /* the rect {left, top, right, bottom} */
+        m_screen.resize(r[2] - r[0] + 1, r[3] - r[1] + 1);
+    }
+    m_bgColor = 0xff7d7d7d;
+    m_back.resize(0, 0);
+    m_original.resize(0, 0);
+    *(int*)(void*)&m_reserved576[0] = 0;   /* +576 */
+    *(int*)(void*)&m_reserved576[4] = 0;   /* +580 */
+    free_all_data();
+    m_reserved576[25] = 0;                 /* +601 — the byte store */
+    new_all_data();
+    /* THE TAIL — the documented skip above (the dianxian/just_obj_no
+     * cleanup + the 0x5C5998 call + the resize tail — the model round). */
 }
 
 void VLECanvasView::procLongPress()
@@ -226,6 +299,97 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent*)
 {
     /* (1764 B) — STUB (the virtual override — the mouse rounds). */
 }
+
+int VLECanvasView::findHeiHeZi(int x, int y)
+{
+    /* @0x52373c (156 B — DECODED, 8fC REAL): the hit test over heihezi[]
+     * — 100 objects × 28 B {flag@0, x@4, y@8, w@12, h@16, ?@20..27}:
+     * for each slot with flag != 0: if (obj.x < x < obj.x+obj.w && obj.y
+     * < y < obj.y+obj.h) → return the index; after 100 → return -1. The
+     * machine: the array ADDRESS via the GOT slot (the vendor's file-static
+     * convention — our global decl matches), the stride 28 = 7 ints, the
+     * count 100 (li t0,100 @0x523754), the slti chain = the four-sided
+     * point-in-rect. */
+    int* objs = heihezi;
+    for (int i = 0; i < 100; i++, objs += 7) {
+        if (objs[0] != 0) {
+            if (objs[1] < x && x < objs[1] + objs[3] &&
+                objs[2] < y && y < objs[2] + objs[4])
+                return i;
+        }
+    }
+    return -1;
+}
+
+void VLECanvasView::createObject()
+{
+    /* @0x553f2c (1108 B — DECODED via the 8fC mini-emulator trace): the
+     * creat_key dispatcher — the vendor's binary-search switch over the
+     * key global (creat_key @0x7656E8) with the 26 machine-verified cases
+     * (the enum E_CREATE_KEY) → the create* tail calls (jr t9). The
+     * default: return (the epilogue move v0,zero @0x5540ec — the void
+     * return with the zeroed v0 artifact). The vendor's tree also carries
+     * the DEAD li artifacts (2,3,5,13,21,22,51,82,83,86,96,2001,3000 —
+     * they trace to the default — not cases). */
+    switch (creat_key) {
+    case E_KEY_1:    createDianZhuShi();      break;
+    case E_KEY_4:    createShuZiFuTeBiao();   break;
+    case E_KEY_6:    createDengPao();         break;
+    case E_KEY_7:    createDanDanKaiGuan();   break;
+    case E_KEY_8:    createBaoXianShi();      break;
+    case E_KEY_12:   createBianZhuQi();       break;
+    case E_KEY_14:   createBianZhuXiang();    break;
+    case E_KEY_23:   createGanDianChiZhu();   break;
+    case E_KEY_24:   createXuDianChiZhu();    break;
+    case E_KEY_25:   createDianChi9V();       break;
+    case E_KEY_41:   createPuTongFuTeBiao();  break;
+    case E_KEY_52:   createDianLiuJi();       break;
+    case E_KEY_53:   createShuZiOuMuBiao();   break;
+    case E_KEY_54:   createWanYongBiao();     break;
+    case E_KEY_55:   createWeiAnBiao();       break;
+    case E_KEY_61:   createXinHaoDeng();      break;
+    case E_KEY_62:   createDianLing();        break;
+    case E_KEY_81:   createJiDianQi();        break;
+    case E_KEY_84:   createShuiWeiJi();       break;
+    case E_KEY_85:   createWenDuJi();         break;
+    case E_KEY_91:   createXianQuanChiTie();  break;
+    case E_KEY_94:   createZhiLiuDianDongJi();break;
+    case E_KEY_95:   createZhiLiuFaDianJi();  break;
+    case E_KEY_1000: createZhuShi();          break;
+    case E_KEY_2000: createHeiHeZi();         break;
+    case E_KEY_4000: createTuPian();          break;
+    default: break;   /* @0x5540e8 — return (v0 = 0) */
+    }
+}
+
+/* The 26 create* stubs — the createObject dispatch targets (the bodies
+ * land in the create-family rounds; the names/addresses per the header). */
+void VLECanvasView::createDianZhuShi()     { /* @0x5479f4 (2164 B) — STUB */ }
+void VLECanvasView::createShuZiFuTeBiao()  { /* @0x54cecc — STUB */ }
+void VLECanvasView::createDengPao()        { /* @0x5534e4 (2632 B) — STUB */ }
+void VLECanvasView::createDanDanKaiGuan()  { /* @0x52eaa4 — STUB */ }
+void VLECanvasView::createBaoXianShi()     { /* @0x533770 (1216 B) — STUB */ }
+void VLECanvasView::createBianZhuQi()      { /* @0x548268 (2300 B) — STUB */ }
+void VLECanvasView::createBianZhuXiang()   { /* @0x55097c (2140 B) — STUB */ }
+void VLECanvasView::createGanDianChiZhu()  { /* @0x54b52c (2160 B) — STUB */ }
+void VLECanvasView::createXuDianChiZhu()   { /* @0x54a474 (2172 B) — STUB */ }
+void VLECanvasView::createDianChi9V()      { /* @0x549c20 (2132 B) — STUB */ }
+void VLECanvasView::createPuTongFuTeBiao() { /* @0x54f740 — STUB */ }
+void VLECanvasView::createDianLiuJi()      { /* @0x54ed84 (2492 B) — STUB */ }
+void VLECanvasView::createShuZiOuMuBiao()  { /* @0x54c5ec (2272 B) — STUB */ }
+void VLECanvasView::createWanYongBiao()    { /* @0x52ef50 (1300 B) — STUB */ }
+void VLECanvasView::createWeiAnBiao()      { /* @0x54e36c (2584 B) — STUB */ }
+void VLECanvasView::createXinHaoDeng()     { /* @0x552c74 (2160 B) — STUB */ }
+void VLECanvasView::createDianLing()       { /* @0x552404 (2160 B) — STUB */ }
+void VLECanvasView::createJiDianQi()       { /* @0x532f44 (996 B) — STUB */ }
+void VLECanvasView::createShuiWeiJi()      { /* @0x551aec (2328 B) — STUB */ }
+void VLECanvasView::createWenDuJi()        { /* @0x5511d8 (2324 B) — STUB */ }
+void VLECanvasView::createXianQuanChiTie() { /* @0x534ff0 (1336 B) — STUB */ }
+void VLECanvasView::createZhiLiuDianDongJi() { /* @0x534608 (1260 B) — STUB */ }
+void VLECanvasView::createZhiLiuFaDianJi() { /* @0x53411c (1260 B) — STUB */ }
+void VLECanvasView::createZhuShi()         { /* @0x53259c (1196 B) — STUB */ }
+void VLECanvasView::createHeiHeZi()        { /* @0x532328 (628 B) — STUB */ }
+void VLECanvasView::createTuPian()         { /* @0x5319e0 (1572 B) — STUB */ }
 
 /* round 8fB — the .moc include (MOCGROUPS): Q_OBJECT; the 2 signals
  * (adjustObject(int)/stepRepaint() — the moc-generated Qt2 activate bodies)
