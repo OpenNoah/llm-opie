@@ -1577,9 +1577,106 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
     ((QTimer*)m_ptr204)->start(300, true);
 }
 
-void VLECanvasView::mouseReleaseEvent(QMouseEvent*)
+void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
 {
-    /* (696 B) — STUB (the virtual override — the mouse rounds). */
+    /* @0x554488 (696 B — DECODED REAL 8gB: THE RELEASE HUB. THE MACHINE:
+     * 1. QWidget::mouseReleaseEvent(e) FIRST (even when e == 0 — then
+     *    the beqz @0x5544bc → epilogue; the timer stop is AFTER the
+     *    check — e == 0 → nothing).
+     * 2. **((QTimer*)m_ptr204)->stop()** (@0x5544c4 — the procTiming
+     *    timer stops on EVERY release).
+     * 3. raw584 = e->x(); raw588 = e->y(); ck = creat_key (the local).
+     *    move_flag_38c = 0; move_flag_39c = 0; move_flag_394 = 0 (the
+     *    0x554514 store is the beqz's DELAY SLOT — both paths). (The
+     *    move_prep_4c4/4c8 are NOT touched here — press zeroes them.)
+     * 4. THE ck DISPATCH:
+     *    - ck == 2000 && make_heihezi (@0x648380) == 1 → **toCreateHei
+     *      HeZi()** (the 8fo comment-only); +600 BYTE = 0 (the 0x554718
+     *      delay slot); adjustObject(adjust_key) → REST.
+     *    - ck == 2000 && make_heihezi != 1 → the A path (the fall
+     *      through @0x554688).
+     *    - ck == 0 → the A path (via 0x554664 — where the **li v0,2000
+     *      + bne recheck is VESTIGIAL** (ck == 0 there → never taken —
+     *      the compiler kept the dead compare)).
+     *    - else → **toCreateObject()** (the stub); C path.
+     * 5. THE A PATH (@0x554688): if (adjust_key != 0 && +600 BYTE == 1
+     *    && moving == 1) → **haveAdjustedObject()** (the 8fm REAL) then
+     *    adjustObject(adjust_key) — **WITHOUT the +600 clear**; else →
+     *    C: +600 = 0; adjustObject(adjust_key).
+     * 6. adjustObject = the SIGNAL emit (the moc activate @0x5c2b48,
+     *    36 B — the header's signals:).
+     * 7. REST (@0x554554): if dianxian_lian1 == 0 → redraw() (the 8fl
+     *    REAL; the 0x5546e4 → 0x55456c merge). Then **adjust_key == 54**
+     *    (the 万用表 — createWanYongBiao's type): e5 =
+     *    &fact_two_obj[just_obj_no] (the 312 stride — NO bounds check —
+     *    the quirk); xf = e5[5] (+20), yf = e5[6] (+24); **the hit
+     *    test: xf−26 < raw584 < xf+14 && yf+18 < raw588 < yf+58**
+     *    (strict — the sltiu chain @0x5545b0-5545f0); on hit:
+     *    **the +256 DOUBLE op**: pd = (double*)(e5+256) — the C-LE
+     *    double (LSW@256 — THE CONVENTION SETTLED: the toolchain's own
+     *    `v < -0.5` codegen stores .rodata.cst8 LSW-first ({0x00000000,
+     *    0xBFE00000}) and loads lower→even — the vendor's lwc1 pattern
+     *    matches gcc's exactly); **pd -= K; if (pd < −0.5) pd = 7.0**
+     *    — K = the word pair {0x054FD1AC@0x5CD2B0 (LSW), 0x3F818B81
+     *    @0x5CD2B4 (MSW)} ≈ 0.008566864 (the SAME words as new_all_
+     *    data's fun_graph f4/f5 — the §38fk double-pair reuse!);
+     *    K2 = −0.5 ({0, 0xBFE00000} @0x5CD5E0/E4); CLAMP = 7.0
+     *    ({0, 0x401C0000} @0x5D0FD8/DC). (The 0x554618 store
+     *    (+256 = MSW-result) before the branch is OVERWRITTEN on both
+     *    paths — harmless.) Then **moving = 0** (0x554628 — the
+     *    [gp-25124] store, before the bc1t) and **TAIL doing()** (the
+     *    8fw comment-only stub).
+     * GATE SAFETY: event-driven (the gate exits before app.exec()). */
+    QWidget::mouseReleaseEvent(e);
+    if (!e)
+        return;
+    ((QTimer*)m_ptr204)->stop();
+    *(int*)(void*)&m_coords576[2] = e->x();     /* +584 raw584 */
+    *(int*)(void*)&m_coords576[3] = e->y();     /* +588 raw588 */
+    int ck = creat_key;
+    move_flag_38c = 0;
+    move_flag_39c = 0;
+    move_flag_394 = 0;
+    if (ck == 2000 && make_heihezi == 1) {
+        toCreateHeiHeZi();
+        ((char*)m_coords576)[24] = 0;           /* +600 = 0 */
+        adjustObject(adjust_key);
+    } else if (ck != 0 && ck != 2000) {
+        toCreateObject();
+        ((char*)m_coords576)[24] = 0;           /* C: +600 = 0 */
+        adjustObject(adjust_key);
+    } else {
+        /* THE A PATH (ck == 0, or ck == 2000 with the flag != 1): */
+        if (adjust_key != 0 && ((char*)m_coords576)[24] == 1 && moving == 1) {
+            haveAdjustedObject();
+            adjustObject(adjust_key);           /* NO +600 clear */
+        } else {
+            ((char*)m_coords576)[24] = 0;       /* C: +600 = 0 */
+            adjustObject(adjust_key);
+        }
+    }
+    /* REST: */
+    if (dianxian_lian1 == 0)
+        redraw();
+    if (adjust_key == 54) {
+        int* e5 = (int*)((char*)fact_two_obj + just_obj_no * 312);
+        int xf = e5[5];                         /* +20 */
+        int yf = e5[6];                         /* +24 */
+        int rx = *(int*)(void*)&m_coords576[2];
+        int ry = *(int*)(void*)&m_coords576[3];
+        if (xf - 26 < rx && rx < xf + 14 &&
+            yf + 18 < ry && ry < yf + 58) {
+            union { double d; unsigned int w[2]; } uk;
+            uk.w[0] = 0x054FD1AC;               /* the LSW — @0x5CD2B0 */
+            uk.w[1] = 0x3F818B81;               /* the MSW — @0x5CD2B4 */
+            double* pd = (double*)((char*)e5 + 256);
+            *pd -= uk.d;                        /* the sub.d — K ≈ 0.008566864 */
+            if (*pd < -0.5)                     /* K2 = −0.5 */
+                *pd = 7.0;                      /* CLAMP = 7.0 */
+            moving = 0;
+            doing();                            /* the tail */
+        }
+    }
 }
 
 void VLECanvasView::mouseMoveEvent(QMouseEvent*)

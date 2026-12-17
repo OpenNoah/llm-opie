@@ -288,7 +288,7 @@ public:
     int createTuPian();          /* @0x5319e0 (1572 B) */
 
     void mousePressEvent(QMouseEvent*);    /* @0x554740 (624 B) — the 8gA REAL (the press hub — findHeiHeZi/findObject + the toCreateObject tail + the m_ptr204 timer) */
-    void mouseReleaseEvent(QMouseEvent*);  /* (696 B) — STUB */
+    void mouseReleaseEvent(QMouseEvent*);  /* @0x554488 (696 B) — the 8gB REAL (the release hub — the timer stop + the ck dispatch + adjustObject + the type-54 double op) */
     void mouseMoveEvent(QMouseEvent*);     /* (1764 B) — STUB */
 
 signals:
