@@ -769,15 +769,20 @@ void fact_to_obj()
      * full decode (0x5C5DA4-0x5C65C4, 528 lines) reveals:
      * - **TYPE 54 (the multimeter) HAS AN 8-CASE JUMP TABLE**
      *   (@0x5D4040 = de+16448 — the (int)(dbl@256 + 0.5) < 8 index →
-     *   jr a0): the 8 sub-cases (0x5C61D0/0x5C65CC/0x5C65F0/0x5C662C/
-     *   0x5C665C/0x5C664C/...) each set +232/+236/+240/+244 from
-     *   DIFFERENT constant pairs (de+16432/16436, de+9312/9316,
-     *   de+9304/9308, de+9328/9332, de−11344 = the 0.15857!, de+16424
-     *   = 1e+30) — the multimeter's range/mode constants.
+     *   jr a0). **THE 8gZ DECODE (the table + the constants RESOLVED)**:
+     *   case 0 → 0x5C662C: +232/236 = **148.0** (de+9304), +240/244 =
+     *   **0.15857** (de−11344); case 1 → 0x5C65F0: +232/236 = **14.8**
+     *   (de+9312), +240/244 = 0.15857; case 2 → 0x5C65CC: +232/236 =
+     *   **1e-12** (de+16432), +240/244 = 0; cases 3/4/5 → 0x5C62D4:
+     *   +232/236 = **1e8** (de−7728), +240/244 = 0; case 6 → 0x5C6648:
+     *   anon+16 = 1, +240/244 = 0; case 7 → 0x5C665C: +232/236 =
+     *   **1480.0** (de+9328), +240/244 = 0.15857. (The ranges
+     *   148.0/14.8/1e-12/1e8/1480.0 = **the multimeter's decades** —
+     *   the reading dbl@256 selects the range; index ≥ 8 → 0x5C5FB4
+     *   the default continuation, no force recompute.)
      * - **PHASE 4 (dcjdq → anon, 0x5C621C)**: the field copies +
-     *   **[rec+232] = de−7728, [rec+236] = de−7724, [rec+240/244] = 0**
-     *   (the 0x5C62D4 block — the dcjdq record's force fields set to
-     *   constants).
+     *   **[rec+232/236] = the 1e8 double (de−7728/−7724), [rec+240/
+     *   244] = 0** (the 0x5C62D4 block — the dcjdq force fields).
      * - **PHASE 5 (hdbzq → anon, 0x5C6308)**: **THE FP OPS + THE
      *   RECORD WRITE-BACK** — f0 = dbl@24 × dbl@40 (mul.d); f2 =
      *   dbl@24 − f0 (sub.d); the anon gets +168 = f0, +172 = f1... AND
