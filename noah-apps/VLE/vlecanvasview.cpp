@@ -872,8 +872,62 @@ void NK2_Write_hls()
 }
 void NK2_HLS_fun()
 {
-    /* @0x58C040 (1168 B) — STUB (the §38eg HLS cluster — doing's poll
-     * loop + the move* family call it). */
+    /* @0x58C040 (1168 B — DECODED 8gP, COMMENT-ONLY: THE HLS
+     * ITERATIVE SOLVER — the doing()-prelude's fourth step + the move*
+     * family's. WHY COMMENT-ONLY: the dense double-precision flow
+     * (the f18/f19 constant-pair question below + the phase 5
+     * elimination's register web) needs a full FP trace for REAL.
+     * THE STRUCTURE (checkpoint):
+     *
+     * SLOTS: **S1 = over (0x9E8DC8 — the [gp-27700] slot — the 2004-B
+     * initGlobalVar array!)**; t4 = b (0x9E7E20); t3 = a (0x7FDA58);
+     * [gp-28412] = answer; s0 = hls_I; a1 = hls_J; s2 = sp+24 (the
+     * 2004-B local buffer = 501 doubles).
+     *
+     * 0. THE PREAMBLE: memset(over, 0, **hls_I×4 + 4**); memset(local,
+     *    0, 2004); **hls_I <= 0 → RETURN** (the gate).
+     * 1. THE CONSTANTS: f18 = lwc1 de−11344, f19 = lwc1 de−11340 —
+     *    **the 0.1585732123388423 double-word pair** (write_hls's
+     *    constant!); **f19 = THE DEAD LOAD** (the upper word — never
+     *    consumed); f18 → f10/f20/f4 (mov.d). **THE OPEN QUESTION:
+     *    the lwc1 32-bit load's upper-32-bits semantics — the
+     *    zero-extended denormal (≈4.24e-318) vs the pair reading —
+     *    the REAL round's full trace settles it.**
+     * 2. THE over SEARCH (0x5C11C-0x5C16C): a2 = over[1]; the k =
+     *    1..hls_I loop: over[k] == 0 → 0x5C248; over[k] == 1 → k++;
+     *    else the over[2..] scan for the free value; **over[k] = s3**
+     *    (the 0x5C1AC found-slot store); c.eq.d f6(0),f8(0) → 0x5C2EC.
+     * 3. THE b SCALING (0x5C170-0x5C240): f2 = f10/f0 (div.d); the
+     *    b[s3·8...] region walk (a2 = 1..hls_J): per element:
+     *    **b[i] == 0 → skip; else b[i] = f2 × b[i]** (mul.d + the
+     *    store-back — the scaling).
+     * 4. THE RUNNING-MIN (0x5C25C-0x5C2E0): the a/answer region walk:
+     *    **abs.d f2 = |a[i]|; c.le.d f6,f2 → the min tracker** (f6 =
+     *    the min, s3 = the index, s4 = ...); the 0x5C2D4 store (f4/f5
+     *    → (a0)).
+     * 5. THE LOCAL COPY (0x5C2EC-0x5C324): per i < hls_I:
+     *    **local[i] = the pair at v1** (the 8-byte stride — the
+     *    2004-B local = the hls_I-pair copy) → the epilogue... NO —
+     *    0x5C324 b 0x5C0D0 = the EPILOGUE (return) on this path.
+     * 6. THE SOLVER LOOP (0x5C32C-0x5C4A8 — **the t1 = 1..hls_I+1
+     *    outer iterations, looping back to 0x5C118**): the b/answer/a
+     *    elimination: t2 = the b region; **b[i] == 0 → skip; else
+     *    b[i] = f2 × b[i]**; then THE ROW LOOP (the t5 = 4016+a /
+     *    v1 += 4008 / a0 = b+8 strides — **the 4008/4016 = the
+     *    answer-size row structure**): per row (a1 = hls_J bound):
+     *    f0 = [a3]; **f0 == 0 → skip; f0 == f6 (= f20 = the 0.15857
+     *    const?) → 0x5C4B0; else a2-row: [a2] = [a2] − f4 × f0**
+     *    (sub.d + mul.d — **THE ELIMINATION STEP**); then 0x5C454:
+     *    f2/f3 = [t2]; [a0] = [a0] − f4 × f2 (the b+8 elimination);
+     *    the t1 counter → 0x5C4A0: beq t1,t6 → 0x5C118 (THE OUTER
+     *    LOOP — f0/f1/f6 reset, the over search again).
+     *
+     * THE SEMANTICS (shape): **an hls_I-iteration Gaussian-style
+     * solver over the b/answer/a arrays (the 4008-B rows) with the
+     * 0.15857 constant as the pivot/comparison value, the over array
+     * as the free-slot/index tracker, and the 2004-B local as the
+     * pair buffer.** (The exact FP semantics — the f18 question, the
+     * f2 divisor's origin, the 0x5C4B0 path — the REAL round's trace.) */
 }
 void write_hls()
 {
