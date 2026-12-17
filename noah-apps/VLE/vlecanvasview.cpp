@@ -687,11 +687,16 @@ void deal_dianxian_data();   /* the fwd (the definition + the 8gL stub @
                                the deleteObject area — make_dlk_apart's) */
 void fact_to_obj()
 {
-    /* @0x5C5DA4 (2260 B — DECODED 8gQ, COMMENT-ONLY: THE FACT→ANON
-     * CONVERTER + THE CITIE FORCE — the doing()-prelude's FIRST step +
-     * the move* family's. WHY COMMENT-ONLY: phase 3's sin() physics
-     * has the **lwc1 upper-bits ambiguity** (see below — the same
-     * question as NK2_HLS_fun's f18) — a full FP trace settles it.
+    /* @0x5C5DA4 (2260 B — DECODED 8gQ, decode-completed 8gX,
+     * COMMENT-ONLY: THE FACT→ANON CONVERTER + THE CITIE FORCE — the
+     * doing()-prelude's FIRST step + the move* family's. The 8gQ
+     * "lwc1 upper-bits ambiguity" is **RESOLVED (8gX)**: the toolchain's
+     * lwc1-pair + .d convention is gcc's standard double codegen (the
+     * empirical test: sin/sub/mul/div round-trip exactly; gcc compiles
+     * `sin(x − C)` to the vendor's exact pattern) — **plain C doubles
+     * reproduce the vendor; the REAL is a pure C transcription.** The
+     * 8gX decode-completion also CORRECTS the sin constant (π/2, not
+     * 0.00045...) + decodes the type dispatch (92/93/95/54/default).
      * THE STRUCTURE (checkpoint):
      *
      * 1. (0x5C5DDC): **anon40000 FULLY ZEROED** — all 500 × 80-B
@@ -712,20 +717,40 @@ void fact_to_obj()
      *    record — the anon index tracks the ddszkg index.)
      * 3. (0x5C5F70): **fact_two_obj → anon + THE CITIE FORCE** — the
      *    terminated scan (the [rec+8] count guard): per record the
-     *    anon entry (+0 = 1 activation); **THE sin() PHYSICS**: the
-     *    +264/+268/+272/+276/+280/+284 double group (the neg.d/mul.d
-     *    chain → the **+240/+244 store** — **THE dbl@240 FIELD procTiming
-     *    auto-clears** (|val| > 4.434e-05)!); then **sin([s0+256] −
-     *    0.00045083818272095844** (the de−11800/−11796 pair —
-     *    {0x4025A800, 0x3F3D8BCF}) — the 0x5C6094/0x5C60F8 calls)** ×
-     *    the +264/+268 multipliers → the +240/+244 (the TWO sin sites
-     *    = the two record shapes — the 0x5C6040/0x5C60D8 loops).
-     *    **THE lwc1 AMBIGUITY: `lwc1 $f0,256(s0)` loads the LOW word
-     *    only (the MIPS spec — the upper 32 bits UNCHANGED) — the sin
-     *    argument's upper word = the PREVIOUS f0 content — the vendor
-     *    behavior is reproducible ONLY by the exact instruction
-     *    sequence (a C union-load would differ) — THE REAL ROUND'S
-     *    trace settles the intent.**
+     *    anon entry (+0 = 1 activation) + **THE TYPE-DISPATCHED FORCE
+     *    (the 8gX decode-completion)**: s1 = [rec+4] = **the TYPE**;
+     *    the dispatch (the fall-through chain @0x5C6040/0x5F94/0x5F9C/
+     *    0x5FA8) computes the **+240/+244 force double** per type:
+     *    - **type 92** (0x5C6048): force = **−dbl@264 × dbl@272 ×
+     *      dbl@280** (the neg.d/mul.d/mul.d chain).
+     *    - **type 93** (0x5C6080): force = **sin(dbl@256 − π/2) ×
+     *      dbl@264 × dbl@272 ÷ 10.0** — **THE sin CONST IS π/2
+     *      (1.5707963267948966 — the de−11800/−11796 pair =
+     *      {0x54442D18, 0x3FF921FB}) — the 8gQ map's
+     *      "0.00045083818272095844" was WRONG (8gX correction — the
+     *      de−8760/−8756 divisor = 10.0)**. sin(x − π/2) = −cos(x).
+     *    - **type 95** (0x5C60E4): the abs.d/neg.d variant of 93
+     *      (force = −|sin(dbl@256 − π/2)| × dbl@264 × dbl@272 ÷ 10.0
+     *      — the 0x5C610C abs.d + 0x5C6114 neg.d).
+     *    - **type 54** (0x5C6150): **the multimeter** — (dbl@256 +
+     *      0.5) → cvt.w.d → int → sltiu <8 (the 0x5C619C test — the
+     *      de−11696/−11692 const = **0.5**); a different (integer-
+     *      range) shape.
+     *    - **default**: dbl@240/244 UNCHANGED (the existing values).
+     *    THE DEFAULT CONTINUATION (0x5FB4 — every type falls through):
+     *    anon+8 = dbl@232, anon+12 = dbl@236, **anon+16 = −dbl@240,
+     *    anon+20 = dbl@244** (the force!), anon+24 = [rec+28],
+     *    anon+28 = [rec+32], anon+32 = [rec+36]; anon+0 = 1;
+     *    **[rec+304] = 0; [rec+308] = 0** (the short-circuit clear).
+     *    **THE lwc1 CONVENTION — RESOLVED (8gX)**: the 8gQ "upper-bits
+     *    ambiguity" is NOT a problem — the toolchain's lwc1-pair + .d
+     *    convention is gcc's STANDARD double codegen (the 8gX
+     *    empirical test: sin/sub/mul/div round-trip EXACTLY — gcc
+     *    compiles `sin(x − C)` to the vendor's EXACT pattern: the
+     *    lwc1-pair loads + the sub.d in sin's delay slot). **Plain C
+     *    doubles reproduce the vendor** — the REAL is a pure C
+     *    transcription (the field layout: the doubles at +232/+240/
+     *    +256/+264/+272/+280 — rec_dbl[29/30/32/33/34/35]).
      * 4-7. (0x5C621C/0x5C6308/0x5C6440/0x5C64F8): **fact_dcjdq →
      *    anon; fact_hdbzq → anon; fact_3_15vbiao → anon; fact_06_3abiao
      *    → anon** — the SAME conversion shape as phase 2 (the
@@ -950,11 +975,14 @@ void NK2_HLS_fun()
      *    0, 2004); **hls_I <= 0 → RETURN** (the gate).
      * 1. THE CONSTANTS: f18 = lwc1 de−11344, f19 = lwc1 de−11340 —
      *    **the 0.1585732123388423 double-word pair** (write_hls's
-     *    constant!); **f19 = THE DEAD LOAD** (the upper word — never
-     *    consumed); f18 → f10/f20/f4 (mov.d). **THE OPEN QUESTION:
-     *    the lwc1 32-bit load's upper-32-bits semantics — the
-     *    zero-extended denormal (≈4.24e-318) vs the pair reading —
-     *    the REAL round's full trace settles it.**
+     *    constant!); f18 → f10/f20/f4 (mov.d). **THE 8gX RESOLUTION:
+     *    the "f19 dead load" + the "upper-bits question" are NOT a
+     *    problem — the lwc1-pair + .d convention is gcc's STANDARD
+     *    double codegen (the 8gX empirical test: sin/sub/mul/div
+     *    round-trip exactly; gcc compiles the C double ops to the
+     *    vendor's exact lwc1-pair pattern). f19 = the pair's high word
+     *    (consumed implicitly by the .d ops). **Plain C doubles
+     *    reproduce the vendor** — the REAL is a pure C transcription.**
      * 2. THE over SEARCH (0x5C11C-0x5C16C): a2 = over[1]; the k =
      *    1..hls_I loop: over[k] == 0 → 0x5C248; over[k] == 1 → k++;
      *    else the over[2..] scan for the free value; **over[k] = s3**
