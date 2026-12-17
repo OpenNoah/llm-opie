@@ -49,6 +49,25 @@ public:
     int  buttonChildNum();
     void setCanAddCustom(int);
     void setChildNo(QObject *child, int no);
+
+signals:
+    /* round 8dZ — **THE FOUR SIGNALS** (the vendor's moc-generated
+     * bodies: widgetChildRemoved @0x5b3530 / widgetChildInserted
+     * @0x5b3724 / widgetChildHide @0x5b3918 / widgetChildShow
+     * @0x5b3b0c — 500 B each (0x1f4 — IDENTICAL sizes = the moc
+     * signal-emission pattern: QObject::receivers("widgetChildX
+     * (QWidget*)") + the connection walk + the slot calls — the
+     * mtwcr.txt dump: receivers(str@5d35fc) + the [this+4]&0x10
+     * guard + the 5b3590 exit). The declaration order here (Hide/
+     * Show/Inserted/Removed) — the machine's address order
+     * (Removed/Inserted/Hide/Show) — the meta-object signal-table
+     * order UNVERIFIED (the connect is string-based — the behavior
+     * identical either way — documented). The signals are NON-
+     * virtual (moc-generated T functions — no vtable impact). */
+    void widgetChildHide(QWidget*);
+    void widgetChildShow(QWidget*);
+    void widgetChildInserted(QWidget*);
+    void widgetChildRemoved(QWidget*);
 };
 
 #endif /* MYTOOLBAR_H */
