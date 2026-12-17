@@ -370,6 +370,11 @@ protected:
          * viewportSize(cH,cH).h + 1 double pass, the flow->
          * initialize + resizeContents(QMAX) + the timer60 re-arm +
          * the flag120 &= ~2 tail). */
+    void copy();
+        /* vendor @0x4ebb98 (820 B, _ZN9CTextEdit4copyEv) — STUB
+         * (round 8dQ — declared for the keyPressEvent call (Ctrl+C
+         * + Key_F16); the 820 B decode = a future round — the
+         * clipboard machinery). */
     void clearSelection();
         /* vendor @0x4ea030 (852 B, _ZN9CTextEdit14clearSelectionEv) —
          * round 8dO, IMPLEMENTED (the full decode in the cpp: the
@@ -397,6 +402,18 @@ protected:
     void viewportMouseMoveEvent(QMouseEvent*) {}
     void viewportResizeEvent(QResizeEvent*) {}
 
+    void keyPressEvent(QKeyEvent*);
+        /* vendor @0x4ebecc (564 B, _ZN9CTextEdit13keyPressEvent
+         * EP9QKeyEvent) — round 8dQ, IMPLEMENTED (the full decode in
+         * the cpp: the key dispatch — Home/End → setContentsPos
+         * (vtable slot 117 = QScrollView::setContentsPos — the
+         * 0x643b54 reloc; End's dead subtraction ≡ (0,0) — the vendor
+         * bug), Left/Up/Right/Down → scrollBy(±10), Prior →
+         * scrollBy(0, -visibleHeight()), 'C'+Ctrl → copy(), Key_F16
+         * (0x103F) → copy(); **PageDown (0x1017) NOT handled** — the
+         * quirk; the fallthrough = the raw [ev+20] &= ~0x100 write
+         * (the QKeyEvent state region — accpt/ignore intent vs
+         * padding no-op — layout-dependent)). */
     void viewportMousePressEvent(QMouseEvent*);
         /* vendor @0x4ec100 (808 B, _ZN9CTextEdit23viewportMouse
          * PressEventEP11QMouseEvent) — round 8dP, IMPLEMENTED (the

@@ -792,6 +792,116 @@ void CTextEdit::viewportMousePressEvent(QMouseEvent* ev)
     m_engine->m_flag120 |= 4;      /* the 8dO suppressor SETTER */
 }
 
+/* ---- round 8dQ: CTextEdit::keyPressEvent — IMPLEMENTED (**the full
+ * decode**) + copy() — the STUB (the 820 B decode pending).
+ * Vendor keyPressEvent @0x4ebecc (564 B / 141 inst): key = [ev+16]
+ * (the QKeyEvent **k@16 ushort** — the 8dQ layout: QEvent {vptr@0,
+ * t@4, posted@8} + **txt@12 (QString), k@16, s@18, a@20**, the
+ * bitfields/c — qevent.h QKeyEvent + the machine's lhu [ev+16] +
+ * the lhu [ev+18] & 0x10 = **s & ControlButton** legs). THE DISPATCH
+ * (the machine's branch order — behaviorally a switch, no overlaps):
+ *   Key_Up (0x1013)      → scrollBy(0, -10)      (@0x4ebf98)
+ *   key < 0x1014:
+ *     Key_Home (0x1010)  → **setContentsPos(0, 0)** (@0x4ec04c —
+ *                          **vtable slot 117 = QScrollView::
+ *                          setContentsPos(int,int)** — the 0x643b54
+ *                          reloc verified; the a2 = 0 via the 4ebf64
+ *                          delay `move a2,zero`)
+ *     key < 0x1011:
+ *       'C' (67) + (s & ControlButton) → **copy()** (@0x4ebff4 — the
+ *                          TAIL jr t9); 'C' WITHOUT Ctrl → the BARE
+ *                          return (@0x4ebf48 — **no state clear**);
+ *       other → the fallthrough
+ *     Key_End (0x1011)   → **contentsHeight() DISCARDED** +
+ *                          **setContentsPos(0, visibleHeight() -
+ *                          visibleHeight()) ≡ (0,0)** (@0x4ec098-
+ *                          4ec0dc — **THE DEAD SUBTRACTION — the
+ *                          machine's s0 = v0 = visibleHeight then
+ *                          subu a2,s0,v0 = 0 — the vendor bug** —
+ *                          the contentsHeight result is lost @0x4ec0a8)
+ *     Key_Left (0x1012)  → scrollBy(-10, 0)      (@0x4ebf8c — the
+ *                          a1 = -10 via the 4ebf94 delay, a2 = 0 via
+ *                          the 4ebf64 delay)
+ *     other → the fallthrough
+ *   Key_Prior (0x1016)   → scrollBy(0, -visibleHeight()) (@0x4ec010
+ *                          — the negu a2,v0 @0x4ec03c — Page Up)
+ *   key >= 0x1017:
+ *     (the dead beq key,0 @0x4ebfbc — never taken)
+ *     **Key_F16 (0x103F)** → **copy()** (@0x4ebfc4-4ebfd0 → 4ebff4 —
+ *                          qnamespace.h:283 Key_F16 = 0x103f)
+ *     other → the fallthrough
+ *   Key_Right (0x1014)   → scrollBy(10, 0)       (@0x4ec0e0 — the
+ *                          a1 = 10 li + the a2 = 0 delay)
+ *   Key_Down (0x1015)    → scrollBy(0, 10)       (@0x4ec0f0)
+ *   **Key_Next/PageDown (0x1017) — NOT HANDLED** (falls to the
+ *   fallthrough — **the quirk**: the >= 0x1017 branch only checks
+ *   0x103F)
+ *   THE FALLTHROUGH (@0x4ebf38): **the raw [ev+20] &= ~0x100 write**
+ *   (the lw/li -257/and/sw — the QKeyEvent state region — the
+ *   accpt/ignore() intent vs the padding no-op — **layout-dependent**
+ *   (gcc 4.1.2 may place the bitfields at @24) — the raw write is
+ *   machine-byte-faithful; documented) + return. ---- */
+
+void CTextEdit::keyPressEvent(QKeyEvent* ev)
+{
+    int key = ev->key();
+    if (key == Qt::Key_Up) {
+        scrollBy(0, -10);
+        return;
+    }
+    if (key < 0x1014) {
+        if (key == Qt::Key_Home) {
+            setContentsPos(0, 0);
+            return;
+        }
+        if (key < 0x1011) {
+            if (key == 'C') {
+                if (ev->state() & Qt::ControlButton)
+                    copy();
+                return;             /* the bare return — no state clear */
+            }
+        } else if (key == Qt::Key_End) {
+            contentsHeight();       /* DISCARDED — literal (the vendor bug) */
+            int vh = visibleHeight();
+            setContentsPos(0, vh - vh);   /* ≡ (0,0) — the dead subtraction */
+            return;
+        } else if (key == Qt::Key_Left) {
+            scrollBy(-10, 0);
+            return;
+        }
+        /* key < 0x1010 (other than 'C') → the fallthrough */
+    } else if (key == Qt::Key_Prior) {
+        scrollBy(0, -visibleHeight());
+        return;
+    } else if (key >= 0x1017) {
+        if (key == 0x103F) {        /* Key_F16 — qnamespace.h:283 */
+            copy();
+            return;
+        }
+        /* else → the fallthrough — **PageDown (0x1017) NOT handled** */
+    } else if (key == Qt::Key_Right) {
+        scrollBy(10, 0);
+        return;
+    } else if (key == Qt::Key_Down) {
+        scrollBy(0, 10);
+        return;
+    } else {
+        return;                     /* the unreachable middle keys */
+    }
+    /* THE FALLTHROUGH — the raw [ev+20] &= ~0x100 (machine-byte-
+     * faithful — the accpt/ignore intent vs padding — documented) */
+    *(int*)((char*)ev + 20) &= ~0x100;
+}
+
+/* ---- round 8dQ: CTextEdit::copy — the STUB (the 820 B decode
+ * pending — declared for the keyPressEvent call; the clipboard
+ * machinery = a future round). Vendor @0x4ebb98
+ * (_ZN9CTextEdit4copyEv). ---- */
+
+void CTextEdit::copy()
+{
+}
+
 void CTextEdit::clearSelection()
 {
     if (!(m_engine->m_flag120 & 1))
