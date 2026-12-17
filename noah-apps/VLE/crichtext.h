@@ -68,11 +68,23 @@
                             * PUBLIC ctor/dtor/clear re-exposing the
                             * protected QGList ones) */
 #include <string.h>      /* memset — the skeleton zero-init */
+#include <qshared.h>     /* QShared — the QStringData base (qshared.h:46:
+                          * `uint count@+0`, ref()/deref()) */
 
 class QMimeSourceFactory;
 class QStyleSheet;
 class QPainter;
 class CRichText;
+
+/* QString::shared_null — a PRIVATE static member (qstring.h:553), but
+ * libqte EXPORTS it (dynsym _ZN7QString11shared_nullE @0x5432d0 OBJECT;
+ * the VLE GOT slot 0x6467D4 holds &it — runtime-verified, notes §36).
+ * The vendor's inlined ~QString (qstring.h:651-658: `if (d->deref())
+ * { if (d == shared_null) shared_null = 0; d->deleteSelf(); }`)
+ * invalidates the cache on release — the skeleton reaches the same
+ * storage via the mangled name (the same trick as the nk2_qdVtable
+ * externs). */
+extern QStringData* nk2_qte_shared_null __asm__("_ZN7QString11shared_nullE");
 
 /* The char format — skeleton (full class = cluster round: the
  * (QFont,QColor) ctor 732 B, the copy ctor 520 B, the dtor 712 B,
@@ -135,6 +147,11 @@ class CTextFormatCollection
 {
 public:
     CTextFormatCollection() {}   /* vendor @0x4f196c (96 B) — stub */
+    void unregisterFormat(const CTextCharFormat& format);
+        /* vendor @0x4f182c (320 B) — DECLARED (round 8cc; CTextRichString::
+         * clear @0x4f7bb0 calls it per active element — the vendor passes
+         * [elem+8] verbatim, no null check). The BODY stays pending (the
+         * QDict removal — the mirror of registerFormat, 8bz). */
     char m_opaque[32];           /* the vendor's 32-B span */
 };
 
@@ -159,6 +176,26 @@ class CTextCustomItem
  * clear() @72). sizeof(QList<CTextCustomItem>) = sizeof(QGList) =
  * 32 (verified). sizeof(CTextFlow) = 80 — the vendor's new(80)
  * @0x514e18. */
+/* One CTextRichString array element — 16 B (decoded round 8by from
+ * insert @0x4fa928; the array = m_array0 + i*16 with the 4-B capacity
+ * header at m_array0-4 — 8bx/8cc). The vendor treats these as raw
+ * 16-B blocks; the struct only NAMES the layout. */
+struct CTextRichStringElement
+{
+    int m_x0;                     /* +0 — PENDING (copied verbatim by
+                                   * insert's shift; never read decoded) */
+    int m_ref4;                   /* +4 — the REFCOUNT/flags (insert:
+                                   * `|= 0x3fffffff` @0x4fa9dc — a
+                                   * shared/detached refcount; clear/
+                                   * setLength-shrink do NOT touch it) */
+    CTextCharFormat* m_format8;   /* +8 — the format handle = the
+                                   * registerFormat result (8bz) */
+    QStringData* m_text12;        /* +12 — the text (a QStringData*;
+                                   * released with the inlined-~QString
+                                   * pattern — clear/insert-replace/
+                                   * setLength-shrink) */
+};
+
 /* The rich string — skeleton (full class = cluster round: ctor
  * (CTextFormatCollection*) @0x4efc64 (20 B — TRIVIAL: stores the
  * collection), dtor @0x4f7fc0 (28 B), operator= @0x4f7cd8 (744 B),
@@ -179,8 +216,27 @@ public:
          * WRONG); `sw zero,4/0/8(a0)` @0x4efc68-74 zeroes +0/+4/+8. The
          * caller (the CTextParagraph 4-arg ctor @0x50a978) passes
          * a1 = [this+4] = the m_dict4 collection. */
-    ~CTextRichString() {}
-        /* vendor @0x4f7fc0 (28 B) — SKELETON stub. */
+    ~CTextRichString() { clear(); }
+        /* vendor @0x4f7fc0 (28 B) — FULLY DECODED (round 8cc): a TAIL
+         * CALL to clear() (@0x4f7fcc `lw t9,-22136(gp)` — the slot
+         * annotated _ZN15CTextRichString5clearEv; `jr t9`). The
+         * skeleton dtor = {clear();} — equivalent. */
+    void clear();
+        /* vendor @0x4f7bb0 (296 B) — IMPLEMENTED (round 8cc; the decode
+         * in crichtext.cpp). Two release phases + the free:
+         *  1. for i in [0, m_len8): m_coll->unregisterFormat(
+         *     *element[i].m_format8) — NO null check (the vendor
+         *     @0x4f7bf0 passes [elem+8] verbatim);
+         *  2. for the WHOLE CAPACITY (backwards, elem = m_array0 +
+         *     i*16, i from cap-1 down to 0): the inlined ~QString
+         *     release of element[i].m_text12 (deref; if the data ==
+         *     QString::shared_null → shared_null = 0; deleteSelf);
+         *  3. operator delete[](m_array0 - 4) (the alloc with the 4-B
+         *     capacity header @m_array0-4 — the grow's `v1 = alloc+4`,
+         *     `sw s3,-4(v1)` @0x4f7734); then m_cap4 = 0, m_array0 = 0,
+         *     m_len8 = 0 (+12 m_coll KEPT — not owned).
+         * The same release idiom repeats in setLength's SHRINK path
+         * @0x4f78ac-0x4f7930 (the truncated elements' texts). */
     int m_array0;                   /* +0 — the ELEMENT-ARRAY allocation
                                      * pointer (zeroed by the ctor
                                      * @0x4efc6c; setLength's GROW stores

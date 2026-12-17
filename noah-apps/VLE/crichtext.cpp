@@ -810,3 +810,72 @@ void CTextFlow::initialize(int width)
     m_items16.clear();
     m_items48.clear();
 }
+
+/* ---- round 8cc: CTextFormatCollection::unregisterFormat (declared) +
+ * CTextRichString::clear IMPLEMENTED. The shared_null alias is declared
+ * in crichtext.h (extern + __asm__ label — libqte exports the storage;
+ * no definition needed here — a redefinition would shadow it). ---- */
+
+void CTextFormatCollection::unregisterFormat(const CTextCharFormat&)
+{
+    /* vendor @0x4f182c (320 B) — STUB (the QDict removal — pending;
+     * the mirror of registerFormat 8bz). clear() calls it per active
+     * element. */
+}
+
+void CTextRichString::clear()
+{
+    /* vendor @0x4f7bb0 (296 B) — round 8cc, IMPLEMENTED. Two release
+     * phases + the free; the ~CTextRichString @0x4f7fc0 tail-calls it.
+     *
+     * Phase 1 (@0x4f7bd0-4f7c10): for i in [0, m_len8): m_coll->
+     * unregisterFormat(*element[i].m_format8) — the vendor passes
+     * [elem+8] VERBATIM (no null check) and reloads m_len8 each
+     * iteration (@0x4f7c04). Skipped entirely when m_len8 <= 0
+     * (`blez` @0x4f7bd8).
+     *
+     * Phase 2 (@0x4f7c18-4f7c94): ONLY if m_array0 != 0 (`beqz`
+     * @0x4f7c20) — the WHOLE CAPACITY (cap = the 4-B header
+     * [m_array0-4], `lw v0,-4(a1)` @0x4f7c28), BACKWARDS: the inlined
+     * ~QString release (qstring.h:651-658) of each element's text —
+     * deref; if the data == QString::shared_null → shared_null = 0
+     * (@0x4f7c68-70/0x4f7cd0-7cd4); QStringData::deleteSelf. The
+     * vendor steps s0 down 16 B at a time and re-checks `s0 == m_array0`
+     * (@0x4f7c40/0x4f7c90 — the delay-slot +-16 pair balances the
+     * loop). NOTE: elements [m_len8, cap) get their texts released
+     * too — their FORMATS are NOT unregistered (the invariant: the
+     * truncated slots keep no registered format).
+     *
+     * Phase 3 (@0x4f7c9c-4f7cb8): operator delete[](m_array0 - 4) —
+     * the alloc WITH the capacity header (the grow stores v1 = alloc+4
+     * — `addiu v1,v0,4` @0x4f7724 + `sw s3,-4(v1)` @0x4f7734 + the
+     * `sw v0,0(...)` @0x4f7928 storing alloc+4); then m_cap4 = 0,
+     * m_array0 = 0, m_len8 = 0 — m_coll (+12) KEPT (not owned).
+     *
+     * The same release idiom repeats in setLength's SHRINK path
+     * @0x4f78ac-0x4f7930 (the truncated elements' texts). */
+    for (int i = 0; i < m_len8; i++) {
+        CTextRichStringElement* e =
+            (CTextRichStringElement*)((char*)m_array0 + i*16);
+        m_coll->unregisterFormat(*e->m_format8);
+    }
+    if (m_array0 != 0) {
+        char* end = (char*)m_array0 + ((unsigned*)m_array0)[-1]*16;
+        char* p = end;
+        for (;;) {
+            if (p == (char*)m_array0)
+                break;
+            p -= 16;
+            QStringData* d = ((CTextRichStringElement*)p)->m_text12;
+            if (d->deref()) {
+                if (d == nk2_qte_shared_null)
+                    nk2_qte_shared_null = 0;
+                d->deleteSelf();
+            }
+        }
+        operator delete[](p - 4);   /* p == m_array0 here — the alloc base */
+    }
+    m_cap4 = 0;
+    m_array0 = 0;
+    m_len8 = 0;
+}
