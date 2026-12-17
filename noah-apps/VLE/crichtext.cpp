@@ -1080,11 +1080,61 @@ void CTextFlow::initialize(int width)
  * in crichtext.h (extern + __asm__ label — libqte exports the storage;
  * no definition needed here — a redefinition would shadow it). ---- */
 
-void CTextFormatCollection::unregisterFormat(const CTextCharFormat&)
+void CTextFormatCollection::unregisterFormat(const CTextCharFormat& format)
 {
-    /* vendor @0x4f182c (320 B) — STUB (the QDict removal — pending;
-     * the mirror of registerFormat 8bz). clear() calls it per active
-     * element. */
+    /* vendor @0x4f182c (320 B) — round 8cw, IMPLEMENTED (the 8cf/
+     * 38bt decode). The mirror of registerFormat — the [[format+32]
+     * +12] gate (= m_str32.length(), qstring.h:671 — the SAME gate
+     * as registerFormat's path 3, @0x4fa75c) selects the path:
+     *
+     *  PATH A (+32 NON-EMPTY — NOT dict-managed, @0x4f1864):
+     *    f = const_cast(&format) (the vendor decrements + deletes
+     *    THROUGH the const&); if (--f->m_ref4 != 0) return (the vendor
+     *    stores ref-1 in the delay slot @0x4f1878, then branches
+     *    @0x4f1874); if (m_current28 == f) m_current28 = 0 (@0x4f195c
+     *    -60); delete f (the TAIL vtable[1] = D0 @0x4f188c-ac — the
+     *    deleting dtor: ~CTextCharFormat + operator delete).
+     *
+     *  PATH B (+32 EMPTY — dict-managed, @0x4f18b0):
+     *    entry = (format.m_backptr40 == this) ? const_cast(&format)
+     *    (@0x4f1954-58) : find(format.m_key20) (look_string mode 0
+     *    @0x4f18bc-cc);
+     *    if (entry == 0) return (@0x4f18d4);
+     *    if (--entry->m_ref4 != 0) return (@0x4f18dc-ec);
+     *    if (m_current28 == entry) m_current28 = 0 (@0x4f1964-68);
+     *    remove(format.m_key20) (QGDict::remove_string @0x4f1900-10);
+     *    delete entry (the TAIL vtable[1] = D0 @0x4f1914-38).
+     *
+     * The [format+32] MEANING (what makes +32 non-empty — makeText
+     * Format for style-derived formats?) is still pending, but the gate
+     * CHECK (m_str32.length() != 0) is all the impl needs. The path
+     * selection is CONSISTENT with registerFormat: path 3 (+32 non-
+     * empty) returns a heap copy (backptr 0) → unregister path A
+     * deletes it; path 5 (+32 empty) inserts a heap copy (backptr this)
+     * → unregister path B finds+removes+deletes it. clear() calls
+     * this per active element. */
+    if (format.m_str32.length() != 0) {                /* PATH A */
+        CTextCharFormat* f = const_cast<CTextCharFormat*>(&format);
+        if (--f->m_ref4 != 0)
+            return;
+        if (m_current28 == f)
+            m_current28 = 0;
+        delete f;                                      /* D0 */
+    } else {                                           /* PATH B */
+        CTextCharFormat* entry;
+        if (format.m_backptr40 == this)
+            entry = const_cast<CTextCharFormat*>(&format);
+        else
+            entry = find(format.m_key20);
+        if (entry == 0)
+            return;
+        if (--entry->m_ref4 != 0)
+            return;
+        if (m_current28 == entry)
+            m_current28 = 0;
+        remove(format.m_key20);                        /* remove_string */
+        delete entry;                                  /* D0 */
+    }
 }
 
 void CTextRichString::clear()

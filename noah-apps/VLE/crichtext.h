@@ -312,10 +312,12 @@ public:
          * the QDict vtable). The CRichText ctor's `new CTextFormatCollection`
          * now runs the real QGDict init. */
     void unregisterFormat(const CTextCharFormat& format);
-        /* vendor @0x4f182c (320 B) — DECLARED (round 8cc; CTextRichString::
+        /* vendor @0x4f182c (320 B) — IMPLEMENTED (round 8cw; CTextRichString::
          * clear @0x4f7bb0 calls it per active element — the vendor passes
-         * [elem+8] verbatim, no null check). The BODY stays pending —
-         * the control flow DECODED (round 8cf):
+         * [elem+8] verbatim, no null check). The BODY is the mirror of
+         * registerFormat (the 8cf decode in crichtext.cpp): the
+         * [[format+32]+12] gate (= m_str32.length(), the SAME as
+         * registerFormat's path 3) selects:
          *   - the GATE (@0x4f1850-60): v1 = [format+32] (the SECOND
          *     QString member); v0 = [[format+32]+12] (the QStringData
          *     field @+12 — len per qstring.h:337-353); if (v0 != 0) →
@@ -340,10 +342,12 @@ public:
          *   - **[this+28]** = the collection's "current format" cache
          *     (zeroed before the D0 in both paths) — the same +28 the
          *     registerFormat key-compare reads ([collection+28]+20,
-         *     8bz) — the QDict/QGDict layout at +28 pending.
-         *   - IMPLEMENTATION BLOCKED on: the [format+32] gate meaning,
-         *     the QDict +28 layout, and the skeleton's opaque
-         *     CTextFormatCollection (no QDict internals yet). */
+         *     8bz) — the +28 member = m_current28 (8cu).
+         *   - IMPLEMENTED (round 8cw) — the gate CHECK (m_str32.length
+         *     () != 0) is all the impl needs; the +28 member is m_current28
+         *     (8cu). The [format+32] MEANING (what makes +32 non-empty —
+         *     makeTextFormat for style-derived formats?) is the only
+         *     pending piece. */
     CTextCharFormat* registerFormat(const CTextCharFormat& format);
         /* vendor @0x4fa6f8 (560 B) — IMPLEMENTED (round 8cv; the 8cu/
          * 38bt decode; the body in crichtext.cpp). The format INTERN —
