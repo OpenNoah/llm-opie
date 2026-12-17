@@ -94,7 +94,7 @@ CTextCharFormat::CTextCharFormat(const QFont& font, const QColor& color)
       m_pointSize28(font.pointSize()), /* QFont::pointSize() @0x4f9fe8-ff4 →
                                         * `sw v0,28(s1)` @0x4fa008 */
       m_backptr40(0),                  /* `sw zero,40(s1)` @0x4fa03c — UNREGISTERED */
-      m_field44(0),                    /* `sw zero,44(s1)` @0x4fa048 */
+      m_item44(0),                     /* `sw zero,44(s1)` @0x4fa048 — 8dg: the item ptr */
       m_flags48(1)                     /* the vendor `lw v1,48(s1); ori v1,v1,0x1;
                                         * sw v1,48(s1)` @0x4fa038-044 reads +48
                                         * (uninitialized on a fresh object — a
@@ -128,7 +128,7 @@ CTextCharFormat::CTextCharFormat(const CTextCharFormat& other)
       m_str36(other.m_str36),
       m_backptr40(0),                  /* `sw zero,40(s0)` @0x4fa5c4 — the copy
                                         * is UNREGISTERED (8cb/8cf) */
-      m_field44(other.m_field44),      /* `sw a2,44(s0)` @0x4fa5c8 */
+      m_item44(other.m_item44),        /* `sw a2,44(s0)` @0x4fa5c8 */
       m_flags48(other.m_flags48)       /* `sw v1,48(s0)` @0x4fa5e8 */
 {
 }
@@ -640,7 +640,8 @@ CRichTextFormatter::CRichTextFormatter(CRichText& rt)
     m_x12 = -1;
     m_x16 = 0;                           /* +16 zeroed (@0x4efd7c) */
     m_x20 = 0;                         /* +20 zeroed (@0x4efd78) */
-    memset(m_op24, 0, sizeof(m_op24)); /* +24/+28 zeroes */
+    m_ascent24 = 0;                    /* +24 zeroed (8dg: the ascent) */
+    m_descent28 = 0;                   /* +28 zeroed (8dg: the descent) */
     m_x32 = 0;                         /* +32 zeroed (@0x4efd68... the
                                         * 8de split) */
     m_x36 = 0;                         /* +36 zeroed */
@@ -658,8 +659,9 @@ CRichTextFormatter::CRichTextFormatter(CRichText& rt)
                                           * (the vendor leaves +76
                                           * UNINITIALIZED) */
     m_yQuery84 = 0;                      /* +84 zeroed (@0x4efd68) */
-    memset(m_pad88, 0, sizeof(m_pad88)); /* +88 zeroed (@0x4efd98) + the
-                                          * +92 gap (defensive) */
+    m_format88 = 0;                    /* +88 zeroed (@0x4efd98) (8dg:
+                                          * the current format) */
+    memset(m_pad92, 0, sizeof(m_pad92)); /* +92 gap (defensive) */
     m_scale96 = 1.0;                     /* the DOUBLE 1.0 — the 8db
                                           * correction: the vendor's four
                                           * FLOAT stores (0.0f/1.875f pairs
@@ -781,9 +783,35 @@ bool CRichTextFormatter::pastEnd() const
     return m_rt0->m_rich60.m_len8 - 1 < m_x16;
 }
 
-void CRichTextFormatter::initParagraph(QPainter*, CTextParagraph*)
+void CRichTextFormatter::initParagraph(QPainter* p, CTextParagraph* par)
 {
-    /* vendor @0x4fb218 (76 B) — SKELETON stub. */
+    /* vendor @0x4fb218 (76 B) — round 8bv DECODED, round 8dg
+     * IMPLEMENTED (the gotoParagraph tail exists as a stub now). The
+     * sequence:
+     *   par→>m_origin96 = m_yQuery84;   (@0x4fb224-0x4f002c: v0 =
+     *     [f+84]; [a2+96] = v0)
+     *   if (par→>m_firstChild84 != 0):  (@0x4fb230 beqz → tail)
+     *     par→>m_height100 = 0;         (@0x4fb234)
+     *     the FIRST-CHILD-chain propagation (@0x4fb238-0x4f024c):
+     *       v0 = [prev+96]; a2 = child; [child+96] = v0;
+     *       v1 = [child+84]; loop while v1
+     *     (each chain node's origin = the previous node's — all
+     *     equal par→>m_origin96; the chain = the firstChild links
+     *     ONLY, not the full tree)
+     *   TAIL gotoParagraph(p, par)        (@0x4fb254 — the
+     *     -19728(gp) slot; a0 = this, a1 = p, a2 = par as-is). */
+    par->m_origin96 = m_yQuery84;
+    if (par->m_firstChild84 != 0) {
+        par->m_height100 = 0;
+        CTextParagraph* prev = par;
+        CTextParagraph* child = par->m_firstChild84;
+        while (child != 0) {
+            child->m_origin96 = prev->m_origin96;
+            prev = child;
+            child = child->m_firstChild84;
+        }
+    }
+    gotoParagraph(p, par);
 }
 
 void CRichText::doLayout(QPainter* p, int width)
@@ -2556,14 +2584,90 @@ int CRichTextFormatter::gotoNextLine(QPainter* painter)
     return 1;
 }
 
-void CRichTextFormatter::updateCharFormat(QPainter*)
+void CRichTextFormatter::updateCharFormat(QPainter* p)
 {
-    /* vendor @0x4f1f80 (828 B) — STUB (round 8dc; the char-format
-     * update — gotoNextLine's plain-advance path calls it @0x4f2790
-     * after the [f+20]/[f+16]/[f+48] stores; the full decode is the
-     * formatter round's next (it walks the rich string at m_x12/m_x16
-     * applying the per-char formats — the makeTextFormat/updateCharFormat
-     * family)). */
+    /* vendor @0x4f1f80 (828 B) — round 8dc DECLARED, round 8dg
+     * IMPLEMENTED (the full decode). The sequence:
+     *   if (pastEnd()) return;               (@0x4f1fb4-0x4f00c8)
+     *   format = elem[m_x16].m_format8;      (@0x4f1ff8-0x4f000c: the
+     *     rich array + x16*16, s4 = [elem+8]; the SAME element access
+     *     as atEndOfLine/8de)
+     *   QFont font(format→>m_font8);      (the local copy @0x4f2010-
+     *     20: the QFont ctor @+8 = the format's font member)
+     *   QFontMetrics metrics(font);          (@0x4f202c-38: the local
+     *     metrics ctor from the copy)
+     *   ~QFont(font);                        (@0x4f2044-50)
+     *   if (p != 0):                         (@0x4f2058 beqz)
+     *     QFont font2(format→>m_font8);   (@0x4f2060-70)
+     *     p→>setFont(font2);              (@0x4f207c)
+     *     ~QFont(font2);                     (@0x4f2094-0x4f20a0)
+     *     metrics = p→>fontMetrics();     (@0x4f20ac-0x4f00d0: the
+     *       painter's metrics OVERWRITE the local (the sret sp+36 →
+     *       the operator= → the ~QFontMetrics sp+36 @0x4f20dc))
+     *   m_ascent24 = metrics.ascent();       (@0x4f20f4-0x4f0108:
+     *     [f+24] = the ascent)
+     *   m_descent28 = metrics.descent();     (@0x4f210c-0x4f0128:
+     *     [f+28] = the descent)
+     *   item = format→>m_item44;          (@0x4f211c: [s4+44] —
+     *     the 8dg field44 CORRECTION)
+     *   if (item != 0):                      (@0x4f2124 beqz)
+     *     if (item→>m_w16 < 0):           (@0x4f212c-0x4f0134: the
+     *       bltz → 0x4f2210)
+     *       item→>realize(p);             (the vtable +12 slot —
+     *         the unrealized (w = −1 "auto") → realize; the
+     *         `b 0x4f213c` @0x4f2228 rejoins the [f+40] check)
+     *     if (m_leftResult40 >= 0 &&         (@0x4f213c-0x4f0168: the
+     *          item→>expandsHorizontally())   bltz skip + the vtable
+     *                                          +32 slot + the bnez):
+     *       item→>resize(p, (m_leftResult40 − m_leftMargin60
+     *                − m_rightMargin64) − metrics.width(' '));
+     *                                         (@0x4f21bc-0x4f0204: the
+     *       v0 = [f+60], v1 = [f+40]−[f+60], s1 = v1−[f+64],
+     *       a2 = s1−width(' ') — the space-width subtraction; the
+     *       vtable +40 resize slot via [vptr+40] @0x4f21d4; the
+     *       `b 0x4f2170` rejoin)
+     *     if (item→>placement() == 0)     (@0x4f2170-0x4f018c: the
+     *                                          vtable +16 slot; the
+     *       m_ascent24 = item→>m_h20;       bnez → skip)
+     *                                         (@0x4f2194-0x4f019c:
+     *       the ascent = the item's HEIGHT)
+     *   m_format88 = format;                 (@0x4f21a4: [f+88] = the
+     *                                          current format —
+     *     stored BETWEEN the ~QFontMetrics calls @0x4f21a0-0x4f01a8)
+     *   return.
+     * The EH cleanup region @0x4f2230-0x4f22b8 (the QFont/QFontMetrics
+     * destructor legs + the operator delete) — unreachable in the
+     * normal flow, NOT reproduced. The QChar ' ' local (the bytes
+     * {0,32} @0x4f21d0-0x4f21dc → the width(' ') arg @0x4f21f0):
+     * the skeleton uses the C++ char→QChar conversion (equivalent).
+     * The callers: gotoLineStart's tail @0x4f22e8 / gotoNextLine's
+     * plain path @0x4f2790. */
+    if (pastEnd())
+        return;
+    const CTextRichStringElement* e =
+        (const CTextRichStringElement*)((char*)m_rt0->m_rich60.m_array0 +
+                                        m_x16 * 16);
+    CTextCharFormat* format = e->m_format8;
+    QFont font(format->m_font8);
+    QFontMetrics metrics(font);
+    if (p != 0) {
+        QFont font2(format->m_font8);
+        p->setFont(font2);
+        metrics = p->fontMetrics();
+    }
+    m_ascent24 = metrics.ascent();
+    m_descent28 = metrics.descent();
+    CTextCustomItem* item = format->m_item44;
+    if (item != 0) {
+        if (item->m_w16 < 0)
+            item->realize(p);
+        if (m_leftResult40 >= 0 && item->expandsHorizontally())
+            item->resize(p, (m_leftResult40 - m_leftMargin60
+                             - m_rightMargin64) - metrics.width(' '));
+        if (item->placement() == 0)
+            m_ascent24 = item->m_h20;
+    }
+    m_format88 = format;
 }
 
 /* ---- round 8de: the formatter's small trio — gotoLineStart /

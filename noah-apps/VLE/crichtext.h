@@ -87,12 +87,19 @@
                           * COMPILE-VERIFIED (the negative-array probe)
                           * — it fills +28..+43, leaving NO gap before
                           * the +44 placement) */
+#include <qpainter.h>      /* round 8dg — QPainter (updateCharFormat—s
+                          * p→setFont/p→fontMetrics calls @0x4f207c/0x4f20ac
+                          * need the COMPLETE type) */
 
 class QMimeSourceFactory;
 class QStyleSheet;
 class QPainter;
 class CRichText;
 class CTextFormatCollection;   /* fwd — the CTextCharFormat back-ptr field (8cs) */
+class CTextCustomItem;          /* fwd — the CTextCharFormat +44
+                                * field (8dg: the field44 "int" reading
+                                * CORRECTED — updateCharFormat—s virtual
+                                * calls prove it—s the item ptr) */
 class QRegion;                 /* fwd — CTextCustomItem::draw's QRegion& param (8cx) */
 class QColorGroup;             /* fwd — draw's QColorGroup const& (qpalette.h:50) */
 class CTextOptions;            /* fwd — draw's CTextOptions const& (the vendor's
@@ -260,7 +267,22 @@ public:
     QString m_str32;                     /* +32 (init shared_null; a createKey key component) */
     QString m_str36;                     /* +36 (init shared_null; a key component + the createKey a1) */
     CTextFormatCollection* m_backptr40;  /* +40 back-ptr (init 0 @0x4fa03c; the copy ctor ZEROES it) */
-    int m_field44;                       /* +44 (createKey prints it as unsigned long @0x4f95c0) */
+    CTextCustomItem* m_item44;            /* +44 **the floating-item ptr** (8dg CORRECTION: the
+                             * 8cr/8cs "int/unsigned" reading WRONG —
+                             * updateCharFormat @0x4f1f80 does the four virtual
+                             * calls on it @0x4f214c-0x4f2200: the vtable +12
+                             * realize(painter) (when [item+16] = m_w16 < 0),
+                             * +32 expandsHorizontally(), +16 placement(), +40
+                             * resize(painter, ([f+40]−[f+60]−[f+64])
+                             * − metrics.width(' ')) — the 8cx
+                             * CTextCustomItem vtable slots EXACTLY. The ctor
+                             * ZEROES it (`sw zero,44(s1)` @0x4fa048) —
+                             * NULL; the copy ctor copies it (@0x4fa5c8);
+                             * createKey prints it as unsigned long @0x4f95c0
+                             * (the ptr VALUE in the key — the "family"
+                             * component). BORROWED (the flow lists own the
+                             * items — the format dtor does NOT delete it).
+                             * The writer: makeTextFormat @0x4fb578 (pending) */
     int m_flags48;                       /* +48 flags (init |= 1 @0x4fa040) */
 };
 
@@ -1559,8 +1581,14 @@ public:    /* round 8db: the member block went PUBLIC (the file-scope
                              * 0x4f277c [f+20] = [f+60]) — the reader
                              * pending (the lineGeometry/gotoLineStart
                              * family) */
-    char       m_op24[8];    /* +24..+31 — the +24/+28 zeroes (the
-                             * layout state — the typed model pending) */
+    int        m_ascent24;   /* +24 — **the ascent** (named 8dg:
+                             * updateCharFormat writes [f+24] =
+                             * metrics.ascent() @0x4f2108, then the
+                             * item override [f+24] = item→>m_h20
+                             * @0x4f219c when placement() == 0) */
+    int        m_descent28;  /* +28 — **the descent** (named 8dg:
+                             * updateCharFormat writes [f+28] =
+                             * metrics.descent() @0x4f2128) */
     int        m_x32;        /* +32 — **position()'s third triple
                              * member** (@0x4efe54/0x4f0068 [f+32]);
                              * gotoLineStart ZEROES it (@0x4f22ec the
@@ -1607,8 +1635,13 @@ public:    /* round 8db: the member block went PUBLIC (the file-scope
                              * adjustLMargin/adjustRMargin's a1 (the line's Y
                              * position — the item-span gate coordinate);
                              * zeroed by the ctor @0x4efd68 */
-    char       m_pad88[8];   /* +88..+95 — the +88 zero + the +92 gap (the
-                             * vendor's ctor leaves +92 UNINITIALIZED) */
+    CTextCharFormat* m_format88; /* +88 — **the current char format**
+                             * (named 8dg: updateCharFormat stores
+                             * [f+88] = elem[x16].m_format8 @0x4f21a4
+                             * after the ascent/descent/item processing;
+                             * the reader pending) */
+    char       m_pad92[4];   /* +92..+95 — the +92 gap (the vendor's
+                             * ctor leaves +92 UNINITIALIZED) */
     double     m_scale96;    /* +96  — **the scale double = 1.0** (the 8db
                              * correction — the ctor's float-pair stores =
                              * the double 1.0 bit-copy; adjustHorizontal
@@ -2449,6 +2482,9 @@ typedef char crFmtX44Chk[(offsetof(CRichTextFormatter, m_x44) == 44) ? 1 : -1];
 typedef char crFmtX48Chk[(offsetof(CRichTextFormatter, m_x48) == 48) ? 1 : -1];
 typedef char crFmtX8Chk[(offsetof(CRichTextFormatter, m_x8) == 8) ? 1 : -1];
 typedef char crFmtX32Chk[(offsetof(CRichTextFormatter, m_x32) == 32) ? 1 : -1];
+typedef char crFmtAscChk[(offsetof(CRichTextFormatter, m_ascent24) == 24) ? 1 : -1];
+typedef char crFmtDesChk[(offsetof(CRichTextFormatter, m_descent28) == 28) ? 1 : -1];
+typedef char crFmtF88Chk[(offsetof(CRichTextFormatter, m_format88) == 88) ? 1 : -1];
 typedef char crFmtX36Chk[(offsetof(CRichTextFormatter, m_x36) == 36) ? 1 : -1];
 typedef char crFmtX56Chk[(offsetof(CRichTextFormatter, m_x56) == 56) ? 1 : -1];
 typedef char crTripleSizeChk[(sizeof(CQtTriple) == 12) ? 1 : -1];
