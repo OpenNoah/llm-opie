@@ -101,6 +101,9 @@ int fun_graph[960];       /* @0x7FBBA8 (3840 B = 10 × 384) — the function-
                              createQuXian claim writes them} */
 int fun_graph_map[10];    /* @0x6488E0 (40 B = 10 ptrs) — the QImage* map
                              (createQuXian: fun_graph_map[i] = new QImage) */
+int make_heihezi;         /* @0x648380 (4 B) — createHeiHeZi's claim flag */
+int heihezi_x1;           /* @0x648384 (4 B) — createHeiHeZi's point (raw584) */
+int heihezi_y1;           /* @0x648388 (4 B) — (raw588) */
 
 /* make_fun_graph_bitmap — @0x58C01C (8 B) — the vendor's free function
  * (createQuXian's claim tail — the bitmap for the i-th graph). The
@@ -548,7 +551,39 @@ int VLECanvasView::createXianQuanChiTie() { return 0; /* @0x534ff0 (1336 B) — 
 int VLECanvasView::createZhiLiuDianDongJi() { return 0; /* @0x534608 (1260 B) — STUB */ }
 int VLECanvasView::createZhiLiuFaDianJi() { return 0; /* @0x53411c (1260 B) — STUB */ }
 int VLECanvasView::createZhuShi() { return 0; /* @0x53259c (1196 B) — STUB */ }
-int VLECanvasView::createHeiHeZi() { return 0; /* @0x532328 (628 B) — STUB */ }
+#define GBK_HEIHEZI_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xba\xda\xba\xd0" \
+    "\xd7\xd3\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb" \
+    "\xa1\xa3" /* 实验中的黑盒子已经使用完了。 @0x5D11E0 */
+
+int VLECanvasView::createHeiHeZi()
+{
+    /* @0x532328 (628 B — DECODED, 8fI REAL): the heihezi[] slot probe.
+     * THE MACHINE: for (v1 = heihezi; v1 != heihezi+2800; v1 += 28)
+     * — the FIRST free slot (flag@+0 == 0) → { make_heihezi = 1
+     * (@0x532388); old_x = word584; old_y = word588; heihezi_x1 =
+     * word584; heihezi_y1 = word588 (the raw m_coords576 words — the
+     * type-confusion pattern); return 1 }; the array full → the
+     * warning: NK2MessageBox::warning(this, "" , tr("实验中的黑盒子
+     * 已经使用完了。" GBK @0x5D11E0), null×3, 0, -1) — the caption/
+     * text slot pair ("" @sp+44, tr @sp+40 — the two destructor runs
+     * @0x532428/0x532470 prove both constructed). The warning path's
+     * RETURN untraced (the skeleton returns 0 — documented). */
+    for (int i = 0; i < 100; i++) {
+        if (((int*)((char*)heihezi + i * 28))[0] == 0) {   /* the flag */
+            make_heihezi = 1;
+            old_x = *(int*)&m_coords576[2];    /* +584 — raw */
+            old_y = *(int*)&m_coords576[3];    /* +588 — raw */
+            heihezi_x1 = old_x;
+            heihezi_y1 = old_y;
+            return 1;
+        }
+    }
+    QString msg = tr(GBK_HEIHEZI_FULL);
+    NK2MessageBox::warning(this, QString(), msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — untraced (approximation) */
+}
 int VLECanvasView::createTuPian() { return 0; /* @0x5319e0 (1572 B) — STUB */ }
 
 void VLECanvasView::changePictureOrSymbol()
@@ -827,8 +862,10 @@ int VLECanvasView::createQuXian()
         }
     }
     QString msg = tr(GBK_QUXIAN_FULL);
-    NK2MessageBox::warning(this, msg, QString(), QString(), QString(),
-                           QString(), 0, -1);
+    NK2MessageBox::warning(this, QString(), msg, QString(), QString(),
+                           QString(), 0, -1);   /* the caption = "" + the
+        text = msg — the machine's slot pair ("" @sp+44, tr @sp+40 — the
+        two destructor runs @0x532428/0x532470 prove both constructed) */
     return 0;   /* the warning path's return — untraced (approximation) */
 }
 
