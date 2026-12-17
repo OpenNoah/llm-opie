@@ -257,10 +257,49 @@ public:
     char m_opaque[32];           /* the vendor's 32-B span */
 };
 
-/* The custom item — skeleton (full class = cluster round: the
- * registerFloatingItem @0x4f0b8c / drawFloatingItems @0x4f01bc /
- * CTextFlow list machinery reference it). Only the TYPE is needed
- * here — the CTextFlow +16/+48 QList members' parameter. */
+/* The custom item — skeleton (full class = cluster round). The TYPE is
+ * needed here — the CTextFlow +16/+48 QList members' parameter.
+ *
+ * INVESTIGATED (round 8cp — the VIRTUAL structure decoded; the DATA
+ * fields + the derived-class layout PENDING):
+ *
+ * **CTextCustomItem is an ABSTRACT POLYMORPHIC BASE** — its vtable
+ * (_ZTV15CTextCustomItem @0x63cd78, 56 B = 2 header words + 12 slots;
+ * the vptr = 0x63cd80):
+ *   +0  D1  (~CTextCustomItem complete dtor @0x5181f4, 32 B)
+ *   +4  D0  (deleting dtor @0x5181d4, 32 B)
+ *   +8  **__cxa_pure_virtual** (the PURE virtual — slot 2; the one
+ *       abstract method the derived classes implement; no base impl)
+ *   +12 realize(QPainter*)      @0x518030 (8 B — empty default)
+ *   +16 placement()             @0x518038 (8 B)
+ *   +20 breakLine()             @0x518040 (56 B)
+ *   +24 clearBehind()           @0x518078 (8 B)
+ *   +28 noErase()               @0x518080 (8 B)
+ *   +32 expandsHorizontally()   @0x518088 (8 B)
+ *   +36 ownLine()               @0x518090 (56 B — DELEGATES to
+ *       vtable+32 = expandsHorizontally(), @0x5180a4 `lw t9,32(v0)`)
+ *   +40 resize(QPainter*, int)  @0x5180c8 (8 B — `jr ra`, EMPTY)
+ *   +44 isTable()               @0x5180d0 (8 B)
+ * Most accessors are 8-B empties (the derived classes override them).
+ *
+ * **the derived family** (each stores its OWN vtable @+0 — CTextTable
+ * ctor @0x4fcf7c `sw v0,0(a0)` = _ZTV10CTextTable):
+ *   - **CTextTable**    (_ZTV10CTextTable @0x63cc58, 56 B; ctor
+ *     @0x4fcf38, 4848 B)
+ *   - **CTextImage**    (_ZTV10CTextImage @0x63cd00, 56 B)
+ *   - CTextTableCell is SEPARATE (_ZTV14CTextTableCell @0x63cc08, 76 B
+ *     = 19 words — its own QList<CTextTableCell> @0x63cd48).
+ *
+ * **the DATA fields (PENDING)**: CTextFlow::adjustLMargin @0x4f0448
+ * reads [item+8], [item+12], [item+16], [item+20] (a geometry quad —
+ * +12 = x?, +20 = width?, +8/+16 = margins? — it walks m_items16,
+ * testing `arg1 < [item+12]` and `arg1 < [item+12]+[item+20]` (the item
+ * spans arg1 horizontally), then accumulates `[item+8]+[item+16]+arg3`
+ * — the required left margin). But the vptr@+0 means +8..+20 are the
+ * DERIVED items' geometry (the base's own fields beyond +4 are not
+ * decoded). The full CTextCustomItem model (the geometry fields + the
+ * CTextTable/CTextImage layouts) is the prerequisite for
+ * adjustLMargin/adjustRMargin/registerFloatingItem — PENDING. */
 class CTextCustomItem
 {
 };
