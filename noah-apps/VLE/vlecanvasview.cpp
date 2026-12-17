@@ -677,22 +677,124 @@ void fact_to_obj()
     /* @0x5C5DA4 (2260 B) — STUB (the §38eg HLS cluster — doing's prelude
      * + the move* family call it; the HLS round will fill). */
 }
-/* found_first_jie — @0x5C4774 (864 B) — STUB (the 8gM: **THE MANGLED
- * NAME IS _Z15found_first_jiei = "found_first_jie" (15 chars) + the
- * trailing i = the INT param** — the mangled-name rule; the skeleton's
- * earlier "found_first_jiei" reading was the 16-char miscount). THE
- * MACHINE (partial — the 8gN): a1 = anon40000; if (entry0.+0 == 0) →
- * the exit; a0 = &anon40000[n] (the 80·n shift chain); if
- * (entry[n].+4 == 1) → the exit (the VISITED flag); else it sets
- * entry[n].+4 = 1 (the 0x5C47E8 delay-slot store) and scans (the s0 =
- * dianxian+820 mode cursor + the s2 = dianxian+0x67B74 = 0x7E419C
- * global). The stub returns 0 = "not found" → make_dlk_link CREATES
- * (the gate-inert direction). */
+/* found_first_jie — @0x5C4774 (864 B — DECODED REAL 8gM/8gN: **THE
+ * MANGLED NAME IS _Z15found_first_jiei = "found_first_jie" (15 chars)
+ * + the trailing i = the INT param** — the mangled-name rule). THE
+ * RECURSIVE ENDPOINT-REACHABILITY DFS — "does entry n connect (via the
+ * wires + the anon endpoint graph) to entry0's endpoints?":
+ * - THE GATES: anon[entry0].+0 == 0 → 0; **anon[n].+4 == 1 → 0** (the
+ *   VISITED flag — the recursion guard); then **anon[n].+4 = 1** (the
+ *   0x5C47E8 delay-slot mark).
+ * - X = anon[n].+24, Y = anon[n].+28 (the entry's TWO endpoint
+ *   fields); A24/A28 = anon[entry0].+24/+28 (the target pair).
+ * - THE WIRE SCAN (all 500 — the mode == 0 → return 0 terminated-list
+ *   style; the s2 bound = dianxian+0x67B74 = &dianxian[500].+820):
+ *   per wire (e1 = +8, e2 = +12) the FOUR BLOCKS in the machine's
+ *   chain order (the fall-through DAG @0x5C47F0-0x5C4A18):
+ *   A (e1 == X): e2 ∈ {A24,A28} → 1; else the scan-recurse on e2;
+ *   then e2 == X → B; else the C-chain.
+ *   B (e2 == X): e1 ∈ {A24,A28} → 1; else the scan-recurse on e1;
+ *   then e1 == Y → C'; else the D-check.
+ *   C' (e1 == Y): e2 ∈ {A24,A28} → 1; else the scan-recurse on e2;
+ *   then e2 == Y → D; else the next wire.
+ *   D (e2 == Y): e1 ∈ {A24,A28} → 1; else the scan-recurse on e1;
+ *   then the next wire.
+ * - THE SCAN (ffj_scan): j = 0..499 (the anon[j].+0 == 0 terminator /
+ *   the 500 bound); the FIRST j with anon[j].+28 or +24 == otherEnd →
+ *   **found_first_jie(j)** (the RECURSION — its 0 → the scan STOPS
+ *   (the block's exit — NOT j+1); its 1 → return 1). (The a0 = j at
+ *   the 0x5C48C0/0x5C4958/0x5C49F0/0x5C4A88 jalrs.)
+ * - THE RETURNS: 1 = "found/connects" (the 0x5C4AAC li v0,1); 0 = the
+ *   0x5C4AB8 move v0,zero epilogue. (make_dlk_link's bnez → the
+ *   skip-creation.) */
 int found_first_jie(int n);
+
+/* ffj_scan — the block's inner j-scan (the 0x5C487C/0x5C4914/0x5C49AC/
+ * 0x5C4A44 copies — the SAME shape): the first j whose +28/+24 matches
+ * → the recursion; its result IS the scan's result. */
+static int ffj_scan(int otherEnd)
+{
+    int j;
+    for (j = 0; j < 500; j++) {
+        int* e = anon40000 + j * 20;   /* the 80-B stride */
+        if (e[0] == 0)                 /* +0 — the terminator */
+            return 0;
+        if (e[7] == otherEnd)          /* +28 — the machine's first */
+            return found_first_jie(j);
+        if (e[6] == otherEnd)          /* +24 */
+            return found_first_jie(j);
+    }
+    return 0;                          /* the 500 bound */
+}
+
 int found_first_jie(int n)
 {
-    /* @0x5C4774 (864 B) — STUB (the 8gN will fill). */
-    (void)n;
+    if (anon40000[0] == 0)             /* the entry0-active gate */
+        return 0;
+    {
+        int* en = anon40000 + n * 20;
+        if (en[1] == 1)                /* +4 — the VISITED guard */
+            return 0;
+        en[1] = 1;                     /* the mark (the 0x5C47E8) */
+        int X = en[6];                 /* +24 */
+        int Y = en[7];                 /* +28 */
+        int A24 = anon40000[6];        /* entry0's +24 */
+        int A28 = anon40000[7];        /* entry0's +28 */
+        int i;
+        for (i = 0; i < 500; i++) {
+            int* w = dianxian + i * 212;
+            int e1, e2;
+            if (w[205] == 0)           /* +820 — the terminated list */
+                return 0;
+            e1 = w[2];                 /* +8 */
+            e2 = w[3];                 /* +12 */
+
+            if (e1 == X) {
+                /* BLOCK A (@0x5C4850) */
+                if (e2 == A24 || e2 == A28)
+                    return 1;
+                if (ffj_scan(e2))
+                    return 1;
+                if (e2 == X)
+                    goto blockB;
+                goto checkC;           /* the A-exit C-chain @0x5C4800 */
+            }
+            if (e2 == X)
+                goto blockB;           /* the e1 != X path @0x5C47F8 */
+            goto checkC;
+        checkC:                        /* @0x5C4800 */
+            if (e1 == Y)
+                goto blockC;
+            if (e2 == Y)
+                goto blockD;
+            continue;                  /* the next wire */
+        blockB:                        /* @0x5C48EC */
+            if (e1 == A24 || e1 == A28)
+                return 1;
+            if (ffj_scan(e1))
+                return 1;
+            if (e1 == Y)
+                goto blockC;           /* the B-exit @0x5C496C */
+            if (e2 == Y)
+                goto blockD;           /* the B-exit D-check @0x5C4818 */
+            continue;
+        blockC:                        /* @0x5C4984 */
+            if (e2 == A24 || e2 == A28)
+                return 1;
+            if (ffj_scan(e2))
+                return 1;
+            if (e2 == Y)
+                goto blockD;           /* the C'-exit @0x5C4A10 */
+            continue;
+        blockD:                        /* @0x5C4A18 */
+            if (e1 == A24 || e1 == A28)
+                return 1;
+            if (ffj_scan(e1))
+                return 1;
+            continue;                  /* the next wire (the s0+=848
+                                          delay-slot @0x5C4A98) */
+        }
+    }
     return 0;
 }
 
