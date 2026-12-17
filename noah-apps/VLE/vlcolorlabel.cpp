@@ -11,6 +11,8 @@
 
 #include "vlcolorlabel.h"
 
+#include "vlcolordialog.h"
+
 #include <qpainter.h>
 #include <qevent.h>
 #include <qrect.h>
@@ -99,35 +101,30 @@ void vlColorLabel::paintEvent(QPaintEvent *)
 
 void vlColorLabel::mouseReleaseEvent(QMouseEvent *)
 {
-    /* @0x466b5c (292 B) — STUBBED pending vlColorDialog (round 8eK; the
-     * class does not exist yet — the ctor call needs it). The full decoded
-     * blueprint (the vendor's behaviour, for 8eK):
-     *
-     *   QColor tmp(sp+24);                  // QColor::QColor(tmp, this+92)
-     *                                       // = bg_col — the current colour
-     *   vlColorDialog dlg(sp+32, tmp, this, (char*)0);
-     *                                       // the ctor @0x4681b0 (1708 B)
-     *   QObject::connect(&dlg, "selected(const QColor&)", this,
-     *                    "drawNewColor(const QColor&)");
-     *                                       // the vendor's connect strings
-     *                                       // "2selected (const QColor &)"
-     *                                       // @0x5CDCE... / "1drawNewColor
-     *                                       // (const QColor &)" — the digit
-     *                                       // prefixes + spaces = the string
-     *                                       // table artefact (the nk2dialog
-     *                                       // precedent — plain names)
-     *   dlg.exec();                         // NK2Dialog::exec @0x43a5f4
-     *                                       // (28 B — modal): the user picks
-     *                                       // → selected → drawNewColor
-     *                                       // updates the swatch + re-emits
-     *   ZERO_SLOT_CALL(this, event);        // §9c: slot 0x64651C permanently
-     *                                       // zero — intent: the base
-     *                                       // QLabel/QWidget::
-     *                                       // mouseReleaseEvent(e) pass-down
-     *                                       // (not reproduced — jumps to 0)
-     *   ~vlColorDialog(&dlg);               // scope-exit dtor (normal path
-     *                                       // @0x467170 + the exception path)
-     */
+    /* @0x466b5c (292 B) — the blueprint was decoded in 8eI (§38ds); the
+     * wiring landed with vlColorDialog (8eK, §38du):
+     *   QColor tmp = bg_col (the vendor's raw +92 read — reproduced via
+     *   the public backgroundColor() accessor, the §38ds pattern) →
+     *   stack vlColorDialog dlg(tmp, this, 0) (the vendor: sp+32, the
+     *   ctor @0x4681b0) → connect(&dlg, "selected(const QColor&)", this,
+     *   "drawNewColor(const QColor&)") (the vendor's strings "2selected
+     *   (const QColor &)" @0x5CDCD0 / "1drawNewColor(const QColor &)"
+     *   @0x5CDECC — the digit+space artefact, plain names per the
+     *   nk2dialog precedent; the moc signature strings match: 'selected
+     *   (const QColor&)' @0x5D36E4 / 'drawNewColor(const QColor&)'
+     *   @0x5D3664) → dlg.exec() (NK2Dialog::exec @0x43a5f4 — modal: the
+     *   grid's selected → drawNewColor updates the swatch + re-emits
+     *   retrnColor) → the dlg dtor on scope exit (the vendor: the normal
+     *   path @0x467170 + the exception path).
+     * §9c: the vendor's trailing permanently-zero GOT-slot call (0x64651C
+     * — THE SAME slot as vlColorDialog::mouseReleaseEvent's — the
+     * family's shared broken import; the intent = the base
+     * QLabel/QWidget::mouseReleaseEvent pass-down) — NOT reproduced (it
+     * would jump to 0); documented (§38ds precedent). */
+    QColor tmp = backgroundColor();
+    vlColorDialog dlg(tmp, this, 0);
+    connect(&dlg, "selected(const QColor&)", this, "drawNewColor(const QColor&)");
+    dlg.exec();
 }
 
 void vlColorLabel::drawNewColor(const QColor &color)

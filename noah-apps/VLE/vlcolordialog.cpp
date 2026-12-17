@@ -1,0 +1,169 @@
+/* vlcolordialog.cpp — vlColorDialog (the modal colour-picker dialog) —
+ * round 8eK (§38du, 2026-12-17). See vlcolordialog.h for the full round
+ * documentation: the class map (NK2Dialog base + the iface secondary vtable
+ * ott=-168 + sizeof 248 = 236 + three pointers), the ctor's full decode
+ * (setFixedSize(180,160) + the widget_flags mask + setCaption(tr("颜色设
+ * 置")) + SetCustomButtons(0) + the 30-colour grid + the preview/OK/Cancel
+ * buttons + the QAccel), the colour flow (grid selected → showChoiceColor
+ * → the preview bg_col → clickOk → emit selected + accept), and the §9c
+ * mouseReleaseEvent stub + the two unreachable symbol-less artifacts
+ * @0x468860/0x468980. */
+
+#include "vlcolordialog.h"
+
+#include "colorpanelbutton.h"
+
+#include <qlabel.h>
+#include <qpushbutton.h>
+#include <qaccel.h>
+#include <qevent.h>
+#include <qnamespace.h>
+
+/* The GBK strings (the vlmainwnd.cpp convention — hex escapes + comments).
+ * The caption @0x5CDD54 = 颜色设置 ("colour settings"); the OK label
+ * @0x5CCD04 = 确定; the Cancel label @0x5CDD28 = 取消. */
+#define GBK_CAPTION "\xd1\xd5\xc9\xab\xc9\xe8\xd6\xc3" /* 颜色设置 @0x5CDD54 */
+#define GBK_OK      "\xc8\xb7\xb6\xa8"                 /* 确定 @0x5CCD04 */
+#define GBK_CANCEL  "\xc8\xa1\xcf\xfb"                 /* 取消 @0x5CDD28 */
+
+/* The vendor's 30-colour palette — the .data table @0x644330 (30 × 12 B =
+ * RGB triples; dumped + verified): the grayscale ramp (255/200/150/100/50/
+ * 0) + 24 hues at two intensity levels. The grid: idx = row*6+col — 6 cols
+ * at x = 10+25·col (10..135), 5 rows at y = 10+20·row (10..90). */
+static const int s_palette[30][3] = {
+    {255,255,255}, {200,200,200}, {150,150,150}, {100,100,100}, {50,50,50}, {0,0,0},
+    {255,0,0}, {255,128,0}, {255,255,0}, {128,255,0}, {0,255,0}, {0,255,128},
+    {128,0,0}, {128,64,0}, {128,128,0}, {64,128,0}, {0,128,0}, {0,128,64},
+    {0,255,255}, {0,128,255}, {0,0,255}, {128,0,255}, {255,0,255}, {255,0,128},
+    {0,128,128}, {0,64,128}, {0,0,128}, {64,0,128}, {128,0,128}, {128,0,64},
+};
+
+vlColorDialog::vlColorDialog(QColor color, QWidget *parent, char *name)
+    : NK2Dialog(parent, name, 1, 1, 0)
+{
+    /* @0x4681b0 (1708 B): NK2Dialog(parent, name, flags=1, modal=1, f=0)
+     * (the base ctor @0x43b1ec — the same 5-arg call the real ctor makes)
+     * → the vptr trio ([this+0]=vtable+8, [this+36]=vtable+452 — the QPD
+     * secondary, [this+168]=vtable+496 — the NMTitleButtonsInterface
+     * secondary, ott=-168 → the iface at +168 ✓). */
+    setFixedSize(180, 160);
+    /* The vendor: widget_flags &= ~0x4200 — the PRIVATE QWidget::
+     * widget_flags@+60 (probed: widget_state@56/widget_flags@60; 0x4200 =
+     * WStyle_Minimize|WStyle_ContextHelp — qnamespace.h:158/163; the mask
+     * constant -16897 = ~0x4200 ✓). The vendor's source reached the
+     * private member via an offset cast / header hack (the machine is a
+     * raw +60 write); reproduced with the offset cast (the +60 verified
+     * against our headers) + documented. */
+    *(uint *)((char *)this + 60) &= ~(WStyle_Minimize | WStyle_ContextHelp);
+    setCaption(tr(GBK_CAPTION));
+    /* SetCustomButtons(0) — the NMTitleButtonsInterface member (NMQDialog
+     * : QDialog, public NMTitleButtonsInterface — the compiler adjusts
+     * this to the iface subobject +168 ✓ matches the machine's a0=this+
+     * 168; the direct import call @0x4682c8). */
+    SetCustomButtons(0);
+    /* THE 30-COLOUR GRID — the vendor's nested loops: the row counter s4
+     * = 0,6,12,18,24 (y = s2 = 10+20·row), the column counter s1 = s4+col
+     * (the palette idx), x = s0 = 10+25·col (10..135, exit at 160 → 6
+     * cols); addColor(this, &palette[12·idx], x, y) — the 12 B = 3 ints. */
+    int idx = 0;
+    for (int row = 0; row < 5; row++)
+        for (int col = 0; col < 6; col++, idx++)
+            addColor(s_palette[idx], 10 + 25 * col, 10 + 20 * row);
+    /* The preview label — the empty QString (the vendor's QString::
+     * QString("") temp @sp+40) + new(228 = sizeof(QLabel)) + QLabel(temp,
+     * this, 0, 0) → m_preview@+236 → setGeometry(20, 120, 30, 40)
+     * (vtable[49]) → setBackgroundColor(color) (vtable[20] — the initial
+     * colour: the preview's bg_col IS the dialog's current-colour state). */
+    m_preview = new QLabel(QString(""), this, 0, 0);
+    m_preview->setGeometry(20, 120, 30, 40);
+    m_preview->setBackgroundColor(color);
+    /* The OK button — tr("确定") + new(176) + QPushButton(temp, this, 0) →
+     * m_okButton@+240 → setGeometry(80, 125, 24, 40) → connect(released()
+     * → clickOk()). The vendor's connect strings "2released ()" @0x5CDD0C
+     * / "1clickOk()" @0x5CDD1C — the digit+space artefact (the nk2dialog
+     * precedent — plain names; QButton's released() @qbutton.h:111). */
+    m_okButton = new QPushButton(tr(GBK_OK), this, 0);
+    m_okButton->setGeometry(80, 125, 24, 40);
+    connect(m_okButton, "released()", this, "clickOk()");
+    /* The Cancel button — tr("取消") + new(176) → m_cancelButton@+244 →
+     * setGeometry(125, 125, 24, 40) → connect(released() → close()) (the
+     * vendor's slot string "1close()" @0x5CB368 — close() IS a QWidget
+     * public slot, qwidget.h:345). */
+    m_cancelButton = new QPushButton(tr(GBK_CANCEL), this, 0);
+    m_cancelButton->setGeometry(125, 125, 24, 40);
+    connect(m_cancelButton, "released()", this, "close()");
+    /* The accelerator — new QAccel(this) (parented → auto-deleted; NO
+     * member) → insertItem(Key_Enter = 0x1005 = 4101, -1) (qnamespace.h:
+     * 247) → connectItem(the returned id, this, "clickOk()") — the Enter
+     * key confirms. */
+    QAccel *accel = new QAccel(this);
+    accel->connectItem(accel->insertItem(Key_Enter, -1), this, "clickOk()");
+}
+
+vlColorDialog::~vlColorDialog()
+{
+    /* The vendor: D1 @0x467170 (48 B — the vptr reset + ~NK2Dialog) + D0
+     * @0x467110 (96 B — D1's body + operator delete) + the 4 secondary
+     * thunks @0x468a90-0x468afc (the QPD + iface dtor adjustments). The
+     * preview/OK/Cancel buttons + the QAccel are CHILDREN (parent = the
+     * dialog) — auto-deleted by QObject ✓ no explicit deletes. Our build
+     * emits the standard D0/D1/D2 + thunks. */
+}
+
+QColor vlColorDialog::getColor()
+{
+    /* @0x4670ac (72 B): the sret copy of the preview's bg_col — the
+     * vendor: QColor::QColor(sret, [this+236]+92) — the raw +92 read =
+     * QWidget::bg_col (the private base member — the §38ds pattern). The
+     * public semantic equivalent = backgroundColor() (qwidget.h:224 —
+     * const QColor& = &bg_col). */
+    return m_preview->backgroundColor();
+}
+
+void vlColorDialog::showChoiceColor(const QColor &color)
+{
+    /* @0x46708c (32 B): [this+236]->vtable[20](color) = the preview's
+     * setBackgroundColor(color) — the tail call with a1 = the colour arg
+     * (unchanged). The grid buttons' selected → here (addColor's
+     * connect) — the preview IS the current-colour state. */
+    m_preview->setBackgroundColor(color);
+}
+
+void vlColorDialog::clickOk()
+{
+    /* @0x4674d4 (80 B): emit selected(&([this+236]+92)) = selected(the
+     * preview's bg_col — the current colour; the direct local call
+     * @0x5b4ca8 = the moc signal, 500 B) → the tail: vtable[101] =
+     * QDialog::accept() (the dialog closes with the result). The OK
+     * button's released + the QAccel's Key_Enter → here. */
+    emit selected(m_preview->backgroundColor());
+    accept();
+}
+
+void vlColorDialog::mouseReleaseEvent(QMouseEvent *)
+{
+    /* @0x4670f4 (28 B) — the ENTIRE body = ONE §9c permanently-zero
+     * GOT-slot call (0x64651C — zero + no reloc, readelf-verified — THE
+     * SAME slot as vlColorLabel::mouseReleaseEvent's — the family's
+     * shared broken import; crash-if-run). Intent: the base
+     * QDialog/QWidget::mouseReleaseEvent pass-down (the (this,
+     * QMouseEvent*) shape — the vlColorLabel precedent). STUBBED +
+     * documented (§38ds precedent). */
+}
+
+void vlColorDialog::addColor(const int *rgb, int x, int y)
+{
+    /* @0x4676f8 (280 B): the vendor: QColor temp(sp+40) via the library
+     * QColor::setRgb(temp, rgb[0], rgb[1], rgb[2]) — the inline 3-int
+     * ctor QColor(int,int,int) { setRgb(r,g,b); } (qcolor.h — the machine
+     * is exactly the setRgb call on the raw stack slot) → new(200) +
+     * ColorPanelButton(temp, x, y, this, 0, false) → connect(button,
+     * "2selected (const QColor &)" @0x5CDCD0, this, "1showChoiceColor
+     * (const QColor &)" @0x5CDD30 — the digit+space artefact, plain
+     * names per the precedent). */
+    QColor c(rgb[0], rgb[1], rgb[2]);
+    ColorPanelButton *b = new ColorPanelButton(c, x, y, this, 0, false);
+    connect(b, "selected(const QColor&)", this, "showChoiceColor(const QColor&)");
+}
+
+#include "vlcolordialog.moc"

@@ -38,8 +38,10 @@
  * CRASHES if executed → the family never ran in a working shipped app (or
  * the app crashes in those flows). Per the §9c precedent the calls are
  * stubbed + documented (intent where resolvable, blueprint where not).
- * mouseReleaseEvent is STUBBED pending vlColorDialog (round 8eK — fully
- * decoded; the blueprint is in the cpp).
+ * mouseReleaseEvent — the blueprint was decoded in 8eI; the WIRING landed
+ * with vlColorDialog (8eK, §38du): bg_col → stack dlg → connect(selected
+ * → drawNewColor) → dlg.exec() (modal) — the §9c trailing base-call
+ * (0x64651C, shared with vlColorDialog's mRE) documented, not reproduced.
  */
 class vlColorLabel : public QLabel
 {
