@@ -290,12 +290,17 @@ typedef char crOffFlagsChk[(offsetof(CTextCharFormat, m_flags48) == 48) ? 1 : -1
  * unregisterFormat @0x4f182c (320 B) — investigated (round 8cf; the
  * decode in the declaration comment below). Round 8ct: the skeleton's
  * CTextFormatCollection is now a REAL QDict<CTextCharFormat> base (the
- * m_opaque[32] span replaced by the QGDict fields + the QDict vtable;
- * the vendor's new(32) == QGDict's 28 + padding). */
+ * m_opaque[32] span replaced by the QGDict fields + the QDict vtable).
+ * Round 8cu: + the **+28 "current format" cache member** (m_current28
+ * — BEYOND the 28-B QGDict, so CTextFormatCollection-SPECIFIC; the
+ * vendor's new(32) == QGDict's 28 + this 4-B ptr; the ctor inits it 0
+ * @0x4f19a8). sizeof == 32 + offsetof(m_current28) == 28 verified. */
 class CTextFormatCollection : public QDict<CTextCharFormat>
 {
 public:
-    CTextFormatCollection() : QDict<CTextCharFormat>(199, TRUE) {}
+    CTextFormatCollection() : QDict<CTextCharFormat>(199, TRUE)
+    { m_current28 = 0; }   /* the vendor `sw zero,28(s0)` @0x4f19a8 —
+                            * the +28 cache member inits to 0 (round 8cu) */
         /* vendor @0x4f196c (96 B) — the QDict base ctor: the vendor runs
          * QGDict(199, StringKey, TRUE, FALSE) (@0x4f1988 — 199 buckets,
          * STRING keys, case-sensitive, no copy; 8bp/8cr). QDict's ctor
@@ -347,9 +352,32 @@ public:
          * "already registered" early path ([format+40] == this →
          * return format); unreachable in the gate. */
     /* the m_opaque[32] span is REPLACED by the QDict<CTextCharFormat>
-     * base (round 8ct) — the QGDict fields + the QDict vtable. The
-     * vendor's new(32) == QGDict's 28 + padding. */
+     * base (round 8ct) — the QGDict fields (28 B: vptr + del_item +
+     * vec/vlen/numItems/bitfields/iterators — qgdict.h:148-155) + the
+     * QDict vtable — PLUS the +28 cache member below (round 8cu). */
+    CTextCharFormat* m_current28;      /* +28 — the "CURRENT FORMAT" cache
+                                        * (round 8cu — BEYOND the 28-B QGDict,
+                                        * so a CTextFormatCollection-SPECIFIC
+                                        * member; the vendor's new(32) == the
+                                        * QGDict's 28 + this 4-B ptr). init 0
+                                        * (the ctor `sw zero,28(s0)` @0x4f19a8).
+                                        * registerFormat @0x4fa730/0x4fa7a4/
+                                        * 0x4fa858 + unregisterFormat @0x4f187c/
+                                        * 0x4f18f0 read/write it: registerFormat
+                                        * compares the new format's key@+20 vs
+                                        * [m_current28]+20 (operator== @0x4fa740
+                                        * — the cache fast-path) and stores the
+                                        * registered handle here; unregisterFormat
+                                        * ZEROES it before the D0 (both paths).
+                                        * The QGDict<CTextCharFormat> + this =
+                                        * 32 B == the vendor's new(32). */
 };
+
+/* ---- the round-8cu layout verification: the vendor CTextFormatCollection
+ * is new(32) (QGDict's 28 + the +28 cache ptr). C++98 negative-array
+ * checks (gcc 4.1.2 — no static_assert): sizeof == 32, m_current28 @ +28. ---- */
+typedef char crCTFCSizeChk[(sizeof(CTextFormatCollection) == 32) ? 1 : -1];
+typedef char crCTFCOff28Chk[(offsetof(CTextFormatCollection, m_current28) == 28) ? 1 : -1];
 
 /* The custom item — skeleton (full class = cluster round). The TYPE is
  * needed here — the CTextFlow +16/+48 QList members' parameter.
