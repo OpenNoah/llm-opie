@@ -702,6 +702,52 @@ int VLECanvasView::createDianLing() { return 0; /* @0x552404 (2160 B) — STUB *
  * array: the fact_dcjdq global (the 8fL claim target of createJiDianQi). */
 int fact_dcjdq[1700];
 
+/* judge_name's six scan arrays (8fR) — the name-uniqueness check's targets.
+ * fact_two_obj (line ~77) and fact_dcjdq (above) are declared elsewhere;
+ * these four complete the set. Sizes verified against the vendor .bss:
+ * fact_ddszkg 5200 B (50 × 104), fact_hdbzq 11200 B (50 × 224),
+ * fact_3_15vbiao / fact_06_3abiao 28800 B (200 × 144). */
+int fact_ddszkg[1300];      /* 5200 B = 50 × 104 */
+int fact_hdbzq[2800];       /* 11200 B = 50 × 224 */
+int fact_3_15vbiao[7200];   /* 28800 B = 200 × 144 */
+int fact_06_3abiao[7200];   /* 28800 B = 200 × 144 */
+
+/* judge_name — @0x5900d0 (588 B) — the name-availability check the
+ * createDianLing name-uniqueness loop polls. THE MACHINE: it scans SIX
+ * object arrays; for each it GATES on the FIRST entry's scan-flag — the
+ * s0 pointer is advanced ONLY on the flag==0 path, which exits the array,
+ * so the gate is entry[0]'s flag (set iff the array holds any object; the
+ * create* family fills slots contiguously from 0) — then compares `name`
+ * against every entry's name (@+0) via QString::operator==
+ * (_ZeqRK7QStringS1_). Returns 1 if any entry matches (the name is taken —
+ * the `li v0,1` @0x5902f8), 0 if not (the `move v0,zero` @0x5902f4). The
+ * per-array (count, stride, flag-offset), verified from the six unrolled
+ * loops: fact_two_obj (200, 312, +8), fact_ddszkg (50, 104, +12),
+ * fact_dcjdq (50, 136, +12), fact_hdbzq (50, 224, +12), fact_3_15vbiao
+ * (200, 144, +32), fact_06_3abiao (200, 144, +32). The table below is
+ * behaviourally identical to the vendor's six unrolled loops (the gate is
+ * constant during a scan — entry[0]'s flag — so checking it once per array
+ * ≡ the machine re-checking it each iteration). */
+int judge_name(const QString& name)
+{
+    static const int* const arrs[6] = { fact_two_obj, fact_ddszkg,
+        fact_dcjdq, fact_hdbzq, fact_3_15vbiao, fact_06_3abiao };
+    static const int counts[6]   = { 200, 50, 50, 50, 200, 200 };
+    static const int strides[6]  = { 312, 104, 136, 224, 144, 144 };
+    static const int flagoffs[6] = {   8,  12,  12,  12,  32,  32 };
+    for (int a = 0; a < 6; a++) {
+        const char* base = (const char*)arrs[a];
+        if (*(const int*)(base + flagoffs[a]) == 0)
+            continue;                    /* the gate — entry[0]'s flag */
+        for (int i = 0; i < counts[a]; i++) {
+            const QString* en = (const QString*)(base + i * strides[a]);
+            if (*en == name)
+                return 1;                /* the name is taken */
+        }
+    }
+    return 0;
+}
+
 #define GBK_DIANCI_JIDIANQI \
     "\xb5\xe7\xb4\xc5\xbc\xcc\xb5\xe7\xc6\xf7" /* 电磁继电器 @0x5CE9FC */
 
