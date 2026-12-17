@@ -134,43 +134,137 @@ void NK2SkinButton::enabledChange(bool e)
         repaintTitleBar();
 }
 
-/* --- decoded-documented, STUBBED (future rounds) --- */
+/* --- drawButton: DECODED-SHAPED, STUBBED (deferred — the intricate
+ * remainder is scoped below + in note §38dv) --- */
 
-/* drawButton @0x43dc1c (1564 B) — the custom renderer. DECODE PENDING:
- * the full draw pipeline (the state-pixmap selection + the label + the
- * pressed offset). The local helper @0x43c2e8 (QPalette copy/setColor/
- * ~QPalette + vtable[22]) is likely its label-colour path. FUTURE round. */
+/* drawButton @0x43dc1c (1564 B) — the custom renderer. Round 8eL (§38dv)
+ * decoded the SHAPE; the stub stays (the remainder is intricate — deferred
+ * per the quality-first policy). DECODED SO FAR:
+ *   if (!p) return;
+ *   QPixmap* pm = pixmap();                    (the direct local call)
+ *   crect dims: w = x2-x1+1, h = y2-y1+1 → [sp+76]/[sp+80] (the inlined
+ *     geometry() — crect@76)
+ *   if (!m_ctorFlag (+244)):
+ *       if (pm && pm->data && pm->data->clut) → 0x43e04c (the clut
+ *         size-to-fit path — NOT decoded)
+ *       else the font size-to-fit:
+ *         { QFont f = font(); QFontMetrics fm(f);
+ *           w = fm.width(m_caption (+240), -1) + 2*m_margin (+248); }
+ *         { QFont f2 = font(); QFontMetrics fm2(f2);
+ *           h = fm2.height() + 2*m_margin; }
+ *   merge 0x43dddc: if (rectW != w || rectH != h) { setFixedSize(QSize(w, h));
+ *     return; }                                (the size-to-fit resize —
+ *                                              the repaint re-enters drawButton)
+ *   draw: if (parentObj (QObject::parentObj@+12 — qobject.h:178)) {
+ *     QPixmap bg(QSize(w,h), -1, 0); bg.fill(parentObj, fpos.x (+68),
+ *     fpos.y (+72));   (fpos PRIVATE — the offset reads; the parent
+ *     background blend at the button's position)
+ *     p->drawPixmap(QPoint(0,0), bg); }
+ *   if (pm && pm->data && pm->data->clut) → 0x43e090 (the clut draw path —
+ *     NOT decoded)
+ *   text path: if (!m_caption.data || [caption.data+12] == 0) return;
+ *     (QStringData+12 — NOT decoded); QPen penTemp = the painter's pen
+ *     (painter+32 — the QPen copy); s1 = isDown(); if (!isEnabled()) {
+ *     §9c: setPen(*[zero slot]) — CRASH-IF-DISABLED (the family's broken
+ *     import — the disabled pen colour, unresolvable); s1 *= 2; }
+ *     ...offset math (s3/s4/s5/s7 — NOT fully tracked)...
+ *     p->drawText(0, s1, s4+1, (s3-s1)+1, 36, m_caption, -1, 0, 0);
+ *     (the buttonDown y-offset + align 36 = AlignTop|AlignHCenter-ish)
+ *     if (m_flag253) → 0x43e16c (NOT decoded); if (m_flag254)
+ *     p->drawRect(0, 0, crect.x2-x1+1, crect.y2-y1+1); p->setPen(penTemp);
+ *     ~penTemp.
+ * REMAINING for the future round: 0x43e04c (the clut size path), 0x43e090
+ * (the clut draw path), 0x43e16c (flag253), the s3/s4/s5/s7 geometry
+ * tracking, QStringData+12, the §9c disabled-setPen slot documentation. */
 void NK2SkinButton::drawButton(QPainter*)
 {
 }
 
-/* setIconSet @0x43c5a0 — extracts the three state pixmaps from a QIconSet:
- *   temp = QIconSet::pixmap(Size, Mode) per state → m_pmNormal(+176)/
- *   m_pmPressed(+192)/m_pmState2(+208) via QPixmap::operator= (the states
- *   0/2/1 observed at the @0x43c420 local builder). DECODE PENDING (the
- *   exact Size/Mode per state). FUTURE round. */
-void NK2SkinButton::setIconSet(const QIconSet&)
+/* setIconSet @0x43c5a0 (384 B) — RECONSTRUCTED (round 8eL, §38dv): the
+ * three state-pixmap extractions, each via a stack QPixmap temp +
+ * QPixmap::operator= + ~QPixmap (the sret materialisation):
+ *   m_pmNormal  = iconSet.pixmap(Automatic, Normal);    (+176)
+ *   m_pmPressed = iconSet.pixmap(Automatic, Active);    (+192)
+ *   m_pmState2  = iconSet.pixmap(Automatic, Disabled);  (+208)
+ * (QIconSet::Size {Automatic=0, Small=1, Large=2} / Mode {Normal=0,
+ * Disabled=1, Active=2} — qiconset.h:52-54; the Size arg = 0 = Automatic
+ * in all three). Then: if (m_captionButton) emit repaintTitleBar() (the
+ * moc signal body @0x5af0e4 — 8eB). The m_pmFallback (+224) is NOT
+ * touched (it stays null — the pixmap() fallback check is dead). The
+ * Mode mapping is consistent with pixmap(): Disabled-mode → m_pmState2 =
+ * the WState_Disabled pixmap. */
+void NK2SkinButton::setIconSet(const QIconSet& iconSet)
 {
+    m_pmNormal  = iconSet.pixmap(QIconSet::Automatic, QIconSet::Normal);
+    m_pmPressed = iconSet.pixmap(QIconSet::Automatic, QIconSet::Active);
+    m_pmState2  = iconSet.pixmap(QIconSet::Automatic, QIconSet::Disabled);
+    if (m_captionButton)
+        emit repaintTitleBar();
 }
 
-/* pixmap(E_STATE) @0x43cad0 / pixmap() @0x43c720 — the vendor returns a
- * QPixmap* (the member address). State selection:
- *   pixmap(E_STATE s): s==2 → &m_pmState2; s==1 → &m_pmPressed;
- *     s==0 → hasFocus() && ... → &m_pmNormal else &m_pmFallback.
- *   pixmap(): ([this+56]&2) → &m_pmState2; ([this+164]&4) → &m_pmPressed;
- *     else hasFocus() && [this+236] && [[this+236]+4] → &m_pmNormal else
- *     &m_pmFallback.
- * The [this+56]/[this+164]/[this+236] member identities are PENDING (the
- * QWidget/QButton state-bit fields). Kept by-value here (behaviour-
- * equivalent for the NK2Dialog caller). STUB. */
-QPixmap NK2SkinButton::pixmap(E_STATE) const
+/* pixmap(E_STATE) @0x43cad0 (136 B) / pixmap() @0x43c720 — RECONSTRUCTED
+ * (round 8eL, §38dv). The vendor returns QPixmap* (the member address —
+ * not a by-value copy); kept by-value here (the 8eB decision —
+ * behaviour-equivalent for the NK2Dialog caller; the pointer return is an
+ * optimisation). The state selection (decoded from the beqz/bnez
+ * delay-slot preloading — the delay slots set the return register v1 on
+ * BOTH paths):
+ *   pixmap(E_STATE s): s==ES_State2 → m_pmState2 (+208 — the Disabled-mode
+ *     pixmap); s==ES_State1 → m_pmPressed (+192 — the Active-mode pixmap);
+ *     !hasFocus() → m_pmNormal (+176); the fallback check → m_pmFallback
+ *     (+224); else m_pmNormal.
+ *   pixmap(): the LIVE-state selector — !isEnabled() (the vendor's raw
+ *     [this+56]&2 = widget_state & WState_Disabled (0x2 — qnamespace.h:
+ *     115; widget_state@56 probed; isEnabled() = !testWState(WState_
+ *     Disabled) — qwidget.h:673 — EXACT public equivalent) → m_pmState2;
+ *     isDown() (the vendor's raw [this+164]&4 = QButton::buttonDown — the
+ *     bitfield word@164: toggleTyp:2/buttonDown:1 (bit 2)/stat:2/... —
+ *     isDown() = `return buttonDown` (qbutton.h:183) — EXACT) →
+ *     m_pmPressed; !hasFocus() → m_pmNormal; the fallback check; else
+ *     m_pmNormal.
+ * THE FALLBACK CHECK (both): the vendor reads [this+236] = m_pmFallback
+ * .data (QPixmap::data — PROTECTED (qpixmap.h:171/213) — the vendor's
+ * source reaches it via an offset hack; +236 = +224+12 — data@12 verified:
+ * sizeof(QPixmap) = 16 = QPaintDevice(12) + data(4), probed) and [data+4]
+ * = the QWS data struct's clut (QRgb* — the colour table — qpixmap.h:
+ * 204-212: {int id; QRgb* clut; int numcols; int rw; int rh; bool
+ * hasAlpha; Optimization optim;}). data && clut → m_pmFallback, else
+ * m_pmNormal. The m_pmFallback is default-constructed (data = 0) and
+ * NOTHING in NK2SkinButton ever sets it (the ctor + setIconSet don't touch
+ * +224) → the check is ALWAYS FALSE in the vendor (dead — the fallback is
+ * never returned). Reproduced literally via the offset cast (the same
+ * memory the vendor reads). (The 8eB stub comment's fallback polarity was
+ * REVERSED — an early guess; the delay-slot decode above is authoritative.) */
+static inline bool nk2FallbackValid(const QPixmap& pm)
 {
-    return QPixmap();
+    void* data = *(void* const *)((char*)&pm + 12);      /* QPixmap::data @12 */
+    return data != 0 && *(void* const *)((char*)data + 4) != 0;  /* clut @4 */
+}
+
+QPixmap NK2SkinButton::pixmap(E_STATE state) const
+{
+    if (state == ES_State2)
+        return m_pmState2;
+    if (state == ES_State1)
+        return m_pmPressed;
+    if (!hasFocus())
+        return m_pmNormal;
+    if (nk2FallbackValid(m_pmFallback))
+        return m_pmFallback;
+    return m_pmNormal;
 }
 
 QPixmap NK2SkinButton::pixmap() const
 {
-    return QPixmap();
+    if (!isEnabled())
+        return m_pmState2;
+    if (isDown())
+        return m_pmPressed;
+    if (!hasFocus())
+        return m_pmNormal;
+    if (nk2FallbackValid(m_pmFallback))
+        return m_pmFallback;
+    return m_pmNormal;
 }
 
 /* round 8dY — the .moc include (MOCGROUPS). round 8eB — the repaintTitleBar

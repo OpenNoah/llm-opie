@@ -67,10 +67,13 @@
  *   past the vtable was never dumped). The vendor's MyToolBar/NK2LineEdit/
  *   NK2MessageBox carry the same table for their signals.
  *
- * Bodies: the fully-decoded methods are IMPLEMENTED (round 8eB);
- * drawButton/drawButtonLabel(setIconSet)/click/pixmap are DECODED-AND-
- * DOCUMENTED (drawButton 1564 B + the state-bit member identification
- * = future rounds). All dead behind the integrity gate. */
+ * Bodies: the fully-decoded methods are IMPLEMENTED (round 8eB); the
+ * setIconSet/pixmap/pixmap(E_STATE) trio IMPLEMENTED (round 8eL, §38dv —
+ * the state-bit member identities resolved: widget_state&WState_Disabled
+ * ≡ !isEnabled(), QButton::buttonDown ≡ isDown(), the fallback .data/.clut
+ * check dead); drawButton remains DECODED-SHAPED-AND-STUBBED (the scoping
+ * is in the cpp comment + §38dv — the clut paths/flag253/geometry remain).
+ * All dead behind the integrity gate. */
 
 #include <qwidget.h>
 #include <qpushbutton.h>
@@ -126,19 +129,33 @@ public:
                                              omitted] + if (captionButton)
                                              repaintTitleBar */
 
-    /* --- decoded-documented, STUBBED (future rounds) --- */
-    void    drawButton(QPainter*);        /* @0x43dc1c — 1564 B renderer */
-    void    setIconSet(const QIconSet&);  /* @0x43c5a0 — extracts the state
-                                             pixmaps from a QIconSet into
-                                             m_pmNormal/Pressed/State2 via
-                                             QIconSet::pixmap(Size,Mode) */
+    /* --- implemented (round 8eL — §38dv) --- */
+    void    setIconSet(const QIconSet&);  /* @0x43c5a0 (384 B) — the three
+                                             QIconSet::pixmap(Automatic,
+                                             Mode) extractions: Normal →
+                                             m_pmNormal (+176), Active →
+                                             m_pmPressed (+192), Disabled →
+                                             m_pmState2 (+208); then if
+                                             (m_captionButton) emit
+                                             repaintTitleBar() */
     /* The vendor's pixmap()/pixmap(E_STATE) return QPixmap* (the member
-     * address — NOT a by-value copy); the state selection reads the
-     * widget-state bits ([this+56]&2, [this+164]&4 — member identity
-     * pending) + hasFocus(). Kept by-value here (behaviour-equivalent for
-     * the NK2Dialog caller; the pointer return is an optimisation). */
-    QPixmap pixmap(E_STATE) const;        /* @0x43cad0 */
+     * address); kept by-value (the 8eB decision — behaviour-equivalent for
+     * the NK2Dialog caller; the pointer return is an optimisation). The
+     * state bits IDENTIFIED: [this+56]&2 = widget_state & WState_Disabled
+     * (0x2 — qnamespace.h:115) ≡ !isEnabled() (qwidget.h:673 — EXACT
+     * public equivalent); [this+164]&4 = QButton::buttonDown (the
+     * bitfield word@164: toggleTyp:2/buttonDown:1 (bit 2)/stat:2/...) ≡
+     * isDown() (qbutton.h:183 — EXACT). The fallback check reads
+     * m_pmFallback.data (PROTECTED — qpixmap.h:171/213 — offset cast +
+     * documented; +236 = +224+12, data@12 verified: sizeof(QPixmap) = 16 =
+     * QPaintDevice(12) + data(4)) + [data+4] = the QWS clut — and is DEAD
+     * (the fallback is never set — always null → the check never fires). */
+    QPixmap pixmap(E_STATE) const;        /* @0x43cad0 (136 B) */
     QPixmap pixmap() const;               /* @0x43c720 */
+
+    /* --- decoded-shaped, STUBBED (deferred — intricate; the scoping is
+     * in the cpp comment + note §38dv) --- */
+    void    drawButton(QPainter*);        /* @0x43dc1c — 1564 B renderer */
 
 public slots:
     /* slotPressed/slotReleased — the state-pixmap swaps (QButton::
