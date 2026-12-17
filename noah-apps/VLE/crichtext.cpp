@@ -809,7 +809,19 @@ CRichText::~CRichText()
      *   TAIL CTextParagraph::~CTextParagraph (D2 @0x5032d8 — the 944 B
      *   base chain: pending).
      * NOTE: the +4 collection is NOT deleted here — setText's teardown
-     * deletes it separately (@0x4ed654-0x4ed698). */
+     * deletes it separately (@0x4ed654-0x4ed698).
+     * ROUND 8dX CONFIRMATION: the machine's [132] leg reads
+     * m_item132 — **≡ m_item76 (the SAME pointer — m_item132 =
+     * m_item76 in BOTH ctors)** — delete(m_item76) ≡ delete(m_item132)
+     * ✓; the ownership PROVEN: the 6-arg's base arg = crNewDefaultItem()
+     * (the NEW item) + the 9-arg's = new QStyleSheetItem(*basestyle)
+     * → the owned new item in EVERY CRichText (the children's [132]
+     * copies are BORROWED (m_rootItem144) — ~CTextParagraph does NOT
+     * delete [132] (8bt) → no double-free ✓); the flow: the root's
+     * parent0 = 0 → the @627 borrow skipped → the @860 new → owned ✓;
+     * the [128] leg = the automatic QString dtor ≡ (the machine's
+     * double-leg = the freed-memory-ref artifact); the D2 tail = the
+     * automatic base dtor (the 8dW children loop) ✓. ---- */
     if (m_item76)
         delete m_item76;
     if (m_flow120)

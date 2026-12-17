@@ -1222,9 +1222,15 @@ public:
          * BEFORE the linking → NO double-free — verified)** — legs
          * 2/3/5 (m_attr80/m_rich60/m_context128) = the automatic
          * member dtors ≡; leg 4 (fmt+8 — OPAQUE m_opaque8[52]) —
-         * the documented gap; the ~CRichText flow(+120)/[+132] legs
-         * — SEPARATE (the ownership ambiguity: @627 borrow vs @866
-         * new vs the machine's unconditional delete — PENDING).
+         * the documented gap; the ~CRichText flow(+120)/[+132] legs —
+         * **RESOLVED (8dX: the 8bp dtor @797 ALREADY HAD them — the
+         * 8dW "PENDING" note was a head-truncated-grep ERROR —
+         * delete(m_item76) ≡ delete(m_item132) — the SAME pointer
+         * (m_item132 = m_item76 in both ctors) — the ownership PROVEN:
+         * the 6-arg's crNewDefaultItem() / the 9-arg's new
+         * QStyleSheetItem(*basestyle) → the owned new item; the flow:
+         * the root's parent0 = 0 → the @627 borrow skipped → the @860
+         * new → owned ✓).**
          * the vendor's real dtors (944 B x2 @0x502a94 D1 /0x502e44
          * D2) — round 8bt INVESTIGATION (the teardown IDENTIFIED; the
          * full control flow PENDING — it is ambiguous + the skeleton
