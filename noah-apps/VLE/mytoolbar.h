@@ -18,8 +18,11 @@
  *   childButton(int) @0x45f92c (404 B) / buttonChildNum() @0x45fac0 (380 B)
  *       — the nth / count of the NK2SkinButton children (IMPLEMENTED)
  *   setCanAddCustom(int) @0x45f080 (8 B) — m_canAddCustom=i (IMPLEMENTED)
- *   setChildNo(QObject*,int) @0x45fc3c (764 B) — STUB (the removeChild/
- *       insertChild rebuild + the QGList edge paths not fully resolved)
+ *   setChildNo(QObject*,int) @0x45fc3c (764 B) — IMPLEMENTED (round 8eM,
+ *       §38dw — the removeChild/insertChild rebuild + the QGListIterator
+ *       local-subclass access + the autoDelete guard + the no<0 clamp +
+ *       the corner/return-index semantics + the vendor's temp-list LEAK
+ *       reproduced literally)
  *   widgetChild{Inserted,Removed,Show,Hide}(QWidget*) — the signals (8dZ)
  * The bodies below are the real decodes (dead behind the integrity gate).
  *
