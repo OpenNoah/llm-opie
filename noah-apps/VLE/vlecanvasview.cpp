@@ -2234,10 +2234,71 @@ int VLECanvasView::findObject(int x, int y)
 
 int VLECanvasView::find_obj_to_move(int x, int y)
 {
-    /* @0x5244E4 (3836 B) — STUB (the name-matched stub — the find/move
-     * round will fill; findObject's tail + mouseMove's flags reference
-     * it). The stub returns 0 = "miss". */
+    /* @0x5244E4 (3836 B — DECODED 8gG, COMMENT-ONLY: THE BIG MULTI-ARRAY
+     * HIT-TEST DISPATCHER — findObject's tail target (the creat_key !=
+     * −1 path + the ret == −1 cleanup path). WHY COMMENT-ONLY: 3836 B
+     * of ≥5-phase geometry (sqrt ×12 + find_dianxian_xy ×4 — the 3216-B
+     * function needed as a stub); the full transcription lands with the
+     * find/move round. THE PHASE MAP (checkpoint):
+     * PHASE 1 — THE DIANXIAN POINT SCAN (FULLY DECODED): walker =
+     *    dianxian+820 (the [+820] field), 500 records, stride 848 (the
+     *    847+1 split): [+820] == 1 || == 4 → the point count [+816]
+     *    (> 0); each point (walker @+16, +8 stride, [+816] count):
+     *    **the ±9 BOX: point.x−9 < x < point.x+9 && point.y−9 < y <
+     *    point.y+9** → HIT: move_prep_4c8 = record n; moving = 1;
+     *    **adjust_key = −1** (the wire mode); just_obj_no = the point
+     *    index (the net-zero a2++/a2-- quirk — the findObject family
+     *    artifact); move_prep_4c4 = 1; return 1.
+     * PHASE 2 — THE WIRE GEOMETRY (the [+820] == 1 && [+816] != 0
+     *    records; the 847n/n/105n counter triple at [24/28/32(sp)]):
+     *    find_dianxian_xy(this, n, 1) + the THREE sqrt distances:
+     *    ((x,y) ↔ geoA = *[0x6483A8], geoB = *[0x6483AC] — the
+     *    anonymous wire anchors), ((x,y) ↔ record point 1 = (rec+16,
+     *    rec+20)), (geoA ↔ point 1) — **the test: |(int)dist((x,y),
+     *    geoA) − (the sum of the other two)| <= 0.008566864** (the
+     *    SAME dirty double pair as mouseRelease's K — {0x054FD1AC,
+     *    0x3F818B81} @0x5CD2B0/B4 — the collinearity check); then
+     *    find_dianxian_xy(this, n, 2) + the same triple on the
+     *    (106n + count − 1)-indexed point → the two hit results:
+     *    move_prep_4c4 = the [+820] value; move_prep_4c8 = n;
+     *    adjust_key = −1; return 1. PLUS the SEGMENT LOOP (points
+     *    i → i+1 while i < count−1 — the same tolerance test → the
+     *    0x525370 result).
+     * PHASE 3 — THE NOTE-ARRAY BOX SCAN (0x7661E8, 100 × 56): the
+     *    flag@0 != 0 gate; **the box: rec+4 (x1), rec+8 (y1), rec+12
+     *    (w), rec+16 (h)**: x1 < x < x1+w && y1 < y < y1+h → hit
+     *    (the fields — consistent with new_all_data's partial reset:
+     *    +4..+16 NOT zeroed); 100 records, stride 56.
+     * PHASE 4 — THE fact_two_obj SCAN (200 × 312, walker @+8):
+     *    **type ∈ {93, 94, 95}** (the v0−93 < 3 test — JLFDJ/ZLDDJ/
+     *    ZLFDJ) + the per-type box tests → the result blocks writing
+     *    **adjust_key = 41/51/1000/71/4000/81/12/1** (the type values:
+     *    41 = PuTongFuTeBiao, 71 = ddszkg, 12 = BianZhuQi, 1000 = the
+     *    note, −1 = the wire, 4000/81 = ?) + just_obj_no +
+     *    ddszkg_station (@0x64835C — the [gp-20668] slot ×3) + the
+     *    drag-start block.
+     * PHASE 5 — THE fact_06_3abiao SCAN (0x7F4B28 — walker @+32, 200
+     *    records, [a1−28] = rec+4...) + further phases (fact_3_15vbiao?
+     *    heihezi?) — the full map DEFERRED to the impl round.
+     * THE RESULT BLOCKS: 0x525204 = **THE DRAG START**: d_x = a1,
+     *    d_y = a2 (the declared drag deltas @0x648370/74), moving = 1,
+     *    old_x = x, old_y = y → return; 0x525380: adjust_key = 81 +
+     *    just_obj_no = a3 + a1 = x−?, a2 = y−? → falls into 0x525204.
+     * THE DEPS: find_dianxian_xy (the 3216-B stub — declared + stubbed
+     *    with this round), sqrt ✓, the declared globals (move_prep_
+     *    4c4/4c8, moving, d_x/d_y, old_x/old_y, ddszkg_station,
+     *    adjust_key, just_obj_no). The net-zero ++/-- hit artifacts
+     *    (the findObject family pattern). */
     (void)x; (void)y;
+    return 0;
+}
+
+int VLECanvasView::find_dianxian_xy(int a, int b)
+{
+    /* @0x5237D8 (3216 B) — STUB (the name-matched stub — the 8gG:
+     * find_obj_to_move's wire-geometry phase calls it (this, record n,
+     * 1|2) ×4; the find/move round will fill. The stub returns 0. */
+    (void)a; (void)b;
     return 0;
 }
 
