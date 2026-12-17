@@ -668,7 +668,7 @@ void make_fun_graph_bitmap(int i);
 /* The HLS cluster (the §38eg — the doing() prelude's free functions; the
  * 8gH declarations — the move* family shares the prelude; the HLS round
  * will fill): */
-void fact_to_obj();     /* @0x5C5DA4 (2260 B) — STUB (the 8fw note's "176?"
+void fact_to_obj();     /* @0x5C5DA4 (2260 B) — REAL 8gAA (the 8fw note's "176?"
                            was a GUESS — the real size is 2260) */
 void make_dlk_link();   /* @0x5C80B0 (504 B) — STUB */
 void NK2_Write_hls();   /* @0x58C024 (28 B) — STUB */
@@ -687,122 +687,298 @@ void deal_dianxian_data();   /* the fwd (the definition + the 8gL stub @
                                the deleteObject area — make_dlk_apart's) */
 void fact_to_obj()
 {
-    /* @0x5C5DA4 (2260 B — DECODED 8gQ, decode-completed 8gX,
-     * COMMENT-ONLY: THE FACT→ANON CONVERTER + THE CITIE FORCE — the
-     * doing()-prelude's FIRST step + the move* family's. The 8gQ
-     * "lwc1 upper-bits ambiguity" is **RESOLVED (8gX)**: the toolchain's
-     * lwc1-pair + .d convention is gcc's standard double codegen (the
-     * empirical test: sin/sub/mul/div round-trip exactly; gcc compiles
-     * `sin(x − C)` to the vendor's exact pattern) — **plain C doubles
-     * reproduce the vendor; the REAL is a pure C transcription.** The
-     * 8gX decode-completion also CORRECTS the sin constant (π/2, not
-     * 0.00045...) + decodes the type dispatch (92/93/95/54/default).
-     * THE STRUCTURE (checkpoint):
+    /* @0x5C5DA4 (2260 B — DECODED 8gQ, decode-completed 8gX/8gZ,
+     * **REAL 8gAA** — the full transcription; every field map
+     * RE-DERIVED from the disasm (fto.txt, 528 lines) per the
+     * decode-first discipline — the 8gY/8gZ scope finding: the
+     * checkpoint maps carried THREE errors, now corrected here:
+     * (a) the ddszkg "entry chain" + "s3 += 1" (WRONG — s3 += 2,
+     * TWO entries per record, no chain; the 0x5C5F1C delay-slot
+     * store makes e1's +0 = 1 UNCONDITIONAL); (b) the 0x5C62D4
+     * block's attribution to phase 4 (WRONG — it is the type-54
+     * cases 3/4/5 jump target, NOT dcjdq); (c) the type-54 case-6
+     * target "anon+16 = 1" (WRONG — it is **rec[16] = 1**, which
+     * arms the default continuation's QUIRK).
      *
-     * 1. (0x5C5DDC): **anon40000 FULLY ZEROED** — all 500 × 80-B
-     *    entries (+0..+76 — the 20-word unrolled clear).
-     * 2. (0x5C5E48): **fact_ddszkg → anon** (the terminated-list scan
-     *    — the [rec+12] guard): per record **TWO anon entries** spawn
-     *    (s3 and t4 = s3+1 — the 80·s3 index): t3 = [rec+20] selects
-     *    WHICH of the pair gets the **1e+30 pair** (de+16424/16428 =
-     *    {0x39A08CEA, 0x46293E59} — THE "INFINITE" sentinel — the
-     *    §38fk double-word pair) vs ZERO at +8/+12: t3 == 1 →
-     *    anon[s3].+0 = 1, anon[s3].+8/+12 = 0, anon[t4].+0 = 1,
-     *    anon[t4].+8/+12 = 1e+30; t3 == 2 → the +8/+12 of anon[t4] =
-     *    0 (the 0x5C5F64) instead; else both = 1e+30. (The anon[s3].+0
-     *    on the t3 != 1 paths = the PREVIOUS iteration's [v0] = t1
-     *    store — the entry chain.) The field copies: **[rec+24/+36/
-     *    +48] → anon[s3].+24/+28/+32**; **[rec+40/+44/+56] →
-     *    anon[t4].+24/+28/+32**; the +16/+20 = 0. (s3 += 1 per
-     *    record — the anon index tracks the ddszkg index.)
-     * 3. (0x5C5F70): **fact_two_obj → anon + THE CITIE FORCE** — the
-     *    terminated scan (the [rec+8] count guard): per record the
-     *    anon entry (+0 = 1 activation) + **THE TYPE-DISPATCHED FORCE
-     *    (the 8gX decode-completion)**: s1 = [rec+4] = **the TYPE**;
-     *    the dispatch (the fall-through chain @0x5C6040/0x5F94/0x5F9C/
-     *    0x5FA8) computes the **+240/+244 force double** per type:
-     *    - **type 92** (0x5C6048): force = **−dbl@264 × dbl@272 ×
-     *      dbl@280** (the neg.d/mul.d/mul.d chain).
-     *    - **type 93** (0x5C6080): force = **sin(dbl@256 − π/2) ×
-     *      dbl@264 × dbl@272 ÷ 10.0** — **THE sin CONST IS π/2
-     *      (1.5707963267948966 — the de−11800/−11796 pair =
-     *      {0x54442D18, 0x3FF921FB}) — the 8gQ map's
-     *      "0.00045083818272095844" was WRONG (8gX correction — the
-     *      de−8760/−8756 divisor = 10.0)**. sin(x − π/2) = −cos(x).
-     *    - **type 95** (0x5C60E4): the abs.d/neg.d variant of 93
-     *      (force = −|sin(dbl@256 − π/2)| × dbl@264 × dbl@272 ÷ 10.0
-     *      — the 0x5C610C abs.d + 0x5C6114 neg.d).
-     *    - **type 54** (0x5C6150): **the multimeter** — (dbl@256 +
-     *      0.5) → cvt.w.d → int → sltiu <8 (the 0x5C619C test — the
-     *      de−11696/−11692 const = **0.5**); a different (integer-
-     *      range) shape.
-     *    - **default**: dbl@240/244 UNCHANGED (the existing values).
-     *    THE DEFAULT CONTINUATION (0x5FB4 — every type falls through):
-     *    anon+8 = dbl@232, anon+12 = dbl@236, **anon+16 = −dbl@240,
-     *    anon+20 = dbl@244** (the force!), anon+24 = [rec+28],
-     *    anon+28 = [rec+32], anon+32 = [rec+36]; anon+0 = 1;
-     *    **[rec+304] = 0; [rec+308] = 0** (the short-circuit clear).
-     *    **THE lwc1 CONVENTION — RESOLVED (8gX)**: the 8gQ "upper-bits
-     *    ambiguity" is NOT a problem — the toolchain's lwc1-pair + .d
-     *    convention is gcc's STANDARD double codegen (the 8gX
-     *    empirical test: sin/sub/mul/div round-trip EXACTLY — gcc
-     *    compiles `sin(x − C)` to the vendor's EXACT pattern: the
-     *    lwc1-pair loads + the sub.d in sin's delay slot). **Plain C
-     *    doubles reproduce the vendor** — the REAL is a pure C
-     *    transcription (the field layout: the doubles at +232/+240/
-     *    +256/+264/+272/+280 — rec_dbl[29/30/32/33/34/35]).
-     * 4-7. (0x5C621C/0x5C6308/0x5C6440/0x5C64F8): **fact_dcjdq →
-     *    anon; fact_hdbzq → anon; fact_3_15vbiao → anon; fact_06_3abiao
-     *    → anon** — the SAME conversion shape as phase 2 (the
-     *    terminated scans; the per-record field copies → the anon
-     *    +24/+28/+32; the +0 activations). (The 80-stride anon index
-     *    s3 continues across the phases.)
+     * THE SEMANTICS: **"rebuild anon40000 from the six fact arrays
+     * (the jiei endpoint graph — make_dlk_link/found_first_jie's
+     * input) + recompute the citie (type-92/93/95) force dbl@240 +
+     * the multimeter (type-54) range constants + MUTATE the hdbzq
+     * records"** — the doing()-prelude's state-refresh step (the
+     * prelude + the move* family call it).
      *
-     * THE RETURN: the single 0x5C65C4 jr ra (void). THE SEMANTICS:
-     * **"rebuild anon40000 from the six fact arrays (the jiei
-     * endpoint graph — make_dlk_link/found_first_jie's input) +
-     * recompute the citie (type-91) force dbl@240 via sin()"** — the
-     * prelude's state-refresh step.
+     * THE CONVENTION (RESOLVED 8gX; RE-VERIFIED 8gAA — the cvtconv.c
+     * static probe): plain C doubles — (int)(x+0.5) → the vendor's
+     * EXACT cfc1×2/ori/xori/ctc1 FCR dance + cvt.w.d (the dance =
+     * gcc's round-toward-zero fixup for the C cast); −a×b×c →
+     * neg.d/mul.d/mul.d; sin(x−π/2)×a×b/10 → jalr + delay-slot
+     * sub.d + mul.d/mul.d/div.d; −fabs(...) → abs.d/neg.d FIRST;
+     * a−a×b → mul.d/sub.d. ALL EXACT SEQUENCE MATCHES.
      *
-     * **THE 8gX SCOPE FINDING (the REAL is a MULTI-ROUND decode)**:
-     * the function is FAR denser than the 8gQ checkpoint map — the
-     * full decode (0x5C5DA4-0x5C65C4, 528 lines) reveals:
-     * - **TYPE 54 (the multimeter) HAS AN 8-CASE JUMP TABLE**
-     *   (@0x5D4040 = de+16448 — the (int)(dbl@256 + 0.5) < 8 index →
-     *   jr a0). **THE 8gZ DECODE (the table + the constants RESOLVED)**:
-     *   case 0 → 0x5C662C: +232/236 = **148.0** (de+9304), +240/244 =
-     *   **0.15857** (de−11344); case 1 → 0x5C65F0: +232/236 = **14.8**
-     *   (de+9312), +240/244 = 0.15857; case 2 → 0x5C65CC: +232/236 =
-     *   **1e-12** (de+16432), +240/244 = 0; cases 3/4/5 → 0x5C62D4:
-     *   +232/236 = **1e8** (de−7728), +240/244 = 0; case 6 → 0x5C6648:
-     *   anon+16 = 1, +240/244 = 0; case 7 → 0x5C665C: +232/236 =
-     *   **1480.0** (de+9328), +240/244 = 0.15857. (The ranges
-     *   148.0/14.8/1e-12/1e8/1480.0 = **the multimeter's decades** —
-     *   the reading dbl@256 selects the range; index ≥ 8 → 0x5C5FB4
-     *   the default continuation, no force recompute.)
-     * - **PHASE 4 (dcjdq → anon, 0x5C621C)**: the field copies +
-     *   **[rec+232/236] = the 1e8 double (de−7728/−7724), [rec+240/
-     *   244] = 0** (the 0x5C62D4 block — the dcjdq force fields).
-     * - **PHASE 5 (hdbzq → anon, 0x5C6308)**: **THE FP OPS + THE
-     *   RECORD WRITE-BACK** — f0 = dbl@24 × dbl@40 (mul.d); f2 =
-     *   dbl@24 − f0 (sub.d); the anon gets +168 = f0, +172 = f1... AND
-     *   **the hdbzq RECORD is written back**: [rec+64] = f0, [rec+68]
-     *   = f1, [rec+72] = f2, [rec+76] = f3, [rec+48..60] = 0 (the
-     *   0x5C638C-0x5C63A8 block) — the hdbzq conversion MUTATES the
-     *   source record.
-     * - **PHASES 6-7 (the meters → anon, 0x5C6440/0x5C64F8)**: the
-     *   field copies (rec+16/20/24/28 → anon+8/12 + the +88/+92 pair;
-     *   rec+40/52/120 → anon+24/28/32; rec+64/76/124 → anon+104/108/
-     *   112; the +16/+20/+96/+100 = 0; anon+0/+80 = 1).
-     * - **THE ~10 CONSTANTS** (de+16432/16436, de+9312/9316,
-     *   de+9304/9308, de+9328/9332, de−7728/−7724, de+16424 = 1e+30,
-     *   de−11344 = 0.15857) — all need resolving for the REAL.
-     * **THE REAL IS A MULTI-ROUND DECODE + TRANSCRIPTION** (~270 lines
-     * of C; the type-54 jump table + the phase-5 hdbzq write-back +
-     * the constants are the dense parts). The 8gX decode-completion
-     * resolved the CONVENTION (plain C doubles) + the phase-3 dispatch
-     * + the π/2 constant — the groundwork; the phases 4-7 + the type-54
-     * jump table + the constants are the next decode. */
+     * THE ANON INDEX s3 CARRIES ACROSS ALL SEVEN PHASES (the
+     * vendor's s3). THE OVERFLOW: the theoretical max = 100
+     * (ddszkg) + 200 (two_obj) + 100 (dcjdq) + 200 (hdbzq) + 800
+     * (the meters) = 1400 entries × 80 B = 112000 B > anon40000's
+     * 40000 B — and the arrays are CONTIGUOUS (anon40000 ends
+     * @0x7EDAA8 = fact_3_15vbiao's base) → at full population the
+     * vendor OVERFLOWS into the meter arrays (the SAME flaw —
+     * transcribed faithfully, NO bounds check; the gate's arrays
+     * are empty).
+     *
+     * PHASE 0 (0x5C5DDC): anon40000 fully zeroed (the 20-word
+     * unrolled clear × 500 entries).
+     * PHASE 2 (0x5C5E48): fact_ddszkg — the terminated scan ([rec+12]
+     * flag; rec = fact_ddszkg + i*26 — the walker @+12, the
+     * find_obj_to_move phase-9 convention); TWO entries/rec, s3 += 2;
+     * t3 = [rec+20]: e1's +8/+12 = 0 iff t3 == 1 else 1e+30; e2's
+     * +8/+12 = 0 iff t3 == 2 else 1e+30; both +0 = 1; e1's +24/+28/
+     * +32 = [rec+24]/[rec+36]/[rec+48]; e2's = [rec+40]/[rec+44]/
+     * [rec+56]; the +16/+20 = 0.
+     * PHASE 3 (0x5C5F70): fact_two_obj — the terminated scan ([rec+8]
+     * flag); ≤200 recs; ONE entry/rec, s3 += 1; THE TYPE DISPATCH
+     * ([rec+4]) recomputes dbl@240 (92/93/95) or the range constants
+     * (54 — the jump table @0x5D4040, the 8gZ decode: the multimeter's
+     * decades 148.0/14.8/1e-12/1e8/1480.0 + 0.15857/0); THE DEFAULT
+     * CONTINUATION (0x5C5FB4 — every path merges) copies to the anon
+     * + THE QUIRK ([rec+16] == 1 → the anon's +8/+12 = 1e+30, the
+     * 0x5C61D0 overwrite).
+     * PHASE 4 (0x5C621C): fact_dcjdq — the terminated scan ([rec+12]);
+     * ≤50 recs; TWO entries/rec, s3 += 2; the [rec+20] sub-flag gate
+     * (e2's +0 NEVER WRITTEN when 0 — stays 0 from the clear; e2's
+     * +8/+12 = 1e+30 when 0, 0 when ≠0).
+     * PHASE 5 (0x5C6308): fact_hdbzq — the terminated scan ([rec+12]);
+     * ≤50 recs; FOUR entries/rec (the 320-B span), s3 += 4; f0 =
+     * dbl@24 × dbl@40; f2 = dbl@24 − f0; **THE RECORD WRITE-BACK**
+     * ([rec+48..60] = 0; rec's dbl@64 = f0; rec's dbl@72 = f2 — the
+     * 0x5C638C-0x5C63A8 block; the conversion MUTATES the source).
+     * PHASES 6-7 (0x5C6440/0x5C64F8): fact_3_15vbiao /
+     * fact_06_3abiao — the IDENTICAL shapes: the terminated scan
+     * ([rec+32] flag); ≤200 recs; TWO entries/rec, s3 += 2; e1's
+     * +8/+12 = dbl@(rec+16), +24/+28/+32 = [rec+40]/[rec+52]/
+     * [rec+120]; e2's +8/+12 = dbl@(rec+24), +24/+28/+32 =
+     * [rec+64]/[rec+76]/[rec+124]; both +0 = 1, +16/+20 = 0. (THE
+     * VENDOR QUIRK: phase 7's s3 += 2 is DCE'd in the binary — s3 is
+     * DEAD after phase 7 (the t0/t2 pointers carry the position);
+     * kept here for the source-level symmetry.)
+     *
+     * THE RETURN: void (the single 0x5C65C4 jr ra). */
+
+    int i, s3 = 0;               /* the anon index — CARRIES across the phases */
+    int* r;                      /* the current fact record */
+    int* a;                      /* the current anon entry */
+
+    /* PHASE 0 — anon40000 fully zeroed (0x5C5DDC: the 20-word unrolled
+     * clear × 500 = 40000 B) */
+    memset(anon40000, 0, sizeof(anon40000));
+
+    /* PHASE 2 — fact_ddszkg → anon (0x5C5E48): the terminated scan;
+     * TWO entries per record; t3 = [rec+20] selects the 1e+30-vs-0 at
+     * the +8/+12 of each entry */
+    for (i = 0; i < 50; i++) {
+        int* e1; int* e2; int t3;
+        r = fact_ddszkg + i * 26;          /* the walker @+12: flag = r[3] */
+        if (r[3] == 0)
+            break;                          /* the terminated scan */
+        e1 = anon40000 + s3 * 20;           /* the 80-B stride */
+        e2 = e1 + 20;
+        e1[0] = 1;                          /* the 0x5C5F1C delay-slot store —
+                                             * UNCONDITIONAL (both paths) */
+        e1[6] = r[6];  e1[7] = r[9];  e1[8] = r[12];   /* +24/+28/+32 = [rec+24]/[rec+36]/[rec+48] */
+        e1[4] = 0;    e1[5] = 0;                       /* +16/+20 */
+        e2[0] = 1;                          /* the 0x5C5E94/0x5F44 store */
+        e2[6] = r[13]; e2[7] = r[14]; e2[8] = r[17];  /* +24/+28/+32 = [rec+40]/[rec+44]/[rec+56] */
+        e2[4] = 0;    e2[5] = 0;                       /* +16/+20 */
+        t3 = r[5];                          /* [rec+20] — the 1/2 selector */
+        if (t3 == 1)
+            *(double*)((char*)e1 + 8) = 0.0;  /* the 0x5C5F50/54 (path A) */
+        else
+            *(double*)((char*)e1 + 8) = 1e+30; /* the 0x5C5E98/9c — the sentinel */
+        if (t3 == 2)
+            *(double*)((char*)e2 + 8) = 0.0;  /* the 0x5C5F64/6c */
+        else
+            *(double*)((char*)e2 + 8) = 1e+30; /* the 0x5C5EB4/b8 tail */
+        s3 += 2;
+    }
+
+    /* PHASE 3 — fact_two_obj → anon + THE FORCE (0x5C5F70): the
+     * terminated scan; ONE entry per record; the type dispatch */
+    for (i = 0; i < 200; i++) {
+        int type;
+        r = fact_two_obj + i * 78;          /* the 312-B stride */
+        if (r[2] == 0)
+            break;                          /* the terminated scan ([rec+8]) */
+        type = r[1];                        /* [rec+4] — the TYPE (0x5C6038) */
+        if (type == 92)
+            /* 0x5C6048: dbl@240 = −dbl@264 × dbl@272 × dbl@280
+             * (the neg.d/mul.d/mul.d chain) */
+            *(double*)((char*)r + 240) =
+                -*(double*)((char*)r + 264)
+                * *(double*)((char*)r + 272) * *(double*)((char*)r + 280);
+        else if (type == 93)
+            /* 0x5C6080: dbl@240 = sin(dbl@256 − π/2) × dbl@264 ×
+             * dbl@272 / 10.0 — the π/2 = 1.5707963267948966 (the
+             * de−11800/−11796 pair — the 8gX CORRECTION); the 10.0 =
+             * the de−8760/−8756 pair */
+            *(double*)((char*)r + 240) =
+                sin(*(double*)((char*)r + 256) - 1.5707963267948966)
+                * *(double*)((char*)r + 264) * *(double*)((char*)r + 272) / 10.0;
+        else if (type == 95)
+            /* 0x5C60E4: the abs.d/neg.d variant — dbl@240 =
+             * −|sin(dbl@256 − π/2)| × dbl@264 × dbl@272 / 10.0 */
+            *(double*)((char*)r + 240) =
+                -fabs(sin(*(double*)((char*)r + 256) - 1.5707963267948966))
+                * *(double*)((char*)r + 264) * *(double*)((char*)r + 272) / 10.0;
+        else if (type == 54) {
+            /* 0x5C6150: THE MULTIMETER — the range selection: idx =
+             * (int)(dbl@256 + 0.5) (the 0.5 = the de−11696/−11692
+             * pair; the (int) cast → the vendor's EXACT FCR dance +
+             * cvt.w.d — the cvtconv.c probe) */
+            int idx = (int)(*(double*)((char*)r + 256) + 0.5);
+            r[4] = 0;                       /* the 0x5C61A4 delay slot —
+                                             * UNCONDITIONAL (both paths) */
+            if ((unsigned)idx < 8)          /* the 0x5C619C sltiu — the jump
+                                             * table @0x5D4040 (8gZ decode) */
+                switch (idx) {
+                case 0:  /* 0x5C662C → 0x5C6604: 148.0 (de+9304) + 0.15857 (de−11344) */
+                    *(double*)((char*)r + 232) = 148.0;
+                    *(double*)((char*)r + 240) = 0.1585732123388423;
+                    break;
+                case 1:  /* 0x5C65F0 → 0x5C6604: 14.8 (de+9312) + 0.15857 */
+                    *(double*)((char*)r + 232) = 14.8;
+                    *(double*)((char*)r + 240) = 0.1585732123388423;
+                    break;
+                case 2:  /* 0x5C65CC: 1e-12 (de+16432) + 0 */
+                    *(double*)((char*)r + 240) = 0.0;
+                    *(double*)((char*)r + 232) = 1e-12;
+                    break;
+                case 3:
+                case 4:
+                case 5:  /* 0x5C62D4: 1e8 (de−7728) + 0 — **NOT phase 4**
+                          * (the 8gZ correction: the type-54 cases 3/4/5
+                          * jump target) */
+                    *(double*)((char*)r + 240) = 0.0;
+                    *(double*)((char*)r + 232) = 1e8;
+                    break;
+                case 6:  /* 0x5C6648: **rec[16] = 1** — arms the QUIRK
+                          * (the 8gZ correction: NOT "anon+16") + dbl@240 = 0 */
+                    r[4] = 1;
+                    *(double*)((char*)r + 240) = 0.0;
+                    break;
+                case 7:  /* 0x5C665C → 0x5C6604: 1480.0 (de+9328) + 0.15857 */
+                    *(double*)((char*)r + 232) = 1480.0;
+                    *(double*)((char*)r + 240) = 0.1585732123388423;
+                    break;
+                }
+        }
+        /* THE DEFAULT CONTINUATION (0x5C5FB4 — every dispatch path
+         * merges here): the anon copy + THE QUIRK */
+        a = anon40000 + s3 * 20;
+        *(double*)((char*)a + 8)  = *(double*)((char*)r + 232);  /* +8/+12 = dbl@232 */
+        *(double*)((char*)a + 16) = -*(double*)((char*)r + 240); /* +16/+20 = −dbl@240 — THE FORCE */
+        a[6] = r[7];  a[7] = r[8];  a[8] = r[9];  /* +24/+28/+32 = [rec+28]/[rec+32]/[rec+36] */
+        a[0] = 1;                                 /* the activation */
+        r[76] = 0;  r[77] = 0;                    /* +304/+308 — the short-circuit clear */
+        if (r[4] == 1)                            /* THE QUIRK (0x5C61D0) */
+            *(double*)((char*)a + 8) = 1e+30;     /* the +8/+12 overwrite */
+        s3++;
+    }
+
+    /* PHASE 4 — fact_dcjdq → anon (0x5C621C): the terminated scan;
+     * TWO entries per record; the [rec+20] sub-flag gate on e2 */
+    for (i = 0; i < 50; i++) {
+        int* e1; int* e2;
+        r = fact_dcjdq + i * 34;          /* the 136-B stride; flag = r[3] */
+        if (r[3] == 0)
+            break;
+        e1 = anon40000 + s3 * 20;
+        e2 = e1 + 20;
+        e1[0] = 1;
+        *(double*)((char*)e1 + 8) = *(double*)((char*)r + 24);  /* +8/+12 = dbl@(rec+24) */
+        e1[6] = r[10]; e1[7] = r[13]; e1[8] = r[16]; /* +24/+28/+32 = [rec+40]/[rec+52]/[rec+64] */
+        e1[4] = 0;    e1[5] = 0;                       /* +16/+20 */
+        if (r[5] != 0) {                               /* the [rec+20] sub-flag (0x5C62C0) */
+            e2[0] = 1;                                 /* the 0x5C62C4 */
+            *(double*)((char*)e2 + 8) = 0.0;           /* e2's +8/+12 = 0 */
+        } else {
+            /* e2[0] NEVER WRITTEN — stays 0 from the clear (the vendor
+             * skips the 0x5C62C4 store on this path) */
+            *(double*)((char*)e2 + 8) = 1e+30;         /* e2's +8/+12 = the sentinel */
+        }
+        e2[6] = r[17]; e2[7] = r[20]; e2[8] = r[23];  /* +24/+28/+32 = [rec+68]/[rec+80]/[rec+92] */
+        e2[4] = 0;    e2[5] = 0;                       /* +16/+20 */
+        s3 += 2;
+    }
+
+    /* PHASE 5 — fact_hdbzq → anon + THE RECORD WRITE-BACK (0x5C6308):
+     * the terminated scan; FOUR entries per record (the 320-B span);
+     * f0 = dbl@24 × dbl@40; f2 = dbl@24 − f0; the record is MUTATED */
+    for (i = 0; i < 50; i++) {
+        int* e;
+        double f0, f2;
+        r = fact_hdbzq + i * 56;          /* the 224-B stride; flag = r[3] */
+        if (r[3] == 0)
+            break;
+        f0 = *(double*)((char*)r + 24) * *(double*)((char*)r + 40);  /* the 0x5C6334 mul.d */
+        f2 = *(double*)((char*)r + 24) - f0;                          /* the 0x5C6358 sub.d */
+        /* THE WRITE-BACK (0x5C638C-0x5C63A8 — the conversion MUTATES
+         * the source record) */
+        r[12] = 0; r[13] = 0; r[14] = 0; r[15] = 0;      /* +48..+60 */
+        *(double*)((char*)r + 64) = f0;                  /* the rec's dbl@64 */
+        *(double*)((char*)r + 72) = f2;                  /* the rec's dbl@72 */
+        e = anon40000 + s3 * 20;          /* the FOUR entries (the 80-B each) */
+        e[0]  = 1;  e[20] = 1;  e[40] = 1;  e[60] = 1;   /* all the +0 = 1 */
+        *(double*)((char*)e + 8)        = 0.0;           /* E1's +8/+12 */
+        *(double*)((char*)(e + 20) + 8) = 0.0;           /* E2's +8/+12 */
+        *(double*)((char*)(e + 40) + 8) = f0;            /* E3's +8/+12 = f0 */
+        *(double*)((char*)(e + 60) + 8) = f2;            /* E4's +8/+12 = f2 */
+        e[4] = 0; e[5] = 0;  e[24] = 0; e[25] = 0;       /* the +16/+20 = 0 */
+        e[44] = 0; e[45] = 0; e[64] = 0; e[65] = 0;
+        e[6] = r[24]; e[7] = r[27]; e[8] = r[20];   /* E1's +24/+28/+32 = [rec+96]/[rec+108]/[rec+80] */
+        e[26] = r[28]; e[27] = r[31]; e[28] = r[21]; /* E2 = [rec+112]/[rec+124]/[rec+84] */
+        e[46] = r[32]; e[47] = r[35]; e[48] = r[22];  /* E3 = [rec+128]/[rec+140]/[rec+88] */
+        e[66] = r[36]; e[67] = r[39]; e[68] = r[23];  /* E4 = [rec+144]/[rec+156]/[rec+92] */
+        s3 += 4;
+    }
+
+    /* PHASE 6 — fact_3_15vbiao → anon (0x5C6440): the terminated scan
+     * ([rec+32] flag); TWO entries per record */
+    for (i = 0; i < 200; i++) {
+        int* e1; int* e2;
+        r = fact_3_15vbiao + i * 36;      /* the 144-B stride */
+        if (r[8] == 0)
+            break;
+        e1 = anon40000 + s3 * 20;
+        e2 = e1 + 20;
+        e1[0] = 1;
+        *(double*)((char*)e1 + 8) = *(double*)((char*)r + 16);  /* E1's +8/+12 = dbl@(rec+16) */
+        e1[6] = r[10]; e1[7] = r[13]; e1[8] = r[30]; /* +24/+28/+32 = [rec+40]/[rec+52]/[rec+120] */
+        e1[4] = 0;    e1[5] = 0;                       /* +16/+20 */
+        e2[0] = 1;
+        *(double*)((char*)e2 + 8) = *(double*)((char*)r + 24);  /* E2's +8/+12 = dbl@(rec+24) */
+        e2[6] = r[16]; e2[7] = r[19]; e2[8] = r[31]; /* +24/+28/+32 = [rec+64]/[rec+76]/[rec+124] */
+        e2[4] = 0;    e2[5] = 0;                       /* +16/+20 */
+        s3 += 2;
+    }
+
+    /* PHASE 7 — fact_06_3abiao → anon (0x5C64F8 — the IDENTICAL shape,
+     * the vendor's duplicated code) */
+    for (i = 0; i < 200; i++) {
+        int* e1; int* e2;
+        r = fact_06_3abiao + i * 36;
+        if (r[8] == 0)
+            break;
+        e1 = anon40000 + s3 * 20;
+        e2 = e1 + 20;
+        e1[0] = 1;
+        *(double*)((char*)e1 + 8) = *(double*)((char*)r + 16);
+        e1[6] = r[10]; e1[7] = r[13]; e1[8] = r[30];
+        e1[4] = 0;    e1[5] = 0;
+        e2[0] = 1;
+        *(double*)((char*)e2 + 8) = *(double*)((char*)r + 24);
+        e2[6] = r[16]; e2[7] = r[19]; e2[8] = r[31];
+        e2[4] = 0;    e2[5] = 0;
+        s3 += 2;
+    }
 }
 /* found_first_jie — @0x5C4774 (864 B — DECODED REAL 8gM/8gN: **THE
  * MANGLED NAME IS _Z15found_first_jiei = "found_first_jie" (15 chars)
