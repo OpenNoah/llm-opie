@@ -598,8 +598,8 @@ public:
      * +0 = parent, +84 = firstChild, +88 = prevSibling, +92 =
      * nextSibling — see the field comments; nextInDocument = the
      * inorder SUCCESSOR, prevInDocument = the inorder PREDECESSOR,
-     * lastChild = the deepest last descendant. The skeleton stubs —
-     * unused, parse is a stub) ---- */
+     * lastChild = the deepest last descendant. IMPLEMENTED round 8cj
+     * — unused in the gate (parse is a stub)) ---- */
     CTextParagraph* lastChild() const;
         /* vendor @0x4efbf0 (84 B, const): a0 = [this+84]; if (a0 == 0)
          * return this; while ([a0+92] != 0) a0 = [a0+92]; return

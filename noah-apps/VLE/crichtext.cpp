@@ -783,22 +783,70 @@ void CTextParagraph::invalidateLayout()
 
 CTextParagraph* CTextParagraph::lastChild() const
 {
-    /* vendor @0x4efbf0 (84 B, const) — round 8ca (the control flow is
-     * decoded in the header; the +84/+92 tree-link semantics pending).
-     * STUB (unused — parse is a stub). APPROXIMATE. */
-    return 0;
+    /* vendor @0x4efbf0 (84 B, const) — round 8ca (the control flow) +
+     * 8ci (the tree model: +84 = firstChild, +92 = nextSibling, +0 =
+     * parent) — IMPLEMENTED. The deepest last descendant: a0 =
+     * firstChild; if none → this; else walk the +92 (nextSibling)
+     * chain to the LAST sibling (@0x4efc1c-24 — the loop; the delay-
+     * slot `b 4efc3c` @0x4efc10 serves the a0 == 0 fall-through →
+     * return this) and TAIL-recurse lastChild(a0) (@0x4efc2c-34, the
+     * -29036(gp) slot = lastChild itself). */
+    CTextParagraph* a0 = m_firstChild84;
+    if (a0 == 0)
+        return (CTextParagraph*)this;
+    while (a0->m_nextSibling92 != 0)
+        a0 = a0->m_nextSibling92;
+    return a0->lastChild();
 }
 
 CTextParagraph* CTextParagraph::nextInDocument() const
 {
-    /* vendor @0x4ef9bc (96 B, const) — round 8ca (header). STUB. */
+    /* vendor @0x4ef9bc (96 B, const) — round 8ca + 8ci — IMPLEMENTED.
+     * The inorder SUCCESSOR: v0 = nextSibling (@0x4ef9c8); if present
+     * → descend the +84 (firstChild) chain to the LEFTMOST descendant
+     * (@0x4ef9e4) and return it; else if (parent) TAIL
+     * nextInDocument(parent) (@0x4efa0c, the -28228(gp) slot); else 0
+     * (@0x4ef9f4). */
+    CTextParagraph* v0 = m_nextSibling92;
+    if (v0 != 0) {
+        while (v0->m_firstChild84 != 0)
+            v0 = v0->m_firstChild84;
+        return v0;
+    }
+    if (m_parent0 != 0)
+        return m_parent0->nextInDocument();
     return 0;
 }
 
 CTextParagraph* CTextParagraph::prevInDocument() const
 {
-    /* vendor @0x4efa1c (128 B, const) — round 8ca (header). STUB. */
-    return 0;
+    /* vendor @0x4efa1c (128 B, const) — round 8ca + 8ci — IMPLEMENTED.
+     * The inorder PREDECESSOR: v0 = prevSibling (@0x4efa28); if none →
+     * the parent path: if (parent) TAIL prevInDocument(parent)
+     * (@0x4efa84-8c, the -23264(gp) slot) else return v0 (0)
+     * (@0x4efa94). Else (v0 = prevSibling): v1 = [v0+84] (its
+     * firstChild); if none → return v0 (@0x4efa40 → 0x4efa94); else
+     * the RIGHTMOST-descendant loop (@0x4efa48-64): v0 = v1; while
+     * ([v0+92]) v0 = [v0+92] (walk to the last sibling); if ([v0+84])
+     * v0 = [v0+84] (descend) and repeat; return v0. */
+    CTextParagraph* v0 = m_prevSibling88;
+    if (v0 == 0) {
+        if (m_parent0 != 0)
+            return m_parent0->prevInDocument();
+        return 0;
+    }
+    CTextParagraph* v1 = v0->m_firstChild84;
+    if (v1 == 0)
+        return v0;
+    v0 = v1;
+    for (;;) {
+        while (v0->m_nextSibling92 != 0)
+            v0 = v0->m_nextSibling92;
+        if (v0->m_firstChild84 == 0)
+            break;
+        v0 = v0->m_firstChild84;
+    }
+    return v0;
 }
 
 void CTextFlow::initialize(int width)
