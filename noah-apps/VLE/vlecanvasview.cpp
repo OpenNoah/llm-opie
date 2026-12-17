@@ -762,7 +762,42 @@ void fact_to_obj()
      * **"rebuild anon40000 from the six fact arrays (the jiei
      * endpoint graph — make_dlk_link/found_first_jie's input) +
      * recompute the citie (type-91) force dbl@240 via sin()"** — the
-     * prelude's state-refresh step. */
+     * prelude's state-refresh step.
+     *
+     * **THE 8gX SCOPE FINDING (the REAL is a MULTI-ROUND decode)**:
+     * the function is FAR denser than the 8gQ checkpoint map — the
+     * full decode (0x5C5DA4-0x5C65C4, 528 lines) reveals:
+     * - **TYPE 54 (the multimeter) HAS AN 8-CASE JUMP TABLE**
+     *   (@0x5D4040 = de+16448 — the (int)(dbl@256 + 0.5) < 8 index →
+     *   jr a0): the 8 sub-cases (0x5C61D0/0x5C65CC/0x5C65F0/0x5C662C/
+     *   0x5C665C/0x5C664C/...) each set +232/+236/+240/+244 from
+     *   DIFFERENT constant pairs (de+16432/16436, de+9312/9316,
+     *   de+9304/9308, de+9328/9332, de−11344 = the 0.15857!, de+16424
+     *   = 1e+30) — the multimeter's range/mode constants.
+     * - **PHASE 4 (dcjdq → anon, 0x5C621C)**: the field copies +
+     *   **[rec+232] = de−7728, [rec+236] = de−7724, [rec+240/244] = 0**
+     *   (the 0x5C62D4 block — the dcjdq record's force fields set to
+     *   constants).
+     * - **PHASE 5 (hdbzq → anon, 0x5C6308)**: **THE FP OPS + THE
+     *   RECORD WRITE-BACK** — f0 = dbl@24 × dbl@40 (mul.d); f2 =
+     *   dbl@24 − f0 (sub.d); the anon gets +168 = f0, +172 = f1... AND
+     *   **the hdbzq RECORD is written back**: [rec+64] = f0, [rec+68]
+     *   = f1, [rec+72] = f2, [rec+76] = f3, [rec+48..60] = 0 (the
+     *   0x5C638C-0x5C63A8 block) — the hdbzq conversion MUTATES the
+     *   source record.
+     * - **PHASES 6-7 (the meters → anon, 0x5C6440/0x5C64F8)**: the
+     *   field copies (rec+16/20/24/28 → anon+8/12 + the +88/+92 pair;
+     *   rec+40/52/120 → anon+24/28/32; rec+64/76/124 → anon+104/108/
+     *   112; the +16/+20/+96/+100 = 0; anon+0/+80 = 1).
+     * - **THE ~10 CONSTANTS** (de+16432/16436, de+9312/9316,
+     *   de+9304/9308, de+9328/9332, de−7728/−7724, de+16424 = 1e+30,
+     *   de−11344 = 0.15857) — all need resolving for the REAL.
+     * **THE REAL IS A MULTI-ROUND DECODE + TRANSCRIPTION** (~270 lines
+     * of C; the type-54 jump table + the phase-5 hdbzq write-back +
+     * the constants are the dense parts). The 8gX decode-completion
+     * resolved the CONVENTION (plain C doubles) + the phase-3 dispatch
+     * + the π/2 constant — the groundwork; the phases 4-7 + the type-54
+     * jump table + the constants are the next decode. */
 }
 /* found_first_jie — @0x5C4774 (864 B — DECODED REAL 8gM/8gN: **THE
  * MANGLED NAME IS _Z15found_first_jiei = "found_first_jie" (15 chars)
