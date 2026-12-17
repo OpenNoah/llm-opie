@@ -237,15 +237,50 @@ public:
          *     m_len8 = 0 (+12 m_coll KEPT — not owned).
          * The same release idiom repeats in setLength's SHRINK path
          * @0x4f78ac-0x4f7930 (the truncated elements' texts). */
-    int m_array0;                   /* +0 — the ELEMENT-ARRAY allocation
+    void setLength(int length);
+        /* vendor @0x4f7674 (896 B) — IMPLEMENTED (round 8cd; the decode
+         * in crichtext.cpp):
+         *  - EARLY EXIT (cap >= length): m_len8 = length; return
+         *    (@0x4f76b0-6f4 — the arg is saved at 76(sp) in the blez
+         *    delay slot @0x4f76c0 and reloaded @0x4f76f8).
+         *  - GROW: newCap = max(length*2, **40**) (`sll s3,v0,0x1` +
+         *    `slti v0,s3,40` → `li s3,40` @0x4f7934-7938); m_cap4 =
+         *    newCap (@0x4f7718 — BEFORE the alloc); alloc =
+         *    operator new[](newCap*16+4) (_Znaj @0x4f7710); header
+         *    [alloc+0] = newCap (@0x4f7734); m_array0 = alloc+4.
+         *  - INIT loop (newCap-1 iterations — elements 0..newCap-2; the
+         *    LAST element newCap-1 is left UNINITIALIZED — benign: the
+         *    vendor never reads/writes it): flags = (garbage|
+         *    0x3fffffff)&0xbfffffff (@0x4f7788-798); +8 = 0 (the delay
+         *    slot @0x4f77a0); +12 = shared_null with ref++ (the
+         *    makeSharedNull fallback @0x4f77a4-7b0 when shared_null == 0
+         *    — reached via a default-constructed QString, qstring.h:645).
+         *  - COPY loop (i < the OLD m_len8): +0 copied; +4 = the
+         *    TWO-STAGE flags merge (the first store @0x4f7834 is DEAD —
+         *    overwritten @0x4f784c: final = (old & 0x40000000) |
+         *    (old & 0x3fffffff)); +8 = the old format VERBATIM (no
+         *    registerFormat refcount); +12 via QString::operator=
+         *    (_ZN7QStringaSERKS_ @0x4f7854 — replaces the init's
+         *    shared_null, releasing it).
+         *  - OLD-ARRAY RELEASE (if m_array0 != 0): the whole OLD
+         *    capacity backwards — the inlined-~QString text release +
+         *    operator delete[](old m_array0 - 4) (@0x4f7880-4f7914).
+         *  - m_len8 = length (@0x4f7920); m_array0 = the new alloc+4
+         *    (@0x4f7928). */
+     int m_array0;                   /* +0 — the ELEMENT-ARRAY allocation
                                      * pointer (zeroed by the ctor
                                      * @0x4efc6c; setLength's GROW stores
-                                     * it @0x4f78c4/0x4f7928 `sw v0,0(...)`).
-                                     * The alloc = `new(capacity*16 + 4)`:
-                                     * a 4-BYTE CAPACITY HEADER at +0
+                                     * alloc+4 @0x4f7928 `sw v0,0(s5)` —
+                                     * the 8bx note's "0x4f78c4" was the
+                                     * shrink walk's REFCOUNT store, not
+                                     * this). The alloc =
+                                     * `operator new[](capacity*16 + 4)`
+                                     * (_Znaj @0x4f7710): a 4-BYTE
+                                     * CAPACITY HEADER at alloc+0
                                      * (`sw s3,-4(v1)` @0x4f7734) + the
-                                     * 16-BYTE ELEMENTS at +4 (`sll a0,s3,
-                                     * 0x4` @0x4f7714 — 16 B/element). */
+                                     * 16-BYTE ELEMENTS at alloc+4
+                                     * (`sll a0,s3,0x4` @0x4f7714 — 16
+                                     * B/element; m_array0 = alloc+4). */
     int m_cap4;                     /* +4 — the CAPACITY (element count).
                                      * setLength: `lw v0,4(a0)` + `slt
                                      * v0,v0,len` @0x4f76b0-6b8 (grow when

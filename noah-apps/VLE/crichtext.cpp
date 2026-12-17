@@ -879,3 +879,126 @@ void CTextRichString::clear()
     m_array0 = 0;
     m_len8 = 0;
 }
+
+void CTextRichString::setLength(int length)
+{
+    /* vendor @0x4f7674 (896 B) — round 8cd, IMPLEMENTED. The header
+     * comment carries the full decode; the load-bearing quirks:
+     *
+     * - newCap = max(length*2, 40) — the `slti v0,s3,40` → `li s3,40`
+     *   detour @0x4f7704-708/0x4f7934-7938.
+     * - m_cap4 = newCap @0x4f7718 — stored BEFORE the operator new[]
+     *   (an exception would leave the object inconsistent — the vendor
+     *   does it; reproduced).
+     * - the INIT loop runs newCap-1 times (s1 = newCap-2 down to -1,
+     *   terminator s4 = -2 — `li s4,-2` @0x4f7764 in the branch delay
+     *   slot): the LAST element (newCap-1) is left UNINITIALIZED. Benign
+     *   (the vendor never reads/writes it — the copy loop covers
+     *   i < oldLen <= newCap-1; clear/shrink walk the header capacity).
+     * - the init's flags mask: (garbage | 0x3fffffff) & 0xbfffffff —
+     *   the result is 0x3fffffff or 0xbfffffff per the garbage's bit 31
+     *   (a fresh allocation is NOT zeroed — operator new[]).
+     * - the COPY loop's flags merge is TWO-STAGE and the FIRST store
+     *   (@0x4f7834) is DEAD — overwritten by the second (@0x4f784c);
+     *   the final = (old & 0x40000000) | (old & 0x3fffffff). Reproduced
+     *   literally (both stores).
+     * - the +8 format copy is VERBATIM (no registerFormat refcount —
+     *   the collection owns the formats; 8by/8bz).
+     * - the +12 text copy = QString::operator= (_ZN7QStringaSERKS_
+     *   @0x4f7854) — replaces the init's shared_null (releasing it).
+     * - the makeSharedNull fallback (shared_null == 0 @0x4f778c; the
+     *   vendor RELOADS shared_null every iteration) is reached via a
+     *   default-constructed QString: qstring.h:645 — the ctor does
+     *   makeSharedNull (shared_null = new QStringData, count=1 —
+     *   qstring.cpp:12164) + d->ref() (count=2); the temp's ~QString
+     *   derefs (count=1, no delete); then the explicit ref() below
+     *   nets count=2 — EXACTLY the vendor's fallback (@0x4f77b4-7d0:
+     *   makeSharedNull + ref++).
+     * - the OLD-array release walks the WHOLE old capacity (the header
+     *   [old m_array0-4]) — the same inlined-~QString idiom as clear()
+     *   — then operator delete[](old m_array0 - 4). This release lives
+     *   in the GROW path only; the early exit (cap >= length) just
+     *   sets m_len8 (the truncation release is insert()'s shift side,
+     *   8by).
+     * - the end: m_len8 = length (@0x4f7920 — the 76(sp) reload);
+     *   m_array0 = the new alloc+4 (@0x4f7928). */
+    if (m_cap4 >= length) {
+        m_len8 = length;
+        return;
+    }
+    int newCap = length*2;
+    if (newCap < 40)
+        newCap = 40;
+    m_cap4 = newCap;                       /* @0x4f7718 — before the alloc */
+    char* a = (char*)operator new[]((unsigned)(newCap*16 + 4));  /* _Znaj */
+    ((unsigned*)a)[0] = (unsigned)newCap;  /* the capacity header @alloc+0 */
+    char* newElem = a + 4;                 /* the elements (m_array0 = a+4) */
+
+    /* INIT loop — newCap-1 iterations (elements 0..newCap-2; the last
+     * element stays uninitialized — the vendor quirk). */
+    for (int i = 0; i < newCap - 1; i++) {
+        CTextRichStringElement* e = (CTextRichStringElement*)newElem;
+        int f = e->m_ref4;
+        e->m_ref4 = (f | 0x3fffffff) & (int)0xbfffffffu;   /* @0x4f7790-798 */
+        e->m_format8 = 0;                                  /* @0x4f77a0 */
+        QStringData* sn = nk2_qte_shared_null;             /* @0x4f778c */
+        if (sn == 0) {
+            QString tmp;               /* the makeSharedNull fallback —
+                                        * qstring.h:645 / qstring.cpp:12164 */
+            sn = nk2_qte_shared_null;
+        }
+        e->m_text12 = sn;
+        sn->ref();                     /* @0x4f7770-77c/0x4f77c0-7d0 */
+        newElem += 16;
+    }
+
+    /* COPY loop — i < the OLD m_len8 (read @0x4f77dc BEFORE the update;
+     * the vendor restarts s0 at alloc+4 — 24(sp) @0x4f77f0). */
+    int oldLen = m_len8;
+    char* oldArray = (char*)m_array0;
+    char* dst = a + 4;
+    for (int i = 0; i < oldLen; i++) {
+        CTextRichStringElement* ne = (CTextRichStringElement*)dst;
+        CTextRichStringElement* oe = (CTextRichStringElement*)(oldArray + i*16);
+        ne->m_x0 = oe->m_x0;                       /* @0x4f7810-818 */
+        int nf = ne->m_ref4;
+        int of = oe->m_ref4;
+        ne->m_ref4 = (nf & (int)0xc0000000u)
+                   | ((int)(((unsigned)of << 2) >> 2) & 0x3fffffff);
+                                                   /* @0x4f7820-834 — DEAD
+                                                   * first store (the
+                                                   * vendor's two-stage
+                                                   * merge) */
+        ne->m_ref4 = (of & (int)0x40000000u) | (of & 0x3fffffff);
+                                                   /* @0x4f783c-84c — the
+                                                   * FINAL value */
+        ne->m_format8 = oe->m_format8;             /* @0x4f7850-858 —
+                                                    * verbatim */
+        *(QString*)(dst + 12) = *(QString*)(oldArray + i*16 + 12);
+                                                   /* @0x4f785c-864 —
+                                                   * QString::operator= */
+        dst += 16;
+    }
+
+    /* OLD-array release — the whole old capacity, backwards (the
+     * inlined-~QString idiom — clear() phase 2) + the free. */
+    if (oldArray != 0) {
+        char* oldEnd = oldArray + ((unsigned*)oldArray)[-1]*16;
+        char* p = oldEnd;
+        for (;;) {
+            if (p == oldArray)
+                break;
+            p -= 16;
+            QStringData* d = ((CTextRichStringElement*)p)->m_text12;
+            if (d->deref()) {
+                if (d == nk2_qte_shared_null)
+                    nk2_qte_shared_null = 0;
+                d->deleteSelf();
+            }
+        }
+        operator delete[](p - 4);
+    }
+
+    m_len8 = length;                   /* @0x4f7920 */
+    m_array0 = (int)(a + 4);           /* @0x4f7928 — the new alloc+4 */
+}
