@@ -1677,7 +1677,107 @@ int VLECanvasView::createJiDianQi()
                            QString(), 0, -1);
     return 0;
 }
-int VLECanvasView::createShuiWeiJi() { return 0; /* @0x551aec (2328 B) — STUB */ }
+#define GBK_SHUIWEIJI \
+    "\xcb\xae\xce\xbb\xbc\xc6" /* 水位计 @0x5D160C — the water-level gauge name */
+
+#define GBK_SHUIWEIJI_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xcb\xae\xce\xbb\xbc\xc6" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的水位计已经用完了。 @0x5D15EC (已经用完了) */
+
+int VLECanvasView::createShuiWeiJi()
+{
+    /* @0x551aec (2328 B — DECODED 8fc). THE MACHINE: the fact_two_obj
+     * template with the WENDUJI (8fb) DEVIATION SET: (1) i < **199**
+     * (slti 199 — NOT the family's 198); (2) the claim writes NO type —
+     * the type 84 (E_KEY_84) is written in THE TAIL (+4 @0x551e58);
+     * (3) NO dingyibl, NO make_fact_two_obj_pici; (4) THE QImage LEG —
+     * bmp_shuiweiji's copy ([gp-27736] = slot 0x645A88 → 0x648590 =
+     * bmp_shuiweiji, the dynsym OBJECT; deferred, 8fP/8fQ pattern) with
+     * creat_key = 0 BEFORE it. THE CLAIM: [20]/[24] = raw584/588; name =
+     * the name-uniqueness loop (水位计 + number(s1); the store-phase
+     * rebuild as §38fh). THE TAIL: [4]=84; jd tail [28]/[32]/[36] +
+     * jie_dot_no=jd+3; [8]=1 (the flag — a tail write); [16]=1 (NOT 0);
+     * the attribute block ([40]=-11, [44]=-34, [48]=-11, [52]=-34,
+     * [104]=11, [108]=-34, [112]=11, [116]=-34, [224]=36, [228]=26, the
+     * {26,36} block [168..220] — the WENDUJI SHAPE (the DianLing
+     * mid-swap, e[52..55] = 26,26,36,26); the floats (§38fk): +232/+236
+     * = the words of double 1e-80 @0x5D0F68 (WENduJI's DIRTY pair —
+     * union casts); +256/+260 = 0.0f/2.0f — the words of double **2.0**
+     * @0x5CE1C0 (bit-clean); +264/+268 = 0.0f/2.53125f — the words of
+     * double 9.0 @0x5D0FA0 (9V's pair; bit-clean). NO +240/+244.
+     * just_obj_no=i; return 1. THE FAIL PATH: caption "", text 水位计
+     * message @0x5D15EC, warning(...) — the same NULL-global [gp-29988]
+     * quirk (params 4-6; unreachable, gate-inert), return 0. */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 199) {                  /* NOT 198 — the vendor's slti 199 */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                /* (NO type write in the claim — the type 84 is in the tail) */
+                /* THE NAME-UNIQUENESS LOOP (§38fd..§38fp): name = 水位计 +
+                 * number(s1), judge_name polls; s1++ until judge_name
+                 * returns 0 (available). The skeleton's arrays are empty
+                 * so judge_name returns 0 on the first try (s1 stays 1). */
+                int s1 = 1;
+                QString name;
+                for (;;) {
+                    name = tr(GBK_SHUIWEIJI);
+                    name += QString::number(s1, 10);
+                    if (judge_name(name) == 0)
+                        break;
+                    s1++;
+                }
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[1] = 84;                  /* +4 — the type (THE TAIL WRITE) */
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[9] = jd + 3;              /* +36 */
+                e[4] = 1;                   /* +16 — NOT 0 */
+                e[56] = 36; e[57] = 26;     /* +224/228 */
+                e[10] = -11; e[12] = -11;   /* +40/48 */
+                e[11] = -34; e[13] = -34;   /* +44/52 */
+                e[26] = 11;  e[27] = -34;   /* +104/108 */
+                e[28] = 11;  e[29] = -34;   /* +112/116 */
+                e[42] = 26; e[43] = 36; e[44] = 26; e[45] = 36;
+                e[46] = 36; e[47] = 26; e[48] = 36; e[49] = 26;
+                e[50] = 26; e[51] = 36; e[52] = 26; e[53] = 26;
+                e[54] = 36; e[55] = 26;     /* +168..220 — the {26,36} block,
+                                             * the WENDUJI shape (e[52..55]
+                                             * = 26,26,36,26) */
+                e[2] = 1;                   /* +8 — the flag (tail write) */
+                /* THE TYPE-CONFUSED DOUBLE WORDS (§38fk): */
+                union { int i; float f; } fb;
+                fb.i = (int)0x174d6123;     /* the low word of double 1e-80 */
+                *(float*)&e[58] = fb.f;     /* +232 — WENduJI's pair */
+                fb.i = (int)0x2f52f8ac;     /* the high word of double 1e-80 */
+                *(float*)&e[59] = fb.f;     /* +236 */
+                *(float*)&e[66] = 0.0f;     /* +264 — the double-9.0 words */
+                *(float*)&e[67] = 2.53125f; /* +268 (9V's pair, bit-clean) */
+                *(float*)&e[64] = 0.0f;     /* +256 — the double-2.0 words */
+                *(float*)&e[65] = 2.0f;     /* +260 (bit-clean) */
+                just_obj_no = i;
+                creat_key = 0;              /* BEFORE the QImage leg */
+                bmp_fact_two_obj[i] = (int)new QImage;  /* + the bmp_shuiweiji
+                                     * source copy (new(4)+QImage()+
+                                     * operator=(SRC.copy())+~QImage) —
+                                     * DEFERRED with the resource round
+                                     * (the function is dead behind the gate) */
+                /* NO dingyibl, NO pici — the vendor calls NEITHER */
+                return 1;
+            }
+            break;   /* the free slot at i >= 199 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_SHUIWEIJI_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — the standard 0 */
+}
 #define GBK_WENDUJI \
     "\xce\xc2\xb6\xc8\xbc\xc6" /* 温度计 @0x5D15E4 — the thermometer name */
 
