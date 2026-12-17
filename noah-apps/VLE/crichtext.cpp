@@ -3137,4 +3137,159 @@ void CRichTextFormatter::gotoParagraph(QPainter* p, CTextParagraph* par)
     m_x32 = 0;
     m_x36 = 0;
     updateCharFormat(p);
+}/* ---- round 8di: getParBefore + goTo + the left() stub. ---- */
+
+CTextParagraph* CRichText::getParBefore(int y) const
+{
+    /* vendor @0x4efa9c (340 B, const, _ZNK9CRichText12getParBeforeEi)
+     * — round 8di, IMPLEMENTED (the full decode). The paragraph
+     * before y:
+     *   ENTRY (@0x4efac0): if (m_flag104 != 0) s0 = this; else
+     *     s0 = m_exit152 (the CACHE); if (s0 == 0) s0 = this; then
+     *     **the descend happens when (m_flag104 != 0 || m_exit152
+     *     == 0)** (@0x4efad8 bnez → the cache hit SKIPS the descend):
+     *     while (s0->m_firstChild84 != 0) s0 = s0->m_firstChild84
+     *     (@0x4efaec-0x4efaf8 — the deepest first child);
+     *   THE PREV WALK (@0x4efb10): while (y < s0->m_origin96):
+     *     prev = s0->prevInDocument() (the TWICE-CALL idiom
+     *     @0x4efb1c/0x4efb34 — no CSE on the opaque call; one call
+     *     suffices); if (prev == 0) @AR@ the span check with the
+     *     unchanged s0 (@0x4efbe4); s0 = prev;
+     *   THE SPAN CHECK (@0x4efb58): if (s0->m_origin96 +
+     *     s0->m_height100 < y) @AR@ the NEXT WALK; else return s0
+     *     **UNCACHED** (@0x4efb70 b @0x4efbc8);
+     *   THE NEXT WALK (@0x4efba0): loop: next = s0->nextInDocument()
+     *     (the twice-call @0x4efba8/0x4efb78... @0x4efba8 + the
+     *     reload); if (next == 0) { m_exit152 = s0 (the CACHE WRITE
+     *     @0x4efbc4); return s0; } s0 = next; if the new s0's span
+     *     still ends below y @AR@ loop; else { m_exit152 = s0
+     *     (@0x4efb74); return s0; }
+     * The m_exit152 writes happen INSIDE the const method → the
+     * skeleton's member is **mutable** (the vendor's source needed
+     * it too). The caller: goTo @0x50207c (on m_rt80). */
+    CTextParagraph* s0;
+    if (m_flag104 != 0 || m_exit152 == 0) {
+        s0 = (CTextParagraph*)this;
+        while (s0->m_firstChild84 != 0)
+            s0 = s0->m_firstChild84;
+    } else {
+        s0 = m_exit152;
+    }
+    while (y < s0->m_origin96) {
+        CTextParagraph* prev = s0->prevInDocument();
+        if (prev == 0)
+            break;
+        s0 = prev;
+    }
+    if (s0->m_origin96 + s0->m_height100 < y) {
+        for (;;) {
+            CTextParagraph* next = s0->nextInDocument();
+            if (next == 0) {
+                m_exit152 = s0;
+                return s0;
+            }
+            s0 = next;
+            if (!(s0->m_origin96 + s0->m_height100 < y)) {
+                m_exit152 = s0;
+                return s0;
+            }
+        }
+    }
+    return s0;
+}
+
+int CRichTextFormatter::goTo(QPainter* p, int x, int y)
+{
+    /* vendor @0x50204c (560 B, _ZN18CRichTextFormatter4goToEP8QPainterii)
+     * — round 8di, IMPLEMENTED (the full decode). The coordinate
+     * jump (x = a2, y = a3):
+     *   s1 = m_rt80->getParBefore(y) (@0x50207c-0x4f0098: a0 = [f+80],
+     *     a1 = y); if (s1 == 0): left(p); return 0 (@0x502164-0x4f007c
+     *     the move v0,zero delay).
+     *   LOOP_P (@0x5020ac): gotoParagraph(p, s1); next = m_rt0->
+     *     nextInDocument() (@0x5020c4-0x4f00d4 — [f+0]); if (next == 0)
+     *     @AR@ the LINE LOOP; s1 = next; if (y < m_yQuery84 +
+     *     m_rt0->m_height100) (@0x5020e4-0x4f00fc — the CURRENT
+     *     paragraph's height) @AR@ LOOP_P; else @AR@ the LINE LOOP.
+     *   LINE LOOP (@0x502104): makeLineLayout(p); rect = lineGeometry()
+     *     (the sret s4 @0x502118-0x4f0028); if (!(rect.bottom() < y))
+     *     (@0x50212c-0x4f0040 [s4+12] = y2) @AR@ the TAIL;
+     *     if (gotoNextLine(p)) @AR@ loop (@0x502148-0x4f0054 bnez);
+     *     else: if (s1 != 0) @AR@ LOOP_P (@0x50215c bnez s1); else
+     *     left(p); return 0.
+     *   TAIL (@0x502180): gotoLineStart(p); QPoint pt(x, y) (@0x502194-
+     *     0x4f009c sp+24/28); in = rect.contains(pt, FALSE)
+     *     (@0x502198-0x4f00b0 — the proper=FALSE overload
+     *     qrect.h:113); if (y < rect.top()) return in (@0x5021b4-
+     *     0x4f00c0 — [s4+4] = y1); the final logic (@0x50221c):
+     *     computed = m_x20 + m_x36 + rect.left() (@0x502240-0x4f0050
+     *     [sp+32] = rect.x1); if (atEndOfLine()): if (x < computed)
+     *     left(p); return in; else: while (computed < x) right(p)
+     *     (@0x5021ec-0x4f00c — the loop RE-CHECKS atEndOfLine each
+     *     iteration @0x50221c); then if (x < computed) left(p);
+     *     return in.
+     * The skeleton's C++98 structure: the again-flag + the goto tail
+     * (the vendor's two cross-jumping loops). */
+    CTextParagraph* s1 = m_rt80->getParBefore(y);
+    if (s1 == 0) {
+        left(p);
+        return 0;
+    }
+    QRect rect;
+    int again = 1;
+    while (again) {
+        again = 0;
+        for (;;) {                            /* LOOP_P */
+            gotoParagraph(p, s1);
+            CTextParagraph* next = m_rt0->nextInDocument();
+            if (next == 0)
+                break;
+            s1 = next;
+            if (y < m_yQuery84 + m_rt0->m_height100)
+                continue;
+            break;
+        }
+        for (;;) {                            /* LINE LOOP */
+            makeLineLayout(p);
+            rect = lineGeometry();
+            if (!(rect.bottom() < y))
+                goto tail;
+            if (gotoNextLine(p))
+                continue;
+            if (s1 != 0) {
+                again = 1;
+                break;
+            }
+            left(p);
+            return 0;
+        }
+    }
+tail:
+    gotoLineStart(p);
+    QPoint pt(x, y);
+    int in = rect.contains(pt, false);
+    if (y < rect.top())
+        return in;
+    for (;;) {
+        int computed = m_x20 + m_x36 + rect.left();
+        if (atEndOfLine()) {
+            if (x < computed)
+                left(p);
+            return in;
+        }
+        if (computed < x) {
+            right(p);
+            continue;
+        }
+        if (x < computed)
+            left(p);
+        return in;
+    }
+}
+
+void CRichTextFormatter::left(QPainter*)
+{
+    /* vendor @0x500c24 (1556 B) — STUB (round 8di; the LEFT advance
+     * — the formatter round's decode; goTo's fallback + final logic
+     * call it). */
 }

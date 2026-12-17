@@ -1311,7 +1311,13 @@ public:
                                         * the 6-arg ctor @0x51782c;
                                         * init branches on it) */
     char m_pad149[3];                  /* +149..+151 */
-    int m_exit152;                     /* +152 — init zeroes it at
+    mutable CTextParagraph* m_exit152; /* +152 — **the getParBefore
+                                        * cache** (8di: getParBefore writes
+                                        * [this+152] = the found paragraph
+                                        * (@0x4efb74/0x4efbc4) INSIDE the
+                                        * CONST method — the vendor's
+                                        * source needed mutable — the
+                                        * skeleton matches; init zeroes it at
                                         * every exit (@0x514a7c /
                                         * @0x514e00) */
 };                                   /* sizeof == 156 == the vendor's new(156) */
@@ -1439,6 +1445,28 @@ public:
          * advance — **HAZARD**: update()'s second loop spins on
          * the no-op stub (documented there); unreachable in the
          * skeleton). The caller: update @0x5016b0. */
+
+    void left(QPainter*);
+        /* vendor @0x500c24 (1556 B) — STUB (round 8di; the LEFT
+         * advance — the formatter round's decode. The callers:
+         * goTo @0x502164/0x502260 + the rightOneItem family. */
+
+    int goTo(QPainter* p, int x, int y);
+        /* vendor @0x50204c (560 B, _ZN18CRichTextFormatter4goToEP8QPainterii)
+         * — IMPLEMENTED (round 8di; the full decode in crichtext.cpp).
+         * The coordinate jump: s1 = m_rt80→>getParBefore(y); if
+         * (!s1): left(p), return 0; the LOOP_P descent (gotoParagraph
+         * (p, s1); next = m_rt0→>nextInDocument(); 0 → break;
+         * s1 = next; y >= yQuery84 + m_rt0→>m_height100 → break);
+         * the LINE LOOP (makeLineLayout(p); rect = lineGeometry();
+         * rect.bottom() >= y → break; gotoNextLine(p) → continue;
+         * 0 → (s1 → LOOP_P else left(p), return 0)); the TAIL
+         * (@0x502180): gotoLineStart(p); in = rect.contains(QPoint(x,y),
+         * FALSE); if (y < rect.top()) return in; the final
+         * (x20 + x36 + rect.left()) vs x logic: atEndOfLine →
+         * (x < computed → left(p)); return in; else while
+         * (computed < x) right(p); (x < computed → left(p));
+         * return in. */
 
     /* ---- the small predicates (round 8bw — FULLY DECODED) ---- */
     bool pastEndOfLine() const;
@@ -1828,6 +1856,19 @@ public:
          * formatter local + invalidateLayout + flow()->initialize
          * (width) + fmt.initParagraph(p, this) + fmt.updateLayout
          * (p, **-1**) — the formatter = stubs. */
+
+    CTextParagraph* getParBefore(int y) const;
+        /* vendor @0x4efa9c (340 B, const) — IMPLEMENTED (round
+         * 8di; the full decode in crichtext.cpp). The paragraph
+         * before y: the entry = (m_flag104 != 0 || m_exit152 == 0) ?
+         * this-descend-to-the-deepest-first-child : the m_exit152
+         * CACHE; then the prev walk (while (y < origin96):
+         * prevInDocument(); 0 → the span check); then the span
+         * check (origin96 + height100 < y → the next walk:
+         * nextInDocument() → **m_exit152 = s0 cached on every
+         * next-walk exit** (@0x4efb74/0x4efbc4); the first span-check
+         * exit returns UNCACHED (@0x4efbc8). The caller: goTo
+         * @0x50207c (on m_rt80). */
 
     /* ---- the parser primitives (round 8bg — FULLY DECODED) ---- */
     bool eat(const QString& source, int& pos, QChar c);
