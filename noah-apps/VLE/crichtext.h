@@ -2437,11 +2437,12 @@ class CTextTable : public CTextCustomItem
 {
 public:
     CTextTable(const QMap<QString, QString>& attr);
-        /* vendor @0x4fcf38 (4848 B) — STUB (the attribute parse
-         * PENDING; the field-init map PROVEN — documented in the cpp).
-         * The stub CONSTRUCTS the grid (new QGridLayout(1, 1, 2, 0) —
-         * the faithful sizeof-84 object) so addCell/destructor are
-         * live-shaped. */
+        /* vendor @0x4fcf38 (4848 B) — round 8dB, IMPLEMENTED
+         * (**THE SOURCE FOUND**: vendor-src qrichtext.cpp:2812-2857
+         * — transcribed verbatim; the full decode + the member
+         * identifications (cellpadding@+72, innerborder@+92, outerborder
+         * @+84, stretch@+88, fixwidth@+68, cachewidth@+64, place@+96
+         * 1=LEFT/2=RIGHT) in the cpp). */
 
     ~CTextTable();
         /* vendor D1 @0x4f2b10 (340 B) — the grid delete (the virtual
@@ -2509,23 +2510,42 @@ public:
     QPainter* m_painter60;      /* +60 — the current painter (the cells'
                                  * painter() reads it; NO ctor init in
                                  * the vendor — zeroed defensively) */
-    int m_x64;                  /* +64 — 0 (the align==1 path) */
-    int m_x68;                  /* +68 — 0; a conditional value —
-                                 * PENDING */
-    int m_margin72;             /* +72 — 1; **the cells' CRichText
-                                 * margin** (the cell ctor passes it) */
+    int m_x64;                  /* +64 — **cachewidth** (8dB: the
+                                 * source qrichtext.cpp:2855 — the
+                                 * LAST store = 0; the 8cy "align==1"
+                                 * note SUPERSEDED) */
+    int m_x68;                  /* +68 — **fixwidth** (8dB: the
+                                 * source — the width attr's toInt(&b)
+                                 * b-path; the cell ctor's maxw twin) */
+    int m_margin72;             /* +72 — **cellpadding** (8dz/8dB:
+                                 * the source qrichtext.cpp:2812-2857 —
+                                 * default 1, 'cellpadding' toInt; **the
+                                 * cells' CRichText margin** (the cell
+                                 * ctor passes it as [table+72]) */
     int m_cellspacing76;        /* +76 — 2 default; 'cellspacing' toInt;
                                  * += 2 on the border path; the grid's
                                  * space arg; minimumSize subtracts it */
-    int m_border80;             /* +80 — the border flag ('true'— 1 /
-                                 * toInt) — PENDING */
-    int m_x84;                  /* +84 — = [76]+[80] on the border path
-                                 * (NO zero-init in the vendor — zeroed
-                                 * defensively) */
-    int m_x88;                  /* +88 — 0; a toInt overwrite — PENDING */
-    int m_x92;                  /* +92 — 1 */
-    int m_placement96;          /* +96 — the 'align' — 1 or 2 (2 =
-                                 * RIGHT — placement()) */
+    int m_border80;             /* +80 — **border** (8dB: the source
+                                 * — 'true' → 1 / toInt; the DPI
+                                 * scale in realize — 8dB) */
+    int m_x84;                  /* +84 — **outerborder** (8dB: the
+                                 * source — = the ADJUSTED cellspacing
+                                 * + border, UNCONDITIONAL; the machine
+                                 * writes +84 ONLY on the border path
+                                 * (8cy) — the skeleton's defensive zero
+                                 * + the source's unconditional store
+                                 * cover it) */
+    int m_x88;                  /* +88 — **stretch** (8dB: the
+                                 * source — the width attr's % path
+                                 * (stripWhiteSpace + left().toInt())) */
+    int m_x92;                  /* +92 — **innerborder** (8dB: the
+                                 * source — default 1, NO attr scan;
+                                 * the DPI scale in realize — 8dB) */
+    int m_placement96;          /* +96 — **place** (8dB: the source —
+                                 * PlaceInline=0 / PlaceLeft=1 ("align"
+                                 * == "left") / PlaceRight=2 ("right")
+                                 * — **the 8cy "1 = LEFT??" RESOLVED**;
+                                 * placement() returns it) */
 };                                   /* sizeof == 100 == the vendor's new(100) */
 
 /* ---- the round-8cz CTextImage — the fields PROVEN by the inlined

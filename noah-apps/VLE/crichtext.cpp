@@ -4029,46 +4029,88 @@ CTextTable::CTextTable(const QMap<QString, QString>& attr)
       m_cellspacing76(2), m_border80(0), m_x84(0), m_x88(0), m_x92(1),
       m_placement96(0)
 {
-    /* vendor @0x4fcf38 (4848 B) — STUB (round 8cy; the attribute parse
-     * PENDING — the field-init map PROVEN, the addresses in the
-     * header's 8cy block):
-     *   +4 m_flag4 = 1 (@0x4fcf74-78 — FIRST, before the vptr);
-     *   vptr = _ZTV10CTextTable+8 (@0x4fcf7c-8c);
-     *   quad: +8 = 0 (@0x4fcf90), +12 = 0 (@0x4fcf94), **+16 = -1**
-     *     (@0x4fcf80-88 — the "auto width" sentinel), +20 = 0
-     *     (@0x4fcf98);
-     *   +28 the cells list: QGList::QGList() (@0x4fcfa8-fb) + the
-     *     _ZTV5QListI14CTextTableCellE+8 vptr store (@0x4fcfc0-d0) —
-     *     the skeleton's member ctor;
-     *   +76 = 2 (@0x4fcfbc-d4 — the cellspacing default); +72 = 1
-     *     (@0x4fd1c0-c8); +92 = 1 (@0x4fd3b4-bc); +64 = 0 (@0x4fd880);
-     *     +68 = 0 (@0x4fd510); +80 = 0 (@0x4fd3c0); +88 = 0 (@0x4fd514);
-     *     +96 = 0 (@0x4fd77c);
-     *   +24 the grid: **new(84)** (@0x4fd4cc-d8 — sizeof(QGridLayout)
-     *     == 84) + QGridLayout(1, 1, **[this+76]**, 0) (@0x4fd4ec-4fc
-     *     — the 4-arg (nRows, nCols, space, name) ctor qlayout.h:59) +
-     *     the store (@0x4fd50c) — the STUB constructs it (the faithful
-     *     live shape; the vendor's border-path +76 += 2 increment
-     *     (@0x4fd4b4-c0) is attribute-dependent → PENDING).
-     * The attribute scans: 'cellspacing' (@0x4fcfe4 → toInt → +76
-     * @0x4fd174), 'border' x3 (the 'true' → 1 @0x4fdae4 / toInt → +80
-     * @0x4fdeb0), 'align' x2 (→ +96 = 1 @0x4fd87c / 2 @0x4fdc64),
-     * 'width' x2 (→ +88 toInt @0x4fdda4?), 'cellpadding' x2 — the
-     * control flow REORDERS the parses (the sp+40..88 locals feed the
-     * second-phase writes) → the full mapping PENDING. The EH cleanup
-     * region @0x4fdf80-0x4fe228 (the QString temp releases + the list
-     * teardown + the base vptr reset + operator delete(this)) —
-     * unreachable in the normal flow, NOT reproduced.
-     * The defensive zeroings: +60 (the vendor leaves it UNINITIALIZED —
-     * written during the draw pass), +84 (written only on the border
-     * path) — the 8bv formatter-ctor pattern. */
+    /* vendor @0x4fcf38 (4848 B) — round 8dB, IMPLEMENTED (**THE
+     * SOURCE FOUND**: vendor-src/qt-2.3.10/src/kernel/qrichtext.cpp
+     * :2812-2857 (QTextTable's ctor — transcribed verbatim; the
+     * member map: cellspacing→m_cellspacing76, cellpadding→
+     * **m_margin72** (the 8dz +72 identification CONFIRMED), border→
+     * m_border80, innerborder→**m_x92** (default 1), outerborder→
+     * **m_x84** (= the ADJUSTED cellspacing + border — the 8cy
+     * "[76]+[80] on the border path" CONFIRMED + it is UNCONDITIONAL
+     * in the source), layout→m_grid24, fixwidth→**m_x68**, stretch→
+     * **m_x88**, place→m_placement96 (PlaceInline=0 / PlaceLeft=1
+     * ("left") / PlaceRight=2 ("right") — **the 8cy "1 = LEFT??"
+     * question RESOLVED**), cachewidth→**m_x64** (the LAST store = 0;
+     * the 8cy "+64 = 0 (the align==1 path)" note SUPERSEDED — it is
+     * cachewidth, set last)). THE MACHINE (the 8cy map): 'cellspacing'
+     * scan @0x4fcfe4 → toInt → +76 @0x4fd174; 'border' x3 (the 'true'
+     * → 1 @0x4fdae4 / toInt → +80 @0x4fdeb0); 'align' x2 (→ +96 = 1
+     * @0x4fd87c / 2 @0x4fdc64); 'width' x2 (the toInt + the '%'
+     * stretch path — the +68/+88 stores); 'cellpadding' x2 (→ +72);
+     * the grid: new(84) @0x4fd4cc-d8 + QGridLayout(1, 1, **[this+76]**,
+     * 0) @0x4fd4ec-4fc — **the 3rd arg reads the ADJUSTED +76** (the
+     * border-path += 2 @0x4fd4b4-c0 lands BEFORE the grid ctor ≡ the
+     * source order); the machine REORDERS the attribute parses through
+     * the sp+40..88 locals (the stores land at the same points —
+     * behaviorally identical; the source order transcribed). The base/
+     * custom-item inits (the 8cy machine-proven stores): m_flag4 = 1
+     * @0x4fcf74-78, m_x8 = 0, m_y12 = 0, m_w16 = -1 (the "auto width"
+     * sentinel @0x4fcf80-88), m_h20 = 0; the cells list: the skeleton's
+     * member ctor automatic (the machine's QGList ctor + the
+     * _ZTV5QListI14CTextTableCellE+8 vptr store @0x4fcfa8-fb/0x4fcfc0-d0
+     * ≡). The m_x84 defensive zero: the machine writes +84 ONLY on the
+     * border path (8cy) — the source's UNCONDITIONAL store covers it
+     * (the border==0 case: the source gives 0 — the machine's garbage
+     * — the skeleton's 0 = the defensive choice, documented). */
     m_flag4 = 1;
     m_x8 = 0;
     m_y12 = 0;
     m_w16 = -1;
     m_h20 = 0;
-    m_grid24 = new QGridLayout(1, 1, m_cellspacing76, 0);
-    (void)attr;
+
+    /* ---- the source transcription (qrichtext.cpp:2817-2856) ---- */
+    m_cellspacing76 = 2;
+    if ( attr.contains("cellspacing") )
+        m_cellspacing76 = attr["cellspacing"].toInt();
+    m_margin72 = 1;
+    if ( attr.contains("cellpadding") )
+        m_margin72 = attr["cellpadding"].toInt();
+    m_border80 = 0;
+    m_x92 = 1;
+    if ( attr.contains("border" ) ) {
+        QString s( attr["border"] );
+        if ( s == "true" )
+            m_border80 = 1;
+        else
+            m_border80 = attr["border"].toInt();
+    }
+
+    if ( m_border80 )
+        m_cellspacing76 += 2;
+    m_x84 = m_cellspacing76 + m_border80;
+    m_grid24 = new QGridLayout( 1, 1, m_cellspacing76 );
+
+    m_x68 = 0;
+    m_x88 = 0;
+    if ( attr.contains("width") ) {
+        bool b;
+        QString s( attr["width"] );
+        int w = s.toInt( &b );
+        if ( b ) {
+            m_x68 = w;
+        } else {
+            s = s.stripWhiteSpace();
+            if ( s.length() > 1 && s[ (int)s.length()-1 ] == '%' )
+                m_x88 = s.left( s.length()-1).toInt();
+        }
+    }
+
+    m_placement96 = 0;
+    if ( attr["align"] == "left" )
+        m_placement96 = 1;
+    else if ( attr["align"] == "right" )
+        m_placement96 = 2;
+    m_x64 = 0;
 }
 
 CTextTable::~CTextTable()
@@ -4297,11 +4339,34 @@ void CTextTable::realize(QPainter* p)
      * business — PENDING). Return: void. */
     if (p != 0) {
         m_painter60 = p;
-        /* the DPI-scale block @0x50079c-0x5008e4 — NOT REPRODUCED
-         * (the [p+4] device + the (lhu[dev+8] & 0xf) == 3 type check
-         * + the QPaintDeviceMetrics + the vtable metric(7) call +
-         * the 0x4EF550 div.d-96.0 helper — the same cluster
-         * dependency as gotoParagraph 8dh). */
+        /* ROUND 8dB — the DPI-scale block @0x50079c-0x5008e4 now
+         * IMPLEMENTED (**THE SOURCE FOUND**: qrichtext.cpp:3266-3274:
+         * `if ( p && p->device()->devType() != QInternal::Printer )` →
+         * the QPaintDeviceMetrics + scale_factor(logicalDpiX()) (the
+         * v/96 helper @qrichtext.cpp:119-122 ≡ the 0x4EF550 div.d
+         * helper, 8dp) scaling **cellspacing/border/innerborder/
+         * outerborder** (the four int members — m_cellspacing76/
+         * m_border80/m_x92/m_x84)). **The direction: != Printer (3)
+         * → SCALE** — the table's == 3-EXCLUDED check vs the image/
+         * hline == 3 check (the 8dp/8dq "inconsistency" — the SOURCE
+         * CONFIRMS the table's != direction; QInternal::Printer = 0x03
+         * — qnamespace.h (src): the PaintDeviceFlags enum {Widget=1,
+         * Pixmap=2, Printer=3, ...}). The devType() read: the 8dp/8dq
+         * devFlags byte-cast idiom ((devBytes[8] | devBytes[9]<<8) &
+         * 0xf) — devFlags@+8 (the QWS QPaintDevice layout; QInternal
+         * is NOT in the public include tree — the raw read stays).
+         * logicalDpiX = the metric(7) call (the PdmDpiX=7 family,
+         * 8dp). */
+        QPaintDevice* dev = p->device();
+        const unsigned char* devBytes = (const unsigned char*)dev;
+        if (((devBytes[8] | (devBytes[9] << 8)) & 0xf) != 3) {
+            QPaintDeviceMetrics metrics(dev);
+            double xscale = (double)metrics.logicalDpiX() / 96.0;
+            m_cellspacing76 = (int)(m_cellspacing76 * xscale);
+            m_border80 = (int)(m_border80 * xscale);
+            m_x92 = (int)(m_x92 * xscale);      /* innerborder */
+            m_x84 = (int)(m_x84 * xscale);      /* outerborder */
+        }
     }
     CTextTableCell* cell;
     for (cell = m_cells28.first(); cell != 0; cell = m_cells28.next())
