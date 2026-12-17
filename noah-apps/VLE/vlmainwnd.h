@@ -22,6 +22,7 @@
 
 #include "nk2dialog.h"
 #include "vldeps.h"
+#include "nk2skinlabel.h"   /* round 8eP — the m_btn[3] toolbar labels */
 
 #include <qstring.h>
 

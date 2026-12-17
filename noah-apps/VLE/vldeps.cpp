@@ -641,9 +641,9 @@ int NK2Config::createDir(const QString& path)
  * now lives in nk2messagebox.{h,cpp} (Q_OBJECT dialog, full static
  * family + common impl at call-flow level). */
 
-NK2SkinLabel::NK2SkinLabel(QWidget* parent, const QPixmap&, const QPixmap&,
-                           const QPixmap&, const QString&, const char* name)
-    : QWidget(parent, name) { }
+/* NK2SkinLabel's stub ctor REMOVED (round 8eP): the class now lives in
+ * nk2skinlabel.{h,cpp} (the full reconstruction — QLabel base, the three
+ * pixmap members, drawContents, the mouse handlers, clicked, m_iMargin). */
 
 /* ------------------------------------------------------------------ */
 /* VLRecentListItem ctor @0x4cac54 (2764 B) — INSTRUCTION-LEVEL (round 4

@@ -527,15 +527,13 @@ public:
  * .frame args=24 for a 2-stack-arg function). */
 #include "nk2messagebox.h"
 
-/* ---- NK2SkinLabel — three-state pixmap label/button (initUI's
- * toolbar): ctor(QWidget*, QPixmap, QPixmap, QPixmap, QString const&,
- * char const*) — normal/_clk/_gry pixmaps. Full round pending. */
-class NK2SkinLabel : public QWidget
-{
-public:
-    NK2SkinLabel(QWidget* parent, const QPixmap& n, const QPixmap& c,
-                 const QPixmap& g, const QString& text, const char* name = 0);
-};
+/* ---- NK2SkinLabel — the three-state pixmap label/button (initUI's
+ * toolbar): the QWidget-base stub here is REPLACED by the full class in
+ * nk2skinlabel.h (round 8eP/§38dz — NK2SkinLabel : QLabel : QFrame; the
+ * ctor's QFrame setters are inherited methods — QLabel IS QFrame-based in
+ * this tree (qlabel.h:50); the six §9c "zero-slot" ctor calls RESOLVED
+ * via the GOT→dynsym mapping (sym = got_idx − 88) — see nk2skinlabel.cpp
+ * for the full §9c-resolution story). vlmainwnd.h includes it. */
 
 /* ---- VLRecentListItem — QListViewItem-family recent-file view item
  * holding THREE QStrings (the recent list stores 3 QString nodes per
