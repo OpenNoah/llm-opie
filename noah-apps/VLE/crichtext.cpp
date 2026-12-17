@@ -928,11 +928,139 @@ int CRichText::eatCloseTag(const QString& source, int& pos,
     return m_flag124;
 }
 
-QString CRichText::parseWord(const QString&, int&, bool, bool)
+QString CRichText::parseWord(const QString& source, int& pos, bool b1, bool b2)
 {
-    /* vendor @0x4f87dc (1632 B) — the word/tag-name parser — STUB —
-     * APPROXIMATE (the cluster round). */
-    return QString::null;
+    /* vendor @0x4f87dc (1632 B, 408 inst) — round 8du, IMPLEMENTED.
+     * The word/tag-name/quoted-value parser. The FULL decode:
+     *
+     * ENTRY: sret = the null QString (the shared_null ref++ dance
+     * @0x4f8814-0x4f8850 — the makeSharedNull leg @0x4f8d34 when
+     * shared_null.data == 0 = the Qt2 lazy-null idiom — the
+     * skeleton's QString default ctor handles it automatically).
+     *
+     * THE QUOTE PATH (0x4f8854-0x4f8874 → 0x4f8b34): the FIRST char
+     * read is UNGUARDED (the raw d->unicode[pos] — the d==0 leg
+     * @0x4f884c loads the &QChar::null GOT slot 0x64743C which is
+     * statically 0 with NO relocation (the undefined-weak link
+     * artifact — the 8dt/§38ce resolution: qstring.h:502
+     * `d ? d->unicode : &QChar::null`) — the deref would fault; the
+     * path is dead while the sources are valid). cl == 34 ('"') &&
+     * rw == 0 (the byte-split compare; rw != 0 → the normal path) →
+     *   pos++ (skip the opening quote — 0x4f8b3c-0x4f8b40);
+     *   while (pos < len): source[pos] == '"' (cl==34 && rw==0 —
+     *     0x4f8b58-0x4f8b6c → 0x4f8ca0) → break; else ret += c,
+     *     pos++;
+     *   eat(source, pos, QChar('"')) (0x4f8bd4-0x4f8bf0 — the REAL
+     *     eat call via lw t9 — consumes the closing quote with the
+     *     sticky-flag semantics);
+     *   → the TAIL directly (0x4f8bfc b 0x4f8a18 — **the b2 lower
+     *     is SKIPPED on the quote path!**).
+     *
+     * THE FUNCTION-LOCAL STATIC (0x4f887c-0x4f888c → 0x4f8c04):
+     * `lb v0,32480(0x640000)` = the byte @0x647EC0 — the skeleton's
+     * **space_ IS the __cxa_guard object** of a function-local
+     * `static QString = QString::fromLatin1("/>")` @0x647EC8 (the
+     * 8bh "space_" identification CORRECTED: the guard @0x647EC0 +
+     * the static @0x647EC8 — the init path @0x4f8c04-0x4f8d20 =
+     * __cxa_guard_acquire + fromLatin1("/>") (str@5d0714) +
+     * __cxa_guard_release + the atexit destructor registration
+     * (the 0x4f9354 thunk via the [gp-32684] slot)). **CRichText::
+     * init @0x5149cc ZEROES the guard** (`sb zero,0(v1)` — v1 =
+     * [gp-30544] = got[0x644F90] = 0x647EC0 — statically resolved)
+     * → the static RE-initializes on every init() (the old QString
+     * leaks + another atexit entry — the vendor quirk; UNOBSERVABLE
+     * — the value stays "/>"). The skeleton's function-local static
+     * carries its own compiler guard — the init() reset of space_
+     * cannot reach it (documented deviation; the skeleton's init
+     * still zeroes space_ = the vendor's memory op mirror).
+     * The static's USE: the hasPrefix#2 gate below (0x4f88d8-0x4f88
+     * f4 — hasPrefix(source, pos, "/>")). The guard check hoists
+     * BEFORE the loop in the vendor (even an empty word initializes
+     * the static) — the skeleton's use-site guard skips that (the
+     * init is side-effect-free beyond the value — unobservable).
+     *
+     * THE NORMAL PATH LOOP (0x4f8894 len-check → 0x4f88a8 head):
+     * while (pos < len):
+     *   b1: source[pos] == '>' (cl==62 && rw==0 — 0x4f88bc-0x4f88
+     *     d0) → break; hasPrefix(source, pos, "/>") (0x4f88d8 —
+     *     the STRICT-< quirk version — a "/>" ending exactly at the
+     *     end is REJECTED) → break;   [the XHTML empty-element tag]
+     *   source[pos] == '<' (0x4f891c-0x4f8928 → 0x4f8a74: rw==0 →
+     *     break; rw!=0 → the '=' check) → break;
+     *   source[pos] == '=' (0x4f8938-0x4f894c → 0x4f8aa0) → break;
+     *   source[pos].isSpace() (the QChar::isSpace stub call
+     *     0x4f895c-0x4f8974) → break;
+     *   source[pos] == '&' (0x4f899c-0x4f89ac → 0x4f8abc: rw!=0 →
+     *     the append) → **ret += parseHTMLSpecialChar(source, pos)**
+     *     (the sret buffer @sp+26 — 0x4f8ac4-0x4f8af0; parseHTML-
+     *     SpecialChar ADVANCES pos) → the len re-check → loop
+     *     (0x4f8b04 b 0x4f8894 — **no pos++ here**);
+     *   else: ret += source[pos] (the QChar temp @sp+24 — the
+     *     operator+=(QChar) 0x4f89d8-0x4f89e0), pos++, loop.
+     * After the loop: **b2 → ret = ret.lower()** (0x4f8a10 bnez s6
+     * → 0x4f8c30: the lower() SRET temp @sp+32 + the operator= +
+     * the temp release).
+     *
+     * THE TAIL (0x4f8a18-0x4f8a40 — BOTH paths converge): the
+     * STICKY-FLAG update — **m_flag124 = m_flag124 && (pos <= len)**
+     * with the BYTE ops (the lbu @0x4f8a18 / the sb @0x4f8a40 —
+     * only the low byte; the int m_flag124 only ever holds 0/1 →
+     * equivalent; the flag==0 leg stores 0 via the 0x4f8a24 delay).
+     * The flag feeds eat/hasPrefix#1 (the sticky chain). Return
+     * v0 = s3 (0x4f8a48).
+     *
+     * The d==0 fallbacks (0x4f8b24/0x4f8a84/0x4f8ab0/0x4f8b0c/
+     * 0x4f8b18/0x4f8ca8) all load the zero &QChar::null slot →
+     * the latent-fault family (the §38ce resolution) — the skeleton
+     * uses at()/length() (the OOB edges documented at eat). The EH
+     * pads @0x4f8d5c+ NOT reproduced. */
+    static QString stopMarker = QString::fromLatin1("/>");
+        /* the function-local static — the vendor's guard@0x647EC0 +
+         * static@0x647EC8 (see the comment block above) */
+    QString ret;                      /* the null init (sret @0x4f883c) */
+    if (source.at(pos) == '"') {      /* the quote path — the vendor's
+                                       * raw read is unguarded; at()
+                                       * → QChar::null on OOB (the
+                                       * documented deviation) */
+        pos++;                        /* 0x4f8b3c — skip the opening quote */
+        while (pos < (int)source.length()) {
+            QChar c = source.at(pos);
+            if (c == '"')             /* 0x4f8b58-0x4f8b6c → 0x4f8ca0 */
+                break;
+            ret += c;                 /* 0x4f8b84 — operator+=(QChar) */
+            pos++;
+        }
+        eat(source, pos, QChar('"')); /* 0x4f8bd4 — the closing quote */
+        /* → the tail (the b2 lower SKIPPED — 0x4f8bfc) */
+    } else {
+        while (pos < (int)source.length()) {
+            QChar c = source.at(pos);
+            if (b1) {
+                if (c == '>')         /* 0x4f88bc-0x4f88d0 */
+                    break;
+                if (hasPrefix(source, pos, stopMarker))
+                    break;            /* 0x4f88d8 — the "/>" gate */
+            }
+            if (c == '<')             /* 0x4f891c-0x4f8928 */
+                break;
+            if (c == '=')             /* 0x4f8938-0x4f894c */
+                break;
+            if (c.isSpace())          /* 0x4f895c-0x4f8974 */
+                break;
+            if (c == '&') {           /* 0x4f899c-0x4f89ac */
+                ret += parseHTMLSpecialChar(source, pos);
+                continue;             /* 0x4f8b04 — NO pos++ (the callee
+                                       * advances pos) */
+            }
+            ret += c;                 /* 0x4f89d8 */
+            pos++;
+        }
+        if (b2)
+            ret = ret.lower();        /* 0x4f8c30 — the temp + operator= */
+    }
+    /* the tail @0x4f8a18 — the sticky-flag update (the byte-op quirk) */
+    m_flag124 = m_flag124 && (pos <= (int)source.length());
+    return ret;
 }
 
 QChar CRichText::parseHTMLSpecialChar(const QString&, int&)
@@ -942,20 +1070,160 @@ QChar CRichText::parseHTMLSpecialChar(const QString&, int&)
      * entity — the sret is fed to operator+=(QChar) at both callers,
      * round 8bu). The real body builds the QMap<QCString,QChar>
      * entity table + handles the numeric &#NNN; form (toInt) — the
-     * container tangle decode is pending. */
+     * container tangle decode is pending. **NOTE: the stub does NOT
+     * advance pos — the parseWord/parsePlainText '&' paths (now
+     * LIVE) would LOOP FOREVER on a '&' input while this is a stub;
+     * the chain stays gate-dead only because parse() itself is
+     * still a stub (no live caller reaches these). The 8dv round
+     * (parseHTMLSpecialChar) MUST land before parse(). */
     return QChar();
 }
 
-QString CRichText::parsePlainText(const QString&, int&,
-                                  QStyleSheetItem::WhiteSpaceMode, bool)
+QString CRichText::parsePlainText(const QString& source, int& pos,
+                                  QStyleSheetItem::WhiteSpaceMode wsm, bool b)
 {
-    /* vendor @0x4f82a4 (1336 B) — the plain-text parser — STUB —
-     * APPROXIMATE (the cluster round). Returns the parsed QString (the
-     * sret is init'd to null + the chars append, round 8bu). The real
-     * body loops to '<', handles NBSP/isSpace/the WhiteSpaceMode +
-     * bool cases, dispatches '&' to parseHTMLSpecialChar, uses
-     * isBreakable — the WhiteSpaceMode-branch decode is pending. */
-    return QString::null;
+    /* vendor @0x4f82a4 (1336 B, 334 inst) — round 8du, IMPLEMENTED.
+     * The plain-text scanner. The FULL decode:
+     *
+     * ENTRY: sret = the null QString (the shared_null dance
+     * @0x4f82dc-0x4f8310 — the makeSharedNull leg @0x4f8760).
+     *
+     * LOOP (0x4f8314 head): while (pos < len):
+     *   c = source[pos] (the raw read — the d==0 legs load the zero
+     *     &QChar::null slot — the latent-fault family).
+     *   **c == '<'** (cl==60 && rw==0 — 0x4f8340-0x4f834c →
+     *     0x4f85e4: bnez a2(rw) → the NON-pure '<' falls into the
+     *     isBreakable path): **STOP** — the sticky-flag update
+     *     m_flag124 = m_flag124 && (pos <= len) (0x4f85ec-0x4f8600 —
+     *     the flag==0 leg stores 0; the flag!=0 leg computes
+     *     (len < pos)^1 = (pos <= len) via the a1 = len delay) →
+     *     RETURN (0x4f84b4 epilogue).
+     *   **isBreakable(&source[pos], pos < len - 1)** (the global
+     *     0x4f835c-0x4f8364 — _Z11isBreakablePK5QCharb; the brk
+     *     arg = the SIGNED slt @0x4f8354-0x4f8358):
+     *     - FALSE → the '&' path (0x4f84f0):
+     *         c == '&' (cl==38 && rw==0 — 0x4f850c-0x4f8518 →
+     *         0x4f859c: bnez v0(rw) → the append) →
+     *         **ret += parseHTMLSpecialChar(source, pos)** (the sret
+     *         buffer @sp+26 — 0x4f85a0-0x4f85d0; advances pos) →
+     *         the loop head (0x4f85dc — NO b check);
+     *         else → ret += c (0x4f8520-0x4f8550), pos++, the len
+     *         re-check → loop or tail (0x4f8554-0x4f8574 — **no b
+     *         check on this path either!**).
+     *     - TRUE:
+     *         **c is the pure NBSP** (cl==160 && rw==0 — 0x4f8390-
+     *         0x4f83a4 → 0x4f864c: beqz v0(rw) → **0x4f84f8 = the
+     *         '&' path** — the NBSP appends as a plain char; the
+     *         rw!=0 leg → 0x4f8650: wsm==1 → 0x4f865c, else the
+     *         isSpace check):
+     *         **wsm == WhiteSpacePre (1)** (0x4f83ac-0x4f83b0 →
+     *         0x4f865c): **c == ' ' (cl==32 && rw==0 — 0x4f8670-
+     *         0x4f867c → 0x4f86c0: bnez v0(rw) → the append) →
+     *         ret += QChar(0, 0xA0) — the NBSP temp @{sp+34/35}
+     *         (the li v0,-96 = the cl byte 0xA0!)** — Pre: every
+     *         space becomes an NBSP (no collapsing); else →
+     *         ret += c (0x4f8684-0x4f86b8). Both → 0x4f84a0.
+     *         **c.isSpace()** (0x4f83c4-0x4f83d8 — the stub call):
+     *         → **the whitespace-run collapse** (0x4f83e0):
+     *           if (pos + 1 < len) {  (0x4f83ec-0x4f83f4 — else →
+     *             the append directly)
+     *             while (true) {      (0x4f8420/0x4f8404)
+     *               nx = source[pos+1];
+     *               if (!nx.isSpace()) break;        (0x4f8420-0x4f8440)
+     *               if (nx is the pure NBSP) break;  (0x4f8444-0x4f847c —
+     *                 the cl==160/rw checks — the run STOPS BEFORE
+     *                 an NBSP)
+     *               pos++;                           (0x4f8404 — the
+     *                 [s0] = a3 = a2+1 store)
+     *               if (pos + 1 >= len) break;       (0x4f8408-0x4f8418 —
+     *                 the a2+2 < len check)
+     *             }
+     *           }
+     *           **append the separator**: wsm == WhiteSpaceNoWrap
+     *           (2) → ret += QChar(0, 0xA0) — the NBSP temp
+     *           @{sp+30/31} (0x4f8718 — NoWrap: the NBSP separator
+     *           prevents the line break); else → ret += ' '
+     *           (0x4f8490 — the operator+=(char) a1 = 32)
+     *           (0x4f8488 beq s5,v0(2)).
+     *         else (not a space) → **ret += c** (0x4f8604-0x4f8644
+     *           — the QChar temp @{sp+28/29}).
+     *         **0x4f84a0 (the shared exit)**: pos++ (the a3 = pos+1
+     *         + the delay-slot store — BOTH the b legs get it) →
+     *         **b != 0 → RETURN; b == 0 → the loop head** (0x4f84ac
+     *         beqz s4 → 0x4f8318). **b gates ONLY these isBreakable-
+     *         true append paths** (the '&' path + the !isBreakable
+     *         append loop WITHOUT b — the vendor's asymmetry).
+     *
+     * THE TAIL (0x4f857c — pos >= len): the same sticky-flag update
+     * m_flag124 = m_flag124 && (pos <= len) (the lbu/sb byte ops —
+     * the flag==0 leg stores 0; the flag!=0 leg: (len < pos)^1) →
+     * the epilogue (0x4f84b4 — return v0 = s3).
+     *
+     * The WhiteSpaceMode enum (qstylesheet.h:113): Normal=0,
+     * Pre=1, NoWrap=2 — the vendor's raw s5 compares (1/2) ≡ the
+     * enum names. The d==0 slot legs (0x4f86e8/0x4f86f4/0x4f8700/
+     * 0x4f870c/0x4f873c/0x4f8748/0x4f8754) = the latent-fault
+     * family (§38ce). The EH pads @0x4f877c+ NOT reproduced. */
+    QString ret;                      /* the null init (sret @0x4f8308) */
+    while (pos < (int)source.length()) {
+        QChar c = source.at(pos);
+        if (c == '<') {               /* the pure '<' → STOP (0x4f85e4) */
+            m_flag124 = m_flag124 && (pos <= (int)source.length());
+            return ret;
+        }
+        bool brk = isBreakable(&c, pos < (int)source.length() - 1);
+        if (brk && c != QChar(0xA0)) {
+            /* the isBreakable-true family (the pure NBSP → the '&'
+             * path — 0x4f864c/rw==0 → 0x4f84f8) */
+            if (wsm == QStyleSheetItem::WhiteSpacePre) {
+                /* 0x4f865c — Pre: ' ' → NBSP, else c */
+                if (c == ' ')
+                    ret += QChar(0xA0);   /* 0x4f86c4 — the {0,0xA0} temp */
+                else
+                    ret += c;             /* 0x4f8684 */
+                pos++;                    /* 0x4f84a0-0x4f84b0 */
+                if (b)
+                    return ret;
+                continue;
+            }
+            if (c.isSpace()) {
+                /* the run collapse (0x4f83e0) */
+                if (pos + 1 < (int)source.length()) {
+                    while (true) {
+                        QChar nx = source.at(pos + 1);
+                        if (!nx.isSpace() || nx == QChar(0xA0))
+                            break;        /* 0x4f8420/0x4f8444-0x4f847c */
+                        pos++;            /* 0x4f8404 */
+                        if (pos + 1 >= (int)source.length())
+                            break;        /* 0x4f8408-0x4f8418 */
+                    }
+                }
+                if (wsm == QStyleSheetItem::WhiteSpaceNoWrap)
+                    ret += QChar(0xA0);   /* 0x4f8718 — the NBSP separator */
+                else
+                    ret += ' ';           /* 0x4f8490 — operator+=(char) */
+                pos++;                    /* 0x4f84a0 */
+                if (b)
+                    return ret;
+                continue;
+            }
+            ret += c;                     /* 0x4f8604 */
+            pos++;
+            if (b)
+                return ret;
+            continue;
+        }
+        /* the '&' path (0x4f84f0) — !isBreakable || the pure NBSP */
+        if (c == '&') {
+            ret += parseHTMLSpecialChar(source, pos);
+            continue;                     /* 0x4f85dc — no b check */
+        }
+        ret += c;                         /* 0x4f8520 */
+        pos++;                            /* 0x4f8564 — no b check */
+    }
+    /* the tail @0x4f857c — the sticky-flag update (the byte-op quirk) */
+    m_flag124 = m_flag124 && (pos <= (int)source.length());
+    return ret;
 }
 
 CRichTextFormatter::CRichTextFormatter(CRichText& rt)

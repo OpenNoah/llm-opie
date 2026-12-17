@@ -1904,7 +1904,19 @@ public:
     /* ---- the parser family (skeleton stubs — the cluster rounds) ---- */
     static char space_;
         /* the vendor's CRichText::space_ — the static char @0x647ec0
-         * (.bss); init zeroes it (@0x5149cc) */
+          * (.bss); init zeroes it (@0x5149cc). ROUND 8du CORRECTION:
+          * 0x647EC0 is the **__cxa_guard object** of parseWord's
+          * FUNCTION-LOCAL `static QString = QString::fromLatin1("/>")`
+          * @0x647EC8 (the guard check @0x4f8884 + the init path
+          * @0x4f8c04-0x4f8d20 = acquire + fromLatin1 + release + the
+          * atexit destructor registration). init() @0x5149cc zeroes the
+          * guard (got[0x644F90] = 0x647EC0 — statically resolved) → the
+          * static re-initializes per init() (the old QString leaks +
+          * another atexit entry — unobservable; the value stays "/>").
+          * The skeleton's parseWord uses a function-local static with its
+          * own compiler guard — the space_ reset cannot reach it
+          * (documented deviation); space_ = 0 in init mirrors the
+          * vendor's memory op. */
 
     void parse(CTextParagraph* par, const QStyleSheetItem* item,
                CTextParagraph* par2, const CTextCharFormat& fmt,
@@ -1952,8 +1964,17 @@ public:
          * @0x4f8e8c — a0 = sret, a1 = this, a2 = source, a3 = pos,
          * [sp+16]/[sp+20] = the two bools; the prologue saves s3 = a0
          * (sret), s5 = a1 (this), s1 = a2 (source), s4/s6 = the
-         * bools @0x4f8828/0x4f882c). The word/tag-name parser —
-         * STUB (the cluster round). */
+         * bools @0x4f8828/0x4f882c). IMPLEMENTED (round 8du — the
+         * full decode in crichtext.cpp: the quote path (the '"'
+         * value scan + the closing eat — the b2 lower SKIPPED), the
+         * normal word loop (b1: the '>' + the "/>" hasPrefix gates;
+         * '<'/'='/isSpace breaks; the '&' → parseHTMLSpecialChar),
+         * the b2 lower(), the sticky-flag tail, and the
+         * FUNCTION-LOCAL STATIC QString::fromLatin1("/>") —
+         * space_ @0x647EC0 is its __cxa_guard (the 8bh
+         * identification corrected), the static @0x647EC8, init()
+         * @0x5149cc zeroes the guard → re-init per init (the
+         * unobservable quirk). */
 
     QChar parseHTMLSpecialChar(const QString& source, int& pos);
         /* vendor @0x4f6334 (1952 B) — RETURNS **QChar** (NOT QString!)
@@ -1969,7 +1990,12 @@ public:
          * QMapPrivate<QString,QChar>::copy + strcmp + QCString::toInt
          * for the numeric form) + isSpace/strlen/mid. The full body
          * decode is PENDING (the container tangle is deep — round 8bu
-         * investigation). STUB. */
+         * investigation). STUB. **The stub does NOT advance pos —
+         * the now-LIVE parseWord/parsePlainText '&' paths (round
+         * 8du) would loop forever on a '&' input while this is a
+         * stub; the chain stays gate-dead only because parse()
+         * itself is still a stub. This round MUST land before
+         * parse().** */
     QString parsePlainText(const QString& source, int& pos,
                            QStyleSheetItem::WhiteSpaceMode wsm, bool b);
         /* vendor @0x4f82a4 (1336 B) — RETURNS **QString** via the
@@ -1981,8 +2007,14 @@ public:
          * [sp+100]) cases, dispatches '&' (38, @0x4f8510) to
          * parseHTMLSpecialChar, uses isBreakable (@0x4f8364 — round
          * 8br), appends via operator+=(QChar/char), writes m_flag124
-         * (@0x4f8598). The WhiteSpaceMode branches make the full
-         * decode PENDING. STUB. */
+         * (@0x4f8598). IMPLEMENTED (round 8du — the full decode in
+         * crichtext.cpp: the '<' stop + the sticky-flag update, the
+         * isBreakable dispatch, the pure-NBSP → '&' path, the
+         * WhiteSpacePre ' '→NBSP conversion, the whitespace-run
+         * collapse (the NBSP-aware run scan + the NoWrap NBSP /
+         * Normal ' ' separator), the '&' → parseHTMLSpecialChar
+         * dispatch, and the b gate on the isBreakable-true append
+         * paths ONLY — the vendor's asymmetry). */
 
     void doLayout(QPainter* p, int width);
         /* vendor @0x500598 (256 B) — CRichText::doLayout(QPainter*,
