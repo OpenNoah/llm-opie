@@ -628,6 +628,21 @@ public:
          * jump into the accumulation with s0 = 0). The skeleton: the
          * equivalent while-loop. */
 
+    int totalMargin(QStyleSheetItem::Margin m) const;
+        /* vendor @0x518bc4 (940 B, const) — IMPLEMENTED (round 8co;
+         * the decode in crichtext.cpp): **the sum of item->margin(m)
+         * over this + the WHOLE +0 parent chain** (the Margin-
+         * parameterized totalLabelMargin); the -1 (UNSET) margins
+         * contribute 0. The vendor UNROLLS 8 parent levels
+         * (@0x518c04-0x518c84 — s3..s1 = P1..P8) + TAIL-recurses
+         * totalMargin([P8+0] = P9, m) for deeper chains
+         * (@0x518c94-0x518ca8 — the result seeds the 24(sp)
+         * accumulator) + accumulates margin per level (the `beq v0,-1`
+         * skip @0x518cbc-7cc4 etc.); **this is added LAST** (@0x518eac
+         * — the 72(sp) reload). The null exits @0x518f28-0x518f6c jump
+         * into the accumulation with the accumulator = 0. The skeleton:
+         * the equivalent while-loop (the sum is commutative). */
+
     int bottomMargin() const;
         /* vendor @0x4edfbc (1100 B, const) — INVESTIGATED (round 8cn;
          * STUB — the margin-COLLAPSING semantics PENDING the full

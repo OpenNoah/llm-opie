@@ -966,6 +966,41 @@ int CTextParagraph::totalLabelMargin() const
     return total;
 }
 
+int CTextParagraph::totalMargin(QStyleSheetItem::Margin m) const
+{
+    /* vendor @0x518bc4 (940 B, const) — round 8co, IMPLEMENTED.
+     * **the sum of item->margin(m) over this + the WHOLE +0 parent
+     * chain** (the Margin-parameterized totalLabelMargin):
+     *
+     * - the vendor UNROLLS 8 parent levels (@0x518c04-0x518c84: s3 =
+     *   P1 ... s1 = P8) + TAIL-recurses totalMargin([P8+0] = P9, m)
+     *   for deeper chains (@0x518c94-0x518ca8 — the result seeds the
+     *   24(sp) accumulator).
+     * - the per-level accumulation (@0x518cac-0x518ea8): margin =
+     *   p->m_item76->margin(m); if (margin != -1) accumulator +=
+     *   margin — the **-1 (UNSET) margins are SKIPPED** (the `li v1,-1`
+     *   + `beq v0,v1` skip @0x518cbc-7cc4 etc.; NO null check on
+     *   m_item76 — the vendor derefs [p+76] verbatim).
+     * - the accumulation order P8→P7→...→P1, then **this LAST**
+     *   (@0x518eac-0x518ef0 — the 72(sp) reload; margin(this) added if
+     *   set); the null exits (@0x518f28-0x518f6c) jump into the next
+     *   shallower level's accumulation with the accumulator = 0
+     *   (`sw zero,24(sp)`); return the accumulator (@0x518ef4).
+     *
+     * So totalMargin(m) = Σ item->margin(m) (if != -1) over this + all
+     * ancestors — the skeleton's while-loop is equivalent (the sum is
+     * commutative; the unrolling + the recursion are codegen). */
+    int total = 0;
+    const CTextParagraph* p = this;
+    while (p != 0) {
+        int mg = p->m_item76->margin(m);
+        if (mg != -1)
+            total += mg;
+        p = p->m_parent0;
+    }
+    return total;
+}
+
 int CTextParagraph::bottomMargin() const
 {
     /* vendor @0x4edfbc (1100 B, const) — STUB (round 8cn; the
