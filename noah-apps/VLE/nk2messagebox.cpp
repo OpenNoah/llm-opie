@@ -964,13 +964,17 @@ void NK2MessageBox::message(const QString& caption, const QString& text,
  * goes to information's detail1 slot:
  * information(parent, caption, text, btn, detail, &QString::null,
  *             0, -1). Name discarded. */
-void NK2MessageBox::query(const QString& caption, const QString& text,
-                          const QString& button, const QString& detail,
-                          QWidget* parent, const char* /*name*/)
+int NK2MessageBox::query(const QString& caption, const QString& text,
+                         const QString& button, const QString& detail,
+                         QWidget* parent, const char* /*name*/)
 {
     QString btn = button.isEmpty() ? tr("OK") : button;
-    information(parent, caption, text, btn, detail,
-                QString::null, 0, -1);
+    /* the 8gL CORRECTION: the vendor's tail (@0x4413B8 sltiu v0,s0,1)
+     * returns **information(...) == 0** — the boolean "confirmed?" (the
+     * 8gE-era void reading was from a call site that ignored it;
+     * deleteObject @0x545390 uses it: 0 → CANCEL). */
+    return information(parent, caption, text, btn, detail,
+                       QString::null, 0, -1) == 0;
 }
 
 /* ------------------------------------------------------------------ */

@@ -314,9 +314,13 @@ public:
     static void message(const QString& caption, const QString& text,
                         const QString& button, QWidget* parent = 0,
                         const char* name = 0);
-    static void query(const QString& caption, const QString& text,
+    static int  query(const QString& caption, const QString& text,
                       const QString& button, const QString& detail,
                       QWidget* parent = 0, const char* name = 0);
+        /* the 8gL CORRECTION: the vendor's query @0x4412DC RETURNS int —
+         * the 0x4413B8 `sltiu v0,s0,1` tail = **information(...) == 0**
+         * (the 8gE-era "void" reading was from a call site that ignored
+         * it — deleteObject @0x545390 USES the return: 0 → CANCEL). */
     static int  information(QWidget* parent, const QString& caption,
                             const QString& text, const QString& button,
                             const QString& detail1,

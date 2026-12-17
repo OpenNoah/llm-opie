@@ -1239,10 +1239,77 @@ void VLECanvasView::initPopupMenu()
     menu->insertItem(tr(GBK_SHUXING_MENU), 2, -1);
 }
 
+/* deal_dianxian_data — @0x5C6678 (536 B) — STUB (the 8gL: the wire
+ * data deleter — deleteObject calls it ×7 (the per-path wire cleanup:
+ * 0x5455D8/0x545E74/0x545FD0/0x546D1C/0x546D88/0x5474F4/0x54765C);
+ * the wire round will fill). */
+void deal_dianxian_data()
+{
+    /* @0x5C6678 (536 B) — STUB. */
+}
+
 void VLECanvasView::deleteObject()
 {
-    /* @0x545250 (9264 B) — STUB (8fp — the name-matched stub
-     * procLongPress's ID-0 case calls; the delete round will fill it). */
+    /* @0x545250 (9264 B — DECODED 8gL, COMMENT-ONLY: THE DELETE
+     * DISPATCHER — procLongPress's ID-0 / the menu's 删除 target. WHY
+     * COMMENT-ONLY: the 1995-line body with SEVEN deal_dianxian_data
+     * calls + TWO query dialogs + the name-list string machinery
+     * (fromLatin1(" ")/find/left — the allbl BLOCKER) — the per-path
+     * deletion math lands with the wire/allbl rounds. THE STRUCTURE
+     * (checkpoint):
+     *
+     * 0. THE PREAMBLE (0x54528C): the QString null-attach (the
+     *    [gp-24332] shared-null slot — the beqz → makeSharedNull()
+     *    @0x546E1C lazy-init, ref++ into [sp+96] — the local that
+     *    lives for the WHOLE function); **move_prep_4c4 == 1 →
+     *    0x545C80** (the ALTERNATE path — its own query @0x545D28 +
+     *    deal_dianxian_data @0x545E74 + doing @0x545EB8); else
+     *    **m_bgFlag (this+212) = 1** (the quirk — the delete sets the
+     *    bg flag like setBackgroundColor) → the query.
+     * 1. THE QUERY (0x545390): query("", **the object's name** (the
+     *    [gp-32676]−31804 QString → latin1 → tr), 是, 否, this, 0) —
+     *    the 8gL query-int correction: **return == 0 → CANCEL** (the
+     *    [sp+96] null-detach + the epilogue @0x545B38); != 0 → the
+     *    four query-arg cleanups (0x5453A0-0x5454C0) → the dispatch.
+     * 2. THE DISPATCH on **adjust_key** (the [gp-29680] slot →
+     *    0x7656EC; the 0x545514 slti-56 / 0x545520 slti-52 / the
+     *    slti-86/82 DEAD artifacts):
+     *    - < 52 (0x545C28): {1,2} → 0x545A9C; [4,9) → WIRE; [9,13) →
+     *      0x546F64 (the hdbzq family — 12 = 变阻器); [13,52) → WIRE;
+     *      {0,3} → 0x545A9C.
+     *    - 52..55 → WIRE (the fact_two_obj family).
+     *    - ≥ 56 (0x545BA0): == 1000 → 0x5474BC (the NOTE); ≥ 1001 →
+     *      0x5460BC (the pic/heihezi range); [91,95] → WIRE (the
+     *      motor family — ALSO fact_two_obj); else → 0x545A9C
+     *      (the GENERIC delete).
+     * 3. THE WIRE PATH (0x54552C — FULLY DECODED): the terminated
+     *    wire-list scan (the +820 mode == 0 ends it — the contiguous
+     *    allocation); per wire: **end1 ([wire+8]) compared against
+     *    fact_two_obj[just_obj_no]'s +28 (A) / +32 (B) ids** (the
+     *    39j shift chain) — MATCH → **deal_dianxian_data() +
+     *    [wire+820] = 0** (the 0x5455E4 DELAY-SLOT store — the wire
+     *    freed); the net-zero s0++/s0−− + the s1/s2 ±847 artifact
+     *    pair. (**THE QUIRK: only end1 checked — end2 ([wire+12]) is
+     *    NOT — asymmetric with do_creat_dianxian's two-ended
+     *    connection.** — end2-wired objects keep their wires.)
+     * 4. THE RECORD CLEAR (0x54560C): j = just_obj_no; **if
+     *    *myallbl... > 0** (the [gp-27840] slot → 0x6498F0 = myallbl
+     *    — the first word = the count/gate) →
+     *    **[fact_two_obj[j]+8] = 0** (the count/terminator clear —
+     *    the record freed); else skip. Then THE NAME-LIST MACHINERY
+     *    (0x54564C: fromLatin1(" ", −1) @de+1808 + QString::find +
+     *    left — the space-split name-list surgery — **THE allbl
+     *    BLOCKER** — the list lives in myallbl's 680036 B).
+     * 5. THE PATHS (mapped, not decoded): 0x545A9C (generic — the
+     *    record/array clears + the name-list); 0x546F64 (9-12 — the
+     *    hdbzq/dcjdq clears); 0x5474BC (note — the note-array clear +
+     *    deal_dianxian_data @0x5474F4); 0x5460BC (≥1001 — the pic/
+     *    heihezi clears + deal_dianxian_data @0x54765C + adjustObject
+     *    @0x5476A4); the doing() signals @0x545AC0/0x545EB8 (the
+     *    VLEDraw re-eval after the delete).
+     * THE DEPS: deal_dianxian_data (the 8gL stub ✓), query-int (8gL
+     * ✓), doing ✓, adjustObject ✓, myallbl (MISSING — the blocker),
+     * the fact arrays ✓. */
 }
 
 void VLECanvasView::procObjectAttribute()
