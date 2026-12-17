@@ -564,7 +564,11 @@ void deal_heihezi_data()
     int i = 0;
     /* (1) THE SCAN — the first free slot */
     for (;;) {
-        if (heihezi[i] != 0) {       /* the entry's flag @+0 */
+        if (heihezi[i * 7] != 0) {    /* the entry's flag @+0 — **THE 8gAE
+                                       * FIX**: the 8ft original indexed the
+                                       * WORD i (byte 4i), NOT the entry (the
+                                       * flag = byte 28i = word 7i — the flat
+                                       * int[700] declaration) */
             i++;
             if (i == 100)
                 return;              /* all full → no compaction */
@@ -2541,6 +2545,112 @@ void deal_dianxian_data()
 {
     /* @0x5C6678 (536 B) — STUB. */
 }
+
+/* ================= THE deal_* FAMILY (the 8gAE discovery) ================
+ * The dynsym (the binary keeps its .dynsym!) names TEN deal_* functions —
+ * the ARRAY-COMPACTION SUBSYSTEM (the deleteObject family's record
+ * removers): deal_fact_dcjdq_data @0x5C5AF4 (456 B), deal_heihezi_data
+ * @0x5C5CBC (232 B), deal_dianxian_data @0x5C6678 (536 B — the 8gL stub
+ * above), deal_fact_06_3abiao_data @0x5C6890 (568 B),
+ * deal_fact_3_15vbiao_data @0x5C6AC8 (568 B), deal_fact_hdbzq_data
+ * @0x5C6D00 (792 B), deal_fact_ddszkg_data @0x5C7018 (528 B),
+ * deal_pic_data @0x58D2FC (292 B), deal_fact_two_obj_data @0x58D958
+ * (744 B), deal_zhu_shi_s_data @0x5C82A8 (704 B). (The dynsym sizes are
+ * INCONSISTENT with the layout for pic/two_obj — the ranges overlap;
+ * noted.)
+ *
+ * THE f-DISPATCHER DEPENDENCY (why the family is COMMENT-ONLY): every
+ * deal_* loads [gp−26524] = [0x645F44] (a .got slot) = **0x5C9E50 = a
+ * .MIPS.stubs stub** (the region 0x5C8730-0x5CB2C0 = 696 stubs, ALL
+ * reading the SAME GOT slot [gp−32752] = [0x6446F0] = GOT[0]):
+ *     lw t9,-32752(gp)   ; t9 = [GOT0]
+ *     move t7,ra         ; **THE RETURN ADDRESS IN t7** (the custom ABI!)
+ *     jalr t9
+ *     li t8,N            ; **THE SELECTOR IN t8** (= **1469** for the
+ *                        ;  whole deal family — dcjdq AND heuhezi load
+ *                        ;  the SAME slot → the SAME stub → 1469)
+ * The callee receives (a0, a1 = the args, t7 = the return address,
+ * t8 = the selector). GOT[0] = 0 IN THE FILE, **ZERO relocations over
+ * the whole .got** (0x6446F0-0x6479FC — fully link-time resolved), and
+ * **NO code stores to GOT[0]** (the full-text scan: 0 hits) → the
+ * target is resolved at RUNTIME by a mechanism EXTERNAL to the binary
+ * (the **.rld_map** section @0x6446E0 hints at a run-time linker).
+ * **THE TARGET — RESOLVED BY 8ft**: the f call = **QString::
+ * operator=** — deal_heihezi_data (@0x5C5CBC) is ALREADY REAL (8ft,
+ * line ~562): its +24 QString via the direct Qt assignment
+ * `*(QString*)(dst+6) = *(QString*)(src+6)` — the C-level
+ * transcription of the f(dst+24, src+24) call. (If GOT[0] were 0 at
+ * runtime, EVERY dcjdq/heuhezi deletion would crash — impossible for
+ * a shipping app → it IS non-zero at runtime → operator=.) The
+ * selectors span 23..3177 (696 stubs — the dispatcher's operation
+ * IDs; 1469 = the deal-pair QString-assign operation).
+ *
+ * THE 8gR REFINEMENT: the 8gR note's "the operator= sites belong to
+ * deal_fact_dcjdq_data" — those sites ARE the f-stub calls (= the
+ * QString::operator= via the runtime dispatcher — the 8ft resolution
+ * above), NOT direct QString calls in the vendor's machine. */
+
+/* deal_fact_dcjdq_data — @0x5C5AF4 (456 B per dynsym) — **8gAE REAL**:
+ * the **dcjdq ARRAY COMPACTION** handler — deleteObject's dcjdq-
+ * deletion path calls it. THE MACHINE (the full re-derivation):
+ * - THE SCAN: the walker v1 = fact_dcjdq+12; per record the flag =
+ *   [rec+12]: flag != 0 → SKIP (s0++, a1 += 136, a0 += 136; s0 == 50 →
+ *   the epilogue); flag == 0 → (v1 += 136 delay) s0 >= 49 → the
+ *   epilogue; else THE COMPACTION LOOP at s2 = rec_s0 (the first
+ *   inactive), s3 = rec_{s0+1}:
+ *     **f(s2, s3) FIRST** (the 0x5C5B78 — call-THEN-copy — **THE ORDER
+ *     ASYMMETRY vs heuhezi** (copy-then-call)); f = the +0 QString via
+ *     QString::operator= (the 8ft resolution — **dcjdq's +0..+3 = the
+ *     QString field**: NOT copied by the word loop + f's target);
+ *     the copy rec_{j+1} → rec_j: **+4..+132 ← the next record's
+ *     +4..+132** (the 33 words — the 19 ints +4/../+92 + the 7 doubles
+ *     @+24/+32/+96/+104/+112/+120/+128 — transcribed as the WORD
+ *     copies (bit-exact; the vendor's swc1 pairs));
+ *     s2/s3 += 136; the counter: slti(s0,49) @0x5C5C44 (the 0/1 flag
+ *     trick — the a2 = s0 save + the s0 = a2+1 delay restore) → the
+ *     loop while counter < 49.
+ *   THE NET: recs k..48 ← recs k+1..49; **rec_49 STALE (never
+ *   cleared — the vendor quirk** — the old rec_49 duplicated; the same
+ *   quirk as heuhezi's rec_99).
+ * - THE CALLER: **deleteObject @0x547614-0x54763c**: a0 = &just_obj_no
+ *   ([gp−26912] = [0x645DC0] = 0x7656F4 ✓); v0 = s3 + just_obj_no×136;
+ *   jalr deal_fact_dcjdq_data; **the delay slot: [v0+12] = 0** (the
+ *   flag-clear of the doomed record — THEN the compaction). */
+void deal_fact_dcjdq_data()
+{
+    int i = 0;
+    /* (1) THE SCAN — the first free slot (the walker @+12; flag = [rec+12]) */
+    for (;;) {
+        if (((int*)((char*)fact_dcjdq + i * 136))[3] != 0) {
+            i++;
+            if (i == 50)
+                return;              /* all full → no compaction */
+        } else {
+            break;                   /* the free slot found */
+        }
+    }
+    if (i >= 49)
+        return;                      /* the slti-49 gate */
+    /* (2) THE COMPACTION — e_k = e_k+1 for k = i..48: the f (+0
+     * QString) FIRST, then the 33 words +4..+132 */
+    for (int k = i; k < 49; k++) {
+        int* dst = (int*)((char*)fact_dcjdq + k * 136);
+        int* src = dst + 34;         /* +136 — the next record */
+        *(QString*)(void*)dst = *(QString*)(void*)src;  /* f: the +0 QString */
+        for (int j = 1; j <= 33; j++)
+            dst[j] = src[j];         /* +4..+132 — the 33 words (bit-exact) */
+    }
+}
+
+/* deal_heihezi_data — @0x5C5CBC (232 B) — **ALREADY REAL (8ft)** (the
+ * line ~562 definition above — the compaction + the +24 QString via
+ * QString::operator=); **the 8gAE FIX**: its scan indexed the WORD i
+ * instead of the entry (heihezi[i] → heihezi[i*7] — the flat int[700]
+ * declaration). THE CALLERS: **vleInputPassword::clieckOk @0x49C614**
+ * (the typo'd "clieckOk" — the password dialog's OK — the
+ * openHeiHeZi BLOCKER's class!) + **VLECanvasView::openHeiHeZi
+ * @0x525448**. THE ORDER ASYMMETRY vs dcjdq: heuhezi = copy-THEN-call
+ * (f sees the POST-copy rec); dcjdq = call-THEN-copy. */
 
 void VLECanvasView::deleteObject()
 {
