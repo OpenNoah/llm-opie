@@ -69,6 +69,7 @@
                             * PUBLIC ctor/dtor/clear re-exposing the
                             * protected QGList ones) */
 #include <string.h>      /* memset — the skeleton zero-init */
+#include <stddef.h>      /* offsetof — the round-8cs layout checks */
 #include <qshared.h>     /* QShared — the QStringData base (qshared.h:46:
                           * `uint count@+0`, ref()/deref()) */
 
@@ -76,6 +77,7 @@ class QMimeSourceFactory;
 class QStyleSheet;
 class QPainter;
 class CRichText;
+class CTextFormatCollection;   /* fwd — the CTextCharFormat back-ptr field (8cs) */
 
 /* QString::shared_null — a PRIVATE static member (qstring.h:553), but
  * libqte EXPORTS it (dynsym _ZN7QString11shared_nullE @0x5432d0 OBJECT;
@@ -159,12 +161,15 @@ public:
          * @0x4fa05c). The makeSharedNull ×3 @0x4fa088/0a4/0c0 = the
          * null-fallback detours (jump back to 0x4f9fd0/0x4fa028/
          * 0x4fa00c). */
-    ~CTextCharFormat();
+    virtual ~CTextCharFormat();
         /* vendor D1 @0x4f99d0 (692 B, the COMPLETE dtor — vtable slot
          * 0) + D0 @0x4f9708 (712 B, the DELETING dtor — vtable slot 1
-         * = {D1; operator delete}) — SKELETON stubs. (The 8cb note's
-         * "~CTextCharFormat @0x4f9708" was D0 — the deleting dtor;
-         * round 8cf.) */
+         * = {D1; operator delete}) — the dtor is VIRTUAL (round 8cs:
+         * the skeleton's `virtual ~CTextCharFormat()` gives the
+         * compiler D1+D0 = the {D1, D0} vtable). The BODY stays a
+         * stub — the members (QFont/QColor/QString) auto-destruct; the
+         * vendor D1 does more (the refcount checks) — pending. (The 8cb
+         * note's "~CTextCharFormat @0x4f9708" was D0 — round 8cf.) */
     CTextCharFormat(const CTextCharFormat& other);
         /* vendor @0x4fa4f0 (520 B) — SKELETON stub (the 9-arg CRichText
          * ctor uses it — that ctor is dead (no callers) but the copy
@@ -218,8 +223,42 @@ public:
      * they are format-identity fields (which reframes the
      * unregisterFormat [[format+32]+12] gate, 8cf: +32 is a key
      * component, not an incidental member). createKey stays a STUB
-     * (the skeleton's CTextCharFormat is opaque — no fields yet). */
+     * (round 8cs: the fields now EXIST, but createKey's key-building
+     * is still pending — the ctor leaves the key shared_null). */
+
+    /* ---- the REAL 52-B field layout (round 8cs — the 8cr map made
+     * concrete). The virtual dtor puts the vptr @+0; the declaration
+     * order + the 4-B alignment (QFont=4, QColor=8, QString=4, all
+     * 4-aligned — no padding) give the exact vendor offsets. ---- */
+    int m_ref4;                          /* +4  refcount (init 1 @0x4f9f80) */
+    QFont m_font8;                       /* +8  font (QFont = {QFontData* d}, 4 B) */
+    QColor m_color12;                    /* +12 color (QColor = {pix, rgbVal}, 8 B) */
+    QString m_key20;                     /* +20 key (createKey's QTextStream target; init shared_null) */
+    int m_field24;                       /* +24 (init 3 @0x4f9fe4) */
+    int m_pointSize28;                   /* +28 pointSize (QFont::pointSize() @0x4f9fe8) */
+    QString m_str32;                     /* +32 (init shared_null; a createKey key component) */
+    QString m_str36;                     /* +36 (init shared_null; a key component + the createKey a1) */
+    CTextFormatCollection* m_backptr40;  /* +40 back-ptr (init 0 @0x4fa03c; the copy ctor ZEROES it) */
+    int m_field44;                       /* +44 (createKey prints it as unsigned long @0x4f95c0) */
+    int m_flags48;                       /* +48 flags (init |= 1 @0x4fa040) */
 };
+
+/* ---- the round-8cs COMPILE-TIME layout verification (C++98 — gcc 4.1.2
+ * has no static_assert; a NEGATIVE array size = a compile error on
+ * mismatch). The vendor CTextCharFormat is 52 B (the CTextParagraph
+ * m_opaque8[52] span); the real class + the member sizes must match:
+ * sizeof(QFont)=4 (QFontData* d — qfont.h:234), sizeof(QColor)=8
+ * ({pix, rgbVal} — qcolor.h:146-147), sizeof(QString)=4 (QStringData* d)
+ * → the vptr + the 11 fields sum to EXACTLY 52. ---- */
+typedef char crQFontSzChk[(sizeof(QFont) == 4) ? 1 : -1];
+typedef char crQColorSzChk[(sizeof(QColor) == 8) ? 1 : -1];
+typedef char crQStringSzChk[(sizeof(QString) == 4) ? 1 : -1];
+typedef char crCTextCharFormatSzChk[(sizeof(CTextCharFormat) == 52) ? 1 : -1];
+/* the field-offset checks (offsetof — GCC accepts it on the non-POD
+ * members; -w silences the -Winvalid-offsetof warning): */
+typedef char crOffKeyChk[(offsetof(CTextCharFormat, m_key20) == 20) ? 1 : -1];
+typedef char crOffBackChk[(offsetof(CTextCharFormat, m_backptr40) == 40) ? 1 : -1];
+typedef char crOffFlagsChk[(offsetof(CTextCharFormat, m_flags48) == 48) ? 1 : -1];
 
 /* The format collection — SKELETON (full class = cluster round).
  * DECODED (round 8bp): the ctor @0x4f196c (96 B) = QGDict::QGDict

@@ -81,21 +81,56 @@ bool isBreakable(const QChar* c, bool b)
     return cl == 10;                       /* '\n' */
 }
 
-CTextCharFormat::CTextCharFormat(const QFont&, const QColor&)
+CTextCharFormat::CTextCharFormat(const QFont& font, const QColor& color)
+    : m_ref4(1),                       /* the vendor `li v1,1` + `sw v1,4(a0)`
+                                        * @0x4f9f70/0x4f9f80 — refcount = 1 */
+      m_font8(font),                   /* the QFont ctor @obj+8 (`addiu s4,a0,8`
+                                        * @0x4f9f78 + @0x4f9f88-90) */
+      m_color12(color),                /* the QColor ctor @obj+12 (`addiu a0,s1,12`
+                                        * @0x4f9fac) */
+      /* m_key20/m_str32/m_str36 default-construct (QString() → shared_null,
+       * ref++) — matching the vendor's init (@0x4f9fc0-034). */
+      m_field24(3),                    /* `li v1,3` + `sw v1,24(s1)` @0x4f9fe4 */
+      m_pointSize28(font.pointSize()), /* QFont::pointSize() @0x4f9fe8-ff4 →
+                                        * `sw v0,28(s1)` @0x4fa008 */
+      m_backptr40(0),                  /* `sw zero,40(s1)` @0x4fa03c — UNREGISTERED */
+      m_field44(0),                    /* `sw zero,44(s1)` @0x4fa048 */
+      m_flags48(1)                     /* the vendor `lw v1,48(s1); ori v1,v1,0x1;
+                                        * sw v1,48(s1)` @0x4fa038-044 reads +48
+                                        * (uninitialized on a fresh object — a
+                                        * vendor quirk) ORs 1; the skeleton sets 1. */
 {
-    /* vendor @0x4f9f38 (732 B) — builds the char format from the
-     * font + color (the key fields, the format caches...) —
-     * SKELETON stub. APPROXIMATE. */
+    /* The vendor additionally calls createKey() @0x4fa050 (builds the
+     * key@+20) — createKey stays a STUB (the key remains shared_null).
+     * Round 8cs. */
 }
 
 CTextCharFormat::~CTextCharFormat()
 {
-    /* vendor @0x4f9708 (712 B) — SKELETON stub. APPROXIMATE. */
+    /* The members auto-destruct (the QString releases → the inlined
+     * ~QString; QFont/QColor destruct). The vendor D1 @0x4f99d0 (692 B)
+     * does more (the refcount checks) — the stub-level approximation.
+     * The dtor is VIRTUAL (round 8cs) → the compiler emits D1+D0 = the
+     * {D1 @0x4f99d0, D0 @0x4f9708} vtable. */
 }
 
-CTextCharFormat::CTextCharFormat(const CTextCharFormat&)
+CTextCharFormat::CTextCharFormat(const CTextCharFormat& other)
+    : m_ref4(1),                       /* the vendor `li v1,1` + `sw v1,4(a0)`
+                                        * @0x4fa524/538 — a FRESH object's
+                                        * refcount = 1 (NOT the source's) */
+      m_font8(other.m_font8),          /* the QFont copy ctor @0x4fa520 */
+      m_color12(other.m_color12),      /* the QColor copy ctor @0x4fa554 */
+      m_key20(other.m_key20),          /* the QString copy ctors @0x4fa56c/594/
+                                        * 5ac — shared (ref++) */
+      m_field24(other.m_field24),      /* `sw v0,24(s0)` @0x4fa58c */
+      m_pointSize28(other.m_pointSize28), /* `sw v1,28(s0)` @0x4fa590 */
+      m_str32(other.m_str32),
+      m_str36(other.m_str36),
+      m_backptr40(0),                  /* `sw zero,40(s0)` @0x4fa5c4 — the copy
+                                        * is UNREGISTERED (8cb/8cf) */
+      m_field44(other.m_field44),      /* `sw a2,44(s0)` @0x4fa5c8 */
+      m_flags48(other.m_flags48)       /* `sw v1,48(s0)` @0x4fa5e8 */
 {
-    /* vendor @0x4fa4f0 (520 B) — SKELETON stub. APPROXIMATE. */
 }
 
 CTextParagraph::CTextParagraph(CTextParagraph* parent,
