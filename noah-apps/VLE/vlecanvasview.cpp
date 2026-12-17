@@ -23,15 +23,11 @@
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
 #include <stdlib.h>   /* malloc/free */
 
-/* free_all_data — @0x58d420 (284 B) — the vendor's free function (the
- * canvas data model cleanup — D1 calls it). The free-functions round (of
- * the 243) will fill it; the empty stub here name-matches for the D1 link
- * (mangled _Z13free_all_datav — the same). */
-void free_all_data()
-{
-    /* STUB — @0x58d420 (284 B): the data-model global cleanup — the
-     * blueprint: the §38eg HLS territory (the 0x7FDA58.. region arrays). */
-}
+/* free_all_data — @0x58D420 (284 B) — the vendor's free function (the
+ * canvas data model cleanup — D1 + newProject call it). The 8fh REAL
+ * implementation lives in the post-globals block (it reads
+ * fun_graph_map/bmp_fact_two_obj/pic); the stub name-matches
+ * (_Z13free_all_datav — the 13-char name + void ✓). */
 
 /* new_all_data — @0x5912d4 (2976 B) — the vendor's free function (the
  * canvas data model ALLOCATOR/initializer — newProject calls it after
@@ -304,6 +300,38 @@ void make_fact_two_obj_pic(int i)
             makeFactImageSymbol(i);            /* the STUB */
     }
     makeFactImageTurn(i);                      /* the 8fr REAL */
+}
+
+/* free_all_data — @0x58D420 (284 B — DECODED REAL 8fs — the canvas data
+ * model image cleanup). THE MACHINE: TWO free loops. LOOP 1: the 10
+ * fun_graph_map slots ([gp-31260] = slot 0x644CC4 → 0x6488E0 — 40 B =
+ * 10 ptrs ✓): for i in 0..9: if (fun_graph_map[i]) → ~QImage +
+ * operator delete + slot = 0. LOOP 2 (FUSED): bmp_fact_two_obj[200]
+ * ([gp-23524] → 0x6485C0, the 800-B end = s3) AND pic[200] (the 16-B
+ * stride — [gp-21540] → 0x648934, s2 += 16/iter): for i in 0..199:
+ * if (bmp[i]) → ~QImage + delete + bmp[i] = 0; THEN if (pic[i]+0) →
+ * ~QImage + delete + pic[i]+0 = 0 (the pic entry's +0 field — the
+ * QImage* — freed; the +12 field untouched here — saveToFile's
+ * domain). The delete = ~QImage(s0) then operator delete(s0) (the C++
+ * delete does both). D1 + newProject call this. */
+void free_all_data()
+{
+    for (int i = 0; i < 10; i++) {
+        if (fun_graph_map[i]) {
+            delete (QImage*)fun_graph_map[i];
+            fun_graph_map[i] = 0;
+        }
+    }
+    for (int i = 0; i < 200; i++) {
+        if (bmp_fact_two_obj[i]) {
+            delete (QImage*)bmp_fact_two_obj[i];
+            bmp_fact_two_obj[i] = 0;
+        }
+        if (pic[i * 4]) {                 /* the 16-B entry's +0 field */
+            delete (QImage*)pic[i * 4];
+            pic[i * 4] = 0;
+        }
+    }
 }
 
 /* auto_make_dotxy — @0x5C5998 (348 B — DECODED REAL 8fg — the dot
