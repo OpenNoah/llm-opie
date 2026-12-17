@@ -6,22 +6,27 @@
  * widgetChildInserted/Removed so the host dialog can refresh its button
  * geometry (NK2Dialog::titleBarChild*).
  *
- * PARTIAL DECLARATION (round 3a, 2026-12-16): only the surface NK2Dialog
- * uses, so nk2dialog.cpp can be built and linked. The vendor's full class
- * lives statically in bin/VLE (+ siblings) — ~4.5 KB of code:
- *   MyToolBar::MyToolBar(QWidget*,char const*) @0x45f3c4 (156 B)
- *   init @0x45f088, childEvent @0x45f4fc (380 B),
- *   childButton(int) @0x45f92c (404 B), buttonChildNum() @0x45fac0 (380 B),
- *   setChildNo(QObject*,int) @0x45fc3c (764 B), setCanAddCustom(int) @0x45f080,
- *   widgetChild{Inserted,Removed,Show,Hide}(QWidget*) @0x5b3530-0x5b3d00
- *   (500 B each), Q_OBJECT metaobject @0x5b3160-0x5b3480, _ZTV @0x63ef40.
- * Signals observed as connect sources in NK2Dialog:
- *   "widgetChildInserted(QWidget *)", "widgetChildRemoved(QWidget *)".
- * The bodies here are DOCUMENTED STUBS (dead behind the integrity gate);
- * full reconstruction = a later round, at which point the stubs get real
- * bodies and the Q_OBJECT/signals move in. */
+ * ROUND 8eC (§38dm, 2026-12-17) — RECONSTRUCTED (the +36 secondary-vptr
+ * mystery that blocked it is SOLVED — Qt 2.3.10 `QWidget : QObject,
+ * QPaintDevice`; see notes/16-vle.md §38dl/§38dm). The vendor class
+ * (bin/VLE @0x45f080-0x45ff38 + the moc bodies @0x5b3xxx):
+ *   MyToolBar(QWidget*,char const*) @0x45f3c4 (156 B) — QWidget(parent,name,0)
+ *       + the two vptrs + init()
+ *   init @0x45f088 — m_flag153=0, m_canAddCustom=0, m_childList=new QObjectList
+ *   childEvent @0x45f4fc (380 B) — the ChildInserted(70)/ChildRemoved(71)
+ *       filter → widgetChildInserted/Removed (IMPLEMENTED)
+ *   childButton(int) @0x45f92c (404 B) / buttonChildNum() @0x45fac0 (380 B)
+ *       — the nth / count of the NK2SkinButton children (IMPLEMENTED)
+ *   setCanAddCustom(int) @0x45f080 (8 B) — m_canAddCustom=i (IMPLEMENTED)
+ *   setChildNo(QObject*,int) @0x45fc3c (764 B) — STUB (the removeChild/
+ *       insertChild rebuild + the QGList edge paths not fully resolved)
+ *   widgetChild{Inserted,Removed,Show,Hide}(QWidget*) — the signals (8dZ)
+ * The bodies below are the real decodes (dead behind the integrity gate).
+ *
+ * Historical (round 3a, 2026-12-16): partial surface-only declaration. */
 
 #include <qwidget.h>
+#include <qobjectlist.h>
 
 class NK2SkinButton;
 
@@ -48,7 +53,26 @@ public:
     NK2SkinButton *childButton(int no);
     int  buttonChildNum();
     void setCanAddCustom(int);
-    void setChildNo(QObject *child, int no);
+    int  setChildNo(QObject *child, int no);   /* vendor returns int (-1 err / count) */
+
+protected:
+    /* round 8eC — the vendor's childEvent override (@0x45f4fc, 380 B):
+     * filters the ChildInserted(70)/ChildRemoved(71) events for NK2SkinButton
+     * children and emits the widgetChild* signals. The vendor's first action
+     * is a call through a PERMANENTLY-ZERO GOT slot [0x646164-ish] (the §9c
+     * artifact — would trap if reached); the (this, QChildEvent*) signature +
+     * position = the inferred base QObject::childEvent(e) — reproduced. */
+    virtual void childEvent(QChildEvent *e);
+
+private:
+    /* round 8eC — init (@0x45f088): m_flag153 = 0; m_canAddCustom = 0;
+     * m_childList = new QObjectList (the vendor: new(32) + QGList::QGList()
+     * + the _ZTV11QObjectList vptr @0x63c890). The ctor calls it. */
+    void init();
+
+    char         m_flag153;      /* +153 vendor; init = 0; semantics TBD */
+    int          m_canAddCustom; /* +156 vendor; setCanAddCustom */
+    QObjectList *m_childList;    /* +160 vendor; init = new; dtor = delete */
 
 signals:
     /* round 8dZ — **THE FOUR SIGNALS** (the vendor's moc-generated
