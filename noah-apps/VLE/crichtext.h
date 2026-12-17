@@ -615,6 +615,19 @@ public:
          * skeleton's m_opaque8[52] is opaque/unconstructed — the raw
          * read mirrors the vendor's memory model). */
 
+    int totalLabelMargin() const;
+        /* vendor @0x519688 (528 B, const) — IMPLEMENTED (round 8cm;
+         * the decode in crichtext.cpp): **labelMargin(this) + the sum
+         * of labelMargin over the WHOLE +0 parent chain** (the list
+         * label indent accumulated over all nesting levels). The
+         * vendor UNROLLS 8 parent levels (@0x5196c8-0x519740 — s2..s0
+         * = P1..P8) + TAIL-recurses totalLabelMargin([s0+0] = P9) for
+         * longer chains (@0x519758-6c; the delay-slot `move s8,zero`
+         * @0x519754 init s8 on both paths) + accumulates labelMargin
+         * per level (@0x519770-0x519838 — the null exits @0x519878-94
+         * jump into the accumulation with s0 = 0). The skeleton: the
+         * equivalent while-loop. */
+
     /* ---- the document-order navigation (round 8ca — control flow
      * DECODED; the +84/+88/+92 tree-link semantics RESOLVED round 8ci:
      * +0 = parent, +84 = firstChild, +88 = prevSibling, +92 =

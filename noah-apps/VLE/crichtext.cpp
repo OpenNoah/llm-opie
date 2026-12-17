@@ -927,6 +927,45 @@ int CTextParagraph::labelMargin() const
     return fm.width(QString::fromLatin1("123. ", -1));
 }
 
+int CTextParagraph::totalLabelMargin() const
+{
+    /* vendor @0x519688 (528 B, const) — round 8cm, IMPLEMENTED.
+     * **labelMargin(this) + the sum of labelMargin over the WHOLE +0
+     * parent chain** (the list label indent accumulated over all
+     * nesting levels — labelMargin returns 0 for non-list items, so
+     * this sums the list label margins across the nesting):
+     *
+     * - the vendor UNROLLS 8 parent levels (@0x5196c8-0x519740: s2 =
+     *   [this+0] = P1, s3 = P2, s4 = P3, s6 = P4, s7 = P5, s5 = P6,
+     *   s1 = P7, s0 = P8 — the register names are shuffled but the
+     *   chain is P1..P8); each null level → a distinct exit
+     *   (@0x5196d0-0x519740 beqz → 0x519878-0x519894) that jumps into
+     *   the accumulation with s0 = 0 (`move s0,zero`).
+     * - the DEEP path (all 8 exist): if ([s0+0] = P9 != 0) →
+     *   **TAIL-recursion totalLabelMargin(P9)** (@0x519758-6c — handles
+     *   chains longer than 8; the delay-slot `move s8,zero` @0x519754
+     *   inits s8 on BOTH the null-P9 and the recursive paths — no
+     *   uninitialized read); then s0 = s8 + labelMargin(s0 = P8)
+     *   (@0x519770-84).
+     * - the accumulation (@0x519788-0x519838): s0 += labelMargin(P7),
+     *   labelMargin(P6), labelMargin(P5), labelMargin(P4),
+     *   labelMargin(P3), labelMargin(P2), labelMargin(P1), then
+     *   labelMargin(this) (@0x519830-34 — a0 = 64(sp) = this); return
+     *   s0 + labelMargin(this) (@0x519840 addu v0,s0,v0).
+     *
+     * So totalLabelMargin(this) = labelMargin(this) + Σ labelMargin(Pi)
+     * over all ancestors Pi — the skeleton's while-loop is equivalent
+     * (the unrolling + the tail recursion are codegen for the long
+     * chains). */
+    int total = 0;
+    const CTextParagraph* p = this;
+    while (p != 0) {
+        total += p->labelMargin();
+        p = p->m_parent0;
+    }
+    return total;
+}
+
 void CTextFlow::initialize(int width)
 {
     /* vendor @0x4efff8 (84 B): [this+0] = width, [this+4] = 0,
