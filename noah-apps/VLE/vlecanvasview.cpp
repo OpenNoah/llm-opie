@@ -1260,68 +1260,301 @@ void NK2_HLS_fun()
 }
 void write_hls()
 {
-    /* @0x5C4AD4 (1664 B — DECODED 8gO, COMMENT-ONLY: THE MODEL-ARRAY
-     * PAINTER — NK2_Write_hls's tail target; the doing()-prelude's
-     * third step. WHY COMMENT-ONLY: the 389-line body with NINE
-     * phases — the phase 6-9 constant-paint register flow needs one
-     * more careful pass. THE STRUCTURE (checkpoint):
+    /* @0x5C4AD4 (1664 B — DECODED 8gO, **REAL 8gAC** — the full
+     * transcription; every field map RE-DERIVED from whls.txt (389
+     * lines) per the decode-first discipline — **THREE map errors
+     * corrected + THE constant correction**:
+     * (a) phase 4 rewrites **wire.+828** (the INDEX field — the
+     *     cursor-form "8(a1)"), NOT "wire.+8/end1";
+     * (b) phase 7's store pairing: t7→**1.0**, wire[828]→**−1e-08**,
+     *     t6→**−1.0** (the map had the pairs crossed);
+     * (c) phase 8: end1 match → **1.0**, end2 match → **−1.0** (the
+     *     map said "OR → −1.0"); the tail's zero loop runs when
+     *     hls_I **>= 2** (the bnez SKIPS it below — the map had the
+     *     condition REVERSED);
+     * (d) **THE de−11344 constant = 1.0** ({0x00000000,0x3FF00000}
+     *     @0x5CD3B0) — NOT 0.1585732123388423 (the 8gAC-fix: 0.15857
+     *     lives at de−11440 @0x5CD350, used ONLY by vlsind).
      *
-     * SLOTS: T4 = 0x7FCAA8 (the 24-B-entry builder); **U0 = b
-     * (0x9E7E20 — the [gp-20368] slot); U1 = answer (0x9E95A0 — the
-     * [gp-28412] slot); U2 = a (0x7FDA58 — the [gp-30516] slot — the
-     * 2000008-B model array)**; I/J = hls_I/hls_J (0x7FDA50/54).
+     * **THE PHASE-6 ROW-COUNTER IS DEAD (the big surprise)**: the
+     * `a2 += 501` (0x5C4D6C) sits on the test's FALL-THROUGH (exit)
+     * path, NOT in the loop body — **a2 ≡ 0 through the whole paint
+     * loop** (raw-objdump-verified; decode.py had dropped the 5c4d64
+     * nop). ALL phase-6 `a` stores go to **ROW 0** (absolute id
+     * columns — the ids are unique per entry from phase 3, so no
+     * overwrites). Phases 7/8/9 DO increment their row counters in
+     * the body (0x5C4DE0/0x5C4EF0 — rows (hls_I+1)...).
      *
-     * 1. (0x5C4AE0): **hls_J = 0; hls_I = 0** (the 0x5C4B0C delay);
-     *    the terminated-wire scan (mode == 0 ends): per active wire
-     *    clear **+832/+836/+840/+844**.
-     * 2. (0x5C4B3C): the anon scan (all 500 — the [+0] != 0 gate):
-     *    per active entry clear **+36/+40/+48..+76** (**SKIP +44** —
-     *    the quirk).
-     * 3. (0x5C4B90): the T4 BUILDER — the terminated anon scan: per
-     *    active entry the 24-B T4 entry = **{id, anon+24, id+1,
-     *    anon+28, id+2, anon+32}** (id = a3 = 1, 4, 7... += 3 — the
-     *    1501 cap = 500×3+1); **the ids written BACK to anon +36/
-     *    +40/+44**.
-     * 4. (0x5C4BF8): the terminated-wire scan: **wire.+8 = a3** (the
-     *    counter — END1 REWRITTEN!); the T4 wire region (the 8-B
-     *    entries after the anon region — the cursor = T4 + 8·a3):
-     *    **{counter, wire.+4}** (the sentinel!); a3++.
-     * 5. (0x5C4C48 — a3 > 0): the RESET — for a0 = 0..a3−1: zero
-     *    **8·a3 bytes at a + 4008·a0** (the row stride = 4008 = the
-     *    answer size!); zero b[a0] (8 B); zero answer[a0] (8 B).
-     * 6. (0x5C4CEC): the terminated anon scan — the constant paint:
-     *    per active entry (the row a2 += 501 words = 4008 B): the
-     *    `a` stores at **((a2 + anon[36/40/44]) << 3) + a**: the
-     *    **0.1585732123388423** pair (de−11344 — the §38fk double-
-     *    word {0x84822CC6, 0x3FC44C20}), the **−1.0** pair (de+16416
-     *    — {0, 0xBFF00000}), the **−1e-08** pair (de+9520 —
-     *    {0xE2308C3A, 0xBE45798E}), neg.d(anon+8)/anon+12, anon+16/
-     *    +20; **hls_I = the entry counter** (the 0x5C4D70 store).
-     * 7. (0x5C4D70): the wire paint — the terminated-wire scan: the
-     *    T4+12/+8 region SEARCH by wire.+8/+12 (the 501-bound walks
-     *    → t7/t6); the `a` stores at ((a1 + t7/t6/wire[828]) << 3) +
-     *    a: the 0.15857/−1.0/**de+9520 (−1e-08)** pairs; **hls_I =
-     *    the wire counter** (the 0x5C4E8C store).
-     * 8. (0x5C4E8C): the anon×wire matrix — per active anon entry
-     *    (the row a0 += 501): the terminated-wire scan: **wire.+8 ==
-     *    anon+24 OR wire.+12 == anon+24** → a[(a0 + wire[828])·2] =
-     *    the −1.0 pair (the 0x5C5104); the entry's own row:
-     *    a[(a0 + anon[44])·2] = the $f4/$f5 pair; **hls_I = the
-     *    counter** (the 0x5C508C store).
-     * 9. (0x5C4F8C): the MIRROR of 8 (the anon.+28 key — the 0x5C5124
-     *    store) + THE TAIL (0x5C5090): the final `a` store at
-     *    ((hls_I·501) << 3) + a + 8/+12 = the 0.15857 pair; **if
-     *    (hls_I < 2)**: zero 2×8 bytes at a+16 (the 0x5C50E0 loop);
-     *    return 0.
+     * THE SEMANTICS: **"build the model matrix `a` (the 501-double
+     * rows) + the RHS `b` + clear `answer` from the T4 endpoint graph
+     * (the anon/wire id assignment) — the input for NK2_HLS_fun's
+     * Gaussian-elimination solver"** — the doing()-prelude's THIRD
+     * step (NK2_Write_hls's tail target).
      *
-     * THE CONSTANT DOUBLES (the §38fk double-word pairs — the lwc1/
-     * swc1 WORD-wise copies preserve the patterns): **0.1585732123388423**
-     * (de−11344 = 0x5CD350), **−1.0** (de+16416 = 0x5D4020),
-     * **−1e-08** (de+9520 = 0x5D2530 — the epsilon). THE `a` INDEXING:
-     * ((row + id) << 3) + a — the row = 501 words (4008 B) stride,
-     * the id = the T4 counter (the anon +36/+40/+44 or the wire +8).
-     * (The wire[+828] field — the index between the +824 counter and
-     * the +832..844 cleared zone.) */
+     * THE PHASES:
+     * 1 (0x5C4AE0): hls_J = 0; hls_I = 0 (the 0x5C4B0C delay); the
+     *    terminated wire scan (mode == 0 ends): clear +832/+836/
+     *    +840/+844.
+     * 2 (0x5C4B3C): the terminated anon scan: clear +36/+40/+48..+76
+     *    — **SKIP +44** (the quirk — +44 survives until phase 3
+     *    rewrites it).
+     * 3 (0x5C4B90): the T4 builder — the terminated anon scan: the
+     *    24-B entry {id, anon+24, id+1, anon+28, id+2, anon+32} at
+     *    T4+8+24k; the ids **written BACK** to anon +36/+40/+44;
+     *    id = 1 += 3; the 1501 cap (= 500×3+1).
+     * 4 (0x5C4BF8): the terminated wire scan: **wire.+828 = id** (the
+     *    counter CONTINUES — REWRITTEN); the T4 wire entry {id,
+     *    wire.+824} (8 B — the cursor = T4 + id×8, contiguous with
+     *    the anon region: (1+3n)×8 = 8+24n); id += 1.
+     * 5 (0x5C4C48, id > 0 — ALWAYS (id ≥ 1; the vendor's blez + the
+     *    0x5C5144 skip path are DEAD)): the reset — for i = 0..id−1:
+     *    zero id×8 bytes at a + 4008·i (the row's first id doubles);
+     *    zero b's 8 B (b[2i]/b[2i+1]); zero answer's 8 B.
+     * 6 (0x5C4CB8): the constant paint — the terminated anon scan,
+     *    **ROW 0** (a2 ≡ 0 — the dead increment): per active entry
+     *    (the counter cnt): a[id1] = **1.0**; b_dbl[cnt+1] =
+     *    dbl@(anon+16/+20) (the a3 cursor from b+8); a[id2] = −1.0;
+     *    a[id3] = −dbl@(anon+8) (the neg.d); hls_I = cnt.
+     * 7 (0x5C4D70): the wire paint — the terminated wire scan, rows
+     *    (hls_I+1)... (+501 per wire BEFORE the paint — 0x5C4DE0):
+     *    the T4 SEARCH (the 501-bound walks — the value fields
+     *    T4+12+8k vs the id fields T4+8+8k, paired): end1 (wire.+8)
+     *    → t7; end2 (wire.+12) → t6 (**NOT-FOUND → the STALE
+     *    REGISTER — the vendor's quasi-UB; the 0 stand-in,
+     *    documented**); the stores: a[(row+t7)] = **1.0**;
+     *    a[(row+wire[828])] = **−1e-08**; a[(row+t6)] = **−1.0** (the
+     *    8gAC pairing correction); hls_I = the wire counter.
+     * 8 (0x5C4E90): the anon×wire matrix (the key **anon.+24**) —
+     *    rows (hls_I+1)...: the terminated wire scan: end1 == anon.+24
+     *    → a[(row+wire[828])] = 1.0; else end2 == anon.+24 →
+     *    a[(row+wire[828])] = −1.0; then the entry's OWN: a[(row+
+     *    anon.+44)] = 1.0; hls_I = the counter.
+     * 9 (0x5C4F90): the MIRROR (the key **anon.+28**; the own entry =
+     *    **−1.0**; end1 → 1.0 / end2 → −1.0 — the same values as 8).
+     * TAIL (0x5C5090): a[(hls_I×501)+1] = 1.0; **if (hls_I >= 2)**:
+     *    zero (hls_I−1) 8-B pairs at a + hls_I×4008 + 16 (the
+     *    0x5C50E0 loop); return (the vendor's v0 = 0 — void here).
+     *
+     * THE ROW STRIDE: 501 words = 4008 B (the answer size — the model
+     * matrix `a` = the 501-double rows; the vendor's ×501 via the
+     * gcc ×128−×4/×125/<<2/+a0 sequence). THE CONSTANTS: **1.0**
+     * (de−11344/−11340), **−1.0** (de+16416/16420), **−1e-08** (de+
+     * 9520/9524 = {0xE2308C3A,0xBE45798E} — 8gAC-verified bit-exact).
+     * THE OVERFLOW: the theoretical row count (hls_I ≤ 3×500+500 =
+     * 2000) exceeds `a`'s 499.5 rows — the vendor has the SAME flaw
+     * (no bounds check; transcribed faithfully; the gate's arrays are
+     * empty). */
+
+    int i, k, id, cnt, row;
+    int* e;              /* the anon entry cursor */
+    int* wb;             /* the wire base cursor */
+    int end1, end2, idx, t7, t6;
+
+    /* PHASE 1 — hls_J = 0; hls_I = 0; the wire clear (0x5C4AE0) */
+    hls_J = 0;
+    hls_I = 0;                        /* the 0x5C4B0C delay-slot store */
+    for (i = 0; i < 500; i++) {
+        wb = dianxian + i * 212;
+        if (wb[205] == 0)             /* the mode ([wire+820]) — terminated */
+            break;
+        wb[208] = 0;                  /* wire.+832 */
+        wb[209] = 0;                  /* wire.+836 */
+        wb[210] = 0;                  /* wire.+840 */
+        wb[211] = 0;                  /* wire.+844 */
+    }
+
+    /* PHASE 2 — the anon clear (0x5C4B3C): +36/+40/+48..+76 —
+     * **SKIP +44 (e[11]) — THE QUIRK** */
+    for (i = 0; i < 500; i++) {
+        e = anon40000 + i * 20;
+        if (e[0] == 0)
+            break;                    /* the terminated scan */
+        e[12] = 0; e[13] = 0;         /* +48/+52 */
+        e[14] = 0; e[15] = 0;         /* +56/+60 */
+        e[16] = 0; e[17] = 0;         /* +64/+68 */
+        e[18] = 0; e[19] = 0;         /* +72/+76 */
+        e[9]  = 0;                    /* +36 */
+        e[10] = 0;                    /* +40 — NOT +44! */
+    }
+
+    /* PHASE 3 — the T4 builder (0x5C4B90): the 24-B entries + the
+     * id write-backs to anon +36/+40/+44 */
+    id = 1;
+    {
+        int* t = (int*)((char*)T4 + 8);    /* the builder cursor */
+        for (i = 0; i < 500; i++) {
+            e = anon40000 + i * 20;
+            if (e[0] == 0)
+                break;
+            t[0] = id;                /* the +0 = id */
+            e[9] = id;                /* anon.+36 = id (write-back) */
+            t[1] = e[6];              /* T4+4 = anon.+24 */
+            t[3] = e[7];              /* T4+12 = anon.+28 */
+            e[10] = id + 1;           /* anon.+40 */
+            t[5] = e[8];              /* T4+20 = anon.+32 */
+            e[11] = id + 2;           /* anon.+44 */
+            t[2] = id + 1;            /* T4+8 = id+1 */
+            t[4] = id + 2;            /* T4+16 = id+2 */
+            id += 3;
+            if (id == 1501)           /* the 0x5C4BE0 bound (= 500 entries) */
+                break;
+            t += 6;                   /* 24 B */
+        }
+    }
+
+    /* PHASE 4 — the wire counter + the T4 wire region (0x5C4BF8):
+     * wire.+828 = id (REWRITTEN — NOT +8/end1!); {id, wire.+824} */
+    {
+        int* t = (int*)((char*)T4 + id * 8);   /* contiguous: (1+3n)×8 = 8+24n */
+        for (i = 0; i < 500; i++) {
+            wb = dianxian + i * 212;
+            if (wb[205] == 0)
+                break;                /* the mode — terminated */
+            idx = wb[206];            /* wire.+824 — the sentinel value */
+            wb[207] = id;             /* wire.+828 = id — REWRITTEN */
+            t[0] = id;
+            t[1] = idx;
+            id += 1;
+            t += 2;
+        }
+    }
+
+    /* PHASE 5 — the RESET (0x5C4C48; id > 0 — ALWAYS (id ≥ 1; the
+     * vendor's blez + the 0x5C5144 skip path DEAD) */
+    for (i = 0; i < id; i++) {
+        int* rowp = (int*)((char*)a + i * 4008);
+        int j;
+        for (j = 0; j < id; j++) {
+            rowp[0] = 0; rowp[1] = 0;     /* the 8-B pair (id×8 B total) */
+            rowp += 2;
+        }
+        b[2*i] = 0; b[2*i+1] = 0;         /* b: the 8 B */
+        answer[2*i] = 0; answer[2*i+1] = 0;   /* answer: the 8 B */
+    }
+
+    /* PHASE 6 — the constant paint (0x5C4CB8): **ROW 0** (a2 ≡ 0 —
+     * the dead 0x5C4D6C increment — the 8gAC discovery) */
+    cnt = 0;
+    for (i = 0; i < 500; i++) {
+        e = anon40000 + i * 20;
+        if (e[0] == 0)
+            break;
+        *(double*)((char*)a + e[9] * 8) = 1.0;   /* a[id1] = de−11344 = 1.0 */
+        *(double*)((char*)b + 8 + cnt * 8) =
+            *(double*)((char*)e + 16);           /* b_dbl[cnt+1] = anon+16/+20 */
+        *(double*)((char*)a + e[10] * 8) = -1.0; /* a[id2] = de+16416 */
+        *(double*)((char*)a + e[11] * 8) =
+            -*(double*)((char*)e + 8);           /* a[id3] = −dbl@(anon+8) — neg.d */
+        cnt++;
+    }
+    hls_I = cnt;
+
+    /* PHASE 7 — the wire paint (0x5C4D70): rows (hls_I+1)...; the T4
+     * searches (the 501-bound paired walks) */
+    row = hls_I * 501;
+    cnt = hls_I;
+    t7 = 0; t6 = 0;                   /* THE STALE-REGISTER STAND-IN
+                                       * (the vendor's not-found path —
+                                       * documented) */
+    for (i = 0; i < 500; i++) {
+        int* pp; int* pi; int c2;
+        wb = dianxian + i * 212;
+        if (wb[205] == 0)
+            break;                    /* the mode — terminated */
+        row += 501;                   /* BEFORE the paint (0x5C4DE0) */
+        end1 = wb[2];                 /* wire.+8 */
+        end2 = wb[3];                 /* wire.+12 */
+        idx  = wb[207];               /* wire.+828 */
+        /* the end1 search (0x5C4DE4): the value fields T4+12+8k vs
+         * the id fields T4+8+8k */
+        pp = (int*)((char*)T4 + 12);
+        pi = (int*)((char*)T4 + 8);
+        c2 = 1;
+        for (;;) {
+            int v0 = *pp;
+            c2++;
+            if (v0 == end1) { t7 = *pi; break; }
+            pp += 2;
+            if (c2 == 501) break;     /* the bound — not-found → t7 stale */
+            pi += 2;
+        }
+        /* the end2 search (0x5C4E10) → t6 */
+        pp = (int*)((char*)T4 + 12);
+        pi = (int*)((char*)T4 + 8);
+        c2 = 1;
+        for (;;) {
+            int v0 = *pp;
+            c2++;
+            if (v0 == end2) { t6 = *pi; break; }
+            pp += 2;
+            if (c2 == 501) break;
+            pi += 2;
+        }
+        *(double*)((char*)a + (row + t7) * 8)  = 1.0;     /* the 8gAC pairing */
+        *(double*)((char*)a + (row + idx) * 8) = -1e-08;
+        *(double*)((char*)a + (row + t6) * 8)  = -1.0;
+        cnt++;
+    }
+    hls_I = cnt;
+
+    /* PHASE 8 — the anon×wire matrix, the key anon.+24 (0x5C4E90) */
+    row = hls_I * 501;
+    cnt = hls_I;
+    for (i = 0; i < 500; i++) {
+        e = anon40000 + i * 20;
+        if (e[0] == 0)
+            break;
+        row += 501;                   /* BEFORE the paint (0x5C4EF0) */
+        cnt++;
+        for (k = 0; k < 500; k++) {
+            wb = dianxian + k * 212;
+            if (wb[205] == 0)
+                break;                /* the mode — terminated */
+            if (wb[2] == e[6])        /* end1 == anon.+24 */
+                *(double*)((char*)a + (row + wb[207]) * 8) = 1.0;
+            else if (wb[3] == e[6])   /* end2 == anon.+24 */
+                *(double*)((char*)a + (row + wb[207]) * 8) = -1.0;
+        }
+        *(double*)((char*)a + (row + e[11]) * 8) = 1.0;   /* own: anon.+44 → 1.0 */
+    }
+    hls_I = cnt;
+
+    /* PHASE 9 — the MIRROR: the key anon.+28; the own entry → −1.0
+     * (0x5C4F90) */
+    row = hls_I * 501;
+    cnt = hls_I;
+    for (i = 0; i < 500; i++) {
+        e = anon40000 + i * 20;
+        if (e[0] == 0)
+            break;
+        row += 501;
+        cnt++;
+        for (k = 0; k < 500; k++) {
+            wb = dianxian + k * 212;
+            if (wb[205] == 0)
+                break;
+            if (wb[2] == e[7])        /* end1 == anon.+28 */
+                *(double*)((char*)a + (row + wb[207]) * 8) = 1.0;
+            else if (wb[3] == e[7])   /* end2 == anon.+28 */
+                *(double*)((char*)a + (row + wb[207]) * 8) = -1.0;
+        }
+        *(double*)((char*)a + (row + e[11]) * 8) = -1.0;  /* own → −1.0 */
+    }
+    hls_I = cnt;
+
+    /* THE TAIL (0x5C5090): the final 1.0 store + the conditional
+     * zero loop (hls_I >= 2 — the map had it REVERSED) */
+    *(double*)((char*)a + hls_I * 4008 + 8) = 1.0;
+    if (hls_I >= 2) {
+        int* p = (int*)((char*)a + hls_I * 4008 + 16);
+        int c = 2, endv = hls_I + 1;
+        while (c != endv) {
+            c++;
+            p[0] = 0; p[1] = 0;
+            p += 2;
+        }
+    }
+    /* return — the vendor's v0 = 0 (move v0,zero @0x5C50F8); void here */
 }
 extern int answer[];    /* the 8gAB fwd — the definition sits in the
                            initGlobalVar-target block BELOW (the
