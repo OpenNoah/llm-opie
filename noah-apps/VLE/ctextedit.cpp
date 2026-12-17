@@ -970,6 +970,41 @@ void CTextEdit::keyPressEvent(QKeyEvent* ev)
  * **QApplication::clipboard()->setText(selected)** (@0x4ebce4-
  * 4ebd08) + the rx/QString teardowns (automatic in the skeleton). ---- */
 
+/* ---- round 8dT: CTextEdit::selectAll — IMPLEMENTED (**the full
+ * decode — trivially small**: 95 inst, the 0x4ea794..0x4ea90c extent
+ * — the 0x4ea9b0+ locals are a different function). Vendor:
+ *   it = CRichTextIterator(*richText())        (@sp+24 — @0x4ea7bc-7e0)
+ *   pos = it.position()                        (@sp+184 — @0x4ea7ec-7fc)
+ *   **m_anchorB96 ← pos** ([96]/[100]/[104] ← a/b/c — @0x4ea800-818 —
+ *      the COMPLETE B write — the doc START: the fresh iterator's
+ *      ctor gotoParagraph(0, &doc) positions at the start)
+ *   **while (it.right(FALSE)) { }**            (@0x4ea81c-834 — the
+ *      doFormat=FALSE walk to the DOCUMENT END — the bnez loop)
+ *   pos = it.position()                        (the FINAL position —
+ *      @0x4ea838-844 — the same @sp+184 buffer)
+ *   **m_anchorC108 ← pos** ([108]/[112]/[116] — @0x4ea848-860 — the
+ *      COMPLETE C write — the doc END)
+ *   **viewport()->update()**                   (@0x4ea864-888)
+ *   **flag120 |= 1**                           (@0x4ea890-4ea8a4 —
+ *      the selection-active bit — the same bit doSelection sets)
+ *   THE TEARDOWN (@0x4ea8a8-4ea8ec): the [sp+144] (= it+120 = the
+ *   stack member) QList vtable + **the [0x644d9c] CRASH-SLOT** +
+ *   QGListD2 + ~fc(@sp+32 = it+8) — **the automatic dtor = the
+ *   intended teardown** (the precedent).
+ * **NOTE: anchor A UNTOUCHED** (the stale value survives — literal) —
+ * after selectAll: B = start, C = end, A = stale → selectedText's
+ * general walk runs B→C = the whole document ✓. ---- */
+
+void CTextEdit::selectAll()
+{
+    CRichTextIterator it(*richText());
+    m_engine->m_anchorB96 = it.position();   /* the doc START */
+    while (it.right(FALSE)) { }              /* the walk to the END */
+    m_engine->m_anchorC108 = it.position();  /* the doc END */
+    viewport()->update();
+    m_engine->m_flag120 |= 1;                /* the selection-active bit */
+}
+
 QString CTextEdit::selectedText() const
 {
     if (!(m_engine->m_flag120 & 1))

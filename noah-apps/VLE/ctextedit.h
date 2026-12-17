@@ -370,6 +370,16 @@ protected:
          * viewportSize(cH,cH).h + 1 double pass, the flow->
          * initialize + resizeContents(QMAX) + the timer60 re-arm +
          * the flag120 &= ~2 tail). */
+    void selectAll();
+        /* vendor @0x4ea794 (380 B / 95 inst — the 0x4ea794..0x4ea90c
+         * extent; the 0x4ea9b0+ locals follow), _ZN9CTextEdit9
+         * selectAllEv) — round 8dT, IMPLEMENTED (the trivial decode
+         * in the cpp: **B ← it.position() (the doc start) + the
+         * while (it.right(FALSE)) walk to the end + C ← the final
+         * position + viewport()->update() + flag120 |= 1** — A
+         * UNTOUCHED (the stale value survives — literal); the
+         * teardown = the automatic dtor (the [0x644d9c] artifact
+         * omitted — the precedent). */
     QString selectedText() const;
         /* vendor @0x4eb2d8 (~2240 B region, _ZNK9CTextEdit12
          * selectedTextEv — const, returns QString by SRET) — round
