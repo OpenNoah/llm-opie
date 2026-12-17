@@ -213,7 +213,9 @@ public:
                                  (bnez v0 @0x5543f4) — the create* chain carries
                                  the value (int — the documented assumption) */
     int findHeiHeZi(int x, int y);  /* @0x52373c (156 B) — the heihezi[] hit test (8fC) */
-    int findObject(int x, int y);   /* @0x530d90 (1944 B) — STUB (the 8gA: mousePress's object hit test — the find/move round) */
+    int findObject(int x, int y);   /* @0x530d90 (1944 B) — the 8gD REAL (the hit-test hub — the hdbzq show_sign branch + the type 84/85/91 scans + the creat_key==−1 wire tail) */
+    int find_obj_to_move(int x, int y); /* @0x5244e4 (3836 B) — STUB (the 8gD: findObject's tail target — the find/move round) */
+    int do_creat_dianxian(int x, int y);/* @0x52f660 (5936 B) — STUB (the 8gD: findObject's wire tail — the wire round) */
     void moveHuaPian();        /* @0x526448 (456 B) — STUB (the 8gC: mouseMove's move_flag_38c target — the §38eg move family) */
     void moveCiTie();          /* @0x525ee4 (516 B) — STUB (the 8gC: move_flag_39c target) */
     void moveOther();          /* @0x526ea4 (2140 B) — STUB (the 8gC: the byte600/moving target) */

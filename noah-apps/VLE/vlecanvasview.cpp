@@ -295,6 +295,13 @@ int move_obj_idx;         /* @0x648398 (4 B) — findObject's selected-object
                              84 → moveShuiWeiJiYeMian, 85 →
                              moveWenDuJiYeMian; the findObject round sets
                              it) */
+/* The findObject scan-output globals (the 8gD names): */
+int hdbzq_idx;            /* @0x648390 (4 B) — the hdbzq scan's found
+                             index (the just_obj_no twin; the type-12
+                             滑动变阻器) */
+int citie_idx;            /* @0x6483A0 (4 B) — the type-91 (线圈与磁铁)
+                             scan's found index */
+int citie_y;              /* @0x6483A4 (4 B) — the type-91 scan's found y */
 /* The dead color-pointer global (the 8gC decode — [gp-22480]→0x646F10 =
  * **0 IN THE FILE** — no writer, no reloc, no .init_array; EVERY user
  * (Draw_wenduji @0x55DAA0, vlColorLabel/ColorPanelButton::paintEvent,
@@ -1906,12 +1913,244 @@ int VLECanvasView::findHeiHeZi(int x, int y)
     return -1;
 }
 
+/* The findObject tail's message (the 8gD — do_creat_dianxian's max-nodes
+ * warning @0x5D1138): */
+#define GBK_MAXNODE_MSG \
+    "\xd2\xd1\xb3\xac\xb9\xfd\xd7\xee\xb4\xf3\xbd\xda\xb5\xe3\xca\xfd" \
+    "\xa3\xac\xb5\xe7\xcf\xdf\xb4\xb4\xbd\xa8\xce\xde\xd0\xa7" \
+    /* 已超过最大节点数，电线创建无效 @0x5D1138 */
+
 int VLECanvasView::findObject(int x, int y)
 {
-    /* @0x530d90 (1944 B) — STUB (the name-matched stub — the 8gA:
-     * mousePress's object hit test (the find/move round will fill —
-     * the move_flag_38c/394/39c setters live in here + mouseMove +
-     * find_obj_to_move @0x5244e4 per the slot-ref analysis). */
+    /* @0x530d90 (1944 B — DECODED REAL 8gD: THE HIT-TEST HUB — mousePress's
+     * post-toCreateObject path. FOUR SCAN SECTIONS + THE TAIL. THE
+     * MACHINE:
+     * 0. ss = show_sign (@0x7656E4 — the [gp-21516] double-deref); the
+     *    prologue's t1 = 50 = the hdbzq limit — **AND THE TAIL'S RETURN
+     *    VALUE for do_creat_dianxian's ret 1/2 (THE QUIRK: they return
+     *    50!)**.
+     * 1. THE HDBZQ SCAN (fact_hdbzq, 50 × 224 — walker w = &rec+12, the
+     *    flag): flag == 0 → section 2. **THE SHOW_SIGN BRANCH**:
+     *    ss == 0 → TEST A: a0 = (int)(float)(*(double*)(rec+40) * 93.0)
+     *    (the C-LE double @+40 — {0, 0x40574000} @0x5D0F70); rx = rec+4,
+     *    ry = rec+8; **the div-2 = the srl-31/addu/sra TRUNCATING
+     *    idiom** (toward zero — plain C / 2): hit when
+     *    rx+(a0−53)/2r < x < rx+(a0−39)/2r && ry−17 < y < ry−2.
+     *    ss == 1 → TEST B: a0 = (int)(float)(d * 60.0) ({0, 0x404E0000}
+     *    @0x5D0EE8); hit when rx+(a0−37)/2r < x < rx+(a0−25)/2r &&
+     *    ry−11 < y < ry+2. ss ∉ {0,1} → NO test (the entries just pass).
+     *    Hit → move_flag_38c = 1; **adjust_key = 12** (the 变阻器 key);
+     *    just_obj_no = cnt; hdbzq_idx = cnt; return 1.
+     * 2. THE TYPE-84 SCAN (fact_two_obj, 200 × 312 — walker w = &rec+8):
+     *    flag == 0 → section 3. type@+4 == 84 && xf−25 < x < xf+25
+     *    (xf = rec+20) && (val − 22.523) < y < (val + 22.523) — **val =
+     *    (double)(float)rec+16 + *(double*)(rec+256)** (the cvt.d.w +
+     *    add.d chain); K = {0x53F7CED9, 0x403685E3} = 22.523 (the SAME
+     *    constant as mouseMove's threshold!). Hit → move_flag_394 = 1;
+     *    adjust_key = 84; just_obj_no = move_obj_idx = cnt; return 1.
+     *    **THE COUNTER QUIRK: the second-comparison miss (0x53106C →
+     *    0x530FE0) SKIPS the cnt increment** — cnt can LAG the walker
+     *    index (transcribed literally — the hit uses cnt as-is; the
+     *    net-zero cnt++/cnt-- pair @0x531070 is a no-op).
+     * 3. THE TYPE-85 SCAN: K = 4.0 ({0, 0x40100000} @0x5CFF70); **the
+     *    ASYMMETRIC x-box: xf−11 < x < xf−2** (the quirk — 84's is the
+     *    symmetric ±25); same val formula, (val−4) < y < (val+4). Hit →
+     *    move_flag_394 = 1; adjust_key = 85; the indices = cnt; return 1.
+     *    (All misses increment here — the clean loop.)
+     * 4. THE TYPE-91 SCAN (线圈与磁铁): x-box **xf−16 < x < xf+4**;
+     *    **val91 = (double)(rec+16 int) − *(double*)(rec+248)** (the
+     *    SUBTRACTION — and +248 is INSIDE new_all_data's +232..+308 zero
+     *    run); hit when val91 < y && y < (rec+16)−22. Hit →
+     *    move_flag_39c = 1; **citie_y = y**; adjust_key = 91; just_obj_no
+     *    = citie_idx = cnt; return 1. (**THE SECOND-COMPARISON MISS
+     *    SKIPS THE INCREMENT AGAIN** — 0x531200 → 0x531180.)
+     * 5. THE TAIL (@0x531240): creat_key != −1 → **return
+     *    find_obj_to_move(x, y)** (the 3836-B stub). creat_key == −1 →
+     *    **do_creat_dianxian(x, y)** (the 5936-B stub): ret == 1 →
+     *    **return 50** (THE PROLOGUE t1 QUIRK); ret == 2 → **need_redo
+     *    = 1; return 50**; ret == −1 → THE WIRE-CLEANUP: creat_key = 0;
+     *    dianxian_lian1 = 0; **dianxian[just_obj_no].+816 = 0** (the
+     *    delay-slot store — BEFORE auto_make_dotxy, whose a0 =
+     *    just_obj_no setup is DEAD); m_original.resize(0, 0); redraw();
+     *    NK2MessageBox::message("", tr('已超过最大节点数，电线创建无效'
+     *    @0x5D1138), the [gp-29988]→0 NULL-button quirk (the skeleton's
+     *    QString() precedent), 0, 0); → find_obj_to_move(x, y). ret
+     *    other → find_obj_to_move (the li t1,1 @0x5312C0 is DEAD —
+     *    overwritten).
+     * GATE SAFETY: event-driven. */
+    int ss = show_sign;
+    /* --- SECTION 1: the hdbzq scan (the show_sign branch) --- */
+    {
+        int* w = (int*)((char*)fact_hdbzq + 12);   /* the flag walker */
+        int cnt = 0;
+        while (cnt < 50) {
+            if (*w == 0)
+                break;                         /* → section 2 */
+            if (ss == 0 || ss == 1) {
+                double d = *(double*)((char*)w + 28);   /* rec+40 — C-LE */
+                int a0 = (int)(float)(d * (ss == 0 ? 93.0 : 60.0));
+                int rx = *(int*)((char*)w - 8);         /* rec+4 */
+                int ry = *(int*)((char*)w - 4);         /* rec+8 */
+                int lo = (ss == 0) ? 53 : 37;
+                int hi = (ss == 0) ? 39 : 25;
+                int ylo = (ss == 0) ? 17 : 11;
+                int yhi = (ss == 0) ? -2 : 2;
+                /* the srl-31/addu/sra sequence = the TRUNCATING div-2
+                   idiom (toward zero) — plain C / 2 */
+                int q1 = (a0 - lo) / 2;
+                int q2 = (a0 - hi) / 2;
+                if (rx + q1 < x && x < rx + q2 &&
+                    ry - ylo < y && y < ry + yhi) {
+                    move_flag_38c = 1;
+                    adjust_key = 12;            /* the 变阻器 key */
+                    just_obj_no = cnt;
+                    hdbzq_idx = cnt;
+                    return 1;
+                }
+            }
+            cnt++;
+            w += 224;
+        }
+    }
+    /* --- SECTION 2: the type-84 scan (THE COUNTER QUIRK) --- */
+    {
+        int cnt = 0;
+        int* w = (int*)((char*)fact_two_obj + 8);
+        for (;;) {
+            if (*w == 0)
+                break;                          /* → section 3 */
+            int* rec = w - 2;
+            if (rec[1] == 84) {                 /* type@+4 */
+                int xf = rec[5];                /* +20 */
+                if (xf - 25 < x && x < xf + 25) {
+                    double val = (double)(*(float*)((char*)rec + 16))
+                               + *(double*)((char*)rec + 256);
+                    if (val - 22.523 < (double)y && (double)y < val + 22.523) {
+                        move_flag_394 = 1;
+                        adjust_key = 84;
+                        just_obj_no = cnt;
+                        move_obj_idx = cnt;
+                        return 1;
+                    }
+                    /* THE 0x53106C QUIRK: no cnt++ */
+                    if (cnt == 200)
+                        break;
+                    w += 312;
+                    continue;
+                }
+            }
+            cnt++;
+            if (cnt == 200)
+                break;
+            w += 312;
+        }
+    }
+    /* --- SECTION 3: the type-85 scan (the asymmetric x-box) --- */
+    {
+        int cnt = 0;
+        int* w = (int*)((char*)fact_two_obj + 8);
+        for (;;) {
+            if (*w == 0)
+                break;                          /* → section 4 */
+            int* rec = w - 2;
+            if (rec[1] == 85) {
+                int xf = rec[5];
+                if (xf - 11 < x && x < xf - 2) {   /* THE QUIRK box */
+                    double val = (double)(*(float*)((char*)rec + 16))
+                               + *(double*)((char*)rec + 256);
+                    if (val - 4.0 < (double)y && (double)y < val + 4.0) {
+                        move_flag_394 = 1;
+                        adjust_key = 85;
+                        just_obj_no = cnt;
+                        move_obj_idx = cnt;
+                        return 1;
+                    }
+                }
+            }
+            cnt++;
+            if (cnt == 200)
+                break;
+            w += 312;
+        }
+    }
+    /* --- SECTION 4: the type-91 scan (线圈与磁铁) --- */
+    {
+        int cnt = 0;
+        int* w = (int*)((char*)fact_two_obj + 8);
+        for (;;) {
+            if (*w == 0)
+                break;                          /* → the tail */
+            int* rec = w - 2;
+            if (rec[1] == 91) {
+                int xf = rec[5];
+                int r16 = rec[4];               /* +16 */
+                if (xf - 16 < x && x < xf + 4) {
+                    double val91 = (double)r16
+                                 - *(double*)((char*)rec + 248);
+                    if (val91 < (double)y) {
+                        if (y < r16 - 22) {
+                            move_flag_39c = 1;
+                            citie_y = y;
+                            adjust_key = 91;
+                            just_obj_no = cnt;
+                            citie_idx = cnt;
+                            return 1;
+                        }
+                        /* THE QUIRK: the second-comparison miss skips */
+                        if (cnt == 200)
+                            break;
+                        w += 312;
+                        continue;
+                    }
+                }
+            }
+            cnt++;
+            if (cnt == 200)
+                break;
+            w += 312;
+        }
+    }
+    /* --- THE TAIL --- */
+    if (creat_key != -1)
+        return find_obj_to_move(x, y);
+    int ret = do_creat_dianxian(x, y);
+    if (ret == 1)
+        return 50;                              /* THE PROLOGUE t1 QUIRK */
+    if (ret == 2) {
+        need_redo = 1;
+        return 50;                              /* same quirk */
+    }
+    if (ret == -1) {
+        /* THE WIRE-CLEANUP: */
+        creat_key = 0;
+        int j = just_obj_no;
+        dianxian_lian1 = 0;
+        *(int*)((char*)dianxian + j * 848 + 816) = 0;  /* the delay-slot store */
+        auto_make_dotxy();                      /* (the a0 setup DEAD) */
+        m_original.resize(0, 0);
+        redraw();
+        NK2MessageBox::message(QString(),
+                               tr(GBK_MAXNODE_MSG), QString(), 0, 0);
+    }
+    return find_obj_to_move(x, y);
+}
+
+int VLECanvasView::find_obj_to_move(int x, int y)
+{
+    /* @0x5244E4 (3836 B) — STUB (the name-matched stub — the find/move
+     * round will fill; findObject's tail + mouseMove's flags reference
+     * it). The stub returns 0 = "miss". */
+    (void)x; (void)y;
+    return 0;
+}
+
+int VLECanvasView::do_creat_dianxian(int x, int y)
+{
+    /* @0x52F660 (5936 B) — STUB (the name-matched stub — the wire-
+     * creation round will fill; findObject's creat_key == −1 tail calls
+     * it (ret 1/2 → return 50 + need_redo; ret −1 → the cleanup + the
+     * '已超过最大节点数' message). The stub returns 0 = "other" →
+     * find_obj_to_move. */
     (void)x; (void)y;
     return 0;
 }
