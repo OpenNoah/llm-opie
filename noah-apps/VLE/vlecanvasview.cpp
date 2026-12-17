@@ -672,7 +672,7 @@ void fact_to_obj();     /* @0x5C5DA4 (2260 B) — REAL 8gAA (the 8fw note's "176
                            was a GUESS — the real size is 2260) */
 void make_dlk_link();   /* @0x5C80B0 (504 B) — STUB */
 void NK2_Write_hls();   /* @0x58C024 (28 B) — STUB */
-void NK2_HLS_fun();     /* @0x58C040 (1168 B) — STUB */
+void NK2_HLS_fun();     /* @0x58C040 (1168 B) — REAL 8gAD */
 void write_answer();    /* @0x5C515C (2108 B) — REAL 8gAB */
 void make_dlk_apart();  /* @0x5C7228 (176 B) — STUB */
 /* (runcx @0x5ACE28, 3672 B — doing's poll loop only — NOT declared yet.) */
@@ -697,6 +697,10 @@ extern int a[];         /* the 8gAC fwds — the definitions sit in the
                            resets b/answer */
 extern int b[];
 extern int answer[];
+extern int over[];      /* the 8gAD fwd — the definition sits in the
+                           initGlobalVar-target block BELOW (the
+                           fact_dcjdq pattern); NK2_HLS_fun reads/writes
+                           the over[501] free-slot tracker */
 
 /* The HLS cluster stubs (the 8gH — name-matched; the HLS round fills): */
 void deal_dianxian_data();   /* the fwd (the definition + the 8gL stub @
@@ -1195,68 +1199,225 @@ void NK2_Write_hls()
 }
 void NK2_HLS_fun()
 {
-    /* @0x58C040 (1168 B — DECODED 8gP, COMMENT-ONLY: THE HLS
-     * ITERATIVE SOLVER — the doing()-prelude's fourth step + the move*
-     * family's. WHY COMMENT-ONLY: the dense double-precision flow
-     * (the f18/f19 constant-pair question below + the phase 5
-     * elimination's register web) needs a full FP trace for REAL.
-     * THE STRUCTURE (checkpoint):
+    /* @0x58C040 (1168 B — DECODED 8gP, **REAL 8gAD** — the full
+     * transcription; the complete CFG RE-DERIVED from hlsf.txt/hlsf2.txt
+     * (294 lines, raw objdump) per the decode-first discipline — **EIGHT
+     * map corrections**:
+     * (a) the 2004-B local buffer = **INTs** (501 ints), NOT "501
+     *     doubles";
+     * (b) phase 3 scales **a's row s3** (a_row_s3[i] = f2 × a_row_s3[i],
+     *     i = 1..hlsJ — skipping i == s4 → the 1.0 store + local[s3] =
+     *     s4, and e == f6 → the skip), NOT "the b region";
+     * (c) the found-slot store = **over[s3] = s3**, NOT "over[k] = s3";
+     * (d) phase 4 is a running **MAX** of |a| (the update fires when
+     *     f6 <= |e|), NOT a "running-min";
+     * (e) **THE f2 DIVISOR'S ORIGIN (the 8gP open question)**: f2 =
+     *     1.0/f0 where f0 = the SIGNED value at the last max update
+     *     (the 0x58C178 div.d) — and on the a2v == 0 path f2 = |the
+     *     last scanned element| (the min block's abs.d @0x58C29C — the
+     *     $f2 register's LAST writer);
+     * (f) **THE 0x58C4B0 PATH (the other open question)**: the
+     *     elimination element == 1.0 → [a2] −= piv (the sub WITHOUT
+     *     the mul);
+     * (g) the pivot = a_row_row[s4] (the 0x58C3B4 v1 walk — column s4
+     *     of each row), the elimination: a_row_row[col] −= piv ×
+     *     a_row_s3[col] + the b_dbl[row] −= piv × b_dbl[s3];
+     * (h) the a2 register is **NEVER RELOADED** — over[1] (a2v) governs
+     *     the whole pass; the over[2..] scan RESTARTS from over[2] on
+     *     every k increment (the vendor's inefficiency) and is
+     *     **UNBOUNDED** (runs past over[500] if no 0/1 — quirk).
      *
-     * SLOTS: **S1 = over (0x9E8DC8 — the [gp-27700] slot — the 2004-B
-     * initGlobalVar array!)**; t4 = b (0x9E7E20); t3 = a (0x7FDA58);
-     * [gp-28412] = answer; s0 = hls_I; a1 = hls_J; s2 = sp+24 (the
-     * 2004-B local buffer = 501 doubles).
+     * THE SEMANTICS: **the iterative Gaussian-style ELIMINATION
+     * SOLVER** — each outer pass: the over search → the max-|a|
+     * accumulation over rows k0..hlsI (cols 1..hlsJ) → the row-s3
+     * scaling (× f2; the s4 element → 1.0; local[s3] = s4) → the
+     * b_dbl[s3] scaling → the per-row elimination (row != s3, pivot =
+     * a_row_row[s4] != 0: a_row_row[col] −= piv × a_row_s3[col] (or
+     * −= piv when the element == 1.0); b_dbl[row] −= piv ×
+     * b_dbl[s3]) → REPEAT until f6 == 0.0 → THE FINAL COPY:
+     * answer_dbl[local[i]] = b_dbl[i] (i = 1..hlsI) → RETURN.
      *
-     * 0. THE PREAMBLE: memset(over, 0, **hls_I×4 + 4**); memset(local,
-     *    0, 2004); **hls_I <= 0 → RETURN** (the gate).
-     * 1. THE CONSTANTS: f18 = lwc1 de−11344, f19 = lwc1 de−11340 —
-     *    **the 1.0 double-word pair** {0x00000000, 0x3FF00000}
-     *    (@0x5CD3B0 — write_hls's constant! **THE 8gAC-fix: NOT
-     *    0.15857 — that lives at de−11440 (@0x5CD350) and the
-     *    whole-binary scan shows ONLY vlsind (@0x4608b0) uses it!**);
-     *    f18 → f10/f20/f4 (mov.d). **THE 8gX RESOLUTION:
-     *    the "f19 dead load" + the "upper-bits question" are NOT a
-     *    problem — the lwc1-pair + .d convention is gcc's STANDARD
-     *    double codegen (the 8gX empirical test: sin/sub/mul/div
-     *    round-trip exactly; gcc compiles the C double ops to the
-     *    vendor's exact lwc1-pair pattern). f19 = the pair's high word
-     *    (consumed implicitly by the .d ops). **Plain C doubles
-     *    reproduce the vendor** — the REAL is a pure C transcription.**
-     * 2. THE over SEARCH (0x5C11C-0x5C16C): a2 = over[1]; the k =
-     *    1..hls_I loop: over[k] == 0 → 0x5C248; over[k] == 1 → k++;
-     *    else the over[2..] scan for the free value; **over[k] = s3**
-     *    (the 0x5C1AC found-slot store); c.eq.d f6(0),f8(0) → 0x5C2EC.
-     * 3. THE b SCALING (0x5C170-0x5C240): f2 = f10/f0 (div.d); the
-     *    b[s3·8...] region walk (a2 = 1..hls_J): per element:
-     *    **b[i] == 0 → skip; else b[i] = f2 × b[i]** (mul.d + the
-     *    store-back — the scaling).
-     * 4. THE RUNNING-MIN (0x5C25C-0x5C2E0): the a/answer region walk:
-     *    **abs.d f2 = |a[i]|; c.le.d f6,f2 → the min tracker** (f6 =
-     *    the min, s3 = the index, s4 = ...); the 0x5C2D4 store (f4/f5
-     *    → (a0)).
-     * 5. THE LOCAL COPY (0x5C2EC-0x5C324): per i < hls_I:
-     *    **local[i] = the pair at v1** (the 8-byte stride — the
-     *    2004-B local = the hls_I-pair copy) → the epilogue... NO —
-     *    0x5C324 b 0x5C0D0 = the EPILOGUE (return) on this path.
-     * 6. THE SOLVER LOOP (0x5C32C-0x5C4A8 — **the t1 = 1..hls_I+1
-     *    outer iterations, looping back to 0x5C118**): the b/answer/a
-     *    elimination: t2 = the b region; **b[i] == 0 → skip; else
-     *    b[i] = f2 × b[i]**; then THE ROW LOOP (the t5 = 4016+a /
-     *    v1 += 4008 / a0 = b+8 strides — **the 4008/4016 = the
-     *    answer-size row structure**): per row (a1 = hls_J bound):
-     *    f0 = [a3]; **f0 == 0 → skip; f0 == f6 (= f20 = the 1.0
-     *    const — 8gAC-fix?) → 0x5C4B0; else a2-row: [a2] = [a2] − f4 × f0**
-     *    (sub.d + mul.d — **THE ELIMINATION STEP**); then 0x5C454:
-     *    f2/f3 = [t2]; [a0] = [a0] − f4 × f2 (the b+8 elimination);
-     *    the t1 counter → 0x5C4A0: beq t1,t6 → 0x5C118 (THE OUTER
-     *    LOOP — f0/f1/f6 reset, the over search again).
+     * THE PASS DISPATCH (the a2v = over[1] structure):
+     * - over[1] == 0 → FOUND_ZERO: the max accumulation over rows
+     *   1..hlsI → the elimination with f2 = |last element| + the
+     *   DIRECT over[s3] = s3 store (the 0x58C2E4 path).
+     * - over[1] == 1 → the k runs to hlsI+1 with NO max accumulation
+     *   → f6 == 0 → THE FINAL COPY + RETURN (no elimination).
+     * - over[1] >= 2 → the over[2..] scan: first 0 → FOUND_ZERO (a2v
+     *   stays >= 2 → the elimination with the RECIPROCAL f2 = 1.0/f0
+     *   + the over[2..hlsI] zero-scan store); first 1 → the k loop →
+     *   the final copy + RETURN.
      *
-     * THE SEMANTICS (shape): **an hls_I-iteration Gaussian-style
-     * solver over the b/answer/a arrays (the 4008-B rows) with the
-     * 1.0 constant as the pivot/comparison value, the over array
-     * as the free-slot/index tracker, and the 2004-B local as the
-     * pair buffer.** (The exact FP semantics — the f18 question, the
-     * f2 divisor's origin, the 0x5C4B0 path — the REAL round's trace.) */
+     * THE OVERFLOWS (the vendor's SAME flaws — faithful, no checks):
+     * hls_I > 500 → the local[501] + the memset(over, hlsI×4+4) run
+     * past their arrays (hls_I ≤ 3×500+500 after write_hls's phases
+     * 7-9 in the worst case); the gate (hls_I <= 0 → RETURN) + the
+     * memsets run BEFORE it (the vendor's order).
+     *
+     * THE $f2 REGISTER'S MULTIPLE ROLES (transcribed as one C
+     * variable): |e| (the max block) → 1.0/f0 (the recip) → piv × e
+     * (the elimination) → piv × b_dbl[s3] (the b elimination). */
+
+    int local[501];           /* the 2004-B stack buffer — INTs (8gAD-fix (a)) */
+    int hlsI = hls_I;
+    int hlsJ = hls_J;
+    int k, i, t0, row;
+    int s3 = 0, s4 = 0;       /* the max-update (row, col) — the s3/s4 registers */
+    int a2v;                  /* over[1] — NEVER RELOADED (quirk (h)) */
+    double f0 = 0.0;          /* the signed value at the last max update */
+    double f6 = 0.0;          /* the running max of |a| */
+    double f2 = 0.0;          /* the $f2 register (the multiple roles — doc above) */
+    double piv;               /* the $f4:$f5 — the pivot / 1.0 */
+    double e;
+    int* abase = a;           /* the t3 */
+    int* bbase = b;           /* the t4 */
+    int t6 = hlsI + 1;
+
+    memset(local, 0, sizeof(local));          /* the 2004 B (0x58C088) */
+    memset(over, 0, hlsI * 4 + 4);            /* (hlsI+1) ints (0x58C0AC) */
+    if (hlsI <= 0)
+        return;                                /* the 0x58C0C8 gate */
+
+   OUTER:                                      /* 0x58C118 */
+    f0 = 0.0;
+    f6 = 0.0;
+    k = 1;
+    a2v = over[1];
+
+   PHASE_A:                                    /* 0x58C12C — the over test */
+    if (a2v == 0)
+        goto FOUND_ZERO;
+    if (a2v == 1)
+        goto K_INC;
+    /* a2v >= 2: the over[2..] scan (0x58C13C — restarts from over[2]
+     * each time; UNBOUNDED — quirk (h)) */
+    {
+        int* v0 = over + 2;
+        for (;;) {
+            int v1 = *v0;
+            v0++;                              /* the 0x58C148 */
+            if (v1 == 0)
+                goto FOUND_ZERO;               /* k unchanged */
+            if (v1 == 1)
+                goto K_INC;
+        }
+    }
+
+   FOUND_ZERO:                                 /* 0x58C248 — k != 0 always */
+    if (hlsJ <= 0)
+        goto K_INC;                            /* the 0x58C258 blez */
+    /* the max block (0x58C25C — row k, the elements 1..hlsJ at
+     * a + k×4008 + 8×col): the update when f6 <= |e| (the c.le.d +
+     * bc1f — the RUNNING MAX of |a|, correction (d)) */
+    {
+        int col = 1;
+        double* vp = (double*)((char*)abase + k * 4008 + 8);
+        for (;;) {
+            e = *vp;
+            vp++;                              /* the 0x58C2AC delay — ALWAYS */
+            f2 = fabs(e);                      /* the 0x58C29C abs.d — $f2 = |e| */
+            if (f6 <= f2) {
+                f6 = f2;                       /* the 0x58C2B0 mov.d */
+                f0 = e;                        /* the 0x58C2B4 mov.d */
+                s3 = k;
+                s4 = col;
+            }
+            col++;
+            if (col > hlsJ)                    /* the bne v1,a3 (hlsJ+1) */
+                break;
+        }
+    }
+    k++;                                       /* the 0x58C2D0 delay */
+    goto PHASE_A;                              /* a2v unchanged — the re-detection (vendor) */
+
+   K_INC:                                      /* 0x58C154 */
+    k++;
+    if (k <= hlsI)
+        goto PHASE_A;                          /* a2v unchanged */
+    /* THE EXHAUSTED (0x58C164 — k > hlsI) */
+    if (f6 == 0.0) {                           /* the c.eq.d $f6,$f8 */
+        /* THE FINAL COPY (0x58C2EC) → RETURN: answer_dbl[local[i]] =
+         * b_dbl[i] (i = 1..hlsI — the source = b+8, the 0x58C170 delay) */
+        for (i = 1; i <= hlsI; i++)
+            *(double*)((char*)answer + local[i] * 8) =
+                *(double*)((char*)bbase + 8 + (i - 1) * 8);
+        return;
+    }
+    if (a2v == 0) {                            /* the 0x58C174 beqz → 0x58C2E4 */
+        k = 1;                                 /* the 0x58C2E8 delay */
+        over[s3] = s3;                         /* the 0x58C1AC — correction (c) */
+        goto SCALING;
+    }
+    /* a2v >= 2: THE RECIPROCAL + the over[2..hlsI] zero scan (0x58C178) */
+    f2 = 1.0 / f0;                             /* the 0x58C178 div.d — correction (e) */
+    k = 1;
+    {
+        int* v1p = over + 2;                   /* the 0x58C180 */
+        for (;;) {
+            k++;                               /* the 0x58C184 */
+            if (k > hlsI)
+                break;                         /* the 0x58C18C → SCALING (no store) */
+            if (*v1p != 0) {
+                v1p++;                         /* the 0x58C1A0 delay */
+                continue;
+            }
+            break;                             /* the zero found → the store */
+        }
+        if (k <= hlsI)
+            over[s3] = s3;                     /* the 0x58C1AC (found only) */
+    }
+
+   SCALING:                                    /* 0x58C1B0 — correction (b) */
+    if (hlsJ > 0) {
+        double* vp = (double*)((char*)abase + s3 * 4008 + 8);          /* the 0x58C1E8 */
+        double* mp = (double*)((char*)abase + (s3 * 501 + s4) * 8);    /* the 0x58C1EC — a_row_s3[s4] */
+        piv = 1.0;                             /* the 0x58C1FC mov.d $f4,$f18 */
+        for (i = 1; i <= hlsJ; i++) {
+            if (i == s4) {                     /* the 0x58C200 beq a2,s4 */
+                *mp = 1.0;                     /* the 0x58C2D4 */
+                local[s3] = s4;                /* the 0x58C2E0 delay */
+            } else {
+                e = *vp;
+                if (e != f6) {                 /* the 0x58C218 — the == max SKIP */
+                    *vp = f2 * e;              /* the 0x58C228 mul.d */
+                }
+            }
+            vp++;
+        }
+    }
+    /* THE ELIMINATION (0x58C32C/0x58C334) */
+    {
+        double* bp = (double*)((char*)bbase + s3 * 8);   /* the 0x58C334 — b_dbl[s3] */
+        if (*bp != 0.0)                        /* the 0x58C348 c.eq.d $f0,$f8 */
+            *bp = f2 * *bp;                    /* the 0x58C358 — the b_dbl[s3] scaling */
+        for (row = 1; row <= hlsI; row++) {    /* the t1 = 1..hlsI (the t6 bound) */
+            if (row == s3)
+                continue;                      /* the 0x58C3AC beq t1,s3 */
+            piv = *(double*)((char*)abase + row * 4008 + s4 * 8);  /* the 0x58C3B4 — a_row_row[s4] */
+            if (piv == 0.0)
+                continue;                      /* the 0x58C3C4 c.eq.d $f4,$f12 */
+            if (hlsJ > 0) {
+                double* sp = (double*)((char*)abase + s3 * 4008 + 8);         /* the 0x58C3E0 — a3 */
+                double* tp = (double*)((char*)abase + 4016 + (row - 1) * 4008); /* the 0x58C3E8 — a_row_row[1] */
+                for (t0 = 0; t0 < hlsJ; t0++, sp += 2, tp += 2) {
+                    e = *sp;
+                    if (e == 0.0)
+                        continue;              /* the 0x58C404 */
+                    if (e == 1.0)
+                        *tp -= piv;            /* the 0x58C4B0 — correction (f): the sub WITHOUT the mul */
+                    else
+                        *tp -= piv * e;        /* the 0x58C424/0x58C438 */
+                }
+            }
+            /* the b elimination (0x58C454) */
+            e = *bp;                           /* b_dbl[s3] (the t2 — post-scaling) */
+            if (e != 0.0) {
+                double* qp = (double*)((char*)bbase + 8 + (row - 1) * 8);  /* the 0x58C394/0x58C4A4 — b_dbl[row] */
+                *qp -= piv * e;                /* the 0x58C474/0x58C488 */
+            }
+        }
+    }
+    goto OUTER;                                /* the 0x58C4A0 beq t1,t6 → 0x58C118 */
 }
 void write_hls()
 {
