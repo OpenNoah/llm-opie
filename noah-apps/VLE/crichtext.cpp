@@ -256,7 +256,7 @@ void CTextParagraph::init()
     m_origin96 = 0;                    /* +96 named 8dc (the Y origin) */
     m_height100 = 0;
     m_flag105 = 0;
-    m_x112 = 0;
+    m_clear112 = 0;
     m_flow120 = 0;
     if (m_parent0)
         m_flow120 = m_parent0->flow();
@@ -645,7 +645,7 @@ CRichTextFormatter::CRichTextFormatter(CRichText& rt)
     m_x32 = 0;                         /* +32 zeroed (@0x4efd68... the
                                         * 8de split) */
     m_x36 = 0;                         /* +36 zeroed */
-    m_leftResult40 = 0;                /* +40 zeroed (@0x4efd64) */
+    m_x40 = 0;                /* +40 zeroed (@0x4efd64) */
     m_x44 = 0;                         /* +44 zeroed (@0x4efd60) */
     m_x48 = 0;                         /* +48 zeroed (@0x4efd5c) */
     memset(m_op52, 0, sizeof(m_op52)); /* +52 zero */
@@ -661,7 +661,8 @@ CRichTextFormatter::CRichTextFormatter(CRichText& rt)
     m_yQuery84 = 0;                      /* +84 zeroed (@0x4efd68) */
     m_format88 = 0;                    /* +88 zeroed (@0x4efd98) (8dg:
                                           * the current format) */
-    memset(m_pad92, 0, sizeof(m_pad92)); /* +92 gap (defensive) */
+    m_align92 = 0;                   /* +92 zeroed defensively (8dh:
+                                          * the align-cascade writer) */
     m_scale96 = 1.0;                     /* the DOUBLE 1.0 — the 8db
                                           * correction: the vendor's four
                                           * FLOAT stores (0.0f/1.875f pairs
@@ -2493,7 +2494,7 @@ int CRichTextFormatter::gotoNextLine(QPainter* painter)
      *     @0x4f25b0 + store @0x4f25b4);
      *   - the L/R pair: L = adjustLMargin(m_yQuery84, m_leftBase68,
      *     (int)(m_scale96*4.0)) (@0x4f25b8-0x4f2610 — the dead
-     *     [flow+0] load @0x4f25d4); m_leftResult40 = L (@0x4f2614);
+     *     [flow+0] load @0x4f25d4); m_x40 = L (@0x4f2614);
      *     v0 = L + m_leftIndent76 (@0x4f2618-0x4f262c); R =
      *     adjustRMargin(m_yQuery84, m_rightBase72, extra2)
      *     (@0x4f2630-0x4f266c); m_leftMargin60 = v0 (the DELAY-slot
@@ -2523,7 +2524,9 @@ int CRichTextFormatter::gotoNextLine(QPainter* painter)
     if (atEnd()) {
         m_x16 = pos + 1;
         m_yQuery84 = m_x48 + m_yQuery84 + 1;
-        CRichText* rt = m_rt0;
+        CTextParagraph* rt = m_rt0;   /* 8dh: m_rt0 is a CTextParagraph*
+                                       * (gotoNextLine touches only
+                                       * paragraph members) */
         int s3;
         int m = rt->m_item76->margin(QStyleSheetItem::MarginBottom);
         if (m == -1)
@@ -2556,7 +2559,7 @@ int CRichTextFormatter::gotoNextLine(QPainter* painter)
         }
         int L = m_flow4->adjustLMargin(m_yQuery84, m_leftBase68,
                                        (int)(m_scale96 * 4.0));
-        m_leftResult40 = L;
+        m_x40 = L;
         int v0 = L + m_leftIndent76;
         m_leftMargin60 = v0;              /* the delay-slot store — BEFORE
                                            * the R callee */
@@ -2571,7 +2574,7 @@ int CRichTextFormatter::gotoNextLine(QPainter* painter)
     m_yQuery84 = m_x48 + m_yQuery84 + 1;
     int L = m_flow4->adjustLMargin(m_yQuery84, m_leftBase68,
                                    (int)(m_scale96 * 4.0));
-    m_leftResult40 = L;
+    m_x40 = L;
     int v0 = L + m_leftIndent76;
     m_leftMargin60 = v0;                  /* the delay-slot store */
     int R = m_flow4->adjustRMargin(m_yQuery84, m_rightBase72,
@@ -2616,10 +2619,10 @@ void CRichTextFormatter::updateCharFormat(QPainter* p)
      *       item→>realize(p);             (the vtable +12 slot —
      *         the unrealized (w = −1 "auto") → realize; the
      *         `b 0x4f213c` @0x4f2228 rejoins the [f+40] check)
-     *     if (m_leftResult40 >= 0 &&         (@0x4f213c-0x4f0168: the
+     *     if (m_x40 >= 0 &&         (@0x4f213c-0x4f0168: the
      *          item→>expandsHorizontally())   bltz skip + the vtable
      *                                          +32 slot + the bnez):
-     *       item→>resize(p, (m_leftResult40 − m_leftMargin60
+     *       item→>resize(p, (m_x40 − m_leftMargin60
      *                − m_rightMargin64) − metrics.width(' '));
      *                                         (@0x4f21bc-0x4f0204: the
      *       v0 = [f+60], v1 = [f+40]−[f+60], s1 = v1−[f+64],
@@ -2661,8 +2664,8 @@ void CRichTextFormatter::updateCharFormat(QPainter* p)
     if (item != 0) {
         if (item->m_w16 < 0)
             item->realize(p);
-        if (m_leftResult40 >= 0 && item->expandsHorizontally())
-            item->resize(p, (m_leftResult40 - m_leftMargin60
+        if (m_x40 >= 0 && item->expandsHorizontally())
+            item->resize(p, (m_x40 - m_leftMargin60
                              - m_rightMargin64) - metrics.width(' '));
         if (item->placement() == 0)
             m_ascent24 = item->m_h20;
@@ -2698,7 +2701,7 @@ QRect CRichTextFormatter::lineGeometry() const
     /* vendor @0x4efe00 (72 B, const) — round 8de, IMPLEMENTED. The
      * QRect sret (a0) = this (a1): x1 = 0 (@0x4f003c `sw zero,0(a3)`);
      * y1 = m_yQuery84 (@0x4efe20/0x4f0044 [f+84]); x2 = max
-     * (m_leftResult40, m_x44) − 1 (@0x4efe00-0x4f0018: the slt/
+     * (m_x40, m_x44) − 1 (@0x4efe00-0x4f0018: the slt/
      * max swap + the −1 @0x4efe24); y2 = m_yQuery84 + m_x48 − 1
      * (@0x4efe1c-0x4f002c: [f+84]+[f+48]−1). The C++ setCoords
      * writes the same four members (the vendor's Qt QRect = {x1,y1,
@@ -2708,7 +2711,7 @@ QRect CRichTextFormatter::lineGeometry() const
      * @0x50211c / CRichTextIterator::goTo(QPoint) @0x502384 /
      * CRichText::draw @0x50e3a8. */
     QRect r;
-    int x2 = m_leftResult40;
+    int x2 = m_x40;
     if (x2 < m_x44)
         x2 = m_x44;
     r.setCoords(0, m_yQuery84, x2 - 1, m_yQuery84 + m_x48 - 1);
@@ -2938,12 +2941,6 @@ bool CRichTextFormatter::lazyRightOneItem(QPainter* p)
     return true;
 }
 
-void CRichTextFormatter::gotoParagraph(QPainter*, CTextParagraph*)
-{
-    /* vendor @0x4faadc (1632 B) — STUB (round 8df; the paragraph
-     * positioning — the formatter round's big decode). */
-}
-
 void CRichTextFormatter::makeLineLayout(QPainter*)
 {
     /* vendor @0x4ff8f4 (2912 B) — STUB (round 8df; the line layout
@@ -2960,4 +2957,184 @@ void CRichTextFormatter::right(QPainter*)
     /* vendor @0x501238 (952 B) — STUB (round 8df; the right advance —
      * HAZARD: update()'s second loop spins on this no-op (documented
      * in update()); unreachable in the skeleton). */
+}
+
+void CRichTextFormatter::gotoParagraph(QPainter* p, CTextParagraph* par)
+{
+    /* vendor @0x4faadc (1632 B, _ZN18CRichTextFormatter13gotoParagraph
+     * EP8QPainterP14CTextParagraph) — round 8dh, IMPLEMENTED (the full
+     * decode). The paragraph positioning hub (the callers: update
+     * @0x501618 / updateLayout @0x500480/0x50058c / lazyRightOneItem
+     * @0x4fb1a0 (NULL painter) / rightOneItem @0x500bf4 /
+     * initParagraph's tail @0x4fb254):
+     *
+     *  ENTRY (@0x4fab10): if (m_format88 == 0 && p != 0 && the device
+     *    type check ([p+4]+8 & 0xf) == 3) @AR@ the **DPI-SCALE path**
+     *    (@0x4fafa4-0x4fb054): QPaintDeviceMetrics on the device; the
+     *    vtable+24 slot calls with a1 = **7** and **8** (the H/V DPI
+     *    metrics) @AR@ the 0x4EF550 helper = **div.d by the rodata
+     *    double 96.0 @0x5CFF68** (the 96-DPI normalization) @AR@
+     *    m_scale96 = H-DPI/96.0 + m_x104 = V-DPI/96.0 (the +96/+104
+     *    doubles' MEANING RESOLVED — the ctor's 1.0 = the unscaled
+     *    default). **NOT REPRODUCED** (the device-type check + the
+     *    QPaintDeviceMetrics + the vtable-slot metric calls = the
+     *    layout/draw cluster; the skeleton's scales stay the ctor's
+     *    1.0; the layout path is statically dead in the gate). The
+     *    painter-NULL / type!=3 cases fall through to the descent.
+     *
+     *  THE DESCENT (@0x4fab24): if (par == 0) RETURN (@0x4fab2c);
+     *    while (par->m_firstChild84 != 0) par = par->m_firstChild84
+     *    (@0x4fab34-0x4fab44 — the DEEPEST FIRST CHILD).
+     *  m_rt0 = par (@0x4fab4c — [f+0] = the positioned paragraph);
+     *  **m_flow4 = par@AR@>flow()** (@0x4fab48-0x4f005c — the +4
+     *    WRITER RESOLVED: the paragraph's flow; the vendor's ctor
+     *    leaves +4 uninitialized, gotoParagraph sets it).
+     *  if (par@AR@>m_rich60.m_len8 == 0) (@0x4fab60 — the EMPTY
+     *    paragraph): **insert " " (str@5d0710) at the END of the rich
+     *    string** (@0x4fab70-0x4faba4: insert(m_len8, " ",
+     *    *(CTextCharFormat*)(par+8) — the paragraph's fmt member @EM@
+     *    the skeleton's m_opaque8 span) + the ~QString(" ") release);
+     *    s0 = -1 either way (@0x4fabf0).
+     *  THE RESET (@0x4fabf4): m_yQuery84 = 0; m_x56 = 0; m_op52 = 0;
+     *    m_x48 = 0; m_x44 = 0; m_x40 = 0; m_x8 = 0; m_x12 = -1;
+     *    THEN m_yQuery84 = par@AR@>m_origin96 (@0x4fac14-0x4fac20).
+     *    NOTE: +68/+72 NOT reset (stale when the parent == 0 — the
+     *    literal vendor behavior).
+     *  BLOCK A — the top margin (@0x4fac14-0x4facc0):
+     *    s0 = par@AR@>m_item76@AR@>margin(MarginTop=2); -1 @AR@ 0
+     *    (the twice-call idiom);
+     *    if (par@AR@>m_prevSibling88 == 0 && par@AR@>m_parent0 != 0)
+     *        s0 += par@AR@>m_parent0@AR@>topMargin()
+     *        (@0x4faf1c-0x4faf54 — the no-prevSibling @AR@ the
+     *        parent's top margin; the 8dd topMargin family);
+     *    s4 = (int)((double)s0 * m_x104);   (@0x4fac5c-0x4faca8 —
+     *      the V-scale double);
+     *    m_flow4@AR@>adjustFlow(m_yQuery84, m_x44, s4, true)
+     *      (@0x4fac78-0x4fabb8 — the int& yQuery);
+     *    if (par@AR@>m_parent0 != 0) m_yQuery84 += s4
+     *      (@0x4facd4-0x4facd8).
+     *  BLOCKS B/C — the L/R margin bases (@0x4facdc-0x4fae18; ONLY
+     *    when par@AR@>m_parent0 != 0 — the parent==0 path skips both
+     *    stores (@0x4faf58/0x4faf68 @AR@ [f+68]/[f+72] stay 0)):
+     *    s3 = par@AR@>totalMargin(MarginLeft=0) + the item's
+     *      margin(MarginLeft=0) (-1 @AR@ skip the add; the twice-call);
+     *    m_leftBase68 = (int)((double)s3 * m_scale96);
+     *    s3 = par@AR@>totalMargin(MarginRight=1) + the item's
+     *      margin(MarginRight=1) (-1 @AR@ skip);
+     *    m_rightBase72 = (int)((double)s3 * m_scale96);
+     *    (the margin() calls on the parent==0 path are side-effect
+     *    free @AR@ the skip is behaviorally identical).
+     *  BLOCK D — the label margins (@0x4fae1c-0x4fae8c):
+     *    s3 = par@AR@>totalLabelMargin() + par@AR@>labelMargin();
+     *    m_leftIndent76 = (int)((double)s3 * m_scale96).
+     *  THE ALIGN CASCADE (@0x4fae90-0x4fb0d8):
+     *    s1 = par@AR@>m_align116;
+     *    if (s1 == -1) { s1 = the item's alignment() (twice-call);
+     *      if (s1 == -1) { if (par@AR@>m_parent0 != 0)
+     *        s1 = par@AR@>m_parent0@AR@>alignment()  (the
+     *        CTextParagraph::alignment @0x4fb0a8 — the 8ck method!);
+     *        else s1 = 1 (@0x4fb0d8 li s1,1 — the DEFAULT); } }
+     *    m_align92 = s1 ([f+92] @0x4faea4);
+     *    m_x40 = m_flow4@AR@>m_width0 ([f+40] @0x4faea8-0x4faeb4 —
+     *      **gotoParagraph's [f+40] writer: the flow width** @EM@
+     *      gotoNextLine's writer: the L result @EM@ the field is the
+     *      line's right-boundary state);
+     *    res = adjustHorizontalMargins(**par@AR@>m_clear112**)
+     *      (@0x4faeac-0x4faeb8 — **the paragraph's +112 Clear level
+     *      IS the adjustHorizontalMargins argument** @EM@ the 8da
+     *      m_clear112 semantics CONFIRMED @EM@ the parse family's
+     *      <br clear=> writer target);
+     *    if (res != 0) { (@0x4faec4 bnez + the addu s0,s4,v0 delay)
+     *      s0b = s4 + res;
+     *      m_flow4@AR@>adjustFlow(m_yQuery84, m_x44, s0b, true)
+     *        (@0x4faf70-0x4faf8c);
+     *      m_yQuery84 += s0b (@0x4faf90-0x4fafa0);
+     *    }
+     *  THE TAIL (@0x4faecc-0x4faef0): m_x20 = m_leftMargin60
+     *    ([f+20] = [f+60]); m_x16 = 0; m_x32 = 0; m_x36 = 0;
+     *    updateCharFormat(p).
+     *
+     * The EH cleanup region @0x4fb0dc-0x4fb138 (the " " QString
+     * release + the operator delete) — unreachable, NOT reproduced. */
+    if (m_format88 == 0 && p != 0) {
+        /* the DPI-scale path (@0x4fafa4) — NOT REPRODUCED (documented
+         * above): the device-type check + the QPaintDeviceMetrics +
+         * the metric(7)/metric(8) vtable calls / 96.0 → the scales.
+         * The skeleton's m_scale96/m_x104 stay the ctor's 1.0. */
+    }
+    if (par == 0)
+        return;
+    while (par->m_firstChild84 != 0)
+        par = par->m_firstChild84;
+    m_rt0 = par;
+    m_flow4 = par->flow();
+    int s0 = -1;
+    if (par->m_rich60.m_len8 == 0) {
+        QString space(" ");
+        par->m_rich60.insert(par->m_rich60.m_len8, space,
+                             *(const CTextCharFormat*)((const char*)par + 8));
+    }
+    /* the reset block */
+    m_yQuery84 = 0;
+    m_x56 = 0;
+    memset(m_op52, 0, sizeof(m_op52));
+    m_x48 = 0;
+    m_x44 = 0;
+    m_x40 = 0;
+    m_x8 = 0;
+    m_x12 = -1;
+    m_yQuery84 = par->m_origin96;
+    /* Block A — the top margin */
+    s0 = par->m_item76->margin(QStyleSheetItem::MarginTop);
+    if (s0 == -1)
+        s0 = 0;
+    if (par->m_prevSibling88 == 0 && par->m_parent0 != 0)
+        s0 += par->m_parent0->topMargin();
+    int s4 = (int)((double)s0 * m_x104);
+    m_flow4->adjustFlow(m_yQuery84, m_x44, s4, true);
+    if (par->m_parent0 != 0)
+        m_yQuery84 += s4;
+    /* Blocks B/C — the L/R margin bases (parent != 0 only) */
+    if (par->m_parent0 != 0) {
+        int s3 = par->totalMargin(QStyleSheetItem::MarginLeft);
+        int m = par->m_item76->margin(QStyleSheetItem::MarginLeft);
+        if (m != -1)
+            s3 += m;
+        m_leftBase68 = (int)((double)s3 * m_scale96);
+        s3 = par->totalMargin(QStyleSheetItem::MarginRight);
+        m = par->m_item76->margin(QStyleSheetItem::MarginRight);
+        if (m != -1)
+            s3 += m;
+        m_rightBase72 = (int)((double)s3 * m_scale96);
+    }
+    /* Block D — the label margins → the left indent */
+    {
+        int s3 = par->totalLabelMargin() + par->labelMargin();
+        m_leftIndent76 = (int)((double)s3 * m_scale96);
+    }
+    /* the align cascade */
+    int s1 = par->m_align116;
+    if (s1 == -1) {
+        s1 = par->m_item76->alignment();
+        if (s1 == -1) {
+            if (par->m_parent0 != 0)
+                s1 = par->m_parent0->alignment();
+            else
+                s1 = 1;
+        }
+    }
+    m_align92 = s1;
+    m_x40 = m_flow4->m_width0;
+    int res = adjustHorizontalMargins((CTextCustomItem::Clear)par->m_clear112);
+    if (res != 0) {
+        int s0b = s4 + res;
+        m_flow4->adjustFlow(m_yQuery84, m_x44, s0b, true);
+        m_yQuery84 += s0b;
+    }
+    /* the tail */
+    m_x20 = m_leftMargin60;
+    m_x16 = 0;
+    m_x32 = 0;
+    m_x36 = 0;
+    updateCharFormat(p);
 }

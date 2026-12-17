@@ -1264,9 +1264,15 @@ public:
                                         * (accessed via the [0x6446FC]
                                         * data.rel.ro base + 32452 —
                                         * @0x50a2e8-0x50a300) */
-    int m_x112;                        /* +112 — init zeroes it before
-                                        * the 'clear' attribute leg
-                                        * (@0x50a50c) */
+    int m_clear112;                        /* +112 — **the paragraph's
+                                        * Clear level** (named 8dh:
+                                        * gotoParagraph passes it to
+                                        * adjustHorizontalMargins
+                                        * (@0x4faeb0 `lw a1,112(s0)`) —
+                                        * the 8da <br clear=> semantics
+                                        * CONFIRMED — the parse
+                                        * family's writer target; init
+                                        * zeroes it (@0x50a50c) */
     int m_align116;                    /* +116 — the ALIGNMENT: default
                                         * -1 (@0x50a344/0x50a350); the
                                         * 'align' attribute (@0x5d07f0):
@@ -1391,13 +1397,32 @@ public:
          * return true (@0x4fb1d8-0x4fb1e8); m_x32 = 0; m_x16 += 1;
          * m_x36 = 0 (@0x4fb1ec-0x4f0200); return true. */
 
-    void gotoParagraph(QPainter*, CTextParagraph*);
-        /* vendor @0x4faadc (1632 B) — STUB (round 8df; the
-         * paragraph positioning — the formatter round's big
-         * decode). The callers: update @0x501618 / updateLayout
-         * @0x500480/0x50058c / lazyRightOneItem @0x4fb1a0 (NULL
-         * painter) / rightOneItem @0x500bf4 / initParagraph's tail
-         * @0x4fb254. */
+    void gotoParagraph(QPainter* p, CTextParagraph* par);
+        /* vendor @0x4faadc (1632 B) — IMPLEMENTED (round 8dh; the
+         * full decode in crichtext.cpp). The paragraph positioning
+         * hub: the [f+88]==0 && painter && device-type-3 DPI path
+         * (NOT reproduced — documented: the metric(7)/metric(8)
+         * vtable calls / 96.0 → m_scale96/m_x104); the
+         * firstChild descent to the DEEPEST FIRST CHILD; m_rt0 = par
+         * + **m_flow4 = par→>flow() (the +4 WRITER)**; the
+         * EMPTY-paragraph " " insert (at m_len8, format = par+8);
+         * the reset block (+84/+56/+52/+48/+44/+40/+8 = 0, +12 = −1,
+         * then yQuery = par→>m_origin96); BLOCK A (the top
+         * margin + the no-prevSibling parent topMargin() +
+         * adjustFlow(&yQuery, m_x44, s4, TRUE) + yQuery += s4);
+         * BLOCKS B/C (the L/R margin bases = (int)((totalMargin +
+         * item margin) × scale96) — parent != 0 ONLY);
+         * BLOCK D (the label margins → m_leftIndent76); the
+         * ALIGN CASCADE (m_align116 → the item's alignment()
+         * → the parent's alignment() → the default 1
+         * → m_align92 + m_x40 = flow width +
+         * **adjustHorizontalMargins(par→>m_clear112)** —
+         * the fixpoint res → the second adjustFlow(s4+res)
+         * + yQuery += s0b); the tail (m_x20 = m_leftMargin60;
+         * m_x16/m_x32/m_x36 = 0; updateCharFormat(p)). The callers:
+         * update @0x501618 / updateLayout @0x500480/0x50058c /
+         * lazyRightOneItem @0x4fb1a0 (NULL painter) / rightOneItem
+         * @0x500bf4 / initParagraph's tail @0x4fb254. */
 
     void makeLineLayout(QPainter*);
         /* vendor @0x4ff8f4 (2912 B) — STUB (round 8df; the line
@@ -1469,7 +1494,7 @@ public:
          *     m_prevSibling88) s2 += next->m_parent0->topMargin()
          *     (@0x4f27c8-0x4f27e8); s3 -= s2; if (s3 > 0):
          *     flow->adjustFlow(yQuery84, m_x44, s3, TRUE) then yQuery84
-         *     += s3; the L/R pair → m_leftResult40 = L, m_leftMargin60
+         *     += s3; the L/R pair → m_x40 = L, m_leftMargin60
          *     = L + m_leftIndent76 (the delay store), m_rightMargin64
          *     = R; m_height100 = yQuery84 − m_origin96; m_flag104 =
          *     0; return 0.
@@ -1496,7 +1521,7 @@ public:
     QRect lineGeometry() const;
         /* vendor @0x4efe00 (72 B, const) — IMPLEMENTED (round 8de):
          * the QRect sret = {x1 = 0, y1 = m_yQuery84, x2 =
-         * max(m_leftResult40, m_x44) − 1, y2 = m_yQuery84 + m_x48
+         * max(m_x40, m_x44) − 1, y2 = m_yQuery84 + m_x48
          * − 1} (@0x4efe04-0x4efe44: the slt/max @0x4efe0c-18, the
          * x2 −1 @0x4efe24, the y2 = yQuery+[f+48]−1 @0x4efe1c-
          * 2c). The callers: CTextEdit::drawContentsOffset @0x4eca38 /
@@ -1560,7 +1585,15 @@ public:    /* round 8db: the member block went PUBLIC (the file-scope
      * mul.d) — the model: `double m_scale96` (+96) + `double m_x104`
      * (+104). The 8bv float model was BYTE-identical but could not
      * express the double math. */
-    CRichText* m_rt0;        /* +0  — the CRichText& (stored at +0 AND +80) */
+    CTextParagraph* m_rt0;   /* +0  — **the current paragraph**
+                             * (retyped 8dh: gotoParagraph OVERWRITES
+                             * +0 with the deepest first-child
+                             * CTextParagraph* (@0x4fab4c) — +0
+                             * is a CTextParagraph*, not a CRichText*;
+                             * the ctor stores &rt (a kind of
+                             * CTextParagraph); all readers touch
+                             * CTextParagraph members (m_rich60/
+                             * m_id108/m_origin96/...) */
     CTextFlow* m_flow4;      /* +4  — **the flow** (named 8db: adjustHorizontal
                              * Margins' a0 source — `lw a0,4(s0)` @0x4f057c/
                              * 0x4f0718/0x4f07f4 — flow→adjustLMargin/
@@ -1596,11 +1629,14 @@ public:    /* round 8db: the member block went PUBLIC (the file-scope
                              * pending */
     int        m_x36;        /* +36 — gotoLineStart ZEROES it
                              * (@0x4f22e4) — the meaning pending */
-    int        m_leftResult40; /* +40 — **the L-margin result** (named
-                             * 8dc: gotoNextLine writes [f+40] = the
-                             * adjustLMargin result on BOTH paths
-                             * (@0x4f2614/0x4f2708) — the current
-                             * line's left margin) */
+    int        m_x40; /* +40 — **the line right-boundary
+                             * state** (named 8dh: TWO writers —
+                             * gotoParagraph stores flow→>m_width0
+                             * (@0x4faeb4) + the reset zeroes it;
+                             * gotoNextLine stores the adjustLMargin
+                             * result (@0x4f2614/0x4f2708); readers:
+                             * lineGeometry (max(m_x40, m_x44)−1)
+                             * + updateCharFormat's resize math) */
     int        m_x44;        /* +44 — gotoNextLine's adjustFlow a2
                              * (@0x4f2590) — the meaning PENDING */
     int        m_x48;        /* +48 — the line-height component of
@@ -1640,8 +1676,14 @@ public:    /* round 8db: the member block went PUBLIC (the file-scope
                              * [f+88] = elem[x16].m_format8 @0x4f21a4
                              * after the ascent/descent/item processing;
                              * the reader pending) */
-    char       m_pad92[4];   /* +92..+95 — the +92 gap (the vendor's
-                             * ctor leaves +92 UNINITIALIZED) */
+    int        m_align92;   /* +92 —**the effective alignment**
+                             * (named 8dh: gotoParagraph stores the
+                             * align-cascade result here @0x4faea4
+                             * (par→>m_align116 → the item's
+                             * alignment() → the parent's
+                             * alignment() → the default 1);
+                             * the ctor leaves +92 UNINITIALIZED —
+                             * the 8de-era pad reading CORRECTED) */
     double     m_scale96;    /* +96  — **the scale double = 1.0** (the 8db
                              * correction — the ctor's float-pair stores =
                              * the double 1.0 bit-copy; adjustHorizontal
@@ -2477,7 +2519,7 @@ typedef char crFmtR72Chk[(offsetof(CRichTextFormatter, m_rightBase72) == 72) ? 1
 typedef char crFmtI76Chk[(offsetof(CRichTextFormatter, m_leftIndent76) == 76) ? 1 : -1];
 typedef char crFmtY84Chk[(offsetof(CRichTextFormatter, m_yQuery84) == 84) ? 1 : -1];
 typedef char crFmtX20Chk[(offsetof(CRichTextFormatter, m_x20) == 20) ? 1 : -1];
-typedef char crFmtL40Chk[(offsetof(CRichTextFormatter, m_leftResult40) == 40) ? 1 : -1];
+typedef char crFmtX40Chk[(offsetof(CRichTextFormatter, m_x40) == 40) ? 1 : -1];
 typedef char crFmtX44Chk[(offsetof(CRichTextFormatter, m_x44) == 44) ? 1 : -1];
 typedef char crFmtX48Chk[(offsetof(CRichTextFormatter, m_x48) == 48) ? 1 : -1];
 typedef char crFmtX8Chk[(offsetof(CRichTextFormatter, m_x8) == 8) ? 1 : -1];
@@ -2485,6 +2527,7 @@ typedef char crFmtX32Chk[(offsetof(CRichTextFormatter, m_x32) == 32) ? 1 : -1];
 typedef char crFmtAscChk[(offsetof(CRichTextFormatter, m_ascent24) == 24) ? 1 : -1];
 typedef char crFmtDesChk[(offsetof(CRichTextFormatter, m_descent28) == 28) ? 1 : -1];
 typedef char crFmtF88Chk[(offsetof(CRichTextFormatter, m_format88) == 88) ? 1 : -1];
+typedef char crFmtAlign92Chk[(offsetof(CRichTextFormatter, m_align92) == 92) ? 1 : -1];
 typedef char crFmtX36Chk[(offsetof(CRichTextFormatter, m_x36) == 36) ? 1 : -1];
 typedef char crFmtX56Chk[(offsetof(CRichTextFormatter, m_x56) == 56) ? 1 : -1];
 typedef char crTripleSizeChk[(sizeof(CQtTriple) == 12) ? 1 : -1];
