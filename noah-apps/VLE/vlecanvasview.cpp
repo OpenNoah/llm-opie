@@ -590,18 +590,41 @@ void VLECanvasView::doing()
 
 void VLECanvasView::setKey(E_CREATE_KEY key)
 {
-    /* @0x526a9c (252 B — PARTIAL DECODE, STUB): qDebug("...ick: %d"
-     * @0x5D0FE8 — the mid-string pointer into "cAick: %d" @0x5D0FE6 — the
-     * vendor oddity); the key global @0x7656E8 (.bss — s0 @0x526ac8);
-     * if (key == current) return (@0x526ae4); the current == -1 path
-     * (@0x526af8→0x526b1c) = the global stride computation (sll 3/sll 7/
-     * subu/addu/sll 3 @0x526b2c-3c — the canvas data model arrays — the
-     * map = the data model rounds); the main path stores the key
-     * (@0x526b00) — and the QPixmap::resize(pixmap188, 0, 0) setup
-     * (@0x526aec-afc) is a DEAD LOAD (t9/a0-a2 set, never called — the
-     * vendor codegen artifact). The E_CREATE_KEY values = the create-
-     * family rounds. */
-    (void)key;
+    /* @0x526a9c (252 B — DECODED REAL 8fq). THE MACHINE:
+     * qDebug("ick: %d", key) — THE MID-STRING QUIRK: the format
+     * pointer = de+4072 @0x5D0FE8 = "ick: %d" — a pointer INTO the
+     * "cAick: %d" string @0x5D0FE6 (the vendor's oddity, transcribed
+     * literally). s1 = key. if (key == creat_key) return (the plain
+     * epilogue). **The QPixmap::resize(this+188, 0, 0) setup
+     * (@0x526aec-afc) is NOT dead — it is the -1 PATH's resize call**
+     * (the earlier "DEAD LOAD" note was wrong: the MAIN path skips
+     * it, the -1 path CALLS it). if (creat_key == -1) → THE -1 PATH:
+     * jon = just_obj_no; dianxian_lian1 = 0 ([gp-32036] → 0x648378);
+     * dianxian[jon*848+816] = 0 (the +816 field — the SAME cleanup as
+     * newProject's tail and procLongPress's ID 3 — the wire-cleanup
+     * trio); m_original.resize(0,0); **creat_key = 0** (the machine's
+     * intermediate store — the resize jalr's delay slot);
+     * auto_make_dotxy() [STUB]; redraw(); **creat_key = key** (the
+     * final store — the b's delay slot); return. ELSE (the main
+     * path): creat_key = key; return. THE CREAT_KEY == -1 SENTINEL:
+     * the "no object claimed" state (toCreateObject/repairObject's
+     * -1 stores) — setKey from -1 does the wire cleanup + the
+     * re-init before storing the new key. */
+    qDebug("ick: %d", (int)key);
+    if (key == creat_key)
+        return;
+    if (creat_key == -1) {
+        int jon = just_obj_no;
+        dianxian_lian1 = 0;
+        dianxian[jon * 212 + 204] = 0;      /* +816 — the wire cleanup */
+        m_original.resize(0, 0);
+        creat_key = 0;                      /* the intermediate store */
+        auto_make_dotxy();                  /* the STUB */
+        redraw();
+        creat_key = key;                    /* the final store */
+        return;
+    }
+    creat_key = key;
 }
 
 void VLECanvasView::loadOriginalImage()

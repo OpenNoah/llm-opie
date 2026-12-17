@@ -304,7 +304,7 @@ public slots:
     void deleteObject();      /* @0x545250 (9264 B) — STUB (8fp — the delete round) */
     void redraw();            /* @0x525e14 (208 B) — the 8fl REAL (fill + VLEDraw::redraw + repaint) */
     void doing();             /* @0x526038? (932 B) — STUB (§38eg HLS caller) */
-    void setKey(E_CREATE_KEY);/* @0x526a9c (252 B) — STUB (the partial decode above) */
+    void setKey(E_CREATE_KEY);/* @0x526a9c (252 B) — the 8fq REAL (the qDebug quirk + the -1-path wire cleanup + the resize) */
     void loadOriginalImage(); /* @0x5549b0 (15512 B) — STUB */
     void toCreateObject();    /* @0x554380 (264 B) — STUB */
 
