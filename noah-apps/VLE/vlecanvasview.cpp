@@ -44,13 +44,11 @@ void new_all_data()
 }
 
 /* auto_make_dotxy — @0x5C5998 (348 B) — the vendor's free function (the
- * automatic dot/point xy computation — toCreateObject's doing-path +
- * turnObject's paths + newProject's tail call it). The free-functions
- * round will fill it; the stub name-matches (_Z15auto_make_dotxyv). */
-void auto_make_dotxy()
-{
-    /* STUB — @0x5C5998 (348 B) — the free-functions round. */
-}
+ * dot/point xy symmetry generator — toCreateObject's doing-path +
+ * turnObject's paths + newProject's tail + procLongPress's ID 3 +
+ * setKey's -1 path call it). The 8fg REAL implementation lives in the
+ * post-globals block (it reads fact_two_obj); the stub name-matches
+ * (_Z15auto_make_dotxyv — the 15-char name + void ✓). */
 
 /* make_fact_two_obj_pic — the 8fr CORRECTION: the mangled name
  * _Z21make_fact_two_obj_pici = the 21-char name "make_fact_two_obj_pic"
@@ -306,6 +304,76 @@ void make_fact_two_obj_pic(int i)
             makeFactImageSymbol(i);            /* the STUB */
     }
     makeFactImageTurn(i);                      /* the 8fr REAL */
+}
+
+/* auto_make_dotxy — @0x5C5998 (348 B — DECODED REAL 8fg — the dot
+ * SYMMETRY generator). THE MACHINE: walks fact_two_obj from entry 0;
+ * **the flag (+8) == 0 ENDS THE SCAN** (the contiguous-claim assumption
+ * — the first FREE entry = the end of the used region → epilogue). Per
+ * entry: type = +4.
+ * - type 22/24 (the GDCZ/XDCZ battery packs) → THE SPECIAL BLOCK (the
+ *   PURE copies — no negation; the 8 sources read BEFORE the writes):
+ *   +56=+104, +60=+44, +120=+40, +124=+108, +64=+112, +68=+52,
+ *   +128=+48, +132=+116.
+ * - type 4/5/52 → SKIP (the (type-4) <u 2 test + the == 52 test).
+ * - else → THE NEGU CASCADE: **3 iterations** of 16-byte chunks (the
+ *   machine's t4 = 2→8 loop; base = entry+44+16c); per iteration the
+ *   8 fields load FIRST, then the writes: base+12 = base; base+16 =
+ *   -(base-4); base+76 = base+64; base+80 = -(base+60); base+20 =
+ *   base+8; base+24 = -(base+4); base+84 = base+72; base+88 =
+ *   -(base+68). **THE ITERATIONS CHAIN** (iteration 2's reads include
+ *   iteration 1's writes — +60/+76/+120/+124/+68/+84/+128/+132 feed
+ *   +72/+76/+136/+140/+80/+84/+144/+148; iteration 3 continues). */
+void auto_make_dotxy()
+{
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0)               /* +8 — the claim flag */
+            break;                   /* the first FREE entry ENDS the scan */
+        int type = e[1];             /* +4 */
+        if (type == 22 || type == 24) {
+            /* THE SPECIAL BLOCK — the pure copies (read before write) */
+            int a = e[26];           /* +104 */
+            int b = e[11];           /* +44 */
+            int c = e[10];           /* +40 */
+            int d = e[27];           /* +108 */
+            int f = e[28];           /* +112 */
+            int g = e[13];           /* +52 */
+            int h = e[12];           /* +48 */
+            int j = e[29];           /* +116 */
+            e[14] = a;               /* +56 = +104 */
+            e[15] = b;               /* +60 = +44 */
+            e[30] = c;               /* +120 = +40 */
+            e[31] = d;               /* +124 = +108 */
+            e[16] = f;               /* +64 = +112 */
+            e[17] = g;               /* +68 = +52 */
+            e[32] = h;               /* +128 = +48 */
+            e[33] = j;               /* +132 = +116 */
+            continue;
+        }
+        if (type == 4 || type == 5 || type == 52)
+            continue;                /* the skipped types */
+        /* THE NEGU CASCADE — 3 chained iterations */
+        for (int c = 0; c < 3; c++) {
+            int* b = (int*)((char*)e + 44 + 16 * c);   /* the chunk base */
+            int r0  = b[0];          /* base */
+            int rm4 = b[-1];         /* base-4 */
+            int r4  = b[1];          /* base+4 */
+            int r8  = b[2];          /* base+8 */
+            int r60 = b[15];         /* base+60 */
+            int r64 = b[16];         /* base+64 */
+            int r68 = b[17];         /* base+68 */
+            int r72 = b[18];         /* base+72 */
+            b[3]  = r0;              /* base+12 = base */
+            b[4]  = -rm4;            /* base+16 = -(base-4) */
+            b[19] = r64;             /* base+76 = base+64 */
+            b[20] = -r60;            /* base+80 = -(base+60) */
+            b[5]  = r8;              /* base+20 = base+8 */
+            b[6]  = -r4;             /* base+24 = -(base+4) */
+            b[21] = r72;             /* base+84 = base+72 */
+            b[22] = -r68;            /* base+88 = -(base+68) */
+        }
+    }
 }
 
 /* make_fun_graph_bitmap — @0x58C01C (8 B) — the vendor's free function
