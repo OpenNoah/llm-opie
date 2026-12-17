@@ -673,7 +673,7 @@ void fact_to_obj();     /* @0x5C5DA4 (2260 B) — REAL 8gAA (the 8fw note's "176
 void make_dlk_link();   /* @0x5C80B0 (504 B) — STUB */
 void NK2_Write_hls();   /* @0x58C024 (28 B) — STUB */
 void NK2_HLS_fun();     /* @0x58C040 (1168 B) — STUB */
-void write_answer();    /* @0x5C515C (2108 B) — STUB */
+void write_answer();    /* @0x5C515C (2108 B) — REAL 8gAB */
 void make_dlk_apart();  /* @0x5C7228 (176 B) — STUB */
 /* (runcx @0x5ACE28, 3672 B — doing's poll loop only — NOT declared yet.) */
 int hls_I;              /* @0x7FDA50 (4 B) — the HLS input global (the
@@ -1300,61 +1300,237 @@ void write_hls()
      * (The wire[+828] field — the index between the +824 counter and
      * the +832..844 cleared zone.) */
 }
+extern int answer[];    /* the 8gAB fwd — the definition sits in the
+                           initGlobalVar-target block BELOW (the
+                           fact_dcjdq pattern); write_answer reads the
+                           answer_dbl[id] triples */
 void write_answer()
 {
-    /* @0x5C515C (2108 B — DECODED 8gR, COMMENT-ONLY: THE ANSWER
-     * WRITER — the doing()-prelude's SIXTH step + the move* family's
-     * (after write_answer... after NK2_HLS_fun). **THE INVERSE OF
-     * fact_to_obj**: it REBUILDS the six fact arrays FROM anon40000
-     * (+ the answer-derived values). WHY COMMENT-ONLY: the 659-line
-     * body's 8 phases are mechanical but the match-chain bne fall-
-     * throughs (which store fires when) need careful transcription —
-     * the gate-inert (the prelude is drag/timer-driven). THE
-     * STRUCTURE (checkpoint — single return @0x5C5990; NO QString —
-     * the operator= sites belong to deal_fact_dcjdq_data @0x5C5AF4):
-     *
-     * 1. (0x5C5168): the terminated-wire scan: per active wire
-     *    **wire.+832/+836 = the double at answer[wire.+8]** (end1 =
-     *    the write_hls phase-4 counter — **the +832/+836 fields
-     *    write_hls phase 1 CLEARED** — the pair!).
-     * 2. (0x5C51C8): the anon scan (the [+0] != 0 gate, all 500):
-     *    per active entry: **anon.+48..+63 = the THREE pairs at
-     *    answer[anon.+36], answer[anon.+40], answer[anon.+44]** (the
-     *    write_hls phase-3 ids!); **anon.+64..+71 = pair3**;
-     *    **anon.+72/+76 = sub.d(pair1, pair3)** (the §38fk double-
-     *    word convention — the pair registers round-trip exactly —
-     *    the 8gR empirical test).
-     * 3. (0x5C5258): **fact_two_obj ← anon**: per record (the
-     *    terminated [rec+8]-count scan; the cursor a1 = rec+8): the
-     *    id matches **[rec+28]==anon.+24 / [rec+32]==anon.+28 /
-     *    [rec+36]==anon.+32** → **rec.+288/+292 = anon.+48/+52;
-     *    rec.+296/+300 = anon.+56/+60; rec.+304/+308 = anon.+64/+68**
-     *    — **THE +304/+308 = THE SHORT-CIRCUIT DOUBLE GROUP** (the
-     *    findObject threshold pair's home!) — the match-chain bne
-     *    fall-throughs (multiple stores can fire per record).
-     * 4. (0x5C534C): **fact_ddszkg ← anon**: per record (the
-     *    terminated [rec+12]-guard scan; the cursor a0 = rec+12):
-     *    the id matches ([rec+24]/[rec+36]/... vs anon.+24/+28/+32)
-     *    → **rec.+72/+76 = anon.+48/+52; rec.+80/+84 = anon.+56/
-     *    +60; rec.+88/+92 = anon.+48/+52; rec.+96/+100 = anon.+56/
-     *    +60** (the 3 terminals' pairs — the +72..+100 zone).
-     * 5. (0x5C5460): **fact_dcjdq ← anon**: the 4-id match
-     *    ([rec+28]/[rec+40]/[rec+56]/[rec+68] vs anon.+24/+28/+32;
-     *    the cursor a0 = rec+12) → **rec.+96..+132 = the anon.+48..
-     *    +68 pairs** (the 4-5 terminals).
-     * 6. (0x5C55A4): **fact_hdbzq ← anon** (the same shape — the
-     *    hdbzq's 4 terminals).
-     * 7. (0x5C5768): **fact_3_15vbiao ← anon** (the 3 terminals).
-     * 8. (0x5C587C): **fact_06_3abiao ← anon** (the cursor a0 =
-     *    rec+32 — the meter guard offset; the rec.+112/+116 stores
-     *    @0x5C5978/0x5C5980 — [a0+80]/[a0+84]).
+    /* @0x5C515C (2108 B — DECODED 8gR, **REAL 8gAB** — the full
+     * transcription; every field map RE-DERIVED from wans.txt (659
+     * lines) per the decode-first discipline — **FOUR MORE MAP ERRORS
+     * corrected**: (a) phase 1's index source is **wire.+828** (the
+     * index field), NOT wire.+8 (end1); (b) phase 2's sub.d is
+     * **pair1 − pair2** (answer[id1] − answer[id2]), NOT pair1 −
+     * pair3; (c) phase 6 hdbzq has **8 terminals** (rec+96/108/112/
+     * 124/128/140/144/156 — the 4 anon entries × 2 ids), NOT 4;
+     * (d) phases 7-8 the meters have **4 terminals** each, NOT 3.
+     * AND — phase 3's cursor a1 = **rec+8**, so the C block's
+     * `288(a1)` = **rec+296/+300** (NOT rec+288/+292): the three
+     * two_obj terminals write DISJOINT fields (A: 304/308, B: 288/292,
+     * C: 296/300) — no overwrite.).
      *
      * THE SEMANTICS: **"rebuild the six fact arrays' terminal-point
      * pairs from anon40000's answer-derived values (the +48..+76
      * zone — phase 2's answer[3-id] triple + the sub.d) + the wires'
-     * +832/+836 = answer[end1]"** — the prelude's state-writeback
-     * step (fact_to_obj reads the facts → anon; write_answer writes
-     * anon → the facts). */
+     * +832/+836 = answer_dbl[wire.+828]"** — the prelude's
+     * state-writeback step (fact_to_obj reads the facts → anon;
+     * write_answer writes anon → the facts — THE INVERSE).
+     *
+     * THE CONVENTION: plain C doubles (8gX/8gAA — the sub.d/mul.d
+     * round-trip exactly); the answer's id×8 indexing = the double
+     * view of answer (int[1002] = 501 doubles).
+     *
+     * THE MATCH CHAINS (phases 3-8): the vendor's bne/beq
+     * fall-through chains are **INDEPENDENT TESTS** (the compiler's
+     * layout of N ifs — a miss skips that store but still evaluates
+     * the next test); each hit stores ONE double pair (the store pair
+     * split around the test branch — the delay-slot store ALWAYS
+     * fires). THE CURSORS: phase 3 a1 = rec+8; phases 4-6 a0 =
+     * **rec+12** (the walker); phases 7-8 a0 = **rec+32** (the meter
+     * flag offset). THE SCANS: the outer terminated ([flag] == 0 →
+     * the next phase), the inner anon scans terminated (anon.+0 == 0
+     * → the next record), bounded 500/500/200/50/50/50/200/200.
+     *
+     * PHASE 1 (0x5C5168): wire.+832/+836 = answer_dbl[wire.+828] —
+     *   the terminated mode scan ([wire+820] == 0), ≤500.
+     * PHASE 2 (0x5C51C8): anon's +48/+52 = answer_dbl[anon.+36],
+     *   +56/+60 = answer_dbl[anon.+40], +64/+68 = answer_dbl[anon.+44],
+     *   **+72/+76 = pair1 − pair2** (the sub.d) — the terminated scan,
+     *   ≤500.
+     * PHASE 3 (0x5C5258): fact_two_obj ← anon — THE 3 TERMINALS:
+     *   [rec+36]==anon.+32 → rec+304/+308 = anon.+64/+68;
+     *   [rec+28]==anon.+24 → rec+288/+292 = anon.+48/+52;
+     *   [rec+32]==anon.+28 → rec+296/+300 = anon.+56/+60.
+     * PHASE 4 (0x5C534C): fact_ddszkg ← anon — 4 TERMINALS:
+     *   +24/+24 → rec+72/+76 = +48/+52; +36/+28 → rec+80/+84 =
+     *   +56/+60; +52/+24 → rec+88/+92 = +48/+52; +56/+28 → rec+96/
+     *   +100 = +56/+60.
+     * PHASE 5 (0x5C5460): fact_dcjdq ← anon — 5 TERMINALS: +64/+32 →
+     *   rec+128/+132 = +64/+68; +40/+24 → rec+96/+100 = +48/+52;
+     *   +52/+28 → rec+104/+108 = +56/+60; +68/+24 → rec+112/+116 =
+     *   +48/+52; +80/+28 → rec+120/+124 = +56/+60.
+     * PHASE 6 (0x5C55A4): fact_hdbzq ← anon — **8 TERMINALS** (the 4
+     *   anon entries × 2 ids — the +48/+52 and +56/+60 ALTERNATING):
+     *   +96/+24 → rec+160/+164; +108/+28 → rec+168/+172; +112/+24 →
+     *   rec+176/+180; +124/+28 → rec+184/+188; +128/+24 → rec+192/
+     *   +196; +140/+28 → rec+200/+204; +144/+24 → rec+208/+212;
+     *   +156/+28 → rec+216/+220.
+     * PHASES 7-8 (0x5C5768/0x5C587C): fact_3_15vbiao /
+     *   fact_06_3abiao ← anon — **4 TERMINALS** each (the 2 entries ×
+     *   2 ids): +40/+24 → rec+88/+92 = +48/+52; +52/+28 → rec+96/
+     *   +100 = +56/+60; +64/+24 → rec+104/+108; +76/+28 → rec+112/
+     *   +116.
+     *
+     * THE RETURN: void (the single 0x5C5990 jr ra). */
+
+    int i, id;
+    int* w;                 /* the wire cursor (the wire+820 form) */
+    int* r;                 /* the record cursor */
+    int* a;                 /* the anon entry cursor */
+    double *p1, *p2, *p3;
+
+    /* PHASE 1 — wire.+832/+836 = answer_dbl[wire.+828] (0x5C5168):
+     * the terminated mode scan */
+    for (i = 0; i < 500; i++) {
+        w = dianxian + i * 212 + 205;    /* the wire+820 cursor form */
+        if (w[0] == 0)
+            break;                        /* the mode — terminated */
+        id = w[2];                        /* wire.+828 — THE INDEX (not +8!) */
+        *(double*)((char*)w + 12) = *(double*)((char*)answer + id * 8);
+    }
+
+    /* PHASE 2 — the anon's +48..+76 ← the answer triple + the sub.d
+     * (0x5C51C8): the terminated scan */
+    for (i = 0; i < 500; i++) {
+        a = anon40000 + i * 20;
+        if (a[0] == 0)
+            break;                        /* the terminated scan */
+        p1 = (double*)((char*)answer + a[9] * 8);    /* id1 = anon.+36 */
+        p2 = (double*)((char*)answer + a[10] * 8);   /* id2 = anon.+40 */
+        p3 = (double*)((char*)answer + a[11] * 8);   /* id3 = anon.+44 */
+        *(double*)((char*)a + 48) = *p1;
+        *(double*)((char*)a + 56) = *p2;
+        *(double*)((char*)a + 64) = *p3;
+        *(double*)((char*)a + 72) = *p1 - *p2;       /* sub.d — pair1 − pair2 */
+    }
+
+    /* PHASE 3 — fact_two_obj ← anon (0x5C5258): THE 3 TERMINALS
+     * (the cursor a1 = rec+8; the independent tests) */
+    for (i = 0; i < 200; i++) {
+        r = fact_two_obj + 2 + i * 78;    /* the rec+8 cursor */
+        if (r[0] == 0)
+            break;                        /* [rec+8] — terminated */
+        for (a = anon40000; a != anon40000 + 10000; a += 20) {
+            if (a[0] == 0)
+                break;                    /* the anon terminated */
+            if (r[7] == a[8])             /* A: [rec+36] == anon.+32 */
+                *(double*)((char*)r + 296) = *(double*)((char*)a + 64); /* 304/308 = +64/+68 */
+            if (r[5] == a[6])             /* B: [rec+28] == anon.+24 */
+                *(double*)((char*)r + 280) = *(double*)((char*)a + 48); /* 288/292 = +48/+52 */
+            if (r[6] == a[7])             /* C: [rec+32] == anon.+28 */
+                *(double*)((char*)r + 288) = *(double*)((char*)a + 56); /* 296/300 = +56/+60 */
+        }
+    }
+
+    /* PHASE 4 — fact_ddszkg ← anon (0x5C534C): 4 TERMINALS (the
+     * cursor a0 = rec+12 — the walker) */
+    for (i = 0; i < 50; i++) {
+        r = fact_ddszkg + 3 + i * 26;     /* the rec+12 cursor */
+        if (r[0] == 0)
+            break;
+        for (a = anon40000; a != anon40000 + 10000; a += 20) {
+            if (a[0] == 0)
+                break;
+            if (r[3] == a[6])             /* rec+24 vs anon.+24 */
+                *(double*)((char*)r + 60) = *(double*)((char*)a + 48);  /* 72/76 = +48/+52 */
+            if (r[6] == a[7])             /* rec+36 vs anon.+28 */
+                *(double*)((char*)r + 68) = *(double*)((char*)a + 56);  /* 80/84 = +56/+60 */
+            if (r[10] == a[6])            /* rec+52 vs anon.+24 */
+                *(double*)((char*)r + 76) = *(double*)((char*)a + 48);  /* 88/92 = +48/+52 */
+            if (r[11] == a[7])            /* rec+56 vs anon.+28 */
+                *(double*)((char*)r + 84) = *(double*)((char*)a + 56);  /* 96/100 = +56/+60 */
+        }
+    }
+
+    /* PHASE 5 — fact_dcjdq ← anon (0x5C5460): 5 TERMINALS */
+    for (i = 0; i < 50; i++) {
+        r = fact_dcjdq + 3 + i * 34;      /* the rec+12 cursor */
+        if (r[0] == 0)
+            break;
+        for (a = anon40000; a != anon40000 + 10000; a += 20) {
+            if (a[0] == 0)
+                break;
+            if (r[13] == a[8])            /* rec+64 vs anon.+32 */
+                *(double*)((char*)r + 116) = *(double*)((char*)a + 64); /* 128/132 = +64/+68 */
+            if (r[7] == a[6])             /* rec+40 vs anon.+24 */
+                *(double*)((char*)r + 84) = *(double*)((char*)a + 48);  /* 96/100 = +48/+52 */
+            if (r[10] == a[7])            /* rec+52 vs anon.+28 */
+                *(double*)((char*)r + 92) = *(double*)((char*)a + 56);  /* 104/108 = +56/+60 */
+            if (r[14] == a[6])            /* rec+68 vs anon.+24 */
+                *(double*)((char*)r + 100) = *(double*)((char*)a + 48); /* 112/116 = +48/+52 */
+            if (r[17] == a[7])            /* rec+80 vs anon.+28 */
+                *(double*)((char*)r + 108) = *(double*)((char*)a + 56); /* 120/124 = +56/+60 */
+        }
+    }
+
+    /* PHASE 6 — fact_hdbzq ← anon (0x5C55A4): **8 TERMINALS** (the 4
+     * anon entries × 2 ids — the +48/+52 and +56/+60 ALTERNATING) */
+    for (i = 0; i < 50; i++) {
+        r = fact_hdbzq + 3 + i * 56;      /* the rec+12 cursor */
+        if (r[0] == 0)
+            break;
+        for (a = anon40000; a != anon40000 + 10000; a += 20) {
+            if (a[0] == 0)
+                break;
+            if (r[21] == a[6])            /* rec+96 vs anon.+24 */
+                *(double*)((char*)r + 148) = *(double*)((char*)a + 48); /* 160/164 = +48/+52 */
+            if (r[24] == a[7])            /* rec+108 vs anon.+28 */
+                *(double*)((char*)r + 156) = *(double*)((char*)a + 56); /* 168/172 = +56/+60 */
+            if (r[25] == a[6])            /* rec+112 vs anon.+24 */
+                *(double*)((char*)r + 164) = *(double*)((char*)a + 48); /* 176/180 = +48/+52 */
+            if (r[28] == a[7])            /* rec+124 vs anon.+28 */
+                *(double*)((char*)r + 172) = *(double*)((char*)a + 56); /* 184/188 = +56/+60 */
+            if (r[29] == a[6])            /* rec+128 vs anon.+24 */
+                *(double*)((char*)r + 180) = *(double*)((char*)a + 48); /* 192/196 = +48/+52 */
+            if (r[32] == a[7])            /* rec+140 vs anon.+28 */
+                *(double*)((char*)r + 188) = *(double*)((char*)a + 56); /* 200/204 = +56/+60 */
+            if (r[33] == a[6])            /* rec+144 vs anon.+24 */
+                *(double*)((char*)r + 196) = *(double*)((char*)a + 48); /* 208/212 = +48/+52 */
+            if (r[36] == a[7])            /* rec+156 vs anon.+28 */
+                *(double*)((char*)r + 204) = *(double*)((char*)a + 56); /* 216/220 = +56/+60 */
+        }
+    }
+
+    /* PHASE 7 — fact_3_15vbiao ← anon (0x5C5768): 4 TERMINALS (the
+     * cursor a0 = rec+32 — the meter flag offset) */
+    for (i = 0; i < 200; i++) {
+        r = fact_3_15vbiao + 8 + i * 36;
+        if (r[0] == 0)
+            break;
+        for (a = anon40000; a != anon40000 + 10000; a += 20) {
+            if (a[0] == 0)
+                break;
+            if (r[2] == a[6])             /* rec+40 vs anon.+24 */
+                *(double*)((char*)r + 56) = *(double*)((char*)a + 48);  /* 88/92 = +48/+52 */
+            if (r[5] == a[7])             /* rec+52 vs anon.+28 */
+                *(double*)((char*)r + 64) = *(double*)((char*)a + 56);  /* 96/100 = +56/+60 */
+            if (r[8] == a[6])             /* rec+64 vs anon.+24 */
+                *(double*)((char*)r + 72) = *(double*)((char*)a + 48);  /* 104/108 = +48/+52 */
+            if (r[11] == a[7])            /* rec+76 vs anon.+28 */
+                *(double*)((char*)r + 80) = *(double*)((char*)a + 56);  /* 112/116 = +56/+60 */
+        }
+    }
+
+    /* PHASE 8 — fact_06_3abiao ← anon (0x5C587C — the IDENTICAL
+     * shape, the vendor's duplicated code) */
+    for (i = 0; i < 200; i++) {
+        r = fact_06_3abiao + 8 + i * 36;
+        if (r[0] == 0)
+            break;
+        for (a = anon40000; a != anon40000 + 10000; a += 20) {
+            if (a[0] == 0)
+                break;
+            if (r[2] == a[6])
+                *(double*)((char*)r + 56) = *(double*)((char*)a + 48);
+            if (r[5] == a[7])
+                *(double*)((char*)r + 64) = *(double*)((char*)a + 56);
+            if (r[8] == a[6])
+                *(double*)((char*)r + 72) = *(double*)((char*)a + 48);
+            if (r[11] == a[7])
+                *(double*)((char*)r + 80) = *(double*)((char*)a + 56);
+        }
+    }
 }
 void make_dlk_apart()
 {
