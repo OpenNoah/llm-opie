@@ -2872,17 +2872,41 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    @+12; @0x524F18): **the origin box: rec+4−21 < x < rec+4+21
      *    && rec+8−14 < y < rec+8+14** → the 0x525380 hit.
      * PHASE 9 — THE fact_ddszkg SCAN (0x776B88, 50 × 104, the walker
-     *    @+12; @0x524F90): **the origin box: rec+4−26 < x < rec+4+26**
-     *    (the y box follows — the 8gT partial).
-     * (THE 8gT BOX TABLE: the meters −30/+27; hdbzq −48/+48 & −19/+19;
-     *    dcjdq −21/+21 & −14/+14; ddszkg −26/+26 — the ASYMMETRIC
-     *    per-array origin boxes, all STRICT slt. The hit handlers
-     *    0x525284/0x525234/0x525264/0x5251E8/0x5253A0/0x525380 write
-     *    adjust_key/just_obj_no/ddszkg_station + the drag-start.
-     *    **THE adjust_key VALUES the handlers write (the 8gG list):
-     *    41 (PuTongFuTeBiao) / 51 / 1000 (the note) / 71 (ddszkg) /
-     *    4000 / 81 / 12 (BianZhuQi) / 1 / −1 (the wire)** — the
-     *    type-tag dispatch of the hit.)
+     *    @+12; @0x524F90): **the origin box: rec+4−26 < x < rec+4+26
+     *    && rec+8−17 < y < rec+8+17** (the 8gU y-box) → 0x5252E4.
+     * PHASE 10 — THE fact_two_obj CITIE SCAN (200 × 312, walker @+8;
+     *    @0x525008): **the [+8] TYPE ∈ {91, 92}** (the v0−91 < 2
+     *    sltiu @0x5250A4 — 线圈与磁铁 citie!); the SAME out-of-record
+     *    element arithmetic as phase 4; the box [a2+168]/[a2+172] ±
+     *    (rec+20 xf, rec+24 yf) → the 0x525234 hit.
+     * PHASE 11 — THE fact_two_obj CONNECTION SCAN (200 × 312, walker
+     *    @+8; @0x5250A8): **NO type filter — ALL [+8] != 0 records**
+     *    (the connections, count ≤ 39 — in-record); the same box →
+     *    the 0x5252C8 hit.
+     * PHASE 12 — THE pic SCAN (0x648934, 200 × 16, the [gp-21540]
+     *    slot; @0x525138): **the CENTER±HALF box** — the [v0] width +
+     *    the (v1>>31 + v1)>>1 rounding center → x ∈ [cx−w/2, cx+w/2]
+     *    && y ∈ [cy−h/2, cy+h/2] → the 0x525350 hit.
+     * **THE COMMON HIT HANDLER (the 8gU drag-start @0x525204 — every
+     *    scan's hit converges)**: (1) **adjust_key = <the type value>**
+     *    (the per-scan li: 41 = 3_15vbiao/06_3abiao; the two_obj scans
+     *    write their type); (2) **just_obj_no = <the record index>**
+     *    (the [gp-26912] slot); (3) **d_x = x − origin_x; d_y = y −
+     *    origin_y** (the [gp-24960]→0x648370 = d_x, [gp-29204]→
+     *    0x648374 = d_y); (4) **moving = 1** (the [gp-25124]→0x64837C);
+     *    (5) **old_x = x; old_y = y** (the [gp-25968]/[gp-28448]
+     *    slots); (6) **return 1** (the 0x524654 epilogue). (THE
+     *    0x525234 two_obj handler: adjust_key = the two_obj type +
+     *    just_obj_no = the element index.)
+     * (THE 8gU SCAN TABLE — ~12 scans: (1) ±9 dianxian points; (2)
+     *    0.15857 collinearity wire; (3) note x1/w/y1/h; (4) two_obj
+     *    motors 93-95; (5) 06_3abiao −30/+27; (6) 3_15vbiao −30/+27;
+     *    (7) hdbzq −48/+48 & −19/+19; (8) dcjdq −21/+21 & −14/+14;
+     *    (9) ddszkg −26/+26 & −17/+17; (10) two_obj citie 91-92;
+     *    (11) two_obj connections (all); (12) pic center±half. The
+     *    adjust_key values (the 8gG list): 41/51/1000/71/4000/81/12/
+     *    1/−1. The REAL deferred (the phase 4/10 out-of-record oddity
+     *    needs runtime data.) */
      * THE RESULT BLOCKS: 0x525204 = **THE DRAG START**: d_x = a1,
      *    d_y = a2 (the declared drag deltas @0x648370/74), moving = 1,
      *    old_x = x, old_y = y → return; 0x525380: adjust_key = 81 +
