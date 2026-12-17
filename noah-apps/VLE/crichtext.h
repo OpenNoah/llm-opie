@@ -1936,10 +1936,20 @@ public:
          * sret a0 @0x514bc0 = init's local @sp+48; this = a1; source
          * = a2; pos = a3 — read + written back @0x5075e4; attrs =
          * [sp+136] (the QMap detach inlined @0x507990); b = [sp+140]
-         * — *b = 0 at entry @0x5075e8). Decoded so far: hasPrefix
-         * (pos+1, '!') then hasPrefix#2 (pos+2, "--") — the "<!"/
-         * "<!--" comment/declaration detection (@0x5075bc-0x507640,
-         * "--" @0x5d085c). The rest = the cluster round. */
+         * — *b = 0 at entry @0x5075e8). IMPLEMENTED (round 8dw —
+         * **THE SOURCE FOUND**: vendor-src/qt-2.3.10/src/kernel/
+         * qrichtext.cpp:1218-1290 (QRichText::parseOpenTag — the
+         * machine matches the source at every spot-checked leg; the
+         * transcription + the leg verifications in crichtext.cpp: the
+         * comment/internal-tag paths, the attr loop (key/value parseWord +
+         * the eatSpace FALSE default for the value + the inlined
+         * attr.insert), the term/s_true function-local statics (s_true
+         * @0x647ED8 = "true", term @0x647EDC = "/>"), and the
+         * emptyTag/normal terminator eats. **valid = m_flag124** (the
+         * eatCloseTag source cross-corroborates the 8bq implementation);
+         * **space_ = the STATIC bool member @0x647EC0 = parseWord's term
+         * guard — the aliasing explains the 8du re-init quirk** (every
+         * space_ = 0 write re-arms the guard). */
     QString parseCloseTag(const QString& source, int& pos);
         /* vendor @0x4f8e3c (292 B) — RETURNS QString (the hidden sret
          * a0 @0x514d24 = init's local @sp+52; this = a1 (the delay-
@@ -2046,7 +2056,10 @@ public:
         /* vendor @0x4ef65c (96 B) */
     bool hasPrefix(const QString& source, int pos, const QString& s);
         /* vendor @0x4ef6bc (156 B) */
-    bool eatSpace(const QString& source, int& pos, bool b);
+    bool eatSpace(const QString& source, int& pos, bool b = FALSE);
+        /* the vendor's default (qrichtext_p.h: `bool includeNbsp =
+         * FALSE`) — round 8dw: parseOpenTag's '=' branch calls the
+         * 2-arg form (the machine's a3 = zero delay slot @0x5078fc) */
         /* vendor @0x4f0c34 (344 B) */
 };
 

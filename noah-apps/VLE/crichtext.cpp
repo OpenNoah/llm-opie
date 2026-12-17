@@ -820,16 +820,127 @@ void CRichText::parse(CTextParagraph*, const QStyleSheetItem*,
      * cluster round. STUB — APPROXIMATE. */
 }
 
-QString CRichText::parseOpenTag(const QString&, int& pos,
-                                QMap<QString, QString>&, bool& b)
+QString CRichText::parseOpenTag(const QString& source, int& pos,
+                                QMap<QString, QString>& attrs, bool& b)
 {
-    /* vendor @0x50757c (5168 B) — the open-tag parser (the attrs map
-     * fills — createRichText's attribute loop reads it) — decoded so
-     * far in the header; the cluster round. STUB — APPROXIMATE. The
-     * entry side effects the vendor guarantees (*pos += 1 @0x5075e4,
-     * *b = 0 @0x5075e8) are NOT reproduced (the stub keeps them —
-     * documented deviation; the real body lands with the cluster). */
-    return QString::null;
+    /* vendor @0x50757c (5168 B, 1288 inst) — round 8dw, IMPLEMENTED.
+     * **THE SOURCE FOUND**: vendor-src/qt-2.3.10/src/kernel/qrichtext.cpp
+     * :1218-1290 (QRichText::parseOpenTag — the machine matches the
+     * source at every spot-checked leg: the entry's *b = 0 @0x5075e8 +
+     * pos = pos+1 @0x5075e4 + the hasPrefix(doc, pos+1, '!') @0x5075cc
+     * (the QChar temp {0,33} @sp+48/49); the "--" QString temp @sp+56 +
+     * the hasPrefix#2(doc, pos+2, "--") @0x50762c (str@5d085c); the
+     * '=' branch: the pos++ @0x5078e4 + **eatSpace(doc, pos, FALSE)**
+     * @0x5078e8 (the a3 = zero delay slot @0x5078fc ≡ the source's
+     * 2-arg call → the includeNbsp = FALSE default — qrichtext_p.h's
+     * `bool eatSpace(const QString&, int&, bool includeNbsp = FALSE)`)
+     * + parseWord(doc, pos, TRUE, FALSE) for the value @0x507914 (the
+     * stack args [sp+16] = 1 / [sp+20] = 0 @0x507904-0c); the statics:
+     * **s_true @0x647ED8 = fromLatin1("true")** (the guard pair
+     * @0x508314-0x50838c + the atexit thunk) + **term @0x647EDC =
+     * fromLatin1("/>")** (the pair @0x508390-0x508408 — str@5d0714) —
+     * the two function-local statics (the source's `static QString
+     * term` + `static QString s_true` — declared mid-function after the
+     * tag parseWord); the "-->" fromLatin1 @0x508208 (the comment
+     * branch's NON-static `QString pref`); the attr.insert INLINED
+     * (the QMapPrivateBase::rebalance @0x507f60 + the operator< ×3 +
+     * the new(12) node blocks @0x5079bc/0x5079ec/0x507a60 + the
+     * insertSingle surgery — the skeleton's attr.insert() = the
+     * library call — same behavior); the terminator eats: the
+     * eat('/') @0x507d7c + eat('>') @0x507da8 (the emptyTag path) /
+     * the eat('>') @0x5081d0 (the normal path); the error-recovery
+     * lookAhead('>') scan @0x5084a8 (NO valid check — the source's own).
+     *
+     * **THE MEMBER MAPPING (the source → the skeleton)**: valid =
+     * **m_flag124** (the sticky flag — CORroborated by the eatCloseTag
+     * source @qrichtext.cpp:1305-1320 matching the 8bq implementation
+     * leg for leg: the warn1/warn2 "QText Warning: Document not valid"
+     * messages + the `valid = valid && tag == open` ≡ the skeleton's
+     * if/else) + sheet_ = m_ss136. **space_ = the STATIC bool member**
+     * (qrichtext_p.h: `static bool space_` — the init's `space_ = FALSE`
+     * @0x5149cc writes the byte via got[0x644F90] = **0x647EC0 = the
+     * SAME ADDRESS as parseWord's term-static __cxa_guard** (the 8du
+     * discovery) — THE ALIASING: the vendor's `space_ = FALSE` (init +
+     * parse's `space_ = !eatSpace(...)`) resets parseWord's term guard
+     * → the next parseWord re-initializes its term static (the leak +
+     * atexit accumulation — the 8du quirk, now EXPLAINED: it is not
+     * init-only — EVERY space_ = 0 write re-arms the guard; the
+     * skeleton's separate function-local statics do not alias (the
+     * documented deviation — the term VALUE stays "/>" either way,
+     * unobservable)). The skeleton's `static char space_` = the vendor's
+     * `static bool space_` (the byte ops ✓).
+     *
+     * THE TRANSCRIPTION (the source verbatim, the skeleton's names:
+     * doc→source, attr→attrs, emptyTag→b, valid→m_flag124): */
+    b = FALSE;
+    pos++;
+    if ( hasPrefix(source, pos, '!') ) {
+        if ( hasPrefix( source, pos+1, "--")) {
+            pos += 3;
+            // eat comments
+            QString pref = QString::fromLatin1("-->");
+            while ( m_flag124 && !hasPrefix(source, pos, pref )
+                        && pos < int(source.length()) )
+                pos++;
+            if ( m_flag124 && hasPrefix(source, pos, pref ) ) {
+                pos += 3;
+                eatSpace(source, pos, TRUE);
+            }
+            else
+                m_flag124 = FALSE;
+            b = TRUE;
+            return QString::null;
+        }
+        else {
+            // eat strange internal tags
+            while ( m_flag124 && !hasPrefix(source, pos, QChar('>')) && pos < int(source.length()) )
+                pos++;
+            if ( m_flag124 && hasPrefix(source, pos, QChar('>')) ) {
+                pos++;
+                eatSpace(source, pos, TRUE);
+            }
+            else
+                m_flag124 = FALSE;
+            return QString::null;
+        }
+    }
+
+    QString tag = parseWord(source, pos, TRUE, TRUE);
+    eatSpace(source, pos, TRUE);
+    static QString term = QString::fromLatin1("/>");
+    static QString s_true = QString::fromLatin1("true");
+
+    while (m_flag124 && !lookAhead(source, pos, '>')
+            && ! (b = hasPrefix(source, pos, term) ))
+    {
+        QString key = parseWord(source, pos, TRUE, TRUE);
+        eatSpace(source, pos, TRUE);
+        if ( key.isEmpty()) {
+            // error recovery
+            while ( pos < int(source.length()) && !lookAhead(source, pos, '>'))
+                pos++;
+            break;
+        }
+        QString value;
+        if (hasPrefix(source, pos, QChar('=')) ){
+            pos++;
+            eatSpace(source, pos);
+            value = parseWord(source, pos, TRUE, FALSE);
+        }
+        else
+            value = s_true;
+        attrs.insert(key, value );
+        eatSpace(source, pos, TRUE);
+    }
+
+    if (b) {
+        eat(source, pos, '/');
+        eat(source, pos, '>');
+    }
+    else
+        eat(source, pos, '>');
+
+    return tag;
 }
 
 QString CRichText::parseCloseTag(const QString& source, int& pos)
