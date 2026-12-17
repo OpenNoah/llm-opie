@@ -539,7 +539,7 @@ int VLECanvasView::createDanDanKaiGuan() { return 0; /* @0x52eaa4 — STUB */ }
 
 #define GBK_BAOXIANSHI_FULL \
     "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb1\xa3\xcf\xd5\xcb\xbf" \
-    "\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
     /* 实验室中的保险丝已经用完了。 @0x5D1270 */
 
 int VLECanvasView::createBaoXianShi()
@@ -611,7 +611,90 @@ int VLECanvasView::createDianChi9V() { return 0; /* @0x549c20 (2132 B) — STUB 
 int VLECanvasView::createPuTongFuTeBiao() { return 0; /* @0x54f740 — STUB */ }
 int VLECanvasView::createDianLiuJi() { return 0; /* @0x54ed84 (2492 B) — STUB */ }
 int VLECanvasView::createShuZiOuMuBiao() { return 0; /* @0x54c5ec (2272 B) — STUB */ }
-int VLECanvasView::createWanYongBiao() { return 0; /* @0x52ef50 (1300 B) — STUB */ }
+#define GBK_WANYONGBIAO \
+    "\xcd\xf2\xd3\xc3\xb1\xed" /* 万用表 @0x5D1114 — the multimeter name */
+
+#define GBK_WANYONGBIAO_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xcd\xf2\xd3\xc3\xb1\xed" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的万用表已经用完了。 @0x5D11F4 */
+
+int VLECanvasView::createWanYongBiao()
+{
+    /* @0x52ef50 (1300 B — DECODED, 8fP REAL): the multimeter (万用表)
+     * creation — the createJiuLiuFaDianJi template (fact_two_obj claim,
+     * flag @+8, i < 198 — the slti @0x52efb4) with the component-specific
+     * attribute block and the multimeter-bitmap copy. THE CLAIM: [4] = 54
+     * (the type); [20]/[24] = raw584/588; name = tr("万用表" @0x5D1114)
+     * @+0; [40]/[48]/[104]/[112] = 74; [224] = 78, [228] = 80; [52] = 33,
+     * [116] = 60; [44] = 33, [108] = 60; the 78/80 alternating block
+     * [168..220]; THE TAIL (differs from the JiuLiu tail): jd = jie_dot_no;
+     * [28] = jd+1; [32] = jd+2; [36] = jd+3; jie_dot_no = jd+3; [8] = 1;
+     * [256] = 0.0f, [260] = 2.375f (the 'de'-3536 pair); [16] = 1 (NOT 0 —
+     * the JiuLiu template has 0); [240]/[244] = 0; [232]/[236] = 0 (plain
+     * int zeros — NOT the JiuLiu float pairs); creat_key = 0; just_obj_no =
+     * i; bmp_fact_two_obj[i] = new QImage — but the MACHINE additionally
+     * assigns it a COPY of the bmp_wanyongbiao global (the multimeter
+     * bitmap: new(4) + QImage() then QImage::operator=(bmp_wanyongbiao
+     * .copy()) + ~QImage — @0x52f148-52f198). NO +580 WORD increment here
+     * (the JiuLiu template increments it — the multimeter does NOT).
+     * return 1. THE FAIL PATH (@0x52f1c8): caption = QString("") (literal
+     * @0x5CF380), text = tr("实验室中的万用表已经用完了。" @0x5D11F4),
+     * NK2MessageBox::warning(..., 0, -1); return 0 (TRACED — the
+     * move v0,zero @0x52f2c4 before the epilogue).
+     * THE bmp_wanyongbiao COPY: the skeleton uses the sibling pattern
+     * ((int)new QImage) — the multimeter-bitmap copy + the bmp_wanyongbiao
+     * global's runtime loading are deferred with the resource round (the
+     * function is dead behind the gate; the integer data model above is the
+     * faithful part). */
+    for (int i = 0; i < 200; i++) {
+        int* e = (int*)((char*)fact_two_obj + i * 312);
+        if (e[2] == 0) {                    /* +8 — the scan flag */
+            if (i < 198) {
+                e[1] = 54;                  /* +4 — the type */
+                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
+                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
+                e[10] = 74; e[12] = 74;     /* +40/48 */
+                e[26] = 74; e[28] = 74;     /* +104/112 */
+                e[56] = 78; e[57] = 80;     /* +224/228 */
+                e[13] = 33;                 /* +52 */
+                e[29] = 60;                 /* +116 */
+                e[11] = 33; e[27] = 60;     /* +44/108 */
+                e[42] = 78; e[43] = 80;     /* +168/172 */
+                e[44] = 78; e[45] = 80;     /* +176/180 */
+                e[46] = 78; e[47] = 80;     /* +184/188 */
+                e[48] = 78; e[49] = 80;     /* +192/196 */
+                e[50] = 78; e[51] = 80;     /* +200/204 */
+                e[52] = 78; e[53] = 80;     /* +208/212 */
+                e[54] = 78; e[55] = 80;     /* +216/220 */
+                QString name = tr(GBK_WANYONGBIAO);
+                *(QString*)e = name;        /* the name @+0 — the vendor's op */
+                int jd = jie_dot_no;
+                e[7] = jd + 1;              /* +28 */
+                e[8] = jd + 2;              /* +32 */
+                jie_dot_no = jd + 3;
+                e[2] = 1;                   /* +8 — the scan flag */
+                e[9] = jd + 3;              /* +36 */
+                *(float*)&e[64] = 0.0f;     /* +256 */
+                *(float*)&e[65] = 2.375f;   /* +260 */
+                e[4] = 1;                   /* +16 — NOT 0 (the JiuLiu template) */
+                e[60] = 0; e[61] = 0;       /* +240/244 */
+                e[58] = 0; e[59] = 0;       /* +232/236 — plain zeros */
+                just_obj_no = i;
+                creat_key = 0;
+                bmp_fact_two_obj[i] = (int)new QImage;  /* + the bmp_wanyongbiao
+                                     * copy — deferred (the comment above) */
+                return 1;
+            }
+            break;   /* the free slot at i >= 198 → the warning */
+        }
+    }
+    QString caption("");
+    QString msg = tr(GBK_WANYONGBIAO_FULL);
+    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
+                           QString(), 0, -1);
+    return 0;   /* the warning path's return — TRACED 8fP (move v0,zero @0x52f2c4) */
+}
 int VLECanvasView::createWeiAnBiao() { return 0; /* @0x54e36c (2584 B) — STUB */ }
 int VLECanvasView::createXinHaoDeng() { return 0; /* @0x552c74 (2160 B) — STUB */ }
 int VLECanvasView::createDianLing() { return 0; /* @0x552404 (2160 B) — STUB */ }
@@ -624,7 +707,7 @@ int fact_dcjdq[1700];
 
 #define GBK_DIANCI_JIDIANQI_FULL \
     "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb5\xe7\xb4\xc5\xbc\xcc" \
-    "\xb5\xe7\xc6\xf7\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb" \
+    "\xb5\xe7\xc6\xf7\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb" \
     "\xa1\xa3" /* 实验室中的电磁继电器已经用完了。 @0x5D1244 */
 
 int VLECanvasView::createJiDianQi()
@@ -694,7 +777,7 @@ int VLECanvasView::createXianQuanChiTie() { return 0; /* @0x534ff0 (1336 B) — 
  * precede the 8fK block) */
 #define GBK_DEVICE_FULL \
     "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xc6\xf7\xbc\xfe" \
-    "\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3"
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3"
 
 #define GBK_ZHILIU_DIANDONGJI \
     "\xd6\xb1\xc1\xf7\xb5\xe7\xb6\xaf\xbb\xfa" /* 直流电动机 @0x5D12AC */
@@ -848,7 +931,7 @@ int VLECanvasView::createZhuShi() { return 0; /* @0x53259c (1196 B) — STUB */ 
 
 #define GBK_JIULIUFADIJI_FULL \
     "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xc6\xf7\xbc\xfe" \
-    "\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
     /* 实验室中的器件已经用完了。 @0x5D1290 — the GENERIC device warning */
 
 #define GBK_ERJI_GUAN \
@@ -856,7 +939,7 @@ int VLECanvasView::createZhuShi() { return 0; /* @0x53259c (1196 B) — STUB */ 
 
 #define GBK_ERJI_GUAN_FULL \
     "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb6\xfe\xbc\xab" \
-    "\xb9\xdc\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb" \
+    "\xb9\xdc\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb" \
     "\xa1\xa3" /* 实验室中的二极管已经用完了。 @0x5D121C */
 
 #define GBK_HEIHEZI_FULL \
