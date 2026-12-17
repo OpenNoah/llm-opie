@@ -1002,3 +1002,116 @@ void CTextRichString::setLength(int length)
     m_len8 = length;                   /* @0x4f7920 */
     m_array0 = (int)(a + 4);           /* @0x4f7928 — the new alloc+4 */
 }
+
+
+CTextRichString& CTextRichString::operator=(const CTextRichString& src)
+{
+    /* vendor @0x4f7cd8 (744 B, _ZN15CTextRichStringaSERKS_) — round
+     * 8ce, IMPLEMENTED. The header comment carries the decode; the
+     * load-bearing facts:
+     *
+     * - clear() FIRST (@0x4f7d14 — the arg saved at 76(sp) @0x4f7d18).
+     * - m_coll = src.m_coll (@0x4f7d2c-7d34) — the collection ptr is
+     *   COPIED (shared, not owned — the old collection is never
+     *   released; consistent with the "not owned" model, 8bw/8cc).
+     * - m_len8 = src.m_len8 (@0x4f7d38); m_array0/m_cap4 = 0 re-stored
+     *   (@0x4f7d3c-7d44 — redundant after clear, reproduced).
+     * - src.m_len8 == 0 → return this (@0x4f7d40 bnez → epilogue).
+     * - GROW: alloc = operator new[](src.m_len8*16 + 4)
+     *   (@0x4f7d7c-7d88) — EXACTLY src.m_len8 elements — NO *2, NO
+     *   min-40 (the setLength grow's max(length*2, 40) does NOT apply
+     *   here); header [alloc+0] = src.m_len8 (@0x4f7d98).
+     * - INIT loop — IDENTICAL to setLength's (newCap-1 iterations; the
+     *   LAST element uninitialized; the flags mask; +8 = 0; +12 =
+     *   shared_null ref++; the makeSharedNull fallback @0x4f7e08-4f7e3c
+     *   — the vendor calls makeSharedNull DIRECTLY here; the skeleton
+     *   uses the same default-QString trick as setLength).
+     * - COPY loop (i < m_len8 = src.m_len8, reloaded @0x4f7efc): +0
+     *   copied (@0x4f7e80-7e88); +4 = the TWO-STAGE flags merge — the
+     *   first store (@0x4f7ea8) is DEAD (the second @0x4f7eb0-7ebc:
+     *   AND 0xbfffffff + OR the old bit 30 — final = (new &
+     *   0x80000000) | (old & 0x7fffffff); the setLength grow's final
+     *   = old & 0x7fffffff — it has NO new-bit-31 term: another
+     *   divergence); +8 = the old format VERBATIM (@0x4f7ec0-7ec8);
+     *   +12 via QString::operator= (@0x4f7ec4-7ed4 — a1 = the
+     *   SOURCE SLOT address).
+     * - **the per-element format refcount++** (@0x4f7ee4-7ef8:
+     *   a0 = [dstElem+8]; [a0+4] += 1) — the setLength grow copy has
+     *   NO such increment (PROVEN divergence — reproduced).
+     * - **the SRC-array release walk (@0x4f7f18-0x4f7f94) is
+     *   UNREACHABLE DEAD CODE** — no branch targets it (the copy loop
+     *   exits via `b` @0x4f7f10 → the epilogue @0x4f7d4c; the init
+     *   loop's exit → 0x4f7e40). The src array's texts are NEVER
+     *   released (a vendor leak — reproduced literally: no release).
+     * - return this (@0x4f7f0c move v0,s4 → @0x4f7d48). */
+    clear();
+    m_coll = src.m_coll;
+    m_len8 = src.m_len8;
+    m_array0 = 0;
+    m_cap4 = 0;
+    if (m_len8 == 0)
+        return *this;
+    int newCap = m_len8;                 /* EXACTLY — no *2, no min-40 */
+    char* a = (char*)operator new[]((unsigned)(newCap*16 + 4));  /* _Znaj */
+    ((unsigned*)a)[0] = (unsigned)newCap;  /* the capacity header */
+    char* newElem = a + 4;
+
+    /* INIT loop — newCap-1 iterations (the vendor quirk: the last
+     * element stays uninitialized). */
+    for (int i = 0; i < newCap - 1; i++) {
+        CTextRichStringElement* e = (CTextRichStringElement*)newElem;
+        int f = e->m_ref4;
+        e->m_ref4 = (f | 0x3fffffff) & (int)0xbfffffffu;
+        e->m_format8 = 0;
+        QStringData* sn = nk2_qte_shared_null;
+        if (sn == 0) {
+            QString tmp;               /* the makeSharedNull fallback */
+            sn = nk2_qte_shared_null;
+        }
+        e->m_text12 = sn;
+        sn->ref();
+        newElem += 16;
+    }
+
+    /* COPY loop — i < m_len8 (= src.m_len8; reloaded each iteration —
+     * @0x4f7efc). */
+    char* dst = a + 4;
+    for (int i = 0; i < m_len8; i++) {
+        CTextRichStringElement* ne = (CTextRichStringElement*)dst;
+        CTextRichStringElement* oe =
+            (CTextRichStringElement*)((char*)src.m_array0 + i*16);
+        ne->m_x0 = oe->m_x0;                       /* @0x4f7e80-7e88 */
+        int nf = ne->m_ref4;
+        int of = oe->m_ref4;
+        int f1 = (nf & (int)0xc0000000u)
+               | ((int)(((unsigned)of << 2) >> 2) & 0x3fffffff);
+        ne->m_ref4 = f1;                           /* @0x4f7ea8 — DEAD
+                                                    * first store */
+        ne->m_ref4 = (f1 & (int)0xbfffffffu) | (of & (int)0x40000000u);
+                                                   /* @0x4f7eb0-7ebc —
+                                                   * the FINAL value */
+        ne->m_format8 = oe->m_format8;             /* @0x4f7ec0-7ec8 */
+        *(QString*)(dst + 12) = *(QString*)((char*)oe + 12);
+                                                   /* @0x4f7ec4-7ed4 —
+                                                   * QString::operator=
+                                                   * (a1 = the SOURCE
+                                                   * SLOT address —
+                                                   * a1+12 @0x4f7ecc) */
+        ((int*)ne->m_format8)[1]++;                /* @0x4f7ee4-7ef8 —
+                                                    * the format
+                                                    * [fmt+4] REFCOUNT++
+                                                    * (raw word — the
+                                                    * skeleton's
+                                                    * CTextCharFormat is
+                                                    * opaque; the
+                                                    * setLength grow has
+                                                    * NO such increment —
+                                                    * the proven
+                                                    * divergence) */
+        dst += 16;
+    }
+
+    /* NO src-array release — the vendor's release walk @0x4f7f18 is
+     * unreachable dead code (the leak is reproduced literally). */
+    return *this;
+}

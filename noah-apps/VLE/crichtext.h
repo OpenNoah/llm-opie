@@ -267,6 +267,23 @@ public:
          *    operator delete[](old m_array0 - 4) (@0x4f7880-4f7914).
          *  - m_len8 = length (@0x4f7920); m_array0 = the new alloc+4
          *    (@0x4f7928). */
+    CTextRichString& operator=(const CTextRichString& src);
+        /* vendor @0x4f7cd8 (744 B, _ZN15CTextRichStringaSERKS_) —
+         * IMPLEMENTED (round 8ce; the decode in crichtext.cpp):
+         * clear() (@0x4f7d14) + **m_coll = src.m_coll** (@0x4f7d34 —
+         * the collection ptr is COPIED — shared, not owned) + m_len8 =
+         * src.m_len8 (@0x4f7d38) + a fresh alloc of EXACTLY src.m_len8
+         * elements (@0x4f7d80-7d98 — NO *2, NO min-40 — unlike
+         * setLength's grow) + the same init loop (newCap-1 iterations —
+         * the last element uninitialized) + the copy loop with the
+         * per-element **format refcount++** (@0x4f7ee4-f8 — the
+         * setLength grow has NO such increment: a PROVEN divergence) +
+         * the text via QString::operator= (@0x4f7ec4). The vendor's
+         * SRC-array release walk (@0x4f7f18-0x4f7f94) is **UNREACHABLE
+         * DEAD CODE** (no branch targets it; the copy loop exits via
+         * `b` @0x4f7f10 to the epilogue) — the src array's texts are
+         * NEVER released (a leak; reproduced literally). Returns this
+         * (@0x4f7f0c move v0,s4). */
      int m_array0;                   /* +0 — the ELEMENT-ARRAY allocation
                                      * pointer (zeroed by the ctor
                                      * @0x4efc6c; setLength's GROW stores
