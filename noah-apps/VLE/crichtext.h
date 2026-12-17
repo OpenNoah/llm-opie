@@ -90,6 +90,16 @@
 #include <qpainter.h>      /* round 8dg — QPainter (updateCharFormat—s
                           * p→setFont/p→fontMetrics calls @0x4f207c/0x4f20ac
                           * need the COMPLETE type) */
+#include <qpaintdevicemetrics.h> /* round 8dp — QPaintDeviceMetrics (the
+                          * DPI-scale family @0x4EF550: logicalDpiX()/
+                          * logicalDpiY() = pdev->metric(PdmDpiX = 7/
+                          * PdmDpiY = 8) — the PUBLIC API for the
+                          * vendor's raw vtable+24 calls — the QWS
+                          * vtable: D1/D0/scanLine/bytesPerLine/
+                          * graphicsContext/cmd/metric → metric @+24;
+                          * QPainter is NOT polymorphic → pdev @+4 =
+                          * the vendor's [p+4] device read = the
+                          * public device()) */
 
 class QMimeSourceFactory;
 class QStyleSheet;
@@ -2436,9 +2446,15 @@ public:
         /* vendor @0x4f1ac0 (1216 B) — STUB (the draw cluster). */
 
     virtual void realize(QPainter*);
-        /* vendor @0x4f0f68 (360 B) — STUB (partially decoded — the
-         * 8cz block: the w = [this+48] restore + the QPaintDeviceMetrics
-         * device-type check + the double scaling math). */
+        /* vendor @0x4f0f68 (360 B) — IMPLEMENTED (round 8dp; the full
+         * decode in crichtext.cpp — the m_w16 = m_w48 restore (the
+         * UNCONDITIONAL delay-slot store) + the DPI-scale block
+         * REPRODUCED (the 8dp dependency resolution: device() = the
+         * [p+4] read — QPainter is NOT polymorphic → pdev@+4; the
+         * (lhu[dev+8] & 0xf) == 3 devFlags check via the byte-cast;
+         * logicalDpiX/Y = metric(7/8); the /96.0 helper = the double
+         * division; the == 3 → scale direction = gotoParagraph's, the
+         * OPPOSITE of CTextTable::realize's). */
 
     virtual int placement() const { return m_placement44; }
         /* vendor @0x5180fc (12 B): `lw v0,44(a0); jr ra` — return

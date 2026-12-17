@@ -2523,7 +2523,7 @@ void CTextTable::realize(QPainter* p)
      *   the 8cy "vendor-uninitialized" RESOLVED: realize stores the
      *   painter; the cells' painter() = [table+60] reads it back).
      * - **THE DPI-SCALE BLOCK** (@0x50079c-0x5008e4 — NOT REPRODUCED;
-     *   the SAME family as CTextImage::realize @0x4f19cc + gotoParagraph
+     *   the SAME family as CTextImage::realize @0x4f0f68 + gotoParagraph
      *   8dh): device = [p+4]; **if ((lhu[device+8] & 0xf) != 3)**:
      *   QPaintDeviceMetrics(device); the device's vtable+24 slot
      *   called with a1 = **7** (the H-DPI metric) → mtc1/cvt.d.w →
@@ -2588,25 +2588,78 @@ void CTextImage::draw(QPainter*, int, int, int, int, int, int, int, int,
 
 void CTextImage::realize(QPainter* p)
 {
-    /* vendor @0x4f0f68 (360 B) — STUB (round 8cz; PARTIALLY DECODED —
-     * the layout/draw cluster completes it). The decoded head:
-     *   if (p != 0):                          (@0x4f0f98 beqz a1 → epi)
-     *     [this+16] = [this+48];              (@0x4f0f90-9c — the w
-     *       restore from the width copy — the DELAY-SLOT store)
-     *     QPaintDeviceMetrics metrics(painter device); (@0x4fa0-4f0fb4
-     *       — the -22984(gp) stub ctor; the device from [p+4])
-     *     if (([metrics?+8] & 0xf) == 3):     (@0x4f0fa8-b8 — the
-     *       device-type check; 3 = the QPaintDevice::Depth1?? enum —
-     *       PENDING)
-     *       the double-precision scaling math: f20 = (double)[this+16]
-     *       (@0x4f0fe8-0x4ff000); the vtable+24 call with a1 = 7
-     *       (@0x4ffef4-0x4f101c — the gp-slot[644730] family); mul.d
-     *       (@0x4f1024); the second vtable+24 call with a1 = 8
-     *       (@0x4f102c-54) + the cvt.w.d on [this+20]-derived double;
-     *   epilogue (@0x4f0fc0-d8).
-     * The stub does NOTHING (the w restore included — the vendor's
-     * layout never runs in the skeleton: parse is a stub). */
-    (void)p;
+    /* vendor @0x4f0f68 (360 B, _ZN10CTextImage7realizeEP8QPainter)
+     * — round 8dp, IMPLEMENTED (the full decode — completing the 8cz
+     * partial; THE DPI-FAMILY DEPENDENCIES RESOLVED this round: the
+     * Pdm enum = PdmWidth 1 ... PdmDpiX 7 / PdmDpiY 8 (qpaintdevice-
+     * metrics.h:52-60 — the vendor's a1 = 7/8 = the H/V DPI metrics
+     * CONFIRMED); **QPainter is NOT polymorphic** (no virtuals — the
+     * two "virtual" hits in qpainter.h are comments) → the layout
+     * {flags@0, **pdev@4**, ...} → the vendor's [p+4] device read =
+     * **pdev** = the PUBLIC QPainter::device() (qpainter.h:69/383);
+     * the vendor's raw vtable+24 calls = **metric()** — the QWS
+     * vtable D1/D0/scanLine/bytesPerLine/graphicsContext/cmd/metric
+     * puts metric @+24 ✓ — and QPaintDeviceMetrics::logicalDpiX()/
+     * logicalDpiY() = pdev->metric(PdmDpiX/Y) — the PUBLIC API
+     * (metric() itself is PROTECTED, qpaintdevice.h:187/205 — the
+     * metrics class is the friend); the 0x4EF550 helper = the plain
+     * /96.0 double division (the rodata 96.0 @0x5CFF68 — 8dh).
+     *
+     * ENTRY (@0x4f0f90): **m_w16 = m_w48** (@0x4f0f90-9c — the width
+     * restore from the +48 copy — the UNCONDITIONAL store: it is the
+     * 0x4f0f98 beqz's DELAY SLOT — it executes even on the p == 0
+     * return!). **if (p == 0) → RETURN** (@0x4f0f98 → 0x4f0fc0 the
+     * epilogue — the $f20/$f21 FP restore — automatic).
+     *
+     * THE DPI BLOCK (@0x4f0fa0-0x4f10b0): device = p→>device() (the
+     * vendor's [p+4] = pdev — PROVEN above); **if ((lhu[device+8] &
+     * 0xf) == 3)** — the vendor's device check: the [dev+8] halfword
+     * — the QWS QPaintDevice layout {vptr@0, HANDLE hd@4, **ushort
+     * devFlags@8**, ushort painters@10} → the +8 field = **devFlags**
+     * (the 8cz "Depth1??" enum guess REPLACED — it is NOT a depth
+     * enum; the == 3 SEMANTICS PENDING — devFlags is PROTECTED +
+     * friend-restricted → the byte-cast read (the isBreakable raw-
+     * byte idiom — char access always legal; the two byte loads =
+     * the LE lhu)). Inside the branch:
+     * - **QPaintDeviceMetrics metrics(device)** (@0x4f0fa4/0x4f0fdc
+     *   — the ctor call is INSIDE the == 3 branch — the t9 loaded
+     *   pre-branch @0x4fa4, the jalr @0x4fdc).
+     * - **scaleH = metric(7)/96.0** (@0x4f0fe4-0x4f101c — a0 =
+     *   [metrics+0] = pdev; the device vtable+24 = metric, a1 = 7 =
+     *   PdmDpiX; mtc1/cvt.d.w; the 0x4EF550 helper via the
+     *   gp-slot[644730] = 0x4f0000 then the addiu −0xAB0 = the div.d
+     *   by 96.0).
+     * - **m_w16 = (int)(scaleH * m_w16)** (@0x4f1024 mul.d + the
+     *   0x4f1054 cvt.w.d + the 0x4f1064 swc1 [img+16] — the
+     *   round-to-nearest conversion idiom — the cfc1/ctc1 flag dance;
+     *   the SAME toolchain + flags emit the same sequence for the
+     *   (int) cast — the 8dn NOTE).
+     * - **scaleV = metric(8)/96.0** (@0x4f1028-0x4f107c — the vtable
+     *   reloaded, a1 = 8 = PdmDpiY — the SECOND metric call: the
+     *   image uses BOTH 7+8 — **unlike CTextTable::realize's single
+     *   7** — the vendor inconsistency).
+     * - **m_h20 = (int)(scaleV * m_h20)** (@0x4f1080 mul.d + the
+     *   0x4f10a4 cvt.w.d + the 0x4f10b0 swc1 [img+20]).
+     *
+     * NOTE: the image's check is **== 3 → scale** — the SAME direction
+     * as gotoParagraph (8dh) but the **OPPOSITE of CTextTable::realize
+     * (8dn: != 3 → scale)** — the vendor inconsistency, reproduced
+     * literally. The 8cz stub's "the vendor's layout never runs in
+     * the skeleton: parse is a stub" note STANDS (the image items
+     * need the parse family — the reproduction is fidelity-only, the
+     * gate-unreachable). */
+    m_w16 = m_w48;
+    if (p == 0)
+        return;
+    QPaintDevice* dev = p->device();
+    const unsigned char* devBytes = (const unsigned char*)dev;
+    if (((devBytes[8] | (devBytes[9] << 8)) & 0xf) == 3) {
+        QPaintDeviceMetrics metrics(dev);
+        double scaleH = (double)metrics.logicalDpiX() / 96.0;
+        m_w16 = (int)(scaleH * m_w16);
+        double scaleV = (double)metrics.logicalDpiY() / 96.0;
+        m_h20 = (int)(scaleV * m_h20);
+    }
 }
 
 /* ---- round 8da: CTextHorizontalLine — the draw/realize stubs (the
