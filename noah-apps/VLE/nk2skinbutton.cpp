@@ -8,6 +8,14 @@
 
 #include "nk2skinbutton.h"
 #include <qpopupmenu.h>
+/* round 8eN (§38dx) — drawButton's needs */
+#include <qpainter.h>
+#include <qpen.h>
+#include <qfont.h>
+#include <qfontmetrics.h>
+#include <qimage.h>
+#include <qsize.h>
+#include <qnamespace.h>
 
 /* Vendor ctor @0x43d534 (580 B): QPushButton(parent, name) + the two vptrs
  * (primary @0x63d278, QPaintDevice secondary @0x63d454) + the member inits
@@ -134,50 +142,150 @@ void NK2SkinButton::enabledChange(bool e)
         repaintTitleBar();
 }
 
-/* --- drawButton: DECODED-SHAPED, STUBBED (deferred — the intricate
- * remainder is scoped below + in note §38dv) --- */
+/* --- drawButton: IMPLEMENTED (round 8eN — §38dx) --- */
 
-/* drawButton @0x43dc1c (1564 B) — the custom renderer. Round 8eL (§38dv)
- * decoded the SHAPE; the stub stays (the remainder is intricate — deferred
- * per the quality-first policy). DECODED SO FAR:
- *   if (!p) return;
- *   QPixmap* pm = pixmap();                    (the direct local call)
- *   crect dims: w = x2-x1+1, h = y2-y1+1 → [sp+76]/[sp+80] (the inlined
- *     geometry() — crect@76)
- *   if (!m_ctorFlag (+244)):
- *       if (pm && pm->data && pm->data->clut) → 0x43e04c (the clut
- *         size-to-fit path — NOT decoded)
- *       else the font size-to-fit:
- *         { QFont f = font(); QFontMetrics fm(f);
- *           w = fm.width(m_caption (+240), -1) + 2*m_margin (+248); }
- *         { QFont f2 = font(); QFontMetrics fm2(f2);
- *           h = fm2.height() + 2*m_margin; }
- *   merge 0x43dddc: if (rectW != w || rectH != h) { setFixedSize(QSize(w, h));
- *     return; }                                (the size-to-fit resize —
- *                                              the repaint re-enters drawButton)
- *   draw: if (parentObj (QObject::parentObj@+12 — qobject.h:178)) {
- *     QPixmap bg(QSize(w,h), -1, 0); bg.fill(parentObj, fpos.x (+68),
- *     fpos.y (+72));   (fpos PRIVATE — the offset reads; the parent
- *     background blend at the button's position)
- *     p->drawPixmap(QPoint(0,0), bg); }
- *   if (pm && pm->data && pm->data->clut) → 0x43e090 (the clut draw path —
- *     NOT decoded)
- *   text path: if (!m_caption.data || [caption.data+12] == 0) return;
- *     (QStringData+12 — NOT decoded); QPen penTemp = the painter's pen
- *     (painter+32 — the QPen copy); s1 = isDown(); if (!isEnabled()) {
- *     §9c: setPen(*[zero slot]) — CRASH-IF-DISABLED (the family's broken
- *     import — the disabled pen colour, unresolvable); s1 *= 2; }
- *     ...offset math (s3/s4/s5/s7 — NOT fully tracked)...
- *     p->drawText(0, s1, s4+1, (s3-s1)+1, 36, m_caption, -1, 0, 0);
- *     (the buttonDown y-offset + align 36 = AlignTop|AlignHCenter-ish)
- *     if (m_flag253) → 0x43e16c (NOT decoded); if (m_flag254)
- *     p->drawRect(0, 0, crect.x2-x1+1, crect.y2-y1+1); p->setPen(penTemp);
- *     ~penTemp.
- * REMAINING for the future round: 0x43e04c (the clut size path), 0x43e090
- * (the clut draw path), 0x43e16c (flag253), the s3/s4/s5/s7 geometry
- * tracking, QStringData+12, the §9c disabled-setPen slot documentation. */
-void NK2SkinButton::drawButton(QPainter*)
+/* QPixmap::data / the QWS data struct — the PROTECTED/internal reads
+ * (the offset pattern of §38dv/8eL): QPixmap::data @12 (PROTECTED —
+ * qpixmap.h:171/213; sizeof(QPixmap) = 16 = QPaintDevice(12) + data(4) —
+ * probed); the QWS data struct (qpixmap.h:204-212): {int id@0; QRgb*
+ * clut@4; int numcols@8; int rw@12; int rh@16; bool hasAlpha@20;
+ * Optimization optim@24;} — the vendor's source reached these via offset
+ * hacks (the machine reads the raw offsets). */
+static inline void* nk2PmData(const QPixmap& pm)
 {
+    return *(void* const*)((char*)&pm + 12);
+}
+
+static inline void* nk2PmClut(const QPixmap& pm)
+{
+    void* d = nk2PmData(pm);
+    return d ? *(void* const*)((char*)d + 4) : 0;
+}
+
+/* drawButton @0x43dc1c (1564 B) — RECONSTRUCTED (round 8eN, §38dx): the
+ * custom renderer — §38dv scoped the shape; §38dx resolved the remainder
+ * (the clut paths, flag253/254, the geometry, QStringData+12, the §9c
+ * disabled-setPen). The full flow:
+ *   if (!p) return → pixmap() (the direct call) → the crect dims
+ *   (geometry() — crect@76 — the inlined public accessor) → if
+ *   (!m_ctorFlag): the clut pixmap → THE CLUT SIZE PATH (the vendor's
+ *   NONSENSE: w = (int)clut + 2·margin — the POINTER as the width! —
+ *   h = numcols + 2·margin → the size check always mismatches →
+ *   setFixedSize + return; suspected intent: rw/rh + 2·margin — an
+ *   off-by-8 offsets bug; reproduced literally + documented) else the
+ *   font size-to-fit (w = fm.width(m_caption, -1) + 2·margin; h =
+ *   fm2.height() + 2·margin — two QFont+QFontMetrics pairs) → the merge
+ *   (0x43dddc): if the dims differ → setFixedSize(QSize(w,h)) + return
+ *   (the size-to-fit resize — the repaint re-enters) → the draw: if
+ *   (parentWidget()) — (QWidget*)parentObj@+12 — qobject.h:131 inline —
+ *   EXACT { QPixmap bg(w,h,-1,DefaultOptim); bg.fill(parent, fpos.x@+68,
+ *   fpos.y@+72) — fpos PRIVATE — the offset reads — the parent-background
+ *   blend; p->drawPixmap(QPoint(0,0), bg) } → if (pm clut) → THE CLUT
+ *   DRAW PATH (0x43e090 — reached via the ctorFlag path — the !ctorFlag+
+ *   clut case went to the size path): QImage img = *pm; img = img.
+ *   smoothScale(w-2·margin, h-2·margin); p->drawImage(margin, margin,
+ *   img) (sx/sy/sw/sh = the defaults 0,0,-1,-1 ✓) + return → the text
+ *   path: if (m_caption.isEmpty()) return ([caption.data+12] =
+ *   QStringData::len — qstring.h:337-354 {ref@0, unicode@4, ascii@8,
+ *   len@12,...} — EXACT) → QPen penTemp = p->pen() (the const QPen& —
+ *   qpainter.h:90/398 inline — the QPen copy from the painter's pen@+32)
+ *   → yOff = isDown()*2 — THE SLL @0x43df58 IS THE BEQZ'S DELAY SLOT —
+ *   BOTH PATHS → yOff = 2·isDown ALWAYS → if (!isEnabled()) { §9c: the
+ *   vendor's setPen(*[0x647160]) — the permanently-zero GOT slot (zero +
+ *   no reloc — the family's broken import; the disabled pen colour,
+ *   unresolvable) → CRASH-IF-DISABLED — NOT reproduced (documented; the
+ *   §38ds precedent) } → drawText(0, yOff, w, h-yOff, AlignCenter — 36 =
+ *   AlignVCenter(0x20)|AlignHCenter(0x04) — qnamespace.h:98-102, &m_
+ *   caption, -1, 0, 0) → if (m_flag253) drawLine(0, h-1, w-1, h-1) (the
+ *   BOTTOM EDGE LINE — the hidden `sw s3,16(sp)` @0x43e16c reloads the
+ *   4th arg) → if (m_flag254) drawRect(0, 0, w, h) (the border) →
+ *   p->setPen(penTemp) (the restore @0x43e018 + ~QPen). */
+void NK2SkinButton::drawButton(QPainter* p)
+{
+    if (!p)
+        return;
+    /* the by-value copy (the 8eB pixmap() signature — the vendor's
+     * QPixmap* return is an optimisation; the copy shares the same data
+     * pointer (refcounted) — behaviourally identical). The vendor's
+     * pm-null checks are DEAD (its pixmap() never returns null — the
+     * member address) — dropped (a by-value object is never null). */
+    QPixmap pm = pixmap();                        /* the direct local call */
+    const QRect& r = geometry();                  /* crect@76 — the inline accessor */
+    int w = r.width();                            /* x2-x1+1 → [sp+76] */
+    int h = r.height();                           /* y2-y1+1 → [sp+80] */
+    if (!m_ctorFlag) {
+        if (nk2PmClut(pm)) {
+            /* THE CLUT SIZE PATH @0x43e04c — the vendor's NONSENSE
+             * (reproduced literally): w = (int)clut + 2·margin (the
+             * POINTER as the width!), h = numcols + 2·margin → the size
+             * check below always mismatches → setFixedSize + return.
+             * Suspected intent: rw/rh ([data+12]/[data+16]) + 2·margin —
+             * an off-by-8 offsets bug. */
+            void* data = nk2PmData(pm);
+            w = (int)(unsigned)nk2PmClut(pm) + 2 * m_margin;
+            h = *(int*)((char*)data + 8) + 2 * m_margin;   /* numcols */
+        } else {
+            /* the font size-to-fit (two QFont+QFontMetrics pairs — the
+             * machine's exact sequence) */
+            {
+                QFont f = font();
+                QFontMetrics fm(f);
+                w = fm.width(m_caption, -1) + 2 * m_margin;
+            }
+            {
+                QFont f2 = font();
+                QFontMetrics fm2(f2);
+                h = fm2.height() + 2 * m_margin;
+            }
+        }
+    }
+    /* the merge @0x43dddc: the size-to-fit resize (the repaint
+     * re-enters drawButton with the matching dims) */
+    if (r.width() != w || r.height() != h) {
+        setFixedSize(QSize(w, h));
+        return;
+    }
+    /* the draw @0x43de40: the parent-background blend */
+    QWidget* par = parentWidget();                /* (QWidget*)parentObj@+12 — EXACT */
+    if (par) {
+        QPixmap bg(QSize(w, h), -1, QPixmap::DefaultOptim);
+        /* fpos PRIVATE (qwidget.h:565/579 — fpos@68) — the vendor's raw
+         * reads; the offset cast (the established pattern) */
+        bg.fill(par, *(int*)((char*)this + 68), *(int*)((char*)this + 72));
+        p->drawPixmap(QPoint(0, 0), bg);
+    }
+    if (nk2PmClut(pm)) {
+        /* THE CLUT DRAW PATH @0x43e090 (reached via the ctorFlag path —
+         * the !ctorFlag+clut case went to the size path): the clut pixmap
+         * replaces the text entirely. */
+        QImage img;
+        img = pm;                                 /* QImage::operator=(QPixmap const&) */
+        img = img.smoothScale(w - 2 * m_margin, h - 2 * m_margin);
+        p->drawImage(m_margin, m_margin, img);    /* sx/sy/sw/sh = the defaults */
+        return;
+    }
+    /* the text path */
+    if (m_caption.isEmpty())                      /* [caption.data+12] = len == 0 — EXACT */
+        return;
+    QPen penTemp = p->pen();                      /* the painter's pen@+32 copy */
+    int yOff = isDown() * 2;                      /* the sll is the beqz's DELAY SLOT —
+                                                     BOTH paths → 2·isDown ALWAYS */
+    if (!isEnabled()) {
+        /* §9c: the vendor: setPen(*[0x647160]) — the permanently-zero
+         * GOT slot (zero + no reloc — the family's broken import; the
+         * disabled pen colour, unresolvable) → CRASH-IF-DISABLED — NOT
+         * reproduced (documented; the §38ds precedent). The yOff doubling
+         * is unconditional (the delay slot) and IS reproduced. */
+    }
+    p->drawText(0, yOff, r.width(), r.height() - yOff, Qt::AlignCenter,
+                m_caption, -1, 0, 0);
+    if (m_flag253)
+        /* the bottom edge line @0x43e16c (the `sw s3,16(sp)` reloads the
+         * 4th arg → drawLine(0, h-1, w-1, h-1)) */
+        p->drawLine(0, r.height() - 1, r.width() - 1, r.height() - 1);
+    if (m_flag254)
+        p->drawRect(0, 0, r.width(), r.height()); /* the border @0x43e000 */
+    p->setPen(penTemp);                           /* the restore @0x43e018 + ~QPen */
 }
 
 /* setIconSet @0x43c5a0 (384 B) — RECONSTRUCTED (round 8eL, §38dv): the

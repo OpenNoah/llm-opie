@@ -71,8 +71,10 @@
  * setIconSet/pixmap/pixmap(E_STATE) trio IMPLEMENTED (round 8eL, §38dv —
  * the state-bit member identities resolved: widget_state&WState_Disabled
  * ≡ !isEnabled(), QButton::buttonDown ≡ isDown(), the fallback .data/.clut
- * check dead); drawButton remains DECODED-SHAPED-AND-STUBBED (the scoping
- * is in the cpp comment + §38dv — the clut paths/flag253/geometry remain).
+ * check dead); drawButton IMPLEMENTED (round 8eN, §38dx — the full
+ * renderer: size-to-fit + parent blend + clut/text paths + flag253/254;
+ * the §9c disabled-setPen documented + skipped; the clut SIZE path's
+ * vendor nonsense reproduced literally). NK2SkinButton is now COMPLETE.
  * All dead behind the integrity gate. */
 
 #include <qwidget.h>
@@ -153,9 +155,21 @@ public:
     QPixmap pixmap(E_STATE) const;        /* @0x43cad0 (136 B) */
     QPixmap pixmap() const;               /* @0x43c720 */
 
-    /* --- decoded-shaped, STUBBED (deferred — intricate; the scoping is
-     * in the cpp comment + note §38dv) --- */
-    void    drawButton(QPainter*);        /* @0x43dc1c — 1564 B renderer */
+    /* --- implemented (round 8eN — §38dx) --- */
+    void    drawButton(QPainter*);        /* @0x43dc1c (1564 B) — the custom
+                                             renderer: the size-to-fit
+                                             (font/clut) + setFixedSize +
+                                             the parent-background blend +
+                                             the clut-draw or centered-text
+                                             path + flag253/254 decorations
+                                             + the pen restore — the full
+                                             flow in the cpp; the §9c
+                                             disabled-setPen (0x647160 —
+                                             crash-if-disabled) documented
+                                             + skipped; the clut SIZE path's
+                                             vendor nonsense (w = (int)clut
+                                             + 2·margin!) reproduced
+                                             literally */
 
 public slots:
     /* slotPressed/slotReleased — the state-pixmap swaps (QButton::
