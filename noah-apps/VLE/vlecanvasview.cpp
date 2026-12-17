@@ -29,14 +29,126 @@
  * fun_graph_map/bmp_fact_two_obj/pic); the stub name-matches
  * (_Z13free_all_datav — the 13-char name + void ✓). */
 
-/* new_all_data — @0x5912d4 (2976 B) — the vendor's free function (the
- * canvas data model ALLOCATOR/initializer — newProject calls it after
- * free_all_data). The free-functions round will fill it; the empty stub
- * name-matches for the newProject link (_Z13new_all_datav — the same). */
+/* new_all_data — @0x5912d4 (2976 B — DECODED 8fy, COMMENT-ONLY: the
+ * canvas data model FULL RESET — newProject's two call sites (the
+ * skeleton's lines @645/@3531 — the vendor @0x53557c + the newProject
+ * tail) run it after free_all_data. WHY COMMENT-ONLY: the allbl/allcx
+ * classes (missing — the myallbl/myallcx placeholders await the round;
+ * myallbl's IDENTITY RESOLVED = allbl — see below), the L2 note-list's
+ * manual-refcount dance (the QStringData internals + the [gp-24332]
+ * runtime-initialized holder + the QString::makeSharedNull path), and
+ * the vleNoteEdit node types. The name-matched stub keeps the
+ * newProject link (_Z13new_all_datav). THE FULL MACHINE — the
+ * transcription blueprint:
+ *  0. creat_key (@0x7656E8) = 0; jie_dot_no (@0x7656F0) = 0.
+ *  1. heihezi (@0x7656F8, 100×28): per rec: [+0] = 0 (the flag);
+ *     the QString@+24 = "" (the empty string @0x5CF380 = de−3200 —
+ *     operator=(const char*)).
+ *  2. THE NOTE ARRAY (@0x7661E8, 100×56 — vleNoteEdit::createData/
+ *     saveData/C1 @0x49DA40/0x49E72C/0x49F85C are the other users):
+ *     per rec: rec[0] = 0; rec[52] (BYTE) = 0; and the rec[48] LIST:
+ *     node1 = {int count@0, node* list@4, QString text@8} (the 12-B
+ *     HEADER) over an intrusive CIRCULAR node list of 12-B nodes
+ *     {next@0, prev@4, QString@8}:
+ *     - count != 1 → SPECIAL rebuild (@0x591CCC): node1' = new(12)
+ *       {1, node0'}; node0' = new(12) {self, self, shared-null-QData
+ *       (ref++ — via the [gp-24332] holder or QString::
+ *       makeSharedNull when the holder is null)}; rec[48] = node1'.
+ *     - count == 1 → FREE: node1[8] = 0 (the header's QString nulled
+ *       WITHOUT a dance — quirk); walk the circular list from
+ *       node0 = node1[4]: per node: release its QString@+8 (the
+ *       INLINED ~QString — ref-- → the null-data compare →
+ *       QStringData::deleteSelf), operator delete(node); until
+ *       next == node0; then node0 = {self, self} (the empty reset).
+ *     (NB: rec[48] == 0 → the vendor DEREFERENCES NULL — the array
+ *     must be initialized by the vleNoteEdit side first; the skeleton
+ *     starts zeroed like the vendor's .bss — transcribe as-is.)
+ *  3. fact_two_obj (200×312): name@+0 = ""; zero +4, +8, +12, +16,
+ *     +28, +32, +36, +232..+308 — THE GAPS at +20/+24 and +40..+228
+ *     are NOT zeroed (the partial-reset quirk).
+ *  4. dianxian (@0x77C628, 500×848): name@+0 = ""; **+4 = the FLOAT
+ *     word 0xFF323296 (−2.3686524e38 — the dirty-word sentinel —
+ *     transcribe the WORD)**; +8, +12 = 0; +16..+815 = the 100 (x,y)
+ *     point pairs = 0 (the ×100 inner loop); +816, +820, +824 = 0.
+ *     (The loop's 847+1 strength-reduced split = the 848 stride.)
+ *  5. fact_ddszkg (50×104): zero +12, +16, +20, +24, +36, +40, +48,
+ *     +52, +56, +68; THEN +28 = −24, +32 = 4, +44 = 13, +60 = 23,
+ *     +64 = 4 (the defaults — NOT a zeroing).
+ *  6. fact_dcjdq (50×136): zero +12..+40, +52, +64, +68, +80, +92;
+ *     THEN +44 = −17, +48 = 12, +56 = −5, +60 = 12, +72 = 19,
+ *     +76 = −2, +84 = 19, +88 = 6.
+ *  7. fact_hdbzq (50×224) — **SHOW_SIGN-CONDITIONAL** (@0x591658):
+ *     g = show_sign (@0x7656E4 — the [gp-21516] slot → ** double-deref
+ *     **): zero +12, +16, +96, +108, +112, +124, +128, +140, +144
+ *     ALWAYS; then g == 0 → rec[156] NOT zeroed + constants
+ *     {+100=−31, +104=−7, +116=31, +120=−7, +132=−15, +136=7,
+ *     +148=14, +152=7}; g == 1 → rec[156] = 0 + constants {+100=−31,
+ *     +104=−7, +116=31, +120=−7, +132=−31, +136=3, +148=31,
+ *     +152=3}; ELSE → rec[156] = 0, NO constants (the three-way).
+ *  8. fact_3_15vbiao (200×144): name = ""; zero +4, +8, +32, +36,
+ *     +40, +52, +64, +76, +88, +92, +96, +100, +104, +108, +112,
+ *     +116, +120, +124 (the gaps +12, +44, +48, +80, +128..143 —
+ *     JieXianZhu's fields!); +16..+28 = the float quad (0x00000000,
+ *     0x408EF000 = 4.466796875, 0x00000000, 0x40AF4000 = 5.4765625)
+ *     @0x5D29C8..D4 (union-cast the words); then
+ *     **initPuTongFuTeBiaoJieXianZhu(i)** (the 8fg REAL).
+ *  9. fact_06_3abiao (200×144): the SAME zero set; +16..+28 = the
+ *     float quad (0x9999999A, 0x3F999999 — the double-0.1-pattern
+ *     dirty words, high ≠ 0.1's true 0x3FB99999 — transcribe as-is;
+ *     0xB68C2CD6, 0xBF28CF71) @0x5D29D8/DC + 0x5CD258/5C; then
+ *     **initPuTongAnPeiBiaoJieXianZhu(i)** (the 8fy REAL — the else
+ *     path always wins here: +32 was just zeroed).
+ * 10. anon40000 (@0x7E3E68, 500×80 — **found_first_jiei's** array,
+ *     31 slot refs): per rec: zero +0, +8..+76 — **+4 IS SKIPPED**
+ *     (the quirk: the rec's +4 field survives the reset).
+ * 11. **allbl::clear(&myallbl)** (@0x589724, 620 B — myallbl
+ *     @0x6498F0 = **680036 B** — THE IDENTITY RESOLVED: the allbl
+ *     CLASS — ctor @0x58A0A4 2452 B / dtor @0x58B3CC 1812 B /
+ *     deletebl(int) @0x5894C8 396 B / nametoindex(QString const&)
+ *     @0x589654 208 B — the update_t blocker's object!). Then
+ *     **allcx::clearmyallcx(&myallcx)** (@0x5893A0, 48 B — DECODED:
+ *     [0] = 0; for off = 0..0x36240 step 2016 (110 records):
+ *     [off+4] = 0; [8] = 3 — myallcx @0x6EF934 = 221764 B = 110 ×
+ *     2016 + 4). (Also seen: myallcaltree @0x725BB0 260008 B —
+ *     untouched here.)
+ * 12. fun_graph (@0x7FBBA8, 10×384) ×10: rec[68] (the flag) == 1 →
+ *     THE SAME PATH (the beq@0x591D74 → b@0x591924 is POINTLESS —
+ *     and the sw zero,0(s8) @0x591D78 is DEAD — s8 = the
+ *     [gp-31260]→0x6488E0 40-B object, += 4 per iteration, never
+ *     read). Per rec: +0 = f4, +4 = f5, +8 = f4, +12 = f5, +16 =
+ *     f6, +20 = f6, +24 = f0, +28 = f2 — the floats f4 = 0x054FD1AC
+ *     (9.7716e-36 dirty), f5 = 0x3F818B81 (1.0120698 dirty), f6 =
+ *     0x41F00000 (30.0), f0 = 0xC2700000 (−60.0), f2 = 0x42700000
+ *     (60.0); +32 = −1; +36 = 0; +40 = 0xFF000000 (QRgb red);
+ *     +44/+45/+52/+60 (BYTES) = 1; +64 = 2; +68 = 0 (the flag
+ *     cleared); +84 = 2; rec[48] = QObject::tr('网格' @0x5D29E0);
+ *     rec[56] = QObject::tr('标尺' @0x5D29E8); then ×5 (k = 0..4):
+ *     rec[88+4k] = 0xFF000000; rec[108+4k] = 1; rec[128+4k] =
+ *     QObject::tr('无变量' @0x5CF108); rec[168+4k] = 0;
+ *     rec[192+8k] = 0; rec[196+8k] = 0; rec[232+8k] = 0;
+ *     rec[236+8k] = 0; rec[272+4k] = 0; rec[296+8k] = 0;
+ *     rec[300+8k] = 0; rec[336+8k] = 0; rec[340+8k] = 0; then
+ *     +376/+380 = 0 (the double accumulator).
+ * 13. bmp_fact_two_obj (@0x6485C0, 200×4): 200 words = 0. pic
+ *     (@0x648934, 200×16): per rec: +0, +4, +8, +12 = 0 (the
+ *     QImage* + the flag).
+ * THE DEAD CLUSTER (inside the objdump range [0x5912D4,0x592168) but
+ * SEPARATE functions — no symbols): @0x591E74 (static helper):
+ * f(a0,a1) — the getenv path: runs ONLY for (a0==0 && a1==0xffff)
+ * (the (1,1) combo returns early): the QString member @+23448 of the
+ * object at [gp−32656]→0x6447B0 = **0 IN THE FILE** (never
+ * initialized → a NULL-deref if ever called) ← getenv("OPIEDIR"
+ * @0x5CB434) + QString::fromLatin1('/pics/np1000/nk2pub/'
+ * @0x5CB43C) via operator+= — DEAD. @0x592128/@0x592148: the
+ * trampolines jr [[gp−32660]→0x590000]+0x1E74 presetting
+ * (0,0xffff)/(1,0xffff) — never referenced. (The next real symbol:
+ * str_bl_to_str(QString const&) @0x592168.)
+ * GATE SAFETY: both call sites are event-driven (newProject's slot
+ * paths) — the gate exits before app.exec(); inert. */
 void new_all_data()
 {
-    /* STUB — @0x5912d4 (2976 B): the model allocator — the round will
-     * fill (the heihezi/dianxian/fact_* arrays' setup). */
+    /* STUB — @0x5912d4 (2976 B — DECODED 8fy; the full machine above —
+     * the allbl/allcx + the L2 dance block the REAL). */
 }
 
 /* auto_make_dotxy — @0x5C5998 (348 B) — the vendor's free function (the
@@ -208,6 +320,34 @@ void initPuTongFuTeBiaoJieXianZhu(int i)
         e[11] = 18;  e[12] = 25;              /* +44/+48 */
         e[17] = -3;   e[18] = 25;             /* +68/+72 */
         e[20] = -18;  e[21] = 25;             /* +80/+84 */
+    }
+}
+
+/* initPuTongAnPeiBiaoJieXianZhu — @0x58BF04 (132 B — DECODED REAL 8fy;
+ * the mangled name _Z29initPuTongAnPeiBiaoJieXianZhui = the 29-char
+ * name "initPuTongAnPeiBiaoJieXianZhu" + the int param "i" — the 8fr
+ * mangled-name rule). THE MIRROR of initPuTongFuTeBiaoJieXianZhu (8fg
+ * — the same 132-B shape, verified instruction-for-instruction) with
+ * the AMMETER's own palette (the per-component-literal rule — NOT a
+ * copy-paste): e = &fact_06_3abiao[i] (the 144-B stride — the
+ * [gp-22064] slot → 0x7F4B28 ✓); t = e[8] (+32 — the type):
+ * t == 1 → +44=−18, +48=25, +68=16, +72=25, +80=3, +84=25; else →
+ * +44=18, +48=25, +68=−18, +72=25, +80=−4, +84=25. (FuTe's (+68,+80)
+ * pair = (3,16)/(−3,−18); AnPei's = (16,3)/(−18,−4) — the vendor's
+ * per-component constants DIFFER. new_all_data's step-9 loop calls it
+ * ×200 AFTER zeroing +32 → the else path always wins there; the
+ * function itself is type-general.) */
+void initPuTongAnPeiBiaoJieXianZhu(int i)
+{
+    int* e = (int*)((char*)fact_06_3abiao + i * 144);
+    if (e[8] == 1) {           /* +32 — the type */
+        e[11] = -18; e[12] = 25;              /* +44/+48 */
+        e[17] = 16;   e[18] = 25;             /* +68/+72 */
+        e[20] = 3;    e[21] = 25;             /* +80/+84 */
+    } else {
+        e[11] = 18;  e[12] = 25;              /* +44/+48 */
+        e[17] = -18; e[18] = 25;              /* +68/+72 */
+        e[20] = -4;  e[21] = 25;              /* +80/+84 */
     }
 }
 
