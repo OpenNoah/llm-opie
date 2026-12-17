@@ -1158,8 +1158,85 @@ void CTextEdit::viewportMouseReleaseEvent(QMouseEvent* ev)
  * is DEFERRED. The 8dJ/8dK identifications (m_cacheX76/Y80 +
  * m_anchorA84/B96/C108 + flag120 bit 0) are the durable value. ---- */
 
-void CTextEdit::doSelection(const QPoint&)
+/* ROUND 8dS — IMPLEMENTED (the 8dK decode realized). The deviations
+ * per the precedent: (1) the formula bug LITERAL (x = contentsY() +
+ * point.x() — the discarded contentsX() as a bare statement); (2) the
+ * iterator teardowns = the AUTOMATIC destructors (the vendor's
+ * [0x644d9c] crash-slot artifact — the 8dK finding — omitted; the
+ * machine's teardown ORDER (it2 → it1 → edge) vs the skeleton's
+ * (it2 dtor → edge → it1 dtor) — order-irrelevant: the destructors
+ * touch no timer/flag state); (3) the s1-CLOBBER quirk LITERAL: the
+ * walk path's edge check uses the it2 POINTER on the machine →
+ * (visibleHeight < sp+344) always true → **the walk path ALWAYS
+ * timer64->start(100)** — transcribed as the unconditional start
+ * (deterministic machine behavior — NOT "fixed"; the early paths
+ * (same-point + pos==B/C) use point.y per the machine); (4) the
+ * machine's FOUR position() calls in the gates — position() is PURE
+ * between them (no iterator mutation) → ONE call ≡ (documented);
+ * (5) the 4e9d84 path's C.b: the machine writes C.a/C.c but NOT C.b
+ * (the stale value survives — LITERAL member-wise writes). */
+void CTextEdit::doSelection(const QPoint& point)
 {
+    contentsX();                   /* the result UNUSED — literal */
+    int x = contentsY() + point.x();   /* THE FORMULA BUG — literal */
+    int y = contentsY() + point.y();
+    if (x == m_engine->m_cachePt76.x() && y == m_engine->m_cachePt76.y()) {
+        /* the SAME-POINT path — the edge check with point.y */
+        if (point.y() < 0 || visibleHeight() < point.y())
+            m_engine->m_timer64->start(100);
+        else
+            m_engine->m_timer64->stop();
+        return;
+    }
+    CRichTextIterator it1(*richText());
+    it1.goTo(QPoint(x, y));
+    m_engine->m_flag120 |= 1;      /* the selection-active bit */
+    CQtTriple pos = it1.position();   /* the machine's 4 calls — pure — one */
+    if (pos != m_engine->m_anchorB96 && pos != m_engine->m_anchorC108) {
+        if (pos < m_engine->m_anchorA84) {
+            m_engine->m_anchorB96 = pos;
+            m_engine->m_anchorC108 = m_engine->m_anchorA84;
+        } else {
+            /* the 4e9d84 rotation: B ← A; C.a ← pos.a; C.c ← pos.c —
+             * C.b STALE (the machine's literal member writes) */
+            m_engine->m_anchorB96 = m_engine->m_anchorA84;
+            CQtTriple pos2 = it1.position();
+            m_engine->m_anchorC108.m_a = pos2.m_a;
+            m_engine->m_anchorC108.m_c = pos2.m_c;
+        }
+        /* THE WALK SECTION */
+        CRichTextIterator it2(*richText());
+        it2.goTo(m_engine->m_cachePt76);   /* the OLD cache point */
+        QRect accum = it2.lineGeometry();
+        accum = accum.unite(it1.lineGeometry());
+        for (;;) {   /* loop 1 — it1 advances toward it2 */
+            if (!(it1.position() < it2.position()))
+                break;                    /* → loop 2 */
+            if (!it1.right(FALSE))
+                break;                    /* → loop 2 (the 4e9c20 leg) */
+            accum = accum.unite(it1.lineGeometry());
+        }
+        for (;;) {   /* loop 2 — it2 advances toward it1 */
+            if (!(it2.position() < it1.position()))
+                break;                    /* → the tail */
+            if (!it2.right(FALSE))
+                break;                    /* → the tail (4e9ce0) */
+            accum = accum.unite(it2.lineGeometry());
+        }
+        /* THE TAIL */
+        m_engine->m_cachePt76 = QPoint(x, y);   /* the cache store */
+        repaintContents(accum, FALSE);
+    } else {
+        /* the pos==B/C teardown path — the automatic dtor (the
+         * vendor's [0x644d9c] artifact omitted) + the edge check */
+        if (point.y() < 0 || visibleHeight() < point.y())
+            m_engine->m_timer64->start(100);
+        else
+            m_engine->m_timer64->stop();
+    }
+    /* the walk path's edge check — the s1-CLOBBER quirk: ALWAYS
+     * start(100) on the machine (the it2 pointer vs visibleHeight) */
+    m_engine->m_timer64->start(100);
 }
 
 #include "ctextedit.moc"

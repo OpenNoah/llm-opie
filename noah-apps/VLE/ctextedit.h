@@ -404,8 +404,18 @@ protected:
          * the QChar::null precedent). */
     void doSelection(const QPoint&);
         /* vendor @0x4e97f8 (1852 B — _ZN9CTextEdit11doSelection
-         * ERK6QPoint) — STUB (round 8dJ — the selection cluster
-         * PENDING; declared for the doAutoScroll call — the 1852 B
+         * ERK6QPoint) — round 8dS, IMPLEMENTED (the 8dK decode
+         * realized — the full doc in the cpp: the formula bug + the
+         * discarded contentsX LITERAL, the flag120 |= 1, the
+         * pos!=B/!=C gates + the pos<A branch (B←pos, C←A) vs the
+         * 4e9d84 rotation (B←A, C.a/C.c←pos — C.b STALE), the walk
+         * (it2.goTo(&cache) + the two unite loops + the cache store +
+         * repaintContents), the edge checks (point.y) + **the s1-
+         * CLOBBER quirk: the walk path ALWAYS timer64->start(100)** —
+         * the automatic dtors = the intended teardowns (the
+         * [0x644d9c] artifact omitted) — originally: STUB (round 8dJ
+         * — the selection cluster PENDING; declared for the doAutoScroll
+         * call — the 1852 B
          * decode is a future round). */
 
     /* the EMPTY event overrides (@0x4e533c-0x4e5404 — each just
