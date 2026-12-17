@@ -219,9 +219,17 @@ struct CRichTextEngine
  * CTextEdit event/draw cluster rounds. The weak-symbol matches
  * (focusOutEvent/viewportResizeEvent/viewportMouseMoveEvent — the
  * skeleton's inline {}s emit W, the vendor T — behavior-equivalent
- * empties... EXCEPT viewportMouseMoveEvent @0x4e5358 which the 8dJ-
- * era read showed REAL calls (QColorGroup::=/QString::=/update/
- * viewport) — re-verify in the cluster round). ---- */
+ * empties. **THE 8dM VERIFICATION**: all four ARE empty on the
+ * vendor (viewportResizeEvent @0x4e533c / viewportMouseMoveEvent
+ * @0x4e5358 / clipboardChanged @0x4e5390 / focusOutEvent @0x4e5404 —
+ * each `jr ra; nop` 8 B — the 8?? "EMPTY event overrides" comment
+ * CONFIRMED; the 8dL-era "REAL calls" suspicion was a RANGE-DUMP
+ * BLEED — the calls (QColorGroup::= etc.) belong to the LOCAL helper
+ * functions interleaved in the gaps: **@0x4e5344: engine = [a0+192];
+ * return [engine+120] & 1 — the flag120 bit-0 (selection-active)
+ * reader — the doSelection companion (local, NOT dynsym-exported)**
+ * and @0x4e5360+ (the QColorGroup::= family — local). The symbol-
+ * type diff (W vs T) is cosmetic — the vtable behavior matches). ---- */
 class CTextEdit : public QScrollView
 {
     Q_OBJECT
