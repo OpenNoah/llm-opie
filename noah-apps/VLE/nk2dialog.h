@@ -64,11 +64,13 @@ public:
      * GetButtonTip const — a non-override duplicate; we override the
      * interface's non-const virtual so interface dispatch reaches our
      * implementation, matching vendor behaviour.) */
+    /* Declaration order = the vendor's primary-vtable order (+424..+440:
+     * Image, IntervalWidth, Width, Tip, Clicked; fixed 2026-12-18). */
     virtual QImage  GetButtonImage(WindowDecorationInterface::Button, int) const;
-    virtual void    ButtonClicked(WindowDecorationInterface::Button);
-    virtual int     GetButtonWidth(WindowDecorationInterface::Button);
     virtual int     GetButtonIntervalWidth(WindowDecorationInterface::Button);
+    virtual int     GetButtonWidth(WindowDecorationInterface::Button);
     virtual QString GetButtonTip(WindowDecorationInterface::Button);
+    virtual void    ButtonClicked(WindowDecorationInterface::Button);
 
     virtual void setCaption(const QString &);
     virtual void hide();

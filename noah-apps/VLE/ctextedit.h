@@ -402,9 +402,9 @@ public:
     void setPaper(const QBrush& b);
         /* vendor @0x4e5854 (204 B) — engine+24 AND engine+32
          * .setBrush(role, b) + the viewport repaint — future round */
-    QString text() const;
+    virtual QString text() const;      /* virtual in the vendor (vtable +552; 2026-12-18) */
         /* vendor @0x4e5628 (72 B) — returns engine->m_text (+12) */
-    QString context() const;
+    virtual QString context() const;   /* virtual in the vendor (vtable +556) */
         /* vendor @0x4e55e0 (72 B) — returns engine->m_context (+20) */
     const QColorGroup& paperColorGroup() const;
         /* vendor @0x4e5304 (12 B) — returns engine+32 */

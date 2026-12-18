@@ -76,13 +76,25 @@ public:
     bool taskbarIsVisible();     /* vendor @0x437730 (20 B): !(m_flags & 1) —
                                     NK2Widget LACKS this; NK2Dialog has it */
 
+public slots:                  /* the vendor's six, in moc order */
+    void repaintTitleBar();
+    virtual void done(int);
+    virtual void accept();
+    virtual void reject();
+    void titleBarChildInserted(QWidget *);
+    void titleBarChildRemoved(QWidget *);
+
+public:
     /* NMTitleButtonsInterface overrides (NK2Widget's set, byte-identical
      * vendor bodies). */
+    /* Declaration order = the vendor's primary-vtable order (+408..+436:
+     * done, accept, reject from the slots block above, then Image,
+     * IntervalWidth, Tip, Width, Clicked; fixed 2026-12-18). */
     virtual QImage  GetButtonImage(WindowDecorationInterface::Button, int) const;
-    virtual void    ButtonClicked(WindowDecorationInterface::Button);
-    virtual int     GetButtonWidth(WindowDecorationInterface::Button);
     virtual int     GetButtonIntervalWidth(WindowDecorationInterface::Button);
     virtual QString GetButtonTip(WindowDecorationInterface::Button);
+    virtual int     GetButtonWidth(WindowDecorationInterface::Button);
+    virtual void    ButtonClicked(WindowDecorationInterface::Button);
 
     virtual void setCaption(const QString &);
     virtual void hide();
@@ -94,13 +106,6 @@ public:
     MyToolBar *customBar() const;       /* vendor: unsymbolized */
     int  buttonNo(WindowDecorationInterface::Button) const;
 
-public slots:                  /* the vendor's six, in moc order */
-    void repaintTitleBar();
-    virtual void done(int);
-    virtual void accept();
-    virtual void reject();
-    void titleBarChildInserted(QWidget *);
-    void titleBarChildRemoved(QWidget *);
 
 protected:
     virtual void keyPressEvent(QKeyEvent *);

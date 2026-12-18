@@ -138,14 +138,26 @@ public:
          * body's truncation (m_flags = flags) + !(flags & 1) unchanged) */
     ~NK2Widget();
 
+public slots:                  /* the vendor's six, in moc order */
+    void repaintTitleBar();
+    virtual void done(int);
+    virtual void accept();
+    virtual void reject();
+    void titleBarChildInserted(QWidget *);
+    void titleBarChildRemoved(QWidget *);
+
+public:
     /* NMTitleButtonsInterface overrides (NK2Dialog's set, byte-identical
      * vendor bodies except GetButtonImage/GetButtonIntervalWidth — see the
      * header notes). */
+    /* Declaration order = the vendor's primary-vtable order (+408..+436:
+     * done, accept, reject from the slots block above, then Image,
+     * IntervalWidth, Tip, Width, Clicked; fixed 2026-12-18). */
     virtual QImage  GetButtonImage(WindowDecorationInterface::Button, int) const;
-    virtual void    ButtonClicked(WindowDecorationInterface::Button);
-    virtual int     GetButtonWidth(WindowDecorationInterface::Button);
     virtual int     GetButtonIntervalWidth(WindowDecorationInterface::Button);
     virtual QString GetButtonTip(WindowDecorationInterface::Button);
+    virtual int     GetButtonWidth(WindowDecorationInterface::Button);
+    virtual void    ButtonClicked(WindowDecorationInterface::Button);
 
     /* the dialog protocol, re-implemented on the widget base (the vendor's
      * moc lists them as slots — declared so below) */
@@ -159,13 +171,6 @@ public:
     MyToolBar *customBar() const;       /* vendor: unsymbolized @0x4554d0 */
     int  buttonNo(WindowDecorationInterface::Button) const;
 
-public slots:                  /* the vendor's six, in moc order */
-    void repaintTitleBar();
-    virtual void done(int);
-    virtual void accept();
-    virtual void reject();
-    void titleBarChildInserted(QWidget *);
-    void titleBarChildRemoved(QWidget *);
 
 protected:
     virtual void keyPressEvent(QKeyEvent *);
