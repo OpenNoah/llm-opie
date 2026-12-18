@@ -7545,7 +7545,9 @@ void VLECanvasView::readDataList(QStringList& list)
      *   GLOBAL) count@+0 + the stride-68 do-while (**8gAR — DECODED**);
      *   phase 2: [gp−25260] **stride 384 = THE FUN_GRAPH CANDIDATE** +
      *   [gp−31260] the parallel ptr array + #462(4) + [gp−29568] +
-     *   the inner loop (**8gAS — the remaining decode**); phase 3 =
+     *   the inner loop (**8gAS — DECODED: the 21-entry header + the
+     *   5×10 inner loop + the "true" byte flags + the 512−128 stride
+     *   split**); phase 3 =
      *   **THE PIC SECTION + THE MARKER GATES + THE PROGRAM SECTION +
      *   THE VERSION CHECK (8gAR — DECODED: "[图片]"/"[程序]" GBK tags
      *   via #402; 1.0f vs the version float)** →
@@ -7957,8 +7959,50 @@ void VLECanvasView::readDataList(QStringList& list)
      *   OPTIONAL SECTIONS ARE MARKED BY GBK CHINESE TAGS MATCHED VIA
      *   #402 — THE POSITIONAL SECTIONS (1-8) PRECEDE THEM.**
      *
+     * **THE PHASE 2 DETAIL (8gAS — FULL DECODE, 0x52CF10-0x52D944):
+     * THE FUN_GRAPH-CANDIDATE RECORDS** — the preamble: count2 = at(s0+1)
+     * → #622 → **blez → 0x52D948** (the pic gate — the phases CHAIN);
+     * s6 = count2; s7 = 0 (i); **s3 = [gp−25260]+84** (the store
+     * cursor); **s8 = [gp−31260]** (0x644CC4 — 6 refs — THE PARALLEL
+     * ARRAY). **THE OUTER LOOP** (0x52CF28-0x52D944; bne s6,s7 →
+     * 0x52CF28; s7 += 1; s3 += 384; s8 += 4 — the delay slot):
+     * - **[#462(4) → s0 — THE FACTORY, a 4-BYTE object; [gp−29568](s0)
+     *   (0x645360 — 107 refs — the common object-init); [s8] = s0
+     *   (the object → the parallel array)]** — per record.
+     * - **THE 21-ENTRY HEADER** (the record = 384 B; s3 = record+84):
+     *   2 doubles → +0/+8; **4 FLOATS (#242 + cvt.s.d — double→float
+     *   conversions!)** → +16/+20/+24/+28; 3 ints → +32/+36/+40;
+     *   **THE "true" BYTE FLAGS: K=9/10/12/14 → #681/76 ([gp−32096] —
+     *   QString operator==, 80 refs) vs de−1508 = "true"** → **bytes
+     *   +44/+45/+52/+60 = 1 on match, 0 on mismatch** (THE 4 beqz =
+     *   THE 4 "true" CHECKS — NOT a type dispatch (the 8gAQ guess
+     *   corrected); the mismatch cold blocks 0x52DF8C-0x52DFA8 do
+     *   `sb zero` in the delay slots); QStrings → +48/+56; 6 ints →
+     *   +64/+68/+72/+76/+80/+84 (+68 = an INT — the anon fn's "flag
+     *   +68" = this int, not a byte).
+     * - **THE INNER LOOP (5 iterations × 10 entries = 50 entries;
+     *   k=0..4; the bound: [sp+96]++ vs li v0,5)** — per iteration:
+     *   int → +88+4k; int → +108+4k; **QString → +128+4k (f(s5))**;
+     *   **QString → +148+4k (f(s4))**; int → +168+4k; double →
+     *   +192+8k; double → +232+8k; int → +272+4k; double → +296+8k;
+     *   double → +336+8k — with **s0/s4/s5 += 4 + s2 += 8 per
+     *   iteration** (0x52D8F8-0x52D908; s2's += 8 is the bne DELAY
+     *   slot). **THE STRIDE SPLIT: s4 = s7<<7 (128i), s5 = s7<<9
+     *   (512i) — 512−128 = 384 (0x52D2DC-0x52D2F0) — THE 847+1 QUIRK
+     *   AGAIN (the stride across two shifted counters)!**
+     * - **THE PER-RECORD CALLS: [gp−21472](i) (0x647300 — 3 refs) +
+     *   [gp−28476](i) (0x6457A4 — 3 refs)** (0x52D90C-0x52D930) — the
+     *   CALLBACK-PAIR family (3 refs each, like [gp−29056]/[gp−27912]).
+     * - **THE GAPS (never written)**: +46..+51, +53..+55, +57..+59,
+     *   +61..+63, +85..+87, +376..+383.
+     * - **THE IDENTITY**: stride 384 + the inner-loop doubles at
+     *   +192..+375 — **THE FUN_GRAPH ARRAY CANDIDATE (9×384 @0x7FBBA8)
+     *   stands** — the full confirmation needs the 0x7FBBA8 runtime
+     *   dump cross-check; [gp−31260] = the fun_graph_map candidate
+     *   (the parallel 4-byte handles).
+     *
      * THE REAL PLAN: section-by-section (10 sections + the tail — ALL
-     * DECODED except PHASE 2 (8gAS) + the program section + the tail;
+     * DECODED except the program section + the tail;
      * the note section is a STRUCTURE BUILDER (the COW circular list),
      * not a flat parse); the open questions: the #622 C form (atoi-shaped), the
      * #242 C form (atof-shaped), the at(0)/at(1) header semantics
@@ -7972,9 +8016,9 @@ void VLECanvasView::readDataList(QStringList& list)
      * origin**, the dianxian +4 sentinel's
      * (0xff9696fa) origin (the parse OVERWRITES it — runtime/deal_*
      * or file value?), the points-count <= 100 guarantee (the
-     * saveDataList verifies), **phase 2's identity ([gp−25260] the
-     * fun_graph candidate + [gp−31260] + the inner-loop s0
-     * reassignment + the 4-way beqz dispatch — 8gAS), phase 1's ±4
+     * saveDataList verifies), **the fun_graph confirmation (the 0x7FBBA8
+     * runtime-dump cross-check) + the #462(4) object's purpose + the
+     * [gp−21472]/[gp−28476]/[gp−29568] identities**, phase 1's ±4
      * record-origin ambiguity + [gp−27840]'s object identity (594
      * refs), the program array's identity ([gp−29448]) + the program
      * loop's full map, the #402 marker-match semantics, the
