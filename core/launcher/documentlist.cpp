@@ -117,7 +117,10 @@ DocumentList::DocumentList( ServerInterface *serverGui, bool /*scanDocs*/,
     d->scanDocs = cfg.readBoolEntry( "Enable", true );
     odebug << "DocumentList::DocumentList() : scanDocs = " << d->scanDocs << "" << oendl;
 
-    QTimer::singleShot( 10, this, SLOT( startInitialScan() ) );
+    // np1000 vendor (@0x42e1a0; 2026-12-18 call sweep): a direct call, not
+    // QTimer::singleShot(10, this, SLOT(startInitialScan())). The app links are
+    // loaded before the constructor returns.
+    startInitialScan();
 }
 
 // np1000 vendor (add96 RE, the helper @0x42b2c0, 0xb0 bytes — EXACT and

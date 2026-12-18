@@ -101,18 +101,17 @@ FirstUse::FirstUse(QWidget* parent, const char * name, WFlags wf) :
     // the -100 sentinel: setGroup("Setting"), PICTURE and MUSIC = qpeDir()
     // + the GBK-encoded path (the literals are GBK "内置一.gif" and
     // "音效一.mp3" — see the \x escapes), TYPE=1, write().
-    {
-        Config tcfg( "TurnonSetting" );
-        if ( tcfg.readNumEntry( "TYPE", -100 ) == -100 ) {
-            QTextCodec *gbk = QTextCodec::codecForName( "gbk" );
-            tcfg.setGroup( "Setting" );
-            tcfg.writeEntry( "PICTURE", QPEApplication::qpeDir() +
-                gbk->toUnicode( "data/system/turnon/picture/01\xc4\xda\xd6\xc3\xd2\xbb.gif" ) );
-            tcfg.writeEntry( "MUSIC", QPEApplication::qpeDir() +
-                gbk->toUnicode( "data/system/turnon/music/01\xd2\xf4\xd0\xa7\xd2\xbb.mp3" ) );
-            tcfg.writeEntry( "TYPE", 1 );
-            tcfg.write();
-        }
+    // The vendor keeps tcfg for the whole constructor (destroyed at the end) and
+    // looks the codec up once per write.
+    Config tcfg( "TurnonSetting" );
+    if ( tcfg.readNumEntry( "TYPE", -100 ) == -100 ) {
+        tcfg.setGroup( "Setting" );
+        tcfg.writeEntry( "PICTURE", QPEApplication::qpeDir() +
+            QTextCodec::codecForName( "gbk" )->toUnicode( "data/system/turnon/picture/01\xc4\xda\xd6\xc3\xd2\xbb.gif" ) );
+        tcfg.writeEntry( "MUSIC", QPEApplication::qpeDir() +
+            QTextCodec::codecForName( "gbk" )->toUnicode( "data/system/turnon/music/01\xd2\xf4\xd0\xa7\xd2\xbb.mp3" ) );
+        tcfg.writeEntry( "TYPE", 1 );
+        tcfg.write();
     }
 
     ServerApplication::allowRestart = FALSE;
@@ -151,33 +150,14 @@ FirstUse::FirstUse(QWidget* parent, const char * name, WFlags wf) :
 
     setFocusPolicy(NoFocus);
 
-    taskBar = new QWidget(0, 0, WStyle_Tool | WStyle_Customize | WStyle_StaysOnTop | WGroupLeader);
-
-    // np1000 vendor (add97 RE): the vendor FirstUse has NO InputMethods
-    // (no InputMethods symbol, no inputToggled string anywhere in the vendor
-    // binary), so the input-method button and its inputToggled ->
-    // calcMaxWindowRect connection are REMOVED; the two dialog buttons take
-    // the whole task-bar width.
-    back = new QPushButton(tr("<< Back"), taskBar);
-    back->setFocusPolicy(NoFocus);
-    connect(back, SIGNAL(clicked()), this, SLOT(previousDialog()) );
-
-    next = new QPushButton(tr("Next >>"), taskBar);
-    next->setFocusPolicy(NoFocus);
-    connect(next, SIGNAL(clicked()), this, SLOT(nextDialog()) );
-
-    // need to set the geom to lower corner
-    int buttonWidth = width() / 2;
-    int x = 0;
-
-    controlHeight = back->sizeHint().height();
-
-    back->setGeometry(x, 0, buttonWidth, controlHeight);
-    x += buttonWidth;
-    next->setGeometry(x, 0, buttonWidth, controlHeight);
-
-    taskBar->setGeometry( 0, height() - controlHeight, desk.width(), controlHeight);
-    taskBar->hide();
+    /* np1000 vendor (FirstUse::FirstUse @0x45dbc0; 2026-12-18 string/call sweep):
+       the vendor creates NO task bar and NO back/next buttons -- no QWidget or
+       QPushButton construction, no previousDialog/nextDialog connects (the
+       "<< Back"/"Next >>" strings are used only by updateButtons). taskBar, back
+       and next are never written, so they are left uninitialised, as in the
+       vendor; updateButtons(), terminated() and
+       newQcopChannel() dereference them (vendor quirk, reproduced). The vendor
+       destructor does not delete taskBar either. */
 
 #if defined(Q_WS_QWS) && !defined(QT_NO_COP)
     odebug << "Setting up QCop to QPE/System" << oendl;
@@ -226,9 +206,12 @@ FirstUse::FirstUse(QWidget* parent, const char * name, WFlags wf) :
         }
     }
 
-    Config config("locale");
-    config.setGroup( "Language");
-    lang = config.readEntry( "Language", "en");
+    {
+        // The vendor destroys this Config right after the read.
+        Config config("locale");
+        config.setGroup( "Language");
+        lang = config.readEntry( "Language", "en");
+    }
 
     // np1000 vendor (add97 RE, decomp lines 414-696): the first-boot default
     // writes that follow the language read. Each block is one Config object
@@ -287,7 +270,7 @@ FirstUse::~FirstUse()
 {
     delete appLauncher;
     delete docList;
-    delete taskBar;
+    // np1000 vendor: no delete taskBar (the vendor never creates it).
     ServerApplication::allowRestart = TRUE;
 }
 
@@ -555,7 +538,8 @@ void FirstUse::paintEvent( QPaintEvent * )
 
 void FirstUse::loadPixmaps()
 {
-    splash.convertFromImage( Resource::loadImage("launcher/firstuse")
+    // np1000 vendor @0x458dbc: the calibration splash, not launcher/firstuse.
+    splash.convertFromImage( Resource::loadImage("np1000/system/calibrate")
                              .smoothScale( width(), height() ) );
 
     setBackgroundPixmap(splash);

@@ -154,8 +154,9 @@ void Launcher::createGUI()
     while ( !m_desktop ) {
         m_desktop = newDesktop( this );
         if ( m_desktop ) {
-            connect( m_desktop, SIGNAL( clickStatusIcon(int,int) ),
-                     this, SLOT( procStatusIconClicked(int,int) ) );
+            // vendor spelling of the signatures (moc normalises them at connect time)
+            connect( m_desktop, SIGNAL( clickStatusIcon(int, int) ),
+                     this, SLOT( procStatusIconClicked(int, int) ) );
             break;
         }
         fprintf( stderr, "\xce\xde\xb7\xa8\xd4\xd8\xc8\xeb\xd7\xc0\xc3\xe6\xbf\xe2\xa3\xba\x25\x73\x0a",
@@ -198,8 +199,8 @@ void Launcher::createGUI()
              this, SLOT( procBatteryValue(int) ) );
 
     m_runningAppBar = new RunningAppBar( this );
-    connect( m_runningAppBar, SIGNAL( taskChanged(const AppLnk&,int) ),
-             this, SLOT( procTaskChanged(const AppLnk&,int) ) );
+    connect( m_runningAppBar, SIGNAL( taskChanged(const AppLnk& ,int) ),
+             this, SLOT( procTaskChanged(const AppLnk& ,int) ) );
 }
 
 void Launcher::destroyGUI()
@@ -472,7 +473,7 @@ void Launcher::procTaskChanged( const AppLnk &app, int state )
 {
     // vendor 0x444a38: wifi-app task tracking + forward to the desktop (setTask).
     if ( state == 1 )
-        QCopEnvelope( "QPE/IME", "imeEnableShow()" );
+        QCopChannel::send( "QPE/IME", "imeEnableShow()" );   // vendor: the 2-arg send, no envelope
 
     QString wifiCheck = app.property( "WifiCheck" );
     if ( wifiCheck.toInt() == 1 ) {
@@ -744,7 +745,7 @@ void Launcher::select( const AppLnk *appLnk )
 
 void Launcher::properties( AppLnk *appLnk )
 {
-    if ( appLnk->type() != "Folder" ) {          // No tr
+    if ( !( appLnk->type() == "Folder" ) ) {     // No tr (vendor: operator==)
         // vendor np1000: the properties dialog (execDialog) was dropped — the
         // LnkProperties object is constructed + destroyed (vestigial, 0x445300).
         LnkProperties prop( appLnk, 0 );

@@ -52,16 +52,19 @@ void NMQUSBMsgBox::show()
     // needs no a0). width()/2 is the SIGNED division — gcc's srl-31+addu+
     // sra dance. The old "(w - x + 1)/2" transcription misread x2-x1 as
     // width-x (wrong for non-origin geometries). move() = vtable slot 47
-    // (0xbc, preloaded); QWidget::show() is the tail call (jr t9).
+    // (0xbc, preloaded); QDialog::show() is the tail call (jr t9; the
+    // 2026-12-18 call sweep: it was QWidget::show(), which skips QDialog's
+    // modal handling).
     move( qApp->desktop()->width() / 2 - width() / 2,
           qApp->desktop()->height() / 2 - height() / 2 );
-    QWidget::show();
+    QDialog::show();
 }
 
 void NMQUSBMsgBox::hide()
 {
-    // np1000 vendor (hide @ 0x475e7c): a pure base-class hide (tail call).
-    QWidget::hide();
+    // np1000 vendor (hide @ 0x475e7c): a pure base-class hide (tail call) to
+    // QDialog::hide() (the 2026-12-18 call sweep; was QWidget::hide()).
+    QDialog::hide();
 }
 
 bool NMQUSBMsgBox::eventFilter( QObject *o, QEvent *e )

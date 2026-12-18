@@ -1126,7 +1126,7 @@ void ServerApplication::powerChange( const QString &msg )
                 sysScript( " echo 1 > /proc/sys/pm/suspend  " );
             puts( "======================== resume start!!! =========== " );
             m_screensaver->setInterval( -1 );
-            char rtcBuf[32] = "";    // vendor zeroes ~30B, then fscanf %s
+            char rtcBuf[30] = { 0 };    // vendor: 30 bytes zeroed inline (7 sw + sh), then fscanf %s
             FILE *f = fopen( "/proc/jz/rtc", "rw" );
             if ( f ) {
                 fscanf( f, "%s", rtcBuf );

@@ -194,8 +194,8 @@ void Calibrate::show()
 	// qcopReceive(...)). The add55 note "nothing inside qpe connects
 	// qcopReceive" is RETRACTED — show() is the connection point.
 	s_qcopChannel = new QCopChannel( "QPE/System", this );
-	connect( s_qcopChannel, SIGNAL( received(const QCString&, const QByteArray&) ),
-		 this, SLOT( qcopReceive(const QCString&, const QByteArray&) ) );
+	connect( s_qcopChannel, SIGNAL( received(const QCString&,const QByteArray&) ),
+		 this, SLOT( qcopReceive(const QCString&,const QByteArray&) ) );
 	grabMouse();
 	QWSServer::mouseHandler() ->getCalibration( &goodcd );
 	QWSServer::mouseHandler() ->clearCalibration();
@@ -316,15 +316,12 @@ void Calibrate::paintEvent( QPaintEvent * )
 	QPainter p( this );
 	int y = height() / 3;
 
-	// np1000 vendor (add72 RE): the font block — the vendor's codegen copies
-	// an UNINITIALIZED stack QFont (QFont::QFont(QFont const&) from a
-	// never-written 236B buffer — their patched Qt had an inline font()
-	// accessor the tree's Qt lacks; the vendor's libqte differs from the
-	// tree's). The tree uses the default-constructed QFont — same call
-	// shape (one init + 3 setters + setFont + dtor) and a safe d (QFont()
-	// is out-of-line; setPointSize has NO null-d check in libqte, so the
-	// vendor's garbage copy is UB that happens to work there).
-	QFont f;
+	// np1000 vendor (@0x44b098): the font is a copy of the painter's current
+	// font, QFont f = p.font() (the inline accessor returns QPainter::cfont at
+	// painter+28; the copy source is sp+116 with the painter at sp+88). The
+	// add72 note called this an uninitialised buffer; it is not (corrected
+	// 2026-12-18, call sweep).
+	QFont f = p.font();
 	f.setPointSize( 16 );
 	f.setItalic( FALSE );
 	f.setWeight( 50 );

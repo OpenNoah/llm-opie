@@ -60,6 +60,10 @@ private:
     QPixmap splash;
     QPixmap buttons;
 
+    // np1000 vendor layout: one more word before back (back/next/taskBar are at
+    // +204/+208/+240 in the vendor). No vendor FirstUse function reads or
+    // writes it.
+    void *vendorUnused200;
     QPushButton *back;
     QPushButton *next;
     int controlHeight;
