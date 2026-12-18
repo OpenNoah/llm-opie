@@ -29,9 +29,11 @@ void VLPainter::setPenWidth(int w)
 /* setFontSize @0x463650: QFont f(font()); f.setPointSize(sz); setFont(f); ~f. */
 void VLPainter::setFontSize(int sz)
 {
-    QFont f(font());
-    f.setPointSize(sz);
-    setFont(f);
+    if (sz > 0) {          /* the vendor ignores sizes <= 0 (2026-12-18) */
+        QFont f(font());
+        f.setPointSize(sz);
+        setFont(f);
+    }
 }
 
 /* TextWidth @0x463330: QFontMetrics(font()).width(s, -1) (the -1 = the whole

@@ -2228,9 +2228,10 @@ void VLECanvasView::paintEvent(QPaintEvent*)
      * @0x525df0) — the pending buffer cleared after the blit (the
      * double-buffer: m_screen = the screen image, m_back = pending). */
     bitBlt(this, 0, 0, &m_screen, 0, 0, -1, -1, Qt::CopyROP, FALSE);
-    if (!m_back.isNull())
+    if (!m_back.isNull()) {
         m_screen = m_back;
-    m_back.resize(0, 0);
+        m_back.resize(0, 0);   /* inside the test, as in the vendor (2026-12-18) */
+    }
 }
 
 void VLECanvasView::setBackgroundColor(const QColor& c)
@@ -2241,7 +2242,7 @@ void VLECanvasView::setBackgroundColor(const QColor& c)
      * applies the OR/AND pair that cancels (= rgbVal & 0xFFFFFF — the
      * literal kept); then the TAIL call redraw() (@0x526a88→0x525e14). */
     m_bgFlag = 1;
-    m_bgColor = (c.rgb() | 0xff000000) & 0x00FFFFFF;
+    m_bgColor = c.rgb() & 0x00FFFFFF;
     redraw();
 }
 
@@ -4079,11 +4080,12 @@ int VLECanvasView::findHeiHeZi(int x, int y)
      * point-in-rect. */
     int* objs = heihezi;
     for (int i = 0; i < 100; i++, objs += 7) {
-        if (objs[0] != 0) {
-            if (objs[1] < x && x < objs[1] + objs[3] &&
-                objs[2] < y && y < objs[2] + objs[4])
-                return i;
-        }
+        if (objs[0] == 0)      /* the first free entry ends the scan
+                                  (2026-12-18; ours skipped it) */
+            return -1;
+        if (objs[1] < x && x < objs[1] + objs[3] &&
+            objs[2] < y && y < objs[2] + objs[4])
+            return i;
     }
     return -1;
 }

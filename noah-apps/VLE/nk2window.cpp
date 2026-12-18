@@ -64,7 +64,7 @@ void NK2Window::initUI()
     else
         clearWFlags(WType_TopLevel | WStyle_ContextHelp); /* &= ~16385 */
 
-    m_state &= ~2;                                /* +216 */
+    m_state &= ~1;                                /* +216 */
 
     /* qApp — the vendor's slot is ZERO (§9c; nk2widget.h): */
     connect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
@@ -225,7 +225,9 @@ int NK2Window::GetButtonIntervalWidth(WindowDecorationInterface::Button b)
 {
     /* vendor @0x437744 (8 B): HARDCODED `return 2` (= libqpe's base value —
      * nk2widget.cpp's comment). Delegation is behaviourally identical. */
-    return NMTitleButtonsInterface::GetButtonIntervalWidth(b);
+    (void)b;
+    return 2;   /* the vendor returns 2 directly (8 B; the base also
+                   returns 2), 2026-12-18 */
 }
 
 QString NK2Window::GetButtonTip(WindowDecorationInterface::Button b)
@@ -304,12 +306,12 @@ void NK2Window::closeEvent(QCloseEvent *e)
     /* vendor @0x4379d8 (196 B — NK2Widget's 196): qDebug FIRST ("NK2Window::
      * closeEvent(QCloseEvent *ev)" @0x5CB330 — the vendor's quirk), then the
      * zero-slot base chain, then the disconnect mirror, then the state/
-     * exit_loop (m_state &= ~2 only inside the bit0 branch). */
+     * exit_loop (m_state &= ~1 only inside the bit0 branch). */
     qDebug("NK2Window::closeEvent(QCloseEvent *ev)");
     NMQWidget::closeEvent(e);
     disconnect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
     if (m_state & 1) {
-        m_state &= ~2;
+        m_state &= ~1;
         qApp->exit_loop();
     }
 }
@@ -320,7 +322,7 @@ void NK2Window::hide()
      * + the state/exit_loop (the &= ~2 only inside the bit0 branch). */
     NMQWidget::hide();
     if (m_state & 1) {
-        m_state &= ~2;
+        m_state &= ~1;
         qApp->exit_loop();
     }
 }

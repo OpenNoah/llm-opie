@@ -74,7 +74,8 @@ int isExistsSDCard()
     char buf[8];
     if (fread(buf, 1, 6, f) == 6) {   /* 6 = strlen("INSERT") */
         buf[6] = 0;
-        fclose(f);
+        /* vendor quirk: no fclose on this path; the FILE leaks
+         * (2026-12-18, Ghidra + objdump: fclose only on a short read) */
         return strcmp(buf, "INSERT") == 0;
     }
     fclose(f);

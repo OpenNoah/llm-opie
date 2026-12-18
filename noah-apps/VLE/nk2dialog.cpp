@@ -45,7 +45,7 @@ NK2Dialog::NK2Dialog(QWidget *parent, const char *name,
     /* m_caption (+232): the vendor copies the lazily shared-null QString
      * (makeSharedNull global @slot 0x6467d4, ref++) — QString's default
      * ctor yields the same shared-null state. */
-    m_state &= ~2;               /* +228: vendor clears bit1 of the
+    m_state &= ~1;               /* +228: vendor clears bit0 (li -2 = ~1; was misread as ~2, 2026-12-18) of the
                                     (uninitialised) member — kept verbatim */
     initUI();                    /* vendor @0x43a94c via GOT slot 0x646630 */
 }
@@ -322,7 +322,7 @@ void NK2Dialog::closeEvent(QCloseEvent *e)
 void NK2Dialog::hide()
 {
     /* vendor @0x43a578 (124 B): QDialog::hide(this) via [0x646e10]; then
-     * if (m_state(+228) & 1) { m_state &= ~2; qApp->exit_loop() } (the
+     * if (m_state(+228) & 1) { m_state &= ~1; qApp->exit_loop() } (the
      * [gp-22448] tail-call, a0 = [[0x645710]] = qApp).
      * AUDIT 2026-12-18: [0x646e10] is a loader-bound global .got entry →
      * QDialog::hide() (not an "unresolvable zero slot"), and the second
@@ -331,7 +331,7 @@ void NK2Dialog::hide()
      * QDialog::hide() exactly like the vendor. */
     NMQDialog::hide();
     if (m_state & 1) {
-        m_state &= ~2;
+        m_state &= ~1;
         qApp->exit_loop();
     }
 }

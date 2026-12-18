@@ -86,7 +86,7 @@ void NK2Widget::initUI()
     else
         clearWFlags(WType_TopLevel | WStyle_ContextHelp); /* &= ~16385 */
 
-    m_state &= ~2;                                /* +216: vendor clears bit1
+    m_state &= ~1;                                /* +216: vendor clears bit0 (li -2 = ~1; was misread as ~2, 2026-12-18)
                                                      of the (uninitialised)
                                                      member — kept verbatim
                                                      (NK2Dialog does this in
@@ -271,7 +271,9 @@ int NK2Widget::GetButtonIntervalWidth(WindowDecorationInterface::Button b)
      * same value libqpe's base returns (libqpe.so @0x13e25c: li v0,2;
      * jr ra). NK2Dialog's version delegates instead. Delegation is
      * behaviourally identical here. */
-    return NMTitleButtonsInterface::GetButtonIntervalWidth(b);
+    (void)b;
+    return 2;   /* the vendor returns 2 directly (8 B; the base also
+                   returns 2), 2026-12-18 */
 }
 
 QString NK2Widget::GetButtonTip(WindowDecorationInterface::Button b)
@@ -358,13 +360,13 @@ void NK2Widget::closeEvent(QCloseEvent *e)
      * NK2Dialog's closeEvent has no log), then the base chain via zero
      * slot [0x646AD8] (§9c), then the disconnect (mirror of initUI's
      * connect; qApp via zero slot), then the state/exit_loop (qApp via
-     * zero slot). NOTE: m_state &= ~2 executes only inside the bit0
+     * zero slot). NOTE: m_state &= ~1 executes only inside the bit0
      * branch (vendor quirk — same structure as hide()). */
     qDebug("NK2Widget::closeEvent(QCloseEvent *ev)");
     NMQWidget::closeEvent(e);
     disconnect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
     if (m_state & 1) {
-        m_state &= ~2;
+        m_state &= ~1;
         qApp->exit_loop();
     }
 }
@@ -373,10 +375,10 @@ void NK2Widget::hide()
 {
     /* vendor @0x45550c (124 B): base chain via zero slot [0x646230] (§9c),
      * then the state-bit maintenance + exit_loop (qApp via zero slot).
-     * m_state &= ~2 only inside the bit0 branch (vendor quirk). */
+     * m_state &= ~1 only inside the bit0 branch (vendor quirk). */
     NMQWidget::hide();
     if (m_state & 1) {
-        m_state &= ~2;
+        m_state &= ~1;
         qApp->exit_loop();
     }
 }
