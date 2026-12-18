@@ -23,6 +23,16 @@
 #include "vleprogramwnd.h"  /* VLEProgramWnd::error (doing) */
 #include "vleheihezi.h"      /* toCreateHeiHeZi */
 #include "vleinputpassword.h" /* openHeiHeZi */
+#include "vlecellset.h"      /* procObjectAttribute's dialogs */
+#include "vledianzu.h"
+#include "vleyibiao.h"
+#include "vleoutwin.h"
+#include "vlebaoxiansi.h"
+#include "vlejidianqi.h"
+#include "vlexianquancitie.h"
+#include "vleqiegecilixian.h"
+#include "vlefadianji.h"
+#include "vlenoteedit.h"
 #include <string.h>   /* memset (initGlobalVar) */
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
 #include <stdlib.h>   /* malloc/free */
@@ -2303,7 +2313,7 @@ void VLECanvasView::procLongPress()
      * at de+8460 @0x5D210C (the 9 entries read programmatically):
      * - ID 0 → stop(); deleteObject() [STUB]; run()
      * - ID 1 → repairObject() (the 8fD REAL)
-     * - ID 2 → procObjectAttribute() [STUB]
+     * - ID 2 → procObjectAttribute() (§74)
      * - ID 3 → THE newProject-TAIL CLONE: jon = just_obj_no (read BEFORE
      *   auto_make_dotxy); w = dianxian + jon*848; dianxian_lian1 = 0;
      *   creat_key = 0; auto_make_dotxy() [STUB]; dianxian[jon]+816 = 0;
@@ -2326,7 +2336,7 @@ void VLECanvasView::procLongPress()
      * code for negative ids (the exec() cancel path?). Unreproducible
      * without the update_v decode — the C++ default falls through to
      * the return. THE DEPENDENCIES: all present (the initPopupMenu/
-     * deleteObject/procObjectAttribute/auto_make_dotxy STUBS are
+     * deleteObject/auto_make_dotxy STUBS are
      * name-matched; repairObject/turnObject/run/redraw/newProject-tail
      * are REAL; QPopupMenu::exec is Qt). */
     adjustObject(adjust_key);
@@ -2349,7 +2359,7 @@ void VLECanvasView::procLongPress()
             repairObject();                   /* the 8fD REAL */
             break;
         case 2:
-            procObjectAttribute();            /* the STUB */
+            procObjectAttribute();
             break;
         case 3: {
             /* THE newProject-TAIL CLONE (8fk's tail, inline) */
@@ -3135,41 +3145,142 @@ void VLECanvasView::deleteObject()
      * the fact arrays ✓. */
 }
 
+/* @0x528188: the attribute dialog for the selected object, by
+ * adjust_key. vleCellSet, vleDianZu, vleYiBiao and vleOutWin are
+ * allocated on the heap through four typed pointers; the other dialogs
+ * live on the stack. exec() == 1 sets m_bgFlag (+212) and re-runs
+ * doing(). The timer is stopped while the dialog is open. Keys without
+ * a dialog only restart the timer. Notes 16 §74. */
 void VLECanvasView::procObjectAttribute()
 {
-    /* @0x528188 (2816 B — DECODED 8gF, COMMENT-ONLY: THE ATTRIBUTE
-     * DIALOG FACTORY — the attribute-menu entry (procLongPress's / the
-     * menu's ID dispatch). WHY COMMENT-ONLY: **TWELVE DIALOG CLASSES
-     * MISSING** — vleYiBiao(YIBIAO_TYPE,...) ×7, vleCellSet(CELLTYPE,
-     * ...) ×6, vleDianZu(DIANZU_TYPE,...,uint) ×4, vleOutWin(OUT_TYPE,
-     * ...) ×3, vleFaDianJi(FADIANJI_TYPE,...) ×2, vleBaoXianSi,
-     * vleXianQuanCiTie, vleQieGeCiLiXian, vleJiDianQi, vleNoteEdit —
-     * all absent (NK2Dialog::exec ×11). THE STRUCTURE (checkpoint —
-     * the full map lands with the dialog round):
-     * 0. qDebug('pp' @0x5CE528, 1303, 'ute' @0x5D21A8 — **THE TAIL OF
-     *    "procObjectAttribute"** (0x5D21A0 = "procObjectAttribute\0" —
-     *    the tail-sharing quirk), 'vlecanvasview.cpp' @0x5D1014) — the
-     *    debug remnant; then stop() (the m_timer).
-     * 1. THE LEVEL-1 DISPATCH on adjust_key (the DEAD delay-slot li
-     *    12/52/81 quirk — overwritten by the next li): k == 25 →
-     *    0x528328; k < 26 → 0x5282B8 (LEVEL 2: k == 1 → 0x5285CC
-     *    (the vleDianZu region); k < 13 → 0x5284F0; ...); k == 62
-     *    (电铃) → 0x528588 (vleOutWin); k < 63 → 0x528488; k == 92
-     *    (qiege) → 0x528790 (vleQieGeCiLiXian); k < 93 → 0x5286A8
-     *    (vleCellSet/vleXianQuanCiTie region); k == 95 → 0x5289FC
-     *    (vleFaDianJi); k == 1000 → 0x528AE4 (**vleNoteEdit**); k ==
-     *    93 → 0x528260 (vleFaDianJi(FADIANJI_TYPE 0, [this+12], 0));
-     *    else → 0x528450: **run()** → epilogue (the timer restart, no
-     *    dialog).
-     * 2. THE DIALOG-PATH PATTERN: the stack object (sret = sp+840) →
-     *    ctor(type const, parent, name=0) — the sampled parent =
-     *    **[this+12]** (the QWidget-base field — identity TBD) →
-     *    NK2Dialog::exec() → dtor → s0 = result → 0x528448: **if
-     *    (s0 == 1) → 0x52856C (the apply path)**; else run() →
-     *    epilogue.
-     * 3. THE DEPS: the twelve dialog classes + NK2Dialog (the skeleton
-     *    HAS nk2dialog.h — exec? verify) + the apply path (0x52856C —
-     *    the result application, undecoded here). */
+    qDebug("[%s:%d]%s", "vlecanvasview.cpp", 1303, "procObjectAttribute");
+    stop();
+    vleCellSet* cs = 0;
+    vleDianZu*  dz = 0;
+    vleYiBiao*  yb = 0;
+    vleOutWin*  ow = 0;
+    int r = 0;
+    switch (adjust_key) {
+    case 1:     /* 普通电阻 */
+        dz = new vleDianZu(DZ_PUTONG, parentWidget(), 0, 0);
+        break;
+    case 12:    /* 滑动变阻器 */
+        dz = new vleDianZu(DZ_HUADONG, parentWidget(), 0, 0);
+        break;
+    case 13:    /* 电阻丝 */
+        dz = new vleDianZu(DZ_SI, parentWidget(), 0, 0);
+        break;
+    case 14:    /* 变阻箱 */
+        dz = new vleDianZu(DZ_XIANG, parentWidget(), 0, 0);
+        break;
+    case 2:
+        cs = new vleCellSet(CELL_WUXIAN, parentWidget(), 0);
+        break;
+    case 21:
+        cs = new vleCellSet(CELL_GAN_1V5, parentWidget(), 0);
+        break;
+    case 22:
+        cs = new vleCellSet(CELL_XU, parentWidget(), 0);
+        break;
+    case 23:
+        cs = new vleCellSet(CELL_GAN_GROUP, parentWidget(), 0);
+        break;
+    case 24:
+        cs = new vleCellSet(CELL_XU_GROUP, parentWidget(), 0);
+        break;
+    case 25:
+        cs = new vleCellSet(CELL_9V, parentWidget(), 0);
+        break;
+    case 4:
+        yb = new vleYiBiao(YB_SHUZI_FUTEBIAO, parentWidget(), 0);
+        break;
+    case 5:
+        yb = new vleYiBiao(YB_SHUZI_ANPEIBIAO, parentWidget(), 0);
+        break;
+    case 41:
+        yb = new vleYiBiao(YB_FUTEBIAO, parentWidget(), 0);
+        break;
+    case 51:
+        yb = new vleYiBiao(YB_ANPEIBIAO, parentWidget(), 0);
+        break;
+    case 52:
+        yb = new vleYiBiao(YB_LINGMINDIANLIUJI, parentWidget(), 0);
+        break;
+    case 53:
+        yb = new vleYiBiao(YB_SHUZI_OUMUBIAO, parentWidget(), 0);
+        break;
+    case 55:
+        yb = new vleYiBiao(YB_WEIANBIAO, parentWidget(), 0);
+        break;
+    case 6:
+        ow = new vleOutWin(OUT_DIANDENG, parentWidget(), 0);
+        break;
+    case 61:
+        ow = new vleOutWin(OUT_XINHAODENG, parentWidget(), 0);
+        break;
+    case 62:
+        ow = new vleOutWin(OUT_DIANLING, parentWidget(), 0);
+        break;
+    case 8: {
+        vleBaoXianSi d(parentWidget(), 0);
+        r = d.exec();
+        break;
+    }
+    case 81: {
+        vleJiDianQi d(parentWidget(), 0);
+        r = d.exec();
+        break;
+    }
+    case 91: {
+        vleXianQuanCiTie d(parentWidget(), 0);
+        r = d.exec();
+        break;
+    }
+    case 92: {
+        vleQieGeCiLiXian d(parentWidget(), 0);
+        r = d.exec();
+        break;
+    }
+    case 93: {
+        vleFaDianJi d(JIAOLIU_FADIANJI, parentWidget(), 0);
+        r = d.exec();
+        break;
+    }
+    case 95: {
+        vleFaDianJi d(ZHILIU_FADIANJI, parentWidget(), 0);
+        r = d.exec();
+        break;
+    }
+    case 1000: {
+        vleNoteEdit d(parentWidget(), "");
+        r = d.exec();
+        break;
+    }
+    default:
+        run();
+        return;
+    }
+    if (cs) {
+        r = cs->exec();
+        delete cs;
+    }
+    if (dz) {
+        r = dz->exec();
+        delete dz;
+    }
+    if (yb) {
+        r = yb->exec();
+        delete yb;
+    }
+    if (ow) {
+        r = ow->exec();
+        delete ow;
+    }
+    if (r == 1) {
+        m_bgFlag = 1;
+        doing();
+    }
+    run();
 }
 
 void VLECanvasView::procTiming()

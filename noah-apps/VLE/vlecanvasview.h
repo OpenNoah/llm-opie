@@ -303,7 +303,7 @@ public:
 public slots:
     void newProject();        /* @0x5268b0 (436 B) — the 8fC+8fk REAL (the full machine — the tail filled 8fk, the +612 miss fixed) */
     void procLongPress();     /* @0x547680 (884 B) — the 8fp REAL (the long-press menu — the 9-case jump table + the negative-ID quirk documented) */
-    void procObjectAttribute();/* @0x528188 (2816 B) — DECODED 8gF COMMENT-ONLY (the attribute dialog factory — the level-1/2 adjust_key dispatch + the 12 missing dialog classes + the exec()==1 apply path) */
+    void procObjectAttribute();/* @0x528188 (2816 B) — the attribute dialog for adjust_key (notes 16 §74) */
     void redraw();            /* @0x525e14 (208 B) — the 8fl REAL (fill + VLEDraw::redraw + repaint) */
     void doing();             /* @0x527DE4 (932 B) — STUB (the 8fw decode — the HLS cluster + VLEProgramWnd deps) */
     void setKey(E_CREATE_KEY);/* @0x526a9c (252 B) — the 8fq REAL (the qDebug quirk + the -1-path wire cleanup + the resize) */
