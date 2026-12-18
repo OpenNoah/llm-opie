@@ -8073,8 +8073,11 @@ void VLECanvasView::readDataList(QStringList& list)
      * **ALL DECODED + THE COMPLETE 21-BLOCK FLOW MAP (8gAT) — THE REAL
      * TRANSCRIPTION = THE NEXT ARC**;
      * the note section is a STRUCTURE BUILDER (the COW circular list),
-     * not a flat parse); the open questions: the #622 C form (atoi-shaped), the
-     * #242 C form (atof-shaped), the at(0)/at(1) header semantics
+     * not a flat parse); the open questions: ~~the #622 C form~~
+     * **RESOLVED 8gAU: #622 = QString::toInt(0,10), #242 =
+     * QString::toDouble(0), [gp−29944] = QString::toFloat(0)** (the
+     * exact argument-shape matches — qstring.h:457/462/463); the
+     * at(0)/at(1) header semantics
      * (the 2.1 version branch), the count<=0 path's entry, the
      * 96-entry type table's full mapping, the boundary-filler
      * verification (section 1's final s3), the [gp−31772] target's
@@ -8095,7 +8098,93 @@ void VLECanvasView::readDataList(QStringList& list)
      * The gate-inert status:
      * openFromFile calls it — the gate never reaches it (main fails
      * first — "decode bad"). */
-    (void)list;
+
+    /* --- TRANSCRIPTION (8gAU — BEGINS): THE SLOT C FORMS RESOLVED by
+     * the EXACT argument-shape matches: **#622 (str, 0, 10) =
+     * QString::toInt(bool* ok=0, int base=10)** (qstring.h:457);
+     * **#242 (str, 0) = QString::toDouble(bool* ok=0)** (qstring.h:462);
+     * **[gp−29944] (→ mov.s $f20) = QString::toFloat(bool* ok=0)**
+     * (qstring.h:463 — the preamble's FLOAT); at(i) = QValueList::at;
+     * f = QString::operator=. THIS ROUND: the preamble's count read +
+     * SECTION 1 (two_obj) REAL; the version branch + the shared-null
+     * machinery + the type switch + sections 2-9 + the tail =
+     * documented placeholders (BLOCKED/unmapped). */
+
+    /* THE PREAMBLE's count (at(2) → #622 = toInt(0,10)): REAL. The
+     * version branch (the 'V' search + the toFloat + the 2.1 compare —
+     * [gp−29444]/[gp−20748] unidentified; the shared-null attach
+     * [gp−24332]/factory 1850/destructor 1744 — external) = BLOCKED —
+     * the transcription assumes x <= 2.1 (the main parse); the > 2.1
+     * warning path ([gp−29820](de−3200) + [gp−24688](de+4172 =
+     * "文件版本过高，请")) = BLOCKED. */
+    int count = list.at(2).toInt(0, 10);
+    int cur = 3;               /* the section-1 entry cursor (starts 3) */
+    int max36 = 0;             /* [sp+104] — the max tracker (0x529D44) */
+    if (count > 0) {
+        /* SECTION 1 (two_obj, 0x529CEC-0x52A5AC): 65 entries/record. */
+        for (int rec = 0; rec < count; rec++) {
+            int* r = fact_two_obj + rec * 78;   /* the 312-B record */
+            /* name: at(cur) → f(record+0) */
+            *(QString*)(void*)r = list.at(cur);
+            /* 9 ints: at(cur+1..+9) → +4..+36 (the s0 = base+36
+             * negative-offset stores) */
+            for (int k = 1; k <= 9; k++)
+                r[k] = list.at(cur + k).toInt(0, 10);
+            /* 7 doubles: at(cur+10..+16) → +232..+280 (#242 =
+             * toDouble(0)) */
+            for (int k = 0; k < 7; k++)
+                *(double*)((char*)r + 232 + 8 * k) =
+                    list.at(cur + 10 + k).toDouble(0);
+            /* THE TYPE-6 ZERO-COPY SPECIAL (0x52A21C): parsed dbl@272
+             * == 0.0 && type == 6 → dbl@272/276 = dbl@232/236 */
+            if (r[1] == 6 && *(double*)((char*)r + 272) == 0.0)
+                *(double*)((char*)r + 272) = *(double*)((char*)r + 232);
+            /* THE TYPE-6 FLOAT CHECK (0x52A264 → 0x52DCF0): BLOCKED —
+             * the version float ($f20 = the preamble's toFloat(0) of
+             * at(0)) — the preamble is BLOCKED. The check: if
+             * (versionFloat <= 2.0f && type == 6 && dbl@232 == 8.3) →
+             * dbl@232 = dbl@272 = 8.333333333333334 (de+3888 = 25/3;
+             * de+3880 = 8.3). */
+            /* Inner-1 (0x52A2FC): 8 pairs at(cur+17..+32) → +40..+100
+             * (the record-start+33 bound) */
+            for (int k = 0; k < 8; k++) {
+                r[10 + 2 * k]     = list.at(cur + 17 + 2 * k).toInt(0, 10);
+                r[10 + 2 * k + 1] = list.at(cur + 18 + 2 * k).toInt(0, 10);
+            }
+            /* Inner-2a (0x52A3B8): 8 pairs at(cur+33..+48) → +104..+164 */
+            for (int k = 0; k < 8; k++) {
+                r[26 + 2 * k]     = list.at(cur + 33 + 2 * k).toInt(0, 10);
+                r[26 + 2 * k + 1] = list.at(cur + 34 + 2 * k).toInt(0, 10);
+            }
+            /* Inner-2b (0x52A478): 8 pairs at(cur+49..+64) → +168..+228 */
+            for (int k = 0; k < 8; k++) {
+                r[42 + 2 * k]     = list.at(cur + 49 + 2 * k).toInt(0, 10);
+                r[42 + 2 * k + 1] = list.at(cur + 50 + 2 * k).toInt(0, 10);
+            }
+            /* THE MAX TRACKER (0x52A518): [sp+104] = max(..., +36) */
+            if (max36 < r[9])
+                max36 = r[9];
+            /* THE TYPE SWITCH (0x52A534): BLOCKED/PLACEHOLDER — the
+             * 96-entry jump table @de+7824 UNMAPPED. Known: type 0/3 →
+             * the no-op; type 7 → the sentinels {+36 = −18, +100 = 16,
+             * +104 = 7, +4 = −18, +8 = 7, +68 = 16, +72 = 7, +40 = 7};
+             * type >= 96 → no block. THE FULL TABLE = a decode round. */
+            cur += 65;
+        }
+    } else {
+        /* THE COUNT <= 0 PATH (0x52E2BC): li s0,4/a1,4 → b 0x52A5AC —
+         * section 2 with the cursor 4 (section 1 skipped). */
+        cur = 4;
+    }
+    /* [sp+104]/max36: the consumer = THE TAIL (0x52DC70 → the
+     * [gp−31772] publish) — placeholder (the tail is unmapped in the
+     * transcription). */
+    (void)max36;
+
+    /* SECTIONS 2-9 + THE TAIL: placeholders (the map above — each
+     * section's decode is complete; the transcription lands
+     * section-by-section in the following rounds). */
+    (void)cur;
 }
 
 void VLECanvasView::saveDataList(QStringList& list)
