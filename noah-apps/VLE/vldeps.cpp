@@ -147,6 +147,8 @@ VLPackage::~VLPackage()
 
 extern QString gs_isonode;            /* vlfile.cpp — "/mnt/vleiso/" */
 extern QString PACK_CONFIG_INFO_NAME; /* vlfile.cpp — "info.xml" */
+extern QString PACK_CONFIG_TAG_NAME;  /* vlfile.cpp — "config.xml" */
+extern QString gs_ModuleFlag;         /* vlfile.cpp — "wl" */
 
 void VLPackage::mountISO()
 {
@@ -288,16 +290,15 @@ int VLPackage::readPackageInfo()
 
 void VLPackage::parseInfo()
 {
-    m_pInfoDoc = new QDomDocument("info");
+    QString infoPath = m_strMountDir + "/" + PACK_CONFIG_INFO_NAME;   /* Qt 2 inline operator+ */
 
-    QString dirSlash = m_strMountDir;
-    dirSlash += QString::fromLatin1("/", -1);
-    QString infoPath = dirSlash;
-    infoPath += PACK_CONFIG_INFO_NAME;
+    /* 0x4d5a88 / 0x4d6068: created only when missing (corrected
+     * 2026-12-18; ours created a new document on every call) */
+    if (!m_pInfoDoc)
+        m_pInfoDoc = new QDomDocument("info");
 
     QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-    QByteArray path = gbk->fromUnicode(infoPath);
-    FILE *f = fopen(path.data(), "rb");
+    FILE *f = fopen(gbk->fromUnicode(infoPath).data(), "rb");
     if (!f)
         return;
     fseek(f, 0, SEEK_END);
@@ -307,9 +308,16 @@ void VLPackage::parseInfo()
     fread(buf, 1, size, f);
     buf[size] = 0;
     fclose(f);
-    QString xml = QString::fromUtf8(buf, size);
-    delete[] buf;
-    m_pInfoDoc->setContent(xml);
+    /* 0x4d5bc0-0x4d5c58: a failed parse returns (after freeing the
+     * buffer); both paths test buf before delete[] (corrected
+     * 2026-12-18). */
+    if (!m_pInfoDoc->setContent(QString::fromUtf8(buf, size))) {
+        if (buf)
+            delete[] buf;
+        return;
+    }
+    if (buf)
+        delete[] buf;
 
     QDomElement root = m_pInfoDoc->documentElement();
     if (root.tagName() == "root") {
@@ -317,34 +325,129 @@ void VLPackage::parseInfo()
         QDomNode child = root.firstChild();
         while (!child.isNull()) {
             QDomElement el = child.toElement();
-            if (el.tagName() == "name")
+            QString tag = el.tagName();     /* read once (0x4d5f08) */
+            if (tag == "name")
                 m_tag.name = el.text();
-            else if (el.tagName() == "stage")
+            else if (tag == "stage")
                 m_tag.stage = el.text();
-            else if (el.tagName() == "subject")
+            else if (tag == "subject")
                 m_tag.subject = el.text();
-            else if (el.tagName() == "data_size")
+            else if (tag == "data_size")
                 m_tag.data_size = el.text().toInt(0, 10);
-            else if (el.tagName() == "index_size")
+            else if (tag == "index_size")
                 m_tag.index_size = el.text().toInt(0, 10);
-            else if (el.tagName() == "publisher") {
+            else if (tag == "publisher") {
                 m_tag.publisher_code = el.attribute("code");
                 m_tag.publisher_name = el.attribute("name");
-            } else if (el.tagName() == "module") {
+            } else if (tag == "module") {
                 m_tag.module = el.attribute("code");
                 m_tag.module_name = el.attribute("name");
-            } else if (el.tagName() == "tags_type") {
+            } else if (tag == "tags_type") {
                 m_tag.tags_type_code = el.attribute("code");
                 m_tag.tags_type_name = el.attribute("name");
+            } else if (tag == "grade") {
+                /* compared but nothing stored (0x4d6890 → the
+                 * nextSibling tail) */
             }
             child = child.nextSibling();
         }
     }
+    /* 0x4d5cc4-0x4d5cf0, reached from the non-root branch and from the
+     * loop exit (0x4d68d4): the document is deleted and the pointer
+     * cleared once the fields are copied (added 2026-12-18) */
+    delete m_pInfoDoc;
+    m_pInfoDoc = 0;
 }
 
 /* the remaining content methods — documented stubs (skeletons in
  * vldeps.h; full decodes pending their rounds): */
-void VLPackage::parseTagConfig()  { }
+/* parseTagConfig @0x4d30e4 (7284 B) — decoded 2026-12-18 (was an empty
+ * stub, so g_nodeTagList only ever held what loadDefaultTag supplied).
+ * Reads <mountDir>/config.xml:
+ *   <root ver=".."><taglist><tags type="<module>">
+ *     <tag code=".." name=".." index=".." detail="true"/>...
+ * The first <taglist> is used; inside it the first <tags> whose type
+ * equals gs_ModuleFlag; every <tag> with detail="true" becomes a
+ * VLTagItem {code, name, index, detail}. One `tag` string is shared by
+ * the three loops (operator= at 0x4d3a3c/0x4d3c8c); finishing a matched
+ * level leaves all the loops. The document is deleted afterwards, and an
+ * empty list falls back to loadDefaultTag(). */
+void VLPackage::parseTagConfig()
+{
+    if (m_errCache)                         /* +68: an invalid package */
+        return;
+    g_nodeTagList.setAutoDelete(TRUE);
+    g_nodeTagList.clear();
+
+    QString cfgPath = m_strMountDir + "/" + PACK_CONFIG_TAG_NAME;
+    if (!m_pTagDoc)
+        m_pTagDoc = new QDomDocument("taginfo");
+
+    QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
+    FILE *f = fopen(gbk->fromUnicode(cfgPath).data(), "rb");
+    if (!f) {
+        puts("Error: open config.xml failed");
+        loadDefaultTag();
+        return;
+    }
+    fseek(f, 0, SEEK_END);
+    int size = (int)ftell(f);
+    fseek(f, 0, SEEK_SET);
+    char *buf = new char[size + 1];
+    fread(buf, 1, size, f);
+    buf[size] = 0;
+    fclose(f);
+    if (!m_pTagDoc->setContent(QString::fromUtf8(buf, size))) {
+        if (buf)
+            delete[] buf;
+        puts("Error: parse config.xml failed");
+        loadDefaultTag();
+        return;
+    }
+    if (buf)
+        delete[] buf;
+
+    QDomElement root = m_pTagDoc->documentElement();
+    if (root.tagName() == "root") {
+        QString ver = root.attribute("ver");    /* read, unused */
+        QDomNode n = root.firstChild();
+        while (!n.isNull()) {
+            QDomElement e = n.toElement();
+            QString tag = e.tagName();
+            if (tag == "taglist") {
+                QDomNode n2 = n.firstChild();
+                while (!n2.isNull()) {
+                    QDomElement e2 = n2.toElement();
+                    tag = e2.tagName();
+                    if (tag == "tags" && e2.attribute("type") == gs_ModuleFlag) {
+                        QDomNode n3 = n2.firstChild();
+                        while (!n3.isNull()) {
+                            QDomElement e3 = n3.toElement();
+                            tag = e3.tagName();
+                            if (tag == "tag" && e3.attribute("detail") == "true") {
+                                VLTagItem *it = new VLTagItem;
+                                it->code = e3.attribute("code");
+                                it->name = e3.attribute("name");
+                                it->f8   = e3.attribute("index");
+                                it->f12  = e3.attribute("detail");
+                                g_nodeTagList.append(it);
+                            }
+                            n3 = n3.nextSibling();
+                        }
+                        break;
+                    }
+                    n2 = n2.nextSibling();
+                }
+                break;
+            }
+            n = n.nextSibling();
+        }
+    }
+    delete m_pTagDoc;
+    m_pTagDoc = 0;
+    if (g_nodeTagList.count() == 0)
+        loadDefaultTag();
+}
 void VLPackage::getItemListByNode(VLNodeItem&, QList<VLNodeItem>&) { }
 
 /* ------------------------------------------------------------------ */

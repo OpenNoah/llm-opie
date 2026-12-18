@@ -264,13 +264,12 @@ static QDomNode g_vlCurrentNode;
 void VLFileBrowser::procUp()
 {
     g_vlCurrentNode = m_root.m_node;
-    QDomElement el = g_vlCurrentNode.toElement();
-    if (el.tagName() == "root") {
+    if (g_vlCurrentNode.toElement().tagName() == "root") {   /* temps die before the branch */
         g_vlCurrentNode = QDomNode();
         accept();
         return;
     }
-    QDomNode parent = m_root.m_node.parentNode();
+    QDomNode parent = m_root.node().parentNode();   /* virtual (vptr+24) */
     if (parent.isNull())
         accept();
     else {
@@ -325,7 +324,7 @@ void VLFileBrowser::procIconViewItemClicked(QListViewItem* item)
     QDomNode node = ((FileIconItem*)item)->nodeItem()->m_node;
     m_root.setNode(node);
 
-    if (m_root.m_strTag != "item") {
+    if (QString(m_root.m_strTag) != "item") {   /* the vendor compares a copy (0x4db6e0) */
         /* ROUND 8ab CORRECTION (the 6e misread): the vendor's DIR
          * path @0x4db99c-0x4db9fc = QDomNode() default-ctor (the
          * [0x647090] stub) → operator=(&g_vlCurrentNode, null)
@@ -367,14 +366,18 @@ void VLFileBrowser::procIconViewItemClicked(QListViewItem* item)
          *                                                 NK2Dialog::exec()
          *                                                 @0x43a5f4 (28 B)
          *                                                 — modal)
-         *   then the QDomNode-impl vtable[6] call @0x4db8c8 (sret sp+64,
-         *   arg = [item+36] = the VLNodeItem*) + the cleanup tail —
-         *   PENDING (the QDomNode impl internals). */
+         *   then @0x4db8b0-0x4db8fc (decoded 2026-12-18; missing
+         *   before): m_root.setNode(item's node.parentNode()) — the
+         *   vptr+24 call is QDomNode::parentNode() (vtdump entry 32)
+         *   through the item's VLNodeItem*; it returns m_root to the
+         *   item's directory once the instructor closes. */
         QString labPath = m_pkg->m_strMountDir;
         labPath += "/";
         labPath += m_root.dirPath();
         VLInstructor ins(labPath, true, m_pkg, this, "vlinstructor");
         ins.exec();
+        QDomNode up = ((FileIconItem*)item)->nodeItem()->node().parentNode();
+        m_root.setNode(up);
     }
 }
 

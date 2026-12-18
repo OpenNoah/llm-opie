@@ -80,6 +80,11 @@ public:
     ~VLNodeItem();
     void setNode(QDomNode& node);
     QString dirPath();
+    /* inline accessor (2026-12-18): calls through the returned reference
+     * stay virtual, as in the vendor's procUp/procIconViewItemClicked
+     * (vptr+24 = QDomNode::parentNode); a call on m_node directly is
+     * devirtualised. */
+    QDomNode& node() { return m_node; }
     QDomNode m_node;     /* +0  the XML node */
     QString  m_strTag;   /* +8  el.tagName() */
     QString  m_strName;  /* +12 el.attribute("name") */
@@ -135,29 +140,14 @@ public:
                                                 check → ver attribute + the
                                                 name/stage/subject/data_size/
                                                 index_size/publisher/module/
-                                                tags_type child dispatch */
-    void parseTagConfig();                   /* @0x4d30e4 (7284 B) — structure
-                                                decoded (round 4e), body pending
-                                                the VLNodeItem round:
-          entry: g_nodeTagList.byte@+4 = 1; [zero slot](clear)(&g_nodeTagList)
-          configPath = mountDir + "/" + PACK_CONFIG_TAG_NAME ("config.xml")
-          f = fopen(GBK(configPath), "rb")
-          if (!f) { puts("Error: open config.xml failed"); loadDefaultTag(); return; }
-          whole-file read (parseInfo pattern) → m_pTagDoc = new QDomDocument
-          ("taginfo") (+64) → fromUtf8 → setContent → delete[]
-          root = documentElement(); if (root.tagName() != "root") {
-              puts("Error: parse config.xml failed"); loadDefaultTag(); return; }
-          if (g_nodeTagList.@+24 == 0) loadDefaultTag();   [slot 0x644dac
-              → loadDefaultTag @0x4d2254 (1432 B)]
-          ver = root.attribute("ver")
-          <taglist> search loop (firstChild/isNull/toElement/nextSibling)
-            <tags type=".."> loop:  type = attribute("type")
-              <tag> loop: detail = attribute("detail"); if (detail == "true") …
-                code/name/index/detail = attribute("code"/"name"/"index"/"detail")
-                → operator= ×4 (destinations = VLNodeItem fields — pending)
-                [slot 0x64631C](&g_nodeTagList, item)   [per-tag append]
-          The config.xml shape: <root ver=".."><taglist><tags type="..">
-          <tag detail code index name/>…</tags></taglist></root> */
+                                                tags_type child dispatch;
+                                                corrected 2026-12-18: the doc
+                                                is created only if missing, a
+                                                failed parse returns, and the
+                                                doc is deleted at the end */
+    void parseTagConfig();                   /* @0x4d30e4 (7284 B) — decoded
+                                                2026-12-18 (vldeps.cpp); was an
+                                                empty stub */
     void getItemListByNode(VLNodeItem& node, QList<VLNodeItem>& list);
                                              /* @0x4d4d58 (3048 B) — the
                                                 content tree builder,
@@ -242,8 +232,8 @@ struct VLTagItem            /* round 8ai FINALIZED: the registry item */
                             * tagName against this (@0x4dd4a0) */
     QString name;           /* +4  tr(DEFAULT_TAG[2i+1]) — 实验目的… —
                             * initTabBar reads this (@0x4dcc38) */
-    QString f8;             /* +8  tr("true") */
-    QString f12;            /* +12 tr("true") */
+    QString f8;             /* +8  tr("true"); parseTagConfig: index= */
+    QString f12;            /* +12 tr("true"); parseTagConfig: detail= */
 };
 /* QList<VLTagItem> (32 B — QList adds nothing to QGList): its PUBLIC
  * inline wrappers explain the vendor's call sites — clear() →
