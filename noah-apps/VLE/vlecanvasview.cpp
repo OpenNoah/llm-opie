@@ -8331,7 +8331,7 @@ void VLECanvasView::readDataList(QStringList& list)
      * COW list BLOCKED) + 8 (heihezi) + PHASE 1 (CONSUMPTION-ONLY) +
      * PHASE 2 (the fun_graph fields REAL) REAL. **THE BLOCKED REGION
      * (documented below — NO faithful code possible)**: the version
-     * branch + the shared-null machinery + the section-1 type switch +
+     * branch + the section-1 type switch [both REAL since 2026-12-18] +
      * the per-record callbacks + the pic/program GATES (the #402 marker
      * semantics + the [gp−24688] GBK constructor — unresolved) + the
      * program fields (the [gp−29448] identity open) + the tail (the
@@ -8339,14 +8339,26 @@ void VLECanvasView::readDataList(QStringList& list)
      * detaches) + the epilogue. 8gAW FIXED the openFromFile stride bug
      * (the ×4 unit error → dianxian[just_obj_no*212 + 204]). */
 
-    /* THE PREAMBLE's count (at(2) → #622 = toInt(0,10)): REAL. The
-     * version branch (the 'V' search + the toFloat + the 2.1 compare —
-     * [gp−29444]/[gp−20748] unidentified; the shared-null attach
-     * [gp−24332]/factory 1850/destructor 1744 — external) = BLOCKED —
-     * the transcription assumes x <= 2.1 (the main parse); the > 2.1
-     * warning path ([gp−29820](de−3200) + [gp−24688](de+4172 =
-     * "文件版本过高，请")) = BLOCKED. */
-    int count = list[2].toInt(0, 10);
+    /* 2026-12-18: the version gate, the scratch-string pattern, the
+     * type-6 fix-ups and the section-1 type switch are now real (the
+     * "[gp−29444]/[gp−20748]" slots were findRev/right/toFloat). */
+    QString tmp;               /* the vendor's one scratch string: every
+                                * entry goes list[i] → tmp → field */
+    /* THE VERSION GATE (0x529834..): list[0] = "NOAH VLC V<x>"; the text
+     * after the last 'V' is the version. A file newer than 2.1 → the
+     * warning box and return (nothing parsed). */
+    QString head = list[0];
+    int len = head.length();
+    int pos = head.findRev('V', -1, true);
+    float ver = head.right(len - pos - 1).toFloat(0);
+    if (ver > 2.1) {
+        NK2MessageBox::warning(this, QString(""),
+                               tr("\xce\xc4\xbc\xfe\xb0\xe6\xb1\xbe\xb9\xfd\xb8\xdf\xa3\xac\xc7\xeb\xc9\xfd\xbc\xb6\xb3\xcc\xd0\xf2"),  /* GBK "文件版本过高，请升级程序" */
+                               QString::null, QString::null, QString::null);
+        return;
+    }
+    tmp = list[2];
+    int count = tmp.toInt(0, 10);
     int cur = 3;               /* the section-1 entry cursor (starts 3) */
     int maxTrack = 0;          /* [sp+104] — the max tracker (0x529D44
                                 * init) — the SHARED slot (the section
@@ -8356,50 +8368,144 @@ void VLECanvasView::readDataList(QStringList& list)
         for (int rec = 0; rec < count; rec++) {
             int* r = fact_two_obj + rec * 78;   /* the 312-B record */
             /* name: at(cur) → f(record+0) */
-            *(QString*)(void*)r = list[cur];
+            tmp = list[cur];
+            *(QString*)(void*)r = tmp;
             /* 9 ints: at(cur+1..+9) → +4..+36 (the s0 = base+36
              * negative-offset stores) */
-            for (int k = 1; k <= 9; k++)
-                r[k] = list[cur + k].toInt(0, 10);
-            /* 7 doubles: at(cur+10..+16) → +232..+280 (#242 =
-             * toDouble(0)) */
-            for (int k = 0; k < 7; k++)
-                *(double*)((char*)r + 232 + 8 * k) =
-                    list[cur + 10 + k].toDouble(0);
-            /* THE TYPE-6 ZERO-COPY SPECIAL (0x52A21C): parsed dbl@272
-             * == 0.0 && type == 6 → dbl@272/276 = dbl@232/236 */
-            if (r[1] == 6 && *(double*)((char*)r + 272) == 0.0)
-                *(double*)((char*)r + 272) = *(double*)((char*)r + 232);
-            /* THE TYPE-6 FLOAT CHECK (0x52A264 → 0x52DCF0): BLOCKED —
-             * the version float ($f20 = the preamble's toFloat(0) of
-             * at(0)) — the preamble is BLOCKED. The check: if
-             * (versionFloat <= 2.0f && type == 6 && dbl@232 == 8.3) →
-             * dbl@232 = dbl@272 = 8.333333333333334 (de+3888 = 25/3;
-             * de+3880 = 8.3). */
+            for (int k = 1; k <= 9; k++) {
+                tmp = list[cur + k];
+                r[k] = tmp.toInt(0, 10);
+            }
+            /* 7 doubles: at(cur+10..+16) → +232..+280 (toDouble(0));
+             * the type-6 fix-ups run after the 6th, before the 7th */
+            for (int k = 0; k < 6; k++) {
+                tmp = list[cur + 10 + k];
+                *(double*)((char*)r + 232 + 8 * k) = tmp.toDouble(0);
+            }
+            double& d0 = *(double*)((char*)r + 232);
+            double& d5 = *(double*)((char*)r + 272);
+            /* type 6 with dbl@272 == 0 → copy dbl@232 (0x52A21C) */
+            if (d5 == 0.0 && r[1] == 6)
+                d5 = d0;
+            /* files from version <= 2.0: type 6's rounded values become
+             * the exact thirds; dbl@272 always takes dbl@232 (0x52DCF0) */
+            if (ver <= 2.0 && r[1] == 6) {
+                if (d0 == 8.3)
+                    d0 = 8.333333333333334;
+                else if (d0 == 12.7)
+                    d0 = 12.666666666666666;
+                else if (d0 == 42.0)
+                    d0 = 41.77894736842105;
+                else if (d0 == 806.7)
+                    d0 = 806.6666666666666;
+                d5 = d0;
+            }
+            tmp = list[cur + 16];
+            *(double*)((char*)r + 280) = tmp.toDouble(0);
             /* Inner-1 (0x52A2FC): 8 pairs at(cur+17..+32) → +40..+100
              * (the record-start+33 bound) */
             for (int k = 0; k < 8; k++) {
-                r[10 + 2 * k]     = list[cur + 17 + 2 * k].toInt(0, 10);
-                r[10 + 2 * k + 1] = list[cur + 18 + 2 * k].toInt(0, 10);
+                tmp = list[cur + 17 + 2 * k];
+                r[10 + 2 * k]     = tmp.toInt(0, 10);
+                tmp = list[cur + 18 + 2 * k];
+                r[10 + 2 * k + 1] = tmp.toInt(0, 10);
             }
             /* Inner-2a (0x52A3B8): 8 pairs at(cur+33..+48) → +104..+164 */
             for (int k = 0; k < 8; k++) {
-                r[26 + 2 * k]     = list[cur + 33 + 2 * k].toInt(0, 10);
-                r[26 + 2 * k + 1] = list[cur + 34 + 2 * k].toInt(0, 10);
+                tmp = list[cur + 33 + 2 * k];
+                r[26 + 2 * k]     = tmp.toInt(0, 10);
+                tmp = list[cur + 34 + 2 * k];
+                r[26 + 2 * k + 1] = tmp.toInt(0, 10);
             }
             /* Inner-2b (0x52A478): 8 pairs at(cur+49..+64) → +168..+228 */
             for (int k = 0; k < 8; k++) {
-                r[42 + 2 * k]     = list[cur + 49 + 2 * k].toInt(0, 10);
-                r[42 + 2 * k + 1] = list[cur + 50 + 2 * k].toInt(0, 10);
+                tmp = list[cur + 49 + 2 * k];
+                r[42 + 2 * k]     = tmp.toInt(0, 10);
+                tmp = list[cur + 50 + 2 * k];
+                r[42 + 2 * k + 1] = tmp.toInt(0, 10);
             }
             /* THE MAX TRACKER (0x52A518): [sp+104] = max(..., +36) */
             if (maxTrack < r[9])
                 maxTrack = r[9];
-            /* THE TYPE SWITCH (0x52A534): BLOCKED/PLACEHOLDER — the
-             * 96-entry jump table @de+7824 UNMAPPED. Known: type 0/3 →
-             * the no-op; type 7 → the sentinels {+36 = −18, +100 = 16,
-             * +104 = 7, +4 = −18, +8 = 7, +68 = 16, +72 = 7, +40 = 7};
-             * type >= 96 → no block. THE FULL TABLE = a decode round. */
+            /* THE TYPE SWITCH (0x52A534; table @0x5D1E90): the pin
+             * offsets of the end points (+40/+44, +72/+76, +104/+108,
+             * +136/+140) per component type; 92 and 93..95 count into
+             * this+576/+580. Other types keep the parsed values. */
+            switch (r[1]) {
+            case 7:
+                r[18] = -18; r[34] = 16; r[35] = 7; r[10] = -18;
+                r[11] = 7; r[26] = 16; r[27] = 7; r[19] = 7;
+                break;
+            case 1: case 8:
+                r[18] = -15; r[34] = 14; r[35] = -1; r[10] = -15;
+                r[11] = -1; r[26] = 14; r[27] = -1; r[19] = -1;
+                break;
+            case 2:
+                r[10] = -15; r[11] = -6; r[26] = 13; r[27] = -16;
+                r[18] = -12; r[34] = 11; r[35] = -9; r[19] = -9;
+                break;
+            case 4: case 5: case 53:
+                r[18] = -8; r[34] = 8; r[35] = 14; r[10] = -8;
+                r[11] = 14; r[26] = 8; r[27] = 14; r[19] = 14;
+                break;
+            case 6:
+                r[10] = -7; r[26] = 9; r[27] = 4; r[18] = -12;
+                r[34] = 12; r[11] = 4; r[19] = 0; r[35] = 0;
+                break;
+            case 13:
+                r[18] = -14; r[34] = 14; r[10] = -14; r[11] = 0;
+                r[26] = 14; r[27] = 0; r[19] = 0; r[35] = 0;
+                break;
+            case 14:
+                r[11] = -7; r[27] = 8; r[26] = -20; r[19] = -15;
+                r[34] = -17; r[35] = 15; r[10] = -20; r[18] = -17;
+                break;
+            case 21:
+                r[18] = -21; r[34] = 20; r[35] = -1; r[10] = -21;
+                r[11] = -1; r[26] = 20; r[27] = -1; r[19] = -1;
+                break;
+            case 22:
+                r[18] = -16; r[19] = -17; r[34] = 12; r[35] = -15;
+                r[10] = -16; r[11] = -17; r[26] = 12; r[27] = -15;
+                break;
+            case 23:
+                r[18] = -24; r[34] = 24; r[10] = -24; r[11] = 0;
+                r[26] = 24; r[27] = 0; r[19] = 0; r[35] = 0;
+                break;
+            case 24:
+                r[11] = -12; r[27] = -19; r[34] = 17; r[26] = 15;
+                r[18] = -17; r[35] = -14; r[10] = -17; r[19] = -14;
+                /* dbl@240 / dbl@256 == 1.5 → dbl@240 = 2 × dbl@256 */
+                if (*(double*)((char*)r + 240) / *(double*)((char*)r + 256) == 1.5)
+                    *(double*)((char*)r + 240) = *(double*)((char*)r + 256) * 2;
+                break;
+            case 25:
+                r[18] = -4; r[34] = 4; r[35] = -17; r[10] = -4;
+                r[11] = -17; r[26] = 4; r[27] = -17; r[19] = -17;
+                break;
+            case 52:
+                r[18] = -18; r[34] = 16; r[35] = 25; r[10] = -18;
+                r[11] = 25; r[26] = 16; r[27] = 25; r[19] = 25;
+                break;
+            case 61:
+                r[18] = -20; r[34] = 20; r[10] = -20; r[11] = 0;
+                r[26] = 20; r[27] = 0; r[19] = 0; r[35] = 0;
+                break;
+            case 62:
+                r[10] = -15; r[26] = 15; r[27] = -20; r[18] = -9;
+                r[34] = 8; r[35] = -14; r[11] = -20; r[19] = -14;
+                break;
+            case 82:
+                r[18] = -13; r[34] = 14; r[35] = -1; r[10] = -13;
+                r[11] = -1; r[26] = 14; r[27] = -1; r[19] = -1;
+                break;
+            case 92:
+                m_icoords576[0]++;
+                break;
+            case 93: case 94: case 95:
+                m_icoords576[1]++;
+                break;
+            }
             cur += 65;
         }
     } else {
@@ -8416,26 +8522,41 @@ void VLECanvasView::readDataList(QStringList& list)
      * record = 224 B = 56 ints). The filler at list[cur] skipped;
      * count = list[cur+1]; count <= 0 → skip the section ENTIRELY (the
      * records untouched) → section 3 (the 8gAJ own-count shape). */
-    int hdbzq_count = list[cur + 1].toInt(0, 10);
+    tmp = list[cur + 1];
+    int hdbzq_count = tmp.toInt(0, 10);
     cur += 2;
     if (hdbzq_count > 0) {
         for (int rec = 0; rec < hdbzq_count; rec++) {
             int* r = fact_hdbzq + rec * 56;   /* the 224-B record */
-            *(QString*)(void*)r = list[cur];           /* name */
-            for (int k = 1; k <= 4; k++)
-                r[k] = list[cur + k].toInt(0, 10);    /* +4..+16 */
-            for (int k = 0; k < 7; k++)
+            tmp = list[cur];
+            *(QString*)(void*)r = tmp;           /* name */
+            for (int k = 1; k <= 4; k++) {
+                tmp = list[cur + k];
+                r[k] = tmp.toInt(0, 10);    /* +4..+16 */
+            }
+            for (int k = 0; k < 7; k++) {
+                tmp = list[cur + 5 + k];
                 *(double*)((char*)r + 24 + 8 * k) =
-                    list[cur + 5 + k].toDouble(0);    /* +24..+72 (+20 GAP) */
-            for (int k = 0; k < 5; k++)
-                r[20 + k] = list[cur + 12 + k].toInt(0, 10);  /* +80..+96 */
-            r[27] = list[cur + 17].toInt(0, 10);      /* +108 (the 8gAF coupling) */
-            r[28] = list[cur + 18].toInt(0, 10);      /* +112 */
-            r[31] = list[cur + 19].toInt(0, 10);      /* +124 */
-            r[32] = list[cur + 20].toInt(0, 10);      /* +128 */
-            r[35] = list[cur + 21].toInt(0, 10);      /* +140 */
-            r[36] = list[cur + 22].toInt(0, 10);      /* +144 */
-            r[39] = list[cur + 23].toInt(0, 10);      /* +156 */
+                    tmp.toDouble(0);    /* +24..+72 (+20 GAP) */
+            }
+            for (int k = 0; k < 5; k++) {
+                tmp = list[cur + 12 + k];
+                r[20 + k] = tmp.toInt(0, 10);  /* +80..+96 */
+            }
+            tmp = list[cur + 17];
+            r[27] = tmp.toInt(0, 10);      /* +108 (the 8gAF coupling) */
+            tmp = list[cur + 18];
+            r[28] = tmp.toInt(0, 10);      /* +112 */
+            tmp = list[cur + 19];
+            r[31] = tmp.toInt(0, 10);      /* +124 */
+            tmp = list[cur + 20];
+            r[32] = tmp.toInt(0, 10);      /* +128 */
+            tmp = list[cur + 21];
+            r[35] = tmp.toInt(0, 10);      /* +140 */
+            tmp = list[cur + 22];
+            r[36] = tmp.toInt(0, 10);      /* +144 */
+            tmp = list[cur + 23];
+            r[39] = tmp.toInt(0, 10);      /* +156 */
             /* THE MAX TRACKER (0x52AD20): [sp+104] = max(..., +92 = r[23]) */
             if (maxTrack < r[23])
                 maxTrack = r[23];
@@ -8450,18 +8571,24 @@ void VLECanvasView::readDataList(QStringList& list)
      * the established `dianxian + i * 212`). The filler at list[cur]
      * skipped; count = list[cur+1]; count <= 0 → skip the section →
      * section 4 (the 8gAK own-count shape). */
-    int dianxian_count = list[cur + 1].toInt(0, 10);
+    tmp = list[cur + 1];
+    int dianxian_count = tmp.toInt(0, 10);
     cur += 2;
     if (dianxian_count > 0) {
         for (int rec = 0; rec < dianxian_count; rec++) {
             int* r = dianxian + rec * 212;   /* the 848-B record */
-            *(QString*)(void*)r = list[cur];           /* name */
-            r[1] = list[cur + 1].toInt(0, 10);         /* +4 (the map's
+            tmp = list[cur];
+            *(QString*)(void*)r = tmp;           /* name */
+            tmp = list[cur + 1];
+            r[1] = tmp.toInt(0, 10);         /* +4 (the map's
                                                          * sentinel is
                                                          * OVERWRITTEN) */
-            r[2] = list[cur + 2].toInt(0, 10);         /* +8 (end1) */
-            r[3] = list[cur + 3].toInt(0, 10);         /* +12 (end2) */
-            int pcount = list[cur + 4].toInt(0, 10);   /* +816 = the POINT
+            tmp = list[cur + 2];
+            r[2] = tmp.toInt(0, 10);         /* +8 (end1) */
+            tmp = list[cur + 3];
+            r[3] = tmp.toInt(0, 10);         /* +12 (end2) */
+            tmp = list[cur + 4];
+            int pcount = tmp.toInt(0, 10);   /* +816 = the POINT
                                                          * COUNT */
             r[204] = pcount;                           /* the blez DELAY
                                                          * SLOT — stored
@@ -8475,8 +8602,10 @@ void VLECanvasView::readDataList(QStringList& list)
             if (pcount > 0) {
                 for (int k = 0; ; k++) {
                     int* px = (int*)((char*)r + 16 + 8 * k);
-                    *px = list[cur].toInt(0, 10);           /* x → [s0−4] */
-                    *(px + 1) = list[cur + 1].toInt(0, 10); /* y → [s0] */
+                    tmp = list[cur];
+                    *px = tmp.toInt(0, 10);           /* x → [s0−4] */
+                    tmp = list[cur + 1];
+                    *(px + 1) = tmp.toInt(0, 10); /* y → [s0] */
                     cur += 2;
                     if (k + 1 >= r[204])                    /* the re-read bound */
                         break;
@@ -8485,8 +8614,10 @@ void VLECanvasView::readDataList(QStringList& list)
             /* THE TAIL: mode → +820; THE MAX TRACKER VARIANT A
              * (0x52B078): if value > maxTrack: record+824 = value (THE
              * CONDITIONAL STORE) AND tracker = value. */
-            r[205] = list[cur].toInt(0, 10);             /* +820 (mode) */
-            int tv = list[cur + 1].toInt(0, 10);         /* the +824 candidate */
+            tmp = list[cur];
+            r[205] = tmp.toInt(0, 10);             /* +820 (mode) */
+            tmp = list[cur + 1];
+            int tv = tmp.toInt(0, 10);         /* the +824 candidate */
             if (maxTrack < tv) {
                 r[206] = tv;                             /* +824 — conditional */
                 maxTrack = tv;
@@ -8502,24 +8633,38 @@ void VLECanvasView::readDataList(QStringList& list)
     /* SECTION 4 (3_15vbiao, 0x52B0A4-0x52B4F8): 13 entries per record
      * (the record = 144 B = 36 ints). The filler at list[cur] skipped;
      * count = list[cur+1]; count <= 0 → skip → section 5. */
-    int vbiao3_count = list[cur + 1].toInt(0, 10);
+    tmp = list[cur + 1];
+    int vbiao3_count = tmp.toInt(0, 10);
     cur += 2;
     if (vbiao3_count > 0) {
         for (int rec = 0; rec < vbiao3_count; rec++) {
             int* r = fact_3_15vbiao + rec * 36;   /* the 144-B record */
-            *(QString*)(void*)r = list[cur];           /* name */
-            r[1] = list[cur + 1].toInt(0, 10);         /* +4 */
-            r[2] = list[cur + 2].toInt(0, 10);         /* +8 */
-            *(double*)((char*)r + 16) = list[cur + 3].toDouble(0);  /* +16/+20 */
-            *(double*)((char*)r + 24) = list[cur + 4].toDouble(0);  /* +24/+28 */
-            r[8] = list[cur + 5].toInt(0, 10);         /* +32 (the FLAG — rec[8]) */
-            r[9] = list[cur + 6].toInt(0, 10);         /* +36 */
-            r[10] = list[cur + 7].toInt(0, 10);        /* +40 */
-            r[13] = list[cur + 8].toInt(0, 10);        /* +52 */
-            r[16] = list[cur + 9].toInt(0, 10);        /* +64 */
-            r[19] = list[cur + 10].toInt(0, 10);       /* +76 */
-            r[30] = list[cur + 11].toInt(0, 10);       /* +120 */
-            r[31] = list[cur + 12].toInt(0, 10);       /* +124 */
+            tmp = list[cur];
+            *(QString*)(void*)r = tmp;           /* name */
+            tmp = list[cur + 1];
+            r[1] = tmp.toInt(0, 10);         /* +4 */
+            tmp = list[cur + 2];
+            r[2] = tmp.toInt(0, 10);         /* +8 */
+            tmp = list[cur + 3];
+            *(double*)((char*)r + 16) = tmp.toDouble(0);  /* +16/+20 */
+            tmp = list[cur + 4];
+            *(double*)((char*)r + 24) = tmp.toDouble(0);  /* +24/+28 */
+            tmp = list[cur + 5];
+            r[8] = tmp.toInt(0, 10);         /* +32 (the FLAG — rec[8]) */
+            tmp = list[cur + 6];
+            r[9] = tmp.toInt(0, 10);         /* +36 */
+            tmp = list[cur + 7];
+            r[10] = tmp.toInt(0, 10);        /* +40 */
+            tmp = list[cur + 8];
+            r[13] = tmp.toInt(0, 10);        /* +52 */
+            tmp = list[cur + 9];
+            r[16] = tmp.toInt(0, 10);        /* +64 */
+            tmp = list[cur + 10];
+            r[19] = tmp.toInt(0, 10);       /* +76 */
+            tmp = list[cur + 11];
+            r[30] = tmp.toInt(0, 10);       /* +120 */
+            tmp = list[cur + 12];
+            r[31] = tmp.toInt(0, 10);       /* +124 */
             /* THE PER-RECORD CALL [gp−29056](rec) (0x645560 — 3 refs)
              * — BLOCKED (the external callback; the identity open). */
             /* THE MAX TRACKER (0x52B4CC): the TRACKER-ONLY update from
@@ -8538,24 +8683,38 @@ void VLECanvasView::readDataList(QStringList& list)
      * + the callback slot + the cursor register + the branch targets;
      * the tracker temp semantically identical). 13 entries/record, the
      * SAME offsets — the ONLY differences: the base + the callback. */
-    int vbiao06_count = list[cur + 1].toInt(0, 10);
+    tmp = list[cur + 1];
+    int vbiao06_count = tmp.toInt(0, 10);
     cur += 2;
     if (vbiao06_count > 0) {
         for (int rec = 0; rec < vbiao06_count; rec++) {
             int* r = fact_06_3abiao + rec * 36;   /* the 144-B record */
-            *(QString*)(void*)r = list[cur];           /* name */
-            r[1] = list[cur + 1].toInt(0, 10);         /* +4 */
-            r[2] = list[cur + 2].toInt(0, 10);         /* +8 */
-            *(double*)((char*)r + 16) = list[cur + 3].toDouble(0);  /* +16/+20 */
-            *(double*)((char*)r + 24) = list[cur + 4].toDouble(0);  /* +24/+28 */
-            r[8] = list[cur + 5].toInt(0, 10);         /* +32 (the FLAG — rec[8]) */
-            r[9] = list[cur + 6].toInt(0, 10);         /* +36 */
-            r[10] = list[cur + 7].toInt(0, 10);        /* +40 */
-            r[13] = list[cur + 8].toInt(0, 10);        /* +52 */
-            r[16] = list[cur + 9].toInt(0, 10);        /* +64 */
-            r[19] = list[cur + 10].toInt(0, 10);       /* +76 */
-            r[30] = list[cur + 11].toInt(0, 10);       /* +120 */
-            r[31] = list[cur + 12].toInt(0, 10);       /* +124 */
+            tmp = list[cur];
+            *(QString*)(void*)r = tmp;           /* name */
+            tmp = list[cur + 1];
+            r[1] = tmp.toInt(0, 10);         /* +4 */
+            tmp = list[cur + 2];
+            r[2] = tmp.toInt(0, 10);         /* +8 */
+            tmp = list[cur + 3];
+            *(double*)((char*)r + 16) = tmp.toDouble(0);  /* +16/+20 */
+            tmp = list[cur + 4];
+            *(double*)((char*)r + 24) = tmp.toDouble(0);  /* +24/+28 */
+            tmp = list[cur + 5];
+            r[8] = tmp.toInt(0, 10);         /* +32 (the FLAG — rec[8]) */
+            tmp = list[cur + 6];
+            r[9] = tmp.toInt(0, 10);         /* +36 */
+            tmp = list[cur + 7];
+            r[10] = tmp.toInt(0, 10);        /* +40 */
+            tmp = list[cur + 8];
+            r[13] = tmp.toInt(0, 10);        /* +52 */
+            tmp = list[cur + 9];
+            r[16] = tmp.toInt(0, 10);        /* +64 */
+            tmp = list[cur + 10];
+            r[19] = tmp.toInt(0, 10);       /* +76 */
+            tmp = list[cur + 11];
+            r[30] = tmp.toInt(0, 10);       /* +120 */
+            tmp = list[cur + 12];
+            r[31] = tmp.toInt(0, 10);       /* +124 */
             /* THE PER-RECORD CALL [gp−27912](rec) (0x6459D8 — 3 refs;
              * PAIRED with [gp−29056] — the third sites 46 words apart)
              * — BLOCKED (the external callback). */
@@ -8573,23 +8732,35 @@ void VLECanvasView::readDataList(QStringList& list)
      * (the record = 104 B = 26 ints) — THE ALL-INT SECTION (no
      * doubles, no callback). The filler at list[cur] skipped; count =
      * list[cur+1]; count <= 0 → skip → section 7. */
-    int ddszkg_count = list[cur + 1].toInt(0, 10);
+    tmp = list[cur + 1];
+    int ddszkg_count = tmp.toInt(0, 10);
     cur += 2;
     if (ddszkg_count > 0) {
         for (int rec = 0; rec < ddszkg_count; rec++) {
             int* r = fact_ddszkg + rec * 26;   /* the 104-B record */
-            *(QString*)(void*)r = list[cur];           /* name */
-            r[1] = list[cur + 1].toInt(0, 10);         /* +4 */
-            r[2] = list[cur + 2].toInt(0, 10);         /* +8 */
-            r[3] = list[cur + 3].toInt(0, 10);         /* +12 */
-            r[4] = list[cur + 4].toInt(0, 10);         /* +16 */
-            r[5] = list[cur + 5].toInt(0, 10);         /* +20 */
-            r[6] = list[cur + 6].toInt(0, 10);         /* +24 */
-            r[9] = list[cur + 7].toInt(0, 10);         /* +36 (the 8gAF
+            tmp = list[cur];
+            *(QString*)(void*)r = tmp;           /* name */
+            tmp = list[cur + 1];
+            r[1] = tmp.toInt(0, 10);         /* +4 */
+            tmp = list[cur + 2];
+            r[2] = tmp.toInt(0, 10);         /* +8 */
+            tmp = list[cur + 3];
+            r[3] = tmp.toInt(0, 10);         /* +12 */
+            tmp = list[cur + 4];
+            r[4] = tmp.toInt(0, 10);         /* +16 */
+            tmp = list[cur + 5];
+            r[5] = tmp.toInt(0, 10);         /* +20 */
+            tmp = list[cur + 6];
+            r[6] = tmp.toInt(0, 10);         /* +24 */
+            tmp = list[cur + 7];
+            r[9] = tmp.toInt(0, 10);         /* +36 (the 8gAF
                                                          * wire-deletion coupling) */
-            r[13] = list[cur + 8].toInt(0, 10);        /* +52 */
-            r[14] = list[cur + 9].toInt(0, 10);        /* +56 */
-            r[12] = list[cur + 10].toInt(0, 10);       /* +48 — THE
+            tmp = list[cur + 8];
+            r[13] = tmp.toInt(0, 10);        /* +52 */
+            tmp = list[cur + 9];
+            r[14] = tmp.toInt(0, 10);        /* +56 */
+            tmp = list[cur + 10];
+            r[12] = tmp.toInt(0, 10);       /* +48 — THE
                                                          * OUT-OF-ORDER STORE
                                                          * (AFTER +52/+56 —
                                                          * the source-order
@@ -8597,7 +8768,8 @@ void VLECanvasView::readDataList(QStringList& list)
             /* THE MAX TRACKER VARIANT A (0x52BD08): if value > maxTrack:
              * record+68 = value (the conditional store) AND tracker =
              * value. */
-            int tv = list[cur + 11].toInt(0, 10);
+            tmp = list[cur + 11];
+            int tv = tmp.toInt(0, 10);
             if (maxTrack < tv) {
                 r[17] = tv;                            /* +68 — conditional */
                 maxTrack = tv;
@@ -8611,24 +8783,38 @@ void VLECanvasView::readDataList(QStringList& list)
     /* SECTION 7 (dcjdq, 0x52BD38-0x52C1B8): 14 entries per record
      * (the record = 136 B = 34 ints). The filler at list[cur] skipped;
      * count = list[cur+1]; count <= 0 → skip → the NOTE section. */
-    int dcjdq_count = list[cur + 1].toInt(0, 10);
+    tmp = list[cur + 1];
+    int dcjdq_count = tmp.toInt(0, 10);
     cur += 2;
     if (dcjdq_count > 0) {
         for (int rec = 0; rec < dcjdq_count; rec++) {
             int* r = fact_dcjdq + rec * 34;   /* the 136-B record */
-            *(QString*)(void*)r = list[cur];           /* name */
-            r[1] = list[cur + 1].toInt(0, 10);         /* +4 */
-            r[2] = list[cur + 2].toInt(0, 10);         /* +8 */
-            r[3] = list[cur + 3].toInt(0, 10);         /* +12 */
-            r[4] = list[cur + 4].toInt(0, 10);         /* +16 */
-            r[5] = list[cur + 5].toInt(0, 10);         /* +20 */
-            *(double*)((char*)r + 24) = list[cur + 6].toDouble(0);  /* +24/+28 */
-            *(double*)((char*)r + 32) = list[cur + 7].toDouble(0);  /* +32/+36 */
-            r[10] = list[cur + 8].toInt(0, 10);        /* +40 */
-            r[13] = list[cur + 9].toInt(0, 10);        /* +52 */
-            r[17] = list[cur + 10].toInt(0, 10);       /* +68 */
-            r[20] = list[cur + 11].toInt(0, 10);       /* +80 */
-            r[16] = list[cur + 12].toInt(0, 10);       /* +64 — THE
+            tmp = list[cur];
+            *(QString*)(void*)r = tmp;           /* name */
+            tmp = list[cur + 1];
+            r[1] = tmp.toInt(0, 10);         /* +4 */
+            tmp = list[cur + 2];
+            r[2] = tmp.toInt(0, 10);         /* +8 */
+            tmp = list[cur + 3];
+            r[3] = tmp.toInt(0, 10);         /* +12 */
+            tmp = list[cur + 4];
+            r[4] = tmp.toInt(0, 10);         /* +16 */
+            tmp = list[cur + 5];
+            r[5] = tmp.toInt(0, 10);         /* +20 */
+            tmp = list[cur + 6];
+            *(double*)((char*)r + 24) = tmp.toDouble(0);  /* +24/+28 */
+            tmp = list[cur + 7];
+            *(double*)((char*)r + 32) = tmp.toDouble(0);  /* +32/+36 */
+            tmp = list[cur + 8];
+            r[10] = tmp.toInt(0, 10);        /* +40 */
+            tmp = list[cur + 9];
+            r[13] = tmp.toInt(0, 10);        /* +52 */
+            tmp = list[cur + 10];
+            r[17] = tmp.toInt(0, 10);       /* +68 */
+            tmp = list[cur + 11];
+            r[20] = tmp.toInt(0, 10);       /* +80 */
+            tmp = list[cur + 12];
+            r[16] = tmp.toInt(0, 10);       /* +64 — THE
                                                          * OUT-OF-ORDER STORE
                                                          * (AFTER +80 — the
                                                          * same quirk as the
@@ -8636,7 +8822,8 @@ void VLECanvasView::readDataList(QStringList& list)
             /* THE MAX TRACKER VARIANT A (0x52C18C): if value > maxTrack:
              * record+92 = value (the conditional store, 0x52C1A0) AND
              * tracker = value. */
-            int tv = list[cur + 13].toInt(0, 10);
+            tmp = list[cur + 13];
+            int tv = tmp.toInt(0, 10);
             if (maxTrack < tv) {
                 r[23] = tv;                            /* +92 — conditional */
                 maxTrack = tv;
@@ -8656,17 +8843,23 @@ void VLECanvasView::readDataList(QStringList& list)
      * shared-null [gp−24332] / #288 attach — external) = BLOCKED
      * placeholders. The deal_zhu_shi_s_data counterpart (8gAG
      * comment-only) = THIS structure. */
-    int note_count = list[cur + 1].toInt(0, 10);
+    tmp = list[cur + 1];
+    int note_count = tmp.toInt(0, 10);
     cur += 2;
     if (note_count > 0) {
         for (int idx = 0; idx < note_count; idx++) {
             int* r = zhu_shi_s + idx * 14;   /* the 56-B note */
             /* 6 entries: 5 ints → +0..+16 (+20 QString BLOCKED) */
-            r[0] = list[cur].toInt(0, 10);       /* +0 (the flag) */
-            r[1] = list[cur + 1].toInt(0, 10);   /* +4 */
-            r[2] = list[cur + 2].toInt(0, 10);   /* +8 */
-            r[3] = list[cur + 3].toInt(0, 10);   /* +12 */
-            r[4] = list[cur + 4].toInt(0, 10);   /* +16 */
+            tmp = list[cur];
+            r[0] = tmp.toInt(0, 10);       /* +0 (the flag) */
+            tmp = list[cur + 1];
+            r[1] = tmp.toInt(0, 10);   /* +4 */
+            tmp = list[cur + 2];
+            r[2] = tmp.toInt(0, 10);   /* +8 */
+            tmp = list[cur + 3];
+            r[3] = tmp.toInt(0, 10);   /* +12 */
+            tmp = list[cur + 4];
+            r[4] = tmp.toInt(0, 10);   /* +16 */
             /* +20 QString: BLOCKED — the [gp−21084] construction helper
              * (0x647484 — 6 refs, ALL calls — identity open): the
              * parsed int → the byte buffer (sp+41 = v0, sp+40 = 0) →
@@ -8675,13 +8868,20 @@ void VLECanvasView::readDataList(QStringList& list)
             cur += 6;
             /* 7 entries: 2 ints → +24/+28; QString → +32; int → +36;
              * QString → +40; QString → +44; the inner count N */
-            r[6] = list[cur].toInt(0, 10);       /* +24 */
-            r[7] = list[cur + 1].toInt(0, 10);   /* +28 */
-            *(QString*)(void*)((char*)r + 32) = list[cur + 2];  /* +32 */
-            r[9] = list[cur + 3].toInt(0, 10);   /* +36 */
-            *(QString*)(void*)((char*)r + 40) = list[cur + 4];  /* +40 */
-            *(QString*)(void*)((char*)r + 44) = list[cur + 5];  /* +44 */
-            int n_inner = list[cur + 6].toInt(0, 10);   /* the inner N */
+            tmp = list[cur];
+            r[6] = tmp.toInt(0, 10);       /* +24 */
+            tmp = list[cur + 1];
+            r[7] = tmp.toInt(0, 10);   /* +28 */
+            tmp = list[cur + 2];
+            *(QString*)(void*)((char*)r + 32) = tmp;  /* +32 */
+            tmp = list[cur + 3];
+            r[9] = tmp.toInt(0, 10);   /* +36 */
+            tmp = list[cur + 4];
+            *(QString*)(void*)((char*)r + 40) = tmp;  /* +40 */
+            tmp = list[cur + 5];
+            *(QString*)(void*)((char*)r + 44) = tmp;  /* +44 */
+            tmp = list[cur + 6];
+            int n_inner = tmp.toInt(0, 10);   /* the inner N */
             cur += 7;
             /* THE INNER LOOP (N iterations, 1 entry each): the COW
              * circular 12-byte-node list at +48 — BLOCKED (factory #462
@@ -8699,18 +8899,26 @@ void VLECanvasView::readDataList(QStringList& list)
      * 7 entries per record (the record = 28 B = 7 ints): 6 ints → +0
      * (the flag)..+20 + the QString → +24. The 8gAE heihezi[i*7] scan
      * stride CORROBORATES. NO tracker, NO callback, NO doubles. */
-    int heihezi_count = list[cur + 1].toInt(0, 10);
+    tmp = list[cur + 1];
+    int heihezi_count = tmp.toInt(0, 10);
     cur += 2;
     if (heihezi_count > 0) {
         for (int rec = 0; rec < heihezi_count; rec++) {
             int* r = heihezi + rec * 7;   /* the 28-B record */
-            r[0] = list[cur].toInt(0, 10);       /* +0 (the flag) */
-            r[1] = list[cur + 1].toInt(0, 10);   /* +4 */
-            r[2] = list[cur + 2].toInt(0, 10);   /* +8 */
-            r[3] = list[cur + 3].toInt(0, 10);   /* +12 */
-            r[4] = list[cur + 4].toInt(0, 10);   /* +16 */
-            r[5] = list[cur + 5].toInt(0, 10);   /* +20 */
-            *(QString*)(void*)((char*)r + 24) = list[cur + 6];  /* +24 name */
+            tmp = list[cur];
+            r[0] = tmp.toInt(0, 10);       /* +0 (the flag) */
+            tmp = list[cur + 1];
+            r[1] = tmp.toInt(0, 10);   /* +4 */
+            tmp = list[cur + 2];
+            r[2] = tmp.toInt(0, 10);   /* +8 */
+            tmp = list[cur + 3];
+            r[3] = tmp.toInt(0, 10);   /* +12 */
+            tmp = list[cur + 4];
+            r[4] = tmp.toInt(0, 10);   /* +16 */
+            tmp = list[cur + 5];
+            r[5] = tmp.toInt(0, 10);   /* +20 */
+            tmp = list[cur + 6];
+            *(QString*)(void*)((char*)r + 24) = tmp;  /* +24 name */
             cur += 7;
         }
     }
@@ -8726,7 +8934,8 @@ void VLECanvasView::readDataList(QStringList& list)
      * (the preamble s0 += 2 — re-verified 8gB1: `addiu s0,s0,2`, NOT
      * s8 — + 7/iter; the unified model holds: count = list[cur+1],
      * cur += 2, consume 7×count). */
-    int phase1_count = list[cur + 1].toInt(0, 10);
+    tmp = list[cur + 1];
+    int phase1_count = tmp.toInt(0, 10);
     cur += 2;
     if (phase1_count > 0)
         cur += 7 * phase1_count;
@@ -8739,53 +8948,85 @@ void VLECanvasView::readDataList(QStringList& list)
      * [gp−29568](s0) + [s8] = s0 — the parallel array [gp−31260]) and
      * THE PER-RECORD CALLBACKS ([gp−21472](rec) + [gp−28476](rec)) =
      * BLOCKED (external). */
-    int phase2_count = list[cur + 1].toInt(0, 10);
+    tmp = list[cur + 1];
+    int phase2_count = tmp.toInt(0, 10);
     cur += 2;
     if (phase2_count > 0) {
         for (int rec = 0; rec < phase2_count; rec++) {
             int* r = fun_graph + rec * 96;   /* the 384-B record */
             /* --- THE 21-ENTRY HEADER --- */
-            *(double*)((char*)r + 0) = list[cur].toDouble(0);       /* +0/+4 */
-            *(double*)((char*)r + 8) = list[cur + 1].toDouble(0);   /* +8/+12 */
+            tmp = list[cur];
+            *(double*)((char*)r + 0) = tmp.toDouble(0);       /* +0/+4 */
+            tmp = list[cur + 1];
+            *(double*)((char*)r + 8) = tmp.toDouble(0);   /* +8/+12 */
             /* the 4 FLOATs (#242 toDouble + cvt.s.d — double→float): */
-            *(float*)((char*)r + 16) = (float)list[cur + 2].toDouble(0);
-            *(float*)((char*)r + 20) = (float)list[cur + 3].toDouble(0);
-            *(float*)((char*)r + 24) = (float)list[cur + 4].toDouble(0);
-            *(float*)((char*)r + 28) = (float)list[cur + 5].toDouble(0);
-            r[8] = list[cur + 6].toInt(0, 10);    /* +32 */
-            r[9] = list[cur + 7].toInt(0, 10);    /* +36 */
-            r[10] = list[cur + 8].toInt(0, 10);   /* +40 */
+            tmp = list[cur + 2];
+            *(float*)((char*)r + 16) = (float)tmp.toDouble(0);
+            tmp = list[cur + 3];
+            *(float*)((char*)r + 20) = (float)tmp.toDouble(0);
+            tmp = list[cur + 4];
+            *(float*)((char*)r + 24) = (float)tmp.toDouble(0);
+            tmp = list[cur + 5];
+            *(float*)((char*)r + 28) = (float)tmp.toDouble(0);
+            tmp = list[cur + 6];
+            r[8] = tmp.toInt(0, 10);    /* +32 */
+            tmp = list[cur + 7];
+            r[9] = tmp.toInt(0, 10);    /* +36 */
+            tmp = list[cur + 8];
+            r[10] = tmp.toInt(0, 10);   /* +40 */
             /* THE "true" BYTE FLAGS (#681/76 = QString operator== vs
              * de−1508 = "true"): 1 on match, 0 on mismatch (the cold
              * blocks' `sb zero`): */
-            ((char*)r)[44] = (list[cur + 9] == QString("true")) ? 1 : 0;
-            ((char*)r)[45] = (list[cur + 10] == QString("true")) ? 1 : 0;
-            *(QString*)(void*)((char*)r + 48) = list[cur + 11];  /* +48 */
-            ((char*)r)[52] = (list[cur + 12] == QString("true")) ? 1 : 0;
-            *(QString*)(void*)((char*)r + 56) = list[cur + 13];  /* +56 */
-            ((char*)r)[60] = (list[cur + 14] == QString("true")) ? 1 : 0;
-            r[16] = list[cur + 15].toInt(0, 10);  /* +64 */
-            r[17] = list[cur + 16].toInt(0, 10);  /* +68 (an INT — the
+            tmp = list[cur + 9];
+            ((char*)r)[44] = (tmp == "true") ? 1 : 0;
+            tmp = list[cur + 10];
+            ((char*)r)[45] = (tmp == "true") ? 1 : 0;
+            tmp = list[cur + 11];
+            *(QString*)(void*)((char*)r + 48) = tmp;  /* +48 */
+            tmp = list[cur + 12];
+            ((char*)r)[52] = (tmp == "true") ? 1 : 0;
+            tmp = list[cur + 13];
+            *(QString*)(void*)((char*)r + 56) = tmp;  /* +56 */
+            tmp = list[cur + 14];
+            ((char*)r)[60] = (tmp == "true") ? 1 : 0;
+            tmp = list[cur + 15];
+            r[16] = tmp.toInt(0, 10);  /* +64 */
+            tmp = list[cur + 16];
+            r[17] = tmp.toInt(0, 10);  /* +68 (an INT — the
                                                      * anon fn's "flag +68") */
-            r[18] = list[cur + 17].toInt(0, 10);  /* +72 */
-            r[19] = list[cur + 18].toInt(0, 10);  /* +76 */
-            r[20] = list[cur + 19].toInt(0, 10);  /* +80 */
-            r[21] = list[cur + 20].toInt(0, 10);  /* +84 */
+            tmp = list[cur + 17];
+            r[18] = tmp.toInt(0, 10);  /* +72 */
+            tmp = list[cur + 18];
+            r[19] = tmp.toInt(0, 10);  /* +76 */
+            tmp = list[cur + 19];
+            r[20] = tmp.toInt(0, 10);  /* +80 */
+            tmp = list[cur + 20];
+            r[21] = tmp.toInt(0, 10);  /* +84 */
             cur += 21;
             /* --- THE INNER LOOP (5 iterations × 10 entries; the bound:
              * the counter vs 5 — the s0/s4/s5 += 4 + s2 += 8 stride
              * split (512−128 = 384) = the record arithmetic) --- */
             for (int k = 0; k < 5; k++) {
-                r[22 + k] = list[cur].toInt(0, 10);          /* +88+4k */
-                r[27 + k] = list[cur + 1].toInt(0, 10);      /* +108+4k */
-                *(QString*)(void*)((char*)r + 128 + 4 * k) = list[cur + 2];   /* +128+4k */
-                *(QString*)(void*)((char*)r + 148 + 4 * k) = list[cur + 3];   /* +148+4k */
-                r[42 + k] = list[cur + 4].toInt(0, 10);      /* +168+4k */
-                *(double*)((char*)r + 192 + 8 * k) = list[cur + 5].toDouble(0);  /* +192+8k */
-                *(double*)((char*)r + 232 + 8 * k) = list[cur + 6].toDouble(0);  /* +232+8k */
-                r[68 + k] = list[cur + 7].toInt(0, 10);      /* +272+4k */
-                *(double*)((char*)r + 296 + 8 * k) = list[cur + 8].toDouble(0);  /* +296+8k */
-                *(double*)((char*)r + 336 + 8 * k) = list[cur + 9].toDouble(0);  /* +336+8k */
+                tmp = list[cur];
+                r[22 + k] = tmp.toInt(0, 10);          /* +88+4k */
+                tmp = list[cur + 1];
+                r[27 + k] = tmp.toInt(0, 10);      /* +108+4k */
+                tmp = list[cur + 2];
+                *(QString*)(void*)((char*)r + 128 + 4 * k) = tmp;   /* +128+4k */
+                tmp = list[cur + 3];
+                *(QString*)(void*)((char*)r + 148 + 4 * k) = tmp;   /* +148+4k */
+                tmp = list[cur + 4];
+                r[42 + k] = tmp.toInt(0, 10);      /* +168+4k */
+                tmp = list[cur + 5];
+                *(double*)((char*)r + 192 + 8 * k) = tmp.toDouble(0);  /* +192+8k */
+                tmp = list[cur + 6];
+                *(double*)((char*)r + 232 + 8 * k) = tmp.toDouble(0);  /* +232+8k */
+                tmp = list[cur + 7];
+                r[68 + k] = tmp.toInt(0, 10);      /* +272+4k */
+                tmp = list[cur + 8];
+                *(double*)((char*)r + 296 + 8 * k) = tmp.toDouble(0);  /* +296+8k */
+                tmp = list[cur + 9];
+                *(double*)((char*)r + 336 + 8 * k) = tmp.toDouble(0);  /* +336+8k */
                 cur += 10;
             }
             /* THE REGISTRATION + THE CALLBACKS: BLOCKED (#462(4) +
