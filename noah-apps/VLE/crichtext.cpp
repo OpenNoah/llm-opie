@@ -2475,24 +2475,20 @@ CTextParagraph* CTextParagraph::prevInDocument() const
      * the RIGHTMOST-descendant loop (@0x4efa48-64): v0 = v1; while
      * ([v0+92]) v0 = [v0+92] (walk to the last sibling); if ([v0+84])
      * v0 = [v0+84] (descend) and repeat; return v0. */
-    CTextParagraph* v0 = m_prevSibling88;
-    if (v0 == 0) {
-        if (m_parent0 != 0)
-            return m_parent0->prevInDocument();
-        return 0;
+    /* Qt 2.3's QTextParagraph::prevInDocument (2026-12-18) */
+    if ( m_prevSibling88 ){
+        CTextParagraph* b = m_prevSibling88;
+        while ( b->m_firstChild84 ) {
+            b = b->m_firstChild84;
+            while ( b->m_nextSibling92 )
+                b = b->m_nextSibling92;
+        }
+        return b;
     }
-    CTextParagraph* v1 = v0->m_firstChild84;
-    if (v1 == 0)
-        return v0;
-    v0 = v1;
-    for (;;) {
-        while (v0->m_nextSibling92 != 0)
-            v0 = v0->m_nextSibling92;
-        if (v0->m_firstChild84 == 0)
-            break;
-        v0 = v0->m_firstChild84;
+    if ( m_parent0 ) {
+        return m_parent0->prevInDocument();
     }
-    return v0;
+    return 0;
 }
 
 /* alignment(): inline in crichtext.h (Qt form, 2026-12-18) */
@@ -2559,7 +2555,11 @@ CTextRichString::CTextRichString(CTextFormatCollection* coll)
 
 CTextRichString::~CTextRichString() { clear(); }
 
-CTextFlow::CTextFlow() { m_width0 = 0; m_x4 = 0; m_x8 = 0; m_x12 = 0; }
+CTextFlow::CTextFlow()
+{
+    /* Qt 2.3's QTextFlow ctor (2026-12-18) */
+    m_width0 = m_x4 = m_x8 = m_x12 = 0;
+}
 
 CTextFlow::~CTextFlow() {}
 
@@ -2581,7 +2581,7 @@ CTextParagraph::~CTextParagraph()
     }
 }
 
-void CTextFlow::initialize(int width)
+void CTextFlow::initialize(int w)
 {
     /* vendor @0x4efff8 (84 B): [this+0] = width, [this+4] = 0,
      * [this+8] = 0 (@0x4f001c-0x4f0024), then **QGList::clear()**
@@ -2589,9 +2589,11 @@ void CTextFlow::initialize(int width)
      * lists (+16 @0x4f0028, +48 @0x4f0038 — the tail jump) —
      * "re-init = width + clear both custom-item lists" (the 8ba
      * "constructing sub-objects" reading was WRONG). */
-    m_width0 = width;
-    m_x4 = 0;
+    /* Qt 2.3's QTextFlow::initialize (2026-12-18) */
     m_x8 = 0;
+    m_width0 = w;
+    m_x4 = 0;
+
     m_items16.clear();
     m_items48.clear();
 }
@@ -3969,11 +3971,11 @@ void CRichTextFormatter::gotoLineStart(QPainter* p)
      *     this, a1 = the painter from entry).
      * The callers: rightOneItem @0x500b68 / left @0x500e54/0x5010b8 /
      * update @0x501654 / goTo @0x502180 / drawLine @0x50c978. */
-    m_x20 = m_leftMargin60 + m_x56;
+    /* Qt 2.3's QRichTextFormatter::gotoLineStart (2026-12-18) */
     m_x16 = m_x8;
-    m_x36 = 0;
-    m_x32 = 0;
-    updateCharFormat(p);
+    m_x32 = m_x36 = 0;
+    m_x20 = m_leftMargin60 + m_x56;
+    updateCharFormat( p );
 }
 
 QRect CRichTextFormatter::lineGeometry() const
@@ -4095,25 +4097,28 @@ bool CRichTextFormatter::rightOneItem(QPainter* p)
      *   gotoNextItem(p);                 (@0x500b3c-0x4f00b40);
      *   makeLineLayout(p); gotoLineStart(p);
      *   return true. */
-    if (atEnd()) {
+    /* Qt 2.3's QRichTextFormatter::rightOneItem (2026-12-18) */
+    /* The old decode had the two branches swapped (gotoNextLine when
+     * current < last, gotoNextItem + a new line layout otherwise). */
+    if ( atEnd() ) {
         CTextParagraph* next = m_rt0->nextInDocument();
-        if (next == 0)
-            return false;
-        if (next->m_flag104)
-            updateLayout(p, -1);
-        gotoParagraph(p, next);
-        makeLineLayout(p);
-        gotoLineStart(p);
-        return true;
+        if ( next ) {
+            if ( next->m_flag104 )
+                updateLayout( p );
+            gotoParagraph( p, next );
+            makeLineLayout( p );
+            gotoLineStart( p );
+        } else
+            return FALSE;
     }
-    if (m_x16 < m_x12) {
-        gotoNextLine(p);
-        return true;
+    else if ( m_x16 >= m_x12 ) {
+        (void) gotoNextLine( p );
+        makeLineLayout( p );
+        gotoLineStart( p );
     }
-    gotoNextItem(p);
-    makeLineLayout(p);
-    gotoLineStart(p);
-    return true;
+    else
+        gotoNextItem( p );
+    return TRUE;
 }
 
 bool CRichTextFormatter::lazyRightOneItem()
@@ -4139,19 +4144,19 @@ bool CRichTextFormatter::lazyRightOneItem()
      *   m_x16 = m_x16 + 1;               (@0x4fb1ec-0x4f00f8);
      *   m_x36 = 0;                       (@0x4fb1fc);
      *   return true. */
-    if (atEnd()) {
+    /* Qt 2.3's QRichTextFormatter::lazyRightOneItem (2026-12-18) */
+    if ( atEnd() ) {
         CTextParagraph* next = m_rt0->nextInDocument();
-        if (next == 0)
-            return false;
-        gotoParagraph(0, next);
-        return true;
+        if ( next )
+            gotoParagraph( 0, next );
+        else
+            return FALSE;
     }
-    if (pastEnd())
-        return true;
-    m_x32 = 0;
-    m_x16 = m_x16 + 1;
-    m_x36 = 0;
-    return true;
+    else if ( !pastEnd() ) {
+        m_x16++;
+        m_x32 = m_x36 = 0;
+    }
+    return TRUE;
 }
 
 void CRichTextFormatter::makeLineLayout(QPainter* p)
