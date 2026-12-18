@@ -2925,12 +2925,13 @@ void deal_fact_06_3abiao_data()
         int hole_id = ((int*)((char*)fact_06_3abiao + i * 144))[13];
         int w;
         for (w = 0; w < 500; w++) {
-            int* wire = (int*)((char*)dianxian + w * 212);
+            int* wire = dianxian + w * 212;   /* 848-B records (was 212 B, 2026-12-18) */
             if (wire[205] == 0)
                 break;               /* the mode — terminated */
             if (wire[2] == hole_id) {
+                wire[205] = 0;       /* the +820 clear — in the jalr delay
+                                      * slot, so BEFORE the call (2026-12-18) */
                 deal_dianxian_data();
-                wire[205] = 0;       /* the +820 clear (the delay slot) */
                 break;
             }
         }
@@ -2968,12 +2969,12 @@ void deal_fact_3_15vbiao_data()
         int hole_id = ((int*)((char*)fact_3_15vbiao + i * 144))[13];
         int w;
         for (w = 0; w < 500; w++) {
-            int* wire = (int*)((char*)dianxian + w * 212);
+            int* wire = dianxian + w * 212;   /* 848-B records (was 212 B, 2026-12-18) */
             if (wire[205] == 0)
                 break;
             if (wire[2] == hole_id) {
-                deal_dianxian_data();
                 wire[205] = 0;
+                deal_dianxian_data();
                 break;
             }
         }
@@ -3013,16 +3014,16 @@ void deal_fact_hdbzq_data()
         int hole_id = ((int*)((char*)fact_hdbzq + i * 224))[27];
         int w;
         for (w = 0; w < 500; w++) {
-            int* wire = (int*)((char*)dianxian + w * 212);
+            int* wire = dianxian + w * 212;   /* 848-B records (was 212 B, 2026-12-18) */
             if (wire[205] == 0)
                 break;
             if (wire[2] == hole_id) {
-                deal_dianxian_data();
                 wire[205] = 0;
                 deal_dianxian_data();
                 wire[205] = 0;
                 deal_dianxian_data();
                 wire[205] = 0;
+                deal_dianxian_data();
                 break;
             }
         }
@@ -3069,12 +3070,12 @@ void deal_fact_ddszkg_data()
         int hole_id = ((int*)((char*)fact_ddszkg + i * 104))[9];
         int w;
         for (w = 0; w < 500; w++) {
-            int* wire = (int*)((char*)dianxian + w * 212);
+            int* wire = dianxian + w * 212;   /* 848-B records (was 212 B, 2026-12-18) */
             if (wire[205] == 0)
                 break;
             if (wire[2] == hole_id) {
-                deal_dianxian_data();
                 wire[205] = 0;
+                deal_dianxian_data();
                 break;
             }
         }
