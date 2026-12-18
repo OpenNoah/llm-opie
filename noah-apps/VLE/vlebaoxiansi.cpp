@@ -71,10 +71,10 @@ vleBaoXianSi::vleBaoXianSi(QWidget* parent, const char* name)
     m_label = new QLabel(tr("\xd7\xee\xb4\xf3\xb5\xe7\xc1\xf7:"), this);  /* 最大电流: */
     m_label->setGeometry(10, 15, m_fontW * 3, m_fontH);
     m_current = new VLLineEdit(QString::number(FTO_AMP(just_obj_no)), this);
-    m_current->setGeometry(m_label->x() + m_label->width() + 5, 15,
+    m_current->setGeometry(m_label->x() + m_label->width() + 4, 15,
                            m_fontW * 2, m_fontH + 4);
     m_unitLabel = new QLabel(tr("(\xb0\xb2\xc5\xe0)"), this);           /* (安培) */
-    m_unitLabel->setGeometry(m_current->x() + m_current->width() + 5, 15,
+    m_unitLabel->setGeometry(m_current->x() + m_current->width() + 4, 15,
                              m_fontW * 2, m_fontH);
     int y = m_fontH + 31;
     m_show = new QCheckBox(tr("\xcf\xd4\xca\xbe\xb2\xce\xca\xfd"), this);  /* 显示参数 */

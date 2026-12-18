@@ -93,7 +93,8 @@ vleFaDianJi::vleFaDianJi(FADIANJI_TYPE type, QWidget* parent, const char* name)
     m_smallLabel->setGeometry(140, y, m_fontW, m_fontH);
     m_bigLabel = new QLabel(tr("\xb4\xf3"), this);                     /* 大 */
     m_bigLabel->setGeometry(m_qiangDuSlider->width() + 140 - m_fontW, y, m_fontW, m_fontH);
-    y += m_fontH + 12;
+    int dy = m_fontH + 12;
+    y += dy;
 
     m_suLvLabel = new QLabel(tr("\xcf\xdf\xc8\xa6\xb5\xc4\xd7\xaa\xb6\xaf\xba\xcd\xcb\xd9\xc2\xca:"), this);
                                                           /* 线圈的转动和速率: */
@@ -108,12 +109,12 @@ vleFaDianJi::vleFaDianJi(FADIANJI_TYPE type, QWidget* parent, const char* name)
     m_zeroLabel = new QLabel(tr("0"), this);
     m_zeroLabel->setGeometry(m_suLvSlider->width() / 2 + 140 - m_fontW / 2, y, m_fontW, m_fontH);
     m_fwdLabel = new QLabel(tr("(\xd5\xfd)\xbf\xec"), this);           /* (正)快 */
-    m_fwdLabel->setGeometry(m_suLvSlider->width() + 141 - m_fontW * 2, y, m_fontW * 2, m_fontH);
+    m_fwdLabel->setGeometry(m_suLvSlider->width() + 140 - m_fontW * 2, y, m_fontW * 2, m_fontH);
 
-    y += m_fontH * 2;
+    y += (m_fontH + 12) * 2;
     m_show = new QCheckBox(tr("\xcf\xd4\xca\xbe\xb5\xe7\xb6\xaf\xca\xc6\xb7\xbd\xcf\xf2"), this);
                                                           /* 显示电动势方向 */
-    m_show->setGeometry(10, y + 24, m_fontW * 5, m_fontH);
+    m_show->setGeometry(10, y, m_fontW * 5, m_fontH);
     m_show->setChecked(FTO_SHOW(just_obj_no));
     m_ok = new QPushButton(tr("\xc8\xb7\xb6\xa8"), this);              /* 确定 */
     m_ok->setGeometry(width() / 8, height() - 26, m_fontW * 2, m_fontH + 6);
