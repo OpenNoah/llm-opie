@@ -8838,12 +8838,161 @@ void VLECanvasView::saveDataList(QStringList& list)
             list.append(QString::number(r[k]));              /* 48 inner */
     }
 
-    /* THE REMAINING 12 SECTIONS (hdbzq → program): placeholders — the
-     * survey (8gB6) gives the per-section (max/stride/terminated-field/
-     * fields); the transcription lands section-by-section (the writer's
-     * mirror of the reader's transcribed sections). The note section's
-     * COW list + the dianxian points sub-loop + the pic/program marker
-     * gates = the complex parts (the reader's BLOCKED counterparts). */
+    /* THE hdbzq SECTION (the reader §2 MIRROR — 8gB5/8gB6): marker +
+     * the terminated-scan count (record+12 == 0, max 50) + the records
+     * (name + 4 ints +4..+16 + 7 doubles +24..+72 + 5 ints +80..+96 +
+     * 7 ints +108..+156 — the +20/+100/+116/+132/+148 GAPS skipped). */
+    list.append(QString("[滑动变阻器]"));
+    {
+        int n = 0;
+        while (n < 50 && fact_hdbzq[n * 56 + 3] != 0)
+            n++;
+        list.append(QString::number(n));
+        for (int rec = 0; rec < n; rec++) {
+            int* r = fact_hdbzq + rec * 56;
+            list.append(*(QString*)(void*)r);
+            list.append(QString::number(r[1]));
+            list.append(QString::number(r[2]));
+            list.append(QString::number(r[3]));
+            list.append(QString::number(r[4]));
+            for (int k = 0; k < 7; k++)
+                list.append(QString::number(
+                    *(double*)((char*)r + 24 + 8 * k)));
+            list.append(QString::number(r[20]));
+            list.append(QString::number(r[21]));
+            list.append(QString::number(r[22]));
+            list.append(QString::number(r[23]));
+            list.append(QString::number(r[24]));
+            list.append(QString::number(r[27]));
+            list.append(QString::number(r[28]));
+            list.append(QString::number(r[31]));
+            list.append(QString::number(r[32]));
+            list.append(QString::number(r[35]));
+            list.append(QString::number(r[36]));
+            list.append(QString::number(r[39]));
+        }
+    }
+
+    /* THE 3_15vbiao + 06_3abiao SECTIONS (the reader §4/§5 MIRROR —
+     * THE CLONE PAIR): marker + the terminated-scan count (record+32 =
+     * the FLAG field == 0, max 200) + the records (name + 2 ints +4/+8
+     * + 2 doubles +16/+24 + the FLAG +32 + 7 ints +36/+40/+52/+64/+76/
+     * +120/+124). */
+    {
+        const char* mk = "[3~15v伏特表]";
+        list.append(QString(mk));
+        int n = 0;
+        while (n < 200 && fact_3_15vbiao[n * 36 + 8] != 0)
+            n++;
+        list.append(QString::number(n));
+        for (int rec = 0; rec < n; rec++) {
+            int* r = fact_3_15vbiao + rec * 36;
+            list.append(*(QString*)(void*)r);
+            list.append(QString::number(r[1]));
+            list.append(QString::number(r[2]));
+            list.append(QString::number(
+                *(double*)((char*)r + 16)));
+            list.append(QString::number(
+                *(double*)((char*)r + 24)));
+            list.append(QString::number(r[8]));
+            list.append(QString::number(r[9]));
+            list.append(QString::number(r[10]));
+            list.append(QString::number(r[13]));
+            list.append(QString::number(r[16]));
+            list.append(QString::number(r[19]));
+            list.append(QString::number(r[30]));
+            list.append(QString::number(r[31]));
+        }
+    }
+    {
+        list.append(QString("[0.6~3A安培表]"));
+        int n = 0;
+        while (n < 200 && fact_06_3abiao[n * 36 + 8] != 0)
+            n++;
+        list.append(QString::number(n));
+        for (int rec = 0; rec < n; rec++) {
+            int* r = fact_06_3abiao + rec * 36;
+            list.append(*(QString*)(void*)r);
+            list.append(QString::number(r[1]));
+            list.append(QString::number(r[2]));
+            list.append(QString::number(
+                *(double*)((char*)r + 16)));
+            list.append(QString::number(
+                *(double*)((char*)r + 24)));
+            list.append(QString::number(r[8]));
+            list.append(QString::number(r[9]));
+            list.append(QString::number(r[10]));
+            list.append(QString::number(r[13]));
+            list.append(QString::number(r[16]));
+            list.append(QString::number(r[19]));
+            list.append(QString::number(r[30]));
+            list.append(QString::number(r[31]));
+        }
+    }
+
+    /* THE DDSZKG SECTION (the reader §6 MIRROR): marker + the
+     * terminated-scan count (record+12 == 0, max 50) + the records
+     * (name + 6 ints +4..+24 + the +36 + the OUT-OF-ORDER +52/+56/+48
+     * + the +68 tracker field). */
+    list.append(QString("[单刀双掷开关]"));
+    {
+        int n = 0;
+        while (n < 50 && fact_ddszkg[n * 26 + 3] != 0)
+            n++;
+        list.append(QString::number(n));
+        for (int rec = 0; rec < n; rec++) {
+            int* r = fact_ddszkg + rec * 26;
+            list.append(*(QString*)(void*)r);
+            list.append(QString::number(r[1]));
+            list.append(QString::number(r[2]));
+            list.append(QString::number(r[3]));
+            list.append(QString::number(r[4]));
+            list.append(QString::number(r[5]));
+            list.append(QString::number(r[6]));
+            list.append(QString::number(r[9]));
+            list.append(QString::number(r[13]));
+            list.append(QString::number(r[14]));
+            list.append(QString::number(r[12]));
+            list.append(QString::number(r[17]));
+        }
+    }
+
+    /* THE DCJDQ SECTION (the reader §7 MIRROR): marker + the
+     * terminated-scan count (record+12 == 0, max 50) + the records
+     * (name + 5 ints +4..+20 + 2 doubles +24/+32 + 4 ints +40/+52/+68/
+     * +80 + the OUT-OF-ORDER +64 + the +92 tracker field). */
+    list.append(QString("[电磁继电器]"));
+    {
+        int n = 0;
+        while (n < 50 && fact_dcjdq[n * 34 + 3] != 0)
+            n++;
+        list.append(QString::number(n));
+        for (int rec = 0; rec < n; rec++) {
+            int* r = fact_dcjdq + rec * 34;
+            list.append(*(QString*)(void*)r);
+            list.append(QString::number(r[1]));
+            list.append(QString::number(r[2]));
+            list.append(QString::number(r[3]));
+            list.append(QString::number(r[4]));
+            list.append(QString::number(r[5]));
+            list.append(QString::number(
+                *(double*)((char*)r + 24)));
+            list.append(QString::number(
+                *(double*)((char*)r + 32)));
+            list.append(QString::number(r[10]));
+            list.append(QString::number(r[13]));
+            list.append(QString::number(r[17]));
+            list.append(QString::number(r[20]));
+            list.append(QString::number(r[16]));
+            list.append(QString::number(r[23]));
+        }
+    }
+
+    /* THE REMAINING SECTIONS (note COW / dianxian points / heihezi /
+     * phase 1 / phase 2 fun_graph / pic / program): placeholders — the
+     * survey (8gB6) gives the per-section table; the complex parts (the
+     * note COW list, the dianxian points sub-loop, the pic/program
+     * marker gates) land in the following rounds. */
 }
 
 void VLECanvasView::do_found_lian1(int x, int y)
