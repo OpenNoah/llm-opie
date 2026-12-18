@@ -1,6 +1,27 @@
-/* vledraw.cpp — VLEDraw PLACEHOLDER (round 8fB §38el) — see vledraw.h.
- * The stubs name-match the vendor's VLEDrawC1Ev (@0x567d9c) / VLEDrawD1Ev
- * (@0x567ecc 144 B); the bodies land in the VLEDraw round. */
+/* vledraw.cpp — VLEDraw (round 8fB §38el; the class STRUCTURE landed 8gBH
+ * §38lf — the VLPainter member @+40 + the sizeof-304 lock; C1/D1 are now
+ * COMPLETE). The drawing family (redraw() + the 53 Draw_* members, ~150KB)
+ * is the next multi-round arc.
+ *
+ * THE VLEDraw DEPENDENCY ANALYSIS (8gBI — the recon of the smallest
+ * members shows the class is DEEPLY INTERCONNECTED — NOT leaf-by-leaf):
+ *  - Draw_zhu_shi_s (@0x56eabc, 260 B): iterates note_array (100×56
+ *    @0x7661E8 — the flag = [rec+0], bound 100); for each live note it
+ *    calls **drawZhuShi(ZHU_SHI_S&, bool, int, int) (@0x56d85c — 4704 B!)**
+ *    — the [gp−26372] slot. Its bool = (adjust_key == 1000) ?
+ *    ((i ^ just_obj_no) < 1) : 0 — [gp−29680]=adjust_key (0x7656EC),
+ *    [gp−26912]=just_obj_no (0x7656F4), [gp−32236]=note_array. So the
+ *    SMALLEST Draw_* member depends on a 4704 B helper.
+ *  - Draw_heihezi (@0x55f638, 364 B): 8 jalr's — NOT a leaf (calls
+ *    helpers + the painter).
+ *  - Draw_pic (@0x55d7d8, 416 B): 8 distinct GOT slots — NOT a leaf.
+ * THE CONSEQUENCE: the ~150KB drawing family is a dependency GRAPH (the
+ * Draw_* members call the drawZhuShi/drawDianXian/Draw_* helpers, which
+ * call the painter + the fact arrays). The reconstruction is BOTTOM-UP:
+ * (1) map the dependency graph (resolve every member's call targets);
+ * (2) the leaf helpers first (drawZhuShi, drawDianXian, ...); (3) the
+ * Draw_* members; (4) redraw() + redrawFunGraph() (the hub — 8fu DECODED).
+ * It is a LONG multi-round effort — each round a few functions. */
 
 #include "vledraw.h"
 
