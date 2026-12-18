@@ -169,10 +169,7 @@ void makeFactImageTurn_180(int i)
  * inert for the gate. The return type is not part of the free-function
  * mangling, so void vs int does not affect the symbol. DECODE dingyibl in a
  * future round if faithful behavior is ever required. */
-void dingyibl(int, int)
-{
-    /* STUB — @0x5927EC (91592 B) — the dingyibl round. */
-}
+void dingyibl(int i, int type);   /* vlcal.cpp */
 
 /* ================= THE DATA-MODEL GLOBALS (8fC §38em) ================
  * The vendor's named .bss globals (GLOBAL OBJECTs in the symtab — the
