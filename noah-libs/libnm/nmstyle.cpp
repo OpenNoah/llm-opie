@@ -4,8 +4,9 @@
  * The drawing bodies marked "RE" below are transcribed from the vendor's disassembly and
  * decompile; the colour roles use QColorGroup's br[role] layout (qpalette.cpp), the point
  * tables of the exclusive indicator are read from the vendor's .rodata. Bodies tagged
- * "decoded 2026-12-18" are instruction-identical to the vendor. Still a placeholder (2026-12-18):
- * drawScrollBarControls; see np1501/notes/12-libnm.md.
+ * "decoded 2026-12-18" are instruction-identical to the vendor, or differ only in register
+ * or stack-slot allocation (noted per body). No placeholders are left; see
+ * np1501/notes/12-libnm.md.
  */
 #define INCLUDE_MENUITEM_DEF   // QMenuItem body (qmenudata.h), as Qt's own styles do
 #include "nmstyle.h"
@@ -750,8 +751,186 @@ void NMStyle::drawComboButton( QPainter *p, int x, int y, int w, int h, const QC
         p->drawPixmap( ax - 4, y + h / 2 - ph / 2, arrow, 0, 0, -1, -1 );
 }
 
+// Vendor 0x261fc (5976 B, decoded 2026-12-18; same size, the remaining 36 diff lines are
+// the spill slots of three saved addresses rotating). Pixmap-skinned; the layout part follows
+// QWindowsStyle::drawScrollBarControls. Only AddLine, SubLine and Slider are drawn (the
+// page areas get no paint, and activeControl is ignored). Vendor quirks reproduced:
+// - the Base brush is fetched and never used;
+// - the slider rect is 22 pixels thick whatever the extent;
+// - vertical: the background top piece is drawn at subB.bottom() (horizontal: right()+1),
+//   the bottom pieces use +1/-0 offsets that differ from the horizontal ones;
+// - the cramped-arrow source rect for the up arrow uses addB.height();
+// - the vertical slider middle length is clamped at 0, the horizontal one is not and
+//   has an extra -1.
+#define HORIZONTAL ( sb->orientation() == QScrollBar::Horizontal )
 void NMStyle::drawScrollBarControls( QPainter *p, const QScrollBar *sb, int sliderStart,
-                                     uint controls, uint activeControls )
+                                     uint controls, uint )
 {
-    QWindowsStyle::drawScrollBarControls( p, sb, sliderStart, controls, activeControls );
+    QColorGroup g = sb->colorGroup();
+
+    int sliderMin, sliderMax, sliderLength, buttonDim;
+    scrollBarMetrics( sb, sliderMin, sliderMax, sliderLength, buttonDim );
+
+    if ( sliderStart < sliderMin )
+        sliderStart = sliderMin;
+    else if ( sliderStart > sliderMax )
+        sliderStart = sliderMax;
+
+    int dimB = buttonDim;
+    QRect addB;
+    QRect subB;
+    QRect addPageR;
+    QRect subPageR;
+    QRect sliderR;
+    int addX, addY, subX, subY;
+    QBrush fill = sb->colorGroup().brush( QColorGroup::Base );
+    int length = HORIZONTAL ? sb->width() : sb->height();
+    int extent = scrollBarExtent().width();
+    QRect addSrc;
+    QRect subSrc;
+    bool drawSlider;
+
+    if ( sliderMin == sliderMax && length < extent * 2 ) {
+        if ( HORIZONTAL ) {
+            addX = length / 2;
+            subB.setRect( 0, 0, addX, extent );
+            addB.setRect( addX, 0, addX, extent );
+            subSrc.setRect( extent - subB.width(), 0, subB.width(), subB.height() );
+            addSrc.setRect( 0, 0, addB.width(), addB.height() );
+            addY = 0;
+        } else {
+            addY = length / 2;
+            subB.setRect( 0, 0, extent, addY );
+            addB.setRect( 0, addY, extent, addY );
+            subSrc.setRect( 0, extent - addB.height(), subB.width(), subB.height() );
+            addSrc.setRect( 0, 0, addB.width(), addB.height() );
+            addX = 0;
+        }
+        drawSlider = FALSE;
+    } else {
+        if ( HORIZONTAL ) {
+            subY = addY = ( extent - dimB ) / 2;
+            subX = 0;
+            addX = length - dimB;
+        } else {
+            subX = addX = ( extent - dimB ) / 2;
+            subY = 0;
+            addY = length - dimB;
+        }
+        subB.setRect( subX, subY, dimB, dimB );
+        addB.setRect( addX, addY, dimB, dimB );
+        addSrc.setRect( 0, 0, dimB, dimB );
+        subSrc.setRect( 0, 0, dimB, dimB );
+        drawSlider = TRUE;
+    }
+
+    int sliderEnd = sliderStart + sliderLength;
+    if ( HORIZONTAL ) {
+        subPageR.setRect( subB.right() + 1, 0, sliderStart - subB.right() - 1, extent );
+        addPageR.setRect( sliderEnd, 0, addX - sliderEnd, extent );
+        sliderR.setRect( sliderStart, 0, sliderLength, 22 );
+    } else {
+        subPageR.setRect( 0, subB.bottom() + 1, extent, sliderStart - subB.bottom() - 1 );
+        addPageR.setRect( 0, sliderEnd, extent, addY - sliderEnd );
+        sliderR.setRect( 0, sliderStart, 22, sliderLength );
+    }
+
+    p->setPen( Qt::black );
+    if ( controls & AddLine ) {
+        if ( !HORIZONTAL )
+            p->drawPixmap( addB.x(), addB.y(),
+                           Resource::loadPixmap( "public/control/scrollbar_arrow_down.png" ),
+                           addSrc.x(), addSrc.y(), addSrc.width(), addSrc.height() );
+        else
+            p->drawPixmap( addB.x(), addB.y(),
+                           Resource::loadPixmap( "public/control/scrollbar_arrow_right.png" ),
+                           addSrc.x(), addSrc.y(), addSrc.width(), addSrc.height() );
+    }
+    if ( controls & SubLine ) {
+        if ( !HORIZONTAL )
+            p->drawPixmap( subB.x(), subB.y(),
+                           Resource::loadPixmap( "public/control/scrollbar_arrow_up.png" ),
+                           subSrc.x(), subSrc.y(), subSrc.width(), subSrc.height() );
+        else
+            p->drawPixmap( subB.x(), subB.y(),
+                           Resource::loadPixmap( "public/control/scrollbar_arrow_left.png" ),
+                           subSrc.x(), subSrc.y(), subSrc.width(), subSrc.height() );
+    }
+
+    if ( ( controls & Slider ) && drawSlider ) {
+        if ( !HORIZONTAL ) {
+            QPixmap bottom = Resource::loadPixmap( "public/control/scrollbar_bg_bottom.png" );
+            QPixmap top = Resource::loadPixmap( "public/control/scrollbar_bg_top.png" );
+            QPixmap mid = Resource::loadPixmap( "public/control/scrollbar_bg_mid.png" );
+            p->drawPixmap( 0, subB.bottom(), top );
+            p->drawPixmap( 0, addB.top() - bottom.height() + 1, bottom );
+            p->drawTiledPixmap( 0, subB.bottom() + top.height(), mid.width(),
+                                addY - subB.bottom() - bottom.height() - top.height() + 1,
+                                mid );
+        } else {
+            QPixmap left = Resource::loadPixmap( "public/control/scrollbar_bg_left.png" );
+            QPixmap right = Resource::loadPixmap( "public/control/scrollbar_bg_right.png" );
+            QPixmap center = Resource::loadPixmap( "public/control/scrollbar_bg_center.png" );
+            p->drawPixmap( subB.right() + 1, 0, left );
+            p->drawPixmap( addB.left() - right.width(), 0, right );
+            p->drawTiledPixmap( subB.right() + 1 + left.width(), 0,
+                                addX - subB.right() - right.width() - left.width(),
+                                center.height(), center );
+        }
+
+        if ( !HORIZONTAL ) {
+            QPixmap top = Resource::loadPixmap( "public/control/scrollbar_slider_top.png" );
+            QPixmap bottom = Resource::loadPixmap( "public/control/scrollbar_slider_bottom.png" );
+            QPixmap mid = Resource::loadPixmap( "public/control/scrollbar_slider_middle.png" );
+            int len = sliderR.height() - bottom.height() - top.height();
+            if ( len < 0 )
+                len = 0;
+            if ( mid.height() < len ) {
+                for ( int i = 0; i < len; ) {
+                    int n = len - i;
+                    if ( n > 15 )
+                        n = 15;
+                    p->drawPixmap( sliderR.x(), sliderR.y() + top.height() + i, mid,
+                                   0, mid.height() - 15, sliderR.width(), n );
+                    i += n;
+                }
+                p->drawPixmap( sliderR.x(), sliderR.y() + top.height() + ( len - mid.height() ) / 2,
+                               mid );
+            } else {
+                p->drawPixmap( sliderR.x(), sliderR.y() + top.height(), mid,
+                               0, ( mid.height() - len ) / 2, sliderR.width(), len );
+            }
+            p->drawPixmap( sliderR.x(), sliderR.y(), top, 0, 0, top.width(),
+                           QMIN( top.height(), sliderR.height() ) );
+            p->drawPixmap( sliderR.x(), sliderR.bottom() - bottom.height(), bottom );
+        } else {
+            QPixmap left = Resource::loadPixmap( "public/control/scrollbar_slider_left.png" );
+            QPixmap right = Resource::loadPixmap( "public/control/scrollbar_slider_right.png" );
+            QPixmap center = Resource::loadPixmap( "public/control/scrollbar_slider_center.png" );
+            int len = sliderR.width() - right.width() - left.width() - 1;
+            if ( center.width() < len ) {
+                for ( int i = 0; i < len; ) {
+                    int n = len - i;
+                    if ( n > 15 )
+                        n = 15;
+                    p->drawPixmap( sliderR.x() + left.width() + i, sliderR.y(), center,
+                                   center.width() - 15, 0, n, sliderR.height() );
+                    i += n;
+                }
+                p->drawPixmap( sliderR.x() + left.width() + ( len - center.width() ) / 2,
+                               sliderR.y(), center );
+            } else {
+                p->drawPixmap( sliderR.x() + left.width(), sliderR.y(), center,
+                               ( center.width() - len ) / 2, 0, len, sliderR.height() );
+            }
+            p->drawPixmap( sliderR.x(), sliderR.y(), left );
+            p->drawPixmap( sliderR.right() - right.width(), sliderR.y(), right );
+        }
+    }
+
+    if ( sb->hasFocus() && ( controls & Slider ) ) {
+        QColor c( "#E5E5E5" );
+        drawFocusRect( p, QRect( sliderR ), g, &c, TRUE );
+    }
 }
+#undef HORIZONTAL
