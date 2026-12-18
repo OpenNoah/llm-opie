@@ -170,28 +170,20 @@ void NK2SkinLabel::mousePressEvent(QMouseEvent*)
 
 void NK2SkinLabel::mouseReleaseEvent(QMouseEvent*)
 {
-    /* @0x457ce4 (188 B) — vtable[65]: if (m_state == 0) { setPixmap(m_pmN)
-     * — the a1 setup @0x457d0c (this+260 = &m_pmG) rides the bnez's
-     * DELAY SLOT → it executes on BOTH paths → the else branch's
-     * setPixmap receives &m_pmG; the fall-through path's jalr delay slot
-     * (@0x457d24: a1 = this+228 = &m_pmN) overwrites it → the callee
-     * sees &m_pmN } then m_state = 0 (the redundant sb @0x457d2c —
-     * reproduced literally), update(), qApp->processEvents() (the
-     * repaint flush BEFORE the click — the qApp import slot 0x645710 →
-     * dynsym[944]; the machine's double deref = &qApp → the qApp
-     * pointer), and the TAIL-emitted clicked() (@0x457d70: jr to
-     * 0x5b2424). The else branch (m_state != 0 — dead) = setPixmap(m_pmG)
-     * only — no update, no clicked — reproduced literally. */
+    /* Ghidra + objdump (2026-12-18): both branches fall through to the
+     * update/processEvents/clicked tail, and the else branch sets the
+     * state to 1. Ours stopped after setPixmap(m_pmG). (m_state is
+     * never non-zero, so the else branch stays unreachable.) */
     if (m_state == 0) {
-        setPixmap(m_pmN);               /* @0x457d20 — vtable[116], a1 = &m_pmN */
-        m_state = 0;                    /* @0x457d2c — redundant (already 0) */
-        update();                       /* @0x457d38 */
-        qApp->processEvents();          /* @0x457d54 — the repaint flush */
-        emit clicked();                 /* @0x457d70 — the tail call */
+        setPixmap(m_pmN);
+        m_state = 0;
     } else {
-        setPixmap(m_pmG);               /* @0x457d88 — a1 = &m_pmG (the
-                                           shared delay-slot setup) — dead */
+        setPixmap(m_pmG);
+        m_state = 1;
     }
+    update();
+    qApp->processEvents();
+    emit clicked();
 }
 
 NK2SkinLabel::~NK2SkinLabel()

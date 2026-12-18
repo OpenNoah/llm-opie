@@ -102,10 +102,11 @@ int VLPackage::isValidPkg()
 
 void VLPackage::umountISO()
 {
-    QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-    QByteArray ba = gbk->fromUnicode(m_strMountDir);
-    char buf[512];
-    sprintf(buf, "umount %s ", ba.data());   /* @0x5cf9f0 — vendor literal */
+    /* the encoded name is a temporary, freed before system(); a 500-B
+     * buffer (the vendor frame) (2026-12-18) */
+    char buf[500];
+    sprintf(buf, "umount %s ",                /* @0x5cf9f0 — vendor literal */
+            QTextCodec::codecForName("GBK", 0)->fromUnicode(m_strMountDir).data());
     system(buf);
 }
 

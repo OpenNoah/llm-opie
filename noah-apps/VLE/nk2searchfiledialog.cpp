@@ -330,13 +330,10 @@ void NK2SearchFileDialog::stop()
      * → the TAIL vtable[102] = QDialog::reject (0x44dbfc-0x44dc10 —
      * the QDialog slots: 100=done, 101=accept, 102=reject). */
     puts("void NK2SearchFileDialog::stop(void)");
-    if (m_state204 == 1) {
-        m_state204 = 3;
-    } else if (m_state204 != 0 && m_state204 != 2) {
-        return;
-    } else {
+    if (m_state204 == 0 || m_state204 == 2)
         reject();
-    }
+    else if (m_state204 == 1)
+        m_state204 = 3;
 }
 
 void NK2SearchFileDialog::keyPressEvent(QKeyEvent* e)

@@ -3523,9 +3523,15 @@ void VLECanvasView::repairObject()
      * the no-arg _ZN...5doingEv — the a1/a2 setups are dead artifacts,
      * the setKey dead-resize pattern again). The stride: jon*39*8 =
      * jon*312 (sll 3/sll 7/addu/subu/sll 3 — fact_two_obj's entry size). */
-    if (adjust_key == 6 || adjust_key == 8) {
+    /* 312-B records (0x138); ours used a 1248-B stride and cleared the
+     * wrong record (2026-12-18). Two separate tails, as in the vendor. */
+    if (adjust_key == 6) {
         m_bgFlag = 1;               /* +212 */
-        ((int*)((char*)fact_two_obj + just_obj_no * 312 * 4))[4] = 0;  /* +16 */
+        ((int*)((char*)fact_two_obj + just_obj_no * 312))[4] = 0;  /* +16 */
+        doing();
+    } else if (adjust_key == 8) {
+        m_bgFlag = 1;
+        ((int*)((char*)fact_two_obj + just_obj_no * 312))[4] = 0;
         doing();
     }
 }
@@ -3540,11 +3546,13 @@ void VLECanvasView::do_found_lian2()
      * jon*121; <<3, subu = jon*847; +jon = jon*848 — the §38eg
      * stride-848 dianxian array). The marker 0xff9696fa = the vendor's
      * literal (lui 0xff96/ori 0x96fa — QRgb-ish). */
-    int* e = dianxian + just_obj_no * 848;
+    /* 848-B records (212 ints): ours used 848 ints, and stored the
+     * colour into the mode word; the vendor stores mode 1 (2026-12-18). */
+    int* e = dianxian + just_obj_no * 212;
     e[1] = 0xff9696fa;              /* +4 */
     jie_dot_no = jie_dot_no + 1;
-    e[206] = jie_dot_no;            /* +824 = 206*4 — the counter */
-    e[205] = 0xff9696fa;            /* +820 = 205*4 — the marker */
+    e[206] = jie_dot_no;            /* +824 — the counter */
+    e[205] = 1;                     /* +820 — the mode */
     dianxian_lian1 = 0;
     m_original.resize(0, 0);        /* the tail */
 }
