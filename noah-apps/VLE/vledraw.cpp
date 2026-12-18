@@ -24,6 +24,8 @@
  * It is a LONG multi-round effort — each round a few functions. */
 
 #include "vledraw.h"
+#include <qcolor.h>          /* 8gBK — Draw_heihezi's QColor (the QRgb brush) */
+#include <qbrush.h>          /* 8gBK — Draw_heihezi's QBrush (the solid fill) */
 
 extern int fact_two_obj[];   /* @0x7677C8 — the 200×312 two_obj fact array
                               * (the definition is in vlecanvasview.cpp —
@@ -31,6 +33,18 @@ extern int fact_two_obj[];   /* @0x7677C8 — the 200×312 two_obj fact array
                               * The stride = 78 ints (312 B); the walker
                               * reads e[1] (+4 — the type) + e[2] (+8 — the
                               * flag; flag == 0 breaks). */
+
+extern int heihezi[];        /* 8gBK — @0x7656F8 (the 100×28 B black-box array;
+                              * the definition is in vlecanvasview.cpp —
+                              * `int heihezi[700];`. Draw_heihezi's walker:
+                              * the 28-B (7-int) stride, the layout
+                              * {flag@0, x@4, y@8, w@12, h@16, color@20,
+                              * name@24} — §38em/§38fH). */
+extern QColor* g_color_ptr;  /* 8gBK — the 0x646F10 slot equivalent (§38gq's
+                              * DEAD NULL color slot — 0 in the vendor file,
+                              * "34 refs, ALL loads, NO writer"; every deref
+                              * faults). The definition is in vlecanvasview.cpp
+                              * (`QColor* g_color_ptr = 0;`). */
 
 VLEDraw::VLEDraw()
 {
@@ -219,7 +233,52 @@ void VLEDraw::drawDianXian()
 }
 void VLEDraw::Draw_heihezi()
 {
-    /* STUB — @0x55f638 (364 B). */
+    /* @0x55f638 (364 B) — DECODED + IMPLEMENTED (round 8gBK). The black-box
+     * (heihezi, 黑盒子) drawer — the flag-walker over the 100×28 B heihezi
+     * array (@0x7656F8; the layout {flag@0, x@4, y@8, w@12, h@16, color@20,
+     * name@24} — §38em/§38fH). THE MACHINE:
+     *   s1 = heihezi; s5 = s1 (the bound base); s6 = this (a0); s3 = this+40
+     *   (the m_painter member — set in the CHECK's bnez delay slot); and
+     *   s4 = *[gp-22480] (the pen colour — DEAD, see below).
+     *   LOOP (the note_array / Draw_zhu_shi_s flag-walker pattern):
+     *     CHECK @0x55f73c: flag = rec[0]; bnez flag -> BODY, else done.
+     *     BODY  @0x55f684: setPen(s4); QColor c(rec[5]) [the QRgb ctor —
+     *       qcolor.h:84 `QColor(QRgb, uint pixel=0xffffffff)`; the vendor's
+     *       `li a2,-1` IS that default]; QBrush b(c, Qt::SolidPattern=1)
+     *       [qbrush.h:53; the vendor's `li a2,1`]; setBrush(b); ~QBrush(b);
+     *       Rectangle(rec[1], rec[2], rec[1]+rec[3], rec[2]+rec[4])
+     *       (= x, y, x+w, y+h — the TWO CORNERS; VLPainter::Rectangle
+     *       normalises them); rec += 7 (the 28-B stride); if (rec == base+100)
+     *       done (the `addiu v0,s5,2800` / `beq s1,v0` bound).
+     * THE DEAD PEN COLOUR: [gp-22480] = 0x646F10 = g_color_ptr = 0 (§38gq:
+     * "0 IN THE FILE — 34 refs, ALL loads, NO writer" — the vendor's link
+     * NEVER fills it). The vendor loads s4 = *v0 UNCONDITIONALLY at entry
+     * (@0x55f674, BEFORE the loop) — a NULL deref that faults on EVERY call.
+     * The path is dead-in-practice: the gate never calls redraw() (the
+     * paintEvent path), and a painted canvas carrying a black box is never
+     * reached. Mirrored literally (the 8gBT hhz-preview `*g_color_ptr`
+     * pattern, vlecanvasview.cpp:3982). [The vendor hoists the load to entry;
+     * this dereferences at the setPen site — the fault reproduces on the same
+     * dead path either way.] The per-entry colour rec[5] (@+20) is the solid
+     * brush fill (0 = black — createHeiHeZi never sets it; the save/load may). */
+    int* rec = heihezi;              /* s1 — the 100×28 B array */
+    int* const end = heihezi + 700;  /* the +2800 B bound (100 × 7 ints) */
+
+    for (;;) {
+        if (rec[0] == 0)             /* CHECK — the flag @+0; break on 0 */
+            break;
+        m_painter.setPen(*g_color_ptr);   /* the DEAD NULL deref (§38gq) */
+        {
+            QColor c(rec[5]);             /* the QRgb ctor — rec[+20] */
+            QBrush b(c, Qt::SolidPattern);   /* the style = 1 (li a2,1) */
+            m_painter.setBrush(b);
+        }   /* ~QBrush(b) + ~QColor — the vendor's ~QBrush @0x55f6ec */
+        m_painter.Rectangle(rec[1], rec[2], rec[1] + rec[3],
+                            rec[2] + rec[4]);   /* x, y, x+w, y+h */
+        rec += 7;                     /* the 28-B stride */
+        if (rec == end)               /* the +2800 bound */
+            break;
+    }
 }
 
 /* round 8fz — the .moc include (MOCGROUPS): VLEDraw gained Q_OBJECT +
