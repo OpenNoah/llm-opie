@@ -73,69 +73,69 @@ NK2ScicalImpl::NK2ScicalImpl( QWidget *parent, const char *name, WFlags f, bool 
 void NK2ScicalImpl::scicalImplInit()
 {
     // Digits 0..9 and '.' (ids in insertion order).
-    grp[0].insert( btn[24] );   // +0x128 '0'
-    grp[0].insert( btn[23] );   // +0x124 '1'
-    grp[0].insert( btn[28] );   // +0x138 '2'
-    grp[0].insert( btn[33] );   // +0x14c '3'
-    grp[0].insert( btn[22] );   // +0x120 '4'
-    grp[0].insert( btn[27] );   // +0x134 '5'
-    grp[0].insert( btn[32] );   // +0x148 '6'
-    grp[0].insert( btn[21] );   // +0x11c '7'
-    grp[0].insert( btn[26] );   // +0x130 '8'
-    grp[0].insert( btn[31] );   // +0x144 '9'
-    connect( &grp[0], SIGNAL( clicked(int) ), this, SLOT( dealDigitBtnGrp(int) ) );
+    grp0.insert( btn[24] );   // +0x128 '0'
+    grp0.insert( btn[23] );   // +0x124 '1'
+    grp0.insert( btn[28] );   // +0x138 '2'
+    grp0.insert( btn[33] );   // +0x14c '3'
+    grp0.insert( btn[22] );   // +0x120 '4'
+    grp0.insert( btn[27] );   // +0x134 '5'
+    grp0.insert( btn[32] );   // +0x148 '6'
+    grp0.insert( btn[21] );   // +0x11c '7'
+    grp0.insert( btn[26] );   // +0x130 '8'
+    grp0.insert( btn[31] );   // +0x144 '9'
+    connect( &grp0, SIGNAL( clicked(int) ), this, SLOT( dealDigitBtnGrp(int) ) );
 
     // Memory keys: MR, MC, M-, M+.
-    grp[1].insert( btn[1] );    // +0xcc
-    grp[1].insert( btn[2] );    // +0xd0
-    grp[1].insert( btn[3] );    // +0xd4
-    grp[1].insert( btn[4] );    // +0xd8
-    connect( &grp[1], SIGNAL( clicked(int) ), this, SLOT( dealmemoryBtnGrp(int) ) );
+    grp1.insert( btn[1] );    // +0xcc
+    grp1.insert( btn[2] );    // +0xd0
+    grp1.insert( btn[3] );    // +0xd4
+    grp1.insert( btn[4] );    // +0xd8
+    connect( &grp1, SIGNAL( clicked(int) ), this, SLOT( dealmemoryBtnGrp(int) ) );
 
     // Command keys: 2nd, <-, AC, CE, =.
-    grp[2].insert( btn[10] );   // +0xf0
-    grp[2].insert( btn[ (0x168 - 0xc8) / 4 ] );                     // +0x168 '<-'
-    grp[2].insert( btn[ (0x16c - 0xc8) / 4 ] );                     // +0x16c 'AC'
-    grp[2].insert( btn[ (0x170 - 0xc8) / 4 ] );                     // +0x170 'CE'
-    grp[2].insert( btn[ (0x174 - 0xc8) / 4 ] );                     // +0x174 '='
-    connect( &grp[2], SIGNAL( clicked(int) ), this, SLOT( dealCommandBtnGrp(int) ) );
+    grp2.insert( btn[10] );   // +0xf0
+    grp2.insert( btn[ (0x168 - 0xc8) / 4 ] );                     // +0x168 '<-'
+    grp2.insert( btn[ (0x16c - 0xc8) / 4 ] );                     // +0x16c 'AC'
+    grp2.insert( btn[ (0x170 - 0xc8) / 4 ] );                     // +0x170 'CE'
+    grp2.insert( btn[ (0x174 - 0xc8) / 4 ] );                     // +0x174 '='
+    connect( &grp2, SIGNAL( clicked(int) ), this, SLOT( dealCommandBtnGrp(int) ) );
 
     // Operators and brackets: + - * / ( . ).
-    grp[3].insert( btn[ (0x154 - 0xc8) / 4 ] );
-    grp[3].insert( btn[ (0x158 - 0xc8) / 4 ] );
-    grp[3].insert( btn[ (0x15c - 0xc8) / 4 ] );
-    grp[3].insert( btn[ (0x160 - 0xc8) / 4 ] );
-    grp[3].insert( btn[ (0x12c - 0xc8) / 4 ] );
-    grp[3].insert( btn[ (0x13c - 0xc8) / 4 ] );
-    grp[3].insert( btn[ (0x140 - 0xc8) / 4 ] );
-    connect( &grp[3], SIGNAL( clicked(int) ), this, SLOT( dealStdBtnGrp(int) ) );
+    grp3.insert( btn[ (0x154 - 0xc8) / 4 ] );
+    grp3.insert( btn[ (0x158 - 0xc8) / 4 ] );
+    grp3.insert( btn[ (0x15c - 0xc8) / 4 ] );
+    grp3.insert( btn[ (0x160 - 0xc8) / 4 ] );
+    grp3.insert( btn[ (0x12c - 0xc8) / 4 ] );
+    grp3.insert( btn[ (0x13c - 0xc8) / 4 ] );
+    grp3.insert( btn[ (0x140 - 0xc8) / 4 ] );
+    connect( &grp3, SIGNAL( clicked(int) ), this, SLOT( dealStdBtnGrp(int) ) );
 
     // Function keys (one argument): N! rnd 10^x e^x x^2 log ln 2sqrt +/- %.
-    grp[4].insert( btn[0] );
-    grp[4].insert( btn[ (0x0dc - 0xc8) / 4 ] );
-    grp[4].insert( btn[ (0x0e0 - 0xc8) / 4 ] );
-    grp[4].insert( btn[ (0x0e4 - 0xc8) / 4 ] );
-    grp[4].insert( btn[ (0x0ec - 0xc8) / 4 ] );
-    grp[4].insert( btn[ (0x0f4 - 0xc8) / 4 ] );
-    grp[4].insert( btn[ (0x0f8 - 0xc8) / 4 ] );
-    grp[4].insert( btn[ (0x100 - 0xc8) / 4 ] );
-    grp[4].insert( btn[ (0x150 - 0xc8) / 4 ] );
-    grp[4].insert( btn[ (0x164 - 0xc8) / 4 ] );
-    connect( &grp[4], SIGNAL( clicked(int) ), this, SLOT( dealOneFuncBtnGrp(int) ) );
+    grp4.insert( btn[0] );
+    grp4.insert( btn[ (0x0dc - 0xc8) / 4 ] );
+    grp4.insert( btn[ (0x0e0 - 0xc8) / 4 ] );
+    grp4.insert( btn[ (0x0e4 - 0xc8) / 4 ] );
+    grp4.insert( btn[ (0x0ec - 0xc8) / 4 ] );
+    grp4.insert( btn[ (0x0f4 - 0xc8) / 4 ] );
+    grp4.insert( btn[ (0x0f8 - 0xc8) / 4 ] );
+    grp4.insert( btn[ (0x100 - 0xc8) / 4 ] );
+    grp4.insert( btn[ (0x150 - 0xc8) / 4 ] );
+    grp4.insert( btn[ (0x164 - 0xc8) / 4 ] );
+    connect( &grp4, SIGNAL( clicked(int) ), this, SLOT( dealOneFuncBtnGrp(int) ) );
 
     // Two-operand functions: x^y and the root.
-    grp[5].insert( btn[ (0x0e8 - 0xc8) / 4 ] );
-    grp[5].insert( btn[ (0x0fc - 0xc8) / 4 ] );
-    connect( &grp[5], SIGNAL( clicked(int) ), this, SLOT( dealTwoFuncBtnGrp(int) ) );
+    grp5.insert( btn[ (0x0e8 - 0xc8) / 4 ] );
+    grp5.insert( btn[ (0x0fc - 0xc8) / 4 ] );
+    connect( &grp5, SIGNAL( clicked(int) ), this, SLOT( dealTwoFuncBtnGrp(int) ) );
 
     // Conversion keys: tan cos sin Hyp EE pi.
-    grp[6].insert( btn[ (0x114 - 0xc8) / 4 ] );
-    grp[6].insert( btn[ (0x110 - 0xc8) / 4 ] );
-    grp[6].insert( btn[ (0x10c - 0xc8) / 4 ] );
-    grp[6].insert( btn[ (0x108 - 0xc8) / 4 ] );
-    grp[6].insert( btn[ (0x104 - 0xc8) / 4 ] );
-    grp[6].insert( btn[ (0x118 - 0xc8) / 4 ] );
-    connect( &grp[6], SIGNAL( clicked(int) ), this, SLOT( dealConvBtnGrp(int) ) );
+    grp6.insert( btn[ (0x114 - 0xc8) / 4 ] );
+    grp6.insert( btn[ (0x110 - 0xc8) / 4 ] );
+    grp6.insert( btn[ (0x10c - 0xc8) / 4 ] );
+    grp6.insert( btn[ (0x108 - 0xc8) / 4 ] );
+    grp6.insert( btn[ (0x104 - 0xc8) / 4 ] );
+    grp6.insert( btn[ (0x118 - 0xc8) / 4 ] );
+    connect( &grp6, SIGNAL( clicked(int) ), this, SLOT( dealConvBtnGrp(int) ) );
 
     connect( this, SIGNAL( ScicalImpl_scical_display_pCalDspBuf() ), this, SLOT( scical_display_pCalDspBuf() ) );
     connect( display, SIGNAL( calculator_equ_process_signal() ), this, SLOT( calculator_equ_process_program() ) );

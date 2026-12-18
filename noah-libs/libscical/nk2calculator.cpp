@@ -13,7 +13,7 @@
  *    speaker check (*(pSimplePage+0xc8) == 1, pSimplePage at this+0xd0) and every file
  *    name. One error found and fixed: button 4 in scientific mode with iCalSort != 1
  *    uses pic_degree_btn_.png for both alt states (see the branch comment).
- *    Deviation kept: the vendor reads pSimplePage without a NULL check; ours guards.
+ *    The vendor reads pSimplePage without a NULL check; so does ours (2026-12-18).
  *    RE FULLY RE-VERIFIED 2026-12-15 (fix pass round 2d) against the vendor 8900 B
  *    (ours 1008 B — the vendor inlines qpeDir()+dir+name+QImage per branch, 14 path
  *    blocks; we build the path once): dispatch beq 5/6/4 else empty QImage (0x10770..
@@ -159,46 +159,67 @@ void NK2Calculator::hideTaskBarProgram()
 }
 
 // Title-bar icon for the button and the state (bit 0 pressed, bit 1 the alternate picture).
+// Vendor 0x10730 (8900 B): one QImage (the return value), and each of the 14
+// leaves assigns it from qpeDir() + kBtnDir + name, built inline. The vendor
+// reads pSimplePage->iSpeakerOn without a NULL check.
+#define NK2_BTN_IMAGE( name ) \
+    img = QImage( QPEApplication::qpeDir() + kBtnDir + name )
+
 QImage NK2Calculator::GetButtonImage( WindowDecorationInterface::Button button, int state ) const
 {
-    int b = (int)button;
-    bool pressed = ( state & 1 ) != 0;
-    int alt = pressed ? ( ( state >> 1 ) & 1 ) : 0;
-    const char *name = 0;
-    bool speakerOn = pSimplePage != 0 && pSimplePage->iSpeakerOn == 1;
+    QImage img;
+    bool alt = FALSE;
+    if ( state & 1 )
+        alt = ( (uint)state >> 1 ) & 1;
 
-    if ( b == 6 ) {
-        if ( !bSciMode )
-            return QImage();
-        name = alt ? "pic_to_simplecal_btn2.png" : "pic_to_simplecal_btn.png";
-    } else if ( b == 4 ) {
-        if ( !bSciMode )
-            name = alt ? "pic_to_scical_btn2.png" : "pic_to_scical_btn.png";
-        else if ( iCalSort == 1 )
-            name = alt ? "pic_degree_btn2.png" : "pic_degree_btn.png";
-        else
-            /* RE round 8 (disassembly-verified): the vendor uses pic_degree_btn_.png
-             * (rodata 0x59ad8) for BOTH alt states here -- the two identical blocks
-             * at 0x111a4/0x11ce4. The reconstruction had the jinzhi icons (a
-             * decompile-nesting misread); the jinzhi pair belongs to button 5's
-             * scientific-mode branch only (0x10f34: alt ? jinzhi2 : jinzhi). */
-            name = "pic_degree_btn_.png";
-    } else if ( b == 5 ) {
-        if ( !bSciMode ) {
-            if ( speakerOn )
-                name = alt ? "pic_speakeron2.png" : "pic_speakeron.png";
+    if ( button == 5 ) {
+        if ( bSciMode ) {
+            if ( alt )
+                NK2_BTN_IMAGE( "pic_jinzhi_btn2.png" );
             else
-                name = alt ? "pic_speakeroff2.png" : "pic_speakeroff.png";
+                NK2_BTN_IMAGE( "pic_jinzhi_btn.png" );
+        } else if ( pSimplePage->iSpeakerOn == 1 ) {
+            if ( alt )
+                NK2_BTN_IMAGE( "pic_speakeron2.png" );
+            else
+                NK2_BTN_IMAGE( "pic_speakeron.png" );
         } else {
-            name = alt ? "pic_jinzhi_btn2.png" : "pic_jinzhi_btn.png";
+            if ( alt )
+                NK2_BTN_IMAGE( "pic_speakeroff2.png" );
+            else
+                NK2_BTN_IMAGE( "pic_speakeroff.png" );
+        }
+    } else if ( button == 6 ) {
+        if ( bSciMode ) {
+            if ( alt )
+                NK2_BTN_IMAGE( "pic_to_simplecal_btn2.png" );
+            else
+                NK2_BTN_IMAGE( "pic_to_simplecal_btn.png" );
+        }
+    } else if ( button == 4 ) {
+        if ( !bSciMode ) {
+            if ( alt )
+                NK2_BTN_IMAGE( "pic_to_scical_btn2.png" );
+            else
+                NK2_BTN_IMAGE( "pic_to_scical_btn.png" );
+        } else if ( iCalSort == 1 ) {
+            if ( alt )
+                NK2_BTN_IMAGE( "pic_degree_btn2.png" );
+            else
+                NK2_BTN_IMAGE( "pic_degree_btn.png" );
+        } else {
+            // RE round 8: pic_degree_btn_.png for both alt states (two identical
+            // blocks at 0x111a4/0x11ce4).
+            if ( alt )
+                NK2_BTN_IMAGE( "pic_degree_btn_.png" );
+            else
+                NK2_BTN_IMAGE( "pic_degree_btn_.png" );
         }
     }
-    if ( name == 0 )
-        return QImage();
-    QString path = QPEApplication::qpeDir() + kBtnDir;
-    path += QString( name );
-    return QImage( path, 0 );
+    return img;
 }
+
+#undef NK2_BTN_IMAGE
 
 // Switches to the scientific page (creating it on the first use).
 void NK2Calculator::NK2CalculatorToSciCal()

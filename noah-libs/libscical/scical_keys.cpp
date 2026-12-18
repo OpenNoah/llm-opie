@@ -113,11 +113,10 @@ int ScicalProgram(int argc, char **argv)
         qDebug("installTranslator success");
     }
 
-    NK2Calculator *w = new NK2Calculator(0, "mainWindow", 0, 0);
-    w->setFixedSize(320, 240);
-    w->showMaximized();
-    app.setMainWidget(w);
-    int ret = app.exec();
-    delete w;
-    return ret;
+    // Vendor: a stack object (direct showMaximized and ~NK2Calculator calls).
+    NK2Calculator w(0, "mainWindow", 0, 0);
+    w.setFixedSize(320, 240);
+    w.showMaximized();
+    app.setMainWidget(&w);
+    return app.exec();
 }

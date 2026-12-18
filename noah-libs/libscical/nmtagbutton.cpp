@@ -59,7 +59,7 @@ void NMTagButton::setPixmapData( const QPixmap &p )
 
 void NMTagButton::setPixmapPath( const QString &path )
 {
-    pixmap.load( path, 0, 0 );
+    pixmap.load( path, 0, QPixmap::Auto );   // vendor: the ColorMode overload
 }
 
 void NMTagButton::setClkPixmapData( const QPixmap &p )
@@ -69,7 +69,7 @@ void NMTagButton::setClkPixmapData( const QPixmap &p )
 
 void NMTagButton::setClkPixmapPath( const QString &path )
 {
-    clkPixmap.load( path, 0, 0 );
+    clkPixmap.load( path, 0, QPixmap::Auto );   // vendor: the ColorMode overload
 }
 
 void NMTagButton::drawButtonPixmap()

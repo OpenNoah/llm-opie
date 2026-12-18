@@ -503,25 +503,21 @@ void NK2SimpleCalImpl::dealDigitBtnGrp( int id )
         // replaced by the digit anyway -- same end state, but keep it exact.
         display->setText( QString( "" ) );
     }
-    if ( iCalState == 0 ) {
-        simplecaDigitDelKeyProcess( id );
-    } else {
-        // RE vendor 0x53d6c: the display is re-read and normalised to "0"
-        // when it holds ANYTHING ELSE -- operator!=(const char*, QString)
-        // with the literal on the left (0x53d98), then QString::operator=
-        // (const char*) (0x53f44) + the vtable setText (0x53f64).  That is
-        // what makes the first digit after an operator REPLACE instead of
-        // appending.  The old code had the condition inverted (`cur == "0"`
-        // -> setText("0")), which was a no-op and left e.g. "5" on the
-        // display to become "53".  (The vendor also reads display->text()
-        // once at 0x53ca4 before the state dispatch -- that value is dead,
-        // the != branch overwrites the temporary with "0" before using it.)
-        QString cur = display->text();
-        if ( cur != QString( "0" ) )
-            display->setText( QString( "0" ) );
+    // RE vendor 0x53ca4..0x53f74: the display text is read into cur before
+    // the state test. After an operator (iCalState != 0) the display is
+    // normalised to "0" when it holds anything else: operator!=(const char*,
+    // QString) on a second text() read, then cur = "0" (operator=(const
+    // char*)) and the vtable setText(cur). That makes the first digit after an
+    // operator replace the display instead of appending.
+    QString cur = display->text();
+    if ( iCalState != 0 ) {
+        if ( "0" != display->text() ) {
+            cur = "0";
+            display->setText( cur );
+        }
         iCalState = 0;
-        simplecaDigitDelKeyProcess( id );
     }
+    simplecaDigitDelKeyProcess( id );
     if ( iErrState < 0 )
         displayErrorMessage();
     iDigitFlagState = 1;

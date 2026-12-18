@@ -3,7 +3,7 @@
  *
  * Reconstructed from the vendor disassembly (object size 0x878, base NK2Scical 0x1a0).
  * Layout (vendor offsets):
- *   +0x1a0 .. +0x758  QButtonGroup grp[7] (by value; spacing 0xf4), the key groups
+ *   +0x1a0 .. +0x758  QButtonGroup grp0..grp6 (by value; spacing 0xf4), the key groups
  *   +0x85c            std::list<Operation> opList (sentinel only; the vendor never adds nodes here)
  *   +0x870            int  iKeyCode  (the key code last sent to scical_key_process_program)
  *   +0x874            QMessageBox *pErrBox (the error dialog; the timer posts to it)
@@ -32,7 +32,7 @@ public:
 
     NK2ScicalImpl( QWidget *parent, const char *name, WFlags f, bool hasTaskBar );
     /* No user destructor: the vendor's is compiler-generated (D0/D1 WEAK, no
-     * separate D2). The implicit one destroys grp[7], opList and the base, as
+     * separate D2). The implicit one destroys grp6..grp0, opList and the base, as
      * the vendor's does (audit 2026-12-15). */
 
     // RE 2026-12-15 (fix pass round 2d): vendor meta-object slot order (0x56a94,
@@ -71,7 +71,15 @@ private:
     void popErrorInformation();
 
 protected:
-    QButtonGroup grp[7];        // +0x1a0 .. +0x758
+    // Seven members, not an array: the vendor constructs and destroys each
+    // one with a direct call (an array is destroyed in a loop).
+    QButtonGroup grp0;          // +0x1a0
+    QButtonGroup grp1;          // +0x294
+    QButtonGroup grp2;          // +0x388
+    QButtonGroup grp3;          // +0x47c
+    QButtonGroup grp4;          // +0x570
+    QButtonGroup grp5;          // +0x664
+    QButtonGroup grp6;          // +0x758
     char pad_84c[0x10];         // +0x84c (no use in the vendor functions)
     std::list<Operation> opList;// +0x85c
     char pad_864[0x0c];         // +0x864
