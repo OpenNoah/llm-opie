@@ -166,13 +166,44 @@ void new_all_data()
  * lives in the post-globals block (it reads fact_two_obj/
  * bmp_fact_two_obj/show_sign). */
 
+/* ================= THE GOT-SLOT RESOLUTION KEY (8gBC §38ka) ==========
+ * THE DISCOVERY (the custom-ABI key that unlocks EVERY .got slot): every
+ * vendor .got slot resolves to a function through the stub chain
+ *     .got[slot]  ->  a .MIPS.stubs entry (0x5C8730-0x5CB2C0)
+ *                  ->  the stub's 4th instr `li t8,SELECTOR`
+ *                  ->  .dynsym[SELECTOR]  =  THE SYMBOL.
+ * THE SELECTOR *IS* THE .dynsym INDEX (verified across the board:
+ * sel 708 = QImage::QImage(), sel 534 = QString::number(int,int), sel
+ * 2535 = QString::number(double,char,int), sel 614 = QString::toFloat,
+ * sel 145 = QString::arg, sel 1303 = QImage::~QImage(), ...). The stub
+ * itself is `lw t9,[gp-32752]; move t7,ra; jalr t9; li t8,sel` — GOT0
+ * ([gp-32752]) is the run-time dispatcher (0 in the file), sel picks the
+ * function. TWO SLOT KINDS: (1) STUB-DISPATCH (the .got target is in
+ * 0x5C8730-0x5CB2C0) = an IMPORTED function (.dynsym UND); (2) DIRECT
+ * POINTER (the target is elsewhere — e.g. [gp-25492] = 0x55A340) = an
+ * INTERNAL binary function (resolve the address -> the symtab).
+ * THE IMAGE-ROTATION SLOTS (8gBC — all QImage): [gp-29568] =
+ * QImage::QImage(); [gp-28840] = QImage::copy(); [gp-30180] =
+ * QImage::operator=(QImage const&); [gp-27188] = QImage::~QImage();
+ * [gp-27152] = QImage::setAlphaBuffer(bool); [gp-20276] =
+ * QImage::warningIndexRange(char const*, int); [gp-30920] =
+ * _Unwind_Resume; [gp-26176] = QImage::create(int,int,int,int,Endian).
+ * DATA SLOTS: [gp-23524] = bmp_fact_two_obj (0x6485C0); [gp-32736] = the
+ * de pool (0x5D0000). This key retires the "unresolved .got slot" blocker
+ * class for good. */
+
 /* makeFactImageTurn_90 — @0x5905B8 (632 B) — the vendor's free function
  * (turnObject's image rotation — the 90° step; _Z20makeFactImageTurn_90i).
  * STUBBED (8fj — the image-rotation round will fill it); the stub
- * name-matches. */
+ * name-matches. THE SLOTS ARE NOW RESOLVED (8gBC — see THE GOT-SLOT
+ * RESOLUTION KEY above): the function is a QImage rotate-by-90 (the
+ * QImage ctor/copy/operator=/dtor + create/setAlphaBuffer/warningIndexRange
+ * + the bmp_fact_two_obj source); the remaining work = the pixel-loop +
+ * the bmp_fact_two_obj element layout. */
 void makeFactImageTurn_90(int)
 {
-    /* STUB — @0x5905B8 (632 B) — the image-rotation round. */
+    /* STUB — @0x5905B8 (632 B) — the image-rotation round. The slots are
+     * resolved (8gBC): QImage create/copy/operator=/dtor + the pixel loop. */
 }
 
 /* makeFactImageTurn_180 — @0x59031C (668 B) — the vendor's free function
