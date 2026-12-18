@@ -12,11 +12,8 @@ void VLEDraw::drawZhuShi(ZHU_SHI_S&, bool, int, int) {}   /* @0x56d85c */
 
 /* The redraw() callees that are still stubs: */
 void VLEDraw::Draw_qiege_and_jinshugan(int) {}   /* @0x5756c8 */
-void VLEDraw::Draw_ddszkg() {}   /* @0x5626b0 */
 void VLEDraw::Draw_dcjdq() {}   /* @0x573f48 */
 void VLEDraw::Draw_hdbzq() {}   /* @0x572978 */
-void VLEDraw::Draw_3_15vbiao() {}   /* @0x56f5e0 */
-void VLEDraw::Draw_06_3abiao() {}   /* @0x56ec88 */
 void VLEDraw::Draw_JLFDJ(int) {}   /* @0x55f7a4 */
 void VLEDraw::Draw_ZLDDJ(int) {}   /* @0x565dbc */
 void VLEDraw::Draw_ZLFDJ(int) {}   /* @0x562e34 */

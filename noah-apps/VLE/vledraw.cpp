@@ -430,6 +430,129 @@ void VLEDraw::Draw_dddzkg(int i)
     }
 }
 
+/* Draw_ddszkg — @0x5626B0 (1924 B). The 单刀双掷开关 (SPDT switch)
+ * records in fact_ddszkg (50 × 104 B; p walks the +12 flag, so p[-2]/
+ * p[-1] are x/y and p[2] the position 0/1/2). Normal view: bmp_shdkg0/1/2
+ * at (x - 26, y - 17). Sign view: the blade from (x - 1, y + 3) to the
+ * position's contact, three contacts, leads and ticks (the vendor draws
+ * the left lead twice). Then the selection frame (adjust_key 71) and,
+ * outside show_sign mode, the three terminal dots (+28/+32, +40/+44,
+ * +60/+64) with the pen and brush restored. Notes 16 §89; checked
+ * against the disassembly only. */
+extern QImage bmp_shdkg0;         /* vlecanvasview.cpp */
+extern QImage bmp_shdkg1;
+extern QImage bmp_shdkg2;
+void VLEDraw::Draw_ddszkg()
+{
+    int* p = &fact_ddszkg[3];
+    for (int i = 0; i < 50; i++, p += 26) {
+        if (*p == 0)
+            return;
+        switch (p[2]) {
+        case 0:
+            if (show_sign == 0) {
+                m_painter.drawImage(p[-2] - 26, p[-1] - 17, bmp_shdkg0);
+            } else {
+                m_painter.setPen(Qt::black);
+                m_painter.setBrush(Qt::NoBrush);
+                m_painter.moveTo(p[-2] - 1, p[-1] + 3);
+                m_painter.lineTo(p[-2] + 13, p[-1] - 8);
+                m_painter.Ellipse(p[-2] - 14, p[-1] + 3, p[-2] - 18, p[-1] + 7);
+                m_painter.Ellipse(p[-2] - 2, p[-1] + 3, p[-2] + 2, p[-1] + 7);
+                m_painter.Ellipse(p[-2] + 14, p[-1] + 3, p[-2] + 18, p[-1] + 7);
+                m_painter.moveTo(p[-2] + 18, p[-1] + 4);
+                m_painter.lineTo(p[-2] + 26, p[-1] + 4);
+                m_painter.moveTo(p[-2] - 18, p[-1] + 4);
+                m_painter.lineTo(p[-2] - 26, p[-1] + 4);
+                m_painter.moveTo(p[-2] - 18, p[-1] + 4);
+                m_painter.lineTo(p[-2] - 26, p[-1] + 4);
+                m_painter.moveTo(p[-2], p[-1] + 6);
+                m_painter.lineTo(p[-2], p[-1] + 16);
+                m_painter.moveTo(p[-2] - 23, p[-1] + 5);
+                m_painter.lineTo(p[-2] - 23, p[-1] + 3);
+                m_painter.moveTo(p[-2] + 23, p[-1] + 5);
+                m_painter.lineTo(p[-2] + 23, p[-1] + 3);
+                m_painter.moveTo(p[-2] + 2, p[-1] + 13);
+                m_painter.lineTo(p[-2] - 2, p[-1] + 13);
+            }
+            break;
+        case 1:
+            if (show_sign == 0) {
+                m_painter.drawImage(p[-2] - 26, p[-1] - 17, bmp_shdkg1);
+            } else {
+                m_painter.setPen(Qt::black);
+                m_painter.setBrush(Qt::NoBrush);
+                m_painter.moveTo(p[-2] - 1, p[-1] + 3);
+                m_painter.lineTo(p[-2] - 16, p[-1] + 3);
+                m_painter.Ellipse(p[-2] - 14, p[-1] + 3, p[-2] - 18, p[-1] + 7);
+                m_painter.Ellipse(p[-2] - 2, p[-1] + 3, p[-2] + 2, p[-1] + 7);
+                m_painter.Ellipse(p[-2] + 14, p[-1] + 3, p[-2] + 18, p[-1] + 7);
+                m_painter.moveTo(p[-2] + 18, p[-1] + 4);
+                m_painter.lineTo(p[-2] + 26, p[-1] + 4);
+                m_painter.moveTo(p[-2] - 18, p[-1] + 4);
+                m_painter.lineTo(p[-2] - 26, p[-1] + 4);
+                m_painter.moveTo(p[-2] - 18, p[-1] + 4);
+                m_painter.lineTo(p[-2] - 26, p[-1] + 4);
+                m_painter.moveTo(p[-2], p[-1] + 6);
+                m_painter.lineTo(p[-2], p[-1] + 16);
+                m_painter.moveTo(p[-2] - 23, p[-1] + 5);
+                m_painter.lineTo(p[-2] - 23, p[-1] + 3);
+                m_painter.moveTo(p[-2] + 23, p[-1] + 5);
+                m_painter.lineTo(p[-2] + 23, p[-1] + 3);
+                m_painter.moveTo(p[-2] + 2, p[-1] + 13);
+                m_painter.lineTo(p[-2] - 2, p[-1] + 13);
+            }
+            break;
+        case 2:
+            if (show_sign == 0) {
+                m_painter.drawImage(p[-2] - 26, p[-1] - 17, bmp_shdkg2);
+            } else {
+                m_painter.setPen(Qt::black);
+                m_painter.setBrush(Qt::NoBrush);
+                m_painter.moveTo(p[-2] - 1, p[-1] + 3);
+                m_painter.lineTo(p[-2] + 16, p[-1] + 3);
+                m_painter.Ellipse(p[-2] - 14, p[-1] + 3, p[-2] - 18, p[-1] + 7);
+                m_painter.Ellipse(p[-2] - 2, p[-1] + 3, p[-2] + 2, p[-1] + 7);
+                m_painter.Ellipse(p[-2] + 14, p[-1] + 3, p[-2] + 18, p[-1] + 7);
+                m_painter.moveTo(p[-2] + 18, p[-1] + 4);
+                m_painter.lineTo(p[-2] + 26, p[-1] + 4);
+                m_painter.moveTo(p[-2] - 18, p[-1] + 4);
+                m_painter.lineTo(p[-2] - 26, p[-1] + 4);
+                m_painter.moveTo(p[-2] - 18, p[-1] + 4);
+                m_painter.lineTo(p[-2] - 26, p[-1] + 4);
+                m_painter.moveTo(p[-2], p[-1] + 6);
+                m_painter.lineTo(p[-2], p[-1] + 16);
+                m_painter.moveTo(p[-2] - 23, p[-1] + 5);
+                m_painter.lineTo(p[-2] - 23, p[-1] + 3);
+                m_painter.moveTo(p[-2] + 23, p[-1] + 5);
+                m_painter.lineTo(p[-2] + 23, p[-1] + 3);
+                m_painter.moveTo(p[-2] + 2, p[-1] + 13);
+                m_painter.lineTo(p[-2] - 2, p[-1] + 13);
+            }
+            break;
+        }
+        if (adjust_key == 71 && i == just_obj_no) {
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.setPen(Qt::red);
+            m_painter.Rectangle(p[-2] - 26, p[-1] - 17, p[-2] + 26, p[-1] + 17);
+        }
+        if (show_sign == 0) {
+            QPen pen = m_painter.pen();
+            QBrush brush = m_painter.brush();
+            m_painter.setPen(Qt::black);
+            m_painter.setBrush(Qt::yellow);
+            m_painter.Ellipse(p[-2] + p[4] - 3, p[-1] + p[5] - 3,
+                              p[-2] + p[4] + 3, p[-1] + p[5] + 3);
+            m_painter.Ellipse(p[-2] + p[7] - 3, p[-1] + p[8] - 3,
+                              p[-2] + p[7] + 3, p[-1] + p[8] + 3);
+            m_painter.Ellipse(p[-2] + p[12] - 3, p[-1] + p[13] - 3,
+                              p[-2] + p[12] + 3, p[-1] + p[13] + 3);
+            m_painter.setPen(pen);
+            m_painter.setBrush(brush);
+        }
+    }
+}
+
 /* Draw_shuiweiji — @0x567FEC. Type 84, 水位计 (level gauge): a
  * light-blue (168, 182, 247) column QRect(left + 2, y + d264 + 1, 48,
  * 35 - d264);
@@ -847,6 +970,160 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
         m_painter.Rectangle(e[5] - dx, e[6] - dy, e[5] + dx, e[6] + dy);
     }
 }
+/* Draw_06_3abiao — @0x56EC88 (2392 B). The 0.6/3 A 安培表 (two-range
+ * ammeter) records in fact_06_3abiao (200 × 144 B; p walks +32, the
+ * state, 0 ends the list; p[-7]/p[-6] are x/y). Normal view: the bitmap
+ * for state 1/2 and a red 30 px needle from (x - 1, y + 8) at
+ * 143.664 - ((d112 - d88) / d16 / 3 * 107.328) degrees (float steps),
+ * clamped to 30..150. Sign view: a circled "A", leads and three ticks.
+ * Then the selection frame (adjust_key 51) and, outside show_sign mode,
+ * the three terminal dots (+44/+48, +68/+72, +80/+84) with the pen and
+ * brush restored. Notes 16 §89; checked against the disassembly only. */
+extern QImage bmp_06_3liu;        /* vlecanvasview.cpp */
+extern QImage bmp_06_3liu2;
+#define AB(i) (((int (*)[36])fact_06_3abiao)[i])
+void VLEDraw::Draw_06_3abiao()
+{
+    for (int i = 0; i < 200; i++) {
+        if (AB(i)[8] == 0)
+            return;
+        if (show_sign == 0) {
+            if (AB(i)[8] == 1)
+                m_painter.drawImage(AB(i)[1] - 30, AB(i)[2] - 27, bmp_06_3liu);
+            else if (AB(i)[8] == 2)
+                m_painter.drawImage(AB(i)[1] - 30, AB(i)[2] - 27, bmp_06_3liu2);
+            float v = (*(double*)&AB(i)[28] - *(double*)&AB(i)[22]) / *(double*)&AB(i)[4];
+            float d = v / 3.0 * 107.328;
+            float ang = 143.664 - d;
+            double rad;
+            if (ang > 150)
+                rad = 2.6179938779914944;       /* 150 degrees */
+            else if (ang < 30)
+                rad = 0.5235987755982988;       /* 30 degrees */
+            else
+                rad = ang * 3.141592653589793 / 180.0;
+            double cx = cos(rad) * 60.0 / 2;
+            double sy = sin(rad) * 60.0 / 2;
+            m_painter.setPen(Qt::red);
+            m_painter.moveTo(AB(i)[1] - 1, AB(i)[2] + 8);
+            m_painter.lineTo((int)((float)cx + (float)(AB(i)[1] - 1)),
+                             (int)((float)(AB(i)[2] + 8) - (float)sy));
+        } else {
+            m_painter.setPen(QPen(Qt::black, 1, Qt::SolidLine));
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.Ellipse(AB(i)[1] - 13, AB(i)[2] + 18, AB(i)[1] - 1, AB(i)[2] + 30);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut(AB(i)[1] - 10, AB(i)[2] + 15, QString("A"));
+            m_painter.moveTo(AB(i)[1] - 1, AB(i)[2] + 24);
+            m_painter.lineTo(AB(i)[1] + 20, AB(i)[2] + 24);
+            m_painter.moveTo(AB(i)[1] - 13, AB(i)[2] + 24);
+            m_painter.lineTo(AB(i)[1] - 21, AB(i)[2] + 24);
+            m_painter.moveTo(AB(i)[1] - 18, AB(i)[2] + 23);
+            m_painter.lineTo(AB(i)[1] - 18, AB(i)[2] + 25);
+            m_painter.moveTo(AB(i)[1] + 3, AB(i)[2] + 23);
+            m_painter.lineTo(AB(i)[1] + 3, AB(i)[2] + 25);
+            m_painter.moveTo(AB(i)[1] + 16, AB(i)[2] + 23);
+            m_painter.lineTo(AB(i)[1] + 16, AB(i)[2] + 25);
+        }
+        if (adjust_key == 51 && i == just_obj_no) {
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.setPen(Qt::red);
+            m_painter.Rectangle(AB(i)[1] - 30, AB(i)[2] - 27, AB(i)[1] + 30, AB(i)[2] + 27);
+        }
+        if (show_sign == 0) {
+            QPen pen = m_painter.pen();
+            QBrush brush = m_painter.brush();
+            m_painter.setPen(Qt::black);
+            m_painter.setBrush(Qt::yellow);
+            m_painter.setPenWidth(1);
+            m_painter.Ellipse(AB(i)[1] + AB(i)[11] - 3, AB(i)[2] + AB(i)[12] - 3,
+                              AB(i)[1] + AB(i)[11] + 3, AB(i)[2] + AB(i)[12] + 3);
+            m_painter.Ellipse(AB(i)[1] + AB(i)[17] - 3, AB(i)[2] + AB(i)[18] - 3,
+                              AB(i)[1] + AB(i)[17] + 3, AB(i)[2] + AB(i)[18] + 3);
+            m_painter.Ellipse(AB(i)[1] + AB(i)[20] - 3, AB(i)[2] + AB(i)[21] - 3,
+                              AB(i)[1] + AB(i)[20] + 3, AB(i)[2] + AB(i)[21] + 3);
+            m_painter.setPen(pen);
+            m_painter.setBrush(brush);
+        }
+    }
+}
+
+/* Draw_3_15vbiao — @0x56F5E0. The 3/15 V 伏特表 (two-range voltmeter)
+ * records in fact_3_15vbiao: as Draw_06_3abiao, but the needle reading is
+ * d96 - d88 (no division by d16), the bitmaps are bmp_3_15ya/ya2, the
+ * sign view says "V" (1 px lower) and ends with setPenWidth(1), and the
+ * selection key is 41. Notes 16 §89; checked against the disassembly
+ * only. */
+extern QImage bmp_3_15ya;         /* vlecanvasview.cpp */
+extern QImage bmp_3_15ya2;
+#define VB(i) (((int (*)[36])fact_3_15vbiao)[i])
+void VLEDraw::Draw_3_15vbiao()
+{
+    for (int i = 0; i < 200; i++) {
+        if (VB(i)[8] == 0)
+            return;
+        if (show_sign == 0) {
+            if (VB(i)[8] == 1)
+                m_painter.drawImage(VB(i)[1] - 30, VB(i)[2] - 27, bmp_3_15ya);
+            else if (VB(i)[8] == 2)
+                m_painter.drawImage(VB(i)[1] - 30, VB(i)[2] - 27, bmp_3_15ya2);
+            float v = *(double*)&VB(i)[24] - *(double*)&VB(i)[22];
+            float d = v / 3.0 * 107.328;
+            float ang = 143.664 - d;
+            double rad;
+            if (ang > 150)
+                rad = 2.6179938779914944;       /* 150 degrees */
+            else if (ang < 30)
+                rad = 0.5235987755982988;       /* 30 degrees */
+            else
+                rad = ang * 3.141592653589793 / 180.0;
+            double cx = cos(rad) * 60.0 / 2;
+            double sy = sin(rad) * 60.0 / 2;
+            m_painter.setPen(Qt::red);
+            m_painter.moveTo(VB(i)[1] - 1, VB(i)[2] + 8);
+            m_painter.lineTo((int)((float)cx + (float)(VB(i)[1] - 1)),
+                             (int)((float)(VB(i)[2] + 8) - (float)sy));
+        } else {
+            m_painter.setPen(QPen(Qt::black, 1, Qt::SolidLine));
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.Ellipse(VB(i)[1] - 13, VB(i)[2] + 18, VB(i)[1] - 1, VB(i)[2] + 30);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut(VB(i)[1] - 10, VB(i)[2] + 16, QString("V"));
+            m_painter.moveTo(VB(i)[1] - 1, VB(i)[2] + 24);
+            m_painter.lineTo(VB(i)[1] + 20, VB(i)[2] + 24);
+            m_painter.moveTo(VB(i)[1] - 13, VB(i)[2] + 24);
+            m_painter.lineTo(VB(i)[1] - 21, VB(i)[2] + 24);
+            m_painter.moveTo(VB(i)[1] - 18, VB(i)[2] + 23);
+            m_painter.lineTo(VB(i)[1] - 18, VB(i)[2] + 25);
+            m_painter.moveTo(VB(i)[1] + 3, VB(i)[2] + 23);
+            m_painter.lineTo(VB(i)[1] + 3, VB(i)[2] + 25);
+            m_painter.moveTo(VB(i)[1] + 16, VB(i)[2] + 23);
+            m_painter.lineTo(VB(i)[1] + 16, VB(i)[2] + 25);
+            m_painter.setPenWidth(1);
+        }
+        if (adjust_key == 41 && i == just_obj_no) {
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.setPen(Qt::red);
+            m_painter.Rectangle(VB(i)[1] - 30, VB(i)[2] - 27, VB(i)[1] + 30, VB(i)[2] + 27);
+        }
+        if (show_sign == 0) {
+            QPen pen = m_painter.pen();
+            QBrush brush = m_painter.brush();
+            m_painter.setPen(Qt::black);
+            m_painter.setBrush(Qt::yellow);
+            m_painter.setPenWidth(1);
+            m_painter.Ellipse(VB(i)[1] + VB(i)[11] - 3, VB(i)[2] + VB(i)[12] - 3,
+                              VB(i)[1] + VB(i)[11] + 3, VB(i)[2] + VB(i)[12] + 3);
+            m_painter.Ellipse(VB(i)[1] + VB(i)[17] - 3, VB(i)[2] + VB(i)[18] - 3,
+                              VB(i)[1] + VB(i)[17] + 3, VB(i)[2] + VB(i)[18] + 3);
+            m_painter.Ellipse(VB(i)[1] + VB(i)[20] - 3, VB(i)[2] + VB(i)[21] - 3,
+                              VB(i)[1] + VB(i)[20] + 3, VB(i)[2] + VB(i)[21] + 3);
+            m_painter.setPen(pen);
+            m_painter.setBrush(brush);
+        }
+    }
+}
+
 /* Draw_diandeng — @0x570EA0. Type 6, 电灯 (lamp). A current above the
  * rating (|d304| > d248) burns it out: +16 = 1 and need_redo. Outside
  * show_sign mode the picture is rebuilt via objmap from bmp_deng[10]
