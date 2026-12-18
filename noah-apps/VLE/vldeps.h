@@ -181,7 +181,7 @@ extern const char *VLPKG_ERROR_MSG[];
  * curIndex@20, numNodes@24, iterators@28). parseTagConfig's entry
  * `sb 1,4(v1)` = the inlined **setAutoDelete(TRUE)** (QCollection's
  * del_item bool — qcollection.h), then clear() via the unresolved
- * zero-slot (quirk #2 — we call the real clear); its @0x4d354c check
+ * zero GOT slot (bound to QGList::clear by ld.so); its @0x4d354c check
  * `lw 24(a0); bnez` = the inlined **count() == 0** → loadDefaultTag.
  *
  * VLTagItem — the 16-byte heap item the list holds (NOT VLNodeItem:
@@ -211,7 +211,7 @@ struct VLTagItem            /* round 8ai FINALIZED: the registry item */
 /* QList<VLTagItem> (32 B — QList adds nothing to QGList): its PUBLIC
  * inline wrappers explain the vendor's call sites — clear() →
  * QGList::clear (UND import 193; the vendor linker anomalously routed
- * it through the zero GOT slot — quirk #2; we call the real one),
+ * it through a zero GOT slot that ld.so binds — the same call),
  * append(const T*) → QGList::append(void*) (the vendor's stub call),
  * count() inlined from numNodes@+24, setAutoDelete public (QCollection)
  * — parseTagConfig's `sb 1,4` entry store. */

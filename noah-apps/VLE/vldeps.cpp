@@ -62,11 +62,9 @@ const char *VLPKG_ERROR_MSG[] = {
  * sprintf(buf, "umount %s ", ba.data()) (@0x5cf9f0 — the trailing
  * space is the vendor's) → system(buf).
  *
- * D1 @0x4d076c (696 B): [vendor quirk #2: a call through the ZERO GOT
- * slot 0x644d9c with a0 = &g_nodeTagList (0x647e70, 32-B .bss object)
- * — unresolved import, no reloc/writer anywhere in the binary, 99
- * read sites — semantically a node-tag-list reset; not reproducible
- * as code, documented]; then delete m_pContentDoc/m_pInfoDoc/
+ * D1 @0x4d076c (696 B): g_nodeTagList.clear() (the GOT slot 0x644d9c is
+ * 0 in the file and bound to QGList::clear by ld.so — the "quirk #2 /
+ * unresolved import" reading was wrong; corrected 2026-12-18); then delete m_pContentDoc/m_pInfoDoc/
  * m_pTagDoc (the vendor's `lw v0,0(p); lw t9,4(v0); jalr` = vtable[1]
  * = QDomDocument's DELETING dtor D0Ev — verified against the vendor
  * libqte _ZTV12QDomDocument relocations — i.e. plain `delete`, each
@@ -108,12 +106,13 @@ void VLPackage::umountISO()
 
 VLPackage::~VLPackage()
 {
-    /* vendor @0x4d0790: [zero GOT slot 0x644d9c](&g_nodeTagList) —
-     * unresolved vendor import (quirk #2); node-tag-list reset; not
-     * reproducible as code. */
-    delete m_pContentDoc;  m_pContentDoc = 0;
-    delete m_pInfoDoc;     m_pInfoDoc = 0;
-    delete m_pTagDoc;      m_pTagDoc = 0;
+    /* vendor @0x4d0790: g_nodeTagList.clear() — the GOT slot 0x644d9c
+     * is 0 in the file and bound to QGList::clear by ld.so (corrected
+     * 2026-12-18; it was called an unresolved import). */
+    g_nodeTagList.clear();
+    if (m_pContentDoc) { delete m_pContentDoc; m_pContentDoc = 0; }
+    if (m_pInfoDoc)    { delete m_pInfoDoc;    m_pInfoDoc = 0; }
+    if (m_pTagDoc)     { delete m_pTagDoc;     m_pTagDoc = 0; }
     if (m_file) {
         fclose(m_file);
         m_file = 0;
@@ -652,7 +651,14 @@ QString VLNodeItem::dirPath()
 #include <qdir.h>     /* QDir — NK2Config::createDir */
 
 NK2Config::NK2Config() : Config(QString(""), Config::File) { }
-NK2Config::~NK2Config() { }
+/* D1 @0x4469f8 (2026-12-18; was empty): unsaved changes are written
+ * through NK2Config::write (createDir + Config::write + sync) before
+ * ~Config runs. */
+NK2Config::~NK2Config()
+{
+    if (changed)
+        write(QString::null);
+}
 /* NK2Config::load @0x4471d4 (1556 B) — CALL-FLOW-LEVEL (round 8w):
  *   groups.clear();            (@0x447228 — [0x6450B4] = 0x44d0c4 =
  *                               QMap<QString,QMap<QString,QString> >::
@@ -1411,6 +1417,13 @@ PKGIconViewItem::PKGIconViewItem(VLPackage* pkg, QIconView* view)
 
 PKGIconViewItem::~PKGIconViewItem()
 {
+    /* D1 @0x4d0044 (2026-12-18; was empty): logs, then deletes the
+     * package (non-virtual ~VLPackage: umount, documents, tag list) */
+    qDebug("~PKGIconViewItem");
+    if (m_pkg) {
+        delete m_pkg;
+        m_pkg = 0;
+    }
 }
 
 /* FileIconItem @0x4dc6b4 (1076 B) — PENDING [skeleton]: the vendor ctor
@@ -1468,7 +1481,7 @@ VLEMainWindow::VLEMainWindow(const char*, QWidget* parent, const char* name)
 /* g_nodeTagList / DEFAULT_TAG / loadDefaultTag — round 4g.
  * See vldeps.h for the layout decode (QGList 32 B, setAutoDelete
  * inline, count()==0 → default tags). loadDefaultTag @0x4d2254:
- * clear (vendor: via the unresolved zero-slot quirk #2 — we call the
+ * clear (vendor: via the ld.so-bound zero GOT slot — we call the
  * real clear) → 6 iterations over DEFAULT_TAG: new(16) item (the
  * vendor inlines the four QString default ctors — nullData ref ×4),
  * f0 = QObject::tr(code), f4 = QObject::tr(name), f8 = f12 =

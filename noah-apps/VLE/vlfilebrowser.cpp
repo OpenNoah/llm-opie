@@ -45,6 +45,9 @@ VLFileBrowser::VLFileBrowser(VLPackage* pkg, QWidget* parent,
  * compiler-managed). */
 VLFileBrowser::~VLFileBrowser()
 {
+    /* D1 @0x4dbfb4 (2026-12-18; was empty): unmount the package's ISO
+     * (m_pkg +244, no null check), then the members/base */
+    m_pkg->umountISO();
 }
 
 /* initUI @0x4da374 (520 B) — CALL-FLOW-LEVEL (round 6b), decoded:
