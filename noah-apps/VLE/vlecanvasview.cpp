@@ -1589,13 +1589,11 @@ void write_hls()
      *     @0x5CD3B0) — NOT 0.1585732123388423 (the 8gAC-fix: 0.15857
      *     lives at de−11440 @0x5CD350, used ONLY by vlsind).
      *
-     * **THE PHASE-6 ROW-COUNTER IS DEAD (the big surprise)**: the
-     * `a2 += 501` (0x5C4D6C) sits on the test's FALL-THROUGH (exit)
-     * path, NOT in the loop body — **a2 ≡ 0 through the whole paint
-     * loop** (raw-objdump-verified; decode.py had dropped the 5c4d64
-     * nop). ALL phase-6 `a` stores go to **ROW 0** (absolute id
-     * columns — the ids are unique per entry from phase 3, so no
-     * overwrites). Phases 7/8/9 DO increment their row counters in
+     * THE PHASE-6 ROW COUNTER (corrected 2026-12-18): the
+     * `a2 += 501` (0x5C4D6C) is the delay slot of the bnez back-edge
+     * at 0x5C4D68, so it runs before every body: entry k paints row
+     * k+1 (the old "row 0, dead increment" reading ignored the delay
+     * slot). Phases 7/8/9 also increment their row counters in
      * the body (0x5C4DE0/0x5C4EF0 — rows (I+1)...).
      *
      * THE SEMANTICS: **"build the model matrix `a` (the 501-double
@@ -1745,19 +1743,23 @@ void write_hls()
         answer[2*i] = 0; answer[2*i+1] = 0;   /* answer: the 8 B */
     }
 
-    /* PHASE 6 — the constant paint (0x5C4CB8): **ROW 0** (a2 ≡ 0 —
-     * the dead 0x5C4D6C increment — the 8gAC discovery) */
+    /* PHASE 6 — the constant paint (0x5C4CB8): rows 1..I. The
+     * `a2 += 501` @0x5C4D6C is the delay slot of the loop's bnez
+     * back-edge, so it runs before every body (corrected 2026-12-18; the
+     * 8gAC reading put every entry on row 0, leaving rows 1..I empty). */
     cnt = 0;
+    row = 0;
     for (i = 0; i < 500; i++) {
         e = dianzu + i * 20;
         if (e[0] == 0)
             break;
-        *(double*)((char*)a + e[9] * 8) = 1.0;   /* a[id1] = de−11344 = 1.0 */
+        row += 501;
+        *(double*)((char*)a + (row + e[9]) * 8) = 1.0;    /* de−11344 = 1.0 */
         *(double*)((char*)b + 8 + cnt * 8) =
-            *(double*)((char*)e + 16);           /* b_dbl[cnt+1] = anon+16/+20 */
-        *(double*)((char*)a + e[10] * 8) = -1.0; /* a[id2] = de+16416 */
-        *(double*)((char*)a + e[11] * 8) =
-            -*(double*)((char*)e + 8);           /* a[id3] = −dbl@(anon+8) — neg.d */
+            *(double*)((char*)e + 16);            /* b_dbl[cnt+1] = anon+16/+20 */
+        *(double*)((char*)a + (row + e[10]) * 8) = -1.0;  /* de+16416 */
+        *(double*)((char*)a + (row + e[11]) * 8) =
+            -*(double*)((char*)e + 8);            /* −dbl@(anon+8) — neg.d */
         cnt++;
     }
     I = cnt;
