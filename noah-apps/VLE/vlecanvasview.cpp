@@ -31,127 +31,21 @@
  * fun_graph_map/bmp_fact_two_obj/pic); the stub name-matches
  * (_Z13free_all_datav — the 13-char name + void ✓). */
 
-/* new_all_data — @0x5912d4 (2976 B — DECODED 8fy, COMMENT-ONLY: the
- * canvas data model FULL RESET — newProject's two call sites (the
- * skeleton's lines @645/@3531 — the vendor @0x53557c + the newProject
- * tail) run it after free_all_data. WHY COMMENT-ONLY: the allbl/allcx
- * classes (missing — the myallbl/myallcx placeholders await the round;
- * myallbl's IDENTITY RESOLVED = allbl — see below), the L2 note-list's
- * manual-refcount dance (the QStringData internals + the [gp-24332]
- * runtime-initialized holder + the QString::makeSharedNull path), and
- * the vleNoteEdit node types. The name-matched stub keeps the
- * newProject link (_Z13new_all_datav). THE FULL MACHINE — the
- * transcription blueprint:
- *  0. creat_key (@0x7656E8) = 0; jie_dot_no (@0x7656F0) = 0.
- *  1. heihezi (@0x7656F8, 100×28): per rec: [+0] = 0 (the flag);
- *     the QString@+24 = "" (the empty string @0x5CF380 = de−3200 —
- *     operator=(const char*)).
- *  2. THE NOTE ARRAY (@0x7661E8, 100×56 — vleNoteEdit::createData/
- *     saveData/C1 @0x49DA40/0x49E72C/0x49F85C are the other users):
- *     per rec: rec[0] = 0; rec[52] (BYTE) = 0; and the rec[48] LIST:
- *     node1 = {int count@0, node* list@4, QString text@8} (the 12-B
- *     HEADER) over an intrusive CIRCULAR node list of 12-B nodes
- *     {next@0, prev@4, QString@8}:
- *     - count != 1 → SPECIAL rebuild (@0x591CCC): node1' = new(12)
- *       {1, node0'}; node0' = new(12) {self, self, shared-null-QData
- *       (ref++ — via the [gp-24332] holder or QString::
- *       makeSharedNull when the holder is null)}; rec[48] = node1'.
- *     - count == 1 → FREE: node1[8] = 0 (the header's QString nulled
- *       WITHOUT a dance — quirk); walk the circular list from
- *       node0 = node1[4]: per node: release its QString@+8 (the
- *       INLINED ~QString — ref-- → the null-data compare →
- *       QStringData::deleteSelf), operator delete(node); until
- *       next == node0; then node0 = {self, self} (the empty reset).
- *     (NB: rec[48] == 0 → the vendor DEREFERENCES NULL — the array
- *     must be initialized by the vleNoteEdit side first; the skeleton
- *     starts zeroed like the vendor's .bss — transcribe as-is.)
- *  3. fact_two_obj (200×312): name@+0 = ""; zero +4, +8, +12, +16,
- *     +28, +32, +36, +232..+308 — THE GAPS at +20/+24 and +40..+228
- *     are NOT zeroed (the partial-reset quirk).
- *  4. dianxian (@0x77C628, 500×848): name@+0 = ""; **+4 = the FLOAT
- *     word 0xFF323296 (−2.3686524e38 — the dirty-word sentinel —
- *     transcribe the WORD)**; +8, +12 = 0; +16..+815 = the 100 (x,y)
- *     point pairs = 0 (the ×100 inner loop); +816, +820, +824 = 0.
- *     (The loop's 847+1 strength-reduced split = the 848 stride.)
- *  5. fact_ddszkg (50×104): zero +12, +16, +20, +24, +36, +40, +48,
- *     +52, +56, +68; THEN +28 = −24, +32 = 4, +44 = 13, +60 = 23,
- *     +64 = 4 (the defaults — NOT a zeroing).
- *  6. fact_dcjdq (50×136): zero +12..+40, +52, +64, +68, +80, +92;
- *     THEN +44 = −17, +48 = 12, +56 = −5, +60 = 12, +72 = 19,
- *     +76 = −2, +84 = 19, +88 = 6.
- *  7. fact_hdbzq (50×224) — **SHOW_SIGN-CONDITIONAL** (@0x591658):
- *     g = show_sign (@0x7656E4 — the [gp-21516] slot → ** double-deref
- *     **): zero +12, +16, +96, +108, +112, +124, +128, +140, +144
- *     ALWAYS; then g == 0 → rec[156] NOT zeroed + constants
- *     {+100=−31, +104=−7, +116=31, +120=−7, +132=−15, +136=7,
- *     +148=14, +152=7}; g == 1 → rec[156] = 0 + constants {+100=−31,
- *     +104=−7, +116=31, +120=−7, +132=−31, +136=3, +148=31,
- *     +152=3}; ELSE → rec[156] = 0, NO constants (the three-way).
- *  8. fact_3_15vbiao (200×144): name = ""; zero +4, +8, +32, +36,
- *     +40, +52, +64, +76, +88, +92, +96, +100, +104, +108, +112,
- *     +116, +120, +124 (the gaps +12, +44, +48, +80, +128..143 —
- *     JieXianZhu's fields!); +16..+28 = the float quad (0x00000000,
- *     0x408EF000 = 4.466796875, 0x00000000, 0x40AF4000 = 5.4765625)
- *     @0x5D29C8..D4 (union-cast the words); then
- *     **initPuTongFuTeBiaoJieXianZhu(i)** (the 8fg REAL).
- *  9. fact_06_3abiao (200×144): the SAME zero set; +16..+28 = the
- *     float quad (0x9999999A, 0x3F999999 — the double-0.1-pattern
- *     dirty words, high ≠ 0.1's true 0x3FB99999 — transcribe as-is;
- *     0xB68C2CD6, 0xBF28CF71) @0x5D29D8/DC + 0x5CD258/5C; then
- *     **initPuTongAnPeiBiaoJieXianZhu(i)** (the 8fy REAL — the else
- *     path always wins here: +32 was just zeroed).
- * 10. dianzu (@0x7E3E68, 500×80 — **found_first_jiei's** array,
- *     31 slot refs): per rec: zero +0, +8..+76 — **+4 IS SKIPPED**
- *     (the quirk: the rec's +4 field survives the reset).
- * 11. **allbl::clear(&myallbl)** (@0x589724, 620 B — myallbl
- *     @0x6498F0 = **680036 B** — THE IDENTITY RESOLVED: the allbl
- *     CLASS — ctor @0x58A0A4 2452 B / dtor @0x58B3CC 1812 B /
- *     deletebl(int) @0x5894C8 396 B / nametoindex(QString const&)
- *     @0x589654 208 B — the update_t blocker's object!). Then
- *     **allcx::clearmyallcx(&myallcx)** (@0x5893A0, 48 B — DECODED:
- *     [0] = 0; for off = 0..0x36240 step 2016 (110 records):
- *     [off+4] = 0; [8] = 3 — myallcx @0x6EF934 = 221764 B = 110 ×
- *     2016 + 4). (Also seen: myallcaltree @0x725BB0 260008 B —
- *     untouched here.)
- * 12. fun_graph (@0x7FBBA8, 10×384) ×10: rec[68] (the flag) == 1 →
- *     THE SAME PATH (the beq@0x591D74 → b@0x591924 is POINTLESS —
- *     and the sw zero,0(s8) @0x591D78 is DEAD — s8 = the
- *     [gp-31260]→0x6488E0 40-B object, += 4 per iteration, never
- *     read). Per rec: +0 = f4, +4 = f5, +8 = f4, +12 = f5, +16 =
- *     f6, +20 = f6, +24 = f0, +28 = f2 — the floats f4 = 0x054FD1AC
- *     (9.7716e-36 dirty), f5 = 0x3F818B81 (1.0120698 dirty), f6 =
- *     0x41F00000 (30.0), f0 = 0xC2700000 (−60.0), f2 = 0x42700000
- *     (60.0); +32 = −1; +36 = 0; +40 = 0xFF000000 (QRgb red);
- *     +44/+45/+52/+60 (BYTES) = 1; +64 = 2; +68 = 0 (the flag
- *     cleared); +84 = 2; rec[48] = QObject::tr('网格' @0x5D29E0);
- *     rec[56] = QObject::tr('标尺' @0x5D29E8); then ×5 (k = 0..4):
- *     rec[88+4k] = 0xFF000000; rec[108+4k] = 1; rec[128+4k] =
- *     QObject::tr('无变量' @0x5CF108); rec[168+4k] = 0;
- *     rec[192+8k] = 0; rec[196+8k] = 0; rec[232+8k] = 0;
- *     rec[236+8k] = 0; rec[272+4k] = 0; rec[296+8k] = 0;
- *     rec[300+8k] = 0; rec[336+8k] = 0; rec[340+8k] = 0; then
- *     +376/+380 = 0 (the double accumulator).
- * 13. bmp_fact_two_obj (@0x6485C0, 200×4): 200 words = 0. pic
- *     (@0x648934, 200×16): per rec: +0, +4, +8, +12 = 0 (the
- *     QImage* + the flag).
- * THE DEAD CLUSTER (inside the objdump range [0x5912D4,0x592168) but
- * SEPARATE functions — no symbols): @0x591E74 (static helper):
- * f(a0,a1) — the getenv path: runs ONLY for (a0==0 && a1==0xffff)
- * (the (1,1) combo returns early): the QString member @+23448 of the
- * object at [gp−32656]→0x6447B0 = **0 IN THE FILE** (never
- * initialized → a NULL-deref if ever called) ← getenv("OPIEDIR"
- * @0x5CB434) + QString::fromLatin1('/pics/np1000/nk2pub/'
- * @0x5CB43C) via operator+= — DEAD. @0x592128/@0x592148: the
- * trampolines jr [[gp−32660]→0x590000]+0x1E74 presetting
- * (0,0xffff)/(1,0xffff) — never referenced. (The next real symbol:
- * str_bl_to_str(QString const&) @0x592168.)
- * GATE SAFETY: both call sites are event-driven (newProject's slot
- * paths) — the gate exits before app.exec(); inert. */
-void new_all_data()
-{
-    /* STUB — @0x5912d4 (2976 B — DECODED 8fy; the full machine above —
-     * the allbl/allcx + the L2 dance block the REAL). */
-}
+/* new_all_data — @0x5912D4 (2976 B): REAL since 2026-12-18 (defined
+ * after fact_dcjdq; np1501 notes 16 §48). The old 8fy blueprint that
+ * stood here had five errors, all corrected in the code:
+ * - the hdbzq +156 zero is unconditional (beqz delay slot);
+ * - the 3_15vbiao/06_3abiao "float quads" are the doubles 990.0/4000.0
+ *   and 0.025/-0.000189…; fun_graph +0/+8 are the double 0.00856…;
+ * - fun_graph: `if (flag68 == 1) fun_graph_map[i] = 0` is live (the
+ *   taken path's delay slot); +40 = 0x00FF0000; +148+4k also gets
+ *   tr("无变量");
+ * - the note "L2 dance" is QStringList::clear() inlined;
+ * - the "dead cluster" @0x591E74/0x592128/0x592148 is this vendor TU's
+ *   static init/fini (0x592148 is in .ctors) for its file-scope
+ *   s_nk2PicDir = $OPIEDIR + "/pics/np1000/nk2pub/" — the same static
+ *   our dialog TUs define. */
+void new_all_data();   /* defined after fact_dcjdq (below) */
 
 /* auto_make_dotxy — @0x5C5998 (348 B) — the vendor's free function (the
  * dot/point xy symmetry generator — toCreateObject's doing-path +
@@ -6765,6 +6659,254 @@ int VLECanvasView::createDianLing()
  * array: the fact_dcjdq global (the 8fL claim target of createJiDianQi). */
 int fact_dcjdq[1700];
 
+void new_all_data()
+{
+    /* @0x5912D4 (2976 B): reset the whole canvas data model
+     * (np1501 notes 16 §48). */
+    creat_key = 0;
+    jie_dot_no = 0;
+    for (int i = 0; i < 100; i++) {                 /* heihezi, 28 B */
+        heihezi[i * 7 + 0] = 0;
+        *(QString*)(void*)(heihezi + i * 7 + 6) = "";
+    }
+    for (int i = 0; i < 100; i++) {                 /* notes, 56 B */
+        zhu_shi_s[i * 14 + 0] = 0;
+        ((QStringList*)(void*)(zhu_shi_s + i * 14 + 12))->clear();
+        ((char*)zhu_shi_s)[i * 56 + 52] = 0;
+    }
+    for (int i = 0; i < 200; i++) {                 /* two-object, 312 B */
+        *(QString*)(void*)(fact_two_obj + i * 78) = "";
+        fact_two_obj[i * 78 + 1] = 0;
+        fact_two_obj[i * 78 + 2] = 0;
+        fact_two_obj[i * 78 + 3] = 0;
+        fact_two_obj[i * 78 + 4] = 0;
+        fact_two_obj[i * 78 + 7] = 0;
+        fact_two_obj[i * 78 + 8] = 0;
+        fact_two_obj[i * 78 + 9] = 0;
+        fact_two_obj[i * 78 + 58] = 0;
+        fact_two_obj[i * 78 + 59] = 0;
+        fact_two_obj[i * 78 + 60] = 0;
+        fact_two_obj[i * 78 + 61] = 0;
+        fact_two_obj[i * 78 + 62] = 0;
+        fact_two_obj[i * 78 + 63] = 0;
+        fact_two_obj[i * 78 + 64] = 0;
+        fact_two_obj[i * 78 + 65] = 0;
+        fact_two_obj[i * 78 + 66] = 0;
+        fact_two_obj[i * 78 + 67] = 0;
+        fact_two_obj[i * 78 + 68] = 0;
+        fact_two_obj[i * 78 + 69] = 0;
+        fact_two_obj[i * 78 + 70] = 0;
+        fact_two_obj[i * 78 + 71] = 0;
+        fact_two_obj[i * 78 + 72] = 0;
+        fact_two_obj[i * 78 + 73] = 0;
+        fact_two_obj[i * 78 + 74] = 0;
+        fact_two_obj[i * 78 + 75] = 0;
+        fact_two_obj[i * 78 + 76] = 0;
+        fact_two_obj[i * 78 + 77] = 0;
+    }
+    for (int i = 0; i < 500; i++) {                 /* wires, 848 B */
+        *(QString*)(void*)(dianxian + i * 212) = "";
+        dianxian[i * 212 + 1] = 0xFF323296;          /* the vendor's word, kept as-is */
+        dianxian[i * 212 + 2] = 0;
+        dianxian[i * 212 + 3] = 0;
+        for (int k = 0; k < 100; k++) {
+            dianxian[i * 212 + 4 + 2 * k] = 0;
+            dianxian[i * 212 + 5 + 2 * k] = 0;
+        }
+        dianxian[i * 212 + 204] = 0;
+        dianxian[i * 212 + 205] = 0;
+        dianxian[i * 212 + 206] = 0;
+    }
+    for (int i = 0; i < 50; i++) {                  /* relay switch, 104 B */
+        fact_ddszkg[i * 26 + 3] = 0;
+        fact_ddszkg[i * 26 + 5] = 0;
+        fact_ddszkg[i * 26 + 4] = 0;
+        fact_ddszkg[i * 26 + 6] = 0;
+        fact_ddszkg[i * 26 + 9] = 0;
+        fact_ddszkg[i * 26 + 13] = 0;
+        fact_ddszkg[i * 26 + 14] = 0;
+        fact_ddszkg[i * 26 + 12] = 0;
+        fact_ddszkg[i * 26 + 17] = 0;
+        fact_ddszkg[i * 26 + 7] = -24;
+        fact_ddszkg[i * 26 + 8] = 4;
+        fact_ddszkg[i * 26 + 10] = 0;
+        fact_ddszkg[i * 26 + 11] = 13;
+        fact_ddszkg[i * 26 + 15] = 23;
+        fact_ddszkg[i * 26 + 16] = 4;
+    }
+    for (int i = 0; i < 50; i++) {                  /* relay, 136 B */
+        fact_dcjdq[i * 34 + 3] = 0;
+        fact_dcjdq[i * 34 + 5] = 0;
+        fact_dcjdq[i * 34 + 4] = 0;
+        fact_dcjdq[i * 34 + 6] = 0;
+        fact_dcjdq[i * 34 + 7] = 0;
+        fact_dcjdq[i * 34 + 8] = 0;
+        fact_dcjdq[i * 34 + 9] = 0;
+        fact_dcjdq[i * 34 + 10] = 0;
+        fact_dcjdq[i * 34 + 13] = 0;
+        fact_dcjdq[i * 34 + 17] = 0;
+        fact_dcjdq[i * 34 + 20] = 0;
+        fact_dcjdq[i * 34 + 16] = 0;
+        fact_dcjdq[i * 34 + 23] = 0;
+        fact_dcjdq[i * 34 + 11] = -17;
+        fact_dcjdq[i * 34 + 12] = 12;
+        fact_dcjdq[i * 34 + 14] = -5;
+        fact_dcjdq[i * 34 + 15] = 12;
+        fact_dcjdq[i * 34 + 18] = 19;
+        fact_dcjdq[i * 34 + 19] = -2;
+        fact_dcjdq[i * 34 + 21] = 19;
+        fact_dcjdq[i * 34 + 22] = 6;
+    }
+    for (int i = 0; i < 50; i++) {                  /* rheostat, 224 B */
+        fact_hdbzq[i * 56 + 3] = 0;
+        fact_hdbzq[i * 56 + 4] = 0;
+        fact_hdbzq[i * 56 + 24] = 0;
+        fact_hdbzq[i * 56 + 27] = 0;
+        fact_hdbzq[i * 56 + 28] = 0;
+        fact_hdbzq[i * 56 + 31] = 0;
+        fact_hdbzq[i * 56 + 32] = 0;
+        fact_hdbzq[i * 56 + 35] = 0;
+        fact_hdbzq[i * 56 + 36] = 0;
+        fact_hdbzq[i * 56 + 39] = 0;
+        if (show_sign == 0) {
+            fact_hdbzq[i * 56 + 25] = -31;
+            fact_hdbzq[i * 56 + 26] = -7;
+            fact_hdbzq[i * 56 + 29] = 31;
+            fact_hdbzq[i * 56 + 30] = -7;
+            fact_hdbzq[i * 56 + 33] = -15;
+            fact_hdbzq[i * 56 + 34] = 7;
+            fact_hdbzq[i * 56 + 37] = 14;
+            fact_hdbzq[i * 56 + 38] = 7;
+        } else if (show_sign == 1) {
+            fact_hdbzq[i * 56 + 25] = -31;
+            fact_hdbzq[i * 56 + 26] = -7;
+            fact_hdbzq[i * 56 + 29] = 31;
+            fact_hdbzq[i * 56 + 30] = -7;
+            fact_hdbzq[i * 56 + 33] = -31;
+            fact_hdbzq[i * 56 + 34] = 3;
+            fact_hdbzq[i * 56 + 37] = 31;
+            fact_hdbzq[i * 56 + 38] = 3;
+        }
+    }
+    for (int i = 0; i < 200; i++) {                 /* voltmeter, 144 B */
+        *(QString*)(void*)(fact_3_15vbiao + i * 36) = "";
+        fact_3_15vbiao[i * 36 + 9] = 0;
+        fact_3_15vbiao[i * 36 + 1] = 0;
+        fact_3_15vbiao[i * 36 + 2] = 0;
+        *(double*)(fact_3_15vbiao + i * 36 + 4) = 990.0;
+        *(double*)(fact_3_15vbiao + i * 36 + 6) = 4000.0;
+        fact_3_15vbiao[i * 36 + 8] = 0;
+        fact_3_15vbiao[i * 36 + 10] = 0;
+        fact_3_15vbiao[i * 36 + 13] = 0;
+        fact_3_15vbiao[i * 36 + 16] = 0;
+        fact_3_15vbiao[i * 36 + 19] = 0;
+        fact_3_15vbiao[i * 36 + 30] = 0;
+        fact_3_15vbiao[i * 36 + 31] = 0;
+        fact_3_15vbiao[i * 36 + 22] = 0;
+        fact_3_15vbiao[i * 36 + 23] = 0;
+        fact_3_15vbiao[i * 36 + 24] = 0;
+        fact_3_15vbiao[i * 36 + 25] = 0;
+        fact_3_15vbiao[i * 36 + 26] = 0;
+        fact_3_15vbiao[i * 36 + 27] = 0;
+        fact_3_15vbiao[i * 36 + 28] = 0;
+        fact_3_15vbiao[i * 36 + 29] = 0;
+        initPuTongFuTeBiaoJieXianZhu(i);
+    }
+    for (int i = 0; i < 200; i++) {                 /* ammeter, 144 B */
+        *(QString*)(void*)(fact_06_3abiao + i * 36) = "";
+        fact_06_3abiao[i * 36 + 1] = 0;
+        fact_06_3abiao[i * 36 + 2] = 0;
+        *(double*)(fact_06_3abiao + i * 36 + 4) = 0.025;
+        *(double*)(fact_06_3abiao + i * 36 + 6) = -0.0001892877874286383;
+        fact_06_3abiao[i * 36 + 8] = 0;
+        fact_06_3abiao[i * 36 + 9] = 0;
+        fact_06_3abiao[i * 36 + 10] = 0;
+        fact_06_3abiao[i * 36 + 13] = 0;
+        fact_06_3abiao[i * 36 + 16] = 0;
+        fact_06_3abiao[i * 36 + 19] = 0;
+        fact_06_3abiao[i * 36 + 30] = 0;
+        fact_06_3abiao[i * 36 + 31] = 0;
+        fact_06_3abiao[i * 36 + 22] = 0;
+        fact_06_3abiao[i * 36 + 23] = 0;
+        fact_06_3abiao[i * 36 + 24] = 0;
+        fact_06_3abiao[i * 36 + 25] = 0;
+        fact_06_3abiao[i * 36 + 26] = 0;
+        fact_06_3abiao[i * 36 + 27] = 0;
+        fact_06_3abiao[i * 36 + 28] = 0;
+        fact_06_3abiao[i * 36 + 29] = 0;
+        initPuTongAnPeiBiaoJieXianZhu(i);
+    }
+    for (int i = 0; i < 500; i++) {                 /* resistors, 80 B: +4 kept */
+        dianzu[i * 20 + 0] = 0;
+        dianzu[i * 20 + 2] = 0;
+        dianzu[i * 20 + 3] = 0;
+        dianzu[i * 20 + 4] = 0;
+        dianzu[i * 20 + 5] = 0;
+        dianzu[i * 20 + 6] = 0;
+        dianzu[i * 20 + 7] = 0;
+        dianzu[i * 20 + 8] = 0;
+        dianzu[i * 20 + 9] = 0;
+        dianzu[i * 20 + 10] = 0;
+        dianzu[i * 20 + 11] = 0;
+        dianzu[i * 20 + 12] = 0;
+        dianzu[i * 20 + 13] = 0;
+        dianzu[i * 20 + 14] = 0;
+        dianzu[i * 20 + 15] = 0;
+        dianzu[i * 20 + 16] = 0;
+        dianzu[i * 20 + 17] = 0;
+        dianzu[i * 20 + 18] = 0;
+        dianzu[i * 20 + 19] = 0;
+    }
+    myallbl.clear();
+    for (int i = 0; i < 10; i++) {                  /* function graphs, 384 B */
+        if (fun_graph[i * 96 + 17] == 1)
+            fun_graph_map[i] = 0;
+        fun_graph[i * 96 + 8] = -1;
+        fun_graph[i * 96 + 10] = 0x00FF0000;
+        fun_graph[i * 96 + 16] = 2;
+        ((char*)fun_graph)[i * 384 + 60] = 1;
+        ((char*)fun_graph)[i * 384 + 44] = 1;
+        ((char*)fun_graph)[i * 384 + 45] = 1;
+        ((char*)fun_graph)[i * 384 + 52] = 1;
+        *(double*)(fun_graph + i * 96 + 2) = 0.008566863989451466;
+        *(float*)(fun_graph + i * 96 + 5) = 30.0f;
+        *(float*)(fun_graph + i * 96 + 6) = -60.0f;
+        *(float*)(fun_graph + i * 96 + 7) = 60.0f;
+        fun_graph[i * 96 + 17] = 0;
+        *(double*)(fun_graph + i * 96 + 0) = 0.008566863989451466;
+        *(float*)(fun_graph + i * 96 + 4) = 30.0f;
+        fun_graph[i * 96 + 9] = 0;
+        *(QString*)(void*)(fun_graph + i * 96 + 12) =
+            QObject::tr("\xcd\xf8\xb8\xf1");        /* GBK "网格" */
+        *(QString*)(void*)(fun_graph + i * 96 + 14) =
+            QObject::tr("\xb1\xea\xb3\xdf");        /* GBK "标尺" */
+        fun_graph[i * 96 + 21] = 2;
+        for (int k = 0; k < 5; k++) {
+            fun_graph[i * 96 + 22 + k] = 0xFF000000;
+            fun_graph[i * 96 + 27 + k] = 1;
+            fun_graph[i * 96 + 42 + k] = 0;
+            *(QString*)(void*)(fun_graph + i * 96 + 32 + k) =
+                QObject::tr("\xce\xde\xb1\xe4\xc1\xbf");  /* GBK "无变量" */
+            *(double*)(fun_graph + i * 96 + 48 + 2 * k) = 0;
+            *(double*)(fun_graph + i * 96 + 58 + 2 * k) = 0;
+            fun_graph[i * 96 + 68 + k] = 0;
+            *(QString*)(void*)(fun_graph + i * 96 + 37 + k) =
+                QObject::tr("\xce\xde\xb1\xe4\xc1\xbf");  /* GBK "无变量" */
+            *(double*)(fun_graph + i * 96 + 74 + 2 * k) = 0;
+            *(double*)(fun_graph + i * 96 + 84 + 2 * k) = 0;
+        }
+        *(double*)(fun_graph + i * 96 + 94) = 0;
+    }
+    for (int i = 0; i < 200; i++) {
+        bmp_fact_two_obj[i] = 0;
+        pic[i * 4] = 0;
+        pic[i * 4 + 3] = 0;
+        pic[i * 4 + 1] = 0;
+        pic[i * 4 + 2] = 0;
+    }
+    myallcx.clearmyallcx();
+}
+
 /* judge_name's six scan arrays (8fR) — the name-uniqueness check's targets.
  * ALL SIX now live in the globals area (fact_two_obj + fact_dcjdq at the
  * top; fact_hdbzq moved up in 8fa; fact_3_15vbiao/fact_06_3abiao in 8fg;
@@ -7665,9 +7807,8 @@ void VLECanvasView::openFromFile(const QString& listFile, const char* blobFile)
 
 void VLECanvasView::readDataList(QStringList& list)
 {
-    /* 2026-12-18 STATUS: REAL except the program variables (myallbl)
-     * and programs (myallcx), which are consumed but not stored until
-     * allbl/allcx are reconstructed (np1501 notes 16 §47). The round
+    /* 2026-12-18 STATUS: REAL (np1501 notes 16 §47/§48; the multiset
+     * differs only in GOT reloads and two inlined no-op stubs). The round
      * comments below predate that; where they say BLOCKED or
      * conditional, the code and §47 are authoritative.
      *
