@@ -10,10 +10,6 @@ void VLEDraw::Draw_baoxiansi_sign(int, long) {}   /* @0x55df58 */
 void VLEDraw::Draw_dddzkg_sign(int, bool) {}   /* @0x55e2d8 */
 void VLEDraw::Draw_wanyongbiao(int) {}   /* @0x55e9fc */
 void VLEDraw::DrawWeiAnBiao(int) {}   /* @0x56a208 */
-void VLEDraw::Draw_oumubiao(int) {}   /* @0x56b92c */
-void VLEDraw::Draw_lmdlj(int) {}   /* @0x56c138 */
-void VLEDraw::Draw_dianliubiao(int) {}   /* @0x56c8f4 */
-void VLEDraw::Draw_dianyabiao(int) {}   /* @0x56d098 */
 void VLEDraw::drawZhuShi(ZHU_SHI_S&, bool, int, int) {}   /* @0x56d85c */
 void VLEDraw::Draw_diandeng(int) {}   /* @0x570ea0 */
 void VLEDraw::Draw_baoxiansi(int) {}   /* @0x5840d8 */

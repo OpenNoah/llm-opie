@@ -28,6 +28,9 @@
 #include <qbrush.h>          /* 8gBK — Draw_heihezi's QBrush (the solid fill) */
 #include <qimage.h>          /* 8gBM — Draw_pic's QImage* (the pic entries) */
 #include "vlcanvasdata.h"    /* FtoObj/FOBJ, ZHU_SHI_S (notes 16 §89) */
+#include <qpen.h>            /* the meters' sign-view QPen */
+#include <math.h>            /* fabs, the meters' needle */
+#include <stdlib.h>          /* gcvt, the meters' readouts */
 
 extern int fact_two_obj[];   /* @0x7677C8 — the 200×312 two_obj fact array
                               * (the definition is in vlecanvasview.cpp —
@@ -391,6 +394,245 @@ void VLEDraw::Draw_shuiweiji(int i)
     }
 }
 
+/* Draw_oumubiao — @0x56B92C. Type 53, 欧姆表 (ohmmeter): as
+ * Draw_dianliubiao, but the readout is the resistance seen through a
+ * 1 V source with 10 ohm inside, |1/I - 10| as a float from I = |d304|
+ * (1e10 when d304 < 1e-10), gcvt with 3 digits, "0.00" below 1e-5,
+ * "max" above 1e10; the sign view says "Ω" and its terminal ticks are
+ * 4 px long; selection key 53. Notes 16 §89; checked against the
+ * disassembly only. */
+void VLEDraw::Draw_oumubiao(int i)
+{
+    QString s;
+    if (show_sign == 0) {
+        int k = FOBJ(i).flag - 1;
+        m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
+                            *(QImage*)bmp_fact_two_obj[i]);
+        double a = fabs(FOBJ(i).d304);
+        float r;
+        if (FOBJ(i).d304 < 1e-10)
+            r = 10000000000.0;
+        else
+            r = fabs((float)((a * -10.0 + 1.0) / a));
+        if (r < 0.00001) {
+            s = "0.00";
+        } else if (r > 10000000000.0f) {
+            s = "max";
+        } else {
+            char buf[20];
+            gcvt(r, 3, buf);
+            s = buf;
+        }
+        m_painter.setPen(Qt::black);
+        m_painter.setBrush(Qt::black);
+        m_painter.Rectangle(FOBJ(i).x - 14, FOBJ(i).y - 2,
+                            FOBJ(i).x + 14, FOBJ(i).y + 6);
+        m_painter.setPen(QColor(0xffff00));
+        m_painter.TextOut(FOBJ(i).x - 14, FOBJ(i).y - 7, s);
+    } else {
+        m_painter.setPen(QPen(Qt::black, 1, Qt::SolidLine));
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.Ellipse(FOBJ(i).x - 5, FOBJ(i).y + 9,
+                          FOBJ(i).x + 6, FOBJ(i).y + 21);
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.TextOut(FOBJ(i).x - 3, FOBJ(i).y + 7, tr("\xa6\xb8"));   /* Ω */
+        m_painter.moveTo(FOBJ(i).x + 6, FOBJ(i).y + 15);
+        m_painter.lineTo(FOBJ(i).x + 10, FOBJ(i).y + 15);
+        m_painter.moveTo(FOBJ(i).x - 6, FOBJ(i).y + 15);
+        m_painter.lineTo(FOBJ(i).x - 10, FOBJ(i).y + 15);
+        m_painter.moveTo(FOBJ(i).x + FOBJ(i).pal[0], FOBJ(i).y + 13);
+        m_painter.lineTo(FOBJ(i).x + FOBJ(i).pal[0], FOBJ(i).y + 17);
+        m_painter.moveTo(FOBJ(i).x + FOBJ(i).pal[16], FOBJ(i).y + 13);
+        m_painter.lineTo(FOBJ(i).x + FOBJ(i).pal[16], FOBJ(i).y + 17);
+    }
+    if (adjust_key == 53 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        int k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+/* Draw_lmdlj — @0x56C138. Type 52, 灵敏电流计 (galvanometer). Sign
+ * view: a circle with "G", two leads and terminal ticks. Normal view:
+ * the bitmap for state 1 or 2 (bmp_dianliuji / bmp_dianliuji2), then a
+ * red 30 px needle from (x - 1, y + 8). Its angle, in degrees, is
+ * 143.664 - (-I * d256 / 6) * 10000 * 110.328 - 53.664 (float steps,
+ * I = d304), clamped to 30..150. Then the selection frame (type 52).
+ * Notes 16 §89; checked against the disassembly only. */
+extern QImage bmp_dianliuji;      /* vlecanvasview.cpp */
+extern QImage bmp_dianliuji2;     /* vlecanvasview.cpp */
+void VLEDraw::Draw_lmdlj(int i)
+{
+    if (show_sign != 0) {
+        m_painter.setPen(QPen(Qt::black, 1, Qt::SolidLine));
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.Ellipse(FOBJ(i).x - 7, FOBJ(i).y + 18,
+                          FOBJ(i).x + 5, FOBJ(i).y + 30);
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.TextOut(FOBJ(i).x - 4, FOBJ(i).y + 15, QString("G"));
+        m_painter.moveTo(FOBJ(i).x + 5, FOBJ(i).y + 24);
+        m_painter.lineTo(FOBJ(i).x + 18, FOBJ(i).y + 24);
+        m_painter.moveTo(FOBJ(i).x - 7, FOBJ(i).y + 24);
+        m_painter.lineTo(FOBJ(i).x - 23, FOBJ(i).y + 24);
+        m_painter.moveTo(FOBJ(i).x - 18, FOBJ(i).y + 22);
+        m_painter.lineTo(FOBJ(i).x - 18, FOBJ(i).y + 26);
+        m_painter.moveTo(FOBJ(i).x + 16, FOBJ(i).y + 22);
+        m_painter.lineTo(FOBJ(i).x + 16, FOBJ(i).y + 26);
+        m_painter.setPenWidth(1);
+    } else {
+        if (FOBJ(i).flag == 1)
+            m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32],
+                                FOBJ(i).y - FOBJ(i).pal[33] + 1, bmp_dianliuji);
+        else if (FOBJ(i).flag == 2)
+            m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[34],
+                                FOBJ(i).y - FOBJ(i).pal[35] + 1, bmp_dianliuji2);
+        float v = -FOBJ(i).d304 * FOBJ(i).d256;
+        v = v / 6;
+        float p = v * 10000.0 * 110.328;
+        float q = 143.664 - p;
+        float ang = q - 53.664;
+        double rad;
+        if (ang > 150)
+            rad = 2.6179938779914944;       /* 150 degrees */
+        else if (ang < 30)
+            rad = 0.5235987755982988;       /* 30 degrees */
+        else
+            rad = ang * 3.141592653589793 / 180.0;
+        double cx = cos(rad) * 60.0 / 2;
+        double sy = sin(rad) * 60.0 / 2;
+        m_painter.setPen(Qt::red);
+        m_painter.moveTo(FOBJ(i).x - 1, FOBJ(i).y + 8);
+        m_painter.lineTo((int)((float)cx + (float)(FOBJ(i).x - 1)),
+                         (int)((float)(FOBJ(i).y + 8) - (float)sy));
+    }
+    if (adjust_key == 52 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        int k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
+/* Draw_dianliubiao — @0x56C8F4. Type 5, 电流表 (ammeter). Normal view:
+ * the bitmap (1 px lower) and a yellow-on-black readout of -I (d304):
+ * gcvt with 4 digits, "0.00" below 1e-4 and "max err" above 1e8 in
+ * magnitude. Sign view (show_sign): a circle with "A" and two leads,
+ * plus ticks at the two terminals (pal[0], pal[16]). Then the selection
+ * frame (type 5). Notes 16 §89; checked against the disassembly only. */
+void VLEDraw::Draw_dianliubiao(int i)
+{
+    QString s;
+    if (show_sign == 0) {
+        int k = FOBJ(i).flag - 1;
+        m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
+                            *(QImage*)bmp_fact_two_obj[i]);
+        double a = fabs(FOBJ(i).d304);
+        if (a < 0.0001) {
+            s = "0.00";
+        } else if (a > 100000000.0) {
+            s = "max err";
+        } else {
+            char buf[20];
+            gcvt(-FOBJ(i).d304, 4, buf);
+            s = buf;
+        }
+        m_painter.setPen(Qt::black);
+        m_painter.setBrush(Qt::black);
+        m_painter.Rectangle(FOBJ(i).x - 14, FOBJ(i).y - 2,
+                            FOBJ(i).x + 14, FOBJ(i).y + 6);
+        m_painter.setPen(QColor(0xffff00));
+        m_painter.TextOut(FOBJ(i).x - 13, FOBJ(i).y - 6, s);
+    } else {
+        m_painter.setPen(QPen(Qt::black, 1, Qt::SolidLine));
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.Ellipse(FOBJ(i).x - 5, FOBJ(i).y + 9,
+                          FOBJ(i).x + 6, FOBJ(i).y + 21);
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.TextOut(FOBJ(i).x - 2, FOBJ(i).y + 7, QString("A"));
+        m_painter.moveTo(FOBJ(i).x + 6, FOBJ(i).y + 15);
+        m_painter.lineTo(FOBJ(i).x + 10, FOBJ(i).y + 15);
+        m_painter.moveTo(FOBJ(i).x - 6, FOBJ(i).y + 15);
+        m_painter.lineTo(FOBJ(i).x - 10, FOBJ(i).y + 15);
+        m_painter.moveTo(FOBJ(i).x + FOBJ(i).pal[0], FOBJ(i).y + 14);
+        m_painter.lineTo(FOBJ(i).x + FOBJ(i).pal[0], FOBJ(i).y + 16);
+        m_painter.moveTo(FOBJ(i).x + FOBJ(i).pal[16], FOBJ(i).y + 14);
+        m_painter.lineTo(FOBJ(i).x + FOBJ(i).pal[16], FOBJ(i).y + 16);
+    }
+    if (adjust_key == 5 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        int k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
+/* Draw_dianyabiao — @0x56D098. Type 4, 电压表 (voltmeter): as
+ * Draw_dianliubiao, but the readout is the float d296 - d288 (not
+ * negated; float compare against 1e8), the sign view says "V" and ends
+ * with setPenWidth(1), and the selection key is 4. Notes 16 §89;
+ * checked against the disassembly only. */
+void VLEDraw::Draw_dianyabiao(int i)
+{
+    QString s;
+    if (show_sign == 0) {
+        int k = FOBJ(i).flag - 1;
+        m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
+                            *(QImage*)bmp_fact_two_obj[i]);
+        float v = FOBJ(i).d296 - FOBJ(i).d288;
+        if (fabs(v) < 0.0001) {
+            s = "0.00";
+        } else if (fabs(v) > 100000000.0f) {
+            s = "max err";
+        } else {
+            char buf[20];
+            gcvt(v, 4, buf);
+            s = buf;
+        }
+        m_painter.setPen(Qt::black);
+        m_painter.setBrush(Qt::black);
+        m_painter.Rectangle(FOBJ(i).x - 14, FOBJ(i).y - 2,
+                            FOBJ(i).x + 14, FOBJ(i).y + 6);
+        m_painter.setPen(QColor(0xffff00));
+        m_painter.TextOut(FOBJ(i).x - 13, FOBJ(i).y - 6, s);
+    } else {
+        m_painter.setPen(QPen(Qt::black, 1, Qt::SolidLine));
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.Ellipse(FOBJ(i).x - 5, FOBJ(i).y + 9,
+                          FOBJ(i).x + 6, FOBJ(i).y + 21);
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.TextOut(FOBJ(i).x - 2, FOBJ(i).y + 7, QString("V"));
+        m_painter.moveTo(FOBJ(i).x + 6, FOBJ(i).y + 15);
+        m_painter.lineTo(FOBJ(i).x + 10, FOBJ(i).y + 15);
+        m_painter.moveTo(FOBJ(i).x - 6, FOBJ(i).y + 15);
+        m_painter.lineTo(FOBJ(i).x - 10, FOBJ(i).y + 15);
+        m_painter.moveTo(FOBJ(i).x + FOBJ(i).pal[0], FOBJ(i).y + 14);
+        m_painter.lineTo(FOBJ(i).x + FOBJ(i).pal[0], FOBJ(i).y + 16);
+        m_painter.moveTo(FOBJ(i).x + FOBJ(i).pal[16], FOBJ(i).y + 14);
+        m_painter.lineTo(FOBJ(i).x + FOBJ(i).pal[16], FOBJ(i).y + 16);
+        m_painter.setPenWidth(1);
+    }
+    if (adjust_key == 4 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        int k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
 /* Draw_zhu_shi_s — @0x56EABC (260 B). Every note in the used prefix,
  * highlighted when it is the selected note (adjust_key 1000).
  * Notes 16 §89. */

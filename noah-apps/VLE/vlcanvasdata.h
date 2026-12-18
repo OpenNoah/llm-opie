@@ -63,7 +63,9 @@ struct FtoObj {
     int     jd[3];      /* +28/+32/+36 the junction ids */
     int     pal[48];    /* +40..+228 the terminal/size palette */
     double  d232, d240, d248, d256, d264, d272;
-    char    p1[24];     /* +280 */
+    double  d280;       /* +280 */
+    double  d288, d296; /* +288/+296 the terminal potentials (Draw_dianyabiao
+                           shows d296 - d288) */
     double  d304;       /* +304 the current (procTiming's overload test) */
 };
 #define FOBJ(i)     ((*(FtoObj (*)[200])fact_two_obj)[i])
