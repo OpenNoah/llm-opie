@@ -6440,7 +6440,7 @@ int VLECanvasView::createBaoXianShi()
     return 1;
 }
 #define GBK_HDBZQ \
-    "\xbf\xc9\xb1\xe4\xb5\xe7\xb3\xd8" /* 可变电阻 @0x5D13DC — the variable-resistor name */
+    "\xbf\xc9\xb1\xe4\xb5\xe7\xd7\xe8" /* 可变电阻 @0x5D13DC — the variable-resistor name */
 
 #define GBK_HDBZQ_FULL \
     "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xbb\xac\xb6\xaf\xb1\xe4\xd7\xe8\xc6\xf7" \
@@ -6996,7 +6996,7 @@ int VLECanvasView::createShuZiOuMuBiao()
 #define GBK_WANYONGBIAO_FULL \
     "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xcd\xf2\xd3\xc3\xb1\xed" \
     "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
-    /* 实验室中的万用表已经用完了。 @0x5D11F4 */
+    /* 实验室中的万用表已经用完了。 @0x5D10F4 */
 
 /* @0x52EF50: the 万用表 (type 54). Picture: a copy of bmp_wanyongbiao. Notes 16 §84. */
 int VLECanvasView::createWanYongBiao()
@@ -10455,14 +10455,6 @@ void VLECanvasView::do_found_lian1(int x, int y)
     dot_y = y;
 }
 
-void make_fun_graph_bitmap(int i)
-{
-    /* @0x58C01C (8 B — DECODED 8fv: THE VENDOR'S FUNCTION IS A NO-OP —
-     * `jr ra` + nop, the param unused. The empty body matches the
-     * vendor exactly. */
-    (void)i;
-}
-
 void prepar_fun_graph(int i)
 {
     /* @0x590C5C (1656 B): graph i's accumulator = 0; for a shown graph
@@ -10498,54 +10490,34 @@ void prepar_fun_graph(int i)
 }
 
 #define GBK_QUXIAN_FULL \
-    "\xc4\xfa\xd2\xbe\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xca\xb5" \
+    "\xc4\xfa\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xca\xb5" \
     "\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xba\xaf\xca\xfd\xb6\xd4" \
-    "\xcf\xf3\xa1\xa3" /* 你已经用完了实验中的函数对象。 @0x5D11BC */
+    "\xcf\xf3\xa1\xa3" /* 您已经用完了实验室中的函数对象。 @0x5D11BC */
 
+/* @0x532004: a function curve (fun_graph record, 384 B; 8 usable of
+ * 10). Default x range -60..60 (the floats at +24/+28). Notes 16 §85. */
 int VLECanvasView::createQuXian()
 {
-    /* @0x532004 (804 B — DECODED, 8fH REAL): the fun_graph slot claim.
-     * THE MACHINE: for (i = 0; i < 10; i++) if (fun_graph[i*384+68] == 0)
-     * → @0x532170 { if (i < 8) → the claim; else → the warning }; the
-     * loop exhausted → the warning. THE CLAIM (@0x532174): [entry+68] =
-     * 1; [entry+72] = word584 (the raw m_coords576[2] — the type
-     * confusion pattern); [entry+76] = word588; [entry+28] = 60.0f
-     * (@0x5D1BE4); [entry+24] = -60.0f (@0x5D1BE0); fun_graph_map[i] =
-     * new QImage (the new(4) + the placement QImage() — QImage = 4 B in
-     * this tree); just_obj_no = i; make_fun_graph_bitmap(i) (@0x58C01C);
-     * creat_key = 0 (@0x532210 — the li v1,1 @0x532204 feeds the RETURN,
-     * not the store — the store is zero); return 1. THE WARNING
-     * (@0x532058): temp = QString("") (@0x5CF380 — overwritten by the
-     * tr sret into the SAME slot sp+44 — the vendor's slot reuse);
-     * NK2MessageBox::warning(this, tr(GBK_QUXIAN_FULL), <uninit sp+40 —
-     * the vendor bug, approximated with QString()>, null-ref×3 (the
-     * machine's 0s — approximated with empty QStrings), 0, -1). The
-     * warning path's RETURN untraced (the skeleton returns 0 —
-     * documented approximation). */
-    for (int i = 0; i < 10; i++) {
-        if (((int*)((char*)fun_graph + i * 384))[17] == 0) {   /* +68 */
-            if (i < 8) {
-                int* e = (int*)((char*)fun_graph + i * 384);
-                e[17] = 1;                          /* the flag */
-                e[18] = *(int*)&m_coords576[2];     /* +72 = raw584 */
-                e[19] = *(int*)&m_coords576[3];     /* +76 = raw588 */
-                *(float*)&e[7] = 60.0f;             /* +28 */
-                *(float*)&e[6] = -60.0f;            /* +24 */
-                fun_graph_map[i] = (int)new QImage;
-                just_obj_no = i;
-                make_fun_graph_bitmap(i);
-                creat_key = 0;
-                return 1;
-            }
-            break;   /* the empty slot at i >= 8 → the warning */
-        }
+    int i;
+    int* p = &fun_graph[17];
+    for (i = 0; i < 10; i++, p += 96)
+        if (*p == 0)
+            break;
+    if (i >= 8) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_QUXIAN_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString msg = tr(GBK_QUXIAN_FULL);
-    NK2MessageBox::warning(this, QString(), msg, QString(), QString(),
-                           QString(), 0, -1);   /* the caption = "" + the
-        text = msg — the machine's slot pair ("" @sp+44, tr @sp+40 — the
-        two destructor runs @0x532428/0x532470 prove both constructed) */
-    return 0;   /* the warning path's return — untraced (approximation) */
+    fun_graph[i * 96 + 17] = 1;                     /* +68 the in-use flag */
+    fun_graph[i * 96 + 18] = m_icoords576[2];       /* +72 */
+    fun_graph[i * 96 + 19] = m_icoords576[3];       /* +76 */
+    ((float*)fun_graph)[i * 96 + 6] = -60.0f;       /* +24 x min */
+    ((float*)fun_graph)[i * 96 + 7] = 60.0f;        /* +28 x max */
+    fun_graph_map[i] = (int)new QImage;
+    just_obj_no = i;
+    make_fun_graph_bitmap(i);
+    creat_key = 0;
+    return 1;
 }
 
 /* @0x533328: the 二极管 (type 82). Picture: make_fact_two_obj_pic. Notes 16 §84. */

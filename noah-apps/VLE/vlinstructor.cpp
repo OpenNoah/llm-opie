@@ -24,8 +24,8 @@ void showMainWindow(const char* path); /* vlfree.cpp @0x55c3d0 */
 
 #define GBK_GUIDE_SUFFIX \
     "\xa3\xad\xa3\xad\xca\xb5\xd1\xe9\xd6\xb8\xb5\xbc"
-#define GBK_ENTER_LAB "�\xf8\xc8\xeb\xca\xb5\xd1\xe9"
-#define GBK_GUIDE_PLAIN "\xcaµÑéÖ¸µ¼"   /* 实验指导 @0x5cfdd0 */
+#define GBK_ENTER_LAB "\xbd\xf8\xc8\xeb\xca\xb5\xd1\xe9"
+#define GBK_GUIDE_PLAIN "\xca\xb5\xd1\xe9\xd6\xb8\xb5\xbc"   /* 实验指导 @0x5cfdd0 */
 #include <qaccel.h>        /* QAccel — initUI's key accelerators */
 #include <qpushbutton.h>   /* the 进入实验 button */
 
