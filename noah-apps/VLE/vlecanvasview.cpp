@@ -7486,7 +7486,11 @@ void VLECanvasView::readDataList(QStringList& list)
      *   0x524478 / 0x52E5D4+ / 0x532BA0+ / 0x547DC4+...); [gp−32312] =
      *   0x6448A8 — the tail's per-record call target (0x52DC44:
      *   [gp−32312](i), s1 += 312 = the two_obj stride; also 0x526874 /
-     *   0x5334C4 / 0x547E18+...).
+     *   0x5334C4 / 0x547E18+...). **8gAL's one**: [gp−29056] =
+     *   0x645560 — the 3_15vbiao per-record call (0x52B4B8:
+     *   [gp−29056](record counter); **only 3 refs in the whole
+     *   binary**: 0x52B4B8 / 0x54FD60 / 0x59175C — both other sites in
+     *   the not-yet-decoded regions).
      * - The preamble's others: [gp−29444] (the 'V' SEARCH — the sb-86
      *   pattern), [gp−20748] (the mid/length), [gp−29944] (the FLOAT
      *   conversion — mov.s-consumed), [gp−29820] (the de−3200 caller),
@@ -7517,10 +7521,10 @@ void VLECanvasView::readDataList(QStringList& list)
      *     s3 = the entry cursor (+1 per field))
      *   → hdbzq 884 (8gAJ — the own-count section) → dianxian 1353-
      *   1553 (8gAK — the points section; the record loop 0x52ADB4-
-     *   0x52B0A0) → 3_15vbiao ~1554/1586 (the preamble @0x52B0A4 =
-     *   ALSO the dianxian count<=0 target AND the loop fall-through;
-     *   the slot refs from 0x52B0F4) → 06_3abiao
-     *   1863 → ddszkg 2140 → dcjdq 2391 → heihezi 3191 → pic 4227 →
+     *   0x52B0A0) → 3_15vbiao 1566-1842 (8gAL — DECODED; the preamble
+     *   @0x52B0A4 = ALSO the dianxian count<=0 target AND the loop
+     *   fall-through) → 06_3abiao 1843+ (the preamble @0x52B4F8 = the
+     *   3_15vbiao count<=0 target) → ddszkg 2140 → dcjdq 2391 → heihezi 3191 → pic 4227 →
      *   the tail 4350 (two_obj again + the default-constant blocks).
      *
      * THE BLOCK PATTERN (every section): at(i) → f(local, entry) →
@@ -7653,6 +7657,38 @@ void VLECanvasView::readDataList(QStringList& list)
      *   value** — the 8gAJ chain's dianxian site. s1 += 2.
      * - **NEVER WRITTEN: +828..+847** (the index + the write_hls
      *   region — the 8gAC territory).
+     *
+     * **THE SECTION 4 DETAIL (the 3_15vbiao — 8gAL's full decode,
+     * rdl.txt 1566-1842 / 0x52B0A4-0x52B4F4): THE FLAT SECTION** (no
+     * inner loops) — the preamble: count = at(s1+1) → #622 → **blez →
+     * 0x52B4F8** (the 06_3abiao preamble — count <= 0 skips the
+     * section); s2 = count, s1 = [gp−28992] (the base @0x7EDAA8),
+     * s3 = 0 (record counter), s4 = base+4, s5 = base. **THE PARALLEL
+     * RECORD POINTERS: s1 AND s5 BOTH += 144 per iteration (0x52B4E8/
+     * 0x52B4EC) — ALWAYS IN SYNC (s1 == s5) — a vendor quirk** (the
+     * name store uses s5, the field stores use s1, the +4 store uses
+     * s4 = record+4). **13 ENTRIES PER RECORD** (s0 += 13 at
+     * 0x52B498; the record = 144 B):
+     * - s0+0: name → f(s5 = record+0).
+     * - s0+1: int → +4 ([s4]).  s0+2: int → +8.
+     * - s0+3: **double** (#242) → +16/+20.  s0+4: **double** → +24/+28.
+     * - s0+5: int → **+32 (the FLAG — rec[8], the array map's
+     *   "flag rec[8]=+32" ✓)**.
+     * - s0+6..+7: ints → +36/+40.
+     * - s0+8..+11: ints → **+52/+64/+76/+120** — the GAPS +44..+51/
+     *   +56..+63/+68..+75/**+80..+119** (the 40-byte gap — the deal_*
+     *   runtime territory?); s0+12: int → **+124**.
+     * - **NEVER WRITTEN: +12..+15, +128..+143**.
+     * - **THE PER-RECORD CALL (0x52B4B8): [gp−29056](s3)** — 0x645560,
+     *   an externally-initialized call target, **only 3 refs in the
+     *   WHOLE binary** (0x52B4B8 here + 0x54FD60 + 0x59175C — both in
+     *   the not-yet-decoded regions) — called with the RECORD COUNTER
+     *   (a per-record index-registration callback? identity = open).
+     * - **THE MAX TRACKER (0x52B4CC): [sp+104] = max([sp+104],
+     *   record+124)** — the tracker-ONLY update (NO conditional record
+     *   store — unlike the dianxian +824 site: the dianxian store was
+     *   special to dianxian).
+     * - THE LOOP: s3++ → bne s2(count),s3 → 0x52B104; s5/s1/s4 += 144.
      *
      * THE REAL PLAN: section-by-section (9 sections, each a parse
      * loop); the open questions: the #622 C form (atoi-shaped), the
