@@ -734,6 +734,7 @@ public:
      *      CONFIRM (1): clear LEFT(1)/BOTH(3) → the L fixpoint;
      *      clear RIGHT(2)/BOTH(3) → the R fixpoint — the HTML
      *      <br clear=...> flow-around logic. */
+    enum Placement { PlaceInline = 0, PlaceLeft, PlaceRight };  /* Qt's */
     enum Clear {
         ClearNone  = 0,   /* no 'clear' attr / no match — the 0
                            * default (@0x4f6e1c) */
@@ -768,7 +769,7 @@ public:
          * [this+96], CTextImage [this+44]; 2 = RIGHT (the makeLine
          * Layout caller test). */
 
-    virtual int breakLine() const;
+    virtual bool breakLine() const;
         /* vendor @0x518040 (56 B): return ownLine() (the vtable +36
          * slot call). CTextLineBreak overrides → 1. */
 
@@ -776,14 +777,14 @@ public:
         /* vendor @0x518078 (8 B): return 0. CTextLineBreak overrides
          * → its +24 field. */
 
-    virtual int noErase() const;
+    virtual bool noErase() const;
         /* vendor @0x518080 (8 B): return 0. CTextTable → 1. */
 
-    virtual int expandsHorizontally() const;
+    virtual bool expandsHorizontally() const;
         /* vendor @0x518088 (8 B): return 0. CTextTable/CTextHorizontal
          * Line → 1. */
 
-    virtual int ownLine() const;
+    virtual bool ownLine() const;
         /* vendor @0x518090 (56 B): return expandsHorizontally() (the
          * vtable +32 slot call). */
 
@@ -798,7 +799,7 @@ public:
         /* vendor @0x5180c8 (8 B): m_w16 = the arg (the delay-slot
          * store `sw a2,16(a0)`). CTextTable overrides @0x4f15cc. */
 
-    virtual int isTable() const;
+    virtual bool isTable() const;
         /* vendor @0x5180d0 (8 B): return 0. CTextTable → 1. */
 
     int m_flag4;  /* +4  — CTextTable's ctor writes **1** here FIRST
@@ -2780,10 +2781,10 @@ public:
     virtual int placement() const { return m_placement96; }
         /* vendor @0x518118 (12 B): return [this+96]. */
 
-    virtual int noErase() const { return 1; }
+    virtual bool noErase() const { return 1; }
         /* vendor @0x518108 (8 B): 1. */
 
-    virtual int expandsHorizontally() const { return 1; }
+    virtual bool expandsHorizontally() const { return 1; }
         /* vendor @0x518110 (8 B): 1. */
 
         virtual void resize(QPainter*, int);
@@ -2792,7 +2793,7 @@ public:
          * computation + the "play it again, Sam" double layout pass
          * — the full decode in the cpp). */
 
-    virtual int isTable() const { return 1; }
+    virtual bool isTable() const { return 1; }
         /* vendor @0x518124 (8 B): 1. */
 
     void addCell(CTextTableCell* cell);
@@ -3132,7 +3133,7 @@ public:
          * draws NOTHING (it only affects the flow %s breakLine/clear
          * Behind). */
 
-    virtual int breakLine() const { return 1; }
+    virtual bool breakLine() const { return 1; }
         /* vendor @0x5180e0 (8 B): 1 %s the line break ALWAYS breaks
          * the line (the base breakLine delegates to ownLine() %s
          * expandsHorizontally() = 0 %s the override makes <br> a real
@@ -3185,7 +3186,7 @@ public:
          * m_h20 (the thickness) via logicalDpiY()/96.0 — the
          * 8dp technique). */
 
-    virtual int expandsHorizontally() const { return 1; }
+    virtual bool expandsHorizontally() const { return 1; }
         /* vendor @0x5180d8 (8 B): 1 %s the <hr> spans the full width
          * (the base expandsHorizontally = 0). */
 };                                   /* sizeof == 24 INFERRED (== the

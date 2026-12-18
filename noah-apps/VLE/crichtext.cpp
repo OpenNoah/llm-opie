@@ -25,7 +25,7 @@ static double scale_factor( double v )
  * (@0x4f835c) + CRichTextFormatter::makeLineLayout (TWO sites
  * @0x4ffd54/0x500078) — the line-wrap logic. Non-static here to match
  * the vendor's external linkage. */
-bool isBreakable(const QChar* c, bool b)
+bool isBreakable(const QChar* c, bool b = FALSE)   /* Qt: checkNext = FALSE */
 {
     /* vendor @0x4f0e90 (216 B) — FULLY DECODED (round 8br):
      *
@@ -3205,7 +3205,7 @@ int CTextCustomItem::placement() const
     return 0;
 }
 
-int CTextCustomItem::breakLine() const
+bool CTextCustomItem::breakLine() const
 {
     /* vendor @0x518040 (56 B): the vtable +36 slot call = ownLine()
      * (`lw v0,0(a0); lw t9,36(v0); jalr t9` @0x51804c-5c) — a VIRTUAL
@@ -3221,21 +3221,21 @@ int CTextCustomItem::clearBehind() const
     return 0;
 }
 
-int CTextCustomItem::noErase() const
+bool CTextCustomItem::noErase() const
 {
     /* vendor @0x518080 (8 B): return 0. CTextTable overrides → 1
      * @0x518108. */
     return 0;
 }
 
-int CTextCustomItem::expandsHorizontally() const
+bool CTextCustomItem::expandsHorizontally() const
 {
     /* vendor @0x518088 (8 B): return 0. CTextTable → 1 @0x518110;
      * CTextHorizontalLine → 1 @0x5180d8. */
     return 0;
 }
 
-int CTextCustomItem::ownLine() const
+bool CTextCustomItem::ownLine() const
 {
     /* vendor @0x518090 (56 B): the vtable +32 slot call =
      * expandsHorizontally() (`lw t9,32(v0); jalr t9` @0x51809c-ac) —
@@ -3253,7 +3253,7 @@ void CTextCustomItem::resize(QPainter*, int w)
     m_w16 = w;
 }
 
-int CTextCustomItem::isTable() const
+bool CTextCustomItem::isTable() const
 {
     /* vendor @0x5180d0 (8 B): `jr ra; move v0,zero` — return 0.
      * CTextTable overrides → 1 @0x518124. */
@@ -5489,390 +5489,171 @@ bool CRichTextFormatter::lazyRightOneItem()
 
 void CRichTextFormatter::makeLineLayout(QPainter* p)
 {
-    /* vendor @0x4ff8f4 (2912 B, _ZN18CRichTextFormatter14makeLineLayout
-     * EP8QPainter) — round 8dl, IMPLEMENTED (the full decode: the 8bs/
-     * 8bt investigations + this round's three flagged-point resolutions
-     * — the align==36 operand, the s8 (m_x20) state, the [sp+132]
-     * lifecycle). The line-layout engine — the formatter's biggest
-     * function. THE CALLERS: update @0x50163c / updateLayout
-     * @0x500530 / rightOneItem @0x500b50/0x500c08-path. The layout
-     * path is STATICALLY DEAD in the gate (8dc) — the gate output is
-     * unaffected either way.
-     *
-     * ENTRY (@0x4ff930): **m_x8 = m_x16** (the line-start copy — the
-     * UNCONDITIONAL store @0x4ff938, even on the pastEnd return);
-     * pastEnd() → return (@0x4ff94c — the false branch continues; the
-     * true branch = the dead sll + the epilogue). The initial font =
-     * **elem[0]**'s format font (@0x4ff984-0x4ff9a0: [m_rt0+60] =
-     * m_rich60.m_array0 → [array0+8] = elem[0].m_format8 → +8 =
-     * &format→>m_font8; elem[0] = the array head — presumably the
-     * default-format sentinel; pastEnd being false guarantees len >= 2
-     * so elem[0] exists; the vendor dereferences WITHOUT a null guard
-     * — reproduced). metrics = QFontMetrics(font0); if (p): p->
-     * setFont(font0) + metrics = p->fontMetrics() (@0x4ff9f4-0x4ffa88
-     * — the operator= from the painter's metrics; the vendor's font2
-     * copy @0x4ff9f8-0x4ffa3c = the same source — equivalent).
-     * leading1 = metrics.leading() ([sp+128]); **m_x44 = 0**
-     * (@0x4ffaac); the LOCAL QList<CTextCustomItem> @sp+88 (QGList()
-     * + the _ZTV5QListI15CTextCustomItemE+8 vptr store @0x4ffab4-
-     * 0x4ffafc); s4/s5/s6 = 0 (the descent/ascent/asc+desc
-     * accumulators); [sp+120] = 0 (the CLEAR slot); [sp+124] = 0
-     * (the TABLE flag); **[sp+132] = 1** (the BREAK-PENDING flag —
-     * @0x4ffaf0); [sp+136/140/144] = 0 (the saved s4/s5/s6);
-     * **[sp+148] = x16** (the entry); **m_x12 = x16** (@0x4ff9ac);
-     * **s8 = m_x20** (@0x4ff9b0 — the register model, see below);
-     * s3 = x16 (the PREV-idx reference).
-     *
-     * THE MAIN LOOP (@0x4ffb00):
-     * - pastEnd() → the EXIT (@0x4ffdb0).
-     * - THE FORMAT-CHANGE DETECTION (@0x4ffb1c): fmtCur =
-     *   elem[x16].m_format8 vs fmtPrev = elem[s3].m_format8 — s3 =
-     *   the REFERENCE idx (updated ONLY on a change @0x4ffbc0 — the
-     *   fixed-reference idiom: while the format is unchanged the
-     *   comparison stays against the last-CHANGED element). If
-     *   different: p != 0 → **p->setFont(fmtCur→>m_font8) ONLY**
-     *   (@0x4ffb48-0x4ffb90) — **the leading is NOT updated** (the
-     *   vendor quirk: leading2 = the UNCHANGED entry metrics' leading()
-     *   @0x4ffb98 + the conditional leading1 = leading() re-read
-     *   @0x50013c — BOTH the entry value → a no-op; the painter path
-     *   never refreshes the layout metrics); p == 0 → the metrics
-     *   rebuild (@0x500158: metrics = QFontMetrics(fmtCur→>m_font8)
-     *   via the operator=) + leading1 = max(leading1, leading()).
-     *   s3 = x16.
-     * - **the QChar local RESET to 0/0** (@0x4ffbcc — the raw byte
-     *   stores = QChar(); the per-iteration reset BEFORE the item
-     *   load).
-     * - item = elem[x16].m_format8→>m_item44:
-     *   - item != 0: **placement() != 0 → items.append(item)**
-     *     (@0x500124 — the floating collection; the QGList::append of
-     *     the BORROWED item). Else **x16 == x8 && isTable()**
-     *     (@0x5001e4): **item→>verticalBreak(m_yQuery84, m_flow4)**
-     *     (the CTextTable method — a1 = [f+84], a2 = [f+4]) +
-     *     **m_ascent24 = item→>m_h20** (@0x50022c — the table height
-     *     becomes the line ascent) + **[sp+124] = 1** (the table
-     *     flag).
-     *   - **ownLine()** (@0x4ffc30 — reached from ALL item paths):
-     *     true → placement() != 0 → the accumulate (s0 = 0,
-     *     @0x500028); placement() == 0: **m_x8 < m_x16** →
-     *     **QChar = '\n' + breakPending = 1 → THE LINE CHECK
-     *     DIRECTLY** (@0x50023c — NO accumulate/gotoNextItem: the
-     *     item is NOT consumed); m_x8 >= m_x16 → **s0 = 1** (@0x500048
-     *     — the accumulate runs, then the FORCED break).
-     *   - item == 0 (the PLAIN TEXT @0x5000c8): d = elem→>m_text12;
-     *     **if (d->len != 0): QChar = d→>unicode[len−1]** (@0x5001d8/
-     *     0x5000f8 — the LAST char, the two lbu + two sbu = the QChar
-     *     copy; the sltu-guarded 0x5000ec block = the DEAD defensive
-     *     (len−1 <u len always true for len >= 1)); no null guard on
-     *     d (the vendor dereferences — shared_null's len = 0 → the
-     *     skip).
-     *   - THE ACCUMULATE (@0x4ffc54 — the shared cascade): asc =
-     *     m_ascent24, desc = m_descent28 (fresh reads); **if
-     *     (maxAscDesc < asc+desc) maxAscDesc = asc+desc; if (maxAsc <
-     *     asc) { maxAsc = asc; if (maxDesc < desc) maxDesc = desc; }**
-     *     (@0x4ffc58-0x4f008c — the delay-slot slt chain: the maxDesc
-     *     update is gated on the maxAsc update TOO — the vendor
-     *     quirk: maxDesc is NOT a true max, it tracks the descent of
-     *     the max-ascent element only).
-     *   - **gotoNextItem(p)** (@0x4ffc90).
-     *   - THE BREAK — iff (s0 != 0 [the forced path] || item != 0 &&
-     *     item→>breakLine()) (@0x4ffca4/0x4ffcbc): **QChar = '\n';
-     *     m_x16 += 1; [sp+120] = item→>clearBehind()** (@0x4ffcd8 —
-     *     the vtable+24 = clearBehind → **the CLEAR level** fed to
-     *     adjustHorizontalMargins at the exit; the 8bs slot-6
-     *     confusion resolved — the 8cx map holds). The plain-text
-     *     path (item == 0) never breaks here (0x4ffca4 s0 = 0 →
-     *     0x4ffcac beqz s1).
-     * - THE LINE CHECK (@0x4ffd0c): **full ⟺ (m_x40 −
-     *   m_rightMargin64) < m_x20** (@0x4ffd18-0x4ffd20: the slt +
-     *   beqz → 0x500050 = NOT full).
-     *   - NOT FULL (@0x500050): breakPending → SAVE; else
-     *     isBreakable(&c, 0) (@0x4ffd54) → SAVE (@0x500114); else
-     *     c == '\n' → SAVE (0x50010c → rw == 0 → 0x500114); else
-     *     endCheck (0x4ffd80).
-     *   - FULL (@0x4ffd28): breakPending → SAVE; else **c != '\n' →
-     *     THE EXIT (@0x4ffdb8 — the line is full with no pending
-     *     break)**; else isBreakable → SAVE; else c == '\n' → SAVE;
-     *     else endCheck (unreachable — the '\n' check already passed).
-     *   - endCheck (@0x4ffd80): **x16 == m_rich60.m_len8 → SAVE**
-     *     (@0x500230 — reachability NOTE: inside the loop x16 <=
-     *     len8−2 (pastEnd cuts at len8−1) → the equality looks
-     *     UNREACHABLE via the normal advance — reproduced literally
-     *     anyway); else breakPending = 0 (@0x4ffd98 — a NO-OP: every
-     *     path here has breakPending == 0).
-     *   - THE SAVE (@0x50006c — the unified block): **x16p1 = x16 −
-     *     1; s8 = m_x20 (the RELOAD — gotoNextItem advanced it!); if
-     *     (isBreakable(&c, 0)) breakPending = 0;** savedS4/S5/S6 =
-     *     s4/s5/s6. (The vendor's 0x500114 path calls isBreakable
-     *     TWICE — the 0x4ffd54 routing call + the 0x500078 block
-     *     call — the redundant duplicate (same pure args) collapses
-     *     to the single semantic call; the first call's result only
-     *     ROUTES, the save block's decides the flag.)
-     *   - lineEndCheck (@0x4ffd9c): **c != '\n' → LOOP; else → the
-     *     EXIT** (@0x4ffdb0).
-     *
-     * THE EXIT REGION (@0x4ffdb8 — a1 = m_x40/s0 = m_rightMargin64
-     * live from the line check or RELOADED @0x4ffdb0 — both INVARIANT
-     * during the loop: gotoNextItem writes only x16/x20/x32/x36):
-     * - **halfLead = (leading1 + (leading1>>31)) >> 1** (the
-     *   arithmetic floor-halving); **a2 = savedAsc + halfLead**;
-     *   **total = (savedDesc + halfLead) + (a2 + 1)**; if
-     *   (savedAscDesc < total): **m_x12 = x16p1**, x48 = total, else
-     *   x48 = savedAscDesc; **m_x48 = x48** (the line height =
-     *   max(savedAscDesc, total)); **m_x52 = a2** (the +52 member —
-     *   the m_op52 retype).
-     * - **the align branches** (@0x4ffdf8): m_align92 == 2 →
-     *   **m_x56 = (m_x40 − m_rightMargin64) − s8** (@0x5002c8);
-     *   == 36 → **m_x56 = halved((m_x40 − m_rightMargin64) − s8)**
-     *   (@0x5002d8 — FLAGGED POINT 1 RESOLVED: the v1 operand = the
-     *   0x4ffe18 DELAY-SLOT subu (a1−s0 = avail); the align-36 line
-     *   width = half the remaining space); else m_x56 = 0 (the
-     *   0x4ffe0c delay store — executes before the branch,
-     *   overwritten by the align paths).
-     * - **the rewind** (@0x4ffe1c): if (m_x44 < s8 + m_rightMargin64):
-     *   **m_x16 = x16p1; m_x44 = s8 + m_rightMargin64**; if (m_x40 <
-     *   m_x44): m_x56 = 0. (**THE CURSOR REWIND**: m_x16 returns to
-     *   the last save's x16−1 — the layout ends at the last snapshot
-     *   point; the s8-state question resolved: s8 = m_x20, loaded at
-     *   the entry + RELOADED at every save — the exit reads the last
-     *   save's value.)
-     * - **the adjustHorizontalMargins block** (@0x4ffe4c): if
-     *   (clearLevel != 0): lmPre/rmPre/x48Pre saved; r =
-     *   adjustHorizontalMargins(clearLevel); **if (r >= x48Pre):
-     *   m_x48 = adjustHorizontalMargins(clearLevel) AGAIN** (@0x5002a8
-     *   — the second call, the result STORED — the vendor quirk);
-     *   then **[f+60]/[f+64] RESTORED to lmPre/rmPre** (@0x4ffe8c/
-     *   0x4ffe90 — BOTH paths: the MARGIN ROLLBACK — the
-     *   adjustHorizontalMargins' m_leftMargin60/m_rightMargin64 writes
-     *   are UNDONE; only the m_x48 update survives). The 0x4ffe88
-     *   [f+48] store = an IDENTITY (m_x48 unchanged by the call —
-     *   the reloaded value stored back; the skeleton omits it).
-     * - **adjustFlow #2** (@0x4ffe94): **m_flow4→>adjustFlow(
-     *   m_yQuery84, m_x44, m_x48, !tableFlag)** — the a2 = the
-     *   (possibly rewound) m_x44 via the live register; the result
-     *   stored to the DEAD [sp+16] (never read — the skeleton's
-     *   adjustFlow is void).
-     *
-     * THE FLOATING-ITEM WALK (@0x4ffec0): leftX = **m_leftMargin60
-     * (POST-ROLLBACK)**; rightX = m_x40 − m_rightMargin64; for each
-     * item (QGList::first/next): **item→>m_y12 = m_yQuery84 + 1 +
-     * m_x48**; if (isTable()): **item→>verticalBreak(item→>m_y12,
-     * m_flow4)**; **m_flow4→>adjustFlow(item→>m_y12, item→>m_w16,
-     * item→>m_h20, !isTable())** (the item fields as the args — the
-     * twice-call idiom: isTable called twice); placement() == 2 →
-     * **rightX −= w16; item→>m_x8 = rightX** (the right-edge
-     * decrement); else **item→>m_x8 = leftX; leftX += w16** (the left
-     * running); **m_flow4→>registerFloatingItem(item, placement() ==
-     * 2)** (the 8cx bool — placement called twice).
-     *
-     * TEARDOWN: the list vptr restore + the gp-slot[644d9c] rld call
-     * + QGList::D2 + ~QFontMetrics — the skeleton's AUTOMATIC member
-     * destruction is equivalent (del_item = FALSE — the QCollection
-     * default → the borrowed items are NOT deleted). The EH region
-     * @0x5002f0-0x500450 (the D2 legs + operator delete) — NOT
-     * reproduced. [sp+132] (FLAGGED POINT 3 RESOLVED): init 1; re-set
-     * 1 at the ownLine '\n' path; cleared at the save block on
-     * isBreakable + the endCheck no-op; gates the unconditional save
-     * at the line check. */
+    /* Qt 2.3's QRichTextFormatter::makeLineLayout transcribed
+     * (qrichtext.cpp:2529), 2026-12-18; replaces the goto-structured
+     * hand decode. Field map: paragraph m_rt0, flow m_flow4, first m_x8,
+     * last m_x12, current m_x16, currentx m_x20, currentasc/desc
+     * m_ascent24/m_descent28, width m_x40, widthUsed m_x44, height
+     * m_x48, base m_x52, fill m_x56, lmargin/rmargin m_leftMargin60/
+     * m_rightMargin64, y_ m_yQuery84, alignment m_align92. Item::c is
+     * the QString at element+12. */
     m_x8 = m_x16;
-    if (pastEnd())
+
+    if ( pastEnd() )
         return;
 
-    CTextRichString& rich = m_rt0->m_rich60;
-    const CTextRichStringElement* e0 =
-        (const CTextRichStringElement*)rich.m_array0;
-    QFontMetrics metrics(e0->m_format8->m_font8);
-    if (p != 0) {
-        p->setFont(e0->m_format8->m_font8);
-        metrics = p->fontMetrics();
+    m_x12 = m_x8;
+    int rh = 0;
+    int rasc = 0;
+    int rdesc = 0;
+
+    // do word wrap
+    int lastSpace = m_x16;
+    int lastHeight = rh;
+    int lastWidth = m_x20;
+    int lastAsc = rasc;
+    int lastDesc = rdesc;
+    bool noSpaceFound = TRUE;
+
+    CTextCharFormat* fmt = format();
+    int fmt_current = m_x16;
+    QFontMetrics fm( fmt->font() );
+    if ( p ) {
+        p->setFont( fmt->font() );
+        fm = p->fontMetrics();
     }
-    int leading1 = metrics.leading();
+    int leading = fm.leading();
+
     m_x44 = 0;
-    QList<CTextCustomItem> items;
-    int maxDesc = 0, maxAsc = 0, maxAscDesc = 0;
-    int clearLevel = 0;
-    bool tableFlag = false;
-    bool breakPending = true;
-    int savedDesc = 0, savedAsc = 0, savedAscDesc = 0;
-    int x16p1 = m_x16;
-    m_x12 = m_x16;
-    int s8 = m_x20;
-    int prevIdx = m_x16;
-    QChar c;
-    const CTextRichStringElement *eCur, *ePrev;
-    CTextCustomItem* item;
-    bool forceBreak;
 
-    for (;;) {
-        if (pastEnd())
-            break;
-        eCur = (const CTextRichStringElement*)((char*)rich.m_array0 +
-                                               m_x16 * 16);
-        ePrev = (const CTextRichStringElement*)((char*)rich.m_array0 +
-                                                prevIdx * 16);
-        if (eCur->m_format8 != ePrev->m_format8) {
-            if (p != 0) {
-                p->setFont(eCur->m_format8->m_font8);
-                /* the vendor quirk: NO leading update on the painter
-                 * path (the 0x4ffb98/0x50013c leading() reads both hit
-                 * the unchanged entry metrics — a no-op). */
-            } else {
-                metrics = QFontMetrics(eCur->m_format8->m_font8);
-                int l2 = metrics.leading();
-                if (l2 > leading1)
-                    leading1 = l2;
-            }
-            prevIdx = m_x16;
+    QList<CTextCustomItem> floatingItems;
+
+    bool isTableRow = FALSE;
+    CTextCustomItem::Clear clear = CTextCustomItem::ClearNone;
+    while ( !pastEnd() ) {
+
+        if ( !m_rt0->m_rich60.haveSameFormat( fmt_current, m_x16 ) ) {
+            fmt = format();
+            fmt_current = m_x16;
+            if ( p )
+                p->setFont( fmt->font() );
+            else
+                fm = QFontMetrics( fmt->font() );
+            if ( fm.leading() > leading )
+                leading = fm.leading();
         }
 
-        c = QChar();
-        item = eCur->m_format8->m_item44;
-        forceBreak = false;
+        QChar lastc;
+        CTextRichStringElement* item =
+            (CTextRichStringElement*)((char*)m_rt0->m_rich60.m_array0 + m_x16 * 16);
+        const QString& itemc = *(const QString*)&item->m_text12;
+        CTextCustomItem* custom = item->m_format8->customItem();
 
-        if (item != 0) {
-            if (item->placement() != 0) {
-                items.append(item);
-            } else if (m_x16 == m_x8 && item->isTable()) {
-                ((CTextTable*)item)->verticalBreak(m_yQuery84,
-                                                   m_flow4);
-                m_ascent24 = item->m_h20;
-                tableFlag = true;
+        if ( custom ) {
+            if (!custom->placeInline() )
+                floatingItems.append( custom );
+            else if ( m_x16 == m_x8 && custom->isTable() ) {
+                isTableRow = TRUE;
+                ( (CTextTable*)custom)->verticalBreak( m_yQuery84, m_flow4 );
+                m_ascent24 = custom->m_h20;
             }
-            if (item->ownLine()) {
-                if (item->placement() != 0) {
-                    /* the accumulate, s0 = 0 (@0x500028) */
-                } else if (m_x8 < m_x16) {
-                    c = QChar('\n');
-                    breakPending = true;
-                    goto lineCheck;
-                } else {
-                    forceBreak = true;
-                }
-            }
+        } else if ( !itemc.isEmpty() ) {
+            lastc = itemc[ (int) itemc.length()-1];
+        }
+
+        bool custombreak = custom && custom->ownLine() && custom->placeInline();
+
+        if ( custombreak && m_x16 > m_x8 ) {
+            // break _before_ a custom expander
+            noSpaceFound = TRUE;
+            lastc = '\n'; // fake newline
         } else {
-            QStringData* d = eCur->m_text12;
-            if (d->len != 0)
-                c = d->unicode[(int)d->len - 1];
-        }
-        /* the accumulate (0x4ffc54) */
-        {
-            int asc = m_ascent24;
-            int desc = m_descent28;
-            if (maxAscDesc < asc + desc)
-                maxAscDesc = asc + desc;
-            if (maxAsc < asc) {
-                maxAsc = asc;
-                if (maxDesc < desc)
-                    maxDesc = desc;
+            if ( m_ascent24 + m_descent28 > rh )
+                rh = m_ascent24 + m_descent28;
+            if ( m_ascent24 > rasc )
+                rasc = m_ascent24;
+            if ( m_descent28 > rdesc )
+                rdesc = m_descent28;
+
+            gotoNextItem( p );
+            if ( custombreak || (custom && custom->breakLine() ) ) {
+                // also break _behind_ a custom expander
+                ++m_x16;
+                lastc = '\n';
+                clear = (CTextCustomItem::Clear)custom->clearBehind();
             }
         }
-        gotoNextItem(p);
-        if (item != 0 && (forceBreak || item->breakLine())) {
-            c = QChar('\n');
-            m_x16 += 1;
-            clearLevel = item->clearBehind();
+        if ( m_x20 > m_x40 - m_rightMargin64 && !noSpaceFound && lastc != '\n' ) {
+            break;
         }
 
-lineCheck:
-        if (!((m_x40 - m_rightMargin64) < m_x20)) {
-            /* NOT full (0x500050) */
-            if (breakPending)
-                goto save;
-            if (isBreakable(&c, 0))
-                goto save;
-            if (c == QChar('\n'))
-                goto save;
-            goto endCheck;
+        if ( noSpaceFound || isBreakable(&lastc) || lastc == '\n' || m_x16 == m_rt0->m_rich60.length() ){
+            lastSpace = m_x16 - 1;
+            lastHeight = rh;
+            lastAsc = rasc;
+            lastDesc = rdesc;
+            lastWidth = m_x20;
+            if ( isBreakable(&lastc) )
+                noSpaceFound = FALSE;
         }
-        /* FULL (0x4ffd28) */
-        if (breakPending)
-            goto save;
-        if (c != QChar('\n'))
-            goto exitRegion;
-        if (isBreakable(&c, 0))
-            goto save;
-        if (c == QChar('\n'))
-            goto save;
-        goto endCheck;
-
-endCheck:
-        if (m_x16 == rich.m_len8)
-            goto save;
-        breakPending = false;
-
-lineEndCheck:
-        if (c != QChar('\n'))
-            continue;
-        break;
-
-save:
-        x16p1 = m_x16 - 1;
-        s8 = m_x20;
-        if (isBreakable(&c, 0))
-            breakPending = false;
-        savedDesc = maxDesc;
-        savedAsc = maxAsc;
-        savedAscDesc = maxAscDesc;
-        goto lineEndCheck;
+        if ( lastc == '\n' )
+            break;
     }
 
-exitRegion:
-    {
-        int halfLead = (leading1 + (leading1 >> 31)) >> 1;
-        int a2 = savedAsc + halfLead;
-        int total = (savedDesc + halfLead) + (a2 + 1);
-        int x48 = savedAscDesc;
-        if (savedAscDesc < total) {
-            m_x12 = x16p1;
-            x48 = total;
-        }
-        m_x48 = x48;
-        m_x52 = a2;
-        int avail = m_x40 - m_rightMargin64;
-        if (m_align92 == 2)
-            m_x56 = avail - s8;
-        else if (m_align92 == 36) {
-            int v = avail - s8;
-            m_x56 = (v + (v >> 31)) >> 1;
-        } else
-            m_x56 = 0;
-        if (m_x44 < s8 + m_rightMargin64) {
-            m_x16 = x16p1;
-            m_x44 = s8 + m_rightMargin64;
-        }
-        if (m_x40 < m_x44)
-            m_x56 = 0;
-        if (clearLevel != 0) {
-            int lmPre = m_leftMargin60;
-            int rmPre = m_rightMargin64;
-            int x48Pre = m_x48;
-            int r = adjustHorizontalMargins(
-                (CTextCustomItem::Clear)clearLevel);
-            if (r >= x48Pre)
-                m_x48 = adjustHorizontalMargins(
-                    (CTextCustomItem::Clear)clearLevel);
-            m_leftMargin60 = lmPre;
-            m_rightMargin64 = rmPre;
-        }
-        m_flow4->adjustFlow(m_yQuery84, m_x44, m_x48, !tableFlag);
+    m_x12 = lastSpace;
+    rh = lastHeight;
+    rasc = lastAsc + leading/2;
+    rdesc = lastDesc + leading/2;
 
-        int leftX = m_leftMargin60;
-        int rightX = m_x40 - m_rightMargin64;
-        CTextCustomItem* it;
-        for (it = items.first(); it != 0; it = items.next()) {
-            it->m_y12 = m_yQuery84 + 1 + m_x48;
-            if (it->isTable())
-                ((CTextTable*)it)->verticalBreak(it->m_y12, m_flow4);
-            m_flow4->adjustFlow(it->m_y12, it->m_w16, it->m_h20,
-                                !it->isTable());
-            if (it->placement() == 2) {
-                rightX -= it->m_w16;
-                it->m_x8 = rightX;
-            } else {
-                it->m_x8 = leftX;
-                leftX += it->m_w16;
-            }
-            m_flow4->registerFloatingItem(it, it->placement() == 2);
+    m_x48 = QMAX(rh, rasc+rdesc+1);
+    m_x52 = rasc;
+
+    m_x56 = 0;
+    switch ( m_align92 ) {
+    case Qt::AlignLeft:
+        m_x56 = 0;
+        break;
+    case Qt::AlignCenter:
+        m_x56 = (m_x40 - m_rightMargin64 - lastWidth) / 2;
+        break;
+    case Qt::AlignRight:
+        m_x56 = m_x40 - m_rightMargin64 - lastWidth;
+        break;
+    }
+
+    m_x16 = lastSpace;
+    int min = lastWidth ;
+    if ( min + m_rightMargin64 > m_x44 )
+        m_x44 = min + m_rightMargin64;
+    if ( m_x44 > m_x40 )
+        m_x56 = 0; // fall back to left alignment if there isn't sufficient space
+
+    if ( clear != CTextCustomItem::ClearNone ) {
+        int lm = m_leftMargin60;
+        int rm = m_rightMargin64;
+        m_x48 = QMAX( m_x48, adjustHorizontalMargins( clear ) );
+        m_leftMargin60 = lm;
+        m_rightMargin64 = rm;
+    }
+
+    m_flow4->adjustFlow( m_yQuery84, m_x44, m_x48, !isTableRow ) ;
+
+    int fl = m_leftMargin60;
+    int fr = m_x40 - m_rightMargin64;
+    for ( CTextCustomItem* item = floatingItems.first(); item; item = floatingItems.next() ) {
+        item->m_y12 = m_yQuery84 + m_x48 + 1;
+        if ( item->isTable() )
+            ( (CTextTable*)item)->verticalBreak( item->m_y12, m_flow4 );
+        m_flow4->adjustFlow( item->m_y12, item->m_w16, item->m_h20,
+                             !item->isTable() );
+        if ( item->placement() == CTextCustomItem::PlaceRight ) {
+            fr -= item->m_w16;
+            item->m_x8 = fr;
+        } else {
+            item->m_x8 = fl;
+            fl += item->m_w16;
         }
+        m_flow4->registerFloatingItem( item, item->placement() == CTextCustomItem::PlaceRight );
     }
 }
 
