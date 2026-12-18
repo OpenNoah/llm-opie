@@ -33,12 +33,19 @@ NK2InputDialog::NK2InputDialog(const QString& caption, QWidget* parent,
     : NK2Dialog(parent, name, 0, modal, 0)   /* @0x44394c — (parent, name,
                                                 flags 0, modal, f 0) */
 {
-    /* the widget_flags@60 RMW — @0x443974-0x4439a0 — clears 0x4001
-     * (the PARENT path only — the machine stores it under the
-     * beqz-parent guard) — PRIVATE member → the offset cast (the
-     * established pattern) */
-    if (parent)
-        *(uint*)((char*)this + 60) &= ~0x4001u;
+    /* @0x443974-0x4439a0: widget_flags &= ~0x4000 (li -16385), stored
+     * in the beqz delay slot, so unconditional. Corrected 2026-12-18
+     * (was ~0x4001 under the parent guard). */
+    clearWFlags(WStyle_ContextHelp);
+
+    /* @0x44399c-0x443a4c + 0x444250-0x444298: Qt 2's QInputDialog icon
+     * copy — the parent's icon, else qApp->mainWidget()'s (the
+     * mainWidget arm was missing before 2026-12-18). isNull() is the
+     * vendor-patched [data+4] test. */
+    if (parent && parent->icon() && !parent->icon()->isNull())
+        setIcon(*parent->icon());
+    else if (qApp->mainWidget() && qApp->mainWidget()->icon() && !qApp->mainWidget()->icon()->isNull())
+        setIcon(*qApp->mainWidget()->icon());
 
     m_hub = new Hub;                       /* @0x443a54 — new(32) */
     m_hub->frame = 0;                      /* the +4/+8/+12 zeroing @0x443a6c-74
@@ -93,6 +100,7 @@ NK2InputDialog::NK2InputDialog(const QString& caption, QWidget* parent,
 
     QPushButton* ok = new QPushButton(tr(GBK_OK), frame, 0);     /* @0x443e80 — new(176) — 确定 */
     m_hub->okButton = ok;                                        /* hub+20 */
+    ok->setDefault(TRUE);                   /* @0x443f10 — vptr+456 (missing before 2026-12-18) */
     QPushButton* cancel = new QPushButton(tr(GBK_CANCEL), frame, 0); /* @0x443f44 — 撤销 */
     QSize szOk = ok->sizeHint();
     QSize szCancel = cancel->sizeHint();
@@ -110,20 +118,12 @@ NK2InputDialog::NK2InputDialog(const QString& caption, QWidget* parent,
     connect(ok, SIGNAL(clicked()), this, SLOT(accept()));    /* @0x444148 — "2clicked()" @0x5cb764 → "1accept()" @0x5ccd78 */
     connect(cancel, SIGNAL(clicked()), this, SLOT(reject()));/* @0x444170 — → "1reject()" @0x5ccd84 */
 
-    if (sizeHint().width() < 401)           /* @0x444180-0x44419c — the §9c-resolved QDialog::sizeHint */
-        resize(400, sizeHint().height());   /* @0x4441b0-0x4441c8 — the §9c-resolved QDialog::resize(400, h) — the plain calls resolve to QDialog's (qdialog.h:72/83 — the vendor's import targets) */
+    /* @0x444180-0x4441c8 (+0x444230): Qt's QMAX(width, 400) — the resize
+     * always happens (before 2026-12-18 ours skipped it when the hint was
+     * wider than 400). QDialog::sizeHint/resize are the import targets. */
+    resize(QMAX(sizeHint().width(), 400), sizeHint().height());
 
     setType(type);                          /* @0x4441d8 — the direct local call */
-
-    if (parent) {
-        /* @0x4439a4-0x443a4c + 0x444250-0x444274 — the icon copy:
-         * icon() returns const QPixmap* (qwidget.h:260) — the guard:
-         * icon != 0 && [icon+12](data) != 0 && [data+4](w) != 0 ≡
-         * !isNull() (the patched qpixmap.h) → setIcon(*icon) */
-        const QPixmap* ic = parent->icon();
-        if (ic && !ic->isNull())
-            setIcon(*ic);
-    }
 }
 
 QLineEdit* NK2InputDialog::lineEdit() const
@@ -191,15 +191,18 @@ void NK2InputDialog::textChanged(const QString& text)
      * Acceptable-only — QValidator::State: Invalid=0/Intermediate=1/
      * Acceptable=2); WITHOUT (@0x443890): okButton->setEnabled
      * (!param.isEmpty()) — the param IS used on this path. */
-    const QValidator* v = m_hub->lineEdit->validator();
-    if (v) {
-        QString t = m_hub->lineEdit->text();
-        int pos = m_hub->lineEdit->cursorPosition();
-        m_hub->okButton->setEnabled(
-            v->validate(t, pos) == QValidator::Acceptable);
+    /* Qt 2's QInputDialog::textChanged form (validator() is called twice;
+     * the temp dies before setEnabled), without Qt's type != LineEdit
+     * test on the else arm. */
+    bool on;
+    if (m_hub->lineEdit->validator()) {
+        QString str = m_hub->lineEdit->text();
+        int index = m_hub->lineEdit->cursorPosition();
+        on = (m_hub->lineEdit->validator()->validate(str, index) == QValidator::Acceptable);
     } else {
-        m_hub->okButton->setEnabled(!text.isEmpty());
+        on = !text.isEmpty();
     }
+    m_hub->okButton->setEnabled(on);
 }
 
 QString NK2InputDialog::getText(const QString& caption, const QString& text,
