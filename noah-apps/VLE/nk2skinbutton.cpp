@@ -154,7 +154,9 @@ void NK2SkinButton::enabledChange(bool e)
  * were misread as clut/numcols, which made the size path look like
  * nonsense.) The vendor reads these raw offsets, including a data != 0
  * check that the public isNull()/width() do not have. */
-/* nk2PmData / nk2PmWidth: nk2skinbutton.h */
+/* The raw reads [pm+12] / [data+4] / [data+8] are QPixmap::isNull()
+ * (the vendor's patched header: !data || data->w == 0), width() and
+ * height(). */
 
 /* drawButton @0x43dc1c (1564 B) — RECONSTRUCTED (round 8eN, §38dx): the
  * custom renderer — §38dv scoped the shape; §38dx resolved the remainder
@@ -202,12 +204,11 @@ void NK2SkinButton::drawButton(QPainter* p)
     int w = r.width();                            /* x2-x1+1 → [sp+76] */
     int h = r.height();                           /* y2-y1+1 → [sp+80] */
     if (!m_ctorFlag) {
-        if (nk2PmWidth(pm)) {
+        if (pm && !pm->isNull()) {
             /* THE PIXMAP SIZE PATH @0x43e04c: size to the pixmap plus the
-             * margins (data->w @4, data->h @8). */
-            void* data = nk2PmData(*pm);
-            w = nk2PmWidth(pm) + 2 * m_margin;
-            h = *(int*)((char*)data + 8) + 2 * m_margin;   /* data->h */
+             * margins. */
+            w = pm->width() + 2 * m_margin;
+            h = pm->height() + 2 * m_margin;
         } else {
             /* the font size-to-fit (two QFont+QFontMetrics pairs — the
              * machine's exact sequence) */
@@ -238,7 +239,7 @@ void NK2SkinButton::drawButton(QPainter* p)
         bg.fill(par, *(int*)((char*)this + 68), *(int*)((char*)this + 72));
         p->drawPixmap(QPoint(0, 0), bg);
     }
-    if (nk2PmWidth(pm)) {
+    if (pm && !pm->isNull()) {
         /* THE PIXMAP DRAW PATH @0x43e090: a non-null pixmap replaces the
          * text entirely. */
         QImage img;
@@ -319,21 +320,18 @@ void NK2SkinButton::setIconSet(const QIconSet& iconSet)
  *     m_pmPressed; !hasFocus() → m_pmNormal; the fallback check; else
  *     m_pmNormal.
  * THE FALLBACK CHECK (both): the vendor reads [this+236] = m_pmFallback
- * .data (QPixmap::data — PROTECTED (qpixmap.h:171/213) — the vendor's
- * source reaches it via an offset hack; +236 = +224+12 — data@12 verified:
- * sizeof(QPixmap) = 16 = QPaintDevice(12) + data(4), probed) and [data+4]
- * = QPixmapData::w (corrected 2026-12-18; misread as the QWS clut before).
- * data && data->w (a non-null pixmap) → m_pmFallback, else
+ * .data (+236 = +224+12) and [data+4] = QPixmapData::w: the inline,
+ * vendor-patched QPixmap::isNull() (!data || data->w == 0; corrected
+ * 2026-12-18 — earlier read as an offset hack on the QWS clut).
+ * !m_pmFallback.isNull() → m_pmFallback, else
  * m_pmNormal. The m_pmFallback is default-constructed (data = 0) and
  * NOTHING in NK2SkinButton ever sets it (the ctor + setIconSet don't touch
  * +224) → the check is ALWAYS FALSE in the vendor (dead — the fallback is
- * never returned). Reproduced literally via the offset cast (the same
- * memory the vendor reads). (The 8eB stub comment's fallback polarity was
+ * never returned). Reproduced via isNull(). (The 8eB stub comment's fallback polarity was
  * REVERSED — an early guess; the delay-slot decode above is authoritative.) */
 static inline bool nk2FallbackValid(const QPixmap& pm)
 {
-    void* data = *(void* const *)((char*)&pm + 12);      /* QPixmap::data @12 */
-    return data != 0 && *(int*)((char*)data + 4) != 0;  /* data->w @4 */
+    return !pm.isNull();     /* [data] && [data+4]: the patched isNull() */
 }
 
 QPixmap* NK2SkinButton::pixmap(E_STATE state) const

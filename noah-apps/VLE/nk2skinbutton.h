@@ -70,11 +70,12 @@
  * Bodies: the fully-decoded methods are IMPLEMENTED (round 8eB); the
  * setIconSet/pixmap/pixmap(E_STATE) trio IMPLEMENTED (round 8eL, §38dv —
  * the state-bit member identities resolved: widget_state&WState_Disabled
- * ≡ !isEnabled(), QButton::buttonDown ≡ isDown(), the fallback .data/.clut
+ * ≡ !isEnabled(), QButton::buttonDown ≡ isDown(), the fallback isNull()
  * check dead); drawButton IMPLEMENTED (round 8eN, §38dx — the full
- * renderer: size-to-fit + parent blend + clut/text paths + flag253/254;
- * the disabled-setPen = Qt::gray (§9c resolved in 8eQ); the clut SIZE path's
- * vendor nonsense reproduced literally). NK2SkinButton is now COMPLETE.
+ * renderer: size-to-fit + parent blend + pixmap/text paths + flag253/254;
+ * the disabled-setPen = Qt::gray (§9c resolved in 8eQ); the pixmap size
+ * path is width/height + 2·margin — the "clut nonsense" reading was a
+ * QPixmapData misread, corrected 2026-12-18). NK2SkinButton is COMPLETE.
  * All dead behind the integrity gate. */
 
 #include <qwidget.h>
@@ -151,18 +152,18 @@ public:
      * isDown() (qbutton.h:183 — EXACT). The fallback check reads
      * m_pmFallback.data (PROTECTED — qpixmap.h:171/213 — offset cast +
      * documented; +236 = +224+12, data@12 verified: sizeof(QPixmap) = 16 =
-     * QPaintDevice(12) + data(4)) + [data+4] = QPixmapData::w (corrected
-     * 2026-12-18; was misread as the QWS clut) — and is DEAD (the fallback
-     * is never set — always null → the check never fires). */
+     * QPaintDevice(12) + data(4)) + [data+4] = QPixmapData::w, i.e. the
+     * vendor-patched isNull() (corrected 2026-12-18; was misread as the QWS
+     * clut) — and is DEAD (the fallback is never set). */
     QPixmap* pixmap(E_STATE) const;       /* @0x43cad0 (136 B) */
     QPixmap* pixmap() const;              /* @0x43c720 */
 
     /* --- implemented (round 8eN — §38dx) --- */
     void    drawButton(QPainter*);        /* @0x43dc1c (1564 B) — the custom
                                              renderer: the size-to-fit
-                                             (font/clut) + setFixedSize +
+                                             (font/pixmap) + setFixedSize +
                                              the parent-background blend +
-                                             the clut-draw or centered-text
+                                             the pixmap-draw or centered-text
                                              path + flag253/254 decorations
                                              + the pen restore — the full
                                              flow in the cpp; the disabled-
@@ -171,10 +172,9 @@ public:
                                              address 0x647160 was a
                                              TRANSCRIPTION ERROR; the real
                                              slot 0x6474a0 → dynsym[2836] =
-                                             Qt::gray — reproduced); the clut SIZE path's
-                                             vendor nonsense (w = (int)clut
-                                             + 2·margin!) reproduced
-                                             literally */
+                                             Qt::gray — reproduced); the
+                                             pixmap size path = pixmap
+                                             size + 2·margin (2026-12-18) */
 
 public slots:
     /* slotPressed/slotReleased — the state-pixmap swaps (QButton::
@@ -202,22 +202,5 @@ protected:
     char    m_flag253;                    /* +253 */
     char    m_flag254;                    /* +254 */
 };
-
-/* QPixmap::data (protected, +12) and QPixmapData::w (+4): the vendor's raw
- * reads, including a data != 0 test that isNull()/width() lack. Used by
- * NK2SkinButton::drawButton and the NK2Widget/NK2Window GetButtonImage. */
-static inline void* nk2PmData(const QPixmap& pm)
-{
-    return *(void* const*)((char*)&pm + 12);
-}
-
-static inline int nk2PmWidth(const QPixmap* pm)
-{
-    /* pm && pm->data && pm->data->w */
-    if (!pm)
-        return 0;
-    void* d = nk2PmData(*pm);
-    return d ? *(int*)((char*)d + 4) : 0;
-}
 
 #endif /* NK2SKINBUTTON_H */

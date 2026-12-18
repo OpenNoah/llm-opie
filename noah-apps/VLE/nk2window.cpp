@@ -185,7 +185,8 @@ QImage NK2Window::GetButtonImage(WindowDecorationInterface::Button b,
                     ? NK2SkinButton::ES_State2
                     : ((state ^ 3) == 0 ? NK2SkinButton::ES_State1
                                         : NK2SkinButton::ES_State0);
-            if (nk2PmWidth(btn->pixmap(which)))     /* vendor: pixmap() twice */
+            QPixmap* pm = btn->pixmap(which);
+            if (pm && !pm->isNull())                /* vendor: pixmap() twice */
                 img = *btn->pixmap(which);
         }
         img.setAlphaBuffer(true);
