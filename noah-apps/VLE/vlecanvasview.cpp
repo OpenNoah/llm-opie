@@ -420,6 +420,18 @@ int geoB;                 /* @0x6483AC (4 B) — the wire-anchor Y (the
  * crash if they ever ran — Draw_wenduji included). The skeleton mirrors
  * the null: */
 QColor* g_color_ptr = 0;  /* the 0x646F10 slot equivalent */
+QColor* g_color_ptr2 = 0; /* the 0x647520 slot equivalent — the SECOND dead
+                             NULL color slot (8gBM): [gp-20928] = 0 IN THE
+                             FILE — **42 refs, ALL `lw`, NO writer** (the
+                             same §38gq pattern as 0x646F10); the users are
+                             the DRAWING FAMILY (Draw_pic's s5 +
+                             Draw_ddszkg/drawDianXian/Draw_06_3abiao/
+                             Draw_3_15vbiao/Draw_dcjdq/... — all `lw v0,
+                             -20928(gp); lw sX,0(v0)` → the QColor into
+                             QPen::C1/setPen). Every deref faults — the
+                             whole redraw family is DEAD-IN-PRACTICE
+                             (§38gq + 8gBK/8gBM). The skeleton mirrors
+                             the null: */
 int need_redo;            /* @0x6484CC (4 B) — the redraw-request flag (8fp:
                              procLongPress's case tails set 1; the readers
                              are the update/move family) */

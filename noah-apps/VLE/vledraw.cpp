@@ -26,6 +26,7 @@
 #include "vledraw.h"
 #include <qcolor.h>          /* 8gBK — Draw_heihezi's QColor (the QRgb brush) */
 #include <qbrush.h>          /* 8gBK — Draw_heihezi's QBrush (the solid fill) */
+#include <qimage.h>          /* 8gBM — Draw_pic's QImage* (the pic entries) */
 
 extern int fact_two_obj[];   /* @0x7677C8 — the 200×312 two_obj fact array
                               * (the definition is in vlecanvasview.cpp —
@@ -45,6 +46,25 @@ extern QColor* g_color_ptr;  /* 8gBK — the 0x646F10 slot equivalent (§38gq's
                               * "34 refs, ALL loads, NO writer"; every deref
                               * faults). The definition is in vlecanvasview.cpp
                               * (`QColor* g_color_ptr = 0;`). */
+
+extern int pic[];            /* 8gBM — @0x648934 (the 200×16 B PICTURE entry
+                              * array; the definition is in vlecanvasview.cpp
+                              * — `int pic[800];`. The per-entry layout
+                              * {QImage*@0, cx@4, cy@8, flag@12} —
+                              * free_all_data's `delete (QImage*)pic[i*4]`
+                              * proves @0; Draw_pic's walker breaks on
+                              * flag == 0). */
+extern int adjust_key;       /* 8gBM — @0x7656EC (Draw_pic's highlight gate:
+                              * the vendor's `li v1,4000` / bne — == 4000
+                              * opens the selection path). */
+extern int just_obj_no;      /* 8gBM — @0x7656F4 (the selected-object index —
+                              * Draw_pic highlights entry i iff just_obj_no
+                              * == i; §38BI's map). */
+extern QColor* g_color_ptr2; /* 8gBM — the 0x647520 slot equivalent (the
+                              * SECOND dead NULL color slot — 0 in the file,
+                              * 42 refs ALL `lw`, NO writer; the drawing
+                              * family's pen colours. See the definition +
+                              * the full analysis in vlecanvasview.cpp). */
 
 VLEDraw::VLEDraw()
 {
@@ -208,7 +228,58 @@ void VLEDraw::redrawFunGraph(QPixmap& pm)
  * declarations. */
 void VLEDraw::Draw_pic()
 {
-    /* STUB — @0x55d7d8 (416 B). */
+    /* @0x55d7d8 (416 B — DECODED + IMPLEMENTED, round 8gBM). The PICTURE
+     * drawer — redraw()'s step 3. The 200-entry 16-B pic walker
+     * (@0x648934; the per-entry layout {QImage*@0, cx@4, cy@8, flag@12}):
+     *   s1 = i; s2 = this+40 (the m_painter member); s3 = &pic[i][0];
+     *   s0 = &pic[i][3] (s0 = s3+12 — BOTH advance +16 per iteration via
+     *   branch delay slots); s4 = -1 (the sw/sh args); s5 = *[gp-20928]
+     *   (the pen colour — DEAD, below).
+     *   HEAD @0x55d83c: if (pic[i][3] == 0) → RETURN (the walker break —
+     *   the same flag==0 pattern as note_array/heihezi; the i == 200 bound
+     *   rides the two loop tails — `li v0,200` + beq/bne).
+     *   THE drawImage PATH: v0 = [pic[i][0]] (the QImage's data member —
+     *   the QImageData* {ref@0, w@4, h@8}); w = data->w, h = data->h (the
+     *   RAW reads == img->width()/height() — qimage.h:101-102 inline);
+     *   then drawImage(cx − w/2, cy − h/2, *(QImage*)pic[i][0], 0, 0, -1,
+     *   -1) ([gp−27248] = QPainter::drawImage(int, int, const QImage&,
+     *   int sx=0, int sy=0, int sw=-1, int sh=-1) — qpainter.h:205; the
+     *   CENTRED top-left placement; the vendor's (w + (w>>>31))>>1
+     *   sign-bit idiom (srl 31 / addu / sra 1) == TRUNCATING w/2 == the
+     *   C++ int division).
+     *   THE HIGHLIGHT PATH (iff adjust_key == 4000 — [gp−29680], the
+     *   `li v1,4000`/bne — AND just_obj_no == i — [gp−26912]):
+     *     setPen(s5) ([gp−21668]); setBrush(Qt::NoBrush = 0) ([gp−27132]
+     *     = setBrush(Qt::BrushStyle) — the outline-only selection frame);
+     *     Rectangle(cx − w/2, cy − h/2, cx + w/2, cy + h/2) ([gp−23288] =
+     *     VLPainter::Rectangle — the image's bounding box). The pen/brush
+     *     state CARRIES to the next iterations (harmless — drawImage
+     *     ignores them; the next highlight re-sets both).
+     * THE DEAD PEN COLOUR: [gp−20928] = 0x647520 = g_color_ptr2 = 0 — the
+     * SECOND dead NULL colour slot (42 refs, ALL `lw`, NO writer — the
+     * full analysis at the vlecanvasview.cpp definition). The vendor loads
+     * s5 = *v0 UNCONDITIONALLY at entry (@0x55d808-0x55d810) — a NULL
+     * deref that faults on EVERY call. Dead-in-practice: the gate never
+     * calls redraw() (step 3 unreachable). Mirrored literally (the §38gq /
+     * 8gBK g_color_ptr pattern); the vendor hoists the load to entry, this
+     * derefs at the use site — the fault reproduces on the same dead path
+     * either way. */
+    for (int i = 0; i < 200; i++) {
+        if (pic[i * 4 + 3] == 0)
+            break;                            /* the flag @+12 — break on 0 */
+        QImage* img = (QImage*)pic[i * 4];    /* the QImage* (freed by free_all_data) */
+        int w = img->width();                 /* data->w — the vendor's raw read */
+        int h = img->height();                /* data->h */
+        int cx = pic[i * 4 + 1];              /* the centre x @+4 */
+        int cy = pic[i * 4 + 2];              /* the centre y @+8 */
+        m_painter.drawImage(cx - w / 2, cy - h / 2, *img, 0, 0, -1, -1);
+        if (adjust_key == 4000 && just_obj_no == i) {
+            m_painter.setPen(*g_color_ptr2);      /* the DEAD NULL deref — above */
+            m_painter.setBrush(Qt::NoBrush);      /* 0 — the selection frame */
+            m_painter.Rectangle(cx - w / 2, cy - h / 2,
+                                cx + w / 2, cy + h / 2);
+        }
+    }
 }
 void VLEDraw::Draw_xianquan_and_citie(int)
 {
