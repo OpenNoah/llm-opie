@@ -79,9 +79,10 @@ NMFileView::NMFileView( const QString & dir, QWidget * parent, const char * name
     connect( this, SIGNAL( selectionChanged() ), this, SLOT( currentItemChanged() ) );
 }
 
-NMFileView::~NMFileView()
-{
-}
+// No out-of-line ~NMFileView: the vendor destructor is implicit (2026-12-18).
+// Its D1/D0 are emitted on demand next to the moc code (0x43eb64/0x43ef40)
+// and it has no D2; an out-of-line empty body would add a D2 that, like the
+// libnmui copy, gets exported.
 
 void NMFileView::setShowHidden( bool hidden )
 {
@@ -260,8 +261,19 @@ void NMFileView::generateDir( const QString & dir )
     }
 }
 
+// RE vendor 0x41891c (2026-12-18 call sweep; ours was a bare generateDir):
+// inside the SD card the vendor probes the card size first, and when the
+// probe fails it COMPARES m_currentDir with "/mnt" and discards the result
+// (almost certainly a typo for '=': the intended fallback to /mnt never
+// happens). Reproduced literally, so the observable difference is the extra
+// Np1000_getSdSize call.
 void NMFileView::updateDir()
 {
+    if ( m_currentDir.startsWith( "/mnt/mmc" ) ) {
+        double total, freeSize;
+        if ( !Global::Np1000_getSdSize( total, freeSize ) )
+            (void)( m_currentDir == "/mnt" );
+    }
     generateDir( m_currentDir );
 }
 
@@ -500,7 +512,7 @@ void NMFileView::copy()
 // (0x42541c for cut, 0x425824 for copy): caption 提示信息, text 文件已存在,确定替换?,
 // buttons 是/否, parent = the view, (null, 0, -1). Returns the clicked button
 // (0 = 是, 1 = 否, -1 = escape).
-static int confirmReplace( QWidget * parent )
+static inline int confirmReplace( QWidget * parent )
 {
     QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
     return QMessageBox::warning( parent,
@@ -551,8 +563,9 @@ void NMFileView::paste()
                     qApp->processEvents();
             }
             if ( go ) {
-                QString cmd = QString( "/bin/mv -f \"" ) + m_clipPath
-                              + "\" \"" + m_currentDir + "\"";
+                // vendor form: "\" " + "\"" (two literals), const char* first
+                QString cmd = "/bin/mv -f \"" + m_clipPath
+                              + "\" " + "\"" + m_currentDir + "\"";
                 rc = system( cmd.local8Bit().data() );
             } else {
                 checkRc = FALSE;               // 否/escape: sync + finish, no rc check
@@ -575,12 +588,12 @@ void NMFileView::paste()
             QString cmd;
             if ( name == origName )
                 // Name unchanged: copy into the directory.
-                cmd = QString( "/bin/cp -fpR \"" ) + m_clipPath
-                      + "\" \"" + m_currentDir + "\"";
+                cmd = "/bin/cp -fpR \"" + m_clipPath
+                      + "\" " + "\"" + m_currentDir + "\"";
             else
                 // Renamed (复件_ prefix): copy to the explicit target.
-                cmd = QString( "/bin/cp -fpR \"" ) + m_clipPath
-                      + "\" \"" + dirSlash + name + "\"";
+                cmd = "/bin/cp -fpR \"" + m_clipPath
+                      + "\" " + "\"" + dirSlash + name + "\"";
             rc = system( cmd.local8Bit().data() );
         } else {
             checkRc = FALSE;
@@ -751,16 +764,22 @@ void NMFileView::entrySearchDir( QString dir )
 
 void NMFileView::chPerm()
 {
-    // Audit 2026-12-15: the vendor does NO chmod/system call here -- it asks
-    // "Change permissions / Are you sure?" with Yes/No and, on Yes (button 0),
-    // calls updateDir() (0x419270). The earlier "vendor changes the mode bits"
-    // note was wrong. (The vendor also collects the selected paths but never
-    // uses them; omitted.) QMessageBox::warning returns the clicked button
-    // number (0, 1 or 2).
-    if ( QMessageBox::warning( this, tr( "Change permissions" ),
-                               tr( "Are you sure?" ), tr( "Yes" ),
-                               tr( "No" ), QString(), 0, -1 ) == 0 )
-        updateDir();
+    // RE vendor 0x418a38 (2026-12-18 recheck; the 2026-12-15 audit missed the
+    // gate): the vendor collects the selected items' paths and asks only when
+    // at least one item is selected (list count at 0x418df0). With nothing
+    // selected it returns silently. No chmod/system: on Yes (button 0) it only
+    // calls updateDir(). `unused` is a never-read vendor local.
+    QStringList list;
+    QString unused;
+    for ( QListViewItem * i = firstChild(); i; i = i->nextSibling() )
+        if ( i->isSelected() )
+            list.append( ( (NMFileItem *) i )->getFilePath() );
+    if ( list.count() ) {
+        if ( QMessageBox::warning( this, tr( "Change permissions" ),
+                                   tr( "Are you sure?" ), tr( "Yes" ),
+                                   tr( "No" ), QString(), 0, -1 ) == 0 )
+            updateDir();
+    }
 }
 
 // NMFileView::textViewActivated/textViewDeactivated are pure signals in the vendor
@@ -780,10 +799,14 @@ void NMFileView::selectAll()
 {
     // Audit 2026-12-15: the vendor selects only the non-directories
     // (setSelected(item,TRUE) for !isDir); ours selected all items.
+    // The vendor also has two never-used locals (a QStringList and a QString,
+    // constructed and destroyed; 2026-12-18 call sweep), as in chPerm.
+    QString unused;
+    QStringList unusedList;
     for ( QListViewItem * it = firstChild(); it != 0; it = it->nextSibling() ) {
         NMFileItem * fi = (NMFileItem *) it;
         if ( fi != 0 && !fi->isDir() )
-            it->setSelected( TRUE );
+            setSelected( it, TRUE );   // QListView::setSelected (virtual; vendor vtable+596), not the item's
     }
 }
 

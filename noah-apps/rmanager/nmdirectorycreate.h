@@ -38,6 +38,9 @@ signals:
     void lostFocus();
 
 private:
+    // Vendor layout: two words before m_pLineEdit (it is at +220, after
+    // NMQDialog's 212 bytes). No vendor function of this class uses them.
+    void *      m_vendorUnused[2];
     QLineEdit *   m_pLineEdit;
     void *        m_reserved[3];
     QPushButton * m_pOkButton;

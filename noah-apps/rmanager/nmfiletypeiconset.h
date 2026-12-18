@@ -6,17 +6,14 @@
  * maps a type name (LOCAL, SD_CARD, FOLDER, UPDIRECT, or a file extension) to its pixmap,
  * through the qpe config group FileTypeIcon, falling back to the UNKNOWN icon.
  *
- * RE 2026-12-15 (fix pass round 6) — the _ZTV17NMFileTypeIconSet export is a VERIFIED
- * NON-ISSUE, but not for the audit's suggested reason ("make ~NMFileTypeIconSet()
- * non-virtual" is IMPOSSIBLE: QCollection's dtor is virtual — qcollection.h:65 — and
- * virtuality is inherited, so every dtor in the hierarchy is virtual).  The real
- * difference: the vendor's ctor points the object's vptr at the BASE vtable
- * (_ZTV6QCacheI7QPixmapE+8, its GOT slot 0x486a78 holds 0x4855c8) — the vendor compiler
- * shared the base vtable; ours emits a dedicated one whose only differing entries are
- * NMFileTypeIconSet's D1/D0 (0x4168f4/0x41688c) vs QCache's.  Both D1s are structurally
- * IDENTICAL (80 B: reset vptr to the base vtable, call the base D1, tail-call operator
- * delete) and ~NMFileTypeIconSet()'s body is EMPTY, so destruction through either vtable
- * performs the same clear() + free.  The class is private to the app; no behaviour delta.
+ * Layout (2026-12-18): the vendor object is exactly one QCache<QPixmap> (32
+ * bytes, new(32) in Instance) held as a MEMBER, not a base class. The vendor
+ * ctor builds the cache at +0 and leaves the QCache<QPixmap> vtable in place,
+ * there is no NMFileTypeIconSet vtable or deleting destructor, and
+ * ~NMFileTypeIconSet is the inline ~QCache (clear + ~QGCache). The earlier
+ * reading (round 6: "the vendor compiler shared the base vtable") was wrong;
+ * a derived class always gets its own vtable. With the member, our
+ * _ZTV17NMFileTypeIconSet and D0 exports are gone.
  */
 #ifndef NMFILETYPEICONSET_H
 #define NMFILETYPEICONSET_H
@@ -25,7 +22,7 @@
 #include <qpixmap.h>
 #include <qstring.h>
 
-class NMFileTypeIconSet : public QCache<QPixmap>
+class NMFileTypeIconSet
 {
 public:
     NMFileTypeIconSet();
@@ -35,6 +32,7 @@ public:
     QPixmap icon( QString name );
 
 private:
+    QCache<QPixmap> m_cache;            // +0 (the whole object)
     static NMFileTypeIconSet * iconSet;
 };
 

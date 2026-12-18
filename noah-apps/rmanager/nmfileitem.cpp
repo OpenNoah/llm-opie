@@ -31,9 +31,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-NMFileItem::~NMFileItem()
-{
-}
+// No out-of-line ~NMFileItem: the vendor destructor is implicit (2026-12-18;
+// D1/D0 0x42666c/0x426600, emitted on demand, and no D2).
 
 NMFileItem::NMFileItem( QListView * parent, const QFileInfo & fi )
     : QListViewItem( parent ), fileInfo( fi )
@@ -233,14 +232,18 @@ int NMFileItem::privateLaunch()
         system( pre.local8Bit().data() );
 
         QString cmd = QString( "ipkg-cl install %1  -force-overwrite 2>&1\n" ).arg( fileInfo.filePath(), 0 );
+        // RE (2026-12-18): `line` lives outside the loop (line = buf), and
+        // pclose(fp) runs even when popen failed -- pclose(NULL) at 0x420f9c,
+        // which crashes in glibc. Vendor quirk, reproduced.
         QString pkg;
+        QString line;
         int flag = -1;
         FILE * fp = popen( cmd.local8Bit().data(), "r" );
         if ( fp != 0 ) {
             char buf[132];
             bool first = TRUE;
             while ( fgets( buf, 0x82, fp ) != 0 ) {
-                QString line = QString( buf );
+                line = buf;
                 line = line.left( line.length() - 1 );
                 if ( first ) {
                     // The package name is the second space-separated word of the first line.
@@ -255,8 +258,10 @@ int NMFileItem::privateLaunch()
                 qApp->processEvents();
                 first = FALSE;
             }
-            pclose( fp );
+        }
+        pclose( fp );
 
+        {
             if ( flag == 0 ) {
                 QString marker = "/tmp/ipkg_can_not_uninstall";
                 if ( QFile::exists( marker ) == 0 ) {
@@ -316,18 +321,25 @@ int NMFileItem::privateLaunch()
 
         QTextStream ts( &file );
         int counter = 1;
-        while ( !file.atEnd() ) {                         // RE: vendor exit test (vtable slot 8)
-            QString line = ts.readLine();
+        QString line;
+        // RE (2026-12-18): the exit test is QTextStream::atEnd() (inline: dev ?
+        // dev->atEnd() : FALSE, the virtual QIODevice::atEnd), not a direct
+        // QFile::atEnd() call. `line` and `s` are assigned, not constructed, per
+        // line, and pclose(fp) runs even when popen failed (pclose(NULL) at
+        // 0x4220c8; vendor quirk, reproduced).
+        while ( !ts.atEnd() ) {
+            line = ts.readLine();
             printf( "%3d: %s\n", counter, line.latin1() );
 
             QString rm = QString( "ipkg-cl remove %1 2>&1\n" ).arg( line, 0 );
+            QString s;
             FILE * fp = popen( rm.local8Bit().data(), "r" );
             if ( fp == 0 ) {
                 flag = -1;
             } else {
                 char buf[132];
                 while ( fgets( buf, 0x82, fp ) != 0 ) {
-                    QString s = QString( buf );
+                    s = buf;
                     s = s.left( s.length() - 1 );
                     if ( s.contains( "Successfully", TRUE ) != 0 )
                         flag = 0;
@@ -335,7 +347,9 @@ int NMFileItem::privateLaunch()
                     env << -1;
                     qApp->processEvents();
                 }
-                pclose( fp );
+            }
+            pclose( fp );
+            {
                 if ( flag == 0 ) {
                     QString dir2 = gbk->toUnicode( "/mnt/UsrDisk/\xb9\xa4\xbe\xdf" );  // /mnt/UsrDisk/工具
                     QString un = gbk->toUnicode( "\xd0\xb6\xd4\xd8" );                 // 卸载
@@ -456,3 +470,17 @@ bool NMFileItem::rename( const QString & name )
     perror( "rename\n" );
     return TRUE;                     // vendor quirk: non-zero scratch register (0x41e0ec)
 }
+
+// Dead vendor code (2026-12-18, rmanager import check): the vendor binary has
+// an unexported NMFileItem member at 0x414b4c..0x415c40, the upstream Opie filebrowser
+// FileItem::drawThumbnail(const QFileInfo &) (noncore/unsupported/filebrowser/
+// filebrowser.cpp:181): /tmp/filebrowserThumbnailCache lookup, QImage load,
+// DocLnk pixmap fallback, Config("Filebrowser")/View/ThumbSize (default 72),
+// smoothScale, "/bin/mkdir -p", QPixmap::save and "/bin/touch -r". Nothing
+// calls it (no GOT entry, no bal/jal, no vtable slot; the only copy of its
+// address is in .pdr), so it is not reproduced. It accounts for these vendor
+// imports that ours lacks: Config::readNumEntry, DocLnk::DocLnk(QString),
+// QImage::QImage(QString,const char*), QImage::~QImage, QImage::smoothScale,
+// QPixmap::QPixmap(int,int,int,Optimization), QPixmap::convertFromImage,
+// QPixmap::imageFormat, QPixmap::save, QDateTime::operator==,
+// QFileInfo::dir and QFileInfo::exists.

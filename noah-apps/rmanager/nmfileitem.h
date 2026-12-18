@@ -19,7 +19,6 @@ class NMFileItem : public QListViewItem
 {
 public:
     NMFileItem( QListView * parent, const QFileInfo & fi );
-    ~NMFileItem();
 
     QString key( int column, bool ascending = TRUE ) const;
     QString getFilePath() { return fileInfo.filePath(); }

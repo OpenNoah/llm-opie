@@ -13,7 +13,6 @@ class NMResultItem : public QListViewItem
 {
 public:
     NMResultItem( QListView * parent, const QFileInfo & fi );
-    ~NMResultItem();
 
     QString key( int column, bool ascending = TRUE ) const;
     QString getFilePath() { return fileInfo.filePath(); }

@@ -47,8 +47,10 @@ main.o: main.cpp
 
 objs: $(addsuffix .o,$(GROUPS))
 
+# No -rdynamic: the vendor executable exports only what its GOT needs (no C2/D2
+# constructor variants, no 2-argument tr(), no unreferenced vtables).
 rmanager: $(OBJS)
-	$(TC)g++ -nodefaultlibs -rdynamic -o $@ $(OBJS) -Wl,--no-as-needed -L$(LIBDIR) -L$(QTLIBDIR) $(LIBS) -Wl,--as-needed
+	$(TC)g++ -nodefaultlibs -o $@ $(OBJS) -Wl,--no-as-needed -L$(LIBDIR) -L$(QTLIBDIR) $(LIBS) -Wl,--as-needed
 
 partial: $(addsuffix .o,$(GROUPS))
 	$(TC)g++ -shared -nodefaultlibs -o librmanager-partial.so $(addsuffix .o,$(GROUPS)) -L$(LIBDIR) -L$(QTLIBDIR) -lqpe -lopiecore2 -lnmui -lqte -lstdc++ -lm -lgcc_s -lc

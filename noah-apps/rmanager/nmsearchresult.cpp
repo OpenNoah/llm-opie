@@ -110,11 +110,11 @@ void NMSearchResult::init( const QString & dir )
     m_pVLayout->addWidget( zone, 0, 0 );
     m_pVLayout->addWidget( m_pView, 0, 0 );
 
-    connect( m_pView, SIGNAL( fileChanged( E_TreatType, QString ) ),
-             this, SIGNAL( fileChanged( E_TreatType, QString ) ) );
+    connect( m_pView, SIGNAL( fileChanged(E_TreatType ,QString ) ),
+             this, SIGNAL( fileChanged(E_TreatType ,QString ) ) );
     connect( m_pView, SIGNAL( endDeleting() ), this, SLOT( hideTip() ) );
     connect( m_pView, SIGNAL( selectionChanged() ), this, SLOT( updateStateLabel() ) );
-    connect( m_pView, SIGNAL( clickDirItem( QString ) ), this, SLOT( procDirItem( QString ) ) );
+    connect( m_pView, SIGNAL( clickDirItem(QString) ), this, SLOT( procDirItem(QString) ) );
 
     setWFlags( getWFlags() & ~0x200 );
 
@@ -205,12 +205,24 @@ void NMSearchResult::pcmciaMessage( const QCString &, const QByteArray & )
 
 void NMSearchResult::updateStateLabel()
 {
-    bool any = selectedItem() != 0;
-    m_cut = any;
-    m_copy = any;
-    m_rename = any;
-    m_delete = any;
-    update();   // RE: the vendor posts a paint event to the top-level widget
+    // RE vendor 0x42cf88 (2026-12-18 call sweep; ours called update()): the
+    // vendor repaints only the title-bar strip, the same recipe as
+    // NMFileBrowser::updateStateLabel: a QPaintEvent(QRect(0,-24,width(),24),
+    // FALSE) posted to topData()->qwsManager (no NULL checks). The selection
+    // test calls m_pView->selectedItem() directly.
+    if ( m_pView->selectedItem() ) {
+        m_cut = TRUE;
+        m_copy = TRUE;
+        m_rename = TRUE;
+        m_delete = TRUE;
+    } else {
+        m_cut = FALSE;
+        m_copy = FALSE;
+        m_rename = FALSE;
+        m_delete = FALSE;
+    }
+    QApplication::postEvent( topData()->qwsManager,
+                             new QPaintEvent( QRect( 0, -24, width(), 24 ), FALSE ) );
 }
 
 void NMSearchResult::procDirItem( QString dir )

@@ -47,6 +47,9 @@ signals:
     void fileChanged( E_TreatType, QString );
 
 private:
+    // Vendor layout: two words before m_pLineEdit (it is at +220, after
+    // NMQDialog's 212 bytes). No vendor function of this class uses them.
+    void *      m_vendorUnused[2];
     QLineEdit *      m_pLineEdit;
     NMSearchResult * m_pResult;
     void *           m_reserved[3];

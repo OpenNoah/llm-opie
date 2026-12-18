@@ -70,8 +70,9 @@ void NMFileSearch::search( QString keyword )
 {
     // Quotes are dropped; each letter A..Z becomes a case-insensitive class [Xx].
     keyword = keyword.replace( QRegExp( "\"", TRUE, FALSE ), QString( "" ) );
+    QString letter;                                   // vendor: one local, reset per letter
     for ( int c = 'A'; c != 'Z' + 1; c++ ) {
-        QString letter = QString( "" );
+        letter = "";
         letter += (char)c;
         QRegExp re( letter, FALSE, FALSE );
         QString rep = QString( "[%1%2]" ).arg( letter, 0 ).arg( letter.lower(), 0 );
@@ -82,26 +83,26 @@ void NMFileSearch::search( QString keyword )
     if ( m_searchDir.compare( QString( "/mnt" ) ) == 0 )
         cmd = QString( "find /mnt/mmc/ /mnt/UsrDisk/ -name \"*%1*\"" ).arg( keyword, 0 );
 
-    QTextCodec * gbk = QTextCodec::codecForName( "gbk", 0 );
-    printf( "search string:%s#\n", gbk->fromUnicode( cmd ).data() );
+    printf( "search string:%s#\n", QTextCodec::codecForName( "gbk", 0 )->fromUnicode( cmd ).data() );
 
+    // RE vendor 0x42a600 (2026-12-18 recheck; this was left out as "dead"): the
+    // vendor zeroes a 102400-byte stack buffer (dynamic frame via subu
+    // sp,sp,0x111e0 at 0x42a640; memset at 0x42abd0) and strcat()s every fgets
+    // result into it (0x42acd8). The buffer is never read, but the strcat has
+    // no bound: more than 100 KB of find output overruns the stack. Reproduced
+    // literally, as is the unchecked popen (0x42ac44; fgets(NULL) crashes) and
+    // the per-use codecForName("gbk"). The skip set and its order
+    // ("/mnt/UsrDisk/", "/mnt/mmc/", "/mnt/UsrDisk", "/mnt/mmc"), m_found (byte
+    // +0xfc), m_pResult (+0xe0), insertItem and the per-line memset(line,0,0xff)
+    // match the vendor.
     char line[0xff];
+    char all[102400];
+    memset( all, 0, sizeof( all ) );
     memset( line, 0, 0xff );
-    // RE vendor 0x42a600 (decoded, fix pass round 4): the vendor ALSO zeroes a
-    // 102400-byte stack buffer (dynamic frame via subu sp,sp,0x111e0 at
-    // 0x42a640; memset at 0x42abd0) and strcat()s every fgets result into it
-    // (0x42acd8) -- the buffer is NEVER read, so the accumulation is dead and
-    // is not reproduced here.  The vendor re-runs codecForName("gbk") per line
-    // (0x42acec); the single call above is behaviour-identical (the codec is
-    // cached).  The skip set and its order ("/mnt/UsrDisk/", "/mnt/mmc/",
-    // "/mnt/UsrDisk", "/mnt/mmc"), m_found (byte +0xfc), m_pResult (+0xe0),
-    // insertItem, the per-line memset(line,0,0xff) and the unchecked popen
-    // (0x42ac44 -- ours returns instead of crashing on fgets(NULL)) all match.
-    FILE * fp = popen( gbk->fromUnicode( cmd ).data(), "r" );
-    if ( fp == 0 )
-        return;                                       // RE: vendor does not check
+    FILE * fp = popen( QTextCodec::codecForName( "gbk", 0 )->fromUnicode( cmd ).data(), "r" );
     while ( fgets( line, 0xff, fp ) != 0 ) {
-        QString s = gbk->toUnicode( line );
+        strcat( all, line );
+        QString s = QTextCodec::codecForName( "gbk", 0 )->toUnicode( line );
         s = s.stripWhiteSpace();
         // The roots of the two storage areas are not results.
         bool skip = s.compare( QString( "/mnt/UsrDisk/" ) ) == 0
@@ -123,11 +124,11 @@ void NMFileSearch::showResult()
     if ( m_pResult == 0 ) {
         qDebug( "####here####\n" );
         m_pResult = new NMSearchResult( 0, 0, 0, 0 );
-        connect( m_pResult, SIGNAL( fileChanged( E_TreatType, QString ) ),
-                 this, SIGNAL( fileChanged( E_TreatType, QString ) ) );
-        connect( m_pResult, SIGNAL( clickDirItem( QString ) ),
-                 this, SIGNAL( entryDir( QString ) ) );
-        connect( m_pResult, SIGNAL( clickDirItem( QString ) ),
+        connect( m_pResult, SIGNAL( fileChanged(E_TreatType ,QString ) ),
+                 this, SIGNAL( fileChanged(E_TreatType ,QString ) ) );
+        connect( m_pResult, SIGNAL( clickDirItem(QString ) ),
+                 this, SIGNAL( entryDir(QString ) ) );
+        connect( m_pResult, SIGNAL( clickDirItem(QString ) ),
                  this, SLOT( accept() ) );
     } else {
         // Vendor 0x42bf40: on a re-search the old result list is cleared first

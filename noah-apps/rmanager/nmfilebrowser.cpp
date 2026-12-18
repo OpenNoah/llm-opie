@@ -168,13 +168,13 @@ void NMFileBrowser::init( const QString & dir )
     connect( fileView, SIGNAL( endDeleting() ), this, SLOT( hideTip() ) );
     connect( fileView, SIGNAL( endPasting() ), this, SLOT( hideTip() ) );
     connect( fileView, SIGNAL( dirChanged() ), this, SLOT( updateDirMenu() ) );
-    connect( fileView, SIGNAL( NMSelectionChanged( bool ) ), this, SLOT( updateStateLabel( bool ) ) );
+    connect( fileView, SIGNAL( NMSelectionChanged(bool) ), this, SLOT( updateStateLabel(bool) ) );
 
     updateDirMenu();
 
     QCopChannel * card = new QCopChannel( QCString( "QPE/Card" ), this, 0 );
-    connect( card, SIGNAL( received( const QCString &, const QByteArray & ) ),
-             this, SLOT( cardMessage( const QCString &, const QByteArray & ) ) );
+    connect( card, SIGNAL( received(const QCString&,const QByteArray&) ),
+             this, SLOT( cardMessage(const QCString&,const QByteArray&) ) );
 
     installEventFilter( this );
     fileView->installEventFilter( this );
@@ -320,18 +320,22 @@ int NMFileBrowser::GetButtonIntervalWidth( WindowDecorationInterface::Button )
 
 QString NMFileBrowser::GetButtonTip( WindowDecorationInterface::Button button )
 {
-    // Vendor 0x40fa4c: jump table over button-4; out of range -> empty. The typos
-    // "paster" and "creat" are the vendor's.
+    // Vendor 0x40fa4c: jump table over button-4. The typos "paster" and "creat"
+    // are the vendor's. Out-of-range buttons get the base class tip (2026-12-18
+    // call sweep; it returns QString(""), empty but not null -- ours returned
+    // a null QString()).
+    QString tip( "" );
     switch ( button ) {
-    case 4:  return tr( "clicked to search" );
-    case 5:  return tr( "clicked to delete the select item" );
-    case 6:  return tr( "clicked to paster the file" );
-    case 7:  return tr( "clicked to cut the select file" );
-    case 8:  return tr( "clicked to copy the select file" );
-    case 9:  return tr( "clicked to rename the select file" );
-    case 10: return tr( "clicked to creat new folder" );
-    default: return QString();
+    case 4:  tip = tr( "clicked to search" ); break;
+    case 5:  tip = tr( "clicked to delete the select item" ); break;
+    case 6:  tip = tr( "clicked to paster the file" ); break;
+    case 7:  tip = tr( "clicked to cut the select file" ); break;
+    case 8:  tip = tr( "clicked to copy the select file" ); break;
+    case 9:  tip = tr( "clicked to rename the select file" ); break;
+    case 10: tip = tr( "clicked to creat new folder" ); break;
+    default: tip = NMTitleButtonsInterface::GetButtonTip( button ); break;
     }
+    return tip;
 }
 
 void NMFileBrowser::setMultiSelection( bool enable )

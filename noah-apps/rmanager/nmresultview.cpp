@@ -61,7 +61,7 @@ NMResultView::NMResultView( const QString & dir, QWidget * parent, const char * 
 {
     (void)dir;
     m_lastClicked = 0;
-    m_reserved = 0;
+    // m_reserved (+0xd8) is never written by the vendor ctor.
     m_menuKeepsOpen = FALSE;
     m_showHidden = hidden;
     m_showSymlinks = symlinks;
@@ -72,14 +72,13 @@ NMResultView::NMResultView( const QString & dir, QWidget * parent, const char * 
     addColumn( tr( "Size" ), -1 );
     setColumnWidthMode( 0, Manual );
     setColumnAlignment( 1, AlignRight );
-    connect( this, SIGNAL( clicked( QListViewItem * ) ), this, SLOT( itemClicked( QListViewItem * ) ) );
-    connect( this, SIGNAL( doubleClicked( QListViewItem * ) ), this, SLOT( itemDblClicked( QListViewItem * ) ) );
+    connect( this, SIGNAL( clicked(QListViewItem*) ), this, SLOT( itemClicked(QListViewItem*) ) );
+    connect( this, SIGNAL( doubleClicked(QListViewItem*) ), this, SLOT( itemDblClicked(QListViewItem*) ) );
     connect( this, SIGNAL( selectionChanged() ), this, SLOT( cancelMenuTimer() ) );
 }
 
-NMResultView::~NMResultView()
-{
-}
+// No out-of-line ~NMResultView: the vendor destructor is implicit (2026-12-18;
+// D1/D0 0x442054/0x441cac, next to its moc code, emitted on demand, and no D2).
 
 void NMResultView::setMenuKeepsOpen( bool keepOpen )
 {
@@ -156,7 +155,7 @@ void NMResultView::itemDblClicked( QListViewItem * item )
         return;
     NMResultItem * ri = (NMResultItem *) item;
     if ( !ri->isDir() ) {
-        if ( launch( item ) != -1 )
+        if ( ri->launch() != -1 )
             return;
         QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
         QString caption = gbk->toUnicode( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" );            // 提示信息
@@ -169,15 +168,11 @@ void NMResultView::itemDblClicked( QListViewItem * item )
     }
 }
 
-int NMResultView::launch( QListViewItem * item )
-{
-    return ( (NMResultItem *) item )->launch();
-}
 
 void NMResultView::run()
 {
-    QListViewItem * item = currentItem();
-    launch( item );
+    // vendor 0x43a6e0: a tail call to NMResultItem::launch() (no NULL check)
+    ( (NMResultItem *) currentItem() )->launch();
 }
 
 void NMResultView::showFileMenu()
@@ -320,16 +315,19 @@ void NMResultView::del()
 
 void NMResultView::chPerm()
 {
-    // RE vendor 0x431a88 (decoded, fix pass round 4): the vendor builds a list of
-    // the selected items' filePaths (sibling walk from firstChild testing the
-    // `selected` bitfield bit, 0x431b70-0x431b94) but NEVER reads it, asks
-    // exactly this question and ignores the answer -- there is no chmod,
-    // system or exec anywhere in the function (both warning branches fall
-    // into the QString cleanup). The old comment claiming the vendor "changes
-    // the mode bits" was wrong; this simplified form is behaviour-identical.
-    QMessageBox::warning( this, tr( "Change permissions" ),
-                          tr( "Are you sure?" ), tr( "Yes" ),
-                          tr( "No" ), QString(), 0, -1 );
+    // RE vendor 0x431a88 (2026-12-18 recheck): the vendor collects the selected
+    // items' paths and asks only when at least one item is selected (list count
+    // at 0x431e40). The answer is ignored: no chmod, system or updateDir.
+    // `unused` is a never-read vendor local.
+    QStringList list;
+    QString unused;
+    for ( QListViewItem * i = firstChild(); i; i = i->nextSibling() )
+        if ( i->isSelected() )
+            list.append( ( (NMResultItem *) i )->getFilePath() );
+    if ( list.count() )
+        QMessageBox::warning( this, tr( "Change permissions" ),
+                              tr( "Are you sure?" ), tr( "Yes" ),
+                              tr( "No" ), QString(), 0, -1 );
 }
 
 void NMResultView::parentDir()

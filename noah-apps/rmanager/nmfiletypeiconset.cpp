@@ -13,9 +13,9 @@
 NMFileTypeIconSet * NMFileTypeIconSet::iconSet = 0;
 
 NMFileTypeIconSet::NMFileTypeIconSet()
-    : QCache<QPixmap>( 100, 17 )
+    : m_cache( 100, 17 )
 {
-    setAutoDelete( TRUE );
+    m_cache.setAutoDelete( TRUE );
 }
 
 NMFileTypeIconSet::~NMFileTypeIconSet()
@@ -37,7 +37,7 @@ QPixmap NMFileTypeIconSet::icon( QString name )
     if ( name.isNull() || name.isEmpty() )       // RE: vendor checks QStringData fields
         name = "UNKNOWN";
 
-    QPixmap * pm = (QPixmap *) find_string( name, TRUE );
+    QPixmap * pm = m_cache.find( name );
     if ( pm == 0 ) {
         QString fallback = QString( "pics/np1000/filetype/%1.png" ).arg( name.lower(), 0 );
         QString rel = cfg.readEntryDirect( name.upper(), fallback );
@@ -53,7 +53,7 @@ QPixmap NMFileTypeIconSet::icon( QString name )
             pathU += relU;
             pm = new QPixmap( pathU, 0, QPixmap::Auto );
         }
-        insert_string( name, pm, 1, 0 );
+        m_cache.insert( name, pm, 1, 0 );
     }
     return QPixmap( *pm );
 }

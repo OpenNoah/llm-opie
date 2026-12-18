@@ -26,7 +26,6 @@ class NMResultView : public QListView
 public:
     NMResultView( const QString & dir, QWidget * parent = 0, const char * name = 0,
                   bool hidden = FALSE, bool symlinks = FALSE, bool thumbnails = FALSE );
-    ~NMResultView();
 
     void setDir( const QString & dir );
     QString cd() const { return m_currentDir; }
@@ -73,13 +72,13 @@ signals:
     void textViewDeactivated();
 
 private:
-    int  launch( QListViewItem * item );
 
+    void *         m_vendorUnused;   // +0xc4 (vendor layout; no vendor function uses it)
     QString        m_currentDir;     // +0xc8
     QStringList    m_dirHistory;     // +0xcc
     QStringList    m_flist;          // +0xd0
     QListViewItem * m_lastClicked;   // +0xd4
-    int            m_reserved;       // +0xd8
+    char           m_reserved;       // +0xd8 (one byte: the bools follow at +0xd9)
     bool           m_showHidden;     // +0xd9
     bool           m_showSymlinks;   // +0xda
     bool           m_showThumbnails; // +0xdb

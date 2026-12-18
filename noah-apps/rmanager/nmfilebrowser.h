@@ -26,6 +26,8 @@ class NMFileBrowser : public NMQDialog
     Q_OBJECT
 
 public:
+    // The application name for OApplicationFactory (main.cpp).
+    static QString appName() { return QString::fromLatin1( "rmanager" ); }
     NMFileBrowser( QWidget * parent = 0, const char * name = 0, bool modal = FALSE, WFlags f = 0 );
     ~NMFileBrowser();
 

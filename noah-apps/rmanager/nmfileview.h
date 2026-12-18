@@ -39,7 +39,6 @@ class NMFileView : public QListView
 public:
     NMFileView( const QString & dir, QWidget * parent = 0, const char * name = 0,
                 bool hidden = FALSE, bool symlinks = FALSE, bool thumbnails = FALSE );
-    ~NMFileView();
 
     void setDir( const QString & dir );
     QString cd() const { return m_currentDir; }
@@ -121,6 +120,15 @@ signals:
     void NMSelectionChanged( bool );
 
 private:
+    // The enable bytes come first, as in the vendor (2026-12-18: they were
+    // declared last, which moved every other member 8 bytes down).
+    unsigned char  m_enSearch;        // vendor +0xc4 (196)
+    unsigned char  m_enDelete;        // vendor +0xc5 (197)
+    unsigned char  m_enPaste;         // vendor +0xc6 (198)
+    unsigned char  m_enCut;           // vendor +0xc7 (199)
+    unsigned char  m_enCopy;          // vendor +0xc8 (200)
+    unsigned char  m_enRename;        // vendor +0xc9 (201)
+    unsigned char  m_enNewFolder;     // vendor +0xca (202)
     int            m_fd;              // vendor +0xcc
     QString        m_currentDir;      // vendor +0xd0
     QStringList    m_dirHistory;      // vendor +0xd4
@@ -139,13 +147,6 @@ private:
     QString        m_clipPath;        // vendor +0xfc (clipboard: ONE path, set by cut/copy)
     int            m_pasteMode;       // vendor +0x100 (0 none, 1 cut, 2 copy)
     int            m_selState;        // vendor +0x104 (0 ".." selected, 1 at /mnt, 2 file, 3 none)
-    unsigned char  m_enSearch;        // vendor +0xc4 (196)
-    unsigned char  m_enDelete;        // vendor +0xc5 (197)
-    unsigned char  m_enPaste;         // vendor +0xc6 (198)
-    unsigned char  m_enCut;           // vendor +0xc7 (199)
-    unsigned char  m_enCopy;          // vendor +0xc8 (200)
-    unsigned char  m_enRename;        // vendor +0xc9 (201)
-    unsigned char  m_enNewFolder;     // vendor +0xca (202)
 };
 
 #endif /* NMFILEVIEW_H */
