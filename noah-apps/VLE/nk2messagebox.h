@@ -311,7 +311,7 @@ public:
     void setBackgroundColor(const QColor&);  /* @0x43e550 pattern */
     void setBackgroundPixmap(const QPixmap&);/* @0x43e4d8 pattern */
     void resizeButtons();                    /* @0x43e674 (324 B) [skel] */
-    void adjustSize();                       /* @0x43e7b8 (1084 B) [skel] */
+    void adjustSize();                       /* @0x43e7b8 (1084 B) — Qt QWS body */
     static void setCloseTime(int);           /* INSTRUCTION-LEVEL */
     static int  s_iCloseTime;                /* vendor .data 0x6442c0 */
 
@@ -347,7 +347,7 @@ private slots:
 protected:
     void keyPressEvent(class QKeyEvent*);     /* [skeleton] */
     void mousePressEvent(class QMouseEvent*); /* [skeleton] */
-    void resizeEvent(class QResizeEvent*);    /* [skeleton] */
+    void resizeEvent(class QResizeEvent*);    /* @0x43ed54 — Qt QWS body */
 
 private:
     void init(int f0, int f1, int f2);   /* @0x43fd50 (3556 B) [skel] */

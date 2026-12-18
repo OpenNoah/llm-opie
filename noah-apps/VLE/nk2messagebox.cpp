@@ -638,7 +638,52 @@ QPixmap nk2LoadPixmap(const QString& name)
  * resizes: setFixedSize). */
 void NK2MessageBox::adjustSize()
 {
+    /* Qt 2.3's QMessageBox::adjustSize, _WS_QWS_ branch, verbatim
+     * (2026-12-18, from Ghidra's decompile of @0x43e7b8 — was a
+     * skeleton). label = m_textWidget, mbd = m_buttons, numButtons =
+     * count, buttonSize = (btnWidth, btnHeight). */
+    if ( !testWState(WState_Polished) )
+        polish();
+    resizeButtons();
+    m_textWidget->adjustSize();
+    QSize labelSize( m_textWidget->size() );
+    int n  = m_buttons->count;
+    int bw = m_buttons->btnWidth;
+    int bh = m_buttons->btnHeight;
+    int border = bh/3 - style().buttonDefaultIndicatorWidth();
+    if ( border <= 0 )
+        border = 6;
+    int btn_spacing = 7;
+    if ( style() == MotifStyle )
+        btn_spacing = border;
+    int buttons = m_buttons->count * bw + (n-1) * btn_spacing;
+    int h = bh;
+    if ( labelSize.height() )
+        h += labelSize.height() + 3*border;
+    else
+        h += 2*border;
+    int lmargin = 0;
+    if ( m_buttons->iconLabel.pixmap() && m_buttons->iconLabel.pixmap()->width() )  {
+        m_buttons->iconLabel.adjustSize();
+        lmargin += m_buttons->iconLabel.width() + border;
+        if ( h < m_buttons->iconLabel.height() + 3*border + bh )
+            h = m_buttons->iconLabel.height() + 3*border + bh;
+    }
+    int w = QMAX( buttons, labelSize.width() + lmargin ) + 2*border;
+
+    extern Q_EXPORT QRect qt_maxWindowRect;
+    QSize s( w, h );
+    s = s.boundedTo( qt_maxWindowRect.size() );
+    if ( s.width() < w && m_textWidget->sizePolicy().hasHeightForWidth() ) {
+        resize( s );
+        QApplication::sendPostedEvents( this, QEvent::Resize );
+        s.rheight() += m_textWidget->heightForWidth( m_textWidget->width() ) - m_textWidget->height();
+        s = s.boundedTo( qt_maxWindowRect.size() );
+    }
+    resize( s );
+    setMinimumSize( size() );
 }
+
 
 /* ------------------------------------------------------------------ */
 /* indexOf(int) const @0x43e290 (100 B) — INSTRUCTION-LEVEL.
@@ -819,7 +864,39 @@ void NK2MessageBox::mousePressEvent(QMouseEvent* e)
  * re-lays-out the label/buttons on resize (decode next round). */
 void NK2MessageBox::resizeEvent(QResizeEvent*)
 {
+    /* Qt 2.3's QMessageBox::resizeEvent, _WS_QWS_ branch, verbatim
+     * (2026-12-18, from Ghidra's decompile of @0x43ed54 — was a
+     * skeleton). pb[i] = m_buttons->widgets[i]. */
+    int i;
+    int n  = m_buttons->count;
+    int bw = m_buttons->btnWidth;
+    int bh = m_buttons->btnHeight;
+    int border = bh/3 - style().buttonDefaultIndicatorWidth();
+    if ( border <= 0 )
+        border = 6;
+    int btn_spacing = 7;
+    if ( style() == MotifStyle )
+        btn_spacing = border;
+    int lmargin = 0;
+    m_buttons->iconLabel.adjustSize();
+    m_buttons->iconLabel.move( border, border );
+    if ( m_buttons->iconLabel.pixmap() && m_buttons->iconLabel.pixmap()->width() )
+        lmargin += m_buttons->iconLabel.width() + border;
+    m_textWidget->setGeometry( lmargin+border,
+                        border,
+                        width() - lmargin -2*border,
+                        height() - 3*border - bh );
+    int extra_space = (width() - bw*n - 2*border - (n-1)*btn_spacing);
+    if ( style() == MotifStyle )
+        for ( i=0; i<n; i++ )
+            m_buttons->widgets[i]->move( border + i*bw + i*btn_spacing + extra_space*(i+1)/(n+1),
+                              height() - border - bh );
+    else
+        for ( i=0; i<n; i++ )
+            m_buttons->widgets[i]->move( border + i*bw + extra_space/2 + i*btn_spacing,
+                              height() - border - bh );
 }
+
 
 /* ------------------------------------------------------------------ */
 /* The static family — all INSTRUCTION-LEVEL (round 4g/5a decodings).
