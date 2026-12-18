@@ -7,7 +7,6 @@
 #include "vlinstructor.h"
 #include <qfile.h>        /* QFile — procEnterLab */
 #include <qtextcodec.h>   /* QTextCodec — procEnterLab's GBK leg */
-#include <qgarray.h>      /* QGArray — fromUnicode's result (vleBytes) */
 #include <qbrush.h>       /* QBrush — setPaper */
 #include <qmime.h>         /* QMimeSourceFactory — the image dir */
 
@@ -469,19 +468,27 @@ void VLInstructor::procEnterLab()
          * r == 0) → the bare main window opens; otherwise the
          * QFile D1 + return. */
         int r = NK2MessageBox::information(this, QString(""),
-            GBK_LAB_NOT_EXIST, GBK_YES, GBK_NO,
-            QString::null, 0, -1);
+            tr(GBK_LAB_NOT_EXIST), tr(GBK_YES), tr(GBK_NO),
+            QString::null, 0, -1);           /* tr() on all three (Ghidra) */
         if (r == 0)
             showMainWindow(0);
         return;
     }
-    p = m_path + FILE_EXTENDED_NAME;
-    if (m_pkg)
-        p.replace(0, m_pkg->m_strMountDir.length() + 1, QString(""));
-    addRecentItemToList(p, QString(""), m_rubric.str4);
-    vleBytes bytes = QTextCodec::codecForName("GBK")
-                        ->fromUnicode(m_path + FILE_EXTENDED_NAME);
-    showMainWindow(bytes.data());
+    /* Ghidra + objdump (2026-12-18): the recent entry records the
+     * package path (m_pkg+0, copied as by a by-value getter) when the
+     * lab lives in a package. Ours always passed "", so package labs
+     * reopened from the recent list lost their package. */
+    QString file = m_path + FILE_EXTENDED_NAME;
+    QString pkgPath("");
+    QString title = m_rubric.str4;
+    if (m_pkg) {
+        pkgPath = QString(m_pkg->m_strPath);
+        file.replace(0, QString(m_pkg->m_strMountDir).length() + 1,
+                     QString(""));
+    }
+    addRecentItemToList(file, pkgPath, title);
+    showMainWindow(QTextCodec::codecForName("GBK")
+                       ->fromUnicode(m_path + FILE_EXTENDED_NAME));
 }
 
 /* procSelectTab @0x4e202c (328 B) — INSTRUCTION-LEVEL (round 8m):

@@ -1150,20 +1150,23 @@ QString converRichText(QString& rich)
  * 14. '%1%1%1%1' @0x5cfe5c = a DEAD .rodata string (no -420 load
  *     anywhere — like 'l'/'ll'/'all').
  */
-QString string2img(QString s, QString dir, int flag)
+QString string2img(QString src, QString dir, int flag)
 {
+    QString s = src;             /* the vendor works on a local copy */
     s.replace(QRegExp("<br/>", TRUE, FALSE), QString::null);
                                  /* 0x4df274 */
     s.replace(QRegExp("&nbsp", TRUE, FALSE), QString::null);
                                  /* 0x4df320 */
     s.replace(QRegExp(";", TRUE, FALSE), QString::null);
                                  /* 0x4df3dc — strips EVERY ';' */
-    if (s.stripWhiteSpace() == QString::null)
+    /* Ghidra (2026-12-18): null OR "" (Qt 2 compares "" != null), so a
+     * whitespace-only text gives no image. Ours tested null only. */
+    if (s.stripWhiteSpace() == QString::null || s.stripWhiteSpace() == "")
         return QString::null;    /* 0x4df48c/0x4df4b0/0x4df51c */
 
-    QFontMetrics fm = QApplication::fontMetrics();
-                                 /* 0x4df5ac — by-value in the vendor Qt */
-    int h = fm.height() + 4;     /* 0x4df5c8 */
+    int h = QApplication::fontMetrics().height() + 4;
+                                 /* 0x4df5ac/0x4df5c8 — a temporary, like
+                                    the width's (Ghidra) */
     int w = QApplication::fontMetrics().width(s, -1);
                                  /* 0x4df614 — the second temp */
 
@@ -1196,33 +1199,31 @@ QString string2img(QString s, QString dir, int flag)
                s, -1, 0, 0);    /* 0x4df788/0x4e0334 */
 
     QString path;                /* 0x4df7a4 — the hoisted default ctor */
+    /* The name is built once, before the loop, as one chained .arg()
+     * expression (Ghidra, 2026-12-18; ours rebuilt it per iteration). The
+     * seventh arg finds no %1 left; each call reads a fresh
+     * currentDateTime (vendor quirks). */
+    QString name = QString("%1%1%1%1%1%1")       /* 0x4df7d8 — 0x5cfe58 */
+        .arg((long)QDateTime::currentDateTime().date().year(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().date().month(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().date().day(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().hour(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().minute(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().second(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().msec(), 0, 10);
     do {
-        QString name = QString("%1%1%1%1%1%1");
-                                 /* 0x4df7d8 — 0x5cfe58 */
-        name = name.arg((long)QDateTime::currentDateTime().date().year(), 0, 10);
-        name = name.arg((long)QDateTime::currentDateTime().date().month(), 0, 10);
-        name = name.arg((long)QDateTime::currentDateTime().date().day(), 0, 10);
-        name = name.arg((long)QDateTime::currentDateTime().time().hour(), 0, 10);
-        name = name.arg((long)QDateTime::currentDateTime().time().minute(), 0, 10);
-        name = name.arg((long)QDateTime::currentDateTime().time().second(), 0, 10);
-        name = name.arg((long)QDateTime::currentDateTime().time().msec(), 0, 10);
-                                 /* the seventh arg is DEAD — no %1 left;
-                                  * the fresh currentDateTime + the skew
-                                  * across calls are vendor quirks */
-        path = dir + name;       /* 0x4dff08 */
-        path += QString::fromLatin1("-", -1);
-        path += QString::number((unsigned long)(rand() * 1000000000), 10);
-                                 /* 0x4dfc48 — signed mult, low 32 bits,
-                                  * reinterpreted unsigned */
-        path += QString::fromLatin1(".png", -1);
-                                 /* 0x4dfcd8 */
+        /* one expression; rand() * 1e9 is a signed multiply, its low 32
+         * bits reinterpreted unsigned (0x4dfc48) */
+        path = dir + name + "-"
+             + QString::number((unsigned long)(rand() * 1000000000), 10)
+             + ".png";
     } while (QFile::exists(path) && QFileInfo(path).isFile());
                                  /* 0x4dfea0/0x4dfebc — regen on collision */
 
     pm.save(path, "PNG");        /* 0x4dffd4 — the result ignored */
-    return QString("<img src = \"") + path
-           + "\" />";
-                                 /* 0x4dffec/0x4e005c */
+    QString r("<img src = \"");
+    r = r + path + "\" />";     /* 0x4dffec/0x4e005c */
+    return r;
 }
 
 /* PKGIconViewItem @0x4d01a4 (1148 B) — C1 INSTRUCTION-LEVEL (round
