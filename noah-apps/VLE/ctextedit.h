@@ -408,7 +408,7 @@ public:
         /* vendor @0x4e55e0 (72 B) — returns engine->m_context (+20) */
     const QColorGroup& paperColorGroup() const;
         /* vendor @0x4e5304 (12 B) — returns engine+32 */
-    QBrush paper();
+    const QBrush& paper();   /* returns a reference, as in Qt (vendor 32 B) */
         /* round 8dN — SIGNATURE FIXED: const REMOVED (the vendor
          * mangles _ZN9CTextEdit5paperEv — **NON-const** — the 8??
          * const form was a mangled-name MISMATCH; paperColorGroup()

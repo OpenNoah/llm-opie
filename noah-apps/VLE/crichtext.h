@@ -1809,7 +1809,10 @@ public:
      * — NOT formatinuse (the 8dD discovery — the +88 member is
      * drawLabel's/other rounds' business) ---- */
     int y() const { return m_yQuery84; }
-    CTextCharFormat* format() const;
+    CTextCharFormat* format() const
+    { return m_rt0->m_rich60.formatAt(m_x16); }
+        /* Qt's inline (qrichtext_p.h:748): paragraph->text.formatAt(
+         * current) — no out-of-line copy in the vendor (2026-12-18) */
 
     /* ---- the small predicates (round 8bw — FULLY DECODED) ---- */
     bool pastEndOfLine() const;

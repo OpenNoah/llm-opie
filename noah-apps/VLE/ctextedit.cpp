@@ -398,7 +398,7 @@ const QColorGroup& CTextEdit::paperColorGroup() const
     return m_engine->m_paper;
 }
 
-QBrush CTextEdit::paper()
+const QBrush& CTextEdit::paper()
 {
     /* vendor @0x4e57d4 (32 B): the TAIL (engine+32).brush(Base=9)
      * — the paper color group's Base brush. */
@@ -823,13 +823,10 @@ void CTextEdit::clipboardChanged()
  * the skeleton omits the call — no observable effect); (2) the TWO
  * QColor copies of m_color48 (copy1 @sp+60 — the intermediate;
  * copy2 @sp+100 = **linkColor**) — the skeleton's single assignment
- * ≡; (3) **the paper slot [sp+96] = the copy-ctor#1's v0 =
- * m_color48.pix** (libqte's QColor copy-ctor returns src.pix in v0 —
- * verified: the tail `lw v1,4(s0); sw v0,0(s1); sw v1,4(s1); jr ra` —
- * v0 = [s0+0] = src.pix) — **the pix field is LAZY (0 until pixel()
- * is called — qcolor.cpp doc) → 0 in practice → the skeleton's
- * paper = 0 ≡ (the erase() null-check path identical — documented**;
- * the skeleton's CTextOptions default ctor leaves paper = 0 ✓);
+ * ≡; (3) the paper slot [sp+96] = &paper(): `move s2,v0` at 0x4ec78c is
+ * the delay slot of the QColor copy-ctor call, so v0 is paper()'s
+ * return (corrected 2026-12-18; the old note read it as the copy-ctor's
+ * return and kept paper = 0);
  * (4) the selstart/selend UNINITIALIZED when flag120&1 clear (the
  * machine's stack garbage — the skeleton's C++ default: the members
  * uninitialized ≡ — the inSelection garbage-read equivalence
@@ -862,11 +859,11 @@ void CTextEdit::drawContentsOffset(QPainter* p, int ox, int oy,
             m_engine->m_paper = m_engine->m_cg24;
         }
     }
-    /* THE PREP — the CTextOptions @sp+96 (the paper = 0 deviation
-     * documented above) */
-    CTextOptions options;
-    options.linkColor = m_engine->m_color48;
-    options.linkUnderline = m_engine->m_flag56;
+    /* THE PREP — the CTextOptions @sp+96 */
+    /* Qt's `to(&paper(), d->paplinkcol, d->linkunderline)` (2026-12-18):
+     * the paper brush is passed (it was 0 while paper() returned a
+     * copy), so CTextOptions::erase fills with it */
+    CTextOptions options(&paper(), m_engine->m_color48, m_engine->m_flag56);
     options.offsetx = ox;
     options.offsety = oy;
     if (m_engine->m_flag120 & 1) {
@@ -915,13 +912,13 @@ void CTextEdit::drawContentsOffset(QPainter* p, int ox, int oy,
     flow->drawFloatingItems(p, ox, oy, cx, cy, cw, ch, clip,
                             paperColorGroup(), options);
     p->setClipRegion(clip);
-    const QBrush brushVal = paper();      /* the machine's &QBrush tail
-                                           * — the by-value ≡ */
-    if (brushVal.pixmap())
+    /* Qt's form (2026-12-18): paper() is called at each use (it now
+     * returns a reference) */
+    if (paper().pixmap())
         p->drawTiledPixmap(0, 0, visibleWidth(), visibleHeight(),
-                           *brushVal.pixmap(), ox, oy);
+                           *paper().pixmap(), ox, oy);
     else
-        p->fillRect(0, 0, visibleWidth(), visibleHeight(), brushVal);
+        p->fillRect(0, 0, visibleWidth(), visibleHeight(), paper());
     p->setClipping(FALSE);
     /* the teardowns: fmt/clip/fm — automatic (the machine's manual
      * ~CRichTextFormatter/~QRegion/~QFontMetrics ≡) */

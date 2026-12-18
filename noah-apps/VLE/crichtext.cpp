@@ -2690,14 +2690,8 @@ void CRichText::draw(QPainter* p, int x, int y,
     flow()->drawFloatingItems( p, ox-x, oy-y, cx-x, cy-y, cw, ch, backgroundRegion, cg, to );
 }
 
-CTextCharFormat* CRichTextFormatter::format() const
-{
-    /* the vendor qrichtext_p.h:748-751 — INLINE: `return
-     * paragraph->text.formatAt( current );` — NOT formatinuse (the
-     * 8dD discovery) — round 8dD, IMPLEMENTED (paragraph → m_rt0,
-     * text → m_rich60, current → m_x16). */
-    return m_rt0->m_rich60.formatAt(m_x16);
-}
+/* CRichTextFormatter::format(): inline in crichtext.h (Qt's inline; the
+ * vendor has no out-of-line copy) — 2026-12-18 */
 
 void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
                                   int cx, int cy, int cw, int ch,
@@ -3089,9 +3083,10 @@ void CRichText::doLayout(QPainter* p, int width)
      * The +100 height write (heightForWidth's return field) happens
      * inside the formatter's updateLayout/initParagraph — PENDING the
      * formatter round. */
+    /* Qt's form (2026-12-18): flow()->initialize */
     CRichTextFormatter fmt(*this);
     invalidateLayout();
-    m_flow120->initialize(width);
+    flow()->initialize(width);
     fmt.initParagraph(p, this);
     fmt.updateLayout(p, -1);
 }
@@ -3149,8 +3144,10 @@ bool CRichText::hasPrefix(const QString& source, int pos, QChar c)
      * != 0 (@0x4ef678 — the sticky flag: 0 → return 0 WITHOUT
      * comparing) && source[pos] == c (the byte-wise compare
      * @0x4ef69c-0x4ef6b8). The && short-circuit order matches. */
-    return pos < (int)source.length() && m_flag124
-           && source.at(pos) == c;
+    /* Qt's form (2026-12-18) */
+    if (pos >= (int)source.length())
+        return FALSE;
+    return m_flag124 && (source.unicode())[pos] == c;
 }
 
 bool CRichText::hasPrefix(const QString& source, int pos, const QString& s)
@@ -3165,14 +3162,14 @@ bool CRichText::hasPrefix(const QString& source, int pos, const QString& s)
      * then byte@0 (= rw) @0x4ef700 — all match → 1 at i == s.len,
      * mismatch → 0). NO sticky-flag check (unlike the QChar
      * variant). The QChar == is equivalent to the byte compares. */
-    if ((unsigned)(pos + (int)s.length()) >= (unsigned)source.length())
-        return false;
-    if (s.length() == 0)
-        return true;
-    for (uint i = 0; i < s.length(); i++)
-        if (source.at(pos + (int)i) != s.at(i))
-            return false;
-    return true;
+    /* Qt's form (2026-12-18) */
+    if (pos + s.length() >= source.length())
+        return FALSE;
+    for (int i = 0; i < int(s.length()); i++) {
+        if ((source.unicode())[pos + i] != s[i])
+            return FALSE;
+    }
+    return TRUE;
 }
 
 bool CRichText::eatSpace(const QString& source, int& pos, bool b)
@@ -3581,9 +3578,13 @@ void CTextFlow::registerFloatingItem(CTextCustomItem* item, bool right)
      * (item->placement() == 2) — the vtable +16 placement call
      * @0x4ffef8 + `xori v0,v0,2` @0x4fff04 + `sltiu a2,v0,1`
      * @0x4fff1c — placement 2 = RIGHT → m_items48. */
-    QList<CTextCustomItem>& list = right ? m_items48 : m_items16;
-    if (!list.contains(item))
-        list.append(item);
+    /* Qt's form (2026-12-18): two append sites */
+    if (right) {
+        if (!m_items48.contains(item))
+            m_items48.append(item);
+    }
+    else if (!m_items16.contains(item))
+        m_items16.append(item);
 }
 
 void CTextFlow::drawFloatingItems(QPainter* p, int i2, int i3, int i4,
@@ -4356,12 +4357,11 @@ int CTextTableCell::heightForWidth(int w) const
      *   laid-out HEIGHT field after doLayout — the 8ba/8bm +8 member;
      *   the `beq v1,s1,5009dc` @0x5009ac skips doLayout when the
      *   width already matches). */
-    int wMax = (m_w60 < w) ? w : m_w60;
-    CRichText* cr = m_rich28;
-    CTextFlow* flow = cr->flow();
-    if (flow->m_width0 != wMax)
-        cr->doLayout(painter(), wMax);
-    return flow->m_x8;
+    /* Qt's form (2026-12-18): flow() is re-read after the layout */
+    w = QMAX(m_w60, w);
+    if (m_rich28->flow()->m_width0 != w)
+        m_rich28->doLayout(painter(), w);
+    return m_rich28->flow()->m_x8;
 }
 
 QPainter* CTextTableCell::painter() const
@@ -5448,12 +5448,10 @@ QRect CRichTextFormatter::lineGeometry() const
      * CRichTextIterator::lineGeometry @0x5017e4/0x501840 / goTo
      * @0x50211c / CRichTextIterator::goTo(QPoint) @0x502384 /
      * CRichText::draw @0x50e3a8. */
-    QRect r;
-    int x2 = m_x40;
-    if (x2 < m_x44)
-        x2 = m_x44;
-    r.setCoords(0, m_yQuery84, x2 - 1, m_yQuery84 + m_x48 - 1);
-    return r;
+    /* Qt's form (2026-12-18): QRect(0, y, max(width, widthUsed),
+     * height) — the inline QRect(x,y,w,h) ctor */
+    int realWidth = QMAX(m_x40, m_x44);
+    return QRect(0, m_yQuery84, realWidth, m_x48);
 }
 
 CQtTriple CRichTextFormatter::position() const
