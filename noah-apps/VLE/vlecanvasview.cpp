@@ -7463,8 +7463,11 @@ void VLECanvasView::readDataList(QStringList& list)
      * — one section per array.
      *
      * THE SLOT TABLE (the dispatcher IDs):
-     * - [gp−20468] = 0x55A0E8 (.text) ×192 — **the list-entry accessor**
-     *   (a0 = list, a1 = i → the QString& — QStringList::at(i)-shaped).
+     * - [gp−20468] = 0x55A0E8 (.text) ×192 — **the list-entry accessor
+     *   = QValueList<QString>::operator[](uint)** — **RESOLVED 8gAU: the
+     *   vendor symbol _ZN10QValueListI7QStringEixEj @0x55A0E8 — NOT
+     *   at() — Qt 2.3.10's at() returns a NodePtr!; operator[] DETACHES
+     *   (the COW) + returns T& — the transcription uses list[i]**.
      * - [gp−31056] = stub #622 (**selector 336**) ×133 — **the
      *   string→int conversion** (a0 = QString, a1 = 0, a2 = **10** —
      *   the base; the blez-consumed result = the int — toInt(&ok?,10)-
@@ -8104,7 +8107,11 @@ void VLECanvasView::readDataList(QStringList& list)
      * QString::toInt(bool* ok=0, int base=10)** (qstring.h:457);
      * **#242 (str, 0) = QString::toDouble(bool* ok=0)** (qstring.h:462);
      * **[gp−29944] (→ mov.s $f20) = QString::toFloat(bool* ok=0)**
-     * (qstring.h:463 — the preamble's FLOAT); at(i) = QValueList::at;
+     * (qstring.h:463 — the preamble's FLOAT); **at(i) =
+     * QValueList<QString>::operator[](uint)** (RESOLVED 8gAU: the
+     * vendor symbol _ZN10QValueListI7QStringEixEj @0x55A0E8 — NOT
+     * at() — Qt 2.3.10's at() returns a NodePtr!; operator[] DETACHES
+     * (the COW) + returns T& — the transcription uses list[i]);
      * f = QString::operator=. THIS ROUND: the preamble's count read +
      * SECTION 1 (two_obj) REAL; the version branch + the shared-null
      * machinery + the type switch + sections 2-9 + the tail =
@@ -8117,7 +8124,7 @@ void VLECanvasView::readDataList(QStringList& list)
      * the transcription assumes x <= 2.1 (the main parse); the > 2.1
      * warning path ([gp−29820](de−3200) + [gp−24688](de+4172 =
      * "文件版本过高，请")) = BLOCKED. */
-    int count = list.at(2).toInt(0, 10);
+    int count = list[2].toInt(0, 10);
     int cur = 3;               /* the section-1 entry cursor (starts 3) */
     int max36 = 0;             /* [sp+104] — the max tracker (0x529D44) */
     if (count > 0) {
@@ -8125,16 +8132,16 @@ void VLECanvasView::readDataList(QStringList& list)
         for (int rec = 0; rec < count; rec++) {
             int* r = fact_two_obj + rec * 78;   /* the 312-B record */
             /* name: at(cur) → f(record+0) */
-            *(QString*)(void*)r = list.at(cur);
+            *(QString*)(void*)r = list[cur];
             /* 9 ints: at(cur+1..+9) → +4..+36 (the s0 = base+36
              * negative-offset stores) */
             for (int k = 1; k <= 9; k++)
-                r[k] = list.at(cur + k).toInt(0, 10);
+                r[k] = list[cur + k].toInt(0, 10);
             /* 7 doubles: at(cur+10..+16) → +232..+280 (#242 =
              * toDouble(0)) */
             for (int k = 0; k < 7; k++)
                 *(double*)((char*)r + 232 + 8 * k) =
-                    list.at(cur + 10 + k).toDouble(0);
+                    list[cur + 10 + k].toDouble(0);
             /* THE TYPE-6 ZERO-COPY SPECIAL (0x52A21C): parsed dbl@272
              * == 0.0 && type == 6 → dbl@272/276 = dbl@232/236 */
             if (r[1] == 6 && *(double*)((char*)r + 272) == 0.0)
@@ -8148,18 +8155,18 @@ void VLECanvasView::readDataList(QStringList& list)
             /* Inner-1 (0x52A2FC): 8 pairs at(cur+17..+32) → +40..+100
              * (the record-start+33 bound) */
             for (int k = 0; k < 8; k++) {
-                r[10 + 2 * k]     = list.at(cur + 17 + 2 * k).toInt(0, 10);
-                r[10 + 2 * k + 1] = list.at(cur + 18 + 2 * k).toInt(0, 10);
+                r[10 + 2 * k]     = list[cur + 17 + 2 * k].toInt(0, 10);
+                r[10 + 2 * k + 1] = list[cur + 18 + 2 * k].toInt(0, 10);
             }
             /* Inner-2a (0x52A3B8): 8 pairs at(cur+33..+48) → +104..+164 */
             for (int k = 0; k < 8; k++) {
-                r[26 + 2 * k]     = list.at(cur + 33 + 2 * k).toInt(0, 10);
-                r[26 + 2 * k + 1] = list.at(cur + 34 + 2 * k).toInt(0, 10);
+                r[26 + 2 * k]     = list[cur + 33 + 2 * k].toInt(0, 10);
+                r[26 + 2 * k + 1] = list[cur + 34 + 2 * k].toInt(0, 10);
             }
             /* Inner-2b (0x52A478): 8 pairs at(cur+49..+64) → +168..+228 */
             for (int k = 0; k < 8; k++) {
-                r[42 + 2 * k]     = list.at(cur + 49 + 2 * k).toInt(0, 10);
-                r[42 + 2 * k + 1] = list.at(cur + 50 + 2 * k).toInt(0, 10);
+                r[42 + 2 * k]     = list[cur + 49 + 2 * k].toInt(0, 10);
+                r[42 + 2 * k + 1] = list[cur + 50 + 2 * k].toInt(0, 10);
             }
             /* THE MAX TRACKER (0x52A518): [sp+104] = max(..., +36) */
             if (max36 < r[9])
