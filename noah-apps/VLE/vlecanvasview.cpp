@@ -2563,33 +2563,21 @@ void VLECanvasView::initPopupMenu()
      *    d. adjust_key == 71 → e = &fact_ddszkg[just_obj_no] (the 104-B
      *       stride); v = e[5] (+20): v == 0 → 向左闭合(5) + 向右闭合(6);
      *       v == 1 → 打开(7) + 向右闭合(6); ELSE → 打开(7) + 向左闭合(5).
-     *    e. (unsigned)adjust_key < 84 → THE 84-ENTRY JUMP TABLE
-     *       @0x5D1D40 (gp-relative offsets — the procLongPress pattern,
-     *       8fp): ONLY TWO TARGETS — the 翻转(8) block ×16 for types
-     *       {1,2,6,7,8,13,14,21,22,23,24,25,61,62,82,83}, else the
-     *       删除(0) block ×68. (Type 7's table entry = 翻转 — reached
-     *       only via the post-item re-dispatch, the hand-written ==7
-     *       wins at entry.)
-     *    f. ELSE (≥ 84) → insertItem(删除, 0, -1).
-     * 4. THE RE-DISPATCH: after c/d the code re-enters the TABLE-only
-     *    dispatch (@0x528DBC — no hand-written chain): type 7 → 翻转,
-     *    then 删除; type 71 → table[71] = 删除. (So 7's item list =
-     *    [打开|闭合, 翻转, 删除]; 71's = [the two ddszkg items, 删除].)
-     * 5. THE SHARED TAIL (after 删除's QString-deref dance,
-     *    @0x528E28/0x528F64/0x528FF8 — the refcount-0 branches route
-     *    through QStringData::deleteSelf with the null-data compare
-     *    against the [gp-24332] slot → 0x0 — the "shared null QString"
-     *    guard):
+     *    e. Then, for every key, switch (adjust_key): the 84-entry
+     *       jump table @0x5D1D40 (unsigned < 84) has two targets: the
+     *       翻转(8) block for {1,2,6,7,8,13,14,21..25,61,62,82,83},
+     *       which FALLS THROUGH (bnez @0x52915c → 0x528dd0) into the
+     *       删除(0) block, the default. So every object gets 删除
+     *       (corrected 2026-12-18; the old reading had 翻转 types
+     *       without 删除). 7 → [打开|闭合, 翻转, 删除]; 71 → [the two
+     *       ddszkg items, 删除].
+     * 4. THE TAIL:
      *    a. adjust_key == 6 || == 8 → insertItem(修复, 1, -1).
-     *    b. adjust_key < 86 (SIGNED): == 7 → RETURN (no 属性);
-     *       < 8: != -1 → insertItem(属性, 2, -1) then RETURN, == -1 →
-     *       RETURN (the 0x528F24 "li v0,54" is DEAD — overwritten by
-     *       "li v0,-1" @0x528F28).
-     *       (8..85, ≠ 7): fall to 属性.
-     *    c. ELSE (≥ 86): == 2000 || == 4000 || == 94 → RETURN (no
-     *       属性 — 2000 is DEFENSIVELY DEAD, entry catches it; 4000/94
-     *       are LIVE: their menu = [删除] only); ELSE 属性.
-     *    d. insertItem(属性, 2, -1) → epilogue.
+     *    b. 属性(2) unless the key is -1, 7, 54, 71, 82..85, 94, 2000 or
+     *       4000 (a switch's decision tree; corrected 2026-12-18 — the
+     *       delay-slot values slti v0,v1,82 @0x528e50/0x529008 and
+     *       li v0,54 @0x528f24 are live comparison operands, not dead
+     *       stores).
      *    THE DEAD BRANCH @0x52946C ("beq v1,v0" with v0 = the slti-8
      *    result 0 while v1 ≥ 8 — never taken) + the dead "slti 82"
      *    @0x528E50 — vendor/compiler artifacts, documented not
@@ -2637,7 +2625,6 @@ void VLECanvasView::initPopupMenu()
             menu->insertItem(tr(GBK_BIHE_MENU), 4, -1);
         else
             menu->insertItem(tr(GBK_DAKAI_MENU), 7, -1);
-        menu->insertItem(tr(GBK_FANZHUAN_MENU), 8, -1);  /* the table[7] re-dispatch */
     } else if (adjust_key == 71) {
         int* e = (int*)((char*)fact_ddszkg + just_obj_no * 104);
         int v = e[5];            /* the +20 state field */
@@ -2651,39 +2638,36 @@ void VLECanvasView::initPopupMenu()
             menu->insertItem(tr(GBK_DAKAI_MENU), 7, -1);
             menu->insertItem(tr(GBK_XIANGZUOBIHE), 5, -1);
         }
-    } else if ((unsigned)adjust_key < 84) {
-        /* the 0x5D1D40 table — the 16 翻转 types, else 删除 */
-        switch (adjust_key) {
-        case 1: case 2: case 6: case 7: case 8:
-        case 13: case 14: case 21: case 22: case 23:
-        case 24: case 25: case 61: case 62: case 82:
-        case 83:
-            menu->insertItem(tr(GBK_FANZHUAN_MENU), 8, -1);
-            break;
-        default:
-            menu->insertItem(tr(GBK_SHANCHU_MENU), 0, -1);
-        }
-    } else {
+    }
+    /* The jump table @0x5d1d40 (84 entries, objdump 2026-12-18): the
+     * 翻转 cases FALL THROUGH into 删除, so every object gets 删除.
+     * Ours broke after 翻转 (those types had no delete item) and
+     * special-cased 删除 for 7/71. */
+    switch (adjust_key) {
+    case 1: case 2: case 6: case 7: case 8:
+    case 13: case 14: case 21: case 22: case 23:
+    case 24: case 25: case 61: case 62: case 82:
+    case 83:
+        menu->insertItem(tr(GBK_FANZHUAN_MENU), 8, -1);
+        /* fall through */
+    default:
         menu->insertItem(tr(GBK_SHANCHU_MENU), 0, -1);
     }
-    if (adjust_key == 7 || adjust_key == 71)
-        menu->insertItem(tr(GBK_SHANCHU_MENU), 0, -1);  /* the table re-dispatch: [71] → 删除 */
 
-    /* THE SHARED TAIL (the post-删除 chain): */
     if (adjust_key == 6 || adjust_key == 8)
         menu->insertItem(tr(GBK_XIUFU_MENU), 1, -1);
-    if (adjust_key < 86) {
-        if (adjust_key == 7)
-            return;              /* type 7: no 属性 */
-        if (adjust_key < 8) {
-            if (adjust_key != -1)
-                menu->insertItem(tr(GBK_SHUXING_MENU), 2, -1);
-            return;              /* -1: 删除 only */
-        }
-    } else if (adjust_key == 2000 || adjust_key == 4000 || adjust_key == 94) {
-        return;                  /* 删除 only (2000 defensively dead) */
+    /* No 属性 for these keys (objdump, 2026-12-18): the decision tree's
+     * delay-slot values (slti v0,v1,82 @0x528e50/0x529008, li v0,54
+     * @0x528f24) were read as dead before, which gave 54, 71 and
+     * 82..85 a 属性 item the vendor never adds. */
+    switch (adjust_key) {
+    case -1: case 7: case 54: case 71:
+    case 82: case 83: case 84: case 85:
+    case 94: case 2000: case 4000:
+        break;
+    default:
+        menu->insertItem(tr(GBK_SHUXING_MENU), 2, -1);
     }
-    menu->insertItem(tr(GBK_SHUXING_MENU), 2, -1);
 }
 
 /* deal_dianxian_data — @0x5C6678 (536 B) — STUB (the 8gL: the wire
@@ -3325,10 +3309,12 @@ void VLECanvasView::procTiming()
      *    threshold) && type@+4 ∈ {2, 21, 23, 24, 25} → **THE 26-ENTRY
      *    JUMP TABLE @0x5D2130** (gp-relative; type < 26): 2 →
      *    '您使电源短路了！' @0x5D1A60; 21 → '您使干电池短路了！'
-     *    @0x5D1A74; 23 → '您使干电池组短路了！' @0x5D1A9C; 24 →
-     *    '您使蓄电池组短路了！' @0x5D1AB4; 25 → '您使9V电池短路了！'
-     *    @0x5D1ACC; **entry 22 = DEAD** (the li v0,22 @0x5587E4 never
-     *    taken — type 22 never triggers); entries 0-20 → the common
+     *    @0x5D1A74; 22 → '您使蓄电池短路了！' @0x5D1A88; 23 →
+     *    '您使干电池组短路了！' @0x5D1A9C; 24 → '您使蓄电池组短路了！'
+     *    @0x5D1AB4; 25 → '您使9V电池短路了！' @0x5D1ACC. (Corrected
+     *    2026-12-18: entry 22 is live. The delay-slot li v0,22 @0x5587E4
+     *    is the next comparison constant, not a dead store; types {2,
+     *    21..25} all enter.) Entries 0-20 → the common
      *    empty-message path (operator!=(msg, "") fails → 0x558BF4 =
      *    the skip → the scan continues). Message set → **need_redo =
      *    −1** (unless already −1) → NK2MessageBox::warning(this, "",
