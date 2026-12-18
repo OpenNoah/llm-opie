@@ -56,15 +56,18 @@ void MyToolBar::childEvent(QChildEvent *e)
     if (!e)
         return;
     QObject::childEvent(e);   /* vendor base call via GOT 0x64686c (no-op in Qt 2.3) */
-    if (e->type() == QEvent::ChildInserted || e->type() == QEvent::ChildRemoved) {
+    /* the vendor repeats the child checks in each arm (0x45f568 /
+     * 0x45f5f8) */
+    if (e->type() == QEvent::ChildInserted) {
         QObject *child = e->child();
         if (child && child->isWidgetType() && child->parent() == this
-            && strcmp(child->className(), "NK2SkinButton") == 0) {
-            if (e->type() == QEvent::ChildInserted)
-                widgetChildInserted((QWidget *)child);
-            else
-                widgetChildRemoved((QWidget *)child);
-        }
+            && strcmp("NK2SkinButton", child->className()) == 0)
+            widgetChildInserted((QWidget *)child);
+    } else if (e->type() == QEvent::ChildRemoved) {
+        QObject *child = e->child();
+        if (child && child->isWidgetType() && child->parent() == this
+            && strcmp("NK2SkinButton", child->className()) == 0)
+            widgetChildRemoved((QWidget *)child);
     }
 }
 
@@ -148,9 +151,9 @@ int MyToolBar::buttonChildNum()
  *     (not a plain count). `no < 0` CLAMPS to 0 (@0x45fec8 — NOT an
  *     error). The child==0 path returns -1 BEFORE any allocation
  *     (@0x45fea0).
- *   - THE LEAK: the normal + autoDelete paths NEVER delete(rebuilt)
- *     (only the exception path @0x45fed4 does) — the vendor leaks the
- *     temp list on every call. Reproduced LITERALLY.
+ *   - The temp list is deleted on the normal path (0x45fdf0, vptr+12 =
+ *     the deleting dtor) and leaked only on the autoDelete path.
+ *     (Corrected 2026-12-18: the vptr+12 call was read as clear().)
  * The iteration: it++ BEFORE processing (0x45fd10 — the node being
  * removeChild'd is already passed → safe); the !isWidget items are
  * neither appended nor removed (they stay in place); the widget children
@@ -177,19 +180,22 @@ int MyToolBar::setChildNo(QObject *child, int no)
         return -1;
     if (no < 0)
         no = 0;                             /* the clamp (0x45fec8) */
-    QObjectList* rebuilt = new QObjectList; /* the vendor LEAKS this on
-                                             * every normal path (0x45fe34:
-                                             * return s7 — no delete; only
-                                             * the exception path deletes —
-                                             * 0x45fed4) — reproduced */
+    QObjectList* rebuilt = new QObjectList; /* deleted on the normal path
+                                             * (0x45fdf0: vptr+12 = the
+                                             * deleting dtor); LEAKED on the
+                                             * autoDelete path — reproduced.
+                                             * (Before 2026-12-18 this was
+                                             * read as clear() and a leak.) */
+    /* the first iterator is built before the autoDelete test and lives to
+     * the end (0x45fcbc; destroyed at 0x45fe20 on both paths) */
+    SetChildNoIt it(*children());
+    int appended;                           /* s7 — the child's final index */
     if (children()->autoDelete()) {         /* [QGList+4] = del_item */
         qDebug("autoDelete is true, cannot setChildNo");
-        return -1;                          /* the vendor leaks rebuilt here too */
-    }
-    int count = 0;
-    int appended = -1;                      /* s7 — the child's final index */
-    {
-        SetChildNoIt it(*children());
+        appended = -1;                      /* rebuilt leaks on this path */
+    } else {
+        int count = 0;
+        appended = -1;
         QObject* item;
         while ((item = it.current()) != 0) {
             it.next();                      /* advance BEFORE processing */
@@ -208,16 +214,13 @@ int MyToolBar::setChildNo(QObject *child, int no)
             rebuilt->append(child);         /* 0x45fea8 — at the END */
             appended = count;
         }
-    }
-    {
-        SetChildNoIt it(*rebuilt);
-        QObject* item;
-        while ((item = it.current()) != 0) {
-            it.next();
+        SetChildNoIt it2(*rebuilt);
+        while ((item = it2.current()) != 0) {
+            it2.next();
             insertChild(item);              /* vtable[7] — appends */
         }
+        delete rebuilt;                     /* vptr+12 = ~QObjectList (deleting) */
     }
-    rebuilt->clear();                       /* vtable[12] = QCollection::clear */
     return appended;                        /* the child's final index */
 }
 
