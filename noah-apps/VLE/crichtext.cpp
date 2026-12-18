@@ -11,6 +11,15 @@
 #include <qregion.h>
 #include <qdrawutil.h>   /* round 8dF — qDrawPlainRect/qDrawShadePanel (the table draw border rendering) */
 
+/* Qt's static helper (qrichtext.cpp:119; vendor local function @0x4ef550,
+ * 40 B: return v / 96.0). Not inlined by the vendor's GCC (static, called
+ * from five functions), so the printer scale paths call it. Added
+ * 2026-12-18; the inline divisions it replaces had the same value. */
+static double scale_factor( double v )
+{
+    return v/96;
+}
+
 /* The vendor's word-break helper — a FREE function (the GLOBAL symbol
  * _Z11isBreakablePK5QCharb). Callers: CRichText::parsePlainText
  * (@0x4f835c) + CRichTextFormatter::makeLineLayout (TWO sites
@@ -617,8 +626,11 @@ void CTextParagraph::init()
      *    +112 ← 'left'?) stays PENDING a dedicated full trace.
      *    'clear' (@0x50a508/0x50a690): the find → ... pending (the
      *    +112 zero @0x50a50c precedes it).
-     * The skeleton does the field init only (m_align116 = -1) — the
-     * attribute phase lands with the dedicated trace. APPROXIMATE. */
+     * RESOLVED 2026-12-18: the whole function is Qt 2.3's
+     * QTextParagraph::init (qrichtext.cpp:1620) — center = AlignCenter
+     * (0x24), right = AlignRight (2), else AlignLeft (1), all into
+     * +116; clear: left/right/both|all = 1/2/3 into +112 (default 0).
+     * The "+112 = 1 for left" fragment above was the clear leg. */
     m_id108 = s_paragraphId++;
     m_flag104 = 1;
     m_firstChild84 = 0;               /* the tree links (8ci — +84/+88/+92
@@ -629,11 +641,31 @@ void CTextParagraph::init()
     m_origin96 = 0;                    /* +96 named 8dc (the Y origin) */
     m_height100 = 0;
     m_flag105 = 0;
-    m_clear112 = 0;
     m_flow120 = 0;
     if (m_parent0)
         m_flow120 = m_parent0->flow();
-    m_align116 = -1;
+    m_align116 = -1;                   /* QStyleSheetItem::Undefined */
+
+    if (m_attr80.contains("align")) {
+        QString s = m_attr80["align"].lower();
+        if (s == "center")
+            m_align116 = Qt::AlignCenter;
+        else if (s == "right")
+            m_align116 = Qt::AlignRight;
+        else
+            m_align116 = Qt::AlignLeft;
+    }
+
+    m_clear112 = CTextCustomItem::ClearNone;
+    if (m_attr80.contains("clear")) {
+        QString s = m_attr80["clear"].lower();
+        if (s == "left")
+            m_clear112 = CTextCustomItem::ClearLeft;
+        else if (s == "right")
+            m_clear112 = CTextCustomItem::ClearRight;
+        else if (s == "both" || s == "all")
+            m_clear112 = CTextCustomItem::ClearBoth;
+    }
 }
 
 /* The vendor's default item: new(4) QStyleSheetItem((QStyleSheet*)0,
@@ -2595,8 +2627,7 @@ void CTextOptions::erase( QPainter* p, const QRect& r ) const
     if ( !paper )
         return;
     QPaintDevice* dev = p->device();
-    const unsigned char* devBytes = (const unsigned char*)dev;
-    if (((devBytes[8] | (devBytes[9] << 8)) & 0xf) == 3)
+    if (dev->devType() == QInternal::Printer)
         return;
     if ( paper->pixmap() )
         p->drawTiledPixmap( r, *paper->pixmap(),
@@ -2723,8 +2754,7 @@ void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
     bool isPrint;
     {
         QPaintDevice* devP = p->device();
-        const unsigned char* devBytesP = (const unsigned char*)devP;
-        isPrint = ((devBytesP[8] | (devBytesP[9] << 8)) & 0xf) == 3;
+        isPrint = devP->devType() == QInternal::Printer;
     }
 
     if (!clipMode )
@@ -3176,8 +3206,16 @@ bool CRichText::eatSpace(const QString& source, int& pos, bool b)
 
 void CTextParagraph::invalidateLayout()
 {
-    /* vendor @0x4ef954 (104 B) — invalidates the paragraph's layout
-     * (the CRichTextFormatter machinery) — cluster-dependent stub. */
+    /* vendor @0x4ef954 (104 B) — Qt's QTextParagraph::invalidateLayout
+     * (qrichtext.cpp; implemented 2026-12-18): dirty (+104) on this and
+     * every child, recursively. */
+    m_flag104 = TRUE;
+    CTextParagraph* b = m_firstChild84;
+    while (b) {
+        b->m_flag104 = TRUE;
+        b->invalidateLayout();
+        b = b->m_nextSibling92;
+    }
 }
 
 CTextParagraph* CTextParagraph::lastChild() const
@@ -3248,47 +3286,7 @@ CTextParagraph* CTextParagraph::prevInDocument() const
     return v0;
 }
 
-int CTextParagraph::alignment() const
-{
-    /* vendor @0x5184fc (636 B, const) — round 8ck, IMPLEMENTED. The
-     * effective alignment:
-     *
-     * - m_align116 != -1 → return it (@0x51851c-24 `lw s1,116(a0)` +
-     *   `li v0,-1` + `beq s1,v0,518544`; the != -1 path returns v0 =
-     *   s1 @0x51852c).
-     * - else a = m_item76->alignment() (@0x518544-4c — [this+76] the
-     *   QStyleSheetItem); if (a != -1) TAIL return a (@0x518558 beq →
-     *   the fall-through @0x518560-78 tail-calls item->alignment()
-     *   again — the SAME value).
-     * - else climb the +0 parent chain (@0x51857c `lw s0,0(s0)`): per
-     *   ancestor — if (p->m_align116 != -1) return it (@0x51858c-94);
-     *   a = p->m_item76->alignment(); if (a != -1) return a
-     *   (@0x51859c-7b0 → 0x518560 tail); else p = p->parent. The
-     *   vendor UNROLLS 10 levels (the 10 QStyleSheetItem::alignment()
-     *   call sites @0x518544-0x518740, 60 B apart) + TAIL-self-recurses
-     *   alignment(parent) (@0x51875c-70 — a0 = [s0+0]; the -29348(gp)
-     *   slot = alignment itself) for deeper chains; the null-parent
-     *   exits return -1 (@0x518584/0x518764 → 0x51852c, v0 = s1 = -1).
-     *
-     * The skeleton: the while-loop equivalent (the unrolling + the
-     * tail recursion are codegen, not semantics). QStyleSheetItem::
-     * alignment() returns int (qstylesheet.h:78). */
-    if (m_align116 != -1)
-        return m_align116;
-    int a = m_item76->alignment();
-    if (a != -1)
-        return a;
-    const CTextParagraph* p = m_parent0;
-    while (p != 0) {
-        if (p->m_align116 != -1)
-            return p->m_align116;
-        a = p->m_item76->alignment();
-        if (a != -1)
-            return a;
-        p = p->m_parent0;
-    }
-    return -1;
-}
+/* alignment(): inline in crichtext.h (Qt form, 2026-12-18) */
 
 int CTextParagraph::labelMargin() const
 {
@@ -3326,165 +3324,13 @@ int CTextParagraph::labelMargin() const
     return fm.width(QString::fromLatin1("123. ", -1));
 }
 
-int CTextParagraph::totalLabelMargin() const
-{
-    /* vendor @0x519688 (528 B, const) — round 8cm, IMPLEMENTED.
-     * **labelMargin(this) + the sum of labelMargin over the WHOLE +0
-     * parent chain** (the list label indent accumulated over all
-     * nesting levels — labelMargin returns 0 for non-list items, so
-     * this sums the list label margins across the nesting):
-     *
-     * - the vendor UNROLLS 8 parent levels (@0x5196c8-0x519740: s2 =
-     *   [this+0] = P1, s3 = P2, s4 = P3, s6 = P4, s7 = P5, s5 = P6,
-     *   s1 = P7, s0 = P8 — the register names are shuffled but the
-     *   chain is P1..P8); each null level → a distinct exit
-     *   (@0x5196d0-0x519740 beqz → 0x519878-0x519894) that jumps into
-     *   the accumulation with s0 = 0 (`move s0,zero`).
-     * - the DEEP path (all 8 exist): if ([s0+0] = P9 != 0) →
-     *   **TAIL-recursion totalLabelMargin(P9)** (@0x519758-6c — handles
-     *   chains longer than 8; the delay-slot `move s8,zero` @0x519754
-     *   inits s8 on BOTH the null-P9 and the recursive paths — no
-     *   uninitialized read); then s0 = s8 + labelMargin(s0 = P8)
-     *   (@0x519770-84).
-     * - the accumulation (@0x519788-0x519838): s0 += labelMargin(P7),
-     *   labelMargin(P6), labelMargin(P5), labelMargin(P4),
-     *   labelMargin(P3), labelMargin(P2), labelMargin(P1), then
-     *   labelMargin(this) (@0x519830-34 — a0 = 64(sp) = this); return
-     *   s0 + labelMargin(this) (@0x519840 addu v0,s0,v0).
-     *
-     * So totalLabelMargin(this) = labelMargin(this) + Σ labelMargin(Pi)
-     * over all ancestors Pi — the skeleton's while-loop is equivalent
-     * (the unrolling + the tail recursion are codegen for the long
-     * chains). */
-    int total = 0;
-    const CTextParagraph* p = this;
-    while (p != 0) {
-        total += p->labelMargin();
-        p = p->m_parent0;
-    }
-    return total;
-}
+/* totalLabelMargin(): inline in crichtext.h (Qt form, 2026-12-18) */
 
-int CTextParagraph::totalMargin(QStyleSheetItem::Margin m) const
-{
-    /* vendor @0x518bc4 (940 B, const) — round 8co, IMPLEMENTED.
-     * **the sum of item->margin(m) over this + the WHOLE +0 parent
-     * chain** (the Margin-parameterized totalLabelMargin):
-     *
-     * - the vendor UNROLLS 8 parent levels (@0x518c04-0x518c84: s3 =
-     *   P1 ... s1 = P8) + TAIL-recurses totalMargin([P8+0] = P9, m)
-     *   for deeper chains (@0x518c94-0x518ca8 — the result seeds the
-     *   24(sp) accumulator).
-     * - the per-level accumulation (@0x518cac-0x518ea8): margin =
-     *   p->m_item76->margin(m); if (margin != -1) accumulator +=
-     *   margin — the **-1 (UNSET) margins are SKIPPED** (the `li v1,-1`
-     *   + `beq v0,v1` skip @0x518cbc-7cc4 etc.; NO null check on
-     *   m_item76 — the vendor derefs [p+76] verbatim).
-     * - the accumulation order P8→P7→...→P1, then **this LAST**
-     *   (@0x518eac-0x518ef0 — the 72(sp) reload; margin(this) added if
-     *   set); the null exits (@0x518f28-0x518f6c) jump into the next
-     *   shallower level's accumulation with the accumulator = 0
-     *   (`sw zero,24(sp)`); return the accumulator (@0x518ef4).
-     *
-     * So totalMargin(m) = Σ item->margin(m) (if != -1) over this + all
-     * ancestors — the skeleton's while-loop is equivalent (the sum is
-     * commutative; the unrolling + the recursion are codegen). */
-    int total = 0;
-    const CTextParagraph* p = this;
-    while (p != 0) {
-        int mg = p->m_item76->margin(m);
-        if (mg != -1)
-            total += mg;
-        p = p->m_parent0;
-    }
-    return total;
-}
+/* totalMargin(): inline in crichtext.h (Qt form, 2026-12-18) */
 
-int CTextParagraph::bottomMargin() const
-{
-    /* vendor @0x4edfbc (1100 B, const, _ZNK14CTextParagraph12bottomMarginEv)
-     * — round 8dd, IMPLEMENTED (the full trace COMPLETES 8cn's stub).
-     * The source-level semantics (the vendor's 18-level UNROLLED
-     * parent-chain walk + the TAIL-self-recursion bottomMargin([s0+0])
-     * @0x4ee3ec are the COMPILER's unroll of the loop below — the
-     * register shuffling (s1/s5/s4 + the cross-adds) verified
-     * equivalent level-by-level; the recursion at the unroll
-     * exhaustion re-enters the SAME semantics at the next ancestor,
-     * so the whole == the loop):
-     *
-     *   s1 = own margin(MarginBottom=3), -1 (UNSET) → 0;
-     *   if (own has a nextSibling) return s1;   (the non-last child:
-     *       own margin alone @0x4ee030-0x4ee070)
-     *   for each ancestor up the +0 parent chain:
-     *       s2 = ancestor's margin(MarginBottom=3), -1 → 0;
-     *       if (the ancestor has a nextSibling):
-     *           s1 += s2; return s1;            (the accumulate-and-
-     *               stop @0x4ee0dc-0x4ee0e0: the addu in the return
-     *               branch's delay slot)
-     *       else: skip the ancestor's margin, climb (@0x4ee0e4-0x4ee0ec
-     *           — the LAST-child skip: its margin does NOT count and
-     *           the walk continues)
-     *   return s1 (the chain exhausted).
-     *
-     * The 8cn HYPOTHESIS ("a last child's bottom margin escapes to
-     * the parent; a non-last child's stays") REFINED: the walk STOPS
-     * at the first ancestor WITH a nextSibling (adding its margin);
-     * last-child ancestors contribute NOTHING (skip + climb). The
-     * twice-call margin() idiom per level (the -1 check call + the
-     * value call — @0x4ee01c/0x4ee094 etc.) = the compiler's lack of
-     * CSE on the opaque external call; margin() is const/pure → the
-     * single call below is equivalent.
-     *
-     * The callers: gotoNextLine @0x4f2814 (the own-paragraph leg via
-     * the parent) + @0x4f27d8 (the next->parent leg — round 8dc) +
-     * the margin-collapse family. */
-    int s1 = m_item76->margin(QStyleSheetItem::MarginBottom);
-    if (s1 == -1)
-        s1 = 0;
-    if (m_nextSibling92 != 0)
-        return s1;
-    const CTextParagraph* n = m_parent0;
-    while (n != 0) {
-        int s2 = n->m_item76->margin(QStyleSheetItem::MarginBottom);
-        if (s2 == -1)
-            s2 = 0;
-        if (n->m_nextSibling92 != 0) {
-            s1 += s2;
-            return s1;
-        }
-        n = n->m_parent0;
-    }
-    return s1;
-}
+/* bottomMargin(): inline in crichtext.h (Qt form, 2026-12-18) */
 
-int CTextParagraph::topMargin() const
-{
-    /* vendor @0x518778 (1100 B, const, _ZNK14CTextParagraph9topMarginEv)
-     * — round 8dd, IMPLEMENTED (the bottomMargin MIRROR — CONFIRMED:
-     * the same 18 margin() call sites, ALL `li a1,2` (MarginTop=2),
-     * the same nextSibling branching, the same accumulate-and-stop /
-     * last-child-skip pattern, and the TAIL-self-recursion
-     * topMargin([s0+0]) @0x518ba8). The semantics == bottomMargin()
-     * with MarginTop. The caller: gotoNextLine @0x4f27d8 (the next's
-     * parent leg — round 8dc). */
-    int s1 = m_item76->margin(QStyleSheetItem::MarginTop);
-    if (s1 == -1)
-        s1 = 0;
-    if (m_nextSibling92 != 0)
-        return s1;
-    const CTextParagraph* n = m_parent0;
-    while (n != 0) {
-        int s2 = n->m_item76->margin(QStyleSheetItem::MarginTop);
-        if (s2 == -1)
-            s2 = 0;
-        if (n->m_nextSibling92 != 0) {
-            s1 += s2;
-            return s1;
-        }
-        n = n->m_parent0;
-    }
-    return s1;
-}
+/* topMargin(): inline in crichtext.h (Qt form, 2026-12-18) */
 
 /* ---- round 8dW: the OUT-OF-LINE ctor/dtor/flow moves (the symbol
  * matches: the vendor exports _ZN15CTextRichStringC1EP21CTextFormat
@@ -4625,8 +4471,7 @@ void CTextTableCell::draw(int x, int y, int ox, int oy, int cx, int cy,
     m_rich28->draw(painter(), x+m_rect8.x(), y+m_rect8.y(), ox, oy, cx, cy, cw, ch, backgroundRegion, cg, o );
 
     QPaintDevice* devC = painter()->device();
-    const unsigned char* devBytesC = (const unsigned char*)devC;
-    if (((devBytesC[8] | (devBytesC[9] << 8)) & 0xf) != 3) {
+    if (devC->devType() != QInternal::Printer) {
         QRegion rg = backgroundRegion;
 #ifndef QT_NO_TRANSFORMATIONS
         QWMatrix wm = painter()->worldMatrix();
@@ -4938,8 +4783,7 @@ void CTextTable::draw(QPainter* p, int x, int y,
 			 cell->m_rect8.width()+2*m_x92,
 			 cell->m_rect8.height()+2*m_x92);
 		QPaintDevice* devT = p->device();
-		const unsigned char* devBytesT = (const unsigned char*)devT;
-		if (((devBytesT[8] | (devBytesT[9] << 8)) & 0xf) == 3) {
+		if (devT->devType() == QInternal::Printer) {
 		    qDrawPlainRect( p, r, cg.text(), m_x92 );
 		} else {
 		    int s = QMAX( m_cellspacing76-2*m_x92, 0);
@@ -4957,8 +4801,7 @@ void CTextTable::draw(QPainter* p, int x, int y,
     if ( m_border80 ) {
 	QRect r ( x-ox, y-oy, m_w16, m_h20 );
 	QPaintDevice* devT2 = p->device();
-	const unsigned char* devBytesT2 = (const unsigned char*)devT2;
-	if (((devBytesT2[8] | (devBytesT2[9] << 8)) & 0xf) == 3) {
+	if (devT2->devType() == QInternal::Printer) {
 	    qDrawPlainRect( p, QRect(r.x()+1, r.y()+1, r.width()-2, r.height()-2), cg.text(), m_border80 );
 	} else {
 	    int s = m_border80+QMAX( m_cellspacing76-2*m_x92, 0);
@@ -5039,10 +4882,9 @@ void CTextTable::realize(QPainter* p)
          * logicalDpiX = the metric(7) call (the PdmDpiX=7 family,
          * 8dp). */
         QPaintDevice* dev = p->device();
-        const unsigned char* devBytes = (const unsigned char*)dev;
-        if (((devBytes[8] | (devBytes[9] << 8)) & 0xf) != 3) {
+        if (dev->devType() != QInternal::Printer) {
             QPaintDeviceMetrics metrics(dev);
-            double xscale = (double)metrics.logicalDpiX() / 96.0;
+            double xscale = scale_factor(metrics.logicalDpiX());
             m_cellspacing76 = (int)(m_cellspacing76 * xscale);
             m_border80 = (int)(m_border80 * xscale);
             m_x92 = (int)(m_x92 * xscale);      /* innerborder */
@@ -5173,14 +5015,13 @@ void CTextImage::draw(QPainter* p, int x, int y, int ox, int oy,
     }
 
     QPaintDevice* devI = p->device();
-    const unsigned char* devBytesI = (const unsigned char*)devI;
-    if (((devBytesI[8] | (devBytesI[9] << 8)) & 0xf) == 3) {
+    if (devI->devType() == QInternal::Printer) {
 #ifndef QT_NO_TRANSFORMATIONS
         p->saveWorldMatrix();
         QPaintDeviceMetrics metrics(p->device());
         p->translate( x-ox, y-oy );
-        p->scale( (double)metrics.logicalDpiY() / 96.0,
-                  (double)metrics.logicalDpiY() / 96.0 );
+        p->scale( scale_factor(metrics.logicalDpiY()),
+                  scale_factor(metrics.logicalDpiY()) );
         p->drawPixmap( 0, 0, m_pixmap28 );
         p->restoreWorldMatrix();
 #else
@@ -5267,12 +5108,11 @@ void CTextImage::realize(QPainter* p)
     if (p == 0)
         return;
     QPaintDevice* dev = p->device();
-    const unsigned char* devBytes = (const unsigned char*)dev;
-    if (((devBytes[8] | (devBytes[9] << 8)) & 0xf) == 3) {
+    if (dev->devType() == QInternal::Printer) {
         QPaintDeviceMetrics metrics(dev);
-        double scaleH = (double)metrics.logicalDpiX() / 96.0;
+        double scaleH = scale_factor(metrics.logicalDpiX());
         m_w16 = (int)(scaleH * m_w16);
-        double scaleV = (double)metrics.logicalDpiY() / 96.0;
+        double scaleV = scale_factor(metrics.logicalDpiY());
         m_h20 = (int)(scaleV * m_h20);
     }
 }
@@ -5346,8 +5186,7 @@ void CTextHorizontalLine::draw(QPainter* p, int x, int y,
     QRect r( x-ox, y-oy, m_w16, m_h20);
     to.erase( p, r );
     QPaintDevice* devH = p->device();
-    const unsigned char* devBytesH = (const unsigned char*)devH;
-    if (((devBytesH[8] | (devBytesH[9] << 8)) & 0xf) == 3) {
+    if (devH->devType() == QInternal::Printer) {
         QPen oldPen = p->pen();
         p->setPen( QPen( cg.text(), m_h20/8 ) );
         p->drawLine( r.left()-1, y-oy+m_h20/2, r.right()+1, y-oy+m_h20/2 );
@@ -5388,10 +5227,9 @@ void CTextHorizontalLine::realize(QPainter* p)
     if (p == 0)
         return;
     QPaintDevice* dev = p->device();
-    const unsigned char* devBytes = (const unsigned char*)dev;
-    if (((devBytes[8] | (devBytes[9] << 8)) & 0xf) == 3) {
+    if (dev->devType() == QInternal::Printer) {
         QPaintDeviceMetrics metrics(dev);
-        double scaleV = (double)metrics.logicalDpiY() / 96.0;
+        double scaleV = scale_factor(metrics.logicalDpiY());
         m_h20 = (int)(scaleV * m_h20);
     }
 }
@@ -5460,32 +5298,13 @@ int CRichTextFormatter::gotoNextLine(QPainter* painter)
         CTextParagraph* rt = m_rt0;   /* 8dh: m_rt0 is a CTextParagraph*
                                        * (gotoNextLine touches only
                                        * paragraph members) */
-        int s3;
-        int m = rt->m_item76->margin(QStyleSheetItem::MarginBottom);
-        if (m == -1)
-            s3 = 0;
-        else
-            s3 = rt->m_item76->margin(QStyleSheetItem::MarginBottom);
-        if (rt->m_nextSibling92 == 0) {
-            CTextParagraph* par = rt->m_parent0;
-            if (par != 0)
-                s3 += par->bottomMargin();
-        }
+        /* Qt's form (2026-12-18): m = bottomMargin(); m -= the next
+         * paragraph's topMargin() (the inline margin functions) */
+        int s3 = rt->bottomMargin();
         CTextParagraph* next = rt->nextInDocument();
-        int s2 = 0;
-        if (next != 0) {
-            int m2 = next->m_item76->margin(QStyleSheetItem::MarginTop);
-            if (m2 == -1)
-                s2 = 0;
-            else
-                s2 = next->m_item76->margin(QStyleSheetItem::MarginTop);
-            if (next->m_prevSibling88 == 0) {
-                CTextParagraph* npar = next->m_parent0;
-                if (npar != 0)
-                    s2 += npar->topMargin();
-            }
-        }
-        s3 = s3 - s2;
+        s3 -= next ? next->topMargin() : 0;   /* the vendor subtracts a
+                                               * zero when there is no
+                                               * next paragraph */
         if (s3 > 0) {
             m_flow4->adjustFlow(m_yQuery84, m_x44, s3, true);
             m_yQuery84 = m_yQuery84 + s3;
@@ -6392,11 +6211,10 @@ void CRichTextFormatter::gotoParagraph(QPainter* p, CTextParagraph* par)
          * vtable calls = the QPaintDeviceMetrics logicalDpiX/Y public
          * API (the metrics-class-friend path, 8dp). */
         QPaintDevice* devG = p->device();
-        const unsigned char* devBytesG = (const unsigned char*)devG;
-        if (((devBytesG[8] | (devBytesG[9] << 8)) & 0xf) == 3) {
+        if (devG->devType() == QInternal::Printer) {
             QPaintDeviceMetrics metrics(devG);
-            m_scale96 = (double)metrics.logicalDpiX() / 96.0;
-            m_x104 = (double)metrics.logicalDpiY() / 96.0;
+            m_scale96 = scale_factor(metrics.logicalDpiX());
+            m_x104 = scale_factor(metrics.logicalDpiY());
         }
     }
     if (par == 0)
@@ -6421,46 +6239,15 @@ void CRichTextFormatter::gotoParagraph(QPainter* p, CTextParagraph* par)
     m_x8 = 0;
     m_x12 = -1;
     m_yQuery84 = par->m_origin96;
-    /* Block A — the top margin */
-    s0 = par->m_item76->margin(QStyleSheetItem::MarginTop);
-    if (s0 == -1)
-        s0 = 0;
-    if (par->m_prevSibling88 == 0 && par->m_parent0 != 0)
-        s0 += par->m_parent0->topMargin();
-    int s4 = (int)((double)s0 * m_x104);
+    /* Qt's form (2026-12-18): the inline margin/alignment functions,
+     * which GCC expands one level as in the vendor */
+    int s4 = (int)(par->topMargin() * m_x104);
     m_flow4->adjustFlow(m_yQuery84, m_x44, s4, true);
-    if (par->m_parent0 != 0)
-        m_yQuery84 += s4;
-    /* Blocks B/C — the L/R margin bases (parent != 0 only) */
-    if (par->m_parent0 != 0) {
-        int s3 = par->totalMargin(QStyleSheetItem::MarginLeft);
-        int m = par->m_item76->margin(QStyleSheetItem::MarginLeft);
-        if (m != -1)
-            s3 += m;
-        m_leftBase68 = (int)((double)s3 * m_scale96);
-        s3 = par->totalMargin(QStyleSheetItem::MarginRight);
-        m = par->m_item76->margin(QStyleSheetItem::MarginRight);
-        if (m != -1)
-            s3 += m;
-        m_rightBase72 = (int)((double)s3 * m_scale96);
-    }
-    /* Block D — the label margins → the left indent */
-    {
-        int s3 = par->totalLabelMargin() + par->labelMargin();
-        m_leftIndent76 = (int)((double)s3 * m_scale96);
-    }
-    /* the align cascade */
-    int s1 = par->m_align116;
-    if (s1 == -1) {
-        s1 = par->m_item76->alignment();
-        if (s1 == -1) {
-            if (par->m_parent0 != 0)
-                s1 = par->m_parent0->alignment();
-            else
-                s1 = 1;
-        }
-    }
-    m_align92 = s1;
+    m_yQuery84 += s4;
+    m_leftBase68 = (int)(par->totalMargin(QStyleSheetItem::MarginLeft) * m_scale96);
+    m_rightBase72 = (int)(par->totalMargin(QStyleSheetItem::MarginRight) * m_scale96);
+    m_leftIndent76 = (int)(par->totalLabelMargin() * m_scale96);
+    m_align92 = par->alignment();
     m_x40 = m_flow4->m_width0;
     int res = adjustHorizontalMargins((CTextCustomItem::Clear)par->m_clear112);
     if (res != 0) {

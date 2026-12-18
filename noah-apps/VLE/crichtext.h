@@ -1295,7 +1295,16 @@ public:
          * Ev — the source qrichtext_p.h:323 declares + the cpp
          * defines — the 8?? inline form emitted no symbol). */
 
-    int alignment() const;
+    inline int alignment() const
+    {   /* Qt's inline (2026-12-18): no parent → AlignLeft (1); ours
+         * returned -1. The vendor's out-of-line copy @0x5184fc is GCC's
+         * recursive-inline expansion. */
+        if (m_align116 != QStyleSheetItem::Undefined)
+            return m_align116;
+        if (m_item76->alignment() != QStyleSheetItem::Undefined)
+            return m_item76->alignment();
+        return m_parent0 ? m_parent0->alignment() : (int)QStyleSheetItem::AlignLeft;
+    }
         /* vendor @0x5184fc (636 B, const) — IMPLEMENTED (round 8ck;
          * the decode in crichtext.cpp): the effective alignment —
          * m_align116 if != -1 (@0x51851c-24); else m_item76->
@@ -1353,7 +1362,12 @@ public:
          * skeleton's m_opaque8[52] is opaque/unconstructed — the raw
          * read mirrors the vendor's memory model). */
 
-    int totalLabelMargin() const;
+    inline int totalLabelMargin() const
+    {   /* Qt's inline (2026-12-18) */
+        int tlm = m_parent0 ? m_parent0->totalLabelMargin() : 0;
+        tlm += labelMargin();
+        return tlm;
+    }
         /* vendor @0x519688 (528 B, const) — IMPLEMENTED (round 8cm;
          * the decode in crichtext.cpp): **labelMargin(this) + the sum
          * of labelMargin over the WHOLE +0 parent chain** (the list
@@ -1366,7 +1380,13 @@ public:
          * jump into the accumulation with s0 = 0). The skeleton: the
          * equivalent while-loop. */
 
-    int totalMargin(QStyleSheetItem::Margin m) const;
+    inline int totalMargin(QStyleSheetItem::Margin m) const
+    {   /* Qt's inline (2026-12-18) */
+        int tm = m_parent0 ? m_parent0->totalMargin(m) : 0;
+        if (m_item76->margin(m) != QStyleSheetItem::Undefined)
+            tm += m_item76->margin(m);
+        return tm;
+    }
         /* vendor @0x518bc4 (940 B, const) — IMPLEMENTED (round 8co;
          * the decode in crichtext.cpp): **the sum of item->margin(m)
          * over this + the WHOLE +0 parent chain** (the Margin-
@@ -1381,7 +1401,13 @@ public:
          * into the accumulation with the accumulator = 0. The skeleton:
          * the equivalent while-loop (the sum is commutative). */
 
-    int bottomMargin() const;
+    inline int bottomMargin() const
+    {   /* Qt's inline (2026-12-18) */
+        int m = margin(QStyleSheetItem::MarginBottom);
+        if (!m_nextSibling92 && m_parent0)
+            m += m_parent0->bottomMargin();
+        return m;
+    }
         /* vendor @0x4edfbc (1100 B, const) — IMPLEMENTED (round 8dd
          * — the full trace COMPLETES 8cn's stub; the body in
          * crichtext.cpp). The source-level semantics (the vendor's
@@ -1404,7 +1430,14 @@ public:
          * **MarginBottom=3**, MarginAll=4, MarginVertical=5,
          * MarginHorizontal=6. The callers: gotoNextLine @0x4f2814/
          * 0x4f27d8 (the 8dc margin-collapse legs). */
-    int topMargin() const;
+    inline int topMargin() const
+    {   /* Qt's inline (2026-12-18): the parent's margin only for the
+         * first child (no prev, +88 — ours tested +92, the next) */
+        int m = margin(QStyleSheetItem::MarginTop);
+        if (!m_prevSibling88 && m_parent0)
+            m += m_parent0->topMargin();
+        return m;
+    }
         /* vendor @0x518778 (1100 B, const) — IMPLEMENTED (round 8dd
          * — the bottomMargin MIRROR CONFIRMED: the same 18 margin()
          * call sites, ALL `li a1,2` (MarginTop=2), the same
