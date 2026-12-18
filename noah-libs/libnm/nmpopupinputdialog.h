@@ -1,12 +1,11 @@
 /*
  * NMPopupInputDialog -- input popup of the NoMobile UI (libnm.so.1).
  *
- * Reconstructed from the export list; derives from NMMessageDialog (its constructor calls
- * the NMMessageDialog constructor with modal = TRUE). It holds a line edit, a search
- * dictionary text, and the input buttons added with addInputButton.
- *
- * RE open items: the bodies are approximate (the vendor's button layout and the dictionary
- * search are not reconstructed); the static helpers keep the vendor's signatures.
+ * Rewritten 2026-12-18 from the vendor disassembly; see nmpopupinputdialog.cpp. An
+ * NMMessageDialog (no Q_OBJECT: the vendor has no metaobject for it) on the
+ * inputdlg_bg.png skin. It holds a caption label (the base class's text label), a line
+ * edit and up to two NMPushButtons. sizeof = 196 (the vendor's operator new in the static
+ * helpers). The vendor compiled it into nmmessagedialog.cpp (CHECK_PTR file name).
  */
 #ifndef NM_POPUP_INPUT_DIALOG_H
 #define NM_POPUP_INPUT_DIALOG_H
@@ -15,13 +14,16 @@
 #include <qstring.h>
 
 class NMLineEdit;
+class NMPushButton;
 class QValidator;
 
 class NMPopupInputDialog : public NMMessageDialog
 {
 public:
-    NMPopupInputDialog( QWidget *parent, const QString &title, const QString &text,
-                        const QString &label );
+    // Vendor argument roles: caption is shown above the edit (setSearchDictionaryText);
+    // ok and cancel are the button texts (addInputButton / addInputOneButton).
+    NMPopupInputDialog( QWidget *parent, const QString &caption, const QString &ok,
+                        const QString &cancel );
     ~NMPopupInputDialog();
 
     void setLineEditValidator( QValidator * );
@@ -33,19 +35,24 @@ public:
     void addInputOneButton( const QString & );
     void addInputButton( const QString &, const QString & );
 
-    static int searchDictionary( QWidget *parent, const QString &title, const QString &text,
-                                 const QString &label, bool, int, int );
-    static int inputDialog2( QWidget *parent, const QString &title, QString &text,
-                             const QString &label, const QString &button, bool, int,
-                             QValidator *, int, int );
-    static int inputDialog( QWidget *parent, const QString &title, const QString &text,
-                            const QString &label, const QString &button, bool, int, int );
+    // searchDictionary and inputDialog return the entered text (the vendor returns a QString
+    // through the hidden result pointer); inputDialog2 returns exec()'s result.
+    static QString searchDictionary( QWidget *parent, const QString &caption,
+                                     const QString &ok, const QString &text, bool password,
+                                     int, int );
+    static int inputDialog2( QWidget *parent, const QString &caption, QString &text,
+                             const QString &ok, const QString &cancel, bool password,
+                             int maxLength, QValidator *, int, int );
+    static QString inputDialog( QWidget *parent, const QString &caption, const QString &ok,
+                                const QString &cancel, const QString &text, bool password,
+                                int, int );
 
 private:
-    void adjustForm();
+    void adjustForm();              // overrides NMMessageDialog::adjustForm (vtable +416)
 
-    NMLineEdit *m_edit;
-    QString m_dictionaryText;
+    NMLineEdit *m_edit;             // +184 created by setLineEditText
+    NMPushButton *m_okButton;       // +188 accept()
+    NMPushButton *m_cancelButton;   // +192 reject()
 };
 
 #endif // NM_POPUP_INPUT_DIALOG_H

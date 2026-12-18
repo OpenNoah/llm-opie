@@ -501,7 +501,7 @@ void NMMessageDialog::information( const QString &, QWidget *parent, const QStri
     NMMessageDialog *dlg = new NMMessageDialog( parent, TRUE, 0, 0 );
 #line 1011 "nmmessagedialog.cpp"
     CHECK_PTR( dlg );
-#line 510 "nmmessagedialog.cpp"
+#line 505 "nmmessagedialog.cpp"
     dlg->setText( text );
     dlg->setTimer( timeout );
     dlg->setIcon( IconInformation );
@@ -523,7 +523,7 @@ int NMMessageDialog::information( QWidget *parent, const QString &text, const QS
     NMMessageDialog *dlg = new NMMessageDialog( parent, TRUE, 0, 0 );
 #line 980 "nmmessagedialog.cpp"
     CHECK_PTR( dlg );
-#line 532 "nmmessagedialog.cpp"
+#line 527 "nmmessagedialog.cpp"
     dlg->setText( text );
     dlg->setButton( Button0, b0, 0, 0 );
     dlg->setButton( Button1, b1, 0, 0 );
@@ -541,7 +541,7 @@ int NMMessageDialog::warning( QWidget *parent, const QString &text, const QStrin
     NMMessageDialog *dlg = new NMMessageDialog( parent, TRUE, 0, 0 );
 #line 1062 "nmmessagedialog.cpp"
     CHECK_PTR( dlg );
-#line 550 "nmmessagedialog.cpp"
+#line 545 "nmmessagedialog.cpp"
     dlg->setText( text );
     dlg->setButton( Button0, b0, 0, 0 );
     dlg->setButton( Button1, b1, 0, 0 );
@@ -562,7 +562,7 @@ int NMMessageDialog::confirm( const QString &, QWidget *parent, const QString &t
     NMMessageDialog *dlg = new NMMessageDialog( parent, TRUE, 0, 0 );
 #line 904 "nmmessagedialog.cpp"
     CHECK_PTR( dlg );
-#line 571 "nmmessagedialog.cpp"
+#line 566 "nmmessagedialog.cpp"
     dlg->setText( text );
     dlg->setIcon( IconQuestion );
     dlg->setButton( Button0, b0, 0, 0 );
