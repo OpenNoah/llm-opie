@@ -1531,6 +1531,114 @@ void VLEDraw::Draw_diandeng(int i)
     }
 }
 
+/* Draw_hdbzq — @0x572978 (5584 B). The 滑动变阻器 (slide rheostat)
+ * records in fact_hdbzq (50 x 224 B; p walks the +12 flag, so p[-2]/
+ * p[-1] are x/y, p[1] the show flag, d24 = total resistance, d40 = the
+ * slider position 0..1). First, every record's four terminal offsets
+ * (+100/+116/+132/+148) are set for the current view. Then, up to the
+ * first unused record (vendor: return, not skip):
+ *  - normal view: bmp_hdbzq at (x - 48, y - 19); sign view: the
+ *    resistor box, leads, ticks and the slider arrow at
+ *    x + ((int)(float)(d40 * 60) * 97 - 3007) / 193;
+ *  - with the show flag: 总阻值: R 欧姆 and 滑片位置:P% in blue;
+ *  - normal view: the slider image bmp_hk at
+ *    x + ((int)(float)(d40 * 93) * 97 - 5141) / 193 and the four
+ *    terminal dots (pen and brush restored);
+ *  - the red selection frame (adjust_key 12).
+ * Notes 16 §90; checked against the disassembly only. */
+extern QImage bmp_hdbzq;          /* vlecanvasview.cpp */
+extern QImage bmp_hk;
+void VLEDraw::Draw_hdbzq()
+{
+    for (int* t = &fact_hdbzq[25]; t != &fact_hdbzq[25 + 50 * 56]; t += 56) {
+        if (show_sign == 0) {
+            t[0] = -47;  t[1] = -13;
+            t[4] = 47;   t[5] = -13;
+            t[8] = -23;  t[9] = 11;
+            t[12] = 24;  t[13] = 11;
+        } else if (show_sign == 1) {
+            t[0] = -31;  t[1] = -8;
+            t[4] = 31;   t[5] = -8;
+            t[8] = -31;  t[9] = 3;
+            t[12] = 31;  t[13] = 3;
+        }
+    }
+    int* p = &fact_hdbzq[3];
+    for (int i = 0; i < 50; i++, p += 56) {
+        if (*p == 0)
+            return;
+        if (show_sign == 0) {
+            m_painter.drawImage(p[-2] - 48, p[-1] - 19, bmp_hdbzq);
+        } else {
+            m_painter.setPen(Qt::black);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.setPenWidth(2);
+            m_painter.Rectangle(p[-2] - 16, p[-1] - 1, p[-2] + 16, p[-1] + 8);
+            m_painter.moveTo(p[-2] - 34, p[-1] - 8);
+            m_painter.lineTo(p[-2] + 34, p[-1] - 8);
+            m_painter.moveTo(p[-2] - 34, p[-1] + 3);
+            m_painter.lineTo(p[-2] - 16, p[-1] + 3);
+            m_painter.moveTo(p[-2] + 34, p[-1] + 3);
+            m_painter.lineTo(p[-2] + 16, p[-1] + 3);
+            m_painter.moveTo(p[-2] - 31, p[-1] - 9);
+            m_painter.lineTo(p[-2] - 31, p[-1] - 7);
+            m_painter.moveTo(p[-2] + 31, p[-1] - 9);
+            m_painter.lineTo(p[-2] + 31, p[-1] - 7);
+            m_painter.moveTo(p[-2] + 31, p[-1] + 4);
+            m_painter.lineTo(p[-2] + 31, p[-1] + 2);
+            m_painter.moveTo(p[-2] - 31, p[-1] + 4);
+            m_painter.lineTo(p[-2] - 31, p[-1] + 2);
+            float f = *(double*)&p[7] * 60.0;
+            int sx = ((int)f * 97 - 3007) / 193 + p[-2];
+            m_painter.moveTo(sx, p[-1] - 8);
+            m_painter.lineTo(sx, p[-1] - 1);
+            m_painter.moveTo(sx, p[-1] - 1);
+            m_painter.lineTo(sx - 2, p[-1] - 4);
+            m_painter.moveTo(sx, p[-1] - 1);
+            m_painter.lineTo(sx + 2, p[-1] - 4);
+            m_painter.setPenWidth(1);
+        }
+        if (p[1] == 1) {
+            QString s = QString::number(*(double*)&p[3], 'g', 6);
+            m_painter.setPen(Qt::blue);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut(p[-2] - bmp_hdbzq.width() / 2,
+                              p[-1] - bmp_hdbzq.height() / 2 - 2 * m_painter.TextHeight(),
+                              tr("\xd7\xdc\xd7\xe8\xd6\xb5") + ": " + s + " " + tr("\xc5\xb7\xc4\xb7"));
+            s = QString::number(*(double*)&p[7] * 100.0, 'g', 6);
+            m_painter.setPen(Qt::blue);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut(p[-2] - bmp_hdbzq.width() / 2,
+                              p[-1] - bmp_hdbzq.height() / 2 - m_painter.TextHeight(),
+                              tr("\xbb\xac\xc6\xac\xce\xbb\xd6\xc3:") + s + "%");
+        }
+        if (show_sign == 0) {
+            float f = *(double*)&p[7] * 93.0;
+            m_painter.drawImage(((int)f * 97 - 5141) / 193 + p[-2], p[-1] - 17, bmp_hk);
+            QPen pen = m_painter.pen();
+            QBrush brush = m_painter.brush();
+            m_painter.setPen(Qt::black);
+            m_painter.setBrush(Qt::yellow);
+            m_painter.Ellipse(p[-2] + p[22] - 3, p[-1] + p[23] - 3,
+                              p[-2] + p[22] + 3, p[-1] + p[23] + 3);
+            m_painter.Ellipse(p[-2] + p[26] - 3, p[-1] + p[27] - 3,
+                              p[-2] + p[26] + 3, p[-1] + p[27] + 3);
+            m_painter.Ellipse(p[-2] + p[30] - 3, p[-1] + p[31] - 3,
+                              p[-2] + p[30] + 3, p[-1] + p[31] + 3);
+            m_painter.Ellipse(p[-2] + p[34] - 3, p[-1] + p[35] - 3,
+                              p[-2] + p[34] + 3, p[-1] + p[35] + 3);
+            m_painter.setPen(pen);
+            m_painter.setBrush(brush);
+        }
+        if (adjust_key == 12 && just_obj_no == i) {
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.setPen(Qt::red);
+            int* r = (int*)((char*)fact_hdbzq + i * 224);
+            m_painter.Rectangle(r[1] - 48, r[2] - 19, r[1] + 48, r[2] + 19);
+        }
+    }
+}
+
 /* Draw_dianyuan — @0x57A664 (4660 B). Type 2, 电源 (power supply). The four battery renderers
  * (dianyuan, 9vdianchi, xudianchi, gandianchi) are the same code with a
  * different selection key: the bitmap 1 px lower than centred; with the
