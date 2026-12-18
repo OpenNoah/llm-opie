@@ -244,12 +244,13 @@
  * Allocated with operator new + placement-new QLabel (vendor pattern). */
 #include <qlabel.h>   /* the container EMBEDS a QLabel by value */
 
+class QPushButton;
 struct Nk2BtnCont
 {
     /* Qt's QMBData(QMessageBox*) : iconLabel(parent, "icon"); its QSize
      * buttonSize default-constructs to (-1, -1) (2026-12-18). */
     Nk2BtnCont( QWidget* parent )
-        : iconLabel( parent, "icon" ), btnWidth( -1 ), btnHeight( -1 ) {}
+        : iconLabel( parent, "icon" ) {}
 
     int      count;         /* +0   */
     int      flag4;         /* +4   — zeroed by setIconPixmap @0x43e660 */
@@ -257,10 +258,14 @@ struct Nk2BtnCont
     int      specs[3];      /* +236 */
     int      defIndex;      /* +248 */
     int      escIndex;      /* +252 */
-    int      btnWidth;      /* +256 — init -1; resizeButtons writes
-                               max sizeHint width (45 when none) */
-    int      btnHeight;     /* +260 — init -1; resizeButtons: 22 */
-    QWidget* widgets[3];    /* +264 */
+    QSize    buttonSize;    /* +256/+260 — Qt's QSize (-1, -1); resizeButtons
+                               writes (max sizeHint width >= 45, 22). A QSize,
+                               not two ints: its inline ctor stores through
+                               its own `this`, so GCC keeps init's
+                               CHECK_PTR(mbd) test as the vendor does
+                               (2026-12-18) */
+    QPushButton* widgets[3]; /* +264 — Qt's QPushButton *pb[3] (the vendor
+                               calls QPushButton::resize(const QSize&)) */
 };
 
 class NK2MessageBox : public QDialog
@@ -362,7 +367,7 @@ private:
     Nk2BtnCont*  m_buttons;      /* vendor +172 — the button container */
     int          m_w176;         /* vendor +176 — zeroed by init @0x440294 */
     int          m_w180;         /* vendor +180 — zeroed by init @0x44028c */
-    unsigned char m_b184;        /* vendor +184 — set near the auto-close
+    bool m_b184;                 /* vendor +184 — set near the auto-close
                                     singleShot @0x440650 (sb v0,184) */
     /* vendor +32 (clicked widget — buttonClicked scans for it; inside
      * the QWidget/QDialog base region, i.e. the vendor reuses a base

@@ -17,6 +17,7 @@
 #include <qcursor.h>
 #include <qevent.h>
 #include <qlabel.h>
+#include <qpushbutton.h>
 #include <qtimer.h>
 #include <qstyle.h>
 #include <qpalette.h>
@@ -153,11 +154,9 @@ NK2MessageBox::NK2MessageBox(QWidget* parent, const char* name)
  * vendor body. */
 NK2MessageBox::~NK2MessageBox()
 {
-    if (m_buttons) {
-        m_buttons->iconLabel.~QLabel();
-        operator delete(m_buttons);
-        m_buttons = 0;
-    }
+    delete m_buttons;    /* Qt's ~QMessageBox: delete mbd (2026-12-18; the
+                          * old form also nulled the pointer, which the
+                          * vendor does not) */
 }
 
 /* ------------------------------------------------------------------ */
@@ -495,20 +494,20 @@ void NK2MessageBox::init(int button0, int button1, int button2)
                 tr(kNk2BtnLabels[m_buttons->specs[i]]),
                 this, buttonName, 0);
             QPixmap pm = Resource::loadPixmap("np1000/system/calibrate");
-            QPushButton* pb = (QPushButton*) m_buttons->widgets[i];
-            pb->setBackgroundPixmap(pm);
-            pb->setBackgroundOrigin(QWidget::ParentOrigin);
-            if (m_buttons->defIndex == i) {
-                pb->setDefault(TRUE);
-                pb->setFocus();
+            /* Qt's form: mbd->pb[i] re-read for each call (2026-12-18) */
+            m_buttons->widgets[i]->setBackgroundPixmap(pm);
+            m_buttons->widgets[i]->setBackgroundOrigin(QWidget::ParentOrigin);
+            if ( m_buttons->defIndex == i ) {
+                m_buttons->widgets[i]->setDefault( TRUE );
+                m_buttons->widgets[i]->setFocus();
             }
-            pb->setAutoDefault(TRUE);
-            pb->setFocusPolicy(QWidget::StrongFocus);
-            connect(pb, SIGNAL(clicked()), this, SLOT(buttonClicked()));
+            m_buttons->widgets[i]->setAutoDefault( TRUE );
+            m_buttons->widgets[i]->setFocusPolicy( QWidget::StrongFocus );
+            connect( m_buttons->widgets[i], SIGNAL(clicked()), SLOT(buttonClicked()) );
         }
     }
     resizeButtons();
-    m_w180 = m_w176 = 0;               /* QMessageBox reserved1/reserved2 */
+    m_w176 = m_w180 = 0;               /* Qt: reserved1 = reserved2 = 0 (+176/+180) */
     setFontPropagation(SameFont);
     setPalettePropagation(SamePalette);
     m_textWidget->setBackgroundOrigin(QWidget::ParentOrigin);
@@ -543,19 +542,21 @@ void NK2MessageBox::init(int button0, int button1, int button2)
  */
 void NK2MessageBox::resizeButtons()
 {
-    QSize s( 0, 0 );
-    for ( int i = 0; i < m_buttons->count; i++ ) {
-        QSize hint = m_buttons->widgets[i]->sizeHint();
-        if ( s.width() < hint.width() )
-            s.setWidth( hint.width() );
-        s.setHeight( 22 );
+    /* Qt 2.3's QMessageBox::resizeButtons, _WS_QWS_ branch, with the
+     * vendor's change: the height is the constant 22, not the max
+     * sizeHint height (2026-12-18). */
+    int i;
+    QSize maxSize( 0, 0 );
+    for ( i=0; i<m_buttons->count; i++ ) {
+        QSize s = m_buttons->widgets[i]->sizeHint();
+        maxSize.setWidth(  QMAX(maxSize.width(), s.width()) );
+        maxSize.setHeight( 22 );
     }
-    if ( s.width() < 45 )
-        s.setWidth( 45 );
-    m_buttons->btnWidth  = s.width();
-    m_buttons->btnHeight = s.height();
-    for ( int i = 0; i < m_buttons->count; i++ )
-        ( (QPushButton *) m_buttons->widgets[i] )->resize( s );
+    // small buttons hard to hit with stylus
+    maxSize.setWidth( QMAX(maxSize.width(), 45) );
+    m_buttons->buttonSize = maxSize;
+    for ( i=0; i<m_buttons->count; i++ )
+        m_buttons->widgets[i]->resize( maxSize );
 }
 
 /* nk2public shared pixmap loader @0x4545a4 (2012 B) —
@@ -625,8 +626,8 @@ void NK2MessageBox::adjustSize()
     m_textWidget->adjustSize();
     QSize labelSize( m_textWidget->size() );
     int n  = m_buttons->count;
-    int bw = m_buttons->btnWidth;
-    int bh = m_buttons->btnHeight;
+    int bw = m_buttons->buttonSize.width();
+    int bh = m_buttons->buttonSize.height();
     int border = bh/3 - style().buttonDefaultIndicatorWidth();
     if ( border <= 0 )
         border = 6;
@@ -849,8 +850,8 @@ void NK2MessageBox::resizeEvent(QResizeEvent*)
      * skeleton). pb[i] = m_buttons->widgets[i]. */
     int i;
     int n  = m_buttons->count;
-    int bw = m_buttons->btnWidth;
-    int bh = m_buttons->btnHeight;
+    int bw = m_buttons->buttonSize.width();
+    int bh = m_buttons->buttonSize.height();
     int border = bh/3 - style().buttonDefaultIndicatorWidth();
     if ( border <= 0 )
         border = 6;
