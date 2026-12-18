@@ -229,5 +229,15 @@ int MyToolBar::setChildNo(QObject *child, int no)
     return appended;                        /* the child's final index */
 }
 
+const int SYSTEM_BUTTON_WIDTH = 32;
+const int SYSTEM_BUTTON_HEIGHT = 19;
+const int USER_BUTTON_WIDTH = 20;
+const int USER_BUTTON_HEIGHT = 20;
+const int MENU_BUTTON_WIDTH = 33;
+const int MENU_BUTTON_HEIGHT = 20;
+const int TITLE_BUTTON_SPACE = 1;
+const int YI_FONT_HEIGHT = 15;
+const int YI_FONT_WIDTH = 21;
+
 /* round 8dY — the .moc include (MOCGROUPS). round 8dZ — the four signals. */
 #include "mytoolbar.moc"

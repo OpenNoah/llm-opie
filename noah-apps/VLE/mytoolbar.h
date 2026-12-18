@@ -97,4 +97,18 @@ signals:
      * virtual (moc-generated T functions — no vtable impact). */
 };
 
+/* Layout constants defined in mytoolbar.cpp (vendor .rodata
+ * 0x5CD0B0..0x5CD0D3, the tail of this TU). The six named ones are in
+ * the vendor's dynsym; the three *_HEIGHT names are ours (nothing reads
+ * them, so the vendor exports no name). Notes 16 §60. */
+extern const int SYSTEM_BUTTON_WIDTH;    /* 32 */
+extern const int SYSTEM_BUTTON_HEIGHT;   /* 19 */
+extern const int USER_BUTTON_WIDTH;      /* 20 */
+extern const int USER_BUTTON_HEIGHT;     /* 20 */
+extern const int MENU_BUTTON_WIDTH;      /* 33 */
+extern const int MENU_BUTTON_HEIGHT;     /* 20 */
+extern const int TITLE_BUTTON_SPACE;     /* 1 */
+extern const int YI_FONT_HEIGHT;         /* 15 */
+extern const int YI_FONT_WIDTH;          /* 21 */
+
 #endif /* MYTOOLBAR_H */
