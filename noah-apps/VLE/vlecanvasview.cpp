@@ -340,35 +340,74 @@ int bmp_fact_two_obj[200]; /* @0x6485C0 (800 B = 200 QImage* ptrs) — the
                               fact_two_obj image map (createJiuLiuFaDianJi/
                               createQuXian-family + the 79 referencing sites) */
 
-/* 8gBN — THE FOUR source-QImage OBJECTS of Draw_xianquan_and_citie (the
- * dynsym OBJECTs — the 4-B "sizes" are the misreport pattern (§38fp): they
- * ARE QImage objects, and sizeof(QImage) == 4 — the ONE member
- * `QImageData *data` (qimage.h:218 `} *data;`) — the vendor's 4-B-stride
- * layout is coherent). RUNTIME-LOADED source images (§38ld's IMAGE-FAMILY
- * BLOCKER — the loader that fills them is NOT reconstructed): the file
- * words are garbage (0x1F / 0x437BA0 / 0x80030000 / 0xFFFFFFF8 — no valid
- * data ptrs); the skeleton mirrors them DEFAULT-CONSTRUCTED (null) — the
- * g_color_ptr null-mirror policy. The family continues past these four:
- * bmp_wenduji @0x648598, bmp_qiege0 @0x6485AC, bmp_qiege1 @0x6485B0,
- * bmp_jinshugan @0x6485B4, bmp_djctn @0x6485B8 (§38fp's map — later
- * rounds declare them as their Draw_* members land): */
-QImage bmp_xianquan0;    /* @0x64859C — the coil (线圈) source image 0 */
-QImage bmp_xianquan1;    /* @0x6485A0 — the coil source image 1 */
-QImage bmp_citie0;       /* @0x6485A4 — the magnet (磁铁) source image 0 */
-QImage bmp_citie1;       /* @0x6485A8 — the magnet source image 1 */
+/* The source images (0x6484D0..0x6485BC, one QImage each; the
+ * dynsym names). loadOriginalImage fills them at start-up from the
+ * picture files (not reconstructed yet), so here they stay
+ * default-constructed (null). objmap is the blank image that
+ * makeFactImageTurn2 copies; the bmp_* are the component pictures. */
+QImage objmap;                  /* @0x6484D0 */
+QImage bmp_dianzu;              /* @0x6484D4 */
+QImage bmp_hdbzq;               /* @0x6484D8 */
+QImage bmp_hk;                  /* @0x6484DC */
+QImage bmp_dianzusi;            /* @0x6484E0 */
+QImage bmp_bianzuxiang;         /* @0x6484E4 */
+QImage bmp_gandianchi;          /* @0x6484E8 */
+QImage bmp_xudianchi;           /* @0x6484EC */
+QImage bmp_gandianchizu;        /* @0x6484F0 */
+QImage bmp_xudianchizu;         /* @0x6484F4 */
+QImage bmp_9vdianchi;           /* @0x6484F8 */
+QImage bmp_dianyuan;            /* @0x6484FC */
+QImage bmp_3_15ya;              /* @0x648500 */
+QImage bmp_3_15ya2;             /* @0x648504 */
+QImage bmp_06_3liu;             /* @0x648508 */
+QImage bmp_06_3liu2;            /* @0x64850C */
+QImage bmp_dianliuji;           /* @0x648510 */
+QImage bmp_dianliuji2;          /* @0x648514 */
+QImage bmp_dianyabiao;          /* @0x648518 */
+QImage bmp_dianyabiao2;         /* @0x64851C */
+QImage bmp_dianliubiao;         /* @0x648520 */
+QImage bmp_dianliubiao2;        /* @0x648524 */
+QImage bmp_oumubiao;            /* @0x648528 */
+QImage bmp_wanyongbiao;         /* @0x64852C */
+QImage bmp_haoanbiao;           /* @0x648530 */
+QImage bmp_haoanbiao2;          /* @0x648534 */
+QImage bmp_ddkg0;               /* @0x648538 */
+QImage bmp_ddkg1;               /* @0x64853C */
+QImage bmp_shdkg0;              /* @0x648540 */
+QImage bmp_shdkg1;              /* @0x648544 */
+QImage bmp_shdkg2;              /* @0x648548 */
+QImage bmp_diandeng;            /* @0x64854C */
+QImage bmp_xinhaodeng;          /* @0x648550 */
+QImage bmp_xinhaodeng_hong;     /* @0x648554 */
+QImage bmp_xinhaodeng_cheng;    /* @0x648558 */
+QImage bmp_xinhaodeng_huang;    /* @0x64855C */
+QImage bmp_xinhaodeng_lan;      /* @0x648560 */
+QImage bmp_xinhaodeng_lv;       /* @0x648564 */
+QImage bmp_xinhaodeng_qing;     /* @0x648568 */
+QImage bmp_xinhaodeng_zi;       /* @0x64856C */
+QImage bmp_dianling;            /* @0x648570 */
+QImage bmp_dianling1;           /* @0x648574 */
+QImage bmp_baoxiansi0;          /* @0x648578 */
+QImage bmp_baoxiansi1;          /* @0x64857C */
+QImage bmp_erjiguan;            /* @0x648580 */
+QImage bmp_dcjdq0;              /* @0x648584 */
+QImage bmp_dcjdq1;              /* @0x648588 */
+QImage bmp_yinchuxian;          /* @0x64858C */
+QImage bmp_shuiweiji;           /* @0x648590 */
+QImage bmp_swjyemian;           /* @0x648594 */
+QImage bmp_wenduji;             /* @0x648598 */
+QImage bmp_xianquan0;           /* @0x64859C */
+QImage bmp_xianquan1;           /* @0x6485A0 */
+QImage bmp_citie0;              /* @0x6485A4 */
+QImage bmp_citie1;              /* @0x6485A8 */
+QImage bmp_qiege0;              /* @0x6485AC */
+QImage bmp_qiege1;              /* @0x6485B0 */
+QImage bmp_jinshugan;           /* @0x6485B4 */
+QImage bmp_djctn;               /* @0x6485B8 */
+QImage bmp_djcts;               /* @0x6485BC */
 /* @0x648908 (44 B): the 电灯 bulb images (11 QImages); [0] is the
- * default bulb createDengPao copies. Filled by loadOriginalImage (not
- * reconstructed); default-constructed here. */
+ * default bulb createDengPao copies. Filled by loadOriginalImage. */
 QImage bmp_deng[11];
-/* @0x648518/@0x64851C: the 数字伏特表 pictures, 接线柱正向 and 反向
- * (createShuZiFuTeBiao). Loaded by loadOriginalImage (not
- * reconstructed); default-constructed here. */
-QImage bmp_dianyabiao;
-QImage bmp_dianyabiao2;
-/* @0x648530/@0x648534: the 微安表 pictures (createWeiAnBiao);
- * default-constructed like the others. */
-QImage bmp_haoanbiao;
-QImage bmp_haoanbiao2;
 
 /* initWeiAnBiaoJieXianZhu — @0x58BF88 (148 B — DECODED REAL 8fe). THE
  * MACHINE ("微安表接线柱" init — the microammeter connection-POST palette;
@@ -445,105 +484,388 @@ void initPuTongAnPeiBiaoJieXianZhu(int i)
     }
 }
 
-/* loadFactImage — @0x58DC40 (2044 B) — the vendor's free function (the
- * fact_two_obj image loader — make_fact_two_obj_pic calls it per claim;
- * _Z13loadFactImagei). STUBBED (8fr — the image-loading/resource round
- * will fill it); the stub name-matches.
- *
- * THE ANALYSIS (8gBF — the 8gBC GOT-key resolved every slot):
- *  - THE STRUCTURE: type = fact_two_obj[i].e[1] (+4); if (type >= 86)
- *    return; else a GP-RELATIVE JUMP TABLE at de_pool+11328 (0x5D2C40),
- *    86 entries (types 0-85) — each entry a gp-relative offset (`lw a0,
- *    0(tab+type*4); addu a0,a0,gp; jr a0`).
- *  - THE PER-CASE PATTERN (×23 distinct cases): tmp =
- *    (source_image)->copy(); *bmp_fact_two_obj[i] = tmp; ~tmp — i.e.
- *    bmp_fact_two_obj[i] = source_image[type]->copy() (the [gp−28840]
- *    copy + [gp−30180] operator= + [gp−27188] ~QImage + [gp−23524]
- *    bmp_fact_two_obj — the ×23 counts).
- *  - SOME CASES SUB-DISPATCH on e[2] (+8 — the state field): e.g. the
- *    58dd64 case: if (e[2]==1) → 58e298; if (e[2]==2) → copy from
- *    [gp−31456]; else return.
- *  - THE SLOT KINDS: [gp−30180]=QImage::operator=, [gp−28840]=QImage::
- *    copy(), [gp−27188]=QImage::~QImage(), [gp−29872]=fact_two_obj,
- *    [gp−23524]=bmp_fact_two_obj, [gp−32736]=the de pool, [gp−30920]=
- *    _Unwind_Resume. THE ~20 REMAINING SLOTS ARE ALL DATA POINTERS into
- *    the 0x6484D0..0x648598 region (0x6484D0/D4/E0/E4/E8/EC/F0/F4/F8/FC/
- *    518/51C/520/524/528/52C/530/534/550/570/580/58C/590/598) — the
- *    SOURCE QImages.
- * WHY STUBBED (the 8gBF decision — THE IMAGE-FAMILY BLOCKER): the source
- * QImages (0x6484D0..0x648598) are UNDECLARED globals whose file words
- * are 0/40/29/31/0x4378E0 (NOT valid QImage data ptrs) — they are
- * RUNTIME-LOADED image resources (the component bitmaps loaded from the
- * resource files at startup). This SAME 0x6484D0 region blocks
- * makeFactImageTurn2's b!=0 path (8gBE). The image family
- * (loadFactImage + makeFactImageTurn2 + makeFactImageSymbol) lands when
- * the image-resource system (the loader that populates 0x6484D0..0x648598)
- * is reconstructed. */
-void loadFactImage(int)
+/* A typed view of one fact_two_obj record (312 B) for the create
+ * functions rebuilt at the dialog standard (notes 16 §75). The doubles
+ * are real doubles; GCC copies double constants as two words, which
+ * the older notes read as "type-confused float words". */
+struct FtoObj {
+    QString name;       /* +0 */
+    int     type;       /* +4 */
+    int     flag;       /* +8 the in-use flag */
+    int     show;       /* +12 */
+    int     w16;        /* +16 */
+    int     x, y;       /* +20/+24 */
+    int     jd[3];      /* +28/+32/+36 the junction ids */
+    int     pal[48];    /* +40..+228 the terminal/size palette */
+    double  d232, d240, d248, d256, d264, d272;
+    char    p1[32];
+};
+#define FOBJ(i)     ((*(FtoObj (*)[200])fact_two_obj)[i])
+
+/* loadFactImage — @0x58DC40 (2044 B). Resets the record's picture to a
+ * fresh copy of its component's source image (by type; the meters with
+ * two terminal directions pick by the +8 state). Other types keep their
+ * picture. The case order is the vendor's: each case's temporary has
+ * its own stack slot, allocated in source order. Notes 16 §79. */
+void loadFactImage(int i)
 {
-    /* STUB — @0x58DC40 (2044 B) — the jump-table + copy structure is
-     * DECODED (8gBF); the source QImages (0x6484D0..0x648598 — the
-     * runtime-loaded image resources) are the blocker. */
+    switch (FOBJ(i).type) {     /* +4 the type */
+    case 1:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_dianzu.copy();
+        break;
+    case 13:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_dianzusi.copy();
+        break;
+    case 14:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_bianzuxiang.copy();
+        break;
+    case 2:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_dianyuan.copy();
+        break;
+    case 21:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_gandianchi.copy();
+        break;
+    case 22:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_xudianchi.copy();
+        break;
+    case 23:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_gandianchizu.copy();
+        break;
+    case 24:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_xudianchizu.copy();
+        break;
+    case 25:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_9vdianchi.copy();
+        break;
+    case 4:
+        if (FOBJ(i).flag == 1)          /* +8 the terminal direction */
+            *(QImage*)bmp_fact_two_obj[i] = bmp_dianyabiao.copy();
+        else if (FOBJ(i).flag == 2)
+            *(QImage*)bmp_fact_two_obj[i] = bmp_dianyabiao2.copy();
+        break;
+    case 5:
+        if (FOBJ(i).flag == 1)          /* +8 the terminal direction */
+            *(QImage*)bmp_fact_two_obj[i] = bmp_dianliubiao.copy();
+        else if (FOBJ(i).flag == 2)
+            *(QImage*)bmp_fact_two_obj[i] = bmp_dianliubiao2.copy();
+        break;
+    case 53:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_oumubiao.copy();
+        break;
+    case 54:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_wanyongbiao.copy();
+        break;
+    case 55:
+        if (FOBJ(i).flag == 1)          /* +8 the terminal direction */
+            *(QImage*)bmp_fact_two_obj[i] = bmp_haoanbiao.copy();
+        else if (FOBJ(i).flag == 2)
+            *(QImage*)bmp_fact_two_obj[i] = bmp_haoanbiao2.copy();
+        break;
+    case 61:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_xinhaodeng.copy();
+        break;
+    case 62:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_dianling.copy();
+        break;
+    case 82:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_erjiguan.copy();
+        break;
+    case 83:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_yinchuxian.copy();
+        break;
+    case 84:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_shuiweiji.copy();
+        break;
+    case 85:
+        *(QImage*)bmp_fact_two_obj[i] = bmp_wenduji.copy();
+        break;
+    }
 }
 
-/* makeFactImageSymbol — @0x58E43C (6880 B) — the vendor's free function
- * (the SYMBOL image maker — make_fact_two_obj_pic's show_sign path;
- * _Z19makeFactImageSymboli). STUBBED (8fr — the image round); the stub
- * name-matches. */
-void makeFactImageSymbol(int)
+/* makeFactImageSymbol — @0x58E43C (6880 B). Redraws the record's
+ * picture as its circuit symbol (show_sign mode) for the 13 component
+ * types that have one; other types get a blank picture of the same size.
+ * Coordinates are relative to the symbol centre (+176/+180, pal[34]/[35])
+ * and the terminal offsets (pal[0]/[16], pal[2]/[18], pal[6]/[22]). The
+ * picture is drawn on a QPixmap and converted back with an alpha
+ * buffer. The cross-jumped tails in the vendor are written out per case.
+ * Notes 16 §79. */
+void makeFactImageSymbol(int i)
 {
-    /* STUB — @0x58E43C (6880 B) — the image round. */
+    QPixmap pm(((QImage*)bmp_fact_two_obj[i])->size(), -1, QPixmap::DefaultOptim);
+    VLPainter p(&pm);
+    p.setPen(QPen(Qt::black, 1, Qt::SolidLine));
+    p.setBrush(Qt::NoBrush);
+    switch (FOBJ(i).type) {
+    case 62:     /* 电铃 bell */
+        p.moveTo(FOBJ(i).pal[34] - 5, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] - 5, FOBJ(i).pal[35] - 3);
+        p.moveTo(FOBJ(i).pal[34] + 5, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 5, FOBJ(i).pal[35] - 3);
+        p.moveTo(FOBJ(i).pal[34] - 7, FOBJ(i).pal[35] - 3);
+        p.lineTo(FOBJ(i).pal[34] + 7, FOBJ(i).pal[35] - 3);
+        p.Arc(FOBJ(i).pal[34] - 7, FOBJ(i).pal[35] - 8, FOBJ(i).pal[34] + 7, FOBJ(i).pal[35] + 1,
+              FOBJ(i).pal[34] + 7, FOBJ(i).pal[35] - 3, FOBJ(i).pal[34] - 7, FOBJ(i).pal[35] - 3);
+        p.moveTo(FOBJ(i).pal[34] + 5, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 12, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] - 5, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] - 12, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[2], FOBJ(i).pal[35] - 1);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[2], FOBJ(i).pal[35] + 1);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[18], FOBJ(i).pal[35] - 1);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[18], FOBJ(i).pal[35] + 1);
+        break;
+    case 1:     /* 电阻 resistor */
+        p.Rectangle(FOBJ(i).pal[34] - 11, FOBJ(i).pal[35] - 4, FOBJ(i).pal[34] + 11, FOBJ(i).pal[35] + 4);
+        p.moveTo(FOBJ(i).pal[34] - 11, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] - 20, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + 11, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 20, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] + 2);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] + 2);
+        break;
+    case 2:     /* 电源 cell */
+        p.moveTo(FOBJ(i).pal[34] + 3, FOBJ(i).pal[35] - 5);
+        p.lineTo(FOBJ(i).pal[34] + 3, FOBJ(i).pal[35] + 5);
+        p.setPenWidth(2);
+        p.moveTo(FOBJ(i).pal[34] - 3, FOBJ(i).pal[35] - 3);
+        p.lineTo(FOBJ(i).pal[34] - 3, FOBJ(i).pal[35] + 4);
+        p.setPenWidth(1);
+        p.moveTo(FOBJ(i).pal[34] + 3, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 15, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] - 3, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] - 15, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[2], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[2], FOBJ(i).pal[35] + 2);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[18], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[18], FOBJ(i).pal[35] + 2);
+        break;
+    case 6:     /* 电灯 lamp */
+        p.Ellipse(FOBJ(i).pal[34] - 6, FOBJ(i).pal[35] - 6, FOBJ(i).pal[34] + 6, FOBJ(i).pal[35] + 6);
+        p.moveTo(FOBJ(i).pal[34] - 4, FOBJ(i).pal[35] - 4);
+        p.lineTo(FOBJ(i).pal[34] + 4, FOBJ(i).pal[35] + 4);
+        p.moveTo(FOBJ(i).pal[34] - 4, FOBJ(i).pal[35] + 4);
+        p.lineTo(FOBJ(i).pal[34] + 4, FOBJ(i).pal[35] - 4);
+        p.moveTo(FOBJ(i).pal[34] + 6, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 14, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] - 6, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] - 14, FOBJ(i).pal[35]);
+        p.moveTo(0, FOBJ(i).pal[35] - 2);
+        p.lineTo(0, FOBJ(i).pal[35] + 2);
+        p.moveTo(((QImage*)bmp_fact_two_obj[i])->width() - 1, FOBJ(i).pal[35] - 2);
+        p.lineTo(((QImage*)bmp_fact_two_obj[i])->width() - 1, FOBJ(i).pal[35] + 2);
+        break;
+    case 13:     /* 电阻丝 resistance wire */
+        p.moveTo(FOBJ(i).pal[34] - 11, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] - 8, FOBJ(i).pal[35] - 4);
+        p.lineTo(FOBJ(i).pal[34] - 4, FOBJ(i).pal[35] + 4);
+        p.lineTo(FOBJ(i).pal[34] - 1, FOBJ(i).pal[35] - 4);
+        p.lineTo(FOBJ(i).pal[34] + 2, FOBJ(i).pal[35] + 4);
+        p.lineTo(FOBJ(i).pal[34] + 6, FOBJ(i).pal[35] - 4);
+        p.lineTo(FOBJ(i).pal[34] + 8, FOBJ(i).pal[35] + 4);
+        p.lineTo(FOBJ(i).pal[34] + 11, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] - 11, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] - 19, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + 11, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 19, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] + 2);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] + 2);
+        break;
+    case 14:     /* 变阻箱 */
+        p.Rectangle(FOBJ(i).pal[34] - 4, FOBJ(i).pal[35] - 11, FOBJ(i).pal[34] + 4, FOBJ(i).pal[35] + 11);
+        p.moveTo(FOBJ(i).pal[34], FOBJ(i).pal[35] - 11);
+        p.lineTo(FOBJ(i).pal[34], FOBJ(i).pal[35] - 17);
+        p.moveTo(FOBJ(i).pal[34], FOBJ(i).pal[35] + 11);
+        p.lineTo(FOBJ(i).pal[34], FOBJ(i).pal[35] + 17);
+        p.moveTo(FOBJ(i).pal[34] - 1, FOBJ(i).pal[35] - 15);
+        p.lineTo(FOBJ(i).pal[34] + 1, FOBJ(i).pal[35] - 15);
+        p.moveTo(FOBJ(i).pal[34] - 1, FOBJ(i).pal[35] + 15);
+        p.lineTo(FOBJ(i).pal[34] + 1, FOBJ(i).pal[35] + 15);
+        break;
+    case 21:     /* 干电池 */
+        p.moveTo(FOBJ(i).pal[34] + 3, FOBJ(i).pal[35] - 10);
+        p.lineTo(FOBJ(i).pal[34] + 3, FOBJ(i).pal[35] + 10);
+        p.setPenWidth(2);
+        p.moveTo(FOBJ(i).pal[34] - 3, FOBJ(i).pal[35] - 5);
+        p.lineTo(FOBJ(i).pal[34] - 3, FOBJ(i).pal[35] + 5);
+        p.setPenWidth(1);
+        p.moveTo(FOBJ(i).pal[34] + 3, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 45, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] - 3, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] - 45, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] + 2);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] + 2);
+        break;
+    case 22:     /* 蓄电池 */
+        p.moveTo(FOBJ(i).pal[34] + 3, FOBJ(i).pal[35] - 13);
+        p.lineTo(FOBJ(i).pal[34] + 3, FOBJ(i).pal[35] + 7);
+        p.setPenWidth(2);
+        p.moveTo(FOBJ(i).pal[34] - 3, FOBJ(i).pal[35] - 8);
+        p.lineTo(FOBJ(i).pal[34] - 3, FOBJ(i).pal[35] + 2);
+        p.setPenWidth(1);
+        p.moveTo(FOBJ(i).pal[34] + 3, FOBJ(i).pal[35] - 3);
+        p.lineTo(FOBJ(i).pal[34] + 20, FOBJ(i).pal[35] - 3);
+        p.moveTo(FOBJ(i).pal[34] - 3, FOBJ(i).pal[35] - 3);
+        p.lineTo(FOBJ(i).pal[34] - 20, FOBJ(i).pal[35] - 3);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[2], FOBJ(i).pal[35] - 5);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[2], FOBJ(i).pal[35] - 1);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[18], FOBJ(i).pal[35] - 5);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[18], FOBJ(i).pal[35] - 1);
+        break;
+    case 23:     /* 干电池组 */
+        p.moveTo(FOBJ(i).pal[34] + 13, FOBJ(i).pal[35] - 5);
+        p.lineTo(FOBJ(i).pal[34] + 13, FOBJ(i).pal[35] + 5);
+        p.setPenWidth(2);
+        p.moveTo(FOBJ(i).pal[34] + 7, FOBJ(i).pal[35] - 3);
+        p.lineTo(FOBJ(i).pal[34] + 7, FOBJ(i).pal[35] + 4);
+        p.setPenWidth(1);
+        p.moveTo(FOBJ(i).pal[34] - 7, FOBJ(i).pal[35] - 5);
+        p.lineTo(FOBJ(i).pal[34] - 7, FOBJ(i).pal[35] + 5);
+        p.setPenWidth(2);
+        p.moveTo(FOBJ(i).pal[34] - 13, FOBJ(i).pal[35] - 3);
+        p.lineTo(FOBJ(i).pal[34] - 13, FOBJ(i).pal[35] + 4);
+        p.setPenWidth(1);
+        p.setPen(Qt::DotLine);
+        p.moveTo(FOBJ(i).pal[34] - 7, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 7, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] - 7, FOBJ(i).pal[35] + 1);
+        p.lineTo(FOBJ(i).pal[34] + 7, FOBJ(i).pal[35] + 1);
+        p.setPen(Qt::SolidLine);
+        p.setPenWidth(1);
+        p.moveTo(FOBJ(i).pal[34] + 13, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 25, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] - 13, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] - 25, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] + 2);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] + 2);
+        break;
+    case 24:     /* 蓄电池组 */
+        p.moveTo(FOBJ(i).pal[34] + 13, FOBJ(i).pal[35] - 5);
+        p.lineTo(FOBJ(i).pal[34] + 13, FOBJ(i).pal[35] + 5);
+        p.setPenWidth(2);
+        p.moveTo(FOBJ(i).pal[34] + 7, FOBJ(i).pal[35] - 3);
+        p.lineTo(FOBJ(i).pal[34] + 7, FOBJ(i).pal[35] + 4);
+        p.setPenWidth(1);
+        p.moveTo(FOBJ(i).pal[34] - 7, FOBJ(i).pal[35] - 5);
+        p.lineTo(FOBJ(i).pal[34] - 7, FOBJ(i).pal[35] + 5);
+        p.setPenWidth(2);
+        p.moveTo(FOBJ(i).pal[34] - 13, FOBJ(i).pal[35] - 3);
+        p.lineTo(FOBJ(i).pal[34] - 13, FOBJ(i).pal[35] + 4);
+        p.setPenWidth(1);
+        p.setPen(Qt::DotLine);
+        p.moveTo(FOBJ(i).pal[34] - 7, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 7, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] - 7, FOBJ(i).pal[35] + 1);
+        p.lineTo(FOBJ(i).pal[34] + 7, FOBJ(i).pal[35] + 1);
+        p.setPen(Qt::SolidLine);
+        p.setPenWidth(1);
+        p.moveTo(FOBJ(i).pal[34] + 13, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 20, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] - 13, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] - 20, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[6], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[6], FOBJ(i).pal[35] + 2);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[22], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[22], FOBJ(i).pal[35] + 2);
+        break;
+    case 25:     /* 9V 电池 */
+        p.moveTo(FOBJ(i).pal[34] + 1, FOBJ(i).pal[35] - 5);
+        p.lineTo(FOBJ(i).pal[34] + 1, FOBJ(i).pal[35] + 5);
+        p.setPenWidth(2);
+        p.moveTo(FOBJ(i).pal[34] - 1, FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] - 1, FOBJ(i).pal[35] + 2);
+        p.setPenWidth(1);
+        p.moveTo(FOBJ(i).pal[34] + 1, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 9, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] - 1, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] - 9, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] + 2);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] + 2);
+        break;
+    case 61:     /* 信号灯 */
+        p.Ellipse(FOBJ(i).pal[34] - 6, FOBJ(i).pal[35] - 6, FOBJ(i).pal[34] + 6, FOBJ(i).pal[35] + 6);
+        p.moveTo(FOBJ(i).pal[34] - 4, FOBJ(i).pal[35] - 4);
+        p.lineTo(FOBJ(i).pal[34] + 4, FOBJ(i).pal[35] + 4);
+        p.moveTo(FOBJ(i).pal[34] - 4, FOBJ(i).pal[35] + 4);
+        p.lineTo(FOBJ(i).pal[34] + 4, FOBJ(i).pal[35] - 4);
+        p.moveTo(FOBJ(i).pal[34] + 6, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 15, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] - 6, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] - 15, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[2], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[2], FOBJ(i).pal[35] + 2);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[18], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[18], FOBJ(i).pal[35] + 2);
+        break;
+    case 82:     /* 二极管 */
+        p.moveTo(FOBJ(i).pal[34] + 5, FOBJ(i).pal[35] - 3);
+        p.lineTo(FOBJ(i).pal[34] + 5, FOBJ(i).pal[35] + 3);
+        p.moveTo(FOBJ(i).pal[34] + 5, FOBJ(i).pal[35] - 1);
+        p.lineTo(FOBJ(i).pal[34] + 5, FOBJ(i).pal[35] + 1);
+        p.moveTo(FOBJ(i).pal[34] + 4, FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + 4, FOBJ(i).pal[35] + 2);
+        p.moveTo(FOBJ(i).pal[34] + 3, FOBJ(i).pal[35] - 1);
+        p.lineTo(FOBJ(i).pal[34] + 3, FOBJ(i).pal[35] + 1);
+        p.moveTo(FOBJ(i).pal[34] + 2, FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + 2, FOBJ(i).pal[35] + 2);
+        p.moveTo(FOBJ(i).pal[34] + 1, FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + 1, FOBJ(i).pal[35] + 2);
+        p.moveTo(FOBJ(i).pal[34], FOBJ(i).pal[35] - 3);
+        p.lineTo(FOBJ(i).pal[34], FOBJ(i).pal[35] + 3);
+        p.moveTo(FOBJ(i).pal[34] - 1, FOBJ(i).pal[35] - 3);
+        p.lineTo(FOBJ(i).pal[34] - 1, FOBJ(i).pal[35] + 3);
+        p.moveTo(FOBJ(i).pal[34] - 1, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] - 16, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + 6, FOBJ(i).pal[35]);
+        p.lineTo(FOBJ(i).pal[34] + 16, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] + 2);
+        p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] - 2);
+        p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] + 2);
+        break;
+    }
+    p.end();
+    *(QImage*)bmp_fact_two_obj[i] = pm;
+    ((QImage*)bmp_fact_two_obj[i])->setAlphaBuffer(TRUE);
 }
 
-/* makeFactImageTurn2 — @0x590830 (508 B) — the vendor's free function
- * (makeFactImageTurn's non-22/24-type tail target; _Z18makeFactImageTurn2ib
- * = the 18-char name + (int, bool) — the machine's a2/a3 at the tail jr
- * are the CALLER's leftovers; the callee reads a0/a1 only). STUBBED
- * (8fr — the image round); the stub name-matches.
- *
- * THE ANALYSIS (8gBE — the 8gBC GOT-key resolved the slots):
- *  - [gp−29432] = 0x5905B8 = makeFactImageTurn_90 (a DIRECT function
- *    pointer — the 8gBC "direct pointer" slot kind); [gp−26152] =
- *    0x59031C = makeFactImageTurn_180; [gp−29872] = 0x7677C8 =
- *    fact_two_obj; [gp−23524] = bmp_fact_two_obj; [gp−28840] =
- *    QImage::copy(); [gp−30180] = QImage::operator=; [gp−27188] =
- *    QImage::~QImage(); [gp−30920] = _Unwind_Resume.
- *  - THE b==0 PATH (the makeFactImageTurn tail — a1=0 — is FULLY CLEAR):
- *    state = fact_two_obj[i].e[2] (+8); state==3 → turn_90(i),
- *    turn_180(i); state==5 → turn_90, turn_180, turn_90, turn_180; state==
- *    7 → turn_180(i), turn_90(i); else return. (The state==3 tail and the
- *    state==5 tail SHARE the 590970 turn_90 + 590988 turn_180 blocks —
- *    the t9-sharing trick.)
- *  - THE b!=0 PATH (5908b4 — NOT CLEAR): tmp = (QImage at [gp−26632] =
- *    0x6484D0)->copy(); *bmp_fact_two_obj[i] = tmp; ~tmp; THEN the SAME
- *    state rotation. [gp−26632] = 0x6484D0 is an UNDECLARED global (the
- *    0x6484CC..0x6485C0 gap — its words are 0, 40, 29, 31, 0x4378E0 —
- *    NOT a recognizable QImage; [0x6484D0] = 0 = a null data ptr).
- *  - SIX CALLERS ([gp−23520] = 0x646B00 = makeFactImageTurn2): 0x55e7b8,
- *    0x571034, 0x5841dc, 0x585150, 0x586524, 0x590a78 (makeFactImageTurn
- *    — a1=0 CONFIRMED). The other five callers' b values are NOT visible
- *    near the call (a1 set far earlier) — so b!=0 may be REACHABLE.
- * WHY STUBBED (the 8gBE decision): the b==0 path is clear, but the b!=0
- * path's copy source (0x6484D0) is undeclared/unclear AND b!=0 may be
- * reachable (5 unresolved callers). Transcribing b==0 alone would be
- * UNSAFE if any caller passes b=true. The function lands when 0x6484D0's
- * identity + the five callers' b values are resolved. */
-void makeFactImageTurn2(int, bool)
+
+/* makeFactImageTurn2 — @0x590830 (508 B). With b, first reset the
+ * record's picture to a copy of objmap. Then rotate it for the record's
+ * state (+8): 3 → 90+180, 5 → twice 90+180, 7 → 180+90, anything else
+ * unchanged. Notes 16 §79. */
+void makeFactImageTurn2(int i, bool b)
 {
-    /* STUB — @0x590830 (508 B) — the b==0 state-branch logic is FULLY
-     * DECODED (8gBE — see above); the b!=0 path (the 0x6484D0 copy) is
-     * the blocker. */
+    if (b)
+        *(QImage*)bmp_fact_two_obj[i] = objmap.copy();
+    switch (fact_two_obj[i * 78 + 2]) {
+    case 3:
+        makeFactImageTurn_90(i);
+        makeFactImageTurn_180(i);
+        break;
+    case 5:
+        makeFactImageTurn_90(i);
+        makeFactImageTurn_180(i);
+        makeFactImageTurn_90(i);
+        makeFactImageTurn_180(i);
+        break;
+    case 7:
+        makeFactImageTurn_180(i);
+        makeFactImageTurn_90(i);
+        break;
+    }
 }
 
-/* makeFactImageTurn — @0x590A2C (200 B — DECODED REAL 8fr — the image
- * turn dispatcher). THE MACHINE: e = &fact_two_obj[i] (the 312-stride);
- * type = e[1] (+4); state = e[2] (+8 — THE ROTATION STATE, the
- * turnObject 1→3→5→7 cycle field); type == 22 || type == 24 → if
- * (state == 3): makeFactImageTurn_90(i) + makeFactImageTurn_180(i) +
- * makeFactImageTurn_90(i) (THE TRIPLE — the turnObject PATH A default's
- * shape); else return. Other types → the TAIL CALL
- * makeFactImageTurn2(i, false) (the machine's jr t9 with a0 = i, a1 = 0
- * — the (int, bool) params; a2/a3 = the caller's leftovers). */
 void makeFactImageTurn(int i)
 {
     int* e = (int*)((char*)fact_two_obj + i * 312);
@@ -559,43 +881,30 @@ void makeFactImageTurn(int i)
     makeFactImageTurn2(i, 0);          /* the vendor's tail call */
 }
 
-/* make_fact_two_obj_pic — @0x590AF4 (360 B — DECODED REAL 8fr — THE
- * MANGLED-NAME CORRECTION: _Z21make_fact_two_obj_pici = the 21-char
- * name "make_fact_two_obj_pic" + the int param "i" (the 8fe rule — the
- * old VOID(void)/"dead-setup" reading was the misparse; the create*-
- * family's delay-slot `move a0,s4` and changePictureOrSymbol's
- * `move a0,s0` are LIVE). THE MACHINE: if (!bmp_fact_two_obj[i]) →
- * bmp_fact_two_obj[i] = new QImage (the new(4) + QImage() + store,
- * @0x590BF4-590C28 — the store is the b's delay slot); loadFactImage(i)
- * [STUB]; type = fact_two_obj[i]+4; **if (type < 83)** → the gp-relative
- * JUMP TABLE at de+12004 @0x5D2EF4 (83 entries, read programmatically):
- * the 11 types {2, 9, 10, 17, 18, 19, 20, 21, 57, 58, 78} → 0x590BA0:
- * if (show_sign == 1) → makeFactImageSymbol(i) [STUB] (the [gp-21516]
- * = slot 0x6472D4 → 0x7656E4 = show_sign ✓); the other 68 types →
- * 0x590BD0: the tail makeFactImageTurn(i) [the 8fr REAL]; **types
- * 79/80/81/82 →
- * 0x5932D8/0x592848/0x59E5D0 — ALL INSIDE dingyibl** (its default path
- * @+0xAEC, its case-0 block @+0x5C, and an internal block @+0xBDE4 —
- * the vendor's table REUSES dingyibl's dispatch blocks for these types;
- * NOT reproduced — dingyibl is stubbed and NO current create* writes
- * types 79-82; gate-inert); type >= 83 → straight to the tail
- * makeFactImageTurn(i). */
+/* make_fact_two_obj_pic — @0x590AF4 (360 B). Makes sure the record has
+ * a QImage, reloads its picture (loadFactImage), draws the circuit
+ * symbol instead when show_sign is on and the type has one, then
+ * applies the record's rotation (makeFactImageTurn).
+ *
+ * The type switch is a jump table at 0x5D2EE4 (83 entries). Its 13
+ * symbol types match makeFactImageSymbol's cases. The old reading
+ * (0x5D2EF4, "types 79..82 jump into dingyibl") was 16 bytes off; the
+ * types and the early return built from it were wrong until §79.
+ * The pointer-typed null test gives the vendor's block layout (the
+ * vendor array is presumably QImage*[200]). Notes 16 §79. */
 void make_fact_two_obj_pic(int i)
 {
-    if (!bmp_fact_two_obj[i])
+    if (((QImage**)bmp_fact_two_obj)[i] == 0)
         bmp_fact_two_obj[i] = (int)new QImage;
-    loadFactImage(i);                          /* the STUB */
-    int type = ((int*)((char*)fact_two_obj + i * 312))[1];   /* +4 */
-    if (type >= 79 && type <= 82)
-        return;   /* the vendor tail-calls into dingyibl's blocks — documented */
-    if (type < 83 &&
-        (type == 2  || type == 9  || type == 10 || type == 17 ||
-         type == 18 || type == 19 || type == 20 || type == 21 ||
-         type == 57 || type == 58 || type == 78)) {
-        if (show_sign == 1)
-            makeFactImageSymbol(i);            /* the STUB */
+    loadFactImage(i);
+    switch (FOBJ(i).type) {
+    case 1: case 2: case 6: case 13: case 14: case 21: case 22:
+    case 23: case 24: case 25: case 61: case 62: case 82:
+        if (show_sign == 1)            /* the types makeFactImageSymbol draws */
+            makeFactImageSymbol(i);
+        break;
     }
-    makeFactImageTurn(i);                      /* the 8fr REAL */
+    makeFactImageTurn(i);
 }
 
 /* free_all_data — @0x58D420 (284 B — DECODED REAL 8fs — the canvas data
@@ -5616,23 +5925,6 @@ int VLECanvasView::createObject()
                    (the int assumption — §38en) */
 }
 
-/* A typed view of one fact_two_obj record (312 B) for the create
- * functions rebuilt at the dialog standard (notes 16 §75). The doubles
- * are real doubles; GCC copies double constants as two words, which
- * the older notes read as "type-confused float words". */
-struct FtoObj {
-    QString name;       /* +0 */
-    int     type;       /* +4 */
-    int     flag;       /* +8 the in-use flag */
-    int     show;       /* +12 */
-    int     w16;        /* +16 */
-    int     x, y;       /* +20/+24 */
-    int     jd[3];      /* +28/+32/+36 the junction ids */
-    int     pal[48];    /* +40..+228 the terminal/size palette */
-    double  d232, d240, d248, d256, d264, d272;
-    char    p1[32];
-};
-#define FOBJ(i)     ((*(FtoObj (*)[200])fact_two_obj)[i])
 
 int judge_name(const QString&);   /* fwd decl — the definition is below (8fR);
                                    * HOISTED here in 8fT so the create-family
