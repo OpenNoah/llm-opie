@@ -149,14 +149,12 @@ class QStringList;
  * HeiHeZi, initPopupMenu 2824, openHeiHeZi 304, the mouse×3 virtuals
  * (624/696/1764), free_all_data (284).
  */
-/* THE E_CREATE_KEY enum — GLOBAL scope (the vendor's mangling:
- * setKeyE12E_CREATE_KEY — the length-prefixed UNQUALIFIED name — NOT the
- * nested NS_ form; the 8fC fix). The 26 machine-verified values (the
- * 8fB/§38em mini-emulator trace of createObject's binary-search switch
- * @0x553f2c — the names are INVENTED (the vendor's source names are
- * unrecoverable — the enum is not in the moc data; the VALUES are exact).
- * The vendor's tree also carries DEAD li artifacts (2,3,5,13,21,22,51,82,
- * 83,86,96,2001,3000 — they trace to the default) — not cases. */
+/* The E_CREATE_KEY enum is at global scope: the vendor mangles
+ * setKey(E_CREATE_KEY) with the unqualified name. The enumerator names
+ * are ours (the vendor's are not recoverable); the 38 values are the
+ * cases of createObject's decision tree at 0x553f2c, read with the
+ * branch delay slots followed. (The §38em trace ignored the delay slots
+ * and found only 26 of them; notes 16 §91.) */
 enum E_CREATE_KEY {
     E_KEY_1 = 1,        /* createDianZhu */
     E_KEY_2 = 2,        /* createDianYuan */
