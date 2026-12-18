@@ -3593,16 +3593,15 @@ void CTextTable::draw(QPainter* p, int x, int y,
      * The devType: the 8dp byte-cast idiom (== 3). */
     m_painter60 = p;
     for (CTextTableCell* cell = m_cells28.first(); cell; cell = m_cells28.next() ) {
-	if ( y + m_x84 + cell->m_rect8.top() - m_cellspacing76 < cy+ch
-	     && y + m_x84 + 2*m_cellspacing76 + cell->m_rect8.bottom() >= cy ) {
+	if ( y + m_x84 + cell->geometry().top() - m_cellspacing76 < cy+ch
+	     && y + m_x84 + 2*m_cellspacing76 + cell->geometry().bottom() >= cy ) {
 	    cell->draw( x+m_x84, y+m_x84, ox, oy, cx, cy, cw, ch, backgroundRegion, cg, to );
 	    if ( m_border80 ) {
-		QRect r( x+m_x84+cell->m_rect8.x()-m_x92-ox,
-			 y+m_x84+cell->m_rect8.y()-m_x92-oy,
-			 cell->m_rect8.width()+2*m_x92,
-			 cell->m_rect8.height()+2*m_x92);
-		QPaintDevice* devT = p->device();
-		if (devT->devType() == QInternal::Printer) {
+		QRect r( x+m_x84+cell->geometry().x()-m_x92-ox,
+			 y+m_x84+cell->geometry().y()-m_x92-oy,
+			 cell->geometry().width()+2*m_x92,
+			 cell->geometry().height()+2*m_x92);
+		if ( p->device()->devType() == QInternal::Printer ) {
 		    qDrawPlainRect( p, r, cg.text(), m_x92 );
 		} else {
 		    int s = QMAX( m_cellspacing76-2*m_x92, 0);
@@ -3612,15 +3611,14 @@ void CTextTable::draw(QPainter* p, int x, int y,
 			p->fillRect( r.left()-s, r.top()-s, r.width()+2*s, s, cg.button() );
 			p->fillRect( r.left()-s, r.bottom(), r.width()+2*s, s, cg.button() );
 		    }
-		    qDrawShadePanel( p, r, cg, true, m_x92 );
+		    qDrawShadePanel( p, r, cg, TRUE, m_x92 );
 		}
 	    }
 	}
     }
     if ( m_border80 ) {
 	QRect r ( x-ox, y-oy, m_w16, m_h20 );
-	QPaintDevice* devT2 = p->device();
-	if (devT2->devType() == QInternal::Printer) {
+	if ( p->device()->devType() == QInternal::Printer ) {
 	    qDrawPlainRect( p, QRect(r.x()+1, r.y()+1, r.width()-2, r.height()-2), cg.text(), m_border80 );
 	} else {
 	    int s = m_border80+QMAX( m_cellspacing76-2*m_x92, 0);
@@ -3630,7 +3628,7 @@ void CTextTable::draw(QPainter* p, int x, int y,
 		p->fillRect( r.left(), r.top(), r.width(), s, cg.button() );
 		p->fillRect( r.left(), r.bottom()-s, r.width(), s, cg.button() );
 	    }
-	    qDrawShadePanel( p, r, cg, false, m_border80 );
+	    qDrawShadePanel( p, r, cg, FALSE, m_border80 );
 	}
 	backgroundRegion = backgroundRegion.subtract( r );
     }
