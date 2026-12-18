@@ -2539,11 +2539,39 @@ void VLECanvasView::initPopupMenu()
 
 /* deal_dianxian_data — @0x5C6678 (536 B) — STUB (the 8gL: the wire
  * data deleter — deleteObject calls it ×7 (the per-path wire cleanup:
- * 0x5455D8/0x545E74/0x545FD0/0x546D1C/0x546D88/0x5474F4/0x54765C);
- * the wire round will fill). */
+ * 0x5455D8/0x545E74/0x545FD0/0x546D1C/0x546D88/0x5474F4/0x54765C) +
+ * make_dlk_apart (the REAL mode-3 path) + the 8gAF deal_* wire scans
+ * (ddszkg/meters ×1, hdbzq ×3)). **THE 8gAF FULL DECODE (comment-only
+ * — the refcount machinery's dependencies)**:
+ * (0) THE PREAMBLE: s5 = [gp−24332] ([0x6467D4] — **the shared-null
+ *     slot pointer: 0 IN THE FILE, no relocs, no code stores — an
+ *     EXTERNAL (runtime-linker?) init; the NK2Window D0/D1 destructors
+ *     (@0x438654+) read the same slot**); s3 = [s5] (the object);
+ *     s3 == 0 → s3 = FACTORY ([gp−25000] = stub 0x5C9940, **selector
+ *     t8 = 1850**); then the protect-increment: [s3] = [s3]+1 (the
+ *     0x5C66D8 delay).
+ * (1) THE WIRE COMPACTION: the scan for the FIRST mode == 0 wire (the
+ *     bound: a0 == 499 → NO compaction — **wire 499 never tested, the
+ *     off-by-one quirk**); on the match (index a2): the loop (s2 =
+ *     a2+1): **f(matched, next) FIRST** (QString::operator= — the +0
+ *     name), then the copy: matched+4/+8/+12 ← next (the sentinel/
+ *     end1/end2), the points +16..+815 ← next (the 50 16-B pairs),
+ *     +816..+828 ← next (count/mode/counter/index), dbl@832..+844 ←
+ *     next (2 doubles); the gate s2 < 499 (a2 = s2 via the 0x5C67F0
+ *     delay) → wires matched..498 ← matched+1..499 (**wire 499 STALE**
+ *     — the family quirk).
+ * (2) THE REF-COUNT EPILOGUE: [s3] = [s3]−1; **!= 0 → RETURN**; == 0 →
+ *     [s3] = 0; if s3 == [s5] → [s5] = 0 (the 0x5C6870 delay) → the
+ *     TAIL CALL: DESTRUCTOR ([gp−25424] = stub 0x5C9A90, **selector
+ *     t8 = 1744**)(s3).
+ * WHY COMMENT-ONLY: the factory/destructor are the .MIPS.stubs
+ * dispatchers (the f mechanism — selectors 1850/1744 — runtime-
+ * resolved, the targets unknown from the file) + the shared-null slot
+ * is externally initialized. The compaction itself is fully decoded
+ * above (the REAL lands with the refcount resolution). */
 void deal_dianxian_data()
 {
-    /* @0x5C6678 (536 B) — STUB. */
+    /* @0x5C6678 (536 B) — STUB (the 8gAF decode above). */
 }
 
 /* ================= THE deal_* FAMILY (the 8gAE discovery) ================
@@ -2651,6 +2679,215 @@ void deal_fact_dcjdq_data()
  * openHeiHeZi BLOCKER's class!) + **VLECanvasView::openHeiHeZi
  * @0x525448**. THE ORDER ASYMMETRY vs dcjdq: heuhezi = copy-THEN-call
  * (f sees the POST-copy rec); dcjdq = call-THEN-copy. */
+
+/* THE 8gAF REALs — the four remaining fact-array handlers (the shapes
+ * re-derived from dfd2.txt, 759 lines). THE SHARED SHAPE:
+ * (1) THE SCAN — the first free slot (the per-array flag + bound);
+ * (2) THE WIRE SCAN — the hole record's **E1 second endpoint id**
+ *     (ddszkg +36 / the meters +52 / hdbzq +108 — fact_to_obj's E1
+ *     +28 field) vs **wire.+8 (end1)**: the match → deal_dianxian_data()
+ *     + [wire+820] = 0 (the vendor's delay-slot mode clear) — **the
+ *     object's deletion also deletes its connected wire** (hdbzq:
+ *     **THREE× the call+clear — the vendor quirk**); the terminated
+ *     wire scan (mode == 0 ends, ≤500);
+ * (3) THE COMPACTION — recs i..N−2 ← recs i+1..N−1 (**the last slot
+ *     STALE — never cleared, the vendor quirk**): **f(rec_j, rec_{j+1})
+ *     FIRST** (= QString::operator= at the +0 name — the 8ft
+ *     resolution), then the word copies **with the per-array EXCLUSIONS**
+ *     (dcjdq: words 1..33; ddszkg: 1..25 — none; **the meters: word 3
+ *     (+12..+15) NOT copied**; **hdbzq: word 5 (+20..+23) NOT copied**;
+ *     heuhezi: words 0..5, f at +24, copy-then-call; dcjdq: 1..33).
+ * The gates: dcjdq/hdbzq/ddszkg slti-49 (+ the 50/49 scan bounds); the
+ * meters: the 199 scan bound (no extra gate — i ≤ 198 guaranteed). */
+
+/* deal_fact_06_3abiao_data — @0x5C6890 (568 B) — 8gAF REAL: the meter
+ * compaction (the flag @+32; the hole's +52 wire match; the words
+ * 1/2/4..35 — word 3 excluded). THE MIRROR of deal_fact_3_15vbiao_data
+ * (the vendor's duplicated code — the two meters' siblings). */
+void deal_fact_06_3abiao_data()
+{
+    int i = 0;
+    /* (1) THE SCAN — the first free slot (flag = [rec+32], bound 199) */
+    for (;;) {
+        if (((int*)((char*)fact_06_3abiao + i * 144))[8] != 0) {
+            i++;
+            if (i == 199)
+                return;              /* all full → no compaction */
+        } else {
+            break;                   /* the free slot found */
+        }
+    }
+    /* (2) THE WIRE SCAN — the hole's +52 (E1's second id) vs wire.+8 */
+    {
+        int hole_id = ((int*)((char*)fact_06_3abiao + i * 144))[13];
+        int w;
+        for (w = 0; w < 500; w++) {
+            int* wire = (int*)((char*)dianxian + w * 212);
+            if (wire[205] == 0)
+                break;               /* the mode — terminated */
+            if (wire[2] == hole_id) {
+                deal_dianxian_data();
+                wire[205] = 0;       /* the +820 clear (the delay slot) */
+                break;
+            }
+        }
+    }
+    /* (3) THE COMPACTION — recs i..198 ← recs i+1..199 (rec_199 STALE):
+     * f FIRST, then the words 1/2/4..35 (word 3 (+12..+15) NOT copied —
+     * the vendor quirk) */
+    for (int k = i; k < 199; k++) {
+        int* dst = (int*)((char*)fact_06_3abiao + k * 144);
+        int* src = dst + 36;         /* +144 — the next record */
+        *(QString*)(void*)dst = *(QString*)(void*)src;  /* f: the +0 name */
+        dst[1] = src[1];             /* +4 */
+        dst[2] = src[2];             /* +8 */
+        /* dst[3] (+12..+15) — NOT copied (the vendor quirk) */
+        for (int j = 4; j <= 35; j++)
+            dst[j] = src[j];         /* +16..+143 */
+    }
+}
+
+/* deal_fact_3_15vbiao_data — @0x5C6AC8 (568 B) — 8gAF REAL: the meter
+ * compaction (the IDENTICAL shape — the vendor's duplicated code). */
+void deal_fact_3_15vbiao_data()
+{
+    int i = 0;
+    for (;;) {
+        if (((int*)((char*)fact_3_15vbiao + i * 144))[8] != 0) {
+            i++;
+            if (i == 199)
+                return;
+        } else {
+            break;
+        }
+    }
+    {
+        int hole_id = ((int*)((char*)fact_3_15vbiao + i * 144))[13];
+        int w;
+        for (w = 0; w < 500; w++) {
+            int* wire = (int*)((char*)dianxian + w * 212);
+            if (wire[205] == 0)
+                break;
+            if (wire[2] == hole_id) {
+                deal_dianxian_data();
+                wire[205] = 0;
+                break;
+            }
+        }
+    }
+    for (int k = i; k < 199; k++) {
+        int* dst = (int*)((char*)fact_3_15vbiao + k * 144);
+        int* src = dst + 36;
+        *(QString*)(void*)dst = *(QString*)(void*)src;
+        dst[1] = src[1];
+        dst[2] = src[2];
+        for (int j = 4; j <= 35; j++)
+            dst[j] = src[j];
+    }
+}
+
+/* deal_fact_hdbzq_data — @0x5C6D00 (792 B) — 8gAF REAL: the hdbzq
+ * compaction (the flag @+12, the 50/49 gates; the hole's **+108** wire
+ * match → **THREE× deal_dianxian_data + mode clear — the vendor
+ * quirk**; the words 1..4 + 6..55 — **word 5 (+20..+23) NOT copied** —
+ * the vendor quirk; recs i..48 ← recs i+1..49, rec_49 STALE). */
+void deal_fact_hdbzq_data()
+{
+    int i = 0;
+    /* (1) THE SCAN — the first free slot (flag = [rec+12], bound 50) */
+    for (;;) {
+        if (((int*)((char*)fact_hdbzq + i * 224))[3] != 0) {
+            i++;
+            if (i == 50)
+                return;
+        } else {
+            break;
+        }
+    }
+    /* (2) THE WIRE SCAN — the hole's +108 vs wire.+8; the match →
+     * THREE× the call+clear (the 0x5C6FC4-0x5C7008 blocks) */
+    {
+        int hole_id = ((int*)((char*)fact_hdbzq + i * 224))[27];
+        int w;
+        for (w = 0; w < 500; w++) {
+            int* wire = (int*)((char*)dianxian + w * 212);
+            if (wire[205] == 0)
+                break;
+            if (wire[2] == hole_id) {
+                deal_dianxian_data();
+                wire[205] = 0;
+                deal_dianxian_data();
+                wire[205] = 0;
+                deal_dianxian_data();
+                wire[205] = 0;
+                break;
+            }
+        }
+    }
+    /* (3) THE COMPACTION — the slti-49 gate; recs i..48 ← recs i+1..49
+     * (rec_49 STALE): f FIRST, then the words 1..4 + 6..55 (word 5
+     * (+20..+23) NOT copied — the vendor quirk) */
+    if (i < 49) {
+        for (int k = i; k < 49; k++) {
+            int* dst = (int*)((char*)fact_hdbzq + k * 224);
+            int* src = dst + 56;     /* +224 — the next record */
+            *(QString*)(void*)dst = *(QString*)(void*)src;  /* f: the +0 name */
+            dst[1] = src[1];         /* +4 */
+            dst[2] = src[2];         /* +8 */
+            dst[3] = src[3];         /* +12 */
+            dst[4] = src[4];         /* +16 */
+            /* dst[5] (+20..+23) — NOT copied (the vendor quirk) */
+            for (int j = 6; j <= 55; j++)
+                dst[j] = src[j];     /* +24..+220 */
+        }
+    }
+}
+
+/* deal_fact_ddszkg_data — @0x5C7018 (528 B) — 8gAF REAL: the ddszkg
+ * compaction (the flag @+12, the 50/49 gates; the hole's **+36** wire
+ * match → ONE× the call+clear; the words 1..25 — **no gaps** (the
+ * entire record except the +0..+3 QString); recs i..48 ← recs i+1..49,
+ * rec_49 STALE). */
+void deal_fact_ddszkg_data()
+{
+    int i = 0;
+    /* (1) THE SCAN — the first free slot (flag = [rec+12], bound 50) */
+    for (;;) {
+        if (((int*)((char*)fact_ddszkg + i * 104))[3] != 0) {
+            i++;
+            if (i == 50)
+                return;
+        } else {
+            break;
+        }
+    }
+    /* (2) THE WIRE SCAN — the hole's +36 vs wire.+8 */
+    {
+        int hole_id = ((int*)((char*)fact_ddszkg + i * 104))[9];
+        int w;
+        for (w = 0; w < 500; w++) {
+            int* wire = (int*)((char*)dianxian + w * 212);
+            if (wire[205] == 0)
+                break;
+            if (wire[2] == hole_id) {
+                deal_dianxian_data();
+                wire[205] = 0;
+                break;
+            }
+        }
+    }
+    /* (3) THE COMPACTION — the slti-49 gate; recs i..48 ← recs i+1..49
+     * (rec_49 STALE): f FIRST, then ALL the words 1..25 (+4..+103) */
+    if (i < 49) {
+        for (int k = i; k < 49; k++) {
+            int* dst = (int*)((char*)fact_ddszkg + k * 104);
+            int* src = dst + 26;     /* +104 — the next record */
+            *(QString*)(void*)dst = *(QString*)(void*)src;  /* f: the +0 name */
+            for (int j = 1; j <= 25; j++)
+                dst[j] = src[j];     /* +4..+103 — no gaps */
+        }
+    }
+}
 
 void VLECanvasView::deleteObject()
 {
