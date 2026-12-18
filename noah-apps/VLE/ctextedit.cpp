@@ -1287,7 +1287,10 @@ void CTextEdit::viewportMouseReleaseEvent(QMouseEvent* ev)
  *   6. THE TEARDOWN BLOCKS (@0x4e9914-4e9960 + @0x4e9d0c-4e9d5c):
  *      ~it1/~it2 inlined — **[stack] = _ZTV5QListIN17CRichText
  *      Iterator4ItemEE+8 + the call [gp-slot 0x644d9c] + QGListD2 +
- *      ~CRichTextFormatter(&fc)** — **THE ANOMALY: the 0x644d9c slot
+ *      ~CRichTextFormatter(&fc)** — [AUDIT 2026-12-18: SUPERSEDED —
+ *      0x644d9c is a loader-bound global .got entry = QGList::clear(),
+ *      i.e. the inlined ~QList<T>() { clear(); } — NO crash; our
+ *      automatic ~QList does the same.] **THE (former) ANOMALY: the 0x644d9c slot
  *      = 0 in the file with NO .rel.dyn entry (verified: the raw
  *      .rel.dyn scan — 6040 entries — none at 0x644d9c/0x644da8) →
  *      the jalr jumps to 0 = CRASH — the same unresolved slot appears

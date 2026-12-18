@@ -41,11 +41,11 @@ extern int heihezi[];        /* 8gBK — @0x7656F8 (the 100×28 B black-box arra
                               * the 28-B (7-int) stride, the layout
                               * {flag@0, x@4, y@8, w@12, h@16, color@20,
                               * name@24} — §38em/§38fH). */
-extern QColor* g_color_ptr;  /* 8gBK — the 0x646F10 slot equivalent (§38gq's
-                              * DEAD NULL color slot — 0 in the vendor file,
-                              * "34 refs, ALL loads, NO writer"; every deref
-                              * faults). The definition is in vlecanvasview.cpp
-                              * (`QColor* g_color_ptr = 0;`). */
+/* AUDIT 2026-12-18: the pen colour slots are loader-bound imports, NOT
+ * dead NULL slots — [gp-22480] (0x646F10) = Qt::black, [gp-20928]
+ * (0x647520) = Qt::red (global .got entries → dynsym[2480]/[2868]; see
+ * vlecanvasview.cpp). The former g_color_ptr/g_color_ptr2 null mirrors
+ * are gone, and the drawing family is live. */
 
 extern int pic[];            /* 8gBM — @0x648934 (the 200×16 B PICTURE entry
                               * array; the definition is in vlecanvasview.cpp
@@ -60,11 +60,6 @@ extern int adjust_key;       /* 8gBM — @0x7656EC (Draw_pic's highlight gate:
 extern int just_obj_no;      /* 8gBM — @0x7656F4 (the selected-object index —
                               * Draw_pic highlights entry i iff just_obj_no
                               * == i; §38BI's map). */
-extern QColor* g_color_ptr2; /* 8gBM — the 0x647520 slot equivalent (the
-                              * SECOND dead NULL color slot — 0 in the file,
-                              * 42 refs ALL `lw`, NO writer; the drawing
-                              * family's pen colours. See the definition +
-                              * the full analysis in vlecanvasview.cpp). */
 extern QImage bmp_xianquan0; /* 8gBN — @0x64859C (the dynsym OBJECT — the
                               * 4-B QImage source image; the coil 线圈 0 —
                               * the runtime-loaded family, §38ld's blocker;
@@ -262,15 +257,11 @@ void VLEDraw::Draw_pic()
      *     VLPainter::Rectangle — the image's bounding box). The pen/brush
      *     state CARRIES to the next iterations (harmless — drawImage
      *     ignores them; the next highlight re-sets both).
-     * THE DEAD PEN COLOUR: [gp−20928] = 0x647520 = g_color_ptr2 = 0 — the
-     * SECOND dead NULL colour slot (42 refs, ALL `lw`, NO writer — the
-     * full analysis at the vlecanvasview.cpp definition). The vendor loads
-     * s5 = *v0 UNCONDITIONALLY at entry (@0x55d808-0x55d810) — a NULL
-     * deref that faults on EVERY call. Dead-in-practice: the gate never
-     * calls redraw() (step 3 unreachable). Mirrored literally (the §38gq /
-     * 8gBK g_color_ptr pattern); the vendor hoists the load to entry, this
-     * derefs at the use site — the fault reproduces on the same dead path
-     * either way. */
+     * THE PEN COLOUR: [gp−20928] = 0x647520 = **Qt::red** (AUDIT
+     * 2026-12-18 — a loader-bound global .got entry → dynsym[2868]
+     * _ZN2Qt3redE; 8gBM's "dead NULL slot" reading was wrong). The vendor
+     * hoists s5 = &Qt::red to entry (@0x55d808-0x55d810) — harmless; the
+     * selection frame is RED. */
     for (int i = 0; i < 200; i++) {
         if (pic[i * 4 + 3] == 0)
             break;                            /* the flag @+12 — break on 0 */
@@ -281,7 +272,7 @@ void VLEDraw::Draw_pic()
         int cy = pic[i * 4 + 2];              /* the centre y @+8 */
         m_painter.drawImage(cx - w / 2, cy - h / 2, *img, 0, 0, -1, -1);
         if (adjust_key == 4000 && just_obj_no == i) {
-            m_painter.setPen(*g_color_ptr2);      /* the DEAD NULL deref — above */
+            m_painter.setPen(Qt::red);            /* [gp−20928] = Qt::red */
             m_painter.setBrush(Qt::NoBrush);      /* 0 — the selection frame */
             m_painter.Rectangle(cx - w / 2, cy - h / 2,
                                 cx + w / 2, cy + h / 2);
@@ -306,9 +297,11 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
      *   (f2←W@272, f3←W@276) + c.le.d(0.0, f2) + bc1f ⟺
      *   (*(double*)(e+272) >= 0.0) — the lwc1-pair = the double convention
      *   (the findObject type-84 precedent, vlecanvasview.cpp:4192). BOTH
-     *   arms share the position chain: 46802021(lwc1(W@24)) — the SAME
-     *   encoding as findObject @0x531038 = (double)(*(float*)(e+24)) —
-     *   then sub.d − *(double*)(e+256); the FCR dance + cvt.w.d + mfc1 =
+     *   arms share the position chain: 46802021 after lwc1(W@24) =
+     *   **cvt.d.w** (fmt field 20 = W — an INT→double convert; AUDIT
+     *   2026-12-18: 8gBN read it as cvt.d.s, i.e. (double)*(float*), which
+     *   is encoding 46002021) = (double)e[6] — the int y, the same field
+     *   IMAGE 2 uses — then sub.d − *(double*)(e+256); the FCR dance + cvt.w.d + mfc1 =
      *   the (int) TRUNCATION (the fotm_collinear/cvtconv precedent);
      *   x = e[5] (word@20) − 16. Then drawImage(x, y, img, 0, 0, -1, -1)
      *   ([gp−27248]) — img = bmp_citie0 (0x6485A4) THEN / bmp_citie1
@@ -325,9 +318,8 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
      *   THE HIGHLIGHT (iff adjust_key == **91** — [gp−29680], the
      *   `li v1,91` — THE TYPE-91 MARKER, NOT Draw_pic's 4000 — AND
      *   just_obj_no == i — [gp−26912]): setBrush(Qt::NoBrush) → setPen
-     *   (*g_color_ptr2) — the DEAD NULL deref, HERE ONLY (the highlight
-     *   path — unlike Draw_heihezi/Draw_pic the entry does NOT fault;
-     *   §38gq/8gBM) → Rectangle(e[5]−dx, e[6]−dy, e[5]+dx, e[6]+dy) — the
+     *   (Qt::red — [gp−20928], loader-bound; AUDIT 2026-12-18)
+     *   → Rectangle(e[5]−dx, e[6]−dy, e[5]+dx, e[6]+dy) — the
      *   selection frame around the coil's rect (the +1 quirk is NOT here).
      *   (The C++ hoists the ref/dx/dy computation above IMAGE 1 — the
      *   vendor does it after; no side effects in between — identical.) */
@@ -338,7 +330,7 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
 
     /* IMAGE 1 — the magnet: double@272's sign picks citie0/citie1. */
     int x1 = e[5] - 16;                      /* word@20 − 16 */
-    int y1 = (int)((double)(*(float*)((char*)e + 24))
+    int y1 = (int)((double)e[6]              /* word@24 — cvt.d.w (AUDIT) */
                    - *(double*)((char*)e + 256));
     if (*(double*)((char*)e + 272) >= 0.0)
         m_painter.drawImage(x1, y1, bmp_citie0, 0, 0, -1, -1);
@@ -357,7 +349,7 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
     /* THE HIGHLIGHT — the type-91 marker + the selection index. */
     if (adjust_key == 91 && just_obj_no == i) {
         m_painter.setBrush(Qt::NoBrush);
-        m_painter.setPen(*g_color_ptr2);     /* the DEAD NULL deref — §38gq */
+        m_painter.setPen(Qt::red);           /* [gp−20928] = Qt::red */
         m_painter.Rectangle(e[5] - dx, e[6] - dy, e[5] + dx, e[6] + dy);
     }
 }
@@ -428,16 +420,11 @@ void VLEDraw::Draw_heihezi()
      *       (= x, y, x+w, y+h — the TWO CORNERS; VLPainter::Rectangle
      *       normalises them); rec += 7 (the 28-B stride); if (rec == base+100)
      *       done (the `addiu v0,s5,2800` / `beq s1,v0` bound).
-     * THE DEAD PEN COLOUR: [gp-22480] = 0x646F10 = g_color_ptr = 0 (§38gq:
-     * "0 IN THE FILE — 34 refs, ALL loads, NO writer" — the vendor's link
-     * NEVER fills it). The vendor loads s4 = *v0 UNCONDITIONALLY at entry
-     * (@0x55f674, BEFORE the loop) — a NULL deref that faults on EVERY call.
-     * The path is dead-in-practice: the gate never calls redraw() (the
-     * paintEvent path), and a painted canvas carrying a black box is never
-     * reached. Mirrored literally (the 8gBT hhz-preview `*g_color_ptr`
-     * pattern, vlecanvasview.cpp:3982). [The vendor hoists the load to entry;
-     * this dereferences at the setPen site — the fault reproduces on the same
-     * dead path either way.] The per-entry colour rec[5] (@+20) is the solid
+     * THE PEN COLOUR: [gp-22480] = 0x646F10 = **Qt::black** (AUDIT
+     * 2026-12-18 — a loader-bound global .got entry → dynsym[2480]
+     * _ZN2Qt5blackE; §38gq's "dead NULL slot" reading was wrong). The
+     * vendor hoists s4 = &Qt::black to entry (@0x55f674). The black box
+     * draws with a black outline. The per-entry colour rec[5] (@+20) is the solid
      * brush fill (0 = black — createHeiHeZi never sets it; the save/load may). */
     int* rec = heihezi;              /* s1 — the 100×28 B array */
     int* const end = heihezi + 700;  /* the +2800 B bound (100 × 7 ints) */
@@ -445,7 +432,7 @@ void VLEDraw::Draw_heihezi()
     for (;;) {
         if (rec[0] == 0)             /* CHECK — the flag @+0; break on 0 */
             break;
-        m_painter.setPen(*g_color_ptr);   /* the DEAD NULL deref (§38gq) */
+        m_painter.setPen(Qt::black);      /* [gp-22480] = Qt::black */
         {
             QColor c(rec[5]);             /* the QRgb ctor — rec[+20] */
             QBrush b(c, Qt::SolidPattern);   /* the style = 1 (li a2,1) */

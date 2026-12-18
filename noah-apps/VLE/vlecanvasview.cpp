@@ -412,26 +412,22 @@ int geoA;                 /* @0x6483A8 (4 B) — the wire-anchor X (the
                              phase-1 distance test reads it via the slot) */
 int geoB;                 /* @0x6483AC (4 B) — the wire-anchor Y (the
                              [gp-24432] slot → here) */
-/* The dead color-pointer global (the 8gC decode — [gp-22480]→0x646F10 =
- * **0 IN THE FILE** — no writer, no reloc, no .init_array; EVERY user
- * (Draw_wenduji @0x55DAA0, vlColorLabel/ColorPanelButton::paintEvent,
- * VLNoteEdit::D0/D1, VLEVarbCurve::C1, mouseMove's hhz preview) DEREFERENCES
- * it unconditionally → those paths are DEAD-IN-PRACTICE (the vendor would
- * crash if they ever ran — Draw_wenduji included). The skeleton mirrors
- * the null: */
-QColor* g_color_ptr = 0;  /* the 0x646F10 slot equivalent */
-QColor* g_color_ptr2 = 0; /* the 0x647520 slot equivalent — the SECOND dead
-                             NULL color slot (8gBM): [gp-20928] = 0 IN THE
-                             FILE — **42 refs, ALL `lw`, NO writer** (the
-                             same §38gq pattern as 0x646F10); the users are
-                             the DRAWING FAMILY (Draw_pic's s5 +
-                             Draw_ddszkg/drawDianXian/Draw_06_3abiao/
-                             Draw_3_15vbiao/Draw_dcjdq/... — all `lw v0,
-                             -20928(gp); lw sX,0(v0)` → the QColor into
-                             QPen::C1/setPen). Every deref faults — the
-                             whole redraw family is DEAD-IN-PRACTICE
-                             (§38gq + 8gBK/8gBM). The skeleton mirrors
-                             the null: */
+/* AUDIT 2026-12-18 — THE "DEAD COLOUR SLOTS" WERE A MISREAD. 8gC (§38gq)
+ * and 8gBM read [gp-22480] (0x646F10) and [gp-20928] (0x647520) as "0 IN
+ * THE FILE, no reloc, no writer → NULL deref → dead-in-practice" and
+ * mirrored them as null globals g_color_ptr/g_color_ptr2. Both are GLOBAL
+ * .got entries (index >= DT_MIPS_LOCAL_GOTNO = 101; dynsym index = GOTSYM
+ * 13 + idx − 101) which ld.so binds at load time WITHOUT relocations:
+ *   0x646F10 → dynsym[2480] = _ZN2Qt5blackE (UND OBJECT) = Qt::black
+ *   0x647520 → dynsym[2868] = _ZN2Qt3redE   (UND OBJECT) = Qt::red
+ * (`QT_STATIC_CONST QColor & black/red` — qnamespace.h:54/59; the slot
+ * holds &Qt::black, the `lw sX,0(v0)` loads the reference's QColor*.)
+ * The same resolution was already made in 8eQ for vlColorLabel /
+ * ColorPanelButton (Qt::black) and nk2skinbutton (Qt::gray). The users
+ * (mouseMove's hhz preview, Draw_heihezi → Qt::black; Draw_pic /
+ * Draw_xianquan_and_citie highlight + the rest of the drawing family →
+ * Qt::red) now use the real colours, and the redraw family is LIVE, not
+ * dead. The null-mirror globals are removed. */
 int need_redo;            /* @0x6484CC (4 B) — the redraw-request flag (8fp:
                              procLongPress's case tails set 1; the readers
                              are the update/move family) */
@@ -3356,7 +3352,7 @@ void VLECanvasView::procTiming()
      *    empty-message path (operator!=(msg, "") fails → 0x558BF4 =
      *    the skip → the scan continues). Message set → **need_redo =
      *    −1** (unless already −1) → NK2MessageBox::warning(this, "",
-     *    msg, the [gp-29988]→0 NULL quirk, NULL, 0, −1) → the scan
+     *    msg, the [gp-29988] = QString::null args, NULL, 0, −1) → the scan
      *    CONTINUES → phase 6 anyway.
      * 6. THE TYPE-62 SCAN (电铃 — createDianLing's type!): flag != 0 &&
      *    type == 62 && **double@rec+256 != 0** && **(dbl256 − 0.001)
@@ -3434,8 +3430,8 @@ void VLECanvasView::doing()
      *   @0x5D0FF0 — a COMPLETE string here, no mid-string quirk);
      *   if (**errortype** (@0x725BA0 — the [gp-32324] slot) == 100):
      *   warning(this, "", tr('请先保存,当前的实验。' @0x5D0FFC — "please
-     *   save the current experiment first"), the NULL-global [gp-29988]
-     *   quirk, 0, -1); return. ELSE: m_timer (this+520)->stop(); e =
+     *   save the current experiment first"), the QString::null [gp-29988]
+     *   args, 0, -1); return. ELSE: m_timer (this+520)->stop(); e =
      *   **VLEProgramWnd::error(errorbh (@0x725BA4), errorhs (@0x725BA8),
      *   this)** (@0x4B1610, 200 B — the STATIC member of the MISSING
      *   VLEProgramWnd class; the error TRIPLE errortype/errorbh/errorhs
@@ -3916,9 +3912,11 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
      * 5. THE EXIT DISPATCH (@0x5278fc):
      *    a. make_heihezi == 1 && byte600 == 1 → **THE HHZ RECTANGLE
      *       PREVIEW**: m_back = m_screen; VLPainter painter(&m_screen);
-     *       QPen pen(**\*g_color_ptr**, 1, Qt::DashLine) — **g_color_ptr
-     *       = the [gp-22480]→0x646F10 slot = 0 IN THE FILE — the NULL
-     *       deref (the dead-path documentation); setPen; ~pen;
+     *       QPen pen(**Qt::black**, 1, Qt::DashLine) — the [gp-22480]→
+     *       0x646F10 slot is the loader-filled import Qt::black (AUDIT
+     *       2026-12-18 — the earlier "0 IN THE FILE → NULL deref" reading
+     *       was wrong: global .got entries are bound by ld.so without
+     *       relocations); setPen; ~pen;
      *       setBrush(Qt::NoBrush); old_x = raw584; old_y = raw588;
      *       painter.Rectangle(heihezi_x1, heihezi_y1, raw584, raw588);
      *       painter.end(); repaint; return. (make_heihezi == 1 &&
@@ -4008,7 +4006,11 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
         m_back = m_screen;
         VLPainter painter(&m_screen);
         {
-            QPen pen(*g_color_ptr, 1, Qt::DashLine);  /* the NULL deref! */
+            /* [gp-22480] = 0x646F10 = Qt::black (AUDIT 2026-12-18: a
+             * GLOBAL .got entry, idx 2568 >= MIPS_LOCAL_GOTNO 101 →
+             * dynsym[2480] = the UND OBJECT _ZN2Qt5blackE, loader-filled
+             * — NOT a dead NULL slot as 8gC/§38gq read it). */
+            QPen pen(Qt::black, 1, Qt::DashLine);
             painter.setPen(pen);
         }                                   /* ~pen */
         painter.setBrush(Qt::NoBrush);
@@ -4127,8 +4129,10 @@ int VLECanvasView::findObject(int x, int y)
      * 2. THE TYPE-84 SCAN (fact_two_obj, 200 × 312 — walker w = &rec+8):
      *    flag == 0 → section 3. type@+4 == 84 && xf−25 < x < xf+25
      *    (xf = rec+20) && (val − 22.523) < y < (val + 22.523) — **val =
-     *    (double)(float)rec+16 + *(double*)(rec+256)** (the cvt.d.w +
-     *    add.d chain); K = {0x53F7CED9, 0x403685E3} = 22.523 (the SAME
+     *    (double)rec[6] (int @rec+24) + *(double*)(rec+264)** (the
+     *    cvt.d.w + add.d chain — the offsets are WALKER-relative, w =
+     *    rec+8: lw/lwc1 16(w), 256(w); AUDIT 2026-12-18 corrected the
+     *    8gD reading "float@rec+16 + double@rec+256"); K = {0x53F7CED9, 0x403685E3} = 22.523 (the SAME
      *    constant as mouseMove's threshold!). Hit → move_flag_394 = 1;
      *    adjust_key = 84; just_obj_no = move_obj_idx = cnt; return 1.
      *    **THE COUNTER QUIRK: the second-comparison miss (0x53106C →
@@ -4141,9 +4145,10 @@ int VLECanvasView::findObject(int x, int y)
      *    move_flag_394 = 1; adjust_key = 85; the indices = cnt; return 1.
      *    (All misses increment here — the clean loop.)
      * 4. THE TYPE-91 SCAN (线圈与磁铁): x-box **xf−16 < x < xf+4**;
-     *    **val91 = (double)(rec+16 int) − *(double*)(rec+248)** (the
-     *    SUBTRACTION — and +248 is INSIDE new_all_data's +232..+308 zero
-     *    run); hit when val91 < y && y < (rec+16)−22. Hit →
+     *    **val91 = (double)rec[6] (int @rec+24) − *(double*)(rec+256)**
+     *    (the SUBTRACTION — walker-relative 16(w)/248(w), AUDIT
+     *    2026-12-18; 8gD read rec+16/rec+248); hit when val91 < y && y <
+     *    rec[6]−22. Hit →
      *    move_flag_39c = 1; **citie_y = y**; adjust_key = 91; just_obj_no
      *    = citie_idx = cnt; return 1. (**THE SECOND-COMPARISON MISS
      *    SKIPS THE INCREMENT AGAIN** — 0x531200 → 0x531180.)
@@ -4156,7 +4161,7 @@ int VLECanvasView::findObject(int x, int y)
      *    delay-slot store — BEFORE auto_make_dotxy, whose a0 =
      *    just_obj_no setup is DEAD); m_original.resize(0, 0); redraw();
      *    NK2MessageBox::message("", tr('已超过最大节点数，电线创建无效'
-     *    @0x5D1138), the [gp-29988]→0 NULL-button quirk (the skeleton's
+     *    @0x5D1138), the [gp-29988] = QString::null button args (the skeleton's
      *    QString() precedent), 0, 0); → find_obj_to_move(x, y). ret
      *    other → find_obj_to_move (the li t1,1 @0x5312C0 is DEAD —
      *    overwritten).
@@ -4192,7 +4197,7 @@ int VLECanvasView::findObject(int x, int y)
                 }
             }
             cnt++;
-            w += 224;
+            w = (int*)((char*)w + 224);   /* AUDIT: a BYTE stride (addiu v1,v1,224) */
         }
     }
     /* --- SECTION 2: the type-84 scan (THE COUNTER QUIRK) --- */
@@ -4206,8 +4211,13 @@ int VLECanvasView::findObject(int x, int y)
             if (rec[1] == 84) {                 /* type@+4 */
                 int xf = rec[5];                /* +20 */
                 if (xf - 25 < x && x < xf + 25) {
-                    double val = (double)(*(float*)((char*)rec + 16))
-                               + *(double*)((char*)rec + 256);
+                    /* AUDIT 2026-12-18: the vendor's lwc1 16(v1)/256(v1)
+                     * are relative to the WALKER w = rec+8 → rec+24 (the
+                     * int y, cvt.d.w — not a float) + the double@rec+264
+                     * (the level offset moveShuiWei/WenDuJiYeMian write).
+                     * 8gD read them as float@rec+16 + double@rec+256. */
+                    double val = (double)rec[6]
+                               + *(double*)((char*)rec + 264);
                     if (val - 22.523 < (double)y && (double)y < val + 22.523) {
                         move_flag_394 = 1;
                         adjust_key = 84;
@@ -4218,14 +4228,14 @@ int VLECanvasView::findObject(int x, int y)
                     /* THE 0x53106C QUIRK: no cnt++ */
                     if (cnt == 200)
                         break;
-                    w += 312;
+                    w = (int*)((char*)w + 312);   /* AUDIT: a BYTE stride (addiu v1,v1,312) */
                     continue;
                 }
             }
             cnt++;
             if (cnt == 200)
                 break;
-            w += 312;
+            w = (int*)((char*)w + 312);   /* AUDIT: a BYTE stride (addiu v1,v1,312) */
         }
     }
     /* --- SECTION 3: the type-85 scan (the asymmetric x-box) --- */
@@ -4239,8 +4249,13 @@ int VLECanvasView::findObject(int x, int y)
             if (rec[1] == 85) {
                 int xf = rec[5];
                 if (xf - 11 < x && x < xf - 2) {   /* THE QUIRK box */
-                    double val = (double)(*(float*)((char*)rec + 16))
-                               + *(double*)((char*)rec + 256);
+                    /* AUDIT 2026-12-18: the vendor's lwc1 16(v1)/256(v1)
+                     * are relative to the WALKER w = rec+8 → rec+24 (the
+                     * int y, cvt.d.w — not a float) + the double@rec+264
+                     * (the level offset moveShuiWei/WenDuJiYeMian write).
+                     * 8gD read them as float@rec+16 + double@rec+256. */
+                    double val = (double)rec[6]
+                               + *(double*)((char*)rec + 264);
                     if (val - 4.0 < (double)y && (double)y < val + 4.0) {
                         move_flag_394 = 1;
                         adjust_key = 85;
@@ -4253,7 +4268,7 @@ int VLECanvasView::findObject(int x, int y)
             cnt++;
             if (cnt == 200)
                 break;
-            w += 312;
+            w = (int*)((char*)w + 312);   /* AUDIT: a BYTE stride (addiu v1,v1,312) */
         }
     }
     /* --- SECTION 4: the type-91 scan (线圈与磁铁) --- */
@@ -4266,10 +4281,14 @@ int VLECanvasView::findObject(int x, int y)
             int* rec = w - 2;
             if (rec[1] == 91) {
                 int xf = rec[5];
-                int r16 = rec[4];               /* +16 */
+                /* AUDIT 2026-12-18: the vendor's lw 16(v1) / lwc1 248(v1)
+                 * are WALKER-relative (v1 = w = rec+8) → the int y @rec+24
+                 * + the double @rec+256 (the magnet offset Draw_xianquan_
+                 * and_citie subtracts) — 8gD read rec+16 / rec+248. */
+                int r16 = rec[6];               /* +24 — the y */
                 if (xf - 16 < x && x < xf + 4) {
                     double val91 = (double)r16
-                                 - *(double*)((char*)rec + 248);
+                                 - *(double*)((char*)rec + 256);
                     if (val91 < (double)y) {
                         if (y < r16 - 22) {
                             move_flag_39c = 1;
@@ -4282,7 +4301,7 @@ int VLECanvasView::findObject(int x, int y)
                         /* THE QUIRK: the second-comparison miss skips */
                         if (cnt == 200)
                             break;
-                        w += 312;
+                        w = (int*)((char*)w + 312);   /* AUDIT: a BYTE stride (addiu v1,v1,312) */
                         continue;
                     }
                 }
@@ -4290,7 +4309,7 @@ int VLECanvasView::findObject(int x, int y)
             cnt++;
             if (cnt == 200)
                 break;
-            w += 312;
+            w = (int*)((char*)w + 312);   /* AUDIT: a BYTE stride (addiu v1,v1,312) */
         }
     }
     /* --- THE TAIL --- */
@@ -5438,7 +5457,7 @@ int VLECanvasView::createDianZhuShi()
      * the words of double 1.0 @0x5CD3B0 (0.0f / 1.875f — clean). NO
      * +240/+244, NO QImage, NO +580. THE FAIL PATH: caption "", text
      * 电阻丝 message @0x5D1398, warning(...) — the same NULL-global
-     * [gp-29988] quirk (params 4-6; unreachable, gate-inert), return 0. */
+     * [gp-29988] = QString::null (params 4-6 — equivalent to the QString() temps), return 0. */
     for (int i = 0; i < 200; i++) {
         int* e = (int*)((char*)fact_two_obj + i * 312);
         if (e[2] == 0) {                    /* +8 — the scan flag */
@@ -5554,7 +5573,7 @@ int VLECanvasView::createShuZiFuTeBiao()
      *   paths return 1). NO QImage free (the leg is success-only —
      *   unlike DengPao's pre-dialog leg).
      * - THE FAIL PATH: caption "", text 实验室中的数字伏特表已经用完了。
-     *   @0x5D14F8, warning(...) — the NULL-global [gp-29988] quirk,
+     *   @0x5D14F8, warning(...) — the QString::null [gp-29988] args,
      *   return 0.
      * - WHY STUBBED: vleYiBiaoPan absent (the exec() return drives
      *   the paths — a fabricated stub would invent semantics). The
@@ -5610,7 +5629,7 @@ int VLECanvasView::createDengPao()
      *   adjustObject(this, 0); creat_key = 0; ~dlg; return 1 (BOTH
      *   paths return 1).
      * - THE FAIL PATH: caption "", text 实验室中的电灯已经用完了。
-     *   @0x5D1660, warning(...) — the NULL-global [gp-29988] quirk,
+     *   @0x5D1660, warning(...) — the QString::null [gp-29988] args,
      *   return 0.
      * - WHY STUBBED: vleBulbChoice absent (the 8fd/8fe situation — the
      *   exec() return drives the paths; a fabricated stub would invent
@@ -5647,7 +5666,7 @@ int VLECanvasView::createDanDanKaiGuan()
      *   copy leg — the DianLiuJi shape); return 1. NO dingyibl, NO
      *   pici, NO +240..+276, NO +580.
      * - THE FAIL PATH: caption "", text 单刀单掷开关 message @0x5D10C0,
-     *   warning(...) — the NULL-global [gp-29988] quirk, return 0. */
+     *   warning(...) — the QString::null [gp-29988] args, return 0. */
     for (int i = 0; i < 200; i++) {
         int* e = (int*)((char*)fact_two_obj + i * 312);
         if (e[2] == 0) {                    /* +8 — the scan flag */
@@ -5803,7 +5822,7 @@ int VLECanvasView::createBianZhuQi()
      * just_obj_no=i; NO pici, NO QImage, NO +580; dingyibl(i, creat_key)
      * [STUBBED]; creat_key=0; return 1. THE FAIL PATH: caption "", text
      * 滑动变阻器 message @0x5D13B8, warning(...) — the same NULL-global
-     * [gp-29988] quirk (params 4-6; unreachable, gate-inert), return 0. */
+     * [gp-29988] = QString::null (params 4-6 — equivalent to the QString() temps), return 0. */
     for (int i = 0; i < 50; i++) {
         int* e = (int*)((char*)fact_hdbzq + i * 224);
         if (e[3] == 0) {                  /* +12 — the scan flag */
@@ -5907,7 +5926,7 @@ int VLECanvasView::createBianZhuXiang()
      * (swc1 ×2) — NO +240/+244, NO +256/+260, NO +264/+268, NO
      * +272/+276, NO QImage, NO +580. THE FAIL PATH: caption "", text
      * 变阻箱 message @0x5D15A4, warning(...) — the same NULL-global
-     * [gp-29988] quirk (params 4-6; unreachable, gate-inert), return 0. */
+     * [gp-29988] = QString::null (params 4-6 — equivalent to the QString() temps), return 0. */
     for (int i = 0; i < 200; i++) {
         int* e = (int*)((char*)fact_two_obj + i * 312);
         if (e[2] == 0) {                    /* +8 — the scan flag */
@@ -5994,7 +6013,7 @@ int VLECanvasView::createGanDianChiZhu()
      * make_fact_two_obj_pici(); dingyibl(i, creat_key) [STUBBED];
      * creat_key=0; return 1. NO QImage, NO +580. THE FAIL PATH: caption
      * "", text 干电池组 message @0x5D148C, warning(...) — the vendor
-     * passes the NULL global [gp-29988] (=0, no reloc) as the three
+     * passes [gp-29988] = QString::null (a loader-bound import — AUDIT 2026-12-18; not a NULL global) as the three
      * QString params 4-6 (an unreachable-path quirk; the skeleton's
      * QString() temps are gate-inert), return 0. */
     for (int i = 0; i < 200; i++) {
@@ -6089,7 +6108,7 @@ int VLECanvasView::createXuDianChiZhu()
      * just_obj_no=i; make_fact_two_obj_pici(); dingyibl(i, creat_key)
      * [STUBBED]; creat_key=0; return 1. NO QImage, NO +580. THE FAIL
      * PATH: caption "", text 蓄电池组 message @0x5D144C, warning(...) —
-     * the same NULL-global [gp-29988] quirk as GDCZ/DianLing (params 4-6;
+     * the same QString::null [gp-29988] args as GDCZ/DianLing (params 4-6;
      * unreachable path, gate-inert), return 0. */
     for (int i = 0; i < 200; i++) {
         int* e = (int*)((char*)fact_two_obj + i * 312);
@@ -6183,7 +6202,7 @@ int VLECanvasView::createDianChi9V()
      * creat_key=0; return 1. NO [232]/[236], NO [256]/[260], NO
      * [264]/[268] (the GDCZ/XDCZ extras), NO QImage, NO +580. THE FAIL
      * PATH: caption "", text 九伏电池 message @0x5D1420, warning(...) —
-     * the same NULL-global [gp-29988] quirk (params 4-6; unreachable,
+     * the same QString::null [gp-29988] args (params 4-6; unreachable,
      * gate-inert), return 0. */
     for (int i = 0; i < 200; i++) {
         int* e = (int*)((char*)fact_two_obj + i * 312);
@@ -6281,7 +6300,7 @@ int VLECanvasView::createPuTongFuTeBiao()
      *   NOT unclaimed on cancel** (+820 stays 2 — the wire leak;
      *   reproduced literally).
      * - THE FAIL PATH: caption "", text 实验室中的伏特表已经用完了。
-     *   @0x5D1564, warning(...) — the NULL-global [gp-29988] quirk,
+     *   @0x5D1564, warning(...) — the QString::null [gp-29988] args,
      *   return 0.
      * - WHY STUBBED: vleYiBiaoPan absent (the exec() return drives
      *   the paths — a fabricated stub would invent semantics). The
@@ -6331,8 +6350,8 @@ int VLECanvasView::createDianLiuJi()
      * - THE COMMON EPILOGUE: creat_key = 0; ~vleYiBiaoPan(dlg);
      *   return 1 (BOTH paths return 1!).
      * - THE FAIL PATH (no slot): caption "", text 实验室中的灵敏电流计
-     *   已经用完了。 @0x5D1540, warning(...) — the NULL-global [gp-29988]
-     *   quirk, return 0.
+     *   已经用完了。 @0x5D1540, warning(...) — the QString::null [gp-29988]
+     *   args, return 0.
      * - WHY STUBBED: vleYiBiaoPan (the 仪表盘 meter-dial dialog — ctor
      *   1484 B, getType, clieckOk, choiceRadio, choiceType 10120 B,
      *   setCaptionIni, keyPressEvent, vtable @0x640200 — a full Qt
@@ -6381,7 +6400,7 @@ int VLECanvasView::createShuZiOuMuBiao()
      * gate-inert);
      * dingyibl(i, creat_key) [STUBBED]; creat_key=0; return 1. NO +580,
      * NO +256..+276. THE FAIL PATH: caption "", text 数字欧姆表 message
-     * @0x5D14D4, warning(...) — the same NULL-global [gp-29988] quirk
+     * @0x5D14D4, warning(...) — the same QString::null [gp-29988] args
      * (params 4-6; unreachable, gate-inert), return 0. */
     for (int i = 0; i < 200; i++) {
         int* e = (int*)((char*)fact_two_obj + i * 312);
@@ -6567,7 +6586,7 @@ int VLECanvasView::createWeiAnBiao()
      * - THE FAIL PATH: caption "", text — **SHARED WITH DianLiuJi**:
      *   tr(de+5440 = 0x5D1540) = 实验室中的灵敏电流计已经用完了。(the
      *   微安表's fail message says 灵敏电流计 — the vendor's message
-     *   reuse!), warning(...) — the NULL-global [gp-29988] quirk,
+     *   reuse!), warning(...) — the QString::null [gp-29988] args,
      *   return 0.
      * - WHY STUBBED: the dialog-gating (vleYiBiaoPan absent — the 8fd
      *   situation; the exec() return drives the paths — a fabricated
@@ -6607,7 +6626,7 @@ int VLECanvasView::createXinHaoDeng()
      * 2.8125f" were the same phenomenon (the words of double 0.5 /
      * double 20.0 — deceptively clean). NO QImage, NO +580. THE FAIL
      * PATH: caption "", text 信号灯 message @0x5D1638, warning(...) —
-     * the same NULL-global [gp-29988] quirk (params 4-6; unreachable,
+     * the same QString::null [gp-29988] args (params 4-6; unreachable,
      * gate-inert), return 0. */
     for (int i = 0; i < 200; i++) {
         int* e = (int*)((char*)fact_two_obj + i * 312);
@@ -6901,8 +6920,8 @@ int VLECanvasView::createShuiWeiJi()
      * @0x5CE1C0 (bit-clean); +264/+268 = 0.0f/2.53125f — the words of
      * double 9.0 @0x5D0FA0 (9V's pair; bit-clean). NO +240/+244.
      * just_obj_no=i; return 1. THE FAIL PATH: caption "", text 水位计
-     * message @0x5D15EC, warning(...) — the same NULL-global [gp-29988]
-     * quirk (params 4-6; unreachable, gate-inert), return 0. */
+     * message @0x5D15EC, warning(...) — the same QString::null [gp-29988]
+     * args (params 4-6; unreachable, gate-inert), return 0. */
     for (int i = 0; i < 200; i++) {
         int* e = (int*)((char*)fact_two_obj + i * 312);
         if (e[2] == 0) {                    /* +8 — the scan flag */
@@ -7006,7 +7025,7 @@ int VLECanvasView::createWenDuJi()
      * +264/+268 = 0.0f/2.890625f — the words of double 25.0 @0x5D0FC8
      * (BZX's pair; bit-clean). NO +240/+244. just_obj_no=i; return 1.
      * THE FAIL PATH: caption "", text 温度计 message @0x5D15C4,
-     * warning(...) — the same NULL-global [gp-29988] quirk (params 4-6;
+     * warning(...) — the same QString::null [gp-29988] args (params 4-6;
      * unreachable, gate-inert), return 0. */
     for (int i = 0; i < 200; i++) {
         int* e = (int*)((char*)fact_two_obj + i * 312);

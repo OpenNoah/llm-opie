@@ -4,10 +4,10 @@
  * the §9c zero-slot situation, and the mouseReleaseEvent stub pending
  * vlColorDialog (8eK).
  *
- * The §9c zero-slot calls are NOT reproduced (they would jump to 0 / deref
- * NULL — the vendor's crash-if-run artifacts); the resolvable intent is
- * reconstructed + the unresolvable parts documented as blueprints, per the
- * §9c precedent. */
+ * [AUDIT 2026-12-18: the §9c "zero-slot" calls are loader-bound imports —
+ * [0x6448A4] = QFrame::paintEvent, [0x646F10] = Qt::black — and both are
+ * reproduced in paintEvent (round 8eQ already did so); the older wording
+ * above/in vlcolorlabel.h is superseded.] */
 
 #include "vlcolorlabel.h"
 

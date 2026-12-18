@@ -295,13 +295,17 @@ void NK2Widget::done(int r)
 {
     /* vendor @0x455588 (184 B): hide() via vtable[40] (VIRTUAL — reaches
      * this class's hide override), m_execResult = r (+224), then the
-     * unresolvable quit condition (§9c: `if ([[0x645F60]] == this)
-     * qApp->quit()` — the slot is zero in the file, has no relocations and
-     * no stores anywhere; dead behind the gate — OMITTED), then
+     * quit condition `if ([[0x645F60]] == this) qApp->quit()` — AUDIT
+     * 2026-12-18: 0x645F60 is a loader-bound global .got entry →
+     * dynsym = QApplication::main_widget (UND OBJECT), i.e. the inline
+     * qApp->mainWidget(); §9c's "zero slot, dead — OMITTED" was wrong
+     * and the condition is now REPRODUCED — then
      * `if (wFlags & WDestructiveClose) delete this` — the vendor's
      * vtable[1] tail-call = D0, the deleting dtor. */
     hide();
     m_execResult = r;
+    if (qApp->mainWidget() == this)
+        qApp->quit();
     if (getWFlags() & WDestructiveClose)
         delete this;
 }

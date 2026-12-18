@@ -60,6 +60,17 @@
  *    comparison is dead (the slot is never written) and is OMITTED. We chain
  *    to the named bases and use qApp directly (intent-level fidelity, §9c
  *    precedent — nk2dialog.h).
+ *    [AUDIT 2026-12-18 — SUPERSEDED: these are NOT dead slots. Every .got
+ *    entry at index >= DT_MIPS_LOCAL_GOTNO (101) is a GLOBAL entry for
+ *    dynsym[13 + idx - 101], bound by ld.so at load time with no
+ *    relocation; a 0 file value just means "UND, no lazy stub". Resolved:
+ *    [0x646230]=QWidget::hide, [0x646AD8]=QWidget::closeEvent,
+ *    [0x646FC0]=QWidget::keyPressEvent, [0x64530C]=QWidget::resizeEvent
+ *    (the bases called here — equivalent); [0x645F60] =
+ *    QApplication::main_widget → done()'s quit check is now REPRODUCED;
+ *    the "[0x645720] qApp" reading is a transcription slip — the
+ *    vendor's qApp slot is [0x645710] ([0x645720] = QFileInfo::exists).
+ *    See np1501/audit/README.md (2026-12-18 VLE audit).]
  *  - done(): hide() via vtable[40] (virtual), m_execResult = r, then
  *    `if (wFlags & WDestructiveClose) delete this` — the vendor's vtable[1]
  *    tail-call = D0 (the deleting dtor; our build's D0 = 416 B, same shape).

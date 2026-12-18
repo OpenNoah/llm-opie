@@ -107,10 +107,9 @@ void NK2SkinButton::drawButtonLabel(QPainter* p)
     QPushButton::drawButtonLabel(p);
 }
 
-/* hide @0x43c12c: the machine calls a PERMANENTLY-ZERO GOT slot [0x646230]
- * (the vendor-linker zero-slot artifact, note §9c — would trap if reached;
- * dead behind the integrity gate). The intended target is the base hide
- * (the override pattern); inferred QWidget::hide(). Then, IF
+/* hide @0x43c12c: QWidget::hide() via [0x646230] (AUDIT 2026-12-18: a
+ * loader-bound global .got entry → dynsym QWidget::hide() — not a dead
+ * "zero-slot artifact"; the call below was already the right one). Then, IF
  * m_captionButton, tail-call repaintTitleBar() (machine-confirmed:
  * [0x646e64] = 0x5af0e4). */
 void NK2SkinButton::hide()
@@ -120,7 +119,7 @@ void NK2SkinButton::hide()
         repaintTitleBar();
 }
 
-/* show @0x43c18c: ditto — zero-slot [0x647400] (inferred QWidget::show) +
+/* show @0x43c18c: ditto — [0x647400] = QWidget::show() (loader-bound) +
  * the machine-confirmed conditional repaintTitleBar. */
 void NK2SkinButton::show()
 {
@@ -131,13 +130,15 @@ void NK2SkinButton::show()
 
 /* enabledChange(bool) @0x43c1ec (QWidget vtable slot 85 override):
  *   setPixmap(e ? m_pmState2(+208) : m_pmNormal(+176))  [vtable[101]]
- *   + X2(this, e) through a PERMANENTLY-ZERO slot [0x644f24] — target
- *     UNRESOLVED (not the base: enabledChange is a notification callback),
- *     OMITTED (documented deviation)
+ *   + QButton::enabledChange(this, e) via [0x644f24] — AUDIT 2026-12-18:
+ *     a loader-bound global .got entry → dynsym QButton::enabledChange(bool)
+ *     (the base extend-call; earlier read as an unresolvable zero slot and
+ *     OMITTED — now REPRODUCED)
  *   + IF m_captionButton, tail-call repaintTitleBar (machine-confirmed). */
 void NK2SkinButton::enabledChange(bool e)
 {
     setPixmap(e ? m_pmState2 : m_pmNormal);
+    QButton::enabledChange(e);
     if (m_captionButton)
         repaintTitleBar();
 }

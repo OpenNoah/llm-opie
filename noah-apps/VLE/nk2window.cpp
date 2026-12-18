@@ -246,11 +246,15 @@ QString NK2Window::GetButtonTip(WindowDecorationInterface::Button b)
 void NK2Window::done(int r)
 {
     /* vendor @0x437828 (184 B — NK2Widget's 184): hide() via vtable[40]
-     * (VIRTUAL), m_execResult = r (+224), the unresolvable §9c quit
-     * condition (omitted), then `if (wFlags & WDestructiveClose) delete
-     * this` (vtable[1] = D0, the deleting dtor). */
+     * (VIRTUAL), m_execResult = r (+224), the quit condition
+     * `if (qApp->mainWidget() == this) qApp->quit()` ([0x645F60] =
+     * QApplication::main_widget, loader-bound — AUDIT 2026-12-18; was
+     * omitted as a "§9c zero slot"), then `if (wFlags &
+     * WDestructiveClose) delete this` (vtable[1] = D0, the deleting dtor). */
     hide();
     m_execResult = r;
+    if (qApp->mainWidget() == this)
+        qApp->quit();
     if (getWFlags() & WDestructiveClose)
         delete this;
 }

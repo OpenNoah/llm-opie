@@ -36,7 +36,9 @@
  * -156 baked). NK2Window's OWN done/accept/reject/GetButton-x/thunks are
  * baked at [102-109]/[112-113]/[123-130] (its own copies, not NK2Widget's).
  *
- * The same §9c zero-slot artifacts, the digit-prefixed connect strings, the
+ * The same §9c "zero-slot" calls (AUDIT 2026-12-18: loader-bound imports,
+ * not artifacts — see nk2widget.h; done()'s quit check now reproduced),
+ * the digit-prefixed connect strings, the
  * WDestructiveClose→delete-this done(), the `return 2`
  * GetButtonIntervalWidth and the GetButtonImage validity guard as NK2Widget
  * (nk2widget.h) — all reproduced-as-intent + documented there. The vendor's

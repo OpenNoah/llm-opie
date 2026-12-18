@@ -163,13 +163,10 @@ int main(int argc, char **argv)
     if (QString(QTextCodec::locale()).contains("zh_CN", true))
         app.setDefaultCodec(QTextCodec::codecForName("GBK", 0));
 
-    /* the vendor passes THREE permanently-zero .got-slot references here
-     * (directory/search_delimiters/suffix — slots 0x6451bc etc., statically 0,
-     * never written, no relocs — a vendor-linker artefact). QTranslator::load
-     * dereferences search_delimiters unconditionally, so the vendor's own call
-     * would trap if ever reached; on the device it never is (the gate exits
-     * first). We pass the intended QString::null defaults instead — identical
-     * behaviour where it matters (unreachable), safe where it isn't.
+    /* the vendor passes [0x6451bc] for directory/search_delimiters/suffix —
+     * AUDIT 2026-12-18: that is a loader-bound global .got entry for the UND
+     * OBJECT QString::null (not a "permanently-zero trap slot"), so the
+     * vendor passes exactly the QString::null defaults used here.
      * The path itself: qpeDir() + QString("i18n/") + fromLatin1(locale())
      * (a SECOND locale() call — the profile shows 2) + fromLatin1("/libnmui.qm"),
      * via the (QString,QString) operator+ overload (copy ctor + +=, three
@@ -187,12 +184,14 @@ int main(int argc, char **argv)
          * (app_argc/app_argv members at +36/+40 — the vendor's direct
          * field reads). */
         VLMainWnd w(0, "vlmainwnd");           /* ctor(QWidget*, const char*) */
-        /* TODO(round 2): the vendor makes two more calls before exec —
-         * a vtable[15] call on [[0x645710]] with a1=w, and a call via
-         * [0x6465a8] with a0=w. Both slots are permanently 0 in the vendor
-         * binary (no relocs, no writers anywhere; 147 readers of 0x645710
-         * incl. NK2Window::hide) → these paths would trap; unreachable on
-         * the device (gate). Not guessed here. */
+        /* AUDIT 2026-12-18 — RESOLVED: [0x645710] = qApp and [0x6465a8] =
+         * QWidget::showMaximized() are loader-bound GLOBAL .got entries
+         * (index >= DT_MIPS_LOCAL_GOTNO 101), NOT "permanently-zero trap
+         * slots"; the vtable[15] call (+60) on qApp = QApplication::
+         * setMainWidget(QWidget*) (libqpe's _ZTV14QPEApplication entry 15).
+         * @0x51b878-0x51b8b8: */
+        qApp->setMainWidget(&w);
+        w.showMaximized();
         rc = app.exec();
     } else {
         QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
@@ -203,12 +202,15 @@ int main(int argc, char **argv)
             VLEMainWindow *w = new VLEMainWindow(app.argv()[1], 0, 0);
             g_pMainWindow = w;
             app.setMainWidget(w);
-            /* TODO(round 2): vendor then calls w's vtable slot 44 (offset 176,
-             * plausibly show()) before exec. */
+            /* g_pMainWindow->vtable[44] (+176) = QWidget::showMaximized()
+             * (the vendor _ZTV13VLEMainWindow entry 44 — AUDIT 2026-12-18) */
+            g_pMainWindow->showMaximized();
             rc = app.exec();
         } else {
             VLMainWnd w(app.argv()[1], 0, 0);  /* ctor(const char*, QWidget*, char*) */
-            /* TODO(round 2): same two zero-slot calls as the argc<2 path. */
+            /* the same pair as the argc<2 path (@0x51b808-0x51b818) */
+            qApp->setMainWidget(&w);
+            w.showMaximized();
             rc = app.exec();
         }
     }

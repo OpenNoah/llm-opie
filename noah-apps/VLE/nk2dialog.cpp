@@ -342,14 +342,19 @@ void NK2Dialog::closeEvent(QCloseEvent *e)
 
 void NK2Dialog::hide()
 {
-    /* vendor @0x43a578 (124 B): calls the function in zero data slot
-     * [0x646e10] with (this); then if (m_state & 1) { m_state &= ~2;
-     * same slot(qApp) }. The slot is unresolvable (zero in the file, no
-     * relocations, dead on device). Documented approximation: base hide +
-     * the state-bit maintenance. */
+    /* vendor @0x43a578 (124 B): QDialog::hide(this) via [0x646e10]; then
+     * if (m_state(+228) & 1) { m_state &= ~2; qApp->exit_loop() } (the
+     * [gp-22448] tail-call, a0 = [[0x645710]] = qApp).
+     * AUDIT 2026-12-18: [0x646e10] is a loader-bound global .got entry →
+     * QDialog::hide() (not an "unresolvable zero slot"), and the second
+     * call is QApplication::exit_loop() on qApp — it was missing here.
+     * NMQDialog does not override hide(), so NMQDialog::hide() binds to
+     * QDialog::hide() exactly like the vendor. */
     NMQDialog::hide();
-    if (m_state & 1)
+    if (m_state & 1) {
         m_state &= ~2;
+        qApp->exit_loop();
+    }
 }
 
 /* ------------------------------------------------------------------ */
