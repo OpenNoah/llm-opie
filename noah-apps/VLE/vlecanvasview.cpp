@@ -9189,561 +9189,521 @@ void VLECanvasView::readDataList(QStringList& list)
 
 void VLECanvasView::saveDataList(QStringList& list)
 {
-    /* @0x535b4c (48964 B / 12244 instrs — THE LARGEST METHOD IN THE
-     * BINARY) — STUB; **THE 8gB3 STRUCTURAL MAP** (sdl.txt — the
-     * writer-side counterpart of readDataList; the REAL is the
-     * section-by-section arc):
+    /* @0x535b4c (48964 B), the largest function in VLE: serialises the
+     * whole experiment into list, one string per value. The reader is
+     * readDataList. Layout: the version "NOAH VLC V2.1", then each
+     * section as [marker] count records...; component counts are the
+     * first record whose in-use word is 0 (max 200/50/500/100/10/200).
+     * Sections in order: 两端元件 (fact_two_obj), 滑动变阻器 (fact_hdbzq),
+     * 电线 (dianxian), 3~15v伏特表, 0.6~3A安培表, 单刀双掷开关, 电磁继电器,
+     * 多行注释 (zhu_shi_s), 黑盒子, 变量 (myallbl), 曲线 (fun_graph),
+     * 图片 (pic), 程序 (myallcx); then the background colour and "over".
+     * Every value goes through one QString s and the out-of-line
+     * QValueList<QString>::append, as in the vendor. Doubles use
+     * QString::number(double) ('g', 6).
      *
-     * **THE FORMAT BREAKTHROUGH (8gB3): THE SECTIONS ARE MARKER-BASED
-     * — the GBK CHINESE MARKER TABLE @de+4844..de+5096**:
-     *   de+4844 = "NOAH VLC V%1" — **THE VERSION HEADER FORMAT**
-     *     (entry0 = the formatted version string — [gp−31820] ×3 —
-     *     the arg/format fn with the 2.1 double (de+3872) + 0/103/−1);
-     *   de+4860 = "[两端元件]" (two-terminal component) = TWO_OBJ;
-     *   de+4872 = "[滑动变阻器]" (sliding rheostat) = HDBZQ;
-     *   de+4888 = "[电线]" (wire) = DIANXIAN;
-     *   de+4896 = "[3~15v伏特表]" (3~15V voltmeter) = 3_15VBIAD;
-     *   de+4912 = "[0.6~3A安培表]" (0.6~3A ammeter) = 06_3ABIAO;
-     *   de+4928 = "[单刀双掷开关]" (SPDT switch) = DDSZKG;
-     *   de+4944 = "[电磁继电器]" (electromagnetic relay) = DCJDQ;
-     *   de+4960 = "[多行注释]" (multi-line comment) = NOTE;
-     *   de+4972 = "[黑盒子]" (black box) = HEIHEZI;
-     *   de+4984 = "[变量]" (VARIABLE) = **PHASE 1** ([gp−27840] = the
-     *     variable/central-global structure!);
-     *   de+4992 = "[曲线]" (CURVE) = **PHASE 2 — THE FUN_GRAPH IDENTITY
-     *     CONFIRMED** (fun_graph = 曲线 = the curve/function graph);
-     *   de+4200 = "[图片]" (picture) = PIC; de+4208 = "[程序]"
-     *     (program) = PROGRAM — **THE READER'S GATE MARKERS, WRITTEN
-     *     BY THE WRITER**;
-     *   de+5000 = "false" (+ "true" @de−1508 — **THE PHASE-2 FLAG
-     *     STRINGS, ×4 in sdl**); de+5008 = "over"; de+5016/5048 = the
-     *     UI messages (实验室中的电阻丝/滑动变阻器已经用完了。 =
-     *     "The wire/rheostat in the lab is used up."); de+5084 =
-     *     可变电阻; de+5096 = 实验.
-     *
-     * **THE SECTION LAYOUT: [marker][count][records...]** — the
-     * reader's "filler" = **THE SECTION MARKER**! 13 sections in the
-     * reader-flow order (the addr order = the flow order): two_obj
-     * (line 155) → hdbzq (1238) → dianxian (2950) → 3_15vbiao (3401)
-     * → 06_3abiao (4444) → ddszkg (5394) → dcjdq (6160) → note (7226)
-     * → heihezi (7852) → phase 1 (8523) → phase 2 (8797) → pic (10025)
-     * → program (10606). **THE HEADER: entry0 = the version string
-     * ("NOAH VLC V%1".format(2.1)), entry1 = the two_obj marker
-     * "[两端元件]", entry2 = the two_obj count** — matching the
-     * reader's at(0)/at(1)/at(2)!
-     *
-     * **THE WRITER PRIMITIVES (the slot table)**:
-     * - [gp−30264] = 0x6450A8 (×130) — **the int→string converter
-     *   (setNum-shaped: (buf, value, base=10))**.
-     * - [gp−25492] = 0x64634C (×208 — sdl-ONLY) — **THE LIST-WRITE
-     *   (append-shaped)** — the 3-arg shape (scratch, &list, string)
-     *   — the exact ABI open (an out-of-line QValueList::append w/ a
-     *   hidden return ptr, or a VLE helper).
-     * - [gp−24688] = 0x5C2FF4 (×15) — the QString-from-GBK-bytes
-     *   constructor (the markers).
-     * - [gp−26524] = f = QString::operator= (×183).
-     * - [gp−24332]/[gp−25424] (×376/×373) — **THE SHARED-NULL/DESTRUCTOR
-     *   COW-DETACH STORM** — the writer walks the refcounted containers
-     *   (the note COW lists, the dianxian points...) detaching each.
-     * - [gp−22260] = 0x646FEC (×30 sdl / ×142 total) — a number/format
-     *   →string utility (variadic — the float-pair + format-code shape
-     *   outside sdl; open).
-     * - [gp−31820] = 0x644A94 (×3) — the format fn (the version string).
-     * - [gp−29820] (×9) — open (the reader's version-branch caller).
-     *
-     * **THE PROLOGUE**: the list COW detach (s2 = [a1] = the list
-     * private; [s2] ref != 1 → detach @0x539C18; the QValueList node
-     * walk + the circular empty reset @0x535C30) + the shared-null
-     * attach (lazy factory 1850 + the protect-increment).
-     *
-     * **THE TWO_OBJ SECTION PATTERN (the example — 0x535DB4)**: the
-     * count = **the terminated scan** (the first record with [record+8]
-     * == 0 → its index = the count, max 200 — the deal_* convention) →
-     * [gp−30264](buf, count, 10) → f copy → the refcount detach →
-     * [gp−25492] write. **THE PER-RECORD SERIALIZATION follows the
-     * same shape per field** (the reader's mirror).
-     *
-     * **THE TWO_OBJ SECTION DETAIL (8gB4 — 0x535E88-0x536E1C): THE
-     * WRITER IS A FAITHFUL MIRROR OF READER §1** — the record loop:
-     * s4 = the counter; **s6 = record+280 (+= 312 — the fields via the
-     * NEGATIVE offsets −276..0)**; **THE STRIDE SPLIT AGAIN (s7 = 8i +
-     * s8 = 32i − s4 = 39i, ×8 = 312 — the 39<<3 trick, the reader's
-     * mirror)**; blez count → 0x536E1C (skip). Per record:
-     * - **name**: f([sp+1652], record+0) → [gp−25492] write.
-     * - **9 ints** (+4..+36 — UNROLLED, [gp−30264](buf, field, 10) ×9).
-     * - **7 doubles** (+232..+280 — the lwc1 $f0/$f1 pairs at −48..0(s6)
-     *   → **[gp−22260] ×7 — THE DOUBLE→STRING CONVERTER (the float-pair
-     *   mfc1 a2/a3 + the format code — the ×142 utility)**).
-     * - **THE 48 INNER INTS (+40..+228) IN 3 SUB-LOOPS** (Inner-1/2a/2b
-     *   mirrors): each **s1 += 8 per iteration (the PAIRS)** — 8
-     *   iterations × 2 ints (4(s1) + 0(s1) — the [gp−30264] ×6 sub-loop
-     *   sites) — the reader's pair structure mirrored.
-     * - **WORDS 72..77 (+288..+311) SKIPPED** (the reader doesn't write
-     *   them either — the write_answer terminals — BOTH skip ✓).
-     * - **THE PER-FIELD PATTERN**: convert ([gp−30264] int / [gp−22260]
-     *   double) → f into the [sp+1652] temp → the temp's refcount
-     *   detach → [gp−25492](scratch, &list, temp) write. **THE EXACT
-     *   SUB-LOOP OFFSET ORDER = the REAL round's detail.**
-     *
-     * **THE HDBZQ SECTION DETAIL (8gB5 — 0x536EA0-0x5388DC): THE
-     * WRITER MIRRORS READER §2** — the count scan: **THE TERMINATED
-     * FIELD = record+12** (DIFFERENT from two_obj's +8! — s2 = the
-     * first [record+12]==0 index, max 50) → the count write (the same
-     * pattern). **THE RECORD LOOP**: s3 = record+156 (the reader's
-     * anchor), += 224; s1 += 1; beq s2,s1 → exit; **THE STRIDE SPLIT
-     * FOR THE NAME (s1<<8 − s1<<5 = 224i — the 256−32 split, yet
-     * another variant!)**. Per record = **THE READER'S 24 ENTRIES**:
-     * name + **16 ints** (+4..+16, +80..+96, +108..+156 — the
-     * [gp−30264] ×16 + count) + **7 doubles** (+24..+72 — the lwc1
-     * $f0/$f1 pairs at −132..−84(s3) → **[gp−22260] ×7**).
-     * **THE DOUBLE→STRING CONVERTER RESOLVED (8gB5): [gp−22260] =
-     * the FORMAT-BASED number→string (sprintf-shaped: (out, double via
-     * mfc1 a2/a3, stack: format code + precision))** — the hdbzq doubles
-     * use **format 103 ('g') + precision 6** (the external sites use
-     * 102 ('f')) — **THE PRECISION-6 FORMAT = A ROUND-TRIP LOSSY
-     * CONVERTER (the reader's toDouble parses what the writer's %g
-     * formats — the vendor's faithful behavior)**. THE LOOP CONTROL
-     * FLOW is non-contiguous (the body spans a wide address range) —
-     * the REAL round's detail.
-     *
-     * **THE REMAINING-SECTIONS SURVEY (8gB6 — ALL 13 SECTIONS: THE
-     * WRITER MIRRORS THE READER EVERYWHERE)** — the per-section
-     * (max / stride / terminated field / field set):
-     * - two_obj: 200 / 312 / **+8** / name+9 ints+7 doubles+48 inner ✓
-     *   (8gB4); hdbzq: 50 / 224 / **+12** / name+16 ints+7 doubles ✓
-     *   (8gB5); dianxian: 500 / 848 / **+820 (the MODE!)** / name+3
-     *   ints+count+mode+tracker + **THE POINTS SUB-LOOP** (the variable
-     *   2N ints);
-     * - 3_15vbiao: 200 / 144 / name+10 ints+2 doubles ✓; 06_3abiao:
-     *   200 / 144 / **THE CLONE** ✓; ddszkg: 50 / 104 / name+11 ints ✓;
-     *   dcjdq: 50 / 136 / name+11 ints+2 doubles ✓;
-     * - note: 100 / 56 / **THE COW LIST HANDLING** (the shared-null
-     *   detach storm — the +20 QString helper + the +48 COW list —
-     *   complex, REAL-round); heihezi: 100 / 28 / name+6 ints ✓;
-     * - phase 1: short ([gp−27840] ×3); **phase 2: MAX 10 — THE
-     *   FUN_GRAPH = 10×384 CONFIRMED** / 384 / **+68 (the terminated
-     *   field)** / name+2 doubles+4 floats+3 ints+4 "true" bytes+2
-     *   QStrings+6 ints + the 5×10 inner (lwc1 ×16, [gp−22260] ×10);
-     * - pic: 200 / 16 / name+3 ints (cx/cy/B) ✓; program: / 2016 /
-     *   4 ints + N QStrings (the sub-loop).
-     * **THE STRIDES ALL CONFIRM** (312/224/848/144/144/104/136/56/28/
-     * 384/16/2016). **THE WRITER = THE READER'S EXACT MIRROR** (the
-     * same fields, the same order, the terminated-scan counts) — THE
-     * REAL TRANSCRIPTION = THE READER'S MIRROR (section-by-section).
-     *
-     * THE REAL PLAN: section-by-section (13 sections — the writer's
-     * mirror of the reader). **THE PRIMITIVES RESOLVED (8gB7)**:
-     * [gp−30264] = QString::number(int)/setNum(int,10); [gp−22260] =
-     * **QString::number(double, 'g', 6)** (qstring.h:477 — the DEFAULTS
-     * ARE 'g'/6 — THE EXACT MATCH for format 103/precision 6); [gp−25492]
-     * = list.append (the ABI open — behaviourally the append); [gp−24688]
-     * = the QString-from-GBK-bytes (the markers — SKIPPED FILLER for the
-     * reader, so the encoding is round-trip-irrelevant); [gp−31820] =
-     * the version formatter ("NOAH VLC V%1" + 2.1 = de+3872). */
+     * This replaces an earlier mirror of the reader that omitted the
+     * 多行注释 section and the final "over", so notes were lost on save.
+     * Checked against the disassembly only; never run. */
+    list.clear();
+    QString s;
+    int n, i, j;
 
-    /* --- HEADER (REAL — 8gB7) --- */
-    /* entry0: the version "NOAH VLC V%1".format(2.1) — the reader's
-     * REVERSE 'V' search finds the V in "V2.1" → the float 2.1. */
-    {
-        QString ver;
-        ver.sprintf("NOAH VLC V%g", 2.1);   /* %g → "2.1" */
-        list.append(ver);
-    }
-    /* entry1: the two_obj marker "[两端元件]" (GBK de+4860) — the
-     * reader SKIPS it (filler) — round-trip-equivalent regardless of
-     * the encoding (the vendor writes the GBK bytes; the UTF-8 source
-     * literal is the documented approximation). */
-    list.append(QString("[\xc1\xbd\xb6\xcb\xd4\xaa\xbc\xfe]"));  /* GBK "[两端元件]" */
-    /* entry2: the two_obj count = THE TERMINATED SCAN (the first
-     * [record+8] == 0 → its index, max 200 — 8gB4; +8 = word 2). */
-    int count = 0;
-    while (count < 200 && fact_two_obj[count * 78 + 2] != 0)
-        count++;
-    list.append(QString::number(count));
-    /* THE two_obj RECORDS (the reader §1 MIRROR — 8gB4): name + 9 ints
-     * (+4..+36) + 7 doubles (+232..+280 — %g/6) + 48 inner ints
-     * (+40..+228 = r[10..57], the reader's Inner-1/2a/2b contiguous).
-     * WORDS 72..77 (+288..+311) SKIPPED (both sides). */
-    for (int rec = 0; rec < count; rec++) {
-        int* r = fact_two_obj + rec * 78;
-        list.append(*(QString*)(void*)r);                    /* name */
-        for (int k = 1; k <= 9; k++)
-            list.append(QString::number(r[k]));              /* 9 ints */
-        for (int k = 0; k < 7; k++)
-            list.append(QString::number(                     /* 7 doubles */
-                *(double*)((char*)r + 232 + 8 * k)));
-        for (int k = 10; k <= 57; k++)
-            list.append(QString::number(r[k]));              /* 48 inner */
-    }
+    QString ver = tr("NOAH VLC V%1").arg(2.1);
+    list.append(ver);
 
-    /* THE hdbzq SECTION (the reader §2 MIRROR — 8gB5/8gB6): marker +
-     * the terminated-scan count (record+12 == 0, max 50) + the records
-     * (name + 4 ints +4..+16 + 7 doubles +24..+72 + 5 ints +80..+96 +
-     * 7 ints +108..+156 — the +20/+100/+116/+132/+148 GAPS skipped). */
-    list.append(QString("[\xbb\xac\xb6\xaf\xb1\xe4\xd7\xe8\xc6\xf7]"));  /* GBK "[滑动变阻器]" */
-    {
-        int n = 0;
-        while (n < 50 && fact_hdbzq[n * 56 + 3] != 0)
-            n++;
-        list.append(QString::number(n));
-        for (int rec = 0; rec < n; rec++) {
-            int* r = fact_hdbzq + rec * 56;
-            list.append(*(QString*)(void*)r);
-            list.append(QString::number(r[1]));
-            list.append(QString::number(r[2]));
-            list.append(QString::number(r[3]));
-            list.append(QString::number(r[4]));
-            for (int k = 0; k < 7; k++)
-                list.append(QString::number(
-                    *(double*)((char*)r + 24 + 8 * k)));
-            list.append(QString::number(r[20]));
-            list.append(QString::number(r[21]));
-            list.append(QString::number(r[22]));
-            list.append(QString::number(r[23]));
-            list.append(QString::number(r[24]));
-            list.append(QString::number(r[27]));
-            list.append(QString::number(r[28]));
-            list.append(QString::number(r[31]));
-            list.append(QString::number(r[32]));
-            list.append(QString::number(r[35]));
-            list.append(QString::number(r[36]));
-            list.append(QString::number(r[39]));
-        }
-    }
-
-    /* THE dianxian SECTION (the reader §3 MIRROR — 8gAK/8gB6): marker +
-     * the terminated-scan count (record+820 = the MODE == 0, max 500) +
-     * the records (name + 3 ints +4/+8/+12 + the point count +816 +
-     * THE POINTS (N pairs x,y → +16..+815) + the mode +820 + the
-     * tracker +824). The writer writes the STORED N (the reader's
-     * self-referential overflow quirk is the reader's). */
-    list.append(QString("[\xb5\xe7\xcf\xdf]"));  /* GBK "[电线]" */
-    {
-        int n = 0;
-        while (n < 500 && dianxian[n * 212 + 205] != 0)
-            n++;
-        list.append(QString::number(n));
-        for (int rec = 0; rec < n; rec++) {
-            int* r = dianxian + rec * 212;
-            list.append(*(QString*)(void*)r);
-            list.append(QString::number(r[1]));
-            list.append(QString::number(r[2]));
-            list.append(QString::number(r[3]));
-            int pc = r[204];
-            list.append(QString::number(pc));
-            for (int p = 0; p < pc; p++) {
-                list.append(QString::number(r[4 + 2 * p]));
-                list.append(QString::number(r[5 + 2 * p]));
-            }
-            list.append(QString::number(r[205]));
-            list.append(QString::number(r[206]));
-        }
-    }
-
-    /* THE 3_15vbiao + 06_3abiao SECTIONS (the reader §4/§5 MIRROR —
-     * THE CLONE PAIR): marker + the terminated-scan count (record+32 =
-     * the FLAG field == 0, max 200) + the records (name + 2 ints +4/+8
-     * + 2 doubles +16/+24 + the FLAG +32 + 7 ints +36/+40/+52/+64/+76/
-     * +120/+124). */
-    {
-        const char* mk = "[3~15v\xb7\xfc\xcc\xd8\xb1\xed]";  /* GBK "[3~15v伏特表]" */
-        list.append(QString(mk));
-        int n = 0;
-        while (n < 200 && fact_3_15vbiao[n * 36 + 8] != 0)
-            n++;
-        list.append(QString::number(n));
-        for (int rec = 0; rec < n; rec++) {
-            int* r = fact_3_15vbiao + rec * 36;
-            list.append(*(QString*)(void*)r);
-            list.append(QString::number(r[1]));
-            list.append(QString::number(r[2]));
-            list.append(QString::number(
-                *(double*)((char*)r + 16)));
-            list.append(QString::number(
-                *(double*)((char*)r + 24)));
-            list.append(QString::number(r[8]));
-            list.append(QString::number(r[9]));
-            list.append(QString::number(r[10]));
-            list.append(QString::number(r[13]));
-            list.append(QString::number(r[16]));
-            list.append(QString::number(r[19]));
-            list.append(QString::number(r[30]));
-            list.append(QString::number(r[31]));
-        }
-    }
-    {
-        list.append(QString("[0.6~3A\xb0\xb2\xc5\xe0\xb1\xed]"));  /* GBK "[0.6~3A安培表]" */
-        int n = 0;
-        while (n < 200 && fact_06_3abiao[n * 36 + 8] != 0)
-            n++;
-        list.append(QString::number(n));
-        for (int rec = 0; rec < n; rec++) {
-            int* r = fact_06_3abiao + rec * 36;
-            list.append(*(QString*)(void*)r);
-            list.append(QString::number(r[1]));
-            list.append(QString::number(r[2]));
-            list.append(QString::number(
-                *(double*)((char*)r + 16)));
-            list.append(QString::number(
-                *(double*)((char*)r + 24)));
-            list.append(QString::number(r[8]));
-            list.append(QString::number(r[9]));
-            list.append(QString::number(r[10]));
-            list.append(QString::number(r[13]));
-            list.append(QString::number(r[16]));
-            list.append(QString::number(r[19]));
-            list.append(QString::number(r[30]));
-            list.append(QString::number(r[31]));
-        }
-    }
-
-    /* THE DDSZKG SECTION (the reader §6 MIRROR): marker + the
-     * terminated-scan count (record+12 == 0, max 50) + the records
-     * (name + 6 ints +4..+24 + the +36 + the OUT-OF-ORDER +52/+56/+48
-     * + the +68 tracker field). */
-    list.append(QString("[\xb5\xa5\xb5\xb6\xcb\xab\xd6\xc0\xbf\xaa\xb9\xd8]"));  /* GBK "[单刀双掷开关]" */
-    {
-        int n = 0;
-        while (n < 50 && fact_ddszkg[n * 26 + 3] != 0)
-            n++;
-        list.append(QString::number(n));
-        for (int rec = 0; rec < n; rec++) {
-            int* r = fact_ddszkg + rec * 26;
-            list.append(*(QString*)(void*)r);
-            list.append(QString::number(r[1]));
-            list.append(QString::number(r[2]));
-            list.append(QString::number(r[3]));
-            list.append(QString::number(r[4]));
-            list.append(QString::number(r[5]));
-            list.append(QString::number(r[6]));
-            list.append(QString::number(r[9]));
-            list.append(QString::number(r[13]));
-            list.append(QString::number(r[14]));
-            list.append(QString::number(r[12]));
-            list.append(QString::number(r[17]));
-        }
-    }
-
-    /* THE DCJDQ SECTION (the reader §7 MIRROR): marker + the
-     * terminated-scan count (record+12 == 0, max 50) + the records
-     * (name + 5 ints +4..+20 + 2 doubles +24/+32 + 4 ints +40/+52/+68/
-     * +80 + the OUT-OF-ORDER +64 + the +92 tracker field). */
-    list.append(QString("[\xb5\xe7\xb4\xc5\xbc\xcc\xb5\xe7\xc6\xf7]"));  /* GBK "[电磁继电器]" */
-    {
-        int n = 0;
-        while (n < 50 && fact_dcjdq[n * 34 + 3] != 0)
-            n++;
-        list.append(QString::number(n));
-        for (int rec = 0; rec < n; rec++) {
-            int* r = fact_dcjdq + rec * 34;
-            list.append(*(QString*)(void*)r);
-            list.append(QString::number(r[1]));
-            list.append(QString::number(r[2]));
-            list.append(QString::number(r[3]));
-            list.append(QString::number(r[4]));
-            list.append(QString::number(r[5]));
-            list.append(QString::number(
-                *(double*)((char*)r + 24)));
-            list.append(QString::number(
-                *(double*)((char*)r + 32)));
-            list.append(QString::number(r[10]));
-            list.append(QString::number(r[13]));
-            list.append(QString::number(r[17]));
-            list.append(QString::number(r[20]));
-            list.append(QString::number(r[16]));
-            list.append(QString::number(r[23]));
-        }
-    }
-
-    /* *** THE TRANSCRIPTION IS INCOMPLETE — THE SECTION ORDER IS THE
-     * WRITER'S (two_obj → hdbzq → dianxian → 3_15vbiao → 06_3abiao →
-     * ddszkg → dcjdq → note → heihezi → phase 1 → phase 2 → pic →
-     * program). Transcribed: two_obj, hdbzq, dianxian, 3_15vbiao,
-     * 06_3abiao, ddszkg, dcjdq, heihezi, phase 2 (fun_graph), pic.
-     * phase 1 (变量) and program (程序) since 2026-12-18. PLACEHOLDER
-     * (writes nothing yet): note (COW) — the writer's output is
-     * malformed until it lands. The 8gB6 survey
-     * gives their tables. *** */
-
-    /* THE note SECTION (the reader's note — 8gAP): PLACEHOLDER — the
-     * COW circular 12-byte-node list at +48 (factory #462 / shared-null
-     * / #288 attach) + the +20 QString helper ([gp−21084]) — the
-     * reader's BLOCKED counterparts. Max 100, stride 56, marker
-     * "[多行注释]".
-     *
-     * THE WRITER SIDE (8gBB — INVESTIGATED, NOT TRANSCRIBED): the note
-     * writer is too TANGLED to transcribe safely. The intel:
-     *  - the count-scan: record+0 (the flag, lw v0,0(v1)), max 100
-     *    (li a0,100 @0x53cc38), stride 56 (addiu v1,v1,56) — the SAME
-     *    terminated-field + stride as the reader.
-     *  - the field loads: ints at +0, +4, +8, +12, +16, +24 (the +20
-     *    GAP skipped) — the SAME int map as the reader.
-     *  - THE SERIALIZATION IS NOT A CLEAN MIRROR: 8x [gp−30264]
-     *    (number(int)) + 13x [gp−26524] (f = QString operator=) + 16x
-     *    [gp−25492] (append). The writer uses a BUFFER-INTERMEDIATE +
-     *    f pattern: [gp−30264](a0=buffer sp+640, a1=record field,
-     *    a2=10) then f(a0, buffer) — NOT the direct number→append of
-     *    the other sections. The f×13 (operator=) = the COW DETACH
-     *    storm (the writer detaches the COW QStrings before appending).
-     *  - THE +20 QString HELPER ([gp−21084]): 0 calls in the writer —
-     *    the writer does NOT use the +20 helper (ASYMMETRIC with the
-     *    reader, which does).
-     * The COW detach (f×13) + the buffer-intermediate pattern + the
-     * field-order ambiguity make a blind transcription UNSAFE (the gate
-     * does not exercise saveDataList — it is the decode path only). The
-     * note writer lands when the COW list serialization is resolved. */
-
-    /* THE heihezi SECTION (the reader §8 MIRROR — 8gAQ/8gB6): marker +
-     * the terminated-scan count (record+0 = the FLAG == 0, max 100) +
-     * the records (6 ints +0..+20 THEN the name QString +24 — the
-     * reader reads the ints FIRST). */
-    list.append(QString("[\xba\xda\xba\xd0\xd7\xd3]"));  /* GBK "[黑盒子]" */
-    {
-        int n = 0;
-        while (n < 100 && heihezi[n * 7] != 0)
-            n++;
-        list.append(QString::number(n));
-        for (int rec = 0; rec < n; rec++) {
-            int* r = heihezi + rec * 7;
-            list.append(QString::number(r[0]));
-            list.append(QString::number(r[1]));
-            list.append(QString::number(r[2]));
-            list.append(QString::number(r[3]));
-            list.append(QString::number(r[4]));
-            list.append(QString::number(r[5]));
-            list.append(*(QString*)(void*)((char*)r + 24));
-        }
-    }
-
-    /* THE 变量 SECTION (@0x53dff0..0x53e438): the count myallbl.num,
-     * then 7 entries per variable from b[0]: i4, i8, name, text, value,
-     * s64, s40 (readDataList's phase 1 reads them back). */
-    {
-        QString s;
-        list.append(tr("[\xb1\xe4\xc1\xbf]"));  /* GBK "[变量]" */
-        s = QString::number(myallbl.num);
+    list.append(tr("[\xc1\xbd\xb6\xcb\xd4\xaa\xbc\xfe]"));        /* [两端元件] */
+    for (n = 0; n < 200; n++)
+        if (FOBJ(n).flag == 0)
+            break;
+    s = QString::number(n);
+    list.append(s);
+    for (i = 0; i < n; i++) {
+        s = FOBJ(i).name;
         list.append(s);
-        for (int i = 0; i < myallbl.num; i++) {
-            s = QString::number(myallbl.b[i].i4);
-            list.append(s);
-            s = QString::number(myallbl.b[i].i8);
-            list.append(s);
-            s = myallbl.b[i].name;
-            list.append(s);
-            s = myallbl.b[i].text;
-            list.append(s);
-            s = myallbl.b[i].value;
-            list.append(s);
-            s = myallbl.b[i].s64;
-            list.append(s);
-            s = myallbl.b[i].s40;
-            list.append(s);
-        }
-    }
-
-    /* THE phase 2 SECTION (the reader's phase 2 MIRROR — 曲线 =
-     * fun_graph, CONFIRMED 8gB6/8gB1): marker + the terminated-scan
-     * count (record+68 = r[17] == 0, max 10) + the records (the
-     * 21-entry header + the 5×10 inner). THE CONVERSION COUNTS RECONCILE
-     * WITH THE MIRROR: [gp−30264]×14 = 9 header ints + 4 inner ints +
-     * 1 count; [gp−22260]×10 = 6 header doubles/floats + 4 inner doubles
-     * (the inner loop = a loop → 4 call sites). THE REGISTRATION
-     * (#462(4) + [gp−29568] + the parallel array [gp−31260]) + THE
-     * CALLBACKS ([gp−21472]/[gp−28476]) = BLOCKED. */
-    list.append(QString("[\xc7\xfa\xcf\xdf]"));  /* GBK "[曲线]" */
-    {
-        int n = 0;
-        while (n < 10 && fun_graph[n * 96 + 17] != 0)
-            n++;
-        list.append(QString::number(n));
-        for (int rec = 0; rec < n; rec++) {
-            int* r = fun_graph + rec * 96;
-            /* THE 21-ENTRY HEADER */
-            list.append(QString::number(*(double*)((char*)r + 0)));
-            list.append(QString::number(*(double*)((char*)r + 8)));
-            list.append(QString::number((double)*(float*)((char*)r + 16)));
-            list.append(QString::number((double)*(float*)((char*)r + 20)));
-            list.append(QString::number((double)*(float*)((char*)r + 24)));
-            list.append(QString::number((double)*(float*)((char*)r + 28)));
-            list.append(QString::number(r[8]));
-            list.append(QString::number(r[9]));
-            list.append(QString::number(r[10]));
-            list.append(((char*)r)[44] ? QString("true") : QString("false"));
-            list.append(((char*)r)[45] ? QString("true") : QString("false"));
-            list.append(*(QString*)(void*)((char*)r + 48));
-            list.append(((char*)r)[52] ? QString("true") : QString("false"));
-            list.append(*(QString*)(void*)((char*)r + 56));
-            list.append(((char*)r)[60] ? QString("true") : QString("false"));
-            list.append(QString::number(r[16]));
-            list.append(QString::number(r[17]));
-            list.append(QString::number(r[18]));
-            list.append(QString::number(r[19]));
-            list.append(QString::number(r[20]));
-            list.append(QString::number(r[21]));
-            /* THE 5×10 INNER LOOP */
-            for (int k = 0; k < 5; k++) {
-                list.append(QString::number(r[22 + k]));
-                list.append(QString::number(r[27 + k]));
-                list.append(*(QString*)(void*)((char*)r + 128 + 4 * k));
-                list.append(*(QString*)(void*)((char*)r + 148 + 4 * k));
-                list.append(QString::number(r[42 + k]));
-                list.append(QString::number(
-                    *(double*)((char*)r + 192 + 8 * k)));
-                list.append(QString::number(
-                    *(double*)((char*)r + 232 + 8 * k)));
-                list.append(QString::number(r[68 + k]));
-                list.append(QString::number(
-                    *(double*)((char*)r + 296 + 8 * k)));
-                list.append(QString::number(
-                    *(double*)((char*)r + 336 + 8 * k)));
-            }
-            /* THE REGISTRATION + THE CALLBACKS: BLOCKED. */
-        }
-    }
-
-    /* THE pic SECTION (the reader's pic — 8gAR/8gB6): marker "[图片]" +
-     * the terminated-scan count (record+12 = the B-flag == 0, max 200)
-     * + the records (3 ints: cx +4, cy +8, B +12 — the QImage* at +0 is
-     * NOT serialized). */
-    list.append(QString("[\xcd\xbc\xc6\xac]"));  /* GBK "[图片]" */
-    {
-        int n = 0;
-        while (n < 200 && pic[n * 4 + 3] != 0)
-            n++;
-        list.append(QString::number(n));
-        for (int rec = 0; rec < n; rec++) {
-            int* r = pic + rec * 4;
-            list.append(QString::number(r[1]));
-            list.append(QString::number(r[2]));
-            list.append(QString::number(r[3]));
-        }
-    }
-
-    /* THE 程序 SECTION (@0x54007c..0x540480): the count myallcx.num,
-     * then per program its 4 ints (n, i4, i8, i12) and its n lines.
-     * Then the background colour as the last entry (@0x540480; the
-     * reader's m_bgColor = list[cur].toInt()). */
-    {
-        QString s;
-        list.append(tr("[\xb3\xcc\xd0\xf2]"));  /* GBK "[程序]" */
-        s = QString::number(myallcx.num);
+        s = QString::number(FOBJ(i).type);
         list.append(s);
-        for (int i = 0; i < myallcx.num; i++) {
-            s = QString::number(myallcx.c[i].n);
+        s = QString::number(FOBJ(i).flag);
+        list.append(s);
+        s = QString::number(FOBJ(i).show);
+        list.append(s);
+        s = QString::number(FOBJ(i).w16);
+        list.append(s);
+        s = QString::number(FOBJ(i).x);
+        list.append(s);
+        s = QString::number(FOBJ(i).y);
+        list.append(s);
+        s = QString::number(FOBJ(i).jd[0]);
+        list.append(s);
+        s = QString::number(FOBJ(i).jd[1]);
+        list.append(s);
+        s = QString::number(FOBJ(i).jd[2]);
+        list.append(s);
+        s = QString::number(FOBJ(i).d232);
+        list.append(s);
+        s = QString::number(FOBJ(i).d240);
+        list.append(s);
+        s = QString::number(FOBJ(i).d248);
+        list.append(s);
+        s = QString::number(FOBJ(i).d256);
+        list.append(s);
+        s = QString::number(FOBJ(i).d264);
+        list.append(s);
+        s = QString::number(FOBJ(i).d272);
+        list.append(s);
+        s = QString::number(FOBJ(i).d280);
+        list.append(s);
+        for (j = 0; j < 8; j++) {
+            s = QString::number(FOBJ(i).pal[j * 2]);
             list.append(s);
-            s = QString::number(myallcx.c[i].i4);
+            s = QString::number(FOBJ(i).pal[j * 2 + 1]);
             list.append(s);
-            s = QString::number(myallcx.c[i].i8);
+        }
+        for (j = 0; j < 8; j++) {
+            s = QString::number(FOBJ(i).pal[16 + j * 2]);
             list.append(s);
-            s = QString::number(myallcx.c[i].i12);
+            s = QString::number(FOBJ(i).pal[16 + j * 2 + 1]);
             list.append(s);
-            for (int j = 0; j < myallcx.c[i].n; j++) {
-                s = myallcx.c[i].line[j];
-                list.append(s);
-            }
+        }
+        for (j = 0; j < 8; j++) {
+            s = QString::number(FOBJ(i).pal[32 + j * 2]);
+            list.append(s);
+            s = QString::number(FOBJ(i).pal[32 + j * 2 + 1]);
+            list.append(s);
         }
     }
+
+    list.append(tr("[\xbb\xac\xb6\xaf\xb1\xe4\xd7\xe8\xc6\xf7]"));  /* [滑动变阻器] */
+    for (n = 0; n < 50; n++)
+        if (fact_hdbzq[n * 56 + 3] == 0)
+            break;
+    s = QString::number(n);
+    list.append(s);
+    for (i = 0; i < n; i++) {
+        int* r = fact_hdbzq + i * 56;
+        s = *(QString*)(void*)r;
+        list.append(s);
+        s = QString::number(r[1]);
+        list.append(s);
+        s = QString::number(r[2]);
+        list.append(s);
+        s = QString::number(r[3]);
+        list.append(s);
+        s = QString::number(r[4]);
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 6));
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 8));
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 10));
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 12));
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 14));
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 16));
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 18));
+        list.append(s);
+        s = QString::number(r[20]);
+        list.append(s);
+        s = QString::number(r[21]);
+        list.append(s);
+        s = QString::number(r[22]);
+        list.append(s);
+        s = QString::number(r[23]);
+        list.append(s);
+        s = QString::number(r[24]);
+        list.append(s);
+        s = QString::number(r[27]);
+        list.append(s);
+        s = QString::number(r[28]);
+        list.append(s);
+        s = QString::number(r[31]);
+        list.append(s);
+        s = QString::number(r[32]);
+        list.append(s);
+        s = QString::number(r[35]);
+        list.append(s);
+        s = QString::number(r[36]);
+        list.append(s);
+        s = QString::number(r[39]);
+        list.append(s);
+    }
+
+    list.append(tr("[\xb5\xe7\xcf\xdf]"));                        /* [电线] */
+    for (n = 0; n < 500; n++)
+        if (dianxian[n * 212 + 205] == 0)
+            break;
+    s = QString::number(n);
+    list.append(s);
+    for (i = 0; i < n; i++) {
+        int* r = dianxian + i * 212;
+        s = *(QString*)(void*)r;
+        list.append(s);
+        s = QString::number(r[1]);
+        list.append(s);
+        s = QString::number(r[2]);
+        list.append(s);
+        s = QString::number(r[3]);
+        list.append(s);
+        s = QString::number(r[204]);
+        list.append(s);
+        for (j = 0; j < r[204]; j++) {
+            s = QString::number(r[4 + j * 2]);
+            list.append(s);
+            s = QString::number(r[5 + j * 2]);
+            list.append(s);
+        }
+        s = QString::number(r[205]);
+        list.append(s);
+        s = QString::number(r[206]);
+        list.append(s);
+    }
+
+    list.append(tr("[3~15v\xb7\xfc\xcc\xd8\xb1\xed]"));           /* [3~15v伏特表] */
+    for (n = 0; n < 200; n++)
+        if (fact_3_15vbiao[n * 36 + 8] == 0)
+            break;
+    s = QString::number(n);
+    list.append(s);
+    for (i = 0; i < n; i++) {
+        int* r = fact_3_15vbiao + i * 36;
+        s = *(QString*)(void*)r;
+        list.append(s);
+        s = QString::number(r[1]);
+        list.append(s);
+        s = QString::number(r[2]);
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 4));
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 6));
+        list.append(s);
+        s = QString::number(r[8]);
+        list.append(s);
+        s = QString::number(r[9]);
+        list.append(s);
+        s = QString::number(r[10]);
+        list.append(s);
+        s = QString::number(r[13]);
+        list.append(s);
+        s = QString::number(r[16]);
+        list.append(s);
+        s = QString::number(r[19]);
+        list.append(s);
+        s = QString::number(r[30]);
+        list.append(s);
+        s = QString::number(r[31]);
+        list.append(s);
+    }
+
+    list.append(tr("[0.6~3A\xb0\xb2\xc5\xe0\xb1\xed]"));          /* [0.6~3A安培表] */
+    for (n = 0; n < 200; n++)
+        if (fact_06_3abiao[n * 36 + 8] == 0)
+            break;
+    s = QString::number(n);
+    list.append(s);
+    for (i = 0; i < n; i++) {
+        int* r = fact_06_3abiao + i * 36;
+        s = *(QString*)(void*)r;
+        list.append(s);
+        s = QString::number(r[1]);
+        list.append(s);
+        s = QString::number(r[2]);
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 4));
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 6));
+        list.append(s);
+        s = QString::number(r[8]);
+        list.append(s);
+        s = QString::number(r[9]);
+        list.append(s);
+        s = QString::number(r[10]);
+        list.append(s);
+        s = QString::number(r[13]);
+        list.append(s);
+        s = QString::number(r[16]);
+        list.append(s);
+        s = QString::number(r[19]);
+        list.append(s);
+        s = QString::number(r[30]);
+        list.append(s);
+        s = QString::number(r[31]);
+        list.append(s);
+    }
+
+    list.append(tr("[\xb5\xa5\xb5\xb6\xcb\xab\xd6\xc0\xbf\xaa\xb9\xd8]"));  /* [单刀双掷开关] */
+    for (n = 0; n < 50; n++)
+        if (fact_ddszkg[n * 26 + 3] == 0)
+            break;
+    s = QString::number(n);
+    list.append(s);
+    for (i = 0; i < n; i++) {
+        int* r = fact_ddszkg + i * 26;
+        s = *(QString*)(void*)r;
+        list.append(s);
+        s = QString::number(r[1]);
+        list.append(s);
+        s = QString::number(r[2]);
+        list.append(s);
+        s = QString::number(r[3]);
+        list.append(s);
+        s = QString::number(r[4]);
+        list.append(s);
+        s = QString::number(r[5]);
+        list.append(s);
+        s = QString::number(r[6]);
+        list.append(s);
+        s = QString::number(r[9]);
+        list.append(s);
+        s = QString::number(r[13]);
+        list.append(s);
+        s = QString::number(r[14]);
+        list.append(s);
+        s = QString::number(r[12]);
+        list.append(s);
+        s = QString::number(r[17]);
+        list.append(s);
+    }
+
+    list.append(tr("[\xb5\xe7\xb4\xc5\xbc\xcc\xb5\xe7\xc6\xf7]"));  /* [电磁继电器] */
+    for (n = 0; n < 50; n++)
+        if (fact_dcjdq[n * 34 + 3] == 0)
+            break;
+    s = QString::number(n);
+    list.append(s);
+    for (i = 0; i < n; i++) {
+        int* r = fact_dcjdq + i * 34;
+        s = *(QString*)(void*)r;
+        list.append(s);
+        s = QString::number(r[1]);
+        list.append(s);
+        s = QString::number(r[2]);
+        list.append(s);
+        s = QString::number(r[3]);
+        list.append(s);
+        s = QString::number(r[4]);
+        list.append(s);
+        s = QString::number(r[5]);
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 6));
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 8));
+        list.append(s);
+        s = QString::number(r[10]);
+        list.append(s);
+        s = QString::number(r[13]);
+        list.append(s);
+        s = QString::number(r[17]);
+        list.append(s);
+        s = QString::number(r[20]);
+        list.append(s);
+        s = QString::number(r[16]);
+        list.append(s);
+        s = QString::number(r[23]);
+        list.append(s);
+    }
+
+    list.append(tr("[\xb6\xe0\xd0\xd0\xd7\xa2\xca\xcd]"));        /* [多行注释] */
+    for (n = 0; n < 100; n++)
+        if (ZSS(n).flag == 0)
+            break;
+    s = QString::number(n);
+    list.append(s);
+    for (i = 0; i < n; i++) {
+        s = QString::number(ZSS(i).flag);
+        list.append(s);
+        s = QString::number(ZSS(i).x);
+        list.append(s);
+        s = QString::number(ZSS(i).y);
+        list.append(s);
+        s = QString::number(ZSS(i).w12);
+        list.append(s);
+        s = QString::number(ZSS(i).w16);
+        list.append(s);
+        s = ZSS(i).s20;
+        list.append(s);
+        s = QString::number(ZSS(i).w24);
+        list.append(s);
+        s = QString::number(ZSS(i).w28);
+        list.append(s);
+        s = ZSS(i).s32;
+        list.append(s);
+        s = QString::number(ZSS(i).w36);
+        list.append(s);
+        s = ZSS(i).s40;
+        list.append(s);
+        s = ZSS(i).s44;
+        list.append(s);
+        s = QString::number(ZSS(i).lines.count());
+        list.append(s);
+        for (uint k = 0; k < ZSS(i).lines.count(); k++)
+            list.append(ZSS(i).lines[k]);
+    }
+
+    list.append(tr("[\xba\xda\xba\xd0\xd7\xd3]"));                /* [黑盒子] */
+    for (n = 0; n < 100; n++)
+        if (heihezi[n * 7] == 0)
+            break;
+    s = QString::number(n);
+    list.append(s);
+    for (i = 0; i < n; i++) {
+        int* r = heihezi + i * 7;
+        s = QString::number(r[0]);
+        list.append(s);
+        s = QString::number(r[1]);
+        list.append(s);
+        s = QString::number(r[2]);
+        list.append(s);
+        s = QString::number(r[3]);
+        list.append(s);
+        s = QString::number(r[4]);
+        list.append(s);
+        s = QString::number(r[5]);
+        list.append(s);
+        s = *(QString*)(void*)(r + 6);
+        list.append(s);
+    }
+
+    list.append(tr("[\xb1\xe4\xc1\xbf]"));                        /* [变量] */
+    s = QString::number(myallbl.num);
+    list.append(s);
+    for (i = 0; i < myallbl.num; i++) {
+        s = QString::number(myallbl.b[i].i4);
+        list.append(s);
+        s = QString::number(myallbl.b[i].i8);
+        list.append(s);
+        s = myallbl.b[i].name;
+        list.append(s);
+        s = myallbl.b[i].text;
+        list.append(s);
+        s = myallbl.b[i].value;
+        list.append(s);
+        s = myallbl.b[i].s64;
+        list.append(s);
+        s = myallbl.b[i].s40;
+        list.append(s);
+    }
+
+    list.append(tr("[\xc7\xfa\xcf\xdf]"));                        /* [曲线] */
+    for (n = 0; n < 10; n++)
+        if (fun_graph[n * 96 + 17] == 0)
+            break;
+    s = QString::number(n);
+    list.append(s);
+    for (i = 0; i < n; i++) {
+        int* r = fun_graph + i * 96;
+        char* b = (char*)r;
+        s = QString::number(*(double*)(void*)r);
+        list.append(s);
+        s = QString::number(*(double*)(void*)(r + 2));
+        list.append(s);
+        s = QString::number(*(float*)(void*)(r + 4));
+        list.append(s);
+        s = QString::number(*(float*)(void*)(r + 5));
+        list.append(s);
+        s = QString::number(*(float*)(void*)(r + 6));
+        list.append(s);
+        s = QString::number(*(float*)(void*)(r + 7));
+        list.append(s);
+        s = QString::number(r[8]);
+        list.append(s);
+        s = QString::number(r[9]);
+        list.append(s);
+        s = QString::number(r[10]);
+        list.append(s);
+        if (b[44])
+            list.append("true");
+        else
+            list.append("false");
+        if (b[45])
+            list.append("true");
+        else
+            list.append("false");
+        s = *(QString*)(void*)(r + 12);
+        list.append(s);
+        if (b[52])
+            list.append("true");
+        else
+            list.append("false");
+        s = *(QString*)(void*)(r + 14);
+        list.append(s);
+        if (b[60])
+            list.append("true");
+        else
+            list.append("false");
+        s = QString::number(r[16]);
+        list.append(s);
+        s = QString::number(r[17]);
+        list.append(s);
+        s = QString::number(r[18]);
+        list.append(s);
+        s = QString::number(r[19]);
+        list.append(s);
+        s = QString::number(r[20]);
+        list.append(s);
+        s = QString::number(r[21]);
+        list.append(s);
+        for (j = 0; j < 5; j++) {
+            s = QString::number(r[22 + j]);
+            list.append(s);
+            s = QString::number(r[27 + j]);
+            list.append(s);
+            s = *(QString*)(void*)(r + 32 + j);
+            list.append(s);
+            s = *(QString*)(void*)(r + 37 + j);
+            list.append(s);
+            s = QString::number(r[42 + j]);
+            list.append(s);
+            s = QString::number(*(double*)(void*)(r + 48 + j * 2));
+            list.append(s);
+            s = QString::number(*(double*)(void*)(r + 58 + j * 2));
+            list.append(s);
+            s = QString::number(r[68 + j]);
+            list.append(s);
+            s = QString::number(*(double*)(void*)(r + 74 + j * 2));
+            list.append(s);
+            s = QString::number(*(double*)(void*)(r + 84 + j * 2));
+            list.append(s);
+        }
+    }
+
+    list.append(tr("[\xcd\xbc\xc6\xac]"));                        /* [图片] */
+    for (n = 0; n < 200; n++)
+        if (pic[n * 4 + 3] == 0)
+            break;
+    s = QString::number(n);
+    list.append(s);
+    for (i = 0; i < n; i++) {
+        s = QString::number(pic[i * 4 + 1]);
+        list.append(s);
+        s = QString::number(pic[i * 4 + 2]);
+        list.append(s);
+        s = QString::number(pic[i * 4 + 3]);
+        list.append(s);
+    }
+
+    list.append(tr("[\xb3\xcc\xd0\xf2]"));                        /* [程序] */
+    s = QString::number(myallcx.num);
+    list.append(s);
+    for (i = 0; i < myallcx.num; i++) {
+        s = QString::number(myallcx.c[i].n);
+        list.append(s);
+        s = QString::number(myallcx.c[i].i4);
+        list.append(s);
+        s = QString::number(myallcx.c[i].i8);
+        list.append(s);
+        s = QString::number(myallcx.c[i].i12);
+        list.append(s);
+        for (j = 0; j < myallcx.c[i].n; j++) {
+            s = myallcx.c[i].line[j];
+            list.append(s);
+        }
+    }
+
     list.append(tr("%1").arg((int)m_bgColor));
+    list.append("over");
 }
 
 void VLECanvasView::do_found_lian1(int x, int y)
