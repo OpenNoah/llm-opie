@@ -31,6 +31,8 @@
 #include <qpen.h>            /* the meters' sign-view QPen */
 #include <math.h>            /* fabs, the meters' needle */
 #include <stdlib.h>          /* gcvt, the meters' readouts */
+#include <qtextcodec.h>      /* Draw_baoxiansi's GBK sound path */
+#include "nk2mp3.h"          /* NK2Mp3::playMp3 (static) */
 
 extern int fact_two_obj[];   /* @0x7677C8 — the 200×312 two_obj fact array
                               * (the definition is in vlecanvasview.cpp —
@@ -230,6 +232,7 @@ void VLEDraw::redrawFunGraph(QPixmap& pm)
 
 extern int bmp_fact_two_obj[];   /* vlecanvasview.cpp — 200 QImage* */
 extern int need_redo;            /* vlecanvasview.cpp */
+extern QImage objmap;            /* vlecanvasview.cpp @0x6484D0 */
 
 /* Draw_yinchuxian — @0x55D2F8. Type 83, 引出线 (lead): the bitmap, and
  * the red selection frame if it is selected as type 1 or type 83
@@ -323,9 +326,79 @@ void VLEDraw::Draw_wenduji(int i)
     }
 }
 
+/* Draw_baoxiansi_sign — @0x55DF58. The fuse's sign view, drawn on a
+ * QPixmap the size of bmp_baoxiansi1 and stored as the record's picture
+ * (with an alpha buffer): a 22x6 box around the centre (pal[34], pal[35])
+ * with 5 px leads, terminal ticks at pal[0]/pal[16], and the wire
+ * through it, with a 6 px gap when blown. Notes 16 §89; checked against
+ * the disassembly only. */
+extern QImage bmp_baoxiansi1;     /* vlecanvasview.cpp — blown */
+void VLEDraw::Draw_baoxiansi_sign(int i, long blown)
+{
+    QPixmap pm(bmp_baoxiansi1.size(), -1, QPixmap::DefaultOptim);
+    VLPainter p(&pm);
+    p.setPen(Qt::black);
+    p.setBrush(Qt::NoBrush);
+    p.Rectangle(FOBJ(i).pal[34] - 11, FOBJ(i).pal[35] - 3,
+                FOBJ(i).pal[34] + 11, FOBJ(i).pal[35] + 3);
+    p.moveTo(FOBJ(i).pal[34] - 11, FOBJ(i).pal[35]);
+    p.lineTo(FOBJ(i).pal[34] - 16, FOBJ(i).pal[35]);
+    p.moveTo(FOBJ(i).pal[34] + 11, FOBJ(i).pal[35]);
+    p.lineTo(FOBJ(i).pal[34] + 16, FOBJ(i).pal[35]);
+    p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] - 2);
+    p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] + 2);
+    p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] - 2);
+    p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] + 2);
+    p.moveTo(FOBJ(i).pal[34] - 11, FOBJ(i).pal[35]);
+    if (blown) {
+        p.lineTo(FOBJ(i).pal[34] - 3, FOBJ(i).pal[35]);
+        p.moveTo(FOBJ(i).pal[34] + 3, FOBJ(i).pal[35]);
+    }
+    p.lineTo(FOBJ(i).pal[34] + 11, FOBJ(i).pal[35]);
+    p.end();
+    *(QImage*)bmp_fact_two_obj[i] = pm;
+    ((QImage*)bmp_fact_two_obj[i])->setAlphaBuffer(TRUE);
+}
+
+/* Draw_dddzkg_sign — @0x55E2D8. The switch's sign view, drawn on a
+ * QPixmap the size of the record's picture and stored back (with an
+ * alpha buffer): the blade from (pal[34] - 9, pal[35] + 4) to
+ * (+8, -7) (raised) when the flag is set, otherwise (+8, +4) (flat);
+ * two 4x4 contacts, the leads and the terminal ticks. Draw_dddzkg passes
+ * +16 == 1, the state that also selects bmp_ddkg0. The parameter name is
+ * ours.
+ * Notes 16 §89; checked against the disassembly only. */
+void VLEDraw::Draw_dddzkg_sign(int i, bool raised)
+{
+    QPixmap pm(((QImage*)bmp_fact_two_obj[i])->size(), -1, QPixmap::DefaultOptim);
+    VLPainter p(&pm);
+    p.setPen(Qt::black);
+    p.setBrush(Qt::NoBrush);
+    p.moveTo(FOBJ(i).pal[34] - 9, FOBJ(i).pal[35] + 4);
+    if (raised)
+        p.lineTo(FOBJ(i).pal[34] + 8, FOBJ(i).pal[35] - 7);
+    else
+        p.lineTo(FOBJ(i).pal[34] + 8, FOBJ(i).pal[35] + 4);
+    int cy = FOBJ(i).pal[35] + 4;
+    p.drawEllipse(FOBJ(i).pal[34] - 11, cy, 4, 4);
+    p.drawEllipse(FOBJ(i).pal[34] + 7, cy, 4, 4);
+    p.moveTo(FOBJ(i).pal[34] + 11, FOBJ(i).pal[35] + 7);
+    p.lineTo(FOBJ(i).pal[34] + 20, FOBJ(i).pal[35] + 7);
+    p.moveTo(FOBJ(i).pal[34] - 11, FOBJ(i).pal[35] + 7);
+    p.lineTo(FOBJ(i).pal[34] - 20, FOBJ(i).pal[35] + 7);
+    p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] + 5);
+    p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[0], FOBJ(i).pal[35] + 9);
+    p.moveTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] + 5);
+    p.lineTo(FOBJ(i).pal[34] + FOBJ(i).pal[16], FOBJ(i).pal[35] + 9);
+    p.end();
+    *(QImage*)bmp_fact_two_obj[i] = pm;
+    ((QImage*)bmp_fact_two_obj[i])->setAlphaBuffer(TRUE);
+}
+
 /* Draw_dddzkg — @0x55E6D8. Type 7, 单刀单掷开关 (switch): the picture
- * is reset to the closed (+16 == 1: bmp_ddkg0) or open (bmp_ddkg1)
- * bitmap, the sign view drawn on it in show_sign mode, then rotated for
+ * is reset to bmp_ddkg0 (+16 == 1) or bmp_ddkg1 (which of these is
+ * "closed" has not been checked against the bitmaps), the sign view is
+ * drawn on it in show_sign mode, then it is rotated for
  * the state; then drawn (1 px lower) with the selection frame (type 7).
  * Notes 16 §89. */
 extern int show_sign;            /* vlecanvasview.cpp @0x7656E4 */
@@ -774,6 +847,81 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
         m_painter.Rectangle(e[5] - dx, e[6] - dy, e[5] + dx, e[6] + dy);
     }
 }
+/* Draw_diandeng — @0x570EA0. Type 6, 电灯 (lamp). A current above the
+ * rating (|d304| > d248) burns it out: +16 = 1 and need_redo. Outside
+ * show_sign mode the picture is rebuilt via objmap from bmp_deng[10]
+ * (burnt) or bmp_deng[n], n = (int)(|U * I| * d264 / d256) clamped to
+ * 0..9, with U = d296 - d288 and the power product as a float; then
+ * makeFactImageTurn2. Then the bitmap; with the +12 show flag the labels
+ * "额定电压: <sqrt(d232 * d256), gcvt 4 digits> 伏特",
+ * "额定功率: <d256> 瓦特" and "最大电流: <d248> 安培"; and the selection
+ * frame (type 6). Notes 16 §89; checked against the disassembly only. */
+extern QImage bmp_deng[11];      /* vlecanvasview.cpp — 0..9 brightness, 10 burnt */
+void VLEDraw::Draw_diandeng(int i)
+{
+    if (fabs(FOBJ(i).d304) > FOBJ(i).d248) {
+        need_redo = 1;
+        FOBJ(i).w16 = 1;
+    }
+    if (show_sign == 0) {
+        if (FOBJ(i).w16 == 1) {
+            objmap = bmp_deng[10].copy();
+        } else {
+            double w = fabs((FOBJ(i).d296 - FOBJ(i).d288) * FOBJ(i).d304);
+            float p = w;
+            int n = (int)(p * FOBJ(i).d264 / FOBJ(i).d256);
+            if (n > 9)
+                n = 9;
+            if (n < 0)
+                n = 0;
+            objmap = bmp_deng[n].copy();
+        }
+        makeFactImageTurn2(i, 1);
+    }
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (FOBJ(i).show == 1) {
+        QString s;
+        char buf[20];
+        gcvt(sqrt(FOBJ(i).d232 * FOBJ(i).d256), 4, buf);
+        s = buf;
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 45;
+        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb6\xee\xb6\xa8\xb5\xe7\xd1\xb9") + ": " + s
+                                  + " " + tr("\xb7\xfc\xcc\xd8"));   /* 额定电压 ... 伏特 */
+        s = QString::number(FOBJ(i).d256, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
+        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb6\xee\xb6\xa8\xb9\xa6\xc2\xca") + ": " + s
+                                  + " " + tr("\xcd\xdf\xcc\xd8"));   /* 额定功率 ... 瓦特 */
+        s = QString::number(FOBJ(i).d248, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
+        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xd7\xee\xb4\xf3\xb5\xe7\xc1\xf7") + ": " + s
+                                  + " " + tr("\xb0\xb2\xc5\xe0"));   /* 最大电流 ... 安培 */
+    }
+    if (adjust_key == 6 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
 /* Draw_dianyuan — @0x57A664 (4660 B). Type 2, 电源 (power supply). The four battery renderers
  * (dianyuan, 9vdianchi, xudianchi, gandianchi) are the same code with a
  * different selection key: the bitmap 1 px lower than centred; with the
@@ -1101,6 +1249,191 @@ void VLEDraw::Draw_xudianchi(int i)
                                   /* 内阻值 @0x5D2928, 欧姆 @0x5CE054 */
     }
     if (adjust_key == 22 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
+/* Draw_baoxiansi — @0x5840D8. Type 8, 保险丝 (fuse). The first time
+ * |d304| exceeds the rating d248 it blows: +16 = 1, DATA_PATH
+ * "fulmination.mp3" is played, need_redo. The picture is reset to
+ * bmp_baoxiansi1 (blown) or bmp_baoxiansi0, or the sign view is drawn on
+ * it (Draw_baoxiansi_sign(i, blown)), then rotated. Then the bitmap (1 px
+ * lower); with the +12 show flag "熔断电流: <d248> 安培"; and the selection
+ * frame (type 8). Notes 16 §89; checked against the disassembly only. */
+extern QString DATA_PATH;         /* vlfile.cpp */
+extern QImage bmp_baoxiansi0;     /* vlecanvasview.cpp — intact */
+void VLEDraw::Draw_baoxiansi(int i)
+{
+    if (FOBJ(i).w16 == 0 && fabs(FOBJ(i).d304) > FOBJ(i).d248) {
+        FOBJ(i).w16 = 1;
+        NK2Mp3::playMp3(QTextCodec::codecForName("GBK", 0)
+                            ->fromUnicode(DATA_PATH + "fulmination.mp3"));
+        need_redo = 1;
+    }
+    if (FOBJ(i).w16 == 1) {
+        if (show_sign == 0)
+            *(QImage*)bmp_fact_two_obj[i] = bmp_baoxiansi1.copy();
+        else
+            Draw_baoxiansi_sign(i, 1);
+    } else {
+        if (show_sign == 0)
+            *(QImage*)bmp_fact_two_obj[i] = bmp_baoxiansi0.copy();
+        else
+            Draw_baoxiansi_sign(i, 0);
+    }
+    makeFactImageTurn2(i, 0);
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (FOBJ(i).show == 1) {
+        QString s;
+        s = QString::number(FOBJ(i).d248, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
+        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xc8\xdb\xb6\xcf\xb5\xe7\xc1\xf7") + ": " + s
+                                  + " " + tr("\xb0\xb2\xc5\xe0"));   /* 熔断电流 ... 安培 */
+    }
+    if (adjust_key == 8 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
+/* Draw_dianling — @0x584F74. Type 62, 电铃 (electric bell): outside
+ * show_sign mode the picture is rebuilt from bmp_dianling1 (ringing,
+ * |d304| >= d256 - 0.001) or bmp_dianling via objmap and
+ * makeFactImageTurn2. Then the bitmap; with the +12 show flag the labels
+ * "电铃内阻: <d232> 欧姆" (30 px up) and "起震电流: <d256> 安培"
+ * (15 px up); and the selection frame (type 62). Notes 16 §89; checked
+ * against the disassembly only. */
+extern QImage bmp_dianling;       /* vlecanvasview.cpp */
+extern QImage bmp_dianling1;      /* vlecanvasview.cpp */
+void VLEDraw::Draw_dianling(int i)
+{
+    if (fabs(FOBJ(i).d304) >= FOBJ(i).d256 - 0.001) {
+        if (show_sign == 0)
+            objmap = bmp_dianling1.copy();
+    } else {
+        if (show_sign == 0)
+            objmap = bmp_dianling.copy();
+    }
+    if (show_sign == 0)
+        makeFactImageTurn2(i, 1);
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (FOBJ(i).show == 1) {
+        QString s;
+        s = QString::number(FOBJ(i).d232, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
+        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xc1\xe5\xc4\xda\xd7\xe8") + ": " + s
+                                  + " " + tr("\xc5\xb7\xc4\xb7"));   /* 电铃内阻 ... 欧姆 */
+        s = QString::number(FOBJ(i).d256, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
+        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xc6\xf0\xd5\xf0\xb5\xe7\xc1\xf7") + ": " + s
+                                  + " " + tr("\xb0\xb2\xc5\xe0"));   /* 起震电流 ... 安培 */
+    }
+    if (adjust_key == 62 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
+/* Draw_xinhaodeng — @0x5862C8. Type 61, 信号灯 (signal lamp): outside
+ * show_sign mode the picture is rebuilt via objmap from bmp_xinhaodeng
+ * when |d304| < d256 - 0.001 (off), otherwise from the colour bitmap
+ * chosen by (int)d264 (1..7: red, orange, yellow, green, cyan, blue,
+ * violet; any other value leaves objmap as it is), then
+ * makeFactImageTurn2. Then the bitmap; with the +12 show flag the labels
+ * "电阻值: <d232> 欧姆" and "起亮电流: <d256> 安培"; and the selection
+ * frame (type 61). Notes 16 §89; checked against the disassembly only. */
+extern QImage bmp_xinhaodeng;          /* vlecanvasview.cpp — off */
+extern QImage bmp_xinhaodeng_hong;     /* 红 red */
+extern QImage bmp_xinhaodeng_cheng;    /* 橙 orange */
+extern QImage bmp_xinhaodeng_huang;    /* 黄 yellow */
+extern QImage bmp_xinhaodeng_lv;       /* 绿 green */
+extern QImage bmp_xinhaodeng_qing;     /* 青 cyan */
+extern QImage bmp_xinhaodeng_lan;      /* 蓝 blue */
+extern QImage bmp_xinhaodeng_zi;       /* 紫 violet */
+void VLEDraw::Draw_xinhaodeng(int i)
+{
+    if (fabs(FOBJ(i).d304) >= FOBJ(i).d256 - 0.001) {
+        if (show_sign == 0) {
+            int c = (int)FOBJ(i).d264;
+            if (c == 1)
+                objmap = bmp_xinhaodeng_hong.copy();
+            else if (c == 2)
+                objmap = bmp_xinhaodeng_cheng.copy();
+            else if (c == 3)
+                objmap = bmp_xinhaodeng_huang.copy();
+            else if (c == 4)
+                objmap = bmp_xinhaodeng_lv.copy();
+            else if (c == 5)
+                objmap = bmp_xinhaodeng_qing.copy();
+            else if (c == 6)
+                objmap = bmp_xinhaodeng_lan.copy();
+            else if (c == 7)
+                objmap = bmp_xinhaodeng_zi.copy();
+        }
+    } else {
+        if (show_sign == 0)
+            objmap = bmp_xinhaodeng.copy();
+    }
+    if (show_sign == 0)
+        makeFactImageTurn2(i, 1);
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (FOBJ(i).show == 1) {
+        QString s;
+        s = QString::number(FOBJ(i).d232, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
+        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd7\xe8\xd6\xb5") + ": " + s
+                                  + " " + tr("\xc5\xb7\xc4\xb7"));   /* 电阻值 ... 欧姆 */
+        s = QString::number(FOBJ(i).d256, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
+        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xc6\xf0\xc1\xc1\xb5\xe7\xc1\xf7") + ": " + s
+                                  + " " + tr("\xb0\xb2\xc5\xe0"));   /* 起亮电流 ... 安培 */
+    }
+    if (adjust_key == 61 && i == just_obj_no) {
         m_painter.setBrush(Qt::NoBrush);
         m_painter.setPen(Qt::red);
         k = FOBJ(i).flag - 1;

@@ -6,15 +6,9 @@
  * implemented; this file goes away at the end. Notes 16 §89. */
 #include "vledraw.h"
 
-void VLEDraw::Draw_baoxiansi_sign(int, long) {}   /* @0x55df58 */
-void VLEDraw::Draw_dddzkg_sign(int, bool) {}   /* @0x55e2d8 */
 void VLEDraw::Draw_wanyongbiao(int) {}   /* @0x55e9fc */
 void VLEDraw::DrawWeiAnBiao(int) {}   /* @0x56a208 */
 void VLEDraw::drawZhuShi(ZHU_SHI_S&, bool, int, int) {}   /* @0x56d85c */
-void VLEDraw::Draw_diandeng(int) {}   /* @0x570ea0 */
-void VLEDraw::Draw_baoxiansi(int) {}   /* @0x5840d8 */
-void VLEDraw::Draw_dianling(int) {}   /* @0x584f74 */
-void VLEDraw::Draw_xinhaodeng(int) {}   /* @0x5862c8 */
 
 /* The redraw() callees that are still stubs: */
 void VLEDraw::Draw_qiege_and_jinshugan(int) {}   /* @0x5756c8 */
