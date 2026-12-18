@@ -770,7 +770,7 @@ VLRecentListItem::~VLRecentListItem() { }   /* vendor D1 544 B: ~QListViewItem
  *                                         char const*, ColorMode))
  *   return pm;
  * NO ".bmp" leg (contrast nk2LoadPixmap's png→bmp chain — 8r note). */
-extern QString PICS_PATH;   /* vlfile.cpp @0x648498 = "/pics/np1000/VLE/" */
+extern QString PICS_PATH;   /* vlfile.cpp @0x648498 = $OPIEDIR "/pics/np1000/VLE/" */
 
 QPixmap vleLoadPixmap(const QString& name)
 {

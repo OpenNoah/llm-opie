@@ -75,8 +75,8 @@ QString gs_flashHelp;          /* 0x647e3c = 电学帮助.nwf (GBK \xb5\xe7\xd1\
  *   0x5d2404 = /mnt/UsrDisk/娱乐/电子相册/ */
 QString CONFIG_PATH;           /* 0x648490 = "/mnt/Settings/VLE/" */
 QString CONFIG_NAME;           /* 0x648494 = "vledata.conf" */
-QString PICS_PATH;             /* 0x648498 = "/pics/np1000/VLE/" */
-QString DATA_PATH;             /* 0x64849c = "/data/vle/" */
+QString PICS_PATH;             /* 0x648498 = $OPIEDIR "/pics/np1000/VLE/" */
+QString DATA_PATH;             /* 0x64849c = $OPIEDIR "/data/vle/" */
 QString VLE_DEFAULT_DIR;       /* 0x6484a0 = GBK 学习/理化实验室/电学实验室 path */
 QString VLE_TEMP_DIR;          /* 0x6484a4 = "/tmp/vle/" */
 QString FILE_EXTENDED_NAME;    /* 0x6484a8 = ".vle" — the right(4) courseware extension */
@@ -225,8 +225,11 @@ VLFrameInit::VLFrameInit()
     /* dir/path globals (vendor dir-init @0x55cc58-0x55cf50) */
     CONFIG_PATH         = "/mnt/Settings/VLE/";
     CONFIG_NAME         = "vledata.conf";
-    PICS_PATH           = "/pics/np1000/VLE/";
-    DATA_PATH           = "/data/vle/";
+    /* (2026-12-18) both are getenv("OPIEDIR") + suffix in the vendor
+     * (0x55cc88/0x55cd94); the bare suffixes came from a qemu run without
+     * OPIEDIR, so on the device ours looked under /pics and /data. */
+    PICS_PATH           = QString(getenv("OPIEDIR")) + "/pics/np1000/VLE/";
+    DATA_PATH           = QString(getenv("OPIEDIR")) + "/data/vle/";
     VLE_DEFAULT_DIR     = gbk->toUnicode(GBK_DEFAULTDIR);
     VLE_TEMP_DIR        = "/tmp/vle/";
     FILE_EXTENDED_NAME  = ".vle";
