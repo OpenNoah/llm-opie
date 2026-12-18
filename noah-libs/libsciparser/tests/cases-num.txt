@@ -201,3 +201,22 @@ d2 CalcPlus 4330000000000000 3ff0000000000000
 d2 CalcPlus 4330000000000000 bff0000000000000
 d2 CalcPlus 3ff0000000000001 bff0000000000000
 d2 CalcMinus 3ff0000000000000 3cd203af9ee75616
+# Bitwise operators on negative non-integers and lsh operand order (2026-12-18: the
+# reconstruction used floor() and shifted the other operand).
+s CalcParser not(ln(0.25))
+s CalcParser not(neg(1))
+s CalcParser not(neg(1.5))
+s CalcParser not(neg(0.5))
+s CalcParser not(1.5)
+s CalcParser not(0)
+s CalcParser not(neg(2))
+s CalcParser neg(0.5)lsh7
+s CalcParser neg(1)lsh7
+s CalcParser neg(1.5)lsh1
+s CalcParser 1.5lsh1
+s CalcParser neg(2)lsh1
+s CalcParser neg(0.5)lsh0
+s CalcParser neg(0.5)and7
+s CalcParser neg(0.5)or1
+s CalcParser neg(0.5)xor1
+s CalcParser neg(1.5)and7

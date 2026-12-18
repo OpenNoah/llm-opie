@@ -1255,57 +1255,71 @@ void SciConverSort(char *in, char *out)
 }
 
 /* Operator names (RE: .rodata at 0x7750..0x7830; codes from calpost). */
-static const struct { const char *name; int code; } opnames[] = {
-    {"-", 4}, {"+", 3}, {"(", 1}, {")", 2}, {"*", 5}, {"x", 5}, {"/", 6},
-    {"acos", 7}, {"cos", 9}, {"asin", 11}, {"sin", 13}, {"atan", 15}, {"tan", 17},
-    {"exp", 20}, {"abs", 21}, {"mod", 22}, {"ceil", 27}, {"floor", 28},
-    {"ln", 30}, {"log", 31}, {"sqrt", 32}, {"inv", 33}, {"^", 34}, {"neg", 35},
-    {"!", 29}, {"\xa1\xcc", 36}, {"int", 37}, {"or", 23}, {"and", 24}, {"xor", 25},
-    {"not", 38}, {"lsh", 26}, {"deg", 19}, {"%", 39}, {NULL, 0}
-};
-
-
 /* Reads one token at s; *consumed is advanced by its length. Returns the token code
- * (0 when no name matches before the end of the text). RE: the vendor checks the
- * 5-letter names, then the 4-letter names, then the shortest exact name. */
+ * (0 when no name matches before the end of the text).
+ * Vendor 0x51a4, reproduced literally: the 5-letter names, then the 4-letter names,
+ * then the token grows one character at a time (strncpy into a 100-byte malloc'd
+ * buffer, *consumed advanced each step) and is compared with each name in this
+ * order. The first exact match is the shortest name that is a prefix of s. The buffer
+ * is never freed (a vendor leak of 100 bytes per call, reproduced). The short
+ * strcmp() calls are expanded inline by glibc's string2.h, as in the vendor. */
 int strtoop(const char *s, const char **consumed)
 {
-    size_t len = strlen(s);
-    int i;
-    char buf[100];
+    char *buf = (char *)malloc(100);
+    int len, i;
+    memset(buf, 0, 100);
+    len = strlen(s);
     if (len >= 5) {
-        if (!strncmp(s, "acosh", 5)) { *consumed += 5; return 8; }
-        if (!strncmp(s, "asinh", 5)) { *consumed += 5; return 12; }
-        if (!strncmp(s, "atanh", 5)) { *consumed += 5; return 16; }
-        if (!strncmp(s, "round", 5)) { *consumed += 5; return 40; }
+        if (!memcmp(s, "acosh", 5)) { *consumed += 5; return 8; }
+        if (!memcmp(s, "asinh", 5)) { *consumed += 5; return 12; }
+        if (!memcmp(s, "atanh", 5)) { *consumed += 5; return 16; }
+        if (!memcmp(s, "round", 5)) { *consumed += 5; return 40; }
     }
     if (len >= 4) {
-        if (!strncmp(s, "cosh", 4)) { *consumed += 4; return 10; }
-        if (!strncmp(s, "sinh", 4)) { *consumed += 4; return 14; }
-        if (!strncmp(s, "tanh", 4)) { *consumed += 4; return 18; }
+        if (!memcmp(s, "cosh", 4)) { *consumed += 4; return 10; }
+        if (!memcmp(s, "sinh", 4)) { *consumed += 4; return 14; }
+        if (!memcmp(s, "tanh", 4)) { *consumed += 4; return 18; }
     }
-    /* Shortest name that is a prefix of s (the vendor grows the token one character at
-     * a time and compares it with each name). RE: no match consumes the rest of the text
-     * and returns 0 (the vendor scans to the end as well, and pushes a zero value). */
-    (void)buf;
-    (void)i;
-    {
-        size_t best = 0, k;
-        int code = 0;
-        for (k = 0; opnames[k].name; k++) {
-            size_t l = strlen(opnames[k].name);
-            if (strncmp(s, opnames[k].name, l) == 0 && (best == 0 || l < best)) {
-                best = l;
-                code = opnames[k].code;
-            }
-        }
-        if (best) {
-            *consumed += (int)best;
-            return code;
-        }
-        *consumed += (int)len;
-        return 0;
+    for (i = 0; s[i]; ) {
+        i++;
+        strncpy(buf, s, i);
+        (*consumed)++;
+        if (!strcmp(buf, "-")) return 4;
+        if (!strcmp(buf, "+")) return 3;
+        if (!strcmp(buf, "(")) return 1;
+        if (!strcmp(buf, ")")) return 2;
+        if (!strcmp(buf, "*")) return 5;
+        if (!strcmp(buf, "x")) return 5;
+        if (!strcmp(buf, "/")) return 6;
+        if (!strcmp(buf, "acos")) return 7;
+        if (!strcmp(buf, "cos")) return 9;
+        if (!strcmp(buf, "asin")) return 11;
+        if (!strcmp(buf, "sin")) return 13;
+        if (!strcmp(buf, "atan")) return 15;
+        if (!strcmp(buf, "tan")) return 17;
+        if (!strcmp(buf, "exp")) return 20;
+        if (!strcmp(buf, "abs")) return 21;
+        if (!strcmp(buf, "mod")) return 22;
+        if (!strcmp(buf, "ceil")) return 27;
+        if (!strcmp(buf, "floor")) return 28;
+        if (!strcmp(buf, "ln")) return 30;
+        if (!strcmp(buf, "log")) return 31;
+        if (!strcmp(buf, "sqrt")) return 32;
+        if (!strcmp(buf, "inv")) return 33;
+        if (!strcmp(buf, "^")) return 34;
+        if (!strcmp(buf, "neg")) return 35;
+        if (!strcmp(buf, "!")) return 29;
+        if (!strcmp(buf, "int")) return 37;
+        if (!strcmp(buf, "\xa1\xcc")) return 36;
+        if (!strcmp(buf, "%")) return 39;
+        if (!strcmp(buf, "or")) return 23;
+        if (!strcmp(buf, "and")) return 24;
+        if (!strcmp(buf, "xor")) return 25;
+        if (!strcmp(buf, "not")) return 38;
+        if (!strcmp(buf, "lsh")) return 26;
+        if (!strcmp(buf, "deg")) return 19;
     }
+    return 0;
 }
 
 /* Text to token list. RE: the vendor's layout of the list is the 2-word header with
@@ -1437,6 +1451,11 @@ push_cur:
 
 /* Postfix evaluation. RE: from the decompile; the operands are popped top first, as
  * the vendor does (CalcMinus and CalcDivide take the second-popped operand first).
+ * The bitwise operators (or, and, xor, lsh, not; vendor 0x6ad8..0x6de4) convert with
+ * plain (int) casts, which truncate toward zero (cvt.w.d in round-to-zero mode).
+ * lsh shifts the FIRST-popped operand: "x lsh y" is (int)y << (int)x, with sllv's
+ * 5-bit count. (Fixed 2026-12-18: we used floor() and shifted the other operand;
+ * negative non-integers and lsh gave different results.)
  * Stops at the first error. Returns the top of the result stack. */
 double calpost(CalcStack *s)
 {
@@ -1475,13 +1494,13 @@ double calpost(CalcStack *s)
             case 21: pop((CalcStack *)&a, &st); r = fabs(a.val); break;
             case 22: pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st); r = CalcMod(b.val, a.val); break;
             case 23: pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st);
-                     r = (double)((int)floor(a.val) | (int)floor(b.val)); break;
+                     r = (double)((int)a.val | (int)b.val); break;
             case 24: pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st);
-                     r = (double)((int)floor(a.val) & (int)floor(b.val)); break;
+                     r = (double)((int)a.val & (int)b.val); break;
             case 25: pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st);
-                     r = (double)((int)floor(a.val) ^ (int)floor(b.val)); break;
+                     r = (double)((int)a.val ^ (int)b.val); break;
             case 26: pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st);
-                     r = (double)((int)floor(a.val) << ((int)floor(b.val) & 0x1f)); break;
+                     r = (double)((int)a.val << (int)b.val); break;
             case 27: pop((CalcStack *)&a, &st); r = ceil(a.val); break;
             case 28: pop((CalcStack *)&a, &st); r = floor(a.val); break;
             case 29: pop((CalcStack *)&a, &st); r = CalcFact(a.val, 0, 0); break;
@@ -1493,7 +1512,7 @@ double calpost(CalcStack *s)
             case 35: pop((CalcStack *)&a, &st); r = CalcNeg(a.val); break;
             case 36: pop((CalcStack *)&a, &st); pop((CalcStack *)&b, &st); r = CalcExp1Y(a.val, b.val); break;
             case 37: pop((CalcStack *)&a, &st); { double ip; modf(a.val, &ip); r = ip; } break;
-            case 38: pop((CalcStack *)&a, &st); r = (double)~(int)floor(a.val); break;
+            case 38: pop((CalcStack *)&a, &st); r = (double)~(int)a.val; break;
             case 39: pop((CalcStack *)&a, &st); r = CalcDivide(a.val, 100.0); break;
             case 40: pop((CalcStack *)&a, &st); r = CalcRound(a.val); break;
             default:
