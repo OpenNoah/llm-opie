@@ -242,9 +242,9 @@ void NMSearchResult::accept()
 {
     // A single selected directory is opened in the list instead of closing the window.
     if ( m_pView->isMultiSelection() == 0 && selectedItem() != 0 ) {
-        NMResultItem * item = (NMResultItem *) selectedItem();
-        if ( item->isDir() ) {
-            m_pView->setDir( item->getFilePath() );
+        // vendor form: selectedItem() is called again at each use (2026-12-18).
+        if ( ((NMResultItem *) selectedItem())->isDir() ) {
+            m_pView->setDir( ((NMResultItem *) selectedItem())->getFilePath() );
             return;
         }
     }

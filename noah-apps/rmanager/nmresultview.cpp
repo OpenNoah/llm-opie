@@ -281,34 +281,27 @@ void NMResultView::copy()
 
 void NMResultView::del()
 {
-    if ( selectedItem() == 0 ) {
+    // vendor 0x439130 (2026-12-18): only selectedItem()'s path is deleted --
+    // there is no loop over the children (ours deleted every selected item
+    // under multi-selection). cmd is declared up front and assigned. On a
+    // failed rm: endDeleting, the warning (default QString::null buttons),
+    // then the final endDeleting.
+    QStringList paths;
+    QString cmd;
+    QListViewItem * item = selectedItem();
+    if ( item == 0 ) {
         emit endDeleting();
         return;
     }
-    QStringList paths;
-    for ( QListViewItem * it = firstChild(); it != 0; it = it->nextSibling() ) {
-        if ( it->isSelected() )
-            paths.append( ( (NMResultItem *) it )->getFilePath() );
-    }
-    bool failed = FALSE;
+    paths.append( ( (NMResultItem *) item )->getFilePath() );
     for ( QStringList::Iterator p = paths.begin(); p != paths.end(); ++p ) {
-        QString cmd = QString( "/bin/rm -rf \"" ) + *p + QString( "\"" );
+        cmd = "/bin/rm -rf \"" + *p + "\"";
         if ( system( cmd.local8Bit().data() ) != 0 ) {
-            failed = TRUE;
+            emit endDeleting();
+            QMessageBox::warning( this, tr( "Delete" ), tr( "Delete failed!" ), tr( "Ok" ) );
             break;
         }
         removeItem( selectedItem() );
-    }
-    // RE vendor 0x439130 (decoded, fix pass round 6): the failure path emits
-    // endDeleting BEFORE the warning (0x4398c4) and falls into a SECOND
-    // endDeleting after it (0x439a44); the loop-end check (0x4396bc) jumps to
-    // the same second site, so the success path emits it once.  Match that.
-    if ( failed ) {
-        emit endDeleting();
-        QString title = tr( "Delete" );
-        QString text  = tr( "Delete failed!" );
-        QString ok    = tr( "Ok" );
-        QMessageBox::warning( this, title, text, ok, QString(), QString(), 0, -1 );
     }
     emit endDeleting();
 }

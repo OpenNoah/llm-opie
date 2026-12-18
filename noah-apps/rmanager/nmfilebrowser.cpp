@@ -338,9 +338,11 @@ QString NMFileBrowser::GetButtonTip( WindowDecorationInterface::Button button )
     return tip;
 }
 
-void NMFileBrowser::setMultiSelection( bool enable )
+void NMFileBrowser::setMultiSelection( bool )
 {
-    fileView->setMultiSelection( enable );
+    // vendor 0x40e328 is an empty body (`jr ra`): the flag is NOT forwarded
+    // to the view (2026-12-18; ours called fileView->setMultiSelection).
+    // isMultiSelection() does read the view.
 }
 
 bool NMFileBrowser::isMultiSelection() const
@@ -479,18 +481,19 @@ void NMFileBrowser::updateDirMenu()
     //     beqz DELAY SLOT (0x410228 li a1,3000) so BOTH paths get it;
     //     FALSE = sshot (a REPEATING 3 s timer -- the scroll driver);
     //  7. updateStateLabel(TRUE) -- the title-bar repaint for the new state.
-    QString dir = fileView->cd();
-    QByteArray lb = dir.local8Bit();
-    QString text = QTextCodec::codecForName( "gbk", 0 )->toUnicode( lb.data() );
+    // Vendor form (2026-12-18): codec first, a temporary cd()/local8Bit, a
+    // compare() for "/mnt", and the prefix lengths taken from QString
+    // temporaries.
+    QString text = QTextCodec::codecForName( "gbk", 0 )->toUnicode( fileView->cd().local8Bit().data() );
     QString iconName;
-    if ( text == "/mnt" ) {
+    if ( text.compare( "/mnt" ) == 0 ) {
         text = tr( "My Disks" );
         iconName = "LOCAL";
     } else if ( text.startsWith( QString( "/mnt/mmc" ) ) ) {
-        text = tr( "storage:" ) + text.mid( 8 );
+        text = tr( "storage:" ) + text.mid( QString( "/mnt/mmc" ).length() );
         iconName = "SD_CARD";
     } else if ( text.startsWith( QString( "/mnt/UsrDisk" ) ) ) {
-        text = tr( "local:" ) + text.mid( 12 );
+        text = tr( "local:" ) + text.mid( QString( "/mnt/UsrDisk" ).length() );
         iconName = "LOCAL";
     }
     if ( text.contains( '/', TRUE ) > 0 )
@@ -510,10 +513,10 @@ void NMFileBrowser::updateDirMenu()
 void NMFileBrowser::accept()
 {
     // A single selected directory is opened in the list instead of closing the window.
+    // vendor form: selectedItem() is called again at each use (2026-12-18).
     if ( fileView->isMultiSelection() == 0 && selectedItem() != 0 ) {
-        NMFileItem * item = (NMFileItem *) selectedItem();
-        if ( item->isDir() ) {
-            fileView->setDir( item->getFilePath() );
+        if ( ((NMFileItem *) selectedItem())->isDir() ) {
+            fileView->setDir( ((NMFileItem *) selectedItem())->getFilePath() );
             return;
         }
     }

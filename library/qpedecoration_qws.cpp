@@ -1221,13 +1221,11 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
 	   paint has ONLY the Border (0x81fc0, a1=0) and TitleText (0x82198,
 	   a1=2) drawArea calls — the image pipeline above replaces the
 	   title area. */
-	if ( wd.flags & WindowDecorationInterface::WindowData::Active ) {
-	    titleBrush = cg.brush(QColorGroup::Highlight);
-	    titlePen   = Qt::white;
-	} else {
-	    titleBrush = cg.brush(QColorGroup::Background);
-	    titlePen   = Qt::white;
-	}
+	// vendor 0x8201c (2026-12-18): one brush() call with the role picked
+	// by a conditional, then one pen assignment.
+	titleBrush = cg.brush( ( wd.flags & WindowDecorationInterface::WindowData::Active )
+			       ? QColorGroup::Highlight : QColorGroup::Background );
+	titlePen   = Qt::white;
 
 	// Draw caption
 	painter->setPen(titlePen);

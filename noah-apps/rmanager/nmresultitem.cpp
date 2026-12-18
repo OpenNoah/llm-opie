@@ -67,45 +67,34 @@ NMResultItem::NMResultItem( QListView * parent, const QFileInfo & fi )
 
 QString NMResultItem::key( int column, bool ascending ) const
 {
+    // same form as NMFileItem::key (2026-12-18 form): s1/s2 default-constructed then
+    // assigned; every branch returns one concatenation expression (the
+    // size via a QString().sprintf temporary).
     // Two one-character direction prefixes (QChar row 0; the cell byte is 0x00 or 0xff).
-    QString s1 = QString( QChar( (uchar)( ascending ? 0x00 : 0xff ) ) );
-    QString s2 = QString( QChar( (uchar)( ascending ? 0xff : 0x00 ) ) );
-    QString ret;
+    QString s1, s2;
+    s1 = QString( QChar( (uchar)( ascending ? 0x00 : 0xff ) ) );
+    s2 = QString( QChar( (uchar)( ascending ? 0xff : 0x00 ) ) );
 
     if ( fileInfo.isDir() == 0 ) {
-        if ( column == 1 ) {
-            QString sz;
-            sz.sprintf( "%08d", (int)fileInfo.size() );
-            ret = s1 + s2 + s2;
-            ret += sz;
-        } else {
-            ret = s1 + s2 + s2;
-            ret += text( column ).lower();
-        }
-    } else if ( column == 0 ) {
+        if ( column == 1 )
+            return s1 + s2 + s2 + QString().sprintf( "%08d", (int)fileInfo.size() );
+        return s1 + s2 + s2 + text( column ).lower();
+    }
+    if ( column == 0 ) {
         // ".." (up) and the user disk sort ahead of the other directories.
         bool special = fileInfo.filePath().right( 2 ).compare( QString( ".." ) ) == 0;
         if ( !special )
             special = fileInfo.filePath().compare( QString( "/mnt/UsrDisk" ) ) == 0;
         if ( special )
-            ret = s1 + s1 + s1;
-        else
-            ret = s1 + s1 + s2;
-        ret += text( 0 ).lower();
-    } else if ( column == 1 ) {
-        QString sz;
-        sz.sprintf( "%08d", (int)fileInfo.size() );
-        bool updir = fileInfo.filePath().right( 2 ).compare( QString( ".." ) ) == 0;
-        if ( updir )
-            ret = s1 + s1 + s1;
-        else
-            ret = s1 + s1 + s2;
-        ret += sz;
-    } else {
-        ret = s1 + s2;
-        ret += text( column ).lower();
+            return s1 + s1 + s1 + text( 0 ).lower();
+        return s1 + s1 + s2 + text( 0 ).lower();
     }
-    return ret;
+    if ( column == 1 ) {
+        if ( fileInfo.filePath().right( 2 ).compare( QString( ".." ) ) == 0 )
+            return s1 + s1 + s1 + QString().sprintf( "%08d", (int)fileInfo.size() );
+        return s1 + s1 + s2 + QString().sprintf( "%08d", (int)fileInfo.size() );
+    }
+    return s1 + s2 + text( column ).lower();
 }
 
 QString NMResultItem::getFileType()

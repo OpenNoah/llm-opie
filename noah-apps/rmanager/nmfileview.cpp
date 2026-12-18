@@ -148,13 +148,19 @@ void NMFileView::generateDir( const QString & dir )
     QDir d( path, QString::null, 0x10, 7 );
     if ( !d.exists() )
         d = QDir( QString( "/mnt/" ), QString::null, 0x10, 7 );
-    if ( !d.exists() || !d.isReadable() )
+    // vendor 0x416f98 (2026-12-18): three exists() calls, literally.
+    if ( !d.exists() )
+        return;
+    if ( d.exists() && !d.isReadable() )
         return;
 
     m_currentDir = d.canonicalPath();
     // RE vendor 0x417044: m_showHidden (!= 0) selects the hidden-inclusive
     // filter 0x107 (Dirs|Files|Hidden), otherwise 3 (Dirs|Files).
-    d.setFilter( m_showHidden ? 0x107 : 3 );
+    if ( m_showHidden )            // vendor: two setFilter call sites
+        d.setFilter( 0x107 );
+    else
+        d.setFilter( 3 );
     d.setSorting( 0x1c );
     d.setNameFilter( m_NameFilter );
     d.setMatchAllDirs( TRUE );
@@ -167,12 +173,16 @@ void NMFileView::generateDir( const QString & dir )
     // "entryInfoList(1,-1) / vendor libqte differs" open question was a
     // delay-slot misread.)
     const QFileInfoList * list = d.entryInfoList();
+    // vendor 0x4170cc: the iterator is built right here, with NO null check
+    // on the list (vendor quirk, reproduced; ours tested list != 0).
+    QFileInfoListIterator it( *list );
 
     // RE vendor 0x4170ec: clear() via vtable slot 139, after the listing was
     // taken (order is unobservable — the QFileInfo list is independent).
     clear();
-    bool atMnt = m_currentDir == QString( "/mnt" );
-    if ( atMnt ) {
+    // vendor: m_currentDir == "/mnt" (const char* overload) is re-tested here
+    // and on every loop iteration -- no cached flag.
+    if ( m_currentDir == "/mnt" ) {
         // RE: the /mnt root shows the storage areas with total/usable size
         // columns (vendor 0x417a04 block).
         if ( columns() == 2 ) {
@@ -210,41 +220,44 @@ void NMFileView::generateDir( const QString & dir )
         }
     }
 
-    if ( list != 0 ) {
-        QFileInfoListIterator it( *list );
-        for ( QFileInfo * fi; ( fi = it.current() ) != 0; ++it ) {
-            QString name = fi->fileName();
-            // RE vendor 0x417150-0x417894 (decoded, fix pass round 5): at /mnt
-            // ONLY the two storage entries are listed -- "mmc" (with the
-            // SD-card check below) and "UsrDisk" (compare at 0x4177d4, string
-            // "UsrDisk" @0x443e9c); every other entry, INCLUDING "." and "..",
-            // is skipped (0x417874 beqz -> generic path for the two matches,
-            // else 0x41787c = iterator++ skip).  The matches then fall through
-            // the generic checks (mmc: 0x417330 -> 0x417360).  The old code
-            // listed every /mnt entry, which added a self-navigating ".." item.
-            if ( atMnt ) {
-                if ( name == QString( "mmc" ) ) {
-                    // RE vendor 0x4172a0: the QString& overload of
-                    // Np1000_getSdSize.  On failure a marker is printed and
-                    // the entry skipped (0x417898 + iterator++); on success
-                    // one is printed too (0x4172c8).  The SD card entry is
-                    // only shown with a card present.
-                    QString total, avail;
-                    if ( Global::Np1000_getSdSize( total, avail ) == 0 ) {
-                        puts( "#####false##Global::Np1000_getSdSize(totalSize,availSize)#####" );
-                        continue;
-                    }
+    QFileInfo * fi;
+    while ( ( fi = it.current() ) != 0 ) {   // vendor: explicit ++it at each skip
+        // RE vendor 0x417150-0x417894 (decoded, fix pass round 5): at /mnt
+        // ONLY the two storage entries are listed -- "mmc" (with the SD-card
+        // check below) and "UsrDisk" (string @0x443e9c); every other entry,
+        // INCLUDING "." and "..", is skipped. The matches then fall through
+        // the generic checks. fileName() is called again at each test
+        // (vendor form, 2026-12-18).
+        if ( m_currentDir == "/mnt" ) {
+            if ( fi->fileName().compare( "mmc" ) == 0 ) {
+                // RE vendor 0x4172a0: the QString& overload of
+                // Np1000_getSdSize. On failure a marker is printed and the
+                // entry skipped (0x417898 + iterator++); on success one is
+                // printed too (0x4172c8). The SD card entry is only shown
+                // with a card present.
+                QString total, avail;
+                if ( Global::Np1000_getSdSize( total, avail ) ) {
                     puts( "#####true##Global::Np1000_getSdSize(totalSize,availSize)#####" );
-                } else if ( name != QString( "UsrDisk" ) ) {
+                } else {
+                    puts( "#####false##Global::Np1000_getSdSize(totalSize,availSize)#####" );
+                    ++it;
                     continue;
                 }
+            } else if ( fi->fileName().compare( "UsrDisk" ) != 0 ) {
+                ++it;
+                continue;
             }
-            if ( name == QString( "." ) )
-                continue;
-            if ( !m_showSymlinks && fi->isSymLink() )
-                continue;
-            new NMFileItem( this, *fi );
         }
+        if ( fi->fileName() == "." ) {
+            ++it;
+            continue;
+        }
+        if ( !m_showSymlinks && fi->isSymLink() ) {
+            ++it;
+            continue;
+        }
+        new NMFileItem( this, *fi );
+        ++it;
     }
     // RE vendor 0x417460/0x417488: the first child is selected
     // unconditionally — there is no "an item was created" guard in the vendor.
@@ -253,12 +266,12 @@ void NMFileView::generateDir( const QString & dir )
     emit dirChanged();
 
     // Watch the directory for changes (dnotify, as the vendor does).
-    int fd = open( path.local8Bit().data(), O_RDONLY );
-    if ( fd >= 0 ) {
-        m_fd = fd;
-        fcntl( fd, F_SETSIG, SIGRTMIN + 1 );
-        fcntl( fd, 0x402, 0x1c );
-    }
+    // vendor 0x4174e4 (2026-12-18): m_fd is stored and both fcntl calls are
+    // made unconditionally -- a failed open leaves m_fd = -1 (ours only
+    // stored a valid fd).
+    m_fd = open( path.local8Bit().data(), O_RDONLY );
+    fcntl( m_fd, F_SETSIG, SIGRTMIN + 1 );
+    fcntl( m_fd, 0x402, 0x1c );
 }
 
 // RE vendor 0x41891c (2026-12-18 call sweep; ours was a bare generateDir):
@@ -327,19 +340,18 @@ void NMFileView::contentsMouseReleaseEvent( QMouseEvent * e )
 void NMFileView::keyReleaseEvent( QKeyEvent * e )
 {
     if ( e->key() == 0x1005 || e->key() == 0x1004 ) {
-        QListViewItem * item = currentItem();
-        if ( item == 0 )
-            return;
         // Audit 2026-12-15: the vendor opens a directory (setDir), or opens an
         // already-selected file; an UNSELECTED file is only selected
         // (setSelected(TRUE)), not launched. Ours always called itemDblClicked.
-        NMFileItem * fi = (NMFileItem *) item;
-        if ( fi->isDir() )
-            setDir( fi->getFilePath() );
-        else if ( item->isSelected() )
-            itemDblClicked( item );
+        // Vendor form (2026-12-18): currentItem() is called again at each use.
+        if ( currentItem() == 0 )
+            return;
+        if ( ((NMFileItem *) currentItem())->isDir() )
+            setDir( ((NMFileItem *) currentItem())->getFilePath() );
+        else if ( currentItem()->isSelected() )
+            itemDblClicked( currentItem() );
         else
-            item->setSelected( TRUE );
+            currentItem()->setSelected( TRUE );
     }
 }
 
@@ -632,6 +644,7 @@ void NMFileView::del()
     // exit, so it is emitted twice. No removeItem(); the refresh happens via the
     // endDeleting() signal.
     QStringList paths;
+    QString cmd;                              // vendor: declared up front, assigned below
     for ( QListViewItem * it = firstChild(); it != 0; it = it->nextSibling() ) {
         if ( it->isSelected() )
             paths.append( ( (NMFileItem *) it )->getFilePath() );
@@ -641,11 +654,10 @@ void NMFileView::del()
         return;
     }
     for ( QStringList::Iterator p = paths.begin(); p != paths.end(); ++p ) {
-        QString cmd = QString( "/bin/rm -rf \"" ) + *p + QString( "\";sync" );
+        cmd = "/bin/rm -rf \"" + *p + "\";sync";
         if ( system( cmd.local8Bit().data() ) != 0 ) {
             endDeleting();
-            QMessageBox::warning( this, tr( "Delete" ), tr( "Delete failed!" ), tr( "Ok" ),
-                                  QString(), QString(), 0, -1 );
+            QMessageBox::warning( this, tr( "Delete" ), tr( "Delete failed!" ), tr( "Ok" ) );
             endDeleting();                    // vendor quirk: called twice on failure
             return;
         }
