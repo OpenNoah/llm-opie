@@ -579,17 +579,58 @@ void NK2SimpleCalImpl::dealStdBtnGrp( int id )
     if ( iErrState < 0 )
         return;
 
-    if ( id < 5 ) {
-        if ( id < 4 ) {
-            static const char *const labels[4] = { "+", "-", "x", "/" };
-            if ( iCalState == 0 || iCalState == 2 )
-                dAcc = execCalc( (Operation)iOperation );
-            iOperation = 19 + id;
-            iCalState = 1;
-            display->setText( QString::number( dAcc, 'g', 14 ) );
-            iDigitFlagState = 0;
-            labelOprDisplay( QString( labels[id] ) );
-        } else {
+    // vendor 0x551bc (2026-12-18): a jump-table switch with each operator
+    // case written out (4x execCalc/number/labelOprDisplay in the binary).
+    switch ( id ) {
+    case 0:
+        switch ( iCalState ) {
+        case 0: dAcc = execCalc( (Operation)iOperation ); break;
+        case 1: break;
+        case 2: dAcc = execCalc( (Operation)iOperation ); break;
+        }
+        iOperation = 19;
+        iCalState = 1;
+        display->setText( QString::number( dAcc, 'g', 14 ) );
+        iDigitFlagState = 0;
+        labelOprDisplay( QString( "+" ) );
+        break;
+    case 1:
+        switch ( iCalState ) {
+        case 0: dAcc = execCalc( (Operation)iOperation ); break;
+        case 1: break;
+        case 2: dAcc = execCalc( (Operation)iOperation ); break;
+        }
+        iOperation = 20;
+        iCalState = 1;
+        display->setText( QString::number( dAcc, 'g', 14 ) );
+        iDigitFlagState = 0;
+        labelOprDisplay( QString( "-" ) );
+        break;
+    case 2:
+        switch ( iCalState ) {
+        case 0: dAcc = execCalc( (Operation)iOperation ); break;
+        case 1: break;
+        case 2: dAcc = execCalc( (Operation)iOperation ); break;
+        }
+        iOperation = 21;
+        iCalState = 1;
+        display->setText( QString::number( dAcc, 'g', 14 ) );
+        iDigitFlagState = 0;
+        labelOprDisplay( QString( "x" ) );
+        break;
+    case 3:
+        switch ( iCalState ) {
+        case 0: dAcc = execCalc( (Operation)iOperation ); break;
+        case 1: break;
+        case 2: dAcc = execCalc( (Operation)iOperation ); break;
+        }
+        iOperation = 22;
+        iCalState = 1;
+        display->setText( QString::number( dAcc, 'g', 14 ) );
+        iDigitFlagState = 0;
+        labelOprDisplay( QString( "/" ) );
+        break;
+    case 4: {
             // '=' — RE vendor 0x55660 (decoded, libscical fix pass round 2): the
             // iCalState==1 test comes FIRST.  State 1 always takes the
             // execCalcTwice path; with iDigitFlagState==0 it routes through the
@@ -602,25 +643,35 @@ void NK2SimpleCalImpl::dealStdBtnGrp( int id )
             // states 0/2 with iDigitFlagState!=0 -- a real deviation (e.g.
             // state 2 reached via dealFuncBtnGrp's bNeedClear with digits
             // entered).
+            // Source form (2026-12-18): the input is read unless state 1 has
+            // digits pending; the pending operation is then applied according
+            // to the state re-read after that call (0/2 execCalc, 1
+            // execCalcTwice, others nothing).
             double r;
-            if ( iCalState == 1 ) {
-                if ( iDigitFlagState == 0 )
-                    dOpd = simpleCalGetInputValue();
+            if ( !( iCalState == 1 && iDigitFlagState != 0 ) )
+                dOpd = simpleCalGetInputValue();
+            switch ( iCalState ) {
+            case 0:
+                r = execCalc( (Operation)iOperation );
+                dAcc = r;
+                display->setText( QString::number( r, 'g', 14 ) );
+                break;
+            case 1:
                 r = execCalcTwice( (Operation)iOperation );
                 dAcc = r;
                 display->setText( QString::number( r, 'g', 14 ) );
-            } else {
-                dOpd = simpleCalGetInputValue();
-                if ( iCalState == 0 || iCalState == 2 ) {
-                    r = execCalc( (Operation)iOperation );
-                    dAcc = r;
-                    display->setText( QString::number( r, 'g', 14 ) );
-                }
+                break;
+            case 2:
+                r = execCalc( (Operation)iOperation );
+                dAcc = r;
+                display->setText( QString::number( r, 'g', 14 ) );
+                break;
             }
             bNeedClear = true;
             iCalState = 1;
             iDigitFlagState = 4;
         }
+        break;
     }
 
     if ( iErrState < 0 )
