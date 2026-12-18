@@ -24,6 +24,7 @@
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
 #include <stdlib.h>   /* malloc/free */
 #include <math.h>     /* sqrt (find_obj_to_move's phase-2 collinearity — 8gW) */
+#include <time.h>     /* clock (update_t) */
 
 /* free_all_data — @0x58D420 (284 B) — the vendor's free function (the
  * canvas data model cleanup — D1 + newProject call it). The 8fh REAL
@@ -3538,11 +3539,198 @@ void VLECanvasView::toCreateHeiHeZi()
      *   the class lands. */
 }
 
+/* A double at byte offset o of an int-array record. */
+#define UV_D(r, o) (*(double*)((char*)(r) + (o)))
+
 void VLECanvasView::update_v()
 {
-    /* @0x542114 (12604 B) — STUB (the voltage update — toCreateObject's
-     * doing-path calls it; the proc family round). */
+    /* @0x542114 (12604 B). Copies the solved circuit values into the
+     * program variables bound to them. A variable's s40 is
+     * "<object name> <property>"; for every placed object whose name
+     * matches, its value becomes QString::number(x) ('g', 6) of:
+     *
+     * - two-terminal objects (fact_two_obj, 200 x 312 B, live when
+     *   r[2] != 0), by type r[1] (a jump table over 0..62): voltage
+     *   from the end potentials at +288/+296, current +304, and power
+     *   (any other property) as their product. Types 1/6/13/14/61/62
+     *   use |V|*|I|; 52/55 negate the current. Type 4 always gives
+     *   +296 - +288 and type 5 always -(+304), whatever the property.
+     * - the two meters (fact_3_15vbiao/fact_06_3abiao, 200 x 144 B,
+     *   live when r[8] != 0): when |+104 - +112| < 1e-10 the voltage is
+     *   +96 - +88 and the resistance +16 alone, else +112 - +88 over
+     *   +16 + +24; current = V/R, power = V*V/R.
+     * - rheostats (fact_hdbzq, 50 x 224 B, live when r[3] != 0): 左/右
+     *   电压/电流/电阻 from +160/+192, +184/+216 and the resistances
+     *   +64/+72; a current through a resistance < 1e-10 is "0". Any
+     *   other property is the power; "0" when both resistances are
+     *   < 1e-10, (V1 + V2)^2 / (R1 + R2) when one is, and
+     *   |V1|^2/R1 + |V2|^2/R2 otherwise.
+     *
+     * Checked against the disassembly only; nothing runs it. */
+    update_t();
+    QString s;
+    for (int j = 0; j < 200; j++) {
+        int* r = fact_two_obj + j * 78;
+        if (r[2] == 0)
+            continue;
+        for (int i = 0; i < myallbl.num; i++) {
+            s = myallbl.b[i].s40;
+            int k = s.find(QString::fromLatin1(" "), 0, TRUE);
+            if (k == -1)
+                continue;
+            QString name = s.left(k);
+            QString prop = s.right(s.length() - k - 1);
+            if (name == *(QString*)(void*)r) {
+                switch (r[1]) {
+                case 1: case 13: case 14: case 61: case 62:
+                    if (prop == tr("\xb5\xe7\xd1\xb9"))
+                        myallbl.b[i].value = QString::number(UV_D(r, 288) - UV_D(r, 296));
+                    else if (prop == tr("\xb5\xe7\xc1\xf7"))
+                        myallbl.b[i].value = QString::number(UV_D(r, 304));
+                    else
+                        myallbl.b[i].value = QString::number(fabs(UV_D(r, 288) - UV_D(r, 296)) * fabs(UV_D(r, 304)));
+                    break;
+                case 2: case 21: case 22: case 23: case 24: case 25: case 53:
+                    if (prop == tr("\xb5\xe7\xd1\xb9"))
+                        myallbl.b[i].value = QString::number(UV_D(r, 296) - UV_D(r, 288));
+                    else if (prop == tr("\xb5\xe7\xc1\xf7"))
+                        myallbl.b[i].value = QString::number(UV_D(r, 304));
+                    else
+                        myallbl.b[i].value = QString::number((UV_D(r, 296) - UV_D(r, 288)) * UV_D(r, 304));
+                    break;
+                case 4:
+                    myallbl.b[i].value = QString::number(UV_D(r, 296) - UV_D(r, 288));
+                    break;
+                case 5:
+                    myallbl.b[i].value = QString::number(-UV_D(r, 304));
+                    break;
+                case 6:
+                    if (prop == tr("\xb5\xe7\xd1\xb9"))
+                        myallbl.b[i].value = QString::number(UV_D(r, 288) - UV_D(r, 296));
+                    else if (prop == tr("\xb5\xe7\xc1\xf7"))
+                        myallbl.b[i].value = QString::number(UV_D(r, 304));
+                    else
+                        myallbl.b[i].value = QString::number(fabs(UV_D(r, 288) - UV_D(r, 296)) * fabs(UV_D(r, 304)));
+                    break;
+                case 52: case 55:
+                    if (prop == tr("\xb5\xe7\xd1\xb9"))
+                        myallbl.b[i].value = QString::number(UV_D(r, 296) - UV_D(r, 288));
+                    else if (prop == tr("\xb5\xe7\xc1\xf7"))
+                        myallbl.b[i].value = QString::number(-UV_D(r, 304));
+                    else
+                        myallbl.b[i].value = QString::number(-(UV_D(r, 296) - UV_D(r, 288)) * UV_D(r, 304));
+                    break;
+                }
+            }
+        }
+    }
+    for (int j = 0; j < 200; j++) {
+        int* r = fact_3_15vbiao + j * 36;
+        if (r[8] == 0)
+            continue;
+        for (int i = 0; i < myallbl.num; i++) {
+            s = myallbl.b[i].s40;
+            int k = s.find(QString::fromLatin1(" "), 0, TRUE);
+            if (k == -1)
+                continue;
+            QString name = s.left(k);
+            QString prop = s.right(s.length() - k - 1);
+            if (name == *(QString*)(void*)r) {
+                if (fabs(UV_D(r, 104) - UV_D(r, 112)) < 1e-10) {
+                    if (prop == tr("\xb5\xe7\xd1\xb9"))
+                        myallbl.b[i].value = QString::number(UV_D(r, 96) - UV_D(r, 88));
+                    else if (prop == tr("\xb5\xe7\xc1\xf7"))
+                        myallbl.b[i].value = QString::number((UV_D(r, 96) - UV_D(r, 88)) / UV_D(r, 16));
+                    else
+                        myallbl.b[i].value = QString::number((UV_D(r, 96) - UV_D(r, 88)) * (UV_D(r, 96) - UV_D(r, 88)) / UV_D(r, 16));
+                } else {
+                    if (prop == tr("\xb5\xe7\xd1\xb9"))
+                        myallbl.b[i].value = QString::number(UV_D(r, 112) - UV_D(r, 88));
+                    else if (prop == tr("\xb5\xe7\xc1\xf7"))
+                        myallbl.b[i].value = QString::number((UV_D(r, 112) - UV_D(r, 88)) / (UV_D(r, 16) + UV_D(r, 24)));
+                    else
+                        myallbl.b[i].value = QString::number((UV_D(r, 112) - UV_D(r, 88)) * (UV_D(r, 112) - UV_D(r, 88)) / (UV_D(r, 16) + UV_D(r, 24)));
+                }
+            }
+        }
+    }
+    for (int j = 0; j < 200; j++) {
+        int* r = fact_06_3abiao + j * 36;
+        if (r[8] == 0)
+            continue;
+        for (int i = 0; i < myallbl.num; i++) {
+            s = myallbl.b[i].s40;
+            int k = s.find(QString::fromLatin1(" "), 0, TRUE);
+            if (k == -1)
+                continue;
+            QString name = s.left(k);
+            QString prop = s.right(s.length() - k - 1);
+            if (name == *(QString*)(void*)r) {
+                if (fabs(UV_D(r, 104) - UV_D(r, 112)) < 1e-10) {
+                    if (prop == tr("\xb5\xe7\xd1\xb9"))
+                        myallbl.b[i].value = QString::number(UV_D(r, 96) - UV_D(r, 88));
+                    else if (prop == tr("\xb5\xe7\xc1\xf7"))
+                        myallbl.b[i].value = QString::number((UV_D(r, 96) - UV_D(r, 88)) / UV_D(r, 16));
+                    else
+                        myallbl.b[i].value = QString::number((UV_D(r, 96) - UV_D(r, 88)) * (UV_D(r, 96) - UV_D(r, 88)) / UV_D(r, 16));
+                } else {
+                    if (prop == tr("\xb5\xe7\xd1\xb9"))
+                        myallbl.b[i].value = QString::number(UV_D(r, 112) - UV_D(r, 88));
+                    else if (prop == tr("\xb5\xe7\xc1\xf7"))
+                        myallbl.b[i].value = QString::number((UV_D(r, 112) - UV_D(r, 88)) / (UV_D(r, 16) + UV_D(r, 24)));
+                    else
+                        myallbl.b[i].value = QString::number((UV_D(r, 112) - UV_D(r, 88)) * (UV_D(r, 112) - UV_D(r, 88)) / (UV_D(r, 16) + UV_D(r, 24)));
+                }
+            }
+        }
+    }
+    for (int j = 0; j < 50; j++) {
+        int* r = fact_hdbzq + j * 56;
+        if (r[3] == 0)
+            continue;
+        for (int i = 0; i < myallbl.num; i++) {
+            s = myallbl.b[i].s40;
+            int k = s.find(QString::fromLatin1(" "), 0, TRUE);
+            if (k == -1)
+                continue;
+            QString name = s.left(k);
+            QString prop = s.right(s.length() - k - 1);
+            if (name == *(QString*)(void*)r) {
+                if (prop == tr("\xd7\xf3\xb5\xe7\xd1\xb9"))
+                    myallbl.b[i].value = QString::number(UV_D(r, 192) - UV_D(r, 160));
+                else if (prop == tr("\xd7\xf3\xb5\xe7\xc1\xf7")) {
+                    if (UV_D(r, 64) < 1e-10)
+                        myallbl.b[i].value = "0";
+                    else
+                        myallbl.b[i].value = QString::number((UV_D(r, 192) - UV_D(r, 160)) / UV_D(r, 64));
+                } else if (prop == tr("\xd7\xf3\xb5\xe7\xd7\xe8"))
+                    myallbl.b[i].value = QString::number(UV_D(r, 64));
+                else if (prop == tr("\xd3\xd2\xb5\xe7\xd1\xb9"))
+                    myallbl.b[i].value = QString::number(UV_D(r, 216) - UV_D(r, 184));
+                else if (prop == tr("\xd3\xd2\xb5\xe7\xc1\xf7")) {
+                    if (UV_D(r, 72) < 1e-10)
+                        myallbl.b[i].value = "0";
+                    else
+                        myallbl.b[i].value = QString::number((UV_D(r, 216) - UV_D(r, 184)) / UV_D(r, 72));
+                } else if (prop == tr("\xd3\xd2\xb5\xe7\xd7\xe8"))
+                    myallbl.b[i].value = QString::number(UV_D(r, 72));
+                else if (UV_D(r, 64) < 1e-10 && UV_D(r, 72) < 1e-10)
+                    myallbl.b[i].value = "0";
+                else if (UV_D(r, 64) < 1e-10 || UV_D(r, 72) < 1e-10)
+                    myallbl.b[i].value = QString::number(
+                        (UV_D(r, 192) - UV_D(r, 160) + UV_D(r, 216) - UV_D(r, 184))
+                        * (UV_D(r, 192) - UV_D(r, 160) + UV_D(r, 216) - UV_D(r, 184))
+                        / (UV_D(r, 64) + UV_D(r, 72)));
+                else
+                    myallbl.b[i].value = QString::number(
+                        fabs(UV_D(r, 192) - UV_D(r, 160)) * fabs(UV_D(r, 192) - UV_D(r, 160)) / UV_D(r, 64)
+                        + fabs(UV_D(r, 216) - UV_D(r, 184)) * fabs(UV_D(r, 216) - UV_D(r, 184)) / UV_D(r, 72));
+            }
+        }
+    }
 }
+
+#undef UV_D
 
 void VLECanvasView::mousePressEvent(QMouseEvent* e)
 {
@@ -7541,33 +7729,26 @@ void VLECanvasView::changePictureOrSymbol()
 
 void VLECanvasView::update_t()
 {
-    /* @0x52f464 (508 B — DECODED 8fn, COMMENT-ONLY: the myallbl DEP
-     * blocks it — the §38gb documentation; the FULL MACHINE is here so
-     * the timing-family round is a pure transcription). THE MACHINE:
-     * f22 = (float)clock() (clock@GLIBC — the mtc1/cvt.s.w int→float);
-     * f20 = f22 - [this+612] (THE ELAPSED — m_reserved612 is the FLOAT
-     * clock base); f0 = [de+7132] @0x5D1BD8 = **2.0f** (the normalizer
-     * — the §38eo blueprint's 0x5D1BD4 was off by 4; the value read is
-     * the clean 2.0f); f20 = f20 / f0 (the NORMALIZED elapsed float).
-     * THE QString PATH: myallbl+64 (the QString member of the myallbl
-     * global @0x6498F0 — the dynsym OBJECT, size 0xa6044 misreported;
-     * the class UNKNOWN — the blocker) → toDouble(0) → f0 (double);
-     * f20 → cvt.d.s → f0 = f0 + f20; QString::number(f0, 'g'(103), 6)
-     * → temp; operator=(myallbl+64, temp) (the formatted string back).
-     * THE ACCUMULATOR: v1 = fun_graph+68 (entry 0's FLAG — [gp-25260]
-     * = slot 0x646434 → 0x7FBBA8 = fun_graph); if (*(&fun_graph[17]) !=
-     * 0): f0 = [fun_graph+376] (the DOUBLE — +308 from v1), f1 =
-     * [fun_graph+380]; f0 += (double)f20 (the normalized — STILL in
-     * f20); store f0/f1 back (+376/+380 — f1 unchanged). THE DEAD
-     * SETUP: a0 = fun_graph+3908 (@0x52f57c — never used; the
-     * stepRepaint call's a0 = this via the delay slot — the vendor's
-     * dead-setup pattern). THE TAIL: [this+612] = f22 (THE BASE UPDATE
-     * — swc1 f22,612(s2) @0x52f5c0, AFTER the accumulator);
-     * stepRepaint() (the signal). THE CALL SET: clock, toDouble,
-     * number(double,'g',6), operator=, stepRepaint. WHY STUBBED: the
-     * myallbl class/layout is unknown (the 680-KB object with the
-     * QString@+64 — the timing-family round must identify it first;
-     * the move-family/program-wnd rounds may name it). */
+    /* @0x52f464 (508 B). The program clock: dt = (clock() - the float
+     * base at this+612) / 1000000.0f (de+7132 = 0x5D1BDC; the earlier
+     * "2.0f" note read 0x5D1BD8), i.e. seconds. dt is added to the time
+     * variable myallbl.b[0] (its value text, via toDouble and
+     * QString::number 'g' 6) and to the double at +376 of every live
+     * fun_graph record (flag +68, at most 10). Then the base becomes
+     * the new clock() and stepRepaint() is emitted. The vendor's
+     * a0 = fun_graph+3908 is the loop's end pointer. Checked against
+     * the disassembly only. */
+    float now = (float)clock();
+    float dt = (now - m_reserved612) / 1000000.0f;
+    myallbl.b[0].value = QString::number(myallbl.b[0].value.toDouble() + dt);
+    for (int n = 0; n < 10; n++) {
+        int* g = fun_graph + n * 96;
+        if (g[17] == 0)
+            break;
+        *(double*)(void*)(g + 94) += dt;
+    }
+    m_reserved612 = now;
+    stepRepaint();
 }
 
 void VLECanvasView::haveAdjustedObject()
