@@ -508,9 +508,12 @@ CTextParagraph::CTextParagraph(CTextParagraph* parent,
                                CTextFormatCollection* coll,
                                const CTextCharFormat& fmt,
                                const QStyleSheetItem* item)
-    : m_fmt8(fmt), m_rich60(coll)
+    : m_parent0(parent), m_dict4(coll), m_fmt8(fmt), m_rich60(m_dict4),
+      m_item76(const_cast<QStyleSheetItem*>(item))
 {
-    /* vendor @0x50a918 (1004 B) — FULLY DECODED (round 8bn),
+    /* 2026-12-18: Qt's initializer list (qrichtext.cpp:1612; `text(
+     * formats )` reads the member). The assignments below are gone.
+     * vendor @0x50a918 (1004 B) — FULLY DECODED (round 8bn),
      * call-flow-level:
      *   [this+0] = parent (@0x50a95c — NO vptr: CTextParagraph is
      *   NOT polymorphic — no _ZTV14CTextParagraph exists, the +0
@@ -539,13 +542,10 @@ CTextParagraph::CTextParagraph(CTextParagraph* parent,
      * Private::clear — unreachable in the normal flow: the only
      * entries are the makeSharedNull retries @0x50aa6c/0x50aa88
      * which rejoin @0x50aa04/0x50a9e8) NOT reproduced. */
-    m_parent0 = parent;
     /* ROUND 8eA FIX: the coll store (the machine's [this+4] = coll
      * @0x50a960 — the 8bn map — the skeleton's `= 0` was an
      * approximation that would hand parse's children a NULL coll →
      * the rich-string insert's format registration would null-deref) */
-    m_dict4 = coll;
-    m_item76 = const_cast<QStyleSheetItem*>(item);
     init();
 }
 
@@ -554,22 +554,22 @@ CTextParagraph::CTextParagraph(CTextParagraph* parent,
                                const CTextCharFormat& fmt,
                                const QStyleSheetItem* item,
                                const QMap<QString, QString>& attr)
-    : m_fmt8(fmt), m_rich60(coll)
+    : m_parent0(parent), m_dict4(coll), m_fmt8(fmt), m_rich60(coll),
+      m_item76(const_cast<QStyleSheetItem*>(item)), m_attr80(attr)
 {
+    /* 2026-12-18: Qt's initializer list (qrichtext.cpp:1604) —
+     * attributes_(attr) is a shared copy; ours default-constructed the
+     * map (two allocations) and then assigned it. */
     /* vendor @0x50b370 (640 B) — the 5-arg variant (+ the QMap
      * attribute map → the +80 member — the map arg replaces the
      * default-ctor) used by the dead 9-arg CRichText ctor @0x515188
      * (no callers — documented not reproduced). SKELETON stub.
      * APPROXIMATE. */
-    m_parent0 = parent;
-    m_dict4 = coll;    /* the 8eA fix (the 4-arg's note) */
     /* ROUND 8eA FIX: the item + the attr map (the stub dropped BOTH —
      * parse's block branch creates subparagraphs through THIS ctor and
      * immediately reads subparagraph->m_item76->displayMode() — the
      * uninitialized +76 would crash; the 4-arg ctor's pattern: the
      * const_cast store) */
-    m_item76 = const_cast<QStyleSheetItem*>(item);
-    m_attr80 = attr;
     init();
 }
 
