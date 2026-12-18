@@ -57,7 +57,7 @@ int NMInputDialog::inputDialog( QWidget *parent, const QString &title, QString &
     NMInputDialog *dlg = new NMInputDialog( parent, title, leftText, rightText );
 #line 1766 "nmmessagedialog.cpp"
     CHECK_PTR( dlg );
-#line 60 "nminputdialog.cpp"
+#line 61 "nminputdialog.cpp"
     dlg->setEditText( text );
     dlg->setEditMode( password );
     if ( maxLength != -1 )

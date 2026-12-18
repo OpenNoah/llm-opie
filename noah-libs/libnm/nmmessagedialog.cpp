@@ -232,15 +232,14 @@ void NMMessageDialog::keyReleaseEvent( QKeyEvent *e )
 // presses the last existing button, an OK key the first one; F4 is accepted by nobody.
 void NMMessageDialog::keyPressEvent( QKeyEvent *e )
 {
-    int key = e->key();
     int b = -1;
     if ( d->buttonCount == 0 )
         b = Button0;
-    else if ( m_cancelKeys.contains( key ) )
+    else if ( m_cancelKeys.contains( e->key() ) )
         b = d->button[ 2 ] ? 2 : d->button[ 1 ] ? 1 : d->button[ 0 ] ? 0 : 2;
-    else if ( m_okKeys.contains( key ) )
+    else if ( m_okKeys.contains( e->key() ) )
         b = d->button[ 0 ] ? 0 : d->button[ 1 ] ? 1 : d->button[ 2 ] ? 2 : 0;
-    if ( b >= 0 && key != Key_F4 ) {
+    if ( b >= 0 && e->key() != Key_F4 ) {
         e->accept();
         procButtonEvent( (Button) b );
     }
@@ -289,6 +288,13 @@ void NMMessageDialog::procButton2Clicked()
 // become spaces) and after any non-Latin-1 character (row != 0) unless only one line fits;
 // '\n' forces a break. At most height / fm.height() lines (9999 for a negative height).
 // When text is cut or the last line overflows, the last line is shortened until "..." fits.
+// As in the vendor, that ending (and the final `result += line`) runs only when the line
+// limit is hit or a character that fits ends the text. If the text runs out right after a
+// '\n' or a wrap, the result is returned as it is: the pending line is empty there, so only
+// the degenerate width < 0 case differs from always finishing.
+// Status: behaviour re-traced from the vendor branch by branch. The code shape is close but
+// not identical: GCC threads our space/tab path (c = ' ' makes the later row() test
+// constant) where the vendor's compile jumps back to the shared width call.
 QString NMMessageDialog::adjustString( const QString &str, QFont font, int width, int height )
 {
     QString result;
@@ -306,7 +312,7 @@ QString NMMessageDialog::adjustString( const QString &str, QFont font, int width
     uint breakLen = 0;
     uint breakPos = 0;
     while ( i < str.length() ) {
-        QChar c = str.at( i );
+        QChar c = str[ (int) i ];
         if ( c == '\n' ) {
             i++;
         } else {
@@ -323,7 +329,9 @@ QString NMMessageDialog::adjustString( const QString &str, QFont font, int width
                     breakLen = line.length();
                 }
                 i++;
-                continue;
+                if ( i < str.length() )
+                    continue;
+                goto finish;
             }
             QChar next = str.at( i + 1 );
             if ( ( next.isNull() || next.row() == 0 ) && breakLen != 0 && !singleLine ) {
@@ -332,7 +340,7 @@ QString NMMessageDialog::adjustString( const QString &str, QFont font, int width
             }
         }
         if ( ++lines >= maxLines )
-            break;
+            goto finish;
         result += line;
         breakLen = 0;
         result += '\n';
@@ -340,6 +348,8 @@ QString NMMessageDialog::adjustString( const QString &str, QFont font, int width
         breakPos = 0;
         w = 0;
     }
+    return result;
+finish:
     w = fm.width( line );
     if ( w > width || i < str.length() ) {
         int dots = 3 * fm.width( QChar( '.' ) );
@@ -436,20 +446,20 @@ void NMMessageDialog::adjustForm()
         QPixmap strip;
         int n = d->buttonCount;
         int w;
-        int sx;
         if ( n == 1 ) {
             strip = Resource::loadPixmap( "public/control/msgdlg_bg1.png" );
             w = 200;
-            sx = 61;
         } else {
             strip = Resource::loadPixmap( "public/control/msgdlg_bg2.png" );
             w = buttonWidth[ n ];
-            sx = 19;
         }
         d->buttonBg.resize( w, 35 );
         QPainter p;
         p.begin( &d->buttonBg );
-        p.drawPixmap( 0, 0, strip, sx, 89 );
+        if ( n == 1 )
+            p.drawPixmap( 0, 0, strip, 61, 89 );
+        else
+            p.drawPixmap( 0, 0, strip, 19, 89 );
         p.end();
         int x = buttonX[ n ];
         for ( int i = 0; i < 3; i++ ) {
@@ -501,7 +511,7 @@ void NMMessageDialog::information( const QString &, QWidget *parent, const QStri
     NMMessageDialog *dlg = new NMMessageDialog( parent, TRUE, 0, 0 );
 #line 1011 "nmmessagedialog.cpp"
     CHECK_PTR( dlg );
-#line 505 "nmmessagedialog.cpp"
+#line 515 "nmmessagedialog.cpp"
     dlg->setText( text );
     dlg->setTimer( timeout );
     dlg->setIcon( IconInformation );
@@ -523,7 +533,7 @@ int NMMessageDialog::information( QWidget *parent, const QString &text, const QS
     NMMessageDialog *dlg = new NMMessageDialog( parent, TRUE, 0, 0 );
 #line 980 "nmmessagedialog.cpp"
     CHECK_PTR( dlg );
-#line 527 "nmmessagedialog.cpp"
+#line 537 "nmmessagedialog.cpp"
     dlg->setText( text );
     dlg->setButton( Button0, b0, 0, 0 );
     dlg->setButton( Button1, b1, 0, 0 );
@@ -541,7 +551,7 @@ int NMMessageDialog::warning( QWidget *parent, const QString &text, const QStrin
     NMMessageDialog *dlg = new NMMessageDialog( parent, TRUE, 0, 0 );
 #line 1062 "nmmessagedialog.cpp"
     CHECK_PTR( dlg );
-#line 545 "nmmessagedialog.cpp"
+#line 555 "nmmessagedialog.cpp"
     dlg->setText( text );
     dlg->setButton( Button0, b0, 0, 0 );
     dlg->setButton( Button1, b1, 0, 0 );
@@ -562,7 +572,7 @@ int NMMessageDialog::confirm( const QString &, QWidget *parent, const QString &t
     NMMessageDialog *dlg = new NMMessageDialog( parent, TRUE, 0, 0 );
 #line 904 "nmmessagedialog.cpp"
     CHECK_PTR( dlg );
-#line 566 "nmmessagedialog.cpp"
+#line 576 "nmmessagedialog.cpp"
     dlg->setText( text );
     dlg->setIcon( IconQuestion );
     dlg->setButton( Button0, b0, 0, 0 );
