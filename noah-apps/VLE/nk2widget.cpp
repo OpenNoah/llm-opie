@@ -214,9 +214,8 @@ QImage NK2Widget::GetButtonImage(WindowDecorationInterface::Button b,
      * validity guard. The vendor's NK2SkinButton::pixmap() returns QPixmap*;
      * the assignment happens only when pm && pm->data && pm->data->width
      * ([[pm+12]+4]) — and the vendor calls pixmap() TWICE (once for the
-     * check, once for the assign). Approximated with a single by-value
-     * fetch + isNull()/width() guard (nk2skinbutton's stub returns a null
-     * QPixmap either way). */
+     * check, once for the assign); reproduced with nk2PmWidth() since
+     * 2026-12-18 (data+4 is QPixmapData::w). */
     if ((unsigned)(b - 4) < 16) {
         NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
         QImage img;
@@ -226,9 +225,8 @@ QImage NK2Widget::GetButtonImage(WindowDecorationInterface::Button b,
                     ? NK2SkinButton::ES_State2
                     : ((state ^ 3) == 0 ? NK2SkinButton::ES_State1
                                         : NK2SkinButton::ES_State0);
-            QPixmap pm = btn->pixmap(which);
-            if (!pm.isNull() && pm.width())
-                img = pm;
+            if (nk2PmWidth(btn->pixmap(which)))     /* vendor: pixmap() twice */
+                img = *btn->pixmap(which);
         }
         img.setAlphaBuffer(true);
         return img;
@@ -258,9 +256,9 @@ int NK2Widget::GetButtonWidth(WindowDecorationInterface::Button b)
     if (GetCustomButtons() > 0 && (unsigned)(b - 4) < 16) {
         NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
         if (btn) {
-            QPixmap pm = btn->pixmap(NK2SkinButton::ES_State0);
-            if (!pm.isNull())
-                return pm.width();
+            QPixmap* pm = btn->pixmap(NK2SkinButton::ES_State0);
+            if (pm)
+                return pm->width();   /* no isNull() test: a null pixmap gives 0 */
         }
     }
     return NMTitleButtonsInterface::GetButtonWidth(b);

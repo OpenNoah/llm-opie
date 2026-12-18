@@ -148,20 +148,13 @@ void NK2SkinButton::enabledChange(bool e)
 /* QPixmap::data / the QWS data struct — the PROTECTED/internal reads
  * (the offset pattern of §38dv/8eL): QPixmap::data @12 (PROTECTED —
  * qpixmap.h:171/213; sizeof(QPixmap) = 16 = QPaintDevice(12) + data(4) —
- * probed); the QWS data struct (qpixmap.h:204-212): {int id@0; QRgb*
- * clut@4; int numcols@8; int rw@12; int rh@16; bool hasAlpha@20;
- * Optimization optim@24;} — the vendor's source reached these via offset
- * hacks (the machine reads the raw offsets). */
-static inline void* nk2PmData(const QPixmap& pm)
-{
-    return *(void* const*)((char*)&pm + 12);
-}
-
-static inline void* nk2PmClut(const QPixmap& pm)
-{
-    void* d = nk2PmData(pm);
-    return d ? *(void* const*)((char*)d + 4) : 0;
-}
+ * probed); QPixmapData (qpixmap.h:182): {QShared count@0; QCOORD w@4,
+ * h@8; short d@12; bitfields; int ser_no@16; QBitmap* mask@20; QWS: id@24,
+ * clut@28, numcols@32, ...}. (Corrected 2026-12-18: +4/+8 are w/h; they
+ * were misread as clut/numcols, which made the size path look like
+ * nonsense.) The vendor reads these raw offsets, including a data != 0
+ * check that the public isNull()/width() do not have. */
+/* nk2PmData / nk2PmWidth: nk2skinbutton.h */
 
 /* drawButton @0x43dc1c (1564 B) — RECONSTRUCTED (round 8eN, §38dx): the
  * custom renderer — §38dv scoped the shape; §38dx resolved the remainder
@@ -169,11 +162,9 @@ static inline void* nk2PmClut(const QPixmap& pm)
  * disabled-setPen). The full flow:
  *   if (!p) return → pixmap() (the direct call) → the crect dims
  *   (geometry() — crect@76 — the inlined public accessor) → if
- *   (!m_ctorFlag): the clut pixmap → THE CLUT SIZE PATH (the vendor's
- *   NONSENSE: w = (int)clut + 2·margin — the POINTER as the width! —
- *   h = numcols + 2·margin → the size check always mismatches →
- *   setFixedSize + return; suspected intent: rw/rh + 2·margin — an
- *   off-by-8 offsets bug; reproduced literally + documented) else the
+ *   (!m_ctorFlag): a non-null pixmap → THE PIXMAP SIZE PATH: w =
+ *   pm->width() + 2·margin, h = pm->height() + 2·margin (corrected
+ *   2026-12-18: data+4/+8 are w/h, not clut/numcols) else the
  *   font size-to-fit (w = fm.width(m_caption, -1) + 2·margin; h =
  *   fm2.height() + 2·margin — two QFont+QFontMetrics pairs) → the merge
  *   (0x43dddc): if the dims differ → setFixedSize(QSize(w,h)) + return
@@ -181,9 +172,8 @@ static inline void* nk2PmClut(const QPixmap& pm)
  *   (parentWidget()) — (QWidget*)parentObj@+12 — qobject.h:131 inline —
  *   EXACT { QPixmap bg(w,h,-1,DefaultOptim); bg.fill(parent, fpos.x@+68,
  *   fpos.y@+72) — fpos PRIVATE — the offset reads — the parent-background
- *   blend; p->drawPixmap(QPoint(0,0), bg) } → if (pm clut) → THE CLUT
- *   DRAW PATH (0x43e090 — reached via the ctorFlag path — the !ctorFlag+
- *   clut case went to the size path): QImage img = *pm; img = img.
+ *   blend; p->drawPixmap(QPoint(0,0), bg) } → if (pm non-null) → THE
+ *   PIXMAP DRAW PATH (0x43e090): QImage img = *pm; img = img.
  *   smoothScale(w-2·margin, h-2·margin); p->drawImage(margin, margin,
  *   img) (sx/sy/sw/sh = the defaults 0,0,-1,-1 ✓) + return → the text
  *   path: if (m_caption.isEmpty()) return ([caption.data+12] =
@@ -205,26 +195,19 @@ void NK2SkinButton::drawButton(QPainter* p)
 {
     if (!p)
         return;
-    /* the by-value copy (the 8eB pixmap() signature — the vendor's
-     * QPixmap* return is an optimisation; the copy shares the same data
-     * pointer (refcounted) — behaviourally identical). The vendor's
-     * pm-null checks are DEAD (its pixmap() never returns null — the
-     * member address) — dropped (a by-value object is never null). */
-    QPixmap pm = pixmap();                        /* the direct local call */
+    /* the vendor's QPixmap* return; its pm-null checks are dead (the
+     * member address is never null) but kept, as in the binary */
+    QPixmap* pm = pixmap();                       /* the direct local call */
     const QRect& r = geometry();                  /* crect@76 — the inline accessor */
     int w = r.width();                            /* x2-x1+1 → [sp+76] */
     int h = r.height();                           /* y2-y1+1 → [sp+80] */
     if (!m_ctorFlag) {
-        if (nk2PmClut(pm)) {
-            /* THE CLUT SIZE PATH @0x43e04c — the vendor's NONSENSE
-             * (reproduced literally): w = (int)clut + 2·margin (the
-             * POINTER as the width!), h = numcols + 2·margin → the size
-             * check below always mismatches → setFixedSize + return.
-             * Suspected intent: rw/rh ([data+12]/[data+16]) + 2·margin —
-             * an off-by-8 offsets bug. */
-            void* data = nk2PmData(pm);
-            w = (int)(unsigned)nk2PmClut(pm) + 2 * m_margin;
-            h = *(int*)((char*)data + 8) + 2 * m_margin;   /* numcols */
+        if (nk2PmWidth(pm)) {
+            /* THE PIXMAP SIZE PATH @0x43e04c: size to the pixmap plus the
+             * margins (data->w @4, data->h @8). */
+            void* data = nk2PmData(*pm);
+            w = nk2PmWidth(pm) + 2 * m_margin;
+            h = *(int*)((char*)data + 8) + 2 * m_margin;   /* data->h */
         } else {
             /* the font size-to-fit (two QFont+QFontMetrics pairs — the
              * machine's exact sequence) */
@@ -255,12 +238,11 @@ void NK2SkinButton::drawButton(QPainter* p)
         bg.fill(par, *(int*)((char*)this + 68), *(int*)((char*)this + 72));
         p->drawPixmap(QPoint(0, 0), bg);
     }
-    if (nk2PmClut(pm)) {
-        /* THE CLUT DRAW PATH @0x43e090 (reached via the ctorFlag path —
-         * the !ctorFlag+clut case went to the size path): the clut pixmap
-         * replaces the text entirely. */
+    if (nk2PmWidth(pm)) {
+        /* THE PIXMAP DRAW PATH @0x43e090: a non-null pixmap replaces the
+         * text entirely. */
         QImage img;
-        img = pm;                                 /* QImage::operator=(QPixmap const&) */
+        img = *pm;                                /* QImage::operator=(QPixmap const&) */
         img = img.smoothScale(w - 2 * m_margin, h - 2 * m_margin);
         p->drawImage(m_margin, m_margin, img);    /* sx/sy/sw/sh = the defaults */
         return;
@@ -319,10 +301,8 @@ void NK2SkinButton::setIconSet(const QIconSet& iconSet)
 }
 
 /* pixmap(E_STATE) @0x43cad0 (136 B) / pixmap() @0x43c720 — RECONSTRUCTED
- * (round 8eL, §38dv). The vendor returns QPixmap* (the member address —
- * not a by-value copy); kept by-value here (the 8eB decision —
- * behaviour-equivalent for the NK2Dialog caller; the pointer return is an
- * optimisation). The state selection (decoded from the beqz/bnez
+ * (round 8eL, §38dv). The vendor returns QPixmap* (the member address);
+ * so do we since 2026-12-18. The state selection (decoded from the beqz/bnez
  * delay-slot preloading — the delay slots set the return register v1 on
  * BOTH paths):
  *   pixmap(E_STATE s): s==ES_State2 → m_pmState2 (+208 — the Disabled-mode
@@ -342,9 +322,8 @@ void NK2SkinButton::setIconSet(const QIconSet& iconSet)
  * .data (QPixmap::data — PROTECTED (qpixmap.h:171/213) — the vendor's
  * source reaches it via an offset hack; +236 = +224+12 — data@12 verified:
  * sizeof(QPixmap) = 16 = QPaintDevice(12) + data(4), probed) and [data+4]
- * = the QWS data struct's clut (QRgb* — the colour table — qpixmap.h:
- * 204-212: {int id; QRgb* clut; int numcols; int rw; int rh; bool
- * hasAlpha; Optimization optim;}). data && clut → m_pmFallback, else
+ * = QPixmapData::w (corrected 2026-12-18; misread as the QWS clut before).
+ * data && data->w (a non-null pixmap) → m_pmFallback, else
  * m_pmNormal. The m_pmFallback is default-constructed (data = 0) and
  * NOTHING in NK2SkinButton ever sets it (the ctor + setIconSet don't touch
  * +224) → the check is ALWAYS FALSE in the vendor (dead — the fallback is
@@ -354,33 +333,33 @@ void NK2SkinButton::setIconSet(const QIconSet& iconSet)
 static inline bool nk2FallbackValid(const QPixmap& pm)
 {
     void* data = *(void* const *)((char*)&pm + 12);      /* QPixmap::data @12 */
-    return data != 0 && *(void* const *)((char*)data + 4) != 0;  /* clut @4 */
+    return data != 0 && *(int*)((char*)data + 4) != 0;  /* data->w @4 */
 }
 
-QPixmap NK2SkinButton::pixmap(E_STATE state) const
+QPixmap* NK2SkinButton::pixmap(E_STATE state) const
 {
     if (state == ES_State2)
-        return m_pmState2;
+        return (QPixmap*)&m_pmState2;
     if (state == ES_State1)
-        return m_pmPressed;
+        return (QPixmap*)&m_pmPressed;
     if (!hasFocus())
-        return m_pmNormal;
+        return (QPixmap*)&m_pmNormal;
     if (nk2FallbackValid(m_pmFallback))
-        return m_pmFallback;
-    return m_pmNormal;
+        return (QPixmap*)&m_pmFallback;
+    return (QPixmap*)&m_pmNormal;
 }
 
-QPixmap NK2SkinButton::pixmap() const
+QPixmap* NK2SkinButton::pixmap() const
 {
     if (!isEnabled())
-        return m_pmState2;
+        return (QPixmap*)&m_pmState2;
     if (isDown())
-        return m_pmPressed;
+        return (QPixmap*)&m_pmPressed;
     if (!hasFocus())
-        return m_pmNormal;
+        return (QPixmap*)&m_pmNormal;
     if (nk2FallbackValid(m_pmFallback))
-        return m_pmFallback;
-    return m_pmNormal;
+        return (QPixmap*)&m_pmFallback;
+    return (QPixmap*)&m_pmNormal;
 }
 
 /* round 8dY — the .moc include (MOCGROUPS). round 8eB — the repaintTitleBar

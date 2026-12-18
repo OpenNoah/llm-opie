@@ -224,12 +224,12 @@ QImage NK2Dialog::GetButtonImage(WindowDecorationInterface::Button b,
         NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
         QImage img;
         if (btn) {
-            if (btn->testWState(WState_Disabled))
-                img = btn->pixmap(NK2SkinButton::ES_State2);
-            else if ((state ^ 3) == 0)
-                img = btn->pixmap(NK2SkinButton::ES_State1);
-            else
-                img = btn->pixmap(NK2SkinButton::ES_State0);
+            NK2SkinButton::E_STATE which =
+                btn->testWState(WState_Disabled)
+                    ? NK2SkinButton::ES_State2
+                    : ((state ^ 3) == 0 ? NK2SkinButton::ES_State1
+                                        : NK2SkinButton::ES_State0);
+            img = *btn->pixmap(which);
         }
         img.setAlphaBuffer(true);
         return img;
@@ -254,14 +254,15 @@ int NK2Dialog::GetButtonWidth(WindowDecorationInterface::Button b)
 {
     /* vendor @0x43a2a4 (288 B): custom path only when customButtons > 0
      * and the button is in range and the skin button + its normal pixmap
-     * exist; the returned width is the pixmap's (vendor: [[pm+12]+4] —
-     * approximated as QPixmap::width()). Otherwise delegate. */
+     * exist; the returned width is the pixmap's ([[pm+12]+4] = data->w =
+     * QPixmap::width(); 2026-12-18). Otherwise delegate. The vendor has two
+     * delegate tail calls (codegen). */
     if (GetCustomButtons() > 0 && (unsigned)(b - 4) < 16) {
         NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
         if (btn) {
-            QPixmap pm = btn->pixmap(NK2SkinButton::ES_State0);
-            if (!pm.isNull())
-                return pm.width();
+            QPixmap* pm = btn->pixmap(NK2SkinButton::ES_State0);
+            if (pm)
+                return pm->width();   /* no isNull() test: a null pixmap gives 0 */
         }
     }
     return NMTitleButtonsInterface::GetButtonWidth(b);

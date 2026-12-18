@@ -185,9 +185,8 @@ QImage NK2Window::GetButtonImage(WindowDecorationInterface::Button b,
                     ? NK2SkinButton::ES_State2
                     : ((state ^ 3) == 0 ? NK2SkinButton::ES_State1
                                         : NK2SkinButton::ES_State0);
-            QPixmap pm = btn->pixmap(which);
-            if (!pm.isNull() && pm.width())
-                img = pm;
+            if (nk2PmWidth(btn->pixmap(which)))     /* vendor: pixmap() twice */
+                img = *btn->pixmap(which);
         }
         img.setAlphaBuffer(true);
         return img;
@@ -213,9 +212,9 @@ int NK2Window::GetButtonWidth(WindowDecorationInterface::Button b)
     if (GetCustomButtons() > 0 && (unsigned)(b - 4) < 16) {
         NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
         if (btn) {
-            QPixmap pm = btn->pixmap(NK2SkinButton::ES_State0);
-            if (!pm.isNull())
-                return pm.width();
+            QPixmap* pm = btn->pixmap(NK2SkinButton::ES_State0);
+            if (pm)
+                return pm->width();   /* no isNull() test: a null pixmap gives 0 */
         }
     }
     return NMTitleButtonsInterface::GetButtonWidth(b);

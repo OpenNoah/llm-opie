@@ -141,8 +141,9 @@ public:
                                              (m_captionButton) emit
                                              repaintTitleBar() */
     /* The vendor's pixmap()/pixmap(E_STATE) return QPixmap* (the member
-     * address); kept by-value (the 8eB decision — behaviour-equivalent for
-     * the NK2Dialog caller; the pointer return is an optimisation). The
+     * address). By-value until 2026-12-18; that was NOT equivalent for
+     * GetButtonWidth (null pixmap: the vendor returns width 0, ours
+     * delegated to the base class). The
      * state bits IDENTIFIED: [this+56]&2 = widget_state & WState_Disabled
      * (0x2 — qnamespace.h:115) ≡ !isEnabled() (qwidget.h:673 — EXACT
      * public equivalent); [this+164]&4 = QButton::buttonDown (the
@@ -150,10 +151,11 @@ public:
      * isDown() (qbutton.h:183 — EXACT). The fallback check reads
      * m_pmFallback.data (PROTECTED — qpixmap.h:171/213 — offset cast +
      * documented; +236 = +224+12, data@12 verified: sizeof(QPixmap) = 16 =
-     * QPaintDevice(12) + data(4)) + [data+4] = the QWS clut — and is DEAD
-     * (the fallback is never set — always null → the check never fires). */
-    QPixmap pixmap(E_STATE) const;        /* @0x43cad0 (136 B) */
-    QPixmap pixmap() const;               /* @0x43c720 */
+     * QPaintDevice(12) + data(4)) + [data+4] = QPixmapData::w (corrected
+     * 2026-12-18; was misread as the QWS clut) — and is DEAD (the fallback
+     * is never set — always null → the check never fires). */
+    QPixmap* pixmap(E_STATE) const;       /* @0x43cad0 (136 B) */
+    QPixmap* pixmap() const;              /* @0x43c720 */
 
     /* --- implemented (round 8eN — §38dx) --- */
     void    drawButton(QPainter*);        /* @0x43dc1c (1564 B) — the custom
@@ -200,5 +202,22 @@ protected:
     char    m_flag253;                    /* +253 */
     char    m_flag254;                    /* +254 */
 };
+
+/* QPixmap::data (protected, +12) and QPixmapData::w (+4): the vendor's raw
+ * reads, including a data != 0 test that isNull()/width() lack. Used by
+ * NK2SkinButton::drawButton and the NK2Widget/NK2Window GetButtonImage. */
+static inline void* nk2PmData(const QPixmap& pm)
+{
+    return *(void* const*)((char*)&pm + 12);
+}
+
+static inline int nk2PmWidth(const QPixmap* pm)
+{
+    /* pm && pm->data && pm->data->w */
+    if (!pm)
+        return 0;
+    void* d = nk2PmData(*pm);
+    return d ? *(int*)((char*)d + 4) : 0;
+}
 
 #endif /* NK2SKINBUTTON_H */
