@@ -840,6 +840,7 @@ void auto_make_dotxy()
  * graph" name is a red herring). The skeleton's empty body ALREADY
  * matches the vendor exactly. */
 void make_fun_graph_bitmap(int i);
+void prepar_fun_graph(int i);
 
 /* The HLS cluster (the §38eg — the doing() prelude's free functions; the
  * 8gH declarations — the move* family shares the prelude; the HLS round
@@ -7894,7 +7895,8 @@ void VLECanvasView::readDataList(QStringList& list)
      *   at(s1+1) → #622 → **THE MAX TRACKER (0x52B078): if value >
      *   [sp+104]: record+824 = value (THE CONDITIONAL STORE — only on
      *   a new max; otherwise +824 keeps its old content) AND tracker =
-     *   value** — the 8gAJ chain's dianxian site. s1 += 2.
+     *   value** [WRONG — 2026-12-18: the store is in the beqz delay
+     *   slot, so +824 is always written] — the 8gAJ chain's dianxian site. s1 += 2.
      * - **NEVER WRITTEN: +828..+847** (the index + the write_hls
      *   region — the 8gAC territory).
      *
@@ -7970,7 +7972,8 @@ void VLECanvasView::readDataList(QStringList& list)
      *   0x52BC88/0x52BCD0/0x52BCC0).
      * - s0+11: int → **THE MAX TRACKER, VARIANT A (0x52BD08): if
      *   value > [sp+104]: record+68 = value (THE CONDITIONAL STORE)
-     *   AND tracker = value** — the SAME two-variant pattern:
+     *   AND tracker = value** [WRONG — 2026-12-18: delay-slot store,
+     *   always written; the same for dianxian +824 and dcjdq +92] — the SAME two-variant pattern:
      *   **VARIANT A (conditional record store + update): dianxian
      *   +824, ddszkg +68; VARIANT B (tracker-only): two_obj +36,
      *   hdbzq +92, 3_15vbiao/06_3abiao +124.**
@@ -8372,16 +8375,38 @@ void VLECanvasView::readDataList(QStringList& list)
             *(QString*)(void*)r = tmp;
             /* 9 ints: at(cur+1..+9) → +4..+36 (the s0 = base+36
              * negative-offset stores) */
-            for (int k = 1; k <= 9; k++) {
-                tmp = list[cur + k];
-                r[k] = tmp.toInt(0, 10);
-            }
+            tmp = list[cur + 1];
+            r[1] = tmp.toInt(0, 10);
+            tmp = list[cur + 2];
+            r[2] = tmp.toInt(0, 10);
+            tmp = list[cur + 3];
+            r[3] = tmp.toInt(0, 10);
+            tmp = list[cur + 4];
+            r[4] = tmp.toInt(0, 10);
+            tmp = list[cur + 5];
+            r[5] = tmp.toInt(0, 10);
+            tmp = list[cur + 6];
+            r[6] = tmp.toInt(0, 10);
+            tmp = list[cur + 7];
+            r[7] = tmp.toInt(0, 10);
+            tmp = list[cur + 8];
+            r[8] = tmp.toInt(0, 10);
+            tmp = list[cur + 9];
+            r[9] = tmp.toInt(0, 10);
             /* 7 doubles: at(cur+10..+16) → +232..+280 (toDouble(0));
              * the type-6 fix-ups run after the 6th, before the 7th */
-            for (int k = 0; k < 6; k++) {
-                tmp = list[cur + 10 + k];
-                *(double*)((char*)r + 232 + 8 * k) = tmp.toDouble(0);
-            }
+            tmp = list[cur + 10];
+            *(double*)((char*)r + 232) = tmp.toDouble(0);
+            tmp = list[cur + 11];
+            *(double*)((char*)r + 240) = tmp.toDouble(0);
+            tmp = list[cur + 12];
+            *(double*)((char*)r + 248) = tmp.toDouble(0);
+            tmp = list[cur + 13];
+            *(double*)((char*)r + 256) = tmp.toDouble(0);
+            tmp = list[cur + 14];
+            *(double*)((char*)r + 264) = tmp.toDouble(0);
+            tmp = list[cur + 15];
+            *(double*)((char*)r + 272) = tmp.toDouble(0);
             double& d0 = *(double*)((char*)r + 232);
             double& d5 = *(double*)((char*)r + 272);
             /* type 6 with dbl@272 == 0 → copy dbl@232 (0x52A21C) */
@@ -8530,19 +8555,38 @@ void VLECanvasView::readDataList(QStringList& list)
             int* r = fact_hdbzq + rec * 56;   /* the 224-B record */
             tmp = list[cur];
             *(QString*)(void*)r = tmp;           /* name */
-            for (int k = 1; k <= 4; k++) {
-                tmp = list[cur + k];
-                r[k] = tmp.toInt(0, 10);    /* +4..+16 */
-            }
-            for (int k = 0; k < 7; k++) {
-                tmp = list[cur + 5 + k];
-                *(double*)((char*)r + 24 + 8 * k) =
-                    tmp.toDouble(0);    /* +24..+72 (+20 GAP) */
-            }
-            for (int k = 0; k < 5; k++) {
-                tmp = list[cur + 12 + k];
-                r[20 + k] = tmp.toInt(0, 10);  /* +80..+96 */
-            }
+            tmp = list[cur + 1];
+            r[1] = tmp.toInt(0, 10);   /* +4 */
+            tmp = list[cur + 2];
+            r[2] = tmp.toInt(0, 10);   /* +8 */
+            tmp = list[cur + 3];
+            r[3] = tmp.toInt(0, 10);   /* +12 */
+            tmp = list[cur + 4];
+            r[4] = tmp.toInt(0, 10);   /* +16 */
+            tmp = list[cur + 5];
+            *(double*)((char*)r + 24) = tmp.toDouble(0);
+            tmp = list[cur + 6];
+            *(double*)((char*)r + 32) = tmp.toDouble(0);
+            tmp = list[cur + 7];
+            *(double*)((char*)r + 40) = tmp.toDouble(0);
+            tmp = list[cur + 8];
+            *(double*)((char*)r + 48) = tmp.toDouble(0);
+            tmp = list[cur + 9];
+            *(double*)((char*)r + 56) = tmp.toDouble(0);
+            tmp = list[cur + 10];
+            *(double*)((char*)r + 64) = tmp.toDouble(0);
+            tmp = list[cur + 11];
+            *(double*)((char*)r + 72) = tmp.toDouble(0);
+            tmp = list[cur + 12];
+            r[20] = tmp.toInt(0, 10);   /* +80 */
+            tmp = list[cur + 13];
+            r[21] = tmp.toInt(0, 10);   /* +84 */
+            tmp = list[cur + 14];
+            r[22] = tmp.toInt(0, 10);   /* +88 */
+            tmp = list[cur + 15];
+            r[23] = tmp.toInt(0, 10);   /* +92 */
+            tmp = list[cur + 16];
+            r[24] = tmp.toInt(0, 10);   /* +96 */
             tmp = list[cur + 17];
             r[27] = tmp.toInt(0, 10);      /* +108 (the 8gAF coupling) */
             tmp = list[cur + 18];
@@ -8611,17 +8655,15 @@ void VLECanvasView::readDataList(QStringList& list)
                         break;
                 }
             }
-            /* THE TAIL: mode → +820; THE MAX TRACKER VARIANT A
-             * (0x52B078): if value > maxTrack: record+824 = value (THE
-             * CONDITIONAL STORE) AND tracker = value. */
+            /* THE TAIL: mode → +820; +824 = value, then the max
+             * tracker (0x52B078). */
             tmp = list[cur];
             r[205] = tmp.toInt(0, 10);             /* +820 (mode) */
             tmp = list[cur + 1];
-            int tv = tmp.toInt(0, 10);         /* the +824 candidate */
-            if (maxTrack < tv) {
-                r[206] = tv;                             /* +824 — conditional */
-                maxTrack = tv;
-            }
+            r[206] = tmp.toInt(0, 10);   /* +824 — stored unconditionally (the
+                                         * sw sits in the beqz delay slot) */
+            if (maxTrack < r[206])
+                maxTrack = r[206];
             cur += 2;
         }
     }
@@ -8665,8 +8707,7 @@ void VLECanvasView::readDataList(QStringList& list)
             r[30] = tmp.toInt(0, 10);       /* +120 */
             tmp = list[cur + 12];
             r[31] = tmp.toInt(0, 10);       /* +124 */
-            /* THE PER-RECORD CALL [gp−29056](rec) (0x645560 — 3 refs)
-             * — BLOCKED (the external callback; the identity open). */
+            initPuTongFuTeBiaoJieXianZhu(rec);
             /* THE MAX TRACKER (0x52B4CC): the TRACKER-ONLY update from
              * record+124 (NO conditional store — the dianxian/ddszkg
              * variant-A pattern is NOT here). */
@@ -8715,9 +8756,7 @@ void VLECanvasView::readDataList(QStringList& list)
             r[30] = tmp.toInt(0, 10);       /* +120 */
             tmp = list[cur + 12];
             r[31] = tmp.toInt(0, 10);       /* +124 */
-            /* THE PER-RECORD CALL [gp−27912](rec) (0x6459D8 — 3 refs;
-             * PAIRED with [gp−29056] — the third sites 46 words apart)
-             * — BLOCKED (the external callback). */
+            initPuTongAnPeiBiaoJieXianZhu(rec);
             /* THE MAX TRACKER (0x52B91C): the tracker-only update from
              * record+124. */
             if (maxTrack < r[31])
@@ -8765,15 +8804,12 @@ void VLECanvasView::readDataList(QStringList& list)
                                                          * (AFTER +52/+56 —
                                                          * the source-order
                                                          * quirk) */
-            /* THE MAX TRACKER VARIANT A (0x52BD08): if value > maxTrack:
-             * record+68 = value (the conditional store) AND tracker =
-             * value. */
+            /* +68 = value, then the max tracker (0x52BD08). */
             tmp = list[cur + 11];
-            int tv = tmp.toInt(0, 10);
-            if (maxTrack < tv) {
-                r[17] = tv;                            /* +68 — conditional */
-                maxTrack = tv;
-            }
+            r[17] = tmp.toInt(0, 10);   /* +68 — stored unconditionally (the
+                                         * sw sits in the beqz delay slot) */
+            if (maxTrack < r[17])
+                maxTrack = r[17];
             cur += 12;
         }
     }
@@ -8819,15 +8855,12 @@ void VLECanvasView::readDataList(QStringList& list)
                                                          * (AFTER +80 — the
                                                          * same quirk as the
                                                          * ddszkg +48) */
-            /* THE MAX TRACKER VARIANT A (0x52C18C): if value > maxTrack:
-             * record+92 = value (the conditional store, 0x52C1A0) AND
-             * tracker = value. */
+            /* +92 = value, then the max tracker (0x52C18C). */
             tmp = list[cur + 13];
-            int tv = tmp.toInt(0, 10);
-            if (maxTrack < tv) {
-                r[23] = tv;                            /* +92 — conditional */
-                maxTrack = tv;
-            }
+            r[23] = tmp.toInt(0, 10);   /* +92 — stored unconditionally (the
+                                         * sw sits in the beqz delay slot) */
+            if (maxTrack < r[23])
+                maxTrack = r[23];
             cur += 14;
         }
     }
@@ -8837,11 +8870,9 @@ void VLECanvasView::readDataList(QStringList& list)
     /* THE NOTE SECTION (0x52C1BC-0x52C9B4): 6 + 7 + N entries per note
      * (the note = 56 B = 14 ints). The filler at list[cur] skipped;
      * count = list[cur+1]; count <= 0 → skip → heihezi.
-     * PARTIALLY REAL (8gB0): the +20 QString (the [gp−21084]
-     * construction helper — int → byte buffer sp+40/41 → construct →
-     * f) and the +48 COW circular 12-byte-node list (factory #462 /
-     * shared-null [gp−24332] / #288 attach — external) = BLOCKED
-     * placeholders. The deal_zhu_shi_s_data counterpart (8gAG
+     * REAL (2026-12-18): +20 = QString(QChar) ([gp−21084] is
+     * QString::QString(QChar)), +48 = a QStringList (the "COW
+     * 12-byte-node list" was QValueList's inlined detach/append). The deal_zhu_shi_s_data counterpart (8gAG
      * comment-only) = THIS structure. */
     tmp = list[cur + 1];
     int note_count = tmp.toInt(0, 10);
@@ -8860,11 +8891,11 @@ void VLECanvasView::readDataList(QStringList& list)
             r[3] = tmp.toInt(0, 10);   /* +12 */
             tmp = list[cur + 4];
             r[4] = tmp.toInt(0, 10);   /* +16 */
-            /* +20 QString: BLOCKED — the [gp−21084] construction helper
-             * (0x647484 — 6 refs, ALL calls — identity open): the
-             * parsed int → the byte buffer (sp+41 = v0, sp+40 = 0) →
-             * construct → f(record+20) → the refcount detach. The
-             * placeholder leaves +20 unset. */
+            /* +20 = a one-character string: list[cur+5] is the
+             * character code (QChar(uchar): row 0) */
+            tmp = list[cur + 5];
+            *(QString*)(void*)((char*)r + 20) =
+                QString(QChar((uchar)tmp.toInt(0, 10)));
             cur += 6;
             /* 7 entries: 2 ints → +24/+28; QString → +32; int → +36;
              * QString → +40; QString → +44; the inner count N */
@@ -8883,12 +8914,13 @@ void VLECanvasView::readDataList(QStringList& list)
             tmp = list[cur + 6];
             int n_inner = tmp.toInt(0, 10);   /* the inner N */
             cur += 7;
-            /* THE INNER LOOP (N iterations, 1 entry each): the COW
-             * circular 12-byte-node list at +48 — BLOCKED (factory #462
-             * / shared-null / #288 attach). The placeholder consumes the
-             * N entries (N > 0; the blez skip consumes 0). */
-            if (n_inner > 0)
-                cur += n_inner;
+            /* THE INNER LOOP: N lines appended to the QStringList at
+             * +48 (straight from list[], no tmp; Qt's inline append
+             * detaches twice) */
+            for (int j = 0; j < n_inner; j++) {
+                ((QStringList*)(void*)((char*)r + 48))->append(list[cur]);
+                cur++;
+            }
             /* +52 NEVER WRITTEN (the map's "byte +52" — open). */
         }
     }
@@ -8934,6 +8966,13 @@ void VLECanvasView::readDataList(QStringList& list)
      * (the preamble s0 += 2 — re-verified 8gB1: `addiu s0,s0,2`, NOT
      * s8 — + 7/iter; the unified model holds: count = list[cur+1],
      * cur += 2, consume 7×count). */
+    /* THE PROGRAM VARIABLES (0x52CC68): count → myallbl.num; per
+     * variable 7 entries: 2 ints → bl+4/+8, 4 strings → bl+52/+56/+60/
+     * +64, string → bl+40 (the 68-B bl records start at myallbl+4; the
+     * loop bound re-reads myallbl.num). After the loop, unconditionally,
+     * myallbl.b[0]'s +60 string = "0". BLOCKED: allbl (ctor 2452 B, dtor,
+     * clear, deletebl, nametoindex) is not reconstructed, so the
+     * entries are consumed but not stored. */
     tmp = list[cur + 1];
     int phase1_count = tmp.toInt(0, 10);
     cur += 2;
@@ -8954,6 +8993,7 @@ void VLECanvasView::readDataList(QStringList& list)
     if (phase2_count > 0) {
         for (int rec = 0; rec < phase2_count; rec++) {
             int* r = fun_graph + rec * 96;   /* the 384-B record */
+            fun_graph_map[rec] = (int)new QImage;   /* 0x52CF1C */
             /* --- THE 21-ENTRY HEADER --- */
             tmp = list[cur];
             *(double*)((char*)r + 0) = tmp.toDouble(0);       /* +0/+4 */
@@ -9029,69 +9069,57 @@ void VLECanvasView::readDataList(QStringList& list)
                 *(double*)((char*)r + 336 + 8 * k) = tmp.toDouble(0);  /* +336+8k */
                 cur += 10;
             }
-            /* THE REGISTRATION + THE CALLBACKS: BLOCKED (#462(4) +
-             * [gp−29568](s0) + [s8] = s0 — the parallel array
-             * [gp−31260]; [gp−21472](rec) + [gp−28476](rec)). */
+            make_fun_graph_bitmap(rec);
+            prepar_fun_graph(rec);
         }
     }
     /* cur = the first unconsumed (the filler); THE PIC GATE entry =
      * list[cur] (the gate reads at(s1) DIRECTLY — not a filler skip). */
 
-    /* [sp+104]/maxTrack: the consumer = THE TAIL (0x52DC70 → the
-     * [gp−31772] publish) — placeholder (the tail is unmapped in the
-     * transcription). */
-    (void)maxTrack;
+    /* THE PICTURE SECTION (0x52D948): only when the entry at cur is
+     * tr("[图片]") (compared straight off list[]); 3 ints per picture
+     * → pic[i] +4/+8/+12. */
+    if (list[cur] == tr("[\xcd\xbc\xc6\xac]")) {     /* GBK "[图片]" */
+        tmp = list[cur + 1];
+        int n = tmp.toInt(0, 10);
+        cur += 2;
+        for (int i = 0; i < n; i++) {
+            tmp = list[cur];
+            pic[i * 4 + 1] = tmp.toInt(0, 10);
+            tmp = list[cur + 1];
+            pic[i * 4 + 2] = tmp.toInt(0, 10);
+            tmp = list[cur + 2];
+            pic[i * 4 + 3] = tmp.toInt(0, 10);
+            cur += 3;
+        }
+    }
+    /* THE PROGRAM SECTION (0x52DB2C): only when the entry is
+     * tr("[程序]"); count → myallcx.num; per program 4 ints (the first =
+     * its line count m) then m lines (2016-B cx records at myallcx+4:
+     * ints +0..+12, lines +16+4j; both loop bounds are re-read from
+     * memory). BLOCKED with allbl/allcx: consumed, not stored. */
+    if (list[cur] == tr("[\xb3\xcc\xd0\xf2]")) {     /* GBK "[程序]" */
+        tmp = list[cur + 1];
+        int n = tmp.toInt(0, 10);
+        cur += 2;
+        for (int i = 0; i < n; i++) {
+            tmp = list[cur];
+            int m = tmp.toInt(0, 10);
+            cur += 4;
+            cur += (m > 0) ? m : 0;
+        }
+    }
+    /* files newer than 1.0 end with the background colour (read
+     * straight off list[], no tmp) */
+    if (ver > 1.0)
+        m_bgColor = list[cur].toInt(0, 10);
+    for (int i = 0; i < 200; i++) {
+        if (fact_two_obj[i * 78 + 2] == 0)
+            break;
+        make_fact_two_obj_pic(i);
+    }
+    jie_dot_no = maxTrack;
 
-    /* ================= THE BLOCKED REGION (8gB2 — documented; NO
-     * faithful code possible — every piece is external/unresolved) ===
-     *
-     * THE PIC GATE (0x52D948): reads at(s1 = cur) DIRECTLY (not a
-     * filler skip); [gp−24688](sp+52, de+4200 = "[图片]" GBK) — the
-     * QString-from-bytes constructor (0x5C2FF4 — vendor-internal) —
-     * then #402/1327(entry, local) — THE MARKER MATCH (the semantics
-     * unresolved: the result beqz → gate 2 — consistent with operator==
-     * (0 = no match) but the #681/#402 selector split + the GBK codec
-     * path are open). GATE 1 HIT → count = list[cur+1] (blez → gate 2);
-     * the PIC LOOP (3 entries/record: cx → +4, cy → +8, B-flag → +12;
-     * s0 = pic base+12, += 16; s1 += 3) → falls through into GATE 2.
-     * GATE 2 (0x52DB2C): the same shape with de+4208 = "[程序]" —
-     * bnez → THE PROGRAM SECTION; else → the version check.
-     *
-     * THE PROGRAM SECTION (0x52E010-0x52E22C — the "[程序]" target):
-     * count → [[gp−29448]+0] (0x6453D8 — 20 refs — the identity OPEN,
-     * no matching array); blez → the version check; **stride 2016
-     * (s3 += 2016 + s6 += 504 — the redundant parallel counters)**;
-     * per record: 4 ints → +4/+8/+12/+16; **record+4 = N (the QSTRING
-     * count — the blez gate, re-read every inner iteration)**; N
-     * QStrings → +20+4k; the exit → the version check. CONSUMPTION-ONLY
-     * would be transcribable IF the gate resolved — BLOCKED (the gate +
-     * the [gp−29448] identity).
-     *
-     * THE VERSION CHECK (0x52DBCC): lwc1 de−9736 = 1.0f; c.lt.s vs $f20
-     * (the preamble's version float — BLOCKED); if 1.0 < version:
-     * [[sp+176]+608] = at(s1)→#622; → THE TAIL.
-     *
-     * THE TAIL (0x52DC24-0x52DCEC): the two_obj re-walk (s1 =
-     * [gp−29872]+8, s2 = 200 — the 262-ref central global; the
-     * [gp−32312](counter) per-record call — external) + THE CONSUMER
-     * (0x52DC70: maxTrack → [gp−31772] — THE PUBLISH to the external
-     * global int*) + the TWO detaches ([sp+72] @0x52DC84 + [sp+68]
-     * @0x52DCB4 — the shared-null machinery → the preamble's 0x529B50/64).
-     *
-     * THE COLD BLOCKS (0x52DCF0-0x52DFA8): the type-6 special (0x52DCF0
-     * = the 8gAI "52DCf0" target: dbl@232 == 8.3 → +232/236 AND +272/276
-     * = 8.3333 → b 0x52A294) + the note-template rejoin/factory-1850
-     * paths + the detaches + the "true" mismatch blocks — all belong to
-     * the BLOCKED regions above.
-     *
-     * THE EPILOGUE: the return runs through the preamble's detach
-     * machinery (the last instruction = 0x52E3B4: li v0,-24; b 0x52E30C).
-     *
-     * THE DEFAULT-CONSTANT BLOCKS (0x52E244-0x52E3B4): the two_obj
-     * type-switch sentinels ({−15,−6}/{13,−16,−9}/{−12,11}/{−7,9,4}/
-     * {−12,12}/{−1,−15}/{−14,14}/{−20,−17,−15,15}/{−1,−21}/{20,−16,−17,12}/
-     * {−24}...) — the 96-entry table @de+7824 UNMAPPED (the section-1
-     * type-switch placeholder above). */
 }
 
 void VLECanvasView::saveDataList(QStringList& list)
@@ -9669,6 +9697,13 @@ void make_fun_graph_bitmap(int i)
     /* @0x58C01C (8 B — DECODED 8fv: THE VENDOR'S FUNCTION IS A NO-OP —
      * `jr ra` + nop, the param unused. The empty body matches the
      * vendor exactly. */
+    (void)i;
+}
+
+void prepar_fun_graph(int i)
+{
+    /* @0x590C5C (1656 B) — STUB: prepares function graph i from the
+     * program variables (6 myallbl references); blocked with allbl. */
     (void)i;
 }
 
