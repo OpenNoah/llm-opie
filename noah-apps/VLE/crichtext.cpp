@@ -6427,29 +6427,24 @@ void CRichTextFormatter::right(QPainter* p)
      * The caller: update @0x5016b0 (the second loop — the 8df HAZARD
      * RESOLVED: right() now advances m_x32 on the last-element case).
      */
-    if (!pastEnd()) {
-        rightOneItem(p);
-        return;
+    /* Qt's QRichTextFormatter::right (2026-12-18). Ours had the
+     * pastEnd test inverted (it jumped to the next item while still
+     * inside one) and never set the painter's font. */
+    if (!pastEnd() && !pastEndOfLine()) {
+        QString c = m_rt0->m_rich60.charAt(m_x16);
+        if (m_x32 < int(c.length()) - 1) {
+            CTextCharFormat* fmt = format();
+            QFontMetrics fm(fmt->font());
+            if (p) {
+                p->setFont(fmt->font());
+                fm = p->fontMetrics();
+            }
+            m_x32++;
+            m_x36 = fm.width(c, m_x32);
+            return;
+        }
     }
-    if (pastEndOfLine()) {
-        rightOneItem(p);
-        return;
-    }
-    CTextRichString* rich = &m_rt0->m_rich60;
-    CTextRichStringElement* elem =
-        (CTextRichStringElement*)((char*)rich->m_array0 + m_x16 * 16);
-    QString text(*(QString*)&elem->m_text12);
-    if (m_x32 < (int)elem->m_text12->len - 1) {
-        CTextCharFormat* format = elem->m_format8;
-        QFont font(format->m_font8);
-        QFontMetrics metrics(font);
-        if (p != 0)
-            metrics = p->fontMetrics();
-        m_x32 = m_x32 + 1;
-        m_x36 = metrics.width(text, m_x32);
-    } else {
-        rightOneItem(p);
-    }
+    (void) rightOneItem(p);
 }
 
 void CRichTextFormatter::gotoNextItem(QPainter* p)
@@ -6598,54 +6593,48 @@ void CRichTextFormatter::left(QPainter* p)
      * destructor legs + the QString releases + the operator delete) —
      * unreachable, NOT reproduced. The callers: goTo @0x502164/
      * @0x502260. */
+    /* Qt's QRichTextFormatter::left (2026-12-18; ours never set the
+     * painter's font) */
     if (m_x32 > 0) {
-        /* PATH 1 — right()'s font-path mirror */
-        CTextRichString* rich = &m_rt0->m_rich60;
-        CTextRichStringElement* elem =
-            (CTextRichStringElement*)((char*)rich->m_array0 + m_x16 * 16);
-        QString text(*(QString*)&elem->m_text12);
-        CTextCharFormat* format = elem->m_format8;
-        QFont font(format->m_font8);
-        QFontMetrics metrics(font);
-        if (p != 0)
-            metrics = p->fontMetrics();
-        m_x32 = m_x32 - 1;
-        m_x36 = metrics.width(text, m_x32);
-        return;
+        QString c = m_rt0->m_rich60.charAt(m_x16);
+        CTextCharFormat* fmt = format();
+        QFontMetrics fm(fmt->font());
+        if (p) {
+            p->setFont(fmt->font());
+            fm = p->fontMetrics();
+        }
+        m_x32--;
+        m_x36 = fm.width(c, m_x32);
     }
-    int x16orig = m_x16;
-    if (x16orig == 0) {
-        /* PATH 3 — the first element: back a paragraph */
-        if (m_rt0->prevInDocument() == 0)
-            return;
-        gotoParagraph(p, m_rt0->prevInDocument());
-        makeLineLayout(p);
+    else if (m_x16 == 0) {
+        if (m_rt0->prevInDocument()) {
+            gotoParagraph(p, m_rt0->prevInDocument());
+            makeLineLayout(p);
+            gotoLineStart(p);
+            while (!atEnd())
+                (void) rightOneItem(p);
+        }
+    }
+    else {
+        int i = m_x16;
+        if (m_x16 == m_x8) {
+            gotoParagraph(p, m_rt0);
+            makeLineLayout(p);
+        }
         gotoLineStart(p);
-        while (!atEnd())
-            rightOneItem(p);
-        return;
-    }
-    if (x16orig == m_x8) {
-        /* PATH 4 — at the line start: refresh */
-        gotoParagraph(p, m_rt0);
-        makeLineLayout(p);
-    }
-    /* PATH 2 + the shared section */
-    gotoLineStart(p);
-    while (m_x16 < x16orig - 1)
-        rightOneItem(p);
-    CTextRichString* rich = &m_rt0->m_rich60;
-    CTextRichStringElement* elem =
-        (CTextRichStringElement*)((char*)rich->m_array0 + m_x16 * 16);
-    QString text(*(QString*)&elem->m_text12);
-    if (elem->m_text12->len >= 2) {
-        CTextCharFormat* format = elem->m_format8;
-        m_x32 = (int)elem->m_text12->len - 1;
-        QFont font(format->m_font8);
-        QFontMetrics metrics(font);
-        if (p != 0)
-            metrics = p->fontMetrics();
-        m_x36 = metrics.width(text, m_x32);
+        while (m_x16 < i - 1)
+            (void) rightOneItem(p);
+        QString c = m_rt0->m_rich60.charAt(m_x16);
+        if (c.length() > 1) {
+            m_x32 = c.length() - 1;
+            CTextCharFormat* fmt = format();
+            QFontMetrics fm(fmt->font());
+            if (p) {
+                p->setFont(fmt->font());
+                fm = p->fontMetrics();
+            }
+            m_x36 = fm.width(c, m_x32);
+        }
     }
 }
 
