@@ -36,7 +36,7 @@ VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/VLE
 # Round 5a: nk2messagebox (the NK2 message-box dialog: static family +
 # common impl at call-flow level; init/standardIcon/events pending).
 # Extend as classes are reconstructed.
-GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton vlmainwnd vldeps vlfree nk2messagebox vlfilebrowser vlinstructor vlevariantwnd vlevarianteditwnd vleprogramwnd vlkeyboardpanel vllineedit vlevarbcurve vlerelatedvarb vlebaseattr vlecurvesetup vlecurvewnd vletablabel vlcrypt vlstorage vleheihezi vleinputpassword vlebaoxiansi vlefadianji vlejidianqi vlexianglabel vlebulbchoice vlenoteedit vleqiegecilixian vlexianquancitie vleyibiaopan vlecellset vleoutwin vleyibiao vledianzu vlpkgbrowser nk2searchfiledialog nk2tabbar ctextedit crichtext nk2lineedit vlmath vlpainter nk2widget nk2window vlcolorlabel colorpanelbutton vlcolordialog nk2multlineedit nk2skinlabel nk2table nk2waitdialog nk2spinbox nk2inputdialog nk2mp3 vledraw vledrawx vlallbl vlecanvasview vlfactdata vldlk vlcal
+GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton vlmainwnd vldeps vlfree nk2messagebox vlfilebrowser vlinstructor vlevariantwnd vlevarianteditwnd vleprogramwnd vlkeyboardpanel vllineedit vlevarbcurve vlerelatedvarb vlebaseattr vlecurvesetup vlecurvewnd vletablabel vlcrypt vlstorage vleheihezi vleinputpassword vlebaoxiansi vlefadianji vlejidianqi vlexianglabel vlebulbchoice vlenoteedit vleqiegecilixian vlexianquancitie vleyibiaopan vlecellset vleoutwin vleyibiao vledianzu vlpkgbrowser nk2searchfiledialog nk2tabbar ctextedit crichtext nk2lineedit vlmath vlpainter nk2widget nk2window vlcolorlabel colorpanelbutton vlcolordialog nk2multlineedit nk2skinlabel nk2table nk2waitdialog nk2spinbox nk2inputdialog nk2mp3 vledraw vlallbl vlecanvasview vlfactdata vldlk vlcal
 SRCS   = $(addsuffix .cpp,$(GROUPS))
 OBJS   = $(addsuffix .o,$(GROUPS)) main.o
 DEPS   = $(OBJS:.o=.d)
@@ -60,13 +60,6 @@ main.o: main.cpp
 # fact_to_obj, make_dlk_*) has no .eh_frame entries at all, so it was built
 # without exception support.
 vldlk.o: CXXFLAGS += -fno-exceptions
-# TEMPORARY (ours): while most VLEDraw renderers are still stubs in
-# vledrawx.cpp, vledraw.cpp is far smaller than the vendor's TU, and
-# GCC 4.1's whole-unit inline budget (inline-unit-growth, default 50%)
-# runs out. It then emits Qt's inline operator+(QString, const char*)
-# out of line, which the vendor never does. Remove this once vledraw.cpp
-# is complete. Notes 16 §89.
-vledraw.o: CXXFLAGS += --param inline-unit-growth=400
 
 -include $(DEPS)
 

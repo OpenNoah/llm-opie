@@ -91,9 +91,7 @@ private:
     void Draw_heihezi();                /* @0x55f638 (364 B) */
 
     /* The per-component renderers (Draw_two_obj's type switch) and their
-     * helpers, in vendor address order. Not yet reconstructed ones are
-     * out-of-line stubs in vledrawx.cpp, so the callers keep their calls
-     * (GCC 4.1 deletes calls to visible empty functions). */
+     * helpers, in vendor address order. */
     void Draw_yinchuxian(int);                  /* @0x55d2f8 — type 83 */
     void Draw_wenduji(int);                     /* @0x55d978 — type 85 */
     void Draw_erjiguan(int);                    /* @0x55dd30 — type 82 */
