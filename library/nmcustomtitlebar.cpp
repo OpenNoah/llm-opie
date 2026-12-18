@@ -68,14 +68,14 @@ void NMCustomTiltebar::drawButton(WindowDecorationInterface* wdi,
     if (!ci) {
         QString src = GetButtonImageSrc(b, state);
         QImage img(src);
-        if (img.data->ncols > 0) {
-            QRgb* ct = img.data->ctbl;
-            int n = img.data->ncols;
-            for (int i = 0; i < n; i++) {
-                int hasAlpha = ct && ((ct[i] & 0xff000000) != 0);
-                if (pressed) hasAlpha ^= 1;
-                if (ct) ct[i] = hasAlpha ? (col.rgb() | 0xff000000) : 0;
-            }
+        // (2026-12-18) the vendor's loop is the inline QImage API:
+        // numColors() re-read per iteration, color() = 0xffffffff for a
+        // missing colour table, setColor() skipped without one.
+        for (int i = 0; i < img.numColors(); i++) {
+            bool on = (img.color(i) & 0xff000000) != 0;
+            if (pressed)
+                on = !on;
+            img.setColor(i, on ? (col.rgb() | 0xff000000) : 0);
         }
         ci = new QImage(img);
         const_cast<NMCustomTiltebar*>(this)->buttonCache.insert(key, ci);
