@@ -11,7 +11,7 @@
 // Dispatch a synthetic Tab key press to this dialog (see NMDialog::keyPressEvent). The vendor
 // builds the event inline and calls qApp->notify(this, &event); the QKeyEvent vtable and
 // destructors of the vendor come from this code.
-static void sendTabKey( NMDialog *dialog, int state )
+static inline void sendTabKey( NMDialog *dialog, int state )
 {
     // Audit 2026-12-15 (libnm 12): the vendor's synthetic Tab uses ascii 1
     // (the QKeyEvent `a` uchar field, 0x1fab4/0x1fab8), not 0.
@@ -40,8 +40,8 @@ NMDialog::~NMDialog()
 
 void NMDialog::init()
 {
-    m_flag = new char;
-    *m_flag = 0;
+    m_flag = new bool;
+    *m_flag = FALSE;
     QPalette pal( palette() );
     setPalette( pal );
     setBackgroundMode( PaletteBase );
@@ -76,23 +76,27 @@ void NMDialog::resetStyle()
 
 QRect NMDialog::bodyRect()
 {
+    // Below a top band of 28 pixels: the body starts at y 28 when the dialog sits above it.
+    // The height is the dialog height minus that top (vendor 0x1f7f0).
     QRect r;
     if ( y() < 28 )
         r.setTop( 28 );
+    else
+        r.setTop( 0 );
     r.setWidth( width() );
-    r.setHeight( height() );
+    r.setHeight( height() - r.top() );
     return r;
 }
 
 // Key codes 0x1000..0x1030 go through a jump table in the vendor (decoded from the .rodata
 // table; see np1501/notes/12-libnm.md). Escape, Backspace and F1 are ignored; Up and Down send
 // a synthetic Tab key press to the dialog (Shift+Tab for Up, Tab for Down) through
-// qApp->notify(). Every other key clears the 0x100 state bit of the event and goes to the base
-// handler.
+// qApp->notify(). Every other key is ignore()d (the accpt bit) and goes to the base handler.
 void NMDialog::keyPressEvent( QKeyEvent *e )
 {
-    *m_flag = 1;
-    switch ( e->key() ) {
+    int key = e->key();
+    *m_flag = TRUE;
+    switch ( key ) {
     case Qt::Key_Escape:
     case Qt::Key_Backspace:
     case Qt::Key_F1:
@@ -106,7 +110,7 @@ void NMDialog::keyPressEvent( QKeyEvent *e )
     default:
         break;
     }
-    *(uint *)( (char *)e + 0x14 ) &= 0xfffffeff;
+    e->ignore();
     QDialog::keyPressEvent( e );
 }
 
@@ -116,8 +120,8 @@ void NMDialog::keyReleaseEvent( QKeyEvent *e )
 {
     if ( *m_flag == 0 )
         return;
-    *m_flag = 0;
-    *(uint *)( (char *)e + 0x14 ) &= 0xfffffeff;
+    *m_flag = FALSE;
+    e->ignore();
     QDialog::keyReleaseEvent( e );
 }
 

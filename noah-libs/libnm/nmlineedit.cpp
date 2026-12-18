@@ -25,12 +25,13 @@ QString NMLineEdit::comment() const
 
 QString NMLineEdit::text() const
 {
-    if ( !m_showComment )
-        return QLineEdit::text();
-    // Audit 2026-12-15 (libnm 2): the vendor returns a null string here
-    // (QString::shared_null, 0x202c0..0x20308), not the comment; it calls
-    // QLineEdit::text() only when the flag is clear (0x20368).
-    return QString::null;
+    // Audit 2026-12-15 (libnm 2): while the comment is shown the vendor returns a null
+    // string (a copy of an empty local), not the comment; it calls QLineEdit::text() only
+    // when the flag is clear.
+    QString str;
+    if ( m_showComment )
+        return str;
+    return QLineEdit::text();
 }
 
 void NMLineEdit::setComment( const QString &comment )
@@ -47,12 +48,7 @@ void NMLineEdit::setComment( const QString &comment )
     }
 
     if ( !hasFocus() ) {
-        bool show;
-        QString t = text();
-        if ( t.length() == 0 )
-            show = TRUE;
-        else
-            show = m_showComment;
+        bool show = text().length() == 0 || m_showComment;
         if ( show ) {
             m_showComment = TRUE;
             setText( m_comment );
@@ -75,10 +71,7 @@ void NMLineEdit::focusInEvent( QFocusEvent *e )
 
 void NMLineEdit::focusOutEvent( QFocusEvent *e )
 {
-    bool show = FALSE;
-    QString t = text();
-    if ( t.length() == 0 )
-        show = m_comment.length() != 0;
+    bool show = text().length() == 0 && m_comment.length() != 0;
     if ( show ) {
         m_showComment = TRUE;
         setText( m_comment );

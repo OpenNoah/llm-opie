@@ -37,7 +37,7 @@ protected:
 private:
     void init();
 
-    char *m_flag;      // +0xa8
+    bool *m_flag;      // +0xa8 (key press seen; read with lbu in the vendor)
 };
 
 #endif // NM_DIALOG_H
