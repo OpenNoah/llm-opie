@@ -29,9 +29,16 @@ CTextEdit::CTextEdit(QWidget* parent, const char* name)
 
 CTextEdit::~CTextEdit()
 {
-    /* vendor ~CTextEdit @0x4e5b04 (1016 B) / @0x4e8180 (1036 B) —
-     * the full teardown (the engine + the rich-text items) is a
-     * future round; here the engine is deleted. */
+    /* vendor ~CTextEdit @0x4e5b04 (1016 B) / @0x4e8180 (1036 B),
+     * completed 2026-12-18 — Qt 2.3's ~QTextView (qtextview.cpp:200):
+     * the formatter, then the rich text with its format dict taken
+     * first (neither destructor owns the dict), then the engine (its
+     * implicit dtor: the two QColorGroups and three QStrings). */
+    delete m_engine->m_formatter72;
+    CTextFormatCollection* formats =
+        m_engine->m_richText ? m_engine->m_richText->m_dict4 : 0;
+    delete m_engine->m_richText;
+    delete formats;
     delete m_engine;
 }
 
@@ -460,7 +467,7 @@ void CTextEdit::setText(const QString& text, const QString& context)
     CRichTextEngine* eng = m_engine;
     CRichText* rt = eng->m_richText;
     if (rt) {
-        QDict<CTextCharFormat>* d = rt->m_dict4;
+        CTextFormatCollection* d = rt->m_dict4;
         delete rt;
         if (d)
             delete d;

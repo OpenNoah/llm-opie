@@ -1011,7 +1011,7 @@ bool CRichText::parse(CTextParagraph* par, const QStyleSheetItem* item,
                 if ( item->isAnchor() ) {
                     /* PROVIDE_DUMMY */
                     if ( par->m_firstChild84 && !par2 ) {
-                        par2 = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt, m_rootItem144 );
+                        par2 = new CTextParagraph( par, m_dict4, fmt, m_rootItem144 );
                         CTextParagraph* it = par->m_firstChild84;
                         while ( it->m_nextSibling92 )
                             it = it->m_nextSibling92;
@@ -1060,7 +1060,7 @@ bool CRichText::parse(CTextParagraph* par, const QStyleSheetItem* item,
             if ( custom || tagname == "br") {
                 /* PROVIDE_DUMMY */
                 if ( par->m_firstChild84 && !par2 ) {
-                    par2 = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt, m_rootItem144 );
+                    par2 = new CTextParagraph( par, m_dict4, fmt, m_rootItem144 );
                     CTextParagraph* it = par->m_firstChild84;
                     while ( it->m_nextSibling92 )
                         it = it->m_nextSibling92;
@@ -1100,7 +1100,7 @@ bool CRichText::parse(CTextParagraph* par, const QStyleSheetItem* item,
             else if ( tagname == "table" ) {
                 /* PROVIDE_DUMMY */
                 if ( par->m_firstChild84 && !par2 ) {
-                    par2 = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt, m_rootItem144 );
+                    par2 = new CTextParagraph( par, m_dict4, fmt, m_rootItem144 );
                     CTextParagraph* it = par->m_firstChild84;
                     while ( it->m_nextSibling92 )
                         it = it->m_nextSibling92;
@@ -1115,7 +1115,7 @@ bool CRichText::parse(CTextParagraph* par, const QStyleSheetItem* item,
                 if ( custom->placeInline() ) {
                     // inline tables need to be at the end of a paragraph for proper selection handling
                     if ( !par->m_rich60.isEmpty() ){
-                        par2 = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt, m_rootItem144 );
+                        par2 = new CTextParagraph( par, m_dict4, fmt, m_rootItem144 );
                         par2->m_id108 = reserved_id;
                         par2->m_rich60 = par->m_rich60;
                         par->m_rich60.clear();
@@ -1143,14 +1143,14 @@ bool CRichText::parse(CTextParagraph* par, const QStyleSheetItem* item,
                 ) {
 
                 if ( !par->m_rich60.isEmpty() ){
-                    par2 = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt, m_rootItem144 );
+                    par2 = new CTextParagraph( par, m_dict4, fmt, m_rootItem144 );
                     par2->m_rich60 = par->m_rich60;
                     par2->m_rich60.append( "\n", fmt );
                     par->m_rich60.clear();
                     par->m_firstChild84 = par2;
                 }
 
-                CTextParagraph* subparagraph = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt.makeTextFormat(nstyle,attr), nstyle, attr );
+                CTextParagraph* subparagraph = new CTextParagraph( par, m_dict4, fmt.makeTextFormat(nstyle,attr), nstyle, attr );
 
                 if ( par == this && !par->m_firstChild84 && m_rich60.isEmpty() )
                     m_attr80 = attr; // propagate attributes
@@ -1226,7 +1226,7 @@ bool CRichText::parse(CTextParagraph* par, const QStyleSheetItem* item,
         }
         else { // plain text
             if ( par->m_firstChild84 && !par2 ) {
-                par2 = new CTextParagraph( par, (CTextFormatCollection*)m_dict4, fmt, m_rootItem144 );
+                par2 = new CTextParagraph( par, m_dict4, fmt, m_rootItem144 );
                 CTextParagraph* it = par->m_firstChild84;
                 while ( it->m_nextSibling92 )
                     it = it->m_nextSibling92;
@@ -2387,6 +2387,10 @@ CRichTextFormatter::CRichTextFormatter(CRichText& rt)
                                           * the bit-copy of two double 1.0
                                           * values */
     m_x104 = 1.0;
+}
+
+CRichTextFormatter::~CRichTextFormatter()
+{
 }
 
 int CRichTextFormatter::adjustHorizontalMargins(CTextCustomItem::Clear clear)
@@ -3791,6 +3795,12 @@ void CTextFlow::drawFloatingItems(QPainter* p, int i2, int i3, int i4,
  * in crichtext.h (extern + __asm__ label — libqte exports the storage;
  * no definition needed here — a redefinition would shadow it). ---- */
 
+CTextFormatCollection::CTextFormatCollection()
+    : m_dict(199, TRUE)
+{
+    m_current28 = 0;   /* `sw zero,28(s0)` @0x4f19a8 */
+}
+
 void CTextFormatCollection::unregisterFormat(const CTextCharFormat& format)
 {
     /* vendor @0x4f182c (320 B) — round 8cw, IMPLEMENTED (the 8cf/
@@ -3836,14 +3846,14 @@ void CTextFormatCollection::unregisterFormat(const CTextCharFormat& format)
         if (format.m_backptr40 == this)
             entry = const_cast<CTextCharFormat*>(&format);
         else
-            entry = find(format.m_key20);
+            entry = m_dict.find(format.m_key20);
         if (entry == 0)
             return;
         if (--entry->m_ref4 != 0)
             return;
         if (m_current28 == entry)
             m_current28 = 0;
-        remove(format.m_key20);                        /* remove_string */
+        m_dict.remove(format.m_key20);                        /* remove_string */
         delete entry;                                  /* D0 */
     }
 }
@@ -4194,7 +4204,7 @@ CTextCharFormat* CTextFormatCollection::registerFormat(const CTextCharFormat& fo
         m_current28 = newF;                            /* @0x4fa7a4 */
         return newF;                                   /* @0x4fa7a8 */
     }
-    CTextCharFormat* entry = find(format.m_key20);     /* path 4 @0x4fa7c8 */
+    CTextCharFormat* entry = m_dict.find(format.m_key20);     /* path 4 @0x4fa7c8 */
     if (entry != 0) {
         m_current28 = entry;                           /* @0x4fa7ec */
         entry->m_ref4++;                               /* @0x4fa7e8-7f4 */
@@ -4203,7 +4213,7 @@ CTextCharFormat* CTextFormatCollection::registerFormat(const CTextCharFormat& fo
     /* path 5 — dict miss → insert (@0x4fa888) */
     CTextCharFormat* newF = new CTextCharFormat(format);
     newF->m_backptr40 = this;                          /* @0x4fa8c0 */
-    insert(newF->m_key20, newF);                       /* @0x4fa8bc-cc mode 1 */
+    m_dict.insert(newF->m_key20, newF);                       /* @0x4fa8bc-cc mode 1 */
     m_current28 = newF;                                /* @0x4fa8e0 */
     return newF;                                       /* @0x4fa7a8 */
 }
@@ -4376,8 +4386,8 @@ CTextTableCell::~CTextTableCell()
      *   1. the vptr = _ZTV14CTextTableCell+8 (@0x503528-3c — automatic);
      *   2. s0 = [cell+32] (the brush); if (s0): ~QBrush (D1 @0x503540)
      *      + operator delete (@0x503558);
-     *   3. s0 = [cell+28] (the rich); if (s0): [cell+32] = 0 (@0x503578
-     *      — the re-zero); s1 = [cr+4] (the DICT — loaded BEFORE
+     *   3. [cell+32] = 0 (@0x503578, the beqz delay slot — both paths);
+     *      s0 = [cell+28] (the rich); if (s0): s1 = [cr+4] (the DICT — loaded BEFORE
      *      ~CRichText @0x503580); ~CRichText D1 (@0x503584 — the
      *      -24692(gp) slot) + operator delete (@0x503594); if (s1):
      *      the vptr → _ZTV5QDictI15CTextCharFormatE+8 (@0x5035b0-bc) +
@@ -4388,20 +4398,14 @@ CTextTableCell::~CTextTableCell()
      *      base dtor).
      * The [cr+4] dict ownership: NEITHER ~CRichText NOR ~CTextParagraph
      * owns it (the skeleton's 8bp note family) — the CELL does. */
-    if (m_brush32 != 0) {
-        delete m_brush32;                 /* ~QBrush + operator delete */
-        m_brush32 = 0;                    /* the vendor's re-zero @0x503578 */
-    }
-    if (m_rich28 != 0) {
-        QDict<CTextCharFormat>* dict = m_rich28->m_dict4;  /* [cr+4] — the
-                                         * vendor loads it into s1 BEFORE
-                                         * ~CRichText */
-        delete m_rich28;                  /* ~CRichText + operator delete */
-        m_rich28 = 0;
-        if (dict != 0)
-            delete dict;                  /* the vptr+clear+D2+delete ==
-                                           * delete (~QGDict clears) */
-    }
+    /* Qt 2.3's ~QTextTableCell (qrichtext.cpp:3052), matched
+     * 2026-12-18: the brush pointer is cleared on both paths (the
+     * 0x503578 delay slot) and the rich-text pointer is NOT cleared. */
+    delete m_brush32;
+    m_brush32 = 0;
+    CTextFormatCollection* formats = m_rich28 ? m_rich28->m_dict4 : 0;
+    delete m_rich28;
+    delete formats;
 }
 
 QSize CTextTableCell::sizeHint() const

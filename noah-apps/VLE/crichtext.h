@@ -493,12 +493,17 @@ typedef char crOffFlagsChk[(offsetof(CTextCharFormat, m_flags48) == 48) ? 1 : -1
  * — BEYOND the 28-B QGDict, so CTextFormatCollection-SPECIFIC; the
  * vendor's new(32) == QGDict's 28 + this 4-B ptr; the ctor inits it 0
  * @0x4f19a8). sizeof == 32 + offsetof(m_current28) == 28 verified. */
-class CTextFormatCollection : public QDict<CTextCharFormat>
+/* (2026-12-18) The QDict is a MEMBER at +0, not a base (Qt 2.3's
+ * QTextFormatCollection shape): the class is non-polymorphic, so
+ * `delete coll` runs its implicit dtor with the member's ~QDict inlined
+ * (vptr store + QGDict::clear + ~QGDict + operator delete) — the
+ * vendor's teardown in ~CTextEdit, setText and ~CTextTableCell. A base
+ * would make it a virtual D0 call. */
+class CTextFormatCollection
 {
 public:
-    CTextFormatCollection() : QDict<CTextCharFormat>(199, TRUE)
-    { m_current28 = 0; }   /* the vendor `sw zero,28(s0)` @0x4f19a8 —
-                            * the +28 cache member inits to 0 (round 8cu) */
+    CTextFormatCollection();   /* @0x4f196c (96 B, out of line): the
+                                * dict (199, TRUE); m_current28 = 0 */
         /* vendor @0x4f196c (96 B) — the QDict base ctor: the vendor runs
          * QGDict(199, StringKey, TRUE, FALSE) (@0x4f1988 — 199 buckets,
          * STRING keys, case-sensitive, no copy; 8bp/8cr). QDict's ctor
@@ -559,8 +564,9 @@ public:
          * new(52) copy, new->m_backptr40=this, insert(key,new),
          * m_current28=new, return new. The gate is the SAME as
          * unregisterFormat's (8cf) — the [format+32] MEANING pending. */
+    QDict<CTextCharFormat> m_dict;     /* +0..+27 — the format dict */
     /* the m_opaque[32] span is REPLACED by the QDict<CTextCharFormat>
-     * base (round 8ct) — the QGDict fields (28 B: vptr + del_item +
+     * member (round 8ct; base → member 2026-12-18) — the QGDict fields (28 B: vptr + del_item +
      * vec/vlen/numItems/bitfields/iterators — qgdict.h:148-155) + the
      * QDict vtable — PLUS the +28 cache member below (round 8cu). */
     CTextCharFormat* m_current28;      /* +28 — the "CURRENT FORMAT" cache
@@ -1436,7 +1442,7 @@ public:
                                         * @0x50a95c; prevInDocument
                                         * falls back to [this+0]
                                         * @0x4efa74) */
-    QDict<CTextCharFormat>* m_dict4;   /* +4 — the SECOND arg: the
+    CTextFormatCollection* m_dict4;    /* +4 — the SECOND arg: the
                                         * CTextFormatCollection*
                                         * (@0x50a960 — CTextFormatCollection
                                         * derives QDict<CTextCharFormat>
@@ -1614,6 +1620,8 @@ class CRichTextFormatter
 {
 public:
     CRichTextFormatter(CRichText& rt);
+    ~CRichTextFormatter();   /* @0x4efdb0 (8 B): empty, out of line,
+                              * non-virtual (D1 only) — 2026-12-18 */
         /* vendor @0x4efd24 (132 B) — FULLY DECODED (round 8bv),
          * implemented: [this+0] = [this+80] = &rt; [this+12] = -1;
          * the float consts $f0 = 0.0 (@0x5CD3B0) / $f1 = 1.875
