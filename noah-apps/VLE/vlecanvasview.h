@@ -320,7 +320,7 @@ signals:
 public:
     void initGlobalVar();     /* @0x525510 (128 B) — implemented (the 4 memsets) */
     void initUI();            /* @0x559208 (1136 B) — the 8fz REAL (the construction tail — setFixedSize + new_all_data + the obj/ path globals + show_sign=0 + the 12-pt font + the TWO QTimers + the 3 connects + setBackgroundMode(NoBackground) + newProject + singleShot) */
-    void initPopupMenu();     /* @0x528D2C (2824 B) — the 8fx REAL (the long-press menu builder — the 取消/打开盒子/7/71/table dispatch + the 修复/属性 tail) */
+    void initPopupMenu();     /* @0x528D2C (2824 B) — the long-press menu builder (IDENTICAL) */
     void deleteObject();      /* @0x545250 (9264 B) — the 删除 action (notes 16 §88) */
 
 protected:

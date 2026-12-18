@@ -1706,7 +1706,7 @@ void VLECanvasView::initPopupMenu()
      *    QFrame, public QMenuData** (qpopupmenu.h:49 — the SECONDARY
      *    BASE at +188 — the _ZThn188_ destructor thunks in the vendor
      *    lib confirm it); qpopupmenu.h REDECLARES NO insertItem, so
-     *    menu->insertItem resolves straight to QMenuData::insertItem
+     *    m_ptr208->insertItem resolves straight to QMenuData::insertItem
      *    (QString const&, int id, int index) — the vendor's direct
      *    _ZN9QMenuData... calls with a0 = X+188 match exactly.
      * 3. THE HAND-WRITTEN DISPATCH (@0x528D78-528DC8 — in order):
@@ -1760,40 +1760,41 @@ void VLECanvasView::initPopupMenu()
      *   84/85:                          [删除, 属性]
      *   94/4000 (and 2000 defensively): [删除]
      *   other ≥ 86:                     [删除, 属性] */
-    QPopupMenu* menu = m_ptr208;   /* +208 — the QPopupMenu* */
-    if (!menu) {
-        menu = new QPopupMenu(this, 0);
-        m_ptr208 = menu;
-        menu->setFont(font());   /* the fnt(+104) temp — the virtual setFont */
+    /* m_ptr208 is used directly everywhere: the vendor re-reads +208
+     * before each call (IDENTICAL since 2026-12-18; a cached local
+     * changed the register allocation). */
+    if (!m_ptr208) {             /* +208 — the QPopupMenu* */
+        m_ptr208 = new QPopupMenu(this, 0);
+        m_ptr208->setFont(font());   /* the fnt(+104) temp — the virtual setFont */
     }
-    menu->clear();               /* QMenuData::clear — the +188 secondary base */
+    m_ptr208->clear();               /* QMenuData::clear — the +188 secondary base */
 
     if (dianxian_lian1 == 1) {
-        menu->insertItem(tr(GBK_QUXIAO_MENU), 3, -1);
+        m_ptr208->insertItem(tr(GBK_QUXIAO_MENU), 3, -1);
         return;
     }
     if (adjust_key == 2000) {
-        menu->insertItem(tr(GBK_DAKAIHEZI), 0, -1);
+        m_ptr208->insertItem(tr(GBK_DAKAIHEZI), 0, -1);
         return;
     }
     if (adjust_key == 7) {
         int* e = (int*)((char*)fact_two_obj + just_obj_no * 312);
         if (e[4] == 1)           /* the +16 state field: 1 → 闭合 */
-            menu->insertItem(tr(GBK_BIHE_MENU), 4, -1);
+            m_ptr208->insertItem(tr(GBK_BIHE_MENU), 4, -1);
         else
-            menu->insertItem(tr(GBK_DAKAI_MENU), 7, -1);
+            m_ptr208->insertItem(tr(GBK_DAKAI_MENU), 7, -1);
     } else if (adjust_key == 71) {
         int* e = (int*)((char*)fact_ddszkg + just_obj_no * 104);
         int v = e[5];            /* the +20 state field */
         if (v == 0) {
-            menu->insertItem(tr(GBK_XIANGZUOBIHE), 5, -1);
-            menu->insertItem(tr(GBK_XIANGYOUBIHE), 6, -1);
+            m_ptr208->insertItem(tr(GBK_XIANGZUOBIHE), 5, -1);
+            m_ptr208->insertItem(tr(GBK_XIANGYOUBIHE), 6, -1);
         } else if (v == 1) {
-            menu->insertItem(tr(GBK_DAKAI_MENU), 7, -1);
-            menu->insertItem(tr(GBK_XIANGYOUBIHE), 6, -1);
+            m_ptr208->insertItem(tr(GBK_DAKAI_MENU), 7, -1);
+            m_ptr208->insertItem(tr(GBK_XIANGYOUBIHE), 6, -1);
         } else {
-            menu->insertItem(tr(GBK_DAKAI_MENU), 7, -1);
-            menu->insertItem(tr(GBK_XIANGZUOBIHE), 5, -1);
+            m_ptr208->insertItem(tr(GBK_DAKAI_MENU), 7, -1);
+            m_ptr208->insertItem(tr(GBK_XIANGZUOBIHE), 5, -1);
         }
     }
     /* The jump table @0x5d1d40 (84 entries, objdump 2026-12-18): the
@@ -1805,14 +1806,14 @@ void VLECanvasView::initPopupMenu()
     case 13: case 14: case 21: case 22: case 23:
     case 24: case 25: case 61: case 62: case 82:
     case 83:
-        menu->insertItem(tr(GBK_FANZHUAN_MENU), 8, -1);
+        m_ptr208->insertItem(tr(GBK_FANZHUAN_MENU), 8, -1);
         /* fall through */
     default:
-        menu->insertItem(tr(GBK_SHANCHU_MENU), 0, -1);
+        m_ptr208->insertItem(tr(GBK_SHANCHU_MENU), 0, -1);
     }
 
     if (adjust_key == 6 || adjust_key == 8)
-        menu->insertItem(tr(GBK_XIUFU_MENU), 1, -1);
+        m_ptr208->insertItem(tr(GBK_XIUFU_MENU), 1, -1);
     /* No 属性 for these keys (objdump, 2026-12-18): the decision tree's
      * delay-slot values (slti v0,v1,82 @0x528e50/0x529008, li v0,54
      * @0x528f24) were read as dead before, which gave 54, 71 and
@@ -1823,7 +1824,7 @@ void VLECanvasView::initPopupMenu()
     case 94: case 2000: case 4000:
         break;
     default:
-        menu->insertItem(tr(GBK_SHUXING_MENU), 2, -1);
+        m_ptr208->insertItem(tr(GBK_SHUXING_MENU), 2, -1);
     }
 }
 
