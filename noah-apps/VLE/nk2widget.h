@@ -86,10 +86,12 @@
  *    pixmap() TWICE — once for the check, once for the assign). Approximated
  *    with a single by-value fetch + isNull()/width() guard.
  *  - The vendor's connect strings carry a digit prefix ("2aboutToQuit()",
- *    "1close()", "2widgetChildInserted(QWidget *)", ...) — a vendor
- *    string-table encoding artefact (the same blob serves NK2Dialog/NK2Window
- *    etc.). nk2dialog.cpp's reconstruction used the plain names; we do the
- *    same (a digit-prefixed name would not match libqte's moc data anyway).
+ *    "1close()", "2widgetChildInserted(QWidget *)", ...). CORRECTED
+ *    2026-12-18: the digit is Qt's SIGNAL()/SLOT() member-type code
+ *    (qobjectdefs.h), which QObject::connect requires and strips. It is not
+ *    an artefact. The plain names used before made every such connect fail
+ *    (qobject.cpp:1517 check_signal_macro). The sources now use
+ *    SIGNAL()/SLOT() with the vendor's exact spelling.
  *  - The vendor's NK2Widget::className()/staticMetaObject reference the
  *    string 'NK2TabBar' (0x5D3524) instead of 'NK2Widget' — a vendor
  *    string-table offset bug (NK2TabBar's moc data is adjacent in the packed

@@ -618,45 +618,32 @@ void NK2MessageBox::init(int f0, int f1, int f2)
     }
 }
 
-/* resizeButtons @0x43e674 (324 B) — INSTRUCTION-LEVEL (round 5e):
- *   count = [container+0]; maxW = 0
- *   for i in 0..count-1:
- *       sz = widgets[i]->sizeHint()      (vtable[52] = QWidget::
- *                                         sizeHint — QDialog::sizeHint
- *                                         for the box itself, the
- *                                         button class's for NMPushButton;
- *                                         QSize sret @sp+32)
- *       maxW = max(maxW, sz.width())     (@0x43e6ec-0x43e720 — the
- *                                         exact comparison registers
- *                                         are fuzzy; max-width is the
- *                                         semantics — APPROXIMATE)
- *   if (maxW == 0) maxW = 45             (@0x43e73c li a2,45)
- *   [container+256] = maxW               (btnWidth)
- *   [container+260] = 22                 (btnHeight — FIXED 22, s1 @0x43e6c0)
- *   for i in 0..count-1:
- *       QPushButton::resize(widgets[i], QSize(maxW, 22))
- *                                         (@0x43e770 — the vendor's
- *                                          imported mangled symbol
- *                                          _ZN11QPushButton6resizeERK5QSize;
- *                                          ours dispatches virtually)
+/* resizeButtons @0x43e674 (324 B) -- re-read 2026-12-18 (was APPROXIMATE):
+ *   QSize s(0,0) on the stack (sp+24/28). For each button: sizeHint()
+ *   (vtable +208); s.width = max(s.width, hint.width); s.height = 22 is
+ *   stored INSIDE the loop (0x43e710), so with no buttons the height stays 0.
+ *   After the loop, `slti a2,45` + `li a2,45`: a MINIMUM width of 45 (the old
+ *   reading "if (maxW == 0) maxW = 45" kept narrower buttons narrow).
+ *   btnWidth/btnHeight = s, then QPushButton::resize(const QSize &)
+ *   (imported _ZN11QPushButton6resizeERK5QSize) on each button.
+ *   m_buttons is re-read on every loop test, and there is no null guard
+ *   (init always creates the container first).
  */
 void NK2MessageBox::resizeButtons()
 {
-    if (!m_buttons)
-        return;               /* vendor: no guard (init runs first) */
-    Nk2BtnCont* c = m_buttons;
-    int maxW = 0;
-    for (int i = 0; i < c->count; i++) {
-        QSize sz = c->widgets[i]->sizeHint();
-        if (sz.width() > maxW)
-            maxW = sz.width();
+    QSize s( 0, 0 );
+    for ( int i = 0; i < m_buttons->count; i++ ) {
+        QSize hint = m_buttons->widgets[i]->sizeHint();
+        if ( s.width() < hint.width() )
+            s.setWidth( hint.width() );
+        s.setHeight( 22 );
     }
-    if (maxW == 0)
-        maxW = 45;
-    c->btnWidth  = maxW;
-    c->btnHeight = 22;
-    for (int i = 0; i < c->count; i++)
-        c->widgets[i]->resize(QSize(maxW, 22));
+    if ( s.width() < 45 )
+        s.setWidth( 45 );
+    m_buttons->btnWidth  = s.width();
+    m_buttons->btnHeight = s.height();
+    for ( int i = 0; i < m_buttons->count; i++ )
+        ( (QPushButton *) m_buttons->widgets[i] )->resize( s );
 }
 
 /* nk2public shared pixmap loader @0x4545a4 (2012 B) —

@@ -67,7 +67,7 @@ void NK2Window::initUI()
     m_state &= ~2;                                /* +216 */
 
     /* qApp — the vendor's slot is ZERO (§9c; nk2widget.h): */
-    connect(qApp, "aboutToQuit()", this, "close()");
+    connect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
 
     m_btnBase = 0;                                /* +204 */
 
@@ -78,18 +78,19 @@ void NK2Window::initUI()
     m_customBar = new MyToolBar(0, 0);            /* +208; vendor new(164) */
     m_customBar->hide();                          /* vendor: MyToolBar vtable
                                                      slot 40 (= hide) */
-    connect(m_customBar, "widgetChildInserted(QWidget *)",
-            this, "titleBarChildInserted(QWidget *)");
-    connect(m_customBar, "widgetChildRemoved(QWidget *)",
-            this, "titleBarChildRemoved(QWidget *)");
+    connect(m_customBar, SIGNAL(widgetChildInserted(QWidget *)),
+            this, SLOT(titleBarChildInserted(QWidget *)));
+    connect(m_customBar, SIGNAL(widgetChildRemoved(QWidget *)),
+            this, SLOT(titleBarChildRemoved(QWidget *)));
     m_customBar->setCanAddCustom(0);
-    QTimer::singleShot(50, this, "repaintTitleBar()");
+    QTimer::singleShot(50, this, SLOT(repaintTitleBar()));
 }
 
 /* ------------------------------------------------------------------ */
 /* caption machinery (NK2Widget's bodies — byte-size-identical vendor
- * copies; the digit-prefixed connect strings are a string-table artefact,
- * nk2widget.h; plain names used here) */
+ * copies). The digit-prefixed connect strings are Qt's SIGNAL()/SLOT()
+ * member codes, not an artefact; the old plain names made these connects
+ * fail at run time (fixed 2026-12-18). */
 /* ------------------------------------------------------------------ */
 
 void NK2Window::setCaption(const QString &c)
@@ -138,7 +139,7 @@ void NK2Window::titleBarChildInserted(QWidget *w)
         return;
     if (strcmp(w->className(), "NK2SkinButton") == 0) {
         ((NK2SkinButton *)w)->setCaptionButton(true);
-        connect(w, "repaintTitleBar()", this, "repaintTitleBar()");
+        connect(w, SIGNAL(repaintTitleBar()), this, SLOT(repaintTitleBar()));
     }
     SetCustomButtons(m_customBar->buttonChildNum());
     resetCaption();
@@ -150,7 +151,7 @@ void NK2Window::titleBarChildRemoved(QWidget *w)
     if (!w)
         return;
     if (strcmp(w->className(), "NK2SkinButton") == 0)
-        disconnect(w, "repaintTitleBar()", this, "repaintTitleBar()");
+        disconnect(w, SIGNAL(repaintTitleBar()), this, SLOT(repaintTitleBar()));
     SetCustomButtons(m_customBar->buttonChildNum());
     resetCaption();
 }
@@ -306,7 +307,7 @@ void NK2Window::closeEvent(QCloseEvent *e)
      * exit_loop (m_state &= ~2 only inside the bit0 branch). */
     qDebug("NK2Window::closeEvent(QCloseEvent *ev)");
     NMQWidget::closeEvent(e);
-    disconnect(qApp, "aboutToQuit()", this, "close()");
+    disconnect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
     if (m_state & 1) {
         m_state &= ~2;
         qApp->exit_loop();

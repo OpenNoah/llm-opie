@@ -123,8 +123,8 @@ void vlColorLabel::mouseReleaseEvent(QMouseEvent* e)
      *   ctor @0x4681b0) → connect(&dlg, "selected(const QColor&)", this,
      *   "drawNewColor(const QColor&)") (the vendor's strings "2selected
      *   (const QColor &)" @0x5CDCD0 / "1drawNewColor(const QColor &)"
-     *   @0x5CDECC — the digit+space artefact, plain names per the
-     *   nk2dialog precedent; the moc signature strings match: 'selected
+     *   @0x5CDECC — SIGNAL()/SLOT() strings, reproduced verbatim (the
+     *   plain names used before made connect() fail); the moc signature strings match: 'selected
      *   (const QColor&)' @0x5D36E4 / 'drawNewColor(const QColor&)'
      *   @0x5D3664) → dlg.exec() (NK2Dialog::exec @0x43a5f4 — modal: the
      *   grid's selected → drawNewColor updates the swatch + re-emits
@@ -137,7 +137,7 @@ void vlColorLabel::mouseReleaseEvent(QMouseEvent* e)
      * would jump to 0); documented (§38ds precedent). */
     QColor tmp = backgroundColor();
     vlColorDialog dlg(tmp, this, 0);
-    connect(&dlg, "selected(const QColor&)", this, "drawNewColor(const QColor&)");
+    connect(&dlg, SIGNAL(selected (const QColor &)), this, SLOT(drawNewColor(const QColor &)));
     dlg.exec();
     /* §9c RESOLVED (round 8eQ): the trailing call (a0=this, a1=event —
      * the machine @0x466c04-0x466c14: a0=s1=this, a1=s3=event via the

@@ -107,7 +107,7 @@ void NK2Dialog::initUI()
 
     /* qApp — the vendor's imported-data slot [0x645710] = &qApp (the
      * libqte global, qapplication.h:57; the "147 readers" global): */
-    connect(qApp, "aboutToQuit()", this, "close()");
+    connect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
 
     m_btnBase = 0;                                /* +216 */
 
@@ -118,12 +118,12 @@ void NK2Dialog::initUI()
     m_customBar = new MyToolBar(0, 0);            /* +220; vendor new(164) */
     m_customBar->hide();                          /* vendor: MyToolBar vtable
                                                      slot 40 (= hide) */
-    connect(m_customBar, "widgetChildInserted(QWidget *)",
-            this, "titleBarChildInserted(QWidget *)");
-    connect(m_customBar, "widgetChildRemoved(QWidget *)",
-            this, "titleBarChildRemoved(QWidget *)");
+    connect(m_customBar, SIGNAL(widgetChildInserted(QWidget *)),
+            this, SLOT(titleBarChildInserted(QWidget *)));
+    connect(m_customBar, SIGNAL(widgetChildRemoved(QWidget *)),
+            this, SLOT(titleBarChildRemoved(QWidget *)));
     m_customBar->setCanAddCustom(0);
-    QTimer::singleShot(50, this, "repaintTitleBar()");
+    QTimer::singleShot(50, this, SLOT(repaintTitleBar()));
 }
 
 /* ------------------------------------------------------------------ */
@@ -183,7 +183,7 @@ void NK2Dialog::titleBarChildInserted(QWidget *w)
         return;
     if (strcmp(w->className(), "NK2SkinButton") == 0) {
         ((NK2SkinButton *)w)->setCaptionButton(true);
-        connect(w, "repaintTitleBar()", this, "repaintTitleBar()");
+        connect(w, SIGNAL(repaintTitleBar()), this, SLOT(repaintTitleBar()));
     }
     SetCustomButtons(m_customBar->buttonChildNum());
     resetCaption();
@@ -195,7 +195,7 @@ void NK2Dialog::titleBarChildRemoved(QWidget *w)
     if (!w)
         return;
     if (strcmp(w->className(), "NK2SkinButton") == 0)
-        disconnect(w, "repaintTitleBar()", this, "repaintTitleBar()");
+        disconnect(w, SIGNAL(repaintTitleBar()), this, SLOT(repaintTitleBar()));
     SetCustomButtons(m_customBar->buttonChildNum());
     resetCaption();
 }
@@ -336,7 +336,7 @@ void NK2Dialog::closeEvent(QCloseEvent *e)
     /* vendor @0x439f8c (112 B): mirror of initUI's connect, then tail via
      * zero slot [0x647794](this, e) — base chain (documented
      * approximation). */
-    disconnect(qApp, "aboutToQuit()", this, "close()");
+    disconnect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
     NMQDialog::closeEvent(e);
 }
 

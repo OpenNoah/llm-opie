@@ -71,33 +71,37 @@ vlColorDialog::vlColorDialog(QColor color, QWidget *parent, char *name)
             addColor(s_palette[idx], 10 + 25 * col, 10 + 20 * row);
     /* The preview label — the empty QString (the vendor's QString::
      * QString("") temp @sp+40) + new(228 = sizeof(QLabel)) + QLabel(temp,
-     * this, 0, 0) → m_preview@+236 → setGeometry(20, 120, 30, 40)
+     * this, 0, 0) → m_preview@+236 → setGeometry(20, 120, 40, 30)
      * (vtable[49]) → setBackgroundColor(color) (vtable[20] — the initial
      * colour: the preview's bg_col IS the dialog's current-colour state). */
     m_preview = new QLabel(QString(""), this, 0, 0);
-    m_preview->setGeometry(20, 120, 30, 40);
+    /* 2026-12-18: w = a3 = 40, h = the stack word = 30 (0x4683e0); the old
+     * reading swapped width and height for all three widgets. */
+    m_preview->setGeometry(20, 120, 40, 30);
     m_preview->setBackgroundColor(color);
     /* The OK button — tr("确定") + new(176) + QPushButton(temp, this, 0) →
-     * m_okButton@+240 → setGeometry(80, 125, 24, 40) → connect(released()
+     * m_okButton@+240 → setGeometry(80, 125, 40, 24) → connect(released()
      * → clickOk()). The vendor's connect strings "2released ()" @0x5CDD0C
-     * / "1clickOk()" @0x5CDD1C — the digit+space artefact (the nk2dialog
-     * precedent — plain names; QButton's released() @qbutton.h:111). */
+     * / "1clickOk()" @0x5CDD1C are SIGNAL(released ()) / SLOT(clickOk()):
+     * the digit is Qt's member-type code, not an artefact. The old plain
+     * "released()" strings made connect() fail (qobject.cpp:1517
+     * check_signal_macro), so OK and Cancel did nothing (fixed 2026-12-18). */
     m_okButton = new QPushButton(tr(GBK_OK), this, 0);
-    m_okButton->setGeometry(80, 125, 24, 40);
-    connect(m_okButton, "released()", this, "clickOk()");
+    m_okButton->setGeometry(80, 125, 40, 24);
+    connect(m_okButton, SIGNAL(released ()), this, SLOT(clickOk()));
     /* The Cancel button — tr("取消") + new(176) → m_cancelButton@+244 →
-     * setGeometry(125, 125, 24, 40) → connect(released() → close()) (the
+     * setGeometry(125, 125, 40, 24) → connect(released() → close()) (the
      * vendor's slot string "1close()" @0x5CB368 — close() IS a QWidget
      * public slot, qwidget.h:345). */
     m_cancelButton = new QPushButton(tr(GBK_CANCEL), this, 0);
-    m_cancelButton->setGeometry(125, 125, 24, 40);
-    connect(m_cancelButton, "released()", this, "close()");
+    m_cancelButton->setGeometry(125, 125, 40, 24);
+    connect(m_cancelButton, SIGNAL(released ()), this, SLOT(close()));
     /* The accelerator — new QAccel(this) (parented → auto-deleted; NO
      * member) → insertItem(Key_Enter = 0x1005 = 4101, -1) (qnamespace.h:
      * 247) → connectItem(the returned id, this, "clickOk()") — the Enter
      * key confirms. */
     QAccel *accel = new QAccel(this);
-    accel->connectItem(accel->insertItem(Key_Enter, -1), this, "clickOk()");
+    accel->connectItem(accel->insertItem(Key_Enter, -1), this, SLOT(clickOk()));
 }
 
 vlColorDialog::~vlColorDialog()
@@ -161,11 +165,11 @@ void vlColorDialog::addColor(const int *rgb, int x, int y)
      * is exactly the setRgb call on the raw stack slot) → new(200) +
      * ColorPanelButton(temp, x, y, this, 0, false) → connect(button,
      * "2selected (const QColor &)" @0x5CDCD0, this, "1showChoiceColor
-     * (const QColor &)" @0x5CDD30 — the digit+space artefact, plain
-     * names per the precedent). */
+     * (const QColor &)" @0x5CDD30 — SIGNAL(selected (const QColor &)) /
+     * SLOT(showChoiceColor(const QColor &)), reproduced verbatim). */
     QColor c(rgb[0], rgb[1], rgb[2]);
     ColorPanelButton *b = new ColorPanelButton(c, x, y, this, 0, false);
-    connect(b, "selected(const QColor&)", this, "showChoiceColor(const QColor&)");
+    connect(b, SIGNAL(selected (const QColor &)), this, SLOT(showChoiceColor(const QColor &)));
 }
 
 #include "vlcolordialog.moc"
