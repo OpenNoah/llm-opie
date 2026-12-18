@@ -9,6 +9,7 @@
 #include "vledraw.h"
 
 class QTimer;
+class QPopupMenu;
 class QPaintEvent;
 class QMouseEvent;
 class QStringList;
@@ -325,9 +326,9 @@ private:
     QPixmap m_screen;      /* +156 */
     QPixmap m_back;        /* +172 */
     QPixmap m_original;    /* +188 */
-    void*   m_ptr204;      /* +204 — the QTimer* (NAMED 8fz: initUI news
+    QTimer* m_ptr204;      /* +204 — the QTimer* (NAMED 8fz: initUI news
                               it — the procTiming source; D1 deletes) */
-    void*   m_ptr208;      /* +208 — the QPopupMenu* (244 B — NAMED 8fx:
+    QPopupMenu* m_ptr208;  /* +208 — the QPopupMenu* (244 B — NAMED 8fx:
                               initPopupMenu news it with parent=this, name=0,
                               setFont(font()) at creation; initUI allocates;
                               D1 deletes via vtable D0) */

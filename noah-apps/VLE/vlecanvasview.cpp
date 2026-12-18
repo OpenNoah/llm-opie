@@ -2199,14 +2199,24 @@ VLECanvasView::~VLECanvasView()
      * (@0x525904-4930), [+208] (@0x525934-4960) → free_all_data()
      * (@0x525964→0x58d420) → ~NK2Mp3(+524) (@0x52597c→0x4bd448) →
      * ~VLEDraw(+216) (@0x525994→0x567ecc) → ~QPixmap(+188/+172/+156) →
-     * ~QWidget. The skeleton KEEPS the timer delete; it SKIPS the
-     * [+204]/[+208] deletes (the types TBD — initUI allocates them; the
-     * documented deviation — the member dtors (m_mp3, m_draw, the QPixmaps)
-     * run automatically in the reverse declaration order — matching. */
+     * ~QWidget. Each pointer is deleted and cleared inside its null
+     * check (completed 2026-12-18: +204 = the long-press QTimer, +208 =
+     * the QPopupMenu; they were skipped while untyped). The member dtors
+     * (m_mp3, m_draw, the QPixmaps) run automatically. */
     stop();
-    if (m_timer)
-        delete m_timer;   /* @0x5258d4-4900 — the null check + the vtable D0 */
-    free_all_data();      /* @0x525964 — the STUB above */
+    if (m_timer) {
+        delete m_timer;   /* @0x5258d4-4900 */
+        m_timer = 0;
+    }
+    if (m_ptr204) {
+        delete m_ptr204;  /* @0x525904-4930 */
+        m_ptr204 = 0;
+    }
+    if (m_ptr208) {
+        delete m_ptr208;  /* @0x525934-4960 */
+        m_ptr208 = 0;
+    }
+    free_all_data();      /* @0x525964 */
 }
 
 void VLECanvasView::run()
@@ -2353,7 +2363,7 @@ void VLECanvasView::initUI()
     f.setPointSize(12);
     setFont(f);
     QTimer* t204 = new QTimer(this, 0);
-    m_ptr204 = t204;                          /* +204 — the QTimer* (void* member) */
+    m_ptr204 = t204;                          /* +204 — the QTimer* */
     connect(t204, "2timeout()", this, "1procLongPress()");
     m_timer = new QTimer(this, 0);
     connect(m_timer, "2timeout()", this, "1procTiming()");
@@ -2424,7 +2434,7 @@ void VLECanvasView::procLongPress()
      * the signal emit with the CURRENT key) → initPopupMenu() [STUB —
      * builds the menu at this+208] → **the +600 BYTE = 0**
      * (((char*)m_coords576)[24]) → QPoint pt(raw584+10, raw588+20) (the
-     * touch point + the offsets) → id = ((QPopupMenu*)m_ptr208)->exec(pt,
+     * touch point + the offsets) → id = m_ptr208->exec(pt,
      * 0) → **if (id >= 9) return** (slti 9) → the gp-relative JUMP TABLE
      * at de+8460 @0x5D210C (the 9 entries read programmatically):
      * - ID 0 → stop(); deleteObject() [STUB]; run()
@@ -2462,7 +2472,7 @@ void VLECanvasView::procLongPress()
         int x = *(int*)(void*)&m_coords576[2];  /* +584 raw584 */
         int y = *(int*)(void*)&m_coords576[3];  /* +588 raw588 */
         QPoint pt(x + 10, y + 20);
-        int id = ((QPopupMenu*)m_ptr208)->exec(pt, 0);
+        int id = m_ptr208->exec(pt, 0);
         if (id >= 9)
             return;
         switch (id) {
@@ -2636,7 +2646,7 @@ void VLECanvasView::initPopupMenu()
      *   84/85:                          [删除, 属性]
      *   94/4000 (and 2000 defensively): [删除]
      *   other ≥ 86:                     [删除, 属性] */
-    QPopupMenu* menu = (QPopupMenu*)m_ptr208;   /* +208 — the QPopupMenu* */
+    QPopupMenu* menu = m_ptr208;   /* +208 — the QPopupMenu* */
     if (!menu) {
         menu = new QPopupMenu(this, 0);
         m_ptr208 = menu;
@@ -3704,7 +3714,7 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
      *    BEQZ'S DELAY SLOT — it executes on BOTH paths, making v0 = 2000
      *    for the 0x554840 store); just_obj_no = hh (a3 — the bltz delay
      *    slot's move); raw592 = x; raw596 = y (+592/+596); **tail →
-     *    ((QTimer*)m_ptr204)->start(300, true)** (@0x554874 — the
+     *    m_ptr204->start(300, true)** (@0x554874 — the
      *    procTiming timer). creat_key != 0 → plain return (the li is
      *    dead there).
      * 6. hh < 0 (@0x55487c): creat_key == 0 → the findObject path;
@@ -3716,7 +3726,7 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
      *    redraw() (the 8fl REAL); else redraw(). Then the TIMER GATE:
      *    move_flag_38c || move_flag_394 || move_flag_39c → return;
      *    adjust_key == 0 && dianxian_lian1 != 1 → return; else
-     *    raw592 = x; raw596 = y; ((QTimer*)m_ptr204)->start(300, true).
+     *    raw592 = x; raw596 = y; m_ptr204->start(300, true).
      *
      * THE TOOLCHAIN QUIRK (the 8gA discovery): `#include <qmouseevent.h>`
      * / `<qpaintevent.h>` (the cpp's lines 14-15) reference headers that
@@ -3747,7 +3757,7 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
             just_obj_no = hh;
             *(int*)(void*)&m_coords576[4] = x;   /* +592 */
             *(int*)(void*)&m_coords576[5] = y;   /* +596 */
-            ((QTimer*)m_ptr204)->start(300, true);
+            m_ptr204->start(300, true);
         }
         return;
     }
@@ -3774,7 +3784,7 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
         return;
     *(int*)(void*)&m_coords576[4] = *(int*)(void*)&m_coords576[2];  /* +592 */
     *(int*)(void*)&m_coords576[5] = *(int*)(void*)&m_coords576[3];  /* +596 */
-    ((QTimer*)m_ptr204)->start(300, true);
+    m_ptr204->start(300, true);
 }
 
 void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
@@ -3783,7 +3793,7 @@ void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
      * 1. QWidget::mouseReleaseEvent(e) FIRST (even when e == 0 — then
      *    the beqz @0x5544bc → epilogue; the timer stop is AFTER the
      *    check — e == 0 → nothing).
-     * 2. **((QTimer*)m_ptr204)->stop()** (@0x5544c4 — the procTiming
+     * 2. **m_ptr204->stop()** (@0x5544c4 — the procTiming
      *    timer stops on EVERY release).
      * 3. raw584 = e->x(); raw588 = e->y(); ck = creat_key (the local).
      *    move_flag_38c = 0; move_flag_39c = 0; move_flag_394 = 0 (the
@@ -3830,7 +3840,7 @@ void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
     QWidget::mouseReleaseEvent(e);
     if (!e)
         return;
-    ((QTimer*)m_ptr204)->stop();
+    m_ptr204->stop();
     *(int*)(void*)&m_coords576[2] = e->x();     /* +584 raw584 */
     *(int*)(void*)&m_coords576[3] = e->y();     /* +588 raw588 */
     int ck = creat_key;
@@ -3942,7 +3952,7 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
     QWidget::mouseMoveEvent(e);
     if (!e)
         return;
-    QTimer* t204 = (QTimer*)m_ptr204;
+    QTimer* t204 = m_ptr204;
     int x = e->x();
     int y = e->y();
     *(int*)(void*)&m_coords576[2] = x;     /* +584 raw584 */

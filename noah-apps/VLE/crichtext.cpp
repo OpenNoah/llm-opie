@@ -830,10 +830,11 @@ CRichText::~CRichText()
      * the [128] leg = the automatic QString dtor ≡ (the machine's
      * double-leg = the freed-memory-ref artifact); the D2 tail = the
      * automatic base dtor (the 8dW children loop) ✓. ---- */
-    if (m_item76)
-        delete m_item76;
-    if (m_flow120)
-        delete m_flow120;
+    /* Qt's ~QRichText (qrichtext.cpp:456), 2026-12-18: the vendor
+     * reads +132 (base), not +76 (the same pointer after the ctors);
+     * then the +128 context and ~CTextParagraph run automatically */
+    delete m_item132;
+    delete m_flow120;
 }
 
 char CRichText::space_;   /* the vendor's static char @0x647ec0 (.bss) */

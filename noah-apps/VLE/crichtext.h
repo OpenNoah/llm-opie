@@ -1563,38 +1563,7 @@ public:
                                         * 0); CTextEdit::init: new
                                         * CTextFlow (new(80)) when 0
                                         * @0x514e0c */
-    char m_flag124;                    /* +124 — the STICKY eat flag:
-                                        * eat @0x4ef58c sets it (1 =
-                                        * matched, 0 = failed) and a
-                                        * 0 makes eat/hasPrefix#1 fail
-                                        * WITHOUT comparing (the
-                                        * failure sticks across the
-                                        * chain); init sets it 1
-                                        * (@0x5149c8) */
-    char m_pad125[3];                  /* +125..+127 */
-    QString m_context128;              /* +128 — the context */
-    QStyleSheetItem* m_item132;        /* +132 — the +76 copy */
-    QStyleSheet* m_ss136;              /* +136 — zeroed after init;
-                                        * init: item = ss->item("")
-                                        * (the CONST overload) */
-    QMimeSourceFactory* m_factory140;  /* +140 — zeroed after init */
-    const QStyleSheetItem* m_rootItem144; /* +144 — init: the root item
-                                        * from ss->item("") @0x514978
-                                        * (the CONST overload) */
-    char m_flag148;                    /* +148 — the byte flag (= 1 —
-                                        * the 6-arg ctor @0x51782c;
-                                        * init branches on it) */
-    char m_pad149[3];                  /* +149..+151 */
-    mutable CTextParagraph* m_exit152; /* +152 — **the getParBefore
-                                        * cache** (8di: getParBefore writes
-                                        * [this+152] = the found paragraph
-                                        * (@0x4efb74/0x4efbc4) INSIDE the
-                                        * CONST method — the vendor's
-                                        * source needed mutable — the
-                                        * skeleton matches; init zeroes it at
-                                        * every exit (@0x514a7c /
-                                        * @0x514e00) */
-};                                   /* sizeof == 156 == the vendor's new(156) */
+};                                   /* sizeof == 124 == the vendor's new(124) (2026-12-18: the +124.. fields are CRichText's) */
 
 /* The formatter — SKELETON (full class = the formatter round: ctor
  * (CRichText&) @0x4efd24 (132 B), makeLineLayout @0x4ff8f4 (2912 B),
@@ -2405,7 +2374,43 @@ public:
          * FALSE`) — round 8dw: parseOpenTag's '=' branch calls the
          * 2-arg form (the machine's a3 = zero delay slot @0x5078fc) */
         /* vendor @0x4f0c34 (344 B) */
-};
+public:
+    /* (2026-12-18) moved from CTextParagraph: Qt 2.3's QRichText members
+     * (valid, contxt, base, sheet_, factory_, nullstyle, keep_going,
+     * b_cache). The vendor's CTextParagraph is new(124) and its D1 never
+     * touches +124..; ~CRichText destroys the +128 context. */
+    char m_flag124;                    /* +124 — the STICKY eat flag:
+                                        * eat @0x4ef58c sets it (1 =
+                                        * matched, 0 = failed) and a
+                                        * 0 makes eat/hasPrefix#1 fail
+                                        * WITHOUT comparing (the
+                                        * failure sticks across the
+                                        * chain); init sets it 1
+                                        * (@0x5149c8) */
+    char m_pad125[3];                  /* +125..+127 */
+    QString m_context128;              /* +128 — the context */
+    QStyleSheetItem* m_item132;        /* +132 — the +76 copy */
+    QStyleSheet* m_ss136;              /* +136 — zeroed after init;
+                                        * init: item = ss->item("")
+                                        * (the CONST overload) */
+    QMimeSourceFactory* m_factory140;  /* +140 — zeroed after init */
+    const QStyleSheetItem* m_rootItem144; /* +144 — init: the root item
+                                        * from ss->item("") @0x514978
+                                        * (the CONST overload) */
+    char m_flag148;                    /* +148 — the byte flag (= 1 —
+                                        * the 6-arg ctor @0x51782c;
+                                        * init branches on it) */
+    char m_pad149[3];                  /* +149..+151 */
+    mutable CTextParagraph* m_exit152; /* +152 — **the getParBefore
+                                        * cache** (8di: getParBefore writes
+                                        * [this+152] = the found paragraph
+                                        * (@0x4efb74/0x4efbc4) INSIDE the
+                                        * CONST method — the vendor's
+                                        * source needed mutable — the
+                                        * skeleton matches; init zeroes it at
+                                        * every exit (@0x514a7c /
+                                        * @0x514e00) */
+};                                   /* sizeof == 156 == the vendor's new(156) */
 
 /* ---- the round-8cy table cluster: CTextTableCell + CTextTable ----
  *
@@ -3004,6 +3009,10 @@ typedef char crCellSizeChk[(sizeof(CTextTableCell) == 68) ? 1 : -1];
 typedef char crCellRectChk[(offsetof(CTextTableCell, m_rect8) == 8) ? 1 : -1];
 typedef char crCellTableChk[(offsetof(CTextTableCell, m_table24) == 24) ? 1 : -1];
 typedef char crOffParaFmtChk[(offsetof(CTextParagraph, m_fmt8) == 8) ? 1 : -1];
+typedef char crParaSizeChk[(sizeof(CTextParagraph) == 124) ? 1 : -1];
+typedef char crRtSizeChk[(sizeof(CRichText) == 156) ? 1 : -1];
+typedef char crRtCtxChk[(offsetof(CRichText, m_context128) == 128) ? 1 : -1];
+typedef char crRtExitChk[(offsetof(CRichText, m_exit152) == 152) ? 1 : -1];
 typedef char crCellRichChk[(offsetof(CTextTableCell, m_rich28) == 28) ? 1 : -1];
 typedef char crCellBrushChk[(offsetof(CTextTableCell, m_brush32) == 32) ? 1 : -1];
 typedef char crCellRowChk[(offsetof(CTextTableCell, m_row36) == 36) ? 1 : -1];
