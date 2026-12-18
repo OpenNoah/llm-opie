@@ -505,10 +505,42 @@ void initPuTongAnPeiBiaoJieXianZhu(int i)
 /* loadFactImage — @0x58DC40 (2044 B) — the vendor's free function (the
  * fact_two_obj image loader — make_fact_two_obj_pic calls it per claim;
  * _Z13loadFactImagei). STUBBED (8fr — the image-loading/resource round
- * will fill it); the stub name-matches. */
+ * will fill it); the stub name-matches.
+ *
+ * THE ANALYSIS (8gBF — the 8gBC GOT-key resolved every slot):
+ *  - THE STRUCTURE: type = fact_two_obj[i].e[1] (+4); if (type >= 86)
+ *    return; else a GP-RELATIVE JUMP TABLE at de_pool+11328 (0x5D2C40),
+ *    86 entries (types 0-85) — each entry a gp-relative offset (`lw a0,
+ *    0(tab+type*4); addu a0,a0,gp; jr a0`).
+ *  - THE PER-CASE PATTERN (×23 distinct cases): tmp =
+ *    (source_image)->copy(); *bmp_fact_two_obj[i] = tmp; ~tmp — i.e.
+ *    bmp_fact_two_obj[i] = source_image[type]->copy() (the [gp−28840]
+ *    copy + [gp−30180] operator= + [gp−27188] ~QImage + [gp−23524]
+ *    bmp_fact_two_obj — the ×23 counts).
+ *  - SOME CASES SUB-DISPATCH on e[2] (+8 — the state field): e.g. the
+ *    58dd64 case: if (e[2]==1) → 58e298; if (e[2]==2) → copy from
+ *    [gp−31456]; else return.
+ *  - THE SLOT KINDS: [gp−30180]=QImage::operator=, [gp−28840]=QImage::
+ *    copy(), [gp−27188]=QImage::~QImage(), [gp−29872]=fact_two_obj,
+ *    [gp−23524]=bmp_fact_two_obj, [gp−32736]=the de pool, [gp−30920]=
+ *    _Unwind_Resume. THE ~20 REMAINING SLOTS ARE ALL DATA POINTERS into
+ *    the 0x6484D0..0x648598 region (0x6484D0/D4/E0/E4/E8/EC/F0/F4/F8/FC/
+ *    518/51C/520/524/528/52C/530/534/550/570/580/58C/590/598) — the
+ *    SOURCE QImages.
+ * WHY STUBBED (the 8gBF decision — THE IMAGE-FAMILY BLOCKER): the source
+ * QImages (0x6484D0..0x648598) are UNDECLARED globals whose file words
+ * are 0/40/29/31/0x4378E0 (NOT valid QImage data ptrs) — they are
+ * RUNTIME-LOADED image resources (the component bitmaps loaded from the
+ * resource files at startup). This SAME 0x6484D0 region blocks
+ * makeFactImageTurn2's b!=0 path (8gBE). The image family
+ * (loadFactImage + makeFactImageTurn2 + makeFactImageSymbol) lands when
+ * the image-resource system (the loader that populates 0x6484D0..0x648598)
+ * is reconstructed. */
 void loadFactImage(int)
 {
-    /* STUB — @0x58DC40 (2044 B) — the resource round. */
+    /* STUB — @0x58DC40 (2044 B) — the jump-table + copy structure is
+     * DECODED (8gBF); the source QImages (0x6484D0..0x648598 — the
+     * runtime-loaded image resources) are the blocker. */
 }
 
 /* makeFactImageSymbol — @0x58E43C (6880 B) — the vendor's free function
