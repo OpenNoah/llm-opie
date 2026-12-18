@@ -5,6 +5,7 @@
  * reaching a stub would differ from the vendor — none can (gate). */
 
 #include "vldeps.h"
+#include "vlecanvasview.h"  /* VLEMainWindow::run/stop */
 #include <qtextcodec.h>
 #include <qarray.h>     /* Qt 2.3: QByteArray lives in qarray.h */
 #include <qfileinfo.h>  /* QFileInfo */
@@ -1314,6 +1315,22 @@ VLEMainWindow::VLEMainWindow(QWidget* parent, const char* name)
     : NK2Dialog(parent, name) { }
 VLEMainWindow::VLEMainWindow(const char*, QWidget* parent, const char* name)
     : NK2Dialog(parent, name) { }
+
+/* run/stop @0x51c254/0x51c274 (32 B each): forward to the canvas at
+ * +288. Checked against the disassembly. */
+void VLEMainWindow::run()
+{
+    m_canvas->run();
+}
+
+void VLEMainWindow::stop()
+{
+    m_canvas->stop();
+}
+
+/* 0x647f10: the save-file dialog VLECurveWnd::procSaveClicked creates
+ * on first use (the VLEMainWindow TU's .bss, next to g_pMainWindow). */
+NMSaveFileDialog* m_pSaveFileDlg;
 /* ------------------------------------------------------------------ */
 /* g_nodeTagList / DEFAULT_TAG / loadDefaultTag — round 4g.
  * See vldeps.h for the layout decode (QGList 32 B, setAutoDelete

@@ -80,25 +80,27 @@ public:
 };
 
 /* ------------------------------------------------------------------ */
-/* createDefautDir @0x55c550 — the vendor's typo'd name is kept.
+/* createDefautDir @0x55c550 — the vendor's typo'd name is kept. It is
+ * exported (VLECurveWnd::procSaveClicked calls it), so not static.
  * Decoded shape: GBK-encode each directory, sprintf "mkdir -p %s", system().
  * Block 1 initialises the QCString in place (NRVO — fromUnicode's sret is the
  * local); blocks 2/3 assign through temporaries (QGArray::assign + temp dtor).
  * Observed dirs (qemu run): VLE_DEFAULT_DIR (GBK Chinese path), /tmp/vle/,
- * /mnt/Settings/VLE/. The sprintf buffer is on the stack (frame ≥584 B); size
- * unobservable, 512 chosen. */
+ * /mnt/Settings/VLE/. The sprintf buffer is on the stack; 504 B gives the
+ * vendor's 584-B frame (any size in 497..504 would too). */
 /* ------------------------------------------------------------------ */
-static void createDefautDir()
+void createDefautDir()
 {
-    QTextCodec *codec = QTextCodec::codecForName("GBK", 0);
-    QCString s = codec->fromUnicode(VLE_DEFAULT_DIR);
-    char buf[512];
+    /* The codec is looked up once per directory (three calls in the
+     * vendor). */
+    QCString s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLE_DEFAULT_DIR);
+    char buf[504];
     sprintf(buf, "mkdir -p %s", s.data());
     system(buf);
-    s = codec->fromUnicode(VLE_TEMP_DIR);
+    s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLE_TEMP_DIR);
     sprintf(buf, "mkdir -p %s", s.data());
     system(buf);
-    s = codec->fromUnicode(CONFIG_PATH);
+    s = QTextCodec::codecForName("GBK", 0)->fromUnicode(CONFIG_PATH);
     sprintf(buf, "mkdir -p %s", s.data());
     system(buf);
 }

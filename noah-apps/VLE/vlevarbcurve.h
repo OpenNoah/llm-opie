@@ -41,6 +41,10 @@ public:
 
     void setRunState(bool running);
 
+    /* The plot pixmap by value (VLECurveWnd::procSaveClicked copies it
+     * before saving). */
+    QPixmap pixmap() const { return m_pixmap; }
+
 public slots:
     void   setBackgroundColor(QColor c);
     QColor backgroundColor() const;
