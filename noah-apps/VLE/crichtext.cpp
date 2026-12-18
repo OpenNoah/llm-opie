@@ -3480,294 +3480,51 @@ void CTextFormatCollection::unregisterFormat(const CTextCharFormat& format)
 
 void CTextRichString::clear()
 {
-    /* vendor @0x4f7bb0 (296 B) — round 8cc, IMPLEMENTED. Two release
-     * phases + the free; the ~CTextRichString @0x4f7fc0 tail-calls it.
-     *
-     * Phase 1 (@0x4f7bd0-4f7c10): for i in [0, m_len8): m_coll->
-     * unregisterFormat(*element[i].m_format8) — the vendor passes
-     * [elem+8] VERBATIM (no null check) and reloads m_len8 each
-     * iteration (@0x4f7c04). Skipped entirely when m_len8 <= 0
-     * (`blez` @0x4f7bd8).
-     *
-     * Phase 2 (@0x4f7c18-4f7c94): ONLY if m_array0 != 0 (`beqz`
-     * @0x4f7c20) — the WHOLE CAPACITY (cap = the 4-B header
-     * [m_array0-4], `lw v0,-4(a1)` @0x4f7c28), BACKWARDS: the inlined
-     * ~QString release (qstring.h:651-658) of each element's text —
-     * deref; if the data == QString::shared_null → shared_null = 0
-     * (@0x4f7c68-70/0x4f7cd0-7cd4); QStringData::deleteSelf. The
-     * vendor steps s0 down 16 B at a time and re-checks `s0 == m_array0`
-     * (@0x4f7c40/0x4f7c90 — the delay-slot +-16 pair balances the
-     * loop). NOTE: elements [m_len8, cap) get their texts released
-     * too — their FORMATS are NOT unregistered (the invariant: the
-     * truncated slots keep no registered format).
-     *
-     * Phase 3 (@0x4f7c9c-4f7cb8): operator delete[](m_array0 - 4) —
-     * the alloc WITH the capacity header (the grow stores v1 = alloc+4
-     * — `addiu v1,v0,4` @0x4f7724 + `sw s3,-4(v1)` @0x4f7734 + the
-     * `sw v0,0(...)` @0x4f7928 storing alloc+4); then m_cap4 = 0,
-     * m_array0 = 0, m_len8 = 0 — m_coll (+12) KEPT (not owned).
-     *
-     * The same release idiom repeats in setLength's SHRINK path
-     * @0x4f78ac-0x4f7930 (the truncated elements' texts). */
-    for (int i = 0; i < m_len8; i++) {
-        CTextRichStringElement* e =
-            (CTextRichStringElement*)((char*)m_array0 + i*16);
-        m_coll->unregisterFormat(*e->m_format8);
-    }
-    if (m_array0 != 0) {
-        char* end = (char*)m_array0 + ((unsigned*)m_array0)[-1]*16;
-        char* p = end;
-        for (;;) {
-            if (p == (char*)m_array0)
-                break;
-            p -= 16;
-            QStringData* d = ((CTextRichStringElement*)p)->m_text12;
-            if (d->deref()) {
-                if (d == nk2_qte_shared_null)
-                    nk2_qte_shared_null = 0;
-                d->deleteSelf();
-            }
-        }
-        operator delete[](p - 4);   /* p == m_array0 here — the alloc base */
-    }
-    m_cap4 = 0;
+    /* Qt 2.3's QTextRichString::clear (qrichtext.cpp), 2026-12-18 */
+    for (int i = 0; i < m_len8; ++i )
+        m_coll->unregisterFormat( *m_array0[i].format );
+    if ( m_array0 )
+        delete [] m_array0;
     m_array0 = 0;
     m_len8 = 0;
+    m_cap4 = 0;
 }
 
-void CTextRichString::setLength(int length)
+void CTextRichString::setLength(int l)
 {
-    /* vendor @0x4f7674 (896 B) — round 8cd, IMPLEMENTED. The header
-     * comment carries the full decode; the load-bearing quirks:
-     *
-     * - newCap = max(length*2, 40) — the `slti v0,s3,40` → `li s3,40`
-     *   detour @0x4f7704-708/0x4f7934-7938.
-     * - m_cap4 = newCap @0x4f7718 — stored BEFORE the operator new[]
-     *   (an exception would leave the object inconsistent — the vendor
-     *   does it; reproduced).
-     * - the INIT loop runs newCap-1 times (s1 = newCap-2 down to -1,
-     *   terminator s4 = -2 — `li s4,-2` @0x4f7764 in the branch delay
-     *   slot): the LAST element (newCap-1) is left UNINITIALIZED. Benign
-     *   (the vendor never reads/writes it — the copy loop covers
-     *   i < oldLen <= newCap-1; clear/shrink walk the header capacity).
-     * - the init's flags mask: (garbage | 0x3fffffff) & 0xbfffffff —
-     *   the result is 0x3fffffff or 0xbfffffff per the garbage's bit 31
-     *   (a fresh allocation is NOT zeroed — operator new[]).
-     * - the COPY loop's flags merge is TWO-STAGE and the FIRST store
-     *   (@0x4f7834) is DEAD — overwritten by the second (@0x4f784c);
-     *   the final = (old & 0x40000000) | (old & 0x3fffffff). Reproduced
-     *   literally (both stores).
-     * - the +8 format copy is VERBATIM (no registerFormat refcount —
-     *   the collection owns the formats; 8by/8bz).
-     * - the +12 text copy = QString::operator= (_ZN7QStringaSERKS_
-     *   @0x4f7854) — replaces the init's shared_null (releasing it).
-     * - the makeSharedNull fallback (shared_null == 0 @0x4f778c; the
-     *   vendor RELOADS shared_null every iteration) is reached via a
-     *   default-constructed QString: qstring.h:645 — the ctor does
-     *   makeSharedNull (shared_null = new QStringData, count=1 —
-     *   qstring.cpp:12164) + d->ref() (count=2); the temp's ~QString
-     *   derefs (count=1, no delete); then the explicit ref() below
-     *   nets count=2 — EXACTLY the vendor's fallback (@0x4f77b4-7d0:
-     *   makeSharedNull + ref++).
-     * - the OLD-array release walks the WHOLE old capacity (the header
-     *   [old m_array0-4]) — the same inlined-~QString idiom as clear()
-     *   — then operator delete[](old m_array0 - 4). This release lives
-     *   in the GROW path only; the early exit (cap >= length) just
-     *   sets m_len8 (the truncation release is insert()'s shift side,
-     *   8by).
-     * - the end: m_len8 = length (@0x4f7920 — the 76(sp) reload);
-     *   m_array0 = the new alloc+4 (@0x4f7928). */
-    if (m_cap4 >= length) {
-        m_len8 = length;
+    /* Qt 2.3's QTextRichString::setLength (qrichtext.cpp), 2026-12-18 */
+    if ( l <= m_cap4 ) {
+        m_len8 = l; // TODO shrinking
         return;
+    } else {
+        m_cap4 = QMAX( l*2, 40 );
+        CTextRichStringItem* newitems = new CTextRichStringItem[m_cap4];
+        for (int i = 0; i < m_len8; ++i )
+            newitems[i] = m_array0[i];
+        if ( m_array0 )
+            delete [] m_array0;
+        m_array0 = newitems;
+        m_len8 = l;
     }
-    int newCap = length*2;
-    if (newCap < 40)
-        newCap = 40;
-    m_cap4 = newCap;                       /* @0x4f7718 — before the alloc */
-    char* a = (char*)operator new[]((unsigned)(newCap*16 + 4));  /* _Znaj */
-    ((unsigned*)a)[0] = (unsigned)newCap;  /* the capacity header @alloc+0 */
-    char* newElem = a + 4;                 /* the elements (m_array0 = a+4) */
-
-    /* INIT loop — newCap-1 iterations (elements 0..newCap-2; the last
-     * element stays uninitialized — the vendor quirk). */
-    for (int i = 0; i < newCap - 1; i++) {
-        CTextRichStringElement* e = (CTextRichStringElement*)newElem;
-        int f = e->m_ref4;
-        e->m_ref4 = (f | 0x3fffffff) & (int)0xbfffffffu;   /* @0x4f7790-798 */
-        e->m_format8 = 0;                                  /* @0x4f77a0 */
-        QStringData* sn = nk2_qte_shared_null;             /* @0x4f778c */
-        if (sn == 0) {
-            QString tmp;               /* the makeSharedNull fallback —
-                                        * qstring.h:645 / qstring.cpp:12164 */
-            sn = nk2_qte_shared_null;
-        }
-        e->m_text12 = sn;
-        sn->ref();                     /* @0x4f7770-77c/0x4f77c0-7d0 */
-        newElem += 16;
-    }
-
-    /* COPY loop — i < the OLD m_len8 (read @0x4f77dc BEFORE the update;
-     * the vendor restarts s0 at alloc+4 — 24(sp) @0x4f77f0). */
-    int oldLen = m_len8;
-    char* oldArray = (char*)m_array0;
-    char* dst = a + 4;
-    for (int i = 0; i < oldLen; i++) {
-        CTextRichStringElement* ne = (CTextRichStringElement*)dst;
-        CTextRichStringElement* oe = (CTextRichStringElement*)(oldArray + i*16);
-        ne->m_x0 = oe->m_x0;                       /* @0x4f7810-818 */
-        int nf = ne->m_ref4;
-        int of = oe->m_ref4;
-        ne->m_ref4 = (nf & (int)0xc0000000u)
-                   | ((int)(((unsigned)of << 2) >> 2) & 0x3fffffff);
-                                                   /* @0x4f7820-834 — DEAD
-                                                   * first store (the
-                                                   * vendor's two-stage
-                                                   * merge) */
-        ne->m_ref4 = (of & (int)0x40000000u) | (of & 0x3fffffff);
-                                                   /* @0x4f783c-84c — the
-                                                   * FINAL value */
-        ne->m_format8 = oe->m_format8;             /* @0x4f7850-858 —
-                                                    * verbatim */
-        *(QString*)(dst + 12) = *(QString*)(oldArray + i*16 + 12);
-                                                   /* @0x4f785c-864 —
-                                                   * QString::operator= */
-        dst += 16;
-    }
-
-    /* OLD-array release — the whole old capacity, backwards (the
-     * inlined-~QString idiom — clear() phase 2) + the free. */
-    if (oldArray != 0) {
-        char* oldEnd = oldArray + ((unsigned*)oldArray)[-1]*16;
-        char* p = oldEnd;
-        for (;;) {
-            if (p == oldArray)
-                break;
-            p -= 16;
-            QStringData* d = ((CTextRichStringElement*)p)->m_text12;
-            if (d->deref()) {
-                if (d == nk2_qte_shared_null)
-                    nk2_qte_shared_null = 0;
-                d->deleteSelf();
-            }
-        }
-        operator delete[](p - 4);
-    }
-
-    m_len8 = length;                   /* @0x4f7920 */
-    m_array0 = (int)(a + 4);           /* @0x4f7928 — the new alloc+4 */
 }
 
 
-CTextRichString& CTextRichString::operator=(const CTextRichString& src)
+CTextRichString& CTextRichString::operator=(const CTextRichString& other)
 {
-    /* vendor @0x4f7cd8 (744 B, _ZN15CTextRichStringaSERKS_) — round
-     * 8ce, IMPLEMENTED. The header comment carries the decode; the
-     * load-bearing facts:
-     *
-     * - clear() FIRST (@0x4f7d14 — the arg saved at 76(sp) @0x4f7d18).
-     * - m_coll = src.m_coll (@0x4f7d2c-7d34) — the collection ptr is
-     *   COPIED (shared, not owned — the old collection is never
-     *   released; consistent with the "not owned" model, 8bw/8cc).
-     * - m_len8 = src.m_len8 (@0x4f7d38); m_array0/m_cap4 = 0 re-stored
-     *   (@0x4f7d3c-7d44 — redundant after clear, reproduced).
-     * - src.m_len8 == 0 → return this (@0x4f7d40 bnez → epilogue).
-     * - GROW: alloc = operator new[](src.m_len8*16 + 4)
-     *   (@0x4f7d7c-7d88) — EXACTLY src.m_len8 elements — NO *2, NO
-     *   min-40 (the setLength grow's max(length*2, 40) does NOT apply
-     *   here); header [alloc+0] = src.m_len8 (@0x4f7d98).
-     * - INIT loop — IDENTICAL to setLength's (newCap-1 iterations; the
-     *   LAST element uninitialized; the flags mask; +8 = 0; +12 =
-     *   shared_null ref++; the makeSharedNull fallback @0x4f7e08-4f7e3c
-     *   — the vendor calls makeSharedNull DIRECTLY here; the skeleton
-     *   uses the same default-QString trick as setLength).
-     * - COPY loop (i < m_len8 = src.m_len8, reloaded @0x4f7efc): +0
-     *   copied (@0x4f7e80-7e88); +4 = the TWO-STAGE flags merge — the
-     *   first store (@0x4f7ea8) is DEAD (the second @0x4f7eb0-7ebc:
-     *   AND 0xbfffffff + OR the old bit 30 — final = (new &
-     *   0x80000000) | (old & 0x7fffffff); the setLength grow's final
-     *   = old & 0x7fffffff — it has NO new-bit-31 term: another
-     *   divergence); +8 = the old format VERBATIM (@0x4f7ec0-7ec8);
-     *   +12 via QString::operator= (@0x4f7ec4-7ed4 — a1 = the
-     *   SOURCE SLOT address).
-     * - **the per-element format refcount++** (@0x4f7ee4-7ef8:
-     *   a0 = [dstElem+8]; [a0+4] += 1) — the setLength grow copy has
-     *   NO such increment (PROVEN divergence — reproduced).
-     * - **the SRC-array release walk (@0x4f7f18-0x4f7f94) is
-     *   UNREACHABLE DEAD CODE** — no branch targets it (the copy loop
-     *   exits via `b` @0x4f7f10 → the epilogue @0x4f7d4c; the init
-     *   loop's exit → 0x4f7e40). The src array's texts are NEVER
-     *   released (a vendor leak — reproduced literally: no release).
-     * - return this (@0x4f7f0c move v0,s4 → @0x4f7d48). */
+    /* Qt 2.3's QTextRichString::operator= (qrichtext.cpp), 2026-12-18 */
     clear();
-    m_coll = src.m_coll;
-    m_len8 = src.m_len8;
+    m_coll = other.m_coll;
+    m_len8 = other.m_len8;
     m_array0 = 0;
     m_cap4 = 0;
-    if (m_len8 == 0)
-        return *this;
-    int newCap = m_len8;                 /* EXACTLY — no *2, no min-40 */
-    char* a = (char*)operator new[]((unsigned)(newCap*16 + 4));  /* _Znaj */
-    ((unsigned*)a)[0] = (unsigned)newCap;  /* the capacity header */
-    char* newElem = a + 4;
-
-    /* INIT loop — newCap-1 iterations (the vendor quirk: the last
-     * element stays uninitialized). */
-    for (int i = 0; i < newCap - 1; i++) {
-        CTextRichStringElement* e = (CTextRichStringElement*)newElem;
-        int f = e->m_ref4;
-        e->m_ref4 = (f | 0x3fffffff) & (int)0xbfffffffu;
-        e->m_format8 = 0;
-        QStringData* sn = nk2_qte_shared_null;
-        if (sn == 0) {
-            QString tmp;               /* the makeSharedNull fallback */
-            sn = nk2_qte_shared_null;
+    if ( m_len8 ) {
+        m_array0 = new CTextRichStringItem[ m_len8 ];
+        m_cap4 = m_len8;
+        for (int i = 0; i < m_len8; ++i ) {
+            m_array0[i] = other.m_array0[i];
+            m_array0[i].format->ref();
         }
-        e->m_text12 = sn;
-        sn->ref();
-        newElem += 16;
     }
-
-    /* COPY loop — i < m_len8 (= src.m_len8; reloaded each iteration —
-     * @0x4f7efc). */
-    char* dst = a + 4;
-    for (int i = 0; i < m_len8; i++) {
-        CTextRichStringElement* ne = (CTextRichStringElement*)dst;
-        CTextRichStringElement* oe =
-            (CTextRichStringElement*)((char*)src.m_array0 + i*16);
-        ne->m_x0 = oe->m_x0;                       /* @0x4f7e80-7e88 */
-        int nf = ne->m_ref4;
-        int of = oe->m_ref4;
-        int f1 = (nf & (int)0xc0000000u)
-               | ((int)(((unsigned)of << 2) >> 2) & 0x3fffffff);
-        ne->m_ref4 = f1;                           /* @0x4f7ea8 — DEAD
-                                                    * first store */
-        ne->m_ref4 = (f1 & (int)0xbfffffffu) | (of & (int)0x40000000u);
-                                                   /* @0x4f7eb0-7ebc —
-                                                   * the FINAL value */
-        ne->m_format8 = oe->m_format8;             /* @0x4f7ec0-7ec8 */
-        *(QString*)(dst + 12) = *(QString*)((char*)oe + 12);
-                                                   /* @0x4f7ec4-7ed4 —
-                                                   * QString::operator=
-                                                   * (a1 = the SOURCE
-                                                   * SLOT address —
-                                                   * a1+12 @0x4f7ecc) */
-        ((int*)ne->m_format8)[1]++;                /* @0x4f7ee4-7ef8 —
-                                                    * the format
-                                                    * [fmt+4] REFCOUNT++
-                                                    * (raw word — the
-                                                    * skeleton's
-                                                    * CTextCharFormat is
-                                                    * opaque; the
-                                                    * setLength grow has
-                                                    * NO such increment —
-                                                    * the proven
-                                                    * divergence) */
-        dst += 16;
-    }
-
-    /* NO src-array release — the vendor's release walk @0x4f7f18 is
-     * unreachable dead code (the leak is reproduced literally). */
     return *this;
 }
 
@@ -3838,67 +3595,24 @@ CTextCharFormat* CTextFormatCollection::registerFormat(const CTextCharFormat& fo
     return newF;                                       /* @0x4fa7a8 */
 }
 
-void CTextRichString::insert(int position, const QString& text,
-                             const CTextCharFormat& format)
+void CTextRichString::insert(int index, const QString& c,
+                             const CTextCharFormat& form)
 {
-    /* vendor @0x4fa928 (436 B) — round 8ch, IMPLEMENTED. The header
-     * comment carries the decode; the load-bearing facts:
-     *
-     * - registerFormat FIRST (@0x4fa968-78 — a0 = m_coll, a1 = the
-     *   format arg a3; the handle → s7) — BEFORE the setLength.
-     * - if (position >= m_len8): setLength(position+1) (@0x4fa988
-     *   `slt` + the delay-slot `addiu a1,a1,1` = m_len8+1 for the
-     *   OTHER path; @0x4fa998-0x4fa9a4 setLength(position+1)).
-     * - else: setLength(m_len8+1) (@0x4faa1c-28 — a1 = the delay-slot
-     *   m_len8+1) + the SHIFT loop (@0x4faa2c-0x4faad4): elements
-     *   [position..len-2] move UP to [position+1..len-1] — dst starts
-     *   at m_array0 + (len-1)*16, src = dst-16; the +0 word copy
-     *   (@0x4faa68-70); the TWO-STAGE flags merge (the first store
-     *   @0x4faa90 DEAD — final = (dst & 0x80000000) | (src &
-     *   0x7fffffff), @0x4faa74-7aa4); the +8 format VERBATIM (NO
-     *   refcount++ — @0x4faaa8-7ab0 — unlike operator='s copy @0x4f7ee4!);
-     *   the +12 text via QString::operator= (@0x4faaac-7ac0 — a1 =
-     *   src+12 = dst-4). The loop guard `position < s1` pre-checked
-     *   @0x4faa38 (skip when position >= len-1) + re-checked after
-     *   s1-- @0x4faac4.
-     * - element[position] setup (@0x4fa9ac-0x4fa9e8 — BOTH paths
-     *   merge here): +12 text = text (operator= @0x4fa9b8-7c4 —
-     *   releases the old); +4 |= 0x3fffffff (@0x4fa9d4-7e4 — OR ONLY,
-     *   no mask — vs setLength's init (|0x3fffffff)&0xbfffffff);
-     *   +8 = handle (@0x4fa9e8). +0 (m_x0) UNTOUCHED. Returns void. */
-    CTextCharFormat* handle = m_coll->registerFormat(format);
-    if (position >= m_len8) {
-        setLength(position + 1);
-    } else {
-        setLength(m_len8 + 1);
-        int s1 = m_len8 - 1;
-        if (position < s1) {
-            char* dst = (char*)m_array0 + (m_len8 - 1)*16;
-            for (;;) {
-                char* src = dst - 16;
-                ((int*)dst)[0] = ((int*)src)[0];       /* +0 copy */
-                int nf = ((int*)dst)[1];
-                int of = ((int*)src)[1];
-                int f1 = (nf & (int)0xc0000000u)
-                       | ((int)(((unsigned)of << 2) >> 2) & 0x3fffffff);
-                ((int*)dst)[1] = f1;                   /* DEAD store #1 */
-                ((int*)dst)[1] = (f1 & (int)0xbfffffffu)
-                               | (of & (int)0x40000000u);  /* FINAL */
-                ((CTextRichStringElement*)dst)->m_format8 =
-                    ((CTextRichStringElement*)src)->m_format8;  /* verbatim */
-                *(QString*)(dst + 12) = *(QString*)(src + 12);  /* operator= */
-                s1--;
-                if (!(position < s1))
-                    break;
-                dst -= 16;
-            }
-        }
+    /* Qt 2.3's QTextRichString::insert (qrichtext.cpp), 2026-12-18 */
+    CTextCharFormat* f = m_coll->registerFormat( form );
+
+    if ( index >= m_len8 ) {                    // insert after end
+        setLength( index+1 );
+    } else {                                    // normal insert
+        int nlen = m_len8 + 1;
+        setLength( nlen );
+        for (int i = m_len8-1; i > index; --i)
+            m_array0[i] = m_array0[i-1];
     }
-    CTextRichStringElement* e =
-        (CTextRichStringElement*)((char*)m_array0 + position*16);
-    *(QString*)((char*)e + 12) = text;         /* releases the old text */
-    e->m_ref4 = e->m_ref4 | 0x3fffffff;        /* OR ONLY */
-    e->m_format8 = handle;
+
+    m_array0[index].c = c;
+    m_array0[index].format = f;
+    m_array0[index].width = -1;
 }
 
 /* ---- round 8cy: the table cluster — CTextTableCell (the QLayoutItem

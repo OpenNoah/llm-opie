@@ -387,6 +387,7 @@ public:
     QColor color() const { return m_color12; }
     QFont font() const { return m_font8; }
     QString anchorHref() const { return m_str32; }
+    void ref() { m_ref4++; }   /* QShared::ref (Qt: QTextCharFormat : public QShared) */
     QString anchorName() const { return m_str36; }
     bool useLinkColor() const { return m_flags48 & 1; }
     CTextCustomItem* customItem() const { return m_item44; }
@@ -881,10 +882,16 @@ struct CTextRichStringElement
 
 /* Qt's QTextRichString::Item layout, for code transcribed from Qt
  * (2026-12-18): the same 16 bytes as CTextRichStringElement, with
- * +4 as Qt's `signed int width : 30; uint newline : 1;`. Never
- * constructed; reached by casting an element pointer. */
+ * +4 as Qt's `signed int width : 30; uint newline : 1;`. The
+ * CTextRichString array is of these (m_array0). */
 struct CTextRichStringItem
 {
+    CTextRichStringItem()
+    : width(-1),newline(0),format(0)
+    {
+    };
+    ~CTextRichStringItem() {
+    };
     int base;
     signed int width : 30;
     uint newline : 1;
@@ -1030,7 +1037,7 @@ public:
          *     7c4 — releases the old); +4 |= 0x3fffffff (@0x4fa9d4-7e4
          *     — OR ONLY, no mask); +8 = handle (@0x4fa9e8). +0 (m_x0)
          *     UNTOUCHED. Returns void. */
-     int m_array0;                   /* +0 — the ELEMENT-ARRAY allocation
+     CTextRichStringItem* m_array0;   /* Qt's items (was int) */                   /* +0 — the ELEMENT-ARRAY allocation
                                      * pointer (zeroed by the ctor
                                      * @0x4efc6c; setLength's GROW stores
                                      * alloc+4 @0x4f7928 `sw v0,0(s5)` —
