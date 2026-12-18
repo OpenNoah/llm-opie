@@ -51,13 +51,13 @@ signals:
 protected:
     void keyPressEvent(QKeyEvent*);   /* @0x455270 (168 B) — override */
 
-private:
-    unsigned char m_flag328;   /* +328 — the first own member (sizeof
-                                  (QTable) = 328 probed) — set to 0 in
-                                  the ctor; the keyPressEvent base-call
-                                  gate; NOTHING else writes it → always
-                                  0 — vestigial (the NK2MultiLineEdit
-                                  m_flag328 pattern) */
+public:
+    /* +328 — the first own member (sizeof(QTable) = 328 probed). The
+     * ctor clears it; keyPressEvent passes keys to QTable only while it
+     * is 0. vleCellSet::initValue sets it to 1 directly (so the member
+     * is public), making that table swallow every key after the
+     * Escape/Enter signals. */
+    bool m_flag328;
 };
 
 #endif /* NK2TABLE_H */

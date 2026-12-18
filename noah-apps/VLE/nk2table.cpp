@@ -1,7 +1,8 @@
 /* nk2table.cpp — NK2Table (the vendor's QTable subclass) — round 8eT
  * (§38ed, 2026-12-17). See nk2table.h for the class map: NK2Table :
  * QTable : QScrollView (the OLD Qt 2.x table class); sizeof(QTable) =
- * 328 → m_flag328 = the first own member (vestigial — always 0); the
+ * 328 → m_flag328 = the first own member (0 except in vleCellSet's
+ * variable table, which sets it to 1); the
  * ctor forwards to QTable(numRows, numCols, parent, name); keyPress
  * Event = the Escape/Enter signal emits + the gated base call. */
 
@@ -24,8 +25,8 @@ void NK2Table::keyPressEvent(QKeyEvent* e)
      * emit pressEsc(); Key_Enter (4101 = 0x1005) → emit pressEnter();
      * then the gated base call: `if (m_flag328 == 0)
      * QTable::keyPressEvent(e);` — the member != 0 path SWALLOWS the
-     * event (@0x4552fc bnez → the bare return) — DEAD (the member is
-     * never non-zero — nothing in the class writes it). The emits: the
+     * event (@0x4552fc bnez → the bare return). Live: vleCellSet's
+     * table sets the flag to 1 (notes 16 §70). The emits: the
      * moc signal emitters @0x5b1154/0x5b1174 (the 32-B activate_signal
      * tails — the signature strings off the 0x5d0000 anchor). */
     switch (e->key()) {
