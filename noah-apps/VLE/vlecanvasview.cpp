@@ -8123,10 +8123,11 @@ void VLECanvasView::readDataList(QStringList& list)
      * read + SECTIONS 1 (two_obj) + 2 (hdbzq) + 3 (dianxian) + 4+5
      * (3_15vbiao/06_3abiao — THE CLONE PAIR) + 6 (ddszkg) + 7 (dcjdq)
      * + the NOTE section (PARTIAL — the +20 QString helper + the +48
-     * COW list BLOCKED) + 8 (heihezi — the simplest) REAL; the version
-     * branch + the shared-null machinery + the type switch + the
-     * per-record callbacks + phase 1 (the ±4 record-origin ambiguity)
-     * + phase 2 (the fun_graph confirmation) + pic (the #402 marker
+     * COW list BLOCKED) + 8 (heihezi — the simplest) + PHASE 1
+     * (CONSUMPTION-ONLY — the [gp−27840] fields BLOCKED) + PHASE 2
+     * (the fun_graph fields REAL — the registration/callbacks BLOCKED)
+     * REAL; the version branch + the shared-null machinery + the type
+     * switch + the per-record callbacks + pic (the #402 marker
      * semantics) + the tail = documented placeholders
      * (BLOCKED/unmapped). 8gAW also FIXED the openFromFile stride bug
      * (the ×4 unit error → dianxian[just_obj_no*212 + 204]). */
@@ -8509,14 +8510,93 @@ void VLECanvasView::readDataList(QStringList& list)
     /* cur = the first unconsumed (the filler); phase 1's count =
      * list[cur+1]. */
 
+    /* PHASE 1 (0x52CC1C-0x52CEA8): CONSUMPTION-ONLY — the field writes
+     * are BLOCKED: [gp−27840] (0x645A20 — 594 refs — THE CENTRAL
+     * GLOBAL OBJECT) identity open (the stride-68 records — no matching
+     * array in the reconstruction; the ±4 record-origin ambiguity).
+     * The vendor also runs [gp−30896](base+64, de−8060) on the count<=0
+     * path (the constant-init — BLOCKED). 7 entries/iteration × count1
+     * (the preamble s0 += 2 — re-verified 8gB1: `addiu s0,s0,2`, NOT
+     * s8 — + 7/iter; the unified model holds: count = list[cur+1],
+     * cur += 2, consume 7×count). */
+    int phase1_count = list[cur + 1].toInt(0, 10);
+    cur += 2;
+    if (phase1_count > 0)
+        cur += 7 * phase1_count;
+
+    /* PHASE 2 (0x52CEC4-0x52D944): THE FUN_GRAPH-CANDIDATE RECORDS —
+     * 71 entries/record (the 21-entry header + the 5×10 inner); the
+     * record = 384 B = 96 ints → **fun_graph[960] (10×384) — the
+     * stride-384 target**. The preamble: count2 = list[cur+1];
+     * count2 <= 0 → skip → the pic gate. THE REGISTRATION (#462(4) +
+     * [gp−29568](s0) + [s8] = s0 — the parallel array [gp−31260]) and
+     * THE PER-RECORD CALLBACKS ([gp−21472](rec) + [gp−28476](rec)) =
+     * BLOCKED (external). */
+    int phase2_count = list[cur + 1].toInt(0, 10);
+    cur += 2;
+    if (phase2_count > 0) {
+        for (int rec = 0; rec < phase2_count; rec++) {
+            int* r = fun_graph + rec * 96;   /* the 384-B record */
+            /* --- THE 21-ENTRY HEADER --- */
+            *(double*)((char*)r + 0) = list[cur].toDouble(0);       /* +0/+4 */
+            *(double*)((char*)r + 8) = list[cur + 1].toDouble(0);   /* +8/+12 */
+            /* the 4 FLOATs (#242 toDouble + cvt.s.d — double→float): */
+            *(float*)((char*)r + 16) = (float)list[cur + 2].toDouble(0);
+            *(float*)((char*)r + 20) = (float)list[cur + 3].toDouble(0);
+            *(float*)((char*)r + 24) = (float)list[cur + 4].toDouble(0);
+            *(float*)((char*)r + 28) = (float)list[cur + 5].toDouble(0);
+            r[8] = list[cur + 6].toInt(0, 10);    /* +32 */
+            r[9] = list[cur + 7].toInt(0, 10);    /* +36 */
+            r[10] = list[cur + 8].toInt(0, 10);   /* +40 */
+            /* THE "true" BYTE FLAGS (#681/76 = QString operator== vs
+             * de−1508 = "true"): 1 on match, 0 on mismatch (the cold
+             * blocks' `sb zero`): */
+            ((char*)r)[44] = (list[cur + 9] == QString("true")) ? 1 : 0;
+            ((char*)r)[45] = (list[cur + 10] == QString("true")) ? 1 : 0;
+            *(QString*)(void*)((char*)r + 48) = list[cur + 11];  /* +48 */
+            ((char*)r)[52] = (list[cur + 12] == QString("true")) ? 1 : 0;
+            *(QString*)(void*)((char*)r + 56) = list[cur + 13];  /* +56 */
+            ((char*)r)[60] = (list[cur + 14] == QString("true")) ? 1 : 0;
+            r[16] = list[cur + 15].toInt(0, 10);  /* +64 */
+            r[17] = list[cur + 16].toInt(0, 10);  /* +68 (an INT — the
+                                                     * anon fn's "flag +68") */
+            r[18] = list[cur + 17].toInt(0, 10);  /* +72 */
+            r[19] = list[cur + 18].toInt(0, 10);  /* +76 */
+            r[20] = list[cur + 19].toInt(0, 10);  /* +80 */
+            r[21] = list[cur + 20].toInt(0, 10);  /* +84 */
+            cur += 21;
+            /* --- THE INNER LOOP (5 iterations × 10 entries; the bound:
+             * the counter vs 5 — the s0/s4/s5 += 4 + s2 += 8 stride
+             * split (512−128 = 384) = the record arithmetic) --- */
+            for (int k = 0; k < 5; k++) {
+                r[22 + k] = list[cur].toInt(0, 10);          /* +88+4k */
+                r[27 + k] = list[cur + 1].toInt(0, 10);      /* +108+4k */
+                *(QString*)(void*)((char*)r + 128 + 4 * k) = list[cur + 2];   /* +128+4k */
+                *(QString*)(void*)((char*)r + 148 + 4 * k) = list[cur + 3];   /* +148+4k */
+                r[42 + k] = list[cur + 4].toInt(0, 10);      /* +168+4k */
+                *(double*)((char*)r + 192 + 8 * k) = list[cur + 5].toDouble(0);  /* +192+8k */
+                *(double*)((char*)r + 232 + 8 * k) = list[cur + 6].toDouble(0);  /* +232+8k */
+                r[68 + k] = list[cur + 7].toInt(0, 10);      /* +272+4k */
+                *(double*)((char*)r + 296 + 8 * k) = list[cur + 8].toDouble(0);  /* +296+8k */
+                *(double*)((char*)r + 336 + 8 * k) = list[cur + 9].toDouble(0);  /* +336+8k */
+                cur += 10;
+            }
+            /* THE REGISTRATION + THE CALLBACKS: BLOCKED (#462(4) +
+             * [gp−29568](s0) + [s8] = s0 — the parallel array
+             * [gp−31260]; [gp−21472](rec) + [gp−28476](rec)). */
+        }
+    }
+    /* cur = the first unconsumed (the filler); THE PIC GATE entry =
+     * list[cur] (the gate reads at(s1) DIRECTLY — not a filler skip). */
+
     /* [sp+104]/maxTrack: the consumer = THE TAIL (0x52DC70 → the
      * [gp−31772] publish) — placeholder (the tail is unmapped in the
      * transcription). */
     (void)maxTrack;
 
-    /* PHASE 1 + PHASE 2 + PIC + THE TAIL: placeholders (the map
-     * above — each section's decode is complete; the transcription
-     * lands section-by-section in the following rounds). */
+    /* PIC + THE TAIL: placeholders (the map above — each section's
+     * decode is complete; the transcription lands section-by-section
+     * in the following rounds). */
 }
 
 void VLECanvasView::saveDataList(QStringList& list)
