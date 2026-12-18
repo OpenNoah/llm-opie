@@ -229,7 +229,7 @@ public:
     void openHeiHeZi();       /* @0x5253e0 (304 B) — STUB (the vleInputPassword dep — §38en) */
     void toCreateHeiHeZi();   /* @0x531580 (1120 B) — DECODED 8fo, COMMENT-ONLY (the vleHeiHeZi dialog-gated black-box create — the full machine documented) */
     void changePictureOrSymbol(); /* @0x5267fc (180 B) — the 8fE REAL (the show_sign toggle + the pici loop) */
-    void update_t();          /* @0x52f464 (508 B) — STUB (the clock/elapsed FP — §38eo) */
+    void update_t();          /* @0x52f464 (508 B) — the clock/elapsed update (IDENTICAL) */
     void saveToFile(const QString& listFile, const char* blobFile);
         /* @0x541a90 (1668 B) — the 8fF REAL: the TWO-output save — blobFile =
          * the image blob (the pic[] entries' QImage::save → "/tmp/tmpimg.png"
@@ -264,8 +264,8 @@ public:
     void readDataList(QStringList& list);   /* @0x529834 (19644 B) — REAL (multiset equal bar GOT reloads/inlined stubs) */
     void saveDataList(QStringList& list);   /* @0x535b4c (48964 B) — STUB */
     void haveAdjustedObject();/* @0x5233a8 (908 B) — the 8fm REAL (the adjust dispatcher — moving=0 + the clamps + the case paths) */
-    void update_v();          /* @0x542114 (12604 B) — STUB (the voltage update —
-                                 toCreateObject calls it; the proc family round) */
+    void update_v();          /* @0x542114 (12604 B) — the voltage update (implemented;
+                                 toCreateObject and procTiming call it) */
 
     /* The 26 create* stubs (the createObject dispatch targets — the bodies
      * land in the create-family rounds; the stubs name-match now). */
@@ -305,7 +305,7 @@ public slots:
     void procLongPress();     /* @0x547680 (884 B) — the 8fp REAL (the long-press menu — the 9-case jump table + the negative-ID quirk documented) */
     void procObjectAttribute();/* @0x528188 (2816 B) — the attribute dialog for adjust_key (notes 16 §74) */
     void redraw();            /* @0x525e14 (208 B) — the 8fl REAL (fill + VLEDraw::redraw + repaint) */
-    void doing();             /* @0x527DE4 (932 B) — STUB (the 8fw decode — the HLS cluster + VLEProgramWnd deps) */
+    void doing();             /* @0x527DE4 (932 B) — the solve run (IDENTICAL) */
     void setKey(E_CREATE_KEY);/* @0x526a9c (252 B) — the 8fq REAL (the qDebug quirk + the -1-path wire cleanup + the resize) */
 
 private slots:
