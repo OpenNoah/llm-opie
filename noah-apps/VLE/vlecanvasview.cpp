@@ -8119,17 +8119,20 @@ void VLECanvasView::readDataList(QStringList& list)
      * vendor symbol _ZN10QValueListI7QStringEixEj @0x55A0E8 — NOT
      * at() — Qt 2.3.10's at() returns a NodePtr!; operator[] DETACHES
      * (the COW) + returns T& — the transcription uses list[i]);
-     * f = QString::operator=. ROUNDS 8gAU-B0: the preamble's count
+     * f = QString::operator=. ROUNDS 8gAU-B2 — **THE TRANSCRIPTION ARC
+     * COMPLETE (as far as faithfully possible)**: the preamble's count
      * read + SECTIONS 1 (two_obj) + 2 (hdbzq) + 3 (dianxian) + 4+5
      * (3_15vbiao/06_3abiao — THE CLONE PAIR) + 6 (ddszkg) + 7 (dcjdq)
      * + the NOTE section (PARTIAL — the +20 QString helper + the +48
-     * COW list BLOCKED) + 8 (heihezi — the simplest) + PHASE 1
-     * (CONSUMPTION-ONLY — the [gp−27840] fields BLOCKED) + PHASE 2
-     * (the fun_graph fields REAL — the registration/callbacks BLOCKED)
-     * REAL; the version branch + the shared-null machinery + the type
-     * switch + the per-record callbacks + pic (the #402 marker
-     * semantics) + the tail = documented placeholders
-     * (BLOCKED/unmapped). 8gAW also FIXED the openFromFile stride bug
+     * COW list BLOCKED) + 8 (heihezi) + PHASE 1 (CONSUMPTION-ONLY) +
+     * PHASE 2 (the fun_graph fields REAL) REAL. **THE BLOCKED REGION
+     * (documented below — NO faithful code possible)**: the version
+     * branch + the shared-null machinery + the section-1 type switch +
+     * the per-record callbacks + the pic/program GATES (the #402 marker
+     * semantics + the [gp−24688] GBK constructor — unresolved) + the
+     * program fields (the [gp−29448] identity open) + the tail (the
+     * external callbacks + the [gp−31772] publish + the shared-null
+     * detaches) + the epilogue. 8gAW FIXED the openFromFile stride bug
      * (the ×4 unit error → dianxian[just_obj_no*212 + 204]). */
 
     /* THE PREAMBLE's count (at(2) → #622 = toInt(0,10)): REAL. The
@@ -8594,9 +8597,56 @@ void VLECanvasView::readDataList(QStringList& list)
      * transcription). */
     (void)maxTrack;
 
-    /* PIC + THE TAIL: placeholders (the map above — each section's
-     * decode is complete; the transcription lands section-by-section
-     * in the following rounds). */
+    /* ================= THE BLOCKED REGION (8gB2 — documented; NO
+     * faithful code possible — every piece is external/unresolved) ===
+     *
+     * THE PIC GATE (0x52D948): reads at(s1 = cur) DIRECTLY (not a
+     * filler skip); [gp−24688](sp+52, de+4200 = "[图片]" GBK) — the
+     * QString-from-bytes constructor (0x5C2FF4 — vendor-internal) —
+     * then #402/1327(entry, local) — THE MARKER MATCH (the semantics
+     * unresolved: the result beqz → gate 2 — consistent with operator==
+     * (0 = no match) but the #681/#402 selector split + the GBK codec
+     * path are open). GATE 1 HIT → count = list[cur+1] (blez → gate 2);
+     * the PIC LOOP (3 entries/record: cx → +4, cy → +8, B-flag → +12;
+     * s0 = pic base+12, += 16; s1 += 3) → falls through into GATE 2.
+     * GATE 2 (0x52DB2C): the same shape with de+4208 = "[程序]" —
+     * bnez → THE PROGRAM SECTION; else → the version check.
+     *
+     * THE PROGRAM SECTION (0x52E010-0x52E22C — the "[程序]" target):
+     * count → [[gp−29448]+0] (0x6453D8 — 20 refs — the identity OPEN,
+     * no matching array); blez → the version check; **stride 2016
+     * (s3 += 2016 + s6 += 504 — the redundant parallel counters)**;
+     * per record: 4 ints → +4/+8/+12/+16; **record+4 = N (the QSTRING
+     * count — the blez gate, re-read every inner iteration)**; N
+     * QStrings → +20+4k; the exit → the version check. CONSUMPTION-ONLY
+     * would be transcribable IF the gate resolved — BLOCKED (the gate +
+     * the [gp−29448] identity).
+     *
+     * THE VERSION CHECK (0x52DBCC): lwc1 de−9736 = 1.0f; c.lt.s vs $f20
+     * (the preamble's version float — BLOCKED); if 1.0 < version:
+     * [[sp+176]+608] = at(s1)→#622; → THE TAIL.
+     *
+     * THE TAIL (0x52DC24-0x52DCEC): the two_obj re-walk (s1 =
+     * [gp−29872]+8, s2 = 200 — the 262-ref central global; the
+     * [gp−32312](counter) per-record call — external) + THE CONSUMER
+     * (0x52DC70: maxTrack → [gp−31772] — THE PUBLISH to the external
+     * global int*) + the TWO detaches ([sp+72] @0x52DC84 + [sp+68]
+     * @0x52DCB4 — the shared-null machinery → the preamble's 0x529B50/64).
+     *
+     * THE COLD BLOCKS (0x52DCF0-0x52DFA8): the type-6 special (0x52DCF0
+     * = the 8gAI "52DCf0" target: dbl@232 == 8.3 → +232/236 AND +272/276
+     * = 8.3333 → b 0x52A294) + the note-template rejoin/factory-1850
+     * paths + the detaches + the "true" mismatch blocks — all belong to
+     * the BLOCKED regions above.
+     *
+     * THE EPILOGUE: the return runs through the preamble's detach
+     * machinery (the last instruction = 0x52E3B4: li v0,-24; b 0x52E30C).
+     *
+     * THE DEFAULT-CONSTANT BLOCKS (0x52E244-0x52E3B4): the two_obj
+     * type-switch sentinels ({−15,−6}/{13,−16,−9}/{−12,11}/{−7,9,4}/
+     * {−12,12}/{−1,−15}/{−14,14}/{−20,−17,−15,15}/{−1,−21}/{20,−16,−17,12}/
+     * {−24}...) — the 96-entry table @de+7824 UNMAPPED (the section-1
+     * type-switch placeholder above). */
 }
 
 void VLECanvasView::saveDataList(QStringList& list)
