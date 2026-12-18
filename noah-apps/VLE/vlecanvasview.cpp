@@ -7664,7 +7664,13 @@ void VLECanvasView::openFromFile(const QString& listFile, const char* blobFile)
 
 void VLECanvasView::readDataList(QStringList& list)
 {
-    /* @0x529834 (19644 B — THE LIST-ENTRY PARSER) — STUB; **THE 8gAH
+    /* 2026-12-18 STATUS: REAL except the program variables (myallbl)
+     * and programs (myallcx), which are consumed but not stored until
+     * allbl/allcx are reconstructed (np1501 notes 16 §47). The round
+     * comments below predate that; where they say BLOCKED or
+     * conditional, the code and §47 are authoritative.
+     *
+     * @0x529834 (19644 B — THE LIST-ENTRY PARSER); **THE 8gAH
      * STRUCTURAL MAP** (rdl.txt, 4836 lines — the full decode is the
      * multi-round arc; the map below is the REAL round's blueprint):
      *
