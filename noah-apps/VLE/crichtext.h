@@ -2253,7 +2253,7 @@ public:
          * are the documented stubs below). */
 
     /* ---- the parser family (skeleton stubs — the cluster rounds) ---- */
-    static char space_;
+    static bool space_;   /* Qt's (the vendor loads it with lbu) */
         /* the vendor's CRichText::space_ — the static char @0x647ec0
           * (.bss); init zeroes it (@0x5149cc). ROUND 8du CORRECTION:
           * 0x647EC0 is the **__cxa_guard object** of parseWord's
@@ -2270,9 +2270,9 @@ public:
           * vendor's memory op. */
 
     bool parse(CTextParagraph* par, const QStyleSheetItem* item,
-               CTextParagraph* par2, const CTextCharFormat& fmt,
+               CTextParagraph* par2, CTextCharFormat fmt,   /* by value, as Qt and the vendor */
                const QString& source, int& state,
-               QStyleSheetItem::WhiteSpaceMode wsm);
+               QStyleSheetItem::WhiteSpaceMode wsm = QStyleSheetItem::WhiteSpaceNormal);
         /* vendor @0x5108dc (16040 B) — the parser body. NO sret (a0 =
          * this @0x514a14 — void return; the result is unused at the
          * call site) — 7 declared args: this/par/item/par2 in
@@ -2452,10 +2452,10 @@ public:
     char m_pad125[3];                  /* +125..+127 */
     QString m_context128;              /* +128 — the context */
     QStyleSheetItem* m_item132;        /* +132 — the +76 copy */
-    QStyleSheet* m_ss136;              /* +136 — zeroed after init;
+    const QStyleSheet* m_ss136;   /* Qt: const QStyleSheet* sheet_ */              /* +136 — zeroed after init;
                                         * init: item = ss->item("")
                                         * (the CONST overload) */
-    QMimeSourceFactory* m_factory140;  /* +140 — zeroed after init */
+    const QMimeSourceFactory* m_factory140;   /* Qt: const */  /* +140 — zeroed after init */
     const QStyleSheetItem* m_rootItem144; /* +144 — init: the root item
                                         * from ss->item("") @0x514978
                                         * (the CONST overload) */

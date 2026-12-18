@@ -394,92 +394,41 @@ void CTextParagraph::init()
  * `move a1,zero` @0x5175d8), the name = '' (@0x5cf380 via the
  * QString(const char*) ctor). QStyleSheetItem = the 4-B handle
  * (new(4)). */
-static QStyleSheetItem* crNewDefaultItem()
-{
-    return new QStyleSheetItem(0, QString(""));
-}
 
-CRichText::CRichText(const QString& source, const QFont& font,
+CRichText::CRichText(const QString& doc, const QFont& font,
                      const QString& context, int margin,
-                     const QMimeSourceFactory* factory, const QStyleSheet* ss)
-    : CTextParagraph(0, new CTextFormatCollection,
-                     CTextCharFormat(font, QColor()),
-                     crNewDefaultItem())
+                     const QMimeSourceFactory* factory, const QStyleSheet* sheet)
+    : CTextParagraph( 0, new CTextFormatCollection(),
+                      CTextCharFormat( font, QColor() ), new QStyleSheetItem(0,"") )
 {
-    /* vendor @0x5174e8 (1444 B) — FULLY DECODED (round 8bf) — the
-     * call-flow-level implementation (the base ctor + init are the
-     * documented skeleton stubs):
-     *   coll = new(32) CTextFormatCollection (@0x517524/0x517550 —
-     *     the init-list argument above);
-     *   fmt = CTextCharFormat(font, QColor()) — the stack local @sp+52
-     *     (@0x517568 — the init-list temporary; QColor() = {pix=0,
-     *     rgbVal=RGB_INVALID=0x40000000} — qcolor.h:46/151-152 —
-     *     matching the vendor's stores @0x517578/0x51757c). The
-     *     vendor destroys it right after the base ctor (@0x517648);
-     *     the C++ temporary's lifetime is compiler-defined —
-     *     UNOBSERVABLE in the skeleton (empty ctor/dtor); the real
-     *     implementation makes it explicit.
-     *   item = new(4) QStyleSheetItem(NULL, "") — crNewDefaultItem();
-     *   CTextParagraph(this, 0, coll, fmt, item) — the 4-arg base
-     *     ctor (@0x5175e8 — the init list);
-     *   [this+128] = context (the shared_null ref++ dance @0x517668-
-     *     0x517690 = the natural QString assign); [this+132] = [this+76]
-     *     (@0x51766c/0x517680);
-     *   factory = factory ?: QMimeSourceFactory::defaultFactory()
-     *     (@0x5178f0 — the beqz s4 leg); ss = ss ?: QStyleSheet::
-     *     defaultSheet() (@0x5178c0 — the beqz s5 leg);
-     *   [this+140] = factory; [this+136] = ss (@0x5176a8/0x5176ac);
-     *   item->setDisplayMode(QStyleSheetItem::DisplayBlock)
-     *     (@0x5176b4 — a1 = 0 via the delay slot @0x5176c0; the
-     *     DisplayMode enum {DisplayBlock=0, DisplayInline,
-     *     DisplayListItem, DisplayNone} — src/kernel/qstylesheet.h:
-     *     68-72);
-     *   item->setFontFamily(font.family()) (@0x5176e8 — the implicit
-     *     QString(const char*) conversion, qstring.h:364; the
-     *     temporary dtor @0x517724);
-     *   setFontItalic(font.italic()) @0x517754; setFontUnderline
-     *     (font.underline()) @0x517784; setFontWeight(font.weight())
-     *     @0x5177b4; setFontSize(font.pointSize()) @0x5177e4;
-     *   item->setLogicalFontSize(3) (@0x5177fc — the HARDWIRED 3,
-     *     the `li a1,3` delay slot @0x517808);
-     *   item->setMargin(QStyleSheetItem::MarginAll, margin)
-     *     (@0x517814 — MarginAll = 4 (the `li a1,4` @0x517820 — the
-     *     Margin enum {MarginLeft, MarginRight, MarginTop,
-     *     MarginBottom, MarginAll, ...} src/kernel/qstylesheet.h:
-     *     117-125); a2 = [sp+160] = the margin arg);
-     *   [this+148] = 1 (the byte, @0x51782c `sb v0,148`);
-     *   CRichText::init(source, &localInt@sp+40) (@0x517834 — the
-     *     localInt = 0 @0x5176b0);
-     *   [this+136] = 0; [this+140] = 0 (@0x517848/0x51784c — the
-     *     ss/factory ZEROED after init — reproduced literally).
-     * The dead teardown region @0x51790c-0x517a8c (~CTextParagraph +
-     * the collection delete + the dtor family — unreachable in the
-     * ctor: the fallback paths rejoin @0x5176a4/0x5176ac) is NOT
-     * reproduced. The 9-arg ctor @0x515188 (the copy-variant with
-     * the 5-arg base ctor + the QMap) has NO callers — dead,
-     * documented not reproduced. */
+    /* Qt 2.3's QRichText ctor (qrichtext.cpp:358), 2026-12-18 */
+    m_item132 = (QStyleSheetItem*)m_item76;
     m_context128 = context;
-    m_item132 = m_item76;
-    /* the vendor stores the raw words (no const at machine level —
-     * the ctor args are const (PK18QMimeSourceFactory/PK11QStyleSheet
-     * in the mangling) while defaultFactory()/defaultSheet() return
-     * non-const — the const_cast bridges the skeleton's typed fields) */
-    m_factory140 = const_cast<QMimeSourceFactory*>(
-        factory ? factory : QMimeSourceFactory::defaultFactory());
-    m_ss136 = const_cast<QStyleSheet*>(ss ? ss : QStyleSheet::defaultSheet());
+
+    // for access during parsing only
+    m_factory140 = factory? factory : QMimeSourceFactory::defaultFactory();
+    // for access during parsing only
+    m_ss136 = sheet? sheet : (QStyleSheet*)QStyleSheet::defaultSheet();
+
+    int pos = 0;
+
+    //set up base style
+
     m_item132->setDisplayMode(QStyleSheetItem::DisplayBlock);
-    m_item132->setFontFamily(font.family());
-    m_item132->setFontItalic(font.italic());
-    m_item132->setFontUnderline(font.underline());
-    m_item132->setFontWeight(font.weight());
-    m_item132->setFontSize(font.pointSize());
-    m_item132->setLogicalFontSize(3);
-    m_item132->setMargin(QStyleSheetItem::MarginAll, margin);
-    m_flag148 = 1;
-    int state = 0;
-    init(source, state);
-    m_ss136 = 0;
+    m_item132->setFontFamily( font.family() );
+    m_item132->setFontItalic( font.italic() );
+    m_item132->setFontUnderline( font.underline() );
+    m_item132->setFontWeight( font.weight() );
+    m_item132->setFontSize( font.pointSize() );
+    m_item132->setLogicalFontSize( 3 );
+    m_item132->setMargin( QStyleSheetItem::MarginAll, margin );
+
+    m_flag148 = TRUE;
+    init( doc, pos );
+
+    // clear references that are no longer needed
     m_factory140 = 0;
+    m_ss136 = 0;
 }
 
 CRichText::CRichText(const QMap<QString, QString>& attr, const QString& source,
@@ -538,11 +487,9 @@ CRichText::CRichText(const QMap<QString, QString>& attr, const QString& source,
     m_context128 = context;         /* contxt = context */
 
     // for access during parsing only
-    m_factory140 = const_cast<QMimeSourceFactory*>(
-        factory ? factory : QMimeSourceFactory::defaultFactory());
+    m_factory140 = factory? factory : QMimeSourceFactory::defaultFactory();
     // for access during parsing only
-    m_ss136 = const_cast<QStyleSheet*>(
-        sheet ? sheet : (QStyleSheet*)QStyleSheet::defaultSheet());
+    m_ss136 = sheet? sheet : (QStyleSheet*)QStyleSheet::defaultSheet();
 
     m_item132->setDisplayMode(QStyleSheetItem::DisplayBlock);
     m_item132->setMargin(QStyleSheetItem::MarginAll, margin);
@@ -590,94 +537,45 @@ CRichText::~CRichText()
     delete m_flow120;
 }
 
-char CRichText::space_;   /* the vendor's static char @0x647ec0 (.bss) */
+bool CRichText::space_;   /* the vendor's static char @0x647ec0 (.bss) */
 
-void CRichText::init(const QString& source, int& state)
+void CRichText::init(const QString& doc, int& pos)
 {
-    /* vendor @0x5148ec (2204 B) — FULLY DECODED (round 8bh),
-     * call-flow-level (the parse family = the documented stubs):
-     *  - flow == 0 → flow120 = new CTextFlow — the new(80) + CTextFlow()
-     *    @0x514e0c-0x514e3c (sizeof(CTextFlow) = 80; the store in the
-     *    `b 0x51493c` delay slot).
-     *  - L = QString('') (@0x51493c-0x514954); item = m_ss136->item(L)
-     *    — the CONST QStyleSheet::item overload (the stub index 2464
-     *    @0x4e... 0x514960); m_rootItem144 = item (@0x514978); ~L.
-     *  - flag124 = 1 (@0x5149c8 — the sticky eat flag INIT); space_ = 0
-     *    (@0x5149cc — the static char zeroed every init).
-     *  - if (!flag148): the single-pass path @0x514d9c: fmt = the copy
-     *    of the +8 charFormat member; parse(this, this, m_item76, 0,
-     *    fmt, source, state, WhiteSpaceNormal); ~fmt; [this+152] = 0
-     *    (the `sw zero,152` delay slot @0x514e00); RETURN — DEAD in
-     *    practice (the 6-arg ctor sets +148 = 1 @0x51782c before the
-     *    init call @0x517834).
-     *  - the LOOP path (flag148 != 0 — the normal case): fmt = the
-     *    copy of +8 (the copy ctor @0x5149e4 from s8 = this+8);
-     *    parse(this, m_item76, 0, fmt, source, state, wsm=0)
-     *    (@0x514a1c — a0 = this (NO sret), a1 = par = this, a2 =
-     *    item76, a3 = par2 = 0, [sp+16] = &fmt, [sp+20] = source,
-     *    [sp+24] = state, [sp+28] = 0); ~fmt (@0x514a2c).
-     *  - the tag dispatch @0x514ab0-0x514b04 — **ALIVE (round 8bk
-     *    CORRECTION — the 8bh "byte-reversal quirk" was WRONG)**:
-     *    the hasPrefix QChar args are stack-built as {byte@0=0,
-     *    byte@1=60} (@0x514ab4-0x514abc, a3 = sp+43) and {0,47}
-     *    (@0x514adc-0x514ae8, a3 = sp+41) — and **QChar = {rw@0,
-     *    cl@1}** (TWO chars — qstring.h:217-247: QChar(char) {rw=0;
-     *    cl=c}, QChar(ushort) {rw=rc>>8; cl=rc&0xff}) — so the
-     *    bytes ARE QChar('<') = {0, 0x3C} / QChar('/') = {0, 0x2F}
-     *    — CORRECT, no quirk. The dispatch: hasPrefix(source,
-     *    state, QChar('<')) → if so: hasPrefix(source, state+1,
-     *    QChar('/')) → if so parseCloseTag(source, state) (the
-     *    QString sret @sp+52, ~ret); else { attrs = QMap() (the
-     *    new(12)+new(24) = the default ctor); b = false (@sp+40);
-     *    parseOpenTag(source, state, attrs, b) (the QString sret
-     *    @sp+48); ~ret; ~attrs }. (The 8bh "dead dispatcher"
-     *    conclusion RETRACTED — the parser loop is real.)
-     *  - the exit: state++ (@0x514d14-0x514d1c — the `addiu s0,s0,1`
-     *    + the [s3] store); if (state < len-1 — the SIGNED slt
-     *    @0x514a64-0x514a74) → the loop restart (@0x5149e4 — the fmt
-     *    re-copy + parse); else m_exit152 = 0 (@0x514a7c) + return. */
-    if (!m_flow120)
-        m_flow120 = new CTextFlow;
-    {
-        QString l("");
-        m_rootItem144 = const_cast<const QStyleSheet*>(m_ss136)->item(l);
-    }
-    m_flag124 = 1;
-    space_ = 0;
-    if (!m_flag148) {
-        /* the dead single-pass path */
-        CTextCharFormat fmt = m_fmt8;   /* the 8eA real member */
-        parse(this, m_item76, 0, fmt, source, state,
-              QStyleSheetItem::WhiteSpaceNormal);
-        m_exit152 = 0;
-        return;
-    }
-    for (;;) {
-        CTextCharFormat fmt = m_fmt8;   /* the 8eA real member */
-        parse(this, m_item76, 0, fmt, source, state,
-              QStyleSheetItem::WhiteSpaceNormal);
-        /* the tag dispatch — ALIVE (the 8bk QChar correction:
-         * QChar = {rw@0, cl@1} — the vendor's stack bytes {0,60}/
-         * {0,47} ARE QChar('<')/QChar('/')) */
-        if (hasPrefix(source, state, QChar('<'))) {
-            if (hasPrefix(source, state + 1, QChar('/'))) {
-                QString ret = parseCloseTag(source, state);
-            } else {
-                QMap<QString, QString> attrs;
-                bool b = false;
-                QString ret = parseOpenTag(source, state, attrs, b);
+    /* Qt 2.3's QRichText::init (qrichtext.cpp:422), 2026-12-18 */
+    if ( !m_flow120 )
+        m_flow120 = new CTextFlow();
+
+    m_rootItem144 = m_ss136->item("");
+
+    m_flag124 = TRUE;
+    // for access during parsing only
+    space_ = FALSE;
+    if ( !m_flag148 )
+        parse(this, m_item76, 0, m_fmt8, doc, pos);
+    else  do {
+        parse(this, m_item76, 0, m_fmt8, doc, pos);
+        // missplaced close tags may kick us out of the parser (auto
+        // recover failure), simply jump over the tag and continue
+        // until the very end
+        int oldpos = pos;
+        if ( pos < (int) doc.length()-1
+             && (hasPrefix(doc, pos, QChar('<')) ) ) {
+            if ( hasPrefix(doc, pos+1, QChar('/')) )
+                (void) parseCloseTag( doc, pos );
+            else {
+                QMap<QString, QString> attr;
+                bool emptyTag = FALSE;
+                (void) parseOpenTag( doc, pos, attr, emptyTag );
             }
         }
-        state++;
-        if (state < (int)(source.length() - 1))
-            continue;   /* the signed slt — the (int) cast matches */
-        m_exit152 = 0;
-        return;
-    }
+        if ( pos == oldpos )
+            pos++;
+    } while ( pos < (int) doc.length()-1 );
+    m_exit152 = 0;
 }
 
 bool CRichText::parse(CTextParagraph* par, const QStyleSheetItem* item,
-                      CTextParagraph* par2, const CTextCharFormat& fmt,
+                      CTextParagraph* par2, CTextCharFormat fmt,
                       const QString& source, int& state,
                       QStyleSheetItem::WhiteSpaceMode wsm)
 {
@@ -781,7 +679,7 @@ bool CRichText::parse(CTextParagraph* par, const QStyleSheetItem* item,
             QString tagname = parseOpenTag(source, state, attr, b);
 
             const QStyleSheetItem* nstyle =
-                ((const QStyleSheet*)m_ss136)->item(tagname);
+                m_ss136->item(tagname);
             if ( nstyle && !nstyle->selfNesting() && ( tagname == item->name() ) ) {
                 state = beforePos;
                 /* ENSURE_ENDTOKEN */
@@ -1239,7 +1137,7 @@ CTextCustomItem* CRichText::parseTable(const QMap<QString, QString>& attr,
 
                     if ( row >= 0 && col >= 0 ) {
                         const QStyleSheetItem* s =
-                            ((const QStyleSheet*)m_ss136)->item(tagname);
+                            m_ss136->item(tagname);
                         if ( !attr2.contains("bgcolor") ) {
                             if (!rowbgcolor.isEmpty() )
                                 attr2["bgcolor"] = rowbgcolor;
