@@ -7,7 +7,20 @@
  *   [2] bool  constructor flag (the bool argument)  (+0x8)
  *   [9] bool  numbering switch                       (+0x9)
  */
+// drawContents writes QMenuItem::text_data directly, as the vendor does (a plain string store,
+// no changeItem() side effects). text_data is private, so qmenudata.h is opened up here only;
+// the access change does not alter the class layout. Its dependencies are included first so
+// that only qmenudata.h is affected.
+#include <qglobal.h>
+#include <qwidget.h>
+#include <qiconset.h>
+#include <qsignal.h>
+#define INCLUDE_MENUITEM_DEF
+#define private public
+#include <qmenudata.h>
+#undef private
 #include "nmpopupmenu.h"
+#include "nmstyle.h"
 
 #include <qpainter.h>
 #include <qpalette.h>
@@ -120,9 +133,15 @@ QSize NMPopupMenu::sizeHint()
     return QSize( 168, 28 );
 }
 
+// Vendor 0x20f50 (240 B, decoded 2026-12-18): the menu's mask is the NMStyle popup-panel
+// region (NMStyle's own virtual, vtable +0x118, through style()).
 void NMPopupMenu::procPolish()
 {
-    QPopupMenu::polish();
+    int w = width();
+    int h = height();
+    QRegion r;
+    ( (NMStyle &) style() ).drawPopupPanelMask( r, 0, 0, w, h, TRUE );
+    setMask( r );
 }
 
 int NMPopupMenu::dispHeight()
@@ -175,10 +194,35 @@ void NMPopupMenu::drawFrame( QPainter *p )
     QPopupMenu::drawFrame( p );
 }
 
+// Vendor 0x2135c (692 B, decoded 2026-12-18): with the numbering switch on (and the flag
+// off), the first character of each non-separator item text is replaced by its running
+// number 1, 2, ... for the first displayCount items (all items when displayCount is -1);
+// then the normal QPopupMenu drawing. The vendor's `i < 0` skip test can never fire (i starts
+// at 0); it is kept literally.
 void NMPopupMenu::drawContents( QPainter *p )
 {
-    // RE open item: the vendor writes the numbers 1..9 into the item texts when the
-    // numbering switch is on; not reproduced here.
+    if ( !m_data->flag && m_data->numbering ) {
+        QMenuItemListIt it( *mitems );
+        QString num;
+        int i = 0;
+        int n = 0;
+        QMenuItem *mi;
+        while ( ( mi = it.current() ) ) {
+            ++it;
+            if ( i < 0 ) {
+                i++;
+                continue;
+            }
+            if ( mi->isSeparator() )
+                continue;
+            num.sprintf( "%d", ++n );
+            num = mi->text().replace( 0, 1, num );
+            mi->text_data = num;
+            i++;
+            if ( m_data->displayCount != -1 && i >= m_data->displayCount )
+                break;
+        }
+    }
     QPopupMenu::drawContents( p );
 }
 

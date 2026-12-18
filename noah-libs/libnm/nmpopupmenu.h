@@ -7,8 +7,9 @@
  * "number the items" switch). Item numbers 1..9 select items from the keyboard.
  *
  * RE open item: the state-block field meanings and the item-iteration helpers are
- * reconstructed from the field accesses; the numbering and key-selection bodies are
- * approximate (see nmpopupmenu.cpp).
+ * reconstructed from the field accesses. procPolish and drawContents (the numbering) are
+ * instruction-identical to the vendor (2026-12-18); dispHeight, adjustMenuString and the
+ * key-selection bodies are still approximate (see nmpopupmenu.cpp).
  */
 #ifndef NM_POPUP_MENU_H
 #define NM_POPUP_MENU_H

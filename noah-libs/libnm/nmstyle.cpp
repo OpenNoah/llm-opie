@@ -3,10 +3,9 @@
  *
  * The drawing bodies marked "RE" below are transcribed from the vendor's disassembly and
  * decompile; the colour roles use QColorGroup's br[role] layout (qpalette.cpp), the point
- * tables of the exclusive indicator are read from the vendor's .rodata. Bodies not yet
- * reconstructed (drawButton, drawComboButton, drawPushButton, drawScrollBarControls,
- * drawPopupMenuItem, drawSlider, drawTab, drawToolButton, ...) forward to QWindowsStyle; see
- * the notes in np1501/notes/12-libnm.md for the open list.
+ * tables of the exclusive indicator are read from the vendor's .rodata. Bodies tagged
+ * "decoded 2026-12-18" are instruction-identical to the vendor. Still placeholders (2026-12-18):
+ * drawPushButton, drawScrollBarControls and drawPopupMenuItem; see np1501/notes/12-libnm.md.
  */
 #define INCLUDE_MENUITEM_DEF   // QMenuItem body (qmenudata.h), as Qt's own styles do
 #include "nmstyle.h"
@@ -437,10 +436,23 @@ void NMStyle::drawSliderMask( QPainter *p, int x, int y, int w, int h, Qt::Orien
         p->fillRect( x + t, y, ( w - t ) - a, h, QBrush( Qt::color1, Qt::SolidPattern ) );
 }
 
-void NMStyle::drawSlider( QPainter *p, int x, int y, int w, int h, const QColorGroup &cg,
-                          Qt::Orientation o, bool tick, bool active )
+// Vendor 0x2256c (528 B, decoded 2026-12-18): the handle is a raised button panel (virtual
+// drawBevelButton, Button brush), inset by 3 px on each side that carries tick marks, with one
+// sunken shade line across its middle (2 px in from the start, 3 px from the end).
+void NMStyle::drawSlider( QPainter *p, int x, int y, int w, int h, const QColorGroup &g,
+                          Qt::Orientation orient, bool tickAbove, bool tickBelow )
 {
-    QWindowsStyle::drawSlider( p, x, y, w, h, cg, o, tick, active );
+    int a = tickAbove ? 3 : 0;
+    int b = tickBelow ? 3 : 0;
+    if ( orient == Horizontal ) {
+        drawBevelButton( p, x, y + a, w, h - a - b, g, FALSE, &g.brush( QColorGroup::Button ) );
+        int xm = x + w / 2;
+        qDrawShadeLine( p, xm, y + a + 2, xm, y + h - b - 3, g );
+    } else {
+        drawBevelButton( p, x + a, y, w - a - b, h, g, FALSE, &g.brush( QColorGroup::Button ) );
+        int ym = y + h / 2;
+        qDrawShadeLine( p, x + a + 2, ym, x + w - b - 3, ym, g );
+    }
 }
 
 // RE: vendor drawTabMask. Non-rounded-above tabs use the Windows mask; rounded tabs get the
@@ -502,9 +514,20 @@ void NMStyle::drawTab( QPainter *p, const QTabBar *tb, QTab *tab, bool selected 
     }
 }
 
+// Vendor 0x23ad4 (488 B, decoded 2026-12-18): Qt's QStyle::drawToolButton cut down to one
+// plain button. "On" counts as sunken only when the button has no off-state icon set; the
+// panel is QWindowsStyle::drawButton (a direct, non-virtual call) over the whole button.
 void NMStyle::drawToolButton( QToolButton *btn, QPainter *p )
 {
-    QWindowsStyle::drawToolButton( btn, p );
+    if ( !btn )
+        return;
+    int w = btn->width();
+    int h = btn->height();
+    const QColorGroup &g = btn->colorGroup();
+    bool sunken = ( btn->isOn() && btn->iconSet( FALSE ).isNull() ) || btn->isDown();
+    QBrush fill = btn->colorGroup().brush( btn->backgroundMode() == QToolButton::PaletteBackground ?
+                                           QColorGroup::Background : QColorGroup::Button );
+    QWindowsStyle::drawButton( p, 0, 0, w, h, g, sunken, &fill );
 }
 
 // Vendor 0x25d2c (572 B, decoded 2026-12-18): QWindowsStyle::extraPopupMenuItemWidth with
