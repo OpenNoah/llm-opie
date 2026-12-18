@@ -732,26 +732,24 @@ int NK2MessageBox::indexOf(int n) const
 }
 
 /* setButtonText(int, QString const&) @0x43ebf4 (164 B) —
- * INSTRUCTION-LEVEL except the widget-class call.
+ * IDENTICAL (2026-12-18).
  * Vendor: i = indexOf(n); if (i < 0) return;
  *         w = [container + 264 + 4*i]  (widgets[i]);
- *         if (w) w->vtable[100](text);   [slot 100 of the BUTTON
- *                                            widget class — setText on
- *                                            that class, unknown until
- *                                            init]
- *         tail resizeButtons();
- * APPROXIMATE on the vtable[100] call only. */
+ *         if (!w) return;
+ *         w->setText(text);   (vptr+400 = QButton::setText)
+ *         tail resizeButtons(); */
 void NK2MessageBox::setButtonText(int n, const QString& text)
 {
     int i = indexOf(n);
     if (i < 0)
         return;
-    if (m_buttons && m_buttons->widgets[i]) {
-        /* vendor: widgets[i]->vtable[100](text) — wired in the init
-         * round when the button widget class is known. The text is
-         * part of the reconstruction contract; silence -w for now. */
-        (void)text;
-    }
+    /* vendor 0x43ec30 (2026-12-18): vptr+400 = vtable entry 408 =
+     * QButton::setText; no container null check, and a missing widget
+     * returns without resizeButtons(). Ours never set the text. */
+    QPushButton* btn = (QPushButton*) m_buttons->widgets[i];
+    if (btn == 0)
+        return;
+    btn->setText(text);
     resizeButtons();
 }
 
@@ -798,14 +796,20 @@ void NK2MessageBox::setCloseTime(int t)
  * only; the base-on-box and container calls are documented-pending. */
 void NK2MessageBox::setBackgroundColor(const QColor& c)
 {
-    if (m_textWidget)
-        m_textWidget->setBackgroundColor(c);
+    /* vendor 0x43e550 (2026-12-18): the dialog itself, the text label (virtual,
+     * no null check) and the button container's embedded icon label. */
+    QDialog::setBackgroundColor(c);
+    m_textWidget->setBackgroundColor(c);
+    m_buttons->iconLabel.setBackgroundColor(c);
 }
 
 void NK2MessageBox::setBackgroundPixmap(const QPixmap& pm)
 {
-    if (m_textWidget)
-        m_textWidget->setBackgroundPixmap(pm);
+    /* vendor 0x43e4d8 (2026-12-18): the dialog itself, the text label (virtual,
+     * no null check) and the button container's embedded icon label. */
+    QDialog::setBackgroundPixmap(pm);
+    m_textWidget->setBackgroundPixmap(pm);
+    m_buttons->iconLabel.setBackgroundPixmap(pm);
 }
 
 /* ------------------------------------------------------------------ */
@@ -860,10 +864,9 @@ void NK2MessageBox::keyPressEvent(QKeyEvent* e)
         close(false);
         return;
     }
-    if (e->key() == 0x1000 && m_buttons && m_buttons->escIndex >= 0) {
-        NMPushButton* esc = (NMPushButton*)m_buttons->widgets[m_buttons->escIndex];
-        if (esc)
-            esc->animateClick();
+    if (e->key() == 0x1000 && m_buttons->escIndex >= 0) {
+        /* no container/widget null checks in the vendor (2026-12-18) */
+        ((NMPushButton*)m_buttons->widgets[m_buttons->escIndex])->animateClick();
         e->accept();               /* vendor: [event+20] |= 0x100 */
         return;
     }

@@ -11,35 +11,34 @@
  * (0x647190 → QWidget::setBackgroundMode — NoBackground), paintEvent's
  * tail (0x6448a4 → QFrame::paintEvent), and the qApp double-derefs
  * (0x645710 → qApp — installEventFilter/removeEventFilter/processEvents).
- * The DEAD local fn @0x452fb8 (getenv("OPIEDIR") + the geometry-global
- * writes 64/134) — unreferenced (no symbol, no slot, no branch) —
- * documented, NOT reconstructed → the globals stay zero → the ctor's
- * setGeometry(0,0,1,1). */
+ * 0x452fb8 is NOT dead (corrected 2026-12-18): it is this unit's static
+ * initialiser, called from .ctors via 0x4532e8. It builds the picture
+ * directory and the geometry QRect (64,79)-(255,134). */
 
 #include "nk2waitdialog.h"
 #include <qpalette.h>
 #include <qapplication.h>
 #include <qpixmap.h>
+#include <stdlib.h>
 
 extern QPixmap nk2LoadPixmap(const QString&);
     /* nk2messagebox.cpp @0x5222f0-family — PICS_PATH + name + ".png" —
      * the start()'s "bg_popup_small" loader (the vendor's local
      * @0x4545a4, 2012 B) */
 
-/* the vendor's UNNAMED .bss globals @0x647A94-0x647AA0 — the ctor's
- * setGeometry reads them (x = G0, y = G4, w = G3-G1+1, h = G2-G0+1 —
- * the vtable[49] setGeometry(int,int,int,int) call @0x453d98). All
- * zero at run time: the only writer = the DEAD local fn @0x452fb8
- * (unreferenced — documented above) → the vendor's ctor effectively
- * does setGeometry(0,0,1,1) — reproduced literally. */
-int nk2WaitGeom[4];
+/* The vendor's file-scope statics for this unit (2026-12-18), built by
+ * its .ctors initialiser (0x452fb8 via .ctors 0x4532e8): the nk2public picture directory and the
+ * dialog geometry. QRect(x, y, w, h): the stored corners are
+ * (64,79)-(255,134). */
+static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
+static QRect   s_nk2Rect( 64, 79, 192, 56 );
 
 NK2WaitDialog::NK2WaitDialog(const QString& text, QWidget* parent,
                              const char* name)
-    : QLabel(parent, name, 0x80002013),
-      /* @0x453c24-0x453c3c — the WFlags literal = WStyle_Dialog
-       (0x2000) | WStyle_Customize (0x10) | the type bits 0x3 |
-       0x80000000 */
+    : QLabel(parent, name, WRepaintNoErase | WStyle_Dialog | WStyle_Customize |
+                           WType_Modal | WType_TopLevel),
+      /* @0x453c34 lui a3,0x80; ori 0x2013 = 0x00802013 (corrected
+       2026-12-18: was 0x80002013, losing WRepaintNoErase) */
       m_text(text),          /* @0x453c64 — the in-place copy-ctor */
       m_step232(0),          /* @0x453c7c */
       m_timer50(0),          /* @0x453c80 */
@@ -64,11 +63,10 @@ NK2WaitDialog::NK2WaitDialog(const QString& text, QWidget* parent,
                                                     the §9c-resolved slot 0x64631c
                                                     → QLabel::setAlignment (the
                                                     NK2SkinLabel slot) */
-    setGeometry(nk2WaitGeom[0], nk2WaitGeom[1],
-                nk2WaitGeom[3] - nk2WaitGeom[1] + 1,
-                nk2WaitGeom[2] - nk2WaitGeom[0] + 1);
-    /* @0x453d60-0x453d98 — vtable[49] = QWidget::setGeometry(int,int,
-     * int,int) — the .bss globals (all zero → (0,0,1,1) — documented) */
+    setGeometry(s_nk2Rect.x(), s_nk2Rect.y(), s_nk2Rect.width(), s_nk2Rect.height());
+    /* @0x453d60-0x453d98 — vptr+196 = setGeometry(int,int,int,int) with
+     * the unit's static QRect: 192x56 at (64,79). Ours passed zeros
+     * (0,0,1,1) until 2026-12-18. */
     setBackgroundMode(QWidget::NoBackground);
     /* @0x453da8 — the §9c-resolved slot 0x647190 → dynsym[2640] =
      * QWidget::setBackgroundMode — 2 = NoBackground (the NK2SkinLabel

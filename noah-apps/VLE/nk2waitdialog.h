@@ -17,9 +17,9 @@
  * sizeof = 244 = QLabel 228 + the four 4-byte members ✓).
  *
  * BASE CHAIN: NK2WaitDialog : QLabel — the ctor @0x453c24 calls
- * QLabel::QLabel(parent, name, WFlags 0x80002013 = WStyle_Dialog
- * (0x2000) | WStyle_Customize (0x10) | the type bits 0x3 | 0x80000000 —
- * the vendor's literal).
+ * QLabel::QLabel(parent, name, WFlags 0x00802013 = WRepaintNoErase |
+ * WStyle_Dialog | WStyle_Customize | WType_Modal | WType_TopLevel; it was
+ * misread as 0x80002013 until 2026-12-18).
  *
  * MEMBER MAP: +228 QString m_text (the ctor copy-constructs from
  * param 1 — tr("Waiting please") @0x5ccf7c when empty), +232 int
@@ -33,11 +33,9 @@
  * qApp->installEventFilter(this) (the §9c-resolved qApp slot — the
  * filter is NEVER consumed — no eventFilter override exists in the
  * vendor — the literal no-op install reproduced). The ctor's
- * setGeometry reads the vendor's UNNAMED .bss globals @0x647A94-
- * 0x647AA0 (all zero — the only writer = the DEAD local fn @0x452fb8,
- * getenv("OPIEDIR")-based, unreferenced — no symbol, no slot, no
- * branch) → setGeometry(0,0,1,1) — reproduced literally with our own
- * zeroed globals.
+ * setGeometry reads the unit's static QRect @0x647A94, set to
+ * QRect(64, 79, 192, 56) by the .ctors initialiser 0x452fb8 (corrected
+ * 2026-12-18: it was misread as a dead function and the rect as zero).
  */
 class NK2WaitDialog : public QLabel
 {

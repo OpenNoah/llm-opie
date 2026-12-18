@@ -14,6 +14,14 @@
 #include <stdio.h>        /* puts — the vendor debug print in stop() */
 #include <stdlib.h>       /* system — searchDir's shell-out (round 8as) */
 #include <qvaluelist.h>   /* QValueList<QString> — the +188 dir queue */
+
+/* The vendor's file-scope statics for this unit (2026-12-18), built by
+ * its .ctors initialiser (0x450d28): the nk2public picture directory and the
+ * dialog geometry. QRect(x, y, w, h): the stored corners are
+ * (57,67)-(261,145). */
+static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
+static QRect   s_nk2Rect( 57, 67, 205, 79 );
+
 #include <qdir.h>         /* QDir — searchDir's absPath leg (round 8as) */
 #include <qregexp.h>      /* QRegExp — searchDir's newline strip */
 #include <qtextcodec.h>   /* QTextCodec — the GBK/locale decode legs */
@@ -61,9 +69,10 @@ void NK2SearchFileDialog::initUI()
      *   2. setCaption(tr("Search")) (vtable[30] @0x44de98 — the tr()
      *      = QApplication::translate("NK2SearchFileDialog", ...));
      *   3. setGeometry(QRect) (vtable[50] @0x44def8 — the vendor's
-     *      GLOBAL QRect @0x647a74, probed (57,67,261,145) = a 204x78
-     *      dialog; the .bss init source not found statically — the
-     *      probed values are used, documented);
+     *      file-static QRect @0x647a74, corners (57,67)-(261,145) =
+     *      QRect(57, 67, 205, 79), set by the unit's .ctors initialiser
+     *      0x450d28; corrected 2026-12-18 — we passed the corners as
+     *      width/height);
      *   4. setBackgroundPixmap(nk2LoadPixmap("bg_popup_large"))
      *      (vtable[21] @0x44df8c — the pixmap @0x5cb784);
      *   5. the label +168 = QLabel(tr("搜索..."), this, 0) (the
@@ -77,13 +86,11 @@ void NK2SearchFileDialog::initUI()
      *      (@0x44e18c — the search dialog is display-only).
      * The vendor's vtable[21/22/30/50] calls are the direct C++
      * methods here (the same virtual dispatch). */
-    static const QRect s_geometry(57, 67, 261, 145); /* the vendor
-        * global @0x647a74 — the probed values (see the header note) */
     QPalette pal = palette();
     pal.setColor(QColorGroup::Foreground, Qt::white);
     setPalette(pal);
     setCaption(tr("Search"));
-    setGeometry(s_geometry);
+    setGeometry(s_nk2Rect);   /* 205x79; ours was 261x145 until 2026-12-18 */
     QPixmap bg = nk2LoadPixmap(QString("bg_popup_large"));
     setBackgroundPixmap(bg);
     QLabel* lab1 = new QLabel(tr("搜索..."), this, 0);
