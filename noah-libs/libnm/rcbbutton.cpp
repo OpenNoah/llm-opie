@@ -50,14 +50,12 @@ void RCBButton::drawButton( QPainter *p )
 
     QPen old = p->pen();
     int n;
-    if ( !isDown() && !hasFocus() && !isDefault() ) {
-        QPen pen( colorGroup().color( QColorGroup::Light ), 1, SolidLine );
-        p->setPen( pen );
-        n = 1;
-    } else {
-        QPen pen( colorGroup().color( QColorGroup::Shadow ), 1, SolidLine );
-        p->setPen( pen );
+    if ( isDown() || hasFocus() || isDefault() ) {
+        p->setPen( QPen( colorGroup().color( QColorGroup::Shadow ), 1, SolidLine ) );
         n = 3;
+    } else {
+        p->setPen( QPen( colorGroup().color( QColorGroup::Light ), 1, SolidLine ) );
+        n = 1;
     }
 
     int i = 0;
