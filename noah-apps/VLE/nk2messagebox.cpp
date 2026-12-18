@@ -350,85 +350,58 @@ static const char* kNk2Icon1Xpm[] = {
 
 QPixmap NK2MessageBox::standardIcon(Icon icon, Qt::GUIStyle style)
 {
-    const char** xpm;
-    switch (icon) {
-    case 1: xpm = kNk2Icon1Xpm; break;   /* @0x43f4b8 → 0x63C33C */
-    case 2: xpm = kNk2Icon2Xpm; break;   /* @0x43f394 → 0x63C3DC */
-    case 3: xpm = kNk2Icon3Xpm; break;   /* @0x43f4ac → 0x63C470 */
+    /* Qt 2.3's QMessageBox::standardIcon with the _WS_QWS_ scale step,
+     * verbatim (2026-12-18, checked with Ghidra). The old form skipped
+     * the scale step in Motif style and used width() - x() + 1 as the
+     * available width. */
+    const char * const * xpm_data;
+    switch ( icon ) {
+    case IconInformation:
+        xpm_data = kNk2Icon1Xpm;         /* 0x63C33C */
+        break;
+    case IconWarning:
+        xpm_data = kNk2Icon2Xpm;         /* 0x63C3DC */
+        break;
+    case IconError:
+        xpm_data = kNk2Icon3Xpm;         /* 0x63C470 */
+        break;
     default:
-        return QPixmap();                /* @0x43f35c */
+        xpm_data = 0;
     }
-
-    QImage image(xpm);                   /* @0x43f3bc QImage(char**) */
-
-    if (style == 4) {
-        /* vendor @0x43f4c4-0x43f830 — FULLY DECODED (round 8be):
-         * QPalette pal = QApplication::palette(0);   (the static —
-         *                                            qapplication.h:107;
-         *                                            sret @sp+28)
-         * QColorGroup g = pal.normal();              (the copy ctor
-         *                                            @0x43f4e4 from
-         *                                            [pal.data+4] =
-         *                                            QPalData::normal —
-         *                                            DEEP copy (new
-         *                                            QBrush[14],
-         *                                            qpalette.cpp:180-
-         *                                            186) — the vendor
-         *                                            destroys pal early
-         *                                            @0x43f4fc, safe)
-         * Per-icon recolour — setColor(i, brush(role).color().rgb() |
-         * 0xff000000):
-         *   icon 1: (2, Dark) (3, Base) (4, Text)
-         *   icon 2: (1, Base) (2, Text) (3, Dark)
-         *   icon 3: (1, Dark) (2, Text) (3, Base)
-         * roles: br[4]=Dark, br[6]=Text, br[9]=Base (the ColorRole
-         * enum qpalette.h:70-73 — Base=9 ✓ the setPaper round); the
-         * color source = [QBrushData+12] = color.rgbVal (QBrush::
-         * color() = data->color, qbrush.h:61 — QBrush is the pointer
-         * wrapper: [g.br+4*role] = br[role].data; brush(r) = br[r],
-         * qpalette.cpp:288-291).
-         * setColor = the INLINE (qimage.h:357-364): if (i >=
-         * data->ncols) warningIndexRange("setColor", i); if (data->
-         * ctbl) data->ctbl[i] = c — CHECK_RANGE defined (qglobal.h:
-         * 535) → the warning qWarning ("QImage::setColor: Index %d
-         * out of range", qimage.cpp:726-734); the vendor's guard
-         * calls (@0x43f668-0x43f820 — eight of them, 'setColor'
-         * @0x5cb4a4) REJOIN the write (@0x43f830 b 0x43f568) = exactly
-         * that inline (ncols = [image.data+16], ctbl = [image.data+
-         * 28] — the QImageData struct, src/kernel/qimage.h:200-222).
-         * The "other icon" dispatch (@0x43f52c: ~QColorGroup → the
-         * scale path @0x43f3dc) = dead (the entry switch already
-         * returned for icons ≠ 1/2/3). */
-        QPalette pal = QApplication::palette(0);
-        QColorGroup g(pal.normal());
-        if (icon == 1) {
-            image.setColor(2, g.brush(QColorGroup::Dark).color().rgb() | 0xff000000);
-            image.setColor(3, g.brush(QColorGroup::Base).color().rgb() | 0xff000000);
-            image.setColor(4, g.brush(QColorGroup::Text).color().rgb() | 0xff000000);
-        } else if (icon == 2) {
-            image.setColor(1, g.brush(QColorGroup::Base).color().rgb() | 0xff000000);
-            image.setColor(2, g.brush(QColorGroup::Text).color().rgb() | 0xff000000);
-            image.setColor(3, g.brush(QColorGroup::Dark).color().rgb() | 0xff000000);
-        } else {   /* icon == 3 */
-            image.setColor(1, g.brush(QColorGroup::Dark).color().rgb() | 0xff000000);
-            image.setColor(2, g.brush(QColorGroup::Text).color().rgb() | 0xff000000);
-            image.setColor(3, g.brush(QColorGroup::Base).color().rgb() | 0xff000000);
-        }
-    } else {
-        /* the vendor reads [obj+8] with a 32-bit lw — the PACKED w|h
-         * word of the QRect (both fields are 16-bit) — arithmetic
-         * that only makes sense for degenerate rects; with any
-         * realistic screen rect the packed value is ≥ 65536 > 32*8
-         * so the scale never fires. Reproduced with width() (the
-         * sensible reading — documented deviation, same effective
-         * behaviour). */
-        int avail = qt_maxWindowRect.width() - qt_maxWindowRect.x() + 1;
-        if (avail < image.width() * 8)
-            image = image.smoothScale(avail >> 3, avail >> 3);
-    }
-
     QPixmap pm;
-    pm.convertFromImage(image, QPixmap::Auto);
+    if ( xpm_data ) {
+        QImage image( (const char **) xpm_data);
+        if ( style == MotifStyle ) {
+            // All that color looks ugly in Motif
+            QColorGroup g = QApplication::palette().normal();
+            switch ( icon ) {
+            case IconInformation:
+                image.setColor( 2, 0xff000000 | g.dark().rgb() );
+                image.setColor( 3, 0xff000000 | g.base().rgb() );
+                image.setColor( 4, 0xff000000 | g.text().rgb() );
+                break;
+            case IconWarning:
+                image.setColor( 1, 0xff000000 | g.base().rgb() );
+                image.setColor( 2, 0xff000000 | g.text().rgb() );
+                image.setColor( 3, 0xff000000 | g.dark().rgb() );
+                break;
+            case IconError:
+                image.setColor( 1, 0xff000000 | g.dark().rgb() );
+                image.setColor( 2, 0xff000000 | g.text().rgb() );
+                image.setColor( 3, 0xff000000 | g.base().rgb() );
+                break;
+            default:
+                break; // Can't happen
+            }
+        }
+        // check displaysize, if smaller than say, 8 times current image width,
+        // than the 'icon' should be smaller as the text is more important.
+        extern Q_EXPORT QRect qt_maxWindowRect;
+        if ((image.width() << 3) > qt_maxWindowRect.width()) {
+            image = image.smoothScale(qt_maxWindowRect.width() >> 3, qt_maxWindowRect.width() >> 3);
+        }
+        pm.convertFromImage(image);
+    }
     return pm;
 }
 
