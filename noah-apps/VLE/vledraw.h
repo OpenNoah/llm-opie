@@ -3,6 +3,9 @@
 
 #include <qobject.h>
 #include <qpixmap.h>
+#include "vlpainter.h"   /* 8gBH — the VLPainter member @+40 (the vendor's
+                          * C1 @0x567dd4 constructs it; D1 @0x567efc
+                          * destructs it via QPainter::~QPainter). */
 
 /* VLEDraw — PLACEHOLDER (round 8fB §38el): the VLECanvasView member @+216
  * (the vendor's VLEDraw::C1 @0x567d9c constructs it there; VLEDraw::D1
@@ -45,10 +48,30 @@ signals:
                        doing) */
 
 private:
-    char m_reserved[268];   /* +36..+303 — the vendor's members (sizeof 304
-                               locked: QObject = 36 in this toolchain — 8fB
-                               §38el — so 36+268 = 304 → the VLECanvasView
-                               m_timer lands @+520 EXACT) */
+    char m_pad36[4];   /* +36..+39 — the QPainter 8-byte alignment pad (8gBH:
+                          the vendor's painter is @this+40, NOT +36 — C1
+                          @0x567dd4 constructs it at +40). */
+    VLPainter m_painter;   /* +40.. — THE PAINTER (8gBH: the vendor's C1
+                              @0x567dd4 constructs VLPainter @this+40 —
+                              [gp−21664] = 0x463424 = _ZN9VLPainterC1Ev; D1
+                              @0x567efc destructs it via QPainter::~QPainter
+                              ([gp−21152])). VLPainter : QPainter (8eE — no
+                              vtable, no own members), so sizeof(VLPainter) ==
+                              sizeof(QPainter). The C++ ctor/dtor construct/
+                              destruct it automatically — matching the
+                              vendor's C1/D1. The Draw_* members (future)
+                              draw through it (the vendor's this+40). */
+    char m_reserved[264 - (int)sizeof(VLPainter)];   /* +40+S..+303 — the
+                              vendor's remaining members. sizeof(VLEDraw) is
+                              held at 304 (the VLECanvasView m_timer @+520
+                              lock): 36 (QObject) + 4 (pad) + S (painter) +
+                              (264−S) (reserved) = 304. */
 };
+
+/* 8gBH — the compile-time layout lock (the C++98 negative-array idiom — gcc
+ * 4.1.2 has no static_assert): sizeof(VLEDraw) MUST be 304 (the VLECanvasView
+ * member layout — m_timer @+520). A compile failure here means the painter
+ * member / pad sizing is off (e.g. an unexpected alignment). */
+typedef char vle_draw_sizeof_lock[(sizeof(VLEDraw) == 304) ? 1 : -1];
 
 #endif /* VLEDRAW_H */

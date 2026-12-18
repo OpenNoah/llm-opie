@@ -15,12 +15,14 @@ VLEDraw::VLEDraw()
      * 3. [this] = _ZTV7VLEDraw + 8 — [gp−27656] = 0x644240 = the vtable;
      *    +8 = the Itanium address point (past offset-to-top + typeinfo).
      * THE +36..+39 GAP: the painter lands @+40 (NOT +36) — QPainter's
-     * 8-byte alignment forces the +36..+39 pad. STUB — the C++ reconstruction
-     * needs the VLEDraw round's layout work: a VLPainter member @+40 (the
-     * compiler's 8-byte alignment should place it there after the 36-B
-     * QObject) + sizeof(VLEDraw) held at 304 (the VLECanvasView m_timer @
-     * +520 lock) — sizeof(VLPainter)==sizeof(QPainter) must be measured to
-     * size the trailing reserved block. */
+     * 8-byte alignment forces the +36..+39 pad.
+     * **DONE (8gBH)**: the C++ class now carries `char m_pad36[4];
+     * VLPainter m_painter; char m_reserved[264 - (int)sizeof(VLPainter)];`
+     * → the painter lands @+40 + sizeof(VLEDraw) HELD AT 304 (VERIFIED by
+     * the negative-array typedef `vle_draw_sizeof_lock` — the build gate
+     * confirms it). This empty body does all three automatically: the
+     * QObject base (default = (0,0)), the m_painter member construction,
+     * and the vtable store — matching the vendor's C1. */
 }
 
 VLEDraw::~VLEDraw()
@@ -33,7 +35,9 @@ VLEDraw::~VLEDraw()
      *    so ~VLPainter IS ~QPainter).
      * 3. TAIL QObject::~QObject(this) — [gp−21808] = QObject::~QObject()
      *    (the `jr t9` tail — the base destruction).
-     * STUB — the VLEDraw round (the C++ member destruction is automatic). */
+     * **DONE (8gBH)**: this empty body does all three automatically — the
+     * m_painter member destruction (~VLPainter == ~QPainter), the QObject
+     * base destruction, the vtable — matching the vendor's D1. */
 }
 
 void VLEDraw::redraw(QPixmap&)
