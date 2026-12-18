@@ -270,7 +270,7 @@ public:
     /* The 26 create* stubs (the createObject dispatch targets — the bodies
      * land in the create-family rounds; the stubs name-match now). */
     int createDianZhuShi();      /* @0x5479f4 (2164 B) */
-    int createShuZiFuTeBiao();   /* @0x54cecc — STUB */
+    int createShuZiFuTeBiao();   /* @0x54cecc (3152 B) */
     int createDengPao();         /* @0x5534e4 (2632 B) */
     int createDanDanKaiGuan();   /* @0x52eaa4 — STUB */
     int createBaoXianShi();      /* @0x533770 (1216 B) */

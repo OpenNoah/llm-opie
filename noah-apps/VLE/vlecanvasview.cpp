@@ -34,6 +34,7 @@
 #include "vlefadianji.h"
 #include "vlenoteedit.h"
 #include "vlebulbchoice.h"     /* createDengPao */
+#include "vleyibiaopan.h"      /* the meter create* */
 #include <string.h>   /* memset (initGlobalVar) */
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
 #include <stdlib.h>   /* malloc/free */
@@ -358,6 +359,11 @@ QImage bmp_citie1;       /* @0x6485A8 — the magnet source image 1 */
  * default bulb createDengPao copies. Filled by loadOriginalImage (not
  * reconstructed); default-constructed here. */
 QImage bmp_deng[11];
+/* @0x648518/@0x64851C: the 数字伏特表 pictures, 接线柱正向 and 反向
+ * (createShuZiFuTeBiao). Loaded by loadOriginalImage (not
+ * reconstructed); default-constructed here. */
+QImage bmp_dianyabiao;
+QImage bmp_dianyabiao2;
 
 /* initWeiAnBiaoJieXianZhu — @0x58BF88 (148 B — DECODED REAL 8fe). THE
  * MACHINE ("微安表接线柱" init — the microammeter connection-POST palette;
@@ -5728,61 +5734,83 @@ int VLECanvasView::createDianZhuShi()
                            QString(), 0, -1);
     return 0;   /* the warning path's return — the standard 0 */
 }
+/* @0x54CECC (3152 B): the 数字伏特表 (type 4). vleYiBiaoPan picks the
+ * terminal direction; its getType() (1 or 2) becomes the in-use flag
+ * and selects the picture and terminal palette. Notes 16 §76. */
 int VLECanvasView::createShuZiFuTeBiao()
 {
-    /* @0x54cecc (3152 B — DECODED 8fh, COMMENT-ONLY: the DIALOG-GATED
-     * FIFTH meter-family member — the MISSING vleYiBiaoPan class blocks
-     * it (the 8fd/8fe/8fg situation); the FULL MACHINE is documented
-     * here so the implement round (after the 仪表盘 round) is a pure
-     * transcription). THE MACHINE:
-     * - THE PROLOGUE saves this at [sp+680] (the 680-B frame; the
-     *   dialog object at sp+80); the claim reads raw584/588 via
-     *   [sp+680] (the DianLiuJi pattern).
-     * - THE CLAIM (i < 198, fact_two_obj): [4]=4 (the type — E_KEY_4,
-     *   a CLAIM write); [20]/[24] = raw584/588; the TINY block
-     *   +168=18, +172=17, +176=18, +180=17 (the {18,17} pair — the
-     *   DianLiuJi/WeiAnBiao {30,27} shape).
-     * - THE NAME LOOP: name = tr(数字伏特表 @0x5CE120 — the DIGITAL
-     *   voltmeter) + number(s1), judge_name polls (§38fd..§38fu); the
-     *   store phase rebuilds + operator= @+0.
-     * - THE TAIL (pre-dialog): +28=jd+1, +32=jd+2, jie_dot_no=jd+3,
-     *   +36=jd+3; +232/+236 = the words of double **1e8** @0x5CE1D0
-     *   (0.0f / 18.98023223876953f — 0x4197d784 — DIRTY, union cast;
-     *   §38fk); +240/+244 = INTEGER zeros (the WeiAnBiao shape);
-     *   +16=0. **NO +8 WRITE** — the flag stays 0 THROUGH the dialog
-     *   (the entry is "free" to the scanners until the success path).
-     * - THE DIALOG LEG: vleYiBiaoPan dlg(sp+80, YIBIAO_TYPE **5**,
-     *   (QWidget*)[this+12], 0); r = dlg.exec() (MODAL).
-     * - IF r == 1 (OK): t = dlg.getType(); **entry+8 = t** (the
-     *   TYPE-in-flag splinter — the +8 slot); bmp_fact_two_obj[i] =
-     *   new QImage (new(4) + QImage(); the bmp store is the t==1
-     *   beq's DELAY SLOT — for ALL t); THEN by t:
-     *   t == 1 → palette A (8 fields): +40=-8, +44=15, +48=-8, +52=15,
-     *     +104=9, +108=15, +112=9, +116=15; then bmp[i] =
-     *     bmp[i].copy(**bmp_dianyabiao** — [gp-29528] = slot 0x645388
-     *     → 0x648518, the voltmeter dial);
-     *   t == 2 → palette B (12 fields): +40=9, +44=2, +48=9, +52=2,
-     *     +56=9, +60=2, +104=-8, +108=2, +112=-8, +116=2, +120=-8,
-     *     +124=2; then bmp[i] = bmp[i].copy(**bmp_dianyabiao2** —
-     *     [gp-31456] = slot 0x644C00 → 0x64851C);
-     *   else → NO palette, NO copy. (The palettes = the DianLiuJi
-     *   A/B SHAPES with the {−8,15,9}/{9,2,−8} values.) Then
-     *   dingyibl(i, creat_key) [STUB]; creat_key=0; ~dlg; return 1.
-     *   NO pici (the call set: no pici here).
-     * - ELSE (cancel): entry+8 = 0 (redundant — it was 0); adjust_key
-     *   = 0; adjustObject(this, 0); creat_key=0; ~dlg; return 1 (BOTH
-     *   paths return 1). NO QImage free (the leg is success-only —
-     *   unlike DengPao's pre-dialog leg).
-     * - THE FAIL PATH: caption "", text 实验室中的数字伏特表已经用完了。
-     *   @0x5D14F8, warning(...) — the QString::null [gp-29988] args,
-     *   return 0.
-     * - WHY STUBBED: vleYiBiaoPan absent (the exec() return drives
-     *   the paths — a fabricated stub would invent semantics). The
-     *   vendor's neighbouring createShuZiAnPeiBiao (@0x54d91c) is NOT
-     *   a createObject dispatch target and NOT a skeleton method —
-     *   out of scope (the createPuTongAnPeiBiao situation). */
-    return 0;   /* STUB — the dialog-gated machine above (8fh decoded) */
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""),
+            tr("\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xca\xfd\xd7\xd6\xb7\xfc\xcc\xd8\xb1\xed"
+               "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3"),   /* 实验室中的数字伏特表已经用完了。 */
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    FOBJ(i).type = 4;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[32] = 18;
+    FOBJ(i).pal[33] = 17;
+    FOBJ(i).pal[34] = 18;
+    FOBJ(i).pal[35] = 17;
+    int n;
+    for (n = 1; judge_name(tr("\xca\xfd\xd7\xd6\xb7\xfc\xcc\xd8\xb1\xed") + QString::number(n, 10)); n++)
+        ;                                               /* 数字伏特表 */
+    FOBJ(i).name = tr("\xca\xfd\xd7\xd6\xb7\xfc\xcc\xd8\xb1\xed") + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).jd[2] = jd + 3;
+    just_obj_no = i;
+    FOBJ(i).d232 = 100000000.0;        /* the meter's resistance */
+    FOBJ(i).d240 = 0.0;
+    FOBJ(i).w16 = 0;
+    vleYiBiaoPan dlg(YB_SHUZI_FUTEBIAO, parentWidget(), 0);
+    if (dlg.exec() != 1) {
+        FOBJ(i).flag = 0;
+        adjust_key = 0;
+        adjustObject(0);
+    } else {
+        FOBJ(i).flag = dlg.getType();
+        QImage* img = new QImage;
+        bmp_fact_two_obj[i] = (int)img;
+        if (FOBJ(i).flag == 1) {
+            FOBJ(i).pal[0] = -8;
+            FOBJ(i).pal[1] = 15;
+            FOBJ(i).pal[2] = -8;
+            FOBJ(i).pal[3] = 15;
+            FOBJ(i).pal[16] = 9;
+            FOBJ(i).pal[17] = 15;
+            FOBJ(i).pal[18] = 9;
+            FOBJ(i).pal[19] = 15;
+            *img = bmp_dianyabiao.copy();
+        } else if (FOBJ(i).flag == 2) {
+            FOBJ(i).pal[0] = 9;
+            FOBJ(i).pal[1] = 15;
+            FOBJ(i).pal[2] = 9;
+            FOBJ(i).pal[3] = 15;
+            FOBJ(i).pal[4] = 9;
+            FOBJ(i).pal[5] = 15;
+            FOBJ(i).pal[16] = -8;
+            FOBJ(i).pal[17] = 15;
+            FOBJ(i).pal[18] = -8;
+            FOBJ(i).pal[19] = 15;
+            FOBJ(i).pal[20] = -8;
+            FOBJ(i).pal[21] = 15;
+            *img = bmp_dianyabiao2.copy();
+        }
+        dingyibl(i, creat_key);
+    }
+    creat_key = 0;
+    return 1;
 }
+
 /* @0x5534E4 (2632 B): the 电灯 (type 6). The bulb picture is copied
  * before vleBulbChoice runs; cancel frees it and drops the record.
  * Both outcomes return 1. Notes 16 §75. */
