@@ -8,6 +8,13 @@
 #include <string.h>
 #include <unistd.h>        /* sync */
 #include <sys/vfs.h>       /* statfs */
+#include <stdlib.h>        /* getenv */
+#include <qstringlist.h>
+#include <qfile.h>
+#include <qtextstream.h>
+#include <qtextcodec.h>
+#include <qimage.h>
+#include <qvaluelist.h>
 
 VLStorage::VLStorage()
 {
@@ -362,4 +369,118 @@ int VLStorage::save(const char* path)
     sync();
     m_error = 0;
     return 0;
+}
+
+/* Writes each string GBK-encoded with a '\n' appended. The vendor
+ * looks the codec up once per line. Callers ignore the result, so it is
+ * void here (the mangled name does not record it). */
+void saveDataToFile(const QString& path, QStringList& list)
+{
+    QFile f(path);
+    if (f.open(IO_WriteOnly)) {
+        char buf[1024];
+        memset(buf, 0, sizeof(buf));
+        for (uint i = 0; i < list.count(); i++) {
+            strcpy(buf, QTextCodec::codecForName("GBK")->fromUnicode(list[i]));
+            strcat(buf, "\n");
+            f.writeBlock(buf, strlen(buf));
+        }
+        f.close();
+        sync();
+    } else
+        qWarning(".............Open file %s for write failed!", path.latin1());
+}
+
+/* The two image-list helpers at 0x464CB4 and 0x465310 have no GOT
+ * entry (uncalled), so the vendor has no names for them; ours are
+ * readImageList and saveImageList. Format: a uint count, then for each
+ * image a long size and that many bytes of PNG. */
+void readImageList(const char* path, QValueList<QImage>& list)
+{
+    if (!path)
+        return;
+    FILE* f = fopen(path, "rb");
+    unsigned int count = 0;
+    unsigned int size = 0;
+    QImage img;
+    if (!f) {
+        printf("open file %s for read failed!\n", path);
+        return;
+    }
+    {
+        fread(&count, 4, 1, f);
+        list.clear();
+        for (unsigned int i = 0; i < count; i++) {
+            size = 0;
+            fread(&size, 4, 1, f);
+            uchar* buf = (uchar*)malloc(size);
+            if (!buf)
+                break;
+            fread(buf, size, 1, f);
+            img.loadFromData(buf, size, "PNG");
+            list.append(img);
+            free(buf);
+        }
+        fclose(f);
+    }
+}
+
+/* Each image goes through /tmp/tmpimg.png (saved as PNG, read back).
+ * When malloc fails the temporary FILE is left open (vendor quirk
+ * kept). */
+void saveImageList(const char* path, QValueList<QImage>& list)
+{
+    if (!path)
+        return;
+    char tmp[16] = "/tmp/tmpimg.png";
+    unsigned int count = 0;
+    long size = 0;
+    FILE* f = fopen(path, "wb");
+    if (!f) {
+        printf("open file %s for write failed!\n", path);
+        return;
+    }
+    count = list.count();
+    fwrite(&count, 4, 1, f);
+    for (unsigned int i = 0; i < count; i++) {
+        list[i].save(QString(tmp), "PNG");
+        FILE* g = fopen(tmp, "rb");
+        if (!g) {
+            printf("open file %s for read failed!\n", tmp);
+            break;
+        }
+        fseek(g, 0, SEEK_END);
+        size = ftell(g);
+        fseek(g, 0, SEEK_SET);
+        uchar* buf = (uchar*)malloc(size);
+        if (!buf)
+            break;
+        fread(buf, size, 1, g);
+        fclose(g);
+        fwrite(&size, 4, 1, f);
+        fwrite(buf, size, 1, f);
+        free(buf);
+    }
+    fclose(f);
+    remove(tmp);
+}
+
+/* Replaces list with the file's lines. Every call warns when LANG is
+ * not zh_CN. */
+void readDataFromFile(const QString& path, QStringList& list)
+{
+    if (QString(getenv("LANG")) != "zh_CN")
+        qWarning("LANG isn't zh_CN, maybe cause to some error!");
+    list.clear();
+    QFile f(path);
+    if (f.open(IO_ReadOnly)) {
+        QTextStream ts(&f);
+        QString line;
+        while (!ts.atEnd()) {
+            line = ts.readLine();
+            list.append(line);
+        }
+        f.close();
+    } else
+        qWarning(".............Open file %s for read failed!", path.latin1());
 }

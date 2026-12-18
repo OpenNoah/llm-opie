@@ -97,59 +97,10 @@ static QStringList s_recentList;
 #define GBK_PICDIR      "/mnt/UsrDisk/\xd3\xe9\xc0\xd6/" \
                         "\xb5\xe7\xd7\xd3\xcf\xe0\xb2\xe1/"
 
-/* ------------------------------------------------------------------ */
-/* file I/O helpers — the vendor exports these as free functions next to
- * VLStorage (saveDataToFile @0x464860, readDataFromFile @0x46583C). The
- * mangled names do not encode the return type and every decoded caller
- * ignores it → void (documented approximation). The saveDataToFile list
- * arg is a NON-const ref per the vendor's mangled name. The ASSERT
- * strings ("i <= nodes" in qvaluelist.h) the vendor carries come from
- * the QList headers' ASSERT macro compiled in — our build regenerates
- * them with our own include paths (rodata-only difference). */
-/* ------------------------------------------------------------------ */
+/* readDataFromFile / saveDataToFile (@0x46583C / @0x464860) live in
+ * vlstorage.cpp, the vendor's VLStorage TU. */
 void readDataFromFile(const QString& path, QStringList& list);
 void saveDataToFile(const QString& path, QStringList& list);
-
-void readDataFromFile(const QString& path, QStringList& list)
-{
-    /* the LANG gate + warning live HERE (not in main): every read warns
-     * when LANG ≠ zh_CN — operator!=(QString, const char*) per the vendor's
-     * _ZneRK7QStringPKc import */
-    if (QString(getenv("LANG")) != "zh_CN")
-        qWarning("LANG isn't zh_CN, maybe cause to some error!");
-    QFile f(path);
-    if (!f.open(IO_ReadOnly)) {
-        /* the 13 literal dots are in the vendor string (@0x5cdb68) */
-        qWarning(".............Open file %s for read failed!", path.latin1());
-        return;
-    }
-    QTextStream ts(&f);
-    QString line;
-    while (!(line = ts.readLine()).isNull())
-        list.append(line);
-    f.close();
-}
-
-void saveDataToFile(const QString& path, QStringList& list)
-{
-    QFile f(path);
-    if (!f.open(IO_WriteOnly)) {
-        qWarning(".............Open file %s for write failed!", path.latin1());
-        return;
-    }
-    /* GBK-encoded lines, each '\n'-terminated, written as raw blocks
-     * (the vendor appends the newline manually: lbu from the "\n" constant
-     * @0x5cda0c + writeBlock(buf, strlen-with-newline)) */
-    QTextCodec* gbk = QTextCodec::codecForName("GBK", 0);
-    char buf[1024]; /* vendor: stack buffer, size unobservable */
-    for (uint i = 0; i < list.count(); i++) {
-        QCString bytes = gbk->fromUnicode(list[i]);
-        strcpy(buf, bytes.data());
-        strcat(buf, "\n");
-        f.writeBlock(buf, strlen(buf));
-    }
-    f.close();
-}
 
 /* ------------------------------------------------------------------ */
 /* the six exported managers + getRecentList */
