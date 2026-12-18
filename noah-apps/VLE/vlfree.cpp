@@ -5,6 +5,7 @@
  * call-flow-level; vleLoadPixmap remains a documented stub in
  * vldeps.cpp until its round. */
 
+#include <qapplication.h>
 #include "vldeps.h"
 
 #include <qpe/applnk.h>
@@ -95,7 +96,14 @@ void showMainWindow(const char* path)
      * g_pMainWindow (P1 = got slot 0x6475c4, P2 = 0x6466c4 — runtime-
      * filled global slots whose pointees are not statically resolvable;
      * g_pMainWindow is the resolvable last resort and stands in here). */
-    QWidget* parent = g_pMainWindow;
+    /* the parent is the active window, else the focus widget, else the
+     * main widget (Ghidra + objdump, 2026-12-18; ours used
+     * g_pMainWindow) */
+    QWidget* parent = qApp->activeWindow();
+    if (!parent)
+        parent = qApp->focusWidget();
+    if (!parent)
+        parent = qApp->mainWidget();
     VLEMainWindow* w;
     if (path) {
         /* new(552) VLEMainWindow(path, parent, 0) —
