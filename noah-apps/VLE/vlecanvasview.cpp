@@ -8119,13 +8119,15 @@ void VLECanvasView::readDataList(QStringList& list)
      * vendor symbol _ZN10QValueListI7QStringEixEj @0x55A0E8 — NOT
      * at() — Qt 2.3.10's at() returns a NodePtr!; operator[] DETACHES
      * (the COW) + returns T& — the transcription uses list[i]);
-     * f = QString::operator=. ROUNDS 8gAU-AZ: the preamble's count
+     * f = QString::operator=. ROUNDS 8gAU-B0: the preamble's count
      * read + SECTIONS 1 (two_obj) + 2 (hdbzq) + 3 (dianxian) + 4+5
-     * (3_15vbiao/06_3abiao — THE CLONE PAIR) + 6 (ddszkg) + 7 (dcjdq —
-     * 14 entries, the out-of-order +64, variant A at +92) REAL; the
-     * version branch + the shared-null machinery + the type switch +
-     * the per-record callbacks + the NOTE section's COW list +
-     * sections 8-9 + the tail = documented placeholders
+     * (3_15vbiao/06_3abiao — THE CLONE PAIR) + 6 (ddszkg) + 7 (dcjdq)
+     * + the NOTE section (PARTIAL — the +20 QString helper + the +48
+     * COW list BLOCKED) + 8 (heihezi — the simplest) REAL; the version
+     * branch + the shared-null machinery + the type switch + the
+     * per-record callbacks + phase 1 (the ±4 record-origin ambiguity)
+     * + phase 2 (the fun_graph confirmation) + pic (the #402 marker
+     * semantics) + the tail = documented placeholders
      * (BLOCKED/unmapped). 8gAW also FIXED the openFromFile stride bug
      * (the ×4 unit error → dianxian[just_obj_no*212 + 204]). */
 
@@ -8437,13 +8439,83 @@ void VLECanvasView::readDataList(QStringList& list)
     /* cur = the first unconsumed (the filler); the NOTE section's
      * count = list[cur+1]. */
 
+    /* THE NOTE SECTION (0x52C1BC-0x52C9B4): 6 + 7 + N entries per note
+     * (the note = 56 B = 14 ints). The filler at list[cur] skipped;
+     * count = list[cur+1]; count <= 0 → skip → heihezi.
+     * PARTIALLY REAL (8gB0): the +20 QString (the [gp−21084]
+     * construction helper — int → byte buffer sp+40/41 → construct →
+     * f) and the +48 COW circular 12-byte-node list (factory #462 /
+     * shared-null [gp−24332] / #288 attach — external) = BLOCKED
+     * placeholders. The deal_zhu_shi_s_data counterpart (8gAG
+     * comment-only) = THIS structure. */
+    int note_count = list[cur + 1].toInt(0, 10);
+    cur += 2;
+    if (note_count > 0) {
+        for (int idx = 0; idx < note_count; idx++) {
+            int* r = note_array + idx * 14;   /* the 56-B note */
+            /* 6 entries: 5 ints → +0..+16 (+20 QString BLOCKED) */
+            r[0] = list[cur].toInt(0, 10);       /* +0 (the flag) */
+            r[1] = list[cur + 1].toInt(0, 10);   /* +4 */
+            r[2] = list[cur + 2].toInt(0, 10);   /* +8 */
+            r[3] = list[cur + 3].toInt(0, 10);   /* +12 */
+            r[4] = list[cur + 4].toInt(0, 10);   /* +16 */
+            /* +20 QString: BLOCKED — the [gp−21084] construction helper
+             * (0x647484 — 6 refs, ALL calls — identity open): the
+             * parsed int → the byte buffer (sp+41 = v0, sp+40 = 0) →
+             * construct → f(record+20) → the refcount detach. The
+             * placeholder leaves +20 unset. */
+            cur += 6;
+            /* 7 entries: 2 ints → +24/+28; QString → +32; int → +36;
+             * QString → +40; QString → +44; the inner count N */
+            r[6] = list[cur].toInt(0, 10);       /* +24 */
+            r[7] = list[cur + 1].toInt(0, 10);   /* +28 */
+            *(QString*)(void*)((char*)r + 32) = list[cur + 2];  /* +32 */
+            r[9] = list[cur + 3].toInt(0, 10);   /* +36 */
+            *(QString*)(void*)((char*)r + 40) = list[cur + 4];  /* +40 */
+            *(QString*)(void*)((char*)r + 44) = list[cur + 5];  /* +44 */
+            int n_inner = list[cur + 6].toInt(0, 10);   /* the inner N */
+            cur += 7;
+            /* THE INNER LOOP (N iterations, 1 entry each): the COW
+             * circular 12-byte-node list at +48 — BLOCKED (factory #462
+             * / shared-null / #288 attach). The placeholder consumes the
+             * N entries (N > 0; the blez skip consumes 0). */
+            if (n_inner > 0)
+                cur += n_inner;
+            /* +52 NEVER WRITTEN (the map's "byte +52" — open). */
+        }
+    }
+    /* cur = the first unconsumed (the filler); heihezi's count =
+     * list[cur+1]. */
+
+    /* SECTION 8 (heihezi, 0x52C9B8-0x52CC18): THE SIMPLEST SECTION —
+     * 7 entries per record (the record = 28 B = 7 ints): 6 ints → +0
+     * (the flag)..+20 + the QString → +24. The 8gAE heihezi[i*7] scan
+     * stride CORROBORATES. NO tracker, NO callback, NO doubles. */
+    int heihezi_count = list[cur + 1].toInt(0, 10);
+    cur += 2;
+    if (heihezi_count > 0) {
+        for (int rec = 0; rec < heihezi_count; rec++) {
+            int* r = heihezi + rec * 7;   /* the 28-B record */
+            r[0] = list[cur].toInt(0, 10);       /* +0 (the flag) */
+            r[1] = list[cur + 1].toInt(0, 10);   /* +4 */
+            r[2] = list[cur + 2].toInt(0, 10);   /* +8 */
+            r[3] = list[cur + 3].toInt(0, 10);   /* +12 */
+            r[4] = list[cur + 4].toInt(0, 10);   /* +16 */
+            r[5] = list[cur + 5].toInt(0, 10);   /* +20 */
+            *(QString*)(void*)((char*)r + 24) = list[cur + 6];  /* +24 name */
+            cur += 7;
+        }
+    }
+    /* cur = the first unconsumed (the filler); phase 1's count =
+     * list[cur+1]. */
+
     /* [sp+104]/maxTrack: the consumer = THE TAIL (0x52DC70 → the
      * [gp−31772] publish) — placeholder (the tail is unmapped in the
      * transcription). */
     (void)maxTrack;
 
-    /* THE NOTE SECTION + SECTIONS 8-9 + THE TAIL: placeholders (the
-     * map above — each section's decode is complete; the transcription
+    /* PHASE 1 + PHASE 2 + PIC + THE TAIL: placeholders (the map
+     * above — each section's decode is complete; the transcription
      * lands section-by-section in the following rounds). */
 }
 
