@@ -560,77 +560,60 @@ void CTextEdit::clipboardChanged()
 void CTextEdit::drawContentsOffset(QPainter* p, int ox, int oy,
                                    int cx, int cy, int cw, int ch)
 {
-    /* THE ENTRY/SYNC (the 8dN block — flag120 bit 3 = the manual-
-     * paper protection) */
-    if (!m_engine->ownpalette) {
-        if (!(m_engine->m_cg24 == m_engine->m_paper)) {
-            m_engine->m_cg24 = colorGroup();
-            m_engine->m_paper = m_engine->m_cg24;
-        }
+    /* Qt 2.3's QTextView::drawContentsOffset (qtextview.cpp),
+     * 2026-12-18. The old decode tested lineGeometry().height() > cy
+     * where Qt and the vendor test bottom() > cy. */
+    if ( !m_engine->ownpalette && m_engine->m_cg24 == m_engine->m_paper ) {
+        m_engine->m_cg24 = colorGroup();
+        m_engine->m_paper = m_engine->m_cg24;
     }
-    /* THE PREP — the CTextOptions @sp+96 */
-    /* Qt's `to(&paper(), d->paplinkcol, d->linkunderline)` (2026-12-18):
-     * the paper brush is passed (it was 0 while paper() returned a
-     * copy), so CTextOptions::erase fills with it */
-    CTextOptions options(&paper(), m_engine->m_color48, m_engine->m_flag56);
-    options.offsetx = ox;
-    options.offsety = oy;
-    if (m_engine->selection) {
-        options.selstart = m_engine->m_anchorB96;
-        options.selend = m_engine->m_anchorC108;
+    CTextOptions to(&paper(), m_engine->m_color48, m_engine->m_flag56 );
+    to.offsetx = ox;
+    to.offsety = oy;
+    if ( m_engine->selection ) {
+        to.selstart = m_engine->m_anchorB96;
+        to.selend = m_engine->m_anchorC108;
     }
-    QRegion clip(cx-ox, cy-oy, cw, ch);   /* RegionType Rectangle = 0 */
-    CRichTextFormatter fmt(*richText());
-    CTextParagraph* par = richText()->getParBefore(cy);
-    fmt.gotoParagraph(p, par);
-    QFontMetrics fm = p->fontMetrics();   /* the dead construction — literal */
-    (void)fm;
-    /* THE PARAGRAPH LOOP (s0 = fmt.m_rt0 — the [sp+144] reload ≡) */
-    CTextParagraph* s0 = fmt.m_rt0;
-    while (s0) {
-        if (cy + ch < fmt.m_yQuery84)     /* the exit gate ([sp+228]) */
-            break;
-        if (s0->m_flag104)
-            fmt.updateLayout(p, cy + ch);
-        fmt.gotoParagraph(p, s0);
-        CTextParagraph* cur = fmt.m_rt0;  /* the 4ec98c reload */
-        if (cy < fmt.m_yQuery84 + cur->m_height100) {
-            /* THE LINE LOOP */
-            for (;;) {
-                fmt.makeLineLayout(p);
-                QRect geom = fmt.lineGeometry();
-                if (cy < geom.height() && geom.y() < cy + ch) {
-                    /* gate 1 = (cy < geom.height()) — THE ANOMALY —
-                     * LITERAL */
-                    fmt.drawLine(p, ox, oy, cx, cy, cw, ch, clip,
-                                 paperColorGroup(), options);
-                }
-                if (!fmt.gotoNextLine(p))
-                    break;                /* → the next paragraph */
+
+    QRegion r(cx-ox, cy-oy, cw, ch);
+
+    CRichTextFormatter tc( *richText() );
+    tc.gotoParagraph( p, richText()->getParBefore( cy ) );
+    CTextParagraph* b = tc.m_rt0;
+
+    QFontMetrics fm( p->fontMetrics() );
+    while ( b && tc.y() <= cy + ch ) {
+
+        if ( b && b->m_flag104 ) //ensure the paragraph is laid out
+            tc.updateLayout( p, cy + ch );
+
+        tc.gotoParagraph( p, b );
+
+        if ( tc.y() + tc.m_rt0->m_height100 > cy ) {
+            do {
+                tc.makeLineLayout( p );
+                QRect geom( tc.lineGeometry() );
+                if ( geom.bottom() > cy && geom.top() < cy+ch )
+                    tc.drawLine( p, ox, oy, cx, cy, cw, ch, r, paperColorGroup(), to );
             }
+            while ( tc.gotoNextLine( p ) );
         }
-        s0 = s0->nextInDocument();
-        if (!s0)
-            break;
-        if (cy + ch < fmt.m_yQuery84)     /* the second gate */
-            break;
+        b = b->nextInDocument();
     }
-    /* THE EXIT */
-    options.selstart = options.selend;    /* the 4eca78 field copy */
-    CTextFlow* flow = richText()->flow();
-    flow->drawFloatingItems(p, ox, oy, cx, cy, cw, ch, clip,
-                            paperColorGroup(), options);
-    p->setClipRegion(clip);
-    /* Qt's form (2026-12-18): paper() is called at each use (it now
-     * returns a reference) */
-    if (paper().pixmap())
+
+    to.selstart = CQtTriple();
+    to.selstart = to.selend;
+    richText()->flow()->drawFloatingItems( p, ox, oy, cx, cy, cw, ch, r, paperColorGroup(), to );
+
+    p->setClipRegion(r);
+
+    if ( paper().pixmap() )
         p->drawTiledPixmap(0, 0, visibleWidth(), visibleHeight(),
                            *paper().pixmap(), ox, oy);
     else
-        p->fillRect(0, 0, visibleWidth(), visibleHeight(), paper());
-    p->setClipping(FALSE);
-    /* the teardowns: fmt/clip/fm — automatic (the machine's manual
-     * ~CRichTextFormatter/~QRegion/~QFontMetrics ≡) */
+        p->fillRect(0, 0, visibleWidth(), visibleHeight(), paper() );
+
+    p->setClipping( FALSE );
 }
 
 /* ---- round 8dQ: CTextEdit::keyPressEvent — IMPLEMENTED (**the full
