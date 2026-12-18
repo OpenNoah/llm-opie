@@ -441,7 +441,7 @@ protected:
          * viewportSize(cH,cH).h + 1 double pass, the flow->
          * initialize + resizeContents(QMAX) + the timer60 re-arm +
          * the flag120 &= ~2 tail). */
-    void selectAll();
+    /* selectAll() — declared under public slots (moc, 2026-12-18) */
         /* vendor @0x4ea794 (380 B / 95 inst — the 0x4ea794..0x4ea90c
          * extent; the 0x4ea9b0+ locals follow), _ZN9CTextEdit9
          * selectAllEv) — round 8dT, IMPLEMENTED (the trivial decode
@@ -465,7 +465,7 @@ protected:
          * change '\n' + acc=0 + mid = text() + **the C-reached
          * mid.left(C.c) truncation**)). The iterator teardown: the
          * [0x644d9c] artifact — the automatic dtor = the intent. */
-    void copy();
+    /* copy() — declared under public slots (moc, 2026-12-18) */
         /* vendor @0x4ebb98 (820 B, _ZN9CTextEdit4copyEv) — round
          * 8dR, IMPLEMENTED (selectedText → **the NBSP→space QRegExp
          * replace** → QApplication::clipboard()->setText — the full
@@ -503,7 +503,7 @@ protected:
      * `jr ra`): the vendor SUPPRESSES the QScrollView/QWidget base
      * behavior (a quirk — reproduced so the vtable matches). */
     void focusOutEvent(QFocusEvent*);
-    void clipboardChanged();
+    /* clipboardChanged() — a private slot (moc, 2026-12-18) */
         /* round 8dU — MOVED OUT-OF-LINE: the vendor exports the T
          * symbol (the 8 B `jr ra; nop` empty — @0x4e5390) — the
          * skeleton's inline {} emitted NO symbol — the out-of-line
@@ -579,6 +579,13 @@ protected:
          * driver (the setUpdatesEnabled bracket + the flow re-init) —
          * implemented (8bb) */
 
+public slots:
+    /* Qt's slots, in Qt's order: the vendor's moc table is copy,
+     * selectAll, doResize, clipboardChanged, doAutoScroll (2 public)
+     * (2026-12-18). */
+    void copy();
+    void selectAll();
+
 private slots:
     void doResize();
         /* vendor @0x4ec5c0 (308 B) — the 'qt_resizetimer' timeout
@@ -587,6 +594,7 @@ private slots:
          * the bare moc name @0x613ea4). The body is cluster-dependent
          * (the layout/CRichText machinery) — stub until the cluster
          * core round. */
+    void clipboardChanged();
     void doAutoScroll();
         /* vendor @0x4e9f34 (252 B) — the autoscroll timeout slot
          * (connected in init @0x4e62ec: timer2 '2timeout()' → this
