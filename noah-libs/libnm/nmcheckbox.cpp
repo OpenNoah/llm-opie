@@ -24,7 +24,12 @@ struct NMCheckBoxData
     bool reversal;      // +0x0c: label on the left of the indicator
     QRect buttonRect;   // +0x10: cached indicator rect
     QRect labelRect;    // +0x20: cached label rect
-    QPixmap pix[4];     // +0x30: [0] focus, [1] label/on, [2] checked, [3] unchecked
+    // Four separate members, not an array: the vendor constructs and destroys them with
+    // direct (non-virtual) QPixmap calls, unrolled (2026-12-18).
+    QPixmap pix0;       // +0x30: focus
+    QPixmap pix1;       // +0x40: label/on
+    QPixmap pix2;       // +0x50: checked
+    QPixmap pix3;       // +0x60: unchecked
 };
 
 NMCheckBox::NMCheckBox( const QString &text, QWidget *parent, const char *name )
@@ -55,13 +60,12 @@ void NMCheckBox::init()
     setSizePolicy( QSizePolicy( QSizePolicy::Minimum, QSizePolicy::Fixed ) );
     setFocusPolicy( StrongFocus );
     setBackgroundMode( PaletteBase );
-    m_data->pix[2] = Resource::loadPixmap( "public/control/checkbox_select" );
-    m_data->pix[3] = Resource::loadPixmap( "public/control/checkbox_unselect" );
+    m_data->pix2 = Resource::loadPixmap( "public/control/checkbox_select" );
+    m_data->pix3 = Resource::loadPixmap( "public/control/checkbox_unselect" );
 
     QPalette pal( palette() );
-    QColor white_( white );
-    pal.setColor( QColorGroup::Foreground, white_ );
-    pal.setColor( QColorGroup::Text, white_ );
+    pal.setColor( QColorGroup::Foreground, QColor( white ) );
+    pal.setColor( QColorGroup::Text, QColor( white ) );
     setPalette( pal );
 }
 
@@ -88,40 +92,40 @@ void NMCheckBox::setReversal( bool reversal )
 void NMCheckBox::setCheckImage( const QPixmap &checked, const QPixmap &unchecked )
 {
     if ( !checked.isNull() )
-        m_data->pix[2] = checked;
+        m_data->pix2 = checked;
     if ( unchecked.isNull() )
         return;
-    m_data->pix[3] = unchecked;
+    m_data->pix3 = unchecked;
 }
 
 void NMCheckBox::setImage( const QPixmap &p )
 {
     if ( p.isNull() )
         return;
-    m_data->pix[1] = p;
+    m_data->pix1 = p;
 }
 
 void NMCheckBox::setImage( const QPixmap &a, const QPixmap &b )
 {
     if ( !a.isNull() )
-        m_data->pix[1] = a;
+        m_data->pix1 = a;
     if ( b.isNull() )
         return;
-    m_data->pix[0] = b;
+    m_data->pix0 = b;
 }
 
 void NMCheckBox::setImage( const QPixmap &a, const QPixmap &b,
                            const QPixmap &c, const QPixmap &d )
 {
     if ( !a.isNull() )
-        m_data->pix[1] = a;
+        m_data->pix1 = a;
     if ( !b.isNull() )
-        m_data->pix[0] = b;
+        m_data->pix0 = b;
     if ( !c.isNull() )
-        m_data->pix[2] = c;
+        m_data->pix2 = c;
     if ( d.isNull() )
         return;
-    m_data->pix[3] = d;
+    m_data->pix3 = d;
 }
 
 QSize NMCheckBox::sizeHint() const
@@ -137,43 +141,42 @@ QRect NMCheckBox::labelRect()
     if ( d->labelRect.isNull() ) {
         int x;
         if ( !d->reversal )
-            x = d->margin + d->pix[2].width() + d->gap;
+            x = d->margin + d->pix2.width() + d->gap;
         else
             x = d->margin;
 
-        int w = ( ( width() - d->pix[2].width() ) - d->gap ) - d->margin * 2;
-        if ( !d->pix[0].isNull() && d->pix[0].width() < w )
-            w = d->pix[0].width();
+        int w = ( ( width() - d->pix2.width() ) - d->gap ) - d->margin * 2;
+        if ( !d->pix0.isNull() && d->pix0.width() < w )
+            w = d->pix0.width();
 
-        d->labelRect.setCoords( x, 0, x + w - 1, rect().bottom() - rect().top() );
+        d->labelRect = QRect( x, 0, w, height() );
     }
     return d->labelRect;
 }
 
 QRect NMCheckBox::buttonRect()
 {
-    NMCheckBoxData *d = m_data;
-    if ( d->buttonRect.isNull() ) {
+    // Vendor: m_data is re-read after each call (no cached pointer).
+    if ( m_data->buttonRect.isNull() ) {
         QFontMetrics fm( font() );
         QSize ts = fm.size( 0x200, text() );
-        int pw = d->pix[2].width();
-        int ph = d->pix[2].height();
+        int pw = m_data->pix2.width();
+        int ph = m_data->pix2.height();
 
         int x;
-        if ( !d->reversal ) {
-            x = d->margin;
-        } else if ( d->pix[0].isNull() ) {
-            x = ( width() - pw ) - d->margin;
+        if ( !m_data->reversal ) {
+            x = m_data->margin;
+        } else if ( m_data->pix0.isNull() ) {
+            x = ( width() - pw ) - m_data->margin;
         } else {
-            x = d->margin + d->pix[0].width() + d->gap;
-            if ( ( width() - pw - d->margin ) <= x )
-                x = width() - pw - d->margin;
+            x = QMIN( m_data->margin + m_data->pix0.width() + m_data->gap,
+                      width() - pw - m_data->margin );
         }
 
         int y = ( ( height() - ts.height() + fm.height() - ph ) ) / 2;
-        d->buttonRect.setCoords( x, y, x + pw - 1, y + ph - 1 );
+        m_data->buttonRect = QRect( x, y, pw, ph );
     }
-    return d->buttonRect;
+    return m_data->buttonRect;
 }
 
 void NMCheckBox::slotThemeChanged()
@@ -182,12 +185,16 @@ void NMCheckBox::slotThemeChanged()
 
 void NMCheckBox::keyPressEvent( QKeyEvent *e )
 {
-    if ( e->key() == Key_Return || e->key() == Key_Enter ) {
+    switch ( e->key() ) {
+    case Key_Return:
+    case Key_Enter:
         toggle();
         emit clicked();
-        return;
+        break;
+    default:
+        QButton::keyPressEvent( e );
+        break;
     }
-    QCheckBox::keyPressEvent( e );
 }
 
 void NMCheckBox::resizeEvent( QResizeEvent *e )
@@ -197,29 +204,29 @@ void NMCheckBox::resizeEvent( QResizeEvent *e )
 
 void NMCheckBox::drawButton( QPainter *p )
 {
-    if ( state() == Off )
-        p->drawPixmap( buttonRect().x(), buttonRect().y(), m_data->pix[3] );
+    if ( isOn() )
+        p->drawPixmap( buttonRect().x(), buttonRect().y(), m_data->pix2 );
     else
-        p->drawPixmap( buttonRect().x(), buttonRect().y(), m_data->pix[2] );
+        p->drawPixmap( buttonRect().x(), buttonRect().y(), m_data->pix3 );
 
     drawButtonLabel( p );
 
-    if ( hasFocus() && m_data->pix[0].isNull() ) {
-        QRect r;
-        r.setCoords( 0, 0, rect().right() - rect().left(), rect().bottom() - rect().top() );
-        style().drawFocusRect( p, r, colorGroup(), &colorGroup().background(), FALSE );
+    if ( hasFocus() && m_data->pix0.isNull() ) {
+        QRect r( 0, 0, width(), height() );
+        // Vendor: the focus colour is br[11] (shadow), not background (fixed 2026-12-18).
+        style().drawFocusRect( p, r, colorGroup(), &colorGroup().shadow(), FALSE );
     }
 }
 
 void NMCheckBox::drawButtonLabel( QPainter *p )
 {
-    if ( !hasFocus() ) {
-        if ( !m_data->pix[1].isNull() )
-            p->drawPixmap( labelRect().x(), labelRect().y(), m_data->pix[1],
+    if ( hasFocus() ) {
+        if ( !m_data->pix0.isNull() )
+            p->drawPixmap( labelRect().x(), labelRect().y(), m_data->pix0,
                            0, 0, labelRect().width(), -1 );
     } else {
-        if ( !m_data->pix[0].isNull() )
-            p->drawPixmap( labelRect().x(), labelRect().y(), m_data->pix[0],
+        if ( !m_data->pix1.isNull() )
+            p->drawPixmap( labelRect().x(), labelRect().y(), m_data->pix1,
                            0, 0, labelRect().width(), -1 );
     }
 
@@ -232,8 +239,7 @@ void NMCheckBox::drawButtonLabel( QPainter *p )
         QColor gray_( gray );
         p->setPen( gray_ );
     }
-    QRect lr = labelRect();
-    p->drawText( lr.x(), lr.y(), lr.width(), lr.height(), m_data->align, text() );
+    p->drawText( labelRect(), m_data->align, text() );
     p->restore();
 }
 

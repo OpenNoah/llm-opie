@@ -24,7 +24,12 @@ struct NMRadioButtonData
     bool reversal;      // +0x0c: label on the left of the indicator
     QRect buttonRect;   // +0x10: cached indicator rect
     QRect labelRect;    // +0x20: cached label rect
-    QPixmap pix[4];     // +0x30: [0] focus, [1] label/on, [2] checked, [3] unchecked
+    // Four separate members, not an array: the vendor constructs and destroys them with
+    // direct (non-virtual) QPixmap calls, unrolled (2026-12-18).
+    QPixmap pix0;       // +0x30: label/on (setImage(p); the roles of +0x30/+0x40 are the
+    QPixmap pix1;       // +0x40: focus      reverse of NMCheckBox's, vendor offsets 2026-12-18)
+    QPixmap pix2;       // +0x50: checked
+    QPixmap pix3;       // +0x60: unchecked
 };
 
 NMRadioButton::NMRadioButton( const QString &text, QWidget *parent, const char *name )
@@ -55,8 +60,8 @@ void NMRadioButton::init()
     setSizePolicy( QSizePolicy( QSizePolicy::Minimum, QSizePolicy::Fixed ) );
     setFocusPolicy( StrongFocus );
     setBackgroundMode( PaletteBase );
-    m_data->pix[2] = Resource::loadPixmap( "public/control/radiobutton_select" );
-    m_data->pix[3] = Resource::loadPixmap( "public/control/radiobutton_unselect" );
+    m_data->pix2 = Resource::loadPixmap( "public/control/radiobutton_select" );
+    m_data->pix3 = Resource::loadPixmap( "public/control/radiobutton_unselect" );
     // RE: the parent (a QButtonGroup, by name) gets the same background mode.
     if ( parent() && parent()->inherits( "QButtonGroup" ) )
         ( (QWidget *)parent() )->setBackgroundMode( PaletteBase );
@@ -93,40 +98,40 @@ void NMRadioButton::setReversal( bool reversal )
 void NMRadioButton::setCheckImage( const QPixmap &checked, const QPixmap &unchecked )
 {
     if ( !checked.isNull() )
-        m_data->pix[2] = checked;
+        m_data->pix2 = checked;
     if ( unchecked.isNull() )
         return;
-    m_data->pix[3] = unchecked;
+    m_data->pix3 = unchecked;
 }
 
 void NMRadioButton::setImage( const QPixmap &p )
 {
     if ( p.isNull() )
         return;
-    m_data->pix[1] = p;
+    m_data->pix0 = p;
 }
 
 void NMRadioButton::setImage( const QPixmap &a, const QPixmap &b )
 {
     if ( !a.isNull() )
-        m_data->pix[1] = a;
+        m_data->pix0 = a;
     if ( b.isNull() )
         return;
-    m_data->pix[0] = b;
+    m_data->pix1 = b;
 }
 
 void NMRadioButton::setImage( const QPixmap &a, const QPixmap &b,
                            const QPixmap &c, const QPixmap &d )
 {
     if ( !a.isNull() )
-        m_data->pix[1] = a;
+        m_data->pix0 = a;
     if ( !b.isNull() )
-        m_data->pix[0] = b;
+        m_data->pix1 = b;
     if ( !c.isNull() )
-        m_data->pix[2] = c;
+        m_data->pix2 = c;
     if ( d.isNull() )
         return;
-    m_data->pix[3] = d;
+    m_data->pix3 = d;
 }
 
 QRect NMRadioButton::labelRect()
@@ -135,43 +140,42 @@ QRect NMRadioButton::labelRect()
     if ( d->labelRect.isNull() ) {
         int x;
         if ( !d->reversal )
-            x = d->margin + d->pix[2].width() + d->gap;
+            x = d->margin + d->pix2.width() + d->gap;
         else
             x = d->margin;
 
-        int w = ( ( width() - d->pix[2].width() ) - d->gap ) - d->margin * 2;
-        if ( !d->pix[0].isNull() && d->pix[0].width() < w )
-            w = d->pix[0].width();
+        int w = ( ( width() - d->pix2.width() ) - d->gap ) - d->margin * 2;
+        if ( !d->pix1.isNull() && d->pix1.width() < w )
+            w = d->pix1.width();
 
-        d->labelRect.setCoords( x, 0, x + w - 1, rect().bottom() - rect().top() );
+        d->labelRect = QRect( x, 0, w, height() );
     }
     return d->labelRect;
 }
 
 QRect NMRadioButton::buttonRect()
 {
-    NMRadioButtonData *d = m_data;
-    if ( d->buttonRect.isNull() ) {
+    // Vendor: m_data is re-read after each call (no cached pointer).
+    if ( m_data->buttonRect.isNull() ) {
         QFontMetrics fm( font() );
         QSize ts = fm.size( 0x200, text() );
-        int pw = d->pix[2].width();
-        int ph = d->pix[2].height();
+        int pw = m_data->pix2.width();
+        int ph = m_data->pix2.height();
 
         int x;
-        if ( !d->reversal ) {
-            x = d->margin;
-        } else if ( d->pix[0].isNull() ) {
-            x = ( width() - pw ) - d->margin;
+        if ( !m_data->reversal ) {
+            x = m_data->margin;
+        } else if ( m_data->pix1.isNull() ) {
+            x = ( width() - pw ) - m_data->margin;
         } else {
-            x = d->margin + d->pix[0].width() + d->gap;
-            if ( ( width() - pw - d->margin ) <= x )
-                x = width() - pw - d->margin;
+            x = QMIN( m_data->margin + m_data->pix1.width() + m_data->gap,
+                      width() - pw - m_data->margin );
         }
 
         int y = ( ( height() - ts.height() + fm.height() - ph ) ) / 2;
-        d->buttonRect.setCoords( x, y, x + pw - 1, y + ph - 1 );
+        m_data->buttonRect = QRect( x, y, pw, ph );
     }
-    return d->buttonRect;
+    return m_data->buttonRect;
 }
 
 void NMRadioButton::slotThemeChanged()
@@ -180,57 +184,57 @@ void NMRadioButton::slotThemeChanged()
 
 void NMRadioButton::keyPressEvent( QKeyEvent *e )
 {
-    if ( e->key() != Key_Return && e->key() != Key_Enter ) {
-        QRadioButton::keyPressEvent( e );
-        return;
-    }
-    if ( state() == Off ) {
-        toggle();
+    switch ( e->key() ) {
+    case Key_Return:
+    case Key_Enter:
+        if ( !isOn() )
+            toggle();
         emit clicked();
-        return;
+        break;
+    default:
+        QButton::keyPressEvent( e );
+        break;
     }
-    emit clicked();
 }
 
 void NMRadioButton::drawButton( QPainter *p )
 {
-    if ( state() == Off )
-        p->drawPixmap( buttonRect().x(), buttonRect().y(), m_data->pix[3] );
+    if ( isOn() )
+        p->drawPixmap( buttonRect().x(), buttonRect().y(), m_data->pix2 );
     else
-        p->drawPixmap( buttonRect().x(), buttonRect().y(), m_data->pix[2] );
+        p->drawPixmap( buttonRect().x(), buttonRect().y(), m_data->pix3 );
 
     drawButtonLabel( p );
 
-    if ( hasFocus() && m_data->pix[0].isNull() ) {
-        QRect r;
-        r.setCoords( 0, 0, rect().right() - rect().left(), rect().bottom() - rect().top() );
-        style().drawFocusRect( p, r, colorGroup(), &colorGroup().background(), FALSE );
+    if ( hasFocus() && m_data->pix1.isNull() ) {
+        QRect r( 0, 0, width(), height() );
+        // Vendor: the focus colour is br[11] (shadow), not background (fixed 2026-12-18).
+        style().drawFocusRect( p, r, colorGroup(), &colorGroup().shadow(), FALSE );
     }
 }
 
 void NMRadioButton::drawButtonLabel( QPainter *p )
 {
-    if ( !hasFocus() ) {
-        if ( !m_data->pix[1].isNull() )
-            p->drawPixmap( labelRect().x(), labelRect().y(), m_data->pix[1],
+    if ( hasFocus() ) {
+        if ( !m_data->pix1.isNull() )
+            p->drawPixmap( labelRect().x(), labelRect().y(), m_data->pix1,
                            0, 0, labelRect().width(), -1 );
     } else {
-        if ( !m_data->pix[0].isNull() )
-            p->drawPixmap( labelRect().x(), labelRect().y(), m_data->pix[0],
+        if ( !m_data->pix0.isNull() )
+            p->drawPixmap( labelRect().x(), labelRect().y(), m_data->pix0,
                            0, 0, labelRect().width(), -1 );
     }
 
     p->save();
     if ( m_data->align == 0 )
         m_data->align = AlignCenter;
-    QRect lr = labelRect();
-    p->drawText( lr.x(), lr.y(), lr.width(), lr.height(), m_data->align, text() );
+    p->drawText( labelRect(), m_data->align, text() );
     p->restore();
 }
 
 void NMRadioButton::setChecked( bool on )
 {
-    setState( (ToggleState)( (uint)on << 1 ) );
+    setState( on ? On : Off );
 }
 
 #include "nmradiobutton.moc"
