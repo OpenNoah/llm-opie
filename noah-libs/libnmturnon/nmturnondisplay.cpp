@@ -378,24 +378,21 @@ void NMTurnonDisplay::exec()
     QString picture = cfg.readEntryDirect( QString( "PICTURE" ), QString::null );
     QString greeting = cfg.readEntryDirect( QString( "GREETING" ), QString::null );
 
+    // vendor (2026-12-18): one QTimer::start(4000) call site shared by the
+    // greeting (type 3) and picture (type 1) paths.
     if ( type == 3 ) {
-	if ( !greeting.isEmpty() ) {
-	    if ( !music.isEmpty() ) {
-		QCString cs = QTextCodec::codecForName( "gbk", 0 )->fromUnicode( music );
-		playMp3( cs.data() );
-	    }
-	    showText( greeting );
-	    m_timer->start( 4000, TRUE );
-	    qApp->installEventFilter( this );
-	    m_label->showFullScreen();
+	if ( greeting.isEmpty() ) {
+	    m_busy = FALSE;
 	    return;
 	}
-	m_busy = FALSE;
+	if ( !music.isEmpty() ) {
+	    QCString cs = QTextCodec::codecForName( "gbk", 0 )->fromUnicode( music );
+	    playMp3( cs.data() );
+	}
+	showText( greeting );
     } else if ( type == 4 ) {
 	showCarton();
-	qApp->installEventFilter( this );
-	m_label->showFullScreen();
-	return;
+	goto show;                    // vendor: shares the filter/fullscreen tail
     } else if ( type == 1 && !picture.isEmpty() ) {
 	if ( !music.isEmpty() ) {
 	    QCString cs = QTextCodec::codecForName( "gbk", 0 )->fromUnicode( music );
@@ -403,13 +400,14 @@ void NMTurnonDisplay::exec()
 	}
 	QCString cs2 = QTextCodec::codecForName( "gbk", 0 )->fromUnicode( picture );
 	showFile( QString( cs2.data() ) );
-	m_timer->start( 4000, TRUE );
-	qApp->installEventFilter( this );
-	m_label->showFullScreen();
-	return;
     } else {
 	m_busy = FALSE;
+	return;
     }
+    m_timer->start( 4000, TRUE );
+show:
+    qApp->installEventFilter( this );
+    m_label->showFullScreen();
 }
 
 // (The moc output is compiled as a separate translation unit, moc_nmturnondisplay.cpp,
