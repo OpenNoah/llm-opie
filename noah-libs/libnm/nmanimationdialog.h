@@ -26,14 +26,16 @@ public:
     ~NMAnimationDialog();
 
     void setTimer( int );
-    void show();
     void resetStyle();
     void setImage( const QString & );
     void setText( const QString & );
     void showAnimation( const QString &, const QString &, int );
 
-private slots:
+public slots:   // vendor moc table: show, adjustForm public; stepAnimation protected
+    void show();
     virtual void adjustForm();
+
+protected slots:
     void stepAnimation();
 
 protected:

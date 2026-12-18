@@ -23,7 +23,7 @@ public:
 signals:
     void clicked( int );
 
-protected slots:
+public slots:   // vendor moc table: all three public (access 2)
     void mouseMoveEvent( QMouseEvent * );
     void mousePressEvent( QMouseEvent * );
     void mouseReleaseEvent( QMouseEvent * );

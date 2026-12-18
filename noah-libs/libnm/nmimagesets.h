@@ -28,7 +28,7 @@ public:
     void setAllOff();
     void SaveConfig();
 
-protected slots:
+public slots:   // vendor moc table: public (access 2)
     void SlotProcButtonGroup( int );
 
 protected:

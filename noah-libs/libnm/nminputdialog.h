@@ -34,7 +34,7 @@ public:
     void setEditValidator( QValidator * );
     void setEditMaxLength( int );
 
-private slots:
+public slots:   // vendor moc table: both slots public (access 2)
     void clickSoftLeft();
     void clickSoftRight();
 

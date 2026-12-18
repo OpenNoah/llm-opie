@@ -30,7 +30,6 @@ public:
     void setDisplayCount( int );
     void setImage( const QString &, const QString & );
     void popup( const QPoint &, int );
-    void polish();
     void exec( const QPoint &, int );
     QRect contentsRect() const;
     void clearAllItems();
@@ -38,9 +37,11 @@ public:
     virtual QSize sizeHint();
     virtual void resetStyle();
 
-private slots:
-    void procAboutToShow();
+public slots:   // vendor moc table: these four, in this order, all public
     void procAboutToHide();
+    void procAboutToShow();
+    void polish();
+    void procPolish();
 
 protected:
     void keyPressEvent( QKeyEvent * );
@@ -49,7 +50,6 @@ protected:
     void drawContents( QPainter * );
 
 private:
-    void procPolish();
     int dispHeight();
     void adjustMenuString();
 

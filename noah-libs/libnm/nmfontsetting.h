@@ -32,11 +32,11 @@ public:
     NMFontSetting( const T_FONTINFO &info, QWidget *parent, const char *name, uint f );
     ~NMFontSetting();
 
-signals:
-    void SettingNoChange();
+signals:        // vendor moc order: SettingChanged is signal 0
     void SettingChanged( const T_FONTINFO & );
+    void SettingNoChange();
 
-private slots:
+public slots:   // vendor moc table: all six public (access 2)
     void slotProcTapTypeClicked();
     void slotProcTapSizeClicked();
     void slotProcTypeClicked( int );
