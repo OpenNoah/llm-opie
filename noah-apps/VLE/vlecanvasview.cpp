@@ -7532,10 +7532,11 @@ void VLECanvasView::readDataList(QStringList& list)
      *   count<=0 target) → ddszkg 2120-2370 (8gAN — DECODED; the
      *   preamble @0x52B94C = the 06_3abiao count<=0 target) → dcjdq
      *   2371-2650 (8gAO — DECODED; the preamble @0x52BD38 = the ddszkg
-     *   count<=0 target) → **MYSTERY 2651-3170** (8gAO DISCOVERY — the
-     *   STRUCTURE-BUILDER section @0x52C1BC = the dcjdq count<=0
-     *   target; NOT a flat parse — no array-base stores AT ALL — full
-     *   decode = its own round) → heihezi 3171+ (the preamble
+     *   count<=0 target) → **note/zhu_shi 2651-3170** (8gAP — FULLY
+     *   DECODED: the structure-builder = THE NOTE PARSER; [gp−32236] =
+     *   the note_array base; the circular 12-B-node refcounted list at
+     *   record+48; the preamble @0x52C1BC = the dcjdq count<=0 target)
+     *   → heihezi 3171+ (the preamble
      *   @0x52C9B8 = the mystery count<=0 target; **s4 = base+24 = the
      *   QString name cursor**; the record = 28 B; count → blez →
      *   0x52CC1C) → pic 4227 →
@@ -7776,44 +7777,76 @@ void VLECanvasView::readDataList(QStringList& list)
      * - GAPS (never written): +44..+51, +56..+63, +72..+79,
      *   **+96..+135** (40 B — the runtime tail).
      *
-     * **THE MYSTERY SECTION (8gAO DISCOVERY — rdl.txt 2651-3170 /
-     * 0x52C1BC-0x52C9B4, ~520 lines): NOT A FLAT PARSE — A STRUCTURE
-     * BUILDER.** The count → **[sp+80] (a STACK slot, not s2!)**;
-     * [sp+84] = 0; **[sp+92] = [gp−32236] + 36** (0x52C20C-0x52C218);
-     * the outer loop 0x52C21C-0x52C9B0 (**bne v0,a0** — not the s2/s3
-     * pattern); the entry cursor = **s8**; count <= 0 → 0x52C9B8 (the
-     * heihezi preamble). **THE STORES GO NOWHERE NEAR A KNOWN ARRAY** —
-     * no array-base slot loads in the whole region: the stores are
-     * NEGATIVE-OFFSET stores through pointers (sw v0,-36(v1) with
-     * v1 = [sp+92] → the [gp−32236] global's +0 field; -32/-28/-24/
-     * -20 through a0/a1/v1) + stack slots ([sp+74..120]) + call-
-     * returned pointers (sw v0,0(s0)/0(s5), sw s0,4(s5), sw s0,0(s0)/
-     * 4(s0), sw v1,8(s0), sw zero,8(s5), sw s2,0(s0) — a LINKED-
-     * STRUCTURE build). **THE SHARED-NULL MECHANISM APPEARS INSIDE THE
-     * SECTION** (0x52C46C/0x52C768/0x52C86C: [gp−24332] ×3 + #288/1851
-     * ×3 + the destructor ×1 — the refcounted-container pattern).
-     * Inner loops: the s4/s1 pair (0x52C7AC/0x52C810) + the s6/s3 pair
-     * (0x52C8B0/0x52C914) + the 0x52C6DC/0x52C990 pair. **#462 (1058)
-     * ×7** (a method — the section's heaviest slot); **[gp−21084]
-     * = 0x647484 ×1 call** (0x52C428; 6 refs binary-wide, ALL calls —
-     * an externally-registered function pointer). **[gp−32236] =
-     * 0x6448F4 — 31 refs BINARY-WIDE** (0x49DA80+ — a CENTRAL global
-     * object pointer). THE IDENTITY = OPEN (the runtime graph build —
-     * wires/edges/fun_graph? — the fun_graph array 0x7FBBA8 is a
-     * candidate). **THE FULL DECODE = ITS OWN ROUND** (520 lines, ~13
-     * branches, pointer-chasing — too tangled for a side decode).
+     * **THE SECTION 7B DETAIL (the note/zhu_shi — 8gAP's FULL decode
+     * of the 8gAO-discovered "mystery" region, rdl.txt 2651-3170 /
+     * 0x52C1BC-0x52C9B4): THE IDENTITY = note_array (@0x7661E8,
+     * 100×56) — [gp−32236] = 0x6448F4 = THE NOTE_ARRAY BASE** (the
+     * stride-56 computations at 0x52C410/0x52C578/0x52C700 are
+     * DECISIVE — and the field map matches the runtime note_array map
+     * EXACTLY: flag +0, QStrings +20/+32/+40/+44, the refcounted
+     * container +48; the .got slot is externally-initialized — the
+     * runtime value not directly verified). **THE STRUCTURE BUILDER =
+     * THE NOTE PARSER**: the count → **[sp+80]**; [sp+84] = idx;
+     * [sp+92] = base+36 (the record+36 store cursor); count <= 0 →
+     * 0x52C9B8 (the heihezi preamble). **THE OUTER LOOP** (0x52C21C-
+     * 0x52C9B0: bne [sp+80], [sp+84]+1; **[sp+92] += 56 in the delay
+     * slot** — the [sp+92] update mystery resolved): per note
+     * (**6 + 7 + N entries**; the record = 56 B = base + idx×56):
+     * - **6 entries (s8+0..s8+5)**: 5 ints → +0/+4/+8/+12/+16 (via
+     *   [sp+92] = record+36: −36/−32/−28/−24/−20); s8+5 → **the +20
+     *   QString**: the parsed int → the byte buffer (sp+41 = v0, sp+40
+     *   = 0) → **[gp−21084](sp+44, sp+40)** (a QString-CONSTRUCTION
+     *   helper — 0x647484, 6 refs binary-wide, ALL calls — the exact
+     *   signature = open) → f(record+20, sp+44) → the local's
+     *   refcount-- DETACH (the standard dance, 0x52C450-0x52C498).
+     * - **7 entries (s1 = s8+6..s1+6)**: int → +24 ([sp+92]−12); int
+     *   → +28 ([sp+92]−8); **QString → +32** (the record ptr
+     *   RECOMPUTED: [sp+120]−[sp+116]+32+base = idx×56+32+base —
+     *   0x52C578); int → +36 ([sp+92]+0); **QString → +40** (s2 =
+     *   record+40, 0x52C624); **QString → +44** (s2+4); s1+6 → **the
+     *   inner count N** → [sp+100] (blez → 0x52C998 skip; [sp+88] = i).
+     * - **THE INNER LOOP (N iterations; s8 += 1/iter; [sp+108] =
+     *   at(s8) = the node payload): THE CIRCULAR DOUBLY-LINKED LIST OF
+     *   12-BYTE REFCOUNTED NODES AT record+48** — head = [record+48]
+     *   (s7 = record+48, 0x52C700); head+0 = the refcount. **refcount
+     *   < 2 (sltiu, 0x52C71C) → THE APPEND PATH (0x52C928): #462(12)
+     *   = THE FACTORY (a0 = the size!) → the new node; #288/1851
+     *   (node+8, payload) = THE ATTACH (refcount++); the links
+     *   ([s1] = s2; [s2+4] = s1; ...). refcount >= 2 → **THE COW
+     *   DEEP-COPY DETACH PATH (0x52C728-0x52C927)**: refcount--; the
+     *   rebuild via #462(12) ×2 + the traverse-copy (#462 + #288 per
+     *   old node — the s4/s1 + s6/s3 loop pairs); **THE SHARED-NULL
+     *   TEMPLATE at [gp−24332] gets the protect-increment ([v1] += 1,
+     *   [s0+8] = template)** — and when the template is NULL →
+     *   **factory 1850 ([gp−25000]) LAZY-CREATES it** (the cold blocks
+     *   0x52DDA0/0x52DDBC — the SAME mechanism as the preamble;
+     *   0x52DD98 = the rejoin `b 0x52C928`).
+     * - **THE NODE = 12 B: {link, link, refcounted-payload}** (the
+     *   circular self-link [s0] = s0/[s0+4] = s0 on the template
+     *   node; +8 = the payload slot — #288 attaches).
+     * - **NEVER WRITTEN: +52** (the map's "byte +52" — the parser
+     *   doesn't touch it; runtime/deal_* — open).
+     * - **THE DEAL COUNTERPART**: deal_zhu_shi_s_data (comment-only,
+     *   8gAG) — its "ref-counted container at +48" = THIS structure.
+     * - THE SLOTS, FINAL: **#462 = the FACTORY (a0 = size)**;
+     *   **#288/1851 = the ATTACH/refcount++**; [gp−21084] = the
+     *   QString-construction helper; **[gp−32236] = the note_array
+     *   base**; [gp−24332] = the shared-null TEMPLATE slot (the
+     *   factory-1850 lazy-init inside the section too).
      *
-     * THE REAL PLAN: section-by-section (10 sections + the tail, each
-     * a parse loop... except the mystery one — a structure builder);
-     * the open questions: the #622 C form (atoi-shaped), the
+     * THE REAL PLAN: section-by-section (10 sections + the tail — ALL
+     * DECODED except heihezi/pic/tail; the note section is a STRUCTURE
+     * BUILDER (the COW circular list), not a flat parse); the open
+     * questions: the #622 C form (atoi-shaped), the
      * #242 C form (atof-shaped), the at(0)/at(1) header semantics
      * (the 2.1 version branch), the count<=0 path's entry, the
      * 96-entry type table's full mapping, the boundary-filler
      * verification (section 1's final s3), the [gp−31772] target's
      * identity + consumers (the update_v/saveDataList arc), the
-     * [gp−32312] tail-call identity, **THE MYSTERY SECTION's identity
-     * (the structure builder) + [gp−32236]'s target + consumers (31
-     * refs binary-wide)**, the dianxian +4 sentinel's
+     * [gp−32312] tail-call identity, **[gp−32236]'s runtime value
+     * (the note_array stride is decisive — direct verification pending)
+     * + the [gp−21084] QString-helper signature + the note +52
+     * origin**, the dianxian +4 sentinel's
      * (0xff9696fa) origin (the parse OVERWRITES it — runtime/deal_*
      * or file value?), the points-count <= 100 guarantee (the
      * saveDataList verifies). The gate-inert status:
