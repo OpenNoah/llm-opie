@@ -103,24 +103,9 @@ class QStyleSheet;
  * the accessors read only +8/+12/+20/+32). */
 struct CRichTextEngine
 {
-    CRichTextEngine()
-    {
-        m_styleSheet = 0;
-        m_richText = 0;
-        m_factory = 0;
-        m_flag56 = 0;
-        memset(m_pad57, 0, sizeof(m_pad57));
-        m_timer60 = m_timer64 = 0;
-        m_format = 0;
-        m_formatter72 = 0;
-        /* the 8dK cache identification — 8dP: the QPoint form
-         * (m_cachePt76 — default (0,0)) */
-        /* the +84..119 region: the three CQtTriple anchors
-         * default-construct to {-1,-1,-1} (CQtTriple's default ctor —
-         * qrichtext_p.h:80) ≡ the machine's NINE -1 words init
-         * (@0x4e6004-0x4e6030) */
-        m_flag120 = 0;
-    }
+    /* no user ctor — Qt's QTextViewData has none; init() sets every
+     * field (2026-12-18: the "+0/+4/+8 left uninitialized" reading
+     * was wrong — init() zeroes doc_/sheet_/factory_). */
     QStyleSheet*        m_styleSheet; /* +0 — styleSheet() @0x4e5954
                                        * reads it (?: defaultSheet);
                                        * init zeroes it @0x4e60ec */
@@ -136,8 +121,8 @@ struct CRichTextEngine
                                        * (@0x4e6050-0x4e6064) */
     QColor              m_color48;    /* +48 (8 B) — init: = m_color40
                                        * (@0x4e606c-0x4e607c) */
-    char                m_flag56;     /* +56 — init: 1 (@0x4e6090 sb) */
-    char                m_pad57[3];   /* +57..+59 */
+    bool                m_flag56;     /* +56 — Qt's linkunderline (bool, not char: a
+                                       * char store aliases d) */
     QTimer*             m_timer60;    /* +60 — the 'qt_resizetimer'
                                        * (init @0x4e6280 stores it) */
     QTimer*             m_timer64;    /* +64 — the autoscroll timer
@@ -202,7 +187,12 @@ struct CRichTextEngine
                                        * engine+108) + the A → C copy
                                        * @0x4e9aa4-98). The former
                                        * m_sent84[9]. */
-    int                 m_flag120;    /* +120 — the flag word: init's
+    /* +120: Qt's QTextViewData bitfields (2026-12-18) */
+    uint selection :1;
+    uint dirty :1;
+    uint dragselection :1;
+    uint ownpalette : 1;
+                                      /* (was int m_flag120) the flag word: init's
                                        * choreography |= 2, &= ~1,
                                        * &= ~5, &= ~9 (@0x4e6170-
                                        * 0x4e61c0); setText clears
