@@ -33,6 +33,7 @@
 #include "vleqiegecilixian.h"
 #include "vlefadianji.h"
 #include "vlenoteedit.h"
+#include "vlebulbchoice.h"     /* createDengPao */
 #include <string.h>   /* memset (initGlobalVar) */
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
 #include <stdlib.h>   /* malloc/free */
@@ -353,6 +354,10 @@ QImage bmp_xianquan0;    /* @0x64859C — the coil (线圈) source image 0 */
 QImage bmp_xianquan1;    /* @0x6485A0 — the coil source image 1 */
 QImage bmp_citie0;       /* @0x6485A4 — the magnet (磁铁) source image 0 */
 QImage bmp_citie1;       /* @0x6485A8 — the magnet source image 1 */
+/* @0x648908 (44 B): the 电灯 bulb images (11 QImages); [0] is the
+ * default bulb createDengPao copies. Filled by loadOriginalImage (not
+ * reconstructed); default-constructed here. */
+QImage bmp_deng[11];
 
 /* initWeiAnBiaoJieXianZhu — @0x58BF88 (148 B — DECODED REAL 8fe). THE
  * MACHINE ("微安表接线柱" init — the microammeter connection-POST palette;
@@ -5600,6 +5605,24 @@ int VLECanvasView::createObject()
                    (the int assumption — §38en) */
 }
 
+/* A typed view of one fact_two_obj record (312 B) for the create
+ * functions rebuilt at the dialog standard (notes 16 §75). The doubles
+ * are real doubles; GCC copies double constants as two words, which
+ * the older notes read as "type-confused float words". */
+struct FtoObj {
+    QString name;       /* +0 */
+    int     type;       /* +4 */
+    int     flag;       /* +8 the in-use flag */
+    int     show;       /* +12 */
+    int     w16;        /* +16 */
+    int     x, y;       /* +20/+24 */
+    int     jd[3];      /* +28/+32/+36 the junction ids */
+    int     pal[48];    /* +40..+228 the terminal/size palette */
+    double  d232, d240, d248, d256, d264, d272;
+    char    p1[32];
+};
+#define FOBJ(i)     ((*(FtoObj (*)[200])fact_two_obj)[i])
+
 int judge_name(const QString&);   /* fwd decl — the definition is below (8fR);
                                    * HOISTED here in 8fT so the create-family
                                    * implementations among the stubs can call it */
@@ -5760,59 +5783,86 @@ int VLECanvasView::createShuZiFuTeBiao()
      *   out of scope (the createPuTongAnPeiBiao situation). */
     return 0;   /* STUB — the dialog-gated machine above (8fh decoded) */
 }
+/* @0x5534E4 (2632 B): the 电灯 (type 6). The bulb picture is copied
+ * before vleBulbChoice runs; cancel frees it and drops the record.
+ * Both outcomes return 1. Notes 16 §75. */
 int VLECanvasView::createDengPao()
 {
-    /* @0x5534e4 (2632 B — DECODED 8ff, COMMENT-ONLY: the DIALOG-GATED
-     * third meter-family member — the MISSING vleBulbChoice class blocks
-     * it (the ctor @0x488338 2812 B, drawPic 1312 B, choiceBulb 168 B,
-     * keyPressEvent, vtable @0x640640 — a full Qt class, absent from
-     * the skeleton); the FULL MACHINE is documented here so the
-     * implement round (after the 灯泡选择 dialog round) is a pure
-     * transcription). THE MACHINE:
-     * - THE PROLOGUE saves this at [sp+552] (the 552-B frame — the
-     *   biggest; the dialog object at sp+76, the QImage temp at sp+40);
-     *   the claim reads raw584/588 via [sp+552] (the DianLiuJi pattern).
-     * - THE CLAIM (i < 198): [4]=6 (the type — E_KEY_6); [20]/[24] =
-     *   raw584/588; the attribute block ([40]=-7, [44]=4, [48]=-12,
-     *   [52]=0, [104]=9, [108]=4, [112]=12, [116]=0, [224]=10, [228]=10,
-     *   the **UNIFORM 10 BLOCK** [168..220] — all 14 slots = 10 (the
-     *   only uniform block in the family)).
-     * - THE NAME LOOP: name = tr(电灯 @0x5D167C) + number(s1), judge_name
-     *   polls (§38fd..§38fs); the store phase rebuilds + operator= @+0.
-     * - THE TAIL (pre-dialog): +28=jd+1, +32=jd+2, jie_dot_no=jd+3,
-     *   +36=jd+3; [8]=1; +16=0; the floats (§38fk — the type-confused
-     *   double words): +232/+236 = +256/+260 = +272/+276 = the words of
-     *   double 10.0 @0x5CDDC8 (0.0f/2.5625f — SZOMB's pair, stored
-     *   **THREE TIMES**); +248/+252 = the words of double **1.5**
-     *   @0x5CE040 (0.0f/1.9375f — NEW fields +248/+252); +264/+268 =
-     *   the words of double **8.0** @0x5D0FD0 (0.0f/2.5f). All
-     *   bit-clean literals.
-     * - THE QImage LEG (BEFORE the dialog — unique!): bmp_fact_two_obj[i]
-     *   = new QImage (new(4) + QImage(); the bmp store is the copy
-     *   jalr's DELAY SLOT) then bmp[i] = bmp[i].copy(**bmp_deng** —
-     *   [gp-31052] = slot 0x644D94 → 0x648908 = bmp_deng, the dynsym
-     *   OBJECT — the 44-B "size" misreport; the light-bulb bitmap;
-     *   null-until-resource-loaded → harmless behind the gate) +
-     *   operator= + ~QImage(temp) (the 8fP shape).
-     * - THE DIALOG LEG: vleBulbChoice dlg(sp+76, (QWidget*)[this+12],
-     *   (char*)0) — TWO params (NO YIBIAO_TYPE — the bulb choice is
-     *   picked INSIDE the dialog); r = dlg.exec() (MODAL).
-     * - IF r == 1 (OK): make_fact_two_obj_pici(i) (THE pici — called
-     *   HERE, on the success path only); dingyibl(i, creat_key) [STUB];
-     *   creat_key = 0; ~dlg; return 1. The pre-dialog QImage SURVIVES.
-     * - ELSE (cancel): **the QImage is FREED**: s0 = bmp[i]; if s0:
-     *   ~QImage(s0) + operator delete(s0) + bmp[i] = 0 (the only
-     *   free-the-bitmap cancel path in the family); then entry+8 = 0
-     *   (redundant); adjust_key = 0 ([gp-29680] → 0x7656EC);
-     *   adjustObject(this, 0); creat_key = 0; ~dlg; return 1 (BOTH
-     *   paths return 1).
-     * - THE FAIL PATH: caption "", text 实验室中的电灯已经用完了。
-     *   @0x5D1660, warning(...) — the QString::null [gp-29988] args,
-     *   return 0.
-     * - WHY STUBBED: vleBulbChoice absent (the 8fd/8fe situation — the
-     *   exec() return drives the paths; a fabricated stub would invent
-     *   semantics). */
-    return 0;   /* STUB — the dialog-gated machine above (8ff decoded) */
+    int i;
+    int* p = &FOBJ(0).flag;           /* the vendor walks the in-use flags */
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {                    /* the last two records stay spare */
+        NK2MessageBox::warning(this, QString(""),
+            tr("\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb5\xe7\xb5\xc6"
+               "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3"),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    FOBJ(i).type = 6;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[0] = -7;
+    FOBJ(i).pal[16] = 9;
+    FOBJ(i).pal[47] = 10;
+    FOBJ(i).pal[17] = 4;
+    FOBJ(i).pal[2] = -12;
+    FOBJ(i).pal[18] = 12;
+    FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[32] = 10;
+    FOBJ(i).pal[33] = 10;
+    FOBJ(i).pal[34] = 10;
+    FOBJ(i).pal[35] = 10;
+    FOBJ(i).pal[36] = 10;
+    FOBJ(i).pal[37] = 10;
+    FOBJ(i).pal[38] = 10;
+    FOBJ(i).pal[39] = 10;
+    FOBJ(i).pal[40] = 10;
+    FOBJ(i).pal[41] = 10;
+    FOBJ(i).pal[42] = 10;
+    FOBJ(i).pal[43] = 10;
+    FOBJ(i).pal[44] = 10;
+    FOBJ(i).pal[45] = 10;
+    FOBJ(i).pal[1] = 4;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[46] = 10;     /* statement order picked for the store schedule */
+    int n;
+    for (n = 1; judge_name(tr("\xb5\xe7\xb5\xc6") + QString::number(n, 10)); n++)
+        ;                                               /* 电灯 */
+    FOBJ(i).name = tr("\xb5\xe7\xb5\xc6") + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d248 = 1.5;
+    FOBJ(i).jd[2] = jd + 3;
+    just_obj_no = i;
+    FOBJ(i).d272 = 10.0;
+    FOBJ(i).d264 = 8.0;
+    FOBJ(i).w16 = 0;
+    FOBJ(i).d232 = 10.0;
+    FOBJ(i).d256 = 10.0;
+    QImage* img = new QImage;
+    bmp_fact_two_obj[i] = (int)img;
+    *img = bmp_deng[0].copy();
+    vleBulbChoice dlg(parentWidget(), 0);
+    if (dlg.exec() != 1) {
+        QImage* q = (QImage*)bmp_fact_two_obj[i];
+        if (q) {
+            delete q;
+            bmp_fact_two_obj[i] = 0;
+        }
+        FOBJ(i).flag = 0;
+        adjust_key = 0;
+        adjustObject(0);
+    } else {
+        make_fact_two_obj_pic(i);
+        dingyibl(i, creat_key);
+    }
+    creat_key = 0;
+    return 1;
 }
 #define GBK_DANDANKAIGUAN \
     "\xb5\xa5\xb5\xb6\xb5\xa5\xd6\xc0\xbf\xaa\xb9\xd8" /* 单刀单掷开关 @0x5D10E4 — the SPST switch name */
