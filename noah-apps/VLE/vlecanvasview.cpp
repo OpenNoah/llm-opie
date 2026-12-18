@@ -7424,7 +7424,14 @@ void VLECanvasView::openFromFile(const QString& listFile, const char* blobFile)
     free_all_data();
     new_all_data();
     dianxian_lian1 = 0;
-    ((int*)((char*)dianxian + just_obj_no * 848 * 4))[204] = 0;  /* +816 */
+    dianxian[just_obj_no * 212 + 204] = 0;  /* +816 — the vendor's
+                                             * jon×847 + jon = jon×848
+                                             * BYTES (the 847+1 split
+                                             * AGAIN!) → [base +
+                                             * jon×848 + 816]. 8gAW FIX:
+                                             * the ×4 was a unit error
+                                             * (bytes-vs-ints) — it read
+                                             * 4× past the record. */
     auto_make_dotxy();
     m_original.resize(0, 0);
     QStringList list;
@@ -8112,12 +8119,13 @@ void VLECanvasView::readDataList(QStringList& list)
      * vendor symbol _ZN10QValueListI7QStringEixEj @0x55A0E8 — NOT
      * at() — Qt 2.3.10's at() returns a NodePtr!; operator[] DETACHES
      * (the COW) + returns T& — the transcription uses list[i]);
-     * f = QString::operator=. THIS ROUND (8gAU+AV): the preamble's
-     * count read + SECTION 1 (two_obj) + SECTION 2 (hdbzq — the 8gAV
-     * BOUNDARY RESOLUTION: the count<=0 path's cur = 3, the unified
-     * [count][records×N][filler] model) REAL; the version branch +
-     * the shared-null machinery + the type switch + sections 3-9 +
-     * the tail = documented placeholders (BLOCKED/unmapped). */
+     * f = QString::operator=. ROUNDS 8gAU-AW: the preamble's count
+     * read + SECTIONS 1 (two_obj) + 2 (hdbzq) + 3 (dianxian — the
+     * points loop with the re-read bound + the variant-A tracker)
+     * REAL; the version branch + the shared-null machinery + the type
+     * switch + sections 4-9 + the tail = documented placeholders
+     * (BLOCKED/unmapped). 8gAW also FIXED the openFromFile stride bug
+     * (the ×4 unit error → dianxian[just_obj_no*212 + 204]). */
 
     /* THE PREAMBLE's count (at(2) → #622 = toInt(0,10)): REAL. The
      * version branch (the 'V' search + the toFloat + the 2.1 compare —
@@ -8225,12 +8233,66 @@ void VLECanvasView::readDataList(QStringList& list)
     /* cur = the first unconsumed (the filler); section 3 (dianxian)'s
      * count = list[cur+1] — the filler pattern continues. */
 
+    /* SECTION 3 (dianxian, 0x52AD50-0x52B0A4): 7 + 2×count entries per
+     * record (the record = 848 B = 212 ints; the stride-212 pattern =
+     * the established `dianxian + i * 212`). The filler at list[cur]
+     * skipped; count = list[cur+1]; count <= 0 → skip the section →
+     * section 4 (the 8gAK own-count shape). */
+    int dianxian_count = list[cur + 1].toInt(0, 10);
+    cur += 2;
+    if (dianxian_count > 0) {
+        for (int rec = 0; rec < dianxian_count; rec++) {
+            int* r = dianxian + rec * 212;   /* the 848-B record */
+            *(QString*)(void*)r = list[cur];           /* name */
+            r[1] = list[cur + 1].toInt(0, 10);         /* +4 (the map's
+                                                         * sentinel is
+                                                         * OVERWRITTEN) */
+            r[2] = list[cur + 2].toInt(0, 10);         /* +8 (end1) */
+            r[3] = list[cur + 3].toInt(0, 10);         /* +12 (end2) */
+            int pcount = list[cur + 4].toInt(0, 10);   /* +816 = the POINT
+                                                         * COUNT */
+            r[204] = pcount;                           /* the blez DELAY
+                                                         * SLOT — stored
+                                                         * even when <= 0 */
+            cur += 5;
+            /* THE POINTS LOOP (0x52AF40-0x52AFE4): x → +16+8k, y →
+             * +20+8k; **THE BOUND IS RE-READ FROM record+816 (r[204])
+             * EVERY ITERATION** — the self-referential overflow quirk
+             * (count > 100 → point 100's x overwrites +816, its y
+             * overwrites +820 → the bound becomes the stored x). */
+            if (pcount > 0) {
+                for (int k = 0; ; k++) {
+                    int* px = (int*)((char*)r + 16 + 8 * k);
+                    *px = list[cur].toInt(0, 10);           /* x → [s0−4] */
+                    *(px + 1) = list[cur + 1].toInt(0, 10); /* y → [s0] */
+                    cur += 2;
+                    if (k + 1 >= r[204])                    /* the re-read bound */
+                        break;
+                }
+            }
+            /* THE TAIL: mode → +820; THE MAX TRACKER VARIANT A
+             * (0x52B078): if value > maxTrack: record+824 = value (THE
+             * CONDITIONAL STORE) AND tracker = value. */
+            r[205] = list[cur].toInt(0, 10);             /* +820 (mode) */
+            int tv = list[cur + 1].toInt(0, 10);         /* the +824 candidate */
+            if (maxTrack < tv) {
+                r[206] = tv;                             /* +824 — conditional */
+                maxTrack = tv;
+            }
+            cur += 2;
+        }
+    }
+    /* cur = the first unconsumed (the filler); section 4 (3_15vbiao)'s
+     * count = list[cur+1] — the filler pattern continues (the vendor:
+     * 0x52B0A4 reads at(s1+1); the count<=0 path lands here too with
+     * s1 = the count entry + 1 — consistent). */
+
     /* [sp+104]/maxTrack: the consumer = THE TAIL (0x52DC70 → the
      * [gp−31772] publish) — placeholder (the tail is unmapped in the
      * transcription). */
     (void)maxTrack;
 
-    /* SECTIONS 3-9 + THE TAIL: placeholders (the map above — each
+    /* SECTIONS 4-9 + THE TAIL: placeholders (the map above — each
      * section's decode is complete; the transcription lands
      * section-by-section in the following rounds). */
 }
