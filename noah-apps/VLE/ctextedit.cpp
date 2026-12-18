@@ -27,21 +27,6 @@ CTextEdit::CTextEdit(QWidget* parent, const char* name)
     init();
 }
 
-CTextEdit::~CTextEdit()
-{
-    /* vendor ~CTextEdit @0x4e5b04 (1016 B) / @0x4e8180 (1036 B),
-     * completed 2026-12-18 — Qt 2.3's ~QTextView (qtextview.cpp:200):
-     * the formatter, then the rich text with its format dict taken
-     * first (neither destructor owns the dict), then the engine (its
-     * implicit dtor: the two QColorGroups and three QStrings). */
-    delete m_engine->m_formatter72;
-    CTextFormatCollection* formats =
-        m_engine->m_richText ? m_engine->m_richText->m_dict4 : 0;
-    delete m_engine->m_richText;
-    delete formats;
-    delete m_engine;
-}
-
 void CTextEdit::init()
 {
     /* Qt 2.3's QTextView::init (qtextview.cpp), 2026-12-18, with
@@ -83,152 +68,19 @@ void CTextEdit::init()
     connect( m_engine->m_timer64, SIGNAL( timeout() ), this, SLOT( doAutoScroll() ));
 }
 
-void CTextEdit::doResize()
+CTextEdit::~CTextEdit()
 {
-    /* Qt 2.3's QTextView::doResize (qtextview.cpp), 2026-12-18 */
-    if ( !m_engine->m_formatter72->updateLayout( 0, m_engine->m_formatter72->y() + m_engine->m_formatter72->m_rt0->m_height100 + 1000 ) )
-        m_engine->m_timer60->start( 0, TRUE );
-    CTextFlow* flow = richText()->flow();
-    resizeContents( QMAX( flow->m_x4-1, visibleWidth() ), flow->m_x8 );
-}
-
-void CTextEdit::doAutoScroll()
-{
-    /* Qt 2.3's QTextView::doAutoScroll (qtextview.cpp), 2026-12-18 */
-    QPoint pos = viewport()->mapFromGlobal( QCursor::pos() );
-    if ( pos.y() < 0 )
-        scrollBy( 0, -32 );
-    else if (pos.y() > visibleHeight() )
-        scrollBy( 0, 32 );
-    doSelection( pos );
-}
-
-void CTextEdit::showEvent(QShowEvent*)
-{
-    /* vendor @0x4ea75c (56 B): v1 = eng; v0 = [eng+120] & 2; if
-     * (v0) TAIL updateLayout() (@0x4ea8c `jr t9`), else return. The
-     * QWidget::showEvent base is SUPPRESSED (no base call). */
-    if (m_engine->dirty)
-        updateLayout();
-}
-
-void CTextEdit::focusInEvent(QFocusEvent*)
-{
-    /* Qt 2.3's QTextView::focusInEvent (qtextview.cpp), 2026-12-18 */
-    setMicroFocusHint(width()/2, 0, 1, height(), FALSE);
-}
-
-void CTextEdit::paletteChange(const QPalette& p)
-{
-    /* vendor @0x4e5494 (136 B): FIRST the base — QWidget::
-     * paletteChange(p) via the DIRECT call @0x4e54b8 (the
-     * devirtualized qualified base call — the GOT slot 0x646c7c
-     * runtime-verified to resolve to libqte VA 0x2e7668 = QWidget::
-     * paletteChange, 8 B). Then: if (([eng+120] & 8) == 0) — bit 3
-     * CLEAR (no custom colors): QColorGroup::operator=(&eng+24,
-     * &pal.data->active) (@0x4e54ec — a0 = eng+24 set in the BEQZ's
-     * delay slot @0x4e54d8; a1 = [this+100] = pal.data — QPalette =
-     * {QPalData* data} 4 B, offsetof-verified; QPalData : QShared
-     * {count@0, normal@4, disabled@12, ACTIVE@20, ser_no@28,
-     * inactive@32} (qpalette.h:152-158) — so +20 = active;
-     * pal.data->active == palette().active()). Then the TAIL
-     * QColorGroup::operator=(&eng+32, &eng+24) (@0x4e54fc-0x4e5510).
-     * Bit 3 SET → early return (the custom colors — setPaper etc. —
-     * survive the palette change). The vendor reads its OWN pal
-     * member ([this+100]), not the arg — palette() reproduces it
-     * (the inline `return pal`). */
-    QWidget::paletteChange(p);
-    if (!m_engine->ownpalette) {
-        m_engine->m_cg24 = palette().active();
-        m_engine->m_paper = m_engine->m_cg24;
-    }
-}
-
-void CTextEdit::resizeEvent(QResizeEvent* e)
-{
-    /* Qt 2.3's QTextView::resizeEvent (qtextview.cpp), 2026-12-18 */
-    if ( e->size().width() == e->oldSize().width() ) {
-        int vw = visibleWidth();
-        QScrollView::resizeEvent( e );
-        if ( vw == visibleWidth() )
-            return;
-    } else {
-        setUpdatesEnabled( FALSE );
-        QScrollView::resizeEvent( e );
-        setUpdatesEnabled( TRUE);
-    }
-    richText()->invalidateLayout();
-    richText()->flow()->initialize( visibleWidth() );
-    updateLayout();
-}
-
-int CTextEdit::heightForWidth(int width) const
-{
-    /* vendor @0x4e5988 (380 B) — FULLY DECODED (round 8bj):
-     * **CRichText rt — a STACK local @sp+44 (156 B — the vendor
-     * elides the new; the 6-arg ctor call @0x4e5a40 with a0 = s1 =
-     * sp+44)**:
-     *   source = eng+16 (s4 — the delay-slot save @0x4e59cc: v0 =
-     *   eng BEFORE viewport() overwrites it — the trap family again;
-     *   a1 = s4 @0x4e5a30);
-     *   font = viewport()->font() (the [vp+104] = fnt copy ctor
-     *   @0x4e59d8 — a1 = v0+104 with v0 = vp post-call);
-     *   context = &eng+20 (s2 @0x4e59f4);
-     *   margin = **8 HARDWIRED** (the `li v1,8` @0x4e5a1c → [sp+16]
-     *   — NOT the crect check!);
-     *   factory = mimeSourceFactory() (s0 @0x4e5a04); ss = styleSheet()
-     *   (v0);
-     *   ~QFont right after the ctor (@0x4e5a50 — the natural
-     *   temporary's lifetime).
-     * rt.doLayout(NULL, width) (@0x4e5a6c — a1 = 0 via the delay slot
-     * @0x4e5a78, a2 = s5 = the width arg);
-     * **return rt+100** ([sp+144] = sp+44+100 @0x4e5a80 — the height
-     * field doLayout writes — the m_height100 field);
-     * ~CRichText (@0x4e5a84 — the 396 B real teardown — skeleton).
-     * The EH cleanup path @0x4e5ac8: ~QFont + [_Unwind_Resume via
-     * the [0x644E18] slot — 8bh-confirmed] + ~CRichText — the
-     * landing pad (exceptions ON). */
-    CRichText rt(m_engine->m_q16, viewport()->font(), m_engine->m_context,
-                 8, mimeSourceFactory(), styleSheet());
-    rt.doLayout(0, width);
-    return rt.m_height100;
-}
-
-QString CTextEdit::text() const
-{
-    /* vendor @0x4e5628 (72 B): returns engine->m_text (the +12
-     * QString — the copy-ctor @0x4e5644 reads [this+192]+12). */
-    return m_engine->m_text;
-}
-
-QString CTextEdit::context() const
-{
-    /* vendor @0x4e55e0 (72 B): returns engine->m_context (the +20
-     * QString — the copy-ctor @0x4e55fc reads [this+192]+20). */
-    return m_engine->m_context;
-}
-
-const QColorGroup& CTextEdit::paperColorGroup() const
-{
-    /* vendor @0x4e5304 (12 B): return engine+32 (the paper color
-     * group — `lw v0,192(a0); addiu v0,v0,32; jr ra`). */
-    return m_engine->m_paper;
-}
-
-const QBrush& CTextEdit::paper()
-{
-    /* vendor @0x4e57d4 (32 B): the TAIL (engine+32).brush(Base=9)
-     * — the paper color group's Base brush. */
-    return m_engine->m_paper.brush(QColorGroup::Base);
-}
-
-QMimeSourceFactory* CTextEdit::mimeSourceFactory() const
-{
-    /* vendor @0x4e5920 (52 B): v0 = engine->m_factory (the +8);
-     * return v0 ? v0 : QMimeSourceFactory::defaultFactory() (the
-     * beqz @0x4e593c → the defaultFactory tail @0x4e594c). */
-    return m_engine->m_factory ? m_engine->m_factory
-                               : QMimeSourceFactory::defaultFactory();
+    /* vendor ~CTextEdit @0x4e5b04 (1016 B) / @0x4e8180 (1036 B),
+     * completed 2026-12-18 — Qt 2.3's ~QTextView (qtextview.cpp:200):
+     * the formatter, then the rich text with its format dict taken
+     * first (neither destructor owns the dict), then the engine (its
+     * implicit dtor: the two QColorGroups and three QStrings). */
+    delete m_engine->m_formatter72;
+    CTextFormatCollection* formats =
+        m_engine->m_richText ? m_engine->m_richText->m_dict4 : 0;
+    delete m_engine->m_richText;
+    delete formats;
+    delete m_engine;
 }
 
 void CTextEdit::setText(const QString& text)
@@ -275,36 +127,18 @@ void CTextEdit::setText(const QString& text, const QString& context)
     viewport()->update();
 }
 
-void CTextEdit::setTextFormat(Qt::TextFormat fmt)
+QString CTextEdit::text() const
 {
-    /* vendor @0x4e5374 (28 B): [eng+68] = fmt (@0x4e5380 `sw a1,68`),
-     * then the TAIL jump to the virtual setText via [vptr+540] with
-     * a1 = eng+12, a2 = eng+20 (the delay-slot addiu's @0x4e5384/
-     * 0x4e538c) — i.e. setText(m_text, m_context). */
-    m_engine->m_format = fmt;
-    setText(m_engine->m_text, m_engine->m_context);
+    /* vendor @0x4e5628 (72 B): returns engine->m_text (the +12
+     * QString — the copy-ctor @0x4e5644 reads [this+192]+12). */
+    return m_engine->m_text;
 }
 
-QStyleSheet* CTextEdit::styleSheet() const
+QString CTextEdit::context() const
 {
-    /* vendor @0x4e5954 (52 B): v0 = [eng+0]; return v0 ? v0 :
-     * QStyleSheet::defaultSheet() (the tail @0x4e5980 — the beqz
-     * @0x4e5970). */
-    return m_engine->m_styleSheet ? m_engine->m_styleSheet
-                                  : QStyleSheet::defaultSheet();
-}
-
-CRichText* CTextEdit::richText() const
-{
-    /* vendor @0x4e978c (108 B): v1 = eng; v0 = [eng+4]; if (v0)
-     * return [eng+4] (the reload @0x4e97c0); else createRichText()
-     * (@0x4e97d4) and return [eng+4] (@0x4e97dc-0x4e97e4). The
-     * vendor's richText() is CONST (_ZNK...) while createRichText()
-     * is not — the const_cast reproduces that (the vendor's source
-     * must have done the same). */
-    if (!m_engine->m_richText)
-        const_cast<CTextEdit*>(this)->createRichText();
-    return m_engine->m_richText;
+    /* vendor @0x4e55e0 (72 B): returns engine->m_context (the +20
+     * QString — the copy-ctor @0x4e55fc reads [this+192]+20). */
+    return m_engine->m_context;
 }
 
 void CTextEdit::createRichText()
@@ -350,33 +184,40 @@ void CTextEdit::createRichText()
     m_engine->m_richText = rt;
 }
 
-void CTextEdit::updateLayout()
+QStyleSheet* CTextEdit::styleSheet() const
 {
-    /* Qt 2.3's QTextView::updateLayout (qtextview.cpp), 2026-12-18 */
-    if ( !isVisible() ) {
-        m_engine->dirty = TRUE;      /* d->dirty = TRUE */
-        return;
-    }
+    /* vendor @0x4e5954 (52 B): v0 = [eng+0]; return v0 ? v0 :
+     * QStyleSheet::defaultSheet() (the tail @0x4e5980 — the beqz
+     * @0x4e5970). */
+    return m_engine->m_styleSheet ? m_engine->m_styleSheet
+                                  : QStyleSheet::defaultSheet();
+}
 
-    QSize cs( viewportSize( contentsWidth(), contentsHeight() ) );
-    int ymax = contentsY() + cs.height() + 1;
+QMimeSourceFactory* CTextEdit::mimeSourceFactory() const
+{
+    /* vendor @0x4e5920 (52 B): v0 = engine->m_factory (the +8);
+     * return v0 ? v0 : QMimeSourceFactory::defaultFactory() (the
+     * beqz @0x4e593c → the defaultFactory tail @0x4e594c). */
+    return m_engine->m_factory ? m_engine->m_factory
+                               : QMimeSourceFactory::defaultFactory();
+}
 
-    delete m_engine->m_formatter72;
-    m_engine->m_formatter72 = new CRichTextFormatter( *richText() );
-    m_engine->m_formatter72->initParagraph( 0, richText() );
-    m_engine->m_formatter72->updateLayout( 0, ymax );
-
-    CTextFlow* flow = richText()->flow();
-    QSize vs( viewportSize( flow->m_x4, flow->m_x8 ) );
-
-    flow->initialize( vs.width() );
-    richText()->invalidateLayout();
-    m_engine->m_formatter72->gotoParagraph( 0, richText() );
-    m_engine->m_formatter72->updateLayout( 0, ymax );
-
-    resizeContents( QMAX( flow->m_x4-1, vs.width() ), flow->m_x8 );
-    m_engine->m_timer60->start( 0, TRUE );
-    m_engine->dirty = FALSE;         /* d->dirty = FALSE */
+void CTextEdit::setMimeSourceFactory(QMimeSourceFactory* f)
+{
+    /* vendor @0x4e540c (68 B) — FULLY DECODED (round 8bi — the
+     * 8ax "[vp+8] mismatch" was a DELAY-SLOT MISREAD): v0 = eng
+     * (@0x4e5424); the `sw a1,8(v0)` @0x4e5434 is the viewport()
+     * JALR's DELAY SLOT — it runs BEFORE the callee, with v0 still
+     * = ENGINE (the viewport() result hasn't overwritten it) →
+     * **[engine+8] = f** — the CORRECT mimeSourceFactory field (no
+     * quirk — the same trap family as resizeEvent's oldW save and
+     * setText's flow save). Then the TAIL @0x4e5438-0x4e544c:
+     * viewport()->update(). The twin @0x4e5450 ([engine+0] = a1 —
+     * the m_styleSheet field — + update, the same delay-slot store)
+     * has NO dynsym symbol and NO callers — dead, documented not
+     * reproduced. */
+    m_engine->m_factory = f;
+    viewport()->update();
 }
 
 void CTextEdit::setPaper(const QBrush& b)
@@ -403,120 +244,63 @@ void CTextEdit::setPaper(const QBrush& b)
     viewport()->update();
 }
 
-void CTextEdit::setMimeSourceFactory(QMimeSourceFactory* f)
+const QColorGroup& CTextEdit::paperColorGroup() const
 {
-    /* vendor @0x4e540c (68 B) — FULLY DECODED (round 8bi — the
-     * 8ax "[vp+8] mismatch" was a DELAY-SLOT MISREAD): v0 = eng
-     * (@0x4e5424); the `sw a1,8(v0)` @0x4e5434 is the viewport()
-     * JALR's DELAY SLOT — it runs BEFORE the callee, with v0 still
-     * = ENGINE (the viewport() result hasn't overwritten it) →
-     * **[engine+8] = f** — the CORRECT mimeSourceFactory field (no
-     * quirk — the same trap family as resizeEvent's oldW save and
-     * setText's flow save). Then the TAIL @0x4e5438-0x4e544c:
-     * viewport()->update(). The twin @0x4e5450 ([engine+0] = a1 —
-     * the m_styleSheet field — + update, the same delay-slot store)
-     * has NO dynsym symbol and NO callers — dead, documented not
-     * reproduced. */
-    m_engine->m_factory = f;
-    viewport()->update();
-}
-/* ---- round 8dO: CTextEdit::clearSelection + viewportMouseRelease
- * Event — IMPLEMENTED (the full decodes). Vendor clearSelection
- * @0x4ea030 (852 B / 213 inst): the flag120&1 GATE (selection
- * inactive → the early return @0x4ea070-094) + **flag120 &= ~1**
- * (@0x4ea098-a0a8 — the li -2 / and / sw) + it = CRichTextIterator
- * (*richText()) @sp+104 + **it.goTo(m_anchorC108)** (@0x4ea0cc-d4 —
- * the engine+108 leg) + g1 = it.lineGeometry() (@sp+68) +
- * **it.goTo(m_anchorB96)** (@004ea0fc-4ea10c — the engine+96 leg) +
- * g2 = it.lineGeometry() (@sp+52) + **s1 = g1.height() - g2.y()**
- * (@0x4ea104 lw s1,80(sp) = g1.h; @0x4ea12c lw v0,56(sp) = g2.y;
- * @0x4ea134 subu) vs visibleHeight() (@0x4ea140 slt): **the scroll
- * path** (g1.h-g2.y < vh @0x4ea1ec): g3 = it.lineGeometry() (@sp+84)
- * + **the walk loop: while (it.position() < m_anchorC108) { if
- * (!it.right(TRUE)) break; g3 = g3.unite(it.lineGeometry()); }**
- * (@0x4ea20c-4ea2a0 — **right(TRUE)** — doFormat = 1 — unlike
- * doAutoScroll's right(FALSE); the unite @0x4ea23c-270 with the
- * [sp+264] SRET copy-back) + **updateContents(g3)** (@0x4ea2a8-b8);
- * **the else path** (>= vh): **viewport()->update()** (@0x4ea150-
- * 4ea174). THE TEARDOWN: the vendor's [sp+224] QList vtable store +
- * **the [0x644d9c] CRASH-SLOT call** (@0x4ea184-4ea190 — the 8dK
- * artifact) + QGListD2 + ~fc(@sp+112 = it.fc) — **the skeleton's
- * AUTOMATIC destructor = the intended teardown** (the artifact
- * omitted — the QChar::null/garbage-this precedent). Vendor
- * viewportMouseReleaseEvent @0x4ea384 (156 B): **ev->button() !=
- * LeftButton → return** ([ev+28] = b — **QEvent::posted@8 shifts the
- * QMouseEvent layout: t@4, posted@8, p@12, g@20, b@28, s@32** — the
- * 8dO identification; LeftButton = 0x0001 qnamespace.h:75) +
- * **m_timer64->stop()** (@0x4ea3c4-3d0 — the autoscroll stop on
- * release) + **the flag120 bit-2 gate**: bit 2 set → **flag120 &=
- * ~4** + return (the suppressor CONSUMED — the setter: viewportMouse
- * Press @0x4ec254 `ori v1,v1,0x4` — press→release PRESERVES the
- * selection); bit 2 clear → **the clearSelection() TAIL** (@0x4ea418
- * jr t9). ---- */
-
-/* ---- round 8dP: CTextEdit::viewportMousePressEvent — IMPLEMENTED
- * (**the full decode**). Vendor @0x4ec100 (808 B / 202 inst):
- *   1. **the LeftButton gate** (@0x4ec12c-158): [ev+28] = b != 1 →
- *      return (the 8dO QMouseEvent layout).
- *   2. **THE CACHE POINT STORE** (@0x4ec160-4ec1ac): **contentsX()
- *      — the result DISCARDED** (@0x4ec168 — v0 overwritten by the
- *      contentsY call @0x4ec180 — **the doSelection formula bug,
- *      CONSISTENT**: x = contentsY() + p.x(), y = contentsY() +
- *      p.y() — the pos() legs [ev+12]/[ev+16] = p.x()/p.y() — the
- *      8dO layout: p@12) → **[engine+76] = x, [engine+80] = y — the
- *      m_cachePt76 QPoint** (the 8dP conversion).
- *   3. it = CRichTextIterator(*richText()) @sp+48 + **it.goTo
- *      (&m_cachePt76)** — **the QPoint form** (the slot -31544
- *      @0x4ec1d0 ≡ doSelection's it2.goTo(&cache76)) → **s1 = the
- *      within result**.
- *   4. **THE flag120&1 BRANCH** (@0x4ec1e8-f4): **ACTIVE (bit 0
- *      set)** → @0x4ec2e8: pos = it.position() (@sp+36) + **operator
- *      >= (pos, m_anchorB96)** (@0x4ec304-310 — the engine+96 leg) +
- *      if false → the clearSelection path; if true: pos2 =
- *      it.position() (@sp+24 — **the SECOND position call** —
- *      literal) + **operator< (pos2, m_anchorC108)** (@0x4ec33c-348
- *      — the engine+108 leg) + if false → the clear path; if true:
- *      **if (within) → the selection PRESERVED** (@0x4ec358 bnez s1
- *      → the teardown @0x4ec274 + return — **no clearSelection, no
- *      flag write**); else → the clear path. **INACTIVE** → the
- *      clear path.
- *   5. **THE CLEAR PATH** (@0x4ec1fc): **clearSelection()** +
- *      pos = it.position() (@sp+208 — **AFTER** the clear) +
- *      **A ← pos** (@0x4ec238-240 — [84]/[88]/[92]) + **flag120 |= 4
- *      ** (@0x4ec254 — **the 8dO bit-2 suppressor SETTER** — press→
- *      release PRESERVES the selection) + **C ← A** (@0x4ec25c-264 —
- *      [108]/[112]/[116]) + **B ← A** (@0x4ec268-270 — [96]/[100]/
- *      [104]) — **all three anchors ← the press position**.
- *   6. THE TEARDOWN (@0x4ec274-4ec2c0): the [sp+168] QList vtable
- *      store + **the [0x644d9c] CRASH-SLOT call** (the 8dK artifact)
- *      + QGListD2 + ~fc(@sp+56 = it.fc) — **the skeleton's AUTOMATIC
- *      destructor = the intended teardown** (the artifact omitted —
- *      the precedent). ---- */
-
-void CTextEdit::viewportMousePressEvent(QMouseEvent* e)
-{
-    /* Qt 2.3's QTextView::viewportMousePressEvent (qtextview.cpp), 2026-12-18 */
-    if ( e->button() != LeftButton )
-        return;
-    m_engine->m_cachePt76 = e->pos() + QPoint( contentsX(), contentsY() );
-    CRichTextIterator it( *richText() );
-    bool within = it.goTo( m_engine->m_cachePt76 );
-    bool sel = m_engine->selection && it.position() >= m_engine->m_anchorB96 && it.position() < m_engine->m_anchorC108;
-    if ( !sel || !within ) {
-        clearSelection();
-        m_engine->m_anchorA84 = it.position();
-        m_engine->m_anchorB96 = m_engine->m_anchorA84;
-        m_engine->m_anchorC108 = m_engine->m_anchorB96;
-        m_engine->dragselection = TRUE;      /* d->dragselection = TRUE */
-    }
+    /* vendor @0x4e5304 (12 B): return engine+32 (the paper color
+     * group — `lw v0,192(a0); addiu v0,v0,32; jr ra`). */
+    return m_engine->m_paper;
 }
 
-/* ---- round 8dU: clipboardChanged — the OUT-OF-LINE empty (the
- * vendor's 8 B `jr ra; nop` @0x4e5390 — the T symbol match; the
- * skeleton's former inline {} emitted none). ---- */
-
-void CTextEdit::clipboardChanged()
+int CTextEdit::heightForWidth(int width) const
 {
+    /* vendor @0x4e5988 (380 B) — FULLY DECODED (round 8bj):
+     * **CRichText rt — a STACK local @sp+44 (156 B — the vendor
+     * elides the new; the 6-arg ctor call @0x4e5a40 with a0 = s1 =
+     * sp+44)**:
+     *   source = eng+16 (s4 — the delay-slot save @0x4e59cc: v0 =
+     *   eng BEFORE viewport() overwrites it — the trap family again;
+     *   a1 = s4 @0x4e5a30);
+     *   font = viewport()->font() (the [vp+104] = fnt copy ctor
+     *   @0x4e59d8 — a1 = v0+104 with v0 = vp post-call);
+     *   context = &eng+20 (s2 @0x4e59f4);
+     *   margin = **8 HARDWIRED** (the `li v1,8` @0x4e5a1c → [sp+16]
+     *   — NOT the crect check!);
+     *   factory = mimeSourceFactory() (s0 @0x4e5a04); ss = styleSheet()
+     *   (v0);
+     *   ~QFont right after the ctor (@0x4e5a50 — the natural
+     *   temporary's lifetime).
+     * rt.doLayout(NULL, width) (@0x4e5a6c — a1 = 0 via the delay slot
+     * @0x4e5a78, a2 = s5 = the width arg);
+     * **return rt+100** ([sp+144] = sp+44+100 @0x4e5a80 — the height
+     * field doLayout writes — the m_height100 field);
+     * ~CRichText (@0x4e5a84 — the 396 B real teardown — skeleton).
+     * The EH cleanup path @0x4e5ac8: ~QFont + [_Unwind_Resume via
+     * the [0x644E18] slot — 8bh-confirmed] + ~CRichText — the
+     * landing pad (exceptions ON). */
+    CRichText rt(m_engine->m_q16, viewport()->font(), m_engine->m_context,
+                 8, mimeSourceFactory(), styleSheet());
+    rt.doLayout(0, width);
+    return rt.m_height100;
+}
+
+CRichText* CTextEdit::richText() const
+{
+    /* vendor @0x4e978c (108 B): v1 = eng; v0 = [eng+4]; if (v0)
+     * return [eng+4] (the reload @0x4e97c0); else createRichText()
+     * (@0x4e97d4) and return [eng+4] (@0x4e97dc-0x4e97e4). The
+     * vendor's richText() is CONST (_ZNK...) while createRichText()
+     * is not — the const_cast reproduces that (the vendor's source
+     * must have done the same). */
+    if (!m_engine->m_richText)
+        const_cast<CTextEdit*>(this)->createRichText();
+    return m_engine->m_richText;
+}
+
+const QBrush& CTextEdit::paper()
+{
+    /* vendor @0x4e57d4 (32 B): the TAIL (engine+32).brush(Base=9)
+     * — the paper color group's Base brush. */
+    return m_engine->m_paper.brush(QColorGroup::Base);
 }
 
 /* ---- round 8dV: CTextEdit::drawContentsOffset — IMPLEMENTED
@@ -616,97 +400,183 @@ void CTextEdit::drawContentsOffset(QPainter* p, int ox, int oy,
     p->setClipping( FALSE );
 }
 
-/* ---- round 8dQ: CTextEdit::keyPressEvent — IMPLEMENTED (**the full
- * decode**) + copy() — the STUB (the 820 B decode pending).
- * Vendor keyPressEvent @0x4ebecc (564 B / 141 inst): key = [ev+16]
- * (the QKeyEvent **k@16 ushort** — the 8dQ layout: QEvent {vptr@0,
- * t@4, posted@8} + **txt@12 (QString), k@16, s@18, a@20**, the
- * bitfields/c — qevent.h QKeyEvent + the machine's lhu [ev+16] +
- * the lhu [ev+18] & 0x10 = **s & ControlButton** legs). THE DISPATCH
- * (the machine's branch order — behaviorally a switch, no overlaps):
- *   Key_Up (0x1013)      → scrollBy(0, -10)      (@0x4ebf98)
- *   key < 0x1014:
- *     Key_Home (0x1010)  → **setContentsPos(0, 0)** (@0x4ec04c —
- *                          **vtable slot 117 = QScrollView::
- *                          setContentsPos(int,int)** — the 0x643b54
- *                          reloc verified; the a2 = 0 via the 4ebf64
- *                          delay `move a2,zero`)
- *     key < 0x1011:
- *       'C' (67) + (s & ControlButton) → **copy()** (@0x4ebff4 — the
- *                          TAIL jr t9); 'C' WITHOUT Ctrl → the BARE
- *                          return (@0x4ebf48 — **no state clear**);
- *       other → the fallthrough
- *     Key_End (0x1011)   → **contentsHeight() DISCARDED** +
- *                          **setContentsPos(0, visibleHeight() -
- *                          visibleHeight()) ≡ (0,0)** (@0x4ec098-
- *                          4ec0dc — **THE DEAD SUBTRACTION — the
- *                          machine's s0 = v0 = visibleHeight then
- *                          subu a2,s0,v0 = 0 — the vendor bug** —
- *                          the contentsHeight result is lost @0x4ec0a8)
- *     Key_Left (0x1012)  → scrollBy(-10, 0)      (@0x4ebf8c — the
- *                          a1 = -10 via the 4ebf94 delay, a2 = 0 via
- *                          the 4ebf64 delay)
- *     other → the fallthrough
- *   Key_Prior (0x1016)   → scrollBy(0, -visibleHeight()) (@0x4ec010
- *                          — the negu a2,v0 @0x4ec03c — Page Up)
- *   key >= 0x1017:
- *     (the dead beq key,0 @0x4ebfbc — never taken)
- *     **Key_F16 (0x103F)** → **copy()** (@0x4ebfc4-4ebfd0 → 4ebff4 —
- *                          qnamespace.h:283 Key_F16 = 0x103f)
- *     other → the fallthrough
- *   Key_Right (0x1014)   → scrollBy(10, 0)       (@0x4ec0e0 — the
- *                          a1 = 10 li + the a2 = 0 delay)
- *   Key_Down (0x1015)    → scrollBy(0, 10)       (@0x4ec0f0)
- *   **Key_Next/PageDown (0x1017) — NOT HANDLED** (falls to the
- *   fallthrough — **the quirk**: the >= 0x1017 branch only checks
- *   0x103F)
- *   THE FALLTHROUGH (@0x4ebf38): **the raw [ev+20] &= ~0x100 write**
- *   (the lw/li -257/and/sw — the QKeyEvent state region — the
- *   accpt/ignore() intent vs the padding no-op — **layout-dependent**
- *   (gcc 4.1.2 may place the bitfields at @24) — the raw write is
- *   machine-byte-faithful; documented) + return. ---- */
-
-void CTextEdit::keyPressEvent(QKeyEvent* e)
+void CTextEdit::doResize()
 {
-    /* Qt 2.3's QTextView::keyPressEvent (qtextview.cpp), 2026-12-18 */
-    int unknown = 0;
-    switch (e->key()) {
-    case Key_Right:
-        scrollBy( 10, 0 );
-        break;
-    case Key_Left:
-        scrollBy( -10, 0 );
-        break;
-    case Key_Up:
-        scrollBy( 0, -10 );
-        break;
-    case Key_Down:
-        scrollBy( 0, 10 );
-        break;
-    case Key_Home:
-        setContentsPos(0,0);
-        break;
-    case Key_End:
-        setContentsPos(0,contentsHeight()-visibleHeight());
-        break;
-    case Key_PageUp:
-        scrollBy( 0, -visibleHeight() );
-        break;
-    case Key_PageDown:
-        scrollBy( 0, visibleHeight() );
-        break;
-    case Key_F16: // Copy key on Sun keyboards
-        copy();
-        break;
-    case Key_C:
-        if ( e->state() & ControlButton )
-            copy();
-        break;
-    default:
-        unknown++;
+    /* Qt 2.3's QTextView::doResize (qtextview.cpp), 2026-12-18 */
+    if ( !m_engine->m_formatter72->updateLayout( 0, m_engine->m_formatter72->y() + m_engine->m_formatter72->m_rt0->m_height100 + 1000 ) )
+        m_engine->m_timer60->start( 0, TRUE );
+    CTextFlow* flow = richText()->flow();
+    resizeContents( QMAX( flow->m_x4-1, visibleWidth() ), flow->m_x8 );
+}
+
+void CTextEdit::resizeEvent(QResizeEvent* e)
+{
+    /* Qt 2.3's QTextView::resizeEvent (qtextview.cpp), 2026-12-18 */
+    if ( e->size().width() == e->oldSize().width() ) {
+        int vw = visibleWidth();
+        QScrollView::resizeEvent( e );
+        if ( vw == visibleWidth() )
+            return;
+    } else {
+        setUpdatesEnabled( FALSE );
+        QScrollView::resizeEvent( e );
+        setUpdatesEnabled( TRUE);
     }
-    if ( unknown )                              // unknown key
-        e->ignore();
+    richText()->invalidateLayout();
+    richText()->flow()->initialize( visibleWidth() );
+    updateLayout();
+}
+/* ---- round 8dO: CTextEdit::clearSelection + viewportMouseRelease
+ * Event — IMPLEMENTED (the full decodes). Vendor clearSelection
+ * @0x4ea030 (852 B / 213 inst): the flag120&1 GATE (selection
+ * inactive → the early return @0x4ea070-094) + **flag120 &= ~1**
+ * (@0x4ea098-a0a8 — the li -2 / and / sw) + it = CRichTextIterator
+ * (*richText()) @sp+104 + **it.goTo(m_anchorC108)** (@0x4ea0cc-d4 —
+ * the engine+108 leg) + g1 = it.lineGeometry() (@sp+68) +
+ * **it.goTo(m_anchorB96)** (@004ea0fc-4ea10c — the engine+96 leg) +
+ * g2 = it.lineGeometry() (@sp+52) + **s1 = g1.height() - g2.y()**
+ * (@0x4ea104 lw s1,80(sp) = g1.h; @0x4ea12c lw v0,56(sp) = g2.y;
+ * @0x4ea134 subu) vs visibleHeight() (@0x4ea140 slt): **the scroll
+ * path** (g1.h-g2.y < vh @0x4ea1ec): g3 = it.lineGeometry() (@sp+84)
+ * + **the walk loop: while (it.position() < m_anchorC108) { if
+ * (!it.right(TRUE)) break; g3 = g3.unite(it.lineGeometry()); }**
+ * (@0x4ea20c-4ea2a0 — **right(TRUE)** — doFormat = 1 — unlike
+ * doAutoScroll's right(FALSE); the unite @0x4ea23c-270 with the
+ * [sp+264] SRET copy-back) + **updateContents(g3)** (@0x4ea2a8-b8);
+ * **the else path** (>= vh): **viewport()->update()** (@0x4ea150-
+ * 4ea174). THE TEARDOWN: the vendor's [sp+224] QList vtable store +
+ * **the [0x644d9c] CRASH-SLOT call** (@0x4ea184-4ea190 — the 8dK
+ * artifact) + QGListD2 + ~fc(@sp+112 = it.fc) — **the skeleton's
+ * AUTOMATIC destructor = the intended teardown** (the artifact
+ * omitted — the QChar::null/garbage-this precedent). Vendor
+ * viewportMouseReleaseEvent @0x4ea384 (156 B): **ev->button() !=
+ * LeftButton → return** ([ev+28] = b — **QEvent::posted@8 shifts the
+ * QMouseEvent layout: t@4, posted@8, p@12, g@20, b@28, s@32** — the
+ * 8dO identification; LeftButton = 0x0001 qnamespace.h:75) +
+ * **m_timer64->stop()** (@0x4ea3c4-3d0 — the autoscroll stop on
+ * release) + **the flag120 bit-2 gate**: bit 2 set → **flag120 &=
+ * ~4** + return (the suppressor CONSUMED — the setter: viewportMouse
+ * Press @0x4ec254 `ori v1,v1,0x4` — press→release PRESERVES the
+ * selection); bit 2 clear → **the clearSelection() TAIL** (@0x4ea418
+ * jr t9). ---- */
+
+/* ---- round 8dP: CTextEdit::viewportMousePressEvent — IMPLEMENTED
+ * (**the full decode**). Vendor @0x4ec100 (808 B / 202 inst):
+ *   1. **the LeftButton gate** (@0x4ec12c-158): [ev+28] = b != 1 →
+ *      return (the 8dO QMouseEvent layout).
+ *   2. **THE CACHE POINT STORE** (@0x4ec160-4ec1ac): **contentsX()
+ *      — the result DISCARDED** (@0x4ec168 — v0 overwritten by the
+ *      contentsY call @0x4ec180 — **the doSelection formula bug,
+ *      CONSISTENT**: x = contentsY() + p.x(), y = contentsY() +
+ *      p.y() — the pos() legs [ev+12]/[ev+16] = p.x()/p.y() — the
+ *      8dO layout: p@12) → **[engine+76] = x, [engine+80] = y — the
+ *      m_cachePt76 QPoint** (the 8dP conversion).
+ *   3. it = CRichTextIterator(*richText()) @sp+48 + **it.goTo
+ *      (&m_cachePt76)** — **the QPoint form** (the slot -31544
+ *      @0x4ec1d0 ≡ doSelection's it2.goTo(&cache76)) → **s1 = the
+ *      within result**.
+ *   4. **THE flag120&1 BRANCH** (@0x4ec1e8-f4): **ACTIVE (bit 0
+ *      set)** → @0x4ec2e8: pos = it.position() (@sp+36) + **operator
+ *      >= (pos, m_anchorB96)** (@0x4ec304-310 — the engine+96 leg) +
+ *      if false → the clearSelection path; if true: pos2 =
+ *      it.position() (@sp+24 — **the SECOND position call** —
+ *      literal) + **operator< (pos2, m_anchorC108)** (@0x4ec33c-348
+ *      — the engine+108 leg) + if false → the clear path; if true:
+ *      **if (within) → the selection PRESERVED** (@0x4ec358 bnez s1
+ *      → the teardown @0x4ec274 + return — **no clearSelection, no
+ *      flag write**); else → the clear path. **INACTIVE** → the
+ *      clear path.
+ *   5. **THE CLEAR PATH** (@0x4ec1fc): **clearSelection()** +
+ *      pos = it.position() (@sp+208 — **AFTER** the clear) +
+ *      **A ← pos** (@0x4ec238-240 — [84]/[88]/[92]) + **flag120 |= 4
+ *      ** (@0x4ec254 — **the 8dO bit-2 suppressor SETTER** — press→
+ *      release PRESERVES the selection) + **C ← A** (@0x4ec25c-264 —
+ *      [108]/[112]/[116]) + **B ← A** (@0x4ec268-270 — [96]/[100]/
+ *      [104]) — **all three anchors ← the press position**.
+ *   6. THE TEARDOWN (@0x4ec274-4ec2c0): the [sp+168] QList vtable
+ *      store + **the [0x644d9c] CRASH-SLOT call** (the 8dK artifact)
+ *      + QGListD2 + ~fc(@sp+56 = it.fc) — **the skeleton's AUTOMATIC
+ *      destructor = the intended teardown** (the artifact omitted —
+ *      the precedent). ---- */
+
+void CTextEdit::viewportMousePressEvent(QMouseEvent* e)
+{
+    /* Qt 2.3's QTextView::viewportMousePressEvent (qtextview.cpp), 2026-12-18 */
+    if ( e->button() != LeftButton )
+        return;
+    m_engine->m_cachePt76 = e->pos() + QPoint( contentsX(), contentsY() );
+    CRichTextIterator it( *richText() );
+    bool within = it.goTo( m_engine->m_cachePt76 );
+    bool sel = m_engine->selection && it.position() >= m_engine->m_anchorB96 && it.position() < m_engine->m_anchorC108;
+    if ( !sel || !within ) {
+        clearSelection();
+        m_engine->m_anchorA84 = it.position();
+        m_engine->m_anchorB96 = m_engine->m_anchorA84;
+        m_engine->m_anchorC108 = m_engine->m_anchorB96;
+        m_engine->dragselection = TRUE;      /* d->dragselection = TRUE */
+    }
+}
+
+void CTextEdit::viewportMouseReleaseEvent(QMouseEvent* ev)
+{
+    if (ev->button() != Qt::LeftButton)
+        return;                         /* [ev+28] = b — the +28 layout */
+    m_engine->m_timer64->stop();        /* the autoscroll stop */
+    if (m_engine->dragselection) {
+        m_engine->dragselection = FALSE;      /* the press-suppressor consumed */
+        return;                         /* — the selection PRESERVED */
+    }
+    clearSelection();                   /* the tail (jr t9) */
+}
+
+QString CTextEdit::selectedText() const
+{
+    /* Qt 2.3's QTextView::selectedText (qtextview.cpp), 2026-12-18 */
+    if ( !m_engine->selection )
+        return QString::null;
+
+    CRichTextIterator it( *richText() );
+    it.goTo( m_engine->m_anchorB96 );
+
+    if ( m_engine->m_anchorB96.m_a == m_engine->m_anchorC108.m_a && m_engine->m_anchorB96.m_b == m_engine->m_anchorC108.m_b )
+        return it.text().mid( m_engine->m_anchorB96.m_c, m_engine->m_anchorC108.m_c - m_engine->m_anchorB96.m_c );
+
+    int column = 0;
+    QString txt;
+    QString s = it.text().mid( m_engine->m_anchorB96.m_c );
+    while ( it.position() < m_engine->m_anchorC108 ) {
+        if ( !s.isEmpty() ) {
+            if ( column + s.length() > 79 &&
+                it.outmostParagraph()->m_item76->whiteSpaceMode() == QStyleSheetItem::WhiteSpaceNormal ) {
+                txt += '\n';
+                column = 0;
+            }
+            if ( s[(int)s.length()-1]== '\n' )
+                column = 0;
+            txt += s;
+            column += s.length();
+        }
+        int oldpar = it.position().m_a;
+        if ( !it.right( FALSE ) )
+            break;
+        if ( it.position().m_a != oldpar ) {
+            txt += '\n';
+            column = 0;
+        }
+        s = it.text();
+        if ( it.position().m_a == m_engine->m_anchorC108.m_a && it.position().m_b == m_engine->m_anchorC108.m_b )
+            s = s.left( m_engine->m_anchorC108.m_c );
+    }
+    return txt;
+}
+
+void CTextEdit::copy()
+{
+    /* Qt 2.3's QTextView::copy (qtextview.cpp), 2026-12-18 */
+    QString t = selectedText();
+    QRegExp nbsp(QChar(0x00a0U));
+    t.replace( nbsp, " " );
+    QApplication::clipboard()->setText( t );
 }
 
 /* ---- round 8dR: CTextEdit::selectedText + copy — IMPLEMENTED
@@ -818,54 +688,171 @@ void CTextEdit::selectAll()
     m_engine->selection = TRUE;                /* the selection-active bit */
 }
 
-QString CTextEdit::selectedText() const
+/* ---- round 8dQ: CTextEdit::keyPressEvent — IMPLEMENTED (**the full
+ * decode**) + copy() — the STUB (the 820 B decode pending).
+ * Vendor keyPressEvent @0x4ebecc (564 B / 141 inst): key = [ev+16]
+ * (the QKeyEvent **k@16 ushort** — the 8dQ layout: QEvent {vptr@0,
+ * t@4, posted@8} + **txt@12 (QString), k@16, s@18, a@20**, the
+ * bitfields/c — qevent.h QKeyEvent + the machine's lhu [ev+16] +
+ * the lhu [ev+18] & 0x10 = **s & ControlButton** legs). THE DISPATCH
+ * (the machine's branch order — behaviorally a switch, no overlaps):
+ *   Key_Up (0x1013)      → scrollBy(0, -10)      (@0x4ebf98)
+ *   key < 0x1014:
+ *     Key_Home (0x1010)  → **setContentsPos(0, 0)** (@0x4ec04c —
+ *                          **vtable slot 117 = QScrollView::
+ *                          setContentsPos(int,int)** — the 0x643b54
+ *                          reloc verified; the a2 = 0 via the 4ebf64
+ *                          delay `move a2,zero`)
+ *     key < 0x1011:
+ *       'C' (67) + (s & ControlButton) → **copy()** (@0x4ebff4 — the
+ *                          TAIL jr t9); 'C' WITHOUT Ctrl → the BARE
+ *                          return (@0x4ebf48 — **no state clear**);
+ *       other → the fallthrough
+ *     Key_End (0x1011)   → **contentsHeight() DISCARDED** +
+ *                          **setContentsPos(0, visibleHeight() -
+ *                          visibleHeight()) ≡ (0,0)** (@0x4ec098-
+ *                          4ec0dc — **THE DEAD SUBTRACTION — the
+ *                          machine's s0 = v0 = visibleHeight then
+ *                          subu a2,s0,v0 = 0 — the vendor bug** —
+ *                          the contentsHeight result is lost @0x4ec0a8)
+ *     Key_Left (0x1012)  → scrollBy(-10, 0)      (@0x4ebf8c — the
+ *                          a1 = -10 via the 4ebf94 delay, a2 = 0 via
+ *                          the 4ebf64 delay)
+ *     other → the fallthrough
+ *   Key_Prior (0x1016)   → scrollBy(0, -visibleHeight()) (@0x4ec010
+ *                          — the negu a2,v0 @0x4ec03c — Page Up)
+ *   key >= 0x1017:
+ *     (the dead beq key,0 @0x4ebfbc — never taken)
+ *     **Key_F16 (0x103F)** → **copy()** (@0x4ebfc4-4ebfd0 → 4ebff4 —
+ *                          qnamespace.h:283 Key_F16 = 0x103f)
+ *     other → the fallthrough
+ *   Key_Right (0x1014)   → scrollBy(10, 0)       (@0x4ec0e0 — the
+ *                          a1 = 10 li + the a2 = 0 delay)
+ *   Key_Down (0x1015)    → scrollBy(0, 10)       (@0x4ec0f0)
+ *   **Key_Next/PageDown (0x1017) — NOT HANDLED** (falls to the
+ *   fallthrough — **the quirk**: the >= 0x1017 branch only checks
+ *   0x103F)
+ *   THE FALLTHROUGH (@0x4ebf38): **the raw [ev+20] &= ~0x100 write**
+ *   (the lw/li -257/and/sw — the QKeyEvent state region — the
+ *   accpt/ignore() intent vs the padding no-op — **layout-dependent**
+ *   (gcc 4.1.2 may place the bitfields at @24) — the raw write is
+ *   machine-byte-faithful; documented) + return. ---- */
+
+void CTextEdit::keyPressEvent(QKeyEvent* e)
 {
-    /* Qt 2.3's QTextView::selectedText (qtextview.cpp), 2026-12-18 */
-    if ( !m_engine->selection )
-        return QString::null;
-
-    CRichTextIterator it( *richText() );
-    it.goTo( m_engine->m_anchorB96 );
-
-    if ( m_engine->m_anchorB96.m_a == m_engine->m_anchorC108.m_a && m_engine->m_anchorB96.m_b == m_engine->m_anchorC108.m_b )
-        return it.text().mid( m_engine->m_anchorB96.m_c, m_engine->m_anchorC108.m_c - m_engine->m_anchorB96.m_c );
-
-    int column = 0;
-    QString txt;
-    QString s = it.text().mid( m_engine->m_anchorB96.m_c );
-    while ( it.position() < m_engine->m_anchorC108 ) {
-        if ( !s.isEmpty() ) {
-            if ( column + s.length() > 79 &&
-                it.outmostParagraph()->m_item76->whiteSpaceMode() == QStyleSheetItem::WhiteSpaceNormal ) {
-                txt += '\n';
-                column = 0;
-            }
-            if ( s[(int)s.length()-1]== '\n' )
-                column = 0;
-            txt += s;
-            column += s.length();
-        }
-        int oldpar = it.position().m_a;
-        if ( !it.right( FALSE ) )
-            break;
-        if ( it.position().m_a != oldpar ) {
-            txt += '\n';
-            column = 0;
-        }
-        s = it.text();
-        if ( it.position().m_a == m_engine->m_anchorC108.m_a && it.position().m_b == m_engine->m_anchorC108.m_b )
-            s = s.left( m_engine->m_anchorC108.m_c );
+    /* Qt 2.3's QTextView::keyPressEvent (qtextview.cpp), 2026-12-18 */
+    int unknown = 0;
+    switch (e->key()) {
+    case Key_Right:
+        scrollBy( 10, 0 );
+        break;
+    case Key_Left:
+        scrollBy( -10, 0 );
+        break;
+    case Key_Up:
+        scrollBy( 0, -10 );
+        break;
+    case Key_Down:
+        scrollBy( 0, 10 );
+        break;
+    case Key_Home:
+        setContentsPos(0,0);
+        break;
+    case Key_End:
+        setContentsPos(0,contentsHeight()-visibleHeight());
+        break;
+    case Key_PageUp:
+        scrollBy( 0, -visibleHeight() );
+        break;
+    case Key_PageDown:
+        scrollBy( 0, visibleHeight() );
+        break;
+    case Key_F16: // Copy key on Sun keyboards
+        copy();
+        break;
+    case Key_C:
+        if ( e->state() & ControlButton )
+            copy();
+        break;
+    default:
+        unknown++;
     }
-    return txt;
+    if ( unknown )                              // unknown key
+        e->ignore();
 }
 
-void CTextEdit::copy()
+void CTextEdit::paletteChange(const QPalette& p)
 {
-    /* Qt 2.3's QTextView::copy (qtextview.cpp), 2026-12-18 */
-    QString t = selectedText();
-    QRegExp nbsp(QChar(0x00a0U));
-    t.replace( nbsp, " " );
-    QApplication::clipboard()->setText( t );
+    /* vendor @0x4e5494 (136 B): FIRST the base — QWidget::
+     * paletteChange(p) via the DIRECT call @0x4e54b8 (the
+     * devirtualized qualified base call — the GOT slot 0x646c7c
+     * runtime-verified to resolve to libqte VA 0x2e7668 = QWidget::
+     * paletteChange, 8 B). Then: if (([eng+120] & 8) == 0) — bit 3
+     * CLEAR (no custom colors): QColorGroup::operator=(&eng+24,
+     * &pal.data->active) (@0x4e54ec — a0 = eng+24 set in the BEQZ's
+     * delay slot @0x4e54d8; a1 = [this+100] = pal.data — QPalette =
+     * {QPalData* data} 4 B, offsetof-verified; QPalData : QShared
+     * {count@0, normal@4, disabled@12, ACTIVE@20, ser_no@28,
+     * inactive@32} (qpalette.h:152-158) — so +20 = active;
+     * pal.data->active == palette().active()). Then the TAIL
+     * QColorGroup::operator=(&eng+32, &eng+24) (@0x4e54fc-0x4e5510).
+     * Bit 3 SET → early return (the custom colors — setPaper etc. —
+     * survive the palette change). The vendor reads its OWN pal
+     * member ([this+100]), not the arg — palette() reproduces it
+     * (the inline `return pal`). */
+    QWidget::paletteChange(p);
+    if (!m_engine->ownpalette) {
+        m_engine->m_cg24 = palette().active();
+        m_engine->m_paper = m_engine->m_cg24;
+    }
+}
+
+void CTextEdit::setTextFormat(Qt::TextFormat fmt)
+{
+    /* vendor @0x4e5374 (28 B): [eng+68] = fmt (@0x4e5380 `sw a1,68`),
+     * then the TAIL jump to the virtual setText via [vptr+540] with
+     * a1 = eng+12, a2 = eng+20 (the delay-slot addiu's @0x4e5384/
+     * 0x4e538c) — i.e. setText(m_text, m_context). */
+    m_engine->m_format = fmt;
+    setText(m_engine->m_text, m_engine->m_context);
+}
+
+void CTextEdit::updateLayout()
+{
+    /* Qt 2.3's QTextView::updateLayout (qtextview.cpp), 2026-12-18 */
+    if ( !isVisible() ) {
+        m_engine->dirty = TRUE;      /* d->dirty = TRUE */
+        return;
+    }
+
+    QSize cs( viewportSize( contentsWidth(), contentsHeight() ) );
+    int ymax = contentsY() + cs.height() + 1;
+
+    delete m_engine->m_formatter72;
+    m_engine->m_formatter72 = new CRichTextFormatter( *richText() );
+    m_engine->m_formatter72->initParagraph( 0, richText() );
+    m_engine->m_formatter72->updateLayout( 0, ymax );
+
+    CTextFlow* flow = richText()->flow();
+    QSize vs( viewportSize( flow->m_x4, flow->m_x8 ) );
+
+    flow->initialize( vs.width() );
+    richText()->invalidateLayout();
+    m_engine->m_formatter72->gotoParagraph( 0, richText() );
+    m_engine->m_formatter72->updateLayout( 0, ymax );
+
+    resizeContents( QMAX( flow->m_x4-1, vs.width() ), flow->m_x8 );
+    m_engine->m_timer60->start( 0, TRUE );
+    m_engine->dirty = FALSE;         /* d->dirty = FALSE */
+}
+
+void CTextEdit::showEvent(QShowEvent*)
+{
+    /* vendor @0x4ea75c (56 B): v1 = eng; v0 = [eng+120] & 2; if
+     * (v0) TAIL updateLayout() (@0x4ea8c `jr t9`), else return. The
+     * QWidget::showEvent base is SUPPRESSED (no base call). */
+    if (m_engine->dirty)
+        updateLayout();
 }
 
 void CTextEdit::clearSelection()
@@ -889,16 +876,15 @@ void CTextEdit::clearSelection()
     }
 }
 
-void CTextEdit::viewportMouseReleaseEvent(QMouseEvent* ev)
+void CTextEdit::doAutoScroll()
 {
-    if (ev->button() != Qt::LeftButton)
-        return;                         /* [ev+28] = b — the +28 layout */
-    m_engine->m_timer64->stop();        /* the autoscroll stop */
-    if (m_engine->dragselection) {
-        m_engine->dragselection = FALSE;      /* the press-suppressor consumed */
-        return;                         /* — the selection PRESERVED */
-    }
-    clearSelection();                   /* the tail (jr t9) */
+    /* Qt 2.3's QTextView::doAutoScroll (qtextview.cpp), 2026-12-18 */
+    QPoint pos = viewport()->mapFromGlobal( QCursor::pos() );
+    if ( pos.y() < 0 )
+        scrollBy( 0, -32 );
+    else if (pos.y() > visibleHeight() )
+        scrollBy( 0, 32 );
+    doSelection( pos );
 }
 
 /* ---- round 8dK: CTextEdit::doSelection — **THE FULL STRUCTURAL
@@ -1041,6 +1027,20 @@ void CTextEdit::doSelection(const QPoint& pos)
         m_engine->m_timer64->start( 100, FALSE );
     else
         m_engine->m_timer64->stop();
+}
+
+/* ---- round 8dU: clipboardChanged — the OUT-OF-LINE empty (the
+ * vendor's 8 B `jr ra; nop` @0x4e5390 — the T symbol match; the
+ * skeleton's former inline {} emitted none). ---- */
+
+void CTextEdit::clipboardChanged()
+{
+}
+
+void CTextEdit::focusInEvent(QFocusEvent*)
+{
+    /* Qt 2.3's QTextView::focusInEvent (qtextview.cpp), 2026-12-18 */
+    setMicroFocusHint(width()/2, 0, 1, height(), FALSE);
 }
 
 #include "ctextedit.moc"
