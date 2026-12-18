@@ -658,6 +658,129 @@ void VLEDraw::Draw_shuiweiji(int i)
     }
 }
 
+/* DrawWeiAnBiao — @0x56A208 (5924 B). Type 55, the three-range meter
+ * (微安表): the range (int)(d256 + 0.5) picks
+ *   1: microammeter 0..300 μA, angle 144.744 - (-I / 0.0003)·107.328;
+ *   2: millivoltmeter 0..30 mV, angle 144.744 - (-I·R / 0.03)·107.328
+ *      (R = d232, the internal resistance);
+ *   3: ohmmeter, scale 500/40/10/0 Ω, angle 150 - I·22.523·116.
+ * The angle is clamped to 30..150 degrees. The red needle is 30 px long
+ * from (x - 1, y + 8). The bitmap is drawn with the state-1 half-size
+ * whatever the state (vendor). Sign view: a circle with the unit, two
+ * leads and the terminal ticks. Selection key 55. Notes 16 §90;
+ * checked against the disassembly only. */
+void VLEDraw::DrawWeiAnBiao(int i)
+{
+    if (show_sign != 0) {
+        m_painter.setPen(QPen(Qt::black, 1, Qt::SolidLine));
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.Ellipse(FOBJ(i).x - 5, FOBJ(i).y + 19,
+                          FOBJ(i).x + 6, FOBJ(i).y + 31);
+        m_painter.setBrush(Qt::NoBrush);
+        int r = (int)(FOBJ(i).d256 + 0.5);
+        if (r == 2)
+            m_painter.TextOut(FOBJ(i).x - 5, FOBJ(i).y + 6, QString("mV"));
+        else if (r == 3)
+            m_painter.TextOut(FOBJ(i).x - 3, FOBJ(i).y + 17, tr("\xa6\xb8"));
+        else if (r == 1)
+            m_painter.TextOut(FOBJ(i).x - 5, FOBJ(i).y + 6, tr("\xa6\xcc" "A"));
+        m_painter.moveTo(FOBJ(i).x + 6, FOBJ(i).y + 25);
+        m_painter.lineTo(FOBJ(i).x + 18, FOBJ(i).y + 25);
+        m_painter.moveTo(FOBJ(i).x - 5, FOBJ(i).y + 25);
+        m_painter.lineTo(FOBJ(i).x - 19, FOBJ(i).y + 25);
+        m_painter.moveTo(FOBJ(i).x + FOBJ(i).pal[0], FOBJ(i).y + 23);
+        m_painter.lineTo(FOBJ(i).x + FOBJ(i).pal[0], FOBJ(i).y + 27);
+        m_painter.moveTo(FOBJ(i).x + FOBJ(i).pal[16], FOBJ(i).y + 23);
+        m_painter.lineTo(FOBJ(i).x + FOBJ(i).pal[16], FOBJ(i).y + 27);
+    } else {
+        m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32],
+                            FOBJ(i).y - FOBJ(i).pal[33] + 1,
+                            *(QImage*)bmp_fact_two_obj[i]);
+        int r = (int)(FOBJ(i).d256 + 0.5);
+        if (r == 2) {
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.setPen(Qt::black);
+            m_painter.TextOut(FOBJ(i).x - 28, FOBJ(i).y - 20, QString("0"));
+            m_painter.TextOut(FOBJ(i).x - 19, FOBJ(i).y - 30, QString("10"));
+            m_painter.TextOut(FOBJ(i).x + 3, FOBJ(i).y - 30, QString("20"));
+            m_painter.TextOut(FOBJ(i).x + 19, FOBJ(i).y - 20, QString("30"));
+            m_painter.TextOut(FOBJ(i).x - 6, FOBJ(i).y - 8, QString("mV"));
+            float v = -FOBJ(i).d304 * FOBJ(i).d232;
+            float p = v / 0.03 * 107.328;
+            float ang = 144.744 - p;
+            double rad;
+            if (ang > 150)
+                rad = 2.6179938779914944;       /* 150 degrees */
+            else if (ang < 30)
+                rad = 0.5235987755982988;       /* 30 degrees */
+            else
+                rad = ang * 3.141592653589793 / 180.0;
+            float cx = cos(rad) * 60.0 * 60.0 / 120.0;
+            double sy = sin(rad) * 60.0 * 54.0 / 108.0;
+            m_painter.setPen(Qt::red);
+            m_painter.moveTo(FOBJ(i).x - 1, FOBJ(i).y + 8);
+            m_painter.lineTo((int)(cx + (float)(FOBJ(i).x - 1)),
+                             (int)((float)(FOBJ(i).y + 8) - (float)sy));
+        } else if (r == 3) {
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.setPen(Qt::black);
+            m_painter.TextOut(FOBJ(i).x - 29, FOBJ(i).y - 20, QString("500"));
+            m_painter.TextOut(FOBJ(i).x - 19, FOBJ(i).y - 30, QString("40"));
+            m_painter.TextOut(FOBJ(i).x + 4, FOBJ(i).y - 30, QString("10"));
+            m_painter.TextOut(FOBJ(i).x + 19, FOBJ(i).y - 20, QString("0"));
+            m_painter.TextOut(FOBJ(i).x - 5, FOBJ(i).y - 8, tr("\xa6\xb8"));
+            float v = FOBJ(i).d304 * 22.523 * 116.0;
+            float ang = 150 - v;
+            double rad;
+            if (ang > 150)
+                rad = 2.6179938779914944;
+            else if (ang < 30)
+                rad = 0.5235987755982988;
+            else
+                rad = ang * 3.141592653589793 / 180.0;
+            float cx = cos(rad) * 60.0 * 60.0 / 120.0;
+            double sy = sin(rad) * 60.0 * 54.0 / 108.0;
+            m_painter.setPen(Qt::red);
+            m_painter.moveTo(FOBJ(i).x - 1, FOBJ(i).y + 8);
+            m_painter.lineTo((int)(cx + (float)(FOBJ(i).x - 1)),
+                             (int)((float)(FOBJ(i).y + 8) - (float)sy));
+        } else if (r == 1) {
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.setPen(Qt::black);
+            m_painter.TextOut(FOBJ(i).x - 28, FOBJ(i).y - 20, QString("0"));
+            m_painter.TextOut(FOBJ(i).x - 20, FOBJ(i).y - 30, QString("100"));
+            m_painter.TextOut(FOBJ(i).x + 2, FOBJ(i).y - 30, QString("200"));
+            m_painter.TextOut(FOBJ(i).x + 17, FOBJ(i).y - 20, QString("300"));
+            m_painter.TextOut(FOBJ(i).x - 6, FOBJ(i).y - 8, tr("\xa6\xcc" "A"));
+            float v = -(float)FOBJ(i).d304;
+            float p = v / 0.0003 * 107.328;
+            float ang = 144.744 - p;
+            double rad;
+            if (ang > 150)
+                rad = 2.6179938779914944;
+            else if (ang < 30)
+                rad = 0.5235987755982988;
+            else
+                rad = ang * 3.141592653589793 / 180.0;
+            float cx = cos(rad) * 60.0 * 60.0 / 120.0;
+            double sy = sin(rad) * 60.0 * 54.0 / 108.0;
+            m_painter.setPen(Qt::red);
+            m_painter.moveTo(FOBJ(i).x - 1, FOBJ(i).y + 8);
+            m_painter.lineTo((int)(cx + (float)(FOBJ(i).x - 1)),
+                             (int)((float)(FOBJ(i).y + 8) - (float)sy));
+        }
+    }
+    if (adjust_key == 55 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        int k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
 /* Draw_oumubiao — @0x56B92C. Type 53, 欧姆表 (ohmmeter): as
  * Draw_dianliubiao, but the readout is the resistance seen through a
  * 1 V source with 10 ohm inside, |1/I - 10| as a float from I = |d304|

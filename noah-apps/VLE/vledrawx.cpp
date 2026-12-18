@@ -6,7 +6,6 @@
  * implemented; this file goes away at the end. Notes 16 §89. */
 #include "vledraw.h"
 
-void VLEDraw::DrawWeiAnBiao(int) {}   /* @0x56a208 */
 
 /* The redraw() callees that are still stubs: */
 void VLEDraw::Draw_qiege_and_jinshugan(int) {}   /* @0x5756c8 */
