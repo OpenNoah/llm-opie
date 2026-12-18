@@ -151,104 +151,22 @@ void CTextEdit::init()
 
 void CTextEdit::doResize()
 {
-    /* vendor @0x4ec5c0 (308 B) — the 'qt_resizetimer' timeout slot —
-     * round 8dJ, IMPLEMENTED (**the full decode** — the 8?? stub's
-     * "[eng+72] annotation suspect" RESOLVED: [eng+72] = the
-     * CRichTextFormatter* (the 8dJ m_formatter72 — updateLayout
-     * creates it) + the "[f_vptr+100] addend" = [f->m_rt0+100] =
-     * paragraph->m_height100 (NOT a vtable — f+0 = m_rt0) + the
-     * "autoscroll decision?" = the resizeContents QMAX). THE
-     * STRUCTURE:
-     *   f = m_engine->m_formatter72;               (@0x4ec5f0)
-     *   ymax = f->m_yQuery84 + 1000 + f->m_rt0->m_height100;
-     *                                               (@0x4ec5f8-610 —
-     *                                                the +1000 addiu
-     *                                                — the resize
-     *                                                slack)
-     *   if (!f->updateLayout(0, ymax))             (@0x4ec60c — the
-     *       m_engine->m_timer60->start(0, TRUE);   8dJ bool — the
-     *                                               beqz v0 ' ' the
-     *                                               li a2,1 DELAY
-     *                                               SLOT @0x4ec620-24
-     *                                               — unconditional —
-     *                                               the re-arm on
-     *                                               "more paragraphs
-     *                                               remain")
-     *   flow = richText()->flow();
-     *   w = flow->m_x4 - 1;                        (widthUsed-1)
-     *   if (visibleWidth() < w)                    (@0x4ec678 slt —
-     *       resizeContents(w, flow->m_x8);         the FIRST
-     *   else                                       visibleWidth call
-     *       resizeContents(visibleWidth(),         @0x4ec66c)
-     *           flow->m_x8);                       **the SECOND call
-     *                                               on the else path
-     *                                               @0x4ec6e0 —
-     *                                               transcribed
-     *                                               literally** — the
-     *                                               QMAX(vw, w)
-     *                                               pattern; the
-     *                                               tail call via
-     *                                               vtable[464] =
-     *                                               slot 116 =
-     *                                               resizeContents)
-     * NO null guards on f / m_rt0 (the machine derefs unconditionally
-     * @0x4ec5f8-600 — a crash if the formatter is absent — literal). */
-    CRichTextFormatter* f = m_engine->m_formatter72;
-    int ymax = f->m_yQuery84 + 1000 + f->m_rt0->m_height100;
-    if (!f->updateLayout(0, ymax))
-        m_engine->m_timer60->start(0, TRUE);
+    /* Qt 2.3's QTextView::doResize (qtextview.cpp), 2026-12-18 */
+    if ( !m_engine->m_formatter72->updateLayout( 0, m_engine->m_formatter72->y() + m_engine->m_formatter72->m_rt0->m_height100 + 1000 ) )
+        m_engine->m_timer60->start( 0, TRUE );
     CTextFlow* flow = richText()->flow();
-    int w = flow->m_x4 - 1;
-    if (visibleWidth() < w)
-        resizeContents(w, flow->m_x8);
-    else
-        resizeContents(visibleWidth(), flow->m_x8);
+    resizeContents( QMAX( flow->m_x4-1, visibleWidth() ), flow->m_x8 );
 }
 
 void CTextEdit::doAutoScroll()
 {
-    /* vendor @0x4e9f34 (252 B) — the autoscroll timeout slot —
-     * round 8dJ, IMPLEMENTED. **THE ANOMALY (documented)**: the
-     * machine calls viewport() @0x4e9f64 and **DISCARDS the result**
-     * (v0 clobbered by the QCursor::pos call @0x4e9f7c before any
-     * save) + then calls mapFromGlobal with **a1 = the pos() return
-     * = the QPoint buffer address** (@0x4e9f94 — `move a1,s1` with
-     * s1 = v0 = the SRET buffer — libqte's pos returns the buffer in
-     * v0) — i.e. mapFromGlobal receives **the point buffer as `this`**
-     * (it reads [a1+60]/[a1+76]/[a1+80]/[a1+12] — stack garbage —
-     * the vendor's own latent bug; the result is nondeterministic
-     * garbage — NOT reproducible). Per the QChar::null precedent
-     * (the machine artifact documented, the SOURCE INTENT
-     * implemented): `viewport()->mapFromGlobal(p)` (the
-     * QScrollView::doDragAutoScroll pattern — qscrollview.cpp:
-     * `d->viewport.mapFromGlobal(QCursor::pos())`). THE STRUCTURE
-     * (the delay-slot mechanics RESOLVED — the ±32):
-     *   p = QCursor::pos();  mp = viewport()->mapFromGlobal(p);
-     *   y = mp.y();
-     *   if (y < 0)                    bltz @0x4e9fbc — the li a2,-32
-     *       scrollBy(0, -32);         DELAY @0x4e9fc0 (the cursor
-     *                                 above → scroll up)
-     *   else if (visibleHeight() < y) bnez @0x4e9fe4 — the li a2,32
-     *       scrollBy(0, 32);          DELAY @0x4e9fe8 — **the delay
-     *                                 slot executes on the TAKEN
-     *                                 path too** → a2 = 32 at
-     *                                 0x4ea01c (the cursor below →
-     *                                 scroll down — the +32 is NOT
-     *                                 dead)
-     *   doSelection(mp);              (@0x4e9fec — a1 = s3 = &mp via
-     *                                 the delay @0x4e9ff8; the
-     *                                 scrollBy paths b 4e9fec @
-     *                                 0x4ea028)
-     * The scrollBy calls: (this, 0, ±32) — a0 = s2 = this, a1 = 0
-     * (@0x4e9fb4/4e9fe0). */
-    QPoint p = QCursor::pos();
-    QPoint mp = viewport()->mapFromGlobal(p);
-    int y = mp.y();
-    if (y < 0)
-        scrollBy(0, -32);
-    else if (visibleHeight() < y)
-        scrollBy(0, 32);
-    doSelection(mp);
+    /* Qt 2.3's QTextView::doAutoScroll (qtextview.cpp), 2026-12-18 */
+    QPoint pos = viewport()->mapFromGlobal( QCursor::pos() );
+    if ( pos.y() < 0 )
+        scrollBy( 0, -32 );
+    else if (pos.y() > visibleHeight() )
+        scrollBy( 0, 32 );
+    doSelection( pos );
 }
 
 void CTextEdit::showEvent(QShowEvent*)
@@ -262,20 +180,8 @@ void CTextEdit::showEvent(QShowEvent*)
 
 void CTextEdit::focusInEvent(QFocusEvent*)
 {
-    /* vendor @0x4e5398 (108 B): the QWidget::focusInEvent base is
-     * SUPPRESSED (no base call). The four ints @this+76..+88 =
-     * crect (QWidget::crect @+76 — offsetof-verified under qemu:
-     * widget_state=56 widget_flags=60 crect=76 bg_col=92 pal=100
-     * fnt=104; QRect = {x1,y1,x2,y2} corner coords, qrect.h):
-     * dx = crect.x2-crect.x1 (the width), dy = crect.y2-crect.y1
-     * (the height); the call = vtable slot 99 @0x643b0c = QWidget::
-     * setMicroFocusHint(int x, int y, int w, int h, bool text)
-     * (qwidget.h:523) with x = ((dx+1) + sign) >> 1 — the vendor's
-     * srl 31 / addu / sra 1 sequence (sign = 1 for negative),
-     * y = 0, w = 1, h = dy+1, text = FALSE. */
-    int w = geometry().width() + 1;          /* the +1 @0x4e53c0 */
-    int x = (w + (int)((unsigned)w >> 31)) >> 1;
-    setMicroFocusHint(x, 0, 1, geometry().height() + 1, FALSE);
+    /* Qt 2.3's QTextView::focusInEvent (qtextview.cpp), 2026-12-18 */
+    setMicroFocusHint(width()/2, 0, 1, height(), FALSE);
 }
 
 void CTextEdit::paletteChange(const QPalette& p)
@@ -306,43 +212,20 @@ void CTextEdit::paletteChange(const QPalette& p)
 
 void CTextEdit::resizeEvent(QResizeEvent* e)
 {
-    /* vendor @0x4ec428 (408 B):
-     * if (e->size().height() != e->oldSize().height()) — the [e+12]
-     * vs [e+20] compare (QEvent base 8 B {vptr,type}; s@8 {w@8,
-     * h@12}; olds@16 {w@16,h@20}; qevent.h:296-307):
-     *   setUpdatesEnabled(FALSE) (@0x4ec478 — vtable slot 38
-     *   @0x643a18 = QWidget::setUpdatesEnabled);
-     *   QScrollView::resizeEvent(e) (@0x4ec490);
-     *   setUpdatesEnabled(TRUE) (@0x4ec4a8);
-     *   → the relayout block (@0x4ec4b8): richText()->
-     *     invalidateLayout(); richText()->flow()->
-     *     initialize(visibleWidth()); updateLayout() (the TAIL).
-     * else (@0x4ec564): oldW = visibleWidth(); QScrollView::
-     *   resizeEvent(e); if (visibleWidth() != oldW) → the relayout
-     *   block (@0x4ec5a0 bne → 0x4ec4b8) — oldW saved in the delay
-     *   slot @0x4ec580 BEFORE the base call (the decode trap: the
-     *   `move s0,v0` carries the FIRST visibleWidth, not the base's
-     *   void result).
-     * The relayout block's two richText() calls cache to one
-     * pointer (the 2nd returns the cached value — as in setText). */
-    if (e->size().height() != e->oldSize().height()) {
-        setUpdatesEnabled(FALSE);
-        QScrollView::resizeEvent(e);
-        setUpdatesEnabled(TRUE);
-        CTextParagraph* par = richText();
-        par->invalidateLayout();
-        par->flow()->initialize(visibleWidth());
-        updateLayout();
+    /* Qt 2.3's QTextView::resizeEvent (qtextview.cpp), 2026-12-18 */
+    if ( e->size().width() == e->oldSize().width() ) {
+        int vw = visibleWidth();
+        QScrollView::resizeEvent( e );
+        if ( vw == visibleWidth() )
+            return;
     } else {
-        int oldW = visibleWidth();
-        QScrollView::resizeEvent(e);
-        if (visibleWidth() != oldW) {
-            CTextParagraph* par = richText();
-            par->invalidateLayout();
-            par->flow()->initialize(visibleWidth());
-            updateLayout();
-        }
+        setUpdatesEnabled( FALSE );
+        QScrollView::resizeEvent( e );
+        setUpdatesEnabled( TRUE);
     }
+    richText()->invalidateLayout();
+    richText()->flow()->initialize( visibleWidth() );
+    updateLayout();
 }
 
 int CTextEdit::heightForWidth(int width) const
@@ -574,88 +457,31 @@ void CTextEdit::createRichText()
 
 void CTextEdit::updateLayout()
 {
-    /* vendor @0x4ea420 (828 B, _ZN9CTextEdit12updateLayoutEv) —
-     * round 8dJ, IMPLEMENTED (**the full decode** — the layout
-     * driver; showEvent @0x4ea75c (8bb) + the setText tail call it).
-     * THE STRUCTURE:
-     *   if (!([this+56] & 4)) {              **the GATE** — the
-     *       m_engine->m_flag120 |= 2;        opaque CTextEdit+56
-     *       return;                          member bit 2 (the
-     *   }                                    viewport-ready check —
-     *                                        the raw word read — the
-     *                                        house idiom): the
-     *                                        DEFERRAL — flag120 bit 1
-     *                                        = showEvent @0x4ea75c
-     *                                        (8bb: `if ([eng+120] & 2)
-     *                                        updateLayout()`) runs it
-     *                                        later; the full path ends
-     *                                        flag120 &= ~2.
-     *   contentsWidth();                     **the result UNUSED —
-     *                                        literal** (the machine
-     *                                        discards it @0x4ea4a8 —
-     *                                        the vendor quirk).
-     *   QSize s = viewportSize(ch, ch);      **the vendor QUIRK —
-     *                                        BOTH args = contents
-     *                                        Height** (a2 = a3 = ch
-     *                                        @0x4ea4cc/d4 — the
-     *                                        contentsWidth result is
-     *                                        NOT passed — transcribed
-     *                                        literally).
-     *   the formatter delete + new(112) + the ctor + the +72 store;
-     *   initParagraph(0, richText());
-     *   ymax = contentsY() + s.h() + 1;
-     *   formatter->updateLayout(0, ymax);    (the CRichTextFormatter
-     *                                        one — the 8dJ bool)
-     *   flow = richText()->flow();
-     *   QSize s2 = viewportSize(flow->m_x4, flow->m_x8);  (the CLEAN
-     *                                        call — widthUsed, height
-     *                                        @0x4ea614-1c)
-     *   flow->initialize(s2.width());            (@0x4ea638 — the s3 =
-     *                                        flow delay-slot capture
-     *                                        @0x4ea62c)
-     *   richText()->invalidateLayout();      (@0x4ea668)
-     *   formatter->gotoParagraph(0, richText());  (@0x4ea698)
-     *   formatter->updateLayout(0, ymax);    **the SAME ymax again**
-     *                                        (@0x4ea6bc — s1 un-
-     *                                        changed — the machine's
-     *                                        two identical calls)
-     *   the resize decision: w = flow->m_x4 - 1; QMAX(w, s2.w()) →
-     *   resizeContents (the vtable[464] = slot 116 — the direct
-     *   virtual call ≡);
-     *   m_engine->m_timer60->start(0, TRUE); (@0x4ea700 — the li
-     *                                        a2,1 DELAY SLOT)
-     *   m_engine->m_flag120 &= ~2;           (@0x4ea710-720 — the
-     *                                        li v1,-3 / and / sw) */
-    const int* selfW = (const int*)this;
-    if (!(selfW[14] & 4)) {            /* +56 = word 14 — the gate */
-        m_engine->m_flag120 |= 2;
+    /* Qt 2.3's QTextView::updateLayout (qtextview.cpp), 2026-12-18 */
+    if ( !isVisible() ) {
+        m_engine->m_flag120 |= 2;      /* d->dirty = TRUE */
         return;
     }
-    contentsWidth();                   /* the result UNUSED — literal */
-    int ch = contentsHeight();
-    QSize s = viewportSize(ch, ch);    /* the (ch, ch) quirk — literal */
-    int cy = contentsY();
-    CRichTextFormatter* f = m_engine->m_formatter72;
-    if (f)
-        delete f;                      /* ~D1 + operator delete */
-    f = new CRichTextFormatter(*richText());   /* new(112) */
-    m_engine->m_formatter72 = f;
-    f->initParagraph(0, richText());
-    int ymax = cy + s.height() + 1;
-    f->updateLayout(0, ymax);
+
+    QSize cs( viewportSize( contentsWidth(), contentsHeight() ) );
+    int ymax = contentsY() + cs.height() + 1;
+
+    delete m_engine->m_formatter72;
+    m_engine->m_formatter72 = new CRichTextFormatter( *richText() );
+    m_engine->m_formatter72->initParagraph( 0, richText() );
+    m_engine->m_formatter72->updateLayout( 0, ymax );
+
     CTextFlow* flow = richText()->flow();
-    QSize s2 = viewportSize(flow->m_x4, flow->m_x8);
-    flow->initialize(s2.width());
+    QSize vs( viewportSize( flow->m_x4, flow->m_x8 ) );
+
+    flow->initialize( vs.width() );
     richText()->invalidateLayout();
-    f->gotoParagraph(0, richText());
-    f->updateLayout(0, ymax);          /* the same ymax again */
-    int w = flow->m_x4 - 1;
-    if (w < s2.width())
-        resizeContents(s2.width(), flow->m_x8);
-    else
-        resizeContents(w, flow->m_x8);
-    m_engine->m_timer60->start(0, TRUE);
-    m_engine->m_flag120 &= ~2;
+    m_engine->m_formatter72->gotoParagraph( 0, richText() );
+    m_engine->m_formatter72->updateLayout( 0, ymax );
+
+    resizeContents( QMAX( flow->m_x4-1, vs.width() ), flow->m_x8 );
+    m_engine->m_timer60->start( 0, TRUE );
+    m_engine->m_flag120 &= ~2;         /* d->dirty = FALSE */
 }
 
 void CTextEdit::setPaper(const QBrush& b)
@@ -1192,39 +1018,32 @@ QString CTextEdit::selectedText() const
 
 void CTextEdit::copy()
 {
-    QString selected = selectedText();
-    QString pattern = QString(QChar(0x00A0));  /* NBSP — the by-ref
-                                                * QChar passing ≡ the
-                                                * machine (gcc 4.1.2
-                                                * verified) */
-    QRegExp rx(pattern, TRUE, FALSE);          /* caseSensitive=1, unicode=0 */
-    selected.replace(rx, QString(" "));        /* the NBSP→space */
-    QApplication::clipboard()->setText(selected);
+    /* Qt 2.3's QTextView::copy (qtextview.cpp), 2026-12-18 */
+    QString t = selectedText();
+    QRegExp nbsp(QChar(0x00a0U));
+    t.replace( nbsp, " " );
+    QApplication::clipboard()->setText( t );
 }
 
 void CTextEdit::clearSelection()
 {
-    if (!(m_engine->m_flag120 & 1))
-        return;                         /* the selection inactive */
-    m_engine->m_flag120 &= ~1;          /* the selection-active bit off */
-    CRichTextIterator it(*richText());
-    it.goTo(m_engine->m_anchorC108);
-    QRect g1 = it.lineGeometry();
-    it.goTo(m_engine->m_anchorB96);
-    QRect g2 = it.lineGeometry();
-    if (g1.height() - g2.y() < visibleHeight()) {
-        QRect g3 = it.lineGeometry();   /* it sits at anchor B */
-        while (it.position() < m_engine->m_anchorC108) {
-            if (!it.right(TRUE))
-                break;
-            g3 = g3.unite(it.lineGeometry());
-        }
-        updateContents(g3);
-    } else {
+    /* Qt 2.3's QTextView::clearSelection (qtextview.cpp), 2026-12-18 */
+    if ( !(m_engine->m_flag120 & 1) )
+        return; // nothing to do
+    m_engine->m_flag120 &= ~1;
+    CRichTextIterator it( *richText() );
+    it.goTo( m_engine->m_anchorC108 );
+    int y = it.lineGeometry().bottom();
+    it.goTo( m_engine->m_anchorB96 );
+    if ( y - it.lineGeometry().top()  >= visibleHeight() )
         viewport()->update();
+    else {
+        QRect r = it.lineGeometry();
+        while ( it.position() < m_engine->m_anchorC108 && it.right() ) {
+            r = r.unite( it.lineGeometry() );
+        }
+        updateContents( r );
     }
-    /* it's destructor: automatic (the vendor's [0x644d9c] teardown
-     * artifact omitted — the intended ~QList/~fc semantics). */
 }
 
 void CTextEdit::viewportMouseReleaseEvent(QMouseEvent* ev)
