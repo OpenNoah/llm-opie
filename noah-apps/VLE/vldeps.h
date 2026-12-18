@@ -436,7 +436,7 @@ public:
          * Config has no virtuals); addOnePackage calls the inherited
          * Config::writeEntry on the +244 member. */
     ~NK2Config();
-    int load(const QString& path);
+    void load(const QString& path);   /* void: tails initGroup */
         /* @0x4471d4 (1556 B) — CALL-FLOW-LEVEL (8w): groups.clear()
          * + filename = path (the PROTECTED Config member) +
          * Config::read() (libqpe — the missing-file path returns

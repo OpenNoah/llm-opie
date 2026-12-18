@@ -367,16 +367,28 @@ void NK2Config::removeGroup(const QString& name)
     }
 }
 
-int NK2Config::load(const QString& path)
+void NK2Config::load(const QString& path)
 {
+    /* Ghidra + objdump (2026-12-18): unsaved changes are written first,
+     * and git is reset to the (detached) end() before read(); initGroup
+     * is the tail call. Ours lacked the write and the git reset, and
+     * returned int 0.
+     * Codegen leftover (accepted): the vendor calls
+     * QMap<QString,QMap<QString,QString> >::clear() out of line, but ours
+     * inlines it. The vendor unit has more callers: symbol-less, caller-
+     * less NK2Config code at 0x4477e8/0x447878 (a C1/C2 ctor pair:
+     * Config(file, domain) + initGroup()), 0x447908/0x447ee0 (load-like
+     * clear/detach/read/initGroup bodies), 0x44a4bc (a "DefaultGroup"
+     * tidy: hasGroup/setGroup, groupIsEmpty -> removeGroup) and 0x44a744
+     * (clear + detach). Only .eh_frame/.pdr reference them; they are
+     * documented, not reconstructed (dead, and no symbols). */
+    if (changed)
+        write(QString::null);
     groups.clear();
     filename = path;
+    git = groups.end();
     Config::read();
-    /* the vendor calls initGroup() here (@0x4473f8 — the [0x644DD0]
-     * slot, right after Config::read) — round 8bd: the call lands now
-     * that initGroup is implemented */
     initGroup();
-    return 0;
 }
 
 void NK2Config::write(const QString& name)
