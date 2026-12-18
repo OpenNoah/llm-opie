@@ -6584,22 +6584,21 @@ int VLECanvasView::createHeiHeZi()
      * warning: NK2MessageBox::warning(this, "" , tr("实验中的黑盒子
      * 已经使用完了。" GBK @0x5D11E0), null×3, 0, -1) — the caption/
      * text slot pair ("" @sp+44, tr @sp+40 — the two destructor runs
-     * @0x532428/0x532470 prove both constructed). The warning path's
-     * RETURN untraced (the skeleton returns 0 — documented). */
+     * @0x532428/0x532470 prove both constructed); then return 0. */
     for (int i = 0; i < 100; i++) {
-        if (((int*)((char*)heihezi + i * 28))[0] == 0) {   /* the flag */
+        if (heihezi[i * 7] == 0) {     /* the in-use flag */
             make_heihezi = 1;
-            old_x = *(int*)&m_coords576[2];    /* +584 — raw */
-            old_y = *(int*)&m_coords576[3];    /* +588 — raw */
+            old_x = m_icoords576[2];   /* +584 — raw */
+            old_y = m_icoords576[3];   /* +588 — raw */
             heihezi_x1 = old_x;
             heihezi_y1 = old_y;
             return 1;
         }
     }
-    QString msg = tr(GBK_HEIHEZI_FULL);
-    NK2MessageBox::warning(this, QString(), msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;   /* the warning path's return — untraced (approximation) */
+    NK2MessageBox::warning(this, QString(""), tr(GBK_HEIHEZI_FULL),
+                           QString::null, QString::null, QString::null,
+                           0, -1);
+    return 0;   /* traced 2026-12-18 (0x5324DC: move v0,zero) */
 }
 /* @0x5319E0 (1572 B): a 图片 object. Claims a pic record (200 × 16 B:
  * QImage* +0, x/y +4/+8, flag +12), lets the user pick a picture under
