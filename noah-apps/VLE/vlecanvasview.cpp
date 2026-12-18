@@ -8237,36 +8237,41 @@ void VLECanvasView::saveToFile(const QString& listFile, const char* blobFile)
 {
     /* @0x541a90 (1668 B — DECODED, 8fF REAL): the TWO-output save. THE
      * MACHINE: if (!blobFile) → the tail; f1 = fopen(blobFile, "wb"
-     * @0x5CDA60); if (!f1) → the tail; for (e = pic+12; e != pic+3212;
-     * e += 16) { if (!*e) → cleanup; temp = QString("/tmp/tmpimg.png"
-     * @0x5CDB18 — the literal pool); ((QImage*)(e-12))->save(temp, ""
-     * @0x5CD9F4 — the extension-detected format); f2 = fopen(the literal,
-     * "rb" @0x5D3A68); if (!f2) → cleanup; fseek END; size = ftell;
+     * @0x5CDA60); long size = 0; char tmp[16] = "/tmp/tmpimg.png"
+     * (@0x5CDB18, copied to the stack); if (!f1) → the tail; for (e =
+     * pic+12; e != pic+3212;
+     * e += 16) { if (!*e) → cleanup; ((QImage*)(e-12))->save(
+     * QString(tmp), "PNG" @0x5CDAF4); f2 = fopen(tmp, "rb" @0x5D3A68);
+     * if (!f2) → cleanup; fseek END; size = ftell;
      * fseek SET; buf = malloc(size); if (!buf) → cleanup; fread(buf,
      * size, 1, f2); fclose(f2); fwrite(&size, 4, 1, f1); fwrite(buf,
-     * size, 1, f1); free(buf); } cleanup: fclose(f1); remove(the
-     * literal); THE TAIL (@0x541d08 — even on the !blobFile path):
+     * size, 1, f1); free(buf); } cleanup: fclose(f1); remove(tmp);
+     * THE TAIL (@0x541d08 — even on the !blobFile path):
      * list = the empty QStringList (the vendor's QValueListPrivate
      * construction with the sentinel-data init — the vendor-QT patch
      * pattern); saveDataList(this, &list); saveDataToFile(listFile,
      * &list) (@0x464860 — the vlfile pair); m_bgFlag(+212) = 0
      * (@0x541db4); ~list (the machine's teardown walk = the QValueList
-     * dtor — automatic). */
+     * dtor — automatic).
+     * 2026-12-18 fix (notes 16 §85): the format was misread as "" (it is
+     * "PNG" @0x5CDAF4). With "" Qt 2 finds no format and the save fails,
+     * so the embedded pictures were not written. */
     if (blobFile) {
         FILE* f1 = fopen(blobFile, "wb");
+        long size = 0;
+        char tmp[16] = "/tmp/tmpimg.png";
         if (f1) {
             int* e = (int*)((char*)pic + 12);
             int* end = (int*)((char*)pic + 3212);
             while (e != end) {
                 if (*e == 0)
                     break;                       /* the B-field NULL → cleanup */
-                QString temp("/tmp/tmpimg.png");
-                ((QImage*)((char*)e - 12))->save(temp, "");
-                FILE* f2 = fopen("/tmp/tmpimg.png", "rb");
+                ((QImage*)((char*)e - 12))->save(QString(tmp), "PNG");
+                FILE* f2 = fopen(tmp, "rb");
                 if (!f2)
                     break;
                 fseek(f2, 0, SEEK_END);
-                long size = ftell(f2);
+                size = ftell(f2);
                 fseek(f2, 0, SEEK_SET);
                 unsigned char* buf = (unsigned char*)malloc(size);
                 if (!buf)
@@ -8279,7 +8284,7 @@ void VLECanvasView::saveToFile(const QString& listFile, const char* blobFile)
                 e = (int*)((char*)e + 16);
             }
             fclose(f1);
-            remove("/tmp/tmpimg.png");
+            remove(tmp);
         }
     }
     /* THE TAIL @0x541d08 */
