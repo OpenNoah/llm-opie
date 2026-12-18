@@ -229,7 +229,7 @@ public:
     void openHeiHeZi();       /* @0x5253e0 (304 B) — STUB (the vleInputPassword dep — §38en) */
     void toCreateHeiHeZi();   /* @0x531580 (1120 B) — DECODED 8fo, COMMENT-ONLY (the vleHeiHeZi dialog-gated black-box create — the full machine documented) */
     void changePictureOrSymbol(); /* @0x5267fc (180 B) — the 8fE REAL (the show_sign toggle + the pici loop) */
-    void update_t();          /* @0x52f464 (508 B) — the clock/elapsed update (IDENTICAL) */
+    void update_t();          /* @0x52f464 (508 B) — the clock/elapsed update (matches; only rodata addresses differ) */
     void saveToFile(const QString& listFile, const char* blobFile);
         /* @0x541a90 (1668 B) — the 8fF REAL: the TWO-output save — blobFile =
          * the image blob (the pic[] entries' QImage::save → "/tmp/tmpimg.png"
