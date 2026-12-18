@@ -2812,7 +2812,7 @@ public:
          * changed → m_h20 += delta). The caller: verticalBreak
          * @0x4f0afc. */
 
-    int verticalBreak(int, CTextFlow*);
+    void verticalBreak(int, CTextFlow*);
         /* vendor @0x4f09f8 (404 B) — IMPLEMENTED (round 8dm; the full
          * decode in crichtext.cpp — the table's line-break against a
          * flow: the grid gate (flow->m_x12 <= 0 → return); the cell

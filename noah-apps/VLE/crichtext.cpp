@@ -4603,7 +4603,7 @@ void CTextTable::addCell(CTextTableCell* cell)
                            0);
 }
 
-void CTextTable::adjustCells(int top, int delta)
+void CTextTable::adjustCells(int y, int shift)
 {
     /* vendor @0x4f084c (428 B, _ZN10CTextTable11adjustCellsEii)
      * — round 8dn, IMPLEMENTED (the full decode). The vertical-break
@@ -4645,25 +4645,28 @@ void CTextTable::adjustCells(int top, int delta)
      * delta) = y2 += delta — the top unchanged); the vendor uses the
      * different source forms for the cells entirely BELOW the line
      * (the moveBy) vs STRADDLING it (the direct y2 write). */
-    bool changed = false;
+    /* Qt's form (2026-12-18): a QListIterator over the cells */
+    QListIterator<CTextTableCell> it(m_cells28);
     CTextTableCell* cell;
-    for (cell = m_cells28.first(); cell != 0; cell = m_cells28.next()) {
-        QRect rect = cell->geometry();
-        if (rect.top() >= top) {
-            rect.moveBy(0, delta);
-            cell->setGeometry(rect);
-            changed = true;
-        } else if (rect.bottom() >= top) {
-            rect.setBottom(delta + rect.bottom());
-            cell->setGeometry(rect);
-            changed = true;
+    bool enlarge = FALSE;
+    while ((cell = it.current())) {
+        ++it;
+        QRect r = cell->geometry();
+        if (y <= r.top()) {
+            r.moveBy(0, shift);
+            cell->setGeometry(r);
+            enlarge = TRUE;
+        } else if (y <= r.bottom()) {
+            r.rBottom() += shift;
+            cell->setGeometry(r);
+            enlarge = TRUE;
         }
     }
-    if (changed)
-        m_h20 += delta;
+    if (enlarge)
+        m_h20 += shift;
 }
 
-int CTextTable::verticalBreak(int y, CTextFlow* flow)
+void CTextTable::verticalBreak(int yt, CTextFlow* flow)
 {
     /* vendor @0x4f09f8 (404 B, _ZN10CTextTable13verticalBreakEiP9CTextFlow)
      * — round 8dm, IMPLEMENTED (the full decode). The table's
@@ -4716,19 +4719,19 @@ int CTextTable::verticalBreak(int y, CTextFlow* flow)
      * TEARDOWN: the QGListIterator D2 (@0x4f0b20) — automatic in the
      * skeleton (the scope exit). The EH region @0x4f0b5c-0x4f0b90
      * (the D2 leg + operator delete) — NOT reproduced. */
+    /* Qt's form (2026-12-18; void — the vendor sets no return value) */
     if (flow->m_x12 <= 0)
-        return 0;
+        return;
+    QListIterator<CTextTableCell> it(m_cells28);
     CTextTableCell* cell;
-    for (cell = m_cells28.first(); cell != 0; cell = m_cells28.next()) {
-        QRect rect = cell->geometry();
-        CTextFlow* cf = cell->m_rich28->flow();
-        int sum = y + m_x84 + rect.top();
-        int sumPre = sum;
-        flow->adjustFlow(sum, m_w16, m_cellspacing76 * 2 + cf->m_x8,
-                         true);
-        adjustCells(rect.top(), sum - sumPre);
+    while ((cell = it.current())) {
+        ++it;
+        int y = yt + m_x84 + cell->geometry().y();
+        int oldy = y;
+        flow->adjustFlow(y, m_w16, cell->m_rich28->flow()->m_x8 + 2*m_cellspacing76, true);
+        int shift = y - oldy;
+        adjustCells(oldy - m_x84 - yt, shift);
     }
-    return 0;
 }
 
 void CTextTable::draw(QPainter* p, int x, int y,
