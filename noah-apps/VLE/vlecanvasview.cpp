@@ -7490,7 +7490,11 @@ void VLECanvasView::readDataList(QStringList& list)
      *   0x645560 — the 3_15vbiao per-record call (0x52B4B8:
      *   [gp−29056](record counter); **only 3 refs in the whole
      *   binary**: 0x52B4B8 / 0x54FD60 / 0x59175C — both other sites in
-     *   the not-yet-decoded regions).
+     *   the not-yet-decoded regions). **8gAM's one**: [gp−27912] =
+     *   0x6459D8 — the 06_3abiao per-record call (0x52B90C; **3 refs**:
+     *   0x52B90C / 0x550680 / 0x591814 — the 0x59175C/0x591814 sites
+     *   are 46 words apart → the two callbacks are likely a PAIR in
+     *   one function).
      * - The preamble's others: [gp−29444] (the 'V' SEARCH — the sb-86
      *   pattern), [gp−20748] (the mid/length), [gp−29944] (the FLOAT
      *   conversion — mov.s-consumed), [gp−29820] (the de−3200 caller),
@@ -7523,8 +7527,11 @@ void VLECanvasView::readDataList(QStringList& list)
      *   1553 (8gAK — the points section; the record loop 0x52ADB4-
      *   0x52B0A0) → 3_15vbiao 1566-1842 (8gAL — DECODED; the preamble
      *   @0x52B0A4 = ALSO the dianxian count<=0 target AND the loop
-     *   fall-through) → 06_3abiao 1843+ (the preamble @0x52B4F8 = the
-     *   3_15vbiao count<=0 target) → ddszkg 2140 → dcjdq 2391 → heihezi 3191 → pic 4227 →
+     *   fall-through) → 06_3abiao 1843-2119 (8gAM — DECODED: **THE
+     *   CLONE** of 3_15vbiao; the preamble @0x52B4F8 = the 3_15vbiao
+     *   count<=0 target) → ddszkg 2120+ (the preamble @0x52B94C = the
+     *   06_3abiao count<=0 target; the slot refs from 0x52B99C) →
+     *   dcjdq 2391 → heihezi 3191 → pic 4227 →
      *   the tail 4350 (two_obj again + the default-constant blocks).
      *
      * THE BLOCK PATTERN (every section): at(i) → f(local, entry) →
@@ -7689,6 +7696,30 @@ void VLECanvasView::readDataList(QStringList& list)
      *   store — unlike the dianxian +824 site: the dianxian store was
      *   special to dianxian).
      * - THE LOOP: s3++ → bne s2(count),s3 → 0x52B104; s5/s1/s4 += 144.
+     *
+     * **THE SECTION 5 DETAIL (the 06_3abiao — 8gAM's full decode,
+     * rdl.txt 1843-2119 / 0x52B4F8-0x52B948): THE CLONE OF SECTION 4**
+     * — the NORMALIZED DIFF (addresses/bytes stripped) is EXACTLY 6
+     * differences: (1) the preamble's entry-cursor register (s1 vs s0
+     * — post-preamble BOTH use s0 = cursor / s1 = base); (2) the
+     * blez target (0x52B4F8 vs 0x52B94C — the next section's
+     * preamble); (3) the base slot ([gp−28992] @0x7EDAA8 vs [gp−22064]
+     * @0x7F4B28); (4) **THE PER-RECORD CALL SLOT ([gp−29056] vs
+     * [gp−27912] = 0x6459D8 — ALSO only 3 refs binary-wide: 0x52B90C /
+     * 0x550680 / 0x591814 — the 0x591814 site is 46 words from
+     * [gp−29056]'s 0x59175C site → the two callbacks are likely a
+     * PAIR in one function)**; (5) the tracker-compare temp register
+     * (a0 vs a1 — same semantics); (6) the loop back-edge target.
+     * EVERYTHING ELSE IDENTICAL: the 13 entries/record, the +0 name
+     * (f(s5)), +4/+8 ints, +16/+24 doubles, +32 FLAG, +36/+40/+52/
+     * +64/+76/+120/+124 ints, the tracker-only update from +124, the
+     * parallel s1/s5 += 144 pointers, s0 += 13. **THE REAL-ROUND
+     * CONSEQUENCE: sections 4+5 = ONE loop body instantiated twice**
+     * (different base + callback) — transcribe once, call twice (or
+     * two copies). The ddszkg preamble @0x52B94C: the same shape
+     * (count = at(s0+1) → blez → 0x52BD38; s0 += 2; s2 = count;
+     * s1 = [gp−27692]; s3 = 0; s4 = base+4) BUT the ddszkg record =
+     * 104 B (not 144) — the loop body differs (next round).
      *
      * THE REAL PLAN: section-by-section (9 sections, each a parse
      * loop); the open questions: the #622 C form (atoi-shaped), the
