@@ -429,9 +429,8 @@ protected:
          * (setBackgroundMode(PaletteBase)/setFocusProxy/
          * setFocusPolicy) + the two 'qt_resizetimer' QTimer connects. */
     void createRichText();
-        /* vendor @0x4e858c (4608 B) — round 8ba SKELETON: the color
-         * head + the 6-arg CRichText ctor wiring; the style-attribute
-         * loop (decoded, notes §38aa) + the tail pending */
+        /* vendor @0x4e858c (4608 B): Qt 2.3's
+         * QTextView::createRichText; fdiff-identical (see the cpp). */
     void updateLayout();
         /* vendor @0x4ea420 (828 B) — the layout driver (the
          * CRichTextFormatter machinery) — round 8dJ, IMPLEMENTED

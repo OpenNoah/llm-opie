@@ -13,6 +13,7 @@
 #include <qregexp.h>       /* QRegExp — copy (round 8dR) */
 #include <qapplication.h>  /* QApplication::clipboard — copy (round 8dR) */
 #include <qclipboard.h>    /* QClipboard — copy (round 8dR) */
+#include <qdragobject.h>  /* QImageDrag::decode — createRichText */
 #include <qstylesheet.h>  /* QStyleSheet — styleSheet/setText sources */
 #include <string.h>       /* memset — the engine's opaque tail */
 
@@ -143,45 +144,60 @@ QString CTextEdit::context() const
 
 void CTextEdit::createRichText()
 {
-    /* vendor @0x4e858c (4608 B) — round 8ba SKELETON (the full decode
-     * is in notes §38aa; the pending legs are upgraded by the cluster
-     * rounds). The PROVEN head (implemented below):
-     *  - @0x4e85c8-0x4e85dc: if (QColorGroup::operator==(&eng+24,
-     *    &eng+32)) — i.e. m_cg24 == m_paper;
-     *  - @0x4e85e8/0x4e8600: QColorGroup::operator=(&eng+32, &eng+24)
-     *    (the self-assign — no-op) + QColor::operator=(&eng+48,
-     *    &eng+40);
-     *  - @0x4e8610-0x4e8630: the margin check — [this+84]-[this+76]+1
-     *    = crect.width()+1 (crect @+76 — the 8bb layout unlock;
-     *    QRect {x1,y1,x2,y2}) — (width+1) < 240 → margin 8 else 4
-     *    (the `slti v1,240` int for the ctor);
-     *  - @0x4e8634-0x4e8658: the local QFont = the copy-ctor of
-     *    [viewport+104] (the QWidget `fnt` member, qwidget.h:585 —
-     *    font() reads it);
-     *  - @0x4e8664/0x4e867c: factory = mimeSourceFactory(); ss =
-     *    styleSheet();
-     *  - @0x4e8694-0x4e86e8: rt = new(156) CRichText; the 6-arg ctor
-     *    @0x5174e8 (source = eng+16, the font, context = eng+20, s6,
-     *    factory, ss — the stack args @0x4e86ac-0x4e86b4); ~QFont;
-     *    [eng+4] = rt.
-     * PENDING (decoded, stubbed): the style-attribute loop
-     * @0x4e86ec-0x4e9194 — for each of 'bgcolor' (str@0x5cff28) /
-     * 'link' (@0x5cff30) / 'text' (@0x5cb5f0) / ...: copy the
-     * QMap<QString,QString> at [rt+80] (the QShared ref++ @0x4e870c),
-     * the inlined QMapNode tree walk (operator<(node.key@+20, name);
-     * left@+0/right@+4), if found: QMap::operator[] → value.latin1()
-     * → QColor(char const*) → the engine color-group stores (the
-     * 0x40000000 spec-mask logic @0x4e88ec) → ~QMap; the tail
-     * @0x4e9194/0x4e923c. */
-    if (m_engine->m_cg24 == m_engine->m_paper) {
-        m_engine->m_paper = m_engine->m_cg24;
-        m_engine->m_color48 = m_engine->m_color40;
+    /* vendor @0x4e858c (4608 B): Qt 2.3's QTextView::createRichText
+     * (qtextview.cpp). Field mapping: m_cg24 = mypapcolgrp, m_paper =
+     * papcolgrp, m_color40 = mylinkcol, m_color48 = paplinkcol,
+     * m_q16 = txt, m_context = contxt, m_richText = doc_,
+     * m_cachePt76 = cursor. The only change from Qt is the warning text
+     * ("CTextImage" for "QTextImage"). Until now this was a skeleton
+     * without the attribute handling, and with the margin reversed
+     * (8 below 240 px). Checked against the disassembly only; never
+     * run. */
+    if (m_engine->m_cg24 != m_engine->m_paper)
+        viewport()->setBackgroundColor(m_engine->m_cg24.base());
+    m_engine->m_paper = m_engine->m_cg24;
+    m_engine->m_color48 = m_engine->m_color40;
+
+    int offset = 8;
+    if (width() < 240)
+        offset = 4;
+    m_engine->m_richText = new CRichText(m_engine->m_q16, viewport()->font(),
+                                         m_engine->m_context, offset,
+                                         mimeSourceFactory(), styleSheet());
+    if (m_engine->m_richText->attributes().contains("bgcolor")) {
+        QColor col(m_engine->m_richText->attributes()["bgcolor"].latin1());
+        if (col.isValid()) {
+            m_engine->m_paper.setColor(QColorGroup::Base, col);
+            viewport()->setBackgroundColor(col);
+        }
     }
-    QFont f = viewport()->font();
-    int margin = (geometry().width() + 1 < 240) ? 8 : 4;
-    CRichText* rt = new CRichText(m_engine->m_q16, f, m_engine->m_context,
-                                  margin, mimeSourceFactory(), styleSheet());
-    m_engine->m_richText = rt;
+    if (m_engine->m_richText->attributes().contains("link")) {
+        QColor col(m_engine->m_richText->attributes()["link"].latin1());
+        if (col.isValid())
+            m_engine->m_color48 = col;
+    }
+    if (m_engine->m_richText->attributes().contains("text")) {
+        QColor col(m_engine->m_richText->attributes()["text"].latin1());
+        if (col.isValid())
+            m_engine->m_paper.setColor(QColorGroup::Text, col);
+    }
+    if (m_engine->m_richText->attributes().contains("background")) {
+        QString imageName = m_engine->m_richText->attributes()["background"];
+        QPixmap pm;
+        const QMimeSource* m =
+            context().isNull()
+                ? mimeSourceFactory()->data(imageName)
+                : mimeSourceFactory()->data(imageName, context());
+        if (m) {
+            if (!QImageDrag::decode(m, pm)) {
+                qWarning("CTextImage: cannot load %s", imageName.latin1());
+            }
+        }
+        if (!pm.isNull())
+            m_engine->m_paper.setBrush(QColorGroup::Base,
+                                       QBrush(m_engine->m_paper.base(), pm));
+    }
+    m_engine->m_cachePt76 = QPoint(0, 0);
 }
 
 QStyleSheet* CTextEdit::styleSheet() const
