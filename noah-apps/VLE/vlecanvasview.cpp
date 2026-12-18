@@ -9655,8 +9655,9 @@ void VLECanvasView::saveDataList(QStringList& list)
      * ddszkg → dcjdq → note → heihezi → phase 1 → phase 2 → pic →
      * program). Transcribed: two_obj, hdbzq, dianxian, 3_15vbiao,
      * 06_3abiao, ddszkg, dcjdq, heihezi, phase 2 (fun_graph), pic.
-     * PLACEHOLDERS (write nothing yet): note (COW), phase 1, program —
-     * the writer's output is malformed until they land. The 8gB6 survey
+     * phase 1 (变量) and program (程序) since 2026-12-18. PLACEHOLDER
+     * (writes nothing yet): note (COW) — the writer's output is
+     * malformed until it lands. The 8gB6 survey
      * gives their tables. *** */
 
     /* THE note SECTION (the reader's note — 8gAP): PLACEHOLDER — the
@@ -9709,9 +9710,31 @@ void VLECanvasView::saveDataList(QStringList& list)
         }
     }
 
-    /* THE phase 1 SECTION (the reader's phase 1 — 变量): PLACEHOLDER —
-     * [gp−27840] (the variable structure — the identity open); the
-     * stride-68 do-while (7 entries/iter). Marker "[变量]". */
+    /* THE 变量 SECTION (@0x53dff0..0x53e438): the count myallbl.num,
+     * then 7 entries per variable from b[0]: i4, i8, name, text, value,
+     * s64, s40 (readDataList's phase 1 reads them back). */
+    {
+        QString s;
+        list.append(tr("[\xb1\xe4\xc1\xbf]"));  /* GBK "[变量]" */
+        s = QString::number(myallbl.num);
+        list.append(s);
+        for (int i = 0; i < myallbl.num; i++) {
+            s = QString::number(myallbl.b[i].i4);
+            list.append(s);
+            s = QString::number(myallbl.b[i].i8);
+            list.append(s);
+            s = myallbl.b[i].name;
+            list.append(s);
+            s = myallbl.b[i].text;
+            list.append(s);
+            s = myallbl.b[i].value;
+            list.append(s);
+            s = myallbl.b[i].s64;
+            list.append(s);
+            s = myallbl.b[i].s40;
+            list.append(s);
+        }
+    }
 
     /* THE phase 2 SECTION (the reader's phase 2 MIRROR — 曲线 =
      * fun_graph, CONFIRMED 8gB6/8gB1): marker + the terminated-scan
@@ -9791,9 +9814,31 @@ void VLECanvasView::saveDataList(QStringList& list)
         }
     }
 
-    /* THE program SECTION (the reader's program — 8gAT/8gB6):
-     * PLACEHOLDER — stride 2016, 4 ints + N QStrings (the sub-loop);
-     * the [gp−29448] identity open. Marker "[程序]". */
+    /* THE 程序 SECTION (@0x54007c..0x540480): the count myallcx.num,
+     * then per program its 4 ints (n, i4, i8, i12) and its n lines.
+     * Then the background colour as the last entry (@0x540480; the
+     * reader's m_bgColor = list[cur].toInt()). */
+    {
+        QString s;
+        list.append(tr("[\xb3\xcc\xd0\xf2]"));  /* GBK "[程序]" */
+        s = QString::number(myallcx.num);
+        list.append(s);
+        for (int i = 0; i < myallcx.num; i++) {
+            s = QString::number(myallcx.c[i].n);
+            list.append(s);
+            s = QString::number(myallcx.c[i].i4);
+            list.append(s);
+            s = QString::number(myallcx.c[i].i8);
+            list.append(s);
+            s = QString::number(myallcx.c[i].i12);
+            list.append(s);
+            for (int j = 0; j < myallcx.c[i].n; j++) {
+                s = myallcx.c[i].line[j];
+                list.append(s);
+            }
+        }
+    }
+    list.append(tr("%1").arg((int)m_bgColor));
 }
 
 void VLECanvasView::do_found_lian1(int x, int y)
