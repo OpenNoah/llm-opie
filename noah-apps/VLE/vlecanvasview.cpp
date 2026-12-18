@@ -524,10 +524,40 @@ void makeFactImageSymbol(int)
  * (makeFactImageTurn's non-22/24-type tail target; _Z18makeFactImageTurn2ib
  * = the 18-char name + (int, bool) — the machine's a2/a3 at the tail jr
  * are the CALLER's leftovers; the callee reads a0/a1 only). STUBBED
- * (8fr — the image round); the stub name-matches. */
+ * (8fr — the image round); the stub name-matches.
+ *
+ * THE ANALYSIS (8gBE — the 8gBC GOT-key resolved the slots):
+ *  - [gp−29432] = 0x5905B8 = makeFactImageTurn_90 (a DIRECT function
+ *    pointer — the 8gBC "direct pointer" slot kind); [gp−26152] =
+ *    0x59031C = makeFactImageTurn_180; [gp−29872] = 0x7677C8 =
+ *    fact_two_obj; [gp−23524] = bmp_fact_two_obj; [gp−28840] =
+ *    QImage::copy(); [gp−30180] = QImage::operator=; [gp−27188] =
+ *    QImage::~QImage(); [gp−30920] = _Unwind_Resume.
+ *  - THE b==0 PATH (the makeFactImageTurn tail — a1=0 — is FULLY CLEAR):
+ *    state = fact_two_obj[i].e[2] (+8); state==3 → turn_90(i),
+ *    turn_180(i); state==5 → turn_90, turn_180, turn_90, turn_180; state==
+ *    7 → turn_180(i), turn_90(i); else return. (The state==3 tail and the
+ *    state==5 tail SHARE the 590970 turn_90 + 590988 turn_180 blocks —
+ *    the t9-sharing trick.)
+ *  - THE b!=0 PATH (5908b4 — NOT CLEAR): tmp = (QImage at [gp−26632] =
+ *    0x6484D0)->copy(); *bmp_fact_two_obj[i] = tmp; ~tmp; THEN the SAME
+ *    state rotation. [gp−26632] = 0x6484D0 is an UNDECLARED global (the
+ *    0x6484CC..0x6485C0 gap — its words are 0, 40, 29, 31, 0x4378E0 —
+ *    NOT a recognizable QImage; [0x6484D0] = 0 = a null data ptr).
+ *  - SIX CALLERS ([gp−23520] = 0x646B00 = makeFactImageTurn2): 0x55e7b8,
+ *    0x571034, 0x5841dc, 0x585150, 0x586524, 0x590a78 (makeFactImageTurn
+ *    — a1=0 CONFIRMED). The other five callers' b values are NOT visible
+ *    near the call (a1 set far earlier) — so b!=0 may be REACHABLE.
+ * WHY STUBBED (the 8gBE decision): the b==0 path is clear, but the b!=0
+ * path's copy source (0x6484D0) is undeclared/unclear AND b!=0 may be
+ * reachable (5 unresolved callers). Transcribing b==0 alone would be
+ * UNSAFE if any caller passes b=true. The function lands when 0x6484D0's
+ * identity + the five callers' b values are resolved. */
 void makeFactImageTurn2(int, bool)
 {
-    /* STUB — @0x590830 (508 B) — the image round. */
+    /* STUB — @0x590830 (508 B) — the b==0 state-branch logic is FULLY
+     * DECODED (8gBE — see above); the b!=0 path (the 0x6484D0 copy) is
+     * the blocker. */
 }
 
 /* makeFactImageTurn — @0x590A2C (200 B — DECODED REAL 8fr — the image
