@@ -48,8 +48,10 @@ public:
     void start();
 
 public slots:
-    void procOneStep();   /* SLOT("1procOneStep()" @0x5ccf54) — the 50-ms timer */
     void stop();          /* SLOT("1stop()" @0x5ccf64) — the 180-s timeout timer */
+
+protected slots:
+    void procOneStep();   /* SLOT("1procOneStep()" @0x5ccf54) — the 50-ms timer */
 
 protected:
     void paintEvent(QPaintEvent*);   /* @0x452f00 — the §9c-resolved tail */

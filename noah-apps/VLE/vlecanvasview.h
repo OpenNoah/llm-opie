@@ -300,24 +300,28 @@ public:
     void mouseReleaseEvent(QMouseEvent*);  /* @0x554488 (696 B) — the 8gB REAL (the release hub — the timer stop + the ck dispatch + adjustObject + the type-54 double op) */
     void mouseMoveEvent(QMouseEvent*);     /* @0x527700 (1764 B) — the 8gC REAL (the drag hub — the 22.523 threshold + the fun_graph/wire/hhz preview paths + the move* dispatch) */
 
-signals:
-    void adjustObject(int);   /* @0x5c2b48 (36 B) — the moc activate body */
-    void stepRepaint();       /* @0x5c2b6c (32 B) — the moc activate body */
-
 public slots:
-    void initGlobalVar();     /* @0x525510 (128 B) — STUB (the 4 memsets — blueprint above) */
-    void initUI();            /* @0x559208 (1136 B) — the 8fz REAL (the construction tail — setFixedSize + new_all_data + the obj/ path globals + show_sign=0 + the 12-pt font + the TWO QTimers + the 3 connects + setBackgroundMode(NoBackground) + newProject + singleShot) */
     void newProject();        /* @0x5268b0 (436 B) — the 8fC+8fk REAL (the full machine — the tail filled 8fk, the +612 miss fixed) */
     void procLongPress();     /* @0x547680 (884 B) — the 8fp REAL (the long-press menu — the 9-case jump table + the negative-ID quirk documented) */
     void procObjectAttribute();/* @0x528188 (2816 B) — DECODED 8gF COMMENT-ONLY (the attribute dialog factory — the level-1/2 adjust_key dispatch + the 12 missing dialog classes + the exec()==1 apply path) */
-    void procTiming();       /* @0x558648 (3008 B) — DECODED 8gE COMMENT-ONLY (the runtime behavior engine — update_t + update_v + the note scan + the short-circuit warning table + the 电铃 bell.mp3 GBK path + the 线圈 citie auto-clear) */
-    void initPopupMenu();     /* @0x528D2C (2824 B) — the 8fx REAL (the long-press menu builder — the 取消/打开盒子/7/71/table dispatch + the 修复/属性 tail) */
-    void deleteObject();      /* @0x545250 (9264 B) — DECODED 8gL COMMENT-ONLY (the delete dispatcher: the move_prep_4c4 alternate gate + m_bgFlag = 1 + the name-query (是/否, 0 → cancel) + the adjust_key dispatch tree + the WIRE path fully decoded (end1 ∈ {rec+28, rec+32} → deal_dianxian_data + mode = 0 — end2 NOT checked, the quirk) + the myallbl-gated record clear + the name-list allbl blocker) */
     void redraw();            /* @0x525e14 (208 B) — the 8fl REAL (fill + VLEDraw::redraw + repaint) */
     void doing();             /* @0x527DE4 (932 B) — STUB (the 8fw decode — the HLS cluster + VLEProgramWnd deps) */
     void setKey(E_CREATE_KEY);/* @0x526a9c (252 B) — the 8fq REAL (the qDebug quirk + the -1-path wire cleanup + the resize) */
+
+private slots:
+    void procTiming();       /* @0x558648 (3008 B) — DECODED 8gE COMMENT-ONLY (the runtime behavior engine — update_t + update_v + the note scan + the short-circuit warning table + the 电铃 bell.mp3 GBK path + the 线圈 citie auto-clear) */
     void loadOriginalImage(); /* @0x5549b0 (15512 B) — STUB */
     void toCreateObject();    /* @0x554380 (264 B) — STUB */
+
+signals:
+    void stepRepaint();       /* @0x5c2b6c (32 B) — the moc activate body */
+    void adjustObject(int);   /* @0x5c2b48 (36 B) — the moc activate body */
+
+public:
+    void initGlobalVar();     /* @0x525510 (128 B) — STUB (the 4 memsets — blueprint above) */
+    void initUI();            /* @0x559208 (1136 B) — the 8fz REAL (the construction tail — setFixedSize + new_all_data + the obj/ path globals + show_sign=0 + the 12-pt font + the TWO QTimers + the 3 connects + setBackgroundMode(NoBackground) + newProject + singleShot) */
+    void initPopupMenu();     /* @0x528D2C (2824 B) — the 8fx REAL (the long-press menu builder — the 取消/打开盒子/7/71/table dispatch + the 修复/属性 tail) */
+    void deleteObject();      /* @0x545250 (9264 B) — DECODED 8gL COMMENT-ONLY (the delete dispatcher: the move_prep_4c4 alternate gate + m_bgFlag = 1 + the name-query (是/否, 0 → cancel) + the adjust_key dispatch tree + the WIRE path fully decoded (end1 ∈ {rec+28, rec+32} → deal_dianxian_data + mode = 0 — end2 NOT checked, the quirk) + the myallbl-gated record clear + the name-list allbl blocker) */
 
 protected:
     void paintEvent(QPaintEvent*);   /* @0x525d50 (196 B) — DECODED (above) */

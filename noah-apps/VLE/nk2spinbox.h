@@ -65,7 +65,7 @@ public:
     { initUI(); }
     ~NK2SpinBox();
 
-public slots:
+protected slots:
     void enableFocus();    /* @0x451c00 (24 B) — the setFocus vtable tail
                               + the SLOT connect target (×2) */
     void textChanged();    /* @0x451c30 (24 B) — the updateDisplay vtable

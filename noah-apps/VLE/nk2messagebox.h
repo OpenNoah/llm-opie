@@ -341,7 +341,7 @@ public:
                         const QString& detail2,
                         int sel1 = 0, int sel2 = -1);
 
-public slots:
+private slots:
     void buttonClicked();    /* INSTRUCTION-LEVEL — done(id) */
 
 protected:

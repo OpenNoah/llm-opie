@@ -102,9 +102,9 @@ public:
                            const char* name = 0);
         /* @0x444e4c (904 B) — STUB + blueprint (see the header note) */
 
-public slots:
-    void tryAccept();                 /* @0x4436a0 — SLOT("1tryAccept()") */
+private slots:
     void textChanged(const QString&); /* @0x44375c — SLOT("1textChanged(const QString&)") */
+    void tryAccept();                 /* @0x4436a0 — SLOT("1tryAccept()") */
 
 private:
     struct Hub {   /* new(32) @+236 — the widget hub */

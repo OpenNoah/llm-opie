@@ -45,8 +45,8 @@ public:
     ~NK2Table();
 
 signals:
-    void pressEnter();   /* the moc emitter @0x5b1154 (32 B) */
     void pressEsc();     /* the moc emitter @0x5b1174 (32 B) */
+    void pressEnter();   /* the moc emitter @0x5b1154 (32 B) */
 
 protected:
     void keyPressEvent(QKeyEvent*);   /* @0x455270 (168 B) — override */

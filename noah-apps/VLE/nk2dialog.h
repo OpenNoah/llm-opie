@@ -86,6 +86,8 @@ public:
 
 public slots:                  /* connect/singleShot targets (vendor moc) */
     void repaintTitleBar();
+
+private slots:                 /* vendor moc access 0 */
     void titleBarChildInserted(QWidget *);
     void titleBarChildRemoved(QWidget *);
 

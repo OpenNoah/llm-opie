@@ -77,6 +77,11 @@ private:
     QObjectList *m_childList;    /* +160 vendor; init = new; dtor = delete */
 
 signals:
+    void widgetChildInserted(QWidget*);
+    void widgetChildRemoved(QWidget*);
+    void widgetChildShow(QWidget*);
+    void widgetChildHide(QWidget*);
+
     /* round 8dZ — **THE FOUR SIGNALS** (the vendor's moc-generated
      * bodies: widgetChildRemoved @0x5b3530 / widgetChildInserted
      * @0x5b3724 / widgetChildHide @0x5b3918 / widgetChildShow
@@ -90,10 +95,6 @@ signals:
      * order UNVERIFIED (the connect is string-based — the behavior
      * identical either way — documented). The signals are NON-
      * virtual (moc-generated T functions — no vtable impact). */
-    void widgetChildHide(QWidget*);
-    void widgetChildShow(QWidget*);
-    void widgetChildInserted(QWidget*);
-    void widgetChildRemoved(QWidget*);
 };
 
 #endif /* MYTOOLBAR_H */

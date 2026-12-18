@@ -176,7 +176,7 @@ public:
                                              pixmap size path = pixmap
                                              size + 2·margin (2026-12-18) */
 
-public slots:
+protected slots:   /* vendor moc access 1 (both), 2026-12-18 */
     /* slotPressed/slotReleased — the state-pixmap swaps (QButton::
      * setPixmap). Declared slots: the vendor keeps them as T symbols and
      * in the dead secondary-vtable pair table; the connect surface may

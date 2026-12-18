@@ -39,10 +39,10 @@ public:
     ~NK2LineEdit();
 
 signals:
-    void clicked();
-    void doubleClicked();
     void focusIn();
     void focusOut();
+    void doubleClicked();
+    void clicked();
     void keyPressed(QKeyEvent *e);
 
 protected:

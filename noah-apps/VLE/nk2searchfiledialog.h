@@ -63,14 +63,18 @@ public:
         /* vendor @0x44f96c (504 B) — round 8ar IMPLEMENTED */
 
 public slots:
+    void updateInfo();
+        /* vendor @0x44dc5c (212 B) — round 8aq IMPLEMENTED */
+    void stop();
+        /* vendor @0x44db90 (132 B) — round 8aq IMPLEMENTED */
     void run();
         /* vendor @0x44f6bc (688 B) — round 8ar IMPLEMENTED — A SLOT:
          * the showEvent's singleShot(10, this, SLOT(run())) resolves
          * it through the meta-object ('1run()' @0x5ccdb0) */
-    void stop();
-        /* vendor @0x44db90 (132 B) — round 8aq IMPLEMENTED */
-    void updateInfo();
-        /* vendor @0x44dc5c (212 B) — round 8aq IMPLEMENTED */
+
+signals:
+    void oneFileHaveFound(const QString&);
+        /* vendor signal @0x5b0584 — the found-file emitter */
 
 protected:
     void timerEvent(QTimerEvent*);
@@ -82,10 +86,6 @@ protected:
          * tail (probe: [0x647794] = QDialog::closeEvent) */
     void keyPressEvent(QKeyEvent*);
         /* vendor @0x44dc14 (72 B) — round 8aq IMPLEMENTED */
-
-signals:
-    void oneFileHaveFound(const QString&);
-        /* vendor signal @0x5b0584 — the found-file emitter */
 
 private:
     void searchDir(const QString& dir);

@@ -214,41 +214,42 @@ public:
          * **NON-const** (the mangling `_ZN9NK2TabBar5countEv` — no K —
          * round 8eR fix: the 8k `const` made ours `_ZNK...` — a
          * mangling mismatch, vendor-only) */
+
+public slots:
     void reNew();
         /* vendor @0x45b3ac (2656 B) — round 8an IMPLEMENTED: the
          * edge setEnabled pair + the full disconnect walk + the
          * edge192-window reconnect/addChild(item, x*64, 0) walk +
          * the right-button reparent(m_pt232) + update tail */
-
-public slots:
     void leftbtnClicked();
         /* vendor @0x45c194 — tail leftKeyPress */
     void rightbtnClicked();
         /* vendor @0x45c004 — the setOpen artifact (see the .cpp) */
-    void leftKeyPress();
-        /* vendor @0x45c020 (372 B) — round 8aj */
-    void rightKeyPress();
-        /* vendor @0x45be68 (412 B) — round 8aj */
+    void initUI();
+        /* vendor @0x458a34 (1516 B) — round 8ak IMPLEMENTED: the two
+         * NK2TabButton arrows + the clicked()→left/rightbtnClicked
+         * connects */
     void selectionChanged(int);
         /* vendor @0x4589c0 (28 B) — tail setCurrentItem */
 
 signals:
+    void isSelected(NK2TabItem*);   /* vendor signal (moc table; no emitter in VLE) */
     void selected(int);
         /* vendor @0x5b2774 (36 B) — initUI connects it to
          * VLInstructor::procSelectTab(int) ("2selected(int)"
          * @0x5cfddc → "1procSelectTab(int)" @0x5cfdec) */
+
+public:
+    void leftKeyPress();
+        /* vendor @0x45c020 (372 B) — round 8aj */
+    void rightKeyPress();
+        /* vendor @0x45be68 (412 B) — round 8aj */
 
 protected:
     void keyPressEvent(QKeyEvent*);
         /* vendor @0x4588c4 — the pure QWidget base tail (probe) */
     void focusInEvent(QFocusEvent*);
         /* vendor @0x4588e0 — the pure QWidget base tail (probe) */
-
-private:
-    void initUI();
-        /* vendor @0x458a34 (1516 B) — round 8ak IMPLEMENTED: the two
-         * NK2TabButton arrows + the clicked()→left/rightbtnClicked
-         * connects */
 
 private:
     QMap<long, NK2TabItem*> m_map;   /* the vendor +156 */

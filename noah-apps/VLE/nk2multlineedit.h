@@ -79,11 +79,11 @@ protected:
     void focusOutEvent(QFocusEvent *);         /* @0x457870 (72 B) */
 
 signals:
-    void clicked();             /* the moc emitters @0x5b1d54/0x5b1d74/
-                                   0x5b1d94/0x5b1db4 (32 B each) */
-    void doubleClicked();
     void focusIn();
     void focusOut();
+    void doubleClicked();
+    void clicked();             /* the moc emitters @0x5b1d54/0x5b1d74/
+                                   0x5b1d94/0x5b1db4 (32 B each) */
     void keyPressed(QKeyEvent*); /* @0x5b2154 (500 B — the signal body) */
 
 private:

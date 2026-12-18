@@ -78,9 +78,13 @@ public:
 
 public slots:                  /* the vendor's six, in moc order */
     void repaintTitleBar();
+
+protected slots:               /* vendor moc access 1 */
     virtual void done(int);
     virtual void accept();
     virtual void reject();
+
+private slots:                 /* vendor moc access 0 */
     void titleBarChildInserted(QWidget *);
     void titleBarChildRemoved(QWidget *);
 

@@ -69,14 +69,14 @@ public:
                * QString/QGList teardown + operator delete — pure
                * RAII; no non-RAII action (the cpp documents). */
 
-public slots:
-    void procSelectTab(int);
-              /* @0x4e202c (328 B) — INSTRUCTION-LEVEL (8m): the tab
-               * selection — m_textEdit->setText(converRichText(…)).
-               * initUI's connect target (verified 8l). */
+private slots:
     void procEnterLab();
               /* @0x4de43c (3540 B) — CALL-FLOW-LEVEL (8n): the .vle
                * check + the recent-list add + showMainWindow(GBK path).
+               * initUI's connect target (verified 8l). */
+    void procSelectTab(int);
+              /* @0x4e202c (328 B) — INSTRUCTION-LEVEL (8m): the tab
+               * selection — m_textEdit->setText(converRichText(…)).
                * initUI's connect target (verified 8l). */
 
 private:

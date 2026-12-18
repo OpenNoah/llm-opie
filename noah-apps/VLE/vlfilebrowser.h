@@ -79,12 +79,14 @@ public:
                * skeletons: the member cleanup list comes with 6b. */
 
 public slots:
-    void procTitleButtonClicked();
-              /* @0x4d9930 (172 B) — the titlebar buttons (NK2Dialog's
-               * title-button interface); skeleton. */
     void procIconViewItemClicked(QListViewItem*);
               /* @0x4db670 (1380 B) — the icon-view item activation;
                * skeleton. */
+    void procEnter();        /* @0x4dbbd4 (136 B) — skeleton */
+    void procUp();           /* @0x4db344 (728 B) — skeleton */
+    void procTitleButtonClicked();
+              /* @0x4d9930 (172 B) — the titlebar buttons (NK2Dialog's
+               * title-button interface); skeleton. */
 
 protected:
     void keyPressEvent(QKeyEvent*);
@@ -98,8 +100,6 @@ private:
     void loadItem(VLNodeItem& node);
                              /* @0x4da8e4 (2656 B) — structure decoded
                               * (header); body 6b. */
-    void procUp();           /* @0x4db344 (728 B) — skeleton */
-    void procEnter();        /* @0x4dbbd4 (136 B) — skeleton */
 
     NK2SkinButton*  m_upButton;   /* vendor +236 — the 向上 (up) button
                                      on customBar(); initTitleWidgets */

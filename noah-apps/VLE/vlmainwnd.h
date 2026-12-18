@@ -44,10 +44,11 @@ public:
 protected:
     virtual void closeEvent(QCloseEvent *);
 
-public slots:   /* the vendor's shared meta-string table @0x5d3cdc lists
-                   exactly these five as VLMainWnd's slots */
-    void procNewClick();
+private slots:  /* the vendor's shared meta-string table @0x5d3cdc lists
+                   exactly these five as VLMainWnd's slots (moc order
+                   and access 0 = private, 2026-12-18) */
     void procOpenAllClick();
+    void procNewClick();
     void procFlashHelpClick();
     void procRecentClicked(QListViewItem *);
     void procDirectLoadFile();

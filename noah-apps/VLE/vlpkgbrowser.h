@@ -80,18 +80,17 @@ public:
                * base dtor chain. */
 
 public slots:
-    void showFileBrowser();
-              /* @0x4cb9d8 (192 B) — CALL-FLOW-LEVEL (below). A SLOT —
-               * showEvent's singleShot(0, this, "1showFileBrowser()")
-               * targets it through the meta-object. */
-    void procLoadPkg();
-              /* @0x4cdf18 (240 B) — skeleton. A SLOT — showEvent's
-               * singleShot(50, this, "1procLoadPkg()") (the empty-view
-               * auto-populate) targets it. */
     void procTitleButtonClicked();
               /* @0x4cba98 (172 B) — INSTRUCTION-LEVEL (8j): the 刷新
                * button tails procSearchPkg via the {func,X} pair
                * @0x63CA88 = {procSearchPkg, 0}. */
+    void procSearchPkg();  /* @0x4cc6e0 (1564 B) — INSTRUCTION-LEVEL (8g) */
+
+private slots:
+    void procLoadPkg();
+              /* @0x4cdf18 (240 B) — skeleton. A SLOT — showEvent's
+               * singleShot(50, this, "1procLoadPkg()") (the empty-view
+               * auto-populate) targets it. */
     void procIconViewItemClicked(QIconViewItem*);
               /* @0x4cf2cc (3216 B) — INSTRUCTION-LEVEL (8i). */
     void addOnePackage(const QString&);
@@ -101,6 +100,10 @@ public slots:
                * &)") @0x4ce554 targets it through the meta-object
                * (the vendor string's " &" spacing normalizes away —
                * qt_rmWS). */
+    void showFileBrowser();
+              /* @0x4cb9d8 (192 B) — CALL-FLOW-LEVEL (below). A SLOT —
+               * showEvent's singleShot(0, this, "1showFileBrowser()")
+               * targets it through the meta-object. */
     void toProcSearchPkg();
               /* @0x4ce4cc (3584 B) — CALL-FLOW-LEVEL (8h). A SLOT —
                * procSearchPkg's singleShot(10, this,
@@ -120,7 +123,6 @@ private:
     void loadPkgFromConfig();
                            /* @0x4cd928 (1520 B) — INSTRUCTION-LEVEL
                             * (8f): clear + PACK_NUM loop. */
-    void procSearchPkg();  /* @0x4cc6e0 (1564 B) — INSTRUCTION-LEVEL (8g) */
 
     QWidget*    m_ownButton;  /* vendor +236 — procTitleButtonClicked's
                                  comparison target */
