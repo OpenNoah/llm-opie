@@ -443,8 +443,8 @@ void NMMessageDialog::adjustForm()
     setGeometry( ( 320 - bg.width() ) / 2, ( 240 - bg.height() ) / 2, bg.width(), bg.height() );
 
     if ( layout & 1 ) {
-        QPixmap strip;
         int n = d->buttonCount;
+        QPixmap strip;
         int w;
         if ( n == 1 ) {
             strip = Resource::loadPixmap( "public/control/msgdlg_bg1.png" );
