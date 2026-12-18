@@ -1403,17 +1403,15 @@ void deal_fact_dcjdq_data()
  * stale when a record was deleted. */
 void deal_fact_06_3abiao_data()
 {
-    int i;
+    int i = 0;
     F3Rec* r = &F3A(0);
-    for (i = 0; i < 199; i++, r++)
-        if (r->w32 == 0)
-            break;
-    if (i == 199)
-        return;
-    int k;
-    int* q = &DXR(0).mode;
-    for (k = 0; k < 500; k++, q += 212) {
-        if (*q == 0)
+    while (r->w32 != 0) {
+        i++; r++;
+        if (i == 199)
+            return;
+    }
+    for (int k = 0; k < 500; k++) {
+        if (DXR(k).mode == 0)
             break;
         if (DXR(k).w8 == r->w52) {
             DXR(k).mode = 0;
@@ -1421,10 +1419,8 @@ void deal_fact_06_3abiao_data()
             break;
         }
     }
-    for (; i < 199; i++) {
-        r++;
-        F3A(i) = *r;
-    }
+    for (int j = i; j < 199; j++)
+        F3A(j) = F3A(j + 1);
 }
 
 /* deal_fact_3_15vbiao_data — @0x5C6AC8 (568 B) — 8gAF REAL: the meter
@@ -1434,17 +1430,15 @@ void deal_fact_06_3abiao_data()
  * stale when a record was deleted. */
 void deal_fact_3_15vbiao_data()
 {
-    int i;
+    int i = 0;
     F3Rec* r = &F3V(0);
-    for (i = 0; i < 199; i++, r++)
-        if (r->w32 == 0)
-            break;
-    if (i == 199)
-        return;
-    int k;
-    int* q = &DXR(0).mode;
-    for (k = 0; k < 500; k++, q += 212) {
-        if (*q == 0)
+    while (r->w32 != 0) {
+        i++; r++;
+        if (i == 199)
+            return;
+    }
+    for (int k = 0; k < 500; k++) {
+        if (DXR(k).mode == 0)
             break;
         if (DXR(k).w8 == r->w52) {
             DXR(k).mode = 0;
@@ -1452,10 +1446,8 @@ void deal_fact_3_15vbiao_data()
             break;
         }
     }
-    for (; i < 199; i++) {
-        r++;
-        F3V(i) = *r;
-    }
+    for (int j = i; j < 199; j++)
+        F3V(j) = F3V(j + 1);
 }
 
 /* deal_fact_hdbzq_data — @0x5C6D00 (792 B) — 8gAF REAL: the hdbzq
@@ -1468,30 +1460,28 @@ void deal_fact_3_15vbiao_data()
  * stale when a record was deleted. */
 void deal_fact_hdbzq_data()
 {
-    int i;
-    int* p = &HDBR(0).w12;
-    for (i = 0; i < 50; i++, p += 56)
-        if (*p == 0)
+    int i = 0;
+    HdbRec* r = &HDBR(0);
+    while (r->w12 != 0) {
+        i++; r++;
+        if (i == 50)
+            return;
+    }
+    for (int k = 0; k < 500; k++) {
+        if (DXR(k).mode == 0)
             break;
-    if (i == 50)
-        return;
-    int k;
-    int* q = &dianxian[205];
-    for (k = 0; k < 500; k++, q += 212) {
-        if (*q == 0)
-            break;
-        if (dianxian[k * 212 + 2] == HDBR(i).w108) {
-            dianxian[k * 212 + 205] = 0;
+        if (DXR(k).w8 == r->w108) {
+            DXR(k).mode = 0;
             deal_dianxian_data();
-            dianxian[k * 212 + 205] = 0;
+            DXR(k).mode = 0;
             deal_dianxian_data();
-            dianxian[k * 212 + 205] = 0;
+            DXR(k).mode = 0;
             deal_dianxian_data();
             break;
         }
     }
-    for (; i < 49; i++)
-        HDBR(i) = HDBR(i + 1);
+    for (int j = i; j < 49; j++)
+        HDBR(j) = HDBR(j + 1);
 }
 
 /* deal_fact_ddszkg_data — @0x5C7018 (528 B) — 8gAF REAL: the ddszkg
@@ -1504,17 +1494,15 @@ void deal_fact_hdbzq_data()
  * stale when a record was deleted. */
 void deal_fact_ddszkg_data()
 {
-    int i;
+    int i = 0;
     DdsRec* r = &DDSR(0);
-    for (i = 0; i < 50; i++, r++)
-        if (r->w12 == 0)
-            break;
-    if (i == 50)
-        return;
-    int k;
-    int* q = &DXR(0).mode;
-    for (k = 0; k < 500; k++, q += 212) {
-        if (*q == 0)
+    while (r->w12 != 0) {
+        i++; r++;
+        if (i == 50)
+            return;
+    }
+    for (int k = 0; k < 500; k++) {
+        if (DXR(k).mode == 0)
             break;
         if (DXR(k).w8 == r->w36) {
             DXR(k).mode = 0;
@@ -1522,10 +1510,8 @@ void deal_fact_ddszkg_data()
             break;
         }
     }
-    for (; i < 49; i++) {
-        r++;
-        DDSR(i) = *r;
-    }
+    for (int j = i; j < 49; j++)
+        DDSR(j) = DDSR(j + 1);
 }
 
 /* deal_zhu_shi_s_data — @0x5C82A8 (700 B). Closes the gap left by a
