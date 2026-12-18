@@ -825,7 +825,7 @@ void renamebl(const QString& oldname, const QString& newname)
      * variable after "t" whose name has a '.', replace the part before
      * it with newname if it equals oldname. Nothing calls it, so the
      * vendor has no symbol for it; the name is ours. (The live
-     * changeBlName @0x46BE60 is in another TU.) */
+     * changeBlName @0x46BE60 is in vletablabel.cpp.) */
     int i, k;
     for (i = 1; i < myallbl.num; i++) {
         k = myallbl.b[i].name.find(QChar('.'), 0, TRUE);
