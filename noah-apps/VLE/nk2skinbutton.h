@@ -73,7 +73,7 @@
  * ≡ !isEnabled(), QButton::buttonDown ≡ isDown(), the fallback .data/.clut
  * check dead); drawButton IMPLEMENTED (round 8eN, §38dx — the full
  * renderer: size-to-fit + parent blend + clut/text paths + flag253/254;
- * the §9c disabled-setPen documented + skipped; the clut SIZE path's
+ * the disabled-setPen = Qt::gray (§9c resolved in 8eQ); the clut SIZE path's
  * vendor nonsense reproduced literally). NK2SkinButton is now COMPLETE.
  * All dead behind the integrity gate. */
 

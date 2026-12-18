@@ -2,12 +2,13 @@
  * round 8eO (§38dy, 2026-12-17). See nk2multlineedit.h for the full round
  * documentation: the class map (QMultiLineEdit base; the five overrides =
  * base + tail signal, the NK2LineEdit pattern of 8eD; paintEvent = the
- * vendor's type-confused QTableView::paintEvent tail call — stubbed +
- * documented), the DEAD-CLASS finding (the two UNNAMED identical ctor bodies
+ * vendor's QTableView::paintEvent base tail call — reproduced since 8eQ;
+ * it is the legitimate base, not type confusion), the DEAD-CLASS finding (the two UNNAMED identical ctor bodies
  * @0x4579b4/0x457a5c have NO callers — the class is never instantiated; the
  * ctor declared inline to match the symbol surface — the §38dq precedent),
- * the §9c zero(this,0) call in the vendor's ctors (slot 0x647230 —
- * crash-if-run — skipped + documented), and m_flag328@+328 (the first own
+ * the vendor ctors' (this, 0) call through slot 0x647230 (a global GOT
+ * entry, not dead: resolved in round 8eQ as setFrameStyle(0) and reproduced;
+ * header corrected 2026-12-18), and m_flag328@+328 (the first own
  * member — sizeof(QMultiLineEdit) = 328 probed). */
 
 #include "nk2multlineedit.h"

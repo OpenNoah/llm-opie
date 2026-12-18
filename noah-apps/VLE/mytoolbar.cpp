@@ -42,10 +42,10 @@ void MyToolBar::setCanAddCustom(int i)
     m_canAddCustom = i;
 }
 
-/* childEvent @0x45f4fc (380 B): the vendor's first action is a call through
- * a PERMANENTLY-ZERO GOT slot (the §9c artifact — would trap if reached);
- * the (this, QChildEvent*) signature + position = the base QObject::childEvent
- * (a confirmed no-op in Qt 2.3) — reproduced. Then: for ChildInserted(70)/
+/* childEvent @0x45f4fc (380 B): the vendor's first action is the base call
+ * QObject::childEvent(e) through the global GOT entry 0x64686c (0 in the file,
+ * bound by ld.so; resolved in round 8eQ; header corrected 2026-12-18; it is a
+ * no-op in Qt 2.3). Then: for ChildInserted(70)/
  * ChildRemoved(71), if the event's child isWidgetType && parent==this &&
  * className=="NK2SkinButton", emit widgetChildInserted / widgetChildRemoved.
  * (The vendor reads the raw [child+4]&2 isWidget / [child+12] parentObj /
@@ -55,7 +55,7 @@ void MyToolBar::childEvent(QChildEvent *e)
 {
     if (!e)
         return;
-    QObject::childEvent(e);   /* the vendor's zero-slot base call (no-op) */
+    QObject::childEvent(e);   /* vendor base call via GOT 0x64686c (no-op in Qt 2.3) */
     if (e->type() == QEvent::ChildInserted || e->type() == QEvent::ChildRemoved) {
         QObject *child = e->child();
         if (child && child->isWidgetType() && child->parent() == this
@@ -74,7 +74,7 @@ void MyToolBar::childEvent(QChildEvent *e)
  * WState_ForceHide = isHidden()) && className=="NK2SkinButton". The skeleton
  * uses the public children()/QObjectListIt + isWidgetType()/isHidden()/
  * className() — equivalent. (The vendor's childButton does NOT null-check
- * children(); the skeleton guards — the intended behaviour, §9c precedent.) */
+ * children(); the skeleton guards it, which is the intended behaviour.) */
 NK2SkinButton *MyToolBar::childButton(int no)
 {
     if (no < 0)

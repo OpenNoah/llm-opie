@@ -5,8 +5,8 @@
  * (setFixedSize(180,160) + the widget_flags mask + setCaption(tr("颜色设
  * 置")) + SetCustomButtons(0) + the 30-colour grid + the preview/OK/Cancel
  * buttons + the QAccel), the colour flow (grid selected → showChoiceColor
- * → the preview bg_col → clickOk → emit selected + accept), and the §9c
- * mouseReleaseEvent stub + the two unreachable symbol-less artifacts
+ * → the preview bg_col → clickOk → emit selected + accept), the
+ * mouseReleaseEvent base tail call (§9c resolved in 8eQ) + the two unreachable symbol-less artifacts
  * @0x468860/0x468980. */
 
 #include "vlcolordialog.h"

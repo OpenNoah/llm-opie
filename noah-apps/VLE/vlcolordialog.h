@@ -54,7 +54,8 @@ class QMouseEvent;
  * — the qualified protected call compiles) → REPRODUCED (the body = the
  * base call — the 28-B surface, ours 28 ✓). The two symbol-less
  * functions @0x468860/0x468980 (NK2Dialog base ctor + vtable + a QColor
- * copy from a §9c NULL slot + a stack-dialog ctor/dtor) are UNREACHABLE
+ * copy from a global GOT entry (0 in the file, bound at load; not NULL) + a
+ * stack-dialog ctor/dtor) are UNREACHABLE
  * dead artifacts (no slot, no baked reference, no caller — crash-if-run
  * anyway) — documented, not reconstructed.
  */
@@ -76,7 +77,7 @@ public:
     QColor getColor();
 
 protected:
-    void mouseReleaseEvent(QMouseEvent *);   /* @0x4670f4 — §9c STUB */
+    void mouseReleaseEvent(QMouseEvent *);   /* @0x4670f4 — tail call to QWidget::mouseReleaseEvent */
 
 public slots:
     /* @0x46708c (32 B) — the grid buttons' selected → the preview's

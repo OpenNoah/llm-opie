@@ -62,9 +62,8 @@ protected:
     /* round 8eC — the vendor's childEvent override (@0x45f4fc, 380 B):
      * filters the ChildInserted(70)/ChildRemoved(71) events for NK2SkinButton
      * children and emits the widgetChild* signals. The vendor's first action
-     * is a call through a PERMANENTLY-ZERO GOT slot [0x646164-ish] (the §9c
-     * artifact — would trap if reached); the (this, QChildEvent*) signature +
-     * position = the inferred base QObject::childEvent(e) — reproduced. */
+     * is the base QObject::childEvent via global GOT entry 0x64686c (once misread
+     * as a permanently-zero §9c slot; corrected 2026-12-18) — reproduced. */
     virtual void childEvent(QChildEvent *e);
 
 private:

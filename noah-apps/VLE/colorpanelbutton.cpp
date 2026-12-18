@@ -4,15 +4,15 @@
  * (QFrame base, sizeof 200 = 188 + m_color@188 + m_state@196), the quirks
  * (setActive's store-only-when-active, the uninitialized m_state, the
  * enter/leave active-gating via the beqz delay slot, the ctor's bool →
- * QFrame WFlags), and the §9c crash-if-run slots.
+ * QFrame WFlags), and the three §9c GOT slots (all resolved, below).
  *
- * The §9c permanently-zero GOT slots: the ctor's setGeometry (0x644B50 —
- * intent resolvable → RECONSTRUCTED with the direct call), paintEvent's
- * base-paint call (0x6448A4 — the family's shared broken import with
- * vlColorLabel::paintEvent; documented, not reproduced — the §38ds
- * precedent) + the setPen data (0x646F10 — same slot; reconstructed with
- * m_color, consistent with vlColorLabel), mousePress's whole body
- * (0x647574 — unresolvable → stubbed). */
+ * The §9c GOT slots are NOT dead. They are global GOT entries that are 0 in
+ * the file and bound by ld.so at load time (round 8eQ, §38dz/§38ea; audit
+ * 2026-12-18): the ctor's setGeometry slot 0x644B50 = QWidget::setGeometry,
+ * paintEvent's base call 0x6448A4 = QFrame::paintEvent, the border pen =
+ * Qt::black, mousePressEvent's slot 0x647574 = QWidget::mousePressEvent. All
+ * are reproduced as the bodies below show. (Header corrected 2026-12-18; it
+ * used to call them unresolvable stubs.) */
 
 #include "colorpanelbutton.h"
 

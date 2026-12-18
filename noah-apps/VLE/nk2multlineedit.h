@@ -71,7 +71,7 @@ public:
     ~NK2MultiLineEdit();
 
 protected:
-    void paintEvent(QPaintEvent *);            /* @0x457770 — §9c-adjacent STUB */
+    void paintEvent(QPaintEvent *);            /* @0x457770 — QTableView::paintEvent tail call */
     void keyPressEvent(QKeyEvent *);           /* @0x45778c (84 B) */
     void mousePressEvent(QMouseEvent *);       /* @0x4577e0 (72 B) */
     void mouseDoubleClickEvent(QMouseEvent *); /* @0x457828 (72 B) */
