@@ -2582,12 +2582,35 @@ void deal_dianxian_data()
  * above), deal_fact_06_3abiao_data @0x5C6890 (568 B),
  * deal_fact_3_15vbiao_data @0x5C6AC8 (568 B), deal_fact_hdbzq_data
  * @0x5C6D00 (792 B), deal_fact_ddszkg_data @0x5C7018 (528 B),
- * deal_pic_data @0x58D2FC (292 B), deal_fact_two_obj_data @0x58D958
- * (744 B), deal_zhu_shi_s_data @0x5C82A8 (704 B). (The dynsym sizes are
- * INCONSISTENT with the layout for pic/two_obj — the ranges overlap;
- * noted.)
+ * deal_pic_data @0x58D2FC (288 B), deal_fact_two_obj_data @0x58D958
+ * (740 B), deal_zhu_shi_s_data @0x5C82A8 (700 B). (**THE 8gAG SIZE
+ * NOTE**: the dynsym sizes are ±4-off (pic: 292 vs the actual 288) —
+ * the "overlap" worry was the size noise; the real layout: pic
+ * 0x58D2FC-0x58D41C → **free_all_data 0x58D420-0x58D53C (284 B — the
+ * 8fs REAL)** → **THE ANON FUNCTION 0x58D53C-0x58D957 (1052 B — no
+ * dynsym entry)** → two_obj 0x58D958 → loadFactImage 0x58DC40.
  *
- * THE f-DISPATCHER DEPENDENCY (why the family is COMMENT-ONLY): every
+ * **THE ANON FUNCTION (0x58D53C — the 8gAG discovery, 1052 B, no name
+ * — documented, NOT stubbed)**: the compaction of the PARALLEL PAIR —
+ * the 9×384-B record array @**0x7FBBA8** ([gp−25260] — right after
+ * fact_06_3abiao's end; the flag = [rec+68]; the records carry the
+ * QStrings at +48/+56/+128..+147 (5×)/+148..+167 (5×) + the doubles
+ * @0/8/16/20/24/28 + the bytes 44/45/52/60 + the 16-B blocks
+ * +192/+232/+296/+336 + the words) AND **fun_graph_map** ([gp−31260] =
+ * 0x6488E0 — the 8fs REAL's 10 QImage* slots; the scan uses 9). THE
+ * MACHINE: the scan for the first [rec+68] == 0 (9 entries) → free
+ * fun_graph_map[s0] (f1/f2 = the QImage delete) + clear → the shift
+ * loop (recs s0..7 ← recs s0+1..8 — the 384-B copy with the TEN
+ * QString::operator= calls + fun_graph_map[s0] = fun_graph_map[s0+1];
+ * the slti-9 bound). **NO GOT REFS — the callers use direct jal (or it
+ * is unreachable)** — the identity (fun_graph records? 9 instruments?)
+ * unconfirmed; the array undeclared in the skeleton → documented, not
+ * stubbed. The f1/f2 selectors: 1303 (~QImage) / 60 (operator delete)
+ * — **THE 8fs RESOLUTION** (free_all_data's doc).
+ *
+ * THE f-DISPATCHER MECHANISM (the 8gAE analysis — **the target
+ * RESOLVED: QString::operator= (8ft/8gAF)**; the dianxian/zhu_shi
+ * blockers are the OTHER stubs): every
  * deal_* loads [gp−26524] = [0x645F44] (a .got slot) = **0x5C9E50 = a
  * .MIPS.stubs stub** (the region 0x5C8730-0x5CB2C0 = 696 stubs, ALL
  * reading the SAME GOT slot [gp−32752] = [0x6446F0] = GOT[0]):
@@ -2887,6 +2910,136 @@ void deal_fact_ddszkg_data()
                 dst[j] = src[j];     /* +4..+103 — no gaps */
         }
     }
+}
+
+/* deal_pic_data — @0x58D2FC (288 B — the dynsym's 292 is ±4-off) —
+ * **8gAG REAL**: the pic compaction. THE MACHINE: (1) THE SCAN — the
+ * first free slot (flag = [rec+12] — **the B-ptr field**; bound 200 —
+ * ALL 200 records tested, unlike the meters' 199); (2) THE HOLE FREE —
+ * the P QImage* ([rec+0] — **the 8fs f1/f2 resolution: f1 = ~QImage
+ * (stub selector 1303), f2 = operator delete (stub selector 60) — the
+ * C++ delete does both**): delete + clear [rec+0]; (3) THE
+ * COMPACTION — rec_{k+1} → rec_k (the 16-B copy — **the lwl/lwr pairs
+ * = the PLAIN copy (the 8gAG lwlprobe: net dst = src verified)**),
+ * while the SOURCE is active ([rec+12] != 0 — checked AFTER the copy)
+ * and a3 < 200; **THE QUIRK: the last-record hole (or a full active
+ * chain to 199) copies from rec_200 — 16 B PAST the array (the
+ * vendor's .bss read — faithful, no bounds check)**. THE CALLER:
+ * deleteObject @0x5460D0. */
+void deal_pic_data()
+{
+    int i = 0;
+    /* (1) THE SCAN — the first free slot (flag = [rec+12], bound 200) */
+    for (;;) {
+        if (((int*)((char*)pic + i * 16))[3] != 0) {
+            i++;
+            if (i == 200)
+                return;              /* all full → no compaction */
+        } else {
+            break;                   /* the free slot found */
+        }
+    }
+    /* (2) THE HOLE FREE — the P QImage* (the 8fs f1/f2 = delete) */
+    if (pic[i * 4]) {
+        delete (QImage*)pic[i * 4];
+        pic[i * 4] = 0;
+    }
+    /* (3) THE COMPACTION — the 16-B shift while the source is active */
+    {
+        int* dst = (int*)((char*)pic + i * 16);
+        int a3 = i;
+        for (;;) {
+            int* src = dst + 4;      /* +16 — the next record */
+            dst[0] = src[0];         /* the plain 16-B copy (lwlprobe) */
+            dst[1] = src[1];
+            dst[2] = src[2];
+            dst[3] = src[3];
+            a3++;
+            if (src[3] == 0)         /* the source flag → stop */
+                break;
+            if (a3 >= 200)           /* the slti-200 bound */
+                break;
+            dst = src;
+        }
+    }
+}
+
+/* deal_fact_two_obj_data — @0x58D958 (740 B) — **8gAG REAL**: the
+ * fact_two_obj compaction. THE MACHINE: (1) THE SCAN — the first free
+ * slot (flag = [rec+8]; bound 199 — **record 199 never tested**, the
+ * meters-style quirk); (2) THE HOLE FREE — bmp_fact_two_obj[k] (the
+ * QImage* — the 8fs f1/f2 = delete): delete + clear; (3) THE
+ * COMPACTION — recs k..198 ← recs k+1..199 (**rec_199 STALE**) + THE
+ * PARALLEL bmp SHIFT (bmp[k] = bmp[k+1] — **the delay-slot store fires
+ * even on the stop path**): f(rec_j, rec_{j+1}) FIRST (the +0 name —
+ * the 8ft resolution), then **the words 1..77** (the entire record
+ * except +0..+3 — the +4..+36 + the three 16-B blocks +40..+231 + the
+ * doubles @232..+308 — the word loop, bit-exact); **EARLY STOP when
+ * the source's flag ([rec+8]) == 0 — checked AFTER the copy** (the
+ * source's data — incl. the 0 flag — lands in dst first; dst becomes
+ * the new hole) or a2+1 >= 199. THE CALLER: deleteObject @0x545A84. */
+void deal_fact_two_obj_data()
+{
+    int i = 0;
+    /* (1) THE SCAN — the first free slot (flag = [rec+8], bound 199) */
+    for (;;) {
+        if (((int*)((char*)fact_two_obj + i * 312))[2] != 0) {
+            i++;
+            if (i == 199)
+                return;              /* all full → no compaction */
+        } else {
+            break;                   /* the free slot found */
+        }
+    }
+    /* (2) THE HOLE FREE — bmp_fact_two_obj[k] (the QImage*) */
+    if (bmp_fact_two_obj[i]) {
+        delete (QImage*)bmp_fact_two_obj[i];
+        bmp_fact_two_obj[i] = 0;
+    }
+    /* (3) THE COMPACTION — recs k..198 ← recs k+1..199 + the bmp shift */
+    for (int k = i; ; ) {
+        int* dst = (int*)((char*)fact_two_obj + k * 312);
+        int* src = (int*)((char*)fact_two_obj + (k + 1) * 312);
+        *(QString*)(void*)dst = *(QString*)(void*)src;  /* f FIRST (+0) */
+        for (int j = 1; j <= 77; j++)
+            dst[j] = src[j];         /* +4..+311 — the words 1..77 */
+        bmp_fact_two_obj[k] = bmp_fact_two_obj[k + 1];  /* the shift (the delay — always) */
+        if (src[2] == 0)             /* the source flag → stop */
+            break;
+        if (k + 1 >= 199)            /* the slti-199 bound */
+            break;
+        k++;
+    }
+}
+
+/* deal_zhu_shi_s_data — @0x5C82A8 (700 B) — 8gAG COMMENT-ONLY STUB:
+ * the **note_array COMPACTION + THE REF-COUNTED CONTAINER DELETION**
+ * (note_array = 100×56 @0x7661E8; **the flag = [rec+0]**; bound 99/100
+ * — the slti-99 gate after the scan). THE MACHINE (the full
+ * re-derivation — dfd3.txt):
+ * - THE COMPACTION (recs k..98 ← recs k+1..99): the words +0/+4/+8/
+ *   +12/+16/+24/+28/+36 plain; **FOUR QString::operator= calls** (the
+ *   f stub — the +20/+32/+40/+44 fields — interleaved with the word
+ *   copies: the +4 word rides the +20 call's delay slot, the +28 the
+ *   +32 call's); the byte +52; **the +48 POINTER copied RAW** (the
+ *   container pointer — dst+48 = src+48 AFTER the deletion section).
+ * - **THE REF-COUNT DELETION (the blocker)**: the +48 container:
+ *   [P] += 1 (the src's container — protect); [Q] −= 1 (the dst's OLD
+ *   container); if [Q] == 0: **THE LIST WALK** ([Q+4] = the head; the
+ *   nodes: [s0] = next, [s0+8] = the sub-object): [[s0+8]] −= 1; if 0
+ *   and == the SHARED-NULL SLOT ([gp−24332] — the dianxian's
+ *   externally-initialized slot!): clear the slot + the DESTRUCTOR
+ *   (stub selector 1744); operator delete (f2) each node; then
+ *   operator delete(Q).
+ * WHY COMMENT-ONLY: the deletion section depends on the shared-null
+ * slot (external init) + the destructor stub (1744) + the container
+ * structure ([Q+4] list / [s0+8] sub-objects — the vendor's custom
+ * ref-counted type, NOT a Qt class). THE CALLER: deleteObject
+ * @0x5474C8. */
+void deal_zhu_shi_s_data()
+{
+    /* @0x5C82A8 (700 B) — 8gAG comment-only stub (the ref-count
+     * deletion deps — the full decode above). */
 }
 
 void VLECanvasView::deleteObject()
