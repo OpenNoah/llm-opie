@@ -7542,11 +7542,13 @@ void VLECanvasView::readDataList(QStringList& list)
      *   base+24; NO tracker, NO callback, NO doubles — the simplest
      *   section) → **SECTION 9 (THREE PHASES) 3324-4350** (8gAQ
      *   DISCOVERY — phase 1: [gp−27840] (594 refs — THE CENTRAL
-     *   GLOBAL) count@+0 + the stride-68 do-while; phase 2:
-     *   [gp−25260] **stride 384 = THE FUN_GRAPH CANDIDATE** +
+     *   GLOBAL) count@+0 + the stride-68 do-while (**8gAR — DECODED**);
+     *   phase 2: [gp−25260] **stride 384 = THE FUN_GRAPH CANDIDATE** +
      *   [gp−31260] the parallel ptr array + #462(4) + [gp−29568] +
-     *   the inner loop; phase 3 = THE PIC SECTION (~0x52D948+, the
-     *   slot ref at 4227) — the full decode = round 8gAR) →
+     *   the inner loop (**8gAS — the remaining decode**); phase 3 =
+     *   **THE PIC SECTION + THE MARKER GATES + THE PROGRAM SECTION +
+     *   THE VERSION CHECK (8gAR — DECODED: "[图片]"/"[程序]" GBK tags
+     *   via #402; 1.0f vs the version float)** →
      *   the tail 4350 (two_obj again + the default-constant blocks).
      *
      * THE BLOCK PATTERN (every section): at(i) → f(local, entry) →
@@ -7893,8 +7895,70 @@ void VLECanvasView::readDataList(QStringList& list)
      *   (0x52D9E0/0x52DA30) — the pic record = 16 B (QImage* +0, cx
      *   +4, cy +8, B-flag +12) — 8gAR).
      *
+     * **THE PHASE 1 DETAIL (8gAR — FULL DECODE, 0x52CC1C-0x52CEA4):
+     * THE STRIDE-68 DO-WHILE** — the preamble: count = at(s0+1) →
+     * #622 → **blez → 0x52CEA8** (the count<=0 path — BELOW);
+     * **sw v0,0(s1) — THE COUNT GOES INTO [base+0]** (the object's own
+     * field); s2 = 0; s3 = base+12; s4 = base; s5 = base+44; s6 =
+     * base+68; s7 = s8 = base+56. THE LOOP (0x52CC90-0x52CEA4):
+     * **bnez v0 → 0x52CC90** where v0 = [s4] = [base+0] = the count
+     * (RELOADED EVERY ITERATION, 0x52CE80) vs s2+1 (slt) — a do-while
+     * over count; **7 ENTRIES PER ITERATION** (s0 += 7):
+     * - s0+0/+1: ints → **+8/+12** ([s3−4]/[s3], s3 = record+12).
+     * - s0+2..+6: **5 QStrings** → [s8] (+56), [s7+4] (+60), [s7+8]
+     *   (+64), **[s6] (base+68+68i — THE ±4 AMBIGUITY: record_i+64 if
+     *   the records start at base+4, or record_{i+1}+0 if at base+0 —
+     *   the latter makes the LAST iteration write base+68×count (ONE
+     *   PAST the count records) — the structure's identity ([gp−27840]
+     *   = 594 refs) decides; OPEN)**, [s5] (+44/+40).
+     * - The tail: s2 += 1 + s3/s5/s6/s7/s8 += 68 (0x52CE84-0x52CEA4).
+     * - **THE COUNT<=0 PATH (0x52CEA8): [gp−30896](base+64, de−8060)**
+     *   — a constant-init of base+64 ([gp−30896] = 0x644E30, **110
+     *   refs** — a common utility; de−8060 = the bytes 30 00 00 00 'X
+     *   1000' 00 00 — identity OPEN), then FALLS THROUGH to the phase
+     *   2 count read (0x52CEC4) — the phases CHAIN on count<=0.
+     *
+     * **THE PIC SECTION + THE MARKER GATES (8gAR — FULL DECODE of the
+     * GATE STRUCTURE, 0x52D948-0x52DB28 + 0x52DBCC-0x52DC20): THE
+     * FILE FORMAT IS TAG-BASED!** The gates match the entry against
+     * **GBK CHINESE MARKER STRINGS**:
+     * - **GATE 1 (0x52D948)**: [gp−24688](sp+52, **de+4200**) — the
+     *   QString-from-bytes constructor ([gp−24688] = 0x5C2FF4; de+4200
+     *   = **"[图片]" = "[PICTURE]"** in GBK!); **#402/1327(entry,
+     *   local)** — the MARKER MATCH; the local's refcount-- detach;
+     *   **beqz result → GATE 2**.
+     * - **GATE 1 HIT**: the count = at(s1+1) → #622 → **blez → GATE 2**;
+     *   s2 = count; s1 += 2. **THE PIC LOOP (0x52DA44-0x52DB28)**:
+     *   s3 = 0; s0 = pic base+12; per record (**3 ENTRIES**, s1 += 3):
+     *   cx = at(s1) → +4 ([s0−8]); cy = at(s1+1) → +8 ([s0−4]);
+     *   B-flag = at(s1+2) → +12 ([s0]); s0 += 16 (the 16-B record ✓);
+     *   the loop EXIT FALLS THROUGH INTO GATE 2 (the sections CHAIN).
+     * - **GATE 2 (0x52DB2C)**: the same shape with **de+4208 = "[程序]"
+     *   = "[PROGRAM]"**; **bnez result → 0x52E010 = THE PROGRAM
+     *   SECTION**; else FALL THROUGH to the version check.
+     * - **THE VERSION CHECK (0x52DBCC)**: lwc1 $f0,−9736(de) =
+     *   **de−9736 = 1.0f** (0x3F800000!); **c.lt.s $f0,$f20** (the
+     *   preamble's VERSION FLOAT) — **if 1.0 < version**: at(s1) →
+     *   #622 → **[[sp+176]+608] = the value** (the +608 field of the
+     *   [sp+176] object — the newer-format extra); then → **THE TAIL
+     *   (0x52DC24: s1 = [gp−29872]+8, s2 = 200 — the two_obj
+     *   re-walk; [gp−29872] = 0x645230, 262 refs — a CENTRAL global)**.
+     * - **THE PROGRAM SECTION (0x52E010 — FIRST LOOK)**: count = at(s1+1)
+     *   → #622 → **blez → 0x52DBCC (the version check!)**; **s5 =
+     *   [gp−29448]** (0x6453D8 — 20 refs — the program array base);
+     *   **sw v0,0(s5) — THE COUNT → [base+0]** (the phase-1 pattern!);
+     *   s3 = base+16; the stores so far: +4/+8 (−12/−8(s3)) — stride
+     *   16 — **THE FULL DECODE = 8gAS**.
+     * - **THE GBK CONSTANTS (8gAR)**: de+4172 = **"文件版本过高，请"**
+     *   ("File version too high, please...") — **THE VERSION-BRANCH
+     *   WARNING MESSAGE** (the 8gAH alternate path constructs it!);
+     *   de+4200 = "[图片]"; de+4208 = "[程序]"; de−3200 = "it.node != n"
+     *   (an assert-style string); de−9736 = 1.0f. **THE FILE FORMAT'S
+     *   OPTIONAL SECTIONS ARE MARKED BY GBK CHINESE TAGS MATCHED VIA
+     *   #402 — THE POSITIONAL SECTIONS (1-8) PRECEDE THEM.**
+     *
      * THE REAL PLAN: section-by-section (10 sections + the tail — ALL
-     * DECODED except SECTION 9 (the three-phase region) + pic + tail;
+     * DECODED except PHASE 2 (8gAS) + the program section + the tail;
      * the note section is a STRUCTURE BUILDER (the COW circular list),
      * not a flat parse); the open questions: the #622 C form (atoi-shaped), the
      * #242 C form (atof-shaped), the at(0)/at(1) header semantics
@@ -7908,10 +7972,14 @@ void VLECanvasView::readDataList(QStringList& list)
      * origin**, the dianxian +4 sentinel's
      * (0xff9696fa) origin (the parse OVERWRITES it — runtime/deal_*
      * or file value?), the points-count <= 100 guarantee (the
-     * saveDataList verifies), **SECTION 9's phase identities
-     * ([gp−27840]'s object + [gp−25260] the fun_graph candidate +
-     * [gp−31260] + the inner-loop s0 reassignment + the 4-way beqz
-     * dispatch)**. The gate-inert status:
+     * saveDataList verifies), **phase 2's identity ([gp−25260] the
+     * fun_graph candidate + [gp−31260] + the inner-loop s0
+     * reassignment + the 4-way beqz dispatch — 8gAS), phase 1's ±4
+     * record-origin ambiguity + [gp−27840]'s object identity (594
+     * refs), the program array's identity ([gp−29448]) + the program
+     * loop's full map, the #402 marker-match semantics, the
+     * [[sp+176]+608] store's target, the de−8060 constant's identity**.
+     * The gate-inert status:
      * openFromFile calls it — the gate never reaches it (main fails
      * first — "decode bad"). */
     (void)list;
