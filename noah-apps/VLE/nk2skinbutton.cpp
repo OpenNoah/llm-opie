@@ -88,15 +88,21 @@ QString NK2SkinButton::text() const
 
 /* click(QPoint) @0x43c7c4:
  *   if (m_captionButton) { menu = QPushButton::popup(); if (menu)
- *   menu->exec(p, 0); }  then tail-call QButton::clicked() (the signal). */
+ *   menu->exec(p, 0); else clicked(); } else clicked();  — i.e.
+ *   clicked() (the signal) only when no popup ran. */
 void NK2SkinButton::click(QPoint p)
 {
+    /* The vendor does not emit clicked() after a popup menu ran
+     * (2026-12-18; ours emitted it in both cases). Two clicked() calls
+     * in the source: GCC hoists the shared GOT load, as in the vendor. */
     if (m_captionButton) {
         QPopupMenu* menu = popup();
         if (menu)
             menu->exec(p, 0);
-    }
-    clicked();
+        else
+            clicked();
+    } else
+        clicked();
 }
 
 /* drawButtonLabel @0x43c2cc: an 8-BYTE PURE TAIL-CALL FORWARDER to
@@ -137,7 +143,10 @@ void NK2SkinButton::show()
  *   + IF m_captionButton, tail-call repaintTitleBar (machine-confirmed). */
 void NK2SkinButton::enabledChange(bool e)
 {
-    setPixmap(e ? m_pmState2 : m_pmNormal);
+    if (e)          /* if/else, not ?: (the vendor has two setPixmap calls) */
+        setPixmap(m_pmState2);
+    else
+        setPixmap(m_pmNormal);
     QButton::enabledChange(e);
     if (m_captionButton)
         repaintTitleBar();

@@ -117,7 +117,7 @@ public:
     QString text() const;                 /* return m_caption (copy) */
     void    click(QPoint p);              /* if (captionButton && popup())
                                              popup()->exec(&p, 0);
-                                             QButton::clicked() (tail) */
+                                             else QButton::clicked() */
     void    drawButtonLabel(QPainter*);   /* PURE FORWARDER to
                                              QPushButton::drawButtonLabel
                                              (the 8 B tail-call @0x43c2cc —
@@ -198,7 +198,7 @@ protected:
     QString m_caption;                    /* +240 */
     char    m_ctorFlag;                   /* +244 (the ctor bool arg) */
     int     m_margin;                     /* +248 (setMargin; initVar = 2) */
-    char    m_captionButton;              /* +252 (setCaptionButton) */
+    bool    m_captionButton;              /* +252 (setCaptionButton) */
     char    m_flag253;                    /* +253 */
     char    m_flag254;                    /* +254 */
 };
