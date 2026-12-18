@@ -8725,6 +8725,28 @@ void VLECanvasView::saveDataList(QStringList& list)
      * [gp−25492] write. **THE PER-RECORD SERIALIZATION follows the
      * same shape per field** (the reader's mirror).
      *
+     * **THE TWO_OBJ SECTION DETAIL (8gB4 — 0x535E88-0x536E1C): THE
+     * WRITER IS A FAITHFUL MIRROR OF READER §1** — the record loop:
+     * s4 = the counter; **s6 = record+280 (+= 312 — the fields via the
+     * NEGATIVE offsets −276..0)**; **THE STRIDE SPLIT AGAIN (s7 = 8i +
+     * s8 = 32i − s4 = 39i, ×8 = 312 — the 39<<3 trick, the reader's
+     * mirror)**; blez count → 0x536E1C (skip). Per record:
+     * - **name**: f([sp+1652], record+0) → [gp−25492] write.
+     * - **9 ints** (+4..+36 — UNROLLED, [gp−30264](buf, field, 10) ×9).
+     * - **7 doubles** (+232..+280 — the lwc1 $f0/$f1 pairs at −48..0(s6)
+     *   → **[gp−22260] ×7 — THE DOUBLE→STRING CONVERTER (the float-pair
+     *   mfc1 a2/a3 + the format code — the ×142 utility)**).
+     * - **THE 48 INNER INTS (+40..+228) IN 3 SUB-LOOPS** (Inner-1/2a/2b
+     *   mirrors): each **s1 += 8 per iteration (the PAIRS)** — 8
+     *   iterations × 2 ints (4(s1) + 0(s1) — the [gp−30264] ×6 sub-loop
+     *   sites) — the reader's pair structure mirrored.
+     * - **WORDS 72..77 (+288..+311) SKIPPED** (the reader doesn't write
+     *   them either — the write_answer terminals — BOTH skip ✓).
+     * - **THE PER-FIELD PATTERN**: convert ([gp−30264] int / [gp−22260]
+     *   double) → f into the [sp+1652] temp → the temp's refcount
+     *   detach → [gp−25492](scratch, &list, temp) write. **THE EXACT
+     *   SUB-LOOP OFFSET ORDER = the REAL round's detail.**
+     *
      * THE REAL PLAN: section-by-section (13 sections — the writer's
      * mirror of the reader); the open questions: the [gp−25492] ABI,
      * the [gp−22260]/[gp−29820] signatures, the per-field serialization
