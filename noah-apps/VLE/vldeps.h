@@ -578,7 +578,7 @@ QPixmap vleLoadPixmap(const QString&);
 void    showMainWindow(const char*);     /* @0x55c3d0 — IMPLEMENTED (vlfree.cpp) */
 void    execNEPlayer(const char*);       /* @0x4c388c (2508 B — the flash
                                             help player launcher) */
-int     isExistsSDCard();                /* @0x4643c8 — IMPLEMENTED (vlfree.cpp) */
+int     isExistsSDCard();                /* @0x4643c8 — IMPLEMENTED (vlstorage.cpp) */
 void    addRecentItemToList(QString, QString, QString); /* @0x4c4258
                                             (5696 B) — IMPLEMENTED
                                             (vlfree.cpp, round 4:

@@ -60,28 +60,7 @@ void execNEPlayer(const char* path)
                       QString::fromLatin1(buf, -1));
 }
 
-/* ------------------------------------------------------------------ */
-/* isExistsSDCard @0x4643c8 (232 B) — INSTRUCTION-LEVEL */
-/* ------------------------------------------------------------------ */
-
-int isExistsSDCard()
-{
-    /* JZ4740 MMC/SD driver proc entry: "INSERT" when a card is in. */
-    FILE* f = fopen("/proc/jz/mmc", "rb");
-    if (!f) {
-        puts("open '/proc/jz/mmc'file fail ");   /* vendor literal, sic */
-        return 0;
-    }
-    char buf[8];
-    if (fread(buf, 1, 6, f) == 6) {   /* 6 = strlen("INSERT") */
-        buf[6] = 0;
-        /* vendor quirk: no fclose on this path; the FILE leaks
-         * (2026-12-18, Ghidra + objdump: fclose only on a short read) */
-        return strcmp(buf, "INSERT") == 0;
-    }
-    fclose(f);
-    return 0;
-}
+/* isExistsSDCard @0x4643c8 is in vlstorage.cpp (the VLStorage TU). */
 
 /* ------------------------------------------------------------------ */
 /* showMainWindow @0x55c3d0 (384 B) — INSTRUCTION-LEVEL */
