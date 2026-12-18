@@ -2975,82 +2975,43 @@ void CTextRichString::insert(int index, const QString& c,
  * The full decode + the vtable/ownership proofs are in the header's
  * 8cy block comment. ---- */
 
-CTextTableCell::CTextTableCell(CTextTable* table, int row, int col,
+CTextTableCell::CTextTableCell(CTextTable* table, int row, int column,
                                const QMap<QString, QString>& attr,
-                               const QStyleSheetItem* ssItem,
-                               const CTextCharFormat& fmt1,
+                               const QStyleSheetItem* style,
+                               const CTextCharFormat& fmt,
                                const QString& context,
                                const QMimeSourceFactory& factory,
-                               const QStyleSheet* ss,
-                               const QString& source2,
-                               int& state)
-    : m_rect8(), m_table24(table), m_rich28(0), m_brush32(0),
-      m_row36(row), m_col40(col), m_rowSpan44(1), m_colSpan48(1),
-      m_pct52(0), m_w56(32767), m_w60(0), m_flag64(0)
+                               const QStyleSheet* sheet,
+                               const QString& doc,
+                               int& pos)
 {
-    /* vendor @0x51548c (3756 B, 941 inst) — round 8dz, IMPLEMENTED.
-     * **THE SOURCE FOUND**: vendor-src/qt-2.3.10/src/kernel/qrichtext.cpp
-     * :3005-3053 (QTextTableCell's ctor — transcribed verbatim; the
-     * member map: parent→m_table24, richtext→m_rich28, background→
-     * m_brush32, row_→m_row36, col_→m_col40, rowspan_→m_rowSpan44,
-     * colspan_→m_colSpan48, stretch_→m_pct52, maxw→m_w56, minw→
-     * m_w60, hasFixedWidth→m_flag64, geom→m_rect8 (the QRect()
-     * default {0,0,-1,-1} — qrect.h:53 ≡ the machine's +8..+20 stores
-     * + the align=0 at +4 (the QLayoutItem member — qabstractlayout.h:
-     * 91-92/117 — the machine's `sw zero,4(s4)` @0x5154dc ≡ the
-     * skeleton's base-ctor default; **sizeof == 68 == the machine's
-     * new(68) @0x515ff04-08 from parseTable**)). THE MACHINE MATCHES
-     * the source leg for leg:
-     *   - maxw = QWIDGETSIZE_MAX (**32767** — qwidget.h:882 — the
-     *     `li v0,32767` @0x5154d8 + the [s4+56] store @0x5154f4);
-     *     minw = 0; parent/row_/col_/stretch_ (the init list ≡ the
-     *     machine's @0x5154e0-515504);
-     *   - **richtext = new CRichText(attr, source2, state, ssItem,
-     *     fmt1, context, table->m_margin72, &factory, ss)** — the
-     *     new(156) @0x515508-14 + the 9-arg ctor @0x51555c-64 (8dy)
-     *     — **the margin arg = [table+72] = cellpadding** @0x51553c
-     *     (the source's parent->cellpadding — the QTextTable member
-     *     map @qrichtext.cpp:96-118: layout/cells/painter/cachewidth/
-     *     fixwidth/**cellpadding@+72** / cellspacing/border/outerborder/
-     *     stretch/innerborder/place ≡ the skeleton's m_grid24/m_cells28/
-     *     m_painter60/m_x64/m_x68/**m_margin72** / m_cellspacing76/
-     *     m_border80/m_x84/m_x88/m_x92/m_placement96);
-     *   - rowspan_/colspan_ = 1 (the init list ≡ the machine's
-     *     @0x515580-84) + the **colspan/rowspan attr overwrites**
-     *     (the contains gates + the operator[] descents + the toInt
-     *     — 'colspan' str@5d08a8 @0x515588-0x51570c, 'rowspan'
-     *     str@5d08b0 @0x515774-0x5158f8);
-     *   - background = 0 (the init list ≡ @0x515960) + the **bgcolor
-     *     leg**: contains → QColor(attr["bgcolor"]) (the QString ctor
-     *     @0x515aec) → new QBrush(QColor, SolidPattern default)
-     *     (@0x515b04/0x515b24 — qbrush.h:53);
-     *   - hasFixedWidth = FALSE (the init list ≡ @0x515b88 — the BYTE
-     *     store sb ≡ the char member) + the **width leg**: contains →
-     *     s = attr["width"] (the copy ctor @0x515d1c) → w =
-     *     s.toInt(&b) (@0x515d78 — the bool temp @sp+48) → b: **maxw
-     *     = minw = w + hasFixedWidth = TRUE** (@0x515da0-515dac —
-     *     [s4+60]/[s4+64]=1/[s4+56]); !b: **s = s.stripWhiteSpace()**
-     *     (@0x515f44) → **s.length() > 1 && s[len-1] == '%'** (the
-     *     sltiu <2 @0x515fc4) → **stretch_ = s.left(len-1).toInt()**
-     *     (@0x51600c leftEj + the toInt);
-     *   - **parent->addCell(this)** @0x515df4-0x515e00 (the 8cy
-     *     implementation — QGList::append + QGridLayout::addMultiCell
-     *     (..., align=0) — the machine's direct stub call @0x4f0188).
-     * The mangled name matches the vendor (_ZN14CTextTableCellC1E
-     * P10CTextTableiiRK4QMapI7QStringS3_EPK15QStyleSheetItemRK15
-     * CTextCharFormatRKS3_RK18QMimeSourceFactoryPK11QStyleSheetSE_Ri —
-     * verified in the 8dx parseTable call site). */
-    m_rich28 = new CRichText( attr, source2, state, ssItem,
-                              fmt1, context, table->m_margin72, &factory, ss );
+    /* Qt 2.3's QTextTableCell ctor (qrichtext.cpp), 2026-12-18. Field
+     * map: maxw m_w56, minw m_w60, parent m_table24, row_/col_
+     * m_row36/m_col40, stretch_ m_pct52, richtext m_rich28, rowspan_/
+     * colspan_ m_rowSpan44/m_colSpan48, background m_brush32,
+     * hasFixedWidth m_flag64. */
+    m_w56 = QWIDGETSIZE_MAX;
+    m_w60 = 0;
+
+    m_table24 = table;
+    m_row36 = row;
+    m_col40 = column;
+    m_pct52 = 0;
+    m_rich28 = new CRichText( attr, doc, pos, style,
+                              fmt, context, m_table24->m_margin72, &factory, sheet );
+    m_rowSpan44 = 1;
+    m_colSpan48 = 1;
     if ( attr.contains("colspan") )
         m_colSpan48 = attr["colspan"].toInt();
     if ( attr.contains("rowspan") )
         m_rowSpan44 = attr["rowspan"].toInt();
 
+    m_brush32 = 0;
     if ( attr.contains("bgcolor") ) {
         m_brush32 = new QBrush(QColor( attr["bgcolor"] ));
     }
 
+    m_flag64 = FALSE;
     if ( attr.contains("width") ) {
         bool b;
         QString s( attr["width"] );
@@ -3058,7 +3019,7 @@ CTextTableCell::CTextTableCell(CTextTable* table, int row, int col,
         if ( b ) {
             m_w56 = w;
             m_w60 = m_w56;
-            m_flag64 = 1;
+            m_flag64 = TRUE;
         } else {
             s = s.stripWhiteSpace();
             if ( s.length() > 1 && s[ (int)s.length()-1 ] == '%' )
@@ -3066,7 +3027,7 @@ CTextTableCell::CTextTableCell(CTextTable* table, int row, int col,
         }
     }
 
-    table->addCell( this );
+    m_table24->addCell( this );
 }
 
 CTextTableCell::~CTextTableCell()
@@ -3232,15 +3193,15 @@ void CTextTableCell::realize()
      * skeleton re-calls per doLayout site). The flow() re-call after
      * the second layout (the pointer = [cr+120] — doLayout doesn't
      * re-point it; the m_x4 re-read is the point). */
-    if (m_flag64 != 0)
+    /* Qt 2.3's QTextTableCell::realize (2026-12-18) */
+
+    if ( m_flag64 )
         return;
-    CRichText* cr = m_rich28;
-    cr->doLayout(painter(), 32767);
-    CTextFlow* flow = cr->flow();
-    m_w56 = flow->m_x4 + 6;
-    cr->doLayout(painter(), 0);
-    flow = cr->flow();
-    m_w60 = flow->m_x4;
+
+    m_rich28->doLayout(painter(), QWIDGETSIZE_MAX );
+    m_w56 = m_rich28->flow()->m_x4 + 6;
+    m_rich28->doLayout(painter(), 0 );
+    m_w60 = m_rich28->flow()->m_x4;
 }
 
 void CTextTableCell::draw(int x, int y, int ox, int oy, int cx, int cy,
@@ -3300,10 +3261,9 @@ void CTextTableCell::draw(int x, int y, int ox, int oy, int cx, int cy,
 }
 
 CTextTable::CTextTable(const QMap<QString, QString>& attr)
-    : m_grid24(0), m_painter60(0), m_x64(0), m_x68(0), m_margin72(1),
-      m_cellspacing76(2), m_border80(0), m_x84(0), m_x88(0), m_x92(1),
-      m_placement96(0)
 {
+    /* (2026-12-18) No member-init list, as in Qt and the vendor: the
+     * painter (+60) stays unset until draw(). */
     /* vendor @0x4fcf38 (4848 B) — round 8dB, IMPLEMENTED (**THE
      * SOURCE FOUND**: vendor-src/qt-2.3.10/src/kernel/qrichtext.cpp
      * :2812-2857 (QTextTable's ctor — transcribed verbatim; the
@@ -3337,11 +3297,6 @@ CTextTable::CTextTable(const QMap<QString, QString>& attr)
      * border path (8cy) — the source's UNCONDITIONAL store covers it
      * (the border==0 case: the source gives 0 — the machine's garbage
      * — the skeleton's 0 = the defensive choice, documented). */
-    m_flag4 = 1;
-    m_x8 = 0;
-    m_y12 = 0;
-    m_w16 = -1;
-    m_h20 = 0;
 
     /* ---- the source transcription (qrichtext.cpp:2817-2856) ---- */
     m_cellspacing76 = 2;
@@ -3678,39 +3633,21 @@ void CTextTable::realize(QPainter* p)
      * 0 with the table's cell-width accumulation" CORRECTED: realize
      * zeroes m_w16; the accumulation would be the cells'-realize's
      * business — PENDING). Return: void. */
-    if (p != 0) {
-        m_painter60 = p;
-        /* ROUND 8dB — the DPI-scale block @0x50079c-0x5008e4 now
-         * IMPLEMENTED (**THE SOURCE FOUND**: qrichtext.cpp:3266-3274:
-         * `if ( p && p->device()->devType() != QInternal::Printer )` →
-         * the QPaintDeviceMetrics + scale_factor(logicalDpiX()) (the
-         * v/96 helper @qrichtext.cpp:119-122 ≡ the 0x4EF550 div.d
-         * helper, 8dp) scaling **cellspacing/border/innerborder/
-         * outerborder** (the four int members — m_cellspacing76/
-         * m_border80/m_x92/m_x84)). **The direction: != Printer (3)
-         * → SCALE** — the table's == 3-EXCLUDED check vs the image/
-         * hline == 3 check (the 8dp/8dq "inconsistency" — the SOURCE
-         * CONFIRMS the table's != direction; QInternal::Printer = 0x03
-         * — qnamespace.h (src): the PaintDeviceFlags enum {Widget=1,
-         * Pixmap=2, Printer=3, ...}). The devType() read: the 8dp/8dq
-         * devFlags byte-cast idiom ((devBytes[8] | devBytes[9]<<8) &
-         * 0xf) — devFlags@+8 (the QWS QPaintDevice layout; QInternal
-         * is NOT in the public include tree — the raw read stays).
-         * logicalDpiX = the metric(7) call (the PdmDpiX=7 family,
-         * 8dp). */
-        QPaintDevice* dev = p->device();
-        if (dev->devType() != QInternal::Printer) {
-            QPaintDeviceMetrics metrics(dev);
-            double xscale = scale_factor(metrics.logicalDpiX());
-            m_cellspacing76 = (int)(m_cellspacing76 * xscale);
-            m_border80 = (int)(m_border80 * xscale);
-            m_x92 = (int)(m_x92 * xscale);      /* innerborder */
-            m_x84 = (int)(m_x84 * xscale);      /* outerborder */
-        }
+    /* Qt 2.3's QTextTable::realize (2026-12-18). The painter is
+     * stored even when p is null (ours stored it only for non-null).
+     * Qt scales on NON-printer devices (sic), as does the vendor. */
+    m_painter60 = p;
+    if ( p && p->device()->devType() != QInternal::Printer ) {
+        QPaintDeviceMetrics metrics(p->device());
+        double xscale = scale_factor( metrics.logicalDpiX() );
+        m_cellspacing76 = int(m_cellspacing76 * xscale);
+        m_border80 = int(m_border80 * xscale);
+        m_x92 = int(m_x92 * xscale);
+        m_x84 = int(m_x84 * xscale);
     }
-    CTextTableCell* cell;
-    for (cell = m_cells28.first(); cell != 0; cell = m_cells28.next())
+    for (CTextTableCell* cell = m_cells28.first(); cell; cell = m_cells28.next() )
         cell->realize();
+
     m_w16 = 0;
 }
 
@@ -3890,11 +3827,6 @@ CTextLineBreak::CTextLineBreak(const QMap<QString, QString>& attr)
      * CTextCustomItem ctor — the 8da-proven stores): +4 = 1 (the
      * QShared count), +16 = -1 (width), +8/+12/+20 = 0 (xpos/ypos/
      * height). */
-    m_flag4 = 1;
-    m_x8 = 0;
-    m_y12 = 0;
-    m_w16 = -1;
-    m_h20 = 0;
 
     m_clear24 = 0;   /* clr = ClearNone */
     if ( attr.contains("clear") ) {

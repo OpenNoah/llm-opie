@@ -749,6 +749,9 @@ public:
                            * (@0x4f7174-7c) */
     };
 
+    CTextCustomItem()
+        : m_flag4(1), m_x8(0), m_y12(0), m_w16(-1), m_h20(0)
+    {}   /* Qt's: QShared count = 1, xpos(0), ypos(0), width(-1), height(0) */
     virtual ~CTextCustomItem() { }
         /* INLINE (2026-12-18): the vendor has D1 @0x5181f4 / D0 but no
          * D2 — the derived dtors inline the base vptr store */
@@ -2769,7 +2772,7 @@ public:
                               * base; the numeric 'width' path */
     int m_w60;               /* +60 — the numeric 'width'; minimumSize's
                               * cap + heightForWidth's base */
-    char m_flag64;           /* +64 — 1 when the numeric 'width' parsed
+    bool m_flag64;           /* +64 Qt's bool hasFixedWidth; — 1 when the numeric 'width' parsed
                               * ok */
 };                                   /* sizeof == 68 == the vendor's new(68) */
 
@@ -2988,12 +2991,8 @@ public:
          * default-ctor (@0x5046f8 — the member init); the +44
          * placement = 0 (@0x504c58); the +52 QString = shared_null
          * (@0x504710-3c — the member init). The +48 width copy: the
-         * vendor has NO init — zeroed defensively. */
-        m_flag4 = 1;
-        m_x8 = 0;
-        m_y12 = 0;
-        m_w16 = -1;
-        m_h20 = 0;
+         * vendor has NO init — zeroed defensively. The base fields
+         * come from CTextCustomItem's (Qt's) ctor. */
     }
 
     ~CTextImage();
@@ -3184,11 +3183,8 @@ public:
          * @0x4f10d0/0x4f110c (~60 B %s no exported ctor; the true
          * signature UNKNOWN %s no observable param use). The PROVEN
          * inits: +4 = 1, **+20 h = 8** (the line-thickness default %s
-         * the ONLY class-specific data), +16 = -1, +8 = 0, +12 = 0. */
-        m_flag4 = 1;
-        m_x8 = 0;
-        m_y12 = 0;
-        m_w16 = -1;
+         * the ONLY class-specific data), +16 = -1, +8 = 0, +12 = 0
+         * (the base fields from CTextCustomItem's ctor). */
         m_h20 = 8;
     }
 
