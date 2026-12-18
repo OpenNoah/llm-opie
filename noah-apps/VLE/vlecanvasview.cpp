@@ -8747,6 +8747,27 @@ void VLECanvasView::saveDataList(QStringList& list)
      *   detach → [gp−25492](scratch, &list, temp) write. **THE EXACT
      *   SUB-LOOP OFFSET ORDER = the REAL round's detail.**
      *
+     * **THE HDBZQ SECTION DETAIL (8gB5 — 0x536EA0-0x5388DC): THE
+     * WRITER MIRRORS READER §2** — the count scan: **THE TERMINATED
+     * FIELD = record+12** (DIFFERENT from two_obj's +8! — s2 = the
+     * first [record+12]==0 index, max 50) → the count write (the same
+     * pattern). **THE RECORD LOOP**: s3 = record+156 (the reader's
+     * anchor), += 224; s1 += 1; beq s2,s1 → exit; **THE STRIDE SPLIT
+     * FOR THE NAME (s1<<8 − s1<<5 = 224i — the 256−32 split, yet
+     * another variant!)**. Per record = **THE READER'S 24 ENTRIES**:
+     * name + **16 ints** (+4..+16, +80..+96, +108..+156 — the
+     * [gp−30264] ×16 + count) + **7 doubles** (+24..+72 — the lwc1
+     * $f0/$f1 pairs at −132..−84(s3) → **[gp−22260] ×7**).
+     * **THE DOUBLE→STRING CONVERTER RESOLVED (8gB5): [gp−22260] =
+     * the FORMAT-BASED number→string (sprintf-shaped: (out, double via
+     * mfc1 a2/a3, stack: format code + precision))** — the hdbzq doubles
+     * use **format 103 ('g') + precision 6** (the external sites use
+     * 102 ('f')) — **THE PRECISION-6 FORMAT = A ROUND-TRIP LOSSY
+     * CONVERTER (the reader's toDouble parses what the writer's %g
+     * formats — the vendor's faithful behavior)**. THE LOOP CONTROL
+     * FLOW is non-contiguous (the body spans a wide address range) —
+     * the REAL round's detail.
+     *
      * THE REAL PLAN: section-by-section (13 sections — the writer's
      * mirror of the reader); the open questions: the [gp−25492] ABI,
      * the [gp−22260]/[gp−29820] signatures, the per-field serialization
