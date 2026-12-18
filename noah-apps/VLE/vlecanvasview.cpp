@@ -8873,6 +8873,35 @@ void VLECanvasView::saveDataList(QStringList& list)
         }
     }
 
+    /* THE dianxian SECTION (the reader §3 MIRROR — 8gAK/8gB6): marker +
+     * the terminated-scan count (record+820 = the MODE == 0, max 500) +
+     * the records (name + 3 ints +4/+8/+12 + the point count +816 +
+     * THE POINTS (N pairs x,y → +16..+815) + the mode +820 + the
+     * tracker +824). The writer writes the STORED N (the reader's
+     * self-referential overflow quirk is the reader's). */
+    list.append(QString("[电线]"));
+    {
+        int n = 0;
+        while (n < 500 && dianxian[n * 212 + 205] != 0)
+            n++;
+        list.append(QString::number(n));
+        for (int rec = 0; rec < n; rec++) {
+            int* r = dianxian + rec * 212;
+            list.append(*(QString*)(void*)r);
+            list.append(QString::number(r[1]));
+            list.append(QString::number(r[2]));
+            list.append(QString::number(r[3]));
+            int pc = r[204];
+            list.append(QString::number(pc));
+            for (int p = 0; p < pc; p++) {
+                list.append(QString::number(r[4 + 2 * p]));
+                list.append(QString::number(r[5 + 2 * p]));
+            }
+            list.append(QString::number(r[205]));
+            list.append(QString::number(r[206]));
+        }
+    }
+
     /* THE 3_15vbiao + 06_3abiao SECTIONS (the reader §4/§5 MIRROR —
      * THE CLONE PAIR): marker + the terminated-scan count (record+32 =
      * the FLAG field == 0, max 200) + the records (name + 2 ints +4/+8
@@ -8988,11 +9017,72 @@ void VLECanvasView::saveDataList(QStringList& list)
         }
     }
 
-    /* THE REMAINING SECTIONS (note COW / dianxian points / heihezi /
-     * phase 1 / phase 2 fun_graph / pic / program): placeholders — the
-     * survey (8gB6) gives the per-section table; the complex parts (the
-     * note COW list, the dianxian points sub-loop, the pic/program
-     * marker gates) land in the following rounds. */
+    /* *** THE TRANSCRIPTION IS INCOMPLETE — THE SECTION ORDER IS THE
+     * WRITER'S (two_obj → hdbzq → dianxian → 3_15vbiao → 06_3abiao →
+     * ddszkg → dcjdq → note → heihezi → phase 1 → phase 2 → pic →
+     * program). The COMPLEX sections (note COW / phase 1 / phase 2
+     * fun_graph / program) are PLACEHOLDERS (they write nothing yet) —
+     * the writer's output is malformed until they land. The 8gB6 survey
+     * gives their tables. *** */
+
+    /* THE note SECTION (the reader's note — 8gAP): PLACEHOLDER — the
+     * COW circular 12-byte-node list at +48 (factory #462 / shared-null
+     * / #288 attach) + the +20 QString helper ([gp−21084]) — the
+     * reader's BLOCKED counterparts. Max 100, stride 56, marker
+     * "[多行注释]". */
+
+    /* THE heihezi SECTION (the reader §8 MIRROR — 8gAQ/8gB6): marker +
+     * the terminated-scan count (record+0 = the FLAG == 0, max 100) +
+     * the records (6 ints +0..+20 THEN the name QString +24 — the
+     * reader reads the ints FIRST). */
+    list.append(QString("[黑盒子]"));
+    {
+        int n = 0;
+        while (n < 100 && heihezi[n * 7] != 0)
+            n++;
+        list.append(QString::number(n));
+        for (int rec = 0; rec < n; rec++) {
+            int* r = heihezi + rec * 7;
+            list.append(QString::number(r[0]));
+            list.append(QString::number(r[1]));
+            list.append(QString::number(r[2]));
+            list.append(QString::number(r[3]));
+            list.append(QString::number(r[4]));
+            list.append(QString::number(r[5]));
+            list.append(*(QString*)(void*)((char*)r + 24));
+        }
+    }
+
+    /* THE phase 1 SECTION (the reader's phase 1 — 变量): PLACEHOLDER —
+     * [gp−27840] (the variable structure — the identity open); the
+     * stride-68 do-while (7 entries/iter). Marker "[变量]". */
+
+    /* THE phase 2 SECTION (the reader's phase 2 — 曲线 = fun_graph,
+     * CONFIRMED 8gB6): PLACEHOLDER — max 10, stride 384, terminated
+     * record+68; the 21-entry header + the 5×10 inner; the registration
+     * (#462(4)) + the callbacks BLOCKED. Marker "[曲线]". */
+
+    /* THE pic SECTION (the reader's pic — 8gAR/8gB6): marker "[图片]" +
+     * the terminated-scan count (record+12 = the B-flag == 0, max 200)
+     * + the records (3 ints: cx +4, cy +8, B +12 — the QImage* at +0 is
+     * NOT serialized). */
+    list.append(QString("[图片]"));
+    {
+        int n = 0;
+        while (n < 200 && pic[n * 4 + 3] != 0)
+            n++;
+        list.append(QString::number(n));
+        for (int rec = 0; rec < n; rec++) {
+            int* r = pic + rec * 4;
+            list.append(QString::number(r[1]));
+            list.append(QString::number(r[2]));
+            list.append(QString::number(r[3]));
+        }
+    }
+
+    /* THE program SECTION (the reader's program — 8gAT/8gB6):
+     * PLACEHOLDER — stride 2016, 4 ints + N QStrings (the sub-loop);
+     * the [gp−29448] identity open. Marker "[程序]". */
 }
 
 void VLECanvasView::do_found_lian1(int x, int y)
