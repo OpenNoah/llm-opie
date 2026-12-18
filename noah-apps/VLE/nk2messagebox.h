@@ -272,7 +272,9 @@ public:
      * 3 = the red error disc (IconError — the vendor's enumerator
      * name is pending the setIcon(Icon)/call-site rounds). Any other
      * value → empty pixmap (@0x43f35c). */
-    enum Icon {
+    enum Icon {   /* Qt's QMessageBox::Icon values (NoIcon, Information,
+                   * Warning, Critical) */
+        NoIcon          = 0,
         IconInformation = 1,
         IconWarning     = 2,
         IconError       = 3

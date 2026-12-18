@@ -169,9 +169,10 @@ NK2MessageBox::~NK2MessageBox()
  * the tail == a plain virtual call. */
 void NK2MessageBox::setText(const QString& text)
 {
-    if (m_textWidget)
-        m_textWidget->setText(text);
+    /* Qt 2.3's QMessageBox::setText verbatim (2026-12-18; Ghidra) */
+    m_textWidget->setText( text );
 }
+
 
 /* setIconPixmap @0x43e624 (80 B) — INSTRUCTION-LEVEL:
  *   QLabel::setPixmap([this+172]+8, pm)  — the vendor's direct call
@@ -182,13 +183,13 @@ void NK2MessageBox::setText(const QString& text)
  *   [container+4] = 0  (@0x43e660 — the flag4 field).
  * DEVIATION: the vendor has no null guard; ours returns early when
  * init hasn't run (defensive). */
-void NK2MessageBox::setIconPixmap(const QPixmap& pm)
+void NK2MessageBox::setIconPixmap(const QPixmap& pixmap)
 {
-    if (!m_buttons)
-        return;
-    m_buttons->iconLabel.setPixmap(pm);
-    m_buttons->flag4 = 0;
+    /* Qt 2.3's QMessageBox::setIconPixmap verbatim (2026-12-18; Ghidra) */
+    m_buttons->iconLabel.setPixmap(pixmap);
+    m_buttons->flag4 = NoIcon;
 }
+
 
 /* setIcon(Icon) @0x43f8f8 (212 B) — INSTRUCTION-LEVEL:
  *   QStyle* st = style();                       (@0x43f91c)
@@ -207,9 +208,12 @@ void NK2MessageBox::setIcon(const QPixmap& pm)
 
 void NK2MessageBox::setIcon(Icon icon)
 {
-    QStyle& st = style();          /* QWidget::style() returns QStyle& */
-    setIconPixmap(standardIcon(icon, (Qt::GUIStyle)st));
+    /* Qt 2.3's QMessageBox::setIcon verbatim (2026-12-18; Ghidra):
+     * ours did not store mbd->icon (flag4). */
+    setIconPixmap( standardIcon(icon, style()) );
+    m_buttons->flag4 = icon;
 }
+
 
 /* ------------------------------------------------------------------ */
 /* standardIcon(Icon, Qt::GUIStyle) @0x43f308 (1520 B) —
@@ -691,18 +695,19 @@ void NK2MessageBox::adjustSize()
  * first slot is checked before the loop (a0 starts at 1 after the
  * delay-slot increment — the scan covers 0..count-1 exactly once);
  * not-found → -1. The container may be 0 (init skeleton) → guard. */
-int NK2MessageBox::indexOf(int n) const
+int NK2MessageBox::indexOf(int button) const
 {
-    if (!m_buttons)
-        return -1;
-    const Nk2BtnCont* c = m_buttons;
-    if (c->specs[0] == n)
-        return 0;
-    for (int i = 1; i < c->count; i++)
-        if (c->specs[i] == n)
-            return i;
-    return -1;
+    /* Qt 2.3's QMessageBox::indexOf verbatim (2026-12-18; Ghidra) */
+    int index = -1;
+    for ( int i=0; i<m_buttons->count; i++ ) {
+        if ( m_buttons->specs[i] == button ) {
+            index = i;
+            break;
+        }
+    }
+    return index;
 }
+
 
 /* setButtonText(int, QString const&) @0x43ebf4 (164 B) —
  * IDENTICAL (2026-12-18).
@@ -737,14 +742,16 @@ void NK2MessageBox::setButtonText(int n, const QString& text)
  * "last matching id, else 0". */
 void NK2MessageBox::buttonClicked()
 {
-    int id = 0;
-    if (m_buttons) {
-        for (int i = 0; i < m_buttons->count; i++)
-            if (m_buttons->widgets[i] == m_clickedWidget)
-                id = m_buttons->specs[i];
+    /* Qt 2.3's QMessageBox::buttonClicked verbatim (2026-12-18; Ghidra) */
+    int reply = 0;
+    const QObject *s = sender();
+    for ( int i=0; i<m_buttons->count; i++ ) {
+        if ( m_buttons->widgets[i] == s )
+            reply = m_buttons->specs[i];
     }
-    done(id);
+    done( reply );
 }
+
 
 /* setCloseTime(int) @0x43e3bc (24 B) — INSTRUCTION-LEVEL: the static
  * store, nothing else. */
