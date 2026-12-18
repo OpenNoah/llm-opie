@@ -7452,8 +7452,76 @@ void VLECanvasView::openFromFile(const QString& listFile, const char* blobFile)
 
 void VLECanvasView::readDataList(QStringList& list)
 {
-    /* @0x529834 (19644 B) — STUB (the data-list reader — the save/load
-     * monster round). */
+    /* @0x529834 (19644 B — THE LIST-ENTRY PARSER) — STUB; **THE 8gAH
+     * STRUCTURAL MAP** (rdl.txt, 4836 lines — the full decode is the
+     * multi-round arc; the map below is the REAL round's blueprint):
+     *
+     * THE SHAPE: **NO file I/O** — it PARSES the QStringList that
+     * readDataFromFile already filled (openFromFile's caller). The
+     * 622 calls / 4836 lines = a long FLAT sequence of parse blocks
+     * (the big-three slots uniformly distributed ~10-33 per 600 lines)
+     * — one section per array.
+     *
+     * THE SLOT TABLE (the dispatcher IDs):
+     * - [gp−20468] = 0x55A0E8 (.text) ×192 — **the list-entry accessor**
+     *   (a0 = list, a1 = i → the QString& — QStringList::at(i)-shaped).
+     * - [gp−31056] = stub #622 (**selector 336**) ×133 — **the
+     *   string→int conversion** (a0 = QString, a1 = 0, a2 = **10** —
+     *   the base; the blez-consumed result = the int — toInt(&ok?,10)-
+     *   shaped; the exact C form = the REAL round's open question —
+     *   atoi(entry)-shaped is the stand-in candidate).
+     * - [gp−26524] = **f = QString::operator=** (the 8ft resolution)
+     *   ×209.
+     * - [gp−24332] = the SHARED-NULL SLOT; [gp−25000] = the FACTORY
+     *   (1850); stub #288 = **1851** (the attach variant — the
+     *   preamble's lazy-init); [gp−25424] = the DESTRUCTOR (1744) ×14
+     *   (the epilogue's detach); [gp−32160] = operator delete (60) ×6.
+     * - [gp−24144] = #242 (**2064**) ×30; [gp−28168] = #462 (**1058**)
+     *   ×8; [gp−32096] = #681 (**76**) ×4; [gp−24688] = 0x5C2FF4 (.text)
+     *   ×3; [gp−27092] = #402 (**1327**) ×2.
+     * - The preamble's others: [gp−29444] (the 'V' SEARCH — the sb-86
+     *   pattern), [gp−20748] (the mid/length), [gp−29944] (the FLOAT
+     *   conversion — mov.s-consumed), [gp−29820] (the de−3200 caller),
+     *   [gp−30920], [gp−29988] (a global).
+     *
+     * THE PREAMBLE (0x529878): the shared-null ATTACH (slot → factory
+     * 1850 if null → [obj] += 1 — the protect-increment, the dianxian
+     * pattern); at(0) → the local (sp+72) + #288(1851) + s0 = [v0+12];
+     * the 'V' search ([gp−29444](local, sp+42 {sb 86 'V', sb 0}, −1, 1))
+     * + the mid ([gp−20748]) + the FLOAT conversion ([gp−29944] →
+     * mov.s $f20) + cvt.d.s + **c.lt.d vs de+3872 = 2.1** — **THE
+     * VERSION BRANCH**: x <= 2.1 → 52cec (the main parse); x > 2.1 →
+     * 529c8 ([gp−29820](de−3200) + [gp−24688](de+4172) — the alternate
+     * path); then the shared-null DETACH (ref--; slot clear +
+     * destructor 1744 if null — the repeatable dance ×14).
+     *
+     * THE COUNT: at(2) → #622(336, base 10) → **blez → 52e2bc** (the
+     * DEFAULT-CONSTANT path: li s0,4/a1,4 → b 52a5ac — the tail's
+     * constant blocks write the sentinels **−15/15/−21/−16/−17/20/12**
+     * into the record fields (+4/+8/+36/+40/+68/+100/+104) — the
+     * missing-entry fallbacks).
+     *
+     * THE SECTION MAP (the array order + the rdl.txt line ranges):
+     *   two_obj 324-880 (record 0: name = at(3) → f(record+0);
+     *     type = at(4)→+4; flag = at(5)→+8; +12 = at(6); +16 = at(7);
+     *     ... — the s0 = base+36 NEGATIVE-offset stores; the record
+     *     stride ×312 via the 39<<3 trick; s4 = the record counter,
+     *     s3 = the entry cursor (+1 per field))
+     *   → hdbzq 884 → dianxian 1373 → 3_15vbiao 1586 → 06_3abiao
+     *   1863 → ddszkg 2140 → dcjdq 2391 → heihezi 3191 → pic 4227 →
+     *   the tail 4350 (two_obj again + the default-constant blocks).
+     *
+     * THE BLOCK PATTERN (every section): at(i) → f(local, entry) →
+     * [#622 conversion → sw record+X] OR f(record+X, local) — the
+     * name fields via f (the +0 QString), the int fields via the
+     * conversion + sw.
+     *
+     * THE REAL PLAN: section-by-section (9 sections, each a parse
+     * loop); the open questions: the #622 C form (atoi-shaped), the
+     * at(0)/at(1) header semantics (the 2.1 version branch), the
+     * default-constant blocks' trigger conditions. The gate-inert
+     * status: openFromFile calls it — the gate never reaches it (main
+     * fails first — "decode bad"). */
     (void)list;
 }
 
