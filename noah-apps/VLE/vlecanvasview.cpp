@@ -7536,10 +7536,17 @@ void VLECanvasView::readDataList(QStringList& list)
      *   DECODED: the structure-builder = THE NOTE PARSER; [gp−32236] =
      *   the note_array base; the circular 12-B-node refcounted list at
      *   record+48; the preamble @0x52C1BC = the dcjdq count<=0 target)
-     *   → heihezi 3171+ (the preamble
-     *   @0x52C9B8 = the mystery count<=0 target; **s4 = base+24 = the
-     *   QString name cursor**; the record = 28 B; count → blez →
-     *   0x52CC1C) → pic 4227 →
+     *   → heihezi 3171-3323 (8gAQ — DECODED: **7 entries/record** —
+     *   6 ints (+0 FLAG, +4..+20) + QString (+24); the preamble
+     *   @0x52C9B8 = the note count<=0 target; s1 = base+20, s4 =
+     *   base+24; NO tracker, NO callback, NO doubles — the simplest
+     *   section) → **SECTION 9 (THREE PHASES) 3324-4350** (8gAQ
+     *   DISCOVERY — phase 1: [gp−27840] (594 refs — THE CENTRAL
+     *   GLOBAL) count@+0 + the stride-68 do-while; phase 2:
+     *   [gp−25260] **stride 384 = THE FUN_GRAPH CANDIDATE** +
+     *   [gp−31260] the parallel ptr array + #462(4) + [gp−29568] +
+     *   the inner loop; phase 3 = THE PIC SECTION (~0x52D948+, the
+     *   slot ref at 4227) — the full decode = round 8gAR) →
      *   the tail 4350 (two_obj again + the default-constant blocks).
      *
      * THE BLOCK PATTERN (every section): at(i) → f(local, entry) →
@@ -7834,10 +7841,62 @@ void VLECanvasView::readDataList(QStringList& list)
      *   base**; [gp−24332] = the shared-null TEMPLATE slot (the
      *   factory-1850 lazy-init inside the section too).
      *
+     * **THE SECTION 8 DETAIL (the heihezi — 8gAQ's full decode,
+     * rdl.txt 3171-3323 / 0x52C9B8-0x52CC18): THE SIMPLEST SECTION** —
+     * **7 ENTRIES PER RECORD** (the record = 28 B ✓ the map):
+     * - the preamble: count = at(s8+1) → #622 → **blez → 0x52CC1C**
+     *   (section 9 phase 1 — count <= 0 skips); s0 = s8+2; s2 = count;
+     *   s3 = 0; **s1 = base+20** (the store cursor: −20..0 = +0..+20);
+     *   **s4 = base+24** (the QString name cursor); s1/s4 += 28 per
+     *   record (0x52CC10/0x52CC18 — the delay slot).
+     * - at(s0+0..+5) → #622 → **+0 (the FLAG) / +4 / +8 / +12 / +16 /
+     *   +20** (6 ints).
+     * - at(s0+6) → **f(s4 = record+24) — the QString name**.
+     * - s0 += 7 (0x52CBF4); the loop bne s2,s3 → 0x52CA18.
+     * - **NO max-tracker update, NO callback, NO doubles** — and the
+     *   **8gAE `heihezi[i*7]` scan stride CORROBORATES the 7-entries-
+     *   per-record layout** (the deal-side scan matches).
+     *
+     * **SECTION 9 (THREE PHASES) — 8gAQ DISCOVERY (rdl.txt 3324-4350
+     * / 0x52CC1C-0x52DA38+): THE MULTI-PHASE REGION** (the full decode
+     * = round 8gAR — the most tangled part of readDataList):
+     * - **PHASE 1 (0x52CC1C-0x52CEA4): [gp−27840] = 0x645A20 — 594
+     *   refs BINARY-WIDE — THE CENTRAL GLOBAL OBJECT** (0x46BE9C/
+     *   0x49E254/0x4A922C/0x4AC4BC+...). The preamble: count = at(s0+1)
+     *   → #622 → **blez → 0x52CEA8**; **sw v0,0(s1) — THE COUNT IS
+     *   STORED INTO [base+0]** (the object's own count field!); s7 =
+     *   base+56, s2 = 0, s3 = base+12, s4 = base, s5 = base+44, s6 =
+     *   base+68, s8 = s7. The loop (0x52CC90-0x52CEA4): **bnez v0 →
+     *   0x52CC90** (a do-while — the condition register-computed, NOT
+     *   the s2/s3 pattern); the tail: s2 += 1 + **s3/s6/s7/s8 += 68**
+     *   (the STRIDE-68 records); the stores so far: +8/+12 ints
+     *   (−4/0 from s3 = record+12) — the rest = 8gAR.
+     * - **PHASE 2 (0x52CF10-0x52D944)**: count2 → **blez → 0x52D948**;
+     *   s6 = count2; s7 = 0; **s3 = [gp−25260]+84** (0x646434 — the
+     *   base; **s3 += 384 per outer iteration (0x52D93C) — THE 384
+     *   STRIDE = THE FUN_GRAPH ARRAY CANDIDATE (9×384 @0x7FBBA8!)**);
+     *   **s8 = [gp−31260] (+= 4 per iteration — A PARALLEL POINTER
+     *   ARRAY — the fun_graph_map candidate!)**; the outer loop (bne
+     *   s6,s7 → 0x52CF28): per iteration **[#462(4) — THE FACTORY,
+     *   4-BYTE objects] → s0; [gp−29568] (0x645360) call; [s8] = s0
+     *   (the pointer store)**; 4 doubles (s3−84..−56 = base+0..+31) +
+     *   ints (base+32..+40, base+64..+84 — **+68 = the flag candidate
+     *   (the anon fn's "flag +68")**); **THE INNER LOOP (0x52D604-
+     *   0x52D904: bne v1,v0 → 0x52D604; s2 += 8/iter)** with stores at
+     *   s0+88/+108/+168 (s0 REASSIGNED inside — the 4-B factory object
+     *   can't hold +168 — 8gAR); **THE 4-WAY beqz TYPE-DISPATCH CHAIN**
+     *   (0x52D24C/0x52D2A0/0x52D350/0x52D3F8 → the 0x52DF8C-0x52DFA4
+     *   cold blocks — the type switch?); [gp−25260] ×5 uses.
+     * - **PHASE 3 (~0x52D948+): THE PIC SECTION** (0x52D948 = the
+     *   phase-2 blez target; s2 = sp+52 (0x52D95C); **the pic base
+     *   [gp−21540] @0x52DA38**; the beqz s0/blez → 0x52DB2C cluster
+     *   (0x52D9E0/0x52DA30) — the pic record = 16 B (QImage* +0, cx
+     *   +4, cy +8, B-flag +12) — 8gAR).
+     *
      * THE REAL PLAN: section-by-section (10 sections + the tail — ALL
-     * DECODED except heihezi/pic/tail; the note section is a STRUCTURE
-     * BUILDER (the COW circular list), not a flat parse); the open
-     * questions: the #622 C form (atoi-shaped), the
+     * DECODED except SECTION 9 (the three-phase region) + pic + tail;
+     * the note section is a STRUCTURE BUILDER (the COW circular list),
+     * not a flat parse); the open questions: the #622 C form (atoi-shaped), the
      * #242 C form (atof-shaped), the at(0)/at(1) header semantics
      * (the 2.1 version branch), the count<=0 path's entry, the
      * 96-entry type table's full mapping, the boundary-filler
@@ -7849,7 +7908,10 @@ void VLECanvasView::readDataList(QStringList& list)
      * origin**, the dianxian +4 sentinel's
      * (0xff9696fa) origin (the parse OVERWRITES it — runtime/deal_*
      * or file value?), the points-count <= 100 guarantee (the
-     * saveDataList verifies). The gate-inert status:
+     * saveDataList verifies), **SECTION 9's phase identities
+     * ([gp−27840]'s object + [gp−25260] the fun_graph candidate +
+     * [gp−31260] + the inner-loop s0 reassignment + the 4-way beqz
+     * dispatch)**. The gate-inert status:
      * openFromFile calls it — the gate never reaches it (main fails
      * first — "decode bad"). */
     (void)list;
