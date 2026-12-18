@@ -28,10 +28,14 @@ void NK2Table::keyPressEvent(QKeyEvent* e)
      * never non-zero — nothing in the class writes it). The emits: the
      * moc signal emitters @0x5b1154/0x5b1174 (the 32-B activate_signal
      * tails — the signature strings off the 0x5d0000 anchor). */
-    if (e->key() == Qt::Key_Escape)
+    switch (e->key()) {
+    case Qt::Key_Escape:
         emit pressEsc();
-    else if (e->key() == Qt::Key_Enter)
+        break;
+    case Qt::Key_Enter:
         emit pressEnter();
+        break;
+    }
     if (m_flag328 == 0)
         QTable::keyPressEvent(e);
 }

@@ -2241,8 +2241,8 @@ void VLECanvasView::setBackgroundColor(const QColor& c)
      * QColor::rgbVal (qcolor.h private {uint pix@0; QRgb rgbVal@4}) and
      * applies the OR/AND pair that cancels (= rgbVal & 0xFFFFFF — the
      * literal kept); then the TAIL call redraw() (@0x526a88→0x525e14). */
-    m_bgFlag = 1;
     m_bgColor = c.rgb() & 0x00FFFFFF;
+    m_bgFlag = 1;
     redraw();
 }
 

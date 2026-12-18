@@ -95,8 +95,11 @@ int VLPackage::isValidPkg()
 {
     if (m_errCache != 0)
         return m_errCache;
-    if (m_tag.module != gs_PackageFlag)
+    if (m_tag.module != gs_PackageFlag) {
         m_errCache = 2;              /* VLPKG_ERROR_MSG[2] = 数据包格式错误 */
+        return m_errCache;           /* separate return: the vendor's block
+                                        order (2026-12-18) */
+    }
     return m_errCache;
 }
 
