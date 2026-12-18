@@ -164,11 +164,42 @@ void VLEDraw::redraw(QPixmap& pm)
     m_painter.end();
 }
 
-void VLEDraw::redrawFunGraph(QPixmap&)
+void VLEDraw::redrawFunGraph(QPixmap& pm)
 {
-    /* @0x56EBC0 (200 B) — STUB (the name-matched stub — the 8gC:
-     * mouseMove's fun_graph-drag redraw target; the VLEDraw round
-     * will fill). */
+    /* @0x56EBC0 (200 B — DECODED + IMPLEMENTED, round 8gBL). The fun_graph
+     * (函数图象 — function-graph) canvas redraw — the SECOND public entry
+     * (VLECanvasView calls it beside redraw(); the mouseMove fun_graph-drag
+     * target, 8gC). A SMALL MIRROR of redraw(): the same guard + the same
+     * painter setup — but the ONLY Draw_* member it calls is Draw_zhu_shi_s
+     * (the annotation walk — no meters, no objects). THE MACHINE:
+     *   1. THE GUARD: X = [pm+12] (the QPixmapData* — data @+12, the
+     *      QPaintDevice base being 12 B); if (!X) return; w = [X+4]
+     *      (data->w — QPixmapData : QShared {ref@0, w@4, h@8}); if (w == 0)
+     *      return — == pm.isNull() (qpixmap.h:234: !data || data->w == 0)
+     *      — THE SAME guard as redraw() (8gBJ).
+     *   2. s1 = this; s0 = this+40 (the m_painter member).
+     *   3. painter.begin(pm) — [gp−25288] = QPainter::begin(QPaintDevice
+     *      const*); a1 = pm UNCHANGED from the arg register (the vendor
+     *      passes the pixmap itself — the same call shape as redraw()'s
+     *      m_painter.begin(&pm)).
+     *   4. painter.setFontSize(12) — [gp−31640] = 0x463650 = VLPainter::
+     *      setFontSize (8eE REAL); a1 = 12 set in the jalr's delay slot.
+     *   5. painter.setPenWidth(1) — [gp−28248] = 0x463124 = VLPainter::
+     *      setPenWidth (8eE REAL); a1 = 1 ditto.
+     *   6. Draw_zhu_shi_s() — [gp−28312] = 0x56EABC (260 B — the 8gBJ STUB
+     *      for now; the note-array walker + drawZhuShi land in a later
+     *      round); a0 = this (s1) set in the delay slot.
+     *   7. THE TAIL painter.end() — [gp−32136] = QPainter::end(); the
+     *      vendor makes it a TRUE tail call (the epilogue — ra/s1/s0 — runs
+     *      BEFORE `jr t9`; sp restores in the delay slot); here simply the
+     *      final statement. */
+    if (pm.isNull())
+        return;
+    m_painter.begin(&pm);
+    m_painter.setFontSize(12);
+    m_painter.setPenWidth(1);
+    Draw_zhu_shi_s();
+    m_painter.end();
 }
 
 /* THE 15 Draw_* MEMBERS redraw() calls (8gBJ — STUBBED; the bottom-up
