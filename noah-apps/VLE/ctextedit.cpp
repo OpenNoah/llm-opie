@@ -598,34 +598,22 @@ void CTextEdit::setMimeSourceFactory(QMimeSourceFactory* f)
  *      destructor = the intended teardown** (the artifact omitted —
  *      the precedent). ---- */
 
-void CTextEdit::viewportMousePressEvent(QMouseEvent* ev)
+void CTextEdit::viewportMousePressEvent(QMouseEvent* e)
 {
-    if (ev->button() != Qt::LeftButton)
+    /* Qt 2.3's QTextView::viewportMousePressEvent (qtextview.cpp), 2026-12-18 */
+    if ( e->button() != LeftButton )
         return;
-    contentsX();                   /* the result UNUSED — literal (the
-                                    * doSelection formula bug) */
-    int cy = contentsY();
-    m_engine->m_cachePt76 = QPoint(cy + ev->pos().x(),
-                                   cy + ev->pos().y());
-    CRichTextIterator it(*richText());
-    bool within = it.goTo(m_engine->m_cachePt76);
-    bool preserve = FALSE;
-    if (m_engine->m_flag120 & 1) {
-        CQtTriple pos = it.position();
-        if (pos >= m_engine->m_anchorB96) {
-            CQtTriple pos2 = it.position();   /* the second call — literal */
-            if (pos2 < m_engine->m_anchorC108)
-                preserve = within;
-        }
+    m_engine->m_cachePt76 = e->pos() + QPoint( contentsX(), contentsY() );
+    CRichTextIterator it( *richText() );
+    bool within = it.goTo( m_engine->m_cachePt76 );
+    bool sel = (m_engine->m_flag120 & 1) && it.position() >= m_engine->m_anchorB96 && it.position() < m_engine->m_anchorC108;
+    if ( !sel || !within ) {
+        clearSelection();
+        m_engine->m_anchorA84 = it.position();
+        m_engine->m_anchorB96 = m_engine->m_anchorA84;
+        m_engine->m_anchorC108 = m_engine->m_anchorB96;
+        m_engine->m_flag120 |= 4;      /* d->dragselection = TRUE */
     }
-    if (preserve)
-        return;                    /* the selection PRESERVED */
-    clearSelection();
-    CQtTriple pos = it.position();
-    m_engine->m_anchorA84 = pos;
-    m_engine->m_anchorB96 = m_engine->m_anchorA84;
-    m_engine->m_anchorC108 = m_engine->m_anchorA84;
-    m_engine->m_flag120 |= 4;      /* the 8dO suppressor SETTER */
 }
 
 /* ---- round 8dU: clipboardChanged — the OUT-OF-LINE empty (the
@@ -800,55 +788,47 @@ void CTextEdit::drawContentsOffset(QPainter* p, int ox, int oy,
  *   (gcc 4.1.2 may place the bitfields at @24) — the raw write is
  *   machine-byte-faithful; documented) + return. ---- */
 
-void CTextEdit::keyPressEvent(QKeyEvent* ev)
+void CTextEdit::keyPressEvent(QKeyEvent* e)
 {
-    int key = ev->key();
-    if (key == Qt::Key_Up) {
-        scrollBy(0, -10);
-        return;
-    }
-    if (key < 0x1014) {
-        if (key == Qt::Key_Home) {
-            setContentsPos(0, 0);
-            return;
-        }
-        if (key < 0x1011) {
-            if (key == 'C') {
-                if (ev->state() & Qt::ControlButton)
-                    copy();
-                return;             /* the bare return — no state clear */
-            }
-        } else if (key == Qt::Key_End) {
-            contentsHeight();       /* DISCARDED — literal (the vendor bug) */
-            int vh = visibleHeight();
-            setContentsPos(0, vh - vh);   /* ≡ (0,0) — the dead subtraction */
-            return;
-        } else if (key == Qt::Key_Left) {
-            scrollBy(-10, 0);
-            return;
-        }
-        /* key < 0x1010 (other than 'C') → the fallthrough */
-    } else if (key == Qt::Key_Prior) {
-        scrollBy(0, -visibleHeight());
-        return;
-    } else if (key >= 0x1017) {
-        if (key == 0x103F) {        /* Key_F16 — qnamespace.h:283 */
+    /* Qt 2.3's QTextView::keyPressEvent (qtextview.cpp), 2026-12-18 */
+    int unknown = 0;
+    switch (e->key()) {
+    case Key_Right:
+        scrollBy( 10, 0 );
+        break;
+    case Key_Left:
+        scrollBy( -10, 0 );
+        break;
+    case Key_Up:
+        scrollBy( 0, -10 );
+        break;
+    case Key_Down:
+        scrollBy( 0, 10 );
+        break;
+    case Key_Home:
+        setContentsPos(0,0);
+        break;
+    case Key_End:
+        setContentsPos(0,contentsHeight()-visibleHeight());
+        break;
+    case Key_PageUp:
+        scrollBy( 0, -visibleHeight() );
+        break;
+    case Key_PageDown:
+        scrollBy( 0, visibleHeight() );
+        break;
+    case Key_F16: // Copy key on Sun keyboards
+        copy();
+        break;
+    case Key_C:
+        if ( e->state() & ControlButton )
             copy();
-            return;
-        }
-        /* else → the fallthrough — **PageDown (0x1017) NOT handled** */
-    } else if (key == Qt::Key_Right) {
-        scrollBy(10, 0);
-        return;
-    } else if (key == Qt::Key_Down) {
-        scrollBy(0, 10);
-        return;
-    } else {
-        return;                     /* the unreachable middle keys */
+        break;
+    default:
+        unknown++;
     }
-    /* THE FALLTHROUGH — the raw [ev+20] &= ~0x100 (machine-byte-
-     * faithful — the accpt/ignore intent vs padding — documented) */
-    *(int*)((char*)ev + 20) &= ~0x100;
+    if ( unknown )                              // unknown key
+        e->ignore();
 }
 
 /* ---- round 8dR: CTextEdit::selectedText + copy — IMPLEMENTED
@@ -962,58 +942,43 @@ void CTextEdit::selectAll()
 
 QString CTextEdit::selectedText() const
 {
-    if (!(m_engine->m_flag120 & 1))
-        return QString();                     /* the inactive gate */
-    CRichTextIterator it(*richText());
-    it.goTo(m_engine->m_anchorB96);
-    if (m_engine->m_anchorB96.m_a == m_engine->m_anchorC108.m_a
-        && m_engine->m_anchorB96.m_b == m_engine->m_anchorC108.m_b) {
-        /* the same-element special case — the direct substring */
-        QString t = it.text();
-        return t.mid(m_engine->m_anchorB96.m_c,
-                     m_engine->m_anchorC108.m_c - m_engine->m_anchorB96.m_c);
-    }
-    QString result;                           /* the empty init */
-    QString mid = it.text().mid(m_engine->m_anchorB96.m_c);
-    int acc = 0;                              /* the 80-cap accumulator */
-    for (;;) {
-        if (!(it.position() < m_engine->m_anchorC108))
-            break;                            /* the exit */
-        if (mid.length() != 0) {
-            if (mid.length() + acc >= 80) {
-                /* THE CAP — the paragraph style's whiteSpaceMode */
-                if (it.m_fc8.m_rt0->m_item76->whiteSpaceMode() == 0) {
-                    result += '\n';
-                    acc = 0;
-                }
+    /* Qt 2.3's QTextView::selectedText (qtextview.cpp), 2026-12-18 */
+    if ( !(m_engine->m_flag120 & 1) )
+        return QString::null;
+
+    CRichTextIterator it( *richText() );
+    it.goTo( m_engine->m_anchorB96 );
+
+    if ( m_engine->m_anchorB96.m_a == m_engine->m_anchorC108.m_a && m_engine->m_anchorB96.m_b == m_engine->m_anchorC108.m_b )
+        return it.text().mid( m_engine->m_anchorB96.m_c, m_engine->m_anchorC108.m_c - m_engine->m_anchorB96.m_c );
+
+    int column = 0;
+    QString txt;
+    QString s = it.text().mid( m_engine->m_anchorB96.m_c );
+    while ( it.position() < m_engine->m_anchorC108 ) {
+        if ( !s.isEmpty() ) {
+            if ( column + s.length() > 79 &&
+                it.outmostParagraph()->m_item76->whiteSpaceMode() == QStyleSheetItem::WhiteSpaceNormal ) {
+                txt += '\n';
+                column = 0;
             }
-            /* THE 2-BYTE APPEND SCAN (the u0.high / u1.low check —
-             * the len>=2 guard = the intended semantics) */
-            if (mid.length() >= 2) {
-                ushort u0 = mid[0].unicode();
-                ushort u1 = mid[1].unicode();
-                if ((u0 >> 8) == 0 && (u1 & 0xff) == 10)
-                    acc = 0;
-            }
-            result += mid;
-            acc += mid.length();
+            if ( s[(int)s.length()-1]== '\n' )
+                column = 0;
+            txt += s;
+            column += s.length();
         }
-        /* THE ADVANCE */
-        CQtTriple posA = it.position();
-        if (!it.right(FALSE))
-            break;                            /* the exit */
-        CQtTriple pos2 = it.position();
-        if (posA.m_a != pos2.m_a) {           /* the paragraph change */
-            result += '\n';
-            acc = 0;
+        int oldpar = it.position().m_a;
+        if ( !it.right( FALSE ) )
+            break;
+        if ( it.position().m_a != oldpar ) {
+            txt += '\n';
+            column = 0;
         }
-        mid = it.text();
-        CQtTriple pos3 = it.position();
-        if (pos3.m_a == m_engine->m_anchorC108.m_a
-            && pos3.m_b == m_engine->m_anchorC108.m_b)
-            mid = mid.left(m_engine->m_anchorC108.m_c);   /* the truncation */
+        s = it.text();
+        if ( it.position().m_a == m_engine->m_anchorC108.m_a && it.position().m_b == m_engine->m_anchorC108.m_b )
+            s = s.left( m_engine->m_anchorC108.m_c );
     }
-    return result;
+    return txt;
 }
 
 void CTextEdit::copy()
