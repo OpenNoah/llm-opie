@@ -743,7 +743,9 @@ public:
                            * (@0x4f7174-7c) */
     };
 
-    virtual ~CTextCustomItem();
+    virtual ~CTextCustomItem() { }
+        /* INLINE (2026-12-18): the vendor has D1 @0x5181f4 / D0 but no
+         * D2 — the derived dtors inline the base vptr store */
         /* vendor D1 @0x5181f4 (32 B): the vptr reset ONLY — no data
          * destruction (the quad is POD). The empty body == D1; D0 =
          * the implicit { vptr reset; operator delete } == the vendor's
@@ -2926,20 +2928,13 @@ public:
         m_h20 = 0;
     }
 
-    ~CTextImage()
-    {
-        /* vendor D1 @0x5089ac (3064 B): the +24 entry teardown (~QPixmap
-         * (entry+16) + delete entry — the 8 ~QPixmap sites: 2x
-         * a0 = s5+28 (the embedded member — automatic here), 3x
-         * a0 = s0+16 (the cache entries), + ~QPixmap(s0)/~QPixmap(s6)
-         * temps) + the +52 QString (the inline ~QString idiom) + the
-         * global-map removeAndRebalance + the base vptr reset. The
-         * skeleton: the QPixmap/QString members destroy automatically;
-         * the +24 entry is NEVER SET (the ctor stub — the map/cache
-         * cluster PENDING) — the vendor's entry-delete has no
-         * skeleton counterpart (no observable difference — documented
-         * deviation). */
-    }
+    ~CTextImage();
+        /* vendor D1 @0x5089ac (3064 B) / D0 @0x503970 — Qt 2.3's
+         * ~QTextImage (2026-12-18; crichtext.cpp): release the
+         * pixmap_map entry for m_src52 (imgId). The "+24 cache entry"
+         * reading was wrong: the deleted objects are the map's
+         * QMapNode<QString,QPixmapInt> (pm at +16, key at +36) from the
+         * inlined QMap::remove; +24 is QRegion* reg (see draw). */
 
     virtual void draw(QPainter*, int, int, int, int, int, int, int, int,
                       QRegion&, QColorGroup const&, CTextOptions const&);

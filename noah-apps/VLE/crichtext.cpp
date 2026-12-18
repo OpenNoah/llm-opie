@@ -3551,14 +3551,9 @@ void CTextFlow::initialize(int width)
  * order → the compiler's vtable matches _ZTV15CTextCustomItem
  * @0x63cd78 slot-for-slot. ---- */
 
-CTextCustomItem::~CTextCustomItem()
-{
-    /* vendor D1 @0x5181f4 (32 B): the vptr reset ONLY (`lw v0,-27048
-     * (gp)` = _ZTV15CTextCustomItem; `addiu v0,v0,8`; `sw v0,0(a0)`;
-     * `jr ra`) — NO data destruction (the quad is POD). The implicit
-     * dtor == D1; the implicit D0 == the vendor's @0x5181d4 (the same
-     * vptr reset + the TAIL operator delete via the -32160(gp) stub). */
-}
+/* ~CTextCustomItem is inline in the class (vendor D1 @0x5181f4 (32 B):
+ * the vptr reset only; D0 @0x5181d4; no D2 — the derived dtors inline
+ * it). */
 
 void CTextCustomItem::realize(QPainter*)
 {
@@ -5098,6 +5093,35 @@ void CTextTable::resize(QPainter* p, int nwidth)
     int h = m_grid24->heightForWidth( m_w16-2*m_x84 );
     m_grid24->setGeometry( QRect(0, 0, m_w16-2*m_x84, h) );
     m_h20 = m_grid24->geometry().height()+2*m_x84;   /* height */
+}
+
+/* ---- the image cache (qrichtext.cpp:144-151): the vendor's file
+ * static is the .bss word 0x647ef0 (no symbol), read by ~CTextImage
+ * and the inlined image ctors. QPixmapInt is the vendor's name (the
+ * QMapPrivate<QString, QPixmapInt> instantiations). */
+struct QPixmapInt
+{
+    QPixmapInt() : ref( 0 ) {}
+    QPixmap pm;
+    int     ref;
+};
+
+static QMap<QString, QPixmapInt> *pixmap_map = 0;
+
+/* D1 @0x5089ac (3064 B) — Qt's ~QTextImage (qrichtext.cpp:238). */
+CTextImage::~CTextImage()
+{
+    if ( pixmap_map && pixmap_map->contains( m_src52 ) ) {
+        QPixmapInt& pmi = pixmap_map->operator[](m_src52);
+        pmi.ref--;
+        if ( !pmi.ref ) {
+            pixmap_map->remove( m_src52 );
+            if ( pixmap_map->isEmpty() ) {
+                delete pixmap_map;
+                pixmap_map = 0;
+            }
+        }
+    }
 }
 
 /* ---- round 8cz: CTextImage — the draw/realize stubs (the field map +
