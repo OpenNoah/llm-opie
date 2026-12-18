@@ -53,13 +53,9 @@
  *                     vector) → drawArc.
  *   vlatan(double)   @0x4620b0 (216 B) — the atan wrapper (sign handling +
  *                     the |x|>1 range reduction) → vlatan2; vlatan2 @0x461ab0
- *                     (1536 B) — the piecewise atan core. Both GLOBAL,
- *                     reproduced at the intent level via libm atan (the
- *                     vendor's is an approximation; calArc quantizes the
- *                     quotient to an int first — the difference is ~1e-13,
- *                     invisible, and the whole trio never runs). The vendor's
- *                     shared dead sign-flag (GOT-0x646704 → 0x647ae0, shared
- *                     with the vlasin/vltan2 family) has no equivalent.
+ *                     (1536 B) — the piecewise atan core. Both GLOBAL and
+ *                     literal (2026-12-18), including the x_sign global
+ *                     (0x647ae0, shared with the vlasin/vltan2 family).
  * The (int) casts in Pie/Arc compile to the vendor's exact codegen: the
  * toolchain's trunc.w.d macro expansion (cfc1 / ori at,v0,3 / xori at,at,2 /
  * ctc1 / cvt.w.d / ctc1) — verified instruction-identical (420 occurrences
@@ -111,14 +107,13 @@ public:
 };
 
 /* The vendor's atan pair — GLOBAL free functions (mangled _Z6vlatand /
- * _Z7vlatan2d), implemented in vlpainter.cpp at the intent level (libm
- * atan): vlatan @0x4620b0 (216 B) = the atan wrapper (odd-function sign
- * handling + the |x|>1 range reduction atan(x) = ±(pi/2 - atan(1/x)));
- * vlatan2 @0x461ab0 (1536 B) = the piecewise/binary-search atan core. The
- * vendor also threads a sign flag through a shared .bss slot (via the
- * pointer slot at GOT-0x646704 → 0x647ae0) shared with its vlasin/vltan2
- * trig family — dead state, no readers outside that family; libm needs no
- * equivalent. Declared here for the symbol surface; see vlpainter.cpp. */
+ * _Z7vlatan2d), literal since 2026-12-18 (vlpainter.cpp): vlatan
+ * @0x4620b0 (216 B) = sign folding through the global x_sign (0x647ae0,
+ * shared with the vendor's vlasin/vltan2 family) + the |x|>1 reduction
+ * pi/2 - vlatan2(1/x); vlatan2 @0x461ab0 (1536 B) = a piecewise
+ * degree-7 polynomial on [0, 1] (same operations and constants as the
+ * vendor). */
+extern int x_sign;
 double vlatan(double x);
 double vlatan2(double x);
 
