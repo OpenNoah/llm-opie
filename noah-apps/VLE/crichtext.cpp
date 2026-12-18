@@ -97,33 +97,11 @@ bool isBreakable(const QChar* c, bool b = FALSE)   /* Qt: checkNext = FALSE */
     return cl == 10;                       /* '\n' */
 }
 
-CTextCharFormat::CTextCharFormat(const QFont& font, const QColor& color)
-    : m_ref4(1),                       /* the vendor `li v1,1` + `sw v1,4(a0)`
-                                        * @0x4f9f70/0x4f9f80 — refcount = 1 */
-      m_font8(font),                   /* the QFont ctor @obj+8 (`addiu s4,a0,8`
-                                        * @0x4f9f78 + @0x4f9f88-90) */
-      m_color12(color),                /* the QColor ctor @obj+12 (`addiu a0,s1,12`
-                                        * @0x4f9fac) */
-      /* m_key20/m_str32/m_str36 default-construct (QString() → shared_null,
-       * ref++) — matching the vendor's init (@0x4f9fc0-034). */
-      m_field24(3),                    /* `li v1,3` + `sw v1,24(s1)` @0x4f9fe4 */
-      m_pointSize28(font.pointSize()), /* QFont::pointSize() @0x4f9fe8-ff4 →
-                                        * `sw v0,28(s1)` @0x4fa008 */
-      m_backptr40(0),                  /* `sw zero,40(s1)` @0x4fa03c — UNREGISTERED */
-      m_item44(0),                     /* `sw zero,44(s1)` @0x4fa048 — 8dg: the item ptr */
-      m_flags48(1)                     /* the vendor `lw v1,48(s1); ori v1,v1,0x1;
-                                        * sw v1,48(s1)` @0x4fa038-044 reads +48
-                                        * (uninitialized on a fresh object — a
-                                        * vendor quirk) ORs 1; the skeleton sets 1. */
+CTextCharFormat::CTextCharFormat(const QFont& f, const QColor& c)
+    : m_ref4(1), m_font8( f ), m_color12( c ), m_field24( 3 ), m_pointSize28( f.pointSize() ),
+      m_backptr40(0), m_item44( 0 ), linkColor( TRUE )
 {
-    /* The vendor calls createKey() @0x4fa050 as the ctor's LAST call
-     * (after ALL the fields — the flags48 |= 1 @0x4fa040-044 + the
-     * item44 = 0 @0x4fa048 — then `move a0,s1` + the createKey jalr
-     * @0x4fa050-058; the delay addiu s0,s1,36 = the epilogue's business)
-     * — WIRED (round 8ds — the key now builds from the final field
-     * values; the gate-unobservable: the key feeds the registerFormat
-     * interning, which the gate never reaches with differing formats —
-     * the 8cs "the key remains shared_null" note OBSOLETE). */
+    /* Qt 2.3's QTextCharFormat(font, color) (qrichtext.cpp), 2026-12-18 */
     createKey();
 }
 
@@ -142,83 +120,18 @@ CTextCharFormat::~CTextCharFormat()
 
 void CTextCharFormat::createKey()
 {
-    /* vendor @0x4f938c (892 B, _ZN15CTextCharFormat9createKeyEv)
-     * — round 8ds, IMPLEMENTED (the full decode — the 8cg investigation
-     * comment in the header IS the decode; this attaches the
-     * implementation). The key build: the IN-PLACE QTextStream over
-     * **m_key20** (+20) — the ctor @0x4f93c4 (a1 = &m_key20, a2 =
-     * **2** — the write-mode literal; the stream object @sp+28 with
-     * the _ZTV12QTextOStream+8 vptr stored manually @0x4f93e4-0x4f93ec
-     * + re-stored before the D2 @0x4f961c-624 — the skeleton's
-     * QTextStream ctor/dtor handle the vptr automatically — the
-     * same library, equivalent) — serializing:
-     *
-     *   << m_font8.pointSize()    (<<int @0x4f93f0-414)
-     *   << "_"                    (<<char const* @0x4f9424-430 — the
-     *                              str@5d079c literal)
-     *   << m_font8.weight()       (@0x4f943c-460)
-     *   << "_"                    (@0x4f946c-478)
-     *   << m_font8.underline()    (@0x4f9484-4a8 — bool→int promotion
-     *                              = the vendor's <<int)
-     *   << m_font8.italic()       (@0x4f94b4-4d8 — NO '_' between!)
-     *   << m_str32                (<<QString const& @0x4f94e4-4f0 —
-     *                              a1 = this+32)
-     *   << "_"                    (@0x4f94fc-508)
-     *   << m_str36                (@0x4f9514-520 — a1 = this+36)
-     *   << "_"                    (@0x4f952c-538)
-     *   << the color pixel        (@0x4f953c-568: the rgbVal check
-     *                              ([this+16] — QColor's SECOND word
-     *                              — qcolor.h:146-147 {pix@0, rgbVal@4})
-     *                              < 0 = the DIRTY bit → QColor::alloc()
-     *                              @0x4f9664 (PUBLIC — qcolor.h:117 —
-     *                              a0 = &m_color12 still live; the
-     *                              RETURN = the new pixel → a1 via the
-     *                              0x4f9568 delay move) ELSE << pix
-     *                              ([this+12] — the 0x4f9554 reload).
-     *                              **The sequence ≡ QColor::pixel()**
-     *                              (qcolor.h:176 `(rgbVal &
-     *                              RGB_DIRTY) == 0 ? pix : alloc()` —
-     *                              the rgbVal < 0 check ≡ the dirty-bit
-     *                              check (RGB_DIRTY = 0x80000000 = the
-     *                              sign bit) → the skeleton uses the
-     *                              public pixel())
-     *   << m_font8.family()       (<<QString const& @0x4f9578-5a0 —
-     *                              family() returns QString VIA SRET
-     *                              (the local @sp+24), released inline
-     *                              @0x4f95d0-618 (the inlined ~QString:
-     *                              the refcount check + deleteSelf +
-     *                              the shared_null compare @0x4f965c) —
-     *                              the skeleton's temp dtor = equivalent)
-     *   << "_"                    (@0x4f95ac-5b8)
-     *   << (unsigned long)m_item44 (<<unsigned long @0x4f95c0-5cc —
-     *                              the ITEM POINTER as the key's final
-     *                              component — the 8cs "family"
-     *                              component; **the makeTextFormat
-     *                              @0x4fb91c createKey-on-item linkage**
-     *                              — when the item attaches, the key
-     *                              MUST include it).
-     *
-     * Then ~QTextStream (D2 @0x4f9620 — automatic). The EH leg
-     * @0x4f9680-0x4f969c (the D2 + operator delete) — NOT reproduced.
-     * The RETURN: UNUSED by both callers (registerFormat @0x4fa050 +
-     * makeTextFormat @0x4fb924 — the epilogue sets no v0) — declared
-     * void; the key LANDS IN m_key20 via the stream (the ctor's
-     * write-mode target). */
-    QTextStream stream(&m_key20, 2);
-    stream << m_font8.pointSize();
-    stream << "_";
-    stream << m_font8.weight();
-    stream << "_";
-    stream << m_font8.underline();
-    stream << m_font8.italic();
-    stream << m_str32;
-    stream << "_";
-    stream << m_str36;
-    stream << "_";
-    stream << m_color12.pixel();
-    stream << m_font8.family();
-    stream << "_";
-    stream << (unsigned long)m_item44;
+    /* Qt 2.3's QTextCharFormat::createKey (qrichtext.cpp), 2026-12-18 */
+    QTextOStream ts( &m_key20 );
+    ts
+        << m_font8.pointSize() << "_"
+        << m_font8.weight() << "_"
+        << (int)m_font8.underline()
+        << (int) m_font8.italic()
+        << m_str32 << "_"
+        << m_str36 << "_"
+        << m_color12.pixel()
+        << m_font8.family() << "_"
+        <<(ulong) m_item44;
 }
 
 /* ---- round 8dt — the makeTextFormat color-comparison helpers ---- */
@@ -420,7 +333,7 @@ CTextCharFormat CTextCharFormat::makeTextFormat(const QStyleSheetItem* ssItem,
         if (ssItem->name() == "font") {  /* 0x4fb5e0-0x4fb654 */
             if (attr.contains("color")) {        /* the gate descent 0x4fb670 */
                 r.m_color12.setNamedColor(attr["color"]);  /* 0x4fc248 — the found leg */
-                r.m_flags48 &= -2;               /* 0x4fc2a0 — clears BIT 0 (li -2 = 0xFFFFFFFE — NOT ~2!) */
+                r.linkColor = FALSE;               /* 0x4fc2a0 — clears BIT 0 (li -2 = 0xFFFFFFFE — NOT ~2!) */
             }
             if (attr.contains("size")) {         /* the gate descent 0x4fb758 */
                 QString v = attr["size"];        /* the found-leg copy @0x4fbe34 */
@@ -481,27 +394,19 @@ CTextCharFormat CTextCharFormat::makeTextFormat(const QStyleSheetItem* ssItem,
     return r;
 }
 
-CTextCharFormat::CTextCharFormat(const CTextCharFormat& other)
-    : m_ref4(1),                       /* the vendor `li v1,1` + `sw v1,4(a0)`
-                                        * @0x4fa524/538 — a FRESH object's
-                                        * refcount = 1 (NOT the source's) */
-      m_font8(other.m_font8),          /* the QFont copy ctor @0x4fa520 */
-      m_color12(other.m_color12),      /* the QColor copy ctor @0x4fa554 */
-      m_key20(other.m_key20),          /* the QString copy ctors @0x4fa56c/594/
-                                        * 5ac — shared (ref++) */
-      m_field24(other.m_field24),      /* `sw v0,24(s0)` @0x4fa58c */
-      m_pointSize28(other.m_pointSize28), /* `sw v1,28(s0)` @0x4fa590 */
-      m_str32(other.m_str32),
-      m_str36(other.m_str36),
-      m_backptr40(0),                  /* `sw zero,40(s0)` @0x4fa5c4 — the copy
-                                        * is UNREGISTERED (8cb/8cf) */
-      m_item44(other.m_item44),        /* `sw a2,44(s0)` @0x4fa5c8 */
-      m_flags48(other.m_flags48)       /* `sw v1,48(s0)` @0x4fa5e8 */
+CTextCharFormat::CTextCharFormat(const CTextCharFormat& format)
+    : m_ref4(1), m_font8( format.m_font8 ), m_color12( format.m_color12 ),
+      m_key20( format.m_key20 ),
+      m_field24( format.m_field24 ),
+      m_pointSize28( format.m_pointSize28 ),
+      m_str32( format.m_str32 ),
+      m_str36( format.m_str36 ),
+      m_backptr40(0), m_item44( format.m_item44 ),
+      linkColor( format.linkColor )
 {
-    /* 0x4fa5e4-0x4fa5f8 (added 2026-12-18 with the dtor's release):
-     * Qt's `if (custom) custom->ref()` on the shared custom item */
-    if (m_item44)
-        m_item44->m_flag4++;
+    /* Qt 2.3's QTextCharFormat copy ctor (qrichtext.cpp), 2026-12-18 */
+    if ( m_item44 )
+        m_item44->ref();
 }
 
 CTextParagraph::CTextParagraph(CTextParagraph* parent,
@@ -3266,58 +3171,33 @@ CTextFormatCollection::CTextFormatCollection()
 
 void CTextFormatCollection::unregisterFormat(const CTextCharFormat& format)
 {
-    /* vendor @0x4f182c (320 B) — round 8cw, IMPLEMENTED (the 8cf/
-     * 38bt decode). The mirror of registerFormat — the [[format+32]
-     * +12] gate (= m_str32.length(), qstring.h:671 — the SAME gate
-     * as registerFormat's path 3, @0x4fa75c) selects the path:
-     *
-     *  PATH A (+32 NON-EMPTY — NOT dict-managed, @0x4f1864):
-     *    f = const_cast(&format) (the vendor decrements + deletes
-     *    THROUGH the const&); if (--f->m_ref4 != 0) return (the vendor
-     *    stores ref-1 in the delay slot @0x4f1878, then branches
-     *    @0x4f1874); if (m_current28 == f) m_current28 = 0 (@0x4f195c
-     *    -60); delete f (the TAIL vtable[1] = D0 @0x4f188c-ac — the
-     *    deleting dtor: ~CTextCharFormat + operator delete).
-     *
-     *  PATH B (+32 EMPTY — dict-managed, @0x4f18b0):
-     *    entry = (format.m_backptr40 == this) ? const_cast(&format)
-     *    (@0x4f1954-58) : find(format.m_key20) (look_string mode 0
-     *    @0x4f18bc-cc);
-     *    if (entry == 0) return (@0x4f18d4);
-     *    if (--entry->m_ref4 != 0) return (@0x4f18dc-ec);
-     *    if (m_current28 == entry) m_current28 = 0 (@0x4f1964-68);
-     *    remove(format.m_key20) (QGDict::remove_string @0x4f1900-10);
-     *    delete entry (the TAIL vtable[1] = D0 @0x4f1914-38).
-     *
-     * The [format+32] MEANING (what makes +32 non-empty — makeText
-     * Format for style-derived formats?) is still pending, but the gate
-     * CHECK (m_str32.length() != 0) is all the impl needs. The path
-     * selection is CONSISTENT with registerFormat: path 3 (+32 non-
-     * empty) returns a heap copy (backptr 0) → unregister path A
-     * deletes it; path 5 (+32 empty) inserts a heap copy (backptr this)
-     * → unregister path B finds+removes+deletes it. clear() calls
-     * this per active element. */
-    if (format.m_str32.length() != 0) {                /* PATH A */
-        CTextCharFormat* f = const_cast<CTextCharFormat*>(&format);
-        if (--f->m_ref4 != 0)
-            return;
-        if (m_current28 == f)
-            m_current28 = 0;
-        delete f;                                      /* D0 */
-    } else {                                           /* PATH B */
-        CTextCharFormat* entry;
-        if (format.m_backptr40 == this)
-            entry = const_cast<CTextCharFormat*>(&format);
-        else
-            entry = m_dict.find(format.m_key20);
-        if (entry == 0)
-            return;
-        if (--entry->m_ref4 != 0)
-            return;
-        if (m_current28 == entry)
-            m_current28 = 0;
-        m_dict.remove(format.m_key20);                        /* remove_string */
-        delete entry;                                  /* D0 */
+    /* Qt 2.3's QTextFormatCollection::unregisterFormat (qrichtext.cpp), 2026-12-18 */
+    CTextCharFormat* f;
+
+    if ( format.isAnchor() ) {
+        // fancy speed optimization: do _not_ share any anchors to keep the map smaller
+        // see registerFormat()
+        f = (CTextCharFormat*)&format;
+        if ( f->deref() ) {
+            if ( f == m_current28 )
+                m_current28 = 0;
+            delete f;
+        }
+        return;
+    }
+
+    if ( format.m_backptr40 == this )
+        f = ( CTextCharFormat*)&format;
+    else
+        f = m_dict[ format.m_key20 ];
+
+    if ( f ) {
+        if ( f->deref() ) {
+            if ( f == m_current28 )
+                m_current28 = 0;
+            m_dict.remove( format.m_key20 );
+            delete f;
+        }
     }
 }
 
@@ -3374,68 +3254,40 @@ CTextRichString& CTextRichString::operator=(const CTextRichString& other)
 
 CTextCharFormat* CTextFormatCollection::registerFormat(const CTextCharFormat& format)
 {
-    /* vendor @0x4fa6f8 (560 B, 126 inst) — round 8cv, IMPLEMENTED
-     * (the 8cu/38bt decode). The format INTERN — the 5 paths:
-     *
-     *  1. **backptr early** (@0x4fa720-28 → @0x4fa854): if
-     *     (format.m_backptr40 == this) — the format is ALREADY
-     *     registered in this collection → m_current28 = format;
-     *     format.m_ref4++ (the vendor increments THROUGH the const&
-     *     — the const_cast reproduces it); return format.
-     *  2. **cache key match** (@0x4fa730-54 → @0x4fa81c): if
-     *     (m_current28 != 0 AND m_current28->m_key20 == format.m_key20,
-     *     operator== @0x4fa740) → m_current28->m_ref4++; return
-     *     m_current28 (the cache fast-path).
-     *  3. **+32 NON-EMPTY** (@0x4fa75c-76: the gate [[format+32]+12] =
-     *     m_str32.length() != 0 — QString::length() = d->len,
-     *     qstring.h:671) → @0x4fa770: new(52) CTextCharFormat(format)
-     *     (the copy ctor); m_current28 = new; return new. **NOT
-     *     dict-managed** (no look_string/insert; the copy's backptr
-     *     stays 0).
-     *  4. **+32 EMPTY, dict HIT** (@0x4fa7c8: find(format.m_key20) =
-     *     look_string mode 0) → if found: m_current28 = entry;
-     *     entry->m_ref4++; return entry.
-     *  5. **+32 EMPTY, dict MISS** (@0x4fa888) → new(52)
-     *     CTextCharFormat(format); **new->m_backptr40 = this**
-     *     (@0x4fa8c0); insert(new->m_key20, new) (look_string mode 1
-     *     @0x4fa8bc-cc); m_current28 = new; return new.
-     *
-     * The [[format+32]+12] GATE (path 3 vs 4/5) is the SAME as
-     * unregisterFormat's (@0x4f1850) — +32 non-empty → NOT
-     * dict-managed (cached in m_current28, copy-on-register,
-     * direct-D0-on-unregister); +32 empty → dict-managed. The gate's
-     * MEANING (what makes +32 non-empty) is still pending.
-     *
-     * The QDict find/insert (qdict.h:59-68): find(k) → look_string
-     * (k,0,0) mode 0; insert(k,d) → look_string(k,d,1) mode 1.
-     * insert() calls this (the element+8 handle = the return). */
-    if (format.m_backptr40 == this) {                  /* path 1 */
-        CTextCharFormat* f = const_cast<CTextCharFormat*>(&format);
-        m_current28 = f;                               /* @0x4fa858 */
-        f->m_ref4++;                                   /* @0x4fa854-860 */
-        return f;                                      /* @0x4fa864 */
+    /* Qt 2.3's QTextFormatCollection::registerFormat (qrichtext.cpp), 2026-12-18 */
+    if ( format.m_backptr40 == this ) {
+        CTextCharFormat* f = ( CTextCharFormat*) &format;
+        f->ref();
+        m_current28 = f;
+        return f;
     }
-    if (m_current28 != 0 && m_current28->m_key20 == format.m_key20) {
-        m_current28->m_ref4++;                         /* path 2 @0x4fa81c */
+
+    if ( m_current28 ) {
+        if ( format.m_key20 == m_current28->m_key20 ) {
+            m_current28->ref();
+            return m_current28;
+        }
+    }
+
+    if ( format.isAnchor() ) {
+        // fancy speed optimization: do _not_ share any anchors to keep the map smaller
+        // see unregisterFormat()
+        m_current28 =  new CTextCharFormat( format );
         return m_current28;
     }
-    if (format.m_str32.length() != 0) {                /* path 3 — the gate */
-        CTextCharFormat* newF = new CTextCharFormat(format);  /* @0x4fa774 */
-        m_current28 = newF;                            /* @0x4fa7a4 */
-        return newF;                                   /* @0x4fa7a8 */
+
+    CTextCharFormat *fc = m_dict[ format.m_key20 ];
+    if ( fc ) {
+        fc->ref();
+        m_current28 = fc;
+        return fc;
+    } else {
+        CTextCharFormat *f = new CTextCharFormat( format );
+        f->m_backptr40 = this;
+        m_dict.insert( f->m_key20, f );
+        m_current28 = f;
+        return f;
     }
-    CTextCharFormat* entry = m_dict.find(format.m_key20);     /* path 4 @0x4fa7c8 */
-    if (entry != 0) {
-        m_current28 = entry;                           /* @0x4fa7ec */
-        entry->m_ref4++;                               /* @0x4fa7e8-7f4 */
-        return entry;                                  /* @0x4fa7f8 */
-    }
-    /* path 5 — dict miss → insert (@0x4fa888) */
-    CTextCharFormat* newF = new CTextCharFormat(format);
-    newF->m_backptr40 = this;                          /* @0x4fa8c0 */
-    m_dict.insert(newF->m_key20, newF);                       /* @0x4fa8bc-cc mode 1 */
-    m_current28 = newF;                                /* @0x4fa8e0 */
-    return newF;                                       /* @0x4fa7a8 */
 }
 
 void CTextRichString::insert(int index, const QString& c,

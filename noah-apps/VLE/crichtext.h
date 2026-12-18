@@ -388,15 +388,17 @@ public:
     QFont font() const { return m_font8; }
     QString anchorHref() const { return m_str32; }
     void ref() { m_ref4++; }   /* QShared::ref (Qt: QTextCharFormat : public QShared) */
+    bool deref() { return !--m_ref4; }   /* QShared::deref */
+    bool isAnchor() const { return !m_str32.isEmpty()  || !m_str32.isEmpty(); }   /* Qt's (sic) */
     QString anchorName() const { return m_str36; }
-    bool useLinkColor() const { return m_flags48 & 1; }
+    bool useLinkColor() const { return linkColor; }
     CTextCustomItem* customItem() const { return m_item44; }
 
     /* ---- the REAL 52-B field layout (round 8cs — the 8cr map made
      * concrete). The virtual dtor puts the vptr @+0; the declaration
      * order + the 4-B alignment (QFont=4, QColor=8, QString=4, all
      * 4-aligned — no padding) give the exact vendor offsets. ---- */
-    int m_ref4;                          /* +4  refcount (init 1 @0x4f9f80) */
+    uint m_ref4;                         /* +4  QShared::count (init 1 @0x4f9f80) */
     QFont m_font8;                       /* +8  font (QFont = {QFontData* d}, 4 B) */
     QColor m_color12;                    /* +12 color (QColor = {pix, rgbVal}, 8 B) */
     QString m_key20;                     /* +20 key (createKey's QTextStream target; init shared_null) */
@@ -440,7 +442,7 @@ public:
                              * [node+16] = node->data). The value-
                              * application legs = the remaining PENDING
                              * (the 8ds round). */
-    int m_flags48;                       /* +48 flags (init |= 1 @0x4fa040) */
+    uint linkColor : 1;                  /* +48 Qt's bitfield (was int m_flags48) */
 };
 
 /* ---- the round-8cs COMPILE-TIME layout verification (C++98 — gcc 4.1.2
@@ -458,7 +460,7 @@ typedef char crCTextCharFormatSzChk[(sizeof(CTextCharFormat) == 52) ? 1 : -1];
  * members; -w silences the -Winvalid-offsetof warning): */
 typedef char crOffKeyChk[(offsetof(CTextCharFormat, m_key20) == 20) ? 1 : -1];
 typedef char crOffBackChk[(offsetof(CTextCharFormat, m_backptr40) == 40) ? 1 : -1];
-typedef char crOffFlagsChk[(offsetof(CTextCharFormat, m_flags48) == 48) ? 1 : -1];
+
 
 /* The format collection — SKELETON (full class = cluster round).
  * DECODED (round 8bp): the ctor @0x4f196c (96 B) = QGDict::QGDict
@@ -804,6 +806,7 @@ public:
     virtual bool isTable() const;
         /* vendor @0x5180d0 (8 B): return 0. CTextTable → 1. */
 
+    void ref() { m_flag4++; }   /* QShared::ref (Qt: QTextCustomItem : public QShared) */
     int m_flag4;  /* +4  — CTextTable's ctor writes **1** here FIRST
                   * (@0x4fcf74-78 `li v0,1; sw v0,4(a0)` — before the
                   * vptr store @0x4fcf8c). The MEANING IS PENDING: no
