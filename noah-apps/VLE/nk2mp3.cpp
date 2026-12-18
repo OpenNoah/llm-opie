@@ -10,6 +10,7 @@
 #include "nk2mp3.h"
 #include <qevent.h>        /* QTimerEvent */
 #include <qapplication.h>  /* qApp->processEvents (PlayFile's tail) */
+#include <qtextcodec.h>   /* the "GBK" file-name conversions */
 #include <unistd.h>        /* usleep (stop's wait loop) */
 #include <stdio.h>         /* printf (PlayFile's error path) */
 
@@ -45,13 +46,13 @@ NK2Mp3::NK2Mp3()
                            shared_null) — literal; the a0 = m_str rides the
                            JALR delay slot (@0x4bcdc4 move a0,s0 — valid via
                            the stub trampoline) */
-    int r = InitMp3();  /* @0x4bcdd8 — the vendor passes a0 = &m_str (the
-                           delay-slot move @0x4bcdc4 persists) — InitMp3(void)
-                           ignores it */
-    if (r != 1)
-        m_state = 2;    /* @0x4bcdec-f4 — the machine stores r (@0x4bcdec)
-                           then 2 (@0x4bcdf4) — the first store is dead
-                           (overwritten) — literal: only the =2 survives */
+    /* @0x4bcdd8..f4: the `sw v0,36(s2)` sits in the beq's delay slot and
+     * runs on BOTH paths, so m_state = InitMp3() and a successful init
+     * leaves it at 1 (corrected 2026-12-18; the old reading treated the
+     * store as dead and left m_state uninitialized on success). */
+    m_state = InitMp3();
+    if (m_state != 1)
+        m_state = 2;
 }
 
 NK2Mp3::~NK2Mp3()
@@ -69,49 +70,53 @@ NK2Mp3::~NK2Mp3()
 
 int NK2Mp3::play(const char* file, int mode)
 {
-    /* @0x4be644 (5464 B) — the ENTRY GATE decoded EXACTLY; the BODY
-     * stubbed (round 8fA §38ek).
+    /* @0x4be644 (5464 B). Reconstructed 2026-12-18 from Ghidra's decompile
+     * and the disassembly (the old "unreachable" stub is retracted: C1
+     * leaves m_state = 1 after a successful InitMp3()).
      *
-     * THE GATE: s0 = m_state ([this+36] @0x4be680); if (m_state == 1) →
-     * the body @0x4be6c8; else return m_state (@0x4be694). The body is
-     * mode-dispatched on a2 (= mode — play is a MEMBER: a0 = this, a1 =
-     * file, a2 = mode): case 1 → 0x4becb4; case <2 (0) → 0x4bed68; case 2
-     * → 0x4be9d4; case 3 → 0x4bef10; default → the codec path:
-     * QTextCodec::codecForName("GBK" @0x5CCDF0 — the anchor 0x5D0000 -
-     * 12816) + toUnicode (the GBK char*→QString conversion — the 5
-     * conversion sites) + the list COW rebuild (4be71c-...) + ...
-     *
-     * THE UNREACHABILITY PROOF (the §38ek finding): m_state == 1 is never
-     * legitimately set — C1 leaves it UNINITIALIZED when InitMp3() == 1
-     * (the success path stores NOTHING — the beq @0x4bcde8 skips both
-     * stores; the failure path stores 2) and C1 stores 2 otherwise;
-     * stop()'s wait loop stores the StopMp3() result, but only
-     * RUNS when m_state == 1 (circular); no other method writes +36; no
-     * setter exists (m_state is private). The body (5300+ B) therefore
-     * requires heap coincidence at construction — the gate's early return
-     * is the ONLY observable behavior. (NK2Mp3 is in fact never even
-     * constructed in the vendor binary.)
-     *
-     * THE BODY BLUEPRINT (the call-graph scan — 8eZ §38ej): 5×
-     * codecForName + 5× toUnicode; QValueList<QString>::append (the 944-B
-     * symbol — the list build), detach ×5 (0x4bfc50 — the 472-B symbol —
-     * COW copies), operator[] (the 600-B symbol — reads); stop ×2
-     * (@0x4bc980); QObject::startTimer ×1 (the id → m_timerId);
-     * PauseMp3Play ×1; IsMp3OnIdle ×1; new(12)×27/delete×29 (the inlined
-     * node ops); QString copy-ctor ×14; deleteSelf ×9; makeSharedNull ×7;
-     * the anchor "" ×5. → The three QValueList<QString> template symbols
-     * are BODY-ONLY — they stay vendor-only (3 of the 825; the body decode
-     * deferred as unreachable dead code). */
-    (void)file;
-    (void)mode;
-    if (m_state == 1) {
-        /* The body @0x4be6c8 — the mode switch + the playback logic —
-         * stubbed (unreachable — the proof above). */
+     * The body queues the GBK-decoded file name in m_list and makes sure
+     * the 100 ms poll timer runs; timerEvent() plays the queue. Modes:
+     *   1: prepend (play next);
+     *   0 and anything else: append;
+     *   2: if a track is playing, pause it, stop, and requeue the current
+     *      file first (stop() clears m_list, so the list is saved and
+     *      restored around it); then prepend the new file;
+     *   3: stop(), then append.
+     * Each case's inline QValueList code (detach/insert) is Qt's; the
+     * out-of-line QValueList<QString>::detach() is emitted in this unit. */
+    if (m_state != 1)
+        return m_state;
+    switch (mode) {
+    case 1:
+        m_list.prepend(QTextCodec::codecForName("GBK")->toUnicode(file));
+        break;
+    case 0:
+        m_list.append(QTextCodec::codecForName("GBK")->toUnicode(file));
+        break;
+    case 2:
+        if (!IsMp3OnIdle()) {
+            PauseMp3Play();
+            QString cur = m_str;
+            QValueList<QString> saved = m_list;
+            stop();
+            m_list = saved;
+            m_list.prepend(cur);
+        }
+        m_list.prepend(QTextCodec::codecForName("GBK")->toUnicode(file));
+        break;
+    case 3:
+        stop();
+        m_list.append(QTextCodec::codecForName("GBK")->toUnicode(file));
+        break;
+    default:
+        m_list.append(QTextCodec::codecForName("GBK")->toUnicode(file));
+        break;
     }
-    return m_state;   /* @0x4be694 — the early return (the only reachable
-                         path; the body's return value is undecoded — the
-         skeleton returns m_state on both paths — documented) */
+    if (m_timerId == 0)
+        m_timerId = startTimer(100);
+    return m_state;
 }
+
 
 int NK2Mp3::stop()
 {
@@ -172,8 +177,7 @@ int NK2Mp3::playMp3(const char* file)
 
 void NK2Mp3::timerEvent(QTimerEvent* e)
 {
-    /* @0x4bdfa4 (1696 B — the reachable half DECODED; the dead thicket
-     * blueprinted — see the header note). */
+    /* @0x4bdfa4 (1696 B — identical, 2026-12-18). */
     if (e->timerId() != m_timerId) {   /* @0x4bdfe0-4bdfec — [e+12] vs [this+48] */
         QObject::timerEvent(e);        /* @0x4bdfc-4e008 — dynsym[874] =
                                           QObject::timerEvent (the qualified
@@ -193,17 +197,15 @@ void NK2Mp3::timerEvent(QTimerEvent* e)
     } else {
         if (!IsMp3OnIdle())            /* @0x4be0a4-4be0b8 */
             return;
-        /* @0x4be0c0-4be0d4 + 4be1c8: the vendor checks sh->count < 2 → skip
-         * the rebuild, else the COW rebuild (the inlined QValueListPrivate
-         * copy-ctor — WITH the a0 = 12 codegen bug @4be190 — dead-path
-         * proof) — then m_str = first->data (operator=(m_str, &sh->node->
-         * next->data) @4be1cc-4be1e8). first() = detach + read — detach
-         * checks count > 1 — EQUIVALENT. */
+        /* @0x4be0c0..4be1e8: first() = the inline detach (COW copy when
+         * shared) + operator=(m_str, &sh->node->next->data). */
         m_str = m_list.first();
-        /* THE DEAD THICKET (omitted — needs play() to have run): two more
-         * COW cycles (4be208/4be310) + QTextCodec::codecForName/fromUnicode
-         * + QGArray + qWarning (4be480-4be534) + the makeSharedNull paths
-         * (4be548/4be564/4be580) — blueprint §38ej. */
+        /* The rest (Ghidra + objdump, 2026-12-18; the old "dead thicket /
+         * codegen bug a0 = 12" reading was operator new(12) for the copied
+         * nodes). The qWarning @0x4be4a0 is Qt's Q_ASSERT in
+         * QValueListPrivate::remove. */
+        m_list.remove(m_list.begin());
+        PlayFile(QTextCodec::codecForName("GBK")->fromUnicode(m_str));
     }
 }
 

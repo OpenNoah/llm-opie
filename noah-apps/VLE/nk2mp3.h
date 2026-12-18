@@ -12,7 +12,7 @@ class QTimerEvent;
  *
  * ROUND 8eZ (§38ej, 2026-12-17) — RECONSTRUCTED from the vendor bin/VLE
  * (C1 @0x4bccc8 928 B, D1 @0x4bd448 992 B, D0 @0x4bdba8 1020 B, play
- * @0x4be644 5464 B — STUBBED + blueprinted, timerEvent @0x4bdfa4 1696 B,
+ * @0x4be644 5464 B — body reconstructed 2026-12-18, timerEvent @0x4bdfa4 1696 B,
  * stop @0x4bc980 664 B, PlayFile @0x4bcc18 176 B, playMp3 @0x4bfb9c
  * 180 B — STATIC, the moc @0x5bf890-0x5bfb78, _ZTV @0x642c90 68 B).
  *
@@ -29,9 +29,9 @@ class QTimerEvent;
  *            QObject — no reserved region. (The vendor's NK2Mp3 is never
  *            constructed at run time — the offset shift was unobservable;
  *            the fix lands the layout EXACT.)
- *   +36  int m_state — C1: if (InitMp3() != 1) m_state = 2 (the machine's
- *            intermediate m_state = r store @0x4bcdec is overwritten by the
- *            = 2 @0x4bcdf4 — dead — literal: only the =2 survives); stop's
+ *   +36  int m_state — C1: m_state = InitMp3(); if (!= 1) m_state = 2
+ *            (the store @0x4bcdec is in the beq's delay slot and runs on
+ *            both paths — corrected 2026-12-18: success leaves 1); stop's
  *            wait loop: m_state = StopMp3() (the store @0x4bcb34 is in
  *            usleep's delay slot; corrected 2026-12-18); D1/stop return it.
  *   +40  QValueList<QString> m_list — THE +40 BLOCK DECODED (8eZ): the
@@ -94,33 +94,22 @@ class QTimerEvent;
  * QObject::timerEvent(e) (dynsym[874] — the qualified base call); return; }
  * if (m_list.isEmpty()) { if (!IsMp3OnIdle()) return; killTimer(m_timerId);
  * m_str = ""; m_timerId = 0 (the delay-slot store); } else { if
- * (!IsMp3OnIdle()) return; m_str = m_list.first() — the vendor's count<2/
- * rebuild dance == first()'s detach+read; THEN THE DEAD THICKET (needs
- * play() to have run — nodes != 0): two more COW cycles (4be208/4be310 —
- * the inlined QValueListPrivate copy-ctor — WITH a VENDOR CODEGEN BUG: the
- * QString copy-ctor calls take a0 = 12 (stale li a0,12 — would crash) —
- * proof the path never ran) + QTextCodec::codecForName/fromUnicode +
- * QGArray + qWarning (4be480-4be534) — OMITTED (blueprint §38ej). } }.
+ * (!IsMp3OnIdle()) return; m_str = m_list.first();
+ * m_list.remove(m_list.begin()); PlayFile(codec("GBK")->fromUnicode(m_str));
+ * } } — identical (2026-12-18). The old "dead thicket / a0 = 12 codegen
+ * bug" reading was wrong: 12 is operator new's size for the copied nodes,
+ * and the qWarning is Qt's Q_ASSERT in QValueListPrivate::remove.
  *
- * play @0x4be644 (5464 B) — ENTRY GATE EXACT + body STUBBED (round 8fA
- * §38ek): { if (m_state == 1) → the body; else return m_state }. The body
- * is mode-dispatched on a2 (= mode — play is a MEMBER: a0 = this, a1 =
- * file, a2 = mode): case 1 → 0x4becb4; case 0 → 0x4bed68; case 2 →
- * 0x4be9d4; case 3 → 0x4bef10; default → codecForName("GBK" @0x5CCDF0) +
- * toUnicode (the GBK char*→QString sites) + the list COW rebuild + ...
- * THE UNREACHABILITY PROOF: m_state == 1 is never legitimately set — C1
- * leaves it UNINITIALIZED on InitMp3() success (the beq @0x4bcde8 skips
- * both stores) / stores 2 on failure; stop's wait loop (which stores the
- * StopMp3 result) only runs when m_state == 1 (circular); no other writer,
- * no setter. The body (5300+ B) requires heap coincidence — the early
- * return is the ONLY observable behavior. Body blueprint (call-graph
- * scan): 5× codecForName + 5× toUnicode; QValueList<QString>::append (the
- * 944-B symbol — list build), detach ×5 (0x4bfc50 — COW), operator[] (the
- * 600-B symbol — reads); stop ×2; startTimer ×1 (id → m_timerId);
- * PauseMp3Play ×1; IsMp3OnIdle ×1; new(12)×27/delete×29; QString
- * copy-ctor ×14; deleteSelf ×9; makeSharedNull ×7; anchor "" ×5. → The
- * three QValueList<QString> template symbols are BODY-ONLY — they stay
- * vendor-only (the body decode deferred as unreachable dead code).
+ * play @0x4be644 (5464 B) — reconstructed 2026-12-18 (ours 5428 B, the
+ * reference multiset equal; the rest is layout). { if (m_state != 1)
+ * return m_state; switch (mode) — 1: prepend, 2: pause + requeue the
+ * current file + prepend, 3: stop + append, else append — each the
+ * GBK-decoded file; if (!m_timerId) m_timerId = startTimer(100); return
+ * m_state; }. The old "unreachability proof" misread C1's delay-slot
+ * store: m_state is 1 after a successful InitMp3(), and NK2Mp3 is
+ * constructed (VLECanvasView::m_mp3, playMp3's temporary).
+ * QValueList<QString>::detach() (0x4bfc50) is emitted in this unit;
+ * append/operator[] (0x55a...) belong to the canvas unit.
  */
 class NK2Mp3 : public QObject
 {
@@ -129,7 +118,7 @@ public:
     NK2Mp3();                          /* C1 @0x4bccc8 (928 B) */
     ~NK2Mp3();                         /* D1 @0x4bd448 (992 B) / D0 1020 B */
 
-    int play(const char* file, int mode);   /* @0x4be644 (5464 B) — STUB */
+    int play(const char* file, int mode);   /* @0x4be644 (5464 B) */
     int stop();                             /* @0x4bc980 (664 B) — returns m_state */
     void PlayFile(const char* file);        /* @0x4bcc18 (176 B) */
     static int playMp3(const char* file);   /* @0x4bfb9c (180 B) — STATIC (see the header note) */
