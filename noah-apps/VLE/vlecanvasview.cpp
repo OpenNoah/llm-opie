@@ -265,6 +265,19 @@ extern QString PICS_PATH;   /* vlfile.cpp @0x648498 — the vendor's single
 QString bitmap_path;           /* .bss @0x6483B0 (4 B — PICS_PATH + "obj/"
                              (initUI step 3); loadOriginalImage's object-dir
                              prefix — the 0x5549EC+ region reads it) */
+/* Five file-scope messages, built by this file's static initializer
+ * (0x559E24..0x559EB0) with QString(const char*). Only the delete query
+ * is used (deleteObject); the other four are unused vendor globals. */
+static QString s_msgDeviceFull("\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xd5\xe2\xd6\xd6\xc6\xf7\xbc\xfe\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb!");
+    /* 0x6483B8 ← 实验室中的这种器件已经用完了! @0x5D1B40 (unused) */
+static QString s_msgVarOverflow("\xb1\xe4\xc1\xbf\xca\xfd\xc1\xbf\xd2\xe7\xb3\xf6!");
+    /* 0x6483BC ← 变量数量溢出! @0x5D1B60 (unused) */
+static QString s_msgMeasureFull("\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb6\xc8\xc1\xbf\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb!");
+    /* 0x6483C0 ← 实验室中的度量已经用完了! @0x5D1B70 (unused) */
+static QString s_msgDeleteQuery("\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd\xcb\xf9\xd1\xa1\xb5\xc4\xb6\xd4\xcf\xf3\xc2\xf0\xa3\xbf");
+    /* 0x6483C4 ← 确定删除所选的对象吗？ @0x5D1B8C (deleteObject) */
+static QString s_msgMustDeleteLinks("\xc4\xfa\xb1\xd8\xd0\xeb\xcf\xc8\xc9\xbe\xb3\xfd\xd3\xeb\xb4\xcb\xd4\xcb\xb6\xaf\xb6\xd4\xcf\xf3\xcf\xe0\xc1\xac\xb5\xc4\xb5\xaf\xbb\xc9\xa3\xac\xc9\xfe\xd7\xd3\xba\xcd\xc1\xac\xb8\xcb!");
+    /* 0x6483C8 ← 您必须先删除与此运动对象相连的弹簧，绳子和连杆! @0x5D1BA4 (unused) */
 /* The wire/move global pair-set (the 8fG names — the neighbors:
  * ddszkg_station @0x64835C, d_x @0x648370, d_y @0x648374, moving
  * @0x64837C — the move family declares the rest): */
@@ -2018,68 +2031,234 @@ void deal_fact_two_obj_data()
 }
 
 
+/* deleteObject — @0x545250 (9264 B). The 删除 action. Implemented
+ * 2026-12-18 (notes 16 §88); checked against the disassembly only.
+ * - A selected wire (adjust_dianxian_key == 1): ask (s_msgDeleteQuery,
+ *   是/否); on yes free the wire, deal_dianxian_data(), clear the key,
+ *   doing(). Nothing else.
+ * - Otherwise m_bgFlag = 1 and, for a selected component
+ *   (adjust_key > 0), the same question; 否 cancels.
+ * - Per type:
+ *   - every wire with either end on one of the component's terminals is
+ *     freed (deal_dianxian_data closes the gap, so the same index is
+ *     tested again);
+ *   - the record's in-use flag is cleared;
+ *   - for the fact_two_obj types, the meters and the rheostat: every
+ *     program variable whose name prefix (up to the first space) is the
+ *     component's name is removed, and any curve plotting it is stopped
+ *     (runState = 0);
+ *   - the family's deal_* compaction.
+ *   The relay family (71) and the 电磁继电器 family (81) skip the
+ *   variable sweep. Notes (1000) and pictures (4000) only clear the
+ *   flag and compact; 2000 opens the black box instead (vendor).
+ * - Finally: deleting type 92 decrements +576, 93..95 decrement +580;
+ *   adjust_key = 0; doing(); emit adjustObject(0). */
+/* The variable sweep, written out once per family in the vendor (it
+ * uses the function's one QString local). The macro is ours. */
+#define DELETE_VARIABLES_OF(objname)                                        \
+    for (int v = 0; v < myallbl.num; v++) {                                 \
+        s = myallbl.b[v].s40.left(myallbl.b[v].s40.find(" "));              \
+        if (s == (objname)) {                                               \
+            for (int g = 0; g < 10; g++) {                                  \
+                if (fun_graph[g * 96 + 17] == 0)    /* +68 inUse */         \
+                    break;                                                  \
+                for (int m = 0; m < 5; m++)         /* +128 xName[m] */     \
+                    if (*(QString*)(void*)&fun_graph[g * 96 + 32 + m]       \
+                        == myallbl.b[v].name) {                             \
+                        fun_graph[g * 96 + 21] = 0; /* +84 runState */      \
+                        break;                                              \
+                    }                                                       \
+                for (int m = 0; m < 5; m++)         /* +148 yName[m] */     \
+                    if (*(QString*)(void*)&fun_graph[g * 96 + 37 + m]       \
+                        == myallbl.b[v].name) {                             \
+                        fun_graph[g * 96 + 21] = 0;                         \
+                        break;                                              \
+                    }                                                       \
+            }                                                               \
+            for (int u = v; u < myallbl.num - 1; u++) {                     \
+                myallbl.b[u].i4 = myallbl.b[u + 1].i4;                      \
+                myallbl.b[u].i8 = myallbl.b[u + 1].i8;                      \
+                myallbl.b[u].name = myallbl.b[u + 1].name;                  \
+                myallbl.b[u].text = myallbl.b[u + 1].text;                  \
+                myallbl.b[u].value = myallbl.b[u + 1].value;                \
+                myallbl.b[u].s64 = myallbl.b[u + 1].s64;                    \
+                myallbl.b[u].s40 = myallbl.b[u + 1].s40;                    \
+            }                                                               \
+            myallbl.b[myallbl.num - 1].name = "";                           \
+            myallbl.b[myallbl.num - 1].text = "";                           \
+            myallbl.b[myallbl.num - 1].value = "0";                         \
+            myallbl.b[myallbl.num - 1].s64 = "0";                           \
+            myallbl.b[myallbl.num - 1].s40 = "";                            \
+            v--;                                                            \
+            myallbl.num--;                                                  \
+        }                                                                   \
+    }
+/* Free every wire with either end on one of the listed terminal ids. */
+#define RW(arr, stride, j, off) (*(int*)((char*)(arr) + (j) * (stride) + (off)))
+#define DX_MODE(k)  ((int (*)[212])dianxian)[k][205]
+#define DX_END1(k)  ((int (*)[212])dianxian)[k][2]
+#define DX_END2(k)  ((int (*)[212])dianxian)[k][3]
 void VLECanvasView::deleteObject()
 {
-    /* @0x545250 (9264 B — DECODED 8gL, COMMENT-ONLY: THE DELETE
-     * DISPATCHER — procLongPress's ID-0 / the menu's 删除 target. WHY
-     * COMMENT-ONLY: the 1995-line body with SEVEN deal_dianxian_data
-     * calls + TWO query dialogs + the name-list string machinery
-     * (fromLatin1(" ")/find/left — the allbl BLOCKER) — the per-path
-     * deletion math lands with the wire/allbl rounds. THE STRUCTURE
-     * (checkpoint):
-     *
-     * 0. THE PREAMBLE (0x54528C): the QString null-attach (the
-     *    [gp-24332] shared-null slot — the beqz → makeSharedNull()
-     *    @0x546E1C lazy-init, ref++ into [sp+96] — the local that
-     *    lives for the WHOLE function); **adjust_dianxian_key == 1 →
-     *    0x545C80** (the ALTERNATE path — its own query @0x545D28 +
-     *    deal_dianxian_data @0x545E74 + doing @0x545EB8); else
-     *    **m_bgFlag (this+212) = 1** (the quirk — the delete sets the
-     *    bg flag like setBackgroundColor) → the query.
-     * 1. THE QUERY (0x545390): query("", **the object's name** (the
-     *    [gp-32676]−31804 QString → latin1 → tr), 是, 否, this, 0) —
-     *    the 8gL query-int correction: **return == 0 → CANCEL** (the
-     *    [sp+96] null-detach + the epilogue @0x545B38); != 0 → the
-     *    four query-arg cleanups (0x5453A0-0x5454C0) → the dispatch.
-     * 2. THE DISPATCH on **adjust_key** (the [gp-29680] slot →
-     *    0x7656EC; the 0x545514 slti-56 / 0x545520 slti-52 / the
-     *    slti-86/82 DEAD artifacts):
-     *    - < 52 (0x545C28): {1,2} → 0x545A9C; [4,9) → WIRE; [9,13) →
-     *      0x546F64 (the hdbzq family — 12 = 变阻器); [13,52) → WIRE;
-     *      {0,3} → 0x545A9C.
-     *    - 52..55 → WIRE (the fact_two_obj family).
-     *    - ≥ 56 (0x545BA0): == 1000 → 0x5474BC (the NOTE); ≥ 1001 →
-     *      0x5460BC (the pic/heihezi range); [91,95] → WIRE (the
-     *      motor family — ALSO fact_two_obj); else → 0x545A9C
-     *      (the GENERIC delete).
-     * 3. THE WIRE PATH (0x54552C — FULLY DECODED): the terminated
-     *    wire-list scan (the +820 mode == 0 ends it — the contiguous
-     *    allocation); per wire: **end1 ([wire+8]) compared against
-     *    fact_two_obj[just_obj_no]'s +28 (A) / +32 (B) ids** (the
-     *    39j shift chain) — MATCH → **deal_dianxian_data() +
-     *    [wire+820] = 0** (the 0x5455E4 DELAY-SLOT store — the wire
-     *    freed); the net-zero s0++/s0−− + the s1/s2 ±847 artifact
-     *    pair. (**THE QUIRK: only end1 checked — end2 ([wire+12]) is
-     *    NOT — asymmetric with do_creat_dianxian's two-ended
-     *    connection.** — end2-wired objects keep their wires.)
-     * 4. THE RECORD CLEAR (0x54560C): j = just_obj_no; **if
-     *    *myallbl... > 0** (the [gp-27840] slot → 0x6498F0 = myallbl
-     *    — the first word = the count/gate) →
-     *    **[fact_two_obj[j]+8] = 0** (the count/terminator clear —
-     *    the record freed); else skip. Then THE NAME-LIST MACHINERY
-     *    (0x54564C: fromLatin1(" ", −1) @de+1808 + QString::find +
-     *    left — the space-split name-list surgery — **THE allbl
-     *    BLOCKER** — the list lives in myallbl's 680036 B).
-     * 5. THE PATHS (mapped, not decoded): 0x545A9C (generic — the
-     *    record/array clears + the name-list); 0x546F64 (9-12 — the
-     *    hdbzq/dcjdq clears); 0x5474BC (note — the note-array clear +
-     *    deal_dianxian_data @0x5474F4); 0x5460BC (≥1001 — the pic/
-     *    heihezi clears + deal_dianxian_data @0x54765C + adjustObject
-     *    @0x5476A4); the doing() signals @0x545AC0/0x545EB8 (the
-     *    VLEDraw re-eval after the delete).
-     * THE DEPS: deal_dianxian_data (the 8gL stub ✓), query-int (8gL
-     * ✓), doing ✓, adjustObject ✓, myallbl (MISSING — the blocker),
-     * the fact arrays ✓. */
+    QString s;
+    m_bgFlag = 1;
+    if (adjust_dianxian_key == 1) {
+        if (NK2MessageBox::query(QString(""), tr(s_msgDeleteQuery.latin1()),
+                                 tr("\xca\xc7"), tr("\xb7\xf1"), this, 0)) {
+            DX_MODE(adjust_dianxian_no) = 0;
+            deal_dianxian_data();
+            adjust_dianxian_key = 0;
+            doing();
+        }
+        return;
+    }
+    if (adjust_key > 0) {
+        if (!NK2MessageBox::query(QString(""), tr(s_msgDeleteQuery.latin1()),
+                                  tr("\xca\xc7"), tr("\xb7\xf1"), this, 0))
+            return;
+    }
+    int k;
+    switch (adjust_key) {
+    case 41:                            /* 伏特表 (fact_3_15vbiao, 144 B) */
+        for (k = 0; k < 500; k++) {
+            if (DX_MODE(k) == 0)
+                break;
+            if (DX_END1(k) == RW(fact_3_15vbiao, 144, just_obj_no, 40)
+                || DX_END1(k) == RW(fact_3_15vbiao, 144, just_obj_no, 64)
+                || DX_END1(k) == RW(fact_3_15vbiao, 144, just_obj_no, 76)
+                || DX_END2(k) == RW(fact_3_15vbiao, 144, just_obj_no, 40)
+                || DX_END2(k) == RW(fact_3_15vbiao, 144, just_obj_no, 64)
+                || DX_END2(k) == RW(fact_3_15vbiao, 144, just_obj_no, 76)) {
+                DX_MODE(k) = 0;
+                deal_dianxian_data();
+                k--;
+            }
+        }
+        RW(fact_3_15vbiao, 144, just_obj_no, 32) = 0;
+        DELETE_VARIABLES_OF(*(QString*)(void*)((char*)fact_3_15vbiao + just_obj_no * 144));
+        deal_fact_3_15vbiao_data();
+        break;
+    case 51:                            /* 电流表 (fact_06_3abiao, 144 B) */
+        for (k = 0; k < 500; k++) {
+            if (DX_MODE(k) == 0)
+                break;
+            if (DX_END1(k) == RW(fact_06_3abiao, 144, just_obj_no, 40)
+                || DX_END1(k) == RW(fact_06_3abiao, 144, just_obj_no, 64)
+                || DX_END1(k) == RW(fact_06_3abiao, 144, just_obj_no, 76)
+                || DX_END2(k) == RW(fact_06_3abiao, 144, just_obj_no, 40)
+                || DX_END2(k) == RW(fact_06_3abiao, 144, just_obj_no, 64)
+                || DX_END2(k) == RW(fact_06_3abiao, 144, just_obj_no, 76)) {
+                DX_MODE(k) = 0;
+                deal_dianxian_data();
+                k--;
+            }
+        }
+        RW(fact_06_3abiao, 144, just_obj_no, 32) = 0;
+        DELETE_VARIABLES_OF(*(QString*)(void*)((char*)fact_06_3abiao + just_obj_no * 144));
+        deal_fact_06_3abiao_data();
+        break;
+    case 12:                            /* 滑动变阻器 (fact_hdbzq, 224 B) */
+        for (k = 0; k < 500; k++) {
+            if (DX_MODE(k) == 0)
+                break;
+            if (DX_END1(k) == RW(fact_hdbzq, 224, just_obj_no, 96)
+                || DX_END1(k) == RW(fact_hdbzq, 224, just_obj_no, 124)
+                || DX_END1(k) == RW(fact_hdbzq, 224, just_obj_no, 128)
+                || DX_END1(k) == RW(fact_hdbzq, 224, just_obj_no, 156)
+                || DX_END2(k) == RW(fact_hdbzq, 224, just_obj_no, 96)
+                || DX_END2(k) == RW(fact_hdbzq, 224, just_obj_no, 124)
+                || DX_END2(k) == RW(fact_hdbzq, 224, just_obj_no, 128)
+                || DX_END2(k) == RW(fact_hdbzq, 224, just_obj_no, 156)) {
+                DX_MODE(k) = 0;
+                deal_dianxian_data();
+                k--;
+            }
+        }
+        RW(fact_hdbzq, 224, just_obj_no, 12) = 0;
+        DELETE_VARIABLES_OF(*(QString*)(void*)((char*)fact_hdbzq + just_obj_no * 224));
+        deal_fact_hdbzq_data();
+        break;
+    case 71:                            /* fact_ddszkg, 104 B */
+        for (k = 0; k < 500; k++) {
+            if (DX_MODE(k) == 0)
+                break;
+            if (DX_END1(k) == RW(fact_ddszkg, 104, just_obj_no, 24)
+                || DX_END1(k) == RW(fact_ddszkg, 104, just_obj_no, 36)
+                || DX_END1(k) == RW(fact_ddszkg, 104, just_obj_no, 56)
+                || DX_END2(k) == RW(fact_ddszkg, 104, just_obj_no, 24)
+                || DX_END2(k) == RW(fact_ddszkg, 104, just_obj_no, 36)
+                || DX_END2(k) == RW(fact_ddszkg, 104, just_obj_no, 56)) {
+                DX_MODE(k) = 0;
+                deal_dianxian_data();
+                k--;
+            }
+        }
+        RW(fact_ddszkg, 104, just_obj_no, 12) = 0;
+        deal_fact_ddszkg_data();
+        break;
+    case 81:                            /* fact_dcjdq, 136 B */
+        for (k = 0; k < 500; k++) {
+            if (DX_MODE(k) == 0)
+                break;
+            if (DX_END1(k) == RW(fact_dcjdq, 136, just_obj_no, 40)
+                || DX_END1(k) == RW(fact_dcjdq, 136, just_obj_no, 52)
+                || DX_END1(k) == RW(fact_dcjdq, 136, just_obj_no, 68)
+                || DX_END1(k) == RW(fact_dcjdq, 136, just_obj_no, 80)
+                || DX_END2(k) == RW(fact_dcjdq, 136, just_obj_no, 40)
+                || DX_END2(k) == RW(fact_dcjdq, 136, just_obj_no, 52)
+                || DX_END2(k) == RW(fact_dcjdq, 136, just_obj_no, 68)
+                || DX_END2(k) == RW(fact_dcjdq, 136, just_obj_no, 80)) {
+                DX_MODE(k) = 0;
+                deal_dianxian_data();
+                k--;
+            }
+        }
+        RW(fact_dcjdq, 136, just_obj_no, 12) = 0;
+        deal_fact_dcjdq_data();
+        break;
+    case 1000:                          /* a note */
+        ZSS(just_obj_no).flag = 0;
+        deal_zhu_shi_s_data();
+        break;
+    case 2000:                          /* the black box */
+        openHeiHeZi();
+        break;
+    case 4000:                          /* a picture */
+        PIC(just_obj_no).flag = 0;
+        deal_pic_data();
+        break;
+    case 1: case 2:
+    case 4: case 5: case 6: case 7: case 8:
+    case 13: case 14:
+    case 21: case 22: case 23: case 24: case 25:
+    case 52: case 53: case 54: case 55:
+    case 61: case 62:
+    case 82: case 83: case 84: case 85:
+    case 91: case 92: case 93: case 94: case 95:
+        for (k = 0; k < 500; k++) {
+            if (DX_MODE(k) == 0)
+                break;
+            if (DX_END1(k) == FOBJ(just_obj_no).jd[0]
+                || DX_END1(k) == FOBJ(just_obj_no).jd[1]
+                || DX_END2(k) == FOBJ(just_obj_no).jd[0]
+                || DX_END2(k) == FOBJ(just_obj_no).jd[1]) {
+                DX_MODE(k) = 0;
+                deal_dianxian_data();
+                k--;
+            }
+        }
+        FOBJ(just_obj_no).flag = 0;
+        DELETE_VARIABLES_OF(FOBJ(just_obj_no).name);
+        deal_fact_two_obj_data();
+        break;
+    }
+    if (adjust_key == 92)
+        m_icoords576[0]--;
+    else if (adjust_key > 91 && adjust_key < 96)
+        m_icoords576[1]--;
+    adjust_key = 0;
+    doing();
+    emit adjustObject(adjust_key);
 }
 
 /* @0x528188: the attribute dialog for the selected object, by
