@@ -88,40 +88,31 @@ NK2MessageBox::NK2MessageBox(const QString& caption, const QString& text,
                              QWidget* parent, const char* name,
                              bool modal, uint wflags)
     : QDialog(parent, name, modal,
-              caption.isEmpty() ? ((wflags & ~0x41u) | 0x190u)
-                                : (wflags | 0x190u))
+              (caption.isEmpty() ? (wflags & ~(uint)WStyle_DialogBorder) : wflags)
+              | WStyle_Customize | WStyle_Title | WStyle_SysMenu)
 {
-    m_textWidget = 0;          /* vendor +168 — set by init */
-    m_buttons    = 0;          /* vendor +172 — set by init */
-    m_w176 = 0;                /* vendor +176 */
-    m_w180 = 0;                /* vendor +180 */
-    m_b184 = 0;                /* vendor +184 */
-    m_clickedWidget = 0;       /* vendor +32 — set by the events round */
+    /* Qt 2.3's QMessageBox ctor with the vendor's changes (2026-12-18):
+     * the flags drop Qt's WStyle_DialogBorder, and clear it from the
+     * caller's flags when the caption is empty (the vendor's mask is
+     * ~0x40; ours was ~0x41, which also cleared WType_TopLevel). No
+     * member stores here: init() sets them. The tail adds
+     * processEvents/adjustSize/setFixedSize(205, 79). */
+    if ( parent && parent->icon() && !parent->icon()->isNull() )
+        QDialog::setIcon( *parent->icon() );
+    else if ( qApp->mainWidget() && qApp->mainWidget()->icon() && !qApp->mainWidget()->icon()->isNull() )
+        QDialog::setIcon( *qApp->mainWidget()->icon() );
 
-    const QPixmap* ic = parent ? parent->icon() : 0;
-    if (ic && !ic->isNull()) {
-        setIcon(*ic);          /* base virtual — vendor: devirtualized
-                                  direct call to QWidget::setIcon */
-    } else if (qApp && qApp->mainWidget() &&
-               (ic = qApp->mainWidget()->icon()) && !ic->isNull()) {
-        /* vendor reads the QApplication::main_widget global directly
-         * ([0x645f60] = &main_widget, libqte .bss 0x543f84); the
-         * accessor returns the same global. */
-        setIcon(*ic);
-    }
-
-    init(f0, f1, f2);          /* [skeleton — @0x43fd50, 3556 B] */
-
-    setCaption(caption);       /* virtual slot 30 — no NK2MessageBox
-                                  override in the vendor either */
-    setText(text);             /* direct call (non-virtual) */
-    setIcon(icon);             /* [skeleton — @0x43f8f8, 212 B] */
+    init(f0, f1, f2);
+    setCaption(caption);
+    setText(text);
+    setIcon(icon);
 
     qApp->processEvents();
     adjustSize();              /* [skeleton — @0x43e7b8, 1084 B] */
     setFixedSize(205, 79);
     qApp->processEvents();
 }
+
 
 /* C2 @0x442000 (448 B) — (QWidget*, char const*). ROUND 8af FINDING:
  * the ctor's ONLY caller = the unnamed factory @0x4421c0 (the
@@ -134,17 +125,20 @@ NK2MessageBox::NK2MessageBox(const QString& caption, const QString& text,
  * approximate base-only + setText form — harmless, mirrors a dead
  * path). The queue item closes as dead. */
 NK2MessageBox::NK2MessageBox(QWidget* parent, const char* name)
-    : QDialog(parent, name)
+    : QDialog(parent, name, TRUE,
+              WStyle_Customize | WStyle_DialogBorder | WStyle_Title | WStyle_SysMenu)
 {
-    m_textWidget = 0;
-    m_buttons    = 0;
-    m_w176 = 0;
-    m_w180 = 0;
-    m_b184 = 0;
-    m_clickedWidget = 0;
-    if (translatedTextAboutQt)
-        setText(*translatedTextAboutQt);   /* vendor @0x4422f4 */
+    /* Qt 2.3's QMessageBox(QWidget*, const char*) verbatim
+     * (2026-12-18). Ours called the plain QDialog ctor and then
+     * setText(*translatedTextAboutQt) (aboutQt's text) without init(). */
+    if ( parent && parent->icon() && !parent->icon()->isNull() )
+        QDialog::setIcon( *parent->icon() );
+    else if ( qApp->mainWidget() && qApp->mainWidget()->icon() && !qApp->mainWidget()->icon()->isNull() )
+        QDialog::setIcon( *qApp->mainWidget()->icon() );
+
+    init( 1, 0, 0 );   /* Qt: init( Ok, 0, 0 ) — Ok = 1 */
 }
+
 
 /* D1 @0x43f210 (188 B) — INSTRUCTION-LEVEL (round 5d). Vendor:
  *   vtable reset ([this] = _ZTV+8, [this+36] = _ZTV+432
