@@ -8794,10 +8794,56 @@ void VLECanvasView::saveDataList(QStringList& list)
      * REAL TRANSCRIPTION = THE READER'S MIRROR (section-by-section).
      *
      * THE REAL PLAN: section-by-section (13 sections — the writer's
-     * mirror of the reader); the open questions: the [gp−25492] ABI,
-     * the [gp−22260]/[gp−29820] signatures, the per-field serialization
-     * order (the reader's mirror — verify per section). */
-    (void)list;
+     * mirror of the reader). **THE PRIMITIVES RESOLVED (8gB7)**:
+     * [gp−30264] = QString::number(int)/setNum(int,10); [gp−22260] =
+     * **QString::number(double, 'g', 6)** (qstring.h:477 — the DEFAULTS
+     * ARE 'g'/6 — THE EXACT MATCH for format 103/precision 6); [gp−25492]
+     * = list.append (the ABI open — behaviourally the append); [gp−24688]
+     * = the QString-from-GBK-bytes (the markers — SKIPPED FILLER for the
+     * reader, so the encoding is round-trip-irrelevant); [gp−31820] =
+     * the version formatter ("NOAH VLC V%1" + 2.1 = de+3872). */
+
+    /* --- HEADER (REAL — 8gB7) --- */
+    /* entry0: the version "NOAH VLC V%1".format(2.1) — the reader's
+     * REVERSE 'V' search finds the V in "V2.1" → the float 2.1. */
+    {
+        QString ver;
+        ver.sprintf("NOAH VLC V%g", 2.1);   /* %g → "2.1" */
+        list.append(ver);
+    }
+    /* entry1: the two_obj marker "[两端元件]" (GBK de+4860) — the
+     * reader SKIPS it (filler) — round-trip-equivalent regardless of
+     * the encoding (the vendor writes the GBK bytes; the UTF-8 source
+     * literal is the documented approximation). */
+    list.append(QString("[两端元件]"));
+    /* entry2: the two_obj count = THE TERMINATED SCAN (the first
+     * [record+8] == 0 → its index, max 200 — 8gB4; +8 = word 2). */
+    int count = 0;
+    while (count < 200 && fact_two_obj[count * 78 + 2] != 0)
+        count++;
+    list.append(QString::number(count));
+    /* THE two_obj RECORDS (the reader §1 MIRROR — 8gB4): name + 9 ints
+     * (+4..+36) + 7 doubles (+232..+280 — %g/6) + 48 inner ints
+     * (+40..+228 = r[10..57], the reader's Inner-1/2a/2b contiguous).
+     * WORDS 72..77 (+288..+311) SKIPPED (both sides). */
+    for (int rec = 0; rec < count; rec++) {
+        int* r = fact_two_obj + rec * 78;
+        list.append(*(QString*)(void*)r);                    /* name */
+        for (int k = 1; k <= 9; k++)
+            list.append(QString::number(r[k]));              /* 9 ints */
+        for (int k = 0; k < 7; k++)
+            list.append(QString::number(                     /* 7 doubles */
+                *(double*)((char*)r + 232 + 8 * k)));
+        for (int k = 10; k <= 57; k++)
+            list.append(QString::number(r[k]));              /* 48 inner */
+    }
+
+    /* THE REMAINING 12 SECTIONS (hdbzq → program): placeholders — the
+     * survey (8gB6) gives the per-section (max/stride/terminated-field/
+     * fields); the transcription lands section-by-section (the writer's
+     * mirror of the reader's transcribed sections). The note section's
+     * COW list + the dianxian points sub-loop + the pic/program marker
+     * gates = the complex parts (the reader's BLOCKED counterparts). */
 }
 
 void VLECanvasView::do_found_lian1(int x, int y)
