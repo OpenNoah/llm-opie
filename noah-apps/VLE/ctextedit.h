@@ -502,15 +502,15 @@ protected:
     /* the EMPTY event overrides (@0x4e533c-0x4e5404 — each just
      * `jr ra`): the vendor SUPPRESSES the QScrollView/QWidget base
      * behavior (a quirk — reproduced so the vtable matches). */
-    void focusOutEvent(QFocusEvent*) {}
+    void focusOutEvent(QFocusEvent*);
     void clipboardChanged();
         /* round 8dU — MOVED OUT-OF-LINE: the vendor exports the T
          * symbol (the 8 B `jr ra; nop` empty — @0x4e5390) — the
          * skeleton's inline {} emitted NO symbol — the out-of-line
          * empty def in the cpp matches (_ZN9CTextEdit16clipboard
          * ChangedEv — the vtable behavior identical either way). */
-    void viewportMouseMoveEvent(QMouseEvent*) {}
-    void viewportResizeEvent(QResizeEvent*) {}
+    void viewportMouseMoveEvent(QMouseEvent*);
+    void viewportResizeEvent(QResizeEvent*);
 
     void drawContentsOffset(QPainter* p, int ox, int oy,
                             int cx, int cy, int cw, int ch);

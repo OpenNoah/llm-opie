@@ -400,6 +400,11 @@ void CTextEdit::drawContentsOffset(QPainter* p, int ox, int oy,
     p->setClipping( FALSE );
 }
 
+void CTextEdit::viewportResizeEvent(QResizeEvent*)
+{
+    /* Qt's (empty) — out of line, at Qt's position, as in the vendor */
+}
+
 void CTextEdit::doResize()
 {
     /* Qt 2.3's QTextView::doResize (qtextview.cpp), 2026-12-18 */
@@ -686,6 +691,12 @@ void CTextEdit::selectAll()
     m_engine->m_anchorC108 = it.position();  /* the doc END */
     viewport()->update();
     m_engine->selection = TRUE;                /* the selection-active bit */
+}
+
+void CTextEdit::viewportMouseMoveEvent(QMouseEvent*)
+{
+    /* VENDOR CHANGE: empty (8 B @0x4e5358). Qt's body drags the
+     * selection (doSelection + ensureVisible while dragselection). */
 }
 
 /* ---- round 8dQ: CTextEdit::keyPressEvent — IMPLEMENTED (**the full
@@ -1041,6 +1052,11 @@ void CTextEdit::focusInEvent(QFocusEvent*)
 {
     /* Qt 2.3's QTextView::focusInEvent (qtextview.cpp), 2026-12-18 */
     setMicroFocusHint(width()/2, 0, 1, height(), FALSE);
+}
+
+void CTextEdit::focusOutEvent(QFocusEvent*)
+{
+    /* Qt's (empty) */
 }
 
 #include "ctextedit.moc"
