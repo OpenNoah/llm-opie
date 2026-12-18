@@ -41,11 +41,10 @@
  *    unmapped → m_execResult), +212 flags, +216 btnBase, +220 customBar,
  *    +224 central layout, +228 state, +232 caption. Our layout follows
  *    declaration order (offsets not load-bearing).
- *  - The vendor's static-init layer builds two global QStrings (0x647a30 =
- *    getenv("OPIEDIR")+"/pics/np1000/nk2pub/", 0x647a34 = "  ") via
- *    helper@0x43b358 + thunks@0x43b6c0/0x43b6e0 from the NK2 dispatcher
- *    family. Reproduced in nk2dialog.cpp but NOT wired (NK2 static-init
- *    round pending) — no observable effect (dead gate). */
+ *  - The unit's static initialiser 0x43b358 (run from .ctors via the
+ *    thunk 0x43b6e0) builds two file-scope QStrings (0x647a30 =
+ *    getenv("OPIEDIR")+"/pics/np1000/nk2pub/", 0x647a34 = "  "); they are
+ *    file statics in nk2dialog.cpp (2026-12-18). */
 
 #include "nmqdialog.h"
 #include "mytoolbar.h"

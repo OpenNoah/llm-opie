@@ -23,31 +23,12 @@
 #include <string.h>   /* strcmp */
 #include <stdlib.h>   /* getenv */
 
-/* ------------------------------------------------------------------ */
-/* the vendor's static-init layer (NOT wired — see nk2dialog.h): two
- * global QStrings + the (cmd, 0xffff-magic) helper @0x43b358, called
- * from the NK2 dispatcher family via thunks 0x43b6c0 (cmd 0 = release)
- * / 0x43b6e0 (cmd 1 = build). */
-/* ------------------------------------------------------------------ */
-static QString s_nk2pub;   /* vendor 0x647a30 */
-static QString s_nk2sep;   /* vendor 0x647a34 */
-
-static void nk2DialogStaticPaths(int cmd, int magic)
-{
-    if (cmd == 1) {
-        if (magic != (int)0xffff)
-            return;
-        s_nk2pub = QString(getenv("OPIEDIR"));
-        s_nk2pub += QString::fromLatin1("/pics/np1000/nk2pub/", -1);
-        s_nk2sep = QString("  ");
-    } else if (cmd == 0 && magic == (int)0xffff) {
-        /* vendor: releases both globals' QStringData (ref--/deleteSelf)
-         * WITHOUT nulling the pointers — approximated by null assignment. */
-        s_nk2pub = QString::null;
-        s_nk2sep = QString::null;
-    }
-}
-static void *nk2DialogStaticPathsKeep = (void *)nk2DialogStaticPaths;
+/* The unit's file-scope statics (2026-12-18), built by its .ctors
+ * initialiser 0x43b358 (thunks 0x43b6e0 construct / 0x43b6c0 destroy, both
+ * listed in .ctors/.dtors — not dead): the nk2public picture directory and a
+ * two-space string. Neither is read by this unit's functions. */
+static QString s_nk2pub = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"; /* 0x647a30 */
+static QString s_nk2sep = "  ";                                                /* 0x647a34 */
 
 /* ------------------------------------------------------------------ */
 /* construction / destruction */

@@ -17,6 +17,11 @@
 #include <qlayout.h>
 #include <qvalidator.h>
 #include <qpe/qpeapplication.h>   /* QPEApplication::setInputMethodHint (8at pattern) */
+#include <stdlib.h>
+
+/* The unit's file-scope static (2026-12-18), built by its .ctors
+ * initialiser 0x445db4: the nk2public picture directory (unused here). */
+static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"; /* 0x647a64 */
 
 #define GBK_OK      "\xc8\xb7\xb6\xa8" /* 确定 @0x5ccd04 */
 #define GBK_CANCEL  "\xb3\xb7\xcf\xfa" /* 撤销 @0x5ccd0c */
