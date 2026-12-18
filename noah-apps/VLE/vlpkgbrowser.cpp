@@ -642,8 +642,8 @@ void VLPkgBrowser::procSearchPkg()
 void VLPkgBrowser::toProcSearchPkg()
 {
     NK2SearchFileDialog* dlg = new NK2SearchFileDialog(this, 0);
-    connect(dlg, SIGNAL(oneFileHaveFound(const QString&)),
-            this, SLOT(addOnePackage(const QString&)));
+    connect(dlg, SIGNAL(oneFileHaveFound(const QString &)),
+            this, SLOT(addOnePackage(const QString &)));   /* vendor spelling */
     QStringList paths;
     paths.append("/mnt/mmc");
     paths.append("/mnt/UsrDisk");

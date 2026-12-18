@@ -110,10 +110,12 @@ void VLFileBrowser::initIconView()
     m_view->setColumnWidth(0, 300);
     m_view->setSelectionMode(QListView::Single);
     m_view->setSorting(-1, true);
-    connect(m_view, SIGNAL(clicked(QListViewItem*)),
-            this, SLOT(procIconViewItemClicked(QListViewItem*)));
-    connect(m_view, SIGNAL(returnPressed(QListViewItem*)),
-            this, SLOT(procIconViewItemClicked(QListViewItem*)));
+    connect(m_view, SIGNAL(clicked(QListViewItem *)),
+            this, SLOT(procIconViewItemClicked(QListViewItem *)));
+    connect(m_view, SIGNAL(returnPressed(QListViewItem *)),
+            this, SLOT(procIconViewItemClicked(QListViewItem *)));
+    /* the spelling "QListViewItem *" (with the space) is the vendor's
+     * literal; Qt 2 strips whitespace when matching */
 }
 
 /* initTitleWidgets @0x4d9c14 (1888 B) — CALL-FLOW-LEVEL (round 6b).
