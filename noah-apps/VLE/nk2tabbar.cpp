@@ -306,6 +306,8 @@ NK2TabButton::~NK2TabButton()
 
 void NK2TabButton::drawButton(QPainter* p)
 {
+    /* x = 0, y = 2 (a1 = 0, a2 = 2 at each drawImage; ours had x/y
+     * swapped, 2026-12-18) */
     /* vendor @0x45d180 (252 B) — round 8al. The field decodes:
      * [+56]&2 = widget_state & WState_Disabled (qnamespace.h:119 —
      * +56 = widget_state: the QWidget layout winid@52, widget_state@56,
@@ -325,15 +327,15 @@ void NK2TabButton::drawButton(QPainter* p)
      * the epilogue); the clicked/normal paths fall back to the TAIL
      * QButton::drawButton on the null image (0x45d240). */
     if (!isEnabled())
-        p->drawImage(2, 0, m_imgGray, 0, 0, -1, -1);
+        p->drawImage(0, 2, m_imgGray, 0, 0, -1, -1);
     else if (isDown()) {
         if (!m_imgClicked.isNull())
-            p->drawImage(2, 0, m_imgClicked, 0, 0, -1, -1);
+            p->drawImage(0, 2, m_imgClicked, 0, 0, -1, -1);
         else
             QButton::drawButton(p);
     } else {
         if (!m_imgNormal.isNull())
-            p->drawImage(2, 0, m_imgNormal, 0, 0, -1, -1);
+            p->drawImage(0, 2, m_imgNormal, 0, 0, -1, -1);
         else
             QButton::drawButton(p);
     }

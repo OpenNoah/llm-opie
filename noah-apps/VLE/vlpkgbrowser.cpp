@@ -60,10 +60,9 @@ extern QString PACK_CONFIG_NAME; /* vlfile.cpp @0x647e14 = "package.cfg" */
 VLPkgBrowser::VLPkgBrowser(QWidget* parent, const char* name)
     : NK2Dialog(parent, name, 1, true, 0)
 {
-    m_ownButton = 0;       /* vendor +236 — initTitleWidgets (8b) */
-    m_iconView = 0;        /* vendor +240 — initUI */
-    m_nested = 0;          /* vendor +272 — initUI */
-    m_flag276 = 0;         /* vendor +276 */
+    /* No member stores: initUI writes m_nested/m_flag276/m_iconView and
+     * initTitleWidgets m_ownButton before any read; the vendor ctor is
+     * NK2Dialog + the NK2Config member + initUI (2026-12-18). */
     initUI();
 }
 

@@ -972,13 +972,15 @@ int NK2MessageBox::warning(QWidget* parent, const QString& caption,
  * then information(parent, caption, text, btn, &QString::null,
  * &QString::null, 0, -1). The name param (@0x5cb7a0's neighbour —
  * the vendor's 5th arg) is DISCARDED. */
-void NK2MessageBox::message(const QString& caption, const QString& text,
+bool NK2MessageBox::message(const QString& caption, const QString& text,
                             const QString& button, QWidget* parent,
                             const char* /*name*/)
 {
+    /* returns information() == 0 (the vendor's sltiu; ours was void,
+     * 2026-12-18) */
     QString btn = button.isEmpty() ? tr("OK") : button;
-    information(parent, caption, text, btn,
-                QString::null, QString::null, 0, -1);
+    return information(parent, caption, text, btn,
+                       QString::null, QString::null, 0, -1) == 0;
 }
 
 /* query @0x4412dc (388 B): the detail-string variant of message —

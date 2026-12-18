@@ -323,7 +323,7 @@ public:
     static int  s_iCloseTime;                /* vendor .data 0x6442c0 */
 
     /* ---- the static family (INSTRUCTION-LEVEL) ---- */
-    static void message(const QString& caption, const QString& text,
+    static bool message(const QString& caption, const QString& text,
                         const QString& button, QWidget* parent = 0,
                         const char* name = 0);
     static int  query(const QString& caption, const QString& text,
