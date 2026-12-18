@@ -20,6 +20,7 @@
 #include "vlpainter.h"    /* VLPainter : QPainter (do_found_lian1's wire) */
 #include <qpen.h>         /* QPen (the wire pen) */
 #include "nk2messagebox.h" /* NK2MessageBox::warning (createQuXian's full path) */
+#include "vleprogramwnd.h"  /* VLEProgramWnd::error (doing) */
 #include <string.h>   /* memset (initGlobalVar) */
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
 #include <stdlib.h>   /* malloc/free */
@@ -735,11 +736,14 @@ void prepar_fun_graph(int i);
 void fact_to_obj();     /* @0x5C5DA4 (2260 B) — REAL 8gAA (the 8fw note's "176?"
                            was a GUESS — the real size is 2260) */
 int make_dlk_link();    /* @0x5C80B0 (504 B) — implemented (8gM; returns 0) */
-void NK2_Write_hls();   /* @0x58C024 (28 B) — STUB */
+void NK2_Write_hls();   /* @0x58C024 (28 B) — calls write_hls */
 void NK2_HLS_fun();     /* @0x58C040 (1168 B) — REAL 8gAD */
 void write_answer();    /* @0x5C515C (2108 B) — REAL 8gAB */
 int make_dlk_apart();   /* @0x5C7228 (176 B) — implemented (returns 0) */
-/* (runcx @0x5ACE28, 3672 B — doing's poll loop only — NOT declared yet.) */
+int runcx(int);         /* vlcal.cpp @0x5ACE28 — doing's poll loop */
+extern int errortype;   /* vlcal.cpp @0x725BA0..A8 — runcx's error triple */
+extern int errorbh;
+extern int errorhs;
 int I;              /* @0x7FDA50 (4 B) — the HLS input global (the
                            doing prelude reads it before NK2_HLS_fun; the
                            move* family copies it to J — the
@@ -1229,13 +1233,12 @@ int make_dlk_link()
     }
     return 0;
 }
+void write_hls();       /* @0x5C4AD4 (1664 B) — defined below */
+
 void NK2_Write_hls()
 {
-    /* @0x58C024 (28 B — DECODED 8gM: **A PURE TAIL-JUMP TO write_hls**
-     * (the 0x58C038 `jr t9` — _Z9write_hlsv @0x5C4AD4, 1664 B — NOT
-     * yet declared; the HLS round will). The stub's empty body matches
-     * the vendor's INERT direction (the write_hls content lands with
-     * the HLS round). */
+    /* @0x58C024 (28 B): a tail jump to write_hls. */
+    write_hls();
 }
 void NK2_HLS_fun()
 {
@@ -3265,45 +3268,43 @@ void VLECanvasView::redraw()
 
 void VLECanvasView::doing()
 {
-    /* @0x527DE4 (932 B — DECODED 8fw, COMMENT-ONLY: the HLS-cluster +
-     * VLEProgramWnd deps — the §38eg territory; the FULL MACHINE is
-     * documented here so the HLS round is a pure transcription. NOTE:
-     * the old "@0x526038?" guess was WRONG — the real address is
-     * 0x527DE4 (the next function after the move-family cluster). THE
-     * MACHINE:
-     * - PRELUDE: need_redo = 0 ([gp-31264] → 0x6484CC ✓); fact_to_obj()
-     *   (@0x5C5DA4, void — the a0 = this setup is DEAD); make_dlk_link()
-     *   (@0x5C80B0, 504 B); NK2_Write_hls() (@0x58C024, 28 B); **v1 = I
-     *   (@0x7FDA50 — the 4-B global, read BEFORE the call); NK2_HLS_fun()
-     *   (@0x58C040, 1168 B); J = v1 (@0x7FDA54 — the write AFTER; the
-     *   I/J pair sits immediately before the big a[] model array @
-     *   0x7FDA58 — the §38eg HLS region)**; write_answer() (@0x5C515C,
-     *   2108 B); make_dlk_apart() (@0x5C7228, 176 B); redraw() (the 8fl
-     *   REAL).
-     * - THE POLL LOOP: r = runcx(0) (@0x5ACE28, 3672 B — _Z5runcxi =
-     *   the 5-char name "runcx" + the int param; a0 = 0 via the delay
-     *   slot EVERY call); **if (r != 0) return**; qDebug("runcx error"
-     *   @0x5D0FF0 — a COMPLETE string here, no mid-string quirk);
-     *   if (**errortype** (@0x725BA0 — the [gp-32324] slot) == 100):
-     *   warning(this, "", tr('请先保存,当前的实验。' @0x5D0FFC — "please
-     *   save the current experiment first"), the QString::null [gp-29988]
-     *   args, 0, -1); return. ELSE: m_timer (this+520)->stop(); e =
-     *   **VLEProgramWnd::error(errorbh (@0x725BA4), errorhs (@0x725BA8),
-     *   this)** (@0x4B1610, 200 B — the STATIC member of the MISSING
-     *   VLEProgramWnd class; the error TRIPLE errortype/errorbh/errorhs
-     *   are consecutive .bss globals); m_timer->start(50, false); **if
-     *   (e == 0) return; else LOOP (runcx again)** — the fallthrough
-     *   @0x527f48 (nop) re-enters the runcx call.
-     * - THE GATE SAFETY: main.cpp's gate path exits BEFORE app.exec()
-     *   (the timer never fires behind the gate — doing is gate-inert
-     *   even when REAL).
-     * - WHY STUBBED: the SEVEN free functions (fact_to_obj/make_dlk_link/
-     *   NK2_Write_hls/NK2_HLS_fun/write_answer/make_dlk_apart/runcx —
-     *   the HLS cluster, all §38eg) + VLEProgramWnd::error (the missing
-     *   class — a full window class: initMetaObject/loadData/
-     *   procAddClicked/procCancelClicked et al.) + the FIVE globals
-     *   (I/J/errortype/errorbh/errorhs). The HLS round reconstructs
-     *   them together; doing lands with it. */
+    /* @0x527DE4 (932 B). One simulation step: rebuild the circuit
+     * (fact_to_obj, make_dlk_link, NK2_Write_hls, NK2_HLS_fun with
+     * J = I set first, write_answer, make_dlk_apart), redraw, then run
+     * program 0 (the system clock event) with runcx. On an error the
+     * timer stops while VLEProgramWnd::error shows the failing line;
+     * if the user accepts the edit, runcx runs again. errortype 100
+     * (which runcx never sets) shows 请先保存,当前的实验。 instead.
+     *
+     * The old note had J = I after NK2_HLS_fun; the store is in the
+     * call's delay slot, so it runs first. Checked against the
+     * disassembly only; main.cpp's gate exits before app.exec(), so
+     * the timer that calls this never fires in the gate run. */
+    need_redo = 0;
+    fact_to_obj();
+    make_dlk_link();
+    NK2_Write_hls();
+    J = I;
+    NK2_HLS_fun();
+    write_answer();
+    make_dlk_apart();
+    redraw();
+    while (!runcx(0)) {
+        qDebug("runcx error");
+        if (errortype == 100) {
+            NK2MessageBox::warning(this, "",
+                tr("\xc7\xeb\xcf\xc8\xb1\xa3\xb4\xe6,\xb5\xb1\xc7\xb0\xb5\xc4\xca\xb5\xd1\xe9\xa1\xa3"),
+                                         /* 请先保存,当前的实验。 */
+                QString::null, QString::null, QString::null, 0, -1);
+            return;
+        }
+        m_timer->stop();
+        if (VLEProgramWnd::error(errorbh, errorhs, this) == 0) {
+            m_timer->start(50, FALSE);
+            return;
+        }
+        m_timer->start(50, FALSE);
+    }
 }
 
 void VLECanvasView::setKey(E_CREATE_KEY key)
