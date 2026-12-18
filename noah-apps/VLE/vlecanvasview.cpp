@@ -192,26 +192,78 @@ void new_all_data()
  * de pool (0x5D0000). This key retires the "unresolved .got slot" blocker
  * class for good. */
 
-/* makeFactImageTurn_90 — @0x5905B8 (632 B) — the vendor's free function
- * (turnObject's image rotation — the 90° step; _Z20makeFactImageTurn_90i).
- * STUBBED (8fj — the image-rotation round will fill it); the stub
- * name-matches. THE SLOTS ARE NOW RESOLVED (8gBC — see THE GOT-SLOT
- * RESOLUTION KEY above): the function is a QImage rotate-by-90 (the
- * QImage ctor/copy/operator=/dtor + create/setAlphaBuffer/warningIndexRange
- * + the bmp_fact_two_obj source); the remaining work = the pixel-loop +
- * the bmp_fact_two_obj element layout. */
-void makeFactImageTurn_90(int)
+extern int bmp_fact_two_obj[];   /* @0x6485C0 — the 200-QImage* array; the
+                                  * globals-block definition (int[200]) is
+                                  * BELOW — the image-turn functions (which
+                                  * predate the globals block) need it here
+                                  * (the array decays to int* for the
+                                  * subscript — the incomplete type is OK). */
+
+/* makeFactImageTurn_90 — @0x5905B8 (632 B — DECODED + TRANSCRIBED 8gBD —
+ * the 8gBC GOT-key resolved every slot: [gp−29568]=QImage::QImage(),
+ * [gp−28840]=QImage::copy(), [gp−30180]=QImage::operator=, [gp−27188]=
+ * QImage::~QImage(), [gp−26176]=QImage::create(), [gp−27152]=QImage::
+ * setAlphaBuffer(), [gp−20276]=QImage::warningIndexRange(), [gp−30920]=
+ * _Unwind_Resume). THE MACHINE:
+ * 1. q1 = bmp_fact_two_obj[i]->copy() — the deep snapshot (the copy +
+ *    operator= + ~QImage = the compiler's QImage q1 = X.copy() temp).
+ * 2. THE GUARD: if (q1.width() <= 0) skip to 4 (the empty image —
+ *    loadFactImage is a STUB so the images are empty → the guard fires).
+ * 3. dst->create(q1.height(), q1.width(), 32, 0, IgnoreEndian) — the
+ *    SWAPPED-DIMENSION recreate (a1=q1.h=width, a2=q1.w=height, a3=32=
+ *    depth, numColors=0, bitOrder=IgnoreEndian=0) + THE TRANSPOSE: for
+ *    s2 in [0,q1.width()): for a1 in [0,q1.height()):
+ *    dst->scanLine(s2)[a1] = q1.scanLine(a1)[s2] (the 4-byte pixels —
+ *    dst(r,c) = q1(c,r)).
+ * 4. dst->setAlphaBuffer(true).
+ * THE scanLine bounds-check (warningIndexRange) + the exception cleanup
+ * (_Unwind_Resume) = Qt-internal (scanLine calls warningIndexRange itself
+ * — qimage.h:371). */
+void makeFactImageTurn_90(int i)
 {
-    /* STUB — @0x5905B8 (632 B) — the image-rotation round. The slots are
-     * resolved (8gBC): QImage create/copy/operator=/dtor + the pixel loop. */
+    QImage* dst = (QImage*)bmp_fact_two_obj[i];
+    QImage q1 = dst->copy();
+    if (q1.width() > 0) {
+        dst->create(q1.height(), q1.width(), 32, 0, QImage::IgnoreEndian);
+        for (int s2 = 0; s2 < q1.width(); s2++) {
+            uint* dst_row = (uint*)dst->scanLine(s2);
+            for (int a1 = 0; a1 < q1.height(); a1++) {
+                const uint* q1_row = (const uint*)q1.scanLine(a1);
+                dst_row[a1] = q1_row[s2];
+            }
+        }
+    }
+    dst->setAlphaBuffer(true);
 }
 
-/* makeFactImageTurn_180 — @0x59031C (668 B) — the vendor's free function
- * (turnObject's image rotation — the 180° step; _Z21makeFactImageTurn_180i).
- * STUBBED (8fj); the stub name-matches. */
-void makeFactImageTurn_180(int)
+/* makeFactImageTurn_180 — @0x59031C (668 B — DECODED + TRANSCRIBED 8gBD).
+ * THE MACHINE:
+ * 1. q1 = bmp_fact_two_obj[i]->copy() — the deep snapshot.
+ * 2. THE GUARD: if (dst->data->h <= 0) skip to 4 (the empty image).
+ * 3. THE VERTICAL FLIP (IN-PLACE — NO create, unlike turn_90): for r in
+ *    [0, q1.height()): dst->scanLine(h-1-r)[c] = q1.scanLine(r)[c] for c
+ *    in [0, q1.width()) (the 4-byte pixels — src(h-1-r,c) = q1(r,c) — THE
+ *    ROW REVERSAL, the columns KEPT — the vertical flip that IS the
+ *    vendor's "180").
+ * 4. dst->setAlphaBuffer(true).
+ * NO create (the flip is in-place) — the 4-byte pixels assume the 32-depth
+ * a prior turn_90 set (the turnObject PATH-A triple is 90+180+90 —
+ * makeFactImageTurn @0x590A2C, the 8fr REAL). */
+void makeFactImageTurn_180(int i)
 {
-    /* STUB — @0x59031C (668 B) — the image-rotation round. */
+    QImage* dst = (QImage*)bmp_fact_two_obj[i];
+    QImage q1 = dst->copy();
+    if (q1.height() > 0) {
+        int h = q1.height();
+        int w = q1.width();
+        for (int r = 0; r < h; r++) {
+            uint* dst_row = (uint*)dst->scanLine(h - 1 - r);
+            const uint* q1_row = (const uint*)q1.scanLine(r);
+            for (int c = 0; c < w; c++)
+                dst_row[c] = q1_row[c];
+        }
+    }
+    dst->setAlphaBuffer(true);
 }
 
 /* dingyibl — @0x5927EC (91592 B — a MONSTER function) — STUBBED (8fS). The
