@@ -431,6 +431,73 @@ void VLEDraw::Draw_dddzkg(int i)
     }
 }
 
+/* Draw_wanyongbiao — @0x55E9FC (3132 B). Type 54, 万用表 (multimeter).
+ * The bitmap, then the range knob: a dark-red (100,0,0) triangle whose
+ * tip points at 2π·d256/8 (36 px radius, scaled 156/311 and 160/320).
+ * The range (int)(d256 + 0.5) selects the reading v:
+ *   0/1/2: current d304 × 148, × 14.8, / 0.1;
+ *   3/4/5: voltage (d288 - d296) / 10, / 50, / 250;
+ *   7: d304 × 1480; each × 90.
+ * Range 6 and out-of-range values leave v unset (vendor bug, kept).
+ * The red needle sits at 135 - v degrees, clamped to 40..140, from
+ * (x + (60/tan - 12)·156/311, y - 14) to (x + 90·cos·156/311 - 6,
+ * y - 90·sin + 16). Selection key 54. Notes 16 §90; checked against the
+ * disassembly only. */
+void VLEDraw::Draw_wanyongbiao(int i)
+{
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                        *(QImage*)bmp_fact_two_obj[i]);
+    m_painter.setPen(QPen(QColor(100, 0, 0), 1, Qt::SolidLine));
+    double a = FOBJ(i).d256 * 2 * 3.141592653589793 / 8;
+    int x1 = (int)(FOBJ(i).x + (cos(a + 1.5707963267948966 + 3.141592653589793) * 36 - 14) * 156 / 311);
+    int y1 = (int)(FOBJ(i).y + (sin(a + 1.5707963267948966 + 3.141592653589793) * 36 + 70) * 160 / 320);
+    int x2 = (int)(FOBJ(i).x + (cos(a + 0.2 + 1.5707963267948966) * 36 - 14) * 156 / 311);
+    int y2 = (int)(FOBJ(i).y + (sin(a + 0.2 + 1.5707963267948966) * 36 + 70) * 160 / 320);
+    int x3 = (int)(FOBJ(i).x + (cos(a - 0.2 + 1.5707963267948966) * 36 - 14) * 156 / 311);
+    int y3 = (int)(FOBJ(i).y + (sin(a - 0.2 + 1.5707963267948966) * 36 + 70) * 160 / 320);
+    m_painter.moveTo(x1, y1);
+    m_painter.lineTo(x2, y2);
+    m_painter.moveTo(x1, y1);
+    m_painter.lineTo(x3, y3);
+    m_painter.moveTo(x2, y2);
+    m_painter.lineTo(x3, y3);
+    float v;     /* vendor: left unset for range 6 and out-of-range knobs */
+    switch ((int)(FOBJ(i).d256 + 0.5)) {
+    case 0: v = FOBJ(i).d304 * 148.0 * 90.0; break;
+    case 1: v = FOBJ(i).d304 * 14.8 * 90.0; break;
+    case 2: v = FOBJ(i).d304 / 0.1 * 90.0; break;
+    case 3: v = (FOBJ(i).d288 - FOBJ(i).d296) / 10.0 * 90.0; break;
+    case 4: v = (FOBJ(i).d288 - FOBJ(i).d296) / 50.0 * 90.0; break;
+    case 5: v = (FOBJ(i).d288 - FOBJ(i).d296) / 250.0 * 90.0; break;
+    case 7: v = FOBJ(i).d304 * 1480.0 * 90.0; break;
+    }
+    m_painter.setPenWidth(1);
+    float ang = 135 - v;
+    double rad;
+    if (ang > 140)
+        rad = 2.443460952792061;        /* 140 degrees */
+    else if (ang < 40)
+        rad = 0.6981317007977318;       /* 40 degrees */
+    else
+        rad = ang * 3.141592653589793 / 180.0;
+    int dx = (int)(cos(rad) * 180 * 156 / 311);
+    int dy = (int)(sin(rad) * 180 * 160 / 320);
+    m_painter.setPen(Qt::red);
+    m_painter.moveTo((int)(FOBJ(i).x + (60 / tan(rad) - 12) * 156 / 311), FOBJ(i).y - 14);
+    m_painter.lineTo(dx + FOBJ(i).x - 6, FOBJ(i).y - dy + 16);
+    if (adjust_key == 54 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
 /* Draw_ddszkg — @0x5626B0 (1924 B). The 单刀双掷开关 (SPDT switch)
  * records in fact_ddszkg (50 × 104 B; p walks the +12 flag, so p[-2]/
  * p[-1] are x/y and p[2] the position 0/1/2). Normal view: bmp_shdkg0/1/2
