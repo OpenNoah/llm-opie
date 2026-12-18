@@ -1,7 +1,7 @@
 # libsciparser.so reconstruction (NP1501, JZ4740, MIPS o32, SciCal expression parser).
 #
 #   make            build libsciparser.so (needs the MIPS toolchain on PATH, or TC=<prefix>)
-#   make check      compare exports and NEEDED with the vendor library (VENDOR=<path>)
+#   make check      compare exports, NEEDED and imports with the vendor library (VENDOR=<path>)
 #
 # The soname is libsciparser.so: libscical's NEEDED entry is unversioned, so the name matches.
 
@@ -29,8 +29,11 @@ check: libsciparser.so
 	@$(TC)readelf -DWs libsciparser.so | awk 'NR>2 && $$8!="UND" {print $$9}' | sort > exports.ours
 	@$(TC)readelf -DWs $(VENDOR) | awk 'NR>2 && $$8!="UND" {print $$9}' | sort > exports.vendor
 	@diff exports.vendor exports.ours && echo "exports: identical"
+	@$(TC)readelf -DWs libsciparser.so | awk 'NR>2 && $$8=="UND" && $$9!="" {print $$9}' | sort -u > imports.ours
+	@$(TC)readelf -DWs $(VENDOR) | awk 'NR>2 && $$8=="UND" && $$9!="" {print $$9}' | sort -u > imports.vendor
+	@diff imports.vendor imports.ours && echo "imports: identical"
 
 clean:
-	rm -f sciparser.o libsciparser.so needed.* exports.*
+	rm -f sciparser.o libsciparser.so needed.* exports.* imports.*
 
 .PHONY: all check clean

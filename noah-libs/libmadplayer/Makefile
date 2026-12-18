@@ -13,7 +13,12 @@
 # from the global scope at run time (qpe provides them).
 #
 #   make                 build libmadplayer.so
-#   make check VENDOR=p  compare exports and NEEDED with the vendor library
+#   make check VENDOR=p  compare exports, NEEDED and imports with the vendor library
+#                        (memcmp is left out of the vendor's imports: its libid3tag was built
+#                        by gcc 3.3.1, which folds strcmp() against 4-letter frame-ID constants
+#                        into memcmp(id, "XXXX", 5) -- 12 sites, e.g. "COMM" in id3tag/tag.c,
+#                        "TYER"/"YTYE" in id3tag/compat.c. gcc 4.1.2 keeps the strcmp calls.
+#                        Same behaviour.)
 
 TC       ?= mipsel-linux-
 CC       := $(TC)gcc
@@ -82,8 +87,11 @@ check: libmadplayer.so
 	@$(READELF) -DWs libmadplayer.so | awk 'NF>=8 && $$(NF-1)!="UND" && ($$(NF-4)=="FUNC" || $$(NF-4)=="OBJECT") {print $$NF}' | sort > exports.ours
 	@$(READELF) -DWs $(VENDOR) | awk 'NF>=8 && $$(NF-1)!="UND" && ($$(NF-4)=="FUNC" || $$(NF-4)=="OBJECT") {print $$NF}' | sort > exports.vendor
 	@diff exports.vendor exports.ours && echo "exports: identical ($$(wc -l < exports.ours) FUNC+OBJECT)"
+	@$(READELF) -DWs libmadplayer.so | awk 'NR>2 && $$8=="UND" && $$9!="" {print $$9}' | sort -u > imports.ours
+	@$(READELF) -DWs $(VENDOR) | awk 'NR>2 && $$8=="UND" && $$9!="" {print $$9}' | sort -u | grep -vx memcmp > imports.vendor
+	@diff imports.vendor imports.ours && echo "imports: identical"
 
 clean:
-	rm -f $(OBJS) libmadplayer.so needed.ours needed.vendor exports.ours exports.vendor
+	rm -f $(OBJS) libmadplayer.so needed.ours needed.vendor exports.ours exports.vendor imports.ours imports.vendor
 
 .PHONY: all check clean

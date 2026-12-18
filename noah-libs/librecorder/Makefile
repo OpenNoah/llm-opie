@@ -4,7 +4,7 @@
 # prefix. QTLIBDIR points at the tree libqte (only used to link the vendor NEEDED list).
 #
 #   make            build librecorder.so.1
-#   make check      compare exports and NEEDED with the vendor library (VENDOR=...)
+#   make check      compare exports, NEEDED and imports with the vendor library (VENDOR=...)
 
 TC      ?= mipsel-linux-
 CFLAGS  ?= -O0 -fPIC -Wall -Wno-unused
@@ -26,10 +26,13 @@ check: librecorder.so.1
 	@$(TC)readelf -DWs librecorder.so.1 | awk 'NR>2 && $$8!="UND" {print $$9}' | sort > exports.ours
 	@$(TC)readelf -DWs $(VENDOR) | awk 'NR>2 && $$8!="UND" {print $$9}' | sort > exports.vendor
 	@diff exports.vendor exports.ours && echo "exports: identical"
+	@$(TC)readelf -DWs librecorder.so.1 | awk 'NR>2 && $$8=="UND" && $$9!="" {print $$9}' | sort -u > imports.ours
+	@$(TC)readelf -DWs $(VENDOR) | awk 'NR>2 && $$8=="UND" && $$9!="" {print $$9}' | sort -u > imports.vendor
+	@diff imports.vendor imports.ours && echo "imports: identical"
 	@$(TC)readelf -d $(VENDOR) | grep NEEDED | sed 's/.*\[//' > needed.vendor
 	@diff needed.vendor needed.ours && echo "NEEDED: identical"
 
 clean:
-	rm -f librecorder.o librecorder.so.1 needed.ours needed.vendor exports.ours exports.vendor
+	rm -f librecorder.o librecorder.so.1 needed.ours needed.vendor exports.ours exports.vendor imports.ours imports.vendor
 
 .PHONY: all check clean
