@@ -38,9 +38,14 @@ void NK2SpinBox::initUI()
     m_btnLeft = new NK2SkinButton(this,
         nk2LoadPixmap("left"), nk2LoadPixmap("left_clk"),
         nk2LoadPixmap("left_gry"), QString(""), 1, 0);
+    /* 0x452464/0x45247c (added 2026-12-18): vptr+144 = setFocusPolicy */
+    m_btnLeft->setFocusPolicy(QWidget::NoFocus);
+    m_btnLeft->setMargin(0);
     m_btnRight = new NK2SkinButton(this,
         nk2LoadPixmap("right"), nk2LoadPixmap("right_clk"),
         nk2LoadPixmap("right_gry"), QString(""), 1, 0);
+    m_btnRight->setFocusPolicy(QWidget::NoFocus);   /* 0x452704 */
+    m_btnRight->setMargin(0);                       /* 0x45271c */
     connect(m_btnLeft, SIGNAL(clicked()), this, SLOT(enableFocus()));
     connect(m_btnLeft, SIGNAL(clicked()), this, SLOT(stepDown()));
     connect(m_btnRight, SIGNAL(clicked()), this, SLOT(enableFocus()));
@@ -115,8 +120,13 @@ void NK2SpinBox::enableFocus()
 NK2SpinBox::~NK2SpinBox()
 {
     /* The vendor: D1 @0x451eb0 (224 B) + D0 @0x451dbc (244 B) + the QPD
-     * thunks @0x452eb0/0x452ed4 (36 B) — the standard set (the buttons
-     * are QObject children — ~QObject deletes them). */
+     * thunks @0x452eb0/0x452ed4 (36 B). Corrected 2026-12-18: the body
+     * deletes and clears both buttons explicitly (+260 right, then +256
+     * left; vptr+4 = the deleting dtor) before ~QSpinBox. */
+    delete m_btnRight;
+    m_btnRight = 0;
+    delete m_btnLeft;
+    m_btnLeft = 0;
 }
 
 /* round 8eV — the .moc include (MOCGROUPS): the moc machinery

@@ -120,11 +120,15 @@ CTextCharFormat::CTextCharFormat(const QFont& font, const QColor& color)
 
 CTextCharFormat::~CTextCharFormat()
 {
-    /* The members auto-destruct (the QString releases → the inlined
-     * ~QString; QFont/QColor destruct). The vendor D1 @0x4f99d0 (692 B)
-     * does more (the refcount checks) — the stub-level approximation.
-     * The dtor is VIRTUAL (round 8cs) → the compiler emits D1+D0 = the
-     * {D1 @0x4f99d0, D0 @0x4f9708} vtable. */
+    /* D1 @0x4f99d0 (692 B), completed 2026-12-18: Qt's
+     * QTextCharFormat::~QTextCharFormat — release the custom item
+     * (QShared count at item+4 = m_flag4) and delete it when the count
+     * reaches zero (vptr+4), clearing the pointer. The members then
+     * auto-destruct. The dtor is VIRTUAL (round 8cs). */
+    if (m_item44 && --m_item44->m_flag4 == 0) {
+        delete m_item44;
+        m_item44 = 0;
+    }
 }
 
 void CTextCharFormat::createKey()
@@ -485,6 +489,10 @@ CTextCharFormat::CTextCharFormat(const CTextCharFormat& other)
       m_item44(other.m_item44),        /* `sw a2,44(s0)` @0x4fa5c8 */
       m_flags48(other.m_flags48)       /* `sw v1,48(s0)` @0x4fa5e8 */
 {
+    /* 0x4fa5e4-0x4fa5f8 (added 2026-12-18 with the dtor's release):
+     * Qt's `if (custom) custom->ref()` on the shared custom item */
+    if (m_item44)
+        m_item44->m_flag4++;
 }
 
 CTextParagraph::CTextParagraph(CTextParagraph* parent,

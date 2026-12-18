@@ -22,8 +22,13 @@ MyToolBar::MyToolBar(QWidget *parent, const char *name)
  * then ~QWidget. (QObjectList::~QObjectList calls clear().) */
 MyToolBar::~MyToolBar()
 {
-    delete m_childList;
-    m_childList = 0;
+    /* @0x45f21c (2026-12-18): clear (vptr+4) then the deleting dtor
+     * (vptr+12); the pointer is cleared inside the guard */
+    if (m_childList) {
+        m_childList->clear();
+        delete m_childList;
+        m_childList = 0;
+    }
 }
 
 /* init @0x45f088: m_flag153=0 (byte), m_canAddCustom=0 (int), and

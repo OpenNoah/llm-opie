@@ -147,8 +147,12 @@ void NK2WaitDialog::paintEvent(QPaintEvent* e)
 NK2WaitDialog::~NK2WaitDialog()
 {
     /* The vendor: D1 @0x4538f4 (388 B) + D0 @0x45375c (408 B) + the
-     * QPD thunks — the standard set (the timers are QObject children —
-     * ~QObject deletes them). */
+     * QPD thunks. Corrected 2026-12-18: the body deletes and clears both
+     * timers (+236, then +240) before the members/base are destroyed. */
+    delete m_timer50;
+    m_timer50 = 0;
+    delete m_timer180s;
+    m_timer180s = 0;
 }
 
 /* round 8eU — the .moc include (MOCGROUPS): tr @0x5b0f84 (92 B),
