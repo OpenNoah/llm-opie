@@ -7,7 +7,8 @@
  * QStringList at +48) and the font colour (+24). The combo box inserts
  * "{variable}" at the cursor. 确定 stores the lines, the size and the
  * colour and accepts; an empty text warns 请填入注释。 instead.
- * Unrelated to VLNoteEdit, the program editor's note box.
+ * VLNoteEdit (vlnoteedit.h) is an unused variant that edits its own
+ * copy of the lines and colour.
  *
  * Object layout (260 B; NK2Dialog ends at +236):
  *   +236/+240 确定/取消   +244 the QGroupBox   +248 the QMultiLineEdit
