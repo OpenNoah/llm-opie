@@ -43,7 +43,7 @@ struct ZssObj {
     QString     s40;     /* +40 */
     QString     s44;     /* +44 */
     QStringList lines;   /* +48 the note text */
-    char        b52;     /* +52 */
+    unsigned char b52;   /* +52 (procTiming tests it with lbu) */
 };
 #define ZSS(i)      ((*(ZssObj (*)[100])zhu_shi_s)[i])
 

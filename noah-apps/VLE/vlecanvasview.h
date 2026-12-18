@@ -309,7 +309,7 @@ public slots:
     void setKey(E_CREATE_KEY);/* @0x526a9c (252 B) — the 8fq REAL (the qDebug quirk + the -1-path wire cleanup + the resize) */
 
 private slots:
-    void procTiming();       /* @0x558648 (3008 B) — DECODED 8gE COMMENT-ONLY (the runtime behavior engine — update_t + update_v + the note scan + the short-circuit warning table + the 电铃 bell.mp3 GBK path + the 线圈 citie auto-clear) */
+    void procTiming();       /* @0x558648 (3008 B) — the m_timer tick (notes 16 §87) */
     void loadOriginalImage(); /* @0x5549b0 (15512 B) — the component bitmaps */
     void toCreateObject();    /* @0x554380 (264 B) — STUB */
 

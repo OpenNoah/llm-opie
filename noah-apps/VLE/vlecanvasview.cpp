@@ -40,6 +40,7 @@
 #include <string.h>   /* memset (initGlobalVar) */
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
 #include <stdlib.h>   /* malloc/free */
+#include <qtextcodec.h> /* procTiming's GBK file name */
 #include <math.h>     /* sqrt (find_obj_to_move's phase-2 collinearity — 8gW) */
 #include <time.h>     /* clock (update_t) */
 
@@ -499,7 +500,8 @@ struct FtoObj {
     int     jd[3];      /* +28/+32/+36 the junction ids */
     int     pal[48];    /* +40..+228 the terminal/size palette */
     double  d232, d240, d248, d256, d264, d272;
-    char    p1[32];
+    char    p1[24];     /* +280 */
+    double  d304;       /* +304 the current (procTiming's overload test) */
 };
 #define FOBJ(i)     ((*(FtoObj (*)[200])fact_two_obj)[i])
 
@@ -2218,79 +2220,113 @@ void VLECanvasView::procObjectAttribute()
     run();
 }
 
+/* procTiming — @0x558648 (3008 B). The m_timer tick (initUI connects
+ * timeout() to it). Implemented 2026-12-18 (notes 16 §87); checked
+ * against the disassembly only.
+ * 1. update_t(). While a wire is being drawn or the pen is down (byte
+ *    600), nothing else happens unless a slider, magnet or liquid level
+ *    is being dragged.
+ * 2. +576 > 0 → redraw(); +580 > 0 → need_redo = 1; update_v().
+ * 3. Any note in the contiguous used prefix with its +52 byte set →
+ *    need_redo = 1.
+ * 4. need_redo == 1 → doing(). Otherwise every used component whose
+ *    |current| (+304) exceeds 1e7 and is a source (types 2, 21..25)
+ *    gets a "short circuit" warning, but only while need_redo != -1;
+ *    the warning sets need_redo = -1 first.
+ * 5. The first used bell (type 62) with a non-zero rating (+256) and
+ *    |current| >= rating - 0.001 plays DATA_PATH "bell.mp3" (unless
+ *    it is already the current file) and sets need_redo = 1. With no
+ *    such bell the player is stopped.
+ * 6. Every used coil-and-magnet (type 91) with |+240| > 1e-5 has +240
+ *    cleared and sets need_redo = 1.
+ * Only the contiguous used prefix of each array is scanned (vendor). */
+extern QString DATA_PATH;   /* vlfile.cpp */
+/* The record whose +8 flag p points at. */
+#define REC(p)      ((FtoObj*)((int*)(p) - 2))
 void VLECanvasView::procTiming()
 {
-    /* @0x558648 (3008 B — DECODED 8gE, COMMENT-ONLY: THE RUNTIME
-     * BEHAVIOR ENGINE — the m_timer 50-ms tick (initUI's connect
-     * '2timeout()' → '1procTiming()'). WHY COMMENT-ONLY: update_t
-     * (the myallbl = allbl blocker — 8fn), update_v (12604 B —
-     * undecoded), the __cxa_guard function-local static + the atexit
-     * cleanup @0x531528, the QTextCodec GBK path — the implementation
-     * round comes after update_t/update_v. NOTE: VLEVarbCurve has its
-     * OWN procTiming (@0x4B8F98, 28 B — different class). THE FULL
-     * PHASE MAP:
-     * 0. update_t() (@0x52F464 — the clock/elapsed function — blocked
-     *    on allbl/myallbl).
-     * 1. THE GATE: dianxian_lian1 == 1 || byte600 == 1 → check ONLY
-     *    moving_huapian/39c/394: any != 0 → the phase-2 redraw gate;
-     *    all == 0 → EPILOGUE. (The wire-drawing/pressed states skip
-     *    everything else.)
-     * 2. if ([this+576] > 0) → redraw().
-     * 3. if ([this+580] > 0) → need_redo = 1. Both paths: update_v()
-     *    (the 12604-B stub — the voltage update).
-     * 4. THE NOTE-ARRAY SCAN (the 100×56 @0x7661E8 — walker stride
-     *    56, limit 5600): WHILE flag@0 != 0: byte@52 != 0 →
-     *    need_redo = 1 → phase 5's doing path; else advance. flag == 0
-     *    → scan ends. (**Only the CONTIGUOUS ACTIVE PREFIX is scanned**
-     *    — the quirk.)
-     * 5. need_redo == 1 → doing() (the 8fw stub) → phase 6. ELSE THE
-     *    SHORT-CIRCUIT SCAN (fact_two_obj walker @+8, stride 312, end
-     *    @+62408 = 200×312): flag != 0 && **|double@rec+304| >
-     *    1e7** (the clean double @0x5D0FE0/E4 — the overload
-     *    threshold) && type@+4 ∈ {2, 21, 23, 24, 25} → **THE 26-ENTRY
-     *    JUMP TABLE @0x5D2130** (gp-relative; type < 26): 2 →
-     *    '您使电源短路了！' @0x5D1A60; 21 → '您使干电池短路了！'
-     *    @0x5D1A74; 22 → '您使蓄电池短路了！' @0x5D1A88; 23 →
-     *    '您使干电池组短路了！' @0x5D1A9C; 24 → '您使蓄电池组短路了！'
-     *    @0x5D1AB4; 25 → '您使9V电池短路了！' @0x5D1ACC. (Corrected
-     *    2026-12-18: entry 22 is live. The delay-slot li v0,22 @0x5587E4
-     *    is the next comparison constant, not a dead store; types {2,
-     *    21..25} all enter.) Entries 0-20 → the common
-     *    empty-message path (operator!=(msg, "") fails → 0x558BF4 =
-     *    the skip → the scan continues). Message set → **need_redo =
-     *    −1** (unless already −1) → NK2MessageBox::warning(this, "",
-     *    msg, the [gp-29988] = QString::null args, NULL, 0, −1) → the scan
-     *    CONTINUES → phase 6 anyway.
-     * 6. THE TYPE-62 SCAN (电铃 — createDianLing's type!): flag != 0 &&
-     *    type == 62 && **double@rec+256 != 0** && **(dbl256 − 0.001)
-     *    <= |double@rec+304|** (0.001 = the clean double @0x5CE1B0):
-     *    → the __cxa_guard FUNCTION-LOCAL STATIC (guard byte @0x6483D0
-     *    — via the [gp-32676]→0x650000 base; acquire/release/abort):
-     *    **bellpath = QString(QString@0x64849C — the anonymous .bss
-     *    base, writer unknown) + fromLatin1('bell.mp3' @0x5D1AE0,
-     *    −1)** stored @0x6483D8; **atexit(0x531528)** — the cleanup
-     *    function right after findObject (the [gp-32672]→0x530000 +
-     *    5416 — it releases the static QString). Then: if
-     *    **m_mp3's field @this+568 (= +524+44 — NK2Mp3's current file
-     *    QString) != bellpath** → QTextCodec::codecForName('GBK'
-     *    @0x5CCDF0) → fromUnicode(bellpath) → **NK2Mp3::play(&m_mp3
-     *    (+524), bytes@+4, 0)** → the QByteArray release (QGArrayD2) →
-     *    need_redo = 1 → phase 7. ELSE (same file): need_redo = 1 →
-     *    phase 7 (no replay). Scan ends with no bell → **NK2Mp3::stop
-     *    (&m_mp3)** → phase 7.
-     * 7. THE TYPE-91 SCAN (线圈与磁铁 — findObject's citie type!):
-     *    flag != 0 && type == 91 && **|double@rec+240| >
-     *    4.43424607608362e-05** (the DIRTY words {0x59AF98AC,
-     *    0x3F073F8B} @0x5CD7E8 — transcribe as-is — §38fk) →
-     *    **zero rec+240/244** (the auto-clear). Scan end (limit
-     *    reached) → **need_redo = 1**; the flag==0 early exit →
-     *    need_redo unchanged.
-     * 8. Epilogue.
-     * THE DEPS (the comment-only reasons): update_t (allbl), update_v
-     * (12604), NK2Mp3::play(const char*, int)/stop (the nk2mp3 class
-     * EXISTS in the skeleton — the declarations verified at impl time),
-     * QTextCodec (Qt ✓), atexit (stdlib ✓), __cxa_guard (ABI ✓), the
-     * static-local QString (0x6483D8) + its base (0x64849C). */
+    update_t();
+    if ((dianxian_lian1 == 1 || ((char*)m_coords576)[24] == 1)
+        && moving_huapian == 0 && moving_citie == 0 && moving_yemian == 0)
+        return;
+    if (m_icoords576[0] > 0)
+        redraw();
+    if (m_icoords576[1] > 0)
+        need_redo = 1;
+    update_v();
+    for (int k = 0; k < 100; k++) {
+        if (ZSS(k).flag == 0)
+            break;
+        if (ZSS(k).b52 != 0) {
+            need_redo = 1;
+            break;
+        }
+    }
+    int* p;
+    if (need_redo == 1) {
+        doing();
+    } else {
+        for (p = &FOBJ(0).flag; p != &FOBJ(200).flag; p += 78) {
+            if (*p == 0)
+                break;
+            if (fabs(REC(p)->d304) > 1e7
+                && (REC(p)->type == 2 || REC(p)->type == 21
+                    || REC(p)->type == 22 || REC(p)->type == 23
+                    || REC(p)->type == 24 || REC(p)->type == 25)) {
+                QString msg("");
+                switch (REC(p)->type) {
+                case 2:
+                    msg = tr("\xc4\xfa\xca\xb9\xb5\xe7\xd4\xb4\xb6\xcc\xc2\xb7\xc1\xcb\xa3\xa1");
+                    break;      /* 您使电源短路了！ @0x5D1A60 */
+                case 21:
+                    msg = tr("\xc4\xfa\xca\xb9\xb8\xc9\xb5\xe7\xb3\xd8\xb6\xcc\xc2\xb7\xc1\xcb\xa3\xa1");
+                    break;      /* 您使干电池短路了！ @0x5D1A74 */
+                case 22:
+                    msg = tr("\xc4\xfa\xca\xb9\xd0\xee\xb5\xe7\xb3\xd8\xb6\xcc\xc2\xb7\xc1\xcb\xa3\xa1");
+                    break;      /* 您使蓄电池短路了！ @0x5D1A88 */
+                case 23:
+                    msg = tr("\xc4\xfa\xca\xb9\xb8\xc9\xb5\xe7\xb3\xd8\xd7\xe9\xb6\xcc\xc2\xb7\xc1\xcb\xa3\xa1");
+                    break;      /* 您使干电池组短路了！ @0x5D1A9C */
+                case 24:
+                    msg = tr("\xc4\xfa\xca\xb9\xd0\xee\xb5\xe7\xb3\xd8\xd7\xe9\xb6\xcc\xc2\xb7\xc1\xcb\xa3\xa1");
+                    break;      /* 您使蓄电池组短路了！ @0x5D1AB4 */
+                case 25:
+                    msg = tr("\xc4\xfa\xca\xb9" "9V" "\xb5\xe7\xb3\xd8\xb6\xcc\xc2\xb7\xc1\xcb\xa3\xa1");
+                    break;      /* 您使9V电池短路了！ @0x5D1ACC */
+                }
+                if (msg != "" && need_redo != -1) {
+                    need_redo = -1;
+                    NK2MessageBox::warning(this, QString(""), msg,
+                                           QString::null, QString::null,
+                                           QString::null, 0, -1);
+                }
+            }
+        }
+    }
+    for (p = &FOBJ(0).flag; p != &FOBJ(200).flag; p += 78) {
+        if (*p == 0)
+            break;
+        if (REC(p)->type == 62 && REC(p)->d256 != 0.0
+            && REC(p)->d256 - 0.001 <= fabs(REC(p)->d304)) {
+            static QString bell = DATA_PATH + "bell.mp3";
+            if (m_mp3.currentFile() != bell) {
+                QCString s = QTextCodec::codecForName("GBK", 0)->fromUnicode(bell);
+                m_mp3.play(s.data(), 0);
+            }
+            need_redo = 1;
+            goto coils;
+        }
+    }
+    m_mp3.stop();
+coils:
+    for (p = &FOBJ(0).flag; p != &FOBJ(200).flag; p += 78) {
+        if (*p == 0)
+            break;
+        if (REC(p)->type == 91 && fabs(REC(p)->d240) > 1e-05) {
+            REC(p)->d240 = 0.0;
+            need_redo = 1;
+        }
+    }
 }
 
 void VLECanvasView::redraw()

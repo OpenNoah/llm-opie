@@ -122,6 +122,10 @@ public:
     int stop();                             /* @0x4bc980 (664 B) — returns m_state */
     void PlayFile(const char* file);        /* @0x4bcc18 (176 B) */
     static int playMp3(const char* file);   /* @0x4bfb9c (180 B) — STATIC (see the header note) */
+    /* The current file, by value (procTiming copies +44 through the
+     * out-of-line QString copy ctor). Inline, so the vendor has no
+     * symbol; the name is ours. */
+    QString currentFile() const { return m_str; }
 
 protected:
     void timerEvent(QTimerEvent*);    /* @0x4bdfa4 (1696 B) */
