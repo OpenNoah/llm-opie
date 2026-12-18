@@ -825,10 +825,10 @@ int QPEDecoration::getTitleHeight( const QWidget *w )
    th/ok/close/help + a DEAD metric(MinimizeWidth) call + grab +
    extraW[0..14] = wdiface ExtraAWidth..ExtraOWidth; if nm: pass1
    extraW[i] = nm->GetButtonWidth(ExtraA+i) when > 0 (double-call guard —
-   the vendor source calls twice), pass2 rawW[0..10] = nm->GetButtonWidth
-   (ExtraA..ExtraK) unguarded; else rawW[] zeroed; plus a DEAD
-   GetButtonIntervalWidth(ExtraK..ExtraN) clamp cascade (s7/s8/s2/s1 —
-   written, clamped, zeroed, restored, NEVER read — vendor RE remnant).
+   the vendor source calls twice), pass2 rawW[0..10] =
+   nm->GetButtonIntervalWidth(ExtraA..ExtraK) clamped at 0 (corrected
+   2026-12-18; was read as GetButtonWidth); else rawW[] zeroed; the same
+   clamp for ExtraL..ExtraO lands in s7/s8/s2/s1, NEVER read.
    Bodies: borders Top/Left/Right/Bottom/TopLeft/TopRight/BottomLeft/
    BottomRight + All are PURE VANILLA (verified instruction-shape).
    Title/Close/Maximize: vanilla position math but the needsOk() adjust
@@ -921,26 +921,40 @@ QRegion QPEDecoration::region(const QWidget *widget, const QRect &rect, QWSDecor
             extraW[13] = nm->GetButtonWidth(WindowDecorationInterface::ExtraN);
         if ( nm->GetButtonWidth(WindowDecorationInterface::ExtraO) > 0 )
             extraW[14] = nm->GetButtonWidth(WindowDecorationInterface::ExtraO);
-        /* pass 2: raw widths, unguarded, only ExtraA..ExtraK (11 slots) */
-        rawW[0] = nm->GetButtonWidth(WindowDecorationInterface::ExtraA);
-        rawW[1] = nm->GetButtonWidth(WindowDecorationInterface::ExtraB);
-        rawW[2] = nm->GetButtonWidth(WindowDecorationInterface::ExtraC);
-        rawW[3] = nm->GetButtonWidth(WindowDecorationInterface::ExtraD);
-        rawW[4] = nm->GetButtonWidth(WindowDecorationInterface::ExtraE);
-        rawW[5] = nm->GetButtonWidth(WindowDecorationInterface::ExtraF);
-        rawW[6] = nm->GetButtonWidth(WindowDecorationInterface::ExtraG);
-        rawW[7] = nm->GetButtonWidth(WindowDecorationInterface::ExtraH);
-        rawW[8] = nm->GetButtonWidth(WindowDecorationInterface::ExtraI);
-        rawW[9] = nm->GetButtonWidth(WindowDecorationInterface::ExtraJ);
-        rawW[10] = nm->GetButtonWidth(WindowDecorationInterface::ExtraK);
-        /* dead cascade: GetButtonIntervalWidth(ExtraK..ExtraN), clamped */
-        ivK = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraK);
+        /* pass 2 (corrected 2026-12-18): GetButtonIntervalWidth (vptr+24)
+         * for all fifteen extras, each clamped at 0 (bltz -> store 0).
+         * A..K (the stack slots 484..444) feed the region x offsets; this
+         * was read as unguarded GetButtonWidth (vptr+20). L..O land in
+         * s7/s8/s2/s1 and are never read. */
+        rawW[0] = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraA);
+        if ( rawW[0] < 0 ) rawW[0] = 0;
+        rawW[1] = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraB);
+        if ( rawW[1] < 0 ) rawW[1] = 0;
+        rawW[2] = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraC);
+        if ( rawW[2] < 0 ) rawW[2] = 0;
+        rawW[3] = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraD);
+        if ( rawW[3] < 0 ) rawW[3] = 0;
+        rawW[4] = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraE);
+        if ( rawW[4] < 0 ) rawW[4] = 0;
+        rawW[5] = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraF);
+        if ( rawW[5] < 0 ) rawW[5] = 0;
+        rawW[6] = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraG);
+        if ( rawW[6] < 0 ) rawW[6] = 0;
+        rawW[7] = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraH);
+        if ( rawW[7] < 0 ) rawW[7] = 0;
+        rawW[8] = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraI);
+        if ( rawW[8] < 0 ) rawW[8] = 0;
+        rawW[9] = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraJ);
+        if ( rawW[9] < 0 ) rawW[9] = 0;
+        rawW[10] = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraK);
+        if ( rawW[10] < 0 ) rawW[10] = 0;
+        ivK = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraL);
         if ( ivK < 0 ) ivK = 0;
-        ivL = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraL);
+        ivL = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraM);
         if ( ivL < 0 ) ivL = 0;
-        ivM = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraM);
+        ivM = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraN);
         if ( ivM < 0 ) ivM = 0;
-        ivN = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraN);
+        ivN = nm->GetButtonIntervalWidth(WindowDecorationInterface::ExtraO);
         if ( ivN <= 0 ) ivN = 0;
     } else {
         rawW[0] = 0; rawW[1] = 0; rawW[2] = 0; rawW[3] = 0;
