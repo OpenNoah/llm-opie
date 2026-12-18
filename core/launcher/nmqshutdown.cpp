@@ -34,9 +34,11 @@ NMQShutDown::NMQShutDown( QWidget *parent, const char *name, uint flags )
     // vendor order: installEventFilter FIRST, image+background, QLabel child,
     // geometry/alignment/format, countdown HTML, members, timer+connect.
     installEventFilter( this );                        // self-filter @0x475354
-    QImage img = Resource::loadImage( "np1000/systemsettings/auto_turnoff.png" );
+    // vendor (2026-12-18): a named path string declared before the pixmap
+    // (destroyed last); the loaded image is a temporary.
+    QString path( "np1000/systemsettings/auto_turnoff.png" );
     QPixmap pixmap;
-    pixmap.convertFromImage( img.smoothScale( 320, 240 ), QPixmap::Auto );
+    pixmap.convertFromImage( Resource::loadImage( path ).smoothScale( 320, 240 ), QPixmap::Auto );
     setBackgroundPixmap( pixmap );
     m_label = new QLabel( this, 0, 0 );                // new(228) @0x47545c
     // @0x475478+: vtable[20] = QWidget::setBackgroundColor(QColor const&),

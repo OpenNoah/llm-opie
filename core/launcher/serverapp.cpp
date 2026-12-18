@@ -546,8 +546,11 @@ void ServerApplication::apmTimeout()
                     // widget_state bit 2 (testWState(4)). Both are
                     // complete types here (nmqusbmsgbox.h / nmmessagedialog.h)
                     // — single inheritance chains up to QWidget.
-                    QWidget *w1 = static_cast<QWidget*>( m_usbMsgBox );
-                    QWidget *w2 = static_cast<QWidget*>( m_usbDlg1 );
+                    // vendor 0x466b54: both pointers are read through qApp
+                    // (== this at runtime), not this (2026-12-18).
+                    ServerApplication *sa = static_cast<ServerApplication*>( qApp );
+                    QWidget *w1 = static_cast<QWidget*>( sa->m_usbMsgBox );
+                    QWidget *w2 = static_cast<QWidget*>( sa->m_usbDlg1 );
                     if ( !( w1 && w1->testWState( 4 ) ) &&
                          !( w2 && w2->testWState( 4 ) ) ) {
                         NMMessageDialog::information( 0,
@@ -898,8 +901,8 @@ void ServerApplication::usbChange( const QString &msg )
             m_np1000Slot6c = 1;
             delete m_usbMsgBox;     // the vendor does NOT null it here
             cmd = " ";
-            if ( ssfdc1 )
-                cmd += "kill -25  `fuser -m /mnt/UsrDisk` ; ";
+            if ( ssfdc1 )   // vendor 0x46b5ec: ASSIGNMENT (replaces the " "), like the -23 case
+                cmd = "kill -25  `fuser -m /mnt/UsrDisk` ; ";
             cmd += " killall  -25  nflash flash dv dc  sfcplayer gbcplayer nesplayer driller bomberclone mame; ";
             if ( strstr( udcBuf, "INSERT" ) && mmcblk0 )
                 cmd += " kill -25 `fuser  -m /mnt/mmc` ";
@@ -1022,10 +1025,12 @@ void ServerApplication::powerChange( const QString &msg )
             "void ServerApplication::powerChange(const QString&)" );
 
     // Gates — the vendor reads qApp+0x68/0x64 (this==qApp: the two usb
-    // dialog members); skip while either dialog is visible.
-    if ( m_usbMsgBox && m_usbMsgBox->testWState( 4 ) )
+    // dialog members); skip while either dialog is visible. Read through
+    // qApp as the vendor does (2026-12-18; was this->).
+    ServerApplication *sa = static_cast<ServerApplication*>( qApp );
+    if ( sa->m_usbMsgBox && sa->m_usbMsgBox->testWState( 4 ) )
         return;
-    if ( m_usbDlg1 && m_usbDlg1->testWState( 4 ) )
+    if ( sa->m_usbDlg1 && sa->m_usbDlg1->testWState( 4 ) )
         return;
 
     QString cmd = " ";   // vendor local_100 — dead accumulator (never appended)
@@ -1044,9 +1049,10 @@ void ServerApplication::powerChange( const QString &msg )
     }
 
     if ( msg.lower() == "suspend" ) {
-        ChargeWidget *cw = ChargeWidget::instance();
-        if ( cw->testWState( 4 ) ) {
-            cw->accept();       // vtable[101] = QDialog::accept (friend)
+        if ( ChargeWidget::instance()->testWState( 4 ) ) {
+            // vtable[101] = QDialog::accept (friend); instance() is called
+            // again here, as in the vendor (0x469478).
+            ChargeWidget::instance()->accept();
             return;
         }
         NMTurnonDisplay *tnd = NMTurnonDisplay::instance( FALSE );
@@ -1055,7 +1061,7 @@ void ServerApplication::powerChange( const QString &msg )
             return;
         setListenModel( false );
         s_np1000SuspendFlag = 1;
-        sysScript( "/sbin/noah_net_power_manager.sh stop_service " );
+        sysScript( QString( "/sbin/noah_net_power_manager.sh stop_service " ).ascii() );   // vendor: via a QString temporary
 
         bool rtcEnabled = false;     // vendor local_48
         bool done = false;           // vendor bVar1

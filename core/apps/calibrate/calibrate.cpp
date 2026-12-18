@@ -175,7 +175,7 @@ Calibrate::~Calibrate()
 // connects received() → this slot (verified via the decomp @0x44ad08).
 void Calibrate::qcopReceive( const QCString& msg, const QByteArray& data )
 {
-    if ( msg == "setMouseMount(QString)" ) {
+    if ( "setMouseMount(QString)" == msg ) {   // vendor operand order (strcmp(lit, msg))
         QString s;
         QDataStream stream( data, IO_ReadOnly );
         stream >> s;
@@ -335,7 +335,10 @@ void Calibrate::paintEvent( QPaintEvent * )
 	// #if 0'd block, ENABLED by the vendor (isNull check + the drawPixmap
 	// else-branch at (x-12, y-12) — the target.png replaces the vector
 	// crosshair when loaded).
-	if ( !s_np1000HidUncalibrated ) {
+	if ( s_np1000HidUncalibrated ) {   // vendor branch order (USB-mouse text first)
+		p.drawText( 0, y + height() / 8 + 30, width(), height() - y, AlignHCenter,
+		            tr( "You are using USB Mouse\ntouch any postion to exit." ) );
+	} else {
 		p.drawText( 0, y + height() / 8 + 30, width(), height() - y, AlignHCenter,
 		            tr( "Touch the crosshairs firmly and\n"
 		                "accurately to calibrate your screen." ) );
@@ -354,9 +357,6 @@ void Calibrate::paintEvent( QPaintEvent * )
 			}
 			else p.drawPixmap( crossPos.x()-12, crossPos.y()-12, crosshair );
 		}
-	} else {
-		p.drawText( 0, y + height() / 8 + 30, width(), height() - y, AlignHCenter,
-		            tr( "You are using USB Mouse\ntouch any postion to exit." ) );
 	}
 }
 

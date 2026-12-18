@@ -908,22 +908,25 @@ void Server::desktopMessage( const QCString &message, const QByteArray &data )
                 // that app is NOT alive (isRunning's __getpgid liveness
                 // check + emit terminated, add66), resurrect it via the
                 // np1kill keep command, then give the system 200ms.
-                OQCopMessage msg = button->pressedAction();
-                QCString channel = msg.channel();
+                // vendor: the OQCopMessage is a temporary (destroyed right
+                // after channel(), 2026-12-18).
+                QCString channel = button->pressedAction().channel();
                 channel.replace( QRegExp( ".*/" ), "" );
-                QString appName( channel );
-                if ( !appLauncher->isRunning( appName ) ) {
+                if ( !appLauncher->isRunning( QString( channel ) ) ) {   // vendor: a temporary
                     system( "np1kill keep /opt/QtPalmtop/bin/.np1kill.conf" );
                     usleep( 200000 );
                 }
             }
             if ( button && autoRepeat == 0 && press ) {
-                // Clean press (no auto-repeat) on a mapped button. Vendor
-                // quirk: e1 is constructed AND destructed with NO payload —
-                // it sends nothing (vestigial statement; the vendor's
-                // codegen keeps both ctor+dtor).
-                QCopEnvelope e1( "QPE/TaskBar", "showTaskBar()" );
-                QCopEnvelope e2( "QPE/System", "allNotBusy()" );
+                // Clean press (no auto-repeat) on a mapped button. The
+                // showTaskBar() envelope is a TEMPORARY: ~QCopEnvelope sends
+                // it at once (no payload needed). allNotBusy() is a named
+                // envelope, sent at scope exit, after activate().
+                // (Corrected 2026-12-18: the old note said e1 sends nothing,
+                // and both envelopes were named, so showTaskBar() went out
+                // after activate() and after allNotBusy().)
+                QCopEnvelope( "QPE/TaskBar", "showTaskBar()" );
+                QCopEnvelope e( "QPE/System", "allNotBusy()" );
                 activate( button, false );
             }
         }

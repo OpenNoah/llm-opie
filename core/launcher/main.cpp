@@ -119,12 +119,12 @@ void initEnvironment()
     int t = ODevice::inst()->rotation();
     odebug << "ODevice reports transformation to be " << t << oendl;
     
-    // np1000 vendor (add104 RE, initEnvironment): the test is on the getenv()
-    // pointer being NULL (the QString's data pointer, [3]==0 in the decomp) —
-    // a QWS_DISPLAY that is set to "" counts as already set and is kept.
-    const char *qwsEnvPtr = getenv("QWS_DISPLAY");
-    QString env( qwsEnvPtr ? qwsEnvPtr : "" );
-    if ( qwsEnvPtr == 0 )
+    // np1000 vendor (initEnvironment 0x454d50): the test is env.isEmpty() --
+    // `lw v1,12(d)` is QStringData::len (+12), not the data pointer.
+    // Corrected 2026-12-18: the add104 note read [3]==0 as a NULL getenv()
+    // test, so a QWS_DISPLAY set to "" was kept; the vendor overrides it.
+    QString env = getenv("QWS_DISPLAY");
+    if ( env.isEmpty() )
     {
             int rot = ODevice::inst()->rotation() * 90;
             QString qws_display = QString("Transformed:Rot%1:0").arg(rot);
@@ -154,29 +154,34 @@ void initEnvironment()
         Config cfg2("qpe");
         cfg2.setGroup( "Appearance" );
         int theme = cfg2.readNumEntry( "DesktopTheme", -100 );
-        QString cmd;
+        // vendor 0x454edc (2026-12-18): each branch has its own cmd; 1100/1200
+        // assign it, the default (1000) branch initialises it directly.
         if ( theme == 1100 ) {
+            QString cmd;
             cfg2.writeEntry( "DesktopTheme", 1100 );
             cfg2.writeEntry( "Theme", "blackstorm" );
             cfg2.write();
             system( "sync" );
-            cfg2.readNumEntry( "DesktopSubTheme", 0 );  // read & DISCARD — vendor quirk
+            cfg2.readNumEntry( "DesktopSubTheme", 0 );  // read & DISCARD -- vendor quirk
             cmd = QString( "rm -f /Settings/np1000;ln -s %0/pics/np1100.bak /Settings/np1000;sync;" ).arg( QPEApplication::qpeDir() );
+            system( cmd.ascii() );
         } else if ( theme == 1200 ) {
+            QString cmd;
             cfg2.writeEntry( "DesktopTheme", 1200 );
             cfg2.writeEntry( "DesktopSubTheme", 0 );
             cfg2.writeEntry( "Theme", "blackstorm" );
             cfg2.write();
             system( "sync" );
             cmd = QString( "rm -f /Settings/np1000;ln -s %0/pics/np1100.bak /Settings/np1000;sync;" ).arg( QPEApplication::qpeDir() );
+            system( cmd.ascii() );
         } else {
             cfg2.writeEntry( "DesktopTheme", 1000 );
             cfg2.writeEntry( "Theme", "bluestorm" );
             cfg2.write();
             system( "sync" );
-            cmd = QString( "rm -f /Settings/np1000;ln -s %0/pics/np1000.bak /Settings/np1000;sync;" ).arg( QPEApplication::qpeDir() );
+            QString cmd = QString( "rm -f /Settings/np1000;ln -s %0/pics/np1000.bak /Settings/np1000;sync;" ).arg( QPEApplication::qpeDir() );
+            system( cmd.ascii() );
         }
-        system( cmd.ascii() );
     }
 
     QPEApplication::defaultRotation(); /* to ensure deforient matches reality */   

@@ -115,13 +115,12 @@ static bool gFileStorageLoaded()
 //---------------------------------------------------------------------------
 Launcher::Launcher()
     : QMainWindow( 0, "PDA User Interface", QWidget::WStyle_Customize | QWidget::WGroupLeader ),
-      m_taskDict( 17 )
+      m_desktop( 0 ), m_taskDict( 17 )
 {
-    m_desktop      = 0;
-    m_batteryMeter = 0;
-    m_runningAppBar= 0;
-    m_wifiFlag     = 0;
-    m_wifiTimer    = 0;
+    // np1000 vendor ctor (0x445d38, 2026-12-18): only m_desktop is zeroed (a
+    // mem-initializer: the store precedes the QGDict ctor). m_batteryMeter,
+    // m_runningAppBar and m_wifiTimer stay uninitialised until createGUI()
+    // sets them (vendor quirk, reproduced).
     // m_taskDict initialized in the init list: QDict(17) -> base
     // QGDict(17, StringKey, caseSensitive=TRUE, copyKeys=FALSE) — the
     // vendor ctor's C2 call args are exactly (17, 0, 1, 0) (np1501 add45).
@@ -150,22 +149,23 @@ void Launcher::createGUI()
     setCaption( tr( "Launcher" ) );
 
     // The np1000 desktop is an EXTERNAL plugin (libnmdesktopbase, dlopen'd via
-    // createNMDesktop). Retry until it loads (vendor 0x448078 while-loop).
+    // createNMDesktop). Retry until it loads (vendor 0x448078 while-loop;
+    // if/else with the loop condition re-tested, no break -- 2026-12-18).
     while ( !m_desktop ) {
         m_desktop = newDesktop( this );
         if ( m_desktop ) {
             // vendor spelling of the signatures (moc normalises them at connect time)
             connect( m_desktop, SIGNAL( clickStatusIcon(int, int) ),
                      this, SLOT( procStatusIconClicked(int, int) ) );
-            break;
+        } else {
+            fprintf( stderr, "\xce\xde\xb7\xa8\xd4\xd8\xc8\xeb\xd7\xc0\xc3\xe6\xbf\xe2\xa3\xba\x25\x73\x0a",
+                     desktopLibFile().local8Bit().data() ); // "无法载入桌面库：%s\n" (GBK)
+            // vendor @0x448574: fprintf(a2 = [shd+4]) — the QCString::data()
+            // chain (QGArray::data() = shd->data, qgarray.h:67). WITHOUT the
+            // .data() the QCString object goes through varargs and ABORTS at
+            // runtime (non-POD) — the vendor passes the char*.
+            sleep( 2 );
         }
-        fprintf( stderr, "\xce\xde\xb7\xa8\xd4\xd8\xc8\xeb\xd7\xc0\xc3\xe6\xbf\xe2\xa3\xba\x25\x73\x0a",
-                 desktopLibFile().local8Bit().data() ); // "无法载入桌面库：%s\n" (GBK)
-        // vendor @0x448574: fprintf(a2 = [shd+4]) — the QCString::data()
-        // chain (QGArray::data() = shd->data, qgarray.h:67). WITHOUT the
-        // .data() the QCString object goes through varargs and ABORTS at
-        // runtime (non-POD) — the vendor passes the char*.
-        sleep( 2 );
     }
 
     m_wifiTimer = 0;
@@ -217,17 +217,22 @@ void Launcher::destroyGUI()
 //---------------------------------------------------------------------------
 void Launcher::createIMEGUI()
 {
-    if ( !g_imeLib )
-        g_imeLib = dlopen( imeLibFile().local8Bit(), RTLD_LAZY );
+    // np1000 vendor (0x449908, 2026-12-18). VENDOR BUG, reproduced: dlsym
+    // runs only on the call that does the dlopen. When g_imeLib is already
+    // set (a second createIMEGUI(); destroyIMEGUI() is empty and never
+    // clears it), `entry` is used uninitialised -- in the vendor binary
+    // `jalr t9` with t9 still holding createIMEGUI's own address, i.e.
+    // unbounded recursion.
+    void (*entry)( Launcher * );
     if ( !g_imeLib ) {
-        fprintf( stderr, "%s\n", dlerror() );
-        return;
+        g_imeLib = dlopen( imeLibFile().local8Bit(), RTLD_LAZY );
+        if ( !g_imeLib
+             || !( entry = (void (*)(Launcher*)) dlsym( g_imeLib, "createIME" ) ) ) {
+            fprintf( stderr, "%s\n", dlerror() );
+            return;
+        }
     }
-    void (*entry)( Launcher * ) = (void (*)(Launcher*)) dlsym( g_imeLib, "createIME" );
-    if ( entry )
-        entry( this );
-    else
-        fprintf( stderr, "%s\n", dlerror() );
+    entry( this );
 }
 
 void Launcher::destroyIMEGUI()
@@ -336,7 +341,7 @@ NMDesktopBase *Launcher::newDesktop( QWidget *parent )
 //   Config("qpe").Appearance.readEntry("Desktop", "libnmdesktop.so")
 QString Launcher::desktopLibFile()
 {
-    QString lib = QPEApplication::qpeDir() + QString::fromLatin1( "plugins/nmdesktop/", -1 );
+    QString lib = QPEApplication::qpeDir() + "plugins/nmdesktop/";
     Config cfg( "qpe" );
     cfg.setGroup( "Appearance" );
     lib += cfg.readEntry( "Desktop", "libnmdesktop.so" );
@@ -347,7 +352,7 @@ QString Launcher::desktopLibFile()
 //   Config("qpe").Appearance.readEntry("NMIME", "libimemodule.so")
 QString Launcher::imeLibFile()
 {
-    QString lib = QPEApplication::qpeDir() + QString::fromLatin1( "plugins/nminputmethod/", -1 );
+    QString lib = QPEApplication::qpeDir() + "plugins/nminputmethod/";
     Config cfg( "qpe" );
     cfg.setGroup( "Appearance" );
     lib += cfg.readEntry( "NMIME", "libimemodule.so" );
@@ -433,8 +438,10 @@ void Launcher::resetWifiStatus()
 
 void Launcher::procWifiTimeout()
 {
-    // vendor 0x443eb0: if wifi idle, stop the wifi service + re-check in 1s.
-    if ( m_wifiFlag == 0 ) {
+    // vendor 0x443eb0: if no wifi task is registered, stop the wifi service
+    // and re-check in 1s. The test is m_taskDict.count() (QGDict numItems at
+    // this+196; 2026-12-18: it was a separate m_wifiFlag that nothing set).
+    if ( m_taskDict.count() == 0 ) {
         QString cmd( "/sbin/noah_net_power_manager.sh stop_service " );
         printf( "##%s#\n", cmd.ascii() );
         system( cmd.ascii() );
@@ -475,15 +482,14 @@ void Launcher::procTaskChanged( const AppLnk &app, int state )
     if ( state == 1 )
         QCopChannel::send( "QPE/IME", "imeEnableShow()" );   // vendor: the 2-arg send, no envelope
 
-    QString wifiCheck = app.property( "WifiCheck" );
-    if ( wifiCheck.toInt() == 1 ) {
+    if ( app.property( "WifiCheck" ).toInt() == 1 ) {   // vendor: temporaries, no named local
         printf( "##wifi:%s,%d###\n", app.exec().ascii(), state );
         if ( state == 1 ) {
             // vendor: `if (m_wifiTimer && m_wifiTimer->id > -1) m_wifiTimer->stop();`
             // (QTimer::id is private; isActive() == (id >= 0) is the public equivalent).
             if ( m_wifiTimer && m_wifiTimer->isActive() )
                 m_wifiTimer->stop();
-            if ( m_wifiFlag == 0 ) {
+            if ( m_taskDict.count() == 0 ) {     // vendor 0x444dc8: no wifi task yet
                 // np1000 vendor (add69 RE): the specialized single-line
                 // get_status helper (vendor @0x44433c), not a generic loop.
                 if ( getWifiStatus() == 0 ) {
@@ -501,7 +507,7 @@ void Launcher::procTaskChanged( const AppLnk &app, int state )
             m_taskDict.replace( app.exec(), new QString( app.exec() ) );
         } else if ( state == 0 ) {
             m_taskDict.remove( app.exec() );
-            if ( m_wifiFlag == 0 )
+            if ( m_taskDict.count() == 0 )      // vendor 0x444cf0: the last wifi task ended
                 wifiWillStop();
         }
     }
@@ -631,9 +637,11 @@ void Launcher::alarmClockMessage( const QCString &msg, const QByteArray& )
 //---------------------------------------------------------------------------
 void Launcher::clockMessage( const QCString &msg, const QByteArray& )
 {
-    if ( msg == "updateClock()" ) {
-        QCopEnvelope env( "QPE/System", "setScreenSaverInterval(int)" );
-        env << -1;
+    if ( "updateClock()" == msg ) {      // vendor operand order (strcmp(lit, msg))
+        // vendor 0x443b20: a temporary envelope -- ~QCopEnvelope (the send)
+        // runs at the end of this statement, BEFORE the setStatusIcon/
+        // resetQpeLaunchTime calls (2026-12-18; it was a named local).
+        QCopEnvelope( "QPE/System", "setScreenSaverInterval(int)" ) << -1;
         // np1000 vendor (add91 RE, clockMessage @0x443b20, 0x19c vs the
         // tree's 0x174): (1) the `if (m_desktop)` guard is REMOVED — the
         // vendor dereferences m_desktop UNCONDITIONALLY (lw a0,164(s3);
@@ -777,8 +785,9 @@ void Launcher::makeVisible()
 bool Launcher::eventFilter( QObject *, QEvent *ev )
 {
     if ( ev->type() == QEvent::WindowActivate ) {
-        QWidget *active = qApp->activeWindow();
-        if ( active && !active->inherits( "QDialog" ) )
+        // vendor 0x443d24: NO null check on activeWindow() (reproduced,
+        // 2026-12-18 -- a null active window would crash here).
+        if ( !qApp->activeWindow()->inherits( "QDialog" ) )
             QCopEnvelope( "QPE/TaskBar", "showTaskBar()" );
         QCopEnvelope( "QPE/IME", "hideInputMethod()" );
     }
@@ -791,43 +800,54 @@ bool Launcher::eventFilter( QObject *, QEvent *ev )
 void Launcher::systemMessage( const QCString &msg, const QByteArray &data )
 {
     QDataStream stream( data, IO_ReadOnly );
+    // vendor 0x449490/0x4494c8/0x449464: m_desktop is dereferenced with NO
+    // null check in busy()/allNotBusy()/desktopBgChanged() (2026-12-18).
     if ( msg == "busy()" ) {
-        if ( m_desktop ) m_desktop->setAllTask( 2 );
+        m_desktop->setAllTask( 2 );
     } else if ( msg == "busy(QString)" ) {
         QString app; stream >> app;
-        const AppLnk *a = ServerInterface::appLnks().findExec( app );
-        if ( !a ) a = ServerInterface::app2Lnks().findExec( app );
+        // vendor form (2026-12-18): findExec on the set the ternary selects
+        // (two findExec calls on a hit), as in RunningAppBar.
+        const AppLnk *a = ( ServerInterface::appLnks().findExec( app )
+                            ? ServerInterface::appLnks()
+                            : ServerInterface::app2Lnks() ).findExec( app );
         if ( a ) procTaskChanged( *a, 2 );
     } else if ( msg == "notBusy(QString)" ) {
         QString app; stream >> app;
-        const AppLnk *a = ServerInterface::appLnks().findExec( app );
-        if ( !a ) a = ServerInterface::app2Lnks().findExec( app );
+        // vendor form (2026-12-18): findExec on the set the ternary selects
+        // (two findExec calls on a hit), as in RunningAppBar.
+        const AppLnk *a = ( ServerInterface::appLnks().findExec( app )
+                            ? ServerInterface::appLnks()
+                            : ServerInterface::app2Lnks() ).findExec( app );
         if ( a ) procTaskChanged( *a, 3 );
     } else if ( msg == "allNotBusy()" ) {
-        if ( m_desktop ) m_desktop->setAllTask( 3 );
+        m_desktop->setAllTask( 3 );
     } else if ( msg == "notApp(QString)" ) {
         QString app; stream >> app;
-        const AppLnk *a = ServerInterface::appLnks().findExec( app );
-        if ( !a ) a = ServerInterface::app2Lnks().findExec( app );
+        // vendor form (2026-12-18): findExec on the set the ternary selects
+        // (two findExec calls on a hit), as in RunningAppBar.
+        const AppLnk *a = ( ServerInterface::appLnks().findExec( app )
+                            ? ServerInterface::appLnks()
+                            : ServerInterface::app2Lnks() ).findExec( app );
         if ( a ) procTaskChanged( *a, 4 );
         NMMessageDialog::information( this,
             tr( "<qt>Could not locate application <b>%1</b></qt>" ).arg( app ),
             gbkMessage( "\xc8\xb7\xb6\xa8" ),          // "确定" (OK)
             QString::null, QString::null );
     } else if ( msg == "desktopBgChanged()" ) {
-        if ( m_desktop ) m_desktop->resetDesktopBg();
+        m_desktop->resetDesktopBg();
     } else if ( msg == "applyStyle()" ) {
         // vendor: empty (the tab UI's relayout is gone).
     } else if ( msg == "nmExecuteAppByFileName(QString)" ) {
         // vendor np1000: launch an app by file name — resolve the exec via the
         // resourcemanager config (OPIEDIR/apps/resourcemanager.app, group MineType),
         // terminate any existing instance, then xxExecute the new one (GBK msg).
-        // RE-FINE: the exact %1 of the "%1######%2" message + the val-validity check.
+        // (2026-12-18: the "%1######%2" args are lnk.exec() and app, and the
+        // val test is !isNull() && !isEmpty() -- vendor 0x448f5c/0x449180.)
         QString app; stream >> app;
         QString s = app;
         s.remove( 0, s.findRev( '.', -1, 1 ) + 1 );
         QString env = getenv( "OPIEDIR" );
-        QString cfgFile = QString( env ) + QString::fromLatin1( "/apps/resourcemanager.app", -1 );
         // np1000 vendor (add67 RE): the Domain argument is EXPLICIT File (the
         // vendor's Config ctor call passes a2=0; the tree's default User=1 was
         // wrong — an absolute path config is read verbatim). And the
@@ -836,16 +856,15 @@ void Launcher::systemMessage( const QCString &msg, const QByteArray &data )
         // one-arg call binds to the CONST version — matching the vendor's
         // _ZNK6Config15readEntryDirect import (the tree's two-arg call bound
         // the non-const "for compatibility" wrapper at config.cpp:597).
-        Config cfg( cfgFile, Config::File );
+        Config cfg( env + "/apps/resourcemanager.app", Config::File );   // vendor: a temporary path
         cfg.setGroup( "MineType" );
         QString val = cfg.readEntryDirect( s.lower() );
-        if ( !val.isNull() ) {
-            QString file = QPEApplication::qpeDir() + val;
-            AppLnk lnk( file );
+        if ( !val.isNull() && !val.isEmpty() ) {
+            AppLnk lnk( QPEApplication::qpeDir() + val );   // vendor: a temporary path
             Global::terminate( &lnk );
-            QString m = tr( "%1######%2" ).arg( val ).arg( app );
-            QString ub = QTextCodec::codecForName( "gbk" )->toUnicode( m.local8Bit().data() );
-            Global::xxExecute( ub, QString::null );
+            QString m = QString( "%1######%2" ).arg( lnk.exec() ).arg( app );
+            Global::xxExecute( QTextCodec::codecForName( "gbk" )->toUnicode( m.local8Bit().data() ),
+                               QString::null );   // vendor: one full-expression
         }
     } else if ( msg == "resetWifiStatus()" ) {
         QTimer::singleShot( 1000, this, SLOT( resetWifiStatus() ) );

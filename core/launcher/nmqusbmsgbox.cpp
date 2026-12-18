@@ -24,10 +24,10 @@ NMQUSBMsgBox::NMQUSBMsgBox( QWidget *parent, const char *name,
     // (qpeDir() + "pics/np1000/systemsettings/usb.png" — the exact string),
     // StrongFocus (the vendor's setFocusPolicy(3)), setFocus, full screen,
     // and the SELF event filter that consumes ESC.
-    QPixmap pix( QPEApplication::qpeDir() +
-                 QString::fromLatin1( "pics/np1000/systemsettings/usb.png", -1 ),
-                 0, QPixmap::Auto );
-    setBackgroundPixmap( pix );
+    // vendor: one full-expression of temporaries -- the pixmap and strings
+    // die before setFocusPolicy (2026-12-18; was a named pix).
+    setBackgroundPixmap( QPixmap( QPEApplication::qpeDir()
+                                  + "pics/np1000/systemsettings/usb.png" ) );
     setFocusPolicy( StrongFocus );
     setFocus();
     showFullScreen();

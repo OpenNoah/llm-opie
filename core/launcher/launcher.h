@@ -15,8 +15,10 @@
  ** QPaintDevice MI gives the vptr@36), ServerInterface secondary base @160
  ** (vptr@0xa0), then the Launcher members @0xa4:
  **   0xa4 NMDesktopBase* m_desktop      0xa8 BatteryMeter*    0xac RunningAppBar*
- **   0xb0 bool m_docTabEnabled          0xb4 QGDict m_taskDict
- **   0xc4 int m_wifiFlag                0xd0 QTimer* m_wifiTimer
+ **   0xb0 bool m_docTabEnabled          0xb4 QDict<QString> m_taskDict (28 B)
+ **   0xd0 QTimer* m_wifiTimer
+ ** (2026-12-18: there is no m_wifiFlag. The vendor's reads of this+0xc4 are
+ ** m_taskDict.count(), the inline QGDict numItems at dict+16.)
  ** (member offsets are the vendor's; the reconstructed members are declared in
  ** this order — exact offsets are a byte-exactness RE-FINE.)
  **
@@ -142,7 +144,6 @@ private:
     QDict<QString>   m_taskDict;       // @0xb4 — running wifi-task registry
                                        // (QDict(17) -> QGDict(17, StringKey,
                                        //  TRUE, FALSE); ctor in the init list)
-    int              m_wifiFlag;       // @0xc4
     QTimer          *m_wifiTimer;      // @0xd0 — 180 s wifi-stop timer
 };
 

@@ -75,10 +75,12 @@ public:
     static const AppLnkSet& app2Lnks();
 
     // These functions notify of adding, removal and changes of document links used in the documents tab for example
-    virtual void documentAdded( const DocLnk& doc ) = 0;
-    virtual void documentRemoved( const DocLnk& doc ) = 0;
+    // np1000 vendor vtable order (Launcher's ServerInterface sub-vtable, 2026-12-18):
+    // aboutToAddBegin/End come before documentAdded/documentRemoved.
     virtual void aboutToAddBegin() {}
     virtual void aboutToAddEnd() {}
+    virtual void documentAdded( const DocLnk& doc ) = 0;
+    virtual void documentRemoved( const DocLnk& doc ) = 0;
     virtual void allDocumentsRemoved() = 0;
     virtual void documentChanged( const DocLnk& oldDoc, const DocLnk& newDoc ) = 0;
 

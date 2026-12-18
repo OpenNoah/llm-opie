@@ -21,26 +21,23 @@
 
 ChargeWidget *ChargeWidget::self = 0;
 
-// The vendor inlines QTimer's PRIVATE `id` test (id @ +0x24 — the QObject
-// part size, matching the QWidget MI QPaintDevice offset; INV_TIMER == -1
-// when stopped, qtimer.cpp:98). QTimer::isActive() is declared in qtimer.h
-// but NOT implemented in this Qt build (absent from libqte — a call would
-// not link); the vendor's Qt tree must have had isActive() inline. The
-// offset is confirmed by the vendor's own `lw v0,36(a0)` tests (0x46f018 /
-// 0x46edfc). Reproduce the exact test via the member offset.
-static inline bool chargeTimerRunning( const QTimer *t )
-{ return *( const int * )( ( const char * )t + 24 ) >= 0; }
+// The vendor tests the timer with the inline QTimer::isActive() (id >= 0;
+// id is at +0x24 = 36, the vendor's `lw v0,36(a0)` at 0x46f018/0x46edfc).
+// Corrected 2026-12-18: a helper here claimed isActive() was not available
+// and read +24 decimal instead, which is the wrong field; isActive() is
+// inline in qtimer.h:79.
 
 ChargeWidget::ChargeWidget( QWidget *parent, const char *name, uint flags )
     : QDialog( parent, name, TRUE,
                (WFlags)( flags | WType_TopLevel | WStyle_Customize
-                         | WStyle_StaysOnTop | 0x80000000 ) ),
+                         | WStyle_StaysOnTop | WRepaintNoErase ) ),
       m_state( 1 ), m_timer( 0 )
 {
     // Vendor ctor @0x46e90c (+C2 copy @0x46ea74): base call with a3=1
-    // (modal TRUE) and the spilled 5th arg = flags|0x80001011 (o32: the
-    // 4th explicit arg goes on the stack). 0x80001011 = WType_TopLevel |
-    // WStyle_Customize | WStyle_StaysOnTop | 0x80000000 (vendor-only bit).
+    // (modal TRUE) and the spilled 5th arg = flags|0x00801011 (o32: the
+    // 4th explicit arg goes on the stack). 0x00801011 = WType_TopLevel |
+    // WStyle_Customize | WStyle_StaysOnTop | WRepaintNoErase (`lui 0x80`;
+    // corrected 2026-12-18 -- it was read as a 0x80000000 "vendor-only bit").
     // Then setFixedSize(320,240) (@0x46e964+), setBackgroundColor(Qt::black)
     // (@0x46e9b0 — the vendor's GOT slot for it is ZERO in the shipped
     // binary; dead path), resetQpeLaunchTime() as the tail call.
@@ -158,7 +155,7 @@ void ChargeWidget::showBattery()
         // (0x48AB20) and "1showBattery()" (0x48D1E4) — reproduced verbatim.
         QObject::connect( m_timer, "2timeout()", this, "1showBattery()" );
     }
-    if ( !chargeTimerRunning( m_timer ) ) {
+    if ( !m_timer->isActive() ) {
         m_timer->start( 500, FALSE );
         printf( "########timer->start(500);##%s########\n",
                 "void ChargeWidget::showBattery()" );

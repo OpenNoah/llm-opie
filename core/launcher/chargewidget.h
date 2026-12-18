@@ -16,9 +16,9 @@
 **     @0xa8 (the vendor NEVER touches them) + int m_state@0xac +
 **     QTimer* m_timer@0xb0 + int m_udc@0xb4 (VENDOR LEAVES IT
 **     UNINITIALIZED — reproduced) + QDateTime@0xb8 + QDateTime@0xc4.
-**   - ctor: QDialog(parent, name, TRUE, flags|0x80001011) — 0x80001011
-**     = WType_TopLevel|WStyle_Customize|WStyle_StaysOnTop|0x80000000
-**     (the vendor-only high bit) — then setFixedSize(320,240),
+**   - ctor: QDialog(parent, name, TRUE, flags|0x00801011) — 0x00801011
+**     = WType_TopLevel|WStyle_Customize|WStyle_StaysOnTop|WRepaintNoErase
+**     (corrected 2026-12-18; was misread as a 0x80000000 bit) — then setFixedSize(320,240),
 **     setBackgroundColor(Qt::black), resetQpeLaunchTime().
 **   - instance(): lazy singleton (vendor self @ BSS 0x4d3950).
 **   - updateStatus(): throttled UDC probe (every 11th tick: fscanf
