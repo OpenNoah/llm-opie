@@ -505,6 +505,24 @@ CRichText::~CRichText()
 
 bool CRichText::space_;   /* the vendor's static char @0x647ec0 (.bss) */
 
+/* Qt 2.3's QRichText::append (qrichtext.cpp:505). Uncalled in VLE. */
+void CRichText::append(const QString& txt, const QMimeSourceFactory* factory,
+                       const QStyleSheet* sheet)
+{
+    // for access during parsing only
+    m_factory140 = factory? factory : QMimeSourceFactory::defaultFactory();
+    // for access during parsing only
+    m_ss136 = sheet? sheet : (QStyleSheet*)QStyleSheet::defaultSheet();
+    // for access during parsing only
+    space_ = FALSE;
+    int pos = 0;
+    lastChild()->invalidateLayout(); // fix bottom border
+    parse(this, m_item76, 0, m_fmt8, txt, pos);
+    // clear references that are no longer needed
+    m_factory140 = 0;
+    m_ss136 = 0;
+}
+
 void CRichText::init(const QString& doc, int& pos)
 {
     /* Qt 2.3's QRichText::init (qrichtext.cpp:422), 2026-12-18 */

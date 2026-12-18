@@ -2251,6 +2251,11 @@ public:
          * NON-virtual (round 8bn: CTextParagraph is not polymorphic
          * — no _ZTV9CRichText; setText calls ~CRichText D1 directly). */
 
+    void append(const QString& txt, const QMimeSourceFactory* factory = 0,
+                const QStyleSheet* sheet = 0);
+        /* vendor @0x514784 (360 B): Qt 2.3's QRichText::append
+         * (qrichtext.cpp:505). Nothing in VLE calls it. */
+
     void init(const QString& source, int& state);
         /* vendor @0x5148ec (2204 B) — the parser init — FULLY DECODED
          * (round 8bh), call-flow-level implementation (the parse family
