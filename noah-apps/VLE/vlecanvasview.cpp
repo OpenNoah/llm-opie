@@ -35,6 +35,7 @@
 #include "vlenoteedit.h"
 #include "vlebulbchoice.h"     /* createDengPao */
 #include "vleyibiaopan.h"      /* the meter create* */
+#include "vlnmfilebrowser.h"   /* createTuPian */
 #include <string.h>   /* memset (initGlobalVar) */
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
 #include <stdlib.h>   /* malloc/free */
@@ -7894,7 +7895,43 @@ int VLECanvasView::createZhiLiuFaDianJi()
                            QString(), 0, -1);
     return 0;
 }
-int VLECanvasView::createZhuShi() { return 0; /* @0x53259c (1196 B) — STUB */ }
+/* @0x53259C (1196 B): a 注释 (note box). Claims a zhu_shi_s record
+ * (100 × 56 B; flag +0, x/y +4/+8, the text lines +48), clears its
+ * lines and opens vleNoteEdit on it (vleNoteEdit reads just_obj_no).
+ * The vendor writes 0 to the flag here, not 1 (statement order after
+ * clear() is what matches the register allocation). Notes 16 §78. */
+struct ZssObj {
+    int         flag;    /* +0 */
+    int         x, y;    /* +4/+8 */
+    int         w[9];    /* +12..+47 */
+    QStringList lines;   /* +48 */
+    int         w52;     /* +52 */
+};
+#define ZSS(i)      ((*(ZssObj (*)[100])zhu_shi_s)[i])
+int VLECanvasView::createZhuShi()
+{
+    int i;
+    int* p = &ZSS(0).flag;
+    for (i = 0; i < 100; i++, p += 14)
+        if (*p == 0)
+            break;
+    if (i >= 98) {
+        NK2MessageBox::warning(this, QString(""),
+            tr("\xc4\xfa\xd2\xd1\xbe\xad\xca\xb9\xd3\xc3\xcd\xea\xc1\xcb" "100"
+               "\xb8\xf6\xd7\xa2\xca\xcd\xbf\xf0\xa1\xa3"),   /* 您已经使用完了100个注释筐。 (sic) */
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    ZSS(i).lines.clear();
+    ZSS(i).flag = 0;
+    ZSS(i).x = m_icoords576[2];
+    ZSS(i).y = m_icoords576[3];
+    just_obj_no = i;
+    vleNoteEdit dlg(parentWidget(), "");
+    dlg.exec();
+    creat_key = 0;
+    return 1;
+}
 
 #define GBK_JIULIUFADIANJI \
     "\xbd\xbb\xc1\xf7\xb7\xa2\xb5\xe7\xbb\xfa" /* 交流发电机 @0x5CE8F8 */
@@ -7945,7 +7982,52 @@ int VLECanvasView::createHeiHeZi()
                            QString(), 0, -1);
     return 0;   /* the warning path's return — untraced (approximation) */
 }
-int VLECanvasView::createTuPian() { return 0; /* @0x5319e0 (1572 B) — STUB */ }
+/* @0x5319E0 (1572 B): a 图片 object. Claims a pic record (200 × 16 B:
+ * QImage* +0, x/y +4/+8, flag +12), lets the user pick a picture under
+ * VLE_PICTURE_DIR and loads it. Notes 16 §78. */
+extern QString VLE_PICTURE_DIR;   /* vlfile.cpp, 0x6484AC */
+struct PicObj {
+    QImage* img;   /* +0 */
+    int     x, y;  /* +4/+8 */
+    int     flag;  /* +12 */
+};
+#define PIC(i)      ((*(PicObj (*)[200])pic)[i])
+int VLECanvasView::createTuPian()
+{
+    int i;
+    int* p = &PIC(0).flag;
+    for (i = 0; i < 200; i++, p += 4)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""),
+            tr("\xc4\xfa\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0"
+               "\xb5\xc4\xcd\xbc\xc6\xac\xb6\xd4\xcf\xf3\xa1\xa3"),   /* 您已经用完了实验室中的图片对象。 */
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    NMFileBrowser* fb = new NMFileBrowser(this, 0, TRUE, 0);
+    fb->setMultiSelection(FALSE);
+    fb->changeCaption(tr("\xd1\xa1\xd4\xf1\xcd\xbc\xc6\xac"));   /* 选择图片 */
+    fb->setDir(VLE_PICTURE_DIR);
+    fb->setNameFilter(QString("*.bmp;*.png;*.gif;*.jpg"));
+    if (fb->exec(FALSE) == 1) {
+        QString path = ((NMFileItem*)fb->selectedItem())->getFilePath();
+        QImage* img = new QImage;
+        PIC(i).img = img;
+        img->load(path, 0);
+        PIC(i).flag = 1;
+        PIC(i).x = m_icoords576[2];
+        PIC(i).y = m_icoords576[3];
+        just_obj_no = i;
+    } else {
+        adjust_key = 0;
+        adjustObject(0);
+    }
+    delete fb;
+    creat_key = 0;
+    return 1;
+}
 
 void VLECanvasView::changePictureOrSymbol()
 {
