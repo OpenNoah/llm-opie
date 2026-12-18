@@ -538,52 +538,50 @@ void NK2TabBar::selectionChanged(int item)
 
 void NK2TabBar::leftKeyPress()
 {
-    /* vendor @0x45c020 (372 B): cur = [this+240]; cur == 0 → RETURN
-     * (0x45c050 — no wrap at 0). The cur == [this+192] check (0x45c058
-     * /0x45c068) picks the two paths — both: map[cur] → setActive
-     * (FALSE); cur--; map[cur] → setActive (TRUE); the edge path ALSO
-     * [this+192]-- (0x45c180-0x45c190 — before the merge). Merge
-     * (0x45c0dc): selected(cur); cur = [this+240]; reNew(). */
-    int cur = m_cur240;
-    if (cur == 0)
-        return;
-    bool atEdge = (cur == m_edge192);
-    m_map[cur]->setActive(false);
-    cur--;
-    m_map[cur]->setActive(true);
-    if (atEdge)
-        m_edge192--;
-    selected(cur);
-    m_cur240 = cur;
-    reNew();
+    /* as rightKeyPress: m_cur240 is updated before selected() */
+    if (m_cur240 != 0) {
+        if (m_cur240 == m_edge192) {
+            m_map[m_cur240]->setActive(false);
+            int n = m_cur240 - 1;
+            m_map[n]->setActive(true);
+            m_edge192--;
+            m_cur240 = n;
+            emit selected(n);
+            reNew();
+        } else {
+            m_map[m_cur240]->setActive(false);
+            int n = m_cur240 - 1;
+            m_map[n]->setActive(true);
+            m_cur240 = n;
+            emit selected(n);
+            reNew();
+        }
+    }
 }
 
 void NK2TabBar::rightKeyPress()
 {
-    /* vendor @0x45be68 (412 B): v1 = [this+208] (count); a2 =
-     * [this+240] (cur); if (cur >= count-1 — the signed slt
-     * 0x45be98-0x45bea0) → RETURN (no wrap at the last). The gate:
-     * a3 = [this+168] (0x45bea8); special = (a3 < count — the slt
-     * 0x45beb4) && (a3 < count - [this+192] — 0x45bec8-0x45bed8);
-     * the special path (0x45bf90) additionally [this+192]++ (0x45bff0
-     * -0x45c000 — before the merge). Both: map[cur] → setActive
-     * (FALSE); cur++; map[cur] → setActive (TRUE); merge (0x45bf48):
-     * selected(cur); cur = [this+240]; reNew(). The +168/+192
-     * semantics pending the reNew/C1 round. */
-    int count = m_count208;
-    int cur = m_cur240;
-    if (cur >= count - 1)
-        return;
-    bool special = (m_gate168 < count) &&
-                   (m_gate168 < count - m_edge192);
-    m_map[cur]->setActive(false);
-    cur++;
-    m_map[cur]->setActive(true);
-    if (special)
-        m_edge192++;
-    selected(cur);
-    m_cur240 = cur;
-    reNew();
+    /* Ghidra + objdump (2026-12-18): m_cur240 is updated BEFORE
+     * selected() is emitted (ours emitted first, so a slot saw the old
+     * index); each branch is written out in full. */
+    if (m_cur240 < m_count208 - 1) {
+        if (m_gate168 < m_count208 && m_gate168 < m_count208 - m_edge192) {
+            m_map[m_cur240]->setActive(false);
+            int n = m_cur240 + 1;
+            m_map[n]->setActive(true);
+            m_edge192++;
+            m_cur240 = n;
+            emit selected(n);
+            reNew();
+        } else {
+            m_map[m_cur240]->setActive(false);
+            int n = m_cur240 + 1;
+            m_map[n]->setActive(true);
+            m_cur240 = n;
+            emit selected(n);
+            reNew();
+        }
+    }
 }
 
 void NK2TabBar::keyPressEvent(QKeyEvent* e)
