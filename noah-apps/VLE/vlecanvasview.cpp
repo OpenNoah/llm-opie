@@ -6449,109 +6449,83 @@ int VLECanvasView::createBaoXianShi()
      * wording split: the DISPLAY name is 可变电阻 but the message says
      * 滑动变阻器 (the array's name) — transcribed literally */
 
+/* One fact_hdbzq slide-rheostat record (224 B). */
+struct DxObj { int w[212]; };   /* one dianxian wire record, 848 B */
+#define DXW(j, k)   ((*(DxObj (*)[500])dianxian)[j].w[k])
+
+struct HdbObj {
+    QString name;        /* +0 */
+    int     x, y;        /* +4/+8 */
+    int     flag;        /* +12 */
+    int     w16, w20;    /* +16/+20 */
+    double  d24;         /* +24 the resistance (50.0) */
+    int     w32, w36;    /* +32/+36 */
+    double  d40;         /* +40 (0.5) */
+    int     w[44];       /* +48.. (word k at +48 + 4k) */
+};
+#define HDB(i)      ((*(HdbObj (*)[50])fact_hdbzq)[i])
+
+/* @0x548268: the 滑动变阻器 (slide rheostat), named 滑动变阻器N. Takes
+ * twelve junction ids and three internal wires from dianxian.
+ * Notes 16 §84. */
 int VLECanvasView::createBianZhuQi()
 {
-    /* @0x548268 (2300 B — DECODED 8fa). THE MACHINE: NOT the
-     * fact_two_obj family — a DIFFERENT array: fact_hdbzq (50 × 224 B
-     * entries, flag @+12, i < 49; the 滑动变阻器 slide-rheostat array —
-     * deleteObject/saveDataList read the same layout). THE CLAIM: +4/+8 =
-     * raw584/588 (NO type field — the different object model); name =
-     * the name-uniqueness loop (可变电阻 + number(s1), judge_name polls —
-     * the skeleton's reuse is equivalent, §38fh; the store phase rebuilds
-     * like the family). THE ENTRY FIELDS: the jd refs +80=jd+3, +84=jd+6,
-     * +88=jd+9, +92=jd+12, +96=jd+1, +108=jd+2, +112=jd+4, +124=jd+5,
-     * +128=jd+7, +140=jd+8, +144=jd+10, +156=jd+11 (TWELVE dot refs —
-     * the rheostat's terminals); the floats +24/+28 = 0.0f/3.140625f
-     * (the words of double 50.0 @0x5D0F98 — §38fk; the count itself!)
-     * and +40/+44 = 0.0f/1.75f (the words of double 0.5 — DianLing's
-     * pair). THE TAIL: jie_dot_no = jd+12 (the machine's delay-slot
-     * store before the scan); THE DIANXIAN SCAN — the first free wire
-     (flag @+820 == 0, limit 500; EXHAUSTED → k=500 → the writes run
-     * past dianxian[502] — the vendor bug, reproduced literally); then
-     * THREE wire slots claimed: w0=dianxian[k]: +824=jd+13, +8=jd+2,
-     * +820=2, +12=jd+10; w1=dianxian[k+1]: +824=jd+14, +8=jd+4, +820=2,
-     * +12=jd+10; w2=dianxian[k+2]: +824=jd+15, +8=jd+8, +820=2, +12=
-     * jd+10 (the +8/+12 values READ BACK from the entry's own fields —
-     * the machine's register copies); the entry flag +12=1; jie_dot_no =
-     * jd+15 (the FINAL — the intermediate +12 unobservable);
-     * just_obj_no=i; NO pici, NO QImage, NO +580; dingyibl(i, creat_key)
-     * [STUBBED]; creat_key=0; return 1. THE FAIL PATH: caption "", text
-     * 滑动变阻器 message @0x5D13B8, warning(...) — the same NULL-global
-     * [gp-29988] = QString::null (params 4-6 — equivalent to the QString() temps), return 0. */
-    for (int i = 0; i < 50; i++) {
-        int* e = (int*)((char*)fact_hdbzq + i * 224);
-        if (e[3] == 0) {                  /* +12 — the scan flag */
-            if (i < 49) {
-                e[1] = *(int*)&m_coords576[2];  /* +4 = raw584 */
-                e[2] = *(int*)&m_coords576[3];  /* +8 = raw588 */
-                /* THE NAME-UNIQUENESS LOOP (§38fd..§38fn): name = 可变电阻
-                 * + number(s1), judge_name polls; s1++ until judge_name
-                 * returns 0 (available). The skeleton's arrays are empty
-                 * so judge_name returns 0 on the first try (s1 stays 1). */
-                int s1 = 1;
-                QString name;
-                for (;;) {
-                    name = tr(GBK_HDBZQ);
-                    name += QString::number(s1, 10);
-                    if (judge_name(name) == 0)
-                        break;
-                    s1++;
-                }
-                *(QString*)e = name;      /* the name @+0 — the vendor's op */
-                int jd = jie_dot_no;
-                *(float*)&e[6] = 0.0f;      /* +24 — the double-50.0 words */
-                *(float*)&e[7] = 3.140625f; /* +28 (bit-clean) */
-                e[32] = jd + 7;             /* +128 */
-                e[39] = jd + 11;            /* +156 */
-                e[24] = jd + 1;             /* +96 */
-                e[27] = jd + 2;             /* +108 */
-                e[20] = jd + 3;             /* +80 */
-                e[28] = jd + 4;             /* +112 */
-                e[31] = jd + 5;             /* +124 */
-                e[21] = jd + 6;             /* +84 */
-                e[35] = jd + 8;             /* +140 */
-                e[22] = jd + 9;             /* +88 */
-                e[36] = jd + 10;            /* +144 */
-                e[23] = jd + 12;            /* +92 */
-                *(float*)&e[10] = 0.0f;     /* +40 — the double-0.5 words */
-                *(float*)&e[11] = 1.75f;    /* +44 (DianLing's pair) */
-                jie_dot_no = jd + 12;       /* the machine's delay-slot store */
-                /* THE DIANXIAN SCAN — the first free wire (flag @+820 ==
-                 * 0, limit 500; exhausted → k=500 → the writes below run
-                 * past dianxian[502] — the vendor bug, faithful) */
-                int k = 0;
-                while (k < 500 && dianxian[k * 212 + 205] != 0)
-                    k++;
-                int* w0 = dianxian + k * 212;
-                int* w1 = w0 + 212;         /* dianxian[k+1] */
-                int* w2 = w0 + 424;         /* dianxian[k+2] */
-                w0[206] = jd + 13;          /* +824 */
-                e[3] = 1;                   /* +12 — the entry flag */
-                w0[2] = e[27];              /* +8 = jd+2 (read back) */
-                w1[206] = jd + 14;          /* +824 */
-                w2[206] = jd + 15;          /* +824 */
-                jie_dot_no = jd + 15;       /* the FINAL (the +12 unobservable) */
-                w1[2] = e[28];              /* +8 = jd+4 */
-                just_obj_no = i;
-                w0[205] = 2;                /* +820 = 2 — the wire flag */
-                w0[3] = e[36];              /* +12 = jd+10 */
-                w1[205] = 2;
-                w1[3] = e[36];
-                w2[2] = e[35];              /* +8 = jd+8 */
-                w2[205] = 2;
-                w2[3] = e[36];
-                dingyibl(i, creat_key);      /* registers the object's variables */
-                creat_key = 0;
-                return 1;
-            }
-            break;   /* the free slot at i >= 49 → the warning */
-        }
+    int i;
+    int* p = &HDB(0).flag;
+    for (i = 0; i < 50; i++, p += 56)
+        if (*p == 0)
+            break;
+    if (i >= 49) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_HDBZQ_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");
-    QString msg = tr(GBK_HDBZQ_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;   /* the warning path's return — the standard 0 */
+    HDB(i).x = m_icoords576[2];
+    HDB(i).y = m_icoords576[3];
+    int n;
+    for (n = 1; judge_name(tr(GBK_HDBZQ) + QString::number(n, 10)); n++)
+        ;
+    HDB(i).name = tr(GBK_HDBZQ) + QString::number(n, 10);
+    int jd = jie_dot_no;
+    HDB(i).w[20] = jd + 7;              /* +128 */
+    HDB(i).w[27] = jd + 11;             /* +156 */
+    HDB(i).w[12] = jd + 1;              /* +96 */
+    HDB(i).w[15] = jd + 2;              /* +108 */
+    HDB(i).w[8] = jd + 3;               /* +80 */
+    HDB(i).w[16] = jd + 4;              /* +112 */
+    HDB(i).w[19] = jd + 5;              /* +124 */
+    HDB(i).w[9] = jd + 6;               /* +84 */
+    HDB(i).w[23] = jd + 8;              /* +140 */
+    HDB(i).w[10] = jd + 9;              /* +88 */
+    HDB(i).w[24] = jd + 10;             /* +144 */
+    HDB(i).w[11] = jd + 12;             /* +92 */
+    HDB(i).d40 = 0.5;
+    HDB(i).d24 = 50.0;
+    jie_dot_no = jd + 12;
+    int k;
+    int* q = &DXW(0, 205);
+    for (k = 0; k < 500; k++, q += 212)
+        if (*q == 0)
+            break;
+    int t = jie_dot_no;
+    DXW(k, 206) = t + 1;                /* +824 */
+    HDB(i).flag = 1;
+    DXW(k, 2) = HDB(i).w[15];
+    DXW(k + 1, 206) = t + 2;
+    DXW(k + 2, 206) = t + 3;
+    jie_dot_no = t + 3;
+    DXW(k + 1, 2) = HDB(i).w[16];
+    just_obj_no = i;
+    DXW(k, 205) = 2;                    /* +820 the wire flag */
+    DXW(k, 3) = HDB(i).w[24];
+    DXW(k + 1, 205) = 2;
+    DXW(k + 1, 3) = HDB(i).w[24];
+    DXW(k + 2, 2) = HDB(i).w[23];
+    DXW(k + 2, 205) = 2;
+    DXW(k + 2, 3) = HDB(i).w[24];
+    dingyibl(i, creat_key);
+    creat_key = 0;
+    return 1;
 }
 #define GBK_BIANZHUXIANG \
     "\xb1\xe4\xd7\xe8\xcf\xe4" /* 变阻箱 @0x5CEB30 — the resistance box name */
@@ -6561,82 +6535,63 @@ int VLECanvasView::createBianZhuQi()
     "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
     /* 实验室中的变阻箱已经用完了。 @0x5D15A4 (已经用完了) */
 
+/* @0x55097C: the 变阻箱 (type 14), named 变阻箱N. Picture: make_fact_two_obj_pic; dingyibl. Notes 16 §84. */
 int VLECanvasView::createBianZhuXiang()
 {
-    /* @0x55097c (2140 B — DECODED 8fY). THE MACHINE: the same
-     * fact_two_obj claim + name-uniqueness loop as the family (8fS..8fX).
-     * THE CLAIM: [4]=14 (the type — E_KEY_14); [20]/[24] = raw584/588;
-     * the attribute block ([40]=-19, [44]=-7, [48]=0, [52]=-15,
-     * [104]=-19, [108]=8, [112]=0, [116]=15 — the DianLing-ish -19/8/15
-     * values SHUFFLED among the slots; [224]=16, [228]=21, the {21,16}
-     * mid-block-swap block [168..220] — the DianLing SHAPE:
-     * 21,16,21,16,16,21,16,21,21,16,21,16,16,21); name = the
-     * name-uniqueness loop (变阻箱 + number(s1); the vendor REBUILDS in
-     * the store phase — the skeleton's reuse is equivalent, §38fh).
-     * THE TAIL: jd tail [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1;
-     * [232]/[236] = 0.0f/2.890625f — the words of double 25.0
-     * @0x5D0FC8 (§38fk; bit-clean literals); [16]=0; just_obj_no=i;
-     * make_fact_two_obj_pici(); dingyibl(i, creat_key) [STUBBED];
-     * creat_key=0; return 1. THE ONLY float pair of the whole function
-     * (swc1 ×2) — NO +240/+244, NO +256/+260, NO +264/+268, NO
-     * +272/+276, NO QImage, NO +580. THE FAIL PATH: caption "", text
-     * 变阻箱 message @0x5D15A4, warning(...) — the same NULL-global
-     * [gp-29988] = QString::null (params 4-6 — equivalent to the QString() temps), return 0. */
-    for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0) {                    /* +8 — the scan flag */
-            if (i < 198) {
-                e[1] = 14;                  /* +4 — the type (E_KEY_14) */
-                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
-                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
-                e[10] = -19; e[12] = 0;     /* +40/48 */
-                e[11] = -7;  e[13] = -15;   /* +44/52 */
-                e[26] = -19; e[27] = 8;     /* +104/108 */
-                e[28] = 0;   e[29] = 15;    /* +112/116 */
-                e[56] = 16;  e[57] = 21;    /* +224/228 */
-                e[42] = 21; e[43] = 16; e[44] = 21; e[45] = 16;
-                e[46] = 16; e[47] = 21; e[48] = 16; e[49] = 21;
-                e[50] = 21; e[51] = 16; e[52] = 21; e[53] = 16;
-                e[54] = 16; e[55] = 21;     /* +168..220 — the {21,16} swap block */
-                /* THE NAME-UNIQUENESS LOOP (§38fd..§38fl): name = 变阻箱 +
-                 * number(s1), judge_name polls; s1++ until judge_name
-                 * returns 0 (available). The skeleton's arrays are empty
-                 * so judge_name returns 0 on the first try (s1 stays 1). */
-                int s1 = 1;
-                QString name;
-                for (;;) {
-                    name = tr(GBK_BIANZHUXIANG);
-                    name += QString::number(s1, 10);
-                    if (judge_name(name) == 0)
-                        break;
-                    s1++;
-                }
-                *(QString*)e = name;        /* the name @+0 — the vendor's op */
-                int jd = jie_dot_no;
-                e[7] = jd + 1;              /* +28 */
-                e[8] = jd + 2;              /* +32 */
-                jie_dot_no = jd + 3;
-                e[2] = 1;                   /* +8 — the scan flag */
-                e[9] = jd + 3;              /* +36 */
-                *(float*)&e[58] = 0.0f;     /* +232 — the double-25.0 words */
-                *(float*)&e[59] = 2.890625f;/* +236 (bit-clean) */
-                e[4] = 0;                   /* +16 */
-                just_obj_no = i;
-                make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
-                                            the mangled _Z21make_fact_two_obj_pici
-                                            = the 21-char name + the int param */
-                dingyibl(i, creat_key);      /* registers the object's variables */
-                creat_key = 0;
-                return 1;
-            }
-            break;   /* the free slot at i >= 198 → the warning */
-        }
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_BIANZHUXIANG_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");
-    QString msg = tr(GBK_BIANZHUXIANG_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;   /* the warning path's return — the standard 0 */
+    FOBJ(i).type = 14;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[0] = -19;
+    FOBJ(i).pal[1] = -7;
+    FOBJ(i).pal[2] = 0;
+    FOBJ(i).pal[3] = -15;
+    FOBJ(i).pal[16] = -19;
+    FOBJ(i).pal[17] = 8;
+    FOBJ(i).pal[18] = 0;
+    FOBJ(i).pal[19] = 15;
+    FOBJ(i).pal[32] = 21;
+    FOBJ(i).pal[33] = 16;
+    FOBJ(i).pal[34] = 21;
+    FOBJ(i).pal[35] = 16;
+    FOBJ(i).pal[36] = 16;
+    FOBJ(i).pal[37] = 21;
+    FOBJ(i).pal[38] = 16;
+    FOBJ(i).pal[39] = 21;
+    FOBJ(i).pal[40] = 21;
+    FOBJ(i).pal[41] = 16;
+    FOBJ(i).pal[42] = 21;
+    FOBJ(i).pal[43] = 16;
+    FOBJ(i).pal[44] = 16;
+    FOBJ(i).pal[45] = 21;
+    FOBJ(i).pal[46] = 16;
+    FOBJ(i).pal[47] = 21;
+    int n;
+    for (n = 1; judge_name(tr(GBK_BIANZHUXIANG) + QString::number(n, 10)); n++)
+        ;
+    FOBJ(i).name = tr(GBK_BIANZHUXIANG) + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[1] = jd + 2;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).d232 = 9999.99;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).jd[2] = jd + 3;
+    just_obj_no = i;
+    FOBJ(i).w16 = 0;
+    make_fact_two_obj_pic(i);
+    dingyibl(i, creat_key);
+    creat_key = 0;
+    return 1;
 }
 #define GBK_GANDIANCHIZHU \
     "\xb8\xc9\xb5\xe7\xb3\xd8\xd7\xe9" /* 干电池组 @0x5CDEB4 — the dry-battery-pack name */
@@ -6646,93 +6601,66 @@ int VLECanvasView::createBianZhuXiang()
     "\xd7\xe9\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
     /* 实验室中的干电池组已经用完了。 @0x5D148C (已经用完了, not 使用完了) */
 
+/* @0x54B52C: the 干电池组 (type 23), named 干电池组N. Picture: make_fact_two_obj_pic; dingyibl. Notes 16 §84. */
 int VLECanvasView::createGanDianChiZhu()
 {
-    /* @0x54b52c (2160 B — DECODED 8fT). THE MACHINE: the same
-     * fact_two_obj claim + name-uniqueness loop as createDianLing (8fS),
-     * with a DIFFERENT attribute palette (type 23: the {23,9,24} block
-     * instead of DianLing's {21,22}) and different tail floats. THE
-     * CLAIM: [4]=23 (the type — E_KEY_23); [20]/[24] = raw584/588; the
-     * attribute block ([40]=-24, [48]=-24, [44]=0, [52]=0, [104]=24,
-     * [108]=0, [112]=24, [116]=0, [208]=23, [224]=9, [228]=24, the
-     * 23/9/24 block [168..220]); name = the name-uniqueness loop (the
-     * vendor REBUILDS tr("干电池组")+number(s1) in the store phase — the
-     * loop's temps are destroyed; the skeleton's reuse is equivalent).
-     * THE TAIL: jd tail [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1;
-     * [240]/[244] = 0.0f/2.375f (the vendor loads them from
-     * [de-3536]/[de-3532] @0x5CF230/234); [256]/[260] = 0.0f/2.25f (from
-     * [de-144]/[de-140] @0x5CFF70/74 — DianLing's pair was 1.75f from
-     * 0x5CD250); [232]/[236] = INTEGER zeros (DianLing had the float
-     * pair 0.0f/2.8125f from 0x5CF240/244 here); the EXTRA zero fields
-     * [264]=0 and [268]=0 (DianLing has neither); [16]=0; just_obj_no=i;
-     * make_fact_two_obj_pici(); dingyibl(i, creat_key) [STUBBED];
-     * creat_key=0; return 1. NO QImage, NO +580. THE FAIL PATH: caption
-     * "", text 干电池组 message @0x5D148C, warning(...) — the vendor
-     * passes [gp-29988] = QString::null (a loader-bound import — AUDIT 2026-12-18; not a NULL global) as the three
-     * QString params 4-6 (an unreachable-path quirk; the skeleton's
-     * QString() temps are gate-inert), return 0. */
-    for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0) {                    /* +8 — the scan flag */
-            if (i < 198) {
-                e[1] = 23;                  /* +4 — the type (E_KEY_23) */
-                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
-                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
-                e[10] = -24; e[12] = -24;   /* +40/48 */
-                e[11] = 0;  e[13] = 0;      /* +44/52 */
-                e[26] = 24; e[27] = 0;      /* +104/108 */
-                e[28] = 24; e[29] = 0;      /* +112/116 */
-                e[52] = 23; e[56] = 9;      /* +208 / +224 */
-                e[57] = 24;                 /* +228 */
-                e[42] = 23; e[43] = 9; e[44] = 23; e[45] = 9;
-                e[46] = 9;  e[47] = 24; e[48] = 9;  e[49] = 24;
-                e[50] = 23; e[51] = 9; e[53] = 9;  e[54] = 9;
-                e[55] = 24;                 /* +168..220 — the {23,9,24} block */
-                /* THE NAME-UNIQUENESS LOOP (§38fd/§38fg): name = 干电池组 +
-                 * number(s1), judge_name polls; s1++ until judge_name
-                 * returns 0 (available). The skeleton's arrays are empty
-                 * so judge_name returns 0 on the first try (s1 stays 1). */
-                int s1 = 1;
-                QString name;
-                for (;;) {
-                    name = tr(GBK_GANDIANCHIZHU);
-                    name += QString::number(s1, 10);
-                    if (judge_name(name) == 0)
-                        break;
-                    s1++;
-                }
-                *(QString*)e = name;        /* the name @+0 — the vendor's op */
-                int jd = jie_dot_no;
-                e[7] = jd + 1;              /* +28 */
-                e[8] = jd + 2;              /* +32 */
-                jie_dot_no = jd + 3;
-                e[2] = 1;                   /* +8 — the scan flag */
-                e[9] = jd + 3;              /* +36 */
-                *(float*)&e[60] = 0.0f;     /* +240 */
-                *(float*)&e[61] = 2.375f;   /* +244 */
-                *(float*)&e[64] = 0.0f;     /* +256 */
-                *(float*)&e[65] = 2.25f;    /* +260 */
-                e[58] = 0;                  /* +232 — the INTEGER zero (not DianLing's float pair) */
-                e[59] = 0;                  /* +236 — the INTEGER zero (DianLing: 2.8125f) */
-                e[66] = 0;                  /* +264 — the extra zero field */
-                e[4] = 0;                   /* +16 */
-                e[67] = 0;                  /* +268 — the extra zero field */
-                just_obj_no = i;
-                make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
-                                            the mangled _Z21make_fact_two_obj_pici
-                                            = the 21-char name + the int param */
-                dingyibl(i, creat_key);      /* registers the object's variables */
-                creat_key = 0;
-                return 1;
-            }
-            break;   /* the free slot at i >= 198 → the warning */
-        }
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_GANDIANCHIZU_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");
-    QString msg = tr(GBK_GANDIANCHIZU_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;   /* the warning path's return — the standard 0 */
+    FOBJ(i).type = 23;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[42] = 23;
+    FOBJ(i).pal[46] = 9;
+    FOBJ(i).pal[2] = -24;
+    FOBJ(i).pal[18] = 24;
+    FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[32] = 23;
+    FOBJ(i).pal[33] = 9;
+    FOBJ(i).pal[34] = 23;
+    FOBJ(i).pal[35] = 9;
+    FOBJ(i).pal[36] = 9;
+    FOBJ(i).pal[37] = 24;
+    FOBJ(i).pal[38] = 9;
+    FOBJ(i).pal[39] = 24;
+    FOBJ(i).pal[40] = 23;
+    FOBJ(i).pal[41] = 9;
+    FOBJ(i).pal[43] = 9;
+    FOBJ(i).pal[44] = 9;
+    FOBJ(i).pal[45] = 24;
+    FOBJ(i).pal[47] = 24;
+    FOBJ(i).pal[0] = -24;
+    FOBJ(i).pal[1] = 0;
+    FOBJ(i).pal[16] = 24;
+    FOBJ(i).pal[17] = 0;
+    FOBJ(i).pal[3] = 0;
+    int n;
+    for (n = 1; judge_name(tr(GBK_GANDIANCHIZHU) + QString::number(n, 10)); n++)
+        ;
+    FOBJ(i).name = tr(GBK_GANDIANCHIZHU) + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d240 = 6.0;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d256 = 4.0;
+    FOBJ(i).d232 = 0.0;
+    just_obj_no = i;
+    FOBJ(i).d264 = 0.0;
+    FOBJ(i).w16 = 0;
+    make_fact_two_obj_pic(i);
+    dingyibl(i, creat_key);
+    creat_key = 0;
+    return 1;
 }
 #define GBK_XUDIANCHIZHU \
     "\xd0\xee\xb5\xe7\xb3\xd8\xd7\xe9" /* 蓄电池组 @0x5CDEC0 — the storage-battery-pack name */
@@ -6742,91 +6670,66 @@ int VLECanvasView::createGanDianChiZhu()
     "\xd7\xe9\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
     /* 实验室中的蓄电池组已经用完了。 @0x5D144C (已经用完了) */
 
+/* @0x54A474: the 蓄电池组 (type 24), named 蓄电池组N. Picture: make_fact_two_obj_pic; dingyibl. Notes 16 §84. */
 int VLECanvasView::createXuDianChiZhu()
 {
-    /* @0x54a474 (2172 B — DECODED 8fU). THE MACHINE: the same
-     * fact_two_obj claim + name-uniqueness loop as createDianLing (8fS) /
-     * createGanDianChiZhu (8fT), with ITS OWN attribute palette (type 24:
-     * the {25,24} STRICTLY-ALTERNATING block — no DianLing-style mid-block
-     * swap) and its own tail floats. THE CLAIM: [4]=24 (the type —
-     * E_KEY_24); [20]/[24] = raw584/588; the attribute block
-     * ([40]=-17, [44]=-13, [48]=-17, [52]=0, [104]=15, [108]=-21,
-     * [112]=17, [116]=0, [224]=25, [228]=24, the 25/24 block
-     * [168..220]); name = the name-uniqueness loop (蓄电池组 + number(s1);
-     * the vendor REBUILDS in the store phase — the skeleton's reuse is
-     * equivalent, §38fh). THE TAIL: jd tail [28]/[32]/[36] +
-     * jie_dot_no=jd+3; [8]=1; [240]/[244] = 0.0f/2.375f (THE SAME floats
-     * as GDCZ — [de-3536]/[de-3532] @0x5CF230/234, shared); [256]/[260] =
-     * 0.0f/2.125f (from [de-7736]/[de-7732] @0x5CE1C8/CC — GDCZ's pair
-     * was 2.25f @0x5CFF70/74); [232]/[236] = INTEGER zeros; the EXTRA
-     * zero fields [264]=0, [268]=0 (the GDCZ shape); [16]=0;
-     * just_obj_no=i; make_fact_two_obj_pici(); dingyibl(i, creat_key)
-     * [STUBBED]; creat_key=0; return 1. NO QImage, NO +580. THE FAIL
-     * PATH: caption "", text 蓄电池组 message @0x5D144C, warning(...) —
-     * the same QString::null [gp-29988] args as GDCZ/DianLing (params 4-6;
-     * unreachable path, gate-inert), return 0. */
-    for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0) {                    /* +8 — the scan flag */
-            if (i < 198) {
-                e[1] = 24;                  /* +4 — the type (E_KEY_24) */
-                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
-                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
-                e[10] = -17; e[12] = -17;   /* +40/48 — BOTH -17 */
-                e[11] = -13; e[13] = 0;     /* +44/52 */
-                e[26] = 15; e[27] = -21;    /* +104/108 */
-                e[28] = 17; e[29] = 0;      /* +112/116 */
-                e[56] = 25; e[57] = 24;     /* +224/228 */
-                e[42] = 25; e[43] = 24; e[44] = 25; e[45] = 24;
-                e[46] = 25; e[47] = 24; e[48] = 25; e[49] = 24;
-                e[50] = 25; e[51] = 24; e[52] = 25; e[53] = 24;
-                e[54] = 25; e[55] = 24;     /* +168..220 — the {25,24} block */
-                /* THE NAME-UNIQUENESS LOOP (§38fd/§38fg/§38fh): name =
-                 * 蓄电池组 + number(s1), judge_name polls; s1++ until
-                 * judge_name returns 0 (available). The skeleton's arrays
-                 * are empty so judge_name returns 0 on the first try
-                 * (s1 stays 1). */
-                int s1 = 1;
-                QString name;
-                for (;;) {
-                    name = tr(GBK_XUDIANCHIZHU);
-                    name += QString::number(s1, 10);
-                    if (judge_name(name) == 0)
-                        break;
-                    s1++;
-                }
-                *(QString*)e = name;        /* the name @+0 — the vendor's op */
-                int jd = jie_dot_no;
-                e[7] = jd + 1;              /* +28 */
-                e[8] = jd + 2;              /* +32 */
-                jie_dot_no = jd + 3;
-                e[2] = 1;                   /* +8 — the scan flag */
-                e[9] = jd + 3;              /* +36 */
-                *(float*)&e[60] = 0.0f;     /* +240 — the GDCZ-shared pair */
-                *(float*)&e[61] = 2.375f;   /* +244 */
-                *(float*)&e[64] = 0.0f;     /* +256 */
-                *(float*)&e[65] = 2.125f;   /* +260 */
-                e[58] = 0;                  /* +232 — the INTEGER zero */
-                e[59] = 0;                  /* +236 — the INTEGER zero */
-                e[66] = 0;                  /* +264 — the extra zero field */
-                e[4] = 0;                   /* +16 */
-                e[67] = 0;                  /* +268 — the extra zero field */
-                just_obj_no = i;
-                make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
-                                            the mangled _Z21make_fact_two_obj_pici
-                                            = the 21-char name + the int param */
-                dingyibl(i, creat_key);      /* registers the object's variables */
-                creat_key = 0;
-                return 1;
-            }
-            break;   /* the free slot at i >= 198 → the warning */
-        }
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_XUDIANCHIZHU_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");
-    QString msg = tr(GBK_XUDIANCHIZHU_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;   /* the warning path's return — the standard 0 */
+    FOBJ(i).type = 24;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[0] = -17;
+    FOBJ(i).pal[1] = -13;
+    FOBJ(i).pal[2] = -17;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[16] = 15;
+    FOBJ(i).pal[17] = -21;
+    FOBJ(i).pal[18] = 17;
+    FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[32] = 25;
+    FOBJ(i).pal[33] = 24;
+    FOBJ(i).pal[34] = 25;
+    FOBJ(i).pal[35] = 24;
+    FOBJ(i).pal[36] = 25;
+    FOBJ(i).pal[37] = 24;
+    FOBJ(i).pal[38] = 25;
+    FOBJ(i).pal[39] = 24;
+    FOBJ(i).pal[40] = 25;
+    FOBJ(i).pal[41] = 24;
+    FOBJ(i).pal[42] = 25;
+    FOBJ(i).pal[43] = 24;
+    FOBJ(i).pal[44] = 25;
+    FOBJ(i).pal[45] = 24;
+    FOBJ(i).pal[46] = 25;
+    FOBJ(i).pal[47] = 24;
+    int n;
+    for (n = 1; judge_name(tr(GBK_XUDIANCHIZHU) + QString::number(n, 10)); n++)
+        ;
+    FOBJ(i).name = tr(GBK_XUDIANCHIZHU) + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d240 = 6.0;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d256 = 3.0;
+    FOBJ(i).d232 = 0.0;
+    just_obj_no = i;
+    FOBJ(i).d264 = 0.0;
+    FOBJ(i).w16 = 0;
+    make_fact_two_obj_pic(i);
+    dingyibl(i, creat_key);
+    creat_key = 0;
+    return 1;
 }
 #define GBK_DIANCHI9V \
     "\xbe\xc5\xb7\xfc\xb5\xe7\xb3\xd8" /* 九伏电池 @0x5D1440 — the 9-volt battery name */
@@ -6836,84 +6739,63 @@ int VLECanvasView::createXuDianChiZhu()
     "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
     /* 实验室中的九伏电池已经用完了。 @0x5D1420 (已经用完了) */
 
+/* @0x549C20: the 九伏电池 (type 25), named 九伏电池N. Picture: make_fact_two_obj_pic; dingyibl. Notes 16 §84. */
 int VLECanvasView::createDianChi9V()
 {
-    /* @0x549c20 (2132 B — DECODED 8fV). THE MACHINE: the same
-     * fact_two_obj claim + name-uniqueness loop as the battery family
-     * (8fS/8fT/8fU), with the {10,20} mid-block-swap palette (the
-     * DianLing block SHAPE) and THE SHORTEST TAIL of the family. THE
-     * CLAIM: [4]=25 (the type — E_KEY_25); [20]/[24] = raw584/588; the
-     * attribute block ([40]=-4, [44]=-17, [48]=-4, [52]=0, [104]=4,
-     * [108]=-17, [112]=4, [116]=0, [224]=20, [228]=10, the 10/20 block
-     * [168..220] with the DianLing-style mid-block swap:
-     * 10,20,10,20,20,10,20,10,10,20,10,20,20,10); name = the
-     * name-uniqueness loop (九伏电池 + number(s1); the vendor REBUILDS in
-     * the store phase — the skeleton's reuse is equivalent, §38fh).
-     * THE TAIL — THE SHORTEST: jd tail [28]/[32]/[36] + jie_dot_no=jd+3;
-     * [8]=1; [240]/[244] = 0.0f/2.53125f (the vendor loads from
-     * [de+4000]/[de+4004] @0x5D0FA0/A4 — a DIFFERENT region from the
-     * battery packs' 0x5CF230/234); [16]=0; just_obj_no=i;
-     * make_fact_two_obj_pici(); dingyibl(i, creat_key) [STUBBED];
-     * creat_key=0; return 1. NO [232]/[236], NO [256]/[260], NO
-     * [264]/[268] (the GDCZ/XDCZ extras), NO QImage, NO +580. THE FAIL
-     * PATH: caption "", text 九伏电池 message @0x5D1420, warning(...) —
-     * the same QString::null [gp-29988] args (params 4-6; unreachable,
-     * gate-inert), return 0. */
-    for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0) {                    /* +8 — the scan flag */
-            if (i < 198) {
-                e[1] = 25;                  /* +4 — the type (E_KEY_25) */
-                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
-                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
-                e[10] = -4;  e[12] = -4;    /* +40/48 — BOTH -4 */
-                e[11] = -17; e[13] = 0;     /* +44/52 */
-                e[26] = 4;   e[27] = -17;   /* +104/108 */
-                e[28] = 4;   e[29] = 0;     /* +112/116 */
-                e[56] = 20;  e[57] = 10;    /* +224/228 */
-                e[42] = 10; e[43] = 20; e[44] = 10; e[45] = 20;
-                e[46] = 20; e[47] = 10; e[48] = 20; e[49] = 10;
-                e[50] = 10; e[51] = 20; e[52] = 10; e[53] = 20;
-                e[54] = 20; e[55] = 10;     /* +168..220 — the {10,20} swap block */
-                /* THE NAME-UNIQUENESS LOOP (§38fd..§38fh): name = 九伏电池 +
-                 * number(s1), judge_name polls; s1++ until judge_name
-                 * returns 0 (available). The skeleton's arrays are empty
-                 * so judge_name returns 0 on the first try (s1 stays 1). */
-                int s1 = 1;
-                QString name;
-                for (;;) {
-                    name = tr(GBK_DIANCHI9V);
-                    name += QString::number(s1, 10);
-                    if (judge_name(name) == 0)
-                        break;
-                    s1++;
-                }
-                *(QString*)e = name;        /* the name @+0 — the vendor's op */
-                int jd = jie_dot_no;
-                e[7] = jd + 1;              /* +28 */
-                e[8] = jd + 2;              /* +32 */
-                jie_dot_no = jd + 3;
-                e[2] = 1;                   /* +8 — the scan flag */
-                e[9] = jd + 3;              /* +36 */
-                *(float*)&e[60] = 0.0f;     /* +240 */
-                *(float*)&e[61] = 2.53125f; /* +244 */
-                e[4] = 0;                   /* +16 */
-                just_obj_no = i;
-                make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
-                                            the mangled _Z21make_fact_two_obj_pici
-                                            = the 21-char name + the int param */
-                dingyibl(i, creat_key);      /* registers the object's variables */
-                creat_key = 0;
-                return 1;
-            }
-            break;   /* the free slot at i >= 198 → the warning */
-        }
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_DIANCHI9V_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");
-    QString msg = tr(GBK_DIANCHI9V_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;   /* the warning path's return — the standard 0 */
+    FOBJ(i).type = 25;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[0] = -4;
+    FOBJ(i).pal[1] = -17;
+    FOBJ(i).pal[2] = -4;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[16] = 4;
+    FOBJ(i).pal[17] = -17;
+    FOBJ(i).pal[18] = 4;
+    FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[32] = 10;
+    FOBJ(i).pal[33] = 20;
+    FOBJ(i).pal[34] = 10;
+    FOBJ(i).pal[35] = 20;
+    FOBJ(i).pal[36] = 20;
+    FOBJ(i).pal[37] = 10;
+    FOBJ(i).pal[38] = 20;
+    FOBJ(i).pal[39] = 10;
+    FOBJ(i).pal[40] = 10;
+    FOBJ(i).pal[41] = 20;
+    FOBJ(i).pal[42] = 10;
+    FOBJ(i).pal[43] = 20;
+    FOBJ(i).pal[44] = 20;
+    FOBJ(i).pal[45] = 10;
+    FOBJ(i).pal[46] = 20;
+    FOBJ(i).pal[47] = 10;
+    int n;
+    for (n = 1; judge_name(tr(GBK_DIANCHI9V) + QString::number(n, 10)); n++)
+        ;
+    FOBJ(i).name = tr(GBK_DIANCHI9V) + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[1] = jd + 2;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).d240 = 9.0;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).jd[2] = jd + 3;
+    just_obj_no = i;
+    FOBJ(i).w16 = 0;
+    make_fact_two_obj_pic(i);
+    dingyibl(i, creat_key);
+    creat_key = 0;
+    return 1;
 }
 /* @0x54F740 (2336 B): the 伏特表 (a fact_3_15vbiao record, 144 B).
  * Six junction ids plus one dianxian wire between the +52 and +64
@@ -6927,8 +6809,6 @@ struct F3Obj {           /* one fact_3_15vbiao record, 144 B */
 };
 #define F3REC(i)    ((*(F3Obj (*)[200])fact_3_15vbiao)[i])
 #define F3W(i, k)   (F3REC(i).w[(k) - 1])
-struct DxObj { int w[212]; };   /* one dianxian wire record, 848 B */
-#define DXW(j, k)   ((*(DxObj (*)[500])dianxian)[j].w[k])
 int VLECanvasView::createPuTongFuTeBiao()
 {
     int i;
@@ -7063,98 +6943,52 @@ int VLECanvasView::createDianLiuJi()
     "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
     /* 实验室中的数字欧姆表已经用完了。 @0x5D14D4 (已经用完了) */
 
+/* @0x54C5EC: the 数字欧姆表 (type 53), named 数字欧姆表N. Picture: a copy of bmp_oumubiao; dingyibl. Notes 16 §84. */
 int VLECanvasView::createShuZiOuMuBiao()
 {
-    /* @0x54c5ec (2272 B — DECODED 8fZ). THE MACHINE: the fact_two_obj
-     * claim + name-uniqueness loop (8fS..8fY family) with THREE
-     * DEVIATIONS: (1) THE TINY ATTRIBUTE BLOCK — only [168]=18/[172]=17
-     * (NO +224/+228, NO full [168..220] block); (2) NO
-     * make_fact_two_obj_pici() call (the family all call it — SZOMB
-     * does NOT); (3) THE QImage LEG (the WYB/XQCT 8fP/8fQ shape). THE
-     * CLAIM: [4]=53 (the type — E_KEY_53); [20]/[24] = raw584/588; the
-     * attribute block ([40]=-8, [44]=15, [48]=-8, [52]=15, [104]=9,
-     * [108]=15, [112]=9, [116]=15, [168]=18, [172]=17); name = the
-     * name-uniqueness loop (数字欧姆表 + number(s1); the vendor REBUILDS
-     * in the store phase — the skeleton's reuse is equivalent, §38fh).
-     * THE TAIL: jd tail [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1;
-     * [232]/[236] = 0.0f/2.5625f — the words of double 10.0
-     * @0x5CDDC8 (§38fk; bit-clean); [240]/[244] = 0.0f/1.875f — the
-     * words of double 1.0 @0x5CD3B0 (the XHD/DZS pair); [16]=0;
-     * just_obj_no=i; NO pici; bmp_fact_two_obj[i] = new QImage — the
-     * MACHINE additionally assigns it a COPY of the [gp-27388] source
-     * (new(4) + QImage() then QImage::operator=(SRC.copy()) + ~QImage,
-     * @0x54c9fc-54ca70). THE SOURCE RESOLVED (8fa — the 8fZ "mystery"
-     * was an arithmetic slip in the slot addresses): [gp-27388] = slot
-     * 0x645BE4 → 0x648528 = bmp_oumubiao (the dynsym OBJECT — the
-     * ohmmeter bitmap global, null until the resource load; copy() on
-     * it is harmless). WYB's [gp-32032] = slot 0x6449C0 → 0x64852C =
-     * bmp_wanyongbiao (§38fb was RIGHT; the 8fZ "correction" is
-     * RETRACTED — see §38fo). The copy is DEFERRED with the resource
-     * round (8fP/8fQ pattern — the skeleton's (int)new QImage is
-     * gate-inert);
-     * dingyibl(i, creat_key) [STUBBED]; creat_key=0; return 1. NO +580,
-     * NO +256..+276. THE FAIL PATH: caption "", text 数字欧姆表 message
-     * @0x5D14D4, warning(...) — the same QString::null [gp-29988] args
-     * (params 4-6; unreachable, gate-inert), return 0. */
-    for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0) {                    /* +8 — the scan flag */
-            if (i < 198) {
-                e[1] = 53;                  /* +4 — the type (E_KEY_53) */
-                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
-                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
-                e[10] = -8;  e[12] = -8;    /* +40/48 — BOTH -8 */
-                e[11] = 15;  e[13] = 15;    /* +44/52 */
-                e[26] = 9;   e[27] = 15;    /* +104/108 */
-                e[28] = 9;   e[29] = 15;    /* +112/116 */
-                e[42] = 18;  e[43] = 17;    /* +168/172 — THE TINY BLOCK */
-                /* (NO +176..+228 writes — the attribute block ENDS here) */
-                /* THE NAME-UNIQUENESS LOOP (§38fd..§38fm): name =
-                 * 数字欧姆表 + number(s1), judge_name polls; s1++ until
-                 * judge_name returns 0 (available). The skeleton's arrays
-                 * are empty so judge_name returns 0 on the first try
-                 * (s1 stays 1). */
-                int s1 = 1;
-                QString name;
-                for (;;) {
-                    name = tr(GBK_SHUZIOUMUBIAO);
-                    name += QString::number(s1, 10);
-                    if (judge_name(name) == 0)
-                        break;
-                    s1++;
-                }
-                *(QString*)e = name;        /* the name @+0 — the vendor's op */
-                int jd = jie_dot_no;
-                e[7] = jd + 1;              /* +28 */
-                e[8] = jd + 2;              /* +32 */
-                jie_dot_no = jd + 3;
-                e[2] = 1;                   /* +8 — the scan flag */
-                e[9] = jd + 3;              /* +36 */
-                *(float*)&e[58] = 0.0f;     /* +232 — the double-10.0 words */
-                *(float*)&e[59] = 2.5625f;  /* +236 (bit-clean) */
-                *(float*)&e[60] = 0.0f;     /* +240 — the double-1.0 words */
-                *(float*)&e[61] = 1.875f;   /* +244 */
-                e[4] = 0;                   /* +16 */
-                just_obj_no = i;
-                /* NO make_fact_two_obj_pici() — the family DEVIATION */
-                bmp_fact_two_obj[i] = (int)new QImage;  /* + the bmp_oumubiao
-                                     * source copy (new(4)+QImage()+
-                                     * operator=(SRC.copy())+~QImage) —
-                                     * DEFERRED with the resource round
-                                     * (the source resolved above; the
-                                     * function is dead behind the gate) */
-                dingyibl(i, creat_key);      /* registers the object's variables */
-                creat_key = 0;
-                return 1;
-            }
-            break;   /* the free slot at i >= 198 → the warning */
-        }
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_SHUZIOUMUBIAO_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");
-    QString msg = tr(GBK_SHUZIOUMUBIAO_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;   /* the warning path's return — the standard 0 */
+    FOBJ(i).type = 53;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[19] = 15;
+    FOBJ(i).pal[32] = 18;
+    FOBJ(i).pal[33] = 17;
+    FOBJ(i).pal[2] = -8;
+    FOBJ(i).pal[18] = 9;
+    FOBJ(i).pal[0] = -8;
+    FOBJ(i).pal[1] = 15;
+    FOBJ(i).pal[16] = 9;
+    FOBJ(i).pal[17] = 15;
+    FOBJ(i).pal[3] = 15;
+    int n;
+    for (n = 1; judge_name(tr(GBK_SHUZIOUMUBIAO) + QString::number(n, 10)); n++)
+        ;
+    FOBJ(i).name = tr(GBK_SHUZIOUMUBIAO) + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[1] = jd + 2;
+    FOBJ(i).d232 = 10.0;
+    FOBJ(i).jd[0] = jd + 1;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d240 = 1.0;
+    just_obj_no = i;
+    FOBJ(i).w16 = 0;
+    QImage* img = new QImage;
+    bmp_fact_two_obj[i] = (int)img;
+    *img = bmp_oumubiao.copy();
+    dingyibl(i, creat_key);
+    creat_key = 0;
+    return 1;
 }
 #define GBK_WANYONGBIAO \
     "\xcd\xf2\xd3\xc3\xb1\xed" /* 万用表 @0x5D1114 — the multimeter name */
@@ -7164,81 +6998,63 @@ int VLECanvasView::createShuZiOuMuBiao()
     "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
     /* 实验室中的万用表已经用完了。 @0x5D11F4 */
 
+/* @0x52EF50: the 万用表 (type 54). Picture: a copy of bmp_wanyongbiao. Notes 16 §84. */
 int VLECanvasView::createWanYongBiao()
 {
-    /* @0x52ef50 (1300 B — DECODED, 8fP REAL): the multimeter (万用表)
-     * creation — the createJiuLiuFaDianJi template (fact_two_obj claim,
-     * flag @+8, i < 198 — the slti @0x52efb4) with the component-specific
-     * attribute block and the multimeter-bitmap copy. THE CLAIM: [4] = 54
-     * (the type); [20]/[24] = raw584/588; name = tr("万用表" @0x5D1114)
-     * @+0; [40]/[48]/[104]/[112] = 74; [224] = 78, [228] = 80; [52] = 33,
-     * [116] = 60; [44] = 33, [108] = 60; the 78/80 alternating block
-     * [168..220]; THE TAIL (differs from the JiuLiu tail): jd = jie_dot_no;
-     * [28] = jd+1; [32] = jd+2; [36] = jd+3; jie_dot_no = jd+3; [8] = 1;
-     * [256] = 0.0f, [260] = 2.375f (the 'de'-3536 pair); [16] = 1 (NOT 0 —
-     * the JiuLiu template has 0); [240]/[244] = 0; [232]/[236] = 0 (plain
-     * int zeros — NOT the JiuLiu float pairs); creat_key = 0; just_obj_no =
-     * i; bmp_fact_two_obj[i] = new QImage — but the MACHINE additionally
-     * assigns it a COPY of the bmp_wanyongbiao global (the multimeter
-     * bitmap: new(4) + QImage() then QImage::operator=(bmp_wanyongbiao
-     * .copy()) + ~QImage — @0x52f148-52f198). NO +580 WORD increment here
-     * (the JiuLiu template increments it — the multimeter does NOT).
-     * return 1. THE FAIL PATH (@0x52f1c8): caption = QString("") (literal
-     * @0x5CF380), text = tr("实验室中的万用表已经用完了。" @0x5D11F4),
-     * NK2MessageBox::warning(..., 0, -1); return 0 (TRACED — the
-     * move v0,zero @0x52f2c4 before the epilogue).
-     * THE bmp_wanyongbiao COPY: the skeleton uses the sibling pattern
-     * ((int)new QImage) — the multimeter-bitmap copy + the bmp_wanyongbiao
-     * global's runtime loading are deferred with the resource round (the
-     * function is dead behind the gate; the integer data model above is the
-     * faithful part). */
-    for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0) {                    /* +8 — the scan flag */
-            if (i < 198) {
-                e[1] = 54;                  /* +4 — the type */
-                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
-                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
-                e[10] = 74; e[12] = 74;     /* +40/48 */
-                e[26] = 74; e[28] = 74;     /* +104/112 */
-                e[56] = 78; e[57] = 80;     /* +224/228 */
-                e[13] = 33;                 /* +52 */
-                e[29] = 60;                 /* +116 */
-                e[11] = 33; e[27] = 60;     /* +44/108 */
-                e[42] = 78; e[43] = 80;     /* +168/172 */
-                e[44] = 78; e[45] = 80;     /* +176/180 */
-                e[46] = 78; e[47] = 80;     /* +184/188 */
-                e[48] = 78; e[49] = 80;     /* +192/196 */
-                e[50] = 78; e[51] = 80;     /* +200/204 */
-                e[52] = 78; e[53] = 80;     /* +208/212 */
-                e[54] = 78; e[55] = 80;     /* +216/220 */
-                QString name = tr(GBK_WANYONGBIAO);
-                *(QString*)e = name;        /* the name @+0 — the vendor's op */
-                int jd = jie_dot_no;
-                e[7] = jd + 1;              /* +28 */
-                e[8] = jd + 2;              /* +32 */
-                jie_dot_no = jd + 3;
-                e[2] = 1;                   /* +8 — the scan flag */
-                e[9] = jd + 3;              /* +36 */
-                *(float*)&e[64] = 0.0f;     /* +256 */
-                *(float*)&e[65] = 2.375f;   /* +260 */
-                e[4] = 1;                   /* +16 — NOT 0 (the JiuLiu template) */
-                e[60] = 0; e[61] = 0;       /* +240/244 */
-                e[58] = 0; e[59] = 0;       /* +232/236 — plain zeros */
-                just_obj_no = i;
-                creat_key = 0;
-                bmp_fact_two_obj[i] = (int)new QImage;  /* + the bmp_wanyongbiao
-                                     * copy — deferred (the comment above) */
-                return 1;
-            }
-            break;   /* the free slot at i >= 198 → the warning */
-        }
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_WANYONGBIAO_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");
-    QString msg = tr(GBK_WANYONGBIAO_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;   /* the warning path's return — TRACED 8fP (move v0,zero @0x52f2c4) */
+    FOBJ(i).type = 54;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[18] = 74;
+    FOBJ(i).pal[0] = 74;
+    FOBJ(i).pal[16] = 74;
+    FOBJ(i).pal[2] = 74;
+    FOBJ(i).pal[46] = 78;
+    FOBJ(i).pal[47] = 80;
+    FOBJ(i).pal[3] = 33;
+    FOBJ(i).pal[19] = 60;
+    FOBJ(i).pal[32] = 78;
+    FOBJ(i).pal[33] = 80;
+    FOBJ(i).pal[34] = 78;
+    FOBJ(i).pal[35] = 80;
+    FOBJ(i).pal[36] = 78;
+    FOBJ(i).pal[37] = 80;
+    FOBJ(i).pal[38] = 78;
+    FOBJ(i).pal[39] = 80;
+    FOBJ(i).pal[40] = 78;
+    FOBJ(i).pal[41] = 80;
+    FOBJ(i).pal[42] = 78;
+    FOBJ(i).pal[43] = 80;
+    FOBJ(i).pal[44] = 78;
+    FOBJ(i).pal[45] = 80;
+    FOBJ(i).pal[1] = 33;
+    FOBJ(i).pal[17] = 60;
+    FOBJ(i).name = tr(GBK_WANYONGBIAO);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[1] = jd + 2;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).d256 = 6.0;
+    jie_dot_no = jd + 3;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).w16 = 1;
+    FOBJ(i).d240 = 0.0;
+    just_obj_no = i;
+    creat_key = 0;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d232 = 0.0;
+    QImage* img = new QImage;
+    bmp_fact_two_obj[i] = (int)img;
+    *img = bmp_wanyongbiao.copy();
+    return 1;
 }
 /* @0x54E36C (2584 B): the 微安表 (type 55). Like createShuZiFuTeBiao,
  * but the terminals come from initWeiAnBiaoJieXianZhu. Vendor quirk:
@@ -7800,98 +7616,66 @@ int VLECanvasView::createJiDianQi()
     "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
     /* 实验室中的水位计已经用完了。 @0x5D15EC (已经用完了) */
 
+/* @0x551AEC: the 水位计 (type 84), named 水位计N. Picture: a copy of bmp_shuiweiji. Capacity bound 199 (not 198). Notes 16 §84. */
 int VLECanvasView::createShuiWeiJi()
 {
-    /* @0x551aec (2328 B — DECODED 8fc). THE MACHINE: the fact_two_obj
-     * template with the WENDUJI (8fb) DEVIATION SET: (1) i < **199**
-     * (slti 199 — NOT the family's 198); (2) the claim writes NO type —
-     * the type 84 (E_KEY_84) is written in THE TAIL (+4 @0x551e58);
-     * (3) NO dingyibl, NO make_fact_two_obj_pici; (4) THE QImage LEG —
-     * bmp_shuiweiji's copy ([gp-27736] = slot 0x645A88 → 0x648590 =
-     * bmp_shuiweiji, the dynsym OBJECT; deferred, 8fP/8fQ pattern) with
-     * creat_key = 0 BEFORE it. THE CLAIM: [20]/[24] = raw584/588; name =
-     * the name-uniqueness loop (水位计 + number(s1); the store-phase
-     * rebuild as §38fh). THE TAIL: [4]=84; jd tail [28]/[32]/[36] +
-     * jie_dot_no=jd+3; [8]=1 (the flag — a tail write); [16]=1 (NOT 0);
-     * the attribute block ([40]=-11, [44]=-34, [48]=-11, [52]=-34,
-     * [104]=11, [108]=-34, [112]=11, [116]=-34, [224]=36, [228]=26, the
-     * {26,36} block [168..220] — the WENDUJI SHAPE (the DianLing
-     * mid-swap, e[52..55] = 26,26,36,26); the floats (§38fk): +232/+236
-     * = the words of double 1e-80 @0x5D0F68 (WENduJI's DIRTY pair —
-     * union casts); +256/+260 = 0.0f/2.0f — the words of double **2.0**
-     * @0x5CE1C0 (bit-clean); +264/+268 = 0.0f/2.53125f — the words of
-     * double 9.0 @0x5D0FA0 (9V's pair; bit-clean). NO +240/+244.
-     * just_obj_no=i; return 1. THE FAIL PATH: caption "", text 水位计
-     * message @0x5D15EC, warning(...) — the same QString::null [gp-29988]
-     * args (params 4-6; unreachable, gate-inert), return 0. */
-    for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0) {                    /* +8 — the scan flag */
-            if (i < 199) {                  /* NOT 198 — the vendor's slti 199 */
-                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
-                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
-                /* (NO type write in the claim — the type 84 is in the tail) */
-                /* THE NAME-UNIQUENESS LOOP (§38fd..§38fp): name = 水位计 +
-                 * number(s1), judge_name polls; s1++ until judge_name
-                 * returns 0 (available). The skeleton's arrays are empty
-                 * so judge_name returns 0 on the first try (s1 stays 1). */
-                int s1 = 1;
-                QString name;
-                for (;;) {
-                    name = tr(GBK_SHUIWEIJI);
-                    name += QString::number(s1, 10);
-                    if (judge_name(name) == 0)
-                        break;
-                    s1++;
-                }
-                *(QString*)e = name;        /* the name @+0 — the vendor's op */
-                int jd = jie_dot_no;
-                e[1] = 84;                  /* +4 — the type (THE TAIL WRITE) */
-                e[7] = jd + 1;              /* +28 */
-                e[8] = jd + 2;              /* +32 */
-                jie_dot_no = jd + 3;
-                e[9] = jd + 3;              /* +36 */
-                e[4] = 1;                   /* +16 — NOT 0 */
-                e[56] = 36; e[57] = 26;     /* +224/228 */
-                e[10] = -11; e[12] = -11;   /* +40/48 */
-                e[11] = -34; e[13] = -34;   /* +44/52 */
-                e[26] = 11;  e[27] = -34;   /* +104/108 */
-                e[28] = 11;  e[29] = -34;   /* +112/116 */
-                e[42] = 26; e[43] = 36; e[44] = 26; e[45] = 36;
-                e[46] = 36; e[47] = 26; e[48] = 36; e[49] = 26;
-                e[50] = 26; e[51] = 36; e[52] = 26; e[53] = 26;
-                e[54] = 36; e[55] = 26;     /* +168..220 — the {26,36} block,
-                                             * the WENDUJI shape (e[52..55]
-                                             * = 26,26,36,26) */
-                e[2] = 1;                   /* +8 — the flag (tail write) */
-                /* THE TYPE-CONFUSED DOUBLE WORDS (§38fk): */
-                union { int i; float f; } fb;
-                fb.i = (int)0x174d6123;     /* the low word of double 1e-80 */
-                *(float*)&e[58] = fb.f;     /* +232 — WENduJI's pair */
-                fb.i = (int)0x2f52f8ac;     /* the high word of double 1e-80 */
-                *(float*)&e[59] = fb.f;     /* +236 */
-                *(float*)&e[66] = 0.0f;     /* +264 — the double-9.0 words */
-                *(float*)&e[67] = 2.53125f; /* +268 (9V's pair, bit-clean) */
-                *(float*)&e[64] = 0.0f;     /* +256 — the double-2.0 words */
-                *(float*)&e[65] = 2.0f;     /* +260 (bit-clean) */
-                just_obj_no = i;
-                creat_key = 0;              /* BEFORE the QImage leg */
-                bmp_fact_two_obj[i] = (int)new QImage;  /* + the bmp_shuiweiji
-                                     * source copy (new(4)+QImage()+
-                                     * operator=(SRC.copy())+~QImage) —
-                                     * DEFERRED with the resource round
-                                     * (the function is dead behind the gate) */
-                /* NO dingyibl, NO pici — the vendor calls NEITHER */
-                return 1;
-            }
-            break;   /* the free slot at i >= 199 → the warning */
-        }
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 199) {                    /* vendor: 199 here, not 198 */
+        NK2MessageBox::warning(this, QString(""), tr(GBK_SHUIWEIJI_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");
-    QString msg = tr(GBK_SHUIWEIJI_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;   /* the warning path's return — the standard 0 */
+    FOBJ(i).type = 84;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[0] = -11;
+    FOBJ(i).pal[1] = -34;
+    FOBJ(i).pal[2] = -11;
+    FOBJ(i).pal[3] = -34;
+    FOBJ(i).pal[16] = 11;
+    FOBJ(i).pal[17] = -34;
+    FOBJ(i).pal[18] = 11;
+    FOBJ(i).pal[19] = -34;
+    FOBJ(i).pal[32] = 26;
+    FOBJ(i).pal[33] = 36;
+    FOBJ(i).pal[34] = 26;
+    FOBJ(i).pal[35] = 36;
+    FOBJ(i).pal[36] = 36;
+    FOBJ(i).pal[37] = 26;
+    FOBJ(i).pal[38] = 36;
+    FOBJ(i).pal[39] = 26;
+    FOBJ(i).pal[40] = 26;
+    FOBJ(i).pal[41] = 36;
+    FOBJ(i).pal[42] = 26;
+    FOBJ(i).pal[43] = 26;
+    FOBJ(i).pal[44] = 36;
+    FOBJ(i).pal[45] = 26;
+    FOBJ(i).pal[46] = 36;
+    FOBJ(i).pal[47] = 26;
+    int n;
+    for (n = 1; judge_name(tr(GBK_SHUIWEIJI) + QString::number(n, 10)); n++)
+        ;
+    FOBJ(i).name = tr(GBK_SHUIWEIJI) + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).w16 = 1;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d232 = 1e-80;
+    FOBJ(i).d264 = 9.0;
+    FOBJ(i).d256 = 2.0;
+    just_obj_no = i;
+    creat_key = 0;
+    QImage* img = new QImage;
+    bmp_fact_two_obj[i] = (int)img;
+    *img = bmp_shuiweiji.copy();
+    return 1;
 }
 #define GBK_WENDUJI \
     "\xce\xc2\xb6\xc8\xbc\xc6" /* 温度计 @0x5D15E4 — the thermometer name */
@@ -7901,101 +7685,66 @@ int VLECanvasView::createShuiWeiJi()
     "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
     /* 实验室中的温度计已经用完了。 @0x5D15C4 (已经用完了) */
 
+/* @0x5511D8: the 温度计 (type 85), named 温度计N. Picture: a copy of bmp_wenduji. Capacity bound 199 (not 198). Notes 16 §84. */
 int VLECanvasView::createWenDuJi()
 {
-    /* @0x5511d8 (2324 B — DECODED 8fb). THE MACHINE: the fact_two_obj
-     * claim + name-uniqueness loop with FOUR DEVIATIONS: (1) the claim
-     * limit is i < **199** (slti 199 — NOT the family's 198!); (2) the
-     * claim writes NO type — the type 85 (E_KEY_85) is written in THE
-     * TAIL (+4 @0x55154c); (3) NO dingyibl, NO make_fact_two_obj_pici
-     * (neither is called); (4) THE QImage LEG (bmp_wenduji's copy —
-     * [gp-25524] = slot 0x64632C → 0x648598 = bmp_wenduji, the dynsym
-     * OBJECT; the 8fa-resolved slot mechanism; deferred with the
-     * resource round, 8fP/8fQ pattern) and creat_key = 0 happens
-     * BEFORE the leg. THE CLAIM: [20]/[24] = raw584/588; name = the
-     * name-uniqueness loop (温度计 + number(s1); the store-phase rebuild
-     * as §38fh). THE TAIL: [4]=85; jd tail [28]/[32]/[36] +
-     * jie_dot_no=jd+3; [8]=1 (the flag — also a tail write);
-     * [16]=1 (NOT 0); the attribute block ([40]=26, [44]=-55, [48]=26,
-     * [52]=-55, [104]=26, [108]=57, [112]=26, [116]=57, [224]=69,
-     * [228]=26, the {26,69} block [168..220] — the DianLing SHAPE but
-     * with the UNIQUE e[52..55] = 26,26,69,26); the floats (§38fk —
-     * the type-confused double words): +232/+236 = the words of double
-     * 1e-80 @0x5D0F68 (0x174d6123 = 6.636e-25f, 0x2f52f8ac = 1.919e-10f
-     * — DIRTY, union casts); +256/+260 = 0.0f/-2.71875f — the words of
-     * double **-15.0** @0x5D0FC0 (the FIRST NEGATIVE pair; bit-clean);
-     * +264/+268 = 0.0f/2.890625f — the words of double 25.0 @0x5D0FC8
-     * (BZX's pair; bit-clean). NO +240/+244. just_obj_no=i; return 1.
-     * THE FAIL PATH: caption "", text 温度计 message @0x5D15C4,
-     * warning(...) — the same QString::null [gp-29988] args (params 4-6;
-     * unreachable, gate-inert), return 0. */
-    for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0) {                    /* +8 — the scan flag */
-            if (i < 199) {                  /* NOT 198 — the vendor's slti 199 */
-                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
-                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
-                /* (NO type write in the claim — the type 85 is in the tail) */
-                /* THE NAME-UNIQUENESS LOOP (§38fd..§38fo): name = 温度计 +
-                 * number(s1), judge_name polls; s1++ until judge_name
-                 * returns 0 (available). The skeleton's arrays are empty
-                 * so judge_name returns 0 on the first try (s1 stays 1). */
-                int s1 = 1;
-                QString name;
-                for (;;) {
-                    name = tr(GBK_WENDUJI);
-                    name += QString::number(s1, 10);
-                    if (judge_name(name) == 0)
-                        break;
-                    s1++;
-                }
-                *(QString*)e = name;        /* the name @+0 — the vendor's op */
-                int jd = jie_dot_no;
-                e[1] = 85;                  /* +4 — the type (THE TAIL WRITE) */
-                e[7] = jd + 1;              /* +28 */
-                e[8] = jd + 2;              /* +32 */
-                jie_dot_no = jd + 3;
-                e[9] = jd + 3;              /* +36 */
-                e[4] = 1;                   /* +16 — NOT 0 */
-                e[56] = 69; e[57] = 26;     /* +224/228 */
-                e[10] = 26;  e[12] = 26;    /* +40/48 */
-                e[11] = -55; e[13] = -55;   /* +44/52 */
-                e[26] = 26;  e[27] = 57;    /* +104/108 */
-                e[28] = 26;  e[29] = 57;    /* +112/116 */
-                e[42] = 26; e[43] = 69; e[44] = 26; e[45] = 69;
-                e[46] = 69; e[47] = 26; e[48] = 69; e[49] = 26;
-                e[50] = 26; e[51] = 69; e[52] = 26; e[53] = 26;
-                e[54] = 69; e[55] = 26;     /* +168..220 — the {26,69} block,
-                                             * the UNIQUE e[52..55] = 26,26,69,26 */
-                e[2] = 1;                   /* +8 — the flag (tail write) */
-                /* THE TYPE-CONFUSED DOUBLE WORDS (§38fk): */
-                union { int i; float f; } fb;
-                fb.i = (int)0x174d6123;     /* the low word of double 1e-80 */
-                *(float*)&e[58] = fb.f;     /* +232 — 6.636e-25f */
-                fb.i = (int)0x2f52f8ac;     /* the high word of double 1e-80 */
-                *(float*)&e[59] = fb.f;     /* +236 — 1.919e-10f */
-                *(float*)&e[66] = 0.0f;     /* +264 — the double-25.0 words */
-                *(float*)&e[67] = 2.890625f;/* +268 (BZX's pair, bit-clean) */
-                *(float*)&e[64] = 0.0f;     /* +256 — the double-15.0 words */
-                *(float*)&e[65] = -2.71875f;/* +260 — THE FIRST NEGATIVE pair */
-                just_obj_no = i;
-                creat_key = 0;              /* BEFORE the QImage leg */
-                bmp_fact_two_obj[i] = (int)new QImage;  /* + the bmp_wenduji
-                                     * source copy (new(4)+QImage()+
-                                     * operator=(SRC.copy())+~QImage) —
-                                     * DEFERRED with the resource round
-                                     * (the function is dead behind the gate) */
-                /* NO dingyibl, NO pici — the vendor calls NEITHER */
-                return 1;
-            }
-            break;   /* the free slot at i >= 199 → the warning */
-        }
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 199) {                    /* vendor: 199 here, not 198 */
+        NK2MessageBox::warning(this, QString(""), tr(GBK_WENDUJI_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");
-    QString msg = tr(GBK_WENDUJI_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;   /* the warning path's return — the standard 0 */
+    FOBJ(i).type = 85;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[0] = 26;
+    FOBJ(i).pal[1] = -55;
+    FOBJ(i).pal[2] = 26;
+    FOBJ(i).pal[3] = -55;
+    FOBJ(i).pal[16] = 26;
+    FOBJ(i).pal[17] = 57;
+    FOBJ(i).pal[18] = 26;
+    FOBJ(i).pal[19] = 57;
+    FOBJ(i).pal[32] = 26;
+    FOBJ(i).pal[33] = 69;
+    FOBJ(i).pal[34] = 26;
+    FOBJ(i).pal[35] = 69;
+    FOBJ(i).pal[36] = 69;
+    FOBJ(i).pal[37] = 26;
+    FOBJ(i).pal[38] = 69;
+    FOBJ(i).pal[39] = 26;
+    FOBJ(i).pal[40] = 26;
+    FOBJ(i).pal[41] = 69;
+    FOBJ(i).pal[42] = 26;
+    FOBJ(i).pal[43] = 26;
+    FOBJ(i).pal[44] = 69;
+    FOBJ(i).pal[45] = 26;
+    FOBJ(i).pal[46] = 69;
+    FOBJ(i).pal[47] = 26;
+    int n;
+    for (n = 1; judge_name(tr(GBK_WENDUJI) + QString::number(n, 10)); n++)
+        ;
+    FOBJ(i).name = tr(GBK_WENDUJI) + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).w16 = 1;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d232 = 1e-80;
+    FOBJ(i).d264 = 25.0;
+    FOBJ(i).d256 = -15.0;
+    just_obj_no = i;
+    creat_key = 0;
+    QImage* img = new QImage;
+    bmp_fact_two_obj[i] = (int)img;
+    *img = bmp_wenduji.copy();
+    return 1;
 }
 #define GBK_XIANQUAN_CHITIE \
     "\xcf\xdf\xc8\xa6\xd3\xeb\xb4\xc5\xcc\xfa" /* 线圈与磁铁 @0x5CE6C0 — the coil-and-magnet name */
@@ -8006,78 +7755,65 @@ int VLECanvasView::createWenDuJi()
     /* 实验室中线圈和磁铁已经用完了。 @0x5D12CC — note: 实验室中 (no 的)
      * and 和 (not 与) — the vendor's literal wording */
 
+/* @0x534FF0: the 线圈与磁铁 (type 91). Picture: a copy of bmp_xianquan0. Notes 16 §84. */
 int VLECanvasView::createXianQuanChiTie()
 {
-    /* @0x534ff0 (1336 B — DECODED, 8fQ REAL): the coil-and-magnet (线圈与
-     * 磁铁) creation — the createJiuLiuFaDianJi template (fact_two_obj
-     * claim, flag @+8, i < 198 — the slti @0x535054) with the
-     * component-specific attribute block and the rich float layout. THE
-     * CLAIM: [4] = 91 (the type); [20]/[24] = raw584/588; [52]/[44] = -15;
-     * name = tr("线圈与磁铁" @0x5CE6C0) @+0; [228] = 22, [112] = 20,
-     * [116] = 11; the 22 block [168..224] (15 slots); [40]/[104]/[48] =
-     * 20, [108] = 11; THE TAIL: jd = jie_dot_no; [28] = jd+1; [32] = jd+2;
-     * [36] = jd+3; jie_dot_no = jd+3; [8] = 1; [232]/[236] = 0.0f/1.875f
-     * (the 'de'-11344 pair); [256]/[260] = 0.0f/3.3828125f (the 'de'+3976/
-     * 3980 pair); [264]/[268] = 0.0f/2.375f and [272]/[276] = 0.0f/2.375f
-     * (the 'de'-3536/3532 pair, stored TWICE); [16]/[240]/[244] = 0;
-     * creat_key = 0; just_obj_no = i; bmp_fact_two_obj[i] = new QImage —
-     * the MACHINE additionally assigns it a COPY of the bmp_xianquan0
-     * global (@0x53520c-535258, the same copy shape as createWanYongBiao's
-     * bmp_wanyongbiao). NO +580 WORD increment. return 1. THE bmp_xianquan0
-     * COPY is deferred with the resource round (the skeleton uses the
-     * sibling (int)new QImage pattern; the function is dead behind the
-     * gate). THE FAIL PATH (@0x53528c): caption = QString("") (literal
-     * @0x5CF380), text = tr("实验室中线圈和磁铁已经用完了。" @0x5D12CC —
-     * the vendor's wording: 实验室中 (no 的) + 和), NK2MessageBox::warning
-     * (..., 0, -1); return 0 (TRACED — the move v0,zero @0x535388). */
-    for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0) {                    /* +8 — the scan flag */
-            if (i < 198) {
-                e[1] = 91;                  /* +4 — the type */
-                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
-                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
-                e[13] = -15; e[11] = -15;   /* +52/44 */
-                e[57] = 22;                 /* +228 */
-                e[28] = 20; e[29] = 11;     /* +112/116 */
-                e[42] = 22; e[43] = 22; e[44] = 22; e[45] = 22;
-                e[46] = 22; e[47] = 22; e[48] = 22; e[49] = 22;
-                e[50] = 22; e[51] = 22; e[52] = 22; e[53] = 22;
-                e[54] = 22; e[55] = 22; e[56] = 22;  /* +168..224 */
-                e[10] = 20; e[26] = 20; e[12] = 20;  /* +40/104/48 */
-                e[27] = 11;                 /* +108 */
-                QString name = tr(GBK_XIANQUAN_CHITIE);
-                *(QString*)e = name;        /* the name @+0 — the vendor's op */
-                int jd = jie_dot_no;
-                e[7] = jd + 1;              /* +28 */
-                e[8] = jd + 2;              /* +32 */
-                jie_dot_no = jd + 3;
-                e[2] = 1;                   /* +8 — the scan flag */
-                e[9] = jd + 3;              /* +36 */
-                *(float*)&e[58] = 0.0f;     /* +232 */
-                *(float*)&e[59] = 1.875f;   /* +236 */
-                *(float*)&e[64] = 0.0f;     /* +256 */
-                *(float*)&e[65] = 3.3828125f; /* +260 */
-                *(float*)&e[66] = 0.0f;     /* +264 */
-                *(float*)&e[67] = 2.375f;   /* +268 */
-                *(float*)&e[68] = 0.0f;     /* +272 */
-                *(float*)&e[69] = 2.375f;   /* +276 */
-                e[4] = 0;                   /* +16 */
-                e[60] = 0; e[61] = 0;       /* +240/244 */
-                just_obj_no = i;
-                creat_key = 0;
-                bmp_fact_two_obj[i] = (int)new QImage;  /* + the bmp_xianquan0
-                                     * copy — deferred (the comment above) */
-                return 1;
-            }
-            break;   /* the free slot at i >= 198 → the warning */
-        }
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_XIANQUAN_CHITIE_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");
-    QString msg = tr(GBK_XIANQUAN_CHITIE_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;   /* the warning path's return — TRACED 8fQ (move v0,zero @0x535388) */
+    FOBJ(i).type = 91;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[0] = 20;
+    FOBJ(i).pal[1] = -15;
+    FOBJ(i).pal[2] = 20;
+    FOBJ(i).pal[3] = -15;
+    FOBJ(i).pal[16] = 20;
+    FOBJ(i).pal[17] = 11;
+    FOBJ(i).pal[18] = 20;
+    FOBJ(i).pal[19] = 11;
+    FOBJ(i).pal[32] = 22;
+    FOBJ(i).pal[33] = 22;
+    FOBJ(i).pal[34] = 22;
+    FOBJ(i).pal[35] = 22;
+    FOBJ(i).pal[36] = 22;
+    FOBJ(i).pal[37] = 22;
+    FOBJ(i).pal[38] = 22;
+    FOBJ(i).pal[39] = 22;
+    FOBJ(i).pal[40] = 22;
+    FOBJ(i).pal[41] = 22;
+    FOBJ(i).pal[42] = 22;
+    FOBJ(i).pal[43] = 22;
+    FOBJ(i).pal[44] = 22;
+    FOBJ(i).pal[45] = 22;
+    FOBJ(i).pal[46] = 22;
+    FOBJ(i).pal[47] = 22;
+    FOBJ(i).name = tr(GBK_XIANQUAN_CHITIE);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[1] = jd + 2;
+    FOBJ(i).jd[0] = jd + 1;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d232 = 1.0;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d272 = 6.0;
+    creat_key = 0;
+    just_obj_no = i;
+    FOBJ(i).d256 = 98.0;
+    FOBJ(i).w16 = 0;
+    FOBJ(i).d240 = 0.0;
+    FOBJ(i).d264 = 6.0;
+    QImage* img = new QImage;
+    bmp_fact_two_obj[i] = (int)img;
+    *img = bmp_xianquan0.copy();
+    return 1;
 }
 /* the GENERIC device-full message (@0x5D1290 — the same bytes as
  * GBK_JIULIUFADIJI_FULL below; defined here because the 8fM functions
@@ -8089,147 +7825,129 @@ int VLECanvasView::createXianQuanChiTie()
 #define GBK_ZHILIU_DIANDONGJI \
     "\xd6\xb1\xc1\xf7\xb5\xe7\xb6\xaf\xbb\xfa" /* 直流电动机 @0x5D12AC */
 
+/* @0x534608: the 直流电动机 (type 94). Picture: a blank QImage. Also bumps the +580 counter. Notes 16 §84. */
 int VLECanvasView::createZhiLiuDianDongJi()
 {
-    /* @0x534608 (1260 B — DECODED, 8fM REAL): the DC motor (直流电动机)
-     * creation — the createJiuLiuFaDianJi template (the fact_two_obj claim,
-     * flag @+8, i < 198 — the slti @0x534184). THE CLAIM: [4] = 94 (the
-     * type); [20]/[24] = raw584/588; [40]/[48] = 1 (the JiuLiu template has
-     * 3 — the vendor's literal 1); name = tr("直流电动机") @+0; [224]=41,
-     * [228]=28; [52]=36 and [44]=36 (the JiuLiu template has 33); [112]=-6,
-     * [116]=47, [104]=-6, [108]=47; the 41/28 alternating block [168..220];
-     * THE TAIL (byte-identical to the JiuLiu tail): jd = jie_dot_no; [28] =
-     * jd+1; [32] = jd+2; [36] = jd+3; jie_dot_no = jd+3; [8] = 1; [272] =
-     * f2 (the 'de'+3960 pair), [276] = f3; [232] = 0.0f, [236] = 1.875f;
-     * [16] = 0; [240]/[244]/[256]/[260] = 0; [264] = f2, [268] = f3;
-     * creat_key = 0; just_obj_no = i; bmp_fact_two_obj[i] = new QImage;
-     * +580 WORD += 1; return 1. THE FAIL PATH (@0x534380): caption =
-     * QString("") (literal), text = tr("实验室中的器件已经用完了。" @0x5D1290 —
-     * the GENERIC device message), NK2MessageBox::warning(...), return 0
-     * (TRACED — the epilogue's move v0,zero @0x53447c). */
-    for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0) {
-            if (i < 198) {
-                e[1] = 94;                       /* +4 — the type */
-                e[5] = *(int*)&m_coords576[2];   /* +20 = raw584 */
-                e[6] = *(int*)&m_coords576[3];   /* +24 = raw588 */
-                e[12] = 1; e[10] = 1;            /* +48/40 */
-                QString name = tr(GBK_ZHILIU_DIANDONGJI);
-                *(QString*)e = name;             /* the name @+0 */
-                e[56] = 41; e[57] = 28;          /* +224/228 */
-                e[13] = 36;                      /* +52 */
-                e[28] = -6; e[29] = 47;          /* +112/116 */
-                e[42] = 41; e[43] = 28;          /* +168/172 */
-                e[44] = 41; e[45] = 28;          /* +176/180 */
-                e[46] = 41; e[47] = 28;          /* +184/188 */
-                e[48] = 41; e[49] = 28;          /* +192/196 */
-                e[50] = 41; e[51] = 28;          /* +200/204 */
-                e[52] = 41; e[53] = 28;          /* +208/212 */
-                e[54] = 41; e[55] = 28;          /* +216/220 */
-                e[11] = 36; e[26] = -6; e[27] = 47;  /* +44/104/108 */
-                int jd = jie_dot_no;
-                e[7] = jd + 1;                   /* +28 */
-                e[8] = jd + 2;                   /* +32 */
-                jie_dot_no = jd + 3;
-                e[2] = 1;                        /* +8 */
-                e[9] = jd + 3;                   /* +36 */
-                *(float*)&e[68] = 0.0f;          /* +272 = f2 */
-                *(float*)&e[69] = 2.3125f;       /* +276 = f3 */
-                creat_key = 0;
-                just_obj_no = i;
-                *(float*)&e[58] = 0.0f;          /* +232 = f0 */
-                *(float*)&e[59] = 1.875f;        /* +236 = f1 */
-                e[4] = 0;                        /* +16 */
-                e[60] = 0; e[61] = 0;            /* +240/244 */
-                e[64] = 0; e[65] = 0;            /* +256/260 */
-                *(float*)&e[66] = 0.0f;          /* +264 = f2 */
-                *(float*)&e[67] = 2.3125f;       /* +268 = f3 */
-                bmp_fact_two_obj[i] = (int)new QImage;
-                *(int*)&m_coords576[1] += 1;     /* +580 */
-                return 1;
-            }
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
             break;
-        }
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_DEVICE_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");
-    QString msg = tr(GBK_DEVICE_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;
+    FOBJ(i).type = 94;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[2] = 1;
+    FOBJ(i).pal[0] = 1;
+    FOBJ(i).pal[46] = 41;
+    FOBJ(i).pal[47] = 28;
+    FOBJ(i).pal[3] = 36;
+    FOBJ(i).pal[18] = -6;
+    FOBJ(i).pal[19] = 47;
+    FOBJ(i).pal[32] = 41;
+    FOBJ(i).pal[33] = 28;
+    FOBJ(i).pal[34] = 41;
+    FOBJ(i).pal[35] = 28;
+    FOBJ(i).pal[36] = 41;
+    FOBJ(i).pal[37] = 28;
+    FOBJ(i).pal[38] = 41;
+    FOBJ(i).pal[39] = 28;
+    FOBJ(i).pal[40] = 41;
+    FOBJ(i).pal[41] = 28;
+    FOBJ(i).pal[42] = 41;
+    FOBJ(i).pal[43] = 28;
+    FOBJ(i).pal[44] = 41;
+    FOBJ(i).pal[45] = 28;
+    FOBJ(i).pal[1] = 36;
+    FOBJ(i).pal[16] = -6;
+    FOBJ(i).pal[17] = 47;
+    FOBJ(i).name = tr(GBK_ZHILIU_DIANDONGJI);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d232 = 1.0;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d264 = 5.0;
+    creat_key = 0;
+    just_obj_no = i;
+    FOBJ(i).d272 = 0.0;
+    FOBJ(i).w16 = 0;
+    FOBJ(i).d240 = 0.0;
+    FOBJ(i).d256 = 0.0;
+    QImage* img = new QImage;           /* a blank picture */
+    m_icoords576[1]++;                  /* +580 */
+    bmp_fact_two_obj[i] = (int)img;
+    return 1;
 }
 
 #define GBK_ZHILIU_FADIANJI \
     "\xd6\xb1\xc1\xf7\xb7\xa2\xb5\xe7\xbb\xfa" /* 直流发电机 @0x5CE904 */
 
+/* @0x53411C: the 直流发电机 (type 95). Picture: a blank QImage. Also bumps the +580 counter. Notes 16 §84. */
 int VLECanvasView::createZhiLiuFaDianJi()
 {
-    /* @0x53411c (1260 B — DECODED, 8fM REAL): the DC generator (直流发电机)
-     * creation — the createJiuLiuFaDianJi template (the fact_two_obj claim,
-     * flag @+8, i < 198 — the slti @0x534184). THE CLAIM: [4] = 95 (the
-     * type); [20]/[24] = raw584/588; [40]/[48] = 1 (the JiuLiu template has
-     * 3 — the vendor's literal 1); name = tr("直流发电机") @+0; [224]=41,
-     * [228]=28; [52]=36 and [44]=36 (the JiuLiu template has 33); [112]=-6,
-     * [116]=47, [104]=-6, [108]=47; the 41/28 alternating block [168..220];
-     * THE TAIL (byte-identical to the JiuLiu tail): jd = jie_dot_no; [28] =
-     * jd+1; [32] = jd+2; [36] = jd+3; jie_dot_no = jd+3; [8] = 1; [272] =
-     * f2 (the 'de'+3960 pair), [276] = f3; [232] = 0.0f, [236] = 1.875f;
-     * [16] = 0; [240]/[244]/[256]/[260] = 0; [264] = f2, [268] = f3;
-     * creat_key = 0; just_obj_no = i; bmp_fact_two_obj[i] = new QImage;
-     * +580 WORD += 1; return 1. THE FAIL PATH (@0x534380): caption =
-     * QString("") (literal), text = tr("实验室中的器件已经用完了。" @0x5D1290 —
-     * the GENERIC device message), NK2MessageBox::warning(...), return 0
-     * (TRACED — the epilogue's move v0,zero @0x53447c). */
-    for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0) {
-            if (i < 198) {
-                e[1] = 95;                       /* +4 — the type */
-                e[5] = *(int*)&m_coords576[2];   /* +20 = raw584 */
-                e[6] = *(int*)&m_coords576[3];   /* +24 = raw588 */
-                e[12] = 1; e[10] = 1;            /* +48/40 */
-                QString name = tr(GBK_ZHILIU_FADIANJI);
-                *(QString*)e = name;             /* the name @+0 */
-                e[56] = 41; e[57] = 28;          /* +224/228 */
-                e[13] = 36;                      /* +52 */
-                e[28] = -6; e[29] = 47;          /* +112/116 */
-                e[42] = 41; e[43] = 28;          /* +168/172 */
-                e[44] = 41; e[45] = 28;          /* +176/180 */
-                e[46] = 41; e[47] = 28;          /* +184/188 */
-                e[48] = 41; e[49] = 28;          /* +192/196 */
-                e[50] = 41; e[51] = 28;          /* +200/204 */
-                e[52] = 41; e[53] = 28;          /* +208/212 */
-                e[54] = 41; e[55] = 28;          /* +216/220 */
-                e[11] = 36; e[26] = -6; e[27] = 47;  /* +44/104/108 */
-                int jd = jie_dot_no;
-                e[7] = jd + 1;                   /* +28 */
-                e[8] = jd + 2;                   /* +32 */
-                jie_dot_no = jd + 3;
-                e[2] = 1;                        /* +8 */
-                e[9] = jd + 3;                   /* +36 */
-                *(float*)&e[68] = 0.0f;          /* +272 = f2 */
-                *(float*)&e[69] = 2.3125f;       /* +276 = f3 */
-                creat_key = 0;
-                just_obj_no = i;
-                *(float*)&e[58] = 0.0f;          /* +232 = f0 */
-                *(float*)&e[59] = 1.875f;        /* +236 = f1 */
-                e[4] = 0;                        /* +16 */
-                e[60] = 0; e[61] = 0;            /* +240/244 */
-                e[64] = 0; e[65] = 0;            /* +256/260 */
-                *(float*)&e[66] = 0.0f;          /* +264 = f2 */
-                *(float*)&e[67] = 2.3125f;       /* +268 = f3 */
-                bmp_fact_two_obj[i] = (int)new QImage;
-                *(int*)&m_coords576[1] += 1;     /* +580 */
-                return 1;
-            }
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
             break;
-        }
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_DEVICE_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");
-    QString msg = tr(GBK_DEVICE_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;
+    FOBJ(i).type = 95;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[2] = 1;
+    FOBJ(i).pal[0] = 1;
+    FOBJ(i).pal[46] = 41;
+    FOBJ(i).pal[47] = 28;
+    FOBJ(i).pal[3] = 36;
+    FOBJ(i).pal[18] = -6;
+    FOBJ(i).pal[19] = 47;
+    FOBJ(i).pal[32] = 41;
+    FOBJ(i).pal[33] = 28;
+    FOBJ(i).pal[34] = 41;
+    FOBJ(i).pal[35] = 28;
+    FOBJ(i).pal[36] = 41;
+    FOBJ(i).pal[37] = 28;
+    FOBJ(i).pal[38] = 41;
+    FOBJ(i).pal[39] = 28;
+    FOBJ(i).pal[40] = 41;
+    FOBJ(i).pal[41] = 28;
+    FOBJ(i).pal[42] = 41;
+    FOBJ(i).pal[43] = 28;
+    FOBJ(i).pal[44] = 41;
+    FOBJ(i).pal[45] = 28;
+    FOBJ(i).pal[1] = 36;
+    FOBJ(i).pal[16] = -6;
+    FOBJ(i).pal[17] = 47;
+    FOBJ(i).name = tr(GBK_ZHILIU_FADIANJI);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[1] = jd + 2;
+    FOBJ(i).jd[0] = jd + 1;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d272 = 5.0;
+    creat_key = 0;
+    just_obj_no = i;
+    FOBJ(i).d232 = 1.0;
+    FOBJ(i).w16 = 0;
+    FOBJ(i).d240 = 0.0;
+    FOBJ(i).d256 = 0.0;
+    FOBJ(i).d264 = 5.0;
+    QImage* img = new QImage;           /* a blank picture */
+    m_icoords576[1]++;                  /* +580 */
+    bmp_fact_two_obj[i] = (int)img;
+    return 1;
 }
 /* @0x53259C (1196 B): a 注释 (note box). Claims a zhu_shi_s record
  * (100 × 56 B; flag +0, x/y +4/+8, the text lines +48), clears its
@@ -10830,147 +10548,120 @@ int VLECanvasView::createQuXian()
     return 0;   /* the warning path's return — untraced (approximation) */
 }
 
+/* @0x533328: the 二极管 (type 82). Picture: make_fact_two_obj_pic. Notes 16 §84. */
 int VLECanvasView::createErJiGuan()
 {
-    /* @0x533328 (1096 B — DECODED, 8fJ REAL): the diode (二极管 —
-     * er-ji-guan!) creation — the fact_two_obj slot claim. THE MACHINE:
-     * scan the 200 entries (the stride-312; the field8(@+8) == 0 =
-     * free); the first free at i: if (i < 198 — slti @0x53338c — the
-     * createQuXian i<8 pattern scaled) → THE CLAIM (@0x5333ac):
-     * [entry+4] = 82 (the type — the key-space neighbor 81/84);
-     * [entry+20] = word584; [entry+24] = word588 (the raw coords — the
-     * type-confusion pattern); the attribute block: [228/188/196/
-     * 212/220] = 17; [208/168/176/200] = 16; [224/172/180/184/192/
-     * 204/216] = 4; [48/40] = -13; [112/104] = 14; [44/108/52/116] =
-     * 0; name = tr("二极管" @0x5D1268) → the QString::operator=
-     * (entry[0], name) — the name field @+0 (the zero-init .bss entry
-     * — the vendor's op, faithful); THE TAIL (@0x533484): jd =
-     * jie_dot_no; [28] = jd+1; [32] = jd+2; jie_dot_no = jd+3; [8] =
-     * 1 (the scan flag); [36] = jd+3; [232/236] = 0; just_obj_no = i;
-     * creat_key = 0; [16] = 0; make_fact_two_obj_pici(i); return 1.
-     * THE i >= 198 / full path → the warning (@0x533514):
-     * NK2MessageBox::warning(this, "", tr("实验室中的二极管已经用完了。"
-     * @0x5D121C), null×3, 0, -1) — the caption/text slot pair (§38es
-     * rule). The warning RETURN untraced (the skeleton returns 0 —
-     * documented). THE ENTRY LAYOUT (§38et): {QString name@0, type@4,
-     * scanFlag@8, ?@12, ?@16, x@20, y@24, jd1@28, jd2@32, jd3@36,
-     * attrs@40..52, ..., zeros@232/236} (312 B). */
-    for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0) {                    /* +8 — the scan flag */
-            if (i < 198) {
-                e[1] = 82;                  /* +4 — the type */
-                e[5] = *(int*)&m_coords576[2];  /* +20 = raw584 */
-                e[6] = *(int*)&m_coords576[3];  /* +24 = raw588 */
-                e[57] = 17; e[47] = 17; e[49] = 17; e[53] = 17; e[55] = 17;
-                e[52] = 16; e[42] = 16; e[44] = 16; e[50] = 16;
-                e[56] = 4; e[43] = 4; e[45] = 4; e[46] = 4; e[48] = 4;
-                e[51] = 4; e[54] = 4;
-                e[12] = -13; e[10] = -13;
-                e[28] = 14; e[26] = 14;
-                e[11] = 0; e[27] = 0; e[13] = 0; e[29] = 0;
-                QString name = tr(GBK_ERJI_GUAN);
-                *(QString*)e = name;        /* the name @+0 — the vendor's op */
-                int jd = jie_dot_no;
-                e[7] = jd + 1;              /* +28 */
-                e[8] = jd + 2;              /* +32 */
-                jie_dot_no = jd + 3;
-                e[2] = 1;                   /* +8 — the scan flag */
-                e[9] = jd + 3;              /* +36 */
-                e[58] = 0; e[59] = 0;       /* +232/236 */
-                just_obj_no = i;
-                creat_key = 0;
-                e[4] = 0;                   /* +16 */
-                make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
-                                            the mangled _Z21make_fact_two_obj_pici
-                                            = the 21-char name "make_fact_two_obj_pic"
-                                            + the int param "i" (the 8fe c++filt
-                                            rule); the old "VOID(void)/dead-setup"
-                                            reading was the misparse */
-                return 1;
-            }
-            break;   /* the free slot at i >= 198 → the warning */
-        }
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_ERJI_GUAN_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");   /* the literal "" @0x5CF380 (8fN verified) */
-    QString msg = tr(GBK_ERJI_GUAN_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;   /* the warning path's return — TRACED 8fN (move v0,zero @0x533610) */
+    FOBJ(i).type = 82;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[47] = 17;
+    FOBJ(i).pal[37] = 17;
+    FOBJ(i).pal[39] = 17;
+    FOBJ(i).pal[43] = 17;
+    FOBJ(i).pal[45] = 17;
+    FOBJ(i).pal[42] = 16;
+    FOBJ(i).pal[46] = 4;
+    FOBJ(i).pal[2] = -13;
+    FOBJ(i).pal[18] = 14;
+    FOBJ(i).pal[32] = 16;
+    FOBJ(i).pal[33] = 4;
+    FOBJ(i).pal[34] = 16;
+    FOBJ(i).pal[35] = 4;
+    FOBJ(i).pal[36] = 4;
+    FOBJ(i).pal[38] = 4;
+    FOBJ(i).pal[40] = 16;
+    FOBJ(i).pal[41] = 4;
+    FOBJ(i).pal[44] = 4;
+    FOBJ(i).pal[0] = -13;
+    FOBJ(i).pal[1] = 0;
+    FOBJ(i).pal[16] = 14;
+    FOBJ(i).pal[17] = 0;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[19] = 0;
+    FOBJ(i).name = tr(GBK_ERJI_GUAN);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[1] = jd + 2;
+    FOBJ(i).jd[0] = jd + 1;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d232 = 0.0;
+    just_obj_no = i;
+    creat_key = 0;
+    FOBJ(i).w16 = 0;
+    make_fact_two_obj_pic(i);
+    return 1;
 }
 
+/* @0x533C30: the 交流发电机 (type 93). Picture: a blank QImage. Also bumps the +580 counter. Notes 16 §84. */
 int VLECanvasView::createJiuLiuFaDianJi()
 {
-    /* @0x533c30 (1260 B — DECODED, 8fK REAL): the AC-generator (交流
-     * 发电机) creation — the fact_two_obj claim (the createErJiGuan
-     * pattern). THE MACHINE: scan the 200 entries (the field8@+8 == 0);
-     * the first free at i: if (i < 198) → THE CLAIM: [4] = 93 (the
-     * type); [20]/[24] = the raw584/588; [48]/[40] = 3; name =
-     * tr("交流发电机" @0x5CE8F8) → the QString @+0; [224] = 41, [228]
-     * = 28, [52] = 33, [112] = -6, [116] = 47; the 41/28 alternating
-     * block [168..220]; [44] = 33, [104] = -6, [108] = 47; THE TAIL:
-     * [28] = jd+1; [32] = jd+2; jie_dot_no = jd+3; [8] = 1; [36] =
-     * jd+3; [272] = 0.0f; [276] = 2.3125f; creat_key = 0; just_obj_no
-     * = i; [232] = 0.0f; [236] = 1.875f; [16] = 0; [240/244] = 0;
-     * [256/260] = 0; [264] = 0.0f; [268] = 2.3125f; bmp_fact_two_obj[i]
-     * = new QImage (the new(4) + the placement QImage()); the +580
-     * WORD += 1 (m_coords576[1] — the raw-int increment); return 1.
-     * The floats: f0/f2 = 0.0 ([0x5CD3B0]/[anchor+3960] — the §38eg
-     * "FP global" pair — the rodata constants), f1 = 1.875, f3/f3' =
-     * 2.3125. THE i >= 198 / full → the warning: "实验室中的器件已经
-     * 用完了。" @0x5D1290 — the GENERIC device message (not
-     * component-specific). The warning RETURN untraced (0 —
-     * approximation). */
-    for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0) {
-            if (i < 198) {
-                e[1] = 93;                       /* +4 — the type */
-                e[5] = *(int*)&m_coords576[2];   /* +20 = raw584 */
-                e[6] = *(int*)&m_coords576[3];   /* +24 = raw588 */
-                e[12] = 3; e[10] = 3;            /* +48/40 */
-                QString name = tr(GBK_JIULIUFADIANJI);
-                *(QString*)e = name;             /* the name @+0 */
-                e[56] = 41; e[57] = 28;          /* +224/228 */
-                e[13] = 33;                      /* +52 */
-                e[28] = -6; e[29] = 47;          /* +112/116 */
-                e[42] = 41; e[43] = 28;          /* +168/172 */
-                e[44] = 41; e[45] = 28;          /* +176/180 */
-                e[46] = 41; e[47] = 28;          /* +184/188 */
-                e[48] = 41; e[49] = 28;          /* +192/196 */
-                e[50] = 41; e[51] = 28;          /* +200/204 */
-                e[52] = 41; e[53] = 28;          /* +208/212 */
-                e[54] = 41; e[55] = 28;          /* +216/220 */
-                e[11] = 33; e[26] = -6; e[27] = 47;  /* +44/104/108 */
-                int jd = jie_dot_no;
-                e[7] = jd + 1;                   /* +28 */
-                e[8] = jd + 2;                   /* +32 */
-                jie_dot_no = jd + 3;
-                e[2] = 1;                        /* +8 */
-                e[9] = jd + 3;                   /* +36 */
-                *(float*)&e[68] = 0.0f;          /* +272 = f2 */
-                *(float*)&e[69] = 2.3125f;       /* +276 = f3 */
-                creat_key = 0;
-                just_obj_no = i;
-                *(float*)&e[58] = 0.0f;          /* +232 = f0 */
-                *(float*)&e[59] = 1.875f;        /* +236 = f1 */
-                e[4] = 0;                        /* +16 */
-                e[60] = 0; e[61] = 0;            /* +240/244 */
-                e[64] = 0; e[65] = 0;            /* +256/260 */
-                *(float*)&e[66] = 0.0f;          /* +264 = f2 */
-                *(float*)&e[67] = 2.3125f;       /* +268 = f3 */
-                bmp_fact_two_obj[i] = (int)new QImage;
-                *(int*)&m_coords576[1] += 1;     /* +580 — the raw word */
-                return 1;
-            }
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
             break;
-        }
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_DEVICE_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
     }
-    QString caption("");   /* the literal "" @0x5CF380 (8fN verified) */
-    QString msg = tr(GBK_JIULIUFADIJI_FULL);
-    NK2MessageBox::warning(this, caption, msg, QString(), QString(),
-                           QString(), 0, -1);
-    return 0;   /* TRACED 8fN (move v0,zero @0x533f90) */
+    FOBJ(i).type = 93;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[2] = 3;
+    FOBJ(i).pal[0] = 3;
+    FOBJ(i).pal[46] = 41;
+    FOBJ(i).pal[47] = 28;
+    FOBJ(i).pal[3] = 33;
+    FOBJ(i).pal[18] = -6;
+    FOBJ(i).pal[19] = 47;
+    FOBJ(i).pal[32] = 41;
+    FOBJ(i).pal[33] = 28;
+    FOBJ(i).pal[34] = 41;
+    FOBJ(i).pal[35] = 28;
+    FOBJ(i).pal[36] = 41;
+    FOBJ(i).pal[37] = 28;
+    FOBJ(i).pal[38] = 41;
+    FOBJ(i).pal[39] = 28;
+    FOBJ(i).pal[40] = 41;
+    FOBJ(i).pal[41] = 28;
+    FOBJ(i).pal[42] = 41;
+    FOBJ(i).pal[43] = 28;
+    FOBJ(i).pal[44] = 41;
+    FOBJ(i).pal[45] = 28;
+    FOBJ(i).pal[1] = 33;
+    FOBJ(i).pal[16] = -6;
+    FOBJ(i).pal[17] = 47;
+    FOBJ(i).name = tr(GBK_JIULIUFADIANJI);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[1] = jd + 2;
+    FOBJ(i).jd[0] = jd + 1;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d272 = 5.0;
+    creat_key = 0;
+    just_obj_no = i;
+    FOBJ(i).d232 = 1.0;
+    FOBJ(i).w16 = 0;
+    FOBJ(i).d240 = 0.0;
+    FOBJ(i).d256 = 0.0;
+    FOBJ(i).d264 = 5.0;
+    QImage* img = new QImage;           /* a blank picture */
+    m_icoords576[1]++;                  /* +580 */
+    bmp_fact_two_obj[i] = (int)img;
+    return 1;
 }
 
 /* round 8fB — the .moc include (MOCGROUPS): Q_OBJECT; the 2 signals
