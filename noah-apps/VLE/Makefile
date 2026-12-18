@@ -36,7 +36,7 @@ VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/VLE
 # Round 5a: nk2messagebox (the NK2 message-box dialog: static family +
 # common impl at call-flow level; init/standardIcon/events pending).
 # Extend as classes are reconstructed.
-GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton vlmainwnd vldeps vlfree nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser nk2searchfiledialog nk2tabbar ctextedit crichtext nk2lineedit vlpainter nk2widget nk2window vlcolorlabel colorpanelbutton vlcolordialog nk2multlineedit nk2skinlabel nk2table nk2waitdialog nk2spinbox nk2inputdialog nk2mp3 vledraw vlecanvasview
+GROUPS = vlfile nk2dialog mytoolbar nk2skinbutton vlmainwnd vldeps vlfree nk2messagebox vlfilebrowser vlinstructor vlpkgbrowser nk2searchfiledialog nk2tabbar ctextedit crichtext nk2lineedit vlpainter nk2widget nk2window vlcolorlabel colorpanelbutton vlcolordialog nk2multlineedit nk2skinlabel nk2table nk2waitdialog nk2spinbox nk2inputdialog nk2mp3 vledraw vlallbl vlecanvasview
 SRCS   = $(addsuffix .cpp,$(GROUPS))
 OBJS   = $(addsuffix .o,$(GROUPS)) main.o
 DEPS   = $(OBJS:.o=.d)

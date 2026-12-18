@@ -6,6 +6,7 @@
  * doing/newProject/procLongPress/procObjectAttribute/loadOriginalImage/
  * toCreateObject/mouse×3 = stubs (the following rounds). */
 
+#include "vlallbl.h"
 #include "vlecanvasview.h"
 #include "vledraw.h"
 #include <qpixmap.h>
@@ -8972,18 +8973,30 @@ void VLECanvasView::readDataList(QStringList& list)
      * (the preamble s0 += 2 — re-verified 8gB1: `addiu s0,s0,2`, NOT
      * s8 — + 7/iter; the unified model holds: count = list[cur+1],
      * cur += 2, consume 7×count). */
-    /* THE PROGRAM VARIABLES (0x52CC68): count → myallbl.num; per
-     * variable 7 entries: 2 ints → bl+4/+8, 4 strings → bl+52/+56/+60/
-     * +64, string → bl+40 (the 68-B bl records start at myallbl+4; the
-     * loop bound re-reads myallbl.num). After the loop, unconditionally,
-     * myallbl.b[0]'s +60 string = "0". BLOCKED: allbl (ctor 2452 B, dtor,
-     * clear, deletebl, nametoindex) is not reconstructed, so the
-     * entries are consumed but not stored. */
+    /* THE PROGRAM VARIABLES (0x52CC68): count → myallbl.num (the loop
+     * re-reads it); 7 entries per variable. Afterwards, unconditionally,
+     * variable 0 (the time variable "t") gets the value "0". */
     tmp = list[cur + 1];
-    int phase1_count = tmp.toInt(0, 10);
+    myallbl.num = tmp.toInt(0, 10);
     cur += 2;
-    if (phase1_count > 0)
-        cur += 7 * phase1_count;
+    for (int i = 0; i < myallbl.num; i++) {
+        tmp = list[cur];
+        myallbl.b[i].i4 = tmp.toInt(0, 10);
+        tmp = list[cur + 1];
+        myallbl.b[i].i8 = tmp.toInt(0, 10);
+        tmp = list[cur + 2];
+        myallbl.b[i].name = tmp;
+        tmp = list[cur + 3];
+        myallbl.b[i].text = tmp;
+        tmp = list[cur + 4];
+        myallbl.b[i].value = tmp;
+        tmp = list[cur + 5];
+        myallbl.b[i].s64 = tmp;
+        tmp = list[cur + 6];
+        myallbl.b[i].s40 = tmp;
+        cur += 7;
+    }
+    myallbl.b[0].value = "0";
 
     /* PHASE 2 (0x52CEC4-0x52D944): THE FUN_GRAPH-CANDIDATE RECORDS —
      * 71 entries/record (the 21-entry header + the 5×10 inner); the
@@ -9101,18 +9114,27 @@ void VLECanvasView::readDataList(QStringList& list)
     }
     /* THE PROGRAM SECTION (0x52DB2C): only when the entry is
      * tr("[程序]"); count → myallcx.num; per program 4 ints (the first =
-     * its line count m) then m lines (2016-B cx records at myallcx+4:
-     * ints +0..+12, lines +16+4j; both loop bounds are re-read from
-     * memory). BLOCKED with allbl/allcx: consumed, not stored. */
+     * its line count n) then n lines. Both loop bounds are re-read from
+     * memory. */
     if (list[cur] == tr("[\xb3\xcc\xd0\xf2]")) {     /* GBK "[程序]" */
         tmp = list[cur + 1];
-        int n = tmp.toInt(0, 10);
+        myallcx.num = tmp.toInt(0, 10);
         cur += 2;
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < myallcx.num; i++) {
             tmp = list[cur];
-            int m = tmp.toInt(0, 10);
+            myallcx.c[i].n = tmp.toInt(0, 10);
+            tmp = list[cur + 1];
+            myallcx.c[i].i4 = tmp.toInt(0, 10);
+            tmp = list[cur + 2];
+            myallcx.c[i].i8 = tmp.toInt(0, 10);
+            tmp = list[cur + 3];
+            myallcx.c[i].i12 = tmp.toInt(0, 10);
             cur += 4;
-            cur += (m > 0) ? m : 0;
+            for (int j = 0; j < myallcx.c[i].n; j++) {
+                tmp = list[cur];
+                cur++;
+                myallcx.c[i].line[j] = tmp;
+            }
         }
     }
     /* files newer than 1.0 end with the background colour (read
