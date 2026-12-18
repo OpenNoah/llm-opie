@@ -8768,6 +8768,31 @@ void VLECanvasView::saveDataList(QStringList& list)
      * FLOW is non-contiguous (the body spans a wide address range) —
      * the REAL round's detail.
      *
+     * **THE REMAINING-SECTIONS SURVEY (8gB6 — ALL 13 SECTIONS: THE
+     * WRITER MIRRORS THE READER EVERYWHERE)** — the per-section
+     * (max / stride / terminated field / field set):
+     * - two_obj: 200 / 312 / **+8** / name+9 ints+7 doubles+48 inner ✓
+     *   (8gB4); hdbzq: 50 / 224 / **+12** / name+16 ints+7 doubles ✓
+     *   (8gB5); dianxian: 500 / 848 / **+820 (the MODE!)** / name+3
+     *   ints+count+mode+tracker + **THE POINTS SUB-LOOP** (the variable
+     *   2N ints);
+     * - 3_15vbiao: 200 / 144 / name+10 ints+2 doubles ✓; 06_3abiao:
+     *   200 / 144 / **THE CLONE** ✓; ddszkg: 50 / 104 / name+11 ints ✓;
+     *   dcjdq: 50 / 136 / name+11 ints+2 doubles ✓;
+     * - note: 100 / 56 / **THE COW LIST HANDLING** (the shared-null
+     *   detach storm — the +20 QString helper + the +48 COW list —
+     *   complex, REAL-round); heihezi: 100 / 28 / name+6 ints ✓;
+     * - phase 1: short ([gp−27840] ×3); **phase 2: MAX 10 — THE
+     *   FUN_GRAPH = 10×384 CONFIRMED** / 384 / **+68 (the terminated
+     *   field)** / name+2 doubles+4 floats+3 ints+4 "true" bytes+2
+     *   QStrings+6 ints + the 5×10 inner (lwc1 ×16, [gp−22260] ×10);
+     * - pic: 200 / 16 / name+3 ints (cx/cy/B) ✓; program: / 2016 /
+     *   4 ints + N QStrings (the sub-loop).
+     * **THE STRIDES ALL CONFIRM** (312/224/848/144/144/104/136/56/28/
+     * 384/16/2016). **THE WRITER = THE READER'S EXACT MIRROR** (the
+     * same fields, the same order, the terminated-scan counts) — THE
+     * REAL TRANSCRIPTION = THE READER'S MIRROR (section-by-section).
+     *
      * THE REAL PLAN: section-by-section (13 sections — the writer's
      * mirror of the reader); the open questions: the [gp−25492] ABI,
      * the [gp−22260]/[gp−29820] signatures, the per-field serialization
