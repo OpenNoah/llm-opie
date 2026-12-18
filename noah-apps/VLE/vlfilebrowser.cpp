@@ -193,7 +193,7 @@ void VLFileBrowser::procTitleButtonClicked()
  *                                             0x4db65c tail)
  *   else NK2Dialog::keyPressEvent(e);        (@0x4db648 — the vendor
  *                                             tails the NK2Dialog impl;
- *                                             ours chains keyPressBase —
+ *                                             ours now does too (keyPressBase folded in, 2026-12-18) —
  *                                             no virtual-recursion) */
 void VLFileBrowser::keyPressEvent(QKeyEvent* e)
 {
@@ -202,7 +202,7 @@ void VLFileBrowser::keyPressEvent(QKeyEvent* e)
     if (e->key() == 4096 || e->key() == 4100)
         procUp();
     else
-        keyPressBase(e);
+        NK2Dialog::keyPressEvent(e);
 }
 
 /* procEnter @0x4dbbd4 (136 B) — INSTRUCTION-LEVEL (round 6d):

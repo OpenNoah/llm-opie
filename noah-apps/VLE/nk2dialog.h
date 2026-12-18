@@ -93,7 +93,6 @@ private slots:                 /* vendor moc access 0 */
 
 protected:
     virtual void keyPressEvent(QKeyEvent *);
-    void keyPressBase(QKeyEvent *);
         /* non-virtual extract of the keyPressEvent body — derived
          * overrides (e.g. VLFileBrowser @0x4db61c) chain through it
          * without the virtual-dispatch recursion a qualified base

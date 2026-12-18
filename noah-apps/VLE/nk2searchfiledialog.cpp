@@ -367,7 +367,7 @@ void NK2SearchFileDialog::updateInfo()
      * @0x44dd10-0x44dd28 (the a0 = [saveRecentToFile-code-bytes] load
      * @0x44dd18 = a harmless artifact — processEvents takes no args;
      * the [0x645700] slot = saveRecentToFile's address). */
-    if (m_info180 == m_shown184)
+    if (!(m_info180 != m_shown184))   /* the vendor calls operator!= */
         return;
     m_shown184 = m_info180;
     m_label172->setText(m_info180);

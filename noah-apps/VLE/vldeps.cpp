@@ -77,9 +77,14 @@ const char *VLPKG_ERROR_MSG[] = {
 extern QString gs_PackageFlag;   /* vlfile.cpp — "dx" */
 
 VLPackage::VLPackage(const QString& path)
-    : m_pContentDoc(0), m_pInfoDoc(0), m_pTagDoc(0), m_errCache(0), m_file(0)
 {
+    /* body assignments in the vendor's store order (2026-12-18) */
+    m_errCache = 0;
+    m_pContentDoc = 0;
+    m_pInfoDoc = 0;
+    m_pTagDoc = 0;
     m_strPath = path;
+    m_file = 0;
     readPackageInfo();
     if (isValidPkg() == 0)
         m_file = fopen(QTextCodec::codecForName("GBK", 0)

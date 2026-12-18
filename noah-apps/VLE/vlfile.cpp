@@ -170,7 +170,8 @@ void losetuploop()                    /* @0x4c26b8 — detach loop devices 0..7 
 
 void cleanMountNode()                 /* @0x4c2744 */
 {
-    char buf[512];
+    char buf[500];      /* the vendor frame (536 B) fits 500-504, not 512
+                           (2026-12-18) */
     sprintf(buf, "umount %s*", gs_isonode.latin1());
     system(buf);
     sprintf(buf, "rm -rf %s*", gs_isonode.latin1());
@@ -180,7 +181,7 @@ void cleanMountNode()                 /* @0x4c2744 */
 
 void createMountRoot()                /* @0x4c281c */
 {
-    char buf[512];
+    char buf[500];      /* as in cleanMountNode */
     sprintf(buf, "mkdir -p %s", gs_isonode.latin1());
     system(buf);
 }

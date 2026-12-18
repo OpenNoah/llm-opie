@@ -283,7 +283,7 @@ QString NK2Dialog::GetButtonTip(WindowDecorationInterface::Button b)
 extern const void* nk2_qdVtable[] __asm__("_ZTV7QDialog");
 typedef void (*Nk2QdkpFn)(QDialog*, QKeyEvent*);
 
-void NK2Dialog::keyPressBase(QKeyEvent *e)
+void NK2Dialog::keyPressEvent(QKeyEvent *e)
 {
     /* vendor @0x439ffc (228 B) */
     if (!e)
@@ -295,11 +295,6 @@ void NK2Dialog::keyPressBase(QKeyEvent *e)
             qApp->quit();   /* vendor: a0 = qApp via slot [0x645710] */
     }
     ((Nk2QdkpFn)nk2_qdVtable[2 + 67])(this, e);
-}
-
-void NK2Dialog::keyPressEvent(QKeyEvent *e)
-{
-    keyPressBase(e);
 }
 
 void NK2Dialog::resizeEvent(QResizeEvent *e)
