@@ -3303,11 +3303,11 @@ int CTextParagraph::labelMargin() const
      * (the ctor stub ignores the fmt arg) — the font read is the RAW
      * this+16, mirroring the vendor's memory model (the vendor
      * copy-constructs the CTextCharFormat at +8 in the real ctor). */
+    /* Qt's form (2026-12-18): format.font() returns a copy */
     if (m_item76->displayMode() != QStyleSheetItem::DisplayListItem)
         return 0;
-    const QFont& f = *(const QFont*)((char*)this + 16);
-    QFontMetrics fm(f);
-    return fm.width(QString::fromLatin1("123. ", -1));
+    QFontMetrics fm(m_fmt8.font());
+    return fm.width(QString::fromLatin1("123. "));
 }
 
 /* totalLabelMargin(): inline in crichtext.h (Qt form, 2026-12-18) */
@@ -6273,35 +6273,22 @@ CTextParagraph* CRichText::getParBefore(int y) const
      * The m_exit152 writes happen INSIDE the const method → the
      * skeleton's member is **mutable** (the vendor's source needed
      * it too). The caller: goTo @0x50207c (on m_rt80). */
-    CTextParagraph* s0;
-    if (m_flag104 != 0 || m_exit152 == 0) {
-        s0 = (CTextParagraph*)this;
-        while (s0->m_firstChild84 != 0)
-            s0 = s0->m_firstChild84;
-    } else {
-        s0 = m_exit152;
+    /* Qt's QRichText::getParBefore (qrichtext.cpp:1361), 2026-12-18:
+     * the cache (+152) is written on every path (ours skipped it when
+     * no move was needed); prev/nextInDocument are evaluated twice per
+     * step as in Qt. */
+    CTextParagraph* b = m_flag104 ? 0 : m_exit152;
+    if (!b) {
+        b = (CTextParagraph*)this;
+        while (b->m_firstChild84)
+            b = b->m_firstChild84;
     }
-    while (y < s0->m_origin96) {
-        CTextParagraph* prev = s0->prevInDocument();
-        if (prev == 0)
-            break;
-        s0 = prev;
-    }
-    if (s0->m_origin96 + s0->m_height100 < y) {
-        for (;;) {
-            CTextParagraph* next = s0->nextInDocument();
-            if (next == 0) {
-                m_exit152 = s0;
-                return s0;
-            }
-            s0 = next;
-            if (!(s0->m_origin96 + s0->m_height100 < y)) {
-                m_exit152 = s0;
-                return s0;
-            }
-        }
-    }
-    return s0;
+    while (b->m_origin96 > y && b->prevInDocument())
+        b = b->prevInDocument();
+    while (b->m_origin96 + b->m_height100 < y && b->nextInDocument())
+        b = b->nextInDocument();
+    m_exit152 = b;
+    return b;
 }
 
 int CRichTextFormatter::goTo(QPainter* p, int x, int y)

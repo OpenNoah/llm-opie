@@ -1560,10 +1560,10 @@ public:
                                         * doLayout writes it;
                                         * heightForWidth returns it
                                         * ([sp+144] = rt+100 @0x4e5a80) */
-    char m_flag104;                    /* +104 — the byte flag = 1
+    bool m_flag104;                    /* +104 (bool — Qt's `dirty`; the vendor reads it with lbu) — the byte flag = 1
                                         * (init @0x50a2fc — pairs with
                                         * the +108 id) */
-    char m_flag105;                    /* +105 — init zeroes the byte
+    bool m_flag105;                    /* +105 (bool — Qt's `selected`) — init zeroes the byte
                                         * (@0x50a318) */
     char m_pad106[2];                  /* +106..+107 */
     int m_id108;                       /* +108 — the paragraph ID: the
@@ -2412,7 +2412,7 @@ public:
      * (valid, contxt, base, sheet_, factory_, nullstyle, keep_going,
      * b_cache). The vendor's CTextParagraph is new(124) and its D1 never
      * touches +124..; ~CRichText destroys the +128 context. */
-    char m_flag124;                    /* +124 — the STICKY eat flag:
+    bool m_flag124;                    /* +124 (bool — Qt's `valid`) — the STICKY eat flag:
                                         * eat @0x4ef58c sets it (1 =
                                         * matched, 0 = failed) and a
                                         * 0 makes eat/hasPrefix#1 fail
@@ -2430,7 +2430,7 @@ public:
     const QStyleSheetItem* m_rootItem144; /* +144 — init: the root item
                                         * from ss->item("") @0x514978
                                         * (the CONST overload) */
-    char m_flag148;                    /* +148 — the byte flag (= 1 —
+    bool m_flag148;                    /* +148 (bool — Qt's `keep_going`) — the byte flag (= 1 —
                                         * the 6-arg ctor @0x51782c;
                                         * init branches on it) */
     char m_pad149[3];                  /* +149..+151 */
