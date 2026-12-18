@@ -5,12 +5,12 @@
  *
  * THE VLEDraw DEPENDENCY ANALYSIS (8gBI — the recon of the smallest
  * members shows the class is DEEPLY INTERCONNECTED — NOT leaf-by-leaf):
- *  - Draw_zhu_shi_s (@0x56eabc, 260 B): iterates note_array (100×56
+ *  - Draw_zhu_shi_s (@0x56eabc, 260 B): iterates zhu_shi_s (100×56
  *    @0x7661E8 — the flag = [rec+0], bound 100); for each live note it
  *    calls **drawZhuShi(ZHU_SHI_S&, bool, int, int) (@0x56d85c — 4704 B!)**
  *    — the [gp−26372] slot. Its bool = (adjust_key == 1000) ?
  *    ((i ^ just_obj_no) < 1) : 0 — [gp−29680]=adjust_key (0x7656EC),
- *    [gp−26912]=just_obj_no (0x7656F4), [gp−32236]=note_array. So the
+ *    [gp−26912]=just_obj_no (0x7656F4), [gp−32236]=zhu_shi_s. So the
  *    SMALLEST Draw_* member depends on a 4704 B helper.
  *  - Draw_heihezi (@0x55f638, 364 B): 8 jalr's — NOT a leaf (calls
  *    helpers + the painter).
@@ -238,7 +238,7 @@ void VLEDraw::Draw_pic()
      *   branch delay slots); s4 = -1 (the sw/sh args); s5 = *[gp-20928]
      *   (the pen colour — DEAD, below).
      *   HEAD @0x55d83c: if (pic[i][3] == 0) → RETURN (the walker break —
-     *   the same flag==0 pattern as note_array/heihezi; the i == 200 bound
+     *   the same flag==0 pattern as zhu_shi_s/heihezi; the i == 200 bound
      *   rides the two loop tails — `li v0,200` + beq/bne).
      *   THE drawImage PATH: v0 = [pic[i][0]] (the QImage's data member —
      *   the QImageData* {ref@0, w@4, h@8}); w = data->w, h = data->h (the
@@ -410,7 +410,7 @@ void VLEDraw::Draw_heihezi()
      *   s1 = heihezi; s5 = s1 (the bound base); s6 = this (a0); s3 = this+40
      *   (the m_painter member — set in the CHECK's bnez delay slot); and
      *   s4 = *[gp-22480] (the pen colour — DEAD, see below).
-     *   LOOP (the note_array / Draw_zhu_shi_s flag-walker pattern):
+     *   LOOP (the zhu_shi_s / Draw_zhu_shi_s flag-walker pattern):
      *     CHECK @0x55f73c: flag = rec[0]; bnez flag -> BODY, else done.
      *     BODY  @0x55f684: setPen(s4); QColor c(rec[5]) [the QRgb ctor —
      *       qcolor.h:84 `QColor(QRgb, uint pixel=0xffffffff)`; the vendor's

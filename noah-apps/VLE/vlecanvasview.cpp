@@ -341,7 +341,7 @@ int pic[800];             /* @0x648934 (3200 B) — the PICTURE entry array:
                              image), B@12 (4 B — the ptr — NULL-checked)} —
                              saveToFile's loop (entries @pic+12..pic+3196,
                              the end = pic+3212) */
-int note_array[1400];     /* @0x7661E8 (5600 B = 100 × 56) — the NOTE
+int zhu_shi_s[1400];     /* @0x7661E8 (5600 B = 100 × 56) — the NOTE
                              array (vleNoteEdit::createData's — the 8gW
                              find_obj_to_move phase 3 + new_all_data's
                              L2 note-list): flag@+0, x1@+4, y1@+8,
@@ -350,12 +350,14 @@ extern int fact_dcjdq[];   /* the 8fL definition below — the fwd for
                               find_obj_to_move's phase 8 (8gW) */
 int first_do;             /* @0x648354 (4 B) — openFromFile sets 1 */
 /* The obj/ path globals (the 8fz initUI decode — the two .bss QStrings): */
-QString objdir_base;      /* .bss @0x648498 (4 B — the base dir; EMPTY at
-                             startup — NO writer found; read by initUI (the
-                             'obj/' base), vleXiangLabel::vlDrawBianZuXiang,
-                             vleYiBiao::C1, vleYiBiaoPan::choiceType — the
-                             dialog classes) */
-QString objdir;           /* .bss @0x6483B0 (4 B — objdir_base + "obj/"
+extern QString PICS_PATH;   /* vlfile.cpp @0x648498 — the vendor's single
+                             global. Ours had a SECOND, never-written
+                             QString here (PICS_PATH) for the same
+                             address, so bitmap_path was just "obj/"
+                             (2026-12-18). Readers: initUI (below),
+                             vleXiangLabel::vlDrawBianZuXiang, vleYiBiao::C1,
+                             vleYiBiaoPan::choiceType. */
+QString bitmap_path;           /* .bss @0x6483B0 (4 B — PICS_PATH + "obj/"
                              (initUI step 3); loadOriginalImage's object-dir
                              prefix — the 0x5549EC+ region reads it) */
 /* The wire/move global pair-set (the 8fG names — the neighbors:
@@ -384,33 +386,33 @@ int heihezi_x1;           /* @0x648384 (4 B) — createHeiHeZi's point (raw584) 
 int heihezi_y1;           /* @0x648388 (4 B) — (raw588) */
 /* The move-family flags (the 8gA names — the mousePress zero-set + the
  * findObject/mouseMove/mouseRelease/find_obj_to_move users): */
-int move_flag_38c;        /* @0x64838C (4 B) — mousePress zeroes; the
+int moving_huapian;        /* @0x64838C (4 B) — mousePress zeroes; the
                              mouseMove/findObject/mouseRelease users;
                              mousePress's post-findObject timer gate
                              (nonzero → no timer) */
-int move_flag_394;        /* @0x648394 (4 B) — same trio + mouseRelease */
-int move_flag_39c;        /* @0x64839C (4 B) — same trio + mouseRelease */
-int move_prep_4c4;        /* @0x6484C4 (4 B) — mousePress + find_obj_to_move
+int moving_yemian;        /* @0x648394 (4 B) — same trio + mouseRelease */
+int moving_citie;        /* @0x64839C (4 B) — same trio + mouseRelease */
+int adjust_dianxian_key;        /* @0x6484C4 (4 B) — mousePress + find_obj_to_move
                              (the 0x6484C8/need_redo neighborhood) */
-int move_prep_4c8;        /* @0x6484C8 (4 B) — same pair */
-int move_obj_idx;         /* @0x648398 (4 B) — findObject's selected-object
-                             index (the 8gC: mouseMove's move_flag_394 path
-                             reads fact_two_obj[move_obj_idx].type@+4 —
+int adjust_dianxian_no;        /* @0x6484C8 (4 B) — same pair */
+int adjust_yemian;         /* @0x648398 (4 B) — findObject's selected-object
+                             index (the 8gC: mouseMove's moving_yemian path
+                             reads fact_two_obj[adjust_yemian].type@+4 —
                              84 → moveShuiWeiJiYeMian, 85 →
                              moveWenDuJiYeMian; the findObject round sets
                              it) */
 /* The findObject scan-output globals (the 8gD names): */
-int hdbzq_idx;            /* @0x648390 (4 B) — the hdbzq scan's found
+int adjust_huapian;            /* @0x648390 (4 B) — the hdbzq scan's found
                              index (the just_obj_no twin; the type-12
                              滑动变阻器) */
-int citie_idx;            /* @0x6483A0 (4 B) — the type-91 (线圈与磁铁)
+int adjust_citie;            /* @0x6483A0 (4 B) — the type-91 (线圈与磁铁)
                              scan's found index */
-int citie_y;              /* @0x6483A4 (4 B) — the type-91 scan's found y */
-int geoA;                 /* @0x6483A8 (4 B) — the wire-anchor X (the
+int adjust_citie_y;              /* @0x6483A4 (4 B) — the type-91 scan's found y */
+int dianxian_x;                 /* @0x6483A8 (4 B) — the wire-anchor X (the
                              8gK: find_dianxian_xy's OUTPUT — the
                              [gp-32344] slot → here; find_obj_to_move's
                              phase-1 distance test reads it via the slot) */
-int geoB;                 /* @0x6483AC (4 B) — the wire-anchor Y (the
+int dianxian_y;                 /* @0x6483AC (4 B) — the wire-anchor Y (the
                              [gp-24432] slot → here) */
 /* AUDIT 2026-12-18 — THE "DEAD COLOUR SLOTS" WERE A MISREAD. 8gC (§38gq)
  * and 8gBM read [gp-22480] (0x646F10) and [gp-20928] (0x647520) as "0 IN
@@ -850,12 +852,18 @@ void NK2_HLS_fun();     /* @0x58C040 (1168 B) — REAL 8gAD */
 void write_answer();    /* @0x5C515C (2108 B) — REAL 8gAB */
 int make_dlk_apart();   /* @0x5C7228 (176 B) — implemented (returns 0) */
 /* (runcx @0x5ACE28, 3672 B — doing's poll loop only — NOT declared yet.) */
-int hls_I;              /* @0x7FDA50 (4 B) — the HLS input global (the
+int I;              /* @0x7FDA50 (4 B) — the HLS input global (the
                            doing prelude reads it before NK2_HLS_fun; the
-                           move* family copies it to hls_J — the
+                           move* family copies it to J — the
                            delay-slot store BEFORE the call) */
-int hls_J;              /* @0x7FDA54 (4 B) — the HLS output global */
-int T4[4002];           /* @0x7FCAA8 (16008 B = 4002 ints — the write_hls
+int J;              /* @0x7FDA54 (4 B) — the HLS output global */
+int bianliang_no[4002];  /* the vendor name (was T4). The vendor object is
+                           only 4008 B (501 x 8): write_hls overflows it into
+                           I, J and a[] once ids pass 501 (more than about
+                           166 junction entries). That layout-dependent
+                           overflow is not reproduced; ours is sized to
+                           the maximum use (2026-12-18). */
+                                 /* @0x7FCAA8 (16008 B = 4002 ints — the write_hls
                            24-B-entry builder: +0..7 = the header (never
                            written by write_hls), then n_anon 24-B anon
                            entries {id, anon+24, id+1, anon+28, id+2,
@@ -1393,9 +1401,9 @@ void NK2_HLS_fun()
      *   the final copy + RETURN.
      *
      * THE OVERFLOWS (the vendor's SAME flaws — faithful, no checks):
-     * hls_I > 500 → the local[501] + the memset(over, hlsI×4+4) run
-     * past their arrays (hls_I ≤ 3×500+500 after write_hls's phases
-     * 7-9 in the worst case); the gate (hls_I <= 0 → RETURN) + the
+     * I > 500 → the local[501] + the memset(over, hlsI×4+4) run
+     * past their arrays (I ≤ 3×500+500 after write_hls's phases
+     * 7-9 in the worst case); the gate (I <= 0 → RETURN) + the
      * memsets run BEFORE it (the vendor's order).
      *
      * THE $f2 REGISTER'S MULTIPLE ROLES (transcribed as one C
@@ -1403,8 +1411,8 @@ void NK2_HLS_fun()
      * (the elimination) → piv × b_dbl[s3] (the b elimination). */
 
     int local[501];           /* the 2004-B stack buffer — INTs (8gAD-fix (a)) */
-    int hlsI = hls_I;
-    int hlsJ = hls_J;
+    int hlsI = I;
+    int hlsJ = J;
     int k, i, t0, row;
     int s3 = 0, s4 = 0;       /* the max-update (row, col) — the s3/s4 registers */
     int a2v;                  /* over[1] — NEVER RELOADED (quirk (h)) */
@@ -1575,7 +1583,7 @@ void write_hls()
      *     t6→**−1.0** (the map had the pairs crossed);
      * (c) phase 8: end1 match → **1.0**, end2 match → **−1.0** (the
      *     map said "OR → −1.0"); the tail's zero loop runs when
-     *     hls_I **>= 2** (the bnez SKIPS it below — the map had the
+     *     I **>= 2** (the bnez SKIPS it below — the map had the
      *     condition REVERSED);
      * (d) **THE de−11344 constant = 1.0** ({0x00000000,0x3FF00000}
      *     @0x5CD3B0) — NOT 0.1585732123388423 (the 8gAC-fix: 0.15857
@@ -1588,28 +1596,28 @@ void write_hls()
      * nop). ALL phase-6 `a` stores go to **ROW 0** (absolute id
      * columns — the ids are unique per entry from phase 3, so no
      * overwrites). Phases 7/8/9 DO increment their row counters in
-     * the body (0x5C4DE0/0x5C4EF0 — rows (hls_I+1)...).
+     * the body (0x5C4DE0/0x5C4EF0 — rows (I+1)...).
      *
      * THE SEMANTICS: **"build the model matrix `a` (the 501-double
-     * rows) + the RHS `b` + clear `answer` from the T4 endpoint graph
+     * rows) + the RHS `b` + clear `answer` from the bianliang_no endpoint graph
      * (the anon/wire id assignment) — the input for NK2_HLS_fun's
      * Gaussian-elimination solver"** — the doing()-prelude's THIRD
      * step (NK2_Write_hls's tail target).
      *
      * THE PHASES:
-     * 1 (0x5C4AE0): hls_J = 0; hls_I = 0 (the 0x5C4B0C delay); the
+     * 1 (0x5C4AE0): J = 0; I = 0 (the 0x5C4B0C delay); the
      *    terminated wire scan (mode == 0 ends): clear +832/+836/
      *    +840/+844.
      * 2 (0x5C4B3C): the terminated anon scan: clear +36/+40/+48..+76
      *    — **SKIP +44** (the quirk — +44 survives until phase 3
      *    rewrites it).
-     * 3 (0x5C4B90): the T4 builder — the terminated anon scan: the
+     * 3 (0x5C4B90): the bianliang_no builder — the terminated anon scan: the
      *    24-B entry {id, anon+24, id+1, anon+28, id+2, anon+32} at
-     *    T4+8+24k; the ids **written BACK** to anon +36/+40/+44;
+     *    bianliang_no+8+24k; the ids **written BACK** to anon +36/+40/+44;
      *    id = 1 += 3; the 1501 cap (= 500×3+1).
      * 4 (0x5C4BF8): the terminated wire scan: **wire.+828 = id** (the
-     *    counter CONTINUES — REWRITTEN); the T4 wire entry {id,
-     *    wire.+824} (8 B — the cursor = T4 + id×8, contiguous with
+     *    counter CONTINUES — REWRITTEN); the bianliang_no wire entry {id,
+     *    wire.+824} (8 B — the cursor = bianliang_no + id×8, contiguous with
      *    the anon region: (1+3n)×8 = 8+24n); id += 1.
      * 5 (0x5C4C48, id > 0 — ALWAYS (id ≥ 1; the vendor's blez + the
      *    0x5C5144 skip path are DEAD)): the reset — for i = 0..id−1:
@@ -1619,25 +1627,25 @@ void write_hls()
      *    **ROW 0** (a2 ≡ 0 — the dead increment): per active entry
      *    (the counter cnt): a[id1] = **1.0**; b_dbl[cnt+1] =
      *    dbl@(anon+16/+20) (the a3 cursor from b+8); a[id2] = −1.0;
-     *    a[id3] = −dbl@(anon+8) (the neg.d); hls_I = cnt.
+     *    a[id3] = −dbl@(anon+8) (the neg.d); I = cnt.
      * 7 (0x5C4D70): the wire paint — the terminated wire scan, rows
-     *    (hls_I+1)... (+501 per wire BEFORE the paint — 0x5C4DE0):
-     *    the T4 SEARCH (the 501-bound walks — the value fields
-     *    T4+12+8k vs the id fields T4+8+8k, paired): end1 (wire.+8)
+     *    (I+1)... (+501 per wire BEFORE the paint — 0x5C4DE0):
+     *    the bianliang_no SEARCH (the 501-bound walks — the value fields
+     *    bianliang_no+12+8k vs the id fields bianliang_no+8+8k, paired): end1 (wire.+8)
      *    → t7; end2 (wire.+12) → t6 (**NOT-FOUND → the STALE
      *    REGISTER — the vendor's quasi-UB; the 0 stand-in,
      *    documented**); the stores: a[(row+t7)] = **1.0**;
      *    a[(row+wire[828])] = **−1e-08**; a[(row+t6)] = **−1.0** (the
-     *    8gAC pairing correction); hls_I = the wire counter.
+     *    8gAC pairing correction); I = the wire counter.
      * 8 (0x5C4E90): the anon×wire matrix (the key **anon.+24**) —
-     *    rows (hls_I+1)...: the terminated wire scan: end1 == anon.+24
+     *    rows (I+1)...: the terminated wire scan: end1 == anon.+24
      *    → a[(row+wire[828])] = 1.0; else end2 == anon.+24 →
      *    a[(row+wire[828])] = −1.0; then the entry's OWN: a[(row+
-     *    anon.+44)] = 1.0; hls_I = the counter.
+     *    anon.+44)] = 1.0; I = the counter.
      * 9 (0x5C4F90): the MIRROR (the key **anon.+28**; the own entry =
      *    **−1.0**; end1 → 1.0 / end2 → −1.0 — the same values as 8).
-     * TAIL (0x5C5090): a[(hls_I×501)+1] = 1.0; **if (hls_I >= 2)**:
-     *    zero (hls_I−1) 8-B pairs at a + hls_I×4008 + 16 (the
+     * TAIL (0x5C5090): a[(I×501)+1] = 1.0; **if (I >= 2)**:
+     *    zero (I−1) 8-B pairs at a + I×4008 + 16 (the
      *    0x5C50E0 loop); return (the vendor's v0 = 0 — void here).
      *
      * THE ROW STRIDE: 501 words = 4008 B (the answer size — the model
@@ -1645,7 +1653,7 @@ void write_hls()
      * gcc ×128−×4/×125/<<2/+a0 sequence). THE CONSTANTS: **1.0**
      * (de−11344/−11340), **−1.0** (de+16416/16420), **−1e-08** (de+
      * 9520/9524 = {0xE2308C3A,0xBE45798E} — 8gAC-verified bit-exact).
-     * THE OVERFLOW: the theoretical row count (hls_I ≤ 3×500+500 =
+     * THE OVERFLOW: the theoretical row count (I ≤ 3×500+500 =
      * 2000) exceeds `a`'s 499.5 rows — the vendor has the SAME flaw
      * (no bounds check; transcribed faithfully; the gate's arrays are
      * empty). */
@@ -1655,9 +1663,9 @@ void write_hls()
     int* wb;             /* the wire base cursor */
     int end1, end2, idx, t7, t6;
 
-    /* PHASE 1 — hls_J = 0; hls_I = 0; the wire clear (0x5C4AE0) */
-    hls_J = 0;
-    hls_I = 0;                        /* the 0x5C4B0C delay-slot store */
+    /* PHASE 1 — J = 0; I = 0; the wire clear (0x5C4AE0) */
+    J = 0;
+    I = 0;                        /* the 0x5C4B0C delay-slot store */
     for (i = 0; i < 500; i++) {
         wb = dianxian + i * 212;
         if (wb[205] == 0)             /* the mode ([wire+820]) — terminated */
@@ -1682,24 +1690,24 @@ void write_hls()
         e[10] = 0;                    /* +40 — NOT +44! */
     }
 
-    /* PHASE 3 — the T4 builder (0x5C4B90): the 24-B entries + the
+    /* PHASE 3 — the bianliang_no builder (0x5C4B90): the 24-B entries + the
      * id write-backs to anon +36/+40/+44 */
     id = 1;
     {
-        int* t = (int*)((char*)T4 + 8);    /* the builder cursor */
+        int* t = (int*)((char*)bianliang_no + 8);    /* the builder cursor */
         for (i = 0; i < 500; i++) {
             e = dianzu + i * 20;
             if (e[0] == 0)
                 break;
             t[0] = id;                /* the +0 = id */
             e[9] = id;                /* anon.+36 = id (write-back) */
-            t[1] = e[6];              /* T4+4 = anon.+24 */
-            t[3] = e[7];              /* T4+12 = anon.+28 */
+            t[1] = e[6];              /* bianliang_no+4 = anon.+24 */
+            t[3] = e[7];              /* bianliang_no+12 = anon.+28 */
             e[10] = id + 1;           /* anon.+40 */
-            t[5] = e[8];              /* T4+20 = anon.+32 */
+            t[5] = e[8];              /* bianliang_no+20 = anon.+32 */
             e[11] = id + 2;           /* anon.+44 */
-            t[2] = id + 1;            /* T4+8 = id+1 */
-            t[4] = id + 2;            /* T4+16 = id+2 */
+            t[2] = id + 1;            /* bianliang_no+8 = id+1 */
+            t[4] = id + 2;            /* bianliang_no+16 = id+2 */
             id += 3;
             if (id == 1501)           /* the 0x5C4BE0 bound (= 500 entries) */
                 break;
@@ -1707,10 +1715,10 @@ void write_hls()
         }
     }
 
-    /* PHASE 4 — the wire counter + the T4 wire region (0x5C4BF8):
+    /* PHASE 4 — the wire counter + the bianliang_no wire region (0x5C4BF8):
      * wire.+828 = id (REWRITTEN — NOT +8/end1!); {id, wire.+824} */
     {
-        int* t = (int*)((char*)T4 + id * 8);   /* contiguous: (1+3n)×8 = 8+24n */
+        int* t = (int*)((char*)bianliang_no + id * 8);   /* contiguous: (1+3n)×8 = 8+24n */
         for (i = 0; i < 500; i++) {
             wb = dianxian + i * 212;
             if (wb[205] == 0)
@@ -1752,12 +1760,12 @@ void write_hls()
             -*(double*)((char*)e + 8);           /* a[id3] = −dbl@(anon+8) — neg.d */
         cnt++;
     }
-    hls_I = cnt;
+    I = cnt;
 
-    /* PHASE 7 — the wire paint (0x5C4D70): rows (hls_I+1)...; the T4
+    /* PHASE 7 — the wire paint (0x5C4D70): rows (I+1)...; the bianliang_no
      * searches (the 501-bound paired walks) */
-    row = hls_I * 501;
-    cnt = hls_I;
+    row = I * 501;
+    cnt = I;
     t7 = 0; t6 = 0;                   /* THE STALE-REGISTER STAND-IN
                                        * (the vendor's not-found path —
                                        * documented) */
@@ -1770,10 +1778,10 @@ void write_hls()
         end1 = wb[2];                 /* wire.+8 */
         end2 = wb[3];                 /* wire.+12 */
         idx  = wb[207];               /* wire.+828 */
-        /* the end1 search (0x5C4DE4): the value fields T4+12+8k vs
-         * the id fields T4+8+8k */
-        pp = (int*)((char*)T4 + 12);
-        pi = (int*)((char*)T4 + 8);
+        /* the end1 search (0x5C4DE4): the value fields bianliang_no+12+8k vs
+         * the id fields bianliang_no+8+8k */
+        pp = (int*)((char*)bianliang_no + 12);
+        pi = (int*)((char*)bianliang_no + 8);
         c2 = 1;
         for (;;) {
             int v0 = *pp;
@@ -1784,8 +1792,8 @@ void write_hls()
             pi += 2;
         }
         /* the end2 search (0x5C4E10) → t6 */
-        pp = (int*)((char*)T4 + 12);
-        pi = (int*)((char*)T4 + 8);
+        pp = (int*)((char*)bianliang_no + 12);
+        pi = (int*)((char*)bianliang_no + 8);
         c2 = 1;
         for (;;) {
             int v0 = *pp;
@@ -1800,11 +1808,11 @@ void write_hls()
         *(double*)((char*)a + (row + t6) * 8)  = -1.0;
         cnt++;
     }
-    hls_I = cnt;
+    I = cnt;
 
     /* PHASE 8 — the anon×wire matrix, the key anon.+24 (0x5C4E90) */
-    row = hls_I * 501;
-    cnt = hls_I;
+    row = I * 501;
+    cnt = I;
     for (i = 0; i < 500; i++) {
         e = dianzu + i * 20;
         if (e[0] == 0)
@@ -1822,12 +1830,12 @@ void write_hls()
         }
         *(double*)((char*)a + (row + e[11]) * 8) = 1.0;   /* own: anon.+44 → 1.0 */
     }
-    hls_I = cnt;
+    I = cnt;
 
     /* PHASE 9 — the MIRROR: the key anon.+28; the own entry → −1.0
      * (0x5C4F90) */
-    row = hls_I * 501;
-    cnt = hls_I;
+    row = I * 501;
+    cnt = I;
     for (i = 0; i < 500; i++) {
         e = dianzu + i * 20;
         if (e[0] == 0)
@@ -1845,14 +1853,14 @@ void write_hls()
         }
         *(double*)((char*)a + (row + e[11]) * 8) = -1.0;  /* own → −1.0 */
     }
-    hls_I = cnt;
+    I = cnt;
 
     /* THE TAIL (0x5C5090): the final 1.0 store + the conditional
-     * zero loop (hls_I >= 2 — the map had it REVERSED) */
-    *(double*)((char*)a + hls_I * 4008 + 8) = 1.0;
-    if (hls_I >= 2) {
-        int* p = (int*)((char*)a + hls_I * 4008 + 16);
-        int c = 2, endv = hls_I + 1;
+     * zero loop (I >= 2 — the map had it REVERSED) */
+    *(double*)((char*)a + I * 4008 + 8) = 1.0;
+    if (I >= 2) {
+        int* p = (int*)((char*)a + I * 4008 + 16);
+        int c = 2, endv = I + 1;
         while (c != endv) {
             c++;
             p[0] = 0; p[1] = 0;
@@ -2280,13 +2288,13 @@ void VLECanvasView::initUI()
      * last call. THE MACHINE:
      * 1. setFixedSize(320, 214) (@0x559230).
      * 2. new_all_data() (@0x55924c — the FULL reset; the 8fy doc).
-     * 3. THE obj/ PATH GLOBALS: QString tmp(objdir_base) (the copy-ctor
+     * 3. THE obj/ PATH GLOBALS: QString tmp(PICS_PATH) (the copy-ctor
      *    @0x559264 from the [gp-26772]→0x648498 .bss global — EMPTY at
      *    startup, no writer found; read by vleXiangLabel::
      *    vlDrawBianZuXiang + vleYiBiao::C1 + vleYiBiaoPan::choiceType —
      *    the dialog classes); + QString::fromLatin1('obj/' @0x5CE1A8,
      *    -1); operator+=; then operator= into the [gp-25956]→0x6483B0
-     *    .bss global (objdir — loadOriginalImage's object-dir prefix —
+     *    .bss global (bitmap_path — loadOriginalImage's object-dir prefix —
      *    the 0x5549EC+ region reads it).
      * 4. show_sign = 0 (the 0x559368 DELAY SLOT — the compiler hoisted
      *    the [gp-21516]→0x7656E4 store into the QFont copy-ctor's delay
@@ -2328,7 +2336,7 @@ void VLECanvasView::initUI()
      * format; the prefix is likely a table-selector). */
     setFixedSize(320, 214);
     new_all_data();
-    objdir = objdir_base + "obj/";
+    bitmap_path = PICS_PATH + "obj/";
     show_sign = 0;
     QFont f = font();
     f.setPointSize(12);
@@ -3165,8 +3173,8 @@ void deal_fact_two_obj_data()
 }
 
 /* deal_zhu_shi_s_data — @0x5C82A8 (700 B) — 8gAG COMMENT-ONLY STUB:
- * the **note_array COMPACTION + THE REF-COUNTED CONTAINER DELETION**
- * (note_array = 100×56 @0x7661E8; **the flag = [rec+0]**; bound 99/100
+ * the **zhu_shi_s COMPACTION + THE REF-COUNTED CONTAINER DELETION**
+ * (zhu_shi_s = 100×56 @0x7661E8; **the flag = [rec+0]**; bound 99/100
  * — the slti-99 gate after the scan). THE MACHINE (the full
  * re-derivation — dfd3.txt):
  * - THE COMPACTION (recs k..98 ← recs k+1..99): the words +0/+4/+8/
@@ -3207,7 +3215,7 @@ void VLECanvasView::deleteObject()
      * 0. THE PREAMBLE (0x54528C): the QString null-attach (the
      *    [gp-24332] shared-null slot — the beqz → makeSharedNull()
      *    @0x546E1C lazy-init, ref++ into [sp+96] — the local that
-     *    lives for the WHOLE function); **move_prep_4c4 == 1 →
+     *    lives for the WHOLE function); **adjust_dianxian_key == 1 →
      *    0x545C80** (the ALTERNATE path — its own query @0x545D28 +
      *    deal_dianxian_data @0x545E74 + doing @0x545EB8); else
      *    **m_bgFlag (this+212) = 1** (the quirk — the delete sets the
@@ -3309,7 +3317,7 @@ void VLECanvasView::procTiming()
      * 0. update_t() (@0x52F464 — the clock/elapsed function — blocked
      *    on allbl/myallbl).
      * 1. THE GATE: dianxian_lian1 == 1 || byte600 == 1 → check ONLY
-     *    move_flag_38c/39c/394: any != 0 → the phase-2 redraw gate;
+     *    moving_huapian/39c/394: any != 0 → the phase-2 redraw gate;
      *    all == 0 → EPILOGUE. (The wire-drawing/pressed states skip
      *    everything else.)
      * 2. if ([this+576] > 0) → redraw().
@@ -3674,9 +3682,9 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
      *    raw584 = x; raw588 = y (+584/+588 — the m_coords576[2]/[3]
      *    int view).
      * 3. THE ZERO-SET (@0x5547a4-5547e0, in order): moving (0x64837C) =
-     *    0; move_prep_4c8 (0x6484C8) = 0; move_prep_4c4 (0x6484C4) = 0;
-     *    move_flag_38c (0x64838C) = 0; move_flag_39c (0x64839C) = 0;
-     *    move_flag_394 (0x648394) = 0; **the +600 BYTE = 1**
+     *    0; adjust_dianxian_no (0x6484C8) = 0; adjust_dianxian_key (0x6484C4) = 0;
+     *    moving_huapian (0x64838C) = 0; moving_citie (0x64839C) = 0;
+     *    moving_yemian (0x648394) = 0; **the +600 BYTE = 1**
      *    (@0x5547d8 — m_coords576[24]); adjust_key = 0 (the 0x5547e0
      *    DELAY SLOT of the findHeiHeZi call — before its body; the
      *    function doesn't read adjust_key → unobservable).
@@ -3696,7 +3704,7 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
      *    raw588) == 0) return (the miss). HIT: if dianxian_lian1 != 1:
      *    if adjust_key == -1 → auto_make_dotxy() (the 8fg REAL) then
      *    redraw() (the 8fl REAL); else redraw(). Then the TIMER GATE:
-     *    move_flag_38c || move_flag_394 || move_flag_39c → return;
+     *    moving_huapian || moving_yemian || moving_citie → return;
      *    adjust_key == 0 && dianxian_lian1 != 1 → return; else
      *    raw592 = x; raw596 = y; m_ptr204->start(300, true).
      *
@@ -3715,11 +3723,11 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
     *(int*)(void*)&m_coords576[2] = x;     /* +584 raw584 */
     *(int*)(void*)&m_coords576[3] = y;     /* +588 raw588 */
     moving = 0;
-    move_prep_4c8 = 0;
-    move_prep_4c4 = 0;
-    move_flag_38c = 0;
-    move_flag_39c = 0;
-    move_flag_394 = 0;
+    adjust_dianxian_no = 0;
+    adjust_dianxian_key = 0;
+    moving_huapian = 0;
+    moving_citie = 0;
+    moving_yemian = 0;
     ((char*)m_coords576)[24] = 1;          /* +600 the BYTE */
     int hh = findHeiHeZi(x, y);
     adjust_key = 0;                        /* the delay slot — pre-call */
@@ -3750,7 +3758,7 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
             redraw();
         }
     }
-    if (move_flag_38c || move_flag_394 || move_flag_39c)
+    if (moving_huapian || moving_yemian || moving_citie)
         return;
     if (adjust_key == 0 && dianxian_lian1 != 1)
         return;
@@ -3768,9 +3776,9 @@ void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
      * 2. **m_ptr204->stop()** (@0x5544c4 — the procTiming
      *    timer stops on EVERY release).
      * 3. raw584 = e->x(); raw588 = e->y(); ck = creat_key (the local).
-     *    move_flag_38c = 0; move_flag_39c = 0; move_flag_394 = 0 (the
+     *    moving_huapian = 0; moving_citie = 0; moving_yemian = 0 (the
      *    0x554514 store is the beqz's DELAY SLOT — both paths). (The
-     *    move_prep_4c4/4c8 are NOT touched here — press zeroes them.)
+     *    adjust_dianxian_key/4c8 are NOT touched here — press zeroes them.)
      * 4. THE ck DISPATCH:
      *    - ck == 2000 && make_heihezi (@0x648380) == 1 → **toCreateHei
      *      HeZi()** (the 8fo comment-only); +600 BYTE = 0 (the 0x554718
@@ -3816,9 +3824,9 @@ void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
     *(int*)(void*)&m_coords576[2] = e->x();     /* +584 raw584 */
     *(int*)(void*)&m_coords576[3] = e->y();     /* +588 raw588 */
     int ck = creat_key;
-    move_flag_38c = 0;
-    move_flag_39c = 0;
-    move_flag_394 = 0;
+    moving_huapian = 0;
+    moving_citie = 0;
+    moving_yemian = 0;
     if (ck == 2000 && make_heihezi == 1) {
         toCreateHeiHeZi();
         ((char*)m_coords576)[24] = 0;           /* +600 = 0 */
@@ -3903,12 +3911,12 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
      *       painter.Rectangle(heihezi_x1, heihezi_y1, raw584, raw588);
      *       painter.end(); repaint; return. (make_heihezi == 1 &&
      *       byte600 != 1 → falls to b.)
-     *    b. move_flag_38c == 1 → m_bgFlag(+212) = 1; **moveHuaPian()**.
-     *    c. move_flag_394 == 1 → type = fact_two_obj[**move_obj_idx**
+     *    b. moving_huapian == 1 → m_bgFlag(+212) = 1; **moveHuaPian()**.
+     *    c. moving_yemian == 1 → type = fact_two_obj[**adjust_yemian**
      *       (@0x648398 — findObject's output)].type@+4; 84 → m_bgFlag
      *       = 1 + **moveShuiWeiJiYeMian()**; 85 → + **moveWenDuJiYeMian
      *       ()**; else → falls to d.
-     *    d. move_flag_39c == 1 → m_bgFlag = 1; **moveCiTie()**.
+     *    d. moving_citie == 1 → m_bgFlag = 1; **moveCiTie()**.
      *    e. dianxian_lian1 == 1 → **THE WIRE PREVIEW**: m_back =
      *       m_screen; VLPainter painter(&m_screen); QColor c;
      *       c.setRgb(150, 150, 250); QPen pen(c, 2, Qt::SolidLine);
@@ -4006,13 +4014,13 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
         repaint(0, 0, r.width(), r.height(), FALSE);
         return;                             /* ~painter at scope exit */
     }
-    if (move_flag_38c == 1) {
+    if (moving_huapian == 1) {
         m_bgFlag = 1;
         moveHuaPian();
         return;
     }
-    if (move_flag_394 == 1) {
-        int* e5 = (int*)((char*)fact_two_obj + move_obj_idx * 312);
+    if (moving_yemian == 1) {
+        int* e5 = (int*)((char*)fact_two_obj + adjust_yemian * 312);
         int type = e5[1];                      /* +4 */
         if (type == 84) {
             m_bgFlag = 1;
@@ -4026,7 +4034,7 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
         }
         /* else falls to d */
     }
-    if (move_flag_39c == 1) {
+    if (moving_citie == 1) {
         m_bgFlag = 1;
         moveCiTie();
         return;
@@ -4106,8 +4114,8 @@ int VLECanvasView::findObject(int x, int y)
      *    ss == 1 → TEST B: a0 = (int)(float)(d * 60.0) ({0, 0x404E0000}
      *    @0x5D0EE8); hit when rx+(a0−37)/2r < x < rx+(a0−25)/2r &&
      *    ry−11 < y < ry+2. ss ∉ {0,1} → NO test (the entries just pass).
-     *    Hit → move_flag_38c = 1; **adjust_key = 12** (the 变阻器 key);
-     *    just_obj_no = cnt; hdbzq_idx = cnt; return 1.
+     *    Hit → moving_huapian = 1; **adjust_key = 12** (the 变阻器 key);
+     *    just_obj_no = cnt; adjust_huapian = cnt; return 1.
      * 2. THE TYPE-84 SCAN (fact_two_obj, 200 × 312 — walker w = &rec+8):
      *    flag == 0 → section 3. type@+4 == 84 && xf−25 < x < xf+25
      *    (xf = rec+20) && (val − 22.523) < y < (val + 22.523) — **val =
@@ -4115,8 +4123,8 @@ int VLECanvasView::findObject(int x, int y)
      *    cvt.d.w + add.d chain — the offsets are WALKER-relative, w =
      *    rec+8: lw/lwc1 16(w), 256(w); AUDIT 2026-12-18 corrected the
      *    8gD reading "float@rec+16 + double@rec+256"); K = {0x53F7CED9, 0x403685E3} = 22.523 (the SAME
-     *    constant as mouseMove's threshold!). Hit → move_flag_394 = 1;
-     *    adjust_key = 84; just_obj_no = move_obj_idx = cnt; return 1.
+     *    constant as mouseMove's threshold!). Hit → moving_yemian = 1;
+     *    adjust_key = 84; just_obj_no = adjust_yemian = cnt; return 1.
      *    **THE COUNTER QUIRK: the second-comparison miss (0x53106C →
      *    0x530FE0) SKIPS the cnt increment** — cnt can LAG the walker
      *    index (transcribed literally — the hit uses cnt as-is; the
@@ -4124,15 +4132,15 @@ int VLECanvasView::findObject(int x, int y)
      * 3. THE TYPE-85 SCAN: K = 4.0 ({0, 0x40100000} @0x5CFF70); **the
      *    ASYMMETRIC x-box: xf−11 < x < xf−2** (the quirk — 84's is the
      *    symmetric ±25); same val formula, (val−4) < y < (val+4). Hit →
-     *    move_flag_394 = 1; adjust_key = 85; the indices = cnt; return 1.
+     *    moving_yemian = 1; adjust_key = 85; the indices = cnt; return 1.
      *    (All misses increment here — the clean loop.)
      * 4. THE TYPE-91 SCAN (线圈与磁铁): x-box **xf−16 < x < xf+4**;
      *    **val91 = (double)rec[6] (int @rec+24) − *(double*)(rec+256)**
      *    (the SUBTRACTION — walker-relative 16(w)/248(w), AUDIT
      *    2026-12-18; 8gD read rec+16/rec+248); hit when val91 < y && y <
      *    rec[6]−22. Hit →
-     *    move_flag_39c = 1; **citie_y = y**; adjust_key = 91; just_obj_no
-     *    = citie_idx = cnt; return 1. (**THE SECOND-COMPARISON MISS
+     *    moving_citie = 1; **adjust_citie_y = y**; adjust_key = 91; just_obj_no
+     *    = adjust_citie = cnt; return 1. (**THE SECOND-COMPARISON MISS
      *    SKIPS THE INCREMENT AGAIN** — 0x531200 → 0x531180.)
      * 5. THE TAIL (@0x531240): creat_key != −1 → **return
      *    find_obj_to_move(x, y)** (the 3836-B stub). creat_key == −1 →
@@ -4171,10 +4179,10 @@ int VLECanvasView::findObject(int x, int y)
                 int q2 = (a0 - hi) / 2;
                 if (rx + q1 < x && x < rx + q2 &&
                     ry - ylo < y && y < ry + yhi) {
-                    move_flag_38c = 1;
+                    moving_huapian = 1;
                     adjust_key = 12;            /* the 变阻器 key */
                     just_obj_no = cnt;
-                    hdbzq_idx = cnt;
+                    adjust_huapian = cnt;
                     return 1;
                 }
             }
@@ -4201,10 +4209,10 @@ int VLECanvasView::findObject(int x, int y)
                     double val = (double)rec[6]
                                + *(double*)((char*)rec + 264);
                     if (val - 22.523 < (double)y && (double)y < val + 22.523) {
-                        move_flag_394 = 1;
+                        moving_yemian = 1;
                         adjust_key = 84;
                         just_obj_no = cnt;
-                        move_obj_idx = cnt;
+                        adjust_yemian = cnt;
                         return 1;
                     }
                     /* THE 0x53106C QUIRK: no cnt++ */
@@ -4239,10 +4247,10 @@ int VLECanvasView::findObject(int x, int y)
                     double val = (double)rec[6]
                                + *(double*)((char*)rec + 264);
                     if (val - 4.0 < (double)y && (double)y < val + 4.0) {
-                        move_flag_394 = 1;
+                        moving_yemian = 1;
                         adjust_key = 85;
                         just_obj_no = cnt;
-                        move_obj_idx = cnt;
+                        adjust_yemian = cnt;
                         return 1;
                     }
                 }
@@ -4273,11 +4281,11 @@ int VLECanvasView::findObject(int x, int y)
                                  - *(double*)((char*)rec + 256);
                     if (val91 < (double)y) {
                         if (y < r16 - 22) {
-                            move_flag_39c = 1;
-                            citie_y = y;
+                            moving_citie = 1;
+                            adjust_citie_y = y;
                             adjust_key = 91;
                             just_obj_no = cnt;
-                            citie_idx = cnt;
+                            adjust_citie = cnt;
                             return 1;
                         }
                         /* THE QUIRK: the second-comparison miss skips */
@@ -4370,19 +4378,19 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    847+1 split): [+820] == 1 || == 4 → the point count [+816]
      *    (> 0); each point (walker @+16, +8 stride, [+816] count):
      *    **the ±9 BOX: point.x−9 < x < point.x+9 && point.y−9 < y <
-     *    point.y+9** → HIT: move_prep_4c8 = record n; moving = 1;
+     *    point.y+9** → HIT: adjust_dianxian_no = record n; moving = 1;
      *    **adjust_key = −1** (the wire mode); just_obj_no = the point
      *    index (the net-zero a2++/a2-- quirk — the findObject family
-     *    artifact); move_prep_4c4 = 1; return 1.
+     *    artifact); adjust_dianxian_key = 1; return 1.
      * PHASE 2 — THE WIRE GEOMETRY (the [+820] == 1 && [+816] != 0
      *    records; the 847n/n/105n counter triple at [24/28/32(sp)];
      *    the 8gS re-decode CORRECTS the 8gG constant — see below):
      *    find_dianxian_xy(this, n, 1) + the THREE sqrt distances:
-     *    **dist(geoA, point1), dist((x,y), geoA), dist((x,y),
+     *    **dist(dianxian_x, point1), dist((x,y), dianxian_x), dist((x,y),
      *    point1)** where point1 = (rec+16, rec+20) (the FIRST point)
-     *    and geoA/geoB = *[0x6483A8]/[0x6483AC] (find_dianxian_xy's
+     *    and dianxian_x/dianxian_y = *[0x6483A8]/[0x6483AC] (find_dianxian_xy's
      *    outputs — the [gp-32344]/[gp-24432] slots); **the test
-     *    (@0x524834): |(int)dist(geoA, point1) − (dist((x,y), geoA)
+     *    (@0x524834): |(int)dist(dianxian_x, point1) − (dist((x,y), dianxian_x)
      *    + dist((x,y), point1))| <= 1.0** — the
      *    **de−11344/−11340 pair = {0x00000000, 0x3FF00000} = 1.0
      *    @0x5CD3B0 (f28/f29 → f26 via mov.d) — the 1.0 constant
@@ -4391,7 +4399,7 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    mouseRelease's K" claim was WRONG — 0x5CD350 = de−11440 =
      *    0.15857 belongs to vlsind ONLY; mouseRelease's K IS the same
      *    de−11344 = 1.0)** — the collinearity / point-on-segment check
-     *    ((x,y) lies on the geoA—point1 segment within tolerance);
+     *    ((x,y) lies on the dianxian_x—point1 segment within tolerance);
      *    then find_dianxian_xy(this, n, 2) + the same triple on the
      *    LAST point (the (106n + count − 1)<<3 + dianxian index —
      *    [sp+32] = 105n, [sp+24] = n, +847n/848n the counter triple)
@@ -4406,15 +4414,15 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    dianxian+820). PHASE 2's sub-paths: **mode==1 && count!=0 →
      *    0x524740** (endpoint1 test → endpoint2 test → segment loop);
      *    **count==0 (mode 1 or 4) → 0x524B10** (endpoint1 + endpoint2
-     *    tests ONLY — no segment loop; the hit → move_prep_4c4 = s6 =
+     *    tests ONLY — no segment loop; the hit → adjust_dianxian_key = s6 =
      *    1); **mode==4 && count!=0 → SKIP** (the 0x524738 bne s4,1 →
      *    the next record). **THE UNIFIED PHASE-2 HIT (all three
-     *    sub-paths): move_prep_4c4 = 1 (the mode/s6 — always 1 here),
-     *    move_prep_4c8 = n ([sp+24]), adjust_key = −1, return 1** (the
+     *    sub-paths): adjust_dianxian_key = 1 (the mode/s6 — always 1 here),
+     *    adjust_dianxian_no = n ([sp+24]), adjust_key = −1, return 1** (the
      *    s4/s6 register tangle resolves to 1 consistently — the 8gV
      *    finding). (Phase 1's hit is DIFFERENT: 0x524618 — move_prep_
      *    4c8 = n; moving = 1; adjust_key = −1; just_obj_no = the point
-     *    index; move_prep_4c4 = 1; return 1.)
+     *    index; adjust_dianxian_key = 1; return 1.)
      * PHASE 3 — THE NOTE-ARRAY BOX SCAN (0x7661E8, 100 × 56; the
      *    8gT re-decode @0x524C88): the flag@0 != 0 gate (the [+0]
      *    walker); **the box: rec+4 (x1), rec+8 (y1), rec+12 (w),
@@ -4509,15 +4517,15 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      *    d_y = a2 (the declared drag deltas @0x648370/74), moving = 1,
      *    old_x = x, old_y = y → return; 0x525380: adjust_key = 81 +
      *    just_obj_no = a3 + a1 = x−?, a2 = y−? → falls into 0x525204.
-     * THE DEPS: find_dianxian_xy (**the 8gK REAL** — geoA/geoB its
-     *    outputs), sqrt ✓, the declared globals (move_prep_4c4/4c8,
+     * THE DEPS: find_dianxian_xy (**the 8gK REAL** — dianxian_x/dianxian_y its
+     *    outputs), sqrt ✓, the declared globals (adjust_dianxian_key/4c8,
      *    moving, d_x/d_y, old_x/old_y, ddszkg_station, adjust_key,
      *    just_obj_no). **THE 8gS SLOT RESOLUTIONS (phase 1 — all
-     *    confirmed)**: [gp-21924]→&move_prep_4c8 (0x6484C8);
-     *    [gp-25124]→&moving (0x64837C); [gp-27628]→&move_prep_4c4
+     *    confirmed)**: [gp-21924]→&adjust_dianxian_no (0x6484C8);
+     *    [gp-25124]→&moving (0x64837C); [gp-27628]→&adjust_dianxian_key
      *    (0x6484C4); [gp-29680]→&adjust_key; [gp-26912]→&just_obj_no;
-     *    [gp-20668]→&ddszkg_station (0x64835C); [gp-32344]→&geoA;
-     *    [gp-24432]→&geoB. The net-zero ++/-- hit artifacts (the
+     *    [gp-20668]→&ddszkg_station (0x64835C); [gp-32344]→&dianxian_x;
+     *    [gp-24432]→&dianxian_y. The net-zero ++/-- hit artifacts (the
      *    findObject family pattern — the 0x524618/0x52461C a2++/a2--
      *    before the just_obj_no store). */
     int i, j;
@@ -4525,9 +4533,9 @@ int VLECanvasView::find_obj_to_move(int x, int y)
     int* rec;
 
     /* PHASE 1 — the ±9 dianxian POINT scan (the mode 1/4 wires; the
-     * ±9 STRICT box on each point). Hit (0x524618): move_prep_4c8 = i;
+     * ±9 STRICT box on each point). Hit (0x524618): adjust_dianxian_no = i;
      * moving = 1; adjust_key = −1; just_obj_no = the point index (the
-     * net-zero a2++/a2-- quirk); move_prep_4c4 = 1; return 1. */
+     * net-zero a2++/a2-- quirk); adjust_dianxian_key = 1; return 1. */
     for (i = 0; i < 500; i++) {
         w = dianxian + i * 212;
         int mode = w[205];              /* +820 */
@@ -4543,11 +4551,11 @@ int VLECanvasView::find_obj_to_move(int x, int y)
             for (j = 0; j < cnt; j++) {
                 int px = pts[2*j], py = pts[2*j + 1];
                 if (x > px - 9 && x < px + 9 && y > py - 9 && y < py + 9) {
-                    move_prep_4c8 = i;
+                    adjust_dianxian_no = i;
                     moving = 1;
                     adjust_key = -1;
                     just_obj_no = j;
-                    move_prep_4c4 = 1;
+                    adjust_dianxian_key = 1;
                     return 1;
                 }
             }
@@ -4558,7 +4566,7 @@ int VLECanvasView::find_obj_to_move(int x, int y)
      * the 1.0 three-sqrt test). THE SUB-PATHS: mode1&&cnt!=0 →
      * endpoint1 + endpoint2 + segment loop; cnt==0 (mode 1 or 4) →
      * anchor1—anchor2 (0x524B10); mode4&&cnt!=0 → skip. THE UNIFIED
-     * HIT: move_prep_4c4 = 1; move_prep_4c8 = i; adjust_key = −1;
+     * HIT: adjust_dianxian_key = 1; adjust_dianxian_no = i; adjust_key = −1;
      * return 1. */
     for (i = 0; i < 500; i++) {
         w = dianxian + i * 212;
@@ -4573,21 +4581,21 @@ int VLECanvasView::find_obj_to_move(int x, int y)
              * anchors, no points */
             find_dianxian_xy(i, 1);
             {
-                int a1x = geoA, a1y = geoB;
+                int a1x = dianxian_x, a1y = dianxian_y;
                 find_dianxian_xy(i, 2);
-                if (fotm_collinear(a1x, a1y, geoA, geoB, x, y))
+                if (fotm_collinear(a1x, a1y, dianxian_x, dianxian_y, x, y))
                     goto phase2_hit;
             }
         } else if (mode == 1) {
             /* endpoint 1 (point1 = rec+16/rec+20) */
             find_dianxian_xy(i, 1);
-            if (fotm_collinear(geoA, geoB, w[4], w[5], x, y))
+            if (fotm_collinear(dianxian_x, dianxian_y, w[4], w[5], x, y))
                 goto phase2_hit;
             /* endpoint 2 (the LAST point) */
             find_dianxian_xy(i, 2);
             {
                 int* last = (int*)((char*)w + 16 + 8 * (cnt - 1));
-                if (fotm_collinear(geoA, geoB, last[0], last[1], x, y))
+                if (fotm_collinear(dianxian_x, dianxian_y, last[0], last[1], x, y))
                     goto phase2_hit;
             }
             /* the segment loop (the consecutive point pairs) */
@@ -4604,8 +4612,8 @@ int VLECanvasView::find_obj_to_move(int x, int y)
     }
     goto phase3_start;
 phase2_hit:
-    move_prep_4c4 = 1;
-    move_prep_4c8 = i;
+    adjust_dianxian_key = 1;
+    adjust_dianxian_no = i;
     adjust_key = -1;
     return 1;
 
@@ -4613,7 +4621,7 @@ phase3_start:
     /* PHASE 3 — the note-array box (0x7661E8, 100×56; the flag@0
      * gate; the x1<y1<w<h STRICT box). adjust_key = 1000. */
     for (i = 0; i < 100; i++) {
-        rec = note_array + i * 14;      /* 56 B = 14 words */
+        rec = zhu_shi_s + i * 14;      /* 56 B = 14 words */
         if (rec[0] == 0)
             break;                      /* → phase 4 */
         {
@@ -4814,7 +4822,7 @@ static const DCDTrip t_biao[3] = {
  * chain). On a match it returns 1 with *px/*py = the terminal's SCREEN
  * coordinates (origin + the delta pair — the handler cluster
  * @0x523E7C-0x524454); on no match it returns 0 with *pCount = the
- * stage's loop counter (the machine's tail leftover — geoB's no-match
+ * stage's loop counter (the machine's tail leftover — dianxian_y's no-match
  * value; the counter = the first zero-guard index, or n on
  * exhaustion). */
 static int fdx_scan_array(int* arr, int n, int strideB, int guardB,
@@ -4853,7 +4861,7 @@ int VLECanvasView::find_dianxian_xy(int n, int end)
      * ON A MATCH the handler cluster (@0x523E7C-0x524454 — 24 handlers,
      * the per-array/per-terminal coordinate math) computes the
      * terminal's SCREEN coordinates and the shared tail (@0x523B24 /
-     * @0x523E64 — the two chains' copies) stores **geoA = x; geoB =
+     * @0x523E64 — the two chains' copies) stores **dianxian_x = x; dianxian_y =
      * y** (the [gp-32344]/[gp-24432] slots → 0x6483A8/AC). THE
      * two_obj handler's SPECIAL (0x523E7C/0x523F00): the element =
      * the LAST one (k = count−1 — **NO show_sign shift here**, unlike
@@ -4861,12 +4869,12 @@ int VLECanvasView::find_dianxian_xy(int n, int end)
      * (+40/+44), the B-id match → the B-set (+104/+108); the origin =
      * **+20/+24** (xf/yf — the SAME pair the hitbox scan uses — the
      * 8gJ-fix cross-confirmation). THE NO-MATCH leftover (all six
-     * stages exhausted): geoA = **&dianxian[n]** (the record POINTER
-     * as the anchor — the caller's |(int)dist((x,y), geoA) − sum| ≤ K
-     * test fails on the pointer garbage → inert), geoB = stage 6's
-     * loop counter. THE RETURN (v0 = &geoA — the store-sequence
+     * stages exhausted): dianxian_x = **&dianxian[n]** (the record POINTER
+     * as the anchor — the caller's |(int)dist((x,y), dianxian_x) − sum| ≤ K
+     * test fails on the pointer garbage → inert), dianxian_y = stage 6's
+     * loop counter. THE RETURN (v0 = &dianxian_x — the store-sequence
      * leftover) is **DEAD at ALL FOUR call sites** (find_obj_to_move
-     * reads geoA/geoB via the slots — 0x52475C/0x524768 etc.). */
+     * reads dianxian_x/dianxian_y via the slots — 0x52475C/0x524768 etc.). */
     int* wire = dianxian + n * 212;   /* the 848-B stride */
     int idWanted;
     int px = 0, py = 0, cnt = 0, hit = 0;
@@ -4922,14 +4930,14 @@ int VLECanvasView::find_dianxian_xy(int n, int end)
             hit = 1;
     }
     if (hit) {
-        geoA = px;
-        geoB = py;
+        dianxian_x = px;
+        dianxian_y = py;
     } else {
         /* the machine's no-match leftover (inert — see above) */
-        geoA = (int)wire;
-        geoB = cnt;
+        dianxian_x = (int)wire;
+        dianxian_y = cnt;
     }
-    return (int)&geoA;    /* the machine's v0 leftover — DEAD at all
+    return (int)&dianxian_x;    /* the machine's v0 leftover — DEAD at all
                              four call sites */
 }
 
@@ -5155,9 +5163,9 @@ int VLECanvasView::do_creat_dianxian(int x, int y)
 void VLECanvasView::moveCiTie()
 {
     /* @0x525EE4 (516 B — DECODED REAL 8gH: THE 磁贴 (type-91 citie) DRAG —
-     * mouseMove's move_flag_39c target. THE MACHINE:
-     * rec = &fact_two_obj[citie_idx] (the 312 stride); dy = raw588 −
-     * citie_y; **d2 = dbl@rec+256 − (double)dy** (the drag delta on the
+     * mouseMove's moving_citie target. THE MACHINE:
+     * rec = &fact_two_obj[adjust_citie] (the 312 stride); dy = raw588 −
+     * adjust_citie_y; **d2 = dbl@rec+256 − (double)dy** (the drag delta on the
      * physical quantity); THE CLAMP (the half-store quirk!): w256[0] =
      * d2's LSW UNCONDITIONALLY; then if (97.5 < d2) → dbl256 = **97.0**
      * ({0, 0x40584000} @0x5D0EE0); else if (d2 < 60.0) → dbl256 = 60.0
@@ -5167,15 +5175,15 @@ void VLECanvasView::moveCiTie()
      * via the word-level union). Then: frac = newdbl256 − (double)
      * (int)olddbl256 (the cvt.w.d + cvt.d.w round-trip); **dbl@rec+240
      * = ((−frac) × dbl@264 × dbl@272) / 200.0** ({0, 0x40690000} @
-     * 0x5D0EF0 — the explicit mul/div chain); citie_y = raw588; THE HLS
-     * PRELUDE (fact_to_obj → make_dlk_link → NK2_Write_hls → **hls_J =
-     * hls_I (the DELAY-SLOT store @0x526064 — BEFORE NK2_HLS_fun)** →
+     * 0x5D0EF0 — the explicit mul/div chain); adjust_citie_y = raw588; THE HLS
+     * PRELUDE (fact_to_obj → make_dlk_link → NK2_Write_hls → **J =
+     * I (the DELAY-SLOT store @0x526064 — BEFORE NK2_HLS_fun)** →
      * NK2_HLS_fun → write_answer → make_dlk_apart → redraw tail).
      * (dbl@240 — procTiming phase 7's auto-clear field! |dbl240| >
      * 4.434e-05 → zeroed.) */
-    int* rec = (int*)((char*)fact_two_obj + citie_idx * 312);
+    int* rec = (int*)((char*)fact_two_obj + adjust_citie * 312);
     int raw588 = *(int*)(void*)&m_coords576[3];
-    int dy = raw588 - citie_y;
+    int dy = raw588 - adjust_citie_y;
     unsigned int* w256 = (unsigned int*)((char*)rec + 256);
     union { double d; unsigned int w[2]; } uo, un, uc, ur;
     uo.w[0] = w256[0]; uo.w[1] = w256[1];     /* the old dbl256 */
@@ -5196,11 +5204,11 @@ void VLECanvasView::moveCiTie()
     r = r * *(double*)((char*)rec + 272);
     r = r / 200.0;
     *(double*)((char*)rec + 240) = r;
-    citie_y = raw588;
+    adjust_citie_y = raw588;
     fact_to_obj();
     make_dlk_link();
     NK2_Write_hls();
-    hls_J = hls_I;                            /* the delay-slot store */
+    J = I;                            /* the delay-slot store */
     NK2_HLS_fun();
     write_answer();
     make_dlk_apart();
@@ -5210,15 +5218,15 @@ void VLECanvasView::moveCiTie()
 void VLECanvasView::moveWenDuJiYeMian()
 {
     /* @0x5260E8 (448 B — DECODED REAL 8gH: THE 温度计 (type-85) DRAG —
-     * mouseMove's move_flag_394 + type 85 target. THE MACHINE: rec =
-     * &fact_two_obj[move_obj_idx]; **d = (double)(raw588 − rec[6]
+     * mouseMove's moving_yemian + type 85 target. THE MACHINE: rec =
+     * &fact_two_obj[adjust_yemian]; **d = (double)(raw588 − rec[6]
      * (+24))**; THE CLEAN CLAMP: if (46.0 < d) → dbl@264 = 46.0
      * ({0, 0x40470000} @0x5D0EF8); else dbl264 = d; then if (d < −45.0)
      * → dbl264 = −45.0 ({0, 0xC0468000} @0x5D0F00) — i.e.
      * dbl264 = clamp(d, −45.0, 46.0); then **rec+16 (INT) =
      * (dbl@256 < dbl@264) ? 1 : 0** (the comparison flag); THE HLS
      * PRELUDE + redraw. */
-    int* rec = (int*)((char*)fact_two_obj + move_obj_idx * 312);
+    int* rec = (int*)((char*)fact_two_obj + adjust_yemian * 312);
     int raw588 = *(int*)(void*)&m_coords576[3];
     double d = (double)(raw588 - rec[6]);     /* +24 */
     if (d > 46.0)
@@ -5231,7 +5239,7 @@ void VLECanvasView::moveWenDuJiYeMian()
     fact_to_obj();
     make_dlk_link();
     NK2_Write_hls();
-    hls_J = hls_I;
+    J = I;
     NK2_HLS_fun();
     write_answer();
     make_dlk_apart();
@@ -5241,7 +5249,7 @@ void VLECanvasView::moveWenDuJiYeMian()
 void VLECanvasView::moveShuiWeiJiYeMian()
 {
     /* @0x5262A8 (416 B — DECODED REAL 8gH: THE 水位计 (type-84) DRAG —
-     * mouseMove's move_flag_394 + type 84 target. THE MACHINE: the same
+     * mouseMove's moving_yemian + type 84 target. THE MACHINE: the same
      * clamp shape as moveWenDuJiYeMian with **34.0** ({0, 0x40410000} @
      * 0x5D0F08) / **−19.0** ({0, 0xC0330000} @0x5D0F10): dbl@264 =
      * clamp((double)(raw588 − rec[6]), −19.0, 34.0); then **rec+16 =
@@ -5249,7 +5257,7 @@ void VLECanvasView::moveShuiWeiJiYeMian()
      * ({0x054FD1AC, 0x3F818B81} @0x5CD2B0/B4 — the mouseRelease/find_
      * obj_to_move pair — the add.d BEFORE the compare)**; THE HLS
      * PRELUDE + redraw. */
-    int* rec = (int*)((char*)fact_two_obj + move_obj_idx * 312);
+    int* rec = (int*)((char*)fact_two_obj + adjust_yemian * 312);
     int raw588 = *(int*)(void*)&m_coords576[3];
     double d = (double)(raw588 - rec[6]);     /* +24 */
     if (d > 34.0)
@@ -5265,7 +5273,7 @@ void VLECanvasView::moveShuiWeiJiYeMian()
     fact_to_obj();
     make_dlk_link();
     NK2_Write_hls();
-    hls_J = hls_I;
+    J = I;
     NK2_HLS_fun();
     write_answer();
     make_dlk_apart();
@@ -5275,9 +5283,9 @@ void VLECanvasView::moveShuiWeiJiYeMian()
 void VLECanvasView::moveHuaPian()
 {
     /* @0x526448 (456 B — DECODED REAL 8gH: THE 滑片 (hdbzq — type-12
-     * 变阻器 slider) DRAG — mouseMove's move_flag_38c target. THE
+     * 变阻器 slider) DRAG — mouseMove's moving_huapian target. THE
      * MACHINE (the 8fE note confirmed: the lwc1 $f6,584 @0x526470 —
-     * raw584): rec = &fact_hdbzq[hdbzq_idx] (the 224 stride);
+     * raw584): rec = &fact_hdbzq[adjust_huapian] (the 224 stride);
      * **t = ((double)(float)raw584 − ((double)(float)rec[1] (+4) −
      * 23.0)) / 46.0 × 100.0** (the cvt.s.w/cvt.d.s chain — {0,
      * 0x40370000} = 23.0 @0x5D0F18; 46.0 @0x5D0EF8; 100.0 {0,
@@ -5290,7 +5298,7 @@ void VLECanvasView::moveHuaPian()
      * DOUBLE — findObject's hdbzq hitbox driver (the a0 = (int)
      * (float)(d × 93.0/60.0) slider scale!)** — the drag moves the
      * hitbox. THE HLS PRELUDE + redraw. */
-    int* rec = (int*)((char*)fact_hdbzq + hdbzq_idx * 224);
+    int* rec = (int*)((char*)fact_hdbzq + adjust_huapian * 224);
     int raw584 = *(int*)(void*)&m_coords576[2];
     int r4 = rec[1];                          /* +4 */
     double t = ((double)(float)raw584
@@ -5311,7 +5319,7 @@ void VLECanvasView::moveHuaPian()
     fact_to_obj();
     make_dlk_link();
     NK2_Write_hls();
-    hls_J = hls_I;
+    J = I;
     NK2_HLS_fun();
     write_answer();
     make_dlk_apart();
@@ -5328,8 +5336,8 @@ void VLECanvasView::moveOther()
      * per-path coordinate math lands with the render round. THE
      * STRUCTURE (checkpoint):
      * 0. adjust_key == −1 → THE WIRE-POINT PATH (0x527260): if
-     *    move_prep_4c4 == 1 → 0x527338; else the wire-point draw (the
-     *    dianxian base + move_prep_4c8 + just_obj_no — the wire-mode
+     *    adjust_dianxian_key == 1 → 0x527338; else the wire-point draw (the
+     *    dianxian base + adjust_dianxian_no + just_obj_no — the wire-mode
      *    point being dragged).
      * 1. THE SETUP: **m_back = m_screen** (QPixmap::operator= @0x526EF4
      *    — the drag ghost base); VLPainter painter(sp+40, &m_screen);
@@ -7729,7 +7737,7 @@ void VLECanvasView::readDataList(QStringList& list)
      *   2371-2650 (8gAO — DECODED; the preamble @0x52BD38 = the ddszkg
      *   count<=0 target) → **note/zhu_shi 2651-3170** (8gAP — FULLY
      *   DECODED: the structure-builder = THE NOTE PARSER; [gp−32236] =
-     *   the note_array base; the circular 12-B-node refcounted list at
+     *   the zhu_shi_s base; the circular 12-B-node refcounted list at
      *   record+48; the preamble @0x52C1BC = the dcjdq count<=0 target)
      *   → heihezi 3171-3323 (8gAQ — DECODED: **7 entries/record** —
      *   6 ints (+0 FLAG, +4..+20) + QString (+24); the preamble
@@ -7985,10 +7993,10 @@ void VLECanvasView::readDataList(QStringList& list)
      *
      * **THE SECTION 7B DETAIL (the note/zhu_shi — 8gAP's FULL decode
      * of the 8gAO-discovered "mystery" region, rdl.txt 2651-3170 /
-     * 0x52C1BC-0x52C9B4): THE IDENTITY = note_array (@0x7661E8,
+     * 0x52C1BC-0x52C9B4): THE IDENTITY = zhu_shi_s (@0x7661E8,
      * 100×56) — [gp−32236] = 0x6448F4 = THE NOTE_ARRAY BASE** (the
      * stride-56 computations at 0x52C410/0x52C578/0x52C700 are
-     * DECISIVE — and the field map matches the runtime note_array map
+     * DECISIVE — and the field map matches the runtime zhu_shi_s map
      * EXACTLY: flag +0, QStrings +20/+32/+40/+44, the refcounted
      * container +48; the .got slot is externally-initialized — the
      * runtime value not directly verified). **THE STRUCTURE BUILDER =
@@ -8036,7 +8044,7 @@ void VLECanvasView::readDataList(QStringList& list)
      *   8gAG) — its "ref-counted container at +48" = THIS structure.
      * - THE SLOTS, FINAL: **#462 = the FACTORY (a0 = size)**;
      *   **#288/1851 = the ATTACH/refcount++**; [gp−21084] = the
-     *   QString-construction helper; **[gp−32236] = the note_array
+     *   QString-construction helper; **[gp−32236] = the zhu_shi_s
      *   base**; [gp−24332] = the shared-null TEMPLATE slot (the
      *   factory-1850 lazy-init inside the section too).
      *
@@ -8278,7 +8286,7 @@ void VLECanvasView::readDataList(QStringList& list)
      * verification (section 1's final s3), the [gp−31772] target's
      * identity + consumers (the update_v/saveDataList arc), the
      * [gp−32312] tail-call identity, **[gp−32236]'s runtime value
-     * (the note_array stride is decisive — direct verification pending)
+     * (the zhu_shi_s stride is decisive — direct verification pending)
      * + the [gp−21084] QString-helper signature + the note +52
      * origin**, the dianxian +4 sentinel's
      * (0xff9696fa) origin (the parse OVERWRITES it — runtime/deal_*
@@ -8641,7 +8649,7 @@ void VLECanvasView::readDataList(QStringList& list)
     cur += 2;
     if (note_count > 0) {
         for (int idx = 0; idx < note_count; idx++) {
-            int* r = note_array + idx * 14;   /* the 56-B note */
+            int* r = zhu_shi_s + idx * 14;   /* the 56-B note */
             /* 6 entries: 5 ints → +0..+16 (+20 QString BLOCKED) */
             r[0] = list[cur].toInt(0, 10);       /* +0 (the flag) */
             r[1] = list[cur + 1].toInt(0, 10);   /* +4 */

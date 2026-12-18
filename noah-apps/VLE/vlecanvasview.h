@@ -216,7 +216,7 @@ public:
     int findHeiHeZi(int x, int y);  /* @0x52373c (156 B) — the heihezi[] hit test (8fC) */
     int findObject(int x, int y);   /* @0x530d90 (1944 B) — the 8gD REAL (the hit-test hub — the hdbzq show_sign branch + the type 84/85/91 scans + the creat_key==−1 wire tail) */
     int find_obj_to_move(int x, int y); /* @0x5244e4 (3836 B) — the 8gW REAL (the ~12-phase hit-test dispatcher: the ±9 dianxian point scan + the 0.15857 collinearity wire geometry + the note/motor/meter/hdbzq/dcjdq/ddszkg(+station)/connection/pic scans — the common drag-start handler; the phase-4/10 motor/citie scans are DEAD (the [rec+8] flag never matches the type values)) */
-    int find_dianxian_xy(int n, int end); /* @0x5237d8 (3216 B) — the 8gK REAL (the wire-endpoint geometry resolver: the end1/end2 id reverse-lookup over the six terminated lists → geoA/geoB = the terminal's screen coords; the two_obj last-element A/B special; the no-match pointer leftover; the dead &geoA return) */
+    int find_dianxian_xy(int n, int end); /* @0x5237d8 (3216 B) — the 8gK REAL (the wire-endpoint geometry resolver: the end1/end2 id reverse-lookup over the six terminated lists → dianxian_x/dianxian_y = the terminal's screen coords; the two_obj last-element A/B special; the no-match pointer leftover; the dead &dianxian_x return) */
     int do_creat_dianxian(int x, int y);/* @0x52f660 (5936 B) — the 8gJ REAL (the wire creation: the dianxian_lian1 two-phase gate — Phase B first-endpoint (the 500-slot mode scan + the slti-498 quirk + just_obj_no) / Phase A second-endpoint+bend ([wire+12]/lian2 / the 99-point cap reset → −1); the six terminated-list terminal scans (dcd_find_terminal)) */
     void moveHuaPian();        /* @0x526448 (456 B) — the 8gH REAL (the hdbzq slider drag — dbl@40 = the findObject hitbox driver) */
     void moveCiTie();          /* @0x525ee4 (516 B) — the 8gH REAL (the 磁贴 drag — dbl256 −= dy + the 97.5/97.0/60.0 clamp + the dbl240 formula) */
@@ -321,7 +321,7 @@ public:
     void initGlobalVar();     /* @0x525510 (128 B) — STUB (the 4 memsets — blueprint above) */
     void initUI();            /* @0x559208 (1136 B) — the 8fz REAL (the construction tail — setFixedSize + new_all_data + the obj/ path globals + show_sign=0 + the 12-pt font + the TWO QTimers + the 3 connects + setBackgroundMode(NoBackground) + newProject + singleShot) */
     void initPopupMenu();     /* @0x528D2C (2824 B) — the 8fx REAL (the long-press menu builder — the 取消/打开盒子/7/71/table dispatch + the 修复/属性 tail) */
-    void deleteObject();      /* @0x545250 (9264 B) — DECODED 8gL COMMENT-ONLY (the delete dispatcher: the move_prep_4c4 alternate gate + m_bgFlag = 1 + the name-query (是/否, 0 → cancel) + the adjust_key dispatch tree + the WIRE path fully decoded (end1 ∈ {rec+28, rec+32} → deal_dianxian_data + mode = 0 — end2 NOT checked, the quirk) + the myallbl-gated record clear + the name-list allbl blocker) */
+    void deleteObject();      /* @0x545250 (9264 B) — DECODED 8gL COMMENT-ONLY (the delete dispatcher: the adjust_dianxian_key alternate gate + m_bgFlag = 1 + the name-query (是/否, 0 → cancel) + the adjust_key dispatch tree + the WIRE path fully decoded (end1 ∈ {rec+28, rec+32} → deal_dianxian_data + mode = 0 — end2 NOT checked, the quirk) + the myallbl-gated record clear + the name-list allbl blocker) */
 
 protected:
     void paintEvent(QPaintEvent*);   /* @0x525d50 (196 B) — DECODED (above) */
