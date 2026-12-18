@@ -85,7 +85,7 @@ int NK2Mp3::play(const char* file, int mode)
      * legitimately set — C1 leaves it UNINITIALIZED when InitMp3() == 1
      * (the success path stores NOTHING — the beq @0x4bcde8 skips both
      * stores; the failure path stores 2) and C1 stores 2 otherwise;
-     * stop()'s wait loop stores the usleep result (0 on success) but only
+     * stop()'s wait loop stores the StopMp3() result, but only
      * RUNS when m_state == 1 (circular); no other method writes +36; no
      * setter exists (m_state is private). The body (5300+ B) therefore
      * requires heap coincidence at construction — the gate's early return
@@ -115,57 +115,22 @@ int NK2Mp3::play(const char* file, int mode)
 
 int NK2Mp3::stop()
 {
-    /* @0x4bc980 (664 B — DECODED COMPLETE). m_list.sh is a PRIVATE member
-     * of QValueList → the offset cast (the established pattern). */
-    QValueListPrivate<QString>** psh =
-        (QValueListPrivate<QString>**)(void*)&m_list;
-    QValueListPrivate<QString>* sh = *psh;
-
-    if (sh->count == 1) {              /* @0x4bc9b0-9b8 — the sole-owner case */
-        sh->clear();                   /* @0x4bca60-4bcaf4 — the vendor INLINED
-                                          QValueListPrivate::clear() (qvaluelist.h):
-                                          nodes = 0; walk node->next deleting each
-                                          node (the ~QString(data) gives EXACTLY
-                                          the vendor's ref--/shared_null-zero/
-                                          deleteSelf per node); sentinel
-                                          self-relink — byte-for-byte the same */
-        if (m_state != 1)              /* @0x4bcaf8-4bcb00 */
-            return m_state;            /*   → the epilogue (@0x4bca40: v0 = m_state) */
-    } else {
-        /* @0x4bc9c0-4bca3c — the rebuild (count > 1 — a shared list — COW):
-         * the old count-- (raw), a FRESH EMPTY private installed (NOT a copy
-         * — unlike timerEvent's rebuild; the vendor's sentinel.data =
-         * shared_null init — our documented diff), the old sh left for its
-         * other owners. */
-        sh->count--;                   /* @0x4bc9c4-9d0 */
-        *psh = new QValueListPrivate<QString>;   /* @0x4bca30 — this+40 = new */
-    }
-
-    /* @0x4bcb40-4bcb6c — the wait loop: while (!IsMp3OnIdle()) { StopMp3();
-     * m_state = usleep(...); } — the vendor's IsMp3OnIdle a0 is stale on
-     * every entry (harmless — IsMp3OnIdle(void) reads globals); StopMp3's
-     * a0 = &m_str (the delay-slot addiu @0x4bcb58 — StopMp3(void) ignores);
-     * the usleep arg = the STALE s0 | 0x86A0 (@0x4bcb24 ori) — the lui
-     * s0,0x1 @0x4bcb0c that would make it 0x186A0 = 100000 is DEAD CODE
-     * (unreachable — the beqz @0x4bcb54 lands at 0x4bcb10, past it; nothing
-     * branches to 0x4bcb0c) — a vendor codegen bug on the dead-class path;
-     * the intent = usleep(100000) (100 ms). */
+    /* Ghidra + objdump (2026-12-18): Qt's inline QValueList::clear()
+     * (a shared list is dereferenced and replaced by a fresh private),
+     * then the stop loop only while the state is 1. m_state takes
+     * StopMp3()'s result: the `sw v0,36(s3)` sits in usleep's delay slot
+     * and runs before the call. Ours only decremented a shared count,
+     * entered the loop regardless of the state on that path, and stored
+     * usleep()'s result. */
+    m_list.clear();
+    if (m_state != 1)
+        return m_state;
     while (!IsMp3OnIdle()) {
-        StopMp3();                     /* @0x4bcb10-18 */
-        m_state = usleep(100000);      /* @0x4bcb24-34 — sw v0,36(s3) — the usleep result */
+        m_state = StopMp3();
+        usleep(100000);
     }
-
-    m_str = "";                        /* @0x4bcb5c-6c — operator=(m_str, "") —
-                                          the a1 = "" rides the JALR delay slot
-                                          (@0x4bcb6c addiu a1,a1,-3200): the
-                                          anchor slot gp-32736 = 0x644700 (a
-                                          .got DATA slot — the first 88 .got
-                                          entries are non-imports) holds
-                                          0x5D0000 (the "de" string — the
-                                          embedded-data anchor); the target =
-                                          0x5D0000 - 3200 = 0x5CF380 = "" —
-                                          valid via the stub trampoline */
-    return m_state;                    /* @0x4bcb70 — v0 = [s3+36] */
+    m_str = "";
+    return m_state;
 }
 
 void NK2Mp3::PlayFile(const char* file)

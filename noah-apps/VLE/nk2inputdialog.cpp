@@ -426,14 +426,18 @@ void NK2Config::write(const QString& name)
  * The write() call site ignores the return. */
 int NK2Config::createDir(const QString& path)
 {
-    QDir dir;
-    if (dir.exists(path, TRUE))
+    /* Ghidra + objdump (2026-12-18): temporary QDirs, and the parent is
+     * created only when the last '/' is past position 0. Ours always
+     * recursed: a path with no '/' (left(-1) = the whole path) or with
+     * only a leading '/' (left(0) = "") recursed forever. */
+    if (QDir().exists(path, TRUE))
         return 1;
     int i = path.findRev(QString::fromLatin1("/", -1), -1, TRUE);
-    if (!createDir(path.left(i)))
-        return 0;
-    QDir dir2;
-    return dir2.mkdir(path, TRUE) ? 1 : 0;
+    if (i > 0) {
+        if (!createDir(path.left(i)))
+            return 0;
+    }
+    return QDir().mkdir(path, TRUE);
 }
 
 bool NK2Config::groupIsEmpty(const QString& group)

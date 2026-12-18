@@ -32,7 +32,8 @@ class QTimerEvent;
  *   +36  int m_state — C1: if (InitMp3() != 1) m_state = 2 (the machine's
  *            intermediate m_state = r store @0x4bcdec is overwritten by the
  *            = 2 @0x4bcdf4 — dead — literal: only the =2 survives); stop's
- *            wait loop: m_state = usleep(...) @0x4bcb34; D1/stop return it.
+ *            wait loop: m_state = StopMp3() (the store @0x4bcb34 is in
+ *            usleep's delay slot; corrected 2026-12-18); D1/stop return it.
  *   +40  QValueList<QString> m_list — THE +40 BLOCK DECODED (8eZ): the
  *            12-B "header" = QValueListPrivate<QString> {count@0 (QShared),
  *            node(sentinel)@4, nodes@8} and the 12-B "node" =
@@ -110,7 +111,7 @@ class QTimerEvent;
  * THE UNREACHABILITY PROOF: m_state == 1 is never legitimately set — C1
  * leaves it UNINITIALIZED on InitMp3() success (the beq @0x4bcde8 skips
  * both stores) / stores 2 on failure; stop's wait loop (which stores the
- * usleep result) only runs when m_state == 1 (circular); no other writer,
+ * StopMp3 result) only runs when m_state == 1 (circular); no other writer,
  * no setter. The body (5300+ B) requires heap coincidence — the early
  * return is the ONLY observable behavior. Body blueprint (call-graph
  * scan): 5× codecForName + 5× toUnicode; QValueList<QString>::append (the

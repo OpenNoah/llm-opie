@@ -2392,16 +2392,18 @@ void VLECanvasView::newProject()
     new_all_data();
     /* THE TAIL (8fk): */
     {
-        int jon = just_obj_no;             /* read BEFORE auto_make_dotxy */
-        int* w = dianxian + jon * 212;     /* the 848-B stride = 212 ints */
+        int jon = just_obj_no;
         dianxian_lian1 = 0;                /* [gp-32036] → 0x648378 */
-        auto_make_dotxy();                 /* the STUB free function */
-        w[204] = 0;                        /* dianxian[jon]+816 */
+        dianxian[jon * 212 + 204] = 0;     /* dianxian[jon]+816, before
+                                              auto_make_dotxy (Ghidra) */
+        auto_make_dotxy();
     }
     m_original.resize(0, 0);               /* the SECOND resize (the tail) */
     first_do = 1;                          /* [gp-30136] → 0x648354 */
+    m_bgFlag = 0;                          /* +212 — BEFORE redraw: the vendor
+                                              store is in redraw's delay slot
+                                              (2026-12-18; ours cleared it after) */
     redraw();
-    m_bgFlag = 0;                          /* +212 — the CLEAR */
     initGlobalVar();
     run();
     stepRepaint();                         /* the tail call — the signal */
@@ -2446,8 +2448,8 @@ void VLECanvasView::procLongPress()
      * name-matched; repairObject/turnObject/run/redraw/newProject-tail
      * are REAL; QPopupMenu::exec is Qt). */
     adjustObject(adjust_key);
+    ((char*)m_coords576)[24] = 0;             /* +600 — before initPopupMenu */
     initPopupMenu();                          /* the STUB — the menu at this+208 */
-    ((char*)m_coords576)[24] = 0;             /* +600 — the byte store */
     {
         int x = *(int*)(void*)&m_coords576[2];  /* +584 raw584 */
         int y = *(int*)(void*)&m_coords576[3];  /* +588 raw588 */
@@ -3750,12 +3752,13 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
         }
         return;
     }
-    if (creat_key == 2000) {
-        toCreateObject();                  /* the tail call */
+    if (!(creat_key == -1 || creat_key == 0)) {
+        /* the vendor's (unsigned)(creat_key + 1) < 2: -1 takes the
+         * findObject path too (2026-12-18; ours returned for -1) */
+        if (creat_key == 2000)
+            toCreateObject();              /* the tail call */
         return;
     }
-    if (creat_key != 0)
-        return;
     if (findObject(*(int*)(void*)&m_coords576[2],
                    *(int*)(void*)&m_coords576[3]) == 0)
         return;                            /* the miss */
@@ -9415,8 +9418,9 @@ void VLECanvasView::do_found_lian1(int x, int y)
     }
     /* THE MERGE @0x526c04 — the adoption check */
     void* data = *(void**)((char*)&m_original + 12);   /* the [m_original+12] */
+    dianxian_lian1 = 1;      /* unconditional (Ghidra + objdump, 2026-12-18;
+                                ours set it only for non-null data) */
     if (data) {
-        dianxian_lian1 = 1;
         if (*(int*)((char*)data + 4)) {                /* the [data+4] = w */
             m_screen = m_original;
             m_back = m_screen;
