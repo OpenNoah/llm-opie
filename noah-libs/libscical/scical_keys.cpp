@@ -78,35 +78,36 @@ void scical_key_process_program(int key)
  */
 int ScicalProgram(int argc, char **argv)
 {
-    int ac = argc;
-    QPEApplication app(ac, argv, QApplication::GuiClient);
+    QPEApplication app(argc, argv, QApplication::GuiClient);   /* &argc: the vendor
+                                                                 spills a0 to its arg slot */
     QTextCodec *codec = QTextCodec::codecForName("gbk", 0);
     app.setDefaultCodec(codec);
 
     QTranslator translator(0, 0);
-    QString loc = QString(QTextCodec::locale());
+    /* The vendor's shape (2026-12-18): the path strings live in an inner
+     * scope that ends before the install test; on a miss, loc itself is
+     * cut at the last '.', the two names are rebuilt in place, and one
+     * load call serves both paths. */
+    bool loaded = false;
+    {
+        QString loc = QString(QTextCodec::locale());
+        QString strPathSep = scical_i18n_dir + loc + "/";
+        QString strName = scical_i18n_base + loc + ".qm";
+        cout << "strPath = " << strPathSep.latin1() << endl;
+        cout << "strName = " << strName.latin1() << endl;
 
-    QString strPath = scical_i18n_dir + loc;
-    QString strPathSep = strPath + QString::fromLatin1("/");
-    QString strName = scical_i18n_base + loc + QString::fromLatin1(".qm");
-    cout << "strPath = " << strPathSep.latin1() << endl;
-    cout << "strName = " << strName.latin1() << endl;
-
-    int loaded = 0;
-    QString full = strPathSep + strName;
-    if (!QFile::exists(full)) {
-        int dot = loc.findRev(QString::fromLatin1("."), -1, TRUE);
-        if (dot >= 0) {
-            QString loc2 = loc.left(dot);
-            QString p2 = scical_i18n_dir + loc2;
-            p2 += QString::fromLatin1("/");
-            QString n2 = scical_i18n_base + loc2 + QString::fromLatin1(".qm");
-            strPathSep = p2;
-            strName = n2;
-            loaded = translator.load(strName, strPathSep, QString::null, QString::null);
+        bool found = QFile::exists(strPathSep + strName);
+        if (!found) {
+            int dot = loc.findRev(QString::fromLatin1("."), -1, TRUE);
+            if (dot >= 0) {
+                loc = loc.left(dot);
+                strPathSep = scical_i18n_dir + loc + "/";
+                strName = scical_i18n_base + loc + ".qm";
+                found = true;
+            }
         }
-    } else {
-        loaded = translator.load(strName, strPathSep, QString::null, QString::null);
+        if (found)
+            loaded = translator.load(strName, strPathSep, QString::null, QString::null);
     }
     if (loaded) {
         qApp->installTranslator(&translator);
