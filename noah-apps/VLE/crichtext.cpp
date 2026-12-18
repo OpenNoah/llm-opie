@@ -1570,75 +1570,22 @@ QString CRichText::parseCloseTag(const QString& source, int& pos)
     return ret;
 }
 
-int CRichText::eatCloseTag(const QString& source, int& pos,
-                           const QString& name)
+bool CRichText::eatCloseTag(const QString& doc, int& pos, const QString& open)
 {
-    /* vendor @0x4f8f60 (980 B) — FULLY DECODED (round 8bq),
-     * call-flow-level:
-     *   [sp+32] = parseCloseTag(source, pos) — consumes "</name>" and
-     *     ADVANCES pos (@0x4f8fb0 — a0 = the sret local, a1 = this,
-     *     a2 = source, a3 = pos);
-     *   if (m_flag124 == 0):            (@0x4f8fc0 `bnez v0,0x4f91bc`
-     *     — the "no close expected" state)
-     *       m_ss136->error(sprintf(
-     *         "QText Warning: Document not valid ( '%s' not closing #%d)",
-     *         name.ascii(), pos));      (@0x4f8ff0-0x4f903c — the warn
-     *         QString is built at [sp+36] (init'd to shared_null.d +
-     *         ref++ @0x4f8fe4-0x4fec), error() via QStyleSheet's
-     *         vtable slot 17 = error(QString const&) (the libqte
-     *         reloc @0x52d9d4); the vendor does NOT null-check
-     *         m_ss136 — see the LATENT-NULL note below);
-     *       m_flag124 = 1;              (@0x4f9058 — control flow:
-     *         the reload @0x4f9088 + bnez reaches the compare)
-     *   the compare (@0x4f91bc — operator==(parsed, name), the
-     *   _ZeqRK7QStringS1_ stub) — ALWAYS runs (both legs converge):
-     *     if (parsed == name):  m_flag124 = 1;   (@0x4f920c)
-     *     else:                 m_flag124 = 0;   (@0x4f91dc)
-     *           m_ss136->error(sprintf(
-     *             "QText Warning: Document not valid ( '%s' not closed
-     *              before '%s' #%d)",
-     *             name.ascii(), parsed.ascii(), pos));
-     *                                    (@0x4f90a8-0x4f9128 — *pos is
-     *         the 3rd vararg via the stack slot [sp+16] @0x4f90f0);
-     *   return m_flag124;                (@0x4f9194 v0 = s0 = the
-     *     reload [this+124] @0x4f9150) — 1 = matched, 0 = mismatch
-     *     (the caller's beqz v0 path).
-     * The net: return == (parsed == name); warn1 fires iff the
-     * INITIAL m_flag124 == 0; warn2 fires iff parsed != name (so both
-     * can fire). The QString refcount dance (the shared_null.data
-     * ref++ @0x4f8fe8 / the deleteSelf tails) is the vendor compiler's
-     * lowering of the sprintf temporaries — the skeleton's real
-     * QString manages its own refs. The EH pads NOT reproduced.
-     *
-     * LATENT-NULL (vendor quirk, reproduced literally): the 6-arg
-     * ctor ZEROES m_ss136/m_factory140 after init() (the vendor
-     * @0x517848-0x51784c `sw zero,136/140(s1)`; the skeleton's
-     * 6-arg ctor lines 216-217 match) — so m_ss136 is NULL once the
-     * object is built, and this error() path would null-deref IF
-     * reached. It is NOT reached in the skeleton: eatCloseTag is only
-     * called from parse(), which is still a stub. In the vendor the
-     * path is the malformed-HTML recovery (likely never hit on valid
-     * input, or m_ss136 is re-established before parse — unresolved).
-     * Reproduced literally (no guard) per the vendor-quirk policy. */
-    QString parsed = parseCloseTag(source, pos);
-    if (m_flag124 == 0) {
-        QString warn;
-        warn.sprintf(
-            "QText Warning: Document not valid ( '%s' not closing #%d)",
-            name.ascii(), pos);
-        m_ss136->error(warn);
-        m_flag124 = 1;
+    /* Qt 2.3's QRichText::eatCloseTag (qrichtext.cpp), 2026-12-18 */
+    QString tag = parseCloseTag( doc, pos );
+    if (!m_flag124) {
+        QString msg;
+        msg.sprintf( "QText Warning: Document not valid ( '%s' not closing #%d)", open.ascii(), pos);
+        m_ss136->error( msg );
+        m_flag124 = TRUE;
     }
-    if (parsed == name) {
-        m_flag124 = 1;
-    } else {
-        m_flag124 = 0;
-        QString warn;
-        warn.sprintf(
-            "QText Warning: Document not valid ( '%s' not closed "
-            "before '%s' #%d)",
-            name.ascii(), parsed.ascii(), pos);
-        m_ss136->error(warn);
+    m_flag124 = m_flag124 && tag == open;
+    if (!m_flag124) {
+        QString msg;
+        msg.sprintf( "QText Warning: Document not valid ( '%s' not closed before '%s' #%d)",
+                     open.ascii(), tag.ascii(), pos);
+        m_ss136->error( msg );
     }
     return m_flag124;
 }
@@ -2163,65 +2110,19 @@ QString CRichText::parsePlainText(const QString& doc, int& pos,
     return s;
 }
 
-CRichTextFormatter::CRichTextFormatter(CRichText& rt)
+CRichTextFormatter::CRichTextFormatter(CRichText& document)
 {
-    /* vendor @0x4efd24 (132 B) — FULLY DECODED (round 8bv):
-     *   [this+0]  = &rt   (@0x4efd34 `sw a1,0(a0)`)
-     *   [this+80] = &rt   (@0x4efd3c — the SECOND rt store)
-     *   $f0 = 0.0   (@0x4efd38 lwc1 [0x5CD3B0]) → [this+96] = [this+104]
-     *   $f1 = 1.875 (@0x4efd40 lwc1 [0x5CD3B4]) → [this+100] = [this+108]
-     *   [this+12] = -1    (@0x4efd44 li v0,-1 + @0x4efd50)
-     *   zeroes +8, +16..+72, +84, +88 (@0x4efd54-0x4efd98).
-     * The vendor leaves +4/+76/+92 UNINITIALIZED (the latent bug —
-     * masked by the allocator); the skeleton ZEROES them via the pad
-     * arrays (the defensive deviation, documented in the header).
-     * The float consts read from the rodata base 0x5d0000 (= the
-     * [gp-32736] slot = s6) - 11344/-11340 = 0x5CD3B0/0x5CD3B4.
-     * ROUND 8db CORRECTION: the four swc1 stores are the BIT-COPY of
-     * **two DOUBLE 1.0 values** ([f+96..103] + [f+104..111]) — the
-     * adjustHorizontalMargins double math reads them (lwc1+lwc1+mul.d);
-     * the model is now `double m_scale96`/`double m_x104` = 1.0. */
-    m_rt0 = &rt;
-    m_rt80 = &rt;
-    m_flow4 = 0;                         /* +4 gap — defensive zero
-                                          * (the vendor leaves +4
-                                          * UNINITIALIZED) */
-    m_x8 = 0;                         /* +8 zeroed (@0x4efd6c) @EM@
-                                       * gotoLineStart reads it into
-                                       * m_x16 (8de) */
-    m_x12 = -1;
-    m_x16 = 0;                           /* +16 zeroed (@0x4efd7c) */
-    m_x20 = 0;                         /* +20 zeroed (@0x4efd78) */
-    m_ascent24 = 0;                    /* +24 zeroed (8dg: the ascent) */
-    m_descent28 = 0;                   /* +28 zeroed (8dg: the descent) */
-    m_x32 = 0;                         /* +32 zeroed (@0x4efd68... the
-                                        * 8de split) */
-    m_x36 = 0;                         /* +36 zeroed */
-    m_x40 = 0;                /* +40 zeroed (@0x4efd64) */
-    m_x44 = 0;                         /* +44 zeroed (@0x4efd60) */
-    m_x48 = 0;                         /* +48 zeroed (@0x4efd5c) */
-    m_x52 = 0;                         /* +52 zero */
-    m_x56 = 0;                         /* +56 zeroed @EM@ gotoLineStart
-                                        * reads it (8de) */
-    m_leftMargin60 = 0;                  /* +60 zeroed (@0x4efd84) */
-    m_rightMargin64 = 0;                 /* +64 zeroed (@0x4efd80) */
-    m_leftBase68 = 0;                    /* +68 zeroed (@0x4efd8c) */
-    m_rightBase72 = 0;                   /* +72 zeroed (@0x4efd88) */
-    m_leftIndent76 = 0;                  /* +76 gap — defensive zero
-                                          * (the vendor leaves +76
-                                          * UNINITIALIZED) */
-    m_yQuery84 = 0;                      /* +84 zeroed (@0x4efd68) */
-    m_format88 = 0;                    /* +88 zeroed (@0x4efd98) (8dg:
-                                          * the current format) */
-    m_align92 = 0;                   /* +92 zeroed defensively (8dh:
-                                          * the align-cascade writer) */
-    m_scale96 = 1.0;                     /* the DOUBLE 1.0 — the 8db
-                                          * correction: the vendor's four
-                                          * FLOAT stores (0.0f/1.875f pairs
-                                          * @0x4efd48-4c/0x4efd9c-a4) are
-                                          * the bit-copy of two double 1.0
-                                          * values */
-    m_x104 = 1.0;
+    /* Qt 2.3's QRichTextFormatter::QRichTextFormatter (qrichtext.cpp), 2026-12-18 */
+    m_rt80 = &document;
+    m_rt0 = m_rt80;
+    m_x8 = m_yQuery84 = m_x40 = m_x44 = m_x48 = m_x52 = m_x56 = 0;
+    m_x12 = m_x8 - 1;
+    m_x16 = m_x20 = m_x32 = m_x36 = 0;
+    m_leftMargin60 = m_rightMargin64 = 0;
+    m_leftBase68 = m_rightBase72 = 0;
+    m_ascent24  = m_descent28 = 0;
+    m_format88 = 0;
+    m_scale96 = m_x104 = 1;
 }
 
 CRichTextFormatter::~CRichTextFormatter()
@@ -2882,50 +2783,19 @@ void CRichText::doLayout(QPainter* p, int width)
     fmt.updateLayout(p, -1);
 }
 
-bool CRichText::eat(const QString& source, int& pos, QChar c)
+bool CRichText::eat(const QString& doc, int& pos, QChar c)
 {
-    /* vendor @0x4ef58c (124 B) — FULLY DECODED (round 8bg; the
-     * 8bk QChar correction): the STICKY-flag consume: if (![this+124])
-     * → flag = 0, return 0 (the previous eat failed — the failure
-     * sticks across the chain: the entry `lbu v0,124; beqz →
-     * 0x4ef5e0`). Else compare source[pos] with c BYTEWISE — **QChar
-     * = {rw@0, cl@1}** (qstring.h:217-247 — the high byte rw FIRST in
-     * memory): the callee compares byte@1 (= cl, the LOW byte) first
-     * @0x4ef5cc/0x4ef5d0, then byte@0 (= rw) @0x4ef5d4/0x4ef5d8 —
-     * consistent with the QString buffer's {rw, cl} QChar pairs —
-     * equivalent to the QChar ==: match → pos++ (@0x4ef5f4/f8),
-     * flag = 1, return 1; mismatch → flag = 0, return 0 (@0x4ef5e0).
-     * NO range check (the parse loop guards). The source buffer =
-     * source.d->unicode ([d+4] — the QStringData {ref@0, unicode@4,
-     * ascii@8, len@12}, qstring.h:343-351; 2 B/char — the `sll 1`)
-     * or the [0x64743C] GOT slot when d == 0 (@0x4ef5ac — file 0,
-     * loader-resolved — PENDING identification). The skeleton uses
-     * at() (the uint conversion vs the vendor's signed index — the
-     * OOB edge documented). */
-    if (!m_flag124) {
-        m_flag124 = 0;
-        return false;
-    }
-    if (source.at(pos) == c) {
+    /* Qt 2.3's QRichText::eat (qrichtext.cpp), 2026-12-18 */
+    m_flag124 = m_flag124 && (bool) ((doc.unicode())[pos] == c);
+    if (m_flag124)
         pos++;
-        m_flag124 = 1;
-        return true;
-    }
-    m_flag124 = 0;
-    return false;
+    return m_flag124;
 }
 
-bool CRichText::lookAhead(const QString& source, int& pos, QChar c)
+bool CRichText::lookAhead(const QString& doc, int& pos, QChar c)
 {
-    /* vendor @0x4ef608 (84 B) — FULLY DECODED (round 8bg; the 8bk
-     * QChar correction): the NON-consuming compare: source[pos] == c
-     * → 1 else 0 (the byte-wise compare @0x4ef638-0x4ef650 — **QChar
-     * = {rw@0, cl@1}**: byte@1 (= cl, the LOW byte) compared FIRST
-     * with the bne (mismatch → the delay-slot a3 = 0 → return 0),
-     * then byte@0 (= rw) via the xor/sltiu trick — (rw ^ rw) < 1
-     * unsigned = equal). pos UNTOUCHED. No range check, no sticky
-     * flag. */
-    return source.at(pos) == c;
+    /* Qt 2.3's QRichText::lookAhead (qrichtext.cpp), 2026-12-18 */
+    return ((doc.unicode())[pos] == c);
 }
 
 bool CRichText::hasPrefix(const QString& source, int pos, QChar c)
@@ -3249,53 +3119,26 @@ bool CTextCustomItem::isTable() const
     return 0;
 }
 
-void CTextFlow::adjustFlow(int& y, int limit, int diff, bool b)
+void CTextFlow::adjustFlow(int& yp, int w, int h, bool pages)
 {
-    /* vendor @0x4efef8 (172 B, _ZN9CTextFlow10adjustFlowERiiib =
-     * (int&, int, int, bool)) — round 8dc, IMPLEMENTED (the full
-     * decode — the earlier "div-zero trap SKIP" decision CORRECTED:
-     * the `break 0x7` @0x4eff3c is DEAD — `blez a2` @0x4eff24 (the
-     * m_x12 <= 0 → tail-skip guard) makes the div+break unreachable).
-     * The sequence:
-     *   t1 = diff            (the entry delay-slot move @0x4f000c —
-     *                        unconditional);
-     *   if (m_x4 < limit) m_x4 = limit;   (@0x4eff00-0x4f0010);
-     *   if (!b) → tail (@0x4eff14 beqz v1 → @0x4eff74: a3 = y reload);
-     *   if (m_x12 <= 0) → tail (@0x4eff24 blez);
-     *   a3 = y;              (@0x4eff2c);
-     *   rem = y % m_x12;     (the div+mfhi @0x4eff38-40 — the signed
-     *                        remainder == the C++ %);
-     *   if (rem < 3):        (@0x4eff44-48 slti+bnez; the subu v0,a3,t0
-     *                        @0x4eff4c runs in BOTH paths — delay)
-     *       y = (y - rem) + 2;          (@0x4eff98 + the sw a3,0(a1)
-     *                                    delay store @0x4effa0);
-     *   else if (m_x12 - 2 < t1 + rem): (@0x4eff50-5c: the addu v0,t1,t0
-     *       + the slt — the condition is (m_x12 - 2) < (t1 + rem))
-     *       y = (m_x12 - rem) + (y + 2); (@0x4eff60-68 + the sw delay
-     *                                    store @0x4f0070);
-     *   tail (@0x4f0078-8c): if (m_x8 < t1 + a3) m_x8 = t1 + a3
-     *     (a3 = the final y — the possibly-snapped value, or the
-     *     reload on the tail paths).
-     * The caller gotoNextLine @0x4f2588 (the margin-collapse path):
-     * adjustFlow(yQuery84, m_x44, s3, TRUE) — yQuery84 = the int&
-     * (the &([f+84]) a1 @0x4f259c), m_x44 = the a2 ([f+44] @0x4f2590),
-     * s3 = the a3 (the margin difference), TRUE = the stack bool
-     * (16(sp) @0x4f2598). */
-    int t1 = diff;
-    if (m_x4 < limit)
-        m_x4 = limit;
-    int a3 = y;
-    if (b && m_x12 > 0) {
-        int rem = a3 % m_x12;
-        if (rem < 3) {
-            a3 = (a3 - rem) + 2;
-        } else if (m_x12 - 2 < t1 + rem) {
-            a3 = (m_x12 - rem) + (a3 + 2);
-        }
-        y = a3;
+    /* Qt 2.3's QTextFlow::adjustFlow (qrichtext.cpp), 2026-12-18 */
+    if ( w > m_x4 )
+        m_x4 = w;
+
+
+    if ( pages && m_x12 > 0 ) { // check pages
+        int ty = yp;
+        int yinpage = ty % m_x12;
+        if ( yinpage <= 2 )
+            yp += 2 - yinpage;
+        else
+            if ( yinpage + h > m_x12 - 2 )
+            yp += ( m_x12 - yinpage ) + 2;
     }
-    if (m_x8 < t1 + a3)
-        m_x8 = t1 + a3;
+
+    if ( yp + h > m_x8 )
+        m_x8 = yp + h;
+
 }
 int CTextFlow::adjustLMargin(int y, int margin, int extra)
 {
@@ -5263,93 +5106,39 @@ CTextParagraph* CRichText::getParBefore(int y) const
     return b;
 }
 
-int CRichTextFormatter::goTo(QPainter* p, int x, int y)
+bool CRichTextFormatter::goTo(QPainter* p, int xpos, int ypos)
 {
-    /* vendor @0x50204c (560 B, _ZN18CRichTextFormatter4goToEP8QPainterii)
-     * — round 8di, IMPLEMENTED (the full decode). The coordinate
-     * jump (x = a2, y = a3):
-     *   s1 = m_rt80->getParBefore(y) (@0x50207c-0x4f0098: a0 = [f+80],
-     *     a1 = y); if (s1 == 0): left(p); return 0 (@0x502164-0x4f007c
-     *     the move v0,zero delay).
-     *   LOOP_P (@0x5020ac): gotoParagraph(p, s1); next = m_rt0->
-     *     nextInDocument() (@0x5020c4-0x4f00d4 — [f+0]); if (next == 0)
-     *     → the LINE LOOP; s1 = next; if (y < m_yQuery84 +
-     *     m_rt0->m_height100) (@0x5020e4-0x4f00fc — the CURRENT
-     *     paragraph's height) → LOOP_P; else → the LINE LOOP.
-     *   LINE LOOP (@0x502104): makeLineLayout(p); rect = lineGeometry()
-     *     (the sret s4 @0x502118-0x4f0028); if (!(rect.bottom() < y))
-     *     (@0x50212c-0x4f0040 [s4+12] = y2) → the TAIL;
-     *     if (gotoNextLine(p)) → loop (@0x502148-0x4f0054 bnez);
-     *     else: if (s1 != 0) → LOOP_P (@0x50215c bnez s1); else
-     *     left(p); return 0.
-     *   TAIL (@0x502180): gotoLineStart(p); QPoint pt(x, y) (@0x502194-
-     *     0x4f009c sp+24/28); in = rect.contains(pt, FALSE)
-     *     (@0x502198-0x4f00b0 — the proper=FALSE overload
-     *     qrect.h:113); if (y < rect.top()) return in (@0x5021b4-
-     *     0x4f00c0 — [s4+4] = y1); the final logic (@0x50221c):
-     *     computed = m_x20 + m_x36 + rect.left() (@0x502240-0x4f0050
-     *     [sp+32] = rect.x1); if (atEndOfLine()): if (x < computed)
-     *     left(p); return in; else: while (computed < x) right(p)
-     *     (@0x5021ec-0x4f00c — the loop RE-CHECKS atEndOfLine each
-     *     iteration @0x50221c); then if (x < computed) left(p);
-     *     return in.
-     * The skeleton's C++98 structure: the again-flag + the goto tail
-     * (the vendor's two cross-jumping loops). */
-    CTextParagraph* s1 = m_rt80->getParBefore(y);
-    if (s1 == 0) {
-        left(p);
-        return 0;
-    }
-    QRect rect;
-    int again = 1;
-    while (again) {
-        again = 0;
-        for (;;) {                            /* LOOP_P */
-            gotoParagraph(p, s1);
-            CTextParagraph* next = m_rt0->nextInDocument();
-            if (next == 0)
-                break;
-            s1 = next;
-            if (y < m_yQuery84 + m_rt0->m_height100)
-                continue;
-            break;
-        }
-        for (;;) {                            /* LINE LOOP */
-            makeLineLayout(p);
-            rect = lineGeometry();
-            if (!(rect.bottom() < y))
-                goto tail;
-            if (gotoNextLine(p))
-                continue;
-            if (s1 != 0) {
-                again = 1;
-                break;
+    /* Qt 2.3's QRichTextFormatter::goTo (qrichtext.cpp), 2026-12-18 */
+
+    CTextParagraph* b = m_rt80->getParBefore( ypos );
+    while ( b ) {
+        gotoParagraph( p, b );
+        b = m_rt0;
+        b = b->nextInDocument();
+        //??? update dirty stuff here?
+        if ( !b || y() + m_rt0->m_height100  > ypos ) {
+            do {
+                makeLineLayout( p );
+                QRect geom( lineGeometry() );
+                if ( ypos <= geom.bottom()  ) {
+                    gotoLineStart( p );
+                    bool within = geom.contains(QPoint(xpos,ypos));
+                    if ( ypos >= geom.top() ) {
+                        while ( !atEndOfLine() && geom.left() + x() < xpos )
+                            right( p );
+                        if ( geom.left() + x() > xpos )
+                            left( p ); //####necesssary? TODO
+                        else
+                            within = FALSE;
+                    }
+                    return within;
+                }
             }
-            left(p);
-            return 0;
+            while ( gotoNextLine( p ) );
         }
     }
-tail:
-    gotoLineStart(p);
-    QPoint pt(x, y);
-    int in = rect.contains(pt, false);
-    if (y < rect.top())
-        return in;
-    for (;;) {
-        int computed = m_x20 + m_x36 + rect.left();
-        if (atEndOfLine()) {
-            if (x < computed)
-                left(p);
-            return in;
-        }
-        if (computed < x) {
-            right(p);
-            continue;
-        }
-        if (x < computed)
-            left(p);
-        return in;
-    }
+    left( p );
+    return FALSE;
 }
 
 

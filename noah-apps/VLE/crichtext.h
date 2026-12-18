@@ -1808,7 +1808,7 @@ public:
          * m_x36 = width(text, m_x32)). The callers: goTo
          * @0x502164/0x502260. */
 
-    int goTo(QPainter* p, int x, int y);
+    bool goTo(QPainter* p, int x, int y);
         /* vendor @0x50204c (560 B, _ZN18CRichTextFormatter4goToEP8QPainterii)
          * — IMPLEMENTED (round 8di; the full decode in crichtext.cpp).
          * The coordinate jump: s1 = m_rt80→>getParBefore(y); if
@@ -1830,6 +1830,7 @@ public:
      * m_yQuery84); format() = **paragraph->text.formatAt(current)**
      * — NOT formatinuse (the 8dD discovery — the +88 member is
      * drawLabel's/other rounds' business) ---- */
+    int x() const { return m_x20 + m_x36; }   /* Qt: currentx + currentoffsetx */
     int y() const { return m_yQuery84; }
     CTextCharFormat* format() const
     { return m_rt0->m_rich60.formatAt(m_x16); }
@@ -2327,7 +2328,7 @@ public:
          * slot pre-set @0x514b08); source = a2; pos = a3) — FULLY
          * DECODED (round 8bk), implemented. */
 
-    int eatCloseTag(const QString& source, int& pos,
+    bool eatCloseTag(const QString& source, int& pos,
                     const QString& name);
         /* vendor @0x4f8f60 (980 B) — CRichText::eatCloseTag(QString
          * const&, int&, QString const&) — FULLY DECODED (round 8bq),
