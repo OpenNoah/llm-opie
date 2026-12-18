@@ -1342,7 +1342,7 @@ QString QPEApplication::documentDir()
 */
 QString QPEApplication::exappDir()
 {
-    return qpeDir() + QString::fromLatin1("/extendapps/program/");
+    return qpeDir() + "/extendapps/program/";
 }
 
 static QPtrDict<void>* s_inputMethods = 0;
