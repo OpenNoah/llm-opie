@@ -6815,21 +6815,31 @@ int fact_dcjdq[1700];
  * ≡ the machine re-checking it each iteration). */
 int judge_name(const QString& name)
 {
-    static const int* const arrs[6] = { fact_two_obj, fact_ddszkg,
-        fact_dcjdq, fact_hdbzq, fact_3_15vbiao, fact_06_3abiao };
-    static const int counts[6]   = { 200, 50, 50, 50, 200, 200 };
-    static const int strides[6]  = { 312, 104, 136, 224, 144, 144 };
-    static const int flagoffs[6] = {   8,  12,  12,  12,  32,  32 };
-    for (int a = 0; a < 6; a++) {
-        const char* base = (const char*)arrs[a];
-        if (*(const int*)(base + flagoffs[a]) == 0)
-            continue;                    /* the gate — entry[0]'s flag */
-        for (int i = 0; i < counts[a]; i++) {
-            const QString* en = (const QString*)(base + i * strides[a]);
-            if (*en == name)
-                return 1;                /* the name is taken */
-        }
+    /* @0x5900d0 (588 B), 2026-12-18 (Ghidra + objdump). Six scans in
+     * this order; each stops at the FIRST entry whose in-use flag is 0
+     * and returns 1 if an in-use entry's name (QString at +0) equals
+     * name. The old form tested only entry 0's flag and then compared
+     * every entry, including stale names in freed slots.
+     * Array (count, stride in ints, flag index): fact_two_obj (200, 78,
+     * 2), fact_ddszkg (50, 26, 3), fact_dcjdq (50, 34, 3), fact_hdbzq
+     * (50, 56, 3), fact_3_15vbiao (200, 36, 8), fact_06_3abiao (200,
+     * 36, 8). Codegen: same size (588 B); the vendor's loop counter
+     * steps by 1 where ours steps by the stride (IV choice; probably
+     * struct-typed arrays in the vendor source). */
+#define JUDGE_SCAN(arr, count, stride, flag) \
+    for (int i = 0; i < (count); i++) { \
+        if ((arr)[i * (stride) + (flag)] == 0) \
+            break; \
+        if (*(QString*)&(arr)[i * (stride)] == name) \
+            return 1; \
     }
+    JUDGE_SCAN(fact_two_obj, 200, 78, 2)
+    JUDGE_SCAN(fact_ddszkg, 50, 26, 3)
+    JUDGE_SCAN(fact_dcjdq, 50, 34, 3)
+    JUDGE_SCAN(fact_hdbzq, 50, 56, 3)
+    JUDGE_SCAN(fact_3_15vbiao, 200, 36, 8)
+    JUDGE_SCAN(fact_06_3abiao, 200, 36, 8)
+#undef JUDGE_SCAN
     return 0;
 }
 

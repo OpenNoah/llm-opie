@@ -187,6 +187,10 @@ void createMountRoot()                /* @0x4c281c */
 
 void readRecentFromFile()             /* @0x4c2890 */
 {
+    /* The vendor clears the list first (inline QValueList::clear, with
+     * the detach path) — readDataFromFile appends, so without this each
+     * call duplicated the recent entries (2026-12-18, Ghidra + objdump). */
+    s_recentList.clear();
     readDataFromFile(CONFIG_PATH + gs_Recent, s_recentList);
 }
 
