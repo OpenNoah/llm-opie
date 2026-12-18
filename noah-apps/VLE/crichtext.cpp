@@ -3177,31 +3177,17 @@ bool CRichText::hasPrefix(const QString& source, int pos, const QString& s)
 
 bool CRichText::eatSpace(const QString& source, int& pos, bool b)
 {
-    /* vendor @0x4f0c34 (344 B) — FULLY DECODED (round 8bg; the 8bk
-     * QChar correction): start = pos (the s4 save in the BEQZ's
-     * delay slot @0x4f0c80); while (pos < len — the SIGNED slt
-     * @0x4f0c74/0x4f0cd0 — and source[pos].isSpace() — QChar::isSpace
-     * via the &source[pos] pointer @0x4f0cec): if (b) pos++
-     * (@0x4f0d08-0x4f0d24 — the consume + the len re-check); else
-     * the NBSP path @0x4f0c8c: beq source[pos].BYTE@1 (= cl, the
-     * LOW byte — QChar {rw@0, cl@1}), s3 → 0x4f0d50 { bnez BYTE@0
-     * (= rw) → consume; else stop (the undo @0x4f0d58) }; cl != s3 →
-     * consume (the fall-through @0x4f0cc0). **QUIRK: `li s3,160`
-     * @0x4f0c88 is DEAD** (the `b 0x4f0cdc` @0x4f0c84 skips it; no
-     * branch targets it — raw-disasm-verified) — so s3 = the CALLER'S
-     * STALE callee-saved register. The INTENT is clear though: 160 =
-     * 0xA0 = NBSP's cl — the b==0 path would stop eating at a pure
-     * NBSP (cl == 0xA0 && rw == 0) — "eat spaces but not NBSP"
-     * (b = "also eat NBSP"). parseCloseTag calls with b=1 — the
-     * stale-register path is likely dead in practice. Return =
-     * (start < pos) — "ate at least one" (the slt @0x4f0d2c/
-     * 0x4f0d60/0x4f0d6c). The skeleton consumes while isSpace (the
-     * dominant behavior for both b values); the stale-register
-     * quirk is documented, not reproducible in C++. */
-    int start = pos;
-    while (pos < (int)source.length() && source.at(pos).isSpace())
+    /* vendor @0x4f0c34 (344 B) — Qt 2.3's QRichText::eatSpace
+     * (qrichtext.cpp:791). Corrected 2026-12-18: the old notes called
+     * `li s3,160` at 0x4f0c88 dead and s3 a stale register, but that
+     * instruction is the delay slot of the `b 0x4f0cdc` at 0x4f0c84
+     * and always runs. Spaces are eaten; NBSP (0xA0) only when b
+     * (includeNbsp). Returns whether anything was eaten. Identical. */
+    int old_pos = pos;
+    while (pos < int(source.length()) && (source.unicode())[pos].isSpace()
+           && (b || (source.unicode())[pos] != QChar(0x00a0U)))
         pos++;
-    return pos > start;
+    return old_pos < pos;
 }
 
 void CTextParagraph::invalidateLayout()
@@ -5511,15 +5497,11 @@ bool CRichTextFormatter::atEndOfLine() const
      *     (@0x501fd8-0x4f0028: the SIGNED slt — len = 0 → (int)len-1
      *     = -1 → the comparison false → TRUE returned). The skeleton
      *     reads len directly (the documented no-op equivalence). */
-    if (m_x12 < m_x16)
-        return true;
-    if (m_x16 != m_x12)
-        return false;
-    const CTextRichStringElement* e =
-        (const CTextRichStringElement*)((char*)m_rt0->m_rich60.m_array0 +
-                                        m_x16 * 16);
-    int lenM1 = (int)e->m_text12->len - 1;
-    return !(m_x32 < lenM1);
+    /* Qt's form (2026-12-18): charAt returns a QString copy, which
+     * is the vendor's copy-and-release. m_x16 = current, m_x12 = last,
+     * m_x32 = currentoffset. */
+    return m_x16 > m_x12 || (m_x16 == m_x12 &&
+        m_x32 >= int(m_rt0->m_rich60.charAt(m_x16).length()) - 1);
 }
 
 void CRichTextFormatter::update(QPainter* p)
