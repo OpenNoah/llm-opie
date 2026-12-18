@@ -240,7 +240,9 @@ NK2InputDialog::~NK2InputDialog()
     /* The vendor: D1 @0x4433f8 (100 B) + D0 @0x44337c (124 B) + the
      * QPD/NMQDialog thunks (2×36 + 2×36) — the standard set (the hub
      * + the widgets: the widgets are QObject children (frame/stack);
-     * the hub — the 32-B leak-or-not pending the D1 detail). */
+     * the hub: D1 frees it with a plain operator delete at 0x443420,
+     * added 2026-12-18). */
+    delete m_hub;
 }
 
 /* round 8eY — the .moc include (MOCGROUPS): the 2 slots (tryAccept/

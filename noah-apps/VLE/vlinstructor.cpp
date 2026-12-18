@@ -105,9 +105,9 @@ VLInstructor::VLInstructor(QString& path, bool b, VLPackage* pkg,
         m_rubric.str3 = "";
         m_rubric.str4 = "";
         m_rubric.str5 = "";
-        /* the vendor pokes the QGList's del_item byte (QGList+4 =
-         * the QCollection protected member) directly @0x4e266c. */
-        *(unsigned char*)((char*)&m_rubric.items + 4) = 1;
+        /* @0x4e266c: the inline QCollection::setAutoDelete (the
+         * del_item byte at list+4) */
+        m_rubric.items.setAutoDelete(TRUE);
         m_rubric.items.clear();
     }
     initUI();
@@ -133,6 +133,10 @@ VLInstructor::VLInstructor(QString& path, bool b, VLPackage* pkg,
  * stub (the list stays empty). */
 VLInstructor::~VLInstructor()
 {
+    /* D1 @0x4e3bcc (2026-12-18; was empty): the rubric list is cleared
+     * first (0x4e3c18), then the members destruct (QList<tagDetail>,
+     * autoDelete → the items are freed) */
+    m_rubric.items.clear();
 }
 
 /* PENDING [skeletons] — vendor addresses/sizes:
@@ -363,7 +367,7 @@ void VLInstructor::initUI()
  *                                             item id)
  *       [the vendor reads data2+4 UNGUARDED when locate returns 0
  *        (a1 = 0+4 → crash @0x4dcc38) — the id is always in range
- *        in the vendor's flow; ours guards (documented deviation)]
+ *        in the vendor's flow; reproduced unguarded (2026-12-18)]
  *       name = *(QString*)(data2 + 4);        (@0x4dcc38-0x4dcc40 —
  *                                              the QString copy-ctor)
  *       m_tabBar->appendItem(name);           (@0x4dcc58 — [0x645D48]
@@ -377,20 +381,14 @@ void VLInstructor::initUI()
  * f12@12} (loadDefaultTag round 4g). */
 void VLInstructor::initTabBar()
 {
-    uint n = m_rubric.items.count();
-    for (uint i = 0; i < n; i++) {
-        rubricItem* ri = (rubricItem*)m_rubric.items.itemAt(i);
-                                         /* the vendor raw pointer @0x4dcbfc */
-        VLTagItem* it = g_nodeTagList.at((uint)ri->idx);
-                                         /* locate(idx)->data @0x4dcc20 —
-                                          * the [0x6468bc] slot = 0x647e70 =
-                                          * g_nodeTagList (round 8ai
-                                          * consolidation: the g_tabNames
-                                          * duplicate is gone) */
-        if (it) {
-            QString name = it->name;     /* *(QString*)(data2+4) @0x4dcc38 */
-            m_tabBar->appendItem(name);  /* the copy temp = the vendor's */
-        }
+    /* @0x4dcb80 (corrected 2026-12-18): count() is re-read each pass
+     * (0x4dcbe0) and neither lookup is null-checked — the inline at()
+     * yields 0 for a missing node and the name is copied from 0+4. */
+    for (uint i = 0; i < m_rubric.items.count(); i++) {
+        tagDetail* ri = m_rubric.items.at(i);              /* 0x4dcbfc */
+        VLTagItem* it = g_nodeTagList.at((uint)ri->idx);   /* 0x4dcc20 */
+        QString name = it->name;                           /* 0x4dcc40 */
+        m_tabBar->appendItem(name);                        /* 0x4dcc58 */
     }
 }
 
@@ -492,37 +490,30 @@ void VLInstructor::procEnterLab()
  *   node = m_rubric.items.locate(index)       (@0x4e2054 — the
  *                                              [0x645724] stub =
  *                                              QGList::locate (the
- *                                              protected walk — our
- *                                              itemAt(at()) wrapper);
+ *                                              walk inside the inline
+ *                                              QList<tagDetail>::at);
  *                                              a0 = this+268 = the
  *                                              rubric list)
- *   if (node) {                               (@0x4e2060)
- *       data = node->data;                    (@0x4e2068 — [node])
- *       text = converRichText(*(QString*)(data+4));
- *                                            (@0x4e2078 — [0x645418]
- *                                             = 0x4e0ee8 =
- *                                             converRichText(QString&)
- *                                             — the sret sp+24; the
- *                                             arg ALIASES the list's
- *                                             stored rich text at
- *                                             data+4 — the item struct
- *                                             {int id@0, QString
- *                                             rich@4} is pending
- *                                             parseRubric)
- *       [the vendor's operator=(s0, s0) self-assignment @0x4e2090 =
- *        the gcc2 artifact — not reproduced]
- *       m_textEdit->setText(text);            (@0x4e20a8 — [0x645F20]
- *                                              = 0x4e52e0 = CTextEdit::
- *                                              setText; a0 = [this+244])
- *   } */
+ *   data = items.at(index)                    (@0x4e2060-68 — the inline
+ *                                              QGList::at: node ? node->
+ *                                              data : 0. NO bounds check
+ *                                              and NO null guard — an
+ *                                              out-of-range index passes
+ *                                              (QString*)4; corrected
+ *                                              2026-12-18)
+ *   text = converRichText(data->str);         (@0x4e2078 — sret sp+24;
+ *                                              the arg aliases the stored
+ *                                              rich text at data+4)
+ *   text = text;                              (@0x4e2090 — operator=(s0,
+ *                                              s0): a source-level self-
+ *                                              assignment, reproduced)
+ *   m_textEdit->setText(text);                (@0x4e20a8 — CTextEdit::
+ *                                              setText; a0 = [this+244]) */
 void VLInstructor::procSelectTab(int index)
 {
-    if (index >= 0 && (uint)index < m_rubric.items.count()) {
-        char* data = (char*)m_rubric.items.itemAt(index);
-        QString* rich = (QString*)(data + 4);
-        QString text = converRichText(*rich);
-        m_textEdit->setText(text);
-    }
+    QString text = converRichText(m_rubric.items.at(index)->str);
+    text = text;
+    m_textEdit->setText(text);
 }
 
 #include "vlinstructor.moc"

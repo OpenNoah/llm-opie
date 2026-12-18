@@ -956,6 +956,19 @@ QPixmap vleLoadPixmap(const QString& name)
  * = its address). initTabBar now reads g_nodeTagList too. */
 
 /* ------------------------------------------------------------------ */
+/* tagRubric::tagRubric @0x4e4dcc (1148 B; added 2026-12-18): the five
+ * strings set to "", autoDelete on, the list cleared. */
+tagRubric::tagRubric()
+{
+    str1 = "";
+    str2 = "";
+    str3 = "";
+    str4 = "";
+    str5 = "";
+    items.setAutoDelete(TRUE);
+    items.clear();
+}
+
 /* parseRubric @0x4dcd18 (3644 B) — FULL DECODE round 8ai,
  * CALL-FLOW-LEVEL. Decoded structure (addresses in-line):
  *
@@ -1016,20 +1029,20 @@ QPixmap vleLoadPixmap(const QString& name)
  * 10. Loop end (node.isNull(), 0x4dd14c) → QDomNode D1 + **return 1**
  *     (0x4dd688-0x4dd69c). The 0x4dd710+ region = the exception
  *     cleanup pads (the _Unwind resume @0x4dd7dc) — not reproduced.
- * The vendor's locate walk (with its curNode caching) = our at()
- * (the established locate-walk deviation, tagRubricList). The
- * `it &&` guard is defensive (locate(i < count) never returns 0 —
- * the vendor's eq(tag, 0) path at 0x4dd4a0 is unreachable).
+ * The vendor's locate walk = the inline QList<VLTagItem>::at(). There
+ * is no null guard on the entry (locate(i < count) never returns 0),
+ * count() is re-read each pass, and the stored text is a second
+ * elem.text() call (0x4dd580). Matched 2026-12-18.
  */
 int parseRubric(QString& xmlPath, tagRubric& rubric)
 {
     QDomDocument doc("rubric");           /* 0x4dcd80 */
     QTextCodec* codec = QTextCodec::codecForName("GBK", FALSE);
                                          /* 0x4dcde0 */
-    QByteArray pathBytes = codec->fromUnicode(xmlPath);
-                                         /* 0x4dce00 — the GBK path */
-    FILE* f = fopen(pathBytes.data(), "rb");
-                                         /* 0x4dce20 */
+    FILE* f = fopen(codec->fromUnicode(xmlPath).data(), "rb");
+                                         /* 0x4dce00/0x4dce20 — the GBK
+                                          * path is a temporary, freed
+                                          * after fopen (0x4dce44) */
     if (!f)
         return 0;                         /* 0x4dd6e8 */
     fseek(f, 0, SEEK_END);                /* 0x4dce60 */
@@ -1048,7 +1061,7 @@ int parseRubric(QString& xmlPath, tagRubric& rubric)
     delete[] buf;                         /* 0x4dcf80 */
     QDomElement root = doc.documentElement();
                                          /* 0x4dcfa0 */
-    if (root.tagName() != "root")         /* 0x4dcfb8/0x4dcfd4 */
+    if (!(root.tagName() == "root"))      /* 0x4dcfb8/0x4dcfd4 (operator==) */
         return 0;                         /* 0x4dd02c */
     rubric.str1 = root.attribute("ver", QString::null);
                                          /* 0x4dd05c/0x4dd074 */
@@ -1072,20 +1085,16 @@ int parseRubric(QString& xmlPath, tagRubric& rubric)
                 if (g_nodeTagList.count() == 0)
                     goto next;            /* 0x4dd618/0x4dd624 — skip */
             }
-            uint n = g_nodeTagList.count();
-            for (uint i = 0; i < n; i++) {
+            for (uint i = 0; i < g_nodeTagList.count(); i++) {
+                                         /* count re-read, 0x4dd46c */
                 VLTagItem* it = g_nodeTagList.at(i);
                                          /* locate(i)->data, 0x4dd480 */
-                if (it && tag == it->code) {
-                                         /* 0x4dd4a0 — the guard is
-                                         * defensive (see above) */
-                    QString text = elem.text();
-                                         /* 0x4dd4bc */
-                    if (text != "") {     /* 0x4dd4d8 */
-                        rubricItem* ri = new rubricItem;
+                if (tag == it->code) {   /* 0x4dd4a0 */
+                    if (elem.text() != "") {          /* 0x4dd4bc/0x4dd4d8 */
+                        tagDetail* ri = new tagDetail;
                                          /* 0x4dd538 — new(8) */
                         ri->idx = (int)i; /* 0x4dd578 */
-                        ri->str = text;   /* 0x4dd59c */
+                        ri->str = elem.text();        /* 0x4dd580/0x4dd59c */
                         rubric.items.append(ri);
                                          /* 0x4dd5f0 — ownership passes */
                         goto next;        /* 0x4dd600 — one append per

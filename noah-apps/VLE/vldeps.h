@@ -281,23 +281,11 @@ private:
  * the vendor embeds a QGList at tagRubric+20 (the vptr sits there),
  * so their build had a public-construction path; the minimal
  * subclass below adds nothing (same layout, same vtable). */
-class tagRubricList : public QGList
-{
-public:
-    tagRubricList() { }
-    ~tagRubricList() { }
-    void clear() { QGList::clear(); }
-        /* QGList::clear is PROTECTED (qglist.h:104) — the vendor
-         * calls it through the [0x644D9C] stub (C calls bypass
-         * access); the public wrapper restores the call shape. */
-    void append(void* d) { QGList::append(d); }
-        /* QGList::append is PROTECTED (qglist.h:88) — the vendor's
-         * stub call @0x4dd5f0 (parseRubric); round 8ai wrapper. */
-    void* itemAt(uint i) { return at(i); }
-        /* the vendor walks via the protected QGList::locate(i)->data
-         * ([0x645724] stub); QGList::at(uint) is the public
-         * equivalent (the established locate-walk deviation). */
-};
+/* (2026-12-18) The vendor's list is QList<tagDetail> (its vtable,
+ * clear/count/dtor/deleteItem instantiations are in the binary), so
+ * autoDelete frees the items through QList<tagDetail>::deleteItem. The
+ * old QGList subclass is replaced; tagDetail is declared below. */
+struct tagDetail;
 
 /* the vendor's global tab-name registry: the embedded QGList @0x647e70
  * (.bss) — loadDefaultTag fills it (the [0x6468BC] slot = its address;
@@ -307,7 +295,7 @@ public:
  * (the vendor's bss instance gets its vptr from the vendor's
  * init path — pending the loadDefaultTag round). */
 /* QGArray's copy ctor/dtor are PROTECTED (qgarray.h:60-61) — the
- * same pattern as tagRubricList; the vendor's fromUnicode sret call
+ * same pattern as the old tagRubricList wrapper; the vendor's fromUnicode sret call
  * (procEnterLab @0x4deab8, buffer sp+100) implies their build had a
  * public path. The subclass adds nothing. */
 class vleBytes : public QGArray
@@ -329,7 +317,7 @@ public:
  * ONE: g_nodeTagList (the symtab name). The tabNameList class is gone. */
 
 /* the rubric item parseRubric appends (the vendor new(8) @0x4dd538): */
-struct rubricItem
+struct tagDetail   /* vendor name (QList<tagDetail>); was rubricItem */
 {
     int     idx;   /* +0  the g_nodeTagList index at the match
                      *     (@0x4dd578 sw s1,0(s2)) — initTabBar maps
@@ -341,14 +329,15 @@ struct rubricItem
 class tagRubric
 {
 public:
-    tagRubric() { }
-    ~tagRubric() { }
+    tagRubric();                     /* @0x4e4dcc (1148 B, out of line) */
+    /* implicit dtor (no tagRubric::~tagRubric in the vendor; inlined
+     * into ~VLInstructor) */
     QString       str1; /* @0  — the root <... ver> attribute (@0x4dd074) */
     QString       str2; /* @4  — the <row_id> text  (@0x4dd1c8) */
     QString       str3; /* @8  — the <dms_id> text  (@0x4dd370) */
     QString       str4; /* @12 — the <title> text   (@0x4dd3f8) */
     QString       str5; /* @16 — the <kp> text        (@0x4dd65c) */
-    tagRubricList items; /* @20 — the lab item list: rubricItem* per
+    QList<tagDetail> items; /* @20 — the lab item list: tagDetail* per
                           * registry-matched element (round 8ai) */
 };
 
