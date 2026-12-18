@@ -792,6 +792,13 @@ void NMFileView::deselectAll()
     QListView::selectAll( FALSE );
 }
 
-// The vendor's NMFileView has no copyFile helper (the old one was ours, unused).
+// Vendor NMFileView::copyFile(const QString &dest, const QString &src) exists (0x40e7d8, 496 B,
+// exported) but has NO caller anywhere in the binary -- dead vendor code, so it is documented
+// here and not reproduced (corrected 2026-12-18; an earlier note said it was not a vendor
+// member). Decode: QFile s(src), d(dest); ok = FALSE; if s.open(IO_ReadOnly|IO_Raw) and
+// d.open(IO_WriteOnly|IO_Raw): loop n = s.readBlock(buf, 50000) into a 50000-byte stack
+// buffer; n == 50000 -> continue only if d.writeBlock(buf, 50000) == n (else ok = FALSE, stop);
+// otherwise write the n > 0 tail (result ignored) and ok = TRUE. Then, whatever happened,
+// if stat(src.latin1()) == 0: chmod(dest.latin1(), st_mode). Return ok.
 
 #include "nmfileview.moc"

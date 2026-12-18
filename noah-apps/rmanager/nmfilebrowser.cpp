@@ -54,19 +54,40 @@ NMFileView * NMFileBrowser::fileView = 0;
 NMFileBrowser::NMFileBrowser( QWidget * parent, const char * name, bool modal, WFlags f )
     : NMQDialog( parent, name, modal, f )
 {
-    m_pTip = 0;
-    m_pPathShift = 0;
-    m_pPathLabel = 0;
-    m_pIcon = 0;
-    m_pZone = 0;
-    m_pHLayout = 0;
-    m_pVLayout = 0;
-    m_timer = 0;
-    init( QDir::current().canonicalPath() );
+    // Vendor C1 0x41b3dc (936 B, decoded 2026-12-18; audit 2026-12-15 open item): when the
+    // program runs as "RM_html" (argv[0]) the browser makes sure the web-page folder exists
+    // and starts there (path bytes are GBK, as in the vendor .rodata:
+    // /mnt/UsrDisk/<entertainment>/<web browsing>/); otherwise it starts in the current directory. The vendor does not
+    // pre-zero the widget pointers (init() assigns them all).
+    if ( QString( "RM_html" ).compare( qApp->argv()[0] ) == 0 ) {
+        QDir().mkdir( QString::fromLocal8Bit( "/mnt/UsrDisk/\xd3\xe9\xc0\xd6/"
+                                              "\xcd\xf8\xd2\xb3\xd4\xc4\xc0\xc0/" ),
+                      TRUE );
+        init( QString::fromLocal8Bit( "/mnt/UsrDisk/\xd3\xe9\xc0\xd6/"
+                                      "\xcd\xf8\xd2\xb3\xd4\xc4\xc0\xc0/" ) );
+    } else {
+        init( QDir::current().canonicalPath() );
+    }
 }
 
+// Vendor D1 0x410a54 (468 B, decoded 2026-12-18; audit 2026-12-15 open item): flushes the
+// file system, then deletes the owned widgets/layouts and the static file view in this
+// order, nulling each pointer.
 NMFileBrowser::~NMFileBrowser()
 {
+    system( "sync" );
+    delete m_pIcon;
+    m_pIcon = 0;
+    delete m_pPathShift;
+    m_pPathShift = 0;
+    delete m_pHLayout;
+    m_pHLayout = 0;
+    delete m_pZone;
+    m_pZone = 0;
+    delete fileView;
+    fileView = 0;
+    delete m_pVLayout;
+    m_pVLayout = 0;
 }
 
 // RE vendor 0x419468 (decoded, fix pass round 6): the SIGRTMIN+1 handler init
