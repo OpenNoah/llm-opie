@@ -1342,68 +1342,43 @@ void CTextEdit::viewportMouseReleaseEvent(QMouseEvent* ev)
  * between them (no iterator mutation) → ONE call ≡ (documented);
  * (5) the 4e9d84 path's C.b: the machine writes C.a/C.c but NOT C.b
  * (the stale value survives — LITERAL member-wise writes). */
-void CTextEdit::doSelection(const QPoint& point)
+void CTextEdit::doSelection(const QPoint& pos)
 {
-    contentsX();                   /* the result UNUSED — literal */
-    int x = contentsY() + point.x();   /* THE FORMULA BUG — literal */
-    int y = contentsY() + point.y();
-    if (x == m_engine->m_cachePt76.x() && y == m_engine->m_cachePt76.y()) {
-        /* the SAME-POINT path — the edge check with point.y */
-        if (point.y() < 0 || visibleHeight() < point.y())
-            m_engine->m_timer64->start(100);
-        else
-            m_engine->m_timer64->stop();
-        return;
+    /* Qt 2.3's QTextView::doSelection (qtextview.cpp:1144), 2026-12-18.
+     * Replaces a hand decode that added contentsY() (not contentsX()) to
+     * x, skipped selend's middle word, and restarted the scroll timer
+     * on every call. d->cursor = m_cachePt76, selorigin/selstart/selend
+     * = m_anchorA84/B96/C108, d->selection = bit 0 of m_flag120. */
+    QPoint to( pos + QPoint( contentsX(), contentsY()  ) );
+    if ( to != m_engine->m_cachePt76 ) {
+        CRichTextIterator it( *richText() );
+        it.goTo( to );
+        m_engine->m_flag120 |= 1;
+        if ( (it.position() != m_engine->m_anchorB96) && (it.position()  != m_engine->m_anchorC108) ) {
+            if ( it.position() < m_engine->m_anchorA84 ) {
+                m_engine->m_anchorB96 = it.position();
+                m_engine->m_anchorC108 = m_engine->m_anchorA84;
+            } else {
+                m_engine->m_anchorB96 = m_engine->m_anchorA84;
+                m_engine->m_anchorC108 = it.position();
+            }
+            CRichTextIterator it2( *richText() );
+            it2.goTo( m_engine->m_cachePt76 );
+            QRect r = it2.lineGeometry();
+            r = r.unite( it.lineGeometry() );
+            while ( it.position() < it2.position() && it.right( FALSE ) )
+                r = r.unite( it.lineGeometry() );
+            while ( it2.position() < it.position() && it2.right( FALSE ) )
+                r = r.unite( it2.lineGeometry() );
+            m_engine->m_cachePt76 = to;
+            repaintContents( r, FALSE );
+        }
     }
-    CRichTextIterator it1(*richText());
-    it1.goTo(QPoint(x, y));
-    m_engine->m_flag120 |= 1;      /* the selection-active bit */
-    CQtTriple pos = it1.position();   /* the machine's 4 calls — pure — one */
-    if (pos != m_engine->m_anchorB96 && pos != m_engine->m_anchorC108) {
-        if (pos < m_engine->m_anchorA84) {
-            m_engine->m_anchorB96 = pos;
-            m_engine->m_anchorC108 = m_engine->m_anchorA84;
-        } else {
-            /* the 4e9d84 rotation: B ← A; C.a ← pos.a; C.c ← pos.c —
-             * C.b STALE (the machine's literal member writes) */
-            m_engine->m_anchorB96 = m_engine->m_anchorA84;
-            CQtTriple pos2 = it1.position();
-            m_engine->m_anchorC108.m_a = pos2.m_a;
-            m_engine->m_anchorC108.m_c = pos2.m_c;
-        }
-        /* THE WALK SECTION */
-        CRichTextIterator it2(*richText());
-        it2.goTo(m_engine->m_cachePt76);   /* the OLD cache point */
-        QRect accum = it2.lineGeometry();
-        accum = accum.unite(it1.lineGeometry());
-        for (;;) {   /* loop 1 — it1 advances toward it2 */
-            if (!(it1.position() < it2.position()))
-                break;                    /* → loop 2 */
-            if (!it1.right(FALSE))
-                break;                    /* → loop 2 (the 4e9c20 leg) */
-            accum = accum.unite(it1.lineGeometry());
-        }
-        for (;;) {   /* loop 2 — it2 advances toward it1 */
-            if (!(it2.position() < it1.position()))
-                break;                    /* → the tail */
-            if (!it2.right(FALSE))
-                break;                    /* → the tail (4e9ce0) */
-            accum = accum.unite(it2.lineGeometry());
-        }
-        /* THE TAIL */
-        m_engine->m_cachePt76 = QPoint(x, y);   /* the cache store */
-        repaintContents(accum, FALSE);
-    } else {
-        /* the pos==B/C teardown path — the automatic dtor (the
-         * vendor's [0x644d9c] artifact omitted) + the edge check */
-        if (point.y() < 0 || visibleHeight() < point.y())
-            m_engine->m_timer64->start(100);
-        else
-            m_engine->m_timer64->stop();
-    }
-    /* the walk path's edge check — the s1-CLOBBER quirk: ALWAYS
-     * start(100) on the machine (the it2 pointer vs visibleHeight) */
-    m_engine->m_timer64->start(100);
+
+    if ( pos.y() < 0 || pos.y() > visibleHeight() )
+        m_engine->m_timer64->start( 100, FALSE );
+    else
+        m_engine->m_timer64->stop();
 }
 
 #include "ctextedit.moc"
