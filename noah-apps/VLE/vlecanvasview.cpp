@@ -502,6 +502,27 @@ struct FtoObj {
 };
 #define FOBJ(i)     ((*(FtoObj (*)[200])fact_two_obj)[i])
 
+/* One zhu_shi_s note record (56 B). deal_zhu_shi_s_data copies records
+ * with the implicit operator=, which fixes the member types: the four
+ * QStrings and the QStringList are copied by their operator=, the rest
+ * as plain words/bytes. */
+struct ZssObj {
+    int         flag;    /* +0 */
+    int         x, y;    /* +4/+8 */
+    int         w12;     /* +12 */
+    int         w16;     /* +16 */
+    QString     s20;     /* +20 */
+    int         w24;     /* +24 */
+    int         w28;     /* +28 */
+    QString     s32;     /* +32 */
+    int         w36;     /* +36 */
+    QString     s40;     /* +40 */
+    QString     s44;     /* +44 */
+    QStringList lines;   /* +48 the note text */
+    char        b52;     /* +52 */
+};
+#define ZSS(i)      ((*(ZssObj (*)[100])zhu_shi_s)[i])
+
 /* loadFactImage — @0x58DC40 (2044 B). Resets the record's picture to a
  * fresh copy of its component's source image (by type; the meters with
  * two terminal directions pick by the +8 state). Other types keep their
@@ -3399,34 +3420,19 @@ void deal_fact_two_obj_data()
     }
 }
 
-/* deal_zhu_shi_s_data — @0x5C82A8 (700 B) — 8gAG COMMENT-ONLY STUB:
- * the **zhu_shi_s COMPACTION + THE REF-COUNTED CONTAINER DELETION**
- * (zhu_shi_s = 100×56 @0x7661E8; **the flag = [rec+0]**; bound 99/100
- * — the slti-99 gate after the scan). THE MACHINE (the full
- * re-derivation — dfd3.txt):
- * - THE COMPACTION (recs k..98 ← recs k+1..99): the words +0/+4/+8/
- *   +12/+16/+24/+28/+36 plain; **FOUR QString::operator= calls** (the
- *   f stub — the +20/+32/+40/+44 fields — interleaved with the word
- *   copies: the +4 word rides the +20 call's delay slot, the +28 the
- *   +32 call's); the byte +52; **the +48 POINTER copied RAW** (the
- *   container pointer — dst+48 = src+48 AFTER the deletion section).
- * - **THE REF-COUNT DELETION (the blocker)**: the +48 container:
- *   [P] += 1 (the src's container — protect); [Q] −= 1 (the dst's OLD
- *   container); if [Q] == 0: **THE LIST WALK** ([Q+4] = the head; the
- *   nodes: [s0] = next, [s0+8] = the sub-object): [[s0+8]] −= 1; if 0
- *   and == the SHARED-NULL SLOT ([gp−24332] — the dianxian's
- *   externally-initialized slot!): clear the slot + the DESTRUCTOR
- *   (stub selector 1744); operator delete (f2) each node; then
- *   operator delete(Q).
- * WHY COMMENT-ONLY: the deletion section depends on the shared-null
- * slot (external init) + the destructor stub (1744) + the container
- * structure ([Q+4] list / [s0+8] sub-objects — the vendor's custom
- * ref-counted type, NOT a Qt class). THE CALLER: deleteObject
- * @0x5474C8. */
+/* deal_zhu_shi_s_data — @0x5C82A8 (700 B). Closes the gap left by a
+ * deleted note: from the first free record on, each record takes the
+ * next one's contents (record 99 is left as it was). Called by
+ * deleteObject. Notes 16 §81. */
 void deal_zhu_shi_s_data()
 {
-    /* @0x5C82A8 (700 B) — 8gAG comment-only stub (the ref-count
-     * deletion deps — the full decode above). */
+    for (int i = 0; i < 100; i++) {
+        if (ZSS(i).flag == 0) {
+            for (int j = i; j < 99; j++)
+                ZSS(j) = ZSS(j + 1);
+            break;
+        }
+    }
 }
 
 void VLECanvasView::deleteObject()
@@ -8339,14 +8345,6 @@ int VLECanvasView::createZhiLiuFaDianJi()
  * lines and opens vleNoteEdit on it (vleNoteEdit reads just_obj_no).
  * The vendor writes 0 to the flag here, not 1 (statement order after
  * clear() is what matches the register allocation). Notes 16 §78. */
-struct ZssObj {
-    int         flag;    /* +0 */
-    int         x, y;    /* +4/+8 */
-    int         w[9];    /* +12..+47 */
-    QStringList lines;   /* +48 */
-    int         w52;     /* +52 */
-};
-#define ZSS(i)      ((*(ZssObj (*)[100])zhu_shi_s)[i])
 int VLECanvasView::createZhuShi()
 {
     int i;
