@@ -7475,59 +7475,70 @@ void VLECanvasView::haveAdjustedObject()
      * dead cases corroborate the array sizes (zhu_shi_s 5600 = 100×56,
      * pic 3200 = 200×16). The case paths all RE-READ just_obj_no and
      * raw584/588 from memory. */
+    /* REWRITTEN 2026-12-18 from Ghidra's decompile, checked against
+     * objdump. The old dispatch was wrong for most keys: it returned for
+     * 4..8, sent all of 56..70 and everything >= 82 to fact_two_obj, and
+     * lacked the 41/51/1000/4000 cases. The clamp was also off by one
+     * (the vendor stores right - left - 9). */
+#define HAO_X (m_icoords576[2])   /* +584 — raw584 */
+#define HAO_Y (m_icoords576[3])   /* +588 — raw588 */
+    int* r = (int*)((char*)this + 76);       /* the rect {left, top, right, bottom} */
     moving = 0;
-    int* X = (int*)(void*)&m_coords576[2];   /* +584 — raw584 */
-    int* Y = (int*)(void*)&m_coords576[3];   /* +588 — raw588 */
-    if (*X <= 0) *X = 10;
-    if (*Y <= 0) *Y = 10;
-    {
-        int* r = (int*)((char*)this + 76);   /* the rect {left, top, right, bottom} */
-        int w = r[2] - r[0] + 1;
-        int h = r[3] - r[1] + 1;
-        if (*X >= w) *X = w - 9;
-        if (*Y >= h) *Y = h - 9;
-    }
-    int ak = adjust_key;
-    if (ak < 56) {
-        if (ak < 52) {
-            if (ak < 9) {
-                if (ak == 1 || ak == 2)
-                    goto fact;               /* the (ak-1) <u 2 test */
-                return;                      /* 3..8 */
-            }
-            if (ak == 12) {
-                int* e = (int*)((char*)fact_hdbzq + just_obj_no * 224);
-                e[1] = *X - d_x;             /* +4 */
-                e[2] = *Y - d_y;             /* +8 */
-                return;
-            }
-            return;                          /* 9..11, 13..51 */
-        }
-        goto fact;                           /* 52..55 */
-    }
-    if (ak >= 82)
-        goto fact;
-    if (ak == 71) {
-        int* e = (int*)((char*)fact_ddszkg + just_obj_no * 104);
-        e[1] = *X - d_x;                     /* +4 */
-        e[2] = *Y - d_y;                     /* +8 */
+    if (HAO_X <= 0) HAO_X = 10;
+    if (HAO_Y <= 0) HAO_Y = 10;
+    if (HAO_X >= r[2] - r[0] + 1) HAO_X = r[2] - r[0] - 9;
+    if (HAO_Y >= r[3] - r[1] + 1) HAO_Y = r[3] - r[1] - 9;
+    int* e;
+    switch (adjust_key) {
+    case 1: case 2: case 4: case 5: case 6: case 7: case 8:
+    case 13: case 14: case 21: case 22: case 23: case 24: case 25:
+    case 52: case 53: case 54: case 55: case 61: case 62:
+    case 82: case 83: case 84: case 85:
+    case 91: case 92: case 93: case 94: case 95:
+        e = fact_two_obj + just_obj_no * 78;     /* 312-B records */
+        e[5] = HAO_X - d_x;                         /* +20 */
+        e[6] = HAO_Y - d_y;                         /* +24 */
+        return;
+    case 12:
+        e = fact_hdbzq + just_obj_no * 56;       /* 224-B records */
+        e[1] = HAO_X - d_x;                         /* +4 (each case stores its own) */
+        e[2] = HAO_Y - d_y;
+        return;
+    case 41:
+        e = fact_3_15vbiao + just_obj_no * 36;   /* 144-B records */
+        e[1] = HAO_X - d_x;
+        e[2] = HAO_Y - d_y;
+        return;
+    case 51:
+        e = fact_06_3abiao + just_obj_no * 36;   /* 144-B records */
+        e[1] = HAO_X - d_x;
+        e[2] = HAO_Y - d_y;
+        return;
+    case 71:
+        e = fact_ddszkg + just_obj_no * 26;      /* 104-B records */
+        e[1] = HAO_X - d_x;
+        e[2] = HAO_Y - d_y;
+        return;
+    case 81:
+        e = fact_dcjdq + just_obj_no * 34;       /* 136-B records */
+        e[1] = HAO_X - d_x;
+        e[2] = HAO_Y - d_y;
+        return;
+    case 1000:
+        e = zhu_shi_s + just_obj_no * 14;        /* 56-B notes */
+        e[1] = HAO_X - d_x;
+        e[2] = HAO_Y - d_y;
+        return;
+    case 4000:
+        e = pic + just_obj_no * 4;               /* 16-B pictures */
+        e[1] = HAO_X - d_x;
+        e[2] = HAO_Y - d_y;
+        return;
+    default:
         return;
     }
-    if (ak < 72)
-        goto fact;                           /* 56..70 — the constant sltiu quirk */
-    if (ak == 81) {
-        int* e = (int*)((char*)fact_dcjdq + just_obj_no * 136);
-        e[1] = *X - d_x;                     /* +4 */
-        e[2] = *Y - d_y;                     /* +8 */
-        return;
-    }
-    return;                                  /* 72..80 */
-fact:
-    {
-        int* e = (int*)((char*)fact_two_obj + just_obj_no * 312);
-        e[5] = *X - d_x;                     /* +20 */
-        e[6] = *Y - d_y;                     /* +24 */
-    }
+#undef HAO_X
+#undef HAO_Y
 }
 
 /* The VLStorage pair — defined in vlfile.cpp (the VLStorage round —

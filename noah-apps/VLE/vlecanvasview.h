@@ -340,7 +340,11 @@ private:
     VLEDraw m_draw;        /* +216 — 304 B (QObject 36 + 268 reserve — the placeholder locks it) */
     QTimer* m_timer;       /* +520 */
     NK2Mp3  m_mp3;         /* +524 — 52 B */
-    float   m_coords576[8];   /* +576..+607 — the FLOAT coordinate set (8fE:
+    union {   /* 2026-12-18: an int view of the same words — the vendor
+               * reads +584/+588 as plain int members (haveAdjustedObject) */
+    float   m_coords576[8];
+    int     m_icoords576[8];
+    };        /* +576..+607 — the FLOAT coordinate set (8fE:
                                  moveHuaPian's lwc1 $f6,584(a0) @0x526470;
                                  newProject's +576/+580 int stores + the +601
                                  BYTE store land here via casts) */
