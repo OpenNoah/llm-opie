@@ -210,6 +210,15 @@ CTextCharFormat CTextCharFormat::makeTextFormat( const QStyleSheetItem *style,
     return format;
 }
 
+CTextCharFormat::CTextCharFormat()
+    : m_ref4(1), m_field24( 3 ), m_pointSize28( 12 ),
+      m_item44( 0 ), linkColor( TRUE )
+{
+    /* Qt 2.3's QTextCharFormat() (qrichtext.cpp), 2026-12-18. The
+     * vendor exports it (no caller in VLE). Like Qt it leaves parent
+     * (+40) unset. */
+}
+
 CTextCharFormat::CTextCharFormat(const CTextCharFormat& format)
     : m_ref4(1), m_font8( format.m_font8 ), m_color12( format.m_color12 ),
       m_key20( format.m_key20 ),

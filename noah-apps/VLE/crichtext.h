@@ -247,6 +247,7 @@ extern QStringData* nk2_qte_shared_null __asm__("_ZN7QString11shared_nullE");
 class CTextCharFormat
 {
 public:
+    CTextCharFormat();
     CTextCharFormat(const QFont& f, const QColor& c);
         /* vendor @0x4f9f38 (732 B) — SKELETON stub. The PROLOGUE
          * (round 8cf) decoded the layout PREFIX: `[obj+0] =
