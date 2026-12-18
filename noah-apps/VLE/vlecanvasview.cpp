@@ -21,6 +21,8 @@
 #include <qpen.h>         /* QPen (the wire pen) */
 #include "nk2messagebox.h" /* NK2MessageBox::warning (createQuXian's full path) */
 #include "vleprogramwnd.h"  /* VLEProgramWnd::error (doing) */
+#include "vleheihezi.h"      /* toCreateHeiHeZi */
+#include "vleinputpassword.h" /* openHeiHeZi */
 #include <string.h>   /* memset (initGlobalVar) */
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
 #include <stdlib.h>   /* malloc/free */
@@ -3483,61 +3485,67 @@ void VLECanvasView::turnObject()
     m_bgFlag = 1;                        /* this+212 — setBackgroundColor's flag */
 }
 
+/* heihezi[] record access as rows of 7 words (+0 flag, +4..+16 the
+ * rectangle, +20 colour, +24 the password QString). */
+#define HHZ(i)     (((int (*)[7])heihezi)[i])
+#define HHZ_PWD(i) (*(QString*)(void*)&heihezi[(i) * 7 + 6])
+
+/* @0x5253E0. A box without a password is removed at once; otherwise
+ * vleInputPassword asks for it and removes the box on a match. */
 void VLECanvasView::openHeiHeZi()
 {
-    /* @0x5253e0 (304 B — DECODED, STUB — the vleInputPassword dep): {
-     * jon = just_obj_no; if (heihezi[jon*28+24] != "") — the QString name
-     * field @+24 vs "" (operator==(QString const&, char const*) — the
-     * anchor+"" @0x5CF380): { heihezi[jon].flag = 0 (the delay-slot
-     * store @0x525460); deal_heihezi_data() (@0x5C5CBC 232 B — the
-     * free-functions round); } else { vleInputPassword dlg(this, 0)
-     * (@0x49C960 1992 B — the vendor-only class — 13 symbols — clieckOk
-     * typo #2 (vleHeiHeZi also has one!); : NK2Dialog lineage — exec()
-     * called via NK2Dialog::exec @0x43A5F4); dlg.exec(); ~dlg
-     * (@0x49C1F0 48 B). } — the password-dialog path lands with the
-     * vleInputPassword round. */
+    if (HHZ_PWD(just_obj_no) == "") {
+        HHZ(just_obj_no)[0] = 0;
+        deal_heihezi_data();
+    } else {
+        vleInputPassword dlg(this, 0);
+        dlg.exec();
+    }
 }
 
+/* @0x531580. Claims the first free heihezi slot for the rectangle from
+ * (heihezi_x1, heihezi_y1) to the current point (+584/+588). Boxes
+ * narrower or lower than 5 px are refused with a warning. Otherwise
+ * vleHeiHeZi (parented to our parent widget) sets the colour and
+ * password; cancelling it frees the slot again. */
 void VLECanvasView::toCreateHeiHeZi()
 {
-    /* @0x531580 (1120 B — DECODED 8fo, COMMENT-ONLY: the DIALOG-GATED
-     * black-box create — the MISSING vleHeiHeZi class (the vendor-only
-     * 13-symbol dialog — the openHeiHeZi sibling; the clieckOk typo #2
-     * holder) blocks it; the FULL MACHINE is documented here so the
-     * implement round (after the vleHeiHeZi round) is a pure
-     * transcription). THE MACHINE:
-     * - THE EARLY RETURNS: if (raw584 == heihezi_x1) return; if (raw588
-     *   == heihezi_y1) return (the plain epilogue — no undo, no
-     *   dialog). ([gp-28772] → heihezi_x1 @0x648384; [gp-31192] →
-     *   heihezi_y1 @0x648388 — the skeleton decls.)
-     * - THE heihezi SCAN: the first free slot (flag @+0 == 0) among
-     *   **100 entries × 28 B** ([gp-24232] → heihezi @0x7656F8 — the
-     *   skeleton's heihezi[700] = 2800 B ✓); EXHAUSTED (i == 100) →
-     *   make_heihezi = 0; creat_key = 0; return (no undo needed).
-     * - THE CLAIM (found i): flag = 1; **x = min(heihezi_x1, raw584)**
-     *   (+4 — the slt/bnez min, both branches store); **y =
-     *   min(heihezi_y1, raw588)** (+8); **w = (int)abs(raw584 -
-     *   heihezi_x1)** (+12 — the mtc1/cvt.d.w/abs.d/cvt.w.d chain =
-     *   the int abs via doubles); **h = (int)abs(raw588 - heihezi_y1)**
-     *   (+16). The +20/+24 (the QString name) UNTOUCHED.
-     * - THE h < 5 CHECK: if (h < 5): warning("", tr(您创建的黑盒子太小,
-     *   创建无效 @0x5D1158 — "the black box you created is too small,
-     *   creation invalid"), the NULL-global quirk, 0, -1); then THE
-     *   UNDO: just_obj_no = -1; heihezi[i].flag = 0; make_heihezi = 0
-     *   ([gp-25912] → 0x648380); creat_key = 0; return.
-     * - THE DIALOG LEG (h >= 5): just_obj_no = i (THE CLAIM INDEX —
-     *   the sw a2,0(s2) at 0x53187c); vleHeiHeZi dlg(sp+48,
-     *   (QWidget*)[this+12], 0); r = dlg.exec() (MODAL).
-     * - IF r == 0 (cancel — the bnez v0 SKIPS the undo): just_obj_no =
-     *   -1; heihezi[i].flag = 0. IF r != 0 (OK): the claim SURVIVES
-     *   (the dialog's clieckOk commits the black box into the
-     *   pre-claimed slot). BOTH: make_heihezi = 0; creat_key = 0;
-     *   ~vleHeiHeZi(dlg); return (VOID).
-     * - WHY STUBBED: vleHeiHeZi absent (the exec() return drives the
-     *   undo-vs-keep choice — a fabricated stub would invent
-     *   semantics). The pre-dialog claim math (the mins, the abs
-     *   chain, the h<5 warning + undo) is fully transcribable once
-     *   the class lands. */
+    int x1 = heihezi_x1;
+    if (m_icoords576[2] == x1)
+        return;
+    int y1 = heihezi_y1;
+    if (m_icoords576[3] == y1)
+        return;
+    int i;
+    for (i = 0; i < 100; i++)
+        if (HHZ(i)[0] == 0)
+            break;
+    if (i != 100) {
+        HHZ(i)[0] = 1;
+        HHZ(i)[1] = x1 < m_icoords576[2] ? x1 : m_icoords576[2];
+        HHZ(i)[2] = y1 < m_icoords576[3] ? y1 : m_icoords576[3];
+        HHZ(i)[3] = (int)fabs((double)(m_icoords576[2] - x1));
+        HHZ(i)[4] = (int)fabs((double)(m_icoords576[3] - y1));
+        if (HHZ(i)[3] < 5 || HHZ(i)[4] < 5) {
+            NK2MessageBox::warning(this, QString(""),
+                tr("\xc4\xfa\xb4\xb4\xbd\xa8\xb5\xc4\xba\xda\xba\xd0\xd7\xd3\xcc\xab\xd0\xa1,\xb4\xb4\xbd\xa8\xce\xde\xd0\xa7"),
+                                          /* 您创建的黑盒子太小,创建无效 */
+                QString::null, QString::null, QString::null, 0, -1);
+            just_obj_no = -1;
+            HHZ(i)[0] = 0;
+            make_heihezi = 0;
+            creat_key = 0;
+            return;
+        }
+        just_obj_no = i;
+        vleHeiHeZi dlg(parentWidget(), 0);
+        if (dlg.exec() == 0) {
+            just_obj_no = -1;
+            HHZ(i)[0] = 0;
+        }
+    }
+    make_heihezi = 0;
+    creat_key = 0;
 }
 
 /* A double at byte offset o of an int-array record. */
