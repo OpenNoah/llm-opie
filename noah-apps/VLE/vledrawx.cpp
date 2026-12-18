@@ -6,14 +6,9 @@
  * implemented; this file goes away at the end. Notes 16 §89. */
 #include "vledraw.h"
 
-void VLEDraw::Draw_yinchuxian(int) {}   /* @0x55d2f8 */
-void VLEDraw::Draw_wenduji(int) {}   /* @0x55d978 */
-void VLEDraw::Draw_erjiguan(int) {}   /* @0x55dd30 */
 void VLEDraw::Draw_baoxiansi_sign(int, long) {}   /* @0x55df58 */
 void VLEDraw::Draw_dddzkg_sign(int, bool) {}   /* @0x55e2d8 */
-void VLEDraw::Draw_dddzkg(int) {}   /* @0x55e6d8 */
 void VLEDraw::Draw_wanyongbiao(int) {}   /* @0x55e9fc */
-void VLEDraw::Draw_shuiweiji(int) {}   /* @0x567fec */
 void VLEDraw::DrawWeiAnBiao(int) {}   /* @0x56a208 */
 void VLEDraw::Draw_oumubiao(int) {}   /* @0x56b92c */
 void VLEDraw::Draw_lmdlj(int) {}   /* @0x56c138 */
@@ -43,5 +38,4 @@ void VLEDraw::Draw_06_3abiao() {}   /* @0x56ec88 */
 void VLEDraw::Draw_JLFDJ(int) {}   /* @0x55f7a4 */
 void VLEDraw::Draw_ZLDDJ(int) {}   /* @0x565dbc */
 void VLEDraw::Draw_ZLFDJ(int) {}   /* @0x562e34 */
-void VLEDraw::Draw_zhu_shi_s() {}   /* @0x56eabc */
 void VLEDraw::drawDianXian() {}   /* @0x56848c */

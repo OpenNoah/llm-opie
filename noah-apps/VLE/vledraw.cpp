@@ -225,6 +225,184 @@ void VLEDraw::redrawFunGraph(QPixmap& pm)
     m_painter.end();
 }
 
+extern int bmp_fact_two_obj[];   /* vlecanvasview.cpp — 200 QImage* */
+extern int need_redo;            /* vlecanvasview.cpp */
+
+/* Draw_yinchuxian — @0x55D2F8. Type 83, 引出线 (lead): the bitmap, and
+ * the red selection frame if it is selected as type 1 or type 83
+ * (vendor: both keys are tested). Notes 16 §89. */
+void VLEDraw::Draw_yinchuxian(int i)
+{
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
+                        FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (adjust_key == 1 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
+                            FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 43]);
+    }
+    if (adjust_key == 83 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
+                            FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 43]);
+    }
+}
+
+/* Draw_erjiguan — @0x55DD30. Type 82, 二极管 (diode). The conduction
+ * state (+16) follows the sign of the current (+304): it becomes 1 when
+ * the current goes negative and 0 again (with need_redo = 1) when it is
+ * back to >= 0; each change emits doing(). Then the bitmap, 1 px lower
+ * than usual, and the selection frame (type 82). Notes 16 §89. */
+void VLEDraw::Draw_erjiguan(int i)
+{
+    if (FOBJ(i).d304 < 0.0) {
+        if (FOBJ(i).w16 == 0) {
+            FOBJ(i).w16 = 1;
+            emit doing();
+        }
+    } else if (FOBJ(i).w16 == 1) {
+        need_redo = 1;
+        FOBJ(i).w16 = 0;
+        emit doing();
+    }
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
+                        FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43] + 1,
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (adjust_key == 82 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
+                            FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 43]);
+    }
+}
+
+/* Draw_wenduji — @0x55D978. Type 85, 温度计 (thermometer): a black
+ * column 7 px wide from y + d264 + 1 down, 46 - d264 high, starting
+ * 10 px left of x; then the bitmap (1 px lower) and the selection frame
+ * (type 85). The painter's brush is restored after the column.
+ * Notes 16 §89. */
+void VLEDraw::Draw_wenduji(int i)
+{
+    QBrush old = m_painter.brush();
+    int top = (int)((double)FOBJ(i).y + FOBJ(i).d264 + 1.0);
+    int h = (int)(46.0 - FOBJ(i).d264);
+    QRect r(FOBJ(i).x - 10, top, 7, h);
+    m_painter.setBrush(QBrush(Qt::black, Qt::SolidPattern));
+    m_painter.setPen(Qt::black);
+    m_painter.drawRect(r);
+    m_painter.setBrush(old);
+    int k;
+    k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
+                        FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43] + 1,
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (adjust_key == 85 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
+                            FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 43]);
+    }
+}
+
+/* Draw_dddzkg — @0x55E6D8. Type 7, 单刀单掷开关 (switch): the picture
+ * is reset to the closed (+16 == 1: bmp_ddkg0) or open (bmp_ddkg1)
+ * bitmap, the sign view drawn on it in show_sign mode, then rotated for
+ * the state; then drawn (1 px lower) with the selection frame (type 7).
+ * Notes 16 §89. */
+extern int show_sign;            /* vlecanvasview.cpp @0x7656E4 */
+extern QImage bmp_ddkg0;         /* vlecanvasview.cpp @0x648538 */
+extern QImage bmp_ddkg1;         /* vlecanvasview.cpp @0x64853C */
+void makeFactImageTurn2(int i, bool b);   /* vlecanvasview.cpp */
+void VLEDraw::Draw_dddzkg(int i)
+{
+    if (FOBJ(i).w16 == 1)
+        *(QImage*)bmp_fact_two_obj[i] = bmp_ddkg0.copy();
+    else
+        *(QImage*)bmp_fact_two_obj[i] = bmp_ddkg1.copy();
+    if (show_sign == 1)
+        Draw_dddzkg_sign(i, FOBJ(i).w16 == 1);
+    makeFactImageTurn2(i, 0);
+    int k;
+    k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
+                        FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43] + 1,
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (adjust_key == 7 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
+                            FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 43]);
+    }
+}
+
+/* Draw_shuiweiji — @0x567FEC. Type 84, 水位计 (level gauge): a
+ * light-blue (168, 182, 247) column QRect(left + 2, y + d264 + 1, 48,
+ * 35 - d264);
+ * then the bitmap (1 px lower), the liquid-surface image
+ * (bmp_swjyemian) at y + 1 + d264 - 6, and the selection frame
+ * (type 84). The painter's brush is restored after the column.
+ * Notes 16 §89. */
+extern QImage bmp_swjyemian;     /* vlecanvasview.cpp @0x648594 */
+void VLEDraw::Draw_shuiweiji(int i)
+{
+    QBrush old = m_painter.brush();
+    int top = (int)((double)FOBJ(i).y + FOBJ(i).d264 + 1.0);
+    int h = (int)(35.0 - FOBJ(i).d264);
+    QRect r(FOBJ(i).x - FOBJ(i).pal[30 + 2 * FOBJ(i).flag] + 2, top, 48, h);
+    m_painter.setBrush(QBrush(QColor(168, 182, 247), Qt::SolidPattern));
+    m_painter.setPen(QColor(168, 182, 247));
+    m_painter.drawRect(r);
+    m_painter.setBrush(old);
+    int k;
+    k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
+                        *(QImage*)bmp_fact_two_obj[i]);
+    double ly = (double)(FOBJ(i).y + 1) + FOBJ(i).d264 - 6.0;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[30 + 2 * FOBJ(i).flag] + 1,
+                        (int)ly, bmp_swjyemian);
+    if (adjust_key == 84 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
+                            FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 43]);
+    }
+}
+
+/* Draw_zhu_shi_s — @0x56EABC (260 B). Every note in the used prefix,
+ * highlighted when it is the selected note (adjust_key 1000).
+ * Notes 16 §89. */
+void VLEDraw::Draw_zhu_shi_s()
+{
+    for (int i = 0; i < 100; i++) {
+        if (ZSS(i).flag == 0)
+            return;
+        drawZhuShi(ZSS(i), adjust_key == 1000 ? i == just_obj_no : false, 0, 0);
+    }
+}
+
 /* THE 15 Draw_* MEMBERS redraw() calls (8gBJ — STUBBED; the bottom-up
  * reconstruction fills them — the leaf helpers + the members' bodies land
  * in the VLEDraw rounds). The addresses + sizes: the vledraw.h
@@ -360,9 +538,6 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
  * "电阻值: <d232> 欧姆" 15 px above the top-left corner; and the red
  * selection frame when it is the selected type-1 object. Notes 16 §89;
  * checked against the disassembly only. */
-extern int bmp_fact_two_obj[];   /* vlecanvasview.cpp — 200 QImage* */
-extern int adjust_key;
-extern int just_obj_no;
 void VLEDraw::Draw_dianzu(int i)
 {
     int k = FOBJ(i).flag - 1;
