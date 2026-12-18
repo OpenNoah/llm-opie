@@ -32,14 +32,16 @@ bool NMQDialog::event(QEvent *e)
 }
 
 /*
- * QDialog::exec() variant: the argument selects sysShow() (true) or
+ * QDialog::exec() variant: the argument selects showMaximized() (true) or
  * show() (false) instead of the plain show(); the QWS event loop is
  * entered once (in_loop guard) and the dialog result is returned.
  */
 int NMQDialog::exec(bool b)
 {
     if (b)
-        sysShow();
+        showMaximized();   /* vendor 0x13f0ac: vptr+176 = showMaximized (vtable
+                              entry 184 after the 8-byte header); was sysShow
+                              at +168 (fixed 2026-12-18) */
     else
         show();
 

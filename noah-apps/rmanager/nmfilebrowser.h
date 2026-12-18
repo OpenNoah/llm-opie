@@ -31,10 +31,13 @@ public:
     NMFileBrowser( QWidget * parent = 0, const char * name = 0, bool modal = FALSE, WFlags f = 0 );
     ~NMFileBrowser();
 
+    // Declaration order fixes the primary-vtable order of these secondary-base
+    // overrides (vendor _ZTV13NMFileBrowser +424..+436: Tip, ImageSrc,
+    // Clicked, IntervalWidth; fixed 2026-12-18).
+    QString GetButtonTip( WindowDecorationInterface::Button );
     QString GetButtonImageSrc( WindowDecorationInterface::Button, int state ) const;
     void    ButtonClicked( WindowDecorationInterface::Button );
     int     GetButtonIntervalWidth( WindowDecorationInterface::Button );
-    QString GetButtonTip( WindowDecorationInterface::Button );
 
     void setMultiSelection( bool enable );
     bool isMultiSelection() const;

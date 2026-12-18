@@ -8,6 +8,7 @@
  * NMSearchResult owner. RE: see notes/15-rmanager.md.
  */
 #include "nmresultitem.h"
+#include "gbkstring.h"
 #include "nmfiletypeiconset.h"
 #include "nmsearchresult.h"
 
@@ -167,13 +168,12 @@ int NMResultItem::privateLaunch()
     printf( "######%s######\n", "int NMResultItem::privateLaunch()" );
     system( "rm /tmp/ipkg_can_not_uninstall -f" );
 
-    QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
     QString ext = getFileType().lower();
 
     if ( ext.compare( QString( "ipk" ) ) == 0 ) {
         // RE: owner window recovered as the list view's parent (see notes).
         NMSearchResult * owner = (NMSearchResult *) listView()->parent();
-        owner->showTip( gbk->toUnicode( "\xb0\xb2\xd7\xb0\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) ); // 安装中...\n请稍候..
+        owner->showTip( gbkString( "\xb0\xb2\xd7\xb0\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) ); // 安装中...\n请稍候..
 
         QString pre = QString( "mount -o remount rw /\n" );
         pre += QString( "mount -o remount rw /mnt/Data\n" );
@@ -216,9 +216,9 @@ int NMResultItem::privateLaunch()
                 QString marker = "/tmp/ipkg_can_not_uninstall";
                 if ( QFile::exists( marker ) == 0 ) {
                     system( "rm /tmp/ipkg_can_not_uninstall -f" );
-                    QString dir2 = gbk->toUnicode( "/mnt/UsrDisk/\xb9\xa4\xbe\xdf" );  // /mnt/UsrDisk/工具
+                    QString dir2 = gbkString( "/mnt/UsrDisk/\xb9\xa4\xbe\xdf" );  // /mnt/UsrDisk/工具
                     QString rec = QString( "mkdir -p %1\n" ).arg( dir2, 0 );
-                    QString un = gbk->toUnicode( "\xd0\xb6\xd4\xd8" );                 // 卸载
+                    QString un = gbkString( "\xd0\xb6\xd4\xd8" );                 // 卸载
                     rec += QString( "echo \"%1\" > %2/%3.unipk\n" ).arg( pkg, 0 ).arg( dir2, 0 ).arg( un + pkg, 0 );
                     QString here = fileInfo.filePath();
                     QString dirname = here.left( here.findRev( QChar( '/' ), -1, TRUE ) );
@@ -237,18 +237,18 @@ int NMResultItem::privateLaunch()
 
         if ( flag == 0 ) {
             int answer = QMessageBox::warning( 0,
-                gbk->toUnicode( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                    // 信息提示
-                gbk->toUnicode( "\xb0\xb2\xd7\xb0\xb3\xc9\xb9\xa6,\n\xcf\xb5\xcd\xb3\xd0\xe8\xd2\xaa\xd6\xd8\xc6\xf4\xd2\xd4\xca\xb9\xb0\xb2\xd7\xb0\xc9\xfa\xd0\xa7,\n\xca\xc7\xb7\xf1\xcf\xd6\xd4\xda\xd6\xd8\xc6\xf4?\n" ), // 安装成功,\n系统需要重启以使安装生效,\n是否现在重启?\n
-                gbk->toUnicode( "\xca\xc7" ),                                             // 是
-                gbk->toUnicode( "\xb7\xf1" ),                                             // 否
+                gbkString( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                    // 信息提示
+                gbkString( "\xb0\xb2\xd7\xb0\xb3\xc9\xb9\xa6,\n\xcf\xb5\xcd\xb3\xd0\xe8\xd2\xaa\xd6\xd8\xc6\xf4\xd2\xd4\xca\xb9\xb0\xb2\xd7\xb0\xc9\xfa\xd0\xa7,\n\xca\xc7\xb7\xf1\xcf\xd6\xd4\xda\xd6\xd8\xc6\xf4?\n" ), // 安装成功,\n系统需要重启以使安装生效,\n是否现在重启?\n
+                gbkString( "\xca\xc7" ),                                             // 是
+                gbkString( "\xb7\xf1" ),                                             // 否
                 QString(), 0, -1 );
             if ( answer == 0 )
                 system( "sync;reboot" );
         } else {
             QMessageBox::warning( listView(),
-                gbk->toUnicode( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                    // 信息提示
-                gbk->toUnicode( "\xb0\xb2\xd7\xb0\xca\xa7\xb0\xdc!" ),                   // 安装失败!
-                gbk->toUnicode( "\xc8\xb7\xb6\xa8" ),                                    // 确定
+                gbkString( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                    // 信息提示
+                gbkString( "\xb0\xb2\xd7\xb0\xca\xa7\xb0\xdc!" ),                   // 安装失败!
+                gbkString( "\xc8\xb7\xb6\xa8" ),                                    // 确定
                 QString(), QString(), 0, -1 );
         }
         return flag;
@@ -259,7 +259,7 @@ int NMResultItem::privateLaunch()
 
     // unipk: remove every package listed in the file, one ipkg-cl remove per line.
     NMSearchResult * owner = (NMSearchResult *) listView()->parent();
-    owner->showTip( gbk->toUnicode( "\xd0\xb6\xd4\xd8\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) ); // 卸载中...\n请稍候..
+    owner->showTip( gbkString( "\xd0\xb6\xd4\xd8\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) ); // 卸载中...\n请稍候..
 
     QFile file( fileInfo.filePath() );
     int flag = -1;
@@ -300,8 +300,8 @@ int NMResultItem::privateLaunch()
             pclose( fp );
             {
                 if ( flag == 0 ) {
-                    QString dir2 = gbk->toUnicode( "/mnt/UsrDisk/\xb9\xa4\xbe\xdf" );  // /mnt/UsrDisk/工具
-                    QString un = gbk->toUnicode( "\xd0\xb6\xd4\xd8" );                 // 卸载
+                    QString dir2 = gbkString( "/mnt/UsrDisk/\xb9\xa4\xbe\xdf" );  // /mnt/UsrDisk/工具
+                    QString un = gbkString( "\xd0\xb6\xd4\xd8" );                 // 卸载
                     QString cmd = QString( "rm -f %1/%2.unipk\n" ).arg( dir2, 0 ).arg( un + line, 0 );
                     cmd += QString( "rm -f %1\n" ).arg( fileInfo.filePath(), 0 );
                     system( cmd.local8Bit().data() );
@@ -320,10 +320,10 @@ int NMResultItem::privateLaunch()
 
         if ( flag == 0 ) {
             int answer = QMessageBox::warning( 0,
-                gbk->toUnicode( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                    // 信息提示
-                gbk->toUnicode( "\xd0\xb6\xd4\xd8\xb3\xc9\xb9\xa6,\n\xcf\xb5\xcd\xb3\xd0\xe8\xd2\xaa\xd6\xd8\xc6\xf4\xd2\xd4\xca\xb9\xd0\xb6\xd4\xd8\xc9\xfa\xd0\xa7,\n\xca\xc7\xb7\xf1\xcf\xd6\xd4\xda\xd6\xd8\xc6\xf4?\n" ), // 卸载成功,\n系统需要重启以使卸载生效,\n是否现在重启?\n
-                gbk->toUnicode( "\xca\xc7" ),
-                gbk->toUnicode( "\xb7\xf1" ),
+                gbkString( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                    // 信息提示
+                gbkString( "\xd0\xb6\xd4\xd8\xb3\xc9\xb9\xa6,\n\xcf\xb5\xcd\xb3\xd0\xe8\xd2\xaa\xd6\xd8\xc6\xf4\xd2\xd4\xca\xb9\xd0\xb6\xd4\xd8\xc9\xfa\xd0\xa7,\n\xca\xc7\xb7\xf1\xcf\xd6\xd4\xda\xd6\xd8\xc6\xf4?\n" ), // 卸载成功,\n系统需要重启以使卸载生效,\n是否现在重启?\n
+                gbkString( "\xca\xc7" ),
+                gbkString( "\xb7\xf1" ),
                 QString(), 0, -1 );
             if ( answer == 0 )
                 system( "sync;reboot" );
@@ -334,9 +334,9 @@ int NMResultItem::privateLaunch()
     }
 
     QMessageBox::warning( listView(),
-        gbk->toUnicode( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                            // 信息提示
-        gbk->toUnicode( "\xd0\xb6\xd4\xd8\xca\xa7\xb0\xdc!" ),                           // 卸载失败!
-        gbk->toUnicode( "\xc8\xb7\xb6\xa8" ),                                            // 确定
+        gbkString( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                            // 信息提示
+        gbkString( "\xd0\xb6\xd4\xd8\xca\xa7\xb0\xdc!" ),                           // 卸载失败!
+        gbkString( "\xc8\xb7\xb6\xa8" ),                                            // 确定
         QString(), QString(), 0, -1 );
     return flag;
 }

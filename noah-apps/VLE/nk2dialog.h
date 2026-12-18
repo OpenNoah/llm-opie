@@ -98,31 +98,11 @@ protected:
     virtual void resizeEvent(QResizeEvent *);
     virtual void closeEvent(QCloseEvent *);
 
-    QWidget*    m_titleClicked;   /* vendor +32 — the clicked title-bar
-                                     widget field (VLFileBrowser::
-                                     procTitleButtonClicked @0x4d996c
-                                     compares it against its up button;
-                                     VLPkgBrowser @0x4cbad4 vs its 刷新
-                                     button). ROUND 8ad FINDING: the
-                                     setter DOES NOT EXIST in the
-                                     binary — the binary-wide +32
-                                     object-store scan (NK2/NK2Window/
-                                     NK2Dialog/NK2SkinButton/
-                                     NK2MessageBox/NK2InputDialog/
-                                     NK2Config ranges) found ONLY stack
-                                     spills (the one 0x44250c
-                                     sw v0,32(a0) = NK2MessageBox's own
-                                     +32 field); NK2Dialog::ButtonClicked
-                                     @0x43a888 doesn't write it either.
-                                     The field stays 0 → both
-                                     procTitleButtonClicked dispatchers
-                                     never fire → the title buttons are
-                                     VESTIGIAL in the vendor (the up
-                                     navigation rides keyPress —
-                                     Escape/Return → procUp, round 6d).
-                                     The reconstruction keeps the
-                                     comparison + the (never-taken)
-                                     dispatch — faithful. */
+    /* (2026-12-18) No m_titleClicked member: the vendor's "+32" field read
+     * by VLFileBrowser/VLPkgBrowser::procTitleButtonClicked is
+     * QObject::sigSender, i.e. the inline sender() (qobject.h:225). The
+     * title buttons are therefore NOT vestigial: the vendor slots act on
+     * the clicked button. */
 
 private:
     uint        m_flags;          /* +212: bit0 = !taskbar visible,
@@ -134,7 +114,8 @@ private:
     QBoxLayout *m_centralLayout;  /* +224: lazy QHBoxLayout in setCentralWidget */
     int         m_state;          /* +228: bit0 = inside exec loop */
     QString     m_caption;        /* +232 */
-    int         m_execResult;     /* vendor +156 — base-region, unmapped */
+    /* (2026-12-18) the old m_execResult member is gone: vendor +156 is
+     * QDialog::rescode, reached through the inline setResult()/result(). */
 };
 
 #endif /* NK2DIALOG_H */

@@ -60,9 +60,6 @@ NK2Dialog::NK2Dialog(QWidget *parent, const char *name,
     : NMQDialog(parent, name, modal, f, !(flags & 1))
 {
     m_flags = flags;             /* +212 */
-    m_titleClicked = 0;          /* vendor +32 — the clicked title-bar
-                                    widget field; the setter lands with
-                                    the title-button mechanism round */
     m_centralLayout = 0;         /* +224 */
     /* m_caption (+232): the vendor copies the lazily shared-null QString
      * (makeSharedNull global @slot 0x6467d4, ref++) — QString's default
@@ -375,8 +372,8 @@ int NK2Dialog::exec(bool b)
         qWarning("NK2Dialog::exec: Calling this function for a modeless "
                  "dialog makes no sense");
     if (b) {
-        m_execResult = 0;          /* vendor: +156 */
-        sysShow();                 /* vtable slot 44 */
+        setResult(0);              /* vendor +156 = QDialog::rescode (inline setResult) */
+        showMaximized();           /* vtable slot 44 (vptr+176) = QWidget::showMaximized; was misread as sysShow (fixed 2026-12-18) */
     } else {
         show();                    /* vtable slot 39 (QDialog::show) */
     }
@@ -384,7 +381,7 @@ int NK2Dialog::exec(bool b)
         m_state |= 1;
         qApp->enter_loop();   /* vendor: a0 = qApp via slot [0x645710] */
     }
-    return m_execResult;
+    return result();               /* QDialog::rescode */
 }
 
 /* ------------------------------------------------------------------ */

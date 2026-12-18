@@ -170,7 +170,9 @@ void VLFileBrowser::initTitleWidgets()
 void VLFileBrowser::procTitleButtonClicked()
 {
     qDebug("%s", "procTitleButtonClicked");
-    if (m_titleClicked == (QWidget*)m_upButton)
+    /* vendor [this+32] = QObject::sigSender: the inline sender()
+     * (2026-12-18; was a never-set m_titleClicked, so this never fired) */
+    if (sender() == (QObject*)m_upButton)
         procUp();
 }
 

@@ -10,6 +10,7 @@
  * 170/60/80 (approximate).
  */
 #include "nmfileview.h"
+#include "gbkstring.h"
 #include "nmfileitem.h"
 #include "nmfilerename.h"
 #include "nmdirectorycreate.h"
@@ -389,10 +390,9 @@ void NMFileView::itemDblClicked( QListViewItem * item )
     if ( !fi->isDir() ) {
         if ( fi->launch() != -1 )
             return;
-        QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
-        QString caption = gbk->toUnicode( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" );            // 提示信息
-        QString text    = gbk->toUnicode( "\xb4\xcb\xce\xc4\xbc\xfe\xd4\xda\xb4\xcb\xb2\xbb\xc4\xdc\xb4\xf2\xbf\xaa!" ); // 此文件在此不能打开!
-        QString ok      = gbk->toUnicode( "\xc8\xb7\xb6\xa8" );                              // 确定
+        QString caption = gbkString( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" );            // 提示信息
+        QString text    = gbkString( "\xb4\xcb\xce\xc4\xbc\xfe\xd4\xda\xb4\xcb\xb2\xbb\xc4\xdc\xb4\xf2\xbf\xaa!" ); // 此文件在此不能打开!
+        QString ok      = gbkString( "\xc8\xb7\xb6\xa8" );                              // 确定
         QMessageBox::warning( this, caption, text, ok, QString(), QString(), 0, -1 );
     } else {
         setDir( fi->getFilePath() );
@@ -537,6 +537,10 @@ static inline int confirmReplace( QWidget * parent )
 
 void NMFileView::paste()
 {
+    // (2026-12-18) Not converted to gbkString yet: with our branch structure
+    // the helper exhausts GCC's inlining budget here and imports an
+    // out-of-line QString::~QString. The vendor duplicates the rc check per
+    // mode; restructure first.
     // Vendor 0x424184 -- full decode. The clipboard is ONE path (m_clipPath, set by
     // cut/copy); the mode selects mv (1) or cp (2). Every path ends in the same
     // finish block: system("sync"), clip cleared, m_enPaste = 0, mode = 0,

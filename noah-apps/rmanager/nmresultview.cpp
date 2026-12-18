@@ -35,6 +35,7 @@
  *     "assumed emitted on success" note is now verified: it IS.
  */
 #include "nmresultview.h"
+#include "gbkstring.h"
 #include "nmresultitem.h"
 
 #include <qpe/qpeapplication.h>
@@ -157,10 +158,9 @@ void NMResultView::itemDblClicked( QListViewItem * item )
     if ( !ri->isDir() ) {
         if ( ri->launch() != -1 )
             return;
-        QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
-        QString caption = gbk->toUnicode( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" );            // 提示信息
-        QString text    = gbk->toUnicode( "\xb4\xcb\xce\xc4\xbc\xfe\xd4\xda\xb4\xcb\xb2\xbb\xc4\xdc\xb4\xf2\xbf\xaa!" ); // 此文件在此不能打开!
-        QString ok      = gbk->toUnicode( "\xc8\xb7\xb6\xa8" );                              // 确定
+        QString caption = gbkString( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" );            // 提示信息
+        QString text    = gbkString( "\xb4\xcb\xce\xc4\xbc\xfe\xd4\xda\xb4\xcb\xb2\xbb\xc4\xdc\xb4\xf2\xbf\xaa!" ); // 此文件在此不能打开!
+        QString ok      = gbkString( "\xc8\xb7\xb6\xa8" );                              // 确定
         QMessageBox::warning( this, caption, text, ok, QString(), QString(), 0, -1 );
     } else {
         qDebug( "emit clickDirItem(t->getFilePath());\n" );

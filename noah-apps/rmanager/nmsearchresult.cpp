@@ -11,6 +11,7 @@
  *     recovered.
  */
 #include "nmsearchresult.h"
+#include "gbkstring.h"
 #include "nmresultview.h"
 #include "nmresultitem.h"
 #include "nmfiletypeiconset.h"
@@ -124,7 +125,7 @@ void NMSearchResult::init( const QString & dir )
     QLabel * tip = new QLabel( this, 0, 0x11 );
     m_pTip = tip;
     QPixmap pix( QPEApplication::qpeDir() + "pics/np1000/systemsettings/tis_1.png", 0, QPixmap::Auto );
-    tip->setPixmap( pix );
+    tip->setBackgroundPixmap( pix );      // vendor 0x4377a4: QWidget vtable +84 (entry 92), not QLabel::setPixmap (fixed 2026-12-18)
     tip->setGeometry( ( 320 - pix.width() ) / 2, ( 200 - pix.height() ) / 2,
                       pix.width(), pix.height() );
     tip->setAlignment( 0x24 );
@@ -309,14 +310,13 @@ void NMSearchResult::ButtonClicked( WindowDecorationInterface::Button button )
         if ( m_copy )
             m_pView->copy();
     } else if ( button == 4 && m_delete ) {
-        QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
-        QString caption = gbk->toUnicode( "\xc9\xbe\xb3\xfd" );                               // 删除
-        QString text    = gbk->toUnicode( "\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd?" );             // 确定删除?
-        QString yes     = gbk->toUnicode( "\xca\xc7" );                                       // 是
-        QString no      = gbk->toUnicode( "\xb7\xf1" );                                       // 否
+        QString caption = gbkString( "\xc9\xbe\xb3\xfd" );                               // 删除
+        QString text    = gbkString( "\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd?" );             // 确定删除?
+        QString yes     = gbkString( "\xca\xc7" );                                       // 是
+        QString no      = gbkString( "\xb7\xf1" );                                       // 否
         int answer = QMessageBox::warning( this, caption, text, yes, no, QString(), 0, -1 );
         if ( answer == 0 ) {
-            QString tip = gbk->toUnicode( "\xc9\xbe\xb3\xfd\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ); // 删除中...\n请稍候..
+            QString tip = gbkString( "\xc9\xbe\xb3\xfd\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ); // 删除中...\n请稍候..
             m_pTip->show();
             m_pTip->setText( tip );
             QTimer::singleShot( 0, m_pView, SLOT( del() ) );

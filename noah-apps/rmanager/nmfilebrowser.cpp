@@ -21,6 +21,7 @@
  *     round 6 -- see the per-function comments).
  */
 #include "nmfilebrowser.h"
+#include "gbkstring.h"
 #include "nmfileview.h"
 #include "nmfileitem.h"
 #include "nmfiletypeiconset.h"
@@ -48,6 +49,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <signal.h>
+
 
 NMFileView * NMFileBrowser::fileView = 0;
 
@@ -156,6 +158,12 @@ void NMFileBrowser::init( const QString & dir )
     m_pHLayout->addWidget( m_pIcon, 0, 0 );
     m_pHLayout->addWidget( m_pPathLabel, 0, 0 );
 
+    // vendor 0x41ad60 (2026-12-18): a previous static fileView is deleted
+    // (virtual deleting dtor) and cleared before the new one is created.
+    if ( fileView ) {
+        delete fileView;
+        fileView = 0;
+    }
     fileView = new NMFileView( dir, this, 0, hidden, symlinks, thumbnails );
     fileView->setAllColumnsShowFocus( TRUE );
     fileView->setMenuKeepsOpen( keepOpen );
@@ -180,7 +188,7 @@ void NMFileBrowser::init( const QString & dir )
 
     m_pTip = new QLabel( this, 0, 0x11 );
     QPixmap pix( QPEApplication::qpeDir() + "pics/np1000/systemsettings/tis_1.png", 0, QPixmap::Auto );
-    m_pTip->setPixmap( pix );
+    m_pTip->setBackgroundPixmap( pix );   // vendor: QWidget vtable +84 (entry 92), not QLabel::setPixmap -- the tip text is drawn over the image (fixed 2026-12-18)
     m_pTip->setGeometry( ( 320 - pix.width() ) / 2, ( 200 - pix.height() ) / 2,
                          pix.width(), pix.height() );
     m_pTip->setAlignment( 0x24 );
@@ -270,21 +278,21 @@ void NMFileBrowser::ButtonClicked( WindowDecorationInterface::Button button )
         break;
     case 5:
         if ( fileView->enDelete() ) {
-            QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
-            QString caption = gbk->toUnicode( "\xc9\xbe\xb3\xfd" );                                   // 删除
-            QString text    = gbk->toUnicode( "\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd?" );                 // 确定删除?
-            QString yes     = gbk->toUnicode( "\xca\xc7" );                                           // 是
-            QString no      = gbk->toUnicode( "\xb7\xf1" );                                           // 否
-            if ( QMessageBox::warning( this, caption, text, yes, no, QString(), 0, -1 ) == 0 ) {
-                showTip( gbk->toUnicode( "\xc9\xbe\xb3\xfd\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) ); // 删除中...\n请稍候..
+            if ( QMessageBox::warning( this,
+                                       gbkString( "\xc9\xbe\xb3\xfd" ),                 // 删除
+                                       gbkString( "\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd?" ), // 确定删除?
+                                       gbkString( "\xca\xc7" ),                         // 是
+                                       gbkString( "\xb7\xf1" ) ) == 0 ) {               // 否
+                m_pTip->show();
+                m_pTip->setText( gbkString( "\xc9\xbe\xb3\xfd\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) ); // 删除中...\n请稍候..
                 QTimer::singleShot( 0, fileView, SLOT( del() ) );
             }
         }
         break;
     case 6:
         if ( fileView->enPaste() ) {
-            QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
-            showTip( gbk->toUnicode( "\xd5\xb3\xcc\xf9\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) );    // 粘贴中...\n请稍候..
+            m_pTip->show();
+            m_pTip->setText( gbkString( "\xd5\xb3\xcc\xf9\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) ); // 粘贴中...\n请稍候..
             QTimer::singleShot( 0, fileView, SLOT( paste() ) );
         }
         break;

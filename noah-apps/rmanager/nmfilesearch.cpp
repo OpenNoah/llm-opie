@@ -11,6 +11,7 @@
  * in an unused 100 KB stack buffer in the vendor; not reproduced.
  */
 #include "nmfilesearch.h"
+#include "gbkstring.h"
 #include "nmsearchresult.h"
 #include "nmresultview.h"
 
@@ -138,24 +139,23 @@ void NMFileSearch::showResult()
     }
     m_found = FALSE;
 
-    QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
     QPainter p( this );
     QString bg = QPEApplication::qpeDir();
     bg += QString::fromLatin1( "pics/np1000/systemsettings/tis_1.png", -1 );
     QPixmap pix( bg, 0, QPixmap::Auto );
     int x = ( 320 - pix.width() ) / 2;
     p.drawPixmap( x, 60, pix, 0, 0, -1, -1 );
-    p.drawText( x + 60, 88, gbk->toUnicode( "\xcb\xd1\xcb\xf7\xd6\xd0..." ), -1 );        // 搜索中...
-    p.drawText( x + 60, 110, gbk->toUnicode( "\xc7\xeb\xc9\xd4\xba\xf2..." ), -1 );      // 请稍候...
+    p.drawText( x + 60, 88, gbkString( "\xcb\xd1\xcb\xf7\xd6\xd0..." ), -1 );        // 搜索中...
+    p.drawText( x + 60, 110, gbkString( "\xc7\xeb\xc9\xd4\xba\xf2..." ), -1 );      // 请稍候...
 
     search( m_pLineEdit->text() );
 
     if ( !m_found ) {
         Global::hideInputMethod();
         repaint( 0, 0, width(), height(), TRUE );
-        QString title = gbk->toUnicode( "\xcb\xd1\xcb\xf7\xcd\xea\xb1\xcf" );              // 搜索完毕
-        QString text  = gbk->toUnicode( "\xc3\xbb\xd3\xd0\xd5\xd2\xb5\xbd\xcf\xe0\xd3\xa6\xb5\xc4\xce\xc4\xbc\xfe!" ); // 没有找到相应的文件!
-        QString ok    = gbk->toUnicode( "\xc8\xb7\xb6\xa8" );                               // 确定
+        QString title = gbkString( "\xcb\xd1\xcb\xf7\xcd\xea\xb1\xcf" );              // 搜索完毕
+        QString text  = gbkString( "\xc3\xbb\xd3\xd0\xd5\xd2\xb5\xbd\xcf\xe0\xd3\xa6\xb5\xc4\xce\xc4\xbc\xfe!" ); // 没有找到相应的文件!
+        QString ok    = gbkString( "\xc8\xb7\xb6\xa8" );                               // 确定
         QMessageBox::warning( this, title, text, ok, QString(), QString(), 0, -1 );
     } else {
         m_pResult->showMaximized();
