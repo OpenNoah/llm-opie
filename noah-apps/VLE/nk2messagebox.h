@@ -355,11 +355,8 @@ private:
     void init(int f0, int f1, int f2);   /* @0x43fd50 (3556 B) [skel] */
     static QPixmap standardIcon(Icon, Qt::GUIStyle);
                      /* @0x43f308 (1520 B) [skel — next round] */
-    static int  showBox(QWidget* parent, int type, const QString& caption,
-                        const QString& text, const QString& button,
-                        const QString& detail1, const QString* detail2,
-                        int sel1, int sel2);
-                     /* the common impl @0x440df4 (local symbol) */
+    /* the common impl @0x440df4 is a file-static free function in
+     * nk2messagebox.cpp (local symbol; 2026-12-18) */
 
     QLabel*      m_textWidget;   /* vendor +168 — the text QLabel    */
     Nk2BtnCont*  m_buttons;      /* vendor +172 — the button container */

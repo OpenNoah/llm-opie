@@ -916,6 +916,53 @@ void NK2MessageBox::resizeEvent(QResizeEvent*)
  * named parameters. The mangled vendor prototypes declare 7 params
  * but every call site + the common impl use 8 stack-visible words —
  * the reconstruction uses honest prototypes (header). */
+static int showBox(QWidget* parent, int type,
+                            const QString& caption, const QString& text,
+                            const QString& button, const QString& detail1,
+                            const QString* detail2, int sel1, int sel2)
+{
+    int flags[3];
+    flags[0] = button.isEmpty() ? 0 : 1;
+    flags[1] = detail1.isEmpty() ? 0
+              : ((detail2 && !detail2->isEmpty()) ? 1 : 2);
+    flags[2] = 0;                    /* unconditionally 0 @0x440e84 */
+
+    for (int i = 0; i < 3; i++)
+        if (flags[i] && i == sel1)
+            flags[i] |= 256;         /* vendor @0x4410c4/0x4410cc */
+
+    NK2MessageBox* box =
+        new NK2MessageBox(caption, text, (NK2MessageBox::Icon)type,
+                          flags[0], flags[1], flags[2],
+                          parent, "information", true, 64);
+        /* objectName ALWAYS "information" (@0x5cb794) — even for
+         * warning (type 2). Vendor quirk, reproduced. */
+
+    QString btn = button;
+    if (btn.isEmpty())
+        btn = NK2MessageBox::tr("OK");              /* local-copy deviation (header) */
+
+    box->setButtonText(1, btn);
+
+    if (flags[1])
+        box->setButtonText(2, detail1);
+
+    if (flags[2])                    /* DEAD — flags[2] is always 0;
+                                        reproduced for fidelity */
+        box->setButtonText(3, *detail2);
+
+    box->setCursor(Qt::arrowCursor); /* vtable[26] via [0x644d30] */
+
+    int result = box->exec();        /* QDialog::exec — MODAL; the
+                                        result = the vendor's s0
+                                        (@0x441044) — round 8aa */
+
+    delete box;                      /* vendor: vtable[1] = D0 */
+    return result - 1;               /* @0x441060 addiu v0,s0,-1 — the
+                                        -1 is here, not in the wrappers
+                                        (2026-12-18) */
+}
+
 /* round 8aa: the RETURN convention — the vendor's common impl
  * @0x440DF4 ends: exec() → s0 = result (@0x441044) → delete the
  * dialog (@0x441058) → **return s0 - 1** (@0x441060 addiu v0,s0,-1)
@@ -932,7 +979,7 @@ int NK2MessageBox::information(QWidget* parent, const QString& caption,
                                int sel1, int sel2)
 {
     return showBox(parent, 1, caption, text, button, detail1, &detail2,
-                   sel1, sel2) - 1;
+                   sel1, sel2);
 }
 
 int NK2MessageBox::warning(QWidget* parent, const QString& caption,
@@ -942,7 +989,7 @@ int NK2MessageBox::warning(QWidget* parent, const QString& caption,
                            int sel1, int sel2)
 {
     return showBox(parent, 2, caption, text, button, detail1, &detail2,
-                   sel1, sel2) - 1;
+                   sel1, sel2);
 }
 
 /* message @0x441460 (388 B): btn = button.isEmpty() ? tr("OK") :
@@ -993,52 +1040,5 @@ int NK2MessageBox::query(const QString& caption, const QString& text,
  *  - qt_check_pointer(box, "nk2messagebox.cpp", 1472) → new aborts on
  *    OOM anyway; not reproduced.
  */
-int NK2MessageBox::showBox(QWidget* parent, int type,
-                            const QString& caption, const QString& text,
-                            const QString& button, const QString& detail1,
-                            const QString* detail2, int sel1, int sel2)
-{
-    int flags[3];
-    flags[0] = button.isEmpty() ? 0 : 1;
-    flags[1] = detail1.isEmpty() ? 0
-              : ((detail2 && !detail2->isEmpty()) ? 1 : 2);
-    flags[2] = 0;                    /* unconditionally 0 @0x440e84 */
-
-    for (int i = 0; i < 3; i++)
-        if (flags[i] && i == sel1)
-            flags[i] |= 256;         /* vendor @0x4410c4/0x4410cc */
-
-    NK2MessageBox* box =
-        new NK2MessageBox(caption, text, (Icon)type,
-                          flags[0], flags[1], flags[2],
-                          parent, "information", true, 64);
-        /* objectName ALWAYS "information" (@0x5cb794) — even for
-         * warning (type 2). Vendor quirk, reproduced. */
-
-    QString btn = button;
-    if (btn.isEmpty())
-        btn = tr("OK");              /* local-copy deviation (header) */
-
-    box->setButtonText(1, btn);
-
-    if (flags[1])
-        box->setButtonText(2, detail1);
-
-    if (flags[2])                    /* DEAD — flags[2] is always 0;
-                                        reproduced for fidelity */
-        box->setButtonText(3, *detail2);
-
-    box->setCursor(Qt::arrowCursor); /* vtable[26] via [0x644d30] */
-
-    int result = box->exec();        /* QDialog::exec — MODAL; the
-                                        result = the vendor's s0
-                                        (@0x441044) — round 8aa */
-
-    delete box;                      /* vendor: vtable[1] = D0 */
-    return result;                   /* the common impl returns
-                                        result - 1 (@0x441060) — the
-                                        -1 lands in the information/
-                                        warning wrappers */
-}
 
 #include "nk2messagebox.moc"
