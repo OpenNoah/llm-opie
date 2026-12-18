@@ -7,7 +7,7 @@
 /* ColorPanelButton — the colour-swatch BUTTON of the colour-dialog family
  * (the dialog's colour grid: vlColorDialog::addColor @0x4676f8 creates one
  * per colour — `operator new(200)` → **sizeof = 200 = QFrame(188) +
- * QColor m_color @+188 + int m_state @+196** — and connects each button's
+ * QColor m_color @+188 + m_active bit @+196** — and connects each button's
  * selected(const QColor&) → the dialog's showChoiceColor(const QColor&)
  * (the vendor's connect strings "2selected (const QColor &)" @0x5CDCD0 /
  * "1showChoiceColor(const QColor &)" @0x5CDD30 — the digit-prefix + space
@@ -35,11 +35,9 @@
  * fills the slots at run time). All reproduced.
  *
  * THE QUIRKS (all reproduced literally):
- * - setActive: the flags store happens ONLY when activating (b=true) —
- *   deactivating leaves the old flags (incl. the old active bit).
- * - m_state @+196 is NEVER initialized by the ctor (operator new = malloc
- *   garbage; setActive(false) doesn't store) — the member stays
- *   uninitialized until the first setActive(true).
+ * - setActive stores bit 0 of +196 on both paths and sets frame style 50
+ *   (active) or 0; the ctor's setActive(false) initialises the bit.
+ *   (Corrected 2026-12-18: the earlier reading missed the delay slots.)
  * - enter/leave: the hover frame applies only when NOT active (the beqz
  *   delay-slot pattern: a1 = 50/0 set on BOTH paths; active → plain
  *   return).
@@ -58,8 +56,7 @@ public:
                      const char *name, bool active);
     ~ColorPanelButton();
 
-    /* @0x466fd0 (84 B) — the store-only-when-active quirk + the
-     * setFrameStyle(50) tail (vtable[100], BOTH paths). */
+    /* @0x466fd0 (84 B) — m_active = b; setFrameStyle(active ? 50 : 0) */
     void setActive(bool b);
 
 protected:
@@ -79,9 +76,11 @@ private:
     QColor m_color;   /* +188 — the invalid QColor() default, then the ctor's
                        * operator= (the [188]=0/[192]=RGB_INVALID words —
                        * qcolor.h:46 — same pattern as vlColorLabel) */
-    int m_state;      /* +196 — bit0 = active (setActive), bit1 always
-                       * cleared by setActive; NEVER initialized by the
-                       * ctor (the vendor's garbage-at-birth — reproduced) */
+    unsigned int m_active : 1;  /* +196 bit 0 — written by every setActive()
+                       * (the ctor's setActive(false) initialises it); the
+                       * vendor's lw/and ~1/or/sw sequence. Corrected
+                       * 2026-12-18 (was an int, bit 1 cleared, stored only
+                       * when activating). */
 };
 
 #endif /* COLORPANELBUTTON_H */

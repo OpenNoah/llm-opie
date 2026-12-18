@@ -1,9 +1,9 @@
 /* colorpanelbutton.cpp — ColorPanelButton (the colour-swatch button of the
  * colour-dialog family) — round 8eJ (§38dt, 2026-12-17). See
  * colorpanelbutton.h for the full round documentation: the class map
- * (QFrame base, sizeof 200 = 188 + m_color@188 + m_state@196), the quirks
- * (setActive's store-only-when-active, the uninitialized m_state, the
- * enter/leave active-gating via the beqz delay slot, the ctor's bool →
+ * (QFrame base, sizeof 200 = 188 + m_color@188 + m_active bit@196), the quirks
+ * (setActive's frame style; m_active is set by the ctor's setActive(false)
+ * — corrected 2026-12-18; the enter/leave active-gating via the beqz delay slot, the ctor's bool →
  * QFrame WFlags), and the three §9c GOT slots (all resolved, below).
  *
  * The §9c GOT slots are NOT dead. They are global GOT entries that are 0 in
@@ -42,9 +42,7 @@ ColorPanelButton::ColorPanelButton(const QColor &color, int x, int y,
      * → setActive(FALSE) — the direct local call @0x466fd0 with a1 = zero
      * in the delay slot — UNCONDITIONAL (the ctor's bool param does NOT
      * reach setActive — it went to QFrame's WFlags).
-     * m_state @+196 is NEVER written (operator new = malloc garbage;
-     * setActive(false) doesn't store — the quirk) — the member stays
-     * uninitialized, reproduced. */
+     * (setActive(false) stores m_active = 0 — corrected 2026-12-18.) */
     m_color = color;
     setGeometry(x, y, 20, 20);
     setActive(false);
@@ -60,15 +58,17 @@ ColorPanelButton::~ColorPanelButton()
 
 void ColorPanelButton::setActive(bool b)
 {
-    /* @0x466fd0 (84 B): v0 = (m_state & ~2) | (b & 1); if (v0 & 1)
-     * m_state = v0;  — THE QUIRK: the store happens ONLY when b == true
-     * (deactivating leaves the old flags, incl. the old active bit, in
-     * place). Then the tail: vtable[100] = QFrame::setFrameStyle(50) on
-     * BOTH paths (a1 = 50 set at 0x466fe8 before the branch). */
-    int v = (m_state & ~2) | (b & 1);
-    if (v & 1)
-        m_state = v;
-    setFrameStyle(50);
+    /* @0x466fd0 (84 B), re-read 2026-12-18: word = (word & ~1) | (b & 1)
+     * with the sw in the branch delay slot (stored on BOTH paths); then
+     * setFrameStyle(50) when active, setFrameStyle(0) when not (the
+     * second path's "move a1,zero" sits in the jr delay slot). The old
+     * reading (mask ~2, store only when activating, always 50) missed
+     * both delay slots. */
+    m_active = b;
+    if (m_active)
+        setFrameStyle(50);
+    else
+        setFrameStyle(0);
 }
 
 void ColorPanelButton::paintEvent(QPaintEvent* e)
@@ -107,12 +107,12 @@ void ColorPanelButton::paintEvent(QPaintEvent* e)
 
 void ColorPanelButton::enterEvent(QEvent *)
 {
-    /* @0x467024 (52 B): v0 = m_state & 1; beqz v0 → 0x467040 with the
+    /* @0x467024 (52 B): v0 = m_active (bit 0 of +196); beqz v0 → 0x467040 with the
      * DELAY SLOT li a1,50 executing on BOTH paths: active → plain return
      * (the a1 = 50 dead); NOT active → the vtable[100] tail
      * setFrameStyle(50). I.e.: the hover highlight applies only when
      * NOT active (the selected button keeps its own frame). */
-    if (m_state & 1)
+    if (m_active)
         return;
     setFrameStyle(50);
 }
@@ -121,7 +121,7 @@ void ColorPanelButton::leaveEvent(QEvent *)
 {
     /* @0x467058 (52 B): the mirror — the delay slot move a1,zero:
      * active → return; not active → setFrameStyle(0) (the tail). */
-    if (m_state & 1)
+    if (m_active)
         return;
     setFrameStyle(0);
 }
