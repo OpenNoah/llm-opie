@@ -91,10 +91,9 @@ NMFontSetting::NMFontSetting( const T_FONTINFO &info, QWidget *parent, const cha
 
     // RE: the vendor keeps the requested selection, clamped to the list sizes, and a copy
     // of it for the "changed" check on confirm.
-    m_info.type = info.type;
+    m_info = info;
     if ( m_info.type > 3 )
         m_info.type = 0;
-    m_info.size = info.size;
     if ( m_info.size > 5 )
         m_info.size = 0;
     m_saved = m_info;
@@ -151,19 +150,19 @@ void NMFontSetting::slotProcConfirmClicked()
 
 void NMFontSetting::keyPressEvent( QKeyEvent *e )
 {
-    if ( e->key() == Key_Escape ) {
+    switch ( e->key() ) {
+    case Key_Escape:
         emit SettingNoChange();
         close( FALSE );
-        return;
+        break;
+    case Key_Enter:
+        if ( m_saved.type == m_info.type && m_saved.size == m_info.size )
+            emit SettingNoChange();
+        else
+            emit SettingChanged( m_info );
+        close( FALSE );
+        break;
     }
-    if ( e->key() != Key_Enter )
-        return;
-    if ( m_saved.type == m_info.type && m_saved.size == m_info.size ) {
-        emit SettingNoChange();
-    } else {
-        emit SettingChanged( m_info );
-    }
-    close( FALSE );
 }
 
 #include "nmfontsetting.moc"
