@@ -2684,8 +2684,14 @@ void VLECanvasView::toCreateHeiHeZi()
             break;
     if (i != 100) {
         HHZ(i)[0] = 1;
-        HHZ(i)[1] = x1 < m_icoords576[2] ? x1 : m_icoords576[2];
-        HHZ(i)[2] = y1 < m_icoords576[3] ? y1 : m_icoords576[3];
+        if (x1 < m_icoords576[2])     /* if/else (fits the vendor's */
+            HHZ(i)[1] = x1;           /* blocks better than ?:) */
+        else
+            HHZ(i)[1] = m_icoords576[2];
+        if (y1 < m_icoords576[3])
+            HHZ(i)[2] = y1;
+        else
+            HHZ(i)[2] = m_icoords576[3];
         HHZ(i)[3] = (int)fabs((double)(m_icoords576[2] - x1));
         HHZ(i)[4] = (int)fabs((double)(m_icoords576[3] - y1));
         if (HHZ(i)[3] < 5 || HHZ(i)[4] < 5) {
