@@ -7529,9 +7529,10 @@ void VLECanvasView::readDataList(QStringList& list)
      *   @0x52B0A4 = ALSO the dianxian count<=0 target AND the loop
      *   fall-through) → 06_3abiao 1843-2119 (8gAM — DECODED: **THE
      *   CLONE** of 3_15vbiao; the preamble @0x52B4F8 = the 3_15vbiao
-     *   count<=0 target) → ddszkg 2120+ (the preamble @0x52B94C = the
-     *   06_3abiao count<=0 target; the slot refs from 0x52B99C) →
-     *   dcjdq 2391 → heihezi 3191 → pic 4227 →
+     *   count<=0 target) → ddszkg 2120-2370 (8gAN — DECODED; the
+     *   preamble @0x52B94C = the 06_3abiao count<=0 target) → dcjdq
+     *   2371+ (the preamble @0x52BD38 = the ddszkg count<=0 target;
+     *   the slot refs from 0x52BD88) → heihezi 3191 → pic 4227 →
      *   the tail 4350 (two_obj again + the default-constant blocks).
      *
      * THE BLOCK PATTERN (every section): at(i) → f(local, entry) →
@@ -7720,6 +7721,35 @@ void VLECanvasView::readDataList(QStringList& list)
      * (count = at(s0+1) → blez → 0x52BD38; s0 += 2; s2 = count;
      * s1 = [gp−27692]; s3 = 0; s4 = base+4) BUT the ddszkg record =
      * 104 B (not 144) — the loop body differs (next round).
+     *
+     * **THE SECTION 6 DETAIL (the ddszkg — 8gAN's full decode,
+     * rdl.txt 2120-2370 / 0x52B94C-0x52BD34): THE ALL-INT SECTION** —
+     * the preamble: count = at(s0+1) → #622 → **blez → 0x52BD38** (the
+     * dcjdq preamble — count <= 0 skips the section); s2 = count,
+     * s1 = [gp−27692] (the base @0x776B88), s3 = 0, s4 = base+4,
+     * s5 = base. **12 ENTRIES PER RECORD** (s0 += 12 at 0x52BCF0; the
+     * record = 104 B) — **NO doubles (#242 absent) AND NO per-record
+     * callback slot** (unlike sections 4/5):
+     * - s0+0: name → f(s5 = record+0).
+     * - s0+1..+7: ints → +4/+8/+12/+16/+20/+24/**+36** (the 8gAF
+     *   wire-deletion coupling field ✓).
+     * - s0+8..+10: ints → **+52/+56/+48 — THE OUT-OF-ORDER STORES**
+     *   (the +48 store comes AFTER +52/+56 — a source-order quirk,
+     *   0x52BC88/0x52BCD0/0x52BCC0).
+     * - s0+11: int → **THE MAX TRACKER, VARIANT A (0x52BD08): if
+     *   value > [sp+104]: record+68 = value (THE CONDITIONAL STORE)
+     *   AND tracker = value** — the SAME two-variant pattern:
+     *   **VARIANT A (conditional record store + update): dianxian
+     *   +824, ddszkg +68; VARIANT B (tracker-only): two_obj +36,
+     *   hdbzq +92, 3_15vbiao/06_3abiao +124.**
+     * - GAPS (never written): +28..+35, +40..+47, +60..+67,
+     *   **+72..+103** (32 B — the runtime tail).
+     * - THE LOOP: the parallel s1/s5 += 104 + s4 += 104 (the delay
+     *   slot) — the same in-sync pair as sections 4/5; s3++ → bne
+     *   s2(count),s3 → 0x52B9AC.
+     * - THE BOUNDARY: the dcjdq preamble @0x52BD38 (the same shape:
+     *   count = at(s0+1) → blez → 0x52C1BC; s1 = [gp−27356] @0x777FD8;
+     *   the record = 136 B; its tracker site ≈ 0x52C18C).
      *
      * THE REAL PLAN: section-by-section (9 sections, each a parse
      * loop); the open questions: the #622 C form (atoi-shaped), the
