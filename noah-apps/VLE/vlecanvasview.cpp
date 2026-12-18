@@ -8651,8 +8651,84 @@ void VLECanvasView::readDataList(QStringList& list)
 
 void VLECanvasView::saveDataList(QStringList& list)
 {
-    /* @0x535b4c (48964 B — THE LARGEST METHOD IN THE BINARY) — STUB
-     * (the data-list writer — the save/load monster round). */
+    /* @0x535b4c (48964 B / 12244 instrs — THE LARGEST METHOD IN THE
+     * BINARY) — STUB; **THE 8gB3 STRUCTURAL MAP** (sdl.txt — the
+     * writer-side counterpart of readDataList; the REAL is the
+     * section-by-section arc):
+     *
+     * **THE FORMAT BREAKTHROUGH (8gB3): THE SECTIONS ARE MARKER-BASED
+     * — the GBK CHINESE MARKER TABLE @de+4844..de+5096**:
+     *   de+4844 = "NOAH VLC V%1" — **THE VERSION HEADER FORMAT**
+     *     (entry0 = the formatted version string — [gp−31820] ×3 —
+     *     the arg/format fn with the 2.1 double (de+3872) + 0/103/−1);
+     *   de+4860 = "[两端元件]" (two-terminal component) = TWO_OBJ;
+     *   de+4872 = "[滑动变阻器]" (sliding rheostat) = HDBZQ;
+     *   de+4888 = "[电线]" (wire) = DIANXIAN;
+     *   de+4896 = "[3~15v伏特表]" (3~15V voltmeter) = 3_15VBIAD;
+     *   de+4912 = "[0.6~3A安培表]" (0.6~3A ammeter) = 06_3ABIAO;
+     *   de+4928 = "[单刀双掷开关]" (SPDT switch) = DDSZKG;
+     *   de+4944 = "[电磁继电器]" (electromagnetic relay) = DCJDQ;
+     *   de+4960 = "[多行注释]" (multi-line comment) = NOTE;
+     *   de+4972 = "[黑盒子]" (black box) = HEIHEZI;
+     *   de+4984 = "[变量]" (VARIABLE) = **PHASE 1** ([gp−27840] = the
+     *     variable/central-global structure!);
+     *   de+4992 = "[曲线]" (CURVE) = **PHASE 2 — THE FUN_GRAPH IDENTITY
+     *     CONFIRMED** (fun_graph = 曲线 = the curve/function graph);
+     *   de+4200 = "[图片]" (picture) = PIC; de+4208 = "[程序]"
+     *     (program) = PROGRAM — **THE READER'S GATE MARKERS, WRITTEN
+     *     BY THE WRITER**;
+     *   de+5000 = "false" (+ "true" @de−1508 — **THE PHASE-2 FLAG
+     *     STRINGS, ×4 in sdl**); de+5008 = "over"; de+5016/5048 = the
+     *     UI messages (实验室中的电阻丝/滑动变阻器已经用完了。 =
+     *     "The wire/rheostat in the lab is used up."); de+5084 =
+     *     可变电阻; de+5096 = 实验.
+     *
+     * **THE SECTION LAYOUT: [marker][count][records...]** — the
+     * reader's "filler" = **THE SECTION MARKER**! 13 sections in the
+     * reader-flow order (the addr order = the flow order): two_obj
+     * (line 155) → hdbzq (1238) → dianxian (2950) → 3_15vbiao (3401)
+     * → 06_3abiao (4444) → ddszkg (5394) → dcjdq (6160) → note (7226)
+     * → heihezi (7852) → phase 1 (8523) → phase 2 (8797) → pic (10025)
+     * → program (10606). **THE HEADER: entry0 = the version string
+     * ("NOAH VLC V%1".format(2.1)), entry1 = the two_obj marker
+     * "[两端元件]", entry2 = the two_obj count** — matching the
+     * reader's at(0)/at(1)/at(2)!
+     *
+     * **THE WRITER PRIMITIVES (the slot table)**:
+     * - [gp−30264] = 0x6450A8 (×130) — **the int→string converter
+     *   (setNum-shaped: (buf, value, base=10))**.
+     * - [gp−25492] = 0x64634C (×208 — sdl-ONLY) — **THE LIST-WRITE
+     *   (append-shaped)** — the 3-arg shape (scratch, &list, string)
+     *   — the exact ABI open (an out-of-line QValueList::append w/ a
+     *   hidden return ptr, or a VLE helper).
+     * - [gp−24688] = 0x5C2FF4 (×15) — the QString-from-GBK-bytes
+     *   constructor (the markers).
+     * - [gp−26524] = f = QString::operator= (×183).
+     * - [gp−24332]/[gp−25424] (×376/×373) — **THE SHARED-NULL/DESTRUCTOR
+     *   COW-DETACH STORM** — the writer walks the refcounted containers
+     *   (the note COW lists, the dianxian points...) detaching each.
+     * - [gp−22260] = 0x646FEC (×30 sdl / ×142 total) — a number/format
+     *   →string utility (variadic — the float-pair + format-code shape
+     *   outside sdl; open).
+     * - [gp−31820] = 0x644A94 (×3) — the format fn (the version string).
+     * - [gp−29820] (×9) — open (the reader's version-branch caller).
+     *
+     * **THE PROLOGUE**: the list COW detach (s2 = [a1] = the list
+     * private; [s2] ref != 1 → detach @0x539C18; the QValueList node
+     * walk + the circular empty reset @0x535C30) + the shared-null
+     * attach (lazy factory 1850 + the protect-increment).
+     *
+     * **THE TWO_OBJ SECTION PATTERN (the example — 0x535DB4)**: the
+     * count = **the terminated scan** (the first record with [record+8]
+     * == 0 → its index = the count, max 200 — the deal_* convention) →
+     * [gp−30264](buf, count, 10) → f copy → the refcount detach →
+     * [gp−25492] write. **THE PER-RECORD SERIALIZATION follows the
+     * same shape per field** (the reader's mirror).
+     *
+     * THE REAL PLAN: section-by-section (13 sections — the writer's
+     * mirror of the reader); the open questions: the [gp−25492] ABI,
+     * the [gp−22260]/[gp−29820] signatures, the per-field serialization
+     * order (the reader's mirror — verify per section). */
     (void)list;
 }
 
