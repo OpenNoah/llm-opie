@@ -99,7 +99,7 @@
  *     0xB68C2CD6, 0xBF28CF71) @0x5D29D8/DC + 0x5CD258/5C; then
  *     **initPuTongAnPeiBiaoJieXianZhu(i)** (the 8fy REAL — the else
  *     path always wins here: +32 was just zeroed).
- * 10. anon40000 (@0x7E3E68, 500×80 — **found_first_jiei's** array,
+ * 10. dianzu (@0x7E3E68, 500×80 — **found_first_jiei's** array,
  *     31 slot refs): per rec: zero +0, +8..+76 — **+4 IS SKIPPED**
  *     (the quirk: the rec's +4 field survives the reset).
  * 11. **allbl::clear(&myallbl)** (@0x589724, 620 B — myallbl
@@ -328,7 +328,7 @@ int dianxian[106016];     /* @0x77C628 (424064 B — the stride-848 wire array �
                              marker fields: +4, +820, +824 = the counter) */
 int dianxian_lian1;       /* @0x648378 (4 B) — zeroed by do_found_lian2 +
                              newProject's tail + openFromFile */
-int anon40000[10000];     /* @0x7E3E68 (40000 B = 500 × 80) — the JIE-action
+int dianzu[10000];        /* the vendor symbol name (was anon40000, 2026-12-18) @0x7E3E68 (40000 B = 500 × 80) — the JIE-action
                              ( Junction? ) array — found_first_jie's +
                              make_dlk_link's (the 8gM): +0 = the active
                              flag/terminator, +4 = the VISITED flag
@@ -844,11 +844,11 @@ void make_fun_graph_bitmap(int i);
  * will fill): */
 void fact_to_obj();     /* @0x5C5DA4 (2260 B) — REAL 8gAA (the 8fw note's "176?"
                            was a GUESS — the real size is 2260) */
-void make_dlk_link();   /* @0x5C80B0 (504 B) — STUB */
+int make_dlk_link();    /* @0x5C80B0 (504 B) — implemented (8gM; returns 0) */
 void NK2_Write_hls();   /* @0x58C024 (28 B) — STUB */
 void NK2_HLS_fun();     /* @0x58C040 (1168 B) — REAL 8gAD */
 void write_answer();    /* @0x5C515C (2108 B) — REAL 8gAB */
-void make_dlk_apart();  /* @0x5C7228 (176 B) — STUB */
+int make_dlk_apart();   /* @0x5C7228 (176 B) — implemented (returns 0) */
 /* (runcx @0x5ACE28, 3672 B — doing's poll loop only — NOT declared yet.) */
 int hls_I;              /* @0x7FDA50 (4 B) — the HLS input global (the
                            doing prelude reads it before NK2_HLS_fun; the
@@ -894,7 +894,7 @@ void fact_to_obj()
      * target "anon+16 = 1" (WRONG — it is **rec[16] = 1**, which
      * arms the default continuation's QUIRK).
      *
-     * THE SEMANTICS: **"rebuild anon40000 from the six fact arrays
+     * THE SEMANTICS: **"rebuild dianzu from the six fact arrays
      * (the jiei endpoint graph — make_dlk_link/found_first_jie's
      * input) + recompute the citie (type-92/93/95) force dbl@240 +
      * the multimeter (type-54) range constants + MUTATE the hdbzq
@@ -912,14 +912,14 @@ void fact_to_obj()
      * THE ANON INDEX s3 CARRIES ACROSS ALL SEVEN PHASES (the
      * vendor's s3). THE OVERFLOW: the theoretical max = 100
      * (ddszkg) + 200 (two_obj) + 100 (dcjdq) + 200 (hdbzq) + 800
-     * (the meters) = 1400 entries × 80 B = 112000 B > anon40000's
-     * 40000 B — and the arrays are CONTIGUOUS (anon40000 ends
+     * (the meters) = 1400 entries × 80 B = 112000 B > dianzu's
+     * 40000 B — and the arrays are CONTIGUOUS (dianzu ends
      * @0x7EDAA8 = fact_3_15vbiao's base) → at full population the
      * vendor OVERFLOWS into the meter arrays (the SAME flaw —
      * transcribed faithfully, NO bounds check; the gate's arrays
      * are empty).
      *
-     * PHASE 0 (0x5C5DDC): anon40000 fully zeroed (the 20-word
+     * PHASE 0 (0x5C5DDC): dianzu fully zeroed (the 20-word
      * unrolled clear × 500 entries).
      * PHASE 2 (0x5C5E48): fact_ddszkg — the terminated scan ([rec+12]
      * flag; rec = fact_ddszkg + i*26 — the walker @+12, the
@@ -961,9 +961,9 @@ void fact_to_obj()
     int* r;                      /* the current fact record */
     int* a;                      /* the current anon entry */
 
-    /* PHASE 0 — anon40000 fully zeroed (0x5C5DDC: the 20-word unrolled
+    /* PHASE 0 — dianzu fully zeroed (0x5C5DDC: the 20-word unrolled
      * clear × 500 = 40000 B) */
-    memset(anon40000, 0, sizeof(anon40000));
+    memset(dianzu, 0, sizeof(dianzu));
 
     /* PHASE 2 — fact_ddszkg → anon (0x5C5E48): the terminated scan;
      * TWO entries per record; t3 = [rec+20] selects the 1e+30-vs-0 at
@@ -973,7 +973,7 @@ void fact_to_obj()
         r = fact_ddszkg + i * 26;          /* the walker @+12: flag = r[3] */
         if (r[3] == 0)
             break;                          /* the terminated scan */
-        e1 = anon40000 + s3 * 20;           /* the 80-B stride */
+        e1 = dianzu + s3 * 20;           /* the 80-B stride */
         e2 = e1 + 20;
         e1[0] = 1;                          /* the 0x5C5F1C delay-slot store —
                                              * UNCONDITIONAL (both paths) */
@@ -1070,7 +1070,7 @@ void fact_to_obj()
         }
         /* THE DEFAULT CONTINUATION (0x5C5FB4 — every dispatch path
          * merges here): the anon copy + THE QUIRK */
-        a = anon40000 + s3 * 20;
+        a = dianzu + s3 * 20;
         *(double*)((char*)a + 8)  = *(double*)((char*)r + 232);  /* +8/+12 = dbl@232 */
         *(double*)((char*)a + 16) = -*(double*)((char*)r + 240); /* +16/+20 = −dbl@240 — THE FORCE */
         a[6] = r[7];  a[7] = r[8];  a[8] = r[9];  /* +24/+28/+32 = [rec+28]/[rec+32]/[rec+36] */
@@ -1088,7 +1088,7 @@ void fact_to_obj()
         r = fact_dcjdq + i * 34;          /* the 136-B stride; flag = r[3] */
         if (r[3] == 0)
             break;
-        e1 = anon40000 + s3 * 20;
+        e1 = dianzu + s3 * 20;
         e2 = e1 + 20;
         e1[0] = 1;
         *(double*)((char*)e1 + 8) = *(double*)((char*)r + 24);  /* +8/+12 = dbl@(rec+24) */
@@ -1123,7 +1123,7 @@ void fact_to_obj()
         r[12] = 0; r[13] = 0; r[14] = 0; r[15] = 0;      /* +48..+60 */
         *(double*)((char*)r + 64) = f0;                  /* the rec's dbl@64 */
         *(double*)((char*)r + 72) = f2;                  /* the rec's dbl@72 */
-        e = anon40000 + s3 * 20;          /* the FOUR entries (the 80-B each) */
+        e = dianzu + s3 * 20;          /* the FOUR entries (the 80-B each) */
         e[0]  = 1;  e[20] = 1;  e[40] = 1;  e[60] = 1;   /* all the +0 = 1 */
         *(double*)((char*)e + 8)        = 0.0;           /* E1's +8/+12 */
         *(double*)((char*)(e + 20) + 8) = 0.0;           /* E2's +8/+12 */
@@ -1145,7 +1145,7 @@ void fact_to_obj()
         r = fact_3_15vbiao + i * 36;      /* the 144-B stride */
         if (r[8] == 0)
             break;
-        e1 = anon40000 + s3 * 20;
+        e1 = dianzu + s3 * 20;
         e2 = e1 + 20;
         e1[0] = 1;
         *(double*)((char*)e1 + 8) = *(double*)((char*)r + 16);  /* E1's +8/+12 = dbl@(rec+16) */
@@ -1165,7 +1165,7 @@ void fact_to_obj()
         r = fact_06_3abiao + i * 36;
         if (r[8] == 0)
             break;
-        e1 = anon40000 + s3 * 20;
+        e1 = dianzu + s3 * 20;
         e2 = e1 + 20;
         e1[0] = 1;
         *(double*)((char*)e1 + 8) = *(double*)((char*)r + 16);
@@ -1217,7 +1217,7 @@ static int ffj_scan(int otherEnd)
 {
     int j;
     for (j = 0; j < 500; j++) {
-        int* e = anon40000 + j * 20;   /* the 80-B stride */
+        int* e = dianzu + j * 20;   /* the 80-B stride */
         if (e[0] == 0)                 /* +0 — the terminator */
             return 0;
         if (e[7] == otherEnd)          /* +28 — the machine's first */
@@ -1230,17 +1230,17 @@ static int ffj_scan(int otherEnd)
 
 int found_first_jie(int n)
 {
-    if (anon40000[0] == 0)             /* the entry0-active gate */
+    if (dianzu[0] == 0)             /* the entry0-active gate */
         return 0;
     {
-        int* en = anon40000 + n * 20;
+        int* en = dianzu + n * 20;
         if (en[1] == 1)                /* +4 — the VISITED guard */
             return 0;
         en[1] = 1;                     /* the mark (the 0x5C47E8) */
         int X = en[6];                 /* +24 */
         int Y = en[7];                 /* +28 */
-        int A24 = anon40000[6];        /* entry0's +24 */
-        int A28 = anon40000[7];        /* entry0's +28 */
+        int A24 = dianzu[6];        /* entry0's +24 */
+        int A28 = dianzu[7];        /* entry0's +28 */
         int i;
         for (i = 0; i < 500; i++) {
             int* w = dianxian + i * 212;
@@ -1299,69 +1299,39 @@ int found_first_jie(int n)
     return 0;
 }
 
-void make_dlk_link()
+int make_dlk_link()
 {
-    /* @0x5C80B0 (504 B — DECODED REAL 8gM: THE MODE-3 WIRE CREATOR —
-     * the doing()-prelude + the move* family's SECOND step (after
-     * fact_to_obj, before NK2_Write_hls). THE MACHINE: s3 = anon40000
-     * (the [gp-20036] slot → 0x7E3E68); s5 = &jie_dot_no (the
-     * [gp-31772] slot → 0x7656F0); the QString null-attach preamble
-     * (the [gp-24332] slot — the makeSharedNull lazy-init + the
-     * detach tail — a function-lifetime local, inert). **THE GATE:
-     * anon40000[entry0].+0 == 0 → the detach + RETURN** (no jiei
-     * active → nothing to link). THE OUTER LOOP (s0 = k = 1..499;
-     * s1 = &anon40000[k] — the 80-stride):
-     * - **entry[k].+0 == 0 → the detach + RETURN** (the terminator —
-     *   NOT a break — the full return).
-     * - THE INNER CLEAR (every iteration): for ALL 500 entries (the
-     *   v1 = s3..s3+40000 stride-80 walk): if (entry.+0 != 0) →
-     *   **entry.+4 = 0** (the VISITED-flag reset — found_first_jie's
-     *   gate field).
-     * - **found_first_jie(k) != 0 → SKIP** (s0++ — the next k).
-     * - ELSE CREATE THE DLK WIRE: the first free slot (the mode == 0
-     *   scan — **NO slti-498 quirk here** (unlike do_creat_dianxian's
-     *   Phase B); no free slot → i = 500 → &dianxian[500] — the OOB
-     *   write, transcribed literally); **jie_dot_no = *s5 + 1** (the
-     *   store-back @0x5C8204); w.+824 = jie_dot_no; **w.+8 =
-     *   anon40000[entry0].+24** (end1 — ALWAYS entry0's); **w.+12 =
-     *   anon40000[k].+24** (end2); **w.+820 = 3** (s7 = 3 — **THE MODE-3
-     *   DLK WIRE** — make_dlk_apart's target!). (The a1 register
-     *   double-duty: the free-index counter, then OVERWRITTEN by
-     *   [s1+24] @0x5C81E8 — the &dianxian[i] already computed.) */
-    int* jiei = anon40000;
-    if (jiei[0] == 0)                 /* the gate: entry0.+0 */
-        return;
-    {
-        int k;                        /* the outer counter (1..499) */
-        for (k = 1; k < 500; k++) {
-            int* ek = jiei + k * 20;  /* the 80-B stride = 20 words */
-            if (ek[0] == 0)           /* the terminator — the RETURN */
-                return;
-            /* the inner clear — ALL 500 entries, every iteration */
-            {
-                int j;
-                for (j = 0; j < 500; j++) {
-                    int* e = jiei + j * 20;
-                    if (e[0] != 0)
-                        e[1] = 0;     /* +4 = 0 — the VISITED reset */
-                }
+    /* 2026-12-18 (Ghidra + objdump): the visited reset stops at the
+     * first inactive entry (ours skipped gaps and cleared past them);
+     * the vendor holds an unused QString local (the shared_null
+     * ref/deref around the body) and returns 0. */
+    QString unused;
+    if (dianzu[0] != 0) {
+        for (int k = 1; k < 500; k++) {
+            int* ek = dianzu + k * 20;   /* the 80-B stride = 20 words */
+            if (ek[0] == 0)              /* the terminator */
+                break;
+            for (int j = 0; j < 500; j++) {
+                int* e = dianzu + j * 20;
+                if (e[0] == 0)
+                    break;
+                e[1] = 0;                /* +4 — the VISITED reset */
             }
-            if (found_first_jie(k))
-                continue;             /* the skip */
-            /* the free-slot scan (no 498 quirk — the OOB literal) */
-            {
-                int i = 0;
-                while (i < 500 && dianxian[i * 212 + 205] != 0)
-                    i++;
+            if (found_first_jie(k) == 0) {
+                int i;
+                for (i = 0; i < 500; i++)
+                    if (dianxian[i * 212 + 205] == 0)
+                        break;
                 int* w = dianxian + i * 212;
                 jie_dot_no = jie_dot_no + 1;
-                w[206] = jie_dot_no;          /* +824 */
-                w[2] = jiei[6];               /* +8 = entry0.+24 */
-                w[3] = ek[6];                 /* +12 = entry[k].+24 */
-                w[205] = 3;                   /* +820 = MODE 3 */
+                w[206] = jie_dot_no;     /* +824 */
+                w[2] = dianzu[6];        /* +8 = entry0.+24 */
+                w[3] = ek[6];            /* +12 = entry[k].+24 */
+                w[205] = 3;              /* +820 = MODE 3 */
             }
         }
     }
+    return 0;
 }
 void NK2_Write_hls()
 {
@@ -1701,7 +1671,7 @@ void write_hls()
     /* PHASE 2 — the anon clear (0x5C4B3C): +36/+40/+48..+76 —
      * **SKIP +44 (e[11]) — THE QUIRK** */
     for (i = 0; i < 500; i++) {
-        e = anon40000 + i * 20;
+        e = dianzu + i * 20;
         if (e[0] == 0)
             break;                    /* the terminated scan */
         e[12] = 0; e[13] = 0;         /* +48/+52 */
@@ -1718,7 +1688,7 @@ void write_hls()
     {
         int* t = (int*)((char*)T4 + 8);    /* the builder cursor */
         for (i = 0; i < 500; i++) {
-            e = anon40000 + i * 20;
+            e = dianzu + i * 20;
             if (e[0] == 0)
                 break;
             t[0] = id;                /* the +0 = id */
@@ -1771,7 +1741,7 @@ void write_hls()
      * the dead 0x5C4D6C increment — the 8gAC discovery) */
     cnt = 0;
     for (i = 0; i < 500; i++) {
-        e = anon40000 + i * 20;
+        e = dianzu + i * 20;
         if (e[0] == 0)
             break;
         *(double*)((char*)a + e[9] * 8) = 1.0;   /* a[id1] = de−11344 = 1.0 */
@@ -1836,7 +1806,7 @@ void write_hls()
     row = hls_I * 501;
     cnt = hls_I;
     for (i = 0; i < 500; i++) {
-        e = anon40000 + i * 20;
+        e = dianzu + i * 20;
         if (e[0] == 0)
             break;
         row += 501;                   /* BEFORE the paint (0x5C4EF0) */
@@ -1859,7 +1829,7 @@ void write_hls()
     row = hls_I * 501;
     cnt = hls_I;
     for (i = 0; i < 500; i++) {
-        e = anon40000 + i * 20;
+        e = dianzu + i * 20;
         if (e[0] == 0)
             break;
         row += 501;
@@ -1912,7 +1882,7 @@ void write_answer()
      * C: 296/300) — no overwrite.).
      *
      * THE SEMANTICS: **"rebuild the six fact arrays' terminal-point
-     * pairs from anon40000's answer-derived values (the +48..+76
+     * pairs from dianzu's answer-derived values (the +48..+76
      * zone — phase 2's answer[3-id] triple + the sub.d) + the wires'
      * +832/+836 = answer_dbl[wire.+828]"** — the prelude's
      * state-writeback step (fact_to_obj reads the facts → anon;
@@ -1984,7 +1954,7 @@ void write_answer()
     /* PHASE 2 — the anon's +48..+76 ← the answer triple + the sub.d
      * (0x5C51C8): the terminated scan */
     for (i = 0; i < 500; i++) {
-        a = anon40000 + i * 20;
+        a = dianzu + i * 20;
         if (a[0] == 0)
             break;                        /* the terminated scan */
         p1 = (double*)((char*)answer + a[9] * 8);    /* id1 = anon.+36 */
@@ -2002,7 +1972,7 @@ void write_answer()
         r = fact_two_obj + 2 + i * 78;    /* the rec+8 cursor */
         if (r[0] == 0)
             break;                        /* [rec+8] — terminated */
-        for (a = anon40000; a != anon40000 + 10000; a += 20) {
+        for (a = dianzu; a != dianzu + 10000; a += 20) {
             if (a[0] == 0)
                 break;                    /* the anon terminated */
             if (r[7] == a[8])             /* A: [rec+36] == anon.+32 */
@@ -2020,7 +1990,7 @@ void write_answer()
         r = fact_ddszkg + 3 + i * 26;     /* the rec+12 cursor */
         if (r[0] == 0)
             break;
-        for (a = anon40000; a != anon40000 + 10000; a += 20) {
+        for (a = dianzu; a != dianzu + 10000; a += 20) {
             if (a[0] == 0)
                 break;
             if (r[3] == a[6])             /* rec+24 vs anon.+24 */
@@ -2039,7 +2009,7 @@ void write_answer()
         r = fact_dcjdq + 3 + i * 34;      /* the rec+12 cursor */
         if (r[0] == 0)
             break;
-        for (a = anon40000; a != anon40000 + 10000; a += 20) {
+        for (a = dianzu; a != dianzu + 10000; a += 20) {
             if (a[0] == 0)
                 break;
             if (r[13] == a[8])            /* rec+64 vs anon.+32 */
@@ -2061,7 +2031,7 @@ void write_answer()
         r = fact_hdbzq + 3 + i * 56;      /* the rec+12 cursor */
         if (r[0] == 0)
             break;
-        for (a = anon40000; a != anon40000 + 10000; a += 20) {
+        for (a = dianzu; a != dianzu + 10000; a += 20) {
             if (a[0] == 0)
                 break;
             if (r[21] == a[6])            /* rec+96 vs anon.+24 */
@@ -2089,7 +2059,7 @@ void write_answer()
         r = fact_3_15vbiao + 8 + i * 36;
         if (r[0] == 0)
             break;
-        for (a = anon40000; a != anon40000 + 10000; a += 20) {
+        for (a = dianzu; a != dianzu + 10000; a += 20) {
             if (a[0] == 0)
                 break;
             if (r[2] == a[6])             /* rec+40 vs anon.+24 */
@@ -2109,7 +2079,7 @@ void write_answer()
         r = fact_06_3abiao + 8 + i * 36;
         if (r[0] == 0)
             break;
-        for (a = anon40000; a != anon40000 + 10000; a += 20) {
+        for (a = dianzu; a != dianzu + 10000; a += 20) {
             if (a[0] == 0)
                 break;
             if (r[2] == a[6])
@@ -2123,7 +2093,7 @@ void write_answer()
         }
     }
 }
-void make_dlk_apart()
+int make_dlk_apart()
 {
     /* @0x5C7228 (176 B — DECODED REAL 8gM: THE MODE-3 WIRE REMOVER —
      * the doing()-prelude + the move* family's LAST step (after
@@ -2155,6 +2125,7 @@ void make_dlk_apart()
         }
         i++;
     }
+    return 0;
 }
 
 /* The initGlobalVar memset targets (the §38el blueprint — now NAMED): */
