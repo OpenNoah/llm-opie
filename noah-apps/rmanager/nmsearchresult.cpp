@@ -46,13 +46,20 @@ NMSearchResult::NMSearchResult( QWidget * parent, const char * name, bool modal,
 
 NMSearchResult::~NMSearchResult()
 {
-    // RE: the vendor destroys its child widgets explicitly (six virtual deletes; the order is
-    // not recovered). Qt removes each child from its parent on destruction, so this is safe.
-    delete m_pTip;
+    // vendor 0x42dc90 (decoded 2026-12-18): delete-and-clear in this order;
+    // m_pTip is NOT deleted here (Qt deletes it as a child).
     delete m_pIcon;
+    m_pIcon = 0;
     delete m_pTitle;
+    m_pTitle = 0;
+    delete m_pHLayout;
+    m_pHLayout = 0;
     delete m_pZoneC;
+    m_pZoneC = 0;
     delete m_pView;
+    m_pView = 0;
+    delete m_pVLayout;
+    m_pVLayout = 0;
 }
 
 void NMSearchResult::init( const QString & dir )
@@ -303,24 +310,31 @@ QString NMSearchResult::GetButtonImageSrc( WindowDecorationInterface::Button but
 
 void NMSearchResult::ButtonClicked( WindowDecorationInterface::Button button )
 {
-    if ( button == 5 ) {
+    switch ( button ) {
+    case 5:
         if ( m_cut )
             m_pView->cut();
-    } else if ( button == 6 ) {
+        break;
+    case 6:
         if ( m_copy )
             m_pView->copy();
-    } else if ( button == 4 && m_delete ) {
-        QString caption = gbkString( "\xc9\xbe\xb3\xfd" );                               // 删除
-        QString text    = gbkString( "\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd?" );             // 确定删除?
-        QString yes     = gbkString( "\xca\xc7" );                                       // 是
-        QString no      = gbkString( "\xb7\xf1" );                                       // 否
-        int answer = QMessageBox::warning( this, caption, text, yes, no, QString(), 0, -1 );
-        if ( answer == 0 ) {
-            QString tip = gbkString( "\xc9\xbe\xb3\xfd\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ); // 删除中...\n请稍候..
+        break;
+    case 4:
+        if ( !m_delete )
+            break;
+        if ( QMessageBox::warning( this,
+                                   gbkString( "\xc9\xbe\xb3\xfd" ),                   // 删除
+                                   gbkString( "\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd?" ),   // 确定删除?
+                                   gbkString( "\xca\xc7" ),                           // 是
+                                   gbkString( "\xb7\xf1" ),                           // 否
+                                   QString::null, 0, -1 ) == 0 ) {
             m_pTip->show();
-            m_pTip->setText( tip );
+            m_pTip->setText( gbkString( "\xc9\xbe\xb3\xfd\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) ); // 删除中...\n请稍候..
             QTimer::singleShot( 0, m_pView, SLOT( del() ) );
         }
+        break;
+    default:
+        break;
     }
     system( "sync" );
 }

@@ -245,15 +245,16 @@ void NMResultView::viewAsText()
 
 void NMResultView::addToDocuments()
 {
-    QListViewItem * item = currentItem();
-    if ( item == 0 )
-        return;
-    NMResultItem * ri = (NMResultItem *) item;
+    // vendor (decoded 2026-12-18): no null check on currentItem() (vendor
+    // quirk, reproduced); the link name is the item's column-0 text with
+    // everything from the first '.' removed -- not the full file path as
+    // we had -- and the QRegExp is a temporary of its own statement.
+    NMResultItem * item = (NMResultItem *) currentItem();
     DocLnk lnk;
-    QRegExp ext( "\\..*", TRUE, FALSE );
-    QString path = ri->getFilePath();
-    lnk.setName( path.replace( ext, QString( "" ) ) );
-    lnk.setFile( ri->getFilePath() );
+    QString name = item->text( 0 );
+    name.replace( QRegExp( "\\..*", TRUE, FALSE ), QString( "" ) );
+    lnk.setName( name );
+    lnk.setFile( item->getFilePath() );
     lnk.writeLink();
 }
 

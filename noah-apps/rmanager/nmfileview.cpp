@@ -123,10 +123,8 @@ QString NMFileView::nameFilter() const
 void NMFileView::setDir( const QString & dir )
 {
     if ( dir.startsWith( QString( "/dev" ) ) ) {
-        QString caption = tr( "File Manager" );
-        QString text    = tr( "Can't show /dev/ directory." );
-        QString ok      = tr( "&Ok" );
-        QMessageBox::warning( this, caption, text, ok, QString(), QString(), 0, -1 );
+        QMessageBox::warning( this, tr( "File Manager" ), tr( "Can't show /dev/ directory." ),
+                              tr( "&Ok" ), QString::null, QString::null, 0, -1 );
         return;
     }
     m_dirHistory.append( m_currentDir );
@@ -137,6 +135,9 @@ void NMFileView::setDir( const QString & dir )
     // here was ours (it became a duplicate once generateDir selected
     // firstChild() itself, fix pass round 3).
     generateDir( dir );
+    // vendor 0x41859c (2026-12-18): then setSorting(0, TRUE) through the
+    // vtable (+620 = QListView::setSorting(int,bool)); ours omitted it.
+    setSorting( 0, TRUE );
 }
 
 void NMFileView::generateDir( const QString & dir )
@@ -461,15 +462,16 @@ void NMFileView::currentItemChanged()
 
 void NMFileView::addToDocuments()
 {
-    QListViewItem * item = currentItem();
-    if ( item == 0 )
-        return;
-    NMFileItem * fi = (NMFileItem *) item;
+    // vendor (decoded 2026-12-18): no null check on currentItem() (vendor
+    // quirk, reproduced); the link name is the item's column-0 text with
+    // everything from the first '.' removed -- not the full file path as
+    // we had -- and the QRegExp is a temporary of its own statement.
+    NMFileItem * item = (NMFileItem *) currentItem();
     DocLnk lnk;
-    QRegExp ext( "\\..*", TRUE, FALSE );
-    QString path = fi->getFilePath();
-    lnk.setName( path.replace( ext, QString( "" ) ) );
-    lnk.setFile( fi->getFilePath() );
+    QString name = item->text( 0 );
+    name.replace( QRegExp( "\\..*", TRUE, FALSE ), QString( "" ) );
+    lnk.setName( name );
+    lnk.setFile( item->getFilePath() );
     lnk.writeLink();
 }
 
