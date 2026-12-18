@@ -114,9 +114,10 @@ void NMPopupMenu::clearAllItems()
     m_data->itemCount = 0;
 }
 
+// Vendor 0x39c50 (24 B): returns the constant QSize(168, 28) (2026-12-18 review).
 QSize NMPopupMenu::sizeHint()
 {
-    return QPopupMenu::sizeHint();
+    return QSize( 168, 28 );
 }
 
 void NMPopupMenu::procPolish()

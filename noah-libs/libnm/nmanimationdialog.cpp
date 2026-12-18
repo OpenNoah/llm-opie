@@ -128,11 +128,13 @@ void NMAnimationDialog::setText( const QString &text )
     setCaption( text );
 }
 
-void NMAnimationDialog::showAnimation( const QString &name, const QString &text, int delay )
+// Vendor 0x29de0 (112 B, 2026-12-18 review): setText(text); setTimer(delay); then the virtual show()
+// (vtable[39]) as a tail call. The first argument is NOT used (the animation name stays the
+// WaitingSet/Name config value).
+void NMAnimationDialog::showAnimation( const QString &, const QString &text, int delay )
 {
-    m_data->name = name;
-    m_data->delay = delay;
     setText( text );
+    setTimer( delay );
     show();
 }
 
@@ -161,10 +163,11 @@ void NMAnimationDialog::showEvent( QShowEvent *e )
     NMPopupDialog::showEvent( e );
 }
 
-void NMAnimationDialog::hideEvent( QHideEvent *e )
+// Vendor 0x2976c (52 B, 2026-12-18 review): stop the animation timer if it exists; no base call.
+void NMAnimationDialog::hideEvent( QHideEvent * )
 {
-    m_data->timer->stop();
-    NMPopupDialog::hideEvent( e );
+    if ( m_data->timer )
+        m_data->timer->stop();
 }
 
 void NMAnimationDialog::focusOutEvent( QFocusEvent *e )

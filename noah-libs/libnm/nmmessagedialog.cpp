@@ -71,14 +71,13 @@ void NMMessageDialog::setIcon( Icon )
 {
 }
 
+// Vendor 0x17bb4 / 0x17bbc: both are `jr ra; nop` — empty (2026-12-18 review; was accept()/reject()).
 void NMMessageDialog::setAccept()
 {
-    accept();
 }
 
 void NMMessageDialog::setReject()
 {
-    reject();
 }
 
 void NMMessageDialog::setTimer( int ms )
@@ -107,16 +106,16 @@ void NMMessageDialog::setText( const QString &text )
     adjustForm();
 }
 
+// Vendor 0x1803c / 0x18058 (28 B each): a tail call to setText(text) — there is no
+// separate information/confirm label (2026-12-18 review).
 void NMMessageDialog::setInformationText( const QString &text )
 {
-    m_info->setText( text );
-    adjustForm();
+    setText( text );
 }
 
 void NMMessageDialog::setConfirmText( const QString &text )
 {
-    m_confirm->setText( text );
-    adjustForm();
+    setText( text );
 }
 
 void NMMessageDialog::show()

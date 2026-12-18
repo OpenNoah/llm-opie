@@ -19,6 +19,7 @@
 #include <qpushbutton.h>
 #include <qtoolbutton.h>
 #include <qtabbar.h>
+#include <qframe.h>
 #include <qscrollbar.h>
 #include <qpalette.h>
 #include <qwidget.h>
@@ -445,8 +446,16 @@ void NMStyle::drawTabMask( QPainter *p, const QTabBar *tb, QTab *tab, bool selec
     p->setBrush( oldBrush );
 }
 
+// Vendor 0x223b0 (208 B, 2026-12-18 review): for the RoundedAbove shape (0) the vendor only does
+// save()/restore() and draws nothing (its custom drawing is evidently compiled out); every
+// other shape tail-calls QWindowsStyle::drawTab.
 void NMStyle::drawTab( QPainter *p, const QTabBar *tb, QTab *tab, bool selected )
 {
+    if ( tb->shape() == QTabBar::RoundedAbove ) {
+        p->save();
+        p->restore();
+        return;
+    }
     QWindowsStyle::drawTab( p, tb, tab, selected );
 }
 
@@ -472,14 +481,14 @@ int NMStyle::menuButtonIndicatorWidth( int h )
     return QWindowsStyle::menuButtonIndicatorWidth( h );
 }
 
-void NMStyle::polish( QPalette &pal )
+// Vendor 0x21c8c / 0x21c94: both bodies are `jr ra; nop` (8 B) — empty, no base call
+// (2026-12-18 review; was: forward to QWindowsStyle).
+void NMStyle::polish( QPalette & )
 {
-    QWindowsStyle::polish( pal );
 }
 
-void NMStyle::polish( QWidget *w )
+void NMStyle::polish( QWidget * )
 {
-    QWindowsStyle::polish( w );
 }
 
 int NMStyle::popupMenuItemHeight( bool checkable, QMenuItem *mi, const QFontMetrics &fm )
@@ -524,7 +533,16 @@ void NMStyle::tabbarMetrics( const QTabBar *tb, int &a, int &b, int &c )
     QWindowsStyle::tabbarMetrics( tb, a, b, c );
 }
 
+// Vendor 0x2202c (240 B, 2026-12-18 review): for QListBox/QListView/QPopupMenu/QSpinBox (inherits()
+// chain in this order) reset the frame: vtable[100](w, (fstyle@+172 & 0xf0) | 6) =
+// setFrameStyle((frameStyle() & MShadow) | StyledPanel), then vtable[101](w, 2) =
+// setLineWidth(2). No base call.
 void NMStyle::unPolish( QWidget *w )
 {
-    QWindowsStyle::unPolish( w );
+    if ( w->inherits( "QListBox" ) || w->inherits( "QListView" ) ||
+         w->inherits( "QPopupMenu" ) || w->inherits( "QSpinBox" ) ) {
+        QFrame *f = (QFrame *)w;
+        f->setFrameStyle( ( f->frameStyle() & QFrame::MShadow ) | QFrame::StyledPanel );
+        f->setLineWidth( 2 );
+    }
 }

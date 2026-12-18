@@ -188,9 +188,9 @@ void RingConfirmBox::procOk()
     procButtonEvent( Button0 );
 }
 
+// Vendor 0x2b648: `jr ra; nop` — empty (2026-12-18 review; was m_ringTimer->stop()).
 void RingConfirmBox::procStopRing()
 {
-    m_ringTimer->stop();
 }
 
 void RingConfirmBox::procSystemMsg( const QCString &, const QArray<char> & )
