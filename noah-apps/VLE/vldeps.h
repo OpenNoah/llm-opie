@@ -401,14 +401,14 @@ private:
     VLPackage* m_pkg;
 };
 
-/* ---- NK2Config @0x446140-0x449dcc region — the VLE config-file class
- * (QSettings-ish; VLPkgBrowser's +244 member + loadPkgFromConfig's
- * tool). Vendor map: C1 @0x4463e4 (284 B), D0 @0x4469cc (148 B),
- * removeGroup @0x446140 (112 B), createDir @0x446500 (712 B),
- * write @0x4467c8 (560 B), initGroup @0x446b20 (1716 B),
- * load @0x4471d4 (1556 B), groupIsEmpty @0x4499cc (2800 B). NO
- * staticMetaObject export → NOT a QObject. All bodies PENDING (the
- * config round); the stubs keep VLPkgBrowser's C1 compiling. */
+/* ---- NK2Config, vendor TU 0x446140..0x44db10 (nk2config.cpp) — the
+ * VLE config-file class (VLPkgBrowser's +244 member and
+ * loadPkgFromConfig's tool). Exported vendor map: C1 @0x4463e4 (284 B),
+ * D1 @0x4469f8 (148 B), removeGroup @0x446140 (112 B), createDir
+ * @0x446500 (712 B), write @0x4467c8 (560 B), initGroup @0x446b20
+ * (1716 B), load @0x4471d4 (1556 B), groupIsEmpty @0x4499cc (2800 B);
+ * the unexported members are listed below. Not a QObject (no
+ * staticMetaObject export). */
 class NK2Config : public Config
 {
 public:
@@ -461,6 +461,30 @@ public:
          * mkdir -p (exists → 1; recurse on the parent; mkdir(path,
          * TRUE)). The write() call site ignores the return. */
     bool groupIsEmpty(const QString& group);
+
+    /* The members below have no dynamic symbols in VLE; their names
+     * come from libdms.so, libcas.so and VLC, which export the same
+     * class (VLC's copy has the same function sizes as VLE's). Nothing
+     * in VLE calls them, but their three groups.clear() calls are why
+     * the vendor emits QMap<QString,ConfigGroup>::clear() out of line. */
+    NK2Config(const QString& file);
+        /* C1/C2 @0x4477e8/0x447878 (144 B each): Config(file, File)
+         * + initGroup(). */
+    void removeDefaultGroup();
+        /* @0x4462cc (280 B): removeGroup("DefaultGroup"). */
+    void reload();
+        /* @0x447908 (1496 B): load() without the write-back or the
+         * file name: clear, reset git, read, initGroup. */
+    QStringList readGroupKeys(const QString& group);
+        /* @0x447ee0 (6892 B): the keys of a group (the current one for
+         * an empty name), or an empty list. */
+    void setGroup(const QString& gname);
+        /* @0x44a4bc (648 B): drops an empty "DefaultGroup" when
+         * switching to another group, then Config::setGroup. It hides
+         * Config::setGroup, so initGroup calls Config::setGroup
+         * explicitly (the vendor's initGroup calls Config::setGroup). */
+    void removeAllGroup();
+        /* @0x44a744 (1388 B): clear, reset git, mark changed. */
         /* @0x4499cc (2800 B) — CALL-FLOW-LEVEL (8eW/§38eg): the group-
          * emptiness query — the empty-name path returns TRUE (the
          * len@+12 check @0x449a10 → 0x449e10 `li v0,1`); the main body
