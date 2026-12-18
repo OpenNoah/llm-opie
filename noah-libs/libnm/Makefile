@@ -1,7 +1,7 @@
 # libnm.so.1 reconstruction (NP1501, JZ4740, MIPS o32, Qt 2.3.10 / Opie).
 #
 #   make            build libnm.so.1 (needs the MIPS toolchain on PATH, or TC=<prefix>)
-#   make check      compare exports and NEEDED with the vendor library (VENDOR=<path>)
+#   make check      compare NEEDED, exports and imports with the vendor library (VENDOR=<path>)
 #
 # Sources are split by class group: one <group>.h/<group>.cpp pair per group. Groups whose
 # header declares Q_OBJECT get a moc file (host moc from the Qt 2.3.10 tree).
@@ -47,8 +47,11 @@ check: libnm.so.1
 	@$(TC)readelf -DWs libnm.so.1 | awk 'NR>2 && $$8!="UND" {print $$9}' | sort > exports.ours
 	@$(TC)readelf -DWs $(VENDOR) | awk 'NR>2 && $$8!="UND" {print $$9}' | sort > exports.vendor
 	@diff exports.vendor exports.ours && echo "exports: identical"
+	@$(TC)readelf -DWs libnm.so.1 | awk 'NR>2 && $$8=="UND" && $$9!="" {print $$9}' | sort -u > imports.ours
+	@$(TC)readelf -DWs $(VENDOR) | awk 'NR>2 && $$8=="UND" && $$9!="" {print $$9}' | sort -u > imports.vendor
+	@diff imports.vendor imports.ours && echo "imports: identical"
 
 clean:
-	rm -f $(OBJS) $(MOCS) libnm.so.1 needed.* exports.*
+	rm -f $(OBJS) $(MOCS) libnm.so.1 needed.* exports.* imports.*
 
 .PHONY: all check clean

@@ -12,6 +12,7 @@
 #include <qbuttongroup.h>
 #include <qlayout.h>
 #include <qtopia/config.h>
+#include <qtopia/qpeapplication.h>
 #include <qtopia/qcopenvelope_qws.h>
 #include <qtopia/resource.h>
 #include <stdlib.h>
@@ -19,7 +20,9 @@
 // RE: exported globals of the vendor library. The three background file names, and the
 // directory prefix that the desktop sets (empty here until it does).
 char *picName[3] = { "bg1.png", "bg2.png", "bg3.png" };
-QString g_BackgroundPath;
+// Vendor static initialiser 0x34750 (found by its QPEApplication::qpeDir import, 2026-12-18).
+// Before, this was an empty string, so the previews were loaded from bare file names.
+QString g_BackgroundPath = QPEApplication::qpeDir() + "/data/system/turnon/bg/";
 
 NMImageSets::NMImageSets( QList<QString> names, QWidget *parent, const char *name )
     : QWidget( parent, name, 0 )
@@ -80,7 +83,7 @@ void NMImageSets::SlotProcButtonGroup( int index )
     QString path = g_BackgroundPath + QString::fromLatin1( picName[index] );
     QImage img( path );
     img = img.smoothScale( m_preview->width(), m_preview->height() );
-    pm.convertFromImage( img, 0 );
+    pm.convertFromImage( img, QPixmap::Auto );   // vendor: the ColorMode overload
     m_preview->setPixmap( pm );
 
     m_bgPath = g_BackgroundPath + QString::fromLatin1( picName[index] );
@@ -117,7 +120,7 @@ void NMImageSets::LoadConfig()
             QPixmap pm;
             QImage img( m_bgPath );
             img = img.smoothScale( m_preview->width(), m_preview->height() );
-            pm.convertFromImage( img, 0 );
+            pm.convertFromImage( img, QPixmap::Auto );   // vendor: the ColorMode overload
             m_preview->setPixmap( pm );
         }
     }

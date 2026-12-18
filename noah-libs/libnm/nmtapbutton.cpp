@@ -108,7 +108,7 @@ void NMTapButton::focusInEvent( QFocusEvent *e )
 
 void NMTapButton::focusOutEvent( QFocusEvent *e )
 {
-    if ( m_data->pixOff && !m_data->pixOff->isNull() && state() == Off )
+    if ( m_data->pixOff && !m_data->pixOff->isNull() && !isOn() )
         setBackgroundPixmap( *m_data->pixOff );
     // Audit 2026-12-15 (libnm 1): the vendor calls QPushButton::focusOutEvent,
     // not QButton:: (same as NMPushButton).
@@ -144,15 +144,11 @@ void NMTapButton::setFocusPixmap( const QPixmap &on, const QPixmap &off )
     m_data->pixOn = new QPixmap( on );
     m_data->pixOff = new QPixmap( off );
 
-    if ( state() == Off && !hasFocus() ) {
-        if ( m_data->pixOff->isNull() )
-            return;
-        setBackgroundPixmap( *m_data->pixOff );
-    } else {
-        if ( m_data->pixOn->isNull() )
-            return;
+    // As NMPushButton: the "on" test first, then the "off" test (hasFocus() is called again).
+    if ( ( isOn() || hasFocus() ) && !m_data->pixOn->isNull() )
         setBackgroundPixmap( *m_data->pixOn );
-    }
+    else if ( !isOn() && !hasFocus() && !m_data->pixOff->isNull() )
+        setBackgroundPixmap( *m_data->pixOff );
 }
 
 void NMTapButton::setFocusImage( QPixmap &on, QPixmap &off )
@@ -172,14 +168,9 @@ void NMTapButton::mousePressEvent( QMouseEvent *e )
 {
     if ( e->button() != LeftButton )
         return;
-    if ( isFlat() ) {
-        m_data->pressed = 1;
-        QButton::mousePressEvent( e );
-        return;
-    }
-    if ( !m_data->pressed )
+    if ( !isFlat() && !m_data->pressed )
         move( x() + 1, y() + 1 );
-    m_data->pressed = 1;
+    m_data->pressed = TRUE;
     QButton::mousePressEvent( e );
 }
 
@@ -188,8 +179,7 @@ void NMTapButton::setBackgroundPixmap( const QPixmap &pm )
     if ( pm.isNull() )
         return;
     QPalette pal( palette() );
-    QBrush brush( gray, pm );
-    pal.setBrush( QColorGroup::Button, brush );
+    pal.setBrush( QColorGroup::Button, QBrush( gray, pm ) );
     setPalette( pal );
     if ( pm.mask() )
         setMask( *pm.mask() );
@@ -199,14 +189,9 @@ void NMTapButton::mouseReleaseEvent( QMouseEvent *e )
 {
     if ( e->button() != LeftButton )
         return;
-    if ( isFlat() ) {
-        m_data->pressed = 0;
-        QButton::mouseReleaseEvent( e );
-        return;
-    }
-    if ( m_data->pressed )
+    if ( !isFlat() && m_data->pressed )
         move( x() - 1, y() - 1 );
-    m_data->pressed = 0;
+    m_data->pressed = FALSE;
     QButton::mouseReleaseEvent( e );
 }
 
@@ -215,46 +200,47 @@ void NMTapButton::setEnabled( bool enable )
     if ( isEnabled() != enable ) {
         QWidget::setEnabled( enable );
         if ( !isEnabled() ) {
+            // As NMPushButton: reads the active group (QPalData +20), not normal().
             QPalette pal( palette() );
-            const QBrush &normal = pal.normal().brush( QColorGroup::Button );
-            QPixmap *pix = normal.pixmap();
+            QPixmap *pix = pal.active().brush( QColorGroup::Button ).pixmap();
             if ( pix ) {
-                if ( normal == pal.disabled().brush( QColorGroup::Button ) ) {
+                if ( pal.active().brush( QColorGroup::Button ) ==
+                     pal.disabled().brush( QColorGroup::Button ) ) {
                     QPixmap *dis = new QPixmap( *pix );
                     QImage img = dis->convertToImage();
-                    dis->convertFromImage( img, 0 );
-                    QBrush brush( white, *dis );
-                    pal.setBrush( QPalette::Disabled, QColorGroup::Button, brush );
+                    dis->convertFromImage( img, QPixmap::Auto );   // vendor: the ColorMode overload
+                    pal.setBrush( QPalette::Disabled, QColorGroup::Button, QBrush( white, *dis ) );
                     setPalette( pal );
                     delete dis;
                 }
             }
-            return;
+        } else {
+            if ( ( isOn() || hasFocus() ) && m_data->pixOn && !m_data->pixOn->isNull() )
+                setBackgroundPixmap( *m_data->pixOn );
+            else if ( !isOn() && !hasFocus() && m_data->pixOff && !m_data->pixOff->isNull() )
+                setBackgroundPixmap( *m_data->pixOff );
         }
-        if ( ( ( state() != Off || hasFocus() ) && m_data->pixOn && !m_data->pixOn->isNull() ) ||
-             ( state() == Off && !hasFocus() && m_data->pixOff && !m_data->pixOff->isNull() ) )
-            setBackgroundPixmap( ( state() != Off || hasFocus() ) ? *m_data->pixOn : *m_data->pixOff );
     }
 }
 
 void NMTapButton::drawButton( QPainter *p )
 {
     QImage image;
-    if ( state() == Off )
-        image = Resource::loadImage( "public/control/lefttap_bt0.png" );
-    else
+    if ( isOn() )
         image = Resource::loadImage( "public/control/lefttap_bt1.png" );
+    else
+        image = Resource::loadImage( "public/control/lefttap_bt0.png" );
 
     if ( image.width() != width() || image.height() != height() )
         image = image.smoothScale( width(), height() );
 
     p->drawImage( 0, 0, image );
-    if ( state() == Off ) {
+    if ( isOn() ) {
+        p->drawText( 0, 0, width(), height(), AlignCenter, text() );
+    } else {
         // RE: the label is shifted right by 26/92 of the width in the off state.
         int x = width() * 0x1a / 0x5c;
         p->drawText( x, 0, width() - x, height(), AlignCenter, text() );
-    } else {
-        p->drawText( 0, 0, width(), height(), AlignCenter, text() );
     }
 }
 

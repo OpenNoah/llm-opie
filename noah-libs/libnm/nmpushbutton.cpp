@@ -108,7 +108,7 @@ void NMPushButton::focusInEvent( QFocusEvent *e )
 
 void NMPushButton::focusOutEvent( QFocusEvent *e )
 {
-    if ( m_data->pixOff && !m_data->pixOff->isNull() && state() == Off )
+    if ( m_data->pixOff && !m_data->pixOff->isNull() && !isOn() )
         setBackgroundPixmap( *m_data->pixOff );
     // Audit 2026-12-15 (libnm 1): the vendor calls QPushButton::focusOutEvent
     // (0x28630), not QButton::.
@@ -144,15 +144,11 @@ void NMPushButton::setFocusPixmap( const QPixmap &on, const QPixmap &off )
     m_data->pixOn = new QPixmap( on );
     m_data->pixOff = new QPixmap( off );
 
-    if ( state() == Off && !hasFocus() ) {
-        if ( m_data->pixOff->isNull() )
-            return;
-        setBackgroundPixmap( *m_data->pixOff );
-    } else {
-        if ( m_data->pixOn->isNull() )
-            return;
+    // Vendor 0x287d8: the "on" test first, then the "off" test (hasFocus() is called again).
+    if ( ( isOn() || hasFocus() ) && !m_data->pixOn->isNull() )
         setBackgroundPixmap( *m_data->pixOn );
-    }
+    else if ( !isOn() && !hasFocus() && !m_data->pixOff->isNull() )
+        setBackgroundPixmap( *m_data->pixOff );
 }
 
 void NMPushButton::setFocusImage( QPixmap &on, QPixmap &off )
@@ -172,14 +168,9 @@ void NMPushButton::mousePressEvent( QMouseEvent *e )
 {
     if ( e->button() != LeftButton )
         return;
-    if ( isFlat() ) {
-        m_data->pressed = 1;
-        QButton::mousePressEvent( e );
-        return;
-    }
-    if ( !m_data->pressed )
+    if ( !isFlat() && !m_data->pressed )
         move( x() + 1, y() + 1 );
-    m_data->pressed = 1;
+    m_data->pressed = TRUE;
     QButton::mousePressEvent( e );
 }
 
@@ -188,8 +179,7 @@ void NMPushButton::setBackgroundPixmap( const QPixmap &pm )
     if ( pm.isNull() )
         return;
     QPalette pal( palette() );
-    QBrush brush( gray, pm );
-    pal.setBrush( QColorGroup::Button, brush );
+    pal.setBrush( QColorGroup::Button, QBrush( gray, pm ) );
     setPalette( pal );
     if ( pm.mask() )
         setMask( *pm.mask() );
@@ -199,14 +189,9 @@ void NMPushButton::mouseReleaseEvent( QMouseEvent *e )
 {
     if ( e->button() != LeftButton )
         return;
-    if ( isFlat() ) {
-        m_data->pressed = 0;
-        QButton::mouseReleaseEvent( e );
-        return;
-    }
-    if ( m_data->pressed )
+    if ( !isFlat() && m_data->pressed )
         move( x() - 1, y() - 1 );
-    m_data->pressed = 0;
+    m_data->pressed = FALSE;
     QButton::mouseReleaseEvent( e );
 }
 
@@ -215,25 +200,26 @@ void NMPushButton::setEnabled( bool enable )
     if ( isEnabled() != enable ) {
         QWidget::setEnabled( enable );
         if ( !isEnabled() ) {
+            // Vendor 0x28d68: reads the active group (QPalData +20), not normal().
             QPalette pal( palette() );
-            const QBrush &normal = pal.normal().brush( QColorGroup::Button );
-            QPixmap *pix = normal.pixmap();
+            QPixmap *pix = pal.active().brush( QColorGroup::Button ).pixmap();
             if ( pix ) {
-                if ( normal == pal.disabled().brush( QColorGroup::Button ) ) {
+                if ( pal.active().brush( QColorGroup::Button ) ==
+                     pal.disabled().brush( QColorGroup::Button ) ) {
                     QPixmap *dis = new QPixmap( *pix );
                     QImage img = dis->convertToImage();
-                    dis->convertFromImage( img, 0 );
-                    QBrush brush( white, *dis );
-                    pal.setBrush( QPalette::Disabled, QColorGroup::Button, brush );
+                    dis->convertFromImage( img, QPixmap::Auto );   // vendor: the ColorMode overload
+                    pal.setBrush( QPalette::Disabled, QColorGroup::Button, QBrush( white, *dis ) );
                     setPalette( pal );
                     delete dis;
                 }
             }
-            return;
+        } else {
+            if ( ( isOn() || hasFocus() ) && m_data->pixOn && !m_data->pixOn->isNull() )
+                setBackgroundPixmap( *m_data->pixOn );
+            else if ( !isOn() && !hasFocus() && m_data->pixOff && !m_data->pixOff->isNull() )
+                setBackgroundPixmap( *m_data->pixOff );
         }
-        if ( ( ( state() != Off || hasFocus() ) && m_data->pixOn && !m_data->pixOn->isNull() ) ||
-             ( state() == Off && !hasFocus() && m_data->pixOff && !m_data->pixOff->isNull() ) )
-            setBackgroundPixmap( ( state() != Off || hasFocus() ) ? *m_data->pixOn : *m_data->pixOff );
     }
 }
 
@@ -251,10 +237,10 @@ void NMPushButton::drawButton( QPainter *p )
         }
     } else {
         if ( isEnabled() ) {
-            if ( isDown() )
-                image = Resource::loadImage( "public/control/ok_bt1.png" );
-            else
+            if ( !isDown() )
                 image = Resource::loadImage( "public/control/ok_bt0.png" );
+            else
+                image = Resource::loadImage( "public/control/ok_bt1.png" );
         } else {
             image = Resource::loadImage( "public/control/ok_bt2.png" );
         }
@@ -264,8 +250,7 @@ void NMPushButton::drawButton( QPainter *p )
         image = image.smoothScale( width(), height() );
 
     p->drawImage( 0, 0, image );
-    QColor white;
-    white.setRgb( 0xff, 0xff, 0xff );
+    QColor white( 0xff, 0xff, 0xff );
     p->setPen( white );
     p->drawText( 0, 0, width(), height(), AlignCenter, text() );
 }

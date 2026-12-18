@@ -13,17 +13,29 @@
 #include <qlist.h>
 #include <qevent.h>
 #include <qtopia/resource.h>
+#include <qtextcodec.h>
+
+// Vendor 0x36b98 (file-local, found by its QTextCodec imports, 2026-12-18): the Chinese
+// labels go through it, not through tr() (only the size numbers use tr()). It decodes the
+// GBK bytes explicitly, so the labels do not depend on the application's default codec or
+// translators.
+static QString gbk( const char *s )
+{
+    QString str( s );
+    str = QTextCodec::codecForName( "GBK" )->toUnicode( s );
+    return str;
+}
 
 NMFontSetting::NMFontSetting( const T_FONTINFO &info, QWidget *parent, const char *name, uint f )
     : QFrame( parent, name, 0x804400, TRUE )
 {
-    setCaption( tr( "\xd7\xd6\xcc\xe5\xc9\xe8\xd6\xc3" ) );   // 字体设置
+    setCaption( gbk( "\xd7\xd6\xcc\xe5\xc9\xe8\xd6\xc3" ) );   // 字体设置
     QPixmap bg = Resource::loadPixmap( "/np1000/systemsettings/settings_bg.png" );
     setBackgroundPixmap( bg );
 
     // Font tap: switches the stack to the type list.
     m_tapType = new NMTapButton( this, 0, 0 );
-    m_tapType->setText( tr( "\xd7\xd6 \xcc\xe5" ) );              // 字 体
+    m_tapType->setText( gbk( "\xd7\xd6 \xcc\xe5" ) );              // 字 体
     m_tapType->setBackgroundPixmap( bg );
     m_tapType->setBackgroundOrigin( ParentOrigin );
     m_tapType->setGeometry( 0, 0x12, 0x5c, 0x27 );
@@ -31,7 +43,7 @@ NMFontSetting::NMFontSetting( const T_FONTINFO &info, QWidget *parent, const cha
 
     // Size tap: switches the stack to the size list.
     m_tapSize = new NMTapButton( this, 0, 0 );
-    m_tapSize->setText( tr( "\xb4\xf3 \xd0\xa1" ) );              // 大 小
+    m_tapSize->setText( gbk( "\xb4\xf3 \xd0\xa1" ) );              // 大 小
     m_tapSize->setBackgroundPixmap( bg );
     m_tapSize->setBackgroundOrigin( ParentOrigin );
     m_tapSize->setGeometry( 0, 0x38, 0x5c, 0x27 );
@@ -41,10 +53,10 @@ NMFontSetting::NMFontSetting( const T_FONTINFO &info, QWidget *parent, const cha
     m_stack->setGeometry( 0x5c, 0, 0xe0, 0xb8 );
 
     QList<QString> types;
-    types.append( new QString( tr( "\xcb\xce\xcc\xe5" ) ) );     // 宋体
-    types.append( new QString( tr( "\xba\xda\xcc\xe5" ) ) );     // 黑体
-    types.append( new QString( tr( "\xd1\xc5\xba\xda" ) ) );     // 雅黑
-    types.append( new QString( tr( "\xd3\xd7\xd4\xb2" ) ) );     // 幼圆
+    types.append( new QString( gbk( "\xcb\xce\xcc\xe5" ) ) );     // 宋体
+    types.append( new QString( gbk( "\xba\xda\xcc\xe5" ) ) );     // 黑体
+    types.append( new QString( gbk( "\xd1\xc5\xba\xda" ) ) );     // 雅黑
+    types.append( new QString( gbk( "\xd3\xd7\xd4\xb2" ) ) );     // 幼圆
     m_typeView = new NMRadiosView( types, m_stack, 0 );
     m_typeView->setBackgroundOrigin( ParentOrigin );
     connect( m_typeView, SIGNAL( clicked(int) ), this, SLOT( slotProcTypeClicked(int) ) );
@@ -64,14 +76,14 @@ NMFontSetting::NMFontSetting( const T_FONTINFO &info, QWidget *parent, const cha
 
     // Confirm (确定) and cancel (取消).
     m_confirm = new NMPushButton( this, 0, 0 );
-    m_confirm->setText( tr( "\xc8\xb7\xb6\xa8" ) );
+    m_confirm->setText( gbk( "\xc8\xb7\xb6\xa8" ) );
     m_confirm->setBackgroundPixmap( bg );
     m_confirm->setBackgroundOrigin( ParentOrigin );
     m_confirm->setGeometry( 0xb8, 0xbf, 0x35, 0x16 );
     connect( m_confirm, SIGNAL( clicked() ), this, SLOT( slotProcConfirmClicked() ) );
 
     m_cancel = new NMPushButton( this, 0, 0 );
-    m_cancel->setText( tr( "\xc8\xa1\xcf\xfb" ) );
+    m_cancel->setText( gbk( "\xc8\xa1\xcf\xfb" ) );
     m_cancel->setBackgroundPixmap( bg );
     m_cancel->setBackgroundOrigin( ParentOrigin );
     m_cancel->setGeometry( 0xf4, 0xbf, 0x35, 0x16 );

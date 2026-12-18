@@ -470,9 +470,10 @@ void NMStyle::drawFocusRect( QPainter *p, const QRect &r, const QColorGroup &cg,
                              const QColor *bg, bool atBorder )
 {
     QPen pen( p->pen() );
-    if ( bg == 0 )
-        bg = &cg.foreground();
-    pen.setColor( *bg );
+    if ( bg )
+        pen.setColor( *bg );
+    else
+        pen.setColor( cg.foreground() );
     p->setPen( pen );
     p->setBrush( Qt::NoBrush );
     if ( !atBorder ) {
