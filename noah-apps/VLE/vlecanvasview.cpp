@@ -8119,13 +8119,15 @@ void VLECanvasView::readDataList(QStringList& list)
      * vendor symbol _ZN10QValueListI7QStringEixEj @0x55A0E8 — NOT
      * at() — Qt 2.3.10's at() returns a NodePtr!; operator[] DETACHES
      * (the COW) + returns T& — the transcription uses list[i]);
-     * f = QString::operator=. ROUNDS 8gAU-AW: the preamble's count
-     * read + SECTIONS 1 (two_obj) + 2 (hdbzq) + 3 (dianxian — the
-     * points loop with the re-read bound + the variant-A tracker)
-     * REAL; the version branch + the shared-null machinery + the type
-     * switch + sections 4-9 + the tail = documented placeholders
-     * (BLOCKED/unmapped). 8gAW also FIXED the openFromFile stride bug
-     * (the ×4 unit error → dianxian[just_obj_no*212 + 204]). */
+     * f = QString::operator=. ROUNDS 8gAU-AX: the preamble's count
+     * read + SECTIONS 1 (two_obj) + 2 (hdbzq) + 3 (dianxian) + 4+5
+     * (3_15vbiao/06_3abiao — THE CLONE PAIR, the 8gAM 6-difference
+     * relationship made concrete) REAL; the version branch + the
+     * shared-null machinery + the type switch + the per-record
+     * callbacks ([gp−29056]/[gp−27912] — BLOCKED) + sections 6-9 +
+     * the tail = documented placeholders (BLOCKED/unmapped). 8gAW also
+     * FIXED the openFromFile stride bug (the ×4 unit error →
+     * dianxian[just_obj_no*212 + 204]). */
 
     /* THE PREAMBLE's count (at(2) → #622 = toInt(0,10)): REAL. The
      * version branch (the 'V' search + the toFloat + the 2.1 compare —
@@ -8287,12 +8289,82 @@ void VLECanvasView::readDataList(QStringList& list)
      * 0x52B0A4 reads at(s1+1); the count<=0 path lands here too with
      * s1 = the count entry + 1 — consistent). */
 
+    /* SECTION 4 (3_15vbiao, 0x52B0A4-0x52B4F8): 13 entries per record
+     * (the record = 144 B = 36 ints). The filler at list[cur] skipped;
+     * count = list[cur+1]; count <= 0 → skip → section 5. */
+    int vbiao3_count = list[cur + 1].toInt(0, 10);
+    cur += 2;
+    if (vbiao3_count > 0) {
+        for (int rec = 0; rec < vbiao3_count; rec++) {
+            int* r = fact_3_15vbiao + rec * 36;   /* the 144-B record */
+            *(QString*)(void*)r = list[cur];           /* name */
+            r[1] = list[cur + 1].toInt(0, 10);         /* +4 */
+            r[2] = list[cur + 2].toInt(0, 10);         /* +8 */
+            *(double*)((char*)r + 16) = list[cur + 3].toDouble(0);  /* +16/+20 */
+            *(double*)((char*)r + 24) = list[cur + 4].toDouble(0);  /* +24/+28 */
+            r[8] = list[cur + 5].toInt(0, 10);         /* +32 (the FLAG — rec[8]) */
+            r[9] = list[cur + 6].toInt(0, 10);         /* +36 */
+            r[10] = list[cur + 7].toInt(0, 10);        /* +40 */
+            r[13] = list[cur + 8].toInt(0, 10);        /* +52 */
+            r[16] = list[cur + 9].toInt(0, 10);        /* +64 */
+            r[19] = list[cur + 10].toInt(0, 10);       /* +76 */
+            r[30] = list[cur + 11].toInt(0, 10);       /* +120 */
+            r[31] = list[cur + 12].toInt(0, 10);       /* +124 */
+            /* THE PER-RECORD CALL [gp−29056](rec) (0x645560 — 3 refs)
+             * — BLOCKED (the external callback; the identity open). */
+            /* THE MAX TRACKER (0x52B4CC): the TRACKER-ONLY update from
+             * record+124 (NO conditional store — the dianxian/ddszkg
+             * variant-A pattern is NOT here). */
+            if (maxTrack < r[31])
+                maxTrack = r[31];
+            cur += 13;
+        }
+    }
+    /* cur = the first unconsumed (the filler); section 5's count =
+     * list[cur+1]. */
+
+    /* SECTION 5 (06_3abiao, 0x52B4F8-0x52B94C): **THE CLONE OF SECTION
+     * 4** (the 8gAM normalized diff = EXACTLY 6 differences — the base
+     * + the callback slot + the cursor register + the branch targets;
+     * the tracker temp semantically identical). 13 entries/record, the
+     * SAME offsets — the ONLY differences: the base + the callback. */
+    int vbiao06_count = list[cur + 1].toInt(0, 10);
+    cur += 2;
+    if (vbiao06_count > 0) {
+        for (int rec = 0; rec < vbiao06_count; rec++) {
+            int* r = fact_06_3abiao + rec * 36;   /* the 144-B record */
+            *(QString*)(void*)r = list[cur];           /* name */
+            r[1] = list[cur + 1].toInt(0, 10);         /* +4 */
+            r[2] = list[cur + 2].toInt(0, 10);         /* +8 */
+            *(double*)((char*)r + 16) = list[cur + 3].toDouble(0);  /* +16/+20 */
+            *(double*)((char*)r + 24) = list[cur + 4].toDouble(0);  /* +24/+28 */
+            r[8] = list[cur + 5].toInt(0, 10);         /* +32 (the FLAG — rec[8]) */
+            r[9] = list[cur + 6].toInt(0, 10);         /* +36 */
+            r[10] = list[cur + 7].toInt(0, 10);        /* +40 */
+            r[13] = list[cur + 8].toInt(0, 10);        /* +52 */
+            r[16] = list[cur + 9].toInt(0, 10);        /* +64 */
+            r[19] = list[cur + 10].toInt(0, 10);       /* +76 */
+            r[30] = list[cur + 11].toInt(0, 10);       /* +120 */
+            r[31] = list[cur + 12].toInt(0, 10);       /* +124 */
+            /* THE PER-RECORD CALL [gp−27912](rec) (0x6459D8 — 3 refs;
+             * PAIRED with [gp−29056] — the third sites 46 words apart)
+             * — BLOCKED (the external callback). */
+            /* THE MAX TRACKER (0x52B91C): the tracker-only update from
+             * record+124. */
+            if (maxTrack < r[31])
+                maxTrack = r[31];
+            cur += 13;
+        }
+    }
+    /* cur = the first unconsumed (the filler); section 6 (ddszkg)'s
+     * count = list[cur+1] — the filler pattern continues. */
+
     /* [sp+104]/maxTrack: the consumer = THE TAIL (0x52DC70 → the
      * [gp−31772] publish) — placeholder (the tail is unmapped in the
      * transcription). */
     (void)maxTrack;
 
-    /* SECTIONS 4-9 + THE TAIL: placeholders (the map above — each
+    /* SECTIONS 6-9 + THE TAIL: placeholders (the map above — each
      * section's decode is complete; the transcription lands
      * section-by-section in the following rounds). */
 }
