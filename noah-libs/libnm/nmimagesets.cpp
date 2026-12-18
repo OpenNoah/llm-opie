@@ -62,9 +62,8 @@ void NMImageSets::initRadios( QList<QString> names )
         pal.setColor( QColorGroup::Foreground, black );
         rb->setPalette( pal );
 
-        QString *name_ = names.at( i );
-        if ( name_ )
-            rb->setText( *name_ );
+        // No null check, as in the vendor (a list shorter than 3 dereferences null).
+        rb->setText( *names.at( i ) );
         m_grid->addWidget( rb, 0, i % 3, 0 );
         m_radios.append( rb );
     }
@@ -80,13 +79,13 @@ void NMImageSets::SlotProcButtonGroup( int index )
         return;
 
     QPixmap pm;
-    QString path = g_BackgroundPath + QString::fromLatin1( picName[index] );
-    QImage img( path );
-    img = img.smoothScale( m_preview->width(), m_preview->height() );
-    pm.convertFromImage( img, QPixmap::Auto );   // vendor: the ColorMode overload
+    // One full expression: the path, the image and the scaled copy are temporaries.
+    pm.convertFromImage( QImage( g_BackgroundPath + picName[index] )
+                             .smoothScale( m_preview->width(), m_preview->height() ),
+                         QPixmap::Auto );   // vendor: the ColorMode overload
     m_preview->setPixmap( pm );
 
-    m_bgPath = g_BackgroundPath + QString::fromLatin1( picName[index] );
+    m_bgPath = g_BackgroundPath + picName[index];
 }
 
 void NMImageSets::SaveConfig()
@@ -105,22 +104,20 @@ void NMImageSets::LoadConfig()
     m_bgPath = cfg.readEntryDirect( "DesktopBg", QString::null );
 
     if ( m_bgPath.length() != 0 ) {
-        QString digit = m_bgPath.right( 5 ).left( 1 );
-        uint k = digit.toUInt( 0, 10 ) - 1;
+        uint k = m_bgPath.right( 5 ).left( 1 ).toUInt( 0, 10 );
+        k--;
         if ( k < 3 ) {
             m_group->setButton( k );
-            NMRadioButton *rb = m_radios.at( k );
-            if ( rb )
-                // Audit 2026-12-15 (libnm 9): the vendor calls setFocus() here
-                // (vtable slot 34 = QWidget::setFocus, 0x35208), not show()
-                // (slot 39). The vendor does not null-check; the guard is redundant
-                // (m_radios.at(k) with k < 3 is always a valid element).
-                rb->setFocus();
+            // Audit 2026-12-15 (libnm 9): the vendor calls setFocus() here
+            // (vtable slot 34 = QWidget::setFocus, 0x35208), not show()
+            // (slot 39). No null check, as in the vendor (k < 3 is always a valid
+            // element; the guard was removed 2026-12-18).
+            m_radios.at( k )->setFocus();
 
             QPixmap pm;
-            QImage img( m_bgPath );
-            img = img.smoothScale( m_preview->width(), m_preview->height() );
-            pm.convertFromImage( img, QPixmap::Auto );   // vendor: the ColorMode overload
+            pm.convertFromImage( QImage( m_bgPath )
+                                     .smoothScale( m_preview->width(), m_preview->height() ),
+                                 QPixmap::Auto );   // vendor: the ColorMode overload
             m_preview->setPixmap( pm );
         }
     }

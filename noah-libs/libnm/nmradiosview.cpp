@@ -48,9 +48,8 @@ void NMRadiosView::initRadios( QList<QString> names )
         pal.setColor( QColorGroup::Foreground, black );
         rb->setPalette( pal );
 
-        QString *name_ = names.at( i );
-        if ( name_ )
-            rb->setText( *name_ );
+        // No null check, as in the vendor.
+        rb->setText( *names.at( i ) );
         m_grid->addWidget( rb, i / 2, i % 2, 0 );
         m_radios.append( rb );
     }
