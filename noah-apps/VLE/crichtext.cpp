@@ -2547,11 +2547,7 @@ void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
     /* the isPrint devType: devType() == QInternal::Printer (0x03) —
      * the 8dp devFlags byte-cast idiom (QInternal NOT in the public
      * include tree) */
-    bool isPrint;
-    {
-        QPaintDevice* devP = p->device();
-        isPrint = devP->devType() == QInternal::Printer;
-    }
+    bool isPrint = p->device()->devType() == QInternal::Printer;
 
     if (!clipMode )
         to.erase( p, r );
@@ -2585,7 +2581,8 @@ void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
         forceHighLight = false;   /* the skeleton never defines it */
 #endif
 	if ( !fmt->anchorHref().isEmpty() && fmt->useLinkColor() ) {
-	    if ( QPaintDeviceMetrics(p->device()).depth() > 1 || isPrint )
+	    if ( QPaintDeviceMetrics(p->device()).depth() > 1 ||
+                 p->device()->devType() == QInternal::Printer)
                 p->setPen( to.linkColor );
             else
                 p->setPen( cg.text() );
@@ -2602,7 +2599,7 @@ void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
             }
         } else {
             if ( fmt->color().isValid() && ( QPaintDeviceMetrics(p->device()).depth() > 1 ||
-                isPrint ) )
+                p->device()->devType() == QInternal::Printer ) )
                 p->setPen( fmt->color() );
             else
                 p->setPen( cg.text() );
@@ -2642,7 +2639,10 @@ void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
             int h = custom->m_h20;
             if ( custom->placeInline() ) {
                 custom->m_x8 = gx + m_x20;
-                custom->m_y12 = gy + m_x52 - h;
+                /* VENDOR CHANGE (0x50db58-0x50db80, 2026-12-18): the
+                 * item is centred on the baseline (gy + (base-h)/2)
+                 * instead of Qt's sitting on it (gy + base - h) */
+                custom->m_y12 = gy + (m_x52 - h)/2;
                 custom->draw(p, custom->m_x8, custom->m_y12, ox, oy,
                              cx, cy, cw, ch, backgroundRegion, cg, to );
             }
@@ -2676,7 +2676,11 @@ void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
                         printString += c.left(l);
                     }
                 } else {
-                    p->drawText(gx+m_x20-ox, gy-oy+m_x52, c, l );
+                    /* VENDOR CHANGE (0x50dd74-0x50ddf0, 2026-12-18): the
+                     * text is centred on the font height and raised 2 px
+                     * instead of Qt's baseline y (gy-oy+base) */
+                    int fh = p->fontMetrics().height();
+                    p->drawText(gx+m_x20-ox, gy-oy+fh+(m_x52-fh)/2-2, c, l );
                 }
             }
             if ( only_partially_highlighted ) {
@@ -2687,8 +2691,12 @@ void CRichTextFormatter::drawLine(QPainter* p, int ox, int oy,
 #endif
                 p->setClipRegion( rg );
                 p->setPen( cg.highlightedText() );
+                /* VENDOR CHANGE (0x50d740-0x50d7c4): the same centring,
+                 * without the 2 px raise; the height is read before the
+                 * length test */
+                int fh = p->fontMetrics().height();
                 if ( l )
-                    p->drawText(gx+m_x20-ox, gy-oy+m_x52, c, l );
+                    p->drawText(gx+m_x20-ox, gy-oy+fh+(m_x52-fh)/2, c, l );
                 p->setClipping( false );
             }
 
