@@ -58,11 +58,11 @@ void NK2Window::initUI()
     if (m_flags & WType_Popup)                    /* bit 2 */
         setWFlags(WStyle_Minimize);               /* 512, via vtable slot 94 */
     else
-        clearWFlags(WType_TopLevel | WStyle_Minimize);   /* &= ~513 */
+        clearWFlags(WStyle_Minimize);                    /* &= ~512 (li -513) */
     if (m_flags & WType_Desktop)                  /* bit 3 */
         setWFlags(WStyle_ContextHelp);            /* 16384 */
     else
-        clearWFlags(WType_TopLevel | WStyle_ContextHelp); /* &= ~16385 */
+        clearWFlags(WStyle_ContextHelp);                  /* &= ~16384 (li -16385) */
 
     m_state &= ~1;                                /* +216 */
 
@@ -108,7 +108,7 @@ void NK2Window::resetCaption()
     f.setPointSize(16);
     QFontMetrics fm(f);
     QString s = m_caption;
-    int budget = width() + 1 - 22 * GetCustomButtons() - 44;
+    int budget = width() - (GetCustomButtons() + 2) * 22;   /* 22 px per title button */
     int len = s.length();
     while (budget < fm.width(s, -1) && len > 0) {
         len--;

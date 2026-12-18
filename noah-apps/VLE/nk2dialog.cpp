@@ -77,11 +77,11 @@ void NK2Dialog::initUI()
     if (m_flags & WType_Popup)                    /* bit 2 */
         setWFlags(WStyle_Minimize);               /* 512, via vtable slot 94 */
     else
-        clearWFlags(WType_TopLevel | WStyle_Minimize);   /* &= ~513 */
+        clearWFlags(WStyle_Minimize);                    /* &= ~512 (li -513) */
     if (m_flags & WType_Desktop)                  /* bit 3 */
         setWFlags(WStyle_ContextHelp);            /* 16384 */
     else
-        clearWFlags(WType_TopLevel | WStyle_ContextHelp); /* &= ~16385 */
+        clearWFlags(WStyle_ContextHelp);                  /* &= ~16384 (li -16385) */
 
     /* qApp — the vendor's imported-data slot [0x645710] = &qApp (the
      * libqte global, qapplication.h:57; the "147 readers" global): */
@@ -119,13 +119,13 @@ void NK2Dialog::setCaption(const QString &c)
 void NK2Dialog::resetCaption()
 {
     /* vendor @0x43b700 (1392 B): elide the caption to the width budget
-     * with "..." until it fits. Budget = width() + 1 - 22*customButtons
+     * with "..." until it fits. Budget = width() - 22*customButtons
      * - 44 (the 22 = 44/2 constant-folded from the *16-*4<<1 sequence). */
     QFont f = font();
     f.setPointSize(16);
     QFontMetrics fm(f);
     QString s = m_caption;
-    int budget = width() + 1 - 22 * GetCustomButtons() - 44;
+    int budget = width() - (GetCustomButtons() + 2) * 22;   /* 22 px per title button */
     int len = s.length();                 /* vendor: QStringData::len @+12 */
     while (budget < fm.width(s, -1) && len > 0) {
         len--;
