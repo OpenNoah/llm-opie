@@ -261,7 +261,9 @@ bool deviceTab( const char *device)
 #else
     // Linux
     struct mntent *me;
-    FILE *mntfp = setmntent( "/etc/mtab", "r" );
+    /* np1501 vendor: /proc/mounts here too (vendor .rodata string at the
+       deviceTab setmntent call), as in StorageInfo::update. */
+    FILE *mntfp = setmntent( "/proc/mounts", "r" );
     if ( mntfp )
     {
         while ( (me = getmntent( mntfp )) != 0 )

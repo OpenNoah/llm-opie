@@ -371,8 +371,15 @@ void QPEManager::drawButton( QWidget *w, QPEDecoration::QPERegion r, int state )
 
 void QPEManager::drawTitle( QWidget *w )
 {
+    // np1501 vendor @0x7cfac: returns at once for a null widget, and after the
+    // painter for a null top-level extra.
+    if ( !w )
+        return;
     QPainter painter(w);
-    QRegion rgn = ((TLWidget *)w)->topExtra()->decor_allocated_region;
+    QTLWExtra *top = ((TLWidget *)w)->topExtra();
+    if ( !top )
+        return;
+    QRegion rgn = top->decor_allocated_region;
     painter.internalGfx()->setWidgetDeviceRegion( rgn );
     painter.setClipRegion(decoration->region(w, w->rect(),QWSDecoration::All));
     decoration->paint( &painter, w );
@@ -513,19 +520,23 @@ void WindowDecorationInterface::drawArea( Area a, QPainter *p, const WindowData 
 	       -> whole string + "..." — vendor edge case kept verbatim); if the
 	       whole caption fits it is drawn unchanged. The caption copy is
 	       built with QString(const QString&) and the truncation with
-	       operator+(const QString&, const char*) (copy+fromLatin1+operator+=
-	       temp pattern verified in the binary). Final call: the 9-param
+	       operator+(const QString&, const QString&) on an explicit
+	       QString("...") (the vendor calls QString(const char*), not
+	       fromLatin1). The QFontMetrics lives in an inner block: the vendor
+	       destroys it before drawText. Final call: the 9-param
 	       drawText(x,y,w,h,flags,t,len=-1,br=0,internal=0) with the
 	       defaults materialized; AlignVCenter = 0x20 = 32. */
 	    int availW = r.width()-metric(OKWidth,wd)-metric(CloseWidth,wd)-3;
-	    QFontMetrics fm( p->font() );
 	    QString text = wd->caption;
-	    int len = wd->caption.length();
-	    for ( int i = 0; i < len; ++i ) {
-		int w = fm.width( wd->caption.left(i) + "..." );
-		if ( availW < w ) {
-		    text = wd->caption.left(i-1) + "...";
-		    break;
+	    {
+		QFontMetrics fm( p->font() );
+		int len = wd->caption.length();
+		for ( int i = 0; i < len; ++i ) {
+		    int w = fm.width( wd->caption.left(i) + QString( "..." ) );
+		    if ( availW < w ) {
+			text = wd->caption.left(i-1) + QString( "..." );
+			break;
+		    }
 		}
 	    }
 	    p->drawText( r.x()+3, r.y()-th, availW, th,

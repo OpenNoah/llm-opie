@@ -512,16 +512,17 @@ void Global::setInputMethods(ushort m)
 /*
   noahmobile NP1000 desktop-background extensions (vendor).
 
-  getDesktopMode()/getDesktopBackgroupMode() read the same
-  Appearance/DesktopTheme key (default -1) and are both 476 B, but they are
-  NOT byte-identical in the vendor build: getDesktopMode binds the NON-const
+  getDesktopMode() reads Appearance/DesktopTheme and getDesktopBackgroupMode()
+  reads DeskTopBackground/LayoutMode (both default -1). Both are 476 B, and
+  besides the keys they differ in the overload: getDesktopMode binds the NON-const
   readNumEntry while getDesktopBackgroupMode binds the CONST overload (only
   the GOT-slot immediate differs).
 
   The background pixmap lives in [DeskTopBackground] of the same config:
   NoBackGroundImage (bool) + ImagePath (string). setDesktopBackgroupPixmap()
-  always saves to qpeDir()+"pics/np1000/defaultbackgroundpixmap.jpg" (jpg
-  format = ""), records that path, and clears the no-background flag; a
+  always saves to QPEApplication::qpeDir()+"pics/np1000/defaultbackgroundpixmap.jpg"
+  in "PNG" format (vendor .rodata 0x15d588; the .jpg name holds PNG data), records
+  that path, and clears the no-background flag; a
   null/zero-width pixmap instead sets NoBackGroundImage=TRUE and returns 1.
   Overload note (same class as the setFileTypeToApp fix): the vendor binds
   the CONST readNumEntry/readBoolEntry/readEntryDirect overloads in
@@ -544,11 +545,13 @@ int Global::getDesktopMode()
 int Global::getDesktopBackgroupMode()
 {
     Config cfg("qpe", Config::User);
-    cfg.setGroup("Appearance");
+    /* np1501 vendor @0x3f4c8: reads [DeskTopBackground] LayoutMode, the key
+       setDesktopBackgroupMode() writes (not Appearance/DesktopTheme). */
+    cfg.setGroup("DeskTopBackground");
     /* np1501 vendor: 1-arg form — binds the CONST readNumEntry overload
        (vendor @0x3f4c8 calls _ZNK6Config12readNumEntryERK7QStringi; the
        default -1 is the same value the explicit arg passed). */
-    return cfg.readNumEntry("DesktopTheme");
+    return cfg.readNumEntry("LayoutMode");
 }
 
 QPixmap Global::getDesktopBackgroupPixmap()
@@ -572,10 +575,13 @@ int Global::setDesktopBackgroupPixmap(const QPixmap& pm)
         cfg.writeEntry("NoBackGroundImage", TRUE);
         return 1;
     }
-    QString path = qpeDir() + "pics/np1000/defaultbackgroundpixmap.jpg";
+    // Vendor 0x3fb8c: QPEApplication::qpeDir() (trailing '/'), not the file-local
+    // qpeDir() above (getenv("OPIEDIR"), no trailing '/'), and an explicit
+    // QString(const char*) operand (operator+(const QString&, const QString&)).
+    QString path = QPEApplication::qpeDir() + QString( "pics/np1000/defaultbackgroundpixmap.jpg" );
     cfg.writeEntry("NoBackGroundImage", FALSE);
     cfg.writeEntry("ImagePath", path);
-    return pm.save(path, "");
+    return pm.save(path, "PNG");    // vendor: PNG data under the .jpg name
 }
 
 void Global::setDesktopBackgroupMode(int mode)

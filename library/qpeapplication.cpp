@@ -1462,7 +1462,8 @@ void QPEApplication::applyStyle()
 
 #if QT_VERSION > 233
     // Widget style
-    QString style = config.readEntry( "Style", "FlatStyle" );
+    // np1501 vendor @0x8dd74: default "libtheme.so" (the vanilla default is "FlatStyle").
+    QString style = config.readEntry( "Style", "libtheme.so" );
 
     internalSetStyle ( style );
 
@@ -1492,7 +1493,8 @@ void QPEApplication::applyStyle()
             qt_left_hand_scrollbars = config.readBoolEntry( "LeftHand", false );
 
     // Window Decoration
-    QString dec = config.readEntry( "Decoration", "Flat" );
+    // np1501 vendor: default "libbluestorm.so" (the vanilla default is "Flat").
+    QString dec = config.readEntry( "Decoration", "libbluestorm.so" );
 
     if ( dec != d->decorationName ) {
         qwsSetDecoration( new QPEDecoration( dec ) );
