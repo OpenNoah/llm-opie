@@ -354,6 +354,44 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
         m_painter.Rectangle(e[5] - dx, e[6] - dy, e[5] + dx, e[6] + dy);
     }
 }
+/* Draw_dianzu — @0x57DE50 (2760 B). Type 1, 电阻 (resistor): the
+ * record's bitmap centred on x/y (half-size pal[32+2k], pal[33+2k],
+ * k = state - 1); with the +12 show flag a blue label
+ * "电阻值: <d232> 欧姆" 15 px above the top-left corner; and the red
+ * selection frame when it is the selected type-1 object. Notes 16 §89;
+ * checked against the disassembly only. */
+extern int bmp_fact_two_obj[];   /* vlecanvasview.cpp — 200 QImage* */
+extern int adjust_key;
+extern int just_obj_no;
+void VLEDraw::Draw_dianzu(int i)
+{
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (FOBJ(i).show == 1) {
+        QString s;
+        s = QString::number(FOBJ(i).d232, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
+        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd7\xe8\xd6\xb5") + ": " + s
+                                  + " " + tr("\xc5\xb7\xc4\xb7"));
+                                  /* 电阻值 @0x5CEB68, 欧姆 @0x5CE054 */
+    }
+    if (adjust_key == 1 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
 /* Draw_two_obj — @0x588A64 (1412 B). Draws every used fact_two_obj
  * record (the contiguous used prefix) with its type's renderer, then,
  * unless show_sign is set, the two terminal dots (black outline, yellow

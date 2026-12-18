@@ -24,7 +24,6 @@ void VLEDraw::Draw_diandeng(int) {}   /* @0x570ea0 */
 void VLEDraw::Draw_dianyuan(int) {}   /* @0x57a664 */
 void VLEDraw::Draw_bianzuxiang(int) {}   /* @0x57b8d8 */
 void VLEDraw::Draw_dianzusi(int) {}   /* @0x57c4d0 */
-void VLEDraw::Draw_dianzu(int) {}   /* @0x57de50 */
 void VLEDraw::Draw_9vdianchi(int) {}   /* @0x57e918 */
 void VLEDraw::Draw_xudianchizu(int) {}   /* @0x57fb8c */
 void VLEDraw::Draw_gandianchizu(int) {}   /* @0x5814fc */
