@@ -62,7 +62,7 @@ public:
     int popupMenuItemHeight( bool, QMenuItem *, const QFontMetrics & );
     int popupPanelFrameWidth();
     QRect pushButtonContentsRect( QPushButton * );
-    int scrollBarExtent() const;
+    QSize scrollBarExtent() const;   // vendor 0x21c70: QSize(22, 22) by sret (not int)
     void scrollBarMetrics( const QScrollBar *, int &, int &, int &, int & );
     int sliderLength() const;
     void tabbarMetrics( const QTabBar *, int &, int &, int & );

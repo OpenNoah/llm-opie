@@ -8,6 +8,7 @@
  * drawPopupMenuItem, drawSlider, drawTab, drawToolButton, ...) forward to QWindowsStyle; see
  * the notes in np1501/notes/12-libnm.md for the open list.
  */
+#define INCLUDE_MENUITEM_DEF   // QMenuItem body (qmenudata.h), as Qt's own styles do
 #include "nmstyle.h"
 
 #include <qpainter.h>
@@ -20,6 +21,9 @@
 #include <qtoolbutton.h>
 #include <qtabbar.h>
 #include <qframe.h>
+#include <qmenudata.h>
+#include <limits.h>
+#include <qiconset.h>
 #include <qscrollbar.h>
 #include <qpalette.h>
 #include <qwidget.h>
@@ -360,9 +364,48 @@ void NMStyle::drawPushButton( QPushButton *btn, QPainter *p )
     QWindowsStyle::drawPushButton( btn, p );
 }
 
-// RE open item: the vendor draws the riffle lines (colour0 and colour1 pens); not reconstructed.
-void NMStyle::drawRiffles( QPainter *, int, int, int, int, const QColorGroup &, bool )
+// Vendor 0x232c0 (564 B, decoded 2026-12-18): two interleaved sets of three 1-px lines
+// around a centre `mid` — cg.light() (brush role 2) at mid-4/-1/+2, then cg.dark() (role 4)
+// at mid-3/0/+3. mid = start + (len-20)/2 + 10 for len >= 21, start + len/2 for 13..20;
+// nothing below 13. !horizontal: horizontal lines x+2..x+w-4 (len = h); horizontal:
+// vertical lines y+2..y+h-4 (len = w).
+void NMStyle::drawRiffles( QPainter *p, int x, int y, int w, int h, const QColorGroup &g,
+                           bool horizontal )
 {
+    // The source form is Qt's QPlatinumStyle::drawRiffles with the NoMobile constants
+    // (n = 3, step 3, threshold 12, ends +2/-4).
+    int i;
+    if ( !horizontal ) {
+        if ( h > 20 ) {
+            y += ( h - 20 ) / 2;
+            h = 20;
+        }
+        if ( h > 12 ) {
+            int my = y + h / 2 - 4;
+            p->setPen( g.light() );
+            for ( i = 0; i < 3; i++ )
+                p->drawLine( x + 2, my + 3 * i, x + w - 4, my + 3 * i );
+            p->setPen( g.dark() );
+            my++;
+            for ( i = 0; i < 3; i++ )
+                p->drawLine( x + 2, my + 3 * i, x + w - 4, my + 3 * i );
+        }
+    } else {
+        if ( w > 20 ) {
+            x += ( w - 20 ) / 2;
+            w = 20;
+        }
+        if ( w > 12 ) {
+            int mx = x + w / 2 - 4;
+            p->setPen( g.light() );
+            for ( i = 0; i < 3; i++ )
+                p->drawLine( mx + 3 * i, y + 2, mx + 3 * i, y + h - 4 );
+            p->setPen( g.dark() );
+            mx++;
+            for ( i = 0; i < 3; i++ )
+                p->drawLine( mx + 3 * i, y + 2, mx + 3 * i, y + h - 4 );
+        }
+    }
 }
 
 void NMStyle::drawScrollBarControls( QPainter *p, const QScrollBar *sb, int sliderStart,
@@ -451,12 +494,12 @@ void NMStyle::drawTabMask( QPainter *p, const QTabBar *tb, QTab *tab, bool selec
 // other shape tail-calls QWindowsStyle::drawTab.
 void NMStyle::drawTab( QPainter *p, const QTabBar *tb, QTab *tab, bool selected )
 {
-    if ( tb->shape() == QTabBar::RoundedAbove ) {
+    if ( tb->shape() != QTabBar::RoundedAbove ) {
+        QWindowsStyle::drawTab( p, tb, tab, selected );
+    } else {
         p->save();
         p->restore();
-        return;
     }
-    QWindowsStyle::drawTab( p, tb, tab, selected );
 }
 
 void NMStyle::drawToolButton( QToolButton *btn, QPainter *p )
@@ -464,10 +507,32 @@ void NMStyle::drawToolButton( QToolButton *btn, QPainter *p )
     QWindowsStyle::drawToolButton( btn, p );
 }
 
+// Vendor 0x25d2c (572 B, decoded 2026-12-18): QWindowsStyle::extraPopupMenuItemWidth with
+// the NoMobile constants: border 2, separator 10, tab spacing 12, iconset border 6,
+// checkmark width 2, check-column margin 1, right border 23.
 int NMStyle::extraPopupMenuItemWidth( bool checkable, int maxpmw, QMenuItem *mi,
-                                      const QFontMetrics &fm )
+                                      const QFontMetrics & )
 {
-    return QWindowsStyle::extraPopupMenuItemWidth( checkable, maxpmw, mi, fm );
+    int w = 2;
+    if ( mi->isSeparator() )
+        return 10;
+    else if ( mi->pixmap() )
+        w += mi->pixmap()->width();
+
+    if ( !mi->text().isNull() ) {
+        if ( mi->text().find( '\t' ) >= 0 )
+            w += 12;
+    }
+    if ( maxpmw ) {
+        w += maxpmw;
+        w += 6;
+    }
+    if ( checkable && maxpmw < 2 )
+        w += 2 - maxpmw;
+    if ( maxpmw > 0 || checkable )
+        w += 1;
+    w += 23;
+    return w;
 }
 
 void NMStyle::getButtonShift( int &dx, int &dy )
@@ -491,9 +556,27 @@ void NMStyle::polish( QWidget * )
 {
 }
 
-int NMStyle::popupMenuItemHeight( bool checkable, QMenuItem *mi, const QFontMetrics &fm )
+// Vendor 0x23670 (520 B, decoded 2026-12-18): QWindowsStyle's algorithm with NoMobile
+// constants; the doubled pixmap()/sizeHint() calls in the vendor are the QMAX macro's double
+// evaluation, reproduced by using QMAX.
+int NMStyle::popupMenuItemHeight( bool, QMenuItem *mi, const QFontMetrics &fm )
 {
-    return QWindowsStyle::popupMenuItemHeight( checkable, mi, fm );
+    int h;
+    if ( mi->isSeparator() )
+        h = 2;
+    else if ( mi->pixmap() )
+        h = mi->pixmap()->height();
+    else
+    {
+        h = fm.height() + 3;
+        if ( h < 28 )
+            h = 28;
+    }
+    if ( !mi->isSeparator() && mi->iconSet() != 0 )
+        h = QMAX( h, mi->iconSet()->pixmap( QIconSet::Small, QIconSet::Normal ).height() );
+    if ( mi->custom() )
+        h = QMAX( h, mi->custom()->sizeHint().height() + 4 ) - 1;
+    return h;
 }
 
 int NMStyle::popupPanelFrameWidth()
@@ -501,19 +584,59 @@ int NMStyle::popupPanelFrameWidth()
     return 5;
 }
 
+// Vendor 0x23cb0 (416 B, decoded 2026-12-18): flat buttons get rect() inset by the default
+// indicator width; other buttons the virtual buttonRect() of the inset area.
 QRect NMStyle::pushButtonContentsRect( QPushButton *btn )
 {
-    return QWindowsStyle::pushButtonContentsRect( btn );
+    int fw = 0;
+    if ( btn->isDefault() || btn->autoDefault() )
+        fw = buttonDefaultIndicatorWidth();
+    QRect r = btn->rect();
+    if ( btn->isFlat() )
+        r.setRect( r.x() + fw, r.y() + fw, r.width() - 2 * fw, r.height() - 2 * fw );
+    else
+        r = buttonRect( fw, fw, btn->width() - 2 * fw, btn->height() - 2 * fw );
+    return r;
 }
 
-int NMStyle::scrollBarExtent() const
+// Vendor 0x21c70 (28 B): returns QSize(22, 22) through the hidden sret pointer. It shadows
+// QStyle's non-virtual QSize scrollBarExtent(); the earlier `int` version had the right
+// mangled name but the wrong ABI (callers expect the sret slot). Fixed 2026-12-18.
+QSize NMStyle::scrollBarExtent() const
 {
-    return 22;
+    return QSize( 22, 22 );
 }
 
-void NMStyle::scrollBarMetrics( const QScrollBar *sb, int &a, int &b, int &c, int &d )
+// Vendor 0x23880 (596 B, decoded 2026-12-18): QWindowsStyle::scrollBarMetrics with b = 0,
+// the extent taken from scrollBarExtent().width() (not the bar's thickness), maxLength
+// one pixel longer (+1) and SLIDER_MIN = 9.
+void NMStyle::scrollBarMetrics( const QScrollBar *sb, int &sliderMin, int &sliderMax,
+                                int &sliderLength, int &buttonDim )
 {
-    QWindowsStyle::scrollBarMetrics( sb, a, b, c, d );
+    int maxLength;
+    int length = sb->orientation() == QScrollBar::Horizontal ? sb->width() : sb->height();
+    int extent = scrollBarExtent().width();
+
+    if ( length > ( extent - 1 ) * 2 )
+        buttonDim = extent;
+    else
+        buttonDim = length / 2 - 1;
+
+    sliderMin = buttonDim;
+    maxLength = length - buttonDim * 2 + 1;
+
+    if ( sb->maxValue() == sb->minValue() ) {
+        sliderLength = maxLength;
+    } else {
+        sliderLength = ( sb->pageStep() * maxLength ) /
+                       ( sb->maxValue() - sb->minValue() + sb->pageStep() );
+        uint range = sb->maxValue() - sb->minValue();
+        if ( sliderLength < 9 || range > INT_MAX / 2 )
+            sliderLength = 9;
+        if ( sliderLength > maxLength )
+            sliderLength = maxLength;
+    }
+    sliderMax = sliderMin + maxLength - sliderLength;
 }
 
 int NMStyle::sliderLength() const
