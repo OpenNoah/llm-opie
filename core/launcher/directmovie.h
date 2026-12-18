@@ -35,14 +35,16 @@ class DirectMovie : public QImageConsumer
 {
 public:
     // Vendor ctor (inlined @0x4580dc-0x458104, no standalone symbol):
-    // stores ONLY vptr, m_rect(0,0,-1,-1), m_w, m_h, m_dx=0, m_dy=0,
+    // stores ONLY vptr, m_rect = QRect() (coords 0,0,-1,-1 -- the stores
+    // at 0x4580e4/0x4580f4 are x2 = y2 = -1; ours had QRect(0,0,-1,-1),
+    // i.e. WIDTH -1, which stored -2; fixed 2026-12-18), m_w, m_h, m_dx=0, m_dy=0,
     // m_looping=0, m_framePeriod=0. VENDOR QUIRK: decoder/pixmap/
     // pixmapFlag/scaleExitFlag/painter/deadline are NOT initialized —
     // splash() assigns painter/pixmap/decoder right after construction
     // and the flags are read before their first write (uninitialized
     // reads; reproduced as-is).
     DirectMovie( int w, int h )
-        : m_rect( 0, 0, -1, -1 ),
+        : m_rect(),
           m_w( w ), m_h( h ),
           m_dx( 0 ), m_dy( 0 ),
           m_looping( 0 ), m_framePeriod( 0 )

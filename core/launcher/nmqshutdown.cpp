@@ -49,7 +49,7 @@ NMQShutDown::NMQShutDown( QWidget *parent, const char *name, uint flags )
     // background set (vendor quirk, reproduced verbatim).
     m_label->setBackgroundColor( m_label->colorGroup().background() );
     m_label->setGeometry( 20, 180, 280, 20 );          // vtable[49] (li 20/180/280 + stack 20)
-    m_label->setAlignment( Qt::AlignTop | Qt::AlignHCenter );  // vtable[110], arg 36 = 0x24
+    m_label->setAlignment( Qt::AlignCenter );   // vtable[110], vendor li a1,36 = 0x24 (HCenter|VCenter); was AlignTop|AlignHCenter = 12 (fixed 2026-12-18)
     m_label->setTextFormat( Qt::RichText );            // @0x4754f4
     // initial countdown HTML: template + nine numbered cells + close —
     // the same table timeout() rebuilds each tick.

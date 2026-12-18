@@ -883,7 +883,9 @@ void AppLnk::setIcon( const QString& iconname )
     mIconFile = iconname;
     QImage unscaledIcon = Resource::loadImage( mIconFile );
     d->mPixmaps[0].convertFromImage( unscaledIcon.smoothScale( smallSize, smallSize ) );
-    d->mPixmaps[1].convertFromImage( unscaledIcon.smoothScale( bigSize, bigSize ) );
+    // np1501 vendor 0xb5220/0xb5230 (2026-12-18): the big pixmap is scaled
+    // by the LITERALS 78x63, as in pixmap(pos,size); ours used bigSize^2.
+    d->mPixmaps[1].convertFromImage( unscaledIcon.smoothScale( 78, 63 ) );
 }
 
 /*!
@@ -1086,7 +1088,8 @@ public :
               QImage unscaledIcon = Resource::loadImage( IconName );
               // works as long as bigSize remains static
               Big = new QPixmap();
-              Big->convertFromImage( unscaledIcon.smoothScale( bigSize, bigSize ) );
+              // np1501 vendor (typeBigPixmap, 2026-12-18): literal 78x63.
+              Big->convertFromImage( unscaledIcon.smoothScale( 78, 63 ) );
           }
           return Big;
       }

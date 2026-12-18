@@ -1712,9 +1712,12 @@ void ServerApplication::rereadVolumes()
     Config cfg( "qpe" );
     cfg. setGroup ( "Volume" );
 
-    m_screentap_sound = cfg. readBoolEntry ( "TouchSound", FALSE );
-    m_keyclick_sound  = cfg. readBoolEntry ( "KeySound", FALSE );
-    m_alarm_sound     = cfg. readBoolEntry ( "AlarmSound", FALSE );
+    // vendor 0x4658b0/0x465948/0x4659dc (2026-12-18): the defaults are TRUE
+    // (li a2,1); ours had the stock FALSE, i.e. silent without a qpe.conf
+    // Volume group.
+    m_screentap_sound = cfg. readBoolEntry ( "TouchSound", TRUE );
+    m_keyclick_sound  = cfg. readBoolEntry ( "KeySound", TRUE );
+    m_alarm_sound     = cfg. readBoolEntry ( "AlarmSound", TRUE );
 }
 
 
