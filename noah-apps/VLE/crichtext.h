@@ -142,6 +142,7 @@ class QColorGroup;             /* fwd — draw's QColorGroup const& (qpalette.h:
 struct CQtTriple
 {
     CQtTriple() : m_a(-1), m_b(-1), m_c(-1) {}
+    CQtTriple(int a, int b, int c) : m_a(a), m_b(b), m_c(c) {}   /* Qt's */
     int m_a;   /* +0 — = [[rt+108] (the paragraph ID) in position() */
     int m_b;   /* +4 — = [f+16] (m_x16) in position() */
     int m_c;   /* +8 — = [f+32] in position() */
@@ -878,6 +879,19 @@ struct CTextRichStringElement
                                    * setLength-shrink) */
 };
 
+/* Qt's QTextRichString::Item layout, for code transcribed from Qt
+ * (2026-12-18): the same 16 bytes as CTextRichStringElement, with
+ * +4 as Qt's `signed int width : 30; uint newline : 1;`. Never
+ * constructed; reached by casting an element pointer. */
+struct CTextRichStringItem
+{
+    int base;
+    signed int width : 30;
+    uint newline : 1;
+    CTextCharFormat* format;
+    QString c;
+};
+
 /* The rich string — skeleton (full class = cluster round: ctor
  * (CTextFormatCollection*) @0x4efc64 (20 B — TRIVIAL: stores the
  * collection), dtor @0x4f7fc0 (28 B), operator= @0x4f7cd8 (744 B),
@@ -1108,7 +1122,7 @@ public:
          * jump) — "re-init = width + clear both custom-item lists"
          * (the 8ba "constructing sub-objects" reading was WRONG —
          * the slots resolve to QGList::clear(), 8bm). */
-    void adjustFlow(int& y, int limit, int diff, bool b);
+    void adjustFlow(int& y, int limit, int diff, bool b = true);   /* Qt: pages = TRUE */
         /* vendor @0x4efef8 (172 B, _ZN9CTextFlow10adjustFlowERiiib =
          * (int&, int, int, bool)) — IMPLEMENTED (round 8dc; the full
          * decode in crichtext.cpp). The y-grid snap + the x4/x8
@@ -1855,7 +1869,7 @@ public:
          *   line's items — CTextLineBreak::clearBehind's +24 field
          *   family — the 8da mapping). */
 
-    int gotoNextLine(QPainter*);
+    bool gotoNextLine(QPainter*);
         /* vendor @0x4f2464 (972 B, _ZN18CRichTextFormatter12gotoNextLine
          * EP8QPainter) — IMPLEMENTED (round 8dc; the full decode in
          * crichtext.cpp). The line advance — TWO paths on atEnd():
