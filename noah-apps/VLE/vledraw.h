@@ -66,6 +66,28 @@ private:
                               held at 304 (the VLECanvasView m_timer @+520
                               lock): 36 (QObject) + 4 (pad) + S (painter) +
                               (264−S) (reserved) = 304. */
+
+    /* THE 15 Draw_* MEMBERS redraw() calls (8gBJ — the drawing family's
+     * entry points; the OTHER ~38 Draw_* members are called from
+     * Draw_two_obj's type dispatch — future rounds). PRIVATE (only redraw()
+     * calls them — VLECanvasView calls only m_draw.redraw/redrawFunGraph).
+     * STUBBED for now (the bottom-up reconstruction: the leaf helpers +
+     * the members' bodies land in the VLEDraw rounds). */
+    void Draw_pic();                    /* @0x55d7d8 (416 B) */
+    void Draw_xianquan_and_citie(int);  /* @0x55d510 (712 B) — the type-91 */
+    void Draw_qiege_and_jinshugan(int); /* @0x5756c8 (20380 B!) — the type-92 */
+    void Draw_two_obj();                /* @0x588a64 (1412 B) */
+    void Draw_ddszkg();                 /* @0x5626b0 (1924 B) */
+    void Draw_dcjdq();                  /* @0x573f48 (6016 B) */
+    void Draw_hdbzq();                  /* @0x572978 (5584 B) */
+    void Draw_3_15vbiao();              /* @0x56f5e0 (2404 B) */
+    void Draw_06_3abiao();              /* @0x56ec88 (2392 B) */
+    void Draw_JLFDJ(int);               /* @0x55f7a4 (12044 B) — the type-93 */
+    void Draw_ZLDDJ(int);               /* @0x565dbc (7992 B) — the type-94 */
+    void Draw_ZLFDJ(int);               /* @0x562e34 (12168 B) — the type-95 */
+    void Draw_zhu_shi_s();              /* @0x56eabc (260 B) */
+    void drawDianXian();                /* @0x56848c (7548 B) */
+    void Draw_heihezi();                /* @0x55f638 (364 B) */
 };
 
 /* 8gBH — the compile-time layout lock (the C++98 negative-array idiom — gcc
