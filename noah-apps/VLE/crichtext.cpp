@@ -2036,89 +2036,26 @@ CRichTextFormatter::~CRichTextFormatter()
 
 int CRichTextFormatter::adjustHorizontalMargins(CTextCustomItem::Clear clear)
 {
-    /* vendor @0x4f0520 (812 B, _ZN18CRichTextFormatter
-     * 23adjustHorizontalMarginsEN15CTextCustomItem5ClearE) — round
-     * 8db, IMPLEMENTED (the full 8cx decode + the 8db member remodel).
-     * The margin fixpoint for the floating items:
-     *
-     *  PHASE 1 (@0x4f055c-0x4f05c8): extra = (int)(m_scale96 * 4.0)
-     *    (the mul.d + the 0x51eb851f-family cvt.w.d @0x4f0570-0x4f05a0);
-     *    L = flow—adjustLMargin(m_yQuery84, m_leftBase68, extra)
-     *    (@0x4f0574-b4: a0 = [f+4], a1 = [f+84] @0x4f0580, a2 = [f+68]
-     *    @0x4f05ac); m_leftMargin60 = L (@0x4f05c4).
-     *  CLEAR → {1,3} (@0x4f05cc-d4: the == 1 / == 3 beq pair): if
-     *    (m_leftBase68 >= L) → Phase L directly (@0x4f069c beqz
-     *    @0x4f05dc with the s1 = 0 reset); else the **L FIXPOINT**
-     *    (s1 = 0 @0x4f06a0; LOOP_L2 @0x4f06bc): step = (m_scale96 >
-     *    1.0) ? (int)m_scale96 : 1 (the c.lt.d $f22(1.0),$f0 + the
-     *    bc1f/li v0,1 delay @0x4f06cc-0x4f0704); s1 += step
-     *    (@0x4f070c); L = adjustLMargin(m_yQuery84 + s1, m_leftBase68,
-     *    (int)(m_scale96*4.0)) (@0x4f0708-48); m_leftMargin60 = L
-     *    (@0x4f0758); loop while (m_leftBase68 < L) (@0x4f075c-60).
-     *    When stable: b @0x4f05e0 — Phase L WITHOUT the s1 reset
-     *    (the fixpoint s1 carries into the R pass).
-     *  PHASE L (@0x4f05dc/0x4f05e0): the s1 = 0 reset ONLY on the
-     *    non-fixpoint entries; then m_leftMargin60 += m_leftIndent76
-     *    (@0x4f05f0-0x4f0600 computed, stored @0x4f063c — BEFORE
-     *    the R call); m_rightMargin64 = flow—adjustRMargin(s1 +
-     *    m_yQuery84, m_rightBase72, extra) (@0x4f0604-48 + the delay
-     *    store @0x4f065c).
-     *  CLEAR → {2,3} (@0x4f064c-58: (clear-2) < 2 unsigned): if
-     *    (m_rightBase72 >= R) → return; else the **R FIXPOINT**
-     *    (LOOP_R2 @0x4f0798): the same step pattern (the 1.0 pair in
-     *    $f20/$f21 reloaded @0x4f078c-94, the 4.0 in $f22 via the
-     *    mov.d @0x4f0780); s1 += step; m_rightMargin64 =
-     *    adjustRMargin(s1 + m_yQuery84, m_rightBase72, extra); loop
-     *    while (m_rightBase72 < result) (@0x4f0838-3c).
-     *  RETURN s1 (@0x4f0668) — the accumulated fixpoint offset (the
-     *    callers: gotoParagraph @0x4faeac / makeLineLayout
-     *    @0x4ffe5c/0x5002ac).
-     *
-     * The C++ double math == the vendor's FPU path: (int)(scale * 4.0)
-     * = mul.d + cvt.w.d (truncate); (scale > 1.0) = c.lt.d; (int)scale
-     * = cvt.w.d + mfc1. With m_scale96 = 1.0 (the ctor default): extra
-     * = 4 and the step = 1 — the fixpoint walks the y query down in
-     * 1-px steps while the margin keeps growing. */
-    CTextFlow* flow = m_flow4;
-    int s1 = 0;
-    int L = flow->adjustLMargin(m_yQuery84, m_leftBase68,
-                                (int)(m_scale96 * 4.0));
-    m_leftMargin60 = L;
-    if (clear == CTextCustomItem::ClearLeft ||
-        clear == CTextCustomItem::ClearBoth) {
-        if (m_leftBase68 < L) {
-            for (;;) {                          /* LOOP_L2 */
-                int step = (m_scale96 > 1.0) ? (int)m_scale96 : 1;
-                s1 += step;
-                L = flow->adjustLMargin(m_yQuery84 + s1, m_leftBase68,
-                                        (int)(m_scale96 * 4.0));
-                m_leftMargin60 = L;
-                if (m_leftBase68 >= L)
-                    break;
-            }
-            goto phaseL;      /* stable → 0x4f05e0 (no s1 reset) */
-        }
-        s1 = 0;               /* @0x4f05dc via 0x4f069c (no-op here) */
-    }
-phaseL:
-    m_leftMargin60 += m_leftIndent76;           /* @0x4f05f0-63c (BEFORE
-                                                 * the R call) */
-    m_rightMargin64 = flow->adjustRMargin(s1 + m_yQuery84, m_rightBase72,
-                                          (int)(m_scale96 * 4.0));
-    if ((unsigned)(clear - CTextCustomItem::ClearNone - 2) < 2u) {
-        if (m_rightBase72 < m_rightMargin64) {
-            for (;;) {                          /* LOOP_R2 */
-                int step = (m_scale96 > 1.0) ? (int)m_scale96 : 1;
-                s1 += step;
-                m_rightMargin64 = flow->adjustRMargin(s1 + m_yQuery84,
-                                                      m_rightBase72,
-                                                      (int)(m_scale96 * 4.0));
-                if (m_rightBase72 >= m_rightMargin64)
-                    break;
-            }
+    /* Qt 2.3's QRichTextFormatter::adjustHorizontalMargins (qrichtext.cpp), 2026-12-18 */
+    int m = 0;
+    m_leftMargin60 = m_flow4->adjustLMargin( m_yQuery84 + m, m_leftBase68, int(4*m_scale96) );
+    if ( clear == CTextCustomItem::ClearLeft ||
+         clear == CTextCustomItem::ClearBoth ) {
+        while ( m_leftMargin60 > m_leftBase68 ) {
+            m += int( QMAX( m_scale96, 1 ) );
+            m_leftMargin60 = m_flow4->adjustLMargin( m_yQuery84 + m, m_leftBase68, int(4*m_scale96) );
         }
     }
-    return s1;
+    m_leftMargin60 += m_leftIndent76;
+    m_rightMargin64 = m_flow4->adjustRMargin( m_yQuery84 + m, m_rightBase72, int(4*m_scale96) );
+    if ( clear == CTextCustomItem::ClearRight ||
+         clear == CTextCustomItem::ClearBoth ) {
+        while ( m_rightMargin64 > m_rightBase72 ) {
+            m += int( QMAX( m_scale96, 1 ) );
+            m_rightMargin64 = m_flow4->adjustRMargin( m_yQuery84 + m, m_rightBase72, int(4*m_scale96) );
+        }
+    }
+    return m;
 }
 
 bool CRichTextFormatter::pastEndOfLine() const
@@ -3439,47 +3376,17 @@ CTextTableCell::~CTextTableCell()
 
 QSize CTextTableCell::sizeHint() const
 {
-    /* vendor @0x4f11d4 (116 B, const) — IMPLEMENTED. The vtable +12
-     * call = **minimumSize()** (@0x4f11f0 `lw t9,12(v0)` where v0 =
-     * [this+0] — slot 3 from the vptr... i.e. the virtual minimumSize);
-     * a temp QSize at sp+24 receives it (@0x4f11fc a0 = sp+24); then
-     * w = max(m_w56, min.w) (@0x4f1210-1c `slt v1,s0,a0` + the swap);
-     * h = (min.h < 0) ? 0 : min.h (@0x4f120c `bltz v0` + the `move
-     * v0,zero` delay @0x4f1244); the stores [s1+4] = h / [s1+0] = w
-     * (@0x4f1220-24). The C++ virtual dispatch == the vendor's vtable
-     * call. */
-    QSize minSize = minimumSize();
-    int w = m_w56;
-    if (minSize.width() < w)
-        w = minSize.width();
-    int h = minSize.height();
-    if (h < 0)
-        h = 0;
-    return QSize(w, h);
+    /* Qt 2.3's QTextTableCell::sizeHint (qrichtext.cpp), 2026-12-18 */
+    //### see QLabel::sizeHint()
+    return QSize(m_w56,0).expandedTo( minimumSize() );
 }
 
 QSize CTextTableCell::minimumSize() const
 {
-    /* vendor @0x4f1148 (140 B, const) — IMPLEMENTED. The percent path:
-     * a2 = [this+52]; if (a2 != 0): v1 = **[table+16]** (the TABLE's
-     * quad w — `lw v1,16(v0)` @0x4f1160 where v0 = [this+24]); a0 =
-     * **[table+76]** (the cellspacing — @0x4f1164); the product/100
-     * via the 0x51eb851f magic-div sequence (@0x4f1168-98 — the
-     * mult+mflo/mfhi+sra+subu 64-bit division family); computed =
-     * (pct * tableW) / 100 - cellspacing; w = min(computed, [this+60])
-     * (@0x4f119c-cc — `slt v1,v0,a1; bnez` → the computed store, else
-     * the a1 = width60 store via the `move v0,a1` delay @0x4f11d0);
-     * the PLAIN path (pct == 0, @0x4f11b8): w = [this+60]. h = 0
-     * ALWAYS (the `sw zero,4(a0)` @0x4f11bc/11b4). */
-    int w;
-    if (m_pct52 != 0) {
-        int computed = (m_pct52 * m_table24->m_w16) / 100
-                       - m_table24->m_cellspacing76;
-        w = (computed < m_w60) ? computed : m_w60;
-    } else {
-        w = m_w60;
-    }
-    return QSize(w, 0);
+    /* Qt 2.3's QTextTableCell::minimumSize (qrichtext.cpp), 2026-12-18 */
+    if ( m_pct52 )
+        return QSize( QMAX( m_w60, m_table24->m_w16 * m_pct52 / 100 - 2*m_table24->m_cellspacing76), 0);
+    return QSize(m_w60,0);
 }
 
 QSize CTextTableCell::maximumSize() const
@@ -4233,77 +4140,13 @@ void CTextImage::draw(QPainter* p, int x, int y, int ox, int oy,
 
 void CTextImage::realize(QPainter* p)
 {
-    /* vendor @0x4f0f68 (360 B, _ZN10CTextImage7realizeEP8QPainter)
-     * — round 8dp, IMPLEMENTED (the full decode — completing the 8cz
-     * partial; THE DPI-FAMILY DEPENDENCIES RESOLVED this round: the
-     * Pdm enum = PdmWidth 1 ... PdmDpiX 7 / PdmDpiY 8 (qpaintdevice-
-     * metrics.h:52-60 — the vendor's a1 = 7/8 = the H/V DPI metrics
-     * CONFIRMED); **QPainter is NOT polymorphic** (no virtuals — the
-     * two "virtual" hits in qpainter.h are comments) → the layout
-     * {flags@0, **pdev@4**, ...} → the vendor's [p+4] device read =
-     * **pdev** = the PUBLIC QPainter::device() (qpainter.h:69/383);
-     * the vendor's raw vtable+24 calls = **metric()** — the QWS
-     * vtable D1/D0/scanLine/bytesPerLine/graphicsContext/cmd/metric
-     * puts metric @+24 ✓ — and QPaintDeviceMetrics::logicalDpiX()/
-     * logicalDpiY() = pdev->metric(PdmDpiX/Y) — the PUBLIC API
-     * (metric() itself is PROTECTED, qpaintdevice.h:187/205 — the
-     * metrics class is the friend); the 0x4EF550 helper = the plain
-     * /96.0 double division (the rodata 96.0 @0x5CFF68 — 8dh).
-     *
-     * ENTRY (@0x4f0f90): **m_w16 = m_w48** (@0x4f0f90-9c — the width
-     * restore from the +48 copy — the UNCONDITIONAL store: it is the
-     * 0x4f0f98 beqz's DELAY SLOT — it executes even on the p == 0
-     * return!). **if (p == 0) → RETURN** (@0x4f0f98 → 0x4f0fc0 the
-     * epilogue — the $f20/$f21 FP restore — automatic).
-     *
-     * THE DPI BLOCK (@0x4f0fa0-0x4f10b0): device = p→>device() (the
-     * vendor's [p+4] = pdev — PROVEN above); **if ((lhu[device+8] &
-     * 0xf) == 3)** — the vendor's device check: the [dev+8] halfword
-     * — the QWS QPaintDevice layout {vptr@0, HANDLE hd@4, **ushort
-     * devFlags@8**, ushort painters@10} → the +8 field = **devFlags**
-     * (the 8cz "Depth1??" enum guess REPLACED — it is NOT a depth
-     * enum; the == 3 SEMANTICS PENDING — devFlags is PROTECTED +
-     * friend-restricted → the byte-cast read (the isBreakable raw-
-     * byte idiom — char access always legal; the two byte loads =
-     * the LE lhu)). Inside the branch:
-     * - **QPaintDeviceMetrics metrics(device)** (@0x4f0fa4/0x4f0fdc
-     *   — the ctor call is INSIDE the == 3 branch — the t9 loaded
-     *   pre-branch @0x4fa4, the jalr @0x4fdc).
-     * - **scaleH = metric(7)/96.0** (@0x4f0fe4-0x4f101c — a0 =
-     *   [metrics+0] = pdev; the device vtable+24 = metric, a1 = 7 =
-     *   PdmDpiX; mtc1/cvt.d.w; the 0x4EF550 helper via the
-     *   gp-slot[644730] = 0x4f0000 then the addiu −0xAB0 = the div.d
-     *   by 96.0).
-     * - **m_w16 = (int)(scaleH * m_w16)** (@0x4f1024 mul.d + the
-     *   0x4f1054 cvt.w.d + the 0x4f1064 swc1 [img+16] — the
-     *   round-to-nearest conversion idiom — the cfc1/ctc1 flag dance;
-     *   the SAME toolchain + flags emit the same sequence for the
-     *   (int) cast — the 8dn NOTE).
-     * - **scaleV = metric(8)/96.0** (@0x4f1028-0x4f107c — the vtable
-     *   reloaded, a1 = 8 = PdmDpiY — the SECOND metric call: the
-     *   image uses BOTH 7+8 — **unlike CTextTable::realize's single
-     *   7** — the vendor inconsistency).
-     * - **m_h20 = (int)(scaleV * m_h20)** (@0x4f1080 mul.d + the
-     *   0x4f10a4 cvt.w.d + the 0x4f10b0 swc1 [img+20]).
-     *
-     * NOTE: the image's check is **== 3 → scale** — the SAME direction
-     * as gotoParagraph (8dh) but the **OPPOSITE of CTextTable::realize
-     * (8dn: != 3 → scale)** — the vendor inconsistency, reproduced
-     * literally. The 8cz stub's "the vendor's layout never runs in
-     * the skeleton: parse is a stub" note STANDS (the image items
-     * need the parse family — the reproduction is fidelity-only, the
-     * gate-unreachable). */
+    /* Qt 2.3's QTextImage::realize (qrichtext.cpp), 2026-12-18 */
     m_w16 = m_w48;
-    if (p == 0)
+    if ( !p || p->device()->devType() != QInternal::Printer )
         return;
-    QPaintDevice* dev = p->device();
-    if (dev->devType() == QInternal::Printer) {
-        QPaintDeviceMetrics metrics(dev);
-        double scaleH = scale_factor(metrics.logicalDpiX());
-        m_w16 = (int)(scaleH * m_w16);
-        double scaleV = scale_factor(metrics.logicalDpiY());
-        m_h20 = (int)(scaleV * m_h20);
-    }
+    QPaintDeviceMetrics metrics(p->device());
+    m_w16 = int( m_w16 * scale_factor( metrics.logicalDpiX() ) );
+    m_h20 = int( m_h20 * scale_factor( metrics.logicalDpiY() ) );
 }
 
 /* ---- round 8da: CTextHorizontalLine — the draw/realize stubs (the
@@ -4387,40 +4230,11 @@ void CTextHorizontalLine::draw(QPainter* p, int x, int y,
 
 void CTextHorizontalLine::realize(QPainter* p)
 {
-    /* vendor @0x4f19cc (244 B, _ZN18CTextHorizontalLine7realizeEP8QPainter)
-     * — round 8dq, IMPLEMENTED (the full decode — THE DPI-FAMILY
-     * FOURTH member, reproduced with the 8dp technique).
-     *
-     * ENTRY (@0x4f19f0): **if (p == 0) → RETURN** (the beqz → the
-     * epilogue). The device = [p+4] = pdev (QPainter NOT polymorphic
-     * — 8dp: {flags@0, pdev@4, ...}); **if ((lhu[dev+8] & 0xf) ==
-     * 3)** — the devFlags check (the QWS layout {vptr@0, HANDLE hd@4,
-     * ushort devFlags@8, ...} — the == 3 → scale direction =
-     * CTextImage::realize / gotoParagraph's, the OPPOSITE of
-     * CTextTable::realize's): QPaintDeviceMetrics metrics(dev)
-     * (@0x4f19fc/0x4f1a30 — the ctor INSIDE the branch); **scaleV =
-     * metric(8)/96.0** (@0x4f1a38-0x4f1a70 — the vtable+24 = metric,
-     * a1 = 8 = PdmDpiY — **the V-DPI metric ONLY** (no 7 call —
-     * unlike the image's 7+8 pair); the 0x4EF550 helper via the
-     * gp-slot[644730] = 0x4f0000 then the addiu −0xAB0 = the /96.0);
-     * **m_h20 = (int)(scaleV * m_h20)** (@0x4f1a74 mul.d + the
-     * 0x4f1a98 cvt.w.d round-to-nearest idiom + the 0x4f1aa4 swc1
-     * [this+20] — **the line thickness scales with the V-DPI** —
-     * the thickness is a vertical dimension, makes sense).
-     *
-     * The semantics: m_h20 = the 8 thickness (the 8da's ONLY
-     * class-specific data) — the DPI scaling adjusts the drawn
-     * thickness on the DPI-3 devices. The 8da "never runs in the
-     * skeleton" note STANDS (the hline items need the parse family —
-     * fidelity-only, gate-unreachable). */
-    if (p == 0)
+    /* Qt 2.3's QTextHorizontalLine::realize (qrichtext.cpp), 2026-12-18 */
+    if ( !p || p->device()->devType() != QInternal::Printer )
         return;
-    QPaintDevice* dev = p->device();
-    if (dev->devType() == QInternal::Printer) {
-        QPaintDeviceMetrics metrics(dev);
-        double scaleV = scale_factor(metrics.logicalDpiY());
-        m_h20 = (int)(scaleV * m_h20);
-    }
+    QPaintDeviceMetrics metrics(p->device());
+    m_h20 = int( m_h20 * scale_factor( metrics.logicalDpiY() ) );
 }
 
 bool CRichTextFormatter::gotoNextLine(QPainter* p)
