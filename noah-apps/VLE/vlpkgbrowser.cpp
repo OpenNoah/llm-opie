@@ -185,8 +185,14 @@ void VLPkgBrowser::procTitleButtonClicked()
     qDebug("%s", "procTitleButtonClicked");
     /* vendor [this+32] = QObject::sigSender: the inline sender()
      * (2026-12-18; was a never-set m_titleClicked, so this never fired) */
+    /* The vendor calls through a pointer-to-member-function held in
+     * .data.rel.ro (8 B, no symbol: {&VLPkgBrowser::procSearchPkg, 0}) and tests its
+     * virtual bit at run time; a function-local static const PMF gives
+     * that (2026-12-18). The vendor branches to a shared epilogue where
+     * ours duplicates it (block layout only). */
+    static void (VLPkgBrowser::* const fn)() = &VLPkgBrowser::procSearchPkg;
     if (sender() == (QObject*)m_ownButton)
-        procSearchPkg();
+        (this->*fn)();
 }
 
 /* initUI @0x4cd480 (696 B) — CALL-FLOW-LEVEL (round 8b), decoded:

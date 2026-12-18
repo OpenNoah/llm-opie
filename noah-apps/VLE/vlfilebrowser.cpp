@@ -175,8 +175,14 @@ void VLFileBrowser::procTitleButtonClicked()
     qDebug("%s", "procTitleButtonClicked");
     /* vendor [this+32] = QObject::sigSender: the inline sender()
      * (2026-12-18; was a never-set m_titleClicked, so this never fired) */
+    /* The vendor calls through a pointer-to-member-function held in
+     * .data.rel.ro (8 B, no symbol: {&VLFileBrowser::procUp, 0}) and tests its
+     * virtual bit at run time; a function-local static const PMF gives
+     * that (2026-12-18). The vendor branches to a shared epilogue where
+     * ours duplicates it (block layout only). */
+    static void (VLFileBrowser::* const fn)() = &VLFileBrowser::procUp;
     if (sender() == (QObject*)m_upButton)
-        procUp();
+        (this->*fn)();
 }
 
 /* keyPressEvent @0x4db61c (84 B) — INSTRUCTION-LEVEL (round 6d):
