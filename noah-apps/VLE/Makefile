@@ -60,6 +60,13 @@ main.o: main.cpp
 # fact_to_obj, make_dlk_*) has no .eh_frame entries at all, so it was built
 # without exception support.
 vldlk.o: CXXFLAGS += -fno-exceptions
+# TEMPORARY (ours): while most VLEDraw renderers are still stubs in
+# vledrawx.cpp, vledraw.cpp is far smaller than the vendor's TU, and
+# GCC 4.1's whole-unit inline budget (inline-unit-growth, default 50%)
+# runs out. It then emits Qt's inline operator+(QString, const char*)
+# out of line, which the vendor never does. Remove this once vledraw.cpp
+# is complete. Notes 16 §89.
+vledraw.o: CXXFLAGS += --param inline-unit-growth=400
 
 -include $(DEPS)
 

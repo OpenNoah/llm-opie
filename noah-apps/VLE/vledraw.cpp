@@ -532,6 +532,134 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
         m_painter.Rectangle(e[5] - dx, e[6] - dy, e[5] + dx, e[6] + dy);
     }
 }
+/* Draw_dianyuan — @0x57A664 (4660 B). Type 2, 电源 (power supply). The four battery renderers
+ * (dianyuan, 9vdianchi, xudianchi, gandianchi) are the same code with a
+ * different selection key: the bitmap 1 px lower than centred; with the
+ * +12 show flag two blue labels, "电压值: <d240> 伏特" 30 px and
+ * "内阻值: <d232> 欧姆" 15 px above the corner; and the red selection
+ * frame. Notes 16 §89; checked against the disassembly only. */
+void VLEDraw::Draw_dianyuan(int i)
+{
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (FOBJ(i).show == 1) {
+        QString s;
+        s = QString::number(FOBJ(i).d240, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
+        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd1\xb9\xd6\xb5") + ": " + s
+                                  + " " + tr("\xb7\xfc\xcc\xd8"));
+                                  /* 电压值 @0x5D2920, 伏特 @0x5CE384 */
+        s = QString::number(FOBJ(i).d232, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
+        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xc4\xda\xd7\xe8\xd6\xb5") + ": " + s
+                                  + " " + tr("\xc5\xb7\xc4\xb7"));
+                                  /* 内阻值 @0x5D2928, 欧姆 @0x5CE054 */
+    }
+    if (adjust_key == 2 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
+/* Draw_bianzuxiang — @0x57B8D8. Type 14, 变阻箱 (resistance box): the
+ * bitmap 1 px lower than centred; with the +12 show flag a blue label
+ * "电阻值: <d232> 欧姆" 15 px above the corner, the value rounded to two
+ * decimals (+0.005, 'f', then cut 2 digits after the '.'); and the red
+ * selection frame, 1 px taller than the others' (vendor).
+ * Notes 16 §89; checked against the disassembly only. */
+void VLEDraw::Draw_bianzuxiang(int i)
+{
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (FOBJ(i).show == 1) {
+        QString s;
+        s = QString::number(FOBJ(i).d232 + 0.005, 'f', 6);
+        s = s.left(s.find(".") + 3);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
+        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd7\xe8\xd6\xb5") + ": " + s
+                                  + " " + tr("\xc5\xb7\xc4\xb7"));   /* 电阻值 ... 欧姆 */
+    }
+    if (adjust_key == 14 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k] + 1);
+    }
+}
+
+/* Draw_dianzusi — @0x57C4D0. Type 13, 电阻丝 (resistance wire): the
+ * bitmap 1 px lower than centred; with the +12 show flag three blue
+ * labels 45/30/15 px above the corner, "电阻率: <d256>" (no unit),
+ * "电阻丝长度: <d264> 米" and "电阻丝截面积: <d272> 米*米" (vendor's
+ * spelling of m²); and the red selection frame.
+ * Notes 16 §89; checked against the disassembly only. */
+void VLEDraw::Draw_dianzusi(int i)
+{
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (FOBJ(i).show == 1) {
+        QString s;
+        s = QString::number(FOBJ(i).d256, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                          FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 45, tr("\xb5\xe7\xd7\xe8\xc2\xca") + ": " + s);   /* 电阻率 */
+        s = QString::number(FOBJ(i).d264, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
+        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd7\xe8\xcb\xbf\xb3\xa4\xb6\xc8") + ": " + s
+                                  + " " + tr("\xc3\xd7"));   /* 电阻丝长度 ... 米 */
+        s = QString::number(FOBJ(i).d272, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
+        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd7\xe8\xcb\xbf\xbd\xd8\xc3\xe6\xbb\xfd") + ": " + s
+                                  + " " + tr("\xc3\xd7") + "*" + tr("\xc3\xd7"));
+                                  /* 电阻丝截面积 ... 米*米 */
+    }
+    if (adjust_key == 13 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
 /* Draw_dianzu — @0x57DE50 (2760 B). Type 1, 电阻 (resistor): the
  * record's bitmap centred on x/y (half-size pal[32+2k], pal[33+2k],
  * k = state - 1); with the +12 show flag a blue label
@@ -557,6 +685,219 @@ void VLEDraw::Draw_dianzu(int i)
                                   /* 电阻值 @0x5CEB68, 欧姆 @0x5CE054 */
     }
     if (adjust_key == 1 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
+/* Draw_9vdianchi — @0x57E918 (4660 B). Type 25, 9V电池 (9 V battery). Same code as Draw_dianyuan. */
+void VLEDraw::Draw_9vdianchi(int i)
+{
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (FOBJ(i).show == 1) {
+        QString s;
+        s = QString::number(FOBJ(i).d240, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
+        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd1\xb9\xd6\xb5") + ": " + s
+                                  + " " + tr("\xb7\xfc\xcc\xd8"));
+                                  /* 电压值 @0x5D2920, 伏特 @0x5CE384 */
+        s = QString::number(FOBJ(i).d232, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
+        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xc4\xda\xd7\xe8\xd6\xb5") + ": " + s
+                                  + " " + tr("\xc5\xb7\xc4\xb7"));
+                                  /* 内阻值 @0x5D2928, 欧姆 @0x5CE054 */
+    }
+    if (adjust_key == 25 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
+/* Draw_xudianchizu — @0x57FB8C. Type 24, 蓄电池组 (accumulator pack):
+ * the bitmap 1 px lower than centred; with the +12 show flag three blue
+ * labels 45/30/15 px above the corner, "单节电压: <d240> 伏特",
+ * "单节内阻: <d264> 欧姆" and "串联节数: <d256> 节"; and the red
+ * selection frame. Notes 16 §89; checked against the disassembly only. */
+void VLEDraw::Draw_xudianchizu(int i)
+{
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (FOBJ(i).show == 1) {
+        QString s;
+        s = QString::number(FOBJ(i).d240, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 45;
+        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb5\xa5\xbd\xda\xb5\xe7\xd1\xb9") + ": " + s
+                                  + " " + tr("\xb7\xfc\xcc\xd8"));   /* 单节电压 ... 伏特 */
+        s = QString::number(FOBJ(i).d264, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
+        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb5\xa5\xbd\xda\xc4\xda\xd7\xe8") + ": " + s
+                                  + " " + tr("\xc5\xb7\xc4\xb7"));   /* 单节内阻 ... 欧姆 */
+        s = QString::number(FOBJ(i).d256, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
+        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb4\xae\xc1\xaa\xbd\xda\xca\xfd") + ": " + s
+                                  + " " + tr("\xbd\xda"));   /* 串联节数 ... 节 */
+    }
+    if (adjust_key == 24 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
+/* Draw_gandianchizu — @0x5814FC. Type 23, 干电池组 (dry-cell pack):
+ * as Draw_xudianchizu, with selection key 23, except that the
+ * per-cell voltage is the literal "1.5" rather than d240. */
+void VLEDraw::Draw_gandianchizu(int i)
+{
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (FOBJ(i).show == 1) {
+        QString s;
+        s = "1.5";   /* @0x5D2974 — the cell voltage is fixed */
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 45;
+        m_painter.TextOut(tx, ty, tr("\xb5\xa5\xbd\xda\xb5\xe7\xd1\xb9") + ": " + s
+                                  + " " + tr("\xb7\xfc\xcc\xd8"));   /* 单节电压 ... 伏特 */
+        s = QString::number(FOBJ(i).d264, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
+        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb5\xa5\xbd\xda\xc4\xda\xd7\xe8") + ": " + s
+                                  + " " + tr("\xc5\xb7\xc4\xb7"));   /* 单节内阻 ... 欧姆 */
+        s = QString::number(FOBJ(i).d256, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
+        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb4\xae\xc1\xaa\xbd\xda\xca\xfd") + ": " + s
+                                  + " " + tr("\xbd\xda"));   /* 串联节数 ... 节 */
+    }
+    if (adjust_key == 23 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
+/* Draw_xudianchi — @0x582E64 (4660 B). Type 22, 蓄电池 (accumulator). Same code as Draw_dianyuan. */
+void VLEDraw::Draw_xudianchi(int i)
+{
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (FOBJ(i).show == 1) {
+        QString s;
+        s = QString::number(FOBJ(i).d240, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
+        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd1\xb9\xd6\xb5") + ": " + s
+                                  + " " + tr("\xb7\xfc\xcc\xd8"));
+                                  /* 电压值 @0x5D2920, 伏特 @0x5CE384 */
+        s = QString::number(FOBJ(i).d232, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
+        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xc4\xda\xd7\xe8\xd6\xb5") + ": " + s
+                                  + " " + tr("\xc5\xb7\xc4\xb7"));
+                                  /* 内阻值 @0x5D2928, 欧姆 @0x5CE054 */
+    }
+    if (adjust_key == 22 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
+/* Draw_gandianchi — @0x5877F0 (4660 B). Type 21, 干电池 (dry cell). Same code as Draw_dianyuan. */
+void VLEDraw::Draw_gandianchi(int i)
+{
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
+                        *(QImage*)bmp_fact_two_obj[i]);
+    if (FOBJ(i).show == 1) {
+        QString s;
+        s = QString::number(FOBJ(i).d240, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
+        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd1\xb9\xd6\xb5") + ": " + s
+                                  + " " + tr("\xb7\xfc\xcc\xd8"));
+                                  /* 电压值 @0x5D2920, 伏特 @0x5CE384 */
+        s = QString::number(FOBJ(i).d232, 'g', 6);
+        m_painter.setPen(Qt::blue);
+        m_painter.setBrush(Qt::NoBrush);
+        k = FOBJ(i).flag - 1;
+        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
+        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
+        m_painter.TextOut(tx, ty, tr("\xc4\xda\xd7\xe8\xd6\xb5") + ": " + s
+                                  + " " + tr("\xc5\xb7\xc4\xb7"));
+                                  /* 内阻值 @0x5D2928, 欧姆 @0x5CE054 */
+    }
+    if (adjust_key == 21 && i == just_obj_no) {
         m_painter.setBrush(Qt::NoBrush);
         m_painter.setPen(Qt::red);
         k = FOBJ(i).flag - 1;

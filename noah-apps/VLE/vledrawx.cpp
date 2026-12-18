@@ -16,17 +16,9 @@ void VLEDraw::Draw_dianliubiao(int) {}   /* @0x56c8f4 */
 void VLEDraw::Draw_dianyabiao(int) {}   /* @0x56d098 */
 void VLEDraw::drawZhuShi(ZHU_SHI_S&, bool, int, int) {}   /* @0x56d85c */
 void VLEDraw::Draw_diandeng(int) {}   /* @0x570ea0 */
-void VLEDraw::Draw_dianyuan(int) {}   /* @0x57a664 */
-void VLEDraw::Draw_bianzuxiang(int) {}   /* @0x57b8d8 */
-void VLEDraw::Draw_dianzusi(int) {}   /* @0x57c4d0 */
-void VLEDraw::Draw_9vdianchi(int) {}   /* @0x57e918 */
-void VLEDraw::Draw_xudianchizu(int) {}   /* @0x57fb8c */
-void VLEDraw::Draw_gandianchizu(int) {}   /* @0x5814fc */
-void VLEDraw::Draw_xudianchi(int) {}   /* @0x582e64 */
 void VLEDraw::Draw_baoxiansi(int) {}   /* @0x5840d8 */
 void VLEDraw::Draw_dianling(int) {}   /* @0x584f74 */
 void VLEDraw::Draw_xinhaodeng(int) {}   /* @0x5862c8 */
-void VLEDraw::Draw_gandianchi(int) {}   /* @0x5877f0 */
 
 /* The redraw() callees that are still stubs: */
 void VLEDraw::Draw_qiege_and_jinshugan(int) {}   /* @0x5756c8 */
