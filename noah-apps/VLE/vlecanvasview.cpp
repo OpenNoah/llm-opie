@@ -7531,8 +7531,14 @@ void VLECanvasView::readDataList(QStringList& list)
      *   CLONE** of 3_15vbiao; the preamble @0x52B4F8 = the 3_15vbiao
      *   count<=0 target) → ddszkg 2120-2370 (8gAN — DECODED; the
      *   preamble @0x52B94C = the 06_3abiao count<=0 target) → dcjdq
-     *   2371+ (the preamble @0x52BD38 = the ddszkg count<=0 target;
-     *   the slot refs from 0x52BD88) → heihezi 3191 → pic 4227 →
+     *   2371-2650 (8gAO — DECODED; the preamble @0x52BD38 = the ddszkg
+     *   count<=0 target) → **MYSTERY 2651-3170** (8gAO DISCOVERY — the
+     *   STRUCTURE-BUILDER section @0x52C1BC = the dcjdq count<=0
+     *   target; NOT a flat parse — no array-base stores AT ALL — full
+     *   decode = its own round) → heihezi 3171+ (the preamble
+     *   @0x52C9B8 = the mystery count<=0 target; **s4 = base+24 = the
+     *   QString name cursor**; the record = 28 B; count → blez →
+     *   0x52CC1C) → pic 4227 →
      *   the tail 4350 (two_obj again + the default-constant blocks).
      *
      * THE BLOCK PATTERN (every section): at(i) → f(local, entry) →
@@ -7751,14 +7757,63 @@ void VLECanvasView::readDataList(QStringList& list)
      *   count = at(s0+1) → blez → 0x52C1BC; s1 = [gp−27356] @0x777FD8;
      *   the record = 136 B; its tracker site ≈ 0x52C18C).
      *
-     * THE REAL PLAN: section-by-section (9 sections, each a parse
-     * loop); the open questions: the #622 C form (atoi-shaped), the
+     * **THE SECTION 7 DETAIL (the dcjdq — 8gAO's full decode,
+     * rdl.txt 2371-2650 / 0x52BD38-0x52C1B8): 14 ENTRIES PER RECORD**
+     * (s0 += 14 at 0x52C174; the record = 136 B; the loop 0x52BD98-
+     * 0x52C1B4, the parallel s1/s5/s4 += 136):
+     * - s0+0: name → f(s5 = record+0).
+     * - s0+1..+5: ints → +4/+8/+12/+16/+20.
+     * - s0+6..+7: **2 doubles** (#242) → +24/+28, +32/+36.
+     * - s0+8..+11: ints → +40/+52/+68/+80.
+     * - s0+12: int → **+64 — THE OUT-OF-ORDER STORE (AFTER +80 — the
+     *   SAME quirk as the ddszkg +48; 0x52C144)**.
+     * - s0+13: int → **THE MAX TRACKER, VARIANT A (0x52C18C): if
+     *   value > [sp+104]: record+92 = value (the conditional store,
+     *   0x52C1A0) AND tracker = value**. The pattern now: **A
+     *   (conditional store + update): dianxian +824, ddszkg +68,
+     *   dcjdq +92; B (tracker-only): two_obj +36, hdbzq +92 (the same
+     *   offset, a DIFFERENT variant!), 3_15vbiao/06_3abiao +124.**
+     * - GAPS (never written): +44..+51, +56..+63, +72..+79,
+     *   **+96..+135** (40 B — the runtime tail).
+     *
+     * **THE MYSTERY SECTION (8gAO DISCOVERY — rdl.txt 2651-3170 /
+     * 0x52C1BC-0x52C9B4, ~520 lines): NOT A FLAT PARSE — A STRUCTURE
+     * BUILDER.** The count → **[sp+80] (a STACK slot, not s2!)**;
+     * [sp+84] = 0; **[sp+92] = [gp−32236] + 36** (0x52C20C-0x52C218);
+     * the outer loop 0x52C21C-0x52C9B0 (**bne v0,a0** — not the s2/s3
+     * pattern); the entry cursor = **s8**; count <= 0 → 0x52C9B8 (the
+     * heihezi preamble). **THE STORES GO NOWHERE NEAR A KNOWN ARRAY** —
+     * no array-base slot loads in the whole region: the stores are
+     * NEGATIVE-OFFSET stores through pointers (sw v0,-36(v1) with
+     * v1 = [sp+92] → the [gp−32236] global's +0 field; -32/-28/-24/
+     * -20 through a0/a1/v1) + stack slots ([sp+74..120]) + call-
+     * returned pointers (sw v0,0(s0)/0(s5), sw s0,4(s5), sw s0,0(s0)/
+     * 4(s0), sw v1,8(s0), sw zero,8(s5), sw s2,0(s0) — a LINKED-
+     * STRUCTURE build). **THE SHARED-NULL MECHANISM APPEARS INSIDE THE
+     * SECTION** (0x52C46C/0x52C768/0x52C86C: [gp−24332] ×3 + #288/1851
+     * ×3 + the destructor ×1 — the refcounted-container pattern).
+     * Inner loops: the s4/s1 pair (0x52C7AC/0x52C810) + the s6/s3 pair
+     * (0x52C8B0/0x52C914) + the 0x52C6DC/0x52C990 pair. **#462 (1058)
+     * ×7** (a method — the section's heaviest slot); **[gp−21084]
+     * = 0x647484 ×1 call** (0x52C428; 6 refs binary-wide, ALL calls —
+     * an externally-registered function pointer). **[gp−32236] =
+     * 0x6448F4 — 31 refs BINARY-WIDE** (0x49DA80+ — a CENTRAL global
+     * object pointer). THE IDENTITY = OPEN (the runtime graph build —
+     * wires/edges/fun_graph? — the fun_graph array 0x7FBBA8 is a
+     * candidate). **THE FULL DECODE = ITS OWN ROUND** (520 lines, ~13
+     * branches, pointer-chasing — too tangled for a side decode).
+     *
+     * THE REAL PLAN: section-by-section (10 sections + the tail, each
+     * a parse loop... except the mystery one — a structure builder);
+     * the open questions: the #622 C form (atoi-shaped), the
      * #242 C form (atof-shaped), the at(0)/at(1) header semantics
      * (the 2.1 version branch), the count<=0 path's entry, the
      * 96-entry type table's full mapping, the boundary-filler
      * verification (section 1's final s3), the [gp−31772] target's
      * identity + consumers (the update_v/saveDataList arc), the
-     * [gp−32312] tail-call identity, the dianxian +4 sentinel's
+     * [gp−32312] tail-call identity, **THE MYSTERY SECTION's identity
+     * (the structure builder) + [gp−32236]'s target + consumers (31
+     * refs binary-wide)**, the dianxian +4 sentinel's
      * (0xff9696fa) origin (the parse OVERWRITES it — runtime/deal_*
      * or file value?), the points-count <= 100 guarantee (the
      * saveDataList verifies). The gate-inert status:
