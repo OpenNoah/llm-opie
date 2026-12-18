@@ -8112,10 +8112,12 @@ void VLECanvasView::readDataList(QStringList& list)
      * vendor symbol _ZN10QValueListI7QStringEixEj @0x55A0E8 — NOT
      * at() — Qt 2.3.10's at() returns a NodePtr!; operator[] DETACHES
      * (the COW) + returns T& — the transcription uses list[i]);
-     * f = QString::operator=. THIS ROUND: the preamble's count read +
-     * SECTION 1 (two_obj) REAL; the version branch + the shared-null
-     * machinery + the type switch + sections 2-9 + the tail =
-     * documented placeholders (BLOCKED/unmapped). */
+     * f = QString::operator=. THIS ROUND (8gAU+AV): the preamble's
+     * count read + SECTION 1 (two_obj) + SECTION 2 (hdbzq — the 8gAV
+     * BOUNDARY RESOLUTION: the count<=0 path's cur = 3, the unified
+     * [count][records×N][filler] model) REAL; the version branch +
+     * the shared-null machinery + the type switch + sections 3-9 +
+     * the tail = documented placeholders (BLOCKED/unmapped). */
 
     /* THE PREAMBLE's count (at(2) → #622 = toInt(0,10)): REAL. The
      * version branch (the 'V' search + the toFloat + the 2.1 compare —
@@ -8126,7 +8128,9 @@ void VLECanvasView::readDataList(QStringList& list)
      * "文件版本过高，请")) = BLOCKED. */
     int count = list[2].toInt(0, 10);
     int cur = 3;               /* the section-1 entry cursor (starts 3) */
-    int max36 = 0;             /* [sp+104] — the max tracker (0x529D44) */
+    int maxTrack = 0;          /* [sp+104] — the max tracker (0x529D44
+                                * init) — the SHARED slot (the section
+                                * 1 +36 / section 2 +92 / ... sites) */
     if (count > 0) {
         /* SECTION 1 (two_obj, 0x529CEC-0x52A5AC): 65 entries/record. */
         for (int rec = 0; rec < count; rec++) {
@@ -8169,8 +8173,8 @@ void VLECanvasView::readDataList(QStringList& list)
                 r[42 + 2 * k + 1] = list[cur + 50 + 2 * k].toInt(0, 10);
             }
             /* THE MAX TRACKER (0x52A518): [sp+104] = max(..., +36) */
-            if (max36 < r[9])
-                max36 = r[9];
+            if (maxTrack < r[9])
+                maxTrack = r[9];
             /* THE TYPE SWITCH (0x52A534): BLOCKED/PLACEHOLDER — the
              * 96-entry jump table @de+7824 UNMAPPED. Known: type 0/3 →
              * the no-op; type 7 → the sentinels {+36 = −18, +100 = 16,
@@ -8179,19 +8183,56 @@ void VLECanvasView::readDataList(QStringList& list)
             cur += 65;
         }
     } else {
-        /* THE COUNT <= 0 PATH (0x52E2BC): li s0,4/a1,4 → b 0x52A5AC —
-         * section 2 with the cursor 4 (section 1 skipped). */
-        cur = 4;
+        /* THE COUNT <= 0 PATH (0x52E2BC): li s0,4 → b 0x52A5AC — the
+         * hdbzq count = list[4] read DIRECTLY. The unified model
+         * (8gAV BOUNDARY RESOLUTION): each section = [count][records×N]
+         * [filler], the next count = at(filler+1) — here N = 0 → the
+         * filler = 3 → cur = 3 (the vendor's li s0,4 ≡ count =
+         * list[cur+1]). */
+        cur = 3;
     }
-    /* [sp+104]/max36: the consumer = THE TAIL (0x52DC70 → the
+
+    /* SECTION 2 (hdbzq, 0x52A5AC-0x52AD50): 24 entries per record (the
+     * record = 224 B = 56 ints). The filler at list[cur] skipped;
+     * count = list[cur+1]; count <= 0 → skip the section ENTIRELY (the
+     * records untouched) → section 3 (the 8gAJ own-count shape). */
+    int hdbzq_count = list[cur + 1].toInt(0, 10);
+    cur += 2;
+    if (hdbzq_count > 0) {
+        for (int rec = 0; rec < hdbzq_count; rec++) {
+            int* r = fact_hdbzq + rec * 56;   /* the 224-B record */
+            *(QString*)(void*)r = list[cur];           /* name */
+            for (int k = 1; k <= 4; k++)
+                r[k] = list[cur + k].toInt(0, 10);    /* +4..+16 */
+            for (int k = 0; k < 7; k++)
+                *(double*)((char*)r + 24 + 8 * k) =
+                    list[cur + 5 + k].toDouble(0);    /* +24..+72 (+20 GAP) */
+            for (int k = 0; k < 5; k++)
+                r[20 + k] = list[cur + 12 + k].toInt(0, 10);  /* +80..+96 */
+            r[27] = list[cur + 17].toInt(0, 10);      /* +108 (the 8gAF coupling) */
+            r[28] = list[cur + 18].toInt(0, 10);      /* +112 */
+            r[31] = list[cur + 19].toInt(0, 10);      /* +124 */
+            r[32] = list[cur + 20].toInt(0, 10);      /* +128 */
+            r[35] = list[cur + 21].toInt(0, 10);      /* +140 */
+            r[36] = list[cur + 22].toInt(0, 10);      /* +144 */
+            r[39] = list[cur + 23].toInt(0, 10);      /* +156 */
+            /* THE MAX TRACKER (0x52AD20): [sp+104] = max(..., +92 = r[23]) */
+            if (maxTrack < r[23])
+                maxTrack = r[23];
+            cur += 24;
+        }
+    }
+    /* cur = the first unconsumed (the filler); section 3 (dianxian)'s
+     * count = list[cur+1] — the filler pattern continues. */
+
+    /* [sp+104]/maxTrack: the consumer = THE TAIL (0x52DC70 → the
      * [gp−31772] publish) — placeholder (the tail is unmapped in the
      * transcription). */
-    (void)max36;
+    (void)maxTrack;
 
-    /* SECTIONS 2-9 + THE TAIL: placeholders (the map above — each
+    /* SECTIONS 3-9 + THE TAIL: placeholders (the map above — each
      * section's decode is complete; the transcription lands
      * section-by-section in the following rounds). */
-    (void)cur;
 }
 
 void VLECanvasView::saveDataList(QStringList& list)
