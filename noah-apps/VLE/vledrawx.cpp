@@ -8,7 +8,6 @@
 
 void VLEDraw::Draw_wanyongbiao(int) {}   /* @0x55e9fc */
 void VLEDraw::DrawWeiAnBiao(int) {}   /* @0x56a208 */
-void VLEDraw::drawZhuShi(ZHU_SHI_S&, bool, int, int) {}   /* @0x56d85c */
 
 /* The redraw() callees that are still stubs: */
 void VLEDraw::Draw_qiege_and_jinshugan(int) {}   /* @0x5756c8 */

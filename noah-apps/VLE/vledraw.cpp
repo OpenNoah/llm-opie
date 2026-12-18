@@ -31,6 +31,7 @@
 #include <qpen.h>            /* the meters' sign-view QPen */
 #include <math.h>            /* fabs, the meters' needle */
 #include <stdlib.h>          /* gcvt, the meters' readouts */
+#include <string.h>          /* drawZhuShi's strcpy/strlen */
 #include <qtextcodec.h>      /* Draw_baoxiansi's GBK sound path */
 #include "nk2mp3.h"          /* NK2Mp3::playMp3 (static) */
 
@@ -829,6 +830,147 @@ void VLEDraw::Draw_dianyabiao(int i)
                             FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
     }
 }
+/* drawZhuShi — @0x56D85C (4704 B). Draws one note (注释) line by line
+ * (str_bl_to_str of each lines[k], converted to GBK) in the note's
+ * colour (+24), at (dx + x, dy + y + |w28 * 1.1 * (k + 1)|). Inside a
+ * line, runs of ordinary characters are drawn together. Exceptions:
+ *  - '+'/'-' after a non-space and followed by ' ', NUL, '+' or '-' are
+ *    raised by a quarter of the text height (ionic charges);
+ *  - a digit after a non-space is raised the same way when '+'/'-'
+ *    follows, or lowered by height/1.5 after a letter, ']' or ')'
+ *    (chemical subscripts);
+ *  - GBK A8 54 ('═') becomes "══" with the following word centred
+ *    6 px above it (reaction conditions);
+ *  - anything else is drawn plainly.
+ * The widest line is stored in +12. A selected note (sel) with lines
+ * gets a red frame of +12 x +16. Notes 16 §90; checked against the
+ * disassembly only. */
+QString str_bl_to_str(const QString& s);   /* vlcal.cpp */
+void VLEDraw::drawZhuShi(ZHU_SHI_S& z, bool sel, int dx, int dy)
+{
+    QString t;
+    QString line;
+    m_painter.setBrush(Qt::NoBrush);
+    m_painter.setPen(QColor((QRgb)z.w24));
+    int k = 0;
+    int maxw = 0;
+    while (k < z.lines.count()) {
+        line = str_bl_to_str(z.lines[k]);
+        char buf[1000];
+        strcpy(buf, QTextCodec::codecForName("GBK", 0)->fromUnicode(line));
+        k++;
+        int len = strlen(buf);
+        char tok[1000];
+        tok[0] = 0;
+        int y = (int)(z.y + fabs(z.w28 * 1.1 * k) + dy);
+        int x = dx + z.x;
+        int n = 0;
+        int j = 0;
+        while (j < len) {
+            char c = buf[j];
+            if (!(c == '\xa8' && buf[j + 1] == 'T')
+                && c != '+' && c != '-' && !(c >= '0' && c <= '9')) {
+                tok[n] = c;
+                tok[n + 1] = 0;
+                n++;
+                j++;
+                continue;
+            }
+            if (n != 0) {
+                t = QTextCodec::codecForName("GBK", 0)->toUnicode(tok);
+                m_painter.drawText(x, y, t);
+                x += m_painter.TextWidth(t);
+                tok[0] = 0;
+            }
+            if (c == '+' || c == '-') {
+                if (j == 0 || buf[j - 1] == ' '
+                    || (buf[j + 1] != ' ' && buf[j + 1] != 0
+                        && buf[j + 1] != '+' && buf[j + 1] != '-'))
+                    goto plain;
+                goto raised;
+            } else if (c >= '0' && c <= '9') {
+                if (j != 0 && buf[j - 1] != ' ') {
+                    char p = buf[j - 1];
+                    if (buf[j + 1] == '+' || buf[j + 1] == '-')
+                        goto raised;
+                    if ((p >= 'A' && p <= 'Z') || (p >= 'a' && p <= 'z') || p == ']' || p == ')') {
+                        tok[0] = c;
+                        tok[1] = 0;
+                        t = QTextCodec::codecForName("GBK", 0)->toUnicode(tok);
+                        m_painter.drawText(x, (int)(y + fabs((double)m_painter.TextHeight()) / 1.5), t);
+                        x += m_painter.TextWidth(t);
+                        j++;
+                        n = 0;
+                        tok[0] = 0;
+                        continue;
+                    }
+                }
+            plain:
+                tok[0] = c;
+                tok[1] = 0;
+                t = QTextCodec::codecForName("GBK", 0)->toUnicode(tok);
+                m_painter.drawText(x, y, t);
+                goto next;
+            raised:
+                tok[0] = c;
+                tok[1] = 0;
+                t = QTextCodec::codecForName("GBK", 0)->toUnicode(tok);
+                m_painter.drawText(x, (int)(y + fabs((double)m_painter.TextHeight()) * -0.25), t);
+                goto next;
+            } else {
+                /* 0xA8 'T' — the reaction sign "══" (GBK A8 54 twice) with the
+                 * following word centred above it. */
+                m_painter.drawText(x, y, tr("\xa8T\xa8T"));
+                int w = m_painter.TextWidth(tr("\xa8T\xa8T"));
+                int jj = j + 2;
+                int m = 0;
+                if (jj < len && (tok[0] = buf[j + 3]) != ' ') {
+                    char* q = &buf[j + 3];
+                    for (;;) {
+                        jj++;
+                        m++;
+                        if (jj >= len)
+                            break;
+                        char cc = *++q;
+                        tok[m] = cc;
+                        if (cc == ' ')
+                            break;
+                    }
+                }
+                tok[m] = 0;
+                t = QTextCodec::codecForName("GBK", 0)->toUnicode(tok);
+                int tw = m_painter.TextWidth(t);
+                x += w;
+                m_painter.drawText((x - w) + (w - tw) / 2, (int)(y - 6.0), t);
+                j = jj + 1;
+                n = 0;
+                continue;
+            }
+        next:
+            x += m_painter.TextWidth(t);
+            j++;
+            n = 0;
+            tok[0] = 0;
+        }
+        if (n != 0) {
+            t = QTextCodec::codecForName("GBK", 0)->toUnicode(tok);
+            m_painter.drawText(x, y, t);
+            x += m_painter.TextWidth(t);
+            tok[0] = 0;
+        }
+        int lw = x - (dx + z.x);
+        if (lw > maxw)
+            maxw = lw;
+    }
+    z.w12 = maxw;
+    if (sel && z.lines.count() != 0) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        m_painter.Rectangle(dx + z.x - 2, dy + z.y,
+                            dx + z.x + 1 + z.w12, dy + z.y + z.w16);
+    }
+}
+
 /* Draw_zhu_shi_s — @0x56EABC (260 B). Every note in the used prefix,
  * highlighted when it is the selected note (adjust_key 1000).
  * Notes 16 §89. */
