@@ -454,64 +454,77 @@ void VLFileBrowser::loadItem(VLNodeItem& node)
     if (!m_pkg)
         return;              /* vendor: tail cleanup path @0x4dab40 */
 
-    m_pkg->getItemListByNode(node, m_items);
+    QList<VLNodeItem> unused;   /* sp+68: built and destroyed, never used */
 
-    QListViewItem* prev = 0;
-    QListIterator<VLNodeItem> it(m_items);
-    for (it.toFirst(); it.current() != 0; ++it) {
-        FileIconItem* item = new FileIconItem(it.current(), m_view, prev);
-        m_view->ensureItemVisible(item);
-        prev = item;
-    }
-
-    /* --- the selection-restore tail (round 8ac — the operands
-     * RESOLVED; the 8t "PENDING" cleared) ---
-     *   curNode = VLNodeItem(g_vlCurrentNode)   (@0x4dab9c — the
-     *     [0x6462F4] slot = 0x4d1d9c; the ctor DERIVES the members
-     *     via setNode — the 8ac vldeps.cpp correction — so curNode
-     *     carries the tracker's tag/name/dir)
-     *   s2 = m_view->firstChild()               (@0x4dab70)
-     *   s2 == 0 → the currentItem region (@0x4dad70)
-     *   the match loop (@0x4dabb4-0x4dad68): s1 = [s2+36] = the
-     *     FileIconItem's VLNodeItem; the THREE chained gates —
-     *     operator==(QString,QString) ×3: tag (@0x4dac14 — bnez →
-     *     the name gate), name (@0x4dade4 — beqz → the release+loop),
-     *     dir (@0x4dae3c — s0 = (v0 > 0) via the sltu @0x4dae50);
-     *     the s4/s6/s7/s8 flags = the RELEASE guards (not match
-     *     indicators); the walk = s2 = [s2+24] = the DELAY-SLOT
-     *     nextSibling field read (@0x4dad60 — QListViewItem::
-     *     nextSibling(), qlistview.h:187)
-     *   match → the action @0x4daf14-0x4daf98: setCurrentItem(s2)
-     *     (QListView vtable[151]) + setSelected(s2, TRUE) (vtable
-     *     [149], a2 = 1) + verticalScrollBar()->setValue(itemPos
-     *     (s2)) → b 0x4dad70 → currentItem() != 0 → ~curNode +
-     *     cleanup + return
-     *   no match (s2 == 0) → the currentItem region: currentItem()
-     *     != 0 → cleanup+return (defensive); == 0 → the fallback
-     *     @0x4dafa8-0x4db038: setCurrentItem(firstChild()) +
-     *     setSelected(firstChild(), TRUE) + verticalScrollBar()->
-     *     setValue(0) — scroll to top (the [s1-vtable] calls = the
-     *     vtable[151]/[149] loads @0x4dafb8/0x4dafe4)
-     * The round-6c approximation (firstChild + setOpen) is REPLACED —
-     * the vendor loadItem has NO setOpen. */
-    VLNodeItem curNode(g_vlCurrentNode);
-    QListViewItem* s2 = m_view->firstChild();
-    for (; s2; s2 = s2->nextSibling()) {
-        VLNodeItem* in = ((FileIconItem*)s2)->nodeItem();
-        if (curNode.m_strTag == in->m_strTag &&
-            curNode.m_strName == in->m_strName &&
-            curNode.m_strDir == in->m_strDir) {
-            m_view->setCurrentItem(s2);
-            m_view->setSelected(s2, TRUE);
-            m_view->verticalScrollBar()->setValue(m_view->itemPos(s2));
-            break;
+    /* 0x4da990-0x4daa30 (2026-12-18): gated on the return value and the
+     * count; index loop with at(i) */
+    if (m_pkg->getItemListByNode(node, m_items) && m_items.count()) {
+        QListViewItem* prev = 0;
+        for (uint i = 0; i < m_items.count(); i++) {
+            FileIconItem* item = new FileIconItem(m_items.at(i), m_view, prev);
+            m_view->ensureItemVisible(item);
+            prev = item;
         }
     }
-    if (!s2 && !m_view->currentItem()) {
-        QListViewItem* fc = m_view->firstChild();
-        m_view->setCurrentItem(fc);
-        m_view->setSelected(fc, TRUE);
-        m_view->verticalScrollBar()->setValue(0);
+
+    /* 0x4daa38-0x4daafc (2026-12-18): nothing more for an empty view; a
+     * null tracker selects the first item and scrolls to the top */
+    if (m_view->childCount() > 0) {
+        if (g_vlCurrentNode.isNull()) {
+            m_view->setCurrentItem(m_view->firstChild());
+            m_view->setSelected(m_view->firstChild(), TRUE);
+            m_view->verticalScrollBar()->setValue(0);
+        } else {
+
+            /* --- the selection-restore tail (round 8ac — the operands
+             * RESOLVED; the 8t "PENDING" cleared) ---
+             *   curNode = VLNodeItem(g_vlCurrentNode)   (@0x4dab9c — the
+             *     [0x6462F4] slot = 0x4d1d9c; the ctor DERIVES the members
+             *     via setNode — the 8ac vldeps.cpp correction — so curNode
+             *     carries the tracker's tag/name/dir)
+             *   s2 = m_view->firstChild()               (@0x4dab70)
+             *   s2 == 0 → the currentItem region (@0x4dad70)
+             *   the match loop (@0x4dabb4-0x4dad68): s1 = [s2+36] = the
+             *     FileIconItem's VLNodeItem; the THREE chained gates —
+             *     operator==(QString,QString) ×3: tag (@0x4dac14 — bnez →
+             *     the name gate), name (@0x4dade4 — beqz → the release+loop),
+             *     dir (@0x4dae3c — s0 = (v0 > 0) via the sltu @0x4dae50);
+             *     the s4/s6/s7/s8 flags = the RELEASE guards (not match
+             *     indicators); the walk = s2 = [s2+24] = the DELAY-SLOT
+             *     nextSibling field read (@0x4dad60 — QListViewItem::
+             *     nextSibling(), qlistview.h:187)
+             *   match → the action @0x4daf14-0x4daf98: setCurrentItem(s2)
+             *     (QListView vtable[151]) + setSelected(s2, TRUE) (vtable
+             *     [149], a2 = 1) + verticalScrollBar()->setValue(itemPos
+             *     (s2)) → b 0x4dad70 → currentItem() != 0 → ~curNode +
+             *     cleanup + return
+             *   no match (s2 == 0) → the currentItem region: currentItem()
+             *     != 0 → cleanup+return (defensive); == 0 → the fallback
+             *     @0x4dafa8-0x4db038: setCurrentItem(firstChild()) +
+             *     setSelected(firstChild(), TRUE) + verticalScrollBar()->
+             *     setValue(0) — scroll to top (the [s1-vtable] calls = the
+             *     vtable[151]/[149] loads @0x4dafb8/0x4dafe4)
+             * The round-6c approximation (firstChild + setOpen) is REPLACED —
+             * the vendor loadItem has NO setOpen. */
+            VLNodeItem curNode(g_vlCurrentNode);
+            QListViewItem* s2 = m_view->firstChild();
+            for (; s2; s2 = s2->nextSibling()) {
+                VLNodeItem* in = ((FileIconItem*)s2)->nodeItem();
+                if (curNode.tag() == in->tag() &&
+                    curNode.name() == in->name() &&
+                    curNode.dir() == in->dir()) {
+                    m_view->setCurrentItem(s2);
+                    m_view->setSelected(s2, TRUE);
+                    m_view->verticalScrollBar()->setValue(m_view->itemPos(s2));
+                    break;
+                }
+            }
+            if (!s2 && !m_view->currentItem()) {
+                m_view->setCurrentItem(m_view->firstChild());
+                m_view->setSelected(m_view->firstChild(), TRUE);
+                m_view->verticalScrollBar()->setValue(0);
+            }
+        }
     }
 }
 

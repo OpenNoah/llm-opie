@@ -85,6 +85,11 @@ public:
      * (vptr+24 = QDomNode::parentNode); a call on m_node directly is
      * devirtualised. */
     QDomNode& node() { return m_node; }
+    /* by-value accessors (2026-12-18): loadItem's match loop copies both
+     * sides of each comparison (QString copy ctor ×2 per operator==) */
+    QString tag()  { return m_strTag; }
+    QString name() { return m_strName; }
+    QString dir()  { return m_strDir; }
     QDomNode m_node;     /* +0  the XML node */
     QString  m_strTag;   /* +8  el.tagName() */
     QString  m_strName;  /* +12 el.attribute("name") */
@@ -148,42 +153,10 @@ public:
     void parseTagConfig();                   /* @0x4d30e4 (7284 B) — decoded
                                                 2026-12-18 (vldeps.cpp); was an
                                                 empty stub */
-    void getItemListByNode(VLNodeItem& node, QList<VLNodeItem>& list);
-                                             /* @0x4d4d58 (3048 B) — the
-                                                content tree builder,
-                                                structure decoded (round
-                                                4g), body pending (its
-                                                recursion reads best with
-                                                the VLFileBrowser round):
-                                                1. child loop @0x4d4da0:
-                                                   isNull-guarded walk —
-                                                   new VLNodeItem(child)
-                                                   (the QDomNode ctor slot
-                                                   @0x4d4e1c) → append to
-                                                   the QList<VLNodeItem>&
-                                                   param → nextSibling →
-                                                   loop; branches back from
-                                                   the tail (@0x4d55b4).
-                                                2. tagName dispatch chain:
-                                                   "grade"/"chapter"/
-                                                   "section"/"item"
-                                                   (@0x4d4f4c-0x4d4fb0).
-                                                3. documentElement() +
-                                                   node.setNode(...)
-                                                   (@0x4d5010/0x4d502c —
-                                                   the setNode slot).
-                                                4. contentPath = mountDir +
-                                                   "/" + ... (copy +
-                                                   fromLatin1("/") + += ×2)
-                                                   ; m_pContentDoc = new
-                                                   QDomDocument("content")
-                                                   (+56 @0x4d51ac);
-                                                   fopen(GBK,"rb") +
-                                                   whole-file read (new
-                                                   char[size+1], fread,
-                                                   buf[size]=0, fclose) +
-                                                   fromUtf8 + setContent.
-                                                5. cleanup + loop-back. */
+    bool getItemListByNode(VLNodeItem& node, QList<VLNodeItem>& list);
+                                             /* @0x4d4d58 (3048 B) — decoded
+                                                2026-12-18 (vldeps.cpp); returns
+                                                bool (was a void stub) */
     QString m_strPath;          /* +0 */
     tagPackag m_tag;            /* +4 */
     QString m_strMountDir;      /* +52 */

@@ -149,6 +149,7 @@ extern QString gs_isonode;            /* vlfile.cpp — "/mnt/vleiso/" */
 extern QString PACK_CONFIG_INFO_NAME; /* vlfile.cpp — "info.xml" */
 extern QString PACK_CONFIG_TAG_NAME;  /* vlfile.cpp — "config.xml" */
 extern QString gs_ModuleFlag;         /* vlfile.cpp — "wl" */
+extern QString PACK_CONTENT_NAME;     /* vlfile.cpp — "content.xml" */
 
 void VLPackage::mountISO()
 {
@@ -448,7 +449,64 @@ void VLPackage::parseTagConfig()
     if (g_nodeTagList.count() == 0)
         loadDefaultTag();
 }
-void VLPackage::getItemListByNode(VLNodeItem&, QList<VLNodeItem>&) { }
+/* getItemListByNode @0x4d4d58 (3048 B) — decoded 2026-12-18 (was an
+ * empty stub, so the file browser never listed anything). Returns
+ * bool (li v0,1 / move v0,zero; loadItem tests it at 0x4da990).
+ * On first use content.xml is loaded into m_pContentDoc and `node` is
+ * set to its root element. Failures return FALSE and are literal: an
+ * unopenable file or a failed parse leaves the (empty) document
+ * allocated, so later calls do not retry; a non-"root" document is
+ * deleted. Then the list is cleared (autoDelete) and every child of
+ * `node` tagged grade/chapter/section/item is appended as a new
+ * VLNodeItem. The node() calls are virtual (vptr+32 = firstChild). */
+bool VLPackage::getItemListByNode(VLNodeItem& node, QList<VLNodeItem>& list)
+{
+    if (!m_pContentDoc) {
+        QString path = m_strMountDir + "/" + PACK_CONTENT_NAME;
+        m_pContentDoc = new QDomDocument("content");
+        QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
+        FILE *f = fopen(gbk->fromUnicode(path).data(), "rb");
+        if (!f)
+            return FALSE;
+        fseek(f, 0, SEEK_END);
+        int size = (int)ftell(f);
+        fseek(f, 0, SEEK_SET);
+        char *buf = new char[size + 1];
+        fread(buf, 1, size, f);
+        buf[size] = 0;
+        fclose(f);
+        if (!m_pContentDoc->setContent(QString::fromUtf8(buf, size))) {
+            if (buf)
+                delete[] buf;
+            return FALSE;
+        }
+        if (buf)
+            delete[] buf;
+        QDomElement root = m_pContentDoc->documentElement();
+        if (root.tagName() != "root") {
+            delete m_pContentDoc;
+            m_pContentDoc = 0;
+            return FALSE;
+        }
+        node.setNode(root);
+    }
+
+    list.setAutoDelete(TRUE);
+    list.clear();
+    if (node.node().isNull()) {
+        QDomElement root = m_pContentDoc->documentElement();
+        node.setNode(root);
+    }
+    QDomNode n = node.node().firstChild();
+    while (!n.isNull()) {
+        QDomElement e = n.toElement();
+        QString tag = e.tagName();
+        if (tag == "grade" || tag == "chapter" || tag == "section" || tag == "item")
+            list.append(new VLNodeItem(e));
+        n = n.nextSibling();
+    }
+    return TRUE;
+}
 
 /* ------------------------------------------------------------------ */
 /* VLNodeItem — round 4f: ctors/dtor/setNode INSTRUCTION-LEVEL,
