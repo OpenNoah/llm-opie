@@ -9020,8 +9020,9 @@ void VLECanvasView::saveDataList(QStringList& list)
     /* *** THE TRANSCRIPTION IS INCOMPLETE — THE SECTION ORDER IS THE
      * WRITER'S (two_obj → hdbzq → dianxian → 3_15vbiao → 06_3abiao →
      * ddszkg → dcjdq → note → heihezi → phase 1 → phase 2 → pic →
-     * program). The COMPLEX sections (note COW / phase 1 / phase 2
-     * fun_graph / program) are PLACEHOLDERS (they write nothing yet) —
+     * program). Transcribed: two_obj, hdbzq, dianxian, 3_15vbiao,
+     * 06_3abiao, ddszkg, dcjdq, heihezi, phase 2 (fun_graph), pic.
+     * PLACEHOLDERS (write nothing yet): note (COW), phase 1, program —
      * the writer's output is malformed until they land. The 8gB6 survey
      * gives their tables. *** */
 
@@ -9057,10 +9058,65 @@ void VLECanvasView::saveDataList(QStringList& list)
      * [gp−27840] (the variable structure — the identity open); the
      * stride-68 do-while (7 entries/iter). Marker "[变量]". */
 
-    /* THE phase 2 SECTION (the reader's phase 2 — 曲线 = fun_graph,
-     * CONFIRMED 8gB6): PLACEHOLDER — max 10, stride 384, terminated
-     * record+68; the 21-entry header + the 5×10 inner; the registration
-     * (#462(4)) + the callbacks BLOCKED. Marker "[曲线]". */
+    /* THE phase 2 SECTION (the reader's phase 2 MIRROR — 曲线 =
+     * fun_graph, CONFIRMED 8gB6/8gB1): marker + the terminated-scan
+     * count (record+68 = r[17] == 0, max 10) + the records (the
+     * 21-entry header + the 5×10 inner). THE CONVERSION COUNTS RECONCILE
+     * WITH THE MIRROR: [gp−30264]×14 = 9 header ints + 4 inner ints +
+     * 1 count; [gp−22260]×10 = 6 header doubles/floats + 4 inner doubles
+     * (the inner loop = a loop → 4 call sites). THE REGISTRATION
+     * (#462(4) + [gp−29568] + the parallel array [gp−31260]) + THE
+     * CALLBACKS ([gp−21472]/[gp−28476]) = BLOCKED. */
+    list.append(QString("[曲线]"));
+    {
+        int n = 0;
+        while (n < 10 && fun_graph[n * 96 + 17] != 0)
+            n++;
+        list.append(QString::number(n));
+        for (int rec = 0; rec < n; rec++) {
+            int* r = fun_graph + rec * 96;
+            /* THE 21-ENTRY HEADER */
+            list.append(QString::number(*(double*)((char*)r + 0)));
+            list.append(QString::number(*(double*)((char*)r + 8)));
+            list.append(QString::number((double)*(float*)((char*)r + 16)));
+            list.append(QString::number((double)*(float*)((char*)r + 20)));
+            list.append(QString::number((double)*(float*)((char*)r + 24)));
+            list.append(QString::number((double)*(float*)((char*)r + 28)));
+            list.append(QString::number(r[8]));
+            list.append(QString::number(r[9]));
+            list.append(QString::number(r[10]));
+            list.append(((char*)r)[44] ? QString("true") : QString("false"));
+            list.append(((char*)r)[45] ? QString("true") : QString("false"));
+            list.append(*(QString*)(void*)((char*)r + 48));
+            list.append(((char*)r)[52] ? QString("true") : QString("false"));
+            list.append(*(QString*)(void*)((char*)r + 56));
+            list.append(((char*)r)[60] ? QString("true") : QString("false"));
+            list.append(QString::number(r[16]));
+            list.append(QString::number(r[17]));
+            list.append(QString::number(r[18]));
+            list.append(QString::number(r[19]));
+            list.append(QString::number(r[20]));
+            list.append(QString::number(r[21]));
+            /* THE 5×10 INNER LOOP */
+            for (int k = 0; k < 5; k++) {
+                list.append(QString::number(r[22 + k]));
+                list.append(QString::number(r[27 + k]));
+                list.append(*(QString*)(void*)((char*)r + 128 + 4 * k));
+                list.append(*(QString*)(void*)((char*)r + 148 + 4 * k));
+                list.append(QString::number(r[42 + k]));
+                list.append(QString::number(
+                    *(double*)((char*)r + 192 + 8 * k)));
+                list.append(QString::number(
+                    *(double*)((char*)r + 232 + 8 * k)));
+                list.append(QString::number(r[68 + k]));
+                list.append(QString::number(
+                    *(double*)((char*)r + 296 + 8 * k)));
+                list.append(QString::number(
+                    *(double*)((char*)r + 336 + 8 * k)));
+            }
+            /* THE REGISTRATION + THE CALLBACKS: BLOCKED. */
+        }
+    }
 
     /* THE pic SECTION (the reader's pic — 8gAR/8gB6): marker "[图片]" +
      * the terminated-scan count (record+12 = the B-flag == 0, max 200)
