@@ -65,6 +65,13 @@ extern QColor* g_color_ptr2; /* 8gBM — the 0x647520 slot equivalent (the
                               * 42 refs ALL `lw`, NO writer; the drawing
                               * family's pen colours. See the definition +
                               * the full analysis in vlecanvasview.cpp). */
+extern QImage bmp_xianquan0; /* 8gBN — @0x64859C (the dynsym OBJECT — the
+                              * 4-B QImage source image; the coil 线圈 0 —
+                              * the runtime-loaded family, §38ld's blocker;
+                              * the definition is in vlecanvasview.cpp) */
+extern QImage bmp_xianquan1; /* 8gBN — @0x6485A0 (the coil source image 1) */
+extern QImage bmp_citie0;    /* 8gBN — @0x6485A4 (the magnet 磁铁 source 0) */
+extern QImage bmp_citie1;    /* 8gBN — @0x6485A8 (the magnet source image 1) */
 
 VLEDraw::VLEDraw()
 {
@@ -281,9 +288,78 @@ void VLEDraw::Draw_pic()
         }
     }
 }
-void VLEDraw::Draw_xianquan_and_citie(int)
+void VLEDraw::Draw_xianquan_and_citie(int i)
 {
-    /* STUB — @0x55d510 (712 B) — the type-91. */
+    /* @0x55d510 (712 B — DECODED + IMPLEMENTED, round 8gBN). The type-91
+     * drawer (线圈与磁铁 — the coil-and-magnet, the electromagnetic
+     * induction apparatus) — redraw()'s LOOP 1 calls it for
+     * fact_two_obj[i].type == 91. THE MACHINE:
+     *   s2 = i*8; s1 = i*32; s3 = i; s4 = fact_two_obj (@0x7677C8);
+     *   s0 = this+40 (the m_painter member); the entry = fact_two_obj +
+     *   (i*8 + i*32 − i)*8 = fact_two_obj + i*312 — the compiler's i*39*8
+     *   index arithmetic (the 78-int stride).
+     *   ref = fact_two_obj + (i*39 + (e[2]−1))*8 = e + (flag−1)*2 ints
+     *   (ref == e when flag(e[2]) == 1 — the normal claim value);
+     *   dx = ref's word@168 (the half-width), dy = ref's word@172 (the
+     *   half-height).
+     *   IMAGE 1 (the MAGNET 磁铁): THE CHECK @0x55d558-574: the lwc1 pair
+     *   (f2←W@272, f3←W@276) + c.le.d(0.0, f2) + bc1f ⟺
+     *   (*(double*)(e+272) >= 0.0) — the lwc1-pair = the double convention
+     *   (the findObject type-84 precedent, vlecanvasview.cpp:4192). BOTH
+     *   arms share the position chain: 46802021(lwc1(W@24)) — the SAME
+     *   encoding as findObject @0x531038 = (double)(*(float*)(e+24)) —
+     *   then sub.d − *(double*)(e+256); the FCR dance + cvt.w.d + mfc1 =
+     *   the (int) TRUNCATION (the fotm_collinear/cvtconv precedent);
+     *   x = e[5] (word@20) − 16. Then drawImage(x, y, img, 0, 0, -1, -1)
+     *   ([gp−27248]) — img = bmp_citie0 (0x6485A4) THEN / bmp_citie1
+     *   (0x6485A8) ELSE — the GOT slots hold the OBJECT addresses (the
+     *   4-B dynsym OBJECTs == sizeof(QImage), the one `QImageData *data`
+     *   member; the runtime-loaded source family — §38ld's blocker, the
+     *   garbage file words, the null mirror).
+     *   IMAGE 2 (the COIL 线圈): CHECK 2 (the same shape): the pair
+     *   (W@264, W@268) + c.le.d ⟺ (*(double*)(e+264) >= 0.0); the
+     *   position x2 = e[5] − dx, y2 = e[6] − dy **+ 1** (the vendor's
+     *   delay-slot `addiu a2,a2,1` @0x55d670 — the quirk on BOTH arms);
+     *   img = bmp_xianquan0 (0x64859C) THEN / bmp_xianquan1 (0x6485A0)
+     *   ELSE.
+     *   THE HIGHLIGHT (iff adjust_key == **91** — [gp−29680], the
+     *   `li v1,91` — THE TYPE-91 MARKER, NOT Draw_pic's 4000 — AND
+     *   just_obj_no == i — [gp−26912]): setBrush(Qt::NoBrush) → setPen
+     *   (*g_color_ptr2) — the DEAD NULL deref, HERE ONLY (the highlight
+     *   path — unlike Draw_heihezi/Draw_pic the entry does NOT fault;
+     *   §38gq/8gBM) → Rectangle(e[5]−dx, e[6]−dy, e[5]+dx, e[6]+dy) — the
+     *   selection frame around the coil's rect (the +1 quirk is NOT here).
+     *   (The C++ hoists the ref/dx/dy computation above IMAGE 1 — the
+     *   vendor does it after; no side effects in between — identical.) */
+    int* e = fact_two_obj + i * 78;          /* the entry (the 312-B stride) */
+    int* ref = e + (e[2] - 1) * 2;           /* == e when flag == 1 */
+    int dx = ref[42];                        /* word@168 — the half-width */
+    int dy = ref[43];                        /* word@172 — the half-height */
+
+    /* IMAGE 1 — the magnet: double@272's sign picks citie0/citie1. */
+    int x1 = e[5] - 16;                      /* word@20 − 16 */
+    int y1 = (int)((double)(*(float*)((char*)e + 24))
+                   - *(double*)((char*)e + 256));
+    if (*(double*)((char*)e + 272) >= 0.0)
+        m_painter.drawImage(x1, y1, bmp_citie0, 0, 0, -1, -1);
+    else
+        m_painter.drawImage(x1, y1, bmp_citie1, 0, 0, -1, -1);
+
+    /* IMAGE 2 — the coil: double@264's sign picks xianquan0/xianquan1;
+     * the +1 on y is the vendor's delay-slot quirk (BOTH arms). */
+    int x2 = e[5] - dx;
+    int y2 = e[6] - dy + 1;
+    if (*(double*)((char*)e + 264) >= 0.0)
+        m_painter.drawImage(x2, y2, bmp_xianquan0, 0, 0, -1, -1);
+    else
+        m_painter.drawImage(x2, y2, bmp_xianquan1, 0, 0, -1, -1);
+
+    /* THE HIGHLIGHT — the type-91 marker + the selection index. */
+    if (adjust_key == 91 && just_obj_no == i) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(*g_color_ptr2);     /* the DEAD NULL deref — §38gq */
+        m_painter.Rectangle(e[5] - dx, e[6] - dy, e[5] + dx, e[6] + dy);
+    }
 }
 void VLEDraw::Draw_qiege_and_jinshugan(int)
 {

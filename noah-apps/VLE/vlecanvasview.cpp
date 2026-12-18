@@ -439,6 +439,23 @@ int bmp_fact_two_obj[200]; /* @0x6485C0 (800 B = 200 QImage* ptrs) — the
                               fact_two_obj image map (createJiuLiuFaDianJi/
                               createQuXian-family + the 79 referencing sites) */
 
+/* 8gBN — THE FOUR source-QImage OBJECTS of Draw_xianquan_and_citie (the
+ * dynsym OBJECTs — the 4-B "sizes" are the misreport pattern (§38fp): they
+ * ARE QImage objects, and sizeof(QImage) == 4 — the ONE member
+ * `QImageData *data` (qimage.h:218 `} *data;`) — the vendor's 4-B-stride
+ * layout is coherent). RUNTIME-LOADED source images (§38ld's IMAGE-FAMILY
+ * BLOCKER — the loader that fills them is NOT reconstructed): the file
+ * words are garbage (0x1F / 0x437BA0 / 0x80030000 / 0xFFFFFFF8 — no valid
+ * data ptrs); the skeleton mirrors them DEFAULT-CONSTRUCTED (null) — the
+ * g_color_ptr null-mirror policy. The family continues past these four:
+ * bmp_wenduji @0x648598, bmp_qiege0 @0x6485AC, bmp_qiege1 @0x6485B0,
+ * bmp_jinshugan @0x6485B4, bmp_djctn @0x6485B8 (§38fp's map — later
+ * rounds declare them as their Draw_* members land): */
+QImage bmp_xianquan0;    /* @0x64859C — the coil (线圈) source image 0 */
+QImage bmp_xianquan1;    /* @0x6485A0 — the coil source image 1 */
+QImage bmp_citie0;       /* @0x6485A4 — the magnet (磁铁) source image 0 */
+QImage bmp_citie1;       /* @0x6485A8 — the magnet source image 1 */
+
 /* initWeiAnBiaoJieXianZhu — @0x58BF88 (148 B — DECODED REAL 8fe). THE
  * MACHINE ("微安表接线柱" init — the microammeter connection-POST palette;
  * the vendor's mangled name _Z23initWeiAnBiaoJieXianZhui = the 23-char
