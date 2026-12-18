@@ -310,6 +310,11 @@ int moving_huapian;        /* @0x64838C (4 B) — mousePress zeroes; the
                              (nonzero → no timer) */
 int moving_yemian;        /* @0x648394 (4 B) — same trio + mouseRelease */
 int moving_citie;        /* @0x64839C (4 B) — same trio + mouseRelease */
+int draw_direct;           /* @0x6484C0 (4 B) — 电流方向 (show current
+                             direction): drawDianXian draws arrows when 1.
+                             The vendor's VLEMainWindow::procCurrentDirection
+                             (0x51C498, not reconstructed) toggles it, so in
+                             our build it stays 0 (notes 16 §90). */
 int adjust_dianxian_key;        /* @0x6484C4 (4 B) — mousePress + find_obj_to_move
                              (the 0x6484C8/need_redo neighborhood) */
 int adjust_dianxian_no;        /* @0x6484C8 (4 B) — same pair */

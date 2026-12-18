@@ -33,6 +33,7 @@
 #include <stdlib.h>          /* gcvt, the meters' readouts */
 #include <string.h>          /* drawZhuShi's strcpy/strlen */
 #include <qtextcodec.h>      /* Draw_baoxiansi's GBK sound path */
+#include <qpointarray.h>      /* drawDianXian's curves */
 #include "nk2mp3.h"          /* NK2Mp3::playMp3 (static) */
 
 extern int fact_two_obj[];   /* @0x7677C8 — the 200×312 two_obj fact array
@@ -655,6 +656,462 @@ void VLEDraw::Draw_shuiweiji(int i)
                             FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
                             FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 42],
                             FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 43]);
+    }
+}
+
+/* drawDianXian — @0x56848C (7548 B). Draws the wires (dianxian, 500 x
+ * 848 B: +4 colour, +8/+12 the end terminal ids, +16.. the bend points,
+ * +816 their count, +820 the kind, +832 the current). Up to the first
+ * record of kind 0; only kinds 1 (polyline) and 4 (curve) are drawn.
+ *  - Each end id is looked up in fact_two_obj (+28/+32; the terminal
+ *    offsets of the record's state, shifted by one in sign view), then
+ *    fact_ddszkg, fact_dcjdq, fact_hdbzq, fact_3_15vbiao and
+ *    fact_06_3abiao. An end that is not found keeps the previous wire's
+ *    coordinates (vendor).
+ *  - The wire's colour, 1 px; red when it is the selected wire
+ *    (adjust_dianxian_key 1).
+ *  - Kind 1: straight segments through the bend points. Kind 4: the
+ *    points padded to 3k + 1 (copies of the end), drawn with
+ *    drawQuadBezier.
+ *  - With draw_direct == 1 and |current| > 1e-6: an arrowhead (two 12 px
+ *    strokes, ±0.22 rad) in the middle of every segment / curve piece,
+ *    pointing along the current.
+ *  - The bend points as 6 px dots, red for the selected wire, otherwise
+ *    (180, 180, 50).
+ * Notes 16 §90; checked against the disassembly only. */
+extern int draw_direct;          /* vlecanvasview.cpp @0x6484C0 */
+extern int adjust_dianxian_key;  /* vlecanvasview.cpp */
+extern int adjust_dianxian_no;
+double xy_to_rad(double x, double y);   /* vlmath.cpp */
+#define DX(i)       (((int (*)[212])dianxian)[i])
+#define DDS(i)      (((int (*)[26])fact_ddszkg)[i])
+#define DCJ(i)      (((int (*)[34])fact_dcjdq)[i])
+#define HDZ(i)      (((int (*)[56])fact_hdbzq)[i])
+#define V315(i)     (((int (*)[36])fact_3_15vbiao)[i])
+#define A063(i)     (((int (*)[36])fact_06_3abiao)[i])
+void VLEDraw::drawDianXian()
+{
+    int s = show_sign != 0;
+    int e1x, e1y, e2x, e2y;     /* vendor: kept from the previous wire when
+                                   an end is not found */
+    int j, k;
+    int* p;
+    for (int i = 0; i < 500; i++) {
+        if (DX(i)[205] == 0)
+            return;
+        if (DX(i)[205] != 1 && DX(i)[205] != 4)
+            continue;
+        m_painter.setPen(QPen(QColor((QRgb)DX(i)[1]), 1, Qt::SolidLine));
+        if (adjust_dianxian_key == 1 && i == adjust_dianxian_no)
+            m_painter.setPen(Qt::red);
+        p = &fact_two_obj[2];
+        for (j = 0; j < 200; j++, p += 78) {
+            if (*p == 0)
+                break;
+            if (DX(i)[2] == p[5]) {
+                k = j * 39 + s + *p - 1;
+                e1y = FOBJ(j).y + fact_two_obj[k * 2 + 11];
+                e1x = FOBJ(j).x + fact_two_obj[k * 2 + 10];
+                goto end1;
+            }
+            if (DX(i)[2] == p[6]) {
+                k = j * 39 + s + *p - 1;
+                e1y = FOBJ(j).y + fact_two_obj[k * 2 + 27];
+                e1x = FOBJ(j).x + fact_two_obj[k * 2 + 26];
+                goto end1;
+            }
+        }
+        p = &fact_ddszkg[3];
+        for (j = 0; j < 50; j++, p += 26) {
+            if (*p == 0)
+                break;
+            if (DX(i)[2] == p[3])
+                goto e1_dds0;
+            if (DX(i)[2] == p[6])
+                goto e1_dds1;
+            if (DX(i)[2] == p[11])
+                goto e1_dds2;
+        }
+        p = &fact_dcjdq[3];
+        for (j = 0; j < 50; j++, p += 34) {
+            if (*p == 0)
+                break;
+            if (DX(i)[2] == p[7])
+                goto e1_dcj0;
+            if (DX(i)[2] == p[10])
+                goto e1_dcj1;
+            if (DX(i)[2] == p[14])
+                goto e1_dcj2;
+            if (DX(i)[2] == p[17])
+                goto e1_dcj3;
+        }
+        p = &fact_hdbzq[3];
+        for (j = 0; j < 50; j++, p += 56) {
+            if (*p == 0)
+                break;
+            if (DX(i)[2] == p[21])
+                goto e1_hdz0;
+            if (DX(i)[2] == p[28])
+                goto e1_hdz1;
+            if (DX(i)[2] == p[29])
+                goto e1_hdz2;
+            if (DX(i)[2] == p[36])
+                goto e1_hdz3;
+        }
+        p = &fact_3_15vbiao[8];
+        for (j = 0; j < 200; j++, p += 36) {
+            if (*p == 0)
+                break;
+            if (DX(i)[2] == p[2])
+                goto e1_v3150;
+            if (DX(i)[2] == p[8])
+                goto e1_v3151;
+            if (DX(i)[2] == p[11])
+                goto e1_v3152;
+        }
+        p = &fact_06_3abiao[8];
+        for (j = 0; j < 200; j++, p += 36) {
+            if (*p == 0)
+                break;
+            if (DX(i)[2] == p[2])
+                goto e1_a0630;
+            if (DX(i)[2] == p[8])
+                goto e1_a0631;
+            if (DX(i)[2] == p[11])
+                goto e1_a0632;
+        }
+        goto end1;
+    e1_dds0:
+        e1x = DDS(j)[1] + DDS(j)[7];
+        e1y = DDS(j)[2] + DDS(j)[8];
+        goto end1;
+    e1_dds1:
+        e1x = DDS(j)[1] + DDS(j)[10];
+        e1y = DDS(j)[2] + DDS(j)[11];
+        goto end1;
+    e1_dds2:
+        e1x = DDS(j)[1] + DDS(j)[15];
+        e1y = DDS(j)[2] + DDS(j)[16];
+        goto end1;
+    e1_dcj0:
+        e1x = DCJ(j)[1] + DCJ(j)[11];
+        e1y = DCJ(j)[2] + DCJ(j)[12];
+        goto end1;
+    e1_dcj1:
+        e1x = DCJ(j)[1] + DCJ(j)[14];
+        e1y = DCJ(j)[2] + DCJ(j)[15];
+        goto end1;
+    e1_dcj2:
+        e1x = DCJ(j)[1] + DCJ(j)[18];
+        e1y = DCJ(j)[2] + DCJ(j)[19];
+        goto end1;
+    e1_dcj3:
+        e1x = DCJ(j)[1] + DCJ(j)[21];
+        e1y = DCJ(j)[2] + DCJ(j)[22];
+        goto end1;
+    e1_hdz0:
+        e1x = HDZ(j)[1] + HDZ(j)[25];
+        e1y = HDZ(j)[2] + HDZ(j)[26];
+        goto end1;
+    e1_hdz1:
+        e1x = HDZ(j)[1] + HDZ(j)[29];
+        e1y = HDZ(j)[2] + HDZ(j)[30];
+        goto end1;
+    e1_hdz2:
+        e1x = HDZ(j)[1] + HDZ(j)[33];
+        e1y = HDZ(j)[2] + HDZ(j)[34];
+        goto end1;
+    e1_hdz3:
+        e1x = HDZ(j)[1] + HDZ(j)[37];
+        e1y = HDZ(j)[2] + HDZ(j)[38];
+        goto end1;
+    e1_v3150:
+        e1x = V315(j)[1] + V315(j)[11];
+        e1y = V315(j)[2] + V315(j)[12];
+        goto end1;
+    e1_v3151:
+        e1x = V315(j)[1] + V315(j)[17];
+        e1y = V315(j)[2] + V315(j)[18];
+        goto end1;
+    e1_v3152:
+        e1x = V315(j)[1] + V315(j)[20];
+        e1y = V315(j)[2] + V315(j)[21];
+        goto end1;
+    e1_a0630:
+        e1x = A063(j)[1] + A063(j)[11];
+        e1y = A063(j)[2] + A063(j)[12];
+        goto end1;
+    e1_a0631:
+        e1x = A063(j)[1] + A063(j)[17];
+        e1y = A063(j)[2] + A063(j)[18];
+        goto end1;
+    e1_a0632:
+        e1x = A063(j)[1] + A063(j)[20];
+        e1y = A063(j)[2] + A063(j)[21];
+        goto end1;
+    end1:
+        p = &fact_two_obj[2];
+        for (j = 0; j < 200; j++, p += 78) {
+            if (*p == 0)
+                break;
+            if (DX(i)[3] == p[5]) {
+                k = j * 39 + s + *p - 1;
+                e2y = FOBJ(j).y + fact_two_obj[k * 2 + 11];
+                e2x = FOBJ(j).x + fact_two_obj[k * 2 + 10];
+                goto end2;
+            }
+            if (DX(i)[3] == p[6]) {
+                k = j * 39 + s + *p - 1;
+                e2y = FOBJ(j).y + fact_two_obj[k * 2 + 27];
+                e2x = FOBJ(j).x + fact_two_obj[k * 2 + 26];
+                goto end2;
+            }
+        }
+        p = &fact_ddszkg[3];
+        for (j = 0; j < 50; j++, p += 26) {
+            if (*p == 0)
+                break;
+            if (DX(i)[3] == p[3])
+                goto e2_dds0;
+            if (DX(i)[3] == p[6])
+                goto e2_dds1;
+            if (DX(i)[3] == p[11])
+                goto e2_dds2;
+        }
+        p = &fact_dcjdq[3];
+        for (j = 0; j < 50; j++, p += 34) {
+            if (*p == 0)
+                break;
+            if (DX(i)[3] == p[7])
+                goto e2_dcj0;
+            if (DX(i)[3] == p[10])
+                goto e2_dcj1;
+            if (DX(i)[3] == p[14])
+                goto e2_dcj2;
+            if (DX(i)[3] == p[17])
+                goto e2_dcj3;
+        }
+        p = &fact_hdbzq[3];
+        for (j = 0; j < 50; j++, p += 56) {
+            if (*p == 0)
+                break;
+            if (DX(i)[3] == p[21])
+                goto e2_hdz0;
+            if (DX(i)[3] == p[28])
+                goto e2_hdz1;
+            if (DX(i)[3] == p[29])
+                goto e2_hdz2;
+            if (DX(i)[3] == p[36])
+                goto e2_hdz3;
+        }
+        p = &fact_3_15vbiao[8];
+        for (j = 0; j < 200; j++, p += 36) {
+            if (*p == 0)
+                break;
+            if (DX(i)[3] == p[2])
+                goto e2_v3150;
+            if (DX(i)[3] == p[8])
+                goto e2_v3151;
+            if (DX(i)[3] == p[11])
+                goto e2_v3152;
+        }
+        p = &fact_06_3abiao[8];
+        for (j = 0; j < 200; j++, p += 36) {
+            if (*p == 0)
+                break;
+            if (DX(i)[3] == p[2])
+                goto e2_a0630;
+            if (DX(i)[3] == p[8])
+                goto e2_a0631;
+            if (DX(i)[3] == p[11])
+                goto e2_a0632;
+        }
+        goto end2;
+    e2_dds0:
+        e2x = DDS(j)[1] + DDS(j)[7];
+        e2y = DDS(j)[2] + DDS(j)[8];
+        goto end2;
+    e2_dds1:
+        e2x = DDS(j)[1] + DDS(j)[10];
+        e2y = DDS(j)[2] + DDS(j)[11];
+        goto end2;
+    e2_dds2:
+        e2x = DDS(j)[1] + DDS(j)[15];
+        e2y = DDS(j)[2] + DDS(j)[16];
+        goto end2;
+    e2_dcj0:
+        e2x = DCJ(j)[1] + DCJ(j)[11];
+        e2y = DCJ(j)[2] + DCJ(j)[12];
+        goto end2;
+    e2_dcj1:
+        e2x = DCJ(j)[1] + DCJ(j)[14];
+        e2y = DCJ(j)[2] + DCJ(j)[15];
+        goto end2;
+    e2_dcj2:
+        e2x = DCJ(j)[1] + DCJ(j)[18];
+        e2y = DCJ(j)[2] + DCJ(j)[19];
+        goto end2;
+    e2_dcj3:
+        e2x = DCJ(j)[1] + DCJ(j)[21];
+        e2y = DCJ(j)[2] + DCJ(j)[22];
+        goto end2;
+    e2_hdz0:
+        e2x = HDZ(j)[1] + HDZ(j)[25];
+        e2y = HDZ(j)[2] + HDZ(j)[26];
+        goto end2;
+    e2_hdz1:
+        e2x = HDZ(j)[1] + HDZ(j)[29];
+        e2y = HDZ(j)[2] + HDZ(j)[30];
+        goto end2;
+    e2_hdz2:
+        e2x = HDZ(j)[1] + HDZ(j)[33];
+        e2y = HDZ(j)[2] + HDZ(j)[34];
+        goto end2;
+    e2_hdz3:
+        e2x = HDZ(j)[1] + HDZ(j)[37];
+        e2y = HDZ(j)[2] + HDZ(j)[38];
+        goto end2;
+    e2_v3150:
+        e2x = V315(j)[1] + V315(j)[11];
+        e2y = V315(j)[2] + V315(j)[12];
+        goto end2;
+    e2_v3151:
+        e2x = V315(j)[1] + V315(j)[17];
+        e2y = V315(j)[2] + V315(j)[18];
+        goto end2;
+    e2_v3152:
+        e2x = V315(j)[1] + V315(j)[20];
+        e2y = V315(j)[2] + V315(j)[21];
+        goto end2;
+    e2_a0630:
+        e2x = A063(j)[1] + A063(j)[11];
+        e2y = A063(j)[2] + A063(j)[12];
+        goto end2;
+    e2_a0631:
+        e2x = A063(j)[1] + A063(j)[17];
+        e2y = A063(j)[2] + A063(j)[18];
+        goto end2;
+    e2_a0632:
+        e2x = A063(j)[1] + A063(j)[20];
+        e2y = A063(j)[2] + A063(j)[21];
+        goto end2;
+    end2:
+        int dir;
+        if (*(double*)&DX(i)[208] < -1e-06)
+            dir = -1;
+        else
+            dir = *(double*)&DX(i)[208] > 1e-06;
+        if (DX(i)[205] == 1) {
+            m_painter.moveTo(e1x, e1y);
+            for (k = 0; k < DX(i)[204]; k++) {
+                if (dir != 0 && draw_direct == 1) {
+                    int mx, my;
+                    float a;
+                    if (k == 0) {
+                        mx = (e1x + DX(i)[4]) / 2;
+                        my = (e1y + DX(i)[5]) / 2;
+                        a = xy_to_rad(dir * (DX(i)[4] - e1x), dir * (e1y - DX(i)[5]));
+                    } else {
+                        mx = (DX(i)[2 + 2 * k] + DX(i)[4 + 2 * k]) / 2;
+                        my = (DX(i)[3 + 2 * k] + DX(i)[5 + 2 * k]) / 2;
+                        a = xy_to_rad(dir * (DX(i)[4 + 2 * k] - DX(i)[2 + 2 * k]),
+                                      dir * (DX(i)[3 + 2 * k] - DX(i)[5 + 2 * k]));
+                    }
+                    m_painter.moveTo((int)(mx + cos(a - 0.22) * -12.0), (int)(my + sin(a - 0.22) * 12.0));
+                    m_painter.lineTo(mx, my);
+                    m_painter.moveTo((int)(mx + cos(a + 0.22) * -12.0), (int)(my + sin(a + 0.22) * 12.0));
+                    m_painter.lineTo(mx, my);
+                }
+                if (k == 0)
+                    m_painter.moveTo(e1x, e1y);
+                else
+                    m_painter.moveTo(DX(i)[2 + 2 * k], DX(i)[3 + 2 * k]);
+                m_painter.lineTo(DX(i)[4 + 2 * k], DX(i)[5 + 2 * k]);
+            }
+            int px, py;
+            float a;
+            if (DX(i)[204] == 0) {
+                px = e1x;
+                py = e1y;
+                a = xy_to_rad(dir * (e2x - e1x), dir * (e1y - e2y));
+            } else {
+                px = DX(i)[2 + 2 * DX(i)[204]];
+                py = DX(i)[3 + 2 * DX(i)[204]];
+                a = xy_to_rad(dir * (e2x - px), dir * (py - e2y));
+            }
+            int my = (py + e2y) / 2;
+            int mx = (px + e2x) / 2;
+            m_painter.lineTo(e2x, e2y);
+            if (dir != 0 && draw_direct == 1) {
+                m_painter.moveTo((int)(mx + cos(a - 0.22) * -12.0), (int)(my + sin(a - 0.22) * 12.0));
+                m_painter.lineTo(mx, my);
+                m_painter.moveTo((int)(mx + cos(a + 0.22) * -12.0), (int)(my + sin(a + 0.22) * 12.0));
+                m_painter.lineTo(mx, my);
+            }
+        } else if (DX(i)[205] == 4) {
+            int pt[103][2];
+            for (j = 0; j < 103; j++) {
+                pt[j][0] = 0;
+                pt[j][1] = 0;
+            }
+            int n = DX(i)[204];
+            pt[0][0] = e1x;
+            pt[0][1] = e1y;
+            for (j = 0; j < n; j++) {
+                pt[j + 1][0] = DX(i)[4 + 2 * j];
+                pt[j + 1][1] = DX(i)[5 + 2 * j];
+            }
+            int m = n + 1;
+            pt[m][0] = e2x;
+            pt[m][1] = e2y;
+            int cnt;
+            if (m % 3 == 1) {
+                pt[n + 2][1] = e2y;
+                pt[n + 3][1] = e2y;
+                pt[n + 2][0] = e2x;
+                pt[n + 3][0] = e2x;
+                cnt = n + 4;
+            } else if (m % 3 == 2) {
+                pt[n + 2][1] = e2y;
+                pt[n + 2][0] = e2x;
+                pt[m][0] = pt[n][0];
+                pt[m][1] = pt[n][1];
+                cnt = n + 3;
+            } else {
+                cnt = n + 2;
+            }
+            QPointArray pa(cnt);
+            for (j = 0; j < cnt; j++)
+                pa.setPoint(j, pt[j][0], pt[j][1]);
+            m_painter.drawQuadBezier(pa, 0);
+            if (dir != 0 && draw_direct == 1) {
+                int* q = &pt[0][0];
+                for (j = 0; j < (cnt - 1) / 3; j++, q += 6) {
+                    /* the curve at t = 0.6 and t = 0.4 gives the direction,
+                     * t = 0.5 the arrow's tip */
+                    float x1 = q[0] * 8.0 / 125 + q[2] * 36.0 / 125 + q[4] * 54.0 / 125 + q[6] * 27.0 / 125;
+                    float x2 = q[0] * 27.0 / 125 + q[2] * 54.0 / 125 + q[4] * 36.0 / 125 + q[6] * 8.0 / 125;
+                    float y1 = q[1] * 8.0 / 125 + q[3] * 36.0 / 125 + q[5] * 54.0 / 125 + q[7] * 27.0 / 125;
+                    float y2 = q[1] * 27.0 / 125 + q[3] * 54.0 / 125 + q[5] * 36.0 / 125 + q[7] * 8.0 / 125;
+                    int mx = (int)(q[0] * 0.125 + q[2] * 3.0 * 0.125 + q[4] * 3.0 * 0.125 + q[6] * 0.125);
+                    int my = (int)(q[1] * 0.125 + q[3] * 3.0 * 0.125 + q[5] * 3.0 * 0.125 + q[7] * 0.125);
+                    float a = xy_to_rad(dir * (x1 - x2), dir * -(y1 - y2));
+                    m_painter.moveTo((int)(mx + cos(a - 0.22) * -12.0), (int)(my + sin(a - 0.22) * 12.0));
+                    m_painter.lineTo(mx, my);
+                    m_painter.moveTo((int)(mx + cos(a + 0.22) * -12.0), (int)(my + sin(a + 0.22) * 12.0));
+                    m_painter.lineTo(mx, my);
+                }
+            }
+        }
+        if (adjust_dianxian_key == 1 && adjust_dianxian_no == i) {
+            m_painter.setPen(Qt::red);
+            m_painter.setBrush(Qt::red);
+        } else {
+            m_painter.setPen(QColor(180, 180, 50));
+            m_painter.setBrush(QColor(180, 180, 50));
+        }
+        for (k = 0; k < DX(i)[204]; k++)
+            m_painter.drawEllipse(DX(i)[4 + 2 * k] - 3, DX(i)[5 + 2 * k] - 3, 6, 6);
     }
 }
 
