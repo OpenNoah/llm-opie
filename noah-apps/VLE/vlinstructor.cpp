@@ -376,7 +376,7 @@ void VLInstructor::initUI()
  *       ~name;                                (@0x4dcc60-0x4dcc84)
  * The item/registry struct layouts RESOLVED round 8ai: the rubric
  * item = rubricItem {int idx@0, QString str@4} (the vendor new(8)
- * @0x4dd538); the registry item = VLTagItem {code@0, name@4, f8@8,
+ * @0x4dd538); the registry item = nodeTag {code@0, name@4, f8@8,
  * f12@12} (loadDefaultTag round 4g). */
 void VLInstructor::initTabBar()
 {
@@ -385,7 +385,7 @@ void VLInstructor::initTabBar()
      * yields 0 for a missing node and the name is copied from 0+4. */
     for (uint i = 0; i < m_rubric.items.count(); i++) {
         tagDetail* ri = m_rubric.items.at(i);              /* 0x4dcbfc */
-        VLTagItem* it = g_nodeTagList.at((uint)ri->idx);   /* 0x4dcc20 */
+        nodeTag* it = g_nodeTagList.at((uint)ri->idx);   /* 0x4dcc20 */
         QString name = it->name;                           /* 0x4dcc40 */
         m_tabBar->appendItem(name);                        /* 0x4dcc58 */
     }

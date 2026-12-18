@@ -377,7 +377,7 @@ void VLPackage::parseInfo()
  *     <tag code=".." name=".." index=".." detail="true"/>...
  * The first <taglist> is used; inside it the first <tags> whose type
  * equals gs_ModuleFlag; every <tag> with detail="true" becomes a
- * VLTagItem {code, name, index, detail}. One `tag` string is shared by
+ * nodeTag {code, name, index, detail}. One `tag` string is shared by
  * the three loops (operator= at 0x4d3a3c/0x4d3c8c); finishing a matched
  * level leaves all the loops. The document is deleted afterwards, and an
  * empty list falls back to loadDefaultTag(). */
@@ -434,7 +434,7 @@ void VLPackage::parseTagConfig()
                             QDomElement e3 = n3.toElement();
                             tag = e3.tagName();
                             if (tag == "tag" && e3.attribute("detail") == "true") {
-                                VLTagItem *it = new VLTagItem;
+                                nodeTag *it = new nodeTag;
                                 it->code = e3.attribute("code");
                                 it->name = e3.attribute("name");
                                 it->f8   = e3.attribute("index");
@@ -780,7 +780,7 @@ QPixmap vleLoadPixmap(const QString& name)
 }
 
 /* ROUND 8ai CONSOLIDATION: the round-8k `tabNameList g_tabNames`
- * global is REMOVED — it and the round-4g `QList<VLTagItem>
+ * global is REMOVED — it and the round-4g `QList<nodeTag>
  * g_nodeTagList` (@1116 below) were two rebuild globals for the ONE
  * vendor object @0x647e70 (symtab g_nodeTagList; the [0x6468bc] slot
  * = its address). initTabBar now reads g_nodeTagList too. */
@@ -844,9 +844,9 @@ tagRubric::tagRubric()
  *     re-check (0x4dd618): still 0 → SKIP this node (0x4dd624 → the
  *     nextSibling chain); else (re)scan from i = 0 (0x4dd460 — a1 = 0
  *     via the 0x4dd468 delay slot). Per i: it = locate(i)->data
- *     (0x4dd480-0x4dd49c — the QLNode.data = the VLTagItem*); if
+ *     (0x4dd480-0x4dd49c — the QLNode.data = the nodeTag*); if
  *     (tag == it->code) (0x4dd4a0 — the operator==(QString,QString)
- *     vs the code field @VLTagItem+0) → text = elem.text() (0x4dd4bc);
+ *     vs the code field @nodeTag+0) → text = elem.text() (0x4dd4bc);
  *     if (text != "" — the operator!=(QString,char*) @0x645... vs
  *     0x5cf380, 0x4dd4d8) → ri = new rubricItem (0x4dd538 — the
  *     new(8): idx @0 = i (0x4dd578), str @4 = the shared_null init
@@ -859,7 +859,7 @@ tagRubric::tagRubric()
  * 10. Loop end (node.isNull(), 0x4dd14c) → QDomNode D1 + **return 1**
  *     (0x4dd688-0x4dd69c). The 0x4dd710+ region = the exception
  *     cleanup pads (the _Unwind resume @0x4dd7dc) — not reproduced.
- * The vendor's locate walk = the inline QList<VLTagItem>::at(). There
+ * The vendor's locate walk = the inline QList<nodeTag>::at(). There
  * is no null guard on the entry (locate(i < count) never returns 0),
  * count() is re-read each pass, and the stored text is a second
  * elem.text() call (0x4dd580). Matched 2026-12-18.
@@ -917,7 +917,7 @@ int parseRubric(QString& xmlPath, tagRubric& rubric)
             }
             for (uint i = 0; i < g_nodeTagList.count(); i++) {
                                          /* count re-read, 0x4dd46c */
-                VLTagItem* it = g_nodeTagList.at(i);
+                nodeTag* it = g_nodeTagList.at(i);
                                          /* locate(i)->data, 0x4dd480 */
                 if (tag == it->code) {   /* 0x4dd4a0 */
                     if (elem.text() != "") {          /* 0x4dd4bc/0x4dd4d8 */
@@ -1324,7 +1324,7 @@ FileIconItem::FileIconItem(VLNodeItem* node, QListView* view,
  * strings below — GBK byte-exact from 0x5cfba4-0x5cfc10). */
 /* ------------------------------------------------------------------ */
 
-QList<VLTagItem> g_nodeTagList;   /* 0x647e70 .bss 32 B */
+QList<nodeTag> g_nodeTagList;   /* 0x647e70 .bss 32 B */
 
 const char *DEFAULT_TAG[] = {   /* 0x6444b4 .data 48 B — 6 {code,name} */
     "symd", "\xca\xb5\xd1\xe9\xc4\xbf\xb5\xc4",             /* 实验目的 */
@@ -1339,7 +1339,7 @@ void loadDefaultTag()
 {
     g_nodeTagList.clear();
     for (int i = 0; i < 12; i += 2) {
-        VLTagItem *it = new VLTagItem;
+        nodeTag *it = new nodeTag;
         it->code = QObject::tr(DEFAULT_TAG[i]);
         it->name = QObject::tr(DEFAULT_TAG[i + 1]);
         it->f8   = QObject::tr("true");

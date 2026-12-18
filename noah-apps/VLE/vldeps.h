@@ -188,7 +188,7 @@ public:
 extern const char *VLPKG_ERROR_MSG[];
 
 /* ------------------------------------------------------------------ */
-/* g_nodeTagList / loadDefaultTag / VLTagItem / DEFAULT_TAG — round 4g.
+/* g_nodeTagList / loadDefaultTag / nodeTag / DEFAULT_TAG — round 4g.
  *
  * g_nodeTagList — vendor .bss 0x647e70, size 32 = **QGList** exactly
  * (vptr@0, del_item@4, firstNode@8, lastNode@12, curNode@16,
@@ -198,7 +198,7 @@ extern const char *VLPKG_ERROR_MSG[];
  * zero GOT slot (bound to QGList::clear by ld.so); its @0x4d354c check
  * `lw 24(a0); bnez` = the inlined **count() == 0** → loadDefaultTag.
  *
- * VLTagItem — the 16-byte heap item the list holds (NOT VLNodeItem:
+ * nodeTag — the 16-byte heap item the list holds (NOT VLNodeItem:
  * loadDefaultTag inlines FOUR QString null-inits at +0/+4/+8/+12 —
  * no QDomNode ctor). Consumer rounds name the fields; the defaults:
  *   +0 code, +4 name, +8/+12 = tr("true") flags.
@@ -212,7 +212,9 @@ extern const char *VLPKG_ERROR_MSG[];
  * size 48 = 12 pointers = 6 {code, name} pairs (实验默认标签): */
 #include <qglist.h>
 #include <qlist.h>
-struct VLTagItem            /* round 8ai FINALIZED: the registry item */
+struct nodeTag              /* the registry item; the vendor's name, from its
+                               QList<nodeTag> template instances (formerly
+                               VLTagItem here) */
 {
     QString code;           /* +0  tr(DEFAULT_TAG[2i])   — "symd"… —
                             * parseRubric's scan matches the element
@@ -222,14 +224,14 @@ struct VLTagItem            /* round 8ai FINALIZED: the registry item */
     QString f8;             /* +8  tr("true"); parseTagConfig: index= */
     QString f12;            /* +12 tr("true"); parseTagConfig: detail= */
 };
-/* QList<VLTagItem> (32 B — QList adds nothing to QGList): its PUBLIC
+/* QList<nodeTag> (32 B — QList adds nothing to QGList): its PUBLIC
  * inline wrappers explain the vendor's call sites — clear() →
  * QGList::clear (UND import 193; the vendor linker anomalously routed
  * it through a zero GOT slot that ld.so binds — the same call),
  * append(const T*) → QGList::append(void*) (the vendor's stub call),
  * count() inlined from numNodes@+24, setAutoDelete public (QCollection)
  * — parseTagConfig's `sb 1,4` entry store. */
-extern QList<VLTagItem> g_nodeTagList;   /* 0x647e70 (.bss, 32 B) */
+extern QList<nodeTag> g_nodeTagList;   /* 0x647e70 (.bss, 32 B) */
 extern const char *DEFAULT_TAG[];        /* 0x6444b4 (.data, 48 B) */
 void loadDefaultTag();                   /* 0x4d2254 (1432 B) */
 
@@ -310,7 +312,7 @@ struct tagDetail;
  * init path — pending the loadDefaultTag round). */
 
 /* ROUND 8ai CONSOLIDATION: the round-8k `tabNameList g_tabNames` and
- * the round-4g `QList<VLTagItem> g_nodeTagList` were TWO rebuild
+ * the round-4g `QList<nodeTag> g_nodeTagList` were TWO rebuild
  * globals for the ONE vendor object @0x647e70 (symtab: g_nodeTagList;
  * the [0x6468bc] slot = its address, read by all 15 -24100(gp) sites
  * incl. initTabBar @0x4dcc20 and parseRubric @0x4dd448). They are now
@@ -321,7 +323,7 @@ struct tagDetail   /* vendor name (QList<tagDetail>); was rubricItem */
 {
     int     idx;   /* +0  the g_nodeTagList index at the match
                      *     (@0x4dd578 sw s1,0(s2)) — initTabBar maps
-                     *     it back to the VLTagItem (@0x4dcc20) */
+                     *     it back to the nodeTag (@0x4dcc20) */
     QString str;   /* +4  elem.text() — the shared_null init @0x4dd56c
                      *     then the operator= @0x4dd59c */
 };
