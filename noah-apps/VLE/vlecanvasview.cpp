@@ -8119,13 +8119,13 @@ void VLECanvasView::readDataList(QStringList& list)
      * vendor symbol _ZN10QValueListI7QStringEixEj @0x55A0E8 — NOT
      * at() — Qt 2.3.10's at() returns a NodePtr!; operator[] DETACHES
      * (the COW) + returns T& — the transcription uses list[i]);
-     * f = QString::operator=. ROUNDS 8gAU-AY: the preamble's count
+     * f = QString::operator=. ROUNDS 8gAU-AZ: the preamble's count
      * read + SECTIONS 1 (two_obj) + 2 (hdbzq) + 3 (dianxian) + 4+5
-     * (3_15vbiao/06_3abiao — THE CLONE PAIR) + 6 (ddszkg — the
-     * all-int section, the out-of-order +48, variant A at +68) REAL;
-     * the version branch + the shared-null machinery + the type
-     * switch + the per-record callbacks ([gp−29056]/[gp−27912] —
-     * BLOCKED) + sections 7-9 + the tail = documented placeholders
+     * (3_15vbiao/06_3abiao — THE CLONE PAIR) + 6 (ddszkg) + 7 (dcjdq —
+     * 14 entries, the out-of-order +64, variant A at +92) REAL; the
+     * version branch + the shared-null machinery + the type switch +
+     * the per-record callbacks + the NOTE section's COW list +
+     * sections 8-9 + the tail = documented placeholders
      * (BLOCKED/unmapped). 8gAW also FIXED the openFromFile stride bug
      * (the ×4 unit error → dianxian[just_obj_no*212 + 204]). */
 
@@ -8398,14 +8398,53 @@ void VLECanvasView::readDataList(QStringList& list)
     /* cur = the first unconsumed (the filler); section 7 (dcjdq)'s
      * count = list[cur+1] — the filler pattern continues. */
 
+    /* SECTION 7 (dcjdq, 0x52BD38-0x52C1B8): 14 entries per record
+     * (the record = 136 B = 34 ints). The filler at list[cur] skipped;
+     * count = list[cur+1]; count <= 0 → skip → the NOTE section. */
+    int dcjdq_count = list[cur + 1].toInt(0, 10);
+    cur += 2;
+    if (dcjdq_count > 0) {
+        for (int rec = 0; rec < dcjdq_count; rec++) {
+            int* r = fact_dcjdq + rec * 34;   /* the 136-B record */
+            *(QString*)(void*)r = list[cur];           /* name */
+            r[1] = list[cur + 1].toInt(0, 10);         /* +4 */
+            r[2] = list[cur + 2].toInt(0, 10);         /* +8 */
+            r[3] = list[cur + 3].toInt(0, 10);         /* +12 */
+            r[4] = list[cur + 4].toInt(0, 10);         /* +16 */
+            r[5] = list[cur + 5].toInt(0, 10);         /* +20 */
+            *(double*)((char*)r + 24) = list[cur + 6].toDouble(0);  /* +24/+28 */
+            *(double*)((char*)r + 32) = list[cur + 7].toDouble(0);  /* +32/+36 */
+            r[10] = list[cur + 8].toInt(0, 10);        /* +40 */
+            r[13] = list[cur + 9].toInt(0, 10);        /* +52 */
+            r[17] = list[cur + 10].toInt(0, 10);       /* +68 */
+            r[20] = list[cur + 11].toInt(0, 10);       /* +80 */
+            r[16] = list[cur + 12].toInt(0, 10);       /* +64 — THE
+                                                         * OUT-OF-ORDER STORE
+                                                         * (AFTER +80 — the
+                                                         * same quirk as the
+                                                         * ddszkg +48) */
+            /* THE MAX TRACKER VARIANT A (0x52C18C): if value > maxTrack:
+             * record+92 = value (the conditional store, 0x52C1A0) AND
+             * tracker = value. */
+            int tv = list[cur + 13].toInt(0, 10);
+            if (maxTrack < tv) {
+                r[23] = tv;                            /* +92 — conditional */
+                maxTrack = tv;
+            }
+            cur += 14;
+        }
+    }
+    /* cur = the first unconsumed (the filler); the NOTE section's
+     * count = list[cur+1]. */
+
     /* [sp+104]/maxTrack: the consumer = THE TAIL (0x52DC70 → the
      * [gp−31772] publish) — placeholder (the tail is unmapped in the
      * transcription). */
     (void)maxTrack;
 
-    /* SECTIONS 7-9 + THE TAIL: placeholders (the map above — each
-     * section's decode is complete; the transcription lands
-     * section-by-section in the following rounds). */
+    /* THE NOTE SECTION + SECTIONS 8-9 + THE TAIL: placeholders (the
+     * map above — each section's decode is complete; the transcription
+     * lands section-by-section in the following rounds). */
 }
 
 void VLECanvasView::saveDataList(QStringList& list)
