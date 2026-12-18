@@ -34,8 +34,9 @@ class QFrame;
  * +24 QWidgetStack* stack, +28 int type}. The accessors (all 20 B —
  * const — DECODED COMPLETE) return the hub fields.
  *
- * THE ctor: NK2Dialog base → the widget_flags@60 &= ~0x4001 RMW
- * (parent path only — @0x443974-0x4439a0 — literal) → the hub →
+ * THE ctor (Qt 2's QInputDialog ctor reshaped; corrected 2026-12-18):
+ * NK2Dialog base → clearWFlags(WStyle_ContextHelp) (unconditional) →
+ * Qt's icon copy (parent's icon, else qApp->mainWidget()'s) → the hub →
  * new(188) QFrame(this, 0, 0, TRUE) → setCentralWidget(frame)
  * (@0x443acc — NK2Dialog's own) → new(88) QVBoxLayout(frame, 15, 10, 0)
  * → new(228) QLabel(caption, frame, 0, 0) + addWidget → new(208)
@@ -47,15 +48,13 @@ class QFrame;
  * (18, 32, 218, 25) → new(256) QSpinBox(stack, 0) → new(160)
  * QComboBox(FALSE/TRUE, stack, 0) ×2 → new(88) QHBoxLayout(6, 0) +
  * addLayout(hbox, 2) → new(176) QPushButton(tr("确定"), frame, 0)
- * (hub+20) + tr("撤销") → the max-width setFixedSize pair →
+ * (hub+20) + ok->setDefault(TRUE) + tr("撤销") → the max-width setFixedSize pair →
  * ok->move(246, 32) (vtable[49] — NOT setGeometry — the 2-arg move!) →
  * cancel->hide() (vtable[42] — literal quirk) → hbox->addStretch(1) +
  * layout->addStretch(1) → the four connects (returnPressed→tryAccept,
  * textChanged(QString&)→textChanged, ok clicked→accept(), cancel
- * clicked→reject()) → the sizeHint<401 → resize(400, h) pair (§9c-
- * resolved QDialog::sizeHint/resize) → setType(type) → the parent-icon
- * copy (setIcon(*parent->icon()) — guarded by !isNull() — icon()
- * returns const QPixmap* in Qt 2.3).
+ * clicked→reject()) → resize(QMAX(sizeHint().width(), 400),
+ * sizeHint().height()) (QDialog::sizeHint/resize) → setType(type).
  *
  * setType @0x4434c0 (480 B — DECODED COMPLETE): the Type switch
  * (0=Line, 1=Spin, 2=Combo, 3=EditCombo) → QWidgetStack::raiseWidget
