@@ -797,6 +797,156 @@ void VLEDraw::Draw_ddszkg()
     }
 }
 
+/* Draw_ZLFDJ — @0x562E34 (12168 B). Type 95, 直流发电机 (DC generator).
+ * Draw_ZLDDJ's picture (stator, brush leads, coil halves, commutator,
+ * magnet) turning with the speed d272 (d256 += d272 / 20, wrapping at
+ * 2*pi), plus Draw_JLFDJ's arrows with the show flag. Here the arrow
+ * length is t = e / max(|d264 * d272 / 10|, 1e-8) with the EMF
+ * e = sin(d256 - pi/2) * d264 * d272 / 10, so the arrows grow and shrink
+ * over each turn and flip with the sign of e. Selection key 95.
+ * Notes 16 §90; checked against the disassembly only. */
+void VLEDraw::Draw_ZLFDJ(int i)
+{
+    FOBJ(i).d256 += FOBJ(i).d272 / 20;
+    if (FOBJ(i).d256 >= 6.283185307179586)
+        FOBJ(i).d256 = 0;
+    float c1 = cos(FOBJ(i).d256);
+    float s1 = sin(FOBJ(i).d256);
+    float c2 = cos(FOBJ(i).d256 - 3.141592653589793);
+    float s2 = sin(FOBJ(i).d256 - 3.141592653589793);
+    float c3 = cos(FOBJ(i).d256 + 1.5707963267948966);
+    float s3 = sin(FOBJ(i).d256 + 1.5707963267948966);
+    int k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k], bmp_djctn);
+    m_painter.setPen(QPen(Qt::black, 1, Qt::DashDotLine));
+    m_painter.setBrush(Qt::white);
+    m_painter.moveTo(FOBJ(i).x - 44, FOBJ(i).y + 54);
+    m_painter.lineTo((int)(FOBJ(i).x + 16.5), (int)(FOBJ(i).y - 20.25));
+    m_painter.setPen(QPen(s_lightRed, 2, Qt::SolidLine));
+    m_painter.moveTo((int)(FOBJ(i).x - 23.4), (int)(FOBJ(i).y + 32.4));
+    m_painter.lineTo((int)(FOBJ(i).x - 19.4), (int)(FOBJ(i).y + 36.4));
+    m_painter.lineTo((int)(FOBJ(i).x + 1.6000000000000014), (int)(FOBJ(i).y + 36.4));
+    m_painter.setPen(QPen(s_lightBlue, 2, Qt::SolidLine));
+    m_painter.moveTo((int)(FOBJ(i).x - 29.4), (int)(FOBJ(i).y + 32.4));
+    m_painter.lineTo((int)(FOBJ(i).x - 33.4), (int)(FOBJ(i).y + 36.4));
+    m_painter.lineTo((int)(FOBJ(i).x - 33.4), (int)(FOBJ(i).y + 47.2));
+    m_painter.lineTo((int)(FOBJ(i).x - 26.700000000000003), (int)(FOBJ(i).y + 47.2));
+    m_painter.lineTo((int)(FOBJ(i).x - 5.700000000000003), (int)(FOBJ(i).y + 47.2));
+    if (show_sign == 0) {
+        QPen pen = m_painter.pen();
+        QBrush brush = m_painter.brush();
+        m_painter.setPen(Qt::black);
+        m_painter.setBrush(Qt::yellow);
+        m_painter.setPenWidth(1);
+        k = i * 39 + FOBJ(i).flag - 1;
+        m_painter.Ellipse(FOBJ(i).x + fact_two_obj[k * 2 + 10] - 3, FOBJ(i).y + fact_two_obj[k * 2 + 11] - 3,
+                          FOBJ(i).x + fact_two_obj[k * 2 + 10] + 3, FOBJ(i).y + fact_two_obj[k * 2 + 11] + 3);
+        m_painter.Ellipse(FOBJ(i).x + fact_two_obj[k * 2 + 26] - 3, FOBJ(i).y + fact_two_obj[k * 2 + 27] - 3,
+                          FOBJ(i).x + fact_two_obj[k * 2 + 26] + 3, FOBJ(i).y + fact_two_obj[k * 2 + 27] + 3);
+        m_painter.setPen(pen);
+        m_painter.setBrush(brush);
+    }
+    m_painter.setPen(QPen(QColor(200, 50, 50), 3, Qt::SolidLine));
+    line2(m_painter, FOBJ(i).x + (c1 * 9 - 52.8) * 0.5, FOBJ(i).y + (s1 * 9 + 64.8) * 0.5,
+          FOBJ(i).x + (c1 * 9 - 17.6) * 0.5, FOBJ(i).y + (s1 * 9 + 21.6) * 0.5);
+    m_painter.lineTo((int)(FOBJ(i).x + (c1 * 40 - 17.6) * 0.5), (int)(FOBJ(i).y + (s1 * 40 + 21.6) * 0.5));
+    m_painter.lineTo((int)(FOBJ(i).x + (c1 * 40 + 17.6) * 0.5), (int)(FOBJ(i).y + (s1 * 40 - 21.6) * 0.5));
+    m_painter.lineTo((int)(FOBJ(i).x + 8.8), (int)(FOBJ(i).y - 10.8));
+    m_painter.setPen(QColor(250, 150, 150));
+    m_painter.setPenWidth(1);
+    line2(m_painter, FOBJ(i).x + (c1 * 9 - 52.8) * 0.5, FOBJ(i).y + (s1 * 9 + 64.8) * 0.5,
+          FOBJ(i).x + (c1 * 9 - 17.6) * 0.5, FOBJ(i).y + (s1 * 9 + 21.6) * 0.5);
+    m_painter.lineTo((int)(FOBJ(i).x + (c1 * 40 - 17.6) * 0.5), (int)(FOBJ(i).y + (s1 * 40 + 21.6) * 0.5));
+    m_painter.lineTo((int)(FOBJ(i).x + (c1 * 40 + 17.6) * 0.5), (int)(FOBJ(i).y + (s1 * 40 - 21.6) * 0.5));
+    m_painter.lineTo((int)(FOBJ(i).x + 8.8), (int)(FOBJ(i).y - 10.8));
+    if (FOBJ(i).show == 1) {
+        m_painter.setPen(Qt::black);
+        m_painter.setPenWidth(2);
+        double w = fabs(FOBJ(i).d264 * FOBJ(i).d272 / 10);
+        float m = w;
+        if (m < 1e-08)
+            m = 1e-08;
+        float e = sin(FOBJ(i).d256 - 1.5707963267948966) * FOBJ(i).d264 * FOBJ(i).d272 / 10;
+        float t = e / m;
+        if (e > 1e-08) {
+            m_painter.moveTo((int)(FOBJ(i).x + (c1 * 40 - 16.5) * 0.5), (int)(FOBJ(i).y + (s1 * 40 + 20.25) * 0.5));
+            m_painter.lineTo((int)(FOBJ(i).x + (c1 * 40 - 16.5 + t * 31.9) * 0.5), (int)(FOBJ(i).y + (s1 * 40 + 20.25 + t * -39.15) * 0.5));
+            m_painter.lineTo((int)(FOBJ(i).x + (c1 * 40 - 16.5 + t * 31.9 - 10) * 0.5), (int)(FOBJ(i).y + (s1 * 40 + 20.25 + t * -39.15 + 6) * 0.5));
+            m_painter.moveTo((int)(FOBJ(i).x + (c1 * 40 - 16.5 + t * 31.9) * 0.5), (int)(FOBJ(i).y + (s1 * 40 + 20.25 + t * -39.15) * 0.5));
+            m_painter.lineTo((int)(FOBJ(i).x + (c1 * 40 - 16.5 + t * 31.9 - 4) * 0.5), (int)(FOBJ(i).y + (s1 * 40 + 20.25 + t * -39.15 + 11) * 0.5));
+        }
+        if (e < -1e-08) {
+            m_painter.moveTo((int)(FOBJ(i).x + (c1 * 40 + 16.5) * 0.5), (int)(FOBJ(i).y + (s1 * 40 - 20.25) * 0.5));
+            m_painter.lineTo((int)(FOBJ(i).x + (c1 * 40 + 16.5 + t * 31.9) * 0.5), (int)(FOBJ(i).y + (s1 * 40 - 20.25 + t * -39.15) * 0.5));
+            m_painter.lineTo((int)(FOBJ(i).x + (c1 * 40 + 16.5 + t * 31.9 + 10) * 0.5), (int)(FOBJ(i).y + (s1 * 40 - 20.25 + t * -39.15 - 6) * 0.5));
+            m_painter.moveTo((int)(FOBJ(i).x + (c1 * 40 + 16.5 + t * 31.9) * 0.5), (int)(FOBJ(i).y + (s1 * 40 - 20.25 + t * -39.15) * 0.5));
+            m_painter.lineTo((int)(FOBJ(i).x + (c1 * 40 + 16.5 + t * 31.9 + 4) * 0.5), (int)(FOBJ(i).y + (s1 * 40 - 20.25 + t * -39.15 - 11) * 0.5));
+        }
+    }
+    m_painter.setPen(QPen(QColor(50, 50, 180), 3, Qt::SolidLine));
+    line2(m_painter, FOBJ(i).x + (c1 * -9 - 52.8) * 0.5, FOBJ(i).y + (s1 * -9 + 64.8) * 0.5,
+          FOBJ(i).x + (c1 * -9 - 17.6) * 0.5, FOBJ(i).y + (s1 * -9 + 21.6) * 0.5);
+    m_painter.lineTo((int)(FOBJ(i).x + (c1 * -40 - 17.6) * 0.5), (int)(FOBJ(i).y + (s1 * -40 + 21.6) * 0.5));
+    m_painter.lineTo((int)(FOBJ(i).x + (c1 * -40 + 17.6) * 0.5), (int)(FOBJ(i).y + (s1 * -40 - 21.6) * 0.5));
+    m_painter.lineTo((int)(FOBJ(i).x + 8.8), (int)(FOBJ(i).y - 10.8));
+    m_painter.setPen(QColor(170, 170, 250));
+    m_painter.setPenWidth(1);
+    line2(m_painter, FOBJ(i).x + (c1 * -9 - 52.8) * 0.5, FOBJ(i).y + (s1 * -9 + 64.8) * 0.5,
+          FOBJ(i).x + (c1 * -9 - 17.6) * 0.5, FOBJ(i).y + (s1 * -9 + 21.6) * 0.5);
+    m_painter.lineTo((int)(FOBJ(i).x + (c1 * -40 - 17.6) * 0.5), (int)(FOBJ(i).y + (s1 * -40 + 21.6) * 0.5));
+    m_painter.lineTo((int)(FOBJ(i).x + (c1 * -40 + 17.6) * 0.5), (int)(FOBJ(i).y + (s1 * -40 - 21.6) * 0.5));
+    m_painter.lineTo((int)(FOBJ(i).x + 8.8), (int)(FOBJ(i).y - 10.8));
+    if (FOBJ(i).show == 1) {
+        m_painter.setPen(Qt::black);
+        m_painter.setPenWidth(2);
+        double w = fabs(FOBJ(i).d264 * FOBJ(i).d272 / 10);
+        float m = w;
+        if (m < 1e-08)
+            m = 1e-08;
+        float e = sin(FOBJ(i).d256 - 1.5707963267948966) * FOBJ(i).d264 * FOBJ(i).d272 / 10;
+        float t = e / m;
+        if (e > 1e-08) {
+            m_painter.moveTo((int)(FOBJ(i).x + (c2 * 40 + 16.5) * 0.5), (int)(FOBJ(i).y + (s2 * 40 - 20.25) * 0.5));
+            m_painter.lineTo((int)(FOBJ(i).x + (c2 * 40 + 16.5 + t * -31.9) * 0.5), (int)(FOBJ(i).y + (s2 * 40 - 20.25 + t * 39.15) * 0.5));
+            m_painter.lineTo((int)(FOBJ(i).x + (c2 * 40 + 16.5 + t * -31.9 + 10) * 0.5), (int)(FOBJ(i).y + (s2 * 40 - 20.25 + t * 39.15 - 6) * 0.5));
+            m_painter.moveTo((int)(FOBJ(i).x + (c2 * 40 + 16.5 + t * -31.9) * 0.5), (int)(FOBJ(i).y + (s2 * 40 - 20.25 + t * 39.15) * 0.5));
+            m_painter.lineTo((int)(FOBJ(i).x + (c2 * 40 + 16.5 + t * -31.9 + 4) * 0.5), (int)(FOBJ(i).y + (s2 * 40 - 20.25 + t * 39.15 - 11) * 0.5));
+        }
+        if (e < -1e-08) {
+            m_painter.moveTo((int)(FOBJ(i).x + (c2 * 40 - 16.5) * 0.5), (int)(FOBJ(i).y + (s2 * 40 + 20.25) * 0.5));
+            m_painter.lineTo((int)(FOBJ(i).x + (c2 * 40 - 16.5 + t * -31.9) * 0.5), (int)(FOBJ(i).y + (s2 * 40 + 20.25 + t * 39.15) * 0.5));
+            m_painter.lineTo((int)(FOBJ(i).x + (c2 * 40 - 16.5 + t * -31.9 - 10) * 0.5), (int)(FOBJ(i).y + (s2 * 40 + 20.25 + t * 39.15 + 6) * 0.5));
+            m_painter.moveTo((int)(FOBJ(i).x + (c2 * 40 - 16.5 + t * -31.9) * 0.5), (int)(FOBJ(i).y + (s2 * 40 + 20.25 + t * 39.15) * 0.5));
+            m_painter.lineTo((int)(FOBJ(i).x + (c2 * 40 - 16.5 + t * -31.9 - 4) * 0.5), (int)(FOBJ(i).y + (s2 * 40 + 20.25 + t * 39.15 + 11) * 0.5));
+        }
+    }
+    /* the commutator: two half discs split along d256 + pi/2 */
+    m_painter.setPen(Qt::black);
+    m_painter.setPenWidth(1);
+    m_painter.setBrush(QColor(250, 120, 120));
+    m_painter.Pie((int)(FOBJ(i).x - 30.9), (int)(FOBJ(i).y + 27.9),
+                  (int)(FOBJ(i).x - 21.9), (int)(FOBJ(i).y + 36.9),
+                  (int)(FOBJ(i).x + (c3 * 1000 - 52.8) * 0.5), (int)(FOBJ(i).y + (s3 * 1000 + 64.8) * 0.5),
+                  (int)(FOBJ(i).x + (c3 * -1000 - 52.8) * 0.5), (int)(FOBJ(i).y + (s3 * -1000 + 64.8) * 0.5));
+    m_painter.setBrush(QColor(120, 120, 250));
+    m_painter.Pie((int)(FOBJ(i).x - 30.9), (int)(FOBJ(i).y + 27.9),
+                  (int)(FOBJ(i).x - 21.9), (int)(FOBJ(i).y + 36.9),
+                  (int)(FOBJ(i).x + (c3 * -1000 - 52.8) * 0.5), (int)(FOBJ(i).y + (s3 * -1000 + 64.8) * 0.5),
+                  (int)(FOBJ(i).x + (c3 * 1000 - 52.8) * 0.5), (int)(FOBJ(i).y + (s3 * 1000 + 64.8) * 0.5));
+    k = FOBJ(i).flag - 1;
+    m_painter.drawImage(FOBJ(i).x + 9, FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1, bmp_djcts);
+    if (adjust_key == 95 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+
 /* Draw_ZLDDJ — @0x565DBC (7992 B). Type 94, 直流电动机 (DC motor).
  * The armature current d304, clamped to +-10, goes to d272; the angle
  * d256 advances by d272 / 20 per redraw and wraps to 0 at 2*pi. Then:
