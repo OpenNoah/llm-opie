@@ -31,6 +31,7 @@
 #include <qpen.h>            /* the meters' sign-view QPen */
 #include <math.h>            /* fabs, the meters' needle */
 #include <stdlib.h>          /* gcvt, the meters' readouts */
+#include <time.h>            /* clock, Draw_qiege_and_jinshugan's rod */
 #include <string.h>          /* drawZhuShi's strcpy/strlen */
 #include <qtextcodec.h>      /* Draw_baoxiansi's GBK sound path */
 #include <qpointarray.h>      /* drawDianXian's curves */
@@ -238,6 +239,8 @@ void VLEDraw::redrawFunGraph(QPixmap& pm)
 static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"; /* 0x6495B4 */
 static QColor s_lightRed(250, 100, 100);    /* 0x6495B8 */
 static QColor s_lightBlue(120, 120, 250);   /* 0x6495C0 */
+static clock_t s_qiegeTime[200];         /* 0x6495C8 — Draw_qiege_and_jinshugan's
+                                          * last rod step per object (clock()) */
 extern int bmp_fact_two_obj[];   /* vlecanvasview.cpp — 200 QImage* */
 extern int need_redo;            /* vlecanvasview.cpp */
 extern QImage objmap;            /* vlecanvasview.cpp @0x6484D0 */
@@ -2667,6 +2670,216 @@ void VLEDraw::Draw_dcjdq()
         }
     }
 }
+
+/* Draw_qiege_and_jinshugan — @0x5756C8 (20380 B). Type 92, 切割与金属杆
+ * (a metal rod sliding on rails through a magnetic field). The rails
+ * bitmap is bmp_qiege0 for d264 >= 0 and bmp_qiege1 otherwise; the rod
+ * bmp_jinshugan sits d256 pixels along (5..118, wrapping). At most every
+ * 100 clock() ticks / 1000 (s_qiegeTime[i]) the rod moves by half the
+ * speed d272, clamped as below. A current arrow "I" points down/up for
+ * d304 > 1e-4 / < -1e-4. The show flag selects the readouts:
+ * 2 = the Ampere force F = d264 * d304 * d280 ("金属杆受到的安培力 = .. 牛顿",
+ * an "F" arrow), 3 = the speed ("金属杆的速度 = .. 米/秒", a "V" arrow)
+ * and the force, 1 = the speed only. Vendor quirk kept: show == 3 sets
+ * the pen and moves three times before the speed arrow (a red moveTo to
+ * y + 10, then two blue ones to y - 10). Selection key 92. Notes 16 §90;
+ * checked against the disassembly only. */
+extern QImage bmp_qiege0;         /* vlecanvasview.cpp */
+extern QImage bmp_qiege1;
+extern QImage bmp_jinshugan;
+#define QG_X0 (FOBJ(i).x - FOBJ(i).pal[32 + 2 * (FOBJ(i).flag - 1)])
+void VLEDraw::Draw_qiege_and_jinshugan(int i)
+{
+    int k = FOBJ(i).flag - 1;
+    if (FOBJ(i).d264 >= 0)
+        m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1, bmp_qiege0);
+    else
+        m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1, bmp_qiege1);
+    k = FOBJ(i).flag - 1;
+    m_painter.drawImage((int)(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k] + FOBJ(i).d256),
+                        FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 3, bmp_jinshugan);
+    /* the rod's step: half the speed d272, clamped to +-20 and lifted to
+     * +-1 when between 0.01 and 1 in size */
+    float v = FOBJ(i).d272 * 0.5;
+    if (v > 20)
+        v = 20;
+    else if (v < -20)
+        v = -20;
+    else if (fabs(v) < 1 && fabs(v) > 0.01) {
+        if (v > 0)
+            v = 1;
+        else if (v < 0)
+            v = -1;
+    }
+    clock_t now = clock();
+    float dt = (double)(now - s_qiegeTime[i]) / 1000;
+    if (dt >= 100) {
+        s_qiegeTime[i] = now;
+        FOBJ(i).d256 += v;
+    }
+    /* the rod runs between 5 and 118 and wraps around */
+    if (FOBJ(i).d256 > 118)
+        FOBJ(i).d256 = 5;
+    else if (FOBJ(i).d256 < 5)
+        FOBJ(i).d256 = 118;
+    m_painter.setPen(QColor(0, 0, 0));
+    /* the current arrow on the rod */
+    if (FOBJ(i).d304 > 0.0001) {
+        m_painter.moveTo((int)(QG_X0 - 10 + FOBJ(i).d256 + 2), FOBJ(i).y - 15);
+        m_painter.lineTo((int)(QG_X0 - 10 + FOBJ(i).d256 + 2), FOBJ(i).y + 15);
+        m_painter.moveTo((int)(QG_X0 - 10 + FOBJ(i).d256 + 2), FOBJ(i).y + 15);
+        m_painter.lineTo((int)(QG_X0 - 13 + FOBJ(i).d256 + 2), FOBJ(i).y + 5);
+        m_painter.moveTo((int)(QG_X0 - 10 + FOBJ(i).d256 + 2), FOBJ(i).y + 15);
+        m_painter.lineTo((int)(QG_X0 - 7 + FOBJ(i).d256 + 2), FOBJ(i).y + 5);
+        m_painter.setPen(Qt::black);
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.TextOut((int)(QG_X0 - 18 + FOBJ(i).d256), FOBJ(i).y - 5, "I");
+    } else if (FOBJ(i).d304 < -0.0001) {
+        m_painter.moveTo((int)(QG_X0 - 10 + FOBJ(i).d256 + 2), FOBJ(i).y + 15);
+        m_painter.lineTo((int)(QG_X0 - 10 + FOBJ(i).d256 + 2), FOBJ(i).y - 15);
+        m_painter.moveTo((int)(QG_X0 - 10 + FOBJ(i).d256 + 2), FOBJ(i).y - 15);
+        m_painter.lineTo((int)(QG_X0 - 13 + FOBJ(i).d256 + 2), FOBJ(i).y - 5);
+        m_painter.moveTo((int)(QG_X0 - 10 + FOBJ(i).d256 + 2), FOBJ(i).y - 15);
+        m_painter.lineTo((int)(QG_X0 - 7 + FOBJ(i).d256 + 2), FOBJ(i).y - 5);
+        m_painter.setPen(Qt::black);
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.TextOut((int)(QG_X0 - 18 + FOBJ(i).d256), FOBJ(i).y - 5, "I");
+    }
+    QString s;
+    char buf[50];
+    if (FOBJ(i).show == 2) {
+        float f = FOBJ(i).d264 * FOBJ(i).d304 * FOBJ(i).d280;
+        double F;
+        if (fabs(f) < 1e-08)
+            F = 0;
+        else
+            F = f;
+        gcvt(F, 3, buf);
+        s = buf;
+        s = tr("金属杆受到的安培力") + " = " + s + " " + tr("牛顿");
+        m_painter.setPen(Qt::blue);
+        m_painter.setPen(QColor(200, 0, 0));
+        k = FOBJ(i).flag - 1;
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                          FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, s);
+        m_painter.setPen(QColor(250, 0, 0));
+        m_painter.moveTo((int)(QG_X0 + FOBJ(i).d256 + 2), FOBJ(i).y + 10);
+        if (F > 1e-08) {
+            m_painter.lineTo((int)(QG_X0 + 40 + FOBJ(i).d256 + 2), FOBJ(i).y + 10);
+            m_painter.lineTo((int)(QG_X0 + 30 + FOBJ(i).d256 + 2), FOBJ(i).y + 7);
+            m_painter.moveTo((int)(QG_X0 + 40 + FOBJ(i).d256 + 2), FOBJ(i).y + 10);
+            m_painter.lineTo((int)(QG_X0 + 30 + FOBJ(i).d256 + 2), FOBJ(i).y + 13);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut((int)(QG_X0 + FOBJ(i).d256 + 2 + 45), FOBJ(i).y + 10, "F");
+        } else if (F < -1e-08) {
+            m_painter.lineTo((int)(QG_X0 - 40 + FOBJ(i).d256 + 2), FOBJ(i).y + 10);
+            m_painter.lineTo((int)(QG_X0 - 30 + FOBJ(i).d256 + 2), FOBJ(i).y + 7);
+            m_painter.moveTo((int)(QG_X0 - 40 + FOBJ(i).d256 + 2), FOBJ(i).y + 10);
+            m_painter.lineTo((int)(QG_X0 - 30 + FOBJ(i).d256 + 2), FOBJ(i).y + 13);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut((int)(QG_X0 + FOBJ(i).d256 + 2 - 45), FOBJ(i).y + 10, "F");
+        }
+    } else if (FOBJ(i).show == 3) {
+        gcvt(FOBJ(i).d272, 3, buf);
+        s = buf;
+        s = tr("金属杆的速度") + " = " + s + " " + tr("米/秒");
+        m_painter.setPen(Qt::blue);
+        m_painter.setPen(QColor(0, 0, 125));
+        k = FOBJ(i).flag - 1;
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                          FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30, s);
+        m_painter.setPen(QColor(250, 0, 0));
+        m_painter.moveTo((int)(QG_X0 + FOBJ(i).d256 + 2), FOBJ(i).y + 10);
+        m_painter.setPen(QColor(0, 0, 250));
+        m_painter.moveTo((int)(QG_X0 + FOBJ(i).d256 + 2), FOBJ(i).y - 10);
+        m_painter.setPen(QColor(0, 0, 250));
+        m_painter.moveTo((int)(QG_X0 + FOBJ(i).d256 + 2), FOBJ(i).y - 10);
+        if (FOBJ(i).d272 > 1e-05) {
+            m_painter.lineTo((int)(QG_X0 + 40 + FOBJ(i).d256 + 2), FOBJ(i).y - 10);
+            m_painter.lineTo((int)(QG_X0 + 30 + FOBJ(i).d256 + 2), FOBJ(i).y - 13);
+            m_painter.moveTo((int)(QG_X0 + 40 + FOBJ(i).d256 + 2), FOBJ(i).y - 10);
+            m_painter.lineTo((int)(QG_X0 + 30 + FOBJ(i).d256 + 2), FOBJ(i).y - 7);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut((int)(QG_X0 + FOBJ(i).d256 + 2 + 45), FOBJ(i).y - 10, "V");
+        } else if (FOBJ(i).d272 < -1e-05) {
+            m_painter.lineTo((int)(QG_X0 - 40 + FOBJ(i).d256 + 2), FOBJ(i).y - 10);
+            m_painter.lineTo((int)(QG_X0 - 30 + FOBJ(i).d256 + 2), FOBJ(i).y - 13);
+            m_painter.moveTo((int)(QG_X0 - 40 + FOBJ(i).d256 + 2), FOBJ(i).y - 10);
+            m_painter.lineTo((int)(QG_X0 - 30 + FOBJ(i).d256 + 2), FOBJ(i).y - 7);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut((int)(QG_X0 + FOBJ(i).d256 + 2 - 45), FOBJ(i).y - 10, "V");
+        }
+        float f = FOBJ(i).d264 * FOBJ(i).d304 * FOBJ(i).d280;
+        double F;
+        if (fabs(f) < 1e-08)
+            F = 0;
+        else
+            F = f;
+        gcvt(F, 3, buf);
+        s = buf;
+        s = tr("金属杆受到的安培力") + " = " + s + " " + tr("牛顿");
+        m_painter.setPen(Qt::blue);
+        m_painter.setPen(QColor(200, 0, 0));
+        k = FOBJ(i).flag - 1;
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                          FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, s);
+        m_painter.setPen(QColor(250, 0, 0));
+        m_painter.moveTo((int)(QG_X0 + FOBJ(i).d256 + 2), FOBJ(i).y + 10);
+        if (F > 1e-08) {
+            m_painter.lineTo((int)(QG_X0 + 40 + FOBJ(i).d256 + 2), FOBJ(i).y + 10);
+            m_painter.lineTo((int)(QG_X0 + 30 + FOBJ(i).d256 + 2), FOBJ(i).y + 7);
+            m_painter.moveTo((int)(QG_X0 + 40 + FOBJ(i).d256 + 2), FOBJ(i).y + 10);
+            m_painter.lineTo((int)(QG_X0 + 30 + FOBJ(i).d256 + 2), FOBJ(i).y + 13);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut((int)(QG_X0 + FOBJ(i).d256 + 2 + 45), FOBJ(i).y + 10, "F");
+        } else if (F < -1e-08) {
+            m_painter.lineTo((int)(QG_X0 - 40 + FOBJ(i).d256 + 2), FOBJ(i).y + 10);
+            m_painter.lineTo((int)(QG_X0 - 30 + FOBJ(i).d256 + 2), FOBJ(i).y + 7);
+            m_painter.moveTo((int)(QG_X0 - 40 + FOBJ(i).d256 + 2), FOBJ(i).y + 10);
+            m_painter.lineTo((int)(QG_X0 - 30 + FOBJ(i).d256 + 2), FOBJ(i).y + 13);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut((int)(QG_X0 + FOBJ(i).d256 + 2 - 45), FOBJ(i).y + 10, "F");
+        }
+    } else if (FOBJ(i).show == 1) {
+        gcvt(FOBJ(i).d272, 3, buf);
+        s = buf;
+        s = tr("金属杆的速度") + " = " + s + " " + tr("米/秒");
+        m_painter.setPen(Qt::blue);
+        m_painter.setPen(QColor(0, 0, 250));
+        k = FOBJ(i).flag - 1;
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                          FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, s);
+        m_painter.setPen(QColor(0, 0, 250));
+        m_painter.moveTo((int)(QG_X0 + FOBJ(i).d256 + 2), FOBJ(i).y - 10);
+        if (FOBJ(i).d272 > 1e-05) {
+            m_painter.lineTo((int)(QG_X0 + 40 + FOBJ(i).d256 + 2), FOBJ(i).y - 10);
+            m_painter.lineTo((int)(QG_X0 + 30 + FOBJ(i).d256 + 2), FOBJ(i).y - 13);
+            m_painter.moveTo((int)(QG_X0 + 40 + FOBJ(i).d256 + 2), FOBJ(i).y - 10);
+            m_painter.lineTo((int)(QG_X0 + 30 + FOBJ(i).d256 + 2), FOBJ(i).y - 7);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut((int)(QG_X0 + FOBJ(i).d256 + 2 + 45), FOBJ(i).y - 10, "V");
+        } else if (FOBJ(i).d272 < -1e-05) {
+            m_painter.lineTo((int)(QG_X0 - 40 + FOBJ(i).d256 + 2), FOBJ(i).y - 10);
+            m_painter.lineTo((int)(QG_X0 - 30 + FOBJ(i).d256 + 2), FOBJ(i).y - 13);
+            m_painter.moveTo((int)(QG_X0 - 40 + FOBJ(i).d256 + 2), FOBJ(i).y - 10);
+            m_painter.lineTo((int)(QG_X0 - 30 + FOBJ(i).d256 + 2), FOBJ(i).y - 7);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut((int)(QG_X0 + FOBJ(i).d256 + 2 - 45), FOBJ(i).y - 10, "V");
+        }
+    }
+    if (adjust_key == 92 && i == just_obj_no) {
+        m_painter.setBrush(Qt::NoBrush);
+        m_painter.setPen(Qt::red);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
+    }
+}
+#undef QG_X0
 
 /* Draw_dianyuan — @0x57A664 (4660 B). Type 2, 电源 (power supply). The four battery renderers
  * (dianyuan, 9vdianchi, xudianchi, gandianchi) are the same code with a
