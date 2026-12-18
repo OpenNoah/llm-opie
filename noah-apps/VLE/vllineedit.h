@@ -41,6 +41,11 @@ private slots:
 
 private:
     void init();
+
+    /* +204..+223: the vendor object is 224 B (every `new VLLineEdit`
+     * allocates 224, sizeof(QLineEdit) is 204) but no vendor code touches
+     * these bytes. Their real types are unknown; notes 16 §61. */
+    int m_unused[5];
 };
 
 #endif /* VLLINEEDIT_H */
