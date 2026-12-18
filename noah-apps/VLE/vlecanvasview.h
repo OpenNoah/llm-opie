@@ -226,7 +226,7 @@ public:
     void repairObject();      /* @0x528c88 (164 B) — the 8fD REAL (adjust_key 6/8) */
     void do_found_lian2();    /* @0x524468 (124 B) — the 8fD REAL (dianxian marker + jie_dot_no) */
     void turnObject();        /* @0x526610 (492 B) — the 8fj REAL (the rotation — the jump-table paths A/B + the state swap/cycle) */
-    void openHeiHeZi();       /* @0x5253e0 (304 B) — STUB (the vleInputPassword dep — §38en) */
+    void openHeiHeZi();       /* @0x5253e0 (304 B) — IDENTICAL */
     void toCreateHeiHeZi();   /* @0x531580 (1120 B) — DECODED 8fo, COMMENT-ONLY (the vleHeiHeZi dialog-gated black-box create — the full machine documented) */
     void changePictureOrSymbol(); /* @0x5267fc (180 B) — the 8fE REAL (the show_sign toggle + the pici loop) */
     void update_t();          /* @0x52f464 (508 B) — the clock/elapsed update (matches; only rodata addresses differ) */
@@ -262,7 +262,7 @@ public:
          * (dianxian_lian1 == 1): the wire segment dot→current + the
          * adoption + the new dot) */
     void readDataList(QStringList& list);   /* @0x529834 (19644 B) — REAL (multiset equal bar GOT reloads/inlined stubs) */
-    void saveDataList(QStringList& list);   /* @0x535b4c (48964 B) — STUB */
+    void saveDataList(QStringList& list);   /* @0x535b4c (48964 B) — PARTIAL (refm=443) */
     void haveAdjustedObject();/* @0x5233a8 (908 B) — the 8fm REAL (the adjust dispatcher — moving=0 + the clamps + the case paths) */
     void update_v();          /* @0x542114 (12604 B) — the voltage update (implemented;
                                  toCreateObject and procTiming call it) */
@@ -272,7 +272,7 @@ public:
     int createDianZhuShi();      /* @0x5479f4 (2164 B) */
     int createShuZiFuTeBiao();   /* @0x54cecc (3152 B) */
     int createDengPao();         /* @0x5534e4 (2632 B) */
-    int createDanDanKaiGuan();   /* @0x52eaa4 — STUB */
+    int createDanDanKaiGuan();   /* @0x52eaa4 — implemented (notes 16 §82) */
     int createBaoXianShi();      /* @0x533770 (1216 B) */
     int createBianZhuQi();       /* @0x548268 (2300 B) */
     int createBianZhuXiang();    /* @0x55097c (2140 B) */
@@ -311,14 +311,14 @@ public slots:
 private slots:
     void procTiming();       /* @0x558648 (3008 B) — the m_timer tick (notes 16 §87) */
     void loadOriginalImage(); /* @0x5549b0 (15512 B) — the component bitmaps */
-    void toCreateObject();    /* @0x554380 (264 B) — STUB */
+    void toCreateObject();    /* @0x554380 (264 B) — implemented */
 
 signals:
     void stepRepaint();       /* @0x5c2b6c (32 B) — the moc activate body */
     void adjustObject(int);   /* @0x5c2b48 (36 B) — the moc activate body */
 
 public:
-    void initGlobalVar();     /* @0x525510 (128 B) — STUB (the 4 memsets — blueprint above) */
+    void initGlobalVar();     /* @0x525510 (128 B) — implemented (the 4 memsets) */
     void initUI();            /* @0x559208 (1136 B) — the 8fz REAL (the construction tail — setFixedSize + new_all_data + the obj/ path globals + show_sign=0 + the 12-pt font + the TWO QTimers + the 3 connects + setBackgroundMode(NoBackground) + newProject + singleShot) */
     void initPopupMenu();     /* @0x528D2C (2824 B) — the 8fx REAL (the long-press menu builder — the 取消/打开盒子/7/71/table dispatch + the 修复/属性 tail) */
     void deleteObject();      /* @0x545250 (9264 B) — the 删除 action (notes 16 §88) */
