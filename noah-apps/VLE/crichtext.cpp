@@ -25,76 +25,33 @@ static double scale_factor( double v )
  * (@0x4f835c) + CRichTextFormatter::makeLineLayout (TWO sites
  * @0x4ffd54/0x500078) — the line-wrap logic. Non-static here to match
  * the vendor's external linkage. */
-bool isBreakable(const QChar* c, bool b = FALSE)   /* Qt: checkNext = FALSE */
+bool isBreakable( const QChar *c, bool checkNext = FALSE )
 {
-    /* vendor @0x4f0e90 (216 B) — FULLY DECODED (round 8br):
-     *
-     * QChar layout (the QWS build — qglobal.h:333 `#ifdef QWS →
-     * #define _WS_QWS_` → the qstring.h:190 `#if defined(_WS_QWS_)`
-     * branch): {rw@0 = HIGH byte, cl@1 = LOW byte}, sizeof(QChar) = 2
-     * (EMPIRICALLY verified this round: QChar(0x1234) → byte0=0x12,
-     * byte1=0x34; QChar('A') → byte0=0x00, byte1=0x41;
-     * unicode() = (rw<<8)|cl). The vendor reads the RAW bytes
-     * (lbu 0(a0) = rw, lb 1(a0) = cl) — reproduced with the byte cast
-     * (unsigned char may alias any object).
-     *
-     *   rw = byte 0 (HIGH):
-     *   if (rw != 0):                     // non-Latin1 (U+0100+)
-     *       if (rw < 17) return false;    //   @0x4f0edc sltiu 17 +
-     *                                     //   @0x4f0ee0 bnez → return 0
-     *       if ((rw - 46) & 0xff >= 205)  //   @0x4f0ee4-0x4f0eec —
-     *           return false;             //   D >= 205 → @0x4f0f10
-     *                                     //   `bne v1(rw!=0),v0(0)`
-     *                                     //   ALWAYS branches → return 0
-     *                                     //   (the @0x4f0f18/20 legs
-     *                                     //   are DEAD)
-     *       // now rw ∈ [46, 250]:
-     *       if (b) return !c[1].isPunct();//   @0x4f0ef8 bnez → 0x4f0f40:
-     *                                     //   isPunct(a0+2 bytes = c[1],
-     *                                     //   the NEXT QChar), inverted
-     *                                     //   (xori 1) & 0xff — the
-     *                                     //   kinsoku-style "don't break
-     *                                     //   before punctuation"
-     *       return true;                  //   @0x4f0f04 li v0,1 (the
-     *                                     //   @0x4f0ef4 li v0,17 delay
-     *                                     //   slot is dead)
-     *   // rw == 0: Latin1/ASCII (U+0000-00FF)
-     *   cl = byte 1 (LOW):
-     *   if (cl == 0) return false;        //   @0x4f0ec0 bnez fallthrough
-     *                                     //   → @0x4f0ecc move v0,zero
-     *                                     //   (the @0x4f0ec4 li v0,32 is
-     *                                     //   dead — overwritten)
-     *   return cl == 10;                  //   @0x4f0f2c xori 0xa + sltiu 1
-     *                                     //   → only '\n'; the @0x4f0f28
-     *                                     //   `beq a0(cl),v0(rw=0)` is
-     *                                     //   dead (cl != 0 on this leg);
-     *                                     //   the vendor's `lb` sign-
-     *                                     //   extension is immaterial
-     *                                     //   (sltiu is unsigned — cl==10
-     *                                     //   is the only true)
-     *
-     * THE QUIRK (reproduced literally): for Latin1/ASCII characters
-     * (rw == 0) ONLY '\n' is "breakable" HERE — the space/hyphen
-     * word-break opportunities are handled by the CALLERS (the
-     * line-wrap logic). For non-Latin1 (rw != 0, e.g. CJK) a char
-     * whose HIGH byte is in [46,250] is breakable, and with b set the
-     * NEXT character's punctuation (c[1].isPunct()) suppresses the
-     * break. */
-    const unsigned char* p = reinterpret_cast<const unsigned char*>(c);
-    unsigned char rw = p[0];               /* byte 0 = HIGH (QWS: rw@0) */
-    if (rw != 0) {
-        if (rw < 17)
-            return false;
-        if ((unsigned char)(rw - 46) >= 205)
-            return false;
-        if (b)
-            return !c[1].isPunct();
-        return true;
+    /* Qt 2.3's qrichtext.cpp isBreakable, verbatim (2026-12-18). Ghidra's
+     * decompile of @0x4f0e90 is this function, and it compiles
+     * identically. The hand decode it replaces read the raw QChar bytes
+     * and returned FALSE for ' ' (only '\n' broke a line), a behaviour
+     * bug. Note: using the QChar inlines here perturbs GCC's unit-wide
+     * state; atEndOfLine (2 lines), makeLineLayout (4) and the
+     * QMap<QString,QString>::operator[] instance (58) then differ by
+     * scheduling/register choice only (accepted). */
+    char ch = c->latin1();
+    if ( ! ch ) {
+        // not latin1, need to do more sophisticated checks for asian fonts
+        uchar row = c->row();
+        if ( row < 0x11 ) // no asian font
+            return FALSE;
+        if ( row > 0x2d && row < 0xfb || row == 0x11 ) {
+            if ( !checkNext )
+                return TRUE;
+            else
+                return !(c+1)->isPunct();
+        }
+    } else {
+        if ( ch == ' ' || ch == '\n' )
+            return TRUE;
     }
-    unsigned char cl = p[1];               /* byte 1 = LOW  (QWS: cl@1) */
-    if (cl == 0)
-        return false;
-    return cl == 10;                       /* '\n' */
+    return FALSE;
 }
 
 CTextCharFormat::CTextCharFormat(const QFont& f, const QColor& c)

@@ -946,11 +946,14 @@ extern QString PICS_PATH;   /* vlfile.cpp @0x648498 = $OPIEDIR "/pics/np1000/VLE
 
 QPixmap vleLoadPixmap(const QString& name)
 {
-    QPixmap pm(name, 0, QPixmap::Auto);
-    if (!pm.isNull())
-        return pm;
-    QString path = PICS_PATH + name + QString::fromLatin1(".png", -1);
-    pm.load(path, 0, QPixmap::Auto);
+    /* the vendor's shape: one local path, one pixmap returned by NRVO
+     * (2026-12-18) */
+    QString path(name);
+    QPixmap pm(path, 0, QPixmap::Auto);
+    if (pm.isNull()) {
+        path = PICS_PATH + name + ".png";   /* Qt's inline operator+(QString, const char*) */
+        pm.load(path, 0, QPixmap::Auto);
+    }
     return pm;
 }
 
@@ -1396,7 +1399,7 @@ QString string2img(QString s, QString dir, int flag)
 
     pm.save(path, "PNG");        /* 0x4dffd4 — the result ignored */
     return QString("<img src = \"") + path
-           + QString::fromLatin1("\" />", -1);
+           + "\" />";
                                  /* 0x4dffec/0x4e005c */
 }
 

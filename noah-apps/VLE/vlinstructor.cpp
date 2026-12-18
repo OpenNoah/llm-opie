@@ -98,7 +98,7 @@ VLInstructor::VLInstructor(QString& path, bool b, VLPackage* pkg,
     m_path = path;
     m_pkg = pkg;
     m_b = b;
-    QString xml = m_path + QString::fromLatin1(".xml", -1);
+    QString xml = m_path + ".xml";
     if (!parseRubric(xml, m_rubric)) {
         m_rubric.str1 = "";
         m_rubric.str2 = "";

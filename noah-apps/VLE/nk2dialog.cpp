@@ -129,7 +129,7 @@ void NK2Dialog::resetCaption()
     int len = s.length();                 /* vendor: QStringData::len @+12 */
     while (budget < fm.width(s, -1) && len > 0) {
         len--;
-        s = m_caption.left(len) + QString::fromLatin1("...", -1);
+        s = m_caption.left(len) + "...";
     }
     /* vendor: tail-call via zero data slot [0x64509c](this, s) — the
      * base QWidget::setCaption (a NK2Dialog::setCaption call would
