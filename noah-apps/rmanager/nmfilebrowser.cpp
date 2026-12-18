@@ -115,24 +115,23 @@ void NMFileBrowser::init( const QString & dir )
     SetCustomButtons( 7 );
     setCaption( tr( "Resource Manager" ) );
 
-    QString lnk = QPEApplication::qpeDir();
-    lnk += QString::fromLatin1( "apps/5Settings/resourcemanager.desktop", -1 );
-    AppLnk app( lnk );
-    setIcon( app.pixmap() );
+    setIcon( AppLnk( QPEApplication::qpeDir() + "apps/5Settings/resourcemanager.desktop" ).pixmap() );
 
     connect( qApp, SIGNAL( aboutToQuit() ), this, SLOT( cleanUp() ) );
 
-    Config cfg( QString( "Filebrowser" ), Config::File );
+    // vendor 0x41a39c: li a2,1 -- Config::User (~/Settings/Filebrowser.conf);
+    // ours had Config::File, a cwd-relative file (fixed 2026-12-18).
+    Config cfg( QString( "Filebrowser" ), Config::User );
     cfg.setGroup( QString( "View" ) );
     // Audit 2026-12-15 lead, now verified in the vendor init (0x41a044): the
     // defaults are Hidden="FALSE" (0x41a498), Symlinks="TRUE" (0x41a5e0),
     // Thumbnails="FALSE" (0x41a71c) -- ours had Symlinks="FALSE".
-    bool hidden = cfg.readEntry( QString( "Hidden" ), QString( "FALSE" ) ) == QString( "TRUE" );
-    bool symlinks = cfg.readEntry( QString( "Symlinks" ), QString( "TRUE" ) ) == QString( "TRUE" );
-    bool thumbnails = cfg.readEntry( QString( "Thumbnails" ), QString( "FALSE" ) ) == QString( "TRUE" );
+    bool hidden = cfg.readEntry( QString( "Hidden" ), QString( "FALSE" ) ) == "TRUE";
+    bool symlinks = cfg.readEntry( QString( "Symlinks" ), QString( "TRUE" ) ) == "TRUE";
+    bool thumbnails = cfg.readEntry( QString( "Thumbnails" ), QString( "FALSE" ) ) == "TRUE";
     cfg.setGroup( QString( "Menu" ) );
     // KeepOpen defaults to "TRUE" in the vendor (0x41a8e4); ours had "FALSE".
-    bool keepOpen = cfg.readEntry( QString( "KeepOpen" ), QString( "TRUE" ) ) == QString( "TRUE" );
+    bool keepOpen = cfg.readEntry( QString( "KeepOpen" ), QString( "TRUE" ) ) == "TRUE";
 
     QColor bg( 0xbe, 0xc5, 0xca );
     m_pZone = new QWidget( this, 0 );
@@ -180,9 +179,7 @@ void NMFileBrowser::init( const QString & dir )
     fileView->installEventFilter( this );
 
     m_pTip = new QLabel( this, 0, 0x11 );
-    QString tp = QPEApplication::qpeDir();
-    tp += QString::fromLatin1( "pics/np1000/systemsettings/tis_1.png", -1 );
-    QPixmap pix( tp, 0, QPixmap::Auto );
+    QPixmap pix( QPEApplication::qpeDir() + "pics/np1000/systemsettings/tis_1.png", 0, QPixmap::Auto );
     m_pTip->setPixmap( pix );
     m_pTip->setGeometry( ( 320 - pix.width() ) / 2, ( 200 - pix.height() ) / 2,
                          pix.width(), pix.height() );

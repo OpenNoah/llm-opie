@@ -31,7 +31,9 @@ NMFileTypeIconSet * NMFileTypeIconSet::Instance()
 
 QPixmap NMFileTypeIconSet::icon( QString name )
 {
-    Config cfg( QString( "qpe" ), Config::File );
+    // vendor 0x43c7a4: li a2,1 -- Config::User (~/Settings/qpe.conf); ours
+    // had Config::File, a cwd-relative file (fixed 2026-12-18).
+    Config cfg( QString( "qpe" ), Config::User );
     cfg.setGroup( QString( "FileTypeIcon" ) );
 
     if ( name.isNull() || name.isEmpty() )       // RE: vendor checks QStringData fields

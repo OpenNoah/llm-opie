@@ -134,32 +134,29 @@ int NMResultItem::launch()
 {
     // Application association: $OPIEDIR/apps/resourcemanager.app, group MineType, keyed by
     // the lower-cased extension.
-    QString cfgPath = QString( getenv( "OPIEDIR" ) );
-    cfgPath += QString::fromLatin1( "/apps/resourcemanager.app", -1 );
-    Config cfg( cfgPath, Config::User );
+    // vendor 0x422e14 (2026-12-18): Config::File (a2 = 0) -- the path is
+    // used literally (ours used Config::User, i.e. ~/Settings/<path>.conf,
+    // so the association never loaded). The one-argument readEntryDirect (the
+    // const overload, default QString::null); the launch is gated on
+    // lnk.isValid() (mLinkFile at +64) -- NOT on the exec string, as ours
+    // was (we returned -1 for a non-null empty exec and launched an invalid
+    // link).
+    Config cfg( QString( getenv( "OPIEDIR" ) ) + "/apps/resourcemanager.app", Config::File );
     cfg.setGroup( QString( "MineType" ) );
 
-    QString ext = getFileType().lower();
-    QString app = cfg.readEntryDirect( ext, QString() );
+    QString app = cfg.readEntryDirect( getFileType().lower() );
 
-    if ( !app.isNull() && !app.isEmpty() ) {
-        QString lnkPath = QPEApplication::qpeDir();
-        lnkPath += app;
-        AppLnk lnk( lnkPath );
-        QString exe = lnk.exec();
-        if ( exe.isNull() || exe.length() != 0 ) {
-            Global::terminate( &lnk );
-            QString fmt = QString( "%1######%2" ).arg( exe, 0 );
-            QString cmd = fmt.arg( fileInfo.filePath(), 0 );
-            QTextCodec * gbk = QTextCodec::codecForName( "gbk", 0 );
-            QCString c8 = cmd.local8Bit();
-            QString u = gbk->toUnicode( c8.data() );
-            Global::xxExecute( u, QString() );
-            return 0;
-        }
-        return -1;
+    if ( app.isNull() || app.isEmpty() )
+        return privateLaunch();
+
+    AppLnk lnk( QPEApplication::qpeDir() + app );
+    if ( lnk.isValid() ) {
+        Global::terminate( &lnk );
+        QString cmd = QString( "%1######%2" ).arg( lnk.exec() ).arg( fileInfo.filePath() );
+        Global::xxExecute( QTextCodec::codecForName( "gbk" )->toUnicode( cmd.local8Bit().data() ), QString::null );
+        return 0;
     }
-    return privateLaunch();
+    return -1;
 }
 
 int NMResultItem::privateLaunch()

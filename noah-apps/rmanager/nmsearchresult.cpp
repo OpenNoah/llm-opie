@@ -61,22 +61,21 @@ void NMSearchResult::init( const QString & dir )
     setWFlags( getWFlags() | WStyle_ContextHelp );
     // RE: the vendor also sets a flag byte at +0x30 of the dialog base here (not recovered).
 
-    QString lnk = QPEApplication::qpeDir();
-    lnk += QString::fromLatin1( "apps/5Settings/resourcemanager.desktop", -1 );
-    AppLnk app( lnk );
-    setIcon( app.pixmap() );
+    setIcon( AppLnk( QPEApplication::qpeDir() + "apps/5Settings/resourcemanager.desktop" ).pixmap() );
 
     setCaption( tr( "Search" ) );
 
     connect( qApp, SIGNAL( aboutToQuit() ), this, SLOT( cleanUp() ) );
 
-    Config cfg( QString( "Filebrowser" ), Config::File );
+    // vendor 0x436a64: li a2,1 -- Config::User (~/Settings/Filebrowser.conf);
+    // ours had Config::File, a cwd-relative file (fixed 2026-12-18).
+    Config cfg( QString( "Filebrowser" ), Config::User );
     cfg.setGroup( QString( "View" ) );
-    bool hidden = cfg.readEntry( QString( "Hidden" ), QString( "FALSE" ) ) == QString( "TRUE" );
-    bool symlinks = cfg.readEntry( QString( "Symlinks" ), QString( "TRUE" ) ) == QString( "TRUE" );
-    bool thumbnails = cfg.readEntry( QString( "Thumbnails" ), QString( "FALSE" ) ) == QString( "TRUE" );
+    bool hidden = cfg.readEntry( QString( "Hidden" ), QString( "FALSE" ) ) == "TRUE";
+    bool symlinks = cfg.readEntry( QString( "Symlinks" ), QString( "TRUE" ) ) == "TRUE";
+    bool thumbnails = cfg.readEntry( QString( "Thumbnails" ), QString( "FALSE" ) ) == "TRUE";
     cfg.setGroup( QString( "Menu" ) );
-    bool keepOpen = cfg.readEntry( QString( "KeepOpen" ), QString( "TRUE" ) ) == QString( "TRUE" );
+    bool keepOpen = cfg.readEntry( QString( "KeepOpen" ), QString( "TRUE" ) ) == "TRUE";
 
     QColor bg( 0xbe, 0xc5, 0xca );
     QWidget * zone = new QWidget( this, 0, 0 );
@@ -87,7 +86,8 @@ void NMSearchResult::init( const QString & dir )
     icon->setBackgroundColor( bg );
     m_pIcon = icon;
     QString pic = QPEApplication::qpeDir();
-    pic += QString::fromLatin1( "pics/np1000/explorer/local.png", -1 );
+    pic += QString( "pics/np1000/explorer/" );   // vendor: two appends
+    pic += QString( "local.png" );
     icon->setPixmap( QPixmap( pic, 0, QPixmap::Auto ) );
     icon->hide();
 
@@ -116,13 +116,14 @@ void NMSearchResult::init( const QString & dir )
     connect( m_pView, SIGNAL( selectionChanged() ), this, SLOT( updateStateLabel() ) );
     connect( m_pView, SIGNAL( clickDirItem(QString) ), this, SLOT( procDirItem(QString) ) );
 
-    setWFlags( getWFlags() & ~0x200 );
+    // vendor 0x437608: an inline AND -- clearWFlags(0x200). Ours called
+    // setWFlags(getWFlags() & ~0x200), which in Qt 2 ORs the flags in
+    // (qwidget.h:810) and so never cleared the bit (fixed 2026-12-18).
+    clearWFlags( 0x200 );
 
     QLabel * tip = new QLabel( this, 0, 0x11 );
     m_pTip = tip;
-    QString tp = QPEApplication::qpeDir();
-    tp += QString::fromLatin1( "pics/np1000/systemsettings/tis_1.png", -1 );
-    QPixmap pix( tp, 0, QPixmap::Auto );
+    QPixmap pix( QPEApplication::qpeDir() + "pics/np1000/systemsettings/tis_1.png", 0, QPixmap::Auto );
     tip->setPixmap( pix );
     tip->setGeometry( ( 320 - pix.width() ) / 2, ( 200 - pix.height() ) / 2,
                       pix.width(), pix.height() );
