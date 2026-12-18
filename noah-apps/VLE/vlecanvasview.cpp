@@ -4131,16 +4131,16 @@ int VLECanvasView::findObject(int x, int y)
      * 5. THE TAIL (@0x531240): creat_key != −1 → **return
      *    find_obj_to_move(x, y)** (the 3836-B stub). creat_key == −1 →
      *    **do_creat_dianxian(x, y)** (the 5936-B stub): ret == 1 →
-     *    **return 50** (THE PROLOGUE t1 QUIRK); ret == 2 → **need_redo
-     *    = 1; return 50**; ret == −1 → THE WIRE-CLEANUP: creat_key = 0;
+     *    return 1; ret == 2 → need_redo = 1; creat_key = 0; return 1
+     *    (corrected 2026-12-18: the delay-slot li t1,1 overrides the
+     *    prologue's t1 = 50); ret == −1 → THE WIRE-CLEANUP: creat_key = 0;
      *    dianxian_lian1 = 0; **dianxian[just_obj_no].+816 = 0** (the
      *    delay-slot store — BEFORE auto_make_dotxy, whose a0 =
      *    just_obj_no setup is DEAD); m_original.resize(0, 0); redraw();
      *    NK2MessageBox::message("", tr('已超过最大节点数，电线创建无效'
      *    @0x5D1138), the [gp-29988] = QString::null button args (the skeleton's
      *    QString() precedent), 0, 0); → find_obj_to_move(x, y). ret
-     *    other → find_obj_to_move (the li t1,1 @0x5312C0 is DEAD —
-     *    overwritten).
+     *    other → find_obj_to_move.
      * GATE SAFETY: event-driven. */
     int ss = show_sign;
     /* --- SECTION 1: the hdbzq scan (the show_sign branch) --- */
@@ -4292,11 +4292,16 @@ int VLECanvasView::findObject(int x, int y)
     if (creat_key != -1)
         return find_obj_to_move(x, y);
     int ret = do_creat_dianxian(x, y);
+    /* objdump (2026-12-18): both paths return t1 = 1, set by the
+     * delay-slot li t1,1 @0x5312c0 / @0x53144c (the old reading kept
+     * the prologue's t1 = 50), and ret == 2 also clears creat_key
+     * (sw zero,0(s3) @0x531444). */
     if (ret == 1)
-        return 50;                              /* THE PROLOGUE t1 QUIRK */
+        return 1;
     if (ret == 2) {
         need_redo = 1;
-        return 50;                              /* same quirk */
+        creat_key = 0;
+        return 1;
     }
     if (ret == -1) {
         /* THE WIRE-CLEANUP: */
@@ -4307,8 +4312,8 @@ int VLECanvasView::findObject(int x, int y)
         auto_make_dotxy();                      /* (the a0 setup DEAD) */
         m_original.resize(0, 0);
         redraw();
-        NK2MessageBox::message(QString(),
-                               tr(GBK_MAXNODE_MSG), QString(), 0, 0);
+        NK2MessageBox::message("", tr(GBK_MAXNODE_MSG),
+                               QString::null, 0, 0);   /* QString("") + the null ref */
     }
     return find_obj_to_move(x, y);
 }
