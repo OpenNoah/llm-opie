@@ -503,6 +503,14 @@ struct FtoObj {
 };
 #define FOBJ(i)     ((*(FtoObj (*)[200])fact_two_obj)[i])
 
+/* One pic record (16 B; createTuPian, moveOther). */
+struct PicObj {
+    QImage* img;   /* +0 */
+    int     x, y;  /* +4/+8 */
+    int     flag;  /* +12 */
+};
+#define PIC(i)      ((*(PicObj (*)[200])pic)[i])
+
 
 /* loadFactImage — @0x58DC40 (2044 B). Resets the record's picture to a
  * fresh copy of its component's source image (by type; the meters with
@@ -4571,47 +4579,126 @@ void VLECanvasView::moveHuaPian()
     redraw();
 }
 
+/* moveOther — @0x526EA4 (2140 B). The drag preview for everything that
+ * has no dedicated mover (mouseMove's `moving` path). Implemented
+ * 2026-12-18 (notes 16 §87); checked against the disassembly only.
+ * - adjust_key == -1 (a wire point is being dragged): the point's y,
+ *   and its x only when adjust_dianxian_key == 1 (vendor quirk: the y
+ *   is stored unconditionally), then redraw().
+ * - Otherwise: back up the screen, and draw two cyan, unfilled
+ *   rectangles (the old and the new position) on it:
+ *   - types 12/41/51/71/81: a fixed half-size per type;
+ *   - 1000 (a note): the note's +12/+16 width/height, from the corner;
+ *   - 4000 (a picture): the image's half width/height, centred;
+ *   - the generic types (1, 2, 4..8, 13, 14, 21..25, 52..55, 61, 62,
+ *     82..85, 91..95): the half-size pair from the record's palette,
+ *     selected by its +8 state (pal[30 + 2*state], pal[31 + 2*state]).
+ *   Then old_x/old_y take the new position. Any other type (3, 9..11,
+ *   ...) draws nothing and leaves old_x/old_y alone.
+ * - Then end the painter and repaint the whole widget. */
 void VLECanvasView::moveOther()
 {
-    /* @0x526EA4 (2140 B — DECODED 8gI, COMMENT-ONLY: THE GENERIC DRAG
-     * RENDERER — mouseMove's byte600/moving target. WHY COMMENT-ONLY:
-     * the 504-line branch tree with **14 VLPainter::Rectangle call
-     * sites** (527024/527094/527128/52719c/5273f4/527430/527490/
-     * 5274cc/52753c/527590/5275e8/527624/52767c/5276b8) — the full
-     * per-path coordinate math lands with the render round. THE
-     * STRUCTURE (checkpoint):
-     * 0. adjust_key == −1 → THE WIRE-POINT PATH (0x527260): if
-     *    adjust_dianxian_key == 1 → 0x527338; else the wire-point draw (the
-     *    dianxian base + adjust_dianxian_no + just_obj_no — the wire-mode
-     *    point being dragged).
-     * 1. THE SETUP: **m_back = m_screen** (QPixmap::operator= @0x526EF4
-     *    — the drag ghost base); VLPainter painter(sp+40, &m_screen);
-     *    QColor c(sp+32); **c.setRgb(0, 255, 255) — CYAN**;
-     *    painter.setPen(**the QColor overload** — NOT QPen!
-     *    _ZN8QPainter6setPenERK6QColor @0x526F48); setBrush(NoBrush).
-     * 2. THE DISPATCH on adjust_key (the slti-52 DEAD quirk —
-     *    overwritten by slti-86): == −1 → the wire path; < 56 →
-     *    0x5270AC (whose bnez → 0x5272FC ALWAYS — v0 = 1 held); < 86
-     *    → 0x5272CC; == 1000 → 0x5274E4 (the note); < 1001 → 0x5273A0;
-     *    == 4000 → **THE PIC PATH** (0x526FB0 — decoded); else →
-     *    0x5271C4.
-     * 3. THE PIC PATH (adjust_key == 4000 — THE PICTURE OBJECT —
-     *    FULLY DECODED): j = just_obj_no; **pic[j] (the 16-B entries —
-     *    [pic+j*16] → the image struct: +4 = w, +8 = h)**; the
-     *    centering halves: (w + (w>>31... the srl/addu/sra ROUNDING
-     *    idiom))/2 — **THE AXES TRANSPOSED (the quirk): the x-span uses
-     *    ± h/2 and the y-span uses ± w/2**; TWO RECTANGLES per image —
-     *    **the drag GHOST**: Rectangle((old_x−d_x)−h/2, (old_y−d_y)−
-     *    w/2, (old_x−d_x)+h/2, (old_y−d_y)+w/2) — the OLD position —
-     *    then Rectangle((raw584−d_x)−h/2, (raw588−d_y)−w/2, ...+h/2,
-     *    ...+w/2) — the CURRENT position; then b 0x5271B0.
-     * 4. THE TAILS: repaint(0, 0, crect.w, crect.h, FALSE) @0x527208
-     *    (the rect().width()/height() identity — the 8gC pattern);
-     *    redraw() @0x5272B0; the QPainter destructor ×2 (the painter
-     *    teardown sites).
-     * THE DEPS: VLPainter (8eE REAL ✓), QColor ✓, QPixmap ✓, repaint ✓,
-     * pic/old_x/old_y/d_x/d_y declared ✓ — NOTHING blocks it; the
-     * comment-only status is PURELY the 14-path math volume. */
+    if (adjust_key == -1) {
+        if (adjust_dianxian_key == 1)
+            dianxian[adjust_dianxian_no * 212 + just_obj_no * 2 + 4] =
+                m_icoords576[2];
+        dianxian[adjust_dianxian_no * 212 + just_obj_no * 2 + 5] =
+            m_icoords576[3];
+        redraw();
+        return;
+    }
+    m_back = m_screen;
+    VLPainter painter(&m_screen);
+    QColor c(0, 255, 255);   /* cyan; the inline ctor is just setRgb */
+    painter.setPen(c);
+    painter.setBrush(Qt::NoBrush);
+    switch (adjust_key) {
+    case 1: case 2:
+    case 4: case 5: case 6: case 7: case 8:
+    case 13: case 14:
+    case 21: case 22: case 23: case 24: case 25:
+    case 52: case 53: case 54: case 55:
+    case 61: case 62:
+    case 82: case 83: case 84: case 85:
+    case 91: case 92: case 93: case 94: case 95:
+    {
+        int k = FOBJ(just_obj_no).flag - 1;   /* a separate statement: the */
+        painter.Rectangle(                    /* vendor keeps the -1 unfolded */
+            (old_x - d_x) - FOBJ(just_obj_no).pal[32 + 2 * k],
+            (old_y - d_y) - FOBJ(just_obj_no).pal[33 + 2 * k],
+            (old_x - d_x) + FOBJ(just_obj_no).pal[32 + 2 * k],
+            (old_y - d_y) + FOBJ(just_obj_no).pal[33 + 2 * k]);
+        k = FOBJ(just_obj_no).flag - 1;
+        painter.Rectangle(
+            (m_icoords576[2] - d_x) - FOBJ(just_obj_no).pal[32 + 2 * k],
+            (m_icoords576[3] - d_y) - FOBJ(just_obj_no).pal[33 + 2 * k],
+            (m_icoords576[2] - d_x) + FOBJ(just_obj_no).pal[32 + 2 * k],
+            (m_icoords576[3] - d_y) + FOBJ(just_obj_no).pal[33 + 2 * k]);
+    }
+        old_x = m_icoords576[2];
+        old_y = m_icoords576[3];
+        break;
+    case 12:
+        painter.Rectangle((old_x - d_x) - 48, (old_y - d_y) - 19,
+                          (old_x - d_x) + 48, (old_y - d_y) + 19);
+        painter.Rectangle((m_icoords576[2] - d_x) - 48, (m_icoords576[3] - d_y) - 19,
+                          (m_icoords576[2] - d_x) + 48, (m_icoords576[3] - d_y) + 19);
+        old_x = m_icoords576[2];
+        old_y = m_icoords576[3];
+        break;
+    case 41: case 51:
+        painter.Rectangle((old_x - d_x) - 30, (old_y - d_y) - 27,
+                          (old_x - d_x) + 30, (old_y - d_y) + 27);
+        painter.Rectangle((m_icoords576[2] - d_x) - 30, (m_icoords576[3] - d_y) - 27,
+                          (m_icoords576[2] - d_x) + 30, (m_icoords576[3] - d_y) + 27);
+        old_x = m_icoords576[2];
+        old_y = m_icoords576[3];
+        break;
+    case 71:
+        painter.Rectangle((old_x - d_x) - 26, (old_y - d_y) - 17,
+                          (old_x - d_x) + 26, (old_y - d_y) + 17);
+        painter.Rectangle((m_icoords576[2] - d_x) - 26, (m_icoords576[3] - d_y) - 17,
+                          (m_icoords576[2] - d_x) + 26, (m_icoords576[3] - d_y) + 17);
+        old_x = m_icoords576[2];
+        old_y = m_icoords576[3];
+        break;
+    case 81:
+        painter.Rectangle((old_x - d_x) - 21, (old_y - d_y) - 14,
+                          (old_x - d_x) + 21, (old_y - d_y) + 14);
+        painter.Rectangle((m_icoords576[2] - d_x) - 21, (m_icoords576[3] - d_y) - 14,
+                          (m_icoords576[2] - d_x) + 21, (m_icoords576[3] - d_y) + 14);
+        old_x = m_icoords576[2];
+        old_y = m_icoords576[3];
+        break;
+    case 1000:
+        painter.Rectangle(old_x - d_x, old_y - d_y,
+                          (old_x - d_x) + ZSS(just_obj_no).w12,
+                          (old_y - d_y) + ZSS(just_obj_no).w16);
+        painter.Rectangle(m_icoords576[2] - d_x, m_icoords576[3] - d_y,
+                          (m_icoords576[2] - d_x) + ZSS(just_obj_no).w12,
+                          (m_icoords576[3] - d_y) + ZSS(just_obj_no).w16);
+        old_x = m_icoords576[2];
+        old_y = m_icoords576[3];
+        break;
+    case 4000: {
+        painter.Rectangle((old_x - d_x) - PIC(just_obj_no).img->width() / 2,
+                          (old_y - d_y) - PIC(just_obj_no).img->height() / 2,
+                          (old_x - d_x) + PIC(just_obj_no).img->width() / 2,
+                          (old_y - d_y) + PIC(just_obj_no).img->height() / 2);
+        painter.Rectangle((m_icoords576[2] - d_x) - PIC(just_obj_no).img->width() / 2,
+                          (m_icoords576[3] - d_y) - PIC(just_obj_no).img->height() / 2,
+                          (m_icoords576[2] - d_x) + PIC(just_obj_no).img->width() / 2,
+                          (m_icoords576[3] - d_y) + PIC(just_obj_no).img->height() / 2);
+        old_x = m_icoords576[2];
+        old_y = m_icoords576[3];
+        break;
+    }
+    default:
+        break;
+    }
+    painter.end();
+    QRect r = rect();
+    repaint(0, 0, r.width(), r.height(), FALSE);
 }
 
 int VLECanvasView::createObject()
@@ -6610,12 +6697,6 @@ int VLECanvasView::createHeiHeZi()
  * QImage* +0, x/y +4/+8, flag +12), lets the user pick a picture under
  * VLE_PICTURE_DIR and loads it. Notes 16 §78. */
 extern QString VLE_PICTURE_DIR;   /* vlfile.cpp, 0x6484AC */
-struct PicObj {
-    QImage* img;   /* +0 */
-    int     x, y;  /* +4/+8 */
-    int     flag;  /* +12 */
-};
-#define PIC(i)      ((*(PicObj (*)[200])pic)[i])
 int VLECanvasView::createTuPian()
 {
     int i;
