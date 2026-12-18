@@ -4906,42 +4906,55 @@ void VLECanvasView::moveOther()
 
 int VLECanvasView::createObject()
 {
-    /* @0x553f2c (1108 B — DECODED via the 8fC mini-emulator trace): the
-     * creat_key dispatcher — the vendor's binary-search switch over the
-     * key global (creat_key @0x7656E8) with the 26 machine-verified cases
-     * (the enum E_CREATE_KEY) → the create* tail calls (jr t9). The
-     * default: return (the epilogue move v0,zero @0x5540ec — the void
-     * return with the zeroed v0 artifact). The vendor's tree also carries
-     * the DEAD li artifacts (2,3,5,13,21,22,51,82,83,86,96,2001,3000 —
-     * they trace to the default — not cases). */
+    /* @0x553f2c (1108 B): the creat_key dispatcher. The vendor compiles
+     * the switch into a binary decision tree with 38 cases, each ending
+     * in a create* tail call (jr t9). The default returns 0. An earlier
+     * decode followed the tree without the branch delay slots, so it
+     * found only 26 cases and filed the other keys as dead. That left
+     * resistors, power supplies, batteries, ammeters, leads, the SPDT
+     * switch, diodes, the rod, the AC generator and curves impossible to
+     * create; key 1 also went to the resistance wire instead of the
+     * resistor. Now IDENTICAL. Notes 16 §91. */
     switch (creat_key) {
-    case E_KEY_1:    return createDianZhuShi();      
-    case E_KEY_4:    return createShuZiFuTeBiao();   
-    case E_KEY_6:    return createDengPao();         
-    case E_KEY_7:    return createDanDanKaiGuan();   
-    case E_KEY_8:    return createBaoXianShi();      
-    case E_KEY_12:   return createBianZhuQi();       
-    case E_KEY_14:   return createBianZhuXiang();    
-    case E_KEY_23:   return createGanDianChiZhu();   
-    case E_KEY_24:   return createXuDianChiZhu();    
-    case E_KEY_25:   return createDianChi9V();       
-    case E_KEY_41:   return createPuTongFuTeBiao();  
-    case E_KEY_52:   return createDianLiuJi();       
-    case E_KEY_53:   return createShuZiOuMuBiao();   
-    case E_KEY_54:   return createWanYongBiao();     
-    case E_KEY_55:   return createWeiAnBiao();       
-    case E_KEY_61:   return createXinHaoDeng();      
-    case E_KEY_62:   return createDianLing();        
-    case E_KEY_81:   return createJiDianQi();        
-    case E_KEY_84:   return createShuiWeiJi();       
-    case E_KEY_85:   return createWenDuJi();         
-    case E_KEY_91:   return createXianQuanChiTie();  
-    case E_KEY_94:   return createZhiLiuDianDongJi();
-    case E_KEY_95:   return createZhiLiuFaDianJi();  
-    case E_KEY_1000: return createZhuShi();          
-    case E_KEY_2000: return createHeiHeZi();         
-    case E_KEY_4000: return createTuPian();          
-    default: return 0;  /* @0x5540e8 — move v0,zero; jr ra — the INT 0 */
+    case E_KEY_1:     return createDianZhu();
+    case E_KEY_2:     return createDianYuan();
+    case E_KEY_4:     return createShuZiFuTeBiao();
+    case E_KEY_5:     return createShuZiAnPeiBiao();
+    case E_KEY_6:     return createDengPao();
+    case E_KEY_7:     return createDanDanKaiGuan();
+    case E_KEY_8:     return createBaoXianShi();
+    case E_KEY_12:    return createBianZhuQi();
+    case E_KEY_13:    return createDianZhuShi();
+    case E_KEY_14:    return createBianZhuXiang();
+    case E_KEY_21:    return createGanDianChi();
+    case E_KEY_22:    return createXuDianChi();
+    case E_KEY_23:    return createGanDianChiZhu();
+    case E_KEY_24:    return createXuDianChiZhu();
+    case E_KEY_25:    return createDianChi9V();
+    case E_KEY_41:    return createPuTongFuTeBiao();
+    case E_KEY_51:    return createPuTongAnPeiBiao();
+    case E_KEY_52:    return createDianLiuJi();
+    case E_KEY_53:    return createShuZiOuMuBiao();
+    case E_KEY_54:    return createWanYongBiao();
+    case E_KEY_55:    return createWeiAnBiao();
+    case E_KEY_61:    return createXinHaoDeng();
+    case E_KEY_62:    return createDianLing();
+    case E_KEY_71:    return createDanShuangKaiGuan();
+    case E_KEY_81:    return createJiDianQi();
+    case E_KEY_82:    return createErJiGuan();
+    case E_KEY_83:    return createDaoXian();
+    case E_KEY_84:    return createShuiWeiJi();
+    case E_KEY_85:    return createWenDuJi();
+    case E_KEY_91:    return createXianQuanChiTie();
+    case E_KEY_92:    return createChiLiXian();
+    case E_KEY_93:    return createJiuLiuFaDianJi();
+    case E_KEY_94:    return createZhiLiuDianDongJi();
+    case E_KEY_95:    return createZhiLiuFaDianJi();
+    case E_KEY_1000:  return createZhuShi();
+    case E_KEY_2000:  return createHeiHeZi();
+    case E_KEY_3000:  return createQuXian();
+    case E_KEY_4000:  return createTuPian();
+    default: return 0;  /* @0x5540e8 — move v0,zero; jr ra */
     }
     return 0;   /* unreachable-with-empty-cases — the create* chain's value
                    (the int assumption — §38en) */
@@ -5024,6 +5037,140 @@ int VLECanvasView::createDianZhuShi()
     creat_key = 0;
     return 1;
 }
+#define GBK_DIANZU \
+    "\xb5\xe7\xd7\xe8" /* 电阻 */
+
+#define GBK_DIANZU_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb5\xe7\xd7\xe8\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的电阻已经用完了。 */
+
+/* @0x548B64 (2136 B): the 电阻 (type 1), named 电阻N. Resistance d232 = 1.
+ * Picture: make_fact_two_obj_pic; dingyibl. Notes 16 §91. */
+int VLECanvasView::createDianZhu()
+{
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_DIANZU_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    FOBJ(i).type = 1;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[0] = -15;
+    FOBJ(i).pal[1] = 0;
+    FOBJ(i).pal[2] = -15;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[16] = 14;
+    FOBJ(i).pal[17] = 0;
+    FOBJ(i).pal[18] = 14;
+    FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[32] = 14;
+    FOBJ(i).pal[33] = 5;
+    FOBJ(i).pal[34] = 14;
+    FOBJ(i).pal[35] = 5;
+    FOBJ(i).pal[36] = 5;
+    FOBJ(i).pal[37] = 15;
+    FOBJ(i).pal[38] = 5;
+    FOBJ(i).pal[39] = 15;
+    FOBJ(i).pal[40] = 14;
+    FOBJ(i).pal[41] = 5;
+    FOBJ(i).pal[42] = 14;
+    FOBJ(i).pal[43] = 5;
+    FOBJ(i).pal[44] = 5;
+    FOBJ(i).pal[45] = 15;
+    FOBJ(i).pal[46] = 5;
+    FOBJ(i).pal[47] = 15;
+    int n;
+    for (n = 1; judge_name(tr(GBK_DIANZU) + QString::number(n, 10)); n++)
+        ;
+    FOBJ(i).name = tr(GBK_DIANZU) + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d232 = 1.0;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d240 = 0.0;
+    just_obj_no = i;
+    FOBJ(i).w16 = 0;
+    make_fact_two_obj_pic(i);
+    dingyibl(i, creat_key);
+    creat_key = 0;
+    return 1;
+}
+#define GBK_DIANYUAN \
+    "\xb5\xe7\xd4\xb4" /* 电源 */
+
+#define GBK_DIANYUAN_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb5\xe7\xd4\xb4\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的电源已经用完了。 */
+
+/* @0x5493BC (2148 B): the 电源 (type 2), named 电源N. EMF d240 = 1, internal resistance d232 = 0.
+ * Picture: make_fact_two_obj_pic; dingyibl. Notes 16 §91. */
+int VLECanvasView::createDianYuan()
+{
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_DIANYUAN_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    FOBJ(i).type = 2;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[0] = -15;
+    FOBJ(i).pal[1] = -17;
+    FOBJ(i).pal[2] = -12;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[16] = 13;
+    FOBJ(i).pal[17] = -17;
+    FOBJ(i).pal[18] = 11;
+    FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[32] = 20;
+    FOBJ(i).pal[33] = 18;
+    FOBJ(i).pal[34] = 20;
+    FOBJ(i).pal[35] = 18;
+    FOBJ(i).pal[36] = 18;
+    FOBJ(i).pal[37] = 20;
+    FOBJ(i).pal[38] = 18;
+    FOBJ(i).pal[39] = 20;
+    FOBJ(i).pal[40] = 20;
+    FOBJ(i).pal[41] = 18;
+    FOBJ(i).pal[42] = 20;
+    FOBJ(i).pal[43] = 18;
+    FOBJ(i).pal[44] = 18;
+    FOBJ(i).pal[45] = 20;
+    FOBJ(i).pal[46] = 18;
+    FOBJ(i).pal[47] = 20;
+    int n;
+    for (n = 1; judge_name(tr(GBK_DIANYUAN) + QString::number(n, 10)); n++)
+        ;
+    FOBJ(i).name = tr(GBK_DIANYUAN) + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d240 = 1.0;
+    FOBJ(i).d232 = 0.0;
+    just_obj_no = i;
+    FOBJ(i).w16 = 0;
+    make_fact_two_obj_pic(i);
+    dingyibl(i, creat_key);
+    creat_key = 0;
+    return 1;
+}
 /* @0x54CECC (3152 B): the 数字伏特表 (type 4). vleYiBiaoPan picks the
  * terminal direction; its getType() (1 or 2) becomes the in-use flag
  * and selects the picture and terminal palette. Notes 16 §76. */
@@ -5094,6 +5241,84 @@ int VLECanvasView::createShuZiFuTeBiao()
             FOBJ(i).pal[20] = -8;
             FOBJ(i).pal[21] = 15;
             *img = bmp_dianyabiao2.copy();
+        }
+        dingyibl(i, creat_key);
+    }
+    creat_key = 0;
+    return 1;
+}
+
+/* @0x54D91C (2640 B): the 数字安培表 (digital ammeter, type 5), named
+ * 数字安培表N. Like createShuZiFuTeBiao: vleYiBiaoPan picks the
+ * terminal direction, and its getType() (1 or 2) becomes the in-use flag
+ * and selects the picture (bmp_dianliubiao/bmp_dianliubiao2) and the
+ * terminal palette. Resistance d232 = 1e-50. Notes 16 §91. */
+int VLECanvasView::createShuZiAnPeiBiao()
+{
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""),
+            tr("\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xca\xfd\xd7\xd6\xb0\xb2\xc5\xe0\xb1\xed\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3"),   /* 实验室中的数字安培表已经用完了。 */
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    FOBJ(i).type = 5;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[32] = 18;
+    FOBJ(i).pal[33] = 17;
+    FOBJ(i).pal[34] = 18;
+    FOBJ(i).pal[35] = 17;
+    int n;
+    for (n = 1; judge_name(tr("\xca\xfd\xd7\xd6\xb0\xb2\xc5\xe0\xb1\xed") + QString::number(n, 10)); n++)
+        ;                                               /* 数字安培表 */
+    FOBJ(i).name = tr("\xca\xfd\xd7\xd6\xb0\xb2\xc5\xe0\xb1\xed") + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).jd[2] = jd + 3;
+    just_obj_no = i;
+    FOBJ(i).d232 = 1e-50;               /* the meter's resistance */
+    FOBJ(i).d240 = 0.0;
+    FOBJ(i).w16 = 0;
+    vleYiBiaoPan dlg(YB_SHUZI_ANPEIBIAO, parentWidget(), 0);
+    if (dlg.exec() != 1) {
+        FOBJ(i).flag = 0;
+        adjust_key = 0;
+        adjustObject(0);
+    } else {
+        FOBJ(i).flag = dlg.getType();
+        QImage* img = new QImage;
+        bmp_fact_two_obj[i] = (int)img;
+        if (FOBJ(i).flag == 1) {
+            FOBJ(i).pal[0] = -8;
+            FOBJ(i).pal[1] = 15;
+            FOBJ(i).pal[2] = -8;
+            FOBJ(i).pal[3] = 15;
+            FOBJ(i).pal[16] = 9;
+            FOBJ(i).pal[17] = 15;
+            FOBJ(i).pal[18] = 9;
+            FOBJ(i).pal[19] = 15;
+            *img = bmp_dianliubiao.copy();
+        } else if (FOBJ(i).flag == 2) {
+            FOBJ(i).pal[0] = 9;
+            FOBJ(i).pal[1] = 15;
+            FOBJ(i).pal[2] = 9;
+            FOBJ(i).pal[3] = 15;
+            FOBJ(i).pal[4] = 9;
+            FOBJ(i).pal[5] = 15;
+            FOBJ(i).pal[16] = -8;
+            FOBJ(i).pal[17] = 15;
+            FOBJ(i).pal[18] = -8;
+            FOBJ(i).pal[19] = 15;
+            FOBJ(i).pal[20] = -8;
+            FOBJ(i).pal[21] = 15;
+            *img = bmp_dianliubiao2.copy();
         }
         dingyibl(i, creat_key);
     }
@@ -5396,6 +5621,77 @@ int VLECanvasView::createBianZhuQi()
     creat_key = 0;
     return 1;
 }
+#define GBK_DANSHUANGKAIGUAN \
+    "\xb5\xa5\xb5\xb6\xcb\xab\xd6\xc0\xbf\xaa\xb9\xd8" /* 单刀双掷开关 @0x5D109C */
+
+#define GBK_DANSHUANGKAIGUAN_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb5\xa5\xb5\xb6\xcb\xab\xd6\xc0\xbf\xaa\xb9\xd8\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的单刀双掷开关已经用完了。 @0x5D1078 */
+
+#define GBK_QIJIAN_YONGWAN \
+    "\xc6\xf7\xbc\xfe\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" /* 器件已经用完了。 @0x5D10AC */
+
+/* One fact_ddszkg single-pole double-throw switch record (104 B). */
+struct DdsObj {
+    QString name;        /* +0 */
+    int     x, y;        /* +4/+8 */
+    int     flag;        /* +12 */
+    int     w16;         /* +16 */
+    int     state;       /* +20 the throw (0, 1 or 2) */
+    int     w[20];       /* +24.. (word k at +24 + 4k) */
+};
+#define DDSO(i)     ((*(DdsObj (*)[50])fact_ddszkg)[i])
+
+/* @0x52E4F0 (1460 B): the 单刀双掷开关 (SPDT switch, a fact_ddszkg
+ * record, selection key 71), plain name. Six junction ids and one
+ * internal wire (kind 2) from the common terminal to the first throw.
+ * Vendor quirk kept: when no wire slot is free (k >= 496) it reports
+ * 器件已经用完了。 and returns 0, leaving the record filled but unused
+ * (flag still 0) and jie_dot_no advanced. Notes 16 §91. */
+int VLECanvasView::createDanShuangKaiGuan()
+{
+    int i;
+    int* p = &DDSO(0).flag;
+    for (i = 0; i < 50; i++, p += 26)
+        if (*p == 0)
+            break;
+    if (i >= 49) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_DANSHUANGKAIGUAN_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    DDSO(i).x = m_icoords576[2];
+    DDSO(i).y = m_icoords576[3];
+    DDSO(i).name = tr(GBK_DANSHUANGKAIGUAN);
+    int jd = jie_dot_no;
+    DDSO(i).w[0] = jd + 1;              /* +24 */
+    DDSO(i).w[6] = jd + 3;              /* +48 */
+    DDSO(i).w[8] = jd + 5;              /* +56 */
+    DDSO(i).w[3] = jd + 2;              /* +36 */
+    DDSO(i).w[7] = jd + 4;              /* +52 */
+    DDSO(i).w[11] = jd + 6;             /* +68 */
+    DDSO(i).state = 0;
+    jie_dot_no = jd + 6;
+    int k;
+    int* q = &DXW(0, 205);
+    for (k = 0; k < 500; k++, q += 212)
+        if (*q == 0)
+            break;
+    if (k >= 496) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_QIJIAN_YONGWAN),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    DXW(k, 206) = jd + 7;               /* +824 */
+    just_obj_no = i;
+    DDSO(i).flag = 1;
+    DXW(k, 205) = 2;                    /* +820 the wire flag */
+    DXW(k, 2) = DDSO(i).w[3];
+    DXW(k, 3) = DDSO(i).w[7];
+    jie_dot_no = jd + 7;
+    creat_key = 0;
+    return 1;
+}
 #define GBK_BIANZHUXIANG \
     "\xb1\xe4\xd7\xe8\xcf\xe4" /* 变阻箱 @0x5CEB30 — the resistance box name */
 
@@ -5531,6 +5827,73 @@ int VLECanvasView::createGanDianChiZhu()
     creat_key = 0;
     return 1;
 }
+#define GBK_GANDIANCHI \
+    "\xb8\xc9\xb5\xe7\xb3\xd8" /* 干电池 */
+
+#define GBK_GANDIANCHI_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb8\xc9\xb5\xe7\xb3\xd8\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的干电池已经用完了。 */
+
+/* @0x54BD9C (2120 B): the 干电池 (type 21), named 干电池N. EMF d240 = 1.5, internal resistance d232 = 0.
+ * Picture: make_fact_two_obj_pic; dingyibl. Notes 16 §91. */
+int VLECanvasView::createGanDianChi()
+{
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_GANDIANCHI_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    FOBJ(i).type = 21;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[0] = -22;
+    FOBJ(i).pal[1] = 0;
+    FOBJ(i).pal[2] = -22;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[16] = 21;
+    FOBJ(i).pal[17] = 0;
+    FOBJ(i).pal[18] = 21;
+    FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[32] = 21;
+    FOBJ(i).pal[33] = 6;
+    FOBJ(i).pal[34] = 21;
+    FOBJ(i).pal[35] = 6;
+    FOBJ(i).pal[36] = 6;
+    FOBJ(i).pal[37] = 21;
+    FOBJ(i).pal[38] = 6;
+    FOBJ(i).pal[39] = 21;
+    FOBJ(i).pal[40] = 21;
+    FOBJ(i).pal[41] = 6;
+    FOBJ(i).pal[42] = 21;
+    FOBJ(i).pal[43] = 6;
+    FOBJ(i).pal[44] = 6;
+    FOBJ(i).pal[45] = 21;
+    FOBJ(i).pal[46] = 6;
+    FOBJ(i).pal[47] = 21;
+    int n;
+    for (n = 1; judge_name(tr(GBK_GANDIANCHI) + QString::number(n, 10)); n++)
+        ;
+    FOBJ(i).name = tr(GBK_GANDIANCHI) + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d240 = 1.5;
+    FOBJ(i).d232 = 0.0;
+    just_obj_no = i;
+    FOBJ(i).w16 = 0;
+    make_fact_two_obj_pic(i);
+    dingyibl(i, creat_key);
+    creat_key = 0;
+    return 1;
+}
 #define GBK_XUDIANCHIZHU \
     "\xd0\xee\xb5\xe7\xb3\xd8\xd7\xe9" /* 蓄电池组 @0x5CDEC0 — the storage-battery-pack name */
 
@@ -5594,6 +5957,64 @@ int VLECanvasView::createXuDianChiZhu()
     FOBJ(i).d232 = 0.0;
     just_obj_no = i;
     FOBJ(i).d264 = 0.0;
+    FOBJ(i).w16 = 0;
+    make_fact_two_obj_pic(i);
+    dingyibl(i, creat_key);
+    creat_key = 0;
+    return 1;
+}
+#define GBK_XUDIANCHI \
+    "\xd0\xee\xb5\xe7\xb3\xd8" /* 蓄电池 */
+
+#define GBK_XUDIANCHI_FULL \
+    "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xd0\xee\xb5\xe7\xb3\xd8\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3" \
+    /* 实验室中的蓄电池已经用完了。 */
+
+/* @0x54ACF0 (2108 B): the 蓄电池 (type 22), named 蓄电池N. EMF d240 = 2 (d232 is left as it was).
+ * Picture: make_fact_two_obj_pic; dingyibl. Notes 16 §91. */
+int VLECanvasView::createXuDianChi()
+{
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_XUDIANCHI_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    FOBJ(i).type = 22;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[0] = -16;
+    FOBJ(i).pal[1] = -18;
+    FOBJ(i).pal[2] = -6;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[16] = 12;
+    FOBJ(i).pal[17] = -16;
+    FOBJ(i).pal[18] = 6;
+    FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[32] = 20;
+    FOBJ(i).pal[33] = 19;
+    FOBJ(i).pal[34] = 20;
+    FOBJ(i).pal[35] = 19;
+    FOBJ(i).pal[36] = 20;
+    FOBJ(i).pal[37] = 19;
+    FOBJ(i).pal[38] = 20;
+    FOBJ(i).pal[39] = 19;
+    int n;
+    for (n = 1; judge_name(tr(GBK_XUDIANCHI) + QString::number(n, 10)); n++)
+        ;
+    FOBJ(i).name = tr(GBK_XUDIANCHI) + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d240 = 2.0;
+    FOBJ(i).jd[2] = jd + 3;
+    just_obj_no = i;
     FOBJ(i).w16 = 0;
     make_fact_two_obj_pic(i);
     dingyibl(i, creat_key);
@@ -5725,6 +6146,65 @@ int VLECanvasView::createPuTongFuTeBiao()
         dingyibl(i, creat_key);
     } else {
         F3W(i, 8) = 0;
+        adjust_key = 0;
+        adjustObject(0);
+    }
+    creat_key = 0;
+    return 1;
+}
+/* @0x550060 (2332 B): the 安培表 (0.6/3 A ammeter, a fact_06_3abiao
+ * record), named 安培表N. The same as createPuTongFuTeBiao on the
+ * sibling array: six junction ids, one internal wire (kind 2), then
+ * vleYiBiaoPan(YB_ANPEIBIAO) picks the terminal layout. getType() becomes
+ * the flag (+32), then initPuTongAnPeiBiaoJieXianZhu and dingyibl run.
+ * Unlike the voltmeter it does not set +36. Notes 16 §91. */
+#define F6REC(i)    ((*(F3Obj (*)[200])fact_06_3abiao)[i])
+#define F6W(i, k)   (F6REC(i).w[(k) - 1])
+int VLECanvasView::createPuTongAnPeiBiao()
+{
+    int i;
+    int* p = &F6W(0, 8);
+    for (i = 0; i < 200; i++, p += 36)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""),
+            tr("\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb0\xb2\xc5\xe0\xb1\xed\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3"),   /* 实验室中的安培表已经用完了。 */
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    F6W(i, 1) = m_icoords576[2];                        /* +4 x */
+    F6W(i, 2) = m_icoords576[3];                        /* +8 y */
+    int n;
+    for (n = 1; judge_name(tr("\xb0\xb2\xc5\xe0\xb1\xed") + QString::number(n, 10)); n++)
+        ;                                               /* 安培表 */
+    F6REC(i).name = tr("\xb0\xb2\xc5\xe0\xb1\xed") + QString::number(n, 10);
+    int jd = jie_dot_no;
+    F6W(i, 10) = jd + 1;                                /* +40 */
+    F6W(i, 13) = jd + 2;                                /* +52 */
+    F6W(i, 30) = jd + 3;                                /* +120 */
+    F6W(i, 16) = jd + 4;                                /* +64 */
+    F6W(i, 19) = jd + 5;                                /* +76 */
+    int t = jd + 6;
+    F6W(i, 31) = t;                                     /* +124 */
+    jie_dot_no = t;
+    int j;
+    int* q = &DXW(0, 205);
+    for (j = 0; j < 500; j++, q += 212)
+        if (*q == 0)
+            break;
+    DXW(j, 205) = 2;                                    /* +820 the wire flag */
+    DXW(j, 206) = jie_dot_no = t + 1;                   /* +824 */
+    DXW(j, 2) = F6W(i, 13);
+    DXW(j, 3) = F6W(i, 16);
+    just_obj_no = i;
+    vleYiBiaoPan dlg(YB_ANPEIBIAO, parentWidget(), 0);
+    if (dlg.exec() == 1) {
+        F6W(i, 8) = dlg.getType();                      /* +32 the flag */
+        initPuTongAnPeiBiaoJieXianZhu(i);
+        dingyibl(i, creat_key);
+    } else {
+        F6W(i, 8) = 0;
         adjust_key = 0;
         adjustObject(0);
     }
@@ -9387,6 +9867,70 @@ int VLECanvasView::createQuXian()
     return 1;
 }
 
+#define GBK_YINCHUXIAN \
+    "\xd2\xfd\xb3\xf6\xcf\xdf" /* 引出线 @0x5D123C */
+
+/* @0x532A48 (1276 B): the 引出线 (lead, type 83). The name is plain
+ * 引出线, with no number and no dingyibl. Its picture is a copy of
+ * bmp_yinchuxian. Vendor quirk kept: when the table is full it reports
+ * the diode's message (实验室中的二极管已经用完了。). Notes 16 §91. */
+int VLECanvasView::createDaoXian()
+{
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_ERJI_GUAN_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    FOBJ(i).type = 83;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[2] = -18;
+    FOBJ(i).pal[0] = -18;
+    FOBJ(i).pal[46] = 3;
+    FOBJ(i).pal[47] = 21;
+    FOBJ(i).pal[18] = 18;
+    FOBJ(i).pal[32] = 21;
+    FOBJ(i).pal[33] = 3;
+    FOBJ(i).pal[34] = 21;
+    FOBJ(i).pal[35] = 3;
+    FOBJ(i).pal[36] = 3;
+    FOBJ(i).pal[37] = 21;
+    FOBJ(i).pal[38] = 3;
+    FOBJ(i).pal[39] = 21;
+    FOBJ(i).pal[40] = 21;
+    FOBJ(i).pal[41] = 3;
+    FOBJ(i).pal[42] = 21;
+    FOBJ(i).pal[43] = 21;   /* vendor: 21, not 3 */
+    FOBJ(i).pal[44] = 3;
+    FOBJ(i).pal[45] = 21;
+    FOBJ(i).pal[1] = 0;
+    FOBJ(i).pal[16] = 18;
+    FOBJ(i).pal[17] = 0;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[19] = 0;
+    FOBJ(i).name = tr(GBK_YINCHUXIAN);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[1] = jd + 2;
+    FOBJ(i).jd[0] = jd + 1;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d240 = 0.0;
+    creat_key = 0;
+    just_obj_no = i;
+    FOBJ(i).w16 = 0;
+    FOBJ(i).d232 = 0.0;
+    QImage* img = new QImage;
+    bmp_fact_two_obj[i] = (int)img;
+    *img = bmp_yinchuxian.copy();
+    return 1;
+}
+
 /* @0x533328: the 二极管 (type 82). Picture: make_fact_two_obj_pic. Notes 16 §84. */
 int VLECanvasView::createErJiGuan()
 {
@@ -9502,6 +10046,76 @@ int VLECanvasView::createJiuLiuFaDianJi()
     bmp_fact_two_obj[i] = (int)img;
     return 1;
 }
+
+#define GBK_CHILIXIAN \
+    "\xbd\xf0\xca\xf4\xb8\xcb\xc7\xd0\xb8\xee\xb4\xc5\xc1\xa6\xcf\xdf" /* 金属杆切割磁力线 @0x5D12B8 */
+
+/* @0x534AF4 (1276 B): the 金属杆切割磁力线 (rod cutting the field
+ * lines, type 92), drawn by Draw_qiege_and_jinshugan. The rod starts at
+ * d256 = 68 with field d264 = 0.1 (d232 = 0.1 too), length d280 = 0.5,
+ * speed d272 = 0. The picture is a blank QImage, and the +576 counter is
+ * bumped. Plain name, no dingyibl. Notes 16 §91. */
+int VLECanvasView::createChiLiXian()
+{
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_DEVICE_FULL),
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    FOBJ(i).type = 92;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[18] = 63;
+    FOBJ(i).pal[0] = 63;
+    FOBJ(i).pal[16] = 63;
+    FOBJ(i).pal[2] = 63;
+    FOBJ(i).pal[46] = 22;
+    FOBJ(i).pal[47] = 68;
+    FOBJ(i).pal[3] = -19;
+    FOBJ(i).pal[19] = 20;
+    FOBJ(i).pal[32] = 68;
+    FOBJ(i).pal[33] = 22;
+    FOBJ(i).pal[34] = 68;
+    FOBJ(i).pal[35] = 22;
+    FOBJ(i).pal[36] = 22;
+    FOBJ(i).pal[37] = 68;
+    FOBJ(i).pal[38] = 22;
+    FOBJ(i).pal[39] = 68;
+    FOBJ(i).pal[40] = 68;
+    FOBJ(i).pal[41] = 22;
+    FOBJ(i).pal[42] = 68;
+    FOBJ(i).pal[43] = 22;
+    FOBJ(i).pal[44] = 22;
+    FOBJ(i).pal[45] = 68;
+    FOBJ(i).pal[1] = -19;
+    FOBJ(i).pal[17] = 20;
+    FOBJ(i).name = tr(GBK_CHILIXIAN);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[1] = jd + 2;
+    FOBJ(i).d280 = 0.5;
+    FOBJ(i).jd[0] = jd + 1;
+    jie_dot_no = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d256 = 68.0;
+    creat_key = 0;
+    just_obj_no = i;
+    FOBJ(i).d264 = 0.1;
+    FOBJ(i).w16 = 0;
+    FOBJ(i).d232 = 0.1;
+    FOBJ(i).d240 = 0.0;
+    FOBJ(i).d272 = 0.0;
+    QImage* img = new QImage;           /* a blank picture */
+    m_icoords576[0]++;                  /* +576 */
+    bmp_fact_two_obj[i] = (int)img;
+    return 1;
+}
+
 
 /* round 8fB — the .moc include (MOCGROUPS): Q_OBJECT; the 2 signals
  * (adjustObject(int)/stepRepaint() — the moc-generated Qt2 activate bodies)

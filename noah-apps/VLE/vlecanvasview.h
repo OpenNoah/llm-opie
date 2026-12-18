@@ -158,39 +158,47 @@ class QStringList;
  * The vendor's tree also carries DEAD li artifacts (2,3,5,13,21,22,51,82,
  * 83,86,96,2001,3000 — they trace to the default) — not cases. */
 enum E_CREATE_KEY {
-    E_KEY_1 = 1,      /* createDianZhuShi */
-    E_KEY_4 = 4,      /* createShuZiFuTeBiao */
-    E_KEY_6 = 6,      /* createDengPao */
-    E_KEY_7 = 7,      /* createDanDanKaiGuan */
-    E_KEY_8 = 8,      /* createBaoXianShi */
-    E_KEY_12 = 12,    /* createBianZhuQi */
-    E_KEY_14 = 14,    /* createBianZhuXiang */
-    E_KEY_23 = 23,    /* createGanDianChiZhu */
-    E_KEY_24 = 24,    /* createXuDianChiZhu */
-    E_KEY_25 = 25,    /* createDianChi9V */
-    E_KEY_41 = 41,    /* createPuTongFuTeBiao */
-    E_KEY_52 = 52,    /* createDianLiuJi */
-    E_KEY_53 = 53,    /* createShuZiOuMuBiao */
-    E_KEY_54 = 54,    /* createWanYongBiao */
-    E_KEY_55 = 55,    /* createWeiAnBiao */
-    E_KEY_61 = 61,    /* createXinHaoDeng */
-    E_KEY_62 = 62,    /* createDianLing */
-    E_KEY_81 = 81,    /* createJiDianQi */
-    E_KEY_84 = 84,    /* createShuiWeiJi */
-    E_KEY_85 = 85,    /* createWenDuJi */
-    E_KEY_91 = 91,    /* createXianQuanChiTie */
-    E_KEY_94 = 94,    /* createZhiLiuDianDongJi */
-    E_KEY_95 = 95,    /* createZhiLiuFaDianJi */
-    E_KEY_1000 = 1000, /* createZhuShi */
-    E_KEY_2000 = 2000, /* createHeiHeZi */
-    E_KEY_4000 = 4000, /* createTuPian */
-    E_KEY_NONE = 0    /* the default (the vendor's creat_key init) */
-    /* NOTE: createDianZhu/createDianYuan/createQuXian/createDaoXian/
-     * createChiLiXian/createErJiGuan/createGanDianChi/createXuDianChi/
-     * createDanShuangKaiGuan/createShuZiAnPeiBiao/createPuTongAnPeiBiao/
-     * createJiuLiuFaDianJi are NOT dispatched here — their creation paths
-     * = the other rounds (do_creat_dianxian/toCreateObject/the wire
-     * family). */
+    E_KEY_1 = 1,        /* createDianZhu */
+    E_KEY_2 = 2,        /* createDianYuan */
+    E_KEY_4 = 4,        /* createShuZiFuTeBiao */
+    E_KEY_5 = 5,        /* createShuZiAnPeiBiao */
+    E_KEY_6 = 6,        /* createDengPao */
+    E_KEY_7 = 7,        /* createDanDanKaiGuan */
+    E_KEY_8 = 8,        /* createBaoXianShi */
+    E_KEY_12 = 12,      /* createBianZhuQi */
+    E_KEY_13 = 13,      /* createDianZhuShi */
+    E_KEY_14 = 14,      /* createBianZhuXiang */
+    E_KEY_21 = 21,      /* createGanDianChi */
+    E_KEY_22 = 22,      /* createXuDianChi */
+    E_KEY_23 = 23,      /* createGanDianChiZhu */
+    E_KEY_24 = 24,      /* createXuDianChiZhu */
+    E_KEY_25 = 25,      /* createDianChi9V */
+    E_KEY_41 = 41,      /* createPuTongFuTeBiao */
+    E_KEY_51 = 51,      /* createPuTongAnPeiBiao */
+    E_KEY_52 = 52,      /* createDianLiuJi */
+    E_KEY_53 = 53,      /* createShuZiOuMuBiao */
+    E_KEY_54 = 54,      /* createWanYongBiao */
+    E_KEY_55 = 55,      /* createWeiAnBiao */
+    E_KEY_61 = 61,      /* createXinHaoDeng */
+    E_KEY_62 = 62,      /* createDianLing */
+    E_KEY_71 = 71,      /* createDanShuangKaiGuan */
+    E_KEY_81 = 81,      /* createJiDianQi */
+    E_KEY_82 = 82,      /* createErJiGuan */
+    E_KEY_83 = 83,      /* createDaoXian */
+    E_KEY_84 = 84,      /* createShuiWeiJi */
+    E_KEY_85 = 85,      /* createWenDuJi */
+    E_KEY_91 = 91,      /* createXianQuanChiTie */
+    E_KEY_92 = 92,      /* createChiLiXian */
+    E_KEY_93 = 93,      /* createJiuLiuFaDianJi */
+    E_KEY_94 = 94,      /* createZhiLiuDianDongJi */
+    E_KEY_95 = 95,      /* createZhiLiuFaDianJi */
+    E_KEY_1000 = 1000,  /* createZhuShi */
+    E_KEY_2000 = 2000,  /* createHeiHeZi */
+    E_KEY_3000 = 3000,  /* createQuXian */
+    E_KEY_4000 = 4000,  /* createTuPian */
+    E_KEY_NONE = 0          /* the default (the vendor's creat_key init) */
+    /* The 38 keys of the vendor's createObject (0x553F2C) decision tree,
+     * read from its disassembly with the delay slots followed (notes 16 §91). */
 };
 
 class VLECanvasView : public QWidget
@@ -208,11 +216,10 @@ public:
                                         Q_PROPERTY READ pair — qwidget.h:92 —
                                         the sret convention proves the by-value
                                         return: a0 = &ret, a1 = this) */
-    int createObject();       /* @0x553f2c (1108 B) — the creat_key dispatcher (26
-                                 cases) — INT: the default returns 0 (move v0,zero
-                                 @0x5540ec) and toCreateObject BRANCHES on it
-                                 (bnez v0 @0x5543f4) — the create* chain carries
-                                 the value (int — the documented assumption) */
+    int createObject();       /* @0x553f2c (1108 B) — the creat_key dispatcher
+                                 (38 cases; the default returns 0, and
+                                 toCreateObject branches on the result).
+                                 IDENTICAL. Notes 16 §91. */
     int findHeiHeZi(int x, int y);  /* @0x52373c (156 B) — the heihezi[] hit test (8fC) */
     int findObject(int x, int y);   /* @0x530d90 (1944 B) — the 8gD REAL (the hit-test hub — the hdbzq show_sign branch + the type 84/85/91 scans + the creat_key==−1 wire tail) */
     int find_obj_to_move(int x, int y); /* @0x5244e4 (3836 B) — the 8gW REAL (the ~12-phase hit-test dispatcher: the ±9 dianxian point scan + the 0.15857 collinearity wire geometry + the note/motor/meter/hdbzq/dcjdq/ddszkg(+station)/connection/pic scans — the common drag-start handler; the phase-4/10 motor/citie scans are DEAD (the [rec+8] flag never matches the type values)) */
@@ -269,6 +276,15 @@ public:
 
     /* The 26 create* stubs (the createObject dispatch targets — the bodies
      * land in the create-family rounds; the stubs name-match now). */
+    int createDaoXian();         /* @0x532a48 (1276 B) — type 83 */
+    int createChiLiXian();       /* @0x534af4 (1276 B) — type 92 */
+    int createDanShuangKaiGuan();/* @0x52e4f0 (1460 B) — fact_ddszkg, key 71 */
+    int createShuZiAnPeiBiao();  /* @0x54d91c (2640 B) — type 5 */
+    int createPuTongAnPeiBiao(); /* @0x550060 (2332 B) — fact_06_3abiao, key 51 */
+    int createDianZhu();         /* @0x548b64 (2136 B) — type 1 */
+    int createDianYuan();        /* @0x5493bc (2148 B) — type 2 */
+    int createXuDianChi();       /* @0x54acf0 (2108 B) — type 22 */
+    int createGanDianChi();      /* @0x54bd9c (2120 B) — type 21 */
     int createDianZhuShi();      /* @0x5479f4 (2164 B) */
     int createShuZiFuTeBiao();   /* @0x54cecc (3152 B) */
     int createDengPao();         /* @0x5534e4 (2632 B) */
