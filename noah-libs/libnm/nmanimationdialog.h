@@ -6,8 +6,8 @@
  * Interval milliseconds. The settings come from the "Local" config group, WaitingSet
  * (Name, Count, Interval, StrWidth). The state block (0x24 bytes) is at +0xac.
  *
- * RE open items: the layout bodies (adjustForm, setText, showAnimation, the event
- * handlers' extra behaviour) are approximate; see nmanimationdialog.cpp.
+ * Every function decoded from the vendor (2026-12-18); see nmanimationdialog.cpp. The dialog is
+ * always modal, and the setTimer()/showAnimation() delay closes it.
  */
 #ifndef NM_ANIMATION_DIALOG_H
 #define NM_ANIMATION_DIALOG_H
