@@ -7479,6 +7479,14 @@ void VLECanvasView::readDataList(QStringList& list)
      * - [gp−24144] = #242 (**2064**) ×30; [gp−28168] = #462 (**1058**)
      *   ×8; [gp−32096] = #681 (**76**) ×4; [gp−24688] = 0x5C2FF4 (.text)
      *   ×3; [gp−27092] = #402 (**1327**) ×2.
+     * - **8gAJ's two** (the max-tracker chain): [gp−31772] = 0x644AC4
+     *   — **THE MAX-TRACKER DESTINATION** (an externally-initialized
+     *   int* slot — readDataList stores the [sp+104] max THERE at
+     *   0x52DC78, at the function END; heavy cross-function use:
+     *   0x524478 / 0x52E5D4+ / 0x532BA0+ / 0x547DC4+...); [gp−32312] =
+     *   0x6448A8 — the tail's per-record call target (0x52DC44:
+     *   [gp−32312](i), s1 += 312 = the two_obj stride; also 0x526874 /
+     *   0x5334C4 / 0x547E18+...).
      * - The preamble's others: [gp−29444] (the 'V' SEARCH — the sb-86
      *   pattern), [gp−20748] (the mid/length), [gp−29944] (the FLOAT
      *   conversion — mov.s-consumed), [gp−29820] (the de−3200 caller),
@@ -7507,7 +7515,9 @@ void VLECanvasView::readDataList(QStringList& list)
      *     ... — the s0 = base+36 NEGATIVE-offset stores; the record
      *     stride ×312 via the 39<<3 trick; s4 = the record counter,
      *     s3 = the entry cursor (+1 per field))
-     *   → hdbzq 884 → dianxian 1373 → 3_15vbiao 1586 → 06_3abiao
+     *   → hdbzq 884 (8gAJ — the own-count section) → dianxian 1353/
+     *   1373 (the preamble @0x52AD50 = ALSO the hdbzq count<=0 target;
+     *   the slot refs from 0x52ADA0) → 3_15vbiao 1586 → 06_3abiao
      *   1863 → ddszkg 2140 → dcjdq 2391 → heihezi 3191 → pic 4227 →
      *   the tail 4350 (two_obj again + the default-constant blocks).
      *
@@ -7561,13 +7571,62 @@ void VLECanvasView::readDataList(QStringList& list)
      *   skips to the NEXT section's start with the entry cursor = 4
      *   (the REAL round's open question).
      *
+     * **THE SECTION 2 DETAIL (the hdbzq — 8gAJ's full decode, rdl.txt
+     * 884-1372): THE OWN-COUNT SECTION** (unlike section 1's fixed
+     * at(2)): the preamble (0x52A5A4): s0 = s3+1 (s3 = section 1's
+     * final cursor); count = at(s0) → #622 → **blez → 0x52AD50** (the
+     * DIANXIAN preamble — count <= 0 skips the section ENTIRELY, the
+     * records untouched); s3 = count. **THE REGISTER ROLES GET REUSED**
+     * (section 2: s3 = count, s4 = record counter, s5 = record ptr,
+     * s1 = entry cursor, s0 = entry+1 lookahead, s2 = record+156 store
+     * cursor — the 0x52A608 init; s5/s2 += 224 per iteration via the
+     * 0x52AD44/0x52AD4C delay-slot pair). **24 ENTRIES PER RECORD**
+     * (s1 += 24; the record = 224 B):
+     * - K=0: name → f(record+0).
+     * - K=1..4: ints (#622) → +4/+8/+12/+16.
+     * - K=5..11: **7 doubles** (#242) → +24/+32/+40/+48/+56/+64/+72 —
+     *   **+20 IS A GAP** (never written).
+     * - K=12..16: ints → +80/+84/+88/+92/+96.
+     * - K=17..23: ints → +108/+112/+124/+128/+140/+144/+156 — the
+     *   GAPS +100/+116/+132/+148 (4 B each); **+160..+223 NEVER
+     *   WRITTEN** (the runtime-computed tail — deal_* territory; +108
+     *   = the wire-deletion coupling field from 8gAF).
+     * - **THE MAX TRACKER** (0x52AD20): [sp+104] = max([sp+104],
+     *   record+92) — the K=15 field. **THE FULL LIFECYCLE (8gAJ)**:
+     *   init 0x529D44 (before section 1) + 0x52E2C8 (the count<=0
+     *   path); updates (the slt/beqz max pattern): two_obj +36
+     *   0x52A518, hdbzq +92 0x52AD20, dianxian 0x52B078 (the parsed
+     *   value ALSO stored [s3] = record+824 — ONLY when it's a new
+     *   max — a conditional store, section-3's open question),
+     *   0x52B4CC + 0x52B91C (record+124), 0x52BD08 (the value ALSO
+     *   stored record+68), 0x52C18C; **THE CONSUMER = 0x52DC70 (THE
+     *   TAIL): the tracker → [gp−31772] (the global int* — 0x52DC78:
+     *   sw a1,0(v1)) = THE PUBLISH, then the *[sp+72] refcount--
+     *   detach (0x52DC80-0x52Dcb0) — THE FUNCTION END.** The loop
+     *   before the consumer (0x52DC34-0x52DC60): [gp−32312](i) per
+     *   two_obj record (s1 += 312) — the per-record post-process.
+     *
+     * **THE SECTION-BOUNDARY FILLER (8gAJ)**: after each section's
+     * record block (or right after the count when empty), ONE entry is
+     * SKIPPED and the next section's count = at(skip+1) — PROVEN for
+     * hdbzq→dianxian (0x52AD50: count_dx = at(s1+1), s1 = the first
+     * unconsumed; the same in both the count<=0 and count>0 paths);
+     * the two_obj→hdbzq transition (count = at(s3+1)) is consistent
+     * IF section 1 ends with s3 = the first unconsumed (= the filler)
+     * — the REAL round verifies. **THE FORMAT SO FAR**: [hdr][hdr]
+     * [count1][rec1×N1 (65e)][filler][count2][rec2×N2 (24e)][filler]
+     * [count3]...
+     *
      * THE REAL PLAN: section-by-section (9 sections, each a parse
      * loop); the open questions: the #622 C form (atoi-shaped), the
      * #242 C form (atof-shaped), the at(0)/at(1) header semantics
-     * (the 2.1 version branch), the [sp+104] max tracker's consumer,
-     * the count<=0 path's entry, the 96-entry type table's full
-     * mapping. The gate-inert status: openFromFile calls it — the gate
-     * never reaches it (main fails first — "decode bad"). */
+     * (the 2.1 version branch), the count<=0 path's entry, the
+     * 96-entry type table's full mapping, the boundary-filler
+     * verification (section 1's final s3), the [gp−31772] target's
+     * identity + consumers (the update_v/saveDataList arc), the
+     * [gp−32312] tail-call identity. The gate-inert status:
+     * openFromFile calls it — the gate never reaches it (main fails
+     * first — "decode bad"). */
     (void)list;
 }
 
