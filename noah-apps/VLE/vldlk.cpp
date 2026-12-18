@@ -49,6 +49,148 @@
 
 #include "vlcanvasdata.h"
 
+/* Copy views of the fact records, as the deal_* compactions copy them
+ * (implicit operator=: the QString name by its operator=, the rest
+ * member by member). The layouts, including the padding words the
+ * vendor skips, follow from which offsets the vendor copies and which
+ * it copies with lwc1/swc1 (the doubles). Notes 16 §86. */
+struct HhzRec {                      /* heihezi, 28 B */
+    int     w0;                      /* +0 the in-use flag */
+    int     w4, w8, w12, w16, w20;
+    QString s24;                     /* +24 */
+};
+struct DcjRec {                     /* 136 B */
+    QString name;                    /* +0 */
+    int     w4;
+    int     w8;
+    int     w12;    /* the in-use flag */
+    int     w16;
+    int     w20;
+    double  d24;
+    double  d32;
+    int     w40;
+    int     w44;
+    int     w48;
+    int     w52;
+    int     w56;
+    int     w60;
+    int     w64;
+    int     w68;
+    int     w72;
+    int     w76;
+    int     w80;
+    int     w84;
+    int     w88;
+    int     w92;
+    double  d96;
+    double  d104;
+    double  d112;
+    double  d120;
+    double  d128;
+};
+struct F3Rec {                     /* 144 B */
+    QString name;                    /* +0 */
+    int     w4;
+    int     w8;
+    double  d16;
+    double  d24;
+    int     w32;    /* the in-use flag */
+    int     w36;
+    int     w40;
+    int     w44;
+    int     w48;
+    int     w52;    /* the wire id */
+    int     w56;
+    int     w60;
+    int     w64;
+    int     w68;
+    int     w72;
+    int     w76;
+    int     w80;
+    int     w84;
+    double  d88;
+    double  d96;
+    double  d104;
+    double  d112;
+    int     w120;
+    int     w124;
+    double  d128;
+    double  d136;
+};
+struct HdbRec {                     /* 224 B */
+    QString name;                    /* +0 */
+    int     w4;
+    int     w8;
+    int     w12;    /* the in-use flag */
+    int     w16;
+    double  d24;
+    double  d32;
+    double  d40;
+    double  d48;
+    double  d56;
+    double  d64;
+    double  d72;
+    int     w80;
+    int     w84;
+    int     w88;
+    int     w92;
+    int     w96;
+    int     w100;
+    int     w104;
+    int     w108;    /* the wire id */
+    int     w112;
+    int     w116;
+    int     w120;
+    int     w124;
+    int     w128;
+    int     w132;
+    int     w136;
+    int     w140;
+    int     w144;
+    int     w148;
+    int     w152;
+    int     w156;
+    double  d160;
+    double  d168;
+    double  d176;
+    double  d184;
+    double  d192;
+    double  d200;
+    double  d208;
+    double  d216;
+};
+struct DdsRec {                     /* 104 B */
+    QString name;                    /* +0 */
+    int     w4;
+    int     w8;
+    int     w12;    /* the in-use flag */
+    int     w16;
+    int     w20;
+    int     w24;
+    int     w28;
+    int     w32;
+    int     w36;    /* the wire id */
+    int     w40;
+    int     w44;
+    int     w48;
+    int     w52;
+    int     w56;
+    int     w60;
+    int     w64;
+    int     w68;
+    double  d72;
+    double  d80;
+    double  d88;
+    double  d96;
+};
+#define HHZ(i)      ((*(HhzRec (*)[100])heihezi)[i])
+#define DCJR(i)     ((*(DcjRec (*)[50])fact_dcjdq)[i])
+#define F3A(i)      ((*(F3Rec (*)[200])fact_06_3abiao)[i])
+#define F3V(i)      ((*(F3Rec (*)[200])fact_3_15vbiao)[i])
+#define HDBR(i)     ((*(HdbRec (*)[50])fact_hdbzq)[i])
+#define DDSR(i)     ((*(DdsRec (*)[50])fact_ddszkg)[i])
+
+
 /* deal_heihezi_data — @0x5C5CBC (232 B — DECODED REAL 8ft — the
  * black-box data COMPACTION). THE MACHINE (called by openHeiHeZi after
  * it clears a deleted heihezi's flag): (1) THE SCAN — walk the 100
@@ -66,36 +208,17 @@
  * entry's old content survives at 99 (duplicated — the machine's
  * bound). THE heihezi LAYOUT (28 B): flag@+0, x@+4, y@+8, w@+12,
  * h@+16, ?@+20, QString name@+24 (the 8fo/8fo maps). */
+/* 2026-12-18 (notes 16 §86): rewritten as the implicit record copy on a
+ * copy view. The old word loops skipped the QString, so names went
+ * stale when a record was deleted. */
 void deal_heihezi_data()
 {
-    int i = 0;
-    /* (1) THE SCAN — the first free slot */
-    for (;;) {
-        if (heihezi[i * 7] != 0) {    /* the entry's flag @+0 — **THE 8gAE
-                                       * FIX**: the 8ft original indexed the
-                                       * WORD i (byte 4i), NOT the entry (the
-                                       * flag = byte 28i = word 7i — the flat
-                                       * int[700] declaration) */
-            i++;
-            if (i == 100)
-                return;              /* all full → no compaction */
-        } else {
-            break;                   /* the free slot found */
+    for (int i = 0; i < 100; i++) {
+        if (HHZ(i).w0 == 0) {
+            for (int j = i; j < 99; j++)
+                HHZ(j) = HHZ(j + 1);
+            break;
         }
-    }
-    if (i >= 99)
-        return;                      /* the slti 99 gate */
-    /* (2) THE COMPACTION — e_k = e_k+1 for k = i..98 */
-    for (int k = i; k < 99; k++) {
-        int* dst = (int*)((char*)heihezi + k * 28);
-        int* src = dst + 7;          /* +28 — the next entry */
-        dst[0] = src[0];             /* +0  flag */
-        dst[1] = src[1];             /* +4  x */
-        dst[2] = src[2];             /* +8  y */
-        dst[3] = src[3];             /* +12 w */
-        dst[4] = src[4];             /* +16 h */
-        dst[5] = src[5];             /* +20 ? */
-        *(QString*)(void*)(dst + 6) = *(QString*)(void*)(src + 6);  /* +24 name */
     }
 }
 
@@ -1207,7 +1330,7 @@ struct DxRec {
     int     w816;        /* +816 */
     int     mode;        /* +820 the in-use flag (DXW(j, 205)) */
     int     w824, w828;  /* +824/+828 */
-    int     w832[4];     /* +832..+847 */
+    double  d832, d840;  /* +832/+840 (copied with lwc1/swc1) */
 };
 #define DXR(j)      ((*(DxRec (*)[500])dianxian)[j])
 
@@ -1220,8 +1343,10 @@ struct DxRec {
 void deal_dianxian_data()
 {
     QString unused;
-    for (int i = 0; i < 499; i++) {
-        if (DXR(i).mode == 0) {
+    int i;
+    int* p = &DXR(0).mode;
+    for (i = 0; i < 499; i++, p += 212) {
+        if (*p == 0) {
             for (int j = i; j < 499; j++)
                 DXR(j) = DXR(j + 1);
             break;
@@ -1255,29 +1380,17 @@ void deal_dianxian_data()
  *   ([gp−26912] = [0x645DC0] = 0x7656F4 ✓); v0 = s3 + just_obj_no×136;
  *   jalr deal_fact_dcjdq_data; **the delay slot: [v0+12] = 0** (the
  *   flag-clear of the doomed record — THEN the compaction). */
+/* 2026-12-18 (notes 16 §86): rewritten as the implicit record copy on a
+ * copy view. The old word loops skipped the QString, so names went
+ * stale when a record was deleted. */
 void deal_fact_dcjdq_data()
 {
-    int i = 0;
-    /* (1) THE SCAN — the first free slot (the walker @+12; flag = [rec+12]) */
-    for (;;) {
-        if (((int*)((char*)fact_dcjdq + i * 136))[3] != 0) {
-            i++;
-            if (i == 50)
-                return;              /* all full → no compaction */
-        } else {
-            break;                   /* the free slot found */
+    for (int i = 0; i < 50; i++) {
+        if (DCJR(i).w12 == 0) {
+            for (int j = i; j < 49; j++)
+                DCJR(j) = DCJR(j + 1);
+            break;
         }
-    }
-    if (i >= 49)
-        return;                      /* the slti-49 gate */
-    /* (2) THE COMPACTION — e_k = e_k+1 for k = i..48: the f (+0
-     * QString) FIRST, then the 33 words +4..+132 */
-    for (int k = i; k < 49; k++) {
-        int* dst = (int*)((char*)fact_dcjdq + k * 136);
-        int* src = dst + 34;         /* +136 — the next record */
-        *(QString*)(void*)dst = *(QString*)(void*)src;  /* f: the +0 QString */
-        for (int j = 1; j <= 33; j++)
-            dst[j] = src[j];         /* +4..+132 — the 33 words (bit-exact) */
     }
 }
 
@@ -1285,86 +1398,63 @@ void deal_fact_dcjdq_data()
  * compaction (the flag @+32; the hole's +52 wire match; the words
  * 1/2/4..35 — word 3 excluded). THE MIRROR of deal_fact_3_15vbiao_data
  * (the vendor's duplicated code — the two meters' siblings). */
+/* 2026-12-18 (notes 16 §86): rewritten as the implicit record copy on a
+ * copy view. The old word loops skipped the QString, so names went
+ * stale when a record was deleted. */
 void deal_fact_06_3abiao_data()
 {
-    int i = 0;
-    /* (1) THE SCAN — the first free slot (flag = [rec+32], bound 199) */
-    for (;;) {
-        if (((int*)((char*)fact_06_3abiao + i * 144))[8] != 0) {
-            i++;
-            if (i == 199)
-                return;              /* all full → no compaction */
-        } else {
-            break;                   /* the free slot found */
+    int i;
+    F3Rec* r = &F3A(0);
+    for (i = 0; i < 199; i++, r++)
+        if (r->w32 == 0)
+            break;
+    if (i == 199)
+        return;
+    int k;
+    int* q = &DXR(0).mode;
+    for (k = 0; k < 500; k++, q += 212) {
+        if (*q == 0)
+            break;
+        if (DXR(k).w8 == r->w52) {
+            DXR(k).mode = 0;
+            deal_dianxian_data();
+            break;
         }
     }
-    /* (2) THE WIRE SCAN — the hole's +52 (E1's second id) vs wire.+8 */
-    {
-        int hole_id = ((int*)((char*)fact_06_3abiao + i * 144))[13];
-        int w;
-        for (w = 0; w < 500; w++) {
-            int* wire = dianxian + w * 212;   /* 848-B records (was 212 B, 2026-12-18) */
-            if (wire[205] == 0)
-                break;               /* the mode — terminated */
-            if (wire[2] == hole_id) {
-                wire[205] = 0;       /* the +820 clear — in the jalr delay
-                                      * slot, so BEFORE the call (2026-12-18) */
-                deal_dianxian_data();
-                break;
-            }
-        }
-    }
-    /* (3) THE COMPACTION — recs i..198 ← recs i+1..199 (rec_199 STALE):
-     * f FIRST, then the words 1/2/4..35 (word 3 (+12..+15) NOT copied —
-     * the vendor quirk) */
-    for (int k = i; k < 199; k++) {
-        int* dst = (int*)((char*)fact_06_3abiao + k * 144);
-        int* src = dst + 36;         /* +144 — the next record */
-        *(QString*)(void*)dst = *(QString*)(void*)src;  /* f: the +0 name */
-        dst[1] = src[1];             /* +4 */
-        dst[2] = src[2];             /* +8 */
-        /* dst[3] (+12..+15) — NOT copied (the vendor quirk) */
-        for (int j = 4; j <= 35; j++)
-            dst[j] = src[j];         /* +16..+143 */
+    for (; i < 199; i++) {
+        r++;
+        F3A(i) = *r;
     }
 }
 
 /* deal_fact_3_15vbiao_data — @0x5C6AC8 (568 B) — 8gAF REAL: the meter
  * compaction (the IDENTICAL shape — the vendor's duplicated code). */
+/* 2026-12-18 (notes 16 §86): rewritten as the implicit record copy on a
+ * copy view. The old word loops skipped the QString, so names went
+ * stale when a record was deleted. */
 void deal_fact_3_15vbiao_data()
 {
-    int i = 0;
-    for (;;) {
-        if (((int*)((char*)fact_3_15vbiao + i * 144))[8] != 0) {
-            i++;
-            if (i == 199)
-                return;
-        } else {
+    int i;
+    F3Rec* r = &F3V(0);
+    for (i = 0; i < 199; i++, r++)
+        if (r->w32 == 0)
+            break;
+    if (i == 199)
+        return;
+    int k;
+    int* q = &DXR(0).mode;
+    for (k = 0; k < 500; k++, q += 212) {
+        if (*q == 0)
+            break;
+        if (DXR(k).w8 == r->w52) {
+            DXR(k).mode = 0;
+            deal_dianxian_data();
             break;
         }
     }
-    {
-        int hole_id = ((int*)((char*)fact_3_15vbiao + i * 144))[13];
-        int w;
-        for (w = 0; w < 500; w++) {
-            int* wire = dianxian + w * 212;   /* 848-B records (was 212 B, 2026-12-18) */
-            if (wire[205] == 0)
-                break;
-            if (wire[2] == hole_id) {
-                wire[205] = 0;
-                deal_dianxian_data();
-                break;
-            }
-        }
-    }
-    for (int k = i; k < 199; k++) {
-        int* dst = (int*)((char*)fact_3_15vbiao + k * 144);
-        int* src = dst + 36;
-        *(QString*)(void*)dst = *(QString*)(void*)src;
-        dst[1] = src[1];
-        dst[2] = src[2];
-        for (int j = 4; j <= 35; j++)
-            dst[j] = src[j];
+    for (; i < 199; i++) {
+        r++;
+        F3V(i) = *r;
     }
 }
 
@@ -1373,56 +1463,35 @@ void deal_fact_3_15vbiao_data()
  * match → **THREE× deal_dianxian_data + mode clear — the vendor
  * quirk**; the words 1..4 + 6..55 — **word 5 (+20..+23) NOT copied** —
  * the vendor quirk; recs i..48 ← recs i+1..49, rec_49 STALE). */
+/* 2026-12-18 (notes 16 §86): rewritten as the implicit record copy on a
+ * copy view. The old word loops skipped the QString, so names went
+ * stale when a record was deleted. */
 void deal_fact_hdbzq_data()
 {
-    int i = 0;
-    /* (1) THE SCAN — the first free slot (flag = [rec+12], bound 50) */
-    for (;;) {
-        if (((int*)((char*)fact_hdbzq + i * 224))[3] != 0) {
-            i++;
-            if (i == 50)
-                return;
-        } else {
+    int i;
+    int* p = &HDBR(0).w12;
+    for (i = 0; i < 50; i++, p += 56)
+        if (*p == 0)
+            break;
+    if (i == 50)
+        return;
+    int k;
+    int* q = &dianxian[205];
+    for (k = 0; k < 500; k++, q += 212) {
+        if (*q == 0)
+            break;
+        if (dianxian[k * 212 + 2] == HDBR(i).w108) {
+            dianxian[k * 212 + 205] = 0;
+            deal_dianxian_data();
+            dianxian[k * 212 + 205] = 0;
+            deal_dianxian_data();
+            dianxian[k * 212 + 205] = 0;
+            deal_dianxian_data();
             break;
         }
     }
-    /* (2) THE WIRE SCAN — the hole's +108 vs wire.+8; the match →
-     * THREE× the call+clear (the 0x5C6FC4-0x5C7008 blocks) */
-    {
-        int hole_id = ((int*)((char*)fact_hdbzq + i * 224))[27];
-        int w;
-        for (w = 0; w < 500; w++) {
-            int* wire = dianxian + w * 212;   /* 848-B records (was 212 B, 2026-12-18) */
-            if (wire[205] == 0)
-                break;
-            if (wire[2] == hole_id) {
-                wire[205] = 0;
-                deal_dianxian_data();
-                wire[205] = 0;
-                deal_dianxian_data();
-                wire[205] = 0;
-                deal_dianxian_data();
-                break;
-            }
-        }
-    }
-    /* (3) THE COMPACTION — the slti-49 gate; recs i..48 ← recs i+1..49
-     * (rec_49 STALE): f FIRST, then the words 1..4 + 6..55 (word 5
-     * (+20..+23) NOT copied — the vendor quirk) */
-    if (i < 49) {
-        for (int k = i; k < 49; k++) {
-            int* dst = (int*)((char*)fact_hdbzq + k * 224);
-            int* src = dst + 56;     /* +224 — the next record */
-            *(QString*)(void*)dst = *(QString*)(void*)src;  /* f: the +0 name */
-            dst[1] = src[1];         /* +4 */
-            dst[2] = src[2];         /* +8 */
-            dst[3] = src[3];         /* +12 */
-            dst[4] = src[4];         /* +16 */
-            /* dst[5] (+20..+23) — NOT copied (the vendor quirk) */
-            for (int j = 6; j <= 55; j++)
-                dst[j] = src[j];     /* +24..+220 */
-        }
-    }
+    for (; i < 49; i++)
+        HDBR(i) = HDBR(i + 1);
 }
 
 /* deal_fact_ddszkg_data — @0x5C7018 (528 B) — 8gAF REAL: the ddszkg
@@ -1430,44 +1499,32 @@ void deal_fact_hdbzq_data()
  * match → ONE× the call+clear; the words 1..25 — **no gaps** (the
  * entire record except the +0..+3 QString); recs i..48 ← recs i+1..49,
  * rec_49 STALE). */
+/* 2026-12-18 (notes 16 §86): rewritten as the implicit record copy on a
+ * copy view. The old word loops skipped the QString, so names went
+ * stale when a record was deleted. */
 void deal_fact_ddszkg_data()
 {
-    int i = 0;
-    /* (1) THE SCAN — the first free slot (flag = [rec+12], bound 50) */
-    for (;;) {
-        if (((int*)((char*)fact_ddszkg + i * 104))[3] != 0) {
-            i++;
-            if (i == 50)
-                return;
-        } else {
+    int i;
+    DdsRec* r = &DDSR(0);
+    for (i = 0; i < 50; i++, r++)
+        if (r->w12 == 0)
+            break;
+    if (i == 50)
+        return;
+    int k;
+    int* q = &DXR(0).mode;
+    for (k = 0; k < 500; k++, q += 212) {
+        if (*q == 0)
+            break;
+        if (DXR(k).w8 == r->w36) {
+            DXR(k).mode = 0;
+            deal_dianxian_data();
             break;
         }
     }
-    /* (2) THE WIRE SCAN — the hole's +36 vs wire.+8 */
-    {
-        int hole_id = ((int*)((char*)fact_ddszkg + i * 104))[9];
-        int w;
-        for (w = 0; w < 500; w++) {
-            int* wire = dianxian + w * 212;   /* 848-B records (was 212 B, 2026-12-18) */
-            if (wire[205] == 0)
-                break;
-            if (wire[2] == hole_id) {
-                wire[205] = 0;
-                deal_dianxian_data();
-                break;
-            }
-        }
-    }
-    /* (3) THE COMPACTION — the slti-49 gate; recs i..48 ← recs i+1..49
-     * (rec_49 STALE): f FIRST, then ALL the words 1..25 (+4..+103) */
-    if (i < 49) {
-        for (int k = i; k < 49; k++) {
-            int* dst = (int*)((char*)fact_ddszkg + k * 104);
-            int* src = dst + 26;     /* +104 — the next record */
-            *(QString*)(void*)dst = *(QString*)(void*)src;  /* f: the +0 name */
-            for (int j = 1; j <= 25; j++)
-                dst[j] = src[j];     /* +4..+103 — no gaps */
-        }
+    for (; i < 49; i++) {
+        r++;
+        DDSR(i) = *r;
     }
 }
 
