@@ -20,6 +20,7 @@
 #include <qtimer.h>
 #include <qstyle.h>
 #include <qpalette.h>
+#include <stdlib.h>
 #include <new>              /* placement new for the embedded QLabel */
 #include "nmpushbutton.h"   /* noah-libs/libnm — libnm's NMPushButton  */
 #include "resource.h"       /* opie-vendor/library — Resource::loadPixmap */
@@ -30,7 +31,18 @@ int NK2MessageBox::s_iCloseTime = 2000; /* vendor .data 0x6442c0 = 0x7d0
 /* nk2public shared pixmap loader @0x4545a4 (2012 B) — forward decl
  * (skeleton body below; init consumes it for "bg_popup_large"). */
 QPixmap nk2LoadPixmap(const QString&);
-QString* NK2MessageBox::s_pAboutQt = 0; /* vendor .bss 0x647a98 */
+/* The About-Qt text: a file static as in Qt's qmessagebox.cpp
+ * (translatedTextAboutQt); the vendor does not export it (2026-12-18). */
+static QString* translatedTextAboutQt = 0;
+
+/* The vendor's file-scope statics (2026-12-18), built by this unit's
+ * .ctors initialiser 0x43fa00: the nk2public picture directory
+ * ($OPIEDIR/pics/np1000/nk2pub/) and the box geometry, corners
+ * (57,67)-(261,145) = QRect(57, 67, 205, 79). The picture loader below
+ * uses the directory: the earlier constant "/pics/np1000/nk2pub/" came
+ * from a qemu probe without OPIEDIR set and dropped the $OPIEDIR prefix. */
+static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
+static QRect   s_nk2Rect( 57, 67, 205, 79 );
 
 /* Button label table — vendor .data.rel.ro 0x63c320 (8 entries,
  * indexed by the low 3 bits of a button spec; entry 0 = NULL).
@@ -130,8 +142,8 @@ NK2MessageBox::NK2MessageBox(QWidget* parent, const char* name)
     m_w180 = 0;
     m_b184 = 0;
     m_clickedWidget = 0;
-    if (s_pAboutQt)
-        setText(*s_pAboutQt);   /* vendor @0x4422f4 */
+    if (translatedTextAboutQt)
+        setText(*translatedTextAboutQt);   /* vendor @0x4422f4 */
 }
 
 /* D1 @0x43f210 (188 B) — INSTRUCTION-LEVEL (round 5d). Vendor:
@@ -423,195 +435,124 @@ QPixmap NK2MessageBox::standardIcon(Icon icon, Qt::GUIStyle style)
 }
 
 /* ------------------------------------------------------------------ */
-/* init(int, int, int) @0x43fd50 (3556 B) — CALL-FLOW-LEVEL (round 5b).
- * The layout builder. Decoded structure (addresses in-line):
- *
- *  1. about-Qt string global: gate = [0x647a98] == 0 (@0x43fd94);
- *     build path @0x440674: new(4) QString ← shared_null, then
- *     NK2MessageBox::tr("<h3>About Qt</h3>...") (@0x5cb4b0) +
- *     .arg("2.3.10" @0x5cb5e8). C2 @0x4422f4 reads the global for its
- *     setText.
- *  2. text label: new(228) QLabel(this, "text", 0) → [this+168]
- *     (@0x43fda8; qt_check_pointer line 729 @0x43fdf0), then
- *     vtable[110] = QLabel::setAlignment(1057) (@0x43fe0c/0x440018).
- *  3. spec gate (@0x43fe20 → 0x4404e0/0x4404e8): the trio is valid
- *     iff f0 != 0 OR (f1 == 0 && f2 == 0); else
- *     qWarning("NK2MessageBox: Inconsistent button parameters") +
- *     f0 = f1 = f2 = 0 (@0x43fe30-0x43fe50).
- *  4. container: new(276) (@0x43fe54) → [this+172]; the icon QLabel
- *     is PLACEMENT-constructed at container+8 (QLabel(this, "icon", 0)
- *     @0x43fe78; qt_check_pointer line 747 @0x43fac); fields:
- *     specs = {f0, f1, f2} (@0x43febc-c4), defIndex = escIndex = -1
- *     (@0x43fea0-a4 for +256/+260 and +260/+248), count = 0
- *     (@0x43fecc), widgets[0..2] = 0 (@0x43ff90-c4 loop).
- *  5. validation loop (@0x43fed4, tails @0x440518-0x44058c): per spec:
- *     - 0x100 (default) bit: defIndex < 0 → defIndex = i (@0x440564)
- *       else qWarning("...at most one default button") (@0x43ff10);
- *     - 0x200 (escape): escIndex likewise (@0x44056c;
- *       "...at most one escape button" @0x43ff4c);
- *     - type = spec & 7: 0 → specs[i] cleared (@0x43ff70);
- *       valid → specs[i] = type (NORMALISED — the bits are stripped,
- *       @0x440554) + count++ (@0x44055c);
- *       the vendor also reads [container+232+4i] (@0x44053c — the
- *       embedded QLabel's last field for i=0!) → qWarning
- *       ("...Inconsistent button parameters; button %d def..."
- *       @0x440630) when zero — exact trigger UNRESOLVED (skipped);
- *       "Invalid button specifier" (@0x4405a0) + spec := 1 path
- *       (@0x440590) — exact trigger UNRESOLVED.
- *  6. button creation (count != 0 → @0x43ffc8; per slot i):
- *     text = tr(kNk2BtnLabels[specs[i]]) — the label table
- *     @0x63c320 = {NULL, OK, Cancel, Yes, No, Abort, Retry, Ignore}
- *     (@0x440014-0x440038); name = QCString::sprintf("button%d", i+1)
- *     (@0x43fff0); NMPushButton(text, this, name, 0) via new(184)
- *     (@0x440048-0x44006c); widgets[i] = btn (@0x440090);
- *     Resource::loadPixmap("np1000/system/calibrate") (@0x4400d4/
- *     0x4400f4) → pixmap onto the button (vtable[114]/[34] calls
- *     @0x4405cc/0x440608 — exact roles PENDING);
- *     connect(btn, "2clicked()", this, "1buttonClicked()")
- *     (@0x44020c-0x440214 — SIGNAL/SLOT moc codes).
- *     The vendor iterates the count; specs normalise in place and
- *     gaps only occur at the tail (the gate guarantees specs[0] != 0
- *     whenever any button exists), so a sparse 0..2 scan is
- *     behaviourally identical.
- *  7. post-creation (@0x44026c): resizeButtons();
- *     setFontPropagation(SameFont) + setPalettePropagation(SameFont)
- *     (vtable[24]/[25](2) @0x440284/0x4402a0); m_w180 = m_w176 = 0
- *     (@0x44028c/0x440294); setBackgroundOrigin(ParentOrigin=1) on
- *     the text label (@0x4402b8/0x4402c4) and the container
- *     (@0x4402cc...).
- *  8. palette + background (@0x4402e8-0x44044c): QPalette copy-ctor
- *     from [0x644f10] + setColor(...) — sources PENDING;
- *     QString("bg_popup_large" @0x5cb784) → Resource::loadPixmap
- *     (@0x4403a8) → box background — exact setter PENDING;
- *     qApp->processEvents() ×3 (@0x440350/0x440384/0x44044c).
- *  9. auto-close (@0x44064c): [box+184] = v0 (sb @0x440650 — source
- *     PENDING) + QTimer::singleShot(msec, this, "1close()")
- *     (@0x440658/0x440664 — the msec source is set before @0x44064c,
- *     PENDING; s_iCloseTime is the plausible owner).
- */
-void NK2MessageBox::init(int f0, int f1, int f2)
+/* init(int, int, int) @0x43fd50 (3556 B) — decoded in full 2026-12-18.
+ * It is Qt 2.3.10's QMessageBox::init (src/dialogs/qmessagebox.cpp) with
+ * the vendor's changes:
+ *  - no "no buttons → add an Ok button" substitution for button 0;
+ *  - each button gets the "np1000/system/calibrate" pixmap as its
+ *    background (virtual setBackgroundPixmap) and ParentOrigin;
+ *  - after the propagation calls: ParentOrigin on the text and icon
+ *    labels, a white-foreground palette, setGeometry(s_nk2Rect),
+ *    NoBackground, the "bg_popup_large" background, three
+ *    processEvents();
+ *  - auto-close: only with s_iCloseTime > 0 and fewer than 2 buttons,
+ *    m_b184 = 1 and a singleShot(s_iCloseTime, close()); otherwise 0.
+ * Behaviour fixes against the previous reconstruction: setDefault /
+ * setFocus / setAutoDefault / StrongFocus on the buttons, the button
+ * pixmaps, the geometry, the full validation (invalid specifier, "button
+ * %d defined but not button %d"), the About-Qt text, and the auto-close
+ * rule (ours armed the timer for any button count and stored the count).
+ * CHECK_PTR is the vendor's: an unconditional qt_check_pointer with the
+ * vendor source path and line. */
+#define NK2_CHECK_PTR(p, line) \
+    qt_check_pointer((p) == 0, "../nk2public/src/nk2messagebox.cpp", line)
+
+void NK2MessageBox::init(int button0, int button1, int button2)
 {
-    /* 1. the about-Qt string global */
-    if (!s_pAboutQt) {
-        s_pAboutQt = new QString(QString::null);
-        *s_pAboutQt = tr(kAboutQtHtml).arg(QString("2.3.10"));
+    if (!translatedTextAboutQt) {
+        translatedTextAboutQt = new QString;
+        *translatedTextAboutQt = tr(kAboutQtHtml).arg(QT_VERSION_STR);
     }
+    m_textWidget = new QLabel(this, "text");
+    NK2_CHECK_PTR(m_textWidget, 729);
+    m_textWidget->setAlignment(AlignLeft | AlignVCenter | WordBreak);   /* 1057 */
 
-    /* 2. the text label */
-    m_textWidget = new QLabel(this, "text", 0);
-    m_textWidget->setAlignment(1057);
-
-    /* 3. the spec gate */
-    if (f0 == 0 && (f1 != 0 || f2 != 0)) {
+    if ((button2 && !button1) || (button1 && !button0)) {
         qWarning("NK2MessageBox: Inconsistent button parameters");
-        f0 = f1 = f2 = 0;
+        button0 = button1 = button2 = 0;
     }
-
-    /* 4. the container */
-    m_buttons = (Nk2BtnCont*)operator new(sizeof(Nk2BtnCont));
-    new (&m_buttons->iconLabel) QLabel(this, "icon", 0);
-    m_buttons->count      = 0;
-    m_buttons->specs[0]   = f0;
-    m_buttons->specs[1]   = f1;
-    m_buttons->specs[2]   = f2;
-    m_buttons->defIndex   = -1;
-    m_buttons->escIndex   = -1;
-    m_buttons->btnWidth     = -1;
-    m_buttons->btnHeight  = -1;
-    m_buttons->widgets[0] = 0;
-    m_buttons->widgets[1] = 0;
-    m_buttons->widgets[2] = 0;
-
-    /* 5. validation + normalisation */
-    for (int i = 0; i < 3; i++) {
-        int spec = m_buttons->specs[i];
-        if (spec & 0x100) {
-            if (m_buttons->defIndex < 0)
+    m_buttons = new Nk2BtnCont(this);
+    NK2_CHECK_PTR(m_buttons, 747);
+    m_buttons->count = 0;
+    m_buttons->specs[0] = button0;
+    m_buttons->specs[1] = button1;
+    m_buttons->specs[2] = button2;
+    m_buttons->defIndex = -1;
+    m_buttons->escIndex = -1;
+    int i;
+    for (i = 0; i < 3; i++) {
+        int b = m_buttons->specs[i];
+        if (b & 0x100) {               /* Default */
+            if (m_buttons->defIndex >= 0)
+                qWarning("NK2MessageBox: There can be at most one "
+                         "default button");
+            else
                 m_buttons->defIndex = i;
-            else
-                qWarning("NK2MessageBox: There can be at most one"
-                         " default button");
         }
-        if (spec & 0x200) {
-            if (m_buttons->escIndex < 0)
+        if (b & 0x200) {               /* Escape */
+            if (m_buttons->escIndex >= 0)
+                qWarning("NK2MessageBox: There can be at most one "
+                         "escape button");
+            else
                 m_buttons->escIndex = i;
-            else
-                qWarning("NK2MessageBox: There can be at most one"
-                         " escape button");
         }
-        int type = spec & 7;
-        if (type == 0) {
-            m_buttons->specs[i] = 0;
+        b &= 7;                        /* ButtonMask */
+        if (b == 0) {
+            /* (vendor: no Ok substitution for button 0) */
+        } else if (b < 0 || b > 7) {   /* LastButton */
+            qWarning("NK2MessageBox: Invalid button specifier");
+            b = 1;                     /* Ok */
         } else {
-            /* the vendor's [container+232+4i] zero-check →
-             * "Inconsistent ...; button %d" warning and the
-             * "Invalid button specifier" → spec := 1 path have
-             * UNRESOLVED exact triggers (header §5) — the common
-             * normalisation (strip the bits, keep the type) is
-             * what the creation path consumes. */
-            m_buttons->specs[i] = type;
+            if (i > 0 && m_buttons->specs[i-1] == 0) {
+                qWarning("NK2MessageBox: Inconsistent button parameters; "
+                         "button %d defined but not button %d",
+                         i+1, i);
+                b = 0;
+            }
+        }
+        m_buttons->specs[i] = b;
+        if (b)
             m_buttons->count++;
+    }
+    for (i = 0; i < 3; i++) {
+        if (i >= m_buttons->count) {
+            m_buttons->widgets[i] = 0;
+        } else {
+            QCString buttonName;
+            buttonName.sprintf("button%d", i+1);
+            m_buttons->widgets[i] = new NMPushButton(
+                tr(kNk2BtnLabels[m_buttons->specs[i]]),
+                this, buttonName, 0);
+            QPixmap pm = Resource::loadPixmap("np1000/system/calibrate");
+            QPushButton* pb = (QPushButton*) m_buttons->widgets[i];
+            pb->setBackgroundPixmap(pm);
+            pb->setBackgroundOrigin(QWidget::ParentOrigin);
+            if (m_buttons->defIndex == i) {
+                pb->setDefault(TRUE);
+                pb->setFocus();
+            }
+            pb->setAutoDefault(TRUE);
+            pb->setFocusPolicy(QWidget::StrongFocus);
+            connect(pb, SIGNAL(clicked()), this, SLOT(buttonClicked()));
         }
     }
-
-    /* 6. button creation */
-    for (int i = 0; i < 3; i++) {
-        if (m_buttons->specs[i] == 0)
-            continue;
-        const char* lbl = kNk2BtnLabels[m_buttons->specs[i]];
-        NMPushButton* btn = new NMPushButton(
-            lbl ? tr(lbl) : QString::null, this,
-            QCString().sprintf("button%d", i + 1), 0);
-        m_buttons->widgets[i] = btn;
-        connect(btn, SIGNAL(clicked()), this, SLOT(buttonClicked()));
-        /* Resource::loadPixmap("np1000/system/calibrate") + the
-         * vtable[114]/[34] pixmap/default-marking calls: PENDING
-         * exact roles (header §6). */
-    }
-
-    /* 7. post-creation (@0x44026c) */
     resizeButtons();
-    setFontPropagation(QWidget::SameFont);
-    m_w180 = 0;
-    m_w176 = 0;
-    setPalettePropagation(QWidget::SameFont);
-    if (m_textWidget)
-        m_textWidget->setBackgroundOrigin(QWidget::ParentOrigin);
-    if (m_buttons)
-        m_buttons->iconLabel.setBackgroundOrigin(QWidget::ParentOrigin);
-
-    /* 8. palette (@0x4402e8-0x440314): copy the box's palette,
-     *    setColor(Foreground, Qt::white) — the [0x644f10] probe =
-     *    &Qt::white (libqte .data 0x5262e8); role 0 = Foreground
-     *    (white text on the dark popup bg); box->setPalette(copy)
-     *    (vtable[22]). The vtable[50] call @0x440324 PENDING. */
-    {
-        QPalette pal = palette();
-        pal.setColor(QColorGroup::Foreground, Qt::white);
-        setPalette(pal);
-    }
-
-    /* 9. background (@0x440350-0x44044c): processEvents #1;
-     *    setBackgroundMode((BackgroundMode)2) (vtable[19]);
-     *    processEvents #2; setBackgroundPixmap(nk2LoadPixmap
-     *    ("bg_popup_large" @0x5cb784)) — the vendor calls vtable[21]
-     *    = its own override; ours routes through the (incomplete)
-     *    override — documented deviation; processEvents #3. */
+    m_w180 = m_w176 = 0;               /* QMessageBox reserved1/reserved2 */
+    setFontPropagation(SameFont);
+    setPalettePropagation(SamePalette);
+    m_textWidget->setBackgroundOrigin(QWidget::ParentOrigin);
+    m_buttons->iconLabel.setBackgroundOrigin(QWidget::ParentOrigin);
+    QPalette pal(palette());
+    pal.setColor(QColorGroup::Foreground, Qt::white);
+    setPalette(pal);
+    setGeometry(s_nk2Rect);
     qApp->processEvents();
-    setBackgroundMode((QWidget::BackgroundMode)2);
+    setBackgroundMode(NoBackground);
     qApp->processEvents();
     setBackgroundPixmap(nk2LoadPixmap(QString("bg_popup_large")));
     qApp->processEvents();
-
-    /* 10. auto-close (@0x440464-0x440664): if the button count != 0:
-     *     m_b184 = (unsigned char)count   (sb v0,184 — v0 = count;
-     *     the click/any-key-to-close flag) + QTimer::singleShot
-     *     (s_iCloseTime, this, SLOT(close())) — "1close()" @0x5cb368;
-     *     s_iCloseTime initial = 2000 ms (.data 0x6442c0 = 0x7d0;
-     *     setCloseTime overrides; the app sets it at 0x44fd18/
-     *     0x450324). Else m_b184 = 0 (@0x440498). */
-    if (m_buttons && m_buttons->count != 0) {
-        m_b184 = (unsigned char)m_buttons->count;
+    if (s_iCloseTime > 0 && m_buttons->count < 2) {
+        m_b184 = 1;
         QTimer::singleShot(s_iCloseTime, this, SLOT(close()));
     } else {
         m_b184 = 0;
@@ -668,28 +609,21 @@ void NK2MessageBox::resizeButtons()
  * PREFIX = the QString global at vendor .bss 0x647a70 (ctor-
  * initialized; runtime probe: UCS-2 "/pics/np1000/nk2pub/", len 20 —
  * the nk2public pixmap directory). */
-static const char kNk2PicPrefix[] = "/pics/np1000/nk2pub/";
 
 QPixmap nk2LoadPixmap(const QString& name)
 {
-    QPixmap pm(name);
-    if (!pm.isNull())
-        return pm;
-    QString s = QString(kNk2PicPrefix) + name;
-    s += QString::fromLatin1(".png");   /* vendor: fromLatin1 @0x454680 */
-    /* round 8s: the vendor ignores the load() retval — the png-leg
-     * gate is the [pm+12]/[data+4] isNull pair alone @0x4547b8-0x4547d0
-     * (verified); the load()&& was a round-5f approximation. The
-     * vendor's prefix global = 0x647AB0 ([0x6446FC]+31408, runtime-
-     * probed) — a THIRD copy of "/pics/np1000/nk2pub/" (0x647a70/
-     * 0x647a90/0x647ab0 all hold it — the vendor static-init made
-     * several copies; same value). */
-    pm.load(s, 0, QPixmap::Auto);
-    if (!pm.isNull())
-        return pm;
-    s = QString(kNk2PicPrefix) + name;
-    s += QString::fromLatin1(".bmp");   /* vendor: fromLatin1 @0x454834 */
-    pm.load(s, 0, QPixmap::Auto);
+    /* (2026-12-18) one local reassigned per extension, as in the vendor;
+     * load()'s result is ignored, isNull() decides. */
+    QString file = name;
+    QPixmap pm(file);
+    if (pm.isNull()) {
+        file = s_nk2PicDir + name + ".png";
+        pm.load(file, 0, QPixmap::Auto);
+        if (pm.isNull()) {
+            file = s_nk2PicDir + name + ".bmp";
+            pm.load(file, 0, QPixmap::Auto);
+        }
+    }
     return pm;
 }
 

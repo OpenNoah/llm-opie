@@ -246,6 +246,11 @@
 
 struct Nk2BtnCont
 {
+    /* Qt's QMBData(QMessageBox*) : iconLabel(parent, "icon"); its QSize
+     * buttonSize default-constructs to (-1, -1) (2026-12-18). */
+    Nk2BtnCont( QWidget* parent )
+        : iconLabel( parent, "icon" ), btnWidth( -1 ), btnHeight( -1 ) {}
+
     int      count;         /* +0   */
     int      flag4;         /* +4   — zeroed by setIconPixmap @0x43e660 */
     QLabel   iconLabel;     /* +8   embedded, objectName "icon" */
@@ -364,10 +369,7 @@ private:
      * the QWidget/QDialog base region, i.e. the vendor reuses a base
      * field) modelled as a named member; set by the events round: */
     QWidget*     m_clickedWidget;
-    static QString* s_pAboutQt;  /* vendor .bss 0x647a98 — the lazily
-                                    built tr("<h3>About Qt</h3>...")
-                                    .arg("2.3.10") string; C2 reads it
-                                    for its setText @0x4422f4 */
+    /* (the About-Qt string is a file static in nk2messagebox.cpp) */
 };
 
 #endif /* NK2MESSAGEBOX_H */
