@@ -364,6 +364,10 @@ QImage bmp_deng[11];
  * reconstructed); default-constructed here. */
 QImage bmp_dianyabiao;
 QImage bmp_dianyabiao2;
+/* @0x648530/@0x648534: the 微安表 pictures (createWeiAnBiao);
+ * default-constructed like the others. */
+QImage bmp_haoanbiao;
+QImage bmp_haoanbiao2;
 
 /* initWeiAnBiaoJieXianZhu — @0x58BF88 (148 B — DECODED REAL 8fe). THE
  * MACHINE ("微安表接线柱" init — the microammeter connection-POST palette;
@@ -6516,106 +6520,145 @@ int VLECanvasView::createDianChi9V()
                            QString(), 0, -1);
     return 0;   /* the warning path's return — the standard 0 */
 }
+/* @0x54F740 (2336 B): the 伏特表 (a fact_3_15vbiao record, 144 B).
+ * Six junction ids plus one dianxian wire between the +52 and +64
+ * junctions; vleYiBiaoPan's getType() becomes the in-use flag and the
+ * terminals come from initPuTongFuTeBiaoJieXianZhu. If all 500 wires
+ * are in use the scan ends at 500 and the writes overrun (vendor, kept).
+ * Notes 16 §77. */
+struct F3Obj {           /* one fact_3_15vbiao record, 144 B */
+    QString name;        /* +0 */
+    int     w[35];       /* word k (+4k) is w[k - 1] */
+};
+#define F3REC(i)    ((*(F3Obj (*)[200])fact_3_15vbiao)[i])
+#define F3W(i, k)   (F3REC(i).w[(k) - 1])
+struct DxObj { int w[212]; };   /* one dianxian wire record, 848 B */
+#define DXW(j, k)   ((*(DxObj (*)[500])dianxian)[j].w[k])
 int VLECanvasView::createPuTongFuTeBiao()
 {
-    /* @0x54f740 (2336 B — DECODED 8fg, COMMENT-ONLY: the DIALOG-GATED
-     * fourth meter-family member — the MISSING vleYiBiaoPan class blocks
-     * it (the 8fd/8fe situation); the FULL MACHINE is documented here so
-     * the implement round (after the 仪表盘 round) is a pure
-     * transcription). THE MACHINE:
-     * - THE PROLOGUE saves this at [sp+680] (the 680-B frame; the
-     *   dialog object at sp+80); the claim reads raw584/588 via
-     *   [sp+680] (the DianLiuJi pattern).
-     * - THE ARRAY — NOT fact_two_obj: **fact_3_15vbiao** (200 × 144 B
-     *   entries — [gp-28992] = slot 0x6455A0 → 0x7EDAA8; the judge_name
-     *   scan array; i < 198): the flag @ **+32**; +4/+8 = raw584/588;
-     *   NO type write, NO attribute block, NO floats in the claim.
-     * - THE NAME LOOP: name = tr(伏特表 @0x5D21C0) + number(s1),
-     *   judge_name polls (§38fd..§38ft); the store phase rebuilds +
-     *   operator= @+0 (the name's QString lives at entry+0).
-     * - THE TAIL: the jd refs +40=jd+1, +52=jd+2, +120=jd+3, +64=jd+4,
-     *   +76=jd+5, +124=jd+6; jie_dot_no = jd+6 (the delay-slot store
-     *   before the scan); **THE DIANXIAN SCAN** (the BZQ shape: first
-     *   free wire — flag @+820 == 0, limit 500, exhausted → k=500 runs
-     *   past — the vendor bug) then ONE wire claimed: dianxian[k]+820 =
-     *   2, +824 = jd+7, +8 = entry+52 (jd+2), +12 = entry+64 (jd+4)
-     *   (ONE wire, endpoints = the entry's OWN jd refs — the BZQ
-     *   claimed THREE).
-     * - THE DIALOG LEG: vleYiBiaoPan dlg(sp+80, YIBIAO_TYPE **1**,
-     *   (QWidget*)[this+12], 0); r = dlg.exec() (MODAL).
-     * - IF r == 1 (OK): **entry+32 = getType()** (THE TYPE-in-flag
-     *   splinter — for THIS array the flag slot is +32);
-     *   **initPuTongFuTeBiaoJieXianZhu(i)** (the 8fg-REAL free
-     *   function — the per-type terminal palette, reading +32);
-     *   **entry+36 = 4** (the constant — no other component writes it);
-     *   dingyibl(i, creat_key) [STUB]; creat_key=0; ~dlg; return 1.
-     * - ELSE (cancel): **entry+32 = 0** (the claim UNDO — unique: no
-     *   other dialog-gated member resets its flag); adjust_key = 0;
-     *   adjustObject(this, 0); creat_key=0; ~dlg; return 1 (BOTH
-     *   paths return 1). **THE QUIRK: the claimed dianxian wire is
-     *   NOT unclaimed on cancel** (+820 stays 2 — the wire leak;
-     *   reproduced literally).
-     * - THE FAIL PATH: caption "", text 实验室中的伏特表已经用完了。
-     *   @0x5D1564, warning(...) — the QString::null [gp-29988] args,
-     *   return 0.
-     * - WHY STUBBED: vleYiBiaoPan absent (the exec() return drives
-     *   the paths — a fabricated stub would invent semantics). The
-     *   init free function IS implemented (8fg). The vendor's
-     *   neighbouring createPuTongAnPeiBiao (@0x550060, the
-     *   fact_06_3abiao sibling) is NOT a createObject dispatch target
-     *   and NOT a skeleton method — out of scope (the createGanDianChi
-     *   situation). */
-    return 0;   /* STUB — the dialog-gated machine above (8fg decoded) */
+    int i;
+    int* p = &F3W(0, 8);
+    for (i = 0; i < 200; i++, p += 36)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""),
+            tr("\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb7\xfc\xcc\xd8\xb1\xed"
+               "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3"),   /* 实验室中的伏特表已经用完了。 */
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    F3W(i, 1) = m_icoords576[2];                        /* +4 x */
+    F3W(i, 2) = m_icoords576[3];                        /* +8 y */
+    int n;
+    for (n = 1; judge_name(tr("\xb7\xfc\xcc\xd8\xb1\xed") + QString::number(n, 10)); n++)
+        ;                                               /* 伏特表 */
+    F3REC(i).name = tr("\xb7\xfc\xcc\xd8\xb1\xed") + QString::number(n, 10);
+    int jd = jie_dot_no;
+    F3W(i, 10) = jd + 1;                                /* +40 */
+    F3W(i, 13) = jd + 2;                                /* +52 */
+    F3W(i, 30) = jd + 3;                                /* +120 */
+    F3W(i, 16) = jd + 4;                                /* +64 */
+    F3W(i, 19) = jd + 5;                                /* +76 */
+    int t = jd + 6;
+    F3W(i, 31) = t;                                     /* +124 */
+    jie_dot_no = t;
+    int j;
+    int* q = &DXW(0, 205);
+    for (j = 0; j < 500; j++, q += 212)
+        if (*q == 0)
+            break;
+    DXW(j, 205) = 2;                                    /* +820 the wire flag */
+    DXW(j, 206) = jie_dot_no = t + 1;                   /* +824 */
+    DXW(j, 2) = F3W(i, 13);
+    DXW(j, 3) = F3W(i, 16);
+    just_obj_no = i;
+    vleYiBiaoPan dlg(YB_FUTEBIAO, parentWidget(), 0);
+    if (dlg.exec() == 1) {
+        F3W(i, 8) = dlg.getType();                      /* +32 the flag */
+        initPuTongFuTeBiaoJieXianZhu(i);
+        F3W(i, 9) = 4;                                  /* +36 */
+        dingyibl(i, creat_key);
+    } else {
+        F3W(i, 8) = 0;
+        adjust_key = 0;
+        adjustObject(0);
+    }
+    creat_key = 0;
+    return 1;
 }
+/* @0x54ED84 (2492 B): the 灵敏电流计 (type 52). Vendor quirk: the
+ * record's QImage is allocated after dingyibl and left blank (no
+ * picture is copied). Notes 16 §77. */
 int VLECanvasView::createDianLiuJi()
 {
-    /* @0x54ed84 (2492 B — DECODED 8fd, COMMENT-ONLY: the function is
-     * DIALOG-GATED behind the MISSING vleYiBiaoPan class — the 8fZ-style
-     * deferral; the FULL MACHINE is documented here so the implement
-     * round (after the 仪表盘 round) is a pure transcription). THE
-     * MACHINE:
-     * - The prologue SAVES this at [sp+672] (the 672-B frame — the
-     *   dialog object lives at sp+72); the claim reads raw584/588 via
-     *   [sp+672], NOT via a0.
-     * - THE CLAIM (i < 198 — the family limit): [4]=52 (the type —
-     *   E_KEY_52, a CLAIM write); [20]/[24] = raw584/588; the TINY
-     *   block +168=30, +172=27, +176=30, +180=27 (e[42..45] — the
-     *   {30,27} pair, NO other block fields).
-     * - THE NAME LOOP: name = tr(灵敏电流计 @0x5CE100 — the DISPLAY name
-     *   is 灵敏电流计 "sensitive galvanometer") + number(s1), judge_name
-     *   polls (§38fd..§38fq); the store phase rebuilds + operator= @+0.
-     * - THE TAIL (pre-dialog): +28=jd+1, +32=jd+2, jie_dot_no=jd+3,
-     *   +36=jd+3; +232/+236 = 0.0f/3.37109375f — the words of double
-     *   95.0 @0x5D0FB0 (§38fk; bit-clean); +256/+260 = 0.0f/1.875f —
-     *   the words of double 1.0 @0x5CD3B0; +16=0.
-     * - THE DIALOG LEG: vleYiBiaoPan dlg(sp+72, YIBIAO_TYPE 2,
-     *   (QWidget*)[this+12], (char*)0) — the ctor @0x48005c (1484 B);
-     *   r = dlg.exec() (NK2Dialog::exec — MODAL).
-     * - IF r == 1 (OK): t = dlg.getType() (@0x47c2d0, 12 B); entry+8 = t
-     *   (THE +8 "flag" slot receives the METER TYPE — not a boolean!);
-     *   t == 1 → palette A: +40=-18, +44=25, +48=-18, +52=25, +104=17,
-     *   +108=25, +112=17, +116=25; t == 2 → palette B: +40=17, +44=2,
-     *   +48=17, +52=2, +56=17, +60=2, +104=-18, +108=2, +112=-18,
-     *   +116=2, +120=-18, +124=2; else → NO palette writes. Then
-     *   dingyibl(i, creat_key) [the STUB]; bmp_fact_two_obj[i] =
-     *   new QImage — PLAIN (new(4) + QImage() — NO copy leg, NO
-     *   ~QImage: the only QImage leg in the family without a copy).
-     * - ELSE (cancel): entry+8 = 0 (the redundant write); **adjust_key =
-     *   0** ([gp-29680] = slot 0x6452F0 → 0x7656EC — the 8fD global);
-     *   adjustObject(0) (the member SIGNAL — the skeleton has it).
-     * - THE COMMON EPILOGUE: creat_key = 0; ~vleYiBiaoPan(dlg);
-     *   return 1 (BOTH paths return 1!).
-     * - THE FAIL PATH (no slot): caption "", text 实验室中的灵敏电流计
-     *   已经用完了。 @0x5D1540, warning(...) — the QString::null [gp-29988]
-     *   args, return 0.
-     * - WHY STUBBED: vleYiBiaoPan (the 仪表盘 meter-dial dialog — ctor
-     *   1484 B, getType, clieckOk, choiceRadio, choiceType 10120 B,
-     *   setCaptionIni, keyPressEvent, vtable @0x640200 — a full Qt
-     *   class) is ABSENT from the skeleton (the createZhuShi/vleNoteEdit
-     *   and createTuPian/NMFileBrowser situation). The exec() return
-     *   drives the paths — a fabricated stub would invent semantics.
-     *   DEFERRED to the 仪表盘 round. */
-    return 0;   /* STUB — the dialog-gated machine above (8fd decoded) */
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""),
+            tr("\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xc1\xe9\xc3\xf4\xb5\xe7\xc1\xf7\xbc\xc6"
+               "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3"),   /* 实验室中的灵敏电流计已经用完了。 */
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    FOBJ(i).type = 52;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[32] = 30;
+    FOBJ(i).pal[33] = 27;
+    FOBJ(i).pal[34] = 30;
+    FOBJ(i).pal[35] = 27;
+    int n;
+    for (n = 1; judge_name(tr("\xc1\xe9\xc3\xf4\xb5\xe7\xc1\xf7\xbc\xc6") + QString::number(n, 10)); n++)
+        ;                                               /* 灵敏电流计 */
+    FOBJ(i).name = tr("\xc1\xe9\xc3\xf4\xb5\xe7\xc1\xf7\xbc\xc6") + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).jd[2] = jd + 3;
+    just_obj_no = i;
+    FOBJ(i).d232 = 95.0;
+    FOBJ(i).d256 = 1.0;
+    FOBJ(i).w16 = 0;
+    vleYiBiaoPan dlg(YB_LINGMINDIANLIUJI, parentWidget(), 0);
+    if (dlg.exec() == 1) {
+        FOBJ(i).flag = dlg.getType();
+        if (FOBJ(i).flag == 1) {
+            FOBJ(i).pal[0] = -18;
+            FOBJ(i).pal[1] = 25;
+            FOBJ(i).pal[2] = -18;
+            FOBJ(i).pal[3] = 25;
+            FOBJ(i).pal[16] = 17;
+            FOBJ(i).pal[17] = 25;
+            FOBJ(i).pal[18] = 17;
+            FOBJ(i).pal[19] = 25;
+        } else if (FOBJ(i).flag == 2) {
+            FOBJ(i).pal[0] = 17;
+            FOBJ(i).pal[1] = 25;
+            FOBJ(i).pal[2] = 17;
+            FOBJ(i).pal[3] = 25;
+            FOBJ(i).pal[4] = 17;
+            FOBJ(i).pal[5] = 25;
+            FOBJ(i).pal[16] = -18;
+            FOBJ(i).pal[17] = 25;
+            FOBJ(i).pal[18] = -18;
+            FOBJ(i).pal[19] = 25;
+            FOBJ(i).pal[20] = -18;
+            FOBJ(i).pal[21] = 25;
+        }
+        dingyibl(i, creat_key);
+        bmp_fact_two_obj[i] = (int)new QImage;
+    } else {
+        FOBJ(i).flag = 0;
+        adjust_key = 0;
+        adjustObject(0);
+    }
+    creat_key = 0;
+    return 1;
 }
 #define GBK_SHUZIOUMUBIAO \
     "\xca\xfd\xd7\xd6\xc5\xb7\xc4\xb7\xb1\xed" /* 数字欧姆表 @0x5CE12C — the digital ohmmeter name */
@@ -6802,53 +6845,61 @@ int VLECanvasView::createWanYongBiao()
                            QString(), 0, -1);
     return 0;   /* the warning path's return — TRACED 8fP (move v0,zero @0x52f2c4) */
 }
+/* @0x54E36C (2584 B): the 微安表 (type 55). Like createShuZiFuTeBiao,
+ * but the terminals come from initWeiAnBiaoJieXianZhu. Vendor quirk:
+ * the "used up" warning names the 灵敏电流计. Notes 16 §77. */
 int VLECanvasView::createWeiAnBiao()
 {
-    /* @0x54e36c (2584 B — DECODED 8fe, COMMENT-ONLY: the DIALOG-GATED
-     * sibling of createDianLiuJi (8fd) — the MISSING vleYiBiaoPan class
-     * blocks it; the FULL MACHINE is documented here so the implement
-     * round (after the 仪表盘 round) is a pure transcription). THE
-     * MACHINE:
-     * - THE CLAIM (i < 198 — the family limit): [4]=55 (the type —
-     *   E_KEY_55); [20]/[24] = raw584/588 (via s8 = this — NO [sp+672]
-     *   save trick here); the TINY block +168=30, +172=27, +176=30,
-     *   +180=27 (the DianLiuJi block, IDENTICAL).
-     * - THE NAME LOOP: name = tr(微安表 @0x5CE10C) + number(s1),
-     *   judge_name polls (§38fd..§38fr); the store phase rebuilds +
-     *   operator= @+0.
-     * - THE TAIL (pre-dialog): +28=jd+1, +32=jd+2, jie_dot_no=jd+3,
-     *   +36=jd+3; +232/+236 = 0.0f/3.390625f — the words of double
-     *   100.0 @0x5CDDC0 (§38fk; bit-clean); +256/+260 = 0.0f/1.875f —
-     *   the words of double 1.0 @0x5CD3B0; +240/+244 = INTEGER zeros
-     *   (sw zero — the only component with int-zero 240/244); +16=0.
-     * - THE DIALOG LEG: vleYiBiaoPan dlg(sp+80, YIBIAO_TYPE **3**,
-     *   (QWidget*)[this+12], 0) — DianLiuJi used type 2; r = exec()
-     *   (MODAL; the 680-B frame).
-     * - IF r == 1 (OK): t = dlg.getType(); entry+8 = t (the METER TYPE
-     *   in the "flag" slot — the 8fd splinter); **initWeiAnBiaoJieXianZhu(i)**
-     *   (the 8fe-REAL free function — the per-type palette, reading +8);
-     *   s0 = new(4) + QImage(); bmp_fact_two_obj[i] = s0 (the b's DELAY
-     *   SLOT — for ALL t); THEN t == 1 → bmp[i] = bmp[i].copy(
-     *   **bmp_haoanbiao** — [gp-26868] = slot 0x645DEC → 0x648530, the
-     *   milliammeter dial); t == 2 → copy(**bmp_haoanbiao2** —
-     *   [gp-31416] = slot 0x644C28 → 0x648534); else → NO copy. The
-     *   copies are the operator=(s0, temp)+~QImage(shape, 8fP pattern —
-     *   the bmp_ globals are null-until-resource-loaded, so the copies
-     *   are harmless no-ops behind the gate). Then dingyibl(i,
-     *   creat_key) [STUB]; creat_key = 0; ~dlg; return 1.
-     * - ELSE (cancel): entry+8 = 0 (redundant); adjust_key = 0
-     *   ([gp-29680] → 0x7656EC); adjustObject(this, 0) (the member
-     *   signal); creat_key = 0; ~dlg; return 1 (BOTH paths return 1).
-     * - THE FAIL PATH: caption "", text — **SHARED WITH DianLiuJi**:
-     *   tr(de+5440 = 0x5D1540) = 实验室中的灵敏电流计已经用完了。(the
-     *   微安表's fail message says 灵敏电流计 — the vendor's message
-     *   reuse!), warning(...) — the QString::null [gp-29988] args,
-     *   return 0.
-     * - WHY STUBBED: the dialog-gating (vleYiBiaoPan absent — the 8fd
-     *   situation; the exec() return drives the paths — a fabricated
-     *   stub would invent semantics). initWeiAnBiaoJieXianZhu IS
-     *   implemented (8fe — fully decoded, no dialog involved). */
-    return 0;   /* STUB — the dialog-gated machine above (8fe decoded) */
+    int i;
+    int* p = &FOBJ(0).flag;
+    for (i = 0; i < 200; i++, p += 78)
+        if (*p == 0)
+            break;
+    if (i >= 198) {
+        NK2MessageBox::warning(this, QString(""),
+            tr("\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xc1\xe9\xc3\xf4\xb5\xe7\xc1\xf7\xbc\xc6"
+               "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\xa1\xa3"),   /* 实验室中的灵敏电流计已经用完了。 */
+            QString::null, QString::null, QString::null, 0, -1);
+        return 0;
+    }
+    FOBJ(i).type = 55;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[32] = 30;
+    FOBJ(i).pal[33] = 27;
+    FOBJ(i).pal[34] = 30;
+    FOBJ(i).pal[35] = 27;
+    int n;
+    for (n = 1; judge_name(tr("\xce\xa2\xb0\xb2\xb1\xed") + QString::number(n, 10)); n++)
+        ;                                               /* 微安表 */
+    FOBJ(i).name = tr("\xce\xa2\xb0\xb2\xb1\xed") + QString::number(n, 10);
+    int jd = jie_dot_no;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).jd[2] = jd + 3;
+    just_obj_no = i;
+    FOBJ(i).d232 = 100.0;
+    FOBJ(i).d256 = 1.0;
+    FOBJ(i).d240 = 0.0;
+    vleYiBiaoPan dlg(YB_WEIANBIAO, parentWidget(), 0);
+    if (dlg.exec() != 1) {
+        FOBJ(i).flag = 0;
+        adjust_key = 0;
+        adjustObject(0);
+    } else {
+        FOBJ(i).flag = dlg.getType();
+        initWeiAnBiaoJieXianZhu(i);
+        QImage* img = new QImage;
+        bmp_fact_two_obj[i] = (int)img;
+        if (FOBJ(i).flag == 1)
+            *img = bmp_haoanbiao.copy();
+        else if (FOBJ(i).flag == 2)
+            *img = bmp_haoanbiao2.copy();
+        dingyibl(i, creat_key);
+    }
+    creat_key = 0;
+    return 1;
 }
 #define GBK_XINHAODENG \
     "\xd0\xc5\xba\xc5\xb5\xc6" /* 信号灯 @0x5D1658 — the signal lamp name */

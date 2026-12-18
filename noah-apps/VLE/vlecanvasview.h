@@ -279,7 +279,7 @@ public:
     int createGanDianChiZhu();   /* @0x54b52c (2160 B) */
     int createXuDianChiZhu();    /* @0x54a474 (2172 B) */
     int createDianChi9V();       /* @0x549c20 (2132 B) */
-    int createPuTongFuTeBiao();  /* @0x54f740 — STUB */
+    int createPuTongFuTeBiao();  /* @0x54f740 (2336 B) */
     int createDianLiuJi();       /* @0x54ed84 (2492 B) */
     int createShuZiOuMuBiao();   /* @0x54c5ec (2272 B) */
     int createWanYongBiao();     /* @0x52ef50 (1300 B) */
