@@ -9030,7 +9030,29 @@ void VLECanvasView::saveDataList(QStringList& list)
      * COW circular 12-byte-node list at +48 (factory #462 / shared-null
      * / #288 attach) + the +20 QString helper ([gp−21084]) — the
      * reader's BLOCKED counterparts. Max 100, stride 56, marker
-     * "[多行注释]". */
+     * "[多行注释]".
+     *
+     * THE WRITER SIDE (8gBB — INVESTIGATED, NOT TRANSCRIBED): the note
+     * writer is too TANGLED to transcribe safely. The intel:
+     *  - the count-scan: record+0 (the flag, lw v0,0(v1)), max 100
+     *    (li a0,100 @0x53cc38), stride 56 (addiu v1,v1,56) — the SAME
+     *    terminated-field + stride as the reader.
+     *  - the field loads: ints at +0, +4, +8, +12, +16, +24 (the +20
+     *    GAP skipped) — the SAME int map as the reader.
+     *  - THE SERIALIZATION IS NOT A CLEAN MIRROR: 8x [gp−30264]
+     *    (number(int)) + 13x [gp−26524] (f = QString operator=) + 16x
+     *    [gp−25492] (append). The writer uses a BUFFER-INTERMEDIATE +
+     *    f pattern: [gp−30264](a0=buffer sp+640, a1=record field,
+     *    a2=10) then f(a0, buffer) — NOT the direct number→append of
+     *    the other sections. The f×13 (operator=) = the COW DETACH
+     *    storm (the writer detaches the COW QStrings before appending).
+     *  - THE +20 QString HELPER ([gp−21084]): 0 calls in the writer —
+     *    the writer does NOT use the +20 helper (ASYMMETRIC with the
+     *    reader, which does).
+     * The COW detach (f×13) + the buffer-intermediate pattern + the
+     * field-order ambiguity make a blind transcription UNSAFE (the gate
+     * does not exercise saveDataList — it is the decode path only). The
+     * note writer lands when the COW list serialization is resolved. */
 
     /* THE heihezi SECTION (the reader §8 MIRROR — 8gAQ/8gB6): marker +
      * the terminated-scan count (record+0 = the FLAG == 0, max 100) +
