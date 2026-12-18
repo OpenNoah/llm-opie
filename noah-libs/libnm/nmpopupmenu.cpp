@@ -1,24 +1,18 @@
 /*
  * NMPopupMenu -- see nmpopupmenu.h.
  *
- * RE: the state block (+0xf4, 0x1c bytes) as the vendor fills it in the constructor:
- *   [0] int   display count (-1 = all, otherwise 0..9)
- *   [1] int   item count
- *   [2] bool  constructor flag (the bool argument)  (+0x8)
- *   [9] bool  numbering switch                       (+0x9)
+ * The state block (+0xf4, 0x1c bytes, operator new; only the first 10 bytes are set):
+ *   +0x00 int   display count (-1 = all, otherwise 0..9)
+ *   +0x04 int   item count (counted by adjustMenuString)
+ *   +0x08 bool  constructor flag (the bool argument; set = no numbering, no qApp->type())
+ *   +0x09 bool  numbering switch (set by adjustMenuString)
+ *   +0x0c, +0x14: never written, but contentsRect() reads them (vendor bug, reproduced)
+ *
+ * Item texts are changed with QMenuItem::setText(), an inline plain store of text_data (no
+ * changeItem() side effects), as in the vendor.
  */
-// drawContents writes QMenuItem::text_data directly, as the vendor does (a plain string store,
-// no changeItem() side effects). text_data is private, so qmenudata.h is opened up here only;
-// the access change does not alter the class layout. Its dependencies are included first so
-// that only qmenudata.h is affected.
-#include <qglobal.h>
-#include <qwidget.h>
-#include <qiconset.h>
-#include <qsignal.h>
 #define INCLUDE_MENUITEM_DEF
-#define private public
 #include <qmenudata.h>
-#undef private
 #include "nmpopupmenu.h"
 #include "nmstyle.h"
 
@@ -29,6 +23,7 @@
 #include <qstyle.h>
 #include <qapplication.h>
 #include <qevent.h>
+#include <qregexp.h>
 
 struct NMPopupMenuData
 {
@@ -36,9 +31,10 @@ struct NMPopupMenuData
     int itemCount;      // +0x04
     bool flag;          // +0x08
     bool numbering;     // +0x09
-    int reserved[2];    // +0x0c..+0x13 (not reconstructed)
-    int pad;            // +0x14..+0x17
-    int pad2;           // +0x18..+0x1b
+    int top;            // +0x0c: never written; contentsRect() uses it as the y
+    int unused10;       // +0x10
+    int left;           // +0x14: never written; contentsRect() uses it as the x
+    int unused18;       // +0x18
 };
 
 NMPopupMenu::NMPopupMenu( QWidget *parent, const char *name, bool flag )
@@ -50,7 +46,7 @@ NMPopupMenu::NMPopupMenu( QWidget *parent, const char *name, bool flag )
     m_data->itemCount = 0;
     m_data->numbering = FALSE;
 
-    setImage( QString(), QString() );
+    setImage( "", "" );
     connect( this, SIGNAL( aboutToShow() ), this, SLOT( procAboutToShow() ) );
     connect( this, SIGNAL( aboutToHide() ), this, SLOT( procAboutToHide() ) );
 }
@@ -74,18 +70,16 @@ void NMPopupMenu::setBackgroundShape( QColor *, QPixmap * )
 void NMPopupMenu::setDisplayCount( int count )
 {
     if ( count > 9 )
-        m_data->displayCount = 9;
+        count = 9;
     else if ( count < 0 )
-        m_data->displayCount = -1;
-    else
-        m_data->displayCount = count;
+        count = -1;
+    m_data->displayCount = count;
 }
 
 void NMPopupMenu::setImage( const QString &, const QString & )
 {
     QPalette pal( palette() );
-    QBrush brush( black, SolidPattern );
-    pal.setBrush( QColorGroup::HighlightedText, brush );
+    pal.setBrush( QColorGroup::HighlightedText, QBrush( black, SolidPattern ) );
     setPalette( pal );
     setBackgroundMode( PaletteBase );
 }
@@ -97,9 +91,10 @@ void NMPopupMenu::resetStyle()
 
 void NMPopupMenu::popup( const QPoint &pos, int index )
 {
+    QPoint p = pos;
     if ( !m_data->flag )
         qApp->type();
-    QPopupMenu::popup( pos, index );
+    QPopupMenu::popup( p, index );
 }
 
 void NMPopupMenu::polish()
@@ -109,15 +104,18 @@ void NMPopupMenu::polish()
 
 void NMPopupMenu::exec( const QPoint &pos, int index )
 {
+    QPoint p = pos;
     if ( !m_data->flag )
         qApp->type();
-    QPopupMenu::exec( pos, index );
+    QPopupMenu::exec( p, index );
 }
 
+// Vendor bug, reproduced: the position comes from two private-block words that nothing ever
+// writes (uninitialised heap memory); only the size is QFrame::contentsRect()'s.
 QRect NMPopupMenu::contentsRect() const
 {
-    QRect r = QPopupMenu::contentsRect();
-    r.setRect( r.left(), r.top(), r.width(), r.height() );
+    QRect r = QFrame::contentsRect();
+    r.setRect( m_data->left, m_data->top, r.width(), r.height() );
     return r;
 }
 
@@ -144,20 +142,50 @@ void NMPopupMenu::procPolish()
     setMask( r );
 }
 
+// The display count minus the separators, times the height of item 0, plus twice the line
+// width; plus two
+// "item -10" heights when the menu has more items than the display count (scroll room).
+// Vendor 0x21040.
 int NMPopupMenu::dispHeight()
 {
-    // RE: the visible height from the display count; approximate.
-    int h = height();
-    if ( m_data->displayCount >= 0 && m_data->displayCount < m_data->itemCount )
-        h = h * m_data->displayCount / m_data->itemCount;
+    int n = m_data->displayCount;
+    QMenuItemListIt it( *mitems );
+    QMenuItem *mi;
+    while ( ( mi = it.current() ) ) {
+        ++it;
+        if ( mi->isSeparator() )
+            n--;
+    }
+    int h;
+    if ( n < 0 )
+        h = 0;
+    else
+        h = n * itemHeight( 0 ) + lineWidth() * 2;
+    if ( m_data->displayCount > 0 && m_data->displayCount < (int)count() )
+        h += itemHeight( -10 ) * 2;
     return h;
 }
 
+// Prefixes "0 " to every item text that does not already start with a digit or a space and a
+// space (the placeholder drawContents() overwrites with the running number), counts the items
+// and switches numbering on. Items are left alone when the flag is set or for separators.
+// Vendor 0x21610.
 void NMPopupMenu::adjustMenuString()
 {
-    // RE: approximate; numbers the items when the numbering switch is on.
-    if ( m_data->numbering )
-        update();
+    QMenuItemListIt it( *mitems );
+    QString str;
+    QMenuItem *mi;
+    while ( ( mi = it.current() ) ) {
+        ++it;
+        if ( !m_data->flag && !mi->isSeparator() ) {
+            if ( !mi->text().contains( QRegExp( "^[0-9 ] " ) ) ) {
+                str = mi->text().insert( 0, "0 " );
+                mi->setText( str );
+            }
+        }
+        m_data->itemCount++;
+    }
+    m_data->numbering = TRUE;
 }
 
 void NMPopupMenu::keyReleaseEvent( QKeyEvent *e )
@@ -168,6 +196,9 @@ void NMPopupMenu::keyReleaseEvent( QKeyEvent *e )
     QPopupMenu::keyReleaseEvent( e );
 }
 
+// Escape, F1, F8, Backspace and key 0x1055 close the menu. With numbering on (and the flag
+// off), digits 1..9 activate the n-th non-separator item, if n is within the display count
+// (any n when the count is -1). Vendor 0x20c44.
 void NMPopupMenu::keyPressEvent( QKeyEvent *e )
 {
     int k = e->key();
@@ -175,20 +206,30 @@ void NMPopupMenu::keyPressEvent( QKeyEvent *e )
         close( FALSE );
         return;
     }
-    // RE open item: the digit keys 0x31..0x39 select the numbered items; approximate.
-    if ( !m_data->numbering || k < 0x31 || k > 0x39 ) {
+    if ( m_data->flag || !m_data->numbering || k < '1' || k > '9' ) {
         QPopupMenu::keyPressEvent( e );
         return;
     }
-    QPopupMenu::keyPressEvent( e );
+    int n = k - '1';
+    if ( n < m_data->displayCount || m_data->displayCount < 0 ) {
+        for ( int i = 0; i < (int)count(); i++ ) {
+            QMenuItem *mi = mitems->at( i );
+            if ( mi && !mi->isSeparator() )
+                n--;
+            if ( n < 0 ) {
+                setActiveItem( i );
+                return;
+            }
+        }
+    }
 }
 
 void NMPopupMenu::drawFrame( QPainter *p )
 {
-    if ( ( *(uint *)( (char *)this + 0xac ) & 0xf ) == 7 ) {
+    if ( frameShape() == PopupPanel ) {
         QRect fr = frameRect();
         style().drawPopupPanel( p, fr.left(), fr.top(), fr.width(), fr.height(),
-                                colorGroup(), *(short *)( (char *)this + 0xb0 ), 0 );
+                                colorGroup(), lineWidth(), 0 );
         return;
     }
     QPopupMenu::drawFrame( p );
@@ -217,7 +258,7 @@ void NMPopupMenu::drawContents( QPainter *p )
                 continue;
             num.sprintf( "%d", ++n );
             num = mi->text().replace( 0, 1, num );
-            mi->text_data = num;
+            mi->setText( num );
             i++;
             if ( m_data->displayCount != -1 && i >= m_data->displayCount )
                 break;
