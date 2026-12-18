@@ -499,24 +499,6 @@ void initPuTongAnPeiBiaoJieXianZhu(int i)
     }
 }
 
-/* A typed view of one fact_two_obj record (312 B) for the create
- * functions rebuilt at the dialog standard (notes 16 §75). The doubles
- * are real doubles; GCC copies double constants as two words, which
- * the older notes read as "type-confused float words". */
-struct FtoObj {
-    QString name;       /* +0 */
-    int     type;       /* +4 */
-    int     flag;       /* +8 the in-use flag */
-    int     show;       /* +12 */
-    int     w16;        /* +16 */
-    int     x, y;       /* +20/+24 */
-    int     jd[3];      /* +28/+32/+36 the junction ids */
-    int     pal[48];    /* +40..+228 the terminal/size palette */
-    double  d232, d240, d248, d256, d264, d272;
-    char    p1[24];     /* +280 */
-    double  d304;       /* +304 the current (procTiming's overload test) */
-};
-#define FOBJ(i)     ((*(FtoObj (*)[200])fact_two_obj)[i])
 
 /* One pic record (16 B; createTuPian, moveOther). */
 struct PicObj {

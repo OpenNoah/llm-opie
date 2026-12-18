@@ -26,11 +26,13 @@ extern int over[501];
 extern int b[1002];
 extern int a[500002];
 
-/* One zhu_shi_s note record (56 B). deal_zhu_shi_s_data copies records
+/* One zhu_shi_s note record (56 B). The vendor's name is ZHU_SHI_S
+ * (VLEDraw::drawZhuShi(ZHU_SHI_S&, bool, int, int) in .dynsym).
+ * deal_zhu_shi_s_data copies records
  * with the implicit operator=, which fixes the member types: the four
  * QStrings and the QStringList are copied by their operator=, the rest
  * as plain words/bytes. */
-struct ZssObj {
+struct ZHU_SHI_S {
     int         flag;    /* +0 */
     int         x, y;    /* +4/+8 */
     int         w12;     /* +12 */
@@ -45,6 +47,25 @@ struct ZssObj {
     QStringList lines;   /* +48 the note text */
     unsigned char b52;   /* +52 (procTiming tests it with lbu) */
 };
-#define ZSS(i)      ((*(ZssObj (*)[100])zhu_shi_s)[i])
+#define ZSS(i)      ((*(ZHU_SHI_S (*)[100])zhu_shi_s)[i])
+
+/* A typed view of one fact_two_obj record (312 B) for the create
+ * functions rebuilt at the dialog standard (notes 16 §75). The doubles
+ * are real doubles; GCC copies double constants as two words, which
+ * the older notes read as "type-confused float words". */
+struct FtoObj {
+    QString name;       /* +0 */
+    int     type;       /* +4 */
+    int     flag;       /* +8 the in-use flag */
+    int     show;       /* +12 */
+    int     w16;        /* +16 */
+    int     x, y;       /* +20/+24 */
+    int     jd[3];      /* +28/+32/+36 the junction ids */
+    int     pal[48];    /* +40..+228 the terminal/size palette */
+    double  d232, d240, d248, d256, d264, d272;
+    char    p1[24];     /* +280 */
+    double  d304;       /* +304 the current (procTiming's overload test) */
+};
+#define FOBJ(i)     ((*(FtoObj (*)[200])fact_two_obj)[i])
 
 #endif /* VLCANVASDATA_H */

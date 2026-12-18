@@ -3,7 +3,8 @@
 
 #include <qobject.h>
 #include <qpixmap.h>
-#include "vlpainter.h"   /* 8gBH — the VLPainter member @+40 (the vendor's
+#include "vlpainter.h"
+struct ZHU_SHI_S;        /* vlcanvasdata.h — one note record */   /* 8gBH — the VLPainter member @+40 (the vendor's
                           * C1 @0x567dd4 constructs it; D1 @0x567efc
                           * destructs it via QPainter::~QPainter). */
 
@@ -88,6 +89,38 @@ private:
     void Draw_zhu_shi_s();              /* @0x56eabc (260 B) */
     void drawDianXian();                /* @0x56848c (7548 B) */
     void Draw_heihezi();                /* @0x55f638 (364 B) */
+
+    /* The per-component renderers (Draw_two_obj's type switch) and their
+     * helpers, in vendor address order. Not yet reconstructed ones are
+     * out-of-line stubs in vledrawx.cpp, so the callers keep their calls
+     * (GCC 4.1 deletes calls to visible empty functions). */
+    void Draw_yinchuxian(int);                  /* @0x55d2f8 — type 83 */
+    void Draw_wenduji(int);                     /* @0x55d978 — type 85 */
+    void Draw_erjiguan(int);                    /* @0x55dd30 — type 82 */
+    void Draw_baoxiansi_sign(int, long);        /* @0x55df58 */
+    void Draw_dddzkg_sign(int, bool);           /* @0x55e2d8 */
+    void Draw_dddzkg(int);                      /* @0x55e6d8 — type 7 */
+    void Draw_wanyongbiao(int);                 /* @0x55e9fc — type 54 */
+    void Draw_shuiweiji(int);                   /* @0x567fec — type 84 */
+    void DrawWeiAnBiao(int);                    /* @0x56a208 — type 55 */
+    void Draw_oumubiao(int);                    /* @0x56b92c — type 53 */
+    void Draw_lmdlj(int);                       /* @0x56c138 — type 52 */
+    void Draw_dianliubiao(int);                 /* @0x56c8f4 — type 5 */
+    void Draw_dianyabiao(int);                  /* @0x56d098 — type 4 */
+    void drawZhuShi(ZHU_SHI_S&, bool, int, int);/* @0x56d85c — one note */
+    void Draw_diandeng(int);                    /* @0x570ea0 — type 6 */
+    void Draw_dianyuan(int);                    /* @0x57a664 — type 2 */
+    void Draw_bianzuxiang(int);                 /* @0x57b8d8 — type 14 */
+    void Draw_dianzusi(int);                    /* @0x57c4d0 — type 13 */
+    void Draw_dianzu(int);                      /* @0x57de50 — type 1 */
+    void Draw_9vdianchi(int);                   /* @0x57e918 — type 25 */
+    void Draw_xudianchizu(int);                 /* @0x57fb8c — type 24 */
+    void Draw_gandianchizu(int);                /* @0x5814fc — type 23 */
+    void Draw_xudianchi(int);                   /* @0x582e64 — type 22 */
+    void Draw_baoxiansi(int);                   /* @0x5840d8 — type 8 */
+    void Draw_dianling(int);                    /* @0x584f74 — type 62 */
+    void Draw_xinhaodeng(int);                  /* @0x5862c8 — type 61 */
+    void Draw_gandianchi(int);                  /* @0x5877f0 — type 21 */
 };
 
 /* 8gBH — the compile-time layout lock (the C++98 negative-array idiom — gcc

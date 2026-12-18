@@ -27,6 +27,7 @@
 #include <qcolor.h>          /* 8gBK — Draw_heihezi's QColor (the QRgb brush) */
 #include <qbrush.h>          /* 8gBK — Draw_heihezi's QBrush (the solid fill) */
 #include <qimage.h>          /* 8gBM — Draw_pic's QImage* (the pic entries) */
+#include "vlcanvasdata.h"    /* FtoObj/FOBJ, ZHU_SHI_S (notes 16 §89) */
 
 extern int fact_two_obj[];   /* @0x7677C8 — the 200×312 two_obj fact array
                               * (the definition is in vlecanvasview.cpp —
@@ -353,53 +354,64 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
         m_painter.Rectangle(e[5] - dx, e[6] - dy, e[5] + dx, e[6] + dy);
     }
 }
-void VLEDraw::Draw_qiege_and_jinshugan(int)
-{
-    /* STUB — @0x5756c8 (20380 B!) — the type-92. */
-}
+/* Draw_two_obj — @0x588A64 (1412 B). Draws every used fact_two_obj
+ * record (the contiguous used prefix) with its type's renderer, then,
+ * unless show_sign is set, the two terminal dots (black outline, yellow
+ * fill, radius 3) at x/y + the palette pair for the record's +8 state:
+ * pal[2k], pal[2k+1] and pal[16+2k], pal[17+2k] with k = state - 1.
+ * The painter's pen and brush are saved and restored around the dots.
+ * Notes 16 §89; checked against the disassembly only. */
+extern int show_sign;        /* vlecanvasview.cpp @0x7656E4 */
 void VLEDraw::Draw_two_obj()
 {
-    /* STUB — @0x588a64 (1412 B). */
-}
-void VLEDraw::Draw_ddszkg()
-{
-    /* STUB — @0x5626b0 (1924 B). */
-}
-void VLEDraw::Draw_dcjdq()
-{
-    /* STUB — @0x573f48 (6016 B). */
-}
-void VLEDraw::Draw_hdbzq()
-{
-    /* STUB — @0x572978 (5584 B). */
-}
-void VLEDraw::Draw_3_15vbiao()
-{
-    /* STUB — @0x56f5e0 (2404 B). */
-}
-void VLEDraw::Draw_06_3abiao()
-{
-    /* STUB — @0x56ec88 (2392 B). */
-}
-void VLEDraw::Draw_JLFDJ(int)
-{
-    /* STUB — @0x55f7a4 (12044 B) — the type-93. */
-}
-void VLEDraw::Draw_ZLDDJ(int)
-{
-    /* STUB — @0x565dbc (7992 B) — the type-94. */
-}
-void VLEDraw::Draw_ZLFDJ(int)
-{
-    /* STUB — @0x562e34 (12168 B) — the type-95. */
-}
-void VLEDraw::Draw_zhu_shi_s()
-{
-    /* STUB — @0x56eabc (260 B). */
-}
-void VLEDraw::drawDianXian()
-{
-    /* STUB — @0x56848c (7548 B). */
+    for (int i = 0; i < 200; i++) {
+        if (FOBJ(i).flag == 0)
+            return;
+        switch (FOBJ(i).type) {
+        case 1:  Draw_dianzu(i);        break;
+        case 7:  Draw_dddzkg(i);        break;
+        case 8:  Draw_baoxiansi(i);     break;
+        case 13: Draw_dianzusi(i);      break;
+        case 4:  Draw_dianyabiao(i);    break;
+        case 5:  Draw_dianliubiao(i);   break;
+        case 2:  Draw_dianyuan(i);      break;
+        case 14: Draw_bianzuxiang(i);   break;
+        case 21: Draw_gandianchi(i);    break;
+        case 22: Draw_xudianchi(i);     break;
+        case 23: Draw_gandianchizu(i);  break;
+        case 24: Draw_xudianchizu(i);   break;
+        case 25: Draw_9vdianchi(i);     break;
+        case 52: Draw_lmdlj(i);         break;
+        case 53: Draw_oumubiao(i);      break;
+        case 54: Draw_wanyongbiao(i);   break;
+        case 55: DrawWeiAnBiao(i);      break;
+        case 61: Draw_xinhaodeng(i);    break;
+        case 62: Draw_dianling(i);      break;
+        case 82: Draw_erjiguan(i);      break;
+        case 83: Draw_yinchuxian(i);    break;
+        case 84: Draw_shuiweiji(i);     break;
+        case 85: Draw_wenduji(i);       break;
+        case 6:  Draw_diandeng(i);      break;
+        }
+        if (show_sign == 0) {
+            QPen pen = m_painter.pen();
+            QBrush brush = m_painter.brush();
+            m_painter.setPen(Qt::black);
+            m_painter.setBrush(Qt::yellow);
+            int k = FOBJ(i).flag - 1;
+            m_painter.Ellipse(FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 10] - 3,
+                              FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 11] - 3,
+                              FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 10] + 3,
+                              FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 11] + 3);
+            k = FOBJ(i).flag - 1;
+            m_painter.Ellipse(FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 26] - 3,
+                              FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 27] - 3,
+                              FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 26] + 3,
+                              FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 27] + 3);
+            m_painter.setPen(pen);
+            m_painter.setBrush(brush);
+        }
+    }
 }
 void VLEDraw::Draw_heihezi()
 {
