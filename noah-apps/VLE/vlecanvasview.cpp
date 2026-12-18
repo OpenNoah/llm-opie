@@ -839,6 +839,29 @@ void makeFactImageSymbol(int i)
     ((QImage*)bmp_fact_two_obj[i])->setAlphaBuffer(TRUE);
 }
 
+/* makeImageTransparent — @0x58FF1C (436 B). Converts img to 32 bpp with
+ * an alpha buffer and makes every pixel of the given colour fully
+ * transparent (the component bitmaps use white, 0xffffff). Notes 16 §80. */
+void makeImageTransparent(QImage& img, int color)
+{
+    int w = img.width();
+    int h = img.height();
+    QColor c(color, 0xffffffff);
+    uchar r = c.red();
+    uchar g = c.green();
+    uchar b = c.blue();
+    img.setAlphaBuffer(TRUE);
+    img = img.convertDepth(32);
+    uchar* p = img.bits();             /* 32 bpp: B, G, R, A per pixel */
+    for (int y = 0; y < h; y++) {
+        uchar* line = p + y * w * 4;
+        for (int x = 0; x < w; x++) {
+            if (line[x * 4] == b && line[x * 4 + 1] == g && line[x * 4 + 2] == r)
+                line[x * 4 + 3] = 0;
+        }
+    }
+}
+
 
 /* makeFactImageTurn2 — @0x590830 (508 B). With b, first reset the
  * record's picture to a copy of objmap. Then rotate it for the record's
@@ -3786,9 +3809,133 @@ void VLECanvasView::setKey(E_CREATE_KEY key)
 
 void VLECanvasView::loadOriginalImage()
 {
-    /* @0x5549b0 (15512 B) — STUB (the slot — the moc
-     * "loadOriginalImage()"; the m_original (+188) loader — the save/load
-     * rounds). */
+    /* @0x5549B0 (15512 B): loads the component bitmaps from
+     * bitmap_path (PICS_PATH "obj/") and makes their white background
+     * transparent. objmap and bmp_diandeng are not loaded here (vendor).
+     * The vendor file name "xinhaodeng_cyan .bmp" has a space (kept).
+     * Notes 16 §80. */
+    bmp_dianzu.load(bitmap_path + "putongdianzu1.bmp", 0);
+    makeImageTransparent(bmp_dianzu, 0xffffff);
+    bmp_hdbzq.load(bitmap_path + "huadongbianzuqi1.bmp", 0);
+    makeImageTransparent(bmp_hdbzq, 0xffffff);
+    bmp_hk.load(bitmap_path + "huakuai.bmp", 0);
+    makeImageTransparent(bmp_hk, 0xffffff);
+    bmp_dianzusi.load(bitmap_path + "dianzusi1.bmp", 0);
+    makeImageTransparent(bmp_dianzusi, 0xffffff);
+    bmp_bianzuxiang.load(bitmap_path + "bianzuxiang.bmp", 0);
+    makeImageTransparent(bmp_bianzuxiang, 0xffffff);
+    bmp_gandianchi.load(bitmap_path + "gandianchi1.bmp", 0);
+    makeImageTransparent(bmp_gandianchi, 0xffffff);
+    bmp_xudianchi.load(bitmap_path + "xudianchi.bmp", 0);
+    makeImageTransparent(bmp_xudianchi, 0xffffff);
+    bmp_gandianchizu.load(bitmap_path + "guandianchizu.bmp", 0);
+    makeImageTransparent(bmp_gandianchizu, 0xffffff);
+    bmp_xudianchizu.load(bitmap_path + "xudianchizu.bmp", 0);
+    makeImageTransparent(bmp_xudianchizu, 0xffffff);
+    bmp_9vdianchi.load(bitmap_path + "9Vdianchi.bmp", 0);
+    makeImageTransparent(bmp_9vdianchi, 0xffffff);
+    bmp_dianyuan.load(bitmap_path + "chaojidianyuan1.bmp", 0);
+    makeImageTransparent(bmp_dianyuan, 0xffffff);
+    bmp_3_15ya.load(bitmap_path + "3_15vdyb.bmp", 0);
+    makeImageTransparent(bmp_3_15ya, 0xffffff);
+    bmp_3_15ya2.load(bitmap_path + "3_15vdyb2.bmp", 0);
+    makeImageTransparent(bmp_3_15ya2, 0xffffff);
+    bmp_06_3liu.load(bitmap_path + "06_3adlb.bmp", 0);
+    makeImageTransparent(bmp_06_3liu, 0xffffff);
+    bmp_06_3liu2.load(bitmap_path + "06_3adlb2.bmp", 0);
+    makeImageTransparent(bmp_06_3liu2, 0xffffff);
+    bmp_dianliuji.load(bitmap_path + "lingmindianniuji1.bmp", 0);
+    makeImageTransparent(bmp_dianliuji, 0xffffff);
+    bmp_dianliuji2.load(bitmap_path + "lingmindianniuji2.bmp", 0);
+    makeImageTransparent(bmp_dianliuji2, 0xffffff);
+    bmp_dianyabiao.load(bitmap_path + "dianyabiao00.bmp", 0);
+    makeImageTransparent(bmp_dianyabiao, 0xffffff);
+    bmp_dianyabiao2.load(bitmap_path + "dianyabiao01.bmp", 0);
+    makeImageTransparent(bmp_dianyabiao2, 0xffffff);
+    bmp_dianliubiao.load(bitmap_path + "dianniubiao00.bmp", 0);
+    makeImageTransparent(bmp_dianliubiao, 0xffffff);
+    bmp_dianliubiao2.load(bitmap_path + "dianniubiao01.bmp", 0);
+    makeImageTransparent(bmp_dianliubiao2, 0xffffff);
+    bmp_oumubiao.load(bitmap_path + "oumubiao00.bmp", 0);
+    makeImageTransparent(bmp_oumubiao, 0xffffff);
+    bmp_wanyongbiao.load(bitmap_path + "wanyb.bmp", 0);
+    makeImageTransparent(bmp_wanyongbiao, 0xffffff);
+    bmp_haoanbiao.load(bitmap_path + "haoanbiao1.bmp", 0);
+    makeImageTransparent(bmp_haoanbiao, 0xffffff);
+    bmp_haoanbiao2.load(bitmap_path + "haoanbiao2.bmp", 0);
+    makeImageTransparent(bmp_haoanbiao2, 0xffffff);
+    bmp_ddkg0.load(bitmap_path + "kaiguan_1open.bmp", 0);
+    makeImageTransparent(bmp_ddkg0, 0xffffff);
+    bmp_ddkg1.load(bitmap_path + "kaiguan_1close.bmp", 0);
+    makeImageTransparent(bmp_ddkg1, 0xffffff);
+    bmp_shdkg0.load(bitmap_path + "ddszkg_k.bmp", 0);
+    makeImageTransparent(bmp_shdkg0, 0xffffff);
+    bmp_shdkg1.load(bitmap_path + "ddszkg_z.bmp", 0);
+    makeImageTransparent(bmp_shdkg1, 0xffffff);
+    bmp_shdkg2.load(bitmap_path + "ddszkg_y.bmp", 0);
+    makeImageTransparent(bmp_shdkg2, 0xffffff);
+    bmp_xinhaodeng.load(bitmap_path + "xinhaodeng1.bmp", 0);
+    makeImageTransparent(bmp_xinhaodeng, 0xffffff);
+    bmp_xinhaodeng_cheng.load(bitmap_path + "xinhaodeng_orange.bmp", 0);
+    makeImageTransparent(bmp_xinhaodeng_cheng, 0xffffff);
+    bmp_xinhaodeng_hong.load(bitmap_path + "xinhaodeng_red.bmp", 0);
+    makeImageTransparent(bmp_xinhaodeng_hong, 0xffffff);
+    bmp_xinhaodeng_huang.load(bitmap_path + "xinhaodeng_yellow.bmp", 0);
+    makeImageTransparent(bmp_xinhaodeng_huang, 0xffffff);
+    bmp_xinhaodeng_lan.load(bitmap_path + "xinhaodeng_blue.bmp", 0);
+    makeImageTransparent(bmp_xinhaodeng_lan, 0xffffff);
+    bmp_xinhaodeng_lv.load(bitmap_path + "xinhaodeng_green.bmp", 0);
+    makeImageTransparent(bmp_xinhaodeng_lv, 0xffffff);
+    bmp_xinhaodeng_qing.load(bitmap_path + "xinhaodeng_cyan .bmp", 0);
+    makeImageTransparent(bmp_xinhaodeng_qing, 0xffffff);
+    bmp_xinhaodeng_zi.load(bitmap_path + "xinhaodeng_purple.bmp", 0);
+    makeImageTransparent(bmp_xinhaodeng_zi, 0xffffff);
+    bmp_dianling.load(bitmap_path + "dl_bz.bmp", 0);
+    makeImageTransparent(bmp_dianling, 0xffffff);
+    bmp_dianling1.load(bitmap_path + "dl_bz1.bmp", 0);
+    makeImageTransparent(bmp_dianling1, 0xffffff);
+    bmp_baoxiansi0.load(bitmap_path + "fuze1.bmp", 0);
+    makeImageTransparent(bmp_baoxiansi0, 0xffffff);
+    bmp_baoxiansi1.load(bitmap_path + "fuze2.bmp", 0);
+    makeImageTransparent(bmp_baoxiansi1, 0xffffff);
+    bmp_erjiguan.load(bitmap_path + "erjiguan1.bmp", 0);
+    makeImageTransparent(bmp_erjiguan, 0xffffff);
+    bmp_dcjdq0.load(bitmap_path + "jdq_k.bmp", 0);
+    makeImageTransparent(bmp_dcjdq0, 0xffffff);
+    bmp_dcjdq1.load(bitmap_path + "jdq_h.bmp", 0);
+    makeImageTransparent(bmp_dcjdq1, 0xffffff);
+    bmp_yinchuxian.load(bitmap_path + "yincx.bmp", 0);
+    makeImageTransparent(bmp_yinchuxian, 0xffffff);
+    bmp_shuiweiji.load(bitmap_path + "shuiweiji.bmp", 0);
+    makeImageTransparent(bmp_shuiweiji, 0xffffff);
+    bmp_swjyemian.load(bitmap_path + "shuiweiji_yimian.bmp", 0);
+    makeImageTransparent(bmp_swjyemian, 0xffffff);
+    bmp_wenduji.load(bitmap_path + "wenduji.bmp", 0);
+    makeImageTransparent(bmp_wenduji, 0xffffff);
+    bmp_xianquan0.load(bitmap_path + "xianquan0.bmp", 0);
+    makeImageTransparent(bmp_xianquan0, 0xffffff);
+    bmp_xianquan1.load(bitmap_path + "xianquan1.bmp", 0);
+    makeImageTransparent(bmp_xianquan1, 0xffffff);
+    bmp_citie0.load(bitmap_path + "citie0.bmp", 0);
+    makeImageTransparent(bmp_citie0, 0xffffff);
+    bmp_citie1.load(bitmap_path + "citie1.bmp", 0);
+    makeImageTransparent(bmp_citie1, 0xffffff);
+    bmp_qiege0.load(bitmap_path + "qiege0.bmp", 0);
+    makeImageTransparent(bmp_qiege0, 0xffffff);
+    bmp_qiege1.load(bitmap_path + "qiege1.bmp", 0);
+    makeImageTransparent(bmp_qiege1, 0xffffff);
+    bmp_jinshugan.load(bitmap_path + "jinshugan.bmp", 0);
+    makeImageTransparent(bmp_jinshugan, 0xffffff);
+    bmp_djctn.load(bitmap_path + "djct_n.bmp", 0);
+    makeImageTransparent(bmp_djctn, 0xffffff);
+    bmp_djcts.load(bitmap_path + "djct_s.bmp", 0);
+    makeImageTransparent(bmp_djcts, 0xffffff);
+    QString name;
+    for (int i = 0; i < 11; i++) {
+        name = bitmap_path + "deng" + QString::number(i + 1) + ".bmp";
+        bmp_deng[i].load(name, 0);
+        makeImageTransparent(bmp_deng[i], 0xffffff);
+    }
 }
 
 void VLECanvasView::toCreateObject()
