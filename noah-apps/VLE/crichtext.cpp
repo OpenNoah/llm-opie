@@ -1786,7 +1786,7 @@ bool CRichTextFormatter::pastEndOfLine() const
     /* vendor @0x4efdf0 (16 B, const) — round 8bw: return [this+12] <
      * [this+16] (the m_x12 position vs the m_x16 end-of-line
      * threshold). */
-    return m_x12 < m_x16;
+    return m_x16 > m_x12;   /* Qt: current > last */
 }
 
 bool CRichTextFormatter::atEnd() const
