@@ -67,7 +67,7 @@ VLFileBrowser::~VLFileBrowser()
  * The tail (@0x4da4e4+) = QString cleanup + exception path. */
 void VLFileBrowser::initUI()
 {
-    setCaption(tr("实验范例浏览"));
+    setCaption(tr("\xca\xb5\xd1\xe9\xb7\xb6\xc0\xfd\xe4\xaf\xc0\xc0"));  /* GBK "实验范例浏览" */
     setFixedSize(320, 240);
     initTitleWidgets();
     m_view = new QListView(this, 0);
@@ -142,11 +142,20 @@ void VLFileBrowser::initIconView()
  * fallback paths (@0x4da09c+ — the [0x6467d4] shared-null guards). */
 void VLFileBrowser::initTitleWidgets()
 {
+    /* Ghidra (2026-12-18): the three names are built at run time. */
+    QString normal;
+    QString clicked;
+    QString gray;
+    normal = clicked = gray = "up";
+    if (!normal.isEmpty()) {
+        clicked += QString("_clk");
+        gray += QString("_gry");
+    }
     m_upButton = new NK2SkinButton(customBar(),
-                                   vleLoadPixmap(QString("up")),
-                                   vleLoadPixmap(QString("up_clk")),
-                                   vleLoadPixmap(QString("up_gry")),
-                                   tr("向上"));
+                                   vleLoadPixmap(normal),
+                                   vleLoadPixmap(clicked),
+                                   vleLoadPixmap(gray),
+                                   tr("\xcf\xf2\xc9\xcf"));  /* GBK "向上" */
     connect(m_upButton, SIGNAL(clicked()),
             this, SLOT(procTitleButtonClicked()));
 }

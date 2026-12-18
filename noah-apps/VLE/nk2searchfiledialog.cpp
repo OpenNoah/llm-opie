@@ -32,24 +32,14 @@ static QRect   s_nk2Rect( 57, 67, 205, 79 );
 extern QPixmap nk2LoadPixmap(const QString&); /* the vendor image loader */
 
 NK2SearchFileDialog::NK2SearchFileDialog(QWidget* parent, const char* name)
-    : QDialog(parent, name, TRUE, 0x10)
+    : QDialog(parent, name, TRUE, 0x10), m_shown184("")
 {
-    /* vendor C1 @0x450170 (1548 B) — round 8at: the QDialog(parent,
-     * name, TRUE, 0x10) base via the [0x644EC0] stub
-     * (_ZN7QDialogC2EP7QWidgetPKcbj — a3 = 1 modal, [sp+16] = 16
-     * WFlags) @0x4501ac; then the vptr = _ZTV19NK2SearchFileDialog+8
-     * + the SECONDARY vptr = +432 @0x4501e8 (the MI pattern — the
-     * conforming single inheritance here, documented not reproduced);
-     * then the field init: m_info180 = QString::null (the vendor
-     * ALIASES the shared_null cell @0x4501fc), m_shown184 = ""
-     * (@0x450210), m_list188 = the empty QValueList (the two new(12)
-     * node churn @0x450220-0x450314), m_ext192 = the shared_null cell
-     * aliased (@0x4502a4 — a vendor quirk; the default-null QString
-     * here is behaviourally identical); m_timer196/m_timer200/
-     * m_state204 = 0 (@0x450318-0x450320); then initUI() @0x450324.
-     * The QString/QValueList members auto-init in C++ (the vendor's
-     * explicit null/empty construction + the shared_null aliasing are
-     * behaviourally identical to the defaults). */
+    /* vendor C1 @0x450170 (1548 B). Ghidra + objdump (2026-12-18):
+     * m_info180 default, m_shown184 = "" (@0x450210), the m_list188
+     * default ctor (two new(12)) then Qt's inline clear() on the fresh
+     * list (@0x450250..0x450314 — the vendor wrote it out), m_ext192
+     * default; the three zero stores; initUI(). */
+    m_list188.clear();
     m_timer196 = 0;
     m_timer200 = 0;
     m_state204 = 0;
@@ -93,7 +83,7 @@ void NK2SearchFileDialog::initUI()
     setGeometry(s_nk2Rect);   /* 205x79; ours was 261x145 until 2026-12-18 */
     QPixmap bg = nk2LoadPixmap(QString("bg_popup_large"));
     setBackgroundPixmap(bg);
-    QLabel* lab1 = new QLabel(tr("搜索..."), this, 0);
+    QLabel* lab1 = new QLabel(tr("\xcb\xd1\xcb\xf7..."), this, 0);  /* GBK "搜索..." */
     m_label168 = lab1;
     lab1->setBackgroundOrigin(QWidget::ParentOrigin);
     lab1->setBackgroundPixmap(bg);

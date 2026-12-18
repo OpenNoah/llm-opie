@@ -234,7 +234,7 @@ void VLPkgBrowser::initUI()
 {
     m_nested = 0;
     m_flag276 = 0;
-    setCaption(tr("实验范例浏览"));
+    setCaption(tr("\xca\xb5\xd1\xe9\xb7\xb6\xc0\xfd\xe4\xaf\xc0\xc0"));  /* GBK "实验范例浏览" */
     setFixedSize(320, 240);
     initTitleWidgets();
     m_config.load(CONFIG_PATH + PACK_CONFIG_NAME);
@@ -473,7 +473,7 @@ void VLPkgBrowser::addOnePackage(const QString& path)
  *                                           addOnePackage used the
  *                                           ulong overload; vendor
  *                                           inconsistency, same values)
- *           QString path = m_config.readEntry(key, QString::null);
+ *           QString path = m_config.readEntry(key);
  *                                          (@0x4cdb5c)
  *           if (!path.isEmpty())               (@0x4cdbd8 — [path.data
  *                                               +12] = len; isEmpty()
@@ -492,15 +492,18 @@ void VLPkgBrowser::addOnePackage(const QString& path)
 void VLPkgBrowser::loadPkgFromConfig()
 {
     m_iconView->clear();
-    bool ok;
-    int num = m_config.readEntry(QString("PACK_NUM"), QString::null)
-                  .toInt(&ok, 10);
+    /* Ghidra (2026-12-18): the value string is reused for each entry;
+     * ok pre-set TRUE; one key string ("") reused by the loop. */
+    QString value = m_config.readEntry(QString("PACK_NUM")); /* one arg: the const overload */
+    bool ok = TRUE;
+    int num = value.toInt(&ok, 10);
+    QString key("");
     if (ok && num > 0) {
         for (int i = 0; i < num; i++) {
-            QString key = QString("PACK%1").arg((long)i, 0, 10);
-            QString path = m_config.readEntry(key, QString::null);
-            if (!path.isEmpty())
-                addPackageToView(path);
+            key = QString("PACK%1").arg((long)i, 0, 10);
+            value = m_config.readEntry(key);
+            if (!value.isEmpty())
+                addPackageToView(value);
         }
     }
 }
@@ -556,12 +559,15 @@ void VLPkgBrowser::procSearchPkg()
 {
     VL_TRACE(180);
     m_iconView->clear();
-    bool ok;
-    uint num = m_config.readEntry(QString("PACK_NUM"), QString::null)
-                     .toUInt(&ok, 10);
+    /* Ghidra (2026-12-18): one value string, ok pre-set TRUE, one key
+     * string ("") reused by the loop. */
+    QString value = m_config.readEntry(QString("PACK_NUM")); /* one arg: the const overload */
+    bool ok = TRUE;
+    uint num = value.toUInt(&ok, 10);
+    QString key("");
     if (ok) {
         for (uint i = 0; i < num; i++) {
-            QString key = QString("PACK%1").arg((ulong)i, 0, 10);
+            key = QString("PACK%1").arg((ulong)i, 0, 10);
             m_config.removeEntry(key);
         }
         m_config.removeEntry(QString("PACK_NUM"));

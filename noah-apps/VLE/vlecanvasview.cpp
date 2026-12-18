@@ -7611,15 +7611,13 @@ void VLECanvasView::openFromFile(const QString& listFile, const char* blobFile)
      * @0x5355d0 — the stride jon*848); auto_make_dotxy() (@0x5355cc);
      * m_original.resize(0, 0) (@0x5355dc); list = the empty QStringList;
      * readDataFromFile(listFile, &list) (@0x46583C @0x535678);
-     * readDataList(this, &list) (@0x529834 @0x535690); f = fopen
-     * (blobFile, "rb") (@0x5356b4); fread(&size, 4, 1, f) (@0x53572c);
-     * buf = malloc(size); fread(buf, size, 1, f) (@0x535768); the
-     * QImage loadFromData(buf, size, "" @0x5CD9F4) (@0x535788 — THE
-     * GAP: the machine's a0 = [s1-12] — the register flow incomplete —
-     * and the QImage is heap-allocated (new(12) @0x5356e8 + the
-     * placement QImage() @0x535700) — the skeleton: the local QImage
-     * (the documented approximation — the destination semantics land
-     * with the pic-model round); free(buf); fclose(f);
+     * readDataList(this, &list) (@0x529834 @0x535690). THE BLOB
+     * (Ghidra + objdump, 2026-12-18 — the old reading kept one local
+     * QImage and discarded it): only when blobFile != 0; f = fopen(blobFile,
+     * "rb"); for each pic[] record (16 B, 200 of them) whose +12 field is
+     * set, in order: pic[i]+0 = new QImage; fread the 4-B size; buf =
+     * malloc(size) (stop on failure); fread the data; loadFromData(buf,
+     * size, "PNG"); free(buf). Then fclose(f).
      * auto_make_dotxy() again (@0x5357d0); doing(this) (@0x5357e8);
      * m_bgFlag = 0 (@0x535804); first_do = 1 (@0x535808 — the global
      * @0x648354); redraw(this) (@0x53580c); ~list (automatic). The
@@ -7641,18 +7639,27 @@ void VLECanvasView::openFromFile(const QString& listFile, const char* blobFile)
     QStringList list;
     readDataFromFile(listFile, list);
     readDataList(list);
-    FILE* f = fopen(blobFile, "rb");
-    if (f) {
+    if (blobFile) {
+        FILE* f = fopen(blobFile, "rb");
         int size = 0;
-        fread(&size, 4, 1, f);
-        unsigned char* buf = (unsigned char*)malloc(size);
-        if (buf) {
-            fread(buf, size, 1, f);
-            QImage img;
-            img.loadFromData(buf, size, "");
-            free(buf);
+        if (f) {
+            for (int k = 0; k < 200; k++) {
+                int* rec = pic + k * 4;          /* the 16-B pic record */
+                if (rec[3] == 0)
+                    break;
+                QImage* img = new QImage;
+                size = 0;
+                rec[0] = (int)img;
+                fread(&size, 4, 1, f);
+                unsigned char* buf = (unsigned char*)malloc(size);
+                if (!buf)
+                    break;
+                fread(buf, size, 1, f);
+                ((QImage*)rec[0])->loadFromData(buf, size, "PNG");
+                free(buf);
+            }
+            fclose(f);
         }
-        fclose(f);
     }
     auto_make_dotxy();
     doing();
@@ -9019,7 +9026,7 @@ void VLECanvasView::saveDataList(QStringList& list)
      * reader SKIPS it (filler) — round-trip-equivalent regardless of
      * the encoding (the vendor writes the GBK bytes; the UTF-8 source
      * literal is the documented approximation). */
-    list.append(QString("[两端元件]"));
+    list.append(QString("[\xc1\xbd\xb6\xcb\xd4\xaa\xbc\xfe]"));  /* GBK "[两端元件]" */
     /* entry2: the two_obj count = THE TERMINATED SCAN (the first
      * [record+8] == 0 → its index, max 200 — 8gB4; +8 = word 2). */
     int count = 0;
@@ -9046,7 +9053,7 @@ void VLECanvasView::saveDataList(QStringList& list)
      * the terminated-scan count (record+12 == 0, max 50) + the records
      * (name + 4 ints +4..+16 + 7 doubles +24..+72 + 5 ints +80..+96 +
      * 7 ints +108..+156 — the +20/+100/+116/+132/+148 GAPS skipped). */
-    list.append(QString("[滑动变阻器]"));
+    list.append(QString("[\xbb\xac\xb6\xaf\xb1\xe4\xd7\xe8\xc6\xf7]"));  /* GBK "[滑动变阻器]" */
     {
         int n = 0;
         while (n < 50 && fact_hdbzq[n * 56 + 3] != 0)
@@ -9083,7 +9090,7 @@ void VLECanvasView::saveDataList(QStringList& list)
      * THE POINTS (N pairs x,y → +16..+815) + the mode +820 + the
      * tracker +824). The writer writes the STORED N (the reader's
      * self-referential overflow quirk is the reader's). */
-    list.append(QString("[电线]"));
+    list.append(QString("[\xb5\xe7\xcf\xdf]"));  /* GBK "[电线]" */
     {
         int n = 0;
         while (n < 500 && dianxian[n * 212 + 205] != 0)
@@ -9112,7 +9119,7 @@ void VLECanvasView::saveDataList(QStringList& list)
      * + 2 doubles +16/+24 + the FLAG +32 + 7 ints +36/+40/+52/+64/+76/
      * +120/+124). */
     {
-        const char* mk = "[3~15v伏特表]";
+        const char* mk = "[3~15v\xb7\xfc\xcc\xd8\xb1\xed]";  /* GBK "[3~15v伏特表]" */
         list.append(QString(mk));
         int n = 0;
         while (n < 200 && fact_3_15vbiao[n * 36 + 8] != 0)
@@ -9138,7 +9145,7 @@ void VLECanvasView::saveDataList(QStringList& list)
         }
     }
     {
-        list.append(QString("[0.6~3A安培表]"));
+        list.append(QString("[0.6~3A\xb0\xb2\xc5\xe0\xb1\xed]"));  /* GBK "[0.6~3A安培表]" */
         int n = 0;
         while (n < 200 && fact_06_3abiao[n * 36 + 8] != 0)
             n++;
@@ -9167,7 +9174,7 @@ void VLECanvasView::saveDataList(QStringList& list)
      * terminated-scan count (record+12 == 0, max 50) + the records
      * (name + 6 ints +4..+24 + the +36 + the OUT-OF-ORDER +52/+56/+48
      * + the +68 tracker field). */
-    list.append(QString("[单刀双掷开关]"));
+    list.append(QString("[\xb5\xa5\xb5\xb6\xcb\xab\xd6\xc0\xbf\xaa\xb9\xd8]"));  /* GBK "[单刀双掷开关]" */
     {
         int n = 0;
         while (n < 50 && fact_ddszkg[n * 26 + 3] != 0)
@@ -9194,7 +9201,7 @@ void VLECanvasView::saveDataList(QStringList& list)
      * terminated-scan count (record+12 == 0, max 50) + the records
      * (name + 5 ints +4..+20 + 2 doubles +24/+32 + 4 ints +40/+52/+68/
      * +80 + the OUT-OF-ORDER +64 + the +92 tracker field). */
-    list.append(QString("[电磁继电器]"));
+    list.append(QString("[\xb5\xe7\xb4\xc5\xbc\xcc\xb5\xe7\xc6\xf7]"));  /* GBK "[电磁继电器]" */
     {
         int n = 0;
         while (n < 50 && fact_dcjdq[n * 34 + 3] != 0)
@@ -9262,7 +9269,7 @@ void VLECanvasView::saveDataList(QStringList& list)
      * the terminated-scan count (record+0 = the FLAG == 0, max 100) +
      * the records (6 ints +0..+20 THEN the name QString +24 — the
      * reader reads the ints FIRST). */
-    list.append(QString("[黑盒子]"));
+    list.append(QString("[\xba\xda\xba\xd0\xd7\xd3]"));  /* GBK "[黑盒子]" */
     {
         int n = 0;
         while (n < 100 && heihezi[n * 7] != 0)
@@ -9293,7 +9300,7 @@ void VLECanvasView::saveDataList(QStringList& list)
      * (the inner loop = a loop → 4 call sites). THE REGISTRATION
      * (#462(4) + [gp−29568] + the parallel array [gp−31260]) + THE
      * CALLBACKS ([gp−21472]/[gp−28476]) = BLOCKED. */
-    list.append(QString("[曲线]"));
+    list.append(QString("[\xc7\xfa\xcf\xdf]"));  /* GBK "[曲线]" */
     {
         int n = 0;
         while (n < 10 && fun_graph[n * 96 + 17] != 0)
@@ -9348,7 +9355,7 @@ void VLECanvasView::saveDataList(QStringList& list)
      * the terminated-scan count (record+12 = the B-flag == 0, max 200)
      * + the records (3 ints: cx +4, cy +8, B +12 — the QImage* at +0 is
      * NOT serialized). */
-    list.append(QString("[图片]"));
+    list.append(QString("[\xcd\xbc\xc6\xac]"));  /* GBK "[图片]" */
     {
         int n = 0;
         while (n < 200 && pic[n * 4 + 3] != 0)
