@@ -207,20 +207,29 @@ QString NK2InputDialog::getText(const QString& caption, const QString& text,
                                 const QString& prefill, bool* ok,
                                 QWidget* parent, const char* name)
 {
-    /* @0x444e4c (904 B) — STUB + BLUEPRINT (round 8eY): the DECODED
-     * SKELETON: new(240) NK2InputDialog (@0x444e88 — sizeof 240 ✓) +
-     * the ctor call (@0x444ecc — (dialog, s0, [sp+96], [sp+100], 1, 0)
-     * — modal=1, type=Line — the s0 register mapping UNCERTAIN (s0 =
-     * the a2/echoMode param passed as the caption?! — vendor weirdness
-     * or a filtered-region reload — PENDING)) → dialog->setCaption(s2)
-     * (@0x444ee4 — vtable[32]) → lineEdit() (@0x443240) →
-     * lineEdit->setText(s3) (@0x444f14 — vtable[108]) →
-     * lineEdit->setEchoMode(s5) (@0x444f3c — vtable[104]) → the len
-     * checks ([s3 data+12] @0x444f5c + [s2] @0x444f6c) → the exec/
-     * return tail @0x44508c — PENDING. The caller = the local fn
-     * @0x445200. Returns null (the stub — the symbol surface matches;
-     * the behaviour pending the decode). */
-    return QString::null;
+    /* @0x444e4c (904 B), decoded 2026-12-18: Qt 2's
+     * QInputDialog::getText with NK2Dialog::exec(TRUE). The dialog is
+     * built with the LABEL argument (a2) as its first parameter, modal,
+     * Line; the caption goes to setCaption (vptr+120); setText (+424) and
+     * setEchoMode (+408) on the line edit; selectAll when the text is not
+     * empty; deleting dtor (+4). */
+    NK2InputDialog *dlg = new NK2InputDialog(text, parent, name, TRUE, Line);
+    dlg->setCaption(caption);
+    dlg->lineEdit()->setText(prefill);
+    dlg->lineEdit()->setEchoMode(echoMode);
+    if (!prefill.isEmpty())
+        dlg->lineEdit()->selectAll();
+
+    bool ok_ = FALSE;
+    QString result;
+    ok_ = dlg->exec(TRUE) == QDialog::Accepted;
+    if (ok)
+        *ok = ok_;
+    if (ok_)
+        result = dlg->lineEdit()->text();
+
+    delete dlg;
+    return result;
 }
 
 NK2InputDialog::~NK2InputDialog()

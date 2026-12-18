@@ -17,8 +17,8 @@ class QFrame;
  * ROUND 8eY (§38ei, 2026-12-17) — RECONSTRUCTED from the vendor bin/VLE
  * (ctor C1 @0x44390c 2944 B, getType-less, setType @0x4434c0 480 B,
  * tryAccept @0x4436a0 188 B, textChanged @0x44375c 432 B, the accessors
- * @0x443240-0x443288 20 B each, getText @0x444e4c 904 B — STUBBED +
- * blueprinted, D0 @0x44337c 124 B, D1 @0x4433f8 100 B, the moc
+ * @0x443240-0x443288 20 B each, getText @0x444e4c 904 B (identical,
+ * 2026-12-18), D0 @0x44337c 124 B, D1 @0x4433f8 100 B, the moc
  * @0x5afe90-0x5b04c0, _ZTV @0x63d878 528 B, s_pPixmap @0x647a60).
  *
  * BASE CHAIN: NK2InputDialog : NK2Dialog — the ctor @0x44394c calls
@@ -72,12 +72,10 @@ class QFrame;
  * (!param.isEmpty()) — the param IS used on this path (the with-
  * validator path drops it).
  *
- * getText @0x444e4c (904 B) — STUBBED + blueprinted (the register
- * mapping unreliable — the ctor call passes s0 (= the echoMode
- * param?!) as the caption — vendor weirdness or a filtered-region
- * reload; the skeleton: new(240) + the ctor + setCaption (vtable[32])
- * + lineEdit()->setText (vtable[108]) + setEchoMode (vtable[104]) +
- * the len checks + the exec/return tail @0x44508c — PENDING).
+ * getText @0x444e4c (904 B) — Qt 2's QInputDialog::getText with
+ * NK2Dialog::exec(TRUE); s0 is the label argument (a2), which becomes
+ * the dialog's first ctor parameter; the caption goes to setCaption.
+ * Identical (normalised), 2026-12-18.
  */
 class NK2InputDialog : public NK2Dialog
 {
