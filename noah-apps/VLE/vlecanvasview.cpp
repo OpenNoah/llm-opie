@@ -7516,12 +7516,58 @@ void VLECanvasView::readDataList(QStringList& list)
      * name fields via f (the +0 QString), the int fields via the
      * conversion + sw.
      *
+     * **THE SECTION 1 DETAIL (the two_obj — 8gAI's full re-derivation,
+     * rdl.txt 324-880): 65 ENTRIES PER RECORD** (s3 = the entry
+     * cursor; s2 = s3 at the record top (0x529D54) + 33 → the Inner-1
+     * bound):
+     * - name: at(+0) → f(record+0) — the +0 QString.
+     * - **9 ints** at(+1..+9) → #622 → record+4 (type), +8 (flag),
+     *   +12, +16, +20, +24, +28, +32, **+36** — via the s0 =
+     *   base+36 NEGATIVE-offset stores (−32..0(s0)).
+     * - **7 doubles** at(+10..+16) → **#242 (2064) = the string→
+     *   DOUBLE conversion** ($f0:$f1) → record dbl@232/240/248/256/
+     *   264/272/280 (the 7 physics doubles — s0+196..248) — **THE
+     *   TYPE-6 ZERO-COPY SPECIAL** (0x52A21C): if the parsed dbl@272
+     *   == 0.0 AND type == 6 → dbl@272/276 = dbl@232/236.
+     * - **THE FLOAT CHECK** (0x52A264): the preamble's $f20 (c.le.s —
+     *   SINGLE precision) vs **de+7128 = 2.0f**: if $f20 <= 2.0 AND
+     *   type == 6 → **52DCf0**: if record dbl@232 == **de+3880 = 8.3**
+     *   → dbl@232/236 = **de+3888 = 8.333333333333334 (25/3)** (the
+     *   unit-conversion default).
+     * - at(+17... the cursor arithmetic) → dbl@280 (#242).
+     * - **Inner-1** (0x52A2FC): while s3 != s2 (the record-start+33
+     *   bound): the int PAIRS at(s3,s3+1) → #622 → record+40..+100
+     *   (8 iterations — the s1 = record+44 cursor, −4/0 + 8/iter).
+     * - **Inner-2a** (0x52A3B8): 8 iterations (s6 = 8): the pairs →
+     *   record+104..+164 (the s1 = record+108 cursor).
+     * - **Inner-2b** (0x52A478): 8 iterations: the pairs →
+     *   record+168..+228 (the s1 = record+172 cursor).
+     * - **THE MAX TRACKER** (0x52A518): [sp+104] = max([sp+104],
+     *   record+36) — the +36 (the THIRD endpoint id) max across the
+     *   records (the later sections' consumer = the REAL round's
+     *   open question).
+     * - **THE TYPE SWITCH** (0x52A534): type < 96 (sltiu) → **THE
+     *   JUMP TABLE @de+7824** (gp-relative, 96 entries): type 0/3 →
+     *   0x52A598 (the no-op — the record-loop continuation); types
+     *   1/2/4/5/6/7/... → the SENTINEL DEFAULT BLOCKS (0x52E2xx-
+     *   0x52E4xx — the −15/15/−21/−16/−17/20/12/7/−18/16 constants
+     *   written into the record fields — e.g. type 7 (0x52A56C):
+     *   +36 = −18, +100 = 16, +104 = 7, +4 = −18, +8 = 7, +68 = 16,
+     *   +72 = 7, +40 = 7). Type >= 96 → no block.
+     * - THE LOOP: s4++ → bne s5(count),s4 → 0x529D50 (the record top);
+     *   s0 += 312 (the delay). THE RECORD = 312 B; words 72..77
+     *   (+288..+311 — write_answer's A/B/C terminals) NOT written here.
+     * - THE COUNT <= 0 PATH (0x52E2BC): li s0,4/a1,4 → b 0x52A5AC —
+     *   skips to the NEXT section's start with the entry cursor = 4
+     *   (the REAL round's open question).
+     *
      * THE REAL PLAN: section-by-section (9 sections, each a parse
      * loop); the open questions: the #622 C form (atoi-shaped), the
-     * at(0)/at(1) header semantics (the 2.1 version branch), the
-     * default-constant blocks' trigger conditions. The gate-inert
-     * status: openFromFile calls it — the gate never reaches it (main
-     * fails first — "decode bad"). */
+     * #242 C form (atof-shaped), the at(0)/at(1) header semantics
+     * (the 2.1 version branch), the [sp+104] max tracker's consumer,
+     * the count<=0 path's entry, the 96-entry type table's full
+     * mapping. The gate-inert status: openFromFile calls it — the gate
+     * never reaches it (main fails first — "decode bad"). */
     (void)list;
 }
 
