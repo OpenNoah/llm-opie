@@ -161,14 +161,8 @@ void makeFactImageTurn_180(int i)
     dst->setAlphaBuffer(true);
 }
 
-/* dingyibl — @0x5927EC (91592 B — a MONSTER function) — STUBBED (8fS). The
- * vendor's dingyibl(int,int) (`_Z8dingyiblii`) is a 91 KB function (the
- * object-finalize logic); it is NOT reproduced here. createDianLing's call
- * dingyibl(i, creat_key) IGNORES the return (the machine overwrites v0 with
- * the return-1 right after, @0x55287c), so a no-op stub is behaviorally
- * inert for the gate. The return type is not part of the free-function
- * mangling, so void vs int does not affect the symbol. DECODE dingyibl in a
- * future round if faithful behavior is ever required. */
+/* dingyibl — @0x5927EC (91592 B): REAL since 2026-12-18, in vlcal.cpp
+ * (the vendor's interpreter TU). The callers ignore its result. */
 void dingyibl(int i, int type);   /* vlcal.cpp */
 
 /* ================= THE DATA-MODEL GLOBALS (8fC §38em) ================
@@ -5390,7 +5384,7 @@ int VLECanvasView::createDianZhuShi()
                 make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
                                             the mangled _Z21make_fact_two_obj_pici
                                             = the 21-char name + the int param */
-                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                dingyibl(i, creat_key);      /* registers the object's variables */
                 creat_key = 0;
                 return 1;
             }
@@ -5761,7 +5755,7 @@ int VLECanvasView::createBianZhuQi()
                 w2[2] = e[35];              /* +8 = jd+8 */
                 w2[205] = 2;
                 w2[3] = e[36];
-                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                dingyibl(i, creat_key);      /* registers the object's variables */
                 creat_key = 0;
                 return 1;
             }
@@ -5846,7 +5840,7 @@ int VLECanvasView::createBianZhuXiang()
                 make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
                                             the mangled _Z21make_fact_two_obj_pici
                                             = the 21-char name + the int param */
-                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                dingyibl(i, creat_key);      /* registers the object's variables */
                 creat_key = 0;
                 return 1;
             }
@@ -5942,7 +5936,7 @@ int VLECanvasView::createGanDianChiZhu()
                 make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
                                             the mangled _Z21make_fact_two_obj_pici
                                             = the 21-char name + the int param */
-                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                dingyibl(i, creat_key);      /* registers the object's variables */
                 creat_key = 0;
                 return 1;
             }
@@ -6036,7 +6030,7 @@ int VLECanvasView::createXuDianChiZhu()
                 make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
                                             the mangled _Z21make_fact_two_obj_pici
                                             = the 21-char name + the int param */
-                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                dingyibl(i, creat_key);      /* registers the object's variables */
                 creat_key = 0;
                 return 1;
             }
@@ -6123,7 +6117,7 @@ int VLECanvasView::createDianChi9V()
                 make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
                                             the mangled _Z21make_fact_two_obj_pici
                                             = the 21-char name + the int param */
-                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                dingyibl(i, creat_key);      /* registers the object's variables */
                 creat_key = 0;
                 return 1;
             }
@@ -6325,7 +6319,7 @@ int VLECanvasView::createShuZiOuMuBiao()
                                      * DEFERRED with the resource round
                                      * (the source resolved above; the
                                      * function is dead behind the gate) */
-                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                dingyibl(i, creat_key);      /* registers the object's variables */
                 creat_key = 0;
                 return 1;
             }
@@ -6558,7 +6552,7 @@ int VLECanvasView::createXinHaoDeng()
                 make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
                                             the mangled _Z21make_fact_two_obj_pici
                                             = the 21-char name + the int param */
-                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                dingyibl(i, creat_key);      /* registers the object's variables */
                 creat_key = 0;
                 return 1;
             }
@@ -6639,7 +6633,7 @@ int VLECanvasView::createDianLing()
                 make_fact_two_obj_pic(i);  /* 8fr CORRECTION: a0 = i is LIVE —
                                             the mangled _Z21make_fact_two_obj_pici
                                             = the 21-char name + the int param */
-                dingyibl(i, creat_key);      /* the STUBBED 91 KB dingyibl */
+                dingyibl(i, creat_key);      /* registers the object's variables */
                 creat_key = 0;
                 return 1;
             }
