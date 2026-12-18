@@ -106,15 +106,7 @@ public:
                int px1, int py1, int px2, int py2);
 };
 
-/* The vendor's atan pair — GLOBAL free functions (mangled _Z6vlatand /
- * _Z7vlatan2d), literal since 2026-12-18 (vlpainter.cpp): vlatan
- * @0x4620b0 (216 B) = sign folding through the global x_sign (0x647ae0,
- * shared with the vendor's vlasin/vltan2 family) + the |x|>1 reduction
- * pi/2 - vlatan2(1/x); vlatan2 @0x461ab0 (1536 B) = a piecewise
- * degree-7 polynomial on [0, 1] (same operations and constants as the
- * vendor). */
-extern int x_sign;
-double vlatan(double x);
-double vlatan2(double x);
+/* vlatan (used by calArc) and the rest of the vendor's math library. */
+#include "vlmath.h"
 
 #endif /* VLPAINTER_H */
