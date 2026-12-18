@@ -2146,28 +2146,15 @@ int a[500002];       /* @0x7FDA58 (2000008 B) — the big model array (the
  * memset doesn't care; the HLS/wire rounds will retype as needed). */
 
 VLECanvasView::VLECanvasView(QWidget* parent, const char* name, uint wflags)
-    : QWidget(parent, name, wflags)   /* @0x5596ac — the 3-param QWidget ctor */
+    : QWidget(parent, name, wflags),  /* @0x5596ac — the 3-param QWidget ctor */
+      m_ptr208(0),     /* @0x55971c — in the init list: between the QPixmaps */
+      m_bgFlag(0)      /* @0x559720    and VLEDraw's ctor (declaration order) */
 {
-    /* The member ctors run in declaration order (QPixmap×3 @+156/+172/+188
-     * — the vendor's QPixmap() calls @0x5596c8-0x559710; VLEDraw @+216 —
-     * the vendor's VLEDraw::C1 @0x55972c→0x567d9c; NK2Mp3 @+524 — the
-     * vendor's NK2Mp3::C1 @0x559744→0x4bccc8 — all automatic here). The
-     * vptr pair (@+0 = vtable+8, @+36 = vtable+416 — the QPaintDevice
-     * secondary) is compiler-automatic. */
-    m_ptr208 = 0;      /* @0x55971c — sw zero,208(s0) — EXACT */
-    m_bgFlag = 0;      /* @0x559720 — sw zero,212(s0) — EXACT */
-    /* THE DEVIATION (documented): the skeleton ALSO zeroes m_ptr204 (+204)
-     * and m_timer (+520) — the vendor leaves them for initUI (since 8fz
-     * REAL — initUI news BOTH QTimers, so the zero-init is belt-and-
-     * braces; without it a constructed skeleton object would crash in D1
-     * if initUI ever failed to assign). */
-    m_ptr204 = 0;
-    m_timer = 0;
-    initUI();          /* @0x55975c→0x559208 (1136 B) — STUB (the partial
-                          decode: setFixedSize(320, 214) + the QString
-                          building + the 12-pt font + setFont + the widget
-                          creations + the anchor+6928 string — the initUI
-                          round) */
+    /* The member ctors run in declaration order (QPixmap×3 @+156/+172/+188,
+     * VLEDraw @+216, NK2Mp3 @+524 — all automatic here). m_ptr204 and
+     * m_timer are not zeroed: initUI() creates both QTimers before any use
+     * (the old belt-and-braces zeroing removed 2026-12-18). */
+    initUI();          /* @0x55975c→0x559208 */
 }
 
 VLECanvasView::~VLECanvasView()

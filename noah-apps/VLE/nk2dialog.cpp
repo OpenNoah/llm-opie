@@ -201,21 +201,20 @@ QImage NK2Dialog::GetButtonImage(WindowDecorationInterface::Button b,
      * the Thn168 thunk adjusts a1). Disabled buttons (widget_state bit1 =
      * WState_Disabled @+56) use pixmap(2); otherwise the decoration state
      * maps 3→pixmap(1), else pixmap(0). */
-    if ((unsigned)(b - 4) < 16) {
-        NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
-        QImage img;
-        if (btn) {
-            NK2SkinButton::E_STATE which =
-                btn->testWState(WState_Disabled)
-                    ? NK2SkinButton::ES_State2
-                    : ((state ^ 3) == 0 ? NK2SkinButton::ES_State1
-                                        : NK2SkinButton::ES_State0);
-            img = *btn->pixmap(which);
-        }
-        img.setAlphaBuffer(true);
-        return img;
+    if ((unsigned)(b - 4) >= 16)    /* the base call first (layout) */
+        return NMTitleButtonsInterface::GetButtonImage(b, state);
+    QImage img;          /* constructed before the lookup (objdump) */
+    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
+    if (btn) {
+        NK2SkinButton::E_STATE which =
+            btn->testWState(WState_Disabled)
+                ? NK2SkinButton::ES_State2
+                : ((state ^ 3) == 0 ? NK2SkinButton::ES_State1
+                                    : NK2SkinButton::ES_State0);
+        img = *btn->pixmap(which);
     }
-    return NMTitleButtonsInterface::GetButtonImage(b, state);
+    img.setAlphaBuffer(true);
+    return img;
 }
 
 void NK2Dialog::ButtonClicked(WindowDecorationInterface::Button b)

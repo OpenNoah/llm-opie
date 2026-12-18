@@ -395,16 +395,12 @@ QString string2img(QString s, QString dir, int flag);
  *   pm = QPixmap(pkg->m_strMountDir + "/" + PACK_ICON_NAME, 0, Auto)
  *                                      (@0x4d02c8 — PACK_ICON_NAME =
  *                                      "icon.png" @0x647e24, probed)
- *   if (pm valid)  setPixmap(pm)      (@0x4d0478 — [0x645de4] probe =
- *                                      libqte QIconViewItem::setPixmap)
- *   else { pm = vleLoadPixmap("folder")   (@0x4d0324 — [0x64611C] =
- *                                          0x522240)
- *          if (pm valid) setPixmap(pm)
- *          else { pkg->umountISO();       (@0x4d03d4 — [0x646F84] =
- *                                          0x4d06a8)
- *                 losetuploop();          (@0x4d03ec — [0x647434] =
- *                                          0x4c26b8)
- *                 [no icon — cleanup + return] } }
+ *   if (pm null) pm = vleLoadPixmap("folder")   (@0x4d0324)
+ *   if (pm valid) setPixmap(pm)       (@0x4d0478)
+ *   m_pkg->umountISO(); losetuploop(); (@0x4d03d4/@0x4d03ec — on EVERY
+ *                                      path; corrected 2026-12-18, the
+ *                                      old reading had it only on the
+ *                                      no-icon path)
  * The validity check = the [pm+12]/[data+4] isNull pair. */
 class PKGIconViewItem : public QIconViewItem
 {

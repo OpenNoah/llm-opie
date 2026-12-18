@@ -29,8 +29,8 @@ VLFileBrowser::VLFileBrowser(VLPackage* pkg, QWidget* parent,
                              const char* name)
     : NK2Dialog(parent, name, 1, true, 0)
 {
-    m_upButton = 0;
-    m_view = 0;
+    /* No m_upButton/m_view zeroing in the vendor (Ghidra, 2026-12-18):
+     * initUI() assigns both. */
     m_pkg = pkg;
     initUI();
     loadItem(m_root);

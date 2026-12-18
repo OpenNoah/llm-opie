@@ -287,9 +287,14 @@ NK2TabButton::NK2TabButton(const QString& normal, const QString& clickedName,
      * landing pads, not reproduced. */
     setFocusPolicy(NoFocus);
     setBackgroundOrigin(ParentOrigin);
-    if (clickedName != QString::null)
+    /* Ghidra (2026-12-18): a null name assigns an empty QImage. */
+    if (clickedName == QString::null)
+        m_imgClicked = QImage();
+    else
         m_imgClicked = nk2LoadPixmap(clickedName);
-    if (normal != QString::null)
+    if (normal == QString::null)
+        m_imgNormal = QImage();
+    else
         m_imgNormal = nk2LoadPixmap(normal);
     m_imgGray = nk2LoadPixmap(gray);
 }

@@ -1236,22 +1236,18 @@ PKGIconViewItem::PKGIconViewItem(VLPackage* pkg, QIconView* view)
 {
     m_pkg = pkg;                                  /* vendor +112 */
     setText(pkg->m_tag.name);                     /* @0x4d0200 */
-    QString iconPath = pkg->m_strMountDir;        /* @0x4d020c-0x4d0274 */
-    iconPath += "/";
-    iconPath += PACK_ICON_NAME;
+    QString iconPath = m_pkg->m_strMountDir;      /* @0x4d020c — via this+112 */
+    iconPath += "/" + PACK_ICON_NAME;             /* Qt's inline fromLatin1 + += */
     QPixmap pm(iconPath, 0, QPixmap::Auto);       /* @0x4d02c8 */
-    if (!pm.isNull()) {                           /* the [pm+12]/[data+4] pair */
-        setPixmap(pm);                            /* @0x4d0478 */
-    } else {
+    if (pm.isNull())                              /* the [pm+12]/[data+4] pair */
         pm = vleLoadPixmap(QString("folder"));    /* @0x4d0324 */
-        if (!pm.isNull())
-            setPixmap(pm);
-        else {
-            pkg->umountISO();                     /* @0x4d03d4 */
-            losetuploop();                        /* @0x4d03ec */
-            /* no icon — the vendor's cleanup + return */
-        }
-    }
+    if (!pm.isNull())
+        setPixmap(pm);                            /* @0x4d0478 */
+    /* Ghidra + objdump (2026-12-18): the unmount runs on every path
+     * (setPixmap's block branches back to 0x4d03cc). Ours unmounted only
+     * when both pixmaps were null, leaving the ISO mounted otherwise. */
+    m_pkg->umountISO();                           /* @0x4d03d4 */
+    losetuploop();                                /* @0x4d03ec */
 }
 
 PKGIconViewItem::~PKGIconViewItem()
