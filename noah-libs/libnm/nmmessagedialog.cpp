@@ -1,51 +1,58 @@
 /*
  * NMMessageDialog -- see nmmessagedialog.h.
  *
- * RE: approximate layout (adjustForm, adjustString, setButton and the key handlers); the
- * exported names, the result values of the static helpers and the button roles follow the
- * vendor's interface.
+ * Rewritten 2026-12-18 from the vendor disassembly (libnm.so.1.0.0); each function names its
+ * vendor address. Checked with a normalised per-function instruction diff against the
+ * vendor; see np1501/notes/12-libnm.md for the per-function status.
  */
 #include "nmmessagedialog.h"
+#include "nmmessagedialog_p.h"
 #include "nmmsgbutton.h"
 
 #include <qlabel.h>
 #include <qtimer.h>
 #include <qpalette.h>
+#include <qpainter.h>
+#include <qbitmap.h>
 #include <qevent.h>
+#include <qsignal.h>
+#include <qfontmetrics.h>
 #include <qapplication.h>
 #include <qtopia/resource.h>
 
+// The private block must keep the vendor's 80-byte layout (QPixmap at +60).
+typedef char NMMessageDialogPrivateSizeCheck[ sizeof( NMMessageDialogPrivate ) == 80 ? 1 : -1 ];
+
+// Vendor C2 0x1dfc8 (2660 B; the size is the inlined QValueList appends). No widget is created
+// here: every widget is made by the setter that first needs it.
 NMMessageDialog::NMMessageDialog( QWidget *parent, bool modal, const char *name, uint f )
-    : QDialog( parent, name, modal, f )
+    : QDialog( parent, name, modal, f | WStyle_Customize )
 {
-    m_result = ButtonNone;
-    m_timeout = 0;
     m_keyHandled = FALSE;
-    m_present[ 0 ] = m_present[ 1 ] = m_present[ 2 ] = FALSE;
-    m_autoDelete = FALSE;
-    m_timer = new QTimer( this, "message timer" );
-    connect( m_timer, SIGNAL( timeout() ), this, SLOT( procTimeout() ) );
-
-    m_icon = new QLabel( this, 0 );
-    m_text = new QLabel( this, 0 );
-    m_info = new QLabel( this, 0 );
-    m_confirm = new QLabel( this, 0 );
-    for ( int i = 0; i < 3; i++ ) {
-        m_buttons[ i ] = new NMMsgButton( this, 0 );
-        m_buttons[ i ]->hide();
-    }
-    connect( m_buttons[ 0 ], SIGNAL( clicked() ), this, SLOT( procButton0Clicked() ) );
-    connect( m_buttons[ 1 ], SIGNAL( clicked() ), this, SLOT( procButton1Clicked() ) );
-    connect( m_buttons[ 2 ], SIGNAL( clicked() ), this, SLOT( procButton2Clicked() ) );
-
-    QPalette pal( palette() );
-    setPalette( pal );
-    setBackgroundMode( PaletteBase );
-    installEventFilter( this );
+    d = new NMMessageDialogPrivate;
+    m_okKeys.append( Key_F1 );
+    m_okKeys.append( Key_Return );
+    m_cancelKeys.append( Key_Escape );
+    m_cancelKeys.append( Key_Backspace );
+    m_cancelKeys.append( Key_F8 );
 }
 
+// Vendor D2 0x18e90 (768 B).
 NMMessageDialog::~NMMessageDialog()
 {
+    NMMessageDialogPrivate *p = d;
+    if ( p ) {
+        delete p->icon;
+        delete p->timer;
+        delete p->extra;
+        delete p->text;
+        delete p->image;
+        for ( int i = 0; i < 3; i++ ) {
+            delete p->signal[ i ];
+            delete p->button[ i ];
+        }
+        delete p;
+    }
 }
 
 void NMMessageDialog::procAppActive()
@@ -56,22 +63,22 @@ void NMMessageDialog::procAppDeactive()
 {
 }
 
+// Vendor 0x17b78: close() schedules this when auto-delete is on.
 void NMMessageDialog::procAutoDelete()
 {
-    if ( m_autoDelete )
-        delete this;
+    delete this;
 }
 
 void NMMessageDialog::setAutoDelete( bool on )
 {
-    m_autoDelete = on;
+    d->autoDelete = on;
 }
 
+// Vendor 0x17bac and 0x17bb4/0x17bbc: empty bodies.
 void NMMessageDialog::setIcon( Icon )
 {
 }
 
-// Vendor 0x17bb4 / 0x17bbc: both are `jr ra; nop` — empty (2026-12-18 review; was accept()/reject()).
 void NMMessageDialog::setAccept()
 {
 }
@@ -80,34 +87,42 @@ void NMMessageDialog::setReject()
 {
 }
 
+// Vendor 0x17bc4: only the sign of the argument counts; any positive value means 2.5 s.
 void NMMessageDialog::setTimer( int ms )
 {
-    m_timeout = ms;
+    if ( ms > 0 )
+        d->timeout = 2500;
+    else
+        d->timeout = -1;
 }
 
+// Vendor 0x18154.
 void NMMessageDialog::procTimeout()
 {
-    m_timer->stop();
+    if ( d->timer )
+        d->timer->stop();
     reject();
 }
 
+// Vendor 0x17c78: the result is -1 unless a button (or accept/reject/done) set it.
 int NMMessageDialog::exec()
 {
-    if ( m_timeout > 0 )
-        m_timer->start( m_timeout, TRUE );
-    int r = QDialog::exec();
-    m_timer->stop();
-    return r;
+    setResult( -1 );
+    QDialog::exec();
+    return result();
 }
 
+// Vendor 0x17f6c.
 void NMMessageDialog::setText( const QString &text )
 {
-    m_text->setText( text );
-    adjustForm();
+    if ( !d->text ) {
+        d->text = new QLabel( this, 0, 0 );
+        d->text->setAlignment( AlignCenter );
+    }
+    d->text->setText( text );
 }
 
-// Vendor 0x1803c / 0x18058 (28 B each): a tail call to setText(text) — there is no
-// separate information/confirm label (2026-12-18 review).
+// Vendor 0x1803c / 0x18058 (28 B each): a tail call to setText(text).
 void NMMessageDialog::setInformationText( const QString &text )
 {
     setText( text );
@@ -118,106 +133,141 @@ void NMMessageDialog::setConfirmText( const QString &text )
     setText( text );
 }
 
+// Vendor 0x181cc. Every show() with a timeout creates a new timer (the old one is not
+// deleted), as in the vendor.
 void NMMessageDialog::show()
 {
     adjustForm();
+    if ( d->timeout >= 0 ) {
+        d->timer = new QTimer( this, 0 );
+        connect( d->timer, SIGNAL( timeout() ), this, SLOT( procTimeout() ) );
+        d->timer->start( d->timeout, FALSE );
+    }
     QDialog::show();
 }
 
+// Vendor 0x18450: the virtual close(bool), then the deferred delete when auto-delete is on.
 void NMMessageDialog::close()
 {
-    QDialog::close( FALSE );
+    ( (QWidget *) this )->close( FALSE );
+    if ( d->autoDelete )
+        QTimer::singleShot( 0, this, SLOT( procAutoDelete() ) );
 }
 
+// Vendor 0x18580: centred horizontally on a 240-pixel-wide screen, using the old width.
 void NMMessageDialog::resize( int w, int h )
 {
-    QDialog::resize( w, h );
-    adjustForm();
+    setGeometry( ( 240 - width() ) / 2, geometry().y(), w, h );
 }
 
+// Vendor 0x185d8.
 void NMMessageDialog::setImage( const QPixmap &pm )
 {
-    m_icon->setPixmap( pm );
+    if ( pm.isNull() )
+        return;
+    if ( !d->image ) {
+        d->image = new QLabel( this, "image label", 0 );
+        d->image->setAlignment( AlignCenter );
+    }
+    d->image->setPixmap( pm );
 }
 
-void NMMessageDialog::setImage( const QString &path )
+// Vendor 0x186ec.
+void NMMessageDialog::setImage( const QString &file )
 {
-    m_icon->setPixmap( Resource::loadPixmap( path ) );
+    QPixmap pm( file );
+    setImage( pm );
 }
 
+// Vendor 0x18770.
 void NMMessageDialog::setIconImage( const QPixmap &pm )
 {
-    m_icon->setPixmap( pm );
+    if ( pm.isNull() )
+        return;
+    d->iconType = 4;
+    if ( !d->icon ) {
+        d->icon = new QLabel( this, "icon label", 0 );
+        d->icon->setAlignment( AlignCenter );
+    }
+    d->icon->setPixmap( pm );
 }
 
-void NMMessageDialog::setIconImage( const QString &path )
+// Vendor 0x18884.
+void NMMessageDialog::setIconImage( const QString &file )
 {
-    m_icon->setPixmap( Resource::loadPixmap( path ) );
+    QPixmap pm( file );
+    if ( !pm.isNull() )
+        setIconImage( pm );
 }
 
-bool NMMessageDialog::eventFilter( QObject *o, QEvent *e )
+// Vendor 0x18940: a button-less dialog is closed (button 0) by a click inside it.
+bool NMMessageDialog::eventFilter( QObject *, QEvent *e )
 {
-    return QDialog::eventFilter( o, e );
-}
-
-void NMMessageDialog::keyReleaseEvent( QKeyEvent *e )
-{
-    m_keyHandled = FALSE;
-    QDialog::keyReleaseEvent( e );
-}
-
-static bool containsKey( const QValueList<int> &list, int key )
-{
-    QValueList<int>::ConstIterator it;
-    for ( it = list.begin(); it != list.end(); ++it ) {
-        if ( *it == key )
+    if ( d->buttonCount > 0 )
+        return FALSE;
+    if ( e->type() == QEvent::MouseButtonPress ) {
+        if ( geometry().contains( ( (QMouseEvent *) e )->globalPos() ) ) {
+            d->pressed = TRUE;
             return TRUE;
+        }
+    } else if ( e->type() == QEvent::MouseButtonRelease ) {
+        if ( geometry().contains( ( (QMouseEvent *) e )->globalPos() ) ) {
+            d->pressed = FALSE;
+            if ( d->buttonCount <= 0 )
+                procButtonEvent( Button0 );
+            return TRUE;
+        }
     }
     return FALSE;
 }
 
-// F4 (0x1033) is accepted by the vendor, but it never presses a button.
-static const int kKeyNoButton = 0x1033;
-
-// Button for an OK key: the lowest button that is set. For a Cancel key: the highest one.
-static int okKeyButton( const bool *present )
+// Vendor 0x181b0.
+void NMMessageDialog::keyReleaseEvent( QKeyEvent *e )
 {
-    return present[ 0 ] ? 0 : present[ 1 ] ? 1 : present[ 2 ] ? 2 : 0;
+    m_keyHandled = FALSE;
+    QWidget::keyReleaseEvent( e );
 }
 
-static int cancelKeyButton( const bool *present )
-{
-    return present[ 2 ] ? 2 : present[ 1 ] ? 1 : present[ 0 ] ? 0 : 2;
-}
-
-// RE: the vendor's keyPressEvent. With no buttons set, any key presses button 0. Otherwise
-// the cancel keys are tested first, then the OK keys. A matching key is accepted and presses
-// the chosen button (F4 excepted); an unaccepted event goes to QDialog.
+// Vendor 0x18c54. Without buttons any key except F4 closes with button 0. A cancel key
+// presses the last existing button, an OK key the first one; F4 is accepted by nobody.
 void NMMessageDialog::keyPressEvent( QKeyEvent *e )
 {
     int key = e->key();
-    int count = ( m_present[ 0 ] ? 1 : 0 ) + ( m_present[ 1 ] ? 1 : 0 ) + ( m_present[ 2 ] ? 1 : 0 );
-    int button = -1;
-    if ( count == 0 )
-        button = Button0;
-    else if ( containsKey( m_cancelKeys, key ) )
-        button = cancelKeyButton( m_present );
-    else if ( containsKey( m_okKeys, key ) )
-        button = okKeyButton( m_present );
-    if ( button >= 0 && key != kKeyNoButton ) {
+    int b = -1;
+    if ( d->buttonCount == 0 )
+        b = Button0;
+    else if ( m_cancelKeys.contains( key ) )
+        b = d->button[ 2 ] ? 2 : d->button[ 1 ] ? 1 : d->button[ 0 ] ? 0 : 2;
+    else if ( m_okKeys.contains( key ) )
+        b = d->button[ 0 ] ? 0 : d->button[ 1 ] ? 1 : d->button[ 2 ] ? 2 : 0;
+    if ( b >= 0 && key != Key_F4 ) {
         e->accept();
-        procButtonEvent( (Button)button );
+        procButtonEvent( (Button) b );
     }
-    if ( !e->isAccepted() )
-        QDialog::keyPressEvent( e );
-    else
+    if ( e->isAccepted() )
         m_keyHandled = TRUE;
+    else
+        QDialog::keyPressEvent( e );
 }
 
+// Vendor 0x182b4. One button accepts. With two, the second one rejects (button 1 when
+// button 0 exists, else button 2). With three, done(b). Then the button's own receiver
+// signal fires.
 void NMMessageDialog::procButtonEvent( Button b )
 {
-    m_result = b;
-    accept();
+    int n = d->buttonCount;
+    if ( n < 2 ) {
+        accept();
+    } else if ( n == 2 ) {
+        if ( ( b == Button1 && d->button[ 0 ] ) || b == Button2 )
+            reject();
+        else
+            accept();
+    } else {
+        done( b );
+    }
+    if ( d->signal[ b ] )
+        d->signal[ b ]->activate();
 }
 
 void NMMessageDialog::procButton0Clicked()
@@ -235,36 +285,122 @@ void NMMessageDialog::procButton2Clicked()
     procButtonEvent( Button2 );
 }
 
-QString NMMessageDialog::adjustString( const QString &s, QFont font, int w, int h )
+// Vendor 0x1aabc (1512 B). Word-wraps text to `width` pixels: breaks at spaces/tabs (tabs
+// become spaces) and after any non-Latin-1 character (row != 0) unless only one line fits;
+// '\n' forces a break. At most height / fm.height() lines (9999 for a negative height).
+// When text is cut or the last line overflows, the last line is shortened until "..." fits.
+QString NMMessageDialog::adjustString( const QString &str, QFont font, int width, int height )
 {
-    // RE open item: the vendor wraps the text to the width; approximate.
-    return s;
+    QString result;
+    QString line;
+    QFontMetrics fm( font );
+    int maxLines;
+    if ( height < 0 )
+        maxLines = 9999;
+    else
+        maxLines = height / fm.height();
+    bool singleLine = maxLines < 2;
+    uint i = 0;
+    int lines = 0;
+    int w = 0;
+    uint breakLen = 0;
+    uint breakPos = 0;
+    while ( i < str.length() ) {
+        QChar c = str.at( i );
+        if ( c == '\n' ) {
+            i++;
+        } else {
+            if ( c == ' ' || c == '\t' ) {
+                breakPos = i;
+                breakLen = line.length();
+                c = ' ';
+            }
+            w += fm.width( c );
+            if ( w <= width ) {
+                line += c;
+                if ( c.row() != 0 && !singleLine ) {
+                    breakPos = i;
+                    breakLen = line.length();
+                }
+                i++;
+                continue;
+            }
+            QChar next = str.at( i + 1 );
+            if ( ( next.isNull() || next.row() == 0 ) && breakLen != 0 && !singleLine ) {
+                line.truncate( breakLen );
+                i = breakPos + 1;
+            }
+        }
+        if ( ++lines >= maxLines )
+            break;
+        result += line;
+        breakLen = 0;
+        result += '\n';
+        line.truncate( 0 );
+        breakPos = 0;
+        w = 0;
+    }
+    w = fm.width( line );
+    if ( w > width || i < str.length() ) {
+        int dots = 3 * fm.width( QChar( '.' ) );
+        if ( w + dots > width ) {
+            uint n = line.length();
+            do {
+                n--;
+                w -= fm.width( line.at( n ) );
+                line.truncate( n );
+            } while ( dots + w > width );
+        }
+        line += QString( "..." );
+    }
+    result += line;
+    return result;
 }
 
-QString NMMessageDialog::adjustString( const QString &s, QFont font )
+// Vendor 0x1b0a4.
+QString NMMessageDialog::adjustString( const QString &str, QFont font )
 {
-    return adjustString( s, font, 0, 0 );
+    return adjustString( str, font, 160, -1 );
 }
 
-// RE: the vendor creates a button only when its text is non-empty; that makes it "set" for
-// the key handling below.
+// Vendor 0x1b140 (1036 B). The button is created on first use; its clicked() goes to
+// procButton<b>Clicked(), plus an optional QSignal to the caller's receiver.
 void NMMessageDialog::setButton( Button b, const QString &text, const QObject *receiver,
-                                 const char *slot )
+                                 const char *member )
 {
     if ( text.isEmpty() )
         return;
-    m_present[ b ] = TRUE;
-    NMMsgButton *btn = m_buttons[ b ];
-    btn->setText( text );
-    if ( receiver )
-        connect( btn, SIGNAL( clicked() ), receiver, slot );
-    btn->show();
+    if ( !d->button[ b ] ) {
+        d->button[ b ] = new NMMsgButton( this, "msg button" );
+        d->button[ b ]->setGeometry( 0, 0, 0, 0 );
+        d->buttonCount++;
+    }
+    d->button[ b ]->setText( text );
+    disconnect( d->button[ b ], SIGNAL( clicked() ), 0, 0 );
+    if ( d->signal[ b ] ) {
+        delete d->signal[ b ];
+        d->signal[ b ] = 0;
+    }
+    if ( receiver && member ) {
+        d->signal[ b ] = new QSignal( d->button[ b ], 0 );
+        d->signal[ b ]->connect( receiver, member );
+    }
+    QString slot = QString( "%1procButton%1Clicked()" ).arg( QString( "1" ) ).arg( b );
+    connect( d->button[ b ], SIGNAL( clicked() ), this, slot.latin1() );
 }
 
+// Vendor 0x1b920: one text goes on button 0; with two, the SECOND text goes on button 0 and
+// the first on button 1.
 void NMMessageDialog::addButtons( const QString &b0, const QString &b1 )
 {
-    setButton( Button0, b0, 0, 0 );
-    setButton( Button1, b1, 0, 0 );
+    if ( b0.isNull() )
+        return;
+    if ( b1.isNull() ) {
+        setButton( Button0, b0, 0, 0 );
+    } else {
+        setButton( Button0, b1, 0, 0 );
+        setButton( Button1, b0, 0, 0 );
+    }
 }
 
 void NMMessageDialog::addOKKey( int key )
@@ -277,75 +413,172 @@ void NMMessageDialog::addCancelKey( int key )
     m_cancelKeys.append( key );
 }
 
+// Layout tables (vendor .rodata 0x3e740/0x3e760/0x3e780/0x3e790). The text tables are
+// indexed by the content flags (1 buttons, 2 text, 4 image), the button tables by the
+// button count.
+static const int textHeight[ 8 ] = { 0, 0, 70, 42, 0, 0, 40, 20 };
+static const int textY[ 8 ] = { 0, 0, 48, 48, 0, 0, 80, 61 };
+static const int buttonX[ 4 ] = { 0, 7, 7, 7 };
+static const int buttonWidth[ 4 ] = { 0, 200, 100, 67 };
+
+// Vendor 0x1ba08 (2352 B). The dialog takes the size of msgdlg_bg0.png, centred on 320x240.
 void NMMessageDialog::adjustForm()
 {
-    // RE open item: the vendor lays out the icon, the texts and the buttons from the
-    // font metrics (2352 bytes); only a simple vertical stack is done here.
-    int y = 0;
-    m_icon->setGeometry( 0, y, width(), 0 );
-    m_text->setGeometry( 0, y, width(), height() );
-    m_info->setGeometry( 0, y, width(), 0 );
-    m_confirm->setGeometry( 0, y, width(), 0 );
-    for ( int i = 0; i < 3; i++ )
-        m_buttons[ i ]->setGeometry( 0, height() - 0x20, width() / 3, 0x20 );
+    int layout = ( d->buttonCount != 0 ) | ( d->text != 0 ) << 1 | ( d->image != 0 ) << 2;
+    QString bgName( "public/control/msgdlg_bg0.png" );
+    QPixmap bg = Resource::loadPixmap( bgName );
+    setBackgroundPixmap( bg );
+    if ( bg.mask() )
+        setMask( *bg.mask() );
+    setGeometry( ( 320 - bg.width() ) / 2, ( 240 - bg.height() ) / 2, bg.width(), bg.height() );
+
+    if ( layout & 1 ) {
+        QPixmap strip;
+        int n = d->buttonCount;
+        int w;
+        int sx;
+        if ( n == 1 ) {
+            strip = Resource::loadPixmap( "public/control/msgdlg_bg1.png" );
+            w = 200;
+            sx = 61;
+        } else {
+            strip = Resource::loadPixmap( "public/control/msgdlg_bg2.png" );
+            w = buttonWidth[ n ];
+            sx = 19;
+        }
+        d->buttonBg.resize( w, 35 );
+        QPainter p;
+        p.begin( &d->buttonBg );
+        p.drawPixmap( 0, 0, strip, sx, 89 );
+        p.end();
+        int x = buttonX[ n ];
+        for ( int i = 0; i < 3; i++ ) {
+            if ( d->button[ i ] ) {
+                d->button[ i ]->setGeometry( x, 78, w, 35 );
+                x += w;
+                QPalette pal( d->button[ i ]->palette() );
+                pal.setColor( QColorGroup::Foreground, Qt::white );
+                d->button[ i ]->setPalette( pal );
+                d->button[ i ]->setBackgroundPixmap( bg );
+                d->button[ i ]->setBackgroundOrigin( ParentOrigin );
+            }
+        }
+    }
+
+    if ( layout & 2 ) {
+        if ( layout < 8 ) {
+            int h = textHeight[ layout ];
+            if ( h > 0 ) {
+                d->text->setGeometry( 10, textY[ layout ] - 28, 200, h );
+                QString s = adjustString( d->text->text(), d->text->font(), 200, h );
+                d->text->setText( s );
+            }
+        }
+        QPalette pal( d->text->palette() );
+        pal.setColor( QColorGroup::Foreground, Qt::white );
+        d->text->setPalette( pal );
+        d->text->setBackgroundPixmap( bg );
+        d->text->setBackgroundOrigin( ParentOrigin );
+        d->text->installEventFilter( this );
+    }
+
+    if ( d->icon ) {
+        d->icon->setGeometry( 90, 6, 40, 40 );
+        d->icon->setBackgroundPixmap( bg );
+        d->icon->setBackgroundOrigin( ParentOrigin );
+        d->icon->installEventFilter( this );
+    }
+    installEventFilter( this );
 }
 
-int NMMessageDialog::information( QString const &text, QWidget *parent, const QString &b0,
-                                  int, int, int )
+// The static helpers create the dialog on the heap. The vendor's CHECK_PTR line numbers are
+// reproduced with #line (they are part of the warning text).
+
+// Vendor 0x1d9c8. The caption is unused.
+void NMMessageDialog::information( const QString &, QWidget *parent, const QString &text,
+                                   int timeout, int, int )
 {
-    return information( parent, text, b0, QString::null, QString::null );
+    NMMessageDialog *dlg = new NMMessageDialog( parent, TRUE, 0, 0 );
+#line 1011 "nmmessagedialog.cpp"
+    CHECK_PTR( dlg );
+#line 510 "nmmessagedialog.cpp"
+    dlg->setText( text );
+    dlg->setTimer( timeout );
+    dlg->setIcon( IconInformation );
+    dlg->exec();
+    delete dlg;
 }
 
-int NMMessageDialog::information( QWidget *parent, const QString &text, int, int, int )
+// Vendor 0x1daf4.
+void NMMessageDialog::information( QWidget *parent, const QString &text, int timeout, int a,
+                                   int b )
 {
-    return information( parent, text, QString::null, QString::null, QString::null );
+    information( QString( 0 ), parent, text, timeout, a, b );
 }
 
+// Vendor 0x1dbd4.
 int NMMessageDialog::information( QWidget *parent, const QString &text, const QString &b0,
                                   const QString &b1, const QString &b2 )
 {
-    NMMessageDialog dlg( parent, TRUE, 0, 0 );
-    dlg.setText( text );
-    dlg.setButton( Button0, b0, 0, 0 );
-    dlg.setButton( Button1, b1, 0, 0 );
-    dlg.setButton( Button2, b2, 0, 0 );
-    dlg.exec();
-    return dlg.m_result;
+    NMMessageDialog *dlg = new NMMessageDialog( parent, TRUE, 0, 0 );
+#line 980 "nmmessagedialog.cpp"
+    CHECK_PTR( dlg );
+#line 532 "nmmessagedialog.cpp"
+    dlg->setText( text );
+    dlg->setButton( Button0, b0, 0, 0 );
+    dlg->setButton( Button1, b1, 0, 0 );
+    dlg->setButton( Button2, b2, 0, 0 );
+    dlg->setIcon( IconInformation );
+    int r = dlg->exec();
+    delete dlg;
+    return r;
 }
 
+// Vendor 0x1d7e8. Without any button text the warning closes itself after 2.5 s.
 int NMMessageDialog::warning( QWidget *parent, const QString &text, const QString &b0,
                               const QString &b1, const QString &b2 )
 {
-    return information( parent, text, b0, b1, b2 );
+    NMMessageDialog *dlg = new NMMessageDialog( parent, TRUE, 0, 0 );
+#line 1062 "nmmessagedialog.cpp"
+    CHECK_PTR( dlg );
+#line 550 "nmmessagedialog.cpp"
+    dlg->setText( text );
+    dlg->setButton( Button0, b0, 0, 0 );
+    dlg->setButton( Button1, b1, 0, 0 );
+    dlg->setButton( Button2, b2, 0, 0 );
+    dlg->setIcon( IconWarning );
+    if ( b0.isEmpty() && b1.isEmpty() && b2.isEmpty() )
+        dlg->setTimer( 2500 );
+    int r = dlg->exec();
+    delete dlg;
+    return r;
 }
 
-int NMMessageDialog::confirm( const QString &text, QWidget *parent, const QString &b0,
-                              const QString &b1, const QString &b2, const QList<int> *ok,
-                              const QList<int> *cancel, int, int, int )
+// Vendor 0x1dd54. The caption and both key lists are unused.
+int NMMessageDialog::confirm( const QString &, QWidget *parent, const QString &text,
+                              const QString &b0, const QString &b1, const QList<int> *,
+                              const QList<int> *, int timeout, int, int )
 {
-    return confirm( parent, text, b0, b1, ok, cancel, 0, 0, 0 );
+    NMMessageDialog *dlg = new NMMessageDialog( parent, TRUE, 0, 0 );
+#line 904 "nmmessagedialog.cpp"
+    CHECK_PTR( dlg );
+#line 571 "nmmessagedialog.cpp"
+    dlg->setText( text );
+    dlg->setIcon( IconQuestion );
+    dlg->setButton( Button0, b0, 0, 0 );
+    dlg->setButton( Button1, b1, 0, 0 );
+    dlg->setTimer( timeout );
+    int r = dlg->exec();
+    delete dlg;
+    return r;
 }
 
+// Vendor 0x1dec0.
 int NMMessageDialog::confirm( QWidget *parent, const QString &text, const QString &b0,
                               const QString &b1, const QList<int> *ok,
-                              const QList<int> *cancel, int, int, int )
+                              const QList<int> *cancel, int timeout, int a, int b )
 {
-    NMMessageDialog dlg( parent, TRUE, 0, 0 );
-    dlg.setText( text );
-    dlg.setButton( Button0, b0, 0, 0 );
-    dlg.setButton( Button1, b1, 0, 0 );
-    if ( ok ) {
-        QListIterator<int> it( *ok );
-        for ( ; it.current(); ++it )
-            dlg.addOKKey( *it.current() );
-    }
-    if ( cancel ) {
-        QListIterator<int> it( *cancel );
-        for ( ; it.current(); ++it )
-            dlg.addCancelKey( *it.current() );
-    }
-    dlg.exec();
-    return dlg.m_result;
+    return confirm( QString( 0 ), parent, text, b0, b1, ok, cancel, timeout, a, b );
 }
 
 #include "nmmessagedialog.moc"
