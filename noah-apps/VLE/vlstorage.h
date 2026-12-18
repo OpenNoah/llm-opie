@@ -51,6 +51,7 @@ public:
     int  setResURL(const char* path);
 
 private:
+    friend class VLEMainWindow;   /* openFromFile reads m_version */
     void delVLData(tagVLData* d);
     void newVLData(tagVLData* d, long size);
 
@@ -73,6 +74,11 @@ private:
     tagVLData m_data;          /* +80 */
     tagVLData m_info;          /* +92 */
 };
+
+/* .data 0x6442E0 (68 B): the message for each error code above, shown
+ * by VLEMainWindow (openFromFile, procSave). Entries 9 and 10 share one
+ * string; entry 16 is a null terminator. */
+extern const char* VL_ERROR_MSG[17];
 
 int  isExistsSDCard();
 long GetDiskFreeSize(const char* path);

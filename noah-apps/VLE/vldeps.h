@@ -523,31 +523,13 @@ public:
                          it IS the display name (setText column 1) */
 };
 
-/* ---- VLEMainWindow — the VLE app main window (showMainWindow
- * creates it: 552-byte object). Ctors verified from showMainWindow's
- * call sites: C1EP7QWidgetPKc (QWidget* parent, char* name) and
- * C1EPKcP7QWidgetS1_ = (char* path, QWidget* parent, char* name)
- * (S1_ = PKc — the vendor gcc substitutes the first param). Full
- * reconstruction (32 funcs/22.5 KB) = a later round. */
-class VLECanvasView;
-class VLEMainWindow : public NK2Dialog
-{
-public:
-    VLEMainWindow(QWidget* parent = 0, const char* name = 0);
-    VLEMainWindow(const char* path, QWidget* parent, const char* name);
+/* ---- VLEMainWindow: the full class is in vlemainwindow.h, included
+ * only by the TUs that use it (a Q_OBJECT class here perturbs the
+ * codegen of every TU that includes vldeps.h, notes 16 §78). */
+class VLEMainWindow;
 
-    void run();    /* @0x51c254: m_canvas->run() (notes 16 §56) */
-    void stop();   /* @0x51c274: m_canvas->stop() */
-
-private:
-    /* Only the canvas pointer is decoded; the padding gives the
-     * vendor's 552-byte object (showMainWindow's operator new). */
-    int            m_pad236[13];   /* +236..+287 */
-    VLECanvasView* m_canvas;       /* +288 */
-    int            m_pad292[65];   /* +292..+551 */
-};
-
-/* The VLEMainWindow TU's other globals and createDefautDir (main.cpp). */
+/* g_pMainWindow and createDefautDir are in main.cpp; m_pSaveFileDlg
+ * (below) is in vlemainwindow.cpp. */
 extern VLEMainWindow* g_pMainWindow;   /* 0x647f00 */
 void createDefautDir();                /* @0x55c550 */
 

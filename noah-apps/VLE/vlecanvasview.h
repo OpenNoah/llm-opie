@@ -341,6 +341,7 @@ protected:
     void paintEvent(QPaintEvent*);   /* @0x525d50 (196 B) — DECODED (above) */
 
 private:
+    friend class VLEMainWindow;   /* reads/clears m_bgFlag (the modified flag) */
     QPixmap m_screen;      /* +156 */
     QPixmap m_back;        /* +172 */
     QPixmap m_original;    /* +188 */
@@ -350,7 +351,10 @@ private:
                               initPopupMenu news it with parent=this, name=0,
                               setFont(font()) at creation; initUI allocates;
                               D1 deletes via vtable D0) */
-    int     m_bgFlag;      /* +212 */
+    int     m_bgFlag;      /* +212: in effect the "modified" flag.
+                              VLEMainWindow::saveCurrentFile asks to save when
+                              it is set; procSave clears it and the
+                              variable/program editors set it */
     VLEDraw m_draw;        /* +216 — 304 B (QObject 36 + 268 reserve — the placeholder locks it) */
     QTimer* m_timer;       /* +520 */
     NK2Mp3  m_mp3;         /* +524 — 52 B */

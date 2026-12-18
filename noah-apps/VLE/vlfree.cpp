@@ -7,6 +7,7 @@
 
 #include <qapplication.h>
 #include "vldeps.h"
+#include "vlemainwindow.h"
 
 #include <qpe/applnk.h>
 #include <qpe/global.h>

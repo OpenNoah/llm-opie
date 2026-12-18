@@ -7,7 +7,8 @@
 #include "vlevarbcurve.h"
 #include "nk2skinbutton.h"
 #include "nk2messagebox.h"
-#include "vldeps.h"        /* VLEMainWindow, NMSaveFileDialog, vleLoadPixmap */
+#include "vldeps.h"        /* NMSaveFileDialog, vleLoadPixmap */
+#include "vlemainwindow.h"
 #include <qlabel.h>
 #include <qfile.h>
 #include <qapplication.h>

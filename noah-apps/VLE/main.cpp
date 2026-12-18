@@ -6,9 +6,9 @@
  *
  * Round 1 (2026-12-16): main() + createDefautDir() + the globals, decoded from
  * the vendor binary (bin/VLE, main @0x51af80, 3680 B; createDefautDir @0x55c550).
- * The VLMainWnd/VLEMainWindow classes are NOT reconstructed yet — minimal stubs
- * below stand in until their rounds (round 1 gate: build + the integrity-check
- * block matching the vendor).
+ * VLEMainWindow is reconstructed in vlemainwindow.cpp. VLMainWnd is NOT yet:
+ * a minimal stub below stands in for it (round 1 gate: build + the
+ * integrity-check block matching the vendor).
  *
  * KEY RUNTIME FINDING (qemu-verified 2026-12-16, vendor rootfs as sysroot):
  * the integrity gate below calls syscall(4322), which does NOT exist in the JZ
@@ -45,6 +45,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "vlemainwindow.h"
 
 /* ------------------------------------------------------------------ */
 /* vendor globals — the framework/path QString cluster is DEFINED in
@@ -59,11 +60,10 @@ extern QString VLE_TEMP_DIR;        /* 0x6484a4 — "/tmp/vle/" */
 extern QString FILE_EXTENDED_NAME;  /* 0x6484a8 — ".vle" */
 extern QString CONFIG_PATH;         /* 0x648490 — "/mnt/Settings/VLE/" */
 
-class VLEMainWindow;         /* real class: round 2+ */
 class VLMainWnd;             /* suite framework class: round 2+ */
 VLEMainWindow *g_pMainWindow; /* 0x647f00 */
 
-/* Round-1 stubs — replaced when the classes are reconstructed. The vendor's
+/* Round-1 stub — replaced when the class is reconstructed. The vendor's
  * dispatch calls into two permanently-zero .got slots here (see the TODOs in
  * main()), which are vendor-linker artefacts; the stubs keep main() compiling
  * without guessing those calls. */
@@ -72,11 +72,6 @@ class VLMainWnd : public QWidget
 public:
     VLMainWnd(const char *f, QWidget * = 0, char * = 0) { Q_UNUSED(f); }
     VLMainWnd(QWidget * = 0, const char *n = 0)         { Q_UNUSED(n); }
-};
-class VLEMainWindow : public QWidget
-{
-public:
-    VLEMainWindow(const char *f, QWidget * = 0, char * = 0) { Q_UNUSED(f); }
 };
 
 /* ------------------------------------------------------------------ */

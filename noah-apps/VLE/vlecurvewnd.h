@@ -38,6 +38,7 @@ protected:
     bool eventFilter(QObject*, QEvent*);
 
 private:
+    friend class VLEMainWindow;   /* m_curve, m_recording */
     void initUI();
     void initTitleWidgets();
 
