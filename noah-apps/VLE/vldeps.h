@@ -31,8 +31,22 @@
 class tagPackag
 {
 public:
-    inline tagPackag() { data_size = 0; index_size = 0; }
-                                        /* null QStrings + 0 ints = vendor state */
+    /* The vendor assigns "" to every string (empty, NOT null — isNull()
+     * is false), in member order (2026-12-18; ours left them null). */
+    inline tagPackag() {
+        ver = "";
+        name = "";
+        stage = "";
+        subject = "";
+        data_size = 0;
+        index_size = 0;
+        publisher_code = "";
+        publisher_name = "";
+        module = "";
+        module_name = "";
+        tags_type_code = "";
+        tags_type_name = "";
+    }
     inline ~tagPackag() { }
     QString ver;            /* +0  (obj +4)  root.attribute("ver") */
     QString name;           /* +4  (obj +8)  <name> text */
