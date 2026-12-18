@@ -9,7 +9,6 @@
 
 /* The redraw() callees that are still stubs: */
 void VLEDraw::Draw_qiege_and_jinshugan(int) {}   /* @0x5756c8 */
-void VLEDraw::Draw_dcjdq() {}   /* @0x573f48 */
 void VLEDraw::Draw_JLFDJ(int) {}   /* @0x55f7a4 */
 void VLEDraw::Draw_ZLDDJ(int) {}   /* @0x565dbc */
 void VLEDraw::Draw_ZLFDJ(int) {}   /* @0x562e34 */

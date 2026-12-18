@@ -1639,6 +1639,141 @@ void VLEDraw::Draw_hdbzq()
     }
 }
 
+/* Draw_dcjdq — @0x573F48 (6016 B). The 电磁继电器 (relay) records in
+ * fact_dcjdq (50 x 136 B; p walks the +12 flag: p[-2]/p[-1] = x/y,
+ * p[1] the show flag, p[2] the armature state, d24 = coil resistance,
+ * d32 = pull-in current, d128 = coil current). Up to the first unused
+ * record (vendor: return):
+ *  - the armature pulls in when |d128| >= d32 and drops out below it;
+ *    each change sets need_redo;
+ *  - normal view: bmp_dcjdq0/1 at (x - 21, y - 14); sign view: the coil
+ *    and contacts, the same lines for both states, drawn 2 px wide when
+ *    pulled in;
+ *  - with the show flag: 线圈电阻: R 欧姆 and 吸合电流:I安培 in blue;
+ *  - the selection frame (adjust_key 81);
+ *  - normal view: four terminal dots (+44/+48, +56/+60, +72/+76,
+ *    +84/+88), pen and brush restored.
+ * Notes 16 §90; checked against the disassembly only. */
+extern int fact_dcjdq[];         /* vlecanvasview.cpp — 50 x 136 B */
+extern QImage bmp_dcjdq0;         /* vlecanvasview.cpp */
+extern QImage bmp_dcjdq1;
+void VLEDraw::Draw_dcjdq()
+{
+    int* p = &fact_dcjdq[3];
+    for (int i = 0; i < 50; i++, p += 34) {
+        if (*p == 0)
+            return;
+        if (fabs(*(double*)&p[29]) >= *(double*)&p[5]) {
+            if (p[2] == 0) {
+                need_redo = 1;
+                p[2] = 1;
+            }
+        } else {
+            if (p[2] == 1) {
+                p[2] = 0;
+                need_redo = 1;
+            }
+        }
+        if (p[2] == 0) {
+            if (show_sign == 0) {
+                m_painter.drawImage(p[-2] - 21, p[-1] - 14, bmp_dcjdq0);
+            } else {
+                m_painter.setPen(Qt::black);
+                m_painter.setBrush(Qt::NoBrush);
+                m_painter.Rectangle(p[-2], p[-1] - 4, p[-2] + 16, p[-1] + 10);
+                m_painter.moveTo(p[-2] + 13, p[-1] - 1);
+                m_painter.lineTo(p[-2] + 21, p[-1] - 1);
+                m_painter.moveTo(p[-2] + 13, p[-1] + 6);
+                m_painter.lineTo(p[-2] + 21, p[-1] + 6);
+                m_painter.moveTo(p[-2] + 2, p[-1] - 1);
+                m_painter.lineTo(p[-2] - 17, p[-1] - 1);
+                m_painter.moveTo(p[-2] + 2, p[-1] + 6);
+                m_painter.lineTo(p[-2] - 5, p[-1] + 6);
+                m_painter.moveTo(p[-2] + 3, p[-1] - 1);
+                m_painter.lineTo(p[-2] + 3, p[-1] + 6);
+                m_painter.moveTo(p[-2] - 17, p[-1] - 1);
+                m_painter.lineTo(p[-2] - 17, p[-1] + 15);
+                m_painter.moveTo(p[-2] - 5, p[-1] + 6);
+                m_painter.lineTo(p[-2] - 5, p[-1] + 15);
+                m_painter.moveTo(p[-2] + 19, p[-1] - 2);
+                m_painter.lineTo(p[-2] + 19, p[-1]);
+                m_painter.moveTo(p[-2] + 19, p[-1] + 5);
+                m_painter.lineTo(p[-2] + 19, p[-1] + 7);
+                m_painter.moveTo(p[-2] - 18, p[-1] + 13);
+                m_painter.lineTo(p[-2] - 16, p[-1] + 13);
+                m_painter.moveTo(p[-2] - 6, p[-1] + 13);
+                m_painter.lineTo(p[-2] - 4, p[-1] + 13);
+            }
+        } else if (p[2] == 1) {
+            if (show_sign == 0) {
+                m_painter.drawImage(p[-2] - 21, p[-1] - 14, bmp_dcjdq1);
+            } else {
+                m_painter.setPen(Qt::black);
+                m_painter.setBrush(Qt::NoBrush);
+                m_painter.setPenWidth(2);
+                m_painter.Rectangle(p[-2], p[-1] - 4, p[-2] + 16, p[-1] + 10);
+                m_painter.moveTo(p[-2] + 13, p[-1] - 1);
+                m_painter.lineTo(p[-2] + 21, p[-1] - 1);
+                m_painter.moveTo(p[-2] + 13, p[-1] + 6);
+                m_painter.lineTo(p[-2] + 21, p[-1] + 6);
+                m_painter.moveTo(p[-2] + 2, p[-1] - 1);
+                m_painter.lineTo(p[-2] - 17, p[-1] - 1);
+                m_painter.moveTo(p[-2] + 2, p[-1] + 6);
+                m_painter.lineTo(p[-2] - 5, p[-1] + 6);
+                m_painter.moveTo(p[-2] + 3, p[-1] - 1);
+                m_painter.lineTo(p[-2] + 3, p[-1] + 6);
+                m_painter.moveTo(p[-2] - 17, p[-1] - 1);
+                m_painter.lineTo(p[-2] - 17, p[-1] + 15);
+                m_painter.moveTo(p[-2] - 5, p[-1] + 6);
+                m_painter.lineTo(p[-2] - 5, p[-1] + 15);
+                m_painter.moveTo(p[-2] + 19, p[-1] - 2);
+                m_painter.lineTo(p[-2] + 19, p[-1]);
+                m_painter.moveTo(p[-2] + 19, p[-1] + 5);
+                m_painter.lineTo(p[-2] + 19, p[-1] + 7);
+                m_painter.moveTo(p[-2] - 18, p[-1] + 13);
+                m_painter.lineTo(p[-2] - 16, p[-1] + 13);
+                m_painter.moveTo(p[-2] - 6, p[-1] + 13);
+                m_painter.lineTo(p[-2] - 4, p[-1] + 13);
+                m_painter.setPenWidth(1);
+            }
+        }
+        if (p[1] == 1) {
+            QString s = QString::number(*(double*)&p[3], 'g', 6);
+            m_painter.setPen(Qt::blue);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut(p[-2] - 20, p[-1] - 35,
+                              tr("\xcf\xdf\xc8\xa6\xb5\xe7\xd7\xe8") + ": " + s + " " + tr("\xc5\xb7\xc4\xb7"));
+            s = QString::number(*(double*)&p[5], 'g', 6);
+            m_painter.setPen(Qt::blue);
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.TextOut(p[-2] - 20, p[-1] - 22,
+                              tr("\xce\xfc\xba\xcf\xb5\xe7\xc1\xf7:") + s + tr("\xb0\xb2\xc5\xe0"));
+        }
+        if (adjust_key == 81 && i == just_obj_no) {
+            m_painter.setBrush(Qt::NoBrush);
+            m_painter.setPen(Qt::red);
+            m_painter.Rectangle(p[-2] - 21, p[-1] - 14, p[-2] + 21, p[-1] + 14);
+        }
+        if (show_sign == 0) {
+            QPen pen = m_painter.pen();
+            QBrush brush = m_painter.brush();
+            m_painter.setPen(Qt::black);
+            m_painter.setBrush(Qt::yellow);
+            m_painter.setPenWidth(1);
+            m_painter.Ellipse(p[-2] + p[8] - 3, p[-1] + p[9] - 3,
+                              p[-2] + p[8] + 3, p[-1] + p[9] + 3);
+            m_painter.Ellipse(p[-2] + p[11] - 3, p[-1] + p[12] - 3,
+                              p[-2] + p[11] + 3, p[-1] + p[12] + 3);
+            m_painter.Ellipse(p[-2] + p[15] - 3, p[-1] + p[16] - 3,
+                              p[-2] + p[15] + 3, p[-1] + p[16] + 3);
+            m_painter.Ellipse(p[-2] + p[18] - 3, p[-1] + p[19] - 3,
+                              p[-2] + p[18] + 3, p[-1] + p[19] + 3);
+            m_painter.setPen(pen);
+            m_painter.setBrush(brush);
+        }
+    }
+}
+
 /* Draw_dianyuan — @0x57A664 (4660 B). Type 2, 电源 (power supply). The four battery renderers
  * (dianyuan, 9vdianchi, xudianchi, gandianchi) are the same code with a
  * different selection key: the bitmap 1 px lower than centred; with the
