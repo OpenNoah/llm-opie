@@ -7515,9 +7515,11 @@ void VLECanvasView::readDataList(QStringList& list)
      *     ... — the s0 = base+36 NEGATIVE-offset stores; the record
      *     stride ×312 via the 39<<3 trick; s4 = the record counter,
      *     s3 = the entry cursor (+1 per field))
-     *   → hdbzq 884 (8gAJ — the own-count section) → dianxian 1353/
-     *   1373 (the preamble @0x52AD50 = ALSO the hdbzq count<=0 target;
-     *   the slot refs from 0x52ADA0) → 3_15vbiao 1586 → 06_3abiao
+     *   → hdbzq 884 (8gAJ — the own-count section) → dianxian 1353-
+     *   1553 (8gAK — the points section; the record loop 0x52ADB4-
+     *   0x52B0A0) → 3_15vbiao ~1554/1586 (the preamble @0x52B0A4 =
+     *   ALSO the dianxian count<=0 target AND the loop fall-through;
+     *   the slot refs from 0x52B0F4) → 06_3abiao
      *   1863 → ddszkg 2140 → dcjdq 2391 → heihezi 3191 → pic 4227 →
      *   the tail 4350 (two_obj again + the default-constant blocks).
      *
@@ -7617,6 +7619,41 @@ void VLECanvasView::readDataList(QStringList& list)
      * [count1][rec1×N1 (65e)][filler][count2][rec2×N2 (24e)][filler]
      * [count3]...
      *
+     * **THE SECTION 3 DETAIL (the dianxian — 8gAK's full decode,
+     * rdl.txt 1353-1553 / 0x52AD50-0x52B0A0): THE POINTS SECTION** —
+     * the preamble: count = at(s1+1) → #622 → **blez → 0x52B0A4** (the
+     * 3_15vbiao preamble — count <= 0 skips the section); s4 = count,
+     * s7 = base, s5 = 0 (record index), s3 = base+824 (the
+     * negative-offset store cursor), s6 = base, s8 = 0. **THE RECORD
+     * PTR = s7 + s8 + s5** with s8 += 847 / s5 += 1 per iteration (=
+     * 848 — **THE STRIDE SPLIT ACROSS TWO COUNTERS** — a vendor
+     * quirk, 0x52B094/0x52B098). Per record (**7 + 2×count entries**;
+     * s1 advances 5 + 2×count + 2):
+     * - name = at(s1) → f(record+0).
+     * - at(s1+1..+3) → #622 → record+4/+8/+12 (via s3: −820/−816/
+     *   −812 — +8/+12 = end1/end2, the wire endpoints; the map's +4
+     *   sentinel is OVERWRITTEN by the parse — it comes from elsewhere).
+     * - at(s1+4) → #622 → **record+816 = the POINT COUNT** — the
+     *   blez DELAY SLOT stores it even when <= 0; <= 0 → skip the
+     *   points loop (0x52AF2C → 0x52AFE8).
+     * - **THE POINTS LOOP** (0x52AF40-0x52AFE4; s0 = record+20, s2 =
+     *   the point index REUSED): x = at(s1) → #622 → **[s0−4]**;
+     *   y = at(s1+1) → #622 → **[s0]** (the 0x52AFDC delay slot);
+     *   s1 += 2; s0 += 8 (the 0x52AFE4 delay slot); **THE BOUND IS
+     *   RE-READ FROM record+816 EVERY ITERATION** (0x52AFCC: lw
+     *   v1,-8(s3); slt: continue while index < count) — **THE QUIRK:
+     *   count > 100 → point 100's x overwrites +816 (the count ITSELF)
+     *   and its y overwrites +820 (mode) — the bound then becomes the
+     *   stored x value: a SELF-REFERENTIAL OVERFLOW** (the writer
+     *   presumably keeps count <= 100; saveDataList verifies).
+     * - THE TAIL: at(s1) → #622 → **record+820 (mode)** (−4(s3));
+     *   at(s1+1) → #622 → **THE MAX TRACKER (0x52B078): if value >
+     *   [sp+104]: record+824 = value (THE CONDITIONAL STORE — only on
+     *   a new max; otherwise +824 keeps its old content) AND tracker =
+     *   value** — the 8gAJ chain's dianxian site. s1 += 2.
+     * - **NEVER WRITTEN: +828..+847** (the index + the write_hls
+     *   region — the 8gAC territory).
+     *
      * THE REAL PLAN: section-by-section (9 sections, each a parse
      * loop); the open questions: the #622 C form (atoi-shaped), the
      * #242 C form (atof-shaped), the at(0)/at(1) header semantics
@@ -7624,7 +7661,10 @@ void VLECanvasView::readDataList(QStringList& list)
      * 96-entry type table's full mapping, the boundary-filler
      * verification (section 1's final s3), the [gp−31772] target's
      * identity + consumers (the update_v/saveDataList arc), the
-     * [gp−32312] tail-call identity. The gate-inert status:
+     * [gp−32312] tail-call identity, the dianxian +4 sentinel's
+     * (0xff9696fa) origin (the parse OVERWRITES it — runtime/deal_*
+     * or file value?), the points-count <= 100 guarantee (the
+     * saveDataList verifies). The gate-inert status:
      * openFromFile calls it — the gate never reaches it (main fails
      * first — "decode bad"). */
     (void)list;
