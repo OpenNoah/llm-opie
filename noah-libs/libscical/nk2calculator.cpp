@@ -29,7 +29,8 @@
  *    degree_btn), iCalSort != 1 -> pic_degree_btn_.png for BOTH alts (0x1119c bnez a3
  *    -> 0x11ce4 and the 0x111a4 fallthrough — the two degree_btn_ literal refs
  *    0x11274/0x11db4). All 13 unique name literals + 14 dir literals match ours.
- *  - +0xd4 (pAux) is deleted in the destructor as the vendor does; its type is not identified.
+ *  - +0xd4 (pAccel) is the Escape QAccel made in the ctor (vendor 0x105dc stores it); the
+ *    destructor deletes it.
  */
 #include "nk2calculator.h"
 
@@ -50,23 +51,36 @@
 static const char kBtnDir[] = "/pics/np1000/calc/btl_button/";
 
 NK2Calculator::NK2Calculator( QWidget *parent, const char *name, WFlags f, bool hasTaskBar )
-    : NMQMainWindow( parent, name, f, hasTaskBar )
+    : NMQMainWindow( parent, name, f | WType_TopLevel | WStyle_ContextHelp, hasTaskBar )  /* vendor: f | 0x4001 */
 {
+    /* vendor 0x10594..0x105a8: both page pointers and both flags are cleared
+     * before the first page switch. Without this pSimplePage was garbage, the
+     * "== 0" test skipped the new, and setCentralWidget crashed (VM). */
     clearWFlags( 0x200 );
+    pSciPage = 0;
+    pSimplePage = 0;
     bSciMode = false;
     bSciCreated = false;
     NK2CalculatorToSimpleCal();
 
     QAccel *accel = new QAccel( this, (const char *)0 );
-    int id = accel->insertItem( 0x1000 );      // Key_Escape
+    pAccel = accel;                             // +0xd4, deleted in the dtor
+    int id = accel->insertItem( 0x1000 );       // Key_Escape
     accel->connectItem( id, this, SLOT( pressQuitWindow() ) );
 }
 
 NK2Calculator::~NK2Calculator()
 {
-    delete pSciPage;
-    delete pSimplePage;
-    delete pAux;
+    if ( pSciPage ) {
+        delete pSciPage;
+        pSciPage = 0;
+    }
+    if ( pSimplePage ) {
+        delete pSimplePage;
+        pSimplePage = 0;
+    }
+    if ( pAccel )
+        delete pAccel;
 }
 
 void NK2Calculator::pressQuitWindow()

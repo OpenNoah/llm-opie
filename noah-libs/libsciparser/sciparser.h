@@ -71,13 +71,13 @@ double FormulationCalcParser(const char *s);
 void SciConverSort(char *in, char *out);
 int CalcGetLastError(void);
 
-void CalcSetTrigMode(char m);
-char CalcGetTrigMode(void);
-void CalcSetDispMode(char m);
-char CalcGetDispMode(void);
+void CalcSetTrigMode(unsigned char m);
+unsigned char CalcGetTrigMode(void);
+void CalcSetDispMode(unsigned char m);
+unsigned char CalcGetDispMode(void);
 void CalcSetSignif(unsigned char p);
-char CalcGetSignif(void);
-void CalcSetSep(char p);
+unsigned char CalcGetSignif(void);
+void CalcSetSep(unsigned char p);
 /* o32 hard-float: x is in $f12 and occupies the first two integer slots, so out is $a2. */
 void CalcDouble2Str(double x, char *out);
 double CalcStr2Double(const char *s);

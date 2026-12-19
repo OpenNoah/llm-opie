@@ -25,285 +25,9 @@
 // libsciparser globals: trig mode (iCalTm) and the number-base sort (iCalSort).
 #include "../libsciparser/sciparser.h"
 
-// Button table: geometry, text (tr() when the flag is set), in member order (+0xc8 + 4*i).
-struct SciBtn {
-    int x, y, w, h;
-    const char *text;
-    int trText;
-};
-
-// RE verified 2026-12-15 (fix pass round 2c): every x/y/w/h and every label below
-// matches the vendor createAllPushButton (0x41858) — 44 NMTagButton ctors in this
-// order (stores +0xc8..+0x174), the 5 mode labels (4,1/15/29/43/57,30,13 + icon
-// pixmaps + QSizePolicy(Fixed,Fixed)=0; hyp/mem hidden via the VIRTUAL QWidget::hide,
-// vtable slot 160), the display setup and the iMode=0 at entry (0x418a0
-// sw zero,376(a0)).  The two tr() calls are exactly the \xa1\xcc / "2\xa1\xcc"
-// (√ / 2√) labels.
-static const SciBtn sciBtns[44] = {
-    {  20,  74, 30, 23, "N!", 0 },   // +0x0c8
-    {  20, 102, 30, 23, "MR", 0 },   // +0x0cc
-    {  20, 130, 30, 23, "MC", 0 },   // +0x0d0
-    {  20, 158, 30, 23, "M-", 0 },   // +0x0d4
-    {  20, 186, 30, 23, "M+", 0 },   // +0x0d8
-    {  54,  74, 30, 23, "rnd", 0 },   // +0x0dc
-    {  54, 102, 30, 23, "10^x", 0 },   // +0x0e0
-    {  54, 130, 30, 23, "e^x", 0 },   // +0x0e4
-    {  54, 158, 30, 23, "x^y", 0 },   // +0x0e8
-    {  54, 186, 30, 23, "x^2", 0 },   // +0x0ec
-    {  86,  74, 30, 23, "2nd", 0 },   // +0x0f0
-    {  86, 102, 30, 23, "log", 0 },   // +0x0f4
-    {  86, 130, 30, 23, "ln", 0 },   // +0x0f8
-    {  86, 158, 30, 23, "\xa1\xcc", 1 },   // +0x0fc  (GBK √, via tr)
-    {  86, 186, 30, 23, "2\xa1\xcc", 1 },   // +0x100  (GBK 2√, via tr)
-    { 118,  74, 30, 23, "EE", 0 },   // +0x104
-    { 118, 102, 30, 23, "Hyp", 0 },   // +0x108
-    { 118, 130, 30, 23, "sin", 0 },   // +0x10c
-    { 118, 158, 30, 23, "cos", 0 },   // +0x110
-    { 118, 186, 30, 23, "tan", 0 },   // +0x114
-    { 149,  74, 30, 23, "pi", 0 },   // +0x118
-    { 149, 102, 30, 23, "7", 0 },   // +0x11c
-    { 149, 130, 30, 23, "4", 0 },   // +0x120
-    { 149, 158, 30, 23, "1", 0 },   // +0x124
-    { 149, 186, 30, 23, "0", 0 },   // +0x128
-    { 181,  74, 30, 23, "(", 0 },   // +0x12c
-    { 181, 102, 30, 23, "8", 0 },   // +0x130
-    { 181, 130, 30, 23, "5", 0 },   // +0x134
-    { 181, 158, 30, 23, "2", 0 },   // +0x138
-    { 181, 186, 30, 23, ".", 0 },   // +0x13c
-    { 213,  74, 30, 23, ")", 0 },   // +0x140
-    { 213, 102, 30, 23, "9", 0 },   // +0x144
-    { 213, 130, 30, 23, "6", 0 },   // +0x148
-    { 213, 158, 30, 23, "3", 0 },   // +0x14c
-    { 213, 186, 30, 23, "+/-", 0 },   // +0x150
-    { 246,  74, 30, 23, "+", 0 },   // +0x154
-    { 246, 102, 30, 23, "-", 0 },   // +0x158
-    { 246, 130, 30, 23, "*", 0 },   // +0x15c
-    { 246, 158, 30, 23, "/", 0 },   // +0x160
-    { 246, 186, 30, 23, "%", 0 },   // +0x164
-    { 278,  74, 30, 23, "<-", 0 },   // +0x168
-    { 278, 102, 30, 23, "AC", 0 },   // +0x16c
-    { 278, 130, 30, 23, "CE", 0 },   // +0x170
-    { 278, 158, 30, 51, "=", 0 },   // +0x174
-};
-
-// Picture pairs per mode (normal, clicked): index i is the button at +0xc8 + 4*i.
-// RE verified 2026-12-15 (fix pass round 2c): all four tables match the vendor's
-// setXxxButtonPicDisplay literals byte-for-byte (44 normals then 44 clicked per
-// function — the vendor inlines qpeDir()+literal per button; we hoist the dir, a
-// codegen-only difference).  The pic_oct +0x118 clicked = "pic_f_bs.png" oddity is
-// IN the vendor (its oct clicked #20 literal is literally pic_f_bs.png) and is kept.
-struct SciPicPair {
-    const char *normal;
-    const char *clk;
-};
-
-/* dec: index i is the button at this+0xc8+4*i (normal, clicked) */
-static const SciPicPair pic_dec[44] = {
-    { "pic_scical_ni.png", "pic_scical_nis.png" },  /* +0x0c8 */
-    { "pic_scical_mr.png", "pic_scical_mrs.png" },  /* +0x0cc */
-    { "pic_scical_mc.png", "pic_scical_mcs.png" },  /* +0x0d0 */
-    { "pic_scical_msub.png", "pic_scical_msubs.png" },  /* +0x0d4 */
-    { "pic_scical_madd.png", "pic_scical_madds.png" },  /* +0x0d8 */
-    { "pic_scical_rnd.png", "pic_scical_rnds.png" },  /* +0x0dc */
-    { "pic_scical_pow10x.png", "pic_scical_pow10xs.png" },  /* +0x0e0 */
-    { "pic_scical_powex.png", "pic_scical_powexs.png" },  /* +0x0e4 */
-    { "pic_scical_powxy.png", "pic_scical_powxys.png" },  /* +0x0e8 */
-    { "pic_scical_powx2.png", "pic_scical_powx2s.png" },  /* +0x0ec */
-    { "pic_scical_2nd.png", "pic_scical_2nds.png" },  /* +0x0f0 */
-    { "pic_scical_log.png", "pic_scical_logs.png" },  /* +0x0f4 */
-    { "pic_scical_ln.png", "pic_scical_lns.png" },  /* +0x0f8 */
-    { "pic_scical_powx1y.png", "pic_scical_powx1ys.png" },  /* +0x0fc */
-    { "pic_scical_powx12.png", "pic_scical_powx12s.png" },  /* +0x100 */
-    { "pic_scical_ee.png", "pic_scical_ees.png" },  /* +0x104 */
-    { "pic_scical_hyp.png", "pic_scical_hyps.png" },  /* +0x108 */
-    { "pic_scical_sin.png", "pic_scical_sins.png" },  /* +0x10c */
-    { "pic_scical_cos.png", "pic_scical_coss.png" },  /* +0x110 */
-    { "pic_scical_tan.png", "pic_scical_tans.png" },  /* +0x114 */
-    { "pic_scical_pi.png", "pic_scical_pis.png" },  /* +0x118 */
-    { "pic_scical_7.png", "pic_scical_7s.png" },  /* +0x11c */
-    { "pic_scical_4.png", "pic_scical_4s.png" },  /* +0x120 */
-    { "pic_scical_1.png", "pic_scical_1s.png" },  /* +0x124 */
-    { "pic_scical_0.png", "pic_scical_0s.png" },  /* +0x128 */
-    { "pic_scical_leftcom.png", "pic_scical_leftcoms.png" },  /* +0x12c */
-    { "pic_scical_8.png", "pic_scical_8s.png" },  /* +0x130 */
-    { "pic_scical_5.png", "pic_scical_5s.png" },  /* +0x134 */
-    { "pic_scical_2.png", "pic_scical_2s.png" },  /* +0x138 */
-    { "pic_scical_point.png", "pic_scical_points.png" },  /* +0x13c */
-    { "pic_scical_rightcom.png", "pic_scical_rightcoms.png" },  /* +0x140 */
-    { "pic_scical_9.png", "pic_scical_9s.png" },  /* +0x144 */
-    { "pic_scical_6.png", "pic_scical_6s.png" },  /* +0x148 */
-    { "pic_scical_3.png", "pic_scical_3s.png" },  /* +0x14c */
-    { "pic_scical_minus.png", "pic_scical_minuss.png" },  /* +0x150 */
-    { "pic_scical_add.png", "pic_scical_adds.png" },  /* +0x154 */
-    { "pic_scical_sub.png", "pic_scical_subs.png" },  /* +0x158 */
-    { "pic_scical_mul.png", "pic_scical_muls.png" },  /* +0x15c */
-    { "pic_scical_div.png", "pic_scical_divs.png" },  /* +0x160 */
-    { "pic_scical_percent.png", "pic_scical_percents.png" },  /* +0x164 */
-    { "pic_scical_del.png", "pic_scical_dels.png" },  /* +0x168 */
-    { "pic_scical_ac.png", "pic_scical_acs.png" },  /* +0x16c */
-    { "pic_scical_ce.png", "pic_scical_ces.png" },  /* +0x170 */
-    { "pic_scical_equ.png", "pic_scical_equs.png" },  /* +0x174 */
-};
-
-/* hex: index i is the button at this+0xc8+4*i (normal, clicked) */
-static const SciPicPair pic_hex[44] = {
-    { "pic_scical_ni.png", "pic_scical_nis.png" },  /* +0x0c8 */
-    { "pic_scical_mr.png", "pic_scical_mrs.png" },  /* +0x0cc */
-    { "pic_scical_mc.png", "pic_scical_mcs.png" },  /* +0x0d0 */
-    { "pic_scical_msub.png", "pic_scical_msubs.png" },  /* +0x0d4 */
-    { "pic_scical_madd.png", "pic_scical_madds.png" },  /* +0x0d8 */
-    { "pic_scical_rnd.png", "pic_scical_rnds.png" },  /* +0x0dc */
-    { "pic_pow10x_b.png", "pic_pow10x_bs.png" },  /* +0x0e0 */
-    { "pic_powex_b.png", "pic_powex_bs.png" },  /* +0x0e4 */
-    { "pic_scical_powxy.png", "pic_scical_powxys.png" },  /* +0x0e8 */
-    { "pic_scical_powx2.png", "pic_scical_powx2s.png" },  /* +0x0ec */
-    { "pic_scical_2ndb.png", "pic_scical_2ndbs.png" },  /* +0x0f0 */
-    { "pic_scical_log.png", "pic_scical_logs.png" },  /* +0x0f4 */
-    { "pic_scical_ln.png", "pic_scical_lns.png" },  /* +0x0f8 */
-    { "pic_scical_powx1y.png", "pic_scical_powx1ys.png" },  /* +0x0fc */
-    { "pic_scical_powx12.png", "pic_scical_powx12s.png" },  /* +0x100 */
-    { "pic_scical_e.png", "pic_scical_es.png" },  /* +0x104 */
-    { "pic_scical_d.png", "pic_scical_ds.png" },  /* +0x108 */
-    { "pic_scical_c.png", "pic_scical_cs.png" },  /* +0x10c */
-    { "pic_scical_b.png", "pic_scical_bs.png" },  /* +0x110 */
-    { "pic_scical_a.png", "pic_scical_as.png" },  /* +0x114 */
-    { "pic_scical_f.png", "pic_scical_fs.png" },  /* +0x118 */
-    { "pic_scical_7.png", "pic_scical_7s.png" },  /* +0x11c */
-    { "pic_scical_4.png", "pic_scical_4s.png" },  /* +0x120 */
-    { "pic_scical_1.png", "pic_scical_1s.png" },  /* +0x124 */
-    { "pic_scical_0.png", "pic_scical_0s.png" },  /* +0x128 */
-    { "pic_scical_leftcom.png", "pic_scical_leftcoms.png" },  /* +0x12c */
-    { "pic_scical_8.png", "pic_scical_8s.png" },  /* +0x130 */
-    { "pic_scical_5.png", "pic_scical_5s.png" },  /* +0x134 */
-    { "pic_scical_2.png", "pic_scical_2s.png" },  /* +0x138 */
-    { "pic_point_b.png", "pic_point_bs.png" },  /* +0x13c */
-    { "pic_scical_rightcom.png", "pic_scical_rightcoms.png" },  /* +0x140 */
-    { "pic_scical_9.png", "pic_scical_9s.png" },  /* +0x144 */
-    { "pic_scical_6.png", "pic_scical_6s.png" },  /* +0x148 */
-    { "pic_scical_3.png", "pic_scical_3s.png" },  /* +0x14c */
-    { "pic_scical_minus.png", "pic_scical_minuss.png" },  /* +0x150 */
-    { "pic_scical_add.png", "pic_scical_adds.png" },  /* +0x154 */
-    { "pic_scical_sub.png", "pic_scical_subs.png" },  /* +0x158 */
-    { "pic_scical_mul.png", "pic_scical_muls.png" },  /* +0x15c */
-    { "pic_scical_div.png", "pic_scical_divs.png" },  /* +0x160 */
-    { "pic_scical_percent.png", "pic_scical_percents.png" },  /* +0x164 */
-    { "pic_scical_del.png", "pic_scical_dels.png" },  /* +0x168 */
-    { "pic_scical_ac.png", "pic_scical_acs.png" },  /* +0x16c */
-    { "pic_scical_ce.png", "pic_scical_ces.png" },  /* +0x170 */
-    { "pic_scical_equ.png", "pic_scical_equs.png" },  /* +0x174 */
-};
-
-/* oct: index i is the button at this+0xc8+4*i (normal, clicked) */
-static const SciPicPair pic_oct[44] = {
-    { "pic_scical_ni.png", "pic_scical_nis.png" },  /* +0x0c8 */
-    { "pic_scical_mr.png", "pic_scical_mrs.png" },  /* +0x0cc */
-    { "pic_scical_mc.png", "pic_scical_mcs.png" },  /* +0x0d0 */
-    { "pic_scical_msub.png", "pic_scical_msubs.png" },  /* +0x0d4 */
-    { "pic_scical_madd.png", "pic_scical_madds.png" },  /* +0x0d8 */
-    { "pic_scical_rnd.png", "pic_scical_rnds.png" },  /* +0x0dc */
-    { "pic_pow10x_b.png", "pic_pow10x_bs.png" },  /* +0x0e0 */
-    { "pic_powex_b.png", "pic_powex_bs.png" },  /* +0x0e4 */
-    { "pic_scical_powxy.png", "pic_scical_powxys.png" },  /* +0x0e8 */
-    { "pic_scical_powx2.png", "pic_scical_powx2s.png" },  /* +0x0ec */
-    { "pic_scical_2ndb.png", "pic_scical_2ndbs.png" },  /* +0x0f0 */
-    { "pic_scical_log.png", "pic_scical_logs.png" },  /* +0x0f4 */
-    { "pic_scical_ln.png", "pic_scical_lns.png" },  /* +0x0f8 */
-    { "pic_scical_powx1y.png", "pic_scical_powx1ys.png" },  /* +0x0fc */
-    { "pic_scical_powx12.png", "pic_scical_powx12s.png" },  /* +0x100 */
-    { "pic_scical_eeb.png", "pic_scical_eebs.png" },  /* +0x104 */
-    { "pic_scical_hypb.png", "pic_scical_hypbs.png" },  /* +0x108 */
-    { "pic_scical_sinb.png", "pic_scical_sinbs.png" },  /* +0x10c */
-    { "pic_scical_cosb.png", "pic_scical_cosbs.png" },  /* +0x110 */
-    { "pic_scical_tanb.png", "pic_scical_tanbs.png" },  /* +0x114 */
-    { "pic_scical_pib.png", "pic_f_bs.png" },  /* +0x118 */
-    { "pic_scical_7.png", "pic_scical_7s.png" },  /* +0x11c */
-    { "pic_scical_4.png", "pic_scical_4s.png" },  /* +0x120 */
-    { "pic_scical_1.png", "pic_scical_1s.png" },  /* +0x124 */
-    { "pic_scical_0.png", "pic_scical_0s.png" },  /* +0x128 */
-    { "pic_scical_leftcom.png", "pic_scical_leftcoms.png" },  /* +0x12c */
-    { "pic_8_b.png", "pic_8_bs.png" },  /* +0x130 */
-    { "pic_scical_5.png", "pic_scical_5s.png" },  /* +0x134 */
-    { "pic_scical_2.png", "pic_scical_2s.png" },  /* +0x138 */
-    { "pic_point_b.png", "pic_point_bs.png" },  /* +0x13c */
-    { "pic_scical_rightcom.png", "pic_scical_rightcoms.png" },  /* +0x140 */
-    { "pic_9_b.png", "pic_9_bs.png" },  /* +0x144 */
-    { "pic_scical_6.png", "pic_scical_6s.png" },  /* +0x148 */
-    { "pic_scical_3.png", "pic_scical_3s.png" },  /* +0x14c */
-    { "pic_scical_minus.png", "pic_scical_minuss.png" },  /* +0x150 */
-    { "pic_scical_add.png", "pic_scical_adds.png" },  /* +0x154 */
-    { "pic_scical_sub.png", "pic_scical_subs.png" },  /* +0x158 */
-    { "pic_scical_mul.png", "pic_scical_muls.png" },  /* +0x15c */
-    { "pic_scical_div.png", "pic_scical_divs.png" },  /* +0x160 */
-    { "pic_scical_percent.png", "pic_scical_percents.png" },  /* +0x164 */
-    { "pic_scical_del.png", "pic_scical_dels.png" },  /* +0x168 */
-    { "pic_scical_ac.png", "pic_scical_acs.png" },  /* +0x16c */
-    { "pic_scical_ce.png", "pic_scical_ces.png" },  /* +0x170 */
-    { "pic_scical_equ.png", "pic_scical_equs.png" },  /* +0x174 */
-};
-
-/* bin: index i is the button at this+0xc8+4*i (normal, clicked) */
-static const SciPicPair pic_bin[44] = {
-    { "pic_scical_ni.png", "pic_scical_nis.png" },  /* +0x0c8 */
-    { "pic_scical_mr.png", "pic_scical_mrs.png" },  /* +0x0cc */
-    { "pic_scical_mc.png", "pic_scical_mcs.png" },  /* +0x0d0 */
-    { "pic_scical_msub.png", "pic_scical_msubs.png" },  /* +0x0d4 */
-    { "pic_scical_madd.png", "pic_scical_madds.png" },  /* +0x0d8 */
-    { "pic_scical_rnd.png", "pic_scical_rnds.png" },  /* +0x0dc */
-    { "pic_pow10x_b.png", "pic_pow10x_bs.png" },  /* +0x0e0 */
-    { "pic_powex_b.png", "pic_powex_bs.png" },  /* +0x0e4 */
-    { "pic_scical_powxy.png", "pic_scical_powxys.png" },  /* +0x0e8 */
-    { "pic_scical_powx2.png", "pic_scical_powx2s.png" },  /* +0x0ec */
-    { "pic_scical_2ndb.png", "pic_scical_2ndbs.png" },  /* +0x0f0 */
-    { "pic_scical_log.png", "pic_scical_logs.png" },  /* +0x0f4 */
-    { "pic_scical_ln.png", "pic_scical_lns.png" },  /* +0x0f8 */
-    { "pic_scical_powx1y.png", "pic_scical_powx1ys.png" },  /* +0x0fc */
-    { "pic_scical_powx12.png", "pic_scical_powx12s.png" },  /* +0x100 */
-    { "pic_scical_eeb.png", "pic_scical_eebs.png" },  /* +0x104 */
-    { "pic_scical_hypb.png", "pic_scical_hypbs.png" },  /* +0x108 */
-    { "pic_scical_sinb.png", "pic_scical_sinbs.png" },  /* +0x10c */
-    { "pic_scical_cosb.png", "pic_scical_cosbs.png" },  /* +0x110 */
-    { "pic_scical_tanb.png", "pic_scical_tanbs.png" },  /* +0x114 */
-    { "pic_scical_pib.png", "pic_scical_pibs.png" },  /* +0x118 */
-    { "pic_7_b.png", "pic_7_bs.png" },  /* +0x11c */
-    { "pic_4_b.png", "pic_4_bs.png" },  /* +0x120 */
-    { "pic_scical_1.png", "pic_scical_1s.png" },  /* +0x124 */
-    { "pic_scical_0.png", "pic_scical_0s.png" },  /* +0x128 */
-    { "pic_scical_leftcom.png", "pic_scical_leftcoms.png" },  /* +0x12c */
-    { "pic_8_b.png", "pic_8_bs.png" },  /* +0x130 */
-    { "pic_5_b.png", "pic_5_bs.png" },  /* +0x134 */
-    { "pic_2_b.png", "pic_2_bs.png" },  /* +0x138 */
-    { "pic_point_b.png", "pic_point_bs.png" },  /* +0x13c */
-    { "pic_scical_rightcom.png", "pic_scical_rightcoms.png" },  /* +0x140 */
-    { "pic_9_b.png", "pic_9_bs.png" },  /* +0x144 */
-    { "pic_6_b.png", "pic_6_bs.png" },  /* +0x148 */
-    { "pic_3_b.png", "pic_3_bs.png" },  /* +0x14c */
-    { "pic_scical_minus.png", "pic_scical_minuss.png" },  /* +0x150 */
-    { "pic_scical_add.png", "pic_scical_adds.png" },  /* +0x154 */
-    { "pic_scical_sub.png", "pic_scical_subs.png" },  /* +0x158 */
-    { "pic_scical_mul.png", "pic_scical_muls.png" },  /* +0x15c */
-    { "pic_scical_div.png", "pic_scical_divs.png" },  /* +0x160 */
-    { "pic_scical_percent.png", "pic_scical_percents.png" },  /* +0x164 */
-    { "pic_scical_del.png", "pic_scical_dels.png" },  /* +0x168 */
-    { "pic_scical_ac.png", "pic_scical_acs.png" },  /* +0x16c */
-    { "pic_scical_ce.png", "pic_scical_ces.png" },  /* +0x170 */
-    { "pic_scical_equ.png", "pic_scical_equs.png" },  /* +0x174 */
-};
-
-static QString sciPicDir()
-{
-    return QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/";
-}
-
-static void applyPicTable( NMTagButton **btn, const SciPicPair *t )
-{
-    QString dir = sciPicDir();
-    for ( int i = 0; i < 44; i++ )
-        btn[i]->setPixmapData( QPixmap( dir + t[i].normal, 0, QPixmap::Auto ) );
-    for ( int i = 0; i < 44; i++ )
-        btn[i]->update();
-    for ( int i = 0; i < 44; i++ )
-        btn[i]->setClkPixmapData( QPixmap( dir + t[i].clk, 0, QPixmap::Auto ) );
-}
+// createAllPushButton (vendor 0x41858) writes the 44 keys out in member
+// order (+0xc8..+0x174): new NMTagButton(label, this), then setGeometry.
+// The two tr() labels are \xa1\xcc / "2\xa1\xcc" (square root / 2nd root).
 
 // Menu item texts (GBK, as the vendor).
 static const char kMenuBin[] = "\xb6\xfe \xbd\xf8 \xd6\xc6";      // binary
@@ -336,32 +60,32 @@ NK2Scical::~NK2Scical()
 void NK2Scical::createAllPushButton()
 {
     iMode = 0;
-    QString dir = sciPicDir();
 
     lblDec = new QLabel( QString( "dec" ), this, 0, 0 );
     lblDec->setGeometry( 4, 1, 30, 13 );
-    lblDec->setPixmap( QPixmap( dir + "pic_scical_decicon.png", 0, QPixmap::Auto ) );
+    lblDec->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_decicon.png" ) );
     lblDec->setSizePolicy( QSizePolicy( QSizePolicy::Fixed, QSizePolicy::Fixed ) );
 
     lblDeg = new QLabel( QString( "deg" ), this, 0, 0 );
     lblDeg->setGeometry( 4, 15, 30, 13 );
-    lblDeg->setPixmap( QPixmap( dir + "pic_scical_degicon.png", 0, QPixmap::Auto ) );
+    lblDeg->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_degicon.png" ) );
     lblDeg->setSizePolicy( QSizePolicy( QSizePolicy::Fixed, QSizePolicy::Fixed ) );
 
     lbl2nd = new QLabel( QString( "2nd" ), this, 0, 0 );
     lbl2nd->setGeometry( 4, 29, 30, 13 );
-    lbl2nd->setPixmap( QPixmap( dir + "pic_scical_2ndicon.png", 0, QPixmap::Auto ) );
+    lbl2nd->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2ndicon.png" ) );
     lbl2nd->setSizePolicy( QSizePolicy( QSizePolicy::Fixed, QSizePolicy::Fixed ) );
+    lbl2nd->hide();   // vendor 0x41fbc: the 2nd indicator starts hidden
 
     lblHyp = new QLabel( QString( "hyp" ), this, 0, 0 );
     lblHyp->setGeometry( 4, 43, 30, 13 );
-    lblHyp->setPixmap( QPixmap( dir + "pic_scical_hypicon.png", 0, QPixmap::Auto ) );
+    lblHyp->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_hypicon.png" ) );
     lblHyp->setSizePolicy( QSizePolicy( QSizePolicy::Fixed, QSizePolicy::Fixed ) );
     lblHyp->hide();
 
     lblMem = new QLabel( QString( "mem" ), this, 0, 0 );
     lblMem->setGeometry( 4, 57, 30, 13 );
-    lblMem->setPixmap( QPixmap( dir + "pic_scical_memicon.png", 0, QPixmap::Auto ) );
+    lblMem->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_memicon.png" ) );
     lblMem->setSizePolicy( QSizePolicy( QSizePolicy::Fixed, QSizePolicy::Fixed ) );
     lblMem->hide();
 
@@ -380,12 +104,94 @@ void NK2Scical::createAllPushButton()
     display->setReadOnly( TRUE );
 
     // The 44 keys, in member order.
-    for ( int i = 0; i < 44; i++ ) {
-        const SciBtn &b = sciBtns[i];
-        QString text = b.trText ? tr( b.text ) : QString( b.text );
-        btn[i] = new NMTagButton( text, this, 0 );
-        btn[i]->setGeometry( b.x, b.y, b.w, b.h );
-    }
+    btn[0] = new NMTagButton( QString( "N!" ), this, 0 );
+    btn[0]->setGeometry( 20, 74, 30, 23 );
+    btn[1] = new NMTagButton( QString( "MR" ), this, 0 );
+    btn[1]->setGeometry( 20, 102, 30, 23 );
+    btn[2] = new NMTagButton( QString( "MC" ), this, 0 );
+    btn[2]->setGeometry( 20, 130, 30, 23 );
+    btn[3] = new NMTagButton( QString( "M-" ), this, 0 );
+    btn[3]->setGeometry( 20, 158, 30, 23 );
+    btn[4] = new NMTagButton( QString( "M+" ), this, 0 );
+    btn[4]->setGeometry( 20, 186, 30, 23 );
+    btn[5] = new NMTagButton( QString( "rnd" ), this, 0 );
+    btn[5]->setGeometry( 54, 74, 30, 23 );
+    btn[6] = new NMTagButton( QString( "10^x" ), this, 0 );
+    btn[6]->setGeometry( 54, 102, 30, 23 );
+    btn[7] = new NMTagButton( QString( "e^x" ), this, 0 );
+    btn[7]->setGeometry( 54, 130, 30, 23 );
+    btn[8] = new NMTagButton( QString( "x^y" ), this, 0 );
+    btn[8]->setGeometry( 54, 158, 30, 23 );
+    btn[9] = new NMTagButton( QString( "x^2" ), this, 0 );
+    btn[9]->setGeometry( 54, 186, 30, 23 );
+    btn[10] = new NMTagButton( QString( "2nd" ), this, 0 );
+    btn[10]->setGeometry( 86, 74, 30, 23 );
+    btn[11] = new NMTagButton( QString( "log" ), this, 0 );
+    btn[11]->setGeometry( 86, 102, 30, 23 );
+    btn[12] = new NMTagButton( QString( "ln" ), this, 0 );
+    btn[12]->setGeometry( 86, 130, 30, 23 );
+    btn[13] = new NMTagButton( tr( "\xa1\xcc" ), this, 0 );
+    btn[13]->setGeometry( 86, 158, 30, 23 );
+    btn[14] = new NMTagButton( tr( "2\xa1\xcc" ), this, 0 );
+    btn[14]->setGeometry( 86, 186, 30, 23 );
+    btn[15] = new NMTagButton( QString( "EE" ), this, 0 );
+    btn[15]->setGeometry( 118, 74, 30, 23 );
+    btn[16] = new NMTagButton( QString( "Hyp" ), this, 0 );
+    btn[16]->setGeometry( 118, 102, 30, 23 );
+    btn[17] = new NMTagButton( QString( "sin" ), this, 0 );
+    btn[17]->setGeometry( 118, 130, 30, 23 );
+    btn[18] = new NMTagButton( QString( "cos" ), this, 0 );
+    btn[18]->setGeometry( 118, 158, 30, 23 );
+    btn[19] = new NMTagButton( QString( "tan" ), this, 0 );
+    btn[19]->setGeometry( 118, 186, 30, 23 );
+    btn[20] = new NMTagButton( QString( "pi" ), this, 0 );
+    btn[20]->setGeometry( 149, 74, 30, 23 );
+    btn[21] = new NMTagButton( QString( "7" ), this, 0 );
+    btn[21]->setGeometry( 149, 102, 30, 23 );
+    btn[22] = new NMTagButton( QString( "4" ), this, 0 );
+    btn[22]->setGeometry( 149, 130, 30, 23 );
+    btn[23] = new NMTagButton( QString( "1" ), this, 0 );
+    btn[23]->setGeometry( 149, 158, 30, 23 );
+    btn[24] = new NMTagButton( QString( "0" ), this, 0 );
+    btn[24]->setGeometry( 149, 186, 30, 23 );
+    btn[25] = new NMTagButton( QString( "(" ), this, 0 );
+    btn[25]->setGeometry( 181, 74, 30, 23 );
+    btn[26] = new NMTagButton( QString( "8" ), this, 0 );
+    btn[26]->setGeometry( 181, 102, 30, 23 );
+    btn[27] = new NMTagButton( QString( "5" ), this, 0 );
+    btn[27]->setGeometry( 181, 130, 30, 23 );
+    btn[28] = new NMTagButton( QString( "2" ), this, 0 );
+    btn[28]->setGeometry( 181, 158, 30, 23 );
+    btn[29] = new NMTagButton( QString( "." ), this, 0 );
+    btn[29]->setGeometry( 181, 186, 30, 23 );
+    btn[30] = new NMTagButton( QString( ")" ), this, 0 );
+    btn[30]->setGeometry( 213, 74, 30, 23 );
+    btn[31] = new NMTagButton( QString( "9" ), this, 0 );
+    btn[31]->setGeometry( 213, 102, 30, 23 );
+    btn[32] = new NMTagButton( QString( "6" ), this, 0 );
+    btn[32]->setGeometry( 213, 130, 30, 23 );
+    btn[33] = new NMTagButton( QString( "3" ), this, 0 );
+    btn[33]->setGeometry( 213, 158, 30, 23 );
+    btn[34] = new NMTagButton( QString( "+/-" ), this, 0 );
+    btn[34]->setGeometry( 213, 186, 30, 23 );
+    btn[35] = new NMTagButton( QString( "+" ), this, 0 );
+    btn[35]->setGeometry( 246, 74, 30, 23 );
+    btn[36] = new NMTagButton( QString( "-" ), this, 0 );
+    btn[36]->setGeometry( 246, 102, 30, 23 );
+    btn[37] = new NMTagButton( QString( "*" ), this, 0 );
+    btn[37]->setGeometry( 246, 130, 30, 23 );
+    btn[38] = new NMTagButton( QString( "/" ), this, 0 );
+    btn[38]->setGeometry( 246, 158, 30, 23 );
+    btn[39] = new NMTagButton( QString( "%" ), this, 0 );
+    btn[39]->setGeometry( 246, 186, 30, 23 );
+    btn[40] = new NMTagButton( QString( "<-" ), this, 0 );
+    btn[40]->setGeometry( 278, 74, 30, 23 );
+    btn[41] = new NMTagButton( QString( "AC" ), this, 0 );
+    btn[41]->setGeometry( 278, 102, 30, 23 );
+    btn[42] = new NMTagButton( QString( "CE" ), this, 0 );
+    btn[42]->setGeometry( 278, 130, 30, 23 );
+    btn[43] = new NMTagButton( QString( "=" ), this, 0 );
+    btn[43]->setGeometry( 278, 158, 30, 51 );
 
     setDecButtonPicDisplay();
     scical_wm_create_init();
@@ -475,13 +281,14 @@ void NK2Scical::decimalScical()
         decHexEnableBtn();
     } else if ( iMode == 1 ) {
         decHexEnableBtn();
+    } else if ( iMode == 0 ) {
     } else if ( iMode == 2 ) {
         octBinEnableBtn();
         hexOctEnableBtn();
         decHexEnableBtn();
     }
     iMode = 0;
-    lblDec->setPixmap( QPixmap( sciPicDir() + "pic_scical_decicon.png", 0, QPixmap::Auto ) );
+    lblDec->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_decicon.png", 0, QPixmap::Auto ) );
     lblDec->show();
     lblDeg->show();
     scical_WM_NOTIFY_PARM_ID_MENU_NUM( 1 );
@@ -491,20 +298,17 @@ void NK2Scical::decimalScical()
 
 void NK2Scical::hexScical()
 {
-    if ( iMode != 3 ) {
-        if ( iMode == 0 ) {
-            decHexDisableBtn();
-        } else if ( iMode == 2 ) {
-            octBinEnableBtn();
-            hexOctEnableBtn();
-        } else if ( iMode == 3 ) {
-            hexOctEnableBtn();
-        }
-    } else {
+    if ( iMode == 3 ) {
+        hexOctEnableBtn();
+    } else if ( iMode == 1 ) {
+    } else if ( iMode == 0 ) {
+        decHexDisableBtn();
+    } else if ( iMode == 2 ) {
+        octBinEnableBtn();
         hexOctEnableBtn();
     }
     iMode = 1;
-    lblDec->setPixmap( QPixmap( sciPicDir() + "pic_scical_hexicon.png", 0, QPixmap::Auto ) );
+    lblDec->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_hexicon.png", 0, QPixmap::Auto ) );
     scical_key_process_program( 0x58 );
     lblDec->show();
     lblDeg->hide();
@@ -515,20 +319,18 @@ void NK2Scical::hexScical()
 
 void NK2Scical::binaryScical()
 {
-    if ( iMode != 3 ) {
-        if ( iMode == 1 ) {
-            hexOctDisableBtn();
-            octBinDisableBtn();
-        } else if ( iMode == 0 ) {
-            decHexDisableBtn();
-            hexOctDisableBtn();
-            octBinDisableBtn();
-        }
-    } else {
+    if ( iMode == 3 ) {
+        octBinDisableBtn();
+    } else if ( iMode == 1 ) {
+        hexOctDisableBtn();
+        octBinDisableBtn();
+    } else if ( iMode == 0 ) {
+        decHexDisableBtn();
+        hexOctDisableBtn();
         octBinDisableBtn();
     }
     iMode = 2;
-    lblDec->setPixmap( QPixmap( sciPicDir() + "pic_scical_binicon.png", 0, QPixmap::Auto ) );
+    lblDec->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_binicon.png", 0, QPixmap::Auto ) );
     lblDec->show();
     lblDeg->hide();
     scical_WM_NOTIFY_PARM_ID_MENU_NUM( 3 );
@@ -538,17 +340,17 @@ void NK2Scical::binaryScical()
 
 void NK2Scical::octavoScical()
 {
-    if ( iMode != 3 ) {
-        if ( iMode == 2 ) {
-            octBinEnableBtn();
-        } else {
-            if ( iMode == 0 )
-                decHexDisableBtn();
-            hexOctDisableBtn();
-        }
+    if ( iMode == 3 ) {
+    } else if ( iMode == 1 ) {
+        hexOctDisableBtn();
+    } else if ( iMode == 0 ) {
+        decHexDisableBtn();
+        hexOctDisableBtn();
+    } else if ( iMode == 2 ) {
+        octBinEnableBtn();
     }
     iMode = 3;
-    lblDec->setPixmap( QPixmap( sciPicDir() + "pic_scical_octicon.png", 0, QPixmap::Auto ) );
+    lblDec->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_octicon.png", 0, QPixmap::Auto ) );
     lblDec->show();
     lblDeg->hide();
     scical_WM_NOTIFY_PARM_ID_MENU_NUM( 2 );
@@ -560,21 +362,21 @@ void NK2Scical::octavoScical()
 void NK2Scical::degreeScical()
 {
     iCalTm = 0;
-    lblDeg->setPixmap( QPixmap( sciPicDir() + "pic_scical_degicon.png", 0, QPixmap::Auto ) );
+    lblDeg->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_degicon.png", 0, QPixmap::Auto ) );
     scical_set_TrigMode();
 }
 
 void NK2Scical::radianScical()
 {
     iCalTm = 1;
-    lblDeg->setPixmap( QPixmap( sciPicDir() + "pic_scical_radicon.png", 0, QPixmap::Auto ) );
+    lblDeg->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_radicon.png", 0, QPixmap::Auto ) );
     scical_set_TrigMode();
 }
 
 void NK2Scical::gradScical()
 {
     iCalTm = 2;
-    lblDeg->setPixmap( QPixmap( sciPicDir() + "pic_scical_gradicon.png", 0, QPixmap::Auto ) );
+    lblDeg->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_gradicon.png", 0, QPixmap::Auto ) );
     scical_set_TrigMode();
 }
 
@@ -582,13 +384,13 @@ void NK2Scical::gradScical()
 void NK2Scical::displayDegreeIcon()
 {
     if ( iCalTm == 1 ) {
-        lblDeg->setPixmap( QPixmap( sciPicDir() + "pic_scical_radicon.png", 0, QPixmap::Auto ) );
+        lblDeg->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_radicon.png", 0, QPixmap::Auto ) );
         lblDeg->show();
     } else if ( iCalTm == 0 ) {
-        lblDeg->setPixmap( QPixmap( sciPicDir() + "pic_scical_degicon.png", 0, QPixmap::Auto ) );
+        lblDeg->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_degicon.png", 0, QPixmap::Auto ) );
         lblDeg->show();
     } else if ( iCalTm == 2 ) {
-        lblDeg->setPixmap( QPixmap( sciPicDir() + "pic_scical_gradicon.png", 0, QPixmap::Auto ) );
+        lblDeg->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_gradicon.png", 0, QPixmap::Auto ) );
         lblDeg->show();
     } else if ( iCalTm == 3 ) {
         lblDeg->hide();
@@ -624,22 +426,22 @@ void NK2Scical::displayJinziIcon()
 {
     switch ( iCalSort ) {
     case 1:
-        lblDec->setPixmap( QPixmap( sciPicDir() + "pic_scical_decicon.png", 0, QPixmap::Auto ) );
+        lblDec->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_decicon.png", 0, QPixmap::Auto ) );
         iJinziItemNo = 2;
         setDegreePopMenuItemno();
         break;
     case 0:
-        lblDec->setPixmap( QPixmap( sciPicDir() + "pic_scical_hexicon.png", 0, QPixmap::Auto ) );
+        lblDec->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_hexicon.png", 0, QPixmap::Auto ) );
         iJinziItemNo = 3;
         setDegreePopMenuItemno();
         break;
     case 2:
-        lblDec->setPixmap( QPixmap( sciPicDir() + "pic_scical_octicon.png", 0, QPixmap::Auto ) );
+        lblDec->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_octicon.png", 0, QPixmap::Auto ) );
         iJinziItemNo = 1;
         setDegreePopMenuItemno();
         break;
     case 3:
-        lblDec->setPixmap( QPixmap( sciPicDir() + "pic_scical_binicon.png", 0, QPixmap::Auto ) );
+        lblDec->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_binicon.png", 0, QPixmap::Auto ) );
         iJinziItemNo = 0;
         setDegreePopMenuItemno();
         break;
@@ -705,25 +507,553 @@ void NK2Scical::setMenuJiaoDuItemChecked( int item )
     iDegreeItemNo = item;
 }
 
-// Picture sets of the four modes (one table per mode, as the vendor functions).
+// Picture sets of the four modes. The vendor writes every call out: for
+// btn[i] (this+0xc8+4*i) 44 setPixmapData, 44 update(), 44 setClkPixmapData,
+// each with qpeDir() + a full literal path. Oct's clicked #20 is
+// "pic_f_bs.png" in the vendor (kept). Generated from the vendor
+// disassembly (2026-12-19).
 void NK2Scical::setDecButtonPicDisplay()
 {
-    applyPicTable( btn, pic_dec );
+    btn[0]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ni.png" ) );
+    btn[1]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mr.png" ) );
+    btn[2]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mc.png" ) );
+    btn[3]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_msub.png" ) );
+    btn[4]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_madd.png" ) );
+    btn[5]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rnd.png" ) );
+    btn[6]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_pow10x.png" ) );
+    btn[7]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powex.png" ) );
+    btn[8]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powxy.png" ) );
+    btn[9]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx2.png" ) );
+    btn[10]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2nd.png" ) );
+    btn[11]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_log.png" ) );
+    btn[12]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ln.png" ) );
+    btn[13]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx1y.png" ) );
+    btn[14]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx12.png" ) );
+    btn[15]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ee.png" ) );
+    btn[16]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_hyp.png" ) );
+    btn[17]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_sin.png" ) );
+    btn[18]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_cos.png" ) );
+    btn[19]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_tan.png" ) );
+    btn[20]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_pi.png" ) );
+    btn[21]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_7.png" ) );
+    btn[22]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_4.png" ) );
+    btn[23]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_1.png" ) );
+    btn[24]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_0.png" ) );
+    btn[25]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_leftcom.png" ) );
+    btn[26]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_8.png" ) );
+    btn[27]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_5.png" ) );
+    btn[28]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2.png" ) );
+    btn[29]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_point.png" ) );
+    btn[30]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rightcom.png" ) );
+    btn[31]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_9.png" ) );
+    btn[32]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_6.png" ) );
+    btn[33]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_3.png" ) );
+    btn[34]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_minus.png" ) );
+    btn[35]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_add.png" ) );
+    btn[36]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_sub.png" ) );
+    btn[37]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mul.png" ) );
+    btn[38]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_div.png" ) );
+    btn[39]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_percent.png" ) );
+    btn[40]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_del.png" ) );
+    btn[41]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ac.png" ) );
+    btn[42]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ce.png" ) );
+    btn[43]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_equ.png" ) );
+    btn[0]->update();
+    btn[1]->update();
+    btn[2]->update();
+    btn[3]->update();
+    btn[4]->update();
+    btn[5]->update();
+    btn[6]->update();
+    btn[7]->update();
+    btn[8]->update();
+    btn[9]->update();
+    btn[10]->update();
+    btn[11]->update();
+    btn[12]->update();
+    btn[13]->update();
+    btn[14]->update();
+    btn[15]->update();
+    btn[16]->update();
+    btn[17]->update();
+    btn[18]->update();
+    btn[19]->update();
+    btn[20]->update();
+    btn[21]->update();
+    btn[22]->update();
+    btn[23]->update();
+    btn[24]->update();
+    btn[25]->update();
+    btn[26]->update();
+    btn[27]->update();
+    btn[28]->update();
+    btn[29]->update();
+    btn[30]->update();
+    btn[31]->update();
+    btn[32]->update();
+    btn[33]->update();
+    btn[34]->update();
+    btn[35]->update();
+    btn[36]->update();
+    btn[37]->update();
+    btn[38]->update();
+    btn[39]->update();
+    btn[40]->update();
+    btn[41]->update();
+    btn[42]->update();
+    btn[43]->update();
+    btn[0]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_nis.png" ) );
+    btn[1]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mrs.png" ) );
+    btn[2]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mcs.png" ) );
+    btn[3]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_msubs.png" ) );
+    btn[4]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_madds.png" ) );
+    btn[5]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rnds.png" ) );
+    btn[6]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_pow10xs.png" ) );
+    btn[7]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powexs.png" ) );
+    btn[8]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powxys.png" ) );
+    btn[9]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx2s.png" ) );
+    btn[10]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2nds.png" ) );
+    btn[11]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_logs.png" ) );
+    btn[12]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_lns.png" ) );
+    btn[13]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx1ys.png" ) );
+    btn[14]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx12s.png" ) );
+    btn[15]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ees.png" ) );
+    btn[16]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_hyps.png" ) );
+    btn[17]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_sins.png" ) );
+    btn[18]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_coss.png" ) );
+    btn[19]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_tans.png" ) );
+    btn[20]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_pis.png" ) );
+    btn[21]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_7s.png" ) );
+    btn[22]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_4s.png" ) );
+    btn[23]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_1s.png" ) );
+    btn[24]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_0s.png" ) );
+    btn[25]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_leftcoms.png" ) );
+    btn[26]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_8s.png" ) );
+    btn[27]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_5s.png" ) );
+    btn[28]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2s.png" ) );
+    btn[29]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_points.png" ) );
+    btn[30]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rightcoms.png" ) );
+    btn[31]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_9s.png" ) );
+    btn[32]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_6s.png" ) );
+    btn[33]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_3s.png" ) );
+    btn[34]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_minuss.png" ) );
+    btn[35]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_adds.png" ) );
+    btn[36]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_subs.png" ) );
+    btn[37]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_muls.png" ) );
+    btn[38]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_divs.png" ) );
+    btn[39]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_percents.png" ) );
+    btn[40]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_dels.png" ) );
+    btn[41]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_acs.png" ) );
+    btn[42]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ces.png" ) );
+    btn[43]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_equs.png" ) );
 }
 
 void NK2Scical::setHexButtonPicDisplay()
 {
-    applyPicTable( btn, pic_hex );
+    btn[0]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ni.png" ) );
+    btn[1]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mr.png" ) );
+    btn[2]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mc.png" ) );
+    btn[3]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_msub.png" ) );
+    btn[4]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_madd.png" ) );
+    btn[5]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rnd.png" ) );
+    btn[6]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_pow10x_b.png" ) );
+    btn[7]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_powex_b.png" ) );
+    btn[8]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powxy.png" ) );
+    btn[9]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx2.png" ) );
+    btn[10]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2ndb.png" ) );
+    btn[11]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_log.png" ) );
+    btn[12]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ln.png" ) );
+    btn[13]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx1y.png" ) );
+    btn[14]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx12.png" ) );
+    btn[15]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_e.png" ) );
+    btn[16]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_d.png" ) );
+    btn[17]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_c.png" ) );
+    btn[18]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_b.png" ) );
+    btn[19]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_a.png" ) );
+    btn[20]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_f.png" ) );
+    btn[21]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_7.png" ) );
+    btn[22]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_4.png" ) );
+    btn[23]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_1.png" ) );
+    btn[24]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_0.png" ) );
+    btn[25]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_leftcom.png" ) );
+    btn[26]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_8.png" ) );
+    btn[27]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_5.png" ) );
+    btn[28]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2.png" ) );
+    btn[29]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_point_b.png" ) );
+    btn[30]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rightcom.png" ) );
+    btn[31]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_9.png" ) );
+    btn[32]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_6.png" ) );
+    btn[33]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_3.png" ) );
+    btn[34]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_minus.png" ) );
+    btn[35]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_add.png" ) );
+    btn[36]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_sub.png" ) );
+    btn[37]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mul.png" ) );
+    btn[38]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_div.png" ) );
+    btn[39]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_percent.png" ) );
+    btn[40]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_del.png" ) );
+    btn[41]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ac.png" ) );
+    btn[42]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ce.png" ) );
+    btn[43]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_equ.png" ) );
+    btn[0]->update();
+    btn[1]->update();
+    btn[2]->update();
+    btn[3]->update();
+    btn[4]->update();
+    btn[5]->update();
+    btn[6]->update();
+    btn[7]->update();
+    btn[8]->update();
+    btn[9]->update();
+    btn[10]->update();
+    btn[11]->update();
+    btn[12]->update();
+    btn[13]->update();
+    btn[14]->update();
+    btn[15]->update();
+    btn[16]->update();
+    btn[17]->update();
+    btn[18]->update();
+    btn[19]->update();
+    btn[20]->update();
+    btn[21]->update();
+    btn[22]->update();
+    btn[23]->update();
+    btn[24]->update();
+    btn[25]->update();
+    btn[26]->update();
+    btn[27]->update();
+    btn[28]->update();
+    btn[29]->update();
+    btn[30]->update();
+    btn[31]->update();
+    btn[32]->update();
+    btn[33]->update();
+    btn[34]->update();
+    btn[35]->update();
+    btn[36]->update();
+    btn[37]->update();
+    btn[38]->update();
+    btn[39]->update();
+    btn[40]->update();
+    btn[41]->update();
+    btn[42]->update();
+    btn[43]->update();
+    btn[0]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_nis.png" ) );
+    btn[1]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mrs.png" ) );
+    btn[2]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mcs.png" ) );
+    btn[3]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_msubs.png" ) );
+    btn[4]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_madds.png" ) );
+    btn[5]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rnds.png" ) );
+    btn[6]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_pow10x_bs.png" ) );
+    btn[7]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_powex_bs.png" ) );
+    btn[8]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powxys.png" ) );
+    btn[9]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx2s.png" ) );
+    btn[10]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2ndbs.png" ) );
+    btn[11]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_logs.png" ) );
+    btn[12]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_lns.png" ) );
+    btn[13]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx1ys.png" ) );
+    btn[14]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx12s.png" ) );
+    btn[15]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_es.png" ) );
+    btn[16]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ds.png" ) );
+    btn[17]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_cs.png" ) );
+    btn[18]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_bs.png" ) );
+    btn[19]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_as.png" ) );
+    btn[20]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_fs.png" ) );
+    btn[21]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_7s.png" ) );
+    btn[22]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_4s.png" ) );
+    btn[23]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_1s.png" ) );
+    btn[24]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_0s.png" ) );
+    btn[25]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_leftcoms.png" ) );
+    btn[26]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_8s.png" ) );
+    btn[27]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_5s.png" ) );
+    btn[28]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2s.png" ) );
+    btn[29]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_point_bs.png" ) );
+    btn[30]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rightcoms.png" ) );
+    btn[31]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_9s.png" ) );
+    btn[32]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_6s.png" ) );
+    btn[33]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_3s.png" ) );
+    btn[34]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_minuss.png" ) );
+    btn[35]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_adds.png" ) );
+    btn[36]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_subs.png" ) );
+    btn[37]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_muls.png" ) );
+    btn[38]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_divs.png" ) );
+    btn[39]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_percents.png" ) );
+    btn[40]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_dels.png" ) );
+    btn[41]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_acs.png" ) );
+    btn[42]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ces.png" ) );
+    btn[43]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_equs.png" ) );
 }
 
 void NK2Scical::setOctButtonPicDisplay()
 {
-    applyPicTable( btn, pic_oct );
+    btn[0]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ni.png" ) );
+    btn[1]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mr.png" ) );
+    btn[2]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mc.png" ) );
+    btn[3]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_msub.png" ) );
+    btn[4]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_madd.png" ) );
+    btn[5]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rnd.png" ) );
+    btn[6]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_pow10x_b.png" ) );
+    btn[7]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_powex_b.png" ) );
+    btn[8]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powxy.png" ) );
+    btn[9]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx2.png" ) );
+    btn[10]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2ndb.png" ) );
+    btn[11]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_log.png" ) );
+    btn[12]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ln.png" ) );
+    btn[13]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx1y.png" ) );
+    btn[14]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx12.png" ) );
+    btn[15]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_eeb.png" ) );
+    btn[16]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_hypb.png" ) );
+    btn[17]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_sinb.png" ) );
+    btn[18]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_cosb.png" ) );
+    btn[19]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_tanb.png" ) );
+    btn[20]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_pib.png" ) );
+    btn[21]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_7.png" ) );
+    btn[22]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_4.png" ) );
+    btn[23]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_1.png" ) );
+    btn[24]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_0.png" ) );
+    btn[25]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_leftcom.png" ) );
+    btn[26]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_8_b.png" ) );
+    btn[27]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_5.png" ) );
+    btn[28]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2.png" ) );
+    btn[29]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_point_b.png" ) );
+    btn[30]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rightcom.png" ) );
+    btn[31]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_9_b.png" ) );
+    btn[32]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_6.png" ) );
+    btn[33]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_3.png" ) );
+    btn[34]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_minus.png" ) );
+    btn[35]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_add.png" ) );
+    btn[36]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_sub.png" ) );
+    btn[37]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mul.png" ) );
+    btn[38]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_div.png" ) );
+    btn[39]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_percent.png" ) );
+    btn[40]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_del.png" ) );
+    btn[41]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ac.png" ) );
+    btn[42]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ce.png" ) );
+    btn[43]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_equ.png" ) );
+    btn[0]->update();
+    btn[1]->update();
+    btn[2]->update();
+    btn[3]->update();
+    btn[4]->update();
+    btn[5]->update();
+    btn[6]->update();
+    btn[7]->update();
+    btn[8]->update();
+    btn[9]->update();
+    btn[10]->update();
+    btn[11]->update();
+    btn[12]->update();
+    btn[13]->update();
+    btn[14]->update();
+    btn[15]->update();
+    btn[16]->update();
+    btn[17]->update();
+    btn[18]->update();
+    btn[19]->update();
+    btn[20]->update();
+    btn[21]->update();
+    btn[22]->update();
+    btn[23]->update();
+    btn[24]->update();
+    btn[25]->update();
+    btn[26]->update();
+    btn[27]->update();
+    btn[28]->update();
+    btn[29]->update();
+    btn[30]->update();
+    btn[31]->update();
+    btn[32]->update();
+    btn[33]->update();
+    btn[34]->update();
+    btn[35]->update();
+    btn[36]->update();
+    btn[37]->update();
+    btn[38]->update();
+    btn[39]->update();
+    btn[40]->update();
+    btn[41]->update();
+    btn[42]->update();
+    btn[43]->update();
+    btn[0]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_nis.png" ) );
+    btn[1]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mrs.png" ) );
+    btn[2]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mcs.png" ) );
+    btn[3]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_msubs.png" ) );
+    btn[4]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_madds.png" ) );
+    btn[5]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rnds.png" ) );
+    btn[6]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_pow10x_bs.png" ) );
+    btn[7]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_powex_bs.png" ) );
+    btn[8]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powxys.png" ) );
+    btn[9]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx2s.png" ) );
+    btn[10]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2ndbs.png" ) );
+    btn[11]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_logs.png" ) );
+    btn[12]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_lns.png" ) );
+    btn[13]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx1ys.png" ) );
+    btn[14]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx12s.png" ) );
+    btn[15]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_eebs.png" ) );
+    btn[16]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_hypbs.png" ) );
+    btn[17]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_sinbs.png" ) );
+    btn[18]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_cosbs.png" ) );
+    btn[19]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_tanbs.png" ) );
+    btn[20]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_f_bs.png" ) );
+    btn[21]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_7s.png" ) );
+    btn[22]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_4s.png" ) );
+    btn[23]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_1s.png" ) );
+    btn[24]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_0s.png" ) );
+    btn[25]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_leftcoms.png" ) );
+    btn[26]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_8_bs.png" ) );
+    btn[27]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_5s.png" ) );
+    btn[28]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2s.png" ) );
+    btn[29]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_point_bs.png" ) );
+    btn[30]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rightcoms.png" ) );
+    btn[31]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_9_bs.png" ) );
+    btn[32]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_6s.png" ) );
+    btn[33]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_3s.png" ) );
+    btn[34]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_minuss.png" ) );
+    btn[35]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_adds.png" ) );
+    btn[36]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_subs.png" ) );
+    btn[37]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_muls.png" ) );
+    btn[38]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_divs.png" ) );
+    btn[39]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_percents.png" ) );
+    btn[40]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_dels.png" ) );
+    btn[41]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_acs.png" ) );
+    btn[42]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ces.png" ) );
+    btn[43]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_equs.png" ) );
 }
 
 void NK2Scical::setBinButtonPicDisplay()
 {
-    applyPicTable( btn, pic_bin );
+    btn[0]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ni.png" ) );
+    btn[1]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mr.png" ) );
+    btn[2]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mc.png" ) );
+    btn[3]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_msub.png" ) );
+    btn[4]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_madd.png" ) );
+    btn[5]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rnd.png" ) );
+    btn[6]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_pow10x_b.png" ) );
+    btn[7]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_powex_b.png" ) );
+    btn[8]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powxy.png" ) );
+    btn[9]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx2.png" ) );
+    btn[10]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2ndb.png" ) );
+    btn[11]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_log.png" ) );
+    btn[12]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ln.png" ) );
+    btn[13]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx1y.png" ) );
+    btn[14]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx12.png" ) );
+    btn[15]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_eeb.png" ) );
+    btn[16]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_hypb.png" ) );
+    btn[17]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_sinb.png" ) );
+    btn[18]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_cosb.png" ) );
+    btn[19]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_tanb.png" ) );
+    btn[20]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_pib.png" ) );
+    btn[21]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_7_b.png" ) );
+    btn[22]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_4_b.png" ) );
+    btn[23]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_1.png" ) );
+    btn[24]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_0.png" ) );
+    btn[25]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_leftcom.png" ) );
+    btn[26]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_8_b.png" ) );
+    btn[27]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_5_b.png" ) );
+    btn[28]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_2_b.png" ) );
+    btn[29]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_point_b.png" ) );
+    btn[30]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rightcom.png" ) );
+    btn[31]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_9_b.png" ) );
+    btn[32]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_6_b.png" ) );
+    btn[33]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_3_b.png" ) );
+    btn[34]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_minus.png" ) );
+    btn[35]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_add.png" ) );
+    btn[36]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_sub.png" ) );
+    btn[37]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mul.png" ) );
+    btn[38]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_div.png" ) );
+    btn[39]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_percent.png" ) );
+    btn[40]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_del.png" ) );
+    btn[41]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ac.png" ) );
+    btn[42]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ce.png" ) );
+    btn[43]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_equ.png" ) );
+    btn[0]->update();
+    btn[1]->update();
+    btn[2]->update();
+    btn[3]->update();
+    btn[4]->update();
+    btn[5]->update();
+    btn[6]->update();
+    btn[7]->update();
+    btn[8]->update();
+    btn[9]->update();
+    btn[10]->update();
+    btn[11]->update();
+    btn[12]->update();
+    btn[13]->update();
+    btn[14]->update();
+    btn[15]->update();
+    btn[16]->update();
+    btn[17]->update();
+    btn[18]->update();
+    btn[19]->update();
+    btn[20]->update();
+    btn[21]->update();
+    btn[22]->update();
+    btn[23]->update();
+    btn[24]->update();
+    btn[25]->update();
+    btn[26]->update();
+    btn[27]->update();
+    btn[28]->update();
+    btn[29]->update();
+    btn[30]->update();
+    btn[31]->update();
+    btn[32]->update();
+    btn[33]->update();
+    btn[34]->update();
+    btn[35]->update();
+    btn[36]->update();
+    btn[37]->update();
+    btn[38]->update();
+    btn[39]->update();
+    btn[40]->update();
+    btn[41]->update();
+    btn[42]->update();
+    btn[43]->update();
+    btn[0]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_nis.png" ) );
+    btn[1]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mrs.png" ) );
+    btn[2]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_mcs.png" ) );
+    btn[3]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_msubs.png" ) );
+    btn[4]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_madds.png" ) );
+    btn[5]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rnds.png" ) );
+    btn[6]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_pow10x_bs.png" ) );
+    btn[7]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_powex_bs.png" ) );
+    btn[8]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powxys.png" ) );
+    btn[9]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx2s.png" ) );
+    btn[10]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_2ndbs.png" ) );
+    btn[11]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_logs.png" ) );
+    btn[12]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_lns.png" ) );
+    btn[13]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx1ys.png" ) );
+    btn[14]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_powx12s.png" ) );
+    btn[15]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_eebs.png" ) );
+    btn[16]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_hypbs.png" ) );
+    btn[17]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_sinbs.png" ) );
+    btn[18]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_cosbs.png" ) );
+    btn[19]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_tanbs.png" ) );
+    btn[20]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_pibs.png" ) );
+    btn[21]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_7_bs.png" ) );
+    btn[22]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_4_bs.png" ) );
+    btn[23]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_1s.png" ) );
+    btn[24]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_0s.png" ) );
+    btn[25]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_leftcoms.png" ) );
+    btn[26]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_8_bs.png" ) );
+    btn[27]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_5_bs.png" ) );
+    btn[28]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_2_bs.png" ) );
+    btn[29]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_point_bs.png" ) );
+    btn[30]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_rightcoms.png" ) );
+    btn[31]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_9_bs.png" ) );
+    btn[32]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_6_bs.png" ) );
+    btn[33]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_3_bs.png" ) );
+    btn[34]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_minuss.png" ) );
+    btn[35]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_adds.png" ) );
+    btn[36]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_subs.png" ) );
+    btn[37]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_muls.png" ) );
+    btn[38]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_divs.png" ) );
+    btn[39]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_percents.png" ) );
+    btn[40]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_dels.png" ) );
+    btn[41]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_acs.png" ) );
+    btn[42]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_ces.png" ) );
+    btn[43]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_equs.png" ) );
 }
 
 #include "nk2scical.moc"

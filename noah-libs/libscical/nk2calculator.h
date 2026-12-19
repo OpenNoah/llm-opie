@@ -16,6 +16,8 @@
 #include "nk2scicalimpl.h"
 #include "nk2simplecalimpl.h"
 
+class QAccel;
+
 class NK2Calculator : public NMQMainWindow
 {
     Q_OBJECT
@@ -49,7 +51,7 @@ protected:
 private:
     NK2ScicalImpl *pSciPage;        // +0xcc
     NK2SimpleCalImpl *pSimplePage;  // +0xd0
-    QObject *pAux;                  // +0xd4 (RE)
+    QAccel *pAccel;                 // +0xd4 (the Escape accelerator)
     bool bSciMode;                  // +0xd8
     bool bSciCreated;               // +0xd9
 };

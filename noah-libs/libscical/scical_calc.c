@@ -95,52 +95,93 @@ void CalcDouble2Str16(double x, char *out)
  * An optional leading '-' gives sign -1.0; the digits accumulate as v = v*base + d. A bad
  * digit sets CalcErr = 0xf9 and returns 0.0.
  */
-static double scical_str2double_base(const char *s, double base, int hexdigits, int digitmax)
+/* Each base is written out separately in the vendor (no shared helper): an
+ * unsigned short index, unsigned bytes, and the first bad digit sets
+ * CalcErr = 0xf9 (-7) and returns 0.0 at once. */
+double CalcStr2Double2(char *str)
 {
-    double sign = (s[0] == '-') ? -1.0 : 1.0;
-    size_t len = strlen(s);
-    size_t i = (s[0] == '-') ? 1 : 0;
+    unsigned char *s = (unsigned char *)str;
     double v = 0.0;
+    double sign;
+    unsigned short i;
+    unsigned int d;
 
-    for (; i < len; i++) {
-        unsigned int c = (unsigned char)s[i];
-        int d;
-        if (hexdigits) {
-            if (c < 0x30)
-                break;
-            if (c < 0x3a)
-                d = (int)(c - 0x30);
-            else if (c - 0x41 <= 5)
-                d = (int)(c - 0x37);
-            else
-                break;
-        } else {
-            if (c - 0x30 > (unsigned)digitmax)
-                break;
-            d = (int)(c - 0x30);
-        }
-        v = v * base + (double)d;
+    if (s[0] == 0x2d) {
+        sign = -1.0;
+        i = 1;
+    } else {
+        sign = 1.0;
+        i = 0;
     }
-    if (i < len) {
-        _CalcErr = (char)0xf9;
-        return 0.0;
+    for (; i < strlen(str); i++) {
+        d = s[i] - 0x30;
+        if (d < 2) {
+            v = v * 2.0 + (int)d;
+        } else {
+            _CalcErr = -7;
+            return 0.0;
+        }
     }
     return v * sign;
 }
 
-double CalcStr2Double2(char *s)
+double CalcStr2Double8(char *str)
 {
-    return scical_str2double_base(s, 2.0, 0, 1);
+    unsigned char *s = (unsigned char *)str;
+    double v = 0.0;
+    double sign;
+    unsigned short i;
+    unsigned int d;
+
+    if (s[0] == 0x2d) {
+        sign = -1.0;
+        i = 1;
+    } else {
+        sign = 1.0;
+        i = 0;
+    }
+    for (; i < strlen(str); i++) {
+        d = s[i] - 0x30;
+        if (d < 8) {
+            v = v * 8.0 + (int)d;
+        } else {
+            _CalcErr = -7;
+            return 0.0;
+        }
+    }
+    return v * sign;
 }
 
-double CalcStr2Double8(char *s)
+double CalcStr2Double16(char *str)
 {
-    return scical_str2double_base(s, 8.0, 0, 7);
-}
+    unsigned char *s = (unsigned char *)str;
+    double v = 0.0;
+    double sign;
+    unsigned short i;
+    unsigned char c;
 
-double CalcStr2Double16(char *s)
-{
-    return scical_str2double_base(s, 16.0, 1, 0);
+    if (s[0] == 0x2d) {
+        sign = -1.0;
+        i = 1;
+    } else {
+        sign = 1.0;
+        i = 0;
+    }
+    for (; i < strlen(str); i++) {
+        c = s[i];
+        if (c < 0x30)
+            goto bad;
+        if (c < 0x3a)
+            v = v * 16.0 + (int)(c - 0x30);
+        else if ((unsigned int)(c - 0x41) > 5)
+            goto bad;
+        else
+            v = v * 16.0 + (int)(c - 0x37);
+    }
+    return v * sign;
+bad:
+    _CalcErr = -7;
+    return 0.0;
 }
 
 /* ---- display buffer (vendor InitDspBuf) ----

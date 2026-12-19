@@ -42,10 +42,10 @@ char *pCalDspBuf;
 char _CalcErr;
 
 /* Display settings (not exported). Defaults from .data: disp mode 3, separator on. */
-static char CalcTrigMode;     /* 0 deg, 1 rad, 2 grad */
-static char CalcSignif;      /* significant digits, < 15 */
-static char CalcDispMode = 3; /* 0 normal, 1 fixed, 2 sci, 3 eng */
-static char CalcSepFlag = 1;  /* 0: apostrophe every three digits; 1: no grouping */
+static unsigned char CalcTrigMode;     /* 0 deg, 1 rad, 2 grad */
+static unsigned char CalcSignif;      /* significant digits, < 15 */
+static unsigned char CalcDispMode = 3; /* 0 normal, 1 fixed, 2 sci, 3 eng */
+static unsigned char CalcSepFlag = 1;  /* 0: apostrophe every three digits; 1: no grouping */
 
 /* ---- token items and the operator stack ------------------------------- */
 
@@ -157,9 +157,9 @@ int CalcGetLastError(void)
     return (int)_CalcErr;
 }
 
-void CalcSetTrigMode(char m)
+void CalcSetTrigMode(unsigned char m)
 {
-    char next;
+    unsigned char next;
     if (m != 3) {
         if ((unsigned char)CalcTrigMode < 3)
             CalcTrigMode = m;
@@ -175,14 +175,14 @@ void CalcSetTrigMode(char m)
     CalcTrigMode = next;
 }
 
-char CalcGetTrigMode(void)
+unsigned char CalcGetTrigMode(void)
 {
     return CalcTrigMode;
 }
 
-void CalcSetDispMode(char m)
+void CalcSetDispMode(unsigned char m)
 {
-    char next;
+    unsigned char next;
     if (m != 4) {
         if ((unsigned char)CalcDispMode < 4)
             CalcDispMode = m;
@@ -201,7 +201,7 @@ void CalcSetDispMode(char m)
     CalcDispMode = next;
 }
 
-char CalcGetDispMode(void)
+unsigned char CalcGetDispMode(void)
 {
     return CalcDispMode;
 }
@@ -212,12 +212,12 @@ void CalcSetSignif(unsigned char p)
         CalcSignif = p;
 }
 
-char CalcGetSignif(void)
+unsigned char CalcGetSignif(void)
 {
     return CalcSignif;
 }
 
-void CalcSetSep(char p)
+void CalcSetSep(unsigned char p)
 {
     CalcSepFlag = (p != 0) ? 1 : 0;
 }

@@ -13,61 +13,18 @@
 #include <qcolor.h>
 #include <qpixmap.h>
 
-// Button table, in member order btn[0..26] (vendor this+0xd8 + 4*i).
-// name: picture base name (normal "pic_sim_<name>.png", clicked "pic_sim_<name>s.png").
-// x, y, w, h: setGeometry arguments (vendor values).
-// RE VERIFIED identical 2026-12-15 (fix pass round 2d) against the vendor
-// createAllPushButton (0x4a9a0, 28044 B — the vendor inlines qpeDir()+literal+QPixmap+set
-// per button; we hoist the dir, codegen only): the creation order, all 27 geometries
-// (x=21..263, y=80..170 step 30/..., 30x23, '=' 30x51), the store offsets (+0xd8+4*i in
-// creation order), the plain NMTagButton(QWidget*,const char*) for the FIRST created
-// button (btn[2], 0x4a9e0) vs the 26 QString-label ctors, the single tr() (btn[22],
-// 0x4b940) and the two pixmap loops (27x setPixmapData 0x4bda8..0x4e648, then 27x
-// setClkPixmapData 0x4e7d8..0x51078) all match.  The vendor's 54 picture literals
-// (full "/pics/np1000/calc/simplecalpic/pic_sim_<name>[s].png" paths, creation order)
-// match our dir+name[+"s"]+".png" construction byte-for-byte.
-struct SimpleCalBtn { int x, y, w, h; const char *name; };
-static const SimpleCalBtn simpleCalBtns[27] = {
-    /* 0  +0xd8 */ { 21, 140, 30, 23, "madd" },
-    /* 1  +0xdc */ { 21, 170, 30, 23, "msub" },
-    /* 2  +0xe0 */ { 21,  80, 30, 23, "mc" },
-    /* 3  +0xe4 */ { 21, 110, 30, 23, "mr" },
-    /* 4  +0xe8 */ { 69,  80, 30, 23, "7" },
-    /* 5  +0xec */ { 69, 110, 30, 23, "4" },
-    /* 6  +0xf0 */ { 69, 140, 30, 23, "1" },
-    /* 7  +0xf4 */ { 69, 170, 30, 23, "0" },
-    /* 8  +0xf8 */ { 105, 80, 30, 23, "8" },
-    /* 9  +0xfc */ { 105, 110, 30, 23, "5" },
-    /* 10 +0x100 */ { 105, 140, 30, 23, "2" },
-    /* 11 +0x104 */ { 105, 170, 30, 23, "point" },
-    /* 12 +0x108 */ { 141,  80, 30, 23, "9" },
-    /* 13 +0x10c */ { 141, 110, 30, 23, "6" },
-    /* 14 +0x110 */ { 141, 140, 30, 23, "3" },
-    /* 15 +0x114 */ { 141, 170, 30, 23, "minus" },
-    /* 16 +0x118 */ { 178,  80, 30, 23, "add" },
-    /* 17 +0x11c */ { 178, 110, 30, 23, "sub" },
-    /* 18 +0x120 */ { 178, 140, 30, 23, "mul" },
-    /* 19 +0x124 */ { 178, 170, 30, 23, "div" },
-    /* 20 +0x128 */ { 227,  80, 30, 23, "ce" },
-    /* 21 +0x12c */ { 227, 110, 30, 23, "percent" },
-    /* 22 +0x130 */ { 227, 140, 30, 23, "sqr" },
-    /* 23 +0x134 */ { 227, 170, 30, 23, "inv" },
-    /* 24 +0x138 */ { 263,  80, 30, 23, "del" },
-    /* 25 +0x13c */ { 263, 110, 30, 23, "ac" },
-    /* 26 +0x140 */ { 263, 140, 30, 51, "equ" },
-};
-
-// Creation and picture order of the vendor (the same order for both loops).
-static const int simpleCalOrder[27] = {
-    2, 3, 0, 1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
-    24, 25, 26
-};
+// createAllPushButton (vendor 0x4a9a0, 28044 B) writes every button out:
+// btn[i] is this+0xd8+4*i. Creation order 2, 3, 0, 1, 4..26: new (btn[2]
+// with the plain (QWidget*, const char*) ctor, btn[22] with tr(""), the rest
+// QString("")) then setGeometry; then 27 setPixmapData and 27
+// setClkPixmapData in the same order, each with qpeDir() + a full literal
+// path. Generated from the vendor disassembly (2026-12-19).
 
 NK2SimpleCal::NK2SimpleCal( QWidget *parent, const char *name, WFlags f, bool hasTaskBar )
     : NMQWidget( parent, name, f, hasTaskBar )
 {
-    // RE: the vendor ctor does not store +0xc8; 0 is set here (see the report).
-    iSpeakerOn = 0;
+    // The vendor ctor does not store iSpeakerOn (+0xc8); NK2SimpleCalImpl's
+    // simplecalImplInit -> loadCalcSpeakerSet sets it before the page is shown.
 
     // Background picture (qpeDir + path, as the vendor).
     setBackgroundPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_simple.png", 0, QPixmap::Auto ) );
@@ -90,11 +47,9 @@ NK2SimpleCal::NK2SimpleCal( QWidget *parent, const char *name, WFlags f, bool ha
     lblMode1 = new QLabel( tr( "M" ), this, 0, 0 );
     lblMode1->setFont( QFont( QString( "Helvetica" ), 16, 75, FALSE ) );
     lblMode1->setAlignment( Qt::AlignCenter );
-    {
-        QPalette pal( lblMode1->palette() );
-        pal.setColor( QColorGroup::Foreground, QColor( 0x31, 0x57, 0xbf ) );
-        lblMode1->setPalette( pal );
-    }
+    QPalette pal1( lblMode1->palette() );   // both palettes live to the end (vendor)
+    pal1.setColor( QColorGroup::Foreground, QColor( 0x31, 0x57, 0xbf ) );
+    lblMode1->setPalette( pal1 );
     lblMode1->setText( QString( "" ) );
     lblMode1->setGeometry( 21, 8, 16, 24 );
 
@@ -102,11 +57,9 @@ NK2SimpleCal::NK2SimpleCal( QWidget *parent, const char *name, WFlags f, bool ha
     lblMode2 = new QLabel( tr( " " ), this, 0, 0 );
     lblMode2->setFont( QFont( QString( "Helvetica" ), 16, 75, FALSE ) );
     lblMode2->setAlignment( Qt::AlignCenter );
-    {
-        QPalette pal( lblMode2->palette() );
-        pal.setColor( QColorGroup::Foreground, QColor( 0x31, 0x57, 0xbf ) );
-        lblMode2->setPalette( pal );
-    }
+    QPalette pal2( lblMode2->palette() );
+    pal2.setColor( QColorGroup::Foreground, QColor( 0x31, 0x57, 0xbf ) );
+    lblMode2->setPalette( pal2 );
     lblMode2->setText( QString( "" ) );
     lblMode2->setGeometry( 21, 32, 16, 24 );
 
@@ -122,27 +75,116 @@ NK2SimpleCal::~NK2SimpleCal()
 // pictures, then the clicked pictures.
 void NK2SimpleCal::createAllPushButton()
 {
-    for ( int k = 0; k < 27; k++ ) {
-        int i = simpleCalOrder[k];
-        if ( i == 2 )
-            btn[i] = new NMTagButton( this, 0 );
-        else if ( i == 22 )
-            btn[i] = new NMTagButton( tr( "" ), this, 0 );   // vendor: tr("") text
-        else
-            btn[i] = new NMTagButton( QString( "" ), this, 0 );
-        btn[i]->setGeometry( simpleCalBtns[i].x, simpleCalBtns[i].y,
-                             simpleCalBtns[i].w, simpleCalBtns[i].h );
-    }
+    btn[2] = new NMTagButton( this, 0 );
+    btn[2]->setGeometry( 21, 80, 30, 23 );
+    btn[3] = new NMTagButton( QString( "" ), this, 0 );
+    btn[3]->setGeometry( 21, 110, 30, 23 );
+    btn[0] = new NMTagButton( QString( "" ), this, 0 );
+    btn[0]->setGeometry( 21, 140, 30, 23 );
+    btn[1] = new NMTagButton( QString( "" ), this, 0 );
+    btn[1]->setGeometry( 21, 170, 30, 23 );
+    btn[4] = new NMTagButton( QString( "" ), this, 0 );
+    btn[4]->setGeometry( 69, 80, 30, 23 );
+    btn[5] = new NMTagButton( QString( "" ), this, 0 );
+    btn[5]->setGeometry( 69, 110, 30, 23 );
+    btn[6] = new NMTagButton( QString( "" ), this, 0 );
+    btn[6]->setGeometry( 69, 140, 30, 23 );
+    btn[7] = new NMTagButton( QString( "" ), this, 0 );
+    btn[7]->setGeometry( 69, 170, 30, 23 );
+    btn[8] = new NMTagButton( QString( "" ), this, 0 );
+    btn[8]->setGeometry( 105, 80, 30, 23 );
+    btn[9] = new NMTagButton( QString( "" ), this, 0 );
+    btn[9]->setGeometry( 105, 110, 30, 23 );
+    btn[10] = new NMTagButton( QString( "" ), this, 0 );
+    btn[10]->setGeometry( 105, 140, 30, 23 );
+    btn[11] = new NMTagButton( QString( "" ), this, 0 );
+    btn[11]->setGeometry( 105, 170, 30, 23 );
+    btn[12] = new NMTagButton( QString( "" ), this, 0 );
+    btn[12]->setGeometry( 141, 80, 30, 23 );
+    btn[13] = new NMTagButton( QString( "" ), this, 0 );
+    btn[13]->setGeometry( 141, 110, 30, 23 );
+    btn[14] = new NMTagButton( QString( "" ), this, 0 );
+    btn[14]->setGeometry( 141, 140, 30, 23 );
+    btn[15] = new NMTagButton( QString( "" ), this, 0 );
+    btn[15]->setGeometry( 141, 170, 30, 23 );
+    btn[16] = new NMTagButton( QString( "" ), this, 0 );
+    btn[16]->setGeometry( 178, 80, 30, 23 );
+    btn[17] = new NMTagButton( QString( "" ), this, 0 );
+    btn[17]->setGeometry( 178, 110, 30, 23 );
+    btn[18] = new NMTagButton( QString( "" ), this, 0 );
+    btn[18]->setGeometry( 178, 140, 30, 23 );
+    btn[19] = new NMTagButton( QString( "" ), this, 0 );
+    btn[19]->setGeometry( 178, 170, 30, 23 );
+    btn[20] = new NMTagButton( QString( "" ), this, 0 );
+    btn[20]->setGeometry( 227, 80, 30, 23 );
+    btn[21] = new NMTagButton( QString( "" ), this, 0 );
+    btn[21]->setGeometry( 227, 110, 30, 23 );
+    btn[22] = new NMTagButton( tr( "" ), this, 0 );   // vendor: tr("") text
+    btn[22]->setGeometry( 227, 140, 30, 23 );
+    btn[23] = new NMTagButton( QString( "" ), this, 0 );
+    btn[23]->setGeometry( 227, 170, 30, 23 );
+    btn[24] = new NMTagButton( QString( "" ), this, 0 );
+    btn[24]->setGeometry( 263, 80, 30, 23 );
+    btn[25] = new NMTagButton( QString( "" ), this, 0 );
+    btn[25]->setGeometry( 263, 110, 30, 23 );
+    btn[26] = new NMTagButton( QString( "" ), this, 0 );
+    btn[26]->setGeometry( 263, 140, 30, 51 );
 
-    QString dir = QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_";
-    for ( int k = 0; k < 27; k++ ) {
-        int i = simpleCalOrder[k];
-        btn[i]->setPixmapData( QPixmap( dir + simpleCalBtns[i].name + ".png", 0, QPixmap::Auto ) );
-    }
-    for ( int k = 0; k < 27; k++ ) {
-        int i = simpleCalOrder[k];
-        btn[i]->setClkPixmapData( QPixmap( dir + simpleCalBtns[i].name + "s.png", 0, QPixmap::Auto ) );
-    }
+    btn[2]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_mc.png" ) );
+    btn[3]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_mr.png" ) );
+    btn[0]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_madd.png" ) );
+    btn[1]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_msub.png" ) );
+    btn[4]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_7.png" ) );
+    btn[5]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_4.png" ) );
+    btn[6]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_1.png" ) );
+    btn[7]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_0.png" ) );
+    btn[8]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_8.png" ) );
+    btn[9]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_5.png" ) );
+    btn[10]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_2.png" ) );
+    btn[11]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_point.png" ) );
+    btn[12]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_9.png" ) );
+    btn[13]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_6.png" ) );
+    btn[14]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_3.png" ) );
+    btn[15]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_minus.png" ) );
+    btn[16]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_add.png" ) );
+    btn[17]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_sub.png" ) );
+    btn[18]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_mul.png" ) );
+    btn[19]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_div.png" ) );
+    btn[20]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_ce.png" ) );
+    btn[21]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_percent.png" ) );
+    btn[22]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_sqr.png" ) );
+    btn[23]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_inv.png" ) );
+    btn[24]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_del.png" ) );
+    btn[25]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_ac.png" ) );
+    btn[26]->setPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_equ.png" ) );
+
+    btn[2]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_mcs.png" ) );
+    btn[3]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_mrs.png" ) );
+    btn[0]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_madds.png" ) );
+    btn[1]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_msubs.png" ) );
+    btn[4]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_7s.png" ) );
+    btn[5]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_4s.png" ) );
+    btn[6]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_1s.png" ) );
+    btn[7]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_0s.png" ) );
+    btn[8]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_8s.png" ) );
+    btn[9]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_5s.png" ) );
+    btn[10]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_2s.png" ) );
+    btn[11]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_points.png" ) );
+    btn[12]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_9s.png" ) );
+    btn[13]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_6s.png" ) );
+    btn[14]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_3s.png" ) );
+    btn[15]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_minuss.png" ) );
+    btn[16]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_adds.png" ) );
+    btn[17]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_subs.png" ) );
+    btn[18]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_muls.png" ) );
+    btn[19]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_divs.png" ) );
+    btn[20]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_ces.png" ) );
+    btn[21]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_percents.png" ) );
+    btn[22]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_sqrs.png" ) );
+    btn[23]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_invs.png" ) );
+    btn[24]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_dels.png" ) );
+    btn[25]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_acs.png" ) );
+    btn[26]->setClkPixmapData( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/simplecalpic/pic_sim_equs.png" ) );
 }
 
 // Toggles the speaker flag and signals the new state.
