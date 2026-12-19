@@ -587,56 +587,33 @@ void VLNodeItem::setNode(QDomNode& node)
         m_strDir = el.attribute("dir");
 }
 
-/* VLNodeItem::dirPath @0x4d7d78 (2444 B) — CALL-FLOW-LEVEL (round
- * 7b). The ancestor dir-path builder — now a CORE-path consumer
- * (procIconViewItemClicked's ITEM path: mountDir + "/" + dirPath()):
- *   result = ""                                    (@0x4d7db0)
- *   if (m_strTag == "item")                        (@0x4d7dd0)
- *       result = m_strDir;                         (@0x4d7df4)
- *   else if (!m_strDir.isEmpty())                  (@0x4d7e48)
- *       result = m_strDir + "/";                   (@0x4d7e68-0x4d7f0c)
- *   if (m_node.isNull()) return result;            (@0x4d7e04/0x4d7e18)
- *   walk upward:
- *     parent = n.parentNode();                     (@0x4d7f64 first,
- *                                                   @0x4d8244 loop)
- *     if (parent.isNull()) break;                  (@0x4d7f90 → 0x4d837c)
- *     el = parent.toElement();                     (@0x4d7f9c)
- *     if (el.tagName() == "root") break;           (@0x5cfad0 —
- *                                                   @0x4d7fd0 → 0x4d8364)
- *     dir = el.attribute("dir", QString::null);    (@0x5cfa18 —
- *                                                   @0x4d8058; the
- *                                                   default = [0x6451bc]
- *                                                   = &QString::null)
- *     if (!dir.isEmpty())                          (@0x4d80b8 eq "":
- *       result = dir + "/" + result;               equal → skip; the
- *                                                   prepend @0x4d80d4-
- *                                                   0x4d81a0 — the
- *                                                   exact register flow
- *                                                   APPROXIMATE)
- *     n = parent;                                  (@0x4d825c)
- *   return result;
- */
+/* VLNodeItem::dirPath @0x4d7d78 (2444 B), identical to the vendor
+ * (2026-12-19). The node's directory path, used for item paths
+ * (mountDir + "/" + dirPath()):
+ *   result = ""; an "item" node contributes its dir, another node
+ *   its dir + "/" (if not empty); then walk up the parents until a
+ *   null node, the "root" element, or a parent whose "dir" attribute
+ *   is empty (the vendor stops there; until 2026-12-19 ours skipped
+ *   such a parent and kept walking), prepending dir + "/" each time. */
 QString VLNodeItem::dirPath()
 {
-    QString result;
+    QString result("");
     if (m_strTag == "item")
         result = m_strDir;
-    else if (!m_strDir.isEmpty())
+    else if (m_strDir != "")
         result = m_strDir + "/";
-    if (m_node.isNull())
-        return result;
-    QDomNode n = m_node;
-    while (true) {
-        QDomNode parent = n.parentNode();
-        if (parent.isNull())
-            break;
-        QDomElement el = parent.toElement();
-        if (el.tagName() == "root")
-            break;
-        QString dir = el.attribute("dir", QString::null);
-        if (!dir.isEmpty())
+    if (!m_node.isNull()) {
+        QDomNode n = m_node.parentNode();
+        while (!n.isNull()) {
+            QDomElement el = n.toElement();
+            if (el.tagName() == "root")
+                break;
+            QString dir = el.attribute(QString("dir"), QString::null);
+            if (dir == "")
+                break;
             result = dir + "/" + result;
-        n = parent;
+            n = n.parentNode();
+        }
     }
     return result;
 }
