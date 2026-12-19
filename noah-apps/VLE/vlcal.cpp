@@ -1274,6 +1274,7 @@ int runcx(int p)
     char tmp[100];
     char head[100];
     int i, k, r;
+    int code;
     QCString cs;
 
     runbh = p;
@@ -1303,10 +1304,8 @@ int runcx(int p)
                 cond[k] = 0;
                 r = pd(QTextCodec::codecForName("GBK")->toUnicode(cond));
                 if (r == -1) {
-                    errortype = 30;
-                    errorbh = p;
-                    errorhs = i;
-                    return 0;
+                    code = 30;
+                    goto fail;
                 }
                 if (r != 1) {
                     while (!sheadhave(QTextCodec::codecForName("GBK")->fromUnicode(
@@ -1314,10 +1313,8 @@ int runcx(int p)
                            && i < myallcx.c[p].n)
                         i++;
                     if (i >= myallcx.c[p].n) {
-                        errortype = 31;
-                        errorbh = p;
-                        errorhs = i;
-                        return 0;
+                        code = 31;
+                        goto fail;
                     }
                 }
             } else if (sheadhave(s, "\xd1\xad\xbb\xb7")) {
@@ -1339,10 +1336,8 @@ int runcx(int p)
                 cond[k] = 0;
                 r = pd(QTextCodec::codecForName("GBK")->toUnicode(cond));
                 if (r == -1) {
-                    errortype = 40;
-                    errorbh = p;
-                    errorhs = i;
-                    return 0;
+                    code = 40;
+                    goto fail;
                 }
                 if (r != 1) {
                     while (!sheadhave(QTextCodec::codecForName("GBK")->fromUnicode(
@@ -1350,10 +1345,8 @@ int runcx(int p)
                            && i < myallcx.c[p].n)
                         i++;
                     if (i >= myallcx.c[p].n) {
-                        errortype = 41;
-                        errorbh = p;
-                        errorhs = i;
-                        return 0;
+                        code = 41;
+                        goto fail;
                     }
                 }
             } else if (sheadhave(s, "\xbd\xe1\xca\xf8\xc5\xd0\xb6\xcf")) {
@@ -1375,10 +1368,8 @@ int runcx(int p)
                 qApp->quit();
             } else if (s[0] != 0) {
                 if (!nowzx(QTextCodec::codecForName("GBK")->toUnicode(s))) {
-                    errortype = 5;
-                    errorbh = p;
-                    errorhs = i;
-                    return 0;
+                    code = 5;
+                    goto fail;
                 }
             }
         } catch (...) {
@@ -1390,4 +1381,9 @@ int runcx(int p)
         i++;
     }
     return 1;
+fail:                       /* the shared failure tail */
+    errortype = code;
+    errorbh = p;
+    errorhs = i;
+    return 0;
 }
