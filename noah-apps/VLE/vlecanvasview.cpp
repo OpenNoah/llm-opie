@@ -4385,49 +4385,17 @@ int VLECanvasView::do_creat_dianxian(int x, int y)
 
 void VLECanvasView::moveCiTie()
 {
-    /* @0x525EE4 (516 B — DECODED REAL 8gH: THE 磁贴 (type-91 citie) DRAG —
-     * mouseMove's moving_citie target. THE MACHINE:
-     * rec = &fact_two_obj[adjust_citie] (the 312 stride); dy = raw588 −
-     * adjust_citie_y; **d2 = dbl@rec+256 − (double)dy** (the drag delta on the
-     * physical quantity); THE CLAMP (the half-store quirk!): w256[0] =
-     * d2's LSW UNCONDITIONALLY; then if (97.5 < d2) → dbl256 = **97.0**
-     * ({0, 0x40584000} @0x5D0EE0); else if (d2 < 60.0) → dbl256 = 60.0
-     * ({0, 0x404E0000} @0x5D0EE8); ELSE (60.0 <= d2 <= 97.5) → **the
-     * HALF-STORE state** (d2's LSW @256 + the OLD MSW @260 — the
-     * compiler's split FP-pair stores around the branches — transcribed
-     * via the word-level union). Then: frac = newdbl256 − (double)
-     * (int)olddbl256 (the cvt.w.d + cvt.d.w round-trip); **dbl@rec+240
-     * = ((−frac) × dbl@264 × dbl@272) / 200.0** ({0, 0x40690000} @
-     * 0x5D0EF0 — the explicit mul/div chain); adjust_citie_y = raw588; THE HLS
-     * PRELUDE (fact_to_obj → make_dlk_link → NK2_Write_hls → **J =
-     * I (the DELAY-SLOT store @0x526064 — BEFORE NK2_HLS_fun)** →
-     * NK2_HLS_fun → write_answer → make_dlk_apart → redraw tail).
-     * (dbl@240 — procTiming phase 7's auto-clear field! |dbl240| >
-     * 4.434e-05 → zeroed.) */
-    int* rec = (int*)((char*)fact_two_obj + adjust_citie * 312);
-    int raw588 = *(int*)(void*)&m_coords576[3];
-    int dy = raw588 - adjust_citie_y;
-    unsigned int* w256 = (unsigned int*)((char*)rec + 256);
-    union { double d; unsigned int w[2]; } uo, un, uc, ur;
-    uo.w[0] = w256[0]; uo.w[1] = w256[1];     /* the old dbl256 */
-    un.d = uo.d - (double)dy;                 /* d2 */
-    w256[0] = un.w[0];                        /* the LSW — unconditional */
-    if (97.5 < un.d) {
-        uc.d = 97.0;
-        w256[0] = uc.w[0]; w256[1] = uc.w[1];
-    } else if (un.d < 60.0) {
-        uc.d = 60.0;
-        w256[0] = uc.w[0]; w256[1] = uc.w[1];
-    }
-    /* else: THE HALF-STORE state (the quirk) */
-    ur.w[0] = w256[0]; ur.w[1] = w256[1];     /* the read-back */
-    double frac = ur.d - (double)(int)uo.d;
-    double r = -frac;
-    r = r * *(double*)((char*)rec + 264);
-    r = r * *(double*)((char*)rec + 272);
-    r = r / 200.0;
-    *(double*)((char*)rec + 240) = r;
-    adjust_citie_y = raw588;
+    int y = m_icoords576[3];                         /* raw588 */
+    double old = FOBJ(adjust_citie).d256;
+    FOBJ(adjust_citie).d256 = old - (double)(y - adjust_citie_y);
+    if (FOBJ(adjust_citie).d256 > 97.5)
+        FOBJ(adjust_citie).d256 = 97.0;
+    else if (FOBJ(adjust_citie).d256 < 60.0)
+        FOBJ(adjust_citie).d256 = 60.0;
+    FOBJ(adjust_citie).d240 = -(FOBJ(adjust_citie).d256 - (double)(int)old)
+                              * FOBJ(adjust_citie).d264
+                              * FOBJ(adjust_citie).d272 / 200.0;
+    adjust_citie_y = y;
     fact_to_obj();
     make_dlk_link();
     NK2_Write_hls();
