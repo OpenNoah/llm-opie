@@ -1,101 +1,82 @@
 /* VLE (电学实验室, virtuallab suite) — VL framework file/recent/mount layer
  * + the framework/path globals and the static-init wiring.
  *
- * Round 2 (2026-12-16): decoded from the vendor bin/VLE. Verification: build +
- * qemu run (side effects around the dead integrity gate match the vendor's —
- * see np1501/notes/16-vle.md §9/§10).
+ * The vendor TU @0x4C26A0..0x4C5898: getRecentList, losetuploop,
+ * cleanMountNode, createMountRoot, readRecentFromFile, saveRecentToFile,
+ * the static initialiser @0x4C2C98, execNEPlayer, addRecentItemToList.
+ * (GCC emits the last two after the initialiser; ours does the same.)
  *
- * The vendor's static-init layer is a family of local dispatcher functions
- * called from .ctors thunks with (a0,a1) argument pairs — a GCC-style
- * ctor/dtor dispatch for the vendor's class layout (≈15 such dispatchers
- * exist across the VL framework: 0x4a95e8, 0x4aecdc, 0x4b1888, 0x4b3308,
- * 0x4b3f80, 0x4b630c, 0x4b7030, 0x4baaf4, 0x4c0128, 0x4c1acc, 0x4c2c98,
- * …). For VLE's file/recent/mount layer the relevant ones are:
- *   0x4c2c98 — (1,1)=init body: framework globals + recent-list init +
- *              createMountRoot + readRecentFromFile; (0,-1)=cleanup:
- *              cleanMountNode + saveRecentToFile + rm VLE_TEMP_DIR*;
- *              .ctors thunk 0x4c386c calls it (1,-1)=noop; the cleanup
- *              thunk 0x4c3858 is referenced nowhere as data (the exit
- *              registration is runtime-built).
- *   0x55c7ec — dir/path globals (CONFIG_PATH etc.); .ctors thunk 0x55d2c8
- *              calls (1,-1)→the OPIEDIR/nk2pub block.
- *   0x55bf4c — OPIEDIR/nk2pub path builder (.ctors thunk 0x55c358, (1,-1)).
- * The observable behaviour (qemu-verified) is: before main — all globals set,
- * recent list initialised, mkdir -p /mnt/vleiso/, LANG warning + recent.cfg
- * read; at exit — umount/rm/losetup×8 cleanup, recent.cfg write, rm
- * VLE_TEMP_DIR*.
+ * The static initialiser is GCC's __static_initialization_and_destruction_0
+ * (initialize_p, priority), called from the "global constructors/
+ * destructors keyed to gs_Recent" thunks in .ctors/.dtors. With (1,
+ * 0xffff) it builds this TU's globals in definition order and runs the
+ * inline ctor of the static object at the end of the globals section;
+ * with (0, 0xffff) it runs that object's dtor and then destroys the
+ * globals in reverse.
  *
- * DESTRUCTIVE-ORDER WARNING (learned the hard way, 2026-12-16): the cleanup
- * reads the QString path globals (gs_isonode/VLE_TEMP_DIR) via latin1() —
- * if the cleanup runs AFTER those globals are destroyed, latin1() returns
- * garbage/empty and "rm -rf %s*" degenerates to "rm -rf *" in the cwd (it
- * wiped the source dir once). __attribute__((destructor)) functions run
- * from .fini_array AFTER the __cxa_atexit-registered QString dtors — WRONG
- * order. The class-based global object below (defined AFTER the QStrings)
- * is constructed after them and hence destroyed BEFORE them (LIFO) — the
- * paths are still valid in the dtor. DO NOT convert this to attribute
- * functions. (The vendor's dispatcher mechanism keeps its globals alive
- * through cleanup; the 4 VLFrameInit C1/C2/D1/D2 export leaks are a
- * documented deviation.)
+ * Observable (qemu): before main, mkdir -p /mnt/vleiso/, the LANG
+ * warning and the recent.cfg read; at exit, the umount/rm/losetup x 8
+ * cleanup, the recent.cfg write and rm VLE_TEMP_DIR*.
+ *
+ * DESTRUCTIVE-ORDER WARNING (2026-12-16: a wrong order once wiped the
+ * source directory): the exit cleanup reads gs_isonode and VLE_TEMP_DIR
+ * via latin1(). If they are already destroyed, "rm -rf %s*" becomes
+ * "rm -rf *" in the working directory. gs_isonode is defined above the
+ * static object in this TU, so it outlives it. VLE_TEMP_DIR is in
+ * vlfree.cpp, which must stay linked AFTER vlfile.o (Makefile GROUPS):
+ * .dtors run in link order, so vlfile's cleanup runs first. Do not use
+ * __attribute__((destructor)) for the cleanup either: those run after
+ * the global destructors.
  */
 
 #include <qstringlist.h>
 #include <qfile.h>
 #include <qtextstream.h>
 #include <qtextcodec.h>
+#include <qpe/applnk.h>
+#include <qpe/global.h>
+#include <qpe/qpeapplication.h>
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* ------------------------------------------------------------------ */
-/* framework globals — the vendor dynsym cluster @0x647e10-0x647e3c
- * (all exported OBJECT, 4-byte QString). Values decoded from the init
- * function @0x4c2cf8+; the GBK ones go through codecForName("GBK")->
- * toUnicode() (the vendor does the same — gs_Caption @0x4c2ed4,
- * gs_flashHelp @0x4c2f78). */
-/* ------------------------------------------------------------------ */
-QString gs_Recent;             /* 0x647e10 = "recent.cfg" */
-QString PACK_CONFIG_NAME;      /* 0x647e14 = "package.cfg" */
-QString PACK_CONTENT_NAME;     /* 0x647e18 = "content.xml" */
-QString PACK_CONFIG_INFO_NAME; /* 0x647e1c = "info.xml" */
-QString PACK_CONFIG_TAG_NAME;  /* 0x647e20 = "config.xml" */
-QString PACK_ICON_NAME;        /* 0x647e24 = "icon.png" */
-QString gs_Caption;            /* 0x647e28 = 电学实验室 (GBK \xb5\xe7\xd1\xa7\xca\xb5\xd1\xe9\xca\xd2) */
-QString gs_PackageFlag;        /* 0x647e2c = "dx" */
-QString gs_ModuleFlag;         /* 0x647e30 = "wl" */
-QString gs_PackageExt;         /* 0x647e34 = ".dtb" */
-QString gs_isonode;            /* 0x647e38 = "/mnt/vleiso/" */
-QString gs_flashHelp;          /* 0x647e3c = 电学帮助.nwf (GBK \xb5\xe7\xd1\xa7\xb0\xef\xd6\xfa.nwf) */
-
-/* path/dir globals — vendor dynsym @0x648490-0x6484ac. Defined here (the
- * vendor's dir-init function 0x55c7ec assigns them); main.cpp externs the
- * ones createDefautDir/main use. GBK strings decoded from .rodata:
- *   0x5d23c4 = /mnt/UsrDisk/学习/理化实验室/电学实验室/
- *   0x5d2404 = /mnt/UsrDisk/娱乐/电子相册/ */
-QString CONFIG_PATH;           /* 0x648490 = "/mnt/Settings/VLE/" */
-QString CONFIG_NAME;           /* 0x648494 = "vledata.conf" */
-QString PICS_PATH;             /* 0x648498 = $OPIEDIR "/pics/np1000/VLE/" */
-QString DATA_PATH;             /* 0x64849c = $OPIEDIR "/data/vle/" */
-QString VLE_DEFAULT_DIR;       /* 0x6484a0 = GBK 学习/理化实验室/电学实验室 path */
-QString VLE_TEMP_DIR;          /* 0x6484a4 = "/tmp/vle/" */
-QString FILE_EXTENDED_NAME;    /* 0x6484a8 = ".vle" — the right(4) courseware extension */
-QString VLE_PICTURE_DIR;       /* 0x6484ac = GBK 娱乐/电子相册 path */
-
-/* vendor-local globals (not exported): the NK2 skin path (0x6483e0 —
- * getenv("OPIEDIR") + "/pics/np1000/nk2pub/", built in three places:
- * 0x55bf4c, inside the 0x4c2c98 init, and the 0x55c7ec (1,-1) block) and
- * the recent list itself (0x647e44, reached only via getRecentList()). */
-static QString s_nk2pubPath;
-static QStringList s_recentList;
-
-/* GBK byte literals (vendor .rodata, decoded above) */
+/* GBK byte literals (vendor .rodata) */
 #define GBK_CAPTION     "\xb5\xe7\xd1\xa7\xca\xb5\xd1\xe9\xca\xd2"
 #define GBK_FLASHHELP   "\xb5\xe7\xd1\xa7\xb0\xef\xd6\xfa.nwf"
-#define GBK_DEFAULTDIR  "/mnt/UsrDisk/\xd1\xa7\xcf\xb0/\xc0\xed\xbb\xaf\xca\xb5\xd1\xe9\xca\xd2/" \
-                        "\xb5\xe7\xd1\xa7\xca\xb5\xd1\xe9\xca\xd2/"
-#define GBK_PICDIR      "/mnt/UsrDisk/\xd3\xe9\xc0\xd6/" \
-                        "\xb5\xe7\xd7\xd3\xcf\xe0\xb2\xe1/"
+
+/* The nk2public picture directory (0x647E40, local). Initialised first:
+ * the vendor's static initialiser builds it before the framework
+ * globals (each nk2public-using TU has its own copy). Unused here. */
+static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
+
+/* ------------------------------------------------------------------ */
+/* framework globals: the vendor dynsym cluster @0x647e10-0x647e3c
+ * (exported OBJECT QStrings), initialised in definition order by the
+ * static initialiser @0x4C2C98. */
+/* ------------------------------------------------------------------ */
+QString gs_Recent = "recent.cfg"; /* 0x647e10 */
+QString PACK_CONFIG_NAME = "package.cfg"; /* 0x647e14 */
+QString PACK_CONTENT_NAME = "content.xml"; /* 0x647e18 */
+QString PACK_CONFIG_INFO_NAME = "info.xml"; /* 0x647e1c */
+QString PACK_CONFIG_TAG_NAME = "config.xml"; /* 0x647e20 */
+QString PACK_ICON_NAME = "icon.png"; /* 0x647e24 */
+QString gs_Caption = QTextCodec::codecForName("GBK")->toUnicode(GBK_CAPTION);
+    /* 0x647e28: 电学实验室 (GBK \xb5\xe7\xd1\xa7\xca\xb5\xd1\xe9\xca\xd2) */
+QString gs_PackageFlag = "dx"; /* 0x647e2c */
+QString gs_ModuleFlag = "wl"; /* 0x647e30 */
+QString gs_PackageExt = ".dtb"; /* 0x647e34 */
+QString gs_isonode = "/mnt/vleiso/"; /* 0x647e38 */
+QString gs_flashHelp = QTextCodec::codecForName("GBK")->toUnicode(GBK_FLASHHELP);
+    /* 0x647e3c: 电学帮助.nwf (GBK \xb5\xe7\xd1\xa7\xb0\xef\xd6\xfa.nwf) */
+
+/* The recent list (0x647E44, local; reached from other TUs only via
+ * getRecentList()). */
+static QStringList s_recentList;
+
+
+extern QString CONFIG_PATH;    /* vlfree.cpp */
+extern QString VLE_TEMP_DIR;   /* vlfree.cpp */
 
 /* readDataFromFile / saveDataToFile (@0x46583C / @0x464860) live in
  * vlstorage.cpp, the vendor's VLStorage TU. */
@@ -152,62 +133,165 @@ void saveRecentToFile()               /* @0x4c2b74 */
 }
 
 /* ------------------------------------------------------------------ */
-/* the static-init global object (see the DESTRUCTIVE-ORDER WARNING at
- * the top — it MUST stay a class instance defined after the QStrings) */
+/* The static object whose inline ctor/dtor the vendor's static
+ * initialiser @0x4C2C98 carries: after the globals above are built it
+ * creates the mount root and reads recent.cfg; at exit, before the
+ * globals are destroyed, it unmounts, writes recent.cfg and empties
+ * VLE_TEMP_DIR. The class name is ours (the vendor's has no out-of-line
+ * members, so no symbol).
+ *
+ * Order matters: it is defined after the QStrings of this TU, so it is
+ * destroyed before them. VLE_TEMP_DIR and CONFIG_PATH live in vlfree.cpp,
+ * which is linked after this TU: its initialiser runs before ours and its
+ * destructor after ours (.ctors run in reverse link order, .dtors in
+ * link order). If VLE_TEMP_DIR were already destroyed the command would
+ * become "rm -rf *" in the working directory. */
 /* ------------------------------------------------------------------ */
 class VLFrameInit
 {
 public:
-    VLFrameInit();
-    ~VLFrameInit();
+    VLFrameInit()
+    {
+        createMountRoot();
+        readRecentFromFile();
+    }
+    ~VLFrameInit()
+    {
+        cleanMountNode();
+        saveRecentToFile();
+        char buf[500];  /* the vendor frame (552 B) fits 497..504 */
+        sprintf(buf, "rm -rf %s*", VLE_TEMP_DIR.latin1());
+        system(buf);
+    }
 };
 
-VLFrameInit::VLFrameInit()
-{
-    QTextCodec* gbk = QTextCodec::codecForName("GBK", 0);
-    /* framework globals (vendor init body @0x4c2e10-0x4c2f84) */
-    gs_Recent           = "recent.cfg";
-    PACK_CONFIG_NAME    = "package.cfg";
-    PACK_CONTENT_NAME   = "content.xml";
-    PACK_CONFIG_INFO_NAME = "info.xml";
-    PACK_CONFIG_TAG_NAME  = "config.xml";
-    PACK_ICON_NAME      = "icon.png";
-    gs_Caption          = gbk->toUnicode(GBK_CAPTION);
-    gs_PackageFlag      = "dx";
-    gs_ModuleFlag       = "wl";
-    gs_PackageExt       = ".dtb";
-    gs_isonode          = "/mnt/vleiso/";
-    gs_flashHelp        = gbk->toUnicode(GBK_FLASHHELP);
-    /* dir/path globals (vendor dir-init @0x55cc58-0x55cf50) */
-    CONFIG_PATH         = "/mnt/Settings/VLE/";
-    CONFIG_NAME         = "vledata.conf";
-    /* (2026-12-18) both are getenv("OPIEDIR") + suffix in the vendor
-     * (0x55cc88/0x55cd94); the bare suffixes came from a qemu run without
-     * OPIEDIR, so on the device ours looked under /pics and /data. */
-    PICS_PATH           = QString(getenv("OPIEDIR")) + "/pics/np1000/VLE/";
-    DATA_PATH           = QString(getenv("OPIEDIR")) + "/data/vle/";
-    VLE_DEFAULT_DIR     = gbk->toUnicode(GBK_DEFAULTDIR);
-    VLE_TEMP_DIR        = "/tmp/vle/";
-    FILE_EXTENDED_NAME  = ".vle";
-    VLE_PICTURE_DIR     = gbk->toUnicode(GBK_PICDIR);
-    /* the NK2 skin path: assign-then-+= (the vendor's copy-ctor +
-     * fromLatin1 + operator+= sequence) */
-    s_nk2pubPath = QString(getenv("OPIEDIR"));
-    s_nk2pubPath += QString::fromLatin1("/pics/np1000/nk2pub/");
-    /* mount root + recent read (vendor @0x4c2fe8/0x4c3018 — the observed
-     * pre-main order: mkdir vleiso, then LANG warning + recent.cfg read) */
-    createMountRoot();
-    readRecentFromFile();
-}
-
-VLFrameInit::~VLFrameInit()
-{
-    /* vendor cleanup path @0x4c3034-0x4c3088 */
-    cleanMountNode();
-    saveRecentToFile();
-    char buf[512];
-    sprintf(buf, "rm -rf %s*", VLE_TEMP_DIR.latin1());
-    system(buf);
-}
-
 static VLFrameInit s_vlFrameInit;
+
+/* ------------------------------------------------------------------ */
+/* execNEPlayer @0x4c388c (2508 B) — CALL-FLOW-LEVEL (APPROXIMATE: the
+ * decoded call sequence is exact; the branch structure between the two
+ * launch paths — AppLnk/.desktop vs the sprintf marker — is pending the
+ * register pass) */
+/* ------------------------------------------------------------------ */
+
+void execNEPlayer(const char* path)
+{
+    /* 1. desktop-file path: QPEApplication::qpeDir() (libqpe static)
+     *    + "apps2/undisplay/" (@0x5cf544) + "neplayer.desktop"
+     *    (@0x5cf558). */
+    QString desktop = QPEApplication::qpeDir();
+    desktop += QString::fromLatin1("apps2/undisplay/", -1);
+    desktop += QString::fromLatin1("neplayer.desktop", -1);
+
+    /* 2. AppLnk on the .desktop (libqpe — the round-1 audited class). */
+    AppLnk lnk(desktop);
+
+    /* 3. terminate any running instance (@0x4c3b10). */
+    Global::terminate(&lnk);
+
+    /* 4. command assembly: "%1######%2" (@0x5cf56c) with QString::arg
+     *    and the GBK-decoded path (codecForName("gbk") — lowercase,
+     *    @0x5cf578 — toUnicode @0x4c3ba0). */
+    QTextCodec* gbk = QTextCodec::codecForName("gbk", 0);
+    QString cmd = QString("%1######%2");
+    cmd = cmd.arg(lnk.exec(), 1).arg(gbk->toUnicode(path), 2);
+
+    /* 5. launch (@0x4c3cf4: Global::xxExecute(exec, document)). */
+    Global::xxExecute(cmd);
+
+    /* 6. the process-name variant path (@0x4c3d84-0x4c3df8): memset +
+     *    sprintf("neplayer######%s" @0x5cf57c, gbk->toUnicode(path))
+     *    → xxExecute — the vendor's second AppLnk/xxExecute block
+     *    (@0x4c3d50/@0x4c3fe4 dtors = two paths; branch condition
+     *    pending). Reproduced linearly: */
+    char buf[512];
+    memset(buf, 0, sizeof(buf));
+    sprintf(buf, "neplayer######%s", gbk->toUnicode(path).latin1());
+    Global::xxExecute(QString(gbk->toUnicode(path)),
+                      QString::fromLatin1(buf, -1));
+}
+
+/* ------------------------------------------------------------------ */
+/* addRecentItemToList @0x4c4258 (5696 B) — INSTRUCTION-LEVEL (fully
+ * decoded 2026-12-16, round 4).
+ *
+ * The recent-list MRU writer. The vendor's list global sits at
+ * 0x647e44 (unnamed .bss between gs_flashHelp @0x647e3c and
+ * g_nodeTagList @0x647e70) — the same s_recentList getRecentList()
+ * (@0x4c26a0, 24 B = return &s_recentList) exposes; the function
+ * indexes its sh pointer directly (lw 32324(0x640000)).
+ *
+ * Decoded structure — every repeated new(12)/link block is gcc
+ * inlining QValueList template code from qvaluelist.h:
+ *   detach() = `if (sh->count > 1) { sh->deref();
+ *               sh = new QValueListPrivate<T>(*sh); }` — the copy-ctor
+ *   inlined: new private (count=1) + new sentinel Node (data =
+ *   QString() → shared-null ref++) + insert(i, *b++) per element with
+ *   a QString copy-ctor each. gcc dropped deref's dead delete branch
+ *   (count >= 2 there → post-decrement >= 1).
+ *
+ *  1. itemCount = sh->nodes / 3 (0xaaaaaaab mult magic, mfhi, srl —
+ *     3 QString nodes per item; recent.cfg = 3 lines/item); <= 0 →
+ *     skip the scan (blez @0x4c42c0).
+ *  2. Scan i = 0..itemCount-1: list[i*3] == p3 && list[i*3+1] == p2
+ *     && list[i*3+2] == p1 (operator== @0x4c4428/0x4c4590/0x4c46fc;
+ *     each list[j] = operator[] = detach + sh->at(j), carrying the
+ *     "i <= nodes" ASSERT @qvaluelist.h:284).
+ *  3. Triple match → 0x4c52a4: remove the whole item node-by-node —
+ *     counter @sp+28, three iterations of list.remove(list.at(i*3))
+ *     (@0x4c52a8-0x4c55d8): each remove() detaches again, ASSERTs
+ *     "it.node != node" (@qvaluelist.h:226), unlinks, derefs the
+ *     node's QString (QStringData::deleteSelf when ref hits 0 and
+ *     it's not the shared null @0x6467d4), deletes the node, nodes--;
+ *     every removal shifts the list so at(i*3) hits the item's next
+ *     field — 3 iterations remove all three. Then fall into append.
+ *  4. Append p3, p2, p1 (@0x4c4948/0x4c4ba4/0x4c4e00) — each
+ *     append() = detach() + end()'s own detach() (hence the pairs of
+ *     consecutive detach checks) + sh->insert(end(), x). Item layout
+ *     in the list: [p3, p2, p1].
+ *  5. Trim cap (@0x4c4e50): nodes < 16 → return; else
+ *     while (nodes >= 16) remove(begin()) (@0x4c4e6c-0x4c5118 loop,
+ *     re-checking nodes each pass). Cap = 15 nodes = 5 items; MRU at
+ *     the end, oldest evicted from the front.
+ *
+ * Caller: VLMainWnd::procRecentClicked @0x4c84c0 passes the clicked
+ * item's three QString members (item+36/+40/+44) by value — three
+ * stack temporaries @sp+36/40/44 copy-constructed at the call site,
+ * destroyed by the CALLER after the call (the callee never touches
+ * their lifetime). The call passes (m_str1, m_str2, m_str3) = (lab
+ * file, package, caption), so the re-appended item is [caption,
+ * package, lab file], the order loadRecent reads (it checks the
+ * package path when non-empty, else the lab-file path).
+ *
+ * The vendor's "i <= nodes"/"it.node != node" qWarnings + the
+ * /home/1500/source/np1500_sdk path come from qvaluelist.h asserts —
+ * the same header our asserts-enabled build uses, so the warnings
+ * reproduce. The O(n^2)-under-sharing detach-per-access quirk
+ * reproduces naturally (same API, same shared global).
+ * ------------------------------------------------------------------ */
+
+void addRecentItemToList(QString p1, QString p2, QString p3)
+{
+    QStringList& list = s_recentList;   /* direct (same TU) */
+
+    int itemCount = list.count() / 3;
+    for (int i = 0; i < itemCount; i++) {
+        if (list[i * 3] == p3 &&
+            list[i * 3 + 1] == p2 &&
+            list[i * 3 + 2] == p1) {
+            /* duplicate found: remove the old item node-by-node (each
+             * removal shifts the list, so at(i*3) hits the next field);
+             * the append below then moves it to the end (MRU). */
+            for (int j = 0; j < 3; j++)
+                list.remove(list.at(i * 3));
+            break;
+        }
+    }
+
+    list.append(p3);
+    list.append(p2);
+    list.append(p1);
+
+    while (list.count() >= 16)        /* cap: 15 nodes = 5 items */
+        list.remove(list.begin());
+}

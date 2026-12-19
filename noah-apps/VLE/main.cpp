@@ -4,8 +4,9 @@
  * VLP 初中物理, all V1.00 20081008, apps2/virtuallab/*.desktop). Baseline and
  * component catalog: np1501/notes/16-vle.md.
  *
- * Round 1 (2026-12-16): main() + createDefautDir() + the globals, decoded from
- * the vendor binary (bin/VLE, main @0x51af80, 3680 B; createDefautDir @0x55c550).
+ * Round 1 (2026-12-16): main(), decoded from the vendor binary (bin/VLE,
+ * main @0x51af80, 3680 B). createDefautDir (@0x55c550) and the path
+ * globals are in vlfree.cpp, the vendor TU that holds them.
  * VLEMainWindow is reconstructed in vlemainwindow.cpp. VLMainWnd is NOT yet:
  * a minimal stub below stands in for it (round 1 gate: build + the
  * integrity-check block matching the vendor).
@@ -48,17 +49,19 @@
 #include "vlemainwindow.h"
 
 /* ------------------------------------------------------------------ */
-/* vendor globals — the framework/path QString cluster is DEFINED in
- * vlfile.cpp (round 2: the vendor's static-init layer assigns them);
- * main.cpp externs the ones createDefautDir/main use. All are exported
+/* vendor globals — the path QStrings are defined and initialised in
+ * vlfree.cpp (the vendor's dir-globals TU, which also holds
+ * createDefautDir); main uses these. All are exported
  * OBJECT symbols in the vendor .bss, accessed through statically-
  * resolved .got address slots (the vendor linker's local-data pattern).
- * Values: see vlfile.cpp / notes/16-vle.md §10.                    */
+ * Values: see vlfree.cpp / notes/16-vle.md §10.                    */
 /* ------------------------------------------------------------------ */
 extern QString VLE_DEFAULT_DIR;     /* 0x6484a0 — GBK UsrDisk path */
 extern QString VLE_TEMP_DIR;        /* 0x6484a4 — "/tmp/vle/" */
 extern QString FILE_EXTENDED_NAME;  /* 0x6484a8 — ".vle" */
 extern QString CONFIG_PATH;         /* 0x648490 — "/mnt/Settings/VLE/" */
+
+void createDefautDir();      /* vlfree.cpp @0x55c550 */
 
 class VLMainWnd;             /* suite framework class: round 2+ */
 VLEMainWindow *g_pMainWindow; /* 0x647f00 */
@@ -74,31 +77,6 @@ public:
     VLMainWnd(QWidget * = 0, const char *n = 0)         { Q_UNUSED(n); }
 };
 
-/* ------------------------------------------------------------------ */
-/* createDefautDir @0x55c550 — the vendor's typo'd name is kept. It is
- * exported (VLECurveWnd::procSaveClicked calls it), so not static.
- * Decoded shape: GBK-encode each directory, sprintf "mkdir -p %s", system().
- * Block 1 initialises the QCString in place (NRVO — fromUnicode's sret is the
- * local); blocks 2/3 assign through temporaries (QGArray::assign + temp dtor).
- * Observed dirs (qemu run): VLE_DEFAULT_DIR (GBK Chinese path), /tmp/vle/,
- * /mnt/Settings/VLE/. The sprintf buffer is on the stack; 504 B gives the
- * vendor's 584-B frame (any size in 497..504 would too). */
-/* ------------------------------------------------------------------ */
-void createDefautDir()
-{
-    /* The codec is looked up once per directory (three calls in the
-     * vendor). */
-    QCString s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLE_DEFAULT_DIR);
-    char buf[504];
-    sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
-    s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLE_TEMP_DIR);
-    sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
-    s = QTextCodec::codecForName("GBK", 0)->fromUnicode(CONFIG_PATH);
-    sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
-}
 
 /* ------------------------------------------------------------------ */
 /* main @0x51af80 */
@@ -194,7 +172,7 @@ int main(int argc, char **argv)
         QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
         QString s = gbk->toUnicode(app.argv()[1]);
         if (s.right(4) == FILE_EXTENDED_NAME) {
-            /* FILE_EXTENDED_NAME = ".vle" (vlfile.cpp static-init; the
+            /* FILE_EXTENDED_NAME = ".vle" (vlfree.cpp static-init; the
              * courseware extension) */
             VLEMainWindow *w = new VLEMainWindow(app.argv()[1], 0, 0);
             g_pMainWindow = w;
