@@ -202,13 +202,12 @@ QString NK2SearchFileDialog::getShortPathInfo(const QString& path)
      *      NOTE the vendor quirk: the "short" form is 23 chars —
      *      LONGER than the 21+ it replaces (reproduced literally). */
     QString s = path;
-    QTextCodec* gbk = QTextCodec::codecForName("GBK");
-    if (s.startsWith("/mnt/UsrDisk"))
-        s.replace(0, 12, gbk->toUnicode(GBK_LOCAL_DISK));
-    else if (s.startsWith("/mnt/mmc"))
-        s.replace(0, 8, gbk->toUnicode(GBK_STORAGE_CARD));
-    if (s.length() >= 21)
-        return s.left(10) + "..." + s.right(10);
+    if (s.startsWith(QString("/mnt/UsrDisk")))
+        s.replace(0, 12, QTextCodec::codecForName("GBK")->toUnicode(GBK_LOCAL_DISK));
+    else if (s.startsWith(QString("/mnt/mmc")))
+        s.replace(0, 8, QTextCodec::codecForName("GBK")->toUnicode(GBK_STORAGE_CARD));
+    if (s.length() > 20)
+        s = s.left(10) + "..." + s.right(10);
     return s;
 }
 
