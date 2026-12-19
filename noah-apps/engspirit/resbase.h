@@ -57,7 +57,7 @@ public:
     void setrDepict(const char *depict);
     void setrName(const char *name);
 
-protected:
+public:   /* data members are public: T_room and compFunction read them directly */
     int res_class;                  /* +0x24 */
     int id;                         /* +0x28 */
     int in_shop;                    /* +0x2c */

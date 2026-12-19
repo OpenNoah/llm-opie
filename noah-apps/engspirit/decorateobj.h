@@ -58,7 +58,7 @@ public:
     void setPicture(QString file);      /* unreferenced (not in .dynsym) */
     void setRoom(int room);
 
-protected:
+public:   /* data members are public: T_room and compFunction read them directly */
     int x_coordinate;               /* +0xbc */
     int y_coordinate;               /* +0xc0 */
     int position;                   /* +0xc4 */
