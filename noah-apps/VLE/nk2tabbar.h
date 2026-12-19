@@ -191,17 +191,14 @@ class NK2TabBar : public QWidget
     Q_OBJECT
 public:
     NK2TabBar(bool, bool, QWidget* parent = 0, const char* name = 0);
-        /* vendor @0x459020 (2384 B) — round 8ak IMPLEMENTED: the
-         * QWidget(parent, name, WResizeNoErase=0x100000) base
-         * @0x459070; the field inits @0x459124-0x45918c; the map init
-         * + the inline clear @0x459080-0x4593a4 (the QMap member
-         * default-ctor equivalent; the ref!=1 twin @0x459570
-         * UNREACHABLE — a fresh map is always ref 1); initUI; the
-         * point math + reparents + the QScrollView("scroll") build.
-         * The vendor's second vtable at +36 = _ZTV9NK2TabBar+416
-         * @0x45908c-0x45909c — the MI quirk, not reproduced. */
+        /* vendor @0x459020 (2384 B), identical: the QWidget(parent,
+         * name, WResizeNoErase) base, the field stores, an explicit
+         * m_map.clear() (inline, 0x459190..0x4593a4), initUI, the
+         * point math, the reparents and the QScrollView("scroll")
+         * build. The +36 vtable store is the QPaintDevice base of
+         * QWidget. */
     ~NK2TabBar();
-        /* vendor D1 @0x45a2c0 / D0 @0x45a874 — pending */
+        /* vendor D1 @0x45a2c0 / D0 @0x45a874, identical */
 
     void appendItem(QString& text);
         /* vendor @0x45c1b0 (672 B) — round 8aj */
@@ -257,16 +254,16 @@ private:
     bool m_b161;      /* +161 = 1 (C1 init) */
     bool m_b162;      /* +162 = C1 arg 2 — the left-button reparent
                        * guard (0x4593e4) */
-    bool m_b163;      /* +163 = C1 arg 3 — the compact scroll-view
-                       * path (the +232 point + the height 29) */
+    bool m_b163;      /* +163 = C1 arg 3: true = horizontal scroll
+                       * view (259 x 29), false = vertical (65 x 259) */
     int  m_x164;      /* +164 = 1 — the width-math factor */
     int  m_gate168;   /* +168 = 4 — the rightKeyPress gate + the
                        * width-math multiplier (semantics pending the
                        * reNew round) */
     QString m_x172;   /* +172 — the null QString (the shared_null
                        * ref++ @0x459110-0x459174) — consumer pending */
-    int  m_x176;      /* +176 = 0 — the +224.x accumulator (+30) */
-    int  m_x180;      /* +180 = 0 — the +224.x accumulator (+[164]) */
+    int  m_x176;      /* +176 = 0: +224.x = m_x176 + 30 + m_x164 */
+    int  m_x180;      /* +180 = 0: +224.y */
     int  m_btnW184;   /* +184 = 63 — the tab/button width */
     int  m_btnH188;   /* +188 = 25 — the tab/button height */
     int  m_edge192;   /* +192 = 0 — the carousel edge */
@@ -281,9 +278,8 @@ private:
          * @0x45bb4c). Consumer pending. */
     QPoint m_pt216;   /* +216 = (-1, 0) — the left-button position */
     QPoint m_pt224;   /* +224 = (31, 0) — the scroll-view position */
-    QPoint m_pt232;   /* +232 = (291, 0) compact / (0,0) — the
-                       * computed point (consumer pending the reNew
-                       * round) */
+    QPoint m_pt232;   /* +232 = (291, 0) on both ctor paths: where
+                       * reNew puts the right button */
     int  m_cur240;    /* +240 = 0 — the current item */
 };
 
