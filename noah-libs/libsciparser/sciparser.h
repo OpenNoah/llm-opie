@@ -49,11 +49,19 @@ extern unsigned char *pCalDspBuf;
 extern char _CalcErr;     /* last error code: 0 ok, -3 undefined/overflow, -4..-6 syntax,
                            * -7 not parsed, -8 domain error. */
 
-/* Operator stack (linked list). RE: layout from push/pop/stackinit. */
-typedef struct CalcNode {
-    int tag;
+/* Token item (16 bytes, passed and returned by value): type 0 number (val), 1 '(',
+ * 2 ')' or the end marker, 3.. operator codes (see strtoop); pop gives type -1 on an
+ * empty stack. aux is copied with the item but never set or read by the vendor code
+ * that builds items (left uninitialised). */
+typedef struct CalcItem {
+    char type;
     int aux;
     double val;
+} CalcItem;
+
+/* List node: the item, then the links. A list starts with a sentinel node. */
+typedef struct CalcNode {
+    CalcItem d;
     struct CalcNode *prev;
     struct CalcNode *next;
 } CalcNode;
@@ -63,15 +71,15 @@ typedef struct CalcStack {
     CalcNode *tail;
 } CalcStack;
 
-void push(CalcStack *s, void *unused, int w0, int w1, int w2, int w3);
-CalcStack *pop(CalcStack *out, CalcStack *s);
-CalcStack *pop_front(CalcStack *out, CalcStack *s);
+void push(CalcStack *s, CalcItem it);
+CalcItem pop(CalcStack *s);
+CalcItem pop_front(CalcStack *s);
 void stackinit(CalcStack *s);
 void stackdestroy(CalcStack *s);
-int strtoop(const char *s, const char **consumed);
-CalcStack *strtoin(CalcStack *out, const char *s);
+int strtoop(unsigned char *s, unsigned char **consumed);
+CalcStack strtoin(unsigned char *s);
 double calpost(CalcStack *s);
-CalcStack *intopost(CalcStack *out, CalcStack *in);
+CalcStack intopost(CalcStack *in);
 double CalcParser(const char *s);
 double FormulationCalcParser(const char *s);
 void SciConverSort(char *in, char *out);
@@ -85,7 +93,7 @@ void CalcSetSignif(unsigned char p);
 unsigned char CalcGetSignif(void);
 void CalcSetSep(unsigned char p);
 /* o32 hard-float: x is in $f12 and occupies the first two integer slots, so out is $a2. */
-void CalcDouble2Str(double x, char *out);
+void CalcDouble2Str(double x, unsigned char *out);
 double CalcStr2Double(const char *s);
 
 double CalcPercent(double x);
@@ -109,7 +117,7 @@ double CalcExp10(double x);
 double CalcExpY(double a, double b);
 double CalcExp1Y(double a, double b);
 double CalcFact(double x);
-int factorial(void);
+void factorial(void);
 double CalcCbrt(double x);
 double CalcHypot(double a, double b);
 double CalcAtanh(double x);
