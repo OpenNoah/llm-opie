@@ -380,16 +380,23 @@ void VLPkgBrowser::initIconView()
  *           this, SLOT(procTitleButtonClicked()))
  *                                              @0x5cb764 + "1procTitle-
  *                                              ButtonClicked()" @0x5cecc0)
- * The runtime name concatenation (base + "_clk"/"_gry") is behavior-
- * identical to the literals "fresh_clk"/"fresh_gry"; reproduced as
- * concatenation (the vendor's source shape). */
+ * Source shape (2026-12-19, identical): three strings chain-assigned
+ * "fresh", then "_clk"/"_gry" appended when the name is not empty, as
+ * in VLFileBrowser/VLMainWnd's initTitleWidgets. */
 void VLPkgBrowser::initTitleWidgets()
 {
-    QString base("fresh");
+    QString normal;
+    QString clicked;
+    QString gray;
+    normal = clicked = gray = "fresh";
+    if (!normal.isEmpty()) {
+        clicked += QString("_clk");
+        gray += QString("_gry");
+    }
     m_ownButton = new NK2SkinButton(customBar(),
-                                    vleLoadPixmap(base),
-                                    vleLoadPixmap(base + QString("_clk")),
-                                    vleLoadPixmap(base + QString("_gry")),
+                                    vleLoadPixmap(normal),
+                                    vleLoadPixmap(clicked),
+                                    vleLoadPixmap(gray),
                                     tr(GBK_REFRESH));
     connect(m_ownButton, SIGNAL(clicked()),
             this, SLOT(procTitleButtonClicked()));
