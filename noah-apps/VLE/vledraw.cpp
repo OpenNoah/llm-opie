@@ -2387,7 +2387,7 @@ void VLEDraw::Draw_diandeng(int i)
             int n = (int)(p * FOBJ(i).d264 / FOBJ(i).d256);
             if (n > 9)
                 n = 9;
-            if (n < 0)
+            else if (n < 0)
                 n = 0;
             objmap = bmp_deng[n].copy();
         }
