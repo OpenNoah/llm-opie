@@ -2767,7 +2767,8 @@ void VLEDraw::Draw_qiege_and_jinshugan(int i)
             F = f;
         gcvt(F, 3, buf);
         s = buf;
-        s = tr("金属杆受到的安培力") + " = " + s + " " + tr("牛顿");
+        /* 金属杆受到的安培力 / 牛顿 */
+        s = tr("\xbd\xf0\xca\xf4\xb8\xcb\xca\xdc\xb5\xbd\xb5\xc4\xb0\xb2\xc5\xe0\xc1\xa6") + " = " + s + " " + tr("\xc5\xa3\xb6\xd9");
         m_painter.setPen(Qt::blue);
         m_painter.setPen(QColor(200, 0, 0));
         k = FOBJ(i).flag - 1;
@@ -2793,7 +2794,8 @@ void VLEDraw::Draw_qiege_and_jinshugan(int i)
     } else if (FOBJ(i).show == 3) {
         gcvt(FOBJ(i).d272, 3, buf);
         s = buf;
-        s = tr("金属杆的速度") + " = " + s + " " + tr("米/秒");
+        /* 金属杆的速度 / 米/秒 */
+        s = tr("\xbd\xf0\xca\xf4\xb8\xcb\xb5\xc4\xcb\xd9\xb6\xc8") + " = " + s + " " + tr("\xc3\xd7/\xc3\xeb");
         m_painter.setPen(Qt::blue);
         m_painter.setPen(QColor(0, 0, 125));
         k = FOBJ(i).flag - 1;
@@ -2828,7 +2830,8 @@ void VLEDraw::Draw_qiege_and_jinshugan(int i)
             F = f;
         gcvt(F, 3, buf);
         s = buf;
-        s = tr("金属杆受到的安培力") + " = " + s + " " + tr("牛顿");
+        /* 金属杆受到的安培力 / 牛顿 */
+        s = tr("\xbd\xf0\xca\xf4\xb8\xcb\xca\xdc\xb5\xbd\xb5\xc4\xb0\xb2\xc5\xe0\xc1\xa6") + " = " + s + " " + tr("\xc5\xa3\xb6\xd9");
         m_painter.setPen(Qt::blue);
         m_painter.setPen(QColor(200, 0, 0));
         k = FOBJ(i).flag - 1;
@@ -2854,7 +2857,8 @@ void VLEDraw::Draw_qiege_and_jinshugan(int i)
     } else if (FOBJ(i).show == 1) {
         gcvt(FOBJ(i).d272, 3, buf);
         s = buf;
-        s = tr("金属杆的速度") + " = " + s + " " + tr("米/秒");
+        /* 金属杆的速度 / 米/秒 */
+        s = tr("\xbd\xf0\xca\xf4\xb8\xcb\xb5\xc4\xcb\xd9\xb6\xc8") + " = " + s + " " + tr("\xc3\xd7/\xc3\xeb");
         m_painter.setPen(Qt::blue);
         m_painter.setPen(QColor(0, 0, 250));
         k = FOBJ(i).flag - 1;
