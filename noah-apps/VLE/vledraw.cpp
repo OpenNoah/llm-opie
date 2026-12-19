@@ -2170,8 +2170,9 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
      *   Every field is read through FOBJ(i) after each call, as the
      *   vendor re-addresses the record (2026-12-19). */
     /* The record is re-addressed after every call, as in the vendor.
-     * dx/dy (the coil half-size) sit at pal[32 + 2*(flag-1)] and
-     * pal[33 + 2*(flag-1)]. */
+     * dx/dy (the coil half-size) sit at pal[32 + 2*k] and pal[33 + 2*k]
+     * with k = flag - 1 (a local, as in Draw_dianyuan: it keeps the -1
+     * in the index). */
 
     /* IMAGE 1, the magnet: the sign of d272 picks citie0/citie1. */
     if (FOBJ(i).d272 >= 0.0)
@@ -2183,23 +2184,28 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
 
     /* IMAGE 2, the coil: the sign of d264 picks xianquan0/xianquan1;
      * y is one pixel below the top of the coil rectangle. */
-    if (FOBJ(i).d264 >= 0.0)
-        m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * (FOBJ(i).flag - 1)],
-                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * (FOBJ(i).flag - 1)] + 1,
+    int k;
+    if (FOBJ(i).d264 >= 0.0) {
+        k = FOBJ(i).flag - 1;
+        m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
                             bmp_xianquan0, 0, 0, -1, -1);
-    else
-        m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * (FOBJ(i).flag - 1)],
-                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * (FOBJ(i).flag - 1)] + 1,
+    } else {
+        k = FOBJ(i).flag - 1;
+        m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] + 1,
                             bmp_xianquan1, 0, 0, -1, -1);
+    }
 
     /* The selection frame around the coil (type-91 marker). */
     if (adjust_key == 91 && just_obj_no == i) {
         m_painter.setBrush(Qt::NoBrush);
         m_painter.setPen(Qt::red);
-        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * (FOBJ(i).flag - 1)],
-                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * (FOBJ(i).flag - 1)],
-                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * (FOBJ(i).flag - 1)],
-                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * (FOBJ(i).flag - 1)]);
+        k = FOBJ(i).flag - 1;
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * k],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * k],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * k]);
     }
 }
 /* Draw_06_3abiao — @0x56EC88 (2392 B). The 0.6/3 A 安培表 (two-range
