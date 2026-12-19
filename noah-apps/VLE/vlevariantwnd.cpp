@@ -260,6 +260,28 @@ void VLEVariantWnd::procDelClicked()
     }
 }
 
+/* procNewClicked is defined before procEditClicked (the vendor emits
+ * them the other way round). With procEditClicked first, its stores to
+ * the int fields of a local bl change how GCC 4.1 compiles the inlined
+ * bl() constructor in every later function of this file, so
+ * procNewClicked no longer matched. In this order both are identical. */
+void VLEVariantWnd::procNewClicked()
+{
+    qDebug("%s", "procNewClicked");
+    bl b;
+    if (VLEVariantEditWnd::add(-1, &b, this)) {
+        myallbl.num++;
+        myallbl.b[myallbl.num - 1].i4 = 0;
+        myallbl.b[myallbl.num - 1].i8 = 0;
+        myallbl.b[myallbl.num - 1].s64 = b.value;
+        myallbl.b[myallbl.num - 1].value = b.value;
+        myallbl.b[myallbl.num - 1].name = b.name;
+        myallbl.b[myallbl.num - 1].text = b.text;
+        loadData();
+        m_changed = true;
+    }
+}
+
 void VLEVariantWnd::procEditClicked()
 {
     qDebug("%s", "procEditClicked");
@@ -295,23 +317,6 @@ void VLEVariantWnd::procEditClicked()
             it->setVarNote(b.text);
             m_changed = true;
         }
-    }
-}
-
-void VLEVariantWnd::procNewClicked()
-{
-    qDebug("%s", "procNewClicked");
-    bl b;
-    if (VLEVariantEditWnd::add(-1, &b, this)) {
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].i4 = 0;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s64 = b.value;
-        myallbl.b[myallbl.num - 1].value = b.value;
-        myallbl.b[myallbl.num - 1].name = b.name;
-        myallbl.b[myallbl.num - 1].text = b.text;
-        loadData();
-        m_changed = true;
     }
 }
 
