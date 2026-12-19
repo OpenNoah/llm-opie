@@ -7201,12 +7201,11 @@ void VLECanvasView::haveAdjustedObject()
      * (the vendor stores right - left - 9). */
 #define HAO_X (m_icoords576[2])   /* +584 — raw584 */
 #define HAO_Y (m_icoords576[3])   /* +588 — raw588 */
-    int* r = (int*)((char*)this + 76);       /* the rect {left, top, right, bottom} */
     moving = 0;
     if (HAO_X <= 0) HAO_X = 10;
     if (HAO_Y <= 0) HAO_Y = 10;
-    if (HAO_X >= r[2] - r[0] + 1) HAO_X = r[2] - r[0] - 9;
-    if (HAO_Y >= r[3] - r[1] + 1) HAO_Y = r[3] - r[1] - 9;
+    if (HAO_X >= width()) HAO_X = width() - 10;     /* crect @+76 */
+    if (HAO_Y >= height()) HAO_Y = height() - 10;
     int* e;
     switch (adjust_key) {
     case 1: case 2: case 4: case 5: case 6: case 7: case 8:
