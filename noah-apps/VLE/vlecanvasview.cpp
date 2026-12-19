@@ -954,20 +954,24 @@ void make_fact_two_obj_pic(int i)
  * delete does both). D1 + newProject call this. */
 void free_all_data()
 {
+    /* The arrays hold QImage pointers; reading them as pointers gives the
+     * vendor's branch layout (2026-12-19). */
+    QImage** fg = (QImage**)fun_graph_map;
+    QImage** fo = (QImage**)bmp_fact_two_obj;
     for (int i = 0; i < 10; i++) {
-        if (fun_graph_map[i]) {
-            delete (QImage*)fun_graph_map[i];
-            fun_graph_map[i] = 0;
+        if (fg[i]) {
+            delete fg[i];
+            fg[i] = 0;
         }
     }
     for (int i = 0; i < 200; i++) {
-        if (bmp_fact_two_obj[i]) {
-            delete (QImage*)bmp_fact_two_obj[i];
-            bmp_fact_two_obj[i] = 0;
+        if (fo[i]) {
+            delete fo[i];
+            fo[i] = 0;
         }
-        if (pic[i * 4]) {                 /* the 16-B entry's +0 field */
-            delete (QImage*)pic[i * 4];
-            pic[i * 4] = 0;
+        if (((QImage**)pic)[i * 4]) {      /* the 16-B entry's +0 field */
+            delete ((QImage**)pic)[i * 4];
+            ((QImage**)pic)[i * 4] = 0;
         }
     }
 }
@@ -1941,8 +1945,8 @@ void deal_pic_data()
      * GCC emits for memcpy on char* addresses (2026-12-19). */
     for (int i = 0; i < 200; i++) {
         if (pic[i * 4 + 3] == 0) {
-            if (pic[i * 4]) {
-                delete (QImage*)pic[i * 4];
+            if (((QImage**)pic)[i * 4]) {
+                delete ((QImage**)pic)[i * 4];
                 pic[i * 4] = 0;
             }
             for (int k = i; k < 200; k++) {
@@ -1976,8 +1980,8 @@ void deal_fact_two_obj_data()
        free record has been copied. */
     for (int i = 0; i < 199; i++) {
         if (FREC(i).flag == 0) {
-            if (bmp_fact_two_obj[i]) {
-                delete (QImage*)bmp_fact_two_obj[i];
+            if (((QImage**)bmp_fact_two_obj)[i]) {
+                delete ((QImage**)bmp_fact_two_obj)[i];
                 bmp_fact_two_obj[i] = 0;
             }
             for (int k = i; k < 199; k++) {
