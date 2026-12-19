@@ -39,10 +39,10 @@ NK2Dialog::NK2Dialog(QWidget *parent, const char *name,
                      uint flags, bool modal, uint f)
     /* vendor @0x43b1ec: NMQDialog(parent, name, modal, f, !(flags & 1)) —
      * the ctor's uint param bit0 inverts into the interface's hasTaskBar. */
-    : NMQDialog(parent, name, modal, f, !(flags & 1))
+    : NMQDialog(parent, name, modal, f, (flags ^ 1) & 1),
+      m_flags(flags),            /* +212 */
+      m_centralLayout(0)         /* +224 */
 {
-    m_flags = flags;             /* +212 */
-    m_centralLayout = 0;         /* +224 */
     /* m_caption (+232): the vendor copies the lazily shared-null QString
      * (makeSharedNull global @slot 0x6467d4, ref++) — QString's default
      * ctor yields the same shared-null state. */

@@ -65,18 +65,18 @@ void VLPainter::TextOut(int x, int y, const QString &s)
  * (= r.x(), r.y(), r.width(), r.height() — width()=x2-x1+1, qrect.h). */
 void VLPainter::Rectangle(int x1, int y1, int x2, int y2)
 {
-    int lox = (x1 < x2) ? x1 : x2, hix = (x1 < x2) ? x2 : x1;
-    int loy = (y1 < y2) ? y1 : y2, hiy = (y1 < y2) ? y2 : y1;
-    QRect r(QPoint(lox, loy), QPoint(hix, hiy));
+    if (x2 < x1) { int t = x1; x1 = x2; x2 = t; }   /* normalise */
+    if (y2 < y1) { int t = y1; y1 = y2; y2 = t; }
+    QRect r(QPoint(x1, y1), QPoint(x2, y2));
     drawRect(r.x(), r.y(), r.width(), r.height());
 }
 
 /* Ellipse @0x46351c: ditto, drawEllipse(x1, y1, x2-x1+1, y2-y1+1). */
 void VLPainter::Ellipse(int x1, int y1, int x2, int y2)
 {
-    int lox = (x1 < x2) ? x1 : x2, hix = (x1 < x2) ? x2 : x1;
-    int loy = (y1 < y2) ? y1 : y2, hiy = (y1 < y2) ? y2 : y1;
-    QRect r(QPoint(lox, loy), QPoint(hix, hiy));
+    if (x2 < x1) { int t = x1; x1 = x2; x2 = t; }   /* normalise */
+    if (y2 < y1) { int t = y1; y1 = y2; y2 = t; }
+    QRect r(QPoint(x1, y1), QPoint(x2, y2));
     drawEllipse(r.x(), r.y(), r.width(), r.height());
 }
 

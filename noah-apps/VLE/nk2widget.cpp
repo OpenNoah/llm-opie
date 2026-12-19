@@ -37,10 +37,10 @@ NK2Widget::NK2Widget(QWidget *parent, const char *name,
     /* vendor @0x45690c: NMQWidget(parent, name, f, !(flags & 1)) — the
      * ctor's uint param bit0 inverts into the interface's hasTaskBar (the
      * 4th param f goes to NMQWidget's WFlags). */
-    : NMQWidget(parent, name, f, !(flags & 1))
+    : NMQWidget(parent, name, f, (flags ^ 1) & 1),
+      m_flags(flags),            /* +200 */
+      m_centralLayout(0)         /* +212 */
 {
-    m_flags = flags;             /* +200 */
-    m_centralLayout = 0;         /* +212 */
     /* m_caption (+220): the vendor copies the lazily shared-null QString
      * (via zero slot [0x6467D4] — §9c; NK2Dialog's code used the RESOLVED
      * slot) — QString's default ctor yields the same shared-null state. */
