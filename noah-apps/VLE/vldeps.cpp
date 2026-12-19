@@ -684,23 +684,21 @@ VLRecentListItem::VLRecentListItem(QString& s1, QString& s2, QString& s3,
                             - m_str1.findRev('/', -1, 1) - 1);
         name = name.left(name.findRev('.', -1, 1));
     }
-    {
-        QFontMetrics fm(view->font());   /* vendor: QFont(view+104) */
-        if (fm.width(name, -1) >= 101) {
-            int dw = fm.width("...", -1);
-            QString res;
-            uint i = 0;
-            while (dw + fm.width(res, -1) < 101 && i < name.length()) {
-                res += ((const QString&)name)[i];
-                i++;
-            }
-            res += "...";
-            name = res;
+    QFontMetrics fm(view->font());       /* vendor: QFont(view+104); lives
+                                            to the end, as in the vendor */
+    if (fm.width(name, -1) >= 101) {
+        int dw = fm.width("...", -1);
+        QString res;
+        uint i = 0;
+        while (dw + fm.width(res, -1) < 101 && i < name.length()) {
+            res += ((const QString&)name)[i];
+            i++;
         }
-        setText(1, name);
+        res += "...";
+        name = res;
     }
-    QPixmap pm = vleLoadPixmap("labsmall");
-    setPixmap(0, pm);
+    setText(1, name);
+    setPixmap(0, vleLoadPixmap("labsmall"));
 }
 VLRecentListItem::~VLRecentListItem() { }   /* vendor D1 544 B: ~QListViewItem
                                              + the three QString derefs —
