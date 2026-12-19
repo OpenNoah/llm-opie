@@ -2148,7 +2148,7 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
      *   2026-12-18: 8gBN read it as cvt.d.s, i.e. (double)*(float*), which
      *   is encoding 46002021) = (double)e[6] — the int y, the same field
      *   IMAGE 2 uses — then sub.d − *(double*)(e+256); the FCR dance + cvt.w.d + mfc1 =
-     *   the (int) TRUNCATION (the fotm_collinear/cvtconv precedent);
+     *   the (int) TRUNCATION (as in find_obj_to_move's segment test);
      *   x = e[5] (word@20) − 16. Then drawImage(x, y, img, 0, 0, -1, -1)
      *   ([gp−27248]) — img = bmp_citie0 (0x6485A4) THEN / bmp_citie1
      *   (0x6485A8) ELSE — the GOT slots hold the OBJECT addresses (the

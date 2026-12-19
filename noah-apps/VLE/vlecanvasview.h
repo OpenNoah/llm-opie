@@ -220,7 +220,10 @@ public:
                                  IDENTICAL. Notes 16 §91. */
     int findHeiHeZi(int x, int y);  /* @0x52373c (156 B) — the heihezi[] hit test (8fC) */
     int findObject(int x, int y);   /* @0x530d90 (1944 B) — the 8gD REAL (the hit-test hub — the hdbzq show_sign branch + the type 84/85/91 scans + the creat_key==−1 wire tail) */
-    int find_obj_to_move(int x, int y); /* @0x5244e4 (3836 B) — the 8gW REAL (the ~12-phase hit-test dispatcher: the ±9 dianxian point scan + the 0.15857 collinearity wire geometry + the note/motor/meter/hdbzq/dcjdq/ddszkg(+station)/connection/pic scans — the common drag-start handler; the phase-4/10 motor/citie scans are DEAD (the [rec+8] flag never matches the type values)) */
+    int find_obj_to_move(int x, int y);
+        /* @0x5244e4 (3836 B): what a click grabs (wire point, wire
+         * segment, note, components, pictures) and the drag setup;
+         * adjust_key = 0 on a miss */
     void find_dianxian_xy(int n, int end);
         /* @0x5237d8 (3216 B): dianxian_x/y = the position of wire n's
          * end terminal (end 1 or 2) */

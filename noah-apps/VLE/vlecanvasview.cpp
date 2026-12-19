@@ -3783,230 +3783,90 @@ int VLECanvasView::findObject(int x, int y)
     return find_obj_to_move(x, y);
 }
 
-/* fotm_collinear — THE 8gW phase-2 collinearity / point-on-segment test
- * (the 0x524834/0x524984/0x524C4C three-sqrt chain): |(int)dist(a,b) −
- * (dist(p,a) + dist(p,b))| <= **1.0** — p lies on the a—b segment within
- * tolerance. **THE 8gAC-fix CORRECTION**: the 8gS/8gW "0.1585732123388423"
- * was the checkpoint's MISLABELED address — the constant pair is de−11344
- * (0x5CD3B0 = **1.0** {0x00000000,0x3FF00000}), NOT de−11440 (0x5CD350 =
- * 0.15857 — which the WHOLE-BINARY scan shows is used ONLY by vlsind
- * (@0x4608b0, the vendor's own double sine)!). The vendor's machine
- * (0x524834-0x524858): FCR dance + cvt.w.d ($f22→int) + cvt.d.w + sub.d
- * ($f20 = dpa+dpb) + **abs.d** + c.le.d ($f26 = the 1.0 via the 0x5246b8
- * load + 0x5246c8 mov.d) — the abs.d = the manual fabs below. The (int)
- * = the cvt.w.d truncation (the 8gAA cvtconv probe). */
-static int fotm_collinear(int ax, int ay, int bx, int by, int px, int py)
-{
-    double dx1 = (double)(ax - bx), dy1 = (double)(ay - by);
-    double dx2 = (double)(px - ax), dy2 = (double)(py - ay);
-    double dx3 = (double)(px - bx), dy3 = (double)(py - by);
-    double dab = sqrt(dx1*dx1 + dy1*dy1);
-    double dpa = sqrt(dx2*dx2 + dy2*dy2);
-    double dpb = sqrt(dx3*dx3 + dy3*dy3);
-    double diff = (double)(int)dab - (dpa + dpb);
-    return fabs(diff) <= 1.0;   /* the abs.d + c.le.d ($f26 = de−11344 = 1.0) */
-}
+/* fact_two_obj records with the palette (+40) declared as three arrays
+ * of (dx, dy) pairs: the first terminals at +40, the second at +104 and
+ * the half-sizes of the hit box at +168, each indexed by flag - 1. The
+ * vendor indexes them that way in the hit tests: a pair's address is
+ * folded to (i * 39 + k) * 8 + 40, + 104 or + 168. */
+struct FtoObjPt {
+    int name;           /* +0  (FtoObj::name, a QString) */
+    int type;           /* +4 */
+    int flag;           /* +8 */
+    int show;           /* +12 */
+    int w16;            /* +16 */
+    int x, y;           /* +20/+24 */
+    int jd[3];          /* +28/+32/+36 */
+    int pt1[8][2];      /* +40  = FtoObj::pal[0..15] */
+    int pt2[8][2];      /* +104 = FtoObj::pal[16..31] */
+    int pt3[8][2];      /* +168 = FtoObj::pal[32..47] */
+    int rest[20];       /* +232..+308 */
+};
+#define FPT(i) ((*(FtoObjPt (*)[200])fact_two_obj)[i])
 
-/* fotm_hit — THE 8gW common drag-start handler (the 0x525204 block —
- * every array-scan hit converges): adjust_key = <type>; just_obj_no =
- * <idx>; d_x = x−ox, d_y = y−oy; moving = 1; old_x = x; old_y = y. */
-static void fotm_hit(int akey, int jobj, int ox, int oy, int x, int y)
-{
-    adjust_key = akey;
-    just_obj_no = jobj;
-    d_x = x - ox;
-    d_y = y - oy;
-    moving = 1;
-    old_x = x;
-    old_y = y;
-}
+/* One dianxian wire record (848 B). */
+struct DxRec {
+    int name;           /* +0 */
+    int w4;             /* +4 */
+    int end1, end2;     /* +8/+12 the terminal ids */
+    int pt[100][2];     /* +16 the bend points */
+    int cnt;            /* +816 the bend point count */
+    int mode;           /* +820 */
+    int w824;           /* +824 */
+    int rest[5];        /* +828..+844 */
+};
+#define DXS(n) ((*(DxRec (*)[500])dianxian)[n])
+
+/* The distance between (ax, ay) and (bx, by). */
+#define FOTM_DIST(ax, ay, bx, by) \
+    sqrt((double)((ax) - (bx)) * (double)((ax) - (bx)) \
+         + (double)((ay) - (by)) * (double)((ay) - (by)))
 
 int VLECanvasView::find_obj_to_move(int x, int y)
 {
-    /* @0x5244E4 (3836 B — DECODED 8gG, IMPLEMENTED 8gW: THE BIG MULTI-ARRAY
-     * HIT-TEST DISPATCHER — findObject's tail target (the creat_key !=
-     * −1 path + the ret == −1 cleanup path). **IMPLEMENTED 8gW** (the
-     * full ~12-phase transcription below — the phase map that follows
-     * is the decode documentation; the code carries the per-phase
-     * comments). THE PHASE MAP (checkpoint):
-     * PHASE 1 — THE DIANXIAN POINT SCAN (FULLY DECODED): walker =
-     *    dianxian+820 (the [+820] field), 500 records, stride 848 (the
-     *    847+1 split): [+820] == 1 || == 4 → the point count [+816]
-     *    (> 0); each point (walker @+16, +8 stride, [+816] count):
-     *    **the ±9 BOX: point.x−9 < x < point.x+9 && point.y−9 < y <
-     *    point.y+9** → HIT: adjust_dianxian_no = record n; moving = 1;
-     *    **adjust_key = −1** (the wire mode); just_obj_no = the point
-     *    index (the net-zero a2++/a2-- quirk — the findObject family
-     *    artifact); adjust_dianxian_key = 1; return 1.
-     * PHASE 2 — THE WIRE GEOMETRY (the [+820] == 1 && [+816] != 0
-     *    records; the 847n/n/105n counter triple at [24/28/32(sp)];
-     *    the 8gS re-decode CORRECTS the 8gG constant — see below):
-     *    find_dianxian_xy(this, n, 1) + the THREE sqrt distances:
-     *    **dist(dianxian_x, point1), dist((x,y), dianxian_x), dist((x,y),
-     *    point1)** where point1 = (rec+16, rec+20) (the FIRST point)
-     *    and dianxian_x/dianxian_y = *[0x6483A8]/[0x6483AC] (find_dianxian_xy's
-     *    outputs — the [gp-32344]/[gp-24432] slots); **the test
-     *    (@0x524834): |(int)dist(dianxian_x, point1) − (dist((x,y), dianxian_x)
-     *    + dist((x,y), point1))| <= 1.0** — the
-     *    **de−11344/−11340 pair = {0x00000000, 0x3FF00000} = 1.0
-     *    @0x5CD3B0 (f28/f29 → f26 via mov.d) — the 1.0 constant
-     *    SHARED with write_hls/NK2_HLS_fun/fact_to_obj/mouseRelease
-     *    (**THE 8gAC-fix**: the 8gS "0.15857 @0x5CD350 / NOT
-     *    mouseRelease's K" claim was WRONG — 0x5CD350 = de−11440 =
-     *    0.15857 belongs to vlsind ONLY; mouseRelease's K IS the same
-     *    de−11344 = 1.0)** — the collinearity / point-on-segment check
-     *    ((x,y) lies on the dianxian_x—point1 segment within tolerance);
-     *    then find_dianxian_xy(this, n, 2) + the same triple on the
-     *    LAST point (the (106n + count − 1)<<3 + dianxian index —
-     *    [sp+32] = 105n, [sp+24] = n, +847n/848n the counter triple)
-     *    → the hit (the 0x5252A4 target). PLUS the SEGMENT LOOP
-     *    (points i → i+1 while i < count−1 — the same |(int)dist −
-     *    sum| <= 1.0 test on each consecutive pair → the 0x525370
-     *    result). **THE 8gV STRUCTURE (the two-pass + the sub-paths)**:
-     *    PHASE 1 (0x524548) and PHASE 2 are TWO PASSES over the SAME
-     *    terminated wire list (the mode == 0 → next phase): PHASE 1 =
-     *    the ±9 POINT scan (mode 1/4 records only — the point box);
-     *    PHASE 2 = the collinearity GEOMETRY (the walker RESTARTS at
-     *    dianxian+820). PHASE 2's sub-paths: **mode==1 && count!=0 →
-     *    0x524740** (endpoint1 test → endpoint2 test → segment loop);
-     *    **count==0 (mode 1 or 4) → 0x524B10** (endpoint1 + endpoint2
-     *    tests ONLY — no segment loop; the hit → adjust_dianxian_key = s6 =
-     *    1); **mode==4 && count!=0 → SKIP** (the 0x524738 bne s4,1 →
-     *    the next record). **THE UNIFIED PHASE-2 HIT (all three
-     *    sub-paths): adjust_dianxian_key = 1 (the mode/s6 — always 1 here),
-     *    adjust_dianxian_no = n ([sp+24]), adjust_key = −1, return 1** (the
-     *    s4/s6 register tangle resolves to 1 consistently — the 8gV
-     *    finding). (Phase 1's hit is DIFFERENT: 0x524618 — move_prep_
-     *    4c8 = n; moving = 1; adjust_key = −1; just_obj_no = the point
-     *    index; adjust_dianxian_key = 1; return 1.)
-     * PHASE 3 — THE NOTE-ARRAY BOX SCAN (0x7661E8, 100 × 56; the
-     *    8gT re-decode @0x524C88): the flag@0 != 0 gate (the [+0]
-     *    walker); **the box: rec+4 (x1), rec+8 (y1), rec+12 (w),
-     *    rec+16 (h)**: x1 < x < x1+w && y1 < y < y1+h (the STRICT
-     *    slt box) → hit (the 0x525284 target); the a1 = x − x1 drag
-     *    delta (the 0x524CE8 subu — the d_x/d_y source); 100 records,
-     *    stride 56.
-     * PHASE 4 — THE fact_two_obj MOTOR SCAN (200 × 312, the walker
-     *    @+8; the 8gT re-decode @0x524D0C): **the [+8] field is
-     *    POLYMORPHIC — for the MOTOR records it's the TYPE ∈ {93,
-     *    94, 95}** (the v0−93 < 3 sltiu test @0x524DA0 — JLFDJ/
-     *    ZLDDJ/ZLFDJ); records with [+8] == 0 or ∉ {93,94,95} SKIP
-     *    straight to the next array (the 0x524D24 beqz). **THE
-     *    ODDITY (documented, deferred)**: the element index
-     *    8×(39i + count−1) with count = the TYPE (93/94/95) →
-     *    a2 = rec_i + 736..752 = **rec_{i+2} + 112..120 — OUT OF
-     *    RECORD** (the box reads [a2+168]/[a2+172] = rec_{i+2}+280/
-     *    +284 — the write_answer phase-3 short-circuit fields!) —
-     *    the vendor's polymorphic-layout arithmetic; needs runtime
-     *    data to resolve (the connection records — count ≤ 39 — stay
-     *    in-record). The box: [a2+168]±(the xf/yf read @0x524D2C
-     *    [a3+12] = rec+20) → the 0x525234 hit.
-     * PHASE 5 — THE fact_06_3abiao SCAN (0x7F4B28, 200 × 144, the
-     *    walker @+32; @0x524DB0): **the origin box: rec+4−30 < x <
-     *    rec+4+27 && rec+8−30 < y < rec+8+27** (the ASYMMETRIC −30/
-     *    +27 box — the [a1−28]/[a1−24] = rec+4/rec+8 origins) → the
-     *    0x525264 hit.
-     * PHASE 6 — THE fact_3_15vbiao SCAN (0x7EDAA8, 200 × 144, the
-     *    walker @+32; @0x524E28): **the SAME −30/+27 box** → the
-     *    0x5251E8 hit.
-     * PHASE 7 — THE fact_hdbzq SCAN (0x779A68, 50 × 224, the walker
-     *    @+12; @0x524EA0): **the origin box: rec+4−48 < x < rec+4+48
-     *    && rec+8−19 < y < rec+8+19** (the −48/+48 x, −19/+19 y box)
-     *    → the 0x5253A0 hit.
-     * PHASE 8 — THE fact_dcjdq SCAN (0x777FD8, 50 × 136, the walker
-     *    @+12; @0x524F18): **the origin box: rec+4−21 < x < rec+4+21
-     *    && rec+8−14 < y < rec+8+14** → the 0x525380 hit.
-     * PHASE 9 — THE fact_ddszkg SCAN (0x776B88, 50 × 104, the walker
-     *    @+12; @0x524F90): **the origin box: rec+4−26 < x < rec+4+26
-     *    && rec+8−17 < y < rec+8+17** (the 8gU y-box) → 0x5252E4.
-     *    **THE 8gV ddszkg STATION SELECTOR (the 0x5252E4 handler —
-     *    the ONLY scan whose hit does more than the common drag-
-     *    start)**: adjust_key = 71; just_obj_no = t1; d_x/d_y/old_x/
-     *    old_y/moving = 1 (the common); THEN **ddszkg_station ([gp-
-     *    20668]→0x64835C) = the 3-way test: y < (a3−10) → 0 (the
-     *    0x5253C0); else x < t0 → 1 (the 0x5253D0); else → 2 (the
-     *    0x52533C li v1,2)** — the ddszkg (单刀三掷?) station position
-     *    from the click's y/x vs the origin.
-     * PHASE 10 — THE fact_two_obj CITIE SCAN (200 × 312, walker @+8;
-     *    @0x525008): **the [+8] TYPE ∈ {91, 92}** (the v0−91 < 2
-     *    sltiu @0x5250A4 — 线圈与磁铁 citie!); the SAME out-of-record
-     *    element arithmetic as phase 4; the box [a2+168]/[a2+172] ±
-     *    (rec+20 xf, rec+24 yf) → the 0x525234 hit.
-     * PHASE 11 — THE fact_two_obj CONNECTION SCAN (200 × 312, walker
-     *    @+8; @0x5250A8): **NO type filter — ALL [+8] != 0 records**
-     *    (the connections, count ≤ 39 — in-record); the same box →
-     *    the 0x5252C8 hit.
-     * PHASE 12 — THE pic SCAN (0x648934, 200 × 16, the [gp-21540]
-     *    slot; @0x525138): **the CENTER±HALF box** — the [v0] width +
-     *    the (v1>>31 + v1)>>1 rounding center → x ∈ [cx−w/2, cx+w/2]
-     *    && y ∈ [cy−h/2, cy+h/2] → the 0x525350 hit.
-     * **THE COMMON HIT HANDLER (the 8gU drag-start @0x525204 — every
-     *    scan's hit converges)**: (1) **adjust_key = <the type value>**
-     *    (the per-scan li: 41 = 3_15vbiao/06_3abiao; the two_obj scans
-     *    write their type); (2) **just_obj_no = <the record index>**
-     *    (the [gp-26912] slot); (3) **d_x = x − origin_x; d_y = y −
-     *    origin_y** (the [gp-24960]→0x648370 = d_x, [gp-29204]→
-     *    0x648374 = d_y); (4) **moving = 1** (the [gp-25124]→0x64837C);
-     *    (5) **old_x = x; old_y = y** (the [gp-25968]/[gp-28448]
-     *    slots); (6) **return 1** (the 0x524654 epilogue). (THE
-     *    0x525234/0x5252C8 two_obj handlers: **adjust_key = [fact_two_
-     *    obj + 8·elem + 4]** (the COMPUTED field — for a count=1
-     *    connection that's rec+4 = the record's TYPE; the 8gV finding)
-     *    + just_obj_no = t1 (the element index). THE EXACT adjust_key
-     *    MAP (8gV): **41 = 3_15vbiao; 51 = 06_3abiao; 1000 = note;
-     *    71 = ddszkg (+ the station selector); 4000 = pic; 81 = dcjdq;
-     *    12 = hdbzq; two_obj = the computed [rec+8·elem+4]; −1 = the
-     *    wire (phases 1/2)**.)
-     * (THE 8gU SCAN TABLE — ~12 scans: (1) ±9 dianxian points; (2)
-     *    1.0 collinearity wire; (3) note x1/w/y1/h; (4) two_obj
-     *    motors 93-95; (5) 06_3abiao −30/+27; (6) 3_15vbiao −30/+27;
-     *    (7) hdbzq −48/+48 & −19/+19; (8) dcjdq −21/+21 & −14/+14;
-     *    (9) ddszkg −26/+26 & −17/+17 (+ the station); (10) two_obj
-     *    citie 91-92; (11) two_obj connections (all); (12) pic
-     *    center±half. **THE REAL is deferred (8gV): the phase-4/10
-     *    [rec+8]∈{91-95}-vs-flag contradiction (the dead-code oddity)
-     *    + the phase-2 two-pass/sub-path tangle + the gate-inert
-     *    (mouse-driven) unverifiability — the map is now COMPLETE
-     *    (a future REAL is a pure transcription); the runtime data
-     *    would settle the phase-4/10 semantics.**
-     * THE RESULT BLOCKS: 0x525204 = **THE DRAG START**: d_x = a1,
-     *    d_y = a2 (the declared drag deltas @0x648370/74), moving = 1,
-     *    old_x = x, old_y = y → return; 0x525380: adjust_key = 81 +
-     *    just_obj_no = a3 + a1 = x−?, a2 = y−? → falls into 0x525204.
-     * THE DEPS: find_dianxian_xy (**the 8gK REAL** — dianxian_x/dianxian_y its
-     *    outputs), sqrt ✓, the declared globals (adjust_dianxian_key/4c8,
-     *    moving, d_x/d_y, old_x/old_y, ddszkg_station, adjust_key,
-     *    just_obj_no). **THE 8gS SLOT RESOLUTIONS (phase 1 — all
-     *    confirmed)**: [gp-21924]→&adjust_dianxian_no (0x6484C8);
-     *    [gp-25124]→&moving (0x64837C); [gp-27628]→&adjust_dianxian_key
-     *    (0x6484C4); [gp-29680]→&adjust_key; [gp-26912]→&just_obj_no;
-     *    [gp-20668]→&ddszkg_station (0x64835C); [gp-32344]→&dianxian_x;
-     *    [gp-24432]→&dianxian_y. The net-zero ++/-- hit artifacts (the
-     *    findObject family pattern — the 0x524618/0x52461C a2++/a2--
-     *    before the just_obj_no store). */
+    /* @0x5244E4 (3836 B): find what a click at (x, y) grabs, in this
+     * order, and set up the drag. Returns 1 on a hit; otherwise sets
+     * adjust_key = 0 and returns 0.
+     *
+     * 1. A bend point of a wire in mode 1 or 4 (a 17 x 17 box):
+     *    adjust_dianxian_no = the wire, just_obj_no = the point,
+     *    adjust_key = -1, adjust_dianxian_key = 1, moving = 1.
+     * 2. A wire segment in mode 1 or 4: the click is on the segment
+     *    from a to b when |(int)|ab| - (|pa| + |pb|)| <= 1.0. A wire
+     *    without bend points is the segment between its two terminals
+     *    (find_dianxian_xy). A mode-1 wire with bend points is
+     *    terminal 1 to the first point, terminal 2 to the last point,
+     *    then point j to j + 1. (A mode-4 wire with bend points has no
+     *    segment test.) adjust_dianxian_key = 1, adjust_dianxian_no =
+     *    the wire, adjust_key = -1; moving is not set.
+     * 3. A note (zhu_shi_s) box: adjust_key = 1000.
+     * 4. fact_two_obj, only while the leading records have flag 93..95
+     *    (the scan stops at the first other record, so in practice it
+     *    tests nothing; the box half-sizes are then read far outside
+     *    the record. Vendor quirk, kept.)
+     * 5. 06_3abiao (adjust_key 51) and 6. 3_15vbiao (41): the box
+     *    (x0 - 30, x0 + 27) x (y0 - 30, y0 + 27).
+     * 7. hdbzq (12): +-48 x +-19.  8. dcjdq (81): +-21 x +-14.
+     * 9. ddszkg (71): +-26 x +-17; ddszkg_station = 0 if y < y0 - 10,
+     *    else 1 if x < x0, else 2.
+     * 10. fact_two_obj, stopping at the first record with flag 91 or
+     *    92, and 11. fact_two_obj, all records: the box (x0, y0) +-
+     *    pt3[flag - 1]; adjust_key = the record's type.
+     * 12. A picture: its image's width and height around (x0, y0);
+     *    adjust_key = 4000.
+     * Steps 3-12 set just_obj_no = the record, d_x/d_y = the click
+     * relative to the origin, moving = 1 and old_x/old_y = (x, y). All
+     * lists end at the first record whose in-use field is 0. */
     int i, j;
-    int* w;
-    int* rec;
+    int x1, y1, x2, y2;
+    double d1, d2, d3;
 
-    /* PHASE 1 — the ±9 dianxian POINT scan (the mode 1/4 wires; the
-     * ±9 STRICT box on each point). Hit (0x524618): adjust_dianxian_no = i;
-     * moving = 1; adjust_key = −1; just_obj_no = the point index (the
-     * net-zero a2++/a2-- quirk); adjust_dianxian_key = 1; return 1. */
     for (i = 0; i < 500; i++) {
-        w = dianxian + i * 212;
-        int mode = w[205];              /* +820 */
-        if (mode == 0)
-            break;                      /* the terminated list → phase 2 */
-        if (mode != 1 && mode != 4)
-            continue;
-        int cnt = w[204];               /* +816 */
-        if (cnt <= 0)
-            continue;
-        {
-            int* pts = (int*)((char*)w + 16);
-            for (j = 0; j < cnt; j++) {
-                int px = pts[2*j], py = pts[2*j + 1];
-                if (x > px - 9 && x < px + 9 && y > py - 9 && y < py + 9) {
+        if (DXS(i).mode == 0)
+            break;
+        if (DXS(i).mode == 1 || DXS(i).mode == 4) {
+            for (j = 0; j < DXS(i).cnt; j++) {
+                if (x > DXS(i).pt[j][0] - 9 && x < DXS(i).pt[j][0] + 9
+                    && y > DXS(i).pt[j][1] - 9 && y < DXS(i).pt[j][1] + 9) {
                     adjust_dianxian_no = i;
                     moving = 1;
                     adjust_key = -1;
@@ -4018,260 +3878,271 @@ int VLECanvasView::find_obj_to_move(int x, int y)
         }
     }
 
-    /* PHASE 2 — the collinearity wire GEOMETRY (the mode 1/4 wires;
-     * the 1.0 three-sqrt test). THE SUB-PATHS: mode1&&cnt!=0 →
-     * endpoint1 + endpoint2 + segment loop; cnt==0 (mode 1 or 4) →
-     * anchor1—anchor2 (0x524B10); mode4&&cnt!=0 → skip. THE UNIFIED
-     * HIT: adjust_dianxian_key = 1; adjust_dianxian_no = i; adjust_key = −1;
-     * return 1. */
     for (i = 0; i < 500; i++) {
-        w = dianxian + i * 212;
-        int mode = w[205];
-        if (mode == 0)
-            break;                      /* → phase 3 */
-        if (mode != 1 && mode != 4)
-            continue;
-        int cnt = w[204];
-        if (cnt == 0) {
-            /* the anchor test (0x524B10): the two find_dianxian_xy
-             * anchors, no points */
-            find_dianxian_xy(i, 1);
-            {
-                int a1x = dianxian_x, a1y = dianxian_y;
+        if (DXS(i).mode == 0)
+            break;
+        if (DXS(i).mode == 1 || DXS(i).mode == 4) {
+            if (DXS(i).cnt == 0) {
+                find_dianxian_xy(i, 1);
+                x1 = dianxian_x;
+                y1 = dianxian_y;
                 find_dianxian_xy(i, 2);
-                if (fotm_collinear(a1x, a1y, dianxian_x, dianxian_y, x, y))
-                    goto phase2_hit;
-            }
-        } else if (mode == 1) {
-            /* endpoint 1 (point1 = rec+16/rec+20) */
-            find_dianxian_xy(i, 1);
-            if (fotm_collinear(dianxian_x, dianxian_y, w[4], w[5], x, y))
-                goto phase2_hit;
-            /* endpoint 2 (the LAST point) */
-            find_dianxian_xy(i, 2);
-            {
-                int* last = (int*)((char*)w + 16 + 8 * (cnt - 1));
-                if (fotm_collinear(dianxian_x, dianxian_y, last[0], last[1], x, y))
-                    goto phase2_hit;
-            }
-            /* the segment loop (the consecutive point pairs) */
-            {
-                int* pts = (int*)((char*)w + 16);
-                for (j = 0; j < cnt - 1; j++) {
-                    if (fotm_collinear(pts[2*j], pts[2*j + 1],
-                                       pts[2*j + 2], pts[2*j + 3], x, y))
-                        goto phase2_hit;
+                x2 = dianxian_x;
+                y2 = dianxian_y;
+                d1 = FOTM_DIST(x1, y1, x2, y2);
+                d2 = FOTM_DIST(x, y, x1, y1);
+                d3 = FOTM_DIST(x, y, x2, y2);
+                if (fabs((int)d1 - (d2 + d3)) <= 1.0) {
+                    adjust_dianxian_key = 1;
+                    adjust_dianxian_no = i;
+                    adjust_key = -1;
+                    return 1;
+                }
+            } else if (DXS(i).mode == 1) {
+                find_dianxian_xy(i, 1);
+                x1 = dianxian_x;
+                y1 = dianxian_y;
+                x2 = DXS(i).pt[0][0];
+                y2 = DXS(i).pt[0][1];
+                d1 = FOTM_DIST(x1, y1, x2, y2);
+                d2 = FOTM_DIST(x, y, x1, y1);
+                d3 = FOTM_DIST(x, y, x2, y2);
+                if (fabs((int)d1 - (d2 + d3)) <= 1.0) {
+                    adjust_dianxian_key = 1;
+                    adjust_dianxian_no = i;
+                    adjust_key = -1;
+                    return 1;
+                }
+                find_dianxian_xy(i, 2);
+                x1 = dianxian_x;
+                y1 = dianxian_y;
+                x2 = DXS(i).pt[DXS(i).cnt - 1][0];
+                y2 = DXS(i).pt[DXS(i).cnt - 1][1];
+                d1 = FOTM_DIST(x1, y1, x2, y2);
+                d2 = FOTM_DIST(x, y, x1, y1);
+                d3 = FOTM_DIST(x, y, x2, y2);
+                if (fabs((int)d1 - (d2 + d3)) <= 1.0) {
+                    adjust_dianxian_key = 1;
+                    adjust_dianxian_no = i;
+                    adjust_key = -1;
+                    return 1;
+                }
+                for (j = 0; j < 100; j++) {
+                    if (j >= DXS(i).cnt - 1)
+                        break;
+                    x1 = DXS(i).pt[j][0];
+                    y1 = DXS(i).pt[j][1];
+                    x2 = DXS(i).pt[j + 1][0];
+                    y2 = DXS(i).pt[j + 1][1];
+                    d1 = FOTM_DIST(x1, y1, x2, y2);
+                    d2 = FOTM_DIST(x, y, x1, y1);
+                    d3 = FOTM_DIST(x, y, x2, y2);
+                    if (fabs((int)d1 - (d2 + d3)) <= 1.0) {
+                        adjust_dianxian_key = 1;
+                        adjust_dianxian_no = i;
+                        adjust_key = -1;
+                        return 1;
+                    }
                 }
             }
         }
-        /* mode==4 && cnt!=0 → skip */
     }
-    goto phase3_start;
-phase2_hit:
-    adjust_dianxian_key = 1;
-    adjust_dianxian_no = i;
-    adjust_key = -1;
-    return 1;
 
-phase3_start:
-    /* PHASE 3 — the note-array box (0x7661E8, 100×56; the flag@0
-     * gate; the x1<y1<w<h STRICT box). adjust_key = 1000. */
     for (i = 0; i < 100; i++) {
-        rec = zhu_shi_s + i * 14;      /* 56 B = 14 words */
-        if (rec[0] == 0)
-            break;                      /* → phase 4 */
-        {
-            int x1 = rec[1], y1 = rec[2], ww = rec[3], hh = rec[4];
-            if (x > x1 && x < x1 + ww && y > y1 && y < y1 + hh) {
-                fotm_hit(1000, i, x1, y1, x, y);
-                return 1;
-            }
+        if (ZSS(i).flag == 0)
+            break;
+        if (x > ZSS(i).x && x < ZSS(i).x + ZSS(i).w12
+            && y > ZSS(i).y && y < ZSS(i).y + ZSS(i).w16) {
+            adjust_key = 1000;
+            just_obj_no = i;
+            d_x = x - ZSS(i).x;
+            d_y = y - ZSS(i).y;
+            moving = 1;
+            old_x = x;
+            old_y = y;
+            return 1;
         }
     }
 
-    /* PHASE 4 — the fact_two_obj MOTOR scan ([rec+8] ∈ {93,94,95}) —
-     * **DEAD (8gV)**: the create* family stores the TYPE at [rec+4],
-     * the flag (0/1) at [rec+8]; the flag never matches {93,94,95} →
-     * the first record falls through to phase 5. Transcribed
-     * faithfully (the box is unreachable). */
     for (i = 0; i < 200; i++) {
-        rec = fact_two_obj + i * 78;
-        int f = rec[2];                 /* +8 — the flag */
-        if (f < 93 || f > 95)
-            break;                      /* → phase 5 (always) */
-        {
-            int* elem = rec + (f - 1) * 2;
-            int xf = rec[5], yf = rec[6];
-            int rx = elem[42], ry = elem[43];
-            if (x > xf - rx && x < xf + rx && y > yf - ry && y < yf + ry) {
-                fotm_hit(rec[1], i, xf, yf, x, y);
-                return 1;
-            }
+        if (FPT(i).flag == 0)
+            break;
+        if (FPT(i).flag != 93 && FPT(i).flag != 94 && FPT(i).flag != 95)
+            break;
+        if (x > FPT(i).x - FPT(i).pt3[FPT(i).flag - 1][0]
+            && x < FPT(i).x + FPT(i).pt3[FPT(i).flag - 1][0]
+            && y > FPT(i).y - FPT(i).pt3[FPT(i).flag - 1][1]
+            && y < FPT(i).y + FPT(i).pt3[FPT(i).flag - 1][1]) {
+            adjust_key = FPT(i).type;
+            just_obj_no = i;
+            d_x = x - FPT(i).x;
+            d_y = y - FPT(i).y;
+            moving = 1;
+            old_x = x;
+            old_y = y;
+            return 1;
         }
     }
 
-    /* PHASE 5 — fact_06_3abiao (200×144, the walker @+32; the
-     * rec+4−30 < x < rec+4+27 && rec+8−30 < y < rec+8+27 box).
-     * adjust_key = 51. */
     for (i = 0; i < 200; i++) {
-        rec = fact_06_3abiao + i * 36;
-        if (rec[8] == 0)
-            break;                      /* → phase 6 */
-        {
-            int ox = rec[1], oy = rec[2];
-            if (x > ox - 30 && x < ox + 27 && y > oy - 30 && y < oy + 27) {
-                fotm_hit(51, i, ox, oy, x, y);
-                return 1;
-            }
+        if (fact_06_3abiao[i * 36 + 8] == 0)
+            break;
+        if (x > fact_06_3abiao[i * 36 + 1] - 30
+            && x < fact_06_3abiao[i * 36 + 1] + 27
+            && y > fact_06_3abiao[i * 36 + 2] - 30
+            && y < fact_06_3abiao[i * 36 + 2] + 27) {
+            adjust_key = 51;
+            just_obj_no = i;
+            d_x = x - fact_06_3abiao[i * 36 + 1];
+            d_y = y - fact_06_3abiao[i * 36 + 2];
+            moving = 1;
+            old_x = x;
+            old_y = y;
+            return 1;
         }
     }
 
-    /* PHASE 6 — fact_3_15vbiao (200×144, the SAME −30/+27 box).
-     * adjust_key = 41. */
     for (i = 0; i < 200; i++) {
-        rec = fact_3_15vbiao + i * 36;
-        if (rec[8] == 0)
-            break;                      /* → phase 7 */
-        {
-            int ox = rec[1], oy = rec[2];
-            if (x > ox - 30 && x < ox + 27 && y > oy - 30 && y < oy + 27) {
-                fotm_hit(41, i, ox, oy, x, y);
-                return 1;
-            }
+        if (fact_3_15vbiao[i * 36 + 8] == 0)
+            break;
+        if (x > fact_3_15vbiao[i * 36 + 1] - 30
+            && x < fact_3_15vbiao[i * 36 + 1] + 27
+            && y > fact_3_15vbiao[i * 36 + 2] - 30
+            && y < fact_3_15vbiao[i * 36 + 2] + 27) {
+            adjust_key = 41;
+            just_obj_no = i;
+            d_x = x - fact_3_15vbiao[i * 36 + 1];
+            d_y = y - fact_3_15vbiao[i * 36 + 2];
+            moving = 1;
+            old_x = x;
+            old_y = y;
+            return 1;
         }
     }
 
-    /* PHASE 7 — fact_hdbzq (50×224, the walker @+12; the rec+4−48 <
-     * x < rec+4+48 && rec+8−19 < y < rec+8+19 box). adjust_key = 12. */
     for (i = 0; i < 50; i++) {
-        rec = fact_hdbzq + i * 56;
-        if (rec[3] == 0)
-            break;                      /* → phase 8 */
-        {
-            int ox = rec[1], oy = rec[2];
-            if (x > ox - 48 && x < ox + 48 && y > oy - 19 && y < oy + 19) {
-                fotm_hit(12, i, ox, oy, x, y);
-                return 1;
-            }
+        if (fact_hdbzq[i * 56 + 3] == 0)
+            break;
+        if (x > fact_hdbzq[i * 56 + 1] - 48 && x < fact_hdbzq[i * 56 + 1] + 48
+            && y > fact_hdbzq[i * 56 + 2] - 19
+            && y < fact_hdbzq[i * 56 + 2] + 19) {
+            adjust_key = 12;
+            just_obj_no = i;
+            d_x = x - fact_hdbzq[i * 56 + 1];
+            d_y = y - fact_hdbzq[i * 56 + 2];
+            moving = 1;
+            old_x = x;
+            old_y = y;
+            return 1;
         }
     }
 
-    /* PHASE 8 — fact_dcjdq (50×136, the walker @+12; the rec+4−21 <
-     * x < rec+4+21 && rec+8−14 < y < rec+8+14 box). adjust_key = 81. */
     for (i = 0; i < 50; i++) {
-        rec = fact_dcjdq + i * 34;
-        if (rec[3] == 0)
-            break;                      /* → phase 9 */
-        {
-            int ox = rec[1], oy = rec[2];
-            if (x > ox - 21 && x < ox + 21 && y > oy - 14 && y < oy + 14) {
-                fotm_hit(81, i, ox, oy, x, y);
-                return 1;
-            }
+        if (fact_dcjdq[i * 34 + 3] == 0)
+            break;
+        if (x > fact_dcjdq[i * 34 + 1] - 21 && x < fact_dcjdq[i * 34 + 1] + 21
+            && y > fact_dcjdq[i * 34 + 2] - 14
+            && y < fact_dcjdq[i * 34 + 2] + 14) {
+            adjust_key = 81;
+            just_obj_no = i;
+            d_x = x - fact_dcjdq[i * 34 + 1];
+            d_y = y - fact_dcjdq[i * 34 + 2];
+            moving = 1;
+            old_x = x;
+            old_y = y;
+            return 1;
         }
     }
 
-    /* PHASE 9 — fact_ddszkg (50×104, the walker @+12; the rec+4−26 <
-     * x < rec+4+26 && rec+8−17 < y < rec+8+17 box). adjust_key = 71
-     * + **THE STATION SELECTOR**: y < oy−10 → 0; else x < ox → 1;
-     * else → 2. */
     for (i = 0; i < 50; i++) {
-        rec = fact_ddszkg + i * 26;
-        if (rec[3] == 0)
-            break;                      /* → phase 10 */
-        {
-            int ox = rec[1], oy = rec[2];
-            if (x > ox - 26 && x < ox + 26 && y > oy - 17 && y < oy + 17) {
-                fotm_hit(71, i, ox, oy, x, y);
-                ddszkg_station = (y < oy - 10) ? 0 : (x < ox) ? 1 : 2;
-                return 1;
-            }
+        if (fact_ddszkg[i * 26 + 3] == 0)
+            break;
+        if (x > fact_ddszkg[i * 26 + 1] - 26 && x < fact_ddszkg[i * 26 + 1] + 26
+            && y > fact_ddszkg[i * 26 + 2] - 17
+            && y < fact_ddszkg[i * 26 + 2] + 17) {
+            adjust_key = 71;
+            just_obj_no = i;
+            d_x = x - fact_ddszkg[i * 26 + 1];
+            d_y = y - fact_ddszkg[i * 26 + 2];
+            old_x = x;
+            old_y = y;
+            moving = 1;
+            if (y < fact_ddszkg[i * 26 + 2] - 10)
+                ddszkg_station = 0;
+            else if (x < fact_ddszkg[i * 26 + 1])
+                ddszkg_station = 1;
+            else
+                ddszkg_station = 2;
+            return 1;
         }
     }
 
-    /* PHASE 10 — the fact_two_obj CITIE scan ([rec+8] ∈ {91,92}) —
-     * **DEAD (8gV)**: the flag never matches {91,92} → phase 11. */
     for (i = 0; i < 200; i++) {
-        rec = fact_two_obj + i * 78;
-        int f = rec[2];
-        if (f < 91 || f > 92)
-            break;                      /* → phase 11 (always) */
-        {
-            int* elem = rec + (f - 1) * 2;
-            int xf = rec[5], yf = rec[6];
-            int rx = elem[42], ry = elem[43];
-            if (x > xf - rx && x < xf + rx && y > yf - ry && y < yf + ry) {
-                fotm_hit(rec[1], i, xf, yf, x, y);
-                return 1;
-            }
+        if (FPT(i).flag == 0)
+            break;
+        if (FPT(i).flag == 91 || FPT(i).flag == 92)
+            break;
+        if (x > FPT(i).x - FPT(i).pt3[FPT(i).flag - 1][0]
+            && x < FPT(i).x + FPT(i).pt3[FPT(i).flag - 1][0]
+            && y > FPT(i).y - FPT(i).pt3[FPT(i).flag - 1][1]
+            && y < FPT(i).y + FPT(i).pt3[FPT(i).flag - 1][1]) {
+            adjust_key = FPT(i).type;
+            just_obj_no = i;
+            d_x = x - FPT(i).x;
+            d_y = y - FPT(i).y;
+            moving = 1;
+            old_x = x;
+            old_y = y;
+            return 1;
         }
     }
 
-    /* PHASE 11 — the fact_two_obj CONNECTION scan (**NO type filter —
-     * ALL [rec+8] != 0 records**; the variable-radius box xf±[rec+168],
-     * yf±[rec+172] — **adjust_key = [rec+4] = the record's TYPE**). */
     for (i = 0; i < 200; i++) {
-        rec = fact_two_obj + i * 78;
-        int f = rec[2];                 /* +8 — the flag */
-        if (f == 0)
-            break;                      /* → phase 12 */
-        {
-            int* elem = rec + (f - 1) * 2;   /* f=1 → rec */
-            int xf = rec[5], yf = rec[6];
-            int rx = elem[42], ry = elem[43];
-            if (x > xf - rx && x < xf + rx && y > yf - ry && y < yf + ry) {
-                fotm_hit(rec[1], i, xf, yf, x, y);
-                return 1;
-            }
+        if (FPT(i).flag == 0)
+            break;
+        if (x > FPT(i).x - FPT(i).pt3[FPT(i).flag - 1][0]
+            && x < FPT(i).x + FPT(i).pt3[FPT(i).flag - 1][0]
+            && y > FPT(i).y - FPT(i).pt3[FPT(i).flag - 1][1]
+            && y < FPT(i).y + FPT(i).pt3[FPT(i).flag - 1][1]) {
+            adjust_key = FPT(i).type;
+            just_obj_no = i;
+            d_x = x - FPT(i).x;
+            d_y = y - FPT(i).y;
+            moving = 1;
+            old_x = x;
+            old_y = y;
+            return 1;
         }
     }
 
-    /* PHASE 12 — the pic scan (0x648934, 200×16; the [entry+12] B-ptr
-     * guard; **the CENTER±HALF box** — the literal pointer chase
-     * [entry+0]→[·]→{+4 width, +8 height} (the 8gW finding: the
-     * semantics need saveToFile/loadOriginalImage, but the chase is
-     * transcribed literally)). adjust_key = 4000. */
     for (i = 0; i < 200; i++) {
-        int* e = pic + i * 4;           /* the 16-B entry */
-        if (e[3] == 0)                  /* +12 — the B-ptr guard */
-            break;                      /* → return 0 (the last phase) */
-        {
-            int* P = (int*)e[0];        /* +0 — the image-descriptor ptr */
-            int* Q = (int*)P[0];        /* [P+0] — the chase */
-            int cx = e[1], cy = e[2];   /* +4, +8 — the center */
-            int hw = Q[1] / 2;          /* [Q+4] / 2 — the width/2 */
-            int hh = Q[2] / 2;          /* [Q+8] / 2 — the height/2 */
-            if (x > cx - hw && x < cx + hw && y > cy - hh && y < cy + hh) {
-                fotm_hit(4000, i, cx, cy, x, y);
-                return 1;
-            }
+        if (PIC(i).flag == 0)
+            break;
+        if (x > PIC(i).x - PIC(i).img->width() / 2
+            && x < PIC(i).x + PIC(i).img->width() / 2
+            && y > PIC(i).y - PIC(i).img->height() / 2
+            && y < PIC(i).y + PIC(i).img->height() / 2) {
+            adjust_key = 4000;
+            just_obj_no = i;
+            d_x = x - PIC(i).x;
+            d_y = y - PIC(i).y;
+            moving = 1;
+            old_x = x;
+            old_y = y;
+            return 1;
         }
     }
 
-    return 0;   /* no hit — findObject's tail → find_obj_to_move's 0 */
+    adjust_key = 0;
+    return 0;
 }
+
+#undef FOTM_DIST
 
 /* The terminal scans below (find_dianxian_xy, do_creat_dianxian) are
  * written out inline, as in the vendor. */
 extern int fact_dcjdq[];   /* defined below */
 
-/* fact_two_obj records with the palette (+40) declared as two arrays
- * of (dx, dy) pairs, the first terminals at +40 and the second at +104.
- * The vendor indexes them that way in the terminal scans: a pair's
- * address is folded to (i * 39 + k) * 8 + 40 or + 104. */
-struct FtoObjPt {
-    int name;           /* +0  (FtoObj::name, a QString) */
-    int type;           /* +4 */
-    int flag;           /* +8 */
-    int show;           /* +12 */
-    int w16;            /* +16 */
-    int x, y;           /* +20/+24 */
-    int jd[3];          /* +28/+32/+36 */
-    int pt1[8][2];      /* +40  = FtoObj::pal[0..15] */
-    int pt2[16][2];     /* +104 = FtoObj::pal[16..47] */
-    int rest[20];       /* +232..+308 */
-};
-#define FPT(i) ((*(FtoObjPt (*)[200])fact_two_obj)[i])
 
 /* find_dianxian_xy: look up the terminal whose id is ID and set x, y to
  * its position (origin + offset), then go to DONE. Falls through to
