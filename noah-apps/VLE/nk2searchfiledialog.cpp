@@ -83,20 +83,17 @@ void NK2SearchFileDialog::initUI()
     setGeometry(s_nk2Rect);   /* 205x79; ours was 261x145 until 2026-12-18 */
     QPixmap bg = nk2LoadPixmap(QString("bg_popup_large"));
     setBackgroundPixmap(bg);
-    QLabel* lab1 = new QLabel(tr("\xcb\xd1\xcb\xf7..."), this, 0);  /* GBK "搜索..." */
-    m_label168 = lab1;
-    lab1->setBackgroundOrigin(QWidget::ParentOrigin);
-    lab1->setBackgroundPixmap(bg);
-    lab1->setFixedWidth(185);
-    QLabel* lab2 = new QLabel(this, 0);
-    m_label172 = lab2;
-    lab2->setBackgroundOrigin(QWidget::ParentOrigin);
-    lab2->setBackgroundPixmap(bg);
-    lab2->setFixedWidth(185);
-    QVBoxLayout* layout = new QVBoxLayout(this, 10, 8);
-    m_layout176 = layout;
-    layout->addWidget(lab1);
-    layout->addWidget(lab2);
+    m_label168 = new QLabel(tr("\xcb\xd1\xcb\xf7..."), this, 0);  /* GBK "搜索..." */
+    m_label168->setBackgroundOrigin(QWidget::ParentOrigin);
+    m_label168->setBackgroundPixmap(bg);
+    m_label168->setFixedWidth(185);
+    m_label172 = new QLabel(this, 0);
+    m_label172->setBackgroundOrigin(QWidget::ParentOrigin);
+    m_label172->setBackgroundPixmap(bg);
+    m_label172->setFixedWidth(185);
+    m_layout176 = new QVBoxLayout(this, 10, 8);
+    m_layout176->addWidget(m_label168);
+    m_layout176->addWidget(m_label172);
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
 }
 
