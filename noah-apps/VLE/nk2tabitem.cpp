@@ -100,11 +100,10 @@ void NK2TabItem::mouseReleaseEvent(QMouseEvent* e)
 {
     /* vendor @0x45df40: if priv->pressed → clicked(priv->id)
      * (0x45df78 — THE id consumer) + pressed = false (0x45df8c);
-     * then the base tail via [0x646514]. ARTIFACT: the runtime slot
-     * resolves to QWidget::setFocusProxy (probe 0x2ba5be84 = libqte
-     * 0x2e9e84) — a broken tail call (setFocusProxy(this, event));
-     * the intent = QWidget::mouseReleaseEvent — documented deviation
-     * (the same loader-artifact family as rightbtnClicked→setOpen). */
+     * then the base tail QWidget::mouseReleaseEvent via .got
+     * [0x64651c] (gp 0x64c6e0 - 25028). An earlier reading put the
+     * slot at 0x646514 (setFocusProxy) and called this a broken tail
+     * call; that was an off-by-8 address error (2026-12-19). Exact. */
     if (m_priv->pressed) {
         clicked(m_priv->id);
         m_priv->pressed = false;
@@ -133,18 +132,19 @@ void NK2TabItem::paintEvent(QPaintEvent*)
      * -1,0,0 materialized ✓; the crect corner reads @0x45eba4-0x45ebec
      * ≡ geometry().width()/height() EXACT) → end() @0x45ec0c + ~QPainter
      * @0x45ec24. The inlined QString dtor of the "noah" temporary
-     * (@0x45eb5c-0x45ec6c — refcount-- → deleteSelf) reads a ZERO slot
-     * for the shared-null check (the vendor-linker artifact — the §9c
-     * family, the same shape as initUI's @0x4c91d0) — our C++ handles
-     * it (the temporary's destruction order vs setFont: behaviourally
-     * identical — the QFont holds its own family copy). */
+     * (@0x45eb5c-0x45ec6c — refcount-- → deleteSelf) compares with
+     * QString::shared_null, a loader-filled .got import (not an
+     * artifact). Source shape (2026-12-19, identical): the two
+     * drawPixmap calls as if/else, the QFont as a temporary passed to
+     * setFont (destroyed right after it), width()/height(). */
     QPainter p;
     p.begin(this);
-    p.drawPixmap(0, 0, m_priv->active ? m_priv->pxClicked : m_priv->pxNormal);
-    QFont fnt(QString("noah"), 12, 50);
-    p.setFont(fnt);
-    const QRect& r = geometry();
-    p.drawText(0, 0, r.width(), r.height(), Qt::AlignCenter, m_priv->text,
+    if (m_priv->active)
+        p.drawPixmap(0, 0, m_priv->pxClicked);
+    else
+        p.drawPixmap(0, 0, m_priv->pxNormal);
+    p.setFont(QFont(QString("noah"), 12, 50));
+    p.drawText(0, 0, width(), height(), Qt::AlignCenter, m_priv->text,
                -1, 0, 0);
     p.end();
 }

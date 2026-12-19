@@ -94,8 +94,7 @@ void NK2WaitDialog::start()
         m_timer180s = new QTimer(this, 0);
         connect(m_timer180s, SIGNAL(timeout()), this, SLOT(stop()));
     }
-    QPixmap pm = nk2LoadPixmap(QString("bg_popup_small"));
-    setBackgroundPixmap(pm);
+    setBackgroundPixmap(nk2LoadPixmap(QString("bg_popup_small")));
     show();
     qApp->installEventFilter(this);
     m_timer50->start(50, TRUE);
@@ -109,8 +108,8 @@ void NK2WaitDialog::procOneStep()
      * accumulation) → update() @0x4533b0 → qApp->processEvents()
      * @0x4533d4 (the repaint flush — the §9c-resolved qApp slot — the
      * vlColorLabel mouseRelease pattern). The inlined QString dtor's
-     * shared-null check reads a ZERO slot (the vendor-linker artifact —
-     * the §9c family) — our C++ handles it. */
+     * shared-null check reads the loader-filled QString::shared_null
+     * import. */
     m_step232 = 3;
     m_text += QString("...");
     update();

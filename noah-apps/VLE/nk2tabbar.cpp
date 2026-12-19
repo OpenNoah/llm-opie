@@ -253,13 +253,11 @@ void NK2TabBar::leftbtnClicked()
 
 void NK2TabBar::rightbtnClicked()
 {
-    /* vendor @0x45c004 (28 B): the tail via [0x645b2c] — ARTIFACT:
-     * the load-resolved slot = QListViewItem::setOpen (probe
-     * 0x2babfec4 = libqte 0x34dec4) — a broken tail call (setOpen
-     * reinterpreted onto the NK2TabBar — it would rewrite bit 15 of
-     * [this+16]); the intent = rightKeyPress (the leftbtn symmetry —
-     * the same loader-artifact family as mouseRelease→setFocusProxy).
-     * Documented deviation. */
+    /* vendor @0x45c004 (28 B): the tail rightKeyPress via .got
+     * [0x645b34] (gp 0x64c6e0 - 27564; the entry holds 0x45be68). An
+     * earlier reading put the slot at 0x645b2c (QListViewItem::setOpen)
+     * and called this a broken tail call; that was an off-by-8 address
+     * error (2026-12-19). Exact. */
     rightKeyPress();
 }
 

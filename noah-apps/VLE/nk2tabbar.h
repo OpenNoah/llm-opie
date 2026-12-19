@@ -30,11 +30,9 @@
  *       PURE QWidget base tails (runtime-probed: [0x646fc0] =
  *       QWidget::keyPressEvent, [0x646c3c] = QWidget::focusInEvent).
  *   leftbtnClicked @0x45c194 (28 B) — tail leftKeyPress ([0x644f04]
- *       = 0x45c020 direct). rightbtnClicked @0x45c004 (28 B) — the
- *       [0x645b2c] slot RESOLVES AT LOAD TO QListViewItem::setOpen
- *       (probe 0x2babfec4 = libqte 0x34dec4) — a broken tail call;
- *       the intent = rightKeyPress (the leftbtn symmetry) — the
- *       reconstruction tails rightKeyPress (documented deviation).
+ *       = 0x45c020 direct). rightbtnClicked @0x45c004 (28 B) — tail
+ *       rightKeyPress ([0x645b34] = 0x45be68; the old "setOpen
+ *       artifact" was an off-by-8 slot address).
  *   leftKeyPress @0x45c020 (372 B) / rightKeyPress @0x45be68
  *       (412 B) — round 8aj IMPLEMENTED (the carousel logic).
  *   selectionChanged(int) @0x4589c0 (28 B) — tail setCurrentItem.
@@ -166,19 +164,18 @@ protected:
          * (0,0,-1,-1 = the drawPixmap defaults ✓); then QFont("noah",
          * 12, 50, italic=FALSE via the [sp+16] stack arg) + setFont →
          * drawText(0, 0, crect w, h, 36 = AlignCenter, text@priv+40,
-         * -1, 0, 0) → end(). The inlined QString dtor's shared-null
-         * check reads a ZERO slot (the vendor-linker artifact — the
-         * §9c family) — our C++ handles it. The vtable 452 B = the
+         * -1, 0, 0) → end(). (The inlined QString dtor's shared-null
+         * check reads the loader-filled QString::shared_null import.)
+         * The vtable 452 B = the
          * vendor's (already — the slot existed with the base impl). */
     void mousePressEvent(QMouseEvent*);
         /* vendor @0x45dfb0: priv->pressed = true; tail
          * QWidget::mousePressEvent (probe: [0x647574] = the base) */
     void mouseReleaseEvent(QMouseEvent*);
         /* vendor @0x45df40: if pressed → clicked(priv->id) +
-         * pressed = false; then the base tail via [0x646514] — the
-         * ARTIFACT: the runtime slot resolves to QWidget::setFocusProxy
-         * (probe 0x2ba5be84) — a broken tail call; the intent =
-         * QWidget::mouseReleaseEvent — documented deviation */
+         * pressed = false; then the base tail
+         * QWidget::mouseReleaseEvent ([0x64651c]; the old
+         * "setFocusProxy artifact" was an off-by-8 slot address) */
 
 private:
     NK2TabItemPriv* m_priv;   /* the vendor +156 */
@@ -221,7 +218,7 @@ public slots:
     void leftbtnClicked();
         /* vendor @0x45c194 — tail leftKeyPress */
     void rightbtnClicked();
-        /* vendor @0x45c004 — the setOpen artifact (see the .cpp) */
+        /* vendor @0x45c004 — tail rightKeyPress */
     void initUI();
         /* vendor @0x458a34 (1516 B) — round 8ak IMPLEMENTED: the two
          * NK2TabButton arrows + the clicked()→left/rightbtnClicked
