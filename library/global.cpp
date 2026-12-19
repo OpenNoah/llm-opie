@@ -886,11 +886,8 @@ int Global::Np1000_restartScreenSaver()
 
 /* noahmobile vendor addition (decoded from libqpe.so.1.5.0 @0x3ed6c, target
    size-exact 0x580): writes the BlueStorm theme defaults into the [Appearance]
-   group of the user qpe config.
-   NOTE: the vendor binary's 8th writeEntry key reference is corrupted — it
-   points 8 bytes early into "DesktopTabGreenValue" (yielding "alue"); the
-   intended key "DesktopTabBlueValue" exists 8 bytes later and is used here.
-   Same .rodata corruption family as the NMTBI helper's inherits() strings. */
+   group of the user qpe config. The last key is "DesktopTabBlueValue"
+   (@0x15D524; an old note called this reference corrupted, a misread). */
 void Global::setDefaultBlueStormStyle()
 {
     Config cfg( "qpe", Config::User );
@@ -908,10 +905,10 @@ void Global::setDefaultBlueStormStyle()
 /* noahmobile vendor addition (decoded from libqpe.so.1.5.0 @0x421c0, target
    size 0x6d4): rewrites the [MineType] group (vendor typo preserved!) of the
    "Resourcemanager" user config for a list of file types.
-   VENDOR BUG reproduced faithfully: `tp` is UNINITIALIZED and assigned only
-   in the b-branch; the else branch dereferences it (stale register — the
-   vendor binary passes the stale s1 to readEntryDirect AND to the second
-   lower()). The b==0 path is therefore garbage in the vendor binary too.
+   tp = &*it on both branches: the vendor computes it (addiu s1,s6,8) in
+   the delay slot of the beqz on b @0x42530. (Corrected 2026-12-19: this
+   was read as an uninitialized tp in the else branch, a delay-slot
+   misread, and ours really did dereference an uninitialized pointer.)
    Loop = QStringList::Iterator (begin()/end() DETACH per Qt2 — end() in the
    loop condition re-runs the detach check every iteration, exactly as the
    vendor code does). */
@@ -921,9 +918,8 @@ void Global::setFileTypeToApp( const QStringList& fileTypes, const QString& app,
     cfg.setGroup( "MineType" );
     QStringList types = fileTypes;
     for ( QStringList::Iterator it = types.begin(); it != types.end(); ++it ) {
-        QString* tp;
+        QString* tp = &(*it);
         if ( b ) {
-            tp = &(*it);
             cfg.writeEntry( tp->lower(), app );
         } else {
             /* np1501 vendor: 1-arg form — binds the CONST readEntryDirect
