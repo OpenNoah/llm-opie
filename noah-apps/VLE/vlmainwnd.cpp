@@ -141,25 +141,19 @@ void VLMainWnd::procFlashHelpClick()
     QString s = VLE_DEFAULT_DIR;
     s += gs_flashHelp;                 /* 电学帮助.nwf */
     QFile f(s);
-    if (f.exists()) {
-        QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-        QCString bytes = gbk->fromUnicode(s);
-        execNEPlayer(bytes.data());
-    } else {
-        /* vendor: behind a TAUTOLOGICAL if (s == "") check (s was just
-         * constructed from the empty string @0x5cf380) — reproduced. */
-        QString t = QString("");
-        if (t == QString("")) {
-            /* vendor call writes FOUR stack words {&null, &null, 0, -1}
-             * for the mangled 8-param prototype (round 8eS correction —
-             * the ODR note in nk2messagebox.h) — the references'
-             * addresses materialise identically. */
-            NK2MessageBox::warning(this, QString(""),
-                                   tr(GBK_NOHELP),
+    if (!f.exists()) {
+        /* vendor dead code: t is always "", so this warns and returns;
+         * the s = t fallback never runs */
+        QString t("");
+        if (t == "") {
+            NK2MessageBox::warning(this, QString(""), tr(GBK_NOHELP),
                                    QString::null, QString::null,
                                    QString::null, 0, -1);
+            return;
         }
+        s = t;
     }
+    execNEPlayer(QTextCodec::codecForName("GBK", 0)->fromUnicode(s).data());
 }
 
 /* ------------------------------------------------------------------ */
