@@ -181,23 +181,22 @@ QImage NK2Window::GetButtonImage(WindowDecorationInterface::Button b,
 {
     /* vendor @0x437e48 (500 B — NK2Widget's 500): the validity-guarded
      * version (nk2widget.cpp's GetButtonImage comment). */
-    if ((unsigned)(b - 4) < 16) {
-        NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
-        QImage img;
-        if (btn) {
-            NK2SkinButton::E_STATE which =
-                btn->testWState(WState_Disabled)
-                    ? NK2SkinButton::ES_State2
-                    : ((state ^ 3) == 0 ? NK2SkinButton::ES_State1
-                                        : NK2SkinButton::ES_State0);
-            QPixmap* pm = btn->pixmap(which);
-            if (pm && !pm->isNull())                /* vendor: pixmap() twice */
-                img = *btn->pixmap(which);
-        }
-        img.setAlphaBuffer(true);
-        return img;
+    if ((unsigned)(b - 4) >= 16)
+        return NMTitleButtonsInterface::GetButtonImage(b, state);   /* base call laid out first */
+    QImage img;          /* constructed before the lookup */
+    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
+    if (btn) {
+        NK2SkinButton::E_STATE which =
+            btn->testWState(WState_Disabled)
+                ? NK2SkinButton::ES_State2
+                : ((state ^ 3) == 0 ? NK2SkinButton::ES_State1
+                                    : NK2SkinButton::ES_State0);
+        QPixmap* pm = btn->pixmap(which);
+        if (pm && !pm->isNull())                /* vendor: pixmap() twice */
+            img = *btn->pixmap(which);
     }
-    return NMTitleButtonsInterface::GetButtonImage(b, state);
+    img.setAlphaBuffer(true);
+    return img;
 }
 
 void NK2Window::ButtonClicked(WindowDecorationInterface::Button b)

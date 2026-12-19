@@ -98,8 +98,7 @@ void ColorPanelButton::paintEvent(QPaintEvent* e)
     QFrame::paintEvent(e);    /* §9c-resolved — the base extend-call FIRST */
     QPainter p;
     p.begin(this);
-    QBrush brush(m_color, Qt::SolidPattern);
-    p.fillRect(2, 2, 18, 18, brush);
+    p.fillRect(2, 2, 18, 18, QBrush(m_color, Qt::SolidPattern));   /* temporary */
     p.setPen(Qt::black);      /* §9c-resolved — the border colour = Qt::black */
     p.drawRect(2, 2, 18, 18);
     p.end();
