@@ -779,10 +779,12 @@ QRect QPEDecoration::buttonRect(const QWidget *w, Region r)
      NMQDialog     : QDialog(168)     + NMTBI @168
      NMQMessageBox : QMessageBox(184) + NMTBI @184
      NMQMainWindow : QMainWindow(160) + NMTBI @160
-   NOTE: the vendor binary's inherits() strings are corrupted .rodata
-   fragments (mid-string pointers into the qcop name table), so the checks
-   always failed there and the helper always returned 0; the real class
-   names are recovered from the base-class offsets. */
+   The vendor's inherits() strings are "NMQWidget" @0x1801E0, "NMQDialog"
+   @0x1801EC, "NMQMessageBox" @0x1801F8 and "NMQMainWindow" @0x180208, so
+   the helper works and every NMTBI path below is LIVE (VLE's title-bar
+   menu and tool icons go through them). (Corrected 2026-12-19: these
+   were once read as corrupted mid-string pointers and the paths as
+   dead.) */
 static __attribute__((noinline)) NMTitleButtonsInterface *np1000_titleButtons( const QWidget *w )
 {
     if ( w->inherits( "NMQWidget" ) )
@@ -1264,15 +1266,15 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
    the vendor REPLACED paintButton with the np1000PaintButton structure —
    same 106-case switch on Region-11 (own table @0x180668), same NMTBI
    dispatch (nm && ExtraA<=b<Maximize), same np1000-special Close
-   (lbu w[48] -> b=20, li in the delay slot), same ExtraOK stale-mask
-   artifact (widget_state & Reserved1 with the mask materialization
-   parked on the other branch) and the same dead NMTBI path (the helper's
-   inherits strings are corrupted in the vendor .rodata -> nm always 0;
-   NMTBI::drawButton here is a DIRECT call, GOT-prefilled 0x13e458).
+   (lbu w[48] -> b=20, li in the delay slot), same ExtraOK
+   widget_state & WState_Reserved1 test (the mask's lui sits in the
+   delay slot of the preceding beqz, so it is always set) and the same NMTBI path (live for NMQ*
+   widgets; NMTBI::drawButton here is a DIRECT call, GOT-prefilled
+   0x13e458).
    But — unlike np1000PaintButton — paintButton KEEPS the vanilla tail:
    - drawButton on BOTH paths uses vanilla coords (brect.x(), brect.y(),
      brect.width(), brect.height(), state): NO titleHeight+brect.y(),
-     NO +1s, NO nm+1 garbage width (NMTBI h = y2-y1+1 computed inline);
+     NO +1s (NMTBI h = y2-y1+1 computed inline);
    - the vanilla flicker-clip logic is kept (np1000 dropped it):
      oldClip = clipRegion(); setClipRegion(QRect(brect.x(), tbr.y(),
      brect.width(), tbr.height())); ... setClipRegion(oldClip).
@@ -1362,7 +1364,7 @@ pbDraw:
     if ( nm && b >= WindowDecorationInterface::ExtraA
          && b < WindowDecorationInterface::Maximize ) {
         /* vendor coords here are VANILLA (np1000PaintButton uses
-           titleHeight+brect.y(), +1s and the nm+1 garbage width). */
+           titleHeight+brect.y() and the +1s). */
         nm->drawButton( wdiface, b, painter, &wd, brect.x(), brect.y(),
                         brect.width(), brect.height(), (QWSButton::State)state );
     } else {
@@ -1389,12 +1391,11 @@ pbDraw:
    - NO setClipRegion flicker reduction (oldClip saved+destroyed only),
    - drawButton y = titleHeight + brect.y(), w/h get +1,
    - for ExtraA..ExtraO buttons it delegates to the embedded
-     NMTitleButtonsInterface::drawButton (dead in the vendor binary: its
-     finder helper's inherits() strings are corrupted -> nm always 0),
-   - the ExtraOK/nm==0 path contains two vendor artifacts reproduced here:
-     (1) a widget_state test whose mask register holds a stale value
-         (lui v1,0x1 = WState_Reserved1 materialization parked on the other
-         branch), (2) an uninitialized width argument on the NMTBI path. */
+     NMTitleButtonsInterface::drawButton (live: paint() draws the NMQ*
+     custom title buttons this way),
+   - the ExtraOK/nm==0 path tests widget_state & WState_Reserved1 (the
+     mask's lui v1,0x1 @0x841c4 is in the delay slot of the beqz before
+     it, so it always executes; once misread as a stale register). */
 void QPEDecoration::np1000PaintButton( QPainter *painter, const QWidget *w,
                                        QWSDecoration::Region type, int state )
 {
@@ -1472,19 +1473,14 @@ np1000Draw:
     wdiface->drawArea( WindowDecorationInterface::Title, painter, &wd );
     if ( nm && b >= WindowDecorationInterface::ExtraA
          && b < WindowDecorationInterface::Maximize ) {
-        /* vendor artifact: the width argument evaluates to nm+1 (an
-           uninitialized variable in the vendor source landed in the register
-           holding nm; dead path — the vendor helper always returned 0).
-           Reproduced deterministically; an uninitialized local here instead
-           poisons the whole argument list in gcc 4.1.2.
-           NOTE: gcc 4.1.2 CSEs this arm's brect.height() subu with call-A's
-           and sinks it BELOW the branch (producer not dominating this arm —
-           a live-range bug), leaving the function 2 bytes (1 h-store setup
-           pair) smaller than the vendor's. Function has no callers anywhere
-           (dead export) and the arm is unreachable in the vendor binary, so
-           the residual is cosmetic. asm barriers do not defeat the CSE. */
+        /* LIVE path: paint() draws the custom title buttons (VLE's menu
+           and tool icons) through here. The width is brect.width(): the
+           vendor computes x2 - x1 in the delay slot of the bnez at 0x8439c
+           and adds 1 at 0x84564. (Corrected 2026-12-19: this was read as
+           "nm + 1" on a path believed dead, which centred every custom
+           button image far off-screen.) */
         nm->drawButton( wdiface, b, painter, &wd, brect.x(),
-                        titleHeight + brect.y(), (int)nm + 1,
+                        titleHeight + brect.y(), brect.width(),
                         brect.height(), (QWSButton::State)state );
     } else {
         /* np1000 special Close: when the widget's qt_vendor_reserved low
