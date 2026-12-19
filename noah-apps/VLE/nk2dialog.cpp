@@ -159,7 +159,7 @@ void NK2Dialog::titleBarChildInserted(QWidget *w)
     /* vendor @0x43bdbc (268 B) */
     if (!w)
         return;
-    if (strcmp(w->className(), "NK2SkinButton") == 0) {
+    if (strcmp("NK2SkinButton", w->className()) == 0) {
         ((NK2SkinButton *)w)->setCaptionButton(true);
         connect(w, SIGNAL(repaintTitleBar()), this, SLOT(repaintTitleBar()));
     }
@@ -172,7 +172,7 @@ void NK2Dialog::titleBarChildRemoved(QWidget *w)
     /* vendor @0x43bcc4 (248 B) */
     if (!w)
         return;
-    if (strcmp(w->className(), "NK2SkinButton") == 0)
+    if (strcmp("NK2SkinButton", w->className()) == 0)
         disconnect(w, SIGNAL(repaintTitleBar()), this, SLOT(repaintTitleBar()));
     SetCustomButtons(m_customBar->buttonChildNum());
     resetCaption();

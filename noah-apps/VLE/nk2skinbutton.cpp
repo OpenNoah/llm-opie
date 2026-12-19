@@ -341,28 +341,34 @@ static inline bool nk2FallbackValid(const QPixmap& pm)
 
 QPixmap* NK2SkinButton::pixmap(E_STATE state) const
 {
+    const QPixmap* pm;                  /* single exit (vendor v1) */
     if (state == ES_State2)
-        return (QPixmap*)&m_pmState2;
-    if (state == ES_State1)
-        return (QPixmap*)&m_pmPressed;
-    if (!hasFocus())
-        return (QPixmap*)&m_pmNormal;
-    if (nk2FallbackValid(m_pmFallback))
-        return (QPixmap*)&m_pmFallback;
-    return (QPixmap*)&m_pmNormal;
+        pm = &m_pmState2;
+    else if (state == ES_State1)
+        pm = &m_pmPressed;
+    else if (!hasFocus())
+        pm = &m_pmNormal;
+    else if (nk2FallbackValid(m_pmFallback))
+        pm = &m_pmFallback;
+    else
+        pm = &m_pmNormal;
+    return (QPixmap*)pm;
 }
 
 QPixmap* NK2SkinButton::pixmap() const
 {
+    const QPixmap* pm;                  /* single exit (vendor v1) */
     if (!isEnabled())
-        return (QPixmap*)&m_pmState2;
-    if (isDown())
-        return (QPixmap*)&m_pmPressed;
-    if (!hasFocus())
-        return (QPixmap*)&m_pmNormal;
-    if (nk2FallbackValid(m_pmFallback))
-        return (QPixmap*)&m_pmFallback;
-    return (QPixmap*)&m_pmNormal;
+        pm = &m_pmState2;
+    else if (isDown())
+        pm = &m_pmPressed;
+    else if (!hasFocus())
+        pm = &m_pmNormal;
+    else if (nk2FallbackValid(m_pmFallback))
+        pm = &m_pmFallback;
+    else
+        pm = &m_pmNormal;
+    return (QPixmap*)pm;
 }
 
 /* round 8dY — the .moc include (MOCGROUPS). round 8eB — the repaintTitleBar
