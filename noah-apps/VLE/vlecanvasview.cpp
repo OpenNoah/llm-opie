@@ -4471,25 +4471,15 @@ void VLECanvasView::moveCiTie()
 
 void VLECanvasView::moveWenDuJiYeMian()
 {
-    /* @0x5260E8 (448 B — DECODED REAL 8gH: THE 温度计 (type-85) DRAG —
-     * mouseMove's moving_yemian + type 85 target. THE MACHINE: rec =
-     * &fact_two_obj[adjust_yemian]; **d = (double)(raw588 − rec[6]
-     * (+24))**; THE CLEAN CLAMP: if (46.0 < d) → dbl@264 = 46.0
-     * ({0, 0x40470000} @0x5D0EF8); else dbl264 = d; then if (d < −45.0)
-     * → dbl264 = −45.0 ({0, 0xC0468000} @0x5D0F00) — i.e.
-     * dbl264 = clamp(d, −45.0, 46.0); then **rec+16 (INT) =
-     * (dbl@256 < dbl@264) ? 1 : 0** (the comparison flag); THE HLS
-     * PRELUDE + redraw. */
-    int* rec = (int*)((char*)fact_two_obj + adjust_yemian * 312);
-    int raw588 = *(int*)(void*)&m_coords576[3];
-    double d = (double)(raw588 - rec[6]);     /* +24 */
-    if (d > 46.0)
-        d = 46.0;
-    else if (d < -45.0)
-        d = -45.0;
-    *(double*)((char*)rec + 264) = d;
-    *(int*)((char*)rec + 16) =
-        (*(double*)((char*)rec + 256) < d) ? 1 : 0;
+    FOBJ(adjust_yemian).d264 = (double)(m_icoords576[3] - FOBJ(adjust_yemian).y);      /* +264 = raw588 - [+24] */
+    if (FOBJ(adjust_yemian).d264 > 46.0)
+        FOBJ(adjust_yemian).d264 = 46.0;
+    else if (FOBJ(adjust_yemian).d264 < -45.0)
+        FOBJ(adjust_yemian).d264 = -45.0;
+    if (FOBJ(adjust_yemian).d256 < FOBJ(adjust_yemian).d264)
+        FOBJ(adjust_yemian).w16 = 1;                                     /* +16 */
+    else
+        FOBJ(adjust_yemian).w16 = 0;
     fact_to_obj();
     make_dlk_link();
     NK2_Write_hls();
@@ -4502,28 +4492,15 @@ void VLECanvasView::moveWenDuJiYeMian()
 
 void VLECanvasView::moveShuiWeiJiYeMian()
 {
-    /* @0x5262A8 (416 B — DECODED REAL 8gH: THE 水位计 (type-84) DRAG —
-     * mouseMove's moving_yemian + type 84 target. THE MACHINE: the same
-     * clamp shape as moveWenDuJiYeMian with **34.0** ({0, 0x40410000} @
-     * 0x5D0F08) / **−19.0** ({0, 0xC0330000} @0x5D0F10): dbl@264 =
-     * clamp((double)(raw588 − rec[6]), −19.0, 34.0); then **rec+16 =
-     * ((dbl@256 + 0.008566864) < dbl@264) ? 1 : 0** — **the K double
-     * ({0x054FD1AC, 0x3F818B81} @0x5CD2B0/B4 — the mouseRelease/find_
-     * obj_to_move pair — the add.d BEFORE the compare)**; THE HLS
-     * PRELUDE + redraw. */
-    int* rec = (int*)((char*)fact_two_obj + adjust_yemian * 312);
-    int raw588 = *(int*)(void*)&m_coords576[3];
-    double d = (double)(raw588 - rec[6]);     /* +24 */
-    if (d > 34.0)
-        d = 34.0;
-    else if (d < -19.0)
-        d = -19.0;
-    *(double*)((char*)rec + 264) = d;
-    union { double d; unsigned int w[2]; } uk;
-    uk.w[0] = 0x054FD1AC;                     /* the LSW — @0x5CD2B0 */
-    uk.w[1] = 0x3F818B81;                     /* the MSW — @0x5CD2B4 */
-    *(int*)((char*)rec + 16) =
-        (*(double*)((char*)rec + 256) + uk.d < d) ? 1 : 0;
+    FOBJ(adjust_yemian).d264 = (double)(m_icoords576[3] - FOBJ(adjust_yemian).y);      /* +264 = raw588 - [+24] */
+    if (FOBJ(adjust_yemian).d264 > 34.0)
+        FOBJ(adjust_yemian).d264 = 34.0;
+    else if (FOBJ(adjust_yemian).d264 < -19.0)
+        FOBJ(adjust_yemian).d264 = -19.0;
+    if (FOBJ(adjust_yemian).d256 + 0.008566863989451466 < FOBJ(adjust_yemian).d264)
+        FOBJ(adjust_yemian).w16 = 1;                                     /* +16 */
+    else
+        FOBJ(adjust_yemian).w16 = 0;
     fact_to_obj();
     make_dlk_link();
     NK2_Write_hls();
@@ -4536,40 +4513,19 @@ void VLECanvasView::moveShuiWeiJiYeMian()
 
 void VLECanvasView::moveHuaPian()
 {
-    /* @0x526448 (456 B — DECODED REAL 8gH: THE 滑片 (hdbzq — type-12
-     * 变阻器 slider) DRAG — mouseMove's moving_huapian target. THE
-     * MACHINE (the 8fE note confirmed: the lwc1 $f6,584 @0x526470 —
-     * raw584): rec = &fact_hdbzq[adjust_huapian] (the 224 stride);
-     * **t = ((double)(float)raw584 − ((double)(float)rec[1] (+4) −
-     * 23.0)) / 46.0 × 100.0** (the cvt.s.w/cvt.d.s chain — {0,
-     * 0x40370000} = 23.0 @0x5D0F18; 46.0 @0x5D0EF8; 100.0 {0,
-     * 0x40590000} @0x5CDDC0); i = (int)t (cvt.w.d); **f = (float)i /
-     * 100.0f** ({0x42C80000} @0x5D1BD4 — the div.s); THEN THE TRIPLE
-     * CLAMP (the FLOAT compares): f < 0.0 → **dbl@rec+40 = 0.0** (the
-     * mtc1-zero pair); f > **1.0f** ({0x3F800000} @0x5CD9F8) →
-     * **dbl@rec+40 = 0.008566864** (the K pair @0x5CD2B0/B4 — the
-     * ODD upper clamp); else dbl@rec+40 = (double)f. **THE rec+40
-     * DOUBLE — findObject's hdbzq hitbox driver (the a0 = (int)
-     * (float)(d × 93.0/60.0) slider scale!)** — the drag moves the
-     * hitbox. THE HLS PRELUDE + redraw. */
-    int* rec = (int*)((char*)fact_hdbzq + adjust_huapian * 224);
-    int raw584 = *(int*)(void*)&m_coords576[2];
-    int r4 = rec[1];                          /* +4 */
-    double t = ((double)(float)raw584
-                - ((double)(float)r4 - 23.0)) / 46.0 * 100.0;
-    float f = (float)(int)t / 100.0f;
-    double* pd = (double*)((char*)rec + 40);
-    if (f < 0.0f) {
-        *pd = 0.0;
-    } else {
-        union { double d; unsigned int w[2]; } uk;
-        uk.w[0] = 0x054FD1AC;                 /* the LSW — @0x5CD2B0 */
-        uk.w[1] = 0x3F818B81;                 /* the MSW — @0x5CD2B4 */
-        if (1.0f < f)
-            *pd = uk.d;                       /* the odd upper clamp */
-        else
-            *pd = (double)f;
-    }
+#define HP_REC ((*(int (*)[50][56])fact_hdbzq)[adjust_huapian])   /* 224-B records */
+    float f = (float)(int)(((double)(float)m_icoords576[2]
+                            - ((double)(float)HP_REC[1] - 23.0)) / 46.0 * 100.0)
+              / 100.0f;
+    double v;
+    if (f < 0.0f)
+        v = 0.0;
+    else if (1.0f < f)
+        v = 0.008566863989451466;     /* the odd upper clamp (@0x5CD2B0) */
+    else
+        v = f;
+    *(double*)&HP_REC[10] = v;        /* +40 */
+#undef HP_REC
     fact_to_obj();
     make_dlk_link();
     NK2_Write_hls();
