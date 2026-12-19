@@ -140,7 +140,9 @@ void NK2Config::write(const QString& name)
                                                /* @0x446820/0x44683c */
     if (i > 0)
         createDir(filename.left(i));           /* @0x4468a0/0x4468b8 */
-    Config::write(filename);                   /* @0x446914 — qualified! */
+    Config::write();                           /* @0x446914 — qualified; the
+                                                  default QString::null keeps
+                                                  filename (2026-12-19) */
     system("sync");                            /* @0x446930 — FS flush */
 }
 
