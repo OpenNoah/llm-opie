@@ -68,17 +68,15 @@ void showMainWindow(const char* path)
         parent = qApp->focusWidget();
     if (!parent)
         parent = qApp->mainWidget();
-    VLEMainWindow* w;
     if (path) {
         /* new(552) VLEMainWindow(path, parent, 0) —
          * C1EPKcP7QWidgetS1_ with S1_ = PKc → (char*, QWidget*, char*) */
-        w = new VLEMainWindow(path, parent, (char*)0);
+        g_pMainWindow = new VLEMainWindow(path, parent, (char*)0);
     } else {
         /* C1EP7QWidgetPKc → (QWidget* parent, char* name=0) */
-        w = new VLEMainWindow(parent, (char*)0);
+        g_pMainWindow = new VLEMainWindow(parent, (char*)0);
     }
-    g_pMainWindow = w;
-    w->exec(true);                 /* vendor: devirtualised NK2Dialog::exec */
+    g_pMainWindow->exec(true);     /* vendor: devirtualised NK2Dialog::exec */
     if (g_pMainWindow) {
         delete g_pMainWindow;        /* virtual D0 via vtable slot 1 */
         g_pMainWindow = 0;
