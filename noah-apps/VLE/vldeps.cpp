@@ -956,9 +956,9 @@ extern QWidget* _ZN12QApplication13active_windowE;
  *  - String base: s6/s8 = [0x644700] = 0x5d0000 (runtime-probe-
  *    verified); the tags are base-relative: '<sub>' = base-368
  *    (0x5cfe90), '</sub>' = -360, '<sup>' = -352, '</sup>' = -344.
- *  - SUB block: reSub = QRegExp("<sub>", TRUE, FALSE) (0x4e0f58 —
+ *  - SUB block: a temporary QRegExp("<sub>", TRUE, FALSE) per find (0x4e0f58 —
  *    the Qt2 ctor is (pattern, caseSensitive=TRUE, wildcard=FALSE);
- *    the vendor passes the defaults explicitly); open = s.find(reSub,
+ *    the vendor passes the defaults explicitly); open = s.find(re,
  *    0) (0x4e0f78). Loop body: close = s.find(fromLatin1("</sub>",
  *    -1), open+1, TRUE) (0x4e12c4/0x4e12ec — the 3-arg find with
  *    cs=TRUE); close == -1 → the SUP block (0x4e1348 → 0x4e1478 —
@@ -970,9 +970,8 @@ extern QWidget* _ZN12QApplication13active_windowE;
  *    (0x4e1054 — s1/s0 = copies of content/dir, a3 = 0); then
  *    s.replace(open, (close-open) + len("</sub>"), img) (0x4e1124 —
  *    the span covers the WHOLE pair: open .. close+6); then
- *    open = s.find(reSub, open + img.length()) (0x4e11c0 — the vendor
- *    rebuilds the QRegExp from a fresh QString("<sub>") EVERY
- *    iteration, 0x4e1190 — behaviourless, reused here). The re-search
+ *    open = s.find(QRegExp(QString("<sub>")), open + img.length())
+ *    (0x4e11c0 — a fresh temporary every iteration, 0x4e1190). The re-search
  *    index reads the img length BEFORE the temp cleanup (0x4e11a8).
  *  - SUP block (0x4e1478): the exact mirror — '<sup>'/'</sup>',
  *    string2img(..., 1) (0x4e1598/0x4e15a4), close == -1 → the
@@ -986,46 +985,33 @@ extern QWidget* _ZN12QApplication13active_windowE;
  */
 QString converRichText(QString& rich)
 {
-    QString s = rich;                 /* 0x4e0f24 — in-place return copy */
+    QString s = rich;                 /* 0x4e0f24 — the return value (NRVO) */
 
-    QRegExp reSub("<sub>", TRUE, FALSE);          /* 0x4e0f58 */
-    int open = s.find(reSub, 0);                  /* 0x4e0f78 */
+    int open = s.find(QRegExp(QString("<sub>"), TRUE, FALSE), 0);
     while (open != -1) {
-        int close = s.find(QString::fromLatin1("</sub>", -1),
-                           open + 1, TRUE);       /* 0x4e12c4/0x4e12ec */
+        int close = s.find(QString::fromLatin1("</sub>", -1), open + 1, TRUE);
         if (close == -1)
-            break;                /* 0x4e1348 — unterminated → the sup block */
+            break;
         QString content = s.mid(open + QString("<sub>").length(),
                                 close - open - QString("<sub>").length());
-                                 /* 0x4e13a4 — the vendor builds the
-                                  * "<sub>" QString twice here */
         QString img = string2img(content, VLE_TEMP_DIR, 0);
-                                 /* 0x4e1054 — flag 0 = sub */
         s.replace(open, (close - open) + QString("</sub>").length(), img);
-                                 /* 0x4e1124 — the whole <sub>..</sub> span */
-        open = s.find(reSub, open + img.length());
-                                 /* 0x4e11c0 — vendor rebuilds the regexp
-                                  * every iteration (behaviourless) */
+        open = s.find(QRegExp(QString("<sub>"), TRUE, FALSE), open + img.length());
     }
 
-    QRegExp reSup("<sup>", TRUE, FALSE);          /* 0x4e149c */
-    int open2 = s.find(reSup, 0);                 /* 0x4e14bc */
+    int open2 = s.find(QRegExp(QString("<sup>"), TRUE, FALSE), 0);
     while (open2 != -1) {
-        int close = s.find(QString::fromLatin1("</sup>", -1),
-                           open2 + 1, TRUE);      /* 0x4e1808/0x4e1830 */
+        int close = s.find(QString::fromLatin1("</sup>", -1), open2 + 1, TRUE);
         if (close == -1)
-            break;                /* 0x4e188c — unterminated → the epilogue */
+            break;
         QString content = s.mid(open2 + QString("<sup>").length(),
                                 close - open2 - QString("<sup>").length());
         QString img = string2img(content, VLE_TEMP_DIR, 1);
-                                 /* 0x4e1598 — flag 1 = sup */
         s.replace(open2, (close - open2) + QString("</sup>").length(), img);
-                                 /* 0x4e165c */
-        open2 = s.find(reSup, open2 + img.length());
-                                 /* 0x4e16f8 */
+        open2 = s.find(QRegExp(QString("<sup>"), TRUE, FALSE), open2 + img.length());
     }
 
-    return s;                       /* 0x4e19bc — move v0,s5 */
+    return s;
 }
 
 /* ------------------------------------------------------------------ */
