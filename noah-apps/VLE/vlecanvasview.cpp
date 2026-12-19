@@ -2754,15 +2754,19 @@ void VLECanvasView::repairObject()
      * the setKey dead-resize pattern again). The stride: jon*39*8 =
      * jon*312 (sll 3/sll 7/addu/subu/sll 3 — fact_two_obj's entry size). */
     /* 312-B records (0x138); ours used a 1248-B stride and cleared the
-     * wrong record (2026-12-18). Two separate tails, as in the vendor. */
-    if (adjust_key == 6) {
+     * wrong record (2026-12-18). A switch with two identical cases: the
+     * vendor keeps two separate tails (2026-12-19, identical). */
+    switch (adjust_key) {
+    case 6:
         m_bgFlag = 1;               /* +212 */
-        ((int*)((char*)fact_two_obj + just_obj_no * 312))[4] = 0;  /* +16 */
+        FOBJ(just_obj_no).w16 = 0;  /* +16 */
         doing();
-    } else if (adjust_key == 8) {
+        break;
+    case 8:
         m_bgFlag = 1;
-        ((int*)((char*)fact_two_obj + just_obj_no * 312))[4] = 0;
+        FOBJ(just_obj_no).w16 = 0;
         doing();
+        break;
     }
 }
 
