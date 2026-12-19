@@ -183,10 +183,11 @@ FirstUse::FirstUse(QWidget* parent, const char * name, WFlags wf) :
     // QDateTime(d,t), and when that cutoff is valid and the current time
     // is BEFORE it (secsTo > 0), it sets the system clock to the cutoff
     // (toUTC -> settimeofday, only when toUTC != -1) and runs
-    // `/sbin/hwclock --systohc --utc`. (The vendor's second isValid()
-    // test in that path reads an uninitialised stack QDateTime slot
-    // (sp+280) — not reproducible, so only the cutoff's own validity is
-    // tested here.)
+    // `/sbin/hwclock --systohc --utc`. (cutoff.isValid() is the inline
+    // QDate::isValid() && QTime::isValid(): the vendor's QTime test at
+    // sp+280 is the cutoff's own time part, since the QDate in this Qt has
+    // a vtable and is 8 bytes. An older note called that slot
+    // uninitialised.)
     {
         QDate cutoffDate( 2008, 10, 1 );
         QTime cutoffTime( 0, 0, 0, 0 );
