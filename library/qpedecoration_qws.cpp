@@ -652,6 +652,12 @@ static QLibrary* wdlib = 0;
 static QString libname;
 
 //===========================================================================
+/* np1501 vendor (decoded @0x80510): the lookup still runs once and caches
+   helpFile/helpexists, but the function has a single epilogue that
+   returns the constant TRUE (`li v0,1` @0x80588), on the first call and on
+   every later one. So the Help button region exists whenever the widget
+   has WStyle_ContextHelp, help file or not (corrected 2026-12-19; ours
+   returned the lookup result). helpexists is written but never read. */
 bool QPEDecoration::helpExists() const
 {
     if ( helpFile.isNull() ) {
@@ -662,9 +668,8 @@ bool QPEDecoration::helpExists() const
 	    he = QFile::exists( *it + "/" + hf );
 	((QPEDecoration*)this)->helpFile = hf;
 	((QPEDecoration*)this)->helpexists = he;
-	return he;
     }
-    return helpexists;
+    return TRUE;
 }
 
 QPEDecoration::QPEDecoration()
@@ -840,10 +845,10 @@ int QPEDecoration::getTitleHeight( const QWidget *w )
    BottomRight + All are PURE VANILLA (verified instruction-shape).
    Title/Close/Maximize: vanilla position math but the needsOk() adjust
    (which expands to wstate&WState_Reserved1 || QDialog&&!QMessageBox&&
-   !QWizard — the inherits chain, whose string copies at 0x1801C0/C8/D4
-   are CORRUPTED in the vendor .rodata ("en area."//"/"1accept()") —
-   intended trio QDialog/QMessageBox/QWizard, intact copy at 0x1800C0/C8/
-   D4) is gated by !np1000_titleButtons(widget) (re-called per body,
+   !QWizard; region reads the strings at 0x1800C0/C8/D4 directly, 61
+   inherits() calls in all; corrected 2026-12-19: an earlier note said
+   it used "corrupted" copies at 0x1801C0..D4, but no instruction here
+   references those) is gated by !np1000_titleButtons(widget) (re-called per body,
    result delay-slot-captured). Minimize: vendor DROPPED the vanilla
    needsOk logic → empty region (shares the cleanup+return body with
    Menu). Maximize keeps the vanilla QDialog + desktop>350 gates. Help:
@@ -1591,10 +1596,10 @@ void QPEDecoration::minimize( QWidget *widget )
        straight to help(widget); everything else follows the vanilla
        needsOk()/QSignal/help() split (needsOk inlines to wstate&0x10000
        || the full inherits chain — the chain is re-checked here even
-       though !QDialog is known: dead-but-present). NOTE: the vendor's
-       connect() member string @0x1801D4 is the CORRUPTED pool fragment
-       "1accept()" (round-9 corruption class); we use the intended
-       SLOT(accept()). */
+       though !QDialog is known: dead-but-present). The connect() member
+       string @0x1801D4 is "1accept()", which is exactly what
+       SLOT(accept()) expands to (corrected 2026-12-19; it was once
+       read as a corrupted fragment). */
     if ( widget->inherits( "QDialog" ) ) {
 	if ( widget->isA( "QMessageBox" ) ) {
 	    qApp->postEvent( widget,

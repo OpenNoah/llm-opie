@@ -97,6 +97,9 @@ void NMTitleButtonsInterface::drawButton(WindowDecorationInterface* wdi,
         col = wd->palette.active().color(QColorGroup::HighlightedText);
     else
         col = wd->palette.active().color(QColorGroup::Foreground);
+    /* vendor: computed up front (s8 = state&1 ? (state>>1)&1 : 0), the
+       "pressed" cache-key digit needs MouseOver AND Clicked */
+    bool down = (state & QWSButton::MouseOver) && (state & QWSButton::Clicked);
     int th = wdi->metric(WindowDecorationInterface::TitleHeight, wd);
     QImage img = GetButtonImage(b, state);
     if (img.data->bits) {
@@ -109,7 +112,7 @@ void NMTitleButtonsInterface::drawButton(WindowDecorationInterface* wdi,
         QString src = GetButtonImageSrc(b, state);
         QString key = QString("%1-%2-%3-%4-%5");
         key = key.arg((long)b).arg((long)th).arg(col.name())
-                 .arg(state & 1 ? "1" : "0").arg(src);
+                 .arg(down ? "1" : "0").arg(src);
         QImage* ci = imagCache.find(key);
         if (!ci) {
             ci = new QImage(src);
