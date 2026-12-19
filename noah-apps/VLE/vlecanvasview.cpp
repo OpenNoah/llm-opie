@@ -3092,10 +3092,11 @@ void VLECanvasView::update_v()
                         (UV_D(r, 192) - UV_D(r, 160) + UV_D(r, 216) - UV_D(r, 184))
                         * (UV_D(r, 192) - UV_D(r, 160) + UV_D(r, 216) - UV_D(r, 184))
                         / (UV_D(r, 64) + UV_D(r, 72)));
-                else
-                    myallbl.b[i].value = QString::number(
-                        fabs(UV_D(r, 192) - UV_D(r, 160)) * fabs(UV_D(r, 192) - UV_D(r, 160)) / UV_D(r, 64)
-                        + fabs(UV_D(r, 216) - UV_D(r, 184)) * fabs(UV_D(r, 216) - UV_D(r, 184)) / UV_D(r, 72));
+                else {
+                    double a = fabs(UV_D(r, 192) - UV_D(r, 160));
+                    double b = fabs(UV_D(r, 216) - UV_D(r, 184));
+                    myallbl.b[i].value = QString::number(a * a / UV_D(r, 64) + b * b / UV_D(r, 72));
+                }
             }
         }
     }
