@@ -294,8 +294,7 @@ void NMFileView::updateDir()
 
 void NMFileView::parentDir()
 {
-    QString dir = m_currentDir;
-    dir += QString( "./.." );
+    QString dir = m_currentDir + "./..";   // vendor: inline operator+ (copy, fromLatin1, +=)
     setDir( dir );
 }
 
@@ -348,8 +347,9 @@ void NMFileView::keyReleaseEvent( QKeyEvent * e )
         // Vendor form (2026-12-18): currentItem() is called again at each use.
         if ( currentItem() == 0 )
             return;
-        if ( ((NMFileItem *) currentItem())->isDir() )
-            setDir( ((NMFileItem *) currentItem())->getFilePath() );
+        NMFileItem * ci = (NMFileItem *) currentItem();   // one call for isDir and the path
+        if ( ci->isDir() )
+            setDir( ci->getFilePath() );
         else if ( currentItem()->isSelected() )
             itemDblClicked( currentItem() );
         else
@@ -370,14 +370,13 @@ void NMFileView::itemClicked( QListViewItem * item )
         return;
     }
     NMFileItem * fi = (NMFileItem *) item;
-    if ( fi->isDir() ) {
-        QString path = fi->getFilePath();
-        if ( path.right( 2 ) == ".."
-             || path == "/mnt/UsrDisk"
-             || path == "/mnt/mmc" ) {
-            setDir( path );
-            return;
-        }
+    // vendor: getFilePath() again for each test, compare(QString(...)) == 0
+    if ( fi->isDir()
+         && ( fi->getFilePath().right( 2 ).compare( QString( ".." ) ) == 0
+              || fi->getFilePath().compare( QString( "/mnt/UsrDisk" ) ) == 0
+              || fi->getFilePath().compare( QString( "/mnt/mmc" ) ) == 0 ) ) {
+        setDir( fi->getFilePath() );
+        return;
     }
     m_pLastClicked = item;
 }
@@ -394,7 +393,7 @@ void NMFileView::itemDblClicked( QListViewItem * item )
         QString caption = gbkString( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" );            // 提示信息
         QString text    = gbkString( "\xb4\xcb\xce\xc4\xbc\xfe\xd4\xda\xb4\xcb\xb2\xbb\xc4\xdc\xb4\xf2\xbf\xaa!" ); // 此文件在此不能打开!
         QString ok      = gbkString( "\xc8\xb7\xb6\xa8" );                              // 确定
-        QMessageBox::warning( this, caption, text, ok, QString(), QString(), 0, -1 );
+        QMessageBox::warning( this, caption, text, ok );
     } else {
         setDir( fi->getFilePath() );
     }
@@ -427,10 +426,14 @@ void NMFileView::currentItemChanged()
         emit NMSelectionChanged( FALSE );
         return;
     }
-    if ( state == 1 ) {
-        // Vendor quirk: the "/mnt" state clears the action enable bytes but is
-        // NEVER saved to m_selState (the store at 0x40f164 is skipped), so every
-        // selectionChanged while at /mnt re-emits TRUE.
+    // Corrected 2026-12-19: the store to m_selState (0x40f164) sits in the
+    // delay slot of the "state == 1" branch, so it runs on every path,
+    // including /mnt. A second selectionChanged at /mnt therefore emits
+    // FALSE (the old reading, "never saved", re-emitted TRUE each time).
+    m_selState = state;
+    switch ( state ) {
+    case 1:
+        // at the storage root: clear every action enable byte
         m_enDelete = 0;
         m_enPaste = 0;
         m_enCut = 0;
@@ -439,24 +442,26 @@ void NMFileView::currentItemChanged()
         m_enNewFolder = 0;
         emit NMSelectionChanged( TRUE );
         return;
-    }
-    m_selState = state;
-    if ( state == 0 || state == 3 ) {
+    case 0:
+    case 3:
         // ".." selected / nothing selected: only new-folder stays enabled.
         m_enNewFolder = 1;
         m_enDelete = 0;
         m_enCut = 0;
         m_enCopy = 0;
         m_enRename = 0;
-    } else {
-        // state == 2: a real file is selected.
+        break;
+    case 2:
+        // a real file is selected.
         m_enNewFolder = 1;
         m_enDelete = 1;
         m_enCut = 1;
         m_enCopy = 1;
         m_enRename = 1;
+        emit NMSelectionChanged( TRUE );
+        return;
     }
-    // m_enPaste (198) is never touched here (cut/copy set it, paste clears it).
+    // m_enPaste (198) is only cleared at /mnt (cut/copy set it, paste clears it).
     emit NMSelectionChanged( TRUE );
 }
 
@@ -493,10 +498,11 @@ void NMFileView::run()
 void NMFileView::cut()
 {
     m_pasteMode = 1;
-    if ( firstChild() == 0 )
+    QListViewItem * it = firstChild();   // vendor: one firstChild() call
+    if ( it == 0 )
         return;
     m_flist.clear();
-    for ( QListViewItem * it = firstChild(); it != 0; it = it->nextSibling() ) {
+    for ( ; it != 0; it = it->nextSibling() ) {
         if ( it->isSelected() ) {
             m_enPaste = 1;
             m_clipPath = ( (NMFileItem *) it )->getFilePath();
@@ -509,10 +515,11 @@ void NMFileView::cut()
 void NMFileView::copy()
 {
     m_pasteMode = 2;
-    if ( firstChild() == 0 )
+    QListViewItem * it = firstChild();   // vendor: one firstChild() call
+    if ( it == 0 )
         return;
     m_flist.clear();
-    for ( QListViewItem * it = firstChild(); it != 0; it = it->nextSibling() ) {
+    for ( ; it != 0; it = it->nextSibling() ) {
         if ( it->isSelected() ) {
             m_enPaste = 1;
             m_clipPath = ( (NMFileItem *) it )->getFilePath();
@@ -522,123 +529,106 @@ void NMFileView::copy()
     }
 }
 
-// Vendor paste()'s replace-confirmation, inlined at BOTH call sites by the vendor
-// (0x42541c for cut, 0x425824 for copy): caption 提示信息, text 文件已存在,确定替换?,
-// buttons 是/否, parent = the view, (null, 0, -1). Returns the clicked button
-// (0 = 是, 1 = 否, -1 = escape).
-static inline int confirmReplace( QWidget * parent )
-{
-    QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
-    return QMessageBox::warning( parent,
-                                 gbk->toUnicode( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" ),                        // 提示信息
-                                 gbk->toUnicode( "\xce\xc4\xbc\xfe\xd2\xd1\xb4\xe6\xd4\xda,\xc8\xb7\xb6\xa8\xcc\xe6\xbb\xbb?" ), // 文件已存在,确定替换?
-                                 gbk->toUnicode( "\xca\xc7" ),   // 是
-                                 gbk->toUnicode( "\xb7\xf1" ),   // 否
-                                 QString(), 0, -1 );
-}
-
 void NMFileView::paste()
 {
-    // (2026-12-18) Not converted to gbkString yet: with our branch structure
-    // the helper exhausts GCC's inlining budget here and imports an
-    // out-of-line QString::~QString. The vendor duplicates the rc check per
-    // mode; restructure first.
-    // Vendor 0x424184 -- full decode. The clipboard is ONE path (m_clipPath, set by
-    // cut/copy); the mode selects mv (1) or cp (2). Every path ends in the same
-    // finish block: system("sync"), clip cleared, m_enPaste = 0, mode = 0,
-    // updateDir(), endPasting(), NMSelectionChanged(TRUE). Only the "normal" paths
-    // then check the rc: 0 silent, 256 → 粘贴失败/磁盘空间不足!/确定, anything else
-    // (incl. -1) → tr("Paste file")/tr("Paste failed!")/tr("Ok"). The abort paths
-    // (否, and cut-into-same-dir) skip the rc check entirely.
-    int rc = 0;
-    if ( m_currentDir.startsWith( m_clipPath ) ) {
-        // Self-paste (the clip is an ancestor of the current dir): clear the mode
-        // so the dispatch falls through to finish, with rc = -1 → "Paste failed!".
+    // Vendor 0x424184 -- full decode, vendor shape (2026-12-19, from the
+    // Ghidra decompile and the disassembly). The clipboard is ONE path
+    // (m_clipPath, set by cut/copy); the mode selects mv (1) or cp (2).
+    // Self-paste (the clip is an ancestor of the current dir) clears the mode
+    // and leaves rc = -1. Every path syncs and clears the clipboard; the
+    // abort paths (same-dir cut, and 否/escape at the replace prompt) return
+    // without the rc check. rc: 0 silent; -1 and anything but 256 ->
+    // tr("Paste file")/tr("Paste failed!")/tr("Ok") (two separate calls in
+    // the vendor); 256 -> 粘贴失败/磁盘空间不足!/确定.
+    // findRev is called twice (left() and mid()), case-sensitive; mid() gets
+    // the FULL clip length as its count.
+    QString cmd;
+    int rc = -1;
+    if ( m_currentDir.startsWith( m_clipPath ) )
         m_pasteMode = 0;
-        rc = -1;
-    }
-    // The vendor calls findRev("/") twice (once for left(), once for mid()), with
-    // the case-sensitive default (cs=1, 0x424248); mid() gets the FULL clip length
-    // as its count argument.
-    QString parent = m_clipPath.left( m_clipPath.findRev( QString( "/" ), -1 ) + 1 );
-    QString name = m_clipPath.mid( m_clipPath.findRev( QString( "/" ), -1 ) + 1,
-                                   m_clipPath.length() );
-    QString origName = name;
+    else
+        rc = 0;
+    QString parent = m_clipPath.left( m_clipPath.findRev( "/" ) + 1 );
+    QString name = m_clipPath.mid( m_clipPath.findRev( "/" ) + 1, m_clipPath.length() );
     QString dirSlash = m_currentDir + "/";
+    QString newName = name;
 
-    bool checkRc = TRUE;
     if ( m_pasteMode == 1 ) {                  // cut
-        if ( parent == dirSlash ) {
-            // Vendor quirk (0x42537c): the vendor re-checks `name` against a copy
-            // of itself (always true) and syncs + finishes WITHOUT the rc check;
-            // the false branch (back into the generic cut path) is dead code.
-            checkRc = FALSE;
-        } else {
-            bool go = TRUE;
-            if ( QFile::exists( dirSlash + name ) ) {
-                go = ( confirmReplace( this ) == 0 );
-                if ( go )
-                    qApp->processEvents();
-            }
-            if ( go ) {
-                // vendor form: "\" " + "\"" (two literals), const char* first
-                QString cmd = "/bin/mv -f \"" + m_clipPath
-                              + "\" " + "\"" + m_currentDir + "\"";
-                rc = system( cmd.local8Bit().data() );
-            } else {
-                checkRc = FALSE;               // 否/escape: sync + finish, no rc check
-            }
+        // Vendor quirk (0x42537c): newName is still a copy of name, so the
+        // second test is always true: a same-directory cut just aborts.
+        if ( parent == dirSlash && name == newName ) {
+            goto abort;
         }
+        if ( QFile::exists( dirSlash + newName ) ) {
+            if ( QMessageBox::warning( this,
+                     gbkString( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" ),                        // 提示信息
+                     gbkString( "\xce\xc4\xbc\xfe\xd2\xd1\xb4\xe6\xd4\xda,\xc8\xb7\xb6\xa8\xcc\xe6\xbb\xbb?" ), // 文件已存在,确定替换?
+                     gbkString( "\xca\xc7" ),   // 是
+                     gbkString( "\xb7\xf1" ) )  // 否
+                 != 0 ) {
+                goto abort;
+            }
+            qApp->processEvents();
+        }
+        // vendor form: "\" " + "\"" (two literals), const char* first
+        cmd = "/bin/mv -f \"" + m_clipPath + "\" " + "\"" + m_currentDir + "\"";
+        rc = system( cmd.local8Bit().data() );
     } else if ( m_pasteMode == 2 ) {           // copy
         if ( parent == dirSlash ) {
             // Same directory: prefix 复件_ until the target name is free.
-            QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
-            while ( QFile::exists( dirSlash + name ) )
-                name = gbk->toUnicode( "\xb8\xb4\xbc\xfe_" ) + name;    // 复件_
+            while ( QFile::exists( dirSlash + newName ) )
+                newName = gbkString( "\xb8\xb4\xbc\xfe_" ) + newName;    // 复件_
         }
-        bool go = TRUE;
-        if ( QFile::exists( dirSlash + name ) ) {
-            go = ( confirmReplace( this ) == 0 );
-            if ( go )
-                qApp->processEvents();
+        if ( QFile::exists( dirSlash + newName ) ) {
+            if ( QMessageBox::warning( this,
+                     gbkString( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" ),                        // 提示信息
+                     gbkString( "\xce\xc4\xbc\xfe\xd2\xd1\xb4\xe6\xd4\xda,\xc8\xb7\xb6\xa8\xcc\xe6\xbb\xbb?" ), // 文件已存在,确定替换?
+                     gbkString( "\xca\xc7" ),   // 是
+                     gbkString( "\xb7\xf1" ) )  // 否
+                 != 0 ) {
+                goto abort;
+            }
+            qApp->processEvents();
         }
-        if ( go ) {
-            QString cmd;
-            if ( name == origName )
-                // Name unchanged: copy into the directory.
-                cmd = "/bin/cp -fpR \"" + m_clipPath
-                      + "\" " + "\"" + m_currentDir + "\"";
-            else
-                // Renamed (复件_ prefix): copy to the explicit target.
-                cmd = "/bin/cp -fpR \"" + m_clipPath
-                      + "\" " + "\"" + dirSlash + name + "\"";
-            rc = system( cmd.local8Bit().data() );
-        } else {
-            checkRc = FALSE;
-        }
+        if ( newName == name )
+            // Name unchanged: copy into the directory.
+            cmd = "/bin/cp -fpR \"" + m_clipPath + "\" " + "\"" + m_currentDir + "\"";
+        else
+            // Renamed (复件_ prefix): copy to the explicit target.
+            cmd = "/bin/cp -fpR \"" + m_clipPath + "\" " + "\"" + dirSlash + newName + "\"";
+        rc = system( cmd.local8Bit().data() );
     }
-    // finish (vendor 0x424408 normal / 0x4253b0 abort)
+    // finish (vendor 0x424408)
     system( "sync" );
-    m_clipPath = QString::null;
     m_enPaste = 0;
     m_pasteMode = 0;
+    m_clipPath = QString::null;
     updateDir();
     endPasting();
     emit NMSelectionChanged( TRUE );
 
-    if ( !checkRc )
-        return;
-    if ( rc == 256 ) {
-        QTextCodec * gbk = QTextCodec::codecForName( "GBK", 0 );
-        QMessageBox::warning( this,
-                              gbk->toUnicode( "\xd5\xb3\xcc\xf9\xca\xa7\xb0\xdc" ),             // 粘贴失败
-                              gbk->toUnicode( "\xb4\xc5\xc5\xcc\xbf\xd5\xbc\xe4\xb2\xbb\xd7\xe3!" ), // 磁盘空间不足!
-                              gbk->toUnicode( "\xc8\xb7\xb6\xa8" ),                             // 确定
-                              QString(), QString(), 0, -1 );
-    } else if ( rc != 0 ) {
-        QMessageBox::warning( this, tr( "Paste file" ), tr( "Paste failed!" ), tr( "Ok" ),
-                              QString(), QString(), 0, -1 );
+    if ( rc != 0 ) {
+        if ( rc == -1 )
+            QMessageBox::warning( this, tr( "Paste file" ), tr( "Paste failed!" ), tr( "Ok" ) );
+        else if ( rc == 256 )
+            QMessageBox::warning( this,
+                gbkString( "\xd5\xb3\xcc\xf9\xca\xa7\xb0\xdc" ),             // 粘贴失败
+                gbkString( "\xb4\xc5\xc5\xcc\xbf\xd5\xbc\xe4\xb2\xbb\xd7\xe3!" ), // 磁盘空间不足!
+                gbkString( "\xc8\xb7\xb6\xa8" ) );                             // 确定
+        else
+            QMessageBox::warning( this, tr( "Paste file" ), tr( "Paste failed!" ), tr( "Ok" ) );
     }
+    return;
+
+abort:
+    // shared abort exit (vendor 0x425398): sync and clear, no rc check
+    system( "sync" );
+    m_enPaste = 0;
+    m_pasteMode = 0;
+    m_clipPath = QString::null;
+    updateDir();
+    endPasting();
+    emit NMSelectionChanged( TRUE );
 }
 
 void NMFileView::del()
@@ -719,7 +709,7 @@ void NMFileView::endRenaming()
     }
     if ( !m_itemToRename->rename( m_pRename->text() ) ) {
         QMessageBox::warning( this, tr( "Rename file" ), tr( "Rename failed!" ),
-                              tr( "&Ok" ), QString(), QString(), 0, -1 );
+                              tr( "&Ok" ) );
     }
     m_itemToRename = 0;
 }
@@ -750,7 +740,7 @@ void NMFileView::endCreating()
     QString path = QString( "%1/%2" ).arg( m_currentDir ).arg( m_pMkdir->text() );
     if ( mkdir( path.local8Bit().data(), 0777 ) != 0 ) {
         QMessageBox::warning( this, m_pMkdir->text(), tr( "Folder creation failed!" ),
-                              tr( "Ok" ), QString(), QString(), 0, -1 );
+                              tr( "Ok" ) );
         return;
     }
     system( "/bin/sync" );
@@ -795,7 +785,7 @@ void NMFileView::chPerm()
     if ( list.count() ) {
         if ( QMessageBox::warning( this, tr( "Change permissions" ),
                                    tr( "Are you sure?" ), tr( "Yes" ),
-                                   tr( "No" ), QString(), 0, -1 ) == 0 )
+                                   tr( "No" ) ) == 0 )
             updateDir();
     }
 }

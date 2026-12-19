@@ -156,7 +156,7 @@ void NMFileSearch::showResult()
         QString title = gbkString( "\xcb\xd1\xcb\xf7\xcd\xea\xb1\xcf" );              // 搜索完毕
         QString text  = gbkString( "\xc3\xbb\xd3\xd0\xd5\xd2\xb5\xbd\xcf\xe0\xd3\xa6\xb5\xc4\xce\xc4\xbc\xfe!" ); // 没有找到相应的文件!
         QString ok    = gbkString( "\xc8\xb7\xb6\xa8" );                               // 确定
-        QMessageBox::warning( this, title, text, ok, QString(), QString(), 0, -1 );
+        QMessageBox::warning( this, title, text, ok );
     } else {
         m_pResult->showMaximized();
         hide();

@@ -220,39 +220,46 @@ QString NMFileBrowser::GetButtonImageSrc( WindowDecorationInterface::Button butt
     s += QString( "pics/np1000/explorer/" );
     switch ( button ) {
     case 4:
-        s += !fileView->enSearch()    ? QString( "search_gry.png" )
-           : clk                      ? QString( "search_clk.png" )
-                                      : QString( "search.png" );
+        if ( fileView->enSearch() )
+            s += QString( clk ? "search_clk.png" : "search.png" );
+        else
+            s += QString( "search_gry.png" );
         break;
     case 5:
-        s += !fileView->enDelete()    ? QString( "delete_gry.png" )
-           : clk                      ? QString( "delete_clk.png" )
-                                      : QString( "delete.png" );
+        if ( fileView->enDelete() )
+            s += QString( clk ? "delete_clk.png" : "delete.png" );
+        else
+            s += QString( "delete_gry.png" );
         break;
     case 6:
-        s += !fileView->enPaste()     ? QString( "paste_gry.png" )
-           : clk                      ? QString( "paste_clk.png" )
-                                      : QString( "paste.png" );
+        if ( fileView->enPaste() )
+            s += QString( clk ? "paste_clk.png" : "paste.png" );
+        else
+            s += QString( "paste_gry.png" );
         break;
     case 7:
-        s += !fileView->enCut()       ? QString( "cut_gry.png" )
-           : clk                      ? QString( "cut_clk.png" )
-                                      : QString( "cut.png" );
+        if ( fileView->enCut() )
+            s += QString( clk ? "cut_clk.png" : "cut.png" );
+        else
+            s += QString( "cut_gry.png" );
         break;
     case 8:
-        s += !fileView->enCopy()      ? QString( "copy_gry.png" )
-           : clk                      ? QString( "copy_clk.png" )
-                                      : QString( "copy.png" );
+        if ( fileView->enCopy() )
+            s += QString( clk ? "copy_clk.png" : "copy.png" );
+        else
+            s += QString( "copy_gry.png" );
         break;
     case 9:
-        s += !fileView->enRename()    ? QString( "rename_gry.png" )
-           : clk                      ? QString( "rename_clk.png" )
-                                      : QString( "rename.png" );
+        if ( fileView->enRename() )
+            s += QString( clk ? "rename_clk.png" : "rename.png" );
+        else
+            s += QString( "rename_gry.png" );
         break;
     case 10:
-        s += !fileView->enNewFolder() ? QString( "new_gry.png" )
-           : clk                      ? QString( "new_clk.png" )
-                                      : QString( "new.png" );
+        if ( fileView->enNewFolder() )
+            s += QString( clk ? "new_clk.png" : "new.png" );
+        else
+            s += QString( "new_gry.png" );
         break;
     default:
         break;                    // vendor: the directory alone
@@ -553,7 +560,7 @@ bool NMFileBrowser::eventFilter( QObject * o, QEvent * e )
     if ( e->type() == QEvent::KeyPress ) {
         QKeyEvent * ke = (QKeyEvent *) e;
         if ( ke->key() == Qt::Key_Escape ) {
-            if ( cd() == "/mnt" )
+            if ( cd().compare( QString( "/mnt" ) ) == 0 )   // vendor form (compare, not ==)
                 close();
             else
                 fileView->generateDir( cd() + "/.." );

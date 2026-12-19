@@ -161,7 +161,7 @@ void NMResultView::itemDblClicked( QListViewItem * item )
         QString caption = gbkString( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" );            // 提示信息
         QString text    = gbkString( "\xb4\xcb\xce\xc4\xbc\xfe\xd4\xda\xb4\xcb\xb2\xbb\xc4\xdc\xb4\xf2\xbf\xaa!" ); // 此文件在此不能打开!
         QString ok      = gbkString( "\xc8\xb7\xb6\xa8" );                              // 确定
-        QMessageBox::warning( this, caption, text, ok, QString(), QString(), 0, -1 );
+        QMessageBox::warning( this, caption, text, ok );
     } else {
         qDebug( "emit clickDirItem(t->getFilePath());\n" );
         emit clickDirItem( ri->getFilePath() );
@@ -201,7 +201,7 @@ void NMResultView::showFileMenu()
             // vptr) -- the inlined name() accessor -- then latin1()s the
             // COMBINED string and tr()s THAT runtime string (0x42e1b8/0x42e1d0).
             menu->insertItem( QIconSet( app->pixmap() ),
-                              tr( ( QString( "Open in " ) + app->name() ).latin1() ),
+                              tr( ( "Open in " + app->name() ).latin1() ),
                               this, SLOT( run() ) );
         } else if ( ri->isExecutable() ) {
             // RE 0x42ee2c: the Run icon is loadPixmap of the item's OWN
@@ -321,13 +321,12 @@ void NMResultView::chPerm()
     if ( list.count() )
         QMessageBox::warning( this, tr( "Change permissions" ),
                               tr( "Are you sure?" ), tr( "Yes" ),
-                              tr( "No" ), QString(), 0, -1 );
+                              tr( "No" ) );
 }
 
 void NMResultView::parentDir()
 {
-    QString dir = m_currentDir;
-    dir += QString( "./.." );
+    QString dir = m_currentDir + "./..";   // vendor: inline operator+ (copy, fromLatin1, +=)
     setDir( dir );
 }
 
@@ -351,7 +350,7 @@ void NMResultView::setDir( const QString & dir )
         QString caption = tr( "File Manager" );
         QString text    = tr( "Can't show /dev/ directory." );
         QString ok      = tr( "&Ok" );
-        QMessageBox::warning( this, caption, text, ok, QString(), QString(), 0, -1 );
+        QMessageBox::warning( this, caption, text, ok );
         return;
     }
     // RE vendor 0x42fb80 (fully decoded, fix pass round 4): append(m_currentDir)
