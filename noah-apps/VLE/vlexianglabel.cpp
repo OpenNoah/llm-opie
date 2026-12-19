@@ -50,17 +50,23 @@ void vleXiangLabel::mouseReleaseEvent(QMouseEvent* e)
 {
     int x = e->x();
     int y = e->y();
-    for (int i = 0; i < 6; i++) {
+    int i;
+    for (i = 0; i < 6; i++) {
         int dx = x - m_hub.x() - m_center[i].x();
         int dy = y - m_hub.y() - m_center[i].y();
-        if (vlsqrt(dx * dx + dy * dy) <= m_radius) {
-            m_digit[i] = m_digit[i] == 9 ? 0 : m_digit[i] + 1;
-            vlDrawBianZuXiang();
-            emit sentZuZhi(getZuZhi());
-            return;
-        }
+        if (vlsqrt(dx * dx + dy * dy) <= m_radius)
+            break;
     }
-    QLabel::mouseReleaseEvent(e);
+    if (i == 6) {
+        QLabel::mouseReleaseEvent(e);
+        return;
+    }
+    if (m_digit[i] == 9)
+        m_digit[i] = 0;
+    else
+        m_digit[i]++;
+    vlDrawBianZuXiang();
+    emit sentZuZhi(getZuZhi());
 }
 
 vleXiangLabel::vleXiangLabel(QWidget* parent, char* name)
