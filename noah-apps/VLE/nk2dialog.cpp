@@ -342,12 +342,14 @@ int NK2Dialog::exec(bool b)
     if (!(getWFlags() & WType_Modal))
         qWarning("NK2Dialog::exec: Calling this function for a modeless "
                  "dialog makes no sense");
-    if (b) {
-        setResult(0);              /* vendor +156 = QDialog::rescode (inline setResult) */
+    /* vendor +156 = QDialog::rescode (inline setResult). The store sits in
+     * the delay slot of the non-likely `beqz` on b (@0x43a7c0), so it runs
+     * on BOTH paths (fixed 2026-12-19; was inside the if (b) branch). */
+    setResult(0);
+    if (b)
         showMaximized();           /* vtable slot 44 (vptr+176) = QWidget::showMaximized; was misread as sysShow (fixed 2026-12-18) */
-    } else {
+    else
         show();                    /* vtable slot 39 (QDialog::show) */
-    }
     if ((getWFlags() & WType_Modal) && !(m_state & 1)) {
         m_state |= 1;
         qApp->enter_loop();   /* vendor: a0 = qApp via slot [0x645710] */
