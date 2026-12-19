@@ -26,11 +26,12 @@
 #define GBK_OK      "\xc8\xb7\xb6\xa8"                 /* 确定 @0x5CCD04 */
 #define GBK_CANCEL  "\xc8\xa1\xcf\xfb"                 /* 取消 @0x5CDD28 */
 
-/* The vendor's 30-colour palette — the .data table @0x644330 (30 × 12 B =
+/* The vendor's 30-colour palette p_ColorArray — an exported, writable
+ * global (dynsym, .data @0x644330; 30 × 12 B =
  * RGB triples; dumped + verified): the grayscale ramp (255/200/150/100/50/
  * 0) + 24 hues at two intensity levels. The grid: idx = row*6+col — 6 cols
  * at x = 10+25·col (10..135), 5 rows at y = 10+20·row (10..90). */
-static const int s_palette[30][3] = {
+int p_ColorArray[30][3] = {
     {255,255,255}, {200,200,200}, {150,150,150}, {100,100,100}, {50,50,50}, {0,0,0},
     {255,0,0}, {255,128,0}, {255,255,0}, {128,255,0}, {0,255,0}, {0,255,128},
     {128,0,0}, {128,64,0}, {128,128,0}, {64,128,0}, {0,128,0}, {0,128,64},
@@ -47,7 +48,14 @@ vlColorDialog::vlColorDialog(QColor color, QWidget *parent, char *name)
      * secondary, [this+168]=vtable+496 — the NMTitleButtonsInterface
      * secondary, ott=-168 → the iface at +168 ✓). */
     setFixedSize(180, 160);
-    /* The vendor: widget_flags &= ~0x4200 — the PRIVATE QWidget::
+    setCaption(tr(GBK_CAPTION));
+    /* SetCustomButtons(0) — the NMTitleButtonsInterface member (NMQDialog
+     * : QDialog, public NMTitleButtonsInterface — the compiler adjusts
+     * this to the iface subobject +168 ✓ matches the machine's a0=this+
+     * 168; the direct import call @0x4682c8). */
+    SetCustomButtons(0);
+    /* After SetCustomButtons (the +60 load follows that call @0x4682d4;
+     * moved here 2026-12-19). The vendor: widget_flags &= ~0x4200 — the PRIVATE QWidget::
      * widget_flags@+60 (probed: widget_state@56/widget_flags@60; 0x4200 =
      * WStyle_Minimize|WStyle_ContextHelp — qnamespace.h:158/163; the mask
      * constant -16897 = ~0x4200 ✓). The vendor's source reached the
@@ -55,12 +63,6 @@ vlColorDialog::vlColorDialog(QColor color, QWidget *parent, char *name)
      * raw +60 write); reproduced with the offset cast (the +60 verified
      * against our headers) + documented. */
     *(uint *)((char *)this + 60) &= ~(WStyle_Minimize | WStyle_ContextHelp);
-    setCaption(tr(GBK_CAPTION));
-    /* SetCustomButtons(0) — the NMTitleButtonsInterface member (NMQDialog
-     * : QDialog, public NMTitleButtonsInterface — the compiler adjusts
-     * this to the iface subobject +168 ✓ matches the machine's a0=this+
-     * 168; the direct import call @0x4682c8). */
-    SetCustomButtons(0);
     /* THE 30-COLOUR GRID — the vendor's nested loops: the row counter s4
      * = 0,6,12,18,24 (y = s2 = 10+20·row), the column counter s1 = s4+col
      * (the palette idx), x = s0 = 10+25·col (10..135, exit at 160 → 6
@@ -68,7 +70,7 @@ vlColorDialog::vlColorDialog(QColor color, QWidget *parent, char *name)
     int idx = 0;
     for (int row = 0; row < 5; row++)
         for (int col = 0; col < 6; col++, idx++)
-            addColor(s_palette[idx], 10 + 25 * col, 10 + 20 * row);
+            addColor(p_ColorArray[idx], 10 + 25 * col, 10 + 20 * row);
     /* The preview label — the empty QString (the vendor's QString::
      * QString("") temp @sp+40) + new(228 = sizeof(QLabel)) + QLabel(temp,
      * this, 0, 0) → m_preview@+236 → setGeometry(20, 120, 40, 30)
