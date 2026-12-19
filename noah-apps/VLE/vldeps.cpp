@@ -212,7 +212,7 @@ int VLPackage::readPackageInfo()
 {
     if (m_errCache != 0)
         return m_errCache;
-    if (!isExistsSDCard() && m_strPath.contains("/mnt/mmc", true)) {
+    if (!isExistsSDCard() && m_strPath.contains("/mnt/mmc", true) > 0) {   /* blez @0x4d7198 */
         m_errCache = 1;                 /* 数据包文件不存在 */
         return 1;
     }
@@ -416,22 +416,28 @@ void VLPackage::parseTagConfig()
                 while (!n2.isNull()) {
                     QDomElement e2 = n2.toElement();
                     tag = e2.tagName();
-                    if (tag == "tags" && e2.attribute("type") == gs_ModuleFlag) {
-                        QDomNode n3 = n2.firstChild();
-                        while (!n3.isNull()) {
-                            QDomElement e3 = n3.toElement();
-                            tag = e3.tagName();
-                            if (tag == "tag" && e3.attribute("detail") == "true") {
-                                nodeTag *it = new nodeTag;
-                                it->code = e3.attribute("code");
-                                it->name = e3.attribute("name");
-                                it->f8   = e3.attribute("index");
-                                it->f12  = e3.attribute("detail");
-                                g_nodeTagList.append(it);
+                    /* Nested ifs, not &&: with && GCC keeps a normalised
+                     * bool across the attribute() temporary (601 -> 63). */
+                    if (tag == "tags") {
+                        if (e2.attribute("type") == gs_ModuleFlag) {
+                            QDomNode n3 = n2.firstChild();
+                            while (!n3.isNull()) {
+                                QDomElement e3 = n3.toElement();
+                                tag = e3.tagName();
+                                if (tag == "tag") {
+                                    if (e3.attribute("detail") == "true") {
+                                        nodeTag *it = new nodeTag;
+                                        it->code = e3.attribute("code");
+                                        it->name = e3.attribute("name");
+                                        it->f8   = e3.attribute("index");
+                                        it->f12  = e3.attribute("detail");
+                                        g_nodeTagList.append(it);
+                                    }
+                                }
+                                n3 = n3.nextSibling();
                             }
-                            n3 = n3.nextSibling();
+                            break;
                         }
-                        break;
                     }
                     n2 = n2.nextSibling();
                 }
