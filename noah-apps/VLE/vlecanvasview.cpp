@@ -9439,36 +9439,31 @@ void VLECanvasView::do_found_lian1(int x, int y)
 
 void prepar_fun_graph(int i)
 {
-    /* @0x590C5C (1656 B): graph i's accumulator = 0; for a shown graph
-     * (+68) that is not type 2 (+84), each of the 5 curves' two variable
-     * names (+128+4k, +148+4k) falls back to "无变量" when myallbl has
-     * no such variable, and the curve's start values (+192+8k,
-     * +296+8k) are the variables' current values (0 for "无变量"). */
-    int* g = fun_graph + i * 96;
-    *(double*)(g + 94) = 0;
-    if (g[17] != 0 && g[21] != 2) {
+    /* Record fields are re-addressed on each use, as in the vendor
+     * (2026-12-19). NV is the GBK text "无变量" (no variable). */
+#define R (*(FunGraphRec (*)[10])fun_graph)[i]
+#define NV QObject::tr("\xce\xde\xb1\xe4\xc1\xbf")
+    R.t = 0;
+    if (R.inUse != 0 && R.runState != 2) {
         for (int k = 0; k < 5; k++) {
-            QString& x = *(QString*)(void*)(g + 32 + k);
-            QString& y = *(QString*)(void*)(g + 37 + k);
-            if (myallbl.nametoindex(x) == -1)
-                x = QObject::tr("\xce\xde\xb1\xe4\xc1\xbf");   /* GBK "无变量" */
-            if (myallbl.nametoindex(y) == -1)
-                y = QObject::tr("\xce\xde\xb1\xe4\xc1\xbf");
-            if (!(x == QObject::tr("\xce\xde\xb1\xe4\xc1\xbf") &&
-                  y == QObject::tr("\xce\xde\xb1\xe4\xc1\xbf"))) {
-                if (x == QObject::tr("\xce\xde\xb1\xe4\xc1\xbf"))
-                    *(double*)(g + 48 + 2 * k) = 0;
+            if (myallbl.nametoindex(R.xName[k]) == -1)
+                R.xName[k] = NV;
+            if (myallbl.nametoindex(R.yName[k]) == -1)
+                R.yName[k] = NV;
+            if (!(R.xName[k] == NV && R.yName[k] == NV)) {
+                if (R.xName[k] == NV)
+                    R.prevX[k] = 0;
                 else
-                    *(double*)(g + 48 + 2 * k) =
-                        myallbl.b[myallbl.nametoindex(x)].value.toDouble(0);
-                if (y == QObject::tr("\xce\xde\xb1\xe4\xc1\xbf"))
-                    *(double*)(g + 74 + 2 * k) = 0;
+                    R.prevX[k] = myallbl.b[myallbl.nametoindex(R.xName[k])].value.toDouble(0);
+                if (R.yName[k] == NV)
+                    R.prevY[k] = 0;
                 else
-                    *(double*)(g + 74 + 2 * k) =
-                        myallbl.b[myallbl.nametoindex(y)].value.toDouble(0);
+                    R.prevY[k] = myallbl.b[myallbl.nametoindex(R.yName[k])].value.toDouble(0);
             }
         }
     }
+#undef NV
+#undef R
 }
 
 #define GBK_QUXIAN_FULL \
