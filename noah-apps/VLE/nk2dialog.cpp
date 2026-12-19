@@ -132,9 +132,8 @@ void NK2Dialog::resetCaption()
         len--;
         s = m_caption.left(len) + "...";
     }
-    /* vendor: tail-call via zero data slot [0x64509c](this, s) — the
-     * base QWidget::setCaption (a NK2Dialog::setCaption call would
-     * recurse). Documented approximation: */
+    /* vendor: tail call through .got [0x64509c], the loader-bound entry
+     * for QWidget::setCaption (exact; 2026-12-19). */
     QWidget::setCaption(s);
 }
 
@@ -299,17 +298,17 @@ void NK2Dialog::keyPressEvent(QKeyEvent *e)
 
 void NK2Dialog::resizeEvent(QResizeEvent *e)
 {
-    /* vendor @0x43bc70 (84 B): resetCaption(); then tail via zero slot
-     * [0x645e50](this, e) — base chain (documented approximation). */
+    /* vendor @0x43bc70 (84 B): resetCaption(); then a tail call through
+     * .got [0x645e50] = QDialog::resizeEvent (exact; 2026-12-19). */
     resetCaption();
     NMQDialog::resizeEvent(e);
 }
 
 void NK2Dialog::closeEvent(QCloseEvent *e)
 {
-    /* vendor @0x439f8c (112 B): mirror of initUI's connect, then tail via
-     * zero slot [0x647794](this, e) — base chain (documented
-     * approximation). */
+    /* vendor @0x439f8c (112 B): mirror of initUI's connect, then a tail
+     * call through .got [0x647794] = QDialog::closeEvent (exact;
+     * 2026-12-19). */
     disconnect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
     NMQDialog::closeEvent(e);
 }

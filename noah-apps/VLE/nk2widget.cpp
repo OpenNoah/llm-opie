@@ -145,9 +145,8 @@ void NK2Widget::resetCaption()
         len--;
         s = m_caption.left(len) + "...";
     }
-    /* vendor: tail-call via a zero data slot — the base QWidget::setCaption
-     * (a NK2Widget::setCaption call would recurse). Documented
-     * approximation: */
+    /* vendor: tail call through the .got entry for QWidget::setCaption
+     * (exact; 2026-12-19). */
     QWidget::setCaption(s);
 }
 
@@ -335,9 +334,9 @@ void NK2Widget::keyPressEvent(QKeyEvent *e)
     /* vendor @0x4557fc (228 B): the 4096/4100 key checks (NP1000/QWS
      * hardware codes — same as NK2Dialog), close(false) via vtable[51]
      * (= QWidget::close(bool)), qApp->quit() if m_flags bit6 (0x40 =
-     * quit-on-Esc; qApp via zero slot [0x645720] — §9c), then the base
-     * chain via zero slot [0x646FC0] (§9c — documented approximation:
-     * NMQWidget's inherited QWidget::keyPressEvent). */
+     * quit-on-Esc; qApp through .got), then the base chain through .got
+     * [0x646FC0] = QWidget::keyPressEvent (exact; such entries are zero
+     * in the file because the loader fills them; 2026-12-19). */
     if (!e)
         return;
     if (e->key() == 4096 || e->key() == 4100) {
@@ -350,8 +349,8 @@ void NK2Widget::keyPressEvent(QKeyEvent *e)
 
 void NK2Widget::resizeEvent(QResizeEvent *e)
 {
-    /* vendor @0x456fd0 (84 B): resetCaption(); then the base chain via
-     * zero slot [0x64530C] (§9c — documented approximation). */
+    /* vendor @0x456fd0 (84 B): resetCaption(); then the base chain
+     * through .got [0x64530C] = QWidget::resizeEvent (exact; 2026-12-19). */
     resetCaption();
     NMQWidget::resizeEvent(e);
 }
@@ -375,7 +374,8 @@ void NK2Widget::closeEvent(QCloseEvent *e)
 
 void NK2Widget::hide()
 {
-    /* vendor @0x45550c (124 B): base chain via zero slot [0x646230] (§9c),
+    /* vendor @0x45550c (124 B): base chain through .got [0x646230] =
+     * QWidget::hide (exact),
      * then the state-bit maintenance + exit_loop (qApp via zero slot).
      * m_state &= ~1 only inside the bit0 branch (vendor quirk). */
     NMQWidget::hide();

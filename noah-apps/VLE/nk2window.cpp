@@ -115,8 +115,8 @@ void NK2Window::resetCaption()
         len--;
         s = m_caption.left(len) + "...";
     }
-    /* vendor: tail-call via a zero data slot — the base QWidget::setCaption
-     * (documented approximation): */
+    /* vendor: tail call through the .got entry for QWidget::setCaption
+     * (exact; 2026-12-19). */
     QWidget::setCaption(s);
 }
 
