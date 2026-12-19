@@ -82,6 +82,18 @@ check: engspirit
 	@readelf -W --dyn-syms $(VENDOR) | awk 'NR>3 && $$7!="UND" && $$5!="LOCAL" {print $$8}' | sort -u > exports.vendor
 	@-diff exports.vendor exports.ours >/dev/null && echo "exports: identical" || echo "exports: $$(comm -23 exports.vendor exports.ours | wc -l) vendor-only, $$(comm -13 exports.vendor exports.ours | wc -l) ours-only"
 
+# Per-unit test build (parallel work): unit_<U>.mk defines U_SRCS (.cpp base
+# names) and U_MOC (Q_OBJECT header base names); "make unit U=<U>" links
+# engspirit-<U> from just those objects (unresolved symbols ignored) for fdiff.
+ifdef U
+include unit_$(U).mk
+U_OBJS = $(addsuffix .o,$(U_SRCS)) $(addprefix moc_,$(addsuffix .o,$(U_MOC)))
+unit: engspirit-$(U)
+engspirit-$(U): $(U_OBJS)
+	$(TC)g++ -nodefaultlibs -o $@ $(U_OBJS) -Wl,--unresolved-symbols=ignore-all \
+		-Wl,--no-as-needed -L$(LIBDIR) -L$(SYSLIB) -L$(QTLIBDIR) $(LIBS)
+endif
+
 fd: engspirit
 	@FD_DATA=1 bash $(FDIFF) $(VENDOR) engspirit '$(F)'
 

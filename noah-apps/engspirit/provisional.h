@@ -91,6 +91,7 @@ private:
     char pad_[176 - sizeof(QWidget)];
 };
 
+#ifndef SYSSET_H /* sysset.h has the real declarations */
 /* size 156 */
 class MainHelpWnd : public QWidget
 {
@@ -116,6 +117,8 @@ public:
 private:
     char pad_[432 - sizeof(QDialog)];
 };
+
+#endif
 
 /* size 172 */
 class game_property_list : public QWidget
@@ -146,6 +149,7 @@ class QPetSoundPlayer
 {
 public:
     static void RepeatPlaySound(const char *file, int repeat, bool b);
+    static void StopPlay();
 };
 
 extern std::list<unsigned int> question_list;
