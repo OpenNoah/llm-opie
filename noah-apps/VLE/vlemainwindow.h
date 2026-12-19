@@ -65,6 +65,7 @@ private:
     void initUI();
     void initTitleWidgets();
     void procPartsBox();
+    void procInsertPicture();   /* dead: never called */
     void procProgramEditor();
     void procVariableEditor();
     void procRepair();

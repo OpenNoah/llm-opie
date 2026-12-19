@@ -138,6 +138,14 @@ int VLEMainWindow::GetButtonWidth(WindowDecorationInterface::Button b)
     return NK2Dialog::GetButtonWidth(b);
 }
 
+/* vendor @0x51c2cc: never called (no caller, no GOT slot, so no dynamic
+ * symbol either). It only prints its name. Dead vendor code, kept so the
+ * code and the string match. */
+void VLEMainWindow::procInsertPicture()
+{
+    qDebug("procInsertPicture()");
+}
+
 void VLEMainWindow::procProgramEditor()
 {
     qDebug("procProgramEditor()");

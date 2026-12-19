@@ -71,7 +71,7 @@ vldlk.o: CXXFLAGS += -fno-exceptions
 $(addsuffix .o,$(MOCGROUPS)): $(MOCS)
 
 VLE: $(OBJS)
-	$(TC)g++ -nodefaultlibs -rdynamic -o $@ $(OBJS) -Wl,--no-as-needed -L$(LIBDIR) -L$(QTLIBDIR) $(LIBS) -Wl,--as-needed
+	$(TC)g++ -nodefaultlibs -o $@ $(OBJS) -Wl,--no-as-needed -L$(LIBDIR) -L$(QTLIBDIR) $(LIBS) -Wl,--as-needed
 
 check: VLE
 	@$(TC)readelf -d VLE | grep NEEDED | sed 's/.*\[//' > needed.ours
