@@ -542,9 +542,8 @@ VLNodeItem::VLNodeItem()
 }
 
 VLNodeItem::VLNodeItem(QDomNode& node)
-    : m_node(node)               /* QDomNode() + operator= — the vendor
-                                  * does the default-ctor-then-assign;
-                                  * the member-init list is equivalent */
+    /* m_node is default-constructed (QDomNode() @0x4d1dcc); setNode
+     * below assigns it, as in the vendor */
 {
     /* ROUND 8ac CORRECTION (the 4f note incomplete): the vendor ctor
      * @0x4d1dcc-0x4d1e44 = the members ← shared_null (the [0x6467EC]

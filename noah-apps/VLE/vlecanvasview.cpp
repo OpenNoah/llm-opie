@@ -7103,10 +7103,10 @@ void VLECanvasView::changePictureOrSymbol()
      * 21-char name + the int param); if (i == 200) → break; } redraw(this) (tail
      * @0x526884). The skeleton's loop (the machine's rotated form
      * normalized): */
-    if (show_sign)
-        show_sign = 0;
-    else
+    if (show_sign == 0)
         show_sign = 1;
+    else
+        show_sign = 0;
     for (int i = 0; i < 200; i++) {
         if (((int*)fact_two_obj)[i * 78 + 2] == 0)   /* field8 @+8 = int 2 (stride 312 = 78 ints) */
             break;
@@ -9444,7 +9444,8 @@ void prepar_fun_graph(int i)
                 R.xName[k] = NV;
             if (myallbl.nametoindex(R.yName[k]) == -1)
                 R.yName[k] = NV;
-            if (!(R.xName[k] == NV && R.yName[k] == NV)) {
+            bool bothNone = R.xName[k] == NV && R.yName[k] == NV;
+            if (!bothNone) {
                 if (R.xName[k] == NV)
                     R.prevX[k] = 0;
                 else
