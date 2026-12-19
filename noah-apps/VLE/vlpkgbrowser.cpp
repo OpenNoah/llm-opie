@@ -265,24 +265,19 @@ void VLPkgBrowser::initUI()
  * the libqte _ZTV9QIconView reloc table:
  *   [37→148] this->setFocusProxy(m_iconView)   (@0x4cc380)
  *   [100→400] setFrameStyle(0 = NoFrame)       (@0x4cc3a0)
- *   [155→620] setShowToolTips(...)             (@0x4cc3c0 — VENDOR
- *            QUIRK: no a1 setup between the two calls — the arg
- *            passes THROUGH QFrame::setFrameStyle, which clobbers
- *            a1 (libqte @0x315034 li a1,1 / @0x315064 li a1,325 +
- *            nested calls) → the vendor's tooltip flag is
- *            indeterminate. Reproduced as the intended FALSE; zero
- *            observable effect in QWS (no hover in the gate).
- *   [38→152] setUpdatesEnabled(FALSE)          (@0x4cc3e0)
- *   [156→624] setItemsMovable(TRUE)            (@0x4cc400)
- *   [154→616] setAutoArrange(FALSE)            (@0x4cc420)
- *   [139→556] setSelectionMode(Multi = 1)      (@0x4cc440 — literal
- *            1; QIconView::Single is 0 in this Qt)
- *   [102→408] setMargin(0)                     (@0x4cc460)
- *   [147→588] setSpacing(0)                    (@0x4cc480)
- *   setSorting(8, 1)                           (@0x4cc498 — stub
- *            setSorting(bool,bool); 8 = nonzero bool = true — the
- *            delay-slot li a1,8 @0x4cc484 feeds it literally)
- *   [157→628] setWordWrapIconText(FALSE)       (@0x4cc4b8)
+ *   Each call's a1 is set in its own jalr delay slot (corrected
+ *   2026-12-19: the earlier transcription gave every call the
+ *   argument of the call before it):
+ *   [155→620] setShowToolTips(FALSE)           (@0x4cc3c0, a1 @0x4cc3c4)
+ *   [38→152] setUpdatesEnabled(TRUE)           (@0x4cc3e0, @0x4cc3e4)
+ *   [156→624] setItemsMovable(FALSE)           (@0x4cc400, @0x4cc404)
+ *   [154→616] setAutoArrange(TRUE)             (@0x4cc420, @0x4cc424)
+ *   [139→556] setSelectionMode(Single = 0)     (@0x4cc440, @0x4cc444)
+ *   [102→408] setMargin(0)                     (@0x4cc460, @0x4cc464)
+ *   [147→588] setSpacing(8)                    (@0x4cc480, @0x4cc484)
+ *   setSorting(FALSE, TRUE)                    (@0x4cc498, a1 @0x4cc49c,
+ *            a2 = 1 @0x4cc494)
+ *   [157→628] setWordWrapIconText(TRUE)        (@0x4cc4b8, @0x4cc4bc)
  *   QFontMetrics fm(m_iconView->font())        (@0x4cc4d0 — QFont
  *            copy-ctor from view+104 = the inlined QWidget::font()
  *            `return fnt` (qwidget.h:732; fnt = the direct member,
@@ -319,15 +314,15 @@ void VLPkgBrowser::initIconView()
 {
     setFocusProxy(m_iconView);
     m_iconView->setFrameStyle(0);              /* NoFrame */
-    m_iconView->setShowToolTips(FALSE);        /* vendor arg quirk — see above */
-    m_iconView->setUpdatesEnabled(FALSE);
-    m_iconView->setItemsMovable(TRUE);
-    m_iconView->setAutoArrange(FALSE);
-    m_iconView->setSelectionMode(QIconView::Multi);
+    m_iconView->setShowToolTips(FALSE);
+    m_iconView->setUpdatesEnabled(TRUE);
+    m_iconView->setItemsMovable(FALSE);
+    m_iconView->setAutoArrange(TRUE);
+    m_iconView->setSelectionMode(QIconView::Single);
     m_iconView->setMargin(0);
-    m_iconView->setSpacing(0);
-    m_iconView->setSorting(8, TRUE);           /* literal 8 = true (bool) */
-    m_iconView->setWordWrapIconText(FALSE);
+    m_iconView->setSpacing(8);
+    m_iconView->setSorting(FALSE, TRUE);
+    m_iconView->setWordWrapIconText(TRUE);
     QFontMetrics fm(m_iconView->font());
     int w = fm.width(QTextCodec::codecForName("GBK")
                          ->toUnicode("\xb9\xfa"),  /* GBK "国" */
