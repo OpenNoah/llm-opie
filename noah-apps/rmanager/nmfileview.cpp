@@ -38,35 +38,18 @@
 
 NMFileView::NMFileView( const QString & dir, QWidget * parent, const char * name,
                         bool hidden, bool symlinks, bool thumbnails )
-    : QListView( parent, name )
+    : QListView( parent, name ),
+      // Vendor 0x41949c: every member is set in the initialiser list
+      // (declaration order). Search on, the other enable bytes off, paste mode
+      // 0, selection state 3. +0xf0 (m_savedSelected) is NOT initialised (it is
+      // never read before rename() writes it).
+      m_enSearch( 1 ), m_enDelete( 0 ), m_enPaste( 0 ), m_enCut( 0 ), m_enCopy( 0 ),
+      m_enRename( 0 ), m_enNewFolder( 0 ), m_fd( 0 ),
+      m_pRename( 0 ), m_pMkdir( 0 ), m_pSearch( 0 ), m_itemToRename( 0 ),
+      m_pLastClicked( 0 ),
+      m_showHidden( hidden ), m_showSymlinks( symlinks ), m_showThumbnails( thumbnails ),
+      m_menuKeepsOpen( FALSE ), m_NameFilter( "*" ), m_pasteMode( 0 ), m_selState( 3 )
 {
-    m_fd = 0;
-    m_pRename = 0;
-    m_pMkdir = 0;
-    m_pSearch = 0;
-    m_itemToRename = 0;
-    m_pLastClicked = 0;
-    m_savedSelected = FALSE;
-    // Audit 2026-12-15: the vendor's ctor initialises paste mode 0 (ours had 3 --
-    // that is the selection STATE, a different field) and state 3, plus the
-    // enable bytes: search on, everything else off (vendor 0x41950c..0x419540,
-    // 0x419664, 0x419678). The vendor does not initialise +0xf0 (savedSelected);
-    // we zero it (never read before rename() writes it).
-    m_pasteMode = 0;
-    m_selState = 3;
-    m_enSearch = 1;
-    m_enDelete = 0;
-    m_enPaste = 0;
-    m_enCut = 0;
-    m_enCopy = 0;
-    m_enRename = 0;
-    m_enNewFolder = 0;
-    m_showHidden = hidden;
-    m_showSymlinks = symlinks;
-    m_showThumbnails = thumbnails;
-    m_menuKeepsOpen = FALSE;
-    m_NameFilter = "*";
-
     setShowSortIndicator( TRUE );
     addColumn( tr( "Name" ), -1 );
     addColumn( tr( "Size" ), -1 );
@@ -159,10 +142,10 @@ void NMFileView::generateDir( const QString & dir )
     m_currentDir = d.canonicalPath();
     // RE vendor 0x417044: m_showHidden (!= 0) selects the hidden-inclusive
     // filter 0x107 (Dirs|Files|Hidden), otherwise 3 (Dirs|Files).
-    if ( m_showHidden )            // vendor: two setFilter call sites
-        d.setFilter( 0x107 );
-    else
+    if ( !m_showHidden )           // vendor: two setFilter call sites
         d.setFilter( 3 );
+    else
+        d.setFilter( 0x107 );
     d.setSorting( 0x1c );
     d.setNameFilter( m_NameFilter );
     d.setMatchAllDirs( TRUE );
@@ -200,14 +183,17 @@ void NMFileView::generateDir( const QString & dir )
         }
         // RE vendor 0x417994/0x417ba0 (+ delay slots): at /mnt the paste and
         // new-folder toolbar buttons are disabled.
-        m_enPaste = 0;
         m_enNewFolder = 0;
+        m_enPaste = 0;
     } else {
         // RE vendor 0x417118-0x417134: outside /mnt the paste button follows
         // m_pasteMode (normalised to 1 when non-zero — the delay-slot li v0,1
         // at 0x417124/0x417968 proves the store is a literal 1, not the raw
         // mode) and the new-folder button is enabled.
-        m_enPaste = ( m_pasteMode != 0 );
+        if ( m_pasteMode == 0 )
+            m_enPaste = 0;
+        else
+            m_enPaste = 1;
         m_enNewFolder = 1;
         if ( columns() == 3 ) {
             // RE vendor 0x417bbc block: collapse back to the single Size
@@ -321,10 +307,10 @@ void NMFileView::lastDir()
 
 void NMFileView::resizeEvent( QResizeEvent * e )
 {
-    int w = width() - 1;
+
     // Audit 2026-12-15: the vendor also subtracts columnWidth(2) (0x40e760),
     // which matters for the 3-column /mnt view.
-    setColumnWidth( 0, w - lineWidth() * 2 - columnWidth( 1 ) - columnWidth( 2 ) - 19 );
+    setColumnWidth( 0, width() - lineWidth() * 2 - columnWidth( 1 ) - columnWidth( 2 ) - 20 );
     QListView::resizeEvent( e );
 }
 
@@ -348,6 +334,8 @@ void NMFileView::keyReleaseEvent( QKeyEvent * e )
         if ( currentItem() == 0 )
             return;
         NMFileItem * ci = (NMFileItem *) currentItem();   // one call for isDir and the path
+        if ( ci == 0 )      // vendor 0x423b70: the second call is null-checked too
+            return;
         if ( ci->isDir() )
             setDir( ci->getFilePath() );
         else if ( currentItem()->isSelected() )
@@ -387,15 +375,15 @@ void NMFileView::itemDblClicked( QListViewItem * item )
     if ( item == 0 )
         return;
     NMFileItem * fi = (NMFileItem *) item;
-    if ( !fi->isDir() ) {
+    if ( fi->isDir() ) {
+        setDir( fi->getFilePath() );
+    } else {
         if ( fi->launch() != -1 )
             return;
-        QString caption = gbkString( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" );            // 提示信息
-        QString text    = gbkString( "\xb4\xcb\xce\xc4\xbc\xfe\xd4\xda\xb4\xcb\xb2\xbb\xc4\xdc\xb4\xf2\xbf\xaa!" ); // 此文件在此不能打开!
-        QString ok      = gbkString( "\xc8\xb7\xb6\xa8" );                              // 确定
-        QMessageBox::warning( this, caption, text, ok );
-    } else {
-        setDir( fi->getFilePath() );
+        QMessageBox::warning( this,
+                              gbkString( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" ),   // 提示信息
+                              gbkString( "\xb4\xcb\xce\xc4\xbc\xfe\xd4\xda\xb4\xcb\xb2\xbb\xc4\xdc\xb4\xf2\xbf\xaa!" ), // 此文件在此不能打开!
+                              gbkString( "\xc8\xb7\xb6\xa8" ) );                     // 确定
     }
 }
 
@@ -415,11 +403,11 @@ void NMFileView::currentItemChanged()
         QListViewItem * item = selectedItem();
         if ( item == 0 )
             state = 3;                 // nothing selected
-        else {
-            // The vendor reads item->fileInfo.fileName() (&item+0x24, sret call).
-            QString name = ((NMFileItem *) item)->getFileName();
-            state = ( name == ".." ) ? 0 : 2;
-        }
+        // The vendor reads item->fileInfo.fileName() (&item+0x24, sret call).
+        else if ( ((NMFileItem *) item)->getFileName() == ".." )
+            state = 0;
+        else
+            state = 2;
     }
 
     if ( state == m_selState ) {
@@ -432,6 +420,14 @@ void NMFileView::currentItemChanged()
     // FALSE (the old reading, "never saved", re-emitted TRUE each time).
     m_selState = state;
     switch ( state ) {
+    case 0:
+        // ".." selected: only new-folder stays enabled.
+        m_enNewFolder = 1;
+        m_enDelete = 0;
+        m_enCut = 0;
+        m_enCopy = 0;
+        m_enRename = 0;
+        break;
     case 1:
         // at the storage root: clear every action enable byte
         m_enDelete = 0;
@@ -442,15 +438,6 @@ void NMFileView::currentItemChanged()
         m_enNewFolder = 0;
         emit NMSelectionChanged( TRUE );
         return;
-    case 0:
-    case 3:
-        // ".." selected / nothing selected: only new-folder stays enabled.
-        m_enNewFolder = 1;
-        m_enDelete = 0;
-        m_enCut = 0;
-        m_enCopy = 0;
-        m_enRename = 0;
-        break;
     case 2:
         // a real file is selected.
         m_enNewFolder = 1;
@@ -460,6 +447,14 @@ void NMFileView::currentItemChanged()
         m_enRename = 1;
         emit NMSelectionChanged( TRUE );
         return;
+    case 3:
+        // nothing selected: same as "..".
+        m_enNewFolder = 1;
+        m_enDelete = 0;
+        m_enCut = 0;
+        m_enCopy = 0;
+        m_enRename = 0;
+        break;
     }
     // m_enPaste (198) is only cleared at /mnt (cut/copy set it, paste clears it).
     emit NMSelectionChanged( TRUE );
@@ -482,9 +477,9 @@ void NMFileView::addToDocuments()
 
 void NMFileView::run()
 {
-    QListViewItem * item = currentItem();
-    if ( item != 0 )
-        ( (NMFileItem *) item )->launch();
+    // Vendor 0x423670: no null check -- launch() on a null item if nothing is
+    // current (vendor quirk, reproduced).
+    ( (NMFileItem *) currentItem() )->launch();
 }
 
 // The vendor's NMFileView has no viewAsText (it was ours; see the note above).
@@ -495,17 +490,18 @@ void NMFileView::run()
 // FIRST selected item is taken into the single-path clipboard (m_clipPath) with
 // m_enPaste = 1 and NMSelectionChanged(TRUE) emitted immediately. No selection:
 // silent return (the mode stays set).
+
 void NMFileView::cut()
 {
     m_pasteMode = 1;
-    QListViewItem * it = firstChild();   // vendor: one firstChild() call
+    NMFileItem * it = (NMFileItem *) firstChild();   // vendor: one firstChild() call
     if ( it == 0 )
         return;
     m_flist.clear();
-    for ( ; it != 0; it = it->nextSibling() ) {
+    for ( ; it != 0; it = (NMFileItem *) it->nextSibling() ) {
         if ( it->isSelected() ) {
             m_enPaste = 1;
-            m_clipPath = ( (NMFileItem *) it )->getFilePath();
+            m_clipPath = it->getFilePath();
             emit NMSelectionChanged( TRUE );
             return;
         }
@@ -515,18 +511,19 @@ void NMFileView::cut()
 void NMFileView::copy()
 {
     m_pasteMode = 2;
-    QListViewItem * it = firstChild();   // vendor: one firstChild() call
+    NMFileItem * it = (NMFileItem *) firstChild();   // vendor: one firstChild() call
     if ( it == 0 )
         return;
     m_flist.clear();
-    for ( ; it != 0; it = it->nextSibling() ) {
+    do {
         if ( it->isSelected() ) {
             m_enPaste = 1;
-            m_clipPath = ( (NMFileItem *) it )->getFilePath();
+            m_clipPath = it->getFilePath();
             emit NMSelectionChanged( TRUE );
             return;
         }
-    }
+        it = (NMFileItem *) it->nextSibling();
+    } while ( it != 0 );
 }
 
 void NMFileView::paste()
@@ -556,8 +553,17 @@ void NMFileView::paste()
     if ( m_pasteMode == 1 ) {                  // cut
         // Vendor quirk (0x42537c): newName is still a copy of name, so the
         // second test is always true: a same-directory cut just aborts.
+        // The abort paths sync/clear and return without the rc check
+        // (the copies are merged into one block at 0x425398).
         if ( parent == dirSlash && name == newName ) {
-            goto abort;
+            system( "sync" );
+            m_enPaste = 0;
+            m_pasteMode = 0;
+            m_clipPath = QString::null;
+            updateDir();
+            endPasting();
+            emit NMSelectionChanged( TRUE );
+            return;
         }
         if ( QFile::exists( dirSlash + newName ) ) {
             if ( QMessageBox::warning( this,
@@ -566,7 +572,14 @@ void NMFileView::paste()
                      gbkString( "\xca\xc7" ),   // 是
                      gbkString( "\xb7\xf1" ) )  // 否
                  != 0 ) {
-                goto abort;
+                system( "sync" );
+            m_enPaste = 0;
+            m_pasteMode = 0;
+            m_clipPath = QString::null;
+            updateDir();
+            endPasting();
+            emit NMSelectionChanged( TRUE );
+            return;
             }
             qApp->processEvents();
         }
@@ -586,7 +599,14 @@ void NMFileView::paste()
                      gbkString( "\xca\xc7" ),   // 是
                      gbkString( "\xb7\xf1" ) )  // 否
                  != 0 ) {
-                goto abort;
+                system( "sync" );
+            m_enPaste = 0;
+            m_pasteMode = 0;
+            m_clipPath = QString::null;
+            updateDir();
+            endPasting();
+            emit NMSelectionChanged( TRUE );
+            return;
             }
             qApp->processEvents();
         }
@@ -607,28 +627,20 @@ void NMFileView::paste()
     endPasting();
     emit NMSelectionChanged( TRUE );
 
+    // rc check: 256 -> GBK "disk full" box; -1 and any other non-zero rc ->
+    // the tr() box (two separate copies of that call in the vendor).
     if ( rc != 0 ) {
-        if ( rc == -1 )
-            QMessageBox::warning( this, tr( "Paste file" ), tr( "Paste failed!" ), tr( "Ok" ) );
-        else if ( rc == 256 )
-            QMessageBox::warning( this,
-                gbkString( "\xd5\xb3\xcc\xf9\xca\xa7\xb0\xdc" ),             // 粘贴失败
-                gbkString( "\xb4\xc5\xc5\xcc\xbf\xd5\xbc\xe4\xb2\xbb\xd7\xe3!" ), // 磁盘空间不足!
-                gbkString( "\xc8\xb7\xb6\xa8" ) );                             // 确定
-        else
+        if ( rc != -1 ) {
+            if ( rc == 256 )
+                QMessageBox::warning( this,
+                    gbkString( "\xd5\xb3\xcc\xf9\xca\xa7\xb0\xdc" ),             // 粘贴失败
+                    gbkString( "\xb4\xc5\xc5\xcc\xbf\xd5\xbc\xe4\xb2\xbb\xd7\xe3!" ), // 磁盘空间不足!
+                    gbkString( "\xc8\xb7\xb6\xa8" ) );                             // 确定
+            else
+                QMessageBox::warning( this, tr( "Paste file" ), tr( "Paste failed!" ), tr( "Ok" ) );
+        } else
             QMessageBox::warning( this, tr( "Paste file" ), tr( "Paste failed!" ), tr( "Ok" ) );
     }
-    return;
-
-abort:
-    // shared abort exit (vendor 0x425398): sync and clear, no rc check
-    system( "sync" );
-    m_enPaste = 0;
-    m_pasteMode = 0;
-    m_clipPath = QString::null;
-    updateDir();
-    endPasting();
-    emit NMSelectionChanged( TRUE );
 }
 
 void NMFileView::del()
@@ -637,13 +649,13 @@ void NMFileView::del()
     // used); each is removed with /bin/rm -rf "PATH";sync. On the first failure:
     // endDeleting(), the warning, and endDeleting() AGAIN -- the vendor's failure
     // path falls into the same endDeleting() call site (0x414780) as the loop
-    // exit, so it is emitted twice. No removeItem(); the refresh happens via the
+    // exit (a break), so it is called twice. No removeItem(); the refresh happens via the
     // endDeleting() signal.
     QStringList paths;
     QString cmd;                              // vendor: declared up front, assigned below
-    for ( QListViewItem * it = firstChild(); it != 0; it = it->nextSibling() ) {
+    for ( NMFileItem * it = (NMFileItem *) firstChild(); it != 0; it = (NMFileItem *) it->nextSibling() ) {
         if ( it->isSelected() )
-            paths.append( ( (NMFileItem *) it )->getFilePath() );
+            paths.append( it->getFilePath() );
     }
     if ( paths.isEmpty() ) {                  // includes "no children at all"
         endDeleting();
@@ -654,8 +666,7 @@ void NMFileView::del()
         if ( system( cmd.local8Bit().data() ) != 0 ) {
             endDeleting();
             QMessageBox::warning( this, tr( "Delete" ), tr( "Delete failed!" ), tr( "Ok" ) );
-            endDeleting();                    // vendor quirk: called twice on failure
-            return;
+            break;                            // vendor quirk: falls into the endDeleting() below (called twice)
         }
     }
     endDeleting();
@@ -670,18 +681,18 @@ void NMFileView::rename()
     // endRenaming connect is made once. item->text(0) (virtual slot 8) feeds the
     // dialog's virtual setText (slot 104); the view ends with showMaximized
     // (vtable slot 44, verified against libqte's _ZTV7QWidget).
-    QListViewItem * item = currentItem();
-    if ( item == 0 )
+    // The vendor keeps the item only in m_itemToRename (re-read after each call).
+    m_itemToRename = (NMFileItem *) currentItem();
+    if ( m_itemToRename == 0 )
         return;
-    m_itemToRename = (NMFileItem *) item;
-    item->pixmap( 0 );                        // vendor discards the result (quirk)
-    ensureItemVisible( item );
+    m_itemToRename->pixmap( 0 );              // vendor discards the result (quirk)
+    ensureItemVisible( m_itemToRename );
     horizontalScrollBar()->setValue( 0 );
-    m_savedSelected = isSelected( item );
+    m_savedSelected = isSelected( m_itemToRename );
     QStringList list;
-    for ( QListViewItem * it = firstChild(); it != 0; it = it->nextSibling() ) {
+    for ( NMFileItem * it = (NMFileItem *) firstChild(); it != 0; it = (NMFileItem *) it->nextSibling() ) {
         if ( it->isSelected() )
-            list.append( ( (NMFileItem *) it )->getFilePath() );
+            list.append( it->getFilePath() );
     }
     if ( list.count() != 1 )
         return;
@@ -689,7 +700,7 @@ void NMFileView::rename()
         m_pRename = new NMFileRename( (QWidget *) parent(), 0, FALSE, 0 );
         connect( m_pRename, SIGNAL( lostFocus() ), this, SLOT( endRenaming() ) );
     }
-    m_pRename->setText( item->text( 0 ) );
+    m_pRename->setText( m_itemToRename->text( 0 ) );
     m_pRename->selectAll();
     m_pRename->showMaximized();
 }
@@ -702,15 +713,11 @@ void NMFileView::endRenaming()
     // called; there is NO updateDir() here.
     if ( m_pRename == 0 || m_itemToRename == 0 )
         return;
-    if ( m_pRename->result() != QDialog::Accepted ) {
+    if ( m_pRename->result() != QDialog::Accepted )
         setSelected( m_itemToRename, m_savedSelected );
-        m_itemToRename = 0;
-        return;
-    }
-    if ( !m_itemToRename->rename( m_pRename->text() ) ) {
+    else if ( !m_itemToRename->rename( m_pRename->text() ) )
         QMessageBox::warning( this, tr( "Rename file" ), tr( "Rename failed!" ),
                               tr( "&Ok" ) );
-    }
     m_itemToRename = 0;
 }
 
@@ -733,17 +740,14 @@ void NMFileView::endCreating()
     // success → system("/bin/sync"); failure → warning with the FOLDER NAME as the
     // caption (vendor quirk). No updateDir().
     qDebug( "####%s####\n", "void NMFileView::endCreating()" );
-    if ( m_pMkdir == 0 )
-        return;
-    if ( m_pMkdir->result() != QDialog::Accepted )
-        return;
-    QString path = QString( "%1/%2" ).arg( m_currentDir ).arg( m_pMkdir->text() );
-    if ( mkdir( path.local8Bit().data(), 0777 ) != 0 ) {
-        QMessageBox::warning( this, m_pMkdir->text(), tr( "Folder creation failed!" ),
-                              tr( "Ok" ) );
-        return;
+    if ( m_pMkdir != 0 && m_pMkdir->result() == QDialog::Accepted ) {
+        QString path = QString( "%1/%2" ).arg( m_currentDir ).arg( m_pMkdir->text() );
+        if ( mkdir( path.local8Bit().data(), 0777 ) != 0 )
+            QMessageBox::warning( this, m_pMkdir->text(), tr( "Folder creation failed!" ),
+                                  tr( "Ok" ) );
+        else
+            system( "/bin/sync" );
     }
-    system( "/bin/sync" );
 }
 
 void NMFileView::search()
@@ -779,15 +783,15 @@ void NMFileView::chPerm()
     // calls updateDir(). `unused` is a never-read vendor local.
     QStringList list;
     QString unused;
-    for ( QListViewItem * i = firstChild(); i; i = i->nextSibling() )
+    for ( NMFileItem * i = (NMFileItem *) firstChild(); i; i = (NMFileItem *) i->nextSibling() )
         if ( i->isSelected() )
-            list.append( ( (NMFileItem *) i )->getFilePath() );
-    if ( list.count() ) {
-        if ( QMessageBox::warning( this, tr( "Change permissions" ),
-                                   tr( "Are you sure?" ), tr( "Yes" ),
-                                   tr( "No" ) ) == 0 )
-            updateDir();
-    }
+            list.append( i->getFilePath() );
+    if ( list.count() == 0 )
+        return;
+    if ( QMessageBox::warning( this, tr( "Change permissions" ),
+                               tr( "Are you sure?" ), tr( "Yes" ),
+                               tr( "No" ) ) == 0 )
+        updateDir();
 }
 
 // NMFileView::textViewActivated/textViewDeactivated are pure signals in the vendor
@@ -807,13 +811,15 @@ void NMFileView::selectAll()
 {
     // Audit 2026-12-15: the vendor selects only the non-directories
     // (setSelected(item,TRUE) for !isDir); ours selected all items.
-    // The vendor also has two never-used locals (a QStringList and a QString,
-    // constructed and destroyed; 2026-12-18 call sweep), as in chPerm.
-    QString unused;
+    // The vendor also has one never-used local QStringList (constructed and
+    // destroyed only; 0x4133a8). The empty-list early return has its own
+    // copy of the list destructor in the vendor.
     QStringList unusedList;
-    for ( QListViewItem * it = firstChild(); it != 0; it = it->nextSibling() ) {
-        NMFileItem * fi = (NMFileItem *) it;
-        if ( fi != 0 && !fi->isDir() )
+    NMFileItem * it = (NMFileItem *) firstChild();
+    if ( it == 0 )
+        return;
+    for ( ; it != 0; it = (NMFileItem *) it->nextSibling() ) {
+        if ( !it->isDir() )
             setSelected( it, TRUE );   // QListView::setSelected (virtual; vendor vtable+596), not the item's
     }
 }

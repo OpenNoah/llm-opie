@@ -11,11 +11,13 @@
 #include <qpixmap.h>
 
 NMFileRename::NMFileRename( QWidget * parent, const char * name, bool modal, WFlags f )
-    : NMQDialog( parent, name, modal, f )
+    : NMQDialog( parent, name, modal, f, TRUE )     // vendor: hasTaskBar = TRUE
 {
     setName( "FileRename" );
     setWFlags( getWFlags() | WStyle_ContextHelp );
-    // RE: the vendor also sets a flag byte at +0x30 of the dialog base here (not recovered).
+    // vendor: the byte at +0x30 is libqte's np1500 QWidget::qt_vendor_reserved
+    // (the title-bar Close acts as "back to the previous window").
+    qt_vendor_reserved = TRUE;
 
     setCaption( tr( "Rename" ) );
 
@@ -32,9 +34,8 @@ NMFileRename::NMFileRename( QWidget * parent, const char * name, bool modal, WFl
     connect( m_pOkButton, SIGNAL( clicked() ), this, SLOT( accept() ) );
     connect( m_pOkButton, SIGNAL( clicked() ), this, SIGNAL( lostFocus() ) );
 
-    QString bg = QPEApplication::qpeDir();
-    bg += QString::fromLatin1( "pics/np1000/systemsettings/rename_bg.png", -1 );
-    setBackgroundPixmap( QPixmap( bg, 0, QPixmap::Auto ) );
+    setBackgroundPixmap( QPixmap( QPEApplication::qpeDir()
+                                  + "pics/np1000/systemsettings/rename_bg.png" ) );
 }
 
 NMFileRename::~NMFileRename()

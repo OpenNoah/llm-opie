@@ -200,9 +200,9 @@ void NMFileBrowser::init( const QString & dir )
     // slot), empty mask; sigaction(SIGRTMIN+1, &sa, 0).  The glibc struct is
     // sa_flags@0, handler@4, mask@8 -- the vendor's stores match (sp+304/308/312).
     struct sigaction sa;
+    sa.sa_sigaction = dirChangedSignal;
     sigemptyset( &sa.sa_mask );
     sa.sa_flags = SA_SIGINFO;
-    sa.sa_sigaction = dirChangedSignal;
     sigaction( SIGRTMIN + 1, &sa, 0 );
 }
 
@@ -213,51 +213,50 @@ QString NMFileBrowser::GetButtonImageSrc( WindowDecorationInterface::Button butt
     // -> X_gry.png; clicked -> X_clk.png; else X.png. The vendor's "clicked" test is
     // (state & 1) && ((state >> 1) & 1) (0x410eb4..0x410fc4, delay-slot dance).
     // Out-of-range buttons return the bare directory (no file name) -- vendor quirk.
-    bool clk = FALSE;
-    if ( state & 1 )
-        clk = ( ( ( state >> 1 ) ^ 1 ) & 1 ) == 0;
     QString s = QPEApplication::qpeDir();
     s += QString( "pics/np1000/explorer/" );
+    // vendor: the clicked state is computed after the directory prefix
+    bool up = !( ( state & 1 ) && ( state & 2 ) );   // not clicked
     switch ( button ) {
     case 4:
         if ( fileView->enSearch() )
-            s += QString( clk ? "search_clk.png" : "search.png" );
+            s += QString( up ? "search.png" : "search_clk.png" );
         else
             s += QString( "search_gry.png" );
         break;
     case 5:
         if ( fileView->enDelete() )
-            s += QString( clk ? "delete_clk.png" : "delete.png" );
+            s += QString( up ? "delete.png" : "delete_clk.png" );
         else
             s += QString( "delete_gry.png" );
         break;
     case 6:
         if ( fileView->enPaste() )
-            s += QString( clk ? "paste_clk.png" : "paste.png" );
+            s += QString( up ? "paste.png" : "paste_clk.png" );
         else
             s += QString( "paste_gry.png" );
         break;
     case 7:
         if ( fileView->enCut() )
-            s += QString( clk ? "cut_clk.png" : "cut.png" );
+            s += QString( up ? "cut.png" : "cut_clk.png" );
         else
             s += QString( "cut_gry.png" );
         break;
     case 8:
         if ( fileView->enCopy() )
-            s += QString( clk ? "copy_clk.png" : "copy.png" );
+            s += QString( up ? "copy.png" : "copy_clk.png" );
         else
             s += QString( "copy_gry.png" );
         break;
     case 9:
         if ( fileView->enRename() )
-            s += QString( clk ? "rename_clk.png" : "rename.png" );
+            s += QString( up ? "rename.png" : "rename_clk.png" );
         else
             s += QString( "rename_gry.png" );
         break;
     case 10:
         if ( fileView->enNewFolder() )
-            s += QString( clk ? "new_clk.png" : "new.png" );
+            s += QString( up ? "new.png" : "new_clk.png" );
         else
             s += QString( "new_gry.png" );
         break;
@@ -441,9 +440,11 @@ void NMFileBrowser::updateStateLabel( bool selected )
                              new QPaintEvent( QRect( 0, -24, width(), 24 ), FALSE ) );
 }
 
-void NMFileBrowser::cardMessage( const QCString &, const QByteArray & data )
+void NMFileBrowser::cardMessage( const QCString & msg, const QByteArray & )
 {
-    if ( data.data() != 0 && strcmp( data.data(), "mtabChanged()" ) == 0 )
+    // Vendor 0x41933c: the MESSAGE name is tested (a1 = msg; inline qstrcmp via
+    // QCString::operator==), not the data argument as ours used to.
+    if ( msg == "mtabChanged()" )
         fileView->updateDir();
 }
 
@@ -496,8 +497,8 @@ void NMFileBrowser::updateDirMenu()
     // Vendor form (2026-12-18): codec first, a temporary cd()/local8Bit, a
     // compare() for "/mnt", and the prefix lengths taken from QString
     // temporaries.
+    QString iconName;      // vendor: constructed first (sp+88)
     QString text = QTextCodec::codecForName( "gbk", 0 )->toUnicode( fileView->cd().local8Bit().data() );
-    QString iconName;
     if ( text.compare( "/mnt" ) == 0 ) {
         text = tr( "My Disks" );
         iconName = "LOCAL";
@@ -526,14 +527,13 @@ void NMFileBrowser::accept()
 {
     // A single selected directory is opened in the list instead of closing the window.
     // vendor form: selectedItem() is called again at each use (2026-12-18).
-    if ( fileView->isMultiSelection() == 0 && selectedItem() != 0 ) {
-        if ( ((NMFileItem *) selectedItem())->isDir() ) {
-            fileView->setDir( ((NMFileItem *) selectedItem())->getFilePath() );
-            return;
-        }
+    if ( fileView->isMultiSelection() == 0 && selectedItem() != 0
+         && ((NMFileItem *) selectedItem())->isDir() ) {
+        fileView->setDir( ((NMFileItem *) selectedItem())->getFilePath() );
+    } else {
+        QDialog::accept();
+        emit lostFocus();
     }
-    QDialog::accept();
-    emit lostFocus();
 }
 
 void NMFileBrowser::closeEvent( QCloseEvent * e )
@@ -556,14 +556,17 @@ bool NMFileBrowser::eventFilter( QObject * o, QEvent * e )
     // QObject::eventFilter(o, e) (0x419d48; it returns FALSE -- qobject.cpp:741
     // -- so the event is NOT consumed; neither NMQDialog nor QWidget overrides
     // eventFilter in this tree).  The key is read as ushort @16 (lhu), like the
-    // vendor.
+    // vendor.  CORRECTED 2026-12-19: the up-navigation path returns TRUE
+    // without calling QObject::eventFilter (0x419ff0).
     if ( e->type() == QEvent::KeyPress ) {
         QKeyEvent * ke = (QKeyEvent *) e;
         if ( ke->key() == Qt::Key_Escape ) {
             if ( cd().compare( QString( "/mnt" ) ) == 0 )   // vendor form (compare, not ==)
                 close();
-            else
+            else {
                 fileView->generateDir( cd() + "/.." );
+                return TRUE;    // vendor 0x419ff0: consumed (li v0,1), no base call
+            }
         } else if ( ke->key() == Qt::Key_Backspace ) {
             ButtonClicked( (WindowDecorationInterface::Button) 5 );
         }

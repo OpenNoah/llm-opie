@@ -36,31 +36,26 @@
 NMResultItem::NMResultItem( QListView * parent, const QFileInfo & fi )
     : QListViewItem( parent ), fileInfo( fi )
 {
+    // Vendor 0x43835c (sizeString(unsigned int) here, unlike NMFileItem).
     setText( 0, fi.fileName() );
-    QString sz;
-    if ( fi.isDir() == 0 ) {
-        sz = sizeString( fi.size() );
-        sz += QString::fromLatin1( " ", -1 );
-        setText( 1, sz );
-    } else {
+    if ( fi.isDir() )
         setText( 1, QString( "<DIR> " ) );
-    }
+    else
+        setText( 1, sizeString( fi.size() ) + " " );
 
     QString iconName;
-    if ( fi.isDir() == 0 ) {
-        QString ext = fi.fileName();
-        ext.remove( 0, ext.findRev( QChar( '.' ) ) + 1 );
-        iconName = ext;
-    } else {
-        QString tail = fi.filePath().right( 2 );
-        if ( tail.compare( QString( ".." ) ) == 0 )
+    if ( fi.isDir() ) {
+        if ( fi.filePath().right( 2 ).compare( QString( ".." ) ) == 0 )
             iconName = "UPDIRECT";
         else
             iconName = "FOLDER";
+    } else {
+        QString ext = fi.fileName();
+        ext.remove( 0, ext.findRev( QChar( '.' ) ) + 1 );
+        iconName = ext;
     }
 
-    QPixmap icon = NMFileTypeIconSet::Instance()->icon( QString( iconName ) );
-    setPixmap( 0, icon );
+    setPixmap( 0, NMFileTypeIconSet::Instance()->icon( iconName ) );
 }
 
 // No out-of-line ~NMResultItem: the vendor destructor is implicit (2026-12-18;
@@ -68,34 +63,35 @@ NMResultItem::NMResultItem( QListView * parent, const QFileInfo & fi )
 
 QString NMResultItem::key( int column, bool ascending ) const
 {
-    // same form as NMFileItem::key (2026-12-18 form): s1/s2 default-constructed then
-    // assigned; every branch returns one concatenation expression (the
-    // size via a QString().sprintf temporary).
-    // Two one-character direction prefixes (QChar row 0; the cell byte is 0x00 or 0xff).
-    QString s1, s2;
-    s1 = QString( QChar( (uchar)( ascending ? 0x00 : 0xff ) ) );
-    s2 = QString( QChar( (uchar)( ascending ? 0xff : 0x00 ) ) );
+    // vendor 0x430944 (same form as NMFileItem::key): a scratch QString (tmp, the sprintf target) and the two
+    // one-character direction prefixes (QChar row 0; cell 0x00 or 0xff).
+    // The "special"/".." directory keys group as s1 + ( ... ) -- vendor form.
+    QString tmp, s1, s2;
+    s1 = QChar( (uchar)( ascending ? 0x00 : 0xff ) );
+    s2 = QChar( (uchar)( ascending ? 0xff : 0x00 ) );
 
-    if ( fileInfo.isDir() == 0 ) {
+    if ( fileInfo.isDir() ) {
+        if ( column == 0 ) {
+            // ".." (up) and the user disk sort ahead of the other directories.
+            if ( fileInfo.filePath().right( 2 ).compare( QString( ".." ) ) == 0
+                 || fileInfo.filePath().compare( QString( "/mnt/UsrDisk" ) ) == 0 )
+                return s1 + ( s1 + s1 + text( 0 ).lower() );
+            else
+                return s1 + s1 + s2 + text( 0 ).lower();
+        } else if ( column == 1 ) {
+            if ( fileInfo.filePath().right( 2 ).compare( QString( ".." ) ) == 0 )
+                return s1 + ( s1 + s1 + tmp.sprintf( "%08d", fileInfo.size() ) );
+            else
+                return s1 + s1 + s2 + tmp.sprintf( "%08d", fileInfo.size() );
+        } else {
+            return s1 + s2 + text( column ).lower();
+        }
+    } else {
         if ( column == 1 )
-            return s1 + s2 + s2 + QString().sprintf( "%08d", (int)fileInfo.size() );
-        return s1 + s2 + s2 + text( column ).lower();
+            return s1 + s2 + s2 + tmp.sprintf( "%08d", fileInfo.size() );
+        else
+            return s1 + s2 + s2 + text( column ).lower();
     }
-    if ( column == 0 ) {
-        // ".." (up) and the user disk sort ahead of the other directories.
-        bool special = fileInfo.filePath().right( 2 ).compare( QString( ".." ) ) == 0;
-        if ( !special )
-            special = fileInfo.filePath().compare( QString( "/mnt/UsrDisk" ) ) == 0;
-        if ( special )
-            return s1 + s1 + s1 + text( 0 ).lower();
-        return s1 + s1 + s2 + text( 0 ).lower();
-    }
-    if ( column == 1 ) {
-        if ( fileInfo.filePath().right( 2 ).compare( QString( ".." ) ) == 0 )
-            return s1 + s1 + s1 + QString().sprintf( "%08d", (int)fileInfo.size() );
-        return s1 + s1 + s2 + QString().sprintf( "%08d", (int)fileInfo.size() );
-    }
-    return s1 + s2 + text( column ).lower();
 }
 
 QString NMResultItem::getFileType()
@@ -135,7 +131,8 @@ int NMResultItem::launch()
     // lnk.isValid() (mLinkFile at +64) -- NOT on the exec string, as ours
     // was (we returned -1 for a non-null empty exec and launched an invalid
     // link).
-    Config cfg( QString( getenv( "OPIEDIR" ) ) + "/apps/resourcemanager.app", Config::File );
+    QString opieDir( getenv( "OPIEDIR" ) );    // vendor: a named local (freed at the end)
+    Config cfg( opieDir + "/apps/resourcemanager.app", Config::File );
     cfg.setGroup( QString( "MineType" ) );
 
     QString app = cfg.readEntryDirect( getFileType().lower() );
@@ -165,6 +162,7 @@ int NMResultItem::privateLaunch()
     // QString::null arguments. pclose(fp) runs even when popen failed
     // (pclose(NULL) at 0x4349a4 / 0x435a18, which crashes in glibc; vendor
     // quirk, reproduced).
+    int flag;
     printf( "######%s######\n", "int NMResultItem::privateLaunch()" );
     system( "rm /tmp/ipkg_can_not_uninstall -f" );
 
@@ -180,10 +178,12 @@ int NMResultItem::privateLaunch()
         system( cmd.local8Bit().data() );
 
         cmd = QString( "ipkg-cl install %1  -force-overwrite 2>&1\n" ).arg( fileInfo.filePath(), 0 );
-        // `line` lives outside the loop (line = buf).
+        // `line` lives outside the loop (line = buf); line/unused go out of
+        // scope after the uninstall-file block (vendor dtor placement).
+        flag = -1;
+        {
         QString line;
         QString unused;   // dead vendor local (never read or written; ctor/dtor only)
-        int flag = -1;
         FILE * fp = popen( cmd.local8Bit().data(), "r" );
         if ( fp != 0 ) {
             char buf[132];
@@ -222,6 +222,7 @@ int NMResultItem::privateLaunch()
                 system( cmd.local8Bit().data() );
             }
         }
+        }
 
         cmd = QString( "sync\n" );
         cmd += QString( "mount -o remount r /mnt/ProgFS\n" );
@@ -250,22 +251,21 @@ int NMResultItem::privateLaunch()
         return -1;
 
     // unipk: remove every package listed in the file, one ipkg-cl remove per line.
+    flag = -1;
     NMSearchResult * owner = (NMSearchResult *) listView()->parent();
     owner->showTip( gbkString( "\xd0\xb6\xd4\xd8\xd6\xd0...\n\xc7\xeb\xc9\xd4\xba\xf2.." ) ); // 卸载中...\n请稍候..
 
     QFile file( fileInfo.filePath() );
-    int flag = -1;
     if ( file.open( IO_ReadOnly ) ) {
-        QString cmd = "mount -o remount rw /\n";
-        cmd += QString( "mount -o remount rw /mnt/Data\n" );
-        cmd += QString( "mount -o remount rw /mnt/ProgFS\n" );
-        system( cmd.local8Bit().data() );
-
         {
+            QString cmd = "mount -o remount rw /\n";
+            cmd += QString( "mount -o remount rw /mnt/Data\n" );
+            cmd += QString( "mount -o remount rw /mnt/ProgFS\n" );
+            system( cmd.local8Bit().data() );
+
             QTextStream ts( &file );
             int counter = 1;
             QString line;
-            QString unused;   // dead vendor local, as in the ipk arm
             // The exit test is QTextStream::atEnd() (inline: dev ? dev->atEnd()
             // : FALSE, the virtual QIODevice::atEnd). `s` is constructed per
             // line; the remove command reuses the script string.
@@ -274,6 +274,7 @@ int NMResultItem::privateLaunch()
                 printf( "%3d: %s\n", counter, line.latin1() );
 
                 QString s;
+                QString unused;   // dead vendor local (per line, ctor/dtor only)
                 cmd = QString( "ipkg-cl remove %1 2>&1\n" ).arg( line, 0 );
                 FILE * fp = popen( cmd.local8Bit().data(), "r" );
                 if ( fp == 0 ) {
@@ -309,24 +310,23 @@ int NMResultItem::privateLaunch()
             file.close();
         }
         owner->hideTip();
-
-        if ( flag == 0 ) {
-            if ( QMessageBox::warning( 0,
-                     gbkString( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                    // 信息提示
-                     gbkString( "\xd0\xb6\xd4\xd8\xb3\xc9\xb9\xa6,\n\xcf\xb5\xcd\xb3\xd0\xe8\xd2\xaa\xd6\xd8\xc6\xf4\xd2\xd4\xca\xb9\xd0\xb6\xd4\xd8\xc9\xfa\xd0\xa7,\n\xca\xc7\xb7\xf1\xcf\xd6\xd4\xda\xd6\xd8\xc6\xf4?\n" ), // 卸载成功,\n系统需要重启以使卸载生效,\n是否现在重启?\n
-                     gbkString( "\xca\xc7" ),
-                     gbkString( "\xb7\xf1" ) ) == 0 )
-                system( "sync;reboot" );
-            return flag;
-        }
     } else {
         owner->hideTip();
     }
 
-    QMessageBox::warning( listView(),
-        gbkString( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                            // 信息提示
-        gbkString( "\xd0\xb6\xd4\xd8\xca\xa7\xb0\xdc!" ),                           // 卸载失败!
-        gbkString( "\xc8\xb7\xb6\xa8" ) );                                          // 确定
+    if ( flag == 0 ) {
+        if ( QMessageBox::warning( 0,
+                 gbkString( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                    // 信息提示
+                 gbkString( "\xd0\xb6\xd4\xd8\xb3\xc9\xb9\xa6,\n\xcf\xb5\xcd\xb3\xd0\xe8\xd2\xaa\xd6\xd8\xc6\xf4\xd2\xd4\xca\xb9\xd0\xb6\xd4\xd8\xc9\xfa\xd0\xa7,\n\xca\xc7\xb7\xf1\xcf\xd6\xd4\xda\xd6\xd8\xc6\xf4?\n" ), // 卸载成功,\n系统需要重启以使卸载生效,\n是否现在重启?\n
+                 gbkString( "\xca\xc7" ),
+                 gbkString( "\xb7\xf1" ) ) == 0 )
+            system( "sync;reboot" );
+    } else {
+        QMessageBox::warning( listView(),
+            gbkString( "\xd0\xc5\xcf\xa2\xcc\xe1\xca\xbe" ),                            // 信息提示
+            gbkString( "\xd0\xb6\xd4\xd8\xca\xa7\xb0\xdc!" ),                           // 卸载失败!
+            gbkString( "\xc8\xb7\xb6\xa8" ) );                                          // 确定
+    }
     return flag;
 }
 

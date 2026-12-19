@@ -41,19 +41,17 @@ QPixmap NMFileTypeIconSet::icon( QString name )
 
     QPixmap * pm = m_cache.find( name );
     if ( pm == 0 ) {
-        QString fallback = QString( "pics/np1000/filetype/%1.png" ).arg( name.lower(), 0 );
-        QString rel = cfg.readEntryDirect( name.upper(), fallback );
-        QString path = QPEApplication::qpeDir();
-        path += rel;
-        pm = new QPixmap( path, 0, QPixmap::Auto );
-
+        // Each path is one expression in the vendor (temporaries only).
+        pm = new QPixmap( QPEApplication::qpeDir()
+                          + cfg.readEntryDirect( name.upper(),
+                                QString( "pics/np1000/filetype/%1.png" ).arg( name.lower(), 0 ) ),
+                          0, QPixmap::Auto );
         if ( pm->isNull() ) {
             // RE: the vendor replaces the object here without deleting the first one.
-            QString relU = cfg.readEntryDirect( QString( "UNKNOWN" ),
-                                                QString( "pics/np1000/filetype/unknown.png" ) );
-            QString pathU = QPEApplication::qpeDir();
-            pathU += relU;
-            pm = new QPixmap( pathU, 0, QPixmap::Auto );
+            pm = new QPixmap( QPEApplication::qpeDir()
+                              + cfg.readEntryDirect( QString( "UNKNOWN" ),
+                                    QString( "pics/np1000/filetype/unknown.png" ) ),
+                              0, QPixmap::Auto );
         }
         m_cache.insert( name, pm, 1, 0 );
     }

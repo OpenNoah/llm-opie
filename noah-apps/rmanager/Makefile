@@ -20,10 +20,17 @@ CXXFLAGS ?= -O2 -fno-exceptions -fno-rtti -DQWS -w
 INCPATH   = -I$(OPIEINC) -I$(NMINC) -I$(QTINC)
 VENDOR   ?= rmanager.vendor
 
-# Source groups (one .h/.cpp pair each). Extend as classes are reconstructed.
+# Source groups (one .h/.cpp pair each).
 GROUPS = nmfileitem nmfiletypeiconset nmshiftlabel nmfilerename nmdirectorycreate nmresultitem nmfilesearch nmsearchresult nmresultview nmfileview nmfilebrowser
 SRCS   = $(addsuffix .cpp,$(GROUPS))
-OBJS   = $(addsuffix .o,$(GROUPS)) main.o
+
+# Translation units as in the vendor build: two of them combine three groups
+# each (see tu_filebrowser.cpp / tu_searchresult.cpp); the others are single
+# groups. Listed in the vendor's link order.
+TU_FB   = nmfileview nmfilebrowser nmfileitem
+TU_SR   = nmsearchresult nmresultview nmresultitem
+UNITS   = tu_filebrowser nmfilerename main nmdirectorycreate nmfilesearch tu_searchresult nmfiletypeiconset nmshiftlabel
+OBJS    = $(addsuffix .o,$(UNITS))
 
 # NEEDED order matches the vendor binary.
 LIBS = -lqpe -lopiecore2 -lnmui -lfreetype -lqte -lstdc++ -lm -lgcc_s -lc
@@ -40,20 +47,26 @@ MOCS = $(addsuffix .moc,$(MOCGROUPS))
 %.o: %.cpp %.h
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
 
-$(addsuffix .o,$(MOCGROUPS)): $(MOCS)
+$(OBJS): $(MOCS)
+
+tu_filebrowser.o: tu_filebrowser.cpp $(addsuffix .cpp,$(TU_FB)) $(addsuffix .h,$(TU_FB))
+	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
+
+tu_searchresult.o: tu_searchresult.cpp $(addsuffix .cpp,$(TU_SR)) $(addsuffix .h,$(TU_SR))
+	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
 
 main.o: main.cpp
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
 
-objs: $(addsuffix .o,$(GROUPS))
+objs: $(OBJS)
 
 # No -rdynamic: the vendor executable exports only what its GOT needs (no C2/D2
 # constructor variants, no 2-argument tr(), no unreferenced vtables).
 rmanager: $(OBJS)
 	$(TC)g++ -nodefaultlibs -o $@ $(OBJS) -Wl,--no-as-needed -L$(LIBDIR) -L$(QTLIBDIR) $(LIBS) -Wl,--as-needed
 
-partial: $(addsuffix .o,$(GROUPS))
-	$(TC)g++ -shared -nodefaultlibs -o librmanager-partial.so $(addsuffix .o,$(GROUPS)) -L$(LIBDIR) -L$(QTLIBDIR) -lqpe -lopiecore2 -lnmui -lqte -lstdc++ -lm -lgcc_s -lc
+partial: $(filter-out main.o,$(OBJS))
+	$(TC)g++ -shared -nodefaultlibs -o librmanager-partial.so $(filter-out main.o,$(OBJS)) -L$(LIBDIR) -L$(QTLIBDIR) -lqpe -lopiecore2 -lnmui -lqte -lstdc++ -lm -lgcc_s -lc
 
 check: rmanager
 	@$(TC)readelf -d rmanager | grep NEEDED | sed 's/.*\[//' > needed.ours
@@ -64,6 +77,6 @@ check: rmanager
 	@diff exports.vendor exports.ours && echo "exports: identical"
 
 clean:
-	rm -f $(addsuffix .o,$(GROUPS)) $(MOCS) main.o rmanager librmanager-partial.so needed.* exports.* imports.*
+	rm -f $(addsuffix .o,$(GROUPS)) $(OBJS) $(MOCS) rmanager librmanager-partial.so needed.* exports.* imports.*
 
 .PHONY: all objs partial check clean

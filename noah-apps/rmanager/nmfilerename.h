@@ -42,6 +42,9 @@ private:
     QLineEdit * m_pLineEdit;
     void *      m_reserved[3];
     QPushButton * m_pOkButton;
+    // Vendor sizeof is 244 (operator new(244) in NMFileView::rename at
+    // 0x41334c); one more word that no vendor function touches.
+    void *      m_vendorTail;
 };
 
 #endif /* NMFILERENAME_H */

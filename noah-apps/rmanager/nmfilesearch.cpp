@@ -27,13 +27,15 @@
 #include <string.h>
 
 NMFileSearch::NMFileSearch( QWidget * parent, const char * name, bool modal, WFlags f )
-    : NMQDialog( parent, name, modal, f ), m_searchDir( "." )
+    : NMQDialog( parent, name, modal, f, TRUE ),     // vendor: hasTaskBar = TRUE
+      m_pResult( 0 ), m_searchDir( "." )
 {
-    m_pResult = 0;
     m_found = FALSE;
     setName( "FileSearch" );
     setWFlags( getWFlags() | WStyle_ContextHelp );
-    // RE: the vendor also sets a flag byte at +0x30 of the dialog base here (not recovered).
+    // vendor: the byte at +0x30 is libqte's np1500 QWidget::qt_vendor_reserved
+    // (the title-bar Close acts as "back to the previous window").
+    qt_vendor_reserved = TRUE;
 
     setCaption( tr( "Search" ) );
 
@@ -47,9 +49,8 @@ NMFileSearch::NMFileSearch( QWidget * parent, const char * name, bool modal, WFl
     m_pOkButton->setGeometry( 240, 30, 60, 28 );
     connect( m_pOkButton, SIGNAL( clicked() ), this, SLOT( showResult() ) );
 
-    QString bg = QPEApplication::qpeDir();
-    bg += QString::fromLatin1( "pics/np1000/systemsettings/search_bg.png", -1 );
-    setBackgroundPixmap( QPixmap( bg, 0, QPixmap::Auto ) );
+    setBackgroundPixmap( QPixmap( QPEApplication::qpeDir()
+                                  + "pics/np1000/systemsettings/search_bg.png" ) );
 }
 
 NMFileSearch::~NMFileSearch()
@@ -75,9 +76,8 @@ void NMFileSearch::search( QString keyword )
     for ( int c = 'A'; c != 'Z' + 1; c++ ) {
         letter = "";
         letter += (char)c;
-        QRegExp re( letter, FALSE, FALSE );
-        QString rep = QString( "[%1%2]" ).arg( letter, 0 ).arg( letter.lower(), 0 );
-        keyword = keyword.replace( re, rep );
+        keyword = keyword.replace( QRegExp( letter, FALSE, FALSE ),
+                                   QString( "[%1%2]" ).arg( letter, 0 ).arg( letter.lower(), 0 ) );
     }
 
     QString cmd = QString( "find %1 -name \"*%2*\"" ).arg( m_searchDir, 0 ).arg( keyword, 0 );
@@ -131,18 +131,15 @@ void NMFileSearch::showResult()
                  this, SIGNAL( entryDir(QString ) ) );
         connect( m_pResult, SIGNAL( clickDirItem(QString ) ),
                  this, SLOT( accept() ) );
-    } else {
-        // Vendor 0x42bf40: on a re-search the old result list is cleared first
-        // (QListView::clear, vtable slot 139, reached via m_pResult+0xd8). Ours
-        // used to accumulate the stale items.
-        m_pResult->m_pView->clear();
     }
+    // Vendor 0x42bf40: the result list is cleared every time (QListView::clear,
+    // vtable slot 139, via m_pResult+0xd8) -- also right after creating the
+    // dialog (the create path jumps back to this call at 0x42c924).
+    m_pResult->m_pView->clear();
     m_found = FALSE;
 
     QPainter p( this );
-    QString bg = QPEApplication::qpeDir();
-    bg += QString::fromLatin1( "pics/np1000/systemsettings/tis_1.png", -1 );
-    QPixmap pix( bg, 0, QPixmap::Auto );
+    QPixmap pix( QPEApplication::qpeDir() + "pics/np1000/systemsettings/tis_1.png", 0, QPixmap::Auto );
     int x = ( 320 - pix.width() ) / 2;
     p.drawPixmap( x, 60, pix, 0, 0, -1, -1 );
     p.drawText( x + 60, 88, gbkString( "\xcb\xd1\xcb\xf7\xd6\xd0..." ), -1 );        // 搜索中...
@@ -150,18 +147,18 @@ void NMFileSearch::showResult()
 
     search( m_pLineEdit->text() );
 
-    if ( !m_found ) {
-        Global::hideInputMethod();
-        repaint( 0, 0, width(), height(), TRUE );
-        QString title = gbkString( "\xcb\xd1\xcb\xf7\xcd\xea\xb1\xcf" );              // 搜索完毕
-        QString text  = gbkString( "\xc3\xbb\xd3\xd0\xd5\xd2\xb5\xbd\xcf\xe0\xd3\xa6\xb5\xc4\xce\xc4\xbc\xfe!" ); // 没有找到相应的文件!
-        QString ok    = gbkString( "\xc8\xb7\xb6\xa8" );                               // 确定
-        QMessageBox::warning( this, title, text, ok );
-    } else {
+    if ( m_found ) {
         m_pResult->showMaximized();
         hide();
         m_pResult->selectedFirstItem();
         m_pResult->setActiveWindow();
+    } else {
+        Global::hideInputMethod();
+        repaint( 0, 0, width(), height(), TRUE );
+        QMessageBox::warning( this,
+            gbkString( "\xcb\xd1\xcb\xf7\xcd\xea\xb1\xcf" ),              // 搜索完毕
+            gbkString( "\xc3\xbb\xd3\xd0\xd5\xd2\xb5\xbd\xcf\xe0\xd3\xa6\xb5\xc4\xce\xc4\xbc\xfe!" ), // 没有找到相应的文件!
+            gbkString( "\xc8\xb7\xb6\xa8" ) );                               // 确定
     }
 }
 

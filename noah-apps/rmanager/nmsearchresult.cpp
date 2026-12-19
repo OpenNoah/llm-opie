@@ -40,7 +40,7 @@ NMSearchResult::NMSearchResult( QWidget * parent, const char * name, bool modal,
     m_copy = FALSE;
     m_rename = FALSE;
     m_delete = FALSE;
-    m_pView = 0;
+    // vendor 0x4379b4: m_pView is not cleared here (init() assigns it).
     init( QDir::current().canonicalPath() );
 }
 
@@ -67,7 +67,9 @@ void NMSearchResult::init( const QString & dir )
     setName( "SearchResult" );
     SetCustomButtons( 3 );
     setWFlags( getWFlags() | WStyle_ContextHelp );
-    // RE: the vendor also sets a flag byte at +0x30 of the dialog base here (not recovered).
+    // vendor 0x436800: the +0x30 byte is QWidget::qt_vendor_reserved, set TRUE
+    // (as in the rename/new-folder/search dialogs).
+    qt_vendor_reserved = TRUE;
 
     setIcon( AppLnk( QPEApplication::qpeDir() + "apps/5Settings/resourcemanager.desktop" ).pixmap() );
 
@@ -86,36 +88,35 @@ void NMSearchResult::init( const QString & dir )
     bool keepOpen = cfg.readEntry( QString( "KeepOpen" ), QString( "TRUE" ) ) == "TRUE";
 
     QColor bg( 0xbe, 0xc5, 0xca );
-    QWidget * zone = new QWidget( this, 0, 0 );
-    zone->setBackgroundColor( bg );
-    m_pZoneC = zone;
+    // Vendor form: every widget is stored into its member at once and then
+    // used through the member (re-read after each call).
+    m_pZoneC = new QWidget( this, 0, 0 );
+    m_pZoneC->setBackgroundColor( bg );
 
-    QLabel * icon = new QLabel( zone, 0, 0 );
-    icon->setBackgroundColor( bg );
-    m_pIcon = icon;
+    m_pIcon = new QLabel( m_pZoneC, 0, 0 );
+    m_pIcon->setBackgroundColor( bg );
     QString pic = QPEApplication::qpeDir();
     pic += QString( "pics/np1000/explorer/" );   // vendor: two appends
     pic += QString( "local.png" );
-    icon->setPixmap( QPixmap( pic, 0, QPixmap::Auto ) );
-    icon->hide();
+    m_pIcon->setPixmap( QPixmap( pic, 0, QPixmap::Auto ) );
+    m_pIcon->hide();
 
-    QLabel * title = new QLabel( zone, 0, 0 );
-    title->setBackgroundColor( bg );
-    title->setFixedWidth( 290 );
-    title->setAlignment( 1 );
-    title->setText( tr( "Search Result" ) );
-    m_pTitle = title;
+    m_pTitle = new QLabel( m_pZoneC, 0, 0 );
+    m_pTitle->setBackgroundColor( bg );
+    m_pTitle->setFixedWidth( 290 );
+    m_pTitle->setAlignment( 1 );
+    m_pTitle->setText( tr( "Search Result" ) );
 
-    m_pHLayout = new QHBoxLayout( zone, 0, -1, 0 );
-    m_pHLayout->addWidget( icon, 0, 0 );
-    m_pHLayout->addWidget( title, 0, 0 );
+    m_pHLayout = new QHBoxLayout( m_pZoneC, 0, -1, 0 );
+    m_pHLayout->addWidget( m_pIcon, 0, 0 );
+    m_pHLayout->addWidget( m_pTitle, 0, 0 );
 
     m_pView = new NMResultView( dir, this, 0, hidden, symlinks, thumbnails );
     m_pView->setAllColumnsShowFocus( TRUE );
     m_pView->setMenuKeepsOpen( keepOpen );
 
     m_pVLayout = new QVBoxLayout( this, 0, -1, 0 );
-    m_pVLayout->addWidget( zone, 0, 0 );
+    m_pVLayout->addWidget( m_pZoneC, 0, 0 );
     m_pVLayout->addWidget( m_pView, 0, 0 );
 
     connect( m_pView, SIGNAL( fileChanged(E_TreatType ,QString ) ),
@@ -129,14 +130,13 @@ void NMSearchResult::init( const QString & dir )
     // (qwidget.h:810) and so never cleared the bit (fixed 2026-12-18).
     clearWFlags( 0x200 );
 
-    QLabel * tip = new QLabel( this, 0, 0x11 );
-    m_pTip = tip;
+    m_pTip = new QLabel( this, 0, 0x11 );
     QPixmap pix( QPEApplication::qpeDir() + "pics/np1000/systemsettings/tis_1.png", 0, QPixmap::Auto );
-    tip->setBackgroundPixmap( pix );      // vendor 0x4377a4: QWidget vtable +84 (entry 92), not QLabel::setPixmap (fixed 2026-12-18)
-    tip->setGeometry( ( 320 - pix.width() ) / 2, ( 200 - pix.height() ) / 2,
+    m_pTip->setBackgroundPixmap( pix );      // vendor 0x4377a4: QWidget vtable +84 (entry 92), not QLabel::setPixmap (fixed 2026-12-18)
+    m_pTip->setGeometry( ( 320 - pix.width() ) / 2, ( 200 - pix.height() ) / 2,
                       pix.width(), pix.height() );
-    tip->setAlignment( 0x24 );
-    tip->hide();
+    m_pTip->setAlignment( 0x24 );
+    m_pTip->hide();
 }
 
 QListViewItem * NMSearchResult::selectedItem() const
@@ -250,15 +250,14 @@ void NMSearchResult::cleanUp()
 void NMSearchResult::accept()
 {
     // A single selected directory is opened in the list instead of closing the window.
-    if ( m_pView->isMultiSelection() == 0 && selectedItem() != 0 ) {
-        // vendor form: selectedItem() is called again at each use (2026-12-18).
-        if ( ((NMResultItem *) selectedItem())->isDir() ) {
-            m_pView->setDir( ((NMResultItem *) selectedItem())->getFilePath() );
-            return;
-        }
+    // vendor form: selectedItem() is called again at each use (2026-12-18).
+    if ( m_pView->isMultiSelection() == 0 && selectedItem() != 0
+         && ((NMResultItem *) selectedItem())->isDir() ) {
+        m_pView->setDir( ((NMResultItem *) selectedItem())->getFilePath() );
+    } else {
+        QDialog::accept();
+        emit lostFocus();
     }
-    QDialog::accept();
-    emit lostFocus();
 }
 
 void NMSearchResult::closeEvent( QCloseEvent * e )
@@ -271,34 +270,33 @@ void NMSearchResult::closeEvent( QCloseEvent * e )
 QString NMSearchResult::GetButtonImageSrc( WindowDecorationInterface::Button button, int state ) const
 {
     // state bit 0: pressed; bit 1 (inverted) selects the "clicked" variant.
-    bool clk = FALSE;
-    if ( state & 1 )
-        clk = ( ( ( state >> 1 ) ^ 1 ) & 1 ) == 0;
 
     QString s = QPEApplication::qpeDir();
     s += QString( "pics/np1000/explorer/" );
+    // vendor: the clicked state is computed after the directory prefix
+    bool up = !( ( state & 1 ) && ( state & 2 ) );   // not clicked
     switch ( button ) {
     case 4:     // delete
         if ( m_delete )
-            s += QString( clk ? "delete_clk.png" : "delete.png" );
+            s += QString( up ? "delete.png" : "delete_clk.png" );
         else
             s += QString( "delete_gry.png" );
         break;
     case 5:     // cut
         if ( m_cut )
-            s += QString( clk ? "cut_clk.png" : "cut.png" );
+            s += QString( up ? "cut.png" : "cut_clk.png" );
         else
             s += QString( "cut_gry.png" );
         break;
     case 6:     // copy
         if ( m_copy )
-            s += QString( clk ? "copy_clk.png" : "copy.png" );
+            s += QString( up ? "copy.png" : "copy_clk.png" );
         else
             s += QString( "copy_gry.png" );
         break;
     case 7:     // rename
         if ( m_rename )
-            s += QString( clk ? "rename_clk.png" : "rename.png" );
+            s += QString( up ? "rename.png" : "rename_clk.png" );
         else
             s += QString( "rename_gry.png" );
         break;

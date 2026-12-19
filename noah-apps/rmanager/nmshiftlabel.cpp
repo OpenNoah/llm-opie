@@ -14,8 +14,8 @@
 NMShiftLabel::NMShiftLabel( QWidget * parent, const char * name, WFlags f )
     : QWidget( parent, name, f ), m_text( "" )
 {
-    m_textWidth = 0;
     m_offset = 0;
+    m_textWidth = 0;
 }
 
 NMShiftLabel::~NMShiftLabel()
@@ -34,13 +34,12 @@ void NMShiftLabel::setText( const QString & text )
 
 void NMShiftLabel::moveText( int dx )
 {
-    int off = m_offset + dx;
-    m_offset = off;
+    m_offset += dx;
     if ( dx < 1 ) {
         // Scrolled left past the start: wrap to the right edge.
-        if ( dx < 0 && off + m_textWidth < 0 )
+        if ( dx < 0 && m_offset + m_textWidth < 0 )
             m_offset = width();
-    } else if ( off - width() > 0 ) {
+    } else if ( m_offset - width() > 0 ) {
         // Scrolled right past the widget: wrap to the start (text offset is negative).
         m_offset = -m_textWidth;
     }

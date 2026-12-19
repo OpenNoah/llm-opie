@@ -58,15 +58,14 @@
 
 NMResultView::NMResultView( const QString & dir, QWidget * parent, const char * name,
                             bool hidden, bool symlinks, bool thumbnails )
-    : QListView( parent, name )
+    : QListView( parent, name ),
+      // vendor 0x4301d4: the members are set in the initialiser list (their
+      // stores are scheduled before m_nameFilter's construction).
+      // m_reserved (+0xd8) is never written by the vendor ctor.
+      m_lastClicked( 0 ), m_showHidden( hidden ), m_showSymlinks( symlinks ),
+      m_showThumbnails( thumbnails ), m_menuKeepsOpen( FALSE )
 {
     (void)dir;
-    m_lastClicked = 0;
-    // m_reserved (+0xd8) is never written by the vendor ctor.
-    m_menuKeepsOpen = FALSE;
-    m_showHidden = hidden;
-    m_showSymlinks = symlinks;
-    m_showThumbnails = thumbnails;
 
     setShowSortIndicator( TRUE );
     addColumn( tr( "Name" ), -1 );
@@ -117,8 +116,8 @@ void NMResultView::contentsMouseReleaseEvent( QMouseEvent * e )
 void NMResultView::resizeEvent( QResizeEvent * e )
 {
     // Column 0 takes the rest of the width (vendor: crect right-left, then frame, columns, 19).
-    int w = width() - 1;
-    setColumnWidth( 0, w - lineWidth() * 2 - columnWidth( 1 ) - columnWidth( 2 ) - 19 );
+
+    setColumnWidth( 0, width() - lineWidth() * 2 - columnWidth( 1 ) - columnWidth( 2 ) - 20 );
     QListView::resizeEvent( e );
 }
 
@@ -155,16 +154,16 @@ void NMResultView::itemDblClicked( QListViewItem * item )
     if ( item == 0 )
         return;
     NMResultItem * ri = (NMResultItem *) item;
-    if ( !ri->isDir() ) {
-        if ( ri->launch() != -1 )
-            return;
-        QString caption = gbkString( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" );            // 提示信息
-        QString text    = gbkString( "\xb4\xcb\xce\xc4\xbc\xfe\xd4\xda\xb4\xcb\xb2\xbb\xc4\xdc\xb4\xf2\xbf\xaa!" ); // 此文件在此不能打开!
-        QString ok      = gbkString( "\xc8\xb7\xb6\xa8" );                              // 确定
-        QMessageBox::warning( this, caption, text, ok );
-    } else {
+    if ( ri->isDir() ) {
         qDebug( "emit clickDirItem(t->getFilePath());\n" );
         emit clickDirItem( ri->getFilePath() );
+    } else {
+        if ( ri->launch() != -1 )
+            return;
+        QMessageBox::warning( this,
+                              gbkString( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" ),   // 提示信息
+                              gbkString( "\xb4\xcb\xce\xc4\xbc\xfe\xd4\xda\xb4\xcb\xb2\xbb\xc4\xdc\xb4\xf2\xbf\xaa!" ), // 此文件在此不能打开!
+                              gbkString( "\xc8\xb7\xb6\xa8" ) );                     // 确定
     }
 }
 
@@ -235,10 +234,8 @@ void NMResultView::showFileMenu()
 
 void NMResultView::viewAsText()
 {
-    QListViewItem * item = currentItem();
-    if ( item == 0 )
-        return;
-    NMResultItem * ri = (NMResultItem *) item;
+    // Vendor 0x42f7fc: no null check on currentItem() (vendor quirk, reproduced).
+    NMResultItem * ri = (NMResultItem *) currentItem();
     QCopEnvelope env( QCString( "QPE/Application/textedit" ), QCString( "setDocument(QString)" ) );
     env << ri->getFilePath();
 }
@@ -260,24 +257,32 @@ void NMResultView::addToDocuments()
 
 void NMResultView::cut()
 {
-    for ( QListViewItem * it = firstChild(); it != 0; it = it->nextSibling() ) {
+    // vendor 0x42f970: an NMResultItem* iterator, null test then a do/while
+    // (the loop shape is what makes the code identical; behaviour: the first
+    // selected item is emitted, nothing else).
+    NMResultItem * it = (NMResultItem *) firstChild();
+    if ( !it ) return;
+    do {
         if ( it->isSelected() ) {
-            NMResultItem * ri = (NMResultItem *) it;
-            emit fileChanged( TreatCut, ri->getFilePath() );
+            emit fileChanged( TreatCut, it->getFilePath() );
             return;
         }
-    }
+        it = (NMResultItem *) it->nextSibling();
+    } while ( it );
 }
 
 void NMResultView::copy()
 {
-    for ( QListViewItem * it = firstChild(); it != 0; it = it->nextSibling() ) {
+    // vendor 0x42fa60: same loop shape as cut()
+    NMResultItem * it = (NMResultItem *) firstChild();
+    if ( !it ) return;
+    do {
         if ( it->isSelected() ) {
-            NMResultItem * ri = (NMResultItem *) it;
-            emit fileChanged( TreatCopy, ri->getFilePath() );
+            emit fileChanged( TreatCopy, it->getFilePath() );
             return;
         }
-    }
+        it = (NMResultItem *) it->nextSibling();
+    } while ( it );
 }
 
 void NMResultView::del()
@@ -315,13 +320,14 @@ void NMResultView::chPerm()
     // `unused` is a never-read vendor local.
     QStringList list;
     QString unused;
-    for ( QListViewItem * i = firstChild(); i; i = i->nextSibling() )
+    for ( NMResultItem * i = (NMResultItem *) firstChild(); i; i = (NMResultItem *) i->nextSibling() )
         if ( i->isSelected() )
-            list.append( ( (NMResultItem *) i )->getFilePath() );
-    if ( list.count() )
-        QMessageBox::warning( this, tr( "Change permissions" ),
-                              tr( "Are you sure?" ), tr( "Yes" ),
-                              tr( "No" ) );
+            list.append( i->getFilePath() );
+    if ( list.count() == 0 )
+        return;
+    QMessageBox::warning( this, tr( "Change permissions" ),
+                          tr( "Are you sure?" ), tr( "Yes" ),
+                          tr( "No" ) );
 }
 
 void NMResultView::parentDir()
@@ -339,18 +345,19 @@ void NMResultView::lastDir()
     // navigation, no +0xc8 write, no dirChanged.  The old code popped exactly
     // one node via fromLast() and wrote m_currentDir back; the slots are not
     // connected in either build (unobservable), but the vendor form is kept.
+    // The vendor still copies last() into a local that is never used (the
+    // generateDir( dir ) argument of the NMFileView version, minus the call).
     if ( m_dirHistory.isEmpty() )
         return;
+    QString dir = m_dirHistory.last();
     m_dirHistory.remove( m_dirHistory.last() );
 }
 
 void NMResultView::setDir( const QString & dir )
 {
     if ( dir.startsWith( QString( "/dev" ) ) ) {
-        QString caption = tr( "File Manager" );
-        QString text    = tr( "Can't show /dev/ directory." );
-        QString ok      = tr( "&Ok" );
-        QMessageBox::warning( this, caption, text, ok );
+        QMessageBox::warning( this, tr( "File Manager" ),
+                              tr( "Can't show /dev/ directory." ), tr( "&Ok" ) );
         return;
     }
     // RE vendor 0x42fb80 (fully decoded, fix pass round 4): append(m_currentDir)

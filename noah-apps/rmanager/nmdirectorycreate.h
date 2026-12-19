@@ -31,7 +31,8 @@ protected:
     void closeEvent( QCloseEvent * );
     void paintEvent( QPaintEvent * );
 
-protected slots:
+public slots:
+    // vendor metaobject: procOK is a PUBLIC slot (access 2, 0x43f81c)
     void procOK();
 
 signals:
