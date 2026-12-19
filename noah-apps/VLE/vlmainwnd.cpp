@@ -246,12 +246,12 @@ void VLMainWnd::initUI()
 {
     m_pkgBrowser = 0;                       /* +252 @0x4c8f70 */
     setCaption(gs_Caption);                 /* 电学实验室 — vtable[30] */
-    setBackgroundPixmap(vleLoadPixmap(QString("mainwndbackground")));
-
     /* the vendor's three function-scope null QStrings (base/clk/gry —
-     * shared-null ref ×3), reassigned per iteration, destroyed after
+     * shared-null ref ×3, constructed here @0x4c8f84, before the
+     * background pixmap), reassigned per iteration, destroyed after
      * loadRecent (@0x4c97b0-0x4c9884) */
     QString base, clk, gry;
+    setBackgroundPixmap(vleLoadPixmap(QString("mainwndbackground")));
 
     /* static tables: .data.rel.ro 0x63c5b4 (names) / 0x63c5c0 (texts) */
     static const char *names[3] = { "createnew", "openall", "flashhelp" };

@@ -63,10 +63,12 @@ NK2WaitDialog::NK2WaitDialog(const QString& text, QWidget* parent,
                                                     the §9c-resolved slot 0x64631c
                                                     → QLabel::setAlignment (the
                                                     NK2SkinLabel slot) */
-    setGeometry(s_nk2Rect.x(), s_nk2Rect.y(), s_nk2Rect.width(), s_nk2Rect.height());
+    setGeometry(s_nk2Rect);
     /* @0x453d60-0x453d98 — vptr+196 = setGeometry(int,int,int,int) with
      * the unit's static QRect: 192x56 at (64,79). Ours passed zeros
-     * (0,0,1,1) until 2026-12-18. */
+     * (0,0,1,1) until 2026-12-18. The QRect overload is Qt's inline
+     * forwarder, which makes the virtual call the vendor has (the
+     * four-int form is resolved statically inside a ctor; 2026-12-19). */
     setBackgroundMode(QWidget::NoBackground);
     /* @0x453da8 — the §9c-resolved slot 0x647190 → dynsym[2640] =
      * QWidget::setBackgroundMode — 2 = NoBackground (the NK2SkinLabel

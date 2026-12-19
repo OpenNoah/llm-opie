@@ -369,13 +369,9 @@ void NK2SearchFileDialog::timerEvent(QTimerEvent* e)
         return;
     if (e->timerId() == m_timer196) {
         updateInfo();
-    } else if (e->timerId() == m_timer200) {
-        if (m_state204 == 2) {
-            killTimers();
-            accept();
-        } else {
-            QObject::timerEvent(e);
-        }
+    } else if (e->timerId() == m_timer200 && m_state204 == 2) {
+        killTimers();
+        accept();
     } else {
         QObject::timerEvent(e);
     }
