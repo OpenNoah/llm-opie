@@ -1121,8 +1121,7 @@ QString string2img(QString src, QString dir, int flag)
         pm.fill(aw->colorGroup().background());
                                  /* 0x4df680 — br[10].data->color */
     else {
-        QColor c;
-        c.setRgb(240, 243, 248); /* 0x4e0350 */
+        QColor c(240, 243, 248); /* 0x4e0350: setRgb on the unconstructed temp */
         pm.fill(c);
     }
     QPainter p(&pm);             /* 0x4df6b4 */
@@ -1133,8 +1132,7 @@ QString string2img(QString src, QString dir, int flag)
         p.setPen(aw->colorGroup().foreground());
                                  /* 0x4df720 — br[0].data->color */
     else {
-        QColor c;
-        c.setRgb(0, 0, 0);       /* 0x4e03cc — black */
+        QColor c(0, 0, 0);       /* 0x4e03cc — black */
         p.setPen(c);
     }
     p.drawText(0, 0, pm.width(), pm.height(),
