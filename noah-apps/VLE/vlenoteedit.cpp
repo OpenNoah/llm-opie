@@ -83,7 +83,8 @@ void vleNoteEdit::saveData()
 void vleNoteEdit::procVariantSelected(int i)
 {
     if (i > 0) {
-        m_edit->insert("{" + myallbl.b[i - 1].name + "}");
+        QString s = "{" + myallbl.b[i - 1].name + "}";
+        m_edit->insert(s);
         m_combo->setCurrentItem(0);
     }
 }
