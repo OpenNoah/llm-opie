@@ -584,12 +584,10 @@ QPixmap vleLoadPixmap(const QString&);
     /* @0x522240 (1216 B) — INSTRUCTION-LEVEL (8r): direct attempt +
      * PICS_PATH+name+".png" fallback (the cpp documents). */
 void    showMainWindow(const char*);     /* @0x55c3d0 — IMPLEMENTED (vlfree.cpp) */
-void    execNEPlayer(const char*);       /* @0x4c388c (2508 B — the flash
-                                            help player launcher) */
+void    execNEPlayer(const char*);       /* @0x4c388c (vlfile.cpp) — the
+                                            flash player launcher */
 int     isExistsSDCard();                /* @0x4643c8 — IMPLEMENTED (vlstorage.cpp) */
 void    addRecentItemToList(QString, QString, QString); /* @0x4c4258
-                                            (5696 B) — IMPLEMENTED
-                                            (vlfree.cpp, round 4:
-                                            instruction-level) */
+                                            (vlfile.cpp) */
 
 #endif /* VLDEPS_H */
