@@ -26,7 +26,7 @@ extern int bianliang_no[4002];
 extern int answer[1002];
 extern int over[501];
 extern int b[1002];
-extern int a[500002];
+extern int a[502002];   /* 2008008 B = 501 x 501 doubles */
 
 /* One zhu_shi_s note record (56 B). The vendor's name is ZHU_SHI_S
  * (VLEDraw::drawZhuShi(ZHU_SHI_S&, bool, int, int) in .dynsym).

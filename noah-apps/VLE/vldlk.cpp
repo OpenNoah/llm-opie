@@ -1358,7 +1358,11 @@ FunGraphRec vl_fun_graph[10]     __asm__("fun_graph");
 int bianliang_no[4002];
 int I;
 int J;
-int a[500002];
+/* 2008008 B = 501 x 501 doubles, the vendor's st_size and memset length
+   (0x1EA3C8; corrected 2026-12-19 from 2000008, a misread of that hex). The
+   solver addresses a as rows of 501 doubles, so the old size left the last
+   rows, near I = 500, running into the next global. */
+int a[502002];
 
 /* deal_dianxian_data — @0x5C6678 (536 B). Closes the gap left by a
  * deleted wire: from the first free record (mode == 0) on, each record

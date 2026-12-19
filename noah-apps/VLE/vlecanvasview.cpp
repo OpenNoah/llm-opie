@@ -1295,7 +1295,7 @@ void NK2_HLS_fun()
 int answer[1002];    /* @0x9E95A0 (4008 B) */
 int over[501];       /* @0x9E8DC8 (2004 B) */
 int b[1002];         /* @0x9E7E20 (4008 B) — the §38eg NK2_HLS_fun "FP global" */
-extern int a[500002];       /* @0x7FDA58 (2000008 B) — the big model array (the
+extern int a[502002];       /* @0x7FDA58 (2008008 B = 501 x 501 doubles) — the big model array (the
                         §38eg I/J @0x7FDA50/54 sit just before it) */
 /* The element types are GUESSES (int — the sizes are 4-divisible; the
  * memset doesn't care; the HLS/wire rounds will retype as needed). */
@@ -1418,11 +1418,11 @@ void VLECanvasView::initGlobalVar()
      *   memset(answer, 0, 4008);   @0x9E95A0
      *   memset(over, 0, 2004);     @0x9E8DC8
      *   memset(b, 0, 4008);        @0x9E7E20 — the §38eg HLS FP global
-     *   memset(a, 0, 2000008);     @0x7FDA58 — the big model array */
+     *   memset(a, 0, 0x1EA3C8 = 2008008); @0x7FDA58 — the big model array */
     memset(answer, 0, sizeof(answer));   /* 4008 */
     memset(over, 0, sizeof(over));       /* 2004 */
     memset(b, 0, sizeof(b));             /* 4008 */
-    memset(a, 0, sizeof(a));             /* 2000008 */
+    memset(a, 0, sizeof(a));             /* 2008008 */
 }
 
 void VLECanvasView::initUI()

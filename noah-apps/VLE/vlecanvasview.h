@@ -110,7 +110,7 @@ class QStringList;
  * initGlobalVar (128 B — DECODED, STUBBED): four memsets zeroing the
  * canvas data model .bss globals — memset(0x9E95A0, 0, 4008);
  * memset(0x9E8DC8, 0, 2004); memset(0x9E7E20, 0, 4008 — the §38eg HLS FP
- * global!); memset(0x7FDA58, 0, 0x1EA3C8 = 2000008). The globals belong to
+ * global!); memset(0x7FDA58, 0, 0x1EA3C8 = 2008008). The globals belong to
  * the canvas data model / HLS rounds (the skeleton binary's .bss differs —
  * the stub + blueprint; the addresses/sizes recorded here).
  *
