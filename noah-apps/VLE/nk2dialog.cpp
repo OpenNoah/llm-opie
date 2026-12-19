@@ -86,9 +86,10 @@ void NK2Dialog::initUI()
 
     /* qApp — the vendor's imported-data slot [0x645710] = &qApp (the
      * libqte global, qapplication.h:57; the "147 readers" global): */
-    connect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
+    m_btnBase = 0;                                /* +216 — stored in the
+                                                     connect's delay slot */
 
-    m_btnBase = 0;                                /* +216 */
+    connect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
 
     QFont f = font();                             /* vendor: raw +104 copy */
     f.setPointSize(12);

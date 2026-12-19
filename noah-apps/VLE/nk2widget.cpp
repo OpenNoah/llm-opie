@@ -96,9 +96,10 @@ void NK2Widget::initUI()
     /* qApp: the vendor loads it through .got [0x645710] (-28624(gp) at
      * @0x4560dc), as NK2Dialog does. ([0x645720], cited here before,
      * is QFileInfo::exists; 2026-12-19.) */
-    connect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
+    m_btnBase = 0;                                /* +204 — stored in the
+                                                     connect's delay slot */
 
-    m_btnBase = 0;                                /* +204 */
+    connect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
 
     QFont f = font();                             /* vendor: raw +104 copy */
     f.setPointSize(12);

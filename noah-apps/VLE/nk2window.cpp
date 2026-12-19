@@ -68,9 +68,10 @@ void NK2Window::initUI()
     m_state &= ~1;                                /* +216 */
 
     /* qApp — the vendor's slot is ZERO (§9c; nk2widget.h): */
-    connect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
+    m_btnBase = 0;                                /* +204 — stored in the
+                                                     connect's delay slot */
 
-    m_btnBase = 0;                                /* +204 */
+    connect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
 
     QFont f = font();                             /* vendor: raw +104 copy */
     f.setPointSize(12);

@@ -1501,7 +1501,7 @@ void VLECanvasView::newProject()
      * m_back.resize(0,0) → m_original.resize(0,0) → **+612 = 0** (THE
      * 8fC MISS — the machine's sw zero,612(s0) @0x526960 between
      * m_original.resize and free_all_data; fixed 8fk) → free_all_data()
-     * → +601 BYTE = 0 (@0x526970) → new_all_data() (@0x5912d4 — the
+     * (+601 BYTE = 0 in its delay slot @0x526970) → new_all_data() (@0x5912d4 — the
      * stub). THE TAIL (8fk): jon = just_obj_no read BEFORE the call
      * (@0x52699c — the turnObject OPPOSITE order); w = dianxian +
      * jon*848; **dianxian_lian1 = 0** ([gp-32036] = slot 0x6449BC →
@@ -1523,8 +1523,10 @@ void VLECanvasView::newProject()
     m_back.resize(0, 0);
     m_original.resize(0, 0);
     *(int*)(void*)&m_reserved612 = 0;      /* +612 — THE 8fC MISS, fixed 8fk */
+    ((char*)m_coords576)[25] = 0;          /* +601 — the byte store, in
+                                              free_all_data's delay slot
+                                              (before the call; 2026-12-19) */
     free_all_data();
-    ((char*)m_coords576)[25] = 0;          /* +601 — the byte store */
     new_all_data();
     /* THE TAIL (8fk): */
     {
