@@ -771,24 +771,12 @@ void NK2MessageBox::setBackgroundPixmap(const QPixmap& pm)
 /* Event handlers.
  *
  * The vendor tails keyPress/mousePress into libqte's
- * QWidget::mousePressEvent / QDialog::keyPressEvent — symbols that
- * are NOT in any library's dynsym (the vendor's custom resolver
- * reaches the full symtab; the reconstruction cannot import them).
- * Solution (round 5d): read the function pointers from the EXPORTED
- * base vtables — _ZTV7QWidget / _ZTV7QDialog are WEAK OBJECTs in
- * libqte's dynsym, slot-filled by REL32 relocs at load. Slot indices
- * from libqte's relocation table: mousePressEvent = slot 62 of
- * _ZTV7QWidget, keyPressEvent = slot 67 of _ZTV7QDialog. Layout-
- * compatible: the QWidget subobject sits at +0 of every descendant,
- * so `this` passes through unchanged. This executes the EXACT vendor
- * library code (no source re-implementation drift).
+ * QDialog::keyPressEvent / QWidget::mousePressEvent as direct .got
+ * imports (libqte exports both). Until 2026-12-19 these were read
+ * through the _ZTV7QDialog/_ZTV7QWidget vtables on the mistaken belief
+ * that the symbols were not exported; same targets, no behaviour
+ * change.
  */
-extern const void* nk2_qwVtable[] __asm__("_ZTV7QWidget");
-extern const void* nk2_qdVtable[] __asm__("_ZTV7QDialog");
-typedef void (*Nk2WmpFn)(QWidget*, QMouseEvent*);
-typedef void (*Nk2QdkpFn)(QDialog*, QKeyEvent*);
-#define NK2_QW_SLOTPRESS   62   /* QWidget::mousePressEvent   */
-#define NK2_QD_KEYPRESS    67   /* QDialog::keyPressEvent     */
 
 /* keyPressEvent @0x43f078 (200 B) — INSTRUCTION-LEVEL:
  *   key = e->key()            (the vendor reads the ushort k field
@@ -808,8 +796,8 @@ typedef void (*Nk2QdkpFn)(QDialog*, QKeyEvent*);
  *                                      accpt byte of QKeyEvent = e->accept())
  *           return;
  *       }
- *   QDialog::keyPressEvent(e);        (tail @0x43f0dc — via the
- *                                      exported vtable slot 67)
+ *   QDialog::keyPressEvent(e);        (tail @0x43f0dc — direct
+ *                                      .got import)
  * 0xffff = (ushort)-1: the synthetic key value the vendor exempts
  * from close-on-key. */
 void NK2MessageBox::keyPressEvent(QKeyEvent* e)
@@ -824,20 +812,19 @@ void NK2MessageBox::keyPressEvent(QKeyEvent* e)
         e->accept();               /* vendor: [event+20] |= 0x100 */
         return;
     }
-    ((Nk2QdkpFn)nk2_qdVtable[2 + NK2_QD_KEYPRESS])(this, e);
+    QDialog::keyPressEvent(e);
 }
 
 /* mousePressEvent @0x43f2cc (60 B) — INSTRUCTION-LEVEL:
  *   if (m_b184)  QWidget::close(0);   (vtable[51](this, 0) @0x43f2e8)
  *   else         QWidget::mousePressEvent(e);  (tail via the
- *                [0x647574] slot = libqte 0x2ec8a0 — the probe;
- *                reconstruction: exported vtable slot 62) */
+ *                [0x647574] .got import) */
 void NK2MessageBox::mousePressEvent(QMouseEvent* e)
 {
     if (m_b184) {
         close(false);
     } else {
-        ((Nk2WmpFn)nk2_qwVtable[2 + NK2_QW_SLOTPRESS])(this, e);
+        QWidget::mousePressEvent(e);
     }
 }
 

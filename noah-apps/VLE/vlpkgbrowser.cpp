@@ -727,14 +727,8 @@ void VLPkgBrowser::procLoadPkg()
  *   tail: QWidget::showEvent(e)              (@0x4cbec4 — the [0x645DB8]
  *                                             slot; runtime probe =
  *                                             libqte 0x2eaef8 =
- *                                             QWidget::showEvent — the
- *                                             symbol is absent from the
- *                                             dynsym → the round-5d
- *                                             vtable technique:
- *                                             _ZTV7QWidget slot 77) */
-extern const void* nk2_qwVtable[] __asm__("_ZTV7QWidget");
-typedef void (*Nk2BaseShowFn)(QWidget*, QShowEvent*);
-#define NK2_QW_SHOWEVENT 77   /* QWidget::showEvent slot */
+ *                                             QWidget::showEvent, a
+ *                                             direct .got import) */
 
 void VLPkgBrowser::showEvent(QShowEvent* e)
 {
@@ -749,7 +743,8 @@ void VLPkgBrowser::showEvent(QShowEvent* e)
     }
     if (m_iconView->count() == 0)
         QTimer::singleShot(50, this, SLOT(procLoadPkg()));
-    ((Nk2BaseShowFn)nk2_qwVtable[2 + NK2_QW_SHOWEVENT])(this, e);
+    QWidget::showEvent(e);   /* direct .got import (2026-12-19: was a
+                                _ZTV7QWidget slot read; same target) */
 }
 
 /* procIconViewItemClicked @0x4cf2cc (3216 B) — INSTRUCTION-LEVEL

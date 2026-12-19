@@ -272,15 +272,10 @@ QString NK2Dialog::GetButtonTip(WindowDecorationInterface::Button b)
 /* events */
 /* ------------------------------------------------------------------ */
 
-/* The vendor's tail chain: QDialog::keyPressEvent via the [0x6469ec]
- * slot — the symbol is absent from EVERY dynsym (the vendor's custom
- * resolver reaches full symtabs), and a qualified C++ base call would
- * re-dispatch virtually into NK2Dialog::keyPressEvent (recursion).
- * Round 5d technique: the exported _ZTV7QDialog vtable — slot 67 =
- * QDialog::keyPressEvent (libqte reloc table; the QWidget subobject
- * sits at +0 so `this` passes through). */
-extern const void* nk2_qdVtable[] __asm__("_ZTV7QDialog");
-typedef void (*Nk2QdkpFn)(QDialog*, QKeyEvent*);
+/* The vendor's tail chain is a direct call to QDialog::keyPressEvent
+ * (a .got import; libqte exports it). Until 2026-12-19 this was read
+ * through the _ZTV7QDialog vtable on the mistaken belief that the
+ * symbol was not exported; same target, so no behaviour change. */
 
 void NK2Dialog::keyPressEvent(QKeyEvent *e)
 {
@@ -293,7 +288,7 @@ void NK2Dialog::keyPressEvent(QKeyEvent *e)
         if (m_flags & 0x40)
             qApp->quit();   /* vendor: a0 = qApp via slot [0x645710] */
     }
-    ((Nk2QdkpFn)nk2_qdVtable[2 + 67])(this, e);
+    QDialog::keyPressEvent(e);
 }
 
 void NK2Dialog::resizeEvent(QResizeEvent *e)
