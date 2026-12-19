@@ -37,6 +37,7 @@
 #include "vleyibiaopan.h"      /* the meter create* */
 #include "vlnmfilebrowser.h"   /* createTuPian */
 #include "vlcanvasdata.h"     /* shared with vldlk.cpp */
+#include "vlfungraph.h"       /* FunGraphRec (mouseMoveEvent) */
 #include <string.h>   /* memset (initGlobalVar) */
 #include <stdio.h>    /* fopen/fread/fwrite/fclose/fseek/ftell/remove */
 #include <stdlib.h>   /* malloc/free */
@@ -3314,14 +3315,12 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
      *    0x403685E3@0x5CE1BC (MSW)} = **22.523** (the C-LE order — the
      *    8gB convention). id < 0 or beyond threshold → **timer->stop()**
      *    (@0x5277a8) and continue.
-     * 3. THE fun_graph LOOP (@0x5277bc): t1 = 0, walker kk = 0 (the
-     *    machine's v1 = base+68+384·kk): loop { flag = fun_graph[kk]
-     *    .flag@+68; flag == 0 → EXIT; t1 != *(int*)(m_coords576+28)
-     *    (**+604** — the dragged-graph index) → { t1++; t1 == 10 →
-     *    EXIT; kk++; continue }; t1 == +604: byte601 (**((char*)
-     *    m_coords576)[25]**) == 0 → { t1 == 10 → EXIT; kk++; continue
-     *    (**t1 does NOT advance** — the divergence quirk) }; else
-     *    **t1++; t1-- (NET ZERO — the compiler artifact)** → DRAG.
+     * 3. THE fun_graph LOOP (@0x5277bc): for i in 0..9, stop at the
+     *    first record with inUse (+68) == 0; drag record i when i ==
+     *    +604 (the dragged-graph index) and byte601 (unsigned) != 0.
+     *    (Corrected 2026-12-19: one counter. The t1++/t1-- seen before
+     *    was the increment in a branch delay slot; the old reading
+     *    with a second index kk could walk past record 10.)
      * 4. THE DRAG (@0x527810): dx = raw584 − old_x; dy = raw588 −
      *    old_y; **the +24/+28 FLOATS**: fun_graph[t1]+24 += (float)dx,
      *    +28 += (float)dy (cvt.s.w + add.s); make_fun_graph_bitmap(t1)
@@ -3363,65 +3362,36 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
     QWidget::mouseMoveEvent(e);
     if (!e)
         return;
-    QTimer* t204 = m_ptr204;
     int x = e->x();
+    m_icoords576[2] = x;                   /* +584 raw584 */
     int y = e->y();
-    *(int*)(void*)&m_coords576[2] = x;     /* +584 raw584 */
-    *(int*)(void*)&m_coords576[3] = y;     /* +588 raw588 */
-    /* THE THRESHOLD (the +36 = QTimer::id private member — raw read): */
-    if (*(int*)((char*)t204 + 36) >= 0) {
-        union { double d; unsigned int w[2]; } uk;
-        uk.w[0] = 0x53F7CED9;              /* the LSW — @0x5CE1B8 */
-        uk.w[1] = 0x403685E3;              /* the MSW — @0x5CE1BC */
-        double dx0 = (double)(*(int*)(void*)&m_coords576[4] - x);  /* +592 */
-        if (dx0 < 0.0) dx0 = -dx0;         /* the abs.d */
-        if (dx0 <= uk.d) {
-            double dy0 = (double)(*(int*)(void*)&m_coords576[5] - y);  /* +596 */
-            if (dy0 < 0.0) dy0 = -dy0;
-            if (dy0 <= uk.d)
-                return;                    /* within the threshold */
+    m_icoords576[3] = y;                   /* +588 raw588 */
+    if (*(int*)((char*)m_ptr204 + 36) >= 0 &&      /* the timer is active */
+        fabs((double)(m_icoords576[4] - x)) <= 22.523 &&   /* +592 */
+        fabs((double)(m_icoords576[5] - y)) <= 22.523)     /* +596 */
+        return;                            /* within the threshold */
+    m_ptr204->stop();
+    /* Dragging a function graph: one counter over the 10 records
+     * (2026-12-19; ours had a second index that could run past record
+     * 10 when byte601 was 0, a misread delay slot). */
+    for (int i = 0; i < 10; i++) {
+        if (fun_graph[i * 96 + 17] == 0)      /* +68 inUse */
+            break;
+        if (i == m_icoords576[7] && ((unsigned char*)m_coords576)[25] != 0) {   /* +604, byte601 */
+            int dx = m_icoords576[2] - old_x;
+            int dy = m_icoords576[3] - old_y;
+            FunGraphRec& g = (*(FunGraphRec (*)[10])fun_graph)[i];
+            old_x = m_icoords576[2];
+            old_y = m_icoords576[3];
+            g.originX += (float)dx;
+            g.originY += (float)dy;
+            make_fun_graph_bitmap(i);
+            m_draw.redrawFunGraph(m_screen);
+            QRect r = rect();
+            repaint(0, 0, r.width(), r.height(), FALSE);
+            return;
         }
     }
-    t204->stop();
-    /* THE fun_graph LOOP: */
-    int t1 = 0;
-    int kk = 0;
-    int drag = 0;
-    for (;;) {
-        int* fl = (int*)((char*)fun_graph + kk * 384 + 68);
-        if (*fl == 0)
-            break;                         /* EXIT */
-        if (t1 != *(int*)((char*)m_coords576 + 28)) {   /* +604 */
-            t1++;
-            if (t1 == 10)
-                break;
-            kk++;
-            continue;
-        }
-        if (((char*)m_coords576)[25] == 0) {            /* byte601 */
-            if (t1 == 10)
-                break;
-            kk++;                                  /* t1 does NOT advance */
-            continue;
-        }
-        drag = 1;                                  /* (t1++; t1-- — net 0) */
-        break;
-    }
-    if (drag) {
-        int dx = *(int*)(void*)&m_coords576[2] - old_x;
-        int dy = *(int*)(void*)&m_coords576[3] - old_y;
-        int* e1 = (int*)((char*)fun_graph + t1 * 384);
-        *(float*)((char*)e1 + 28) += (float)dy;
-        *(float*)((char*)e1 + 24) += (float)dx;
-        old_x = *(int*)(void*)&m_coords576[2];
-        old_y = *(int*)(void*)&m_coords576[3];
-        make_fun_graph_bitmap(t1);
-        m_draw.redrawFunGraph(m_screen);
-        QRect r = rect();
-        repaint(0, 0, r.width(), r.height(), FALSE);
-        return;
-    }
-    /* THE EXIT DISPATCH: */
     if (make_heihezi == 1 && ((char*)m_coords576)[24] == 1) {
         /* a. THE HHZ RECTANGLE PREVIEW: */
         m_back = m_screen;
@@ -3435,11 +3405,11 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
             painter.setPen(pen);
         }                                   /* ~pen */
         painter.setBrush(Qt::NoBrush);
-        old_x = *(int*)(void*)&m_coords576[2];
-        old_y = *(int*)(void*)&m_coords576[3];
+        old_x = m_icoords576[2];
+        old_y = m_icoords576[3];
         painter.Rectangle(heihezi_x1, heihezi_y1,
-                          *(int*)(void*)&m_coords576[2],
-                          *(int*)(void*)&m_coords576[3]);
+                          m_icoords576[2],
+                          m_icoords576[3]);
         painter.end();
         QRect r = rect();
         repaint(0, 0, r.width(), r.height(), FALSE);
@@ -3474,17 +3444,16 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
         /* e. THE WIRE PREVIEW: */
         m_back = m_screen;
         VLPainter painter(&m_screen);
-        QColor c;
-        c.setRgb(150, 150, 250);
+        QColor c(150, 150, 250);
         {
             QPen pen(c, 2, Qt::SolidLine);
             painter.setPen(pen);
         }                                   /* ~pen */
         painter.drawLine(dot_x, dot_y,
-                         *(int*)(void*)&m_coords576[2],
-                         *(int*)(void*)&m_coords576[3]);
-        old_x = *(int*)(void*)&m_coords576[2];
-        old_y = *(int*)(void*)&m_coords576[3];
+                         m_icoords576[2],
+                         m_icoords576[3]);
+        old_x = m_icoords576[2];
+        old_y = m_icoords576[3];
         painter.end();
         m_original = m_screen;
         QRect r = rect();
