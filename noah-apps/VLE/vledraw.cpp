@@ -3098,7 +3098,7 @@ void VLEDraw::Draw_9vdianchi(int i)
 
 /* Draw_xudianchizu — @0x57FB8C. Type 24, 蓄电池组 (accumulator pack):
  * the bitmap 1 px lower than centred; with the +12 show flag three blue
- * labels 45/30/15 px above the corner, "单节电压: <d240> 伏特",
+ * labels 45/30/15 px above the corner, "单节电压: <d240 / d256> 伏特",
  * "单节内阻: <d264> 欧姆" and "串联节数: <d256> 节"; and the red
  * selection frame. Notes 16 §89; checked against the disassembly only. */
 void VLEDraw::Draw_xudianchizu(int i)
@@ -3109,7 +3109,9 @@ void VLEDraw::Draw_xudianchizu(int i)
                         *(QImage*)bmp_fact_two_obj[i]);
     if (FOBJ(i).show == 1) {
         QString s;
-        s = QString::number(FOBJ(i).d240, 'g', 6);
+        /* Per-cell voltage = d240 / d256 (the series count); the
+         * vendor's div.d @0x57fd7c (fixed 2026-12-19; ours showed d240). */
+        s = QString::number(FOBJ(i).d240 / FOBJ(i).d256, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
@@ -3147,7 +3149,7 @@ void VLEDraw::Draw_xudianchizu(int i)
 
 /* Draw_gandianchizu — @0x5814FC. Type 23, 干电池组 (dry-cell pack):
  * as Draw_xudianchizu, with selection key 23, except that the
- * per-cell voltage is the literal "1.5" rather than d240. */
+ * per-cell voltage is the literal "1.5" rather than d240 / d256. */
 void VLEDraw::Draw_gandianchizu(int i)
 {
     int k = FOBJ(i).flag - 1;
