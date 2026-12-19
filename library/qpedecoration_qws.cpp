@@ -244,14 +244,13 @@ bool QPEManager::eventFilter( QObject *o, QEvent *e )
 				whatsThisText = tr( "Click to make this window use all available screen area." );
 			    break;
 			case QWSDecoration::Close:
-			    if ( np1000_titleButtons( w )
-				 || !((DecorHackWidget*)w)->needsOk() ) {
-				if ( w->qt_vendor_reserved )
-				    whatsThisText = tr( "Click to back to the prev window." );
-				else
-				    whatsThisText = tr( "Click to close this window." );
-			    } else
+			    if ( !np1000_titleButtons( w )
+				 && ((DecorHackWidget*)w)->needsOk() )
 				whatsThisText = tr( "Click to close this window, discarding changes." );
+			    else if ( w->qt_vendor_reserved )
+				whatsThisText = tr( "Click to back to the prev window." );
+			    else
+				whatsThisText = tr( "Click to close this window." );
 			    break;
 			default:
 			    NMTitleButtonsInterface *nm = np1000_titleButtons( w );
@@ -309,16 +308,21 @@ bool QPEManager::eventFilter( QObject *o, QEvent *e )
 		    np1501_evState0 = 0;
 		    return true;
 		}
+		{
+		/* own scope: the vendor shares one stack slot between this p
+		   and the help block's p, so neither encloses the other */
 		QPoint p = ((QMouseEvent*)e)->globalPos();
 		if ( pointInQpeRegion( w, p ) == QWSDecoration::Minimize ) {
 		    QString appName( qApp->argv()[0] );
 		    int pos = appName.findRev( '/', -1, TRUE );
 		    if ( pos >= 0 )
 			appName = appName.mid( pos + 1 );
-		    QString channel = QString::fromLatin1( "QPE/Application/" );
-		    channel += appName;
-		    QCopEnvelope env( QCString( channel.latin1() ),
-				      QCString( "hide()" ) );
+		    /* vendor: the operator+(const char*, QString) temporary dies
+		       right after channel is built; the envelope and its
+		       "hide()" QCString are one full-expression temporary
+		       (destroyed envelope first, then "hide()", then channel) */
+		    QCString channel = ( "QPE/Application/" + appName ).latin1();
+		    QCopEnvelope( channel, "hide()" );
 		    return true;
 		}
 		if ( pointInQpeRegion( w, p ) == QPEDecoration::ExtraOK ) {
@@ -326,6 +330,7 @@ bool QPEManager::eventFilter( QObject *o, QEvent *e )
 		    s.connect( w, SLOT( accept() ) );
 		    s.activate();
 		    return true;
+		}
 		}
 	    }
 	    break;
@@ -1163,13 +1168,13 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
     WindowDecorationInterface::WindowData wd;
     windowData( widget, wd );
 
-    int titleWidth = getTitleWidth(widget);
+    /* np1501 vendor: the virtual getTitleWidth() call is kept but its
+       result is unused; the vanilla `if (titleWidth > 0)` gate around the
+       title brush/pen/font/TitleText block is gone (no compare in the
+       vendor), so the caption is drawn even on windows narrower than
+       4*titleHeight+4 (corrected 2026-12-19) */
+    getTitleWidth(widget);
     int titleHeight = wdiface->metric(WindowDecorationInterface::TitleHeight,&wd);
-
-    QRect rect(widget->rect());
-
-    // title bar rect
-    QRect tbr( rect.left(), rect.top() - titleHeight, rect.width(), titleHeight );
 
     /* np1501 vendor (decoded @0x81a74): np1000 title-bar background. Load
        title_bar_bg.png, scale it to the title height, overlay the NMTBI
@@ -1225,15 +1230,21 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
     np1000PaintButton( &npp, widget, (QWSDecoration::Region)Help, 0 );
     np1000PaintButton( &npp, widget, Close, 0 );
     npp.end();
-    painter->drawPixmap( 0, rect.top() - titleHeight, npbgpm );
+    /* y = rect.top() - titleHeight with rect = widget->rect() (top 0);
+       the vendor builds rect only after this call (crect read late) */
+    painter->drawPixmap( 0, widget->rect().top() - titleHeight, npbgpm );
 
 #ifndef QT_NO_PALETTE
+    // title bar rect (vendor: built after the drawPixmap, not up front)
+    QRect rect(widget->rect());
+    QRect tbr( rect.left(), rect.top() - titleHeight, rect.width(), titleHeight );
+
     QRegion oldClip = painter->clipRegion();
     painter->setClipRegion( oldClip - QRegion( tbr ) );	// reduce flicker
     wdiface->drawArea( WindowDecorationInterface::Border, painter, &wd );
     painter->setClipRegion( oldClip );
 
-    if (titleWidth > 0) {
+    {
 	const QColorGroup &cg = widget->palette().active();
 	QBrush titleBrush;
 	QPen   titlePen;
