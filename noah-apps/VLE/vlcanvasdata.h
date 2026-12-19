@@ -1,6 +1,8 @@
 /* vlcanvasdata.h — the experiment data arrays shared by the canvas TU
- * (vlecanvasview.cpp, which defines them) and the vendor's separate
- * free-function TU (vldlk.cpp). Notes 16 §86. */
+ * (vlecanvasview.cpp) and the vendor's separate free-function TU
+ * (vldlk.cpp, which defines them: the record arrays there are typed so
+ * that its static initializer constructs their QString members; this
+ * header gives everyone the int views). Notes 16 §86, §105. */
 #ifndef VLCANVASDATA_H
 #define VLCANVASDATA_H
 
@@ -13,7 +15,7 @@ extern int fact_hdbzq[2800];
 extern int fact_3_15vbiao[7200];
 extern int fact_06_3abiao[7200];
 extern int fact_ddszkg[1300];
-extern int dianxian[106016];
+extern int dianxian[106000];
 extern int dianzu[10000];
 extern int zhu_shi_s[1400];
 extern int fact_two_obj[15600];

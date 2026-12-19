@@ -48,6 +48,7 @@
 #include <time.h>     /* clock (update_t) */
 
 #include "vlcanvasdata.h"
+#include "vlfungraph.h"   /* FunGraphRec (the fun_graph definition) */
 
 /* Copy views of the fact records, as the deal_* compactions copy them
  * (implicit operator=: the QString name by its operator=, the rest
@@ -1316,6 +1317,48 @@ struct DxRec {
     double  d832, d840;  /* +832/+840 (copied with lwc1/swc1) */
 };
 #define DXR(j)      ((*(DxRec (*)[500])dianxian)[j])
+
+/* ================= THE DATA-MODEL DEFINITIONS (notes 16 §105) =========
+ * The vendor's .bss block @0x7656E0..0x9E7E20 belongs to this TU. Its
+ * static initializer (@0x5C72D8, emitted after make_dlk_apart; entered
+ * from .ctors @0x5C8090) constructs, in this order: now_file; the
+ * QString @+24 of each heihezi record; the four QStrings and the
+ * QStringList of each zhu_shi_s note; the QString name @+0 of each
+ * fact_two_obj, fact_ddszkg, fact_dcjdq, fact_hdbzq, dianxian,
+ * fact_3_15vbiao and fact_06_3abiao record; and fun_graph's QStrings
+ * @+48, @+56, @+128..+144 and @+148..+164. The exit path destroys them
+ * in reverse. new_all_data (VLECanvasView::initUI) then assigns into
+ * those members, so they must be constructed: with plain int arrays
+ * (as this source had them before 2026-12-19) the "create new
+ * experiment" button crashed in QString::operator= (found on the
+ * noah-virt VM).
+ *
+ * Every other user (including the code above) works on int views
+ * (vlcanvasdata.h, vlfungraph.h). The typed objects are bound to the
+ * vendor symbol names with asm labels, so nothing else changes.
+ * Sizes are the vendor's, except bianliang_no (oversized on purpose;
+ * see vlecanvasview.cpp) and a (the vendor object is 2008008 B). */
+QString     vl_now_file          __asm__("now_file");  /* unused vendor global */
+int show_sign;
+int creat_key;
+int adjust_key;
+int jie_dot_no;
+int just_obj_no;
+HhzRec      vl_heihezi[100]      __asm__("heihezi");
+ZHU_SHI_S   vl_zhu_shi_s[100]    __asm__("zhu_shi_s");
+FtoRec      vl_fact_two_obj[200] __asm__("fact_two_obj");
+DdsRec      vl_fact_ddszkg[50]   __asm__("fact_ddszkg");
+DcjRec      vl_fact_dcjdq[50]    __asm__("fact_dcjdq");
+HdbRec      vl_fact_hdbzq[50]    __asm__("fact_hdbzq");
+DxRec       vl_dianxian[500]     __asm__("dianxian");
+int dianzu[10000];
+F3Rec       vl_fact_3_15vbiao[200] __asm__("fact_3_15vbiao");
+F3Rec       vl_fact_06_3abiao[200] __asm__("fact_06_3abiao");
+FunGraphRec vl_fun_graph[10]     __asm__("fun_graph");
+int bianliang_no[4002];
+int I;
+int J;
+int a[500002];
 
 /* deal_dianxian_data — @0x5C6678 (536 B). Closes the gap left by a
  * deleted wire: from the first free record (mode == 0) on, each record

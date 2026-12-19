@@ -186,22 +186,26 @@ void dingyibl(int i, int type);   /* vlcal.cpp */
 
 /* ================= THE DATA-MODEL GLOBALS (8fC §38em) ================
  * The vendor's named .bss globals (GLOBAL OBJECTs in the symtab — the
- * declarations below name-match them). The control block @0x7656E0..: */
-int now_file;        /* @0x7656E0 (4 B) */
-int show_sign;       /* @0x7656E4 (4 B) */
-int creat_key;       /* @0x7656E8 (4 B) — the createObject/setKey key (the
+ * declarations below name-match them). The block @0x7656E0..0x9E7E20
+ * (now_file .. a) is DEFINED IN vldlk.cpp, whose static initializer
+ * constructs the record arrays' QString members (notes 16 §105); this
+ * file sees int views of it. now_file (@0x7656E0) is a QString that
+ * nothing but that initializer touches, so it has no declaration here.
+ * The control block @0x7656E4..: */
+extern int show_sign;       /* @0x7656E4 (4 B) */
+extern int creat_key;       /* @0x7656E8 (4 B) — the createObject/setKey key (the
                         vendor's typo "creat" — KEPT (the symbol name)) */
-int adjust_key;      /* @0x7656EC (4 B) */
-int jie_dot_no;      /* @0x7656F0 (4 B) — do_found_lian2's counter */
-int just_obj_no;     /* @0x7656F4 (4 B) — the dianxian[] index */
-int heihezi[700];    /* @0x7656F8 (2800 B = 100 × 28) — the black-box object
+extern int adjust_key;      /* @0x7656EC (4 B) */
+extern int jie_dot_no;      /* @0x7656F0 (4 B) — do_found_lian2's counter */
+extern int just_obj_no;     /* @0x7656F4 (4 B) — the dianxian[] index */
+extern int heihezi[700];    /* @0x7656F8 (2800 B = 100 × 28) — the black-box object
                         array: {flag@0, x@4, y@8, w@12, h@16, QString name@24}
                         per object (findHeiHeZi's hit test; openHeiHeZi's
                         name check — 8fD) */
-int fact_two_obj[15600];  /* @0x7677C8 (62400 B = 200 × 312) — the two-object
+extern int fact_two_obj[15600];  /* @0x7677C8 (62400 B = 200 × 312) — the two-object
                              fact array (repairObject/turnObject's — the
                              per-entry fields: state@8, ?@16 — the model round) */
-int fact_hdbzq[2800];     /* @0x779A68 (11200 B = 50 × 224) — the 滑动变阻器
+extern int fact_hdbzq[2800];     /* @0x779A68 (11200 B = 50 × 224) — the 滑动变阻器
                              (slide rheostat) object array — createBianZhuQi's
                              claim array (8fa; ALSO one of judge_name's six
                              scan arrays — the decl lives HERE (not in the
@@ -211,29 +215,29 @@ int fact_hdbzq[2800];     /* @0x779A68 (11200 B = 50 × 224) — the 滑动变�
                              deleteObject/saveDataList read the same layout
                              (224*just_obj_no indexing, +96/+124/+128/+156,
                              the +12 flag clear) */
-int fact_3_15vbiao[7200]; /* @0x7EDAA8 (28800 B = 200 × 144) — the 伏特表
+extern int fact_3_15vbiao[7200]; /* @0x7EDAA8 (28800 B = 200 × 144) — the 伏特表
                              (voltmeter) object array — createPuTongFuTeBiao's
                              claim array (8fg; ALSO one of judge_name's six
                              scan arrays — moved HERE in 8fg so the
                              create-family + initPuTongFuTeBiaoJieXianZhu can
                              use it): flag@+32, +4/+8 = raw584/588, name@+0,
                              jd fields @+40..124, +36 = 4 (the success path) */
-int fact_06_3abiao[7200]; /* @0x7F4B28 (28800 B = 200 × 144) — the sibling
+extern int fact_06_3abiao[7200]; /* @0x7F4B28 (28800 B = 200 × 144) — the sibling
                              144-B array (the 0.6-3A 表 family — createPuTongAnPeiBiao's
                              claim target per the vendor @0x550060 — NOT a
                              skeleton method yet; ALSO a judge_name scan array
                              — moved HERE in 8fg for symmetry) */
-int fact_ddszkg[1300];    /* @0x776B88 (5200 B = 50 × 104) — the 电磁继电器-family
+extern int fact_ddszkg[1300];    /* @0x776B88 (5200 B = 50 × 104) — the 电磁继电器-family
                              104-B array (a judge_name scan array — MOVED UP in
                              8fp so procLongPress's ID 5/6/7 cases can use it:
                              +20 = the state field (1/2/0); haveAdjustedObject's
                              == 71 case reads +4/+8) */
-int dianxian[106016];     /* @0x77C628 (424064 B — the stride-848 wire array —
+extern int dianxian[106000];     /* @0x77C628 (424000 B = 500 × 848 — the stride-848 wire array —
                              the §38eg HLS blueprint's; do_found_lian2's
                              marker fields: +4, +820, +824 = the counter) */
 int dianxian_lian1;       /* @0x648378 (4 B) — zeroed by do_found_lian2 +
                              newProject's tail + openFromFile */
-int dianzu[10000];        /* the vendor symbol name (was anon40000, 2026-12-18) @0x7E3E68 (40000 B = 500 × 80) — the JIE-action
+extern int dianzu[10000];        /* the vendor symbol name (was anon40000, 2026-12-18) @0x7E3E68 (40000 B = 500 × 80) — the JIE-action
                              ( Junction? ) array — found_first_jie's +
                              make_dlk_link's (the 8gM): +0 = the active
                              flag/terminator, +4 = the VISITED flag
@@ -246,7 +250,7 @@ int pic[800];             /* @0x648934 (3200 B) — the PICTURE entry array:
                              image), B@12 (4 B — the ptr — NULL-checked)} —
                              saveToFile's loop (entries @pic+12..pic+3196,
                              the end = pic+3212) */
-int zhu_shi_s[1400];     /* @0x7661E8 (5600 B = 100 × 56) — the NOTE
+extern int zhu_shi_s[1400];     /* @0x7661E8 (5600 B = 100 × 56) — the NOTE
                              array (vleNoteEdit::createData's — the 8gW
                              find_obj_to_move phase 3 + new_all_data's
                              L2 note-list): flag@+0, x1@+4, y1@+8,
@@ -293,7 +297,7 @@ int old_y;                /* @0x64836C (4 B) */
 int d_x;                  /* @0x648370 (4 B) — the drag delta x (haveAdjustedObject's G1: the case paths store raw584 - d_x; the move family shares it) */
 int d_y;                  /* @0x648374 (4 B) — the drag delta y (G2 — raw588 - d_y) */
 int moving;               /* @0x64837C (4 B) — the move-family flag (haveAdjustedObject CLEARS it first — the 8fm entry store) */
-int fun_graph[960];       /* @0x7FBBA8 (3840 B = 10 × 384) — the function-
+extern int fun_graph[960];       /* @0x7FBBA8 (3840 B = 10 × 384) — the function-
                              graph entries: {+24 float(-60.0 init), +28
                              float(60.0), +68 flag, +72 int, +76 int — the
                              createQuXian claim writes them} */
@@ -1020,12 +1024,12 @@ int runcx(int);         /* vlcal.cpp @0x5ACE28 — doing's poll loop */
 extern int errortype;   /* vlcal.cpp @0x725BA0..A8 — runcx's error triple */
 extern int errorbh;
 extern int errorhs;
-int I;              /* @0x7FDA50 (4 B) — the HLS input global (the
+extern int I;              /* @0x7FDA50 (4 B) — the HLS input global (the
                            doing prelude reads it before NK2_HLS_fun; the
                            move* family copies it to J — the
                            delay-slot store BEFORE the call) */
-int J;              /* @0x7FDA54 (4 B) — the HLS output global */
-int bianliang_no[4002];  /* the vendor name (was T4). The vendor object is
+extern int J;              /* @0x7FDA54 (4 B) — the HLS output global */
+extern int bianliang_no[4002];  /* the vendor name (was T4). The vendor object is
                            only 4008 B (501 x 8): write_hls overflows it into
                            I, J and a[] once ids pass 501 (more than about
                            166 junction entries). That layout-dependent
@@ -1291,7 +1295,7 @@ void NK2_HLS_fun()
 int answer[1002];    /* @0x9E95A0 (4008 B) */
 int over[501];       /* @0x9E8DC8 (2004 B) */
 int b[1002];         /* @0x9E7E20 (4008 B) — the §38eg NK2_HLS_fun "FP global" */
-int a[500002];       /* @0x7FDA58 (2000008 B) — the big model array (the
+extern int a[500002];       /* @0x7FDA58 (2000008 B) — the big model array (the
                         §38eg I/J @0x7FDA50/54 sit just before it) */
 /* The element types are GUESSES (int — the sizes are 4-divisible; the
  * memset doesn't care; the HLS/wire rounds will retype as needed). */
@@ -6282,7 +6286,7 @@ int VLECanvasView::createDianLing()
 }
 /* @0x777FD8 (6800 B = 50 × 136) — the relay (继电器 — "ji dian qi") slot
  * array: the fact_dcjdq global (the 8fL claim target of createJiDianQi). */
-int fact_dcjdq[1700];
+extern int fact_dcjdq[1700];
 
 void new_all_data()
 {

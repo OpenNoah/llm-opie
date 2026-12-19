@@ -1,10 +1,11 @@
 #ifndef VLFUNGRAPH_H
 #define VLFUNGRAPH_H
 
-/* fun_graph (defined in vlecanvasview.cpp as int[960]) is 10 records
- * of 384 B. The variable-curve windows (VLEVarbCurve, VLEBaseAttr,
- * VLERelatedVarb, VLECurveSetup) only use record 0, viewed through
- * FunGraphRec. Notes 16 §55. */
+/* fun_graph is 10 records of 384 B, defined in vldlk.cpp as
+ * FunGraphRec[10] (so its QString members are constructed) and seen
+ * everywhere else as int[960]. The variable-curve windows (VLEVarbCurve,
+ * VLEBaseAttr, VLERelatedVarb, VLECurveSetup) only use record 0, viewed
+ * through FunGraphRec. Notes 16 §55, §105. */
 
 #include <qstring.h>
 
@@ -19,7 +20,12 @@ struct FunGraphRec {
     float   originY;       /* +28 */
     int     bgRgb;         /* +32 */
     int     lineRgb;       /* +36 */
-    int     pad40[7];
+    int     pad40[2];
+    QString s48;           /* +48 (new_all_data sets it; vldlk.cpp's static
+                              initializer constructs it) */
+    int     w52;
+    QString s56;           /* +56 (likewise) */
+    int     pad60[2];
     int     inUse;         /* +68 */
     int     pad72[2];
     int     bgIsNull;      /* +80 */
