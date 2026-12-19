@@ -16,9 +16,8 @@
  * first param; an earlier reading as QWidget* was wrong — notes §12h).
  * path arrives GBK-encoded (codecForName("GBK")->toUnicode → +256).
  *
- * Fidelity: ALL bodies instruction-level as of round 4 (loadRecent's
- * item layout [caption, pkg, labfile], procRecentClicked's branch
- * structure, initUI's full sequence — see notes §15/§16). */
+ * Recent items are [caption, pkg, labfile]. loadRecent removes items
+ * whose file is missing from the recent list (notes 16 §95). */
 
 #include "nk2dialog.h"
 #include "vldeps.h"

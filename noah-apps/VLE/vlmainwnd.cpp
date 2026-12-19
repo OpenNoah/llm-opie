@@ -310,65 +310,58 @@ void VLMainWnd::initUI()
 }
 
 /* ------------------------------------------------------------------ */
-/* loadRecent @0x4c65fc (5692 B) — INSTRUCTION-LEVEL (item layout
- * resolved in round 4: [caption, pkg, labfile] per item) */
+/* loadRecent @0x4c65fc (5692 B) */
 /* ------------------------------------------------------------------ */
 
 QStringList* getRecentList();   /* vlfile.cpp */
 
 void VLMainWnd::loadRecent()
 {
-    /* Decoded structure:
-     *  - view->clear() — QListView vtable slot 139 = clear() (verified
-     *    against the vendor libqte's _ZTV9QListView relocations);
-     *  - recent = getRecentList() (QStringList — Qt2 QValueList COW);
-     *    itemCount = QValueListPrivate.nodes / 3 (3 QStrings per item;
-     *    the 0xaaaaaaab magic = divide-by-3);
-     *  - sd = isExistsSDCard(); itemCount <= 0 → return (the vendor
-     *    jumps past the loop AND the trailing setCurrentItem);
-     *  - per item: the vendor's repeated new(12)/circular-link blocks
-     *    are QValueList copy/detach semantics inlined by the compiler
-     *    at its source-level copy sites — read-only indexing is
-     *    behaviourally identical;
-     *  - filter: skip when (!sd && path.contains("/mnt/mmc", true))
-     *    (SD-only item, no card) or !QFile(path).exists();
-     *  - survivor: new VLRecentListItem(path, s6, s3, view) — 48-byte
-     *    object (@0x4c75bc);
-     *  - after the loop: view->setCurrentItem(view->firstChild()) —
-     *    vtable slot 151 (verified).
-     * The QValueList ASSERT warnings the vendor carries ("i <= nodes"
-     * @qvaluelist.h:284, "it.node != node" :226, from
-     * /home/1500/source/np1500_sdk/qt-2.3.10/include/qvaluelist.h)
-     * come from the same header our build uses. */
+    /* Fills the recent view from the recent list (3 strings per item:
+     * [caption, package path, lab-file path]). An item is checked on
+     * its package path if it has one, else on its lab-file path: on
+     * an SD path ("/mnt/mmc") with no card, or when the file does not
+     * exist, the item's three strings are REMOVED from the list
+     * (saveRecentToFile later writes the shorter list). Otherwise a
+     * VLRecentListItem(labfile, pkg, caption, view) is added. Then the
+     * first item is made current (skipped when the list is empty).
+     * Each (*recent)[k] and at(k) detaches the shared list, as in the
+     * vendor (the inlined new(12) copy loops). */
     m_recentView->clear();
 
     QStringList* recent = getRecentList();
-    int itemCount = recent->count() / 3;
-    int sd = isExistsSDCard();
-    if (itemCount <= 0)
-        return;
-
-    for (int i = 0; i < itemCount; i++) {
-        /* Item layout RESOLVED (round 4): the ctor call passes
-         * (list[3k+2], list[3k+1], list[3k]) → m_str1/m_str2/m_str3,
-         * and procRecentClicked's re-append is field-identity only
-         * under [caption, pkg, labfile]:
-         *   [i*3]   = caption (m_str3 — display name; the ctor derives
-         *             one from the labfile path when empty)
-         *   [i*3+1] = package path (m_str2 — VLPackage's source)
-         *   [i*3+2] = lab-file path (m_str1 — the QFile'd/contains-
-         *             checked filter target, @0x4c7570) */
-        QString caption = (*recent)[i * 3];
-        QString pkgPath = (*recent)[i * 3 + 1];
-        QString labfile = (*recent)[i * 3 + 2];
-        if (!sd && labfile.contains("/mnt/mmc", true))
-            continue;                        /* SD-only item, no card */
-        QFile f(labfile);
-        if (!f.exists())
+    int count = recent->count() / 3;
+    if (count > 0) {
+        int sd = isExistsSDCard();
+        for (int i = 0; i < count; i++) {
+            QString caption = (*recent)[i * 3];
+            QString pkg = (*recent)[i * 3 + 1];
+            QString labfile = (*recent)[i * 3 + 2];
+            bool ok;
+            if (pkg != "") {
+                if (!sd && pkg.contains("/mnt/mmc", true) > 0)
+                    goto drop;
+                QFile f(pkg);
+                ok = f.exists();
+            } else {
+                if (!sd && labfile.contains("/mnt/mmc", true) > 0)
+                    goto drop;
+                QFile f(labfile);
+                ok = f.exists();
+            }
+            if (!ok)
+                goto drop;
+            new VLRecentListItem(labfile, pkg, caption, m_recentView);
             continue;
-        new VLRecentListItem(labfile, pkgPath, caption, m_recentView);
+        drop:
+            recent->remove(recent->at(i * 3));
+            recent->remove(recent->at(i * 3));
+            recent->remove(recent->at(i * 3));
+            i--;
+            count--;
+        }
+        m_recentView->setCurrentItem(m_recentView->firstChild());
     }
-    m_recentView->setCurrentItem(m_recentView->firstChild());
 }
 
 /* ------------------------------------------------------------------ */

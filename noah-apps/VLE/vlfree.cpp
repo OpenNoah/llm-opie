@@ -147,10 +147,10 @@ void showMainWindow(const char* path)
  * item's three QString members (item+36/+40/+44) by value — three
  * stack temporaries @sp+36/40/44 copy-constructed at the call site,
  * destroyed by the CALLER after the call (the callee never touches
- * their lifetime). p2 = the path (lands in item[1] — the field
- * loadRecent QFile-checks); the re-append restores the original field
- * order because the VLRecentListItem ctor swaps fields 0/1 into
- * members 1/0 (call site passes (m_str3, m_str1, m_str2)).
+ * their lifetime). The call passes (m_str1, m_str2, m_str3) = (lab
+ * file, package, caption), so the re-appended item is [caption,
+ * package, lab file], the order loadRecent reads (it checks the
+ * package path when non-empty, else the lab-file path).
  *
  * The vendor's "i <= nodes"/"it.node != node" qWarnings + the
  * /home/1500/source/np1500_sdk path come from qvaluelist.h asserts —
