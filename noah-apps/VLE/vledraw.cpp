@@ -2158,7 +2158,7 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
      *   IMAGE 2 (the COIL 线圈): CHECK 2 (the same shape): the pair
      *   (W@264, W@268) + c.le.d ⟺ (*(double*)(e+264) >= 0.0); the
      *   position x2 = e[5] − dx, y2 = e[6] − dy **+ 1** (the vendor's
-     *   delay-slot `addiu a2,a2,1` @0x55d670 — the quirk on BOTH arms);
+     *   `addiu a2,a2,1` in the call's delay slot @0x55d670, both arms);
      *   img = bmp_xianquan0 (0x64859C) THEN / bmp_xianquan1 (0x6485A0)
      *   ELSE.
      *   THE HIGHLIGHT (iff adjust_key == **91** — [gp−29680], the
@@ -2166,37 +2166,40 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
      *   just_obj_no == i — [gp−26912]): setBrush(Qt::NoBrush) → setPen
      *   (Qt::red — [gp−20928], loader-bound; AUDIT 2026-12-18)
      *   → Rectangle(e[5]−dx, e[6]−dy, e[5]+dx, e[6]+dy) — the
-     *   selection frame around the coil's rect (the +1 quirk is NOT here).
-     *   (The C++ hoists the ref/dx/dy computation above IMAGE 1 — the
-     *   vendor does it after; no side effects in between — identical.) */
-    int* e = fact_two_obj + i * 78;          /* the entry (the 312-B stride) */
-    int* ref = e + (e[2] - 1) * 2;           /* == e when flag == 1 */
-    int dx = ref[42];                        /* word@168 — the half-width */
-    int dy = ref[43];                        /* word@172 — the half-height */
+     *   selection frame around the coil's rect (no +1 here).
+     *   Every field is read through FOBJ(i) after each call, as the
+     *   vendor re-addresses the record (2026-12-19). */
+    /* The record is re-addressed after every call, as in the vendor.
+     * dx/dy (the coil half-size) sit at pal[32 + 2*(flag-1)] and
+     * pal[33 + 2*(flag-1)]. */
 
-    /* IMAGE 1 — the magnet: double@272's sign picks citie0/citie1. */
-    int x1 = e[5] - 16;                      /* word@20 − 16 */
-    int y1 = (int)((double)e[6]              /* word@24 — cvt.d.w (AUDIT) */
-                   - *(double*)((char*)e + 256));
-    if (*(double*)((char*)e + 272) >= 0.0)
-        m_painter.drawImage(x1, y1, bmp_citie0, 0, 0, -1, -1);
+    /* IMAGE 1, the magnet: the sign of d272 picks citie0/citie1. */
+    if (FOBJ(i).d272 >= 0.0)
+        m_painter.drawImage(FOBJ(i).x - 16, (int)(FOBJ(i).y - FOBJ(i).d256),
+                            bmp_citie0, 0, 0, -1, -1);
     else
-        m_painter.drawImage(x1, y1, bmp_citie1, 0, 0, -1, -1);
+        m_painter.drawImage(FOBJ(i).x - 16, (int)(FOBJ(i).y - FOBJ(i).d256),
+                            bmp_citie1, 0, 0, -1, -1);
 
-    /* IMAGE 2 — the coil: double@264's sign picks xianquan0/xianquan1;
-     * the +1 on y is the vendor's delay-slot quirk (BOTH arms). */
-    int x2 = e[5] - dx;
-    int y2 = e[6] - dy + 1;
-    if (*(double*)((char*)e + 264) >= 0.0)
-        m_painter.drawImage(x2, y2, bmp_xianquan0, 0, 0, -1, -1);
+    /* IMAGE 2, the coil: the sign of d264 picks xianquan0/xianquan1;
+     * y is one pixel below the top of the coil rectangle. */
+    if (FOBJ(i).d264 >= 0.0)
+        m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * (FOBJ(i).flag - 1)],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * (FOBJ(i).flag - 1)] + 1,
+                            bmp_xianquan0, 0, 0, -1, -1);
     else
-        m_painter.drawImage(x2, y2, bmp_xianquan1, 0, 0, -1, -1);
+        m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[32 + 2 * (FOBJ(i).flag - 1)],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * (FOBJ(i).flag - 1)] + 1,
+                            bmp_xianquan1, 0, 0, -1, -1);
 
-    /* THE HIGHLIGHT — the type-91 marker + the selection index. */
+    /* The selection frame around the coil (type-91 marker). */
     if (adjust_key == 91 && just_obj_no == i) {
         m_painter.setBrush(Qt::NoBrush);
-        m_painter.setPen(Qt::red);           /* [gp−20928] = Qt::red */
-        m_painter.Rectangle(e[5] - dx, e[6] - dy, e[5] + dx, e[6] + dy);
+        m_painter.setPen(Qt::red);
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[32 + 2 * (FOBJ(i).flag - 1)],
+                            FOBJ(i).y - FOBJ(i).pal[33 + 2 * (FOBJ(i).flag - 1)],
+                            FOBJ(i).x + FOBJ(i).pal[32 + 2 * (FOBJ(i).flag - 1)],
+                            FOBJ(i).y + FOBJ(i).pal[33 + 2 * (FOBJ(i).flag - 1)]);
     }
 }
 /* Draw_06_3abiao — @0x56EC88 (2392 B). The 0.6/3 A 安培表 (two-range
