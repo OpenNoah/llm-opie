@@ -376,9 +376,15 @@ void fact_to_obj()
     int* r;                      /* the current fact record */
     int* a;                      /* the current anon entry */
 
-    /* PHASE 0 — dianzu fully zeroed (0x5C5DDC: the 20-word unrolled
-     * clear × 500 = 40000 B) */
-    memset(dianzu, 0, sizeof(dianzu));
+    /* PHASE 0 — dianzu zeroed entry by entry, 20 stores each
+     * (0x5C5DDC) */
+    for (i = 0; i < 500; i++) {
+        a = dianzu + i * 20;
+        a[0] = 0;  a[1] = 0;  a[2] = 0;  a[3] = 0;  a[4] = 0;
+        a[5] = 0;  a[6] = 0;  a[7] = 0;  a[8] = 0;  a[9] = 0;
+        a[10] = 0; a[11] = 0; a[12] = 0; a[13] = 0; a[14] = 0;
+        a[15] = 0; a[16] = 0; a[17] = 0; a[18] = 0; a[19] = 0;
+    }
 
     /* PHASE 2 — fact_ddszkg → anon (0x5C5E48): the terminated scan;
      * TWO entries per record; t3 = [rec+20] selects the 1e+30-vs-0 at
