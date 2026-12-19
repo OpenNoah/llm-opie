@@ -117,9 +117,8 @@ void vlColorLabel::mouseReleaseEvent(QMouseEvent* e)
 {
     /* @0x466b5c (292 B) — the blueprint was decoded in 8eI (§38ds); the
      * wiring landed with vlColorDialog (8eK, §38du):
-     *   QColor tmp = bg_col (the vendor's raw +92 read — reproduced via
-     *   the public backgroundColor() accessor, the §38ds pattern) →
-     *   stack vlColorDialog dlg(tmp, this, 0) (the vendor: sp+32, the
+     *   stack vlColorDialog dlg(backgroundColor(), this, 0) (the +92
+     *   colour copied straight into the by-value parameter) (the vendor: sp+32, the
      *   ctor @0x4681b0) → connect(&dlg, "selected(const QColor&)", this,
      *   "drawNewColor(const QColor&)") (the vendor's strings "2selected
      *   (const QColor &)" @0x5CDCD0 / "1drawNewColor(const QColor &)"
@@ -135,8 +134,7 @@ void vlColorLabel::mouseReleaseEvent(QMouseEvent* e)
      * family's shared broken import; the intent = the base
      * QLabel/QWidget::mouseReleaseEvent pass-down) — NOT reproduced (it
      * would jump to 0); documented (§38ds precedent). */
-    QColor tmp = backgroundColor();
-    vlColorDialog dlg(tmp, this, 0);
+    vlColorDialog dlg(backgroundColor(), this, 0);   /* one copy, into the by-value parameter */
     connect(&dlg, SIGNAL(selected (const QColor &)), this, SLOT(drawNewColor(const QColor &)));
     dlg.exec();
     /* §9c RESOLVED (round 8eQ): the trailing call (a0=this, a1=event —
