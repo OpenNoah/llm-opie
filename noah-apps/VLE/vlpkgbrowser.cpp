@@ -756,14 +756,8 @@ void VLPkgBrowser::showEvent(QShowEvent* e)
  *                                            copy-ctor from pkg+0)
  *   QFile f(path);                          (@0x4cf338)
  *   if (!f.exists()) {                      (@0x4cf350/0x4cf364)
- *       NK2MessageBox::setCloseTime(4000);  (@0x4cf6c8 — the delay-
- *                                            slot li a0,4000; the
- *                                            [0x644B44] slot =
- *                                            0x43e3bc = the static
- *                                            setter — 4 s for the
- *                                            warning)
- *       disp = path;
- *       disp.replace(QRegExp("/mnt/UsrDisk", TRUE, FALSE),
+ *       (path itself is rewritten; 2026-12-19, identical)
+ *       path.replace(QRegExp("/mnt/UsrDisk", TRUE, FALSE),
  *                    tr(GBK_LOCALDISK));    (@0x4cf378-0x4cf3d8 —
  *                                            "/mnt/UsrDisk" @0x5cf960;
  *                                            the QRegExp(pattern,
@@ -771,15 +765,21 @@ void VLPkgBrowser::showEvent(QShowEvent* e)
  *                                            wildcard = 0) signature
  *                                            qregexp.h:50; tr via
  *                                            [0x646F9C])
- *       disp.replace(QRegExp("/mnt/mmc", TRUE, FALSE),
+ *       path.replace(QRegExp("/mnt/mmc", TRUE, FALSE),
  *                    tr(GBK_MEMCARD));      (@0x4cf490-0x4cf4ec —
  *                                            "/mnt/mmc" @0x5cf970)
- *       disp.replace(QRegExp("/", TRUE, FALSE), "\\");
+ *       path.replace(QRegExp("/", TRUE, FALSE), "\\");
  *                                           (@0x4cf5ac-0x4cf608 — "/"
  *                                            @0x5d23b4; the replacement
  *                                            = the single 0x5C byte
  *                                            @0x5cf97c)
- *       msg = tr(GBK_QUOTE_L) + disp + tr(GBK_QUOTE_RNF);
+ *       NK2MessageBox::setCloseTime(4000);  (@0x4cf6c8 — the delay-
+ *                                            slot li a0,4000; the
+ *                                            [0x644B44] slot =
+ *                                            0x43e3bc = the static
+ *                                            setter — 4 s for the
+ *                                            warning)
+ *       msg = tr(GBK_QUOTE_L) + path + tr(GBK_QUOTE_RNF);  (inline)
  *                                           (@0x4cf6e4-0x4cf784 — the
  *                                            vendor's copy+operator+=
  *                                            chain = the + chain)
@@ -830,25 +830,25 @@ void VLPkgBrowser::procIconViewItemClicked(QIconViewItem* item)
     qDebug("procIconViewItemClicked()");
     if (item == 0)
         return;
-    VLPackage* pkg = ((PKGIconViewItem*)item)->pkg();
-    QString path = pkg->m_strPath;
+    QString path = ((PKGIconViewItem*)item)->pkg()->m_strPath;
     QFile f(path);
     if (!f.exists()) {
+        /* the path shown with drive names and backslashes */
+        path.replace(QRegExp(QString("/mnt/UsrDisk"), TRUE, FALSE), tr(GBK_LOCALDISK));
+        path.replace(QRegExp(QString("/mnt/mmc"), TRUE, FALSE), tr(GBK_MEMCARD));
+        path.replace(QRegExp(QString("/"), TRUE, FALSE), QString("\\"));
         NK2MessageBox::setCloseTime(4000);
-        QString disp = path;
-        disp.replace(QRegExp("/mnt/UsrDisk", TRUE, FALSE), tr(GBK_LOCALDISK));
-        disp.replace(QRegExp("/mnt/mmc", TRUE, FALSE), tr(GBK_MEMCARD));
-        disp.replace(QRegExp("/", TRUE, FALSE), "\\");
-        QString msg = tr(GBK_QUOTE_L) + disp + tr(GBK_QUOTE_RNF);
-        NK2MessageBox::warning(this, QString(""), msg, QString::null,
-                              QString::null, QString::null, 0, -1);
+        NK2MessageBox::warning(this, QString(""),
+                               tr(GBK_QUOTE_L) + path + tr(GBK_QUOTE_RNF),
+                               QString::null, QString::null, QString::null, 0, -1);
         NK2MessageBox::setCloseTime(2000);
         m_flag276 = 1;
         accept();
     } else {
-        pkg->mountISO();
+        ((PKGIconViewItem*)item)->pkg()->mountISO();
         if (m_nested == 0)
-            m_nested = new VLFileBrowser(pkg, this, "vlfilebrowser");
+            m_nested = new VLFileBrowser(((PKGIconViewItem*)item)->pkg(), this,
+                                         "vlfilebrowser");
         showFileBrowser();
     }
 }
