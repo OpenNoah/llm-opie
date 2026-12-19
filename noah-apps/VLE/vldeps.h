@@ -171,6 +171,9 @@ public:
                                              /* @0x4d4d58 (3048 B) — decoded
                                                 2026-12-18 (vldeps.cpp); returns
                                                 bool (was a void stub) */
+    /* By-value getter (name ours): procRecentClicked's join makes one
+     * more copy of the mount dir than a direct member read would. */
+    QString mountDir() { return m_strMountDir; }
     QString m_strPath;          /* +0 */
     tagPackag m_tag;            /* +4 */
     QString m_strMountDir;      /* +52 */

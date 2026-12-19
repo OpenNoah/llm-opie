@@ -427,21 +427,22 @@ void VLMainWnd::procRecentClicked(QListViewItem *item)
         return;
 
     VLRecentListItem *ri = (VLRecentListItem *)item;
-    QString labfile = ri->m_str1;        /* 试验文件 (item+36) */
-    QString pkgPath = ri->m_str2;        /* 数据包   (item+40) */
+    QString labfile = ri->m_str1;        /* lab file (item+36) */
+    QString pkgPath = ri->m_str2;        /* package  (item+40) */
     QString caption = ri->m_str3;        /* caption  (item+44) */
 
     int sd = isExistsSDCard();
     VLPackage *pkg = 0;
 
     if (pkgPath != "") {
-        if (!sd && pkgPath.contains("/mnt/mmc", true)) {
+        if (!sd && pkgPath.contains("/mnt/mmc", true) > 0) {
             NK2MessageBox::message(QString(""), tr(GBK_NOPKG),
                                    QString::null, 0, 0);
             loadRecent();
             return;
         }
-        if (!QFile(pkgPath).exists()) {
+        QFile f(pkgPath);
+        if (!f.exists()) {
             NK2MessageBox::message(QString(""), tr(GBK_NOPKG),
                                    QString::null, 0, 0);
             loadRecent();
@@ -455,36 +456,30 @@ void VLMainWnd::procRecentClicked(QListViewItem *item)
             delete pkg;              /* vendor: NO loadRecent on this path */
             return;
         }
-        /* package-backed: the labfile is package-relative — join with
-         * the package's mount dir (vendor member +52). */
-        labfile = pkg->m_strMountDir + "/" + labfile;
-    } else if (!sd && labfile.contains("/mnt/mmc", true)) {
+        /* the lab file is relative to the package's mount dir */
+        labfile = pkg->mountDir() + "/" + labfile;
+    } else if (!sd && labfile.contains("/mnt/mmc", true) > 0) {
         NK2MessageBox::message(QString(""), tr(GBK_NOFILE),
                                QString::null, 0, 0);
         loadRecent();
         return;
     }
 
-    /* shared labfile existence check (both paths rejoin here) */
-    if (!QFile(labfile).exists()) {
-        if (pkg)
-            delete pkg;              /* @0x4c7d70 — cleanup before message */
+    /* shared lab-file existence check (both paths rejoin here) */
+    QFile f(labfile);
+    if (!f.exists()) {
+        delete pkg;                  /* @0x4c7d70, before the message */
         NK2MessageBox::message(QString(""), tr(GBK_NOFILE),
                                QString::null, 0, 0);
         loadRecent();
         return;
     }
 
-    /* success: re-promote the clicked item (original members — the
-     * re-append is field-identity: [caption, pkg, labfile]) */
+    /* success: re-promote the clicked item (the item's own strings) */
     addRecentItemToList(ri->m_str1, ri->m_str2, ri->m_str3);
-
-    QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-    QByteArray ba = gbk->fromUnicode(labfile);  /* joined for pkg items */
-    showMainWindow(ba.data());                  /* modal — opens the lab */
+    showMainWindow(QTextCodec::codecForName("GBK", 0)->fromUnicode(labfile).data());
     loadRecent();
-    if (pkg)
-        delete pkg;                             /* @0x4c8630 */
+    delete pkg;                                 /* @0x4c8630 */
     losetuploop();
 }
 
