@@ -3561,7 +3561,8 @@ int VLECanvasView::findObject(int x, int y)
      *    (the C-LE double @+40 — {0, 0x40574000} @0x5D0F70); rx = rec+4,
      *    ry = rec+8; **the div-2 = the srl-31/addu/sra TRUNCATING
      *    idiom** (toward zero — plain C / 2): hit when
-     *    rx+(a0−53)/2r < x < rx+(a0−39)/2r && ry−17 < y < ry−2.
+     *    rx+(a0−53)/2r−2 < x < rx+2+(a0−39)/2r && ry−17 < y < ry−2
+     *    (the ±2 on x added 2026-12-19; ours lacked it).
      *    ss == 1 → TEST B: a0 = (int)(float)(d * 60.0) ({0, 0x404E0000}
      *    @0x5D0EE8); hit when rx+(a0−37)/2r < x < rx+(a0−25)/2r &&
      *    ry−11 < y < ry+2. ss ∉ {0,1} → NO test (the entries just pass).
@@ -3576,10 +3577,10 @@ int VLECanvasView::findObject(int x, int y)
      *    8gD reading "float@rec+16 + double@rec+256"); K = {0x53F7CED9, 0x403685E3} = 22.523 (the SAME
      *    constant as mouseMove's threshold!). Hit → moving_yemian = 1;
      *    adjust_key = 84; just_obj_no = adjust_yemian = cnt; return 1.
-     *    **THE COUNTER QUIRK: the second-comparison miss (0x53106C →
-     *    0x530FE0) SKIPS the cnt increment** — cnt can LAG the walker
-     *    index (transcribed literally — the hit uses cnt as-is; the
-     *    net-zero cnt++/cnt-- pair @0x531070 is a no-op).
+     *    (Corrected 2026-12-19: there is NO counter quirk. The miss
+     *    branch at 0x53106C has cnt++ in its delay slot, which always
+     *    runs, and the hit path undoes it at 0x531074. Ours used to skip
+     *    the increment there, so the reported index could lag.)
      * 3. THE TYPE-85 SCAN: K = 4.0 ({0, 0x40100000} @0x5CFF70); **the
      *    ASYMMETRIC x-box: xf−11 < x < xf−2** (the quirk — 84's is the
      *    symmetric ±25); same val formula, (val−4) < y < (val+4). Hit →
@@ -3591,8 +3592,12 @@ int VLECanvasView::findObject(int x, int y)
      *    2026-12-18; 8gD read rec+16/rec+248); hit when val91 < y && y <
      *    rec[6]−22. Hit →
      *    moving_citie = 1; **adjust_citie_y = y**; adjust_key = 91; just_obj_no
-     *    = adjust_citie = cnt; return 1. (**THE SECOND-COMPARISON MISS
-     *    SKIPS THE INCREMENT AGAIN** — 0x531200 → 0x531180.)
+     *    = adjust_citie = cnt; return 1. (0x531200 → 0x531180 is the
+     *    same delay-slot cnt++, not a skipped increment.)
+     *    Source shape (2026-12-19, sections 2-4): plain for loops over
+     *    cnt with the record indexed as fact_two_obj + cnt * 78; the
+     *    index stores are written adjust_* first (GCC emits just_obj_no
+     *    first). Remaining diff: register allocation.
      * 5. THE TAIL (@0x531240): creat_key != −1 → **return
      *    find_obj_to_move(x, y)** (the 3836-B stub). creat_key == −1 →
      *    **do_creat_dianxian(x, y)** (the 5936-B stub): ret == 1 →
@@ -3615,25 +3620,30 @@ int VLECanvasView::findObject(int x, int y)
         while (cnt < 50) {
             if (*w == 0)
                 break;                         /* → section 2 */
-            if (ss == 0 || ss == 1) {
-                double d = *(double*)((char*)w + 28);   /* rec+40 — C-LE */
-                int a0 = (int)(float)(d * (ss == 0 ? 93.0 : 60.0));
+            if (ss == 0) {
+                int a0 = (int)(float)(*(double*)((char*)w + 28) * 93.0);   /* rec+40 */
                 int rx = *(int*)((char*)w - 8);         /* rec+4 */
-                int ry = *(int*)((char*)w - 4);         /* rec+8 */
-                int lo = (ss == 0) ? 53 : 37;
-                int hi = (ss == 0) ? 39 : 25;
-                int ylo = (ss == 0) ? 17 : 11;
-                int yhi = (ss == 0) ? -2 : 2;
-                /* the srl-31/addu/sra sequence = the TRUNCATING div-2
-                   idiom (toward zero) — plain C / 2 */
-                int q1 = (a0 - lo) / 2;
-                int q2 = (a0 - hi) / 2;
-                if (rx + q1 < x && x < rx + q2 &&
-                    ry - ylo < y && y < ry + yhi) {
+                /* the x window is 2 px wider on each side than for
+                 * show_sign 1 (0x530e5c/0x530e78) */
+                if (rx + (a0 - 53) / 2 - 2 < x && x < rx + 2 + (a0 - 39) / 2 &&
+                    *(int*)((char*)w - 4) - 17 < y &&   /* rec+8 */
+                    y < *(int*)((char*)w - 4) - 2) {
                     moving_huapian = 1;
                     adjust_key = 12;            /* the 变阻器 key */
-                    just_obj_no = cnt;
                     adjust_huapian = cnt;
+                    just_obj_no = cnt;
+                    return 1;
+                }
+            } else if (ss == 1) {
+                int a0 = (int)(float)(*(double*)((char*)w + 28) * 60.0);
+                int rx = *(int*)((char*)w - 8);
+                if (rx + (a0 - 37) / 2 < x && x < rx + (a0 - 25) / 2 &&
+                    *(int*)((char*)w - 4) - 11 < y &&
+                    y < *(int*)((char*)w - 4) + 2) {
+                    moving_huapian = 1;
+                    adjust_key = 12;
+                    adjust_huapian = cnt;
+                    just_obj_no = cnt;
                     return 1;
                 }
             }
@@ -3643,117 +3653,59 @@ int VLECanvasView::findObject(int x, int y)
     }
     /* --- SECTION 2: the type-84 scan (THE COUNTER QUIRK) --- */
     {
-        int cnt = 0;
-        int* w = (int*)((char*)fact_two_obj + 8);
-        for (;;) {
-            if (*w == 0)
-                break;                          /* → section 3 */
-            int* rec = w - 2;
-            if (rec[1] == 84) {                 /* type@+4 */
-                int xf = rec[5];                /* +20 */
-                if (xf - 25 < x && x < xf + 25) {
-                    /* AUDIT 2026-12-18: the vendor's lwc1 16(v1)/256(v1)
-                     * are relative to the WALKER w = rec+8 → rec+24 (the
-                     * int y, cvt.d.w — not a float) + the double@rec+264
-                     * (the level offset moveShuiWei/WenDuJiYeMian write).
-                     * 8gD read them as float@rec+16 + double@rec+256. */
-                    double val = (double)rec[6]
-                               + *(double*)((char*)rec + 264);
-                    if (val - 22.523 < (double)y && (double)y < val + 22.523) {
-                        moving_yemian = 1;
-                        adjust_key = 84;
-                        just_obj_no = cnt;
-                        adjust_yemian = cnt;
-                        return 1;
-                    }
-                    /* THE 0x53106C QUIRK: no cnt++ */
-                    if (cnt == 200)
-                        break;
-                    w = (int*)((char*)w + 312);   /* AUDIT: a BYTE stride (addiu v1,v1,312) */
-                    continue;
+        int cnt;
+        for (cnt = 0; cnt < 200; cnt++) {
+            int* rec = fact_two_obj + cnt * 78;
+            if (rec[2] == 0)                    /* +8, the flag */
+                break;
+            if (rec[1] == 84 && rec[5] - 25 < x && x < rec[5] + 25) {
+                double val = (double)rec[6] + *(double*)((char*)rec + 264);
+                if (val - 22.523 < (double)y && (double)y < val + 22.523) {
+                    moving_yemian = 1;
+                    adjust_key = 84;
+                    adjust_yemian = cnt;
+                    just_obj_no = cnt;
+                    return 1;
                 }
             }
-            cnt++;
-            if (cnt == 200)
-                break;
-            w = (int*)((char*)w + 312);   /* AUDIT: a BYTE stride (addiu v1,v1,312) */
         }
     }
-    /* --- SECTION 3: the type-85 scan (the asymmetric x-box) --- */
     {
-        int cnt = 0;
-        int* w = (int*)((char*)fact_two_obj + 8);
-        for (;;) {
-            if (*w == 0)
-                break;                          /* → section 4 */
-            int* rec = w - 2;
-            if (rec[1] == 85) {
-                int xf = rec[5];
-                if (xf - 11 < x && x < xf - 2) {   /* THE QUIRK box */
-                    /* AUDIT 2026-12-18: the vendor's lwc1 16(v1)/256(v1)
-                     * are relative to the WALKER w = rec+8 → rec+24 (the
-                     * int y, cvt.d.w — not a float) + the double@rec+264
-                     * (the level offset moveShuiWei/WenDuJiYeMian write).
-                     * 8gD read them as float@rec+16 + double@rec+256. */
-                    double val = (double)rec[6]
-                               + *(double*)((char*)rec + 264);
-                    if (val - 4.0 < (double)y && (double)y < val + 4.0) {
-                        moving_yemian = 1;
-                        adjust_key = 85;
-                        just_obj_no = cnt;
-                        adjust_yemian = cnt;
-                        return 1;
-                    }
+        int cnt;
+        for (cnt = 0; cnt < 200; cnt++) {
+            int* rec = fact_two_obj + cnt * 78;
+            if (rec[2] == 0)
+                break;
+            if (rec[1] == 85 && rec[5] - 11 < x && x < rec[5] - 2) {   /* the quirk box */
+                double val = (double)rec[6] + *(double*)((char*)rec + 264);
+                if (val - 4.0 < (double)y && (double)y < val + 4.0) {
+                    moving_yemian = 1;
+                    adjust_key = 85;
+                    adjust_yemian = cnt;
+                    just_obj_no = cnt;
+                    return 1;
                 }
             }
-            cnt++;
-            if (cnt == 200)
-                break;
-            w = (int*)((char*)w + 312);   /* AUDIT: a BYTE stride (addiu v1,v1,312) */
         }
     }
-    /* --- SECTION 4: the type-91 scan (线圈与磁铁) --- */
     {
-        int cnt = 0;
-        int* w = (int*)((char*)fact_two_obj + 8);
-        for (;;) {
-            if (*w == 0)
-                break;                          /* → the tail */
-            int* rec = w - 2;
-            if (rec[1] == 91) {
-                int xf = rec[5];
-                /* AUDIT 2026-12-18: the vendor's lw 16(v1) / lwc1 248(v1)
-                 * are WALKER-relative (v1 = w = rec+8) → the int y @rec+24
-                 * + the double @rec+256 (the magnet offset Draw_xianquan_
-                 * and_citie subtracts) — 8gD read rec+16 / rec+248. */
-                int r16 = rec[6];               /* +24 — the y */
-                if (xf - 16 < x && x < xf + 4) {
-                    double val91 = (double)r16
-                                 - *(double*)((char*)rec + 256);
-                    if (val91 < (double)y) {
-                        if (y < r16 - 22) {
-                            moving_citie = 1;
-                            adjust_citie_y = y;
-                            adjust_key = 91;
-                            just_obj_no = cnt;
-                            adjust_citie = cnt;
-                            return 1;
-                        }
-                        /* THE QUIRK: the second-comparison miss skips */
-                        if (cnt == 200)
-                            break;
-                        w = (int*)((char*)w + 312);   /* AUDIT: a BYTE stride (addiu v1,v1,312) */
-                        continue;
-                    }
-                }
-            }
-            cnt++;
-            if (cnt == 200)
+        int cnt;
+        for (cnt = 0; cnt < 200; cnt++) {
+            int* rec = fact_two_obj + cnt * 78;
+            if (rec[2] == 0)
                 break;
-            w = (int*)((char*)w + 312);   /* AUDIT: a BYTE stride (addiu v1,v1,312) */
+            if (rec[1] == 91 && rec[5] - 16 < x && x < rec[5] + 4 &&
+                (double)rec[6] - *(double*)((char*)rec + 256) < (double)y &&
+                y < rec[6] - 22) {
+                moving_citie = 1;
+                adjust_citie_y = y;
+                adjust_key = 91;
+                adjust_citie = cnt;
+                just_obj_no = cnt;
+                return 1;
+            }
         }
     }
-    /* --- THE TAIL --- */
     if (creat_key != -1)
         return find_obj_to_move(x, y);
     int ret = do_creat_dianxian(x, y);
