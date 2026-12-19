@@ -276,7 +276,19 @@ void VLEVariantWnd::procEditClicked()
             QString::null, 0, 0);
     } else {
         bl b;
-        b = *it->m_bl;
+        /* member by member: the vendor re-reads it->m_bl after each
+         * QString assignment */
+        b.i0 = it->m_bl->i0;   b.i4 = it->m_bl->i4;   b.i8 = it->m_bl->i8;
+        b.i12 = it->m_bl->i12; b.i16 = it->m_bl->i16; b.i20 = it->m_bl->i20;
+        b.i24 = it->m_bl->i24; b.i28 = it->m_bl->i28; b.i32 = it->m_bl->i32;
+        b.i36 = it->m_bl->i36;
+        b.s40 = it->m_bl->s40;
+        b.s44 = it->m_bl->s44;
+        b.s48 = it->m_bl->s48;
+        b.name = it->m_bl->name;
+        b.text = it->m_bl->text;
+        b.value = it->m_bl->value;
+        b.s64 = it->m_bl->s64;
         if (VLEVariantEditWnd::edit(it->m_index, &b, this)) {
             it->setVarName(b.name);
             it->setVarInitValue(b.value);
