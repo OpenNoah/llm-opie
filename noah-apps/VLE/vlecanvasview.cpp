@@ -1935,38 +1935,22 @@ void VLECanvasView::initPopupMenu()
  * deleteObject @0x5460D0. */
 void deal_pic_data()
 {
-    int i = 0;
-    /* (1) THE SCAN — the first free slot (flag = [rec+12], bound 200) */
-    for (;;) {
-        if (((int*)((char*)pic + i * 16))[3] != 0) {
-            i++;
-            if (i == 200)
-                return;              /* all full → no compaction */
-        } else {
-            break;                   /* the free slot found */
-        }
-    }
-    /* (2) THE HOLE FREE — the P QImage* (the 8fs f1/f2 = delete) */
-    if (pic[i * 4]) {
-        delete (QImage*)pic[i * 4];
-        pic[i * 4] = 0;
-    }
-    /* (3) THE COMPACTION — the 16-B shift while the source is active */
-    {
-        int* dst = (int*)((char*)pic + i * 16);
-        int a3 = i;
-        for (;;) {
-            int* src = dst + 4;      /* +16 — the next record */
-            dst[0] = src[0];         /* the plain 16-B copy (lwlprobe) */
-            dst[1] = src[1];
-            dst[2] = src[2];
-            dst[3] = src[3];
-            a3++;
-            if (src[3] == 0)         /* the source flag → stop */
-                break;
-            if (a3 >= 200)           /* the slti-200 bound */
-                break;
-            dst = src;
+    /* Find the first free record below 200, free its image, then shift
+     * the following 16-B records down until a free one has been copied.
+     * The vendor copies with lwl/lwr (alignment unknown), which is what
+     * GCC emits for memcpy on char* addresses (2026-12-19). */
+    for (int i = 0; i < 200; i++) {
+        if (pic[i * 4 + 3] == 0) {
+            if (pic[i * 4]) {
+                delete (QImage*)pic[i * 4];
+                pic[i * 4] = 0;
+            }
+            for (int k = i; k < 200; k++) {
+                memcpy((char*)pic + k * 16, (char*)pic + (k + 1) * 16, 16);
+                if (pic[(k + 1) * 4 + 3] == 0)
+                    break;
+            }
+            return;
         }
     }
 }
