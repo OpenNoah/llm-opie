@@ -48,75 +48,68 @@ NK2InputDialog::NK2InputDialog(const QString& caption, QWidget* parent,
         setIcon(*qApp->mainWidget()->icon());
 
     m_hub = new Hub;                       /* @0x443a54 — new(32) */
-    m_hub->frame = 0;                      /* the +4/+8/+12 zeroing @0x443a6c-74
-                                              (the machine zeroes +4/+8/+12 —
-                                              +0/+16/+20/+24 stored before read
-                                              — equivalent) */
-    m_hub->lineEdit = 0;
-    m_hub->spinBox = 0;
+    m_hub->lineEdit = 0;                   /* only +4/+8/+12 are zeroed @0x443a6c, */
+    m_hub->spinBox = 0;                    /* as in Qt's QInputDialog */
     m_hub->comboBox = 0;
-    m_hub->editableComboBox = 0;
-    m_hub->okButton = 0;
 
-    QFrame* frame = new QFrame(this, 0, 0, TRUE);        /* @0x443a7c — new(188) */
-    m_hub->frame = frame;                                /* hub+0 @0x443abc */
-    setCentralWidget(frame);                             /* @0x443acc — NK2Dialog::setCentralWidget @0x439e94 */
+    m_hub->frame = new QFrame(this, 0, 0, TRUE);         /* @0x443a7c — new(188), hub+0 */
+    setCentralWidget(m_hub->frame);                      /* @0x443acc — NK2Dialog::setCentralWidget @0x439e94 */
+    QFrame* frame = m_hub->frame;                        /* @0x443ae0 */
 
     QVBoxLayout* layout = new QVBoxLayout(frame, 15, 10, 0);  /* @0x443adc — new(88) */
     QLabel* label = new QLabel(caption, frame, 0, 0);         /* @0x443b18 — new(228) */
     layout->addWidget(label, 0, 0);                          /* @0x443b54 */
 
-    QWidgetStack* stack = new QWidgetStack(frame, 0);        /* @0x443b70 — new(208) */
-    m_hub->stack = stack;                                    /* hub+24 */
-    layout->addWidget(stack, 0, 0);                          /* @0x443bb0 */
+    /* From here on the widgets are reached through m_hub, as Qt's
+     * QInputDialog uses d->X (the vendor reloads [this+236] for each
+     * use; 2026-12-19). */
+    m_hub->stack = new QWidgetStack(frame, 0);               /* @0x443b70 — new(208), hub+24 */
+    layout->addWidget(m_hub->stack, 0, 0);                   /* @0x443bb0 */
 
     if (s_pPixmap) {
-        /* @0x443bcc-0x443c34 — s0 = &s_pPixmap (the baked slot
-         * 0x645d64 → 0x647a60); a1 = *s_pPixmap; the guard = s_pPixmap
-         * != NULL */
+        /* @0x443bcc-0x443c34 */
         frame->setBackgroundPixmap(*s_pPixmap);              /* @0x443bf4 */
-        stack->setBackgroundOrigin((QWidget::BackgroundOrigin)1); /* @0x443c0c */
-        stack->setBackgroundPixmap(*s_pPixmap);              /* @0x443c34 */
+        m_hub->stack->setBackgroundOrigin((QWidget::BackgroundOrigin)1); /* @0x443c0c */
+        m_hub->stack->setBackgroundPixmap(*s_pPixmap);       /* @0x443c34 */
     }
 
-    QLineEdit* le = new QLineEdit(frame, 0);                 /* @0x443c44 — new(204) */
-    le->setDefInputMethods(31, 8);                           /* @0x443c84 */
+    m_hub->lineEdit = new QLineEdit(frame, 0);               /* @0x443c44 — new(204), hub+4 */
+    m_hub->lineEdit->setDefInputMethods(31, 8);              /* @0x443c84 */
     QPEApplication::setInputMethodHint(this,
                                        (QPEApplication::InputMethodHint)0);
-    /* @0x443c9c — a0 = s2 = THIS (the machine — literal; the hint 0) */
-    QFont f = le->font();                                    /* @0x443cac — its own fnt@104 */
+    /* @0x443c9c — a0 = THIS (literal; the hint 0) */
+    QFont f(m_hub->lineEdit->font());                        /* @0x443cac */
     f.setPointSize(16);                                      /* @0x443cd4 */
-    le->setFont(f);                                          /* @0x443d04 */
-    le->setFrame(FALSE);                                     /* @0x443d2c — vtable[103] = QLineEdit's setFrame */
-    le->setGeometry(18, 32, 218, 25);                        /* @0x443d34-0x443d58 — vtable[51] */
-    m_hub->lineEdit = le;                                    /* hub+4 */
+    m_hub->lineEdit->setFont(f);                             /* @0x443d04 */
+    m_hub->lineEdit->setFrame(FALSE);                        /* @0x443d2c */
+    m_hub->lineEdit->setGeometry(18, 32, 218, 25);           /* @0x443d34-0x443d58 */
 
-    m_hub->spinBox = new QSpinBox(stack, 0);                 /* @0x443d64 — new(256) */
-    m_hub->comboBox = new QComboBox(FALSE, stack, 0);        /* @0x443da4 — new(160) */
-    m_hub->editableComboBox = new QComboBox(TRUE, stack, 0); /* @0x443dd8 — new(160) */
+    m_hub->spinBox = new QSpinBox(m_hub->stack, 0);                 /* @0x443d64 — new(256) */
+    m_hub->comboBox = new QComboBox(FALSE, m_hub->stack, 0);        /* @0x443da4 — new(160) */
+    m_hub->editableComboBox = new QComboBox(TRUE, m_hub->stack, 0); /* @0x443dd8 — new(160) */
 
     QHBoxLayout* hbox = new QHBoxLayout(6, 0);               /* @0x443e14 — new(88) */
     layout->addLayout(hbox, 2);                              /* @0x443e48 */
 
-    QPushButton* ok = new QPushButton(tr(GBK_OK), frame, 0);     /* @0x443e80 — new(176) — 确定 */
-    m_hub->okButton = ok;                                        /* hub+20 */
-    ok->setDefault(TRUE);                   /* @0x443f10 — vptr+456 (missing before 2026-12-18) */
+    m_hub->okButton = new QPushButton(tr(GBK_OK), frame, 0);         /* @0x443e80 — 确定, hub+20 */
+    m_hub->okButton->setDefault(TRUE);                               /* @0x443f10 */
     QPushButton* cancel = new QPushButton(tr(GBK_CANCEL), frame, 0); /* @0x443f44 — 撤销 */
-    QSize szOk = ok->sizeHint();
-    QSize szCancel = cancel->sizeHint();
-    if (szCancel.width() > szOk.width())
-        szOk.setWidth(szCancel.width());   /* @0x443ffc-0x444034 — the max (the machine re-calls sizeHint — the artifact) */
-    ok->setFixedSize(szOk);                 /* @0x444044 */
-    cancel->setFixedSize(szOk);             /* @0x44405c */
-    ok->move(246, 32);                      /* @0x444084 — vtable[49] = QWidget::move(int,int) — NOT setGeometry (the 2-arg move — the a3/[sp+16] leftovers are irrelevant) */
-    cancel->hide();                         /* @0x44408c — vtable[42] — the literal quirk (hidden — the reject connect stays dead) */
+
+    QSize bs(m_hub->okButton->sizeHint());                   /* @0x443fdc */
+    if (cancel->sizeHint().width() > bs.width())
+        bs.setWidth(cancel->sizeHint().width());             /* sizeHint called again, as in Qt */
+    m_hub->okButton->setFixedSize(bs);      /* @0x444044 */
+    cancel->setFixedSize(bs);               /* @0x44405c */
+    m_hub->okButton->move(246, 32);         /* @0x444084 — QWidget::move(int,int) */
+    cancel->hide();                         /* @0x44408c — the literal quirk (hidden — the reject connect stays dead) */
     hbox->addStretch(1);                    /* @0x4440ac */
     layout->addStretch(1);                  /* @0x4440c4 */
 
-    connect(le, SIGNAL(returnPressed()), this, SLOT(tryAccept()));                     /* @0x4440f8 — "2returnPressed()" @0x5ccd14 → "1tryAccept()" @0x5ccd28 */
-    connect(le, SIGNAL(textChanged(const QString&)), this, SLOT(textChanged(const QString&))); /* @0x444124 — "2textChanged(const QString&)" @0x5ccd38 → "1..." @0x5ccd58 */
-    connect(ok, SIGNAL(clicked()), this, SLOT(accept()));    /* @0x444148 — "2clicked()" @0x5cb764 → "1accept()" @0x5ccd78 */
-    connect(cancel, SIGNAL(clicked()), this, SLOT(reject()));/* @0x444170 — → "1reject()" @0x5ccd84 */
+    connect(m_hub->lineEdit, SIGNAL(returnPressed()), this, SLOT(tryAccept()));       /* @0x4440f8 */
+    connect(m_hub->lineEdit, SIGNAL(textChanged(const QString&)),
+            this, SLOT(textChanged(const QString&)));                                 /* @0x444124 */
+    connect(m_hub->okButton, SIGNAL(clicked()), this, SLOT(accept()));                /* @0x444148 */
+    connect(cancel, SIGNAL(clicked()), this, SLOT(reject()));                         /* @0x444170 */
 
     /* @0x444180-0x4441c8 (+0x444230): Qt's QMAX(width, 400) — the resize
      * always happens (before 2026-12-18 ours skipped it when the hint was
