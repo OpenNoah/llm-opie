@@ -1386,24 +1386,22 @@ void deal_fact_dcjdq_data()
  * stale when a record was deleted. */
 void deal_fact_06_3abiao_data()
 {
-    int i = 0;
-    F3Rec* r = &F3A(0);
-    while (r->w32 != 0) {
-        i++; r++;
-        if (i == 199)
+    for (int i = 0; i < 199; i++) {
+        if (F3A(i).w32 == 0) {
+            for (int k = 0; k < 500; k++) {
+                if (DXR(k).mode == 0)
+                    break;
+                if (DXR(k).w8 == F3A(i).w52) {
+                    DXR(k).mode = 0;
+                    deal_dianxian_data();
+                    break;
+                }
+            }
+            for (int j = i; j < 199; j++)
+                F3A(j) = F3A(j + 1);
             return;
-    }
-    for (int k = 0; k < 500; k++) {
-        if (DXR(k).mode == 0)
-            break;
-        if (DXR(k).w8 == r->w52) {
-            DXR(k).mode = 0;
-            deal_dianxian_data();
-            break;
         }
     }
-    for (int j = i; j < 199; j++)
-        F3A(j) = F3A(j + 1);
 }
 
 /* deal_fact_3_15vbiao_data — @0x5C6AC8 (568 B) — 8gAF REAL: the meter
@@ -1413,24 +1411,22 @@ void deal_fact_06_3abiao_data()
  * stale when a record was deleted. */
 void deal_fact_3_15vbiao_data()
 {
-    int i = 0;
-    F3Rec* r = &F3V(0);
-    while (r->w32 != 0) {
-        i++; r++;
-        if (i == 199)
+    for (int i = 0; i < 199; i++) {
+        if (F3V(i).w32 == 0) {
+            for (int k = 0; k < 500; k++) {
+                if (DXR(k).mode == 0)
+                    break;
+                if (DXR(k).w8 == F3V(i).w52) {
+                    DXR(k).mode = 0;
+                    deal_dianxian_data();
+                    break;
+                }
+            }
+            for (int j = i; j < 199; j++)
+                F3V(j) = F3V(j + 1);
             return;
-    }
-    for (int k = 0; k < 500; k++) {
-        if (DXR(k).mode == 0)
-            break;
-        if (DXR(k).w8 == r->w52) {
-            DXR(k).mode = 0;
-            deal_dianxian_data();
-            break;
         }
     }
-    for (int j = i; j < 199; j++)
-        F3V(j) = F3V(j + 1);
 }
 
 /* deal_fact_hdbzq_data — @0x5C6D00 (792 B) — 8gAF REAL: the hdbzq
@@ -1443,28 +1439,26 @@ void deal_fact_3_15vbiao_data()
  * stale when a record was deleted. */
 void deal_fact_hdbzq_data()
 {
-    int i = 0;
-    HdbRec* r = &HDBR(0);
-    while (r->w12 != 0) {
-        i++; r++;
-        if (i == 50)
+    for (int i = 0; i < 50; i++) {
+        if (fact_hdbzq[i * 56 + 3] == 0) {
+            for (int k = 0; k < 500; k++) {
+                if (DXR(k).mode == 0)
+                    break;
+                if (DXR(k).w8 == HDBR(i).w108) {
+                    DXR(k).mode = 0;
+                    deal_dianxian_data();
+                    DXR(k).mode = 0;
+                    deal_dianxian_data();
+                    DXR(k).mode = 0;
+                    deal_dianxian_data();
+                    break;
+                }
+            }
+            for (int j = i; j < 49; j++)
+                HDBR(j) = HDBR(j + 1);
             return;
-    }
-    for (int k = 0; k < 500; k++) {
-        if (DXR(k).mode == 0)
-            break;
-        if (DXR(k).w8 == r->w108) {
-            DXR(k).mode = 0;
-            deal_dianxian_data();
-            DXR(k).mode = 0;
-            deal_dianxian_data();
-            DXR(k).mode = 0;
-            deal_dianxian_data();
-            break;
         }
     }
-    for (int j = i; j < 49; j++)
-        HDBR(j) = HDBR(j + 1);
 }
 
 /* deal_fact_ddszkg_data — @0x5C7018 (528 B) — 8gAF REAL: the ddszkg
@@ -1477,24 +1471,22 @@ void deal_fact_hdbzq_data()
  * stale when a record was deleted. */
 void deal_fact_ddszkg_data()
 {
-    int i = 0;
-    DdsRec* r = &DDSR(0);
-    while (r->w12 != 0) {
-        i++; r++;
-        if (i == 50)
+    for (int i = 0; i < 50; i++) {
+        if (fact_ddszkg[i * 26 + 3] == 0) {
+            for (int k = 0; k < 500; k++) {
+                if (DXR(k).mode == 0)
+                    break;
+                if (DXR(k).w8 == DDSR(i).w36) {
+                    DXR(k).mode = 0;
+                    deal_dianxian_data();
+                    break;
+                }
+            }
+            for (int j = i; j < 49; j++)
+                DDSR(j) = DDSR(j + 1);
             return;
-    }
-    for (int k = 0; k < 500; k++) {
-        if (DXR(k).mode == 0)
-            break;
-        if (DXR(k).w8 == r->w36) {
-            DXR(k).mode = 0;
-            deal_dianxian_data();
-            break;
         }
     }
-    for (int j = i; j < 49; j++)
-        DDSR(j) = DDSR(j + 1);
 }
 
 /* deal_zhu_shi_s_data — @0x5C82A8 (700 B). Closes the gap left by a
