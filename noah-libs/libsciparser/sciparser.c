@@ -38,7 +38,7 @@ double iResult;
 int IsResult;
 double fCalEquOpd;
 char *pCalBufTmp;
-char *pCalDspBuf;
+unsigned char *pCalDspBuf;
 char _CalcErr;
 
 /* Display settings (not exported). Defaults from .data: disp mode 3, separator on. */
@@ -524,11 +524,9 @@ double CalcExp1Y(double a, double b)
 /* Factorial; integers below 21 by product, larger integers by Stirling's series
  * (constants 12, -360, 1260, -1680 from .rodata). RE: the decompile lost pow results;
  * the series and the sqrt(2*pi*x) * (x/e)^x form follow the constants. */
-double CalcFact(double x, int u2, int u3)
+double CalcFact(double x)
 {
     double ip, res, e1;
-    (void)u2;
-    (void)u3;
     if (x == 0.0)
         return 1.0;
     if (x < 0.0) {
@@ -1503,7 +1501,7 @@ double calpost(CalcStack *s)
                      r = (double)((int)a.val << (int)b.val); break;
             case 27: pop((CalcStack *)&a, &st); r = ceil(a.val); break;
             case 28: pop((CalcStack *)&a, &st); r = floor(a.val); break;
-            case 29: pop((CalcStack *)&a, &st); r = CalcFact(a.val, 0, 0); break;
+            case 29: pop((CalcStack *)&a, &st); r = CalcFact(a.val); break;
             case 30: pop((CalcStack *)&a, &st); r = CalcLog10(a.val) / CalcLog10(2.718281828459045); break;
             case 31: pop((CalcStack *)&a, &st); r = CalcLog10(a.val); break;
             case 32: pop((CalcStack *)&a, &st); r = CalcSqrt(a.val); break;

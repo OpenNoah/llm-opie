@@ -39,7 +39,13 @@ extern int IsResult;      /* 1 while the display shows a result (cleared on digi
 extern double fCalEquOpd; /* left operand kept for a repeated '=' (CalEqual swaps it
                            * back into the operator slot when tagA == 0x2e). */
 extern char *pCalBufTmp;  /* 0x400-byte scratch buffer (allocated by FormulationCalcParser). */
-extern char *pCalDspBuf;  /* 0x400-byte display buffer (the calculator's live display). */
+/* 0x400-byte display buffer (the calculator's live display). The vendor C code treats it
+ * as unsigned char (lbu loads in libscical's C functions); the C++ side uses char. */
+#ifdef __cplusplus
+extern char *pCalDspBuf;
+#else
+extern unsigned char *pCalDspBuf;
+#endif
 extern char _CalcErr;     /* last error code: 0 ok, -3 undefined/overflow, -4..-6 syntax,
                            * -7 not parsed, -8 domain error. */
 
@@ -102,7 +108,7 @@ double CalcExp(double x);
 double CalcExp10(double x);
 double CalcExpY(double a, double b);
 double CalcExp1Y(double a, double b);
-double CalcFact(double x, int u2, int u3);
+double CalcFact(double x);
 int factorial(void);
 double CalcCbrt(double x);
 double CalcHypot(double a, double b);

@@ -46,7 +46,7 @@ $(addsuffix .o,$(MOCGROUPS)): $(MOCS)
 scical_conv.o scical_keys.o: %.o: %.cpp scical_c.h
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
 
-scical_calc.o: scical_calc.c scical_c.h scical_formula.inc scical_keytab.inc
+scical_calc.o: scical_calc.c scical_c.h scical_formula.inc
 	$(TC)gcc $(CFLAGS) -c $< -o $@
 
 # Every object depends on every header: a changed class declaration changes the vtables.

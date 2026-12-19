@@ -65,7 +65,7 @@ void scical_key_process_program(int key)
     FormulaButton(0x2e);
     short t2 = CalKeyTransC(key);
     if (_CalcErr != (char)-10) {
-        CalButton((unsigned int)(int)t2);
+        CalButton((int)t2);
         return;
     }
     iCalCurKey = -1;

@@ -30,10 +30,14 @@ void FormulaInit(void);
 void FormulaButton(int key);
 void InitDspBuf(double x);
 double GetInput(void);
-void CalButton(unsigned int key);
+void CalButton(int key);
 void CalDOpr(int prio, int op);
 void CalSOpr(int p, int key);
+#ifdef __cplusplus
 void CalEqual(void);
+#else
+void CalEqual();                /* unprototyped in C: CalButton passes a 0 (vendor) */
+#endif
 int LastType(void);
 short CalKeyTransC(int key);
 short CalKeyTransS(int key);

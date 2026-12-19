@@ -17,14 +17,14 @@ all: difftest
 got_table.inc: gen_got.py $(VENDOR)
 	python3 gen_got.py $(VENDOR) got_table.inc
 
-../scical_calc.o: ../scical_calc.c ../scical_c.h ../scical_formula.inc ../scical_keytab.inc
+../scical_calc.o: ../scical_calc.c ../scical_c.h ../scical_formula.inc
 	$(MAKE) -C .. scical_calc.o TC=$(TC)
 
 # The reconstruction is compiled with the toolchain defaults (no -mips2; file(1) shows
 # MIPS-I). The earlier note that it was "built for mips2 in the test" was stale -- the rule
 # below passes no -mips2. qemu-mipsel's FP-compare/branch problem is avoided by linking the
 # difftest dynamically (the device is MIPS32; the code is the same source).
-scical_calc_t.o: ../scical_calc.c ../scical_c.h ../scical_formula.inc ../scical_keytab.inc
+scical_calc_t.o: ../scical_calc.c ../scical_c.h ../scical_formula.inc
 	$(TC)gcc -O2 -fPIC -DQWS -std=gnu99 -w -c ../scical_calc.c -o $@
 
 # Dynamic link on purpose: qemu-mipsel mis-executes FP code in STATIC binaries

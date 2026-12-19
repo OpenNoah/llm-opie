@@ -66,7 +66,7 @@ double iResult;
 int IsResult;
 double fCalEquOpd;
 char *pCalBufTmp;
-char *pCalDspBuf;
+unsigned char *pCalDspBuf;
 char _CalcErr;
 
 /* ---- libm (hard-float, as on the device) ----
@@ -135,7 +135,7 @@ double CalcSquare(double x) { return x * x + 0.5; }
 double CalcExp(double x) { return x + 1.5; }
 double CalcLog(double x) { return x - 2.5; }
 double CalcLog10(double x) { return x * 0.75; }
-double CalcFact(double x, int u2, int u3) { (void)u2; (void)u3; return x + 7.0; }
+double CalcFact(double x) { return x + 7.0; }
 double CalcInverse(double x) { return 1.0 / (x == 0.0 ? 1.0 : x); }
 double CalcSin(double x) { return x + 0.1; }
 double CalcCos(double x) { return x + 0.2; }
@@ -540,8 +540,8 @@ static void run_ours(const struct st *s, struct res *r)
     memset(r, 0, sizeof(*r));
     switch (case_no) {
     case 0: FormulaButton(s->param); break;
-    case 1: CalButton((unsigned int)s->key); break;
-    case 2: CalEqual(); break;
+    case 1: CalButton(s->key); break;
+    case 2: CalEqual(0); break;
     case 3: CalDOpr(s->prio, s->op); break;
     case 4: CalSOpr(s->p, s->key); break;
     case 5: InitDspBuf(s->x); break;
