@@ -3651,7 +3651,7 @@ int VLECanvasView::findObject(int x, int y)
             w = (int*)((char*)w + 224);   /* AUDIT: a BYTE stride (addiu v1,v1,224) */
         }
     }
-    /* --- SECTION 2: the type-84 scan (THE COUNTER QUIRK) --- */
+    /* --- SECTION 2: the type-84 scan --- */
     {
         int cnt;
         for (cnt = 0; cnt < 200; cnt++) {
