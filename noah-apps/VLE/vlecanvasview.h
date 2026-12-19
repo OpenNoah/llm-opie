@@ -221,7 +221,9 @@ public:
     int findHeiHeZi(int x, int y);  /* @0x52373c (156 B) — the heihezi[] hit test (8fC) */
     int findObject(int x, int y);   /* @0x530d90 (1944 B) — the 8gD REAL (the hit-test hub — the hdbzq show_sign branch + the type 84/85/91 scans + the creat_key==−1 wire tail) */
     int find_obj_to_move(int x, int y); /* @0x5244e4 (3836 B) — the 8gW REAL (the ~12-phase hit-test dispatcher: the ±9 dianxian point scan + the 0.15857 collinearity wire geometry + the note/motor/meter/hdbzq/dcjdq/ddszkg(+station)/connection/pic scans — the common drag-start handler; the phase-4/10 motor/citie scans are DEAD (the [rec+8] flag never matches the type values)) */
-    int find_dianxian_xy(int n, int end); /* @0x5237d8 (3216 B) — the 8gK REAL (the wire-endpoint geometry resolver: the end1/end2 id reverse-lookup over the six terminated lists → dianxian_x/dianxian_y = the terminal's screen coords; the two_obj last-element A/B special; the no-match pointer leftover; the dead &dianxian_x return) */
+    void find_dianxian_xy(int n, int end);
+        /* @0x5237d8 (3216 B): dianxian_x/y = the position of wire n's
+         * end terminal (end 1 or 2) */
     int do_creat_dianxian(int x, int y);
         /* @0x52f660 (5936 B): findObject's wire tool (start a wire on a
          * free slot / end it on a terminal / add a bend point) */

@@ -4251,149 +4251,179 @@ phase3_start:
     return 0;   /* no hit — findObject's tail → find_obj_to_move's 0 */
 }
 
-/* The shared terminal-table block (8gJ/8gK — both scan chains): */
-extern int fact_dcjdq[];   /* the 8fL definition below — the fwd for
-                              both scan chains */
+/* The terminal scans below (find_dianxian_xy, do_creat_dianxian) are
+ * written out inline, as in the vendor. */
+extern int fact_dcjdq[];   /* defined below */
 
-struct DCDTrip { int id; int dx; int dy; };   /* the BYTE offsets */
+/* fact_two_obj records with the palette (+40) declared as two arrays
+ * of (dx, dy) pairs, the first terminals at +40 and the second at +104.
+ * The vendor indexes them that way in the terminal scans: a pair's
+ * address is folded to (i * 39 + k) * 8 + 40 or + 104. */
+struct FtoObjPt {
+    int name;           /* +0  (FtoObj::name, a QString) */
+    int type;           /* +4 */
+    int flag;           /* +8 */
+    int show;           /* +12 */
+    int w16;            /* +16 */
+    int x, y;           /* +20/+24 */
+    int jd[3];          /* +28/+32/+36 */
+    int pt1[8][2];      /* +40  = FtoObj::pal[0..15] */
+    int pt2[16][2];     /* +104 = FtoObj::pal[16..47] */
+    int rest[20];       /* +232..+308 */
+};
+#define FPT(i) ((*(FtoObjPt (*)[200])fact_two_obj)[i])
 
-/* The (id, dx, dy) terminal tables used by fdx_scan_array
- * (find_dianxian_xy's id lookup). do_creat_dianxian scans the same
- * terminals at the same offsets, written out inline as in the vendor. */
-static const DCDTrip t_ddszkg[3] = {
-    { 24, 28, 32 }, { 36, 40, 44 }, { 56, 60, 64 } };
-static const DCDTrip t_dcjdq[4] = {
-    { 40, 44, 48 }, { 52, 56, 60 },
-    { 68, 72, 76 }, { 80, 84, 88 } };
-static const DCDTrip t_hdbzq[4] = {
-    { 96, 100, 104 }, { 124, 116, 120 },
-    { 128, 132, 136 }, { 156, 148, 152 } };
-static const DCDTrip t_biao[3] = {
-    { 40, 44, 48 }, { 64, 68, 72 }, { 76, 80, 84 } };
-
-/* find_dianxian_xy's reverse-id scan — the machine's SIX stages (the
- * same terminated lists + the same id offsets as do_creat_dianxian's
- * chain). On a match it returns 1 with *px/*py = the terminal's SCREEN
- * coordinates (origin + the delta pair — the handler cluster
- * @0x523E7C-0x524454); on no match it returns 0 with *pCount = the
- * stage's loop counter (the machine's tail leftover — dianxian_y's no-match
- * value; the counter = the first zero-guard index, or n on
- * exhaustion). */
-static int fdx_scan_array(int* arr, int n, int strideB, int guardB,
-                          int idWanted, int* px, int* py,
-                          const DCDTrip* terms, int nterms, int* pCount)
-{
-    int i;
-    for (i = 0; i < n; i++, arr += strideB / 4) {
-        if (*(int*)((char*)arr + guardB) == 0)
-            break;                    /* the terminated list (the beqz) */
-        int j;
-        for (j = 0; j < nterms; j++) {
-            if (idWanted == *(int*)((char*)arr + terms[j].id)) {
-                *px = arr[1] + *(int*)((char*)arr + terms[j].dx);  /* +4 + dx */
-                *py = arr[2] + *(int*)((char*)arr + terms[j].dy);  /* +8 + dy */
-                return 1;
-            }
-        }
+/* find_dianxian_xy: look up the terminal whose id is ID and set x, y to
+ * its position (origin + offset), then go to DONE. Falls through to
+ * DONE when no terminal has that id. fact_two_obj uses its last pair
+ * (k = flag - 1, no show_sign shift). */
+#define FDX_SCAN(ID, DONE) \
+    for (i = 0; i < 200; i++) { \
+        if (FPT(i).flag == 0) \
+            break; \
+        if ((ID) == FPT(i).jd[0]) { \
+            x = FPT(i).x + FPT(i).pt1[FPT(i).flag - 1][0]; \
+            y = FPT(i).y + FPT(i).pt1[FPT(i).flag - 1][1]; \
+            goto DONE; \
+        } \
+        if ((ID) == FPT(i).jd[1]) { \
+            x = FPT(i).x + FPT(i).pt2[FPT(i).flag - 1][0]; \
+            y = FPT(i).y + FPT(i).pt2[FPT(i).flag - 1][1]; \
+            goto DONE; \
+        } \
+    } \
+    for (i = 0; i < 50; i++) {              /* 104 B */ \
+        if (fact_ddszkg[i * 26 + 3] == 0) \
+            break; \
+        if ((ID) == fact_ddszkg[i * 26 + 6]) { \
+            x = ((int (*)[26])fact_ddszkg)[i][1] + ((int (*)[26])fact_ddszkg)[i][7]; \
+            y = ((int (*)[26])fact_ddszkg)[i][2] + ((int (*)[26])fact_ddszkg)[i][8]; \
+            goto DONE; \
+        } \
+        if ((ID) == fact_ddszkg[i * 26 + 9]) { \
+            x = ((int (*)[26])fact_ddszkg)[i][1] + ((int (*)[26])fact_ddszkg)[i][10]; \
+            y = ((int (*)[26])fact_ddszkg)[i][2] + ((int (*)[26])fact_ddszkg)[i][11]; \
+            goto DONE; \
+        } \
+        if ((ID) == fact_ddszkg[i * 26 + 14]) { \
+            x = ((int (*)[26])fact_ddszkg)[i][1] + ((int (*)[26])fact_ddszkg)[i][15]; \
+            y = ((int (*)[26])fact_ddszkg)[i][2] + ((int (*)[26])fact_ddszkg)[i][16]; \
+            goto DONE; \
+        } \
+    } \
+    for (i = 0; i < 50; i++) {              /* 136 B */ \
+        if (fact_dcjdq[i * 34 + 3] == 0) \
+            break; \
+        if ((ID) == fact_dcjdq[i * 34 + 10]) { \
+            x = ((int (*)[34])fact_dcjdq)[i][1] + ((int (*)[34])fact_dcjdq)[i][11]; \
+            y = ((int (*)[34])fact_dcjdq)[i][2] + ((int (*)[34])fact_dcjdq)[i][12]; \
+            goto DONE; \
+        } \
+        if ((ID) == fact_dcjdq[i * 34 + 13]) { \
+            x = ((int (*)[34])fact_dcjdq)[i][1] + ((int (*)[34])fact_dcjdq)[i][14]; \
+            y = ((int (*)[34])fact_dcjdq)[i][2] + ((int (*)[34])fact_dcjdq)[i][15]; \
+            goto DONE; \
+        } \
+        if ((ID) == fact_dcjdq[i * 34 + 17]) { \
+            x = ((int (*)[34])fact_dcjdq)[i][1] + ((int (*)[34])fact_dcjdq)[i][18]; \
+            y = ((int (*)[34])fact_dcjdq)[i][2] + ((int (*)[34])fact_dcjdq)[i][19]; \
+            goto DONE; \
+        } \
+        if ((ID) == fact_dcjdq[i * 34 + 20]) { \
+            x = ((int (*)[34])fact_dcjdq)[i][1] + ((int (*)[34])fact_dcjdq)[i][21]; \
+            y = ((int (*)[34])fact_dcjdq)[i][2] + ((int (*)[34])fact_dcjdq)[i][22]; \
+            goto DONE; \
+        } \
+    } \
+    for (i = 0; i < 50; i++) {              /* 224 B */ \
+        if (fact_hdbzq[i * 56 + 3] == 0) \
+            break; \
+        if ((ID) == fact_hdbzq[i * 56 + 24]) { \
+            x = ((int (*)[56])fact_hdbzq)[i][1] + ((int (*)[56])fact_hdbzq)[i][25]; \
+            y = ((int (*)[56])fact_hdbzq)[i][2] + ((int (*)[56])fact_hdbzq)[i][26]; \
+            goto DONE; \
+        } \
+        if ((ID) == fact_hdbzq[i * 56 + 31]) { \
+            x = ((int (*)[56])fact_hdbzq)[i][1] + ((int (*)[56])fact_hdbzq)[i][29]; \
+            y = ((int (*)[56])fact_hdbzq)[i][2] + ((int (*)[56])fact_hdbzq)[i][30]; \
+            goto DONE; \
+        } \
+        if ((ID) == fact_hdbzq[i * 56 + 32]) { \
+            x = ((int (*)[56])fact_hdbzq)[i][1] + ((int (*)[56])fact_hdbzq)[i][33]; \
+            y = ((int (*)[56])fact_hdbzq)[i][2] + ((int (*)[56])fact_hdbzq)[i][34]; \
+            goto DONE; \
+        } \
+        if ((ID) == fact_hdbzq[i * 56 + 39]) { \
+            x = ((int (*)[56])fact_hdbzq)[i][1] + ((int (*)[56])fact_hdbzq)[i][37]; \
+            y = ((int (*)[56])fact_hdbzq)[i][2] + ((int (*)[56])fact_hdbzq)[i][38]; \
+            goto DONE; \
+        } \
+    } \
+    for (i = 0; i < 200; i++) {             /* 144 B */ \
+        if (fact_3_15vbiao[i * 36 + 8] == 0) \
+            break; \
+        if ((ID) == fact_3_15vbiao[i * 36 + 10]) { \
+            x = ((int (*)[36])fact_3_15vbiao)[i][1] + ((int (*)[36])fact_3_15vbiao)[i][11]; \
+            y = ((int (*)[36])fact_3_15vbiao)[i][2] + ((int (*)[36])fact_3_15vbiao)[i][12]; \
+            goto DONE; \
+        } \
+        if ((ID) == fact_3_15vbiao[i * 36 + 16]) { \
+            x = ((int (*)[36])fact_3_15vbiao)[i][1] + ((int (*)[36])fact_3_15vbiao)[i][17]; \
+            y = ((int (*)[36])fact_3_15vbiao)[i][2] + ((int (*)[36])fact_3_15vbiao)[i][18]; \
+            goto DONE; \
+        } \
+        if ((ID) == fact_3_15vbiao[i * 36 + 19]) { \
+            x = ((int (*)[36])fact_3_15vbiao)[i][1] + ((int (*)[36])fact_3_15vbiao)[i][20]; \
+            y = ((int (*)[36])fact_3_15vbiao)[i][2] + ((int (*)[36])fact_3_15vbiao)[i][21]; \
+            goto DONE; \
+        } \
+    } \
+    for (i = 0; i < 200; i++) {             /* 144 B */ \
+        if (fact_06_3abiao[i * 36 + 8] == 0) \
+            break; \
+        if ((ID) == fact_06_3abiao[i * 36 + 10]) { \
+            x = ((int (*)[36])fact_06_3abiao)[i][1] + ((int (*)[36])fact_06_3abiao)[i][11]; \
+            y = ((int (*)[36])fact_06_3abiao)[i][2] + ((int (*)[36])fact_06_3abiao)[i][12]; \
+            goto DONE; \
+        } \
+        if ((ID) == fact_06_3abiao[i * 36 + 16]) { \
+            x = ((int (*)[36])fact_06_3abiao)[i][1] + ((int (*)[36])fact_06_3abiao)[i][17]; \
+            y = ((int (*)[36])fact_06_3abiao)[i][2] + ((int (*)[36])fact_06_3abiao)[i][18]; \
+            goto DONE; \
+        } \
+        if ((ID) == fact_06_3abiao[i * 36 + 19]) { \
+            x = ((int (*)[36])fact_06_3abiao)[i][1] + ((int (*)[36])fact_06_3abiao)[i][20]; \
+            y = ((int (*)[36])fact_06_3abiao)[i][2] + ((int (*)[36])fact_06_3abiao)[i][21]; \
+            goto DONE; \
+        } \
     }
-    *pCount = i;
-    return 0;
+
+void VLECanvasView::find_dianxian_xy(int n, int end)
+{
+    /* @0x5237D8 (3216 B): set dianxian_x/dianxian_y to the position of
+     * wire n's first (end == 1, id at +8) or second (end == 2, id at
+     * +12) terminal. find_obj_to_move uses it to hit-test wires. Any
+     * other end returns without storing.
+     *
+     * Vendor quirk, kept: x and y are not initialised. When no terminal
+     * has the id, the stores write whatever the registers hold; in the
+     * vendor build that is the wire record's address and the last
+     * scan's index. */
+    int i, x, y;
+    if (end == 1) {
+        FDX_SCAN((*(int (*)[500][212])dianxian)[n][2], done1)
+    done1:
+        dianxian_x = x;
+        dianxian_y = y;
+    } else if (end == 2) {
+        FDX_SCAN((*(int (*)[500][212])dianxian)[n][3], done2)
+    done2:
+        dianxian_x = x;
+        dianxian_y = y;
+    }
 }
 
-int VLECanvasView::find_dianxian_xy(int n, int end)
-{
-    /* @0x5237D8 (3216 B — DECODED REAL 8gK: THE WIRE-ENDPOINT GEOMETRY
-     * RESOLVER — find_obj_to_move's phase-1 wire test calls it
-     * (this, n, 1) + (this, n, 2) ×2 pairs. THE MACHINE: dispatch on
-     * end (1 → [gp... the b==1 chain @0x523B3C; 2 → the b==2 chain
-     * @0x523800; else → **return 2** — the dead path, v0 = 2 from the
-     * 0x5237EC delay-slot li). THE TWO CHAINS ARE THE SAME CODE with
-     * a different id source: b == 1 compares **wire[+8]** (end1),
-     * b == 2 compares **wire[+12]** (end2) — against the six arrays'
-     * id fields (the SAME terminated lists + the SAME id offsets as
-     * do_creat_dianxian's hit tests).
-     * ON A MATCH the handler cluster (@0x523E7C-0x524454 — 24 handlers,
-     * the per-array/per-terminal coordinate math) computes the
-     * terminal's SCREEN coordinates and the shared tail (@0x523B24 /
-     * @0x523E64 — the two chains' copies) stores **dianxian_x = x; dianxian_y =
-     * y** (the [gp-32344]/[gp-24432] slots → 0x6483A8/AC). THE
-     * two_obj handler's SPECIAL (0x523E7C/0x523F00): the element =
-     * the LAST one (k = count−1 — **NO show_sign shift here**, unlike
-     * do_creat_dianxian's scan); the A-id match → the A-set delta
-     * (+40/+44), the B-id match → the B-set (+104/+108); the origin =
-     * **+20/+24** (xf/yf — the SAME pair the hitbox scan uses — the
-     * 8gJ-fix cross-confirmation). THE NO-MATCH leftover (all six
-     * stages exhausted): dianxian_x = **&dianxian[n]** (the record POINTER
-     * as the anchor — the caller's |(int)dist((x,y), dianxian_x) − sum| ≤ K
-     * test fails on the pointer garbage → inert), dianxian_y = stage 6's
-     * loop counter. THE RETURN (v0 = &dianxian_x — the store-sequence
-     * leftover) is **DEAD at ALL FOUR call sites** (find_obj_to_move
-     * reads dianxian_x/dianxian_y via the slots — 0x52475C/0x524768 etc.). */
-    int* wire = dianxian + n * 212;   /* the 848-B stride */
-    int idWanted;
-    int px = 0, py = 0, cnt = 0, hit = 0;
-
-    if (end == 1)
-        idWanted = wire[2];           /* +8 — end1 */
-    else if (end == 2)
-        idWanted = wire[3];           /* +12 — end2 */
-    else
-        return 2;                     /* the machine's dead path */
-
-    /* Stage 1 — fact_two_obj (the SPECIAL: the last-element
-     * resolution + the A/B dual point sets + the +20/+24 origin). */
-    {
-        int i;
-        for (i = 0; i < 200; i++) {
-            int* rec = fact_two_obj + i * 78;
-            int cntR = rec[2];               /* +8 — the count */
-            char* elem;
-            if (cntR == 0)
-                break;                       /* the terminator */
-            elem = (char*)rec + 8 * (cntR - 1);   /* the LAST element */
-            if (idWanted == rec[7]) {        /* +28 — the A id */
-                px = rec[5] + *(int*)(elem + 40);   /* xf + dxA */
-                py = rec[6] + *(int*)(elem + 44);   /* yf + dyA */
-                hit = 1;
-                break;
-            }
-            if (idWanted == rec[8]) {        /* +32 — the B id */
-                px = rec[5] + *(int*)(elem + 104);  /* xf + dxB */
-                py = rec[6] + *(int*)(elem + 108);  /* yf + dyB */
-                hit = 1;
-                break;
-            }
-        }
-    }
-    /* Stages 2-6 — the (id,dx,dy)-triple arrays (the origins +4/+8). */
-    if (!hit) {
-        if (fdx_scan_array(fact_ddszkg, 50, 104, 12, idWanted,
-                           &px, &py, t_ddszkg, 3, &cnt))
-            hit = 1;
-        else if (fdx_scan_array(fact_dcjdq, 50, 136, 12, idWanted,
-                                &px, &py, t_dcjdq, 4, &cnt))
-            hit = 1;
-        else if (fdx_scan_array(fact_hdbzq, 50, 224, 12, idWanted,
-                                &px, &py, t_hdbzq, 4, &cnt))
-            hit = 1;
-        else if (fdx_scan_array(fact_3_15vbiao, 200, 144, 32, idWanted,
-                                &px, &py, t_biao, 3, &cnt))
-            hit = 1;
-        else if (fdx_scan_array(fact_06_3abiao, 200, 144, 32, idWanted,
-                                &px, &py, t_biao, 3, &cnt))
-            hit = 1;
-    }
-    if (hit) {
-        dianxian_x = px;
-        dianxian_y = py;
-    } else {
-        /* the machine's no-match leftover (inert — see above) */
-        dianxian_x = (int)wire;
-        dianxian_y = cnt;
-    }
-    return (int)&dianxian_x;    /* the machine's v0 leftover — DEAD at all
-                             four call sites */
-}
+#undef FDX_SCAN
 
 /* The no-free-wire message (the Phase B exhaustion path — @0x5D111C,
  * 25 B — the ASCII '!' tail \x21, NOT the fullwidth ！): */
@@ -4401,18 +4431,6 @@ int VLECanvasView::find_dianxian_xy(int n, int end)
     "\xca\xb5\xd1\xe9\xca\xd2\xd6\xd0\xb5\xc4\xb5\xbc\xcf\xdf" \
     "\xd2\xd1\xbe\xad\xd3\xc3\xcd\xea\xc1\xcb\x21" \
     /* 实验室中的导线已经用完了! @0x5D111C */
-
-/* fact_two_obj records with the palette (+40) declared as two arrays
- * of (dx, dy) pairs, the first terminals at +40 and the second at +104.
- * The vendor indexes them that way here: a pair's address is folded to
- * (i * 39 + k) * 8 + 40 or + 104. */
-struct FtoObjPt {
-    int w[10];          /* +0..+36, as FtoObj */
-    int pt1[8][2];      /* +40  = FtoObj::pal[0..15] */
-    int pt2[16][2];     /* +104 = FtoObj::pal[16..47] */
-    int rest[20];       /* +232..+308 */
-};
-#define DCD_PT(i) ((*(FtoObjPt (*)[200])fact_two_obj)[i])
 
 /* A click within 5 px of terminal (px, py), strict on both sides. */
 #define DCD_HIT(px, py) \
@@ -4448,15 +4466,15 @@ struct FtoObjPt {
  * their origin (+4, +8). */
 #define DCD_SCAN(HIT) \
     for (i = 0; i < 200; i++) { \
-        if (FOBJ(i).flag == 0) \
+        if (FPT(i).flag == 0) \
             break; \
-        k = FOBJ(i).flag - 1 + ss; \
-        if (DCD_HIT(FOBJ(i).x + DCD_PT(i).pt1[k][0], \
-                    FOBJ(i).y + DCD_PT(i).pt1[k][1])) \
-            HIT(FOBJ(i).jd[0]) \
-        if (DCD_HIT(FOBJ(i).x + DCD_PT(i).pt2[k][0], \
-                    FOBJ(i).y + DCD_PT(i).pt2[k][1])) \
-            HIT(FOBJ(i).jd[1]) \
+        k = FPT(i).flag - 1 + ss; \
+        if (DCD_HIT(FPT(i).x + FPT(i).pt1[k][0], \
+                    FPT(i).y + FPT(i).pt1[k][1])) \
+            HIT(FPT(i).jd[0]) \
+        if (DCD_HIT(FPT(i).x + FPT(i).pt2[k][0], \
+                    FPT(i).y + FPT(i).pt2[k][1])) \
+            HIT(FPT(i).jd[1]) \
     } \
     for (i = 0; i < 50; i++) {              /* 104 B */ \
         if (fact_ddszkg[i * 26 + 3] == 0) \
@@ -4591,7 +4609,6 @@ int VLECanvasView::do_creat_dianxian(int x, int y)
 #undef DCD_END1
 #undef DCD_END2
 #undef DCD_HIT
-#undef DCD_PT
 
 void VLECanvasView::moveCiTie()
 {
