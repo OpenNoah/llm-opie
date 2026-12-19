@@ -19,6 +19,7 @@
 #include <qfontmetrics.h>
 #include <qevent.h>
 #include <qtimer.h>
+#include <qwsmanager_qws.h>   /* QTLWExtra::qwsManager */
 
 #include <string.h>   /* strcmp */
 #include <stdlib.h>   /* getenv */
@@ -139,15 +140,15 @@ void NK2Dialog::resetCaption()
 
 void NK2Dialog::repaintTitleBar()
 {
-    /* vendor @0x43a610 (360 B): SetCustomButtons(buttonChildNum()); then
-     * hand-builds a QPaintEvent (type Paint, rect fields {-24, width, -1}
-     * + QRegion(QRect(0,-24,width,-1), RegionType 0)) and postEvents it to
-     * [topData()+40] — topData() is private and the QTLWExtra member is
-     * unmapped. Documented approximation: post the titlebar-strip paint
-     * event to this. */
+    /* vendor @0x43a610 (360 B): posts a paint event for the 24-px strip
+     * above the client area, (0,-24)..(width-1,-1), not erased, to the
+     * window's QWS decoration manager (QTLWExtra::qwsManager, topData()
+     * +40). Ours posted an empty rect (bottom -26), erased, to this
+     * (2026-12-19). */
     SetCustomButtons(m_customBar->buttonChildNum());
-    QPaintEvent *ev = new QPaintEvent(QRect(0, -24, width(), -1));
-    QApplication::postEvent(this, ev);
+    QWSManager* mgr = topData()->qwsManager;
+    QPaintEvent* ev = new QPaintEvent(QRect(0, -24, width(), 24), FALSE);
+    QApplication::postEvent(mgr, ev);
 }
 
 /* ------------------------------------------------------------------ */
