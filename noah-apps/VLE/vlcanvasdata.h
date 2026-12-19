@@ -70,4 +70,17 @@ struct FtoObj {
 };
 #define FOBJ(i)     ((*(FtoObj (*)[200])fact_two_obj)[i])
 
+/* The same 312-B record as the vendor's whole-record copy sees it
+   (deal_fact_two_obj_data): its implicit operator= copies +4..+36 as
+   nine scalar words and +40..+231 as three separate 64-B blocks, so the
+   palette is three int[16] arrays there. FtoObj keeps pal[48] because
+   other code indexes across the 16-int boundaries. */
+struct FtoRec {
+    QString name;
+    int     type, flag, show, w16, x, y, j0, j1, j2;
+    int     pal0[16], pal1[16], pal2[16];
+    double  d232, d240, d248, d256, d264, d272, d280, d288, d296, d304;
+};
+#define FREC(i)     ((*(FtoRec (*)[200])fact_two_obj)[i])
+
 #endif /* VLCANVASDATA_H */

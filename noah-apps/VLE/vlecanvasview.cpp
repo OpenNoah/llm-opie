@@ -1987,35 +1987,23 @@ void deal_pic_data()
  * the new hole) or a2+1 >= 199. THE CALLER: deleteObject @0x545A84. */
 void deal_fact_two_obj_data()
 {
-    int i = 0;
-    /* (1) THE SCAN — the first free slot (flag = [rec+8], bound 199) */
-    for (;;) {
-        if (((int*)((char*)fact_two_obj + i * 312))[2] != 0) {
-            i++;
-            if (i == 199)
-                return;              /* all full → no compaction */
-        } else {
-            break;                   /* the free slot found */
+    /* Find the first free record below 199, free its image, then shift
+       the following records (and their images) down one slot until a
+       free record has been copied. */
+    for (int i = 0; i < 199; i++) {
+        if (FREC(i).flag == 0) {
+            if (bmp_fact_two_obj[i]) {
+                delete (QImage*)bmp_fact_two_obj[i];
+                bmp_fact_two_obj[i] = 0;
+            }
+            for (int k = i; k < 199; k++) {
+                FREC(k) = FREC(k + 1);
+                bmp_fact_two_obj[k] = bmp_fact_two_obj[k + 1];
+                if (FREC(k + 1).flag == 0)
+                    break;
+            }
+            return;
         }
-    }
-    /* (2) THE HOLE FREE — bmp_fact_two_obj[k] (the QImage*) */
-    if (bmp_fact_two_obj[i]) {
-        delete (QImage*)bmp_fact_two_obj[i];
-        bmp_fact_two_obj[i] = 0;
-    }
-    /* (3) THE COMPACTION — recs k..198 ← recs k+1..199 + the bmp shift */
-    for (int k = i; ; ) {
-        int* dst = (int*)((char*)fact_two_obj + k * 312);
-        int* src = (int*)((char*)fact_two_obj + (k + 1) * 312);
-        *(QString*)(void*)dst = *(QString*)(void*)src;  /* f FIRST (+0) */
-        for (int j = 1; j <= 77; j++)
-            dst[j] = src[j];         /* +4..+311 — the words 1..77 */
-        bmp_fact_two_obj[k] = bmp_fact_two_obj[k + 1];  /* the shift (the delay — always) */
-        if (src[2] == 0)             /* the source flag → stop */
-            break;
-        if (k + 1 >= 199)            /* the slti-199 bound */
-            break;
-        k++;
     }
 }
 
