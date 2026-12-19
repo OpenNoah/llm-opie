@@ -8,9 +8,10 @@
  * symbols point to the mocks below (shared by both runs). Each trial applies one state to both
  * sides, runs the function, and compares the return value, the globals and the buffers.
  *
- * The vendor FormulaButton [36,60] path reads the cursor register s5 that the caller leaves
- * (RE: a vendor defect). The test sets s5 to the display through call_s5, so both sides read
- * the same display.
+ * FormulaButton is called through call_s5, which presets s5 to the display. This was added
+ * when the vendor [36,60] path was thought to read s5 uninitialised; it does not (vendor
+ * 0x152fc sets s5 = the display pointer in a delay slot on entry), so the preset makes no
+ * difference and is kept only as a harmless guard.
  *
  * Usage: difftest LIB [trials] [seed] [only-case] [only-trial]
  */

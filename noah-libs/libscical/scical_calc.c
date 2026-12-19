@@ -1071,492 +1071,258 @@ void CalButton(int key)
 }
 
 
-/* ---- FormulaButton (vendor FormulaButton, 0x15278): one key in the formula mode ----
- *
- * The formula record of the key (formula[param], 20 bytes: type, text, extra) decides the
- * path: type <= 0 uses table A (the control keys, indexed by param - 10); type > 0 uses table
- * B (the formula editing, indexed by iCalOpIndex) when the display is shorter than 1015.
- * The labels follow the vendor addresses (L15xxx) so that each block can be compared with
- * the disassembly. RE: the block-level notes are in the comments; see the test notes.
- */
+/* ---- FormulaButton (vendor FormulaButton): one key in the formula mode ----
+ * formula[] holds 72 records of 20 bytes: the token type, then the token text. A key whose
+ * type is <= 0 is a control key (switch on the key); the others edit the formula, accepted
+ * by the type of the last token (iCalOpIndex, switch below). A function key (type 4) picks
+ * the inverse/hyperbolic variant by iCalInv/iCalHyp (sin 19 -> 56 sinh, 57 asin, 58 asinh;
+ * cos 20 -> 59..61; tan 21 -> 62..64) and resets both flags. A number token replaces a lone
+ * or trailing '0'. ')' (0x2e) and '=' (0x46) check the last token and the brackets, then
+ * convert the numbers of the current base to decimal, expand pi and e, and evaluate.
+ * Note: iCalCurKey = param is stored before the length check (vendor delay slot). */
 #define FB_TYPE(r)  (formula[(r) * 5])
 #define FB_TEXT(r)  ((char *)&formula[(r) * 5 + 1])
 
-static void fb_tokenize_eval(char *disp, int len);
-
-/* the flag variants of the trig tokens (sin 19 / cos 20 / tan 21): the token to insert
- * depends on iCalInv (-1 normal, +1 inverse) and iCalHyp (-1 plain, +1 hyperbolic). The
- * non-positive hyperbolic exits set both flags to -1 (the vendor delay slots). */
-static void fb_flags_exit(int v0)
-{
-    /* vendor L1562c / L15630: iCalHyp and iCalInv take the value v0 */
-    iCalHyp = v0;
-    iCalInv = v0;
-}
-
 void FormulaButton(int param)
 {
-    char *disp;
-    int len;
-    int a1;             /* type of the key record */
-    int s1;             /* token index used by table B (initially param) */
-    int v0;
+    unsigned char *disp, *p, *q, *out, *tmp;
+    unsigned char c, c2;
+    int len, n, t, i, depth;
 
     iCalCurKey = -1;
     disp = pCalDspBuf;
-    len = (int)strlen(disp);
-    s1 = param;
-    a1 = FB_TYPE(param);
-    if (a1 <= 0) {
-        /* table A: 0x15380..0x153a8 */
-        unsigned int v = (unsigned int)(param - 10);
-        if (v >= 61)
+    len = strlen(disp);
+    p = disp;
+    t = FB_TYPE(param);
+    if (t <= 0) {
+        switch (param) {
+        case 10:                                        /* backspace: drop the last token */
+            iCalCurKey = 10;
+            t = LastType();
+            if (t < 0) {
+                iCalOpIndex = 0;
+                return;
+            }
+            disp[len - strlen(FB_TEXT(t))] = 0;
+            t = LastType();
+            if (t < 0) {
+                iCalOpIndex = 0;
+                return;
+            }
+            iCalOpIndex = FB_TYPE(t);
             return;
-        switch (v) {
-        case 0:  goto L15674;
-        case 36: case 60: goto L15784;
-        case 38: goto L156f4;
-        case 41: goto L15720;
-        case 42: goto L1573c;
-        case 43: goto L15758;
-        case 55: goto L15764;
-        default: return;
+        case 0x2e:
+        case 0x46:
+            iCalCurKey = param;
+            n = strlen(disp);
+            t = LastType();
+            if (t >= 0) {
+                int ty = FB_TYPE(t);
+                if (ty == 1 || ty == 4 || ty == 7 || ty == 8)
+                    goto error;
+                if (ty == 5 && t != 25)
+                    goto error;
+                depth = 0;
+                for (i = 0; i < n; i++) {
+                    if (disp[i] == '(')
+                        depth++;
+                    else if (disp[i] == ')')
+                        depth--;
+                }
+                if (depth != 0)
+                    goto error;
+            }
+            out = tmp = pCalBufTmp;
+            while ((c = *p) != 0) {
+                if ((c >= 'A' && c <= 'F') || (c >= '0' && c <= '9')) {
+                    q = p + 1;
+                    for (;;) {
+                        c2 = *q;
+                        if (!((c2 >= 'A' && c2 <= 'F') || (c2 >= '0' && c2 <= '9')))
+                            break;
+                        q++;
+                    }
+                    *q = 0;
+                    if (iCalSort == 0)
+                        CalcDouble2Str(CalcStr2Double16(p), out);
+                    else if (iCalSort == 2)
+                        CalcDouble2Str(CalcStr2Double8(p), out);
+                    else if (iCalSort == 3)
+                        CalcDouble2Str(CalcStr2Double2(p), out);
+                    else
+                        strcpy(out, p);
+                    out += strlen(out);
+                    p = q;
+                    *q = c2;
+                } else if (memcmp(p, "\xa6\xd0", 2) == 0) {        /* pi */
+                    p += 2;
+                    strcpy(out, "3.14159265358979323846");
+                    out += 22;
+                } else if (c == 'e') {
+                    p++;
+                    if (*p == 'x' || *p == 'g') {               /* exp(, deg( */
+                        *out++ = c;
+                    } else {
+                        strcpy(out, "2.71828182845904523535");
+                        out += 22;
+                    }
+                } else {
+                    p++;
+                    *out++ = c;
+                }
+            }
+            *out = 0;
+            strcpy(disp, tmp);
+            iResult = CalcParser(pCalDspBuf);
+            InitDspBuf(iResult);
+            iCalOpIndex = 3;
+            return;
+        error:
+            _CalcErr = -10;
+            return;
+        case 0x30:                                      /* clear all */
+            iCalMState = 0;
+            fCalMNum = 0.0;
+            FormulaInit();
+            iCalCurKey = 0x30;
+            return;
+        case 0x33:                                      /* hyp */
+            iCalCurKey = 0x33;
+            iCalHyp = -iCalHyp;
+            return;
+        case 0x34:                                      /* inv */
+            iCalInv = -iCalInv;
+            return;
+        case 0x35:
+            iCalCurKey = 0x35;
+            return;
+        case 0x41:
+            FormulaInit();
+            iCalCurKey = 0x41;
+            return;
         }
+        return;
     }
+
+    iCalCurKey = param;
     if (len >= 1015)
         return;
-    iCalCurKey = param;
-    if ((unsigned int)iCalOpIndex >= 10)
-        return;
-    /* table B, indexed by iCalOpIndex (0x15358) */
     switch (iCalOpIndex) {
-    case 0: case 1: case 4: goto LB0;
-    case 2: case 6: goto LB2;
-    case 3: case 9: goto LB3;
-    case 5: goto LB5;
-    case 7: goto LB7;
-    case 8: goto LB8;
-    default: return;
-    }
-
-/* ===== table A ===== */
-L15674:
-    /* 15674: iCalCurKey = 10; t = LastType(); strip the last token; re-read the last token */
-    iCalCurKey = 10;
-    v0 = LastType();
-    if (v0 < 0)
-        goto L15980;
-    {
-        int tlen = (int)strlen(FB_TEXT(v0));
-        disp[len - tlen] = 0;
-    }
-    v0 = LastType();
-    if (v0 < 0)
-        goto L15980;
-    iCalOpIndex = FB_TYPE(v0);
-    return;
-
-L15980:
-    /* 15980: iCalOpIndex = 0 */
-    iCalOpIndex = 0;
-    return;
-
-L15784:
-    /* 15784: iCalCurKey = param; ')' and '=' (param 46 / 70): check the token and the brackets */
-    {
-        int depth = 0;
-        int i;
-        int tok;
-        int ty;
-        iCalCurKey = param;
-        (void)strlen(disp);
-        tok = LastType();
-        if (tok < 0)
-            goto L1599c;
-        ty = FB_TYPE(tok);
-        if (ty == 1 || ty == 4 || ty == 7 || ty == 8)
-            goto L15848;
-        if (ty == 5 && tok != 25)
-            goto L15848;
-        /* 157f8: the bracket scan over the display (s0 = len) */
-        if (len <= 0)
-            goto L1599c;
-        for (i = 0; i != len; i++) {
-            char c = disp[i];
-            if (c == '(')
-                depth++;
-            else if (c == ')')
-                depth--;
-        }
-        if (depth != 0)
-            goto L15848;
-        goto L1599c;
-    }
-
-L15848:
-    /* 15848: CalErr = -10 (error) */
-    _CalcErr = (char)-10;
-    return;
-
-L156f4:
-    /* 156f4: *iCalMState = 0; fCalMNum = 0; FormulaInit(); iCalCurKey = 48 */
-    iCalMState = 0;
-    fCalMNum = 0.0;
-    FormulaInit();
-    iCalCurKey = 48;
-    return;
-
-L15720:
-    /* 15720: iCalCurKey = 51; iCalHyp = -iCalHyp */
-    iCalCurKey = 51;
-    iCalHyp = -iCalHyp;
-    return;
-
-L1573c:
-    /* 1573c: iCalInv = -iCalInv */
-    iCalInv = -iCalInv;
-    return;
-
-L15758:
-    /* 15758: iCalCurKey = 53 */
-    iCalCurKey = 53;
-    return;
-
-L15764:
-    /* 15764: FormulaInit(); iCalCurKey = 65 */
-    FormulaInit();
-    iCalCurKey = 65;
-    return;
-
-/* ===== the tokenizer and the evaluation (0x1599c..0x15b40) ===== */
-L1599c:
-    fb_tokenize_eval(disp, len);
-    return;
-
-/* ===== table B (iCalOpIndex 0..9) ===== */
-LB0:
-    /* 153b0: the types 1, 3, 4, 7, 8, 9 are inserted at the start of a new formula */
-    if (!(a1 == 1 || a1 == 3 || a1 == 4 || a1 == 7 || a1 == 8 || a1 == 9))
-        return;
-    if (iCalOpIndex == 0)
-        memset(disp, 0, 1024);
-    iCalOpIndex = FB_TYPE(param);
-    goto L155a4;
-
-LB2:
-    /* 15584: the types 2, 5, 6 */
-    if (!(a1 == 2 || a1 == 5 || a1 == 6))
-        return;
-    iCalOpIndex = a1;
-    goto L155a4;
-
-LB5:
-    /* 15638: the types 1, 3, 4, 7, 8 and 9 (the last one by 1566c) */
-    if (!(a1 == 1 || a1 == 3 || a1 == 4 || a1 == 7 || a1 == 8 || a1 == 9))
-        return;
-    iCalOpIndex = a1;
-    goto L155a4;
-
-LB3:
-    /* 15400: the types 2, 3 (-2..-1), 5, 6 and 8 (point and digits) */
-    if (a1 == 2 || a1 == 3 || a1 == 5 || a1 == 6) {
-        iCalOpIndex = a1;
-        goto L155a4;
-    }
-    if (a1 != 8)
-        return;
-    {
-        int idx = 0;
-        int a1x = len - 1;     /* a1 = len - 1 */
-        char c;
-        /* 15428: when the last character is a digit, scan the digit run backwards from len-2 */
-        if (a1x >= 0 && disp[len - 1] >= '0' && disp[len - 1] <= '9') {
-            char *p = disp + len - 2;
-            a1x = len - 2;     /* 15478: the first step decrements a1 */
-            while (a1x != -1) {
-                c = *p;
-                if (c < '0' || c > '9')
-                    break;
-                p--;
-                a1x--;
-            }
-        }
-        /* 15484..15498: the character at the start of the digit run */
-        if (len > 0) {
-            if (a1x == -1)
-                idx = 0;
-            else if (a1x < 0)
-                return;
-            else
-                idx = a1x;
-        } else {
-            if (a1x < 0)
-                return;
-            idx = a1x;
-        }
-        c = (idx >= 0) ? disp[idx] : 0;     /* RE: the vendor reads disp[-1] when idx < 0 */
-        if (c == '.')
-            return;
-        iCalOpIndex = 8;
-        goto L154c8;
-    }
-
-LB7:
-    /* 1554c: the types 3, 8, 9 and 7 */
-    if (a1 == 3 || a1 == 8 || a1 == 9) {
-        iCalOpIndex = a1;
-        goto L155a4;
-    }
-    if (a1 != 7)
-        return;
-    /* 1556c: remove the last character; with a single character the index becomes 0 */
-    disp[len - 1] = 0;
-    if (len == 1) {
-        iCalOpIndex = 0;
-        return;
-    }
-    v0 = LastType();
-    /* RE: a negative result makes the vendor read the word before the table; 0 is used */
-    iCalOpIndex = (v0 >= 0) ? FB_TYPE(v0) : 0;
-    return;
-
-LB8:
-    /* 154b8: type 3 */
-    if (a1 != 3)
-        return;
-    iCalOpIndex = 3;
-    goto L154c8;
-
-/* ===== common continuation of table B: 0x155a4 ===== */
-L155a4:
-    {
-        int a0 = FB_TYPE(s1);
-        if (a0 != 4)
-            goto L154c8;
-        /* the function tokens with the inverse and hyperbolic flags */
-        iCalOpIndex = 1;
-        if (s1 == 19)
-            goto L158b8;
-        if (s1 == 20)
-            goto L15930;
-        if (s1 != 21)
-            goto L154c8;
-        /* 155dc: tan (21) */
-        if (iCalInv < 0)
-            goto L15c58;
-        if (iCalInv == 0)
-            goto L15908;
-        if (iCalHyp < 0) {
-            s1 = 63;
-            goto L15cd0;
-        }
-        if (iCalHyp <= 0) {
-            fb_flags_exit(-1);   /* the delay slot "addiu v0,-1" of the blez */
-            goto L154c8;
-        }
-        s1 = 64;
-        iCalHyp = -1;
-        iCalInv = -1;
-        goto L154c8;
-    }
-
-L15908:
-    /* 15908: flags reset (both -1) */
-    fb_flags_exit(-1);
-    goto L154c8;
-
-L158b8:
-    /* sin (19) */
-    if (iCalInv < 0)
-        goto L15b5c;
-    if (iCalInv == 0)
-        goto L15908;
-    if (iCalHyp < 0) {
-        s1 = 57;
-        iCalHyp = -1;
-        iCalInv = -1;
-        goto L154c8;
-    }
-    if (iCalHyp <= 0) {
-        fb_flags_exit(-1);   /* the delay slot "addiu v0,-1" of the blez */
-        goto L154c8;
-    }
-    s1 = 58;
-    iCalHyp = -1;
-    iCalInv = -1;
-    goto L154c8;
-
-L15b5c:
-    /* sin, inverse off: hyperbolic 56 */
-    if (iCalHyp <= 0) {
-        fb_flags_exit(-1);   /* the delay slot "addiu v0,-1" of the blez */
-        goto L154c8;
-    }
-    s1 = 56;
-    iCalHyp = -1;
-    iCalInv = -1;
-    goto L154c8;
-
-L15930:
-    /* cos (20) */
-    if (iCalInv < 0)
-        goto L15bbc;
-    if (iCalInv == 0)
-        goto L15908;
-    if (iCalHyp < 0) {
-        s1 = 60;
-        iCalHyp = -1;
-        iCalInv = -1;
-        goto L154c8;
-    }
-    if (iCalHyp <= 0) {
-        fb_flags_exit(-1);   /* the delay slot "addiu v0,-1" of the blez */
-        goto L154c8;
-    }
-    s1 = 61;
-    iCalHyp = -1;
-    iCalInv = -1;
-    goto L154c8;
-
-L15bbc:
-    /* cos, inverse off: hyperbolic 59 */
-    if (iCalHyp <= 0) {
-        fb_flags_exit(-1);   /* the delay slot "addiu v0,-1" of the blez */
-        goto L154c8;
-    }
-    s1 = 59;
-    iCalHyp = -1;
-    iCalInv = -1;
-    goto L154c8;
-
-L15c58:
-    /* tan, inverse off: hyperbolic 62 */
-    if (iCalHyp <= 0) {
-        fb_flags_exit(-1);   /* the delay slot "addiu v0,-1" of the blez */
-        goto L154c8;
-    }
-    s1 = 62;
-    iCalHyp = -1;
-    iCalInv = -1;
-    goto L154c8;
-
-L15cd0:
-    /* tan, inverse on, hyperbolic off: atan 63 */
-    s1 = 63;
-    iCalHyp = -1;
-    iCalInv = -1;
-    goto L154c8;
-
-L154c8:
-    /* 154c8: the number base and the number formatting of the inserted token */
-    {
-        int sort = iCalSort;
-        if (sort == 3) {
-            v0 = 25;
-            goto L15500;
-        }
-        v0 = 25;
-        if (len > 0 && FB_TYPE(s1) == 3) {
-            /* 15860: a number token: a lone or trailing zero is replaced */
-            char *a1p = disp;
-            if (a1p[len - 1] != '0')
-                goto L15500;
-            if (len == 1) {
-                disp[0] = 0;
-                v0 = 25;
-                goto L15500;
-            }
-            {
-                char c2 = disp[len - 2];
-                if (c2 >= '0' && c2 <= '9')
-                    goto L15500;
-                if (c2 == '.')
-                    goto L15500;
-                disp[len - 1] = 0;
-                goto L15500;
-            }
-        }
-    }
-    v0 = 25;
-L15500:
-    /* 15500: for the token 25 the state is set to 3 (the delay slot "li v0,3" of the beq at
-     * 15500 runs before the store at 15858); the token text is appended in every case */
-    if (s1 == 25) {
-        iCalOpIndex = 3;
-    }
-    strcat(disp, FB_TEXT(s1));
-    return;
-}
-
-/* The tokenizer and the evaluation of the formula (vendor 0x1599c..0x15b40). The display is
- * read by numbers and characters: a hex, octal or binary number is converted to decimal text
- * in the temporary buffer; "pi" and "e" are expanded; the result is evaluated by CalcParser.
- * RE: the vendor cursor s5 is not set on this path (see the notes); the display start is used.
- */
-static void fb_tokenize_eval(char *disp, int len)
-{
-    char *tmp = pCalBufTmp;
-    char *s2 = tmp;
-    char *s5 = disp;
-    (void)len;
-    for (;;) {
-        char c = *s5;
-        char *end;
-        char saved;
-        if (c == 0)
+    case 0: case 1: case 4:
+        if (t == 1 || t == 3 || t == 4 || t == 7 || t == 8 || t == 9) {
+            if (iCalOpIndex == 0)
+                memset(disp, 0, 1024);
+            iCalOpIndex = FB_TYPE(param);
             break;
-        if ((unsigned char)(c - 'A') < 6 || (unsigned char)(c - '0') < 10) {
-            /* a number run: digits and A..F */
-            end = s5 + 1;
-            while (1) {
-                char c2 = *end;
-                if (!(((unsigned char)(c2 - 'A') < 6) || ((unsigned char)(c2 - '0') < 10)))
-                    break;
-                end++;
-            }
-            saved = *end;
-            *end = 0;
-            if (iCalSort == 0 || iCalSort == 2 || iCalSort == 3) {
-                double d;
-                if (iCalSort == 0)
-                    d = CalcStr2Double16(s5);
-                else if (iCalSort == 2)
-                    d = CalcStr2Double8(s5);
-                else
-                    d = CalcStr2Double2(s5);
-                CalcDouble2Str(d, s2);
-            } else {
-                strcpy(s2, s5);
-            }
-            s2 += strlen(s2);
-            s5 = end;
-            *end = saved;
-            continue;
         }
-        /* other characters: 0x15a7c */
-        if (memcmp(s5, "\xa6\xd0", 2) == 0) {
-            memcpy(s2, "3.14159265358979323846", 22);
-            s2 += 22;
-            s5 += 2;
-            continue;
+        return;
+    case 3: case 9:
+        if (t == 2 || t == 3 || t == 5 || t == 6) {
+            iCalOpIndex = t;
+            break;
         }
-        if (c == 'e') {
-            s5 += 1;
-            /* 15c9c: the compare uses v0 = 'x' (the delay slot of 15aa0); 'g' at 15ca4 */
-            if (*s5 == 'x' || *s5 == 'g') {
-                *s2++ = 'e';
-                continue;
+        if (t == 8) {                                   /* the point: one per number */
+            for (i = len - 1; i >= 0 && disp[i] >= '0' && disp[i] <= '9'; i--)
+                ;
+            if (len > 0 && i == -1)
+                i = 0;
+            if (i < 0)
+                return;
+            if (disp[i] == '.')
+                return;
+            iCalOpIndex = 8;
+            break;
+        }
+        return;
+    case 8:
+        if (t == 3) {
+            iCalOpIndex = 3;
+            break;
+        }
+        return;
+    case 7:
+        if (t == 3 || t == 8 || t == 9) {
+            iCalOpIndex = t;
+            break;
+        }
+        if (t == 7) {
+            disp[len - 1] = 0;
+            if (len == 1) {
+                iCalOpIndex = 0;
+                return;
             }
-            memcpy(s2, "2.71828182845904523535", 22);
-            s2 += 22;
-            continue;
+            iCalOpIndex = FB_TYPE(LastType());
         }
-        *s2++ = c;
-        s5 += 1;
+        return;
+    case 2: case 6:
+        if (t == 2 || t == 5 || t == 6) {
+            iCalOpIndex = t;
+            break;
+        }
+        return;
+    case 5:
+        if (t == 1 || t == 3 || t == 4 || t == 7 || t == 8 || t == 9) {
+            iCalOpIndex = t;
+            break;
+        }
+        return;
+    default:
+        return;
     }
-    *s2 = 0;
-    strcpy(disp, tmp);
-    iResult = CalcParser(pCalDspBuf);
-    InitDspBuf(iResult);
-    iCalOpIndex = 3;
+
+    if (FB_TYPE(param) == 4) {
+        iCalOpIndex = 1;
+        if (0) {
+        } else if (param == 19) {
+            if (iCalInv < 0) {
+                if (iCalHyp > 0)
+                    param = 56;
+            } else if (iCalInv > 0) {
+                if (iCalHyp > 0)
+                    param = 58;
+                else if (iCalHyp < 0)
+                    param = 57;
+            }
+            iCalInv = -1;
+            iCalHyp = -1;
+        } else if (param == 20) {
+            if (iCalInv < 0) {
+                if (iCalHyp > 0)
+                    param = 59;
+            } else if (iCalInv > 0) {
+                if (iCalHyp > 0)
+                    param = 61;
+                else if (iCalHyp < 0)
+                    param = 60;
+            }
+            iCalInv = -1;
+            iCalHyp = -1;
+        } else if (param == 21) {
+            if (iCalInv < 0) {
+                if (iCalHyp > 0)
+                    param = 62;
+            } else if (iCalInv > 0) {
+                if (iCalHyp > 0)
+                    param = 64;
+                else if (iCalHyp < 0)
+                    param = 63;
+            }
+            iCalInv = -1;
+            iCalHyp = -1;
+        }
+    }
+    if (iCalSort != 3 && len > 0 && FB_TYPE(param) == 3) {
+        if (pCalDspBuf[len - 1] == '0') {
+            if (len == 1) {
+                pCalDspBuf[0] = 0;
+            } else {
+                c = pCalDspBuf[len - 2];
+                if (!(c >= '0' && c <= '9') && c != '.')
+                    pCalDspBuf[len - 1] = 0;
+            }
+        }
+    }
+    if (param == 25)
+        iCalOpIndex = 3;
+    strcat(pCalDspBuf, FB_TEXT(param));
 }

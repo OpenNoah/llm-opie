@@ -209,25 +209,26 @@ void NK2ScicalImpl::scical_display_pCalDspBuf()
     else
         lblMem->show();
 
-    if ( iCalInv == 1 ) {
+    if ( iCalInv == 1 )
         lbl2nd->show();
-        displayJinziIcon();
-    } else {
+    else
         lbl2nd->hide();
-        displayJinziIcon();
-    }
-    if ( iCalHyp == 1 ) {
+    displayJinziIcon();
+    if ( iCalHyp == 1 )
         lblHyp->show();
-        displayDegreeIcon();
-    } else {
+    else
         lblHyp->hide();
-        displayDegreeIcon();
-    }
+    displayDegreeIcon();
 }
 
 int NK2ScicalImpl::cntBufpCalDspBufLength( char *s )
 {
-    return (int)strlen( s );
+    int n = 0;
+    while ( *s != 0 ) {
+        s++;
+        n++;
+    }
+    return n;
 }
 
 // True when the buffer has a decimal point among the trailing digits.

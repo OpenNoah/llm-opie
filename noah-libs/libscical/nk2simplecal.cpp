@@ -190,12 +190,10 @@ void NK2SimpleCal::createAllPushButton()
 // Toggles the speaker flag and signals the new state.
 void NK2SimpleCal::speakerBtnProcess()
 {
-    if ( iSpeakerOn == 0 ) {
+    if ( iSpeakerOn != 0 )
+        iSpeakerOn = 0;
+    else
         iSpeakerOn = 1;
-        calcSpeakerChange( iSpeakerOn );
-        return;
-    }
-    iSpeakerOn = 0;
     calcSpeakerChange( iSpeakerOn );
 }
 

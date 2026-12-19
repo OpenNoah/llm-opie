@@ -80,21 +80,11 @@ void NMTagButton::drawButtonPixmap()
         if ( tag == 0 ) {
             p.drawPixmap( 0, 0, pixmap, 0, 0, -1, -1 );
         } else if ( tag == 1 ) {
-            // RE: the clicked picture is drawn at (1,1); the normal picture stands in when
-            // the clicked picture is empty.  VERIFIED identical 2026-12-15 (fix pass round
-            // 2d): the vendor (0x488dc, 364 B vs our 348 B) keeps a separate drawPixmap
-            // setup block per sub-path (3 blocks: tag==0, tag==1-with-null-clk,
-            // tag==1-with-clk) while our compiler merges the two tag==1 blocks through one
-            // -1 block; the vendor's `lw data->w` + `bnez` at 0x489b4/0x489b8 feeds only
-            // the branch — its delay slot `li v0,-1` (0x489bc) always executes, so BOTH
-            // vendor sub-paths draw (1,1,pm,0,0,-1,-1) exactly like ours.  The outer
-            // isNull guard is the vendor-patched inline (!data || data->w == 0,
-            // qpixmap.h:234) — the same two-level check on both sides; begin() gets
-            // this+0x24 (the QPaintDevice subobject) on both sides.
-            const QPixmap *pm = &clkPixmap;
+            // The clicked picture at (1,1); the normal picture stands in when it is empty.
             if ( clkPixmap.isNull() )
-                pm = &pixmap;
-            p.drawPixmap( 1, 1, *pm, 0, 0, -1, -1 );
+                p.drawPixmap( 1, 1, pixmap, 0, 0, -1, -1 );
+            else
+                p.drawPixmap( 1, 1, clkPixmap, 0, 0, -1, -1 );
         }
     }
     p.end();

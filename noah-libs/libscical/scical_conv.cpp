@@ -13,14 +13,14 @@ using std::endl;
 /* Trig mode: 1 -> 1, 0 -> 0, 2 -> 2, anything else -> 0 (vendor scical_set_TrigMode). */
 extern "C" void scical_set_TrigMode(void)
 {
-    int m;
-    switch (iCalTm) {
-    case 1:  m = 1; break;
-    case 0:  m = 0; break;
-    case 2:  m = 2; break;
-    default: m = 0; break;
-    }
-    CalcSetTrigMode((char)m);
+    if (iCalTm == 1)
+        CalcSetTrigMode(1);
+    else if (iCalTm == 0)
+        CalcSetTrigMode(0);
+    else if (iCalTm == 2)
+        CalcSetTrigMode(2);
+    else
+        CalcSetTrigMode(0);
 }
 
 /* Creates the display and temporary buffers and the calculator defaults (vendor
