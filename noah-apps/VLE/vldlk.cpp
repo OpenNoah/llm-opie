@@ -239,55 +239,40 @@ void deal_heihezi_data()
  *   base+8; base+24 = -(base+4); base+84 = base+72; base+88 =
  *   -(base+68). **THE ITERATIONS CHAIN** (iteration 2's reads include
  *   iteration 1's writes — +60/+76/+120/+124/+68/+84/+128/+132 feed
- *   +72/+76/+136/+140/+80/+84/+144/+148; iteration 3 continues). */
+ *   +72/+76/+136/+140/+80/+84/+144/+148; iteration 3 continues).
+ * 2026-12-19: written as pal[] point pairs with the vendor's j = 2, 4, 6
+ * counter (identical). */
 void auto_make_dotxy()
 {
     for (int i = 0; i < 200; i++) {
-        int* e = (int*)((char*)fact_two_obj + i * 312);
-        if (e[2] == 0)               /* +8 — the claim flag */
-            break;                   /* the first FREE entry ENDS the scan */
-        int type = e[1];             /* +4 */
-        if (type == 22 || type == 24) {
-            /* THE SPECIAL BLOCK — the pure copies (read before write) */
-            int a = e[26];           /* +104 */
-            int b = e[11];           /* +44 */
-            int c = e[10];           /* +40 */
-            int d = e[27];           /* +108 */
-            int f = e[28];           /* +112 */
-            int g = e[13];           /* +52 */
-            int h = e[12];           /* +48 */
-            int j = e[29];           /* +116 */
-            e[14] = a;               /* +56 = +104 */
-            e[15] = b;               /* +60 = +44 */
-            e[30] = c;               /* +120 = +40 */
-            e[31] = d;               /* +124 = +108 */
-            e[16] = f;               /* +64 = +112 */
-            e[17] = g;               /* +68 = +52 */
-            e[32] = h;               /* +128 = +48 */
-            e[33] = j;               /* +132 = +116 */
+        /* type (+4) and flag (+8) are read as plain int-array elements;
+         * the FOBJ form gives a different induction variable. */
+        if (fact_two_obj[i * 78 + 2] == 0)
+            break;                   /* the first free record ends the scan */
+        if (fact_two_obj[i * 78 + 1] == 22 || fact_two_obj[i * 78 + 1] == 24) {
+            FOBJ(i).pal[4] = FOBJ(i).pal[16];
+            FOBJ(i).pal[5] = FOBJ(i).pal[1];
+            FOBJ(i).pal[20] = FOBJ(i).pal[0];
+            FOBJ(i).pal[21] = FOBJ(i).pal[17];
+            FOBJ(i).pal[6] = FOBJ(i).pal[18];
+            FOBJ(i).pal[7] = FOBJ(i).pal[3];
+            FOBJ(i).pal[22] = FOBJ(i).pal[2];
+            FOBJ(i).pal[23] = FOBJ(i).pal[19];
             continue;
         }
-        if (type == 4 || type == 5 || type == 52)
+        if (fact_two_obj[i * 78 + 1] == 4 || fact_two_obj[i * 78 + 1] == 5 || fact_two_obj[i * 78 + 1] == 52)
             continue;                /* the skipped types */
-        /* THE NEGU CASCADE — 3 chained iterations */
-        for (int c = 0; c < 3; c++) {
-            int* b = (int*)((char*)e + 44 + 16 * c);   /* the chunk base */
-            int r0  = b[0];          /* base */
-            int rm4 = b[-1];         /* base-4 */
-            int r4  = b[1];          /* base+4 */
-            int r8  = b[2];          /* base+8 */
-            int r60 = b[15];         /* base+60 */
-            int r64 = b[16];         /* base+64 */
-            int r68 = b[17];         /* base+68 */
-            int r72 = b[18];         /* base+72 */
-            b[3]  = r0;              /* base+12 = base */
-            b[4]  = -rm4;            /* base+16 = -(base-4) */
-            b[19] = r64;             /* base+76 = base+64 */
-            b[20] = -r60;            /* base+80 = -(base+60) */
-            b[5]  = r8;              /* base+20 = base+8 */
-            b[6]  = -r4;             /* base+24 = -(base+4) */
-            b[21] = r72;             /* base+84 = base+72 */
-            b[22] = -r68;            /* base+88 = -(base+68) */
+        /* Points j and j+1 (x, y pairs in both 16-int arrays) are points
+         * j-2 and j-1 rotated by 90 degrees: (x, y) -> (y, -x). */
+        for (int j = 2; j < 8; j += 2) {
+            FOBJ(i).pal[2 * j]      =  FOBJ(i).pal[2 * j - 3];
+            FOBJ(i).pal[2 * j + 1]  = -FOBJ(i).pal[2 * j - 4];
+            FOBJ(i).pal[2 * j + 16] =  FOBJ(i).pal[2 * j + 13];
+            FOBJ(i).pal[2 * j + 17] = -FOBJ(i).pal[2 * j + 12];
+            FOBJ(i).pal[2 * j + 2]  =  FOBJ(i).pal[2 * j - 1];
+            FOBJ(i).pal[2 * j + 3]  = -FOBJ(i).pal[2 * j - 2];
+            FOBJ(i).pal[2 * j + 18] =  FOBJ(i).pal[2 * j + 15];
+            FOBJ(i).pal[2 * j + 19] = -FOBJ(i).pal[2 * j + 14];
         }
     }
 }
