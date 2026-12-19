@@ -130,13 +130,13 @@ VLPkgBrowser::~VLPkgBrowser()
  *                                              it directly @0x4cba84) */
 void VLPkgBrowser::showFileBrowser()
 {
-    if (m_nested->exec(true) == 1) {
+    if (m_nested->exec(true) != 1) {
+        accept();
         if (m_nested) {
             delete m_nested;
             m_nested = 0;
         }
     } else {
-        accept();
         if (m_nested) {
             delete m_nested;
             m_nested = 0;
