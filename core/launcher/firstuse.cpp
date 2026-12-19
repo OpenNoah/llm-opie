@@ -71,8 +71,14 @@ struct settingsTable_t {
     const char *desc;
 };
 
+// np1501 vendor (2026-12-19): the table is all zeros. The vendor's
+// settingsTable sits in .bss at 0x4d3900 (40 bytes before the next object
+// at 0x4d3930, i.e. two zero entries); the ctor reads table[0].app
+// (0x4d3904), finds 0 and enables nothing, so the first-use wizard
+// launches no setup application. The vanilla entries are kept disabled.
 static settingsTable_t settingsTable [] =
 {
+#if 0
     { FALSE, "language", "raise()", "accept()", // No tr
 	QT_TR_NOOP("Language") },
     { FALSE, "doctab", "raise()", "accept()", // No tr
@@ -83,6 +89,8 @@ static settingsTable_t settingsTable [] =
 #endif
     { FALSE, "addressbook", "editPersonalAndClose()", "accept()", // No tr
 	QT_TR_NOOP("Personal Information") },
+#endif
+    { FALSE, 0, 0, 0, 0 },
     { FALSE, 0, 0, 0, 0 }
 };
 

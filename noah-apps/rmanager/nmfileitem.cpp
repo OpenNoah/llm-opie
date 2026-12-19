@@ -158,8 +158,8 @@ bool NMFileItem::isLib()
 {
     QString base = fileInfo.baseName();
     bool r = false;
-    const char * s = base.latin1();
-    if ( s != 0 && strncmp( s, "lib", 3 ) == 0 ) {
+    // vendor: inline qstrncmp( "lib", latin1, 3 ) (NULL -> 0 - literal)
+    if ( qstrncmp( "lib", base.latin1(), 3 ) == 0 ) {
         r = true;
         if ( fileInfo.extension( TRUE ).contains( "so", TRUE ) == 0 )
             r = fileInfo.extension( TRUE ).contains( "a", TRUE ) != 0;

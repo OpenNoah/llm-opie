@@ -208,14 +208,16 @@ static bool triggerAtd( bool writeHWClock = FALSE )
 
 static bool writeResumeAt ( time_t wakeup )
 {
-	FILE *fp = ::fopen ( "/var/run/resumeat", "w" );
+	// NP1501 vendor (0xdbaa8): /Settings/resumeat, the file the vendor
+	// opiealarm reads; the warning has a trailing space.
+	FILE *fp = ::fopen ( "/Settings/resumeat", "w" );
 
 	if ( fp ) {
 		::fprintf ( fp, "%d\n", (int) wakeup );
 		::fclose ( fp );
 	}
 	else
-		qWarning ( "Failed to write wakeup time to /var/run/resumeat" );
+		qWarning ( "Failed to write wakeup time to /Settings/resumeat " );
 
 	return ( fp );
 }
