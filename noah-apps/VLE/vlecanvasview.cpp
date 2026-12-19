@@ -1117,8 +1117,8 @@ void NK2_HLS_fun()
      * (the elimination) → piv × b_dbl[s3] (the b elimination). */
 
     int local[501];           /* the 2004-B stack buffer — INTs (8gAD-fix (a)) */
-    int hlsI = I;
-    int hlsJ = J;
+    int hlsI;
+    int hlsJ;
     int k, i, t0, row;
     int s3 = 0, s4 = 0;       /* the max-update (row, col) — the s3/s4 registers */
     int a2v;                  /* over[1] — NEVER RELOADED (quirk (h)) */
@@ -1129,10 +1129,13 @@ void NK2_HLS_fun()
     double e;
     int* abase = a;           /* the t3 */
     int* bbase = b;           /* the t4 */
-    int t6 = hlsI + 1;
+    int t6;
 
     memset(local, 0, sizeof(local));          /* the 2004 B (0x58C088) */
-    memset(over, 0, hlsI * 4 + 4);            /* (hlsI+1) ints (0x58C0AC) */
+    memset(over, 0, I * 4 + 4);               /* (I+1) ints (0x58C0AC) */
+    hlsI = I;                                 /* read after the memsets */
+    hlsJ = J;
+    t6 = hlsI + 1;
     if (hlsI <= 0)
         return;                                /* the 0x58C0C8 gate */
 
