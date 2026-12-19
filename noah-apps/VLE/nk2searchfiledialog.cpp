@@ -254,33 +254,25 @@ void NK2SearchFileDialog::searchDir(const QString& dir)
      *   7. exit: f.close() @0x44f288; the cmd/QDir/QFile temporaries
      *      destroy (RAII here). */
     QDir d(dir, QString::null, 16, 7);
-    QString abs = d.absPath();
-    m_info180 = getShortPathInfo(abs);
+    m_info180 = getShortPathInfo(d.absPath());
     QString cmd = QString("find %1 -name \"*%1\" -print > /tmp/sslfile.lst")
                       .arg(dir, 0).arg(m_ext192, 0);
-    QByteArray gbk = QTextCodec::codecForName("GBK")->fromUnicode(cmd);
-    printf("cmd: %s\n", gbk.data());
+    printf("cmd: %s\n", QTextCodec::codecForName("GBK")->fromUnicode(cmd).data());
     system(QTextCodec::codecForName("GBK")->fromUnicode(cmd).data());
-    QFile f("/tmp/sslfile.lst");
-    if (f.exists())
+    QFile f(QString("/tmp/sslfile.lst"));
+    QString line;
+    if (f.exists()) {
         f.open(IO_ReadOnly);
-    QTextCodec* locale = QTextCodec::codecForLocale();
-    while (!f.atEnd() && m_state204 != 3) {
-        QString line;
-        if (f.readLine(line, 1024) == -1)
-            break;
-        line.replace(QRegExp("\n"), QString::null);
-        line = locale->toUnicode(line.latin1());
-        m_info180 = getShortPathInfo(line);
-        emit oneFileHaveFound(line);
-        /* the vendor's processEvents @0x44f114 carries a JUNK this
-         * (a0 clobbered by the emit's activate_signal_strref tail-
-         * call) — QApplication::processEvents(int) never touches
-         * this (qapplication_qws.cpp:2827), so it is behaviourally
-         * qApp->processEvents() (reproduced that way). */
-        qApp->processEvents();
+        while (!f.atEnd() && m_state204 != 3 && f.readLine(line, 1024) != -1) {
+            line = QTextCodec::codecForLocale()->toUnicode(
+                       line.replace(QRegExp(QString("\n"), TRUE, FALSE),
+                                    QString::null).latin1());
+            m_info180 = getShortPathInfo(line);
+            emit oneFileHaveFound(line);
+            qApp->processEvents();
+        }
+        f.close();
     }
-    f.close();
 }
 
 /* ------------------------------------------------------------------ */
