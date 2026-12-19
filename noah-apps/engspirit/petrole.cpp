@@ -1,7 +1,8 @@
 /*
  * petrole.cpp: part of the pet (T_smart_role) code, the pet property tables
- * and the save-data check code (vendor TU 0x5ad1e0..0x5adf28). The rest of
- * T_smart_role and the T_pet_status windows are in the next TU (u24).
+ * and the save-data check code (vendor 0x5ad1e0..0x5adf28). The same vendor
+ * TU continues in petstatus.cpp (the rest of T_smart_role and the
+ * T_pet_status windows); to be merged.
  */
 #include <iostream>
 #include <stdlib.h>
@@ -9,7 +10,6 @@
 #include <qpixmap.h>
 
 #include "petrole.h"
-#include "prov_u23.h"
 
 /* .data is laid out in definition order: pet_property_init_data first. */
 int pet_property_init_data[3][11] = {
@@ -44,7 +44,7 @@ T_WALK_DIR T_smart_role::walk_get_orientation(int x1, int y1, int x2, int y2)
     }
 }
 
-QPixmap *T_smart_role::walk_get_next_animation_pic(_road *road)
+char *T_smart_role::walk_get_next_animation_pic(_road *road)
 {
     T_WALK_DIR dir = walk_get_orientation(pos_x, pos_y, road->pts[road->cur + 1].x(),
                                    road->pts[road->cur + 1].y());
@@ -74,25 +74,25 @@ void T_smart_role::set_active(bool b)
 
 void T_smart_role::energy_value_init()
 {
-    energy_max = pet_property_init_data[kind][0] * grade + force * 2 + intelligence + charm;
+    energy_max = pet_property_init_data[vocation][0] * grade + force * 2 + intelligence + charm;
     energy = energy_max;
 }
 
 void T_smart_role::hunger_value_init()
 {
-    hunger_max = pet_property_init_data[kind][4] * grade + 70;
+    hunger_max = pet_property_init_data[vocation][4] * grade + 70;
     hunger = hunger_max;
 }
 
 void T_smart_role::cleanness_value_init()
 {
-    cleanness_max = pet_property_init_data[kind][7] * grade + 70;
+    cleanness_max = pet_property_init_data[vocation][7] * grade + 70;
     cleanness = cleanness_max;
 }
 
 void T_smart_role::friendly_value_init()
 {
-    friendly_max = pet_property_init_data[kind][6] * grade + 70;
+    friendly_max = pet_property_init_data[vocation][6] * grade + 70;
     friendly = friendly_max;
 }
 
