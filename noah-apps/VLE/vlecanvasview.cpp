@@ -3165,24 +3165,24 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
     if (!e)
         return;
     int x = e->x();
+    m_icoords576[2] = x;     /* +584 raw584 */
     int y = e->y();
-    *(int*)(void*)&m_coords576[2] = x;     /* +584 raw584 */
-    *(int*)(void*)&m_coords576[3] = y;     /* +588 raw588 */
+    m_icoords576[3] = y;     /* +588 raw588 */
     moving = 0;
-    adjust_dianxian_no = 0;
     adjust_dianxian_key = 0;
-    moving_huapian = 0;
-    moving_citie = 0;
+    adjust_dianxian_no = 0;
     moving_yemian = 0;
+    moving_citie = 0;
+    moving_huapian = 0;
     ((char*)m_coords576)[24] = 1;          /* +600 the BYTE */
+    adjust_key = 0;                        /* the call's delay slot: before the call */
     int hh = findHeiHeZi(x, y);
-    adjust_key = 0;                        /* the delay slot — pre-call */
     if (hh >= 0) {
         if (creat_key == 0) {
             adjust_key = 2000;             /* the delay-slot li v0,2000 */
             just_obj_no = hh;
-            *(int*)(void*)&m_coords576[4] = x;   /* +592 */
-            *(int*)(void*)&m_coords576[5] = y;   /* +596 */
+            m_icoords576[4] = m_icoords576[2];   /* +592 */
+            m_icoords576[5] = m_icoords576[3];   /* +596 */
             m_ptr204->start(300, true);
         }
         return;
@@ -3194,23 +3194,20 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
             toCreateObject();              /* the tail call */
         return;
     }
-    if (findObject(*(int*)(void*)&m_coords576[2],
-                   *(int*)(void*)&m_coords576[3]) == 0)
+    if (findObject(m_icoords576[2],
+                   m_icoords576[3]) == 0)
         return;                            /* the miss */
     if (dianxian_lian1 != 1) {
-        if (adjust_key == -1) {
+        if (adjust_key == -1)
             auto_make_dotxy();
-            redraw();
-        } else {
-            redraw();
-        }
+        redraw();
     }
     if (moving_huapian || moving_yemian || moving_citie)
         return;
     if (adjust_key == 0 && dianxian_lian1 != 1)
         return;
-    *(int*)(void*)&m_coords576[4] = *(int*)(void*)&m_coords576[2];  /* +592 */
-    *(int*)(void*)&m_coords576[5] = *(int*)(void*)&m_coords576[3];  /* +596 */
+    m_icoords576[4] = m_icoords576[2];  /* +592 */
+    m_icoords576[5] = m_icoords576[3];  /* +596 */
     m_ptr204->start(300, true);
 }
 
@@ -3232,14 +3229,14 @@ void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
      *      delay slot); adjustObject(adjust_key) → REST.
      *    - ck == 2000 && make_heihezi != 1 → the A path (the fall
      *      through @0x554688).
-     *    - ck == 0 → the A path (via 0x554664 — where the **li v0,2000
-     *      + bne recheck is VESTIGIAL** (ck == 0 there → never taken —
-     *      the compiler kept the dead compare)).
-     *    - else → **toCreateObject()** (the stub); C path.
+     *    - ck == 0 or ck == -1 → the A path ((unsigned)(ck + 1) < 2
+     *      @0x554508; corrected 2026-12-19, -1 went to toCreateObject).
+     *    - else → **toCreateObject()**.
      * 5. THE A PATH (@0x554688): if (adjust_key != 0 && +600 BYTE == 1
-     *    && moving == 1) → **haveAdjustedObject()** (the 8fm REAL) then
-     *    adjustObject(adjust_key) — **WITHOUT the +600 clear**; else →
-     *    C: +600 = 0; adjustObject(adjust_key).
+     *    && moving == 1) → **haveAdjustedObject()**. Every path then
+     *    clears +600 (for haveAdjustedObject in the delay slot at
+     *    0x5546e0; corrected 2026-12-19, ours skipped it) and calls
+     *    adjustObject(adjust_key) once.
      * 6. adjustObject = the SIGNAL emit (the moc activate @0x5c2b48,
      *    36 B — the header's signals:).
      * 7. REST (@0x554554): if dianxian_lian1 == 0 → redraw() (the 8fl
@@ -3268,48 +3265,35 @@ void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
     if (!e)
         return;
     m_ptr204->stop();
-    *(int*)(void*)&m_coords576[2] = e->x();     /* +584 raw584 */
-    *(int*)(void*)&m_coords576[3] = e->y();     /* +588 raw588 */
+    m_icoords576[2] = e->x();     /* +584 raw584 */
+    m_icoords576[3] = e->y();     /* +588 raw588 */
     int ck = creat_key;
     moving_huapian = 0;
     moving_citie = 0;
     moving_yemian = 0;
-    if (ck == 2000 && make_heihezi == 1) {
-        toCreateHeiHeZi();
-        ((char*)m_coords576)[24] = 0;           /* +600 = 0 */
-        adjustObject(adjust_key);
-    } else if (ck != 0 && ck != 2000) {
+    /* 2026-12-19: creat_key -1 takes the adjust path like 0 (the
+     * vendor's (unsigned)(ck + 1) < 2 test; ours used to send it to
+     * toCreateObject), and +600 is cleared on every path, the
+     * haveAdjustedObject one included (the delay-slot sb @0x5546e0). */
+    if (ck != -1 && ck != 0 && ck != 2000)
         toCreateObject();
-        ((char*)m_coords576)[24] = 0;           /* C: +600 = 0 */
-        adjustObject(adjust_key);
-    } else {
-        /* THE A PATH (ck == 0, or ck == 2000 with the flag != 1): */
-        if (adjust_key != 0 && ((char*)m_coords576)[24] == 1 && moving == 1) {
-            haveAdjustedObject();
-            adjustObject(adjust_key);           /* NO +600 clear */
-        } else {
-            ((char*)m_coords576)[24] = 0;       /* C: +600 = 0 */
-            adjustObject(adjust_key);
-        }
-    }
-    /* REST: */
+    else if (ck == 2000 && make_heihezi == 1)
+        toCreateHeiHeZi();
+    else if (adjust_key != 0 && ((char*)m_coords576)[24] == 1 &&
+             moving == ((char*)m_coords576)[24])
+        haveAdjustedObject();
+    ((char*)m_coords576)[24] = 0;               /* +600 = 0 */
+    adjustObject(adjust_key);
     if (dianxian_lian1 == 0)
         redraw();
     if (adjust_key == 54) {
         int* e5 = (int*)((char*)fact_two_obj + just_obj_no * 312);
-        int xf = e5[5];                         /* +20 */
-        int yf = e5[6];                         /* +24 */
-        int rx = *(int*)(void*)&m_coords576[2];
-        int ry = *(int*)(void*)&m_coords576[3];
-        if (xf - 26 < rx && rx < xf + 14 &&
-            yf + 18 < ry && ry < yf + 58) {
-            union { double d; unsigned int w[2]; } uk;
-            uk.w[0] = 0x054FD1AC;               /* the LSW — @0x5CD2B0 */
-            uk.w[1] = 0x3F818B81;               /* the MSW — @0x5CD2B4 */
+        if (e5[5] - 26 < m_icoords576[2] && m_icoords576[2] < e5[5] + 14 &&   /* +20 */
+            e5[6] + 18 < m_icoords576[3] && m_icoords576[3] < e5[6] + 58) {   /* +24 */
             double* pd = (double*)((char*)e5 + 256);
-            *pd -= uk.d;                        /* the sub.d — K ≈ 0.008566864 */
-            if (*pd < -0.5)                     /* K2 = −0.5 */
-                *pd = 7.0;                      /* CLAMP = 7.0 */
+            *pd -= 0.008566863989451466;        /* @0x5CD2B0 {0x054FD1AC, 0x3F818B81} */
+            if (*pd < -0.5)
+                *pd = 7.0;                      /* the clamp */
             moving = 0;
             doing();                            /* the tail */
         }
