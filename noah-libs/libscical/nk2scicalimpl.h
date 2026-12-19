@@ -57,7 +57,7 @@ protected:
     void keyPressEvent( QKeyEvent * );
 
 public:
-    int execOptCalc();
+    double execOptCalc();   // vendor: returns 0.0 (in $f0)
     void processACKey();
     void callScical_key_process_program( int );
     void displayErrorMessage();

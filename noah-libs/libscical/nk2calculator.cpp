@@ -109,49 +109,43 @@ void NK2Calculator::paintEvent( QPaintEvent *e )
 
 void NK2Calculator::closeEvent( QCloseEvent *e )
 {
-    if ( pSimplePage != 0 )
-        pSimplePage->calcStopMp3();
+    // Vendor defect reproduced (0xfb9c): no null check. On the scientific page deleteAP()
+    // has already cleared pSimplePage, so this stores iMp3Stop through a null pointer
+    // (address 1580) when the window closes there.
+    pSimplePage->calcStopMp3();
     QMainWindow::closeEvent( e );
 }
 
 // Title-bar buttons: 5 speaker (simple page) or number-base menu (scientific page);
 // 6 switch to the simple page; 4 switch to the scientific page or the angle menu.
+// Vendor (0x102b8): no null checks on the page pointers (the current page always exists).
+// After button 5 the title-bar strip is repainted: a QPaintEvent for QRect(0,-24,width(),24)
+// (erase FALSE) is posted to the window-system manager (topData()->qwsManager; no null
+// check either), written out in each branch.
 void NK2Calculator::ButtonClicked( WindowDecorationInterface::Button b )
 {
-    int button = (int)b;
-    if ( button == 5 ) {
+    switch ( (int)b ) {
+    case 5:
         if ( !bSciMode ) {
-            if ( pSimplePage != 0 )
-                pSimplePage->speakerBtnProcess();
+            pSimplePage->speakerBtnProcess();
+            QApplication::postEvent( topData()->qwsManager,
+                                     new QPaintEvent( QRect( 0, -24, width(), 24 ), FALSE ) );
         } else {
-            if ( pSciPage != 0 )
-                pSciPage->jinzhiPopupMenu();
+            pSciPage->jinzhiPopupMenu();
+            QApplication::postEvent( topData()->qwsManager,
+                                     new QPaintEvent( QRect( 0, -24, width(), 24 ), FALSE ) );
         }
-        /* Audit 2026-12-15 (F1): the vendor does not update() here. It posts a
-         * QPaintEvent covering the title-bar strip (the rows above the client
-         * area) to the window-system manager so the decoration (the speaker
-         * icon) is repainted. Vendor 0x10328..0x103d4 (speaker) and
-         * 0x10474..0x10504 (jinzhi): ev = new QPaintEvent; ev->type = Paint;
-         * rec = (0,-24, crect.x2-crect.x1, -1) -- i.e. QRect(0,-24,width(),24),
-         * whose stored corners are x1=0, y1=-24, x2=width()-1 = crect.x2-
-         * crect.x1, y2=-1; reg = QRegion(rec, Rectangle); erase = FALSE; then
-         * QApplication::postEvent(topData()->qwsManager, ev). The vendor has no
-         * NULL check on topData()/qwsManager; both are non-null for this
-         * realized top-level window. */
-        QApplication::postEvent( topData()->qwsManager,
-                                 new QPaintEvent( QRect( 0, -24, width(), 24 ), FALSE ) );
-        return;
-    }
-    if ( button == 6 ) {
+        break;
+    case 6:
         if ( bSciMode )
             NK2CalculatorToSimpleCal();
-        return;
-    }
-    if ( button == 4 ) {
+        break;
+    case 4:
         if ( !bSciMode )
             NK2CalculatorToSciCal();
-        else if ( bSciCreated && pSciPage != 0 )
+        else if ( bSciCreated )
             pSciPage->anglePopupMenu();
+        break;
     }
 }
 

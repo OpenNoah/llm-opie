@@ -29,22 +29,6 @@
 #include "../libsciparser/sciparser.h"
 
 
-// Key tables (vendor .data, group id order).
-static const int kCmdKeys[5]   = { 90, 174, 76, 83, 74 };                 // dealCommand
-static const int kMemKeys[4]   = { 111, 110, 112, 113 };                  // dealmemory (MR, MC, M-, M+)
-static const int kDigitKeys[10] = { 48, 49, 50, 51, 52, 53, 54, 55, 56, 57 }; // dealDigit
-static const int kStdKeys[7]   = { 73, 120, 117, 114, 81, 72, 82 };       // dealStd
-static const int kOneKeys[10]  = { 108, 89, 84, 98, 105, 107, 106, 103, 71, 85 }; // dealOneFunc
-static const int kTwoKeys[2]   = { 104, 102 };                            // dealTwoFunc
-// dealConv: six-entry tables (hex letters, and the inv/hyp combinations).
-static const int kConvHex[6]   = { 'A', 'B', 'C', 'D', 'E', 'F' };
-static const int kConvInvM[6]  = { 'e', 'd', 'c', 'O', 'V', 'a' };        // inv -1, hyp -1
-static const int kConvInvHyp[6]= { '&', '#', ' ', 'O', 'V', 'a' };        // inv -1, hyp 1
-static const int kConvInvHypN[6]={ '\'', '$', '!', 'O', 'V', 'a' };       // inv 1, hyp -1
-static const int kConvInvHypP[6]={ '(', '%', '"', 'O', 'V', 'a' };        // inv 1, hyp 1
-// Character -> dealCommand-like key for the memory recall digits (13 entries: 0..9 . - other).
-static const int kMemChar[13]  = { 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 72, 71, -1 };
-
 // Error texts (GBK, vendor). Index: -iErrCode.
 static const char kErrGeneric[] = "\x20\x20\xb4\xed\x20\x20\x20\xce\xf3\x20\xa3\xa1\x20\x20\x20";
 static const char kErrNotImpl[] = "\xba\xaf\x20\xca\xfd\x20\xce\xb4\x20\xca\xb5\x20\xcf\xd6";
@@ -164,9 +148,9 @@ void NK2ScicalImpl::keyPressEvent( QKeyEvent *e )
         dealCommandBtnGrp( 4 );
 }
 
-int NK2ScicalImpl::execOptCalc()
+double NK2ScicalImpl::execOptCalc()
 {
-    return 0;
+    return 0.0;
 }
 
 void NK2ScicalImpl::processACKey()
@@ -241,7 +225,7 @@ bool NK2ScicalImpl::checkpCalDspBufHasDecimal( char *s )
         n--;
         if ( *p == '.' )
             return TRUE;
-    } while ( ( (unsigned char)*p - 0x30 ) < 10 && n > 0 );
+    } while ( *p >= '0' && *p <= '9' && n > 0 );
     return FALSE;
 }
 
@@ -250,7 +234,7 @@ bool NK2ScicalImpl::checkpCalDspBufHasLastDigit( char *s )
 {
     int n = cntBufpCalDspBufLength( s );
     char c = s[n - 1];
-    return c == '.' || ( (unsigned char)c - 0x30 ) < 10;
+    return c == '.' || ( c >= '0' && c <= '9' );
 }
 
 void NK2ScicalImpl::display_m_pLineedit()
@@ -262,19 +246,17 @@ void NK2ScicalImpl::display_m_pLineedit()
 // posts to the dialog, then the dialog is run and deleted.
 void NK2ScicalImpl::popErrorInformation()
 {
-    QString msg = tr( kErrGeneric );
+    QString msg;
     switch ( _CalcErr ) {
-    case -10: msg = tr( kErrSyntax ); break;
-    case -9:
-    case -8:  break;                        // generic message (vendor shares the block)
-    case -7:  msg = tr( kErrChar ); break;
-    case -6:  msg = tr( kErrExponent ); break;
-    case -5:
-    case -4:  msg = tr( kErrSymbol ); break;
-    case -3:  msg = tr( kErrOverflow ); break;
     case -2:  msg = tr( kErrDivZero ); break;
+    case -3:  msg = tr( kErrOverflow ); break;
+    case -10: msg = tr( kErrSyntax ); break;
     case -1:  msg = tr( kErrNotImpl ); break;
-    default:  break;
+    case -4:  msg = tr( kErrSymbol ); break;
+    case -5:  msg = tr( kErrSymbol ); break;
+    case -6:  msg = tr( kErrExponent ); break;
+    case -7:  msg = tr( kErrChar ); break;
+    default:  msg = tr( kErrGeneric ); break;
     }
 
     pErrBox = new QMessageBox( tr( kTitleHint ), tr( kTitleErr ), QMessageBox::Information, 3, 0, 0, 0, 0, TRUE, 0x40 );
@@ -283,134 +265,139 @@ void NK2ScicalImpl::popErrorInformation()
     pErrBox->setText( msg );
     startTimer( 3000 );
     pErrBox->exec();
-    delete pErrBox;
-    pErrBox = 0;
+    if ( pErrBox ) {
+        delete pErrBox;
+        pErrBox = 0;
+    }
 
-    if ( _CalcErr == -10 )
+    if ( _CalcErr == -10 ) {
         _CalcErr = 0;
-    else
-        dealCommandBtnGrp( 3 );
+        return;
+    }
+    dealCommandBtnGrp( 3 );
 }
 
 // Command keys: 0 DEL, 1 ..., 2 CE/..., 3 AC..., 4 '='. The key is taken from the table.
 void NK2ScicalImpl::dealCommandBtnGrp( int id )
 {
     printf( "----NK2ScicalImpl::dealCommandBtnGrp(int =%d )-----\n", id );
-    if ( id < 0 || id > 4 )
-        return;
-    iKeyCode = kCmdKeys[id];
+    int keys[5] = { 90, 174, 76, 83, 74 };
+    iKeyCode = keys[id];
     callScical_key_process_program( iKeyCode );
     scical_display_pCalDspBuf();
 }
 
+// One-operand function keys (ids 0..9). Like the other key groups, the vendor builds the
+// key table on the stack per call and does not range-check id.
 void NK2ScicalImpl::dealOneFuncBtnGrp( int id )
 {
     printf( "----NK2ScicalImpl::dealOneFuncBtnGrp(int =%d )-----\n", id );
-    if ( id < 0 || id > 9 )
-        return;
-    iKeyCode = kOneKeys[id];
+    int keys[10] = { 108, 89, 84, 98, 105, 107, 106, 103, 71, 85 };
+    iKeyCode = keys[id];
     callScical_key_process_program( iKeyCode );
     scical_display_pCalDspBuf();
 }
 
+// Two-operand function keys (ids 0..1).
 void NK2ScicalImpl::dealTwoFuncBtnGrp( int id )
 {
     printf( "----NK2ScicalImpl::dealTwoFuncBtnGrp(int =%d )-----\n", id );
-    if ( id < 0 || id > 1 )
-        return;
-    iKeyCode = kTwoKeys[id];
+    int keys[2] = { 104, 102 };
+    iKeyCode = keys[id];
     callScical_key_process_program( iKeyCode );
     scical_display_pCalDspBuf();
 }
 
-// Operators and brackets; an '=' or an operator on an empty display first sends '0'.
+// Operators and brackets (ids 0..6); id 5 on an empty display first sends '0'.
 void NK2ScicalImpl::dealStdBtnGrp( int id )
 {
     printf( "----NK2ScicalImpl::dealStdBtnGrp(int =%d )-----\n", id );
-    if ( id < 0 || id > 6 )
-        return;
-    if ( id == 5 && *pCalDspBuf == '\0' ) {
+    int keys[7] = { 73, 120, 117, 114, 81, 72, 82 };
+    if ( id == 5 && strcmp( pCalDspBuf, "" ) == 0 ) {
         iKeyCode = 0x30;
         callScical_key_process_program( 0x30 );
     }
-    iKeyCode = kStdKeys[id];
+    iKeyCode = keys[id];
     callScical_key_process_program( iKeyCode );
     scical_display_pCalDspBuf();
 }
 
-// Digit keys 0..9 and '.' (id 10 is the decimal point through the digit table: the vendor
-// table has the ten digits).
+// Digit keys 0..9 (the group has ten buttons).
 void NK2ScicalImpl::dealDigitBtnGrp( int id )
 {
     printf( "----NK2ScicalImpl::dealDigitBtnGrp(int =%d )-----\n", id );
-    if ( id < 0 || id > 9 )
-        return;
-    iKeyCode = kDigitKeys[id];
+    int keys[10] = { 48, 49, 50, 51, 52, 53, 54, 55, 56, 57 };
+    iKeyCode = keys[id];
     callScical_key_process_program( iKeyCode );
     scical_display_pCalDspBuf();
 }
 
 // Memory keys: id 0 MR (recalls the memory value as text), 1 MC, 2 M-, 3 M+.
-// Audit 2026-12-15 F5 (deviations kept, low severity): the vendor (0x46670) differs in
-// three ways -- (a) it calls scical_display_pCalDspBuf() unconditionally (ours only when
-// the buffer has no last digit; the extra call just redraws an unchanged buffer), (b) its
-// digit loop runs len+1 times and sends kMemChar[12] == -1 for the NUL (a no-op in normal
-// mode; in formula mode it would reach CalKeyTransC(-1)/FormulaButton -- not reproduced
-// because it is unverifiable without the device), and (c) it reads kMemKeys[id] with no
-// range check (ours guards id 0..3). Kept as the safer, normal-mode-equivalent form.
+// Vendor quirks reproduced (0x46670): the key tables are built on the stack per call and id
+// has no range check (the group ids are 0..3); MR builds an unused QString of pCalDspBuf, its
+// digit loop runs len+1 times and so also sends the NUL's key, -1 (scical_key_process_program
+// ignores it outside formula mode); the display is refreshed on every path.
 void NK2ScicalImpl::dealmemoryBtnGrp( int id )
 {
     printf( "----NK2ScicalImpl::dealmemoryBtnGrp(int =%d )-----\n", id );
-    if ( id < 0 || id > 3 )
-        return;
-    iKeyCode = kMemKeys[id];
-    if ( id != 0 ) {
-        callScical_key_process_program( iKeyCode );
-        scical_display_pCalDspBuf();
-        return;
-    }
-    // MR: send the memory value digit by digit (vendor: number(fCalMNum, 'g', 14)).
-    QString s = QString::number( fCalMNum, 'g', 14 );
-    if ( !checkpCalDspBufHasLastDigit( pCalDspBuf ) ) {
-        const char *p = s.latin1();
-        int len = s.length();
-        for ( int k = 0; k < len && p[k] != '\0'; k++ ) {
-            int idx;
-            if ( p[k] >= '0' && p[k] <= '9' )
-                idx = p[k] - '0';
-            else if ( p[k] == '.' )
-                idx = 10;
-            else if ( p[k] == '-' )
-                idx = 11;
-            else
-                idx = 12;
-            iKeyCode = kMemChar[idx];
-            callScical_key_process_program( iKeyCode );
+    int keys[4] = { 111, 110, 112, 113 };
+    iKeyCode = keys[id];
+    if ( id == 0 ) {
+        int chars[13] = { 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 72, 71, -1 };
+        QString s = QString::number( fCalMNum, 'g', 14 );
+        QString buf( pCalDspBuf );
+        if ( !checkpCalDspBufHasLastDigit( pCalDspBuf ) ) {
+            int len = s.length();
+            const char *p = s.latin1();
+            for ( const char *q = p; q <= p + len; q++ ) {
+                int c = *q;
+                int idx;
+                if ( c >= '0' && c <= '9' )
+                    idx = c - '0';
+                else if ( c == '.' )
+                    idx = 10;
+                else if ( c == '-' )
+                    idx = 11;
+                else
+                    idx = 12;
+                iKeyCode = chars[idx];
+                callScical_key_process_program( iKeyCode );
+            }
         }
-        scical_display_pCalDspBuf();
+    } else {
+        callScical_key_process_program( iKeyCode );
     }
+    scical_display_pCalDspBuf();
 }
 
-// Scientific conversion keys: the key table depends on iCalSort, iCalInv and iCalHyp.
+// Scientific conversion keys: the key table depends on iCalSort, iCalInv and iCalHyp. The
+// vendor builds the five tables on the stack per call, has no range check on id (the group
+// ids are 0..5), and after the key resets the 2nd/hyp flags for the first three keys.
 void NK2ScicalImpl::dealConvBtnGrp( int id )
 {
     printf( "----NK2ScicalImpl::dealConvBtnGrp(int =%d )-----\n", id );
-    if ( id < 0 || id > 5 )
-        return;
-    if ( iCalSort != 1 ) {
-        iKeyCode = kConvHex[id];
-    } else if ( iCalInv == -1 ) {
-        if ( iCalHyp == -1 )
-            iKeyCode = kConvInvM[id];
-        else if ( iCalHyp == 1 )
-            iKeyCode = kConvInvHyp[id];
-    } else if ( iCalInv == 1 ) {
-        if ( iCalHyp == -1 )
-            iKeyCode = kConvInvHypN[id];
-        else if ( iCalHyp == 1 )
-            iKeyCode = kConvInvHypP[id];
+    int invM[6]  = { 'e', 'd', 'c', 'O', 'V', 'a' };        // inv -1, hyp -1
+    int invPN[6] = { '\'', '$', '!', 'O', 'V', 'a' };       // inv 1, hyp -1
+    int invMP[6] = { '&', '#', ' ', 'O', 'V', 'a' };        // inv -1, hyp 1
+    int invPP[6] = { '(', '%', '"', 'O', 'V', 'a' };        // inv 1, hyp 1
+    int hex[6]   = { 'A', 'B', 'C', 'D', 'E', 'F' };
+    if ( iCalSort == 1 ) {
+        if ( iCalInv == -1 && iCalHyp == -1 )
+            iKeyCode = invM[id];
+        if ( iCalInv == 1 && iCalHyp == -1 )
+            iKeyCode = invPN[id];
+        if ( iCalInv == -1 && iCalHyp == 1 )
+            iKeyCode = invMP[id];
+        if ( iCalInv == 1 && iCalHyp == 1 )
+            iKeyCode = invPP[id];
+    } else {
+        iKeyCode = hex[id];
     }
-    callScical_key_process_program( iKeyCode );   // vendor: common tail (the last key is kept)
+    callScical_key_process_program( iKeyCode );   // an unmatched state keeps the last key
+    if ( id < 3 ) {
+        iCalInv = -1;
+        iCalHyp = -1;
+    }
     scical_display_pCalDspBuf();
 }
 

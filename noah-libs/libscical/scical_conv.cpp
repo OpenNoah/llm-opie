@@ -23,15 +23,15 @@ extern "C" void scical_set_TrigMode(void)
         CalcSetTrigMode(0);
 }
 
+/* A file-static byte the vendor clears on every create and never reads anywhere in the
+ * library (vendor 0xa1be1 in .bss): a dead store, reproduced as found. */
+static char sWmCreateByte;
+
 /* Creates the display and temporary buffers and the calculator defaults (vendor
- * scical_wm_create_without_clrMr). Audit 2026-12-15: the vendor also clears one byte
- * (sb zero) at offset 7137 of an object reached through a GOT slot (gp-32740) whose
- * link-time value is 0xa0000 (not 0xa00), so the target is 0xa1be1 -- a file-static byte
- * in .bss between sCalCurOp (0xa1bd0+16) and g_CJGS_Opie_Path (0xa1bf0). That store is
- * write-only with no other reference in the library (a dead store, no observable effect),
- * so it is not reproduced here. */
+ * scical_wm_create_without_clrMr). */
 void scical_wm_create_without_clrMr(void)
 {
+    sWmCreateByte = 0;
     pCalDspBuf = (char *)malloc(0x400);
     pCalBufTmp = (char *)malloc(0x400);
     CalcSetTrigMode(1);
@@ -40,8 +40,8 @@ void scical_wm_create_without_clrMr(void)
     CalcSetSep(1);
     fCalMNum = 0.0;
     iCalSort = 1;
-    iCalTm = 0;
     iCalMState = 0;
+    iCalTm = 0;
     FormulaInit();
     FormulaInit();
 }

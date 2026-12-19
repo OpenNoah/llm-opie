@@ -412,27 +412,28 @@ void NK2Scical::setjinzhiPopMenuItemno()
 // Menu item of the angle for the trig mode iCalTm (3 maps to 0, as the vendor).
 void NK2Scical::setDegreePopMenuItemno()
 {
-    switch ( iCalTm ) {
-    case 0: iDegreeItemNo = 0; break;
-    case 1: iDegreeItemNo = 1; break;
-    case 2: iDegreeItemNo = 2; break;
-    case 3: iDegreeItemNo = 0; break;
-    default: break;
-    }
+    if ( iCalTm == 1 )
+        iDegreeItemNo = 1;
+    else if ( iCalTm == 0 )
+        iDegreeItemNo = 0;
+    else if ( iCalTm == 2 )
+        iDegreeItemNo = 2;
+    else if ( iCalTm == 3 )
+        iDegreeItemNo = 0;
 }
 
 // Number-base icon in the mode label (0 hex, 1 decimal, 2 octal, 3 binary by iCalSort).
 void NK2Scical::displayJinziIcon()
 {
     switch ( iCalSort ) {
-    case 1:
-        lblDec->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_decicon.png", 0, QPixmap::Auto ) );
-        iJinziItemNo = 2;
-        setDegreePopMenuItemno();
-        break;
     case 0:
         lblDec->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_hexicon.png", 0, QPixmap::Auto ) );
         iJinziItemNo = 3;
+        setDegreePopMenuItemno();
+        break;
+    case 1:
+        lblDec->setPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/pic_scical_decicon.png", 0, QPixmap::Auto ) );
+        iJinziItemNo = 2;
         setDegreePopMenuItemno();
         break;
     case 2:
@@ -463,8 +464,8 @@ void NK2Scical::jinzhiPopupMenu()
     menu->setItemChecked( iJinziItemNo, TRUE );
     menu->setActiveItem( iJinziItemNo );
     connect( menu, SIGNAL( activated(int) ), this, SLOT( setMenuJinziItemChecked(int) ) );
-    QPoint pos = mapToGlobal( QPoint( 200, 0 ) );
-    menu->popup( pos, 0 );
+    QPoint p( 200, 0 );
+    menu->popup( mapToGlobal( p ), 0 );
     menu->setFocus();
     menu->exec();
     delete menu;
@@ -488,8 +489,8 @@ void NK2Scical::anglePopupMenu()
     menu->setItemChecked( iDegreeItemNo, TRUE );
     menu->setActiveItem( iDegreeItemNo );
     connect( menu, SIGNAL( activated(int) ), this, SLOT( setMenuJiaoDuItemChecked(int) ) );
-    QPoint pos = mapToGlobal( QPoint( 200, 0 ) );
-    menu->popup( pos, 0 );
+    QPoint p( 257, 0 );                 // vendor: x 257 (the jinzhi menu: 200)
+    menu->popup( mapToGlobal( p ), 0 );
     // RE vendor 0x19ae4-0x19afc: popup goes STRAIGHT to exec -- there is no
     // setFocus() (vtable slot 136) in the vendor; the old call was ours (the
     // audit's "one extra virtual call").

@@ -39,8 +39,8 @@ void CalEqual(void);
 void CalEqual();                /* unprototyped in C: CalButton passes a 0 (vendor) */
 #endif
 int LastType(void);
-short CalKeyTransC(int key);
-short CalKeyTransS(int key);
+int CalKeyTransC(int key);
+int CalKeyTransS(int key);
 double CalcStr2Double2(char *s);
 double CalcStr2Double8(char *s);
 double CalcStr2Double16(char *s);

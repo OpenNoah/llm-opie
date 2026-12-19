@@ -301,7 +301,7 @@ void FormulaInit(void)
  * tried first (it holds a subset of the normal keys with the same results, so shift only
  * clears iShift); its default falls through to the normal switch. Some digits give -1
  * when iCalSort == 3. */
-short CalKeyTransC(int key)
+int CalKeyTransC(int key)
 {
     if (key == 0x10) {
         if (iShift == -1)
@@ -421,7 +421,7 @@ short CalKeyTransC(int key)
     return -1;
 }
 
-short CalKeyTransS(int key)
+int CalKeyTransS(int key)
 {
     switch (key) {
     case '0': return 0;
