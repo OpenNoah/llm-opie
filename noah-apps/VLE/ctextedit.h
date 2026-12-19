@@ -448,8 +448,8 @@ protected:
          * while (it.right(FALSE)) walk to the end + C ← the final
          * position + viewport()->update() + flag120 |= 1** — A
          * UNTOUCHED (the stale value survives — literal); the
-         * teardown = the automatic dtor (the [0x644d9c] artifact
-         * omitted — the precedent). */
+         * teardown = the automatic dtor (QGList::clear via
+         * [0x644d9c] = the inlined ~QList). */
     QString selectedText() const;
         /* vendor @0x4eb2d8 (~2240 B region, _ZNK9CTextEdit12
          * selectedTextEv — const, returns QString by SRET) — round
@@ -462,8 +462,8 @@ protected:
          * (u0.high==0 && u1.low=='\n' → acc=0)**; result += mid;
          * acc += len) + the advance (right(FALSE) + the paragraph-
          * change '\n' + acc=0 + mid = text() + **the C-reached
-         * mid.left(C.c) truncation**)). The iterator teardown: the
-         * [0x644d9c] artifact — the automatic dtor = the intent. */
+         * mid.left(C.c) truncation**)). The iterator teardown = the
+         * automatic dtor (QGList::clear via [0x644d9c]). */
     /* copy() — declared under public slots (moc, 2026-12-18) */
         /* vendor @0x4ebb98 (820 B, _ZN9CTextEdit4copyEv) — round
          * 8dR, IMPLEMENTED (selectedText → **the NBSP→space QRegExp
@@ -477,11 +477,9 @@ protected:
          * g1.h-g2.y vs visibleHeight decision: the scroll path
          * (walk B→C while pos < anchorC with right(TRUE) + the
          * unite accumulation + updateContents(g3)) vs viewport()->
-         * update()). THE TEARDOWN NOTE: the vendor's iterator
-         * teardown contains the [0x644d9c] CRASH-SLOT artifact (the
-         * 8dK doSelection finding) — the skeleton's AUTOMATIC
-         * destructor = the intended teardown (the artifact omitted —
-         * the QChar::null precedent). */
+         * update()). The iterator teardown (QGList::clear via
+         * [0x644d9c], the inlined ~QList) = the automatic
+         * destructor. */
     void doSelection(const QPoint&);
         /* vendor @0x4e97f8 (1852 B — _ZN9CTextEdit11doSelection
          * ERK6QPoint) — round 8dS, IMPLEMENTED (the 8dK decode
@@ -492,8 +490,8 @@ protected:
          * (it2.goTo(&cache) + the two unite loops + the cache store +
          * repaintContents), the edge checks (point.y) + **the s1-
          * CLOBBER quirk: the walk path ALWAYS timer64->start(100)** —
-         * the automatic dtors = the intended teardowns (the
-         * [0x644d9c] artifact omitted) — originally: STUB (round 8dJ
+         * the automatic dtors = the vendor's teardowns (QGList::clear
+         * via [0x644d9c]) — originally: STUB (round 8dJ
          * — the selection cluster PENDING; declared for the doAutoScroll
          * call — the 1852 B
          * decode is a future round). */

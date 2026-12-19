@@ -93,8 +93,9 @@ void NK2Widget::initUI()
                                                      (NK2Dialog does this in
                                                      its ctor instead) */
 
-    /* qApp — the vendor's slot [0x645720] is ZERO (§9c; NK2Dialog's code
-     * used the resolved slot [0x645710] = &qApp): */
+    /* qApp: the vendor loads it through .got [0x645710] (-28624(gp) at
+     * @0x4560dc), as NK2Dialog does. ([0x645720], cited here before,
+     * is QFileInfo::exists; 2026-12-19.) */
     connect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
 
     m_btnBase = 0;                                /* +204 */

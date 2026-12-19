@@ -660,16 +660,11 @@ QString VLNodeItem::dirPath()
  *    ("labsmall")) @0x4cb020/0x4cb03c — the item's column layout:
  *    col 0 = labsmall icon, col 1 = display name.
  *
- * VENDOR QUIRK: the setText/setPixmap calls are `lw t9,[got]; jalr t9`
- * through GOT slots 0x645274/0x644a24 that are ZERO in the file with
- * no reloc and no writer anywhere in the binary — QListViewItem::
- * setText/setPixmap are UND imports (dynsym 362/1100, present in the
- * vendor libqte) the modified vendor linker left WITHOUT indexed
- * stubs. Either the vendor loader pre-fills import GOT slots or the
- * sites are latent jump-to-zero bugs — unreachable either way behind
- * the dead gate. FileIconItem's ctor (@0x4dc728) uses the same slots
- * (setText(0, name)), confirming the targets. We emit the plain calls
- * (documented deviation — strictly correct).
+ * The setText/setPixmap calls go through the global .got entries
+ * 0x645274/0x644a24 (QListViewItem::setText/setPixmap, UND imports).
+ * They are zero in the file because the loader fills them; this is the
+ * standard MIPS scheme, not a quirk (corrected 2026-12-19). FileIconItem's
+ * ctor (@0x4dc728) uses the same entries. Our plain calls are exact.
  * ------------------------------------------------------------------ */
 
 VLRecentListItem::VLRecentListItem(QString& s1, QString& s2, QString& s3,

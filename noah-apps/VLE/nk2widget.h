@@ -50,16 +50,13 @@
  * The truly-zero §9c artifacts are the GOT DATA slots the code references
  * (below), not the vtables.
  *
- * Documented deviations / vendor quirks (all past the integrity gate):
- *  - The base chains hide()/closeEvent()/keyPressEvent()/resizeEvent() go
- *    through ZERO GOT data slots ([0x646230]/[0x646AD8]/[0x646FC0]/
- *    [0x64530C] — zero in the file, no relocations, no stores: §9c). The
- *    qApp references go through zero slot [0x645720] (NK2Dialog's code used
- *    the RESOLVED slot [0x645710] — the vendor's inconsistency). done()'s
- *    quit condition compares [[0x645F60]] against this — unresolvable, the
- *    comparison is dead (the slot is never written) and is OMITTED. We chain
- *    to the named bases and use qApp directly (intent-level fidelity, §9c
- *    precedent — nk2dialog.h).
+ * Base calls (corrected 2026-12-19): hide()/closeEvent()/keyPressEvent()/
+ *    resizeEvent() chain to QWidget::hide/closeEvent/keyPressEvent/
+ *    resizeEvent through global .got entries ([0x646230]/[0x646AD8]/
+ *    [0x646FC0]/[0x64530C]); these are zero in the file because the
+ *    loader fills them. qApp is the .got entry [0x645710], and done()'s
+ *    [[0x645F60]] is QApplication::main_widget (qApp->mainWidget()), now
+ *    reproduced. Our calls bind to the same targets (exact).
  *    [AUDIT 2026-12-18 — SUPERSEDED: these are NOT dead slots. Every .got
  *    entry at index >= DT_MIPS_LOCAL_GOTNO (101) is a GLOBAL entry for
  *    dynsym[13 + idx - 101], bound by ld.so at load time with no

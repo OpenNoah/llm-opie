@@ -466,10 +466,9 @@ void CTextEdit::resizeEvent(QResizeEvent* e)
  * [sp+264] SRET copy-back) + **updateContents(g3)** (@0x4ea2a8-b8);
  * **the else path** (>= vh): **viewport()->update()** (@0x4ea150-
  * 4ea174). THE TEARDOWN: the vendor's [sp+224] QList vtable store +
- * **the [0x644d9c] CRASH-SLOT call** (@0x4ea184-4ea190 — the 8dK
- * artifact) + QGListD2 + ~fc(@sp+112 = it.fc) — **the skeleton's
- * AUTOMATIC destructor = the intended teardown** (the artifact
- * omitted — the QChar::null/garbage-this precedent). Vendor
+ * QGList::clear() through .got [0x644d9c] (@0x4ea184-4ea190; the
+ * inlined ~QList, not a crash slot — see doSelection's audit note) +
+ * QGListD2 + ~fc(@sp+112 = it.fc) = the automatic destructor. Vendor
  * viewportMouseReleaseEvent @0x4ea384 (156 B): **ev->button() !=
  * LeftButton → return** ([ev+28] = b — **QEvent::posted@8 shifts the
  * QMouseEvent layout: t@4, posted@8, p@12, g@20, b@28, s@32** — the
@@ -515,10 +514,9 @@ void CTextEdit::resizeEvent(QResizeEvent* e)
  *      [108]/[112]/[116]) + **B ← A** (@0x4ec268-270 — [96]/[100]/
  *      [104]) — **all three anchors ← the press position**.
  *   6. THE TEARDOWN (@0x4ec274-4ec2c0): the [sp+168] QList vtable
- *      store + **the [0x644d9c] CRASH-SLOT call** (the 8dK artifact)
- *      + QGListD2 + ~fc(@sp+56 = it.fc) — **the skeleton's AUTOMATIC
- *      destructor = the intended teardown** (the artifact omitted —
- *      the precedent). ---- */
+ *      store + QGList::clear() via .got [0x644d9c] (the inlined
+ *      ~QList) + QGListD2 + ~fc(@sp+56 = it.fc) = the automatic
+ *      destructor. ---- */
 
 void CTextEdit::viewportMousePressEvent(QMouseEvent* e)
 {
@@ -638,8 +636,8 @@ void CTextEdit::copy()
  *          reads unicode+2 unconditionally when len != 0 — the
  *          guard (len >= 2) = the intended semantics — the
  *          QChar::null precedent) + the DEAD len==0 leg (@0x4eb4e0
- *          — the [GOT 64743c] = &QChar::null unresolved slot —
- *          the latent bug — never taken (len != 0 guaranteed).
+ *          — &QChar::null via the loader-filled .got entry 64743c —
+ *          never taken (len != 0 guaranteed).
  *        - result += mid (@0x4eb500-510) + acc += mid.len
  *          (@0x4eb514-524).
  *      THE ADVANCE (@0x4eb528): posA = it.position().m_a (@sp+84) +
@@ -656,10 +654,9 @@ void CTextEdit::copy()
  *      between the calls — documented)).
  *   5. THE EXIT (@0x4eb750): **return result** (the SRET copy
  *      @0x4eb750-75c) + the mid/result teardowns + **the iterator
- *      teardown** ([sp+232] QList vtable + **the [0x644d9c]
- *      CRASH-SLOT** (@0x4eb7f4) + QGListD2 + ~fc(@sp+120) — the
- *      8dK artifact — **the skeleton's AUTOMATIC dtor = the
- *      intended teardown**).
+ *      teardown** ([sp+232] QList vtable + QGList::clear() via .got
+ *      [0x644d9c] (@0x4eb7f4) + QGListD2 + ~fc(@sp+120) = the
+ *      automatic dtor).
  * Vendor copy @0x4ebb98 (820 B): **selected = selectedText()**
  * (the SRET @sp+36) + **pattern = QString(QChar(0x00A0))** —
  * **NBSP** (@0x4ebbd4-4ebec — the li -96 / sb 25 / sb zero 24 /
@@ -692,9 +689,8 @@ void CTextEdit::copy()
  *   **flag120 |= 1**                           (@0x4ea890-4ea8a4 —
  *      the selection-active bit — the same bit doSelection sets)
  *   THE TEARDOWN (@0x4ea8a8-4ea8ec): the [sp+144] (= it+120 = the
- *   stack member) QList vtable + **the [0x644d9c] CRASH-SLOT** +
- *   QGListD2 + ~fc(@sp+32 = it+8) — **the automatic dtor = the
- *   intended teardown** (the precedent).
+ *   stack member) QList vtable + QGList::clear() via .got [0x644d9c]
+ *   + QGListD2 + ~fc(@sp+32 = it+8) = the automatic dtor.
  * **NOTE: anchor A UNTOUCHED** (the stale value survives — literal) —
  * after selectAll: B = start, C = end, A = stale → selectedText's
  * general walk runs B→C = the whole document ✓. ---- */
@@ -1004,7 +1000,7 @@ void CTextEdit::doAutoScroll()
  * per the precedent: (1) the formula bug LITERAL (x = contentsY() +
  * point.x() — the discarded contentsX() as a bare statement); (2) the
  * iterator teardowns = the AUTOMATIC destructors (the vendor's
- * [0x644d9c] crash-slot artifact — the 8dK finding — omitted; the
+ * QGList::clear() via .got [0x644d9c] is the inlined ~QList; the
  * machine's teardown ORDER (it2 → it1 → edge) vs the skeleton's
  * (it2 dtor → edge → it1 dtor) — order-irrelevant: the destructors
  * touch no timer/flag state); (3) the s1-CLOBBER quirk LITERAL: the

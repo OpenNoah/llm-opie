@@ -1565,9 +1565,9 @@ QChar CRichText::parseHTMLSpecialChar(const QString& doc, int& pos)
      *          @0x4f68e8 legs ≡ **the NUL-append quirk for non-ASCII —
      *          automatic via the source form**; the unicode() reads are
      *          the RAW pointer arithmetic (doc.unicode() = `d ? d->unicode
-     *          : &QChar::null` — qstring.h:502 — the d==0 legs load the
-     *          zero &QChar::null GOT slot 0x64743C = the §38ce latent-
-     *          fault family; and the exit check @0x4f6488 re-reads
+     *          : &QChar::null` — qstring.h:502 — the d==0 legs load
+     *          &QChar::null from the loader-filled .got entry 0x64743C;
+     *          and the exit check @0x4f6488 re-reads
      *          source[pos] UNGUARDED — the pos==len OOB read is the
      *          source's own (transcribed literally))
      *   if (doc.unicode()[pos] != ';' && !isSpace) { pos = recoverpos;
