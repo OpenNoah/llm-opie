@@ -3152,7 +3152,7 @@ public:
          * mapping CONFIRMED**; the base inits kept (the machine's
          * inlined CTextCustomItem ctor: +4 = 1, quad 0/0/-1/0)). */
 
-    ~CTextLineBreak() {}
+    ~CTextLineBreak();    /* out of line (GLOBAL) as in the vendor */
         /* vendor D1 @0x4f23a4 (32 B) = the base pattern (the vptr
          * reset only %s no owned data). */
 
@@ -3193,7 +3193,7 @@ public:
         m_h20 = 8;
     }
 
-    ~CTextHorizontalLine() {}
+    ~CTextHorizontalLine();    /* out of line (GLOBAL) as in the vendor */
         /* vendor D1 @0x4f2404 (32 B) = the base pattern (no owned
          * data). */
 

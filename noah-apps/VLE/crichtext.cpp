@@ -4755,6 +4755,19 @@ QString CRichTextIterator::text() const
     return QString::null;
 }
 
+/* Out of line in the vendor (exported GLOBAL; the vendor emits them
+ * right after CRichTextIterator::text): CTextLineBreak D1 @0x4f23a4 /
+ * D0 @0x4f2444, CTextHorizontalLine D0 @0x4f23e4 / D1 @0x4f2404. Empty
+ * bodies; only the vptr reset to the base. Defined here (after text())
+ * this TU also compiles makeLineLayout identically. */
+CTextLineBreak::~CTextLineBreak()
+{
+}
+
+CTextHorizontalLine::~CTextHorizontalLine()
+{
+}
+
 CTextCharFormat* CRichTextIterator::format() const
 {
     /* vendor @0x4ef910 — qrichtext.cpp:1468-1472: the top-of-stack
