@@ -143,208 +143,55 @@ VLInstructor::~VLInstructor()
  *   initTabBar   @0x4dcb80  (408 B)
  *   procEnterLab @0x4de43c (3540 B)
  *   procSelectTab @0x4e202c (328 B) */
-/* initUI @0x4ddb54 (2280 B) — CALL-FLOW-LEVEL (round 8l; the
- * content-load tail PENDING the detail trace):
- *   setFixedSize(320, 214);                 (@0x4ddb8c)
- *   move(0, 0);                             (@0x4ddba4 — vtable[47]
- *                                            = QDialog::move via the
- *                                            _ZTV12VLInstructor reloc)
- *   if (m_rubric.str4 != QString(""))       (@0x4ddbc0 — operator!=
- *                                            (QString const&, char
- *                                            const*) — str4 = the
- *                                            +260 member = tagRubric
- *                                            +12, parseRubric-filled)
- *       setCaption(str4 + "－－实验指导");   (@0x4ddbe4-0x4ddc30 —
- *                                            the suffix @0x5cfdcc
- *                                            "－－实验指导"; the
- *                                            [vtable+120] = slot 30 =
- *                                            setCaption — the NK2MessageBox
- *                                            vtable note; the vendor
- *                                            calls it virtually)
- *   accel = new QAccel(this, (const char*)0);            (@0x4ddc9c — new(40) =
- *                                            sizeof(QAccel))
- *   m_tabBar = new NK2TabBar(TRUE, TRUE, this, 0);
- *                                           (@0x4ddcd4 — new(244) =
- *                                            sizeof(NK2TabBar); the
- *                                            [0x64550C] slot =
- *                                            0x459020 = NK2TabBar::C1
- *                                            — the (bool, bool,
- *                                            QWidget*, char const*)
- *                                            form verified)
- *   m_tabBar->setFixedSize(320, 30);        (@0x4ddd10)
- *   m_tabBar->move(0, 0);                   (@0x4ddd3c)
- *   connect(m_tabBar, SIGNAL(selected(int)),
- *           this, SLOT(procSelectTab(int)));
- *                                           (@0x4ddd60 — "2selected
- *                                            (int)" @0x5cfddc + "1
- *                                            procSelectTab(int)"
- *                                            @0x5cfdec)
- *   accel->insertItem(4114, -1) + connectItem(id, m_tabBar,
- *           SLOT(leftbtnClicked()));        (@0x4ddd70-0x4ddd98 —
- *                                            key 4114 = 0x1012; the
- *                                            [0x645A9C]/[0x645A64]
- *                                            stubs = insertItem/
- *                                            connectItem; the slot
- *                                            string @0x5ccfe0)
- *   accel->insertItem(4116, -1) + connectItem(id, m_tabBar,
- *           SLOT(rightbtnClicked()));       (@0x4ddda4-0x4dddd4 —
- *                                            key 4116 = 0x1014; slot
- *                                            @0x5cd020)
- *   m_textEdit = new CTextEdit(this, 0);    (@0x4ddde0 — new(196) =
- *                                            sizeof(CTextEdit); the
- *                                            [0x644EC8] slot = 0x4e6564)
- *   m_textEdit->move(10, 35);               (@0x4dde24)
- *   [this+244] = m_textEdit;                (@0x4dde28)
- *   m_textEdit->setTextFormat(1);           (@0x4dde3c — [0x645B1C] =
- *                                            0x4e5374 = CTextEdit::
- *                                            setTextFormat; 1 =
- *                                            RichText)
- *   m_textEdit->setFixedSize(300, [this+88]-79);
- *                                           (@0x4dde70 — APPROXIMATE:
- *                                            the [this+88] = the
- *                                            vendor QWidget's inline
- *                                            geometry field (the
- *                                            +72..+88 cluster — the
- *                                            layout round resolves
- *                                            it; the 214-window
- *                                            hypothesis → 135)
- *   enter = new QPushButton(QString("进入实验"), this, 0);
- *                                           (@0x4dde9c — new(176) =
- *                                            sizeof(QPushButton); the
- *                                            caption @0x5cfe00)
- *   enter->setFixedSize(70, 24);            (@0x4ddef8)
- *   enter->move((( [this+84]-[this+76] ) - ([enter+84]-[enter+76]) )/2,
- *               [textEdit+72] + ([textEdit+88]-[textEdit+80]) + 11);
- *                                           (@0x4ddf50 — APPROXIMATE:
- *                                            the same inline-geometry
- *                                            cluster; the vertical-
- *                                            centering shape —
- *                                            (windowH-btnH)/2 — with
- *                                            the y from the text-edit
- *                                            fields; pending)
- *   connect(enter, SIGNAL(clicked()),
- *           this, SLOT(procEnterLab()));    (@0x4ddf74 — "2clicked()"
- *                                            @0x5cb764 + "1procEnterLab
- *                                            ()" @0x5cfe0c)
- *   accel->insertItem(4101, -1) + connectItem(id, this,
- *           SLOT(procEnterLab()));          (@0x4ddf84-0x4ddfac —
- *                                            key 4101 = 0x1005)
- *   --- the content-load tail @0x4ddfbC-0x4de43C PENDING detail:
- *   the m_path findRev("/", -1, TRUE)/left directory extraction
- *   (@0x4de004-0x4de054 — s1 = this+236 = &m_path; the [0x6469AC]/
- *   [0x646184] stubs = findRev/left — the NK2Config::write pattern)
- *   + the CTextEdit content fill (the s2 = v0 chain @0x4de018-0x4de024
- *   + the byte-pair @0x4de040 = the "/"-ish scratch). */
+/* initUI @0x4ddb54 (2280 B), identical to the vendor (2026-12-19).
+ * Caption: str4 + tr(" -- guide") or tr(guide) when str4 is empty.
+ * Tab bar (320 x 30) with Left/Right accelerators (0x1012/0x1014); a
+ * rich-text CTextEdit at (10, 35), white paper, with the lab file's
+ * directory added to its mime source path. Only when m_b (ctor arg 2)
+ * is set is there an Enter button (70 x 24, centred below the text,
+ * accelerator 0x1005 -> procEnterLab); the text is then height() - 80
+ * high, else height() - 40. VLEMainWindow opens the guide with
+ * m_b = false, VLFileBrowser with true. */
 void VLInstructor::initUI()
 {
     setFixedSize(320, 214);
     move(0, 0);
-    if (m_rubric.str4 != QString(""))
-        setCaption(m_rubric.str4 + QString(GBK_GUIDE_SUFFIX));
+    if (m_rubric.str4 != "")
+        setCaption(m_rubric.str4 + tr(GBK_GUIDE_SUFFIX));
     else
-        setCaption(QString(GBK_GUIDE_PLAIN));   /* the vendor's 0x4de158
-                                                   else-branch */
+        setCaption(tr(GBK_GUIDE_PLAIN));
     QAccel* accel = new QAccel(this, (const char*)0);
     m_tabBar = new NK2TabBar(TRUE, TRUE, this, 0);
     m_tabBar->setFixedSize(320, 30);
     m_tabBar->move(0, 0);
     connect(m_tabBar, SIGNAL(selected(int)),
             this, SLOT(procSelectTab(int)));
-    int id = accel->insertItem(4114, -1);          /* 0x1012 — Left-ish */
+    int id = accel->insertItem(4114, -1);          /* 0x1012 */
     accel->connectItem(id, m_tabBar, SLOT(leftbtnClicked()));
-    id = accel->insertItem(4116, -1);              /* 0x1014 — Right-ish */
+    id = accel->insertItem(4116, -1);              /* 0x1014 */
     accel->connectItem(id, m_tabBar, SLOT(rightbtnClicked()));
     m_textEdit = new CTextEdit(this, 0);
     m_textEdit->move(10, 35);
-    m_textEdit->setTextFormat(Qt::RichText);       /* the 8dL fix �� == RichText */
-    /* ROUND 8ae: the layout RESOLVED — the vendor-QWidget inline
-     * geometry: fpos@68 (x@68, y@72) + crect@76 = {x1@76, y1@80,
-     * x2@84, y2@88} (QRect = {x1,y1,x2,y2}, QCOORD = Q_INT32 —
-     * qwindowdefs.h:150; the member order qrect.h:130-133; fpos/crect
-     * qwidget.h:579-580; geometry() = crect — qwidget.h:676; QColor =
-     * 8 B {pix, rgbVal} — qcolor.h). So [this+88] = crect.y2 =
-     * geometry().y() + height() - 1 = 213 → the height = 213-79 =
-     * 134 (the 8l "135" hypothesis was 1 px off — y2 is inclusive). */
-    m_textEdit->setFixedSize(300, geometry().y() + geometry().height()
-                                 - 1 - 79);
-    QPushButton* enter = new QPushButton(QString(GBK_ENTER_LAB), this, 0);
-    enter->setFixedSize(70, 24);
-    /* ROUND 8ae: the exact vendor formulas — x = ((crect.x2 -
-     * crect.x1) - (enter.crect.x2 - enter.crect.x1))/2 =
-     * (width()-1 - (70-1))/2 = (320-70)/2 = 125 (the horizontal
-     * centering); y = textEdit.fpos.y + (textEdit.crect.y2 -
-     * textEdit.crect.y1) + 11 = 35 + (134-1) + 11 = 179 (11 px below
-     * the text-edit bottom — [textEdit+72] = fpos.y, the
-     * y2-y1 = height()-1). The 8l approximation ((height-btnH)/2,
-     * y+h+11 → (125, 181)) was 2 px off. */
-    enter->move((geometry().width() - enter->width()) / 2,
-                m_textEdit->y() + m_textEdit->height() - 1 + 11);
-    connect(enter, SIGNAL(clicked()), this, SLOT(procEnterLab()));
-    id = accel->insertItem(4101, -1);              /* 0x1005 — Enter-ish */
-    accel->connectItem(id, this, SLOT(procEnterLab()));
-    /* ---- the tail (decoded round 8o) ----
-     * [the caption else-branch: the vendor laid the str4 == "" path at
-     *  0x4de158 — setCaption("实验指导" @0x5cfdd0) then b back into the
-     *  accel section; our if/else covers it — see the code above]
-     * QBrush brush(color, PatternBrush = 1);
-     *     [0x644F10] — runtime-probed: 0x2bc982e8 (libqte) → the
-     *     pointee = the pointer run 0x2bcb600c/14/1c/24 — a libqte
-     *     internal global (the QColor-ish paper color; the exact
-     *     identification pending the QColor-layout round). APPROX-
-     *     IMATE: the default brush.
-     * m_textEdit->setPaper(brush);       (@0x4ddfe8 — [0x6463F8] =
-     *                                     0x4e5854 = CTextEdit::setPaper)
-     * f = m_textEdit->mimeSourceFactory();(@0x4de018 — [0x6476B0] =
-     *                                     0x4e5920)
-     * dir = m_path.left(m_path.findRev('/', -1, TRUE) + 1);
-     *                                    (@0x4de028-0x4de060 — the
-     *                                     findRev QChar('/') via the
-     *                                     stack byte-pair; left(idx+1)
-     *                                     keeps the trailing separator)
-     * f->addFilePath(dir);               (@0x4de074 — QMimeSourceFactory::
-     *                                     addFilePath — the lab's image
-     *                                     directory for the rich text)
-     * m_textEdit->setMimeSourceFactory(f);(@0x4de08c — [0x646EB4] =
-     *                                     0x4e540c)
-     * m_textEdit->setFocus();            (@0x4de0ac — [vptr+136] =
-     *                                     vtable slot 34 — ROUND 8ap
-     *                                     RESOLVED via .rel.dyn:
-     *                                     [0x643a08] = R_MIPS_REL32 →
-     *                                     QWidget::setFocus() — the
-     *                                     a1 = f rides harmlessly)
-     * ROUND 8ap CORRECTION — the §35a "CTextEdit vtable corruption"
-     * was a PHANTOM: the raw word at 0x4e659c = lw v0,-28064(gp) →
-     * slot 0x64C6E0-0x6DA0 = **0x645940** (not 0x645960 — the old
-     * session's slot arithmetic slipped by 0x20) and [0x645940] =
-     * 0x643978 = **_ZTV9CTextEdit** — C1 sets the CORRECT vptr
-     * (0x643980 = _ZTV+8), verified against the full vtable dump:
-     * [0]/[1] = ~CTextEdit D1/D0, [4]/[5]/[9] = metaObject/className/
-     * initMetaObject (Q_OBJECT!), [55] heightForWidth, [67]
-     * keyPressEvent, [69]/[70] focusIn/Out, [75] resizeEvent, [77]
-     * showEvent, [88] paletteChange, [124]-[128] the viewport*
-     * overrides, [130] drawContentsOffset, **[135] the VIRTUAL
-     * setText(QString const&, QString const&) @0x4ed5dc (1164 B)**,
-     * [136] text(), [137] context(), [140]/[141] the _ZThn36_ thunks
-     * (the +36 secondary base — the nk2 MI family). The vtables DO
-     * carry standard R_MIPS_REL32 relocations (.rel.dyn — 6040
-     * entries; the "no relocations" note applies to the .got call
-     * slots only). The setFocus call above is now made.]
-     * initTabBar();                      (@0x4de0bc — [0x6456A0] =
-     *                                     0x4dcb80)
-     * if (m_tabBar->count() != 0)        (@0x4de0d4 — [0x646E30] =
-     *  m_tabBar->setCurrentItem(0);       0x4588b8; @0x4de240 —
-     *                                     [0x6457E0] = 0x4588fc) */
-    m_textEdit->setPaper(QBrush());       /* APPROXIMATE — the vendor
-                                            color global pending */
+    m_textEdit->setTextFormat(Qt::RichText);
+    if (m_b) {
+        m_textEdit->setFixedSize(300, height() - 80);
+        QPushButton* enter = new QPushButton(tr(GBK_ENTER_LAB), this, 0);
+        enter->setFixedSize(70, 24);
+        enter->move((width() - enter->width()) / 2,
+                    m_textEdit->y() + m_textEdit->height() - 1 + 11);
+        connect(enter, SIGNAL(clicked()), this, SLOT(procEnterLab()));
+        id = accel->insertItem(4101, -1);          /* 0x1005 */
+        accel->connectItem(id, this, SLOT(procEnterLab()));
+    } else {
+        /* no Enter button: the text area takes its space */
+        m_textEdit->setFixedSize(300, height() - 40);
+    }
+    m_textEdit->setPaper(QBrush(Qt::white, Qt::SolidPattern));
     QMimeSourceFactory* fac = m_textEdit->mimeSourceFactory();
     QString dir = m_path.left(m_path.findRev('/', -1, TRUE) + 1);
     fac->addFilePath(dir);
     m_textEdit->setMimeSourceFactory(fac);
-    m_textEdit->setFocus();               /* @0x4de0ac — [vptr+136] =
-                                           * slot 34 = QWidget::setFocus
-                                           * (round 8ap relocation-
-                                           * resolved — the §35a skip
-                                           * is lifted) */
+    m_textEdit->setFocus();
     initTabBar();
     if (m_tabBar->count() != 0)
         m_tabBar->setCurrentItem(0);

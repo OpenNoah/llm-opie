@@ -14,7 +14,7 @@
  *       @0x4e2468 (1960 B) — CALL-FLOW-LEVEL (below)
  *   D1 @0x4e33b8 (2068 B) / D0 @0x4e3bcc (2048 B)   [skeletons]
  *   initTabBar()   @0x4dcb80  (408 B)               [skeleton — 7b]
- *   initUI()       @0x4ddb54 (2280 B)               [skeleton — 7b]
+ *   initUI()       @0x4ddb54 (2280 B)               [identical]
  *   procEnterLab() @0x4de43c (3540 B)               [skeleton — 7b;
  *                           the biggest method — the lab entry action]
  *   procSelectTab(int) @0x4e202c (328 B)            [skeleton — 7b]
