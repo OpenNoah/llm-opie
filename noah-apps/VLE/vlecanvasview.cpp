@@ -9402,10 +9402,8 @@ void VLECanvasView::do_found_lian1(int x, int y)
         /* The second call — the wire segment */
         m_back = m_screen;
         VLPainter painter((QPaintDevice*)&m_screen);
-        QColor color;
-        color.setRgb(150, 150, 250);
-        QPen pen(color, 2, Qt::SolidLine);
-        painter.setPen(pen);
+        QColor color(150, 150, 250);
+        painter.setPen(QPen(color, 2, Qt::SolidLine));
         painter.drawLine(dot_x, dot_y,
                          *(int*)&m_coords576[2], *(int*)&m_coords576[3]);
         old_x = *(int*)&m_coords576[2];
