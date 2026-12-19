@@ -2805,38 +2805,40 @@ void VLECanvasView::turnObject()
      *   the plain-return paths skip both. The sub-blocks @0x5267cc-
      *   0x5267f8 are the b+delay-slot pairs (the machine's branch-delay
      *   state writes); changePictureOrSymbol follows @0x5267fc. */
-    if (adjust_key >= 84)
-        return;
-    if (adjust_key == 22 || adjust_key == 24) {
-        /* PATH A — the state swap + the turn triple */
-        auto_make_dotxy();               /* the STUB free function */
-        int jon = just_obj_no;           /* re-read AFTER the call */
-        int* e = (int*)((char*)fact_two_obj + jon * 312);
-        if (e[2] == 1)       e[2] = 3;
-        else if (e[2] == 3)  e[2] = 1;
-        makeFactImageTurn_90(jon);       /* the STUB free functions */
-        makeFactImageTurn_180(jon);
-        makeFactImageTurn_90(jon);
-    } else if (adjust_key == 1  || adjust_key == 2  || adjust_key == 6  ||
-               adjust_key == 7  || adjust_key == 8  || adjust_key == 13 ||
-               adjust_key == 14 || adjust_key == 21 || adjust_key == 23 ||
-               adjust_key == 25 || adjust_key == 61 || adjust_key == 62 ||
-               adjust_key == 82 || adjust_key == 83) {
-        /* PATH B — the state cycle + the turn pair */
-        auto_make_dotxy();               /* the STUB free function */
-        int jon = just_obj_no;           /* re-read AFTER the call */
-        int* e = (int*)((char*)fact_two_obj + jon * 312);
-        if (e[2] == 1)       e[2] = 3;
-        else if (e[2] == 3)  e[2] = 5;
-        else if (e[2] == 5)  e[2] = 7;
-        else if (e[2] == 7)  e[2] = 1;
-        makeFactImageTurn_90(jon);       /* the STUB free functions */
-        makeFactImageTurn_180(jon);
-    } else {
-        return;   /* the 68 plain-return keys — no redraw, no flag */
+    /* A switch (the vendor's jump table over keys 0..83); just_obj_no
+     * is re-read before every call (2026-12-19). */
+    switch (adjust_key) {
+    case 22: case 24:
+        /* the state swap 1 <-> 3 and the turn triple */
+        auto_make_dotxy();
+        if (FOBJ(just_obj_no).flag == 1)
+            FOBJ(just_obj_no).flag = 3;
+        else if (FOBJ(just_obj_no).flag == 3)
+            FOBJ(just_obj_no).flag = 1;
+        makeFactImageTurn_90(just_obj_no);
+        makeFactImageTurn_180(just_obj_no);
+        makeFactImageTurn_90(just_obj_no);
+        break;
+    case 1: case 2: case 6: case 7: case 8: case 13: case 14:
+    case 21: case 23: case 25: case 61: case 62: case 82: case 83:
+        /* the state cycle 1 -> 3 -> 5 -> 7 -> 1 and the turn pair */
+        auto_make_dotxy();
+        if (FOBJ(just_obj_no).flag == 1)
+            FOBJ(just_obj_no).flag = 3;
+        else if (FOBJ(just_obj_no).flag == 3)
+            FOBJ(just_obj_no).flag = 5;
+        else if (FOBJ(just_obj_no).flag == 5)
+            FOBJ(just_obj_no).flag = 7;
+        else if (FOBJ(just_obj_no).flag == 7)
+            FOBJ(just_obj_no).flag = 1;
+        makeFactImageTurn_90(just_obj_no);
+        makeFactImageTurn_180(just_obj_no);
+        break;
+    default:
+        return;     /* every other key: no redraw, no flag */
     }
-    redraw();                            /* the member STUB */
-    m_bgFlag = 1;                        /* this+212 — setBackgroundColor's flag */
+    redraw();
+    m_bgFlag = 1;                        /* this+212 */
 }
 
 /* heihezi[] record access as rows of 7 words (+0 flag, +4..+16 the
