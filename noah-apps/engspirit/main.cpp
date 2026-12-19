@@ -1,0 +1,65 @@
+/*
+ * main.cpp: program entry (vendor 0x61e010; the TU after BalanceWnd's, with no
+ * static initialiser of its own).
+ *
+ * The petData file decides the first window: if it is missing (first run) and
+ * the intro movie exists, the movie plays full screen and its destructor opens
+ * T_start_win (auto_start = true); otherwise T_start_win opens directly.
+ * T_empty_win is a black full-screen backdrop behind every window.
+ */
+#include <qpe/qpeapplication.h>
+#include <qtextcodec.h>
+#include <qcstring.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "sysset.h"
+#include "startwin.h"
+#include "pecommon.h"
+
+CaptureSysKey *Sg_co_key;
+
+int main(int argc, char **argv)
+{
+    QPEApplication a(argc, argv);
+    a.setDefaultCodec(QTextCodec::codecForName("gbk"));
+
+    QCString dir("/mnt/UsrDisk/学习/宠物创世纪");
+    char cmd[500];
+    sprintf(cmd, "test -d %s || mkdir -p %s", (const char *)dir, (const char *)dir);
+    system(cmd);
+
+    FILE *fp;
+
+    QPEApplication::grabKeyboard();
+    Sg_co_key = new CaptureSysKey(&a, 0);
+
+    T_empty_win *empty_win = new T_empty_win();
+    empty_win->show();
+
+    if (!InitMp3())
+        puts("\n**PET**  InitMp3() error !");
+
+    QObject::connect(qApp, SIGNAL(lastWindowClosed()), qApp, SLOT(quit()));
+
+    fp = fopen("/Settings/pe/petData", "r");
+    if (fp == NULL) {
+        fp = fopen("/mnt/UsrDisk/学习/宠物创世纪/head_movie.avi", "r");
+        if (fp == NULL)
+            goto start;
+        fclose(fp);
+        T_head_movie *movie = new T_head_movie("/mnt/UsrDisk/学习/宠物创世纪/head_movie.avi", true);
+        movie->showFullScreen();
+    } else {
+        fclose(fp);
+start:
+        T_start_win *start_win = new T_start_win();
+        start_win->show();
+    }
+    return a.exec();
+    /* Unreachable, and removed by the compiler, but it is why the vendor's
+     * epilogue has the two-destination cleanup (return / fall through to the
+     * implicit "return 0"). Which statement the vendor had here left no trace;
+     * any non-empty statement gives the same code. */
+    delete Sg_co_key;
+}
