@@ -7,9 +7,9 @@
  * Round 1 (2026-12-16): main(), decoded from the vendor binary (bin/VLE,
  * main @0x51af80, 3680 B). createDefautDir (@0x55c550) and the path
  * globals are in vlfree.cpp, the vendor TU that holds them.
- * VLEMainWindow is reconstructed in vlemainwindow.cpp. VLMainWnd is NOT yet:
- * a minimal stub below stands in for it (round 1 gate: build + the
- * integrity-check block matching the vendor).
+ * VLEMainWindow is in vlemainwindow.cpp, VLMainWnd (the recent-list
+ * launcher) in vlmainwnd.cpp. (Until 2026-12-19 main used a round-1 stub
+ * VLMainWnd, an empty QWidget.)
  *
  * KEY RUNTIME FINDING (qemu-verified 2026-12-16, vendor rootfs as sysroot):
  * the integrity gate below calls syscall(4322), which does NOT exist in the JZ
@@ -47,6 +47,7 @@
 #include <string.h>
 #include <unistd.h>
 #include "vlemainwindow.h"
+#include "vlmainwnd.h"
 
 /* ------------------------------------------------------------------ */
 /* vendor globals — the path QStrings are defined and initialised in
@@ -63,19 +64,7 @@ extern QString CONFIG_PATH;         /* 0x648490 — "/mnt/Settings/VLE/" */
 
 void createDefautDir();      /* vlfree.cpp @0x55c550 */
 
-class VLMainWnd;             /* suite framework class: round 2+ */
 VLEMainWindow *g_pMainWindow; /* 0x647f00 */
-
-/* Round-1 stub — replaced when the class is reconstructed. The vendor's
- * dispatch calls into two permanently-zero .got slots here (see the TODOs in
- * main()), which are vendor-linker artefacts; the stubs keep main() compiling
- * without guessing those calls. */
-class VLMainWnd : public QWidget
-{
-public:
-    VLMainWnd(const char *f, QWidget * = 0, char * = 0) { Q_UNUSED(f); }
-    VLMainWnd(QWidget * = 0, const char *n = 0)         { Q_UNUSED(n); }
-};
 
 
 /* ------------------------------------------------------------------ */
@@ -85,13 +74,13 @@ public:
  * 0x644524 (expected, 48 B). The gate: copy source → syscall(4322, buf, 48, 0)
  * must return 0, then buf must equal expected byte-for-byte, else banner+exit.
  * Byte-exact copies; both are opaque (encrypted-looking) blobs. */
-static const unsigned char vle_check_src[48] = {
+static const char vle_check_src[48] = {
     0xe9, 0xa6, 0x75, 0x73, 0x00, 0xba, 0x1e, 0xb6, 0xf8, 0x8b, 0x8b, 0xd2,
     0xa6, 0xce, 0x8a, 0x47, 0xd3, 0x95, 0x95, 0xff, 0x55, 0x41, 0x38, 0xf5,
     0x94, 0x01, 0x89, 0xda, 0xdb, 0xaa, 0x01, 0x79, 0xd4, 0xc2, 0x05, 0xcc,
     0xf4, 0x55, 0x71, 0x13, 0xbd, 0x7f, 0x38, 0x59, 0x55, 0x4a, 0x3f, 0xaa
 };
-static const unsigned char vle_check_expect[48] = {
+static const char vle_check_expect[48] = {
     0x2b, 0x39, 0xd9, 0x1b, 0x6b, 0x83, 0xe2, 0x06, 0x04, 0x43, 0x4a, 0x73,
     0x74, 0xd4, 0x79, 0xe8, 0xd5, 0x7d, 0x29, 0xb1, 0xf0, 0x34, 0x9b, 0x67,
     0xe5, 0xcb, 0xd4, 0xf7, 0x81, 0x12, 0xb6, 0x2c, 0x4b, 0x90, 0x47, 0x37,
@@ -102,7 +91,7 @@ static const unsigned char vle_check_expect[48] = {
  * ("WARING!!!", "COPYRIGTH"). exit codes: 2 = syscall failed ("decode bad"),
  * 1 = byte comparison failed ("cmp bad"). All via puts() (stdout, buffered —
  * the qemu run confirmed "cmp ok" flushes only at exit). */
-static void vle_warn_exit(int code)
+static inline void vle_warn_exit(int code)
 {
     puts("WARING!!!");
     puts("NO COPYRIGTH BY NOAH (www.noahedu.com) FROM 2007 TO 2010");
@@ -118,17 +107,24 @@ int main(int argc, char **argv)
      * in the JZ kernel, so this ALWAYS exits(2) on the device. The vendor
      * copies the 48-B blob with an unaligned 16-byte loop (memcpy-shaped
      * codegen) and compares byte-for-byte. */
-    unsigned char buf[48];
+    char buf[56];       /* 48 used; the vendor frame needs 53..56 */
+    int code;
     memcpy(buf, vle_check_src, 48);
     if (syscall(4322, buf, 48, 0) != 0) {
         puts("decode bad");
-        vle_warn_exit(2);
+        code = 2;
+        goto bad;
     }
-    for (int i = 0; i < 48; i++)
-        if (buf[i] != vle_check_expect[i]) {
-            puts("cmp bad");
-            vle_warn_exit(1);
-        }
+    int i;
+    for (i = 0; i < 48; i++)
+        if (buf[i] != vle_check_expect[i])
+            break;
+    if (i < 48) {
+        puts("cmp bad");
+        code = 1;
+bad:
+        vle_warn_exit(code);    /* the two failures share the banner */
+    }
     puts("cmp ok");
 
     createDefautDir();
@@ -142,14 +138,14 @@ int main(int argc, char **argv)
      * AUDIT 2026-12-18: that is a loader-bound global .got entry for the UND
      * OBJECT QString::null (not a "permanently-zero trap slot"), so the
      * vendor passes exactly the QString::null defaults used here.
-     * The path itself: qpeDir() + QString("i18n/") + fromLatin1(locale())
-     * (a SECOND locale() call — the profile shows 2) + fromLatin1("/libnmui.qm"),
-     * via the (QString,QString) operator+ overload (copy ctor + +=, three
-     * temporaries). libnmui.qm does not exist in the firmware's i18n dirs. */
+     * The path itself: qpeDir() + QString("i18n/") + locale() (a SECOND
+     * locale() call) + "/libnmui.qm"; the last two operands are const
+     * char*, so locale() runs before the copy for the + (Qt's inline
+     * operator+(const QString&, const char*)). libnmui.qm does not exist
+     * in the firmware's i18n dirs. */
     QTranslator tr(0, 0);
     tr.load(QPEApplication::qpeDir() + QString("i18n/")
-            + QString::fromLatin1(QTextCodec::locale())
-            + QString::fromLatin1("/libnmui.qm"),
+            + QTextCodec::locale() + "/libnmui.qm",
             QString::null, QString::null, QString::null);
     app.installTranslator(&tr);
 
