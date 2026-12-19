@@ -929,12 +929,15 @@ void ServerApplication::usbChange( const QString &msg )
             char udcBuf2[34];         // vendor re-reads /proc/jz/mmc
             f = fopen( "/proc/jz/mmc", "r" );
             if ( f ) { fscanf( f, "%s", udcBuf2 ); fclose( f ); }
-            cmd = " ";
+            /* vendor: cmd = " " is assigned in each arm after the INSERT
+               test (the found&&mmcblk0b arm loads " " in a bnez delay slot) */
             if ( !strstr( udcBuf2, "INSERT" ) || !mmcblk0b ) {
+                cmd = " ";
                 if ( ssfdc1 )
                     cmd += "kill -9 `fuser -m  /mnt/UsrDisk ` ; ";
                 cmd += " killall -9  nflash dc dv  sfcplayer  gbcplayer nesplayer  driller  bomberclone mame;  \t\t\t   umount -f /mnt/UsrDisk; \t\t\t   modprobe jz4740_udc udc_debug=0; \t\t\t   modprobe g_file_storage file=/dev/ssfdc1 ";
             } else {
+                cmd = " ";
                 cmd += " kill -9 `fuser  -m /mnt/mmc `; ";
                 if ( ssfdc1 )
                     cmd += " kill -9 `fuser  -m /mnt/UsrDisk`; ";
@@ -1136,11 +1139,13 @@ void ServerApplication::powerChange( const QString &msg )
             FILE *f = fopen( "/proc/jz/rtc", "rw" );
             if ( f ) {
                 fscanf( f, "%s", rtcBuf );
-                fclose( f );
+                /* vendor: strstr first, then fclose in each arm */
                 if ( strstr( rtcBuf, "ENABLE" ) ) {
+                    fclose( f );
                     sysScript( "echo  0 > /proc/jz/rtc " );
                     rtcEnabled = true;
                 } else {
+                    fclose( f );
                     rtcEnabled = false;
                 }
             }
