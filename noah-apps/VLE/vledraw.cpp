@@ -166,10 +166,10 @@ void VLEDraw::redraw(QPixmap& pm)
         if (e[2] == 0)
             break;                            /* the flag@+8 */
         int type = e[1];                      /* the type@+4 */
-        if (type == 91)
-            Draw_xianquan_and_citie(i);
-        else if (type == 92)
+        if (type == 92)
             Draw_qiege_and_jinshugan(i);
+        else if (type == 91)
+            Draw_xianquan_and_citie(i);
     }
     Draw_two_obj();
     Draw_ddszkg();
