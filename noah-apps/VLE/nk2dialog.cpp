@@ -186,10 +186,11 @@ int NK2Dialog::buttonNo(WindowDecorationInterface::Button b) const
 {
     /* vendor @0x43a11c (152 B, const): maps the Button enum to a child
      * index; out-of-range → 0. */
-    if ((unsigned)(b - 4) < 16) {
-        if (b - 4 < m_btnBase)
-            return m_btnBase - (b - 4) - 1;
-        return m_btnBase + GetCustomButtons() - (b - 4) - 1;
+    int n = b - 4;          /* kept in a register (vendor s1) */
+    if ((unsigned)n < 16) {
+        if (n < m_btnBase)
+            return m_btnBase - n - 1;
+        return m_btnBase + GetCustomButtons() - n - 1;
     }
     return 0;
 }
@@ -221,13 +222,13 @@ void NK2Dialog::ButtonClicked(WindowDecorationInterface::Button b)
 {
     /* vendor @0x43a888 (196 B): in-range buttons synthesise a click on
      * the skin button — unless it is disabled (widget_state bit1). */
-    if ((unsigned)(b - 4) < 16) {
-        NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
-        if (btn && !btn->testWState(WState_Disabled))
-            btn->click(QPoint(0, -1));
-    } else {
-        NMTitleButtonsInterface::ButtonClicked(b);
+    if ((unsigned)(b - 4) >= 16) {
+        NMTitleButtonsInterface::ButtonClicked(b);   /* tail call laid out first */
+        return;
     }
+    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
+    if (btn && !btn->testWState(WState_Disabled))
+        btn->click(QPoint(0, -1));
 }
 
 int NK2Dialog::GetButtonWidth(WindowDecorationInterface::Button b)
@@ -259,13 +260,12 @@ QString NK2Dialog::GetButtonTip(WindowDecorationInterface::Button b)
     /* vendor @0x43a1b4 (240 B, sret QString; declared const there — see
      * header note). In-range: the skin button's text; null skin button →
      * QString::null (vendor copies the shared-null global @slot 0x6451bc). */
-    if ((unsigned)(b - 4) < 16) {
-        NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
-        if (btn)
-            return btn->text();
-        return QString::null;
-    }
-    return NMTitleButtonsInterface::GetButtonTip(b);
+    if ((unsigned)(b - 4) >= 16)
+        return NMTitleButtonsInterface::GetButtonTip(b);   /* base call laid out first */
+    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
+    if (btn)
+        return btn->text();
+    return QString::null;
 }
 
 /* ------------------------------------------------------------------ */

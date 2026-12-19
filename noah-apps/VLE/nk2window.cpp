@@ -168,10 +168,11 @@ void NK2Window::titleBarChildRemoved(QWidget *w)
 int NK2Window::buttonNo(WindowDecorationInterface::Button b) const
 {
     /* vendor @0x437ba0 (152 B, const — NK2Widget's 152) */
-    if ((unsigned)(b - 4) < 16) {
-        if (b - 4 < m_btnBase)
-            return m_btnBase - (b - 4) - 1;
-        return m_btnBase + GetCustomButtons() - (b - 4) - 1;
+    int n = b - 4;          /* kept in a register (vendor s1) */
+    if ((unsigned)n < 16) {
+        if (n < m_btnBase)
+            return m_btnBase - n - 1;
+        return m_btnBase + GetCustomButtons() - n - 1;
     }
     return 0;
 }
@@ -202,13 +203,13 @@ QImage NK2Window::GetButtonImage(WindowDecorationInterface::Button b,
 void NK2Window::ButtonClicked(WindowDecorationInterface::Button b)
 {
     /* vendor @0x438250 (196 B — NK2Widget's 196) */
-    if ((unsigned)(b - 4) < 16) {
-        NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
-        if (btn && !btn->testWState(WState_Disabled))
-            btn->click(QPoint(0, -1));
-    } else {
-        NMTitleButtonsInterface::ButtonClicked(b);
+    if ((unsigned)(b - 4) >= 16) {
+        NMTitleButtonsInterface::ButtonClicked(b);   /* tail call laid out first */
+        return;
     }
+    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
+    if (btn && !btn->testWState(WState_Disabled))
+        btn->click(QPoint(0, -1));
 }
 
 int NK2Window::GetButtonWidth(WindowDecorationInterface::Button b)
@@ -237,13 +238,12 @@ int NK2Window::GetButtonIntervalWidth(WindowDecorationInterface::Button b)
 QString NK2Window::GetButtonTip(WindowDecorationInterface::Button b)
 {
     /* vendor @0x437c38 (240 B — NK2Widget's 240, sret QString) */
-    if ((unsigned)(b - 4) < 16) {
-        NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
-        if (btn)
-            return btn->text();
-        return QString::null;
-    }
-    return NMTitleButtonsInterface::GetButtonTip(b);
+    if ((unsigned)(b - 4) >= 16)
+        return NMTitleButtonsInterface::GetButtonTip(b);   /* base call laid out first */
+    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
+    if (btn)
+        return btn->text();
+    return QString::null;
 }
 
 /* ------------------------------------------------------------------ */
