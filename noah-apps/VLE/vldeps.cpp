@@ -565,19 +565,19 @@ VLNodeItem::~VLNodeItem()
 void VLNodeItem::setNode(QDomNode& node)
 {
     m_node = node;
-    if (m_node.isNull()) {
+    if (!m_node.isNull()) {      /* vendor block order */
+        QDomElement el = m_node.toElement();
+        m_strTag = el.tagName();
+        m_strName = el.attribute("name");
+        if (m_strTag == "item")
+            m_strDir = el.attribute("dms_id");
+        else
+            m_strDir = el.attribute("dir");
+    } else {
         VLNodeItem tmp;          /* vendor no-op pair @0x4d1798 — the
                                   * ctor+dtor of a stack local; only
                                   * observable via the dtor trace */
-        return;
     }
-    QDomElement el = m_node.toElement();
-    m_strTag = el.tagName();
-    m_strName = el.attribute("name");
-    if (m_strTag == "item")
-        m_strDir = el.attribute("dms_id");
-    else
-        m_strDir = el.attribute("dir");
 }
 
 /* VLNodeItem::dirPath @0x4d7d78 (2444 B), identical to the vendor

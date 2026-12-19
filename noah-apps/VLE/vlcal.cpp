@@ -973,7 +973,7 @@ int pancal(QString st, float* result)
     QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
     strcpy(s, cs.data());
     for (i = 0; s[i] != 0; i++) {
-        if (i > 0 && (s[i] == 'e' || s[i] == 'E') && s[i - 1] >= '0' && s[i - 1] <= '9'
+        if (i > 0 && (s[i] == 'e' || s[i] == 'E') && (s[i - 1] >= '0' && s[i - 1] <= '9')
             && (s[i + 1] == '+' || s[i + 1] == '-'))
             i++;
         if (!(s[i] >= '0' && s[i] <= '9') && s[i] != '>' && s[i] != '<' && s[i] != '='
