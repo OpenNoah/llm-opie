@@ -304,38 +304,26 @@ void VLInstructor::initTabBar()
  *   [~QGArray + the temp releases + QFile D1 → return] */
 void VLInstructor::procEnterLab()
 {
-    QString p = m_path + FILE_EXTENDED_NAME;
-    QFile f(p);
+    QFile f(m_path + FILE_EXTENDED_NAME);
     if (!f.exists()) {
-        /* round 8aa: the 8n quirk corner RESOLVED — the vendor's
-         * information returns exec_result - 1 (the common impl
-         * @0x441060) and the caller captures it (move s0,v0
-         * @0x4de5dc) BEFORE the releases; beqz s0 @0x4de6f8 →
-         * showMainWindow(0) @0x4dec24. So: ACCEPTED (exec == 1 →
-         * r == 0) → the bare main window opens; otherwise the
-         * QFile D1 + return. */
         int r = NK2MessageBox::information(this, QString(""),
             tr(GBK_LAB_NOT_EXIST), tr(GBK_YES), tr(GBK_NO),
             QString::null, 0, -1);           /* tr() on all three (Ghidra) */
         if (r == 0)
             showMainWindow(0);
-        return;
+    } else {
+        QString file = m_path + FILE_EXTENDED_NAME;
+        QString pkgPath("");
+        QString title = m_rubric.str4;
+        if (m_pkg) {
+            pkgPath = QString(m_pkg->m_strPath);
+            file.replace(0, QString(m_pkg->m_strMountDir).length() + 1,
+                         QString(""));
+        }
+        addRecentItemToList(file, pkgPath, title);
+        showMainWindow(QTextCodec::codecForName("GBK")
+                           ->fromUnicode(m_path + FILE_EXTENDED_NAME));
     }
-    /* Ghidra + objdump (2026-12-18): the recent entry records the
-     * package path (m_pkg+0, copied as by a by-value getter) when the
-     * lab lives in a package. Ours always passed "", so package labs
-     * reopened from the recent list lost their package. */
-    QString file = m_path + FILE_EXTENDED_NAME;
-    QString pkgPath("");
-    QString title = m_rubric.str4;
-    if (m_pkg) {
-        pkgPath = QString(m_pkg->m_strPath);
-        file.replace(0, QString(m_pkg->m_strMountDir).length() + 1,
-                     QString(""));
-    }
-    addRecentItemToList(file, pkgPath, title);
-    showMainWindow(QTextCodec::codecForName("GBK")
-                       ->fromUnicode(m_path + FILE_EXTENDED_NAME));
 }
 
 /* procSelectTab @0x4e202c (328 B) — INSTRUCTION-LEVEL (round 8m):
