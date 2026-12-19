@@ -622,7 +622,7 @@ void fact_to_obj()
  *   then e2 == Y → D; else the next wire.
  *   D (e2 == Y): e1 ∈ {A24,A28} → 1; else the scan-recurse on e1;
  *   then the next wire.
- * - THE SCAN (ffj_scan): j = 0..499 (the anon[j].+0 == 0 terminator /
+ * - THE SCAN (inline in each block): j = 0..499 (the anon[j].+0 == 0 terminator /
  *   the 500 bound); the FIRST j with anon[j].+28 or +24 == otherEnd →
  *   **found_first_jie(j)** (the RECURSION — its 0 → the scan STOPS
  *   (the block's exit — NOT j+1); its 1 → return 1). (The a0 = j at
@@ -630,96 +630,88 @@ void fact_to_obj()
  * - THE RETURNS: 1 = "found/connects" (the 0x5C4AAC li v0,1); 0 = the
  *   0x5C4AB8 move v0,zero epilogue. (make_dlk_link's bnez → the
  *   skip-creation.) */
-int found_first_jie(int n);
-
-/* ffj_scan — the block's inner j-scan (the 0x5C487C/0x5C4914/0x5C49AC/
- * 0x5C4A44 copies — the SAME shape): the first j whose +28/+24 matches
- * → the recursion; its result IS the scan's result. */
-static int ffj_scan(int otherEnd)
-{
-    int j;
-    for (j = 0; j < 500; j++) {
-        int* e = dianzu + j * 20;   /* the 80-B stride */
-        if (e[0] == 0)                 /* +0 — the terminator */
-            return 0;
-        if (e[7] == otherEnd)          /* +28 — the machine's first */
-            return found_first_jie(j);
-        if (e[6] == otherEnd)          /* +24 */
-            return found_first_jie(j);
-    }
-    return 0;                          /* the 500 bound */
-}
-
+/* Source shape (2026-12-19): four sequential ifs, each with its own
+ * inline j-scan, every field re-read from the arrays (the vendor reloads
+ * after each recursive call); wires through a row view, dianzu through a
+ * whole-array view. Same behaviour as the earlier helper/goto version.
+ * Remaining diff: the vendor reloads the dianzu GOT entry instead of
+ * keeping it in s2 (one extra saved register in ours). */
+#define DX ((int (*)[212])dianxian)
+#define DZ (*(int (*)[500][20])dianzu)
 int found_first_jie(int n)
 {
-    if (dianzu[0] == 0)             /* the entry0-active gate */
+    int i, j;
+    if (dianzu[0] == 0 || DZ[n][1] == 1)
         return 0;
-    {
-        int* en = dianzu + n * 20;
-        if (en[1] == 1)                /* +4 — the VISITED guard */
+    DZ[n][1] = 1;            /* visited */
+    for (i = 0; i < 500; i++) {
+        if (DX[i][205] == 0)
             return 0;
-        en[1] = 1;                     /* the mark (the 0x5C47E8) */
-        int X = en[6];                 /* +24 */
-        int Y = en[7];                 /* +28 */
-        int A24 = dianzu[6];        /* entry0's +24 */
-        int A28 = dianzu[7];        /* entry0's +28 */
-        int i;
-        for (i = 0; i < 500; i++) {
-            int* w = dianxian + i * 212;
-            int e1, e2;
-            if (w[205] == 0)           /* +820 — the terminated list */
-                return 0;
-            e1 = w[2];                 /* +8 */
-            e2 = w[3];                 /* +12 */
-
-            if (e1 == X) {
-                /* BLOCK A (@0x5C4850) */
-                if (e2 == A24 || e2 == A28)
-                    return 1;
-                if (ffj_scan(e2))
-                    return 1;
-                if (e2 == X)
-                    goto blockB;
-                goto checkC;           /* the A-exit C-chain @0x5C4800 */
+        if (DX[i][2] == DZ[n][6]) {
+            if (DX[i][3] == DZ[0][6] ||
+                DX[i][3] == DZ[0][7])
+                return 1;
+            for (j = 0; j < 500; j++) {
+                if (DZ[j][0] == 0)
+                    break;
+                if (DX[i][3] == DZ[j][6] ||
+                    DX[i][3] == DZ[j][7]) {
+                    if (found_first_jie(j))
+                        return 1;
+                    break;
+                }
             }
-            if (e2 == X)
-                goto blockB;           /* the e1 != X path @0x5C47F8 */
-            goto checkC;
-        checkC:                        /* @0x5C4800 */
-            if (e1 == Y)
-                goto blockC;
-            if (e2 == Y)
-                goto blockD;
-            continue;                  /* the next wire */
-        blockB:                        /* @0x5C48EC */
-            if (e1 == A24 || e1 == A28)
+        }
+        if (DX[i][3] == DZ[n][6]) {
+            if (DX[i][2] == DZ[0][6] ||
+                DX[i][2] == DZ[0][7])
                 return 1;
-            if (ffj_scan(e1))
+            for (j = 0; j < 500; j++) {
+                if (DZ[j][0] == 0)
+                    break;
+                if (DX[i][2] == DZ[j][6] ||
+                    DX[i][2] == DZ[j][7]) {
+                    if (found_first_jie(j))
+                        return 1;
+                    break;
+                }
+            }
+        }
+        if (DX[i][2] == DZ[n][7]) {
+            if (DX[i][3] == DZ[0][6] ||
+                DX[i][3] == DZ[0][7])
                 return 1;
-            if (e1 == Y)
-                goto blockC;           /* the B-exit @0x5C496C */
-            if (e2 == Y)
-                goto blockD;           /* the B-exit D-check @0x5C4818 */
-            continue;
-        blockC:                        /* @0x5C4984 */
-            if (e2 == A24 || e2 == A28)
+            for (j = 0; j < 500; j++) {
+                if (DZ[j][0] == 0)
+                    break;
+                if (DX[i][3] == DZ[j][6] ||
+                    DX[i][3] == DZ[j][7]) {
+                    if (found_first_jie(j))
+                        return 1;
+                    break;
+                }
+            }
+        }
+        if (DX[i][3] == DZ[n][7]) {
+            if (DX[i][2] == DZ[0][6] ||
+                DX[i][2] == DZ[0][7])
                 return 1;
-            if (ffj_scan(e2))
-                return 1;
-            if (e2 == Y)
-                goto blockD;           /* the C'-exit @0x5C4A10 */
-            continue;
-        blockD:                        /* @0x5C4A18 */
-            if (e1 == A24 || e1 == A28)
-                return 1;
-            if (ffj_scan(e1))
-                return 1;
-            continue;                  /* the next wire (the s0+=848
-                                          delay-slot @0x5C4A98) */
+            for (j = 0; j < 500; j++) {
+                if (DZ[j][0] == 0)
+                    break;
+                if (DX[i][2] == DZ[j][6] ||
+                    DX[i][2] == DZ[j][7]) {
+                    if (found_first_jie(j))
+                        return 1;
+                    break;
+                }
+            }
         }
     }
     return 0;
 }
+#undef DX
+#undef DZ
 
 int make_dlk_link()
 {
