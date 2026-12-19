@@ -221,8 +221,7 @@ int VLPackage::readPackageInfo()
         m_errCache = 1;
         return 1;
     }
-    char tsbuf[256];
-    memset(tsbuf, 0, sizeof(tsbuf));
+    char tsbuf[256] = "";               /* vendor: "" byte copy + memset 255 */
     sprintf(tsbuf, "%d_%02d%02d%02d%03d", (int)fi.size(),
             fi.lastModified().time().hour(),
             fi.lastModified().time().minute(),
@@ -236,16 +235,11 @@ int VLPackage::readPackageInfo()
         system(buf);
     }
     mountISO();
-    {
-        QString dirSlash = m_strMountDir;
-        dirSlash += QString::fromLatin1("/", -1);
-        QString infoPath = dirSlash;
-        infoPath += PACK_CONFIG_INFO_NAME;
-        QFileInfo fi2(infoPath);
-        /* vendor quirk: the exists() result is discarded — both paths
-         * merge at parseInfo (the `li v0,2` delay slot is dead) */
-        (void)fi2.exists();
-    }
+    QString infoPath = m_strMountDir + "/" + PACK_CONFIG_INFO_NAME;
+    QFileInfo fi2(infoPath);
+    /* vendor quirk: the exists() result is discarded — both paths
+     * merge at parseInfo (the `li v0,2` delay slot is dead) */
+    (void)fi2.exists();
     parseInfo();
     parseTagConfig();
     return 0;   /* vendor: unspecified (v0 clobbered); no caller checks */
