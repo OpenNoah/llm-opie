@@ -180,49 +180,56 @@ QImage NK2Calculator::GetButtonImage( WindowDecorationInterface::Button button, 
     if ( state & 1 )
         alt = ( (uint)state >> 1 ) & 1;
 
-    if ( button == 5 ) {
-        if ( bSciMode ) {
+    switch ( button ) {
+    case 4:
+        if ( !bSciMode ) {
+            if ( alt )
+                NK2_BTN_IMAGE( "pic_to_scical_btn2.png" );
+            else
+                NK2_BTN_IMAGE( "pic_to_scical_btn.png" );
+        } else if ( iCalSort != 1 ) {
+            // Vendor: the same picture for both states (two identical blocks).
+            if ( alt )
+                NK2_BTN_IMAGE( "pic_degree_btn_.png" );
+            else
+                NK2_BTN_IMAGE( "pic_degree_btn_.png" );
+        } else {
+            if ( alt )
+                NK2_BTN_IMAGE( "pic_degree_btn2.png" );
+            else
+                NK2_BTN_IMAGE( "pic_degree_btn.png" );
+        }
+        break;
+    case 5:
+        if ( !bSciMode ) {
+            if ( pSimplePage->iSpeakerOn == 1 ) {
+                if ( alt )
+                    NK2_BTN_IMAGE( "pic_speakeron2.png" );
+                else
+                    NK2_BTN_IMAGE( "pic_speakeron.png" );
+            } else {
+                if ( alt )
+                    NK2_BTN_IMAGE( "pic_speakeroff2.png" );
+                else
+                    NK2_BTN_IMAGE( "pic_speakeroff.png" );
+            }
+        } else {
             if ( alt )
                 NK2_BTN_IMAGE( "pic_jinzhi_btn2.png" );
             else
                 NK2_BTN_IMAGE( "pic_jinzhi_btn.png" );
-        } else if ( pSimplePage->iSpeakerOn == 1 ) {
-            if ( alt )
-                NK2_BTN_IMAGE( "pic_speakeron2.png" );
-            else
-                NK2_BTN_IMAGE( "pic_speakeron.png" );
-        } else {
-            if ( alt )
-                NK2_BTN_IMAGE( "pic_speakeroff2.png" );
-            else
-                NK2_BTN_IMAGE( "pic_speakeroff.png" );
         }
-    } else if ( button == 6 ) {
+        break;
+    case 6:
         if ( bSciMode ) {
             if ( alt )
                 NK2_BTN_IMAGE( "pic_to_simplecal_btn2.png" );
             else
                 NK2_BTN_IMAGE( "pic_to_simplecal_btn.png" );
         }
-    } else if ( button == 4 ) {
-        if ( !bSciMode ) {
-            if ( alt )
-                NK2_BTN_IMAGE( "pic_to_scical_btn2.png" );
-            else
-                NK2_BTN_IMAGE( "pic_to_scical_btn.png" );
-        } else if ( iCalSort == 1 ) {
-            if ( alt )
-                NK2_BTN_IMAGE( "pic_degree_btn2.png" );
-            else
-                NK2_BTN_IMAGE( "pic_degree_btn.png" );
-        } else {
-            // RE round 8: pic_degree_btn_.png for both alt states (two identical
-            // blocks at 0x111a4/0x11ce4).
-            if ( alt )
-                NK2_BTN_IMAGE( "pic_degree_btn_.png" );
-            else
-                NK2_BTN_IMAGE( "pic_degree_btn_.png" );
-        }
+        break;
+    default:
+        break;
     }
     return img;
 }

@@ -1,33 +1,19 @@
 /*
  * MySelfNewLineClass -- see myselfnewline.h.
  *
- * The wrap logic follows the vendor's constructor (RE: names are ours; the control flow
- * follows the decompiled code of MySelfNewLineClass::MySelfNewLineClass(char*, uint)).
- * RUNTIME-VERIFIED 2026-12-15 (fix pass round 2c): tests/msnl_test.c dlopen's the
- * vendor and our libscical.so and compares the wrap ctor over 36 strings x 8 widths
- * (289 cases, 0 mismatches; the uchar* ctor spot-checked).  The remaining 860-vs-880
- * byte size delta in the char* ctor is codegen only (callee profile identical: 8/8).
+ * The wrap constructor is written as plain loops with the vendor's control flow (fdiff:
+ * register allocation and loop-variable choice remain). Runtime check: tests/msnl_test.c
+ * loads the vendor and our libscical.so and compares the wrap constructor over 36
+ * strings x 8 widths (289 cases, 0 mismatches).
  */
 #include "myselfnewline.h"
 
 #include <string.h>
 
-// RE: characters that continue a word when searching backwards for a break point:
-// '.', digits, and letters (the vendor's character tests, kept as they are).
-// The vendor tests inline (no call); always_inline keeps the call sequence the same.
-static inline __attribute__((always_inline)) bool msnlContinueWord( char c )
-{
-    if ( c == '.' )
-        return true;
-    if ( !( c > '/' ) )
-        return false;
-    if ( !( (unsigned char)( c - 0x3a ) > 6 ) )
-        return false;
-    if ( !( (unsigned char)( c + 0xa5 ) > 5 ) )
-        return false;
-    return c < '{';
-}
-
+// Wraps s at width w: each line takes up to w characters; a line ends after a blank or a
+// newline inside the window, after a blank / CR / newline (and a following newline) just
+// past it, or -- inside a word -- after the last character that is not a letter, digit or
+// '.' (a blank is then inserted). A word longer than the window is cut at the window end.
 MySelfNewLineClass::MySelfNewLineClass( char *s, unsigned int w )
     : QString()
 {
@@ -39,65 +25,46 @@ MySelfNewLineClass::MySelfNewLineClass( char *s, unsigned int w )
     char *buf = new char[ size ];
     memset( buf, 0, size );
 
-    unsigned int out = 0;   // write index into buf
-    unsigned int pos = 0;   // start of the next segment in s
-    if ( len != 0 ) {
-        unsigned int limit = w;     // end of the window for this segment
-        do {
-            unsigned int end;       // end of the segment to copy
-            bool sp;                // a blank is inserted after the segment (line break)
-
-            if ( limit < len ) {
-                end = pos;
-                // Scan for the first blank or newline inside the window.
-                if ( pos < limit && s[pos] != ' ' && s[pos] != '\n' ) {
-                    while ( ++end != limit ) {
-                        if ( s[end] == ' ' || s[end] == '\n' )
-                            break;
-                    }
-                }
-                if ( end == limit ) {
-                    // No blank inside the window.
-                    char c = s[limit];
-                    if ( c == ' ' || c == '\r' || c == '\n' ) {
-                        end = limit + 1;
-                        if ( s[limit + 1] == '\n' )
-                            end = limit + 2;
-                        sp = false;
-                    } else {
-                        // Break after the last non-word character before the window end.
-                        unsigned int cand = limit;
-                        for ( ;; ) {
-                            end = cand;
-                            unsigned int cur = end - 1;
-                            if ( cur <= pos ) {
-                                end = ( cur != pos ) ? cur : limit;
-                                break;
-                            }
-                            if ( !msnlContinueWord( s[cur] ) )
-                                break;     // end == cur + 1
-                            cand = cur;
-                        }
-                        sp = true;
-                    }
-                } else {
-                    end = end + 1;
-                    sp = false;
-                }
+    unsigned int out = 0;
+    unsigned int pos = 0;
+    while ( pos < len ) {
+        unsigned int end = w + pos;
+        bool sp = false;
+        if ( end < len ) {
+            unsigned int j;
+            for ( j = pos; j < end; j++ ) {
+                if ( s[j] == ' ' || s[j] == '\n' )
+                    break;
+            }
+            if ( j != end ) {
+                end = j + 1;
+            } else if ( s[end] == ' ' || s[end] == '\r' || s[end] == '\n' ) {
+                end++;
+                if ( s[end] == '\n' )
+                    end++;
             } else {
-                sp = false;
-                end = len;
+                unsigned int k;
+                for ( k = end - 1; pos < k; k-- ) {
+                    char c = s[k];
+                    if ( c == '.' )
+                        continue;
+                    if ( c < '0' || ( c >= ':' && c <= '@' ) || ( c >= '[' && c <= '`' ) ||
+                         c > 'z' ) {
+                        k++;
+                        break;
+                    }
+                }
+                if ( k != pos )
+                    end = k;
+                sp = true;
             }
-
-            if ( pos < end ) {
-                for ( unsigned int i = pos; i < end; ++i )
-                    buf[out++] = s[i];
-                pos = end;
-            }
-            if ( sp )
-                buf[out++] = ' ';
-            limit = w + pos;
-        } while ( pos < len );
+        } else {
+            end = len;
+        }
+        while ( pos < end )
+            buf[out++] = s[pos++];
+        if ( sp )
+            buf[out++] = ' ';
     }
 
     {

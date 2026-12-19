@@ -22,21 +22,11 @@ void NK2MultiLineEdit::focusInEvent( QFocusEvent * )
     // RE: the vendor body is empty (a plain return).
 }
 
+// Formula-entry line: digits replace an initial "0"; the arrows and Prior/Next pass through;
+// Backspace on one character leaves "0"; '.' only once; Return/Enter is '='; every other
+// key is swallowed. The widget is read-only except while a key is handled.
 void NK2MultiLineEdit::keyPressEvent( QKeyEvent *e )
 {
-    /* RE VERIFIED identical 2026-12-15 (fix pass round 2d) against the vendor
-     * (0x470f4, 944 B vs our 872 B — the delta is codegen: the vendor tests the ten
-     * digits with a beq chain while we use the (key-48)<10 range check, and keeps
-     * separate QString-temporary release blocks).  Same call-for-call: setReadOnly
-     * (vtable 568, 0); key read as ushort @16 (lhu); Return/Enter (0x1004/0x1005) ->
-     * signal + setReadOnly(568,1) + return; text(); digits 0x30..0x39 -> compare
-     * ("0") == 0 -> backspace (vtable 612); Up/Down/Prior/Next (0x1013/0x1015/
-     * 0x1016/0x1017) straight to the base; Backspace (0x1003) -> txt.length()
-     * (QStringData len @+12, slti 2) < 2 -> setText ("0", vtable 564) +
-     * setReadOnly(568,1) + return (NO base call); '.' -> fromLatin1(".") +
-     * find(".",0,TRUE) != -1 -> setReadOnly + return, else base; every other key ->
-     * setReadOnly(568,1) + return (vendor 0x471e4 bne -> 0x47358, also no base call);
-     * tail: QMultiLineEdit::keyPressEvent + setReadOnly(568,1). */
     setReadOnly( FALSE );
 
     if ( e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter ) {
@@ -46,30 +36,34 @@ void NK2MultiLineEdit::keyPressEvent( QKeyEvent *e )
     }
 
     QString txt = text();
-    int key = e->key();
-    if ( key >= 0x30 && key <= 0x39 ) {
-        // A digit typed over the initial "0" replaces it.
-        if ( txt.compare( QString( "0" ) ) == 0 )
+    if ( e->key() == Qt::Key_0 ||
+         e->key() == Qt::Key_1 ||
+         e->key() == Qt::Key_2 ||
+         e->key() == Qt::Key_3 ||
+         e->key() == Qt::Key_4 ||
+         e->key() == Qt::Key_5 ||
+         e->key() == Qt::Key_6 ||
+         e->key() == Qt::Key_7 ||
+         e->key() == Qt::Key_8 ||
+         e->key() == Qt::Key_9 ) {
+        if ( txt.compare( QString( "0" ) ) == 0 )      // a digit over the initial "0"
             backspace();
-    } else if ( key != Qt::Key_Up && key != Qt::Key_Down &&
-                key != Qt::Key_Prior && key != Qt::Key_Next ) {
-        if ( key == Qt::Key_Backspace ) {
-            if ( txt.length() < 2 ) {
-                setText( QString( "0" ) );
-                setReadOnly( TRUE );
-                return;
-            }
-        } else {
-            // Only the decimal point gets through, and only once.
-            if ( key != '.' ) {
-                setReadOnly( TRUE );
-                return;
-            }
-            if ( txt.find( QString::fromLatin1( "." ), 0, TRUE ) != -1 ) {
-                setReadOnly( TRUE );
-                return;
-            }
+    } else if ( e->key() == Qt::Key_Up || e->key() == Qt::Key_Down ||
+                e->key() == Qt::Key_Prior || e->key() == Qt::Key_Next ) {
+    } else if ( e->key() == Qt::Key_Backspace ) {
+        if ( (int)txt.length() < 2 ) {
+            setText( QString( "0" ) );
+            setReadOnly( TRUE );
+            return;
         }
+    } else if ( e->key() == Qt::Key_Period ) {
+        if ( txt.find( QString::fromLatin1( "." ), 0, TRUE ) != -1 ) {
+            setReadOnly( TRUE );
+            return;
+        }
+    } else {
+        setReadOnly( TRUE );
+        return;
     }
     QMultiLineEdit::keyPressEvent( e );
     setReadOnly( TRUE );

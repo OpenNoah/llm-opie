@@ -199,6 +199,7 @@ double CalcStr2Double16(char *str)
     double sign;
     unsigned short i;
     unsigned char c;
+    unsigned int d;
 
     if (s[0] == 0x2d) {
         sign = -1.0;
@@ -209,19 +210,17 @@ double CalcStr2Double16(char *str)
     }
     for (; i < strlen(str); i++) {
         c = s[i];
-        if (c < 0x30)
-            goto bad;
-        if (c < 0x3a)
-            v = v * 16.0 + (int)(c - 0x30);
-        else if ((unsigned int)(c - 0x41) > 5)
-            goto bad;
-        else
-            v = v * 16.0 + (int)(c - 0x37);
+        if (c >= 0x30 && c <= 0x39)
+            d = c - 0x30;
+        else if (c >= 0x41 && c <= 0x46)
+            d = c - 0x37;
+        else {
+            _CalcErr = -7;
+            return 0.0;
+        }
+        v = v * 16.0 + (int)d;
     }
     return v * sign;
-bad:
-    _CalcErr = -7;
-    return 0.0;
 }
 
 /* ---- display buffer (vendor InitDspBuf) ----
