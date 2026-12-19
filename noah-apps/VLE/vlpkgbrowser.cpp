@@ -624,14 +624,18 @@ void VLPkgBrowser::procSearchPkg()
  *       msg = tr(GBK_NOPKGFOUND)            (@0x4cebb4 — [0x646F9C] =
  *                                            0x5c0d88 = VLPkgBrowser
  *                                            ::tr)
- *       NK2MessageBox::information(this, QString::null, msg, msg,
- *                                  QString::null, &QString::null, 0, -1)
+ *       NK2MessageBox::information(this, QString::null, msg,
+ *                                  QString::null, QString::null,
+ *                                  QString::null, 0, -1)
  *                                            (@0x4cebe8 — [0x646CD0] =
  *                                            0x441270 = NK2MessageBox
- *                                            ::information — the a3 =
- *                                            v0 = the tr result → the
- *                                            SAME QString for text and
- *                                            button; the stack args
+ *                                            ::information — a3 = v0 =
+ *                                            &QString::null, reloaded
+ *                                            @0x4cebc4 after tr (tr
+ *                                            returns through s0), so the
+ *                                            button is QString::null,
+ *                                            not msg (fixed 2026-12-19;
+ *                                            ours passed msg); the stack args
  *                                            [16]/[20] = &QString::
  *                                            null (the +16 convention),
  *                                            [24] = 0, [28] = -1)
@@ -652,14 +656,14 @@ void VLPkgBrowser::toProcSearchPkg()
     dlg->start(paths, gs_PackageExt);
     dlg->exec();
     delete dlg;
-    if (m_iconView->count() != 0) {
-        m_iconView->setCurrentItem(m_iconView->firstItem());
-        m_iconView->verticalScrollBar()->setValue(0);
-    } else {
+    if (m_iconView->count() == 0) {
         QString msg = tr(GBK_NOPKGFOUND);
-        NK2MessageBox::information(this, QString::null, msg, msg,
+        NK2MessageBox::information(this, QString::null, msg, QString::null,
                                    QString::null, QString::null, 0, -1);
         close(FALSE);
+    } else {
+        m_iconView->setCurrentItem(m_iconView->firstItem());
+        m_iconView->verticalScrollBar()->setValue(0);
     }
 }
 
