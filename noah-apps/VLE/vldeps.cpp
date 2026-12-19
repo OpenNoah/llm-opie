@@ -150,7 +150,8 @@ VLPackage::~VLPackage()
  *       system(buf);                         [rollback]
  *   }
  * The rollback re-converts (third codecForName) rather than reusing
- * dir. Frame 616 — buf ≈ 500 B (512 here). */
+ * dir. The conversions are temporaries inside the sprintf calls, and
+ * the path is one expression (2026-12-19: identical). buf is 500 B. */
 /* ------------------------------------------------------------------ */
 
 extern QString gs_isonode;            /* vlfile.cpp — "/mnt/vleiso/" */
@@ -161,27 +162,20 @@ extern QString PACK_CONTENT_NAME;     /* vlfile.cpp — "content.xml" */
 
 void VLPackage::mountISO()
 {
-    QString dirSlash = m_strMountDir;
-    dirSlash += QString::fromLatin1("/", -1);
-    QString infoPath = dirSlash;
-    infoPath += PACK_CONFIG_INFO_NAME;
+    QString infoPath = m_strMountDir + "/" + PACK_CONFIG_INFO_NAME;
     QFileInfo fi(infoPath);
-    if (fi.exists())
-        return;
-    QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-    QByteArray pkg = gbk->fromUnicode(m_strPath);
-    gbk = QTextCodec::codecForName("GBK", 0);     /* vendor: second call */
-    QByteArray dir = gbk->fromUnicode(m_strMountDir);
-    char buf[512];
-    sprintf(buf, "mount -t iso9660 \"%s\" %s -o loop ",
-            pkg.data(), dir.data());
-    printf("[%s:%d]%s\n", "../vlpublic/pkgbrowser/vlpackage.cpp", 609, buf);
-    if (system(buf) == -1) {
-        puts("mount error");
-        gbk = QTextCodec::codecForName("GBK", 0); /* vendor: third call */
-        QByteArray dir2 = gbk->fromUnicode(m_strMountDir);
-        sprintf(buf, "umount %s ", dir2.data());
-        system(buf);
+    if (!fi.exists()) {
+        char buf[500];
+        sprintf(buf, "mount -t iso9660 \"%s\" %s -o loop ",
+                QTextCodec::codecForName("GBK", 0)->fromUnicode(m_strPath).data(),
+                QTextCodec::codecForName("GBK", 0)->fromUnicode(m_strMountDir).data());
+        printf("[%s:%d]%s\n", "../vlpublic/pkgbrowser/vlpackage.cpp", 609, buf);
+        if (system(buf) == -1) {
+            puts("mount error");
+            sprintf(buf, "umount %s ",
+                    QTextCodec::codecForName("GBK", 0)->fromUnicode(m_strMountDir).data());
+            system(buf);
+        }
     }
 }
 
