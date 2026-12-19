@@ -526,20 +526,20 @@ void VLFileBrowser::loadItem(VLNodeItem& node)
              *     vtable[151]/[149] loads @0x4dafb8/0x4dafe4)
              * The round-6c approximation (firstChild + setOpen) is REPLACED —
              * the vendor loadItem has NO setOpen. */
-            VLNodeItem curNode(g_vlCurrentNode);
             QListViewItem* s2 = m_view->firstChild();
+            VLNodeItem curNode(g_vlCurrentNode);
             for (; s2; s2 = s2->nextSibling()) {
                 VLNodeItem* in = ((FileIconItem*)s2)->nodeItem();
-                if (curNode.tag() == in->tag() &&
-                    curNode.name() == in->name() &&
-                    curNode.dir() == in->dir()) {
+                if (in->tag() == curNode.tag() &&
+                    in->name() == curNode.name() &&
+                    in->dir() == curNode.dir()) {
                     m_view->setCurrentItem(s2);
                     m_view->setSelected(s2, TRUE);
                     m_view->verticalScrollBar()->setValue(m_view->itemPos(s2));
                     break;
                 }
             }
-            if (!s2 && !m_view->currentItem()) {
+            if (!m_view->currentItem()) {      /* no s2 test (a found item is current) */
                 m_view->setCurrentItem(m_view->firstChild());
                 m_view->setSelected(m_view->firstChild(), TRUE);
                 m_view->verticalScrollBar()->setValue(0);
