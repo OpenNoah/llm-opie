@@ -1553,15 +1553,15 @@ void VLECanvasView::procLongPress()
      * builds the menu at this+208] → **the +600 BYTE = 0**
      * (((char*)m_coords576)[24]) → QPoint pt(raw584+10, raw588+20) (the
      * touch point + the offsets) → id = m_ptr208->exec(pt,
-     * 0) → **if (id >= 9) return** (slti 9) → the gp-relative JUMP TABLE
+     * 0) → the switch's unsigned id < 9 test → the gp-relative JUMP TABLE
      * at de+8460 @0x5D210C (the 9 entries read programmatically):
      * - ID 0 → stop(); deleteObject() [STUB]; run()
      * - ID 1 → repairObject() (the 8fD REAL)
      * - ID 2 → procObjectAttribute() (§74)
-     * - ID 3 → THE newProject-TAIL CLONE: jon = just_obj_no (read BEFORE
-     *   auto_make_dotxy); w = dianxian + jon*848; dianxian_lian1 = 0;
-     *   creat_key = 0; auto_make_dotxy() [STUB]; dianxian[jon]+816 = 0;
-     *   m_original.resize(0,0); redraw()
+     * - ID 3 → THE newProject-TAIL CLONE: creat_key = 0; dianxian_lian1
+     *   = 0; dianxian[jon]+816 = 0 (in the call's delay slot, so before
+     *   it; 2026-12-19); auto_make_dotxy(); m_original.resize(0,0);
+     *   redraw()
      * - ID 4 → fact_two_obj[jon]+16 = 0; need_redo = 1; redraw();
      *   m_bgFlag = 1
      * - ID 5 → fact_ddszkg[jon]+20 = 1; need_redo = 1; redraw(); m_bgFlag = 1
@@ -1590,10 +1590,7 @@ void VLECanvasView::procLongPress()
         int x = *(int*)(void*)&m_coords576[2];  /* +584 raw584 */
         int y = *(int*)(void*)&m_coords576[3];  /* +588 raw588 */
         QPoint pt(x + 10, y + 20);
-        int id = m_ptr208->exec(pt, 0);
-        if (id >= 9)
-            return;
-        switch (id) {
+        switch (m_ptr208->exec(pt, 0)) {   /* other ids: nothing */
         case 0:
             stop();
             deleteObject();                   /* the STUB */
@@ -1605,18 +1602,17 @@ void VLECanvasView::procLongPress()
         case 2:
             procObjectAttribute();
             break;
-        case 3: {
-            /* THE newProject-TAIL CLONE (8fk's tail, inline) */
-            int jon = just_obj_no;            /* read BEFORE the call */
-            int* w = dianxian + jon * 212;    /* the 848-B stride */
-            dianxian_lian1 = 0;
+        case 3:
+            /* the newProject tail, inline. The +816 clear sits in the
+             * call's delay slot, so it runs before auto_make_dotxy
+             * (2026-12-19; no effect on the result either way). */
             creat_key = 0;
-            auto_make_dotxy();                /* the STUB */
-            w[204] = 0;                       /* dianxian[jon]+816 */
+            dianxian_lian1 = 0;
+            ((int (*)[212])dianxian)[just_obj_no][204] = 0;   /* dianxian[jon]+816 */
+            auto_make_dotxy();
             m_original.resize(0, 0);
             redraw();
             break;
-        }
         case 4: {
             int* e = (int*)((char*)fact_two_obj + just_obj_no * 312);
             e[4] = 0;                         /* +16 */
