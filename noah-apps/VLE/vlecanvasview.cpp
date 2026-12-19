@@ -56,7 +56,9 @@
  * stood here had five errors, all corrected in the code:
  * - the hdbzq +156 zero is unconditional (beqz delay slot);
  * - the 3_15vbiao/06_3abiao "float quads" are the doubles 990.0/4000.0
- *   and 0.025/-0.000189…; fun_graph +0/+8 are the double 0.00856…;
+ *   and 0.025/0.1; fun_graph +0/+8 are the double 1.0 (corrected
+ *   2026-12-19: the pool entries are 0x5CD208 and 0x5CD3B0; -0.000189
+ *   and 0.00856 were neighbouring entries read by mistake);
  * - fun_graph: `if (flag68 == 1) fun_graph_map[i] = 0` is live (the
  *   taken path's delay slot); +40 = 0x00FF0000; +148+4k also gets
  *   tr("无变量");
@@ -3235,9 +3237,9 @@ void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
      *    `v < -0.5` codegen stores .rodata.cst8 LSW-first ({0x00000000,
      *    0xBFE00000}) and loads lower→even — the vendor's lwc1 pattern
      *    matches gcc's exactly); **pd -= K; if (pd < −0.5) pd = 7.0**
-     *    — K = the word pair {0x054FD1AC@0x5CD2B0 (LSW), 0x3F818B81
-     *    @0x5CD2B4 (MSW)} ≈ 0.008566864 (the SAME words as new_all_
-     *    data's fun_graph f4/f5 — the §38fk double-pair reuse!);
+     *    — K = 1.0, the pair at 0x5CD3B0 (lwc1 -11344/-11340 off
+     *    0x5D0000; the same entry as new_all_data's fun_graph value).
+     *    Corrected 2026-12-19: this used to read 0x5CD2B0 (0.00857);
      *    K2 = −0.5 ({0, 0xBFE00000} @0x5CD5E0/E4); CLAMP = 7.0
      *    ({0, 0x401C0000} @0x5D0FD8/DC). (The 0x554618 intermediate
      *    store (+256 = the result's LSW slot) is OVERWRITTEN on both
@@ -3275,7 +3277,8 @@ void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
         if (e5[5] - 26 < m_icoords576[2] && m_icoords576[2] < e5[5] + 14 &&   /* +20 */
             e5[6] + 18 < m_icoords576[3] && m_icoords576[3] < e5[6] + 58) {   /* +24 */
             double* pd = (double*)((char*)e5 + 256);
-            *pd -= 0.008566863989451466;        /* @0x5CD2B0 {0x054FD1AC, 0x3F818B81} */
+            *pd -= 1.0;                         /* @0x5CD3B0 = 1.0 (fixed 2026-12-19; was
+                                                   the neighbour 0.00857 @0x5CD2B0) */
             if (*pd < -0.5)
                 *pd = 7.0;                      /* the clamp */
             moving = 0;
@@ -3294,9 +3297,10 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
      *    — the raw +36 read): dx0 = +592 − e->x() (the PRESS x),
      *    dy0 = +596 − e->y() — **if (|dx0| <= K && |dy0| <= K) RETURN**
      *    (within the drag threshold — the move is ignored, the procTiming
-     *    timer keeps running); K = the double {0x53F7CED9@0x5CE1B8 (LSW),
-     *    0x403685E3@0x5CE1BC (MSW)} = **22.523** (the C-LE order — the
-     *    8gB convention). id < 0 or beyond threshold → **timer->stop()**
+     *    timer keeps running); K = the double at 0x5CE1C0 (lwc1 -7744/
+     *    -7740 off 0x5D0000) = {0, 0x40000000} = **2.0**. (Fixed
+     *    2026-12-19: this used to say 22.523, the double 8 bytes
+     *    earlier at 0x5CE1B8.) id < 0 or beyond threshold → **timer->stop()**
      *    (@0x5277a8) and continue.
      * 3. THE fun_graph LOOP (@0x5277bc): for i in 0..9, stop at the
      *    first record with inUse (+68) == 0; drag record i when i ==
@@ -3350,8 +3354,8 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
     int y = e->y();
     m_icoords576[3] = y;                   /* +588 raw588 */
     if (*(int*)((char*)m_ptr204 + 36) >= 0 &&      /* the timer is active */
-        fabs((double)(m_icoords576[4] - x)) <= 22.523 &&   /* +592 */
-        fabs((double)(m_icoords576[5] - y)) <= 22.523)     /* +596 */
+        fabs((double)(m_icoords576[4] - x)) <= 2.0 &&   /* +592 */
+        fabs((double)(m_icoords576[5] - y)) <= 2.0)     /* +596 */
         return;                            /* within the threshold */
     m_ptr204->stop();
     /* Dragging a function graph: one counter over the 10 records
@@ -3503,12 +3507,13 @@ int VLECanvasView::findObject(int x, int y)
      *    just_obj_no = cnt; adjust_huapian = cnt; return 1.
      * 2. THE TYPE-84 SCAN (fact_two_obj, 200 × 312 — walker w = &rec+8):
      *    flag == 0 → section 3. type@+4 == 84 && xf−25 < x < xf+25
-     *    (xf = rec+20) && (val − 22.523) < y < (val + 22.523) — **val =
+     *    (xf = rec+20) && (val − 2.0) < y < (val + 2.0) — **val =
      *    (double)rec[6] (int @rec+24) + *(double*)(rec+264)** (the
      *    cvt.d.w + add.d chain — the offsets are WALKER-relative, w =
      *    rec+8: lw/lwc1 16(w), 256(w); AUDIT 2026-12-18 corrected the
-     *    8gD reading "float@rec+16 + double@rec+256"); K = {0x53F7CED9, 0x403685E3} = 22.523 (the SAME
-     *    constant as mouseMove's threshold!). Hit → moving_yemian = 1;
+     *    8gD reading "float@rec+16 + double@rec+256"); K = 2.0 (the double at 0x5CE1C0, the SAME
+     *    constant as mouseMove's threshold; fixed 2026-12-19, it used to
+     *    say 22.523, the neighbouring double at 0x5CE1B8). Hit → moving_yemian = 1;
      *    adjust_key = 84; just_obj_no = adjust_yemian = cnt; return 1.
      *    (Corrected 2026-12-19: there is NO counter quirk. The miss
      *    branch at 0x53106C has cnt++ in its delay slot, which always
@@ -3593,7 +3598,7 @@ int VLECanvasView::findObject(int x, int y)
                 break;
             if (rec[1] == 84 && rec[5] - 25 < x && x < rec[5] + 25) {
                 double val = (double)rec[6] + *(double*)((char*)rec + 264);
-                if (val - 22.523 < (double)y && (double)y < val + 22.523) {
+                if (val - 2.0 < (double)y && (double)y < val + 2.0) {
                     moving_yemian = 1;
                     adjust_key = 84;
                     adjust_yemian = cnt;
@@ -4417,7 +4422,7 @@ void VLECanvasView::moveShuiWeiJiYeMian()
         FOBJ(adjust_yemian).d264 = 34.0;
     else if (FOBJ(adjust_yemian).d264 < -19.0)
         FOBJ(adjust_yemian).d264 = -19.0;
-    if (FOBJ(adjust_yemian).d256 + 0.008566863989451466 < FOBJ(adjust_yemian).d264)
+    if (FOBJ(adjust_yemian).d256 + 1.0 < FOBJ(adjust_yemian).d264)   /* 1.0 @0x5CD3B0 (fixed 2026-12-19) */
         FOBJ(adjust_yemian).w16 = 1;                                     /* +16 */
     else
         FOBJ(adjust_yemian).w16 = 0;
@@ -4441,7 +4446,8 @@ void VLECanvasView::moveHuaPian()
     if (f < 0.0f)
         v = 0.0;
     else if (1.0f < f)
-        v = 0.008566863989451466;     /* the odd upper clamp (@0x5CD2B0) */
+        v = 1.0;                      /* @0x5CD3B0 (fixed 2026-12-19; was the
+                                         neighbouring 0.00857 @0x5CD2B0) */
     else
         v = f;
     *(double*)&HP_REC[10] = v;        /* +40 */
@@ -6435,7 +6441,7 @@ void new_all_data()
         fact_06_3abiao[i * 36 + 1] = 0;
         fact_06_3abiao[i * 36 + 2] = 0;
         *(double*)(fact_06_3abiao + i * 36 + 4) = 0.025;
-        *(double*)(fact_06_3abiao + i * 36 + 6) = -0.0001892877874286383;
+        *(double*)(fact_06_3abiao + i * 36 + 6) = 0.1;   /* @0x5CD208 (fixed 2026-12-19; was -0.000189) */
         fact_06_3abiao[i * 36 + 8] = 0;
         fact_06_3abiao[i * 36 + 9] = 0;
         fact_06_3abiao[i * 36 + 10] = 0;
@@ -6486,12 +6492,12 @@ void new_all_data()
         ((char*)fun_graph)[i * 384 + 44] = 1;
         ((char*)fun_graph)[i * 384 + 45] = 1;
         ((char*)fun_graph)[i * 384 + 52] = 1;
-        *(double*)(fun_graph + i * 96 + 2) = 0.008566863989451466;
+        *(double*)(fun_graph + i * 96 + 2) = 1.0;   /* @0x5CD3B0 (fixed 2026-12-19; was 0.00857) */
         *(float*)(fun_graph + i * 96 + 5) = 30.0f;
         *(float*)(fun_graph + i * 96 + 6) = -60.0f;
         *(float*)(fun_graph + i * 96 + 7) = 60.0f;
         fun_graph[i * 96 + 17] = 0;
-        *(double*)(fun_graph + i * 96 + 0) = 0.008566863989451466;
+        *(double*)(fun_graph + i * 96 + 0) = 1.0;
         *(float*)(fun_graph + i * 96 + 4) = 30.0f;
         fun_graph[i * 96 + 9] = 0;
         *(QString*)(void*)(fun_graph + i * 96 + 12) =
