@@ -39,6 +39,7 @@ void MyToolBar::init()
     m_flag153 = 0;
     m_canAddCustom = 0;
     m_childList = new QObjectList;
+    m_childList->setAutoDelete(FALSE);   /* vendor @0x45f0e4 (already FALSE) */
 }
 
 /* setCanAddCustom @0x45f080 (8 B — the tail-store form): m_canAddCustom = i. */
@@ -81,23 +82,24 @@ void MyToolBar::childEvent(QChildEvent *e)
  * keep the entries that are isWidget && !ForceHide ([item+56]&8 =
  * WState_ForceHide = isHidden()) && className=="NK2SkinButton". The skeleton
  * uses the public children()/QObjectListIt + isWidgetType()/isHidden()/
- * className() — equivalent. (The vendor's childButton does NOT null-check
- * children(); the skeleton guards it, which is the intended behaviour.) */
+ * className() — equivalent; strcmp takes the literal first, as in the
+ * vendor. The vendor's childButton does NOT null-check children()
+ * (buttonChildNum does); reproduced literally since 2026-12-19. */
 NK2SkinButton *MyToolBar::childButton(int no)
 {
     if (no < 0)
         return 0;
-    const QObjectList *list = children();
-    if (!list)
-        return 0;
-    QObjectListIt it(*list);
+    /* vendor quirk: no null test on children() — the iterator is built
+     * straight from it (@0x45f960). A toolbar without children would
+     * crash; MyToolBar always has its buttons. */
+    QObjectListIt it(*children());
     QObject *item;
     int count = 0;
     while ((item = it.current())) {
         ++it;
         if (item->isWidgetType()
             && !((QWidget *)item)->isHidden()
-            && strcmp(item->className(), "NK2SkinButton") == 0) {
+            && strcmp("NK2SkinButton", item->className()) == 0) {
             if (count == no)
                 return (NK2SkinButton *)item;
             count++;
@@ -119,7 +121,7 @@ int MyToolBar::buttonChildNum()
         ++it;
         if (item->isWidgetType()
             && !((QWidget *)item)->isHidden()
-            && strcmp(item->className(), "NK2SkinButton") == 0)
+            && strcmp("NK2SkinButton", item->className()) == 0)
             count++;
     }
     return count;
