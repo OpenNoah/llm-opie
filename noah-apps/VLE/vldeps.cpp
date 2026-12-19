@@ -681,10 +681,10 @@ QString VLNodeItem::dirPath()
  *    findRev runs on the right()-result).
  *  - elision to 101 px (@0x4cadc0-0x4cafc0): QFontMetrics fm(view's
  *    font — vendor copies the QFont at QListView+104 = QWidget::fnt,
- *    qwidget.h:585); if (fm.width(name,-1) >= 101) { res accumulates
- *    name[i] via operator+=(QChar) while width("...") + width(res) <
- *    101 — the overflow-causing char STAYS in res — then res += "..."
- *    (operator+=(QString)) and name = res; }.
+ *    qwidget.h:585); if (fm.width(name,-1) >= 101) { while
+ *    width("...") + width(res) < 101 and i < name.length(), res +=
+ *    name[i++] (the char that overflows stays in res); then res +=
+ *    "..." and name = res; }.
  *  - setText(1, name) @0x4caff0 and setPixmap(0, vleLoadPixmap
  *    ("labsmall")) @0x4cb020/0x4cb03c — the item's column layout:
  *    col 0 = labsmall icon, col 1 = display name.
@@ -721,12 +721,12 @@ VLRecentListItem::VLRecentListItem(QString& s1, QString& s2, QString& s3,
     {
         QFontMetrics fm(view->font());   /* vendor: QFont(view+104) */
         if (fm.width(name, -1) >= 101) {
-            QString res;
             int dw = fm.width("...", -1);
-            for (uint i = 0; i < name.length(); i++) {
-                res += name[i];
-                if (dw + fm.width(res, -1) >= 101)
-                    break;
+            QString res;
+            uint i = 0;
+            while (dw + fm.width(res, -1) < 101 && i < name.length()) {
+                res += ((const QString&)name)[i];
+                i++;
             }
             res += "...";
             name = res;
