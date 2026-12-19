@@ -43,12 +43,13 @@
  *     +224 QPixmap  m_pmFallback  (ctor: default-constructed; pixmap()'s
  *                                  fallback)
  *     +240 QString  m_caption     (ctor caption copy; setText/text)
- *     +244 char     m_ctorFlag    (ctor bool arg; accessors @0x43c0d4/dc)
+ *     +244 bool     m_ctorFlag    (ctor bool arg; accessors @0x43c0d4/dc)
  *     +248 int      m_margin      (setMargin; initVar = 2; getter @0x43c0c8)
  *     +252 char     m_captionButton (setCaptionButton; gates hide/show/
  *                                  enabledChange/click's repaintTitleBar)
- *     +253 char     m_flag253     (initVar = 0; setter @0x43c0b0)
- *     +254 char     m_flag254     (initVar = 0; setter @0x43c0b8)
+ *     +253 bool     m_flag253     (initVar = 0; setter @0x43c0b0)
+ *     +254 bool     m_flag254     (initVar = 0; setter @0x43c0b8)
+ *     (the three flags are bool: the vendor reads them with lbu)
  *     (the vendor's pixmap members are 16 B apart; the skeleton's layout
  *      follows declaration order — offsets not load-bearing.)
  *
@@ -196,11 +197,11 @@ protected:
     QPixmap m_pmState2;                   /* +208 */
     QPixmap m_pmFallback;                 /* +224 */
     QString m_caption;                    /* +240 */
-    char    m_ctorFlag;                   /* +244 (the ctor bool arg) */
+    bool    m_ctorFlag;                   /* +244 (the ctor bool arg) */
     int     m_margin;                     /* +248 (setMargin; initVar = 2) */
     bool    m_captionButton;              /* +252 (setCaptionButton) */
-    char    m_flag253;                    /* +253 */
-    char    m_flag254;                    /* +254 */
+    bool    m_flag253;                    /* +253 */
+    bool    m_flag254;                    /* +254 */
 };
 
 #endif /* NK2SKINBUTTON_H */

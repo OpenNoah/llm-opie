@@ -30,7 +30,7 @@ NK2SkinButton::NK2SkinButton(QWidget* parent, const QPixmap& pm0,
       m_pmPressed(pm1),
       m_pmState2(pm2),
       m_caption(caption),
-      m_ctorFlag((char)b)
+      m_ctorFlag(b)
 {
     initVar();
 }
@@ -170,7 +170,11 @@ void NK2SkinButton::enabledChange(bool e)
 /* drawButton @0x43dc1c (1564 B) — RECONSTRUCTED (round 8eN, §38dx): the
  * custom renderer — §38dv scoped the shape; §38dx resolved the remainder
  * (the clut paths, flag253/254, the geometry, QStringData+12, the §9c
- * disabled-setPen). The full flow:
+ * disabled-setPen). Source shape refined 2026-12-19 (behaviour
+ * unchanged): w/h live in a QSize local (size(), compared with
+ * size() != sz, passed by address to setFixedSize/QPixmap), the font
+ * metrics come from fontMetrics() temporaries, parentWidget() is read
+ * twice, and yOff, w, h are read before the pen copy. The full flow:
  *   if (!p) return → pixmap() (the direct call) → the crect dims
  *   (geometry() — crect@76 — the inlined public accessor) → if
  *   (!m_ctorFlag): a non-null pixmap → THE PIXMAP SIZE PATH: w =
@@ -192,11 +196,10 @@ void NK2SkinButton::enabledChange(bool e)
  *   len@12,...} — EXACT) → QPen penTemp = p->pen() (the const QPen& —
  *   qpainter.h:90/398 inline — the QPen copy from the painter's pen@+32)
  *   → yOff = isDown()*2 — THE SLL @0x43df58 IS THE BEQZ'S DELAY SLOT —
- *   BOTH PATHS → yOff = 2·isDown ALWAYS → if (!isEnabled()) { §9c: the
- *   vendor's setPen(*[0x647160]) — the permanently-zero GOT slot (zero +
- *   no reloc — the family's broken import; the disabled pen colour,
- *   unresolvable) → CRASH-IF-DISABLED — NOT reproduced (documented; the
- *   §38ds precedent) } → drawText(0, yOff, w, h-yOff, AlignCenter — 36 =
+ *   BOTH PATHS → yOff = 2·isDown ALWAYS → if (!isEnabled())
+ *   setPen(Qt::gray) (the .got entry at -21056(gp) = 0x6474a0; the old
+ *   "zero slot 0x647160, crash if disabled" reading was a transcription
+ *   error, see the body) → drawText(0, yOff, w, h-yOff, AlignCenter — 36 =
  *   AlignVCenter(0x20)|AlignHCenter(0x04) — qnamespace.h:98-102, &m_
  *   caption, -1, 0, 0) → if (m_flag253) drawLine(0, h-1, w-1, h-1) (the
  *   BOTTOM EDGE LINE — the hidden `sw s3,16(sp)` @0x43e16c reloads the
@@ -210,42 +213,34 @@ void NK2SkinButton::drawButton(QPainter* p)
      * member address is never null) but kept, as in the binary */
     QPixmap* pm = pixmap();                       /* the direct local call */
     const QRect& r = geometry();                  /* crect@76 — the inline accessor */
-    int w = r.width();                            /* x2-x1+1 → [sp+76] */
-    int h = r.height();                           /* y2-y1+1 → [sp+80] */
+    QSize sz = size();                            /* [sp+76]/[sp+80]; its address
+                                                     goes to setFixedSize and QPixmap */
     if (!m_ctorFlag) {
         if (pm && !pm->isNull()) {
             /* THE PIXMAP SIZE PATH @0x43e04c: size to the pixmap plus the
              * margins. */
-            w = pm->width() + 2 * m_margin;
-            h = pm->height() + 2 * m_margin;
+            sz.setWidth(pm->width() + 2 * m_margin);
+            sz.setHeight(pm->height() + 2 * m_margin);
         } else {
-            /* the font size-to-fit (two QFont+QFontMetrics pairs — the
-             * machine's exact sequence) */
-            {
-                QFont f = font();
-                QFontMetrics fm(f);
-                w = fm.width(m_caption, -1) + 2 * m_margin;
-            }
-            {
-                QFont f2 = font();
-                QFontMetrics fm2(f2);
-                h = fm2.height() + 2 * m_margin;
-            }
+            /* the font size-to-fit: two QWidget::fontMetrics() temporaries
+             * (inline QFontMetrics(font()); the QFont copy dies before the
+             * width/height call) */
+            sz.setWidth(fontMetrics().width(m_caption, -1) + 2 * m_margin);
+            sz.setHeight(fontMetrics().height() + 2 * m_margin);
         }
     }
     /* the merge @0x43dddc: the size-to-fit resize (the repaint
      * re-enters drawButton with the matching dims) */
-    if (r.width() != w || r.height() != h) {
-        setFixedSize(QSize(w, h));
+    if (size() != sz) {
+        setFixedSize(sz);
         return;
     }
     /* the draw @0x43de40: the parent-background blend */
-    QWidget* par = parentWidget();                /* (QWidget*)parentObj@+12 — EXACT */
-    if (par) {
-        QPixmap bg(QSize(w, h), -1, QPixmap::DefaultOptim);
+    if (parentWidget()) {                         /* (QWidget*)parentObj@+12, read twice */
+        QPixmap bg(sz, -1, QPixmap::DefaultOptim);
         /* fpos PRIVATE (qwidget.h:565/579 — fpos@68) — the vendor's raw
          * reads; the offset cast (the established pattern) */
-        bg.fill(par, *(int*)((char*)this + 68), *(int*)((char*)this + 72));
+        bg.fill(parentWidget(), *(int*)((char*)this + 68), *(int*)((char*)this + 72));
         p->drawPixmap(QPoint(0, 0), bg);
     }
     if (pm && !pm->isNull()) {
@@ -253,16 +248,17 @@ void NK2SkinButton::drawButton(QPainter* p)
          * text entirely. */
         QImage img;
         img = *pm;                                /* QImage::operator=(QPixmap const&) */
-        img = img.smoothScale(w - 2 * m_margin, h - 2 * m_margin);
+        img = img.smoothScale(sz.width() - 2 * m_margin, sz.height() - 2 * m_margin);
         p->drawImage(m_margin, m_margin, img);    /* sx/sy/sw/sh = the defaults */
         return;
     }
     /* the text path */
     if (m_caption.isEmpty())                      /* [caption.data+12] = len == 0 — EXACT */
         return;
+    /* yOff, w and h are read before the pen copy (vendor order) */
+    int yOff = isDown() ? 2 : 0;
+    int w = r.width(), h = r.height();
     QPen penTemp = p->pen();                      /* the painter's pen@+32 copy */
-    int yOff = isDown() * 2;                      /* the sll is the beqz's DELAY SLOT —
-                                                     BOTH paths → 2·isDown ALWAYS */
     if (!isEnabled()) {
         /* §9c RESOLVED (round 8eQ — §38dz): the "disabled-setPen" call —
          * the 8eN note's slot address (0x647160) was a TRANSCRIPTION
@@ -273,16 +269,16 @@ void NK2SkinButton::drawButton(QPainter* p)
          * double deref: v0 = [slot] → a1 = [v0] → setPen(QColor const&)
          * @0x43df68 — the SAME pattern as Qt::black/qApp). So: the
          * disabled button's caption draws with the GRAY pen (then the
-         * pen restore @0x43e018 undoes it) — REPRODUCED. The yOff
-         * doubling is unconditional (the delay slot) and IS reproduced. */
+         * pen restore @0x43e018 undoes it) — REPRODUCED. yOff is set on
+         * both paths (the sll in the beqz delay slot). */
         p->setPen(Qt::gray);
     }
-    p->drawText(0, yOff, r.width(), r.height() - yOff, Qt::AlignCenter,
+    p->drawText(0, yOff, w, h - yOff, Qt::AlignCenter,
                 m_caption, -1, 0, 0);
     if (m_flag253)
         /* the bottom edge line @0x43e16c (the `sw s3,16(sp)` reloads the
          * 4th arg → drawLine(0, h-1, w-1, h-1)) */
-        p->drawLine(0, r.height() - 1, r.width() - 1, r.height() - 1);
+        p->drawLine(0, h - 1, w - 1, h - 1);
     if (m_flag254)
         p->drawRect(0, 0, r.width(), r.height()); /* the border @0x43e000 */
     p->setPen(penTemp);                           /* the restore @0x43e018 + ~QPen */
