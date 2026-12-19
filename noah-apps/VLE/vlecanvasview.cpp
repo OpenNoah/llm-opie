@@ -121,8 +121,8 @@ extern int bmp_fact_two_obj[];   /* @0x6485C0 — the 200-QImage* array; the
  * _Unwind_Resume). THE MACHINE:
  * 1. q1 = bmp_fact_two_obj[i]->copy() — the deep snapshot (the copy +
  *    operator= + ~QImage = the compiler's QImage q1 = X.copy() temp).
- * 2. THE GUARD: if (q1.width() <= 0) skip to 4 (the empty image —
- *    loadFactImage is a STUB so the images are empty → the guard fires).
+ * 2. NO guard (corrected 2026-12-19; an earlier reading had a width
+ *    check here): create() runs for an empty image too.
  * 3. dst->create(q1.height(), q1.width(), 32, 0, IgnoreEndian) — the
  *    SWAPPED-DIMENSION recreate (a1=q1.h=width, a2=q1.w=height, a3=32=
  *    depth, numColors=0, bitOrder=IgnoreEndian=0) + THE TRANSPOSE: for
@@ -133,27 +133,27 @@ extern int bmp_fact_two_obj[];   /* @0x6485C0 — the 200-QImage* array; the
  * THE scanLine bounds-check (warningIndexRange) + the exception cleanup
  * (_Unwind_Resume) = Qt-internal (scanLine calls warningIndexRange itself
  * — qimage.h:371). */
+#define FACT_IMG ((QImage*)bmp_fact_two_obj[i])
 void makeFactImageTurn_90(int i)
 {
-    QImage* dst = (QImage*)bmp_fact_two_obj[i];
-    QImage q1 = dst->copy();
-    if (q1.width() > 0) {
-        dst->create(q1.height(), q1.width(), 32, 0, QImage::IgnoreEndian);
-        for (int s2 = 0; s2 < q1.width(); s2++) {
-            uint* dst_row = (uint*)dst->scanLine(s2);
-            for (int a1 = 0; a1 < q1.height(); a1++) {
-                const uint* q1_row = (const uint*)q1.scanLine(a1);
-                dst_row[a1] = q1_row[s2];
-            }
-        }
+    QImage q1;
+    q1 = FACT_IMG->copy();
+    /* no width guard: create() runs (and resets the image) even for an
+     * empty source (until 2026-12-19 ours skipped it) */
+    FACT_IMG->create(q1.height(), q1.width(), 32, 0, QImage::IgnoreEndian);
+    for (int r = 0; r < q1.width(); r++) {
+        uint* d = (uint*)FACT_IMG->scanLine(r);
+        for (int c = 0; c < q1.height(); c++)
+            d[c] = ((uint*)q1.scanLine(c))[r];
     }
-    dst->setAlphaBuffer(true);
+    FACT_IMG->setAlphaBuffer(true);
 }
 
 /* makeFactImageTurn_180 — @0x59031C (668 B — DECODED + TRANSCRIBED 8gBD).
  * THE MACHINE:
  * 1. q1 = bmp_fact_two_obj[i]->copy() — the deep snapshot.
- * 2. THE GUARD: if (dst->data->h <= 0) skip to 4 (the empty image).
+ * 2. The row loop runs while r < dst->height() (re-read each time);
+ *    the destination row is q1.height() - r - 1.
  * 3. THE VERTICAL FLIP (IN-PLACE — NO create, unlike turn_90): for r in
  *    [0, q1.height()): dst->scanLine(h-1-r)[c] = q1.scanLine(r)[c] for c
  *    in [0, q1.width()) (the 4-byte pixels — src(h-1-r,c) = q1(r,c) — THE
@@ -165,20 +165,17 @@ void makeFactImageTurn_90(int i)
  * makeFactImageTurn @0x590A2C, the 8fr REAL). */
 void makeFactImageTurn_180(int i)
 {
-    QImage* dst = (QImage*)bmp_fact_two_obj[i];
-    QImage q1 = dst->copy();
-    if (q1.height() > 0) {
-        int h = q1.height();
-        int w = q1.width();
-        for (int r = 0; r < h; r++) {
-            uint* dst_row = (uint*)dst->scanLine(h - 1 - r);
-            const uint* q1_row = (const uint*)q1.scanLine(r);
-            for (int c = 0; c < w; c++)
-                dst_row[c] = q1_row[c];
-        }
+    QImage q1;
+    q1 = FACT_IMG->copy();
+    for (int r = 0; r < FACT_IMG->height(); r++) {
+        uint* src = (uint*)q1.scanLine(r);
+        uint* d = (uint*)FACT_IMG->scanLine(q1.height() - r - 1);
+        for (int c = 0; c < q1.width(); c++)
+            *d++ = *src++;
     }
-    dst->setAlphaBuffer(true);
+    FACT_IMG->setAlphaBuffer(true);
 }
+#undef FACT_IMG
 
 /* dingyibl — @0x5927EC (91592 B): REAL since 2026-12-18, in vlcal.cpp
  * (the vendor's interpreter TU). The callers ignore its result. */
