@@ -1,0 +1,83 @@
+/*
+ * sysdict.cpp: SysDict (vendor TU 0x67b2c0..0x67bf50). Function order
+ * follows the vendor's addresses. The static instance lives at .bss
+ * 0x73b060 (its name is ours).
+ */
+#include <qregexp.h>
+
+#include "sysdict.h"
+#include "prov_u33to39.h"
+
+static SysDict sys_dict;
+
+SysDict *get_sysDictHandle()
+{
+    return &sys_dict;
+}
+
+void SysDict::stopPlay()
+{
+    if (SpeakwordIsPlaying())
+        SpeakwordStop();
+}
+
+QString SysDict::getMP3Name(const char *word)
+{
+    QString name = QString::null;
+    int idx = Nkb_GetEntryIndexByHeadword(word, 0);
+    if (idx != -1) {
+        NkbEntry e;
+        if (Nkb_GetEntryByIndex(idx, &e) == 0)
+            return name;
+        name = e.mp3;
+    }
+    return name;
+}
+
+void SysDict::playSound(const char *word)
+{
+    if (SpeakwordIsPlaying())
+        return;
+    QString name = getMP3Name(word);
+    if (name == QString::null)
+        return;
+    SpeakwordByMp3Name(name.data());
+}
+
+bool SysDict::canSound(const char *word)
+{
+    QString name = getMP3Name(word);
+    if (name == QString::null)
+        return false;
+    return SpeakwordExistsByMp3Name(name.data()) != 0;
+}
+
+QString SysDict::getPhon(const char *word)
+{
+    QString phon;
+    int idx = Nkb_GetEntryIndexByHeadword(word, 0);
+    if (idx == -1)
+        return phon;
+    NkbEntry e;
+    if (Nkb_GetEntryByIndex(idx, &e) == 0)
+        return phon;
+    phon = ParserBase::ParsePhonetic(e.phon);
+    /* "\x03" is a control byte of the dictionary's phonetic coding */
+    QString r = QChar('[') + phon.replace(QRegExp("[\x03]", true, false), "") + QChar(']');
+    if (r == "[]")
+        r = "";
+    return r;
+}
+
+SysDict::~SysDict()
+{
+    Nkb_DictFinal();
+    Speakword_Final();
+}
+
+SysDict::SysDict()
+{
+    Nkb_DictInit("/mnt/Data/NewKeBiao.bin");
+    if (Speakword_Init("/mnt/Data/"))
+        SpeakwordSetMode(0);
+}
