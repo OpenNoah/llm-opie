@@ -370,7 +370,7 @@ void fact_to_obj()
      * 0x5C61D0 overwrite).
      * PHASE 4 (0x5C621C): fact_dcjdq — the terminated scan ([rec+12]);
      * ≤50 recs; TWO entries/rec, s3 += 2; the [rec+20] sub-flag gate
-     * (e2's +0 NEVER WRITTEN when 0 — stays 0 from the clear; e2's
+     * (e2's +0 = 1 on both paths — corrected 2026-12-20, see below; e2's
      * +8/+12 = 1e+30 when 0, 0 when ≠0).
      * PHASE 5 (0x5C6308): fact_hdbzq — the terminated scan ([rec+12]);
      * ≤50 recs; FOUR entries/rec (the 320-B span), s3 += 4; f0 =
@@ -532,12 +532,13 @@ void fact_to_obj()
         *(double*)((char*)e1 + 8) = *(double*)((char*)r + 24);  /* +8/+12 = dbl@(rec+24) */
         e1[6] = r[10]; e1[7] = r[13]; e1[8] = r[16]; /* +24/+28/+32 = [rec+40]/[rec+52]/[rec+64] */
         e1[4] = 0;    e1[5] = 0;                       /* +16/+20 */
+        /* the 0x5C62C4 store sits in the delay slot of the beqz at
+         * 0x5C62C0, so it runs on both paths. Corrected 2026-12-20: e2[0]
+         * was left 0 when [rec+20] == 0. */
+        e2[0] = 1;                                     /* the 0x5C62C4 */
         if (r[5] != 0) {                               /* the [rec+20] sub-flag (0x5C62C0) */
-            e2[0] = 1;                                 /* the 0x5C62C4 */
             *(double*)((char*)e2 + 8) = 0.0;           /* e2's +8/+12 = 0 */
         } else {
-            /* e2[0] NEVER WRITTEN — stays 0 from the clear (the vendor
-             * skips the 0x5C62C4 store on this path) */
             *(double*)((char*)e2 + 8) = 1e+30;         /* e2's +8/+12 = the sentinel */
         }
         e2[6] = r[17]; e2[7] = r[20]; e2[8] = r[23];  /* +24/+28/+32 = [rec+68]/[rec+80]/[rec+92] */

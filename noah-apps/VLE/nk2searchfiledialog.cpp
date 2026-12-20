@@ -119,12 +119,19 @@ NK2SearchFileDialog::~NK2SearchFileDialog()
      * C1 sets only ONE vptr, so these are vendor-build artifacts;
      * my compiler generates the standard D0/D1 trio (documented not
      * reproduced). */
-    delete m_label168;
-    m_label168 = 0;
-    delete m_label172;
-    m_label172 = 0;
-    delete m_layout176;
-    m_layout176 = 0;
+    /* vendor: the null store sits inside the non-null test */
+    if (m_label168) {
+        delete m_label168;
+        m_label168 = 0;
+    }
+    if (m_label172) {
+        delete m_label172;
+        m_label172 = 0;
+    }
+    if (m_layout176) {
+        delete m_layout176;
+        m_layout176 = 0;
+    }
 }
 
 void NK2SearchFileDialog::start(const QStringList& paths, const QString& ext)

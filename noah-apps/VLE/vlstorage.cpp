@@ -489,7 +489,8 @@ void saveImageList(const char* path, QValueList<QImage>& list)
  * not zh_CN. */
 void readDataFromFile(const QString& path, QStringList& list)
 {
-    if (QString(getenv("LANG")) != "zh_CN")
+    QString lang(getenv("LANG"));   /* vendor: a named local, released at the end */
+    if (lang != "zh_CN")
         qWarning("LANG isn't zh_CN, maybe cause to some error!");
     list.clear();
     QFile f(path);

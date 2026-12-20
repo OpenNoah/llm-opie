@@ -1110,6 +1110,7 @@ void NK2_HLS_fun()
      * - over[1] == 0 → FOUND_ZERO: the max accumulation over rows
      *   1..hlsI → the elimination with f2 = |last element| + the
      *   DIRECT over[s3] = s3 store (the 0x58C2E4 path).
+     * [2026-12-20: "== 1" below reads "== k": row k already used]
      * - over[1] == 1 → the k runs to hlsI+1 with NO max accumulation
      *   → f6 == 0 → THE FINAL COPY + RETURN (no elimination).
      * - over[1] >= 2 → the over[2..] scan: first 0 → FOUND_ZERO (a2v
@@ -1159,10 +1160,16 @@ void NK2_HLS_fun()
    PHASE_A:                                    /* 0x58C12C — the over test */
     if (a2v == 0)
         goto FOUND_ZERO;
-    if (a2v == 1)
+    /* "is row k already a pivot row?": over[] lists the used rows
+     * (over[s3] = s3), zero-terminated. The vendor compares with k (a0 is
+     * both the row counter and the compare value: li a0,1 @0x58C124,
+     * beq a2,a0 @0x58C134, bne v1,a0 @0x58C14C, addiu a0,a0,1 @0x58C154).
+     * Corrected 2026-12-20: the 8gAD transcription compared with the
+     * constant 1. */
+    if (a2v == k)
         goto K_INC;
-    /* a2v >= 2: the over[2..] scan (0x58C13C — restarts from over[2]
-     * each time; UNBOUNDED — quirk (h)) */
+    /* the over[2..] scan (0x58C13C — restarts from over[2] each time;
+     * UNBOUNDED — quirk (h)) */
     {
         int* v0 = over + 2;
         for (;;) {
@@ -1170,7 +1177,7 @@ void NK2_HLS_fun()
             v0++;                              /* the 0x58C148 */
             if (v1 == 0)
                 goto FOUND_ZERO;               /* k unchanged */
-            if (v1 == 1)
+            if (v1 == k)
                 goto K_INC;
         }
     }
@@ -1199,8 +1206,11 @@ void NK2_HLS_fun()
                 break;
         }
     }
-    k++;                                       /* the 0x58C2D0 delay */
-    goto PHASE_A;                              /* a2v unchanged — the re-detection (vendor) */
+    /* b 0x58C158 with k++ in the delay slot (0x58C2CC/0x58C2D0): the target
+     * is K_INC's exit test, just after its own k++ — so this is K_INC.
+     * Corrected 2026-12-20: it was `k++; goto PHASE_A;`, which skipped the
+     * k > hlsI test and ran past the last row. */
+    goto K_INC;
 
    K_INC:                                      /* 0x58C154 */
     k++;
@@ -1215,13 +1225,18 @@ void NK2_HLS_fun()
                 *(double*)((char*)bbase + 8 + (i - 1) * 8);
         return;
     }
+    /* the reciprocal is in the beqz's delay slot (0x58C178), so both paths
+     * get it; the store appends s3 to the used-row list: over[k] = s3
+     * (sll v0,a0,2 / sw s3 @0x58C1A4..0x58C1AC, a0 = the slot index k).
+     * Corrected 2026-12-20: the a2v == 0 path skipped the reciprocal, and
+     * both paths stored over[s3] = s3. */
+    f2 = 1.0 / f0;                             /* the 0x58C178 div.d — correction (e) */
     if (a2v == 0) {                            /* the 0x58C174 beqz → 0x58C2E4 */
         k = 1;                                 /* the 0x58C2E8 delay */
-        over[s3] = s3;                         /* the 0x58C1AC — correction (c) */
+        over[k] = s3;                          /* the 0x58C1AC */
         goto SCALING;
     }
-    /* a2v >= 2: THE RECIPROCAL + the over[2..hlsI] zero scan (0x58C178) */
-    f2 = 1.0 / f0;                             /* the 0x58C178 div.d — correction (e) */
+    /* a2v != 0: the over[2..hlsI] zero scan (0x58C180) */
     k = 1;
     {
         int* v1p = over + 2;                   /* the 0x58C180 */
@@ -1236,7 +1251,7 @@ void NK2_HLS_fun()
             break;                             /* the zero found → the store */
         }
         if (k <= hlsI)
-            over[s3] = s3;                     /* the 0x58C1AC (found only) */
+            over[k] = s3;                      /* the 0x58C1AC (found only) */
     }
 
    SCALING:                                    /* 0x58C1B0 — correction (b) */
@@ -1250,7 +1265,10 @@ void NK2_HLS_fun()
                 local[s3] = s4;                /* the 0x58C2E0 delay */
             } else {
                 e = *vp;
-                if (e != f6) {                 /* the 0x58C218 — the == max SKIP */
+                /* $f6 is zeroed just before (mtc1 zero @0x58C1CC/0x58C1E4):
+                 * zero elements are skipped. Corrected 2026-12-20: it was
+                 * compared with the running max. */
+                if (e != 0.0) {                /* the 0x58C218 */
                     *vp = f2 * e;              /* the 0x58C228 mul.d */
                 }
             }
@@ -1271,7 +1289,9 @@ void NK2_HLS_fun()
             if (hlsJ > 0) {
                 double* sp = (double*)((char*)abase + s3 * 4008 + 8);         /* the 0x58C3E0 — a3 */
                 double* tp = (double*)((char*)abase + 4016 + (row - 1) * 4008); /* the 0x58C3E8 — a_row_row[1] */
-                for (t0 = 0; t0 < hlsJ; t0++, sp += 2, tp += 2) {
+                /* one double per column (addiu a3/a2,8 @0x58C448/0x58C450;
+                 * corrected 2026-12-20: it stepped 2 doubles) */
+                for (t0 = 0; t0 < hlsJ; t0++, sp++, tp++) {
                     e = *sp;
                     if (e == 0.0)
                         continue;              /* the 0x58C404 */
@@ -2948,7 +2968,7 @@ void VLECanvasView::update_v()
     for (int j = 0; j < 200; j++) {
         int* r = FTO_I + j * 78;
         if (r[2] == 0)
-            continue;
+            break;   /* a terminated scan: beqz 0x5421B0 → 0x542490 (corrected 2026-12-20, was continue) */
         for (int i = 0; i < myallbl.num; i++) {
             s = myallbl.b[i].s40;
             int k = s.find(QString::fromLatin1(" "), 0, TRUE);
@@ -3003,7 +3023,7 @@ void VLECanvasView::update_v()
     for (int j = 0; j < 200; j++) {
         int* r = fact_3_15vbiao + j * 36;
         if (r[8] == 0)
-            continue;
+            break;   /* a terminated scan: beqz 0x5424A4 → 0x5427FC (corrected 2026-12-20, was continue) */
         for (int i = 0; i < myallbl.num; i++) {
             s = myallbl.b[i].s40;
             int k = s.find(QString::fromLatin1(" "), 0, TRUE);
@@ -3033,7 +3053,7 @@ void VLECanvasView::update_v()
     for (int j = 0; j < 200; j++) {
         int* r = fact_06_3abiao + j * 36;
         if (r[8] == 0)
-            continue;
+            break;   /* a terminated scan: beqz 0x542810 → 0x542B68 (corrected 2026-12-20, was continue) */
         for (int i = 0; i < myallbl.num; i++) {
             s = myallbl.b[i].s40;
             int k = s.find(QString::fromLatin1(" "), 0, TRUE);
@@ -3063,7 +3083,7 @@ void VLECanvasView::update_v()
     for (int j = 0; j < 50; j++) {
         int* r = fact_hdbzq + j * 56;
         if (r[3] == 0)
-            continue;
+            break;   /* a terminated scan: beqz 0x542B7C → 0x544BC8 (corrected 2026-12-20, was continue) */
         for (int i = 0; i < myallbl.num; i++) {
             s = myallbl.b[i].s40;
             int k = s.find(QString::fromLatin1(" "), 0, TRUE);
@@ -6660,6 +6680,13 @@ int VLECanvasView::createShuiWeiJi()
         return 0;
     }
     FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    int n;
+    for (n = 1; judge_name(tr(GBK_SHUIWEIJI) + QString::number(n, 10)); n++)
+        ;
+    FOBJ(i).name = tr(GBK_SHUIWEIJI) + QString::number(n, 10);
+    /* vendor: the type and palette stores follow the name (after the
+     * judge_name loop); only x/y come before it */
     FOBJ(i).pal[3] = -34;
     FOBJ(i).pal[36] = 36;
     FOBJ(i).pal[0] = -11;
@@ -6672,7 +6699,6 @@ int VLECanvasView::createShuiWeiJi()
     FOBJ(i).pal[17] = -34;
     FOBJ(i).pal[35] = 36;
     FOBJ(i).pal[47] = 26;
-    FOBJ(i).y = m_icoords576[3];
     FOBJ(i).pal[18] = 11;
     FOBJ(i).pal[41] = 36;
     FOBJ(i).pal[42] = 26;
@@ -6686,10 +6712,6 @@ int VLECanvasView::createShuiWeiJi()
     FOBJ(i).pal[37] = 26;
     FOBJ(i).pal[1] = -34;
     FOBJ(i).pal[16] = 11;
-    int n;
-    for (n = 1; judge_name(tr(GBK_SHUIWEIJI) + QString::number(n, 10)); n++)
-        ;
-    FOBJ(i).name = tr(GBK_SHUIWEIJI) + QString::number(n, 10);
     int jd = jie_dot_no;
     FOBJ(i).jd[0] = jd + 1;
     FOBJ(i).d232 = 1e-80;
@@ -6728,6 +6750,14 @@ int VLECanvasView::createWenDuJi()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).y = m_icoords576[3];
+    int n;
+    for (n = 1; judge_name(tr(GBK_WENDUJI) + QString::number(n, 10)); n++)
+        ;
+    FOBJ(i).name = tr(GBK_WENDUJI) + QString::number(n, 10);
+    /* vendor: the type and palette stores follow the name (after the
+     * judge_name loop); only x/y come before it */
     FOBJ(i).pal[34] = 26;
     FOBJ(i).pal[40] = 26;
     FOBJ(i).pal[32] = 26;
@@ -6738,9 +6768,7 @@ int VLECanvasView::createWenDuJi()
     FOBJ(i).pal[38] = 69;
     FOBJ(i).pal[1] = -55;
     FOBJ(i).pal[39] = 26;
-    FOBJ(i).x = m_icoords576[2];
     FOBJ(i).type = 85;
-    FOBJ(i).y = m_icoords576[3];
     FOBJ(i).pal[33] = 69;
     FOBJ(i).pal[17] = 57;
     FOBJ(i).pal[46] = 69;
@@ -6755,10 +6783,6 @@ int VLECanvasView::createWenDuJi()
     FOBJ(i).pal[0] = 26;
     FOBJ(i).pal[37] = 26;
     FOBJ(i).pal[18] = 26;
-    int n;
-    for (n = 1; judge_name(tr(GBK_WENDUJI) + QString::number(n, 10)); n++)
-        ;
-    FOBJ(i).name = tr(GBK_WENDUJI) + QString::number(n, 10);
     int jd = jie_dot_no;
     FOBJ(i).w16 = 1;
     FOBJ(i).jd[2] = jd + 3;
@@ -7290,7 +7314,10 @@ void VLECanvasView::saveToFile(const QString& listFile, const char* blobFile)
             while (e != end) {
                 if (*e == 0)
                     break;                       /* the B-field NULL → cleanup */
-                ((QImage*)((char*)e - 12))->save(QString(tmp), "PNG");
+                /* the record's +0 holds a QImage* (openFromFile: rec[0] =
+                 * new QImage): lw s1,-12(s2) @0x541B44 → a0. Corrected
+                 * 2026-12-20: it called save() on the pointer slot itself. */
+                (*(QImage**)((char*)e - 12))->save(QString(tmp), "PNG");
                 FILE* f2 = fopen(tmp, "rb");
                 if (!f2)
                     break;

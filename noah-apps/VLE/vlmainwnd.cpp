@@ -258,9 +258,8 @@ void VLMainWnd::initUI()
     static const char *texts[3] = { GBK_NEWLAB, GBK_OPENEX, GBK_GUIDE };
 
     for (int i = 0; i < 3; i++) {
-        base = names[i];                    /* operator=(const char*) */
-        clk = base;
-        gry = base;
+        base = clk = gry = names[i];        /* vendor: one chained assignment
+                                             * (gry first, from the const char*) */
         if (!base.isEmpty()) {              /* vendor guard @0x4c90f8 */
             clk += QString("_clk");   /* @0x5ccf34 */
             gry += QString("_gry");   /* @0x5ccf40 */
@@ -292,8 +291,10 @@ void VLMainWnd::initUI()
     m_recentView->setBackgroundPixmap(
         vleLoadPixmap(QString("mainwndbackground")));
 
-    /* vendor quirk @0x4c974c — the view POINTER as the policy enum */
-    setFocusPolicy((QWidget::FocusPolicy)(long)m_recentView);
+    /* vendor @0x4c9744: lw t9,148(vptr) = QWidget::setFocusProxy in the
+     * vendor's _ZTV9VLMainWnd (+144 is setFocusPolicy). Corrected
+     * 2026-12-20: it read setFocusPolicy((FocusPolicy)m_recentView). */
+    setFocusProxy(m_recentView);
 
     connect(m_recentView, SIGNAL(clicked(QListViewItem *)),
             this, SLOT(procRecentClicked(QListViewItem *)));

@@ -845,9 +845,9 @@ int parseRubric(QString& xmlPath, tagRubric& rubric)
     fread(buf, 1, size, f);               /* 0x4dcec8 */
     buf[size] = 0;                        /* 0x4dcee4 */
     fclose(f);                            /* 0x4dcee8 */
-    QString xml = QString::fromUtf8(buf, size);
-                                         /* 0x4dcefc — UTF-8 content */
-    if (!doc.setContent(xml)) {           /* 0x4dcf1c */
+    /* the UTF-8 content (0x4dcefc) is a temporary: the vendor frees it
+     * right after setContent, before delete[] buf (0x4dcf68) */
+    if (!doc.setContent(QString::fromUtf8(buf, size))) {   /* 0x4dcf1c */
         delete[] buf;                     /* 0x4dd2c8 */
         return 0;                         /* 0x4dd2dc */
     }
