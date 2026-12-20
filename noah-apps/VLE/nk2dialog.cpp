@@ -376,7 +376,7 @@ void NK2Dialog::setCentralWidget(QWidget *w)
 bool NK2Dialog::taskbarIsVisible()
 {
     /* vendor @0x439e50 (20 B) */
-    return ~m_flags & 1;     /* the vendor xori+andi form (2026-12-20) */
+    return (m_flags & 1) == 0;
 }
 
 MyToolBar *NK2Dialog::customBar() const

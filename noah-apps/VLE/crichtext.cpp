@@ -2529,7 +2529,7 @@ int CTextParagraph::labelMargin() const
  * ambiguity — @627 borrow vs @866 new). ---- */
 
 CTextRichString::CTextRichString(CTextFormatCollection* coll)
-{ m_array0 = 0; m_cap4 = 0; m_len8 = 0; m_coll = coll; }
+{ m_array0 = 0; m_len8 = 0; m_coll = coll; m_cap4 = 0; }
 
 CTextRichString::~CTextRichString() { clear(); }
 

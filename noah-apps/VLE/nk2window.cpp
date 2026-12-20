@@ -340,7 +340,7 @@ bool NK2Window::taskbarIsVisible()
 {
     /* vendor @0x437730 (20 B): return !(m_flags & 1) — NK2Widget LACKS this
      * method; NK2Dialog has the identical one (@0x439e50). */
-    return ~m_flags & 1;     /* the vendor xori+andi form (2026-12-20) */
+    return (m_flags & 1) == 0;
 }
 
 void NK2Window::setCentralWidget(QWidget *w)
