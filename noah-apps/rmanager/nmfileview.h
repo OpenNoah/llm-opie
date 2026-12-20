@@ -120,6 +120,7 @@ signals:
     void NMSelectionChanged( bool );
 
 private:
+    bool copyFile( const QString & dest, const QString & src );   // dead vendor code
     // The enable bytes come first, as in the vendor (2026-12-18: they were
     // declared last, which moved every other member 8 bytes down).
     unsigned char  m_enSearch;        // vendor +0xc4 (196)

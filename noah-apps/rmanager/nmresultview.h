@@ -28,6 +28,9 @@ public:
                   bool hidden = FALSE, bool symlinks = FALSE, bool thumbnails = FALSE );
 
     void setDir( const QString & dir );
+    void setShowHidden( bool hidden );          // dead vendor code
+    void setShowSymlinks( bool symlinks );      // dead vendor code
+    void setShowThumbnails( bool thumbnails );  // dead vendor code
     QString cd() const { return m_currentDir; }
     void setMenuKeepsOpen( bool keepOpen );
     QString nameFilter() const;

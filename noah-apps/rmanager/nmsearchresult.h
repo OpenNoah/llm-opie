@@ -68,6 +68,14 @@ signals:
 private:
     void init( const QString & dir );
     QListViewItem * selectedItem() const;
+    // dead vendor code (forwarders to m_pView; nothing calls them)
+    QListViewItem * firstChild() const;
+    QString nameFilter() const;
+    QString cd();
+    bool isMultiSelection() const;
+    bool isSelected( const QListViewItem * ) const;
+    void setNameFilter( const QString & nameFilter );
+    void setDir( const QString & dir );
 
     QString         m_currentDir;     // +0xd4
 public:

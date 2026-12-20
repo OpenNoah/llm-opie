@@ -14,6 +14,7 @@
 
 #include <qlistview.h>
 #include <qfileinfo.h>
+#include <qpixmap.h>
 
 class NMFileItem : public QListViewItem
 {
@@ -35,6 +36,7 @@ public:
 private:
     QString sizeString( double size );
     int     privateLaunch();
+    QPixmap drawThumbnail( const QFileInfo & file );   // dead vendor code
 
     QFileInfo fileInfo;
 };

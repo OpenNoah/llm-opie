@@ -18,18 +18,15 @@ OPIEINC  ?= ../../include
 NMINC    ?= ../../library
 CXXFLAGS ?= -O2 -fno-exceptions -fno-rtti -DQWS -w
 INCPATH   = -I$(OPIEINC) -I$(NMINC) -I$(QTINC)
-VENDOR   ?= rmanager.vendor
+VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/rmanager
 
-# Source groups (one .h/.cpp pair each).
-GROUPS = nmfileitem nmfiletypeiconset nmshiftlabel nmfilerename nmdirectorycreate nmresultitem nmfilesearch nmsearchresult nmresultview nmfileview nmfilebrowser
-SRCS   = $(addsuffix .cpp,$(GROUPS))
-
-# Translation units as in the vendor build: two of them combine three groups
-# each (see tu_filebrowser.cpp / tu_searchresult.cpp); the others are single
-# groups. Listed in the vendor's link order.
+# Translation units, in the vendor's link order. filebrowser.cpp holds NMFileView,
+# NMFileBrowser and NMFileItem, and searchresult.cpp holds NMSearchResult,
+# NMResultView and NMResultItem: in the vendor build each was one object (their
+# functions interleave in the binary). The other units are one class each.
 TU_FB   = nmfileview nmfilebrowser nmfileitem
 TU_SR   = nmsearchresult nmresultview nmresultitem
-UNITS   = tu_filebrowser nmfilerename main nmdirectorycreate nmfilesearch tu_searchresult nmfiletypeiconset nmshiftlabel
+UNITS   = filebrowser nmfilerename main nmdirectorycreate nmfilesearch searchresult nmfiletypeiconset nmshiftlabel
 OBJS    = $(addsuffix .o,$(UNITS))
 
 # NEEDED order matches the vendor binary.
@@ -49,10 +46,10 @@ MOCS = $(addsuffix .moc,$(MOCGROUPS))
 
 $(OBJS): $(MOCS)
 
-tu_filebrowser.o: tu_filebrowser.cpp $(addsuffix .cpp,$(TU_FB)) $(addsuffix .h,$(TU_FB))
+filebrowser.o: filebrowser.cpp $(addsuffix .h,$(TU_FB))
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
 
-tu_searchresult.o: tu_searchresult.cpp $(addsuffix .cpp,$(TU_SR)) $(addsuffix .h,$(TU_SR))
+searchresult.o: searchresult.cpp $(addsuffix .h,$(TU_SR))
 	$(TC)g++ $(CXXFLAGS) $(INCPATH) -c $< -o $@
 
 main.o: main.cpp
@@ -77,6 +74,6 @@ check: rmanager
 	@diff exports.vendor exports.ours && echo "exports: identical"
 
 clean:
-	rm -f $(addsuffix .o,$(GROUPS)) $(OBJS) $(MOCS) rmanager librmanager-partial.so needed.* exports.* imports.*
+	rm -f *.o $(MOCS) rmanager librmanager-partial.so needed.* exports.* imports.*
 
 .PHONY: all objs partial check clean

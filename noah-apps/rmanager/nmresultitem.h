@@ -8,6 +8,7 @@
 
 #include <qlistview.h>
 #include <qfileinfo.h>
+#include <qpixmap.h>
 
 class NMResultItem : public QListViewItem
 {
@@ -21,9 +22,15 @@ public:
     QString getFileType();
     QString sizeString( unsigned int size );
     int     launch();
+    // dead vendor code (same as NMFileItem's; nothing calls them)
+    unsigned int getFileSize();
+    QString getFileDate();
+    bool    isLib();
+    bool    rename( const QString & name );
 
 private:
     int     privateLaunch();
+    QPixmap drawThumbnail( const QFileInfo & file );   // dead vendor code
 
     QFileInfo fileInfo;
 };
