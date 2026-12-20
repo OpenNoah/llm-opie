@@ -47,6 +47,7 @@
 #include <math.h>     /* sqrt (find_obj_to_move's phase-2 collinearity — 8gW) */
 #include <time.h>     /* clock (update_t) */
 
+#define VL_DATA_DEFINITIONS   /* this TU defines the record arrays */
 #include "vlcanvasdata.h"
 #include "vlfungraph.h"   /* FunGraphRec (the fun_graph definition) */
 
@@ -184,6 +185,36 @@ struct DdsRec {                     /* 104 B */
     double  d88;
     double  d96;
 };
+/* One dianxian wire record (848 B) as deal_dianxian_data copies it: the
+ * implicit operator= assigns the QString name and block-copies the rest
+ * (the 800-byte point block in 16-byte chunks). */
+struct DxPt { int w[4]; };
+struct DxRec {
+    QString name;        /* +0 */
+    int     w4, w8, w12; /* +4..+12 */
+    DxPt    pts[50];     /* +16..+815 */
+    int     w816;        /* +816 */
+    int     mode;        /* +820 the in-use flag (DXW(j, 205)) */
+    int     w824, w828;  /* +824/+828 */
+    double  d832, d840;  /* +832/+840 (copied with lwc1/swc1) */
+};
+
+/* The record arrays, under the vendor names (defined below, in the
+ * vendor's order). The other TUs declare most of them as int arrays
+ * (vlcanvasdata.h); the code in this file reads them through int views
+ * where the vendor's arithmetic is word-indexed. */
+extern QString     now_file;
+extern HhzRec      heihezi[100];
+extern ZHU_SHI_S   zhu_shi_s[100];
+extern FtoRec      fact_two_obj[200];
+extern DdsRec      fact_ddszkg[50];
+extern DcjRec      fact_dcjdq[50];
+extern HdbRec      fact_hdbzq[50];
+extern DxRec       dianxian[500];
+extern F3Rec       fact_3_15vbiao[200];
+extern F3Rec       fact_06_3abiao[200];
+extern FunGraphRec fun_graph[10];
+
 #define HHZ(i)      ((*(HhzRec (*)[100])heihezi)[i])
 #define DCJR(i)     ((*(DcjRec (*)[50])fact_dcjdq)[i])
 #define F3A(i)      ((*(F3Rec (*)[200])fact_06_3abiao)[i])
@@ -246,11 +277,11 @@ void deal_heihezi_data()
 void auto_make_dotxy()
 {
     for (int i = 0; i < 200; i++) {
-        /* type (+4) and flag (+8) are read as plain int-array elements;
-         * the FOBJ form gives a different induction variable. */
-        if (fact_two_obj[i * 78 + 2] == 0)
+        /* type (+4) and flag (+8) read straight from the record array;
+         * the FOBJ (cast) form gives a different induction variable. */
+        if (fact_two_obj[i].flag == 0)
             break;                   /* the first free record ends the scan */
-        if (fact_two_obj[i * 78 + 1] == 22 || fact_two_obj[i * 78 + 1] == 24) {
+        if (fact_two_obj[i].type == 22 || fact_two_obj[i].type == 24) {
             FOBJ(i).pal[4] = FOBJ(i).pal[16];
             FOBJ(i).pal[5] = FOBJ(i).pal[1];
             FOBJ(i).pal[20] = FOBJ(i).pal[0];
@@ -261,7 +292,7 @@ void auto_make_dotxy()
             FOBJ(i).pal[23] = FOBJ(i).pal[19];
             continue;
         }
-        if (fact_two_obj[i * 78 + 1] == 4 || fact_two_obj[i * 78 + 1] == 5 || fact_two_obj[i * 78 + 1] == 52)
+        if (fact_two_obj[i].type == 4 || fact_two_obj[i].type == 5 || fact_two_obj[i].type == 52)
             continue;                /* the skipped types */
         /* Points j and j+1 (x, y pairs in both 16-int arrays) are points
          * j-2 and j-1 rotated by 90 degrees: (x, y) -> (y, -x). */
@@ -377,7 +408,7 @@ void fact_to_obj()
      * the +8/+12 of each entry */
     for (i = 0; i < 50; i++) {
         int* e1; int* e2; int t3;
-        r = fact_ddszkg + i * 26;          /* the walker @+12: flag = r[3] */
+        r = ((int*)fact_ddszkg) + i * 26;          /* the walker @+12: flag = r[3] */
         if (r[3] == 0)
             break;                          /* the terminated scan */
         e1 = dianzu + s3 * 20;           /* the 80-B stride */
@@ -405,7 +436,7 @@ void fact_to_obj()
      * terminated scan; ONE entry per record; the type dispatch */
     for (i = 0; i < 200; i++) {
         int type;
-        r = fact_two_obj + i * 78;          /* the 312-B stride */
+        r = ((int*)fact_two_obj) + i * 78;          /* the 312-B stride */
         if (r[2] == 0)
             break;                          /* the terminated scan ([rec+8]) */
         type = r[1];                        /* [rec+4] — the TYPE (0x5C6038) */
@@ -492,7 +523,7 @@ void fact_to_obj()
      * TWO entries per record; the [rec+20] sub-flag gate on e2 */
     for (i = 0; i < 50; i++) {
         int* e1; int* e2;
-        r = fact_dcjdq + i * 34;          /* the 136-B stride; flag = r[3] */
+        r = ((int*)fact_dcjdq) + i * 34;          /* the 136-B stride; flag = r[3] */
         if (r[3] == 0)
             break;
         e1 = dianzu + s3 * 20;
@@ -520,7 +551,7 @@ void fact_to_obj()
     for (i = 0; i < 50; i++) {
         int* e;
         double f0, f2;
-        r = fact_hdbzq + i * 56;          /* the 224-B stride; flag = r[3] */
+        r = ((int*)fact_hdbzq) + i * 56;          /* the 224-B stride; flag = r[3] */
         if (r[3] == 0)
             break;
         f0 = *(double*)((char*)r + 24) * *(double*)((char*)r + 40);  /* the 0x5C6334 mul.d */
@@ -549,7 +580,7 @@ void fact_to_obj()
      * ([rec+32] flag); TWO entries per record */
     for (i = 0; i < 200; i++) {
         int* e1; int* e2;
-        r = fact_3_15vbiao + i * 36;      /* the 144-B stride */
+        r = ((int*)fact_3_15vbiao) + i * 36;      /* the 144-B stride */
         if (r[8] == 0)
             break;
         e1 = dianzu + s3 * 20;
@@ -569,7 +600,7 @@ void fact_to_obj()
      * the vendor's duplicated code) */
     for (i = 0; i < 200; i++) {
         int* e1; int* e2;
-        r = fact_06_3abiao + i * 36;
+        r = ((int*)fact_06_3abiao) + i * 36;
         if (r[8] == 0)
             break;
         e1 = dianzu + s3 * 20;
@@ -720,9 +751,9 @@ int make_dlk_link()
             if (found_first_jie(k) == 0) {
                 int i;
                 for (i = 0; i < 500; i++)
-                    if (dianxian[i * 212 + 205] == 0)
+                    if (dianxian[i].mode == 0)
                         break;
-                int* w = dianxian + i * 212;
+                int* w = ((int*)dianxian) + i * 212;
                 jie_dot_no = jie_dot_no + 1;
                 w[206] = jie_dot_no;     /* +824 */
                 w[2] = dianzu[6];        /* +8 = entry0.+24 */
@@ -795,9 +826,10 @@ void write_hls()
      *    bianliang_no+12+8k vs the id fields bianliang_no+8+8k, paired): end1 (wire.+8)
      *    → t7; end2 (wire.+12) → t6 (**NOT-FOUND → the STALE
      *    REGISTER — the vendor's quasi-UB; the 0 stand-in,
-     *    documented**); the stores: a[(row+t7)] = **1.0**;
-     *    a[(row+wire[828])] = **−1e-08**; a[(row+t6)] = **−1.0** (the
-     *    8gAC pairing correction); I = the wire counter.
+     *    documented**); the stores, in the vendor's order: a[(row+t7)]
+     *    = **1.0**; a[(row+t6)] = **−1.0**; a[(row+wire[828])] =
+     *    **−1e-08** (the order matters when the cells alias);
+     *    I = the wire counter.
      * 8 (0x5C4E90): the anon×wire matrix (the key **anon.+24**) —
      *    rows (I+1)...: the terminated wire scan: end1 == anon.+24
      *    → a[(row+wire[828])] = 1.0; else end2 == anon.+24 →
@@ -828,7 +860,7 @@ void write_hls()
     J = 0;
     I = 0;                        /* the 0x5C4B0C delay-slot store */
     for (i = 0; i < 500; i++) {
-        wb = dianxian + i * 212;
+        wb = ((int*)dianxian) + i * 212;
         if (wb[205] == 0)             /* the mode ([wire+820]) — terminated */
             break;
         wb[208] = 0;                  /* wire.+832 */
@@ -881,7 +913,7 @@ void write_hls()
     {
         int* t = (int*)((char*)bianliang_no + id * 8);   /* contiguous: (1+3n)×8 = 8+24n */
         for (i = 0; i < 500; i++) {
-            wb = dianxian + i * 212;
+            wb = ((int*)dianxian) + i * 212;
             if (wb[205] == 0)
                 break;                /* the mode — terminated */
             idx = wb[206];            /* wire.+824 — the sentinel value */
@@ -936,7 +968,7 @@ void write_hls()
                                        * documented) */
     for (i = 0; i < 500; i++) {
         int* pp; int* pi; int c2;
-        wb = dianxian + i * 212;
+        wb = ((int*)dianxian) + i * 212;
         if (wb[205] == 0)
             break;                    /* the mode — terminated */
         row += 501;                   /* BEFORE the paint (0x5C4DE0) */
@@ -968,9 +1000,13 @@ void write_hls()
             if (c2 == 501) break;
             pi += 2;
         }
-        *(double*)((char*)a + (row + t7) * 8)  = 1.0;     /* the 8gAC pairing */
-        *(double*)((char*)a + (row + idx) * 8) = -1e-08;
+        /* the vendor's store order is t7, t6, idx (0x5C4E70..0x5C4E88;
+         * the cells can alias, so the order decides the final value
+         * when idx == t6 or t7 — corrected 2026-12-20, it was
+         * t7, idx, t6) */
+        *(double*)((char*)a + (row + t7) * 8)  = 1.0;
         *(double*)((char*)a + (row + t6) * 8)  = -1.0;
+        *(double*)((char*)a + (row + idx) * 8) = -1e-08;
         cnt++;
     }
     I = cnt;
@@ -985,7 +1021,7 @@ void write_hls()
         row += 501;                   /* BEFORE the paint (0x5C4EF0) */
         cnt++;
         for (k = 0; k < 500; k++) {
-            wb = dianxian + k * 212;
+            wb = ((int*)dianxian) + k * 212;
             if (wb[205] == 0)
                 break;                /* the mode — terminated */
             if (wb[2] == e[6])        /* end1 == anon.+24 */
@@ -1008,7 +1044,7 @@ void write_hls()
         row += 501;
         cnt++;
         for (k = 0; k < 500; k++) {
-            wb = dianxian + k * 212;
+            wb = ((int*)dianxian) + k * 212;
             if (wb[205] == 0)
                 break;
             if (wb[2] == e[7])        /* end1 == anon.+28 */
@@ -1118,7 +1154,7 @@ void write_answer()
     /* PHASE 1 — wire.+832/+836 = answer_dbl[wire.+828] (0x5C5168):
      * the terminated mode scan */
     for (i = 0; i < 500; i++) {
-        w = dianxian + i * 212 + 205;    /* the wire+820 cursor form */
+        w = ((int*)dianxian) + i * 212 + 205;    /* the wire+820 cursor form */
         if (w[0] == 0)
             break;                        /* the mode — terminated */
         id = w[2];                        /* wire.+828 — THE INDEX (not +8!) */
@@ -1143,7 +1179,7 @@ void write_answer()
     /* PHASE 3 — fact_two_obj ← anon (0x5C5258): THE 3 TERMINALS
      * (the cursor a1 = rec+8; the independent tests) */
     for (i = 0; i < 200; i++) {
-        r = fact_two_obj + 2 + i * 78;    /* the rec+8 cursor */
+        r = ((int*)fact_two_obj) + 2 + i * 78;    /* the rec+8 cursor */
         if (r[0] == 0)
             break;                        /* [rec+8] — terminated */
         for (a = dianzu; a != dianzu + 10000; a += 20) {
@@ -1161,7 +1197,7 @@ void write_answer()
     /* PHASE 4 — fact_ddszkg ← anon (0x5C534C): 4 TERMINALS (the
      * cursor a0 = rec+12 — the walker) */
     for (i = 0; i < 50; i++) {
-        r = fact_ddszkg + 3 + i * 26;     /* the rec+12 cursor */
+        r = ((int*)fact_ddszkg) + 3 + i * 26;     /* the rec+12 cursor */
         if (r[0] == 0)
             break;
         for (a = dianzu; a != dianzu + 10000; a += 20) {
@@ -1180,7 +1216,7 @@ void write_answer()
 
     /* PHASE 5 — fact_dcjdq ← anon (0x5C5460): 5 TERMINALS */
     for (i = 0; i < 50; i++) {
-        r = fact_dcjdq + 3 + i * 34;      /* the rec+12 cursor */
+        r = ((int*)fact_dcjdq) + 3 + i * 34;      /* the rec+12 cursor */
         if (r[0] == 0)
             break;
         for (a = dianzu; a != dianzu + 10000; a += 20) {
@@ -1202,7 +1238,7 @@ void write_answer()
     /* PHASE 6 — fact_hdbzq ← anon (0x5C55A4): **8 TERMINALS** (the 4
      * anon entries × 2 ids — the +48/+52 and +56/+60 ALTERNATING) */
     for (i = 0; i < 50; i++) {
-        r = fact_hdbzq + 3 + i * 56;      /* the rec+12 cursor */
+        r = ((int*)fact_hdbzq) + 3 + i * 56;      /* the rec+12 cursor */
         if (r[0] == 0)
             break;
         for (a = dianzu; a != dianzu + 10000; a += 20) {
@@ -1230,7 +1266,7 @@ void write_answer()
     /* PHASE 7 — fact_3_15vbiao ← anon (0x5C5768): 4 TERMINALS (the
      * cursor a0 = rec+32 — the meter flag offset) */
     for (i = 0; i < 200; i++) {
-        r = fact_3_15vbiao + 8 + i * 36;
+        r = ((int*)fact_3_15vbiao) + 8 + i * 36;
         if (r[0] == 0)
             break;
         for (a = dianzu; a != dianzu + 10000; a += 20) {
@@ -1250,7 +1286,7 @@ void write_answer()
     /* PHASE 8 — fact_06_3abiao ← anon (0x5C587C — the IDENTICAL
      * shape, the vendor's duplicated code) */
     for (i = 0; i < 200; i++) {
-        r = fact_06_3abiao + 8 + i * 36;
+        r = ((int*)fact_06_3abiao) + 8 + i * 36;
         if (r[0] == 0)
             break;
         for (a = dianzu; a != dianzu + 10000; a += 20) {
@@ -1288,7 +1324,7 @@ int make_dlk_apart()
      * non-zero-mode.) */
     int i = 0;
     while (i < 500) {
-        int* w = dianxian + i * 212;   /* the 848-B stride */
+        int* w = ((int*)dianxian) + i * 212;   /* the 848-B stride */
         int mode = w[205];             /* +820 */
         if (mode == 0)
             break;                     /* the terminated list — RETURN */
@@ -1303,19 +1339,6 @@ int make_dlk_apart()
     return 0;
 }
 
-/* One dianxian wire record (848 B) as deal_dianxian_data copies it: the
- * implicit operator= assigns the QString name and block-copies the rest
- * (the 800-byte point block in 16-byte chunks). */
-struct DxPt { int w[4]; };
-struct DxRec {
-    QString name;        /* +0 */
-    int     w4, w8, w12; /* +4..+12 */
-    DxPt    pts[50];     /* +16..+815 */
-    int     w816;        /* +816 */
-    int     mode;        /* +820 the in-use flag (DXW(j, 205)) */
-    int     w824, w828;  /* +824/+828 */
-    double  d832, d840;  /* +832/+840 (copied with lwc1/swc1) */
-};
 #define DXR(j)      ((*(DxRec (*)[500])dianxian)[j])
 
 /* ================= THE DATA-MODEL DEFINITIONS (notes 16 §105) =========
@@ -1333,28 +1356,32 @@ struct DxRec {
  * experiment" button crashed in QString::operator= (found on the
  * noah-virt VM).
  *
- * Every other user (including the code above) works on int views
- * (vlcanvasdata.h, vlfungraph.h). The typed objects are bound to the
- * vendor symbol names with asm labels, so nothing else changes.
+ * This TU declares them with their record types under the vendor
+ * names (above, VL_DATA_DEFINITIONS); the other TUs see int views
+ * (vlcanvasdata.h, vlfungraph.h) or FtoObj[200] (VL_FTO_AS_RECORD).
+ * Plain C++ since 2026-12-20 (the asm labels are gone). Cost: GCC
+ * chooses different induction variables for some int-view loops here
+ * (write_answer, write_hls, deal_zhu_shi_s_data); several deal_*
+ * became byte-identical.
  * Sizes are the vendor's, except bianliang_no (oversized on purpose;
  * see vlecanvasview.cpp) and a (the vendor object is 2008008 B). */
-QString     vl_now_file          __asm__("now_file");  /* unused vendor global */
+QString     now_file;  /* unused vendor global */
 int show_sign;
 int creat_key;
 int adjust_key;
 int jie_dot_no;
 int just_obj_no;
-HhzRec      vl_heihezi[100]      __asm__("heihezi");
-ZHU_SHI_S   vl_zhu_shi_s[100]    __asm__("zhu_shi_s");
-FtoRec      vl_fact_two_obj[200] __asm__("fact_two_obj");
-DdsRec      vl_fact_ddszkg[50]   __asm__("fact_ddszkg");
-DcjRec      vl_fact_dcjdq[50]    __asm__("fact_dcjdq");
-HdbRec      vl_fact_hdbzq[50]    __asm__("fact_hdbzq");
-DxRec       vl_dianxian[500]     __asm__("dianxian");
+HhzRec      heihezi[100];
+ZHU_SHI_S   zhu_shi_s[100];
+FtoRec      fact_two_obj[200];
+DdsRec      fact_ddszkg[50];
+DcjRec      fact_dcjdq[50];
+HdbRec      fact_hdbzq[50];
+DxRec       dianxian[500];
 int dianzu[10000];
-F3Rec       vl_fact_3_15vbiao[200] __asm__("fact_3_15vbiao");
-F3Rec       vl_fact_06_3abiao[200] __asm__("fact_06_3abiao");
-FunGraphRec vl_fun_graph[10]     __asm__("fun_graph");
+F3Rec       fact_3_15vbiao[200];
+F3Rec       fact_06_3abiao[200];
+FunGraphRec fun_graph[10];
 int bianliang_no[4002];
 int I;
 int J;
@@ -1487,7 +1514,7 @@ void deal_fact_3_15vbiao_data()
 void deal_fact_hdbzq_data()
 {
     for (int i = 0; i < 50; i++) {
-        if (fact_hdbzq[i * 56 + 3] == 0) {
+        if (((int*)fact_hdbzq)[i * 56 + 3] == 0) {
             for (int k = 0; k < 500; k++) {
                 if (DXR(k).mode == 0)
                     break;
@@ -1519,7 +1546,7 @@ void deal_fact_hdbzq_data()
 void deal_fact_ddszkg_data()
 {
     for (int i = 0; i < 50; i++) {
-        if (fact_ddszkg[i * 26 + 3] == 0) {
+        if (((int*)fact_ddszkg)[i * 26 + 3] == 0) {
             for (int k = 0; k < 500; k++) {
                 if (DXR(k).mode == 0)
                     break;

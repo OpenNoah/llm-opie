@@ -9,7 +9,9 @@
 
 #include <qstring.h>
 
+#ifndef VL_DATA_DEFINITIONS   /* vldlk.cpp defines it as FunGraphRec[10] */
 extern int fun_graph[960];
+#endif
 void prepar_fun_graph(int i);
 
 struct FunGraphRec {

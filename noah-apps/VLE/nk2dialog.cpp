@@ -46,7 +46,7 @@ NK2Dialog::NK2Dialog(QWidget *parent, const char *name,
     /* m_caption (+232): the vendor copies the lazily shared-null QString
      * (makeSharedNull global @slot 0x6467d4, ref++) — QString's default
      * ctor yields the same shared-null state. */
-    m_state &= ~1;               /* +228: vendor clears bit0 (li -2 = ~1; was misread as ~2, 2026-12-18) of the
+    m_inLoop = 0;                /* +228: vendor clears bit0 (li -2 = ~1; was misread as ~2, 2026-12-18) of the
                                     (uninitialised) member — kept verbatim */
     initUI();                    /* vendor @0x43a94c via GOT slot 0x646630 */
 }
@@ -320,8 +320,8 @@ void NK2Dialog::hide()
      * NMQDialog does not override hide(), so NMQDialog::hide() binds to
      * QDialog::hide() exactly like the vendor. */
     NMQDialog::hide();
-    if (m_state & 1) {
-        m_state &= ~1;
+    if (m_inLoop) {
+        m_inLoop = 0;
         qApp->exit_loop();
     }
 }
@@ -351,8 +351,8 @@ int NK2Dialog::exec(bool b)
         showMaximized();           /* vtable slot 44 (vptr+176) = QWidget::showMaximized; was misread as sysShow (fixed 2026-12-18) */
     else
         show();                    /* vtable slot 39 (QDialog::show) */
-    if ((getWFlags() & WType_Modal) && !(m_state & 1)) {
-        m_state |= 1;
+    if ((getWFlags() & WType_Modal) && !m_inLoop) {
+        m_inLoop = 1;
         qApp->enter_loop();   /* vendor: a0 = qApp via slot [0x645710] */
     }
     return result();               /* QDialog::rescode */
@@ -376,7 +376,7 @@ void NK2Dialog::setCentralWidget(QWidget *w)
 bool NK2Dialog::taskbarIsVisible()
 {
     /* vendor @0x439e50 (20 B) */
-    return !(m_flags & 1);
+    return ~m_flags & 1;     /* the vendor xori+andi form (2026-12-20) */
 }
 
 MyToolBar *NK2Dialog::customBar() const

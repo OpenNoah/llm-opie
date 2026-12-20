@@ -23,7 +23,7 @@
  * is out-of-line (the vendor emits D0 @0x4385a0 416 B + D1 @0x438740 396 B).
  *
  * Vendor object map: IDENTICAL to NK2Widget's (+200 m_flags, +204 m_btnBase,
- * +208 m_customBar, +212 m_centralLayout, +216 m_state, +220 m_caption,
+ * +208 m_customBar, +212 m_centralLayout, +216 m_inLoop (bit0), +220 m_caption,
  * +224 m_execResult) — verified: taskbarIsVisible reads +200, setCaption
  * writes +220, done reads/writes +224/+60.
  *
@@ -120,7 +120,10 @@ protected:
     int         m_btnBase;        /* +204 */
     MyToolBar  *m_customBar;      /* +208 */
     QBoxLayout *m_centralLayout;  /* +212 */
-    int         m_state;          /* +216 */
+    uint        m_inLoop : 1;     /* +216 bit0: a bitfield in the vendor. An int
+                                     member lets GCC move the m_state store
+                                     across the qApp load in hide/closeEvent;
+                                     the vendor's does not (2026-12-20) */
     QString     m_caption;        /* +220 */
     int         m_execResult;     /* +224 */
 };

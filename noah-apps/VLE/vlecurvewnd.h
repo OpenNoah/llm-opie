@@ -28,10 +28,10 @@ public:
     VLECurveWnd(QWidget* parent = 0, const char* name = 0);
     ~VLECurveWnd();
 
-public slots:
+public slots:   /* declaration order = the vendor's moc slot table order */
+    void procSaveClicked();
     void procRecClicked();
     void procStopClicked();
-    void procSaveClicked();
 
 protected:
     void resizeEvent(QResizeEvent*);
@@ -48,8 +48,9 @@ private:
     NK2SkinButton* m_closeButton;  /* +168 */
     QLabel*        m_title;        /* +172 */
     VLEVarbCurve*  m_curve;        /* +176 */
-    int            m_pressX;       /* +180 */
-    int            m_pressY;       /* +184 */
+    QPoint         m_pressPos;     /* +180 the title-bar press point (a
+                                    * QPoint: eventFilter copies pos()
+                                    * whole, y loaded first) */
     bool           m_recording;    /* +188 */
 };
 

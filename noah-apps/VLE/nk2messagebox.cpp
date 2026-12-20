@@ -591,10 +591,10 @@ QPixmap nk2LoadPixmap(const QString& name)
     if (pm.isNull()) {
         file = s_nk2PicDir + name + ".png";
         pm.load(file, 0, QPixmap::Auto);
-        if (pm.isNull()) {
-            file = s_nk2PicDir + name + ".bmp";
-            pm.load(file, 0, QPixmap::Auto);
-        }
+    }
+    if (pm.isNull()) {     /* a second, separate test (vendor block order) */
+        file = s_nk2PicDir + name + ".bmp";
+        pm.load(file, 0, QPixmap::Auto);
     }
     return pm;
 }

@@ -41,9 +41,9 @@ void NK2SkinButton::initVar()
 {
     setPixmap(m_pmNormal);
     m_margin = 2;
-    m_flag254 = 0;
     m_captionButton = 0;
     m_flag253 = 0;
+    m_flag254 = 0;
 }
 
 /* setMargin @0x43c0c0 (tail-store form): m_margin = m. */
@@ -95,13 +95,14 @@ void NK2SkinButton::click(QPoint p)
     /* The vendor does not emit clicked() after a popup menu ran
      * (2026-12-18; ours emitted it in both cases). Two clicked() calls
      * in the source: GCC hoists the shared GOT load, as in the vendor. */
-    if (m_captionButton) {
-        QPopupMenu* menu = popup();
-        if (menu)
-            menu->exec(p, 0);
-        else
-            clicked();
-    } else
+    if (!m_captionButton) {
+        clicked();
+        return;
+    }
+    QPopupMenu* menu = popup();
+    if (menu)
+        menu->exec(p, 0);
+    else
         clicked();
 }
 
@@ -346,9 +347,7 @@ QPixmap* NK2SkinButton::pixmap(E_STATE state) const
         pm = &m_pmState2;
     else if (state == ES_State1)
         pm = &m_pmPressed;
-    else if (!hasFocus())
-        pm = &m_pmNormal;
-    else if (nk2FallbackValid(m_pmFallback))
+    else if (hasFocus() && nk2FallbackValid(m_pmFallback))
         pm = &m_pmFallback;
     else
         pm = &m_pmNormal;
@@ -362,9 +361,7 @@ QPixmap* NK2SkinButton::pixmap() const
         pm = &m_pmState2;
     else if (isDown())
         pm = &m_pmPressed;
-    else if (!hasFocus())
-        pm = &m_pmNormal;
-    else if (nk2FallbackValid(m_pmFallback))
+    else if (hasFocus() && nk2FallbackValid(m_pmFallback))
         pm = &m_pmFallback;
     else
         pm = &m_pmNormal;

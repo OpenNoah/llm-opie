@@ -10,16 +10,23 @@
 #include <qstringlist.h>
 
 extern int jie_dot_no;
+/* The record arrays as int views. vldlk.cpp, which defines them with
+ * their record types, defines VL_DATA_DEFINITIONS and declares them
+ * itself. */
+#ifndef VL_DATA_DEFINITIONS
 extern int heihezi[700];
 extern int fact_hdbzq[2800];
 extern int fact_3_15vbiao[7200];
 extern int fact_06_3abiao[7200];
 extern int fact_ddszkg[1300];
 extern int dianxian[106000];
-extern int dianzu[10000];
 extern int zhu_shi_s[1400];
+#ifndef VL_FTO_AS_RECORD
 extern int fact_two_obj[15600];
+#endif
 extern int fact_dcjdq[1700];
+#endif
+extern int dianzu[10000];
 extern int I;
 extern int J;
 extern int bianliang_no[4002];
@@ -70,7 +77,13 @@ struct FtoObj {
                            shows d296 - d288) */
     double  d304;       /* +304 the current (procTiming's overload test) */
 };
+#ifdef VL_FTO_AS_RECORD
+extern FtoObj fact_two_obj[200];
+#define FOBJ(i)     (fact_two_obj[i])
+#define FTO_I       ((int*)(void*)fact_two_obj)   /* the int view */
+#else
 #define FOBJ(i)     ((*(FtoObj (*)[200])fact_two_obj)[i])
+#endif
 
 /* The same 312-B record as the vendor's whole-record copy sees it
    (deal_fact_two_obj_data): its implicit operator= copies +4..+36 as

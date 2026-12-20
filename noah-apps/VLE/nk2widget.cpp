@@ -44,8 +44,8 @@ NK2Widget::NK2Widget(QWidget *parent, const char *name,
     /* m_caption (+220): the vendor copies the lazily shared-null QString
      * (via zero slot [0x6467D4] — §9c; NK2Dialog's code used the RESOLVED
      * slot) — QString's default ctor yields the same shared-null state. */
-    /* m_state (+216): NOT initialised by the vendor ctor — initUI clears
-     * bit1 of the uninitialised member (kept verbatim there). */
+    /* m_inLoop (+216 bit0): NOT initialised by the vendor ctor — initUI clears
+     * bit0 of the uninitialised member (kept verbatim there). */
     initUI();                    /* vendor @0x456074 via direct addr 0x456074 */
 }
 
@@ -87,7 +87,7 @@ void NK2Widget::initUI()
     else
         clearWFlags(WStyle_ContextHelp);                  /* &= ~16384 (li -16385) */
 
-    m_state &= ~1;                                /* +216: vendor clears bit0 (li -2 = ~1; was misread as ~2, 2026-12-18)
+    m_inLoop = 0;                                 /* +216: vendor clears bit0 (li -2 = ~1; was misread as ~2, 2026-12-18)
                                                      of the (uninitialised)
                                                      member — kept verbatim
                                                      (NK2Dialog does this in
@@ -367,8 +367,8 @@ void NK2Widget::closeEvent(QCloseEvent *e)
     qDebug("NK2Widget::closeEvent(QCloseEvent *ev)");
     NMQWidget::closeEvent(e);
     disconnect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
-    if (m_state & 1) {
-        m_state &= ~1;
+    if (m_inLoop) {
+        m_inLoop = 0;
         qApp->exit_loop();
     }
 }
@@ -380,8 +380,8 @@ void NK2Widget::hide()
      * then the state-bit maintenance + exit_loop (qApp via zero slot).
      * m_state &= ~1 only inside the bit0 branch (vendor quirk). */
     NMQWidget::hide();
-    if (m_state & 1) {
-        m_state &= ~1;
+    if (m_inLoop) {
+        m_inLoop = 0;
         qApp->exit_loop();
     }
 }

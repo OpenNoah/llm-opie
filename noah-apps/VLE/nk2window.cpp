@@ -65,7 +65,7 @@ void NK2Window::initUI()
     else
         clearWFlags(WStyle_ContextHelp);                  /* &= ~16384 (li -16385) */
 
-    m_state &= ~1;                                /* +216 */
+    m_inLoop = 0;                                /* +216 */
 
     /* qApp — the vendor's slot is ZERO (§9c; nk2widget.h): */
     m_btnBase = 0;                                /* +204 — stored in the
@@ -315,8 +315,8 @@ void NK2Window::closeEvent(QCloseEvent *e)
     qDebug("NK2Window::closeEvent(QCloseEvent *ev)");
     NMQWidget::closeEvent(e);
     disconnect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
-    if (m_state & 1) {
-        m_state &= ~1;
+    if (m_inLoop) {
+        m_inLoop = 0;
         qApp->exit_loop();
     }
 }
@@ -326,8 +326,8 @@ void NK2Window::hide()
     /* vendor @0x4377ac (124 B — NK2Widget's 124): the zero-slot base chain
      * + the state/exit_loop (the &= ~2 only inside the bit0 branch). */
     NMQWidget::hide();
-    if (m_state & 1) {
-        m_state &= ~1;
+    if (m_inLoop) {
+        m_inLoop = 0;
         qApp->exit_loop();
     }
 }
@@ -340,7 +340,7 @@ bool NK2Window::taskbarIsVisible()
 {
     /* vendor @0x437730 (20 B): return !(m_flags & 1) — NK2Widget LACKS this
      * method; NK2Dialog has the identical one (@0x439e50). */
-    return !(m_flags & 1);
+    return ~m_flags & 1;     /* the vendor xori+andi form (2026-12-20) */
 }
 
 void NK2Window::setCentralWidget(QWidget *w)

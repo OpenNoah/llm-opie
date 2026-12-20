@@ -57,6 +57,8 @@ public slots:
     void procNewClicked();
     void procEditClicked();
     void procDelClicked();
+
+private slots:   /* the vendor moc table gives this slot access 0 (private) */
     void procTitleButtonClicked();
 
 protected:

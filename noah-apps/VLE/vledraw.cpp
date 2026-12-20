@@ -23,6 +23,7 @@
  * Draw_* members; (4) redraw() + redrawFunGraph() (the hub — 8fu DECODED).
  * It is a LONG multi-round effort — each round a few functions. */
 
+#define VL_FTO_AS_RECORD   /* fact_two_obj as FtoObj[200] */
 #include "vledraw.h"
 #include <qcolor.h>          /* 8gBK — Draw_heihezi's QColor (the QRgb brush) */
 #include <qbrush.h>          /* 8gBK — Draw_heihezi's QBrush (the solid fill) */
@@ -37,12 +38,9 @@
 #include <qpointarray.h>      /* drawDianXian's curves */
 #include "nk2mp3.h"          /* NK2Mp3::playMp3 (static) */
 
-extern int fact_two_obj[];   /* @0x7677C8 — the 200×312 two_obj fact array
-                              * (the definition is in vlecanvasview.cpp —
-                              * redraw()'s two flag-walkers read it; 8gBJ).
-                              * The stride = 78 ints (312 B); the walker
-                              * reads e[1] (+4 — the type) + e[2] (+8 — the
-                              * flag; flag == 0 breaks). */
+/* fact_two_obj (@0x7677C8, defined in vlecanvasview.cpp): declared as
+ * the record array FtoObj[200] (vlcanvasdata.h, VL_FTO_AS_RECORD), as
+ * the vendor's code generation implies; FTO_I is the int view. */
 
 extern int heihezi[];        /* 8gBK — @0x7656F8 (the 100×28 B black-box array;
                               * the definition is in vlecanvasview.cpp —
@@ -162,10 +160,9 @@ void VLEDraw::redraw(QPixmap& pm)
     m_painter.setPenWidth(1);
     Draw_pic();
     for (int i = 0; i < 200; i++) {           /* LOOP 1 */
-        int* e = fact_two_obj + i * 78;       /* the 312-B stride = 78 ints */
-        if (e[2] == 0)
-            break;                            /* the flag@+8 */
-        int type = e[1];                      /* the type@+4 */
+        if (FOBJ(i).flag == 0)                /* +8 */
+            break;
+        int type = FOBJ(i).type;              /* +4 */
         if (type == 92)
             Draw_qiege_and_jinshugan(i);
         else if (type == 91)
@@ -178,10 +175,9 @@ void VLEDraw::redraw(QPixmap& pm)
     Draw_3_15vbiao();
     Draw_06_3abiao();
     for (int i = 0; i < 200; i++) {           /* LOOP 2 */
-        int* e = fact_two_obj + i * 78;
-        if (e[2] == 0)
+        if (FOBJ(i).flag == 0)                /* +8 */
             break;
-        int type = e[1];
+        int type = FOBJ(i).type;              /* +4 */
         if (type == 93)
             Draw_JLFDJ(i);
         else if (type == 94)
@@ -251,26 +247,26 @@ extern QImage objmap;            /* vlecanvasview.cpp @0x6484D0 */
 void VLEDraw::Draw_yinchuxian(int i)
 {
     int k = FOBJ(i).flag - 1;
-    m_painter.drawImage(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
-                        FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[k * 2 + 32],
+                        FOBJ(i).y - FOBJ(i).pal[k * 2 + 33],
                         *(QImage*)bmp_fact_two_obj[i]);
     if (adjust_key == 1 && i == just_obj_no) {
         m_painter.setBrush(Qt::NoBrush);
         m_painter.setPen(Qt::red);
         k = FOBJ(i).flag - 1;
-        m_painter.Rectangle(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
-                            FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 43]);
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[k * 2 + 32],
+                            FOBJ(i).y - FOBJ(i).pal[k * 2 + 33],
+                            FOBJ(i).x + FOBJ(i).pal[k * 2 + 32],
+                            FOBJ(i).y + FOBJ(i).pal[k * 2 + 33]);
     }
     if (adjust_key == 83 && i == just_obj_no) {
         m_painter.setBrush(Qt::NoBrush);
         m_painter.setPen(Qt::red);
         k = FOBJ(i).flag - 1;
-        m_painter.Rectangle(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
-                            FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 43]);
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[k * 2 + 32],
+                            FOBJ(i).y - FOBJ(i).pal[k * 2 + 33],
+                            FOBJ(i).x + FOBJ(i).pal[k * 2 + 32],
+                            FOBJ(i).y + FOBJ(i).pal[k * 2 + 33]);
     }
 }
 
@@ -292,17 +288,17 @@ void VLEDraw::Draw_erjiguan(int i)
         emit doing();
     }
     int k = FOBJ(i).flag - 1;
-    m_painter.drawImage(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
-                        FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43] + 1,
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[k * 2 + 32],
+                        FOBJ(i).y - FOBJ(i).pal[k * 2 + 33] + 1,
                         *(QImage*)bmp_fact_two_obj[i]);
     if (adjust_key == 82 && i == just_obj_no) {
         m_painter.setBrush(Qt::NoBrush);
         m_painter.setPen(Qt::red);
         k = FOBJ(i).flag - 1;
-        m_painter.Rectangle(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
-                            FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 43]);
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[k * 2 + 32],
+                            FOBJ(i).y - FOBJ(i).pal[k * 2 + 33],
+                            FOBJ(i).x + FOBJ(i).pal[k * 2 + 32],
+                            FOBJ(i).y + FOBJ(i).pal[k * 2 + 33]);
     }
 }
 
@@ -323,17 +319,17 @@ void VLEDraw::Draw_wenduji(int i)
     m_painter.setBrush(old);
     int k;
     k = FOBJ(i).flag - 1;
-    m_painter.drawImage(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
-                        FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43] + 1,
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[k * 2 + 32],
+                        FOBJ(i).y - FOBJ(i).pal[k * 2 + 33] + 1,
                         *(QImage*)bmp_fact_two_obj[i]);
     if (adjust_key == 85 && i == just_obj_no) {
         m_painter.setBrush(Qt::NoBrush);
         m_painter.setPen(Qt::red);
         k = FOBJ(i).flag - 1;
-        m_painter.Rectangle(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
-                            FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 43]);
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[k * 2 + 32],
+                            FOBJ(i).y - FOBJ(i).pal[k * 2 + 33],
+                            FOBJ(i).x + FOBJ(i).pal[k * 2 + 32],
+                            FOBJ(i).y + FOBJ(i).pal[k * 2 + 33]);
     }
 }
 
@@ -427,17 +423,17 @@ void VLEDraw::Draw_dddzkg(int i)
     makeFactImageTurn2(i, 0);
     int k;
     k = FOBJ(i).flag - 1;
-    m_painter.drawImage(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
-                        FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43] + 1,
+    m_painter.drawImage(FOBJ(i).x - FOBJ(i).pal[k * 2 + 32],
+                        FOBJ(i).y - FOBJ(i).pal[k * 2 + 33] + 1,
                         *(QImage*)bmp_fact_two_obj[i]);
     if (adjust_key == 7 && i == just_obj_no) {
         m_painter.setBrush(Qt::NoBrush);
         m_painter.setPen(Qt::red);
         k = FOBJ(i).flag - 1;
-        m_painter.Rectangle(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
-                            FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 43]);
+        m_painter.Rectangle(FOBJ(i).x - FOBJ(i).pal[k * 2 + 32],
+                            FOBJ(i).y - FOBJ(i).pal[k * 2 + 33],
+                            FOBJ(i).x + FOBJ(i).pal[k * 2 + 32],
+                            FOBJ(i).y + FOBJ(i).pal[k * 2 + 33]);
     }
 }
 
@@ -564,10 +560,10 @@ void VLEDraw::Draw_JLFDJ(int i)
         m_painter.setBrush(Qt::yellow);
         m_painter.setPenWidth(1);
         k = i * 39 + FOBJ(i).flag - 1;
-        m_painter.Ellipse(FOBJ(i).x + fact_two_obj[k * 2 + 10] - 3, FOBJ(i).y + fact_two_obj[k * 2 + 11] - 3,
-                          FOBJ(i).x + fact_two_obj[k * 2 + 10] + 3, FOBJ(i).y + fact_two_obj[k * 2 + 11] + 3);
-        m_painter.Ellipse(FOBJ(i).x + fact_two_obj[k * 2 + 26] - 3, FOBJ(i).y + fact_two_obj[k * 2 + 27] - 3,
-                          FOBJ(i).x + fact_two_obj[k * 2 + 26] + 3, FOBJ(i).y + fact_two_obj[k * 2 + 27] + 3);
+        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + 10] - 3, FOBJ(i).y + FTO_I[k * 2 + 11] - 3,
+                          FOBJ(i).x + FTO_I[k * 2 + 10] + 3, FOBJ(i).y + FTO_I[k * 2 + 11] + 3);
+        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + 26] - 3, FOBJ(i).y + FTO_I[k * 2 + 27] - 3,
+                          FOBJ(i).x + FTO_I[k * 2 + 26] + 3, FOBJ(i).y + FTO_I[k * 2 + 27] + 3);
         m_painter.setPen(pen);
         m_painter.setBrush(brush);
     }
@@ -843,10 +839,10 @@ void VLEDraw::Draw_ZLFDJ(int i)
         m_painter.setBrush(Qt::yellow);
         m_painter.setPenWidth(1);
         k = i * 39 + FOBJ(i).flag - 1;
-        m_painter.Ellipse(FOBJ(i).x + fact_two_obj[k * 2 + 10] - 3, FOBJ(i).y + fact_two_obj[k * 2 + 11] - 3,
-                          FOBJ(i).x + fact_two_obj[k * 2 + 10] + 3, FOBJ(i).y + fact_two_obj[k * 2 + 11] + 3);
-        m_painter.Ellipse(FOBJ(i).x + fact_two_obj[k * 2 + 26] - 3, FOBJ(i).y + fact_two_obj[k * 2 + 27] - 3,
-                          FOBJ(i).x + fact_two_obj[k * 2 + 26] + 3, FOBJ(i).y + fact_two_obj[k * 2 + 27] + 3);
+        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + 10] - 3, FOBJ(i).y + FTO_I[k * 2 + 11] - 3,
+                          FOBJ(i).x + FTO_I[k * 2 + 10] + 3, FOBJ(i).y + FTO_I[k * 2 + 11] + 3);
+        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + 26] - 3, FOBJ(i).y + FTO_I[k * 2 + 27] - 3,
+                          FOBJ(i).x + FTO_I[k * 2 + 26] + 3, FOBJ(i).y + FTO_I[k * 2 + 27] + 3);
         m_painter.setPen(pen);
         m_painter.setBrush(brush);
     }
@@ -1002,10 +998,10 @@ void VLEDraw::Draw_ZLDDJ(int i)
         m_painter.setBrush(Qt::yellow);
         m_painter.setPenWidth(1);
         k = i * 39 + FOBJ(i).flag - 1;
-        m_painter.Ellipse(FOBJ(i).x + fact_two_obj[k * 2 + 10] - 3, FOBJ(i).y + fact_two_obj[k * 2 + 11] - 3,
-                          FOBJ(i).x + fact_two_obj[k * 2 + 10] + 3, FOBJ(i).y + fact_two_obj[k * 2 + 11] + 3);
-        m_painter.Ellipse(FOBJ(i).x + fact_two_obj[k * 2 + 26] - 3, FOBJ(i).y + fact_two_obj[k * 2 + 27] - 3,
-                          FOBJ(i).x + fact_two_obj[k * 2 + 26] + 3, FOBJ(i).y + fact_two_obj[k * 2 + 27] + 3);
+        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + 10] - 3, FOBJ(i).y + FTO_I[k * 2 + 11] - 3,
+                          FOBJ(i).x + FTO_I[k * 2 + 10] + 3, FOBJ(i).y + FTO_I[k * 2 + 11] + 3);
+        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + 26] - 3, FOBJ(i).y + FTO_I[k * 2 + 27] - 3,
+                          FOBJ(i).x + FTO_I[k * 2 + 26] + 3, FOBJ(i).y + FTO_I[k * 2 + 27] + 3);
         m_painter.setPen(pen);
         m_painter.setBrush(brush);
     }
@@ -1092,10 +1088,10 @@ void VLEDraw::Draw_shuiweiji(int i)
         m_painter.setBrush(Qt::NoBrush);
         m_painter.setPen(Qt::red);
         k = FOBJ(i).flag - 1;
-        m_painter.Rectangle(FOBJ(i).x - fact_two_obj[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y - fact_two_obj[(i * 39 + k) * 2 + 43],
-                            FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 43]);
+        m_painter.Rectangle(FOBJ(i).x - FTO_I[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y - FTO_I[(i * 39 + k) * 2 + 43],
+                            FOBJ(i).x + FTO_I[(i * 39 + k) * 2 + 42],
+                            FOBJ(i).y + FTO_I[(i * 39 + k) * 2 + 43]);
     }
 }
 
@@ -1144,20 +1140,20 @@ void VLEDraw::drawDianXian()
         m_painter.setPen(QPen(QColor((QRgb)DX(i)[1]), 1, Qt::SolidLine));
         if (adjust_dianxian_key == 1 && i == adjust_dianxian_no)
             m_painter.setPen(Qt::red);
-        p = &fact_two_obj[2];
+        p = &FTO_I[2];
         for (j = 0; j < 200; j++, p += 78) {
             if (*p == 0)
                 break;
             if (DX(i)[2] == p[5]) {
                 k = j * 39 + s + *p - 1;
-                e1y = FOBJ(j).y + fact_two_obj[k * 2 + 11];
-                e1x = FOBJ(j).x + fact_two_obj[k * 2 + 10];
+                e1y = FOBJ(j).y + FTO_I[k * 2 + 11];
+                e1x = FOBJ(j).x + FTO_I[k * 2 + 10];
                 goto end1;
             }
             if (DX(i)[2] == p[6]) {
                 k = j * 39 + s + *p - 1;
-                e1y = FOBJ(j).y + fact_two_obj[k * 2 + 27];
-                e1x = FOBJ(j).x + fact_two_obj[k * 2 + 26];
+                e1y = FOBJ(j).y + FTO_I[k * 2 + 27];
+                e1x = FOBJ(j).x + FTO_I[k * 2 + 26];
                 goto end1;
             }
         }
@@ -1290,20 +1286,20 @@ void VLEDraw::drawDianXian()
         e1y = A063(j)[2] + A063(j)[21];
         goto end1;
     end1:
-        p = &fact_two_obj[2];
+        p = &FTO_I[2];
         for (j = 0; j < 200; j++, p += 78) {
             if (*p == 0)
                 break;
             if (DX(i)[3] == p[5]) {
                 k = j * 39 + s + *p - 1;
-                e2y = FOBJ(j).y + fact_two_obj[k * 2 + 11];
-                e2x = FOBJ(j).x + fact_two_obj[k * 2 + 10];
+                e2y = FOBJ(j).y + FTO_I[k * 2 + 11];
+                e2x = FOBJ(j).x + FTO_I[k * 2 + 10];
                 goto end2;
             }
             if (DX(i)[3] == p[6]) {
                 k = j * 39 + s + *p - 1;
-                e2y = FOBJ(j).y + fact_two_obj[k * 2 + 27];
-                e2x = FOBJ(j).x + fact_two_obj[k * 2 + 26];
+                e2y = FOBJ(j).y + FTO_I[k * 2 + 27];
+                e2x = FOBJ(j).x + FTO_I[k * 2 + 26];
                 goto end2;
             }
         }
@@ -2066,7 +2062,9 @@ void VLEDraw::Draw_zhu_shi_s()
     for (int i = 0; i < 100; i++) {
         if (ZSS(i).flag == 0)
             return;
-        drawZhuShi(ZSS(i), adjust_key == 1000 ? i == just_obj_no : false, 0, 0);
+        int sel = adjust_key == 1000 ? (i == just_obj_no) : 0;   /* an int
+                                   * temporary: the vendor's xor operand order */
+        drawZhuShi(ZSS(i), sel, 0, 0);
     }
 }
 
@@ -2130,12 +2128,12 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
     /* @0x55d510 (712 B — DECODED + IMPLEMENTED, round 8gBN). The type-91
      * drawer (线圈与磁铁 — the coil-and-magnet, the electromagnetic
      * induction apparatus) — redraw()'s LOOP 1 calls it for
-     * fact_two_obj[i].type == 91. THE MACHINE:
+     * FTO_I[i].type == 91. THE MACHINE:
      *   s2 = i*8; s1 = i*32; s3 = i; s4 = fact_two_obj (@0x7677C8);
-     *   s0 = this+40 (the m_painter member); the entry = fact_two_obj +
-     *   (i*8 + i*32 − i)*8 = fact_two_obj + i*312 — the compiler's i*39*8
+     *   s0 = this+40 (the m_painter member); the entry = FTO_I +
+     *   (i*8 + i*32 − i)*8 = FTO_I + i*312 — the compiler's i*39*8
      *   index arithmetic (the 78-int stride).
-     *   ref = fact_two_obj + (i*39 + (e[2]−1))*8 = e + (flag−1)*2 ints
+     *   ref = FTO_I + (i*39 + (e[2]−1))*8 = e + (flag−1)*2 ints
      *   (ref == e when flag(e[2]) == 1 — the normal claim value);
      *   dx = ref's word@168 (the half-width), dy = ref's word@172 (the
      *   half-height).
@@ -2405,25 +2403,19 @@ void VLEDraw::Draw_diandeng(int i)
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 45;
-        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb6\xee\xb6\xa8\xb5\xe7\xd1\xb9") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 45, tr("\xb6\xee\xb6\xa8\xb5\xe7\xd1\xb9") + ": " + s
                                   + " " + tr("\xb7\xfc\xcc\xd8"));   /* 额定电压 ... 伏特 */
         s = QString::number(FOBJ(i).d256, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
-        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb6\xee\xb6\xa8\xb9\xa6\xc2\xca") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30, tr("\xb6\xee\xb6\xa8\xb9\xa6\xc2\xca") + ": " + s
                                   + " " + tr("\xcd\xdf\xcc\xd8"));   /* 额定功率 ... 瓦特 */
         s = QString::number(FOBJ(i).d248, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
-        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xd7\xee\xb4\xf3\xb5\xe7\xc1\xf7") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, tr("\xd7\xee\xb4\xf3\xb5\xe7\xc1\xf7") + ": " + s
                                   + " " + tr("\xb0\xb2\xc5\xe0"));   /* 最大电流 ... 安培 */
     }
     if (adjust_key == 6 && i == just_obj_no) {
@@ -2912,18 +2904,14 @@ void VLEDraw::Draw_dianyuan(int i)
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
-        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd1\xb9\xd6\xb5") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30, tr("\xb5\xe7\xd1\xb9\xd6\xb5") + ": " + s
                                   + " " + tr("\xb7\xfc\xcc\xd8"));
                                   /* 电压值 @0x5D2920, 伏特 @0x5CE384 */
         s = QString::number(FOBJ(i).d232, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
-        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xc4\xda\xd7\xe8\xd6\xb5") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, tr("\xc4\xda\xd7\xe8\xd6\xb5") + ": " + s
                                   + " " + tr("\xc5\xb7\xc4\xb7"));
                                   /* 内阻值 @0x5D2928, 欧姆 @0x5CE054 */
     }
@@ -2957,9 +2945,7 @@ void VLEDraw::Draw_bianzuxiang(int i)
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
-        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd7\xe8\xd6\xb5") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, tr("\xb5\xe7\xd7\xe8\xd6\xb5") + ": " + s
                                   + " " + tr("\xc5\xb7\xc4\xb7"));   /* 电阻值 ... 欧姆 */
     }
     if (adjust_key == 14 && i == just_obj_no) {
@@ -2997,17 +2983,13 @@ void VLEDraw::Draw_dianzusi(int i)
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
-        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd7\xe8\xcb\xbf\xb3\xa4\xb6\xc8") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30, tr("\xb5\xe7\xd7\xe8\xcb\xbf\xb3\xa4\xb6\xc8") + ": " + s
                                   + " " + tr("\xc3\xd7"));   /* 电阻丝长度 ... 米 */
         s = QString::number(FOBJ(i).d272, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
-        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd7\xe8\xcb\xbf\xbd\xd8\xc3\xe6\xbb\xfd") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, tr("\xb5\xe7\xd7\xe8\xcb\xbf\xbd\xd8\xc3\xe6\xbb\xfd") + ": " + s
                                   + " " + tr("\xc3\xd7") + "*" + tr("\xc3\xd7"));
                                   /* 电阻丝截面积 ... 米*米 */
     }
@@ -3040,9 +3022,7 @@ void VLEDraw::Draw_dianzu(int i)
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
-        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd7\xe8\xd6\xb5") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, tr("\xb5\xe7\xd7\xe8\xd6\xb5") + ": " + s
                                   + " " + tr("\xc5\xb7\xc4\xb7"));
                                   /* 电阻值 @0x5CEB68, 欧姆 @0x5CE054 */
     }
@@ -3070,18 +3050,14 @@ void VLEDraw::Draw_9vdianchi(int i)
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
-        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd1\xb9\xd6\xb5") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30, tr("\xb5\xe7\xd1\xb9\xd6\xb5") + ": " + s
                                   + " " + tr("\xb7\xfc\xcc\xd8"));
                                   /* 电压值 @0x5D2920, 伏特 @0x5CE384 */
         s = QString::number(FOBJ(i).d232, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
-        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xc4\xda\xd7\xe8\xd6\xb5") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, tr("\xc4\xda\xd7\xe8\xd6\xb5") + ": " + s
                                   + " " + tr("\xc5\xb7\xc4\xb7"));
                                   /* 内阻值 @0x5D2928, 欧姆 @0x5CE054 */
     }
@@ -3115,25 +3091,19 @@ void VLEDraw::Draw_xudianchizu(int i)
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 45;
-        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb5\xa5\xbd\xda\xb5\xe7\xd1\xb9") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 45, tr("\xb5\xa5\xbd\xda\xb5\xe7\xd1\xb9") + ": " + s
                                   + " " + tr("\xb7\xfc\xcc\xd8"));   /* 单节电压 ... 伏特 */
         s = QString::number(FOBJ(i).d264, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
-        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb5\xa5\xbd\xda\xc4\xda\xd7\xe8") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30, tr("\xb5\xa5\xbd\xda\xc4\xda\xd7\xe8") + ": " + s
                                   + " " + tr("\xc5\xb7\xc4\xb7"));   /* 单节内阻 ... 欧姆 */
         s = QString::number(FOBJ(i).d256, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
-        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb4\xae\xc1\xaa\xbd\xda\xca\xfd") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, tr("\xb4\xae\xc1\xaa\xbd\xda\xca\xfd") + ": " + s
                                   + " " + tr("\xbd\xda"));   /* 串联节数 ... 节 */
     }
     if (adjust_key == 24 && i == just_obj_no) {
@@ -3162,25 +3132,19 @@ void VLEDraw::Draw_gandianchizu(int i)
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 45;
-        m_painter.TextOut(tx, ty, tr("\xb5\xa5\xbd\xda\xb5\xe7\xd1\xb9") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 45, tr("\xb5\xa5\xbd\xda\xb5\xe7\xd1\xb9") + ": " + s
                                   + " " + tr("\xb7\xfc\xcc\xd8"));   /* 单节电压 ... 伏特 */
         s = QString::number(FOBJ(i).d264, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
-        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb5\xa5\xbd\xda\xc4\xda\xd7\xe8") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30, tr("\xb5\xa5\xbd\xda\xc4\xda\xd7\xe8") + ": " + s
                                   + " " + tr("\xc5\xb7\xc4\xb7"));   /* 单节内阻 ... 欧姆 */
         s = QString::number(FOBJ(i).d256, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
-        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb4\xae\xc1\xaa\xbd\xda\xca\xfd") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, tr("\xb4\xae\xc1\xaa\xbd\xda\xca\xfd") + ": " + s
                                   + " " + tr("\xbd\xda"));   /* 串联节数 ... 节 */
     }
     if (adjust_key == 23 && i == just_obj_no) {
@@ -3207,18 +3171,14 @@ void VLEDraw::Draw_xudianchi(int i)
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
-        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd1\xb9\xd6\xb5") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30, tr("\xb5\xe7\xd1\xb9\xd6\xb5") + ": " + s
                                   + " " + tr("\xb7\xfc\xcc\xd8"));
                                   /* 电压值 @0x5D2920, 伏特 @0x5CE384 */
         s = QString::number(FOBJ(i).d232, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
-        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xc4\xda\xd7\xe8\xd6\xb5") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, tr("\xc4\xda\xd7\xe8\xd6\xb5") + ": " + s
                                   + " " + tr("\xc5\xb7\xc4\xb7"));
                                   /* 内阻值 @0x5D2928, 欧姆 @0x5CE054 */
     }
@@ -3272,9 +3232,7 @@ void VLEDraw::Draw_baoxiansi(int i)
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
-        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xc8\xdb\xb6\xcf\xb5\xe7\xc1\xf7") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, tr("\xc8\xdb\xb6\xcf\xb5\xe7\xc1\xf7") + ": " + s
                                   + " " + tr("\xb0\xb2\xc5\xe0"));   /* 熔断电流 ... 安培 */
     }
     if (adjust_key == 8 && i == just_obj_no) {
@@ -3318,17 +3276,13 @@ void VLEDraw::Draw_dianling(int i)
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
-        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xc1\xe5\xc4\xda\xd7\xe8") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30, tr("\xb5\xe7\xc1\xe5\xc4\xda\xd7\xe8") + ": " + s
                                   + " " + tr("\xc5\xb7\xc4\xb7"));   /* 电铃内阻 ... 欧姆 */
         s = QString::number(FOBJ(i).d256, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
-        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xc6\xf0\xd5\xf0\xb5\xe7\xc1\xf7") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, tr("\xc6\xf0\xd5\xf0\xb5\xe7\xc1\xf7") + ": " + s
                                   + " " + tr("\xb0\xb2\xc5\xe0"));   /* 起震电流 ... 安培 */
     }
     if (adjust_key == 62 && i == just_obj_no) {
@@ -3394,17 +3348,13 @@ void VLEDraw::Draw_xinhaodeng(int i)
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
-        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd7\xe8\xd6\xb5") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30, tr("\xb5\xe7\xd7\xe8\xd6\xb5") + ": " + s
                                   + " " + tr("\xc5\xb7\xc4\xb7"));   /* 电阻值 ... 欧姆 */
         s = QString::number(FOBJ(i).d256, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
-        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xc6\xf0\xc1\xc1\xb5\xe7\xc1\xf7") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, tr("\xc6\xf0\xc1\xc1\xb5\xe7\xc1\xf7") + ": " + s
                                   + " " + tr("\xb0\xb2\xc5\xe0"));   /* 起亮电流 ... 安培 */
     }
     if (adjust_key == 61 && i == just_obj_no) {
@@ -3431,18 +3381,14 @@ void VLEDraw::Draw_gandianchi(int i)
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        int ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30;
-        int tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xb5\xe7\xd1\xb9\xd6\xb5") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 30, tr("\xb5\xe7\xd1\xb9\xd6\xb5") + ": " + s
                                   + " " + tr("\xb7\xfc\xcc\xd8"));
                                   /* 电压值 @0x5D2920, 伏特 @0x5CE384 */
         s = QString::number(FOBJ(i).d232, 'g', 6);
         m_painter.setPen(Qt::blue);
         m_painter.setBrush(Qt::NoBrush);
         k = FOBJ(i).flag - 1;
-        ty = FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15;
-        tx = FOBJ(i).x - FOBJ(i).pal[32 + 2 * k];
-        m_painter.TextOut(tx, ty, tr("\xc4\xda\xd7\xe8\xd6\xb5") + ": " + s
+        m_painter.TextOut(FOBJ(i).x - FOBJ(i).pal[32 + 2 * k], FOBJ(i).y - FOBJ(i).pal[33 + 2 * k] - 15, tr("\xc4\xda\xd7\xe8\xd6\xb5") + ": " + s
                                   + " " + tr("\xc5\xb7\xc4\xb7"));
                                   /* 内阻值 @0x5D2928, 欧姆 @0x5CE054 */
     }
@@ -3502,15 +3448,15 @@ void VLEDraw::Draw_two_obj()
             m_painter.setPen(Qt::black);
             m_painter.setBrush(Qt::yellow);
             int k = FOBJ(i).flag - 1;
-            m_painter.Ellipse(FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 10] - 3,
-                              FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 11] - 3,
-                              FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 10] + 3,
-                              FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 11] + 3);
+            m_painter.Ellipse(FOBJ(i).x + FOBJ(i).pal[k * 2 + 0] - 3,
+                              FOBJ(i).y + FOBJ(i).pal[k * 2 + 1] - 3,
+                              FOBJ(i).x + FOBJ(i).pal[k * 2 + 0] + 3,
+                              FOBJ(i).y + FOBJ(i).pal[k * 2 + 1] + 3);
             k = FOBJ(i).flag - 1;
-            m_painter.Ellipse(FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 26] - 3,
-                              FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 27] - 3,
-                              FOBJ(i).x + fact_two_obj[(i * 39 + k) * 2 + 26] + 3,
-                              FOBJ(i).y + fact_two_obj[(i * 39 + k) * 2 + 27] + 3);
+            m_painter.Ellipse(FOBJ(i).x + FOBJ(i).pal[k * 2 + 16] - 3,
+                              FOBJ(i).y + FOBJ(i).pal[k * 2 + 17] - 3,
+                              FOBJ(i).x + FOBJ(i).pal[k * 2 + 16] + 3,
+                              FOBJ(i).y + FOBJ(i).pal[k * 2 + 17] + 3);
             m_painter.setPen(pen);
             m_painter.setBrush(brush);
         }

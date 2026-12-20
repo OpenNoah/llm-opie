@@ -16,7 +16,7 @@
  * Thn156 thunks; NK2Dialog's sat @+168).
  *
  * Vendor object map (round 8eF decode): +200 m_flags, +204 m_btnBase,
- * +208 m_customBar, +212 m_centralLayout, +216 m_state, +220 m_caption,
+ * +208 m_customBar, +212 m_centralLayout, +216 m_inLoop (bit0), +220 m_caption,
  * +224 m_execResult. Our layout follows declaration order (offsets not
  * load-bearing — nk2dialog.h precedent).
  *
@@ -99,7 +99,7 @@
  *    done(int), accept(), reject(), titleBarChildInserted, titleBarChild
  *    Removed — done/accept/reject are declared as slots here (NK2Dialog
  *    inherits them from QDialog's moc). Declared accordingly below.
- *  - m_state is NOT initialised by the vendor ctor (initUI clears bit1 of
+ *  - m_inLoop (m_state bit0) is NOT initialised by the vendor ctor (initUI clears it in
  *    the uninitialised member — kept verbatim, nk2dialog.h precedent).
  *  - Four vendor methods are UNSYMBOLIZED (no dynsym entry — the vendor's
  *    linker dropped them; referenced only from the .pdr loader descriptors):
@@ -184,8 +184,8 @@ protected:
     int         m_btnBase;        /* vendor +204: 0 in initUI; buttonNo base */
     MyToolBar  *m_customBar;      /* vendor +208 */
     QBoxLayout *m_centralLayout;  /* vendor +212: lazy QHBoxLayout */
-    int         m_state;          /* vendor +216: bit0 = inside the (absent)
-                                     exec loop; bit1 cleared by initUI */
+    uint        m_inLoop : 1;     /* vendor +216 bit0 = inside the (absent)
+                                     exec loop; a bitfield (see nk2window.h) */
     QString     m_caption;        /* vendor +220 */
     int         m_execResult;     /* vendor +224: done()'s result — written,
                                      never read in-class (no exec()) */

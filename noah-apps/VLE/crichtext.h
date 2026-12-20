@@ -187,15 +187,12 @@ public:
     CQtTriple selend;
 };
 
-/* QString::shared_null — a PRIVATE static member (qstring.h:553), but
- * libqte EXPORTS it (dynsym _ZN7QString11shared_nullE @0x5432d0 OBJECT;
- * the VLE GOT slot 0x6467D4 holds &it — runtime-verified, notes §36).
- * The vendor's inlined ~QString (qstring.h:651-658: `if (d->deref())
- * { if (d == shared_null) shared_null = 0; d->deleteSelf(); }`)
- * invalidates the cache on release — the skeleton reaches the same
- * storage via the mangled name (the same trick as the nk2_qdVtable
- * externs). */
-extern QStringData* nk2_qte_shared_null __asm__("_ZN7QString11shared_nullE");
+/* An unused declaration, kept: it used to reach QString::shared_null
+ * through an asm label (now gone; nothing referenced it). Removing the
+ * declaration altogether changes GCC's internal numbering in every TU
+ * that includes this header, and VLEMainWindow::initTitleWidgets loses
+ * identity (6 -> 208), 2026-12-20. */
+extern QStringData* nk2_qte_shared_null;
 
 /* The char format — skeleton (full class = cluster round: the
  * (QFont,QColor) ctor 732 B, the copy ctor 520 B, the dtor 712 B,

@@ -6,6 +6,7 @@
  * doing/newProject/procLongPress/procObjectAttribute/loadOriginalImage/
  * toCreateObject/mouse×3 = stubs (the following rounds). */
 
+#define VL_FTO_AS_RECORD
 #include "vlallbl.h"
 #include "vlecanvasview.h"
 #include "vledraw.h"
@@ -202,7 +203,7 @@ extern int heihezi[700];    /* @0x7656F8 (2800 B = 100 × 28) — the black-box 
                         array: {flag@0, x@4, y@8, w@12, h@16, QString name@24}
                         per object (findHeiHeZi's hit test; openHeiHeZi's
                         name check — 8fD) */
-extern int fact_two_obj[15600];  /* @0x7677C8 (62400 B = 200 × 312) — the two-object
+/* fact_two_obj: FtoObj[200] (vlcanvasdata.h) @0x7677C8 (62400 B = 200 × 312) — the two-object
                              fact array (repairObject/turnObject's — the
                              per-entry fields: state@8, ?@16 — the model round) */
 extern int fact_hdbzq[2800];     /* @0x779A68 (11200 B = 50 × 224) — the 滑动变阻器
@@ -448,11 +449,11 @@ void initWeiAnBiaoJieXianZhu(int i)
 {
     int* e = (int*)((char*)fact_two_obj + i * 312);
     if (e[2] == 2) {
-        e[10] = 17;  e[11] = 25;  e[12] = 17;  e[13] = 25;   /* +40..52 */
-        e[26] = -18; e[27] = 25;  e[28] = -18; e[29] = 25;   /* +104..116 */
+        e[10] = 17;  e[11] = 25;  e[26] = -18; e[27] = 25;   /* +40/44, +104/108 */
+        e[12] = 17;  e[13] = 25;  e[28] = -18; e[29] = 25;   /* +48/52, +112/116 */
     } else {
-        e[10] = -18; e[11] = 25;  e[12] = -18; e[13] = 25;   /* +40..52 */
-        e[26] = 17;  e[27] = 25;  e[28] = 17;  e[29] = 25;   /* +104..116 */
+        e[10] = -18; e[11] = 25;  e[26] = 17;  e[27] = 25;
+        e[12] = -18; e[13] = 25;  e[28] = 17;  e[29] = 25;
     }
 }
 
@@ -887,7 +888,7 @@ void makeFactImageTurn2(int i, bool b)
 {
     if (b)
         *(QImage*)bmp_fact_two_obj[i] = objmap.copy();
-    switch (fact_two_obj[i * 78 + 2]) {
+    switch (FTO_I[i * 78 + 2]) {
     case 3:
         makeFactImageTurn_90(i);
         makeFactImageTurn_180(i);
@@ -2945,7 +2946,7 @@ void VLECanvasView::update_v()
     update_t();
     QString s;
     for (int j = 0; j < 200; j++) {
-        int* r = fact_two_obj + j * 78;
+        int* r = FTO_I + j * 78;
         if (r[2] == 0)
             continue;
         for (int i = 0; i < myallbl.num; i++) {
@@ -3598,7 +3599,7 @@ int VLECanvasView::findObject(int x, int y)
     {
         int cnt;
         for (cnt = 0; cnt < 200; cnt++) {
-            int* rec = fact_two_obj + cnt * 78;
+            int* rec = FTO_I + cnt * 78;
             if (rec[2] == 0)                    /* +8, the flag */
                 break;
             if (rec[1] == 84 && rec[5] - 25 < x && x < rec[5] + 25) {
@@ -3616,7 +3617,7 @@ int VLECanvasView::findObject(int x, int y)
     {
         int cnt;
         for (cnt = 0; cnt < 200; cnt++) {
-            int* rec = fact_two_obj + cnt * 78;
+            int* rec = FTO_I + cnt * 78;
             if (rec[2] == 0)
                 break;
             if (rec[1] == 85 && rec[5] - 11 < x && x < rec[5] - 2) {   /* the quirk box */
@@ -3634,7 +3635,7 @@ int VLECanvasView::findObject(int x, int y)
     {
         int cnt;
         for (cnt = 0; cnt < 200; cnt++) {
-            int* rec = fact_two_obj + cnt * 78;
+            int* rec = FTO_I + cnt * 78;
             if (rec[2] == 0)
                 break;
             if (rec[1] == 91 && rec[5] - 16 < x && x < rec[5] + 4 &&
@@ -4677,15 +4678,8 @@ int VLECanvasView::createDianZhuShi()
     FOBJ(i).type = 13;
     FOBJ(i).x = m_icoords576[2];
     FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -14;
-    FOBJ(i).pal[1] = 1;
-    FOBJ(i).pal[2] = -14;
-    FOBJ(i).pal[3] = 1;
-    FOBJ(i).pal[16] = 13;
-    FOBJ(i).pal[17] = 1;
-    FOBJ(i).pal[18] = 13;
-    FOBJ(i).pal[19] = 1;
     FOBJ(i).pal[32] = 17;
+    FOBJ(i).pal[17] = 1;
     FOBJ(i).pal[33] = 5;
     FOBJ(i).pal[34] = 17;
     FOBJ(i).pal[35] = 5;
@@ -4693,30 +4687,37 @@ int VLECanvasView::createDianZhuShi()
     FOBJ(i).pal[37] = 17;
     FOBJ(i).pal[38] = 5;
     FOBJ(i).pal[39] = 17;
+    FOBJ(i).pal[18] = 13;
+    FOBJ(i).pal[1] = 1;
     FOBJ(i).pal[40] = 17;
+    FOBJ(i).pal[3] = 1;
     FOBJ(i).pal[41] = 5;
     FOBJ(i).pal[42] = 17;
     FOBJ(i).pal[43] = 5;
     FOBJ(i).pal[44] = 5;
+    FOBJ(i).pal[19] = 1;
     FOBJ(i).pal[45] = 17;
     FOBJ(i).pal[46] = 5;
+    FOBJ(i).pal[0] = -14;
     FOBJ(i).pal[47] = 17;
+    FOBJ(i).pal[2] = -14;
+    FOBJ(i).pal[16] = 13;
     int n;
     for (n = 1; judge_name(tr(GBK_DIANZHUSI) + QString::number(n, 10)); n++)
         ;
     FOBJ(i).name = tr(GBK_DIANZHUSI) + QString::number(n, 10);
     int jd = jie_dot_no;
+    FOBJ(i).w16 = 0;
+    FOBJ(i).d232 = 1.0;
     FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).d264 = 1.0;
+    FOBJ(i).d256 = 1e-6;
     FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
     FOBJ(i).flag = 1;
     FOBJ(i).jd[2] = jd + 3;
-    FOBJ(i).d272 = 1e-6;
-    FOBJ(i).d264 = 1.0;
     just_obj_no = i;
-    FOBJ(i).d232 = 1.0;
-    FOBJ(i).w16 = 0;
-    FOBJ(i).d256 = 1e-6;
+    FOBJ(i).d272 = 1e-6;
     make_fact_two_obj_pic(i);
     dingyibl(i, creat_key);
     creat_key = 0;
@@ -4746,30 +4747,30 @@ int VLECanvasView::createDianZhu()
     FOBJ(i).type = 1;
     FOBJ(i).x = m_icoords576[2];
     FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -15;
-    FOBJ(i).pal[1] = 0;
-    FOBJ(i).pal[2] = -15;
-    FOBJ(i).pal[3] = 0;
-    FOBJ(i).pal[16] = 14;
-    FOBJ(i).pal[17] = 0;
-    FOBJ(i).pal[18] = 14;
     FOBJ(i).pal[19] = 0;
     FOBJ(i).pal[32] = 14;
     FOBJ(i).pal[33] = 5;
+    FOBJ(i).pal[0] = -15;
     FOBJ(i).pal[34] = 14;
     FOBJ(i).pal[35] = 5;
+    FOBJ(i).pal[46] = 5;
     FOBJ(i).pal[36] = 5;
+    FOBJ(i).pal[41] = 5;
+    FOBJ(i).pal[2] = -15;
+    FOBJ(i).pal[47] = 15;
     FOBJ(i).pal[37] = 15;
     FOBJ(i).pal[38] = 5;
     FOBJ(i).pal[39] = 15;
     FOBJ(i).pal[40] = 14;
-    FOBJ(i).pal[41] = 5;
     FOBJ(i).pal[42] = 14;
-    FOBJ(i).pal[43] = 5;
     FOBJ(i).pal[44] = 5;
+    FOBJ(i).pal[1] = 0;
     FOBJ(i).pal[45] = 15;
-    FOBJ(i).pal[46] = 5;
-    FOBJ(i).pal[47] = 15;
+    FOBJ(i).pal[43] = 5;
+    FOBJ(i).pal[16] = 14;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[18] = 14;
+    FOBJ(i).pal[17] = 0;
     int n;
     for (n = 1; judge_name(tr(GBK_DIANZU) + QString::number(n, 10)); n++)
         ;
@@ -4778,12 +4779,12 @@ int VLECanvasView::createDianZhu()
     FOBJ(i).jd[0] = jd + 1;
     FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
-    FOBJ(i).flag = 1;
-    FOBJ(i).d232 = 1.0;
-    FOBJ(i).jd[2] = jd + 3;
     FOBJ(i).d240 = 0.0;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).flag = 1;
     just_obj_no = i;
     FOBJ(i).w16 = 0;
+    FOBJ(i).d232 = 1.0;
     make_fact_two_obj_pic(i);
     dingyibl(i, creat_key);
     creat_key = 0;
@@ -4812,45 +4813,45 @@ int VLECanvasView::createDianYuan()
     }
     FOBJ(i).type = 2;
     FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -15;
-    FOBJ(i).pal[1] = -17;
-    FOBJ(i).pal[2] = -12;
-    FOBJ(i).pal[3] = 0;
-    FOBJ(i).pal[16] = 13;
-    FOBJ(i).pal[17] = -17;
-    FOBJ(i).pal[18] = 11;
     FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[16] = 13;
     FOBJ(i).pal[32] = 20;
     FOBJ(i).pal[33] = 18;
-    FOBJ(i).pal[34] = 20;
     FOBJ(i).pal[35] = 18;
+    FOBJ(i).pal[1] = -17;
     FOBJ(i).pal[36] = 18;
+    FOBJ(i).pal[17] = -17;
     FOBJ(i).pal[37] = 20;
     FOBJ(i).pal[38] = 18;
+    FOBJ(i).pal[0] = -15;
     FOBJ(i).pal[39] = 20;
+    FOBJ(i).pal[18] = 11;
     FOBJ(i).pal[40] = 20;
     FOBJ(i).pal[41] = 18;
     FOBJ(i).pal[42] = 20;
+    FOBJ(i).pal[34] = 20;
     FOBJ(i).pal[43] = 18;
     FOBJ(i).pal[44] = 18;
-    FOBJ(i).pal[45] = 20;
+    FOBJ(i).pal[2] = -12;
     FOBJ(i).pal[46] = 18;
+    FOBJ(i).pal[45] = 20;
+    FOBJ(i).pal[3] = 0;
     FOBJ(i).pal[47] = 20;
+    FOBJ(i).y = m_icoords576[3];
     int n;
     for (n = 1; judge_name(tr(GBK_DIANYUAN) + QString::number(n, 10)); n++)
         ;
     FOBJ(i).name = tr(GBK_DIANYUAN) + QString::number(n, 10);
     int jd = jie_dot_no;
     FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).w16 = 0;
     FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
-    FOBJ(i).flag = 1;
     FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).flag = 1;
     FOBJ(i).d240 = 1.0;
     FOBJ(i).d232 = 0.0;
     just_obj_no = i;
-    FOBJ(i).w16 = 0;
     make_fact_two_obj_pic(i);
     dingyibl(i, creat_key);
     creat_key = 0;
@@ -4875,11 +4876,11 @@ int VLECanvasView::createShuZiFuTeBiao()
     }
     FOBJ(i).type = 4;
     FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
     FOBJ(i).pal[32] = 18;
-    FOBJ(i).pal[33] = 17;
-    FOBJ(i).pal[34] = 18;
+    FOBJ(i).y = m_icoords576[3];
     FOBJ(i).pal[35] = 17;
+    FOBJ(i).pal[34] = 18;
+    FOBJ(i).pal[33] = 17;
     int n;
     for (n = 1; judge_name(tr("\xca\xfd\xd7\xd6\xb7\xfc\xcc\xd8\xb1\xed") + QString::number(n, 10)); n++)
         ;                                               /* 数字伏特表 */
@@ -4887,12 +4888,12 @@ int VLECanvasView::createShuZiFuTeBiao()
     int jd = jie_dot_no;
     FOBJ(i).jd[0] = jd + 1;
     FOBJ(i).jd[1] = jd + 2;
+    FOBJ(i).w16 = 0;
+    FOBJ(i).d232 = 100000000.0;        /* the meter's resistance */
     jie_dot_no = jd + 3;
+    FOBJ(i).d240 = 0.0;
     FOBJ(i).jd[2] = jd + 3;
     just_obj_no = i;
-    FOBJ(i).d232 = 100000000.0;        /* the meter's resistance */
-    FOBJ(i).d240 = 0.0;
-    FOBJ(i).w16 = 0;
     vleYiBiaoPan dlg(YB_SHUZI_FUTEBIAO, parentWidget(), 0);
     if (dlg.exec() != 1) {
         FOBJ(i).flag = 0;
@@ -4904,26 +4905,26 @@ int VLECanvasView::createShuZiFuTeBiao()
         bmp_fact_two_obj[i] = (int)img;
         if (FOBJ(i).flag == 1) {
             FOBJ(i).pal[0] = -8;
+            FOBJ(i).pal[16] = 9;
+            FOBJ(i).pal[18] = 9;
             FOBJ(i).pal[1] = 15;
+            FOBJ(i).pal[17] = 15;
             FOBJ(i).pal[2] = -8;
             FOBJ(i).pal[3] = 15;
-            FOBJ(i).pal[16] = 9;
-            FOBJ(i).pal[17] = 15;
-            FOBJ(i).pal[18] = 9;
             FOBJ(i).pal[19] = 15;
             *img = bmp_dianyabiao.copy();
         } else if (FOBJ(i).flag == 2) {
             FOBJ(i).pal[0] = 9;
             FOBJ(i).pal[1] = 15;
-            FOBJ(i).pal[2] = 9;
-            FOBJ(i).pal[3] = 15;
-            FOBJ(i).pal[4] = 9;
-            FOBJ(i).pal[5] = 15;
             FOBJ(i).pal[16] = -8;
             FOBJ(i).pal[17] = 15;
+            FOBJ(i).pal[2] = 9;
             FOBJ(i).pal[18] = -8;
-            FOBJ(i).pal[19] = 15;
             FOBJ(i).pal[20] = -8;
+            FOBJ(i).pal[4] = 9;
+            FOBJ(i).pal[3] = 15;
+            FOBJ(i).pal[19] = 15;
+            FOBJ(i).pal[5] = 15;
             FOBJ(i).pal[21] = 15;
             *img = bmp_dianyabiao2.copy();
         }
@@ -4953,11 +4954,11 @@ int VLECanvasView::createShuZiAnPeiBiao()
     }
     FOBJ(i).type = 5;
     FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
     FOBJ(i).pal[32] = 18;
-    FOBJ(i).pal[33] = 17;
-    FOBJ(i).pal[34] = 18;
+    FOBJ(i).y = m_icoords576[3];
     FOBJ(i).pal[35] = 17;
+    FOBJ(i).pal[34] = 18;
+    FOBJ(i).pal[33] = 17;
     int n;
     for (n = 1; judge_name(tr("\xca\xfd\xd7\xd6\xb0\xb2\xc5\xe0\xb1\xed") + QString::number(n, 10)); n++)
         ;                                               /* 数字安培表 */
@@ -4965,12 +4966,12 @@ int VLECanvasView::createShuZiAnPeiBiao()
     int jd = jie_dot_no;
     FOBJ(i).jd[0] = jd + 1;
     FOBJ(i).jd[1] = jd + 2;
+    FOBJ(i).w16 = 0;
+    FOBJ(i).d232 = 1e-50;               /* the meter's resistance */
     jie_dot_no = jd + 3;
+    FOBJ(i).d240 = 0.0;
     FOBJ(i).jd[2] = jd + 3;
     just_obj_no = i;
-    FOBJ(i).d232 = 1e-50;               /* the meter's resistance */
-    FOBJ(i).d240 = 0.0;
-    FOBJ(i).w16 = 0;
     vleYiBiaoPan dlg(YB_SHUZI_ANPEIBIAO, parentWidget(), 0);
     if (dlg.exec() != 1) {
         FOBJ(i).flag = 0;
@@ -4982,26 +4983,26 @@ int VLECanvasView::createShuZiAnPeiBiao()
         bmp_fact_two_obj[i] = (int)img;
         if (FOBJ(i).flag == 1) {
             FOBJ(i).pal[0] = -8;
+            FOBJ(i).pal[16] = 9;
+            FOBJ(i).pal[18] = 9;
             FOBJ(i).pal[1] = 15;
+            FOBJ(i).pal[17] = 15;
             FOBJ(i).pal[2] = -8;
             FOBJ(i).pal[3] = 15;
-            FOBJ(i).pal[16] = 9;
-            FOBJ(i).pal[17] = 15;
-            FOBJ(i).pal[18] = 9;
             FOBJ(i).pal[19] = 15;
             *img = bmp_dianliubiao.copy();
         } else if (FOBJ(i).flag == 2) {
             FOBJ(i).pal[0] = 9;
             FOBJ(i).pal[1] = 15;
-            FOBJ(i).pal[2] = 9;
-            FOBJ(i).pal[3] = 15;
-            FOBJ(i).pal[4] = 9;
-            FOBJ(i).pal[5] = 15;
             FOBJ(i).pal[16] = -8;
             FOBJ(i).pal[17] = 15;
+            FOBJ(i).pal[2] = 9;
             FOBJ(i).pal[18] = -8;
-            FOBJ(i).pal[19] = 15;
             FOBJ(i).pal[20] = -8;
+            FOBJ(i).pal[4] = 9;
+            FOBJ(i).pal[3] = 15;
+            FOBJ(i).pal[19] = 15;
+            FOBJ(i).pal[5] = 15;
             FOBJ(i).pal[21] = 15;
             *img = bmp_dianliubiao2.copy();
         }
@@ -5031,28 +5032,28 @@ int VLECanvasView::createDengPao()
     FOBJ(i).type = 6;
     FOBJ(i).x = m_icoords576[2];
     FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -7;
-    FOBJ(i).pal[16] = 9;
-    FOBJ(i).pal[47] = 10;
-    FOBJ(i).pal[17] = 4;
-    FOBJ(i).pal[2] = -12;
-    FOBJ(i).pal[18] = 12;
     FOBJ(i).pal[19] = 0;
     FOBJ(i).pal[32] = 10;
     FOBJ(i).pal[33] = 10;
     FOBJ(i).pal[34] = 10;
     FOBJ(i).pal[35] = 10;
     FOBJ(i).pal[36] = 10;
+    FOBJ(i).pal[0] = -7;
+    FOBJ(i).pal[16] = 9;
+    FOBJ(i).pal[1] = 4;
+    FOBJ(i).pal[17] = 4;
     FOBJ(i).pal[37] = 10;
     FOBJ(i).pal[38] = 10;
     FOBJ(i).pal[39] = 10;
+    FOBJ(i).pal[2] = -12;
     FOBJ(i).pal[40] = 10;
     FOBJ(i).pal[41] = 10;
     FOBJ(i).pal[42] = 10;
+    FOBJ(i).pal[18] = 12;
     FOBJ(i).pal[43] = 10;
+    FOBJ(i).pal[47] = 10;
     FOBJ(i).pal[44] = 10;
     FOBJ(i).pal[45] = 10;
-    FOBJ(i).pal[1] = 4;
     FOBJ(i).pal[3] = 0;
     FOBJ(i).pal[46] = 10;     /* statement order picked for the store schedule */
     int n;
@@ -5060,18 +5061,18 @@ int VLECanvasView::createDengPao()
         ;                                               /* 电灯 */
     FOBJ(i).name = tr("\xb5\xe7\xb5\xc6") + QString::number(n, 10);
     int jd = jie_dot_no;
-    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).d232 = 10.0;
     FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d256 = 10.0;
     FOBJ(i).flag = 1;
     FOBJ(i).d248 = 1.5;
-    FOBJ(i).jd[2] = jd + 3;
-    just_obj_no = i;
     FOBJ(i).d272 = 10.0;
     FOBJ(i).d264 = 8.0;
+    just_obj_no = i;
     FOBJ(i).w16 = 0;
-    FOBJ(i).d232 = 10.0;
-    FOBJ(i).d256 = 10.0;
     QImage* img = new QImage;
     bmp_fact_two_obj[i] = (int)img;
     *img = bmp_deng[0].copy();
@@ -5114,22 +5115,22 @@ int VLECanvasView::createDanDanKaiGuan()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
-    FOBJ(i).type = 7;
     FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).pal[45] = 23;
+    FOBJ(i).type = 7;
     FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -18;
     FOBJ(i).pal[1] = 8;
+    FOBJ(i).pal[36] = 14;
     FOBJ(i).pal[2] = -18;
-    FOBJ(i).pal[3] = 8;
-    FOBJ(i).pal[16] = 16;
+    FOBJ(i).pal[0] = -18;
     FOBJ(i).pal[17] = 8;
     FOBJ(i).pal[18] = 16;
-    FOBJ(i).pal[19] = 8;
+    FOBJ(i).pal[3] = 8;
     FOBJ(i).pal[32] = 23;
     FOBJ(i).pal[33] = 14;
     FOBJ(i).pal[34] = 23;
+    FOBJ(i).pal[19] = 8;
     FOBJ(i).pal[35] = 14;
-    FOBJ(i).pal[36] = 14;
     FOBJ(i).pal[37] = 23;
     FOBJ(i).pal[38] = 14;
     FOBJ(i).pal[39] = 23;
@@ -5138,20 +5139,20 @@ int VLECanvasView::createDanDanKaiGuan()
     FOBJ(i).pal[42] = 23;
     FOBJ(i).pal[43] = 14;
     FOBJ(i).pal[44] = 14;
-    FOBJ(i).pal[45] = 23;
+    FOBJ(i).pal[16] = 16;
     FOBJ(i).pal[46] = 14;
     FOBJ(i).pal[47] = 23;
     FOBJ(i).name = tr(GBK_DANDANKAIGUAN);
     int jd = jie_dot_no;
     FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).flag = 1;
     FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
     FOBJ(i).jd[2] = jd + 3;
-    FOBJ(i).d232 = 1e-80;
     FOBJ(i).w16 = 1;
+    FOBJ(i).d232 = 1e-80;
     just_obj_no = i;
     creat_key = 0;
-    FOBJ(i).flag = 1;
     bmp_fact_two_obj[i] = (int)new QImage;   /* a blank picture; no copy */
     return 1;
 }
@@ -5176,45 +5177,45 @@ int VLECanvasView::createBaoXianShi()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
-    FOBJ(i).type = 8;
     FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -14;
-    FOBJ(i).pal[1] = 0;
-    FOBJ(i).pal[2] = -14;
-    FOBJ(i).pal[3] = 0;
-    FOBJ(i).pal[16] = 14;
     FOBJ(i).pal[17] = 0;
-    FOBJ(i).pal[18] = 14;
-    FOBJ(i).pal[19] = 0;
-    FOBJ(i).pal[32] = 17;
-    FOBJ(i).pal[33] = 3;
-    FOBJ(i).pal[34] = 17;
+    FOBJ(i).type = 8;
+    FOBJ(i).y = m_icoords576[3];
     FOBJ(i).pal[35] = 3;
     FOBJ(i).pal[36] = 3;
-    FOBJ(i).pal[37] = 18;
     FOBJ(i).pal[38] = 3;
-    FOBJ(i).pal[39] = 18;
+    FOBJ(i).pal[37] = 18;
+    FOBJ(i).pal[33] = 3;
+    FOBJ(i).pal[32] = 17;
     FOBJ(i).pal[40] = 17;
-    FOBJ(i).pal[41] = 3;
-    FOBJ(i).pal[42] = 17;
+    FOBJ(i).pal[0] = -14;
+    FOBJ(i).pal[39] = 18;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[34] = 17;
     FOBJ(i).pal[43] = 18;
+    FOBJ(i).pal[41] = 3;
     FOBJ(i).pal[44] = 3;
-    FOBJ(i).pal[45] = 18;
+    FOBJ(i).pal[16] = 14;
+    FOBJ(i).pal[42] = 17;
     FOBJ(i).pal[46] = 3;
+    FOBJ(i).pal[1] = 0;
+    FOBJ(i).pal[2] = -14;
+    FOBJ(i).pal[18] = 14;
+    FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[45] = 18;
     FOBJ(i).pal[47] = 18;
     FOBJ(i).name = tr(GBK_BAOXIANSHI);
     int jd = jie_dot_no;
-    FOBJ(i).jd[0] = jd + 1;
-    FOBJ(i).jd[1] = jd + 2;
     FOBJ(i).d248 = 1.0;
+    FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
-    FOBJ(i).flag = 1;
     FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).flag = 1;
     FOBJ(i).d232 = 1e-80;
     just_obj_no = i;
-    creat_key = 0;
     FOBJ(i).w16 = 0;
+    creat_key = 0;
+    FOBJ(i).jd[0] = jd + 1;
     bmp_fact_two_obj[i] = (int)new QImage;   /* a blank picture */
     return 1;
 }
@@ -5266,21 +5267,21 @@ int VLECanvasView::createBianZhuQi()
         ;
     HDB(i).name = tr(GBK_HDBZQ) + QString::number(n, 10);
     int jd = jie_dot_no;
-    HDB(i).w[20] = jd + 7;              /* +128 */
-    HDB(i).w[27] = jd + 11;             /* +156 */
-    HDB(i).w[12] = jd + 1;              /* +96 */
+    HDB(i).d24 = 50.0;
     HDB(i).w[15] = jd + 2;              /* +108 */
     HDB(i).w[8] = jd + 3;               /* +80 */
     HDB(i).w[16] = jd + 4;              /* +112 */
     HDB(i).w[19] = jd + 5;              /* +124 */
     HDB(i).w[9] = jd + 6;               /* +84 */
+    HDB(i).w[20] = jd + 7;              /* +128 */
+    jie_dot_no = jd + 12;
+    HDB(i).w[11] = jd + 12;             /* +92 */
     HDB(i).w[23] = jd + 8;              /* +140 */
     HDB(i).w[10] = jd + 9;              /* +88 */
     HDB(i).w[24] = jd + 10;             /* +144 */
-    HDB(i).w[11] = jd + 12;             /* +92 */
     HDB(i).d40 = 0.5;
-    HDB(i).d24 = 50.0;
-    jie_dot_no = jd + 12;
+    HDB(i).w[27] = jd + 11;             /* +156 */
+    HDB(i).w[12] = jd + 1;              /* +96 */
     int k;
     int* q = &DXW(0, 205);
     for (k = 0; k < 500; k++, q += 212)
@@ -5350,13 +5351,13 @@ int VLECanvasView::createDanShuangKaiGuan()
     DDSO(i).name = tr(GBK_DANSHUANGKAIGUAN);
     int jd = jie_dot_no;
     DDSO(i).w[0] = jd + 1;              /* +24 */
-    DDSO(i).w[6] = jd + 3;              /* +48 */
-    DDSO(i).w[8] = jd + 5;              /* +56 */
-    DDSO(i).w[3] = jd + 2;              /* +36 */
-    DDSO(i).w[7] = jd + 4;              /* +52 */
-    DDSO(i).w[11] = jd + 6;             /* +68 */
     DDSO(i).state = 0;
+    DDSO(i).w[3] = jd + 2;              /* +36 */
+    DDSO(i).w[11] = jd + 6;             /* +68 */
+    DDSO(i).w[6] = jd + 3;              /* +48 */
     jie_dot_no = jd + 6;
+    DDSO(i).w[7] = jd + 4;              /* +52 */
+    DDSO(i).w[8] = jd + 5;              /* +56 */
     int k;
     int* q = &DXW(0, 205);
     for (k = 0; k < 500; k++, q += 212)
@@ -5400,42 +5401,42 @@ int VLECanvasView::createBianZhuXiang()
     }
     FOBJ(i).type = 14;
     FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -19;
-    FOBJ(i).pal[1] = -7;
-    FOBJ(i).pal[2] = 0;
-    FOBJ(i).pal[3] = -15;
-    FOBJ(i).pal[16] = -19;
-    FOBJ(i).pal[17] = 8;
-    FOBJ(i).pal[18] = 0;
     FOBJ(i).pal[19] = 15;
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[1] = -7;
     FOBJ(i).pal[32] = 21;
     FOBJ(i).pal[33] = 16;
     FOBJ(i).pal[34] = 21;
+    FOBJ(i).pal[16] = -19;
     FOBJ(i).pal[35] = 16;
     FOBJ(i).pal[36] = 16;
+    FOBJ(i).pal[0] = -19;
     FOBJ(i).pal[37] = 21;
+    FOBJ(i).pal[17] = 8;
     FOBJ(i).pal[38] = 16;
+    FOBJ(i).pal[43] = 16;
     FOBJ(i).pal[39] = 21;
+    FOBJ(i).pal[3] = -15;
     FOBJ(i).pal[40] = 21;
     FOBJ(i).pal[41] = 16;
     FOBJ(i).pal[42] = 21;
-    FOBJ(i).pal[43] = 16;
     FOBJ(i).pal[44] = 16;
+    FOBJ(i).pal[18] = 0;
     FOBJ(i).pal[45] = 21;
-    FOBJ(i).pal[46] = 16;
     FOBJ(i).pal[47] = 21;
+    FOBJ(i).pal[2] = 0;
+    FOBJ(i).pal[46] = 16;
     int n;
     for (n = 1; judge_name(tr(GBK_BIANZHUXIANG) + QString::number(n, 10)); n++)
         ;
     FOBJ(i).name = tr(GBK_BIANZHUXIANG) + QString::number(n, 10);
     int jd = jie_dot_no;
-    FOBJ(i).jd[1] = jd + 2;
     FOBJ(i).jd[0] = jd + 1;
     FOBJ(i).d232 = 9999.99;
+    FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
-    FOBJ(i).flag = 1;
     FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).flag = 1;
     just_obj_no = i;
     FOBJ(i).w16 = 0;
     make_fact_two_obj_pic(i);
@@ -5465,48 +5466,48 @@ int VLECanvasView::createGanDianChiZhu()
         return 0;
     }
     FOBJ(i).type = 23;
-    FOBJ(i).x = m_icoords576[2];
     FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[42] = 23;
-    FOBJ(i).pal[46] = 9;
     FOBJ(i).pal[2] = -24;
     FOBJ(i).pal[18] = 24;
     FOBJ(i).pal[19] = 0;
-    FOBJ(i).pal[32] = 23;
     FOBJ(i).pal[33] = 9;
     FOBJ(i).pal[34] = 23;
-    FOBJ(i).pal[35] = 9;
+    FOBJ(i).pal[32] = 23;
     FOBJ(i).pal[36] = 9;
     FOBJ(i).pal[37] = 24;
     FOBJ(i).pal[38] = 9;
     FOBJ(i).pal[39] = 24;
     FOBJ(i).pal[40] = 23;
     FOBJ(i).pal[41] = 9;
+    FOBJ(i).pal[42] = 23;
     FOBJ(i).pal[43] = 9;
     FOBJ(i).pal[44] = 9;
     FOBJ(i).pal[45] = 24;
-    FOBJ(i).pal[47] = 24;
     FOBJ(i).pal[0] = -24;
+    FOBJ(i).pal[47] = 24;
     FOBJ(i).pal[1] = 0;
-    FOBJ(i).pal[16] = 24;
+    FOBJ(i).pal[35] = 9;
+    FOBJ(i).pal[46] = 9;
     FOBJ(i).pal[17] = 0;
     FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[16] = 24;
+    FOBJ(i).x = m_icoords576[2];
     int n;
     for (n = 1; judge_name(tr(GBK_GANDIANCHIZHU) + QString::number(n, 10)); n++)
         ;
     FOBJ(i).name = tr(GBK_GANDIANCHIZHU) + QString::number(n, 10);
     int jd = jie_dot_no;
-    FOBJ(i).jd[0] = jd + 1;
     FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
     FOBJ(i).flag = 1;
     FOBJ(i).d240 = 6.0;
     FOBJ(i).jd[2] = jd + 3;
-    FOBJ(i).d256 = 4.0;
     FOBJ(i).d232 = 0.0;
-    just_obj_no = i;
     FOBJ(i).d264 = 0.0;
     FOBJ(i).w16 = 0;
+    FOBJ(i).d256 = 4.0;
+    FOBJ(i).jd[0] = jd + 1;
+    just_obj_no = i;
     make_fact_two_obj_pic(i);
     dingyibl(i, creat_key);
     creat_key = 0;
@@ -5534,46 +5535,46 @@ int VLECanvasView::createGanDianChi()
         return 0;
     }
     FOBJ(i).type = 21;
+    FOBJ(i).pal[45] = 21;
     FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -22;
-    FOBJ(i).pal[1] = 0;
-    FOBJ(i).pal[2] = -22;
-    FOBJ(i).pal[3] = 0;
-    FOBJ(i).pal[16] = 21;
-    FOBJ(i).pal[17] = 0;
+    FOBJ(i).pal[40] = 21;
     FOBJ(i).pal[18] = 21;
-    FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[17] = 0;
+    FOBJ(i).pal[46] = 6;
     FOBJ(i).pal[32] = 21;
-    FOBJ(i).pal[33] = 6;
+    FOBJ(i).pal[19] = 0;
     FOBJ(i).pal[34] = 21;
+    FOBJ(i).pal[33] = 6;
+    FOBJ(i).pal[0] = -22;
     FOBJ(i).pal[35] = 6;
+    FOBJ(i).pal[44] = 6;
     FOBJ(i).pal[36] = 6;
     FOBJ(i).pal[37] = 21;
     FOBJ(i).pal[38] = 6;
     FOBJ(i).pal[39] = 21;
-    FOBJ(i).pal[40] = 21;
     FOBJ(i).pal[41] = 6;
     FOBJ(i).pal[42] = 21;
-    FOBJ(i).pal[43] = 6;
-    FOBJ(i).pal[44] = 6;
-    FOBJ(i).pal[45] = 21;
-    FOBJ(i).pal[46] = 6;
     FOBJ(i).pal[47] = 21;
+    FOBJ(i).pal[43] = 6;
+    FOBJ(i).pal[1] = 0;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[2] = -22;
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[16] = 21;
     int n;
     for (n = 1; judge_name(tr(GBK_GANDIANCHI) + QString::number(n, 10)); n++)
         ;
     FOBJ(i).name = tr(GBK_GANDIANCHI) + QString::number(n, 10);
     int jd = jie_dot_no;
     FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).w16 = 0;
     FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
-    FOBJ(i).flag = 1;
     FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).flag = 1;
     FOBJ(i).d240 = 1.5;
     FOBJ(i).d232 = 0.0;
     just_obj_no = i;
-    FOBJ(i).w16 = 0;
     make_fact_two_obj_pic(i);
     dingyibl(i, creat_key);
     creat_key = 0;
@@ -5603,46 +5604,46 @@ int VLECanvasView::createXuDianChiZhu()
     FOBJ(i).type = 24;
     FOBJ(i).x = m_icoords576[2];
     FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -17;
     FOBJ(i).pal[1] = -13;
+    FOBJ(i).pal[0] = -17;
     FOBJ(i).pal[2] = -17;
-    FOBJ(i).pal[3] = 0;
-    FOBJ(i).pal[16] = 15;
     FOBJ(i).pal[17] = -21;
-    FOBJ(i).pal[18] = 17;
     FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[16] = 15;
+    FOBJ(i).pal[18] = 17;
     FOBJ(i).pal[32] = 25;
     FOBJ(i).pal[33] = 24;
+    FOBJ(i).pal[45] = 24;
     FOBJ(i).pal[34] = 25;
     FOBJ(i).pal[35] = 24;
     FOBJ(i).pal[36] = 25;
     FOBJ(i).pal[37] = 24;
+    FOBJ(i).pal[44] = 25;
     FOBJ(i).pal[38] = 25;
-    FOBJ(i).pal[39] = 24;
     FOBJ(i).pal[40] = 25;
     FOBJ(i).pal[41] = 24;
     FOBJ(i).pal[42] = 25;
-    FOBJ(i).pal[43] = 24;
-    FOBJ(i).pal[44] = 25;
-    FOBJ(i).pal[45] = 24;
-    FOBJ(i).pal[46] = 25;
     FOBJ(i).pal[47] = 24;
+    FOBJ(i).pal[43] = 24;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[39] = 24;
+    FOBJ(i).pal[46] = 25;
     int n;
     for (n = 1; judge_name(tr(GBK_XUDIANCHIZHU) + QString::number(n, 10)); n++)
         ;
     FOBJ(i).name = tr(GBK_XUDIANCHIZHU) + QString::number(n, 10);
     int jd = jie_dot_no;
-    FOBJ(i).jd[0] = jd + 1;
     FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
     FOBJ(i).flag = 1;
     FOBJ(i).d240 = 6.0;
     FOBJ(i).jd[2] = jd + 3;
-    FOBJ(i).d256 = 3.0;
     FOBJ(i).d232 = 0.0;
-    just_obj_no = i;
     FOBJ(i).d264 = 0.0;
     FOBJ(i).w16 = 0;
+    FOBJ(i).d256 = 3.0;
+    FOBJ(i).jd[0] = jd + 1;
+    just_obj_no = i;
     make_fact_two_obj_pic(i);
     dingyibl(i, creat_key);
     creat_key = 0;
@@ -5671,34 +5672,34 @@ int VLECanvasView::createXuDianChi()
     }
     FOBJ(i).type = 22;
     FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -16;
-    FOBJ(i).pal[1] = -18;
-    FOBJ(i).pal[2] = -6;
-    FOBJ(i).pal[3] = 0;
-    FOBJ(i).pal[16] = 12;
+    FOBJ(i).pal[39] = 19;
     FOBJ(i).pal[17] = -16;
     FOBJ(i).pal[18] = 6;
     FOBJ(i).pal[19] = 0;
-    FOBJ(i).pal[32] = 20;
     FOBJ(i).pal[33] = 19;
     FOBJ(i).pal[34] = 20;
+    FOBJ(i).pal[37] = 19;
+    FOBJ(i).pal[16] = 12;
+    FOBJ(i).pal[1] = -18;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[32] = 20;
+    FOBJ(i).y = m_icoords576[3];
     FOBJ(i).pal[35] = 19;
     FOBJ(i).pal[36] = 20;
-    FOBJ(i).pal[37] = 19;
+    FOBJ(i).pal[0] = -16;
     FOBJ(i).pal[38] = 20;
-    FOBJ(i).pal[39] = 19;
+    FOBJ(i).pal[2] = -6;
     int n;
     for (n = 1; judge_name(tr(GBK_XUDIANCHI) + QString::number(n, 10)); n++)
         ;
     FOBJ(i).name = tr(GBK_XUDIANCHI) + QString::number(n, 10);
     int jd = jie_dot_no;
+    FOBJ(i).d240 = 2.0;
     FOBJ(i).jd[0] = jd + 1;
     FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
-    FOBJ(i).flag = 1;
-    FOBJ(i).d240 = 2.0;
     FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).flag = 1;
     just_obj_no = i;
     FOBJ(i).w16 = 0;
     make_fact_two_obj_pic(i);
@@ -5727,44 +5728,44 @@ int VLECanvasView::createDianChi9V()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
-    FOBJ(i).type = 25;
-    FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -4;
-    FOBJ(i).pal[1] = -17;
-    FOBJ(i).pal[2] = -4;
-    FOBJ(i).pal[3] = 0;
-    FOBJ(i).pal[16] = 4;
-    FOBJ(i).pal[17] = -17;
-    FOBJ(i).pal[18] = 4;
-    FOBJ(i).pal[19] = 0;
-    FOBJ(i).pal[32] = 10;
-    FOBJ(i).pal[33] = 20;
-    FOBJ(i).pal[34] = 10;
-    FOBJ(i).pal[35] = 20;
-    FOBJ(i).pal[36] = 20;
-    FOBJ(i).pal[37] = 10;
-    FOBJ(i).pal[38] = 20;
     FOBJ(i).pal[39] = 10;
     FOBJ(i).pal[40] = 10;
-    FOBJ(i).pal[41] = 20;
+    FOBJ(i).type = 25;
     FOBJ(i).pal[42] = 10;
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[35] = 20;
+    FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[47] = 10;
+    FOBJ(i).pal[45] = 10;
+    FOBJ(i).pal[33] = 20;
+    FOBJ(i).pal[36] = 20;
+    FOBJ(i).pal[38] = 20;
+    FOBJ(i).pal[34] = 10;
+    FOBJ(i).pal[37] = 10;
+    FOBJ(i).pal[41] = 20;
     FOBJ(i).pal[43] = 20;
     FOBJ(i).pal[44] = 20;
-    FOBJ(i).pal[45] = 10;
+    FOBJ(i).pal[0] = -4;
+    FOBJ(i).pal[1] = -17;
+    FOBJ(i).pal[32] = 10;
+    FOBJ(i).pal[16] = 4;
     FOBJ(i).pal[46] = 20;
-    FOBJ(i).pal[47] = 10;
+    FOBJ(i).pal[17] = -17;
+    FOBJ(i).pal[2] = -4;
+    FOBJ(i).pal[18] = 4;
+    FOBJ(i).pal[3] = 0;
+    FOBJ(i).x = m_icoords576[2];
     int n;
     for (n = 1; judge_name(tr(GBK_DIANCHI9V) + QString::number(n, 10)); n++)
         ;
     FOBJ(i).name = tr(GBK_DIANCHI9V) + QString::number(n, 10);
     int jd = jie_dot_no;
-    FOBJ(i).jd[1] = jd + 2;
     FOBJ(i).jd[0] = jd + 1;
     FOBJ(i).d240 = 9.0;
+    FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
-    FOBJ(i).flag = 1;
     FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).flag = 1;
     just_obj_no = i;
     FOBJ(i).w16 = 0;
     make_fact_two_obj_pic(i);
@@ -5915,11 +5916,11 @@ int VLECanvasView::createDianLiuJi()
     }
     FOBJ(i).type = 52;
     FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
     FOBJ(i).pal[32] = 30;
-    FOBJ(i).pal[33] = 27;
-    FOBJ(i).pal[34] = 30;
+    FOBJ(i).y = m_icoords576[3];
     FOBJ(i).pal[35] = 27;
+    FOBJ(i).pal[34] = 30;
+    FOBJ(i).pal[33] = 27;
     int n;
     for (n = 1; judge_name(tr("\xc1\xe9\xc3\xf4\xb5\xe7\xc1\xf7\xbc\xc6") + QString::number(n, 10)); n++)
         ;                                               /* 灵敏电流计 */
@@ -5927,35 +5928,35 @@ int VLECanvasView::createDianLiuJi()
     int jd = jie_dot_no;
     FOBJ(i).jd[0] = jd + 1;
     FOBJ(i).jd[1] = jd + 2;
-    jie_dot_no = jd + 3;
-    FOBJ(i).jd[2] = jd + 3;
-    just_obj_no = i;
     FOBJ(i).d232 = 95.0;
     FOBJ(i).d256 = 1.0;
+    jie_dot_no = jd + 3;
+    FOBJ(i).jd[2] = jd + 3;
     FOBJ(i).w16 = 0;
+    just_obj_no = i;
     vleYiBiaoPan dlg(YB_LINGMINDIANLIUJI, parentWidget(), 0);
     if (dlg.exec() == 1) {
         FOBJ(i).flag = dlg.getType();
         if (FOBJ(i).flag == 1) {
             FOBJ(i).pal[0] = -18;
             FOBJ(i).pal[1] = 25;
-            FOBJ(i).pal[2] = -18;
-            FOBJ(i).pal[3] = 25;
             FOBJ(i).pal[16] = 17;
             FOBJ(i).pal[17] = 25;
+            FOBJ(i).pal[2] = -18;
             FOBJ(i).pal[18] = 17;
+            FOBJ(i).pal[3] = 25;
             FOBJ(i).pal[19] = 25;
         } else if (FOBJ(i).flag == 2) {
             FOBJ(i).pal[0] = 17;
             FOBJ(i).pal[1] = 25;
-            FOBJ(i).pal[2] = 17;
-            FOBJ(i).pal[3] = 25;
-            FOBJ(i).pal[4] = 17;
-            FOBJ(i).pal[5] = 25;
             FOBJ(i).pal[16] = -18;
             FOBJ(i).pal[17] = 25;
+            FOBJ(i).pal[2] = 17;
+            FOBJ(i).pal[3] = 25;
             FOBJ(i).pal[18] = -18;
             FOBJ(i).pal[19] = 25;
+            FOBJ(i).pal[4] = 17;
+            FOBJ(i).pal[5] = 25;
             FOBJ(i).pal[20] = -18;
             FOBJ(i).pal[21] = 25;
         }
@@ -5993,30 +5994,30 @@ int VLECanvasView::createShuZiOuMuBiao()
     FOBJ(i).type = 53;
     FOBJ(i).x = m_icoords576[2];
     FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[19] = 15;
     FOBJ(i).pal[32] = 18;
-    FOBJ(i).pal[33] = 17;
-    FOBJ(i).pal[2] = -8;
-    FOBJ(i).pal[18] = 9;
     FOBJ(i).pal[0] = -8;
     FOBJ(i).pal[1] = 15;
+    FOBJ(i).pal[33] = 17;
     FOBJ(i).pal[16] = 9;
+    FOBJ(i).pal[2] = -8;
     FOBJ(i).pal[17] = 15;
     FOBJ(i).pal[3] = 15;
+    FOBJ(i).pal[18] = 9;
+    FOBJ(i).pal[19] = 15;
     int n;
     for (n = 1; judge_name(tr(GBK_SHUZIOUMUBIAO) + QString::number(n, 10)); n++)
         ;
     FOBJ(i).name = tr(GBK_SHUZIOUMUBIAO) + QString::number(n, 10);
     int jd = jie_dot_no;
-    FOBJ(i).jd[1] = jd + 2;
-    FOBJ(i).d232 = 10.0;
     FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
-    FOBJ(i).flag = 1;
     FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).flag = 1;
     FOBJ(i).d240 = 1.0;
     just_obj_no = i;
     FOBJ(i).w16 = 0;
+    FOBJ(i).d232 = 10.0;
     QImage* img = new QImage;
     bmp_fact_two_obj[i] = (int)img;
     *img = bmp_oumubiao.copy();
@@ -6074,17 +6075,17 @@ int VLECanvasView::createWanYongBiao()
     FOBJ(i).pal[17] = 60;
     FOBJ(i).name = tr(GBK_WANYONGBIAO);
     int jd = jie_dot_no;
-    FOBJ(i).jd[1] = jd + 2;
-    FOBJ(i).jd[0] = jd + 1;
     FOBJ(i).d256 = 6.0;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d240 = 0.0;
+    FOBJ(i).jd[1] = jd + 2;
+    FOBJ(i).d232 = 0.0;
     jie_dot_no = jd + 3;
     FOBJ(i).jd[2] = jd + 3;
     FOBJ(i).w16 = 1;
-    FOBJ(i).d240 = 0.0;
     just_obj_no = i;
+    FOBJ(i).jd[0] = jd + 1;
     creat_key = 0;
-    FOBJ(i).flag = 1;
-    FOBJ(i).d232 = 0.0;
     QImage* img = new QImage;
     bmp_fact_two_obj[i] = (int)img;
     *img = bmp_wanyongbiao.copy();
@@ -6109,24 +6110,24 @@ int VLECanvasView::createWeiAnBiao()
     }
     FOBJ(i).type = 55;
     FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[35] = 27;
     FOBJ(i).pal[32] = 30;
     FOBJ(i).pal[33] = 27;
     FOBJ(i).pal[34] = 30;
-    FOBJ(i).pal[35] = 27;
+    FOBJ(i).y = m_icoords576[3];
     int n;
     for (n = 1; judge_name(tr("\xce\xa2\xb0\xb2\xb1\xed") + QString::number(n, 10)); n++)
         ;                                               /* 微安表 */
     FOBJ(i).name = tr("\xce\xa2\xb0\xb2\xb1\xed") + QString::number(n, 10);
     int jd = jie_dot_no;
     FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).d240 = 0.0;
     FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
     FOBJ(i).jd[2] = jd + 3;
-    just_obj_no = i;
     FOBJ(i).d232 = 100.0;
     FOBJ(i).d256 = 1.0;
-    FOBJ(i).d240 = 0.0;
+    just_obj_no = i;
     vleYiBiaoPan dlg(YB_WEIANBIAO, parentWidget(), 0);
     if (dlg.exec() != 1) {
         FOBJ(i).flag = 0;
@@ -6168,48 +6169,48 @@ int VLECanvasView::createXinHaoDeng()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
-    FOBJ(i).type = 61;
     FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -20;
-    FOBJ(i).pal[1] = 0;
-    FOBJ(i).pal[2] = -12;
+    FOBJ(i).type = 61;
+    FOBJ(i).pal[41] = 9;
     FOBJ(i).pal[3] = 0;
-    FOBJ(i).pal[16] = 20;
-    FOBJ(i).pal[17] = 0;
-    FOBJ(i).pal[18] = 10;
+    FOBJ(i).pal[1] = 0;
+    FOBJ(i).pal[46] = 9;
     FOBJ(i).pal[19] = 0;
-    FOBJ(i).pal[32] = 20;
     FOBJ(i).pal[33] = 9;
     FOBJ(i).pal[34] = 20;
     FOBJ(i).pal[35] = 9;
+    FOBJ(i).pal[18] = 10;
     FOBJ(i).pal[36] = 9;
+    FOBJ(i).pal[39] = 20;
     FOBJ(i).pal[37] = 20;
     FOBJ(i).pal[38] = 9;
-    FOBJ(i).pal[39] = 20;
-    FOBJ(i).pal[40] = 20;
-    FOBJ(i).pal[41] = 9;
-    FOBJ(i).pal[42] = 20;
-    FOBJ(i).pal[43] = 9;
     FOBJ(i).pal[44] = 9;
-    FOBJ(i).pal[45] = 20;
-    FOBJ(i).pal[46] = 9;
+    FOBJ(i).pal[32] = 20;
+    FOBJ(i).pal[16] = 20;
+    FOBJ(i).pal[2] = -12;
+    FOBJ(i).pal[43] = 9;
+    FOBJ(i).pal[40] = 20;
+    FOBJ(i).pal[0] = -20;
+    FOBJ(i).pal[42] = 20;
     FOBJ(i).pal[47] = 20;
+    FOBJ(i).pal[45] = 20;
+    FOBJ(i).pal[17] = 0;
+    FOBJ(i).y = m_icoords576[3];
     int n;
     for (n = 1; judge_name(tr(GBK_XINHAODENG) + QString::number(n, 10)); n++)
         ;
     FOBJ(i).name = tr(GBK_XINHAODENG) + QString::number(n, 10);
     int jd = jie_dot_no;
-    FOBJ(i).jd[1] = jd + 2;
     FOBJ(i).jd[0] = jd + 1;
     jie_dot_no = jd + 3;
+    FOBJ(i).w16 = 0;
     FOBJ(i).flag = 1;
     FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d232 = 1.0;
     FOBJ(i).d264 = 1.0;
     just_obj_no = i;
     FOBJ(i).d256 = 0.1;
-    FOBJ(i).d232 = 1.0;
-    FOBJ(i).w16 = 0;
+    FOBJ(i).jd[1] = jd + 2;
     make_fact_two_obj_pic(i);
     dingyibl(i, creat_key);
     creat_key = 0;
@@ -6240,31 +6241,31 @@ int VLECanvasView::createDianLing()
     }
     FOBJ(i).type = 62;
     FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -14;
-    FOBJ(i).pal[1] = -19;
-    FOBJ(i).pal[2] = -9;
-    FOBJ(i).pal[3] = 0;
-    FOBJ(i).pal[16] = 15;
-    FOBJ(i).pal[17] = -19;
-    FOBJ(i).pal[18] = 8;
     FOBJ(i).pal[19] = 0;
+    FOBJ(i).pal[16] = 15;
     FOBJ(i).pal[32] = 21;
     FOBJ(i).pal[33] = 22;
-    FOBJ(i).pal[34] = 21;
     FOBJ(i).pal[35] = 22;
+    FOBJ(i).pal[1] = -19;
     FOBJ(i).pal[36] = 22;
+    FOBJ(i).pal[17] = -19;
     FOBJ(i).pal[37] = 21;
     FOBJ(i).pal[38] = 22;
+    FOBJ(i).pal[0] = -14;
     FOBJ(i).pal[39] = 21;
+    FOBJ(i).pal[18] = 8;
     FOBJ(i).pal[40] = 21;
     FOBJ(i).pal[41] = 22;
     FOBJ(i).pal[42] = 21;
+    FOBJ(i).pal[34] = 21;
     FOBJ(i).pal[43] = 22;
     FOBJ(i).pal[44] = 22;
-    FOBJ(i).pal[45] = 21;
+    FOBJ(i).pal[2] = -9;
     FOBJ(i).pal[46] = 22;
+    FOBJ(i).pal[45] = 21;
+    FOBJ(i).pal[3] = 0;
     FOBJ(i).pal[47] = 21;
+    FOBJ(i).y = m_icoords576[3];
     int n;
     for (n = 1; judge_name(tr(GBK_DIANLING) + QString::number(n, 10)); n++)
         ;
@@ -6273,12 +6274,12 @@ int VLECanvasView::createDianLing()
     FOBJ(i).jd[1] = jd + 2;
     FOBJ(i).d256 = 0.5;
     FOBJ(i).jd[0] = jd + 1;
-    jie_dot_no = jd + 3;
     FOBJ(i).flag = 1;
-    FOBJ(i).jd[2] = jd + 3;
     FOBJ(i).d232 = 20.0;
     just_obj_no = i;
     FOBJ(i).w16 = 0;
+    jie_dot_no = jd + 3;
+    FOBJ(i).jd[2] = jd + 3;
     make_fact_two_obj_pic(i);
     dingyibl(i, creat_key);
     creat_key = 0;
@@ -6304,34 +6305,24 @@ void new_all_data()
         ((char*)zhu_shi_s)[i * 56 + 52] = 0;
     }
     for (int i = 0; i < 200; i++) {                 /* two-object, 312 B */
-        *(QString*)(void*)(fact_two_obj + i * 78) = "";
-        fact_two_obj[i * 78 + 1] = 0;
-        fact_two_obj[i * 78 + 2] = 0;
-        fact_two_obj[i * 78 + 3] = 0;
-        fact_two_obj[i * 78 + 4] = 0;
-        fact_two_obj[i * 78 + 7] = 0;
-        fact_two_obj[i * 78 + 8] = 0;
-        fact_two_obj[i * 78 + 9] = 0;
-        fact_two_obj[i * 78 + 58] = 0;
-        fact_two_obj[i * 78 + 59] = 0;
-        fact_two_obj[i * 78 + 60] = 0;
-        fact_two_obj[i * 78 + 61] = 0;
-        fact_two_obj[i * 78 + 62] = 0;
-        fact_two_obj[i * 78 + 63] = 0;
-        fact_two_obj[i * 78 + 64] = 0;
-        fact_two_obj[i * 78 + 65] = 0;
-        fact_two_obj[i * 78 + 66] = 0;
-        fact_two_obj[i * 78 + 67] = 0;
-        fact_two_obj[i * 78 + 68] = 0;
-        fact_two_obj[i * 78 + 69] = 0;
-        fact_two_obj[i * 78 + 70] = 0;
-        fact_two_obj[i * 78 + 71] = 0;
-        fact_two_obj[i * 78 + 72] = 0;
-        fact_two_obj[i * 78 + 73] = 0;
-        fact_two_obj[i * 78 + 74] = 0;
-        fact_two_obj[i * 78 + 75] = 0;
-        fact_two_obj[i * 78 + 76] = 0;
-        fact_two_obj[i * 78 + 77] = 0;
+        FOBJ(i).name = "";
+        FOBJ(i).type = 0;
+        FOBJ(i).flag = 0;
+        FOBJ(i).show = 0;
+        FOBJ(i).w16 = 0;
+        FOBJ(i).jd[0] = 0;
+        FOBJ(i).jd[1] = 0;
+        FOBJ(i).jd[2] = 0;
+        FOBJ(i).d232 = 0;
+        FOBJ(i).d240 = 0;
+        FOBJ(i).d248 = 0;
+        FOBJ(i).d256 = 0;
+        FOBJ(i).d264 = 0;
+        FOBJ(i).d272 = 0;
+        FOBJ(i).d280 = 0;
+        FOBJ(i).d288 = 0;
+        FOBJ(i).d296 = 0;
+        FOBJ(i).d304 = 0;
     }
     for (int i = 0; i < 500; i++) {                 /* wires, 848 B */
         *(QString*)(void*)(dianxian + i * 212) = "";
@@ -6579,7 +6570,12 @@ int judge_name(const QString& name)
         if (*(QString*)&(arr)[i * (stride)] == name) \
             return 1; \
     }
-    JUDGE_SCAN(fact_two_obj, 200, 78, 2)
+    for (int i = 0; i < 200; i++) {
+        if (FOBJ(i).flag == 0)
+            break;
+        if (FOBJ(i).name == name)
+            return 1;
+    }
     JUDGE_SCAN(fact_ddszkg, 50, 26, 3)
     JUDGE_SCAN(fact_dcjdq, 50, 34, 3)
     JUDGE_SCAN(fact_hdbzq, 50, 56, 3)
@@ -6629,17 +6625,17 @@ int VLECanvasView::createJiDianQi()
     just_obj_no = i;
     DCJ(i).d24 = 1.0;
     int jd = jie_dot_no;
+    DCJ(i).w20 = 0;
+    DCJ(i).w40[13] = jd + 6;            /* +92 */
+    DCJ(i).w40[7] = jd + 4;             /* +68 */
+    DCJ(i).w40[3] = jd + 2;             /* +52 */
+    DCJ(i).d32 = 0.1;
+    DCJ(i).w40[6] = jd + 3;             /* +64 */
+    jie_dot_no = jd + 6;
     DCJ(i).flag = 1;
     DCJ(i).w40[0] = jd + 1;             /* +40 */
-    DCJ(i).w40[3] = jd + 2;             /* +52 */
-    DCJ(i).w40[6] = jd + 3;             /* +64 */
-    DCJ(i).w40[7] = jd + 4;             /* +68 */
-    DCJ(i).w40[10] = jd + 5;            /* +80 */
-    DCJ(i).d32 = 0.1;
-    jie_dot_no = jd + 6;
-    DCJ(i).w40[13] = jd + 6;            /* +92 */
     creat_key = 0;
-    DCJ(i).w20 = 0;
+    DCJ(i).w40[10] = jd + 5;            /* +80 */
     return 1;
 }
 #define GBK_SHUIWEIJI \
@@ -6663,48 +6659,48 @@ int VLECanvasView::createShuiWeiJi()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
-    FOBJ(i).type = 84;
     FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = -11;
-    FOBJ(i).pal[1] = -34;
-    FOBJ(i).pal[2] = -11;
     FOBJ(i).pal[3] = -34;
-    FOBJ(i).pal[16] = 11;
-    FOBJ(i).pal[17] = -34;
-    FOBJ(i).pal[18] = 11;
-    FOBJ(i).pal[19] = -34;
-    FOBJ(i).pal[32] = 26;
-    FOBJ(i).pal[33] = 36;
-    FOBJ(i).pal[34] = 26;
-    FOBJ(i).pal[35] = 36;
     FOBJ(i).pal[36] = 36;
-    FOBJ(i).pal[37] = 26;
+    FOBJ(i).pal[0] = -11;
     FOBJ(i).pal[38] = 36;
+    FOBJ(i).pal[2] = -11;
+    FOBJ(i).type = 84;
+    FOBJ(i).pal[45] = 26;
     FOBJ(i).pal[39] = 26;
-    FOBJ(i).pal[40] = 26;
+    FOBJ(i).pal[46] = 36;
+    FOBJ(i).pal[17] = -34;
+    FOBJ(i).pal[35] = 36;
+    FOBJ(i).pal[47] = 26;
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[18] = 11;
     FOBJ(i).pal[41] = 36;
     FOBJ(i).pal[42] = 26;
     FOBJ(i).pal[43] = 26;
+    FOBJ(i).pal[19] = -34;
     FOBJ(i).pal[44] = 36;
-    FOBJ(i).pal[45] = 26;
-    FOBJ(i).pal[46] = 36;
-    FOBJ(i).pal[47] = 26;
+    FOBJ(i).pal[40] = 26;
+    FOBJ(i).pal[32] = 26;
+    FOBJ(i).pal[33] = 36;
+    FOBJ(i).pal[34] = 26;
+    FOBJ(i).pal[37] = 26;
+    FOBJ(i).pal[1] = -34;
+    FOBJ(i).pal[16] = 11;
     int n;
     for (n = 1; judge_name(tr(GBK_SHUIWEIJI) + QString::number(n, 10)); n++)
         ;
     FOBJ(i).name = tr(GBK_SHUIWEIJI) + QString::number(n, 10);
     int jd = jie_dot_no;
     FOBJ(i).jd[0] = jd + 1;
-    FOBJ(i).jd[1] = jd + 2;
-    jie_dot_no = jd + 3;
-    FOBJ(i).jd[2] = jd + 3;
-    FOBJ(i).w16 = 1;
-    FOBJ(i).flag = 1;
     FOBJ(i).d232 = 1e-80;
     FOBJ(i).d264 = 9.0;
     FOBJ(i).d256 = 2.0;
     just_obj_no = i;
+    FOBJ(i).flag = 1;
+    FOBJ(i).jd[2] = jd + 3;
+    jie_dot_no = jd + 3;
+    FOBJ(i).w16 = 1;
+    FOBJ(i).jd[1] = jd + 2;
     creat_key = 0;
     QImage* img = new QImage;
     bmp_fact_two_obj[i] = (int)img;
@@ -6732,49 +6728,49 @@ int VLECanvasView::createWenDuJi()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
-    FOBJ(i).type = 85;
-    FOBJ(i).x = m_icoords576[2];
-    FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[0] = 26;
-    FOBJ(i).pal[1] = -55;
-    FOBJ(i).pal[2] = 26;
-    FOBJ(i).pal[3] = -55;
-    FOBJ(i).pal[16] = 26;
-    FOBJ(i).pal[17] = 57;
-    FOBJ(i).pal[18] = 26;
-    FOBJ(i).pal[19] = 57;
-    FOBJ(i).pal[32] = 26;
-    FOBJ(i).pal[33] = 69;
     FOBJ(i).pal[34] = 26;
-    FOBJ(i).pal[35] = 69;
-    FOBJ(i).pal[36] = 69;
-    FOBJ(i).pal[37] = 26;
-    FOBJ(i).pal[38] = 69;
-    FOBJ(i).pal[39] = 26;
     FOBJ(i).pal[40] = 26;
-    FOBJ(i).pal[41] = 69;
+    FOBJ(i).pal[32] = 26;
     FOBJ(i).pal[42] = 26;
-    FOBJ(i).pal[43] = 26;
-    FOBJ(i).pal[44] = 69;
+    FOBJ(i).pal[41] = 69;
+    FOBJ(i).pal[36] = 69;
     FOBJ(i).pal[45] = 26;
+    FOBJ(i).pal[38] = 69;
+    FOBJ(i).pal[1] = -55;
+    FOBJ(i).pal[39] = 26;
+    FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).type = 85;
+    FOBJ(i).y = m_icoords576[3];
+    FOBJ(i).pal[33] = 69;
+    FOBJ(i).pal[17] = 57;
     FOBJ(i).pal[46] = 69;
+    FOBJ(i).pal[35] = 69;
     FOBJ(i).pal[47] = 26;
+    FOBJ(i).pal[43] = 26;
+    FOBJ(i).pal[2] = 26;
+    FOBJ(i).pal[19] = 57;
+    FOBJ(i).pal[16] = 26;
+    FOBJ(i).pal[44] = 69;
+    FOBJ(i).pal[3] = -55;
+    FOBJ(i).pal[0] = 26;
+    FOBJ(i).pal[37] = 26;
+    FOBJ(i).pal[18] = 26;
     int n;
     for (n = 1; judge_name(tr(GBK_WENDUJI) + QString::number(n, 10)); n++)
         ;
     FOBJ(i).name = tr(GBK_WENDUJI) + QString::number(n, 10);
     int jd = jie_dot_no;
-    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).w16 = 1;
+    FOBJ(i).jd[2] = jd + 3;
     FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
-    FOBJ(i).jd[2] = jd + 3;
-    FOBJ(i).w16 = 1;
+    just_obj_no = i;
     FOBJ(i).flag = 1;
+    FOBJ(i).d256 = -15.0;
     FOBJ(i).d232 = 1e-80;
     FOBJ(i).d264 = 25.0;
-    FOBJ(i).d256 = -15.0;
-    just_obj_no = i;
     creat_key = 0;
+    FOBJ(i).jd[0] = jd + 1;
     QImage* img = new QImage;
     bmp_fact_two_obj[i] = (int)img;
     *img = bmp_wenduji.copy();
@@ -6802,48 +6798,48 @@ int VLECanvasView::createXianQuanChiTie()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
-    FOBJ(i).type = 91;
     FOBJ(i).x = m_icoords576[2];
     FOBJ(i).y = m_icoords576[3];
     FOBJ(i).pal[0] = 20;
-    FOBJ(i).pal[1] = -15;
-    FOBJ(i).pal[2] = 20;
-    FOBJ(i).pal[3] = -15;
-    FOBJ(i).pal[16] = 20;
-    FOBJ(i).pal[17] = 11;
-    FOBJ(i).pal[18] = 20;
-    FOBJ(i).pal[19] = 11;
     FOBJ(i).pal[32] = 22;
     FOBJ(i).pal[33] = 22;
     FOBJ(i).pal[34] = 22;
     FOBJ(i).pal[35] = 22;
+    FOBJ(i).pal[16] = 20;
     FOBJ(i).pal[36] = 22;
+    FOBJ(i).pal[1] = -15;
     FOBJ(i).pal[37] = 22;
     FOBJ(i).pal[38] = 22;
+    FOBJ(i).pal[2] = 20;
     FOBJ(i).pal[39] = 22;
+    FOBJ(i).pal[3] = -15;
     FOBJ(i).pal[40] = 22;
+    FOBJ(i).pal[18] = 20;
     FOBJ(i).pal[41] = 22;
-    FOBJ(i).pal[42] = 22;
-    FOBJ(i).pal[43] = 22;
     FOBJ(i).pal[44] = 22;
+    FOBJ(i).type = 91;
+    FOBJ(i).pal[43] = 22;
     FOBJ(i).pal[45] = 22;
     FOBJ(i).pal[46] = 22;
+    FOBJ(i).pal[17] = 11;
+    FOBJ(i).pal[42] = 22;
     FOBJ(i).pal[47] = 22;
+    FOBJ(i).pal[19] = 11;
     FOBJ(i).name = tr(GBK_XIANQUAN_CHITIE);
     int jd = jie_dot_no;
-    FOBJ(i).jd[1] = jd + 2;
     FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).w16 = 0;
     jie_dot_no = jd + 3;
     FOBJ(i).flag = 1;
+    FOBJ(i).d240 = 0.0;
     FOBJ(i).d232 = 1.0;
+    FOBJ(i).d264 = 6.0;
     FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).d256 = 98.0;
+    FOBJ(i).jd[1] = jd + 2;
+    just_obj_no = i;
     FOBJ(i).d272 = 6.0;
     creat_key = 0;
-    just_obj_no = i;
-    FOBJ(i).d256 = 98.0;
-    FOBJ(i).w16 = 0;
-    FOBJ(i).d240 = 0.0;
-    FOBJ(i).d264 = 6.0;
     QImage* img = new QImage;
     bmp_fact_two_obj[i] = (int)img;
     *img = bmp_xianquan0.copy();
@@ -6872,48 +6868,48 @@ int VLECanvasView::createZhiLiuDianDongJi()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
-    FOBJ(i).type = 94;
     FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).type = 94;
     FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[2] = 1;
-    FOBJ(i).pal[0] = 1;
-    FOBJ(i).pal[46] = 41;
+    FOBJ(i).pal[32] = 41;
     FOBJ(i).pal[47] = 28;
+    FOBJ(i).pal[0] = 1;
     FOBJ(i).pal[3] = 36;
     FOBJ(i).pal[18] = -6;
-    FOBJ(i).pal[19] = 47;
-    FOBJ(i).pal[32] = 41;
     FOBJ(i).pal[33] = 28;
     FOBJ(i).pal[34] = 41;
     FOBJ(i).pal[35] = 28;
-    FOBJ(i).pal[36] = 41;
     FOBJ(i).pal[37] = 28;
+    FOBJ(i).pal[1] = 36;
     FOBJ(i).pal[38] = 41;
     FOBJ(i).pal[39] = 28;
     FOBJ(i).pal[40] = 41;
+    FOBJ(i).pal[36] = 41;
     FOBJ(i).pal[41] = 28;
     FOBJ(i).pal[42] = 41;
-    FOBJ(i).pal[43] = 28;
     FOBJ(i).pal[44] = 41;
+    FOBJ(i).pal[46] = 41;
     FOBJ(i).pal[45] = 28;
-    FOBJ(i).pal[1] = 36;
-    FOBJ(i).pal[16] = -6;
+    FOBJ(i).pal[2] = 1;
     FOBJ(i).pal[17] = 47;
+    FOBJ(i).pal[16] = -6;
+    FOBJ(i).pal[19] = 47;
+    FOBJ(i).pal[43] = 28;
     FOBJ(i).name = tr(GBK_ZHILIU_DIANDONGJI);
     int jd = jie_dot_no;
-    FOBJ(i).jd[0] = jd + 1;
     FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
     FOBJ(i).flag = 1;
     FOBJ(i).d232 = 1.0;
-    FOBJ(i).jd[2] = jd + 3;
-    FOBJ(i).d264 = 5.0;
-    creat_key = 0;
-    just_obj_no = i;
     FOBJ(i).d272 = 0.0;
     FOBJ(i).w16 = 0;
     FOBJ(i).d240 = 0.0;
+    FOBJ(i).jd[2] = jd + 3;
     FOBJ(i).d256 = 0.0;
+    FOBJ(i).d264 = 5.0;
+    FOBJ(i).jd[0] = jd + 1;
+    just_obj_no = i;
+    creat_key = 0;
     QImage* img = new QImage;           /* a blank picture */
     m_icoords576[1]++;                  /* +580 */
     bmp_fact_two_obj[i] = (int)img;
@@ -6936,48 +6932,48 @@ int VLECanvasView::createZhiLiuFaDianJi()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
-    FOBJ(i).type = 95;
     FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).type = 95;
     FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[2] = 1;
-    FOBJ(i).pal[0] = 1;
-    FOBJ(i).pal[46] = 41;
+    FOBJ(i).pal[32] = 41;
     FOBJ(i).pal[47] = 28;
+    FOBJ(i).pal[0] = 1;
     FOBJ(i).pal[3] = 36;
     FOBJ(i).pal[18] = -6;
-    FOBJ(i).pal[19] = 47;
-    FOBJ(i).pal[32] = 41;
     FOBJ(i).pal[33] = 28;
     FOBJ(i).pal[34] = 41;
     FOBJ(i).pal[35] = 28;
-    FOBJ(i).pal[36] = 41;
     FOBJ(i).pal[37] = 28;
+    FOBJ(i).pal[1] = 36;
     FOBJ(i).pal[38] = 41;
     FOBJ(i).pal[39] = 28;
     FOBJ(i).pal[40] = 41;
+    FOBJ(i).pal[36] = 41;
     FOBJ(i).pal[41] = 28;
     FOBJ(i).pal[42] = 41;
-    FOBJ(i).pal[43] = 28;
     FOBJ(i).pal[44] = 41;
+    FOBJ(i).pal[46] = 41;
     FOBJ(i).pal[45] = 28;
-    FOBJ(i).pal[1] = 36;
-    FOBJ(i).pal[16] = -6;
+    FOBJ(i).pal[2] = 1;
     FOBJ(i).pal[17] = 47;
+    FOBJ(i).pal[16] = -6;
+    FOBJ(i).pal[19] = 47;
+    FOBJ(i).pal[43] = 28;
     FOBJ(i).name = tr(GBK_ZHILIU_FADIANJI);
     int jd = jie_dot_no;
-    FOBJ(i).jd[1] = jd + 2;
-    FOBJ(i).jd[0] = jd + 1;
-    jie_dot_no = jd + 3;
-    FOBJ(i).flag = 1;
-    FOBJ(i).jd[2] = jd + 3;
-    FOBJ(i).d272 = 5.0;
-    creat_key = 0;
-    just_obj_no = i;
-    FOBJ(i).d232 = 1.0;
     FOBJ(i).w16 = 0;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
     FOBJ(i).d240 = 0.0;
+    creat_key = 0;
     FOBJ(i).d256 = 0.0;
     FOBJ(i).d264 = 5.0;
+    FOBJ(i).d272 = 5.0;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d232 = 1.0;
+    FOBJ(i).jd[2] = jd + 3;
+    just_obj_no = i;
+    FOBJ(i).jd[0] = jd + 1;
     QImage* img = new QImage;           /* a blank picture */
     m_icoords576[1]++;                  /* +580 */
     bmp_fact_two_obj[i] = (int)img;
@@ -7003,10 +6999,10 @@ int VLECanvasView::createZhuShi()
         return 0;
     }
     ZSS(i).lines.clear();
-    ZSS(i).flag = 0;
     ZSS(i).x = m_icoords576[2];
-    ZSS(i).y = m_icoords576[3];
     just_obj_no = i;
+    ZSS(i).y = m_icoords576[3];
+    ZSS(i).flag = 0;
     vleNoteEdit dlg(parentWidget(), "");
     dlg.exec();
     creat_key = 0;
@@ -7046,20 +7042,22 @@ int VLECanvasView::createHeiHeZi()
      * 已经使用完了。" GBK @0x5D11E0), null×3, 0, -1) — the caption/
      * text slot pair ("" @sp+44, tr @sp+40 — the two destructor runs
      * @0x532428/0x532470 prove both constructed); then return 0. */
-    for (int i = 0; i < 100; i++) {
-        if (heihezi[i * 7] == 0) {     /* the in-use flag */
-            make_heihezi = 1;
-            old_x = m_icoords576[2];   /* +584 — raw */
-            old_y = m_icoords576[3];   /* +588 — raw */
-            heihezi_x1 = old_x;
-            heihezi_y1 = old_y;
-            return 1;
-        }
+    int i;
+    for (i = 0; i < 100; i++)
+        if (heihezi[i * 7] == 0)       /* the in-use flag */
+            break;
+    if (i >= 100) {
+        NK2MessageBox::warning(this, QString(""), tr(GBK_HEIHEZI_FULL),
+                               QString::null, QString::null, QString::null,
+                               0, -1);
+        return 0;   /* traced 2026-12-18 (0x5324DC: move v0,zero) */
     }
-    NK2MessageBox::warning(this, QString(""), tr(GBK_HEIHEZI_FULL),
-                           QString::null, QString::null, QString::null,
-                           0, -1);
-    return 0;   /* traced 2026-12-18 (0x5324DC: move v0,zero) */
+    make_heihezi = 1;
+    heihezi_x1 = m_icoords576[2];      /* +584 — raw */
+    heihezi_y1 = m_icoords576[3];      /* +588 — raw */
+    old_x = m_icoords576[2];
+    old_y = m_icoords576[3];
+    return 1;
 }
 /* @0x5319E0 (1572 B): a 图片 object. Claims a pic record (200 × 16 B:
  * QImage* +0, x/y +4/+8, flag +12), lets the user pick a picture under
@@ -7121,7 +7119,7 @@ void VLECanvasView::changePictureOrSymbol()
     else
         show_sign = 0;
     for (int i = 0; i < 200; i++) {
-        if (((int*)fact_two_obj)[i * 78 + 2] == 0)   /* field8 @+8 = int 2 (stride 312 = 78 ints) */
+        if (FOBJ(i).flag == 0)   /* +8 */
             break;
         make_fact_two_obj_pic(i);   /* 8fr CORRECTION: a0 = i is LIVE — the
                                      * mangled _Z21...pici = the 21-char name
@@ -7207,7 +7205,7 @@ void VLECanvasView::haveAdjustedObject()
     case 52: case 53: case 54: case 55: case 61: case 62:
     case 82: case 83: case 84: case 85:
     case 91: case 92: case 93: case 94: case 95:
-        e = fact_two_obj + just_obj_no * 78;     /* 312-B records */
+        e = FTO_I + just_obj_no * 78;     /* 312-B records */
         e[5] = HAO_X - d_x;                         /* +20 */
         e[6] = HAO_Y - d_y;                         /* +24 */
         return;
@@ -8097,44 +8095,45 @@ void VLECanvasView::readDataList(QStringList& list)
     if (count > 0) {
         /* SECTION 1 (two_obj, 0x529CEC-0x52A5AC): 65 entries/record. */
         for (int rec = 0; rec < count; rec++) {
-            int* r = fact_two_obj + rec * 78;   /* the 312-B record */
+            FtoObj& o = FOBJ(rec);   /* the 312-B record */
+            int* r = (int*)(void*)&o;
             /* name: at(cur) → f(record+0) */
             tmp = list[cur];
-            *(QString*)(void*)r = tmp;
+            o.name = tmp;
             /* 9 ints: at(cur+1..+9) → +4..+36 (the s0 = base+36
              * negative-offset stores) */
             tmp = list[cur + 1];
-            r[1] = tmp.toInt(0, 10);
+            o.type = tmp.toInt(0, 10);
             tmp = list[cur + 2];
-            r[2] = tmp.toInt(0, 10);
+            o.flag = tmp.toInt(0, 10);
             tmp = list[cur + 3];
-            r[3] = tmp.toInt(0, 10);
+            o.show = tmp.toInt(0, 10);
             tmp = list[cur + 4];
-            r[4] = tmp.toInt(0, 10);
+            o.w16 = tmp.toInt(0, 10);
             tmp = list[cur + 5];
-            r[5] = tmp.toInt(0, 10);
+            o.x = tmp.toInt(0, 10);
             tmp = list[cur + 6];
-            r[6] = tmp.toInt(0, 10);
+            o.y = tmp.toInt(0, 10);
             tmp = list[cur + 7];
-            r[7] = tmp.toInt(0, 10);
+            o.jd[0] = tmp.toInt(0, 10);
             tmp = list[cur + 8];
-            r[8] = tmp.toInt(0, 10);
+            o.jd[1] = tmp.toInt(0, 10);
             tmp = list[cur + 9];
-            r[9] = tmp.toInt(0, 10);
+            o.jd[2] = tmp.toInt(0, 10);
             /* 7 doubles: at(cur+10..+16) → +232..+280 (toDouble(0));
              * the type-6 fix-ups run after the 6th, before the 7th */
             tmp = list[cur + 10];
-            *(double*)((char*)r + 232) = tmp.toDouble(0);
+            o.d232 = tmp.toDouble(0);
             tmp = list[cur + 11];
-            *(double*)((char*)r + 240) = tmp.toDouble(0);
+            o.d240 = tmp.toDouble(0);
             tmp = list[cur + 12];
-            *(double*)((char*)r + 248) = tmp.toDouble(0);
+            o.d248 = tmp.toDouble(0);
             tmp = list[cur + 13];
-            *(double*)((char*)r + 256) = tmp.toDouble(0);
+            o.d256 = tmp.toDouble(0);
             tmp = list[cur + 14];
-            *(double*)((char*)r + 264) = tmp.toDouble(0);
+            o.d264 = tmp.toDouble(0);
             tmp = list[cur + 15];
-            *(double*)((char*)r + 272) = tmp.toDouble(0);
+            o.d272 = tmp.toDouble(0);
             double& d0 = *(double*)((char*)r + 232);
             double& d5 = *(double*)((char*)r + 272);
             /* type 6 with dbl@272 == 0 → copy dbl@232 (0x52A21C) */
@@ -8863,7 +8862,7 @@ void VLECanvasView::readDataList(QStringList& list)
     if (ver > 1.0)
         m_bgColor = list[cur].toInt(0, 10);
     for (int i = 0; i < 200; i++) {
-        if (fact_two_obj[i * 78 + 2] == 0)
+        if (FOBJ(i).flag == 0)
             break;
         make_fact_two_obj_pic(i);
     }
@@ -9527,11 +9526,6 @@ int VLECanvasView::createDaoXian()
     FOBJ(i).type = 83;
     FOBJ(i).x = m_icoords576[2];
     FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[2] = -18;
-    FOBJ(i).pal[0] = -18;
-    FOBJ(i).pal[46] = 3;
-    FOBJ(i).pal[47] = 21;
-    FOBJ(i).pal[18] = 18;
     FOBJ(i).pal[32] = 21;
     FOBJ(i).pal[33] = 3;
     FOBJ(i).pal[34] = 21;
@@ -9543,26 +9537,31 @@ int VLECanvasView::createDaoXian()
     FOBJ(i).pal[40] = 21;
     FOBJ(i).pal[41] = 3;
     FOBJ(i).pal[42] = 21;
-    FOBJ(i).pal[43] = 21;   /* vendor: 21, not 3 */
+    FOBJ(i).pal[43] = 21;
     FOBJ(i).pal[44] = 3;
+    FOBJ(i).pal[0] = -18;
     FOBJ(i).pal[45] = 21;
+    FOBJ(i).pal[46] = 3;
+    FOBJ(i).pal[47] = 21;
     FOBJ(i).pal[1] = 0;
     FOBJ(i).pal[16] = 18;
+    FOBJ(i).pal[2] = -18;
     FOBJ(i).pal[17] = 0;
     FOBJ(i).pal[3] = 0;
+    FOBJ(i).pal[18] = 18;
     FOBJ(i).pal[19] = 0;
     FOBJ(i).name = tr(GBK_YINCHUXIAN);
     int jd = jie_dot_no;
-    FOBJ(i).jd[1] = jd + 2;
     FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
     FOBJ(i).flag = 1;
-    FOBJ(i).jd[2] = jd + 3;
-    FOBJ(i).d240 = 0.0;
-    creat_key = 0;
-    just_obj_no = i;
     FOBJ(i).w16 = 0;
+    FOBJ(i).jd[2] = jd + 3;
+    just_obj_no = i;
+    creat_key = 0;
     FOBJ(i).d232 = 0.0;
+    FOBJ(i).d240 = 0.0;
     QImage* img = new QImage;
     bmp_fact_two_obj[i] = (int)img;
     *img = bmp_yinchuxian.copy();
@@ -9585,41 +9584,41 @@ int VLECanvasView::createErJiGuan()
     FOBJ(i).type = 82;
     FOBJ(i).x = m_icoords576[2];
     FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[47] = 17;
-    FOBJ(i).pal[37] = 17;
-    FOBJ(i).pal[39] = 17;
-    FOBJ(i).pal[43] = 17;
-    FOBJ(i).pal[45] = 17;
-    FOBJ(i).pal[42] = 16;
     FOBJ(i).pal[46] = 4;
+    FOBJ(i).pal[32] = 16;
+    FOBJ(i).pal[43] = 17;
     FOBJ(i).pal[2] = -13;
     FOBJ(i).pal[18] = 14;
-    FOBJ(i).pal[32] = 16;
     FOBJ(i).pal[33] = 4;
     FOBJ(i).pal[34] = 16;
     FOBJ(i).pal[35] = 4;
     FOBJ(i).pal[36] = 4;
     FOBJ(i).pal[38] = 4;
+    FOBJ(i).pal[37] = 17;
     FOBJ(i).pal[40] = 16;
     FOBJ(i).pal[41] = 4;
+    FOBJ(i).pal[39] = 17;
+    FOBJ(i).pal[1] = 0;
+    FOBJ(i).pal[42] = 16;
+    FOBJ(i).pal[17] = 0;
+    FOBJ(i).pal[45] = 17;
     FOBJ(i).pal[44] = 4;
     FOBJ(i).pal[0] = -13;
-    FOBJ(i).pal[1] = 0;
     FOBJ(i).pal[16] = 14;
-    FOBJ(i).pal[17] = 0;
+    FOBJ(i).pal[47] = 17;
     FOBJ(i).pal[3] = 0;
     FOBJ(i).pal[19] = 0;
     FOBJ(i).name = tr(GBK_ERJI_GUAN);
     int jd = jie_dot_no;
-    FOBJ(i).jd[1] = jd + 2;
     FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
     jie_dot_no = jd + 3;
-    FOBJ(i).flag = 1;
     FOBJ(i).jd[2] = jd + 3;
+    FOBJ(i).flag = 1;
+    FOBJ(i).w16 = 0;
     FOBJ(i).d232 = 0.0;
     just_obj_no = i;
     creat_key = 0;
-    FOBJ(i).w16 = 0;
     make_fact_two_obj_pic(i);
     return 1;
 }
@@ -9637,48 +9636,48 @@ int VLECanvasView::createJiuLiuFaDianJi()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
-    FOBJ(i).type = 93;
     FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).type = 93;
     FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[2] = 3;
-    FOBJ(i).pal[0] = 3;
-    FOBJ(i).pal[46] = 41;
+    FOBJ(i).pal[32] = 41;
     FOBJ(i).pal[47] = 28;
+    FOBJ(i).pal[0] = 3;
     FOBJ(i).pal[3] = 33;
     FOBJ(i).pal[18] = -6;
-    FOBJ(i).pal[19] = 47;
-    FOBJ(i).pal[32] = 41;
     FOBJ(i).pal[33] = 28;
     FOBJ(i).pal[34] = 41;
     FOBJ(i).pal[35] = 28;
-    FOBJ(i).pal[36] = 41;
     FOBJ(i).pal[37] = 28;
+    FOBJ(i).pal[1] = 33;
     FOBJ(i).pal[38] = 41;
     FOBJ(i).pal[39] = 28;
     FOBJ(i).pal[40] = 41;
+    FOBJ(i).pal[36] = 41;
     FOBJ(i).pal[41] = 28;
     FOBJ(i).pal[42] = 41;
-    FOBJ(i).pal[43] = 28;
     FOBJ(i).pal[44] = 41;
+    FOBJ(i).pal[46] = 41;
     FOBJ(i).pal[45] = 28;
-    FOBJ(i).pal[1] = 33;
-    FOBJ(i).pal[16] = -6;
+    FOBJ(i).pal[2] = 3;
     FOBJ(i).pal[17] = 47;
+    FOBJ(i).pal[16] = -6;
+    FOBJ(i).pal[19] = 47;
+    FOBJ(i).pal[43] = 28;
     FOBJ(i).name = tr(GBK_JIULIUFADIANJI);
     int jd = jie_dot_no;
-    FOBJ(i).jd[1] = jd + 2;
-    FOBJ(i).jd[0] = jd + 1;
-    jie_dot_no = jd + 3;
-    FOBJ(i).flag = 1;
-    FOBJ(i).jd[2] = jd + 3;
-    FOBJ(i).d272 = 5.0;
-    creat_key = 0;
-    just_obj_no = i;
-    FOBJ(i).d232 = 1.0;
     FOBJ(i).w16 = 0;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
     FOBJ(i).d240 = 0.0;
+    creat_key = 0;
     FOBJ(i).d256 = 0.0;
     FOBJ(i).d264 = 5.0;
+    FOBJ(i).d272 = 5.0;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d232 = 1.0;
+    FOBJ(i).jd[2] = jd + 3;
+    just_obj_no = i;
+    FOBJ(i).jd[0] = jd + 1;
     QImage* img = new QImage;           /* a blank picture */
     m_icoords576[1]++;                  /* +580 */
     bmp_fact_two_obj[i] = (int)img;
@@ -9705,49 +9704,49 @@ int VLECanvasView::createChiLiXian()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
-    FOBJ(i).type = 92;
     FOBJ(i).x = m_icoords576[2];
+    FOBJ(i).pal[45] = 68;
+    FOBJ(i).type = 92;
     FOBJ(i).y = m_icoords576[3];
-    FOBJ(i).pal[18] = 63;
     FOBJ(i).pal[0] = 63;
-    FOBJ(i).pal[16] = 63;
     FOBJ(i).pal[2] = 63;
-    FOBJ(i).pal[46] = 22;
-    FOBJ(i).pal[47] = 68;
     FOBJ(i).pal[3] = -19;
     FOBJ(i).pal[19] = 20;
+    FOBJ(i).pal[17] = 20;
+    FOBJ(i).pal[1] = -19;
     FOBJ(i).pal[32] = 68;
     FOBJ(i).pal[33] = 22;
+    FOBJ(i).pal[16] = 63;
     FOBJ(i).pal[34] = 68;
+    FOBJ(i).pal[39] = 68;
     FOBJ(i).pal[35] = 22;
     FOBJ(i).pal[36] = 22;
     FOBJ(i).pal[37] = 68;
+    FOBJ(i).pal[18] = 63;
     FOBJ(i).pal[38] = 22;
-    FOBJ(i).pal[39] = 68;
     FOBJ(i).pal[40] = 68;
     FOBJ(i).pal[41] = 22;
     FOBJ(i).pal[42] = 68;
     FOBJ(i).pal[43] = 22;
     FOBJ(i).pal[44] = 22;
-    FOBJ(i).pal[45] = 68;
-    FOBJ(i).pal[1] = -19;
-    FOBJ(i).pal[17] = 20;
+    FOBJ(i).pal[46] = 22;
+    FOBJ(i).pal[47] = 68;
     FOBJ(i).name = tr(GBK_CHILIXIAN);
     int jd = jie_dot_no;
-    FOBJ(i).jd[1] = jd + 2;
-    FOBJ(i).d280 = 0.5;
-    FOBJ(i).jd[0] = jd + 1;
-    jie_dot_no = jd + 3;
-    FOBJ(i).flag = 1;
-    FOBJ(i).jd[2] = jd + 3;
-    FOBJ(i).d256 = 68.0;
-    creat_key = 0;
-    just_obj_no = i;
-    FOBJ(i).d264 = 0.1;
     FOBJ(i).w16 = 0;
+    FOBJ(i).jd[0] = jd + 1;
+    FOBJ(i).jd[1] = jd + 2;
+    jie_dot_no = jd + 3;
+    FOBJ(i).jd[2] = jd + 3;
     FOBJ(i).d232 = 0.1;
     FOBJ(i).d240 = 0.0;
+    FOBJ(i).flag = 1;
+    FOBJ(i).d256 = 68.0;
+    just_obj_no = i;
+    creat_key = 0;
     FOBJ(i).d272 = 0.0;
+    FOBJ(i).d264 = 0.1;
+    FOBJ(i).d280 = 0.5;
     QImage* img = new QImage;           /* a blank picture */
     m_icoords576[0]++;                  /* +576 */
     bmp_fact_two_obj[i] = (int)img;

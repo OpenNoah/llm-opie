@@ -689,11 +689,11 @@ void VLPkgBrowser::toProcSearchPkg()
 void VLPkgBrowser::procLoadPkg()
 {
     loadPkgFromConfig();
-    if (m_iconView->count() != 0) {
+    if (m_iconView->count() == 0) {
+        procSearchPkg();
+    } else {
         m_iconView->setCurrentItem(m_iconView->firstItem());
         m_iconView->verticalScrollBar()->setValue(0);
-    } else {
-        procSearchPkg();
     }
 }
 

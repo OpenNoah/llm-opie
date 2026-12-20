@@ -114,7 +114,8 @@ private:
     int         m_btnBase;        /* +216: 0 in initUI; buttonNo index base */
     MyToolBar  *m_customBar;      /* +220 */
     QBoxLayout *m_centralLayout;  /* +224: lazy QHBoxLayout in setCentralWidget */
-    int         m_state;          /* +228: bit0 = inside exec loop */
+    uint        m_inLoop : 1;     /* +228 bit0 = inside exec loop; a bitfield
+                                     (see nk2window.h) */
     QString     m_caption;        /* +232 */
     /* (2026-12-18) the old m_execResult member is gone: vendor +156 is
      * QDialog::rescode, reached through the inline setResult()/result(). */

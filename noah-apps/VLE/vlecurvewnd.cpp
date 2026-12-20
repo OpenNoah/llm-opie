@@ -66,17 +66,15 @@ bool VLECurveWnd::eventFilter(QObject* o, QEvent* e)
     if (m_title && o == m_title) {
         int t = e->type();
         if (t == QEvent::MouseButtonPress) {
-            QPoint p = ((QMouseEvent*)e)->pos();
-            m_pressX = p.x();
-            m_pressY = p.y();
+            m_pressPos = ((QMouseEvent*)e)->pos();
             return true;
         } else if (t == QEvent::MouseButtonRelease) {
             if (y() < 0)
                 move(x(), 0);
             return true;
         } else if (t == QEvent::MouseMove) {
-            move(((QMouseEvent*)e)->x() + x() - m_pressX,
-                 ((QMouseEvent*)e)->y() + y() - m_pressY);
+            move(((QMouseEvent*)e)->x() + x() - m_pressPos.x(),
+                 ((QMouseEvent*)e)->y() + y() - m_pressPos.y());
             return true;
         } else {
             return o->eventFilter(o, e);
@@ -176,8 +174,6 @@ void VLECurveWnd::initUI()
 VLECurveWnd::VLECurveWnd(QWidget* parent, const char* name)
     : QWidget(parent, name, 0)
 {
-    m_pressX = 0;
-    m_pressY = 0;
     m_recButton = 0;
     m_stopButton = 0;
     m_saveButton = 0;

@@ -119,17 +119,19 @@ void vleOutWin::createAttr()
         m_label[i] = new QLabel(m_labelText[i], f);
         m_label[i]->setGeometry(15, y, m_fontW * 4, m_fontH);
         m_label[i]->setAlignment(AlignRight);
-        if (i == 0) {
+        switch (i) {
+        case 0:
             m_name = new QLineEdit(f);
             m_name->setGeometry(m_label[0]->x() + m_label[0]->width() + 20, y, 80, m_fontH + 3);
             m_name->setMaxLength(32);
             m_name->setDefInputMethods(0x1f, 8);
-        } else {
-            if (i == 1 || i == 2) {
+            break;
+        case 1:
+        case 2:
                 m_edit[i] = new VLLineEdit(f);
                 m_edit[i]->setGeometry(m_label[i]->x() + m_label[i]->width() + 20, y, 80, m_fontH + 3);
-            }
-            if (i == 3) {
+            break;
+        case 3: {
                 if (m_type == OUT_DIANDENG) {
                     m_edit[3] = new VLLineEdit(f);
                     m_edit[3]->setGeometry(m_label[3]->x() + m_label[3]->width() + 20, y, 80, m_fontH + 3);
@@ -146,6 +148,7 @@ void vleOutWin::createAttr()
                     m_color->insertItem(tr("\xd7\xcf\xc9\xab"));         /* 紫色 */
                 }
             }
+            break;
         }
         if (m_unitText[i] != tr("")) {
             m_unit[i] = new QLabel(m_unitText[i], f);

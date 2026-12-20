@@ -320,11 +320,14 @@ void CTextParagraph::init()
      * The "+112 = 1 for left" fragment above was the clear leg. */
     m_id108 = s_paragraphId++;
     m_flag104 = 1;
-    m_firstChild84 = 0;               /* the tree links (8ci — +84/+88/+92
-                                       * = firstChild/prevSibling/nextSibling;
-                                       * the vendor zeroes the span) */
+    /* the tree links (8ci — +84/+88/+92 = firstChild/prevSibling/
+     * nextSibling); the vendor stores +88, +92, +84 (Qt's chained
+     * `child = next = prev = 0`). Written as three statements: the
+     * chained form gives the same init but costs parseTable 28 lines
+     * of register allocation (2026-12-20) */
     m_prevSibling88 = 0;
     m_nextSibling92 = 0;
+    m_firstChild84 = 0;
     m_origin96 = 0;                    /* +96 named 8dc (the Y origin) */
     m_height100 = 0;
     m_flag105 = 0;
@@ -2796,9 +2799,9 @@ void CTextFlow::drawFloatingItems(QPainter* p, int i2, int i3, int i4,
 }
 
 /* ---- round 8cc: CTextFormatCollection::unregisterFormat (declared) +
- * CTextRichString::clear IMPLEMENTED. The shared_null alias is declared
- * in crichtext.h (extern + __asm__ label — libqte exports the storage;
- * no definition needed here — a redefinition would shadow it). ---- */
+ * CTextRichString::clear IMPLEMENTED. (The former shared_null asm-label
+ * alias in crichtext.h is gone; see the note there; nothing here
+ * needed it.) ---- */
 
 CTextFormatCollection::CTextFormatCollection()
     : m_dict(199, TRUE)

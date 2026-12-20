@@ -45,6 +45,8 @@ public slots:
     void procMathSelected(int);
     void procInnerSelected(int);
     void procSentenceSelected(int);
+
+private slots:   /* the vendor moc table gives these two access 0 (private) */
     void procTitleButtonClicked();
     void procTextChanged();
 

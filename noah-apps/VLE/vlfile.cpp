@@ -93,7 +93,7 @@ QStringList* getRecentList()          /* @0x4c26a0 — returns &s_recentList */
 
 void losetuploop()                    /* @0x4c26b8 — detach loop devices 0..7 */
 {
-    char buf[512];
+    char buf[500];      /* the vendor frame (552 B) fits 500 (2026-12-20) */
     for (int i = 0; i < 8; i++) {
         sprintf(buf, "losetup -d /dev/loop%d", i);
         system(buf);

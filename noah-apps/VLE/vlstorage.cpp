@@ -58,7 +58,6 @@ VLStorage::VLStorage()
     m_key = 0xff;
     m_end = 0;
     memset(m_reserved, 0xff, sizeof(m_reserved));
-    m_error = 0;
     m_res.data = 0;
     m_res.size = 0;
     m_res.owned = false;
@@ -68,6 +67,7 @@ VLStorage::VLStorage()
     m_info.data = 0;
     m_info.size = 0;
     m_info.owned = false;
+    m_error = 0;
 }
 
 void VLStorage::delVLData(tagVLData* d)
@@ -289,13 +289,13 @@ int isExistsSDCard()
         return 0;
     }
     char buf[8];
-    if (fread(buf, 1, 6, f) == 6) {   /* 6 = strlen("INSERT") */
-        buf[6] = 0;
-        /* vendor quirk: no fclose on this path; the FILE leaks */
-        return strcmp(buf, "INSERT") == 0;
+    if (fread(buf, 1, 6, f) != 6) {   /* 6 = strlen("INSERT") */
+        fclose(f);
+        return 0;
     }
-    fclose(f);
-    return 0;
+    buf[6] = 0;
+    /* vendor quirk: no fclose on this path; the FILE leaks */
+    return strcmp(buf, "INSERT") == 0;
 }
 
 /* Free bytes on the file system holding path, or -1. Uses f_bfree,
