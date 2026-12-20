@@ -7,11 +7,8 @@
  *   hjxButton       a two-picture push button that emits clicked(data).
  *   BaseGameWindow  the game window (exe_basegame()).
  *
- * The TU starts in unit u18's range: hjxButton::mousePressEvent,
- * BaseGameWindow::paintRect, BaseGameWindow::get_input_text, two unexported
- * functions (0x55d3a8, 0x55d490: empty; 0x55d4b8: returns
- * QRect(160, 20, 300, 140)) and the iostream static initialisation
- * (0x55d530..0x55d648) are not in basegamewindow.cpp yet.
+ * Unexported functions (0x55d3a8, 0x55d490: empty; 0x55d4b8: returns
+ * QRect(160, 20, 300, 140)) have guessed names, after the basketball copy.
  */
 #ifndef BASEGAMEWINDOW_H
 #define BASEGAMEWINDOW_H
@@ -56,6 +53,9 @@ public:
     BaseGameWindow(WordQueue &queue, QWidget *parent, const char *name, WFlags f);
     ~BaseGameWindow();
     QRect paintRect() const;
+    QRect ball_area_Rect() const;           /* name guessed (unexported) */
+    void unknown_55d3a8(void *p);           /* name guessed (unexported, empty) */
+    void unknown_55d490(void *p);           /* name guessed (unexported, empty) */
     void draw_game_word();
     void paintpixmapbak();
     void paintTraft();

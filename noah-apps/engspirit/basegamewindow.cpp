@@ -26,6 +26,42 @@
 #include "qtextformat.h"
 #include "qpetsoundplayer.h"
 
+void hjxButton::mousePressEvent(QMouseEvent *e)
+{
+    switch (e->button()) {
+    case LeftButton:
+        if (pix_down)
+            setBackgroundPixmap(*pix_down);
+        break;
+    }
+}
+
+void BaseGameWindow::unknown_55d3a8(void *p)
+{
+}
+
+QRect BaseGameWindow::paintRect() const
+{
+    QRect r(0, 0, 320, 240);
+    return r;
+}
+
+char *BaseGameWindow::get_input_text()
+{
+    input_done = true;
+    return "abb";
+}
+
+void BaseGameWindow::unknown_55d490(void *p)
+{
+}
+
+QRect BaseGameWindow::ball_area_Rect() const
+{
+    QRect r(160, 20, 300, 140);
+    return r;
+}
+
 /* The ball pictures for the ten gaps, and the x where each is drawn. */
 char ball_direct[10][55] = {
     "/mnt/Data/pe/icons/baseball//01.png",
