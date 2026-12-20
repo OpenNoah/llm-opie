@@ -8,6 +8,8 @@
 #ifndef ERASERWORDVIEW_H
 #define ERASERWORDVIEW_H
 
+#include <iostream>     /* the vendor header includes it: its moc TU has the
+                           ios_base::Init static-init pair */
 #include <qwidget.h>
 #include <qstring.h>
 #include <qstringlist.h>

@@ -19,42 +19,13 @@
 
 #include "ressbinfile.h"
 
-void unloadRessBinFile(RessFileHeader *hdr)
-{
-    if (hdr->fd >= 0) {
-        free(hdr->pic_table);
-        close(hdr->fd);
-    }
-}
-
-int getOtherItemFromBinFile(RessFileHeader *hdr, int index, MISSION_TYPE *item)
+int getConsumeItemFromBinFile(RessFileHeader *hdr, int index, CONSUME_TYPE *item)
 {
     if (hdr->fd < 0)
         return 0;
-    int offset = hdr->item_offset + index * sizeof(MISSION_TYPE);
+    int offset = hdr->item_offset + index * sizeof(CONSUME_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
-    read(hdr->fd, item, sizeof(MISSION_TYPE));
-    /* Vendor quirk: no return statement; the caller gets read()'s result
-       only because it is still in v0. */
-}
-
-int getPrimpItemFromBinFile(RessFileHeader *hdr, int index, PRIMP_TYPE *item)
-{
-    if (hdr->fd < 0)
-        return 0;
-    int offset = hdr->item_offset + index * sizeof(PRIMP_TYPE);
-    lseek(hdr->fd, offset, SEEK_SET);
-    read(hdr->fd, item, sizeof(PRIMP_TYPE));
-    /* Vendor quirk: no return statement (see above). */
-}
-
-int getEquipmentItemFromBinFile(RessFileHeader *hdr, int index, EQUIPMENT_TYPE *item)
-{
-    if (hdr->fd < 0)
-        return 0;
-    int offset = hdr->item_offset + index * sizeof(EQUIPMENT_TYPE);
-    lseek(hdr->fd, offset, SEEK_SET);
-    read(hdr->fd, item, sizeof(EQUIPMENT_TYPE));
+    read(hdr->fd, item, sizeof(CONSUME_TYPE));
     /* Vendor quirk: no return statement (see above). */
 }
 
@@ -68,37 +39,27 @@ int getDecorateItemFromBinFile(RessFileHeader *hdr, int index, DECORATE_TYPE *it
     /* Vendor quirk: no return statement (see above). */
 }
 
-int getConsumeItemFromBinFile(RessFileHeader *hdr, int index, CONSUME_TYPE *item)
+int getEquipmentItemFromBinFile(RessFileHeader *hdr, int index, EQUIPMENT_TYPE *item)
 {
     if (hdr->fd < 0)
         return 0;
-    int offset = hdr->item_offset + index * sizeof(CONSUME_TYPE);
+    int offset = hdr->item_offset + index * sizeof(EQUIPMENT_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
-    read(hdr->fd, item, sizeof(CONSUME_TYPE));
+    read(hdr->fd, item, sizeof(EQUIPMENT_TYPE));
     /* Vendor quirk: no return statement (see above). */
 }
 
-QPixmap getOtherItemFromBinFile(RessFileHeader *hdr, int pic_id)
+int getPrimpItemFromBinFile(RessFileHeader *hdr, int index, PRIMP_TYPE *item)
 {
-    QPixmap pix;
-    _RESS_PIC_ENTRY_ *tab = hdr->pic_table;
-    int i;
-
-    if (hdr->fd >= 0) {
-        for (i = 0; i < hdr->pic_count; i++) {
-            if (tab[i].id == pic_id) {
-                QByteArray buf(tab[i].size);
-                lseek(hdr->fd, tab[i].offset, SEEK_SET);
-                read(hdr->fd, buf.data(), tab[i].size);
-                pix.loadFromData(buf);
-                return pix;
-            }
-        }
-    }
-    return pix;
+    if (hdr->fd < 0)
+        return 0;
+    int offset = hdr->item_offset + index * sizeof(PRIMP_TYPE);
+    lseek(hdr->fd, offset, SEEK_SET);
+    read(hdr->fd, item, sizeof(PRIMP_TYPE));
+    /* Vendor quirk: no return statement (see above). */
 }
 
-QPixmap getPrimpItemFromBinFile(RessFileHeader *hdr, int pic_id)
+QPixmap getConsumeItemFromBinFile(RessFileHeader *hdr, int pic_id)
 {
     QPixmap pix;
     _RESS_PIC_ENTRY_ *tab = hdr->pic_table;
@@ -138,7 +99,7 @@ QPixmap getEquipmentItemFromBinFile(RessFileHeader *hdr, int pic_id)
     return pix;
 }
 
-QPixmap getConsumeItemFromBinFile(RessFileHeader *hdr, int pic_id)
+QPixmap getPrimpItemFromBinFile(RessFileHeader *hdr, int pic_id)
 {
     QPixmap pix;
     _RESS_PIC_ENTRY_ *tab = hdr->pic_table;
@@ -195,4 +156,43 @@ bool loadRessBinFile(const char *file, RessFileHeader *hdr)
     lseek(hdr->fd, offset, SEEK_SET);
     read(hdr->fd, hdr->pic_table, hdr->pic_count * sizeof(_RESS_PIC_ENTRY_));
     return true;
+}
+
+QPixmap getOtherItemFromBinFile(RessFileHeader *hdr, int pic_id)
+{
+    QPixmap pix;
+    _RESS_PIC_ENTRY_ *tab = hdr->pic_table;
+    int i;
+
+    if (hdr->fd >= 0) {
+        for (i = 0; i < hdr->pic_count; i++) {
+            if (tab[i].id == pic_id) {
+                QByteArray buf(tab[i].size);
+                lseek(hdr->fd, tab[i].offset, SEEK_SET);
+                read(hdr->fd, buf.data(), tab[i].size);
+                pix.loadFromData(buf);
+                return pix;
+            }
+        }
+    }
+    return pix;
+}
+
+int getOtherItemFromBinFile(RessFileHeader *hdr, int index, MISSION_TYPE *item)
+{
+    if (hdr->fd < 0)
+        return 0;
+    int offset = hdr->item_offset + index * sizeof(MISSION_TYPE);
+    lseek(hdr->fd, offset, SEEK_SET);
+    read(hdr->fd, item, sizeof(MISSION_TYPE));
+    /* Vendor quirk: no return statement; the caller gets read()'s result
+       only because it is still in v0. */
+}
+
+void unloadRessBinFile(RessFileHeader *hdr)
+{
+    if (hdr->fd >= 0) {
+        free(hdr->pic_table);
+        close(hdr->fd);
+    }
 }

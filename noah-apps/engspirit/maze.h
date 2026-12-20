@@ -44,6 +44,7 @@ int QueueLength(queue *q);          /* never called; name guessed */
 void InitMaze2(maze0 (*maze)[80]);
 void init_Maze(void *map, int rows, int cols);
 void printpass(maze0 (*maze)[80], int sx, int sy, int ex, int ey);
+void printmaze(maze0 (*maze)[80]);    /* never called; name a guess */
 void DeQueueAll(queue *q);
 bool DeQueue(queue *q, MazePos0 *pos);
 bool EnQueue(queue *q, MazePos0 pos);

@@ -111,4 +111,19 @@ private:
     QWidget *stack[8];              /* +0x64 */
 };
 
+/* The word games, each defined in its own file; WordQueue (and the
+ * wqwindows menus) start them through a pointer of this type. They are
+ * declared here rather than in the game headers: those include libnmui's
+ * <nmqwidget.h>, which the vendor's wordqueue TU did not (it would emit
+ * QGList instances there). */
+QWidget *exeBalance(WordQueue &queue);          /* balancewnd.cpp */
+QWidget *exe_shotgame(WordQueue &queue);        /* wordgamewnd.cpp */
+QWidget *exe_swimgame(WordQueue &queue);        /* wordgamewnd.cpp */
+QWidget *exe_erasergame(WordQueue &queue);      /* mainerasewnd.cpp */
+QWidget *exe_linegame(WordQueue &queue);        /* mainlinewnd.cpp */
+QWidget *exe_drumgame(WordQueue &queue);        /* drumwnd.cpp */
+QWidget *exe_pianogame(WordQueue &queue);       /* musicianwnd.cpp */
+QWidget *exe_basegame(WordQueue &queue);        /* basegamewindow.cpp */
+QWidget *exe_basketgame(WordQueue &queue);      /* basketgame.cpp */
+
 #endif

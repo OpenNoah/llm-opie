@@ -111,6 +111,6 @@ private:
     int hit_played;                 /* +0x24c */
 };
 
-QWidget *exeBalance(WordQueue &queue);
+/* exeBalance() is declared in wordqueue.h. */
 
 #endif

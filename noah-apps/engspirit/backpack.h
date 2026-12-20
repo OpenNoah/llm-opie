@@ -12,6 +12,8 @@
 #ifndef BACKPACK_H
 #define BACKPACK_H
 
+#include <iostream>     /* the vendor header includes it: its moc TU has the
+                           ios_base::Init static-init pair */
 #include <qwidget.h>
 #include <qpixmap.h>
 #include <qstring.h>

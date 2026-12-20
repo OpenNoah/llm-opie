@@ -11,7 +11,7 @@ void game_base_view::ChangePlace()
 {
 }
 
-void game_base_view::unknown_570024()
+void game_base_view::unknown_5701a0()
 {
 }
 
@@ -19,7 +19,7 @@ void game_base_view::unknown_570048()
 {
 }
 
-void game_base_view::unknown_57006c(void *p)
+void game_base_view::unknown_570154(void *p)
 {
 }
 
@@ -43,7 +43,7 @@ void game_base_view::get_input_text()
 {
 }
 
-void game_base_view::unknown_570154(void *p)
+void game_base_view::unknown_57006c(void *p)
 {
 }
 
@@ -51,7 +51,7 @@ void game_base_view::deal_input_word()
 {
 }
 
-void game_base_view::unknown_5701a0()
+void game_base_view::unknown_570024()
 {
 }
 
@@ -83,11 +83,11 @@ void game_base_view::show_result()
 {
 }
 
-game_base_view::~game_base_view()
+game_base_view::game_base_view(void *unknown, QWidget *parent, const char *name)
+    : QWidget(parent, name)
 {
 }
 
-game_base_view::game_base_view(void *unknown, QWidget *parent, const char *name)
-    : QWidget(parent, name)
+game_base_view::~game_base_view()
 {
 }

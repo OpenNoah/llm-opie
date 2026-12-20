@@ -7,6 +7,8 @@
 #ifndef MAINERASEWND_H
 #define MAINERASEWND_H
 
+#include <iostream>     /* the vendor header includes it: its moc TU has the
+                           ios_base::Init static-init pair */
 #include <qwidget.h>
 #include <qpixmap.h>
 #include <nmqwidget.h>
@@ -33,6 +35,6 @@ private:
     QPixmap *pix_buffer;            /* +0xe8 */
 };
 
-MainEraserWindow *exe_erasergame(WordQueue &queue);
+/* exe_erasergame() is declared in wordqueue.h. */
 
 #endif

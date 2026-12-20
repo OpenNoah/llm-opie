@@ -26,20 +26,6 @@ void baswordview::keyPressEvent(QKeyEvent *e)
 {
 }
 
-void baswordview::next_btn_click()
-{
-    word_label->setText(tr("banana"));
-    phon_label->setText(tr("[benana]"));
-    explain_view->setText(tr(""));
-    explain_view->append(tr("a fruit can be eat"));
-    puts("next_btn_btn_click");
-}
-
-baswordview::~baswordview()
-{
-    delete next_btn;
-}
-
 baswordview::baswordview(void *unknown, QWidget *parent, const char *name)
     : QWidget(parent, name)
 {
@@ -60,4 +46,18 @@ baswordview::baswordview(void *unknown, QWidget *parent, const char *name)
     next_btn->setGeometry(50, 150, 40, 20);
     connect(next_btn, SIGNAL(clicked()), this, SLOT(next_btn_click()));
     puts("wordview ok ");
+}
+
+baswordview::~baswordview()
+{
+    delete next_btn;
+}
+
+void baswordview::next_btn_click()
+{
+    word_label->setText(tr("banana"));
+    phon_label->setText(tr("[benana]"));
+    explain_view->setText(tr(""));
+    explain_view->append(tr("a fruit can be eat"));
+    puts("next_btn_btn_click");
 }

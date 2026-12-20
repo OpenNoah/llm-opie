@@ -14,21 +14,47 @@
 
 class GraphPushButton;
 
-/* Help menu: rules / how to play / developer pages (background swaps).
- * size 156 */
-class MainHelpWnd : public QWidget
+/*
+ * CaptureSysKey: application-wide event filter (installed on the
+ * QPEApplication by main). The Menu key saves a screenshot of the active
+ * window as <game dir>/engsNN.png through CaptureHintWnd; NN is the first
+ * free number 01..50 (the directory is scanned once).
+ * size 88
+ */
+class CaptureSysKey : public QObject
 {
     Q_OBJECT
 public:
-    MainHelpWnd(QWidget *parent, const char *name, WFlags f);
-    ~MainHelpWnd();
+    CaptureSysKey(QObject *parent, const char *name);
+    ~CaptureSysKey();
+    void scan_engs_file();
+    int get_engs_file_no();
 protected:
-    void keyReleaseEvent(QKeyEvent *e);
+    bool eventFilter(QObject *o, QEvent *e);
+private:
+    bool scanned;                   /* +0x24 */
+    bool used[50];                  /* +0x25 used[n-1]: engsNN.png exists or is taken */
+};
+
+/* Screenshot result box: shows where the picture goes, saves it (PNG)
+ * through a zero-time single shot, and closes 2 s later once both the save
+ * and the timeout are done. size 432 */
+class CaptureHintWnd : public QDialog
+{
+    Q_OBJECT
+public:
+    CaptureHintWnd(QPixmap *pix, int no, QWidget *parent, const char *name, bool modal,
+                   WFlags f);
+    ~CaptureHintWnd();
 private slots:
-    void btn_quit();
-    void btn_developer();
-    void btn_playmethod();
-    void btn_rule();
+    void saveFile();
+    void destroyMe();
+    void hintTimeout();
+private:
+    bool timed_out;                 /* +0xa8 */
+    bool saved;                     /* +0xa9 (also set when there is no free number) */
+    char file_name[258];            /* +0xaa */
+    QPixmap *pixmap;                /* +0x1ac */
 };
 
 /* Settings page: sound on/off, end game (save and quit), demo video, save.
@@ -57,47 +83,21 @@ private:
     QPixmap pix_sound_off;          /* +0xb4 */
 };
 
-/* Screenshot result box: shows where the picture goes, saves it (PNG)
- * through a zero-time single shot, and closes 2 s later once both the save
- * and the timeout are done. size 432 */
-class CaptureHintWnd : public QDialog
+/* Help menu: rules / how to play / developer pages (background swaps).
+ * size 156 */
+class MainHelpWnd : public QWidget
 {
     Q_OBJECT
 public:
-    CaptureHintWnd(QPixmap *pix, int no, QWidget *parent, const char *name, bool modal,
-                   WFlags f);
-    ~CaptureHintWnd();
-private slots:
-    void saveFile();
-    void destroyMe();
-    void hintTimeout();
-private:
-    bool timed_out;                 /* +0xa8 */
-    bool saved;                     /* +0xa9 (also set when there is no free number) */
-    char file_name[258];            /* +0xaa */
-    QPixmap *pixmap;                /* +0x1ac */
-};
-
-/*
- * CaptureSysKey: application-wide event filter (installed on the
- * QPEApplication by main). The Menu key saves a screenshot of the active
- * window as <game dir>/engsNN.png through CaptureHintWnd; NN is the first
- * free number 01..50 (the directory is scanned once).
- * size 88
- */
-class CaptureSysKey : public QObject
-{
-    Q_OBJECT
-public:
-    CaptureSysKey(QObject *parent, const char *name);
-    ~CaptureSysKey();
-    void scan_engs_file();
-    int get_engs_file_no();
+    MainHelpWnd(QWidget *parent, const char *name, WFlags f);
+    ~MainHelpWnd();
 protected:
-    bool eventFilter(QObject *o, QEvent *e);
-private:
-    bool scanned;                   /* +0x24 */
-    bool used[50];                  /* +0x25 used[n-1]: engsNN.png exists or is taken */
+    void keyReleaseEvent(QKeyEvent *e);
+private slots:
+    void btn_quit();
+    void btn_developer();
+    void btn_playmethod();
+    void btn_rule();
 };
 
 /* /Settings/pe/engspirit.set: four ints, of which only the first (sound on)

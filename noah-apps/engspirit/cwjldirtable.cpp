@@ -1,8 +1,7 @@
 /*
- * cwjldirtable.cpp: CWJL dictionary header and directory table: the
- * header dump, the breadth-first read of the directory table into
+ * cwjldirtable.cpp: CWJL dictionary, the breadth-first read of the directory table into
  * _CWJLDictDirectoryTable, directory listings (CWJLGetDirContent) and the
- * per-file word counts (vendor 0x67e8d0..0x6865e0).
+ * per-file word counts (vendor object 0x67f010..0x6865e0, with its comdats).
  *
  * Static helpers (unexported, names are guesses): FindDirNode,
  * ReadDirContent, ReadSubDirs, AddDirNode.
@@ -14,134 +13,6 @@
 #include <vector>
 #include <queue>
 #include "cwjldict.h"
-
-void DumpHeadInfo(_CWJLDictFileHead *head)
-{
-    int i;
-    printf("NOAH标志: ");
-    for (i = 0; i < 4; i++)
-        putchar(head->noahFlag[i]);
-    putchar('\n');
-    printf("NP880标志: ");
-    for (i = 0; i < 6; i++)
-        putchar(head->np880Flag[i]);
-    putchar('\n');
-    printf("版本标识: ");
-    for (i = 0; i < 2; i++)
-        putchar(head->versionFlag[i]);
-    putchar('\n');
-    printf("文件类型标志: ");
-    for (i = 0; i < 4; i++)
-        putchar(head->typeFlag[i]);
-    putchar('\n');
-    printf("文件创建时间: %d月%d日%d年%d点\n",
-           head->createDate[0], head->createDate[1],
-           head->createDate[2], head->createDate[3]);
-    printf("文件ID: %x\n", head->fileId);
-    printf("文件长度: %x\n", head->fileLength);
-    printf("主库目录表地址: %x\n", head->dirTableAddr);
-    printf("主库目录表长度: %x\n", head->dirTableLength);
-    printf("主库az索引表地址: %x\n", head->azIndexAddr);
-    printf("主库序号索引表地址: %x\n", head->seqIndexAddr);
-    printf("主库索引单词个数: %d\n", head->indexWordCount);
-    printf("主库中最后一个单词地址: %x\n", head->lastWordAddr);
-    printf("主库地址: %x\n", head->mainLibAddr);
-    printf("主库长度: %x\n", head->mainLibLength);
-    printf("例证库地址: %x\n", head->exampleLibAddr);
-    printf("例证库长度: %x\n", head->exampleLibLength);
-    printf("图片库地址: %x\n", head->picLibAddr);
-    printf("图片库长度: %x\n", head->picLibLength);
-    printf("句型库地址: %x\n", head->sentenceLibAddr);
-    printf("句型库长度: %x\n", head->sentenceLibLength);
-    printf("用法库地址: %x\n", head->usageLibAddr);
-    printf("用法库长度: %x\n", head->usageLibLength);
-}
-
-int CWJLReadHeadInfo(_CWJLDictFileHead *head)
-{
-    if (!ReadNBytes(0, sizeof(_CWJLDictFileHead), CWJLGetGlobalFp(), head))
-        return 0x80;
-    DumpHeadInfo(head);
-    return 0;
-}
-
-static int FindDirNode(std::string path, _CWJLDictDirectoryTable *table,
-                       _CWJLDictDirNodeItem &item)
-{
-    std::vector<_CWJLDictDirNodeItem> *nodes = &table->nodes;
-    for (int i = 0; i < nodes->size(); i++) {
-        _CWJLDictDirNodeItem &node = nodes->at(i);
-        if (node.path == path) {
-            item = nodes->at(i);
-            return 1;
-        }
-    }
-    return 0;
-}
-
-/* Vendor quirk: returns a 256-byte malloc'ed copy of the root name without
- * checking its length. */
-char *CWJLGetDictRootName()
-{
-    _CWJLDictDirectoryTable *table = CWJLGetGlobalDirectoryTable();
-    std::vector<_CWJLDictDirNodeItem> *nodes = &table->nodes;
-    _CWJLDictDirNodeItem &root = nodes->at(0);
-    char *name = (char *)malloc(0x100);
-    strcpy(name, root.name.c_str());
-    return name;
-}
-
-unsigned int CWJLGetWordCountInFile(char *path)
-{
-    _CWJLDictDirectoryTable *table = CWJLGetGlobalDirectoryTable();
-    std::string sPath(path);
-    _CWJLDictDirNodeItem item;
-    if (!FindDirNode(sPath, table, item))
-        return 0;
-    if (item.type != 0)
-        return 0;
-    return item.wordCount;
-}
-
-unsigned int CWJLGetFileFirstWordId(char *path)
-{
-    _CWJLDictDirectoryTable *table = CWJLGetGlobalDirectoryTable();
-    std::string sPath(path);
-    _CWJLDictDirNodeItem item;
-    if (!FindDirNode(sPath, table, item))
-        return 0;
-    if (item.type != 0)
-        return 0;
-    return item.firstWordId;
-}
-
-/* Vendor quirk: `item' is a reference to the root node, so every assignment
- * in the search overwrites node 0 of the global directory table. */
-char *GetPathNameByID(int id)
-{
-    char *name = NULL;
-    _CWJLDictDirectoryTable *table = CWJLGetGlobalDirectoryTable();
-    std::vector<_CWJLDictDirNodeItem> *nodes = &table->nodes;
-    _CWJLDictDirNodeItem &item = nodes->at(0);
-    int found = -1;
-    int i;
-    for (i = nodes->size() - 1; i >= 0; i--) {
-        item = nodes->at(i);
-        if (item.type == 0) {
-            int first = CWJLGetFileFirstWordId((char *)item.path.c_str());
-            if (id >= first) {
-                found = i;
-                break;
-            }
-        }
-    }
-    if (found != -1) {
-        item = nodes->at(found);
-        name = (char *)malloc(strlen(item.path.c_str()) + 1);
-        strcpy(name, item.path.c_str());
-    }
-    return name;
-}
 
 /* Vendor quirks: the type byte is read again for files; a file entry's
  * name buffer is cleared with memset(..., 4) only; the 3-byte first word
@@ -223,16 +94,30 @@ static int ReadDirContent(DirContent *dc, _CWJLDictDirNodeItem node, _CWJLDictFi
     return 0;
 }
 
-int CWJLGetDirContent(const char *path, DirContent *dc)
+static int FindDirNode(std::string path, _CWJLDictDirectoryTable *table,
+                       _CWJLDictDirNodeItem &item)
 {
-    _CWJLDictFileHead *head = CWJLGetGlobalFileHead();
+    std::vector<_CWJLDictDirNodeItem> *nodes = &table->nodes;
+    for (int i = 0; i < nodes->size(); i++) {
+        _CWJLDictDirNodeItem &node = nodes->at(i);
+        if (node.path == path) {
+            item = nodes->at(i);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Vendor quirk: returns a 256-byte malloc'ed copy of the root name without
+ * checking its length. */
+char *CWJLGetDictRootName()
+{
     _CWJLDictDirectoryTable *table = CWJLGetGlobalDirectoryTable();
-    std::string sPath(path);
-    _CWJLDictDirNodeItem item;
-    if (!FindDirNode(sPath, table, item))
-        return 4;
-    printf("dirItem path %s\n", item.path.c_str());
-    return ReadDirContent(dc, item, head);
+    std::vector<_CWJLDictDirNodeItem> *nodes = &table->nodes;
+    _CWJLDictDirNodeItem &root = nodes->at(0);
+    char *name = (char *)malloc(0x100);
+    strcpy(name, root.name.c_str());
+    return name;
 }
 
 static void ReadSubDirs(unsigned int addr, FILE *fp, std::queue<CWJLDirContent> &q,
@@ -363,4 +248,68 @@ int CWJLReadDirectoryTable(_CWJLDictDirectoryTable *table, _CWJLDictFileHead *he
         q.pop();
     }
     return 0;
+}
+
+unsigned int CWJLGetFileFirstWordId(char *path)
+{
+    _CWJLDictDirectoryTable *table = CWJLGetGlobalDirectoryTable();
+    std::string sPath(path);
+    _CWJLDictDirNodeItem item;
+    if (!FindDirNode(sPath, table, item))
+        return 0;
+    if (item.type != 0)
+        return 0;
+    return item.firstWordId;
+}
+
+int CWJLGetDirContent(const char *path, DirContent *dc)
+{
+    _CWJLDictFileHead *head = CWJLGetGlobalFileHead();
+    _CWJLDictDirectoryTable *table = CWJLGetGlobalDirectoryTable();
+    std::string sPath(path);
+    _CWJLDictDirNodeItem item;
+    if (!FindDirNode(sPath, table, item))
+        return 4;
+    printf("dirItem path %s\n", item.path.c_str());
+    return ReadDirContent(dc, item, head);
+}
+
+unsigned int CWJLGetWordCountInFile(char *path)
+{
+    _CWJLDictDirectoryTable *table = CWJLGetGlobalDirectoryTable();
+    std::string sPath(path);
+    _CWJLDictDirNodeItem item;
+    if (!FindDirNode(sPath, table, item))
+        return 0;
+    if (item.type != 0)
+        return 0;
+    return item.wordCount;
+}
+
+/* Vendor quirk: `item' is a reference to the root node, so every assignment
+ * in the search overwrites node 0 of the global directory table. */
+char *GetPathNameByID(int id)
+{
+    char *name = NULL;
+    _CWJLDictDirectoryTable *table = CWJLGetGlobalDirectoryTable();
+    std::vector<_CWJLDictDirNodeItem> *nodes = &table->nodes;
+    _CWJLDictDirNodeItem &item = nodes->at(0);
+    int found = -1;
+    int i;
+    for (i = nodes->size() - 1; i >= 0; i--) {
+        item = nodes->at(i);
+        if (item.type == 0) {
+            int first = CWJLGetFileFirstWordId((char *)item.path.c_str());
+            if (id >= first) {
+                found = i;
+                break;
+            }
+        }
+    }
+    if (found != -1) {
+        item = nodes->at(found);
+        name = (char *)malloc(strlen(item.path.c_str()) + 1);
+        strcpy(name, item.path.c_str());
+    }
+    return name;
 }

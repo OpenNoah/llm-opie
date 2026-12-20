@@ -24,52 +24,9 @@ void NpcDialog::btn_quit()
     delete this;
 }
 
-void NpcDialog::showNextIconsTimers()
-{
-    tick++;
-    update();
-}
-
-void NpcDialog::PaintUI()
-{
-    QPainter p(this);
-    QPixmap next;
-
-    if (tick & 1)
-        next.load(QString("/mnt/Data/pe/icons/btn_origin_dialog_next.png"));
-    else
-        next.load(QString("/mnt/Data/pe/icons/btn_press_dialog_next.png"));
-    p.drawPixmap(293, 206, next);
-
-    QFont font(QString("noah"), 16);
-    QFontMetrics fm(font);
-    p.setFont(font);
-    p.setPen(QColor(255, 255, 255));
-    int w = fm.width(npc_name);
-    p.drawText(49 - w / 2, backgroundPixmap()->height() - 91, npc_name);
-
-    for (int i = 0; i < 4 && top_line + i < lines.count(); i++)
-        p.drawText(9, backgroundPixmap()->height() + i * 18 - 62, lines[top_line + i]);
-}
-
 void NpcDialog::paintEvent(QPaintEvent *)
 {
     PaintUI();
-}
-
-void NpcDialog::mouseReleaseEvent(QMouseEvent *e)
-{
-    top_line += 4;
-    if (top_line >= lines.count())
-        delete this;
-    else if (QRect(293, 206, 19, 18).contains(e->pos()))
-        delete this;
-    else
-        PaintUI();
-}
-
-NpcDialog::~NpcDialog()
-{
 }
 
 NpcDialog::NpcDialog(int npc_id, QWidget *parent, const char *name)
@@ -123,4 +80,47 @@ NpcDialog::NpcDialog(int npc_id, QWidget *parent, const char *name)
     timer = new QTimer(this);
     connect(timer, SIGNAL(timeout()), this, SLOT(showNextIconsTimers()));
     timer->start(500);
+}
+
+NpcDialog::~NpcDialog()
+{
+}
+
+void NpcDialog::mouseReleaseEvent(QMouseEvent *e)
+{
+    top_line += 4;
+    if (top_line >= lines.count())
+        delete this;
+    else if (QRect(293, 206, 19, 18).contains(e->pos()))
+        delete this;
+    else
+        PaintUI();
+}
+
+void NpcDialog::PaintUI()
+{
+    QPainter p(this);
+    QPixmap next;
+
+    if (tick & 1)
+        next.load(QString("/mnt/Data/pe/icons/btn_origin_dialog_next.png"));
+    else
+        next.load(QString("/mnt/Data/pe/icons/btn_press_dialog_next.png"));
+    p.drawPixmap(293, 206, next);
+
+    QFont font(QString("noah"), 16);
+    QFontMetrics fm(font);
+    p.setFont(font);
+    p.setPen(QColor(255, 255, 255));
+    int w = fm.width(npc_name);
+    p.drawText(49 - w / 2, backgroundPixmap()->height() - 91, npc_name);
+
+    for (int i = 0; i < 4 && top_line + i < lines.count(); i++)
+        p.drawText(9, backgroundPixmap()->height() + i * 18 - 62, lines[top_line + i]);
+}
+
+void NpcDialog::showNextIconsTimers()
+{
+    tick++;
+    update();
 }

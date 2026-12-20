@@ -1,10 +1,7 @@
 /*
  * qpianokey.h: QPianoKey, the 8-key piano keyboard of the piano word game
- * (MusicianMainWnd). Vendor TU 0x5a73f8..0x5a87b8, moc TU 0x6a2960..0x6a33d0.
- *
- * QPianoKey::arrPosKey (the key positions) is defined, and initialised by
- * the static-init function at 0x5a7210, in the MusicianMainWnd TU (u22), not
- * in qpianokey.cpp.
+ * (MusicianMainWnd). Vendor TU 0x5a7210..0x5a87c0 (it starts with the
+ * static initialiser of arrPosKey), moc TU 0x6a2960..0x6a33d0.
  */
 #ifndef QPIANOKEY_H
 #define QPIANOKEY_H

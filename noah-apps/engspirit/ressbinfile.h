@@ -2,9 +2,6 @@
  * ressbinfile.h: the resource .bin files (/mnt/Data/pe/icons/ress/*.bin):
  * header, item records and picture table, and their readers
  * (ressbinfile.cpp, vendor TU 0x4f6310..0x4f7860).
- *
- * The structs are the ones prov_u04.h has (same layout); this header is
- * their owner.
  */
 #ifndef RESSBINFILE_H
 #define RESSBINFILE_H

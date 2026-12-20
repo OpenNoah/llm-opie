@@ -8,10 +8,6 @@
 
 #include "timeinfochain.h"
 
-TimeInfoChain::~TimeInfoChain()
-{
-}
-
 TimeInfoChain::TimeInfoChain(const char *file)
 {
     FILE *fp;
@@ -24,7 +20,11 @@ TimeInfoChain::TimeInfoChain(const char *file)
             TimeInfo info;
             info.time = h * 3600000 + m * 60000 + s * 1000 + ms;
             info.value = value;
-            push_back(info);
+            list.push_back(info);
         }
     }
+}
+
+TimeInfoChain::~TimeInfoChain()
+{
 }

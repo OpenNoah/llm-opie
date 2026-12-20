@@ -13,32 +13,14 @@
 
 #include "gamemusiclist.h"
 
-int GameMusicList::Size()
+GameMusicList::GameMusicList(const char *dir)
 {
-    return size();
+    FileList(dir);
 }
 
-/* Adds file if it is "<name>.ti" and "<name>.mp3" exists. */
-void GameMusicList::CheckAndAddList(const char *file)
+int GameMusicList::Size()
 {
-    char mp3[256];
-    int len = strlen(file);
-    if (len > 3) {
-        const char *ext = &file[len - 3];
-        if (strcmp(ext, ".ti") == 0) {
-            strcpy(mp3, file);      /* Vendor quirk: no length check */
-            char *p = &mp3[len - 3];
-            strcpy(p, ".mp3");
-            FILE *fp;
-            if ((fp = fopen(mp3, "rb")) == NULL)
-                return;
-            fclose(fp);
-            GameMusicInfo info;
-            info.mp3 = mp3;
-            info.ti = file;
-            push_back(info);
-        }
-    }
+    return list.size();
 }
 
 GameMusicList::~GameMusicList()
@@ -70,7 +52,25 @@ void GameMusicList::FileList(const char *dir)
     closedir(d);
 }
 
-GameMusicList::GameMusicList(const char *dir)
+/* Adds file if it is "<name>.ti" and "<name>.mp3" exists. */
+void GameMusicList::CheckAndAddList(const char *file)
 {
-    FileList(dir);
+    char mp3[256];
+    int len = strlen(file);
+    if (len > 3) {
+        const char *ext = &file[len - 3];
+        if (strcmp(ext, ".ti") == 0) {
+            strcpy(mp3, file);      /* Vendor quirk: no length check */
+            char *p = &mp3[len - 3];
+            strcpy(p, ".mp3");
+            FILE *fp;
+            if ((fp = fopen(mp3, "rb")) == NULL)
+                return;
+            fclose(fp);
+            GameMusicInfo info;
+            info.mp3 = mp3;
+            info.ti = file;
+            list.push_back(info);
+        }
+    }
 }

@@ -18,9 +18,23 @@
 
 #include "nsrfile.h"
 #include "wqwindows.h"
-#include "prov_u33to39.h"
 
-static NsrFile nsr_file;
+static NsrFile nsr_file;       /* .bss 0x73ad50..0x73b000 */
+
+bool NsrFile::createNullNsrFile()
+{
+    fp = fopen("/Settings/pe/engspirit.nsr", "w+");
+    if (fp == NULL)
+        return false;
+    memset(&head, 0, sizeof(head));
+    strcpy(head.magic, "NSR");
+    head.version = 10;
+    head.lib_count = 1;
+    head.path_offset = sizeof(head);
+    fwrite(&head, sizeof(head), 1, fp);
+    memcpy(&saved_head, &head, sizeof(head));
+    return true;
+}
 
 void NsrFile::increaseDayRecord(int a, int b, int c)
 {
@@ -69,6 +83,18 @@ DataPackInfo *NsrFile::getDictPackInfo()
     return NULL;
 }
 
+NsrFile::NsrFile()
+{
+    mkdir("/Settings/pe", 0777);
+    valid = false;
+    if (checkNsrFileFormat() == 0)
+        return;
+    lib_loaded = false;
+    active_lib = 0;
+    lsr = NULL;
+    valid = true;
+}
+
 DataPackInfo *NsrFile::getActiveDictPackInfo()
 {
     if (lib_loaded)
@@ -110,6 +136,18 @@ LsrFile *NsrFile::GetActiveLsrInfo()
     return NULL;
 }
 
+NsrFile::~NsrFile()
+{
+    puts("Nsr Destructor.");
+    if (fp != NULL) {
+        fseek(fp, 0, SEEK_SET);
+        fwrite(&head, sizeof(head), 1, fp);
+        fclose(fp);
+        sync();
+    }
+    UnLoadLib();
+}
+
 int NsrFile::getDefaultLibId()
 {
     return head.default_lib;
@@ -129,21 +167,6 @@ ReviewReport::ReviewReport()
 {
 }
 
-void ReviewReport::appendLib(int level, LibReviewInfo &info)
-{
-    libs[level].append(info);
-}
-
-int ReviewReport::getIdCount(int level)
-{
-    int i;
-    int total = 0;
-    int n = libs[level].count();
-    for (i = 0; i < n; i++)
-        total += libs[level][i].getTotalIdCount();
-    return total;
-}
-
 int ReviewReport::getTotalIdCount()
 {
     return getIdCount(0) + getIdCount(1) + getIdCount(2) + getIdCount(3);
@@ -154,41 +177,8 @@ LibReviewInfo &ReviewReport::getLibReviewInfo(int level, int i)
     return libs[level][i];
 }
 
-void ReviewReport::removeLibReviewInfo(int level, int index)
-{
-    QValueListIterator<LibReviewInfo> it;
-    it = libs[level].begin();
-    for (int i = 0; it != libs[level].end(); i++, ++it) {
-        if (i == index) {
-            libs[level].remove(it);
-            break;
-        }
-    }
-}
-
-ReviewReport::ReviewReport(const ReviewReport &o)
-{
-    libs[0] = o.libs[0];
-    libs[1] = o.libs[1];
-    libs[2] = o.libs[2];
-    libs[3] = o.libs[3];
-}
-
 ReviewReport::~ReviewReport()
 {
-}
-
-void NsrFile::UnLoadLib()
-{
-    if (lib_loaded) {
-        DictUnload();
-        if (lsr != NULL) {
-            delete lsr;
-            lsr = NULL;
-        }
-        lib_loaded = false;
-        active_lib = 0;
-    }
 }
 
 bool NsrFile::id2path(int id, char *path)
@@ -198,6 +188,103 @@ bool NsrFile::id2path(int id, char *path)
     fseek(fp, head.path_offset + (id - 1) * 256, SEEK_SET);
     fread(path, 256, 1, fp);
     return true;
+}
+
+bool NsrFile::haveReviewWord()
+{
+    bool have = false;
+    ReviewReport *report = generateReviewReport();
+    if (report->getTotalIdCount() > 0)
+        have = true;
+    delete report;
+    return have;
+}
+
+bool NsrFile::changeDefaultLib(char *path, bool active)
+{
+    int id = path2id(path);
+    if (id <= 0)
+        return 0;
+    head.default_lib = id;
+    if (active)
+        return activeLib(id);
+    return 1;
+}
+
+int NsrFile::activeLib(const char *path)
+{
+    int id = path2id(path);
+    if (id > 0)
+        return activeLib(id);
+    return 0;
+}
+
+bool NsrFile::activeDefaultLib(bool select)
+{
+    if (lib_loaded && active_lib == head.default_lib)
+        return 1;
+    if (head.default_lib <= 0 || activeLib(head.default_lib) == false) {
+        if (select)
+            return selectDefaultLib(true);
+        return 0;
+    }
+    return 1;
+}
+
+void NsrFile::save()
+{
+    if (fp != NULL) {
+        fseek(fp, 0, SEEK_SET);
+        fwrite(&head, sizeof(head), 1, fp);
+        sync();
+    }
+    if (lsr != NULL)
+        lsr->save();
+}
+
+bool NsrFile::selectDefaultLib(bool active)
+{
+    char path[260];
+    NsrSelectLibWnd *w = new NsrSelectLibWnd(path, 0, 0, 0x12);
+    if (w->exec())
+        return changeDefaultLib(path, active);
+    return 0;
+}
+
+int NsrFile::path2id(const char *path)
+{
+    char buf[260];
+    fseek(fp, head.path_offset, SEEK_SET);
+    int i;
+    for (i = 0; i < head.lib_count - 1; i++) {
+        fread(buf, 256, 1, fp);
+        if (strcmp(path, buf) == 0)
+            return i + 1;
+    }
+    strcpy(buf, path);
+    fseek(fp, head.path_offset + i * 256, SEEK_SET);
+    fwrite(buf, 256, 1, fp);
+    i = head.lib_count++;
+    return i;
+}
+
+bool NsrFile::activeLib(int id)
+{
+    if (lib_loaded) {
+        if (active_lib == id)
+            return 1;
+        UnLoadLib();
+    }
+    char path[256];
+    if (id2path(id, path) == false)
+        return 0;
+    if (DictInit(path, &pack_info) == 0) {
+        active_lib = id;
+        lib_loaded = true;
+        lsr = new LsrFile(path);
+        return 1;
+    }
+    return 0;
 }
 
 ReviewReport *NsrFile::generateReviewReport()
@@ -236,130 +323,6 @@ ReviewReport *NsrFile::generateReviewReport()
     return report;
 }
 
-bool NsrFile::haveReviewWord()
-{
-    bool have = false;
-    ReviewReport *report = generateReviewReport();
-    if (report->getTotalIdCount() > 0)
-        have = true;
-    delete report;
-    return have;
-}
-
-bool NsrFile::activeLib(int id)
-{
-    if (lib_loaded) {
-        if (active_lib == id)
-            return 1;
-        UnLoadLib();
-    }
-    char path[256];
-    if (id2path(id, path) == false)
-        return 0;
-    if (DictInit(path, &pack_info) == 0) {
-        active_lib = id;
-        lib_loaded = true;
-        lsr = new LsrFile(path);
-        return 1;
-    }
-    return 0;
-}
-
-int NsrFile::path2id(const char *path)
-{
-    char buf[260];
-    fseek(fp, head.path_offset, SEEK_SET);
-    int i;
-    for (i = 0; i < head.lib_count - 1; i++) {
-        fread(buf, 256, 1, fp);
-        if (strcmp(path, buf) == 0)
-            return i + 1;
-    }
-    strcpy(buf, path);
-    fseek(fp, head.path_offset + i * 256, SEEK_SET);
-    fwrite(buf, 256, 1, fp);
-    i = head.lib_count++;
-    return i;
-}
-
-int NsrFile::activeLib(const char *path)
-{
-    int id = path2id(path);
-    if (id > 0)
-        return activeLib(id);
-    return 0;
-}
-
-bool NsrFile::changeDefaultLib(char *path, bool active)
-{
-    int id = path2id(path);
-    if (id <= 0)
-        return 0;
-    head.default_lib = id;
-    if (active)
-        return activeLib(id);
-    return 1;
-}
-
-bool NsrFile::selectDefaultLib(bool active)
-{
-    char path[260];
-    NsrSelectLibWnd *w = new NsrSelectLibWnd(path, 0, 0, 0x12);
-    if (w->exec())
-        return changeDefaultLib(path, active);
-    return 0;
-}
-
-bool NsrFile::activeDefaultLib(bool select)
-{
-    if (lib_loaded && active_lib == head.default_lib)
-        return 1;
-    if (head.default_lib <= 0 || activeLib(head.default_lib) == false) {
-        if (select)
-            return selectDefaultLib(true);
-        return 0;
-    }
-    return 1;
-}
-
-void NsrFile::save()
-{
-    if (fp != NULL) {
-        fseek(fp, 0, SEEK_SET);
-        fwrite(&head, sizeof(head), 1, fp);
-        sync();
-    }
-    if (lsr != NULL)
-        lsr->save();
-}
-
-NsrFile::~NsrFile()
-{
-    puts("Nsr Destructor.");
-    if (fp != NULL) {
-        fseek(fp, 0, SEEK_SET);
-        fwrite(&head, sizeof(head), 1, fp);
-        fclose(fp);
-        sync();
-    }
-    UnLoadLib();
-}
-
-bool NsrFile::createNullNsrFile()
-{
-    fp = fopen("/Settings/pe/engspirit.nsr", "w+");
-    if (fp == NULL)
-        return false;
-    memset(&head, 0, sizeof(head));
-    strcpy(head.magic, "NSR");
-    head.version = 10;
-    head.lib_count = 1;
-    head.path_offset = sizeof(head);
-    fwrite(&head, sizeof(head), 1, fp);
-    memcpy(&saved_head, &head, sizeof(head));
-    return true;
-}
-
 int NsrFile::checkNsrFileFormat()
 {
     fp = fopen("/Settings/pe/engspirit.nsr", "r+");
@@ -379,6 +342,19 @@ bad:
         fclose(fp);
     fp = NULL;
     return createNullNsrFile();
+}
+
+void NsrFile::UnLoadLib()
+{
+    if (lib_loaded) {
+        DictUnload();
+        if (lsr != NULL) {
+            delete lsr;
+            lsr = NULL;
+        }
+        lib_loaded = false;
+        active_lib = 0;
+    }
 }
 
 void NsrFile::reset()
@@ -404,14 +380,37 @@ void NsrFile::reset()
     valid = true;
 }
 
-NsrFile::NsrFile()
+ReviewReport::ReviewReport(const ReviewReport &o)
 {
-    mkdir("/Settings/pe", 0777);
-    valid = false;
-    if (checkNsrFileFormat() == 0)
-        return;
-    lib_loaded = false;
-    active_lib = 0;
-    lsr = NULL;
-    valid = true;
+    libs[0] = o.libs[0];
+    libs[1] = o.libs[1];
+    libs[2] = o.libs[2];
+    libs[3] = o.libs[3];
+}
+
+void ReviewReport::removeLibReviewInfo(int level, int index)
+{
+    QValueListIterator<LibReviewInfo> it;
+    it = libs[level].begin();
+    for (int i = 0; it != libs[level].end(); i++, ++it) {
+        if (i == index) {
+            libs[level].remove(it);
+            break;
+        }
+    }
+}
+
+int ReviewReport::getIdCount(int level)
+{
+    int i;
+    int total = 0;
+    int n = libs[level].count();
+    for (i = 0; i < n; i++)
+        total += libs[level][i].getTotalIdCount();
+    return total;
+}
+
+void ReviewReport::appendLib(int level, LibReviewInfo &info)
+{
+    libs[level].append(info);
 }

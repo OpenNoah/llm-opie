@@ -8,6 +8,8 @@
 #ifndef MAINLINEWND_H
 #define MAINLINEWND_H
 
+#include <iostream>     /* the vendor header includes it: its moc TU has the
+                           ios_base::Init static-init pair */
 #include <qwidget.h>
 #include <qstring.h>
 #include <qpixmap.h>
@@ -72,6 +74,6 @@ private:
     QPainter *painter;              /* +0x180 on pix_back */
 };
 
-MainLineWindow *exe_linegame(WordQueue &queue);
+/* exe_linegame() is declared in wordqueue.h. */
 
 #endif

@@ -59,6 +59,6 @@ private:
     myButton *sound_btn;            /* +0x104 */
 };
 
-DrumMainWnd *exe_drumgame(WordQueue &queue);
+/* exe_drumgame() is declared in wordqueue.h. */
 
 #endif

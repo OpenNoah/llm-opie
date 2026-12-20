@@ -5,7 +5,7 @@
  * of a shared callee come out in reverse) matches the vendor's addresses.
  */
 #include "qpetcontentratiobtn.h"
-#include "prov_u32.h"
+#include "mybutton.h"
 
 int QPetContentRatioBtn::GetCurPos()
 {

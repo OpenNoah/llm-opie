@@ -20,6 +20,8 @@
 #ifndef SHOP_H
 #define SHOP_H
 
+#include <iostream>     /* the vendor header includes it: its moc TU has the
+                           ios_base::Init static-init pair */
 #include <qwidget.h>
 #include <qpixmap.h>
 #include <qstring.h>
@@ -42,122 +44,9 @@ class ShopBox;
 class ButtonArea;
 class ShoppingArea;
 class DepositArea;
-
-/* size 240: a number box (amount / price) or, when a picture is set, a
- * picture box (four pictures: the pet's four views). */
-class ShopBox : public QWidget
-{
-    Q_OBJECT
-public:
-    ShopBox(int x, int y, int w, int h, int price, QPixmap p0, QPixmap p1, QPixmap p2,
-            QPixmap p3, QWidget *parent, const char *name, WFlags f);
-    ~ShopBox();
-protected:
-    void paintEvent(QPaintEvent *e);
-public slots:
-    void button_click_show(int n);
-    void click_pet_show(int n);
-private:
-    int count;                      /* +0x9c */
-    int total;                      /* +0xa0 price * count */
-    int price;                      /* +0xa4 */
-    int pix_index;                  /* +0xa8 which picture */
-    QPixmap pix[4];                 /* +0xac */
-    QPixmap *back;                  /* +0xec */
-};
-
-/* size 392: the buy / sell dialog. */
-class shopMessageBox : public NMQWidget
-{
-    Q_OBJECT
-public:
-    shopMessageBox(bool a, bool has_count, int x, int y, int w, int h, QPixmap back,
-                   QPixmap room_pack, int ress_x, int ress_y, QPixmap ress_pix,
-                   int pet_x, int pet_y, QPixmap pet0, QPixmap pet2, QPixmap pet3,
-                   QPixmap pet1, int box1_x, int box1_y, int price,
-                   int x0, int y0, int w0, int h0, const char *n0, const char *p0,
-                   int x1, int y1, int w1, int h1, const char *n1, const char *p1,
-                   int x2, int y2, int w2, int h2, const char *n2, const char *p2,
-                   int x3, int y3, int w3, int h3, const char *n3, const char *p3,
-                   int x4, int y4, int w4, int h4, const char *n4, const char *p4,
-                   int x5, int y5, int w5, int h5, const char *n5, const char *p5,
-                   bool modal);
-    ~shopMessageBox();
-protected:
-    void paintEvent(QPaintEvent *e);
-public slots:
-    void button_0_click_emit();
-    void button_1_click_emit();
-    void button_2_click_emit();
-    void button_3_click_emit();
-    void button_4_click_emit();
-    void button_5_click_emit();
-    void delete_all_win();
-signals:
-    void button_0_clicked(int count);
-    void _button_0_clicked();
-    void button_1_clicked();
-    void button_2_clicked(int count);
-    void _button_2_clicked();
-    void button_3_clicked(int count);
-    void _button_3_clicked();
-    void button_4_clicked(int dir);
-    void button_5_clicked(int dir);
-private:
-    bool has_count;                 /* +0xc6 (in NMQWidget's tail padding) */
-    int count;                      /* +0xc8 amount */
-    int ress_x;                     /* +0xcc */
-    int ress_y;                     /* +0xd0 */
-    int pet_x;                      /* +0xd4 */
-    int pet_y;                      /* +0xd8 */
-    int pet_dir;                    /* +0xdc 0..3 */
-    int has_button[6];              /* +0xe0 */
-    int has_box[3];                 /* +0xf8 */
-    QPixmap room_pack;              /* +0x104 */
-    QPixmap ress_pix;               /* +0x114 */
-    QPixmap pet_pix0;               /* +0x124 */
-    QPixmap pet_pix1;               /* +0x134 */
-    QPixmap pet_pix2;               /* +0x144 */
-    QPixmap pet_pix3;               /* +0x154 */
-    myButton *button[6];            /* +0x164 */
-    ShopBox *box[3];                /* +0x17c amount, price, pet */
-};
-
-/* size 304: the shop counter. */
-class MainShop : public NMQWidget
-{
-    Q_OBJECT
-public:
-    MainShop(QWidget *parent, const char *name, WFlags f);
-    ~MainShop();
-    void Init_picture();
-    void shop_npcShow();
-    void main_shopRen();
-    void main_shopClose();
-protected:
-    void mousePressEvent(QMouseEvent *e);
-    void mouseReleaseEvent(QMouseEvent *e);
-    void paintEvent(QPaintEvent *e);
-public slots:
-    void dialog_scroll_end();
-    void dialog_scroll_close();
-    void dialog_scroll_ren();
-private:
-    myTextView *text_view;          /* +0xc8 greeting */
-    myTextView *text_view_ren;      /* +0xcc "level too low" */
-    myTextView *text_view_close;    /* +0xd0 goodbye */
-    int menu_shown;                 /* +0xd4 */
-    int greeted;                    /* +0xd8 */
-    int press_x;                    /* +0xdc */
-    int press_y;                    /* +0xe0 */
-    QFont *font;                    /* +0xe4 */
-    QColor *color;                  /* +0xe8 */
-    QPixmap back;                   /* +0xec shop_back.png */
-    QPixmap *buffer;                /* +0xfc */
-    QPixmap npc;                    /* +0x100 524320.png */
-    QPixmap dialog;                 /* +0x110 Dialog.png */
-    QPixmap next;                   /* +0x120 btn_origin_dialog_next.png */
-};
+class VarietyShop;
+class MainShop;
+class shopMessageBox;
 
 /* size 468: the category buttons and their drop-down menus. */
 class ButtonArea : public QWidget
@@ -479,6 +368,122 @@ private:
     QPixmap placing_down;           /* +0x1ac */
     QPixmap error_pix;              /* +0x1bc */
     QPixmap error_pix2;             /* +0x1cc */
+};
+
+/* size 304: the shop counter. */
+class MainShop : public NMQWidget
+{
+    Q_OBJECT
+public:
+    MainShop(QWidget *parent, const char *name, WFlags f);
+    ~MainShop();
+    void Init_picture();
+    void shop_npcShow();
+    void main_shopRen();
+    void main_shopClose();
+protected:
+    void mousePressEvent(QMouseEvent *e);
+    void mouseReleaseEvent(QMouseEvent *e);
+    void paintEvent(QPaintEvent *e);
+public slots:
+    void dialog_scroll_end();
+    void dialog_scroll_close();
+    void dialog_scroll_ren();
+private:
+    myTextView *text_view;          /* +0xc8 greeting */
+    myTextView *text_view_ren;      /* +0xcc "level too low" */
+    myTextView *text_view_close;    /* +0xd0 goodbye */
+    int menu_shown;                 /* +0xd4 */
+    int greeted;                    /* +0xd8 */
+    int press_x;                    /* +0xdc */
+    int press_y;                    /* +0xe0 */
+    QFont *font;                    /* +0xe4 */
+    QColor *color;                  /* +0xe8 */
+    QPixmap back;                   /* +0xec shop_back.png */
+    QPixmap *buffer;                /* +0xfc */
+    QPixmap npc;                    /* +0x100 524320.png */
+    QPixmap dialog;                 /* +0x110 Dialog.png */
+    QPixmap next;                   /* +0x120 btn_origin_dialog_next.png */
+};
+
+/* size 240: a number box (amount / price) or, when a picture is set, a
+ * picture box (four pictures: the pet's four views). */
+class ShopBox : public QWidget
+{
+    Q_OBJECT
+public:
+    ShopBox(int x, int y, int w, int h, int price, QPixmap p0, QPixmap p1, QPixmap p2,
+            QPixmap p3, QWidget *parent, const char *name, WFlags f);
+    ~ShopBox();
+protected:
+    void paintEvent(QPaintEvent *e);
+public slots:
+    void button_click_show(int n);
+    void click_pet_show(int n);
+private:
+    int count;                      /* +0x9c */
+    int total;                      /* +0xa0 price * count */
+    int price;                      /* +0xa4 */
+    int pix_index;                  /* +0xa8 which picture */
+    QPixmap pix[4];                 /* +0xac */
+    QPixmap *back;                  /* +0xec */
+};
+
+/* size 392: the buy / sell dialog. */
+class shopMessageBox : public NMQWidget
+{
+    Q_OBJECT
+public:
+    shopMessageBox(bool a, bool has_count, int x, int y, int w, int h, QPixmap back,
+                   QPixmap room_pack, int ress_x, int ress_y, QPixmap ress_pix,
+                   int pet_x, int pet_y, QPixmap pet0, QPixmap pet2, QPixmap pet3,
+                   QPixmap pet1, int box1_x, int box1_y, int price,
+                   int x0, int y0, int w0, int h0, const char *n0, const char *p0,
+                   int x1, int y1, int w1, int h1, const char *n1, const char *p1,
+                   int x2, int y2, int w2, int h2, const char *n2, const char *p2,
+                   int x3, int y3, int w3, int h3, const char *n3, const char *p3,
+                   int x4, int y4, int w4, int h4, const char *n4, const char *p4,
+                   int x5, int y5, int w5, int h5, const char *n5, const char *p5,
+                   bool modal);
+    ~shopMessageBox();
+protected:
+    void paintEvent(QPaintEvent *e);
+public slots:
+    void button_0_click_emit();
+    void button_1_click_emit();
+    void button_2_click_emit();
+    void button_3_click_emit();
+    void button_4_click_emit();
+    void button_5_click_emit();
+    void delete_all_win();
+signals:
+    void button_0_clicked(int count);
+    void _button_0_clicked();
+    void button_1_clicked();
+    void button_2_clicked(int count);
+    void _button_2_clicked();
+    void button_3_clicked(int count);
+    void _button_3_clicked();
+    void button_4_clicked(int dir);
+    void button_5_clicked(int dir);
+private:
+    bool has_count;                 /* +0xc6 (in NMQWidget's tail padding) */
+    int count;                      /* +0xc8 amount */
+    int ress_x;                     /* +0xcc */
+    int ress_y;                     /* +0xd0 */
+    int pet_x;                      /* +0xd4 */
+    int pet_y;                      /* +0xd8 */
+    int pet_dir;                    /* +0xdc 0..3 */
+    int has_button[6];              /* +0xe0 */
+    int has_box[3];                 /* +0xf8 */
+    QPixmap room_pack;              /* +0x104 */
+    QPixmap ress_pix;               /* +0x114 */
+    QPixmap pet_pix0;               /* +0x124 */
+    QPixmap pet_pix1;               /* +0x134 */
+    QPixmap pet_pix2;               /* +0x144 */
+    QPixmap pet_pix3;               /* +0x154 */
+    myButton *button[6];            /* +0x164 */
+    ShopBox *box[3];                /* +0x17c amount, price, pet */
 };
 
 void exe_MainShop();

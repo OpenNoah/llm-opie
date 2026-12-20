@@ -21,6 +21,8 @@
 #ifndef NEWCREATE_H
 #define NEWCREATE_H
 
+#include <iostream>     /* the vendor header includes it: its moc TU has the
+                           ios_base::Init static-init pair */
 #include <qwidget.h>
 #include <qstring.h>
 #include <qstringlist.h>
@@ -180,7 +182,7 @@ public:
 
 void pet_info_list_print();         /* never called; name a guess */
 void nickname_load(T_smart_role *role);
-int question_list_create();
+bool question_list_create();
 
 extern _pet_info *info_list_top;
 extern std::list<unsigned int> question_list;

@@ -25,7 +25,22 @@
 #include "nsrfile.h"
 #include "wqwindows.h"
 #include "startwin.h"
-#include "prov_u33to39.h"
+#include "wordqueue.h"
+
+void LibraryWnd::keyReleaseEvent(QKeyEvent *e)
+{
+    switch (e->key()) {
+    case Key_Escape:
+        QTimer::singleShot(0, this, SLOT(Quit()));
+        break;
+    case Key_Up:
+        list->subLine();
+        break;
+    case Key_Down:
+        list->addLine();
+        break;
+    }
+}
 
 /* Index just past the last '/' of the first len bytes of path (name
  * ours). */
@@ -47,107 +62,6 @@ void LibraryWnd::Quit()
 int LibraryWnd::GetWordId(int index)
 {
     return GetAZIndexByID(index);
-}
-
-void LibraryGraphListView::LibrarySetStartLine(int line)
-{
-    int n = getCountPerPage();
-    int start = line;
-    GraphListViewItem item(1);
-    QTextCodec *codec = QTextCodec::codecForName("GBK");
-    for (int i = start; i < start + n; i++) {
-        int id = GetAZIndexByID(i);
-        char *path = GetPathNameByID(id);
-        char *word = GetMainWordById(id);
-        int off = file_name_offset(path, strlen(path));
-        char buf[512];
-        sprintf(buf, "%s: %s", word, path + off);
-        item.fill(0, codec->toUnicode(buf));
-        modify(item, i);
-    }
-    update();
-    setStartLine(start);
-    setFocusIndex(start);
-}
-
-void LibraryWnd::wordLineEditTextChange(const QString &text)
-{
-    if (!edit->text().isEmpty()) {
-        QString s = text.stripWhiteSpace();
-        char *key = (char *)s.ascii();
-        QTextCodec *codec = QTextCodec::codecForName("GBK");
-        int first = FindFirstIDOfWord(key);
-        int az = GetAZIndexByID(first);
-        int n = list->getCountPerPage();
-        GraphListViewItem item(1);
-        for (int i = first; i < first + n; i++) {
-            int id = GetAZIndexByID(i);
-            char *path = GetPathNameByID(id);
-            if (path != NULL) {
-                char *word = GetMainWordById(id);
-                int off = file_name_offset(path, strlen(path));
-                char buf[512];
-                sprintf(buf, "%s: %s", word, path + off);
-                item.fill(0, codec->toUnicode(buf));
-                list->modify(item, i);
-            }
-        }
-        list->setStartLine(first);
-        list->setFocusIndex(first);
-        list->update();
-    }
-}
-
-void LibraryWnd::SelectedWordList(GraphListViewItem *item, int row, int column)
-{
-    printf("\n index %d , column  %d \n", row, column);
-    WordQueue *q = new WordQueue;
-    q->allocWordsMem(5);
-    int id = GetWordId(row);
-    q->appendId(id);
-    WordCardWnd *card = new WordCardWnd(q, 0, 0, 0, 0x11);
-    card->exec();
-}
-
-void LibraryWnd::Search()
-{
-    QCopChannel::send("QPE/TaskBar", "showInputMethod()");
-}
-
-void LibraryWnd::Help()
-{
-    T_help *help = help_show2("[图书馆]");
-    /* Vendor quirk: LibraryWnd has no slot HelpExit() */
-    connect(help, SIGNAL(destroyed()), this, SLOT(HelpExit()));
-}
-
-void LibraryWnd::SearchWord()
-{
-    QString s = edit->text().stripWhiteSpace();
-    char *key = (char *)s.ascii();
-    found_num = FindWord(key, found_ids);
-    list->clear();
-    QTextCodec *codec = QTextCodec::codecForName("GBK");
-    GraphListViewItem item(1);
-    for (int i = 0; i < found_num; i++) {
-        char *path = GetPathNameByID(found_ids[i]);
-        printf("\n ************* pathName %s  *****************\n", path);
-        int off = file_name_offset(path, strlen(path));
-        char buf[512];
-        sprintf(buf, "%s: %s", key, path + off);
-        item.fill(0, codec->toUnicode(buf));
-        list->append(item);
-        free(path);
-    }
-    list->update();
-}
-
-LibraryWnd::~LibraryWnd()
-{
-    if (list != NULL)
-        delete list;
-    if (edit != NULL)
-        delete edit;
 }
 
 LibraryWnd::LibraryWnd(QWidget *parent, const char *name)
@@ -234,17 +148,103 @@ LibraryWnd::LibraryWnd(QWidget *parent, const char *name)
     setFocus();
 }
 
-void LibraryWnd::keyReleaseEvent(QKeyEvent *e)
+LibraryWnd::~LibraryWnd()
 {
-    switch (e->key()) {
-    case Key_Escape:
-        QTimer::singleShot(0, this, SLOT(Quit()));
-        break;
-    case Key_Up:
-        list->subLine();
-        break;
-    case Key_Down:
-        list->addLine();
-        break;
+    if (list != NULL)
+        delete list;
+    if (edit != NULL)
+        delete edit;
+}
+
+void LibraryWnd::SearchWord()
+{
+    QString s = edit->text().stripWhiteSpace();
+    char *key = (char *)s.ascii();
+    found_num = FindWord(key, found_ids);
+    list->clear();
+    QTextCodec *codec = QTextCodec::codecForName("GBK");
+    GraphListViewItem item(1);
+    for (int i = 0; i < found_num; i++) {
+        char *path = GetPathNameByID(found_ids[i]);
+        printf("\n ************* pathName %s  *****************\n", path);
+        int off = file_name_offset(path, strlen(path));
+        char buf[512];
+        sprintf(buf, "%s: %s", key, path + off);
+        item.fill(0, codec->toUnicode(buf));
+        list->append(item);
+        free(path);
     }
+    list->update();
+}
+
+void LibraryWnd::Help()
+{
+    T_help *help = help_show2("[图书馆]");
+    /* Vendor quirk: LibraryWnd has no slot HelpExit() */
+    connect(help, SIGNAL(destroyed()), this, SLOT(HelpExit()));
+}
+
+void LibraryWnd::Search()
+{
+    QCopChannel::send("QPE/TaskBar", "showInputMethod()");
+}
+
+void LibraryWnd::SelectedWordList(GraphListViewItem *item, int row, int column)
+{
+    printf("\n index %d , column  %d \n", row, column);
+    WordQueue *q = new WordQueue;
+    q->allocWordsMem(5);
+    int id = GetWordId(row);
+    q->appendId(id);
+    WordCardWnd *card = new WordCardWnd(q, 0, 0, 0, 0x11);
+    card->exec();
+}
+
+void LibraryWnd::wordLineEditTextChange(const QString &text)
+{
+    if (!edit->text().isEmpty()) {
+        QString s = text.stripWhiteSpace();
+        char *key = (char *)s.ascii();
+        QTextCodec *codec = QTextCodec::codecForName("GBK");
+        int first = FindFirstIDOfWord(key);
+        int az = GetAZIndexByID(first);
+        int n = list->getCountPerPage();
+        GraphListViewItem item(1);
+        for (int i = first; i < first + n; i++) {
+            int id = GetAZIndexByID(i);
+            char *path = GetPathNameByID(id);
+            if (path != NULL) {
+                char *word = GetMainWordById(id);
+                int off = file_name_offset(path, strlen(path));
+                char buf[512];
+                sprintf(buf, "%s: %s", word, path + off);
+                item.fill(0, codec->toUnicode(buf));
+                list->modify(item, i);
+            }
+        }
+        list->setStartLine(first);
+        list->setFocusIndex(first);
+        list->update();
+    }
+}
+
+void LibraryGraphListView::LibrarySetStartLine(int line)
+{
+    int n = getCountPerPage();
+    int start = line;
+    GraphListViewItem item(1);
+    QTextCodec *codec = QTextCodec::codecForName("GBK");
+    for (int i = start; i < start + n; i++) {
+        int id = GetAZIndexByID(i);
+        char *path = GetPathNameByID(id);
+        char *word = GetMainWordById(id);
+        int off = file_name_offset(path, strlen(path));
+        char buf[512];
+        sprintf(buf, "%s: %s", word, path + off);
+        item.fill(0, codec->toUnicode(buf));
+        modify(item, i);
+    }
+    update();
+    setStartLine(start);
+    setFocusIndex(start);
 }

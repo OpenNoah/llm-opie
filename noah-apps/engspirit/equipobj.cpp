@@ -1,7 +1,5 @@
 /*
- * equipobj.cpp: EquipmentObject (vendor TU 0x4a1784..0x4a20e8), followed by
- * the hospital windows' dialog_scroll_end() / dialog_text_end() slots (the
- * vendor kept them in this TU).
+ * equipobj.cpp: EquipmentObject (vendor TU 0x4a10a0..0x4a1db0).
  *
  * Functions marked "unreferenced" have no vendor .dynsym entry; their names
  * are guessed.
@@ -9,31 +7,132 @@
 #include <iostream>
 
 #include "equipobj.h"
-#include "hospital.h"
-#include "prov_u05to09.h"
 
 using namespace std;
 
 /* unreferenced */
-QPixmap EquipmentObject::getPicture() const
+void EquipmentObject::setCoordinate(int x, int y)
 {
-    return picture;
+    x_coordinate = x;
+    y_coordinate = y;
 }
 
 /* unreferenced */
-void EquipmentObject::setPicture(QString file)
+int EquipmentObject::get_x_Coordinate()
 {
-    /* An empty "then" branch: the vendor's code tests the saved load()
-     * result after the temporary path is destroyed ("!" would be
-     * evaluated before). */
-    if (picture.load("/mnt/Data/pe/icons/equipment/" + file)) {
-    } else {
-        cout << " 装备图片装载失败 " << endl;
-    }
+    return x_coordinate;
 }
 
-EquipmentObject::~EquipmentObject()
+/* unreferenced */
+int EquipmentObject::get_y_Coordinate()
 {
+    return y_coordinate;
+}
+
+/* unreferenced */
+void EquipmentObject::set_put_Length()
+{
+    put_length = picture.size().width();
+}
+
+/* unreferenced */
+int EquipmentObject::get_putLength()
+{
+    return put_length;
+}
+
+/* unreferenced */
+void EquipmentObject::set_put_Width()
+{
+    put_width = picture.size().height();
+}
+
+/* unreferenced */
+int EquipmentObject::get_putWidth()
+{
+    return put_width;
+}
+
+void EquipmentObject::setCharm(int charm)
+{
+    this->charm = charm;
+}
+
+int EquipmentObject::getCharm()
+{
+    return charm;
+}
+
+void EquipmentObject::setStrong(int strong)
+{
+    this->strong = strong;
+}
+
+int EquipmentObject::getStrong()
+{
+    return strong;
+}
+
+void EquipmentObject::setBrains(int brains)
+{
+    this->brains = brains;
+}
+
+int EquipmentObject::getBrains()
+{
+    return brains;
+}
+
+void EquipmentObject::setBloodMax(int n)
+{
+    blood_max = n;
+}
+
+int EquipmentObject::getBloodMax()
+{
+    return blood_max;
+}
+
+void EquipmentObject::setDear(int dear)
+{
+    this->dear = dear;
+}
+
+int EquipmentObject::getDear()
+{
+    return dear;
+}
+
+void EquipmentObject::setMoodPerSec(int n)
+{
+    mood_per_sec = n;
+}
+
+int EquipmentObject::getMoodPerSec()
+{
+    return mood_per_sec;
+}
+
+void EquipmentObject::setBloodPerSec(int n)
+{
+    blood_per_sec = n;
+}
+
+int EquipmentObject::getBloodPerSec()
+{
+    return blood_per_sec;
+}
+
+/* unreferenced */
+void EquipmentObject::setPicture_ID(int id)
+{
+    picture_id = id;
+}
+
+/* unreferenced */
+int EquipmentObject::getPicture_ID()
+{
+    return picture_id;
 }
 
 EquipmentObject::EquipmentObject()
@@ -52,28 +151,23 @@ EquipmentObject::EquipmentObject()
     picture_id = 0;
 }
 
-/* The nurse's text has been read: healthy -> close; otherwise hide the text
- * and show the medicine (paintEvent) until "next" brings up the menu. */
-void T_hospital_dialog::dialog_scroll_end()
+EquipmentObject::~EquipmentObject()
 {
-    if (medicine == 0) {
-        delete this;
+}
+
+/* unreferenced */
+void EquipmentObject::setPicture(QString file)
+{
+    /* An empty "then" branch: the vendor's code tests the saved load()
+     * result after the temporary path is destroyed ("!" would be
+     * evaluated before). */
+    if (picture.load("/mnt/Data/pe/icons/equipment/" + file)) {
     } else {
-        text_view->hide();
-        show_medicine = true;
+        cout << " 装备图片装载失败 " << endl;
     }
 }
-
-void T_hospital_dialog::dialog_text_end()
+/* unreferenced */
+QPixmap EquipmentObject::getPicture() const
 {
-}
-
-void T_hospital_ok::dialog_scroll_end()
-{
-    delete this;
-}
-
-void T_hospital_fail::dialog_scroll_end()
-{
-    delete this;
+    return picture;
 }

@@ -1017,33 +1017,6 @@ GraphListView::~GraphListView()
         delete m_bgPixmap;
 }
 
-void GraphListView::mouseReleaseEvent(QMouseEvent *e)
-{
-    int line = m_pressLine;
-    m_pressLine = -1;
-    if (e->y() / m_lineHeight != line)
-        return;
-    if (line < m_showLines) {
-        int index = m_startLine + line;
-        int col = 0;
-        int x = e->x();
-        int sum = 0;
-        int n = m_items.count();
-        if (index < n) {
-            /* Vendor quirk: the column scan is bounded by the number of
-             * items, not by the number of columns (10). */
-            while (col < n) {
-                sum += m_columnWidth[col];
-                if (x < sum)
-                    break;
-                col++;
-            }
-            m_focusIndex = index;
-            emit clicked(&m_items[index], index, col);
-        }
-    }
-}
-
 void GraphListView::setHiForeColor(QColor c)
 {
     m_hasHiForeColor = true;
@@ -1272,6 +1245,56 @@ void GraphListView::setListTilePixmap(const QPixmap &p, int x, int y, int w, int
     bitBlt(m_tilePixmap, 0, 0, &p, x, y, w, h);
 }
 
+void GraphListView::setLineHeight(int h)
+{
+    m_lineHeight = h;
+}
+
+void GraphListView::clear()
+{
+    m_items.clear();
+    m_vbar->setEnabled(false);
+    m_vbar->setValue(0);
+    m_startLine = 0;
+    m_focusIndex = -1;
+}
+
+void GraphListView::mousePressEvent(QMouseEvent *e)
+{
+    m_pressLine = e->y() / m_lineHeight;
+    if (m_pressLine < m_showLines) {
+        if (m_pressLine + m_startLine >= m_items.count())
+            return;
+        m_focusIndex = m_pressLine + m_startLine;
+        update();
+    }
+}
+
+void GraphListView::setLineMargin(int x, int y)
+{
+    m_lineMarginX = x;
+    m_lineMarginY = y;
+}
+
+/* ---- GraphListViewItem ---- */
+
+GraphListViewItem &GraphListViewItem::operator=(const GraphListViewItem &other)
+{
+    /* Vendor quirk: the old columns are not freed (leak). */
+    copyItem(other);
+    return *this;
+}
+
+/* ---- NfbinFile ---- */
+
+bool NfbinFile::isOpen()
+{
+    if (m_fp)
+        return true;
+    else
+        return false;
+}
+
 void GraphListView::paintEvent(QPaintEvent *)
 {
     if (m_needInit)
@@ -1333,54 +1356,31 @@ void GraphListView::paintEvent(QPaintEvent *)
     wp.drawPixmap(0, 0, buf);
 }
 
-void GraphListView::setLineHeight(int h)
+void GraphListView::mouseReleaseEvent(QMouseEvent *e)
 {
-    m_lineHeight = h;
-}
-
-void GraphListView::clear()
-{
-    m_items.clear();
-    m_vbar->setEnabled(false);
-    m_vbar->setValue(0);
-    m_startLine = 0;
-    m_focusIndex = -1;
-}
-
-void GraphListView::mousePressEvent(QMouseEvent *e)
-{
-    m_pressLine = e->y() / m_lineHeight;
-    if (m_pressLine < m_showLines) {
-        if (m_pressLine + m_startLine >= m_items.count())
-            return;
-        m_focusIndex = m_pressLine + m_startLine;
-        update();
+    int line = m_pressLine;
+    m_pressLine = -1;
+    if (e->y() / m_lineHeight != line)
+        return;
+    if (line < m_showLines) {
+        int index = m_startLine + line;
+        int col = 0;
+        int x = e->x();
+        int sum = 0;
+        int n = m_items.count();
+        if (index < n) {
+            /* Vendor quirk: the column scan is bounded by the number of
+             * items, not by the number of columns (10). */
+            while (col < n) {
+                sum += m_columnWidth[col];
+                if (x < sum)
+                    break;
+                col++;
+            }
+            m_focusIndex = index;
+            emit clicked(&m_items[index], index, col);
+        }
     }
-}
-
-void GraphListView::setLineMargin(int x, int y)
-{
-    m_lineMarginX = x;
-    m_lineMarginY = y;
-}
-
-/* ---- GraphListViewItem ---- */
-
-GraphListViewItem &GraphListViewItem::operator=(const GraphListViewItem &other)
-{
-    /* Vendor quirk: the old columns are not freed (leak). */
-    copyItem(other);
-    return *this;
-}
-
-/* ---- NfbinFile ---- */
-
-bool NfbinFile::isOpen()
-{
-    if (m_fp)
-        return true;
-    else
-        return false;
 }
 
 QPixmap NfbinFile::getIdContent(int id)

@@ -7,6 +7,7 @@
  * T_start_win (auto_start = true); otherwise T_start_win opens directly.
  * T_empty_win is a black full-screen backdrop behind every window.
  */
+#include <iostream>     /* the vendor TU has the ios_base::Init static-init pair */
 #include <qpe/qpeapplication.h>
 #include <qtextcodec.h>
 #include <qcstring.h>

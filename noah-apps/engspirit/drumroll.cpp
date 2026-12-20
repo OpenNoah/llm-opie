@@ -22,22 +22,64 @@
 
 #include "drumroll.h"
 #include "timeinfochain.h"
-#include "prov_u22.h"
+#include "qpetsoundplayer.h"
+
+QDrumRoll::QDrumRoll(QWidget *parent, const char *name)
+    : QWidget(parent, name)
+{
+    timer = new QTimer(this);
+    connect(timer, SIGNAL(timeout()), SLOT(OnTimer()));
+    cur_time = 0;
+    for (unsigned int i = 0; i < 3; i++) {
+        QString file;
+        file.sprintf("%s%d.png", "/mnt/Data/pe/icons/Drum/", i + 1);
+        drums[i] = new QPixmap(QString(file.ascii()));
+        if (drums[i]->isNull())
+            printf("Error Load Pixmap %s\n", file.ascii());
+    }
+    puts("QDrumRoll()");
+    QPetSoundPlayer::StopPlay();
+}
+
+QDrumRoll::~QDrumRoll()
+{
+    puts("~QDrumRoll()");
+    QPetSoundPlayer::StopPlay();
+    for (unsigned int i = 0; i < 3; i++)
+        delete drums[i];
+}
+
+/* One letter per beat of the timing file ti; the song is mp3file. */
+void QDrumRoll::SetRollString(const QString &word, const std::string &ti,
+                              const std::string &mp3file)
+{
+    rolls.clear();
+    int i = 0;
+    int n = 0;
+    mp3 = mp3file;
+    TimeInfoChain chain(ti.c_str());
+    while (i < (int)word.length() && n < (int)chain.list.size()) {
+        QChar c = word[i];
+        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) {
+            RollString rs;
+            rs.ch = c;
+            rs.time = chain.list[n].time;
+            rs.type = chain.list[n].value;
+            n++;
+            rolls.push_back(rs);
+        } else if (!isascii((char)c)) {
+            /* Vendor quirk: the rest of the word is dropped. */
+            break;
+        }
+        i++;
+    }
+}
 
 RollString::RollString()
 {
     time = 0;
     ch = QChar(0);
     type = 0;
-}
-
-/* true 670 ms after the last letter's beat. */
-bool QDrumRoll::IsEnd()
-{
-    /* Vendor quirk: no check for an empty strip. */
-    if (rolls[rolls.size() - 1].time - cur_time < -669)
-        return true;
-    return false;
 }
 
 /* Puts the letter nearest to its beat into c; returns 1 (cool, < 200 ms),
@@ -68,17 +110,35 @@ int QDrumRoll::ClickDrum(QChar &c)
         return 4;
 }
 
-void QDrumRoll::Clear()
+/* true 670 ms after the last letter's beat. */
+bool QDrumRoll::IsEnd()
 {
-    rolls.clear();
-    repaint();
+    /* Vendor quirk: no check for an empty strip. */
+    if (rolls[rolls.size() - 1].time - cur_time < -669)
+        return true;
+    return false;
 }
 
-void QDrumRoll::StopRoll()
+void QDrumRoll::paintEvent(QPaintEvent *e)
 {
-    timer->stop();
+    paintRoll();
+}
+
+void QDrumRoll::OnTimer()
+{
+    cur_time += 30;
+    paintRoll();
+    if (IsEnd()) {
+        StopRoll();
+        emit FinishedPlay();
+    }
+}
+
+void QDrumRoll::StartRoll()
+{
     cur_time = 0;
-    QPetSoundPlayer::StopPlay();
+    timer->start(30);
+    QPetSoundPlayer::PlaySound(mp3.c_str(), false);
 }
 
 void QDrumRoll::paintRoll()
@@ -99,75 +159,15 @@ void QDrumRoll::paintRoll()
     bitBlt(this, 0, 0, &pix, 0, 0, pix.width(), pix.height());
 }
 
-void QDrumRoll::paintEvent(QPaintEvent *e)
+void QDrumRoll::StopRoll()
 {
-    paintRoll();
-}
-
-void QDrumRoll::StartRoll()
-{
+    timer->stop();
     cur_time = 0;
-    timer->start(30);
-    QPetSoundPlayer::PlaySound(mp3.c_str(), false);
+    QPetSoundPlayer::StopPlay();
 }
 
-void QDrumRoll::OnTimer()
-{
-    cur_time += 30;
-    paintRoll();
-    if (IsEnd()) {
-        StopRoll();
-        emit FinishedPlay();
-    }
-}
-
-/* One letter per beat of the timing file ti; the song is mp3file. */
-void QDrumRoll::SetRollString(const QString &word, const std::string &ti,
-                              const std::string &mp3file)
+void QDrumRoll::Clear()
 {
     rolls.clear();
-    int i = 0;
-    int n = 0;
-    mp3 = mp3file;
-    TimeInfoChain chain(ti.c_str());
-    while (i < (int)word.length() && n < (int)chain.size()) {
-        QChar c = word[i];
-        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) {
-            RollString rs;
-            rs.ch = c;
-            rs.time = chain[n].time;
-            rs.type = chain[n].value;
-            n++;
-            rolls.push_back(rs);
-        } else if (!isascii((char)c)) {
-            /* Vendor quirk: the rest of the word is dropped. */
-            break;
-        }
-        i++;
-    }
-}
-
-QDrumRoll::~QDrumRoll()
-{
-    puts("~QDrumRoll()");
-    QPetSoundPlayer::StopPlay();
-    for (unsigned int i = 0; i < 3; i++)
-        delete drums[i];
-}
-
-QDrumRoll::QDrumRoll(QWidget *parent, const char *name)
-    : QWidget(parent, name)
-{
-    timer = new QTimer(this);
-    connect(timer, SIGNAL(timeout()), SLOT(OnTimer()));
-    cur_time = 0;
-    for (unsigned int i = 0; i < 3; i++) {
-        QString file;
-        file.sprintf("%s%d.png", "/mnt/Data/pe/icons/Drum/", i + 1);
-        drums[i] = new QPixmap(QString(file.ascii()));
-        if (drums[i]->isNull())
-            printf("Error Load Pixmap %s\n", file.ascii());
-    }
-    puts("QDrumRoll()");
-    QPetSoundPlayer::StopPlay();
+    repaint();
 }

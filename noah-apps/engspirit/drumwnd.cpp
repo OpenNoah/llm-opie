@@ -20,90 +20,111 @@
 
 #include "drumwnd.h"
 #include "drumroll.h"
-#include "prov_u22.h"
-
-void DrumMainWnd::RatioChange(int pos)
-{
-    update();
-}
-
-void DrumMainWnd::PlaySound()
-{
-    if (!QPetSoundPlayer::IsIdle())
-        return;
-    queue->playSound(cur);
-}
-
-/* result: 1..4 shows cool/good/bad/miss. */
-void DrumMainWnd::RepaintUI(int result)
-{
-    QPixmap pix(*backgroundPixmap());
-    QPainter p(&pix);
-    QString s(word);
-    s.append(phon);
-    p.drawText(QPoint(36, 27), s);
-    p.setPen(QColor(110, 1, 1));
-    for (int i = 0; ratio->GetCurPos() + i < (int)explanation.count() && i < ratio->GetPageLen(); i++)
-        p.drawText(QPoint(16, i * 18 + 54), explanation[ratio->GetCurPos() + i]);
-    if (result > 0 && result < 5) {
-        if (!results[result - 1]->isNull())
-            p.drawPixmap(114, 180, *results[result - 1]);
-    }
-    chain.Paint(p);
-    if (!roll->isVisible()) {
-        QPixmap ready(QString("/mnt/Data/pe/icons/public/readygo.png"));
-        if (ready.isNull())
-            return;
-        p.drawPixmap((320 - ready.width()) / 2, 150, ready);
-    }
-    bitBlt(this, 0, 0, &pix, 0, 0, pix.width(), pix.height());
-}
+#include "mybutton.h"
+#include "qtextformat.h"
+#include "qpetsoundplayer.h"
+#include "qpetcontentratiobtn.h"
+#include "wordqueue.h"
 
 void DrumMainWnd::paintEvent(QPaintEvent *e)
 {
     RepaintUI(0);
 }
 
-void DrumMainWnd::RandomRollString(const QString &w)
+DrumMainWnd::DrumMainWnd(WordQueue &q, QWidget *parent, const char *name)
+    : QWidget(parent, name), music("/mnt/Data/pe/icons/Drum/")
 {
-    int n = rand() % music.Size();
-    roll->SetRollString(w, music[n].ti, music[n].mp3);
+    queue = &q;
+    InitUI();
+    InitWord(&q);
 }
 
-void DrumMainWnd::Start()
+DrumMainWnd::~DrumMainWnd()
 {
-    roll->show();
-    chain.RandomBlank(4);
-    chain.ReCalculLayout();
-    RandomRollString(example);
-    roll->StartRoll();
+    for (int i = 0; i < 4; i++)
+        delete results[i];
+}
+
+void DrumMainWnd::ExitBtnClick()
+{
+    queue->record();
+    delete this;
+    QPetSoundPlayer::StopPlay();    /* Vendor quirk: after delete this */
+}
+
+void DrumMainWnd::mouseReleaseEvent(QMouseEvent *e)
+{
     RepaintUI(0);
+    if (!roll->isVisible())
+        return;
+    if (chain.IsFinished())
+        FinishedPlay();
 }
 
-void DrumMainWnd::RefreshWord()
+void DrumMainWnd::FinishedPlay()
 {
-    word = queue->getWord(cur);
-    phon = queue->getPhon(cur);
-    QTextFormat::StringToStringList(queue->getExplanation(cur), explanation, 212, "noah", 16);
-    example = ColorChar::TrimChinese(queue->getExample(cur));
-    sound_btn->set_enable(queue->canSound(cur));
-    ratio->SetCurPos(0);
-    ratio->SetPageLen(2);
-    ratio->SetLength(explanation.count());
-    chain.SetString(example, 5);
-    PlaySound();
-    roll->Clear();
-}
-
-void DrumMainWnd::InitWord(WordQueue *q)
-{
-    cur = 0;
-    queue = q;
-    if (q != NULL) {
-        count = q->getWordNum();
+    roll->StopRoll();
+    if (queue == NULL)
+        return;
+    int r;
+    if (chain.GetResult()) {
+        QPetSoundPlayer::PlaySound(8, true);
+        r = queue->markAnswerStatus(cur, 1, true);
+    } else {
+        QPetSoundPlayer::PlaySound(9, true);
+        r = queue->markAnswerStatus(cur, 0, true);
+    }
+    if (r == 0) {
         RefreshWord();
+        roll->hide();
+    } else if (r == 2) {
+        NextBtnClick();
+    }
+    repaint();
+}
+
+void DrumMainWnd::NextBtnClick()
+{
+    roll->StopRoll();
+    if (cur + 1 >= count) {
+        queue->record();
+        delete this;
+    } else {
+        cur++;
+        RefreshWord();
+        roll->hide();
         repaint();
     }
+}
+
+void DrumMainWnd::mousePressEvent(QMouseEvent *e)
+{
+    if (!roll->isVisible()) {
+        QPixmap ready(QString("/mnt/Data/pe/icons/public/readygo.png"));
+        QRect r((320 - ready.width()) / 2, 150, ready.width(), ready.height());
+        if (r.contains(e->pos()))
+            Start();
+        return;
+    }
+    if (e->y() < 183 || e->y() > 240)
+        return;
+    if (e->x() >= 107 && e->x() <= 212)
+        ClickDrum();
+}
+
+void DrumMainWnd::ClickDrum()
+{
+    if (roll->IsEnd())
+        return;
+    QChar c;
+    int result = roll->ClickDrum(c);
+    if (result < 4) {
+        if (!chain.Hit(c))
+            result = 4;
+    } else {
+        chain.Miss();
+    }
+    RepaintUI(result);
 }
 
 void DrumMainWnd::InitUI()
@@ -145,103 +166,86 @@ void DrumMainWnd::InitUI()
     show();
 }
 
-void DrumMainWnd::ClickDrum()
+void DrumMainWnd::InitWord(WordQueue *q)
 {
-    if (roll->IsEnd())
-        return;
-    QChar c;
-    int result = roll->ClickDrum(c);
-    if (result < 4) {
-        if (!chain.Hit(c))
-            result = 4;
-    } else {
-        chain.Miss();
-    }
-    RepaintUI(result);
-}
-
-void DrumMainWnd::mousePressEvent(QMouseEvent *e)
-{
-    if (!roll->isVisible()) {
-        QPixmap ready(QString("/mnt/Data/pe/icons/public/readygo.png"));
-        QRect r((320 - ready.width()) / 2, 150, ready.width(), ready.height());
-        if (r.contains(e->pos()))
-            Start();
-        return;
-    }
-    if (e->y() < 183 || e->y() > 240)
-        return;
-    if (e->x() >= 107 && e->x() <= 212)
-        ClickDrum();
-}
-
-void DrumMainWnd::NextBtnClick()
-{
-    roll->StopRoll();
-    if (cur + 1 >= count) {
-        queue->record();
-        delete this;
-    } else {
-        cur++;
+    cur = 0;
+    queue = q;
+    if (q != NULL) {
+        count = q->getWordNum();
         RefreshWord();
-        roll->hide();
         repaint();
     }
 }
 
-void DrumMainWnd::FinishedPlay()
+void DrumMainWnd::RefreshWord()
 {
-    roll->StopRoll();
-    if (queue == NULL)
-        return;
-    int r;
-    if (chain.GetResult()) {
-        QPetSoundPlayer::PlaySound(8, true);
-        r = queue->markAnswerStatus(cur, 1, true);
-    } else {
-        QPetSoundPlayer::PlaySound(9, true);
-        r = queue->markAnswerStatus(cur, 0, true);
-    }
-    if (r == 0) {
-        RefreshWord();
-        roll->hide();
-    } else if (r == 2) {
-        NextBtnClick();
-    }
-    repaint();
+    word = queue->getWord(cur);
+    phon = queue->getPhon(cur);
+    QTextFormat::StringToStringList(queue->getExplanation(cur), explanation, 212, "noah", 16);
+    example = ColorChar::TrimChinese(queue->getExample(cur));
+    sound_btn->set_enable(queue->canSound(cur));
+    ratio->SetCurPos(0);
+    ratio->SetPageLen(2);
+    ratio->SetLength(explanation.count());
+    chain.SetString(example, 5);
+    PlaySound();
+    roll->Clear();
 }
 
-void DrumMainWnd::mouseReleaseEvent(QMouseEvent *e)
+void DrumMainWnd::Start()
 {
+    roll->show();
+    chain.RandomBlank(4);
+    chain.ReCalculLayout();
+    RandomRollString(example);
+    roll->StartRoll();
     RepaintUI(0);
-    if (!roll->isVisible())
+}
+
+void DrumMainWnd::RandomRollString(const QString &w)
+{
+    int n = rand() % music.Size();
+    roll->SetRollString(w, music.list[n].ti, music.list[n].mp3);
+}
+
+/* result: 1..4 shows cool/good/bad/miss. */
+void DrumMainWnd::RepaintUI(int result)
+{
+    QPixmap pix(*backgroundPixmap());
+    QPainter p(&pix);
+    QString s(word);
+    s.append(phon);
+    p.drawText(QPoint(36, 27), s);
+    p.setPen(QColor(110, 1, 1));
+    for (int i = 0; ratio->GetCurPos() + i < (int)explanation.count() && i < ratio->GetPageLen(); i++)
+        p.drawText(QPoint(16, i * 18 + 54), explanation[ratio->GetCurPos() + i]);
+    if (result > 0 && result < 5) {
+        if (!results[result - 1]->isNull())
+            p.drawPixmap(114, 180, *results[result - 1]);
+    }
+    chain.Paint(p);
+    if (!roll->isVisible()) {
+        QPixmap ready(QString("/mnt/Data/pe/icons/public/readygo.png"));
+        if (ready.isNull())
+            return;
+        p.drawPixmap((320 - ready.width()) / 2, 150, ready);
+    }
+    bitBlt(this, 0, 0, &pix, 0, 0, pix.width(), pix.height());
+}
+
+void DrumMainWnd::PlaySound()
+{
+    if (!QPetSoundPlayer::IsIdle())
         return;
-    if (chain.IsFinished())
-        FinishedPlay();
+    queue->playSound(cur);
 }
 
-void DrumMainWnd::ExitBtnClick()
+void DrumMainWnd::RatioChange(int pos)
 {
-    queue->record();
-    delete this;
-    QPetSoundPlayer::StopPlay();    /* Vendor quirk: after delete this */
+    update();
 }
 
-DrumMainWnd::~DrumMainWnd()
-{
-    for (int i = 0; i < 4; i++)
-        delete results[i];
-}
-
-DrumMainWnd::DrumMainWnd(WordQueue &q, QWidget *parent, const char *name)
-    : QWidget(parent, name), music("/mnt/Data/pe/icons/Drum/")
-{
-    queue = &q;
-    InitUI();
-    InitWord(&q);
-}
-
-DrumMainWnd *exe_drumgame(WordQueue &q)
+QWidget *exe_drumgame(WordQueue &q)
 {
     return new DrumMainWnd(q, 0, 0);
 }

@@ -34,6 +34,7 @@ public:
     hjxButton(QWidget *parent, const char *name, const char *normal, const char *down,
               void *data);
     ~hjxButton();
+    void unknown_55d2c0();          /* empty, unexported: class and name unknown */
 protected:
     void mousePressEvent(QMouseEvent *e);
     void mouseReleaseEvent(QMouseEvent *e);
@@ -156,6 +157,6 @@ private:
     QTimer *show_timer;             /* +0x1b4 ShowWord() */
 };
 
-QWidget *exe_basegame(WordQueue &queue);
+/* exe_basegame() is declared in wordqueue.h. */
 
 #endif

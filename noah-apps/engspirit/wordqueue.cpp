@@ -19,7 +19,10 @@
 
 #include "wordqueue.h"
 #include "lsrfile.h"
-#include "prov_u36to37.h"
+#include "nsrfile.h"
+#include "sysdict.h"
+#include "petrole.h"
+#include "wqwindows.h"
 
 void WordQueue::setScene(int scene)
 {
@@ -120,63 +123,6 @@ void WordQueue::popWidgetFromStack()
     }
 }
 
-void WordQueue::recycle_review_info()
-{
-    if (review_report != NULL) {
-        delete review_report;
-        review_report = NULL;
-    }
-}
-
-void WordQueue::reShow()
-{
-    if (stack_num > 0) {
-        stack[stack_num - 1]->show();
-        stack[stack_num - 1]->raise();
-    }
-}
-
-void WordQueue::clearWordList()
-{
-    int i;
-
-    if (words != NULL) {
-        for (i = 0; i < word_num; i++) {
-            if (words[i].word != NULL)
-                free(words[i].word);
-        }
-        free(words);
-        words = NULL;
-    }
-    word_num = 0;
-    if (skip_words != NULL) {
-        for (i = 0; i < skip_num; i++) {
-            if (skip_words[i].word != NULL)
-                free(skip_words[i].word);
-        }
-        free(skip_words);
-        skip_words = NULL;
-    }
-    skip_num = 0;
-}
-
-int WordQueue::allocSkipWordsMem(int n)
-{
-    if (skip_words != NULL) {
-        free(skip_words);
-        skip_words = NULL;
-        skip_max = 0;
-        skip_num = 0;
-    }
-    if (n <= 0)
-        return 0;
-    skip_words = (WordItem *)malloc(n * sizeof(WordItem));
-    if (skip_words == NULL)
-        return 0;
-    skip_max = n;
-    return 1;
-}
-
 int WordQueue::allocWordsMem(int n)
 {
     if (words != NULL) {
@@ -194,37 +140,400 @@ int WordQueue::allocWordsMem(int n)
     return 1;
 }
 
-void WordQueue::setLessonIndex(int index)
+void WordQueue::appendId(int id)
 {
-    printf("##################lesson index:%d\n", index);
-    lesson_index = index;
+    if (id > 0 && word_num < word_max) {
+        char *w = GetMainWordById(id);
+        if (w == NULL || *w == 0)
+            return;
+        words[word_num].id = id;
+        words[word_num].status = -2;
+        words[word_num].word = w;
+        word_num++;
+    }
 }
 
-int WordQueue::getExp(int i)
+WordQueue::WordQueue()
+    : QObject(0, 0)
 {
-    NsrFile *nsr = get_nsrhandle();
-    LsrFile *lsr = nsr->GetActiveLsrInfo();
-    IdTimeInfo *info = lsr->getIdInfo(words[i].id);
-    return lsr->calIdExp(lesson_index, info, review_mode != 0);
+    codec = qApp->defaultCodec();
+    word_num = 0;
+    word_max = 0;
+    words = NULL;
+    skip_num = 0;
+    skip_max = 0;
+    skip_words = NULL;
+    scene = -1;
+    review_mode = 0;
+    difficulty = 0;
+    lesson_index = -1;
+    sub_mode = 0;
+    reserved = 0;
+    review_report = NULL;
+    stack_num = 0;
 }
 
-int WordQueue::getGold(int i)
+WordQueue::~WordQueue()
 {
-    NsrFile *nsr = get_nsrhandle();
-    LsrFile *lsr = nsr->GetActiveLsrInfo();
-    IdTimeInfo *info = lsr->getIdInfo(words[i].id);
-    return lsr->calIdGold(lesson_index, info);
+    clearWordList();
+    if (review_report != NULL)
+        delete review_report;
 }
 
-void WordQueue::record()
+QString WordQueue::getPhon(int i)
+{
+    if (i < 0 || i >= word_num)
+        return tr("[]");
+    SysDict *dict = get_sysDictHandle();
+    if (words[i].word != NULL)
+        return dict->getPhon(words[i].word);
+    return tr("[]");
+}
+
+QString WordQueue::getExplanation(int i)
+{
+    QString s;
+
+    if (i < 0 || i >= word_num)
+        return s;
+    WordContent *c = GetWordContentById(words[i].id);
+    if (c != NULL) {
+        s = codec->toUnicode(c->explanation);
+        FreeWordContent(c);
+    }
+    return s.stripWhiteSpace();
+}
+
+/* The word's picture, or the pet's default background. */
+QPixmap WordQueue::getWordPixmap(int i)
+{
+    QPixmap pix;
+
+    if (i < 0 || i >= word_num)
+        return pix;
+    int count = GetPicCount(words[i].id);
+    if (count > 0) {
+        int len = 0;
+        unsigned char *data = GetPicContent(words[i].id, 0, &len);
+        if (data != NULL) {
+            pix.loadFromData(data, len);
+            free(data);
+        }
+    } else {
+        switch (pet->id) {
+        case 1:
+            pix.load("/mnt/Data/pe/icons/line/back_pix01.png");
+            break;
+        case 2:
+            pix.load("/mnt/Data/pe/icons/line/back_pix02.png");
+            break;
+        case 3:
+            pix.load("/mnt/Data/pe/icons/line/back_pix03.png");
+            break;
+        }
+    }
+    return pix;
+}
+
+bool WordQueue::canSound(int i)
+{
+    if (i < 0 || i >= word_num)
+        return false;
+    SysDict *dict = get_sysDictHandle();
+    bool ok = false;
+    if (words[i].word != NULL)
+        ok = dict->canSound(words[i].word);
+    return ok;
+}
+
+void WordQueue::playSound(int i)
+{
+    if (i < 0 || i >= word_num)
+        return;
+    SysDict *dict = get_sysDictHandle();
+    if (words[i].word != NULL)
+        dict->playSound(words[i].word);
+}
+
+void WordQueue::stopSound()
+{
+    SysDict *dict = get_sysDictHandle();
+    dict->stopPlay();
+}
+
+QString WordQueue::getExample(int i)
+{
+    QString s;
+
+    if (i < 0 || i >= word_num)
+        return s;
+    char *ex = GetLiJu(words[i].id);
+    if (ex != NULL) {
+        s = codec->toUnicode(ex);
+        free(ex);
+        return s.stripWhiteSpace();
+    }
+    return getWord(i);
+}
+
+QString WordQueue::getWord(int i)
+{
+    QString s;
+
+    if (i < 0 || i >= word_num)
+        return s;
+    if (words[i].word != NULL)
+        s = codec->toUnicode(words[i].word);
+    return s.stripWhiteSpace();
+}
+
+QStringList WordQueue::getTongYinWord(int i)
+{
+    int k;
+    char *w;
+    CWJLWordFlags *flags;
+    unsigned char has;
+    WordRelate **rel;
+    QStringList list;
+    int n;
+
+    if (i < 0 || i >= word_num)
+        return list;
+    flags = GetWordFlagsById(words[i].id);
+    if (flags != NULL) {
+        has = flags->flags[5];
+        free(flags);
+        n = 0;
+        if (!has || !GetTongYinCi(words[i].id, &n, &rel) || n == 0)
+            return list;
+        QString s;
+        w = 0;
+        for (k = 0; k < n; k++) {
+            if (rel[k]->id > 0)
+                w = GetMainWordById(rel[k]->id);
+            else
+                w = rel[k]->word;
+            if (w != NULL) {
+                s = codec->toUnicode(w);
+                list.append(s);
+            }
+            if (w != NULL && rel[k]->word != w)
+                free(w);
+            w = 0;
+        }
+        FreeWordRelate(n, rel);
+    }
+    return list;
+}
+
+QStringList WordQueue::getJinYiWord(int i)
+{
+    int k;
+    char *w;
+    CWJLWordFlags *flags;
+    unsigned char has;
+    WordRelate **rel;
+    QStringList list;
+    int n;
+
+    if (i < 0 || i >= word_num)
+        return list;
+    flags = GetWordFlagsById(words[i].id);
+    if (flags != NULL) {
+        has = flags->flags[2];
+        free(flags);
+        n = 0;
+        if (!has || !GetJinYiCi(words[i].id, &n, &rel) || n == 0)
+            return list;
+        QString s;
+        w = 0;
+        for (k = 0; k < n; k++) {
+            if (rel[k]->id > 0)
+                w = GetMainWordById(rel[k]->id);
+            else
+                w = rel[k]->word;
+            if (w != NULL) {
+                s = codec->toUnicode(w);
+                list.append(s);
+            }
+            if (w != NULL && rel[k]->word != w)
+                free(w);
+            w = 0;
+        }
+        FreeWordRelate(n, rel);
+    }
+    return list;
+}
+
+QStringList WordQueue::getFanYiWord(int i)
+{
+    int k;
+    char *w;
+    CWJLWordFlags *flags;
+    unsigned char has;
+    WordRelate **rel;
+    QStringList list;
+    int n;
+
+    if (i < 0 || i >= word_num)
+        return list;
+    flags = GetWordFlagsById(words[i].id);
+    if (flags != NULL) {
+        has = flags->flags[3];
+        free(flags);
+        n = 0;
+        if (!has || !GetFanYiCi(words[i].id, &n, &rel) || n == 0)
+            return list;
+        QString s;
+        w = 0;
+        for (k = 0; k < n; k++) {
+            if (rel[k]->id > 0)
+                w = GetMainWordById(rel[k]->id);
+            else
+                w = rel[k]->word;
+            if (w != NULL) {
+                s = codec->toUnicode(w);
+                list.append(s);
+            }
+            if (w != NULL && rel[k]->word != w)
+                free(w);
+            w = 0;
+        }
+        FreeWordRelate(n, rel);
+    }
+    return list;
+}
+
+QStringList WordQueue::getXingJinWord(int i)
+{
+    int k;
+    char *w;
+    CWJLWordFlags *flags;
+    unsigned char has;
+    WordRelate **rel;
+    QStringList list;
+    int n;
+
+    if (i < 0 || i >= word_num)
+        return list;
+    flags = GetWordFlagsById(words[i].id);
+    if (flags != NULL) {
+        has = flags->flags[4];
+        free(flags);
+        n = 0;
+        if (!has || !GetXiJinCi(words[i].id, &n, &rel) || n == 0)
+            return list;
+        QString s;
+        w = 0;
+        for (k = 0; k < n; k++) {
+            if (rel[k]->id > 0)
+                w = GetMainWordById(rel[k]->id);
+            else
+                w = rel[k]->word;
+            if (w != NULL) {
+                s = codec->toUnicode(w);
+                list.append(s);
+            }
+            if (w != NULL && rel[k]->word != w)
+                free(w);
+            w = 0;
+        }
+        FreeWordRelate(n, rel);
+    }
+    return list;
+}
+
+void WordQueue::appendSkipId(int id)
+{
+    if (id > 0 && skip_num < skip_max) {
+        char *w = GetMainWordById(id);
+        if (w == NULL || *w == 0)
+            return;
+        skip_words[skip_num].id = id;
+        skip_words[skip_num].status = -2;
+        skip_words[skip_num].word = w;
+        skip_num++;
+    }
+}
+
+/* Records the answer; with show, asks the player (ExciseResultWnd) and
+ * returns 2 to go on, 0 to repeat the word. */
+int WordQueue::markAnswerStatus(int i, int status, bool show)
+{
+    words[i].status = status;
+    if (show) {
+        ExciseResultWnd *w = new ExciseResultWnd(this, i, status, 0, 0, 0x11);
+        connect(w, SIGNAL(selectResult(int)), this, SLOT(got_mark_result(int)));
+        w->exec();
+        delete w;
+        if (mark_result == 2)
+            return 2;
+        if (mark_result == 1) {
+            WordCardWnd *c = new WordCardWnd(this, i, 0, 0, 0x11);
+            c->exec();
+            if (status == 1)
+                return 2;
+        }
+        return 0;
+    }
+    return 2;
+}
+
+/* Contest scenes pick a lesson; school scenes review first when words are
+ * due, else study. */
+void WordQueue::fill()
 {
     if (scene < 3) {
-        WordQueueContestRecordWnd *w = new WordQueueContestRecordWnd(this, 0, 0, 0x11);
-        w->exec();
+        enter_contest_word_fill();
     } else {
-        WordQueueSchoolRecordWnd *w = new WordQueueSchoolRecordWnd(this, 0, 0, 0x11);
-        w->exec();
+        NsrFile *nsr = get_nsrhandle();
+        review_report = nsr->generateReviewReport();
+        if (review_report->getTotalIdCount() > 0)
+            enter_review_word_fill();
+        else
+            enter_study_word_fill();
     }
+}
+
+void WordQueue::backFromSelectWordUI()
+{
+    popWidgetFromStack();
+    emit back();
+}
+
+void WordQueue::enter_contest_word_fill()
+{
+    ContestSelectLessonWnd *w = new ContestSelectLessonWnd(this, 0, 0, 0x11);
+    w->setDifficulty(difficulty);
+    w->setSubmode(sub_mode);
+    pushWidgetToStack(w);
+    connect(w, SIGNAL(destroyed()), this, SLOT(backFromSelectWordUI()));
+    w->show();
+}
+
+void WordQueue::enter_review_word_fill()
+{
+    ReviewSelectPnumWnd *w = new ReviewSelectPnumWnd(this, 0, 0, 0x11);
+    pushWidgetToStack(w);
+    connect(w, SIGNAL(back()), this, SLOT(backFromSelectWordUI()));
+    connect(w, SIGNAL(review_over()), this, SLOT(prepare_enter_study_word_fill()));
+    w->show();
+}
+
+void WordQueue::enter_study_word_fill()
+{
+    if (review_report != NULL)
+        QTimer::singleShot(0, this, SLOT(recycle_review_info()));
+    StudySelectGradeWnd *w = new StudySelectGradeWnd(this, 0, 0, 0x11);
+    pushWidgetToStack(w);
+    connect(w, SIGNAL(destroyed()), this, SLOT(backFromSelectWordUI()));
+    w->show();
+}
+
+void WordQueue::prepare_enter_study_word_fill()
+{
+    popWidgetFromStack();
+    QTimer::singleShot(0, this, SLOT(enter_study_word_fill()));
 }
 
 /* Scenes 0..2 are the contest games, 3..5 the school ones; scenes 3..5
@@ -266,398 +575,92 @@ WordQueueFunc WordQueue::getFunc()
     return f;
 }
 
-void WordQueue::prepare_enter_study_word_fill()
-{
-    popWidgetFromStack();
-    QTimer::singleShot(0, this, SLOT(enter_study_word_fill()));
-}
-
-void WordQueue::enter_study_word_fill()
-{
-    if (review_report != NULL)
-        QTimer::singleShot(0, this, SLOT(recycle_review_info()));
-    StudySelectGradeWnd *w = new StudySelectGradeWnd(this, 0, 0, 0x11);
-    pushWidgetToStack(w);
-    connect(w, SIGNAL(destroyed()), this, SLOT(backFromSelectWordUI()));
-    w->show();
-}
-
-void WordQueue::enter_review_word_fill()
-{
-    ReviewSelectPnumWnd *w = new ReviewSelectPnumWnd(this, 0, 0, 0x11);
-    pushWidgetToStack(w);
-    connect(w, SIGNAL(back()), this, SLOT(backFromSelectWordUI()));
-    connect(w, SIGNAL(review_over()), this, SLOT(prepare_enter_study_word_fill()));
-    w->show();
-}
-
-void WordQueue::enter_contest_word_fill()
-{
-    ContestSelectLessonWnd *w = new ContestSelectLessonWnd(this, 0, 0, 0x11);
-    w->setDifficulty(difficulty);
-    w->setSubmode(sub_mode);
-    pushWidgetToStack(w);
-    connect(w, SIGNAL(destroyed()), this, SLOT(backFromSelectWordUI()));
-    w->show();
-}
-
-void WordQueue::backFromSelectWordUI()
-{
-    popWidgetFromStack();
-    emit back();
-}
-
-/* Contest scenes pick a lesson; school scenes review first when words are
- * due, else study. */
-void WordQueue::fill()
+void WordQueue::record()
 {
     if (scene < 3) {
-        enter_contest_word_fill();
-    } else {
-        NsrFile *nsr = get_nsrhandle();
-        review_report = nsr->generateReviewReport();
-        if (review_report->getTotalIdCount() > 0)
-            enter_review_word_fill();
-        else
-            enter_study_word_fill();
-    }
-}
-
-/* Records the answer; with show, asks the player (ExciseResultWnd) and
- * returns 2 to go on, 0 to repeat the word. */
-int WordQueue::markAnswerStatus(int i, int status, bool show)
-{
-    words[i].status = status;
-    if (show) {
-        ExciseResultWnd *w = new ExciseResultWnd(this, i, status, 0, 0, 0x11);
-        connect(w, SIGNAL(selectResult(int)), this, SLOT(got_mark_result(int)));
+        WordQueueContestRecordWnd *w = new WordQueueContestRecordWnd(this, 0, 0, 0x11);
         w->exec();
-        delete w;
-        if (mark_result == 2)
-            return 2;
-        if (mark_result == 1) {
-            WordCardWnd *c = new WordCardWnd(this, i, 0, 0, 0x11);
-            c->exec();
-            if (status == 1)
-                return 2;
-        }
-        return 0;
-    }
-    return 2;
-}
-
-void WordQueue::appendSkipId(int id)
-{
-    if (id > 0 && skip_num < skip_max) {
-        char *w = GetMainWordById(id);
-        if (w == NULL || *w == 0)
-            return;
-        skip_words[skip_num].id = id;
-        skip_words[skip_num].status = -2;
-        skip_words[skip_num].word = w;
-        skip_num++;
-    }
-}
-
-void WordQueue::appendId(int id)
-{
-    if (id > 0 && word_num < word_max) {
-        char *w = GetMainWordById(id);
-        if (w == NULL || *w == 0)
-            return;
-        words[word_num].id = id;
-        words[word_num].status = -2;
-        words[word_num].word = w;
-        word_num++;
-    }
-}
-
-QStringList WordQueue::getXingJinWord(int i)
-{
-    int k;
-    char *w;
-    WordFlags *flags;
-    unsigned char has;
-    WordRelate **rel;
-    QStringList list;
-    int n;
-
-    if (i < 0 || i >= word_num)
-        return list;
-    flags = GetWordFlagsById(words[i].id);
-    if (flags != NULL) {
-        has = flags->xingjin;
-        free(flags);
-        n = 0;
-        if (!has || !GetXiJinCi(words[i].id, &n, &rel) || n == 0)
-            return list;
-        QString s;
-        w = 0;
-        for (k = 0; k < n; k++) {
-            if (rel[k]->id > 0)
-                w = GetMainWordById(rel[k]->id);
-            else
-                w = rel[k]->word;
-            if (w != NULL) {
-                s = codec->toUnicode(w);
-                list.append(s);
-            }
-            if (w != NULL && rel[k]->word != w)
-                free(w);
-            w = 0;
-        }
-        FreeWordRelate(n, rel);
-    }
-    return list;
-}
-
-QStringList WordQueue::getFanYiWord(int i)
-{
-    int k;
-    char *w;
-    WordFlags *flags;
-    unsigned char has;
-    WordRelate **rel;
-    QStringList list;
-    int n;
-
-    if (i < 0 || i >= word_num)
-        return list;
-    flags = GetWordFlagsById(words[i].id);
-    if (flags != NULL) {
-        has = flags->fanyi;
-        free(flags);
-        n = 0;
-        if (!has || !GetFanYiCi(words[i].id, &n, &rel) || n == 0)
-            return list;
-        QString s;
-        w = 0;
-        for (k = 0; k < n; k++) {
-            if (rel[k]->id > 0)
-                w = GetMainWordById(rel[k]->id);
-            else
-                w = rel[k]->word;
-            if (w != NULL) {
-                s = codec->toUnicode(w);
-                list.append(s);
-            }
-            if (w != NULL && rel[k]->word != w)
-                free(w);
-            w = 0;
-        }
-        FreeWordRelate(n, rel);
-    }
-    return list;
-}
-
-QStringList WordQueue::getJinYiWord(int i)
-{
-    int k;
-    char *w;
-    WordFlags *flags;
-    unsigned char has;
-    WordRelate **rel;
-    QStringList list;
-    int n;
-
-    if (i < 0 || i >= word_num)
-        return list;
-    flags = GetWordFlagsById(words[i].id);
-    if (flags != NULL) {
-        has = flags->jinyi;
-        free(flags);
-        n = 0;
-        if (!has || !GetJinYiCi(words[i].id, &n, &rel) || n == 0)
-            return list;
-        QString s;
-        w = 0;
-        for (k = 0; k < n; k++) {
-            if (rel[k]->id > 0)
-                w = GetMainWordById(rel[k]->id);
-            else
-                w = rel[k]->word;
-            if (w != NULL) {
-                s = codec->toUnicode(w);
-                list.append(s);
-            }
-            if (w != NULL && rel[k]->word != w)
-                free(w);
-            w = 0;
-        }
-        FreeWordRelate(n, rel);
-    }
-    return list;
-}
-
-QStringList WordQueue::getTongYinWord(int i)
-{
-    int k;
-    char *w;
-    WordFlags *flags;
-    unsigned char has;
-    WordRelate **rel;
-    QStringList list;
-    int n;
-
-    if (i < 0 || i >= word_num)
-        return list;
-    flags = GetWordFlagsById(words[i].id);
-    if (flags != NULL) {
-        has = flags->tongyin;
-        free(flags);
-        n = 0;
-        if (!has || !GetTongYinCi(words[i].id, &n, &rel) || n == 0)
-            return list;
-        QString s;
-        w = 0;
-        for (k = 0; k < n; k++) {
-            if (rel[k]->id > 0)
-                w = GetMainWordById(rel[k]->id);
-            else
-                w = rel[k]->word;
-            if (w != NULL) {
-                s = codec->toUnicode(w);
-                list.append(s);
-            }
-            if (w != NULL && rel[k]->word != w)
-                free(w);
-            w = 0;
-        }
-        FreeWordRelate(n, rel);
-    }
-    return list;
-}
-
-QString WordQueue::getWord(int i)
-{
-    QString s;
-
-    if (i < 0 || i >= word_num)
-        return s;
-    if (words[i].word != NULL)
-        s = codec->toUnicode(words[i].word);
-    return s.stripWhiteSpace();
-}
-
-QString WordQueue::getExample(int i)
-{
-    QString s;
-
-    if (i < 0 || i >= word_num)
-        return s;
-    char *ex = GetLiJu(words[i].id);
-    if (ex != NULL) {
-        s = codec->toUnicode(ex);
-        free(ex);
-        return s.stripWhiteSpace();
-    }
-    return getWord(i);
-}
-
-void WordQueue::stopSound()
-{
-    SysDict *dict = get_sysDictHandle();
-    dict->stopPlay();
-}
-
-void WordQueue::playSound(int i)
-{
-    if (i < 0 || i >= word_num)
-        return;
-    SysDict *dict = get_sysDictHandle();
-    if (words[i].word != NULL)
-        dict->playSound(words[i].word);
-}
-
-bool WordQueue::canSound(int i)
-{
-    if (i < 0 || i >= word_num)
-        return false;
-    SysDict *dict = get_sysDictHandle();
-    bool ok = false;
-    if (words[i].word != NULL)
-        ok = dict->canSound(words[i].word);
-    return ok;
-}
-
-/* The word's picture, or the pet's default background. */
-QPixmap WordQueue::getWordPixmap(int i)
-{
-    QPixmap pix;
-
-    if (i < 0 || i >= word_num)
-        return pix;
-    int count = GetPicCount(words[i].id);
-    if (count > 0) {
-        int len = 0;
-        unsigned char *data = GetPicContent(words[i].id, 0, &len);
-        if (data != NULL) {
-            pix.loadFromData(data, len);
-            free(data);
-        }
     } else {
-        switch (pet->id) {
-        case 1:
-            pix.load("/mnt/Data/pe/icons/line/back_pix01.png");
-            break;
-        case 2:
-            pix.load("/mnt/Data/pe/icons/line/back_pix02.png");
-            break;
-        case 3:
-            pix.load("/mnt/Data/pe/icons/line/back_pix03.png");
-            break;
+        WordQueueSchoolRecordWnd *w = new WordQueueSchoolRecordWnd(this, 0, 0, 0x11);
+        w->exec();
+    }
+}
+
+int WordQueue::getGold(int i)
+{
+    NsrFile *nsr = get_nsrhandle();
+    LsrFile *lsr = nsr->GetActiveLsrInfo();
+    IdTimeInfo *info = lsr->getIdInfo(words[i].id);
+    return lsr->calIdGold(lesson_index, info);
+}
+
+int WordQueue::getExp(int i)
+{
+    NsrFile *nsr = get_nsrhandle();
+    LsrFile *lsr = nsr->GetActiveLsrInfo();
+    IdTimeInfo *info = lsr->getIdInfo(words[i].id);
+    return lsr->calIdExp(lesson_index, info, review_mode != 0);
+}
+
+void WordQueue::setLessonIndex(int index)
+{
+    printf("##################lesson index:%d\n", index);
+    lesson_index = index;
+}
+
+int WordQueue::allocSkipWordsMem(int n)
+{
+    if (skip_words != NULL) {
+        free(skip_words);
+        skip_words = NULL;
+        skip_max = 0;
+        skip_num = 0;
+    }
+    if (n <= 0)
+        return 0;
+    skip_words = (WordItem *)malloc(n * sizeof(WordItem));
+    if (skip_words == NULL)
+        return 0;
+    skip_max = n;
+    return 1;
+}
+
+void WordQueue::clearWordList()
+{
+    int i;
+
+    if (words != NULL) {
+        for (i = 0; i < word_num; i++) {
+            if (words[i].word != NULL)
+                free(words[i].word);
         }
+        free(words);
+        words = NULL;
     }
-    return pix;
-}
-
-QString WordQueue::getExplanation(int i)
-{
-    QString s;
-
-    if (i < 0 || i >= word_num)
-        return s;
-    WordContent *c = GetWordContentById(words[i].id);
-    if (c != NULL) {
-        s = codec->toUnicode(c->explanation);
-        FreeWordContent(c);
-    }
-    return s.stripWhiteSpace();
-}
-
-QString WordQueue::getPhon(int i)
-{
-    if (i < 0 || i >= word_num)
-        return tr("[]");
-    SysDict *dict = get_sysDictHandle();
-    if (words[i].word != NULL)
-        return dict->getPhon(words[i].word);
-    return tr("[]");
-}
-
-WordQueue::~WordQueue()
-{
-    clearWordList();
-    if (review_report != NULL)
-        delete review_report;
-}
-
-WordQueue::WordQueue()
-    : QObject(0, 0)
-{
-    codec = qApp->defaultCodec();
     word_num = 0;
-    word_max = 0;
-    words = NULL;
+    if (skip_words != NULL) {
+        for (i = 0; i < skip_num; i++) {
+            if (skip_words[i].word != NULL)
+                free(skip_words[i].word);
+        }
+        free(skip_words);
+        skip_words = NULL;
+    }
     skip_num = 0;
-    skip_max = 0;
-    skip_words = NULL;
-    scene = -1;
-    review_mode = 0;
-    difficulty = 0;
-    lesson_index = -1;
-    sub_mode = 0;
-    reserved = 0;
-    review_report = NULL;
-    stack_num = 0;
+}
+
+void WordQueue::reShow()
+{
+    if (stack_num > 0) {
+        stack[stack_num - 1]->show();
+        stack[stack_num - 1]->raise();
+    }
+}
+
+void WordQueue::recycle_review_info()
+{
+    if (review_report != NULL) {
+        delete review_report;
+        review_report = NULL;
+    }
 }

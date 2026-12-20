@@ -15,22 +15,6 @@
 
 using namespace std;
 
-void MainEraserWindow::paintEvent(QPaintEvent *e)
-{
-    QPainter p(&pix_back);
-    bitBlt(&pix_back, 0, 0, pix_buffer, 0, 0, pix_buffer->size().width(),
-           pix_buffer->size().height());
-    bitBlt(this, 0, 0, &pix_back, 0, 0, pix_back.size().width(), pix_back.size().height());
-}
-
-MainEraserWindow::~MainEraserWindow()
-{
-    cout << endl << " **eraser** ==== MainEraserWindow::~MainEraserWindow ==== " << endl;
-    delete word_view;
-    delete bas_view;
-    delete pix_buffer;
-}
-
 MainEraserWindow::MainEraserWindow(WordQueue &queue, QWidget *parent, const char *name,
                                    WFlags f)
     : NMQWidget(parent, name, f)
@@ -56,7 +40,23 @@ MainEraserWindow::MainEraserWindow(WordQueue &queue, QWidget *parent, const char
     connect(bas_view, SIGNAL(eraser_word_show(int)), word_view, SLOT(error_wordShow(int)));
 }
 
-MainEraserWindow *exe_erasergame(WordQueue &queue)
+MainEraserWindow::~MainEraserWindow()
+{
+    cout << endl << " **eraser** ==== MainEraserWindow::~MainEraserWindow ==== " << endl;
+    delete word_view;
+    delete bas_view;
+    delete pix_buffer;
+}
+
+void MainEraserWindow::paintEvent(QPaintEvent *e)
+{
+    QPainter p(&pix_back);
+    bitBlt(&pix_back, 0, 0, pix_buffer, 0, 0, pix_buffer->size().width(),
+           pix_buffer->size().height());
+    bitBlt(this, 0, 0, &pix_back, 0, 0, pix_back.size().width(), pix_back.size().height());
+}
+
+QWidget *exe_erasergame(WordQueue &queue)
 {
     MainEraserWindow *w = new MainEraserWindow(queue, 0, 0, 17);
     qWarning("##Word num:%d", queue.getWordNum());

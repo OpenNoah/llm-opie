@@ -19,6 +19,8 @@
 #ifndef RANDTRIGGER_H
 #define RANDTRIGGER_H
 
+#include <iostream>     /* the vendor header includes it: its moc TU has the
+                           ios_base::Init static-init pair */
 #include <qwidget.h>
 #include <qpixmap.h>
 #include <qfont.h>
@@ -34,97 +36,9 @@ class QPainter;
 class QTimer;
 class QScreenWindows;
 class next_page_tip;
-
-/*
- * A text in pages of whole lines (wrapped to the width minus a margin),
- * drawn over a background (a copy of the parent's background at its place,
- * or the given pixmap). A click shows the next page; at the end it emits
- * text_end() once the last line is shown, and scroll_end() on the next
- * click. size 232
- */
-class myTextView : public QWidget
-{
-    Q_OBJECT
-public:
-    myTextView(QWidget *parent, QPixmap pix, bool parent_back, QString text, int x, int y,
-               int w, int h, bool flag, QFont font, QColor color);
-    ~myTextView();
-    int page_count();               /* never called; name is ours */
-    int page_show(int line);
-    void text_load(QString &text);
-    void text_reload(QString &text); /* never called; name is ours */
-protected:
-    void mouseReleaseEvent(QMouseEvent *e);
-    void paintEvent(QPaintEvent *e);
-public slots:
-    void btn_next_click();
-signals:
-    void text_end();
-    void scroll_end();
-public:
-    bool first_paint;               /* +0x99 set by the constructor, cleared by paintEvent */
-    int unused_9c;                  /* +0x9c */
-    QPainter *painter;              /* +0xa0 */
-    int unused_a4;                  /* +0xa4 */
-    QFont font;                     /* +0xa8 */
-    QColor color;                   /* +0xac */
-    int geo_x;                      /* +0xb4 */
-    int geo_y;                      /* +0xb8 */
-    int geo_w;                      /* +0xbc */
-    int geo_h;                      /* +0xc0 */
-    int val_c4;                     /* +0xc4 2, never read */
-    int line_spacing;               /* +0xc8 0 */
-    int margin;                     /* +0xcc 5 */
-    QStringList lines;              /* +0xd0 the wrapped lines */
-    int top_line;                   /* +0xd4 first line of the page shown */
-    int page_lines;                 /* +0xd8 lines per page */
-    QPixmap *back;                  /* +0xdc */
-    int line_height;                /* +0xe0 */
-    bool flag;                      /* +0xe4 constructor argument, never read */
-    bool text_ended;                /* +0xe5 the last line has been shown */
-};
-
-/* The penalty page (lost fight, failed escape question...). size 172 */
-class random_trigger_punish : public QWidget
-{
-    Q_OBJECT
-public:
-    random_trigger_punish(int monster_id);
-    ~random_trigger_punish();
-protected:
-    void paintEvent(QPaintEvent *e);
-    void mouseReleaseEvent(QMouseEvent *e);
-public slots:
-    void dialog_scroll_end();
-signals:
-    void FightAnswerSignal(int sel, bool won, int data);
-public:
-    myTextView *text_view;          /* +0x9c */
-    next_page_tip *next_tip;        /* +0xa0 */
-    QString result;                 /* +0xa4 "金币 - n" etc. */
-    bool show_result;               /* +0xa8 */
-};
-
-/* The reward page. size 172 */
-class random_trigger_prize : public QWidget
-{
-    Q_OBJECT
-public:
-    random_trigger_prize(int monster_id);
-    ~random_trigger_prize();
-protected:
-    void paintEvent(QPaintEvent *e);
-    void mouseReleaseEvent(QMouseEvent *e);
-public slots:
-    void dialog_scroll_end();
-signals:
-    void FightAnswerSignal(int sel, bool won, int data);
-public:
-    myTextView *text_view;          /* +0x9c */
-    next_page_tip *next_tip;        /* +0xa0 */
-    QString result;                 /* +0xa4 "金币 + n" etc. */
-    bool show_result;               /* +0xa8 */
-};
+class myTextView;
+class random_trigger_fight;
+class random_trigger_answer;
 
 /* The encounter: choose answer / fight / run away (the choices offered are
  * the bits 4/2/1 of the_FAData's selection mask). size 228 */
@@ -186,6 +100,48 @@ public:
     QRect rect_b;                   /* +0xc0 */
     QRect rect_c;                   /* +0xd0 */
     int unused_e0;                  /* +0xe0 */
+};
+
+/* The reward page. size 172 */
+class random_trigger_prize : public QWidget
+{
+    Q_OBJECT
+public:
+    random_trigger_prize(int monster_id);
+    ~random_trigger_prize();
+protected:
+    void paintEvent(QPaintEvent *e);
+    void mouseReleaseEvent(QMouseEvent *e);
+public slots:
+    void dialog_scroll_end();
+signals:
+    void FightAnswerSignal(int sel, bool won, int data);
+public:
+    myTextView *text_view;          /* +0x9c */
+    next_page_tip *next_tip;        /* +0xa0 */
+    QString result;                 /* +0xa4 "金币 + n" etc. */
+    bool show_result;               /* +0xa8 */
+};
+
+/* The penalty page (lost fight, failed escape question...). size 172 */
+class random_trigger_punish : public QWidget
+{
+    Q_OBJECT
+public:
+    random_trigger_punish(int monster_id);
+    ~random_trigger_punish();
+protected:
+    void paintEvent(QPaintEvent *e);
+    void mouseReleaseEvent(QMouseEvent *e);
+public slots:
+    void dialog_scroll_end();
+signals:
+    void FightAnswerSignal(int sel, bool won, int data);
+public:
+    myTextView *text_view;          /* +0x9c */
+    next_page_tip *next_tip;        /* +0xa0 */
+    QString result;                 /* +0xa4 "金币 - n" etc. */
+    bool show_result;               /* +0xa8 */
 };
 
 /* The fight. size 444 */
@@ -291,9 +247,60 @@ public:
     bool buttons_shown;             /* +0x1b8 */
 };
 
+/*
+ * A text in pages of whole lines (wrapped to the width minus a margin),
+ * drawn over a background (a copy of the parent's background at its place,
+ * or the given pixmap). A click shows the next page; at the end it emits
+ * text_end() once the last line is shown, and scroll_end() on the next
+ * click. size 232
+ */
+class myTextView : public QWidget
+{
+    Q_OBJECT
+public:
+    myTextView(QWidget *parent, QPixmap pix, bool parent_back, QString text, int x, int y,
+               int w, int h, bool flag, QFont font, QColor color);
+    ~myTextView();
+    int page_count();               /* never called; name is ours */
+    int page_show(int line);
+    void text_load(QString &text);
+    void text_reload(QString &text); /* never called; name is ours */
+protected:
+    void mouseReleaseEvent(QMouseEvent *e);
+    void paintEvent(QPaintEvent *e);
+public slots:
+    void btn_next_click();
+signals:
+    void text_end();
+    void scroll_end();
+public:
+    bool first_paint;               /* +0x99 set by the constructor, cleared by paintEvent */
+    int unused_9c;                  /* +0x9c */
+    QPainter *painter;              /* +0xa0 */
+    int unused_a4;                  /* +0xa4 */
+    QFont font;                     /* +0xa8 */
+    QColor color;                   /* +0xac */
+    int geo_x;                      /* +0xb4 */
+    int geo_y;                      /* +0xb8 */
+    int geo_w;                      /* +0xbc */
+    int geo_h;                      /* +0xc0 */
+    int val_c4;                     /* +0xc4 2, never read */
+    int line_spacing;               /* +0xc8 0 */
+    int margin;                     /* +0xcc 5 */
+    QStringList lines;              /* +0xd0 the wrapped lines */
+    int top_line;                   /* +0xd4 first line of the page shown */
+    int page_lines;                 /* +0xd8 lines per page */
+    QPixmap *back;                  /* +0xdc */
+    int line_height;                /* +0xe0 */
+    bool flag;                      /* +0xe4 constructor argument, never read */
+    bool text_ended;                /* +0xe5 the last line has been shown */
+};
+
 extern random_trigger_answer *answer_question_win;
 extern random_trigger_fight *fight_win;
 extern QPetFightAnswerData the_FAData;
 extern unsigned char fight_can_runaway;
+
+extern int shop_ress_class;         /* randtrigger.cpp: the shop's resource class */
 
 #endif

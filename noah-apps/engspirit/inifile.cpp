@@ -30,19 +30,8 @@
 
 #include "inifile.h"
 
-QString IniFile::getIniFileName()
+IniSection::~IniSection()
 {
-    return file_name;
-}
-
-QString IniLine::getValue()
-{
-    return value;
-}
-
-QString IniLine::getKey()
-{
-    return key;
 }
 
 QString IniSection::getName()
@@ -50,84 +39,50 @@ QString IniSection::getName()
     return name;
 }
 
-IniLine::~IniLine()
+IniSection::IniSection()
 {
+    name = "";
 }
 
 IniFile::~IniFile()
 {
 }
 
-IniSection::~IniSection()
+void IniSection::setName(char *name)
 {
+    QTextCodec *codec = qApp->defaultCodec();
+    this->name = codec->toUnicode(name);
 }
 
-IniLine *IniFile::ini_file_find_string(IniSection *section, char *key)
+void IniFile::ini_file_write_int(char *section, char *key, unsigned int value)
 {
-    IniLine *line;
-    QList<IniLine> *list = &section->lines;
+    QString str("");
 
-    for (line = list->first(); line != NULL; line = list->next()) {
-        if (strcasecmp(line->getKey().ascii(), key) == 0)
-            return line;
-    }
-    return NULL;
+    str.sprintf("%d", value);
+    ini_file_write_string(section, key, str);
 }
 
-IniSection *IniFile::ini_file_find_section(char *name)
+QString IniLine::getKey()
 {
-    IniSection *section;
-    QList<IniSection> *list = &sections;
-
-    for (section = list->first(); section != NULL; section = list->next()) {
-        if (section->getName().ascii() != NULL) {
-            if (strcasecmp(section->getName().ascii(), name) == 0)
-                return section;
-        }
-    }
-    return NULL;
+    return key;
 }
 
-bool IniFile::ini_file_read_string(char *section, char *key, QString &value)
+void IniLine::setKey(QString key)
 {
-    IniSection *sec;
-    IniLine *line;
-
-    if ((sec = ini_file_find_section(section)) == NULL)
-        return false;
-    if ((line = ini_file_find_string(sec, key)) == NULL)
-        return false;
-    value = line->getValue();
-    return true;
+    this->key = key;
 }
 
-/* Not referenced anywhere in the vendor binary (no .dynsym entry); the name
- * is a guess. Any value other than "0" reads as true. */
-bool IniFile::ini_file_read_bool(char *section, char *key, bool &value)
+IniLine *IniSection::ini_file_create_string(char *key, char *value)
 {
-    QString str;
+    IniLine *line = new IniLine;
+    QString str(key);
 
-    if (!ini_file_read_string(section, key, str)) {
-        value = false;
-        return false;
-    }
-    if (strcmp(str.ascii(), "0") == 0)
-        value = false;
-    else
-        value = true;
-    return true;
-}
-
-bool IniFile::ini_file_read_int(char *section, char *key, unsigned int &value)
-{
-    QString str;
-
-    if (!ini_file_read_string(section, key, str)) {
-        value = 0;
-        return false;
-    }
-    value = atoi(str.ascii());
-    return true;
+    line->setKey(str.simplifyWhiteSpace());
+    str = value;
+    line->setValue(str.simplifyWhiteSpace());
+    lines.setAutoDelete(true);
+    lines.append(line);
+    return line;
 }
 
 bool IniFile::ini_file_read_int(char *section, char *key, int &value)
@@ -147,33 +102,18 @@ void IniLine::setValue(QString value)
     this->value = value;
 }
 
-void IniLine::setKey(QString key)
+IniSection *IniFile::ini_file_find_section(char *name)
 {
-    this->key = key;
-}
+    IniSection *section;
+    QList<IniSection> *list = &sections;
 
-IniLine::IniLine()
-{
-    key = "";
-    value = "";
-}
-
-IniLine *IniSection::ini_file_create_string(char *key, char *value)
-{
-    IniLine *line = new IniLine;
-    QString str(key);
-
-    line->setKey(str.simplifyWhiteSpace());
-    str = value;
-    line->setValue(str.simplifyWhiteSpace());
-    lines.setAutoDelete(true);
-    lines.append(line);
-    return line;
-}
-
-IniSection::IniSection()
-{
-    name = "";
+    for (section = list->first(); section != NULL; section = list->next()) {
+        if (section->getName().ascii() != NULL) {
+            if (strcasecmp(section->getName().ascii(), name) == 0)
+                return section;
+        }
+    }
+    return NULL;
 }
 
 bool IniSection::ini_file_write_file(QFile *file)
@@ -188,72 +128,10 @@ bool IniSection::ini_file_write_file(QFile *file)
     return true;
 }
 
-bool IniFile::ini_file_write_file(char *file_name)
+IniLine::IniLine()
 {
-    QFile file((QString(file_name)));
-    bool ok = false;
-
-    if (!file.open(IO_WriteOnly | IO_Translate)) {
-        printf("file write error!");
-        return false;
-    }
-    QList<IniSection> list;
-    list = sections;
-    for (IniSection *section = list.first(); section != NULL; section = list.next()) {
-        ok = section->ini_file_write_file(&file);
-        if (!ok)
-            break;
-    }
-    return ok;
-}
-
-void IniSection::setName(char *name)
-{
-    QTextCodec *codec = qApp->defaultCodec();
-    this->name = codec->toUnicode(name);
-}
-
-IniSection *IniFile::ini_file_create_section(char *name)
-{
-    IniSection *section = new IniSection;
-
-    section->setName(name);
-    sections.setAutoDelete(true);
-    sections.append(section);
-    return section;
-}
-
-void IniFile::ini_file_write_string(char *section, char *key, QString value)
-{
-    IniSection *sec;
-    IniLine *line;
-
-    modified = true;
-    sec = ini_file_find_section(section);
-    if (sec == NULL)
-        sec = ini_file_create_section(section);
-    if ((line = ini_file_find_string(sec, key)) != NULL)
-        line->setValue(value.simplifyWhiteSpace());
-    else
-        sec->ini_file_create_string(key, (char *)value.ascii());
-}
-
-/* Not referenced anywhere in the vendor binary (no .dynsym entry); the name
- * is a guess. */
-void IniFile::ini_file_write_bool(char *section, char *key, bool value)
-{
-    if (value)
-        ini_file_write_string(section, key, QString("1"));
-    else
-        ini_file_write_string(section, key, QString("0"));
-}
-
-void IniFile::ini_file_write_int(char *section, char *key, unsigned int value)
-{
-    QString str("");
-
-    str.sprintf("%d", value);
-    ini_file_write_string(section, key, str);
+    key = "";
+    value = "";
 }
 
 IniFile::IniFile(QString file_name, bool create)
@@ -288,4 +166,126 @@ IniFile::IniFile(QString file_name, bool create)
         }
     }
     fclose(fp);
+}
+
+bool IniFile::ini_file_read_string(char *section, char *key, QString &value)
+{
+    IniSection *sec;
+    IniLine *line;
+
+    if ((sec = ini_file_find_section(section)) == NULL)
+        return false;
+    if ((line = ini_file_find_string(sec, key)) == NULL)
+        return false;
+    value = line->getValue();
+    return true;
+}
+
+IniLine *IniFile::ini_file_find_string(IniSection *section, char *key)
+{
+    IniLine *line;
+    QList<IniLine> *list = &section->lines;
+
+    for (line = list->first(); line != NULL; line = list->next()) {
+        if (strcasecmp(line->getKey().ascii(), key) == 0)
+            return line;
+    }
+    return NULL;
+}
+
+/* Not referenced anywhere in the vendor binary (no .dynsym entry); the name
+ * is a guess. */
+void IniFile::ini_file_write_bool(char *section, char *key, bool value)
+{
+    if (value)
+        ini_file_write_string(section, key, QString("1"));
+    else
+        ini_file_write_string(section, key, QString("0"));
+}
+
+IniSection *IniFile::ini_file_create_section(char *name)
+{
+    IniSection *section = new IniSection;
+
+    section->setName(name);
+    sections.setAutoDelete(true);
+    sections.append(section);
+    return section;
+}
+
+QString IniLine::getValue()
+{
+    return value;
+}
+
+void IniFile::ini_file_write_string(char *section, char *key, QString value)
+{
+    IniSection *sec;
+    IniLine *line;
+
+    modified = true;
+    sec = ini_file_find_section(section);
+    if (sec == NULL)
+        sec = ini_file_create_section(section);
+    if ((line = ini_file_find_string(sec, key)) != NULL)
+        line->setValue(value.simplifyWhiteSpace());
+    else
+        sec->ini_file_create_string(key, (char *)value.ascii());
+}
+
+IniLine::~IniLine()
+{
+}
+
+bool IniFile::ini_file_write_file(char *file_name)
+{
+    QFile file((QString(file_name)));
+    bool ok = false;
+
+    if (!file.open(IO_WriteOnly | IO_Translate)) {
+        printf("file write error!");
+        return false;
+    }
+    QList<IniSection> list;
+    list = sections;
+    for (IniSection *section = list.first(); section != NULL; section = list.next()) {
+        ok = section->ini_file_write_file(&file);
+        if (!ok)
+            break;
+    }
+    return ok;
+}
+
+bool IniFile::ini_file_read_int(char *section, char *key, unsigned int &value)
+{
+    QString str;
+
+    if (!ini_file_read_string(section, key, str)) {
+        value = 0;
+        return false;
+    }
+    value = atoi(str.ascii());
+    return true;
+}
+
+/* Not referenced anywhere in the vendor binary (no .dynsym entry); the name
+ * is a guess. Any value other than "0" reads as true. */
+bool IniFile::ini_file_read_bool(char *section, char *key, bool &value)
+{
+    QString str;
+
+    if (!ini_file_read_string(section, key, str)) {
+        value = false;
+        return false;
+    }
+    if (strcmp(str.ascii(), "0") == 0)
+        value = false;
+    else
+        value = true;
+    return true;
+}
+
+QString IniFile::getIniFileName()
+{
+    return file_name;
 }

@@ -16,9 +16,12 @@ struct TimeInfo
 };
 
 /* The lines of a .ti file ("h:m:s.ms<TAB>value"). */
-class TimeInfoChain : public std::vector<TimeInfo>
+class TimeInfoChain
 {
 public:
+    /* A member, not a base class: the vendor constructor and destructor call
+     * the complete-object (C1/D1) vector ctor/dtor. The name is a guess. */
+    std::vector<TimeInfo> list;
     TimeInfoChain(const char *file);
     ~TimeInfoChain();
 };

@@ -6,7 +6,9 @@
 #include <qregexp.h>
 
 #include "sysdict.h"
-#include "prov_u33to39.h"
+#include "nkbdict.h"
+#include "speakword.h"
+#include "dictdataparser.h"
 
 static SysDict sys_dict;
 
@@ -15,41 +17,17 @@ SysDict *get_sysDictHandle()
     return &sys_dict;
 }
 
-void SysDict::stopPlay()
+SysDict::SysDict()
 {
-    if (SpeakwordIsPlaying())
-        SpeakwordStop();
+    Nkb_DictInit("/mnt/Data/NewKeBiao.bin");
+    if (Speakword_Init("/mnt/Data/"))
+        SpeakwordSetMode(0);
 }
 
-QString SysDict::getMP3Name(const char *word)
+SysDict::~SysDict()
 {
-    QString name = QString::null;
-    int idx = Nkb_GetEntryIndexByHeadword(word, 0);
-    if (idx != -1) {
-        NkbEntry e;
-        if (Nkb_GetEntryByIndex(idx, &e) == 0)
-            return name;
-        name = e.mp3;
-    }
-    return name;
-}
-
-void SysDict::playSound(const char *word)
-{
-    if (SpeakwordIsPlaying())
-        return;
-    QString name = getMP3Name(word);
-    if (name == QString::null)
-        return;
-    SpeakwordByMp3Name(name.data());
-}
-
-bool SysDict::canSound(const char *word)
-{
-    QString name = getMP3Name(word);
-    if (name == QString::null)
-        return false;
-    return SpeakwordExistsByMp3Name(name.data()) != 0;
+    Nkb_DictFinal();
+    Speakword_Final();
 }
 
 QString SysDict::getPhon(const char *word)
@@ -69,15 +47,39 @@ QString SysDict::getPhon(const char *word)
     return r;
 }
 
-SysDict::~SysDict()
+bool SysDict::canSound(const char *word)
 {
-    Nkb_DictFinal();
-    Speakword_Final();
+    QString name = getMP3Name(word);
+    if (name == QString::null)
+        return false;
+    return SpeakwordExistsByMp3Name(name.data()) != 0;
 }
 
-SysDict::SysDict()
+void SysDict::playSound(const char *word)
 {
-    Nkb_DictInit("/mnt/Data/NewKeBiao.bin");
-    if (Speakword_Init("/mnt/Data/"))
-        SpeakwordSetMode(0);
+    if (SpeakwordIsPlaying())
+        return;
+    QString name = getMP3Name(word);
+    if (name == QString::null)
+        return;
+    SpeakwordByMp3Name(name.data());
+}
+
+QString SysDict::getMP3Name(const char *word)
+{
+    QString name = QString::null;
+    int idx = Nkb_GetEntryIndexByHeadword(word, 0);
+    if (idx != -1) {
+        NkbEntry e;
+        if (Nkb_GetEntryByIndex(idx, &e) == 0)
+            return name;
+        name = e.mp3;
+    }
+    return name;
+}
+
+void SysDict::stopPlay()
+{
+    if (SpeakwordIsPlaying())
+        SpeakwordStop();
 }

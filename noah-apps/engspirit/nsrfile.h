@@ -17,18 +17,7 @@
 #include <qdatetime.h>
 
 #include "lsrfile.h"
-
-/* The dictionary pack's description (DictInit(); same layout as cwjldict.h's). */
-struct DataPackInfo
-{
-    char rootName[0x100];   /* +0x000 */
-    char pathName[0x100];   /* +0x100 */
-    int fileId;             /* +0x200 */
-    int version;            /* +0x204 */
-    int createTime;         /* +0x208 */
-    int fileSize;           /* +0x20c */
-    int wordCount;          /* +0x210 */
-};
+#include "cwjldict.h"       /* DataPackInfo */
 
 /* The file header (56 bytes). */
 struct NsrHead

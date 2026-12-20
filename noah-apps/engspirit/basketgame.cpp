@@ -29,7 +29,6 @@
 #include "wordqueue.h"
 #include "qpetsoundplayer.h"
 #include "qtextformat.h"
-#include "prov_u19to21.h"
 
 void BasketGameWindow::unknown_570ae0()
 {
@@ -50,71 +49,89 @@ void bas_hjxButton::mousePressEvent(QMouseEvent *e)
     }
 }
 
-void BasketGameWindow::unknown_570c30(void *p)
+void BasketGameWindow::close_basket_demo()
 {
+    QTimer::singleShot(5, this, SLOT(realDestroy()));
 }
 
-const char *BasketGameWindow::get_input_text()
+void BasketGameWindow::NextPage()
 {
-    return "abb";
-}
-
-void BasketGameWindow::ball_btn_click()
-{
-}
-
-QRect BasketGameWindow::ball_area_Rect() const
-{
-    QRect r(160, 20, 300, 140);
-    return r;
-}
-
-QRect BasketGameWindow::ball_basket_area_Rect() const
-{
-    QRect r(50, 20, 100, 140);
-    return r;
-}
-
-QRect BasketGameWindow::move_area_Rect() const
-{
-    QRect r(281, 124, 15, 100);
-    return r;
-}
-
-QRect BasketGameWindow::paintRect() const
-{
-    QRect r(0, 0, 320, 240);
-    return r;
-}
-
-void BasketGameWindow::play_word_sound()
-{
-    if (wordqueue->canSound(word_index)) {
-        wordqueue->stopSound();
-        sound_btn->set_enable(true);
-        wordqueue->playSound(word_index);
-    } else {
-        sound_btn->set_enable(false);
-        printf("There isn't data for this Word:%d2008-7-17 14:38:14\n", word_index);
+    if (explain_list.count() > page * 2 + 2) {
+        page++;
+        up_btn->set_enable(true);
+        down_btn->set_enable(false);
     }
+    paintTraft();
 }
 
-int BasketGameWindow::move_stop_position()
+BasketGameWindow::BasketGameWindow(WordQueue &queue, QWidget *parent, const char *name,
+                                   WFlags f)
+    : NMQWidget(parent, name, f)
 {
-    if (move_y > 200 && move_y < 227)
-        stop_index = 3;
-    if (move_y > 174 && move_y < 201)
-        stop_index = 2;
-    if (move_y > 146 && move_y < 175)
-        stop_index = 1;
-    if (move_y > 120 && move_y < 147)
-        stop_index = 0;
-    printf("move_y的数值 %d\n", move_y);
-    return stop_index;
-}
-
-void BasketGameWindow::pe_playsound(void *p)
-{
+    QString explain;
+    setGeometry(0, 0, 320, 240);
+    pix_back = new QPixmap(QString("/mnt/Data/pe/icons/basket//baseball_back.png"));
+    setBackgroundPixmap(*pix_back);
+    word_label = new QLabel(QString(""), this);
+    word_label->setGeometry(45, 10, 270, 20);
+    word_label->setBackgroundOrigin(WindowOrigin);
+    word_label->setBackgroundPixmap(*pix_back);
+    QPalette pal;
+    QColor c(0, 0, 0);
+    c.setRgb(110, 0, 0);
+    pal.setColor(QColorGroup::Foreground, c);
+    word_label->setPalette(pal);
+    up_btn = new myButton(this, 0, 230, 36, 20, 20, "/mnt/Data/pe/icons/public//ClickUp.png",
+                          "/mnt/Data/pe/icons/public//ClickUp_Down.png", 0, 0,
+                          "/mnt/Data/pe/icons/public//ClickUp_Disable.png", false);
+    down_btn = new myButton(this, 0, 230, 68, 20, 20, "/mnt/Data/pe/icons/public//ClickDown.png",
+                            "/mnt/Data/pe/icons/public//ClickDown_Down.png", 0, 0,
+                            "/mnt/Data/pe/icons/public//ClickDown_Disable.png", true);
+    next_btn = new bas_hjxButton(this, 0, "/mnt/Data/pe/icons/public//Next.png",
+                                 "/mnt/Data/pe/icons/public//Next_Down.png", 0);
+    exit_btn = new bas_hjxButton(this, "next", "/mnt/Data/pe/icons/public//Exit.png",
+                                 "/mnt/Data/pe/icons/public//Exit_Down.png", 0);
+    sound_btn = new myButton(this, 0, 15, 12, 18, 14, "/mnt/Data/pe/icons/public//PlaySound.png",
+                             "/mnt/Data/pe/icons/public//PlaySound_Down.png", 0, 0,
+                             "/mnt/Data/pe/icons/public//PlaySound_Disable.png", true);
+    next_btn->setGeometry(255, 64, 58, 27);
+    exit_btn->setGeometry(255, 35, 58, 27);
+    connect(exit_btn, SIGNAL(clicked(void*)), this, SLOT(close_base_ap(void *)));
+    connect(next_btn, SIGNAL(clicked(void*)), this, SLOT(refresh_label(void *)));
+    connect(sound_btn, SIGNAL(clicked(void*)), this, SLOT(pe_playsound(void *)));
+    connect(this, SIGNAL(basket_main_close()), this, SLOT(close_basket_demo()));
+    connect(down_btn, SIGNAL(clicked(void*)), this, SLOT(NextPage()));
+    connect(up_btn, SIGNAL(clicked(void*)), this, SLOT(LastPage()));
+    pic_loaded = false;
+    Init_basket_view();
+    move_timer = new QTimer(this);
+    connect(move_timer, SIGNAL(timeout()), this, SLOT(ChangeMove()));
+    ball_timer = new QTimer(this);
+    connect(ball_timer, SIGNAL(timeout()), this, SLOT(BasketballMove()));
+    connect(this, SIGNAL(word_down()), SLOT(show_result()));
+    wordqueue = &queue;
+    word_num = wordqueue->getWordNum();
+    word_index = 0;
+    cur_word = "";
+    QString word;
+    QString s;
+    cur_word = wordqueue->getWord(word_index);
+    word = wordqueue->getWord(word_index);
+    word.append(wordqueue->getPhon(word_index));
+    explain = wordqueue->getExplanation(word_index);
+    QTextFormat::StringToStringList(explain, explain_list, 212, "noah", 16);
+    page = 0;
+    if (explain_list.count() < 3) {
+        down_btn->set_enable(false);
+        up_btn->set_enable(false);
+    }
+    word_label->setText(word);
+    QRect r = paintRect();
+    pix_buffer = new QPixmap(r.size());
+    pix_buffer->fill(this, r.topLeft());
+    win_painter = new QPainter(this);
+    win_painter->end();
+    buf_painter = new QPainter(pix_buffer, this);
     if (wordqueue->canSound(word_index)) {
         sound_btn->set_enable(true);
         wordqueue->playSound(word_index);
@@ -122,14 +139,135 @@ void BasketGameWindow::pe_playsound(void *p)
         sound_btn->set_enable(false);
         printf("There isn't data for this Word:%d\n", word_index);
     }
+    word_timer = new QTimer(this);
+    connect(word_timer, SIGNAL(timeout()), this, SLOT(ShowWord()));
 }
 
-void BasketGameWindow::realDestroy()
+BasketGameWindow::~BasketGameWindow()
 {
+    if (buf_painter->isActive())
+        buf_painter->end();
+    if (win_painter->isActive())
+        win_painter->end();
+    if (up_btn != NULL)
+        delete up_btn;
+    if (down_btn != NULL)
+        delete down_btn;
+    if (next_btn != NULL)
+        delete next_btn;
+    if (exit_btn != NULL)
+        delete exit_btn;
+    if (sound_btn != NULL)
+        delete sound_btn;
+    if (word_label != NULL)
+        delete word_label;
+    if (move_timer != NULL)
+        delete move_timer;
+    if (ball_timer != NULL)
+        delete ball_timer;
+    if (word_timer != NULL)
+        delete word_timer;
+    if (win_painter != NULL)
+        delete win_painter;
+    if (buf_painter != NULL)
+        delete buf_painter;
+    if (pix_back != NULL)
+        delete pix_back;
+    if (pix_readygo != NULL)
+        delete pix_readygo;
+    if (pix_right != NULL)
+        delete pix_right;
+    if (pix_error != NULL)
+        delete pix_error;
+    if (pix_ball_gate != NULL)
+        delete pix_ball_gate;
+    if (pix_selectrect != NULL)
+        delete pix_selectrect;
+    if (pix_move != NULL)
+        delete pix_move;
+    if (pix_handleft != NULL)
+        delete pix_handleft;
+    if (pix_handright != NULL)
+        delete pix_handright;
+    if (pix_basketball != NULL)
+        delete pix_basketball;
+    puts("调用析构函数");
+}
+
+void BasketGameWindow::refresh_label(void *p)
+{
+    QString s1;
+    QString s2;
+    QString s3;
     move_timer->stop();
     ball_timer->stop();
     word_timer->stop();
-    delete this;
+    if (length < 5) {
+        if (right_count == 1)
+            wordqueue->markAnswerStatus(word_index, 1, false);
+        else
+            wordqueue->markAnswerStatus(word_index, 0, false);
+    } else if (length >= 5 && length <= 10) {
+        if (right_count == 2)
+            wordqueue->markAnswerStatus(word_index, 1, false);
+        else
+            wordqueue->markAnswerStatus(word_index, 0, false);
+    } else if (length > 10) {
+        if (right_count == 3)
+            wordqueue->markAnswerStatus(word_index, 1, false);
+        else
+            wordqueue->markAnswerStatus(word_index, 0, false);
+    }
+    word_label->show();
+    if (cur_status != 20) {
+        paintTraft();
+        next_pressed = true;
+        puts("next btn resed!!!");
+    }
+    cur_status = 20;
+    do_next_word();
+    paintTraft();
+    next_pressed = false;
+}
+
+bas_hjxButton::bas_hjxButton(QWidget *parent, const char *name, const char *normal,
+                             const char *down, void *d)
+    : QWidget(parent, name)
+{
+    data = d;
+    pix_normal = NULL;
+    pix_down = NULL;
+    if (normal != NULL) {
+        pix_normal = new QPixmap(QString(normal));
+        setBackgroundPixmap(*pix_normal);
+    }
+    if (down != NULL)
+        pix_down = new QPixmap(QString(down));
+}
+
+void BasketGameWindow::unknown_570c30(void *p)
+{
+}
+
+void BasketGameWindow::LastPage()
+{
+    if (page != 0) {
+        page--;
+        if (page == 0) {
+            up_btn->set_enable(false);
+            down_btn->set_enable(true);
+        }
+        paintTraft();
+    }
+}
+
+QWidget *exe_basketgame(WordQueue &queue)
+{
+    qWarning("Exe Shot Game");
+    BasketGameWindow *w = new BasketGameWindow(queue, 0, 0, 0);
+    w->resize(320, 240);
+    w->show();
+    return w;
 }
 
 void BasketGameWindow::keyPressEvent(QKeyEvent *e)
@@ -155,48 +293,219 @@ void BasketGameWindow::keyPressEvent(QKeyEvent *e)
     e->accept();
 }
 
-void BasketGameWindow::close_basket_demo()
-{
-    QTimer::singleShot(5, this, SLOT(realDestroy()));
-}
-
-void BasketGameWindow::close_base_ap(void *p)
+void BasketGameWindow::realDestroy()
 {
     move_timer->stop();
     ball_timer->stop();
     word_timer->stop();
-    if (length < 5) {
-        if (right_count == 1)
-            wordqueue->markAnswerStatus(word_index, 1, false);
-        else
-            wordqueue->markAnswerStatus(word_index, 0, false);
-    } else if (length >= 5 && length <= 10) {
-        if (right_count == 2)
-            wordqueue->markAnswerStatus(word_index, 1, false);
-        else
-            wordqueue->markAnswerStatus(word_index, 0, false);
-    } else if (length > 10) {
-        if (right_count == 3)
-            wordqueue->markAnswerStatus(word_index, 1, false);
-        else
-            wordqueue->markAnswerStatus(word_index, 0, false);
-    }
-    wordqueue->record();
     delete this;
 }
 
-/* Not identical: the vendor's then-block ends with a "b" to the epilogue
- * right after it (an empty else that survived to RTL). No plain C++ form
- * tried (empty else, else return, goto, label, do/while(0), switch/break,
- * dead locals) reproduces it; only inline asm would. */
-void BasketGameWindow::mouseReleaseEvent(QMouseEvent *e)
+const char *BasketGameWindow::get_input_text()
 {
-    if (cur_status == 20 && start_pressed) {
-        cur_status = 0;
-        move_timer->start(100);
-        word_label->hide();
-        update();
+    return "abb";
+}
+
+void BasketGameWindow::ShowWord()
+{
+    paintTraft();
+    if (show_count > 49) {
+        show_count = 0;
+        word_timer->stop();
+    }
+}
+
+void BasketGameWindow::ChangeMove()
+{
+    move_y -= 2;
+    move_step += 2;
+    if (move_y < 121) {
+        move_y = 227;
+        move_step = 0;
+    }
+    paintTraft();
+}
+
+bas_hjxButton::~bas_hjxButton()
+{
+    delete pix_normal;
+    delete pix_down;
+}
+
+void bas_hjxButton::mouseReleaseEvent(QMouseEvent *e)
+{
+    switch (e->button()) {
+    case LeftButton:
+        if (pix_normal)
+            setBackgroundPixmap(*pix_normal);
+        emit clicked(data);
+        break;
+    }
+}
+
+void BasketGameWindow::BasketballMove()
+{
+    QRegion r(ballmoveRect());
+    QRegion r2(ball_basket_area_Rect());
+    QRect rc = ballmoveRect();
+    r = r.unite(QRegion(rc));
+    paintTraft();
+}
+
+void BasketGameWindow::ball_btn_click()
+{
+}
+
+QRect BasketGameWindow::ball_area_Rect() const
+{
+    QRect r(160, 20, 300, 140);
+    return r;
+}
+
+void BasketGameWindow::paintTraft()
+{
+    paintpixmapbak();
+    win_painter->begin(this);
+    win_painter->drawPixmap(0, 0, *pix_buffer);
+    win_painter->end();
+}
+
+void BasketGameWindow::load_picture()
+{
+    pix_readygo = new QPixmap(QString("/mnt/Data/pe/icons/public//readygo.png"));
+    pix_right = new QPixmap(QString("/mnt/Data/pe/icons/public//right.png"));
+    pix_error = new QPixmap(QString("/mnt/Data/pe/icons/public//error.png"));
+    pix_ball_gate = new QPixmap(QString("/mnt/Data/pe/icons/basket//ball_gate.png"));
+    pix_selectrect = new QPixmap(QString("/mnt/Data/pe/icons/basket//selectrect.png"));
+    pix_move = new QPixmap(QString("/mnt/Data/pe/icons/basket//move.png"));
+    pix_handleft = new QPixmap(QString("/mnt/Data/pe/icons/basket//handleft.png"));
+    pix_handright = new QPixmap(QString("/mnt/Data/pe/icons/basket//handright.png"));
+    pix_basketball = new QPixmap(QString("/mnt/Data/pe/icons/basket//basketball.png"));
+    pic_loaded = true;
+}
+
+QRect BasketGameWindow::ball_basket_area_Rect() const
+{
+    QRect r(50, 20, 100, 140);
+    return r;
+}
+
+QRect BasketGameWindow::move_area_Rect() const
+{
+    QRect r(281, 124, 15, 100);
+    return r;
+}
+
+void BasketGameWindow::mousePressEvent(QMouseEvent *e)
+{
+    QPoint p;
+    p = mapToGlobal(QPoint(e->x(), e->y()));
+    printf("游戏状态cur_status %d\n", cur_status);
+    if (cur_status == 20) {
+        word_label->show();
+        QPoint p2;
+        p2 = mapToGlobal(QPoint(e->x(), e->y()));
+        if (e->x() >= 85 && e->x() <= 204 && e->y() >= 140 && e->y() <= 170)
+            start_pressed = true;
+    }
+    if (cur_status == 0) {
+        if (e->x() >= 125 && e->x() <= 152 && e->y() >= 205 && e->y() <= 237) {
+            shooting = true;
+            move_timer->stop();
+            ball_timer->start(100);
+            cur_status = 1;
+            stop_index = move_stop_position();
+            if (stop_index == stop_index_r) {
+                is_right = true;
+                right_count++;
+            }
+            update();
+        }
+    }
+    if (cur_status == 6) {
+        if (e->x() >= 125 && e->x() <= 152 && e->y() >= 205 && e->y() <= 237) {
+            shooting = true;
+            flag_140 = false;
+            move_timer->stop();
+            ball_timer->start(100);
+            if (length > 4 && length < 11)
+                cur_status = 8;
+            if (length > 10)
+                cur_status = 9;
+            ball_y = 200;
+            stop_index = move_stop_position();
+            printf("mousePressEvent stop_index的数值 =%d\n", stop_index);
+            printf("mousePressEvent stop_index_r  =%d\n", stop_index_r);
+            if (stop_index == stop_index_r) {
+                is_right = true;
+                right_count++;
+                if (length > 4 && length < 11)
+                    right2 = true;
+                if (length > 10)
+                    right3a = true;
+            }
+            update();
+        }
+    }
+    if (cur_status == 10) {
+        if (e->x() >= 125 && e->x() <= 152 && e->y() >= 205 && e->y() <= 237) {
+            shooting = true;
+            flag_140 = false;
+            move_timer->stop();
+            ball_timer->start(100);
+            if (length > 10)
+                cur_status = 11;
+            ball_y = 200;
+            stop_index = move_stop_position();
+            printf("mousePressEvent stop_index的数值 =%d\n", stop_index);
+            printf("mousePressEvent stop_index_r  =%d\n", stop_index_r);
+            if (stop_index == stop_index_r) {
+                is_right = true;
+                right_count++;
+                if (length > 4 && length < 11)
+                    right2 = true;
+                if (length > 10)
+                    right3b = true;
+            }
+            update();
+        }
+    }
+    if (cur_status == 3) {
+        QPoint p3;
+        p3 = mapToGlobal(QPoint(e->x(), e->y()));
+        printf("p.x()的数值 %d\n", p3.x());
+        printf("e->y()的数值 %d\n", p3.y());
+        if (e->x() >= 113 && e->x() <= 142 && e->y() >= 156 && e->y() <= 175) {
+            Init_basket_view();
+            word_timer->stop();
+            cur_status = 20;
+            move_timer->start(100);
+            word_label->show();
+            rand();
+        }
+        if (e->x() >= 170 && e->x() <= 198 && e->y() >= 156 && e->y() <= 175) {
+            Init_basket_view();
+            word_timer->stop();
+            wordqueue->markAnswerStatus(word_index, 0, true);
+            word_label->show();
+        }
+    }
+}
+
+QRect BasketGameWindow::paintRect() const
+{
+    QRect r(0, 0, 320, 240);
+    return r;
+}
+
+void BasketGameWindow::pe_playsound(void *p)
+{
+    if (wordqueue->canSound(word_index)) {
+        sound_btn->set_enable(true);
+        wordqueue->playSound(word_index);
     } else {
+        sound_btn->set_enable(false);
+        printf("There isn't data for this Word:%d\n", word_index);
     }
 }
 
@@ -211,6 +520,26 @@ QRect BasketGameWindow::moveRect()
     }
     r.moveCenter(QPoint(move_x + 7, move_y + 10));
     return r;
+}
+
+int BasketGameWindow::move_stop_position()
+{
+    if (move_y > 200 && move_y < 227)
+        stop_index = 3;
+    if (move_y > 174 && move_y < 201)
+        stop_index = 2;
+    if (move_y > 146 && move_y < 175)
+        stop_index = 1;
+    if (move_y > 120 && move_y < 147)
+        stop_index = 0;
+    printf("move_y的数值 %d\n", move_y);
+    return stop_index;
+}
+
+void BasketGameWindow::paintEvent(QPaintEvent *e)
+{
+    if (use_paint)
+        paintTraft();
 }
 
 void BasketGameWindow::deal_input_word()
@@ -341,6 +670,58 @@ void BasketGameWindow::deal_input_word()
     word_dealt = true;
 }
 
+void BasketGameWindow::Init_basket_view()
+{
+    need_rand = false;
+    started = false;
+    is_right = false;
+    flag_13b = false;
+    cur_status = 20;
+    shooting = false;
+    move_x = 281;
+    move_y = 227;
+    ball_x = 120;
+    ball_y = 200;
+    rand_v = 0;
+    rand_r = 0;
+    stop_index = 0;
+    index_17c = 0;
+    level = 0;
+    right2 = false;
+    right3a = false;
+    start_pressed = false;
+    next_pressed = false;
+    length = 0;
+    instead_index0 = 0;
+    letter_index = 0;
+    index_e4 = 0;
+    stop_index_r = 0;
+    flag_13e = false;
+    move_step = 0;
+    ball_up = false;
+    flag_140 = false;
+    word_dealt = false;
+    right3b = false;
+    use_paint = true;
+    flag_146 = false;
+    count_150 = 0;
+    show_count = 0;
+    flag_148 = false;
+    flag_149 = false;
+    flag_14a = false;
+    flag_14b = false;
+    third_done = false;
+    right_count = 0;
+    if (!pic_loaded)
+        load_picture();
+    srand(time(0));
+    rand_v = rand();
+    rand_r = rand();
+}
+
+/* Vendor quirk: every "length >= 13" test below draws words of 13 or more
+ * letters at x + 30 and shorter ones at x + 10 (the vendor code branches to
+ * the x + 10 case when length < 13). */
 void BasketGameWindow::paintpixmapbak()
 {
     /* Loop counters: i for the letters/candidates, e0..e10 for the
@@ -521,7 +902,7 @@ void BasketGameWindow::paintpixmapbak()
                             count_150 = 0;
                         }
                     }
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
                         buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
                     } else {
@@ -536,7 +917,7 @@ void BasketGameWindow::paintpixmapbak()
                     QFont f11c(QString("noah"), 24, 50, false);
                     f11c.setBold(true);
                     buf_painter->setFont(f11c);
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
                         buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
                     } else {
@@ -551,7 +932,7 @@ void BasketGameWindow::paintpixmapbak()
                     QFont f118(QString("noah"), 24, 50, false);
                     f118.setBold(true);
                     buf_painter->setFont(f118);
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                     } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
@@ -610,18 +991,18 @@ void BasketGameWindow::paintpixmapbak()
             flag_149 = true;
             for (i = 0; i <= length; i++) {
                 if (instead_index0 == i) {
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                     } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
                     }
                 } else if ((instead_index1 == i) || (instead_index2 == i)) {
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
                     } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString("?"), 1);
                     }
-                } else if (length < 13) {
+                } else if (length >= 13) {
                     buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                 } else {
                     buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
@@ -714,7 +1095,7 @@ void BasketGameWindow::paintpixmapbak()
             }
         }
         if (length > 10) {
-            if (length < 13) {
+            if (length >= 13) {
                 for (i = 0; i <= length; i++) {
                     buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                 }
@@ -816,18 +1197,18 @@ void BasketGameWindow::paintpixmapbak()
             if (flag_149 != false) {
                 for (i = 0; i <= length; i++) {
                     if (instead_index0 == i) {
-                        if (length < 13) {
+                        if (length >= 13) {
                             buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                         } else {
                             buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
                         }
                     } else if ((instead_index1 == i) || (instead_index2 == i)) {
-                        if (length < 13) {
+                        if (length >= 13) {
                             buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
                         } else {
                             buf_painter->drawText(i * 19 + 10, 190, QString("?"), 1);
                         }
-                    } else if (length < 13) {
+                    } else if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                     } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
@@ -837,18 +1218,18 @@ void BasketGameWindow::paintpixmapbak()
             if (flag_14a != false) {
                 for (i = 0; i <= length; i++) {
                     if (instead_index1 == i) {
-                        if (length < 13) {
+                        if (length >= 13) {
                             buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                         } else {
                             buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
                         }
                     } else if (instead_index2 == i) {
-                        if (length < 13) {
+                        if (length >= 13) {
                             buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
                         } else {
                             buf_painter->drawText(i * 19 + 10, 190, QString("?"), 1);
                         }
-                    } else if (length < 13) {
+                    } else if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                     } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
@@ -858,12 +1239,12 @@ void BasketGameWindow::paintpixmapbak()
             if (flag_14b != false) {
                 for (i = 0; i <= length; i++) {
                     if (instead_index2 == i) {
-                        if (length < 13) {
+                        if (length >= 13) {
                             buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                         } else {
                             buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
                         }
-                    } else if (length < 13) {
+                    } else if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                     } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
@@ -989,7 +1370,7 @@ void BasketGameWindow::paintpixmapbak()
                             count_150 = 0;
                         }
                     }
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
                         buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
                     } else {
@@ -1004,7 +1385,7 @@ void BasketGameWindow::paintpixmapbak()
                     QFont fa8(QString("noah"), 24, 50, false);
                     fa8.setBold(true);
                     buf_painter->setFont(fa8);
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
                         buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
                     } else {
@@ -1019,7 +1400,7 @@ void BasketGameWindow::paintpixmapbak()
                     QFont fa4(QString("noah"), 24, 50, false);
                     fa4.setBold(true);
                     buf_painter->setFont(fa4);
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                     } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
@@ -1072,18 +1453,18 @@ void BasketGameWindow::paintpixmapbak()
             flag_14a = true;
             for (i = 0; i <= length; i++) {
                 if (instead_index1 == i) {
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                     } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
                     }
                 } else if (instead_index2 == i) {
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
                     } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString("?"), 1);
                     }
-                } else if (length < 13) {
+                } else if (length >= 13) {
                     buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                 } else {
                     buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
@@ -1141,12 +1522,12 @@ void BasketGameWindow::paintpixmapbak()
             flag_14a = false;
             for (i = 0; i <= length; i++) {
                 if (instead_index2 == i) {
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                     } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
                     }
-                } else if (length < 13) {
+                } else if (length >= 13) {
                     buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                 } else {
                     buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
@@ -1280,7 +1661,7 @@ void BasketGameWindow::paintpixmapbak()
                             count_150 = 0;
                         }
                     }
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
                         buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
                     } else {
@@ -1295,7 +1676,7 @@ void BasketGameWindow::paintpixmapbak()
                     QFont f58(QString("noah"), 24, 50, false);
                     f58.setBold(true);
                     buf_painter->setFont(f58);
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                     } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
@@ -1350,12 +1731,12 @@ void BasketGameWindow::paintpixmapbak()
         if (length > 10) {
             for (i = 0; i <= length; i++) {
                 if (instead_index0 == i) {
-                    if (length < 13) {
+                    if (length >= 13) {
                         buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                     } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
                     }
-                } else if (length < 13) {
+                } else if (length >= 13) {
                     buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                 } else {
                     buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
@@ -1402,14 +1783,6 @@ void BasketGameWindow::paintpixmapbak()
         }
         buf_painter->end();
     }
-}
-
-void BasketGameWindow::paintTraft()
-{
-    paintpixmapbak();
-    win_painter->begin(this);
-    win_painter->drawPixmap(0, 0, *pix_buffer);
-    win_painter->end();
 }
 
 QRect BasketGameWindow::ballmoveRect()
@@ -1557,115 +1930,77 @@ QRect BasketGameWindow::ballmoveRect()
     return r;
 }
 
-void BasketGameWindow::paintEvent(QPaintEvent *e)
+/* Not identical: the vendor's then-block ends with a "b" to the epilogue
+ * right after it (an empty else that survived to RTL). No plain C++ form
+ * tried (empty else, else return, goto, label, do/while(0), switch/break,
+ * dead locals) reproduces it; only inline asm would. */
+void BasketGameWindow::mouseReleaseEvent(QMouseEvent *e)
 {
-    if (use_paint)
-        paintTraft();
-}
-
-void BasketGameWindow::ChangeMove()
-{
-    move_y -= 2;
-    move_step += 2;
-    if (move_y < 121) {
-        move_y = 227;
-        move_step = 0;
-    }
-    paintTraft();
-}
-
-void BasketGameWindow::ShowWord()
-{
-    paintTraft();
-    if (show_count > 49) {
-        show_count = 0;
-        word_timer->stop();
+    if (cur_status == 20 && start_pressed) {
+        cur_status = 0;
+        move_timer->start(100);
+        word_label->hide();
+        update();
+    } else {
     }
 }
 
-void BasketGameWindow::LastPage()
+void BasketGameWindow::close_base_ap(void *p)
 {
-    if (page != 0) {
-        page--;
-        if (page == 0) {
-            up_btn->set_enable(false);
-            down_btn->set_enable(true);
+    move_timer->stop();
+    ball_timer->stop();
+    word_timer->stop();
+    if (length < 5) {
+        if (right_count == 1)
+            wordqueue->markAnswerStatus(word_index, 1, false);
+        else
+            wordqueue->markAnswerStatus(word_index, 0, false);
+    } else if (length >= 5 && length <= 10) {
+        if (right_count == 2)
+            wordqueue->markAnswerStatus(word_index, 1, false);
+        else
+            wordqueue->markAnswerStatus(word_index, 0, false);
+    } else if (length > 10) {
+        if (right_count == 3)
+            wordqueue->markAnswerStatus(word_index, 1, false);
+        else
+            wordqueue->markAnswerStatus(word_index, 0, false);
+    }
+    wordqueue->record();
+    delete this;
+}
+
+void BasketGameWindow::show_result()
+{
+    QPainter p(this);
+    if (cur_status == 3) {
+        int r = wordqueue->markAnswerStatus(word_index, 0, true);
+        if (r == 2) {
+            do_next_word();
+            word_label->show();
+            update();
         }
-        paintTraft();
+        if (r == 0) {
+            Init_basket_view();
+            word_timer->stop();
+            cur_status = 20;
+            move_timer->stop();
+            word_label->show();
+            update();
+            word_label->show();
+            paintTraft();
+            move_timer->stop();
+        }
     }
-}
-
-void BasketGameWindow::NextPage()
-{
-    if (explain_list.count() > page * 2 + 2) {
-        page++;
-        up_btn->set_enable(true);
-        down_btn->set_enable(false);
+    if (cur_status == 2) {
+        cur_status = 5;
+        int r = wordqueue->markAnswerStatus(word_index, 1, true);
+        if (r == 2) {
+            do_next_word();
+            word_label->show();
+            paintTraft();
+        }
     }
-    paintTraft();
-}
-
-void BasketGameWindow::load_picture()
-{
-    pix_readygo = new QPixmap(QString("/mnt/Data/pe/icons/public//readygo.png"));
-    pix_right = new QPixmap(QString("/mnt/Data/pe/icons/public//right.png"));
-    pix_error = new QPixmap(QString("/mnt/Data/pe/icons/public//error.png"));
-    pix_ball_gate = new QPixmap(QString("/mnt/Data/pe/icons/basket//ball_gate.png"));
-    pix_selectrect = new QPixmap(QString("/mnt/Data/pe/icons/basket//selectrect.png"));
-    pix_move = new QPixmap(QString("/mnt/Data/pe/icons/basket//move.png"));
-    pix_handleft = new QPixmap(QString("/mnt/Data/pe/icons/basket//handleft.png"));
-    pix_handright = new QPixmap(QString("/mnt/Data/pe/icons/basket//handright.png"));
-    pix_basketball = new QPixmap(QString("/mnt/Data/pe/icons/basket//basketball.png"));
-    pic_loaded = true;
-}
-
-void BasketGameWindow::Init_basket_view()
-{
-    need_rand = false;
-    started = false;
-    is_right = false;
-    flag_13b = false;
-    cur_status = 20;
-    shooting = false;
-    move_x = 281;
-    move_y = 227;
-    ball_x = 120;
-    ball_y = 200;
-    rand_v = 0;
-    rand_r = 0;
-    stop_index = 0;
-    index_17c = 0;
-    level = 0;
-    right2 = false;
-    right3a = false;
-    start_pressed = false;
-    next_pressed = false;
-    length = 0;
-    instead_index0 = 0;
-    letter_index = 0;
-    index_e4 = 0;
-    stop_index_r = 0;
-    flag_13e = false;
-    move_step = 0;
-    ball_up = false;
-    flag_140 = false;
-    word_dealt = false;
-    right3b = false;
-    use_paint = true;
-    flag_146 = false;
-    count_150 = 0;
-    show_count = 0;
-    flag_148 = false;
-    flag_149 = false;
-    flag_14a = false;
-    flag_14b = false;
-    third_done = false;
-    right_count = 0;
-    if (!pic_loaded)
-        load_picture();
-    srand(time(0));
-    rand_v = rand();
-    rand_r = rand();
 }
 
 void BasketGameWindow::do_next_word()
@@ -1722,347 +2057,14 @@ void BasketGameWindow::do_next_word()
     }
 }
 
-void BasketGameWindow::refresh_label(void *p)
+void BasketGameWindow::play_word_sound()
 {
-    QString s1;
-    QString s2;
-    QString s3;
-    move_timer->stop();
-    ball_timer->stop();
-    word_timer->stop();
-    if (length < 5) {
-        if (right_count == 1)
-            wordqueue->markAnswerStatus(word_index, 1, false);
-        else
-            wordqueue->markAnswerStatus(word_index, 0, false);
-    } else if (length >= 5 && length <= 10) {
-        if (right_count == 2)
-            wordqueue->markAnswerStatus(word_index, 1, false);
-        else
-            wordqueue->markAnswerStatus(word_index, 0, false);
-    } else if (length > 10) {
-        if (right_count == 3)
-            wordqueue->markAnswerStatus(word_index, 1, false);
-        else
-            wordqueue->markAnswerStatus(word_index, 0, false);
-    }
-    word_label->show();
-    if (cur_status != 20) {
-        paintTraft();
-        next_pressed = true;
-        puts("next btn resed!!!");
-    }
-    cur_status = 20;
-    do_next_word();
-    paintTraft();
-    next_pressed = false;
-}
-
-void BasketGameWindow::show_result()
-{
-    QPainter p(this);
-    if (cur_status == 3) {
-        int r = wordqueue->markAnswerStatus(word_index, 0, true);
-        if (r == 2) {
-            do_next_word();
-            word_label->show();
-            update();
-        }
-        if (r == 0) {
-            Init_basket_view();
-            word_timer->stop();
-            cur_status = 20;
-            move_timer->stop();
-            word_label->show();
-            update();
-            word_label->show();
-            paintTraft();
-            move_timer->stop();
-        }
-    }
-    if (cur_status == 2) {
-        cur_status = 5;
-        int r = wordqueue->markAnswerStatus(word_index, 1, true);
-        if (r == 2) {
-            do_next_word();
-            word_label->show();
-            paintTraft();
-        }
-    }
-}
-
-void BasketGameWindow::mousePressEvent(QMouseEvent *e)
-{
-    QPoint p;
-    p = mapToGlobal(QPoint(e->x(), e->y()));
-    printf("游戏状态cur_status %d\n", cur_status);
-    if (cur_status == 20) {
-        word_label->show();
-        QPoint p2;
-        p2 = mapToGlobal(QPoint(e->x(), e->y()));
-        if (e->x() >= 85 && e->x() <= 204 && e->y() >= 140 && e->y() <= 170)
-            start_pressed = true;
-    }
-    if (cur_status == 0) {
-        if (e->x() >= 125 && e->x() <= 152 && e->y() >= 205 && e->y() <= 237) {
-            shooting = true;
-            move_timer->stop();
-            ball_timer->start(100);
-            cur_status = 1;
-            stop_index = move_stop_position();
-            if (stop_index == stop_index_r) {
-                is_right = true;
-                right_count++;
-            }
-            update();
-        }
-    }
-    if (cur_status == 6) {
-        if (e->x() >= 125 && e->x() <= 152 && e->y() >= 205 && e->y() <= 237) {
-            shooting = true;
-            flag_140 = false;
-            move_timer->stop();
-            ball_timer->start(100);
-            if (length > 4 && length < 11)
-                cur_status = 8;
-            if (length > 10)
-                cur_status = 9;
-            ball_y = 200;
-            stop_index = move_stop_position();
-            printf("mousePressEvent stop_index的数值 =%d\n", stop_index);
-            printf("mousePressEvent stop_index_r  =%d\n", stop_index_r);
-            if (stop_index == stop_index_r) {
-                is_right = true;
-                right_count++;
-                if (length > 4 && length < 11)
-                    right2 = true;
-                if (length > 10)
-                    right3a = true;
-            }
-            update();
-        }
-    }
-    if (cur_status == 10) {
-        if (e->x() >= 125 && e->x() <= 152 && e->y() >= 205 && e->y() <= 237) {
-            shooting = true;
-            flag_140 = false;
-            move_timer->stop();
-            ball_timer->start(100);
-            if (length > 10)
-                cur_status = 11;
-            ball_y = 200;
-            stop_index = move_stop_position();
-            printf("mousePressEvent stop_index的数值 =%d\n", stop_index);
-            printf("mousePressEvent stop_index_r  =%d\n", stop_index_r);
-            if (stop_index == stop_index_r) {
-                is_right = true;
-                right_count++;
-                if (length > 4 && length < 11)
-                    right2 = true;
-                if (length > 10)
-                    right3b = true;
-            }
-            update();
-        }
-    }
-    if (cur_status == 3) {
-        QPoint p3;
-        p3 = mapToGlobal(QPoint(e->x(), e->y()));
-        printf("p.x()的数值 %d\n", p3.x());
-        printf("e->y()的数值 %d\n", p3.y());
-        if (e->x() >= 113 && e->x() <= 142 && e->y() >= 156 && e->y() <= 175) {
-            Init_basket_view();
-            word_timer->stop();
-            cur_status = 20;
-            move_timer->start(100);
-            word_label->show();
-            rand();
-        }
-        if (e->x() >= 170 && e->x() <= 198 && e->y() >= 156 && e->y() <= 175) {
-            Init_basket_view();
-            word_timer->stop();
-            wordqueue->markAnswerStatus(word_index, 0, true);
-            word_label->show();
-        }
-    }
-}
-
-void BasketGameWindow::BasketballMove()
-{
-    QRegion r(ballmoveRect());
-    QRegion r2(ball_basket_area_Rect());
-    QRect rc = ballmoveRect();
-    r = r.unite(QRegion(rc));
-    paintTraft();
-}
-
-void bas_hjxButton::mouseReleaseEvent(QMouseEvent *e)
-{
-    switch (e->button()) {
-    case LeftButton:
-        if (pix_normal)
-            setBackgroundPixmap(*pix_normal);
-        emit clicked(data);
-        break;
-    }
-}
-
-bas_hjxButton::~bas_hjxButton()
-{
-    delete pix_normal;
-    delete pix_down;
-}
-
-bas_hjxButton::bas_hjxButton(QWidget *parent, const char *name, const char *normal,
-                             const char *down, void *d)
-    : QWidget(parent, name)
-{
-    data = d;
-    pix_normal = NULL;
-    pix_down = NULL;
-    if (normal != NULL) {
-        pix_normal = new QPixmap(QString(normal));
-        setBackgroundPixmap(*pix_normal);
-    }
-    if (down != NULL)
-        pix_down = new QPixmap(QString(down));
-}
-
-BasketGameWindow::~BasketGameWindow()
-{
-    if (buf_painter->isActive())
-        buf_painter->end();
-    if (win_painter->isActive())
-        win_painter->end();
-    if (up_btn != NULL)
-        delete up_btn;
-    if (down_btn != NULL)
-        delete down_btn;
-    if (next_btn != NULL)
-        delete next_btn;
-    if (exit_btn != NULL)
-        delete exit_btn;
-    if (sound_btn != NULL)
-        delete sound_btn;
-    if (word_label != NULL)
-        delete word_label;
-    if (move_timer != NULL)
-        delete move_timer;
-    if (ball_timer != NULL)
-        delete ball_timer;
-    if (word_timer != NULL)
-        delete word_timer;
-    if (win_painter != NULL)
-        delete win_painter;
-    if (buf_painter != NULL)
-        delete buf_painter;
-    if (pix_back != NULL)
-        delete pix_back;
-    if (pix_readygo != NULL)
-        delete pix_readygo;
-    if (pix_right != NULL)
-        delete pix_right;
-    if (pix_error != NULL)
-        delete pix_error;
-    if (pix_ball_gate != NULL)
-        delete pix_ball_gate;
-    if (pix_selectrect != NULL)
-        delete pix_selectrect;
-    if (pix_move != NULL)
-        delete pix_move;
-    if (pix_handleft != NULL)
-        delete pix_handleft;
-    if (pix_handright != NULL)
-        delete pix_handright;
-    if (pix_basketball != NULL)
-        delete pix_basketball;
-    puts("调用析构函数");
-}
-
-BasketGameWindow::BasketGameWindow(WordQueue &queue, QWidget *parent, const char *name,
-                                   WFlags f)
-    : NMQWidget(parent, name, f)
-{
-    QString explain;
-    setGeometry(0, 0, 320, 240);
-    pix_back = new QPixmap(QString("/mnt/Data/pe/icons/basket//baseball_back.png"));
-    setBackgroundPixmap(*pix_back);
-    word_label = new QLabel(QString(""), this);
-    word_label->setGeometry(45, 10, 270, 20);
-    word_label->setBackgroundOrigin(WindowOrigin);
-    word_label->setBackgroundPixmap(*pix_back);
-    QPalette pal;
-    QColor c(0, 0, 0);
-    c.setRgb(110, 0, 0);
-    pal.setColor(QColorGroup::Foreground, c);
-    word_label->setPalette(pal);
-    up_btn = new myButton(this, 0, 230, 36, 20, 20, "/mnt/Data/pe/icons/public//ClickUp.png",
-                          "/mnt/Data/pe/icons/public//ClickUp_Down.png", 0, 0,
-                          "/mnt/Data/pe/icons/public//ClickUp_Disable.png", false);
-    down_btn = new myButton(this, 0, 230, 68, 20, 20, "/mnt/Data/pe/icons/public//ClickDown.png",
-                            "/mnt/Data/pe/icons/public//ClickDown_Down.png", 0, 0,
-                            "/mnt/Data/pe/icons/public//ClickDown_Disable.png", true);
-    next_btn = new bas_hjxButton(this, 0, "/mnt/Data/pe/icons/public//Next.png",
-                                 "/mnt/Data/pe/icons/public//Next_Down.png", 0);
-    exit_btn = new bas_hjxButton(this, "next", "/mnt/Data/pe/icons/public//Exit.png",
-                                 "/mnt/Data/pe/icons/public//Exit_Down.png", 0);
-    sound_btn = new myButton(this, 0, 15, 12, 18, 14, "/mnt/Data/pe/icons/public//PlaySound.png",
-                             "/mnt/Data/pe/icons/public//PlaySound_Down.png", 0, 0,
-                             "/mnt/Data/pe/icons/public//PlaySound_Disable.png", true);
-    next_btn->setGeometry(255, 64, 58, 27);
-    exit_btn->setGeometry(255, 35, 58, 27);
-    connect(exit_btn, SIGNAL(clicked(void*)), this, SLOT(close_base_ap(void *)));
-    connect(next_btn, SIGNAL(clicked(void*)), this, SLOT(refresh_label(void *)));
-    connect(sound_btn, SIGNAL(clicked(void*)), this, SLOT(pe_playsound(void *)));
-    connect(this, SIGNAL(basket_main_close()), this, SLOT(close_basket_demo()));
-    connect(down_btn, SIGNAL(clicked(void*)), this, SLOT(NextPage()));
-    connect(up_btn, SIGNAL(clicked(void*)), this, SLOT(LastPage()));
-    pic_loaded = false;
-    Init_basket_view();
-    move_timer = new QTimer(this);
-    connect(move_timer, SIGNAL(timeout()), this, SLOT(ChangeMove()));
-    ball_timer = new QTimer(this);
-    connect(ball_timer, SIGNAL(timeout()), this, SLOT(BasketballMove()));
-    connect(this, SIGNAL(word_down()), SLOT(show_result()));
-    wordqueue = &queue;
-    word_num = wordqueue->getWordNum();
-    word_index = 0;
-    cur_word = "";
-    QString word;
-    QString s;
-    cur_word = wordqueue->getWord(word_index);
-    word = wordqueue->getWord(word_index);
-    word.append(wordqueue->getPhon(word_index));
-    explain = wordqueue->getExplanation(word_index);
-    QTextFormat::StringToStringList(explain, explain_list, 212, "noah", 16);
-    page = 0;
-    if (explain_list.count() < 3) {
-        down_btn->set_enable(false);
-        up_btn->set_enable(false);
-    }
-    word_label->setText(word);
-    QRect r = paintRect();
-    pix_buffer = new QPixmap(r.size());
-    pix_buffer->fill(this, r.topLeft());
-    win_painter = new QPainter(this);
-    win_painter->end();
-    buf_painter = new QPainter(pix_buffer, this);
     if (wordqueue->canSound(word_index)) {
+        wordqueue->stopSound();
         sound_btn->set_enable(true);
         wordqueue->playSound(word_index);
     } else {
         sound_btn->set_enable(false);
-        printf("There isn't data for this Word:%d\n", word_index);
+        printf("There isn't data for this Word:%d2008-7-17 14:38:14\n", word_index);
     }
-    word_timer = new QTimer(this);
-    connect(word_timer, SIGNAL(timeout()), this, SLOT(ShowWord()));
-}
-
-BasketGameWindow *exe_basketgame(WordQueue &queue)
-{
-    qWarning("Exe Shot Game");
-    BasketGameWindow *w = new BasketGameWindow(queue, 0, 0, 0);
-    w->resize(320, 240);
-    w->show();
-    return w;
 }

@@ -76,6 +76,6 @@ private:
     myButton *sound_btn;            /* +0x148 */
 };
 
-MusicianMainWnd *exe_pianogame(WordQueue &queue);
+/* exe_pianogame() is declared in wordqueue.h. */
 
 #endif

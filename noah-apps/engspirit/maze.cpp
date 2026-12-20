@@ -29,11 +29,14 @@
 
 #include "maze.h"
 
-/* .bss (reverse definition order): s_cols 0x73a820, s_rows 0x73a81c,
- * Maze 0x727c1c (60 x 80 cells), valibTrailPtList 0x727c10; names of the
- * file-local ones guessed */
-static int s_cols;
+/* .bss: valibTrailPtList 0x727c10, Maze 0x727c1c (60 x 80 cells), s_rows
+ * 0x73a81c, s_cols 0x73a820; names of the file-local ones guessed.
+ * g++ 4.1 lays out globals in definition order, then the file statics: each
+ * function (in source order) moves the statics it references, in reference
+ * order, to the front. Hence init_Maze (s_rows, s_cols, Maze) is defined after
+ * printmaze and before TravelMazeEx (Maze); emission order is unaffected. */
 static int s_rows;
+static int s_cols;
 static maze0 Maze[60][80];
 std::vector<MazePos0> valibTrailPtList;
 
@@ -101,6 +104,77 @@ void InitMaze2(maze0 (*maze)[80])
     }
 }
 
+bool DeQueue(queue *q, MazePos0 *pos)
+{
+    QueueNode *node = NULL;
+
+    if (q->front == NULL)
+        return false;
+    node = q->front;
+    q->front = q->front->next;
+    *pos = node->pos;
+    free(node);
+    return true;
+}
+
+queue *InitQueue()
+{
+    queue *q = NULL;
+
+    if ((q = (queue *)malloc(sizeof(queue))) == NULL)
+        return NULL;
+    q->front = q->rear = NULL;
+    return q;
+}
+
+bool EnQueue(queue *q, MazePos0 pos)
+{
+    QueueNode *node = NULL;
+
+    if (q == NULL)
+        return false;
+    if ((node = (QueueNode *)malloc(sizeof(QueueNode))) == NULL)
+        return false;
+    node->pos = pos;
+    node->next = NULL;
+    if (q->rear != NULL)
+        q->rear->next = node;
+    q->rear = node;
+    if (q->front == NULL)
+        q->front = node;
+    return true;
+}
+
+void DeQueueAll(queue *q)
+{
+    QueueNode *node = NULL;
+    QueueNode *next = NULL;
+
+    if (q->front != NULL) {
+        node = q->front;
+        while (node != NULL) {
+            next = node->next;
+            free(node);
+            node = next;
+        }
+    }
+}
+
+/* Debug dump of the maze's "pass" flags; never called (no vendor .dynsym
+ * entry), so the name is a guess. */
+void printmaze(maze0 (*maze)[80])
+{
+    int i;
+    int j;
+
+    putchar('\n');
+    for (i = 0; i < s_rows; i++) {
+        for (j = 0; j < s_cols; j++)
+            printf("%d ", maze[i][j].pass);
+        putchar('\n');
+    }
+}
+
 void init_Maze(void *map, int rows, int cols)
 {
     s_rows = rows + 2;
@@ -135,62 +209,6 @@ void printpass(maze0 (*maze)[80], int sx, int sy, int ex, int ey)
         pos.y = path[i].y - 1;
         valibTrailPtList.push_back(pos);
     }
-}
-
-void DeQueueAll(queue *q)
-{
-    QueueNode *node = NULL;
-    QueueNode *next = NULL;
-
-    if (q->front != NULL) {
-        node = q->front;
-        while (node != NULL) {
-            next = node->next;
-            free(node);
-            node = next;
-        }
-    }
-}
-
-bool DeQueue(queue *q, MazePos0 *pos)
-{
-    QueueNode *node = NULL;
-
-    if (q->front == NULL)
-        return false;
-    node = q->front;
-    q->front = q->front->next;
-    *pos = node->pos;
-    free(node);
-    return true;
-}
-
-bool EnQueue(queue *q, MazePos0 pos)
-{
-    QueueNode *node = NULL;
-
-    if (q == NULL)
-        return false;
-    if ((node = (QueueNode *)malloc(sizeof(QueueNode))) == NULL)
-        return false;
-    node->pos = pos;
-    node->next = NULL;
-    if (q->rear != NULL)
-        q->rear->next = node;
-    q->rear = node;
-    if (q->front == NULL)
-        q->front = node;
-    return true;
-}
-
-queue *InitQueue()
-{
-    queue *q = NULL;
-
-    if ((q = (queue *)malloc(sizeof(queue))) == NULL)
-        return NULL;
-    q->front = q->rear = NULL;
-    return q;
 }
 
 bool TravelMaze(maze0 (*maze)[80], int x, int y, int ex, int ey)

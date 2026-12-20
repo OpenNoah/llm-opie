@@ -8,15 +8,6 @@
 
 #include <qstring.h>
 
-/* One dictionary entry as filled by Nkb_GetEntryByIndex() (1800 bytes on
- * the vendor's stack; only the two fields used here are known). */
-struct NkbEntry
-{
-    char headword[255];     /* +0 (guess) */
-    char mp3[286];          /* +255 the pronunciation's mp3 name */
-    char phon[1259];        /* +541 the phonetic symbols (dictionary coding) */
-};
-
 /* size 1 (no data) */
 class SysDict
 {

@@ -154,7 +154,6 @@ private:
     QTimer *m_timer;            /* 0x140 */
 };
 
-QWidget *exe_shotgame(WordQueue &queue);
-QWidget *exe_swimgame(WordQueue &queue);
+/* exe_shotgame() and exe_swimgame() are declared in wordqueue.h. */
 
 #endif

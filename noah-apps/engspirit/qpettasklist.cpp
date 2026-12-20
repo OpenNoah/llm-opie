@@ -31,23 +31,10 @@ void QPetTaskList::keyReleaseEvent(QKeyEvent *e)
     }
 }
 
-void QPetTaskList::RefreshHintList()
+QPetTaskList::QPetTaskList(QWidget *parent, const char *name)
+    : QWidget(parent, name)
 {
-    int task = task_list->getFoucsIndex();
-    hint_list->clear();
-    QTextCodec *codec = QTextCodec::codecForName("GBK");
-    GraphListViewItem item(1);
-    for (int i = 0; i < 100; i++) {
-        char key[260];
-        sprintf(key, "task%d_hint%d", task, i);
-        const char *value = QMyDatabase::QueueValue(key);
-        if (value == NULL)
-            break;
-        item.fill(0, codec->toUnicode(value));
-        hint_list->append(item);
-        hint_list->update();
-    }
-    hint_list->setFocusIndex(0);
+    InitUI();
 }
 
 void QPetTaskList::selectedTaskList(GraphListViewItem *item, int row, int column)
@@ -55,14 +42,8 @@ void QPetTaskList::selectedTaskList(GraphListViewItem *item, int row, int column
     RefreshHintList();
 }
 
-void QPetTaskList::selectedTaskHint(GraphListViewItem *item, int row, int column)
+QPetTaskList::~QPetTaskList()
 {
-    int task = task_list->getFoucsIndex();
-    char key[256];
-    sprintf(key, "task%d_hint%d_nwf", task, row);
-    const char *value = QMyDatabase::QueueValue(key);
-    if (value != NULL)
-        QPetNwfPlayer::Play(value);
 }
 
 void QPetTaskList::InitUI()
@@ -131,12 +112,31 @@ void QPetTaskList::InitUI()
     show();
 }
 
-QPetTaskList::~QPetTaskList()
+void QPetTaskList::selectedTaskHint(GraphListViewItem *item, int row, int column)
 {
+    int task = task_list->getFoucsIndex();
+    char key[256];
+    sprintf(key, "task%d_hint%d_nwf", task, row);
+    const char *value = QMyDatabase::QueueValue(key);
+    if (value != NULL)
+        QPetNwfPlayer::Play(value);
 }
 
-QPetTaskList::QPetTaskList(QWidget *parent, const char *name)
-    : QWidget(parent, name)
+void QPetTaskList::RefreshHintList()
 {
-    InitUI();
+    int task = task_list->getFoucsIndex();
+    hint_list->clear();
+    QTextCodec *codec = QTextCodec::codecForName("GBK");
+    GraphListViewItem item(1);
+    for (int i = 0; i < 100; i++) {
+        char key[260];
+        sprintf(key, "task%d_hint%d", task, i);
+        const char *value = QMyDatabase::QueueValue(key);
+        if (value == NULL)
+            break;
+        item.fill(0, codec->toUnicode(value));
+        hint_list->append(item);
+        hint_list->update();
+    }
+    hint_list->setFocusIndex(0);
 }

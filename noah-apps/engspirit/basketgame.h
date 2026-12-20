@@ -186,6 +186,6 @@ private:
     QRect rect_1dc;                 /* +0x1dc */
 };
 
-BasketGameWindow *exe_basketgame(WordQueue &queue);
+/* exe_basketgame() is declared in wordqueue.h. */
 
 #endif

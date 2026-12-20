@@ -123,6 +123,8 @@ public:
     std::list<EquipmentObject *> *getEquipmentList();
     std::list<PetPrimp *> *getPrimpList();
     std::list<MissionRes *> *getMissList();
+    /* 0x48a760: empty, never referenced; class and name unknown */
+    void unknown_48a760();
 
     void set_weapon_id(int id);
     void set_protect_tool_id(int id);
@@ -198,5 +200,7 @@ private:
     std::list<PetPrimp *> *primp_list;              /* +0x9c catalogue */
     std::list<MissionRes *> *miss_list;             /* +0xa0 catalogue */
 };
+
+extern ResPack *res_pack;           /* newcreate.cpp */
 
 #endif

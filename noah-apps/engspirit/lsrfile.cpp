@@ -27,7 +27,171 @@
 #include <unistd.h>
 
 #include "lsrfile.h"
-#include "prov_u36to37.h"
+#include "nsrfile.h"
+
+/* The vendor .bss has 0x10 more after nsrfile's nsr_file (0x73ad50..0x73b000;
+ * wordqueue's __ioinit is at 0x73b010): something at 0x73b000, never
+ * referenced. Not in nsrfile.o (a global there is laid out before the static
+ * nsr_file, an unreferenced static is dropped); it could also be a trailing
+ * NsrFile member. Name ours. */
+int lsrfile_unused_000;             /* 0x73b000 */
+
+void LsrFile::save()
+{
+    if (fp != NULL) {
+        if (modified) {
+            fseek(fp, head.id_offset, SEEK_SET);
+            fwrite(ids, head.id_size, 1, fp);
+            fseek(fp, head.group_offset, SEEK_SET);
+            fwrite(groups, head.group_size, 1, fp);
+            modified = false;
+        }
+        sync();
+    }
+}
+
+/* Vendor quirk: when the constructor failed (no lib, bad file) fp, ids and
+ * groups were never initialised, and the destructor still tests them. */
+LsrFile::~LsrFile()
+{
+    if (fp != NULL) {
+        if (modified) {
+            fseek(fp, head.id_offset, SEEK_SET);
+            fwrite(ids, head.id_size, 1, fp);
+            fseek(fp, head.group_offset, SEEK_SET);
+            fwrite(groups, head.group_size, 1, fp);
+        }
+        fclose(fp);
+        sync();
+    }
+    if (ids != NULL)
+        free(ids);
+    if (groups != NULL)
+        free(groups);
+}
+
+/* Builds a fresh record for the library: one blank IdTimeInfo per word and
+ * the library's directory tree (breadth first). */
+int LsrFile::create_null_lsr_file(const char *lib, const char *path)
+{
+    int i;
+    NsrFile *nsr;
+    DataPackInfo *pack;
+    DirItem *e;
+    int prev;
+    int p;
+    unsigned int n;
+    int next;
+    IdTimeInfo blank;
+
+    nsr = get_nsrhandle();
+    if (!nsr->isValid())
+        return 0;
+    nsr->activeLib(lib);
+    pack = nsr->getDictPackInfo();
+    if (pack == NULL)
+        return 0;
+    fp = fopen(path, "w+");
+    if (fp == NULL)
+        return 0;
+
+    strcpy(head.magic, "LSR");
+    head.version = 9;
+    head.head_size = sizeof(LsrHead);
+    head.id_count = pack->wordCount;
+    head.id_offset = sizeof(LsrHead);
+    head.id_size = head.id_count * sizeof(IdTimeInfo);
+
+    memset(&blank, 0, sizeof(blank));
+    blank.potential = 1;
+    fseek(fp, head.id_offset, SEEK_SET);
+    for (i = 0; i < head.id_count; i++)
+        fwrite(&blank, sizeof(blank), 1, fp);
+    head.group_offset = head.id_offset + head.id_size;
+    head.lesson_count = 0;
+    head.first_lesson = 0;
+
+    QValueList<IdGroupInfo> list;
+    DirContent dc;
+    IdGroupInfo g;
+    char dir[256];
+    char buf[256];
+    memset(&g, 0, sizeof(g));
+    g.type = 1;
+    g.first_id = 1;
+    g.name[0] = '/';
+    strcpy(g.name + 1, pack->rootName);
+    g.parent = -1;
+    g.child = -1;
+    g.brother = -1;
+    list.append(g);
+
+    n = 0;
+    next = 1;
+    for (;;) {
+        if (n >= list.count())
+            break;
+        g = list[n];
+        if (g.type == 0)
+            break;
+        strcpy(dir, g.name);
+        for (p = g.parent; p >= 0; p = list[p].parent) {
+            sprintf(buf, "%s%s", list[p].name, dir);
+            strcpy(dir, buf);
+        }
+        if (!GetDirContent(dir, &dc))
+            break;
+        prev = -1;
+        for (i = 0; i < dc.count; i++) {
+            e = dc.items[i];
+            g.type = e->type;
+            strcpy(g.name + 1, e->name);
+            memcpy(g.gold, e->flags, sizeof(g.gold));
+            g.parent = n;
+            g.child = -1;
+            g.brother = -1;
+            if (e->type == 1) {
+                g.first_id = 0xffffff;
+                g.id_count = 0;
+            } else {
+                sprintf(buf, "%s%s", dir, g.name);
+                g.first_id = GetFileFirstWordId(buf);
+                g.id_count = GetWordCountInFile(buf);
+                for (p = g.parent; p >= 0; p = list[p].parent) {
+                    if (list[p].first_id > g.first_id)
+                        list[p].first_id = g.first_id;
+                    list[p].id_count += g.id_count;
+                }
+                if (head.first_lesson == 0)
+                    head.first_lesson = next;
+                head.lesson_count++;
+            }
+            if (g.parent >= 0) {
+                if (prev < 0)
+                    list[g.parent].child = next;
+                else
+                    list[prev].brother = next;
+                prev = next;
+            }
+            list.append(g);
+            next++;
+        }
+        FreeDirContent(&dc);
+        n++;
+    }
+
+    head.group_count = next;
+    head.group_size = next * sizeof(IdGroupInfo);
+    fseek(fp, head.group_offset, SEEK_SET);
+    QValueListIterator<IdGroupInfo> it;
+    for (it = list.begin(); it != list.end(); ++it) {
+        g = *it;
+        fwrite(&g, sizeof(g), 1, fp);
+    }
+    fseek(fp, 0, SEEK_SET);
+    fwrite(&head, sizeof(LsrHead), 1, fp);
+    return 1;
+}
 
 bool LsrFile::isValid()
 {
@@ -160,11 +324,6 @@ int LibReviewInfo::getLessonNum()
     return lessons.count();
 }
 
-void LessonReviewInfo::appendWordId(int id)
-{
-    ids.append(id);
-}
-
 LessonReviewInfo::LessonReviewInfo()
 {
     lesson_index = 0;
@@ -175,71 +334,44 @@ LibReviewInfo::LibReviewInfo()
     lib_id = 0;
 }
 
-void LessonReviewInfo::clear()
+int LessonReviewInfo::getId(int i)
 {
-    ids.clear();
-}
-
-LessonReviewInfo::~LessonReviewInfo()
-{
-}
-
-/* Never called (the vendor binary does not export it). */
-void LibReviewInfo::clear()
-{
-    lessons.clear();
-}
-
-LibReviewInfo::~LibReviewInfo()
-{
-}
-
-/* Never called (the vendor binary does not export it). */
-LibReviewInfo &LibReviewInfo::operator=(const LibReviewInfo &o)
-{
-    lib_id = o.lib_id;
-    lessons = o.lessons;
-    return *this;
-}
-
-LibReviewInfo::LibReviewInfo(const LibReviewInfo &o)
-{
-    lib_id = o.lib_id;
-    lessons = o.lessons;
-}
-
-LessonReviewInfo &LessonReviewInfo::operator=(const LessonReviewInfo &o)
-{
-    lesson_index = o.lesson_index;
-    ids = o.ids;
-    return *this;
-}
-
-LessonReviewInfo::LessonReviewInfo(const LessonReviewInfo &o)
-{
-    lesson_index = o.lesson_index;
-    ids = o.ids;
-}
-
-void LibReviewInfo::appendLesson(const LessonReviewInfo &lesson)
-{
-    lessons.append(lesson);
-}
-
-int LibReviewInfo::getTotalIdCount()
-{
-    int i;
-    int total = 0;
-    int n = lessons.count();
-
-    for (i = 0; i < n; i++)
-        total += lessons[i].getIdCount();
-    return total;
+    return ids[i];
 }
 
 LessonReviewInfo &LibReviewInfo::getLessonReviewInfo(int i)
 {
     return lessons[i];
+}
+
+void LsrFile::incPracticeNum(int id, bool review)
+{
+    IdTimeInfo *info = getIdInfo(id);
+
+    if (info->practice_num == 0) {
+        info->year = QDate::currentDate().year();
+        info->month = QDate::currentDate().month();
+        info->day = QDate::currentDate().day();
+        info->secs = QTime::currentTime().hour() * 3600 + QTime::currentTime().minute() * 60
+                     + QTime::currentTime().second();
+    }
+    if (info->practice_num < 5) {
+        int lesson = wordId2LessonId(id);
+        if (lesson >= 0) {
+            IdGroupInfo *g = getLessonInfo(lesson);
+            g->practice[info->practice_num]++;
+            while (g->parent >= 0) {
+                g = &groups[g->parent];
+                g->practice[info->practice_num]++;
+            }
+        }
+        info->practice_num++;
+        modified = true;
+    }
+    if (review && info->review_level < 4) {
+        info->review_level++;
+        modified = true;
+    }
 }
 
 void LibReviewInfo::removeLessonReviewInfo(int i)
@@ -254,18 +386,35 @@ void LibReviewInfo::removeLessonReviewInfo(int i)
     }
 }
 
-int LessonReviewInfo::getId(int i)
+LsrFile::LsrFile(const char *lib)
 {
-    return ids[i];
+    if (lib != NULL) {
+        if (!check_lsr_file_format(lib))
+            return;
+        modified = false;
+        int size = head.id_count * sizeof(IdTimeInfo);
+        ids = (IdTimeInfo *)malloc(size);
+        fseek(fp, head.id_offset, SEEK_SET);
+        fread(ids, size, 1, fp);
+        load_group_info();
+    }
 }
 
-void LsrFile::load_group_info()
+LessonReviewInfo::LessonReviewInfo(const LessonReviewInfo &o)
 {
-    int size = head.group_count * sizeof(IdGroupInfo);
+    lesson_index = o.lesson_index;
+    ids = o.ids;
+}
 
-    groups = (IdGroupInfo *)malloc(size);
-    fseek(fp, head.group_offset, SEEK_SET);
-    fread(groups, size, 1, fp);
+LessonReviewInfo &LessonReviewInfo::operator=(const LessonReviewInfo &o)
+{
+    lesson_index = o.lesson_index;
+    ids = o.ids;
+    return *this;
+}
+
+LessonReviewInfo::~LessonReviewInfo()
+{
 }
 
 /* Sorts the words due for review into r0..r3 by review level: level 0
@@ -324,157 +473,37 @@ bool LsrFile::search(QDateTime now, LibReviewInfo *r0, LibReviewInfo *r1, LibRev
     return false;
 }
 
-void LsrFile::incPracticeNum(int id, bool review)
+LibReviewInfo::LibReviewInfo(const LibReviewInfo &o)
 {
-    IdTimeInfo *info = getIdInfo(id);
-
-    if (info->practice_num == 0) {
-        info->year = QDate::currentDate().year();
-        info->month = QDate::currentDate().month();
-        info->day = QDate::currentDate().day();
-        info->secs = QTime::currentTime().hour() * 3600 + QTime::currentTime().minute() * 60
-                     + QTime::currentTime().second();
-    }
-    if (info->practice_num < 5) {
-        int lesson = wordId2LessonId(id);
-        if (lesson >= 0) {
-            IdGroupInfo *g = getLessonInfo(lesson);
-            g->practice[info->practice_num]++;
-            while (g->parent >= 0) {
-                g = &groups[g->parent];
-                g->practice[info->practice_num]++;
-            }
-        }
-        info->practice_num++;
-        modified = true;
-    }
-    if (review && info->review_level < 4) {
-        info->review_level++;
-        modified = true;
-    }
+    lib_id = o.lib_id;
+    lessons = o.lessons;
 }
 
-/* Builds a fresh record for the library: one blank IdTimeInfo per word and
- * the library's directory tree (breadth first). */
-int LsrFile::create_null_lsr_file(const char *lib, const char *path)
+/* Never called (the vendor binary does not export it). */
+LibReviewInfo &LibReviewInfo::operator=(const LibReviewInfo &o)
 {
-    int i;
-    NsrFile *nsr;
-    DictPackInfo *pack;
-    DirItem *e;
-    int prev;
-    int p;
-    unsigned int n;
-    int next;
-    IdTimeInfo blank;
+    lib_id = o.lib_id;
+    lessons = o.lessons;
+    return *this;
+}
 
-    nsr = get_nsrhandle();
-    if (!nsr->isValid())
-        return 0;
-    nsr->activeLib(lib);
-    pack = nsr->getDictPackInfo();
-    if (pack == NULL)
-        return 0;
-    fp = fopen(path, "w+");
-    if (fp == NULL)
-        return 0;
+void LsrFile::load_group_info()
+{
+    int size = head.group_count * sizeof(IdGroupInfo);
 
-    strcpy(head.magic, "LSR");
-    head.version = 9;
-    head.head_size = sizeof(LsrHead);
-    head.id_count = pack->word_count;
-    head.id_offset = sizeof(LsrHead);
-    head.id_size = head.id_count * sizeof(IdTimeInfo);
-
-    memset(&blank, 0, sizeof(blank));
-    blank.potential = 1;
-    fseek(fp, head.id_offset, SEEK_SET);
-    for (i = 0; i < head.id_count; i++)
-        fwrite(&blank, sizeof(blank), 1, fp);
-    head.group_offset = head.id_offset + head.id_size;
-    head.lesson_count = 0;
-    head.first_lesson = 0;
-
-    QValueList<IdGroupInfo> list;
-    DirContent dc;
-    IdGroupInfo g;
-    char dir[256];
-    char buf[256];
-    memset(&g, 0, sizeof(g));
-    g.type = 1;
-    g.first_id = 1;
-    g.name[0] = '/';
-    strcpy(g.name + 1, pack->name);
-    g.parent = -1;
-    g.child = -1;
-    g.brother = -1;
-    list.append(g);
-
-    n = 0;
-    next = 1;
-    for (;;) {
-        if (n >= list.count())
-            break;
-        g = list[n];
-        if (g.type == 0)
-            break;
-        strcpy(dir, g.name);
-        for (p = g.parent; p >= 0; p = list[p].parent) {
-            sprintf(buf, "%s%s", list[p].name, dir);
-            strcpy(dir, buf);
-        }
-        if (!GetDirContent(dir, &dc))
-            break;
-        prev = -1;
-        for (i = 0; i < dc.count; i++) {
-            e = dc.items[i];
-            g.type = e->type;
-            strcpy(g.name + 1, e->name);
-            memcpy(g.gold, e->gold, sizeof(g.gold));
-            g.parent = n;
-            g.child = -1;
-            g.brother = -1;
-            if (e->type == 1) {
-                g.first_id = 0xffffff;
-                g.id_count = 0;
-            } else {
-                sprintf(buf, "%s%s", dir, g.name);
-                g.first_id = GetFileFirstWordId(buf);
-                g.id_count = GetWordCountInFile(buf);
-                for (p = g.parent; p >= 0; p = list[p].parent) {
-                    if (list[p].first_id > g.first_id)
-                        list[p].first_id = g.first_id;
-                    list[p].id_count += g.id_count;
-                }
-                if (head.first_lesson == 0)
-                    head.first_lesson = next;
-                head.lesson_count++;
-            }
-            if (g.parent >= 0) {
-                if (prev < 0)
-                    list[g.parent].child = next;
-                else
-                    list[prev].brother = next;
-                prev = next;
-            }
-            list.append(g);
-            next++;
-        }
-        FreeDirContent(&dc);
-        n++;
-    }
-
-    head.group_count = next;
-    head.group_size = next * sizeof(IdGroupInfo);
+    groups = (IdGroupInfo *)malloc(size);
     fseek(fp, head.group_offset, SEEK_SET);
-    QValueListIterator<IdGroupInfo> it;
-    for (it = list.begin(); it != list.end(); ++it) {
-        g = *it;
-        fwrite(&g, sizeof(g), 1, fp);
-    }
-    fseek(fp, 0, SEEK_SET);
-    fwrite(&head, sizeof(LsrHead), 1, fp);
-    return 1;
+    fread(groups, size, 1, fp);
+}
+
+LibReviewInfo::~LibReviewInfo()
+{
+}
+
+/* Never called (the vendor binary does not export it). */
+void LibReviewInfo::clear()
+{
+    lessons.clear();
 }
 
 /* Opens <lib minus extension>.lsr and checks its header; on any problem
@@ -512,50 +541,28 @@ bad:
     return create_null_lsr_file(lib, path);
 }
 
-LsrFile::LsrFile(const char *lib)
+int LibReviewInfo::getTotalIdCount()
 {
-    if (lib != NULL) {
-        if (!check_lsr_file_format(lib))
-            return;
-        modified = false;
-        int size = head.id_count * sizeof(IdTimeInfo);
-        ids = (IdTimeInfo *)malloc(size);
-        fseek(fp, head.id_offset, SEEK_SET);
-        fread(ids, size, 1, fp);
-        load_group_info();
-    }
+    int i;
+    int total = 0;
+    int n = lessons.count();
+
+    for (i = 0; i < n; i++)
+        total += lessons[i].getIdCount();
+    return total;
 }
 
-void LsrFile::save()
+void LessonReviewInfo::clear()
 {
-    if (fp != NULL) {
-        if (modified) {
-            fseek(fp, head.id_offset, SEEK_SET);
-            fwrite(ids, head.id_size, 1, fp);
-            fseek(fp, head.group_offset, SEEK_SET);
-            fwrite(groups, head.group_size, 1, fp);
-            modified = false;
-        }
-        sync();
-    }
+    ids.clear();
 }
 
-/* Vendor quirk: when the constructor failed (no lib, bad file) fp, ids and
- * groups were never initialised, and the destructor still tests them. */
-LsrFile::~LsrFile()
+void LibReviewInfo::appendLesson(const LessonReviewInfo &lesson)
 {
-    if (fp != NULL) {
-        if (modified) {
-            fseek(fp, head.id_offset, SEEK_SET);
-            fwrite(ids, head.id_size, 1, fp);
-            fseek(fp, head.group_offset, SEEK_SET);
-            fwrite(groups, head.group_size, 1, fp);
-        }
-        fclose(fp);
-        sync();
-    }
-    if (ids != NULL)
-        free(ids);
-    if (groups != NULL)
-        free(groups);
+    lessons.append(lesson);
+}
+
+void LessonReviewInfo::appendWordId(int id)
+{
+    ids.append(id);
 }

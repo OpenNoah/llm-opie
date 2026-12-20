@@ -5,14 +5,16 @@
 #   make            build engspirit (needs the MIPS toolchain on PATH, or TC=<prefix>)
 #   make check      compare NEEDED / imports / exports with the vendor binary
 #   make fd F=sym   fdiff one function against the vendor
+#   make VENDORPATHS=1
+#                   build with the Qt headers at the vendor's path (see below)
 #
 # Flags: every vendor function has an s8 frame pointer and keeps all values on
 # the stack, so the vendor built with -O0. There is no .gcc_except_table and
 # .eh_frame is 4 bytes (empty), and no typeinfo symbols: -fno-exceptions
 # -fno-rtti.
 #
-# While the reconstruction is partial, the link ignores unresolved symbols
-# (PARTIAL=1, the default) so fdiff can compare the functions that exist.
+# PARTIAL=1 makes the link ignore unresolved symbols (for test builds of an
+# incomplete source set); the full build needs none.
 
 TC       ?= mipsel-linux-
 LIBDIR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib
@@ -32,18 +34,52 @@ export GCONV_PATH ?= $(abspath ../../../build/host-i386/sysroot/usr/lib/i386-lin
 INCPATH   = -I$(OPIEINC) -I$(QTINC) -I$(LIBINC)
 DEPFLAGS  = -MMD -MP
 VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/engspirit
-PARTIAL  ?= 1
+PARTIAL  ?= 0
 FDIFF    ?= ../../../np1501/scripts/fdiff.sh
 
-# Source files, in the vendor's link order as far as known (notes 17).
-GROUPS = sysset startslots startwin main
+# The vendor's Qt/Embedded tree. The binary's RPATH names its lib directory,
+# and QValueList's Q_ASSERTs carry __FILE__ = <this>/include/qvaluelist.h
+# (21 strings in .rodata).
+VENDORQT  = /home/1500/source/np1500_sdk/qt-2.3.10
+RPATH    ?= $(VENDORQT)/lib
+# VENDORPATHS=1 compiles with QTINC at the vendor's path, so those strings
+# (and the .rodata layout) match. The path does not exist here: make runs
+# itself again under bwrap in a private mount namespace with a tmpfs over
+# /home (the existing /home entries are bound back) and our Qt tree bound at
+# $(VENDORQT). Nothing is created on the real filesystem.
+VENDORPATHS ?= 0
+ifeq ($(VENDORPATHS),1)
+QTINC     = $(VENDORQT)/include
+endif
+
+# Source files, in the vendor's link order (the order of their code in the
+# vendor's .text, notes 17). src/QScreenWindows.cpp is in src/ because the
+# vendor's debug printf prints that __FILE__.
+GROUPS = src/QScreenWindows mapitems maze inifile respack resbase consumeobj \
+         decorateobj equipobj hospital shop ressave ressbinfile backpack \
+         mainerasewnd eraserwordview eraserbasview mainlinewnd linewordview \
+         gamelineview basegamewindow wordview gamebaseview basketgame baswordview \
+         gamebasview drumroll drumwnd gamemusiclist colortextchain timeinfochain \
+         musicianwnd qpianokey mybutton mypopmenu petrole newcreate randtrigger \
+         sysset startwin room npcdialog balancewnd main qtextformat \
+         qpetsoundplayer qpetcontentratiobtn graph qpetfightanswerdata \
+         qmydatabase qpettasklist qpetnwfplayer librarywnd wordgamewnd \
+         formatstring nsrfile lsrfile wordqueue wqwindows exefuncpoint sysdict \
+         cwjlendian cwjlfileio cwjldictfile cwjlheadinfo cwjldirtable cwjlaz \
+         cwjlliju cwjlword cwjlpic cwjldictapi
 OBJS   = $(addsuffix .o,$(GROUPS))
 DEPS   = $(OBJS:.o=.d)
 
-# Headers with Q_OBJECT; moc output is compiled as separate objects like the
-# vendor's (the *_metaObj_Unloader functions sit in their own TUs after all the
-# sources).
-MOCGROUPS = sysset startwin
+# Headers with Q_OBJECT, in the vendor's order of their moc TUs. The moc output
+# is compiled as separate objects linked after all the sources, like the
+# vendor's (each moc TU ends with its *_metaObj_Unloader static object).
+MOCGROUPS = QScreenWindows hospital shop backpack mainerasewnd eraserwordview \
+            eraserbasview mainlinewnd linewordview gamelineview basegamewindow \
+            wordview gamebaseview basketgame baswordview gamebasview drumroll \
+            drumwnd musicianwnd qpianokey mybutton mypopmenu petrole randtrigger \
+            sysset startwin newcreate room npcdialog balancewnd qpetcontentratiobtn \
+            graph qpettasklist librarywnd wordgamewnd wordqueue wqwindows \
+            exefuncpoint
 MOCOBJS   = $(addprefix moc_,$(addsuffix .o,$(MOCGROUPS)))
 
 # NEEDED order matches the vendor binary.
@@ -54,7 +90,25 @@ ifeq ($(PARTIAL),1)
 LINKX = -Wl,--unresolved-symbols=ignore-all
 endif
 
+ifeq ($(VENDORPATHS)/$(VENDORNS),1/)
+# Outside the namespace: run the requested goals once, inside it.
+GOALS := $(or $(MAKECMDGOALS),all)
+.PHONY: $(GOALS)
+$(firstword $(GOALS)):
+	bwrap --dev-bind / / --tmpfs /home \
+		$(foreach d,$(wildcard /home/*),--bind $(d) $(d)) \
+		--bind $(abspath $(QTDIR)) $(VENDORQT) \
+		$(MAKE) VENDORNS=1 $(GOALS)
+$(wordlist 2,$(words $(GOALS)),$(GOALS)):
+	@:
+else
+
 all: engspirit
+
+# Objects depend on the header-path setting: switching VENDORPATHS rebuilds.
+PATHSTAMP = .paths-$(VENDORPATHS)
+$(PATHSTAMP):
+	@rm -f .paths-*; touch $@
 
 %.o: %.cpp
 	$(TC)g++ $(CXXFLAGS) $(DEPFLAGS) $(INCPATH) -c $< -o $@
@@ -67,9 +121,11 @@ moc_%.o: moc_%.cpp
 
 -include $(DEPS)
 
+$(OBJS) $(MOCOBJS): $(PATHSTAMP)
+
 engspirit: $(OBJS) $(MOCOBJS)
 	$(TC)g++ -nodefaultlibs -o $@ $(OBJS) $(MOCOBJS) $(LINKX) -Wl,--no-as-needed \
-		-L$(LIBDIR) -L$(SYSLIB) -L$(QTLIBDIR) $(LIBS)
+		-Wl,-rpath,$(RPATH) -L$(LIBDIR) -L$(SYSLIB) -L$(QTLIBDIR) $(LIBS)
 
 check: engspirit
 	@$(TC)readelf -d engspirit | grep NEEDED | sed 's/.*\[//' > needed.ours
@@ -82,22 +138,12 @@ check: engspirit
 	@readelf -W --dyn-syms $(VENDOR) | awk 'NR>3 && $$7!="UND" && $$5!="LOCAL" {print $$8}' | sort -u > exports.vendor
 	@-diff exports.vendor exports.ours >/dev/null && echo "exports: identical" || echo "exports: $$(comm -23 exports.vendor exports.ours | wc -l) vendor-only, $$(comm -13 exports.vendor exports.ours | wc -l) ours-only"
 
-# Per-unit test build (parallel work): unit_<U>.mk defines U_SRCS (.cpp base
-# names) and U_MOC (Q_OBJECT header base names); "make unit U=<U>" links
-# engspirit-<U> from just those objects (unresolved symbols ignored) for fdiff.
-ifdef U
-include unit_$(U).mk
-U_OBJS = $(addsuffix .o,$(U_SRCS)) $(addprefix moc_,$(addsuffix .o,$(U_MOC)))
-unit: engspirit-$(U)
-engspirit-$(U): $(U_OBJS)
-	$(TC)g++ -nodefaultlibs -o $@ $(U_OBJS) -Wl,--unresolved-symbols=ignore-all \
-		-Wl,--no-as-needed -L$(LIBDIR) -L$(SYSLIB) -L$(QTLIBDIR) $(LIBS)
-endif
-
 fd: engspirit
 	@FD_DATA=1 bash $(FDIFF) $(VENDOR) engspirit '$(F)'
 
 clean:
-	rm -f *.o $(DEPS) moc_*.cpp engspirit needed.* imports.* exports.*
+	rm -f *.o src/*.o $(DEPS) moc_*.cpp engspirit needed.* imports.* exports.* .paths-*
 
 .PRECIOUS: moc_%.cpp
+
+endif

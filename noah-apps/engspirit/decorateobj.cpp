@@ -1,6 +1,5 @@
 /*
- * decorateobj.cpp: DecorateObject (vendor TU 0x4a085c..0x4a1784), followed
- * by EquipmentObject's int accessors (the vendor kept them in this TU).
+ * decorateobj.cpp: DecorateObject (vendor TU 0x49ffa0..0x4a10a0).
  *
  * Functions marked "unreferenced" have no vendor .dynsym entry; their names
  * are guessed.
@@ -8,53 +7,8 @@
 #include <iostream>
 
 #include "decorateobj.h"
-#include "equipobj.h"
 
 using namespace std;
-
-QPixmap DecorateObject::getPicture() const
-{
-    return picture;
-}
-
-void DecorateObject::setPicture(QPixmap picture)
-{
-    this->picture = picture;
-}
-
-/* unreferenced */
-void DecorateObject::setPicture(QString file)
-{
-    /* An empty "then" branch: the vendor's code tests the saved load()
-     * result after the temporary path is destroyed ("!" would be
-     * evaluated before). */
-    if (picture.load("/mnt/Data/pe/icons/ress/images/" + file)) {
-    } else {
-        cout << " 图片装载失败 " << endl;
-    }
-}
-
-void DecorateObject::setRoom(int room)
-{
-    switch (room) {
-    case 0:
-        this->room = 0;
-        break;
-    case 1:
-        this->room = 1;
-        break;
-    case 2:
-        this->room = 2;
-        break;
-    default:
-        cout << "房间范围 0~2 :" << room << " error" << endl;
-        break;
-    }
-}
-
-DecorateObject::~DecorateObject()
-{
-}
 
 DecorateObject::DecorateObject()
 {
@@ -76,127 +30,208 @@ DecorateObject::DecorateObject()
     room = 1;
 }
 
-/* unreferenced */
-void EquipmentObject::setCoordinate(int x, int y)
+void DecorateObject::setCoordinate(int x, int y)
 {
     x_coordinate = x;
     y_coordinate = y;
 }
 
-/* unreferenced */
-int EquipmentObject::get_x_Coordinate()
+int DecorateObject::get_x_Coordinate()
 {
     return x_coordinate;
 }
 
-/* unreferenced */
-int EquipmentObject::get_y_Coordinate()
+int DecorateObject::get_y_Coordinate()
 {
     return y_coordinate;
 }
 
+void DecorateObject::setPosition(int position)
+{
+    this->position = position;
+}
+
+int DecorateObject::getPosition()
+{
+    return position;
+}
+
+void DecorateObject::setCallback(int callback)
+{
+    this->callback = callback;
+}
+
+int DecorateObject::getCallback() const
+{
+    return callback;
+}
+
+void DecorateObject::setMoved(int moved)
+{
+    this->moved = moved;
+}
+
+int DecorateObject::getMoved() const
+{
+    return moved;
+}
+
 /* unreferenced */
-void EquipmentObject::set_put_Length()
+void DecorateObject::set_put_Length(int length)
+{
+    put_length = length;
+}
+
+void DecorateObject::set_put_Length()
 {
     put_length = picture.size().width();
 }
 
-/* unreferenced */
-int EquipmentObject::get_putLength()
+int DecorateObject::get_putLength() const
 {
     return put_length;
 }
 
-/* unreferenced */
-void EquipmentObject::set_put_Width()
+void DecorateObject::set_put_Width()
 {
     put_width = picture.size().height();
 }
 
 /* unreferenced */
-int EquipmentObject::get_putWidth()
+void DecorateObject::set_put_Width(int width)
+{
+    put_width = width;
+}
+
+int DecorateObject::get_putWidth() const
 {
     return put_width;
 }
 
-void EquipmentObject::setCharm(int charm)
+void DecorateObject::setPenetration(int penetration)
 {
-    this->charm = charm;
+    this->penetration = penetration;
 }
 
-int EquipmentObject::getCharm()
+int DecorateObject::getPenetration() const
 {
-    return charm;
+    return penetration;
 }
 
-void EquipmentObject::setStrong(int strong)
+void DecorateObject::setCleanness(int cleanness)
 {
-    this->strong = strong;
+    this->cleanness = cleanness;
 }
 
-int EquipmentObject::getStrong()
+int DecorateObject::getCleanness() const
 {
-    return strong;
+    return cleanness;
 }
 
-void EquipmentObject::setBrains(int brains)
-{
-    this->brains = brains;
-}
-
-int EquipmentObject::getBrains()
-{
-    return brains;
-}
-
-void EquipmentObject::setBloodMax(int n)
-{
-    blood_max = n;
-}
-
-int EquipmentObject::getBloodMax()
-{
-    return blood_max;
-}
-
-void EquipmentObject::setDear(int dear)
-{
-    this->dear = dear;
-}
-
-int EquipmentObject::getDear()
-{
-    return dear;
-}
-
-void EquipmentObject::setMoodPerSec(int n)
-{
-    mood_per_sec = n;
-}
-
-int EquipmentObject::getMoodPerSec()
-{
-    return mood_per_sec;
-}
-
-void EquipmentObject::setBloodPerSec(int n)
+void DecorateObject::setBloodPerSec(int n)
 {
     blood_per_sec = n;
 }
 
-int EquipmentObject::getBloodPerSec()
+int DecorateObject::getBloodPerSec() const
 {
     return blood_per_sec;
 }
 
+void DecorateObject::setMoodPerSec(int n)
+{
+    mood_per_sec = n;
+}
+
+int DecorateObject::getMoodPerSec() const
+{
+    return mood_per_sec;
+}
+
+void DecorateObject::setFunction(int function)
+{
+    this->function = function;
+}
+
+int DecorateObject::getFunction() const
+{
+    return function;
+}
+
+void DecorateObject::setFunctionaddmood(int n)
+{
+    function_add_mood = n;
+}
+
+int DecorateObject::getFunctionaddmood() const
+{
+    return function_add_mood;
+}
+
+void DecorateObject::setFunctionadddear(int n)
+{
+    function_add_dear = n;
+}
+
+DecorateObject::~DecorateObject()
+{
+}
+
+void DecorateObject::setRoom(int room)
+{
+    switch (room) {
+    case 0:
+        this->room = 0;
+        break;
+    case 1:
+        this->room = 1;
+        break;
+    case 2:
+        this->room = 2;
+        break;
+    default:
+        cout << "房间范围 0~2 :" << room << " error" << endl;
+        break;
+    }
+}
+
 /* unreferenced */
-void EquipmentObject::setPicture_ID(int id)
+void DecorateObject::setPicture(QString file)
+{
+    /* An empty "then" branch: the vendor's code tests the saved load()
+     * result after the temporary path is destroyed ("!" would be
+     * evaluated before). */
+    if (picture.load("/mnt/Data/pe/icons/ress/images/" + file)) {
+    } else {
+        cout << " 图片装载失败 " << endl;
+    }
+}
+
+int DecorateObject::getFunctionadddear() const
+{
+    return function_add_dear;
+}
+
+void DecorateObject::setPicture(QPixmap picture)
+{
+    this->picture = picture;
+}
+
+void DecorateObject::setPicture_ID(int id)
 {
     picture_id = id;
 }
 
-/* unreferenced */
-int EquipmentObject::getPicture_ID()
+int DecorateObject::getPicture_ID() const
 {
     return picture_id;
+}
+
+int DecorateObject::getRoom()
+{
+    return room;
+}
+QPixmap DecorateObject::getPicture() const
+{
+    return picture;
 }

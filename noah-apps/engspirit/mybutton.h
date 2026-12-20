@@ -51,6 +51,7 @@ public:
     myButton(QWidget *parent, const char *name, const QPixmap &normal, QPixmap &press);
     myButton(QWidget *parent, const char *name, const char *normal, const char *press,
              const char *disable, bool enable, void *data);
+    myButton(QWidget *parent, const char *name);  /* never called; signature a guess */
     ~myButton();
     bool is_enable();
     void set_enable(bool enable);

@@ -22,6 +22,18 @@ void wordview::keyPressEvent(QKeyEvent *e)
 {
 }
 
+wordview::wordview(void *unknown, QWidget *parent, const char *name)
+    : QWidget(parent, name)
+{
+    word_label = new QLabel(QString("classroom [apple]"), this);
+    word_label->setGeometry(0, 0, 35, 15);
+    puts("wordview ok ");
+}
+
+wordview::~wordview()
+{
+}
+
 void wordview::next_btn_click()
 {
     word_label->setText(tr("banana"));
@@ -29,16 +41,4 @@ void wordview::next_btn_click()
     explain_view->setText(tr(""));
     explain_view->append(tr("a fruit can be eat"));
     puts("next_btn_btn_click");
-}
-
-wordview::~wordview()
-{
-}
-
-wordview::wordview(void *unknown, QWidget *parent, const char *name)
-    : QWidget(parent, name)
-{
-    word_label = new QLabel(QString("classroom [apple]"), this);
-    word_label->setGeometry(0, 0, 35, 15);
-    puts("wordview ok ");
 }

@@ -23,10 +23,27 @@ void line_word_view::mousePressEvent(QMouseEvent *e)
     press_y = y;
 }
 
-void line_word_view::decipher_show(int index)
+line_word_view::line_word_view(WordQueue *queue, int index, QWidget *parent, const char *name,
+                               WFlags f)
+    : QWidget(parent, name)
 {
+    setBackgroundMode(NoBackground);
+    wordqueue = queue;
     word_index = index;
-    update();
+    pix_buffer = new QPixmap(320, 240);
+    pix_buffer->fill(white);
+    pix_back.load("/mnt/Data/pe/icons/line/_line.png");
+    painter = new QPainter(&pix_back, this);
+    bitBlt(pix_buffer, 0, 0, &pix_back, 0, 0, pix_back.size().width(),
+           pix_back.size().height());
+    puts("wordview ok ");
+}
+
+line_word_view::~line_word_view()
+{
+    cout << " ==== line_word_view::~line_word_view ==== " << endl;
+    delete pix_buffer;
+    delete painter;
 }
 
 void line_word_view::paintEvent(QPaintEvent *e)
@@ -44,25 +61,8 @@ void line_word_view::paintEvent(QPaintEvent *e)
     bitBlt(this, 0, 0, &pix_back, 13, 40, pix_back.size().width(), pix_back.size().height());
 }
 
-line_word_view::~line_word_view()
+void line_word_view::decipher_show(int index)
 {
-    cout << " ==== line_word_view::~line_word_view ==== " << endl;
-    delete pix_buffer;
-    delete painter;
-}
-
-line_word_view::line_word_view(WordQueue *queue, int index, QWidget *parent, const char *name,
-                               WFlags f)
-    : QWidget(parent, name)
-{
-    setBackgroundMode(NoBackground);
-    wordqueue = queue;
     word_index = index;
-    pix_buffer = new QPixmap(320, 240);
-    pix_buffer->fill(white);
-    pix_back.load("/mnt/Data/pe/icons/line/_line.png");
-    painter = new QPainter(&pix_back, this);
-    bitBlt(pix_buffer, 0, 0, &pix_back, 0, 0, pix_back.size().width(),
-           pix_back.size().height());
-    puts("wordview ok ");
+    update();
 }

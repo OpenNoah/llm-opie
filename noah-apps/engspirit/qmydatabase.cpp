@@ -29,18 +29,6 @@ std::map<std::string, std::string> QMyDatabase::s_KeyValue;
 bool QMyDatabase::s_bChanged = false;
 QMyDatabase QMyDatabase::s_DataBase;
 
-const char *QMyDatabase::QueueValue(const char *key)
-{
-    if (key == NULL)
-        return NULL;
-    std::map<std::string, std::string>::iterator it = s_KeyValue.find(key);
-    if (it == s_KeyValue.end())
-        return NULL;
-    /* Vendor quirk: returns a pointer into the map's string; a later
-     * SetKeyValue() of the same key invalidates it. */
-    return it->second.c_str();
-}
-
 QMyDatabase::~QMyDatabase()
 {
     Close();
@@ -86,6 +74,18 @@ void QMyDatabase::Close()
         fprintf(fp, "%s = %s\n", it->first.c_str(), it->second.c_str());
     /* Vendor quirk: s_bChanged is never cleared after writing. */
     fclose(fp);
+}
+
+const char *QMyDatabase::QueueValue(const char *key)
+{
+    if (key == NULL)
+        return NULL;
+    std::map<std::string, std::string>::iterator it = s_KeyValue.find(key);
+    if (it == s_KeyValue.end())
+        return NULL;
+    /* Vendor quirk: returns a pointer into the map's string; a later
+     * SetKeyValue() of the same key invalidates it. */
+    return it->second.c_str();
 }
 
 void QMyDatabase::SetKeyValue(const char *key, const char *value)

@@ -21,34 +21,6 @@ FormatStringNode::FormatStringNode()
     color = 0;
 }
 
-int FormatStringNode::operator!=(const FormatStringNode &o)
-{
-    int same_font;
-    int same_color;
-
-    if (font == NULL && o.font == NULL)
-        same_font = 1;
-    else if (font != NULL && o.font != NULL) {
-        if (*font == *o.font)
-            same_font = 1;
-        else
-            same_font = 0;
-    } else
-        same_font = 0;
-    if (color == NULL && o.color == NULL)
-        same_color = 1;
-    else if (color != NULL && o.color != NULL) {
-        if (*color == *o.color)
-            same_color = 1;
-        else
-            same_color = 0;
-    } else
-        same_color = 0;
-    if (same_font && same_color)
-        return 0;
-    return 1;
-}
-
 int FormatStringNode::operator==(const FormatStringNode &o)
 {
     int same_font;
@@ -77,20 +49,19 @@ int FormatStringNode::operator==(const FormatStringNode &o)
     return 0;
 }
 
-FormatStringNode &FormatStringNode::operator=(const FormatStringNode &o)
+FormatString::FormatString()
 {
-    if (this == &o)
-        return *this;
-    /* Vendor quirk: the old font and colour are not deleted */
-    if (o.font != NULL)
-        font = new QFont(*o.font);
-    else
-        font = 0;
-    if (o.color != NULL)
-        color = new QColor(*o.color);
-    else
-        color = 0;
-    return *this;
+}
+
+FormatString::FormatString(const char *s)
+    : QString(s)
+{
+    FormatStringNode node;
+    int i;
+    int n = length();
+    nodes.clear();
+    for (i = 0; i < n; i++)
+        nodes.append(node);
 }
 
 FormatStringNode::FormatStringNode(const FormatStringNode &o)
@@ -111,31 +82,6 @@ FormatStringNode::~FormatStringNode()
         delete font;
     if (color != NULL)
         delete color;
-}
-
-int FormatString::unsetFormat(int start, int len, int color, int font)
-{
-    if (start < 0 || len == 0)
-        return 0;
-    int n = length();
-    if (n <= 0)
-        return 0;
-    if (start >= n)
-        return 0;
-    int rest = n - start;
-    if (len < 0 || len > rest)
-        len = rest;
-    for (int i = 0; i < len; i++) {
-        if (font && nodes[start + i].font) {
-            delete nodes[start + i].font;
-            nodes[start + i].font = 0;
-        }
-        if (color && nodes[start + i].color) {
-            delete nodes[start + i].color;
-            nodes[start + i].color = 0;
-        }
-    }
-    return 1;
 }
 
 int FormatString::setFormat(int start, int len, const QColor *color, const QFont *font)
@@ -163,6 +109,60 @@ int FormatString::setFormat(int start, int len, const QColor *color, const QFont
         }
     }
     return 1;
+}
+
+FormatString::~FormatString()
+{
+}
+
+FormatString::FormatString(const QString &s)
+    : QString(s)
+{
+    FormatStringNode node;
+    int i;
+    int n = length();
+    nodes.clear();
+    for (i = 0; i < n; i++)
+        nodes.append(node);
+}
+
+FormatString &FormatString::operator=(const FormatString &s)
+{
+    if (this == &s)
+        return *this;
+    QString::operator=(s);
+    nodes = s.nodes;
+    return *this;
+}
+
+FormatString::FormatString(const FormatString &s)
+    : QString(s)
+{
+    nodes = s.nodes;
+}
+
+FormatString &FormatString::operator=(const QString &s)
+{
+    FormatStringNode node;
+    QString::operator=(s);
+    nodes.clear();
+    int i;
+    int n = length();
+    for (i = 0; i < n; i++)
+        nodes.append(node);
+    return *this;
+}
+
+FormatString &FormatString::operator=(const char *s)
+{
+    FormatStringNode node;
+    QString::operator=(s);
+    nodes.clear();
+    int i;
+    int n = length();
+    for (i = 0; i < n; i++)
+        nodes.append(node);
+    return *this;
 }
 
 int FormatString::draw(QPainter *p, int x, int y)
@@ -212,71 +212,71 @@ int FormatString::draw(QPainter *p, int x, int y)
     return 1;
 }
 
-FormatString::~FormatString()
+int FormatString::unsetFormat(int start, int len, int color, int font)
 {
-}
-
-FormatString &FormatString::operator=(const char *s)
-{
-    FormatStringNode node;
-    QString::operator=(s);
-    nodes.clear();
-    int i;
+    if (start < 0 || len == 0)
+        return 0;
     int n = length();
-    for (i = 0; i < n; i++)
-        nodes.append(node);
-    return *this;
+    if (n <= 0)
+        return 0;
+    if (start >= n)
+        return 0;
+    int rest = n - start;
+    if (len < 0 || len > rest)
+        len = rest;
+    for (int i = 0; i < len; i++) {
+        if (font && nodes[start + i].font) {
+            delete nodes[start + i].font;
+            nodes[start + i].font = 0;
+        }
+        if (color && nodes[start + i].color) {
+            delete nodes[start + i].color;
+            nodes[start + i].color = 0;
+        }
+    }
+    return 1;
 }
 
-FormatString &FormatString::operator=(const QString &s)
+FormatStringNode &FormatStringNode::operator=(const FormatStringNode &o)
 {
-    FormatStringNode node;
-    QString::operator=(s);
-    nodes.clear();
-    int i;
-    int n = length();
-    for (i = 0; i < n; i++)
-        nodes.append(node);
-    return *this;
-}
-
-FormatString &FormatString::operator=(const FormatString &s)
-{
-    if (this == &s)
+    if (this == &o)
         return *this;
-    QString::operator=(s);
-    nodes = s.nodes;
+    /* Vendor quirk: the old font and colour are not deleted */
+    if (o.font != NULL)
+        font = new QFont(*o.font);
+    else
+        font = 0;
+    if (o.color != NULL)
+        color = new QColor(*o.color);
+    else
+        color = 0;
     return *this;
 }
 
-FormatString::FormatString(const FormatString &s)
-    : QString(s)
+int FormatStringNode::operator!=(const FormatStringNode &o)
 {
-    nodes = s.nodes;
-}
+    int same_font;
+    int same_color;
 
-FormatString::FormatString(const QString &s)
-    : QString(s)
-{
-    FormatStringNode node;
-    int i;
-    int n = length();
-    nodes.clear();
-    for (i = 0; i < n; i++)
-        nodes.append(node);
-}
-
-FormatString::FormatString(const char *s)
-    : QString(s)
-{
-    FormatStringNode node;
-    int i;
-    int n = length();
-    nodes.clear();
-    for (i = 0; i < n; i++)
-        nodes.append(node);
-}
-
-FormatString::FormatString()
-{
+    if (font == NULL && o.font == NULL)
+        same_font = 1;
+    else if (font != NULL && o.font != NULL) {
+        if (*font == *o.font)
+            same_font = 1;
+        else
+            same_font = 0;
+    } else
+        same_font = 0;
+    if (color == NULL && o.color == NULL)
+        same_color = 1;
+    else if (color != NULL && o.color != NULL) {
+        if (*color == *o.color)
+            same_color = 1;
+        else
+            same_color = 0;
+    } else
+        same_color = 0;
+    if (same_font && same_color)
+        return 0;
+    return 1;
 }

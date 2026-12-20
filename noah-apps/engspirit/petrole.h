@@ -14,6 +14,8 @@
 #ifndef PETROLE_H
 #define PETROLE_H
 
+#include <iostream>     /* the vendor header includes it: its moc TU has the
+                           ios_base::Init static-init pair */
 #include <qobject.h>
 #include <qwidget.h>
 #include <qpoint.h>

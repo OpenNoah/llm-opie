@@ -15,6 +15,7 @@ class myPopMenu : public QWidget
     Q_OBJECT
 public:
     myPopMenu(QWidget *parent);
+    myPopMenu(QWidget *parent, const char *back);  /* never called; signature a guess */
     ~myPopMenu();
     void pop_up(int x, int y);
     myButton *insertItem(int x, int y, int w, int h, const char *normal,

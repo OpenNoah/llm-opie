@@ -17,9 +17,12 @@ struct GameMusicInfo
 };
 
 /* size 12 */
-class GameMusicList : public std::vector<GameMusicInfo>
+class GameMusicList
 {
 public:
+    /* A member, not a base class: the vendor constructor and destructor call
+     * the complete-object (C1/D1) vector ctor/dtor. The name is a guess. */
+    std::vector<GameMusicInfo> list;
     GameMusicList(const char *dir);
     ~GameMusicList();
     int Size();

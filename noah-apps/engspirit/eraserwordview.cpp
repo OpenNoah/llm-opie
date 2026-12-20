@@ -25,66 +25,6 @@ void eraser_word_view::eraser_buttonShow(int show)
     buttons_enabled = show;
 }
 
-QRect eraser_word_view::paintRect() const
-{
-    QRect r(0, 0, 340, 91);
-    return r;
-}
-
-void eraser_word_view::word_show(int index)
-{
-    explain = wordqueue->getExplanation(word_index);
-    QTextFormat::StringToStringList(explain, explain_list, 212, "noah", 16);
-    line_index = 0;
-    explain_list.count();
-}
-
-void eraser_word_view::button_down()
-{
-    cout << endl << " **eraser** button_down " << endl;
-    if (explain_list.count() > line_index * 2 + 2)
-        line_index++;
-}
-
-void eraser_word_view::button_up()
-{
-    cout << endl << " **eraser** button_up " << endl;
-    if (line_index != 0)
-        line_index--;
-}
-
-void eraser_word_view::Init_word_list()
-{
-    cout << endl << " **eraser** Init_word_list " << endl;
-    word_index = 0;
-    word_sum = 0;
-    word_sum = wordqueue->getWordNum();
-    cout << endl << " **eraser** line_word_sum " << word_sum << endl;
-}
-
-void eraser_word_view::Init_pixmap()
-{
-    pix_back.load("/mnt/Data/pe/icons/eraser/backdrop.png");
-    pix_up.load("/mnt/Data/pe/icons/public/ClickUp.png");
-    pix_down.load("/mnt/Data/pe/icons/public/ClickDown.png");
-    pix_exit.load("/mnt/Data/pe/icons/public/Exit.png");
-    pix_next.load("/mnt/Data/pe/icons/public/Next.png");
-    pix_sound.load("/mnt/Data/pe/icons/public/PlaySound.png");
-}
-
-void eraser_word_view::eraser_word_audio()
-{
-    cout << endl << " **eraser** 单词发音: " << word_index << endl;
-    if (wordqueue->canSound(word_index))
-        wordqueue->playSound(word_index);
-}
-
-void eraser_word_view::error_wordShow(int show)
-{
-    word_visible = show;
-    update();
-}
-
 void eraser_word_view::mousePressEvent(QMouseEvent *e)
 {
     int x = e->pos().x();
@@ -113,6 +53,118 @@ void eraser_word_view::mousePressEvent(QMouseEvent *e)
     update();
     press_x = x;
     press_y = y;
+}
+
+QRect eraser_word_view::paintRect() const
+{
+    QRect r(0, 0, 340, 91);
+    return r;
+}
+
+void eraser_word_view::button_up()
+{
+    cout << endl << " **eraser** button_up " << endl;
+    if (line_index != 0)
+        line_index--;
+}
+
+void eraser_word_view::button_down()
+{
+    cout << endl << " **eraser** button_down " << endl;
+    if (explain_list.count() > line_index * 2 + 2)
+        line_index++;
+}
+
+eraser_word_view::eraser_word_view(WordQueue *queue, QWidget *parent, const char *name,
+                                   WFlags f)
+    : QWidget(parent, name)
+{
+    setBackgroundMode(NoBackground);
+    QTextCodec *codec = QTextCodec::codecForName("GBK");    /* Vendor quirk: unused */
+    main_wnd = parent;
+    wordqueue = queue;
+    next_pressed = 0;
+    explain = "";
+    buttons_enabled = 1;
+    word_visible = 1;
+    sound_down = 0;
+    up_down = 0;
+    down_down = 0;
+    exit_down = 0;
+    next_down = 0;
+    Init_word_list();
+    QRect r = paintRect();
+    pix_buffer = new QPixmap(r.size());
+    pix_buffer->fill(white);
+    pix_paint = new QPixmap(r.size());
+    pix_paint->fill(white);
+    Init_pixmap();
+    bitBlt(pix_paint, 0, 0, &pix_back, 0, 0, pix_back.size().width(),
+           pix_back.size().height());
+    bitBlt(pix_buffer, 0, 0, pix_paint, 0, 0, pix_paint->size().width(),
+           pix_paint->size().height());
+    QTimer::singleShot(100, this, SLOT(eraser_word_audio()));
+    word_show(word_index);
+    cout << endl << " **eraser** wordview ok! " << endl;
+}
+
+eraser_word_view::~eraser_word_view()
+{
+    cout << endl << " **eraser** ==== eraser_word_view::~eraser_word_view ==== " << endl;
+    delete pix_paint;
+    delete pix_buffer;
+}
+
+void eraser_word_view::paintEvent(QPaintEvent *e)
+{
+    bitBlt(pix_paint, 0, 0, pix_buffer, 0, 0, pix_buffer->size().width(),
+           pix_buffer->size().height());
+    QColor text_color(128, 0, 0);
+    QColor word_color(40, 0, 40);
+    QPainter p(pix_paint);
+    p.setPen(word_color);
+    if (word_visible == 1)
+        p.drawText(36, 26, wordqueue->getWord(word_index) + wordqueue->getPhon(word_index));
+    for (int i = 0; line_index * 2 + i < explain_list.count() && i < 2; i++) {
+        p.setPen(text_color);
+        p.drawText(16, i * 16 + 38, 212, 19, AlignLeft | AlignTop,
+                   explain_list[line_index * 2 + i]);
+    }
+    if (sound_down == 0)
+        p.drawPixmap(15, 12, pix_sound);
+    else
+        p.drawPixmap(15, 12, pix_sound_down);
+    if (up_down == 0)
+        p.drawPixmap(230, 35, pix_up);
+    else
+        p.drawPixmap(230, 35, pix_up_down);
+    if (down_down == 0)
+        p.drawPixmap(230, 68, pix_down);
+    else
+        p.drawPixmap(230, 68, pix_down_down);
+    if (exit_down == 0)
+        p.drawPixmap(256, 34, pix_exit);
+    else
+        p.drawPixmap(256, 34, pix_exit_down);
+    if (next_down == 0)
+        p.drawPixmap(256, 62, pix_next);
+    else
+        p.drawPixmap(256, 62, pix_next_down);
+    bitBlt(this, rect.x(), rect.y(), pix_paint, 0, 0, pix_paint->size().width(),
+           pix_paint->size().height());
+}
+
+void eraser_word_view::eraser_word_audio()
+{
+    cout << endl << " **eraser** 单词发音: " << word_index << endl;
+    if (wordqueue->canSound(word_index))
+        wordqueue->playSound(word_index);
+}
+
+void eraser_word_view::error_wordShow(int show)
+{
+    word_visible = show;
+    update();
 }
 
 void eraser_word_view::exit_btn_btn_click()
@@ -193,81 +245,29 @@ void eraser_word_view::mouseReleaseEvent(QMouseEvent *e)
     update();
 }
 
-void eraser_word_view::paintEvent(QPaintEvent *e)
+void eraser_word_view::Init_pixmap()
 {
-    bitBlt(pix_paint, 0, 0, pix_buffer, 0, 0, pix_buffer->size().width(),
-           pix_buffer->size().height());
-    QColor text_color(128, 0, 0);
-    QColor word_color(40, 0, 40);
-    QPainter p(pix_paint);
-    p.setPen(word_color);
-    if (word_visible == 1)
-        p.drawText(36, 26, wordqueue->getWord(word_index) + wordqueue->getPhon(word_index));
-    for (int i = 0; line_index * 2 + i < explain_list.count() && i < 2; i++) {
-        p.setPen(text_color);
-        p.drawText(16, i * 16 + 38, 212, 19, AlignLeft | AlignTop,
-                   explain_list[line_index * 2 + i]);
-    }
-    if (sound_down == 0)
-        p.drawPixmap(15, 12, pix_sound);
-    else
-        p.drawPixmap(15, 12, pix_sound_down);
-    if (up_down == 0)
-        p.drawPixmap(230, 35, pix_up);
-    else
-        p.drawPixmap(230, 35, pix_up_down);
-    if (down_down == 0)
-        p.drawPixmap(230, 68, pix_down);
-    else
-        p.drawPixmap(230, 68, pix_down_down);
-    if (exit_down == 0)
-        p.drawPixmap(256, 34, pix_exit);
-    else
-        p.drawPixmap(256, 34, pix_exit_down);
-    if (next_down == 0)
-        p.drawPixmap(256, 62, pix_next);
-    else
-        p.drawPixmap(256, 62, pix_next_down);
-    bitBlt(this, rect.x(), rect.y(), pix_paint, 0, 0, pix_paint->size().width(),
-           pix_paint->size().height());
+    pix_back.load("/mnt/Data/pe/icons/eraser/backdrop.png");
+    pix_up.load("/mnt/Data/pe/icons/public/ClickUp.png");
+    pix_down.load("/mnt/Data/pe/icons/public/ClickDown.png");
+    pix_exit.load("/mnt/Data/pe/icons/public/Exit.png");
+    pix_next.load("/mnt/Data/pe/icons/public/Next.png");
+    pix_sound.load("/mnt/Data/pe/icons/public/PlaySound.png");
 }
 
-eraser_word_view::~eraser_word_view()
+void eraser_word_view::Init_word_list()
 {
-    cout << endl << " **eraser** ==== eraser_word_view::~eraser_word_view ==== " << endl;
-    delete pix_paint;
-    delete pix_buffer;
+    cout << endl << " **eraser** Init_word_list " << endl;
+    word_index = 0;
+    word_sum = 0;
+    word_sum = wordqueue->getWordNum();
+    cout << endl << " **eraser** line_word_sum " << word_sum << endl;
 }
 
-eraser_word_view::eraser_word_view(WordQueue *queue, QWidget *parent, const char *name,
-                                   WFlags f)
-    : QWidget(parent, name)
+void eraser_word_view::word_show(int index)
 {
-    setBackgroundMode(NoBackground);
-    QTextCodec *codec = QTextCodec::codecForName("GBK");    /* Vendor quirk: unused */
-    main_wnd = parent;
-    wordqueue = queue;
-    next_pressed = 0;
-    explain = "";
-    buttons_enabled = 1;
-    word_visible = 1;
-    sound_down = 0;
-    up_down = 0;
-    down_down = 0;
-    exit_down = 0;
-    next_down = 0;
-    Init_word_list();
-    QRect r = paintRect();
-    pix_buffer = new QPixmap(r.size());
-    pix_buffer->fill(white);
-    pix_paint = new QPixmap(r.size());
-    pix_paint->fill(white);
-    Init_pixmap();
-    bitBlt(pix_paint, 0, 0, &pix_back, 0, 0, pix_back.size().width(),
-           pix_back.size().height());
-    bitBlt(pix_buffer, 0, 0, pix_paint, 0, 0, pix_paint->size().width(),
-           pix_paint->size().height());
-    QTimer::singleShot(100, this, SLOT(eraser_word_audio()));
-    word_show(word_index);
-    cout << endl << " **eraser** wordview ok! " << endl;
+    explain = wordqueue->getExplanation(word_index);
+    QTextFormat::StringToStringList(explain, explain_list, 212, "noah", 16);
+    line_index = 0;
+    explain_list.count();
 }

@@ -7,7 +7,7 @@
  * guesses.
  */
 #include "mybutton.h"
-#include "prov_u23.h"
+#include "qpetsoundplayer.h"
 
 #include <qpixmap.h>
 #include <qbitmap.h>
@@ -16,6 +16,29 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+
+void myButton::paintEvent(QPaintEvent *e)
+{
+    QPainter p(this);
+
+    if (enabled) {
+        if (pix_normal != NULL)
+            p.drawPixmap(0, 0, *pix_normal);
+    } else {
+        if (pix_disable != NULL)
+            p.drawPixmap(0, 0, *pix_disable);
+    }
+}
+
+/* free() every entry of the list at *head. */
+void gel_link_free(_gel_link_entry **head)
+{
+    while (*head != NULL) {
+        _gel_link_entry *p = *head;
+        *head = (*head)->next;
+        free(p);
+    }
+}
 
 /* Unlink node from the list at *head. */
 void gel_link_node_remove(_gel_link_entry **head, _gel_link_entry *node)
@@ -35,6 +58,32 @@ void gel_link_node_remove(_gel_link_entry **head, _gel_link_entry *node)
     node->next = NULL;
 }
 
+myButton::myButton(QWidget *parent, const char *name, const char *normal, const char *press,
+                   const char *disable, bool enable, void *d)
+    : QWidget(parent, name)
+{
+    enabled = enable;
+    type = 5;
+    data = d;
+    pix_normal = NULL;
+    pix_press = NULL;
+    pix_disable = NULL;
+    if (normal != NULL)
+        pix_normal = new QPixmap(QString(normal));
+    if (press != NULL)
+        pix_press = new QPixmap(QString(press));
+    if (disable != NULL)
+        pix_disable = new QPixmap(QString(disable));
+    if (disable != NULL) {
+        if (enable)
+            setBackgroundPixmap(*pix_normal);
+        else
+            setBackgroundPixmap(*pix_disable);
+    } else {
+        setBackgroundPixmap(*pix_normal);
+    }
+}
+
 /* Append node at the tail of the list at *head. */
 void gel_link_node_append(_gel_link_entry **head, _gel_link_entry *node)
 {
@@ -50,71 +99,17 @@ void gel_link_node_append(_gel_link_entry **head, _gel_link_entry *node)
     }
 }
 
-/* Insert node after "after", or at the head when after is NULL. */
-void gel_link_node_insert(_gel_link_entry **head, _gel_link_entry *node,
-                          _gel_link_entry *after)
+myButton::myButton(QWidget *parent, const char *name, const QPixmap &normal, QPixmap &press)
+    : QWidget(parent, name)
 {
-    if (*head == NULL) {
-        *head = node;
-        node->next = NULL;
-        node->prev = node;
-    } else if (after == NULL) {
-        /* Vendor quirk: the new head's next is set to the old head's next
-         * instead of the old head, so the old head drops out of the forward
-         * chain. (Unused.) */
-        node->prev = (*head)->prev;
-        node->next = (*head)->next;
-        (*head)->prev = node;
-        *head = node;
-    } else {
-        node->prev = after;
-        node->next = after->next;
-        after->next = node;
-        if (node->next == NULL)
-            (*head)->prev = node;
-        else
-            node->next->prev = node;
-    }
-}
-
-/* The n-th entry after head (NULL if the list is shorter). */
-_gel_link_entry *gel_link_seek(_gel_link_entry *head, int n)
-{
-    _gel_link_entry *p = head;
-
-    while (p != NULL) {
-        if (n <= 0)
-            break;
-        p = p->next;
-        n--;
-    }
-    return p;
-}
-
-/* free() every entry of the list at *head. */
-void gel_link_free(_gel_link_entry **head)
-{
-    while (*head != NULL) {
-        _gel_link_entry *p = *head;
-        *head = (*head)->next;
-        free(p);
-    }
-}
-
-bool myButton::is_enable()
-{
-    return enabled;
-}
-
-void myButton::set_enable(bool enable)
-{
-    if (enable != enabled) {
-        if (enable)
-            setBackgroundPixmap(*pix_normal);
-        else
-            setBackgroundPixmap(*pix_disable);
-        enabled = enable;
-    }
+    enabled = true;
+    type = 9;
+    pix_normal = NULL;
+    pix_press = NULL;
+    pix_disable = NULL;
+    pix_normal = new QPixmap(normal);
+    setBackgroundPixmap(*pix_normal);
+    pix_press = new QPixmap(press);
 }
 
 void myButton::mouseReleaseEvent(QMouseEvent *e)
@@ -146,115 +141,31 @@ void myButton::mouseReleaseEvent(QMouseEvent *e)
     }
 }
 
-void myButton::paintEvent(QPaintEvent *e)
+/* Insert node after "after", or at the head when after is NULL. */
+void gel_link_node_insert(_gel_link_entry **head, _gel_link_entry *node,
+                          _gel_link_entry *after)
 {
-    QPainter p(this);
-
-    if (enabled) {
-        if (pix_normal != NULL)
-            p.drawPixmap(0, 0, *pix_normal);
+    if (*head == NULL) {
+        *head = node;
+        node->next = NULL;
+        node->prev = node;
+    } else if (after == NULL) {
+        /* Vendor quirk: the new head's next is set to the old head's next
+         * instead of the old head, so the old head drops out of the forward
+         * chain. (Unused.) */
+        node->prev = (*head)->prev;
+        node->next = (*head)->next;
+        (*head)->prev = node;
+        *head = node;
     } else {
-        if (pix_disable != NULL)
-            p.drawPixmap(0, 0, *pix_disable);
+        node->prev = after;
+        node->next = after->next;
+        after->next = node;
+        if (node->next == NULL)
+            (*head)->prev = node;
+        else
+            node->next->prev = node;
     }
-}
-
-void myButton::mousePressEvent(QMouseEvent *e)
-{
-    QPainter p(this);
-
-    switch (e->button()) {
-    case LeftButton:
-        switch (type) {
-        case 9:
-        case 11:
-            if (enabled) {
-                if (!sound.isNull())
-                    QPetSoundPlayer::PlaySound(sound, true);
-                if (pix_press != NULL)
-                    p.drawPixmap(0, 0, *pix_press);
-            }
-            break;
-        case 5:
-            if (enabled && pix_press != NULL)
-                p.drawPixmap(0, 0, *pix_press);
-            break;
-        case 8:
-            emit clicked(data);
-            emit clicked();
-            break;
-        }
-        break;
-    }
-}
-
-/* Use pix's mask as the widget mask; a picture without one gets a mask
- * built from its alpha channel (pixels with alpha below the threshold are
- * made transparent). */
-void myButton::set_mask(QPixmap *pix)
-{
-    const QBitmap *m;
-
-    m = pix->mask();
-    if (m != NULL) {
-        clearMask();
-        setMask(*m);
-    } else {
-        puts("\n**PET**  WARNING : oiginal picture can't create mask bitmap ! ");
-        QImage img;
-        img = *pix;
-        int x;
-        int y;
-        for (y = 0; y < img.height(); y++) {
-            for (x = 0; x < img.width(); x++) {
-                unsigned int c = img.pixel(x, y);
-                if ((c & 0xff000000) < alpha)
-                    c &= 0x00ffffff;
-                else
-                    c |= 0xff000000;
-                img.setPixel(x, y, c);
-            }
-        }
-        QPixmap tmp;
-        tmp = img;
-        m = tmp.mask();
-        if (m != NULL) {
-            clearMask();
-            setMask(*m);
-            puts("\n**PET**  WARNING : try create bitmap, set mask ok! ");
-        }
-    }
-}
-
-myButton::~myButton()
-{
-    delete pix_normal;
-    delete pix_press;
-    delete pix_disable;
-}
-
-myButton::myButton(QWidget *parent, const char *name, int x, int y, int w, int h,
-                   const char *normal, const char *press, const char *snd,
-                   unsigned char a, const char *disable, bool enable)
-    : QWidget(parent, name)
-{
-    QWidget::setGeometry(x, y, w, h);
-    enabled = enable;
-    type = 11;
-    pix_normal = NULL;
-    pix_press = NULL;
-    pix_disable = NULL;
-    alpha = a << 24;
-    if (normal != NULL) {
-        pix_normal = new QPixmap(QString(normal));
-        set_mask(pix_normal);
-    }
-    if (press != NULL)
-        pix_press = new QPixmap(QString(press));
-    if (disable != NULL)
-        pix_disable = new QPixmap(QString(disable));
-    if (snd != NULL)
-        sound.append(QString(snd));
 }
 
 /* Each state picture is drawn over the parent's background at (x, y), so
@@ -308,41 +219,142 @@ myButton::myButton(QWidget *parent, const char *name, int x, int y,
         sound.append(QString(snd));
 }
 
-myButton::myButton(QWidget *parent, const char *name, const QPixmap &normal, QPixmap &press)
+/* Never called (both copies are unexported at 0x5a9dd8 / 0x5a9edc), so the
+ * vendor name and parameter types are unknown: a button without pictures. */
+myButton::myButton(QWidget *parent, const char *name)
     : QWidget(parent, name)
 {
     enabled = true;
-    type = 9;
+    type = 8;
     pix_normal = NULL;
     pix_press = NULL;
     pix_disable = NULL;
-    pix_normal = new QPixmap(normal);
-    setBackgroundPixmap(*pix_normal);
-    pix_press = new QPixmap(press);
 }
 
-myButton::myButton(QWidget *parent, const char *name, const char *normal, const char *press,
-                   const char *disable, bool enable, void *d)
+myButton::myButton(QWidget *parent, const char *name, int x, int y, int w, int h,
+                   const char *normal, const char *press, const char *snd,
+                   unsigned char a, const char *disable, bool enable)
     : QWidget(parent, name)
 {
+    QWidget::setGeometry(x, y, w, h);
     enabled = enable;
-    type = 5;
-    data = d;
+    type = 11;
     pix_normal = NULL;
     pix_press = NULL;
     pix_disable = NULL;
-    if (normal != NULL)
+    alpha = a << 24;
+    if (normal != NULL) {
         pix_normal = new QPixmap(QString(normal));
+        set_mask(pix_normal);
+    }
     if (press != NULL)
         pix_press = new QPixmap(QString(press));
     if (disable != NULL)
         pix_disable = new QPixmap(QString(disable));
-    if (disable != NULL) {
+    if (snd != NULL)
+        sound.append(QString(snd));
+}
+
+myButton::~myButton()
+{
+    delete pix_normal;
+    delete pix_press;
+    delete pix_disable;
+}
+
+/* The n-th entry after head (NULL if the list is shorter). */
+_gel_link_entry *gel_link_seek(_gel_link_entry *head, int n)
+{
+    _gel_link_entry *p = head;
+
+    while (p != NULL) {
+        if (n <= 0)
+            break;
+        p = p->next;
+        n--;
+    }
+    return p;
+}
+
+/* Use pix's mask as the widget mask; a picture without one gets a mask
+ * built from its alpha channel (pixels with alpha below the threshold are
+ * made transparent). */
+void myButton::set_mask(QPixmap *pix)
+{
+    const QBitmap *m;
+
+    m = pix->mask();
+    if (m != NULL) {
+        clearMask();
+        setMask(*m);
+    } else {
+        puts("\n**PET**  WARNING : oiginal picture can't create mask bitmap ! ");
+        QImage img;
+        img = *pix;
+        int x;
+        int y;
+        for (y = 0; y < img.height(); y++) {
+            for (x = 0; x < img.width(); x++) {
+                unsigned int c = img.pixel(x, y);
+                if ((c & 0xff000000) < alpha)
+                    c &= 0x00ffffff;
+                else
+                    c |= 0xff000000;
+                img.setPixel(x, y, c);
+            }
+        }
+        QPixmap tmp;
+        tmp = img;
+        m = tmp.mask();
+        if (m != NULL) {
+            clearMask();
+            setMask(*m);
+            puts("\n**PET**  WARNING : try create bitmap, set mask ok! ");
+        }
+    }
+}
+
+bool myButton::is_enable()
+{
+    return enabled;
+}
+
+void myButton::set_enable(bool enable)
+{
+    if (enable != enabled) {
         if (enable)
             setBackgroundPixmap(*pix_normal);
         else
             setBackgroundPixmap(*pix_disable);
-    } else {
-        setBackgroundPixmap(*pix_normal);
+        enabled = enable;
+    }
+}
+
+void myButton::mousePressEvent(QMouseEvent *e)
+{
+    QPainter p(this);
+
+    switch (e->button()) {
+    case LeftButton:
+        switch (type) {
+        case 9:
+        case 11:
+            if (enabled) {
+                if (!sound.isNull())
+                    QPetSoundPlayer::PlaySound(sound, true);
+                if (pix_press != NULL)
+                    p.drawPixmap(0, 0, *pix_press);
+            }
+            break;
+        case 5:
+            if (enabled && pix_press != NULL)
+                p.drawPixmap(0, 0, *pix_press);
+            break;
+        case 8:
+            emit clicked(data);
+            emit clicked();
+            break;
+        }
+        break;
     }
 }

@@ -1,9 +1,10 @@
 /*
  * qpianokey.cpp: QPianoKey, the piano keyboard widget of the piano word
- * game (vendor TU 0x5a73f8..0x5a87b8).
+ * game (vendor TU 0x5a7210..0x5a87c0). The TU starts with the static
+ * initialiser of arrPosKey (0x5a7210).
  */
 #include "qpianokey.h"
-#include "prov_u23.h"
+#include "qpetsoundplayer.h"
 
 #include <qpixmap.h>
 #include <qpainter.h>
@@ -20,21 +21,18 @@
 
 #define MUSICIAN_DIR "/mnt/Data/pe/icons/Musician/"
 
-void QPianoKey::PlayPianoKey(int n)
-{
-    char path[256];
+/* The top-left corners of QPianoKey's 8 keys. */
+QPoint QPianoKey::arrPosKey[8] = {
+    QPoint(41, 11), QPoint(71, 11), QPoint(100, 11), QPoint(128, 11),
+    QPoint(156, 11), QPoint(186, 11), QPoint(215, 11), QPoint(244, 11)
+};
 
-    sprintf(path, MUSICIAN_DIR "钢琴游戏单音—%d.mp3", n + 1);
-    printf("Play Drum Mp3:%s\n", path);
-    QPetSoundPlayer::PlaySound(path, false);
-}
-
-void QPianoKey::PianoKeyDown(int n)
+QPianoKey::QPianoKey(QWidget *parent, const char *name)
+    : QWidget(parent, name)
 {
-    PlayPianoKey(n);
-    key_down[n] = 1;
-    if (key_text[n] != 0)
-        emit OnPianoKey(n, QChar(key_text[n]));
+    InitUI();
+    ClearAll();
+    QPetSoundPlayer::StopPlay();
 }
 
 void QPianoKey::ClearAll()
@@ -42,16 +40,30 @@ void QPianoKey::ClearAll()
     memset(key_text, 0, sizeof(key_text));
 }
 
-void QPianoKey::InitUI()
+QPianoKey::~QPianoKey()
 {
-    memset(key_down, 0, sizeof(key_down));
-    for (int i = 0; i < 8; i++) {
-        char path[256];
-        sprintf(path, "%skey%d.png", MUSICIAN_DIR, i + 1);
-        key_pix[i] = new QPixmap(QString(path));
-        if (key_pix[i]->isNull())
-            printf("Error Load Pixmap :%s\n", path);
+    QPetSoundPlayer::StopPlay();
+    for (unsigned int i = 0; i < 8; i++) {
+        delete key_pix[i];
     }
+}
+
+void QPianoKey::paintKey()
+{
+    QPixmap pm(*backgroundPixmap());
+    QPainter p(&pm);
+    p.setPen(QPen(QColor(236, 0, 140), 0, SolidLine));
+    p.setFont(QFont(QString("noah"), 24, 75, false));
+    for (unsigned int i = 0; i < 8; i++) {
+        if (key_down[i])
+            p.drawPixmap(arrPosKey[i], *key_pix[i]);
+        QPoint pt = arrPosKey[i];
+        pt.setX(pt.x() + 6);
+        pt.setY(pt.y() + 59);
+        if (key_text[i] != 0)
+            p.drawText(pt, QString(QChar(key_text[i])));
+    }
+    bitBlt(this, 0, 0, &pm, 0, 0, pm.width(), pm.height(), CopyROP, false);
 }
 
 /* Put letter c on key n and random letters of the same case on the others;
@@ -82,33 +94,16 @@ void QPianoKey::SetText(int n, char c)
     }
 }
 
-void QPianoKey::paintKey()
-{
-    QPixmap pm(*backgroundPixmap());
-    QPainter p(&pm);
-    p.setPen(QPen(QColor(236, 0, 140), 0, SolidLine));
-    p.setFont(QFont(QString("noah"), 24, 75, false));
-    for (unsigned int i = 0; i < 8; i++) {
-        if (key_down[i])
-            p.drawPixmap(arrPosKey[i], *key_pix[i]);
-        QPoint pt = arrPosKey[i];
-        pt.setX(pt.x() + 6);
-        pt.setY(pt.y() + 59);
-        if (key_text[i] != 0)
-            p.drawText(pt, QString(QChar(key_text[i])));
-    }
-    bitBlt(this, 0, 0, &pm, 0, 0, pm.width(), pm.height(), CopyROP, false);
-}
-
-void QPianoKey::paintEvent(QPaintEvent *e)
-{
-    paintKey();
-}
-
-void QPianoKey::mouseReleaseEvent(QMouseEvent *e)
+void QPianoKey::InitUI()
 {
     memset(key_down, 0, sizeof(key_down));
-    paintKey();
+    for (int i = 0; i < 8; i++) {
+        char path[256];
+        sprintf(path, "%skey%d.png", MUSICIAN_DIR, i + 1);
+        key_pix[i] = new QPixmap(QString(path));
+        if (key_pix[i]->isNull())
+            printf("Error Load Pixmap :%s\n", path);
+    }
 }
 
 void QPianoKey::mousePressEvent(QMouseEvent *e)
@@ -121,18 +116,30 @@ void QPianoKey::mousePressEvent(QMouseEvent *e)
     paintKey();
 }
 
-QPianoKey::~QPianoKey()
+void QPianoKey::mouseReleaseEvent(QMouseEvent *e)
 {
-    QPetSoundPlayer::StopPlay();
-    for (unsigned int i = 0; i < 8; i++) {
-        delete key_pix[i];
-    }
+    memset(key_down, 0, sizeof(key_down));
+    paintKey();
 }
 
-QPianoKey::QPianoKey(QWidget *parent, const char *name)
-    : QWidget(parent, name)
+void QPianoKey::paintEvent(QPaintEvent *e)
 {
-    InitUI();
-    ClearAll();
-    QPetSoundPlayer::StopPlay();
+    paintKey();
+}
+
+void QPianoKey::PianoKeyDown(int n)
+{
+    PlayPianoKey(n);
+    key_down[n] = 1;
+    if (key_text[n] != 0)
+        emit OnPianoKey(n, QChar(key_text[n]));
+}
+
+void QPianoKey::PlayPianoKey(int n)
+{
+    char path[256];
+
+    sprintf(path, MUSICIAN_DIR "钢琴游戏单音—%d.mp3", n + 1);
+    printf("Play Drum Mp3:%s\n", path);
+    QPetSoundPlayer::PlaySound(path, false);
 }

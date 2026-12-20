@@ -1,12 +1,16 @@
 /*
  * startwin.cpp: start menu, help page, movie window, backdrop (vendor TU
- * 0x5ec32c..0x5f2060). Function order follows the vendor's addresses.
+ * 0x5ebfe0..0x5f2060). It includes <iostream> (its static initialiser, at
+ * 0x5ec1bc after the first slots, constructs only the ios_base::Init
+ * object). .bss: the movie/help globals sit at 0x73ac70..0x73ac85, in reverse
+ * definition order.
  *
  * Vendor quirks kept:
  * - T_help's constructor calls fclose() on the help file even when fopen()
  *   failed (fclose(NULL) crashes).
  * - btn_animation() and btn_start() leave the file they probed open.
  */
+#include <iostream>
 #include <qapplication.h>
 #include <qtextcodec.h>
 #include <qtimer.h>
@@ -21,10 +25,119 @@
 
 #include "startwin.h"
 #include "pecommon.h"
-#include "provisional.h"
+#include "graph.h"
+#include "room.h"
+#include "sysset.h"
+#include "newcreate.h"
+#include "qtextformat.h"
+#include "qpetsoundplayer.h"
+
+IsMp4OnIdle_t p_IsMp4OnIdle;
+DestroyMp4Media_t p_DestroyMp4Media;
+StopMp4Media_t p_StopMp4Media;
+InitMp4Media_t p_InitMp4Media;
+PlayMp4MediaFileA_t p_PlayMp4MediaFileA;
+bool G_help_flag;
+bool G_avi_playing;
 
 /* The movie's screen rectangle (x, y, w, h; vendor .data 0x722940). */
 static int mp4_rect[4] = { 0, 0, 320, 240 };
+
+void T_start_win::destroyMe()
+{
+}
+
+void T_start_win::keyReleaseEvent(QKeyEvent *e)
+{
+    switch (e->key()) {
+    case Key_Escape:
+        QTimer::singleShot(0, this, SLOT(btn_quit()));
+        break;
+    }
+}
+
+T_start_win::T_start_win()
+    : QWidget(0, 0, 0)
+{
+    setGeometry(0, 0, 320, 240);
+    if (!question_list_create())
+        puts("\n**pet**  question_list_create() error !");
+    else
+        printf("\n**pet**  ::question_list.size() = %d !\n", question_list.size());
+
+    QPixmap back(QString("/mnt/Data/pe/icons/start_back.png"));
+    setBackgroundPixmap(back);
+
+    myButton *btn;
+    btn = new myButton(this, 0, 39, 152, "/mnt/Data/pe/icons/btn_origin_start.png",
+                       "/mnt/Data/pe/icons/btn_press_start.png", 0, 0, true);
+    connect(btn, SIGNAL(clicked()), this, SLOT(btn_start()));
+    btn = new myButton(this, 0, 39, 202, "/mnt/Data/pe/icons/btn_origin_sysset.png",
+                       "/mnt/Data/pe/icons/btn_press_sysset.png", 0, 0, true);
+    connect(btn, SIGNAL(clicked()), this, SLOT(btn_sysset()));
+    btn = new myButton(this, 0, 158, 177, "/mnt/Data/pe/icons/btn_origin_animation.png",
+                       "/mnt/Data/pe/icons/btn_press_animation.png", 0, 0, true);
+    connect(btn, SIGNAL(clicked()), this, SLOT(btn_animation()));
+    btn = new myButton(this, 0, 158, 152, "/mnt/Data/pe/icons/btn_origin_help.png",
+                       "/mnt/Data/pe/icons/btn_press_help.png", 0, 0, true);
+    connect(btn, SIGNAL(clicked()), this, SLOT(btn_help()));
+    btn = new myButton(this, 0, 39, 177, "/mnt/Data/pe/icons/btn_origin_developer.png",
+                       "/mnt/Data/pe/icons/btn_press_developer.png", 0, 0, true);
+    connect(btn, SIGNAL(clicked()), this, SLOT(btn_developer()));
+    btn = new myButton(this, 0, 158, 202, "/mnt/Data/pe/icons/btn_origin_quit.png",
+                       "/mnt/Data/pe/icons/btn_press_quit.png", 0, 0, true);
+    connect(btn, SIGNAL(clicked()), this, SLOT(btn_quit()));
+
+    QCopEnvelope("QPE/TaskBar", "hideTaskBar()");
+}
+
+void T_start_win::paintEvent(QPaintEvent *)
+{
+    QPetSoundPlayer::RepeatPlaySound("游戏主界面背景音乐.mp3", -1, true);
+}
+
+void T_help::btn_quit()
+{
+    delete this;
+}
+
+void T_head_movie::timerOutDone()
+{
+    if (p_IsMp4OnIdle())
+        delete this;
+}
+
+void T_start_win::btn_animation()
+{
+    FILE *fp = fopen("/mnt/UsrDisk/学习/宠物创世纪/head_movie.avi", "r");
+    if (fp == NULL) {
+        QStringList text(qApp->defaultCodec()->toUnicode("没有视频文件!"));
+        myMessageBox *box = new myMessageBox(0, 0, 320, 240, "/mnt/Data/pe/icons/tip_blank.png",
+                                             110, 120, QFont("noah", 12, QFont::Bold),
+                                             QColor(255, 255, 255), text,
+                                             229, 79, 20, 20,
+                                             "/mnt/Data/pe/icons/public/btn_origin_close.png",
+                                             "/mnt/Data/pe/icons/public/btn_press_close.png",
+                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, true);
+        box->show();
+    } else {
+        T_head_movie *movie = new T_head_movie("/mnt/UsrDisk/学习/宠物创世纪/head_movie.avi", false);
+        movie->showFullScreen();
+    }
+}
+
+void T_head_movie::destroyMe()
+{
+    delete this;
+}
+
+void T_head_movie::mousePressEvent(QMouseEvent *)
+{
+}
+
+void T_empty_win::paintEvent(QPaintEvent *)
+{
+}
 
 void T_head_movie::play(const char *file)
 {
@@ -33,94 +146,13 @@ void T_head_movie::play(const char *file)
     p_PlayMp4MediaFileA(file, mp4_rect, 0);
 }
 
-void load_mp4_handle()
-{
-    char *error;
-    void *handle;
-
-    handle = dlopen("libmplayer.so", RTLD_LAZY);
-    if (handle == NULL) {
-        puts("\n**pet**  load libmplayer.so error !!!");
-        printf("\n %s\n", dlerror());
-    }
-
-    p_InitMp4Media = (InitMp4Media_t)dlsym(handle, "InitMp4Media");
-    error = dlerror();
-    if (error != NULL) {
-        puts("\n**pet**  load InitMp4Media() error !!!");
-        printf("\n %s\n", error);
-    }
-
-    p_PlayMp4MediaFileA = (PlayMp4MediaFileA_t)dlsym(handle, "PlayMp4MediaFileA");
-    error = dlerror();
-    if (error != NULL) {
-        puts("\n**pet**  load PlayMp4MediaFileA() error !!!");
-        printf("\n %s\n", error);
-    }
-
-    p_IsMp4OnIdle = (IsMp4OnIdle_t)dlsym(handle, "IsMp4OnIdle");
-    error = dlerror();
-    if (error != NULL)
-        printf("\n %s\n", error);
-
-    p_DestroyMp4Media = (DestroyMp4Media_t)dlsym(handle, "DestroyMp4Media");
-    error = dlerror();
-    if (error != NULL)
-        printf("\n %s\n", error);
-
-    p_StopMp4Media = (StopMp4Media_t)dlsym(handle, "StopMp4Media");
-    error = dlerror();
-    if (error != NULL)
-        printf("\n %s\n", error);
-}
-
-/* Reads one line (at most size bytes) into buf without the trailing "\n" or
- * "\r\n". Returns 0, or -1 at end of file. */
-int read_line(FILE *fp, char *buf, int size)
-{
-    int c;
-    int n = 0;
-
-    while ((c = fgetc(fp)) != EOF) {
-        buf[n] = c;
-        size--;
-        n++;
-        if (c == '\n' || size <= 0)
-            break;
-    }
-    buf[n] = 0;
-    if (n <= 0)
-        return -1;
-    if (buf[n - 1] == '\n')
-        buf[n - 1] = 0;
-    if (n > 1 && buf[n - 2] == '\r')
-        buf[n - 2] = 0;
-    return 0;
-}
-
-T_empty_win::~T_empty_win()
-{
-}
-
 T_start_win::~T_start_win()
 {
 }
 
-T_empty_win::T_empty_win()
-    : QWidget(0, 0, 0)
+T_help::~T_help()
 {
-    setGeometry(0, 0, 320, 240);
-    setBackgroundMode(NoBackground);
-}
-
-void T_head_movie::keyReleaseEvent(QKeyEvent *e)
-{
-    if (e->key() == Key_Escape) {
-        puts("\n**pet**  key Release !");
-        p_StopMp4Media();
-        p_DestroyMp4Media();
-        QTimer::singleShot(0, this, SLOT(destroyMe()));
-    }
+    G_help_flag = false;
 }
 
 void T_head_movie::mouseReleaseEvent(QMouseEvent *e)
@@ -135,135 +167,62 @@ void T_head_movie::mouseReleaseEvent(QMouseEvent *e)
     }
 }
 
-void T_start_win::keyReleaseEvent(QKeyEvent *e)
+void T_start_win::btn_quit()
 {
-    switch (e->key()) {
-    case Key_Escape:
-        QTimer::singleShot(0, this, SLOT(btn_quit()));
-        break;
+    delete this;
+    qApp->quit();
+}
+
+void T_start_win::btn_start()
+{
+    FILE *fp;
+    if ((fp = fopen("/mnt/UsrDisk/noah_pet.reset", "r")) != NULL)
+        system("rm /Settings/pe/petData");
+
+    if (pet_load() == 0) {
+        game_property_list *w = new game_property_list();
+        w->show();
+    } else {
+        system("rm /Settings/pe/petData");
+        system("rm /Settings/pe/homeData");
+        system("rm /Settings/pe/resData");
+        system("rm /Settings/pe/armsData");
+        new_create_tip *w = new new_create_tip();
+        w->show();
     }
+    delete this;
 }
 
-T_head_movie::T_head_movie(const char *file, bool auto_start)
-    : QDialog(0, 0, true, WType_TopLevel | WStyle_Customize)
+void T_start_win::btn_sysset()
 {
-    setGeometry(0, 0, 320, 240);
-    this->auto_start = auto_start;
-
-    QPixmap pix(320, 240);
-    QImage img;
-    img = pix;
-    img.setAlphaBuffer(true);
-    pix = img;
-    setBackgroundPixmap(pix);
-
-    StopMp3();
-    timer = new QTimer(this);
-    connect(timer, SIGNAL(timeout()), this, SLOT(timerOutDone()));
-    timer->start(50);
-
-    load_mp4_handle();
-    G_avi_playing = true;
-    play(file);
+    system_set *w = new system_set(0, 0, WType_TopLevel | WStyle_Customize);
+    w->show();
 }
 
-void T_help::keyReleaseEvent(QKeyEvent *e)
+void T_start_win::btn_help()
 {
-    switch (e->key()) {
-    case Key_Up:
-        if (top_line > scroll_bar->minValue()) {
-            top_line--;
-            printf("Set Value:%d\n", top_line);
-            scroll_bar->setValue(top_line);
-        }
-        break;
-    case Key_Down:
-        if (top_line < scroll_bar->maxValue()) {
-            top_line++;
-            printf("Set Value:%d\n", top_line);
-            scroll_bar->setValue(top_line);
-        }
-        break;
-    case Key_Escape:
-        QTimer::singleShot(0, this, SLOT(btn_quit()));
-        break;
+    MainHelpWnd *w = new MainHelpWnd(0, 0, WType_TopLevel | WStyle_Customize);
+    w->show();
+}
+
+void T_start_win::btn_developer()
+{
+    FILE *fp = fopen("/mnt/UsrDisk/学习/宠物创世纪/demo.avi", "r");
+    if (fp == NULL) {
+        QStringList text(qApp->defaultCodec()->toUnicode("没有视频文件!"));
+        myMessageBox *box = new myMessageBox(0, 0, 320, 240, "/mnt/Data/pe/icons/tip_blank.png",
+                                             110, 120, QFont("noah", 12, QFont::Bold),
+                                             QColor(255, 255, 255), text,
+                                             229, 79, 20, 20,
+                                             "/mnt/Data/pe/icons/public/btn_origin_close.png",
+                                             "/mnt/Data/pe/icons/public/btn_press_close.png",
+                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, true);
+        box->show();
+    } else {
+        fclose(fp);
+        T_head_movie *movie = new T_head_movie("/mnt/UsrDisk/学习/宠物创世纪/demo.avi", false);
+        movie->showFullScreen();
     }
-}
-
-bool T_help::event(QEvent *e)
-{
-    if (e->type() == QEvent::KeyPress) {
-        QKeyEvent *ke = (QKeyEvent *)e;
-        if (ke->key() == Key_Escape) {
-            puts("Key press.");
-            return true;
-        }
-    } else if (e->type() == QEvent::KeyRelease) {
-        puts("Key up.");
-    } else if (e->type() == QEvent::WindowActivate) {
-        QCopEnvelope("QPE/TaskBar", "hideTaskBar()");
-    }
-    return QDialog::event(e);
-}
-
-void T_help::draw_text_to_pixmap()
-{
-    QString line = "";
-    int y = first_y;
-    int i = top_line;
-
-    painter.drawPixmap(0, 0, text_back);
-    at_end = false;
-    while (y < text_height + font_height) {
-        if (i >= text_lines.count()) {
-            at_end = true;
-            break;
-        }
-        line = text_lines[i];
-        painter.drawText(0, y, line);
-        i++;
-        y += line_space;
-        y += font_height;
-    }
-    update(text_x, text_y, text_pixmap.width(), text_pixmap.height());
-}
-
-void T_help::scroll_bar_value_changed(int value)
-{
-    printf("\n**pet**  data = %d \n", value);
-    top_line = value;
-    draw_text_to_pixmap();
-}
-
-void T_help::draw_text_init(QString &text)
-{
-    painter.setFont(QFont("noah", 12, QFont::Bold));
-    painter.setPen(QColor(250, 255, 0));
-    QTextFormat::StringToStringList(qApp->defaultCodec()->toUnicode(text), text_lines,
-                                    text_pixmap.width(), "noah", 12);
-    printf("\n**pet**  text total lines = %d\n", text_lines.count());
-
-    QFontMetrics fm = painter.fontMetrics();
-    text_height = text_pixmap.height();
-    font_height = fm.height();
-    printf("\n**pet**  hont height = %d\n", font_height);
-    line_space = 3;
-    top_line = 0;
-    first_y = font_height;
-    lines_per_page = text_height / (font_height + line_space);
-    printf("\n**pet**  lines_amount_per_page = %d\n", lines_per_page);
-    at_end = false;
-}
-
-void T_help::paintEvent(QPaintEvent *)
-{
-    QPainter p(this);
-    p.drawPixmap(text_x, text_y, text_pixmap);
-}
-
-T_help::~T_help()
-{
-    G_help_flag = false;
 }
 
 T_help::T_help(char *title)
@@ -324,6 +283,129 @@ T_help::T_help(char *title)
     connect(scroll_bar, SIGNAL(valueChanged(int)), this, SLOT(scroll_bar_value_changed(int)));
 }
 
+void help_show(char *title)
+{
+    T_help *w = new T_help(title);
+    w->show();
+}
+
+void T_help::scroll_bar_value_changed(int value)
+{
+    printf("\n**pet**  data = %d \n", value);
+    top_line = value;
+    draw_text_to_pixmap();
+}
+
+void T_help::paintEvent(QPaintEvent *)
+{
+    QPainter p(this);
+    p.drawPixmap(text_x, text_y, text_pixmap);
+}
+
+void T_help::draw_text_init(QString &text)
+{
+    painter.setFont(QFont("noah", 12, QFont::Bold));
+    painter.setPen(QColor(250, 255, 0));
+    QTextFormat::StringToStringList(qApp->defaultCodec()->toUnicode(text), text_lines,
+                                    text_pixmap.width(), "noah", 12);
+    printf("\n**pet**  text total lines = %d\n", text_lines.count());
+
+    QFontMetrics fm = painter.fontMetrics();
+    text_height = text_pixmap.height();
+    font_height = fm.height();
+    printf("\n**pet**  hont height = %d\n", font_height);
+    line_space = 3;
+    top_line = 0;
+    first_y = font_height;
+    lines_per_page = text_height / (font_height + line_space);
+    printf("\n**pet**  lines_amount_per_page = %d\n", lines_per_page);
+    at_end = false;
+}
+
+void T_help::draw_text_to_pixmap()
+{
+    QString line = "";
+    int y = first_y;
+    int i = top_line;
+
+    painter.drawPixmap(0, 0, text_back);
+    at_end = false;
+    while (y < text_height + font_height) {
+        if (i >= text_lines.count()) {
+            at_end = true;
+            break;
+        }
+        line = text_lines[i];
+        painter.drawText(0, y, line);
+        i++;
+        y += line_space;
+        y += font_height;
+    }
+    update(text_x, text_y, text_pixmap.width(), text_pixmap.height());
+}
+
+bool T_help::event(QEvent *e)
+{
+    if (e->type() == QEvent::KeyPress) {
+        QKeyEvent *ke = (QKeyEvent *)e;
+        if (ke->key() == Key_Escape) {
+            puts("Key press.");
+            return true;
+        }
+    } else if (e->type() == QEvent::KeyRelease) {
+        puts("Key up.");
+    } else if (e->type() == QEvent::WindowActivate) {
+        QCopEnvelope("QPE/TaskBar", "hideTaskBar()");
+    }
+    return QDialog::event(e);
+}
+
+void T_help::keyReleaseEvent(QKeyEvent *e)
+{
+    switch (e->key()) {
+    case Key_Up:
+        if (top_line > scroll_bar->minValue()) {
+            top_line--;
+            printf("Set Value:%d\n", top_line);
+            scroll_bar->setValue(top_line);
+        }
+        break;
+    case Key_Down:
+        if (top_line < scroll_bar->maxValue()) {
+            top_line++;
+            printf("Set Value:%d\n", top_line);
+            scroll_bar->setValue(top_line);
+        }
+        break;
+    case Key_Escape:
+        QTimer::singleShot(0, this, SLOT(btn_quit()));
+        break;
+    }
+}
+
+T_head_movie::T_head_movie(const char *file, bool auto_start)
+    : QDialog(0, 0, true, WType_TopLevel | WStyle_Customize)
+{
+    setGeometry(0, 0, 320, 240);
+    this->auto_start = auto_start;
+
+    QPixmap pix(320, 240);
+    QImage img;
+    img = pix;
+    img.setAlphaBuffer(true);
+    pix = img;
+    setBackgroundPixmap(pix);
+
+    StopMp3();
+    timer = new QTimer(this);
+    connect(timer, SIGNAL(timeout()), this, SLOT(timerOutDone()));
+    timer->start(50);
+
+    load_mp4_handle();
+    G_avi_playing = true;
+    play(file);
+}
+
 T_help *help_show2(char *title)
 {
     T_help *w = new T_help(title);
@@ -331,127 +413,91 @@ T_help *help_show2(char *title)
     return w;
 }
 
-void help_show(char *title)
+/* Vendor quirk: prints the mouseReleaseEvent message. */
+void T_head_movie::keyReleaseEvent(QKeyEvent *e)
 {
-    T_help *w = new T_help(title);
-    w->show();
-}
-
-void T_start_win::btn_developer()
-{
-    FILE *fp = fopen("/mnt/UsrDisk/学习/宠物创世纪/demo.avi", "r");
-    if (fp == NULL) {
-        QStringList text(qApp->defaultCodec()->toUnicode("没有视频文件!"));
-        myMessageBox *box = new myMessageBox(0, 0, 320, 240, "/mnt/Data/pe/icons/tip_blank.png",
-                                             110, 120, QFont("noah", 12, QFont::Bold),
-                                             QColor(255, 255, 255), text,
-                                             229, 79, 20, 20,
-                                             "/mnt/Data/pe/icons/public/btn_origin_close.png",
-                                             "/mnt/Data/pe/icons/public/btn_press_close.png",
-                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, true);
-        box->show();
-    } else {
-        fclose(fp);
-        T_head_movie *movie = new T_head_movie("/mnt/UsrDisk/学习/宠物创世纪/demo.avi", false);
-        movie->showFullScreen();
+    if (e->key() == Key_Escape) {
+        puts("\n**pet**  mouse Release !");
+        p_StopMp4Media();
+        p_DestroyMp4Media();
+        QTimer::singleShot(0, this, SLOT(destroyMe()));
     }
 }
 
-void T_start_win::btn_animation()
-{
-    FILE *fp = fopen("/mnt/UsrDisk/学习/宠物创世纪/head_movie.avi", "r");
-    if (fp == NULL) {
-        QStringList text(qApp->defaultCodec()->toUnicode("没有视频文件!"));
-        myMessageBox *box = new myMessageBox(0, 0, 320, 240, "/mnt/Data/pe/icons/tip_blank.png",
-                                             110, 120, QFont("noah", 12, QFont::Bold),
-                                             QColor(255, 255, 255), text,
-                                             229, 79, 20, 20,
-                                             "/mnt/Data/pe/icons/public/btn_origin_close.png",
-                                             "/mnt/Data/pe/icons/public/btn_press_close.png",
-                                             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, true);
-        box->show();
-    } else {
-        T_head_movie *movie = new T_head_movie("/mnt/UsrDisk/学习/宠物创世纪/head_movie.avi", false);
-        movie->showFullScreen();
-    }
-}
-
-void T_start_win::btn_help()
-{
-    MainHelpWnd *w = new MainHelpWnd(0, 0, WType_TopLevel | WStyle_Customize);
-    w->show();
-}
-
-void T_start_win::btn_sysset()
-{
-    system_set *w = new system_set(0, 0, WType_TopLevel | WStyle_Customize);
-    w->show();
-}
-
-void T_start_win::btn_start()
-{
-    FILE *fp;
-    if ((fp = fopen("/mnt/UsrDisk/noah_pet.reset", "r")) != NULL)
-        system("rm /Settings/pe/petData");
-
-    if (pet_load() == 0) {
-        game_property_list *w = new game_property_list();
-        w->show();
-    } else {
-        system("rm /Settings/pe/petData");
-        system("rm /Settings/pe/homeData");
-        system("rm /Settings/pe/resData");
-        system("rm /Settings/pe/armsData");
-        new_create_tip *w = new new_create_tip();
-        w->show();
-    }
-    delete this;
-}
-
-void T_start_win::btn_quit()
-{
-    delete this;
-    qApp->quit();
-}
-
-void T_start_win::paintEvent(QPaintEvent *)
-{
-    QPetSoundPlayer::RepeatPlaySound("游戏主界面背景音乐.mp3", -1, true);
-}
-
-T_start_win::T_start_win()
+T_empty_win::T_empty_win()
     : QWidget(0, 0, 0)
 {
     setGeometry(0, 0, 320, 240);
-    if (!question_list_create())
-        puts("\n**pet**  question_list_create() error !");
-    else
-        printf("\n**pet**  ::question_list.size() = %d !\n", question_list.size());
+    setBackgroundMode(NoBackground);
+}
 
-    QPixmap back(QString("/mnt/Data/pe/icons/start_back.png"));
-    setBackgroundPixmap(back);
+T_empty_win::~T_empty_win()
+{
+}
 
-    myButton *btn;
-    btn = new myButton(this, 0, 39, 152, "/mnt/Data/pe/icons/btn_origin_start.png",
-                       "/mnt/Data/pe/icons/btn_press_start.png", 0, 0, true);
-    connect(btn, SIGNAL(clicked()), this, SLOT(btn_start()));
-    btn = new myButton(this, 0, 39, 202, "/mnt/Data/pe/icons/btn_origin_sysset.png",
-                       "/mnt/Data/pe/icons/btn_press_sysset.png", 0, 0, true);
-    connect(btn, SIGNAL(clicked()), this, SLOT(btn_sysset()));
-    btn = new myButton(this, 0, 158, 177, "/mnt/Data/pe/icons/btn_origin_animation.png",
-                       "/mnt/Data/pe/icons/btn_press_animation.png", 0, 0, true);
-    connect(btn, SIGNAL(clicked()), this, SLOT(btn_animation()));
-    btn = new myButton(this, 0, 158, 152, "/mnt/Data/pe/icons/btn_origin_help.png",
-                       "/mnt/Data/pe/icons/btn_press_help.png", 0, 0, true);
-    connect(btn, SIGNAL(clicked()), this, SLOT(btn_help()));
-    btn = new myButton(this, 0, 39, 177, "/mnt/Data/pe/icons/btn_origin_developer.png",
-                       "/mnt/Data/pe/icons/btn_press_developer.png", 0, 0, true);
-    connect(btn, SIGNAL(clicked()), this, SLOT(btn_developer()));
-    btn = new myButton(this, 0, 158, 202, "/mnt/Data/pe/icons/btn_origin_quit.png",
-                       "/mnt/Data/pe/icons/btn_press_quit.png", 0, 0, true);
-    connect(btn, SIGNAL(clicked()), this, SLOT(btn_quit()));
+/* Reads one line (at most size bytes) into buf without the trailing "\n" or
+ * "\r\n". Returns 0, or -1 at end of file. */
+int read_line(FILE *fp, char *buf, int size)
+{
+    int c;
+    int n = 0;
 
-    QCopEnvelope("QPE/TaskBar", "hideTaskBar()");
+    while ((c = fgetc(fp)) != EOF) {
+        buf[n] = c;
+        size--;
+        n++;
+        if (c == '\n' || size <= 0)
+            break;
+    }
+    buf[n] = 0;
+    if (n <= 0)
+        return -1;
+    if (buf[n - 1] == '\n')
+        buf[n - 1] = 0;
+    if (n > 1 && buf[n - 2] == '\r')
+        buf[n - 2] = 0;
+    return 0;
+}
+
+void load_mp4_handle()
+{
+    char *error;
+    void *handle;
+
+    handle = dlopen("libmplayer.so", RTLD_LAZY);
+    if (handle == NULL) {
+        puts("\n**pet**  load libmplayer.so error !!!");
+        printf("\n %s\n", dlerror());
+    }
+
+    p_InitMp4Media = (InitMp4Media_t)dlsym(handle, "InitMp4Media");
+    error = dlerror();
+    if (error != NULL) {
+        puts("\n**pet**  load InitMp4Media() error !!!");
+        printf("\n %s\n", error);
+    }
+
+    p_PlayMp4MediaFileA = (PlayMp4MediaFileA_t)dlsym(handle, "PlayMp4MediaFileA");
+    error = dlerror();
+    if (error != NULL) {
+        puts("\n**pet**  load PlayMp4MediaFileA() error !!!");
+        printf("\n %s\n", error);
+    }
+
+    p_IsMp4OnIdle = (IsMp4OnIdle_t)dlsym(handle, "IsMp4OnIdle");
+    error = dlerror();
+    if (error != NULL)
+        printf("\n %s\n", error);
+
+    p_DestroyMp4Media = (DestroyMp4Media_t)dlsym(handle, "DestroyMp4Media");
+    error = dlerror();
+    if (error != NULL)
+        printf("\n %s\n", error);
+
+    p_StopMp4Media = (StopMp4Media_t)dlsym(handle, "StopMp4Media");
+    error = dlerror();
+    if (error != NULL)
+        printf("\n %s\n", error);
 }
 
 T_head_movie::~T_head_movie()

@@ -25,14 +25,18 @@ ExeFuncPoint *get_exehandle()
     return &exe_func_point;
 }
 
-void ExeFuncPoint::exeOver()
+ExeFuncPoint::ExeFuncPoint()
+    : QObject(0, 0)
 {
-    if (queue != NULL) {
-        old_queue = queue;
-        queue = NULL;
-        QTimer::singleShot(0, this, SLOT(recycleWordQueue()));
-    }
-    emit done();
+    queue = NULL;
+    old_queue = NULL;
+    srandom(time(0));
+}
+
+ExeFuncPoint::~ExeFuncPoint()
+{
+    if (queue != NULL)
+        delete queue;
 }
 
 void ExeFuncPoint::exe(int id)
@@ -70,16 +74,12 @@ void ExeFuncPoint::exe(int id)
     }
 }
 
-ExeFuncPoint::~ExeFuncPoint()
+void ExeFuncPoint::exeOver()
 {
-    if (queue != NULL)
-        delete queue;
-}
-
-ExeFuncPoint::ExeFuncPoint()
-    : QObject(0, 0)
-{
-    queue = NULL;
-    old_queue = NULL;
-    srandom(time(0));
+    if (queue != NULL) {
+        old_queue = queue;
+        queue = NULL;
+        QTimer::singleShot(0, this, SLOT(recycleWordQueue()));
+    }
+    emit done();
 }

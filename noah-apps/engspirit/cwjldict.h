@@ -120,7 +120,9 @@ struct WordRelate
     char *word;                     /* +0x04 */
 };
 
-/* GetWordFlagsById(): bits 0..7 of a word entry's first flag byte. */
+/* GetWordFlagsById(): bits 0..7 of a word entry's first flag byte. The
+ * related-word lists: [2] synonyms (GetJinYiCi), [3] antonyms (GetFanYiCi),
+ * [4] similar spellings (GetXiJinCi), [5] homophones (GetTongYinCi). */
 struct CWJLWordFlags
 {
     bool flags[8];
