@@ -369,10 +369,9 @@ private:
     int          m_w180;         /* vendor +180 — zeroed by init @0x44028c */
     bool m_b184;                 /* vendor +184 — set near the auto-close
                                     singleShot @0x440650 (sb v0,184) */
-    /* vendor +32 (clicked widget — buttonClicked scans for it; inside
-     * the QWidget/QDialog base region, i.e. the vendor reuses a base
-     * field) modelled as a named member; set by the events round: */
-    QWidget*     m_clickedWidget;
+    /* sizeof 188, the vendor's (new(188) @0x440ecc). The clicked button
+     * is not a member: buttonClicked reads [this+32], which is
+     * QObject::sigSender, i.e. sender(). */
     /* (the About-Qt string is a file static in nk2messagebox.cpp) */
 };
 
