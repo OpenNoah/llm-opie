@@ -1,19 +1,20 @@
 /*
- * travelmaze.cpp: the breadth-first maze path search (vendor 0x4843d0..
- * 0x485760, with the std::vector<MazePos0> instances to 0x486f40).
+ * maze.cpp: the breadth-first maze path search used by QScreenWindows to
+ * walk the pet (vendor TU 0x483bc0..0x486f40: GetFrontElem .. init_Maze, the
+ * static-init functions 0x48422c..0x4843d0, printpass .. TravelMazeEx, then
+ * the std::vector<MazePos0> instances).
  *
- * These functions are the second half of the maze TU that starts in unit
- * u02 (GetFrontElem 0x483bc0 .. init_Maze, then its static-init functions
- * at 0x48422c..0x4843d0, placed mid-TU by the compiler's call-graph
- * ordering). They belong in the same source file: TravelMazeEx and init_Maze
- * both address the maze array as a file-local object (GOT page + offset).
- * Merge this file into the maze TU; until then it defines its own copy of
- * the static array.
+ * The maze array and its size are file-local; init_Maze copies a walking
+ * map (int *map[rows], 1 = walkable) into it with a border of one blocked
+ * cell, so the maze is (rows + 2) x (cols + 2) cells.
  *
  * Coordinates: TravelMazeEx takes 0-based positions; the maze has a border
  * of one cell, so TravelMaze works on 1-based ones.
  *
  * Vendor quirks kept:
+ * - GetFrontElem falls off its end without a return value when q is NULL.
+ * - InitMaze (the border) blocks row cols-1 instead of row rows-1, and
+ *   neither it nor init_Maze checks the size against the 60 x 80 array.
  * - TravelMaze exits the program if the queue cannot be allocated, and
  *   leaks the queue header (and, when no path is found, never frees it:
  *   DeQueueAll is only called on success, and frees the nodes, not the
@@ -26,13 +27,87 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "prov_u03.h"
+#include "maze.h"
 
-/* The maze (vendor .bss 0x727c1c, 60 x 80 cells); file-local in the maze
- * TU. */
+/* .bss (reverse definition order): s_cols 0x73a820, s_rows 0x73a81c,
+ * Maze 0x727c1c (60 x 80 cells), valibTrailPtList 0x727c10; names of the
+ * file-local ones guessed */
+static int s_cols;
+static int s_rows;
 static maze0 Maze[60][80];
+std::vector<MazePos0> valibTrailPtList;
 
-bool TravelMaze(maze0 (*maze)[80], int x, int y, int ex, int ey);
+MazePos0 GetFrontElem(queue *q)
+{
+    if (q != NULL)
+        return q->front->pos;
+    /* Vendor quirk: no return value when q is NULL. */
+}
+
+bool QueueEmpty(queue *q)
+{
+    if (q->front == NULL)
+        return true;
+    return false;
+}
+
+/* never called; name guessed */
+int QueueLength(queue *q)
+{
+    int n = 0;
+    QueueNode *node = q->front;
+
+    while (node != NULL) {
+        n++;
+        node = node->next;
+    }
+    return n;
+}
+
+/* Copies the walking map into the maze, inside a border of blocked cells.
+ * File-local; name guessed. */
+static void InitMaze(maze0 (*maze)[80], void *map)
+{
+    int i = 0;
+    int j = 0;
+    int **p = NULL;
+
+    for (j = 0; j < s_cols; j++)
+        maze[0][j].pass = 0;
+    for (i = 1; i < s_rows; i++)
+        maze[i][0].pass = 0;
+    /* Vendor quirk: the last row is rows - 1, not cols - 1. */
+    for (j = 1; j < s_cols; j++)
+        maze[s_cols - 1][j].pass = 0;
+    for (i = 1; i < s_rows - 1; i++)
+        maze[i][s_cols - 1].pass = 0;
+    p = (int **)map;
+    for (i = 0; i < s_rows - 2; i++)
+        for (j = 0; j < s_cols - 2; j++)
+            maze[i + 1][j + 1].pass = p[i][j];
+}
+
+void InitMaze2(maze0 (*maze)[80])
+{
+    int i;
+    int j;
+
+    for (i = 0; i < s_rows; i++) {
+        for (j = 0; j < s_cols; j++) {
+            maze[i][j].visited = false;
+            maze[i][j].prev_x = 0;
+            maze[i][j].prev_y = 0;
+        }
+    }
+}
+
+void init_Maze(void *map, int rows, int cols)
+{
+    s_rows = rows + 2;
+    s_cols = cols + 2;
+    InitMaze(Maze, map);
+    InitMaze2(Maze);
+}
 
 void printpass(maze0 (*maze)[80], int sx, int sy, int ex, int ey)
 {

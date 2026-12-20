@@ -1,2 +1,2 @@
-U_SRCS = travelmaze inifile petprimp
+U_SRCS = maze inifile petprimp
 U_MOC =
