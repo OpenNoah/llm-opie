@@ -223,6 +223,9 @@ void NK2MessageBox::setIcon(Icon icon)
  *   badge), 3 → @0x63C470 (32x32, None/gray/red #ff0000/white — the
  *   red error disc), 1 → @0x63C33C, else → QPixmap() empty.
  *
+ *   [Corrected 2026-12-20: the paragraph below is a misreading. The
+ *   vendor's base is 0x63C344 (addiu s0,v0,-15548 @0x43F4C0), the real
+ *   information XPM; the vendor shows the icon and so does ours now.]
  *   VENDOR DATA BUG (documented, reproduced): the Icon-1 base
  *   @0x63C33C points at the LABEL TABLE's last entry — the array
  *   there is {"Ignore", NULL}, one line of nothing. The real
@@ -341,10 +344,50 @@ static const char* kNk2Icon3Xpm[] = {
 };
 
 
-/* vendor @0x63C33C — the off-by-8 base (see above): {"Ignore"} */
+/* vendor @0x63C344: Qt 2.3's information XPM (32x32, 5 colours).
+ * standardIcon loads it with addiu s0,v0,-15548 @0x43F4C0 (GOT page
+ * 0x640000 - 0x3CBC = 0x63C344). Corrected 2026-12-20: this was
+ * {"Ignore"} (the label-table entry 8 bytes earlier, 0x63C33C), so our
+ * information boxes had no icon. */
 static const char* kNk2Icon1Xpm[] = {
-    "Ignore",
-    0
+    "32 32 5 1",
+    ". c None",
+    "c c #000000",
+    "* c #999999",
+    "a c #ffffff",
+    "b c #0000ff",
+    "...........********.............",
+    "........***aaaaaaaa***..........",
+    "......**aaaaaaaaaaaaaa**........",
+    ".....*aaaaaaaaaaaaaaaaaa*.......",
+    "....*aaaaaaaabbbbaaaaaaaac......",
+    "...*aaaaaaaabbbbbbaaaaaaaac.....",
+    "..*aaaaaaaaabbbbbbaaaaaaaaac....",
+    ".*aaaaaaaaaaabbbbaaaaaaaaaaac...",
+    ".*aaaaaaaaaaaaaaaaaaaaaaaaaac*..",
+    "*aaaaaaaaaaaaaaaaaaaaaaaaaaaac*.",
+    "*aaaaaaaaaabbbbbbbaaaaaaaaaaac*.",
+    "*aaaaaaaaaaaabbbbbaaaaaaaaaaac**",
+    "*aaaaaaaaaaaabbbbbaaaaaaaaaaac**",
+    "*aaaaaaaaaaaabbbbbaaaaaaaaaaac**",
+    "*aaaaaaaaaaaabbbbbaaaaaaaaaaac**",
+    "*aaaaaaaaaaaabbbbbaaaaaaaaaaac**",
+    ".*aaaaaaaaaaabbbbbaaaaaaaaaac***",
+    ".*aaaaaaaaaaabbbbbaaaaaaaaaac***",
+    "..*aaaaaaaaaabbbbbaaaaaaaaac***.",
+    "...caaaaaaabbbbbbbbbaaaaaac****.",
+    "....caaaaaaaaaaaaaaaaaaaac****..",
+    ".....caaaaaaaaaaaaaaaaaac****...",
+    "......ccaaaaaaaaaaaaaacc****....",
+    ".......*cccaaaaaaaaccc*****.....",
+    "........***cccaaaac*******......",
+    "..........****caaac*****........",
+    ".............*caaac**...........",
+    "...............caac**...........",
+    "................cac**...........",
+    ".................cc**...........",
+    "..................***...........",
+    "...................**...........",
 };
 
 QPixmap NK2MessageBox::standardIcon(Icon icon, Qt::GUIStyle style)
@@ -356,7 +399,7 @@ QPixmap NK2MessageBox::standardIcon(Icon icon, Qt::GUIStyle style)
     const char * const * xpm_data;
     switch ( icon ) {
     case IconInformation:
-        xpm_data = kNk2Icon1Xpm;         /* 0x63C33C */
+        xpm_data = kNk2Icon1Xpm;         /* 0x63C344 */
         break;
     case IconWarning:
         xpm_data = kNk2Icon2Xpm;         /* 0x63C3DC */
@@ -882,15 +925,27 @@ static int showBox(QWidget* parent, int type,
                             const QString& button, const QString& detail1,
                             const QString* detail2, int sel1, int sel2)
 {
+    /* Qt 2.3's QMessageBox textBox(): button codes 1/2/3, default |256,
+     * escape |512. Vendor: b[1] = (len != 0) << 1 (sltu/sll @0x440E50/
+     * 0x440E74), b[2] = 3 when button2 is non-empty (li v1,3 @0x44109C),
+     * escape |512 (@0x4410D0..0x4410DC), setButtonText(3, button2)
+     * @0x440FF0..0x441004. Corrected 2026-12-20: b[1] was 1 or 2, b[2]
+     * always 0 and the escape bit missing, so a three-button box (the
+     * save prompt 是/否/取消) showed two buttons and its second one
+     * returned the first button's code (= save). Found on the VM. */
     int flags[3];
     flags[0] = button.isEmpty() ? 0 : 1;
-    flags[1] = detail1.isEmpty() ? 0
-              : ((detail2 && !detail2->isEmpty()) ? 1 : 2);
-    flags[2] = 0;                    /* unconditionally 0 @0x440e84 */
+    flags[1] = detail1.isEmpty() ? 0 : 2;
+    flags[2] = (detail2 && !detail2->isEmpty()) ? 3 : 0;
 
-    for (int i = 0; i < 3; i++)
-        if (flags[i] && i == sel1)
-            flags[i] |= 256;         /* vendor @0x4410c4/0x4410cc */
+    for (int i = 0; i < 3; i++) {
+        if (flags[i]) {
+            if (i == sel1)
+                flags[i] |= 256;     /* vendor @0x4410c4/0x4410cc */
+            if (i == sel2)
+                flags[i] |= 512;     /* vendor @0x4410d4/0x4410dc */
+        }
+    }
 
     NK2MessageBox* box =
         new NK2MessageBox(caption, text, (NK2MessageBox::Icon)type,
@@ -908,8 +963,7 @@ static int showBox(QWidget* parent, int type,
     if (flags[1])
         box->setButtonText(2, detail1);
 
-    if (flags[2])                    /* DEAD — flags[2] is always 0;
-                                        reproduced for fidelity */
+    if (flags[2])                    /* @0x440FF0 */
         box->setButtonText(3, *detail2);
 
     box->setCursor(Qt::arrowCursor); /* vtable[26] via [0x644d30] */
