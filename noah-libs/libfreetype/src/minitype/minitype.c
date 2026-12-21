@@ -847,7 +847,8 @@
     FT_Char           types[16];
     FT_Vector         vec[20];
     FT_Vector         points[20];
-    FT_Vector         ctrls[16][16];
+    FT_Vector         ctrls[16 * 16];   /* RE: flat, indexed i * 16 + k (the */
+                                        /* vendor forms the row as i << 4)   */
 
 
     if ( glyph->format == 1 || glyph->format == 3 )
@@ -916,10 +917,11 @@
 
       if ( t )
       {
-        for ( k = 0; k < t; k++ )
+        /* RE: `!=' exit test, as in the vendor's code */
+        for ( k = 0; k != t; k++ )
         {
-          ctrls[i][k].x = (FT_Char)*s++;
-          ctrls[i][k].y = (FT_Char)*s++;
+          ctrls[i * 16 + k].x = (FT_Char)*s++;
+          ctrls[i * 16 + k].y = (FT_Char)*s++;
         }
 
         /* RE: type 15 adds dx to the y coordinate */
@@ -928,25 +930,25 @@
           switch ( type )
           {
           case 2:
-            ctrls[n][t - 1].x += comp->dx;
-            ctrls[n][t - 1].y += comp->dy;
+            ctrls[n * 16 + t - 1].x += comp->dx;
+            ctrls[n * 16 + t - 1].y += comp->dy;
             break;
           case 4: case 9: case 13:
-            ctrls[n][t - 1].y += comp->dy;
+            ctrls[n * 16 + t - 1].y += comp->dy;
             break;
           case 5: case 8: case 14:
-            ctrls[n][t - 1].x += comp->dx;
+            ctrls[n * 16 + t - 1].x += comp->dx;
             break;
           case 15:
-            ctrls[n][t - 1].y += comp->dx;
+            ctrls[n * 16 + t - 1].y += comp->dx;
             break;
           }
         }
 
         for ( k = 0; k < t; k++ )
         {
-          vec[k + 1].x = ctrls[i][k].x = MT_SCALE( ctrls[i][k].x, xs );
-          vec[k + 1].y = ctrls[i][k].y = MT_SCALE( ctrls[i][k].y, ys );
+          vec[k + 1].x = ctrls[i * 16 + k].x = MT_SCALE( ctrls[i * 16 + k].x, xs );
+          vec[k + 1].y = ctrls[i * 16 + k].y = MT_SCALE( ctrls[i * 16 + k].y, ys );
         }
       }
 
@@ -984,33 +986,33 @@
     vec[t + 1].x = points[i].x = MT_SCALE( x1, xs );
     vec[t + 1].y = points[i].y = MT_SCALE( y1, ys );
 
+    /* RE: in both arms the statement order follows the vendor's code */
+    /*     (found by an order search; each read precedes its use)     */
     if ( t )
     {
-      px  = (FT_Char)s[0];
       py  = (FT_Char)s[1];
       qx  = (FT_Char)s[2];
       qy  = (FT_Char)s[3];
-      s  += 4;
-
       vec[0].x = points[i].x;
+      px  = (FT_Char)s[0];
       vec[0].y = points[i].y;
-      vec[2].x = points[i].x + MT_SCALE( qx, xs );
-      vec[2].y = points[i].y + MT_SCALE( qy, ys );
       vec[1].x = points[i].x + MT_SCALE( px, xs );
+      vec[2].x = points[i].x + MT_SCALE( qx, xs );
       vec[1].y = points[i].y + MT_SCALE( py, ys );
+      vec[2].y = points[i].y + MT_SCALE( qy, ys );
+      s  += 4;
     }
     else
     {
       px  = (FT_Char)s[0];
+      vec[0].x = points[i].x;
       py  = (FT_Char)s[1];
-      s  += 2;
       qx  = 0;
       qy  = 0;
-
-      vec[0].x = points[i].x;
       vec[0].y = points[i].y;
       vec[1].x = points[i].x + MT_SCALE( px, xs );
       vec[1].y = points[i].y + MT_SCALE( py, ys );
+      s  += 2;
     }
 
     /* the strokes: along the skeleton, then back to its start */
@@ -1104,13 +1106,13 @@
           s += 2;
           if ( dir == 1 )
           {
-            vec[k + 1].x = dx + ctrls[j][k].x;
-            vec[k + 1].y = dy + ctrls[j][k].y;
+            vec[k + 1].x = dx + ctrls[j * 16 + k].x;
+            vec[k + 1].y = dy + ctrls[j * 16 + k].y;
           }
           else
           {
-            vec[k + 1].x = dx + ctrls[j][t - 1 - k].x;
-            vec[k + 1].y = dy + ctrls[j][t - 1 - k].y;
+            vec[k + 1].x = dx + ctrls[j * 16 + t - 1 - k].x;
+            vec[k + 1].y = dy + ctrls[j * 16 + t - 1 - k].y;
           }
         }
       }
@@ -1218,11 +1220,12 @@
     gc = font->glyf.classes;
     for ( j = 0; j < font->glyf.num; j++ )
       if ( font->glyf.classes[j].class_id == class_id )
+      {
+        gc = font->glyf.classes + j;
         break;
+      }
     if ( j == font->glyf.num )
       idx = 0;
-    else
-      gc = font->glyf.classes + j;
 
     /* the class offsets count from the start of the `glyf' table */
     p = font->glyf.data + gc->offset - font->glyf.num * 28 - 6;
