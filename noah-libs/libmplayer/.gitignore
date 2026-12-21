@@ -1,0 +1,9 @@
+# build output (the upstream tree has no other generated files)
+/objs/
+/libmplayer.so
+/dynamic.*
+/exports.*
+/imports.*
+/funcs.*
+/sweep.txt
+!Makefile
