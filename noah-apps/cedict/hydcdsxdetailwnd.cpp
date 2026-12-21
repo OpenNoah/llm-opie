@@ -6,6 +6,10 @@
  * HYDCDDictInfo.
  *
  * Reconstructed from the vendor binary.
+ *
+ * The definition order below is not the natural one: it makes g++ 4.1
+ * emit the functions (and lay out the file statics) in the vendor's order
+ * (unit-at-a-time; see notes 19).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,20 +39,17 @@ extern QString g_imageDir;
 
 /* The selected text (handleTextSelected) for the popup menu's actions. */
 static QString s_selText;
+
 /* 1 while TTS is speaking: the TTS button then stops it. */
 static unsigned short s_ttsState;
+
 /* The attribute text from the engine (m_count * 2048 bytes; the
    constructor allocates it, closeEvent frees it). */
 static char *s_buf;
 
-int HYDCDSXDetailWnd::GetButtonWidth(WindowDecorationInterface::Button)
+void HYDCDSXDetailWnd::procSelTextSouci()
 {
-    return 21;
-}
-
-void HYDCDSXDetailWnd::procSelTextTranslate()
-{
-    QTimer::singleShot(0, this, SLOT(procTranslate()));
+    DictQueryClient::Query(s_selText, DICT_SOUCI);
 }
 
 void HYDCDSXDetailWnd::captureWord(const QString &word, const QRect &rect, const QPoint &pos)
@@ -62,37 +63,9 @@ void HYDCDSXDetailWnd::procSelTextCapture()
     captureWord(s_selText, m_pSel->rect, m_pSel->pos);
 }
 
-void HYDCDSXDetailWnd::handleTextSelected(const QString &text, const QRect &rect, const QPoint &pos,
-                                       NMQTextView::TextSelectionMethod method)
+int HYDCDSXDetailWnd::GetButtonWidth(WindowDecorationInterface::Button)
 {
-    TTS_PlayStop();
-    s_selText = "";
-    if (method == NMQTextView::SelectByTap) {
-        CaptureWord dlg(text, rect, pos, this, "CaptureWord", TRUE, 0);
-        dlg.exec(FALSE);
-    } else {
-        s_selText = text;
-        m_pSel->rect = rect;
-        m_pSel->pos = pos;
-        m_pSel->menu->popup(pos);
-    }
-}
-
-void HYDCDSXDetailWnd::closeEvent(QCloseEvent *e)
-{
-    TTS_PlayStop();
-    s_ttsState = 0;
-    free(s_buf);
-    s_buf = 0;
-    HYDCDDetailWnd *detail = (HYDCDDetailWnd *)parentWidget();
-    g_bEntryByList = FALSE;
-    detail->initTextView();
-    detail->recorverCoordinate();
-    QWidget::closeEvent(e);
-}
-
-HYDCDSXDetailWnd::~HYDCDSXDetailWnd()
-{
+    return 21;
 }
 
 /* Left/Right page the text; other keys repaint the title bar. The
@@ -134,39 +107,6 @@ void HYDCDSXDetailWnd::procTranslate()
         TTS_PlayStop();
         DictQueryClient::Query(s_selText, DICT_TRANSLATE);
     }
-}
-
-void HYDCDSXDetailWnd::procSelTextSouci()
-{
-    DictQueryClient::Query(s_selText, DICT_SOUCI);
-}
-
-void HYDCDSXDetailWnd::procSelTextSouju()
-{
-    DictQueryClient::Query(s_selText, DICT_SOUJU);
-}
-
-void HYDCDSXDetailWnd::tts(const char *text)
-{
-    TTSParam param;
-    param.volume = 0;
-    param.speed = 0;
-    param.tone = 0;
-    param.language = 0;
-    param.role = 0;
-    Config cfg(QString("tts"), Config::User);
-    cfg.setGroup(QString("config"));
-    param.volume = cfg.readNumEntry(QString("Volume"), 0);
-    param.speed = cfg.readNumEntry(QString("VoiceSpeed"), 0);
-    param.tone = cfg.readNumEntry(QString("VoiceTone"), 0);
-    param.language = cfg.readNumEntry(QString("Language"), 2);
-    param.role = cfg.readNumEntry(QString("Role"), 19);
-    TTS_PlaySound(&param, text);
-}
-
-void HYDCDSXDetailWnd::procSelTextTTS()
-{
-    tts(QTextCodec::codecForName("gbk")->fromUnicode(s_selText).data());
 }
 
 /* The TTS button: reads the visible text (tags replaced by "...") or stops
@@ -216,26 +156,88 @@ void HYDCDSXDetailWnd::procTtsPressed()
     free(buf);
 }
 
-/* The zoom button: 12 -> 16 -> 24 -> 12 points, saved in the settings. */
-void HYDCDSXDetailWnd::magButtonClicked()
+void HYDCDSXDetailWnd::tts(const char *text)
 {
-    CDictSetup setup;
-    E_DICTSETUP_FONTSIZE size;
-    if (m_fontSize == 12) {
-        size = FONTSIZE_MEDIUM;
-        m_fontSize = 16;
-    } else if (m_fontSize == 16) {
-        size = FONTSIZE_LARGE;
-        m_fontSize = 24;
-    } else if (m_fontSize == 24) {
-        size = FONTSIZE_SMALL;
-        m_fontSize = 12;
+    TTSParam param;
+    param.volume = 0;
+    param.speed = 0;
+    param.tone = 0;
+    param.language = 0;
+    param.role = 0;
+    Config cfg(QString("tts"), Config::User);
+    cfg.setGroup(QString("config"));
+    param.volume = cfg.readNumEntry(QString("Volume"), 0);
+    param.speed = cfg.readNumEntry(QString("VoiceSpeed"), 0);
+    param.tone = cfg.readNumEntry(QString("VoiceTone"), 0);
+    param.language = cfg.readNumEntry(QString("Language"), 2);
+    param.role = cfg.readNumEntry(QString("Role"), 19);
+    TTS_PlaySound(&param, text);
+}
+
+void HYDCDSXDetailWnd::procSelTextTTS()
+{
+    tts(QTextCodec::codecForName("gbk")->fromUnicode(s_selText).data());
+}
+
+void HYDCDSXDetailWnd::procSelTextSouju()
+{
+    DictQueryClient::Query(s_selText, DICT_SOUJU);
+}
+
+HYDCDSXDetailWnd::HYDCDSXDetailWnd(QWidget *parent, const char *name, WFlags f, bool hasTaskBar)
+    : NMQWidget(parent, name, f, hasTaskBar)
+{
+    clearWFlags(WStyle_Minimize);
+    m_example = 1;
+    m_count = 0;
+    m_fontSize = 16;
+    setFixedSize(320, 214);
+    /* libqte's np1500 QWidget field: the Close button's tip becomes
+       "Click to back to the prev window." */
+    qt_vendor_reserved = TRUE;
+    QString family("noah");
+    QFont font0(family, 16);
+    setFont(font0);
+    m_pParser = new LmceParser(g_imageDir, 12);
+    m_pCanceler = new TranslateCanceler(this);
+    m_pSel = new HYDCDSXDetailSel;
+    if (g_AttrIndex == -1 || g_AttrIndex == 0) {
+        m_count = Lmce_GetExampleCount(g_dwOffset);
+        printf("example count=====%d\n", m_count);
     }
-    setup.SetFontSize(size);
+    if (g_AttrIndex == 2)
+        m_count = 25;
+    qDebug("*****%d******\n", m_count);
+    s_buf = (char *)malloc(m_count * 2048);
+    m_pView = new NMQTextView(this, 0);
+    m_pView->setGeometry(0, 0, 320, 214);
+    m_pView->setHScrollBarMode(QScrollView::AlwaysOff);
+    m_pView->setTextFormat(Qt::RichText);
+    m_pView->installEventFilter(m_pCanceler);
+    CDictSetup setup;
+    int size = setup.GetFontSize();
+    if (size == FONTSIZE_SMALL)
+        m_fontSize = 12;
+    else if (size == FONTSIZE_MEDIUM)
+        m_fontSize = 16;
+    else if (size == FONTSIZE_LARGE)
+        m_fontSize = 24;
     QFont font;
     font.setPointSize(m_fontSize);
+    /* updates of the view's frame stay off; its viewport still paints
+       (vendor) */
+    m_pView->setUpdatesEnabled(FALSE);
     m_pView->setFont(font);
-    m_pView->setText(m_text);
+    m_pView->verticalScrollBar()->setLineStep(m_fontSize + 4);
+    m_pSel->menu = new QPopupMenu(this, 0);
+    m_pSel->menu->insertItem(tr("Capture Word"), this, SLOT(procSelTextCapture()));
+    m_pSel->menu->insertItem(tr("TTS"), this, SLOT(procSelTextTTS()));
+    m_pSel->menu->insertItem(tr("Translate"), this, SLOT(procSelTextTranslate()));
+    m_pSel->menu->insertItem(tr("UDStech"), this, SLOT(procSelTextSouci()));
+    m_pSel->menu->insertItem(tr("Search Sentences"), this, SLOT(procSelTextSouju()));
+    SetCustomButtons(2);
+    connect(m_pView, SIGNAL(textSelected(const QString&,const QRect&,const QPoint&,NMQTextView::TextSelectionMethod)),
+            this, SLOT(handleTextSelected(const QString& , const QRect& , const QPoint& ,NMQTextView::TextSelectionMethod )));
 }
 
 void HYDCDSXDetailWnd::ButtonClicked(WindowDecorationInterface::Button b)
@@ -254,13 +256,8 @@ void HYDCDSXDetailWnd::ButtonClicked(WindowDecorationInterface::Button b)
                             new QPaintEvent(QRect(0, -24, width(), 24), FALSE));
 }
 
-void HYDCDSXDetailWnd::paintEvent(QPaintEvent *)
+HYDCDSXDetailWnd::~HYDCDSXDetailWnd()
 {
-    QPainter p;
-    p.begin(this);
-    p.drawPixmap(0, 200, QPixmap(Dict_qembed_findData("/pics/np1000/dict/deco_attrsbanner_bg.png")));
-    p.drawPixmap(0, 196, QPixmap(Dict_qembed_findData("/pics/np1000/dict/deco_attrsbanner_bg.png")));
-    p.end();
 }
 
 QString HYDCDSXDetailWnd::GetButtonTip(WindowDecorationInterface::Button b)
@@ -278,6 +275,15 @@ QString HYDCDSXDetailWnd::GetButtonTip(WindowDecorationInterface::Button b)
         break;
     }
     return tip;
+}
+
+void HYDCDSXDetailWnd::paintEvent(QPaintEvent *)
+{
+    QPainter p;
+    p.begin(this);
+    p.drawPixmap(0, 200, QPixmap(Dict_qembed_findData("/pics/np1000/dict/deco_attrsbanner_bg.png")));
+    p.drawPixmap(0, 196, QPixmap(Dict_qembed_findData("/pics/np1000/dict/deco_attrsbanner_bg.png")));
+    p.end();
 }
 
 QImage HYDCDSXDetailWnd::GetButtonImage(WindowDecorationInterface::Button b, int state) const
@@ -345,58 +351,58 @@ void HYDCDSXDetailWnd::initTextView()
     m_pView->setText(m_text);
 }
 
-HYDCDSXDetailWnd::HYDCDSXDetailWnd(QWidget *parent, const char *name, WFlags f, bool hasTaskBar)
-    : NMQWidget(parent, name, f, hasTaskBar)
+void HYDCDSXDetailWnd::closeEvent(QCloseEvent *e)
 {
-    clearWFlags(WStyle_Minimize);
-    m_example = 1;
-    m_count = 0;
-    m_fontSize = 16;
-    setFixedSize(320, 214);
-    /* libqte's np1500 QWidget field: the Close button's tip becomes
-       "Click to back to the prev window." */
-    qt_vendor_reserved = TRUE;
-    QString family("noah");
-    QFont font0(family, 16);
-    setFont(font0);
-    m_pParser = new LmceParser(g_imageDir, 12);
-    m_pCanceler = new TranslateCanceler(this);
-    m_pSel = new HYDCDSXDetailSel;
-    if (g_AttrIndex == -1 || g_AttrIndex == 0) {
-        m_count = Lmce_GetExampleCount(g_dwOffset);
-        printf("example count=====%d\n", m_count);
-    }
-    if (g_AttrIndex == 2)
-        m_count = 25;
-    qDebug("*****%d******\n", m_count);
-    s_buf = (char *)malloc(m_count * 2048);
-    m_pView = new NMQTextView(this, 0);
-    m_pView->setGeometry(0, 0, 320, 214);
-    m_pView->setHScrollBarMode(QScrollView::AlwaysOff);
-    m_pView->setTextFormat(Qt::RichText);
-    m_pView->installEventFilter(m_pCanceler);
+    TTS_PlayStop();
+    s_ttsState = 0;
+    free(s_buf);
+    s_buf = 0;
+    HYDCDDetailWnd *detail = (HYDCDDetailWnd *)parentWidget();
+    g_bEntryByList = FALSE;
+    detail->initTextView();
+    detail->recorverCoordinate();
+    QWidget::closeEvent(e);
+}
+
+/* The zoom button: 12 -> 16 -> 24 -> 12 points, saved in the settings. */
+void HYDCDSXDetailWnd::magButtonClicked()
+{
     CDictSetup setup;
-    int size = setup.GetFontSize();
-    if (size == FONTSIZE_SMALL)
-        m_fontSize = 12;
-    else if (size == FONTSIZE_MEDIUM)
+    E_DICTSETUP_FONTSIZE size;
+    if (m_fontSize == 12) {
+        size = FONTSIZE_MEDIUM;
         m_fontSize = 16;
-    else if (size == FONTSIZE_LARGE)
+    } else if (m_fontSize == 16) {
+        size = FONTSIZE_LARGE;
         m_fontSize = 24;
+    } else if (m_fontSize == 24) {
+        size = FONTSIZE_SMALL;
+        m_fontSize = 12;
+    }
+    setup.SetFontSize(size);
     QFont font;
     font.setPointSize(m_fontSize);
-    /* updates of the view's frame stay off; its viewport still paints
-       (vendor) */
-    m_pView->setUpdatesEnabled(FALSE);
     m_pView->setFont(font);
-    m_pView->verticalScrollBar()->setLineStep(m_fontSize + 4);
-    m_pSel->menu = new QPopupMenu(this, 0);
-    m_pSel->menu->insertItem(tr("Capture Word"), this, SLOT(procSelTextCapture()));
-    m_pSel->menu->insertItem(tr("TTS"), this, SLOT(procSelTextTTS()));
-    m_pSel->menu->insertItem(tr("Translate"), this, SLOT(procSelTextTranslate()));
-    m_pSel->menu->insertItem(tr("UDStech"), this, SLOT(procSelTextSouci()));
-    m_pSel->menu->insertItem(tr("Search Sentences"), this, SLOT(procSelTextSouju()));
-    SetCustomButtons(2);
-    connect(m_pView, SIGNAL(textSelected(const QString&,const QRect&,const QPoint&,NMQTextView::TextSelectionMethod)),
-            this, SLOT(handleTextSelected(const QString& , const QRect& , const QPoint& ,NMQTextView::TextSelectionMethod )));
+    m_pView->setText(m_text);
+}
+
+void HYDCDSXDetailWnd::handleTextSelected(const QString &text, const QRect &rect, const QPoint &pos,
+                                       NMQTextView::TextSelectionMethod method)
+{
+    TTS_PlayStop();
+    s_selText = "";
+    if (method == NMQTextView::SelectByTap) {
+        CaptureWord dlg(text, rect, pos, this, "CaptureWord", TRUE, 0);
+        dlg.exec(FALSE);
+    } else {
+        s_selText = text;
+        m_pSel->rect = rect;
+        m_pSel->pos = pos;
+        m_pSel->menu->popup(pos);
+    }
+}
+
+void HYDCDSXDetailWnd::procSelTextTranslate()
+{
+    QTimer::singleShot(0, this, SLOT(procTranslate()));
 }

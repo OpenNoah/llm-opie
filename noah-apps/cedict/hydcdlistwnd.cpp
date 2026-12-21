@@ -5,6 +5,11 @@
  * headword (or Enter) opens the entry window (HYDCDDetailWnd).
  *
  * Reconstructed from the vendor binary.
+ *
+ * The definition order below is not the natural one: it makes g++ 4.1
+ * emit the functions in the vendor's address order (unit-at-a-time; see
+ * notes 19). It also matters for code: initWordList only compiles to the
+ * vendor's code when procNotFound is defined before it.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,97 +45,12 @@ int HYDCDListWnd::GetButtonWidth(WindowDecorationInterface::Button b)
     return widths[(unsigned int)(b - WindowDecorationInterface::ExtraA) % 3];
 }
 
-void HYDCDListWnd::setText(const QString &text)
-{
-    m_pInput->setText(text);
-}
-
 /* The entry window's clicked(): back to the input line. */
 void HYDCDListWnd::captureFocus()
 {
     m_pInput->setFocus();
     m_pWordList->clearFocus();
     show();
-}
-
-void HYDCDListWnd::closeEvent(QCloseEvent *e)
-{
-    QWidget::closeEvent(e);
-}
-
-HYDCDListWnd::~HYDCDListWnd()
-{
-    if (m_pParser)
-        delete m_pParser;
-    delete d;
-}
-
-void HYDCDListWnd::procNotFound()
-{
-    d->timer->stop();
-    QString msg = tr("no word found");
-    NMMessageDialog::information(this, msg, 800, 192, 56);
-}
-
-void HYDCDListWnd::paintEvent(QPaintEvent *)
-{
-    QPainter p;
-    p.begin(this);
-    p.drawPixmap(0, 0, QPixmap(Dict_qembed_findData("/pics/np1000/dict/DICT_INPUT_BG.png")));
-    p.drawText(2, 18, tr("Enter"));
-    p.end();
-}
-
-void HYDCDListWnd::ButtonClicked(WindowDecorationInterface::Button b)
-{
-    m_pInput->setFocus();
-    m_pWordList->clearFocus();
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-        QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
-        /* never deleted (vendor) */
-        (new SetupDialog(this, "Settings", TRUE))->exec(FALSE);
-        break;
-    case WindowDecorationInterface::ExtraB:
-        QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
-        DictQueryClient::Query(QString(""), DICT_HISTORY);
-        break;
-    case WindowDecorationInterface::ExtraC:
-        QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
-        Global::execute("newword");
-        break;
-    }
-}
-
-QImage HYDCDListWnd::GetButtonImage(WindowDecorationInterface::Button b, int state) const
-{
-    QString path;
-    if ((state & 1) && (state & 2)) {
-        switch (b) {
-        case WindowDecorationInterface::ExtraA:
-            path += QString("/pics/np1000/dict/setting_clk.png");
-            break;
-        case WindowDecorationInterface::ExtraB:
-            path += QString("/pics/np1000/dict/review_clk.png");
-            break;
-        case WindowDecorationInterface::ExtraC:
-            path += QString("/pics/np1000/dict/newword_clk.png");
-            break;
-        }
-    } else {
-        switch (b) {
-        case WindowDecorationInterface::ExtraA:
-            path += QString("/pics/np1000/dict/setting.png");
-            break;
-        case WindowDecorationInterface::ExtraB:
-            path += QString("/pics/np1000/dict/review.png");
-            break;
-        case WindowDecorationInterface::ExtraC:
-            path += QString("/pics/np1000/dict/newword.png");
-            break;
-        }
-    }
-    return QImage(Dict_qembed_findData(path.ascii()));
 }
 
 HYDCDListWnd::HYDCDListWnd(QWidget *parent, const char *name, WFlags f, bool hasTaskBar)
@@ -198,67 +118,51 @@ HYDCDListWnd::HYDCDListWnd(QWidget *parent, const char *name, WFlags f, bool has
     m_pInput->setFocus();
 }
 
-/* Fills the list from the input: the entry whose headword the input is, or
-   the dictionary's start for an empty or Latin-1 input. The first row is
-   selected when its headword starts with the input. */
-void HYDCDListWnd::initWordList()
+HYDCDListWnd::~HYDCDListWnd()
 {
-    char word[128];
-    memset(word, 0, 128);
-    char headword[128];
-    memset(headword, 0, 128);
-    if ("" != m_pInput->text()) {
-        if (m_pInput->text()[0].latin1() == 0)
-            m_index = Lmce_GetEntryIndexByHeadword(
-                QTextCodec::codecForName("gbk")->fromUnicode(m_pInput->text().stripWhiteSpace()).data(), 1);
-        else
-            m_index = 0;
-    } else {
-        m_index = 0;
-    }
-    unsigned int index = m_index;
-    for (int i = 0; i < 8; i++) {
-        if (index >= g_totalNum)
-            break;
-        if (!Lmce_GetHeadwordByIndex(index, 128, word))
-            break;
-        QString hw = m_pParser->ParseHeadword(word);
-        m_pWordList->insertItem(index, hw);
-        memset(word, 0, 128);
-        index++;
-    }
-    memset(headword, 0, 128);
-    QTextCodec *codec = QTextCodec::codecForName("gbk");
-    Lmce_ConvertString(headword, codec->fromUnicode(m_pWordList->text(0)).data());
-    QString first = QTextCodec::codecForName("gbk")->toUnicode(headword);
-    if (first.lower().startsWith(m_pInput->text().lower())) {
-        s_bWordFound = TRUE;
-        m_pWordList->setSelected(0, TRUE);
-    } else {
-        s_bWordFound = FALSE;
-        m_pWordList->setSelected(0, FALSE);
-        m_row = -1;
-    }
+    if (m_pParser)
+        delete m_pParser;
+    delete d;
 }
 
-QString HYDCDListWnd::GetButtonTip(WindowDecorationInterface::Button b)
+void HYDCDListWnd::procNotFound()
 {
-    QString tip("");
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-        tip = tr("Setting");
-        break;
-    case WindowDecorationInterface::ExtraB:
-        tip = tr("History");
-        break;
-    case WindowDecorationInterface::ExtraC:
-        tip = tr("New word");
-        break;
-    default:
-        tip = NMTitleButtonsInterface::GetButtonTip(b);
-        break;
+    d->timer->stop();
+    QString msg = tr("no word found");
+    NMMessageDialog::information(this, msg, 800, 192, 56);
+}
+
+/* The scroll bar moved: refill the 8 rows from entry value. */
+void HYDCDListWnd::procValueChanged(int value)
+{
+    if (m_bSetting)
+        return;
+    short count;
+    if (value + 8 > g_totalNum - 1)
+        count = g_totalNum - value;
+    else
+        count = 8;
+    m_pWordList->clear();
+    char word[128];
+    memset(word, 0, 128);
+    for (short i = 0; i < count; i++) {
+        Lmce_GetHeadwordByIndex(value + i, 128, word);
+        QString hw = m_pParser->ParseHeadword(word);
+        m_pWordList->insertItem(value + i, hw);
+        memset(word, 0, 128);
     }
-    return tip;
+    if (count < m_row) {
+        if (s_bWordFound)
+            m_pWordList->setSelected(0, TRUE);
+        m_index = value;
+    } else {
+        if (s_bWordFound)
+            m_pWordList->setSelected(m_row, TRUE);
+        m_index = value + m_row;
+    }
+    if (m_pScrollBar)
+        m_pScrollBar->setValue(value);
+    initTextView();
 }
 
 /* The entry text of the selected row in the preview. The 5207-byte buffer
@@ -280,75 +184,6 @@ void HYDCDListWnd::initTextView()
             qDebug("*****GetEntryByIndex fail*******\n");
         }
     }
-}
-
-void HYDCDListWnd::procPrevWord()
-{
-    Global::hideInputMethod();
-    if (m_index != (unsigned int)m_row) {
-        m_index--;
-        m_pScrollBar->setValue(m_index - m_row);
-        m_pWordList->setSelected(m_row, TRUE);
-        initTextView();
-    }
-}
-
-void HYDCDListWnd::procNextWord()
-{
-    Global::hideInputMethod();
-    if (m_index < g_totalNum) {
-        if (m_index + 8 < g_totalNum) {
-            m_index++;
-            m_pScrollBar->setValue(m_index - m_row);
-            m_pWordList->setSelected(m_row, TRUE);
-            initTextView();
-        } else if ((unsigned int)m_row < m_pWordList->count() - 1) {
-            m_index++;
-            m_pScrollBar->setValue(m_index - m_row);
-            m_pWordList->setSelected(m_row, TRUE);
-            initTextView();
-        } else if (m_row != 0) {
-            m_row--;
-            m_pScrollBar->setValue(m_index - m_row);
-            m_pWordList->setSelected(m_pWordList->count() - 1, TRUE);
-            initTextView();
-        }
-    }
-}
-
-/* Each tap connects the entry window's clicked() once more (vendor), so
-   captureFocus() runs once per earlier tap. */
-void HYDCDListWnd::procWordListClicked(QListBoxItem *item)
-{
-    s_bWordFound = TRUE;
-    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
-    if (item == 0 || m_pWordList->index(item) == -1)
-        return;
-    m_row = m_pWordList->currentItem();
-    m_index = m_pWordList->ID(m_pWordList->item(m_row));
-    if (m_index >= g_totalNum)
-        return;
-    m_pWordList->setSelected(m_pWordList->currentItem(), TRUE);
-    initTextView();
-    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
-    if (m_pDetail == 0)
-        m_pDetail = new HYDCDDetailWnd(this, "WordDetail", WType_TopLevel | WStyle_Dialog, FALSE);
-    m_pDetail->m_index = m_index;
-    m_pDetail->m_savedIndex = m_index;
-    m_pDetail->initTextView();
-    connect(m_pDetail, SIGNAL(clicked()), this, SLOT(captureFocus()));
-    m_pDetail->show();
-}
-
-void HYDCDListWnd::inputChanged(const QString &)
-{
-    m_row = 0;
-    m_pWordList->clear();
-    initWordList();
-    m_bSetting = TRUE;
-    m_pScrollBar->setValue(m_index);
-    m_bSetting = FALSE;
-    initTextView();
 }
 
 bool HYDCDListWnd::event(QEvent *e)
@@ -493,35 +328,205 @@ bool HYDCDListWnd::event(QEvent *e)
     return NMQWidget::event(e);
 }
 
-/* The scroll bar moved: refill the 8 rows from entry value. */
-void HYDCDListWnd::procValueChanged(int value)
+void HYDCDListWnd::closeEvent(QCloseEvent *e)
 {
-    if (m_bSetting)
-        return;
-    short count;
-    if (value + 8 > g_totalNum - 1)
-        count = g_totalNum - value;
-    else
-        count = 8;
+    QWidget::closeEvent(e);
+}
+
+void HYDCDListWnd::inputChanged(const QString &)
+{
+    m_row = 0;
     m_pWordList->clear();
+    initWordList();
+    m_bSetting = TRUE;
+    m_pScrollBar->setValue(m_index);
+    m_bSetting = FALSE;
+    initTextView();
+}
+
+/* Each tap connects the entry window's clicked() once more (vendor), so
+   captureFocus() runs once per earlier tap. */
+void HYDCDListWnd::procWordListClicked(QListBoxItem *item)
+{
+    s_bWordFound = TRUE;
+    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
+    if (item == 0 || m_pWordList->index(item) == -1)
+        return;
+    m_row = m_pWordList->currentItem();
+    m_index = m_pWordList->ID(m_pWordList->item(m_row));
+    if (m_index >= g_totalNum)
+        return;
+    m_pWordList->setSelected(m_pWordList->currentItem(), TRUE);
+    initTextView();
+    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
+    if (m_pDetail == 0)
+        m_pDetail = new HYDCDDetailWnd(this, "WordDetail", WType_TopLevel | WStyle_Dialog, FALSE);
+    m_pDetail->m_index = m_index;
+    m_pDetail->m_savedIndex = m_index;
+    m_pDetail->initTextView();
+    connect(m_pDetail, SIGNAL(clicked()), this, SLOT(captureFocus()));
+    m_pDetail->show();
+}
+
+void HYDCDListWnd::procNextWord()
+{
+    Global::hideInputMethod();
+    if (m_index < g_totalNum) {
+        if (m_index + 8 < g_totalNum) {
+            m_index++;
+            m_pScrollBar->setValue(m_index - m_row);
+            m_pWordList->setSelected(m_row, TRUE);
+            initTextView();
+        } else if ((unsigned int)m_row < m_pWordList->count() - 1) {
+            m_index++;
+            m_pScrollBar->setValue(m_index - m_row);
+            m_pWordList->setSelected(m_row, TRUE);
+            initTextView();
+        } else if (m_row != 0) {
+            m_row--;
+            m_pScrollBar->setValue(m_index - m_row);
+            m_pWordList->setSelected(m_pWordList->count() - 1, TRUE);
+            initTextView();
+        }
+    }
+}
+
+void HYDCDListWnd::procPrevWord()
+{
+    Global::hideInputMethod();
+    if (m_index != (unsigned int)m_row) {
+        m_index--;
+        m_pScrollBar->setValue(m_index - m_row);
+        m_pWordList->setSelected(m_row, TRUE);
+        initTextView();
+    }
+}
+
+QString HYDCDListWnd::GetButtonTip(WindowDecorationInterface::Button b)
+{
+    QString tip("");
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        tip = tr("Setting");
+        break;
+    case WindowDecorationInterface::ExtraB:
+        tip = tr("History");
+        break;
+    case WindowDecorationInterface::ExtraC:
+        tip = tr("New word");
+        break;
+    default:
+        tip = NMTitleButtonsInterface::GetButtonTip(b);
+        break;
+    }
+    return tip;
+}
+
+/* Fills the list from the input: the entry whose headword the input is, or
+   the dictionary's start for an empty or Latin-1 input. The first row is
+   selected when its headword starts with the input. */
+void HYDCDListWnd::initWordList()
+{
     char word[128];
     memset(word, 0, 128);
-    for (short i = 0; i < count; i++) {
-        Lmce_GetHeadwordByIndex(value + i, 128, word);
-        QString hw = m_pParser->ParseHeadword(word);
-        m_pWordList->insertItem(value + i, hw);
-        memset(word, 0, 128);
-    }
-    if (count < m_row) {
-        if (s_bWordFound)
-            m_pWordList->setSelected(0, TRUE);
-        m_index = value;
+    char headword[128];
+    memset(headword, 0, 128);
+    if ("" != m_pInput->text()) {
+        if (m_pInput->text()[0].latin1() == 0)
+            m_index = Lmce_GetEntryIndexByHeadword(
+                QTextCodec::codecForName("gbk")->fromUnicode(m_pInput->text().stripWhiteSpace()).data(), 1);
+        else
+            m_index = 0;
     } else {
-        if (s_bWordFound)
-            m_pWordList->setSelected(m_row, TRUE);
-        m_index = value + m_row;
+        m_index = 0;
     }
-    if (m_pScrollBar)
-        m_pScrollBar->setValue(value);
-    initTextView();
+    unsigned int index = m_index;
+    for (int i = 0; i < 8; i++) {
+        if (index >= g_totalNum)
+            break;
+        if (!Lmce_GetHeadwordByIndex(index, 128, word))
+            break;
+        QString hw = m_pParser->ParseHeadword(word);
+        m_pWordList->insertItem(index, hw);
+        memset(word, 0, 128);
+        index++;
+    }
+    memset(headword, 0, 128);
+    QTextCodec *codec = QTextCodec::codecForName("gbk");
+    Lmce_ConvertString(headword, codec->fromUnicode(m_pWordList->text(0)).data());
+    QString first = QTextCodec::codecForName("gbk")->toUnicode(headword);
+    if (first.lower().startsWith(m_pInput->text().lower())) {
+        s_bWordFound = TRUE;
+        m_pWordList->setSelected(0, TRUE);
+    } else {
+        s_bWordFound = FALSE;
+        m_pWordList->setSelected(0, FALSE);
+        m_row = -1;
+    }
+}
+
+QImage HYDCDListWnd::GetButtonImage(WindowDecorationInterface::Button b, int state) const
+{
+    QString path;
+    if ((state & 1) && (state & 2)) {
+        switch (b) {
+        case WindowDecorationInterface::ExtraA:
+            path += QString("/pics/np1000/dict/setting_clk.png");
+            break;
+        case WindowDecorationInterface::ExtraB:
+            path += QString("/pics/np1000/dict/review_clk.png");
+            break;
+        case WindowDecorationInterface::ExtraC:
+            path += QString("/pics/np1000/dict/newword_clk.png");
+            break;
+        }
+    } else {
+        switch (b) {
+        case WindowDecorationInterface::ExtraA:
+            path += QString("/pics/np1000/dict/setting.png");
+            break;
+        case WindowDecorationInterface::ExtraB:
+            path += QString("/pics/np1000/dict/review.png");
+            break;
+        case WindowDecorationInterface::ExtraC:
+            path += QString("/pics/np1000/dict/newword.png");
+            break;
+        }
+    }
+    return QImage(Dict_qembed_findData(path.ascii()));
+}
+
+void HYDCDListWnd::ButtonClicked(WindowDecorationInterface::Button b)
+{
+    m_pInput->setFocus();
+    m_pWordList->clearFocus();
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
+        /* never deleted (vendor) */
+        (new SetupDialog(this, "Settings", TRUE))->exec(FALSE);
+        break;
+    case WindowDecorationInterface::ExtraB:
+        QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
+        DictQueryClient::Query(QString(""), DICT_HISTORY);
+        break;
+    case WindowDecorationInterface::ExtraC:
+        QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
+        Global::execute("newword");
+        break;
+    }
+}
+
+void HYDCDListWnd::paintEvent(QPaintEvent *)
+{
+    QPainter p;
+    p.begin(this);
+    p.drawPixmap(0, 0, QPixmap(Dict_qembed_findData("/pics/np1000/dict/DICT_INPUT_BG.png")));
+    p.drawText(2, 18, tr("Enter"));
+    p.end();
+}
+
+void HYDCDListWnd::setText(const QString &text)
+{
+    m_pInput->setText(text);
 }

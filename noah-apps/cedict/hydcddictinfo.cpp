@@ -5,6 +5,10 @@
  * zoom button (three font sizes) and a TTS button (reads the visible text).
  *
  * Reconstructed from the vendor binary.
+ *
+ * The definition order below is not the natural one: it makes g++ 4.1
+ * emit the functions (and lay out the file statics) in the vendor's order
+ * (unit-at-a-time; see notes 19).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,6 +35,7 @@ extern QString HYDCD_opiepath;
 
 /* The selected text (handleTextSelected) for the popup menu's actions. */
 static QString s_selText;
+
 /* 1 while TTS is speaking: the TTS button then stops it. */
 static unsigned short s_ttsState;
 
@@ -107,25 +112,6 @@ bool HYDCDDictInfo::event(QEvent *e)
         }
     }
     return NMQWidget::event(e);
-}
-
-void HYDCDDictInfo::procSelTextSouju()
-{
-    DictQueryClient::Query(s_selText, DICT_SOUJU);
-}
-
-void HYDCDDictInfo::procSelTextSouci()
-{
-    DictQueryClient::Query(s_selText, DICT_SOUCI);
-}
-
-/* Does nothing once the view has seen a tap (TranslateCanceler). */
-void HYDCDDictInfo::procTranslate()
-{
-    if (!m_pCanceler->m_bReported) {
-        TTS_PlayStop();
-        DictQueryClient::Query(s_selText, DICT_TRANSLATE);
-    }
 }
 
 HYDCDDictInfo::HYDCDDictInfo(QWidget *parent, const char *name, WFlags f, bool hasTaskBar)
@@ -313,6 +299,25 @@ void HYDCDDictInfo::tts(const char *text)
     param.language = cfg.readNumEntry(QString("Language"), 2);
     param.role = cfg.readNumEntry(QString("Role"), 19);
     TTS_PlaySound(&param, text);
+}
+
+void HYDCDDictInfo::procSelTextSouju()
+{
+    DictQueryClient::Query(s_selText, DICT_SOUJU);
+}
+
+void HYDCDDictInfo::procSelTextSouci()
+{
+    DictQueryClient::Query(s_selText, DICT_SOUCI);
+}
+
+/* Does nothing once the view has seen a tap (TranslateCanceler). */
+void HYDCDDictInfo::procTranslate()
+{
+    if (!m_pCanceler->m_bReported) {
+        TTS_PlayStop();
+        DictQueryClient::Query(s_selText, DICT_TRANSLATE);
+    }
 }
 
 void HYDCDDictInfo::ButtonClicked(WindowDecorationInterface::Button b)

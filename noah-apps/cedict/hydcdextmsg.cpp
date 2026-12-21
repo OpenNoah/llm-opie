@@ -5,6 +5,10 @@
  * exits when nothing arrives within 8 s of start-up.
  *
  * Reconstructed from the vendor binary.
+ *
+ * The definition order below is not the natural one: it makes g++ 4.1
+ * emit the functions (and lay out the file statics) in the vendor's order
+ * (unit-at-a-time; see notes 19).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,23 +19,14 @@
 
 static sem_t udssem;
 
-HYDCDExtMsg::HYDCDExtMsg(QObject *parent, const char *name)
-    : QObject(parent, name), m_bExtEntry(FALSE), m_pTimer(0), m_pIntervalTimer(0),
-      m_b030(FALSE), m_i034(-1)
+void init_udssem()
 {
-    qDebug("*********come wbextmsg********************\n");
-    connect(DictQueryServer::Instance(DICT_HYDCD), SIGNAL(ReceiveMessage(E_NM_DICTNAME &,UINT32 &)),
-            this, SLOT(procReceiveMessage(E_NM_DICTNAME &,UINT32 &)));
-    init_udssem();
-    m_pTimer = new QTimer(this);
-    connect(m_pTimer, SIGNAL(timeout()), this, SLOT(procTimeout()));
-    m_pIntervalTimer = new QTimer(this);
-    connect(m_pIntervalTimer, SIGNAL(timeout()), this, SLOT(procMsgIntervalExpired()));
+    sem_init(&udssem, 0, 1);
 }
 
-HYDCDExtMsg::~HYDCDExtMsg()
+void destory_udssem()
 {
-    destory_udssem();
+    sem_destroy(&udssem);
 }
 
 void HYDCDExtMsg::startTimer()
@@ -72,9 +67,9 @@ void HYDCDExtMsg::procReceiveMessage(E_NM_DICTNAME &, unsigned int &index)
     post_udssem();
 }
 
-void HYDCDExtMsg::procTimeout()
+void wait_udssem()
 {
-    exit(0);
+    sem_wait(&udssem);
 }
 
 void HYDCDExtMsg::procMsgIntervalExpired()
@@ -82,9 +77,18 @@ void HYDCDExtMsg::procMsgIntervalExpired()
     m_b030 = FALSE;
 }
 
-void init_udssem()
+HYDCDExtMsg::HYDCDExtMsg(QObject *parent, const char *name)
+    : QObject(parent, name), m_bExtEntry(FALSE), m_pTimer(0), m_pIntervalTimer(0),
+      m_b030(FALSE), m_i034(-1)
 {
-    sem_init(&udssem, 0, 1);
+    qDebug("*********come wbextmsg********************\n");
+    connect(DictQueryServer::Instance(DICT_HYDCD), SIGNAL(ReceiveMessage(E_NM_DICTNAME &,UINT32 &)),
+            this, SLOT(procReceiveMessage(E_NM_DICTNAME &,UINT32 &)));
+    init_udssem();
+    m_pTimer = new QTimer(this);
+    connect(m_pTimer, SIGNAL(timeout()), this, SLOT(procTimeout()));
+    m_pIntervalTimer = new QTimer(this);
+    connect(m_pIntervalTimer, SIGNAL(timeout()), this, SLOT(procMsgIntervalExpired()));
 }
 
 void post_udssem()
@@ -92,12 +96,12 @@ void post_udssem()
     sem_post(&udssem);
 }
 
-void wait_udssem()
+void HYDCDExtMsg::procTimeout()
 {
-    sem_wait(&udssem);
+    exit(0);
 }
 
-void destory_udssem()
+HYDCDExtMsg::~HYDCDExtMsg()
 {
-    sem_destroy(&udssem);
+    destory_udssem();
 }
