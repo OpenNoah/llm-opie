@@ -134,108 +134,28 @@ public:
 };
 
 /*!
-  \class AppLnk applnk.h
-  \brief The AppLnk class represents an application available on the system.
+  Destroys the AppLnk. Note that if the AppLnk is currently a member
+  of an AppLnkSet, this will produce a run-time warning.
 
-    Every Qtopia application \e app has a corresponding \e app.desktop
-    file. When one of these files is read its data is stored as an
-    AppLnk object.
-
-    The AppLnk class introduces some Qtopia-specific concepts, and
-    provides a variety of functions, as described in the following
-    sections.
-    \tableofcontents
-
-    \target Types
-    \section1 Types
-
-    Every AppLnk object has a \e type. For applications, games and
-    settings the type is \c Application; for documents the
-    type is the document's MIME type.
-
-    \target files-and-links
-    \section1 Files and Links
-
-    When you create an AppLnk (or more likely, a \link doclnk.html
-    DocLnk\endlink), you don't deal directly with filenames in the
-    filesystem. Instead you do this:
-    \code
-    DocLnk d;
-    d.setType("text/plain");
-    d.setName("My Nicely Named Document / Whatever"); // Yes, "/" is legal.
-    \endcode
-    At this point, the file() and linkFile() are unknown. Normally
-    this is uninteresting, and the names become automatically known,
-    and more importantly, becomes reserved, when you ask what they are:
-
-    \code
-    QString fn = d.file();
-    \endcode
-    This invents a filename, and creates the file on disk (an empty
-    reservation file) to prevent the name being used by another
-    application.
-
-    In some circumstances, you don't want to create the file if it
-    doesn't already exist (e.g. in the Document tab, some of the \link
-    doclnk.html DocLnk\endlink objects represented by icons are
-    DocLnk's created just for that view - they don't have
-    corresponding \c .desktop files. To avoid littering empty
-    reservation files around, we check in a few places to see whether
-    the file really needs to exist).
-
-    \section1 Functionality
-
-    AppLnk objects are created by calling the constructor with the
-    name of a \e .desktop file. The object can be checked for validity
-    using isValid().
-
-    The following functions are used to set or retrieve information
-    about the application:
-    \table
-    \header \i Get Function \i Set Function \i Short Description
-    \row \i \l name()     \i \l setName()    \i application's name
-    \row \i \l pixmap()     \i \e none      \i application's icon
-    \row \i \l bigPixmap()  \i \e none      \i application's large icon
-    \row \i \e none     \i setIcon()    \i sets the icon's filename
-    \row \i \l type()       \i \l setType()    \i see \link #Types Types\endlink above
-    \row \i \l rotation()   \i \e none      \i 0, 90, 180 or 270 degrees
-    \row \i \l comment()    \i \l setComment() \i text for the Details dialog
-    \row \i \l exec()     \i \l setExec()    \i executable's filename
-    \row \i \l file()     \i \e none      \i document's filename
-    \row \i \l linkFile()   \i \l setLinkFile() \i \e .desktop filename
-    \row \i \l mimeTypes()  \i \e none      \i the mime types the application can view or edit
-    \row \i \l categories() \i \l setCategories() \i \e{see the function descriptions}
-    \row \i \l fileKnown()  \i \e none      \i see \link
-#files-and-links Files and Links\endlink above
-    \row \i \l linkFileKnown() \i \e none     \i see \link
-#files-and-links Files and Links\endlink above
-    \row \i \l property()   \i \l setProperty() \i any AppLnk property
-    can be retrieved or set (if writeable) using these
-    \endtable
-
-    To save an AppLnk to disk use writeLink(). To execute the
-    application that the AppLnk object refers to, use execute().
-
-    AppLnk's can be deleted from disk using removeLinkFile(). To
-    remove both the link and the application's executable use
-    removeFiles().
-
-    Icon sizes can be globally changed (but only for AppLnk objects
-    created after the calls) with setSmallIconSize() and
-    setBigIconSize().
-
-    \ingroup qtopiaemb
+  \sa AppLnkSet::add() AppLnkSet::remove()
 */
-
-/*!
-  Sets the size used for small icons to \a small pixels.
-  Only affects AppLnk objects created after the call.
-
-  \sa smallIconSize() setIcon()
-*/
-void AppLnk::setSmallIconSize(int small)
+/* (2026-12-21) AppLnk family, not instruction-identical: ~AppLnk, AppLnk(const QString&)
+   (both copies), operator=, setPreloaded, AppLnkSet::~AppLnkSet, DocLnk::invoke. The
+   difference is gcc 4.1.2's inlining of QValueListPrivate<QString>::derefAndDelete() (`if
+   (deref()) delete this;`, qvaluelist.h): the vendor inlines it where ours calls the
+   out-of-line copy (AppLnk(const QString&) C2: the other way round); the rest is register
+   and stack-slot choice. Same behaviour: the inline form is the template body. The order
+   search over this file's functions (113 -> 118 of 125 identical) found no order that
+   reproduces all of the vendor's decisions. emu.py (16 random seeds, EMU_MODEL_DEREF=1):
+   every mismatching seed is at a derefAndDelete site (refcount reaching zero, the inlined
+   loop over random nodes hitting the step limit on one side, or writes through random
+   pointers aliasing address 0); none elsewhere. */
+AppLnk::~AppLnk()
 {
-    smallSize = small;
+    if ( mId )
+  qWarning("Deleting AppLnk that is in an AppLnkSet");
+    if ( d )
+  delete d;
 }
 
 /*!
@@ -247,7 +167,6 @@ int AppLnk::smallIconSize()
 {
     return smallSize;
 }
-
 
 /*!
   Sets the size used for large icons to \a big pixels.
@@ -269,7 +188,6 @@ int AppLnk::bigIconSize()
 {
     return bigSize;
 }
-
 
 /*!
   \fn QString AppLnk::name() const
@@ -367,75 +285,8 @@ AppLnk::AppLnk()
     d = new AppLnkPrivate();
 }
 
-/*!
-  Loads \a file (e.g. \e app.desktop) as an AppLnk.
-
-  \sa writeLink()
-*/
-AppLnk::AppLnk( const QString &file )
-{
-    QStringList sl;
-    d = new AppLnkPrivate();
-    if ( !file.isNull() ) {
-  Config config( file, Config::File );
-
-  if ( config.isValid() ) {
-      config.setGroup( "Desktop Entry" );
-
-      mName = config.readEntry( "Name", file );
-      mExec = config.readEntry( "Exec" );
-      mType = config.readEntry( "Type", QString::null );
-      /* np1501 vendor: mOrgType ALSO read from "Type" (decoded from the
-         vendor C2 @0xc45d8-region: two readEntry("Type",null) calls —
-         first → mType@44, second → mOrgType@48; both non-const overload,
-         i.e. explicit QString::null default). */
-      mOrgType = config.readEntry( "Type", QString::null );
-      mIconFile = config.readEntry( "Icon", QString::null );
-      mRotation = config.readEntry( "Rotation", "" );
-      mComment = config.readEntry( "Comment", QString::null );
-      // MIME types are case-insensitive.
-      mMimeTypes = config.readListEntry( "MimeType", ';' );
-      for (QStringList::Iterator it=mMimeTypes.begin(); it!=mMimeTypes.end(); ++it)
-    *it = (*it).lower();
-      mMimeTypeIcons = config.readListEntry( "MimeTypeIcons", ';' );
-      mLinkFile = file;
-      mFile = config.readEntry("File", QString::null);
-      if ( !mExec. isEmpty ( )) {
-    mFile = QString::null;
-      }
-      else if ( mFile[0] != '/' ) {
-    int slash = file.findRev('/');
-    if ( slash >= 0 ) {
-        mFile = file.left(slash) + '/' + mFile;
-    }
-      }
-      d->mCatList = config.readListEntry("Categories", ';');
-      if ( d->mCatList[0].toInt() < -1 ) {
-    // numeric cats in file! convert to text
-    Categories cat( 0 );
-    cat.load( categoryFileName() );
-    d->mCat.resize( d->mCatList.count() );
-    int i;
-    QStringList::ConstIterator it;
-    for ( i = 0, it = d->mCatList.begin(); it != d->mCatList.end();
-          ++it, i++ ) {
-        bool number;
-        int id = (*it).toInt( &number );
-        if ( !number ) {
-      // convert from text
-      id = cat.id( "Document View", *it );
-      if ( id == 0 )
-          id = cat.addCategory( "Document View", *it );
-        }
-        d->mCat[i] = id;
-    }
-    d->updateCatListFromArray();
-      }
-  }
-    }
-    mId = 0;
-}
-
+/* (2026-12-21) not instruction-identical: see the note above AppLnk::~AppLnk
+   (QValueListPrivate<QString>::derefAndDelete inlined on one side only) */
 AppLnk& AppLnk::operator=(const AppLnk &copy)
 {
     if ( this == &copy ) return *this;
@@ -472,6 +323,7 @@ AppLnk& AppLnk::operator=(const AppLnk &copy)
 
     return *this;
 }
+
 /*!
   protected internally to share code
   should I document that at all?
@@ -585,15 +437,6 @@ QString AppLnk::type() const
     return mType;
 }
 
-/* np1501 vendor addition (decoded from libqpe.so.1.5.0 @0xb37e0, size-exact
-   0x74): the vendor left a qDebug trace in this function - reproduced
-   verbatim, including the "#%s#\n" format and the label string. */
-QString AppLnk::orgType() const
-{
-    qDebug("#%s#\n", "QString AppLnk::orgType() const");
-    return mOrgType;
-}
-
 /*!
   Returns the file associated with the AppLnk.
 
@@ -687,50 +530,6 @@ QString AppLnk::linkFile() const
 }
 
 /*!
-  Copies \a copy.
-*/
-AppLnk::AppLnk( const AppLnk &copy )
-{
-    mName = copy.mName;
-    mPixmap = copy.mPixmap;
-    mBigPixmap = copy.mBigPixmap;
-    mExec = copy.mExec;
-    mType = copy.mType;
-    /* np1501 vendor: mOrgType copied too (vendor libqpe C2ERKS_ @0xb5ac8:
-       operator=(&mOrgType@48, &copy.mOrgType) between mType@44 and
-       mRotation@52). Note: the 48-store in the function HEAD (shared_null)
-       is the implicit default-construction of class-type members (no
-       mem-init list) — NOT this copy. */
-    mOrgType = copy.mOrgType;
-    mRotation = copy.mRotation;
-    mComment = copy.mComment;
-    mFile = copy.mFile;
-    mLinkFile = copy.mLinkFile;
-    mIconFile = copy.mIconFile;
-    mMimeTypes = copy.mMimeTypes;
-    mMimeTypeIcons = copy.mMimeTypeIcons;
-    mId = 0;
-    d = new AppLnkPrivate();
-    d->mCat = copy.d->mCat;
-    d->mCatList = copy.d->mCatList;
-    d->mPixmaps = copy.d->mPixmaps;
-}
-
-/*!
-  Destroys the AppLnk. Note that if the AppLnk is currently a member
-  of an AppLnkSet, this will produce a run-time warning.
-
-  \sa AppLnkSet::add() AppLnkSet::remove()
-*/
-AppLnk::~AppLnk()
-{
-    if ( mId )
-  qWarning("Deleting AppLnk that is in an AppLnkSet");
-    if ( d )
-  delete d;
-}
-
-/*!
   \overload
   Executes the application associated with this AppLnk.
 
@@ -764,21 +563,6 @@ void AppLnk::execute(const QStringList& args) const
 }
 
 /*!
-  Invokes the application associated with this AppLnk, with
-  \a args as arguments. Rotation is not taken into account by
-  this function, so you should not call it directly.
-
-  \sa execute()
-*/
-void AppLnk::invoke(const QStringList& args) const
-{
-    if ( property( "Arguments" ).isEmpty() )
-        Global::execute( exec(), args[0] );
-    else
-        Global::execute( exec(), args.join( " " ) );
-}
-
-/*!
   Sets the Exec property to \a exec.
 
   \sa exec() name()
@@ -798,6 +582,7 @@ void AppLnk::setRotation ( const QString &rot )
 {
   mRotation = rot;
 }
+
 #endif
 
 /*!
@@ -899,6 +684,77 @@ void AppLnk::setCategories( const QArray<int>& c )
 {
     d->mCat = c;
     d->updateCatListFromArray();
+}
+
+/*!
+  Loads \a file (e.g. \e app.desktop) as an AppLnk.
+
+  \sa writeLink()
+*/
+/* (2026-12-21) not instruction-identical: see the note above AppLnk::~AppLnk
+   (QValueListPrivate<QString>::derefAndDelete inlined on one side only) */
+AppLnk::AppLnk( const QString &file )
+{
+    QStringList sl;
+    d = new AppLnkPrivate();
+    if ( !file.isNull() ) {
+  Config config( file, Config::File );
+
+  if ( config.isValid() ) {
+      config.setGroup( "Desktop Entry" );
+
+      mName = config.readEntry( "Name", file );
+      mExec = config.readEntry( "Exec" );
+      mType = config.readEntry( "Type", QString::null );
+      /* np1501 vendor: mOrgType ALSO read from "Type" (decoded from the
+         vendor C2 @0xc45d8-region: two readEntry("Type",null) calls —
+         first → mType@44, second → mOrgType@48; both non-const overload,
+         i.e. explicit QString::null default). */
+      mOrgType = config.readEntry( "Type", QString::null );
+      mIconFile = config.readEntry( "Icon", QString::null );
+      mRotation = config.readEntry( "Rotation", "" );
+      mComment = config.readEntry( "Comment", QString::null );
+      // MIME types are case-insensitive.
+      mMimeTypes = config.readListEntry( "MimeType", ';' );
+      for (QStringList::Iterator it=mMimeTypes.begin(); it!=mMimeTypes.end(); ++it)
+    *it = (*it).lower();
+      mMimeTypeIcons = config.readListEntry( "MimeTypeIcons", ';' );
+      mLinkFile = file;
+      mFile = config.readEntry("File", QString::null);
+      if ( !mExec. isEmpty ( )) {
+    mFile = QString::null;
+      }
+      else if ( mFile[0] != '/' ) {
+    int slash = file.findRev('/');
+    if ( slash >= 0 ) {
+        mFile = file.left(slash) + '/' + mFile;
+    }
+      }
+      d->mCatList = config.readListEntry("Categories", ';');
+      if ( d->mCatList[0].toInt() < -1 ) {
+    // numeric cats in file! convert to text
+    Categories cat( 0 );
+    cat.load( categoryFileName() );
+    d->mCat.resize( d->mCatList.count() );
+    int i;
+    QStringList::ConstIterator it;
+    for ( i = 0, it = d->mCatList.begin(); it != d->mCatList.end();
+          ++it, i++ ) {
+        bool number;
+        int id = (*it).toInt( &number );
+        if ( !number ) {
+      // convert from text
+      id = cat.id( "Document View", *it );
+      if ( id == 0 )
+          id = cat.addCategory( "Document View", *it );
+        }
+        d->mCat[i] = id;
+    }
+    d->updateCatListFromArray();
+      }
+  }
+    }
+    mId = 0;
 }
 
 /*!
@@ -1008,6 +864,23 @@ bool AppLnk::isPreloaded() const {
   return false;
 }
 
+/*!
+  Invokes the application associated with this AppLnk, with
+  \a args as arguments. Rotation is not taken into account by
+  this function, so you should not call it directly.
+
+  \sa execute()
+*/
+void AppLnk::invoke(const QStringList& args) const
+{
+    if ( property( "Arguments" ).isEmpty() )
+        Global::execute( exec(), args[0] );
+    else
+        Global::execute( exec(), args.join( " " ) );
+}
+
+/* (2026-12-21) not instruction-identical: see the note above AppLnk::~AppLnk
+   (QValueListPrivate<QString>::derefAndDelete inlined on one side only) */
 void AppLnk::setPreloaded(bool yesNo) {
   // Preload information is stored in the Launcher config in v1.5.
   Config cfg("Launcher");
@@ -1020,6 +893,24 @@ void AppLnk::setPreloaded(bool yesNo) {
   cfg.writeEntry("Apps", apps, ',');
 }
 
+/*!
+  \reimp
+*/
+/* (2026-12-21) not instruction-identical: see the note above AppLnk::~AppLnk
+   (QValueListPrivate<QString>::derefAndDelete inlined on one side only) */
+void DocLnk::invoke(const QStringList& args) const
+{
+    MimeType mt(type());
+    const AppLnk* app = mt.application();
+    if ( app ) {
+  QStringList a = args;
+  if ( linkFileKnown() && QFile::exists( linkFile() ) )
+      a.append(linkFile());
+  else
+      a.append(file());
+  app->execute(a);
+    }
+}
 
 /*!
   Deletes both the linkFile() and the file() associated with this AppLnk.
@@ -1185,6 +1076,8 @@ void AppLnkSet::detachChildren()
 
   \sa detachChildren()
 */
+/* (2026-12-21) not instruction-identical: see the note above AppLnk::~AppLnk
+   (QValueListPrivate<QString>::derefAndDelete inlined on one side only) */
 AppLnkSet::~AppLnkSet()
 {
     QListIterator<AppLnk> it( mApps );
@@ -1195,6 +1088,111 @@ AppLnkSet::~AppLnkSet()
   delete a;
     }
     delete d;
+}
+
+/*!
+  \class AppLnk applnk.h
+  \brief The AppLnk class represents an application available on the system.
+
+    Every Qtopia application \e app has a corresponding \e app.desktop
+    file. When one of these files is read its data is stored as an
+    AppLnk object.
+
+    The AppLnk class introduces some Qtopia-specific concepts, and
+    provides a variety of functions, as described in the following
+    sections.
+    \tableofcontents
+
+    \target Types
+    \section1 Types
+
+    Every AppLnk object has a \e type. For applications, games and
+    settings the type is \c Application; for documents the
+    type is the document's MIME type.
+
+    \target files-and-links
+    \section1 Files and Links
+
+    When you create an AppLnk (or more likely, a \link doclnk.html
+    DocLnk\endlink), you don't deal directly with filenames in the
+    filesystem. Instead you do this:
+    \code
+    DocLnk d;
+    d.setType("text/plain");
+    d.setName("My Nicely Named Document / Whatever"); // Yes, "/" is legal.
+    \endcode
+    At this point, the file() and linkFile() are unknown. Normally
+    this is uninteresting, and the names become automatically known,
+    and more importantly, becomes reserved, when you ask what they are:
+
+    \code
+    QString fn = d.file();
+    \endcode
+    This invents a filename, and creates the file on disk (an empty
+    reservation file) to prevent the name being used by another
+    application.
+
+    In some circumstances, you don't want to create the file if it
+    doesn't already exist (e.g. in the Document tab, some of the \link
+    doclnk.html DocLnk\endlink objects represented by icons are
+    DocLnk's created just for that view - they don't have
+    corresponding \c .desktop files. To avoid littering empty
+    reservation files around, we check in a few places to see whether
+    the file really needs to exist).
+
+    \section1 Functionality
+
+    AppLnk objects are created by calling the constructor with the
+    name of a \e .desktop file. The object can be checked for validity
+    using isValid().
+
+    The following functions are used to set or retrieve information
+    about the application:
+    \table
+    \header \i Get Function \i Set Function \i Short Description
+    \row \i \l name()     \i \l setName()    \i application's name
+    \row \i \l pixmap()     \i \e none      \i application's icon
+    \row \i \l bigPixmap()  \i \e none      \i application's large icon
+    \row \i \e none     \i setIcon()    \i sets the icon's filename
+    \row \i \l type()       \i \l setType()    \i see \link #Types Types\endlink above
+    \row \i \l rotation()   \i \e none      \i 0, 90, 180 or 270 degrees
+    \row \i \l comment()    \i \l setComment() \i text for the Details dialog
+    \row \i \l exec()     \i \l setExec()    \i executable's filename
+    \row \i \l file()     \i \e none      \i document's filename
+    \row \i \l linkFile()   \i \l setLinkFile() \i \e .desktop filename
+    \row \i \l mimeTypes()  \i \e none      \i the mime types the application can view or edit
+    \row \i \l categories() \i \l setCategories() \i \e{see the function descriptions}
+    \row \i \l fileKnown()  \i \e none      \i see \link
+#files-and-links Files and Links\endlink above
+    \row \i \l linkFileKnown() \i \e none     \i see \link
+#files-and-links Files and Links\endlink above
+    \row \i \l property()   \i \l setProperty() \i any AppLnk property
+    can be retrieved or set (if writeable) using these
+    \endtable
+
+    To save an AppLnk to disk use writeLink(). To execute the
+    application that the AppLnk object refers to, use execute().
+
+    AppLnk's can be deleted from disk using removeLinkFile(). To
+    remove both the link and the application's executable use
+    removeFiles().
+
+    Icon sizes can be globally changed (but only for AppLnk objects
+    created after the calls) with setSmallIconSize() and
+    setBigIconSize().
+
+    \ingroup qtopiaemb
+*/
+
+/*!
+  Sets the size used for small icons to \a small pixels.
+  Only affects AppLnk objects created after the call.
+
+  \sa smallIconSize() setIcon()
+*/
+void AppLnk::setSmallIconSize(int small)
+{
+    smallSize = small;
 }
 
 void AppLnkSet::findChildren(const QString &dr, const QString& typ, const QString& typName, int depth)
@@ -1288,7 +1286,6 @@ bool AppLnkSet::remove( AppLnk *f )
     }
     return FALSE;
 }
-
 
 /*!
   Returns the localized name for type \a t.
@@ -1449,6 +1446,36 @@ DocLnkSet::DocLnkSet( const QString &directory, const QString& mimefilter ) :
     delete dl;
   }
     }
+}
+
+/*!
+  Copies \a copy.
+*/
+AppLnk::AppLnk( const AppLnk &copy )
+{
+    mName = copy.mName;
+    mPixmap = copy.mPixmap;
+    mBigPixmap = copy.mBigPixmap;
+    mExec = copy.mExec;
+    mType = copy.mType;
+    /* np1501 vendor: mOrgType copied too (vendor libqpe C2ERKS_ @0xb5ac8:
+       operator=(&mOrgType@48, &copy.mOrgType) between mType@44 and
+       mRotation@52). Note: the 48-store in the function HEAD (shared_null)
+       is the implicit default-construction of class-type members (no
+       mem-init list) — NOT this copy. */
+    mOrgType = copy.mOrgType;
+    mRotation = copy.mRotation;
+    mComment = copy.mComment;
+    mFile = copy.mFile;
+    mLinkFile = copy.mLinkFile;
+    mIconFile = copy.mIconFile;
+    mMimeTypes = copy.mMimeTypes;
+    mMimeTypeIcons = copy.mMimeTypeIcons;
+    mId = 0;
+    d = new AppLnkPrivate();
+    d->mCat = copy.d->mCat;
+    d->mCatList = copy.d->mCatList;
+    d->mPixmaps = copy.d->mPixmaps;
 }
 
 // other becomes empty
@@ -1615,21 +1642,13 @@ QString DocLnk::exec() const
   return QString::null;
 }
 
-/*!
-  \reimp
-*/
-void DocLnk::invoke(const QStringList& args) const
+/* np1501 vendor addition (decoded from libqpe.so.1.5.0 @0xb37e0, size-exact
+   0x74): the vendor left a qDebug trace in this function - reproduced
+   verbatim, including the "#%s#\n" format and the label string. */
+QString AppLnk::orgType() const
 {
-    MimeType mt(type());
-    const AppLnk* app = mt.application();
-    if ( app ) {
-  QStringList a = args;
-  if ( linkFileKnown() && QFile::exists( linkFile() ) )
-      a.append(linkFile());
-  else
-      a.append(file());
-  app->execute(a);
-    }
+    qDebug("#%s#\n", "QString AppLnk::orgType() const");
+    return mOrgType;
 }
 
 

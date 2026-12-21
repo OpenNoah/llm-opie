@@ -797,6 +797,8 @@ void QPEStyle::drawScrollBarControls( QPainter* p, const QScrollBar* sb, int sli
 
 }
 
+/* (2026-12-21) not instruction-identical: one constant in a3 vs v1 (register choice).
+   emu.py (16 random seeds): 0 mismatching (coverage 25 %). */
 void QPEStyle::drawRiffles( QPainter* p,  int x, int y, int w, int h,
                       const QColorGroup &g, bool horizontal )
 {

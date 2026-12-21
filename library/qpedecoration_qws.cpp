@@ -221,6 +221,8 @@ static NMTitleButtonsInterface *np1000_titleButtons( const QWidget *w );
    - Release Minimize: argv[0] basename → QCop "hide()" to
      "QPE/Application/<prog>"; ExtraOK: QSignal accept() hack.
    - DblClick/KeyPress/KeyRelease: wtTimer->stop() + default (vendor). */
+/* (2026-12-21) not instruction-identical: block order. emu.py with the event type pinned
+   (0-19): 0 mismatching (coverage 4-37 %); add128 audit; VM shots equal. */
 bool QPEManager::eventFilter( QObject *o, QEvent *e )
 {
     QWSManager *mgr = (QWSManager *)o;
@@ -476,6 +478,8 @@ int WindowDecorationInterface::metric( Metric m, const WindowData *wd ) const
     return 0;
 }
 
+/* (2026-12-21) not instruction-identical: register/scheduling. emu.py with the area pinned
+   (0-2): 0 mismatching; VM shots equal. */
 void WindowDecorationInterface::drawArea( Area a, QPainter *p, const WindowData *wd ) const
 {
     int th = metric( TitleHeight, wd );
@@ -868,6 +872,9 @@ int QPEDecoration::getTitleHeight( const QWidget *w )
    All bodies use upstream's named `QRect r(...); region = r;` (the vendor
    shares one QRect slot, sp+332, and has a 552-byte frame; temporaries
    gave us 856). */
+/* (2026-12-21) not instruction-identical: register allocation and block order over the
+   whole switch (same calls). emu.py with each region pinned (0-20, 97-112): 0 mismatching;
+   VM shots equal. The order search over this file found no improving move. */
 QRegion QPEDecoration::region(const QWidget *widget, const QRect &rect, QWSDecoration::Region type)
 {
     NMTitleButtonsInterface *nm = np1000_titleButtons( widget );
@@ -1168,6 +1175,9 @@ QRegion QPEDecoration::region(const QWidget *widget, const QRect &rect, QWSDecor
 }
 
 
+/* (2026-12-21) not instruction-identical: the vendor duplicates a tail with a
+   QColorGroup::brush call. emu.py (16 random seeds): 0 mismatching (coverage 80 %); VM
+   shots equal. */
 void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
 {
     WindowDecorationInterface::WindowData wd;
@@ -1319,6 +1329,8 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
      via QRegion(const QRect&, RegionType=0=Replace); the gcc delay-slot
      reassignment of the width register (s2 = a3+1 after the QRegion
      ctor) is reused by both drawButton paths. */
+/* (2026-12-21) not instruction-identical (also np1000PaintButton): scheduling. emu.py with
+   every region pinned (0-20, 97-112): 0 mismatching; VM shots of the title buttons equal. */
 void QPEDecoration::paintButton(QPainter *painter, const QWidget *w,
                                 QWSDecoration::Region type, int state)
 {
@@ -1583,6 +1595,9 @@ public:
 #endif
 
 
+/* (2026-12-21) not instruction-identical: the inlined needsOk() inherits chain is placed
+   after the QSignal block in the vendor (block order; three branch forms tried, same
+   result). emu.py (16 random seeds): 0 mismatching (coverage 73 %). */
 void QPEDecoration::minimize( QWidget *widget )
 {
 #ifndef QT_NO_DIALOG

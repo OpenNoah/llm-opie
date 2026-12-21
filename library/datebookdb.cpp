@@ -606,6 +606,9 @@ void DateBookDB::addJFEvent( const Event &ev, bool doalarm )
 	eventList.append( ev );
 }
 
+/* (2026-12-21) not instruction-identical: the vendor duplicates a tail containing an
+   Event::operator== call (block duplication, same paths). emu.py (16 random seeds): 0
+   mismatching (coverage 70 %). */
 void DateBookDB::editEvent( const Event &old, Event &editedEv )
 {
     int oldIndex=0;
@@ -671,6 +674,8 @@ void DateBookDB::removeJFEvent( const Event&ev )
 }
 
 // also handles journaling...
+/* (2026-12-21) not instruction-identical: one more inlined QMap insert in the vendor (see
+   notes 06 27d). emu.py (16 random seeds): 0 mismatching (coverage 33 %). */
 void DateBookDB::loadFile( const QString &strFile )
 {
 

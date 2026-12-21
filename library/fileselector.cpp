@@ -73,6 +73,9 @@ protected:
     QString prev;
 };
 
+/* (2026-12-21) not instruction-identical (also ~TypeCombo): register/scheduling only, same
+   calls and constants. emu.py (16 random seeds): 0 mismatching (coverage 61 %; ~TypeCombo
+   45 %). */
 void TypeCombo::reread( DocLnkSet &files, const QString &filter )
 {
     typelist.clear();

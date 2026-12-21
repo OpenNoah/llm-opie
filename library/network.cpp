@@ -216,6 +216,8 @@ private slots:
     }
 
 private:
+    /* (2026-12-21) not instruction-identical: register/scheduling, same calls. emu.py (16
+       random seeds): 0 mismatching (coverage 77 %). */
     void examineNetworks( bool firstStart = FALSE )
     {
 	QStringList l = Network::choices();

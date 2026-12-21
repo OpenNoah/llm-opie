@@ -85,6 +85,8 @@ TZCombo::TZCombo( QWidget *p, const char* n )
 
 }
 
+/* (2026-12-21) not instruction-identical (also updateZones): scheduling (two stores
+   swapped). emu.py (16 random seeds): 0 mismatching (coverage 70 %). */
 TZCombo::~TZCombo()
 {
 }

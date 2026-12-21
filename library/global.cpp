@@ -332,30 +332,6 @@ void Global::addWords(const QString& dictname, const QStringList& wordlist)
     // #### Signal other processes to re-read.
 }
 
-
-/*!
-  Returns the full path for the application called \a appname, with the
-  given \a filename. Returns QString::null if there was a problem creating
-  the directory tree for \a appname.
-  If \a filename contains "/", it is the caller's responsibility to
-  ensure that those directories exist.
-*/
-QString Global::applicationFileName(const QString& appname, const QString& filename)
-{
-    QDir d;
-    QString r = getenv("HOME");
-    r += "/Applications/";
-    if ( !QFile::exists( r ) )
-    if ( d.mkdir(r) == false )
-        return QString::null;
-    r += appname;
-    if ( !QFile::exists( r ) )
-    if ( d.mkdir(r) == false )
-        return QString::null;
-    r += "/"; r += filename;
-    return r;
-}
-
 /*!
   \internal
 */
@@ -366,7 +342,6 @@ void Global::createDocDir()
     mkdir( QPEApplication::documentDir().latin1(), 0755 );
     }
 }
-
 
 /*!
   Displays a status \a message to the user. This usually appears
@@ -620,6 +595,12 @@ void Global::setDesktopBackgroupMode(int mode)
   double version's result.
 */
 
+
+/* Np1000_mmc_fat_check's partition table (block counts from
+   /proc/partitions; never reset between calls). Vendor .bss: 40 bytes at
+   0x1cf7a0, after Np1000_version_check's buffer (0x1cf6a4) and before
+   docDirCreated (0x1cf7c8); only the first six ints are used (2026-12-21).
+   The .bss order follows gcc's function emission order. */
 struct Np1000MmcParts {
     int mmcblk0;
     int p1;
@@ -627,6 +608,7 @@ struct Np1000MmcParts {
     int p3;
     int p4;
     int p5;
+    int unused[4];      // vendor size, never accessed
 };
 
 static Np1000MmcParts s_mmcParts;
@@ -635,16 +617,21 @@ QString Global::Np1000_mmc_fat_check()
 {
     char line[250];
     char name[100];
-    int major = 0, minor = 0, blocks = 0;
-    int n = 0;
+    /* Source shape (2026-12-21, now instruction-identical): the memsets come
+       before the int initialisers, the loop is a plain while/continue (the
+       vendor's second fgets on the "mmcblk0" line is gcc's copy of the loop
+       header, not a second call in the source; it was written out with a goto
+       before), the line window is `n >= 1 && n <= 8`, and blocks is copied to
+       a local before the strcmp chain (the vendor loads it once). */
     memset(line, 0, sizeof(line));
     memset(name, 0, sizeof(name));
+    int major = 0, minor = 0, blocks = 0;
+    int n = 0;
     FILE* f = fopen("/proc/partitions", "r");
     if (f) {
         while (fgets(line, sizeof(line), f)) {
             n++;
-        check_line:
-            if ((unsigned)(n - 1) < 8)
+            if (n >= 1 && n <= 8)
                 continue;
             if (n >= 15)
                 break;
@@ -653,22 +640,20 @@ QString Global::Np1000_mmc_fat_check()
                 continue;
             if (strcmp(name, "mmcblk0") == 0) {
                 s_mmcParts.mmcblk0 = blocks;
-                if (!fgets(line, sizeof(line), f))
-                    break;
-                n++;
-                goto check_line;
+                continue;
             }
             if (strncmp(name, "mmcblk0", 7) == 0) {
+                int b = blocks;
                 if (strcmp(name, "mmcblk0p1") == 0)
-                    s_mmcParts.p1 = blocks;
+                    s_mmcParts.p1 = b;
                 else if (strcmp(name, "mmcblk0p2") == 0)
-                    s_mmcParts.p2 = blocks;
+                    s_mmcParts.p2 = b;
                 else if (strcmp(name, "mmcblk0p3") == 0)
-                    s_mmcParts.p3 = blocks;
+                    s_mmcParts.p3 = b;
                 else if (strcmp(name, "mmcblk0p4") == 0)
-                    s_mmcParts.p4 = blocks;
+                    s_mmcParts.p4 = b;
                 else if (strcmp(name, "mmcblk0p5") == 0)
-                    s_mmcParts.p5 = blocks;
+                    s_mmcParts.p5 = b;
             }
         }
         fclose(f);
@@ -824,6 +809,9 @@ static bool np1000_diskSizeOf(StorageInfo& si, const char* disk,
     return true;
 }
 
+/* (2026-12-21) not instruction-identical: where four stack loads are scheduled (bool
+   return as in the 2007 SDK header, int sums, interleaved order tried: none closer).
+   emu.py (16 random seeds): 0 mismatching (coverage 89 %). */
 int Np1000_getDiskSize(QString& q1, QString& q2, QString& q3, QString& q4)
 {
     StorageInfo si;
@@ -840,9 +828,15 @@ int Np1000_getDiskSize(QString& q1, QString& q2, QString& q3, QString& q4)
     np1000_diskSizeOf(si, "/dev/mtdblock3", t3, a3, u3);
     np1000_diskSizeOf(si, "/dev/mtdblock4", t4, a4, u4);
     np1000_diskSizeOf(si, "/dev/ssfdc1", t5, a5, u5);
-    q2 = QString("%1").arg((t0 + t1 + t2 + t3) / 1024, 0, 'f', 2);
-    q3 = QString("%1").arg((t4 + t5) / 1024, 0, 'f', 2);
-    q4 = QString("%1").arg((a4 + a5) / 1024, 0, 'f', 2);
+    /* Source shape (2026-12-21): the three values as double locals first
+       (92 -> 18 strict diff lines, same size; the rest is where four stack
+       loads are scheduled around the first QString("%1")). */
+    double sys = (t0 + t1 + t2 + t3) / 1024;
+    double usr = (t4 + t5) / 1024;
+    double fre = (a4 + a5) / 1024;
+    q2 = QString("%1").arg(sys, 0, 'f', 2);
+    q3 = QString("%1").arg(usr, 0, 'f', 2);
+    q4 = QString("%1").arg(fre, 0, 'f', 2);
     return 1;
 }
 
@@ -855,6 +849,8 @@ int Np1000_getDiskSize(QString& q1, QString& q2, QString& q3, QString& q4)
      (unconditional — reading the raw code as straight-line misses this).
    - eventBlockLevel passed explicitly as 0; dim==0 && lightoff==0 uses the
      single-interval setter with 0. Always returns 1. */
+/* (2026-12-21) emu.py (16 random seeds): 0 mismatching (coverage 90 %); the same run with
+   Dim 600 -> 601: 16 of 16 mismatching (negative control). */
 int Global::Np1000_restartScreenSaver()
 {
     Config cfg( "apm", Config::User );
@@ -905,22 +901,23 @@ void Global::setDefaultBlueStormStyle()
 /* noahmobile vendor addition (decoded from libqpe.so.1.5.0 @0x421c0, target
    size 0x6d4): rewrites the [MineType] group (vendor typo preserved!) of the
    "Resourcemanager" user config for a list of file types.
-   tp = &*it on both branches: the vendor computes it (addiu s1,s6,8) in
-   the delay slot of the beqz on b @0x42530. (Corrected 2026-12-19: this
-   was read as an uninitialized tp in the else branch, a delay-slot
-   misread, and ours really did dereference an uninitialized pointer.)
+   *it on both branches: the vendor computes the node's data address
+   (addiu a1,s6,8) in the delay slot of the beqz on b @0x42530. (Corrected
+   2026-12-19: this was read as an uninitialized pointer in the else
+   branch, a delay-slot misread.) Source shape (2026-12-21, now identical):
+   the list copy is declared before cfg (copied first, destroyed after
+   ~Config), and *it is used directly (no pointer local).
    Loop = QStringList::Iterator (begin()/end() DETACH per Qt2 — end() in the
    loop condition re-runs the detach check every iteration, exactly as the
    vendor code does). */
 void Global::setFileTypeToApp( const QStringList& fileTypes, const QString& app, bool b )
 {
+    QStringList types = fileTypes;
     Config cfg( "Resourcemanager", Config::User );
     cfg.setGroup( "MineType" );
-    QStringList types = fileTypes;
     for ( QStringList::Iterator it = types.begin(); it != types.end(); ++it ) {
-        QString* tp = &(*it);
         if ( b ) {
-            cfg.writeEntry( tp->lower(), app );
+            cfg.writeEntry( (*it).lower(), app );
         } else {
             /* np1501 vendor: 1-arg form — binds the CONST readEntryDirect
                overload (the only one with a `= QString::null` default), which
@@ -929,9 +926,9 @@ void Global::setFileTypeToApp( const QStringList& fileTypes, const QString& app,
                2-arg `(*tp, QString::null)` form binds the non-const overload
                instead (@0xa8ed0 in ours). Semantically identical (const wraps
                non-const); matches the vendor's call target. */
-            QString existing = cfg.readEntryDirect( *tp );
+            QString existing = cfg.readEntryDirect( *it );
             if ( !existing.isNull() && !existing.isEmpty() )
-                cfg.writeEntry( tp->lower(), app );
+                cfg.writeEntry( (*it).lower(), app );
         }
     }
 }
@@ -950,7 +947,6 @@ void Global::hideInputMethod()
     QCopChannel::send( "QPE/TaskBar", "hideInputMethod()" );
 #endif
 }
-
 
 /*!
   \internal
@@ -1016,6 +1012,29 @@ bool Global::terminateBuiltin( const QString& n )
     }
     }
     return FALSE;
+}
+
+/*!
+  Returns the full path for the application called \a appname, with the
+  given \a filename. Returns QString::null if there was a problem creating
+  the directory tree for \a appname.
+  If \a filename contains "/", it is the caller's responsibility to
+  ensure that those directories exist.
+*/
+QString Global::applicationFileName(const QString& appname, const QString& filename)
+{
+    QDir d;
+    QString r = getenv("HOME");
+    r += "/Applications/";
+    if ( !QFile::exists( r ) )
+    if ( d.mkdir(r) == false )
+        return QString::null;
+    r += appname;
+    if ( !QFile::exists( r ) )
+    if ( d.mkdir(r) == false )
+        return QString::null;
+    r += "/"; r += filename;
+    return r;
 }
 
 /*!
@@ -1170,7 +1189,6 @@ void Global::invoke(const QString &c)
     }
 #endif //QT_NO_QWS_MULTIPROCESS
 }
-
 
 /*!
   Executes the application identfied by \a c, passing \a

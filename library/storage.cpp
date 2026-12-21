@@ -314,9 +314,14 @@ bool StorageInfo::hasCf()
    sscanf format " %d %d %d %[^\n ]" (4 conversions required). The
    per-branch QString temporaries and the null-initialized local x
    (shared_null ref dance) are the vendor's own codegen shape. */
+/* (2026-12-21) not instruction-identical (7 lines, the tail): scheduling. emu.py (16
+   random seeds): 0 mismatching (coverage 40 %). */
 bool StorageInfo::hasSd()
 {
-    static int sdBlocks[6];   /* {mmcblk0, p1..p5} #blocks, persistent */
+    /* {mmcblk0, p1..p5} #blocks, persistent. Vendor .bss: 40 bytes at
+       0x1cf9f0 (the next object is 16-aligned at 0x1cfa20), the same
+       size as Np1000_mmc_fat_check's table; only six ints are used. */
+    static int sdBlocks[10];
     QString x;
     char line[250];
     char name[100];
@@ -346,11 +351,12 @@ bool StorageInfo::hasSd()
 	    }
 	    if ( strncmp( name, "mmcblk0", 7 ) != 0 )
 		continue;
-	    if ( strcmp( name, "mmcblk0p1" ) == 0 ) { sdBlocks[1] = blocks; continue; }
-	    if ( strcmp( name, "mmcblk0p2" ) == 0 ) { sdBlocks[2] = blocks; continue; }
-	    if ( strcmp( name, "mmcblk0p3" ) == 0 ) { sdBlocks[3] = blocks; continue; }
-	    if ( strcmp( name, "mmcblk0p4" ) == 0 ) { sdBlocks[4] = blocks; continue; }
-	    if ( strcmp( name, "mmcblk0p5" ) == 0 ) { sdBlocks[5] = blocks; continue; }
+	    int b = blocks;	/* vendor: loaded once before the strcmp chain (2026-12-21) */
+	    if ( strcmp( name, "mmcblk0p1" ) == 0 ) { sdBlocks[1] = b; continue; }
+	    if ( strcmp( name, "mmcblk0p2" ) == 0 ) { sdBlocks[2] = b; continue; }
+	    if ( strcmp( name, "mmcblk0p3" ) == 0 ) { sdBlocks[3] = b; continue; }
+	    if ( strcmp( name, "mmcblk0p4" ) == 0 ) { sdBlocks[4] = b; continue; }
+	    if ( strcmp( name, "mmcblk0p5" ) == 0 ) { sdBlocks[5] = b; continue; }
 	}
 	fclose( f );
     }

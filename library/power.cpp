@@ -62,6 +62,60 @@ const PowerStatus &PowerStatusManager::readStatus()
     return *ps;
 }
 
+/*!
+  \internal
+  noahmobile NP1000 extension (vendor): battery status via the Ingenic
+  /dev/jz-pw character device. ioctl 2 returns the raw voltage reading,
+  ioctl 3 the charge state. The charge state is debounced: five
+  consecutive "charging" (1) readings are required before it is
+  reported. Sets `power` and returns the voltage (4200 when the device
+  cannot be opened, with power=1).
+*/
+int getNp1000BattryPower(int& power)
+{
+    /* np1501 vendor (decoded from libqpe.so.1.5.0 @0xe8958, 0x11c — this
+       function is a vendor addition, not vanilla): the driver reports the
+       charge state THROUGH THE POINTER ARG (ioctl(fd,3,&charging) return
+       value DISCARDED; the logic branches on charging, not on the ioctl
+       result). volts/charging are zeroed BEFORE the open() call (decls up
+       front). strikes is a static int in .bss (vendor places it directly
+       AFTER the getStatus history array; this function is defined before
+       getProcApmStatus so that gcc emits it, and lays out the statics, in
+       the vendor's order).
+       charging==0 → strikes=0,power=0; strikes<5: charging!=1 → power=0,
+       charging==1 → strikes++ then power=(strikes==5)?charging:0.
+       strikes==5 → power=charging (vendor disassembly
+       0xe8a18-0xe8a50 — the tree had compared strikes with 0 here, which
+       reported AC only on the transition read; corrected 2026-12-15, a
+       behaviour fix over size). */
+    int volts = 0;
+    int charging = 0;
+    int fd = open("/dev/jz-pw", O_RDONLY);
+    if (fd < 0) {
+        power = 1;
+        return 4200;
+    }
+    ioctl(fd, 2, &volts);
+    ioctl(fd, 3, &charging);
+    static int strikes = 0;
+    /* np1000 vendor (audit 2026-12-15, getNp1000BattryPower in libqpe @0xe8a18-0xe8a50):
+       five consecutive reads with charging == 1 are needed; strikes then stays at 5 and
+       power = charging (also for charging values other than 1) until a read with
+       charging == 0 resets it. Shape (2026-12-21, now identical; the old +20 bytes
+       were the same logic written as nested branches): the increment and the reset
+       feed one strikes == 5 test. */
+    if (charging == 0)
+        strikes = 0;
+    else if (strikes < 5 && charging == 1)
+        strikes++;
+    if (strikes == 5)
+        power = charging;
+    else
+        power = 0;
+    close(fd);
+    return volts;
+}
+
 // Standard /proc/apm reader
 bool PowerStatusManager::getProcApmStatus( int &ac, int &bs, int &bf, int &pc, int &sec )
 {
@@ -165,6 +219,10 @@ static int np1501_cmpInt( const void *a, const void *b )
        >=4001 → (High,90)  >=3900 → (High,80)  >=3750 → (Low,50)
        >=3600 → (VeryLow,20)  >=3520 → (Critical,10)  <3520 → (NotPresent,3)
      (the final else (NotPresent,0) is emitted by gcc but unreachable). */
+/* (2026-12-21) not instruction-identical: the vendor duplicates the percent tail
+   (divide-by-3 constant, -1/1 stores); paths were checked one by one against the vendor
+   disassembly. emu.py (16 random seeds): 0 mismatching (coverage 87 %); the same run with
+   pct 3 -> 4 in the last branch: 16 of 16 mismatching (negative control). */
 void PowerStatusManager::getStatus()
 {
     int power = 0;
@@ -240,63 +298,3 @@ void PowerStatusManager::getStatus()
     ps->percentAccurate = FALSE;
 }
 
-/*!
-  \internal
-  noahmobile NP1000 extension (vendor): battery status via the Ingenic
-  /dev/jz-pw character device. ioctl 2 returns the raw voltage reading,
-  ioctl 3 the charge state. The charge state is debounced: five
-  consecutive "charging" (1) readings are required before it is
-  reported. Sets `power` and returns the voltage (4200 when the device
-  cannot be opened, with power=1).
-*/
-int getNp1000BattryPower(int& power)
-{
-    /* np1501 vendor (decoded from libqpe.so.1.5.0 @0xe8958, 0x11c — this
-       function is a vendor addition, not vanilla): the driver reports the
-       charge state THROUGH THE POINTER ARG (ioctl(fd,3,&charging) return
-       value DISCARDED; the logic branches on charging, not on the ioctl
-       result). volts/charging are zeroed BEFORE the open() call (decls up
-       front). strikes is a static int in .bss (vendor places it directly
-       AFTER the getStatus history array).
-       charging==0 → strikes=0,power=0; charging!=1 → power=0;
-       charging==1 → strikes++ then power=(strikes==5)?charging:0.
-       strikes>=5 → power=(strikes==5)?charging:0 (vendor disassembly
-       0xe8a18-0xe8a50 — the tree had compared strikes with 0 here, which
-       reported AC only on the transition read; corrected 2026-12-15, a
-       behaviour fix over size). */
-    int volts = 0;
-    int charging = 0;
-    int fd = open("/dev/jz-pw", O_RDONLY);
-    if (fd < 0) {
-        power = 1;
-        return 4200;
-    }
-    ioctl(fd, 2, &volts);
-    ioctl(fd, 3, &charging);
-    static int strikes = 0;
-    if (charging == 0) {
-        strikes = 0;
-        power = 0;
-    } else if (strikes < 5) {
-        if (charging == 1) {
-            strikes++;
-            if (strikes == 5)
-                power = charging;
-            else
-                power = 0;
-        } else {
-            power = 0;
-        }
-    } else {
-        /* np1000 vendor (audit 2026-12-15, getNp1000BattryPower in libqpe @0xe8a18-0xe8a50):
-           the strikes>=5 branch tests strikes == 5 (bne a0,v0=5), not 0. power = charging
-           only while strikes == 5 (the transition read and the reads that follow it while
-           charging stays set); strikes > 5 reports 0. */
-        if (strikes == 5)
-            power = charging;
-        else
-            power = 0;
-    }
-    close(fd);
-    return volts;
-}

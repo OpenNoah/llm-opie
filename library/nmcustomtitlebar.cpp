@@ -50,6 +50,8 @@ int NMCustomTiltebar::GetCustomButtons() const
  * the source image scaled down (never up) to min(w,h) of the button
  * rect and centered inside it.
  */
+/* (2026-12-21) not instruction-identical: stack-slot assignment and scheduling (same calls
+   and constants). emu.py (16 random seeds): 0 mismatching (coverage 74 %). */
 void NMCustomTiltebar::drawButton(WindowDecorationInterface* wdi,
         WindowDecorationInterface::Button b, QPainter* p,
         const WindowDecorationInterface::WindowData* wd,

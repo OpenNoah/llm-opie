@@ -528,33 +528,6 @@ static void setVolume( int t = 0, int percent = -1 )
     }
 }
 
-static void setMic( int t = 0, int percent = -1 )
-{
-    switch ( t ) {
-        case 0: {
-                Config cfg( "qpe" );
-                cfg.setGroup( "Volume" );
-                if ( percent < 0 )
-                    percent = cfg.readNumEntry( "Mic", 50 );
-
-#ifndef QT_NO_SOUND
-                int fd = 0;
-                int mic = micMuted ? 0 : percent;
-#ifdef QT_QWS_DEVFS
-                if ( ( fd = open( "/dev/sound/mixer", O_RDWR ) ) >= 0 ) {
-#else
-                if ( ( fd = open( "/dev/mixer", O_RDWR ) ) >= 0 ) {
-#endif
-                    ioctl( fd, MIXER_WRITE( SOUND_MIXER_MIC ), &mic );
-                    ::close( fd );
-                }
-#endif
-            }
-            break;
-    }
-}
-
-
 static void setBass( int t = 0, int percent = -1 )
 {
     switch ( t ) {
@@ -581,7 +554,6 @@ static void setBass( int t = 0, int percent = -1 )
     }
 }
 
-
 static void setTreble( int t = 0, int percent = -1 )
 {
     switch ( t ) {
@@ -607,7 +579,6 @@ static void setTreble( int t = 0, int percent = -1 )
             break;
     }
 }
-
 
 /**
   \class QPEApplication
@@ -731,7 +702,6 @@ void QPEApplication::processQCopFile()
 #endif
 }
 
-
 /*!
   \fn void QPEApplication::appMessage( const QCString& msg, const QByteArray& data )
 
@@ -782,6 +752,7 @@ static void qtopia_loadTranslations( const QStringList& qms )
         }
     }
 }
+
 #endif
 
 /*
@@ -936,7 +907,6 @@ QPEApplication::QPEApplication( int & argc, char **argv, Type t )
 #endif
 }
 
-
 #ifdef QTOPIA_INTERNAL_INITAPP
 void QPEApplication::initApp( int argc, char **argv )
 {
@@ -986,6 +956,7 @@ void QPEApplication::initApp( int argc, char **argv )
     /* overide stored arguments */
     setArgs(argc, argv);
 }
+
 #endif
 
 
@@ -1049,7 +1020,6 @@ public:
     }
 };
 
-
 void QPEApplication::mapToDefaultAction( QWSKeyEvent * ke, int key )
 {
     // specialised actions for certain widgets. May want to
@@ -1067,7 +1037,6 @@ void QPEApplication::mapToDefaultAction( QWSKeyEvent * ke, int key )
     ke->simpleData.keycode = key;
 #endif
 }
-
 
 /*!
   \internal
@@ -1087,8 +1056,13 @@ static const int s_npSeqTable[9] = {
     Qt::Key_Right, Qt::Key_Right,
     Qt::Key_Menu
 };
+
 static int s_npSeqPos;
 
+/* (2026-12-21) not instruction-identical: block placement and stack frame (496 vs 456
+   bytes). emu.py with the event type pinned (0-20): 0 mismatching but low coverage (2-9 %,
+   needs real widget pointers); evidence is the add128 audit and the VM runs (keys: arrows,
+   Return, F11, Escape; screens equal within run-to-run variation). */
 bool QPEApplication::qwsEventFilter( QWSEvent * e )
 {
     if ( !d->notbusysent && e->type == QWSEvent::Focus ) {
@@ -1275,26 +1249,31 @@ bool QPEApplication::qwsEventFilter( QWSEvent * e )
 
     return QApplication::qwsEventFilter( e );
 }
-#endif
 
-/*!
-  Destroys the QPEApplication.
-*/
-QPEApplication::~QPEApplication()
+static void setMic( int t = 0, int percent = -1 )
 {
-    ungrabKeyboard();
-#if defined(Q_WS_QWS) && !defined(QT_NO_COP)
-    // Need to delete QCopChannels early, since the display will
-    // be gone by the time we get to ~QObject().
-    delete sysChannel;
-    delete pidChannel;
-#endif
+    switch ( t ) {
+        case 0: {
+                Config cfg( "qpe" );
+                cfg.setGroup( "Volume" );
+                if ( percent < 0 )
+                    percent = cfg.readNumEntry( "Mic", 50 );
 
-#ifdef OPIE_WITHROHFEEDBACK
-    if( d->RoH )
-      delete d->RoH;
+#ifndef QT_NO_SOUND
+                int fd = 0;
+                int mic = micMuted ? 0 : percent;
+#ifdef QT_QWS_DEVFS
+                if ( ( fd = open( "/dev/sound/mixer", O_RDWR ) ) >= 0 ) {
+#else
+                if ( ( fd = open( "/dev/mixer", O_RDWR ) ) >= 0 ) {
 #endif
-    delete d;
+                    ioctl( fd, MIXER_WRITE( SOUND_MIXER_MIC ), &mic );
+                    ::close( fd );
+                }
+#endif
+            }
+            break;
+    }
 }
 
 /*!
@@ -1384,6 +1363,28 @@ int QPEApplication::defaultRotation()
         }
     }
     return deforient;
+}
+
+#endif
+
+/*!
+  Destroys the QPEApplication.
+*/
+QPEApplication::~QPEApplication()
+{
+    ungrabKeyboard();
+#if defined(Q_WS_QWS) && !defined(QT_NO_COP)
+    // Need to delete QCopChannels early, since the display will
+    // be gone by the time we get to ~QObject().
+    delete sysChannel;
+    delete pidChannel;
+#endif
+
+#ifdef OPIE_WITHROHFEEDBACK
+    if( d->RoH )
+      delete d->RoH;
+#endif
+    delete d;
 }
 
 /*!
@@ -1694,10 +1695,6 @@ void QPEApplication::systemMessage( const QCString& msg, const QByteArray& data 
 #endif
 }
 
-
-
-
-
 /*!
   \internal
 */
@@ -1770,7 +1767,6 @@ bool QPEApplication::raiseAppropriateWindow()
 
     return r;
 }
-
 
 void QPEApplication::pidMessage( const QCString& msg, const QByteArray& data)
 {
@@ -1850,7 +1846,6 @@ void QPEApplication::pidMessage( const QCString& msg, const QByteArray& data)
 #endif
 }
 
-
 /*!
   Sets widget \a mw as the mainWidget() and shows it. For small windows,
   consider passing TRUE for \a nomaximize rather than the default FALSE.
@@ -1883,7 +1878,6 @@ void QPEApplication::showMainDocumentWidget( QWidget* mw, bool nomaximize )
 //    setMainWidget(mw); see above
     d->show(mw, nomaximize );
 }
-
 
 /*!
   If an application is started via a \link qcop.html QCop\endlink
@@ -2086,7 +2080,6 @@ void QPEApplication::setStylusOperation( QWidget * w, StylusMode mode )
     }
 }
 
-
 /*!
   \reimp
 */
@@ -2216,7 +2209,6 @@ bool QPEApplication::keyboardGrabbed() const
     return d->kbgrabbed;
 }
 
-
 /*!
   Reverses the effect of grabKeyboard(). This is called automatically
   on program exit.
@@ -2291,7 +2283,6 @@ void QPEApplication::tryQuit()
     quit();
 }
 
-
 /*!
   \internal
   User initiated quit.  Makes the window 'Go Away'.  If preloaded this means
@@ -2360,7 +2351,6 @@ void operator delete[]( void* p, size_t /*size*/ )
     if ( p )
         free( p );
 }
-
 
 void operator delete( void* p )
 {

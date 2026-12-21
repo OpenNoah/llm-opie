@@ -113,6 +113,8 @@ QString DateFormat::toWordString() const
     return buf;
 }
 
+/* (2026-12-21) not instruction-identical: one `li s7,2` scheduled one slot later. emu.py
+   (16 random seeds): 0 mismatching (coverage 61 %). */
 QString DateFormat::numberDate(const QDate &d, int v) const
 {
     QString buf = "";

@@ -3031,14 +3031,21 @@ static int cmpEmbedImage(const void *a, const void *b)
     const EmbedImage* eb = (const EmbedImage*)b;
     return strcmp(ea->name,eb->name);
 }
-inline const QImage& qembed_findImage(const char* name)
+/* np1501 vendor: its qembed version returns the image BY VALUE (a stack
+   QImage, or QImage() when the name is not found), without the new'ed
+   QImage (leaked on every lookup) and the function-local `dummy` static of
+   this file's qembed output. Vendor load_image (local, @0x7b194) has it
+   inlined: QImage(data, w, h, depth, bpl, ctable, ncolors, BigEndian),
+   setAlphaBuffer, a copy for the return value, the QImage() default ctor
+   on the not-found path; no static in .bss and no out-of-line copy (ours
+   exported the function and its static: 2026-12-21). */
+inline QImage qembed_findImage(const char* name)
 {
     EmbedImage key; key.name = name;
     EmbedImage* r = (EmbedImage*)bsearch( &key, embed_image_vec,
         sizeof(embed_image_vec)/sizeof(EmbedImage), sizeof(EmbedImage), cmpEmbedImage );
-    QImage* img;
     if ( r ) {
-        img = new QImage((uchar*)r->data,
+        QImage img((uchar*)r->data,
                             r->width,
                             r->height,
                             r->depth,
@@ -3050,12 +3057,10 @@ inline const QImage& qembed_findImage(const char* name)
                             QImage::BigEndian
                     );
         if ( r->alpha )
-            img->setAlphaBuffer(TRUE);
-    } else {
-        static QImage dummy;
-        img = &dummy;
+            img.setAlphaBuffer(TRUE);
+        return img;
     }
-    return *img;
+    return QImage();
 }
 
 #endif

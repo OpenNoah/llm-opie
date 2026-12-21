@@ -18,11 +18,11 @@
 #include <qevent.h>
 
 NMTitleButtonsInterface::NMTitleButtonsInterface()
-    : imagCache(16)
+    : imagCache(16), dwCustomButtons(0), bHasTitle(TRUE)
 {
+    // (2026-12-21) the members in the initialiser list: the vendor's store order
+    // (autodelete flag, dwCustomButtons, bHasTitle); now instruction-identical
     imagCache.setAutoDelete(TRUE);
-    dwCustomButtons = 0;
-    bHasTitle = TRUE;
 }
 
 NMTitleButtonsInterface::~NMTitleButtonsInterface()
@@ -87,6 +87,8 @@ QString NMTitleButtonsInterface::GetButtonTip(WindowDecorationInterface::Button)
  * is loaded and cached (cost 1, priority 0). The image is centered in
  * the (x,y,w,h) button rect, never upscaled beyond its native size.
  */
+/* (2026-12-21) not instruction-identical: stack-slot assignment and scheduling (same calls
+   and constants). emu.py (16 random seeds): 0 mismatching (coverage 68 %); VM shots equal. */
 void NMTitleButtonsInterface::drawButton(WindowDecorationInterface* wdi,
         WindowDecorationInterface::Button b, QPainter* p,
         const WindowDecorationInterface::WindowData* wd,
