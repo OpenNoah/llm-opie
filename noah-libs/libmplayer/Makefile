@@ -12,6 +12,11 @@
 #                        writes sweep-static.txt; about 2 min with P=16)
 #   make sweep-data      compare exported and static data objects (tools/datacmp.py,
 #                        writes sweep-data.txt)
+#   make harness         build the qemu-user playback harness (tools/harness/README.md)
+#   make harness-run CLIP=<clip.avi> [SCEN="plain seek ..."]
+#                        play scenarios with the vendor library and ours under qemu-user
+#                        and compare picture, sound and log (ROOTFS=<device root fs>,
+#                        QEMU=<qemu-mipsel>; results in objs/harness/r)
 #
 # Upstream part: exactly the 1.0rc1 files the vendor build compiles or includes. Vendor edits
 # inside them are marked RE: (grep -rn 'RE:' to list them; notes 25, steps 2 and 3).
@@ -45,6 +50,8 @@ HOST_CC  ?= gcc
 MAD      ?= ../libmadplayer/mad
 VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib/libmplayer.so
 FDIFF    ?= ../../../np1501/scripts/fdiff.sh
+ROOTFS   ?= ../../../np1501/fullrootfs
+QEMU     ?= qemu-mipsel
 LIB      := libmplayer.so
 O        := objs
 TOP      := $(CURDIR)
@@ -262,7 +269,24 @@ sweep-static: $(LIB)
 sweep-data: $(LIB)
 	@python3 tools/datacmp.py $(VENDOR) $(LIB) sweep-data.txt
 
+HB := $(O)/harness
+
+$(HB)/shim.so: tools/harness/shim.c
+	@mkdir -p $(HB)
+	$(CC) -O2 -fPIC -shared -o $@ $< -ldl -lpthread
+
+$(HB)/drv: tools/harness/drv.c
+	@mkdir -p $(HB)
+	$(CC) -O2 -o $@ $< -ldl
+
+harness: $(HB)/shim.so $(HB)/drv
+
+harness-run: harness $(LIB)
+	@test -n "$(CLIP)" || { echo "usage: make harness-run CLIP=<clip.avi> (tools/harness/README.md)"; exit 1; }
+	@CLIP='$(CLIP)' VENDOR='$(VENDOR)' OURS='$(LIB)' OUT='$(HB)/r' ROOTFS='$(ROOTFS)' HBIN='$(HB)' \
+	  QEMU='$(QEMU)' bash tools/harness/all.sh $(SCEN)
+
 clean:
 	rm -rf $(O) $(LIB) dynamic.* exports.* imports.* funcs.* sweep*.txt
 
-.PHONY: all check fd sweep sweep-static sweep-data clean
+.PHONY: all check fd sweep sweep-static sweep-data harness harness-run clean
