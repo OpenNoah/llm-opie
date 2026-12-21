@@ -653,30 +653,6 @@ static int ipu_changed;
 static int ipu_valid_x, ipu_valid_y, ipu_valid_w, ipu_valid_h;
 static int ipu_scale_w, ipu_scale_h, ipu_scale_x, ipu_scale_y;
 
-void ipu_outscale_rect(int x, int y, int w, int h)
-{
-    ipu_scale_x = x;
-    ipu_scale_y = y;
-    ipu_scale_w = w;
-    ipu_scale_h = h;
-    ipu_changed = 1;
-}
-
-int ipu_outValid_rect(int x, int y, int w, int h)
-{
-    ipu_valid_x = x;
-    ipu_valid_y = y;
-    ipu_valid_w = w;
-    ipu_valid_h = h;
-    ipu_changed = 1;
-    return 0;
-}
-
-void ipu_image_setout(int on)
-{
-    ipu_setout = on;
-}
-
 static int fb_preinit(int reset)
 {
 	static int fb_preinit_done = 0;
@@ -1098,6 +1074,52 @@ static void draw_alpha(int x0, int y0, int w, int h, unsigned char *src,
 
 static int draw_frame(uint8_t *src[]) { return 1; }
 
+/* RE: the ipu_* functions are defined here and reset_fb_to_black() before draw_slice():
+   with gcc 4.1 that gives the vendor's function order in vo_fbdev.o (draw_alpha,
+   draw_frame, ipu_*, check_events, ..., draw_slice, reset_fb_to_black, preinit, ...) */
+void ipu_outscale_rect(int x, int y, int w, int h)
+{
+    ipu_scale_x = x;
+    ipu_scale_y = y;
+    ipu_scale_w = w;
+    ipu_scale_h = h;
+    ipu_changed = 1;
+}
+
+int ipu_outValid_rect(int x, int y, int w, int h)
+{
+    ipu_valid_x = x;
+    ipu_valid_y = y;
+    ipu_valid_w = w;
+    ipu_valid_h = h;
+    ipu_changed = 1;
+    return 0;
+}
+
+void ipu_image_setout(int on)
+{
+    ipu_setout = on;
+}
+
+/* RE: vendor addition; clears the whole frame buffer or the given rectangle */
+void reset_fb_to_black(int on, int x, int y, int w, int h)
+{
+    ipu_changed = 1;
+    if (on) {
+        if (!(x | y | w | h)) {
+            memset(frame_buffer, 0, fb_line_len * fb_yres);
+        } else {
+            uint8_t *p = frame_buffer + y * fb_line_len + x * fb_pixel_size;
+            int i;
+            for (i = 0; i < h; i++) {
+                memset(p, 0, w * fb_pixel_size);
+                p += fb_line_len;
+            }
+        }
+        ipu_changed = 0;
+    }
+}
+
 static int draw_slice(uint8_t *src[], int stride[], int w, int h, int x,
 		int y)
 {
@@ -1236,24 +1258,6 @@ static void uninit(void)
 	fb_preinit(1);
 }
 
-/* RE: vendor addition; clears the whole frame buffer or the given rectangle */
-void reset_fb_to_black(int on, int x, int y, int w, int h)
-{
-    ipu_changed = 1;
-    if (on) {
-        if (!(x | y | w | h)) {
-            memset(frame_buffer, 0, fb_line_len * fb_yres);
-        } else {
-            uint8_t *p = frame_buffer + y * fb_line_len + x * fb_pixel_size;
-            int i;
-            for (i = 0; i < h; i++) {
-                memset(p, 0, w * fb_pixel_size);
-                p += fb_line_len;
-            }
-        }
-        ipu_changed = 0;
-    }
-}
 
 static int preinit(const char *vo_subdevice)
 {

@@ -94,7 +94,9 @@ TOP_OBJS = \
   m_struct parser-cfg playtree playtreeparser spudec sub_cc subreader vobsub unrarlib \
   mixer parser-mpcmd subopt-helper
 
-MAD_OBJS = bit frame huffman layer12 layer3 stream synth timer
+# RE: in libmad's own source order (libmad_la_SOURCES), which gives the vendor's member order:
+# the archive scan pulls stream frame synth layer12 layer3 huffman, then bit timer
+MAD_OBJS = bit timer stream frame synth layer12 layer3 huffman
 
 INPUT_OBJS = \
   input
@@ -241,8 +243,10 @@ $(GEN)/codecs.conf.h: $(O)/codec-cfg etc/codecs.conf
 
 TOP_O = $(addprefix $(O)/top/,$(addsuffix .o,$(TOP_OBJS)))
 
+# RE: -z noexecstack: the vendor library has a PT_GNU_STACK header (RW) although none of
+# the objects has a .note.GNU-stack section
 $(LIB): $(TOP_O) $(ARCHIVES)
-	$(CC) -shared -o $@ -Wl,-Map,$(O)/$(LIB).map $(TOP_O) $(ARCHIVES) -lpthread -ldl -lm
+	$(CC) -shared -o $@ -Wl,-z,noexecstack -Wl,-Map,$(O)/$(LIB).map $(TOP_O) $(ARCHIVES) -lpthread -ldl -lm
 
 check: $(LIB)
 	@$(TC)readelf -d $(LIB) | grep -E 'NEEDED|SONAME|RPATH|RUNPATH' | sed 's/.*(\(.*\)).*\[/\1 [/' > dynamic.ours

@@ -54,6 +54,8 @@ static unsigned char pic_buffer[4][0x38400];
 
 void PlayMp4MediaFile_(void);
 void mplayer_again_play(void);
+void mplayer_decide_avdecoder(void);
+void mplayer_setpos_handle(void);
 
 /* in mem_np.c */
 int reclaim_mem(int kb);
@@ -131,310 +133,6 @@ int save_ab_start_mpi(void)
     was_setpic_flag = 1;
 }
 
-void ChangeValidRect(mp4_rect_t *r)
-{
-    int w, h;
-    if (!r) {
-        ipu_outValid_rect(0, 0, 0, 0);
-        return;
-    }
-    if (r->right > 0) {
-        w = r->right - r->left + 1;
-        h = r->bottom - r->top + 1;
-        if (w > 320) w = 320;
-        if (h > 240) h = 240;
-        if (w > 0 && h > 0) {
-            ipu_outValid_rect(r->left, r->top, w, h);
-            return;
-        }
-    }
-    ipu_outValid_rect(0, 0, 0, 0);
-}
-
-int ChangePlayMode(int unused, int mode)
-{
-    int i;
-    if (was_playing_flag && !was_paused_flag) {
-        was_getpic_flag = 1;
-        was_change_playmode = 1;
-        play_dismode = mode;
-        play_issetover = 0;
-        for (i = 0; i < 61; i++) {
-            usleep(100000);
-            if (play_issetover)
-                return 1;
-        }
-    }
-    return 0;
-}
-
-int PlayerSetPlayPos(int pos)
-{
-    int i;
-    tmpsetn = 0;
-    PlayTimePos = pos;
-    Runsetplaypos = 1;
-    was_paused_flag = 0;
-    play_issetover = 0;
-    for (i = 0; i < 81; i++) {
-        usleep(100000);
-        if (play_issetover)
-            return PlayerGetPosition();
-    }
-    Runsetplaypos = 0;
-    return -1;
-}
-
-int PauseMp4Media(void)
-{
-    int i;
-    osd_function = OSD_PAUSE;
-    was_paused_flag = 1;
-    play_issetover = 0;
-    usleep(100000);
-    for (i = 0; i < 11; i++) {
-        usleep(100000);
-        if (play_issetover)
-            break;
-    }
-    play_issetover = 0;
-    return 1;
-}
-
-void Mp4_QuickBackword(void)
-{
-    int pos, i;
-    if (!was_paused) {
-        play_setposmode = 0;
-        pos = PlayerGetPosition();
-        if (pos > 200) {
-            PlayTimePos = pos - 200;
-            Runsetplaypos = 1;
-            isquickset = 1;
-            play_issetover = 0;
-        } else
-            play_issetover = 1;
-        for (i = 0; i < 81; i++) {
-            usleep(100000);
-            if (play_issetover) {
-                PlayerGetPosition();
-                return;
-            }
-        }
-        Runsetplaypos = 0;
-    }
-}
-
-int PlayerSetPlayPosA(int mode, int pos, int maxtime)
-{
-    int i;
-    if (mode == 0) {
-        is_has_save_scr = 0;
-        was_setab_startpic = 0;
-        PlayTimePos = pos;
-        Runsetplaypos = pos != 0;
-        play_setposmaxtime = 0;
-        is_no_pic_video = 0;
-        ipu_image_setout(0);
-    } else {
-        switch (mode) {
-        case 1:
-        case 2:
-            was_setab_startpic = 1;
-            is_no_pic_video = mode == 1;
-            break;
-        case 3:
-        case 4:
-            is_no_pic_video = 0;
-            was_setab_startpic = 0;
-            is_has_save_scr = 0;
-            break;
-        }
-        play_setposmaxtime = maxtime;
-        PlayTimePos = pos;
-        Runsetplaypos = 1;
-    }
-    was_paused_flag = 0;
-    play_setposmode = mode;
-    if (PlayTimePos)
-        play_issetover = 0;
-    else
-        play_issetover = 1;
-    for (i = 0; i < 81; i++) {
-        usleep(100000);
-        if (play_issetover)
-            return PlayerGetPosition();
-    }
-    Runsetplaypos = 0;
-    return -1;
-}
-
-/* length in 1/10 s */
-int PlayerGetTimeLen(void)
-{
-    double len;
-    if (!demuxer)
-        return -1;
-    len = demuxer_get_time_length(demuxer);
-    if (len <= 0)
-        return -1;
-    return len * 10.0;
-}
-
-void Mp4_QuickForword(void)
-{
-    int len, pos, i;
-    if (!was_paused) {
-        play_setposmode = 0;
-        len = PlayerGetTimeLen();
-        pos = PlayerGetPosition();
-        if (pos + 200 < len) {
-            PlayTimePos = pos + 200;
-            Runsetplaypos = 1;
-            isquickset = 1;
-            play_issetover = 0;
-        } else
-            play_issetover = 1;
-        for (i = 0; i < 81; i++) {
-            usleep(100000);
-            if (play_issetover) {
-                PlayerGetPosition();
-                return;
-            }
-        }
-        Runsetplaypos = 0;
-    }
-}
-
-/* called from the playback loop: turn a PlayerSetPlayPos request into a seek */
-void mplayer_setpos_handle(void)
-{
-    int len, pos;
-    if (Runsetplaypos) {
-        len = PlayerGetTimeLen();
-        if (len > 0) {
-            pos = PlayerGetPosition();
-            if (pos > 0 && PlayTimePos >= 0 && PlayTimePos <= len - 1) {
-                is_second_setpos = 0;
-                /* RE: the vendor converts the difference to float first */
-                rel_seek_secs = (float)(PlayTimePos - pos) * 0.1;
-                {
-                int f;
-                if (rel_seek_secs == 0) {
-                    rel_seek_secs = 0.01;
-                    f = OSD_FFW;
-                } else if (rel_seek_secs > 0)
-                    f = OSD_FFW;
-                else
-                    f = OSD_REW;
-                Runsetplaypos = 0;
-                osd_function = f;
-                }
-            }
-        }
-    }
-}
-
-int ContinueMp4MediaPlay(void)
-{
-    is_second_setpos = 0;
-    rel_seek_secs = 0;
-    play_setposmode = 0;
-    ipu_image_setout(0);
-    reset_fb_to_black(0, 0, 0, 0, 0);
-    was_paused_flag = 0;
-    return 1;
-}
-
-int StopMp4Media(void)
-{
-    int i;
-    puts("yecy StopMp4Media-------------------");
-    eof = 0xff;
-    was_paused_flag = 0;
-    for (i = 0; i < 31; i++) {
-        usleep(200000);
-        if (!was_playing_flag)
-            return 1;
-    }
-    return 0;
-}
-
-int DestroyMp4Media(void)
-{
-    puts("yecy DestroyMp4Media-------------------");
-    if (was_playing_flag) {
-        ipu_image_setout(1);
-        StopMp4Media();
-    }
-    return 1;
-}
-
-int save_pic_buffer(sh_video_t *sh, mp_image_t *mpi);
-int desp_pic_buffer(sh_video_t *sh, mp_image_t *mpi);
-
-int InitMp4Media(int handle)
-{
-    frmhandle = handle;
-    set_video_pic_fun(save_pic_buffer, desp_pic_buffer);
-    return 1;
-}
-
-void Mp4_PreFile(void)
-{
-    was_next_pre_flag = -1;
-    if (playtree_iter) {
-	play_tree_iter_t* i = play_tree_iter_new_copy(playtree_iter);
-	if(play_tree_iter_step(i,was_next_pre_flag,0) == PLAY_TREE_ITER_ENTRY)
-	  eof = (was_next_pre_flag > 0) ? PT_NEXT_ENTRY : PT_PREV_ENTRY;
-	play_tree_iter_free(i);
-    } else
-        eof = PT_PREV_ENTRY;
-    if(eof) play_tree_step = was_next_pre_flag;
-}
-
-void Mp4_NextFile(void)
-{
-    was_next_pre_flag = 1;
-    if (playtree_iter) {
-	play_tree_iter_t* i = play_tree_iter_new_copy(playtree_iter);
-	if(play_tree_iter_step(i,was_next_pre_flag,0) == PLAY_TREE_ITER_ENTRY)
-	  eof = (was_next_pre_flag > 0) ? PT_NEXT_ENTRY : PT_PREV_ENTRY;
-	play_tree_iter_free(i);
-    } else
-        eof = PT_NEXT_ENTRY;
-    if(eof) play_tree_step = was_next_pre_flag;
-}
-
-void mplayer_decide_avdecoder(void)
-{
-  mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_FILENAME=%s\n", filename);
-  mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_DEMUXER=%s\n", demuxer->desc->name);
-  if (sh_video) {
-    /* Assume FOURCC if all bytes >= 0x20 (' ') */
-    if (sh_video->format >= 0x20202020)
-	mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_FORMAT=%.4s\n", (char *)&sh_video->format);
-    else
-	mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_FORMAT=0x%08X\n", sh_video->format);
-    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_BITRATE=%d\n", sh_video->i_bps*8);
-    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_WIDTH=%d\n", sh_video->disp_w);
-    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_HEIGHT=%d\n", sh_video->disp_h);
-    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_FPS=%5.3f\n", sh_video->fps);
-    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_ASPECT=%1.4f\n", sh_video->aspect);
-  }
-  if (sh_audio) {
-    /* Assume FOURCC if all bytes >= 0x20 (' ') */
-    if (sh_audio->format >= 0x20202020)
-      mp_msg(MSGT_IDENTIFY,MSGL_INFO, "ID_AUDIO_FORMAT=%.4s\n", (char *)&sh_audio->format);
-    else
-      mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_AUDIO_FORMAT=%d\n", sh_audio->format);
-    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_AUDIO_BITRATE=%d\n", sh_audio->i_bps*8);
-    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_AUDIO_RATE=%d\n", sh_audio->samplerate);
-    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_AUDIO_NCH=%d\n", sh_audio->channels);
-  }
-  mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_LENGTH=%.2lf\n", demuxer_get_time_length(demuxer));
-}
-
 void InsideContinueMp4MediaPlay(void)
 {
       was_paused_flag = 0;
@@ -469,51 +167,8 @@ if(step_sec>0) {
 }
 }
 
-/* copy the saved picture back into the filter chain images */
-int desp_pic_buffer(sh_video_t *sh, mp_image_t *mpi)
-{
-    vf_instance_t *vf;
-    mp_image_t *p;
-    unsigned char *src, *dst;
-    int n, i;
-    if (was_setpic_flag) {
-        if (!sh)
-            return 0;
-        vf = sh->vfilter;
-        if (vf) {
-            mp_image_t *img[5] = { mpi, vf->imgctx.static_images[0],
-                vf->imgctx.static_images[1], vf->imgctx.temp_images[0],
-                vf->imgctx.export_images[0] };
-            for (n = 0; n < 4; n++) {
-                p = img[n];
-                if (!p)
-                    continue;
-                src = pic_buffer[n];
-                dst = p->planes[0];
-                for (i = 0; i < p->height; i++) {
-                    memcpy(dst, src, p->width);
-                    src += p->width;
-                    dst += p->width;
-                }
-                for (i = 0; i < p->height / 2; i++) {
-                    memcpy(dst, src, p->chroma_width);
-                    src += p->chroma_width;
-                    dst += p->chroma_width;
-                }
-                for (i = 0; i < p->height / 2; i++) {
-                    memcpy(dst, src, p->chroma_width);
-                    src += p->chroma_width;
-                    dst += p->chroma_width;
-                }
-            }
-            was_setpic_flag = 0;
-            return 1;
-        }
-    }
-    return 0;
-}
-
 /* save the filter chain images (for ChangePlayMode()) */
+/* RE: before desp_pic_buffer: see the function order note before mplayer_decide_avdecoder() */
 int save_pic_buffer(sh_video_t *sh, mp_image_t *mpi)
 {
     vf_instance_t *vf;
@@ -560,6 +215,51 @@ int save_pic_buffer(sh_video_t *sh, mp_image_t *mpi)
     }
     return 0;
 }
+
+/* copy the saved picture back into the filter chain images */
+int desp_pic_buffer(sh_video_t *sh, mp_image_t *mpi)
+{
+    vf_instance_t *vf;
+    mp_image_t *p;
+    unsigned char *src, *dst;
+    int n, i;
+    if (was_setpic_flag) {
+        if (!sh)
+            return 0;
+        vf = sh->vfilter;
+        if (vf) {
+            mp_image_t *img[5] = { mpi, vf->imgctx.static_images[0],
+                vf->imgctx.static_images[1], vf->imgctx.temp_images[0],
+                vf->imgctx.export_images[0] };
+            for (n = 0; n < 4; n++) {
+                p = img[n];
+                if (!p)
+                    continue;
+                src = pic_buffer[n];
+                dst = p->planes[0];
+                for (i = 0; i < p->height; i++) {
+                    memcpy(dst, src, p->width);
+                    src += p->width;
+                    dst += p->width;
+                }
+                for (i = 0; i < p->height / 2; i++) {
+                    memcpy(dst, src, p->chroma_width);
+                    src += p->chroma_width;
+                    dst += p->chroma_width;
+                }
+                for (i = 0; i < p->height / 2; i++) {
+                    memcpy(dst, src, p->chroma_width);
+                    src += p->chroma_width;
+                    dst += p->chroma_width;
+                }
+            }
+            was_setpic_flag = 0;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 
 /*
  * Compute the output placement for display rectangle r and mode:
@@ -1107,6 +807,53 @@ void InitMp4MediaA(char **argv, int argc)
 
 void *Play_threadfun(void *arg);
 
+/* RE: before PlayMp4MediaFileA: see the function order note before mplayer_decide_avdecoder() */
+int PlayMp4MediaFile(char *fname, int offset, int length, mp4_rect_t *rect,
+                     unsigned char xorcode)
+{
+    char *argv[6];
+    int ret, i;
+    printf("yecy PlayMp4MediaFile 1 fname=%s,offset=%d,length=%d,ucXORCode=%d-------------------\n",
+           fname, offset, length, xorcode);
+    if (was_playing_flag)
+        return 0;
+    memset(play_filename, 0, sizeof(play_filename));
+    strcpy(play_filename, fname);
+    if (rect) {
+        play_disprect = *rect;
+        if (!play_dismode)
+            play_dismode = 5;
+    }
+    argv[0] = "";
+    argv[1] = "-framedrop";
+    argv[2] = "-nofs";
+    argv[3] = "-ac";
+    argv[4] = "mad,";
+    argv[5] = fname;
+    eof = 0;
+    stream_setXORcode(offset, offset + length, xorcode);
+    play_setposmode = 0;
+    is_second_setpos = 0;
+    rel_seek_secs = 0;
+    ipu_image_setout(0);
+    /* RE: unsigned compare in the vendor code (a negative free size never reclaims) */
+    if ((int)get_free_mem() / 1024 < 5U)
+        reclaim_mem(0x1400);
+    InitMp4MediaA(argv, 6);
+    puts("yecy PlayMp4MediaFile 2--------------");
+    ret = pthread_create(&playthread, NULL, Play_threadfun, NULL);
+    pthread_detach(playthread);
+    if (ret)
+        return 4;
+    for (i = 0; i < 51; i++) {
+        usleep(300000);
+        if (was_playing_flag)
+            return 0;
+    }
+    eof = 0xff;
+    return 1;
+}
+
 int PlayMp4MediaFileA(char *fname, mp4_rect_t *rect, int mode)
 {
     char *argv_fs[5], *argv_nofs[5], **argv;
@@ -1162,51 +909,6 @@ int PlayMp4MediaFileA(char *fname, mp4_rect_t *rect, int mode)
     return 1;
 }
 
-int PlayMp4MediaFile(char *fname, int offset, int length, mp4_rect_t *rect,
-                     unsigned char xorcode)
-{
-    char *argv[6];
-    int ret, i;
-    printf("yecy PlayMp4MediaFile 1 fname=%s,offset=%d,length=%d,ucXORCode=%d-------------------\n",
-           fname, offset, length, xorcode);
-    if (was_playing_flag)
-        return 0;
-    memset(play_filename, 0, sizeof(play_filename));
-    strcpy(play_filename, fname);
-    if (rect) {
-        play_disprect = *rect;
-        if (!play_dismode)
-            play_dismode = 5;
-    }
-    argv[0] = "";
-    argv[1] = "-framedrop";
-    argv[2] = "-nofs";
-    argv[3] = "-ac";
-    argv[4] = "mad,";
-    argv[5] = fname;
-    eof = 0;
-    stream_setXORcode(offset, offset + length, xorcode);
-    play_setposmode = 0;
-    is_second_setpos = 0;
-    rel_seek_secs = 0;
-    ipu_image_setout(0);
-    /* RE: unsigned compare in the vendor code (a negative free size never reclaims) */
-    if ((int)get_free_mem() / 1024 < 5U)
-        reclaim_mem(0x1400);
-    InitMp4MediaA(argv, 6);
-    puts("yecy PlayMp4MediaFile 2--------------");
-    ret = pthread_create(&playthread, NULL, Play_threadfun, NULL);
-    pthread_detach(playthread);
-    if (ret)
-        return 4;
-    for (i = 0; i < 51; i++) {
-        usleep(300000);
-        if (was_playing_flag)
-            return 0;
-    }
-    eof = 0xff;
-    return 1;
-}
 
 void mplayer_global_sub_num_init(void)
 {
@@ -2868,18 +2570,8 @@ if(use_gui || playtree_iter != NULL || player_idle_mode){
 /* RE: no exit_player_with_rc(MSGTR_Exit_eof, 0) */
 }
 
-void *Play_threadfun(void *arg)
-{
-    was_playing_flag = 1;
-    PlayMp4MediaFile_();
-    if (Runplayered)
-        exit_player_with_rc(MSGTR_Exit_quit, 0);
-    codecs_uninit_free();
-    was_playing_flag = 0;
-    pthread_exit("");
-}
-
 /* restart playback of the current file in the new play_dismode at PlayTimePos */
+/* RE: before Play_threadfun: see the function order note before mplayer_decide_avdecoder() */
 void mplayer_again_play(void)
 {
     char **argv;
@@ -2900,4 +2592,325 @@ void mplayer_again_play(void)
     /* RE: PlayTimePos is in 1/10 s, used here as seconds */
     rel_seek_secs = PlayTimePos;
     PlayMp4MediaFile_();
+}
+
+void *Play_threadfun(void *arg)
+{
+    was_playing_flag = 1;
+    PlayMp4MediaFile_();
+    if (Runplayered)
+        exit_player_with_rc(MSGTR_Exit_quit, 0);
+    codecs_uninit_free();
+    was_playing_flag = 0;
+    pthread_exit("");
+}
+
+
+/* RE: function order.  gcc 4.1 emits the functions in the reverse postorder of its call
+   graph walk, which depends on the order in which the functions were analysed (last
+   defined first).  The vendor's order of the functions in mplayer.o is reproduced by
+   defining these sixteen after everything else and in the reverse of their order in the
+   binary (ChangeValidRect, the first in the binary, is the last here), and by defining
+   mplayer_again_play before Play_threadfun, PlayMp4MediaFile before PlayMp4MediaFileA and
+   save_pic_buffer before desp_pic_buffer, each pair the other way round in the binary.
+   The vendor's source order itself is unknown. */
+void mplayer_decide_avdecoder(void)
+{
+  mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_FILENAME=%s\n", filename);
+  mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_DEMUXER=%s\n", demuxer->desc->name);
+  if (sh_video) {
+    /* Assume FOURCC if all bytes >= 0x20 (' ') */
+    if (sh_video->format >= 0x20202020)
+	mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_FORMAT=%.4s\n", (char *)&sh_video->format);
+    else
+	mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_FORMAT=0x%08X\n", sh_video->format);
+    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_BITRATE=%d\n", sh_video->i_bps*8);
+    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_WIDTH=%d\n", sh_video->disp_w);
+    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_HEIGHT=%d\n", sh_video->disp_h);
+    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_FPS=%5.3f\n", sh_video->fps);
+    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_VIDEO_ASPECT=%1.4f\n", sh_video->aspect);
+  }
+  if (sh_audio) {
+    /* Assume FOURCC if all bytes >= 0x20 (' ') */
+    if (sh_audio->format >= 0x20202020)
+      mp_msg(MSGT_IDENTIFY,MSGL_INFO, "ID_AUDIO_FORMAT=%.4s\n", (char *)&sh_audio->format);
+    else
+      mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_AUDIO_FORMAT=%d\n", sh_audio->format);
+    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_AUDIO_BITRATE=%d\n", sh_audio->i_bps*8);
+    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_AUDIO_RATE=%d\n", sh_audio->samplerate);
+    mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_AUDIO_NCH=%d\n", sh_audio->channels);
+  }
+  mp_msg(MSGT_IDENTIFY,MSGL_INFO,"ID_LENGTH=%.2lf\n", demuxer_get_time_length(demuxer));
+}
+
+void Mp4_NextFile(void)
+{
+    was_next_pre_flag = 1;
+    if (playtree_iter) {
+	play_tree_iter_t* i = play_tree_iter_new_copy(playtree_iter);
+	if(play_tree_iter_step(i,was_next_pre_flag,0) == PLAY_TREE_ITER_ENTRY)
+	  eof = (was_next_pre_flag > 0) ? PT_NEXT_ENTRY : PT_PREV_ENTRY;
+	play_tree_iter_free(i);
+    } else
+        eof = PT_NEXT_ENTRY;
+    if(eof) play_tree_step = was_next_pre_flag;
+}
+
+void Mp4_PreFile(void)
+{
+    was_next_pre_flag = -1;
+    if (playtree_iter) {
+	play_tree_iter_t* i = play_tree_iter_new_copy(playtree_iter);
+	if(play_tree_iter_step(i,was_next_pre_flag,0) == PLAY_TREE_ITER_ENTRY)
+	  eof = (was_next_pre_flag > 0) ? PT_NEXT_ENTRY : PT_PREV_ENTRY;
+	play_tree_iter_free(i);
+    } else
+        eof = PT_PREV_ENTRY;
+    if(eof) play_tree_step = was_next_pre_flag;
+}
+
+int InitMp4Media(int handle)
+{
+    frmhandle = handle;
+    set_video_pic_fun(save_pic_buffer, desp_pic_buffer);
+    return 1;
+}
+
+int DestroyMp4Media(void)
+{
+    puts("yecy DestroyMp4Media-------------------");
+    if (was_playing_flag) {
+        ipu_image_setout(1);
+        StopMp4Media();
+    }
+    return 1;
+}
+
+int StopMp4Media(void)
+{
+    int i;
+    puts("yecy StopMp4Media-------------------");
+    eof = 0xff;
+    was_paused_flag = 0;
+    for (i = 0; i < 31; i++) {
+        usleep(200000);
+        if (!was_playing_flag)
+            return 1;
+    }
+    return 0;
+}
+
+int ContinueMp4MediaPlay(void)
+{
+    is_second_setpos = 0;
+    rel_seek_secs = 0;
+    play_setposmode = 0;
+    ipu_image_setout(0);
+    reset_fb_to_black(0, 0, 0, 0, 0);
+    was_paused_flag = 0;
+    return 1;
+}
+
+/* called from the playback loop: turn a PlayerSetPlayPos request into a seek */
+void mplayer_setpos_handle(void)
+{
+    int len, pos;
+    if (Runsetplaypos) {
+        len = PlayerGetTimeLen();
+        if (len > 0) {
+            pos = PlayerGetPosition();
+            if (pos > 0 && PlayTimePos >= 0 && PlayTimePos <= len - 1) {
+                is_second_setpos = 0;
+                /* RE: the vendor converts the difference to float first */
+                rel_seek_secs = (float)(PlayTimePos - pos) * 0.1;
+                {
+                int f;
+                if (rel_seek_secs == 0) {
+                    rel_seek_secs = 0.01;
+                    f = OSD_FFW;
+                } else if (rel_seek_secs > 0)
+                    f = OSD_FFW;
+                else
+                    f = OSD_REW;
+                Runsetplaypos = 0;
+                osd_function = f;
+                }
+            }
+        }
+    }
+}
+
+void Mp4_QuickForword(void)
+{
+    int len, pos, i;
+    if (!was_paused) {
+        play_setposmode = 0;
+        len = PlayerGetTimeLen();
+        pos = PlayerGetPosition();
+        if (pos + 200 < len) {
+            PlayTimePos = pos + 200;
+            Runsetplaypos = 1;
+            isquickset = 1;
+            play_issetover = 0;
+        } else
+            play_issetover = 1;
+        for (i = 0; i < 81; i++) {
+            usleep(100000);
+            if (play_issetover) {
+                PlayerGetPosition();
+                return;
+            }
+        }
+        Runsetplaypos = 0;
+    }
+}
+
+/* length in 1/10 s */
+int PlayerGetTimeLen(void)
+{
+    double len;
+    if (!demuxer)
+        return -1;
+    len = demuxer_get_time_length(demuxer);
+    if (len <= 0)
+        return -1;
+    return len * 10.0;
+}
+
+int PlayerSetPlayPosA(int mode, int pos, int maxtime)
+{
+    int i;
+    if (mode == 0) {
+        is_has_save_scr = 0;
+        was_setab_startpic = 0;
+        PlayTimePos = pos;
+        Runsetplaypos = pos != 0;
+        play_setposmaxtime = 0;
+        is_no_pic_video = 0;
+        ipu_image_setout(0);
+    } else {
+        switch (mode) {
+        case 1:
+        case 2:
+            was_setab_startpic = 1;
+            is_no_pic_video = mode == 1;
+            break;
+        case 3:
+        case 4:
+            is_no_pic_video = 0;
+            was_setab_startpic = 0;
+            is_has_save_scr = 0;
+            break;
+        }
+        play_setposmaxtime = maxtime;
+        PlayTimePos = pos;
+        Runsetplaypos = 1;
+    }
+    was_paused_flag = 0;
+    play_setposmode = mode;
+    if (PlayTimePos)
+        play_issetover = 0;
+    else
+        play_issetover = 1;
+    for (i = 0; i < 81; i++) {
+        usleep(100000);
+        if (play_issetover)
+            return PlayerGetPosition();
+    }
+    Runsetplaypos = 0;
+    return -1;
+}
+
+void Mp4_QuickBackword(void)
+{
+    int pos, i;
+    if (!was_paused) {
+        play_setposmode = 0;
+        pos = PlayerGetPosition();
+        if (pos > 200) {
+            PlayTimePos = pos - 200;
+            Runsetplaypos = 1;
+            isquickset = 1;
+            play_issetover = 0;
+        } else
+            play_issetover = 1;
+        for (i = 0; i < 81; i++) {
+            usleep(100000);
+            if (play_issetover) {
+                PlayerGetPosition();
+                return;
+            }
+        }
+        Runsetplaypos = 0;
+    }
+}
+
+int PauseMp4Media(void)
+{
+    int i;
+    osd_function = OSD_PAUSE;
+    was_paused_flag = 1;
+    play_issetover = 0;
+    usleep(100000);
+    for (i = 0; i < 11; i++) {
+        usleep(100000);
+        if (play_issetover)
+            break;
+    }
+    play_issetover = 0;
+    return 1;
+}
+
+int PlayerSetPlayPos(int pos)
+{
+    int i;
+    tmpsetn = 0;
+    PlayTimePos = pos;
+    Runsetplaypos = 1;
+    was_paused_flag = 0;
+    play_issetover = 0;
+    for (i = 0; i < 81; i++) {
+        usleep(100000);
+        if (play_issetover)
+            return PlayerGetPosition();
+    }
+    Runsetplaypos = 0;
+    return -1;
+}
+
+int ChangePlayMode(int unused, int mode)
+{
+    int i;
+    if (was_playing_flag && !was_paused_flag) {
+        was_getpic_flag = 1;
+        was_change_playmode = 1;
+        play_dismode = mode;
+        play_issetover = 0;
+        for (i = 0; i < 61; i++) {
+            usleep(100000);
+            if (play_issetover)
+                return 1;
+        }
+    }
+    return 0;
+}
+
+void ChangeValidRect(mp4_rect_t *r)
+{
+    int w, h;
+    if (!r) {
+        ipu_outValid_rect(0, 0, 0, 0);
+        return;
+    }
+    if (r->right > 0) {
+        w = r->right - r->left + 1;
+        h = r->bottom - r->top + 1;
+        if (w > 320) w = 320;
+        if (h > 240) h = 240;
+        if (w > 0 && h > 0) {
+            ipu_outValid_rect(r->left, r->top, w, h);
+            return;
+        }
+    }
+    ipu_outValid_rect(0, 0, 0, 0);
 }

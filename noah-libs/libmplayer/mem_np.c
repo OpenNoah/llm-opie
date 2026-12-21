@@ -14,21 +14,6 @@
 
 int reclaim_mem_hight = 16384;
 
-/* touch up to reclaim_mem_hight KB of heap so the kernel reclaims page cache */
-int reclaim_mem(int kb)
-{
-    int n = reclaim_mem_hight;
-    void *p;
-    if (kb < reclaim_mem_hight)
-        n = kb;
-    p = malloc(n << 10);
-    if (!p)
-        return 0;
-    memset(p, 1, n << 10);
-    free(p);
-    return n;
-}
-
 /* free memory in KB from the second line of /proc/meminfo (2.4 format) */
 unsigned int get_free_mem(void)
 {
@@ -45,4 +30,20 @@ unsigned int get_free_mem(void)
         ret = mfree >> 10;
     }
     return ret;
+}
+
+/* RE: defined after get_free_mem: gcc 4.1 then emits it first, as in the vendor binary */
+/* touch up to reclaim_mem_hight KB of heap so the kernel reclaims page cache */
+int reclaim_mem(int kb)
+{
+    int n = reclaim_mem_hight;
+    void *p;
+    if (kb < reclaim_mem_hight)
+        n = kb;
+    p = malloc(n << 10);
+    if (!p)
+        return 0;
+    memset(p, 1, n << 10);
+    free(p);
+    return n;
 }
