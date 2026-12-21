@@ -1,0 +1,8 @@
+*.o
+*.d
+moc_*.cpp
+newecdic
+needed.*
+imports.*
+exports.*
+rpath.*

@@ -33,7 +33,7 @@ unsigned int NEC_GetEntryCount();
 unsigned int NEC_GetEntryIndexByHeadword(const char *word, unsigned int flags);
 int NEC_GetEntryByIndex(unsigned int index, char *buf);
 int NEC_GetHeadwordByIndex(unsigned int index, unsigned int size, char *buf);
-int NEC_GetDuplicatedEntryCount(unsigned int index);
+unsigned int NEC_GetDuplicatedEntryCount();             /* no argument: reads the engine's state */
 int NEC_GetDuplicatedEntryByIndex(unsigned int index, char *buf);
 int NEC_GetDuplicatedHeadwordByIndex(unsigned int index, unsigned int size, char *buf);
 int NEC_GetExampleCount(unsigned int offset);
@@ -47,7 +47,27 @@ int NEC_GetWordrootAttr(unsigned int offset, char *buf);
 int NEC_GetWordBuildingAttr(unsigned int offset, unsigned int size, char *buf, char *buf2);
 int NEC_GetDiscrimination(unsigned int offset, unsigned int size, char *buf);
 int NEC_GetClassification(unsigned int offset, unsigned int size, char *buf);
-int NEC_FuzzySearchIndex(void *handle, int forward, int count, char *word);
+
+/* Fuzzy (wildcard) search: FuzzySearchInit compiles word ('*' and '?'
+   wildcards) into a PCRE pattern; NEC_FuzzySearchIndex steps through the
+   matching entries. The caller allocates the context (newecdic mallocs it).
+   Layout from libDictEngine's FuzzySearchInit/Final/NEC_FuzzySearchIndex
+   (disassembly); field names ours. */
+struct FuzzySearchContext {
+    unsigned char active;       /* +0x000 set when the pattern compiled */
+    char prefix[255];           /* +0x001 word up to the first wildcard */
+    void *re;                   /* +0x100 compiled pattern (pcre *) */
+    unsigned int total;         /* +0x104 matches found so far */
+    unsigned int first;         /* +0x108 entry index of the first match */
+    unsigned int current;       /* +0x10c where NEC_FuzzySearchIndex continues */
+    unsigned char end;          /* +0x110 no more matches */
+    unsigned int highest;       /* +0x111 highest entry index counted in total */
+} __attribute__((packed));      /* 277 bytes */
+
+/* Next (backward 0) or previous (backward 1) match: returns its entry index
+   or -1, and copies its headword into word (strlen bytes, no NUL) unless it
+   is longer than size. */
+int NEC_FuzzySearchIndex(FuzzySearchContext *ctx, int backward, int size, char *word);
 
 int NEC_DictInit_Add(const char *file);                     /* 0: success */
 int NEC_DictFinal_Add();
@@ -55,8 +75,9 @@ unsigned int NEC_GetEntryCount_Add();
 unsigned int NEC_GetEntryIndexByHeadword_Add(const char *word, unsigned int flags);
 int NEC_GetEntryByIndex_Add(unsigned int index, char *buf);
 
-void *FuzzySearchInit(const char *word, void *handle);
-void FuzzySearchFinal(void *handle);
+/* Clears ctx and compiles word. 0: success, 1: bad pattern, -1: out of memory. */
+int FuzzySearchInit(const char *word, FuzzySearchContext *ctx);
+void FuzzySearchFinal(FuzzySearchContext *ctx);              /* frees the pattern */
 
 /* Shared: the 诺亚词霸 dictionary file. */
 int CBInit(const char *file);                           /* non-zero: success */

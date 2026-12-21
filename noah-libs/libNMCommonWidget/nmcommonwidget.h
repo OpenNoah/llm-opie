@@ -15,10 +15,34 @@
 /* Picture lookup in the library's embedded image table. */
 QString Dict_qembed_findData(const char *name);
 
-/* Button ids of the footer icon buttons (values as the vendor passes them;
-   the library picks the button's pictures by id). */
+/* Button ids of the footer icon buttons. The library picks the pictures from
+   a table indexed by id (normal, _clk, _gry: /pics/np1000/dict/dui_att_<x>.png);
+   the names are ours, after those pictures. Id 24 falls back to id 0. */
 enum E_ButtonFlag {
-    BTN_EXAMPLE = 1, BTN_EXTEND = 8, BTN_SEEALSO = 11, BTN_COMPOUND = 14 /* names ours */
+    BTN_SYNC = 0,               /* sync.png, users.png, lock.png */
+    BTN_EXAMPLE = 1,            /* example */
+    BTN_USAGE = 2,              /* usage */
+    BTN_PHRASE = 3,             /* phrase */
+    BTN_SENTENCE = 4,           /* sentence */
+    BTN_DERIVATIVE = 5,         /* derivate */
+    BTN_WORDROOT = 6,           /* wordroot */
+    BTN_CLASSIFICATION = 7,     /* class */
+    BTN_EXTEND = 8,             /* study (cedict: the extended entry) */
+    BTN_PHONETIC = 9,           /* phonetic */
+    BTN_BILINGUAL = 10,         /* bi_ling */
+    BTN_SEEALSO = 11,           /* see */
+    BTN_PICTURE = 12,           /* pic */
+    BTN_BIGFONT = 13,           /* bigfont */
+    BTN_COMPOUND = 14,          /* compound */
+    BTN_SYNONYM = 15,           /* synonym */
+    BTN_ANTONYM = 16,           /* antonym */
+    BTN_DISCRIMINATION = 17,    /* discrimination */
+    BTN_WORDBUILDING = 18,      /* wordbuilding */
+    BTN_CHINESE = 19,           /* chinese */
+    BTN_ENGLISH = 20,           /* english */
+    BTN_COMPARE = 21,           /* compare */
+    BTN_EXPLANATION = 22,       /* exp */
+    BTN_IDIOM = 23              /* idom */
 };
 enum E_ButtonClickState { BTN_PRESSED, BTN_RELEASED };          /* names ours */
 
