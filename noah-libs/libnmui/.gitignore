@@ -1,0 +1,8 @@
+libnmui.so.1
+*.o
+*.d
+moc_*.cpp
+.paths-*
+dynamic.*
+exports.*
+imports.*
