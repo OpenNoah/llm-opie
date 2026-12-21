@@ -2722,7 +2722,7 @@ if(rel_seek_secs || abs_seek_pos){
       }
       break;
     }
-    puts("<<<<<<<<<<<< demux_seek yecy  2 is_second_setpos=1 ---------");
+    puts("<<<<<<<<<<<< demux_seek yecy  2 is_second_setpos=1 ------------------");
     if (isquickset) {
       play_issetover = 1;
       isquickset = 0;
@@ -2927,8 +2927,8 @@ void *Play_threadfun(void *arg)
 /* restart playback of the current file in the new play_dismode at PlayTimePos */
 void mplayer_again_play(void)
 {
-    char *argv_fs[] = { "", "-framedrop", "-fs", "-ac", "mad", NULL };
-    char *argv_nofs[] = { "", "-framedrop", "-nofs", "-ac", "mad", NULL };
+    char *argv_fs[] = { "", "-framedrop", "-fs", "-ac", "mad", play_filename };
+    char *argv_nofs[] = { "", "-framedrop", "-nofs", "-ac", "mad", play_filename };
     char **argv;
     exit_player_with_rc(MSGTR_Exit_quit, 0);
     codecs_uninit_free();
