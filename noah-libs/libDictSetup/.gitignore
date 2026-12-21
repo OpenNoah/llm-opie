@@ -1,0 +1,6 @@
+*.o
+moc_*.cpp
+libDictSetup.so
+needed.*
+exports.*
+imports.*
