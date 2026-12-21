@@ -74,7 +74,8 @@ static mp_image_t* decode(sh_video_t *sh,void* data,int len,int flags){
 	    mpi->stride[1]=mpi->chroma_width;
 	    frame_size+=mpi->chroma_width*mpi->chroma_height;
 	} else if(mpi->flags&MP_IMGFLAG_YUV) {
-    	    int cb=2, cr=1;
+    	    /* RE: vendor declares cr first */
+    	    int cr=1, cb=2;
     	    if(mpi->flags&MP_IMGFLAG_SWAPPED) {
         	cb=1; cr=2;
     	    }

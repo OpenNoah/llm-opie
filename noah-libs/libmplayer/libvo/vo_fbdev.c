@@ -648,10 +648,12 @@ static struct fb_cmap *make_directcolor_cmap(struct fb_var_screeninfo *var)
 
 
 /* RE: vendor IPU output window, set through the vendor API (mplayer_np.c) */
-static int ipu_setout;
-static int ipu_changed;
-static int ipu_valid_x, ipu_valid_y, ipu_valid_w, ipu_valid_h;
-static int ipu_scale_w, ipu_scale_h, ipu_scale_x, ipu_scale_y;
+/* RE: initialised (= 0): that puts them among the initialised statics in .bss, where the
+   vendor has them (right after fb_preinit's statics) */
+static int ipu_setout = 0;
+static int ipu_changed = 0;
+static int ipu_valid_x = 0, ipu_valid_y = 0, ipu_valid_w = 0, ipu_valid_h = 0;
+static int ipu_scale_w = 0, ipu_scale_h = 0, ipu_scale_x = 0, ipu_scale_y = 0;
 
 static int fb_preinit(int reset)
 {
@@ -1133,7 +1135,19 @@ static int draw_slice(uint8_t *src[], int stride[], int w, int h, int x,
 		return; /* RE: vendor: no return value */
 	if (ipu_changed) {
 		ipu_changed = 0;
-		if (!fs) {
+		/* RE: vendor: the full-screen branch first (the order in which the ipu_* statics are
+		   first referenced, and so their order in .bss) */
+		if (fs) {
+			if (!(ipu_valid_x | ipu_valid_y | ipu_valid_w | ipu_valid_h)) {
+				memset(frame_buffer, 0, fb_line_len * fb_yres);
+			} else {
+				d = frame_buffer + fb_line_len * ipu_valid_y + fb_pixel_size * ipu_valid_x;
+				for (i = 0; i < ipu_valid_h; i++) {
+					memset(d, 0, ipu_valid_w * fb_pixel_size);
+					d += fb_line_len;
+				}
+			}
+		} else {
 			if (!ipu_scale_w)
 				ipu_scale_w = out_width;
 			if (!ipu_scale_h)
@@ -1164,14 +1178,6 @@ static int draw_slice(uint8_t *src[], int stride[], int w, int h, int x,
 			d = frame_buffer + fb_line_len * y0 + fb_pixel_size * x0;
 			for (i = 0; i < ch; i++) {
 				memset(d, 0, cw * fb_pixel_size);
-				d += fb_line_len;
-			}
-		} else if (!(ipu_valid_x | ipu_valid_y | ipu_valid_w | ipu_valid_h)) {
-			memset(frame_buffer, 0, fb_line_len * fb_yres);
-		} else {
-			d = frame_buffer + fb_line_len * ipu_valid_y + fb_pixel_size * ipu_valid_x;
-			for (i = 0; i < ipu_valid_h; i++) {
-				memset(d, 0, ipu_valid_w * fb_pixel_size);
 				d += fb_line_len;
 			}
 		}

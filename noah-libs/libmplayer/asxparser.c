@@ -533,7 +533,8 @@ asx_parse_entryref(ASX_Parser_t* parser,char* buffer,char** _attribs) {
   play_tree_parser_free(ptp);
   free_stream(stream);
   free(href);
-  //mp_msg(MSGT_PLAYTREE,MSGL_INFO,"Need to implement entryref\n");
+  /* RE: active in the vendor build (commented out in rc1) */
+  mp_msg(MSGT_PLAYTREE,MSGL_INFO,"Need to implement entryref\n");
     
   return pt;
 }
