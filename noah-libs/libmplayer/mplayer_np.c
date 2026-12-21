@@ -1167,7 +1167,7 @@ void *Play_threadfun(void *arg);
 
 int PlayMp4MediaFileA(char *fname, mp4_rect_t *rect, int mode)
 {
-    char *argv[5];
+    char *argv_fs[5], *argv_nofs[5], **argv;
     int ret, i;
     puts("yecy PlayMp4MediaFileA-------------------");
     if (was_playing_flag)
@@ -1175,27 +1175,36 @@ int PlayMp4MediaFileA(char *fname, mp4_rect_t *rect, int mode)
     memset(play_filename, 0, sizeof(play_filename));
     strcpy(play_filename, fname);
     if (rect) {
-        play_disprect = *rect;
+        play_disprect.left = rect->left;
+        play_disprect.top = rect->top;
+        play_disprect.right = rect->right;
+        play_disprect.bottom = rect->bottom;
         play_dismode = mode;
-    } else
-        mode = play_dismode;
-    if (mode == 4) {
-        argv[0] = "";
-        argv[1] = "-fs";
-    } else {
-        argv[0] = "";
-        argv[1] = "-nofs";
     }
-    argv[2] = "-ac";
-    argv[3] = "mad,";
-    argv[4] = fname;
+    /* RE: the vendor fills one of two separate argument arrays */
+    if (play_dismode == 4) {
+        argv_fs[0] = "";
+        argv_fs[1] = "-fs";
+        argv_fs[2] = "-ac";
+        argv_fs[3] = "mad,";
+        argv_fs[4] = fname;
+        argv = argv_fs;
+    } else {
+        argv_nofs[0] = "";
+        argv_nofs[1] = "-nofs";
+        argv_nofs[2] = "-ac";
+        argv_nofs[3] = "mad,";
+        argv_nofs[4] = fname;
+        argv = argv_nofs;
+    }
     eof = 0;
     stream_setXORcode(0, 0, 0);
     play_setposmode = 0;
     is_second_setpos = 0;
     rel_seek_secs = 0;
     ipu_image_setout(0);
-    if ((int)get_free_mem() / 1024 < 5)
+    /* RE: unsigned compare in the vendor code (a negative free size never reclaims) */
+    if ((int)get_free_mem() / 1024 < 5U)
         reclaim_mem(0x1400);
     InitMp4MediaA(argv, 5);
     ret = pthread_create(&playthread, NULL, Play_threadfun, NULL);
@@ -1239,7 +1248,8 @@ int PlayMp4MediaFile(char *fname, int offset, int length, mp4_rect_t *rect,
     is_second_setpos = 0;
     rel_seek_secs = 0;
     ipu_image_setout(0);
-    if ((int)get_free_mem() / 1024 < 5)
+    /* RE: unsigned compare in the vendor code (a negative free size never reclaims) */
+    if ((int)get_free_mem() / 1024 < 5U)
         reclaim_mem(0x1400);
     InitMp4MediaA(argv, 6);
     puts("yecy PlayMp4MediaFile 2--------------");

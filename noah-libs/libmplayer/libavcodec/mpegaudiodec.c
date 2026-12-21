@@ -2536,7 +2536,7 @@ retry:
     if(ff_mpa_check_header(header) < 0){
         buf++;
 //        buf_size--;
-        av_log(avctx, AV_LOG_ERROR, "Header missing skipping one byte.\n");
+        /* RE: the vendor removed this message (it is printed for every byte skipped) */
         goto retry;
     }
 
