@@ -1,0 +1,8 @@
+*.o
+*.d
+moc_*.cpp
+cedict
+needed.*
+imports.*
+exports.*
+rpath.*
