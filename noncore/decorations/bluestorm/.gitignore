@@ -1,0 +1,12 @@
+*.o
+*.d
+libbluestorm.so*
+.vendorcrt/
+.settings-*
+dynamic.*
+exports.*
+imports.*
+symtab.*
+sweep.out
+sec.*
+!np1501.mk

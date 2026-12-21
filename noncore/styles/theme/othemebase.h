@@ -20,6 +20,14 @@
 
 /* OPIE */
 #include <opie2/odebug.h>
+#ifdef THEME_NO_OPIECORE
+/* np1501: builds without libopiecore2 (np1501.mk ODEBUG=0, e.g. native
+   64-bit hosts): the one owarn left in the release build (setBorder below)
+   becomes the header-only no-op stream, as odebug already is with
+   OPIE_NO_DEBUG. The vendor (MIPS) build keeps the real owarn. */
+#undef owarn
+#define owarn Opie::Core::ondDebug()
+#endif
 using namespace Opie::Core;
 
 /* QT */

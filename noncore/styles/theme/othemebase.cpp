@@ -16,6 +16,10 @@
   Boston, MA 02111-1307, USA.
 */
 
+/* np1501 vendor: Resource::loadImage (loadPixmap/loadImage); included first,
+   as the vendor did (the include position changes gcc's register allocation
+   in this unit) */
+#include <qpe/resource.h>
 #include "othemebase.h"
 #include "ogfxeffect.h"
 
@@ -260,7 +264,17 @@ void OThemeBase::readConfig( Qt::GUIStyle /*style*/ )
         Config cfg ( "qpe" );
         cfg. setGroup ( "Appearance" );
 
-        configFileName = cfg. readEntry ( "Theme", "default" );
+        /* np1501 vendor: the theme follows the desktop theme number
+           (upstream: [Appearance] Theme, default "default"); any other
+           value falls back to blackstorm, so orangestorm is never chosen
+           here. */
+        int theme = cfg. readNumEntry ( "DesktopTheme", 1100 );
+        if ( theme == 1000 )
+            configFileName = QString( "bluestorm" );
+        else if ( theme == 1100 )
+            configFileName = QString( "blackstorm" );
+        else
+            configFileName = QString( "blackstorm" );
     }
     Config config( configFilePath + "/themes/" + configFileName + ".themerc" , Config::File );
 
@@ -368,9 +382,8 @@ OThemeBase::~OThemeBase()
 
 QImage* OThemeBase::loadImage( QString &name )
 {
-    QImage * image = new QImage;
-    QString path = configFilePath + "/pixmaps/" + name;
-    image->load( path );
+    /* np1501 vendor: from the resource tree, as loadPixmap() */
+    QImage * image = new QImage( Resource::loadImage( QString( "np1000/system/style/%0" ).arg( name ) ) );
     if ( !image->isNull() )
         return ( image );
     odebug << "OThemeBase: Unable to load image " << name.ascii ( ) << oendl;
@@ -381,8 +394,9 @@ QImage* OThemeBase::loadImage( QString &name )
 OThemePixmap* OThemeBase::loadPixmap( QString &name )
 {
     OThemePixmap * pixmap = new OThemePixmap( false );
-    QString path = configFilePath + "/pixmaps/" + name;
-    pixmap->load( path );
+    /* np1501 vendor: the theme pixmaps come from the resource tree
+       ($OPIEDIR/pics/np1000/system/style/), not <theme>/pixmaps/. */
+    pixmap->convertFromImage( Resource::loadImage( QString( "np1000/system/style/%0" ).arg( name ) ) );
     if ( !pixmap->isNull() )
         return pixmap;
     odebug << "OThemeBase: Unable to load pixmap " << name.ascii() << oendl;

@@ -1,0 +1,4 @@
+  config DECO_BLUESTORM
+    boolean "opie-deco-bluestorm (NP1501 BlueStorm window decoration)"
+    default "y"
+    depends ( LIBQPE || LIBQPE-X11 )

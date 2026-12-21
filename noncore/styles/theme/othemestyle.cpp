@@ -135,7 +135,13 @@ void OThemeStyle::polish( QPalette &p )
 		p. setColor ( QColorGroup::Text, winfgcolor );	
 	if ( winbgcolor. isValid ( ))
 		p. setColor ( QColorGroup::Base, winbgcolor );	
-	
+
+	/* np1501 vendor: the 3D shades all take the selection background
+	   colour (set even when the theme has no SelectBackground). */
+	p. setColor ( QColorGroup::Light, selbgcolor );
+	p. setColor ( QColorGroup::Midlight, selbgcolor );
+	p. setColor ( QColorGroup::Dark, selbgcolor );
+	p. setColor ( QColorGroup::Shadow, selbgcolor );
 }
 
 
@@ -158,7 +164,11 @@ void OThemeStyle::polish( QWidget *w )
 		        || w->inherits( "QButton" )
 		        || w->inherits( "QProgressBar" )
 		   ) {
+			/* np1501 vendor: the inherits() tests stay, the call is gone
+			   (these widgets keep WidgetOrigin backgrounds). */
+#if 0
 			w->setBackgroundOrigin( QWidget::ParentOrigin );
+#endif
 		}
 	}
 	if ( w->inherits( "QPopupMenu" ) ) {
@@ -294,7 +304,9 @@ void OThemeStyle::drawBaseButton( QPainter *p, int x, int y, int w, int h,
 			bitBlt( p->device(), x, y, scaleBorder( w, h, type ), 0, 0, w, h,
 			        Qt::CopyROP, false );
 		}
-		else
+		/* np1501 vendor: push buttons get no shaded border (their
+		   pixmaps carry it) */
+		else if ( type != PushButtonDown && type != PushButton )
 			drawShade( p, x, y, w, h, g, sunken, rounded,
 			           highlightWidth( type ), borderWidth( type ), shade() );
 	}
@@ -674,8 +686,10 @@ void OThemeStyle::drawScrollBarControls( QPainter *p, const QScrollBar *sb,
                     active ? HScrollBarSliderDown : HScrollBarSlider :
 		                    active ? VScrollBarSliderDown : VScrollBarSlider;
 
+		/* np1501 vendor: rounded = true (the slider pixmap is tiled over
+		   the whole slider, border included) */
 		drawBaseButton( p, slider.x(), slider.y(), slider.width(),
-		                slider.height(), *colorGroup( g, widget ), active, false,
+		                slider.height(), *colorGroup( g, widget ), active, true,
 		                widget );
 		int spaceW = horizontal ? slider.width() - decoWidth( widget ) - 4 :
 		             slider.width();
@@ -1192,15 +1206,18 @@ void OThemeStyle::drawPushButtonLabel( QPushButton *btn, QPainter *p )
 		w -= pixw + 8;
 	}
 
+	/* np1501 vendor: push button labels are always white (not the
+	   theme's button text colour) */
+	QColor textColor( 255, 255, 255 );
 	if ( widget == PushButtonDown ) {
 		drawItem( p, x + buttonXShift(), y + buttonYShift(),
 		          w, h, AlignCenter | ShowPrefix, *cg, btn->isEnabled(),
-		          btn->pixmap(), btn->text(), -1, &cg->buttonText() );
+		          btn->pixmap(), btn->text(), -1, &textColor );
 	}
 	else {
 		drawItem( p, x, y, w, h, AlignCenter | ShowPrefix, *cg,
 		          btn->isEnabled(), btn->pixmap(), btn->text(), -1,
-		          &cg->buttonText() );
+		          &textColor );
 	}
 }
 
@@ -1359,22 +1376,27 @@ void OThemeStyle::drawPopupMenuItem( QPainter* p, bool checkable, int maxpmw,
 		int t = s.find( '\t' );
 		int m = motifItemVMargin;
 		const int text_flags = AlignVCenter | ShowPrefix | DontClip | SingleLine;
+		/* np1501 vendor: disabled items are drawn once, in gray and
+		   offset by one pixel (upstream: a g.light() shadow under the
+		   normal text, and only when not active). */
 		if ( t >= 0 ) {
-			if ( dis && !act ) {
-				p->setPen( g.light() );
+			if ( dis ) {
+				p->setPen( Qt::gray );
 				p->drawText( x + w - tab - windowsRightBorder - motifItemHMargin - motifItemFrame + 1,
 				             y + m + 1, tab, h - 2 * m, text_flags, s.mid( t + 1 ) );
 				p->setPen( discol );
 			}
-			p->drawText( x + w - tab - windowsRightBorder - motifItemHMargin - motifItemFrame,
-			             y + m, tab, h - 2 * m, text_flags, s.mid( t + 1 ) );
+			else
+				p->drawText( x + w - tab - windowsRightBorder - motifItemHMargin - motifItemFrame,
+				             y + m, tab, h - 2 * m, text_flags, s.mid( t + 1 ) );
 		}
-		if ( dis && !act ) {
-			p->setPen( g.light() );
+		if ( dis ) {
+			p->setPen( Qt::gray );
 			p->drawText( x + xm + 1, y + m + 1, w - xm + 1, h - 2 * m, text_flags, s, t );
 			p->setPen( discol );
 		}
-		p->drawText( x + xm, y + m, w - xm - tab + 1, h - 2 * m, text_flags, s, t );
+		else
+			p->drawText( x + xm, y + m, w - xm - tab + 1, h - 2 * m, text_flags, s, t );
 	}
 	else if ( mi->pixmap() ) {
 		QPixmap * pixmap = mi->pixmap();
@@ -1411,6 +1433,9 @@ void OThemeStyle::drawFocusRect( QPainter *p, const QRect &r,
                                  const QColorGroup &g, const QColor *c,
                                  bool atBorder )
 {
+	/* np1501 vendor: no focus rectangle at all (the vendor function is
+	   empty); the upstream body is kept below for reference. */
+#if 0
 	p->setPen( g.dark() );
 	if ( !is3DFocus() )
 		QWindowsStyle::drawFocusRect( p, r, g, c, atBorder );
@@ -1422,6 +1447,7 @@ void OThemeStyle::drawFocusRect( QPainter *p, const QRect &r,
 		p->drawLine( r.right() - i, r.y() + 1 + i, r.right() - i, r.bottom() - 1 - i );
 		p->drawLine( r.x() + 1 + i, r.bottom() - i, r.right() - 1 - i, r.bottom() - i );
 	}
+#endif
 }
 
 #if 0
