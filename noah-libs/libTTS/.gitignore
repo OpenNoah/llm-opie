@@ -1,0 +1,7 @@
+*.o
+libTTS.so
+libTTSengine.so
+.engine-*
+needed.*
+exports.*
+imports.*
