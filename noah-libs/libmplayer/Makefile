@@ -13,9 +13,11 @@
 #   make sweep-data      compare exported and static data objects (tools/datacmp.py,
 #                        writes sweep-data.txt)
 #
-# Upstream part: exactly the 1.0rc1 files the vendor build compiles or includes, unchanged.
+# Upstream part: exactly the 1.0rc1 files the vendor build compiles or includes. Vendor edits
+# inside them are marked RE: (grep -rn 'RE:' to list them; notes 25, steps 2 and 3).
 # Generated or vendor files:
 #   config.h             configure output for the vendor configuration (notes 25)
+#   mplayer_np.c         the vendor layer (API, helpers cut from main), included by mplayer.c
 #   stream/stream.c      RE: the vendor's removal of the VCD stream from the stream list
 #   version.h            the vendor's stale version string
 #   help_mp.h            generated here from help/help_mp-en.h, as rc1's Makefile does
@@ -27,7 +29,9 @@
 #                           -ffast-math -fomit-frame-pointer, no -fPIC
 #   top-level files         -O4 -fPIC ..., no -mips32 (MIPS I load-delay nops); evidently
 #                           the vendor's own makefile for the .so
-#   libmad                  libmad's configure flags for gcc on mips, FPM_MIPS
+#   libmad                  libmad's configure flags for gcc on mips, FPM_MIPS, without
+#                           -DNDEBUG (the vendor library has the asserts of layer3.c and
+#                           timer.c)
 # Each source is compiled from its own directory with the include paths of rc1's makefiles,
 # so __FILE__ strings and include lookup are as in the upstream build. The libraries are
 # linked as archives in rc1's link order (normal archive semantics: only referenced members
@@ -74,8 +78,8 @@ F_stream      := -I.. -I../loader $(OPT)
 
 MAD_CFLAGS := -O -fforce-addr -fthread-jumps -fcse-follow-jumps -fcse-skip-blocks \
               -fexpensive-optimizations -fregmove -fschedule-insns2 -fstrength-reduce \
-              -finline-functions -DHAVE_CONFIG_H -DNDEBUG -DFPM_MIPS -DASO_INTERLEAVE2 \
-              -DASO_ZEROCHECK -I$(MAD)
+              -finline-functions -DHAVE_CONFIG_H -DFPM_MIPS -DASO_INTERLEAVE2 \
+              -DASO_ZEROCHECK -I.
 
 TOP_OBJS = \
   mplayer m_property mp_msg asxparser codec-cfg cpudetect edl find_sub m_config m_option \
@@ -196,9 +200,10 @@ $(O)/top/%.o: %.c config.h version.h $(GENHDR)
 # mplayer.c includes the vendor layer
 $(O)/top/mplayer.o: mplayer_np.c
 
+# compiled from libmad's directory: the assert messages carry the bare file name
 $(O)/mad/%.o: $(MAD)/%.c
 	@mkdir -p $(@D)
-	$(CC) $(MAD_CFLAGS) -c $< -o $@
+	cd $(MAD) && $(CC) $(MAD_CFLAGS) -c $*.c -o $(TOP)/$@
 
 $(O)/libmad.a: $(addprefix $(O)/mad/,$(addsuffix .o,$(MAD_OBJS)))
 	rm -f $@

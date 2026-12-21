@@ -73,7 +73,9 @@ while((len=demux_read_data(sh->ds,&sh->a_in_buffer[sh->a_in_buffer_len],
     if(this->stream.error==MAD_ERROR_BUFLEN) break;
   }
 }
+#if 0 /* RE: removed by the vendor */
 mp_msg(MSGT_DECAUDIO,MSGL_INFO,"Cannot sync MAD frame\n");
+#endif
 return 0;
 }
 

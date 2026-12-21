@@ -690,8 +690,15 @@ static void uninit_player(unsigned int mask){
   current_module=NULL;
 }
 
+/* RE: vendor flag, defined in mplayer_np.c */
+extern int Runplayered;
+
+/* RE: the vendor's version returns to the caller (playback runs in a thread of
+   the application): no messages and no exit(); playtree is cleared, mconfig is
+   not (a second call, e.g. from exit_sighandler, frees it again) */
 static void exit_player_with_rc(const char* how, int rc){
 
+  Runplayered = 0;
   uninit_player(INITED_ALL);
 #ifdef HAVE_X11
 #ifdef HAVE_NEW_GUI
@@ -714,15 +721,19 @@ static void exit_player_with_rc(const char* how, int rc){
   if(mconfig)
     m_config_free(mconfig);
   
-  if(playtree)
+  if(playtree) {
     play_tree_free(playtree, 1);
+    playtree = NULL; /* RE */
+  }
 
 
   if(edl_records != NULL) free(edl_records); // free mem allocated for EDL
+#if 0 /* RE: removed by the vendor */
   if(how) mp_msg(MSGT_CPLAYER,MSGL_INFO,MSGTR_ExitingHow,how);
   mp_msg(MSGT_CPLAYER,MSGL_DBG2,"max framesize was %d bytes\n",max_framesize);
 
   exit(rc);
+#endif
 }
 
 void exit_player(const char* how){

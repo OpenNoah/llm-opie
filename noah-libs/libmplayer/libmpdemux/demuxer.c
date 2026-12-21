@@ -182,8 +182,9 @@ demuxer_t* new_demuxer(stream_t *stream,int type,int a_id,int v_id,int s_id,char
   demuxer_t *d=malloc(sizeof(demuxer_t));
   memset(d,0,sizeof(demuxer_t));
   d->stream=stream;
-  d->movi_start=stream->start_pos;
-  d->movi_end=stream->end_pos;
+  /* RE: vendor: 0 instead of the stream's start_pos / end_pos */
+  d->movi_start=0;
+  d->movi_end=0;
   d->seekable=1;
   d->synced=0;
   d->filepos=0;

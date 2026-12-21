@@ -1586,7 +1586,9 @@ alloc:
     if(s->next_picture_ptr) copy_picture(&s->next_picture, s->next_picture_ptr);
 
     if(s->pict_type != I_TYPE && (s->last_picture_ptr==NULL || s->last_picture_ptr->data[0]==NULL)){
+#if 0 /* RE: removed by the vendor */
         av_log(avctx, AV_LOG_ERROR, "warning: first frame is no keyframe\n");
+#endif
         assert(s->pict_type != B_TYPE); //these should have been dropped if we don't have a reference
         goto alloc;
     }

@@ -361,8 +361,10 @@ int decode_audio(sh_audio_t *sh_audio,unsigned char *buf,int minlen,int maxlen)
   declen=af_calc_insize_constrained(sh_audio->afilter,minlen,maxlen,
       sh_audio->a_buffer_size-sh_audio->audio_out_minsize);
 
+#if 0 /* RE: removed by the vendor */
   mp_msg(MSGT_DECAUDIO,MSGL_DBG2,"\ndecaudio: minlen=%d maxlen=%d declen=%d (max=%d)\n",
       minlen, maxlen, declen, sh_audio->a_buffer_size);
+#endif
 
   if(declen<=0) return -1; // error!
 
@@ -374,8 +376,10 @@ int decode_audio(sh_audio_t *sh_audio,unsigned char *buf,int minlen,int maxlen)
       int len=declen-sh_audio->a_buffer_len;
       int maxlen=sh_audio->a_buffer_size-sh_audio->a_buffer_len;
 
+#if 0 /* RE: removed by the vendor */
       mp_msg(MSGT_DECAUDIO,MSGL_DBG2,"decaudio: decoding %d bytes, max: %d (%d)\n",
         len, maxlen, sh_audio->audio_out_minsize);
+#endif
 
       // When a decoder sets audio_out_minsize that should guarantee it can
       // write up to audio_out_minsize bytes at a time until total >= minlen
@@ -410,8 +414,10 @@ int decode_audio(sh_audio_t *sh_audio,unsigned char *buf,int minlen,int maxlen)
 
   if(!pafd) return -1; // error
 
+#if 0 /* RE: removed by the vendor */
   mp_msg(MSGT_DECAUDIO,MSGL_DBG2,"decaudio: declen=%d out=%d (max %d)\n",
       declen, pafd->len, maxlen);
+#endif
   
   // copy filter==>out:
   if(maxlen < pafd->len) {

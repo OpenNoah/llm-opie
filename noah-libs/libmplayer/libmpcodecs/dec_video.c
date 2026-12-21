@@ -396,6 +396,13 @@ if(!mpi || drop_frame) return 0; // error / skipped frame
      pts = sh_video->buffered_pts[sh_video->num_buffered_pts];
  }
 
+/* RE: vendor: picture save/restore hooks (ChangePlayMode, A-B repeat) */
+if(video_pic_fun[0]) video_pic_fun[0](sh_video,mpi);
+if(video_pic_fun[0]) video_pic_fun[1](sh_video,mpi);
+
+/* RE: vendor: output only while video_put > 0 (ret is then returned
+   uninitialised otherwise) */
+if(video_put>0){
 //vo_draw_image(video_out,mpi);
 vf=sh_video->vfilter;
 ret = vf->put_image(vf,mpi, pts); // apply video filters and call the leaf vo/ve
@@ -404,6 +411,7 @@ if(ret>0) {
 #ifdef USE_ASS
     vf->control(vf,VFCTRL_DRAW_EOSD,NULL);
 #endif
+}
 }
 
     t2=GetTimer()-t2;

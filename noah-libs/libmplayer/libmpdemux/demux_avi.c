@@ -571,6 +571,9 @@ static demuxer_t* demux_open_avi(demuxer_t* demuxer){
 }
 
 
+/* RE: vendor addition, seek mode for demux_seek_avi() */
+int SEEKMODE = 0;
+
 void demux_seek_avi(demuxer_t *demuxer,float rel_seek_secs,float audio_delay,int flags){
     avi_priv_t *priv=demuxer->priv;
     demux_stream_t *d_audio=demuxer->audio;
@@ -599,21 +602,31 @@ void demux_seek_avi(demuxer_t *demuxer,float rel_seek_secs,float audio_delay,int
 
 // ------------ STEP 1: find nearest video keyframe chunk ------------
       // find nearest video keyframe chunk pos:
+      /* RE: vendor: SEEKMODE other than 0/2 stops at any video frame (not only
+         keyframes), and no search when rel_seek_frames is 0 */
       if(rel_seek_frames>0){
         // seek forward
         while(video_chunk_pos<priv->idx_size-1){
           int id=((AVIINDEXENTRY *)priv->idx)[video_chunk_pos].ckid;
           if(avi_stream_id(id)==d_video->id){  // video frame
-            if((--rel_seek_frames)<0 && ((AVIINDEXENTRY *)priv->idx)[video_chunk_pos].dwFlags&AVIIF_KEYFRAME) break;
+            if(SEEKMODE==0 || SEEKMODE==2){
+              if((--rel_seek_frames)<0 && ((AVIINDEXENTRY *)priv->idx)[video_chunk_pos].dwFlags&AVIIF_KEYFRAME) break;
+            } else {
+              if((--rel_seek_frames)<0) break;
+            }
           }
           ++video_chunk_pos;
         }
-      } else {
+      } else if(rel_seek_frames<0){
         // seek backward
         while(video_chunk_pos>0){
           int id=((AVIINDEXENTRY *)priv->idx)[video_chunk_pos].ckid;
           if(avi_stream_id(id)==d_video->id){  // video frame
-            if((++rel_seek_frames)>0 && ((AVIINDEXENTRY *)priv->idx)[video_chunk_pos].dwFlags&AVIIF_KEYFRAME) break;
+            if(SEEKMODE==0 || SEEKMODE==2){
+              if((++rel_seek_frames)>0 && ((AVIINDEXENTRY *)priv->idx)[video_chunk_pos].dwFlags&AVIIF_KEYFRAME) break;
+            } else {
+              if((++rel_seek_frames)>0) break;
+            }
           }
           --video_chunk_pos;
         }
@@ -635,6 +648,8 @@ void demux_seek_avi(demuxer_t *demuxer,float rel_seek_secs,float audio_delay,int
 
 // ------------ STEP 2: seek audio, find the right chunk & pos ------------
 
+      /* RE: vendor: no audio resync for SEEKMODE 2 and up */
+      if(SEEKMODE==0 || SEEKMODE==1){
       d_audio->pack_no=0;
       priv->audio_block_no=0;
       d_audio->dpos=0;
@@ -670,8 +685,10 @@ void demux_seek_avi(demuxer_t *demuxer,float rel_seek_secs,float audio_delay,int
 	  audio_chunk_pos=i;
 	  skip_audio_bytes=curr_audio_pos-d_audio->dpos;
 
+#if 0 /* RE: removed by the vendor */
           mp_msg(MSGT_SEEK,MSGL_V,"SEEK: i=%d (max:%d) dpos=%d (wanted:%d)  \n",
 	      i,chunk_max,(int)d_audio->dpos,curr_audio_pos);
+#endif
 	      
 	} else {
 	    // VBR audio
@@ -730,14 +747,17 @@ void demux_seek_avi(demuxer_t *demuxer,float rel_seek_secs,float audio_delay,int
 	    priv->idx_pos=(audio_chunk_pos<video_chunk_pos)?audio_chunk_pos:video_chunk_pos;
 	}
 
+#if 0 /* RE: removed by the vendor */
           mp_msg(MSGT_SEEK,MSGL_V,"SEEK: idx=%d  (a:%d v:%d)  v.skip=%d  a.skip=%d/%4.3f  \n",
             (int)priv->idx_pos,audio_chunk_pos,video_chunk_pos,
             (int)priv->skip_video_frames,skip_audio_bytes,skip_audio_secs);
+#endif
 
           if(skip_audio_bytes){
             demux_read_data(d_audio,NULL,skip_audio_bytes);
           }
 
+      }
       }
 	d_video->pts=priv->avi_video_pts; // OSD
 
@@ -879,9 +899,6 @@ demuxer_desc_t demuxer_desc_avi_nini = {
   demux_seek_avi,
   demux_avi_control
 };
-
-/* RE: vendor addition, seek mode for demux_seek_avi() */
-int SEEKMODE = 0;
 
 int demux_set_seekframe(int mode) /* RE: no return value */
 {

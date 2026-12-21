@@ -284,8 +284,11 @@ static int init(int rate,int channels,int format,int flags){
 
 #ifdef __linux__
   /* Remove the non-blocking flag */
-  if(fcntl(audio_fd, F_SETFL, 0) < 0) {
+  /* RE: vendor: O_NONBLOCK instead of 0 (the device stays non-blocking) */
+  if(fcntl(audio_fd, F_SETFL, O_NONBLOCK) < 0) {
+#if 0 /* RE: removed by the vendor */
    mp_msg(MSGT_AO,MSGL_ERR,MSGTR_AO_OSS_CantMakeFd, strerror(errno));
+#endif
    return 0;
   }  
 #endif
@@ -432,9 +435,13 @@ static void reset(void){
 	return;
     }
 
+  /* RE: vendor: non-blocking instead of close-on-exec */
+#if 0
 #if defined(FD_CLOEXEC) && defined(F_SETFD)
   fcntl(audio_fd, F_SETFD, FD_CLOEXEC);
 #endif
+#endif
+  fcntl(audio_fd, F_SETFL, O_NONBLOCK);
 
   oss_format = format2oss(ao_data.format);
   ioctl (audio_fd, SNDCTL_DSP_SETFMT, &oss_format);

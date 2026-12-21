@@ -1048,8 +1048,11 @@ static int config(uint32_t width, uint32_t height, uint32_t d_width,
 	    mp_msg(MSGT_VO, MSGL_DBG2, "center @ %p\n", center);
 	    mp_msg(MSGT_VO, MSGL_V, "pixel per line: %d\n", fb_line_len / fb_pixel_size);
 
+#if 0 /* RE: removed by the vendor (the frame buffer is cleared by draw_slice /
+	 reset_fb_to_black instead) */
 	    if (fs || vm)
 		memset(frame_buffer, '\0', fb_line_len * fb_yres);
+#endif
 	}
 	if (vt_doit && (vt_fd = open("/dev/tty", O_WRONLY)) == -1) {
 		mp_msg(MSGT_VO, MSGL_ERR, "can't open /dev/tty: %s\n", strerror(errno));
@@ -1100,7 +1103,59 @@ static int draw_slice(uint8_t *src[], int stride[], int w, int h, int x,
 {
 	uint8_t *d;
 	uint8_t *s;
+	/* RE: vendor IPU output window (ipu_outscale_rect, ipu_outValid_rect,
+	   ipu_image_setout) */
+	int i, x0, y0, cw, ch, yy;
 
+	if (ipu_setout)
+		return; /* RE: vendor: no return value */
+	if (ipu_changed) {
+		ipu_changed = 0;
+		if (!fs) {
+			if (!ipu_scale_w)
+				ipu_scale_w = out_width;
+			if (!ipu_scale_h)
+				ipu_scale_h = out_height;
+			/* RE: vendor bug: ipu_scale_w where ipu_scale_x is meant */
+			if (ipu_scale_x < ipu_valid_x)
+				x0 = ipu_valid_x;
+			else
+				x0 = ipu_scale_w;
+			if (ipu_scale_y < ipu_valid_y)
+				y0 = ipu_valid_y;
+			else
+				y0 = ipu_scale_y;
+			cw = ipu_valid_x;
+			if (ipu_valid_w) {
+				cw += ipu_valid_w;
+				if (ipu_scale_x + ipu_scale_w < cw)
+					cw = ipu_scale_x + ipu_scale_w;
+			}
+			cw -= x0;
+			ch = ipu_valid_y;
+			if (ipu_valid_h) {
+				ch += ipu_valid_h;
+				if (ipu_scale_y + ipu_scale_h < ch)
+					ch = ipu_scale_y + ipu_scale_h;
+			}
+			ch -= y0;
+			d = frame_buffer + fb_line_len * y0 + fb_pixel_size * x0;
+			for (i = 0; i < ch; i++) {
+				memset(d, 0, cw * fb_pixel_size);
+				d += fb_line_len;
+			}
+		} else if (!(ipu_valid_x | ipu_valid_y | ipu_valid_w | ipu_valid_h)) {
+			memset(frame_buffer, 0, fb_line_len * fb_yres);
+		} else {
+			d = frame_buffer + fb_line_len * ipu_valid_y + fb_pixel_size * ipu_valid_x;
+			for (i = 0; i < ipu_valid_h; i++) {
+				memset(d, 0, ipu_valid_w * fb_pixel_size);
+				d += fb_line_len;
+			}
+		}
+	}
+
+	if (!(ipu_valid_x | ipu_valid_y | ipu_valid_w | ipu_valid_h)) {
 	d = center + fb_line_len * y + fb_pixel_size * x;
 
 	s = src[0];
@@ -1111,6 +1166,31 @@ static int draw_slice(uint8_t *src[], int stride[], int w, int h, int x,
 		h--;
 	}
 
+	return 0;
+	}
+
+	/* RE: vendor: copy only the rows inside the valid window */
+	if (!ipu_valid_w)
+		ipu_valid_w = w;
+	if (!ipu_valid_h)
+		ipu_valid_h = h;
+	yy = y + (out_height - in_height) / 2;
+	if (x < ipu_valid_x)
+		x0 = ipu_valid_x - x;
+	else
+		x0 = 0;
+	if (w > ipu_valid_w)
+		w = ipu_valid_w;
+	d = center + fb_line_len * y + fb_pixel_size * (x0 + x);
+	s = src[0] + fb_pixel_size * x0;
+	while (h) {
+		if (yy >= ipu_valid_y && yy <= ipu_valid_y + ipu_valid_h)
+			memcpy(d, s, w * fb_pixel_size);
+		d += fb_line_len;
+		s += stride[0];
+		h--;
+		yy++;
+	}
 	return 0;
 }
 

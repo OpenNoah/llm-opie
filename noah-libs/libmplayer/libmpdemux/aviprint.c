@@ -131,6 +131,7 @@ void print_vprp(VideoPropHeader *vprp, int verbose_level){
 }
 
 void print_index(AVIINDEXENTRY *idx, int idx_size, int verbose_level){
+#if 0 /* RE: the vendor emptied this function */
   int i;
   unsigned int pos[256];
   unsigned int num[256];
@@ -150,6 +151,7 @@ void print_index(AVIINDEXENTRY *idx, int idx_size, int verbose_level){
     pos[id]+=idx[i].dwChunkLength;
     ++num[id];
   }
+#endif
 }
 
 void print_avistdindex_chunk(avistdindex_chunk *h, int verbose_level){

@@ -92,6 +92,7 @@ m_config_free(m_config_t* config) {
     free(i);
     i = ct;
   }
+  config->opts = NULL; /* RE: vendor addition */
   for(p = config->profiles ; p ; p = pn) {
     pn = p->next;
     free(p->name);
@@ -103,6 +104,7 @@ m_config_free(m_config_t* config) {
     free(p->opts);
     free(p);
   }
+  config->profiles = NULL; /* RE: vendor addition */
   free(config->self_opts);
   free(config);  
 }

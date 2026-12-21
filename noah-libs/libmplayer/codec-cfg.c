@@ -752,12 +752,14 @@ static void codecs_free(codecs_t* codecs,int count) {
 			free(codecs);
 }
 
+/* RE: the vendor commented out the codecs_free() calls (the codec tables
+   leak); the if statements then guard the NULL assignments */
 void codecs_uninit_free(void) {
 	if (video_codecs)
-	codecs_free(video_codecs,nr_vcodecs);
+	//codecs_free(video_codecs,nr_vcodecs);
 	video_codecs=NULL;
 	if (audio_codecs)
-	codecs_free(audio_codecs,nr_acodecs);
+	//codecs_free(audio_codecs,nr_acodecs);
 	audio_codecs=NULL;
 }
 

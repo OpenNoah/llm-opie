@@ -198,6 +198,12 @@ stream_t* open_stream_plugin(stream_info_t* sinfo,char* filename,int mode,
 }
 
 
+/* RE: vendor addition: play a file embedded at [offset, stoppos) of a
+   container, with its bytes XORed with a key */
+unsigned int stream_dwoffset = 0;
+unsigned int stream_dwLength = 0;
+unsigned char stream_XORCode = 0;
+
 stream_t* open_stream_full(char* filename,int mode, char** options, int* file_format) {
   int i,j,l,r;
   stream_info_t* sinfo;
@@ -216,7 +222,13 @@ stream_t* open_stream_full(char* filename,int mode, char** options, int* file_fo
 		      (strncmp("://",filename+l,3) == 0))) {
 	*file_format = DEMUXER_TYPE_UNKNOWN;
 	s = open_stream_plugin(sinfo,filename,mode,options,file_format,&r);
-	if(s) return s;
+	if(s) {
+	  /* RE: vendor: restrict the stream to [stream_dwoffset, stream_dwLength) */
+	  s->start_pos += stream_dwoffset;
+	  if (stream_dwLength && stream_dwLength < s->end_pos)
+	    s->end_pos = stream_dwLength;
+	  return s;
+	}
 	if(r != STREAM_UNSUPORTED) {
 	  mp_msg(MSGT_OPEN,MSGL_ERR, MSGTR_FailedToOpen,filename);
 	  return NULL;
@@ -258,6 +270,8 @@ int stream_fill_buffer(stream_t *s){
   s->buf_pos=0;
   s->buf_len=len;
   s->pos+=len;
+  /* RE: vendor de-obfuscation of the stream data */
+  { int i; for (i = 0; i < len; i++) s->buffer[i] ^= stream_XORCode; }
 //  printf("[%d]",len);fflush(stdout);
   return len;
 }
@@ -358,20 +372,14 @@ while(stream_fill_buffer(s) > 0 && pos >= 0) {
 }
 
 
-/* RE: vendor addition: play a file embedded at [offset, stoppos) of a
-   container, with its bytes XORed with a key */
-int stream_dwoffset = 0;
-int stream_dwLength = 0;
-unsigned char stream_XORCode = 0;
-
-void stream_setXORcode(int offset, int stoppos, unsigned char xorcode)
+void stream_setXORcode(unsigned int offset, unsigned int stoppos, unsigned char xorcode)
 {
     stream_dwoffset = offset;
     stream_dwLength = stoppos;
     stream_XORCode = xorcode;
 }
 
-int stream_Getstoppos(void)
+unsigned int stream_Getstoppos(void)
 {
     return stream_dwLength;
 }

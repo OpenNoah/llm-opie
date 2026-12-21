@@ -117,7 +117,9 @@ static int open_f(stream_t *stream,int mode, void* opts, int* file_format) {
 #endif
     }
   } else {
-    f=open(filename,m);
+    /* RE: vendor: extra open flag 0x400000 (not an O_* flag of the toolchain
+       headers; presumably specific to the vendor kernel) */
+    f=open(filename,m|0x400000);
     if(f<0) {
       mp_msg(MSGT_OPEN,MSGL_ERR,MSGTR_FileNotFound,filename);
       m_struct_free(&stream_opts,opts);

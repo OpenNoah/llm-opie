@@ -671,7 +671,14 @@ int vf_next_query_format(struct vf_instance_s* vf, unsigned int fmt){
     return flags;
 }
 
+/* RE: vendor addition, picture position on the frame buffer */
+int x_pos = 0;
+int y_pos = 0;
+
 int vf_next_put_image(struct vf_instance_s* vf,mp_image_t *mpi, double pts){
+    /* RE: vendor: place the picture at (x_pos, y_pos) */
+    if(x_pos) mpi->x = x_pos;
+    if(y_pos) mpi->y = y_pos;
     return vf->next->put_image(vf->next,mpi, pts);
 }
 
@@ -741,10 +748,6 @@ void vf_uninit_filter_chain(vf_instance_t* vf){
 	vf=next;
     }
 }
-
-/* RE: vendor addition, picture position on the frame buffer */
-int x_pos = 0;
-int y_pos = 0;
 
 void Set_Display_pos(int x, int y)
 {

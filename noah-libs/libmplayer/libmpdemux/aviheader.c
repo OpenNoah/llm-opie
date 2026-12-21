@@ -59,16 +59,20 @@ int idxfix_videostream=0;
 int idxfix_divx=0;
 avi_priv_t* priv=demuxer->priv;
 off_t list_end=0;
+unsigned int stoppos;
 
 //---- AVI header:
 priv->idx_size=0;
 priv->audio_streams=0;
+/* RE: vendor: stop at the end of an embedded file (see stream_setXORcode) */
+stoppos=stream_Getstoppos();
 while(1){
   int id=stream_read_dword_le(demuxer->stream);
   unsigned chunksize,size2;
   static int last_fccType=0;
   char* hdr=NULL;
   //
+  if(stoppos && stream_tell(demuxer->stream) >= stoppos) break; /* RE */
   if(stream_eof(demuxer->stream)) break;
   // Imply -forceidx if -saveidx is specified
   if (index_file_save)
