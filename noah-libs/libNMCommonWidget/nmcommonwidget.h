@@ -1,15 +1,16 @@
 /*
- * nmcommonwidget.h: the part of libNMCommonWidget that cedict uses. The
- * library ships without a header: the classes follow the library's own
- * symbols and vtables (no class adds virtuals to its Qt base; sizes from the
- * vendor's operator new calls), the parameter and enumerator names are ours.
+ * nmcommonwidget.h: the part of libNMCommonWidget that the dictionary apps
+ * use. The library ships without a header: the classes follow the
+ * library's own symbols and vtables (no class adds virtuals to its Qt base;
+ * sizes from the vendor's operator new calls), the parameter and enumerator
+ * names are ours.
  */
-#ifndef CEDICT_NMCOMMONWIDGET_H
-#define CEDICT_NMCOMMONWIDGET_H
+#ifndef NMCOMMONWIDGET_H
+#define NMCOMMONWIDGET_H
 
 #include <qwidget.h>
 #include <qlistbox.h>
-#include "nmgui.h"
+#include <nmgui.h>
 
 /* Picture lookup in the library's embedded image table. */
 QString Dict_qembed_findData(const char *name);

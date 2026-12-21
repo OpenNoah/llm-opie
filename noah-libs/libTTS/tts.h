@@ -1,10 +1,10 @@
 /*
  * tts.h: libTTS, the text-to-speech engine (resource file Data/tts/
  * Resource.dat). The library ships without a header: the signatures follow
- * the calls in the vendor binary, the parameter names are ours.
+ * the calls in the vendor binaries, the parameter names are ours.
  */
-#ifndef CEDICT_TTS_H
-#define CEDICT_TTS_H
+#ifndef TTS_H
+#define TTS_H
 
 extern "C" {
 int TTS_Init(const char *resource);         /* 0: success */

@@ -1,14 +1,16 @@
 /*
- * dictdataparser.h: the part of libdictDataParser that cedict uses (the
- * entry parser of the 汉英大辞典 data). The library ships without a header:
- * the classes follow the library's symbols and vtables, the parameter names
- * are ours. (engspirit's dictdataparser.h declares only the static
+ * dictdataparser.h: the part of libdictDataParser that the dictionary apps
+ * use (the entry parsers: LmceParser for 汉英大辞典 (cedict), NECEntryParser
+ * for 新英汉 (newecdic)). The library ships without a header: the classes
+ * follow the library's symbols and vtables, the parameter names are ours.
+ * (engspirit's own dictdataparser.h declares only the static
  * ParserBase::ParsePhonetic.)
  */
-#ifndef CEDICT_DICTDATAPARSER_H
-#define CEDICT_DICTDATAPARSER_H
+#ifndef DICTDATAPARSER_H
+#define DICTDATAPARSER_H
 
 #include <qstring.h>
+#include <dictquery.h>
 
 /* vtable order from libdictDataParser's _ZTV10ParserBase. */
 class ParserBase
@@ -39,6 +41,23 @@ public:
     LmceParser(const QString &imageDir, int fontSize);
     QString ParseExample(QString s) const;
     QString ParseCompound(const char *s) const;
+};
+
+/* newecdic: the 新英汉 entry parser (ParseFactory::Produce(DICT_NEC)
+   returns one); its destructor is inline (W in the library). */
+class NECEntryParser : public ParserBase
+{
+public:
+    NECEntryParser(const QString &imageDir, int fontSize);
+    virtual QString Parse(const void *entry) const;
+    virtual QString ParseHeadword(const char *s) const;
+    virtual QString NecParseAttribute(const void *attr) const;
+};
+
+class ParseFactory
+{
+public:
+    static ParserBase *Produce(E_NM_DICTNAME dict);
 };
 
 #endif

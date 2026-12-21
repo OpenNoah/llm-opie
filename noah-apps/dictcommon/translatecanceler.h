@@ -1,11 +1,12 @@
 /*
- * translatecanceler.h: TranslateCanceler, the event filter the entry windows
- * (HYDCDDetailWnd, HYDCDSXDetailWnd, HYDCDDictInfo) install on their text
- * views' viewports. A tap in one view clears the selection of the other one
- * ("Head" vs "Detail"); Left/Right key events are eaten.
+ * translatecanceler.h: TranslateCanceler, the event filter the dictionary
+ * apps' entry windows (DetailWnd, SXDetailWnd, DictInfo) install on their
+ * text views' viewports. A tap in one view clears the selection of the
+ * other one ("Head" vs "Detail"); Left/Right key events are eaten.
  *
- * Reconstructed from the vendor binary: everything is inline (weak copies in
- * each of the three objects), 48 bytes.
+ * App code, not a library: reconstructed from the vendor binaries
+ * (cedict, newecdic), where everything is inline (weak copies in each of
+ * the three objects), 48 bytes.
  */
 #ifndef TRANSLATECANCELER_H
 #define TRANSLATECANCELER_H
@@ -14,7 +15,7 @@
 #include <string.h>
 #include <qobject.h>
 #include <qevent.h>
-#include "nmgui.h"
+#include <nmgui.h>
 
 class TranslateCanceler : public QObject
 {
@@ -48,7 +49,7 @@ protected:
         return FALSE;
     }
 public:
-    /* set by the first tap in a view (and by HYDCDDetailWnd::closeEvent),
+    /* set by the first tap in a view (and by the DetailWnd closeEvent),
        never cleared: the windows' procTranslate() does nothing once it is
        set (hence the name) */
     bool m_bReported;           /* +0x24 */

@@ -1,11 +1,11 @@
 /*
- * nmgui.h: the part of libNMGui that cedict uses. The library ships
- * without a header: the classes follow libNMGui's own symbols and vtables
- * (sizes from the vendor's operator new calls), the parameter and
+ * nmgui.h: the part of libNMGui that the dictionary apps use. The library
+ * ships without a header: the classes follow libNMGui's own symbols and
+ * vtables (sizes from the vendor's operator new calls), the parameter and
  * enumerator names are ours.
  */
-#ifndef CEDICT_NMGUI_H
-#define CEDICT_NMGUI_H
+#ifndef NMGUI_H
+#define NMGUI_H
 
 #include <qtextview.h>
 

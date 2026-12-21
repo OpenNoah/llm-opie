@@ -26,7 +26,10 @@ CXXFLAGS ?= -O2 -fno-exceptions -fno-rtti -DQWS -w
 # host-i386 sysroot it was built against for that.
 CXXFLAGS += -finput-charset=UTF-8 -fexec-charset=GBK
 export GCONV_PATH ?= $(abspath ../../../build/host-i386/sysroot/usr/lib/i386-linux-gnu/gconv)
-INCPATH   = -I$(OPIEINC) -I$(LIBINC) -I$(QTINC)
+# The vendor dictionary libraries' headers (noah-libs/lib*/) and the shared
+# app-side code (dictcommon/).
+include ../dictcommon/dictinc.mk
+INCPATH   = $(DICTINC) -I$(OPIEINC) -I$(LIBINC) -I$(QTINC)
 DEPFLAGS  = -MMD -MP
 VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/cedict
 FDIFF    ?= ../../../np1501/scripts/fdiff.sh

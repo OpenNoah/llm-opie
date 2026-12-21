@@ -1,11 +1,11 @@
 /*
- * captureword.h: the part of libCaptureWord that cedict uses (the popup
- * that looks up a selected word). The library ships without a header: the
- * class follows the library's symbols (248 bytes from the vendor's stack
- * frames), the parameter names are ours.
+ * captureword.h: the part of libCaptureWord that the dictionary apps use
+ * (the popup that looks up a selected word). The library ships without a
+ * header: the class follows the library's symbols (248 bytes from the
+ * vendor's stack frames), the parameter names are ours.
  */
-#ifndef CEDICT_CAPTUREWORD_H
-#define CEDICT_CAPTUREWORD_H
+#ifndef CAPTUREWORD_H
+#define CAPTUREWORD_H
 
 #include <nmqdialog.h>
 
