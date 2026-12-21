@@ -1,0 +1,6 @@
+*.o
+moc_*.cpp
+libreadafter.so
+needed.*
+exports.*
+imports.*
