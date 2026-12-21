@@ -161,6 +161,22 @@ void uninit_video(sh_video_t *sh_video){
     sh_video->inited=0;
 }
 
+/* RE: vendor additions */
+static int video_put = 1;
+/* picture save/restore callbacks: [0] save, [1] restore */
+static int (*video_pic_fun[2])(sh_video_t *sh, mp_image_t *mpi);
+
+int set_video_put(int put) /* RE: no return value */
+{
+    video_put = put;
+}
+
+int set_video_pic_fun(void *save, void *desp) /* RE: no return value */
+{
+    video_pic_fun[1] = desp;
+    video_pic_fun[0] = save;
+}
+
 void vfm_help(void){
     int i;
     mp_msg(MSGT_DECVIDEO,MSGL_INFO,MSGTR_AvailableVideoFm);

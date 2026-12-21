@@ -5,6 +5,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "config.h"
+/* RE: the vendor's mplayer.o is built without DVB input (no "dvbin" option,
+   no DVB code in the player loop) although config.h enables it */
+#undef HAS_DVBIN_SUPPORT
 
 #ifdef WIN32
 #define _UWIN 1  /*disable Non-underscored versions of non-ANSI functions as otherwise int eof would conflict with eof()*/
@@ -2796,6 +2799,9 @@ static void rescale_input_coordinates(int ix, int iy, double *dx, double *dy) {
         *dx, *dy, vo_screenwidth, vo_screenheight,  vo_dwidth, vo_dheight, vo_fs);
 }
 
+/* RE: the vendor library has no main(); it was cut into the functions of
+   mplayer_np.c (included at the end of this file) */
+#if 0
 int main(int argc,char* argv[]){
 
 
@@ -5597,3 +5603,6 @@ exit_player_with_rc(MSGTR_Exit_eof, 0);
 
 return 1;
 }
+#endif /* RE: main */
+
+#include "mplayer_np.c"

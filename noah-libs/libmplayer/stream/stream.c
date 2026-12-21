@@ -358,6 +358,24 @@ while(stream_fill_buffer(s) > 0 && pos >= 0) {
 }
 
 
+/* RE: vendor addition: play a file embedded at [offset, stoppos) of a
+   container, with its bytes XORed with a key */
+int stream_dwoffset = 0;
+int stream_dwLength = 0;
+unsigned char stream_XORCode = 0;
+
+void stream_setXORcode(int offset, int stoppos, unsigned char xorcode)
+{
+    stream_dwoffset = offset;
+    stream_dwLength = stoppos;
+    stream_XORCode = xorcode;
+}
+
+int stream_Getstoppos(void)
+{
+    return stream_dwLength;
+}
+
 void stream_reset(stream_t *s){
   if(s->eof){
     s->pos=0; //ftell(f);

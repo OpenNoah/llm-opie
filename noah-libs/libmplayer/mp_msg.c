@@ -63,6 +63,8 @@ int mp_msg_test(int mod, int lev)
 }
 
 void mp_msg(int mod, int lev, const char *format, ... ){
+/* RE: the vendor disabled all message output (empty function) */
+#if 0
     va_list va;
     char tmp[MSGSIZE_MAX];
     
@@ -191,4 +193,5 @@ void mp_msg(int mod, int lev, const char *format, ... ){
     } else {
 	printf("%s", tmp);fflush(stdout);
     }
+#endif /* RE */
 }

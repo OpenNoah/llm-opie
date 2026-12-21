@@ -879,3 +879,11 @@ demuxer_desc_t demuxer_desc_avi_nini = {
   demux_seek_avi,
   demux_avi_control
 };
+
+/* RE: vendor addition, seek mode for demux_seek_avi() */
+int SEEKMODE = 0;
+
+int demux_set_seekframe(int mode) /* RE: no return value */
+{
+    SEEKMODE = mode;
+}

@@ -742,6 +742,16 @@ void vf_uninit_filter_chain(vf_instance_t* vf){
     }
 }
 
+/* RE: vendor addition, picture position on the frame buffer */
+int x_pos = 0;
+int y_pos = 0;
+
+void Set_Display_pos(int x, int y)
+{
+    x_pos = x;
+    y_pos = y;
+}
+
 void vf_list_plugins(void){
     int i=0;
     while(filter_list[i]){

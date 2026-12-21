@@ -8,6 +8,10 @@
 #   make fd F=sym        strict per-function diff of one function against the vendor
 #   make sweep           strict diff of every exported function defined in both libraries
 #                        (writes sweep.txt: <differing lines> <function>)
+#   make sweep-static    place and compare every static function (tools/staticcmp.py,
+#                        writes sweep-static.txt; about 2 min with P=16)
+#   make sweep-data      compare exported and static data objects (tools/datacmp.py,
+#                        writes sweep-data.txt)
 #
 # Upstream part: exactly the 1.0rc1 files the vendor build compiles or includes, unchanged.
 # Generated or vendor files:
@@ -189,6 +193,9 @@ $(O)/top/%.o: %.c config.h version.h $(GENHDR)
 	@mkdir -p $(@D)
 	$(CC) $(F_top) -c $*.c -o $@
 
+# mplayer.c includes the vendor layer
+$(O)/top/mplayer.o: mplayer_np.c
+
 $(O)/mad/%.o: $(MAD)/%.c
 	@mkdir -p $(@D)
 	$(CC) $(MAD_CFLAGS) -c $< -o $@
@@ -244,7 +251,13 @@ sweep: $(LIB)
 	@comm -12 funcs.vendor funcs.ours | grep -v '^_init$$\|^_fini$$\|^_ftext$$' | xargs -P$(or $(P),8) -I{} sh -c 'echo "$$(FD_STRICT=1 FD_DATA=1 bash $(FDIFF) $(VENDOR) $(LIB) {} 2>&1 | grep -c "^[<>]") {}"' | sort -k2 > sweep.txt
 	@echo "identical: $$(grep -c '^0 ' sweep.txt) / $$(wc -l < sweep.txt)"
 
-clean:
-	rm -rf $(O) $(LIB) dynamic.* exports.* imports.* funcs.* sweep.txt
+sweep-static: $(LIB)
+	@P=$(or $(P),8) MAP=$(O)/$(LIB).map python3 tools/staticcmp.py $(VENDOR) $(LIB) $(FDIFF) sweep-static.txt
 
-.PHONY: all check fd sweep clean
+sweep-data: $(LIB)
+	@python3 tools/datacmp.py $(VENDOR) $(LIB) sweep-data.txt
+
+clean:
+	rm -rf $(O) $(LIB) dynamic.* exports.* imports.* funcs.* sweep*.txt
+
+.PHONY: all check fd sweep sweep-static sweep-data clean

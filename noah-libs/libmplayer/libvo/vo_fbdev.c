@@ -647,6 +647,36 @@ static struct fb_cmap *make_directcolor_cmap(struct fb_var_screeninfo *var)
 }
 
 
+/* RE: vendor IPU output window, set through the vendor API (mplayer_np.c) */
+static int ipu_setout;
+static int ipu_changed;
+static int ipu_valid_x, ipu_valid_y, ipu_valid_w, ipu_valid_h;
+static int ipu_scale_w, ipu_scale_h, ipu_scale_x, ipu_scale_y;
+
+void ipu_outscale_rect(int x, int y, int w, int h)
+{
+    ipu_scale_x = x;
+    ipu_scale_y = y;
+    ipu_scale_w = w;
+    ipu_scale_h = h;
+    ipu_changed = 1;
+}
+
+int ipu_outValid_rect(int x, int y, int w, int h)
+{
+    ipu_valid_x = x;
+    ipu_valid_y = y;
+    ipu_valid_w = w;
+    ipu_valid_h = h;
+    ipu_changed = 1;
+    return 0;
+}
+
+void ipu_image_setout(int on)
+{
+    ipu_setout = on;
+}
+
 static int fb_preinit(int reset)
 {
 	static int fb_preinit_done = 0;
@@ -1124,6 +1154,25 @@ static void uninit(void)
 	if(vidix_name) vidix_term();
 #endif
 	fb_preinit(1);
+}
+
+/* RE: vendor addition; clears the whole frame buffer or the given rectangle */
+void reset_fb_to_black(int on, int x, int y, int w, int h)
+{
+    ipu_changed = 1;
+    if (on) {
+        if (!x && !y && !w && !h) {
+            memset(frame_buffer, 0, fb_line_len * fb_yres);
+        } else {
+            uint8_t *p = frame_buffer + x * fb_pixel_size + y * fb_line_len;
+            int i;
+            for (i = 0; i < h; i++) {
+                memset(p, 0, w * fb_pixel_size);
+                p += fb_line_len;
+            }
+        }
+        ipu_changed = 0;
+    }
 }
 
 static int preinit(const char *vo_subdevice)
