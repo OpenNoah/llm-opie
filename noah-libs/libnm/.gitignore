@@ -3,3 +3,5 @@
 libnm.so.1
 needed.*
 exports.*
+dynamic.*
+imports.*
