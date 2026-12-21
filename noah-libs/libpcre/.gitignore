@@ -1,0 +1,7 @@
+*.o
+libpcre.so
+dftables
+dynamic.*
+exports.*
+imports.*
+needed.*
