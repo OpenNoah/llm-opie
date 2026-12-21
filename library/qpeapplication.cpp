@@ -976,8 +976,11 @@ static void createInputMethodDict()
 */
 QPEApplication::InputMethodHint QPEApplication::inputMethodHint( QWidget * w )
 {
+    /* The hint is stored as the dict's void* item. Narrow it through long
+       (pointer-sized on ILP32 and LP64), not int: identical code on the
+       32-bit MIPS target, no pointer truncation on 64-bit hosts. */
     if ( inputMethodDict && w )
-        return ( InputMethodHint ) ( int ) inputMethodDict->find( w );
+        return ( InputMethodHint ) ( long ) inputMethodDict->find( w );
     return Normal;
 }
 
@@ -1330,14 +1333,16 @@ ushort QPEApplication::inputMethods(QWidget* w)
 {
     if (!s_inputMethods || !w)
         return 0;
-    return (ushort)((uint)s_inputMethods->find(w) & 0xffff);
+    /* The bits are the dict's void* item; ulong is pointer-sized on both
+       ILP32 (the MIPS target: same code as the vendor's uint) and LP64. */
+    return (ushort)((ulong)s_inputMethods->find(w) & 0xffff);
 }
 
 void QPEApplication::setInputMethods(QWidget* w, ushort m)
 {
     if (!s_inputMethods)
         s_inputMethods = new QPtrDict<void>(17);
-    s_inputMethods->insert(w, (const void*)(uint)m);
+    s_inputMethods->insert(w, (const void*)(ulong)m);
 }
 
 static int deforient = -1;
@@ -2043,8 +2048,9 @@ static void createDict()
 */
 QPEApplication::StylusMode QPEApplication::stylusOperation( QWidget* w )
 {
+    /* void* item -> enum through long (pointer-sized on ILP32 and LP64). */
     if ( stylusDict )
-        return ( StylusMode ) ( int ) stylusDict->find( w );
+        return ( StylusMode ) ( long ) stylusDict->find( w );
     return LeftOnly;
 }
 
@@ -2090,7 +2096,7 @@ bool QPEApplication::eventFilter( QObject *o, QEvent *e )
 
     if ( stylusDict && e->type() >= QEvent::MouseButtonPress && e->type() <= QEvent::MouseMove ) {
         QMouseEvent * me = ( QMouseEvent* ) e;
-        StylusMode mode = (StylusMode)(int)stylusDict->find(o);
+        StylusMode mode = (StylusMode)(long)stylusDict->find(o); // long: pointer-sized (see stylusOperation)
         switch (mode) {
             case RightOnHold:
                 switch ( me->type() ) {

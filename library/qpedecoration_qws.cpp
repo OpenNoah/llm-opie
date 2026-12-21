@@ -1426,10 +1426,14 @@ pbDraw:
         nm->drawButton( wdiface, b, painter, &wd, brect.x(), brect.y(),
                         brect.width(), brect.height(), (QWSButton::State)state );
     } else {
-        /* np1000 special Close: widget's qt_vendor_reserved low byte
-           (QWidget@48) set -> button id 20 instead of WDI::Close(1). */
+        /* np1000 special Close: widget's qt_vendor_reserved flag set ->
+           button id 20 instead of WDI::Close(1). The vendor reads the byte
+           at QWidget+48 (lbu) on MIPS; qt_vendor_reserved is the vendor's
+           public bool QWidget member at that offset (np1500 Qt/E addition,
+           qwidget.h), so the typed access is the same load and stays
+           correct for other layouts (e.g. 64-bit hosts). */
         if ( b == WindowDecorationInterface::Close ) {
-            if ( ((const unsigned char *)w)[48] )
+            if ( w->qt_vendor_reserved )
                 b = (WindowDecorationInterface::Button)20;
             else
                 goto pbDrawButton;
@@ -1541,13 +1545,16 @@ np1000Draw:
                         titleHeight + brect.y(), brect.width(),
                         brect.height(), (QWSButton::State)state );
     } else {
-        /* np1000 special Close: when the widget's qt_vendor_reserved low
-           byte (QWidget@48) is set, the Close button is drawn with button
-           id 20 instead of WDI::Close(1). The vendor's `li s3,20` lives in
-           the delay slot of the branch to the shared drawButton call —
-           reproduced with the if/else-goto form below. */
+        /* np1000 special Close: when the widget's qt_vendor_reserved flag
+           is set, the Close button is drawn with button id 20 instead of
+           WDI::Close(1). The vendor reads the byte at QWidget+48 (lbu);
+           that is the public bool QWidget::qt_vendor_reserved (np1500 Qt/E
+           addition), accessed by name so other layouts (64-bit hosts) are
+           right too. The vendor's `li s3,20` lives in the delay slot of the
+           branch to the shared drawButton call — reproduced with the
+           if/else-goto form below. */
         if ( b == WindowDecorationInterface::Close ) {
-            if ( ((const unsigned char *)w)[48] )
+            if ( w->qt_vendor_reserved )
                 b = (WindowDecorationInterface::Button)20;
             else
                 goto np1000DrawButton;

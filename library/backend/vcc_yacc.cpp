@@ -921,7 +921,7 @@ static int lexGetDataFromBase64()
 		}
 	    }
 	} /* while */
-    DBG_(("db: bytesLen = %d\n",  bytesLen));
+    DBG_(("db: bytesLen = %d\n",  (unsigned int)bytesLen)); /* uint: %d wants int width; bytesLen is ulong (wider on LP64). Not (int): changes the MIPS register allocation */
     /* kludge: all this won't be necessary if we have tree form
 	representation */
     if (bytes) {
