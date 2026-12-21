@@ -28,7 +28,8 @@
 #include <qpe/config.h>
 #include <qpe/qpeapplication.h>
 #include "gradedetailwnd.h"
-#include "gradecanceler.h"
+/* the older TranslateCanceler revision: see translatecanceler_v1.h */
+#include "translatecanceler_v1.h"
 #include "captureword.h"
 #include "gradeengine.h"
 #include "dictdataparser.h"

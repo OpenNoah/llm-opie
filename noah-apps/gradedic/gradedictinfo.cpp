@@ -24,7 +24,7 @@
 #include <qapplication.h>
 #include <qpe/config.h>
 #include "gradedictinfo.h"
-/* dictcommon's (newer) TranslateCanceler, not gradecanceler.h: see there. */
+/* the newer TranslateCanceler revision, not translatecanceler_v1.h: see there. */
 #include "translatecanceler.h"
 #include "captureword.h"
 #include "dictsetup.h"
