@@ -372,15 +372,20 @@ void mplayer_setpos_handle(void)
             pos = PlayerGetPosition();
             if (pos > 0 && PlayTimePos >= 0 && PlayTimePos <= len - 1) {
                 is_second_setpos = 0;
-                rel_seek_secs = (PlayTimePos - pos) * 0.1;
+                /* RE: the vendor converts the difference to float first */
+                rel_seek_secs = (float)(PlayTimePos - pos) * 0.1;
+                {
+                int f;
                 if (rel_seek_secs == 0) {
                     rel_seek_secs = 0.01;
-                    osd_function = OSD_FFW;
+                    f = OSD_FFW;
                 } else if (rel_seek_secs > 0)
-                    osd_function = OSD_FFW;
+                    f = OSD_FFW;
                 else
-                    osd_function = OSD_REW;
+                    f = OSD_REW;
                 Runsetplaypos = 0;
+                osd_function = f;
+                }
             }
         }
     }
@@ -524,7 +529,6 @@ if(step_sec>0) {
 int desp_pic_buffer(sh_video_t *sh, mp_image_t *mpi)
 {
     vf_instance_t *vf;
-    mp_image_t *img[5];
     mp_image_t *p;
     unsigned char *src, *dst;
     int n, i;
@@ -533,11 +537,9 @@ int desp_pic_buffer(sh_video_t *sh, mp_image_t *mpi)
             return 0;
         vf = sh->vfilter;
         if (vf) {
-            img[0] = mpi;
-            img[1] = vf->imgctx.static_images[0];
-            img[2] = vf->imgctx.static_images[1];
-            img[3] = vf->imgctx.temp_images[0];
-            img[4] = vf->imgctx.export_images[0];
+            mp_image_t *img[5] = { mpi, vf->imgctx.static_images[0],
+                vf->imgctx.static_images[1], vf->imgctx.temp_images[0],
+                vf->imgctx.export_images[0] };
             for (n = 0; n < 4; n++) {
                 p = img[n];
                 if (!p)
@@ -571,7 +573,6 @@ int desp_pic_buffer(sh_video_t *sh, mp_image_t *mpi)
 int save_pic_buffer(sh_video_t *sh, mp_image_t *mpi)
 {
     vf_instance_t *vf;
-    mp_image_t *img[5];
     mp_image_t *p;
     unsigned char *src, *dst;
     int n, i;
@@ -580,11 +581,9 @@ int save_pic_buffer(sh_video_t *sh, mp_image_t *mpi)
             return 0;
         vf = sh->vfilter;
         if (vf) {
-            img[0] = mpi;
-            img[1] = vf->imgctx.static_images[0];
-            img[2] = vf->imgctx.static_images[1];
-            img[3] = vf->imgctx.temp_images[0];
-            img[4] = vf->imgctx.export_images[0];
+            mp_image_t *img[5] = { mpi, vf->imgctx.static_images[0],
+                vf->imgctx.static_images[1], vf->imgctx.temp_images[0],
+                vf->imgctx.export_images[0] };
             for (n = 0; n < 4; n++) {
                 p = img[n];
                 if (!p)
@@ -631,8 +630,8 @@ int CalcAutoScale(char *vf, mp4_rect_t *r, int mode)
         return 0;
     h = sh_video->disp_h;
     w = sh_video->disp_w;
-    switch (mode) {
-    case 0:
+    /* RE: an if/else chain in the vendor code (a switch would compile to a jump table) */
+    if (mode == 0) {
         if (!r) {
             Set_Display_pos(0, 0);
             play_factdisrc.bottom = 0;
@@ -644,100 +643,99 @@ int CalcAutoScale(char *vf, mp4_rect_t *r, int mode)
         Set_Display_pos(r->left, r->top);
         play_factdisrc.left = r->left;
         play_factdisrc.top = r->top;
-        play_factdisrc.bottom = r->top + h;
         play_factdisrc.right = r->left + w;
+        play_factdisrc.bottom = r->top + h;
         ipu_outscale_rect(0, 0, 0, 0);
         return 0;
-    case 1:
-        if (!r)
-            break;
-        rw = r->right - r->left;
-        if (rw <= 20)
-            return CalcAutoScale(vf, r, 0);
-        rh = r->bottom - r->top;
-        if (rh <= 20)
-            return CalcAutoScale(vf, r, 0);
-        if (rw + 1 < w) {
-            if (rh + 1 < h && (double)w / h < (double)rw / rh) {
-                nh = rh - rh % 16;
-                nw = (double)(w * nh) / h;
-            } else {
-                /* RE: vendor bug, divides by rw instead of w (nh == h) */
-                nh = (double)(h * rw) / rw;
-                if (nh % 16) {
-                    nh = nh - nh % 16;
+    } else if (mode == 1) {
+        if (r) {
+            rw = r->right - r->left;
+            if (rw <= 20)
+                return CalcAutoScale(vf, r, 0);
+            rh = r->bottom - r->top;
+            if (rh <= 20)
+                return CalcAutoScale(vf, r, 0);
+            if (rw + 1 < w) {
+                if (rh + 1 < h && (double)rw / rh > (double)w / h) {
+                    nh = rh - rh % 16;
                     nw = (double)(w * nh) / h;
                 } else {
-                    nw = rw;
-                    x = 0;
+                    /* RE: vendor bug, divides by rw instead of w (nh == h) */
+                    nh = (double)(h * rw) / rw;
+                    if (nh % 16) {
+                        nh = nh - nh % 16;
+                        nw = (double)(w * nh) / h;
+                    } else {
+                        nw = rw;
+                        x = 0;
+                        goto done;
+                    }
+                }
+            } else {
+                if (h <= rh + 1) {
+                    nw = w;
+                    nh = h;
+                    x = (rw - w) / 2;
                     goto done;
                 }
+                nh = rh - rh % 16;
+                nw = (double)(w * nh) / h;
             }
-        } else {
-            if (h <= rh + 1) {
-                nw = w;
-                nh = h;
-                x = (rw - w) / 2;
-                goto done;
-            }
-            nh = rh - rh % 16;
-            nw = (double)(w * nh) / h;
-        }
-        x = (rw - nw) / 2;
-done:
-        y = r->top + (rh - nh) / 2;
-        x = r->left + x;
-        play_factdisrc.bottom = nh + y;
-        play_factdisrc.right = nw + x;
-        play_factdisrc.left = x;
-        play_factdisrc.top = y;
-        Set_Display_pos(x, y);
-        sprintf(vf, "scale=%d:%d", nw, nh);
-        ipu_outscale_rect(r->left, r->top, r->right - r->left, r->bottom - r->top);
-        return 1;
-    case 2:
-        if (!r)
-            break;
-        Set_Display_pos(r->left, r->top);
-        play_factdisrc = *r;
-        sprintf(vf, "scale=%d:%d", r->right - r->left, r->bottom - r->top);
-        ipu_outscale_rect(r->left, r->top, r->right - r->left, r->bottom - r->top);
-        return 2;
-    case 3:
-        if (!r)
-            break;
-        rh = r->bottom - r->top;
-        rw = r->right - r->left;
-        if (h <= rh + 1 && w <= rw + 1) {
-            y = r->top + (rh - h) / 2;
-            x = r->left + (rw - w) / 2;
-            Set_Display_pos(x, y);
-            play_factdisrc.right = w + x;
+            x = (rw - nw) / 2;
+        done:
+            y = r->top + (rh - nh) / 2;
+            x = r->left + x;
+            play_factdisrc.bottom = nh + y;
+            play_factdisrc.right = nw + x;
             play_factdisrc.left = x;
             play_factdisrc.top = y;
-            play_factdisrc.bottom = h + y;
+            Set_Display_pos(x, y);
+            sprintf(vf, "scale=%d:%d", nw, nh);
             ipu_outscale_rect(r->left, r->top, r->right - r->left, r->bottom - r->top);
-            return 3;
+            return 1;
         }
-        break;
-    case 4:
-        if (!r)
-            break;
-        if (w <= 320 && h <= 240)
-            return 4;
-        {
-            mp4_rect_t full = { 0, 0, 320, 240 };
-            return CalcAutoScale(vf, &full, 2);
+    } else if (mode == 2) {
+        if (r) {
+            Set_Display_pos(r->left, r->top);
+            play_factdisrc = *r;
+            sprintf(vf, "scale=%d:%d", r->right - r->left, r->bottom - r->top);
+            ipu_outscale_rect(r->left, r->top, r->right - r->left, r->bottom - r->top);
+            return 2;
         }
-    case 5:
-        if (!r)
-            break;
-        if (r->right - r->left > 19 && r->bottom - r->top > 19) {
-            if (r->bottom - r->top + 1 < h || r->right - r->left + 1 < w)
-                return CalcAutoScale(vf, r, 1);
-            return CalcAutoScale(vf, r, 3);
+    } else if (mode == 3) {
+        if (r) {
+            rh = r->bottom - r->top;
+            rw = r->right - r->left;
+            if (h <= rh + 1 && w <= rw + 1) {
+                y = r->top + (rh - h) / 2;
+                x = r->left + (rw - w) / 2;
+                Set_Display_pos(x, y);
+                play_factdisrc.right = w + x;
+                play_factdisrc.left = x;
+                play_factdisrc.top = y;
+                play_factdisrc.bottom = h + y;
+                ipu_outscale_rect(r->left, r->top, r->right - r->left, r->bottom - r->top);
+                return 3;
+            }
         }
-        return CalcAutoScale(vf, r, 0);
+    } else if (mode == 4) {
+        if (r) {
+            if (w <= 320 && h <= 240)
+                return 4;
+            {
+                mp4_rect_t full = { 0, 0, 320, 240 };
+                return CalcAutoScale(vf, &full, 2);
+            }
+        }
+    } else if (mode == 5) {
+        if (r) {
+            if (r->right - r->left > 19 && r->bottom - r->top > 19) {
+                if (r->bottom - r->top + 1 < h || r->right - r->left + 1 < w)
+                    return CalcAutoScale(vf, r, 1);
+                return CalcAutoScale(vf, r, 3);
+            }
+            return CalcAutoScale(vf, r, 0);
+        }
     }
     return CalcAutoScale(vf, r, 0);
 }
@@ -2098,17 +2096,18 @@ mplayer_setpos_handle();
       grab_frames=2;
     } break;
     case MP_CMD_PLAY_TREE_STEP : {
-      int n = cmd->args[0].v.i == 0 ? 1 : cmd->args[0].v.i;
+      /* RE: vendor: the step is was_next_pre_flag (set by the next/previous API calls), read
+         at each use; cmd->args[0] is ignored */
       int force = cmd->args[1].v.i;
 
 #ifdef HAVE_NEW_GUI
      if (use_gui) {
 	int i=0;
-        if (n>0)
-	  for (i=0;i<n;i++)
+        if (was_next_pre_flag>0)
+	  for (i=0;i<was_next_pre_flag;i++)
 	    mplNext();
         else
-	  for (i=0;i<-1*n;i++)
+	  for (i=0;i<-1*was_next_pre_flag;i++)
 	    mplPrev();
      } else
 #endif
@@ -2116,13 +2115,13 @@ mplayer_setpos_handle();
       if(!force && playtree_iter) {
 	play_tree_iter_t* i = play_tree_iter_new_copy(playtree_iter);
 	
-	if(play_tree_iter_step(i,n,0) == PLAY_TREE_ITER_ENTRY)
-	  eof = (n > 0) ? PT_NEXT_ENTRY : PT_PREV_ENTRY;
+	if(play_tree_iter_step(i,was_next_pre_flag,0) == PLAY_TREE_ITER_ENTRY)
+	  eof = (was_next_pre_flag > 0) ? PT_NEXT_ENTRY : PT_PREV_ENTRY;
 	play_tree_iter_free(i);
       } else
-	eof = (n > 0) ? PT_NEXT_ENTRY : PT_PREV_ENTRY;
+	eof = (was_next_pre_flag > 0) ? PT_NEXT_ENTRY : PT_PREV_ENTRY;
       if(eof)
-	play_tree_step = n;
+	play_tree_step = was_next_pre_flag;
       brk_cmd = 1;
      }
     } break;
@@ -2207,9 +2206,10 @@ mplayer_setpos_handle();
         play_tree_append_entry(playtree, e);
       else {
       // Go back to the starting point.
+      /* RE: vendor: play_tree_free_list() is the loop body (upstream: an empty loop, then
+         one call), as if the ';' after the NOP comment were missing */
       while(play_tree_iter_up_step(playtree_iter,0,1) != PLAY_TREE_ITER_END)
-	/* NOP */;
-      play_tree_free_list(playtree->child,1);
+        play_tree_free_list(playtree->child,1);
       play_tree_set_child(playtree,e);
       play_tree_iter_step(playtree_iter,0,0);
       eof = PT_NEXT_SRC;
@@ -2225,9 +2225,10 @@ mplayer_setpos_handle();
 	  play_tree_append_entry(playtree, e);
 	else {
 	// Go back to the starting point.
+	/* RE: vendor: play_tree_free_list() is the loop body (upstream: an empty loop, then
+	   one call), as if the ';' after the NOP comment were missing */
 	while(play_tree_iter_up_step(playtree_iter,0,1) != PLAY_TREE_ITER_END)
-	  /* NOP */;
-	play_tree_free_list(playtree->child,1);
+	  play_tree_free_list(playtree->child,1);
 	play_tree_set_child(playtree,e);
 	play_tree_iter_step(playtree_iter,0,0);
 	eof = PT_NEXT_SRC;	
@@ -2937,15 +2938,16 @@ void *Play_threadfun(void *arg)
 /* restart playback of the current file in the new play_dismode at PlayTimePos */
 void mplayer_again_play(void)
 {
-    char *argv_fs[] = { "", "-framedrop", "-fs", "-ac", "mad", play_filename };
-    char *argv_nofs[] = { "", "-framedrop", "-nofs", "-ac", "mad", play_filename };
     char **argv;
     exit_player_with_rc(MSGTR_Exit_quit, 0);
     codecs_uninit_free();
-    if (play_dismode == 4)
+    if (play_dismode == 4) {
+        char *argv_fs[] = { "", "-framedrop", "-fs", "-ac", "mad", play_filename };
         argv = argv_fs;
-    else
+    } else {
+        char *argv_nofs[] = { "", "-framedrop", "-nofs", "-ac", "mad", play_filename };
         argv = argv_nofs;
+    }
     eof = 0;
     InitMp4MediaA(argv, 6);
     ipu_image_setout(1);
