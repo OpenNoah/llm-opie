@@ -1241,10 +1241,10 @@ void reset_fb_to_black(int on, int x, int y, int w, int h)
 {
     ipu_changed = 1;
     if (on) {
-        if (!x && !y && !w && !h) {
+        if (!(x | y | w | h)) {
             memset(frame_buffer, 0, fb_line_len * fb_yres);
         } else {
-            uint8_t *p = frame_buffer + x * fb_pixel_size + y * fb_line_len;
+            uint8_t *p = frame_buffer + y * fb_line_len + x * fb_pixel_size;
             int i;
             for (i = 0; i < h; i++) {
                 memset(p, 0, w * fb_pixel_size);

@@ -11,7 +11,9 @@
  *
  * This file is #included at the end of mplayer.c (RE: it needs mplayer.c's
  * static variables and functions; in the vendor binary all of it sits in
- * mplayer.o).
+ * mplayer.o).  The memory helpers are in mem_np.c (their own object), and the
+ * initialised globals are defined inside mplayer.c (their place in the
+ * vendor's .data/.bss order).
  *
  * Reconstructed from the vendor binary (disassembly/decompilation) and the
  * upstream main() it was cut from.  Vendor quirks and bugs are kept
@@ -34,45 +36,14 @@ typedef struct {
    stream_setXORcode in stream.c) are called without prototypes (implicit
    declarations), which affects code generation */
 
-/* RE: these were locals of upstream main() */
-int file_format=DEMUXER_TYPE_UNKNOWN;
-int opt_exit = 0;
+/* RE: these were locals of upstream main(); file_format and opt_exit and the
+   initialised vendor globals are defined in mplayer.c, where the vendor's
+   .data/.bss order puts them */
 struct {double pts; vo_functions_t *vo;} vf_vo_data;
-
-/* vendor globals */
-int reclaim_mem_hight = 16384;
-int play_maxvolume = 50;
 
 void (*_mp4_callback)(int, int, char *);
 pthread_t playthread;
 int frmhandle;
-
-int play_has_save_scr = 0;
-int play_dismode = 0;
-int play_setposmode = 0;
-int play_setposmaxtime = 0;
-int play_issetover = 0;
-int is_second_setpos = 0;
-int is_inching_switch = 0;
-int is_has_save_scr = 0;
-int is_no_pic_video = 0;
-int was_getpic_flag = 0;
-int was_setpic_flag = 0;
-int isquickset = 0;
-int was_paused = 0;		/* RE: was a local of upstream main() */
-int was_paused_tmp = 0;
-int was_paused_flag = 0;
-int was_next_pre_flag = 0;
-int was_playing_flag = 0;
-int was_change_playmode = 0;
-int was_setab_startpic = 0;
-int play_curvolume = 0;
-int play_setvolume = 0;
-int Runfinished = 0;
-int Runplayered = 0;
-int Runsetplaypos = 0;
-int PlayTimePos = 0;
-int tmpsetn = 0;
 
 mp4_rect_t play_disprect;
 char play_filename[257];
@@ -84,36 +55,9 @@ static unsigned char pic_buffer[4][0x38400];
 void PlayMp4MediaFile_(void);
 void mplayer_again_play(void);
 
-int reclaim_mem(int kb)
-{
-    int n = reclaim_mem_hight;
-    void *p;
-    if (kb < reclaim_mem_hight)
-        n = kb;
-    p = malloc(n << 10);
-    if (!p)
-        return 0;
-    memset(p, 1, n << 10);
-    free(p);
-    return n;
-}
-
-unsigned int get_free_mem(void)
-{
-    FILE *fp;
-    unsigned long total, used, mfree, shared, buffers, cached;
-    char line[80];
-    unsigned int ret = 0;
-    fp = fopen("/proc/meminfo", "r");
-    if (fp) {
-        fgets(line, sizeof(line), fp);
-        fscanf(fp, "Mem: %lu %lu %lu %lu %lu %lu", &total, &used, &mfree,
-               &shared, &buffers, &cached);
-        fclose(fp);
-        ret = mfree >> 10;
-    }
-    return ret;
-}
+/* in mem_np.c */
+int reclaim_mem(int kb);
+unsigned int get_free_mem(void);
 
 void mplayer_stream_init(void)
 {
@@ -265,8 +209,8 @@ void Mp4_QuickBackword(void)
         pos = PlayerGetPosition();
         if (pos > 200) {
             PlayTimePos = pos - 200;
-            isquickset = 1;
             Runsetplaypos = 1;
+            isquickset = 1;
             play_issetover = 0;
         } else
             play_issetover = 1;
@@ -287,10 +231,10 @@ int PlayerSetPlayPosA(int mode, int pos, int maxtime)
     if (mode == 0) {
         is_has_save_scr = 0;
         was_setab_startpic = 0;
+        PlayTimePos = pos;
         Runsetplaypos = pos != 0;
         play_setposmaxtime = 0;
         is_no_pic_video = 0;
-        PlayTimePos = pos;
         ipu_image_setout(0);
     } else {
         switch (mode) {
@@ -307,8 +251,8 @@ int PlayerSetPlayPosA(int mode, int pos, int maxtime)
             break;
         }
         play_setposmaxtime = maxtime;
-        Runsetplaypos = 1;
         PlayTimePos = pos;
+        Runsetplaypos = 1;
     }
     was_paused_flag = 0;
     play_setposmode = mode;
@@ -346,8 +290,8 @@ void Mp4_QuickForword(void)
         pos = PlayerGetPosition();
         if (pos + 200 < len) {
             PlayTimePos = pos + 200;
-            isquickset = 1;
             Runsetplaypos = 1;
+            isquickset = 1;
             play_issetover = 0;
         } else
             play_issetover = 1;

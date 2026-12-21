@@ -203,6 +203,11 @@ static vf_info_t* filter_list[]={
 };
 
 // For the vf option
+/* RE: vendor: picture position set by Set_Display_pos() (defined here: their place
+   in the vendor's .bss order) */
+int x_pos = 0;
+int y_pos = 0;
+
 m_obj_settings_t* vf_settings = NULL;
 // For the vop option
 m_obj_settings_t* vo_plugin_args = NULL;
@@ -670,10 +675,6 @@ int vf_next_query_format(struct vf_instance_s* vf, unsigned int fmt){
     if(flags) flags|=vf->default_caps;
     return flags;
 }
-
-/* RE: vendor addition, picture position on the frame buffer */
-int x_pos = 0;
-int y_pos = 0;
 
 int vf_next_put_image(struct vf_instance_s* vf,mp_image_t *mpi, double pts){
     /* RE: vendor: place the picture at (x_pos, y_pos) */

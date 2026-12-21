@@ -380,6 +380,37 @@ static demux_stream_t *d_dvdsub=NULL;
 
 char* current_module=NULL; // for debugging
 
+/* RE: the vendor layer's globals (mplayer_np.c) are defined here: their place in the
+   vendor's .data/.bss order */
+int play_maxvolume = 50;
+
+int play_has_save_scr = 0;
+int play_dismode = 0;
+int play_setposmode = 0;
+int play_setposmaxtime = 0;
+int play_issetover = 0;
+int is_second_setpos = 0;
+int is_inching_switch = 0;
+int is_has_save_scr = 0;
+int is_no_pic_video = 0;
+int was_getpic_flag = 0;
+int was_setpic_flag = 0;
+int isquickset = 0;
+int was_paused = 0;		/* RE: was a local of upstream main() */
+int was_paused_tmp = 0;
+int was_paused_flag = 0;
+int was_next_pre_flag = 0;
+int was_playing_flag = 0;
+int was_change_playmode = 0;
+int was_setab_startpic = 0;
+int play_curvolume = 0;
+int play_setvolume = 0;
+int Runfinished = 0;
+int Runplayered = 0;
+int Runsetplaypos = 0;
+int PlayTimePos = 0;
+int tmpsetn = 0;
+
 extern int vo_gamma_gamma;
 extern int vo_gamma_brightness;
 extern int vo_gamma_contrast;
@@ -416,6 +447,9 @@ short edl_muted  = 0; ///< Stores whether EDL is currently in muted mode.
 short edl_decision = 0; ///< 1 when an EDL operation has been made.
 FILE* edl_fd = NULL; ///< fd to write to when in -edlout mode.
 float begin_skip = MP_NOPTS_VALUE; ///< start time of the current skip while on edlout mode
+/* RE: vendor: these were locals of upstream main() */
+int opt_exit = 0;
+int file_format=DEMUXER_TYPE_UNKNOWN;
 int use_filedir_conf;
 
 static unsigned int inited_flags=0;

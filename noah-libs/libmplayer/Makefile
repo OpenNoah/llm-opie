@@ -22,6 +22,7 @@
 # inside them are marked RE: (grep -rn 'RE:' to list them; notes 25, steps 2 and 3).
 # Generated or vendor files:
 #   config.h             configure output for the vendor configuration (notes 25)
+#   mem_np.c             the vendor memory helpers (their own object, linked first)
 #   mplayer_np.c         the vendor layer (API, helpers cut from main), included by mplayer.c
 #   stream/stream.c      RE: the vendor's removal of the VCD stream from the stream list
 #   version.h            the vendor's stale version string
@@ -89,7 +90,7 @@ MAD_CFLAGS := -O -fforce-addr -fthread-jumps -fcse-follow-jumps -fcse-skip-block
               -DASO_ZEROCHECK -I.
 
 TOP_OBJS = \
-  mplayer m_property mp_msg asxparser codec-cfg cpudetect edl find_sub m_config m_option \
+  mem_np mplayer m_property mp_msg asxparser codec-cfg cpudetect edl find_sub m_config m_option \
   m_struct parser-cfg playtree playtreeparser spudec sub_cc subreader vobsub unrarlib \
   mixer parser-mpcmd subopt-helper
 
@@ -170,8 +171,9 @@ STREAM_OBJS = \
   open url cache2 stream stream_cue stream_file stream_mf stream_null stream_dvb \
   dvb_tune
 
-# directory:archive, in rc1's link order
-LIBS = libvo:libvo input:libinput libao2:libao2 libmpcodecs:libmpcodecs libaf:libaf \
+# directory:archive, in rc1's link order, except RE: libao2 before input (the vendor's
+# .text/.data order)
+LIBS = libvo:libvo libao2:libao2 input:libinput libmpcodecs:libmpcodecs libaf:libaf \
        libmpdemux:libmpdemux stream:stream libswscale:libswscale osdep:libosdep \
        libavformat:libavformat libavcodec:libavcodec libavutil:libavutil \
        libpostproc:libpostproc
