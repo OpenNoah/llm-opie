@@ -38,6 +38,10 @@
 #include "qlibrary.h"
 #include "windowdecorationinterface.h"
 #include "nmtitlebuttonsinterface.h"
+#include "nmqwidget.h"
+#include "nmqdialog.h"
+#include "nmqmessagebox.h"
+#include "nmqmainwindow.h"
 #include <qpe/qlibrary.h>
 #include <qfile.h>
 #include <qsignal.h>
@@ -801,14 +805,18 @@ QRect QPEDecoration::buttonRect(const QWidget *w, Region r)
    dead.) */
 static __attribute__((noinline)) NMTitleButtonsInterface *np1000_titleButtons( const QWidget *w )
 {
+    /* The vendor adds the NMTitleButtonsInterface base offsets of its
+       32-bit layout (NMQWidget 156, NMQDialog 168, NMQMessageBox 184,
+       NMQMainWindow 160); the casts give the same on any ABI. */
+    QWidget *ww = const_cast<QWidget *>( w );
     if ( w->inherits( "NMQWidget" ) )
-        return (NMTitleButtonsInterface *)((char *)w + 156);
+        return static_cast<NMTitleButtonsInterface *>( (NMQWidget *)ww );
     if ( w->inherits( "NMQDialog" ) )
-        return (NMTitleButtonsInterface *)((char *)w + 168);
+        return static_cast<NMTitleButtonsInterface *>( (NMQDialog *)ww );
     if ( w->inherits( "NMQMessageBox" ) )
-        return (NMTitleButtonsInterface *)((char *)w + 184);
+        return static_cast<NMTitleButtonsInterface *>( (NMQMessageBox *)ww );
     if ( w->inherits( "NMQMainWindow" ) )
-        return (NMTitleButtonsInterface *)((char *)w + 160);
+        return static_cast<NMTitleButtonsInterface *>( (NMQMainWindow *)ww );
     return 0;
 }
 
