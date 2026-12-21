@@ -1,7 +1,7 @@
 /*
  * dictdataparser.h: the part of libdictDataParser that the dictionary apps
  * use (the entry parsers: LmceParser for 汉英大辞典 (cedict), NECEntryParser
- * for 新英汉 (newecdic)). The library ships without a header: the classes
+ * for 新英汉 (newecdic), GCParser for 古汉语 (ancientchi)). The library ships without a header: the classes
  * follow the library's symbols and vtables, the parameter names are ours.
  * (engspirit's own dictdataparser.h declares only the static
  * ParserBase::ParsePhonetic.)
@@ -26,6 +26,10 @@ public:
     virtual void MarkPhonetic(QString &s) const;
     virtual void MarkItalic(QString &s) const;
     virtual void MarkBreak(QString &s) const;
+    /* Returns s. No app calls it; declared (as are GCParser's Disp* functions)
+       because the declaration count decides gcc's code in newecdic and ancientchi
+       (see notes 21). */
+    static QString &ParseInlinePinyin(QString &s, QChar mark);
 protected:
     QString m_imageDir;             /* +4 */
 public:
@@ -52,6 +56,22 @@ public:
     virtual QString Parse(const void *entry) const;
     virtual QString ParseHeadword(const char *s) const;
     virtual QString NecParseAttribute(const void *attr) const;
+};
+
+/* ancientchi: the 古汉语 entry parser (ParseFactory::Produce(DICT_ANCIENTCHI)
+   returns one). 16 bytes; the vtable has its own destructor, Parse and
+   ParseHeadword, the rest ParserBase's. */
+class GCParser : public ParserBase
+{
+public:
+    GCParser(const QString &imageDir, int fontSize);
+    virtual ~GCParser();
+    virtual QString Parse(const void *entry) const;
+    virtual QString ParseHeadword(const char *s) const;
+    QString DispParse(const void *entry) const;
+    QString DispHeadwordParse(const void *entry) const;
+    /* ParserBase::ParseInlinePinyin(s, QChar(0x700)); returns s. */
+    QString &ylBufferParse(QString &s) const;
 };
 
 class ParseFactory

@@ -41,11 +41,29 @@ enum E_NM_DICTNAME {
                                                                    60 search sentences (souju, WDJK) */
 };
 
+/* Names ours (values from the code). */
+enum E_QueryResult {
+    QUERY_OK = 0,
+    QUERY_FAIL = 1          /* no channel: unknown id, or the program did not start */
+};
+
 class DictQueryClient
 {
 public:
-    static int Query(QString word, E_NM_DICTNAME dict);          /* nonzero: failure */
-    static int AddWordToNewWord(unsigned short a, unsigned int index, E_NM_DICTNAME dict);
+    /* Sends the word ("QueryWordMessage") to the dictionary's server, starting
+       the dictionary if needed. */
+    static E_QueryResult Query(QString word, E_NM_DICTNAME dict);
+    /* "QueryWordIndexMessage": opens the entry with this index. */
+    static E_QueryResult Query(UINT32 index, E_NM_DICTNAME dict);
+    /* "QueryOtherDictMessage" (userdic, prodic, cartondic, multinational,
+       searchall only). */
+    static E_QueryResult Query(QString word, UINT32 index, E_NM_DICTNAME dict);
+    /* Opens the word book dialog for the entry; lang 1: Chinese word book,
+       else English. Vendor quirk: declared int (the apps are compiled so) but
+       returns no value. */
+    static int AddWordToNewWord(UINT16 lang, UINT32 index, E_NM_DICTNAME dict);
+    /* Starts exe with arg; waits until channel is registered. */
+    static E_QueryResult LaunchEXE(QCString exe, QCString arg, QCString channel);
 };
 
 #include "../libDictQueryServer/dictqueryserver.h"

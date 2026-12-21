@@ -1,7 +1,8 @@
 /*
  * dictengine.h: the part of libDictEngine's C API that the dictionary apps
  * use, one section per dictionary, then the parts they share (the CB*
- * search of the 诺亚词霸 dictionary file, the HR_* history record). The
+ * search of the 诺亚词霸 dictionary file, the HR_* history record, the WB* word
+ * book that libDictQueryClient uses). The
  * library ships without a header: the signatures follow the calls in the
  * vendor binaries, the parameter names are ours.
  */
@@ -92,6 +93,19 @@ int GRADE_GetHeadwordByIndex(unsigned int grade, unsigned int index, unsigned in
 int GRADE_FuzzySearchIndex(unsigned int grade, FuzzySearchContext *ctx, int backward,
                            int size, char *word);
 
+/* 古汉语 (ancientchi): GC* over Data/GuChnDic.bin. */
+int GCInit(const char *file);                   /* 1: success (also when open), 0: failure */
+void GCUnInit(void);
+/* Up to count headwords of 51 bytes from index on (count * 51 <= size);
+   returns the number of headwords. */
+unsigned int GCGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+                                  unsigned int size);
+int GCGetWordContentByIndex(unsigned int index, void *buf);   /* buf: 0x4e8 bytes */
+int GCSearchWordIndexByEnter(const char *word, int flag, unsigned int *index);  /* 1: found */
+/* Reads one byte (the attribute count at addr) into *num. 1: success. */
+int GCGetAttrNum(long addr, unsigned short *num);
+int GCGetAttrContent(long addr, unsigned short index, char *buf, unsigned short size);
+
 /* 常备 (standingdic): STD_* over one of the Data/CB_*.bin lists at a time
    (STD_DictFinal before opening the next). */
 int STD_DictInit(const char *file);
@@ -114,6 +128,41 @@ struct HRWord {
     unsigned int index;
 } __attribute__((packed));
 int HRAddAWord(HRWord *word);
+
+/* Word book (Settings/WordBook.bin): WB*. libDictQueryClient's newword dialog uses
+   these (arities and argument widths from libDictEngine's code, return codes from
+   newword's call sites). */
+/* Word book: 0 English, 1 Chinese (AddWordToNewWord's first argument: newecdic
+   passes 0, cedict and ancientchi 1). */
+enum E_WB_Dict {
+    WB_DICT_ENGLISH = 0,
+    WB_DICT_CHINESE = 1
+};
+
+/* A word book entry: the dictionary and the entry index (6 bytes, packed:
+   the index is stored unaligned at +2). */
+struct tagWord {
+    unsigned short wDict;
+    unsigned int dwIndex;
+} __attribute__((packed));
+
+/* WB* return codes seen here (names ours). */
+#define WB_NODEFAULT    14      /* WBGetDefaultGroup: no default group */
+#define WB_EXIST        17      /* WBAddWordToGroup: the word is already in the group */
+#define WB_OK           22
+
+/* Group names are 32-byte strings. */
+#define WB_NAME_LEN     32
+
+int WBInit(const char *file);
+int WBUnInit(void);
+int WBGetGroupNum(E_WB_Dict dict, unsigned short *num);
+int WBCreateNewGroup(E_WB_Dict dict, const char *name);
+int WBGetDefaultGroup(E_WB_Dict dict, char *name, unsigned short size);
+/* Up to num names of WB_NAME_LEN bytes into buf (size bytes); *count: names read. */
+int WBReadGroupList(E_WB_Dict dict, unsigned short num, unsigned short *count, char *buf, unsigned int size);
+int WBGetTotalNumOfGroup(E_WB_Dict dict, const char *group, unsigned short *total);
+int WBAddWordToGroup(E_WB_Dict dict, const char *group, tagWord *word);
 }
 
 #endif

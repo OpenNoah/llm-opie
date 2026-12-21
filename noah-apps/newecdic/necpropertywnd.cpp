@@ -50,9 +50,8 @@ void NECPropertyWnd::ButtonClicked(WindowDecorationInterface::Button b)
 /* The chosen entry in the parent's entry window. The loop walks the
    indexes up to the chosen one; the debug line prints the one after it
    (vendor).
-   Not identical (fdiff 2 lines): the end pointer after the loop is
-   computed as base + 4n by the vendor, 4n + base by ours (operands of one
-   addu swapped). Tried: index form, while loop, int pointer, <= bound. */
+   Identical since dictquery.h's E_NM_DICTNAME was extended (ids 12..20);
+   before, one addu had its operands swapped (base + 4n vs 4n + base). */
 void NECPropertyWnd::procWordListClicked(QListBoxItem *item)
 {
     if (item == 0 || m_pList->index(item) == -1)
