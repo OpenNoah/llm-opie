@@ -807,16 +807,19 @@ static __attribute__((noinline)) NMTitleButtonsInterface *np1000_titleButtons( c
 {
     /* The vendor adds the NMTitleButtonsInterface base offsets of its
        32-bit layout (NMQWidget 156, NMQDialog 168, NMQMessageBox 184,
-       NMQMainWindow 160); the casts give the same on any ABI. */
+       NMQMainWindow 160); the casts give the same on any ABI. They go
+       through references: a pointer static_cast to a base at a non-zero
+       offset adds a NULL test, which the vendor code does not have (w is
+       never NULL here). */
     QWidget *ww = const_cast<QWidget *>( w );
     if ( w->inherits( "NMQWidget" ) )
-        return static_cast<NMTitleButtonsInterface *>( (NMQWidget *)ww );
+        return &static_cast<NMTitleButtonsInterface &>( *(NMQWidget *)ww );
     if ( w->inherits( "NMQDialog" ) )
-        return static_cast<NMTitleButtonsInterface *>( (NMQDialog *)ww );
+        return &static_cast<NMTitleButtonsInterface &>( *(NMQDialog *)ww );
     if ( w->inherits( "NMQMessageBox" ) )
-        return static_cast<NMTitleButtonsInterface *>( (NMQMessageBox *)ww );
+        return &static_cast<NMTitleButtonsInterface &>( *(NMQMessageBox *)ww );
     if ( w->inherits( "NMQMainWindow" ) )
-        return static_cast<NMTitleButtonsInterface *>( (NMQMainWindow *)ww );
+        return &static_cast<NMTitleButtonsInterface &>( *(NMQMainWindow *)ww );
     return 0;
 }
 
