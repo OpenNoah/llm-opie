@@ -23,7 +23,7 @@
 #include <qpe/qpeapplication.h>
 #include "cblistwnd.h"
 #include "cbdetailwnd.h"
-#include "stdengine.h"
+#include "dictengine.h"
 #include "dictdataparser.h"
 #include "dictsetup.h"
 #include "dictquery.h"
@@ -133,7 +133,7 @@ void CBListWnd::procValueChanged(int value)
     }
     for (short i = 0; i < count; i++) {
         STD_GetHeadwordByIndex(value + i, 128, word);
-        m_pWordList->insertItem(value + i, ParseFactory::Produce(CB_DICT_HEADWORD)->ParseHeadword(word), -1);
+        m_pWordList->insertItem(value + i, ParseFactory::Produce(DICT_CB_HEADWORD)->ParseHeadword(word), -1);
         memset(word, 0, 80);
     }
     if (count < m_row) {
@@ -217,7 +217,7 @@ void CBListWnd::scrollDownOne()
         m_pWordList->clear();
         for (int i = 0; i < 8; i++) {
             STD_GetHeadwordByIndex(index - 6, 128, word);
-            m_pWordList->insertItem(index, ParseFactory::Produce(CB_DICT_HEADWORD)->ParseHeadword(word), -1);
+            m_pWordList->insertItem(index, ParseFactory::Produce(DICT_CB_HEADWORD)->ParseHeadword(word), -1);
             index++;
             memset(word, 0, 128);
         }
@@ -365,7 +365,7 @@ void CBListWnd::scrollUpOne()
             if (index - 1 > m_count)
                 break;
             STD_GetHeadwordByIndex(index - 1, 128, word);
-            m_pWordList->insertItem(index, ParseFactory::Produce(CB_DICT_HEADWORD)->ParseHeadword(word), -1);
+            m_pWordList->insertItem(index, ParseFactory::Produce(DICT_CB_HEADWORD)->ParseHeadword(word), -1);
             index++;
             memset(word, 0, 128);
         }
@@ -437,7 +437,7 @@ void CBListWnd::initWordList()
                     hw = hw.replace(QRegExp("-"), "");
                     m_bFound = hw.startsWith(m_pInput->text().lower().replace(QRegExp("-"), ""));
                 }
-                m_pWordList->insertItem(index, ParseFactory::Produce(CB_DICT_HEADWORD)->ParseHeadword(word), -1);
+                m_pWordList->insertItem(index, ParseFactory::Produce(DICT_CB_HEADWORD)->ParseHeadword(word), -1);
                 memset(word, 0, 128);
                 if (m_count + 1U <= index)
                     break;
@@ -459,7 +459,7 @@ void CBListWnd::initWordList()
                     hw = hw.replace(QRegExp("-"), "");
                     m_bFound = hw.startsWith(m_pInput->text().lower().replace(QRegExp("-"), ""));
                 }
-                m_pWordList->insertItem(index, ParseFactory::Produce(CB_DICT_HEADWORD)->ParseHeadword(word), -1);
+                m_pWordList->insertItem(index, ParseFactory::Produce(DICT_CB_HEADWORD)->ParseHeadword(word), -1);
                 memset(word, 0, 128);
                 if (index >= m_count)
                     break;
@@ -470,7 +470,7 @@ void CBListWnd::initWordList()
         m_index = 1;
         for (unsigned int index = 1; ; index++) {
             STD_GetHeadwordByIndex(index, 128, word);
-            m_pWordList->insertItem(index, ParseFactory::Produce(CB_DICT_HEADWORD)->ParseHeadword(word), -1);
+            m_pWordList->insertItem(index, ParseFactory::Produce(DICT_CB_HEADWORD)->ParseHeadword(word), -1);
             memset(word, 0, 128);
             if (index == 8)
                 break;

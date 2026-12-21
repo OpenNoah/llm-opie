@@ -10,7 +10,7 @@
 #include <qtextcodec.h>
 #include <qtranslator.h>
 #include <qpe/qpeapplication.h>
-#include "gradeengine.h"
+#include "dictengine.h"
 #include "gradeentrywnd.h"
 
 /* After the font family of gradefont.h (included above): the vendor's

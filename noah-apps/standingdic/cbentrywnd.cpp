@@ -17,7 +17,7 @@
 #include "cbinputwnd.h"
 #include "nmcommonwidget.h"
 #include "speakword.h"
-#include "stdengine.h"
+#include "dictengine.h"
 
 QString CAPTIONNAME = (const char *)0;
 int FLAG;
@@ -132,7 +132,7 @@ void CBEntryWnd::closeEvent(QCloseEvent *e)
 void CBEntryWnd::CountryButtonClicked()
 {
     FLAG = 1;
-    g_CBDict = CB_DICT_PLACENAME;
+    g_CBDict = DICT_CB_PLACENAME;
     g_flag = FALSE;
     CAPTIONNAME = tr("PlaceName");
     STD_DictInit((CHANGBEI_opiepath + "/data/" + "CB_PlaceName.bin").latin1());
@@ -143,7 +143,7 @@ void CBEntryWnd::CountryButtonClicked()
 void CBEntryWnd::VerbButtonClicked()
 {
     FLAG = 2;
-    g_CBDict = CB_DICT_IRRVERB;
+    g_CBDict = DICT_CB_IRRVERB;
     g_flag = FALSE;
     CAPTIONNAME = tr("IrrVerb");
     STD_DictInit((CHANGBEI_opiepath + "/data/" + "CB_IrrVerb.bin").latin1());
@@ -154,7 +154,7 @@ void CBEntryWnd::VerbButtonClicked()
 void CBEntryWnd::WordHeadButtonClicked()
 {
     FLAG = 1;
-    g_CBDict = CB_DICT_WORDHEAD;
+    g_CBDict = DICT_CB_WORDHEAD;
     g_flag = FALSE;
     CAPTIONNAME = tr("WordHead");
     STD_DictInit((CHANGBEI_opiepath + "/data/" + "CB_WordHead.bin").latin1());
@@ -165,7 +165,7 @@ void CBEntryWnd::WordHeadButtonClicked()
 void CBEntryWnd::WordTrailButtonClicked()
 {
     FLAG = 1;
-    g_CBDict = CB_DICT_WORDTAIL;
+    g_CBDict = DICT_CB_WORDTAIL;
     g_flag = TRUE;
     CAPTIONNAME = tr("WordTail");
     STD_DictInit((CHANGBEI_opiepath + "/data/" + "CB_WordTail.bin").latin1());
@@ -176,7 +176,7 @@ void CBEntryWnd::WordTrailButtonClicked()
 void CBEntryWnd::YanyuButtonClicked()
 {
     FLAG = 0;
-    g_CBDict = CB_DICT_PROVERB;
+    g_CBDict = DICT_CB_PROVERB;
     g_flag = FALSE;
     CAPTIONNAME = tr("Proverb");
     STD_DictInit((CHANGBEI_opiepath + "/data/" + "CB_PROVERB.bin").latin1());
@@ -187,7 +187,7 @@ void CBEntryWnd::YanyuButtonClicked()
 void CBEntryWnd::YingmeiButtonClicked()
 {
     FLAG = 1;
-    g_CBDict = CB_DICT_PERSONNAME;
+    g_CBDict = DICT_CB_PERSONNAME;
     g_flag = FALSE;
     CAPTIONNAME = tr("PersonName");
     STD_DictInit((CHANGBEI_opiepath + "/data/" + "CB_PERSONNAME.bin").latin1());

@@ -17,15 +17,4 @@ extern E_NM_DICTNAME g_CBDict;              /* the parser id passed to ParseFact
 extern QString CHANGBEI_opiepath;           /* getenv("OPIEDIR") */
 extern unsigned short CHANGBEI_g_inputmethod;   /* the input widget's input method */
 
-/* PROVISIONAL until dictquery.h names them (requested): the parser ids
-   passed to ParseFactory::Produce. CB_DICT_HEADWORD parses the word list
-   headwords of every list; the others (in g_CBDict) the entries. */
-#define CB_DICT_HEADWORD   ((E_NM_DICTNAME)12)
-#define CB_DICT_IRRVERB    ((E_NM_DICTNAME)13)
-#define CB_DICT_WORDHEAD   ((E_NM_DICTNAME)14)
-#define CB_DICT_PLACENAME  ((E_NM_DICTNAME)15)
-#define CB_DICT_WORDTAIL   ((E_NM_DICTNAME)16)
-#define CB_DICT_PROVERB    ((E_NM_DICTNAME)17)
-#define CB_DICT_PERSONNAME ((E_NM_DICTNAME)18)
-
 #endif

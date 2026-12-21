@@ -31,7 +31,7 @@
 /* the older TranslateCanceler revision: see translatecanceler_v1.h */
 #include "translatecanceler_v1.h"
 #include "captureword.h"
-#include "gradeengine.h"
+#include "dictengine.h"
 #include "dictdataparser.h"
 #include "dictsetup.h"
 #include "dictquery.h"
@@ -39,9 +39,6 @@
 #include "speakword.h"
 #include "readafter.h"
 #include "tts.h"
-
-/* PROVISIONAL until dictquery.h names it (requested): the gradedic id. */
-#define GRADE_DICT ((E_NM_DICTNAME)20)
 
 /* The selected text (handleTextSelected) for the popup menu's actions. */
 static QString s_selText;
@@ -478,7 +475,7 @@ void GRADEDetailWnd::initTextView()
     if (m_bSpeakword)
         m_bSound = SpeakwordExistsByMp3Name(m_pBuf + 128);
     initButtonPic();
-    m_pView->setText(ParseFactory::Produce(GRADE_DICT)->Parse(m_pBuf));
+    m_pView->setText(ParseFactory::Produce(DICT_GRADE)->Parse(m_pBuf));
     if (s_autoSound == 0) {
         m_pTimer->stop();
         m_pTimer->start(500, TRUE);
@@ -507,7 +504,7 @@ void GRADEDetailWnd::magButtonClicked()
     QFont font;
     font.setPointSize(m_fontSize);
     m_pView->setFont(font);
-    m_pView->setText(ParseFactory::Produce(GRADE_DICT)->Parse(m_pBuf));
+    m_pView->setText(ParseFactory::Produce(DICT_GRADE)->Parse(m_pBuf));
 }
 
 void GRADEDetailWnd::tts(const char *text)
@@ -604,8 +601,8 @@ bool GRADEDetailWnd::event(QEvent *e)
                 procSoundPressed();
             break;
         case Key_Enter: {
-            QString hw = ParseFactory::Produce(GRADE_DICT)->ParseHeadword(m_pBuf);
-            QString w = ParseFactory::Produce(GRADE_DICT)->StripHeadword(hw);
+            QString hw = ParseFactory::Produce(DICT_GRADE)->ParseHeadword(m_pBuf);
+            QString w = ParseFactory::Produce(DICT_GRADE)->StripHeadword(hw);
             DictQueryClient::Query(w, DICT_SOUCI);
             break;
         }

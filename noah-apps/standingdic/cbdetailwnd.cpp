@@ -30,7 +30,7 @@
 /* the older TranslateCanceler revision: see translatecanceler_v1.h */
 #include "translatecanceler_v1.h"
 #include "captureword.h"
-#include "stdengine.h"
+#include "dictengine.h"
 #include "dictdataparser.h"
 #include "dictsetup.h"
 #include "dictquery.h"

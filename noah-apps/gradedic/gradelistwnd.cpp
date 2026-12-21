@@ -24,13 +24,10 @@
 #include <qpe/qpeapplication.h>
 #include "gradelistwnd.h"
 #include "gradedetailwnd.h"
-#include "gradeengine.h"
+#include "dictengine.h"
 #include "dictdataparser.h"
 #include "dictsetup.h"
 #include "dictquery.h"
-
-/* PROVISIONAL until dictquery.h names it (requested): the gradedic id. */
-#define GRADE_DICT ((E_NM_DICTNAME)20)
 
 /* TRUE while the selected row is a real match of the input (or was chosen
    by the user); Enter with FALSE offers to search all dictionaries. */
@@ -93,7 +90,7 @@ void GRADEListWnd::fuzzySearchForewardPage()
             d->value += 8;
         }
         if (index != -1)
-            m_pWordList->insertItem(index, ParseFactory::Produce(GRADE_DICT)->ParseHeadword(word), -1);
+            m_pWordList->insertItem(index, ParseFactory::Produce(DICT_GRADE)->ParseHeadword(word), -1);
     }
     m_bSetting = TRUE;
     m_pScrollBar->setMaxValue(d->max);
@@ -125,7 +122,7 @@ void GRADEListWnd::fuzzySearchBackwardPage()
                 m_pWordList->removeItem(m_pWordList->count() - 1);
                 d->value--;
             }
-            m_pWordList->insertItem(index, ParseFactory::Produce(GRADE_DICT)->ParseHeadword(word), 0);
+            m_pWordList->insertItem(index, ParseFactory::Produce(DICT_GRADE)->ParseHeadword(word), 0);
         }
         m_bSetting = TRUE;
         m_pScrollBar->setValue(d->value);
@@ -159,7 +156,7 @@ void GRADEListWnd::procValueChanged(int value)
     for (short i = 0; i < count; i++) {
         memset(word, 0, 128);
         GRADE_GetHeadwordByIndex(g_tGrade.grade, value + i, 128, word);
-        QString hw = ParseFactory::Produce(GRADE_DICT)->ParseHeadword(word);
+        QString hw = ParseFactory::Produce(DICT_GRADE)->ParseHeadword(word);
         m_pWordList->insertItem(value + i, hw, -1);
     }
     if (count < m_row) {
@@ -288,7 +285,7 @@ void GRADEListWnd::fuzzySearchBackwardOne()
         return;
     if (m_pWordList->count() >= 8)
         m_pWordList->removeItem(m_pWordList->count() - 1);
-    m_pWordList->insertItem(index, ParseFactory::Produce(GRADE_DICT)->ParseHeadword(word), 0);
+    m_pWordList->insertItem(index, ParseFactory::Produce(DICT_GRADE)->ParseHeadword(word), 0);
     m_pWordList->setSelected(0, TRUE);
     d->value--;
     m_bSetting = TRUE;
@@ -321,7 +318,7 @@ void GRADEListWnd::fuzzySearchForewardOne()
     printf("===leon:find next fuzzy match, index = %d\n", m_index);
     if (m_pWordList->count() >= 8)
         m_pWordList->removeItem(0);
-    QString hw = ParseFactory::Produce(GRADE_DICT)->ParseHeadword(word);
+    QString hw = ParseFactory::Produce(DICT_GRADE)->ParseHeadword(word);
     m_pWordList->insertItem(index, hw, -1);
     m_pWordList->setSelected(m_pWordList->count() - 1, TRUE);
     d->value++;
@@ -351,7 +348,7 @@ void GRADEListWnd::doFuzzySearch(const QString &text)
         int index = GRADE_FuzzySearchIndex(g_tGrade.grade, m_pFuzzy, 0, 128, word);
         if (index == -1)
             break;
-        QString hw = ParseFactory::Produce(GRADE_DICT)->ParseHeadword(word);
+        QString hw = ParseFactory::Produce(DICT_GRADE)->ParseHeadword(word);
         m_pWordList->insertItem(index, hw, -1);
     }
     m_fuzzyTotal = m_pFuzzy->total;
@@ -503,7 +500,7 @@ void GRADEListWnd::initTextView()
     int row = m_pWordList->currentItem() == -1 ? 0 : m_pWordList->currentItem();
     unsigned int index = m_pWordList->ID(m_pWordList->item(row));
     if (GRADE_GetEntryByIndex(g_tGrade.grade, index, m_pBuf)) {
-        QString text = ParseFactory::Produce(GRADE_DICT)->Parse(m_pBuf);
+        QString text = ParseFactory::Produce(DICT_GRADE)->Parse(m_pBuf);
         m_pTextView->setText(text);
     }
 }
@@ -650,13 +647,13 @@ void GRADEListWnd::initWordList()
     for (int i = 0; i < 8; i++) {
         memset(word, 0, 128);
         if (GRADE_GetHeadwordByIndex(g_tGrade.grade, index, 128, word) != -1) {
-            hw = ParseFactory::Produce(GRADE_DICT)->ParseHeadword(word);
+            hw = ParseFactory::Produce(DICT_GRADE)->ParseHeadword(word);
             m_pWordList->insertItem(index, hw, -1);
             if (index++ >= m_max)
                 break;
         }
     }
-    QString first = ParseFactory::Produce(GRADE_DICT)->StripHeadword(m_pWordList->text(0));
+    QString first = ParseFactory::Produce(DICT_GRADE)->StripHeadword(m_pWordList->text(0));
     if (first.lower().startsWith(m_pInput->text().lower())) {
         s_bWordFound = TRUE;
         m_pWordList->setSelected(0, TRUE);

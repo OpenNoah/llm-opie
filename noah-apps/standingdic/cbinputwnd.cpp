@@ -16,7 +16,7 @@
 #include "cbdictinfo.h"
 #include "dictsetup.h"
 #include "dictquery.h"
-#include "stdengine.h"
+#include "dictengine.h"
 
 /* Defined here, not with the other globals in cbentrywnd.cpp: the vendor
    has it at the start of this object's .bss. */
