@@ -1,0 +1,5 @@
+*.o
+libSysThread.so
+needed.*
+exports.*
+imports.*
