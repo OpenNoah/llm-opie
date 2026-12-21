@@ -1,0 +1,6 @@
+objs/
+libfreetype.so.6.3.8
+dynamic.*
+exports.*
+imports.*
+needed.*
