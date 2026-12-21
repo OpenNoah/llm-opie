@@ -833,14 +833,17 @@
   static void
   mt_decode_glyph( MT_Glyph  glyph )
   {
-    MT_ComponentRec*  comp = &glyph->comp;
+    /* RE: the declaration order gives the vendor's stack slots for the */
+    /*     spilled locals (gcc numbers them in reverse order)           */
     FT_Byte*          p;
     FT_Byte*          q;
-    FT_Byte*          s;
-    FT_UInt           type, n, b;
-    FT_Int            i, j, k, t, cnt, flag, end, dir;
-    FT_Long           px, py, qx, qy, x1, y1, x0, y0;
-    FT_Long           xs, ys, sc;
+    FT_Char*          s;
+    FT_UInt           type, b;
+    FT_Int            n, i, j, k, t, cnt, dir, end, flag;
+    FT_Long           px, py, qx, qy, x0, y0;
+    MT_ComponentRec*  comp;
+    FT_Long           y1, x1;
+    FT_Long           xs, ys;
     FT_Char           types[16];
     FT_Vector         vec[20];
     FT_Vector         points[20];
@@ -852,19 +855,20 @@
     else
       p = glyph->stroke_table;
 
+    comp = &glyph->comp;
     if ( mt_get_value( p, 2 ) < (FT_ULong)comp->index || !comp->index )
       return;
 
     x0 = comp->x;
     y0 = comp->y;
 
-    s    = p + mt_get_value( p + comp->index * 6 - 4, 4 );
-    q    = p + comp->index * 6;
+    s    = (FT_Char*)p + mt_get_value( p + glyph->comp.index * 6 - 4, 4 );
+    q    = p + glyph->comp.index * 6;
     type = mt_get_byte( q );
     n    = mt_get_byte( q + 1 );
 
-    px = (FT_Char)s[0];
-    py = (FT_Char)s[1];
+    px = (FT_Char)*s++;
+    py = (FT_Char)*s++;
 
     /* RE: types 11 and 13 add dx to the y coordinate */
     switch ( type )
@@ -884,7 +888,6 @@
       break;
     }
 
-    s  += 2;
     xs  = comp->xscale;
     ys  = comp->yscale;
 
@@ -893,19 +896,18 @@
     t = 0;
     do
     {
-      if ( i == 0 )
+      if ( i != 0 )
       {
-        points[0].x = vec[0].x = MT_SCALE( px, xs );
-        points[0].y = vec[0].y = MT_SCALE( py, ys );
+        px = (FT_Char)*s++;
+        py = (FT_Char)*s++;
+
+        vec[t + 1].x = points[i].x = MT_SCALE( px, xs );
+        vec[t + 1].y = points[i].y = MT_SCALE( py, ys );
       }
       else
       {
-        px  = (FT_Char)s[0];
-        py  = (FT_Char)s[1];
-        s  += 2;
-
-        points[i].x = vec[t + 1].x = MT_SCALE( px, xs );
-        points[i].y = vec[t + 1].y = MT_SCALE( py, ys );
+        points[0].x = vec[0].x = MT_SCALE( px, xs );
+        points[0].y = vec[0].y = MT_SCALE( py, ys );
       }
 
       b        = *s++;
@@ -916,13 +918,12 @@
       {
         for ( k = 0; k < t; k++ )
         {
-          ctrls[i][k].x = (FT_Char)s[0];
-          ctrls[i][k].y = (FT_Char)s[1];
-          s += 2;
+          ctrls[i][k].x = (FT_Char)*s++;
+          ctrls[i][k].y = (FT_Char)*s++;
         }
 
         /* RE: type 15 adds dx to the y coordinate */
-        if ( n == (FT_UInt)i )
+        if ( n == i )
         {
           switch ( type )
           {
@@ -944,8 +945,8 @@
 
         for ( k = 0; k < t; k++ )
         {
-          ctrls[i][k].x = vec[k + 1].x = MT_SCALE( ctrls[i][k].x, xs );
-          ctrls[i][k].y = vec[k + 1].y = MT_SCALE( ctrls[i][k].y, ys );
+          vec[k + 1].x = ctrls[i][k].x = MT_SCALE( ctrls[i][k].x, xs );
+          vec[k + 1].y = ctrls[i][k].y = MT_SCALE( ctrls[i][k].y, ys );
         }
       }
 
@@ -980,8 +981,8 @@
 
     s += 2;
 
-    points[i].x = vec[t + 1].x = MT_SCALE( x1, xs );
-    points[i].y = vec[t + 1].y = MT_SCALE( y1, ys );
+    vec[t + 1].x = points[i].x = MT_SCALE( x1, xs );
+    vec[t + 1].y = points[i].y = MT_SCALE( y1, ys );
 
     if ( t )
     {
@@ -991,7 +992,8 @@
       qy  = (FT_Char)s[3];
       s  += 4;
 
-      vec[0]   = points[i];
+      vec[0].x = points[i].x;
+      vec[0].y = points[i].y;
       vec[2].x = points[i].x + MT_SCALE( qx, xs );
       vec[2].y = points[i].y + MT_SCALE( qy, ys );
       vec[1].x = points[i].x + MT_SCALE( px, xs );
@@ -1005,7 +1007,8 @@
       qx  = 0;
       qy  = 0;
 
-      vec[0]   = points[i];
+      vec[0].x = points[i].x;
+      vec[0].y = points[i].y;
       vec[1].x = points[i].x + MT_SCALE( px, xs );
       vec[1].y = points[i].y + MT_SCALE( py, ys );
     }
@@ -1016,24 +1019,9 @@
     j    = 0;
     flag = 0;
 
-    for (;;)
+    while ( j != 0 || dir != -1 )
     {
-      if ( j == 0 && dir == -1 )
-      {
-        /* close the contour at the first stroke's start */
-        vec[t + 1].x = x1;
-        vec[t + 1].y = y1;
-        if ( t )
-          mt_add_conics( glyph, vec, t + 2, x0, y0 );
-        else
-          mt_add_lines( glyph, vec, 2, x0, y0 );
-
-        glyph->outline.contours[glyph->outline.n_contours] = glyph->outline.n_points - 1;
-        glyph->outline.n_contours++;
-        return;
-      }
-
-      if ( dir == 1 || j > 0 )
+      if ( j > 0 || dir == 1 )
       {
         /* a stroke: its start P and end Q around the skeleton point */
         b    = s[0];
@@ -1042,12 +1030,11 @@
           dir = -1;
         cnt  = ( (FT_Char)b >> 4 ) & 15;
         flag = b & 3;
-        sc   = comp->scale;
 
-        px = points[j].x + MT_SCALE( (FT_Char)s[1], sc );
-        py = points[j].y + MT_SCALE( (FT_Char)s[2], sc );
-        qx = points[j].x + MT_SCALE( (FT_Char)s[3], sc );
-        qy = points[j].y + MT_SCALE( (FT_Char)s[4], sc );
+        px = points[j].x + MT_SCALE( (FT_Char)s[1], comp->scale );
+        py = points[j].y + MT_SCALE( (FT_Char)s[2], comp->scale );
+        qx = points[j].x + MT_SCALE( (FT_Char)s[3], comp->scale );
+        qy = points[j].y + MT_SCALE( (FT_Char)s[4], comp->scale );
         s += 5;
       }
 
@@ -1077,11 +1064,10 @@
 
       if ( cnt )
       {
-        sc = comp->scale;
         for ( k = 0; k < cnt; k++ )
         {
-          vec[k + 1].x = MT_SCALE( (FT_Char)s[2 * k],     sc ) + points[j].x;
-          vec[k + 1].y = MT_SCALE( (FT_Char)s[2 * k + 1], sc ) + points[j].y;
+          vec[k + 1].x = MT_SCALE( (FT_Char)s[2 * k], comp->scale ) + points[j].x;
+          vec[k + 1].y = MT_SCALE( (FT_Char)s[2 * k + 1], comp->scale ) + points[j].y;
         }
         s += cnt * 2;
 
@@ -1107,13 +1093,12 @@
 
       /* the control points of the skeleton segment, as deltas */
       t = types[j];
-      if ( t > 0 )
+      if ( t )
       {
-        sc = comp->scale;
         for ( k = 0; k < t; k++ )
         {
-          FT_Long  dx = MT_SCALE( (FT_Char)s[0], sc );
-          FT_Long  dy = MT_SCALE( (FT_Char)s[1], sc );
+          FT_Long  dx = MT_SCALE( (FT_Char)s[0], comp->scale );
+          FT_Long  dy = MT_SCALE( (FT_Char)s[1], comp->scale );
 
 
           s += 2;
@@ -1133,6 +1118,17 @@
       if ( dir == 1 && end != 4 )
         j++;
     }
+
+    /* close the contour at the first stroke's start */
+    vec[t + 1].x = x1;
+    vec[t + 1].y = y1;
+    if ( t )
+      mt_add_conics( glyph, vec, t + 2, x0, y0 );
+    else
+      mt_add_lines( glyph, vec, 2, x0, y0 );
+
+    glyph->outline.contours[glyph->outline.n_contours] = glyph->outline.n_points - 1;
+    glyph->outline.n_contours++;
   }
 
 
