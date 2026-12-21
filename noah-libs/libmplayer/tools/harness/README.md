@@ -81,10 +81,13 @@ abort take longer, because they end on the stall timeout (20 s).
   second stack is made with `sigaltstack` and a signal handler that calls `setjmp`, and the
   two sides switch deterministically in virtual time.
 - Diagnostics: crash signals, `exit()`, and frees that glibc would reject are logged with the
-  caller as library+offset; for a double free, the shim also logs where the block was
-  allocated and first freed. If virtual time stops for `MPH_STALL` seconds (default 20), the
-  shim logs the PC and ends the run. This is needed because glibc's abort hangs in
-  LinuxThreads under qemu. `MPH_WATCH=N` logs a PC sample every second after N seconds.
+  caller as library+offset. For a rejected free, the shim also logs the most recent large
+  block that contains the pointer, where it was allocated, and whether (and from where) it was
+  already freed. If virtual time stops for `MPH_STALL` seconds (default 20), the shim logs the
+  PC and ends the run. This is needed because glibc's abort hangs in LinuxThreads under qemu.
+  `MPH_WATCH=N` logs a PC sample every second after N seconds. `MPH_FBGUARD=1` puts an
+  inaccessible page after the frame buffer, so a write past its end faults and the writer is
+  logged (this changes the memory layout, so use it for diagnosis only, not for comparisons).
 - libpng, libjpeg and libz are preloaded: libmplayer.so does not list them in NEEDED.
 
 Note: the library's signal handler returns (as the vendor's does), so SIGTERM does not end a

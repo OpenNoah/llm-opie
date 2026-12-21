@@ -3,7 +3,8 @@
  * (see README.md). Environment: MPH_LOG (log file), MPH_PCM (PCM output), MPH_DUMPEVERY
  * (dump every Nth changed frame as frameNNNN.rgb565 in the current directory),
  * MPH_STALL (seconds without virtual time progress before the run is ended, default 20),
- * MPH_WATCH (log a PC sample every second after N seconds, for hangs).
+ * MPH_WATCH (log a PC sample every second after N seconds, for hangs), MPH_FBGUARD (an
+ * inaccessible page after the frame buffer: writes past its end fault and are logged).
  *
  * - /dev/fb0: a 320x240 RGB565 frame buffer backed by a temp file in the current
  *   directory (mmap works natively).
@@ -348,9 +349,23 @@ ssize_t write(int fd, const void *buf, size_t n)
     return r_write(fd, buf, n);
 }
 
+static void crash(int sig, siginfo_t *si, void *uc_);
 void *mmap(void *a, size_t len, int prot, int flags, int fd, off_t off)
 {
-    void *p = r_mmap(a, len, prot, flags, fd, off);
+    void *p;
+    if (fd >= 0 && fd == fb_fd && getenv("MPH_FBGUARD")) {
+        /* MPH_FBGUARD: an inaccessible page right after the frame buffer, so that writes
+           past its end fault (changes the memory layout: diagnostics only) */
+        struct sigaction sa;
+        char *g = r_mmap(NULL, len + 8192, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        p = r_mmap(g, len, prot, flags | MAP_FIXED, fd, off);
+        lg("fb guard page at %p\n", (void *)(((unsigned long)p + len + 4095) & ~4095ul));
+        memset(&sa, 0, sizeof sa);
+        sa.sa_sigaction = crash;
+        sa.sa_flags = SA_SIGINFO;
+        sigaction(SIGSEGV, &sa, NULL);
+    } else
+        p = r_mmap(a, len, prot, flags, fd, off);
     if (fd >= 0 && fd == fb_fd) {
         fb_mem = p;
         lg("mmap fb len=%u\n", (unsigned)len);
@@ -527,15 +542,28 @@ extern void __libc_free(void *);
 extern void *__libc_malloc(size_t);
 extern void *__libc_memalign(size_t, size_t);
 
-/* large blocks, to say where a bad free points */
+/* large blocks, to say where a bad free points: a ring of the most recent ones, searched
+   newest first (the newest block containing an address is the current one) */
 #define NBIG 8192
 static struct { char *p; size_t n; void *ra, *fra; int freed; } big[NBIG];
-static int nbig;
+static unsigned nbig;              /* blocks noted so far; slot = index % NBIG */
+#define BIG(k) big[(k) % NBIG]
+#define FOR_BIG_NEWEST(k) for (k = nbig; k-- > (nbig > NBIG ? nbig - NBIG : 0); )
 static void note_big(void *p, size_t n, void *ra)
 {
-    if (n < 4096 || !p || nbig >= NBIG) return;
-    big[nbig].p = p; big[nbig].n = n; big[nbig].ra = ra; big[nbig].freed = 0;
+    if (n < 4096 || !p) return;
+    BIG(nbig).p = p; BIG(nbig).n = n; BIG(nbig).ra = ra; BIG(nbig).fra = NULL; BIG(nbig).freed = 0;
     nbig++;
+}
+
+static void freed_big(void *p, void *ra)
+{
+    unsigned k;
+    FOR_BIG_NEWEST(k)
+        if (BIG(k).p == p) {
+            if (!BIG(k).freed) { BIG(k).freed = 1; BIG(k).fra = ra; }
+            return;
+        }
 }
 
 void *malloc(size_t n)
@@ -557,9 +585,7 @@ void *calloc(size_t a, size_t n)
 void *realloc(void *o, size_t n)
 {
     void *p;
-    int i;
-    for (i = 0; i < nbig; i++)
-        if (o && big[i].p == o && !big[i].freed) big[i].freed = 1;
+    if (o) freed_big(o, __builtin_return_address(0));
     p = __libc_realloc(o, n);
     note_big(p, n, __builtin_return_address(0));
     return p;
@@ -574,29 +600,30 @@ void *memalign(size_t a, size_t n)
 
 static void where(void *p)
 {
-    int i;
+    unsigned k;
     Dl_info di;
-    for (i = 0; i < nbig; i++)
-        if (big[i].p && (char *)p >= big[i].p && (char *)p < big[i].p + big[i].n) {
-            int k = dladdr(big[i].ra, &di) && di.dli_fname;
-            lg("bad free: %sblock %p+%#lx (size %#lx, allocated from %s+%#lx)\n",
-               big[i].freed ? "freed " : "", big[i].p, (unsigned long)((char *)p - big[i].p), (unsigned long)big[i].n,
-               k ? strrchr(di.dli_fname, '/') + 1 : "?",
-               k ? (unsigned long)((char *)big[i].ra - (char *)di.dli_fbase) : 0ul);
-            if (big[i].fra && dladdr(big[i].fra, &di) && di.dli_fname)
-                lg("bad free: first freed from %s+%#lx\n", strrchr(di.dli_fname, '/') + 1,
-                   (unsigned long)((char *)big[i].fra - (char *)di.dli_fbase));
+    FOR_BIG_NEWEST(k)
+        if (BIG(k).p && (char *)p >= BIG(k).p && (char *)p < BIG(k).p + BIG(k).n) {
+            int x = dladdr(BIG(k).ra, &di) && di.dli_fname;
+            lg("bad free: in %sblock %p+%#lx (size %#lx, allocated from %s+%#lx)\n",
+               BIG(k).freed ? "freed " : "", BIG(k).p, (unsigned long)((char *)p - BIG(k).p), (unsigned long)BIG(k).n,
+               x ? strrchr(di.dli_fname, '/') + 1 : "?",
+               x ? (unsigned long)((char *)BIG(k).ra - (char *)di.dli_fbase) : 0ul);
+            if (BIG(k).fra && dladdr(BIG(k).fra, &di) && di.dli_fname)
+                lg("bad free: already freed from %s+%#lx\n", strrchr(di.dli_fname, '/') + 1,
+                   (unsigned long)((char *)BIG(k).fra - (char *)di.dli_fbase));
+            return;
         }
+    if (nbig > NBIG)
+        lg("bad free: no recent block contains it (only the last %d large blocks are kept)\n", NBIG);
 }
 void free(void *p)
 {
     if (p) {
-        int i;
-        for (i = 0; i < nbig; i++)
-            if (big[i].p == p && !big[i].freed) {
-                big[i].freed = 1;
-                big[i].fra = __builtin_return_address(0);
-            }
+        size_t size = ((size_t *)p)[-1] & ~(size_t)7;
+        /* a good free: mark it (a bad one is checked first, below) */
+        if (!((uintptr_t)p > (uintptr_t)-size || ((uintptr_t)p & 7)))
+            freed_big(p, __builtin_return_address(0));
     }
     if (p) {
         size_t size = ((size_t *)p)[-1] & ~(size_t)7;

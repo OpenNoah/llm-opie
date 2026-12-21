@@ -8,7 +8,7 @@
 #   QEMU     qemu-user binary (qemu-mipsel)
 #   TMO      real-time limit in seconds (SIGKILL; default 600)
 #   DUMP     dump every Nth changed frame (default 25)
-#   MPH_STALL, MPH_WATCH  passed to the shim
+#   MPH_STALL, MPH_WATCH, MPH_FBGUARD  passed to the shim
 set -e
 : "${ROOTFS:?}" "${HBIN:?}"
 QEMU=${QEMU:-qemu-mipsel}
@@ -26,5 +26,5 @@ exec timeout -s KILL "${TMO:-600}" "$QEMU" -L "$rootfs" \
   -E LD_PRELOAD="$hbin/shim.so $rootfs/usr/lib/libpng12.so.0 $rootfs/usr/lib/libjpeg.so.62 $rootfs/lib/libz.so.1" \
   -E LD_LIBRARY_PATH="$rootfs/mnt/ProgFS/QtPalmtop/lib:$rootfs/usr/lib:$rootfs/lib" \
   -E MPH_LOG="$out/log" -E MPH_PCM="$out/pcm" -E MPH_DUMPEVERY="${DUMP:-25}" \
-  ${MPH_STALL:+-E MPH_STALL=$MPH_STALL} ${MPH_WATCH:+-E MPH_WATCH=$MPH_WATCH} \
+  ${MPH_STALL:+-E MPH_STALL=$MPH_STALL} ${MPH_WATCH:+-E MPH_WATCH=$MPH_WATCH} ${MPH_FBGUARD:+-E MPH_FBGUARD=1} \
   "$hbin/drv" "$out/libmplayer.so" "$@" < /dev/null
