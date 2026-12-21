@@ -4,6 +4,7 @@
  */
 #include "scical_c.h"
 
+#include <stdlib.h>
 #include <string.h>
 #include <iostream>
 
