@@ -65,7 +65,7 @@
     MTF_GlyfClass  gc;
     MTF_Hint       hint;
     FT_ULong       i, idx, offset, start, end;
-    FT_Int         pos;
+    FT_ULong       pos;
     FT_UShort      class_id;
     FT_Byte*       base;
 
@@ -78,11 +78,16 @@
       return MT_Err_Not_Found;
     glyph_index -= 4;
 
-    for ( i = 0, cls = head->classes; i < head->num_classes; i++, cls++ )
+    for ( i = 0; i < head->num_classes; i++ )
+    {
+      cls = head->classes + i;
       if ( glyph_index >= cls->first && glyph_index <= cls->last )
+      {
+        idx = glyph_index - cls->first;
         break;
+      }
+    }
     class_id = cls->class_id;
-    idx      = glyph_index - cls->first;
     if ( i == head->num_classes )
       return MT_Err_Not_Found;
 
@@ -112,8 +117,6 @@
       return 0;
 
     offset = (FT_ULong)( face->font.hint.data + hint->offset );
-    if ( hint->count == 0 )
-      return MT_Err_Not_Found;
 
     for ( i = 0; i < hint->count; i++, offset += 6 )
     {
@@ -130,21 +133,26 @@
     if ( i == hint->count )
       return MT_Err_Not_Found;
 
-    base = face->font.hint.data + hint->offset + start;
-    pos  = 0;
+    /* The row records are addressed both as an integer (offset + pos) */
+    /* and through `base'; with gcc 4.1 this mix (and the number of    */
+    /* temporaries it creates, see notes 24) gives the vendor code.    */
+    base   = face->font.hint.data + hint->offset + start;
+    offset = (FT_ULong)base;
+    pos    = 0;
     for (;;)
     {
-      FT_Byte*   p     = base + pos;
+      FT_Byte*   p     = (FT_Byte*)( offset + pos );
       FT_UInt    row   = p[0];
-      FT_UInt    count = p[1];
+      FT_Byte    count = p[1];
       FT_UInt    k;
 
 
       pos += 2;
       for ( k = 0; k < count; k++ )
       {
-        FT_Byte  col = p[k * 2 + 2];
-        FT_Byte  val = p[k * 2 + 3];
+        FT_Byte*  q   = base + pos;
+        FT_Byte   col = q[0];
+        FT_Byte   val = q[1];
 
 
         if ( col < hint->height && (FT_UShort)row < hint->width )
@@ -152,10 +160,8 @@
         pos += 2;
       }
       if ( start + pos >= end )
-        break;
+        return 0;
     }
-
-    return 0;
   }
 
 
@@ -210,76 +216,74 @@
   }
 
 
-  FT_UInt
+  FT_ULong
   get_glyph_index_by_encode( MTF_Font  font,
                              FT_ULong  code,
                              FT_Int    encoding )
   {
-    FT_UInt   i;
-    FT_ULong  g;
-    FT_Short  enc;
+    FT_UInt         i;
+    FT_ULong        g, k;
+    MTF_CMapGroups  cm;
+    MTF_CMapTable   ct;
 
 
     if ( encoding == 0x1001 )
-      enc = 0;
+    {
+      for ( i = 0; i < font->cmap.num_groups; i++ )
+        if ( font->cmap.groups[i].encoding == 0 )
+          goto Found_Group;
+      for ( i = 0; i < font->cmap.num_tables; i++ )
+        if ( font->cmap.tables[i].encoding == 0 )
+          goto Found_Table;
+      return MT_Err_Not_Found;
+    }
     else if ( encoding == 0x1000 )
-      enc = 1;
-    else
+    {
+      for ( i = 0; i < font->cmap.num_groups; i++ )
+        if ( font->cmap.groups[i].encoding == 1 )
+          goto Found_Group;
+      for ( i = 0; i < font->cmap.num_tables; i++ )
+        if ( font->cmap.tables[i].encoding == 1 )
+          goto Found_Table;
+      return MT_Err_Not_Found;
+    }
+    return MT_Err_Not_Found;
+
+  Found_Group:
+    cm = font->cmap.groups + i;
+    if ( cm->num == 0 )
       return MT_Err_Not_Found;
 
-    for ( i = 0; i < font->cmap.num_groups; i++ )
+    for ( k = 0; k < cm->num; k++ )
     {
-      MTF_CMapGroups  cm = font->cmap.groups + i;
-
-
-      if ( cm->encoding == enc )
+      if ( cm->flags[k] )
       {
-        FT_ULong  k;
+        FT_ULong*  p = cm->codes + ( ( cm->flags[k] - 1 ) >> 2 );
 
 
-        if ( cm->num == 0 )
-          return MT_Err_Not_Found;
-
-        for ( k = 0; k < cm->num; k++ )
-        {
-          if ( cm->flags[k] == 0 )
-          {
-            if ( code >= cm->starts[k] && code <= cm->ends[k] )
-              return code - cm->starts[k] + cm->glyphs[k];
-          }
-          else
-          {
-            FT_ULong*  p = cm->codes + ( ( cm->flags[k] - 1 ) >> 2 );
-
-
-            for ( g = cm->starts[k]; g <= cm->ends[k]; g++, p++ )
-              if ( code == *p )
-                return g;
-          }
-        }
-        return MT_Err_Not_Found;
-      }
-    }
-
-    for ( i = 0; i < font->cmap.num_tables; i++ )
-    {
-      MTF_CMapTable  ct = font->cmap.tables + i;
-
-
-      if ( ct->encoding == enc )
-      {
-        if ( font->head.num_glyphs == 0 )
-          return MT_Err_Not_Found;
-
-        for ( g = 0; g < font->head.num_glyphs; g++ )
-          if ( ct->codes[g] == code )
+        for ( g = cm->starts[k]; g <= cm->ends[k]; g++ )
+          if ( code == *p++ )
             return g;
-        return MT_Err_Not_Found;
+      }
+      else
+      {
+        if ( code >= cm->starts[k] && code <= cm->ends[k] )
+          return code - cm->starts[k] + cm->glyphs[k];
       }
     }
+    return MT_Err_Not_Found;
 
+  Found_Table:
+    ct = font->cmap.tables + i;
+    if ( font->head.num_glyphs == 0 )
+      return MT_Err_Not_Found;
+
+    for ( g = 0; g < font->head.num_glyphs; g++ )
+      if ( ct->codes[g] == code )
+        return g;
     return MT_Err_Not_Found;
   }
+
 
 
   FT_ULong
@@ -479,12 +483,185 @@
   }
 
 
+  /* The per-table free functions below are inlined by gcc into */
+  /* free_font_record (each reloads `stream->memory').            */
+
+  static void
+  mtf_free_cmap( MTF_CMapRec*  cmap,
+                 FT_Stream     stream )
+  {
+    FT_Memory  memory = stream->memory;
+    FT_UShort  i;
+
+
+    if ( cmap->offsets )
+    {
+      FT_FREE( cmap->offsets );
+      cmap->offsets = NULL;
+    }
+
+    if ( cmap->num_groups )
+    {
+      i = 0;
+      do
+      {
+        FT_FREE( cmap->groups[i].buffer );
+        cmap->groups[i].buffer = NULL;
+        i++;
+      } while ( i < cmap->num_groups );
+      FT_FREE( cmap->groups );
+      cmap->groups = NULL;
+    }
+
+    if ( cmap->num_tables )
+    {
+      i = 0;
+      do
+      {
+        FT_FREE( cmap->tables[i].codes );
+        cmap->tables[i].codes = NULL;
+        i++;
+      } while ( i < cmap->num_tables );
+      FT_FREE( cmap->tables );
+      cmap->tables = NULL;
+    }
+  }
+
+
+  static void
+  mtf_free_info( MTF_InfoRec*  info,
+                 FT_Stream     stream )
+  {
+    FT_Memory  memory = stream->memory;
+
+
+    if ( info->names )
+    {
+      FT_FREE( info->names );
+      info->names = NULL;
+    }
+  }
+
+
+  static void
+  mtf_free_head( MTF_HeadRec*  head,
+                 FT_Stream     stream )
+  {
+    FT_Memory  memory = stream->memory;
+
+
+    if ( head->classes )
+    {
+      FT_FREE( head->classes );
+      head->classes = NULL;
+    }
+  }
+
+
+  static void
+  mtf_free_glyf( MTF_GlyfRec*  glyf,
+                 FT_Stream     stream )
+  {
+    FT_Memory  memory = stream->memory;
+
+
+    if ( glyf->classes )
+    {
+      FT_FREE( glyf->classes );
+      glyf->classes = NULL;
+    }
+    if ( stream->read && glyf->data )
+      FT_FREE( glyf->data );
+    glyf->data = NULL;
+  }
+
+
+  static __inline__ void
+  mtf_free_range( MTF_RangeRec*  range,
+                  FT_Stream      stream )
+  {
+    FT_Memory  memory = stream->memory;
+
+
+    if ( range->buffer )
+    {
+      FT_FREE( range->buffer );
+      range->buffer = NULL;
+    }
+  }
+
+
+  static void
+  mtf_free_ebdt( MTF_EbdtRec*  ebdt,
+                 FT_Stream     stream )
+  {
+    FT_Memory  memory = stream->memory;
+
+
+    if ( ebdt->strikes )
+    {
+      FT_FREE( ebdt->strikes );
+      ebdt->strikes = NULL;
+    }
+    if ( stream->read && ebdt->data )
+      FT_FREE( ebdt->data );
+    ebdt->data = NULL;
+  }
+
+
+  static void
+  mtf_free_ebct( MTF_EbctRec*  ebct,
+                 FT_Stream     stream )
+  {
+    FT_Memory  memory = stream->memory;
+    FT_UShort  i;
+
+
+    if ( ebct->offsets )
+    {
+      FT_FREE( ebct->offsets );
+      ebct->offsets = NULL;
+    }
+    i = 0;
+    if ( ebct->num_indices )
+    {
+      do
+      {
+        FT_FREE( ebct->indices[i].buffer );
+        ebct->indices[i].buffer = NULL;
+        i++;
+      } while ( i < ebct->num_indices );
+      FT_FREE( ebct->indices );
+      ebct->indices = NULL;
+    }
+  }
+
+
+  static void
+  mtf_free_hint( MTF_HintTableRec*  hint,
+                 FT_Stream          stream )
+  {
+    FT_Memory  memory = stream->memory;
+
+
+    if ( hint->data )
+    {
+      FT_FREE( hint->data );
+      hint->data = NULL;
+    }
+    if ( stream->read && hint->hints )
+    {
+      FT_FREE( hint->hints );
+      hint->hints = NULL;
+    }
+  }
+
+
   void
   free_font_record( MTF_Font   font,
                     FT_Stream  stream )
   {
     FT_Memory  memory = stream->memory;
-    FT_UShort  i;
 
 
     if ( !font )
@@ -493,111 +670,19 @@
     if ( font->tables )
       FT_FREE( font->tables );
 
-    if ( font->cmap.offsets )
-    {
-      FT_FREE( font->cmap.offsets );
-      font->cmap.offsets = NULL;
-    }
-
-    if ( font->cmap.num_groups )
-    {
-      i = 0;
-      do
-      {
-        FT_FREE( font->cmap.groups[i].buffer );
-        font->cmap.groups[i].buffer = NULL;
-        i++;
-      } while ( i < font->cmap.num_groups );
-      FT_FREE( font->cmap.groups );
-      font->cmap.groups = NULL;
-    }
-
-    if ( font->cmap.num_tables )
-    {
-      i = 0;
-      do
-      {
-        FT_FREE( font->cmap.tables[i].codes );
-        font->cmap.tables[i].codes = NULL;
-        i++;
-      } while ( i < font->cmap.num_tables );
-      FT_FREE( font->cmap.tables );
-      font->cmap.tables = NULL;
-    }
-
-    memory = stream->memory;
-    if ( font->info.names )
-    {
-      FT_FREE( font->info.names );
-      font->info.names = NULL;
-    }
-    if ( font->head.classes )
-    {
-      FT_FREE( font->head.classes );
-      font->head.classes = NULL;
-    }
-    if ( font->glyf.classes )
-    {
-      FT_FREE( font->glyf.classes );
-      font->glyf.classes = NULL;
-    }
-    if ( stream->read && font->glyf.data )
-      FT_FREE( font->glyf.data );
-    font->glyf.data = NULL;
-
-    memory = stream->memory;
-    if ( font->cbox.buffer )
-    {
-      FT_FREE( font->cbox.buffer );
-      font->cbox.buffer = NULL;
-    }
-    if ( font->lsbw.buffer )
-    {
-      FT_FREE( font->lsbw.buffer );
-      font->lsbw.buffer = NULL;
-    }
-    if ( font->ebdt.strikes )
-    {
-      FT_FREE( font->ebdt.strikes );
-      font->ebdt.strikes = NULL;
-    }
-    if ( stream->read && font->ebdt.data )
-      FT_FREE( font->ebdt.data );
-    font->ebdt.data = NULL;
-
-    memory = stream->memory;
-    if ( font->ebct.offsets )
-    {
-      FT_FREE( font->ebct.offsets );
-      font->ebct.offsets = NULL;
-    }
-    i = 0;
-    if ( font->ebct.num_indices )
-    {
-      do
-      {
-        FT_FREE( font->ebct.indices[i].buffer );
-        font->ebct.indices[i].buffer = NULL;
-        i++;
-      } while ( i < font->ebct.num_indices );
-      FT_FREE( font->ebct.indices );
-      font->ebct.indices = NULL;
-    }
-
-    memory = stream->memory;
-    if ( font->hint.data )
-    {
-      FT_FREE( font->hint.data );
-      font->hint.data = NULL;
-    }
-    if ( stream->read && font->hint.hints )
-    {
-      FT_FREE( font->hint.hints );
-      font->hint.hints = NULL;
-    }
+    mtf_free_cmap( &font->cmap, stream );
+    mtf_free_info( &font->info, stream );
+    mtf_free_head( &font->head, stream );
+    mtf_free_glyf( &font->glyf, stream );
+    mtf_free_range( &font->cbox, stream );
+    mtf_free_range( &font->lsbw, stream );
+    mtf_free_ebdt( &font->ebdt, stream );
+    mtf_free_ebct( &font->ebct, stream );
+    mtf_free_hint( &font->hint, stream );
 
     FT_MEM_ZERO( font, sizeof ( *font ) );
   }
+
 
 
   void
@@ -708,7 +793,10 @@
       vec[i].y += dy;
     }
 
-    for ( i = glyph->outline.n_points != 0; i < n; i++ )
+    i = 0;
+    if ( glyph->outline.n_points )
+      i = 1;
+    for ( ; i < n; i++ )
       mt_add_point( glyph, vec[i].x, vec[i].y, 1 );
   }
 
@@ -729,7 +817,10 @@
       vec[i].y += dy;
     }
 
-    for ( i = glyph->outline.n_points != 0; i < n; i++ )
+    i = 0;
+    if ( glyph->outline.n_points )
+      i = 1;
+    for ( ; i < n; i++ )
       mt_add_point( glyph, vec[i].x, vec[i].y, ( i & 1 ) ^ 1 );
   }
 
@@ -1093,7 +1184,7 @@
 
 
   /* build the outline of `glyph_index' into `glyph' */
-  FT_Error
+  FT_ULong
   get_glyph( MTF_Font  font,
              MT_Glyph  glyph,
              FT_ULong  glyph_index )
@@ -1424,12 +1515,100 @@
                                       (len) ) != 0 )
 
 
-  static FT_Error
+  /* RE: the parser and its per-table loaders carry errors as FT_ULong   */
+  /* (the MT_Err_* codes become large positive constants).  The         */
+  /* vendor's block layout depends on this: gcc 4.1 predicts paths to   */
+  /* a positive constant return as taken but negative ones as not.     */
+  /* Every table, including `info', `head' and `hint', has its own     */
+  /* loader inlined into MTF_Parser_File.                               */
+
+  static FT_ULong
+  mtf_load_info( MTF_Font   font,
+                FT_Stream  stream )
+  {
+    FT_Memory     memory;
+    FT_ULong      error;
+    FT_UShort     i;
+    FT_ULong      offset;
+    MTF_Table     table;
+    MTF_InfoRec*  info;
+
+
+    /* `info' */
+    for ( i = 0; i < font->num_tables; i++ )
+    {
+      table = font->tables + i;
+      if ( !memcmp( table->tag, "info", 4 ) )
+        break;
+    }
+    if ( i == font->num_tables )
+      return MT_Err_Invalid_File;
+
+    info   = &font->info;
+    offset = table->offset;
+    if ( MT_READ_AT( offset, info, 100 ) )
+      return error;
+    memory = stream->memory;
+    if ( info->num_faces == 0 )
+      return MT_Err_Invalid_Table;
+    if ( FT_Alloc( memory, info->num_faces * 52,
+                   (void**)&font->info.names ) )
+      return MT_Err_Invalid_Table;
+    if ( MT_READ_AT( offset + 100, info->names,
+                     info->num_faces * 52 ) )
+      return error;
+
+    return 0;
+  }
+
+
+  static FT_ULong
+  mtf_load_head( MTF_Font   font,
+                FT_Stream  stream )
+  {
+    FT_Memory     memory;
+    FT_ULong      error;
+    FT_UShort     i;
+    FT_ULong      offset;
+    MTF_Table     table;
+    MTF_HeadRec*  head;
+
+
+    /* `head' */
+    for ( i = 0; i < font->num_tables; i++ )
+    {
+      table = font->tables + i;
+      if ( !memcmp( table->tag, "head", 4 ) )
+        goto Found_Head;
+    }
+    return MT_Err_Invalid_File;
+
+  Found_Head:
+
+    head   = &font->head;
+    offset = table->offset;
+    if ( MT_READ_AT( offset, head, 20 ) )
+      return error;
+    memory = stream->memory;
+    if ( head->num_classes == 0 )
+      return MT_Err_Invalid_Table;
+    if ( FT_Alloc( memory, head->num_classes * 12,
+                   (void**)&font->head.classes ) )
+      return MT_Err_Invalid_Table;
+    if ( MT_READ_AT( offset + 20, head->classes,
+                     head->num_classes * 12 ) )
+      return error;
+
+    return 0;
+  }
+
+
+  static FT_ULong
   mtf_load_cmap( MTF_Font   font,
                  FT_Stream  stream )
   {
     FT_Memory       memory = stream->memory;
-    FT_Error        error;
+    FT_ULong        error;
     MTF_CMapRec*    cmap;
     MTF_Table       table;
     FT_UShort       i, j, k;
@@ -1535,11 +1714,11 @@
   }
 
 
-  static FT_Error
+  static FT_ULong
   mtf_load_glyf( MTF_Font   font,
                  FT_Stream  stream )
   {
-    FT_Error      error;
+    FT_ULong      error;
     MTF_GlyfRec*  glyf;
     MTF_Table     table;
     FT_UShort     i;
@@ -1578,12 +1757,12 @@
   }
 
 
-  static FT_Error
+  static FT_ULong
   mtf_load_glyf_data( MTF_Font   font,
                       FT_Stream  stream )
   {
     FT_Memory     memory = stream->memory;
-    FT_Error      error;
+    FT_ULong      error;
     MTF_GlyfRec*  glyf;
     MTF_Table     table;
     FT_UShort     i;
@@ -1617,12 +1796,12 @@
   }
 
 
-  static FT_Error
+  static FT_ULong
   mtf_load_cbox( MTF_Font   font,
                  FT_Stream  stream )
   {
     FT_Memory      memory = stream->memory;
-    FT_Error       error;
+    FT_ULong       error;
     MTF_RangeRec*  range;
     MTF_Table  table;
     FT_UShort  i;
@@ -1640,8 +1819,8 @@
       return 0;
 
     range       = &font->cbox;
-    range->size = table->length;
     offset      = table->offset;
+    range->size = table->length;
     if ( range->size == 0 )
       return MT_Err_Invalid_File;
     if ( FT_ALLOC( font->cbox.buffer, range->size ) )
@@ -1654,19 +1833,19 @@
     range->num     = p[1];
     range->starts  = p + 2;
     range->ends    = range->starts + range->num;
-    range->flags   = range->ends   + range->num;
+    range->flags   = (FT_Pointer*)( range->ends + range->num );
     range->data    = (FT_Byte*)( range->flags + range->num );
 
     return 0;
   }
 
 
-  static FT_Error
+  static FT_ULong
   mtf_load_lsbw( MTF_Font   font,
                  FT_Stream  stream )
   {
     FT_Memory      memory = stream->memory;
-    FT_Error       error;
+    FT_ULong       error;
     MTF_RangeRec*  range;
     MTF_Table  table;
     FT_UShort  i;
@@ -1684,8 +1863,8 @@
       return 0;
 
     range       = &font->lsbw;
-    range->size = table->length;
     offset      = table->offset;
+    range->size = table->length;
     if ( range->size == 0 )
       return MT_Err_Invalid_File;
     if ( FT_ALLOC( font->lsbw.buffer, range->size ) )
@@ -1698,19 +1877,19 @@
     range->num     = p[1];
     range->starts  = p + 2;
     range->ends    = range->starts + range->num;
-    range->flags   = range->ends   + range->num;
+    range->flags   = (FT_Pointer*)( range->ends + range->num );
     range->data    = (FT_Byte*)( range->flags + range->num );
 
     return 0;
   }
 
 
-  static FT_Error
+  static FT_ULong
   mtf_load_ebdt( MTF_Font   font,
                  FT_Stream  stream )
   {
     FT_Memory     memory = stream->memory;
-    FT_Error      error;
+    FT_ULong      error;
     MTF_EbdtRec*  ebdt;
     MTF_Table     table;
     FT_UShort     i;
@@ -1750,12 +1929,12 @@
   }
 
 
-  static FT_Error
+  static FT_ULong
   mtf_load_ebct( MTF_Font   font,
                  FT_Stream  stream )
   {
     FT_Memory     memory = stream->memory;
-    FT_Error      error;
+    FT_ULong      error;
     MTF_EbctRec*  ebct;
     MTF_Table     table;
     FT_UShort     i, k;
@@ -1842,18 +2021,61 @@
   }
 
 
-  FT_Error
+  static FT_ULong
+  mtf_load_hint( MTF_Font   font,
+                 FT_Stream  stream )
+  {
+    FT_Memory          memory;
+    FT_ULong           error;
+    FT_UShort          i;
+    FT_ULong           offset;
+    MTF_Table          table;
+    MTF_HintTableRec*  hint;
+
+
+    /* `hint' */
+    memory = stream->memory;
+    for ( i = 0; i < font->num_tables; i++ )
+    {
+      table = font->tables + i;
+      if ( !memcmp( table->tag, "hint", 4 ) )
+        break;
+    }
+    if ( i == font->num_tables )
+      return 0;
+
+    hint   = &font->hint;
+    offset = table->offset;
+    if ( MT_READ_AT( offset, hint, 8 ) )
+      return error;
+    if ( hint->num == 0 )
+      return MT_Err_Invalid_File;
+    if ( FT_Alloc( stream->memory, hint->num * 24,
+                   (void**)&font->hint.hints ) )
+      return MT_Err_Invalid_File;
+    if ( MT_READ_AT( offset + 8, hint->hints, hint->num * 24 ) )
+      return error;
+
+    if ( !stream->read )
+      hint->data = stream->base + table->offset;
+    else
+    {
+      if ( FT_ALLOC( font->hint.data, table->length ) )
+        return MT_Err_Invalid_File;
+      MT_READ_AT( table->offset, hint->data, table->length );
+    }
+
+    return error;
+  }
+
+
+  FT_ULong
   MTF_Parser_File( MTF_Font   font,
                    FT_Stream  stream )
   {
     FT_Memory          memory = stream->memory;
-    FT_Error           error;
-    FT_UShort          i;
+    FT_ULong           error;
     FT_ULong           size;
-    MTF_Table          table;
-    MTF_InfoRec*       info;
-    MTF_HeadRec*       head;
-    MTF_HintTableRec*  hint;
 
 
     FT_MEM_ZERO( font, sizeof ( *font ) );
@@ -1877,50 +2099,9 @@
     if ( MT_READ_AT( 16, font->tables, size ) )
       return error;
 
-    /* `info' */
-    for ( i = 0; i < font->num_tables; i++ )
-    {
-      table = font->tables + i;
-      if ( !memcmp( table->tag, "info", 4 ) )
-        break;
-    }
-    if ( i == font->num_tables )
-      return MT_Err_Invalid_File;
-
-    info = &font->info;
-    if ( MT_READ_AT( table->offset, info, 100 ) )
-      return error;
-    if ( info->num_faces == 0 )
-      return MT_Err_Invalid_Table;
-    if ( FT_Alloc( stream->memory, info->num_faces * 52,
-                   (void**)&font->info.names ) )
-      return MT_Err_Invalid_Table;
-    if ( MT_READ_AT( table->offset + 100, info->names,
-                     info->num_faces * 52 ) )
-      return error;
-
-    /* `head' */
-    for ( i = 0; i < font->num_tables; )
-    {
-      table = font->tables + i++;
-      if ( !memcmp( table->tag, "head", 4 ) )
-        break;
-    }
-    /* RE: there is no check whether the table was found */
-
-    head = &font->head;
-    if ( MT_READ_AT( table->offset, head, 20 ) )
-      return error;
-    if ( head->num_classes == 0 )
-      return MT_Err_Invalid_Table;
-    if ( FT_Alloc( stream->memory, head->num_classes * 12,
-                   (void**)&font->head.classes ) )
-      return MT_Err_Invalid_Table;
-    if ( MT_READ_AT( table->offset + 20, head->classes,
-                     head->num_classes * 12 ) )
-      return error;
-
-    if ( ( error = mtf_load_cmap( font, stream ) )                    ||
+    if ( ( error = mtf_load_info( font, stream ) )                    ||
+         ( error = mtf_load_head( font, stream ) )                    ||
+         ( error = mtf_load_cmap( font, stream ) )                    ||
          ( error = mtf_load_glyf( font, stream ) )                    ||
          ( error = mtf_load_glyf_data( font, stream ) )               ||
          ( error = mtf_load_cbox( font, stream ) )                    ||
@@ -1929,38 +2110,7 @@
          ( error = mtf_load_ebct( font, stream ) )                    )
       return error;
 
-    /* `hint' */
-    memory = stream->memory;
-    for ( i = 0; i < font->num_tables; i++ )
-    {
-      table = font->tables + i;
-      if ( !memcmp( table->tag, "hint", 4 ) )
-        break;
-    }
-    if ( i == font->num_tables )
-      return error;
-
-    hint = &font->hint;
-    if ( MT_READ_AT( table->offset, hint, 8 ) )
-      return error;
-    if ( hint->num == 0 )
-      return MT_Err_Invalid_File;
-    if ( FT_Alloc( stream->memory, hint->num * 24,
-                   (void**)&font->hint.hints ) )
-      return MT_Err_Invalid_File;
-    if ( MT_READ_AT( table->offset + 8, hint->hints, hint->num * 24 ) )
-      return error;
-
-    if ( !stream->read )
-      hint->data = stream->base + table->offset;
-    else
-    {
-      if ( FT_ALLOC( font->hint.data, table->length ) )
-        return MT_Err_Invalid_File;
-      MT_READ_AT( table->offset, hint->data, table->length );
-    }
-
-    return error;
+    return mtf_load_hint( font, stream );
   }
 
 
@@ -2001,8 +2151,9 @@
       return FT_Err_Unknown_File_Format;
     }
 
-    face->root.num_faces       = face->font.info.num_faces;
-    face->root.face_index      = face_index;
+    /* The order of these independent assignments decides how gcc       */
+    /* schedules the stores and shares constant registers; this order   */
+    /* reproduces the vendor code (found by search, see notes 24).      */
     face->root.face_flags      = FT_FACE_FLAG_SCALABLE | FT_FACE_FLAG_HORIZONTAL;
     face->root.style_flags     = 0;
     face->root.num_glyphs      = face->font.head.num_glyphs;
@@ -2011,17 +2162,18 @@
     face->root.num_fixed_sizes = 0;
     face->root.available_sizes = NULL;
     face->root.num_charmaps    = 0;
-
-    face->root.bbox.xMin    = 0;
-    face->root.bbox.yMin    = -36;
-    face->root.bbox.xMax    = 256;
-    face->root.bbox.yMax    = 220;
-    face->root.units_per_EM = 256;
+    face->root.max_advance_height  = 256;
     face->root.ascender     = 220;
+    face->root.num_faces       = face->font.info.num_faces;
+    face->root.face_index      = face_index;
     face->root.descender    = -36;
     face->root.height       = 294;
     face->root.max_advance_width   = 256;
-    face->root.max_advance_height  = 256;
+    face->root.units_per_EM = 256;
+    face->root.bbox.xMax    = 256;
+    face->root.bbox.xMin    = 0;
+    face->root.bbox.yMin    = -36;
+    face->root.bbox.yMax    = 220;
     face->root.underline_position  = -22;
     face->root.underline_thickness = 12;
 
@@ -2050,50 +2202,60 @@
     MTF_BitmapColors   colors;
     FT_Byte*           p;
     FT_Byte*           bits;
-    FT_ULong           i, idx, offset = 0;
+    FT_ULong           i, idx, offset;
     FT_UInt            x, y, bit;
     FT_Error           error;
+    FT_Bitmap*         bitmap;
+    FT_ULong           offsets, bitpos;
+    FT_UShort          x_ppem, y_ppem;
 
 
     if ( glyph_index < 4 )
       return MT_Err_Not_Found;
 
-    face = (MT_Face)slot->root.face;
-    ebdt = &face->font.ebdt;
+    face   = (MT_Face)slot->root.face;
+    ebdt   = &face->font.ebdt;
+    offset = 0;
 
+    x_ppem = size->metrics.x_ppem;
+    y_ppem = size->metrics.y_ppem;
     for ( i = 0; i < ebdt->num; i++ )
     {
       strike = ebdt->strikes + i;
-      if ( strike->y_ppem == size->metrics.y_ppem &&
-           strike->x_ppem == size->metrics.x_ppem )
+      if ( strike->y_ppem == y_ppem && strike->x_ppem == x_ppem )
         break;
     }
     if ( i == ebdt->num )
       return MT_Err_Not_Found;
 
     strike = ebdt->strikes + i;
+    glyph_index -= 4;
     if ( strike->indexed )
       idx = get_embeded_index_by_glyph_index( &face->font,
-                                              (FT_UShort)( glyph_index - 4 ),
+                                              glyph_index,
                                               strike->indexed );
     else
-      idx = (FT_UShort)( glyph_index - 4 );
+      idx = glyph_index;
     if ( idx == MT_Err_Not_Found )
       return MT_Err_Not_Found;
 
     p = ebdt->data + strike->offset;
     FT_MEM_COPY( &header,  p, sizeof ( header ) );
+    offsets = header.offsets;
+    bitpos  = header.bits;
     FT_MEM_COPY( &metrics, p + header.metrics + idx * 5, 5 );
     FT_MEM_COPY( &colors,  p + header.colors, 8 );
 
+    bitmap = &slot->root.bitmap;
+
     slot->root.outline.n_points    = 0;
     slot->root.outline.n_contours  = 0;
-    slot->root.bitmap.num_grays    = 256;
+    bitmap->num_grays    = 256;
     slot->root.num_subglyphs       = 0;
-    slot->root.bitmap.pixel_mode   = FT_PIXEL_MODE_GRAY;
-    slot->root.bitmap.width        = metrics.width;
-    slot->root.bitmap.rows         = metrics.height;
-    slot->root.bitmap.pitch        = metrics.width;
+    bitmap->pixel_mode   = FT_PIXEL_MODE_GRAY;
+    bitmap->width        = metrics.width;
+    bitmap->rows         = metrics.height;
+    bitmap->pitch        = metrics.width;
 
     error = ft_glyphslot_alloc_bitmap( &slot->root,
                                        metrics.width * metrics.height );
@@ -2102,29 +2264,29 @@
 
     if ( strike->format == 1 )
     {
-      if ( idx * 4 < ( ( header.bits - header.offsets ) & ~63UL ) )
+      if ( idx * 4 < ( header.bits - header.offsets ) / 64 * 64 )
       {
-        FT_Byte*  q   = p + header.offsets + ( ( idx * 4 ) & ~63UL );
-        FT_Byte*  r   = mri + ( ( idx * 4 ) & 63 );
+        FT_Byte*  q   = p + offsets + idx * 4 / 64 * 64;
+        FT_UInt   j   = ( idx * 4 ) & 63;
         FT_ULong  mul = 1;
         FT_Int    k;
 
 
         for ( k = 0; k < 4; k++ )
         {
-          offset += mul * q[*r++];
+          offset += mul * q[mri[j + k]];
           mul   <<= 8;
         }
       }
       else
-        FT_MEM_COPY( &offset, p + header.offsets + idx * 4, 4 );
+        FT_MEM_COPY( &offset, p + offsets + idx * 4, 4 );
 
-      bits = p + header.bits + offset;
+      bits = p + bitpos + offset;
       for ( y = 0; y < metrics.height; y++ )
         for ( x = 0; x < metrics.width; x++ )
         {
           bit = y * metrics.width + x;
-          slot->root.bitmap.buffer[y * slot->root.bitmap.pitch + x] =
+          bitmap->buffer[y * bitmap->pitch + x] =
             (FT_Byte)colors.colors[( bits[bit >> 3] >> ( ~bit & 7 ) ) & 1];
         }
     }
@@ -2169,9 +2331,16 @@
     FT_Int          i, n;
     FT_Pos          x, y, xMin, xMax, yMin, yMax;
     FT_UInt         x_ppem, y_ppem;
+    MT_Outline      outline;
+    FT_Outline*     target;
 
     FT_UNUSED( load_flags );
 
+
+    if ( glyph_index < 4 )
+      glyph_index = 0;
+    else
+      glyph_index -= 4;
 
     face   = (MT_Face)slot->root.face;
     memory = face->root.memory;
@@ -2179,52 +2348,53 @@
     if ( !glyph )
       return MT_Err_Out_Of_Memory_FT;
 
-    error = get_glyph( &face->font, glyph,
-                       glyph_index < 4 ? 0 : glyph_index - 4 );
+    error = get_glyph( &face->font, glyph, glyph_index );
     if ( error )
     {
       free_glyph_slot( glyph, memory );
       return error;
     }
 
+    outline           = &glyph->outline;
     loader            = slot->root.internal->loader;
     slot->root.format = FT_GLYPH_FORMAT_OUTLINE;
     x_ppem            = size->metrics.x_ppem;
     y_ppem            = size->metrics.y_ppem;
 
-    error = FT_GlyphLoader_CheckPoints( loader, glyph->outline.n_points,
-                                        glyph->outline.n_contours );
+    error = FT_GlyphLoader_CheckPoints( loader, outline->n_points,
+                                        outline->n_contours );
     if ( error )
     {
       free_glyph_slot( glyph, memory );
       return error;
     }
 
-    n = glyph->outline.n_points;
-    for ( i = 0; i < n; i++ )
-      glyph->outline.points[i].y += face->root.descender;
+    target = &loader->base.outline;
+    n      = outline->n_points;
+    for ( i = 0; i < outline->n_points; i++ )
+      outline->points[i].y += face->root.descender;
 
     if ( n == 0 )
       xMin = xMax = yMin = yMax = 0;
     else
     {
-      xMin = xMax = (FT_Pos)( x_ppem * glyph->outline.points[0].x ) >> 2;
-      yMin = yMax = (FT_Pos)( y_ppem * glyph->outline.points[0].y ) >> 2;
+      xMin = xMax = (FT_Pos)( x_ppem * outline->points[0].x ) >> 2;
+      yMin = yMax = (FT_Pos)( y_ppem * outline->points[0].y ) >> 2;
 
-      for ( i = 0; i < glyph->outline.n_points; i++ )
+      for ( i = 0; i < outline->n_points; i++ )
       {
-        loader->base.outline.points[i].x =
-          (FT_Pos)( x_ppem * glyph->outline.points[i].x ) >> 2;
-        loader->base.outline.points[i].y =
-          (FT_Pos)( y_ppem * glyph->outline.points[i].y ) >> 2;
-        loader->base.outline.tags[i] = glyph->outline.tags[i];
+        target->points[i].x =
+          (FT_Pos)( x_ppem * outline->points[i].x ) >> 2;
+        target->points[i].y =
+          (FT_Pos)( y_ppem * outline->points[i].y ) >> 2;
+        target->tags[i] = outline->tags[i];
 
-        x = (FT_Pos)( x_ppem * glyph->outline.points[i].x ) >> 2;
+        x = (FT_Pos)( x_ppem * outline->points[i].x ) >> 2;
         if ( x < xMin )
           xMin = x;
         if ( x > xMax )
           xMax = x;
-        y = (FT_Pos)( y_ppem * glyph->outline.points[i].y ) >> 2;
+        y = (FT_Pos)( y_ppem * outline->points[i].y ) >> 2;
         if ( y < yMin )
           yMin = y;
         if ( y > yMax )
@@ -2232,28 +2402,30 @@
       }
     }
 
-    for ( i = 0; i < glyph->outline.n_contours; i++ )
-      loader->base.outline.contours[i] = glyph->outline.contours[i];
+    for ( i = 0; i < outline->n_contours; i++ )
+      target->contours[i] = outline->contours[i];
 
-    loader->base.outline.n_points   = glyph->outline.n_points;
-    loader->base.outline.n_contours = glyph->outline.n_contours;
+    /* RE: statement order as the vendor's instruction schedule implies */
+    target->n_points   = outline->n_points;
+    slot->root.outline.points     = target->points;
+    target->n_contours = outline->n_contours;
 
-    slot->root.outline.n_points   = glyph->outline.n_points;
-    slot->root.outline.points     = loader->base.outline.points;
-    slot->root.outline.contours   = loader->base.outline.contours;
-    slot->root.outline.tags       = loader->base.outline.tags;
-    slot->root.outline.n_contours = glyph->outline.n_contours;
+    slot->root.outline.n_points   = target->n_points;
+    slot->root.outline.contours   = target->contours;
+    slot->root.outline.tags       = target->tags;
+    slot->root.outline.n_contours = target->n_contours;
+
+    slot->root.linearHoriAdvance    = ( x_ppem * glyph->advance ) >> 2;
+    slot->root.linearVertAdvance    = ( y_ppem * glyph->vadvance ) >> 2;
 
     slot->root.metrics.width        = xMax - xMin;
     slot->root.metrics.height       = yMax - yMin;
     slot->root.metrics.horiBearingX = xMin;
     slot->root.metrics.horiBearingY = yMax;
     slot->root.metrics.horiAdvance  = ( x_ppem * glyph->advance ) >> 2;
-    slot->root.metrics.vertBearingX = -( xMax - xMin ) >> 1;
+    slot->root.metrics.vertBearingX = -slot->root.metrics.width >> 1;
     slot->root.metrics.vertBearingY = size->metrics.ascender - yMax;
     slot->root.metrics.vertAdvance  = ( y_ppem * glyph->vadvance ) >> 2;
-    slot->root.linearHoriAdvance    = ( x_ppem * glyph->advance ) >> 2;
-    slot->root.linearVertAdvance    = ( y_ppem * glyph->vadvance ) >> 2;
 
     free_glyph_slot( glyph, memory );
     return 0;

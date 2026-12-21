@@ -164,7 +164,9 @@ FT_BEGIN_HEADER
     FT_ULong   num;
     FT_ULong*  starts;
     FT_ULong*  ends;
-    FT_ULong*  flags;
+    FT_Pointer*  flags;   /* RE: 32-bit words, only tested for non-zero; */
+                          /* pointer-typed in the vendor build (gcc's   */
+                          /* null-pointer branch prediction shows it)   */
     FT_Byte*   data;
     FT_Byte*   buffer;
     FT_ULong   size;
@@ -316,6 +318,14 @@ FT_BEGIN_HEADER
   } MT_BoxRec, *MT_Box;
 
 
+  typedef struct  MT_VectorRec_
+  {
+    FT_Pos  x;
+    FT_Pos  y;
+
+  } MT_VectorRec, *MT_Vector;
+
+
   /* the outline being built, in font units (centred on the em box) */
   typedef struct  MT_OutlineRec_
   {
@@ -324,7 +334,7 @@ FT_BEGIN_HEADER
     FT_Short    max_points;    /* in units of 128 points */
     FT_UInt     width;
     FT_UInt     height;
-    FT_Vector*  points;
+    MT_Vector   points;
     FT_Byte*    tags;
     FT_Short*   contours;
 
