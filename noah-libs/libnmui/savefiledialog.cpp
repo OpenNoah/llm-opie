@@ -52,30 +52,9 @@
 
 NMSaveFileView * NMSaveFileDialog::fileView = 0;
 
-void NMSaveFileDialog::ButtonClicked( WindowDecorationInterface::Button button )
+void NMSaveFileView::contentsMousePressEvent( QMouseEvent * e )
 {
-	// Title-bar buttons: 4 delete, 5 rename, 6 select all / none. Every exit flushes.
-	switch ( button ) {
-	case 4:
-		if ( bDeleteAbled )
-			fileView->del();
-		break;
-	case 5:
-		if ( bRenameAbled )
-			fileView->rename();
-		break;
-	case 6:
-		// Unlike NMFileBrowser, the flag is tested before it is toggled.
-		if ( bSelAllOn )
-			fileView->selectAll();
-		else
-			fileView->deselectAll();
-		bSelAllOn = !bSelAllOn;
-		break;
-	default:
-		break;
-	}
-	system( "sync;cat /proc/jz/ssfdc" );
+	QListView::contentsMousePressEvent( e );
 }
 
 
@@ -113,98 +92,17 @@ void NMSaveFileView::del()
 }
 
 
-void NMSaveFileView::parentDir()
+void NMSaveFileView::selectAll()
 {
-	setDir( currentDir + "./.." );
-}
-
-
-void NMSaveFileView::newFolder()
-{
-	int t = 1;
-	NMSaveFileItem * i;
-	QString nd = currentDir + "/NewFolder";
-
-	while ( QFile( nd ).exists() ) {
-		nd.sprintf( "%s/NewFolder (%d)", (const char *) currentDir, t++ );
-	}
-
-	if ( mkdir( (const char *) nd, 0777 ) != 0 ) {
-		QMessageBox::warning( this, tr( "New folder" ),
-			tr( "Folder creation failed!" ),
-			tr( "Ok" ) );
+	// Only the non-directories are selected. The vendor has a never-used local
+	// QStringList (constructed and destroyed only).
+	QStringList unusedList;
+	NMSaveFileItem * it = (NMSaveFileItem *) firstChild();
+	if ( it == 0 )
 		return;
-	}
-
-	if ( ( i = (NMSaveFileItem *) firstChild() ) == 0 )
-		return;
-
-	while ( i ) {
-		if ( i->isDir() && ( i->getFilePath() == nd ) ) {
-			setCurrentItem( i );
-			rename();
-			break;
-		}
-		i = (NMSaveFileItem *) i->nextSibling();
-	}
-}
-
-
-// The chosen file: the list's directory + "/" + the name in the line edit.
-QString NMSaveFileDialog::GetSaveFileName()
-{
-	return fileView->cd() + "/" + fileNameEdit->text();
-}
-
-
-void NMSaveFileDialog::accept()
-{
-	// An empty name: warning. A single selected directory is opened in the list. In
-	// /mnt (the storage roots) nothing can be saved. A name that is a directory opens it
-	// and clears the line edit; an existing file asks "replace?" first. A name that is
-	// not a valid URL is silently ignored (vendor).
-	if ( fileNameEdit->text().isNull() || fileNameEdit->text().isEmpty() ) {
-		QMessageBox::warning( this, tr( "Warning" ),
-			tr( "Please input filename first." ), tr( "&Ok" ) );
-		return;
-	}
-	if ( fileView->isMultiSelection() ) {
-		NMSaveFileItem * i = firstChild();
-		if ( i ) {
-			do {
-				if ( i->isSelected() )
-					goto selected;
-				i = (NMSaveFileItem *) i->nextSibling();
-			} while ( i );
-		}
-	} else if ( selectedItem() ) {
-selected:
-		if ( !fileView->isMultiSelection() && selectedItem()->isDir() ) {
-			fileView->setDir( selectedItem()->getFilePath() );
-			return;
-		}
-	}
-	if ( fileView->cd().compare( "/mnt" ) == 0 ) {
-		QMessageBox::warning( this, tr( "Warning" ),
-			tr( "Can't save here." ), tr( "&Ok" ) );
-		return;
-	}
-	QString name = fileView->cd() + "/" + fileNameEdit->text();
-	QUrl url( name );
-	if ( url.isValid() ) {
-		QFileInfo fi( name );
-		if ( fi.isDir() ) {
-			fileView->setDir( name );
-			fileNameEdit->setText( "" );
-		} else {
-			if ( fi.exists() ) {
-				if ( QMessageBox::warning( this, tr( "warning" ), tr( "replace?" ),
-						tr( "Yes" ), tr( "No" ) ) != 0 )
-					return;
-			}
-			QDialog::accept();
-			emit lostFocus();
-		}
+	for ( ; it != 0; it = (NMSaveFileItem *) it->nextSibling() ) {
+		if ( !it->isDir() )
+			setSelected( it, TRUE );
 	}
 }
 
@@ -400,12 +298,6 @@ void NMSaveFileView::paste()
 }
 
 
-void NMSaveFileDialog::setNameFilter( const QString & nameFilter )
-{
-	fileView->setNameFilter( nameFilter );
-}
-
-
 void NMSaveFileView::setNameFilter( const QString & nameFilter )
 {
 	m_NameFilter = nameFilter;
@@ -422,20 +314,28 @@ void NMSaveFileDialog::cardMessage( const QCString & msg, const QByteArray & )
 
 void NMSaveFileView::chPerm()
 {
-	// The selected paths are collected, and the question is asked only when at least
-	// one item is selected. No chmod: Yes only refreshes the list. `unused` is a
-	// never-read vendor local.
-	QStringList list;
-	QString unused;
-	for ( NMSaveFileItem * i = (NMSaveFileItem *) firstChild(); i; i = (NMSaveFileItem *) i->nextSibling() )
-		if ( i->isSelected() )
-			list.append( i->getFilePath() );
-	if ( list.count() == 0 )
-		return;
-	if ( QMessageBox::warning( this, tr( "Change permissions" ),
-				tr( "Are you sure?" ), tr( "Yes" ),
-				tr( "No" ) ) == 0 )
+	// The upstream Opie FileView::chPerm without the filePermissions dialog: the
+	// selected paths are collected, and the question is asked only when at least one
+	// item is selected. No chmod: Yes only refreshes the list. `cmd` is a never-used
+	// upstream local; this upstream form (early return, while loop) is the one that
+	// compiles to the vendor's code.
+	NMSaveFileItem * i;
+	QStringList fl;
+	QString cmd;
+
+	if ( ( i = (NMSaveFileItem *) firstChild() ) == 0 ) return;
+
+	while ( i ) {
+		if ( i->isSelected() ) {
+			fl += i->getFilePath();
+		}
+		i = (NMSaveFileItem *) i->nextSibling();
+	}
+	if ( fl.count() < 1 ) return;
+	if ( QMessageBox::warning( this, tr( "Change permissions" ), tr( "Are you sure?" ),
+				tr( "Yes" ), tr( "No" ) ) == 0 ) {
 		updateDir();
+	}
 }
 
 
@@ -450,19 +350,6 @@ void NMSaveFileView::updateDir()
 			(void)( currentDir == "/mnt" );
 	}
 	generateDir( currentDir );
-}
-
-
-void NMSaveFileView::itemClicked( QListViewItem * i )
-{
-	NMSaveFileItem * t = (NMSaveFileItem *) i;
-
-	if ( t == 0 )
-		return;
-	if ( t->isDir() )
-		setDir( t->getFilePath() );
-	else
-		emit selectedFileChanged( t->getFileName() );
 }
 
 
@@ -493,6 +380,43 @@ void NMSaveFileView::lastDir()
 	// history can hold duplicates), with the dead ASSERT of qvaluelist.h.
 	dirHistory.remove( dirHistory.last() );
 	generateDir( dir );
+}
+
+
+void NMSaveFileView::newFolder()
+{
+	int t = 1;
+	NMSaveFileItem * i;
+	QString nd = currentDir + "/NewFolder";
+
+	while ( QFile( nd ).exists() ) {
+		nd.sprintf( "%s/NewFolder (%d)", (const char *) currentDir, t++ );
+	}
+
+	if ( mkdir( (const char *) nd, 0777 ) != 0 ) {
+		QMessageBox::warning( this, tr( "New folder" ),
+			tr( "Folder creation failed!" ),
+			tr( "Ok" ) );
+		return;
+	}
+
+	if ( ( i = (NMSaveFileItem *) firstChild() ) == 0 )
+		return;
+
+	while ( i ) {
+		if ( i->isDir() && ( i->getFilePath() == nd ) ) {
+			setCurrentItem( i );
+			rename();
+			break;
+		}
+		i = (NMSaveFileItem *) i->nextSibling();
+	}
+}
+
+
+void NMSaveFileView::parentDir()
+{
+	setDir( currentDir + "./.." );
 }
 
 
@@ -582,6 +506,61 @@ void NMSaveFileView::generateDir( const QString & dir )
 	fd = open( path.local8Bit(), O_RDONLY );
 	fcntl( fd, F_SETSIG, SIGRTMIN + 1 );
 	fcntl( fd, F_NOTIFY, DN_DELETE | DN_CREATE | DN_RENAME );
+}
+
+
+void NMSaveFileDialog::accept()
+{
+	// An empty name: warning. A single selected directory is opened in the list. In
+	// /mnt (the storage roots) nothing can be saved. A name that is a directory opens it
+	// and clears the line edit; an existing file asks "replace?" first. A name that is
+	// not a valid URL is silently ignored (vendor).
+	// RE: 4 lines of strict diff: the vendor keeps &fileView in a saved register for the
+	// setDir call, ours reloads it from the GOT (as NMFileBrowser::accept). emu.py: 40 seeds,
+	// 0 mismatching.
+	if ( fileNameEdit->text().isNull() || fileNameEdit->text().isEmpty() ) {
+		QMessageBox::warning( this, tr( "Warning" ),
+			tr( "Please input filename first." ), tr( "&Ok" ) );
+		return;
+	}
+	if ( fileView->isMultiSelection() ) {
+		NMSaveFileItem * i = firstChild();
+		if ( i ) {
+			do {
+				if ( i->isSelected() )
+					goto selected;
+				i = (NMSaveFileItem *) i->nextSibling();
+			} while ( i );
+		}
+	} else if ( selectedItem() ) {
+selected:
+		if ( !fileView->isMultiSelection() && selectedItem()->isDir() ) {
+			fileView->setDir( selectedItem()->getFilePath() );
+			return;
+		}
+	}
+	if ( fileView->cd().compare( "/mnt" ) == 0 ) {
+		QMessageBox::warning( this, tr( "Warning" ),
+			tr( "Can't save here." ), tr( "&Ok" ) );
+		return;
+	}
+	QString name = fileView->cd() + "/" + fileNameEdit->text();
+	QUrl url( name );
+	if ( url.isValid() ) {
+		QFileInfo fi( name );
+		if ( fi.isDir() ) {
+			fileView->setDir( name );
+			fileNameEdit->setText( "" );
+		} else {
+			if ( fi.exists() ) {
+				if ( QMessageBox::warning( this, tr( "warning" ), tr( "replace?" ),
+						tr( "Yes" ), tr( "No" ) ) != 0 )
+					return;
+			}
+			QDialog::accept();
+			emit lostFocus();
+		}
+	}
 }
 
 
@@ -754,6 +733,12 @@ bool NMSaveFileItem::rename( const QString & name )
 }
 
 
+void NMSaveFileDialog::setNameFilter( const QString & nameFilter )
+{
+	fileView->setNameFilter( nameFilter );
+}
+
+
 void NMSaveFileDialog::updateDirMenu()
 {
 	// The path label: the view's directory decoded from GBK, with the storage prefixes
@@ -818,59 +803,14 @@ void NMSaveFileDialog::updateStateLabel()
 }
 
 
-void NMSaveFileView::rename()
-{
-	// The dialog only opens when exactly one item is selected (other counts: silent
-	// return). It is cached (rn; parent() = the view's parent) and the lostFocus ->
-	// endRenaming connect is made once.
-	itemToRename = (NMSaveFileItem *) currentItem();
-	if ( itemToRename == 0 )
-		return;
-	itemToRename->pixmap( 0 );               // vendor discards the result (quirk)
-	ensureItemVisible( itemToRename );
-	horizontalScrollBar()->setValue( 0 );
-	selected = isSelected( itemToRename );
-	QStringList list;
-	for ( NMSaveFileItem * it = (NMSaveFileItem *) firstChild(); it != 0; it = (NMSaveFileItem *) it->nextSibling() ) {
-		if ( it->isSelected() )
-			list.append( it->getFilePath() );
-	}
-	if ( list.count() != 1 )
-		return;
-	if ( rn == 0 ) {
-		rn = new NMFileRename( (QWidget *) parent(), 0, TRUE, 0 );
-		connect( rn, SIGNAL( lostFocus() ), this, SLOT( endRenaming() ) );
-	}
-	rn->setText( itemToRename->text( 0 ) );
-	rn->selectAll();
-	rn->showMaximized();
-}
-
-
-void NMSaveFileView::selectAll()
-{
-	// Only the non-directories are selected. The vendor has a never-used local
-	// QStringList (constructed and destroyed only).
-	QStringList unusedList;
-	NMSaveFileItem * it = (NMSaveFileItem *) firstChild();
-	if ( it == 0 )
-		return;
-	for ( ; it != 0; it = (NMSaveFileItem *) it->nextSibling() ) {
-		if ( !it->isDir() )
-			setSelected( it, TRUE );
-	}
-}
-
-
-NMSaveFileView::~NMSaveFileView()
-{
-	delete rn;
-	rn = 0;
-}
-
-
 void NMSaveFileView::cut()
 {
+	// RE: not instruction-identical (202 lines of strict diff, same size and the same
+	// call multiset). The differences are the spill-slot numbering and which of the
+	// QString destructors stay out of line (the call sites of the 10 out-of-line
+	// ~QString() calls differ; unit-wide inliner tie-breaks, unchanged by the function
+	// order search). emu.py: 40 seeds, 1 mismatching seed, where one side runs the inline ~QString and the other
+	// calls the out-of-line one (the emulator stubs calls).
 	int err;
 	QString cmd, dest, basename, cd = "/tmp/qpemoving";
 	QStringList newflist;
@@ -927,6 +867,68 @@ void NMSaveFileView::cut()
 
 	// The list now points into the temporary directory, so that paste works.
 	flist = newflist;
+}
+
+
+void NMSaveFileView::rename()
+{
+	// RE: 30 lines of strict diff (the vendor's copy is 8 bytes longer: an inlined
+	// ~QString release block laid out cold); loop, pixmap and tail variants tried without
+	// gain. emu.py: 40 seeds, 0 mismatching.
+	// The dialog only opens when exactly one item is selected (other counts: silent
+	// return). It is cached (rn; parent() = the view's parent) and the lostFocus ->
+	// endRenaming connect is made once.
+	itemToRename = (NMSaveFileItem *) currentItem();
+	if ( itemToRename == 0 )
+		return;
+	itemToRename->pixmap( 0 );               // vendor discards the result (quirk)
+	ensureItemVisible( itemToRename );
+	horizontalScrollBar()->setValue( 0 );
+	selected = isSelected( itemToRename );
+	QStringList list;
+	for ( NMSaveFileItem * it = (NMSaveFileItem *) firstChild(); it != 0; it = (NMSaveFileItem *) it->nextSibling() ) {
+		if ( it->isSelected() )
+			list.append( it->getFilePath() );
+	}
+	if ( list.count() != 1 )
+		return;
+	if ( rn == 0 ) {
+		rn = new NMFileRename( (QWidget *) parent(), 0, TRUE, 0 );
+		connect( rn, SIGNAL( lostFocus() ), this, SLOT( endRenaming() ) );
+	}
+	rn->setText( itemToRename->text( 0 ) );
+	rn->selectAll();
+	rn->showMaximized();
+}
+
+
+NMSaveFileView::~NMSaveFileView()
+{
+	// RE: the inlined QValueList/QString member destructors give D0 27 lines of strict
+	// diff (s0/s1 and block order; the other copies are identical). emu.py (EMU_PRENAMES=1):
+	// 40 seeds, 0 mismatching.
+	delete rn;
+	rn = 0;
+}
+
+
+void NMSaveFileView::itemClicked( QListViewItem * i )
+{
+	NMSaveFileItem * t = (NMSaveFileItem *) i;
+
+	if ( t == 0 )
+		return;
+	if ( t->isDir() )
+		setDir( t->getFilePath() );
+	else
+		emit selectedFileChanged( t->getFileName() );
+}
+
+
+// The chosen file: the list's directory + "/" + the name in the line edit.
+QString NMSaveFileDialog::GetSaveFileName()
+{
+	return fileView->cd() + "/" + fileNameEdit->text();
 }
 
 
@@ -1071,6 +1073,33 @@ NMSaveFileDialog::~NMSaveFileDialog()
 }
 
 
+void NMSaveFileDialog::ButtonClicked( WindowDecorationInterface::Button button )
+{
+	// Title-bar buttons: 4 delete, 5 rename, 6 select all / none. Every exit flushes.
+	switch ( button ) {
+	case 4:
+		if ( bDeleteAbled )
+			fileView->del();
+		break;
+	case 5:
+		if ( bRenameAbled )
+			fileView->rename();
+		break;
+	case 6:
+		// Unlike NMFileBrowser, the flag is tested before it is toggled.
+		if ( bSelAllOn )
+			fileView->selectAll();
+		else
+			fileView->deselectAll();
+		bSelAllOn = !bSelAllOn;
+		break;
+	default:
+		break;
+	}
+	system( "sync;cat /proc/jz/ssfdc" );
+}
+
+
 void NMSaveFileDialog::cleanUp()
 {
 	QString cmd = "rm -rf /tmp/filebrowserThumbnailCache";
@@ -1193,12 +1222,6 @@ void NMSaveFileView::resizeEvent( QResizeEvent * e )
 }
 
 
-void NMSaveFileView::contentsMousePressEvent( QMouseEvent * e )
-{
-	QListView::contentsMousePressEvent( e );
-}
-
-
 void NMSaveFileView::contentsMouseReleaseEvent( QMouseEvent * e )
 {
 	QListView::contentsMouseReleaseEvent( e );
@@ -1295,4 +1318,3 @@ void NMSaveFileView::setShowHidden( bool hidden )
 {
 	showHidden = hidden;
 }
-
