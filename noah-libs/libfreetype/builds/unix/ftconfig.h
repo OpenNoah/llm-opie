@@ -62,7 +62,14 @@ FT_BEGIN_HEADER
 #define HAVE_FCNTL_H 1
 
 #define SIZEOF_INT 4
+/* configure's value for the target (mipsel: 4); hosts with 64-bit long
+   (x86_64 native builds) take the compiler's.  gcc 4.1.2 (the vendor
+   toolchain) predates __SIZEOF_LONG__. */
+#ifdef __SIZEOF_LONG__
+#define SIZEOF_LONG __SIZEOF_LONG__
+#else
 #define SIZEOF_LONG 4
+#endif
 
 
 #define FT_SIZEOF_INT   SIZEOF_INT

@@ -158,15 +158,27 @@ FT_BEGIN_HEADER
 
 
   /* range table (`cbox', `lsbw'): an 8-byte header, then the data */
+
+  /* the flag words: pointer-typed as in the vendor build where a     */
+  /* pointer is 32 bits wide; 32-bit words elsewhere (a macro, not a  */
+  /* typedef: a new declaration would shift gcc 4.1's DECL_UIDs and   */
+  /* with them the generated code, see notes 24)                      */
+#if FT_SIZEOF_LONG > 4
+#define MTF_RANGE_FLAG  FT_ULong
+#else
+#define MTF_RANGE_FLAG  FT_Pointer
+#endif
+
   typedef struct  MTF_RangeRec_
   {
     FT_ULong   version;
     FT_ULong   num;
     FT_ULong*  starts;
     FT_ULong*  ends;
-    FT_Pointer*  flags;   /* RE: 32-bit words, only tested for non-zero; */
-                          /* pointer-typed in the vendor build (gcc's   */
-                          /* null-pointer branch prediction shows it)   */
+    MTF_RANGE_FLAG*  flags;   /* RE: 32-bit words, only tested for    */
+                              /* non-zero; pointer-typed in the vendor */
+                              /* build (gcc's null-pointer branch      */
+                              /* prediction shows it)                  */
     FT_Byte*   data;
     FT_Byte*   buffer;
     FT_ULong   size;

@@ -21,6 +21,19 @@
 #include FT_INTERNAL_STREAM_H
 #include FT_INTERNAL_GLYPH_LOADER_H
 
+  /* The driver was written for a 32-bit target: it overlays FT_ULong  */
+  /* arrays and structures on the file's 32-bit words and does its     */
+  /* arithmetic in 32 bits.  Keep those semantics on 64-bit hosts (the */
+  /* FreeType headers above keep their own types).  The one value that */
+  /* holds an address (MT_do_hinting's `offset') is a size_t.  Only    */
+  /* where long is wider than 32 bits: on the target, unsigned int and */
+  /* unsigned long are distinct types to gcc 4.1 (alias sets) and the  */
+  /* mapping would change the generated code.                          */
+#if FT_SIZEOF_LONG > 4
+#define FT_ULong  FT_UInt32
+#define FT_Long   FT_Int32
+#endif
+
 #include "mttypes.h"
 
 
@@ -64,7 +77,8 @@
     MTF_Class      cls;
     MTF_GlyfClass  gc;
     MTF_Hint       hint;
-    FT_ULong       i, idx, offset, start, end;
+    FT_ULong       i, idx, start, end;
+    size_t         offset;
     FT_ULong       pos;
     FT_UShort      class_id;
     FT_Byte*       base;
@@ -116,7 +130,7 @@
     if ( hint->height != face->root.size->metrics.x_ppem )
       return 0;
 
-    offset = (FT_ULong)( face->font.hint.data + hint->offset );
+    offset = (size_t)( face->font.hint.data + hint->offset );
 
     for ( i = 0; i < hint->count; i++, offset += 6 )
     {
@@ -137,7 +151,7 @@
     /* and through `base'; with gcc 4.1 this mix (and the number of    */
     /* temporaries it creates, see notes 24) gives the vendor code.    */
     base   = face->font.hint.data + hint->offset + start;
-    offset = (FT_ULong)base;
+    offset = (size_t)base;
     pos    = 0;
     for (;;)
     {
@@ -1662,10 +1676,12 @@
         return MT_Err_Invalid_Table;
 
       if ( cmap->num_groups                                       &&
-           FT_ALLOC( cmap->groups, cmap->num_groups * 36 )        )
+           FT_ALLOC( cmap->groups, cmap->num_groups *
+                     sizeof ( MTF_CMapGroupsRec ) )        )
         return MT_Err_Invalid_Table;
       if ( cmap->num_tables                                       &&
-           FT_ALLOC( cmap->tables, cmap->num_tables * 8 )         )
+           FT_ALLOC( cmap->tables, cmap->num_tables *
+                     sizeof ( MTF_CMapTableRec ) )         )
         return MT_Err_Invalid_Table;
     }
 
@@ -1832,7 +1848,7 @@
     range->num     = p[1];
     range->starts  = p + 2;
     range->ends    = range->starts + range->num;
-    range->flags   = (FT_Pointer*)( range->ends + range->num );
+    range->flags   = (MTF_RANGE_FLAG*)( range->ends + range->num );
     range->data    = (FT_Byte*)( range->flags + range->num );
 
     return 0;
@@ -1876,7 +1892,7 @@
     range->num     = p[1];
     range->starts  = p + 2;
     range->ends    = range->starts + range->num;
-    range->flags   = (FT_Pointer*)( range->ends + range->num );
+    range->flags   = (MTF_RANGE_FLAG*)( range->ends + range->num );
     range->data    = (FT_Byte*)( range->flags + range->num );
 
     return 0;
@@ -1979,7 +1995,8 @@
       if ( ebct->num == 0 )
         return MT_Err_Invalid_Table;
       if ( ebct->num_indices                                        &&
-           FT_ALLOC( ebct->indices, ebct->num_indices * 36 )        )
+           FT_ALLOC( ebct->indices, ebct->num_indices *
+                     sizeof ( MTF_BitmapIndexRec ) )        )
         return MT_Err_Invalid_Table;
     }
 
