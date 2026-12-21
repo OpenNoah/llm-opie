@@ -79,6 +79,28 @@ int NEC_GetEntryByIndex_Add(unsigned int index, char *buf);
 int FuzzySearchInit(const char *word, FuzzySearchContext *ctx);
 void FuzzySearchFinal(FuzzySearchContext *ctx);              /* frees the pattern */
 
+/* 分级词典 (gradedic): GRADE_* over Data/FenJDict.bin. Every call but DictInit
+   takes the grade level first (1..16; 0: all levels). */
+int GRADE_DictInit(const char *file);           /* 1: already open, 0: fopen failed */
+unsigned int GRADE_GetEntryCount(unsigned int grade);
+unsigned int GRADE_GetEntryIndexByHeadword(unsigned int grade, const char *word,
+                                           unsigned int flags);
+int GRADE_GetEntryByIndex(unsigned int grade, unsigned int index, char *buf);
+int GRADE_GetHeadwordByIndex(unsigned int grade, unsigned int index, unsigned int size,
+                             char *buf);
+/* As NEC_FuzzySearchIndex, within the grade. */
+int GRADE_FuzzySearchIndex(unsigned int grade, FuzzySearchContext *ctx, int backward,
+                           int size, char *word);
+
+/* 常备 (standingdic): STD_* over one of the Data/CB_*.bin lists at a time
+   (STD_DictFinal before opening the next). */
+int STD_DictInit(const char *file);
+int STD_DictFinal();                            /* 0, 3 (not open) or 8 (fclose failed) */
+unsigned int STD_GetEntryCount();               /* a 24-bit count; 0 when not open */
+int STD_GetEntryByIndex(unsigned int index, char *buf);
+int STD_GetHeadwordByIndex(unsigned int index, unsigned int size, char *buf);
+unsigned int STD_GetEntryIndexByHeadword(const char *word, unsigned int flags);
+
 /* Shared: the 诺亚词霸 dictionary file. */
 int CBInit(const char *file);                           /* non-zero: success */
 int CBSearchWordIndexByEnter(const char *word, unsigned int *index);

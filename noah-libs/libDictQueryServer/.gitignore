@@ -1,0 +1,6 @@
+*.o
+moc_*.cpp
+libDictQueryServer.so
+needed.*
+exports.*
+imports.*
