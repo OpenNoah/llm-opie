@@ -1,5 +1,13 @@
 TEMPLATE	= app
 
+# np1000 vendor link order (2026-12-21, from the vendor .text and .ctors
+# order): after serverapp come chargewidget, screensaver, nmqshutdown,
+# nmqusbmsgbox, batterymeter, batterystatus, mediumwidget, mediadlg (both
+# for the sources and for the moc objects). nmqpoweroff.cpp is not a unit of
+# its own: the vendor compiles it inside serverapp.cpp (see there), and
+# serverapp.cpp includes moc_nmqpoweroff.cpp, which qmake then leaves out of
+# the link.
+
 CONFIG		+= qt warn_on 
 
 DESTDIR		= $$(OPIEDIR)/bin
@@ -20,17 +28,17 @@ HEADERS		+= server.h \
 		  firstuse.h \
 		  syncdialog.h \
 		  serverapp.h \
+		  chargewidget.h \
 		  screensaver.h \
-        $$(OPIEDIR)/noncore/settings/mediummount/mediumwidget.h \
-                  mediadlg.h \
 		  nmqshutdown.h \
 		  nmqusbmsgbox.h \
 		  directmovie.h \
 		  splashscreen.h \
-		  chargewidget.h \
 		  nmqpoweroff.h \
+		  batterymeter.h \
 		  batterystatus.h \
-		  batterymeter.h
+        $$(OPIEDIR)/noncore/settings/mediummount/mediumwidget.h \
+                  mediadlg.h
 
 SOURCES		+= server.cpp \
       qrr.cpp \
@@ -49,15 +57,14 @@ SOURCES		+= server.cpp \
 		  firstuse.cpp \
 		  syncdialog.cpp \
 		  serverapp.cpp \
+		  chargewidget.cpp \
 		  screensaver.cpp \
-        $$(OPIEDIR)/noncore/settings/mediummount/mediumwidget.cc \
-                  mediadlg.cpp \
 		  nmqshutdown.cpp \
 		  nmqusbmsgbox.cpp \
-		  chargewidget.cpp \
-		  nmqpoweroff.cpp \
+		  batterymeter.cpp \
 		  batterystatus.cpp \
-		  batterymeter.cpp
+        $$(OPIEDIR)/noncore/settings/mediummount/mediumwidget.cc \
+                  mediadlg.cpp
 
 
 INCLUDEPATH += $(OPIEDIR)/core/apps/calibrate

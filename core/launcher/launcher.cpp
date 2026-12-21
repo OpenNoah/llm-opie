@@ -60,7 +60,13 @@ static void *g_imeLib      = 0;      // g+0x38d0 — dlopen'd IME module handle
 // GBK -> Unicode (vendor helper @0x444254: QTextCodec::codecForName("GBK")->toUnicode).
 static QString gbkMessage( const char *s )
 {
-    return QTextCodec::codecForName( "GBK" )->toUnicode( s );
+    // vendor form (@0x444254 launcher, @0x4649fc serverapp, disassembly
+    // 2026-12-21): the result is first built with QString(const char*) in
+    // the return slot, then assigned the decoded string. Same result as
+    // returning toUnicode() directly.
+    QString str = s;
+    str = QTextCodec::codecForName( "GBK" )->toUnicode( s );
+    return str;
 }
 
 // np1000 vendor (add69 RE — supersedes the add5x-era generic looping
@@ -77,6 +83,9 @@ static QString gbkMessage( const char *s )
 // resetWifiStatus — both rewritten to the vendor shape below.
 static int getWifiStatus()
 {
+    // vendor (2026-12-21, disassembly @0x44433c): two QStrings are
+    // constructed and destroyed but never used; the decode/strip/toInt runs
+    // on temporaries (no QString::operator=).
     QString s, t;
     int result = 0;
     printf( "#%s#\n", "/sbin/noah_net_power_manager.sh get_status" );
@@ -87,9 +96,8 @@ static int getWifiStatus()
         char buf[128];
         if ( fgets( buf, sizeof(buf), f ) ) {
             printf( "#result:%s#\n", buf );
-            s = QTextCodec::codecForName( "gbk" )->toUnicode( buf );
-            t = s.stripWhiteSpace();
-            result = t.toInt();
+            result = QTextCodec::codecForName( "gbk" )->toUnicode( buf )
+                         .stripWhiteSpace().toInt();
         }
     }
     pclose( f );   // vendor bug: NULL on the failure path — reproduced
@@ -100,16 +108,21 @@ static int getWifiStatus()
 // module loaded? (gates the SD/card NMMessageDialog popups.)
 static bool gFileStorageLoaded()
 {
+    // vendor shape (2026-12-21, disassembly): the line buffer is zeroed
+    // first (memset 250, before fopen), and each outcome closes the file
+    // and returns on its own path. Same result as a single fclose.
+    char buf[250] = { 0 };
     FILE *f = fopen( "/proc/modules", "r" );
     if ( !f )
         return false;
-    char buf[250];
-    bool found = false;
-    while ( fgets( buf, sizeof(buf), f ) ) {
-        if ( strstr( buf, "g_file_storage" ) ) { found = true; break; }
+    while ( fgets( buf, 250, f ) ) {
+        if ( strstr( buf, "g_file_storage" ) ) {
+            fclose( f );
+            return true;
+        }
     }
     fclose( f );
-    return found;
+    return false;
 }
 
 //---------------------------------------------------------------------------
@@ -212,6 +225,13 @@ void Launcher::destroyGUI()
     }
 }
 
+// np1000 vendor (2026-12-21, disassembly): the empty stubs in upstream's
+// order. aboutToAddBegin/End are out of line here (vendor GLOBAL @0x443548/
+// @0x443550; their thunks are weak), followed by upstream's showLoadingDocs()
+// and showDocTab(), emptied by the vendor (@0x443558/@0x443560, no callers,
+// so not exported).
+void Launcher::storageChanged( const QList<FileSystem> & )     { /* vendor stub */ }
+
 //---------------------------------------------------------------------------
 // np1000 IME plugin (vendor createIMEGUI 0x449908 / destroyIMEGUI stub)
 //---------------------------------------------------------------------------
@@ -233,11 +253,6 @@ void Launcher::createIMEGUI()
         }
     }
     entry( this );
-}
-
-void Launcher::destroyIMEGUI()
-{
-    // vendor 0x4435b8: empty stub.
 }
 
 //---------------------------------------------------------------------------
@@ -286,12 +301,20 @@ void Launcher::applicationStateChanged( const QString& name, ApplicationState st
 }
 
 void Launcher::documentAdded( const DocLnk& )          { /* vendor stub */ }
+void Launcher::aboutToAddBegin()                       { /* vendor stub */ }
+void Launcher::aboutToAddEnd()                         { /* vendor stub */ }
+void Launcher::showLoadingDocs()                       { /* vendor stub */ }
+void Launcher::showDocTab()                            { /* vendor stub */ }
 void Launcher::documentRemoved( const DocLnk& )        { /* vendor stub */ }
-void Launcher::allDocumentsRemoved()                   { /* vendor stub */ }
 void Launcher::documentChanged( const DocLnk&, const DocLnk& ) { /* vendor stub */ }
-void Launcher::storageChanged( const QList<FileSystem> & )     { /* vendor stub */ }
+void Launcher::allDocumentsRemoved()                   { /* vendor stub */ }
 void Launcher::applicationScanningProgress( int )      { /* vendor stub */ }
 void Launcher::documentScanningProgress( int )         { /* vendor stub */ }
+
+void Launcher::destroyIMEGUI()
+{
+    // vendor 0x4435b8: empty stub.
+}
 
 bool Launcher::requiresDocuments() const
 {
@@ -320,7 +343,7 @@ bool Launcher::requiresDocuments() const
 // exports the symbol (a plain definition stays symtab-only and the
 // plugin's data relocations would fail at dlopen — RTLD_LAZY still
 // resolves data symbols eagerly).
-char B_IS_SXC_DESKTOP_SOUND_OPENG;
+bool B_IS_SXC_DESKTOP_SOUND_OPENG;   // bool: vendor lbu + xori 1 (np1000_dspBlocked, 2026-12-21)
 void *gDesktopSoundFlag = &B_IS_SXC_DESKTOP_SOUND_OPENG;
 
 NMDesktopBase *Launcher::newDesktop( QWidget *parent )
@@ -522,8 +545,10 @@ void Launcher::procStatusIconClicked( int type, int value )
 {
     // vendor 0x4450a8: debug printf + a 9-entry jump table (types 0,1,4,6,8 launch
     // an app via Global::execute; 2,3,5,7 are no-ops).
+    // the vendor's __LINE__ here is 1203 (its launcher.cpp); literal
+    // (2026-12-21).
     printf( "#########%d#%s##s:%d#v:%d########\n",
-            __LINE__, __PRETTY_FUNCTION__, type, value );
+            1203, __PRETTY_FUNCTION__, type, value );
     switch ( type ) {
     case 0: Global::execute( "VolumeControl" );  break;
     case 1: Global::execute( "desktopsearch" );  break;
@@ -668,9 +693,11 @@ void Launcher::cardMessage( const QCString &msg, const QByteArray &data )
     //     in the vendor codegen), and QString::compare(QString const&)
     //     (slot 0x4d2a24) with the implicit char*→QString literal, NOT
     //     operator== on a pre-lowered s.
-    //  2. The LED call is SHARED after the chain (vendor joined_r0x00447710:
+    //  2. There is ONE LED call in the codegen (vendor joined_r0x00447710:
     //     conditional gbkMessage-temp cleanup → OpenLEDLight_One(-1) → s
-    //     cleanup → ~stream), not per-branch.
+    //     cleanup → ~stream). It runs before s dies, so in the source it is
+    //     per-branch and gcc cross-jumps the tails (corrected 2026-12-21;
+    //     a single call after the chain gives a different layout).
     //  3. VENDOR QUIRK: the mouse branch has NO `else return` — a
     //     setMouseMount message that is neither "on" nor "off" FALLS
     //     THROUGH to the LED call, while setKeyboardMount/setNetMount
@@ -689,7 +716,8 @@ void Launcher::cardMessage( const QCString &msg, const QByteArray &data )
         } else if ( s.lower().compare( "off" ) == 0 ) {
             NMMessageDialog::information( 0, gbkMessage( "\xca\xf3\xb1\xea\xd2\xd1\xb0\xce\xb3\xf6\x21" ), 3000, 220, 124 );  // 鼠标已拔出!
         }
-        // quirk: neither-matched also reaches the LED below
+        // quirk: neither-matched also reaches the LED call
+        Global::OpenLEDLight_One( -1 );
     } else if ( msg == "setKeyboardMount(QString)" ) {
         QString s; stream >> s;
         if ( s.lower().compare( "on" ) == 0 ) {
@@ -699,6 +727,7 @@ void Launcher::cardMessage( const QCString &msg, const QByteArray &data )
         } else {
             return;
         }
+        Global::OpenLEDLight_One( -1 );
     } else if ( msg == "setNetMount(QString,QString)" ) {
         QString s; stream >> s;
         if ( s.lower().compare( "add" ) == 0 ) {
@@ -708,10 +737,11 @@ void Launcher::cardMessage( const QCString &msg, const QByteArray &data )
         } else {
             return;
         }
-    } else {
-        return;
+        Global::OpenLEDLight_One( -1 );
     }
-    Global::OpenLEDLight_One( -1 );
+    // (2026-12-21) the LED call sits at the end of each branch, before
+    // its QString dies (vendor @0x44706c: one call, the three branch
+    // tails cross-jumped by gcc).
 }
 
 //---------------------------------------------------------------------------

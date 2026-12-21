@@ -95,7 +95,10 @@ void ChargeWidget::updateStatus()
             char buf[ 32 ];
             fscanf( f, "%s", buf );
             fclose( f );
-            m_udc = ( strstr( buf, "INSERT" ) != 0 );
+            if ( strstr( buf, "INSERT" ) )
+                m_udc = 1;
+            else
+                m_udc = 0;
         }
     }
     s_udcTicks++;
@@ -109,13 +112,11 @@ void ChargeWidget::updateStatus()
         if ( bs == 0x40 ) {
             // np1000 extension status (power.h): AC present + battery full.
             m_state = 4;
-            QDateTime now = QDateTime::currentDateTime();
-            if ( m_launchTime.daysTo( now ) < 3 )
+            if ( m_launchTime.daysTo( QDateTime::currentDateTime() ) < 3 )
                 return;
-            QDateTime now2 = QDateTime::currentDateTime();
             // np1000 vendor (add103 RE, updateStatus @0x46e4c8): the idle
             // threshold is 0x385 = 901 seconds (cmp with 0x385), not 897.
-            if ( m_activateTime.secsTo( now2 ) < 901 )   // idle < 901 s (~15 min)
+            if ( m_activateTime.secsTo( QDateTime::currentDateTime() ) < 901 )   // idle < 901 s (~15 min)
                 return;
             // Watchdog fires: docked + full + >= 3 days since launch +
             // idle >= 897s -> reboot. GBK string (vendor @0x48D190, 52
@@ -127,18 +128,24 @@ void ChargeWidget::updateStatus()
             system( "reboot" );
             return;
         }
-        // Docked, not full: cycle the icon state 1->2->3->4->5(->0).
+        // Docked, not full: cycle the icon state 0..4 (anything outside
+        // 0..4 after the increment restarts at 0; the vendor's test is an
+        // unsigned < 5).
         m_state = m_state + 1;
-        if ( m_state < 5 )
-            return;
+        if ( m_state < 0 || m_state > 4 )
+            m_state = 0;
     } else {
-        // Not docked: bs -> state mapping (vendor @0x46e594+).
-        if ( bs == PowerStatus::VeryLow ) { m_state = 1; return; }  // 0x04
-        if ( bs == PowerStatus::High )    { m_state = 3; return; }  // 0x01
-        if ( bs == PowerStatus::Low )     { m_state = 2; return; }  // 0x02
-        if ( bs == 0x40 )                 { m_state = 4; return; }  // np1000 full
+        // Not docked: bs -> state mapping (vendor @0x46e5c0: a switch, its
+        // case tree split at VeryLow; NotPresent is its own case -> 0).
+        switch ( bs ) {
+        case PowerStatus::VeryLow:    m_state = 1; break;   // 0x04
+        case PowerStatus::High:       m_state = 3; break;   // 0x01
+        case PowerStatus::Low:        m_state = 2; break;   // 0x02
+        case PowerStatus::NotPresent: m_state = 0; break;   // 0x20
+        case 0x40:                    m_state = 4; break;   // np1000 full
+        default:                      m_state = 0; break;
+        }
     }
-    m_state = 0;
 }
 
 void ChargeWidget::showBattery()
@@ -169,8 +176,8 @@ bool ChargeWidget::event( QEvent *e )
 {
     // Vendor @0x46ef70. WindowActivate (24) stamps m_activateTime (the
     // vendor stores only the payload — vptr DSE'd) + showBattery();
-    // WindowDeactivate (25) stops the timer (the vendor guards with
-    // id >= 0, but QTimer::stop() no-ops when idle — equivalent);
+    // WindowDeactivate (25) stops the timer if active (inline
+    // QTimer::isActive(): id >= 0, vendor @0x46f008);
     // ESC on KeyPress(6)/KeyRelease(7) is SWALLOWED — the vendor returns
     // FALSE without calling the base (raw disasm 0x46efe4: lhu key, li
     // 0x1000, bne -> base; fallthrough: v0=zero, jr ra).
@@ -178,11 +185,16 @@ bool ChargeWidget::event( QEvent *e )
         m_activateTime = QDateTime::currentDateTime();
         showBattery();
     }
-    if ( e->type() == QEvent::WindowDeactivate && m_timer )
+    if ( e->type() == QEvent::WindowDeactivate && m_timer && m_timer->isActive() )
         m_timer->stop();
     if ( ( e->type() == QEvent::KeyPress || e->type() == QEvent::KeyRelease ) &&
          ( (QKeyEvent*)e )->key() == Qt::Key_Escape )
         return FALSE;
+    // Residual (2026-12-21, disassembly): the vendor tail-calls
+    // QWidget::event (jr t9); ours calls and returns. Our gcc promotes the
+    // bool return slot to int, and the (int) conversion blocks the tail
+    // call (tree tailc dump); no source form tried (single return, no
+    // temporary, inverted test) gave a tail call. Same behaviour.
     return QWidget::event( e );
 }
 
@@ -200,4 +212,14 @@ void ChargeWidget::paintEvent( QPaintEvent * )
                   ( height() - pix.height() ) / 2,
                   pix, 0, 0, -1, -1 );
     p.end();
+}
+
+// np1000 vendor @0x46f08c (2026-12-21, disassembly): a setter with no
+// callers (so not exported; the name is lost, setChargeState is ours). It
+// writes both ints at 0xa8 and 0xac, then tail-calls showBattery().
+void ChargeWidget::setChargeState( int state )
+{
+    m_np1000Reserved = state;
+    m_state = state;
+    showBattery();
 }

@@ -94,9 +94,7 @@ public:
     virtual bool requiresDocuments() const = 0;
 
     enum DockArea { Top, Bottom, Left, Right };
-    // np1000 vendor (add45c): dockWidget() removed (no vendor symbol — the
-    // vendor keeps the DockArea enum + LayoutManager::addDocked, but not the
-    // ServerInterface::dockWidget static wrapper).
+    static void dockWidget( QWidget *w, DockArea placement );
 };
 
 

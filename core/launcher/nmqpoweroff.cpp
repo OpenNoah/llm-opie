@@ -16,9 +16,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-// vendor local helper @0x46253c (called 5x from timeout()):
+// vendor local helper @0x46253c (called 5x from timeout(), and from
+// serverapp.cpp's powerChange/usbChange/np1300_mount_check: this file is
+// compiled inside serverapp.cpp, as in the vendor):
 //   printf("#%s#\n", cmd);  then  system(cmd);   (tail)
-static void nmPowerOffExec( const char *cmd )
+static void sysScript( const char *cmd )
 {
     printf( "#%s#\n", cmd );
     system( cmd );
@@ -63,14 +65,14 @@ void NMQPowerOff::timeout()
     //   (a0 = member[168] = QTimer*; +36 = QTimer::id; after the ctor's
     //   start(3000) the id is >= 0, so the guard is effectively always true
     //   and stop() runs). Then the np1000 power-off sequence, each command
-    //   via the nmPowerOffExec() helper (printf "#%s#\n" + system).
+    //   via the sysScript() helper (printf "#%s#\n" + system).
     if ( m_timer->isActive() )      // inline id >= 0 (qtimer.h), vendor bltz @0x4625b8
         m_timer->stop();
-    nmPowerOffExec( "/sbin/noah_net_power_manager.sh suspend" );
-    nmPowerOffExec( "echo  0 > /proc/jz/rtc " );
-    nmPowerOffExec( " /opt/QtPalmtop/bin/opiealarm  " );
-    nmPowerOffExec( " /bin/sync " );
-    nmPowerOffExec( " echo 1 > /proc/sys/pm/poweroff " );
+    sysScript( "/sbin/noah_net_power_manager.sh suspend" );
+    sysScript( "echo  0 > /proc/jz/rtc " );
+    sysScript( " /opt/QtPalmtop/bin/opiealarm  " );
+    sysScript( " /bin/sync " );
+    sysScript( " echo 1 > /proc/sys/pm/poweroff " );
 }
 
 bool NMQPowerOff::eventFilter( QObject *, QEvent * )

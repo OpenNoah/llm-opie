@@ -12,8 +12,8 @@
 ** (D0) / 0x46e7e4 (D1) [+ a third copy @ 0x46e878], updateStatus @
 ** 0x46e4c8, resetQpeLaunchTime @ 0x46e450, paintEvent @ 0x46eb48,
 ** showBattery @ 0x46ed5c, event @ 0x46ef70):
-**   - operator_new(0xd0) = 208 bytes: QDialog(168) + 4 reserved bytes
-**     @0xa8 (the vendor NEVER touches them) + int m_state@0xac +
+**   - operator_new(0xd0) = 208 bytes: QDialog(168) + an int @0xa8
+**     (written only by the dead setter @0x46f08c) + int m_state@0xac +
 **     QTimer* m_timer@0xb0 + int m_udc@0xb4 (VENDOR LEAVES IT
 **     UNINITIALIZED — reproduced) + QDateTime@0xb8 + QDateTime@0xc4.
 **   - ctor: QDialog(parent, name, TRUE, flags|0x00801011) — 0x00801011
@@ -68,6 +68,8 @@ public:
     static ChargeWidget *instance();
 
     void resetQpeLaunchTime();
+    // np1000 vendor @0x46f08c: dead setter (name lost), see the .cpp.
+    void setChargeState( int state );
 
     // np1000 vendor (add80 RE): the vendor's moc meta-object carries TWO
     // SLOTS — staticMetaObject 0x17c vs the tree's 0xb0 for zero entries:
@@ -101,7 +103,7 @@ private:
     friend class ServerApplication;
 
     // vendor layout (sizeof == 0xd0 == 208, verified via operator_new):
-    int         m_np1000Reserved; // @0xa8 — 4 bytes the vendor never touches
+    int         m_np1000Reserved; // @0xa8 — written only by the dead setChargeState()
     int         m_state;          // @0xac — charge state 0-4 (icon selector;
                                   //         ctor sets 1; cycles 0-4 while docked)
     QTimer     *m_timer;          // @0xb0 — 500ms refresh timer (lazy in showBattery)

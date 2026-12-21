@@ -69,10 +69,11 @@ void BatteryMeter::timerEvent( QTimerEvent * )
 
 // np1000 vendor (add76 RE): the vendor BSS byte @0x4d3970 — the "USB was
 // inserted" memory: set to 1 on INSERT, checked+cleared on removal (it
-// gates the 25× refresh loop). UNSIGNED char: the vendor's test-load is
-// lbu (0x4767d0) — a signed char would emit lb. Name unrecoverable
-// (vendor stripped).
-static unsigned char s_np1000UsbInserted;
+// gates the 25× refresh loop). The vendor's test-load is lbu (0x4767d0);
+// bool (not unsigned char) also lets the INSERT stores share one constant
+// register as in the vendor (2026-12-21, identical codegen). Name
+// unrecoverable (vendor stripped).
+static bool s_np1000UsbInserted;
 
 void BatteryMeter::onlineTimeout()
 {
@@ -95,8 +96,10 @@ void BatteryMeter::onlineTimeout()
         fscanf( f, "%s", buf );
         fclose( f );
         if ( strstr( buf, "INSERT" ) ) {
-            s_np1000UsbInserted = 1;
+            // this order shares one constant register as in the vendor
+            // (2026-12-21); the stores are scheduled sb first either way
             m_cycleGate = 1;
+            s_np1000UsbInserted = 1;
         } else {
             if ( s_np1000UsbInserted ) {
                 for ( int i = 0; i < 25; ++i )

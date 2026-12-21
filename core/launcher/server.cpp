@@ -333,6 +333,69 @@ bool Server::setKeyboardLayout( const QString &kb )
 // the vendor's T @0x47f0a0 body (sret pass-through). Its export depends on
 // being REFERENCED — see the prepareDirectAccess restoration below.
 
+// np1000 vendor (2026-12-21): defined here, ahead of systemMsg, not at the
+// upstream spot after preloadApps. The vendor emits it right after cancelSync,
+// which gcc only reproduces with the definition between activate and
+// systemMsg; there its code is also identical to the vendor's (at the upstream
+// spot, with postDirectAccess/cardInfoString restored, the QMap walk's
+// registers differed in 14 lines).
+// np1000 vendor (add61 RE): ORPHANED dead code — restored verbatim against
+// the vendor body @0x41ad9c, which the decompilation matches line for line:
+// qDebug banner; tr("USB Lock") (sret) -> new SyncDialog(this, title) ->
+// syncDialog store @0xb0 -> syncDialog->show() (vtable[39]); terminateServers;
+// the EMPTY "QPE/Stabmon"/"suspendMonitor()" envelope; pendingFlushes=1 @0xc0
+// + directAccessRun=FALSE @0xc4 + the QMap<int,QString>::ConstIterator count
+// over appLauncher->runningApplications() (the vendor's red-black-tree walk
+// reads runningApps@0x24 — QObject is 0x24 bytes of direct instance members
+// in Qt 2.3); the "QPE/System"/"flush()" envelope; and
+// QTimer::singleShot(10000, this, SLOT(runDirectAccess())) — the "1" prefix
+// of "1runDirectAccess()" is SLOT_CODE. The vendor's systemMsg has NO
+// prepareDirectAccess() case, so nothing calls this; it sits in the vendor
+// binary as dead text. Restoring it reproduces that dead code (project
+// rules) AND gives Server::tr its only reference so the tree exports it
+// like the vendor does.
+// This is only called if QPE_HAVE_DIRECT_ACCESS is defined
+void Server::prepareDirectAccess()
+{
+    qDebug( "Server::prepareDirectAccess()" );
+    // Put up a pretty dialog
+    syncDialog = new SyncDialog( this, tr("USB Lock") );
+    syncDialog->show();
+
+    // Prevent the PDA from acting as a PDA
+    terminateServers();
+
+    // suspend the mtab monitor
+#ifndef QT_NO_COP
+    {
+    QCopEnvelope e( "QPE/Stabmon", "suspendMonitor()" );
+    }
+#endif
+
+    // send out a flush message
+    // once flushes are done call runDirectAccess()
+    // We just count the number of apps and set a timer.
+    // Either the timer expires or the correct number of apps responds.
+    // Note: quicklauncher isn't in the runningApps list but it responds
+    //       to the flush so we start the counter at 1
+    pendingFlushes = 1;
+    directAccessRun = FALSE;
+    for ( QMap<int,QString>::ConstIterator it =
+        appLauncher->runningApplications().begin();
+      it != appLauncher->runningApplications().end();
+      ++it ) {
+    pendingFlushes++;
+    }
+#ifndef QT_NO_COP
+    QCopEnvelope e1( "QPE/System", "flush()" );
+#endif
+    QTimer::singleShot( 10000, this, SLOT(runDirectAccess()) );
+#warning FIXME support TempScreenSaverMode
+#if 0
+    QPEApplication::setTempScreenSaverMode(QPEApplication::DisableSuspend);
+#endif
+}
+
 void Server::systemMsg(const QCString &msg, const QByteArray &data)
 {
     QDataStream stream( data, IO_ReadOnly );
@@ -540,9 +603,36 @@ void Server::systemMsg(const QCString &msg, const QByteArray &data)
 #endif
 }
 
-// np1000 vendor (add45 RE): Server::cardInfoString() REMOVED — the vendor
-// qpe has no cardInfoString symbol (it fed the DirectAccess readyDirectAccess
-// call, which the vendor also removed; runDirectAccess is empty there).
+// np1000 vendor: cardInfoString() is compiled (vendor @0x41e264, 3996 bytes,
+// the upstream body; no callers since runDirectAccess is empty, so it is not
+// exported). add45 had removed it as "no vendor symbol".
+QString Server::cardInfoString()
+{
+    storage->update();
+    const QList<FileSystem> &fs = storage->fileSystems();
+    QListIterator<FileSystem> it ( fs );
+    QString s;
+    QString homeDir = getenv("HOME");
+    QString homeFs, homeFsPath;
+    for ( ; it.current(); ++it ) {
+    int k4 = (*it)->blockSize()/256;
+    if ( (*it)->isRemovable() ) {
+        s += (*it)->name() + "=" + (*it)->path() + "/Documents " // No tr
+         + QString::number( (*it)->availBlocks() * k4/4 )
+         + "K " + (*it)->options() + ";";
+    } else if ( homeDir.contains( (*it)->path() ) &&
+          (*it)->path().length() > homeFsPath.length() ) {
+        homeFsPath = (*it)->path();
+        homeFs =
+        (*it)->name() + "=" + homeDir + "/Documents " // No tr
+        + QString::number( (*it)->availBlocks() * k4/4 )
+        + "K " + (*it)->options() + ";";
+    }
+    }
+    if ( !homeFs.isEmpty() )
+    s += homeFs;
+    return s;
+}
 
 QString Server::installLocationsString()
 {
@@ -771,62 +861,6 @@ void Server::preloadApps()
     }
 }
 
-// np1000 vendor (add61 RE): ORPHANED dead code — restored verbatim against
-// the vendor body @0x41ad9c, which the decompilation matches line for line:
-// qDebug banner; tr("USB Lock") (sret) -> new SyncDialog(this, title) ->
-// syncDialog store @0xb0 -> syncDialog->show() (vtable[39]); terminateServers;
-// the EMPTY "QPE/Stabmon"/"suspendMonitor()" envelope; pendingFlushes=1 @0xc0
-// + directAccessRun=FALSE @0xc4 + the QMap<int,QString>::ConstIterator count
-// over appLauncher->runningApplications() (the vendor's red-black-tree walk
-// reads runningApps@0x24 — QObject is 0x24 bytes of direct instance members
-// in Qt 2.3); the "QPE/System"/"flush()" envelope; and
-// QTimer::singleShot(10000, this, SLOT(runDirectAccess())) — the "1" prefix
-// of "1runDirectAccess()" is SLOT_CODE. The vendor's systemMsg has NO
-// prepareDirectAccess() case, so nothing calls this; it sits in the vendor
-// binary as dead text. Restoring it reproduces that dead code (project
-// rules) AND gives Server::tr its only reference so the tree exports it
-// like the vendor does.
-// This is only called if QPE_HAVE_DIRECT_ACCESS is defined
-void Server::prepareDirectAccess()
-{
-    qDebug( "Server::prepareDirectAccess()" );
-    // Put up a pretty dialog
-    syncDialog = new SyncDialog( this, tr("USB Lock") );
-    syncDialog->show();
-
-    // Prevent the PDA from acting as a PDA
-    terminateServers();
-
-    // suspend the mtab monitor
-#ifndef QT_NO_COP
-    {
-    QCopEnvelope e( "QPE/Stabmon", "suspendMonitor()" );
-    }
-#endif
-
-    // send out a flush message
-    // once flushes are done call runDirectAccess()
-    // We just count the number of apps and set a timer.
-    // Either the timer expires or the correct number of apps responds.
-    // Note: quicklauncher isn't in the runningApps list but it responds
-    //       to the flush so we start the counter at 1
-    pendingFlushes = 1;
-    directAccessRun = FALSE;
-    for ( QMap<int,QString>::ConstIterator it =
-        appLauncher->runningApplications().begin();
-      it != appLauncher->runningApplications().end();
-      ++it ) {
-    pendingFlushes++;
-    }
-#ifndef QT_NO_COP
-    QCopEnvelope e1( "QPE/System", "flush()" );
-#endif
-    QTimer::singleShot( 10000, this, SLOT(runDirectAccess()) );
-#warning FIXME support TempScreenSaverMode
-#if 0
-    QPEApplication::setTempScreenSaverMode(QPEApplication::DisableSuspend);
-#endif
-}
 
 // This is only connected if QPE_HAVE_DIRECT_ACCESS is defined
 // It fakes the presence of Qtopia Desktop
@@ -869,15 +903,17 @@ void Server::desktopMessage( const QCString &message, const QByteArray &data )
         // is *(priv+0x28) and the visibility test is its widget_state@0x38.
         Global::Command* cmds = OGlobal::builtinCommands();
         QGuardedPtr<QWidget>* running = OGlobal::builtinRunning();
-        if ( cmds && cmds[0].file ) {
-            int i = 0;
-            for (; cmds[i].file; i++)
-                if ( cmds[i].file == "calibrate" )
+        // (2026-12-21: the visibility test sits inside the scan, vendor
+        // @0x41b49c — found jumps straight to it, no re-test after the loop;
+        // left: the index register is a0 in the vendor, v1 here)
+        if ( cmds ) {
+            for ( int i = 0; cmds[i].file; i++ ) {
+                if ( cmds[i].file == "calibrate" ) {
+                    QWidget* w = running[i];
+                    if ( w && w->isVisible() )
+                        return;
                     break;
-            if ( cmds[i].file ) {         // found — else the loop exited on file==0
-                QWidget* w = running[i];
-                if ( w && w->isVisible() )
-                    return;
+                }
             }
         }
         int keycode, press, autoRepeat;
@@ -944,8 +980,53 @@ void Server::runDirectAccess()
     // code; the body is dropped to match the vendor source shape.
 }
 
-// np1000 vendor (add45 RE): Server::postDirectAccess() REMOVED with the
-// DirectAccess trio (no vendor symbol).
+// np1000 vendor: compiled with QPE_HAVE_DIRECT_ACCESS undefined, i.e. an
+// empty body (vendor @0x41a030 `jr ra; nop`, no callers, not exported).
+// This is only called if QPE_HAVE_DIRECT_ACCESS is defined
+void Server::postDirectAccess()
+{
+#ifdef QPE_HAVE_DIRECT_ACCESS
+    qDebug( "Server::postDirectAccess()" );
+
+    // Categories may have changed
+    QCopEnvelope e1( "QPE/System", "categoriesChanged()" );
+    // Apps need to reload their data
+    QCopEnvelope e2( "QPE/System", "reload()" );
+    // Reload DocLinks
+    docList->storageChanged();
+    // Restart the PDA server stuff
+    startTransferServer();
+
+    // restart the mtab monitor
+#ifndef QT_NO_COP
+    {
+    QCopEnvelope e( "QPE/Stabmon", "restartMonitor()" );
+    }
+#endif
+
+    // Process queued requests
+    const char *queueFile = ::directAccessQueueFile();
+    QFile *file = new QFile( queueFile );
+    if ( !file->exists() ) {
+    delete file;
+    // Get rid of the dialog
+    if ( syncDialog ) {
+        delete syncDialog;
+        syncDialog = 0;
+    }
+#warning FIXME support TempScreenSaverMode
+#if 0
+    QPEApplication::setTempScreenSaverMode(QPEApplication::Enable);
+#endif
+    } else {
+    qrr = new QueuedRequestRunner( file, syncDialog );
+    connect( qrr, SIGNAL(finished()),
+         this, SLOT(finishedQueuedRequests()) );
+    QTimer::singleShot( 100, qrr, SLOT(process()) );
+    // qrr will remove the sync dialog later
+    }
+#endif
+}
 
 void Server::finishedQueuedRequests()
 {

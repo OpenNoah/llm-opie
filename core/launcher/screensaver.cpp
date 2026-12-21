@@ -22,7 +22,7 @@
 
 // np1000 vendor (add46/add58): the desktop-sound flag — defined in
 // launcher.cpp; the /dev/dsp probe below reads it.
-extern char B_IS_SXC_DESKTOP_SOUND_OPENG;
+extern bool B_IS_SXC_DESKTOP_SOUND_OPENG;
 
 // np1000 vendor (add58): the /dev/dsp probe — vendor local FUN @0x46f26c:
 // open("/dev/dsp", O_WRONLY); if it fails, the desktop-sound flag decides
@@ -122,11 +122,13 @@ bool OpieScreenSaver::save( int level )
     // np1000 vendor (add58 RE): the vendor REWROTE save() — upstream's
     // case-0/case-1 dim/lightoff logic is GONE; only case 2 keeps the
     // upstream shape. Vendor structure (decomp @0x470410, 1963 lines):
-    // level==1 first, then else { level==2, else-if level==0 }. The two
+    // level==1 first, then level==2, then level==0 — a switch in this
+    // case order gives the vendor's block layout (2026-12-21). The two
     // ~50-deep isRunning chains are the bulk. Member layout CONFIRMED
     // via setIntervals (0x2c=(dim>0), 0x2d=(lightoff>0), 0x2e=(suspend
     // >0), 0x2f=LcdOffOnly) — the tree's header order == the vendor's.
-    if ( level == 1 ) {
+    switch ( level ) {
+    case 1: {
         if ( !m_enable_dim )
             return true;
 
@@ -141,109 +143,60 @@ bool OpieScreenSaver::save( int level )
         // sets it on a hit; the innermost assigns isRunning directly —
         // the compiler's boolean-identity fold of the same if/else).
         AppLauncher* al = AppLauncher::me();
-        // vendor (add99 RE): flat early returns — each hit returns TRUE at
-        // once (the vendor stores the flag and returns it); a miss falls
-        // through to the next check. The nested anyRunning chain was the
-        // same logic with the continuation nested inside each level.
-        if ( al->isRunning( "cinema" ) )
-            return true;
-        if ( al->isRunning( "recorder" ) )
-            return true;
-        if ( al->isRunning( "nflash" ) )
-            return true;
-        if ( al->isRunning( "flash" ) )
-            return true;
-        if ( al->isRunning( "NEClassical" ) )
-            return true;
-        if ( al->isRunning( "Studysync_Word" ) )
-            return true;
-        if ( al->isRunning( "Studysync_Assist" ) )
-            return true;
-        if ( al->isRunning( "Studysync_Text" ) )
-            return true;
-        if ( al->isRunning( "Studysync_Integ" ) )
-            return true;
-        if ( al->isRunning( "Studysync_Other" ) )
-            return true;
-        if ( al->isRunning( "Examaid_Eng" ) )
-            return true;
-        if ( al->isRunning( "Examaid_Chi" ) )
-            return true;
-        if ( al->isRunning( "Examaid_Math" ) )
-            return true;
-        if ( al->isRunning( "Examaid_Phy" ) )
-            return true;
-        if ( al->isRunning( "Examaid_Chy" ) )
-            return true;
-        if ( al->isRunning( "Examaid_Pol" ) )
-            return true;
-        if ( al->isRunning( "Examaid_Bio" ) )
-            return true;
-        if ( al->isRunning( "Examaid_His" ) )
-            return true;
-        if ( al->isRunning( "Examaid_Geo" ) )
-            return true;
-        if ( al->isRunning( "Examaid_Other" ) )
-            return true;
-        if ( al->isRunning( "Videoteach_Eng" ) )
-            return true;
-        if ( al->isRunning( "Videoteach_Chi" ) )
-            return true;
-        if ( al->isRunning( "Videoteach_Math" ) )
-            return true;
-        if ( al->isRunning( "Videoteach_Phy" ) )
-            return true;
-        if ( al->isRunning( "Videoteach_Chy" ) )
-            return true;
-        if ( al->isRunning( "Videoteach_Pol" ) )
-            return true;
-        if ( al->isRunning( "Videoteach_Bio" ) )
-            return true;
-        if ( al->isRunning( "Videoteach_His" ) )
-            return true;
-        if ( al->isRunning( "Videoteach_Geo" ) )
-            return true;
-        if ( al->isRunning( "Videoteach_Other" ) )
-            return true;
-        if ( al->isRunning( "Testroom_Eng" ) )
-            return true;
-        if ( al->isRunning( "Testroom_Chi" ) )
-            return true;
-        if ( al->isRunning( "Testroom_Math" ) )
-            return true;
-        if ( al->isRunning( "Testroom_Phy" ) )
-            return true;
-        if ( al->isRunning( "Testroom_Chy" ) )
-            return true;
-        if ( al->isRunning( "Testroom_Pol" ) )
-            return true;
-        if ( al->isRunning( "Testroom_Bio" ) )
-            return true;
-        if ( al->isRunning( "Testroom_His" ) )
-            return true;
-        if ( al->isRunning( "Testroom_Geo" ) )
-            return true;
-        if ( al->isRunning( "Testroom_Other" ) )
-            return true;
-        if ( al->isRunning( "tshow" ) )
-            return true;
-        if ( al->isRunning( "seehear" ) )
-            return true;
-        if ( al->isRunning( "conversation" ) )
-            return true;
-        if ( al->isRunning( "vainteract" ) )
-            return true;
-        if ( al->isRunning( "neplayer" ) )
-            return true;
-        if ( al->isRunning( "ebook" ) )
-            return true;
-        if ( al->isRunning( "dc" ) )
-            return true;
-        if ( al->isRunning( "dv" ) )
-            return true;
-        if ( al->isRunning( "rmanager" ) )
-            return true;
-        if ( al->isRunning( "engspirit" ) )
+        // One || full-expression (2026-12-21; add99's flat early returns
+        // were the same logic): each "x" temporary lives to the end of the
+        // expression with a cleanup flag — the vendor's 50 stack slots and
+        // li 1 flag stores. A hit returns TRUE.
+        if ( al->isRunning( "cinema" ) ||
+             al->isRunning( "recorder" ) ||
+             al->isRunning( "nflash" ) ||
+             al->isRunning( "flash" ) ||
+             al->isRunning( "NEClassical" ) ||
+             al->isRunning( "Studysync_Word" ) ||
+             al->isRunning( "Studysync_Assist" ) ||
+             al->isRunning( "Studysync_Text" ) ||
+             al->isRunning( "Studysync_Integ" ) ||
+             al->isRunning( "Studysync_Other" ) ||
+             al->isRunning( "Examaid_Eng" ) ||
+             al->isRunning( "Examaid_Chi" ) ||
+             al->isRunning( "Examaid_Math" ) ||
+             al->isRunning( "Examaid_Phy" ) ||
+             al->isRunning( "Examaid_Chy" ) ||
+             al->isRunning( "Examaid_Pol" ) ||
+             al->isRunning( "Examaid_Bio" ) ||
+             al->isRunning( "Examaid_His" ) ||
+             al->isRunning( "Examaid_Geo" ) ||
+             al->isRunning( "Examaid_Other" ) ||
+             al->isRunning( "Videoteach_Eng" ) ||
+             al->isRunning( "Videoteach_Chi" ) ||
+             al->isRunning( "Videoteach_Math" ) ||
+             al->isRunning( "Videoteach_Phy" ) ||
+             al->isRunning( "Videoteach_Chy" ) ||
+             al->isRunning( "Videoteach_Pol" ) ||
+             al->isRunning( "Videoteach_Bio" ) ||
+             al->isRunning( "Videoteach_His" ) ||
+             al->isRunning( "Videoteach_Geo" ) ||
+             al->isRunning( "Videoteach_Other" ) ||
+             al->isRunning( "Testroom_Eng" ) ||
+             al->isRunning( "Testroom_Chi" ) ||
+             al->isRunning( "Testroom_Math" ) ||
+             al->isRunning( "Testroom_Phy" ) ||
+             al->isRunning( "Testroom_Chy" ) ||
+             al->isRunning( "Testroom_Pol" ) ||
+             al->isRunning( "Testroom_Bio" ) ||
+             al->isRunning( "Testroom_His" ) ||
+             al->isRunning( "Testroom_Geo" ) ||
+             al->isRunning( "Testroom_Other" ) ||
+             al->isRunning( "tshow" ) ||
+             al->isRunning( "seehear" ) ||
+             al->isRunning( "conversation" ) ||
+             al->isRunning( "vainteract" ) ||
+             al->isRunning( "neplayer" ) ||
+             al->isRunning( "ebook" ) ||
+             al->isRunning( "dc" ) ||
+             al->isRunning( "dv" ) ||
+             al->isRunning( "rmanager" ) ||
+             al->isRunning( "engspirit" ) )
             return true;
 
         // the usb-dialog gates — qApp IS the ServerApplication
@@ -263,8 +216,9 @@ bool OpieScreenSaver::save( int level )
             m_np1000ShutDown->showFullScreen();
         }
         return true;
+        break;
     }
-    else if ( level == 2 ) {
+    case 2: {
         // == upstream case 2 (verified identical to the vendor: the
         // suspend-enable gate, the LcdOffOnly path, the F34 key event;
         // the vendor reorders m_disable_suspend<3 as an early return —
@@ -289,116 +243,68 @@ bool OpieScreenSaver::save( int level )
             QWSServer::sendKeyEvent( 0xffff, Qt::Key_F34, FALSE, TRUE, FALSE );
             return true;
         }
+        break;
     }
-    else if ( level == 0 ) {
+    case 0: {
         // the vendor gates case 0 on m_enable_lightoff (@0x2d) and case
         // 1 on m_enable_dim (@0x2c) — the reverse of the upstream
         // semantics; reproduced exactly.
         if ( m_enable_lightoff ) {
             AppLauncher* al = AppLauncher::me();
-            // vendor (add99 RE): flat early returns — each hit returns TRUE at
-            // once (the vendor stores the flag and returns it); a miss falls
-            // through to the next check. The nested anyRunning chain was the
-            // same logic with the continuation nested inside each level.
-            if ( al->isRunning( "cinema" ) )
-                return true;
-            if ( al->isRunning( "NEClassical" ) )
-                return true;
-            if ( al->isRunning( "Studysync_Word" ) )
-                return true;
-            if ( al->isRunning( "Studysync_Assist" ) )
-                return true;
-            if ( al->isRunning( "Studysync_Text" ) )
-                return true;
-            if ( al->isRunning( "Studysync_Integ" ) )
-                return true;
-            if ( al->isRunning( "Studysync_Other" ) )
-                return true;
-            if ( al->isRunning( "Examaid_Eng" ) )
-                return true;
-            if ( al->isRunning( "Examaid_Chi" ) )
-                return true;
-            if ( al->isRunning( "Examaid_Math" ) )
-                return true;
-            if ( al->isRunning( "Examaid_Phy" ) )
-                return true;
-            if ( al->isRunning( "Examaid_Chy" ) )
-                return true;
-            if ( al->isRunning( "Examaid_Pol" ) )
-                return true;
-            if ( al->isRunning( "Examaid_Bio" ) )
-                return true;
-            if ( al->isRunning( "Examaid_His" ) )
-                return true;
-            if ( al->isRunning( "Examaid_Geo" ) )
-                return true;
-            if ( al->isRunning( "Examaid_Other" ) )
-                return true;
-            if ( al->isRunning( "Videoteach_Eng" ) )
-                return true;
-            if ( al->isRunning( "Videoteach_Chi" ) )
-                return true;
-            if ( al->isRunning( "Videoteach_Math" ) )
-                return true;
-            if ( al->isRunning( "Videoteach_Phy" ) )
-                return true;
-            if ( al->isRunning( "Videoteach_Chy" ) )
-                return true;
-            if ( al->isRunning( "Videoteach_Pol" ) )
-                return true;
-            if ( al->isRunning( "Videoteach_Bio" ) )
-                return true;
-            if ( al->isRunning( "Videoteach_His" ) )
-                return true;
-            if ( al->isRunning( "Videoteach_Geo" ) )
-                return true;
-            if ( al->isRunning( "Videoteach_Other" ) )
-                return true;
-            if ( al->isRunning( "Testroom_Eng" ) )
-                return true;
-            if ( al->isRunning( "Testroom_Chi" ) )
-                return true;
-            if ( al->isRunning( "Testroom_Math" ) )
-                return true;
-            if ( al->isRunning( "Testroom_Phy" ) )
-                return true;
-            if ( al->isRunning( "Testroom_Chy" ) )
-                return true;
-            if ( al->isRunning( "Testroom_Pol" ) )
-                return true;
-            if ( al->isRunning( "Testroom_Bio" ) )
-                return true;
-            if ( al->isRunning( "Testroom_His" ) )
-                return true;
-            if ( al->isRunning( "Testroom_Geo" ) )
-                return true;
-            if ( al->isRunning( "Testroom_Other" ) )
-                return true;
-            if ( al->isRunning( "vainteract" ) )
-                return true;
-            if ( al->isRunning( "nflash" ) )
-                return true;
-            if ( al->isRunning( "flash" ) )
-                return true;
-            if ( al->isRunning( "neplayer" ) )
-                return true;
-            if ( al->isRunning( "tshow" ) )
-                return true;
-            if ( al->isRunning( "seehear" ) )
-                return true;
-            if ( al->isRunning( "conversation" ) )
-                return true;
-            if ( al->isRunning( "recorder" ) )
-                return true;
-            if ( al->isRunning( "ebook" ) )
-                return true;
-            if ( al->isRunning( "photo" ) )
-                return true;
-            if ( al->isRunning( "dc" ) )
-                return true;
-            if ( al->isRunning( "dv" ) )
-                return true;
-            if ( al->isRunning( "engspirit" ) )
+            // One || full-expression (2026-12-21; add99's flat early returns
+            // were the same logic): each "x" temporary lives to the end of the
+            // expression with a cleanup flag — the vendor's 50 stack slots and
+            // li 1 flag stores. A hit returns TRUE.
+            if ( al->isRunning( "cinema" ) ||
+                 al->isRunning( "NEClassical" ) ||
+                 al->isRunning( "Studysync_Word" ) ||
+                 al->isRunning( "Studysync_Assist" ) ||
+                 al->isRunning( "Studysync_Text" ) ||
+                 al->isRunning( "Studysync_Integ" ) ||
+                 al->isRunning( "Studysync_Other" ) ||
+                 al->isRunning( "Examaid_Eng" ) ||
+                 al->isRunning( "Examaid_Chi" ) ||
+                 al->isRunning( "Examaid_Math" ) ||
+                 al->isRunning( "Examaid_Phy" ) ||
+                 al->isRunning( "Examaid_Chy" ) ||
+                 al->isRunning( "Examaid_Pol" ) ||
+                 al->isRunning( "Examaid_Bio" ) ||
+                 al->isRunning( "Examaid_His" ) ||
+                 al->isRunning( "Examaid_Geo" ) ||
+                 al->isRunning( "Examaid_Other" ) ||
+                 al->isRunning( "Videoteach_Eng" ) ||
+                 al->isRunning( "Videoteach_Chi" ) ||
+                 al->isRunning( "Videoteach_Math" ) ||
+                 al->isRunning( "Videoteach_Phy" ) ||
+                 al->isRunning( "Videoteach_Chy" ) ||
+                 al->isRunning( "Videoteach_Pol" ) ||
+                 al->isRunning( "Videoteach_Bio" ) ||
+                 al->isRunning( "Videoteach_His" ) ||
+                 al->isRunning( "Videoteach_Geo" ) ||
+                 al->isRunning( "Videoteach_Other" ) ||
+                 al->isRunning( "Testroom_Eng" ) ||
+                 al->isRunning( "Testroom_Chi" ) ||
+                 al->isRunning( "Testroom_Math" ) ||
+                 al->isRunning( "Testroom_Phy" ) ||
+                 al->isRunning( "Testroom_Chy" ) ||
+                 al->isRunning( "Testroom_Pol" ) ||
+                 al->isRunning( "Testroom_Bio" ) ||
+                 al->isRunning( "Testroom_His" ) ||
+                 al->isRunning( "Testroom_Geo" ) ||
+                 al->isRunning( "Testroom_Other" ) ||
+                 al->isRunning( "vainteract" ) ||
+                 al->isRunning( "nflash" ) ||
+                 al->isRunning( "flash" ) ||
+                 al->isRunning( "neplayer" ) ||
+                 al->isRunning( "tshow" ) ||
+                 al->isRunning( "seehear" ) ||
+                 al->isRunning( "conversation" ) ||
+                 al->isRunning( "recorder" ) ||
+                 al->isRunning( "ebook" ) ||
+                 al->isRunning( "photo" ) ||
+                 al->isRunning( "dc" ) ||
+                 al->isRunning( "dv" ) ||
+                 al->isRunning( "engspirit" ) )
                 return true;
 
             // the usb-dialog gates — qApp IS the ServerApplication
@@ -418,6 +324,8 @@ bool OpieScreenSaver::save( int level )
             }
         }
         return true;
+        break;
+    }
     }
     return false;
 }

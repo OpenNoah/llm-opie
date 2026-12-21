@@ -81,6 +81,17 @@ using namespace Opie::Core;
 #include <stdlib.h>
 #include <stdio.h>
 
+// np1000 vendor: NMQPowerOff is compiled inside this unit, ahead of every
+// other definition. Evidence (disassembly, 2026-12-21): execAutoStart's
+// anonymous namespace is keyed _GLOBAL__N__ZN11NMQPowerOffC2EP7QWidgetPKcbj
+// (gcc names it after the first global function defined in the unit); one
+// printf+system helper (@0x46253c) serves NMQPowerOff::timeout and
+// powerChange/usbChange/np1300_mount_check; the vendor's NMQPowerOff
+// functions sit between the ServerApplication ones in .text; and this
+// unit's static initializer unregisters both DesktopPowerAlerter and
+// NMQPowerOff (the moc code is included at the end of this file).
+#include "nmqpoweroff.cpp"
+
 /* np1000 "listen model" (battery power-save) temp config values — vendor
    serverapp.cpp file-scope statics (.data, init -1). */
 static int iTmpDim      = -1;
@@ -458,6 +469,12 @@ ServerApplication::~ServerApplication()
 // .bss globals at g+0x3940/0x3944/0x3948/0x394c (names mine — the vendor is
 // stripped). The GBK dialog strings are the vendor's exact bytes
 // (电池电量低,请及时充电! / 充电完成! — ASCII comma/exclamation, GBK Han).
+// .bss layout (2026-12-21): our gcc emits these .comm statics in first-use
+// order of the emitted code (Critical, VeryLow, Charged, Done, then
+// serverApp); the vendor has serverApp first and the four in the reverse
+// order (addresses below). Neither definition order nor function-local
+// statics reproduce it; the code is otherwise identical, so only raw
+// .bss offsets differ in apmTimeout.
 static unsigned char s_np1100ChargedDone = 0;   // vendor g+0x3940 (byte flag: sb/lbu)
 static int s_np1100ChargedTicks  = 0;   // vendor g+0x3944
 static int s_np1100VeryLowTicks  = 0;   // vendor g+0x3948
@@ -468,7 +485,13 @@ static int s_np1100CriticalTicks = 0;   // vendor g+0x394c
 // QTextCodec::toUnicode).
 static QString gbkMessage( const char *s )
 {
-    return QTextCodec::codecForName( "GBK" )->toUnicode( s );
+    // vendor form (@0x444254 launcher, @0x4649fc serverapp, disassembly
+    // 2026-12-21): the result is first built with QString(const char*) in
+    // the return slot, then assigned the decoded string. Same result as
+    // returning toUnicode() directly.
+    QString str = s;
+    str = QTextCodec::codecForName( "GBK" )->toUnicode( s );
+    return str;
 }
 
 void ServerApplication::apmTimeout()
@@ -494,10 +517,10 @@ void ServerApplication::apmTimeout()
     int bat = m_ps->batteryPercentRemaining();
 
     if ( bat <= m_powerVeryLow ) {
-        int C = s_np1100CriticalTicks;
-        s_np1100CriticalTicks = C + 1;
+        // vendor @0x4667c4: increment, then test the new value (slti 13)
+        s_np1100CriticalTicks++;
         s_np1100ChargedTicks = 0;
-        if ( C + 1 > 12 || s_np1100VeryLowTicks > 10 ) {
+        if ( s_np1100CriticalTicks > 12 || s_np1100VeryLowTicks > 10 ) {
             s_np1100CriticalTicks = 0;
             NMMessageDialog::information( 0,
                 gbkMessage( "\xb5\xe7\xb3\xd8\xb5\xe7\xc1\xbf\xb5\xcd\x2c"
@@ -507,9 +530,8 @@ void ServerApplication::apmTimeout()
         }
         if ( bat <= m_powerCritical ) {
             s_np1100ChargedTicks = 0;
-            int V = s_np1100VeryLowTicks;
-            s_np1100VeryLowTicks = V + 1;
-            if ( V + 1 > 12 ) {
+            s_np1100VeryLowTicks++;
+            if ( s_np1100VeryLowTicks > 12 ) {
                 NMMessageDialog::information( 0,
                     gbkMessage( "\xb5\xe7\xb3\xd8\xb5\xe7\xc1\xbf\xb5\xcd\x2c"
                                "\xc7\xeb\xbc\xb0\xca\xb1\xb3\xe4\xb5\xe7\x21" ),
@@ -532,37 +554,44 @@ void ServerApplication::apmTimeout()
         return;
     }
     if ( bat == 100 ) {
-        int x = s_np1100ChargedTicks;
         s_np1100VeryLowTicks = 0;
         s_np1100CriticalTicks = 0;
-        s_np1100ChargedTicks = x + 1;
-        if ( 1 < x + 1 ) {
+        s_np1100ChargedTicks++;          // vendor @0x466a9c: slti 2 on the new value
+        if ( s_np1100ChargedTicks > 1 ) {
             s_np1100ChargedTicks = 0;
-            if ( s_np1100ChargedDone == 0 ) {
-                // the vendor shows "充电完成!" only when neplayer is NOT
-                // running (OProcess::processPID < 1 — libopiecore2).
-                if ( Opie::Core::OProcess::processPID( "neplayer" ) < 1 ) {
-                    // The vendor gate: skip while EITHER dialog has
-                    // widget_state bit 2 (testWState(4)). Both are
-                    // complete types here (nmqusbmsgbox.h / nmmessagedialog.h)
-                    // — single inheritance chains up to QWidget.
-                    // vendor 0x466b54: both pointers are read through qApp
-                    // (== this at runtime), not this (2026-12-18).
-                    ServerApplication *sa = static_cast<ServerApplication*>( qApp );
-                    QWidget *w1 = static_cast<QWidget*>( sa->m_usbMsgBox );
-                    QWidget *w2 = static_cast<QWidget*>( sa->m_usbDlg1 );
-                    if ( !( w1 && w1->testWState( 4 ) ) &&
-                         !( w2 && w2->testWState( 4 ) ) ) {
-                        NMMessageDialog::information( 0,
-                            gbkMessage( "\xb3\xe4\xb5\xe7\xcd\xea\xb3\xc9\x21" ),
-                            3000, 0xdc, 0x7c );
-                        Global::OpenLEDLight_One( -1 );
-                        s_np1100ChargedDone = 1;
-                        return;
-                    }
-                }
+            // vendor shape (2026-12-21, disassembly @0x466abc): return at once
+            // if the warning was already shown; every later exit sets the flag.
+            if ( s_np1100ChargedDone )
+                return;
+            // the vendor shows "充电完成!" only when neplayer is NOT
+            // running (OProcess::processPID < 1 — libopiecore2).
+            if ( Opie::Core::OProcess::processPID( "neplayer" ) > 0 ) {
+                s_np1100ChargedDone = 1;
+                return;
             }
+            // The vendor gate: skip while EITHER dialog has widget_state
+            // bit 2 (testWState(4)). Both are complete types here
+            // (nmqusbmsgbox.h / nmmessagedialog.h) — single inheritance
+            // chains up to QWidget. vendor 0x466b54: both pointers are read
+            // through qApp (== this at runtime), not this (2026-12-18); the
+            // second one only after the first test.
+            ServerApplication *sa = static_cast<ServerApplication*>( qApp );
+            if ( sa->m_usbMsgBox &&
+                 static_cast<QWidget*>( sa->m_usbMsgBox )->testWState( 4 ) ) {
+                s_np1100ChargedDone = 1;
+                return;
+            }
+            if ( sa->m_usbDlg1 &&
+                 static_cast<QWidget*>( sa->m_usbDlg1 )->testWState( 4 ) ) {
+                s_np1100ChargedDone = 1;
+                return;
+            }
+            NMMessageDialog::information( 0,
+                gbkMessage( "\xb3\xe4\xb5\xe7\xcd\xea\xb3\xc9\x21" ),
+                3000, 0xdc, 0x7c );
+            Global::OpenLEDLight_One( -1 );
             s_np1100ChargedDone = 1;
+            return;
         }
     }
     else {
@@ -629,7 +658,7 @@ void ServerApplication::reloadNp1000_light()
 **     .contains(dev, TRUE). NOTE: left(11) truncates "/dev/mmcblk0"
 **     (12 chars) so that probe NEVER matches — a vendor bug, reproduced
 **     exactly. The vendor leaks the mount table on a hit (no endmntent
-**     before `return 1`); we close on every path.
+**     before `return 1`); reproduced (2026-12-21; earlier we closed it).
 **   np1300_mount_check @0x4671D8: parses /proc/mounts (sscanf format
 **     " %s %s %s %s %d %d" — six conversions required) and for every
 **     /dev/loop0..8 mount runs sysScript("umount <mnt>;losetup -d
@@ -660,17 +689,14 @@ void ServerApplication::reloadNp1000_light()
 ** serverapp.cpp line 1503 (0x5df).
 **********************************************************************/
 
-// np1000 vendor (add53): the debug+execute wrapper @0x46253C.
-static void sysScript( const char *cmd )
-{
-    printf( "#%s#\n", cmd );
-    system( cmd );
-}
+// np1000 vendor (add53): the debug+execute wrapper @0x46253C is
+// sysScript() in nmqpoweroff.cpp (included at the top of this unit; the
+// vendor has one copy, shared with NMQPowerOff::timeout).
 
 // np1000 vendor (add54): the desktop-plugin-exported sound flag — defined
 // in launcher.cpp (add46); powerChange reads AND clears it (the add46
 // comment's "never writes" predates the powerChange decode).
-extern char B_IS_SXC_DESKTOP_SOUND_OPENG;
+extern bool B_IS_SXC_DESKTOP_SOUND_OPENG;
 
 // np1000 vendor (add54): librecorder's C symbol (unmangled T in
 // librecorder.so.1.0.0) — stops the desktop WAV playback.
@@ -707,10 +733,10 @@ static bool deviceMounted( const char *dev )
     struct mntent *ent;
     while ( ( ent = getmntent( f ) ) != 0 ) {
         QString fs = QFile::decodeName( QCString( ent->mnt_fsname ) );
-        if ( fs.left( 11 ).contains( dev, TRUE ) ) {
-            endmntent( f );
+        // vendor quirk (disassembly @0x469204): a hit returns without
+        // endmntent(), leaking the mount-table FILE. Kept literal.
+        if ( fs.left( 11 ).contains( dev, TRUE ) )
             return true;
-        }
     }
     endmntent( f );
     return false;
@@ -737,12 +763,21 @@ static bool deviceMounted( const char *dev )
 static void __attribute__((noinline)) np1300_mount_check()
 {
     printf( "#######%s#######\n", "void np1300_mount_check()" );
-    char line[250] = "";     // vendor memset(acStack_22a, 0, 250)
-    char opts[100] = "";     // vendor memset(acStack_28e, 0, 100)
-    char dev[30] = "";       // vendor memset(acStack_2ca, 0, 30)
+    // vendor (2026-12-21, disassembly @0x4671d8): the arrays are zeroed
+    // whole (memset 250/100/30; type is 10 bytes, zeroed inline), and each
+    // branch builds its command as an initialised local and runs it there.
+    // The vendor frame (848 bytes) holds nine distinct 30-byte copies of the
+    // mount point, one per branch, so they are declared together here (with
+    // per-branch scoped arrays gcc shares one slot: frame 608). Left: the
+    // vendor places the nine above line/opts in the frame, ours below (22
+    // diff lines, stack offsets only).
+    char line[250] = { 0 };
+    char opts[100] = { 0 };
+    char dev[30] = { 0 };
     char mnt[30];            // vendor acStack_2ac (not zeroed)
-    char type[12] = "";      // vendor: the zeroed local_2d4/2d0/2cc region
-    int d1 = 0, d2 = 0;      // vendor: the zeroed local_2e0/local_2dc
+    char type[10] = { 0 };
+    char mp0[30], mp1[30], mp2[30], mp3[30], mp4[30], mp5[30], mp6[30], mp7[30], mp8[30];
+    int d1 = 0, d2 = 0;
     FILE *f = fopen( "/proc/mounts", "r" );
     if ( !f )
         return;
@@ -750,37 +785,43 @@ static void __attribute__((noinline)) np1300_mount_check()
         if ( sscanf( line, " %s %s %s %s %d %d",
                      dev, mnt, type, opts, &d1, &d2 ) != 6 )
             continue;
-        QString cmd;
-        if      ( !strcmp( dev, "/dev/loop0" ) ) {
-            char mp[30]; strcpy( mp, mnt );
-            cmd = QString( "umount %1;losetup -d /dev/loop0" ).arg( QString( mp ), 0 );
+        if ( !strcmp( dev, "/dev/loop0" ) ) {
+            strcpy( mp0, mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop0" ).arg( QString( mp0 ), 0 );
+            sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop1" ) ) {
-            char mp[30]; strcpy( mp, mnt );
-            cmd = QString( "umount %1;losetup -d /dev/loop1" ).arg( QString( mp ), 0 );
+            strcpy( mp1, mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop1" ).arg( QString( mp1 ), 0 );
+            sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop2" ) ) {
-            char mp[30]; strcpy( mp, mnt );
-            cmd = QString( "umount %1;losetup -d /dev/loop2" ).arg( QString( mp ), 0 );
+            strcpy( mp2, mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop2" ).arg( QString( mp2 ), 0 );
+            sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop3" ) ) {
-            char mp[30]; strcpy( mp, mnt );
-            cmd = QString( "umount %1;losetup -d /dev/loop3" ).arg( QString( mp ), 0 );
+            strcpy( mp3, mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop3" ).arg( QString( mp3 ), 0 );
+            sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop4" ) ) {
-            char mp[30]; strcpy( mp, mnt );
-            cmd = QString( "umount %1;losetup -d /dev/loop4" ).arg( QString( mp ), 0 );
+            strcpy( mp4, mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop4" ).arg( QString( mp4 ), 0 );
+            sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop5" ) ) {
-            char mp[30]; strcpy( mp, mnt );
-            cmd = QString( "umount %1;losetup -d /dev/loop5" ).arg( QString( mp ), 0 );
+            strcpy( mp5, mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop5" ).arg( QString( mp5 ), 0 );
+            sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop6" ) ) {
-            char mp[30]; strcpy( mp, mnt );
-            cmd = QString( "umount %1;losetup -d /dev/loop6" ).arg( QString( mp ), 0 );
+            strcpy( mp6, mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop6" ).arg( QString( mp6 ), 0 );
+            sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop7" ) ) {
-            char mp[30]; strcpy( mp, mnt );
-            cmd = QString( "umount %1;losetup -d /dev/loop7" ).arg( QString( mp ), 0 );
+            strcpy( mp7, mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop7" ).arg( QString( mp7 ), 0 );
+            sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop8" ) ) {
-            char mp[30]; strcpy( mp, mnt );
-            cmd = QString( "umount %1;losetup -d /dev/loop8" ).arg( QString( mp ), 0 );
-        } else
-            continue;
-        sysScript( cmd.ascii() );
+            strcpy( mp8, mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop8" ).arg( QString( mp8 ), 0 );
+            sysScript( cmd.ascii() );
+        }
     }
     fclose( f );
 }
@@ -886,7 +927,9 @@ void ServerApplication::usbChange( const QString &msg )
 
         if ( m_usbMsgBox ) { delete m_usbMsgBox; m_usbMsgBox = 0; }
         m_usbMsgBox = new NMMessageDialog( qApp->activeWindow(), TRUE, "", 0x1003 );
-        CHECK_PTR( m_usbMsgBox );    // vendor serverapp.cpp line 1503 (0x5df)
+        // CHECK_PTR( m_usbMsgBox ) expanded by hand: the vendor's __LINE__
+        // is 1503 (0x5df) in its serverapp.cpp, ours differs (2026-12-21).
+        qt_check_pointer( m_usbMsgBox == 0, __FILE__, 1503 );
         m_usbMsgBox->setText( gbkMessage(
             "\xc4\xfa\xcf\xeb\xbd\xf8\xc8\xeb\x55\xc5\xcc\xc4\xa3\xca\xbd\x3f" ) );
         m_usbMsgBox->setButton( NMMessageDialog::Button0,
@@ -1555,9 +1598,9 @@ bool ServerApplication::eventFilter( QObject *o, QEvent *e) {
     // and (b) folded `k<F1 || k>F20` into the sub+sliu range-test idiom
     // (addiu k,-0x1030; sltiu k,20). The repeated ke->key() calls defeat
     // both: two separate slti comparisons (the vendor's idiom) + the
-    // argument reload → 504B EXACT, instruction-multiset identical
-    // (only block order/polarity + link-time string-base constants
-    // differ). The base call is QPEApplication::eventFilter (GOT slot
+    // argument reload → 504B EXACT. The positive test (F32 or F1..F20
+    // -> swallow block, else base call at the end) gives the vendor's
+    // block order: identical (2026-12-21). The base call is QPEApplication::eventFilter (GOT slot
     // 0x4d270c). The QCopEnvelope block is the upstream sender pattern
     // verbatim (QCopEnvelope(QCString const&, QCString const&) ctor +
     // three QDataStream::operator<<(int) @0x4d2c30 + the SENDING dtor
@@ -1565,15 +1608,15 @@ bool ServerApplication::eventFilter( QObject *o, QEvent *e) {
     // "deviceButton(int,int,int)" @0x4898B0) die via QGArray::~QGArray
     // @0x4d24a0 after the ctor.
     QKeyEvent *ke = static_cast<QKeyEvent*>( e );
-    if ( ke->key() != Qt::Key_F32 &&
-         ( ke->key() < Qt::Key_F1 || ke->key() > Qt::Key_F20 ) )
-        return QPEApplication::eventFilter( o, e );
-
-    if ( e->type() == QEvent::KeyPress ) {
-        QCopEnvelope e2( "QPE/Desktop", "deviceButton(int,int,int)" );
-        e2 << ke->key() << 1 << 0;
+    if ( ke->key() == Qt::Key_F32 ||
+         ( ke->key() >= Qt::Key_F1 && ke->key() <= Qt::Key_F20 ) ) {
+        if ( e->type() == QEvent::KeyPress ) {
+            QCopEnvelope e2( "QPE/Desktop", "deviceButton(int,int,int)" );
+            e2 << ke->key() << 1 << 0;
+        }
+        return true;
     }
-    return true;
+    return QPEApplication::eventFilter( o, e );
 }
 
 #ifdef Q_WS_QWS
@@ -1726,11 +1769,57 @@ void ServerApplication::rereadVolumes()
 }
 
 
-// np1000 vendor (add45c): ServerApplication::checkMemory() + recoverMemory()
-// REMOVED — no vendor symbols (the memory-alert machinery was QPE_HAVE_MEMALERTER
-// guarded and never compiled; the vendor dropped it entirely). isStarting()
-// removed too (no vendor symbol; the ms_is_starting STATIC stays — the vendor
-// keeps it as D @0x4d1f21 and exec() still sets it).
+// np1000 vendor: checkMemory() and recoverMemory() are compiled (unexported,
+// no callers: vendor @0x461c7c `jr ra; nop` and @0x461c84 `jr ra; move
+// v0,zero`). QPE_HAVE_MEMALERTER is not defined, so checkMemory() is empty.
+// (add45c removed them as "no vendor symbol"; the stripped vendor exports
+// only referenced functions.)
+void ServerApplication::checkMemory()
+{
+#if defined(QPE_HAVE_MEMALERTER)
+    static bool ignoreNormal=TRUE;
+    static bool existingMessage=FALSE;
+
+    if(existingMessage)
+    return; // don't show a second message while still on first
+
+    existingMessage = TRUE;
+    switch ( memstate ) {
+    case MemUnknown:
+        break;
+    case MemLow:
+        memstate = MemUnknown;
+        if ( !recoverMemory() ) {
+        QMessageBox::warning( 0 , tr("Memory Status"),
+            tr("Memory Low\nPlease save data.") );
+        ignoreNormal = FALSE;
+        }
+        break;
+    case MemNormal:
+        memstate = MemUnknown;
+        if ( !ignoreNormal ) {
+        ignoreNormal = TRUE;
+        QMessageBox::information ( 0 , tr("Memory Status"),
+            "Memory OK" );
+        }
+        break;
+    case MemVeryLow:
+        memstate = MemUnknown;
+        QMessageBox::critical( 0 , tr("Memory Status"),
+        tr("Critical Memory Shortage\n"
+        "Please end this application\n"
+        "immediately.") );
+        recoverMemory();
+    }
+    existingMessage = FALSE;
+#endif
+}
+
+bool ServerApplication::recoverMemory()
+{
+    return FALSE;
+}
+
 
 void ServerApplication::keyClick(int , bool press, bool )
 {
@@ -1755,6 +1844,13 @@ ServerApplication *ServerApplication::me ( )
     return static_cast<ServerApplication*>( qApp );
 }
 
+// np1000 vendor: compiled, no callers (vendor @0x461cac: lbu of
+// ms_is_starting).
+bool ServerApplication::isStarting()
+{
+    return ms_is_starting;
+}
+
 int ServerApplication::exec()
 {
     ms_is_starting = true;
@@ -1763,3 +1859,6 @@ int ServerApplication::exec()
 }
 
 #include "serverapp.moc"
+// np1000 vendor: NMQPowerOff's moc code is part of this unit (after
+// DesktopPowerAlerter's, in the vendor static initializer order).
+#include "moc_nmqpoweroff.cpp"

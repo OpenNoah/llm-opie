@@ -105,12 +105,13 @@ private:
     // unreferenced member it is symtab-only in the tree and invisible in
     // the stripped vendor dynsym. Restored because it is the ONLY caller
     // of Server::tr — old-ld exports referenced globals only, so without
-    // it the tree cannot export _ZN6Server2trEPKc. postDirectAccess /
-    // cardInfoString stay REMOVED (the vendor compiled postDirectAccess
-    // EMPTY — no 'Server::postDirectAccess()'/'restartMonitor()'/
-    // 'categoriesChanged()' strings in vendor .rodata — and both are
-    // symbol-invisible dead members anyway).
+    // it the tree cannot export _ZN6Server2trEPKc. postDirectAccess and
+    // cardInfoString are compiled too (2026-12-21: vendor @0x41a030, an
+    // empty body, and @0x41e264, the upstream body; both unreferenced and
+    // so not exported).
     void prepareDirectAccess();
+    void postDirectAccess();
+    QString cardInfoString();
     QString installLocationsString();
 
     QCopBridge *qcopBridge;

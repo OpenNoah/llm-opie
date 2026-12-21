@@ -114,8 +114,7 @@ public:
     static bool allowRestart;
     static bool screenLocked();
     static void login(bool at_poweron);
-    // np1000 vendor (add45c): isStarting() removed (no vendor symbol; the
-    // ms_is_starting static stays — exec() sets it).
+    static bool isStarting();
 
     static void switchLCD ( bool on ); // only for togglePower in Desktop
     static void soundAlarm(); // only because QCop soundAlarm() is defined in QPE/TaskBar
@@ -146,8 +145,8 @@ protected:
     bool qwsEventFilter( QWSEvent * );
 #endif
     void shutdown();
-    // np1000 vendor (add45c): checkMemory()/recoverMemory() removed (no
-    // vendor symbols — the QPE_HAVE_MEMALERTER memory-alert machinery).
+    void checkMemory();
+    bool recoverMemory();
     void keyClick(int keycode, bool press, bool repeat);
     void screenClick(bool press);
 

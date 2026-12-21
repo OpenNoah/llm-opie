@@ -49,8 +49,7 @@ public:
     void relinkTimed();
 
 // Orig DocList stuff
-    // np1000 vendor (add45c): start() removed (no vendor symbol; it was a
-    // dead resume() wrapper).
+    void start();
     void pause();
     void resume();
     void rescan();

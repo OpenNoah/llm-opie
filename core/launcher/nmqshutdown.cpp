@@ -12,6 +12,7 @@
 #include <qevent.h>
 #include <qcolor.h>
 #include <qstring.h>
+#include <qtextcodec.h>
 #include <qlabel.h>
 #include <qpalette.h>
 #include <qtopia/qcopenvelope_qws.h>
@@ -79,6 +80,18 @@ NMQShutDown::~NMQShutDown()
     m_label = 0;
     delete m_timer;
     m_timer = 0;
+}
+
+// np1000 vendor @0x474a50 (2026-12-21, disassembly): a third copy of the GBK
+// helper (the same body as launcher.cpp's and serverapp.cpp's gbkMessage),
+// with no callers. It has external linkage here: gcc drops an unused static
+// function, and the vendor kept this one; it is not exported because nothing
+// references it. The name is lost.
+QString gbkMessage( const char *s )
+{
+    QString str = s;
+    str = QTextCodec::codecForName( "GBK" )->toUnicode( s );
+    return str;
 }
 
 void NMQShutDown::hide()

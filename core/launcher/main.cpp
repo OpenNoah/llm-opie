@@ -150,38 +150,43 @@ void initEnvironment()
     // writeEntry(const QString&, const char*) overload (raw .rodata
     // literals in the vendor call), DesktopTheme/DesktopSubTheme through
     // the int overload.
-    {
-        Config cfg2("qpe");
-        cfg2.setGroup( "Appearance" );
-        int theme = cfg2.readNumEntry( "DesktopTheme", -100 );
-        // vendor 0x454edc (2026-12-18): each branch has its own cmd; 1100/1200
-        // assign it, the default (1000) branch initialises it directly.
-        if ( theme == 1100 ) {
-            QString cmd;
-            cfg2.writeEntry( "DesktopTheme", 1100 );
-            cfg2.writeEntry( "Theme", "blackstorm" );
-            cfg2.write();
-            system( "sync" );
-            cfg2.readNumEntry( "DesktopSubTheme", 0 );  // read & DISCARD -- vendor quirk
-            cmd = QString( "rm -f /Settings/np1000;ln -s %0/pics/np1100.bak /Settings/np1000;sync;" ).arg( QPEApplication::qpeDir() );
-            system( cmd.ascii() );
-        } else if ( theme == 1200 ) {
-            QString cmd;
-            cfg2.writeEntry( "DesktopTheme", 1200 );
-            cfg2.writeEntry( "DesktopSubTheme", 0 );
-            cfg2.writeEntry( "Theme", "blackstorm" );
-            cfg2.write();
-            system( "sync" );
-            cmd = QString( "rm -f /Settings/np1000;ln -s %0/pics/np1100.bak /Settings/np1000;sync;" ).arg( QPEApplication::qpeDir() );
-            system( cmd.ascii() );
-        } else {
-            cfg2.writeEntry( "DesktopTheme", 1000 );
-            cfg2.writeEntry( "Theme", "bluestorm" );
-            cfg2.write();
-            system( "sync" );
-            QString cmd = QString( "rm -f /Settings/np1000;ln -s %0/pics/np1000.bak /Settings/np1000;sync;" ).arg( QPEApplication::qpeDir() );
-            system( cmd.ascii() );
-        }
+    // (2026-12-21) cfg2 lives to the end: the vendor calls
+    // defaultRotation() before ~Config (no inner block).
+    Config cfg2("qpe");
+    cfg2.setGroup( "Appearance" );
+    int theme = cfg2.readNumEntry( "DesktopTheme", -100 );
+    // vendor 0x454edc: the vendor tests -100 (unset) first, then 1100,
+    // 1200; unset is mapped to 1000 and jump-threaded straight into the 1000
+    // block. Each branch has its own cmd: 1100/1200 default-construct it
+    // just before assigning it, the 1000 branch initialises it directly.
+    // (2026-12-18, shape matched 2026-12-21.)
+    if ( theme == -100 )
+        theme = 1000;
+    if ( theme == 1100 ) {
+        cfg2.writeEntry( "DesktopTheme", 1100 );
+        cfg2.writeEntry( "Theme", "blackstorm" );
+        cfg2.write();
+        system( "sync" );
+        cfg2.readNumEntry( "DesktopSubTheme", 0 );  // read & DISCARD -- vendor quirk
+        QString cmd;     // vendor: constructed here, then assigned
+        cmd = QString( "rm -f /Settings/np1000;ln -s %0/pics/np1100.bak /Settings/np1000;sync;" ).arg( QPEApplication::qpeDir() );
+        system( cmd.ascii() );
+    } else if ( theme == 1200 ) {
+        cfg2.writeEntry( "DesktopTheme", 1200 );
+        cfg2.writeEntry( "DesktopSubTheme", 0 );
+        cfg2.writeEntry( "Theme", "blackstorm" );
+        cfg2.write();
+        system( "sync" );
+        QString cmd;     // vendor: constructed here, then assigned
+        cmd = QString( "rm -f /Settings/np1000;ln -s %0/pics/np1100.bak /Settings/np1000;sync;" ).arg( QPEApplication::qpeDir() );
+        system( cmd.ascii() );
+    } else {
+        cfg2.writeEntry( "DesktopTheme", 1000 );
+        cfg2.writeEntry( "Theme", "bluestorm" );
+        cfg2.write();
+        system( "sync" );
+        QString cmd = QString( "rm -f /Settings/np1000;ln -s %0/pics/np1000.bak /Settings/np1000;sync;" ).arg( QPEApplication::qpeDir() );
+        system( cmd.ascii() );
     }
 
     QPEApplication::defaultRotation(); /* to ensure deforient matches reality */   
@@ -226,7 +231,8 @@ void np1000_init_mount_usb_mmc()
     if ( f ) {
         ::fscanf( f, "%s", buf );
         ::fclose( f );
-        mmcInserted = ( ::strstr( buf, "INSERT" ) != 0 );
+        if ( ::strstr( buf, "INSERT" ) )   // vendor: a branch (li 1), 2026-12-21
+            mmcInserted = TRUE;
     }
 
     QString wp = " ro=0 ";
@@ -251,11 +257,16 @@ void np1000_init_mount_usb_mmc()
     if ( !( disk == "" ) && mmcInserted ) {
         // Vendor order (decomp lines 79-86): head = fromLatin1(...); head += disk;
         // part = head (copy); part += fromLatin1(tail); cmd += part.
-        QString head = QString::fromLatin1( " umount -f /mnt/mmc ; mount -t vfat -o codepage=936,iocharset=cp936  ", -1 );
-        head += disk;
-        QString part = head;
-        part += QString::fromLatin1( "  /mnt/mmc; ", -1 );
-        cmd += part;
+        // (2026-12-21) head/part die before the UsrDisk append (vendor
+        // @0x456180..0x456228), hence the inner block. Left: stack-slot
+        // assignment of the QString locals (36 diff lines, same frame).
+        {
+            QString head = QString::fromLatin1( " umount -f /mnt/mmc ; mount -t vfat -o codepage=936,iocharset=cp936  ", -1 );
+            head += disk;
+            QString part = head;
+            part += QString::fromLatin1( "  /mnt/mmc; ", -1 );
+            cmd += part;
+        }
         cmd += " umount -f /mnt/UsrDisk ; mount -t vfat -o codepage=936,iocharset=cp936 /dev/ssfdc1 /mnt/UsrDisk ";
     }
     else {

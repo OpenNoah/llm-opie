@@ -170,8 +170,13 @@ void DocumentList::add( const DocLnk& doc )
 }
 
 
-// np1000 vendor (add45c): DocumentList::start() REMOVED — no vendor symbol
-// (it was a dead resume() wrapper).
+// np1000 vendor: start() is compiled (vendor @0x425720, a tail call to
+// resume(); no callers, so not exported). add45c had removed it as "no
+// vendor symbol".
+void DocumentList::start()
+{
+    resume();
+}
 
 void DocumentList::pause()
 {

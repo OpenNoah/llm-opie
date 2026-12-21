@@ -73,8 +73,8 @@ public:
     void applicationStateChanged( const QString& name, ApplicationState state );
     void documentAdded( const DocLnk& doc );
     void documentRemoved( const DocLnk& doc );
-    void aboutToAddBegin() {}
-    void aboutToAddEnd() {}
+    void aboutToAddBegin();
+    void aboutToAddEnd();
     void allDocumentsRemoved();
     void documentChanged( const DocLnk& oldDoc, const DocLnk& newDoc );
     void storageChanged( const QList<FileSystem> & );
@@ -82,6 +82,8 @@ public:
     void documentScanningProgress( int percent );
     bool requiresApplications() const { return TRUE; }
     bool requiresDocuments() const;
+    void showLoadingDocs();
+    void showDocTab();
 
 public slots:
     // vestigial tab-UI slots (present in the vendor but UNWIRED — the tab UI

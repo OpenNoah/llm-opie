@@ -346,9 +346,18 @@ ServerInterface::~ServerInterface()
 {
 }
 
-// np1000 vendor (add45c): ServerInterface::dockWidget() REMOVED — no vendor
-// symbol (LayoutManager::addDocked + the DockArea enum stay — the vendor
-// keeps them; only the static wrapper is gone).
+// np1000 vendor: dockWidget() is compiled (vendor @0x424c1c, the upstream
+// body with its function-local static in .bss; no callers, so not exported).
+// add45c had removed it as "no vendor symbol".
+void ServerInterface::dockWidget( QWidget *w, DockArea placement )
+{
+    static LayoutManager *lm = 0;
+
+    if ( !lm )
+	lm = new LayoutManager;
+
+    lm->addDocked( w, placement );
+}
 
 const AppLnkSet& ServerInterface::appLnks()
 {

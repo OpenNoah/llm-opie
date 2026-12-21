@@ -138,8 +138,16 @@ void QCopBridge::closed( QCopBridgePI *pi )
     }
 }
 
-// np1000 vendor (add45 RE): QCopBridge::closeOpenConnections() REMOVED — no
-// vendor symbol (its only caller was already commented out in serverapp.cpp).
+// np1000 vendor: closeOpenConnections() is compiled (vendor @0x44f0bc, the
+// upstream loop calling the virtual close(); its only caller is commented out
+// in serverapp.cpp, so it is not exported). add45 had removed it as "no
+// vendor symbol".
+void QCopBridge::closeOpenConnections()
+{
+    QCopBridgePI *pi;
+    for ( pi = openConnections.first(); pi != 0; pi = openConnections.next() )
+	pi->close();
+}
 
 void QCopBridge::desktopMessage( const QCString &command, const QByteArray &data )
 {
