@@ -21,7 +21,7 @@
 #include "dictdataparser.h"
 #include "dictsetup.h"
 #include "dictquery.h"
-#include "ntengine.h"
+#include "dictengine.h"
 
 /* The number of entries of each direction. */
 #define NT_EC_COUNT 283698

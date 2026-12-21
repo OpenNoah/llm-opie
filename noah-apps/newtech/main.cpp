@@ -16,7 +16,7 @@
 #include "dictsetup.h"
 #include "tts.h"
 #include "speakword.h"
-#include "ntengine.h"
+#include "dictengine.h"
 #include "mainwindow.h"
 #include "extmsg.h"
 

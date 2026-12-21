@@ -24,7 +24,7 @@
 #include "speakword.h"
 #include "readafter.h"
 #include "tts.h"
-#include "ntengine.h"
+#include "dictengine.h"
 
 /* The last entry of the English->Chinese direction. */
 #define NT_EC_LAST_INDEX 283697

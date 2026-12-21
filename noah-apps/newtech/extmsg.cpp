@@ -5,7 +5,7 @@
  */
 #include <qtextcodec.h>
 #include "extmsg.h"
-#include "ntengine.h"
+#include "dictengine.h"
 #include "display.h"
 #include "cedisplay.h"
 

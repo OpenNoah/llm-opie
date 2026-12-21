@@ -1,8 +1,8 @@
 /*
  * dictengine.h: the part of libDictEngine's C API that the dictionary apps
  * use, one section per dictionary, then the parts they share (the CB*
- * search of the 诺亚词霸 dictionary file, the HR_* history record, the WB* word
- * book that libDictQueryClient uses). The
+ * search of the 诺亚词霸 dictionary file, the headword helpers, the HR_*
+ * history record, the WB* word book that libDictQueryClient uses). The
  * library ships without a header: the signatures follow the calls in the
  * vendor binaries, the parameter names are ours.
  */
@@ -114,6 +114,39 @@ unsigned int STD_GetEntryCount();               /* a 24-bit count; 0 when not op
 int STD_GetEntryByIndex(unsigned int index, char *buf);
 int STD_GetHeadwordByIndex(unsigned int index, unsigned int size, char *buf);
 unsigned int STD_GetEntryIndexByHeadword(const char *word, unsigned int flags);
+
+/* 新科技 (newtech): NT* (English->Chinese) and NTCE* (Chinese->English) over
+   data/NTechCE.bin. count and n are masked to 16 bits in the code. newtech calls
+   all but NTCEGetWordByIndex and the NTFuzzySearch* trio, which are declared
+   anyway; NTConvertString(char *dst, const char *src) is not. Both choices keep
+   the declaration count good for newecdic and ancientchi (notes 21,
+   "Declaration-count effect"). */
+int NTInit(const char *file);
+void NTUnInit(void);
+/* Up to count headwords from index into buf (size bytes); returns how many. */
+unsigned int NTGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+                                  unsigned int size);
+int NTGetWordContentByIndex(unsigned int index, void *buf);
+int NTSearchWordIndexByEnter(const char *word, int flag, unsigned int *index);
+int NTGetWordByIndex(unsigned int index, char *buf, unsigned int size);
+unsigned int NTCEGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+                                    unsigned int size);
+int NTCEGetWordByIndex(unsigned int index, char *buf, unsigned int size);
+int NTCEGetWordContentByIndex(unsigned int index, void *buf);
+int NTCESearchWordIndexByEnter(const char *word, int flag, unsigned int *index);
+/* The entry index of attribute n (1-based) of the entry at addr. */
+int NTCEGetAttrIndex(long addr, unsigned short n, unsigned int *index);
+int NTFuzzySearchInit(const char *word, FuzzySearchContext *ctx);   /* = FuzzySearchInit */
+int NTFuzzySearchIndex(FuzzySearchContext *ctx, int backward, int size, char *word);
+void NTFuzzySearchFinal(FuzzySearchContext *ctx);                 /* does nothing */
+
+/* Shared: headword comparison. The sort option is a plain word (newtech sets
+   0x100 around its prefix test, then restores it). */
+int GetSortHeadWordOption(void);
+void SetSortHeadWordOption(int option);
+void PreprocHeadword(char *s);
+/* 1 if s starts with prefix, else 0. bool: newtech returns it unconverted. */
+bool StartsWith(const char *s, const char *prefix);
 
 /* Shared: the 诺亚词霸 dictionary file. */
 int CBInit(const char *file);                           /* non-zero: success */

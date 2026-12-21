@@ -15,7 +15,7 @@
 #include "display.h"
 #include "listbox.h"
 #include "dictquery.h"
-#include "ntengine.h"
+#include "dictengine.h"
 
 /* The last entry of the Chinese->English direction. */
 #define NT_CE_LAST_INDEX 226779

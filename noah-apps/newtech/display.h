@@ -17,11 +17,11 @@
 #include "nmgui.h"
 #include "nmcommonwidget.h"
 #include "ntglobal.h"
+#include "readafter.h"
 
 class QPopupMenu;
 class QTimer;
 class TranslateCanceler;
-class ReadAfter;
 
 class NTDisplay : public NMQWidget, public TTSPlayer
 {
