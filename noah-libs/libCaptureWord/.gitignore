@@ -1,0 +1,6 @@
+*.o
+moc_*.cpp
+libCaptureWord.so
+needed.*
+exports.*
+imports.*
