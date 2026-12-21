@@ -1,0 +1,8 @@
+*.o
+*.d
+moc_*.cpp
+gradedic
+needed.*
+imports.*
+exports.*
+rpath.*
