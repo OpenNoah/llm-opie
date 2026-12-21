@@ -951,6 +951,9 @@ void ServerApplication::usbChange( const QString &msg )
                 cmd += " kill -25 `fuser  -m /mnt/mmc` ";
             sysScript( cmd.latin1() );
             m_usbMsgBox = 0;
+            // vendor (2026-12-21, emu.py trace): the confirmed path returns
+            // here, skipping the CABLE-REMOVE tail below
+            return;
         }
         else {
             // ----- declined / closed -----
@@ -998,9 +1001,9 @@ void ServerApplication::usbChange( const QString &msg )
         }
     }
 
-    // Tail (every message): CABLE-REMOVE closes a lingering USB dialog.
-    // (The vendor's CABLE-ADD gate jumps past this — but the check is a
-    // no-op for CABLE-ADD messages anyway.)
+    // Tail: CABLE-REMOVE closes a lingering USB dialog. Reached by the
+    // non-ADD messages and by the declined CABLE-ADD path; the confirmed
+    // path and the ChargeWidget gate return before it, as in the vendor.
     if ( msg.upper() == "CABLE-REMOVE" ) {
         ChargeWidget::instance()->reject();
         if ( m_usbMsgBox && m_usbMsgBox->testWState( 4 ) ) {
