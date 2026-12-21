@@ -625,8 +625,8 @@ int setenv(const char *name, const char *val, int overwrite);
 
 /* Audio output drivers */
 #define USE_OSS_AUDIO 1
-#define PATH_DEV_DSP "/dev/dsp"
-#define PATH_DEV_MIXER "/dev/mixer"
+#define PATH_DEV_DSP "/dev/sound/dsp"
+#define PATH_DEV_MIXER "/dev/sound/mixer"
 #undef HAVE_ALSA5
 #undef HAVE_ALSA9
 #undef HAVE_ALSA1X
@@ -712,7 +712,7 @@ int setenv(const char *name, const char *val, int overwrite);
 
 #define TARGET_LINUX 1
 
-#undef HAVE_VCD
+#define HAVE_VCD 1
 
 #ifdef sun
 #define	DEFAULT_CDROM_DEVICE	"/vol/dev/aliases/cdrom0"

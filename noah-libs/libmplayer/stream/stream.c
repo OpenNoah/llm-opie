@@ -89,9 +89,8 @@ extern stream_info_t stream_info_dvd;
 #endif
 
 stream_info_t* auto_open_streams[] = {
-#ifdef HAVE_VCD
-  &stream_info_vcd,
-#endif
+/* RE: the vendor dropped the VCD stream from the list (and does not link stream_vcd.o),
+   although config.h has HAVE_VCD (the vendor help text has the vcd:// line). */
 #ifdef HAVE_CDDA
   &stream_info_cdda,
 #endif

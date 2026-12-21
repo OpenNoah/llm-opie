@@ -11,8 +11,8 @@
 #
 # Upstream part: exactly the 1.0rc1 files the vendor build compiles or includes, unchanged.
 # Generated or vendor files:
-#   config.h             configure output for the vendor configuration (notes 25), with
-#                        HAVE_VCD undefined (rc1's configure has no switch for it on Linux)
+#   config.h             configure output for the vendor configuration (notes 25)
+#   stream/stream.c      RE: the vendor's removal of the VCD stream from the stream list
 #   version.h            the vendor's stale version string
 #   help_mp.h            generated here from help/help_mp-en.h, as rc1's Makefile does
 #   codecs.conf.h        generated here from etc/codecs.conf by the host tool codec-cfg
