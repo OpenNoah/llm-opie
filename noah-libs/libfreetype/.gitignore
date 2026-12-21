@@ -4,3 +4,5 @@ dynamic.*
 exports.*
 imports.*
 needed.*
+# the top-level include/ rule would hide the FreeType headers
+!include/
