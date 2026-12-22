@@ -144,6 +144,21 @@ QString NETList::GetButtonTip(WindowDecorationInterface::Button b)
 /* Adds the *.dic files below dir, which find(1) writes to a file. */
 void NETList::SearchFilesRun(const char *dir)
 {
+#ifdef NOAH_HOST_ROOTFS
+    QDir d(QString::fromLocal8Bit(dir));
+    d.setFilter(QDir::Dirs | QDir::Files | QDir::Hidden);
+    const QStringList names = d.entryList();
+    for (QStringList::ConstIterator it = names.begin(); it != names.end(); ++it) {
+        if (*it == "." || *it == "..")
+            continue;
+        QFileInfo info(d, *it);
+        if (info.isDir() && !info.isSymLink())
+            SearchFilesRun(info.filePath().local8Bit());
+        if ((*it).right(4) == ".dic")
+            addFileToList(info.filePath());
+    }
+    return;
+#endif
     QString cmd = QString("find %1 -name *.dic -print > /tmp/netdic.lst").arg(QString(dir));
     system(cmd.latin1());
     QFile file(QString("/tmp/netdic.lst"));

@@ -25,6 +25,8 @@ extern "C" {
 /* libqpe (noahrootfs.cpp): the host path of path, in buf. */
 const char *noahCPath( const char *path, char *buf, unsigned size );
 int noahCSystem( const char *cmd );
+/* noahNotSupported() */
+void noahCNotSupported( void );
 #ifdef __cplusplus
 }
 #endif

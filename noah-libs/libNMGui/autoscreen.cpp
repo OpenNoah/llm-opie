@@ -74,6 +74,10 @@ AutoScreen::AutoScreen()
 
 void AutoScreen::procScrollScreen( NMQTextView *view, TTSPlayer *player )
 {
+#ifdef NOAH_HOST_PORT           /* no speech engine: the first page says so */
+    player->playTTS( view->visibleText(), TRUE );
+    return;
+#endif
     QString text( "" );
     m_player = player;
     m_view = view;
