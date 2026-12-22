@@ -180,7 +180,7 @@ FT_BEGIN_HEADER
             (f1)->pix_width  == (f2)->pix_width  && \
             (f1)->pix_height == (f2)->pix_height )
 
-#define FT_POINTER_TO_ULONG( p )  ((FT_ULong)(FT_Pointer)(p))
+#define FT_POINTER_TO_ULONG( p )  ((FT_ULong)(size_t)(FT_Pointer)(p))
 
 #define FTC_FACE_ID_HASH( i )                              \
           ((FT_UInt32)(( FT_POINTER_TO_ULONG( i ) >> 3 ) ^ \

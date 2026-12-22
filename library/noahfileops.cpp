@@ -2,6 +2,9 @@
  * only; see noahfileops.h). */
 #ifdef NOAH_HOST_ROOTFS
 
+#ifdef _WIN32
+#include "noahposix.h"
+#endif
 #include "noahfileops.h"
 #include "noahrootfs.h"
 #include "qpeapplication.h"
@@ -357,6 +360,11 @@ bool noahLaunch( const QString &exec, const QString &file )
         argv[n++] = a;
     argv[n] = 0;
 
+#ifdef _WIN32
+    const pid_t pid = noah_spawn( prog, argv );
+    delete[] argv;
+    return pid > 0;
+#else
     const pid_t pid = fork();
     if ( pid == 0 ) {
         /* a grandchild: no zombie, and it outlives this program */
@@ -374,6 +382,7 @@ bool noahLaunch( const QString &exec, const QString &file )
     while ( waitpid( pid, 0, 0 ) < 0 && errno == EINTR )
         ;
     return TRUE;
+#endif
 }
 
 void noahNotSupported( QWidget *parent )

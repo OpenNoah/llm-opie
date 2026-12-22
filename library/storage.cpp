@@ -28,7 +28,7 @@
 #include <string.h>
 #include "noahrootfs.h"
 
-#if defined(_OS_LINUX_) || defined(Q_OS_LINUX)
+#if defined(_OS_LINUX_) || defined(Q_OS_LINUX) || defined(_WIN32)
 #include <sys/vfs.h>
 #include <mntent.h>
 #endif
@@ -145,7 +145,7 @@ void StorageInfo::cardMessage( const QCString& msg, const QByteArray& )
 void StorageInfo::update()
 {
     //qDebug("StorageInfo::updating");
-#if defined(_OS_LINUX_) || defined(Q_OS_LINUX)
+#if defined(_OS_LINUX_) || defined(Q_OS_LINUX) || defined(_WIN32)
     struct mntent *me;
     /* np1501 vendor: scan /proc/mounts (not /etc/mtab) — decoded from
        libqpe.so.1.5.0 StorageInfo::update @0xe9dc8. */
@@ -415,7 +415,7 @@ FileSystem::FileSystem( const QString &disk, const QString &path, const QString 
 
 void FileSystem::update()
 {
-#if defined(_OS_LINUX_) || defined(Q_OS_LINUX)
+#if defined(_OS_LINUX_) || defined(Q_OS_LINUX) || defined(_WIN32)
     struct statfs fs;
     if ( !statfs( NOAH_PATH_C( fspath.latin1() ), &fs ) )
     {

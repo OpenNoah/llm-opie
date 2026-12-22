@@ -53,7 +53,11 @@
 #define QPE_EXPORT_SYMBOL
 
 #elif defined(_OS_UNIX_)
+#ifdef _WIN32 // noah-qws: DLLs have no weak definitions; all of them are present
+#define QPE_WEAK_SYMBOL
+#else
 #define QPE_WEAK_SYMBOL  __attribute__((weak))
+#endif
 #define QPE_SYMBOL_USED __attribute__((used))
 #define QPE_SYMBOL_UNUSED __attribute__((unused))
 #define QPE_EXPORT_SYMBOL

@@ -275,7 +275,7 @@
                                           file,
                                           0 );
 
-    if ( (long)stream->base != -1 )
+    if ( (ptrdiff_t)stream->base != -1 )
       stream->close = ft_close_stream_by_munmap;
     else
     {
