@@ -32,115 +32,82 @@ struct StdWord {
 
 static struct StdDict *s_std;
 
+static int StdIsInited(void);
+static unsigned int StdGetSubLibAddr(unsigned int part);
+unsigned int STD_GetEntryCount(void);
+int STD_GetEntryByIndex(unsigned int index, struct StdEntry *entry);
+int STD_GetHeadwordByIndex(unsigned int index, unsigned int size, char *buf);
+int STD_GetWordlistByIndex(unsigned int index, unsigned int before, unsigned int after, unsigned int max,
+                           struct StdWord *list);
+unsigned int STD_GetEntryIndexByHeadword(const char *word, int nearest);
+unsigned int STD_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsigned int size, char *buf);
+int STD_DictFinal(void);
+int STD_DictInit(const char *file);
+
+/* Returns 0, 1 (already open) or an error number. Vendor quirk: fp is not
+   closed if there is no memory. */
+int STD_DictInit(const char *file)
+{
+    FILE *fp;
+    int n;
+
+    if (s_std)
+        return s_std->inited ? 1 : 3;
+    fp = fopen(file, "rb");
+    if (fp == 0) {
+        printf("STD_DictInit:file open error:%s.\n", file);
+        return 4;
+    }
+    s_std = malloc(sizeof(*s_std));
+    if (s_std == 0) {
+        puts("STD_DictInit:out of memory");
+        return 2;
+    }
+    memset(s_std, 0, sizeof(*s_std));
+    s_std->fp = fp;
+    if (fseek(fp, 0x40, SEEK_SET)) {
+        fclose(s_std->fp);
+        free(s_std);
+        s_std = 0;
+        perror("STD_DictInit");
+        return 5;
+    }
+    n = fread(s_std->head1, 0x84, 1, fp);
+    if (n != 1) {
+        fclose(s_std->fp);
+        free(s_std);
+        s_std = 0;
+        printf("STD_DictInit:fread returns %d, should be %d\n", n, 1);
+        return 6;
+    }
+    s_std->inited = 1;
+    return 0;
+}
+
+/* Returns 0 (also if no dictionary is open), 3 (not usable) or 8 (fclose
+   failed). */
+int STD_DictFinal(void)
+{
+    if (s_std == 0)
+        return 0;
+    if (!s_std->inited)
+        return 3;
+    if (fclose(s_std->fp)) {
+        free(s_std);
+        s_std = 0;
+        perror("STD_DictFinal:fclose");
+        return 8;
+    }
+    free(s_std);
+    s_std = 0;
+    return 0;
+}
+
 static int StdIsInited(void)
 {
     if (s_std == 0)
         return 0;
     return s_std->inited != 0;
-}
-
-/* The file position of a part (0: entry offsets, 7: entries), -1 if not open.
-   Vendor quirk: parts after 7 are taken 16 bytes apart, not 4; none is used. */
-static unsigned int StdGetSubLibAddr(unsigned int part)
-{
-    unsigned int addr = 0;
-
-    if (!StdIsInited()) {
-        printf("GetSubLibAddr:EnsureDictInited failed.");
-        return -1;
-    }
-    if (part < 7)
-        memcpy(&addr, (char *)s_std->part + part * 3, 3);
-    else
-        memcpy(&addr, s_std->part7 + (part - 7) * 4, 4);
-    return addr + 0x40;
-}
-
-unsigned int STD_GetEntryCount(void)
-{
-    unsigned int count = 0;
-
-    if (!StdIsInited()) {
-        puts("Std_GetEntryCount:EnsureDictInited returns FALSE.");
-        return 0;
-    }
-    memcpy(&count, s_std->count, 3);
-    return count;
-}
-
-/* Returns 1, 0 on failure. Vendor quirk: the line feed is looked for in all of
-   the buffer; an entry of 0x480 bytes or more without one is cut there. */
-int STD_GetEntryByIndex(unsigned int index, struct StdEntry *entry)
-{
-    unsigned int off = 0;
-    unsigned int len = 0;
-    char data[0x480] = "";
-    unsigned int base;
-    unsigned int i;
-    unsigned int n;
-    int r;
-
-    if (!StdIsInited()) {
-        puts("STD_GetEntryByIndex:EnsureDictInited returns FALSE.");
-        return 0;
-    }
-    if (index == 0 || index > STD_GetEntryCount()) {
-        puts("STD_GetEntryByIndex:index out of range.");
-        return 0;
-    }
-    if (entry == 0) {
-        puts("STD_GetEntryByIndex: buffer is null.");
-        return 0;
-    }
-    memset(entry, 0, sizeof(*entry));
-    base = StdGetSubLibAddr(0);
-    if (fseek(s_std->fp, base + (index - 1) * 3, SEEK_SET)) {
-        perror("STD_GetEntryByIndex");
-        return 0;
-    }
-    r = fread(&off, 1, 3, s_std->fp);
-    if (r != 3) {
-        printf("STD_GetEntryByIndex:fread returns %d, should be%d\n", r, 3);
-        return 0;
-    }
-    off += StdGetSubLibAddr(7);
-    if (fseek(s_std->fp, off, SEEK_SET)) {
-        perror("STD_GetEntryByIndex");
-        return 0;
-    }
-    if (fread(&len, 2, 1, s_std->fp) == 0) {
-        puts("STD_GetEntryByIndex:fread returns 0");
-        return 0;
-    }
-    memset(data, 0, sizeof(data));
-    if (fread(data, 1, len > sizeof(data) ? sizeof(data) : len, s_std->fp) == 0) {
-        puts("STD_GetEntryByIndex:fread returns 0");
-        return 0;
-    }
-    for (i = 0; i < sizeof(data); i++) {
-        if (data[i] == '\t') {
-            data[i] = 0;
-            break;
-        }
-    }
-    if (strlen(data) > 0x80) {
-        printf("STD_GetEntryByIndex:headword buffer insufficient.");
-        return 0;
-    }
-    strcpy(entry->word, data);
-    for (; i < sizeof(data); i++) {
-        if (data[i] == '\n') {
-            data[i] = 0;
-            break;
-        }
-    }
-    n = i - strlen(entry->word);
-    if (n > 0x400) {
-        printf("STD_GetEntryByIndex:definition buffer insufficient.");
-        return 0;
-    }
-    memcpy(entry->text, data + strlen(entry->word) + 1, n);
-    return 1;
 }
 
 /* Returns the length of the word, 0 on failure. */
@@ -199,33 +166,16 @@ int STD_GetHeadwordByIndex(unsigned int index, unsigned int size, char *buf)
     return strlen(data);
 }
 
-/* The words of the entries from index - before (at least 1) to index + after;
-   list has place for max. Returns their number, 0 on failure. */
-int STD_GetWordlistByIndex(unsigned int index, unsigned int before, unsigned int after, unsigned int max,
-                           struct StdWord *list)
+unsigned int STD_GetEntryCount(void)
 {
-    unsigned int first;
-    unsigned int i;
-    int n;
-    int r;
+    unsigned int count = 0;
 
-    if (!StdIsInited() || list == 0 || max == 0)
+    if (!StdIsInited()) {
+        puts("Std_GetEntryCount:EnsureDictInited returns FALSE.");
         return 0;
-    if (before + 1 + after > max)
-        return 0;
-    first = index - before;
-    if (first == 0)
-        first = 1;
-    memset(list, 0, max * sizeof(*list));
-    n = 0;
-    for (i = first; i < index + 1 + after; i++) {
-        r = STD_GetHeadwordByIndex(i, 0x80, list[n].word);
-        list[n].index = i;
-        if (r == 0)
-            break;
-        n++;
     }
-    return n;
+    memcpy(&count, s_std->count, 3);
+    return count;
 }
 
 /* Binary search. -1 if word is not there, with nearest == 1 the place after
@@ -320,61 +270,123 @@ unsigned int STD_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsi
     }
 }
 
-/* Returns 0 (also if no dictionary is open), 3 (not usable) or 8 (fclose
-   failed). */
-int STD_DictFinal(void)
+/* The words of the entries from index - before (at least 1) to index + after;
+   list has place for max. Returns their number, 0 on failure. */
+int STD_GetWordlistByIndex(unsigned int index, unsigned int before, unsigned int after, unsigned int max,
+                           struct StdWord *list)
 {
-    if (s_std == 0)
+    unsigned int first;
+    unsigned int i;
+    int n;
+    int r;
+
+    if (!StdIsInited() || list == 0 || max == 0)
         return 0;
-    if (!s_std->inited)
-        return 3;
-    if (fclose(s_std->fp)) {
-        free(s_std);
-        s_std = 0;
-        perror("STD_DictFinal:fclose");
-        return 8;
+    if (before + 1 + after > max)
+        return 0;
+    first = index - before;
+    if (first == 0)
+        first = 1;
+    memset(list, 0, max * sizeof(*list));
+    n = 0;
+    for (i = first; i < index + 1 + after; i++) {
+        r = STD_GetHeadwordByIndex(i, 0x80, list[n].word);
+        list[n].index = i;
+        if (r == 0)
+            break;
+        n++;
     }
-    free(s_std);
-    s_std = 0;
-    return 0;
+    return n;
 }
 
-/* Returns 0, 1 (already open) or an error number. Vendor quirk: fp is not
-   closed if there is no memory. */
-int STD_DictInit(const char *file)
+/* The file position of a part (0: entry offsets, 7: entries), -1 if not open.
+   Vendor quirk: parts after 7 are taken 16 bytes apart, not 4; none is used. */
+static unsigned int StdGetSubLibAddr(unsigned int part)
 {
-    FILE *fp;
-    int n;
+    unsigned int addr = 0;
 
-    if (s_std)
-        return s_std->inited ? 1 : 3;
-    fp = fopen(file, "rb");
-    if (fp == 0) {
-        printf("STD_DictInit:file open error:%s.\n", file);
-        return 4;
+    if (!StdIsInited()) {
+        printf("GetSubLibAddr:EnsureDictInited failed.");
+        return -1;
     }
-    s_std = malloc(sizeof(*s_std));
-    if (s_std == 0) {
-        puts("STD_DictInit:out of memory");
-        return 2;
+    if (part < 7)
+        memcpy(&addr, (char *)s_std->part + part * 3, 3);
+    else
+        memcpy(&addr, s_std->part7 + (part - 7) * 4, 4);
+    return addr + 0x40;
+}
+
+/* Returns 1, 0 on failure. Vendor quirk: the line feed is looked for in all of
+   the buffer; an entry of 0x480 bytes or more without one is cut there. */
+int STD_GetEntryByIndex(unsigned int index, struct StdEntry *entry)
+{
+    unsigned int off = 0;
+    unsigned int len = 0;
+    char data[0x480] = "";
+    unsigned int base;
+    unsigned int i;
+    unsigned int n;
+    int r;
+
+    if (!StdIsInited()) {
+        puts("STD_GetEntryByIndex:EnsureDictInited returns FALSE.");
+        return 0;
     }
-    memset(s_std, 0, sizeof(*s_std));
-    s_std->fp = fp;
-    if (fseek(fp, 0x40, SEEK_SET)) {
-        fclose(s_std->fp);
-        free(s_std);
-        s_std = 0;
-        perror("STD_DictInit");
-        return 5;
+    if (index == 0 || index > STD_GetEntryCount()) {
+        puts("STD_GetEntryByIndex:index out of range.");
+        return 0;
     }
-    n = fread(s_std->head1, 0x84, 1, fp);
-    if (n != 1) {
-        fclose(s_std->fp);
-        free(s_std);
-        s_std = 0;
-        printf("STD_DictInit:fread returns %d, should be %d\n", n, 1);
-        return 6;
+    if (entry == 0) {
+        puts("STD_GetEntryByIndex: buffer is null.");
+        return 0;
     }
-    s_std->inited = 1;
-    return 0;
+    memset(entry, 0, sizeof(*entry));
+    base = StdGetSubLibAddr(0);
+    if (fseek(s_std->fp, base + (index - 1) * 3, SEEK_SET)) {
+        perror("STD_GetEntryByIndex");
+        return 0;
+    }
+    r = fread(&off, 1, 3, s_std->fp);
+    if (r != 3) {
+        printf("STD_GetEntryByIndex:fread returns %d, should be%d\n", r, 3);
+        return 0;
+    }
+    off += StdGetSubLibAddr(7);
+    if (fseek(s_std->fp, off, SEEK_SET)) {
+        perror("STD_GetEntryByIndex");
+        return 0;
+    }
+    if (fread(&len, 2, 1, s_std->fp) == 0) {
+        puts("STD_GetEntryByIndex:fread returns 0");
+        return 0;
+    }
+    memset(data, 0, sizeof(data));
+    if (fread(data, 1, len > sizeof(data) ? sizeof(data) : len, s_std->fp) == 0) {
+        puts("STD_GetEntryByIndex:fread returns 0");
+        return 0;
+    }
+    for (i = 0; i < sizeof(data); i++) {
+        if (data[i] == '\t') {
+            data[i] = 0;
+            break;
+        }
+    }
+    if (strlen(data) > 0x80) {
+        printf("STD_GetEntryByIndex:headword buffer insufficient.");
+        return 0;
+    }
+    strcpy(entry->word, data);
+    for (; i < sizeof(data); i++) {
+        if (data[i] == '\n') {
+            data[i] = 0;
+            break;
+        }
+    }
+    n = i - strlen(entry->word);
+    if (n > 0x400) {
+        printf("STD_GetEntryByIndex:definition buffer insufficient.");
+        return 0;
+    }
+    memcpy(entry->text, data + strlen(entry->word) + 1, n);
+    return 1;
 }

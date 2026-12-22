@@ -74,21 +74,126 @@ static unsigned char s_gcInited;
 #define GC_BITS(rec)    (((rec).length[0] + (rec).length[1] * 256) * 8)
 #define GC_BIT(data, pos)   (((data)[(pos) >> 3] >> (~(pos) & 7)) & 1)
 
-/* The file position of an entry record. */
-static int GCGetEntryAddr(unsigned int index)
-{
-    int addr = 0;
+static int GCGetEntryAddr(unsigned int index);
+static char GCDecode(char *table, char *data, unsigned int *pos);
+static int GCDecodeEntry(char *data, struct GCEntry *entry, unsigned short bits);
+static void GCStripWord(char *word);
 
-    fseek(s_gcFile, GC_ENTRYINDEX + index * 3, SEEK_SET);
-    fread(&addr, 1, 3, s_gcFile);
-    return addr + GC_ENTRYDATA;
+int GCInit(const char *file)
+{
+    if (s_gcInited)
+        return 1;
+    s_gcInited = 0;
+    if (s_gcFile == 0) {
+        s_gcFile = fopen(file, "rb");
+        if (s_gcFile == 0)
+            return 0;
+    }
+    if (s_gcTable1 == 0) {
+        s_gcTable1 = malloc(GC_TABLE1_SIZE + 1);
+        if (s_gcTable1 == 0) {
+            fclose(s_gcFile);
+            s_gcFile = 0;
+            return 0;
+        }
+        memset(s_gcTable1, 0, GC_TABLE1_SIZE + 1);
+        fseek(s_gcFile, GC_TABLE1, SEEK_SET);
+        fread(s_gcTable1, 1, GC_TABLE1_SIZE, s_gcFile);
+    }
+    if (s_gcTable2 == 0) {
+        s_gcTable2 = malloc(GC_TABLE2_SIZE + 1);
+        if (s_gcTable2 == 0) {
+            fclose(s_gcFile);
+            s_gcFile = 0;
+            if (s_gcTable1) {
+                free(s_gcTable1);
+                s_gcTable1 = 0;
+            }
+            return 0;
+        }
+        memset(s_gcTable2, 0, GC_TABLE2_SIZE + 1);
+        fseek(s_gcFile, GC_TABLE2, SEEK_SET);
+        fread(s_gcTable2, 1, GC_TABLE2_SIZE, s_gcFile);
+    }
+    s_gcInited = 1;
+    return 1;
 }
 
-int GCGetAttrNum(int addr, unsigned short *num)
+/* Reads a 24-bit number, most significant bit of each byte first. */
+static void GCReadInt24(char *data, unsigned int *pos, unsigned int *out)
 {
-    fseek(s_gcFile, GC_ATTRDATA + addr, SEEK_SET);
-    fread(num, 1, 1, s_gcFile);
+    int i;
+
+    for (i = 0; i < 24; i += 8) {
+        unsigned char v = 0;
+        int k;
+
+        for (k = 7; k >= 0; k--) {
+            if (GC_BIT(data, *pos))
+                v |= 1 << k;
+            (*pos)++;
+        }
+        *out |= v << i;
+    }
+}
+
+int GCGetWordContentByIndex(unsigned int index, struct GCEntry *entry)
+{
+    struct GCRecord rec;
+    int addr;
+
+    memset(&rec, 0, sizeof(rec));
+    memset(entry, 0, sizeof(*entry));
+    if (index >= GC_ENTRIES)
+        return 0;
+    addr = GCGetEntryAddr(index);
+    fseek(s_gcFile, addr, SEEK_SET);
+    fread(&rec, 1, sizeof(rec), s_gcFile);
+    GCDecodeEntry(rec.data, entry, GC_BITS(rec));
     return 1;
+}
+
+/* Decodes data up to the byte endch, at most bits bytes, into out. */
+static int GCDecodeText(char *data, short endch, char *out, unsigned short bits)
+{
+    unsigned int pos = 0;
+    char *table;
+    int c;
+
+    table = s_gcTable1;
+    while (bits--) {
+        c = GCDecode(table, data, &pos);
+        if ((short)c == endch)
+            break;
+        if (c == 2) {
+            if (table == s_gcTable2)
+                table = s_gcTable1;
+            else
+                table = s_gcTable2;
+        } else {
+            *out++ = c;
+        }
+    }
+    return 1;
+}
+
+void GCUnInit(void)
+{
+    if (s_gcInited) {
+        if (s_gcTable1) {
+            free(s_gcTable1);
+            s_gcTable1 = 0;
+        }
+        if (s_gcTable2) {
+            free(s_gcTable2);
+            s_gcTable2 = 0;
+        }
+        if (s_gcFile) {
+            fclose(s_gcFile);
+            s_gcFile = 0;
+        }
+        s_gcInited = 0;
+    }
 }
 
 /* Decodes one byte. */
@@ -115,22 +220,33 @@ static char GCDecode(char *table, char *data, unsigned int *pos)
     return table[offset + code - first];
 }
 
-/* Reads a 24-bit number, most significant bit of each byte first. */
-static void GCReadInt24(char *data, unsigned int *pos, unsigned int *out)
+/* strcmp of two words without the ignored characters. */
+static short GCCompareWord(const char *a, const char *b)
 {
-    int i;
+    char *s1;
+    char *s2;
+    short r;
 
-    for (i = 0; i < 24; i += 8) {
-        unsigned char v = 0;
-        int k;
-
-        for (k = 7; k >= 0; k--) {
-            if (GC_BIT(data, *pos))
-                v |= 1 << k;
-            (*pos)++;
-        }
-        *out |= v << i;
+    if (a == 0 || b == 0)
+        return 1;
+    s1 = malloc(strlen(a) + 1);
+    s2 = malloc(strlen(b) + 1);
+    if (s1) {
+        memset(s1, 0, strlen(a) + 1);
+        memcpy(s1, a, strlen(a));
+        GCStripWord(s1);
     }
+    if (s2) {
+        memset(s2, 0, strlen(b) + 1);
+        memcpy(s2, b, strlen(b));
+        GCStripWord(s2);
+    }
+    r = strcmp(s1, s2);
+    if (s1)
+        free(s1);
+    if (s2)
+        free(s2);
+    return r;
 }
 
 /* Decodes an entry record, at most bits bytes of text. */
@@ -174,121 +290,55 @@ static int GCDecodeEntry(char *data, struct GCEntry *entry, unsigned short bits)
     return 1;
 }
 
-int GCGetWordContentByIndex(unsigned int index, struct GCEntry *entry)
+/* Binary search. *index: the entry of the word, or of the last one looked
+   at. flag 1: returns whether the word was found, else 1. */
+int GCSearchWordIndexByEnter(const char *word, int flag, unsigned int *index)
 {
-    struct GCRecord rec;
+    int lo;
+    unsigned int mid;
+    unsigned int hi;
+    char found;
+    short r;
+    char head[GC_WORD_SIZE];
     int addr;
 
-    memset(&rec, 0, sizeof(rec));
-    memset(entry, 0, sizeof(*entry));
-    if (index >= GC_ENTRIES)
-        return 0;
-    addr = GCGetEntryAddr(index);
-    fseek(s_gcFile, addr, SEEK_SET);
-    fread(&rec, 1, sizeof(rec), s_gcFile);
-    GCDecodeEntry(rec.data, entry, GC_BITS(rec));
-    return 1;
-}
-
-/* Decodes data up to the byte endch, at most bits bytes, into out. */
-static int GCDecodeText(char *data, short endch, char *out, unsigned short bits)
-{
-    unsigned int pos = 0;
-    char *table;
-    int c;
-
-    table = s_gcTable1;
-    while (bits--) {
-        c = GCDecode(table, data, &pos);
-        if ((short)c == endch)
-            break;
-        if (c == 2) {
-            if (table == s_gcTable2)
-                table = s_gcTable1;
-            else
-                table = s_gcTable2;
-        } else {
-            *out++ = c;
-        }
-    }
-    return 1;
-}
-
-/* The text of attribute index (from 1) of the attributes at addr. */
-int GCGetAttrContent(int addr, unsigned short index, char *buf, unsigned short size)
-{
-    struct GCRecord rec;
-    int pos;
-    unsigned short num;
-
-    if (size < sizeof(rec))
-        return 0;
-    memset(&rec, 0, sizeof(rec));
-    /* Vendor quirk: a start value nothing uses. */
-    pos = 0x1185eb;
-    num = 0;
-    memset(buf, 0, size);
-    if (index == 0)
-        return 0;
-    GCGetAttrNum(addr, &num);
-    if (index > num)
-        return 0;
-    fseek(s_gcFile, GC_ATTRDATA + 1 + addr + (index - 1) * 3, SEEK_SET);
-    fread(&pos, 1, 3, s_gcFile);
-    pos += GC_ATTRDATA;
-    fseek(s_gcFile, pos, SEEK_SET);
-    fread(&rec, 1, sizeof(rec), s_gcFile);
-    GCDecodeText(rec.data, 10, buf, GC_BITS(rec));
-    return 1;
-}
-
-int GCGetWordByIndex(unsigned int index, char *buf, unsigned int size)
-{
-    if (size < GC_WORD_SIZE)
-        return 0;
-    if (index >= GC_ENTRIES)
-        return 0;
-    {
-        struct GCWordRecord rec = {{0}};
-        int addr = GCGetEntryAddr(index);
-
-        fseek(s_gcFile, addr, SEEK_SET);
-        fread(&rec, 1, sizeof(rec), s_gcFile);
-        GCDecodeText(rec.data, 9, buf, GC_BITS(rec));
-    }
-    return 1;
-}
-
-/* Vendor quirk: if a list starts past the last entry, the count is 0; one
-   that reaches the last entry ends there. */
-unsigned short GCGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
-                                    unsigned int size)
-{
-    unsigned short n;
-    char *p;
-
-    if (size < count * GC_WORD_SIZE)
-        return 0;
-    p = buf;
-    n = 0;
-    while (count--) {
-        if (index >= GC_ENTRIES)
+    found = 0;
+    lo = 0;
+    hi = GC_SEARCHWORDS;
+    mid = (lo + hi) / 2;
+    do {
+        memset(head, 0, sizeof(head));
+        addr = 0;
+        if (mid >= GC_SEARCHWORDS)
             return 0;
-        {
-            int addr = GCGetEntryAddr(index);
-            struct GCWordRecord rec = {{0}};
-
-            fseek(s_gcFile, addr, SEEK_SET);
-            fread(&rec, 1, sizeof(rec), s_gcFile);
-            GCDecodeText(rec.data, 9, p, GC_BITS(rec));
-        }
-        n++;
-        p += GC_WORD_SIZE;
-        index++;
-        if (index == GC_ENTRIES)
+        *index = 0;
+        fseek(s_gcFile, GC_SEARCHINDEX + mid * 6, SEEK_SET);
+        fread(&addr, 1, 3, s_gcFile);
+        fread(index, 1, 3, s_gcFile);
+        addr += GC_SEARCHDATA;
+        fseek(s_gcFile, addr, SEEK_SET);
+        fread(head, 1, sizeof(head), s_gcFile);
+        r = GCCompareWord(head, word);
+        if (r == 0) {
+            found = 1;
             break;
-    }
-    return n;
+        }
+        if (r < 0) {
+            if (lo >= mid)
+                break;
+            lo = mid;
+        } else {
+            if (mid >= hi)
+                break;
+            hi = mid;
+        }
+        mid = (lo + hi) / 2;
+    } while (lo < hi);
+    if ((int)hi == lo)
+        *index = 0;
+    if (flag == 1)
+        return found;
+    return 1;
 }
 
 /* Takes the characters a search ignores out of word, and cuts it at 7 or
@@ -349,141 +399,96 @@ end:
     strcpy(word, dst);
 }
 
-/* strcmp of two words without the ignored characters. */
-static short GCCompareWord(const char *a, const char *b)
+/* Vendor quirk: if a list starts past the last entry, the count is 0; one
+   that reaches the last entry ends there. */
+unsigned short GCGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+                                    unsigned int size)
 {
-    char *s1;
-    char *s2;
-    short r;
+    unsigned short n;
+    char *p;
 
-    if (a == 0 || b == 0)
-        return 1;
-    s1 = malloc(strlen(a) + 1);
-    s2 = malloc(strlen(b) + 1);
-    if (s1) {
-        memset(s1, 0, strlen(a) + 1);
-        memcpy(s1, a, strlen(a));
-        GCStripWord(s1);
+    if (size < count * GC_WORD_SIZE)
+        return 0;
+    p = buf;
+    n = 0;
+    while (count--) {
+        if (index >= GC_ENTRIES)
+            return 0;
+        {
+            int addr = GCGetEntryAddr(index);
+            struct GCWordRecord rec = {{0}};
+
+            fseek(s_gcFile, addr, SEEK_SET);
+            fread(&rec, 1, sizeof(rec), s_gcFile);
+            GCDecodeText(rec.data, 9, p, GC_BITS(rec));
+        }
+        n++;
+        p += GC_WORD_SIZE;
+        index++;
+        if (index == GC_ENTRIES)
+            break;
     }
-    if (s2) {
-        memset(s2, 0, strlen(b) + 1);
-        memcpy(s2, b, strlen(b));
-        GCStripWord(s2);
-    }
-    r = strcmp(s1, s2);
-    if (s1)
-        free(s1);
-    if (s2)
-        free(s2);
-    return r;
+    return n;
 }
 
-/* Binary search. *index: the entry of the word, or of the last one looked
-   at. flag 1: returns whether the word was found, else 1. */
-int GCSearchWordIndexByEnter(const char *word, int flag, unsigned int *index)
+int GCGetAttrNum(int addr, unsigned short *num)
 {
-    int lo;
-    unsigned int mid;
-    unsigned int hi;
-    char found;
-    short r;
-    char head[GC_WORD_SIZE];
-    int addr;
-
-    found = 0;
-    lo = 0;
-    hi = GC_SEARCHWORDS;
-    mid = (lo + hi) / 2;
-    do {
-        memset(head, 0, sizeof(head));
-        addr = 0;
-        if (mid >= GC_SEARCHWORDS)
-            return 0;
-        *index = 0;
-        fseek(s_gcFile, GC_SEARCHINDEX + mid * 6, SEEK_SET);
-        fread(&addr, 1, 3, s_gcFile);
-        fread(index, 1, 3, s_gcFile);
-        addr += GC_SEARCHDATA;
-        fseek(s_gcFile, addr, SEEK_SET);
-        fread(head, 1, sizeof(head), s_gcFile);
-        r = GCCompareWord(head, word);
-        if (r == 0) {
-            found = 1;
-            break;
-        }
-        if (r < 0) {
-            if (lo >= mid)
-                break;
-            lo = mid;
-        } else {
-            if (mid >= hi)
-                break;
-            hi = mid;
-        }
-        mid = (lo + hi) / 2;
-    } while (lo < hi);
-    if ((int)hi == lo)
-        *index = 0;
-    if (flag == 1)
-        return found;
+    fseek(s_gcFile, GC_ATTRDATA + addr, SEEK_SET);
+    fread(num, 1, 1, s_gcFile);
     return 1;
 }
 
-void GCUnInit(void)
+int GCGetWordByIndex(unsigned int index, char *buf, unsigned int size)
 {
-    if (s_gcInited) {
-        if (s_gcTable1) {
-            free(s_gcTable1);
-            s_gcTable1 = 0;
-        }
-        if (s_gcTable2) {
-            free(s_gcTable2);
-            s_gcTable2 = 0;
-        }
-        if (s_gcFile) {
-            fclose(s_gcFile);
-            s_gcFile = 0;
-        }
-        s_gcInited = 0;
+    if (size < GC_WORD_SIZE)
+        return 0;
+    if (index >= GC_ENTRIES)
+        return 0;
+    {
+        struct GCWordRecord rec = {{0}};
+        int addr = GCGetEntryAddr(index);
+
+        fseek(s_gcFile, addr, SEEK_SET);
+        fread(&rec, 1, sizeof(rec), s_gcFile);
+        GCDecodeText(rec.data, 9, buf, GC_BITS(rec));
     }
+    return 1;
 }
 
-int GCInit(const char *file)
+/* The file position of an entry record. */
+static int GCGetEntryAddr(unsigned int index)
 {
-    if (s_gcInited)
-        return 1;
-    s_gcInited = 0;
-    if (s_gcFile == 0) {
-        s_gcFile = fopen(file, "rb");
-        if (s_gcFile == 0)
-            return 0;
-    }
-    if (s_gcTable1 == 0) {
-        s_gcTable1 = malloc(GC_TABLE1_SIZE + 1);
-        if (s_gcTable1 == 0) {
-            fclose(s_gcFile);
-            s_gcFile = 0;
-            return 0;
-        }
-        memset(s_gcTable1, 0, GC_TABLE1_SIZE + 1);
-        fseek(s_gcFile, GC_TABLE1, SEEK_SET);
-        fread(s_gcTable1, 1, GC_TABLE1_SIZE, s_gcFile);
-    }
-    if (s_gcTable2 == 0) {
-        s_gcTable2 = malloc(GC_TABLE2_SIZE + 1);
-        if (s_gcTable2 == 0) {
-            fclose(s_gcFile);
-            s_gcFile = 0;
-            if (s_gcTable1) {
-                free(s_gcTable1);
-                s_gcTable1 = 0;
-            }
-            return 0;
-        }
-        memset(s_gcTable2, 0, GC_TABLE2_SIZE + 1);
-        fseek(s_gcFile, GC_TABLE2, SEEK_SET);
-        fread(s_gcTable2, 1, GC_TABLE2_SIZE, s_gcFile);
-    }
-    s_gcInited = 1;
+    int addr = 0;
+
+    fseek(s_gcFile, GC_ENTRYINDEX + index * 3, SEEK_SET);
+    fread(&addr, 1, 3, s_gcFile);
+    return addr + GC_ENTRYDATA;
+}
+
+/* The text of attribute index (from 1) of the attributes at addr. */
+int GCGetAttrContent(int addr, unsigned short index, char *buf, unsigned short size)
+{
+    struct GCRecord rec;
+    int pos;
+    unsigned short num;
+
+    if (size < sizeof(rec))
+        return 0;
+    memset(&rec, 0, sizeof(rec));
+    /* Vendor quirk: a start value nothing uses. */
+    pos = 0x1185eb;
+    num = 0;
+    memset(buf, 0, size);
+    if (index == 0)
+        return 0;
+    GCGetAttrNum(addr, &num);
+    if (index > num)
+        return 0;
+    fseek(s_gcFile, GC_ATTRDATA + 1 + addr + (index - 1) * 3, SEEK_SET);
+    fread(&pos, 1, 3, s_gcFile);
+    pos += GC_ATTRDATA;
+    fseek(s_gcFile, pos, SEEK_SET);
+    fread(&rec, 1, sizeof(rec), s_gcFile);
+    GCDecodeText(rec.data, 10, buf, GC_BITS(rec));
     return 1;
 }

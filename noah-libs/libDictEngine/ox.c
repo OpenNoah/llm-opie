@@ -79,93 +79,19 @@ const char bitbuf[] = "\x80\x40\x20\x10\x08\x04\x02\x01";
 int OXGetWordByIndex(unsigned int index, char *buf, unsigned int size);
 unsigned int OXGetWordCount(void);
 
-/* The headword src in the form the input is compared with: small letters,
-   without ' ( ) - . / [ ] ` ~, up to the first , or ;. Kana and other double
-   bytes that stand for accented letters become the plain ones. */
-// Residual, 35 lines: 4 instructions and the branch targets that follow: which of them fill the delay slots at the end of the loop.
-void OXConvertString(char *dst, const char *src)
-{
-    unsigned char c;
-    char *p = dst;
-
-    while (*src) {
-        c = *src;
-        if (c >= 'A' && c <= 'Z') {
-            *p = c + 32;
-            p++;
-        } else if ((c >= '\'' && c <= ')') || *src == '-' || *src == '.' || *src == '/' || *src == '['
-                   || *src == ']' || *src == '`' || *src == '~') {
-            src++;
-            continue;
-        } else if (*src == ',' || *src == ';') {
-            *p = 0;
-            return;
-        } else if (c == 0xa5) {
-            src++;
-            switch ((unsigned char)*src) {
-            case 0x42:
-            case 0x43:
-            case 0x44:
-                *p = 'e';
-                break;
-            case 0x4c:
-                *p = 'c';
-                break;
-            case 0x52:
-                *p = 'n';
-                break;
-            case 0x57:
-                *p = 'o';
-                break;
-            case 0x67:
-            case 0x69:
-                *p = 'a';
-                break;
-            }
-            p++;
-        } else if (c == 0xa2) {
-            src++;
-            *p = *src - 0x40;
-            p++;
-        } else if (c == 0xf8) {
-            src++;
-            *p = *src - 0x72;
-            p++;
-        } else {
-            *p = *src;
-            p++;
-        }
-        src++;
-    }
-}
-
-/* The file position of an entry's record. */
-static unsigned int OXGetEntryAddr(unsigned int index)
-{
-    unsigned int addr = 0;
-
-    fseek(g_ptGlbVar->fpDict, g_ptGlbVar->index + index * 3, SEEK_SET);
-    fread(&addr, 1, 3, g_ptGlbVar->fpDict);
-    return g_ptGlbVar->data + addr;
-}
-
-/* Reads an attribute into buf. Vendor quirk: the size is put together without
-   parentheses, a + b << 8 + c << 16 + d << 24, so all of it is shifted out and
-   nothing is read. */
-int OXGetAttrDataByAddr(unsigned int addr, char *buf)
-{
-    unsigned char head[5] = {0};
-    int size;
-
-    if (addr == 0)
-        return 0;
-    fseek(g_ptGlbVar->fpDict, addr + g_ptGlbVar->attrs, SEEK_SET);
-    fread(head, 1, 4, g_ptGlbVar->fpDict);
-    size = head[0] + head[1] << 8 + head[2] << 16 + head[3] << 24;
-    fseek(g_ptGlbVar->fpDict, addr + g_ptGlbVar->attrs + 4, SEEK_SET);
-    fread(buf, 1, size, g_ptGlbVar->fpDict);
-    return 1;
-}
+void OXConvertString(char *dst, const char *src);
+static unsigned int OXGetEntryAddr(unsigned int index);
+int OXGetAttrDataByAddr(unsigned int addr, char *buf);
+static int OXDecodeText(const char *data, unsigned short endch, char *out, unsigned short bits);
+unsigned short OXGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+                                    unsigned int size);
+int OXSearchWordIndexByEnter(const char *word, int flag, unsigned int *index);
+unsigned int OXFuzzySearchIndex(struct FuzzySearchContext *ctx, int backward, unsigned int size,
+                                char *word);
+int OXGetWordContentByIndex(unsigned int index, struct OXEntry *entry);
+void OXUnInit(void);
+static int OXLoadNodes(const char *table, struct OXNode **nodes);
+int OXInit(const char *file);
 
 /* Decodes text up to endch. After the headword, the attribute position is
    written as a decimal number between two 1s. Vendor quirk: bits, the length
@@ -256,274 +182,6 @@ static int OXDecodeText(const char *data, unsigned short endch, char *out, unsig
     }
 }
 
-/* Vendor quirk: if a list starts past the last entry, the count is 0; one
-   that reaches the last entry ends there. */
-unsigned short OXGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
-                                    unsigned int size)
-{
-    struct OXWordRecord rec;
-    unsigned int addr;
-    unsigned short n;
-    char *p;
-
-    if (size < count * OX_WORD_SIZE)
-        return 0;
-    p = buf;
-    n = 0;
-    while (count--) {
-        if (index >= g_ptGlbVar->count)
-            return 0;
-        addr = OXGetEntryAddr(index);
-        memset(&rec, 0, sizeof(rec));
-        fseek(g_ptGlbVar->fpDict, addr, SEEK_SET);
-        fread(&rec, 1, sizeof(rec), g_ptGlbVar->fpDict);
-        OXDecodeText(rec.data, 9, p, rec.length[0] + rec.length[1] * 256);
-        n++;
-        p += OX_WORD_SIZE;
-        index++;
-        if (index == g_ptGlbVar->count)
-            break;
-    }
-    return n;
-}
-
-int OXGetWordByIndex(unsigned int index, char *buf, unsigned int size)
-{
-    if (size < OX_WORD_SIZE)
-        return 0;
-    {
-        struct OXWordRecord rec = {{0}};
-        unsigned int addr;
-
-        if (index >= g_ptGlbVar->count)
-            return 0;
-        addr = OXGetEntryAddr(index);
-        fseek(g_ptGlbVar->fpDict, addr, SEEK_SET);
-        fread(&rec, 1, sizeof(rec), g_ptGlbVar->fpDict);
-        OXDecodeText(rec.data, 9, buf, (unsigned char)rec.length[0] + (unsigned char)rec.length[1] * 256);
-    }
-    return 1;
-}
-
-/* Binary search for word, both sides as OXConvertString makes them. *index:
-   the first entry with that headword, or where the search ended. flag 1:
-   returns whether the word was found, else 1. */
-int OXSearchWordIndexByEnter(const char *word, int flag, unsigned int *index)
-{
-    unsigned int lo;
-    unsigned int hi;
-    unsigned int prev;
-    short r;
-    unsigned int mid;
-    char found;
-    char head[OX_WORD_SIZE];
-    char conv[OX_WORD_SIZE];
-    char input[OX_WORD_SIZE];
-
-    hi = g_ptGlbVar->count;
-    memset(input, 0, sizeof(input));
-    OXConvertString(input, word);
-    found = 0;
-    lo = 0;
-    mid = 0;
-    while (lo < hi) {
-        mid = (lo + hi) / 2;
-        memset(head, 0, sizeof(head));
-        memset(conv, 0, sizeof(conv));
-        if (OXGetWordByIndex(mid, head, sizeof(head)) == 0)
-            return 0;
-        OXConvertString(conv, head);
-        r = strcmp(conv, input);
-        if (r == 0) {
-            found = 1;
-            while (mid != 0) {
-                memset(head, 0, sizeof(head));
-                memset(conv, 0, sizeof(conv));
-                prev = mid;
-                mid--;
-                OXGetWordByIndex(mid, head, sizeof(head));
-                OXConvertString(conv, head);
-                r = strcmp(conv, input);
-                if (r != 0) {
-                    mid = prev;
-                    break;
-                }
-            }
-            goto out;
-        }
-        if (r < 0) {
-            if (lo >= mid) {
-                if (mid != g_ptGlbVar->count - 1)
-                    mid++;
-                break;
-            }
-            lo = mid;
-        } else {
-            if (mid >= hi)
-                break;
-            hi = mid;
-        }
-    }
-out:
-    *index = mid;
-    if (flag != 1)
-        found = 1;
-    return found;
-}
-
-/* The next entry (backward: the previous one) that matches a wildcard search,
-   -1 if there is none; word, if it has room, gets its headword. Vendor quirk:
-   the headword is copied without its NUL. */
-// Residual, 41 lines: the vendor has separate branches for i + 1 and i - 1, this adds 1 or -1; the branch targets follow from that.
-// The harness takes 29 of the 30 branch directions in the vendor's copy with the same output; the other one is the first search returning 0.
-unsigned int OXFuzzySearchIndex(struct FuzzySearchContext *ctx, int backward, unsigned int size,
-                                char *word)
-{
-    unsigned int index;
-    unsigned int i;
-    unsigned int len;
-    char copy[255];
-    char head[255];
-
-    if (ctx == 0 || word == 0)
-        return -1;
-    if (ctx->current == 0) {
-        if (OXSearchWordIndexByEnter(ctx->prefix, 0, &index) != 1)
-            return -1;
-    } else if (backward == 0) {
-        index = ctx->current + 1;
-    } else {
-        index = ctx->current - 1;
-    }
-    i = index;
-    while (1) {
-        memset(head, 0, sizeof(head));
-        if (OXGetWordByIndex(i, head, sizeof(head)) != 1)
-            return -1;
-        memset(copy, 0, sizeof(copy));
-        OXConvertString(copy, head);
-        if (StartsWith(copy, ctx->prefix) == 0) {
-            ctx->end = 1;
-            return -1;
-        }
-        if (FuzzyMatch(ctx, copy) != 0) {
-            ctx->current = i;
-            if (ctx->first == 0)
-                ctx->first = i;
-            if (backward == 0 && i > ctx->highest)
-                ctx->total++;
-            if (i > ctx->highest)
-                ctx->highest = i;
-            len = strlen(head);
-            if (len <= size)
-                memcpy(word, head, len);
-            return i;
-        }
-        i += backward ? -1 : 1;
-    }
-}
-
-/* Vendor quirk: the attribute position goes through a 10-byte buffer. */
-// Residual, 16 lines: the place of the block that ends the headword.
-int OXGetWordContentByIndex(unsigned int index, struct OXEntry *entry)
-{
-    struct OXRecord rec;
-    char text[OX_ENTRY_SIZE];
-    unsigned int addr;
-    char *s;
-    short n;
-    unsigned int field;
-    char ch;
-
-    memset(&rec, 0, sizeof(rec));
-    memset(text, 0, sizeof(text));
-    memset(entry, 0, sizeof(*entry));
-    if (index >= g_ptGlbVar->count)
-        return 0;
-    addr = OXGetEntryAddr(index);
-    fseek(g_ptGlbVar->fpDict, addr, SEEK_SET);
-    fread(&rec, 1, sizeof(rec), g_ptGlbVar->fpDict);
-    OXDecodeText(rec.data, 10, text, rec.length[0] + rec.length[1] * 256);
-    s = text;
-    n = 0;
-    field = 0;
-    if (*s != 10 && *s != 0) {
-        char num[10] = {0};
-
-        while ((ch = *s) != 10 && ch != 0) {
-            switch (field) {
-            case 0:
-                if (ch != 9) {
-                    entry->word[n] = ch;
-                    n++;
-                } else {
-                    entry->word[n] = 0;
-                    n = 0;
-                    field = 1;
-                    s++;
-                }
-                break;
-            case 1:
-                if (ch != 1) {
-                    num[n] = ch;
-                    n++;
-                } else {
-                    num[n] = 0;
-                    entry->attr = atoi(num);
-                    n = 0;
-                    field = 2;
-                }
-                break;
-            case 2:
-                if (ch != 9) {
-                    entry->phonetic[n] = ch;
-                    n++;
-                } else {
-                    entry->phonetic[n] = 0;
-                    n = 0;
-                    field = 3;
-                }
-                break;
-            case 3:
-                if (ch == 9) {
-                    strcat(&entry->text[n], "<br>");
-                    n += 4;
-                    entry->text[n] = 0;
-                    return 1;
-                } else if (ch != 2) {
-                    entry->text[n] = ch;
-                    n++;
-                }
-                break;
-            }
-            s++;
-        }
-    }
-    return 1;
-}
-
-/* Reads the count again each time. */
-unsigned int OXGetWordCount(void)
-{
-    if (g_ptGlbVar->fpDict == 0) {
-        free(g_ptGlbVar);
-        g_ptGlbVar = 0;
-        printf("NULL == g_ptGlbVar->fpDict;\n");
-        return 0;
-    }
-    fseek(g_ptGlbVar->fpDict, g_ptGlbVar->index - 3, SEEK_SET);
-    if (fread(&g_ptGlbVar->count, 1, 3, g_ptGlbVar->fpDict) != 3) {
-        fclose(g_ptGlbVar->fpDict);
-        if (g_ptGlbVar) {
-            free(g_ptGlbVar);
-            g_ptGlbVar = 0;
-        }
-        printf("return ERC_HEADWORD_COUOX_READ_FAIL;\n");
-        return 0;
-    }
-    return g_ptGlbVar->count;
-}
-
 void OXUnInit(void)
 {
     if (g_ptGlbVar == 0)
@@ -550,71 +208,6 @@ void OXUnInit(void)
         g_ptGlbVar = 0;
     }
     printf("EngineUninit\n");
-}
-
-/* Makes the list of codes of a table; returns their number, 0 without
-   memory. */
-// Residual, 56 lines: 4 instructions, the order of two stores and a load; the rest are registers.
-// The harness takes 28 of the 30 branch directions in the vendor's copy with the same output; the other two need a first offset of 0, which the loops have already skipped.
-static int OXLoadNodes(const char *table, struct OXNode **nodes)
-{
-    const char *p;
-    const char *q;
-    struct OXNode *node;
-    unsigned short offset;
-    unsigned int first;
-    int count;
-    unsigned int k;
-    unsigned char n;
-    char length;
-
-    p = table;
-    first = 0;
-    count = 0;
-    for (;;) {
-        if (p[0] != 0 || p[1] != 0) {
-            offset = *(const unsigned short *)p;
-            count += (unsigned char)table[offset];
-            if (first == 0)
-                first = offset;
-            p += 2;
-            if (p - table >= first && first != 0)
-                break;
-        } else {
-            p += 2;
-        }
-    }
-    *nodes = malloc(count * sizeof(**nodes));
-    if (*nodes == 0)
-        return 0;
-    node = *nodes;
-    p = table;
-    first = 0;
-    length = -1;
-    do {
-        length++;
-        if (p[0] == 0 && p[1] == 0) {
-            do {
-                p += 2;
-                length++;
-            } while (p[0] == 0 && p[1] == 0);
-        }
-        offset = *(const unsigned short *)p;
-        q = table + offset;
-        if (first == 0)
-            first = offset;
-        n = *q;
-        q++;
-        for (k = 0; k < n; k++) {
-            node->bits = (const unsigned char *)q;
-            node->length = length;
-            node->ch = q[4];
-            q += 5;
-            node++;
-        }
-        p += 2;
-    } while (p - table < first || first == 0);
-    return count;
 }
 
 /* Returns 1; 0 if a dictionary is open already or if this one can't be read.
@@ -762,4 +355,425 @@ int OXInit(const char *file)
     g_ptGlbVar->nodes2Count = OXLoadNodes(g_ptGlbVar->table2Data, &g_ptGlbVar->nodes2);
     printf("engine init ok\n");
     return 1;
+}
+
+/* Reads the count again each time. */
+unsigned int OXGetWordCount(void)
+{
+    if (g_ptGlbVar->fpDict == 0) {
+        free(g_ptGlbVar);
+        g_ptGlbVar = 0;
+        printf("NULL == g_ptGlbVar->fpDict;\n");
+        return 0;
+    }
+    fseek(g_ptGlbVar->fpDict, g_ptGlbVar->index - 3, SEEK_SET);
+    if (fread(&g_ptGlbVar->count, 1, 3, g_ptGlbVar->fpDict) != 3) {
+        fclose(g_ptGlbVar->fpDict);
+        if (g_ptGlbVar) {
+            free(g_ptGlbVar);
+            g_ptGlbVar = 0;
+        }
+        printf("return ERC_HEADWORD_COUOX_READ_FAIL;\n");
+        return 0;
+    }
+    return g_ptGlbVar->count;
+}
+
+/* Vendor quirk: the attribute position goes through a 10-byte buffer. */
+// Residual, 16 lines: the place of the block that ends the headword.
+int OXGetWordContentByIndex(unsigned int index, struct OXEntry *entry)
+{
+    struct OXRecord rec;
+    char text[OX_ENTRY_SIZE];
+    unsigned int addr;
+    char *s;
+    short n;
+    unsigned int field;
+    char ch;
+
+    memset(&rec, 0, sizeof(rec));
+    memset(text, 0, sizeof(text));
+    memset(entry, 0, sizeof(*entry));
+    if (index >= g_ptGlbVar->count)
+        return 0;
+    addr = OXGetEntryAddr(index);
+    fseek(g_ptGlbVar->fpDict, addr, SEEK_SET);
+    fread(&rec, 1, sizeof(rec), g_ptGlbVar->fpDict);
+    OXDecodeText(rec.data, 10, text, rec.length[0] + rec.length[1] * 256);
+    s = text;
+    n = 0;
+    field = 0;
+    if (*s != 10 && *s != 0) {
+        char num[10] = {0};
+
+        while ((ch = *s) != 10 && ch != 0) {
+            switch (field) {
+            case 0:
+                if (ch != 9) {
+                    entry->word[n] = ch;
+                    n++;
+                } else {
+                    entry->word[n] = 0;
+                    n = 0;
+                    field = 1;
+                    s++;
+                }
+                break;
+            case 1:
+                if (ch != 1) {
+                    num[n] = ch;
+                    n++;
+                } else {
+                    num[n] = 0;
+                    entry->attr = atoi(num);
+                    n = 0;
+                    field = 2;
+                }
+                break;
+            case 2:
+                if (ch != 9) {
+                    entry->phonetic[n] = ch;
+                    n++;
+                } else {
+                    entry->phonetic[n] = 0;
+                    n = 0;
+                    field = 3;
+                }
+                break;
+            case 3:
+                if (ch == 9) {
+                    strcat(&entry->text[n], "<br>");
+                    n += 4;
+                    entry->text[n] = 0;
+                    return 1;
+                } else if (ch != 2) {
+                    entry->text[n] = ch;
+                    n++;
+                }
+                break;
+            }
+            s++;
+        }
+    }
+    return 1;
+}
+
+/* The next entry (backward: the previous one) that matches a wildcard search,
+   -1 if there is none; word, if it has room, gets its headword. Vendor quirk:
+   the headword is copied without its NUL. */
+// Residual, 41 lines: the vendor has separate branches for i + 1 and i - 1, this adds 1 or -1; the branch targets follow from that.
+// The harness takes 29 of the 30 branch directions in the vendor's copy with the same output; the other one is the first search returning 0.
+unsigned int OXFuzzySearchIndex(struct FuzzySearchContext *ctx, int backward, unsigned int size,
+                                char *word)
+{
+    unsigned int index;
+    unsigned int i;
+    unsigned int len;
+    char copy[255];
+    char head[255];
+
+    if (ctx == 0 || word == 0)
+        return -1;
+    if (ctx->current == 0) {
+        if (OXSearchWordIndexByEnter(ctx->prefix, 0, &index) != 1)
+            return -1;
+    } else if (backward == 0) {
+        index = ctx->current + 1;
+    } else {
+        index = ctx->current - 1;
+    }
+    i = index;
+    while (1) {
+        memset(head, 0, sizeof(head));
+        if (OXGetWordByIndex(i, head, sizeof(head)) != 1)
+            return -1;
+        memset(copy, 0, sizeof(copy));
+        OXConvertString(copy, head);
+        if (StartsWith(copy, ctx->prefix) == 0) {
+            ctx->end = 1;
+            return -1;
+        }
+        if (FuzzyMatch(ctx, copy) != 0) {
+            ctx->current = i;
+            if (ctx->first == 0)
+                ctx->first = i;
+            if (backward == 0 && i > ctx->highest)
+                ctx->total++;
+            if (i > ctx->highest)
+                ctx->highest = i;
+            len = strlen(head);
+            if (len <= size)
+                memcpy(word, head, len);
+            return i;
+        }
+        i += backward ? -1 : 1;
+    }
+}
+
+/* Binary search for word, both sides as OXConvertString makes them. *index:
+   the first entry with that headword, or where the search ended. flag 1:
+   returns whether the word was found, else 1. */
+int OXSearchWordIndexByEnter(const char *word, int flag, unsigned int *index)
+{
+    unsigned int lo;
+    unsigned int hi;
+    unsigned int prev;
+    short r;
+    unsigned int mid;
+    char found;
+    char head[OX_WORD_SIZE];
+    char conv[OX_WORD_SIZE];
+    char input[OX_WORD_SIZE];
+
+    hi = g_ptGlbVar->count;
+    memset(input, 0, sizeof(input));
+    OXConvertString(input, word);
+    found = 0;
+    lo = 0;
+    mid = 0;
+    while (lo < hi) {
+        mid = (lo + hi) / 2;
+        memset(head, 0, sizeof(head));
+        memset(conv, 0, sizeof(conv));
+        if (OXGetWordByIndex(mid, head, sizeof(head)) == 0)
+            return 0;
+        OXConvertString(conv, head);
+        r = strcmp(conv, input);
+        if (r == 0) {
+            found = 1;
+            while (mid != 0) {
+                memset(head, 0, sizeof(head));
+                memset(conv, 0, sizeof(conv));
+                prev = mid;
+                mid--;
+                OXGetWordByIndex(mid, head, sizeof(head));
+                OXConvertString(conv, head);
+                r = strcmp(conv, input);
+                if (r != 0) {
+                    mid = prev;
+                    break;
+                }
+            }
+            goto out;
+        }
+        if (r < 0) {
+            if (lo >= mid) {
+                if (mid != g_ptGlbVar->count - 1)
+                    mid++;
+                break;
+            }
+            lo = mid;
+        } else {
+            if (mid >= hi)
+                break;
+            hi = mid;
+        }
+    }
+out:
+    *index = mid;
+    if (flag != 1)
+        found = 1;
+    return found;
+}
+
+/* Reads an attribute into buf. Vendor quirk: the size is put together without
+   parentheses, a + b << 8 + c << 16 + d << 24, so all of it is shifted out and
+   nothing is read. */
+int OXGetAttrDataByAddr(unsigned int addr, char *buf)
+{
+    unsigned char head[5] = {0};
+    int size;
+
+    if (addr == 0)
+        return 0;
+    fseek(g_ptGlbVar->fpDict, addr + g_ptGlbVar->attrs, SEEK_SET);
+    fread(head, 1, 4, g_ptGlbVar->fpDict);
+    size = head[0] + head[1] << 8 + head[2] << 16 + head[3] << 24;
+    fseek(g_ptGlbVar->fpDict, addr + g_ptGlbVar->attrs + 4, SEEK_SET);
+    fread(buf, 1, size, g_ptGlbVar->fpDict);
+    return 1;
+}
+
+int OXGetWordByIndex(unsigned int index, char *buf, unsigned int size)
+{
+    if (size < OX_WORD_SIZE)
+        return 0;
+    {
+        struct OXWordRecord rec = {{0}};
+        unsigned int addr;
+
+        if (index >= g_ptGlbVar->count)
+            return 0;
+        addr = OXGetEntryAddr(index);
+        fseek(g_ptGlbVar->fpDict, addr, SEEK_SET);
+        fread(&rec, 1, sizeof(rec), g_ptGlbVar->fpDict);
+        OXDecodeText(rec.data, 9, buf, (unsigned char)rec.length[0] + (unsigned char)rec.length[1] * 256);
+    }
+    return 1;
+}
+
+/* The file position of an entry's record. */
+static unsigned int OXGetEntryAddr(unsigned int index)
+{
+    unsigned int addr = 0;
+
+    fseek(g_ptGlbVar->fpDict, g_ptGlbVar->index + index * 3, SEEK_SET);
+    fread(&addr, 1, 3, g_ptGlbVar->fpDict);
+    return g_ptGlbVar->data + addr;
+}
+
+/* Vendor quirk: if a list starts past the last entry, the count is 0; one
+   that reaches the last entry ends there. */
+unsigned short OXGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+                                    unsigned int size)
+{
+    struct OXWordRecord rec;
+    unsigned int addr;
+    unsigned short n;
+    char *p;
+
+    if (size < count * OX_WORD_SIZE)
+        return 0;
+    p = buf;
+    n = 0;
+    while (count--) {
+        if (index >= g_ptGlbVar->count)
+            return 0;
+        addr = OXGetEntryAddr(index);
+        memset(&rec, 0, sizeof(rec));
+        fseek(g_ptGlbVar->fpDict, addr, SEEK_SET);
+        fread(&rec, 1, sizeof(rec), g_ptGlbVar->fpDict);
+        OXDecodeText(rec.data, 9, p, rec.length[0] + rec.length[1] * 256);
+        n++;
+        p += OX_WORD_SIZE;
+        index++;
+        if (index == g_ptGlbVar->count)
+            break;
+    }
+    return n;
+}
+
+/* Makes the list of codes of a table; returns their number, 0 without
+   memory. */
+// Residual, 44 lines: 4 instructions, the order of two stores and a load; the rest are registers.
+// The harness takes 28 of the 30 branch directions in the vendor's copy with the same output; the other two need a first offset of 0, which the loops have already skipped.
+static int OXLoadNodes(const char *table, struct OXNode **nodes)
+{
+    const char *p;
+    const char *q;
+    struct OXNode *node;
+    unsigned short offset;
+    unsigned int first;
+    int count;
+    unsigned int k;
+    unsigned char n;
+    char length;
+
+    p = table;
+    first = 0;
+    count = 0;
+    for (;;) {
+        if (p[0] != 0 || p[1] != 0) {
+            offset = *(const unsigned short *)p;
+            count += (unsigned char)table[offset];
+            if (first == 0)
+                first = offset;
+            p += 2;
+            if (p - table >= first && first != 0)
+                break;
+        } else {
+            p += 2;
+        }
+    }
+    *nodes = malloc(count * sizeof(**nodes));
+    if (*nodes == 0)
+        return 0;
+    node = *nodes;
+    p = table;
+    first = 0;
+    length = -1;
+    do {
+        length++;
+        if (p[0] == 0 && p[1] == 0) {
+            do {
+                p += 2;
+                length++;
+            } while (p[0] == 0 && p[1] == 0);
+        }
+        offset = *(const unsigned short *)p;
+        q = table + offset;
+        if (first == 0)
+            first = offset;
+        n = *q;
+        q++;
+        for (k = 0; k < n; k++) {
+            node->bits = (const unsigned char *)q;
+            node->length = length;
+            node->ch = q[4];
+            q += 5;
+            node++;
+        }
+        p += 2;
+    } while (p - table < first || first == 0);
+    return count;
+}
+
+/* The headword src in the form the input is compared with: small letters,
+   without ' ( ) - . / [ ] ` ~, up to the first , or ;. Kana and other double
+   bytes that stand for accented letters become the plain ones. */
+// Residual, 33 lines: 4 instructions and the branch targets that follow: which of them fill the delay slots at the end of the loop.
+void OXConvertString(char *dst, const char *src)
+{
+    unsigned char c;
+    char *p = dst;
+
+    while (*src) {
+        c = *src;
+        if (c >= 'A' && c <= 'Z') {
+            *p = c + 32;
+            p++;
+        } else if ((c >= '\'' && c <= ')') || *src == '-' || *src == '.' || *src == '/' || *src == '['
+                   || *src == ']' || *src == '`' || *src == '~') {
+            src++;
+            continue;
+        } else if (*src == ',' || *src == ';') {
+            *p = 0;
+            return;
+        } else if (c == 0xa5) {
+            src++;
+            switch ((unsigned char)*src) {
+            case 0x42:
+            case 0x43:
+            case 0x44:
+                *p = 'e';
+                break;
+            case 0x4c:
+                *p = 'c';
+                break;
+            case 0x52:
+                *p = 'n';
+                break;
+            case 0x57:
+                *p = 'o';
+                break;
+            case 0x67:
+            case 0x69:
+                *p = 'a';
+                break;
+            }
+            p++;
+        } else if (c == 0xa2) {
+            src++;
+            *p = *src - 0x40;
+            p++;
+        } else if (c == 0xf8) {
+            src++;
+            *p = *src - 0x72;
+            p++;
+        } else {
+            *p = *src;
+            p++;
+        }
+        src++;
+    }
 }

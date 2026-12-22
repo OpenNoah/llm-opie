@@ -93,6 +93,91 @@ static unsigned int s_cbAttrAddr[CB_MAX_ATTRS];
 unsigned char CBInit(const char *file);
 int CBGetWordByIndex(unsigned int index, char *buf, unsigned int size);
 
+void CBConvertString(char *dst, const char *src);
+static unsigned int CBGetEntryAddr(unsigned int index);
+void CBUnInit(void);
+static int CBCheckInit(void);
+int CBGetAttrNameByIndex(struct CBAttrName *names);
+int CBGetDirAttrContentByIndex(unsigned int addr, char *out);
+unsigned char CBGetWordContentByIndex(unsigned int index, struct CBEntry *entry);
+int CBCEGetWordContentByIndex(unsigned int index, struct CBEntry *entry);
+int CBCESearchWordIndexByEnter(const char *word, unsigned int *index);
+int CBSearchWordIndexByEnter(const char *word, unsigned int *index);
+
+/* Decodes one byte. */
+static char CBDecode(char *table, char *data, unsigned int *pos)
+{
+    const struct HfmNode *node = (const struct HfmNode *)table;
+    struct {
+        unsigned short offset;
+        unsigned int first;
+    } n;
+    unsigned int code;
+    int k = 0;
+
+    code = CB_BIT(data, *pos);
+    (*pos)++;
+    memcpy(&n.first, &node[0].first, 4);
+    memcpy(&n.offset, &node[0].offset, 2);
+    while (code < n.first) {
+        k++;
+        code = code * 2 + CB_BIT(data, *pos);
+        (*pos)++;
+        memcpy(&n.first, &node[k].first, 4);
+        memcpy(&n.offset, &node[k].offset, 2);
+    }
+    return table[n.offset + code - n.first];
+}
+
+/* Reads a 24-bit number, low byte first, each byte from its highest bit. */
+static void CBReadInt24(char *data, unsigned int *pos, unsigned int *out)
+{
+    int i;
+
+    for (i = 0; i < 24; i += 8) {
+        unsigned char v = 0;
+        int k;
+
+        for (k = 7; k >= 0; k--) {
+            if (CB_BIT(data, *pos))
+                v |= 1 << k;
+            (*pos)++;
+        }
+        *out |= v << i;
+    }
+}
+
+/* The attributes of a record. */
+static void CBDecodeAttrs(char *data, struct CBEntry *entry, unsigned short bits)
+{
+    unsigned int pos = 0;
+    char *p;
+    int c;
+    int n;
+
+    p = data;
+    while ((int)(bits - pos) > 0) {
+        c = *p++;
+        pos += 8;
+        if (c == 9)
+            break;
+    }
+    n = 0;
+    while ((int)(bits - pos) > 0) {
+        c = CB_BIT(data, pos);
+        if (c == 1) {
+            entry->hasAttr[n] = c;
+            pos++;
+            CBReadInt24(data, &pos, &entry->offset[n]);
+            n++;
+        } else {
+            entry->hasAttr[n] = 0;
+            pos++;
+            n++;
+        }
+    }
+}
+
 /* The headword src in the form the input is compared with: small letters.
    Vendor quirk: dst is not terminated. */
 // Residual, 22 lines: registers only.
@@ -123,33 +208,99 @@ void CBConvertString(char *dst, const char *src)
     }
 }
 
-/* The file position of an entry's record. */
-static unsigned int CBGetEntryAddr(unsigned int index)
+/* Vendor quirk: buf is not terminated. */
+int CBGetWordByIndex(unsigned int index, char *buf, unsigned int size)
 {
-    unsigned int addr = 0;
+    struct CBRecord rec;
+    unsigned int addr;
+    unsigned short n;
+    char *p;
+    char *out;
+    char c;
 
-    fseek(s_cbFile, s_cbHeader.index + index * 3, SEEK_SET);
-    fread(&addr, 3, 1, s_cbFile);
-    return s_cbHeader.data + addr;
+    if (CBCheckInit() == 0)
+        return 0;
+    if (size < CB_WORD_SIZE)
+        return 0;
+    if (index >= s_cbHeader.count)
+        return 0;
+    memset(&rec, 0, sizeof(rec));
+    addr = CBGetEntryAddr(index);
+    fseek(s_cbFile, addr, SEEK_SET);
+    fread(&rec, 1, sizeof(rec), s_cbFile);
+    n = CB_LENGTH(rec);
+    out = buf;
+    p = rec.data;
+    while (n--) {
+        c = *p++;
+        if (c == 9)
+            break;
+        *out++ = c;
+    }
+    return 1;
 }
 
-void CBUnInit(void)
+/* The same with both sides as CBConvertString makes them. */
+int CBSearchWordIndexByEnter(const char *word, unsigned int *index)
 {
-    if (s_cbInited == 0)
-        return;
-    if (s_cbTable1) {
-        free(s_cbTable1);
-        s_cbTable1 = 0;
+    unsigned int lo;
+    unsigned int hi;
+    unsigned int mid;
+    unsigned int prev;
+    int found;
+    short r;
+    char head[CB_WORD_SIZE];
+    char conv[CB_WORD_SIZE];
+    char input[CB_WORD_SIZE];
+
+    if (CBCheckInit() == 0)
+        return 0;
+    hi = s_cbHeader.count;
+    memset(input, 0, sizeof(input));
+    CBConvertString(input, word);
+    found = 0;
+    lo = 0;
+    mid = 0;
+    while (lo < hi) {
+        mid = (lo + hi) / 2;
+        memset(head, 0, sizeof(head));
+        memset(conv, 0, sizeof(conv));
+        if (CBGetWordByIndex(mid, head, sizeof(head)) == 0)
+            return 0;
+        CBConvertString(conv, head);
+        r = strcmp(conv, input);
+        if (r == 0) {
+            found = 1;
+            while (mid != 0) {
+                memset(head, 0, sizeof(head));
+                memset(conv, 0, sizeof(conv));
+                prev = mid;
+                mid--;
+                CBGetWordByIndex(mid, head, sizeof(head));
+                CBConvertString(conv, head);
+                r = strcmp(conv, input);
+                if (r != 0) {
+                    mid = prev;
+                    break;
+                }
+            }
+            break;
+        }
+        if (r < 0) {
+            if (lo >= mid) {
+                if (mid != s_cbHeader.count - 1)
+                    mid++;
+                break;
+            }
+            lo = mid;
+        } else {
+            if (mid >= hi)
+                break;
+            hi = mid;
+        }
     }
-    if (s_cbTable2) {
-        free(s_cbTable2);
-        s_cbTable2 = 0;
-    }
-    if (s_cbFile) {
-        fclose(s_cbFile);
-        s_cbFile = 0;
-    }
-    s_cbInited = 0;
+    *index = mid;
+    return found;
 }
 
 /* Vendor quirks: the numbers are read into zeroed statics, so a second
@@ -252,6 +403,16 @@ unsigned char CBInit(const char *file)
     return 1;
 }
 
+/* The file position of an entry's record. */
+static unsigned int CBGetEntryAddr(unsigned int index)
+{
+    unsigned int addr = 0;
+
+    fseek(s_cbFile, s_cbHeader.index + index * 3, SEEK_SET);
+    fread(&addr, 3, 1, s_cbFile);
+    return s_cbHeader.data + addr;
+}
+
 /* Opens the last dictionary again. Vendor quirk: CBInit clears its copy of
    the path before it copies it, here from itself, so this never works. */
 // Residual, 4 lines: the order of two instructions around the call.
@@ -261,6 +422,108 @@ static int CBCheckInit(void)
         if (s_cbPath[0] == 0)
             return 0;
         return CBInit(s_cbPath);
+    }
+    return 1;
+}
+
+/* Fills entry, the headword excepted. Vendor quirks: bits left over in the
+   record count as attributes; only the first 200 bytes are read. */
+unsigned char CBGetWordContentByIndex(unsigned int index, struct CBEntry *entry)
+{
+    struct CBRecord rec;
+    unsigned int addr;
+    unsigned int i;
+    int j;
+    unsigned int offset;
+
+    if (CBCheckInit() == 0)
+        return 0;
+    if (index >= s_cbHeader.count)
+        return 0;
+    memset(&rec, 0, sizeof(rec));
+    addr = CBGetEntryAddr(index);
+    fseek(s_cbFile, addr, SEEK_SET);
+    fread(&rec, 1, sizeof(rec), s_cbFile);
+    CBDecodeAttrs(rec.data, entry, CB_LENGTH(rec) * 8);
+    for (i = 0; i < s_cbHeader.attrCount; i++) {
+        if (entry->hasAttr[i]) {
+            offset = 0;
+            addr = entry->offset[i] + s_cbAttrAddr[i];
+            fseek(s_cbFile, addr, SEEK_SET);
+            fread(&entry->attr[i].count, 1, 1, s_cbFile);
+            if (entry->attr[i].count <= CB_MAX_TEXTS) {
+                for (j = 0; j < entry->attr[i].count; j++) {
+                    fseek(s_cbFile, addr + 1 + j * 3, SEEK_SET);
+                    fread(&offset, 3, 1, s_cbFile);
+                    entry->attr[i].addr[j] = s_cbAttrAddr[i] + offset;
+                }
+            }
+        }
+    }
+    return 1;
+}
+
+int CBCEGetWordContentByIndex(unsigned int index, struct CBEntry *entry)
+{
+    return CBGetWordContentByIndex(index, entry);
+}
+
+void CBUnInit(void)
+{
+    if (s_cbInited == 0)
+        return;
+    if (s_cbTable1) {
+        free(s_cbTable1);
+        s_cbTable1 = 0;
+    }
+    if (s_cbTable2) {
+        free(s_cbTable2);
+        s_cbTable2 = 0;
+    }
+    if (s_cbFile) {
+        fclose(s_cbFile);
+        s_cbFile = 0;
+    }
+    s_cbInited = 0;
+}
+
+/* Decodes the text at addr into out. */
+int CBGetDirAttrContentByIndex(unsigned int addr, char *out)
+{
+    unsigned int pos;
+    unsigned short bits;
+    char *table;
+    char c;
+
+    if (CBCheckInit() == 0)
+        return 0;
+    {
+        struct CBTextRecord rec;
+
+        /* Vendor quirk: only 4 bytes are cleared. */
+        memset(&rec, 0, 4);
+        fseek(s_cbFile, addr, SEEK_SET);
+        fread(&rec, 1, sizeof(rec), s_cbFile);
+        bits = rec.length[0];
+        bits += rec.length[1] * 256;
+        bits *= 8;
+        pos = 0;
+        table = s_cbTable1;
+        while (bits--) {
+            c = CBDecode(table, rec.data, &pos);
+            if (c == 10) {
+                *out = 0;
+                break;
+            }
+            if (c == 2) {
+                if (table == s_cbTable2)
+                    table = s_cbTable1;
+                else
+                    table = s_cbTable2;
+            } else {
+                *out++ = c;
+            }
+        }
     }
     return 1;
 }
@@ -308,195 +571,6 @@ int CBGetAttrNameByIndex(struct CBAttrName *names)
     return 1;
 }
 
-/* Decodes one byte. */
-static char CBDecode(char *table, char *data, unsigned int *pos)
-{
-    const struct HfmNode *node = (const struct HfmNode *)table;
-    struct {
-        unsigned short offset;
-        unsigned int first;
-    } n;
-    unsigned int code;
-    int k = 0;
-
-    code = CB_BIT(data, *pos);
-    (*pos)++;
-    memcpy(&n.first, &node[0].first, 4);
-    memcpy(&n.offset, &node[0].offset, 2);
-    while (code < n.first) {
-        k++;
-        code = code * 2 + CB_BIT(data, *pos);
-        (*pos)++;
-        memcpy(&n.first, &node[k].first, 4);
-        memcpy(&n.offset, &node[k].offset, 2);
-    }
-    return table[n.offset + code - n.first];
-}
-
-/* Decodes the text at addr into out. */
-int CBGetDirAttrContentByIndex(unsigned int addr, char *out)
-{
-    unsigned int pos;
-    unsigned short bits;
-    char *table;
-    char c;
-
-    if (CBCheckInit() == 0)
-        return 0;
-    {
-        struct CBTextRecord rec;
-
-        /* Vendor quirk: only 4 bytes are cleared. */
-        memset(&rec, 0, 4);
-        fseek(s_cbFile, addr, SEEK_SET);
-        fread(&rec, 1, sizeof(rec), s_cbFile);
-        bits = rec.length[0];
-        bits += rec.length[1] * 256;
-        bits *= 8;
-        pos = 0;
-        table = s_cbTable1;
-        while (bits--) {
-            c = CBDecode(table, rec.data, &pos);
-            if (c == 10) {
-                *out = 0;
-                break;
-            }
-            if (c == 2) {
-                if (table == s_cbTable2)
-                    table = s_cbTable1;
-                else
-                    table = s_cbTable2;
-            } else {
-                *out++ = c;
-            }
-        }
-    }
-    return 1;
-}
-
-/* Reads a 24-bit number, low byte first, each byte from its highest bit. */
-static void CBReadInt24(char *data, unsigned int *pos, unsigned int *out)
-{
-    int i;
-
-    for (i = 0; i < 24; i += 8) {
-        unsigned char v = 0;
-        int k;
-
-        for (k = 7; k >= 0; k--) {
-            if (CB_BIT(data, *pos))
-                v |= 1 << k;
-            (*pos)++;
-        }
-        *out |= v << i;
-    }
-}
-
-/* The attributes of a record. */
-static void CBDecodeAttrs(char *data, struct CBEntry *entry, unsigned short bits)
-{
-    unsigned int pos = 0;
-    char *p;
-    int c;
-    int n;
-
-    p = data;
-    while ((int)(bits - pos) > 0) {
-        c = *p++;
-        pos += 8;
-        if (c == 9)
-            break;
-    }
-    n = 0;
-    while ((int)(bits - pos) > 0) {
-        c = CB_BIT(data, pos);
-        if (c == 1) {
-            entry->hasAttr[n] = c;
-            pos++;
-            CBReadInt24(data, &pos, &entry->offset[n]);
-            n++;
-        } else {
-            entry->hasAttr[n] = 0;
-            pos++;
-            n++;
-        }
-    }
-}
-
-/* Fills entry, the headword excepted. Vendor quirks: bits left over in the
-   record count as attributes; only the first 200 bytes are read. */
-unsigned char CBGetWordContentByIndex(unsigned int index, struct CBEntry *entry)
-{
-    struct CBRecord rec;
-    unsigned int addr;
-    unsigned int i;
-    int j;
-    unsigned int offset;
-
-    if (CBCheckInit() == 0)
-        return 0;
-    if (index >= s_cbHeader.count)
-        return 0;
-    memset(&rec, 0, sizeof(rec));
-    addr = CBGetEntryAddr(index);
-    fseek(s_cbFile, addr, SEEK_SET);
-    fread(&rec, 1, sizeof(rec), s_cbFile);
-    CBDecodeAttrs(rec.data, entry, CB_LENGTH(rec) * 8);
-    for (i = 0; i < s_cbHeader.attrCount; i++) {
-        if (entry->hasAttr[i]) {
-            offset = 0;
-            addr = entry->offset[i] + s_cbAttrAddr[i];
-            fseek(s_cbFile, addr, SEEK_SET);
-            fread(&entry->attr[i].count, 1, 1, s_cbFile);
-            if (entry->attr[i].count <= CB_MAX_TEXTS) {
-                for (j = 0; j < entry->attr[i].count; j++) {
-                    fseek(s_cbFile, addr + 1 + j * 3, SEEK_SET);
-                    fread(&offset, 3, 1, s_cbFile);
-                    entry->attr[i].addr[j] = s_cbAttrAddr[i] + offset;
-                }
-            }
-        }
-    }
-    return 1;
-}
-
-int CBCEGetWordContentByIndex(unsigned int index, struct CBEntry *entry)
-{
-    return CBGetWordContentByIndex(index, entry);
-}
-
-/* Vendor quirk: buf is not terminated. */
-int CBGetWordByIndex(unsigned int index, char *buf, unsigned int size)
-{
-    struct CBRecord rec;
-    unsigned int addr;
-    unsigned short n;
-    char *p;
-    char *out;
-    char c;
-
-    if (CBCheckInit() == 0)
-        return 0;
-    if (size < CB_WORD_SIZE)
-        return 0;
-    if (index >= s_cbHeader.count)
-        return 0;
-    memset(&rec, 0, sizeof(rec));
-    addr = CBGetEntryAddr(index);
-    fseek(s_cbFile, addr, SEEK_SET);
-    fread(&rec, 1, sizeof(rec), s_cbFile);
-    n = CB_LENGTH(rec);
-    out = buf;
-    p = rec.data;
-    while (n--) {
-        c = *p++;
-        if (c == 9)
-            break;
-        *out++ = c;
-    }
-    return 1;
-}
-
 /* Binary search. *index: the first entry with that headword, or where the
    search ended. Returns whether the word was found. */
 int CBCESearchWordIndexByEnter(const char *word, unsigned int *index)
@@ -529,69 +603,6 @@ int CBCESearchWordIndexByEnter(const char *word, unsigned int *index)
                 mid--;
                 CBGetWordByIndex(mid, head, sizeof(head));
                 r = strcmp(head, word);
-                if (r != 0) {
-                    mid = prev;
-                    break;
-                }
-            }
-            break;
-        }
-        if (r < 0) {
-            if (lo >= mid) {
-                if (mid != s_cbHeader.count - 1)
-                    mid++;
-                break;
-            }
-            lo = mid;
-        } else {
-            if (mid >= hi)
-                break;
-            hi = mid;
-        }
-    }
-    *index = mid;
-    return found;
-}
-
-/* The same with both sides as CBConvertString makes them. */
-int CBSearchWordIndexByEnter(const char *word, unsigned int *index)
-{
-    unsigned int lo;
-    unsigned int hi;
-    unsigned int mid;
-    unsigned int prev;
-    int found;
-    short r;
-    char head[CB_WORD_SIZE];
-    char conv[CB_WORD_SIZE];
-    char input[CB_WORD_SIZE];
-
-    if (CBCheckInit() == 0)
-        return 0;
-    hi = s_cbHeader.count;
-    memset(input, 0, sizeof(input));
-    CBConvertString(input, word);
-    found = 0;
-    lo = 0;
-    mid = 0;
-    while (lo < hi) {
-        mid = (lo + hi) / 2;
-        memset(head, 0, sizeof(head));
-        memset(conv, 0, sizeof(conv));
-        if (CBGetWordByIndex(mid, head, sizeof(head)) == 0)
-            return 0;
-        CBConvertString(conv, head);
-        r = strcmp(conv, input);
-        if (r == 0) {
-            found = 1;
-            while (mid != 0) {
-                memset(head, 0, sizeof(head));
-                memset(conv, 0, sizeof(conv));
-                prev = mid;
-                mid--;
-                CBGetWordByIndex(mid, head, sizeof(head));
-                CBConvertString(conv, head);
-                r = strcmp(conv, input);
                 if (r != 0) {
                     mid = prev;
                     break;

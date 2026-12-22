@@ -4,10 +4,17 @@
  * libDictEngine.so exports the same functions). Reconstructed from the
  * vendor libraries; see nethelp.h.
  */
+/* locale.h and pthread.h are not needed: gcc 4.1 orders a function's variables
+   by a hash of their declaration numbers, so the headers change the register
+   allocation at -O2 (libDictEngine). With these PreprocHeadword has the
+   vendor's frame and spills; some other sets do the same, so the vendor's
+   own list is not known. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <locale.h>
+#include <pthread.h>
 #include <pcre.h>
 
 #include "nethelp.h"
@@ -72,7 +79,11 @@ static const char unused_key_53[] = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghi
    them only the common steps run. Common steps (none of 4, 0x40, 0x80,
    0x100, 0x200 set): cut at the first ',' unless 0x20, lower-case unless 8;
    and, unless 4, 0x40, 0x80 or 0x200 (or 0x100), map control codes 0x13..0x1f
-   to letters. */
+   to letters.
+   Residual in libDictEngine (-O2; identical in libNETEngine), 30 lines: the
+   operand order of five addu and three branches, and two registers exchanged in
+   the loop that trims trailing spaces. Checked by reading: the instructions are
+   the same otherwise, one for one. */
 void PreprocHeadword(char *s)
 {
     char code_value[13] = { ' ', 'o', 'a', 'a', 'c', 'e', 'i', 'e', 'n', ' ', 'e', 'a', 'i' };

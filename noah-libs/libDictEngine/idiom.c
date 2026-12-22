@@ -81,78 +81,155 @@ static unsigned int s_idiomIndex;       /* the entry IdiomGetWordByIndex read la
 #define IDIOM_BITS(rec)     (IDIOM_LENGTH(rec) * 8)
 #define IDIOM_BIT(data, pos)    (((data)[(pos) >> 3] >> (~(pos) & 7)) & 1)
 
+unsigned int IdiomGetWordCount(void);
+void TrimWordHead(char *word);
+static unsigned int IdiomGetEntryAddr(unsigned int index);
+unsigned int IdiomGetIndexAddrByIndex(unsigned int index);
+static char IdiomDecode(char *table, char *data, unsigned int *pos);
+static void IdiomReadInt24(char *data, unsigned int *pos, unsigned int *out);
+static int IdiomDecodeEntry(char *data, struct IdiomEntry *entry, unsigned short bits);
+int IdiomGetWordContentByIndex(unsigned int index, struct IdiomEntry *entry);
+static int IdiomDecodeText(char *data, short endch, char *out, unsigned short bits);
+unsigned short IdiomGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+                                       unsigned int size);
+int IdiomGetDirAttrContentByIndex(unsigned int addr, char *buf);
+int IdiomGetWordByIndex_meta(unsigned int index, char *buf, unsigned int size);
+int IdiomGetWordByIndex(unsigned int index, char *buf, unsigned int size);
+static int IdiomCompareWord(const char *a, const char *b);
+int IdiomSearchWordIndexByEnter(const char *word, unsigned int *index);
+void IdiomUnInit(void);
+int IdiomInit(const char *file);
+
+int IdiomGetWordContentByIndex(unsigned int index, struct IdiomEntry *entry)
+{
+    struct IdiomRecord rec;
+    unsigned int addr;
+
+    memset(&rec, 0, sizeof(rec));
+    memset(entry, 0, sizeof(*entry));
+    if (index >= s_idiomHeader.count)
+        return 0;
+    addr = IdiomGetEntryAddr(index);
+    fseek(s_idiomFile, addr, SEEK_SET);
+    fread(&rec, 1, IDIOM_READ_SIZE, s_idiomFile);
+    IdiomDecodeEntry(rec.data, entry, IDIOM_BITS(rec));
+    return 1;
+}
+
+/* The headword at a position of the search order. */
+int IdiomGetWordByIndex(unsigned int index, char *buf, unsigned int size)
+{
+    if (size < IDIOM_WORD_SIZE)
+        return 0;
+    if (index >= s_idiomHeader.count)
+        return 0;
+    {
+        struct IdiomWordRecord rec = {{0}};
+        unsigned int entry = IdiomGetIndexAddrByIndex(index);
+        unsigned int addr = IdiomGetEntryAddr(entry);
+
+        fseek(s_idiomFile, addr, SEEK_SET);
+        fread(&rec, 1, sizeof(rec), s_idiomFile);
+        IdiomDecodeText(rec.data, 9, buf, IDIOM_LENGTH(rec));
+        s_idiomIndex = entry;
+    }
+    return 1;
+}
+
+/* The headword of an entry. Vendor quirk: here and in IdiomGetWordByIndex the
+   length is taken for bits, not bytes; the headwords are short enough. */
+int IdiomGetWordByIndex_meta(unsigned int index, char *buf, unsigned int size)
+{
+    if (size < IDIOM_WORD_SIZE)
+        return 0;
+    if (index >= s_idiomHeader.count)
+        return 0;
+    {
+        struct IdiomWordRecord rec = {{0}};
+        unsigned int addr = IdiomGetEntryAddr(index);
+
+        fseek(s_idiomFile, addr, SEEK_SET);
+        fread(&rec, 1, sizeof(rec), s_idiomFile);
+        IdiomDecodeText(rec.data, 9, buf, IDIOM_LENGTH(rec));
+    }
+    return 1;
+}
+
+/* Vendor quirks: a dictionary that is open but not marked so counts as open;
+   the numbers are read into zeroed statics, so a second dictionary with
+   smaller ones would mix the two. */
+int IdiomInit(const char *file)
+{
+    if (s_idiomInited)
+        return 1;
+    s_idiomInited = 0;
+    if (s_idiomFile)
+        return 1;
+    s_idiomFile = fopen(file, "rb");
+    if (s_idiomFile == 0)
+        return 0;
+    fseek(s_idiomFile, 0x5d, SEEK_SET);
+    fread(&s_idiomHeader.count, 1, 3, s_idiomFile);
+    fseek(s_idiomFile, 0x60, SEEK_SET);
+    fread(&s_idiomHeader.table1, 1, 3, s_idiomFile);
+    s_idiomHeader.table1 += IDIOM_BASE;
+    fseek(s_idiomFile, 0x63, SEEK_SET);
+    fread(&s_idiomHeader.table1Size, 1, 2, s_idiomFile);
+    fseek(s_idiomFile, 0x65, SEEK_SET);
+    fread(&s_idiomHeader.table2, 1, 3, s_idiomFile);
+    s_idiomHeader.table2 += IDIOM_BASE;
+    fseek(s_idiomFile, 0x68, SEEK_SET);
+    fread(&s_idiomHeader.table2Size, 1, 2, s_idiomFile);
+    fseek(s_idiomFile, 0x7f, SEEK_SET);
+    fread(&s_idiomHeader.unused2, 1, 4, s_idiomFile);
+    fseek(s_idiomFile, 0x83, SEEK_SET);
+    fread(&s_idiomHeader.entryIndex, 1, 3, s_idiomFile);
+    s_idiomHeader.entryIndex += IDIOM_BASE;
+    fseek(s_idiomFile, 0x86, SEEK_SET);
+    fread(&s_idiomHeader.sortIndex, 1, 3, s_idiomFile);
+    s_idiomHeader.sortIndex += IDIOM_BASE;
+    fseek(s_idiomFile, 0x98, SEEK_SET);
+    fread(&s_idiomHeader.entryData, 1, 4, s_idiomFile);
+    s_idiomHeader.entryData += IDIOM_BASE;
+    fseek(s_idiomFile, 0x9c, SEEK_SET);
+    fread(&s_idiomHeader.seeData, 1, 4, s_idiomFile);
+    s_idiomHeader.seeData += IDIOM_BASE;
+    fseek(s_idiomFile, 0xa0, SEEK_SET);
+    fread(&s_idiomHeader.unused1, 1, 4, s_idiomFile);
+    s_idiomHeader.unused1 += IDIOM_BASE;
+    if (s_idiomTable1 == 0) {
+        s_idiomTable1 = malloc(s_idiomHeader.table1Size + 1);
+        if (s_idiomTable1 == 0) {
+            fclose(s_idiomFile);
+            s_idiomFile = 0;
+            return 0;
+        }
+        memset(s_idiomTable1, 0, s_idiomHeader.table1Size + 1);
+        fseek(s_idiomFile, s_idiomHeader.table1, SEEK_SET);
+        fread(s_idiomTable1, 1, s_idiomHeader.table1Size, s_idiomFile);
+    }
+    if (s_idiomTable2 == 0) {
+        s_idiomTable2 = malloc(s_idiomHeader.table2Size + 1);
+        if (s_idiomTable2 == 0) {
+            fclose(s_idiomFile);
+            s_idiomFile = 0;
+            if (s_idiomTable1) {
+                free(s_idiomTable1);
+                s_idiomTable1 = 0;
+            }
+            return 0;
+        }
+        memset(s_idiomTable2, 0, s_idiomHeader.table2Size + 1);
+        fseek(s_idiomFile, s_idiomHeader.table2, SEEK_SET);
+        fread(s_idiomTable2, 1, s_idiomHeader.table2Size, s_idiomFile);
+    }
+    s_idiomInited = 1;
+    return 1;
+}
+
 unsigned int IdiomGetWordCount(void)
 {
     return s_idiomHeader.count;
-}
-
-/* Brings a word typed by the user into the dictionary's form, in place:
-   small letters, a full-width comma for ',', the character 4 left out; it
-   ends at a tab or at any other single-byte character. */
-// Residual, 2 lines: only the address of the string constant.
-void TrimWordHead(char *word)
-{
-    char letter[2];
-    char ch[3];
-    char out[IDIOM_WORD_SIZE];
-    int i;
-
-    if (word == 0)
-        return;
-    letter[1] = 0;
-    memset(out, 0, sizeof(out));
-    ch[2] = 0;
-    i = 0;
-    while (word[i]) {
-        ch[0] = word[i];
-        ch[1] = word[i + 1];
-        if (ch[0] == 4) {
-            i++;
-            continue;
-        }
-        if (ch[0] == 9)
-            break;
-        if (ch[0] == ',') {
-            strcat(out, "\xa3\xac");
-            i++;
-            continue;
-        }
-        if ((ch[0] >= 'A' && ch[0] <= 'Z') || (ch[0] >= 'a' && ch[0] <= 'z')) {
-            if (ch[0] <= 'Z')
-                letter[0] = ch[0] + 32;
-            else
-                letter[0] = ch[0];
-            strcat(out, letter);
-            i++;
-            continue;
-        }
-        if ((unsigned char)ch[0] < 0x80)
-            break;
-        strcat(out, ch);
-        i += 2;
-    }
-    memset(word, 0, strlen(word) + 1);
-    strcpy(word, out);
-}
-
-/* The file position of an entry record. */
-static unsigned int IdiomGetEntryAddr(unsigned int index)
-{
-    unsigned int addr = 0;
-
-    fseek(s_idiomFile, s_idiomHeader.entryIndex + index * 3, SEEK_SET);
-    fread(&addr, 1, 3, s_idiomFile);
-    return addr + s_idiomHeader.entryData;
-}
-
-/* The entry at a position of the search order. */
-unsigned int IdiomGetIndexAddrByIndex(unsigned int index)
-{
-    unsigned int entry = 0;
-
-    fseek(s_idiomFile, s_idiomHeader.sortIndex + index * 3, SEEK_SET);
-    fread(&entry, 1, 3, s_idiomFile);
-    return entry;
 }
 
 /* Decodes one byte. */
@@ -179,6 +256,137 @@ static char IdiomDecode(char *table, char *data, unsigned int *pos)
     return table[offset + code - first];
 }
 
+/* The text of the record at addr. */
+int IdiomGetDirAttrContentByIndex(unsigned int addr, char *buf)
+{
+    struct IdiomAttrRecord rec;
+
+    memset(&rec, 0, 4);
+    fseek(s_idiomFile, addr, SEEK_SET);
+    fread(&rec, 1, sizeof(rec), s_idiomFile);
+    IdiomDecodeText(rec.data, 10, buf, IDIOM_BITS(rec));
+    return 1;
+}
+
+/* The entry at a position of the search order. */
+unsigned int IdiomGetIndexAddrByIndex(unsigned int index)
+{
+    unsigned int entry = 0;
+
+    fseek(s_idiomFile, s_idiomHeader.sortIndex + index * 3, SEEK_SET);
+    fread(&entry, 1, 3, s_idiomFile);
+    return entry;
+}
+
+void IdiomUnInit(void)
+{
+    if (s_idiomInited) {
+        if (s_idiomTable1) {
+            free(s_idiomTable1);
+            s_idiomTable1 = 0;
+        }
+        if (s_idiomTable2) {
+            free(s_idiomTable2);
+            s_idiomTable2 = 0;
+        }
+        if (s_idiomFile) {
+            fclose(s_idiomFile);
+            s_idiomFile = 0;
+        }
+        s_idiomInited = 0;
+    }
+}
+
+/* Decodes data up to the byte endch, at most bits bytes, into out. Vendor
+   quirk: out is only terminated if endch was found. */
+static int IdiomDecodeText(char *data, short endch, char *out, unsigned short bits)
+{
+    unsigned int pos = 0;
+    char *table;
+    int c;
+
+    table = s_idiomTable1;
+    while (bits--) {
+        c = IdiomDecode(table, data, &pos);
+        if ((short)c == endch) {
+            *out = 0;
+            break;
+        }
+        if (c == 2) {
+            if (table == s_idiomTable2)
+                table = s_idiomTable1;
+            else
+                table = s_idiomTable2;
+        } else {
+            *out++ = c;
+        }
+    }
+    return 1;
+}
+
+/* The file position of an entry record. */
+static unsigned int IdiomGetEntryAddr(unsigned int index)
+{
+    unsigned int addr = 0;
+
+    fseek(s_idiomFile, s_idiomHeader.entryIndex + index * 3, SEEK_SET);
+    fread(&addr, 1, 3, s_idiomFile);
+    return addr + s_idiomHeader.entryData;
+}
+
+/* Binary search; returns whether the word was found. *index: the first entry
+   with that headword, or the one where the search ended. */
+// Residual, 8 lines: which instruction fills the delay slot of one branch.
+int IdiomSearchWordIndexByEnter(const char *word, unsigned int *index)
+{
+    unsigned int lo;
+    unsigned int mid;
+    unsigned int hi;
+    unsigned int prev;          /* not used; without it gcc 4.1 compiles another function differently */
+    int found;
+    short r;
+    char head[IDIOM_WORD_SIZE];
+
+    found = 0;
+    lo = 0;
+    mid = 0;
+    hi = s_idiomHeader.count;
+    while (lo < hi) {
+        mid = (lo + hi) / 2;
+        memset(head, 0, sizeof(head));
+        if (IdiomGetWordByIndex(mid, head, sizeof(head)) == 0)
+            return 0;
+        r = IdiomCompareWord(head, word);
+        if (r == 0) {
+            found = 1;
+            while (mid != 0) {
+                memset(head, 0, sizeof(head));
+                IdiomGetWordByIndex(mid - 1, head, sizeof(head));
+                r = IdiomCompareWord(head, word);
+                if (r != 0)
+                    break;
+                mid--;
+            }
+            break;
+        }
+        if (r < 0) {
+            if (lo >= mid) {
+                if (mid != s_idiomHeader.count - 1)
+                    mid++;
+                break;
+            }
+            lo = mid;
+        } else {
+            if (mid >= hi)
+                break;
+            hi = mid;
+        }
+    }
+    IdiomGetWordByIndex(mid, head, sizeof(head));
+    *index = s_idiomIndex;
+    return found;
+}
+
 /* Reads a 24-bit number, most significant bit of each byte first. */
 static void IdiomReadInt24(char *data, unsigned int *pos, unsigned int *out)
 {
@@ -195,6 +403,38 @@ static void IdiomReadInt24(char *data, unsigned int *pos, unsigned int *out)
         }
         *out |= v << i;
     }
+}
+
+/* Vendor quirk: if a list starts past the last entry, the count is 0; one
+   that reaches the last entry ends there. */
+unsigned short IdiomGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+                                       unsigned int size)
+{
+    unsigned short n;
+    char *p;
+
+    if (size < count * IDIOM_WORD_SIZE)
+        return 0;
+    p = buf;
+    n = 0;
+    while (count--) {
+        if (index >= s_idiomHeader.count)
+            return 0;
+        {
+            unsigned int addr = IdiomGetEntryAddr(index);
+            struct IdiomWordRecord rec = {{0}};
+
+            fseek(s_idiomFile, addr, SEEK_SET);
+            fread(&rec, 1, sizeof(rec), s_idiomFile);
+            IdiomDecodeText(rec.data, 9, p, IDIOM_BITS(rec));
+        }
+        n++;
+        p += IDIOM_WORD_SIZE;
+        index++;
+        if (index == s_idiomHeader.count)
+            break;
+    }
+    return n;
 }
 
 /* Decodes an entry record, at most bits bytes of text. */
@@ -285,132 +525,6 @@ static int IdiomDecodeEntry(char *data, struct IdiomEntry *entry, unsigned short
     return 1;
 }
 
-int IdiomGetWordContentByIndex(unsigned int index, struct IdiomEntry *entry)
-{
-    struct IdiomRecord rec;
-    unsigned int addr;
-
-    memset(&rec, 0, sizeof(rec));
-    memset(entry, 0, sizeof(*entry));
-    if (index >= s_idiomHeader.count)
-        return 0;
-    addr = IdiomGetEntryAddr(index);
-    fseek(s_idiomFile, addr, SEEK_SET);
-    fread(&rec, 1, IDIOM_READ_SIZE, s_idiomFile);
-    IdiomDecodeEntry(rec.data, entry, IDIOM_BITS(rec));
-    return 1;
-}
-
-/* Decodes data up to the byte endch, at most bits bytes, into out. Vendor
-   quirk: out is only terminated if endch was found. */
-static int IdiomDecodeText(char *data, short endch, char *out, unsigned short bits)
-{
-    unsigned int pos = 0;
-    char *table;
-    int c;
-
-    table = s_idiomTable1;
-    while (bits--) {
-        c = IdiomDecode(table, data, &pos);
-        if ((short)c == endch) {
-            *out = 0;
-            break;
-        }
-        if (c == 2) {
-            if (table == s_idiomTable2)
-                table = s_idiomTable1;
-            else
-                table = s_idiomTable2;
-        } else {
-            *out++ = c;
-        }
-    }
-    return 1;
-}
-
-/* Vendor quirk: if a list starts past the last entry, the count is 0; one
-   that reaches the last entry ends there. */
-unsigned short IdiomGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
-                                       unsigned int size)
-{
-    unsigned short n;
-    char *p;
-
-    if (size < count * IDIOM_WORD_SIZE)
-        return 0;
-    p = buf;
-    n = 0;
-    while (count--) {
-        if (index >= s_idiomHeader.count)
-            return 0;
-        {
-            unsigned int addr = IdiomGetEntryAddr(index);
-            struct IdiomWordRecord rec = {{0}};
-
-            fseek(s_idiomFile, addr, SEEK_SET);
-            fread(&rec, 1, sizeof(rec), s_idiomFile);
-            IdiomDecodeText(rec.data, 9, p, IDIOM_BITS(rec));
-        }
-        n++;
-        p += IDIOM_WORD_SIZE;
-        index++;
-        if (index == s_idiomHeader.count)
-            break;
-    }
-    return n;
-}
-
-/* The text of the record at addr. */
-int IdiomGetDirAttrContentByIndex(unsigned int addr, char *buf)
-{
-    struct IdiomAttrRecord rec;
-
-    memset(&rec, 0, 4);
-    fseek(s_idiomFile, addr, SEEK_SET);
-    fread(&rec, 1, sizeof(rec), s_idiomFile);
-    IdiomDecodeText(rec.data, 10, buf, IDIOM_BITS(rec));
-    return 1;
-}
-
-/* The headword of an entry. Vendor quirk: here and in IdiomGetWordByIndex the
-   length is taken for bits, not bytes; the headwords are short enough. */
-int IdiomGetWordByIndex_meta(unsigned int index, char *buf, unsigned int size)
-{
-    if (size < IDIOM_WORD_SIZE)
-        return 0;
-    if (index >= s_idiomHeader.count)
-        return 0;
-    {
-        struct IdiomWordRecord rec = {{0}};
-        unsigned int addr = IdiomGetEntryAddr(index);
-
-        fseek(s_idiomFile, addr, SEEK_SET);
-        fread(&rec, 1, sizeof(rec), s_idiomFile);
-        IdiomDecodeText(rec.data, 9, buf, IDIOM_LENGTH(rec));
-    }
-    return 1;
-}
-
-/* The headword at a position of the search order. */
-int IdiomGetWordByIndex(unsigned int index, char *buf, unsigned int size)
-{
-    if (size < IDIOM_WORD_SIZE)
-        return 0;
-    if (index >= s_idiomHeader.count)
-        return 0;
-    {
-        struct IdiomWordRecord rec = {{0}};
-        unsigned int entry = IdiomGetIndexAddrByIndex(index);
-        unsigned int addr = IdiomGetEntryAddr(entry);
-
-        fseek(s_idiomFile, addr, SEEK_SET);
-        fread(&rec, 1, sizeof(rec), s_idiomFile);
-        IdiomDecodeText(rec.data, 9, buf, IDIOM_LENGTH(rec));
-        s_idiomIndex = entry;
-    }
-    return 1;
-}
-
 /* strcmp of two words without 8 and commas, half- or full-width. Vendor
    quirks: a is not checked against the buffer's size; b is cut there, and
    then compared as it was typed first: if that is equal, a is less. */
@@ -461,146 +575,51 @@ static int IdiomCompareWord(const char *a, const char *b)
     return strcmp(s1, s2);
 }
 
-/* Binary search; returns whether the word was found. *index: the first entry
-   with that headword, or the one where the search ended. */
-// Residual, 8 lines: which instruction fills the delay slot of one branch.
-int IdiomSearchWordIndexByEnter(const char *word, unsigned int *index)
+/* Brings a word typed by the user into the dictionary's form, in place:
+   small letters, a full-width comma for ',', the character 4 left out; it
+   ends at a tab or at any other single-byte character. */
+// Residual, 2 lines: only the address of the string constant.
+void TrimWordHead(char *word)
 {
-    unsigned int lo;
-    unsigned int mid;
-    unsigned int hi;
-    unsigned int prev;          /* not used; without it gcc 4.1 compiles another function differently */
-    int found;
-    short r;
-    char head[IDIOM_WORD_SIZE];
+    char letter[2];
+    char ch[3];
+    char out[IDIOM_WORD_SIZE];
+    int i;
 
-    found = 0;
-    lo = 0;
-    mid = 0;
-    hi = s_idiomHeader.count;
-    while (lo < hi) {
-        mid = (lo + hi) / 2;
-        memset(head, 0, sizeof(head));
-        if (IdiomGetWordByIndex(mid, head, sizeof(head)) == 0)
-            return 0;
-        r = IdiomCompareWord(head, word);
-        if (r == 0) {
-            found = 1;
-            while (mid != 0) {
-                memset(head, 0, sizeof(head));
-                IdiomGetWordByIndex(mid - 1, head, sizeof(head));
-                r = IdiomCompareWord(head, word);
-                if (r != 0)
-                    break;
-                mid--;
-            }
+    if (word == 0)
+        return;
+    letter[1] = 0;
+    memset(out, 0, sizeof(out));
+    ch[2] = 0;
+    i = 0;
+    while (word[i]) {
+        ch[0] = word[i];
+        ch[1] = word[i + 1];
+        if (ch[0] == 4) {
+            i++;
+            continue;
+        }
+        if (ch[0] == 9)
             break;
+        if (ch[0] == ',') {
+            strcat(out, "\xa3\xac");
+            i++;
+            continue;
         }
-        if (r < 0) {
-            if (lo >= mid) {
-                if (mid != s_idiomHeader.count - 1)
-                    mid++;
-                break;
-            }
-            lo = mid;
-        } else {
-            if (mid >= hi)
-                break;
-            hi = mid;
+        if ((ch[0] >= 'A' && ch[0] <= 'Z') || (ch[0] >= 'a' && ch[0] <= 'z')) {
+            if (ch[0] <= 'Z')
+                letter[0] = ch[0] + 32;
+            else
+                letter[0] = ch[0];
+            strcat(out, letter);
+            i++;
+            continue;
         }
+        if ((unsigned char)ch[0] < 0x80)
+            break;
+        strcat(out, ch);
+        i += 2;
     }
-    IdiomGetWordByIndex(mid, head, sizeof(head));
-    *index = s_idiomIndex;
-    return found;
-}
-
-void IdiomUnInit(void)
-{
-    if (s_idiomInited) {
-        if (s_idiomTable1) {
-            free(s_idiomTable1);
-            s_idiomTable1 = 0;
-        }
-        if (s_idiomTable2) {
-            free(s_idiomTable2);
-            s_idiomTable2 = 0;
-        }
-        if (s_idiomFile) {
-            fclose(s_idiomFile);
-            s_idiomFile = 0;
-        }
-        s_idiomInited = 0;
-    }
-}
-
-/* Vendor quirks: a dictionary that is open but not marked so counts as open;
-   the numbers are read into zeroed statics, so a second dictionary with
-   smaller ones would mix the two. */
-int IdiomInit(const char *file)
-{
-    if (s_idiomInited)
-        return 1;
-    s_idiomInited = 0;
-    if (s_idiomFile)
-        return 1;
-    s_idiomFile = fopen(file, "rb");
-    if (s_idiomFile == 0)
-        return 0;
-    fseek(s_idiomFile, 0x5d, SEEK_SET);
-    fread(&s_idiomHeader.count, 1, 3, s_idiomFile);
-    fseek(s_idiomFile, 0x60, SEEK_SET);
-    fread(&s_idiomHeader.table1, 1, 3, s_idiomFile);
-    s_idiomHeader.table1 += IDIOM_BASE;
-    fseek(s_idiomFile, 0x63, SEEK_SET);
-    fread(&s_idiomHeader.table1Size, 1, 2, s_idiomFile);
-    fseek(s_idiomFile, 0x65, SEEK_SET);
-    fread(&s_idiomHeader.table2, 1, 3, s_idiomFile);
-    s_idiomHeader.table2 += IDIOM_BASE;
-    fseek(s_idiomFile, 0x68, SEEK_SET);
-    fread(&s_idiomHeader.table2Size, 1, 2, s_idiomFile);
-    fseek(s_idiomFile, 0x7f, SEEK_SET);
-    fread(&s_idiomHeader.unused2, 1, 4, s_idiomFile);
-    fseek(s_idiomFile, 0x83, SEEK_SET);
-    fread(&s_idiomHeader.entryIndex, 1, 3, s_idiomFile);
-    s_idiomHeader.entryIndex += IDIOM_BASE;
-    fseek(s_idiomFile, 0x86, SEEK_SET);
-    fread(&s_idiomHeader.sortIndex, 1, 3, s_idiomFile);
-    s_idiomHeader.sortIndex += IDIOM_BASE;
-    fseek(s_idiomFile, 0x98, SEEK_SET);
-    fread(&s_idiomHeader.entryData, 1, 4, s_idiomFile);
-    s_idiomHeader.entryData += IDIOM_BASE;
-    fseek(s_idiomFile, 0x9c, SEEK_SET);
-    fread(&s_idiomHeader.seeData, 1, 4, s_idiomFile);
-    s_idiomHeader.seeData += IDIOM_BASE;
-    fseek(s_idiomFile, 0xa0, SEEK_SET);
-    fread(&s_idiomHeader.unused1, 1, 4, s_idiomFile);
-    s_idiomHeader.unused1 += IDIOM_BASE;
-    if (s_idiomTable1 == 0) {
-        s_idiomTable1 = malloc(s_idiomHeader.table1Size + 1);
-        if (s_idiomTable1 == 0) {
-            fclose(s_idiomFile);
-            s_idiomFile = 0;
-            return 0;
-        }
-        memset(s_idiomTable1, 0, s_idiomHeader.table1Size + 1);
-        fseek(s_idiomFile, s_idiomHeader.table1, SEEK_SET);
-        fread(s_idiomTable1, 1, s_idiomHeader.table1Size, s_idiomFile);
-    }
-    if (s_idiomTable2 == 0) {
-        s_idiomTable2 = malloc(s_idiomHeader.table2Size + 1);
-        if (s_idiomTable2 == 0) {
-            fclose(s_idiomFile);
-            s_idiomFile = 0;
-            if (s_idiomTable1) {
-                free(s_idiomTable1);
-                s_idiomTable1 = 0;
-            }
-            return 0;
-        }
-        memset(s_idiomTable2, 0, s_idiomHeader.table2Size + 1);
-        fseek(s_idiomFile, s_idiomHeader.table2, SEEK_SET);
-        fread(s_idiomTable2, 1, s_idiomHeader.table2Size, s_idiomFile);
-    }
-    s_idiomInited = 1;
-    return 1;
+    memset(word, 0, strlen(word) + 1);
+    strcpy(word, out);
 }

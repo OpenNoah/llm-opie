@@ -52,8 +52,8 @@ struct AbbWord {
 static struct AbbDict *s_abb;
 
 /* What AbbPreprocHeadword drops: characters, and the second bytes after 0xa2. */
-static const unsigned char s_drop[] = { '&', '\'', '(', ')', '-', '.', '/', 0 };
 static const char s_drop2[] = { '\xa2', 'h', 'i', 'j', 'k', 0 };
+static const unsigned char s_drop[] = { '&', '\'', '(', ')', '-', '.', '/', 0 };
 
 int AbbFuzzyMatch(const char *pattern, const char *word);
 void AbbPreprocHeadword(char *s);

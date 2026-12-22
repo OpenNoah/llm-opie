@@ -126,157 +126,6 @@ static char *s_lmddTable2;
 
 int LmddGetWordByIndex(unsigned int index, char *buf, unsigned int size);
 
-/* Reads one bit. */
-static int LmddReadBit(const unsigned char *data, unsigned int *pos)
-{
-    int bit = (data[*pos >> 3] >> (~*pos & 7)) & 1;
-
-    (*pos)++;
-    return bit;
-}
-
-unsigned int LmddGetEntryCount(void)
-{
-    if (s_fileheader == 0)
-        return 0;
-    return s_fileheader->count;
-}
-
-void LmddVariableInit(struct LmddWord *word)
-{
-    int i;
-
-    if (word == 0)
-        return;
-    memset(word, 0, sizeof(*word));
-    for (i = 0; i < WORD_DATA_COUNT; i++)
-        word->libOffset[i] = -1;
-}
-
-/* Reads the offset of a part: a bit and, if it is set, 24 bits. */
-static int LmddReadOffset(const unsigned char *data, unsigned int *pos)
-{
-    unsigned int p = *pos;
-    unsigned int value;
-    int i;
-    unsigned char *q;
-    int r = -1;
-
-    if ((data[p >> 3] >> (~p & 7)) & 1) {
-        p++;
-        value = 0;
-        q = (unsigned char *)&value;
-        for (i = 0; i < 3; i++) {
-            *q++ = data[p >> 3] << (p & 7) | data[(p + 8) >> 3] >> (8 - (p & 7));
-            p += 8;
-        }
-        r = value & 0xffffff;
-    } else {
-        p++;
-    }
-    *pos = p;
-    return r;
-}
-
-/* Decodes one byte. */
-static int LmddDecode(const char *table, const char *data, unsigned int *pos)
-{
-    const struct HfmNode *node = (const struct HfmNode *)table;
-    struct {
-        unsigned short offset;
-        unsigned int first;
-    } n;
-    unsigned int code;
-    int k = 0;
-
-    code = (data[*pos >> 3] >> (~*pos & 7)) & 1;
-    (*pos)++;
-    memcpy(&n.first, &node[0].first, sizeof(n.first));
-    memcpy(&n.offset, &node[0].offset, sizeof(n.offset));
-    while (code < n.first) {
-        k++;
-        code = code * 2 + ((data[*pos >> 3] >> (~*pos & 7)) & 1);
-        (*pos)++;
-        memcpy(&n.first, &node[k].first, sizeof(n.first));
-        memcpy(&n.offset, &node[k].offset, sizeof(n.offset));
-    }
-    return table[n.offset + code - n.first];
-}
-
-/* Decodes text up to endch. */
-static int LmddDecodeText(const char *data, short endch, char *out, unsigned short bits)
-{
-    unsigned int pos = 0;
-    char *table;
-    int c;
-
-    table = s_lmddTable1;
-    while (bits--) {
-        c = LmddDecode(table, data, &pos);
-        if ((short)c == endch)
-            break;
-        if (c == 2) {
-            if (table == s_lmddTable2)
-                table = s_lmddTable1;
-            else
-                table = s_lmddTable2;
-        } else {
-            *out++ = c;
-        }
-    }
-    return 1;
-}
-
-/* The explanations into buf; LmddGetShiyAttr must have been called. */
-int LmddGetShiyContentAll(struct LmddWord *word, char *buf, int size)
-{
-    if (word == 0)
-        return 0;
-    {
-        char data[LMDD_TEXT_SIZE] = {0};
-        int length = 0;
-
-        if (word->libOffset[WORD_DATA_SHIY] == -1) {
-            word->shiy.count = 0;
-            return 0;
-        }
-        if (word->shiy.count <= 0)
-            return 0;
-        fseek(s_lmddFile, word->libOffset[WORD_DATA_SHIY] + s_fileheader->shiy, SEEK_SET);
-        fread(data, 1, sizeof(data), s_lmddFile);
-        memcpy(&length, data, 2);
-        if (length < 2)
-            return 0;
-        LmddDecodeText(data + word->shiy.count + 3, 10, buf, size);
-        return 1;
-    }
-}
-
-int LmddGetShiyAttr(struct LmddWord *word)
-{
-    if (word == 0)
-        return 0;
-    {
-        char data[LMDD_TEXT_SIZE] = {0};
-        int length = 0;
-        int i;
-
-        if (word->libOffset[WORD_DATA_SHIY] == -1) {
-            word->shiy.count = 0;
-            return 0;
-        }
-        if (word->shiy.count > 0)
-            return 1;
-        fseek(s_lmddFile, word->libOffset[WORD_DATA_SHIY] + s_fileheader->shiy, SEEK_SET);
-        fread(data, 1, sizeof(data), s_lmddFile);
-        memcpy(&length, data, 2);
-        word->shiy.count = data[2];
-for (i = 0; i < word->shiy.count; i++)
-memcpy(&word->shiy.line[i], &data[i + 3], 1);
-        return 1;
-    }
-}
-
 /* The tables of entry numbers: a count byte, then 2 bytes each. Vendor quirk:
    the count isn't checked, and the higher bytes of a number stay as they are. */
 #define LMDD_GET_ATTR(part, table)                                                  \
@@ -304,61 +153,40 @@ memcpy(&word->shiy.line[i], &data[i + 3], 1);
         return 1;                                                                   \
     }
 
-int LmddGetCigAttr(struct LmddWord *word)
+void LmddVariableInit(struct LmddWord *word);
+static int LmddReadOffset(const unsigned char *data, unsigned int *pos);
+static int LmddDecode(const char *table, const char *data, unsigned int *pos);
+static int LmddDecodeText(const char *data, short endch, char *out, unsigned short bits);
+
+/* The file position of an entry's record. */
+static unsigned int LmddGetEntryAddr(unsigned int index)
 {
-    LMDD_GET_ATTR(WORD_DATA_CIG, cig);
+    unsigned int addr = 0;
+
+    fseek(s_lmddFile, s_fileheader->index + index * 3, SEEK_SET);
+    fread(&addr, 1, 3, s_lmddFile);
+    return s_fileheader->data + addr;
 }
 
-int LmddGetPaisAttr(struct LmddWord *word)
-{
-    LMDD_GET_ATTR(WORD_DATA_PAIS, pais);
-}
-
-int LmddGetFanyAttr(struct LmddWord *word)
-{
-    LMDD_GET_ATTR(WORD_DATA_FANY, fany);
-}
-
-int LmddGetPianyAttr(struct LmddWord *word)
+int LmddGetLijAttr(struct LmddWord *word)
 {
     if (word == 0)
         return 0;
     {
-        char data[100] = {0};
+        char data[306] = {0};
         int i;
 
-        if (word->libOffset[WORD_DATA_PIANY] == -1) {
-            word->piany.count = 0;
+        if (word->libOffset[WORD_DATA_LIJ] == -1) {
+            word->lij.count = 0;
             return 0;
         }
-        if (word->piany.count > 0)
+        if (word->lij.count > 0)
             return 1;
-        fseek(s_lmddFile, word->libOffset[WORD_DATA_PIANY] + s_fileheader->piany, SEEK_SET);
+        fseek(s_lmddFile, word->libOffset[WORD_DATA_LIJ] + s_fileheader->lij, SEEK_SET);
         fread(data, 1, sizeof(data), s_lmddFile);
-        word->piany.count = data[0];
-        for (i = 0; i < word->piany.count; i++)
-            memcpy(&word->piany.index[i], &data[i * 2 + 1], 2);
-        return 1;
-    }
-}
-
-/* The usage note into buf. */
-int LmddGetYongfContent(struct LmddWord *word, char *buf, unsigned int size)
-{
-    if (word == 0)
-        return 0;
-    {
-        char data[LMDD_TEXT_SIZE] = {0};
-        unsigned int length = 0;
-
-        if (word->libOffset[WORD_DATA_YONGF] == -1)
-            return 0;
-        fseek(s_lmddFile, word->libOffset[WORD_DATA_YONGF] + s_fileheader->yongf, SEEK_SET);
-        fread(data, 1, sizeof(data), s_lmddFile);
-        memcpy(&length, data, 2);
-        if (length < 2 || length > size)
-            return 0;
-        LmddDecodeText(data + 2, 10, buf, size);
+        word->lij.count = data[0];
+        for (i = 0; i < word->lij.count; i++)
+            memcpy(&word->lij.addr[i], &data[i * 3 + 1], 3);
         return 1;
     }
 }
@@ -388,402 +216,44 @@ int LmddGetLijContentByIndex(struct LmddWord *word, int index, char *buf, int si
     }
 }
 
-int LmddGetLijAttr(struct LmddWord *word)
+/* Reads one bit. */
+static int LmddReadBit(const unsigned char *data, unsigned int *pos)
 {
-    if (word == 0)
-        return 0;
-    {
-        char data[306] = {0};
-        int i;
+    int bit = (data[*pos >> 3] >> (~*pos & 7)) & 1;
 
-        if (word->libOffset[WORD_DATA_LIJ] == -1) {
-            word->lij.count = 0;
-            return 0;
-        }
-        if (word->lij.count > 0)
-            return 1;
-        fseek(s_lmddFile, word->libOffset[WORD_DATA_LIJ] + s_fileheader->lij, SEEK_SET);
-        fread(data, 1, sizeof(data), s_lmddFile);
-        word->lij.count = data[0];
-        for (i = 0; i < word->lij.count; i++)
-            memcpy(&word->lij.addr[i], &data[i * 3 + 1], 3);
-        return 1;
-    }
+    (*pos)++;
+    return bit;
 }
 
-/* The file position of an entry's record. */
-static unsigned int LmddGetEntryAddr(unsigned int index)
+/* Decodes text up to endch. */
+static int LmddDecodeText(const char *data, short endch, char *out, unsigned short bits)
 {
-    unsigned int addr = 0;
-
-    fseek(s_lmddFile, s_fileheader->index + index * 3, SEEK_SET);
-    fread(&addr, 1, 3, s_lmddFile);
-    return s_fileheader->data + addr;
-}
-
-/* Vendor quirk: buf is not terminated. */
-int LmddGetWordByIndex(unsigned int index, char *buf, unsigned int size)
-{
-    if (size < LMDD_WORD_SIZE)
-        return 0;
-    {
-        struct LmddWordRecord rec = {{0}};
-        unsigned int addr;
-
-        if (index >= s_fileheader->count)
-            return 0;
-        addr = LmddGetEntryAddr(index);
-        fseek(s_lmddFile, addr, SEEK_SET);
-        fread(&rec, 1, sizeof(rec), s_lmddFile);
-        LmddDecodeText(rec.data, 9, buf, LMDD_BITS(rec));
-        return 1;
-    }
-}
-
-int LmddGetBijAttr(struct LmddWord *word)
-{
-    char data[100];
-    int i;
-
-    memset(data, 0, sizeof(data));
-    if (word == 0) {
-        printf("Buffer memory is empty!\n");
-        return 0;
-    }
-    if (word->libOffset[WORD_DATA_BIJ] == -1) {
-        printf("Address error!\n");
-        word->bij.count = 0;
-        return 0;
-    }
-    if (word->bij.count > 0) {
-        printf("phrased!\n");
-        return 1;
-    }
-    fseek(s_lmddFile, word->libOffset[WORD_DATA_BIJ] + s_fileheader->bij, SEEK_SET);
-    fread(data, 1, sizeof(data), s_lmddFile);
-    word->bij.count = data[0];
-    for (i = 0; i < word->bij.count; i++)
-        memcpy(&word->bij.index[i], &data[i * 2 + 1], 2);
-    return 1;
-}
-
-/* Fills word. Vendor quirk: a sixth and later 9 is kept as text. */
-int LmddGetWordContentByIndex(unsigned int index, struct LmddWord *word, unsigned int size)
-{
-    struct LmddRecord rec;
-    unsigned int pos;
-    unsigned int addr;
-    unsigned int bits;
-    unsigned short field;
+    unsigned int pos = 0;
     char *table;
-    char *p;
     int c;
 
-    memset(&rec, 0, sizeof(rec));
-    pos = 0;
     table = s_lmddTable1;
-    if (size < sizeof(*word)) {
-        printf("data buffer size error!\n");
-        return 0;
-    }
-    memset(word, 0, sizeof(*word));
-    if (index >= s_fileheader->count) {
-        printf("data index error!\n");
-        return 0;
-    }
-    addr = LmddGetEntryAddr(index);
-    fseek(s_lmddFile, addr, SEEK_SET);
-    fread(&rec, 1, sizeof(rec), s_lmddFile);
-    bits = (rec.length[0] + (rec.length[1] << 8)) * 8;
-    LmddVariableInit(word);
-    p = word->headword;
-    field = 0;
-    while (pos < bits) {
-        c = LmddDecode(table, rec.data, &pos);
+    while (bits--) {
+        c = LmddDecode(table, data, &pos);
+        if ((short)c == endch)
+            break;
         if (c == 2) {
             if (table == s_lmddTable2)
                 table = s_lmddTable1;
             else
                 table = s_lmddTable2;
-            continue;
+        } else {
+            *out++ = c;
         }
-        if (c == 9) {
-            field++;
-            if (field == 2) {
-                const unsigned char *data = (const unsigned char *)rec.data;
-
-                word->libOffset[0] = LmddReadOffset(data, &pos);
-                word->libOffset[1] = LmddReadOffset(data, &pos);
-                word->libOffset[2] = LmddReadOffset(data, &pos);
-                word->libOffset[3] = LmddReadOffset(data, &pos);
-                word->libOffset[4] = LmddReadOffset(data, &pos);
-                word->libOffset[5] = LmddReadOffset(data, &pos);
-                word->libOffset[6] = LmddReadOffset(data, &pos);
-                word->libOffset[7] = LmddReadOffset(data, &pos);
-                word->libOffset[8] = LmddReadOffset(data, &pos);
-                word->libOffset[9] = LmddReadOffset(data, &pos);
-                LmddReadBit(data, &pos);
-                LmddReadBit(data, &pos);
-                LmddReadBit(data, &pos);
-                LmddReadBit(data, &pos);
-                LmddReadBit(data, &pos);
-                LmddReadBit(data, &pos);
-                word->libOffset[WORD_DATA_ILLUS] = LmddReadOffset(data, &pos);
-                p = word->field2;
-                continue;
-            } else if (field == 1) {
-                p = word->mp3;
-                continue;
-            } else if (field == 3) {
-                p = word->field3;
-                continue;
-            } else if (field == 4) {
-                p = word->field4;
-                continue;
-            } else if (field == 5) {
-                p = word->text;
-                continue;
-            }
-        } else if (c == 10) {
-            *p = 0;
-            return 1;
-        }
-        *p++ = c;
     }
     return 1;
 }
 
-/* The headwords of count entries from index on into buf, 120 bytes each.
-   Returns their number, 0 if index is past the end. */
-int LmddGetWordListByIndex(unsigned int index, unsigned short count, char *buf, unsigned int size)
+unsigned int LmddGetEntryCount(void)
 {
-    unsigned short n;
-    char *p;
-
-    if (size < count * LMDD_WORD_SIZE) {
-        printf("size of buffer error!\n");
+    if (s_fileheader == 0)
         return 0;
-    }
-    p = buf;
-    n = 0;
-    while (count--) {
-        if (index >= s_fileheader->count) {
-            printf("index error!\n");
-            return 0;
-        }
-        {
-            unsigned int addr = LmddGetEntryAddr(index);
-            struct LmddWordRecord rec = {{0}};
-            fseek(s_lmddFile, addr, SEEK_SET);
-            fread(&rec, 1, sizeof(rec), s_lmddFile);
-            LmddDecodeText(rec.data, 9, p, LMDD_BITS(rec));
-        }
-        n++;
-        p += LMDD_WORD_SIZE;
-        index++;
-        if (index == s_fileheader->count)
-            break;
-    }
-    return n;
-}
-
-/* The picture into buf, of size bytes. */
-int LmddGetIllustration(struct LmddWord *word, char *buf, unsigned int size)
-{
-    if (word == 0 || buf == 0)
-        return 0;
-    {
-        unsigned int head = 0;
-        int n;
-        unsigned int length = 0;
-
-        if (word->libOffset[WORD_DATA_ILLUS] == -1)
-            return 0;
-        fseek(s_lmddFile, word->libOffset[WORD_DATA_ILLUS] + s_fileheader->IllusLibOffAddr, SEEK_SET);
-        n = fread(&head, 1, 4, s_lmddFile);
-        memcpy(&length, &head, 4);
-        if (n != 4)
-            return 0;
-        if (length < 2)
-            return 0;
-        if (length > size)
-            return 0;
-        printf("LmddGetIllustration: data size:%d\n", length);
-        memset(buf, 0, size);
-        if (fread(buf, 1, length, s_lmddFile) != length) {
-            memset(buf, 0, size);
-            return 0;
-        }
-        return 1;
-    }
-}
-
-unsigned int LmddGetIlluLen(struct LmddWord *word)
-{
-    char head[4];
-    unsigned int length;
-
-    memset(head, 0, sizeof(head));
-    length = 0;
-    printf("run here:ptWord->libOffset[WORD_DATA_ILLUS]:%d  s_fileheader->IllusLibOffAddr:%d\n",
-           word->libOffset[WORD_DATA_ILLUS], s_fileheader->IllusLibOffAddr);
-    if (word->libOffset[WORD_DATA_ILLUS] == -1)
-        return 0;
-    fseek(s_lmddFile, word->libOffset[WORD_DATA_ILLUS] + s_fileheader->IllusLibOffAddr, SEEK_SET);
-    if (fread(head, 1, 4, s_lmddFile) != 4)
-        return 0;
-    memcpy(&length, head, 4);
-    return length;
-}
-
-/* Binary search. Returns the first entry with that headword; without one,
-   0xffffffff, or with flag 1 where the search ended. Vendor quirks: if that
-   entry is greater than word, the one after it is returned; the walk back
-   compares headwords without PreprocHeadword. */
-unsigned int LmddSearchWordIndexByEnter(const char *word, int flag)
-{
-    char head[LMDD_WORD_SIZE];
-    unsigned int lo;
-    unsigned int hi;
-    unsigned int mid;
-    unsigned int option;
-    short r;
-
-    lo = 0;
-    hi = s_fileheader->count;
-    mid = 0;
-    r = 0;
-    while (lo < hi) {
-        mid = (lo + hi) / 2;
-        memset(head, 0, sizeof(head));
-        if (LmddGetWordByIndex(mid, head, sizeof(head)) == 0)
-            return LMDD_NONE;
-        option = GetSortHeadWordOption();
-        SetSortHeadWordOption(0x200);
-        PreprocHeadword(head);
-        r = WordCmp(head, word);
-        SetSortHeadWordOption(option);
-        if (r == 0) {
-            while (1) {
-                if (mid == 0)
-                    return mid;
-                memset(head, 0, sizeof(head));
-                LmddGetWordByIndex(mid - 1, head, sizeof(head));
-                option = GetSortHeadWordOption();
-                SetSortHeadWordOption(0x200);
-                r = WordCmp(head, word);
-                SetSortHeadWordOption(option);
-                if (r != 0)
-                    return mid;
-                mid--;
-            }
-        }
-        if (r < 0) {
-            if (lo >= mid) {
-                if (mid != s_fileheader->count - 1)
-                    mid++;
-                break;
-            }
-            lo = mid;
-        } else {
-            if (mid >= hi)
-                break;
-            hi = mid;
-        }
-    }
-    if (flag == 1) {
-        if (r >= 0) {
-            if (mid == hi - 1)
-                return mid;
-            mid++;
-        }
-        return mid;
-    }
-    return LMDD_NONE;
-}
-
-/* The next entry that matches ctx, or the one before; its headword into word.
-   Vendor quirk: a headword of more than size bytes is left out. */
-// Residual, 70 lines: the vendor sets up the addresses of conv and of the end of the copy inside the loop, this before it; the rest are registers and branch targets.
-// The harness takes 31 of the 32 branch directions in the vendor's copy with the same output; the other one is LmddSearchWordIndexByEnter failing on an entry that exists.
-unsigned int LmddFuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsigned int size, char *word)
-{
-    unsigned int i;
-    unsigned int option;
-    unsigned int length;
-    unsigned int index;
-    char conv[LMDD_WORD_SIZE];
-    char head[LMDD_WORD_SIZE];
-
-    if (ctx == 0 || word == 0)
-        return LMDD_NONE;
-    memset(word, 0, size);
-    if (ctx->total == 0) {
-        index = LmddSearchWordIndexByEnter(ctx->prefix, 1);
-        if (index == LMDD_NONE)
-            return LMDD_NONE;
-    } else if (back) {
-        index = ctx->current - 1;
-    } else {
-        index = ctx->current + 1;
-    }
-    i = index;
-    while (1) {
-        memset(head, 0, sizeof(head));
-        if (LmddGetWordByIndex(i, head, sizeof(head)) == 0)
-            return LMDD_NONE;
-        memset(conv, 0, sizeof(conv));
-        memcpy(conv, head, sizeof(conv));
-        option = GetSortHeadWordOption();
-        SetSortHeadWordOption(0x200);
-        PreprocHeadword(conv);
-        SetSortHeadWordOption(option);
-        if (StartsWith(conv, ctx->prefix) == 0) {
-            ctx->end = 1;
-            return LMDD_NONE;
-        }
-        if (FuzzyMatch(ctx, conv) == 0) {
-            if (back) {
-                if (i == 0)
-                    return LMDD_NONE;
-                i--;
-            } else {
-                i++;
-            }
-            continue;
-        }
-        ctx->current = i;
-        if (ctx->total == 0)
-            ctx->first = i;
-        if (back == 0 && i > ctx->highest)
-            ctx->total++;
-        if (i > ctx->highest)
-            ctx->highest = i;
-        length = strlen(head);
-        if (length <= size)
-            memcpy(word, head, length);
-        return i;
-    }
-}
-
-void LmddUnInit(void)
-{
-    if (s_lmddFile == 0)
-        return;
-    if (s_fileheader) {
-        free(s_fileheader);
-        s_fileheader = 0;
-    }
-    if (s_lmddTable1) {
-        free(s_lmddTable1);
-        s_lmddTable1 = 0;
-    }
-    if (s_lmddTable2) {
-        free(s_lmddTable2);
-        s_lmddTable2 = 0;
-    }
-    fclose(s_lmddFile);
-    s_lmddFile = 0;
+    return s_fileheader->count;
 }
 
 /* Vendor quirks: without memory for the header, s_lmddFile is left pointing at
@@ -898,4 +368,539 @@ int LmddInit(const char *file)
         fread(s_lmddTable2, 1, s_fileheader->table2Size, s_lmddFile);
     }
     return 1;
+}
+
+/* The usage note into buf. */
+int LmddGetYongfContent(struct LmddWord *word, char *buf, unsigned int size)
+{
+    if (word == 0)
+        return 0;
+    {
+        char data[LMDD_TEXT_SIZE] = {0};
+        unsigned int length = 0;
+
+        if (word->libOffset[WORD_DATA_YONGF] == -1)
+            return 0;
+        fseek(s_lmddFile, word->libOffset[WORD_DATA_YONGF] + s_fileheader->yongf, SEEK_SET);
+        fread(data, 1, sizeof(data), s_lmddFile);
+        memcpy(&length, data, 2);
+        if (length < 2 || length > size)
+            return 0;
+        LmddDecodeText(data + 2, 10, buf, size);
+        return 1;
+    }
+}
+
+/* The headwords of count entries from index on into buf, 120 bytes each.
+   Returns their number, 0 if index is past the end. */
+int LmddGetWordListByIndex(unsigned int index, unsigned short count, char *buf, unsigned int size)
+{
+    unsigned short n;
+    char *p;
+
+    if (size < count * LMDD_WORD_SIZE) {
+        printf("size of buffer error!\n");
+        return 0;
+    }
+    p = buf;
+    n = 0;
+    while (count--) {
+        if (index >= s_fileheader->count) {
+            printf("index error!\n");
+            return 0;
+        }
+        {
+            unsigned int addr = LmddGetEntryAddr(index);
+            struct LmddWordRecord rec = {{0}};
+            fseek(s_lmddFile, addr, SEEK_SET);
+            fread(&rec, 1, sizeof(rec), s_lmddFile);
+            LmddDecodeText(rec.data, 9, p, LMDD_BITS(rec));
+        }
+        n++;
+        p += LMDD_WORD_SIZE;
+        index++;
+        if (index == s_fileheader->count)
+            break;
+    }
+    return n;
+}
+
+int LmddGetPianyAttr(struct LmddWord *word)
+{
+    if (word == 0)
+        return 0;
+    {
+        char data[100] = {0};
+        int i;
+
+        if (word->libOffset[WORD_DATA_PIANY] == -1) {
+            word->piany.count = 0;
+            return 0;
+        }
+        if (word->piany.count > 0)
+            return 1;
+        fseek(s_lmddFile, word->libOffset[WORD_DATA_PIANY] + s_fileheader->piany, SEEK_SET);
+        fread(data, 1, sizeof(data), s_lmddFile);
+        word->piany.count = data[0];
+        for (i = 0; i < word->piany.count; i++)
+            memcpy(&word->piany.index[i], &data[i * 2 + 1], 2);
+        return 1;
+    }
+}
+
+unsigned int LmddGetIlluLen(struct LmddWord *word)
+{
+    char head[4];
+    unsigned int length;
+
+    memset(head, 0, sizeof(head));
+    length = 0;
+    printf("run here:ptWord->libOffset[WORD_DATA_ILLUS]:%d  s_fileheader->IllusLibOffAddr:%d\n",
+           word->libOffset[WORD_DATA_ILLUS], s_fileheader->IllusLibOffAddr);
+    if (word->libOffset[WORD_DATA_ILLUS] == -1)
+        return 0;
+    fseek(s_lmddFile, word->libOffset[WORD_DATA_ILLUS] + s_fileheader->IllusLibOffAddr, SEEK_SET);
+    if (fread(head, 1, 4, s_lmddFile) != 4)
+        return 0;
+    memcpy(&length, head, 4);
+    return length;
+}
+
+/* Decodes one byte. */
+static int LmddDecode(const char *table, const char *data, unsigned int *pos)
+{
+    const struct HfmNode *node = (const struct HfmNode *)table;
+    struct {
+        unsigned short offset;
+        unsigned int first;
+    } n;
+    unsigned int code;
+    int k = 0;
+
+    code = (data[*pos >> 3] >> (~*pos & 7)) & 1;
+    (*pos)++;
+    memcpy(&n.first, &node[0].first, sizeof(n.first));
+    memcpy(&n.offset, &node[0].offset, sizeof(n.offset));
+    while (code < n.first) {
+        k++;
+        code = code * 2 + ((data[*pos >> 3] >> (~*pos & 7)) & 1);
+        (*pos)++;
+        memcpy(&n.first, &node[k].first, sizeof(n.first));
+        memcpy(&n.offset, &node[k].offset, sizeof(n.offset));
+    }
+    return table[n.offset + code - n.first];
+}
+
+void LmddUnInit(void)
+{
+    if (s_lmddFile == 0)
+        return;
+    if (s_fileheader) {
+        free(s_fileheader);
+        s_fileheader = 0;
+    }
+    if (s_lmddTable1) {
+        free(s_lmddTable1);
+        s_lmddTable1 = 0;
+    }
+    if (s_lmddTable2) {
+        free(s_lmddTable2);
+        s_lmddTable2 = 0;
+    }
+    fclose(s_lmddFile);
+    s_lmddFile = 0;
+}
+
+int LmddGetFanyAttr(struct LmddWord *word)
+{
+    LMDD_GET_ATTR(WORD_DATA_FANY, fany);
+}
+
+/* Fills word. Vendor quirk: a sixth and later 9 is kept as text. */
+int LmddGetWordContentByIndex(unsigned int index, struct LmddWord *word, unsigned int size)
+{
+    struct LmddRecord rec;
+    unsigned int pos;
+    unsigned int addr;
+    unsigned int bits;
+    unsigned short field;
+    char *table;
+    char *p;
+    int c;
+
+    memset(&rec, 0, sizeof(rec));
+    pos = 0;
+    table = s_lmddTable1;
+    if (size < sizeof(*word)) {
+        printf("data buffer size error!\n");
+        return 0;
+    }
+    memset(word, 0, sizeof(*word));
+    if (index >= s_fileheader->count) {
+        printf("data index error!\n");
+        return 0;
+    }
+    addr = LmddGetEntryAddr(index);
+    fseek(s_lmddFile, addr, SEEK_SET);
+    fread(&rec, 1, sizeof(rec), s_lmddFile);
+    bits = (rec.length[0] + (rec.length[1] << 8)) * 8;
+    LmddVariableInit(word);
+    p = word->headword;
+    field = 0;
+    while (pos < bits) {
+        c = LmddDecode(table, rec.data, &pos);
+        if (c == 2) {
+            if (table == s_lmddTable2)
+                table = s_lmddTable1;
+            else
+                table = s_lmddTable2;
+            continue;
+        }
+        if (c == 9) {
+            field++;
+            if (field == 2) {
+                const unsigned char *data = (const unsigned char *)rec.data;
+
+                word->libOffset[0] = LmddReadOffset(data, &pos);
+                word->libOffset[1] = LmddReadOffset(data, &pos);
+                word->libOffset[2] = LmddReadOffset(data, &pos);
+                word->libOffset[3] = LmddReadOffset(data, &pos);
+                word->libOffset[4] = LmddReadOffset(data, &pos);
+                word->libOffset[5] = LmddReadOffset(data, &pos);
+                word->libOffset[6] = LmddReadOffset(data, &pos);
+                word->libOffset[7] = LmddReadOffset(data, &pos);
+                word->libOffset[8] = LmddReadOffset(data, &pos);
+                word->libOffset[9] = LmddReadOffset(data, &pos);
+                LmddReadBit(data, &pos);
+                LmddReadBit(data, &pos);
+                LmddReadBit(data, &pos);
+                LmddReadBit(data, &pos);
+                LmddReadBit(data, &pos);
+                LmddReadBit(data, &pos);
+                word->libOffset[WORD_DATA_ILLUS] = LmddReadOffset(data, &pos);
+                p = word->field2;
+                continue;
+            } else if (field == 1) {
+                p = word->mp3;
+                continue;
+            } else if (field == 3) {
+                p = word->field3;
+                continue;
+            } else if (field == 4) {
+                p = word->field4;
+                continue;
+            } else if (field == 5) {
+                p = word->text;
+                continue;
+            }
+        } else if (c == 10) {
+            *p = 0;
+            return 1;
+        }
+        *p++ = c;
+    }
+    return 1;
+}
+
+/* Vendor quirk: buf is not terminated. */
+int LmddGetWordByIndex(unsigned int index, char *buf, unsigned int size)
+{
+    if (size < LMDD_WORD_SIZE)
+        return 0;
+    {
+        struct LmddWordRecord rec = {{0}};
+        unsigned int addr;
+
+        if (index >= s_fileheader->count)
+            return 0;
+        addr = LmddGetEntryAddr(index);
+        fseek(s_lmddFile, addr, SEEK_SET);
+        fread(&rec, 1, sizeof(rec), s_lmddFile);
+        LmddDecodeText(rec.data, 9, buf, LMDD_BITS(rec));
+        return 1;
+    }
+}
+
+/* Binary search. Returns the first entry with that headword; without one,
+   0xffffffff, or with flag 1 where the search ended. Vendor quirks: if that
+   entry is greater than word, the one after it is returned; the walk back
+   compares headwords without PreprocHeadword. */
+unsigned int LmddSearchWordIndexByEnter(const char *word, int flag)
+{
+    char head[LMDD_WORD_SIZE];
+    unsigned int lo;
+    unsigned int hi;
+    unsigned int mid;
+    unsigned int option;
+    short r;
+
+    lo = 0;
+    hi = s_fileheader->count;
+    mid = 0;
+    r = 0;
+    while (lo < hi) {
+        mid = (lo + hi) / 2;
+        memset(head, 0, sizeof(head));
+        if (LmddGetWordByIndex(mid, head, sizeof(head)) == 0)
+            return LMDD_NONE;
+        option = GetSortHeadWordOption();
+        SetSortHeadWordOption(0x200);
+        PreprocHeadword(head);
+        r = WordCmp(head, word);
+        SetSortHeadWordOption(option);
+        if (r == 0) {
+            while (1) {
+                if (mid == 0)
+                    return mid;
+                memset(head, 0, sizeof(head));
+                LmddGetWordByIndex(mid - 1, head, sizeof(head));
+                option = GetSortHeadWordOption();
+                SetSortHeadWordOption(0x200);
+                r = WordCmp(head, word);
+                SetSortHeadWordOption(option);
+                if (r != 0)
+                    return mid;
+                mid--;
+            }
+        }
+        if (r < 0) {
+            if (lo >= mid) {
+                if (mid != s_fileheader->count - 1)
+                    mid++;
+                break;
+            }
+            lo = mid;
+        } else {
+            if (mid >= hi)
+                break;
+            hi = mid;
+        }
+    }
+    if (flag == 1) {
+        if (r >= 0) {
+            if (mid == hi - 1)
+                return mid;
+            mid++;
+        }
+        return mid;
+    }
+    return LMDD_NONE;
+}
+
+void LmddVariableInit(struct LmddWord *word)
+{
+    int i;
+
+    if (word == 0)
+        return;
+    memset(word, 0, sizeof(*word));
+    for (i = 0; i < WORD_DATA_COUNT; i++)
+        word->libOffset[i] = -1;
+}
+
+/* The picture into buf, of size bytes. */
+int LmddGetIllustration(struct LmddWord *word, char *buf, unsigned int size)
+{
+    if (word == 0 || buf == 0)
+        return 0;
+    {
+        unsigned int head = 0;
+        int n;
+        unsigned int length = 0;
+
+        if (word->libOffset[WORD_DATA_ILLUS] == -1)
+            return 0;
+        fseek(s_lmddFile, word->libOffset[WORD_DATA_ILLUS] + s_fileheader->IllusLibOffAddr, SEEK_SET);
+        n = fread(&head, 1, 4, s_lmddFile);
+        memcpy(&length, &head, 4);
+        if (n != 4)
+            return 0;
+        if (length < 2)
+            return 0;
+        if (length > size)
+            return 0;
+        printf("LmddGetIllustration: data size:%d\n", length);
+        memset(buf, 0, size);
+        if (fread(buf, 1, length, s_lmddFile) != length) {
+            memset(buf, 0, size);
+            return 0;
+        }
+        return 1;
+    }
+}
+
+int LmddGetPaisAttr(struct LmddWord *word)
+{
+    LMDD_GET_ATTR(WORD_DATA_PAIS, pais);
+}
+
+/* Reads the offset of a part: a bit and, if it is set, 24 bits. */
+static int LmddReadOffset(const unsigned char *data, unsigned int *pos)
+{
+    unsigned int p = *pos;
+    unsigned int value;
+    int i;
+    unsigned char *q;
+    int r = -1;
+
+    if ((data[p >> 3] >> (~p & 7)) & 1) {
+        p++;
+        value = 0;
+        q = (unsigned char *)&value;
+        for (i = 0; i < 3; i++) {
+            *q++ = data[p >> 3] << (p & 7) | data[(p + 8) >> 3] >> (8 - (p & 7));
+            p += 8;
+        }
+        r = value & 0xffffff;
+    } else {
+        p++;
+    }
+    *pos = p;
+    return r;
+}
+
+int LmddGetBijAttr(struct LmddWord *word)
+{
+    char data[100];
+    int i;
+
+    memset(data, 0, sizeof(data));
+    if (word == 0) {
+        printf("Buffer memory is empty!\n");
+        return 0;
+    }
+    if (word->libOffset[WORD_DATA_BIJ] == -1) {
+        printf("Address error!\n");
+        word->bij.count = 0;
+        return 0;
+    }
+    if (word->bij.count > 0) {
+        printf("phrased!\n");
+        return 1;
+    }
+    fseek(s_lmddFile, word->libOffset[WORD_DATA_BIJ] + s_fileheader->bij, SEEK_SET);
+    fread(data, 1, sizeof(data), s_lmddFile);
+    word->bij.count = data[0];
+    for (i = 0; i < word->bij.count; i++)
+        memcpy(&word->bij.index[i], &data[i * 2 + 1], 2);
+    return 1;
+}
+
+int LmddGetCigAttr(struct LmddWord *word)
+{
+    LMDD_GET_ATTR(WORD_DATA_CIG, cig);
+}
+
+int LmddGetShiyAttr(struct LmddWord *word)
+{
+    if (word == 0)
+        return 0;
+    {
+        char data[LMDD_TEXT_SIZE] = {0};
+        int length = 0;
+        int i;
+
+        if (word->libOffset[WORD_DATA_SHIY] == -1) {
+            word->shiy.count = 0;
+            return 0;
+        }
+        if (word->shiy.count > 0)
+            return 1;
+        fseek(s_lmddFile, word->libOffset[WORD_DATA_SHIY] + s_fileheader->shiy, SEEK_SET);
+        fread(data, 1, sizeof(data), s_lmddFile);
+        memcpy(&length, data, 2);
+        word->shiy.count = data[2];
+for (i = 0; i < word->shiy.count; i++)
+memcpy(&word->shiy.line[i], &data[i + 3], 1);
+        return 1;
+    }
+}
+
+/* The explanations into buf; LmddGetShiyAttr must have been called. */
+int LmddGetShiyContentAll(struct LmddWord *word, char *buf, int size)
+{
+    if (word == 0)
+        return 0;
+    {
+        char data[LMDD_TEXT_SIZE] = {0};
+        int length = 0;
+
+        if (word->libOffset[WORD_DATA_SHIY] == -1) {
+            word->shiy.count = 0;
+            return 0;
+        }
+        if (word->shiy.count <= 0)
+            return 0;
+        fseek(s_lmddFile, word->libOffset[WORD_DATA_SHIY] + s_fileheader->shiy, SEEK_SET);
+        fread(data, 1, sizeof(data), s_lmddFile);
+        memcpy(&length, data, 2);
+        if (length < 2)
+            return 0;
+        LmddDecodeText(data + word->shiy.count + 3, 10, buf, size);
+        return 1;
+    }
+}
+
+/* The next entry that matches ctx, or the one before; its headword into word.
+   Vendor quirk: a headword of more than size bytes is left out. */
+// Residual, 70 lines: the vendor sets up the addresses of conv and of the end of the copy inside the loop, this before it; the rest are registers and branch targets.
+// The harness takes 31 of the 32 branch directions in the vendor's copy with the same output; the other one is LmddSearchWordIndexByEnter failing on an entry that exists.
+unsigned int LmddFuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsigned int size, char *word)
+{
+    unsigned int i;
+    unsigned int option;
+    unsigned int length;
+    unsigned int index;
+    char conv[LMDD_WORD_SIZE];
+    char head[LMDD_WORD_SIZE];
+
+    if (ctx == 0 || word == 0)
+        return LMDD_NONE;
+    memset(word, 0, size);
+    if (ctx->total == 0) {
+        index = LmddSearchWordIndexByEnter(ctx->prefix, 1);
+        if (index == LMDD_NONE)
+            return LMDD_NONE;
+    } else if (back) {
+        index = ctx->current - 1;
+    } else {
+        index = ctx->current + 1;
+    }
+    i = index;
+    while (1) {
+        memset(head, 0, sizeof(head));
+        if (LmddGetWordByIndex(i, head, sizeof(head)) == 0)
+            return LMDD_NONE;
+        memset(conv, 0, sizeof(conv));
+        memcpy(conv, head, sizeof(conv));
+        option = GetSortHeadWordOption();
+        SetSortHeadWordOption(0x200);
+        PreprocHeadword(conv);
+        SetSortHeadWordOption(option);
+        if (StartsWith(conv, ctx->prefix) == 0) {
+            ctx->end = 1;
+            return LMDD_NONE;
+        }
+        if (FuzzyMatch(ctx, conv) == 0) {
+            if (back) {
+                if (i == 0)
+                    return LMDD_NONE;
+                i--;
+            } else {
+                i++;
+            }
+            continue;
+        }
+        ctx->current = i;
+        if (ctx->total == 0)
+            ctx->first = i;
+        if (back == 0 && i > ctx->highest)
+            ctx->total++;
+        if (i > ctx->highest)
+            ctx->highest = i;
+        length = strlen(head);
+        if (length <= size)
+            memcpy(word, head, length);
+        return i;
+    }
 }

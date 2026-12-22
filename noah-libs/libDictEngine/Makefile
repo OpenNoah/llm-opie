@@ -11,12 +11,12 @@
 #   ... LDX=...              extra link options (a script that puts .bss at the vendor's address, so
 #                        that fdiff sees the same offsets)
 #
-# To add an engine: uncomment its line in SRCS (one object per vendor object, in the
-# vendor's link order), and name its static functions in functions.txt as in the source.
+# SRCS has one object per vendor object, in the vendor's link order: .text, .data and .bss of
+# the library follow from it. functions.txt has the vendor's address of every function; it
+# needs the names of static functions as in the source.
 #
 # The helper units headword, decode and huffman are ../libNETEngine's sources (the NETEngine
-# libraries link the same units, built -O0 there). While units are missing the library links
-# with undefined symbols (meta and znbdc call the other engines).
+# libraries link the same units, built -O0 there).
 
 TC       ?= mipsel-linux-
 ROOT     ?= ../../../np1501/fullrootfs
@@ -79,6 +79,12 @@ OBJS   = $(addprefix $(O)/,$(addsuffix .o,$(SRCS)))
 # host-i386 sysroot it was built against for that.
 $(O)/fjxx.o $(O)/meta.o $(O)/znbdc.o: CPPFLAGS += -finput-charset=UTF-8 -fexec-charset=GBK
 export GCONV_PATH ?= $(abspath ../../../build/host-i386/sysroot/usr/lib/i386-linux-gnu/gconv)
+
+# The order of the functions in most sources is not a natural one: gcc emits them roughly from
+# the last to the first, callees before callers, and the vendor's order of code and .rodata
+# comes out only like this. The vendor's dictmmap.o was built without unit-at-a-time (its order
+# cannot come from it).
+$(O)/dictmmap.o: CFLAGS += -fno-unit-at-a-time
 LIBS   = -lpcre -lqte -lstdc++ -lm -lgcc_s -lc
 
 all: $(TARGET)

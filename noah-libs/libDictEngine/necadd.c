@@ -42,19 +42,61 @@ static unsigned char *s_table2;
 static unsigned char s_inited;
 static struct NecAddHead s_head;
 
-unsigned int NEC_GetEntryCount_Add(void)
-{
-    return s_head.count;
-}
+int NEC_GetHeadwordByIndex_Add(unsigned int index, char *buf, unsigned int size);
 
-/* The file position of entry index (from 0 on). */
-static unsigned int NecAddGetEntryPos(unsigned int index)
+/* Returns 1, 0 if the file cannot be opened or there is no memory. Vendor
+   quirk: without memory for the second table the first one is kept. */
+int NEC_DictInit_Add(const char *file)
 {
-    unsigned int off = 0;
-
-    fseek(s_fp, s_head.indexOff + index * 3, SEEK_SET);
-    fread(&off, 3, 1, s_fp);
-    return off + s_head.entryOff;
+    if (s_inited)
+        return 1;
+    if (s_fp == 0) {
+        s_fp = fopen(file, "rb");
+        if (s_fp == 0)
+            return 0;
+    }
+    fseek(s_fp, 0x5d, SEEK_SET);
+    fread(&s_head.count, 1, 3, s_fp);
+    fseek(s_fp, 0x60, SEEK_SET);
+    fread(&s_head.table1Off, 1, 3, s_fp);
+    s_head.table1Off += 0x40;
+    fseek(s_fp, 0x63, SEEK_SET);
+    fread(&s_head.table1Size, 1, 2, s_fp);
+    fseek(s_fp, 0x65, SEEK_SET);
+    fread(&s_head.table2Off, 1, 3, s_fp);
+    s_head.table2Off += 0x40;
+    fseek(s_fp, 0x68, SEEK_SET);
+    fread(&s_head.table2Size, 1, 2, s_fp);
+    fseek(s_fp, 0x83, SEEK_SET);
+    fread(&s_head.indexOff, 1, 3, s_fp);
+    s_head.indexOff += 0x40;
+    fseek(s_fp, 0x98, SEEK_SET);
+    fread(&s_head.entryOff, 1, 4, s_fp);
+    s_head.entryOff += 0x40;
+    if (s_table1 == 0) {
+        s_table1 = malloc(s_head.table1Size + 1);
+        if (s_table1 == 0) {
+            fclose(s_fp);
+            s_fp = 0;
+            return 0;
+        }
+        memset(s_table1, 0, s_head.table1Size + 1);
+        fseek(s_fp, s_head.table1Off, SEEK_SET);
+        fread(s_table1, 1, s_head.table1Size, s_fp);
+    }
+    if (s_table2 == 0) {
+        s_table2 = malloc(s_head.table2Size + 1);
+        if (s_table2 == 0) {
+            fclose(s_fp);
+            s_fp = 0;
+            return 0;
+        }
+        memset(s_table2, 0, s_head.table2Size + 1);
+        fseek(s_fp, s_head.table2Off, SEEK_SET);
+        fread(s_table2, 1, s_head.table2Size, s_fp);
+    }
+    s_inited = 1;
+    return 1;
 }
 
 /* Decodes one byte of data at bit *pos. */
@@ -79,6 +121,154 @@ static int NecAddDecode(const char *table, const char *data, unsigned int *pos)
         memcpy(&offset, table + i * 6 + 4, 2);
     }
     return table[offset + code - first];
+}
+
+void NEC_DictFinal_Add(void)
+{
+    if (s_inited) {
+        if (s_table1) {
+            free(s_table1);
+            s_table1 = 0;
+        }
+        if (s_table2) {
+            free(s_table2);
+            s_table2 = 0;
+        }
+        if (s_fp) {
+            fclose(s_fp);
+            s_fp = 0;
+        }
+        s_inited = 0;
+    }
+}
+
+/* Binary search; of equal words the first. From 0 on; -1 if word is not there,
+   with nearest == 1 the place after it. */
+unsigned int NEC_GetEntryIndexByHeadword_Add(const char *word, int nearest)
+{
+    char head[0x50] = "";
+    unsigned int lo;
+    unsigned int hi;
+    unsigned int last;
+    unsigned int mid = 0;
+    unsigned int option;
+    short r = 0;
+
+    lo = 0;
+    last = s_head.count - 1;
+    hi = last;
+    while (lo <= hi) {
+        mid = (lo + hi) >> 1;
+        memset(head, 0, sizeof(head));
+        if (NEC_GetHeadwordByIndex_Add(mid, head, sizeof(head)) == 0)
+            return -1;
+        option = GetSortHeadWordOption();
+        SetSortHeadWordOption(4);
+        r = WordCmp(word, head);
+        SetSortHeadWordOption(option);
+        if (r == 0) {
+            while (1) {
+                if (mid == 0)
+                    return 0;
+                mid--;
+                memset(head, 0, sizeof(head));
+                if (NEC_GetHeadwordByIndex_Add(mid, head, sizeof(head)) == 0)
+                    return -1;
+                option = GetSortHeadWordOption();
+                SetSortHeadWordOption(4);
+                r = WordCmp(word, head);
+                SetSortHeadWordOption(option);
+                if (r != 0)
+                    return mid + 1;
+            }
+        }
+        if (r < 0) {
+            if (mid == 0)
+                break;
+            hi = mid - 1;
+        } else {
+            if (mid >= last)
+                break;
+            lo = mid + 1;
+        }
+    }
+    if (nearest != 1)
+        return -1;
+    if (r < 0)
+        return mid;
+    if (mid == last)
+        return mid;
+    return mid + 1;
+}
+
+unsigned int NEC_GetEntryCount_Add(void)
+{
+    return s_head.count;
+}
+
+/* The file position of entry index (from 0 on). */
+static unsigned int NecAddGetEntryPos(unsigned int index)
+{
+    unsigned int off = 0;
+
+    fseek(s_fp, s_head.indexOff + index * 3, SEEK_SET);
+    fread(&off, 3, 1, s_fp);
+    return off + s_head.entryOff;
+}
+
+/* index: from 0 on. Returns 1, 0 on failure. Vendor quirks: size is not used,
+   buf has to be long enough, and it is not terminated if the data ends. */
+/* Residual, 20 lines: the result of fread is cut to a signed 16-bit value here,
+   to an unsigned one in the vendor's (it is compared with 2 only), and the
+   vendor masks the length to 16 bits a second time; register names follow.
+   Checked: 10 of 14 branch directions run in the harness, identical; not run: a
+   length that cannot be read, and the table switch (no headword has one). */
+int NEC_GetHeadwordByIndex_Add(unsigned int index, char *buf, unsigned int size)
+{
+    unsigned short len;
+    unsigned int bitpos;
+    unsigned int pos;
+    short n;
+    unsigned short k;
+    unsigned char *data;
+    unsigned char *table;
+    int c;
+
+    if (index >= s_head.count)
+        return 0;
+    len = 0;
+    pos = NecAddGetEntryPos(index);
+    fseek(s_fp, pos, SEEK_SET);
+    n = fread(&len, 1, 2, s_fp);
+    if (n != 2)
+        return 0;
+    data = malloc(len + 1);
+    if (data == 0)
+        return 0;
+    memset(data, 0, len + 1);
+    fseek(s_fp, pos + 2, SEEK_SET);
+    fread(data, 1, len, s_fp);
+    len *= 8;
+    table = s_table1;
+    bitpos = 0;
+    k = len;
+    while (k--) {
+        c = NecAddDecode(table, data, &bitpos);
+        if (c == '\t') {
+            *buf = 0;
+            break;
+        }
+        if (c == 2) {
+            if (table == s_table2)
+                table = s_table1;
+            else
+                table = s_table2;
+        } else {
+            *buf++ = c;
+        }
+    }
+    free(data);
+    return 1;
 }
 
 /* index: from 1 on. Returns 1, 0 on failure. Vendor quirks: the length in
@@ -195,193 +385,5 @@ break;
 }
     }
     free(data);
-    return 1;
-}
-
-/* index: from 0 on. Returns 1, 0 on failure. Vendor quirks: size is not used,
-   buf has to be long enough, and it is not terminated if the data ends. */
-/* Residual, 20 lines: the result of fread is cut to a signed 16-bit value here,
-   to an unsigned one in the vendor's (it is compared with 2 only), and the
-   vendor masks the length to 16 bits a second time; register names follow.
-   Checked: 10 of 14 branch directions run in the harness, identical; not run: a
-   length that cannot be read, and the table switch (no headword has one). */
-int NEC_GetHeadwordByIndex_Add(unsigned int index, char *buf, unsigned int size)
-{
-    unsigned short len;
-    unsigned int bitpos;
-    unsigned int pos;
-    short n;
-    unsigned short k;
-    unsigned char *data;
-    unsigned char *table;
-    int c;
-
-    if (index >= s_head.count)
-        return 0;
-    len = 0;
-    pos = NecAddGetEntryPos(index);
-    fseek(s_fp, pos, SEEK_SET);
-    n = fread(&len, 1, 2, s_fp);
-    if (n != 2)
-        return 0;
-    data = malloc(len + 1);
-    if (data == 0)
-        return 0;
-    memset(data, 0, len + 1);
-    fseek(s_fp, pos + 2, SEEK_SET);
-    fread(data, 1, len, s_fp);
-    len *= 8;
-    table = s_table1;
-    bitpos = 0;
-    k = len;
-    while (k--) {
-        c = NecAddDecode(table, data, &bitpos);
-        if (c == '\t') {
-            *buf = 0;
-            break;
-        }
-        if (c == 2) {
-            if (table == s_table2)
-                table = s_table1;
-            else
-                table = s_table2;
-        } else {
-            *buf++ = c;
-        }
-    }
-    free(data);
-    return 1;
-}
-
-/* Binary search; of equal words the first. From 0 on; -1 if word is not there,
-   with nearest == 1 the place after it. */
-unsigned int NEC_GetEntryIndexByHeadword_Add(const char *word, int nearest)
-{
-    char head[0x50] = "";
-    unsigned int lo;
-    unsigned int hi;
-    unsigned int last;
-    unsigned int mid = 0;
-    unsigned int option;
-    short r = 0;
-
-    lo = 0;
-    last = s_head.count - 1;
-    hi = last;
-    while (lo <= hi) {
-        mid = (lo + hi) >> 1;
-        memset(head, 0, sizeof(head));
-        if (NEC_GetHeadwordByIndex_Add(mid, head, sizeof(head)) == 0)
-            return -1;
-        option = GetSortHeadWordOption();
-        SetSortHeadWordOption(4);
-        r = WordCmp(word, head);
-        SetSortHeadWordOption(option);
-        if (r == 0) {
-            while (1) {
-                if (mid == 0)
-                    return 0;
-                mid--;
-                memset(head, 0, sizeof(head));
-                if (NEC_GetHeadwordByIndex_Add(mid, head, sizeof(head)) == 0)
-                    return -1;
-                option = GetSortHeadWordOption();
-                SetSortHeadWordOption(4);
-                r = WordCmp(word, head);
-                SetSortHeadWordOption(option);
-                if (r != 0)
-                    return mid + 1;
-            }
-        }
-        if (r < 0) {
-            if (mid == 0)
-                break;
-            hi = mid - 1;
-        } else {
-            if (mid >= last)
-                break;
-            lo = mid + 1;
-        }
-    }
-    if (nearest != 1)
-        return -1;
-    if (r < 0)
-        return mid;
-    if (mid == last)
-        return mid;
-    return mid + 1;
-}
-
-void NEC_DictFinal_Add(void)
-{
-    if (s_inited) {
-        if (s_table1) {
-            free(s_table1);
-            s_table1 = 0;
-        }
-        if (s_table2) {
-            free(s_table2);
-            s_table2 = 0;
-        }
-        if (s_fp) {
-            fclose(s_fp);
-            s_fp = 0;
-        }
-        s_inited = 0;
-    }
-}
-
-/* Returns 1, 0 if the file cannot be opened or there is no memory. Vendor
-   quirk: without memory for the second table the first one is kept. */
-int NEC_DictInit_Add(const char *file)
-{
-    if (s_inited)
-        return 1;
-    if (s_fp == 0) {
-        s_fp = fopen(file, "rb");
-        if (s_fp == 0)
-            return 0;
-    }
-    fseek(s_fp, 0x5d, SEEK_SET);
-    fread(&s_head.count, 1, 3, s_fp);
-    fseek(s_fp, 0x60, SEEK_SET);
-    fread(&s_head.table1Off, 1, 3, s_fp);
-    s_head.table1Off += 0x40;
-    fseek(s_fp, 0x63, SEEK_SET);
-    fread(&s_head.table1Size, 1, 2, s_fp);
-    fseek(s_fp, 0x65, SEEK_SET);
-    fread(&s_head.table2Off, 1, 3, s_fp);
-    s_head.table2Off += 0x40;
-    fseek(s_fp, 0x68, SEEK_SET);
-    fread(&s_head.table2Size, 1, 2, s_fp);
-    fseek(s_fp, 0x83, SEEK_SET);
-    fread(&s_head.indexOff, 1, 3, s_fp);
-    s_head.indexOff += 0x40;
-    fseek(s_fp, 0x98, SEEK_SET);
-    fread(&s_head.entryOff, 1, 4, s_fp);
-    s_head.entryOff += 0x40;
-    if (s_table1 == 0) {
-        s_table1 = malloc(s_head.table1Size + 1);
-        if (s_table1 == 0) {
-            fclose(s_fp);
-            s_fp = 0;
-            return 0;
-        }
-        memset(s_table1, 0, s_head.table1Size + 1);
-        fseek(s_fp, s_head.table1Off, SEEK_SET);
-        fread(s_table1, 1, s_head.table1Size, s_fp);
-    }
-    if (s_table2 == 0) {
-        s_table2 = malloc(s_head.table2Size + 1);
-        if (s_table2 == 0) {
-            fclose(s_fp);
-            s_fp = 0;
-            return 0;
-        }
-        memset(s_table2, 0, s_head.table2Size + 1);
-        fseek(s_fp, s_head.table2Off, SEEK_SET);
-        fread(s_table2, 1, s_head.table2Size, s_fp);
-    }
-    s_inited = 1;
     return 1;
 }

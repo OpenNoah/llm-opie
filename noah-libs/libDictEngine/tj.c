@@ -41,6 +41,14 @@ unsigned char TJ_GetMainClassNum(void);
 unsigned char TJ_GetPicGroupNumFrmClassID(unsigned char classId);
 int TJ_GetLinkedPicData(unsigned int pic, char *buf, int *len);
 
+unsigned short TJ_GetDataVersion(void);
+int TJ_GetSoundData(int off, int len, char *buf);
+int TJ_EngineUninit(void);
+int TJ_EngineInit(const char *file);
+int TJ_GetPicData(unsigned char classId, unsigned char id, char *buf, int *len);
+unsigned char TJ_GetNPicGroupNames(unsigned char classId, unsigned char id, char n, char *buf);
+unsigned char TJ_GetNMainName(unsigned char id, char n, char *buf);
+
 /* classId, id: from 1 on. n > 0: from id forwards, n < 0: the -n ones up to
    id. Each name takes 15 bytes in buf. Returns the number of names. */
 unsigned char TJ_GetNMainName(unsigned char id, char n, char *buf)
@@ -81,6 +89,32 @@ unsigned char TJ_GetNMainName(unsigned char id, char n, char *buf)
         q += 15;
     }
     return num;
+}
+
+unsigned char TJ_GetMainClassNum(void)
+{
+    if (!s_tjInited)
+        return 0;
+    return s_tj->classNum;
+}
+
+unsigned char TJ_GetPicGroupNumFrmClassID(unsigned char classId)
+{
+    unsigned char num;
+
+    if (!s_tjInited)
+        return 0;
+    num = TJ_GetMainClassNum();
+    if (classId == 0 || classId > num)
+        return 0;
+    return *(s_tj->groups + *(int *)(s_tj->classes + (classId - 1) * TJ_CLASS_SIZE + 0x0f));
+}
+
+unsigned short TJ_GetDataVersion(void)
+{
+    if (!s_tjInited)
+        return 0;
+    return s_tjHeader->version;
 }
 
 /* As TJ_GetNMainName, for the groups of a class; 17 bytes each. */
@@ -135,21 +169,6 @@ unsigned char TJ_GetNPicGroupNames(unsigned char classId, unsigned char id, char
         p += TJ_GROUP_SIZE;
     }
     return num;
-}
-
-/* Vendor quirk: classId 0 is not refused and reads before the classes. */
-/* Residual, 2 lines: the operand order of one addu. Checked: all branches are
-   run and the harness output is the same. */
-int TJ_GetPicData(unsigned char classId, unsigned char id, char *buf, int *len)
-{
-    char *g;
-
-    if (!s_tjInited || classId > s_tj->classNum || len == 0 || buf == 0)
-        return 0;
-    g = s_tj->groups + *(int *)(s_tj->classes + (classId - 1) * TJ_CLASS_SIZE + 0x0f);
-    if (id > *(unsigned char *)g || id == 0)
-        return 0;
-    return TJ_GetLinkedPicData(*(int *)(g + 1 + (id - 1) * TJ_GROUP_SIZE + 0x11), buf, len);
 }
 
 /* A picture record: 600 bytes, the number of 0x4a-byte areas (one byte), the
@@ -264,6 +283,21 @@ int TJ_EngineInit(const char *file)
     return 0;
 }
 
+/* Vendor quirk: classId 0 is not refused and reads before the classes. */
+/* Residual, 2 lines: the operand order of one addu. Checked: all branches are
+   run and the harness output is the same. */
+int TJ_GetPicData(unsigned char classId, unsigned char id, char *buf, int *len)
+{
+    char *g;
+
+    if (!s_tjInited || classId > s_tj->classNum || len == 0 || buf == 0)
+        return 0;
+    g = s_tj->groups + *(int *)(s_tj->classes + (classId - 1) * TJ_CLASS_SIZE + 0x0f);
+    if (id > *(unsigned char *)g || id == 0)
+        return 0;
+    return TJ_GetLinkedPicData(*(int *)(g + 1 + (id - 1) * TJ_GROUP_SIZE + 0x11), buf, len);
+}
+
 int TJ_EngineUninit(void)
 {
     if (s_tjInited) {
@@ -295,30 +329,4 @@ int TJ_GetSoundData(int off, int len, char *buf)
         fread(buf, 1, len, s_tj->fp);
     }
     return 0;
-}
-
-unsigned short TJ_GetDataVersion(void)
-{
-    if (!s_tjInited)
-        return 0;
-    return s_tjHeader->version;
-}
-
-unsigned char TJ_GetPicGroupNumFrmClassID(unsigned char classId)
-{
-    unsigned char num;
-
-    if (!s_tjInited)
-        return 0;
-    num = TJ_GetMainClassNum();
-    if (classId == 0 || classId > num)
-        return 0;
-    return *(s_tj->groups + *(int *)(s_tj->classes + (classId - 1) * TJ_CLASS_SIZE + 0x0f));
-}
-
-unsigned char TJ_GetMainClassNum(void)
-{
-    if (!s_tjInited)
-        return 0;
-    return s_tj->classNum;
 }

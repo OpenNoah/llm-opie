@@ -117,6 +117,9 @@ int CT_EngineInit(const char *file);
 int CT_EngineUninit(void);
 int CT_GetLmecIndexByIndex(unsigned short index);
 int CT_GetIndexByLmecIndex(unsigned short index, unsigned short *pos);
+/* Without the parameter: with a prototype Meta_SearchWord gets another frame
+   than the vendor's. */
+void WipeScript();              /* (char *s) */
 
 /* The titles and the directory of the files. Vendor quirk: the titles do not
    follow the numbers above; up to 汉英词典 title[n] is that of n + 1 (新英汉,
@@ -136,63 +139,261 @@ static struct {
     }
 };
 
-unsigned int Meta_GetVersIndexBySorIndex(enum MetaDict dict, unsigned int sort)
+unsigned int Meta_GetVersIndexBySorIndex(enum MetaDict dict, unsigned int sort);
+int Meta_GetDictTitle(enum MetaDict dict, unsigned int size, char *buf);
+void Meta_FreeEntry(enum MetaDict dict, void *entry);
+static int MetaDictInit(enum MetaDict dict);
+void *Meta_GetEntryByIndex(enum MetaDict dict, int unused, unsigned int index);
+static int MetaGetHeadword(enum MetaDict dict, int unused, unsigned int index, unsigned int size, char *buf);
+int Meta_GetHeadwordByIndex(enum MetaDict dict, int unused, unsigned int index, unsigned int size, char *buf);
+unsigned int Meta_SearchWord(int chinese, char *word, unsigned int max, struct MetaWord *list);
+int Meta_DictFinal(void);
+int Meta_DictInit(const char *path);
+static inline unsigned int MetaSearch(enum MetaDict dict, const char *word);
+static inline int MetaSameWord(enum MetaDict dict, char *a, char *b);
+static inline int MetaHasLanguage(int chinese, enum MetaDict dict);
+
+/* The place of word in the order of the dictionary, -1 if it is not there. */
+static inline unsigned int MetaSearch(enum MetaDict dict, const char *word)
 {
+    unsigned int index = 0;
+    unsigned short pos = 0;
+    unsigned int i;
+
     switch (dict) {
-    case META_XH:
-        return XH_GetVersIndexFromSortIndex(sort);
-    case META_LMCE:
-        return Lmce_GetVersIndexFromSortIndex(sort);
+    case META_LMDD:
+        return LmddSearchWordIndexByEnter(word, 0);
     case META_LMEC:
-        return Lmec_GetVersionIndexBySortIndex(sort);
-    default:
-        return sort;
-    }
-}
-
-/* Returns the length of the title, 0 on failure. Vendor quirk: size is only
-   compared with 0, and dict is not checked. */
-int Meta_GetDictTitle(enum MetaDict dict, unsigned int size, char *buf)
-{
-    if (size == 0 || buf == 0)
-        return 0;
-    strcpy(buf, s_meta.title[dict]);
-    return strlen(buf);
-}
-
-/* Frees what Meta_GetEntryByIndex returned. */
-void Meta_FreeEntry(enum MetaDict dict, void *entry)
-{
-    switch (dict) {
+        return Lmec_GetEntryIndexByHeadword(word, 0);
+    case META_NEC:
+        return NEC_GetEntryIndexByHeadword(word, 0);
+    case META_NKB:
+        return Nkb_GetEntryIndexByHeadword(word, 0);
+    case META_EE:
+        EE_GetIndexByHeadword(word, 0, &index);
+        return index;
+    case META_XH:
+        index = XH_GetSortIndexFromWord(word, 1);
+        return index;
+    case META_IDIOM:
+        if (IdiomSearchWordIndexByEnter(word, &index) != 1)
+            return -1;
+        return index;
+    case META_ZD:
+        index = ZD_GetIndexFromWord(word, 1);
+        return index;
+    case META_GC:
+        if (GCSearchWordIndexByEnter(word, 1, &index) == 0)
+            index = -1;
+        return index;
+    case META_LMCE:
+        return Lmce_GetSortIndexByHeadword(word, 0);
+    case META_ABBREV:
+        ABBREV_GetIndexByHeadword(word, 0, &index);
+        return index;
+    case META_NT:
+        if (NTSearchWordIndexByEnter(word, 1, &index) == 0)
+            index = -1;
+        return index;
+    case META_NTCE:
+        if (NTCESearchWordIndexByEnter(word, 1, &index) == 0)
+            index = -1;
+        return index;
+    case META_NMD:
+        index = NMD_GetIndexByWordHead(word, 1);
+        return index;
+    case META_CT:
+        i = Lmec_GetEntryIndexByHeadword(word, 0);
+        if (CT_GetIndexByLmecIndex(i, &pos) != 3)
+            return -1;
+        return pos;
     case 12:
     case 19:
     case 36:
     case 41:
     case 43:
-        return;
+        return -1;
     default:
-        if (dict >= 20 && dict < 36) {
-            free(entry);
-            return;
-        }
-        if (dict >= 46 && dict < 56)
-            return;
-    case 2:
-    case 3:
-    case 4:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 38:
-    case 39:
-    case 40:
-    case 42:
-    case 44:
-        free(entry);
+        if (dict >= META_GRADE && dict < META_GRADE_END)
+            return GRADE_GetEntryIndexByHeadword(dict - META_GRADE, word, 0);
+        return -1;
     }
+}
+
+/* Are the two words the same for the dictionary? Vendor quirk: for NKB both
+   are changed (WipeScript), a being the word given to Meta_SearchWord. */
+static inline int MetaSameWord(enum MetaDict dict, char *a, char *b)
+{
+    unsigned int option;
+    int same;
+
+    switch (dict) {
+    case META_LMDD:
+        option = GetSortHeadWordOption();
+        SetSortHeadWordOption(0x200);
+        same = WordCmp(a, b) == 0;
+        SetSortHeadWordOption(option);
+        return same;
+    case META_LMEC:
+        option = GetSortHeadWordOption();
+        SetSortHeadWordOption(0x40);
+        same = WordCmp(a, b) == 0;
+        SetSortHeadWordOption(option);
+        return same;
+    case META_NEC:
+        option = GetSortHeadWordOption();
+        SetSortHeadWordOption(4);
+        same = WordCmp(a, b) == 0;
+        SetSortHeadWordOption(option);
+        return same;
+    case META_NKB:
+        WipeScript(a);
+        WipeScript(b);
+        return WordCmp(a, b) == 0;
+    case META_XH:
+    case META_ZD:
+        return XH_CompareWord(a, b) == 0;
+    case META_LMCE:
+        return Lmce_CompareWord(a, b) == 0;
+    case META_NT:
+        option = GetSortHeadWordOption();
+        SetSortHeadWordOption(0x100);
+        same = WordCmp(a, b) == 0;
+        SetSortHeadWordOption(option);
+        return same;
+    default:
+        return StrCmpIgnoreCase(a, b) == 0;
+    }
+}
+
+/* Is the dictionary one of those searched for words of the language? */
+static inline int MetaHasLanguage(int chinese, enum MetaDict dict)
+{
+    switch (chinese) {
+    case 0:
+        switch (dict) {
+        case META_LMDD:
+        case META_NEC:
+        case META_NKB:
+        case META_EE:
+        case META_ABBREV:
+        case META_NT:
+        case META_NMD:
+            return 1;
+        default:
+            return 0;
+        }
+    case 1:
+        switch (dict) {
+        case META_XH:
+        case META_IDIOM:
+        case META_GC:
+        case META_LMCE:
+        case META_NTCE:
+            return 1;
+        default:
+            return 0;
+        }
+    default:
+        return 0;
+    }
+}
+
+/* path: the directory of the dictionaries with a slash at the end, 256 bytes
+   (all are copied). Returns 0, 1 (no path) or 9 (no Morphology.bin). */
+int Meta_DictInit(const char *path)
+{
+    char file[0x100] = "";
+
+    if (path == 0)
+        return 1;
+    memcpy(s_meta.path, path, sizeof(s_meta.path));
+    strcat(file, s_meta.path);
+    strcat(file, "Morphology.bin");
+    if (BxckInit(file) == 0)
+        return 9;
+    return 0;
+}
+
+/* Returns not 0, 0 on failure. */
+int Meta_GetHeadwordByIndex(enum MetaDict dict, int unused, unsigned int index, unsigned int size, char *buf)
+{
+    if (MetaDictInit(dict) == 0)
+        return 0;
+    return MetaGetHeadword(dict, unused, index, size, buf);
+}
+
+/* Closes the dictionaries. Vendor quirk: not those of IdiomInit and
+   ABBREV_EngineInit, which stay open. */
+int Meta_DictFinal(void)
+{
+    BxckFinal();
+    LmddUnInit();
+    Lmec_DictFinal();
+    NEC_DictFinal();
+    Nkb_DictFinal();
+    NTUnInit();
+    EE_EngineUninit();
+    XH_EngineUninit(0, 1);
+    XH_EngineUninit(0, 2);
+    XH_EngineUninit(0, 3);
+    GCUnInit();
+    CHSUnInit();
+    Lmce_DictFinal();
+    NMD_EngineUninit();
+    CT_EngineUninit();
+    return 0;
+}
+
+/* The entries for word (chinese: 0 English, 1 Chinese) in all dictionaries, up
+   to 10 of each and max in all. Returns their number. Residual, 119 lines:
+   the order of blocks (the vendor has the return and the jump through the
+   table of MetaSearch further back), the branch targets that follow from it,
+   and the call for META_EE and META_ABBREV, which gcc merges in ours and not
+   in the vendor's. Checked: the harness runs 39 of the 44 branch directions, identical; the
+   other five are the grades and META_CT, which MetaHasLanguage excludes. */
+unsigned int Meta_SearchWord(int chinese, char *word, unsigned int max, struct MetaWord *list)
+{
+    unsigned int count = 0;
+    unsigned int dict;
+    unsigned int sort;
+    unsigned int index;
+    unsigned int n;
+
+    if (*word && max) {
+        for (dict = 0; dict < META_COUNT && count < max; dict++) {
+            if (!MetaHasLanguage(chinese, dict))
+                continue;
+            if (MetaDictInit(dict) == 0)
+                continue;
+            sort = MetaSearch(dict, word);
+            if (sort == -1)
+                continue;
+            index = Meta_GetVersIndexBySorIndex(dict, sort);
+            memset(list[count].word, 0, sizeof(list[count].word));
+            if (MetaGetHeadword(dict, 0, index, sizeof(list[count].word), list[count].word) == 0)
+                continue;
+            list[count].index = index;
+            list[count].dict = dict;
+            n = count + 1;
+            sort++;
+            while (n < max) {
+                index = Meta_GetVersIndexBySorIndex(dict, sort);
+                if (MetaGetHeadword(dict, 0, index, sizeof(list[n].word), list[n].word) == 0)
+                    break;
+                if (!MetaSameWord(dict, word, list[n].word))
+                    break;
+                list[n].index = index;
+                list[n].dict = dict;
+                n++;
+                if (n == count + 10)
+                    break;
+                sort++;
+            }
+            count = n;
+        }
+    }
+    return count;
 }
 
 /* Opens a dictionary, if it is not open. Returns 1, 0 on failure. Vendor
@@ -383,6 +584,41 @@ void *Meta_GetEntryByIndex(enum MetaDict dict, int unused, unsigned int index)
     return entry;
 }
 
+/* Frees what Meta_GetEntryByIndex returned. */
+void Meta_FreeEntry(enum MetaDict dict, void *entry)
+{
+    switch (dict) {
+    case 12:
+    case 19:
+    case 36:
+    case 41:
+    case 43:
+        return;
+    default:
+        if (dict >= 20 && dict < 36) {
+            free(entry);
+            return;
+        }
+        if (dict >= 46 && dict < 56)
+            return;
+    case 2:
+    case 3:
+    case 4:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 38:
+    case 39:
+    case 40:
+    case 42:
+    case 44:
+        free(entry);
+    }
+}
+
 /* Returns not 0, 0 on failure. */
 static int MetaGetHeadword(enum MetaDict dict, int unused, unsigned int index, unsigned int size, char *buf)
 {
@@ -446,245 +682,26 @@ static int MetaGetHeadword(enum MetaDict dict, int unused, unsigned int index, u
     }
 }
 
-/* Returns not 0, 0 on failure. */
-int Meta_GetHeadwordByIndex(enum MetaDict dict, int unused, unsigned int index, unsigned int size, char *buf)
+/* Returns the length of the title, 0 on failure. Vendor quirk: size is only
+   compared with 0, and dict is not checked. */
+int Meta_GetDictTitle(enum MetaDict dict, unsigned int size, char *buf)
 {
-    if (MetaDictInit(dict) == 0)
+    if (size == 0 || buf == 0)
         return 0;
-    return MetaGetHeadword(dict, unused, index, size, buf);
+    strcpy(buf, s_meta.title[dict]);
+    return strlen(buf);
 }
 
-/* The place of word in the order of the dictionary, -1 if it is not there. */
-static inline unsigned int MetaSearch(enum MetaDict dict, const char *word)
+unsigned int Meta_GetVersIndexBySorIndex(enum MetaDict dict, unsigned int sort)
 {
-    unsigned int index = 0;
-    unsigned short pos = 0;
-    unsigned int i;
-
     switch (dict) {
-    case META_LMDD:
-        return LmddSearchWordIndexByEnter(word, 0);
-    case META_LMEC:
-        return Lmec_GetEntryIndexByHeadword(word, 0);
-    case META_NEC:
-        return NEC_GetEntryIndexByHeadword(word, 0);
-    case META_NKB:
-        return Nkb_GetEntryIndexByHeadword(word, 0);
-    case META_EE:
-        EE_GetIndexByHeadword(word, 0, &index);
-        return index;
     case META_XH:
-        index = XH_GetSortIndexFromWord(word, 1);
-        return index;
-    case META_IDIOM:
-        if (IdiomSearchWordIndexByEnter(word, &index) != 1)
-            return -1;
-        return index;
-    case META_ZD:
-        index = ZD_GetIndexFromWord(word, 1);
-        return index;
-    case META_GC:
-        if (GCSearchWordIndexByEnter(word, 1, &index) == 0)
-            index = -1;
-        return index;
+        return XH_GetVersIndexFromSortIndex(sort);
     case META_LMCE:
-        return Lmce_GetSortIndexByHeadword(word, 0);
-    case META_ABBREV:
-        ABBREV_GetIndexByHeadword(word, 0, &index);
-        return index;
-    case META_NT:
-        if (NTSearchWordIndexByEnter(word, 1, &index) == 0)
-            index = -1;
-        return index;
-    case META_NTCE:
-        if (NTCESearchWordIndexByEnter(word, 1, &index) == 0)
-            index = -1;
-        return index;
-    case META_NMD:
-        index = NMD_GetIndexByWordHead(word, 1);
-        return index;
-    case META_CT:
-        i = Lmec_GetEntryIndexByHeadword(word, 0);
-        if (CT_GetIndexByLmecIndex(i, &pos) != 3)
-            return -1;
-        return pos;
-    case 12:
-    case 19:
-    case 36:
-    case 41:
-    case 43:
-        return -1;
-    default:
-        if (dict >= META_GRADE && dict < META_GRADE_END)
-            return GRADE_GetEntryIndexByHeadword(dict - META_GRADE, word, 0);
-        return -1;
-    }
-}
-
-/* Are the two words the same for the dictionary? Vendor quirk: for NKB both
-   are changed (WipeScript), a being the word given to Meta_SearchWord. */
-static inline int MetaSameWord(enum MetaDict dict, char *a, char *b)
-{
-    unsigned int option;
-    int same;
-
-    switch (dict) {
-    case META_LMDD:
-        option = GetSortHeadWordOption();
-        SetSortHeadWordOption(0x200);
-        same = WordCmp(a, b) == 0;
-        SetSortHeadWordOption(option);
-        return same;
+        return Lmce_GetVersIndexFromSortIndex(sort);
     case META_LMEC:
-        option = GetSortHeadWordOption();
-        SetSortHeadWordOption(0x40);
-        same = WordCmp(a, b) == 0;
-        SetSortHeadWordOption(option);
-        return same;
-    case META_NEC:
-        option = GetSortHeadWordOption();
-        SetSortHeadWordOption(4);
-        same = WordCmp(a, b) == 0;
-        SetSortHeadWordOption(option);
-        return same;
-    case META_NKB:
-        WipeScript(a);
-        WipeScript(b);
-        return WordCmp(a, b) == 0;
-    case META_XH:
-    case META_ZD:
-        return XH_CompareWord(a, b) == 0;
-    case META_LMCE:
-        return Lmce_CompareWord(a, b) == 0;
-    case META_NT:
-        option = GetSortHeadWordOption();
-        SetSortHeadWordOption(0x100);
-        same = WordCmp(a, b) == 0;
-        SetSortHeadWordOption(option);
-        return same;
+        return Lmec_GetVersionIndexBySortIndex(sort);
     default:
-        return StrCmpIgnoreCase(a, b) == 0;
+        return sort;
     }
-}
-
-/* Is the dictionary one of those searched for words of the language? */
-static inline int MetaHasLanguage(int chinese, enum MetaDict dict)
-{
-    switch (chinese) {
-    case 0:
-        switch (dict) {
-        case META_LMDD:
-        case META_NEC:
-        case META_NKB:
-        case META_EE:
-        case META_ABBREV:
-        case META_NT:
-        case META_NMD:
-            return 1;
-        default:
-            return 0;
-        }
-    case 1:
-        switch (dict) {
-        case META_XH:
-        case META_IDIOM:
-        case META_GC:
-        case META_LMCE:
-        case META_NTCE:
-            return 1;
-        default:
-            return 0;
-        }
-    default:
-        return 0;
-    }
-}
-
-/* The entries for word (chinese: 0 English, 1 Chinese) in all dictionaries, up
-   to 10 of each and max in all. Returns their number. Residual, 123 lines:
-   the order of blocks (the vendor has the return and the jump through the
-   table of MetaSearch further back), the branch targets that follow from it,
-   and the call for META_EE and META_ABBREV, which gcc merges in ours and not
-   in the vendor's. Checked: the harness runs 39 of the 44 branch directions, identical; the
-   other five are the grades and META_CT, which MetaHasLanguage excludes. */
-unsigned int Meta_SearchWord(int chinese, char *word, unsigned int max, struct MetaWord *list)
-{
-    unsigned int count = 0;
-    unsigned int dict;
-    unsigned int sort;
-    unsigned int index;
-    unsigned int n;
-
-    if (*word && max) {
-        for (dict = 0; dict < META_COUNT && count < max; dict++) {
-            if (!MetaHasLanguage(chinese, dict))
-                continue;
-            if (MetaDictInit(dict) == 0)
-                continue;
-            sort = MetaSearch(dict, word);
-            if (sort == -1)
-                continue;
-            index = Meta_GetVersIndexBySorIndex(dict, sort);
-            memset(list[count].word, 0, sizeof(list[count].word));
-            if (MetaGetHeadword(dict, 0, index, sizeof(list[count].word), list[count].word) == 0)
-                continue;
-            list[count].index = index;
-            list[count].dict = dict;
-            n = count + 1;
-            sort++;
-            while (n < max) {
-                index = Meta_GetVersIndexBySorIndex(dict, sort);
-                if (MetaGetHeadword(dict, 0, index, sizeof(list[n].word), list[n].word) == 0)
-                    break;
-                if (!MetaSameWord(dict, word, list[n].word))
-                    break;
-                list[n].index = index;
-                list[n].dict = dict;
-                n++;
-                if (n == count + 10)
-                    break;
-                sort++;
-            }
-            count = n;
-        }
-    }
-    return count;
-}
-
-/* Closes the dictionaries. Vendor quirk: not those of IdiomInit and
-   ABBREV_EngineInit, which stay open. */
-int Meta_DictFinal(void)
-{
-    BxckFinal();
-    LmddUnInit();
-    Lmec_DictFinal();
-    NEC_DictFinal();
-    Nkb_DictFinal();
-    NTUnInit();
-    EE_EngineUninit();
-    XH_EngineUninit(0, 1);
-    XH_EngineUninit(0, 2);
-    XH_EngineUninit(0, 3);
-    GCUnInit();
-    CHSUnInit();
-    Lmce_DictFinal();
-    NMD_EngineUninit();
-    CT_EngineUninit();
-    return 0;
-}
-
-/* path: the directory of the dictionaries with a slash at the end, 256 bytes
-   (all are copied). Returns 0, 1 (no path) or 9 (no Morphology.bin). */
-int Meta_DictInit(const char *path)
-{
-    char file[0x100] = "";
-
-    if (path == 0)
-        return 1;
-    memcpy(s_meta.path, path, sizeof(s_meta.path));
-    strcat(file, s_meta.path);
-    strcat(file, "Morphology.bin");
-    if (BxckInit(file) == 0)
-        return 9;
-    return 0;
 }

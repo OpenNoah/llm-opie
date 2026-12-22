@@ -37,6 +37,12 @@ unsigned int ClsfyGetInvtyAddrByIndex(unsigned int index);
 unsigned int ClsfyGetTextContAddrByIndex(unsigned int index);
 int ClsfyGetInvtyNameByIndex(unsigned int index, char *buf);
 
+unsigned int ClsfyGetParentAddrByAddr(unsigned int index);
+char *ClsfyGetTextContByAddr(unsigned int index, char *buf);
+void ClsfyGetInvtyByIndex(unsigned int index, struct ClsfyInvty *inv);
+void ClsfyUnInit(void);
+int ClsfyInit(const char *file);
+
 int ClsfyInit(const char *file)
 {
     if (s_clsfyFile == 0) {
@@ -60,6 +66,38 @@ int ClsfyInit(const char *file)
     fread(&s_clsfy.names, 1, 4, s_clsfyFile);
     s_clsfy.names += s_clsfy.table;
     return 1;
+}
+
+/* Despite its name it takes an index (as ClsfyGetTextContAddrByIndex). The
+   text is preceded by its 32-bit length, terminator included. Returns the
+   end of the text in buf, 0 if it is over 0x24f5 bytes. */
+/* Residual, 13 lines: the vendor puts the error path after the epilogue, this
+   before it. Checked: both directions of its branch are run and the harness
+   output is the same. */
+char *ClsfyGetTextContByAddr(unsigned int index, char *buf)
+{
+    unsigned int len = 0;
+    unsigned int addr;
+
+    addr = ClsfyGetTextContAddrByIndex(index);
+    fseek(s_clsfyFile, addr, SEEK_SET);
+    fread(&len, 1, 4, s_clsfyFile);
+    if (len > 0x24f5)
+        return 0;
+    addr += 4;
+    fseek(s_clsfyFile, addr, SEEK_SET);
+    fread(buf, 1, len, s_clsfyFile);
+    buf[len - 1] = 0;
+    return buf + len;
+}
+
+unsigned int ClsfyGetTextContAddrByIndex(unsigned int index)
+{
+    unsigned int off = 0;
+
+    fseek(s_clsfyFile, index * 3 + s_clsfy.textIndex, SEEK_SET);
+    fread(&off, 1, 3, s_clsfyFile);
+    return off + s_clsfy.texts;
 }
 
 void ClsfyUnInit(void)
@@ -120,44 +158,12 @@ int ClsfyGetInvtyNameByIndex(unsigned int index, char *buf)
     return 1;
 }
 
-/* Despite its name it takes an index (as ClsfyGetTextContAddrByIndex). The
-   text is preceded by its 32-bit length, terminator included. Returns the
-   end of the text in buf, 0 if it is over 0x24f5 bytes. */
-/* Residual, 13 lines: the vendor puts the error path after the epilogue, this
-   before it. Checked: both directions of its branch are run and the harness
-   output is the same. */
-char *ClsfyGetTextContByAddr(unsigned int index, char *buf)
-{
-    unsigned int len = 0;
-    unsigned int addr;
-
-    addr = ClsfyGetTextContAddrByIndex(index);
-    fseek(s_clsfyFile, addr, SEEK_SET);
-    fread(&len, 1, 4, s_clsfyFile);
-    if (len > 0x24f5)
-        return 0;
-    addr += 4;
-    fseek(s_clsfyFile, addr, SEEK_SET);
-    fread(buf, 1, len, s_clsfyFile);
-    buf[len - 1] = 0;
-    return buf + len;
-}
-
-unsigned int ClsfyGetTextContAddrByIndex(unsigned int index)
-{
-    unsigned int off = 0;
-
-    fseek(s_clsfyFile, index * 3 + s_clsfy.textIndex, SEEK_SET);
-    fread(&off, 1, 3, s_clsfyFile);
-    return off + s_clsfy.texts;
-}
-
-unsigned int ClsfyGetInvtyAddrByIndex(unsigned int index)
+unsigned int ClsfyGetParentAddrByAddr(unsigned int index)
 {
     return index + s_clsfy.nodes;
 }
 
-unsigned int ClsfyGetParentAddrByAddr(unsigned int index)
+unsigned int ClsfyGetInvtyAddrByIndex(unsigned int index)
 {
     return index + s_clsfy.nodes;
 }

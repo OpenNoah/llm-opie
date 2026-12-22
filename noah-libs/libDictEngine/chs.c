@@ -54,15 +54,15 @@ static char *s_chsTable2;
 #define CHS_BITS(rec)   (((rec).length[0] + (rec).length[1] * 256) * 8)
 #define CHS_BIT(data, pos)  (((data)[(pos) >> 3] >> (~(pos) & 7)) & 1)
 
-/* The file position of an entry record. */
-static int CHSGetEntryAddr(unsigned int index)
-{
-    int addr = 0;
-
-    fseek(s_chsFile, CHS_ENTRYINDEX + index * 3, SEEK_SET);
-    fread(&addr, 1, 3, s_chsFile);
-    return addr + CHS_ENTRYDATA;
-}
+static int CHSGetEntryAddr(unsigned int index);
+static int CHSDecodeText(char *data, short endch, char *out, unsigned short bits);
+int CHSGetWordContentByIndex(unsigned int index, struct CHSEntry *entry, unsigned int size);
+int CHSGetWordByIndex(unsigned int index, char *buf, unsigned int size);
+unsigned short CHSGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+                                     unsigned int size);
+int CHSSearchWordIndexByEnter(const char *word, int flag, unsigned int *index);
+void CHSUnInit(void);
+int CHSInit(const char *file);
 
 /* Decodes one byte. */
 static char CHSDecode(char *table, char *data, unsigned int *pos)
@@ -87,93 +87,38 @@ static char CHSDecode(char *table, char *data, unsigned int *pos)
     return table[n.offset + code - n.first];
 }
 
-/* Decodes data up to the byte endch, at most bits bytes, into out. */
-static int CHSDecodeText(char *data, short endch, char *out, unsigned short bits)
+int CHSInit(const char *file)
 {
-    unsigned int pos = 0;
-    char *table;
-    int c;
-
-    table = s_chsTable1;
-    while (bits--) {
-        c = CHSDecode(table, data, &pos);
-        if ((short)c == endch)
-            break;
-        if (c == 2) {
-            if (table == s_chsTable2)
-                table = s_chsTable1;
-            else
-                table = s_chsTable2;
-        } else {
-            *out++ = c;
-        }
+    if (s_chsFile == 0) {
+        s_chsFile = fopen(file, "rb");
+        if (s_chsFile == 0)
+            return 0;
     }
-    return 1;
-}
-
-int CHSGetWordContentByIndex(unsigned int index, struct CHSEntry *entry, unsigned int size)
-{
-    struct CHSRecord rec;
-    char text[CHS_TEXT_SIZE];
-    int addr;
-    char *s;
-    char *p;
-    unsigned int field;
-
-    if (size < sizeof(*entry))
-        return 0;
-    if (index >= CHS_ENTRIES)
-        return 0;
-    memset(text, 0, sizeof(text));
-    memset(&rec, 0, sizeof(rec));
-    addr = CHSGetEntryAddr(index);
-    fseek(s_chsFile, addr, SEEK_SET);
-    fread(&rec, 1, sizeof(rec), s_chsFile);
-    CHSDecodeText(rec.data, 10, text, CHS_BITS(rec));
-    memset(entry, 0, sizeof(*entry));
-    s = text;
-    p = entry->word;
-    field = 0;
-    while (*s != 10 && *s != 0) {
-        switch (field) {
-        case 0:
-            if (*s == 9) {
-                p = entry->second;
-                field = 1;
-            } else {
-                *p++ = *s;
-            }
-            break;
-        case 1:
-            if (*s == 9) {
-                p = entry->third;
-                field = 2;
-            } else {
-                *p++ = *s;
-            }
-            break;
-        case 2:
-            *p++ = *s;
-            break;
+    if (s_chsTable1 == 0) {
+        s_chsTable1 = malloc(CHS_TABLE1_SIZE + 1);
+        if (s_chsTable1 == 0) {
+            fclose(s_chsFile);
+            s_chsFile = 0;
+            return 0;
         }
-        s++;
+        memset(s_chsTable1, 0, CHS_TABLE1_SIZE + 1);
+        fseek(s_chsFile, CHS_TABLE1, SEEK_SET);
+        fread(s_chsTable1, 1, CHS_TABLE1_SIZE, s_chsFile);
     }
-    return 1;
-}
-
-int CHSGetWordByIndex(unsigned int index, char *buf, unsigned int size)
-{
-    if (size < CHS_WORD_SIZE)
-        return 0;
-    if (index >= CHS_ENTRIES)
-        return 0;
-    {
-        struct CHSWordRecord rec = {{0}};
-        int addr = CHSGetEntryAddr(index);
-
-        fseek(s_chsFile, addr, SEEK_SET);
-        fread(&rec, 1, sizeof(rec), s_chsFile);
-        CHSDecodeText(rec.data, 9, buf, CHS_BITS(rec));
+    if (s_chsTable2 == 0) {
+        s_chsTable2 = malloc(CHS_TABLE2_SIZE + 1);
+        if (s_chsTable2 == 0) {
+            fclose(s_chsFile);
+            s_chsFile = 0;
+            if (s_chsTable1) {
+                free(s_chsTable1);
+                s_chsTable1 = 0;
+            }
+            return 0;
+        }
+        memset(s_chsTable2, 0, CHS_TABLE2_SIZE + 1);
+        fseek(s_chsFile, CHS_TABLE2, SEEK_SET);
+        fread(s_chsTable2, 1, CHS_TABLE2_SIZE, s_chsFile);
     }
     return 1;
 }
@@ -208,6 +153,63 @@ unsigned short CHSGetWordListByIndex(unsigned int index, unsigned short count, c
             break;
     }
     return n;
+}
+
+/* Decodes data up to the byte endch, at most bits bytes, into out. */
+static int CHSDecodeText(char *data, short endch, char *out, unsigned short bits)
+{
+    unsigned int pos = 0;
+    char *table;
+    int c;
+
+    table = s_chsTable1;
+    while (bits--) {
+        c = CHSDecode(table, data, &pos);
+        if ((short)c == endch)
+            break;
+        if (c == 2) {
+            if (table == s_chsTable2)
+                table = s_chsTable1;
+            else
+                table = s_chsTable2;
+        } else {
+            *out++ = c;
+        }
+    }
+    return 1;
+}
+
+int CHSGetWordByIndex(unsigned int index, char *buf, unsigned int size)
+{
+    if (size < CHS_WORD_SIZE)
+        return 0;
+    if (index >= CHS_ENTRIES)
+        return 0;
+    {
+        struct CHSWordRecord rec = {{0}};
+        int addr = CHSGetEntryAddr(index);
+
+        fseek(s_chsFile, addr, SEEK_SET);
+        fread(&rec, 1, sizeof(rec), s_chsFile);
+        CHSDecodeText(rec.data, 9, buf, CHS_BITS(rec));
+    }
+    return 1;
+}
+
+void CHSUnInit(void)
+{
+    if (s_chsTable1) {
+        free(s_chsTable1);
+        s_chsTable1 = 0;
+    }
+    if (s_chsTable2) {
+        free(s_chsTable2);
+        s_chsTable2 = 0;
+    }
+    if (s_chsFile) {
+        fclose(s_chsFile);
+        s_chsFile = 0;
+    }
 }
 
 /* Binary search. *index: the first entry with that headword, or where the
@@ -265,54 +267,62 @@ break;
     return 1;
 }
 
-void CHSUnInit(void)
+/* The file position of an entry record. */
+static int CHSGetEntryAddr(unsigned int index)
 {
-    if (s_chsTable1) {
-        free(s_chsTable1);
-        s_chsTable1 = 0;
-    }
-    if (s_chsTable2) {
-        free(s_chsTable2);
-        s_chsTable2 = 0;
-    }
-    if (s_chsFile) {
-        fclose(s_chsFile);
-        s_chsFile = 0;
-    }
+    int addr = 0;
+
+    fseek(s_chsFile, CHS_ENTRYINDEX + index * 3, SEEK_SET);
+    fread(&addr, 1, 3, s_chsFile);
+    return addr + CHS_ENTRYDATA;
 }
 
-int CHSInit(const char *file)
+int CHSGetWordContentByIndex(unsigned int index, struct CHSEntry *entry, unsigned int size)
 {
-    if (s_chsFile == 0) {
-        s_chsFile = fopen(file, "rb");
-        if (s_chsFile == 0)
-            return 0;
-    }
-    if (s_chsTable1 == 0) {
-        s_chsTable1 = malloc(CHS_TABLE1_SIZE + 1);
-        if (s_chsTable1 == 0) {
-            fclose(s_chsFile);
-            s_chsFile = 0;
-            return 0;
-        }
-        memset(s_chsTable1, 0, CHS_TABLE1_SIZE + 1);
-        fseek(s_chsFile, CHS_TABLE1, SEEK_SET);
-        fread(s_chsTable1, 1, CHS_TABLE1_SIZE, s_chsFile);
-    }
-    if (s_chsTable2 == 0) {
-        s_chsTable2 = malloc(CHS_TABLE2_SIZE + 1);
-        if (s_chsTable2 == 0) {
-            fclose(s_chsFile);
-            s_chsFile = 0;
-            if (s_chsTable1) {
-                free(s_chsTable1);
-                s_chsTable1 = 0;
+    struct CHSRecord rec;
+    char text[CHS_TEXT_SIZE];
+    int addr;
+    char *s;
+    char *p;
+    unsigned int field;
+
+    if (size < sizeof(*entry))
+        return 0;
+    if (index >= CHS_ENTRIES)
+        return 0;
+    memset(text, 0, sizeof(text));
+    memset(&rec, 0, sizeof(rec));
+    addr = CHSGetEntryAddr(index);
+    fseek(s_chsFile, addr, SEEK_SET);
+    fread(&rec, 1, sizeof(rec), s_chsFile);
+    CHSDecodeText(rec.data, 10, text, CHS_BITS(rec));
+    memset(entry, 0, sizeof(*entry));
+    s = text;
+    p = entry->word;
+    field = 0;
+    while (*s != 10 && *s != 0) {
+        switch (field) {
+        case 0:
+            if (*s == 9) {
+                p = entry->second;
+                field = 1;
+            } else {
+                *p++ = *s;
             }
-            return 0;
+            break;
+        case 1:
+            if (*s == 9) {
+                p = entry->third;
+                field = 2;
+            } else {
+                *p++ = *s;
+            }
+            break;
+        case 2:
+            *p++ = *s;
+            break;
         }
-        memset(s_chsTable2, 0, CHS_TABLE2_SIZE + 1);
-        fseek(s_chsFile, CHS_TABLE2, SEEK_SET);
-        fread(s_chsTable2, 1, CHS_TABLE2_SIZE, s_chsFile);
+        s++;
     }
     return 1;
 }
