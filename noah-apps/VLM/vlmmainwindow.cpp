@@ -26,6 +26,7 @@
 #include "vlmprogramwnd.h"
 #include "vlmvariantwnd.h"
 #include "vlmkernel.h"
+#include "vlmdraw.h"
 #include "vlmcoordscalesetupdlg.h"
 #include "vlmbackpixmapset.h"
 #include "vlinstructor.h"
@@ -49,6 +50,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>           /* getenv */
+#include <unistd.h>           /* sync */
 
 /* The model's drawing switches (the 实验设置 dialog sets them). */
 
@@ -632,6 +634,810 @@ void read_qstringlist_from_array(char* data, int* pos, QStringList& list)
         list.append(s);
     }
 }
+
+/* Reads one field of the file buffer (unaligned) and advances pos. */
+#define VLM_RD(v) do { memcpy(&(v), data + pos, sizeof(v)); pos += sizeof(v); } while (0)
+/* Version 5 files hold the doubles as floats. */
+#define VLM_RDF(v) do { memcpy(&f, data + pos, 4); pos += 4; (v) = f; } while (0)
+/* A table of n rows of `cols` doubles. */
+#define VLM_RDTAB(tab, cols) \
+    do { \
+        VLM_RD(n); \
+        if (ver == 5.0f) { \
+            for (int r = 0; r < n; r++) \
+                for (int c = 0; c < (cols); c++) \
+                    VLM_RDF(tab[r][c]); \
+        } else { \
+            memcpy(tab, data + pos, n * (cols) * 8); \
+            pos += n * (cols) * 8; \
+        } \
+    } while (0)
+#define VLM_RDNAMES(names) \
+    do { \
+        VLM_RD(cnt); \
+        for (i = 0; i < cnt; i++) \
+            read_qstring_from_array(data, &pos, names[i]); \
+    } while (0)
+
+/* Opens an experiment (.vlm, a VLStorage container): the model, field
+ * by field in save()'s order, from its data part; then the objects'
+ * pictures and the background from its resource part. The header is
+ * the format version as text: 5 stores the doubles as floats, 6 adds
+ * nothing but doubles, 7 the full rope and pulley tables. */
+void VLMMainWindow::load(const char* path)
+{
+    if (!path) {
+        NK2MessageBox::message(QString(""),
+                tr("\xba\xaf\xca\xfd\xb2\xce\xca\xfd\xb4\xed\xce\xf3"),   /* 函数参数错误 */
+                QString::null, 0, 0);
+        return;
+    }
+    if (!m_storage)
+        m_storage = new VLStorage;
+    int r = m_storage->open(path);
+    if (r != 0) {
+        NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
+        if (m_storage) {
+            delete m_storage;
+            m_storage = 0;
+        }
+        return;
+    }
+    if (m_storage->m_version != 0) {
+        NK2MessageBox::message(QString(""),
+                tr("\xce\xc4\xbc\xfe\xb8\xf1\xca\xbd\xb2\xbb\xd5\xfd\xc8\xb7"),   /* 文件格式不正确 */
+                QString::null, 0, 0);
+        if (m_storage) {
+            delete m_storage;
+            m_storage = 0;
+        }
+        return;
+    }
+    char tmp[256] = "/tmp/vlm/tmpfile.bin";
+    r = m_storage->outputData(tmp);
+    sync();
+    if (r != 0) {
+        NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
+        return;
+    }
+    FILE* fp = fopen(tmp, "rb");
+    if (!fp) {
+        NK2MessageBox::message(QString(""),
+                tr("\xb2\xd9\xd7\xf7\xce\xc4\xbc\xfe\xca\xa7\xb0\xdc"),   /* 操作文件失败 */
+                QString::null, 0, 0);
+        return;
+    }
+    deal_new_all();
+    int size;
+    fseek(fp, 0, SEEK_END);
+    size = ftell(fp);
+    fseek(fp, 0, SEEK_SET);
+    char* data = new char[size + 1];
+    fread(data, 1, size, fp);
+    data[size] = 0;
+
+    char head[11];
+    memcpy(head, data, 10);
+    int pos = 10;
+    head[10] = 0;
+    float ver = QString(head).stripWhiteSpace().toFloat();
+    if (ver > 7.0f) {
+        NK2MessageBox::message(QString(""),
+                tr("\xce\xc4\xbc\xfe\xb0\xe6\xb1\xbe\xb9\xfd\xb8\xdf\xa3\xac\xc7\xeb\xc9\xfd\xbc\xb6\xb3\xcc\xd0\xf2"),
+                                                     /* 文件版本过高，请升级程序 */
+                QString::null, 0, 0);
+        fclose(fp);
+        return;
+    }
+    float f;
+    int n, cnt, i, k;
+
+    VLM_RD(pass_p);
+    VLM_RD(CENTRX);
+    if (ver == 5.0f) {
+        VLM_RDF(ENLARGE);
+        VLM_RDF(PHY_S);
+    } else {
+        VLM_RD(ENLARGE);
+        VLM_RD(PHY_S);
+    }
+    VLM_RD(CENTRY);
+    VLM_RD(text_out_bit);
+    if (text_out_bit < 1)
+        text_out_bit = 3;
+    VLM_RD(draw_line);
+    VLM_RD(draw_sub_line);
+    VLM_RD(draw_xi_sub_line);
+    VLM_RD(draw_line_color);
+    VLM_RD(draw_width);
+    VLM_RD(gndcolor);
+    if (ver == 5.0f) {
+        VLM_RDF(vector_v_bili);
+        VLM_RDF(vector_a_bili);
+    } else {
+        VLM_RD(vector_v_bili);
+        VLM_RD(vector_a_bili);
+    }
+    VLM_RD(vector_v_color);
+    VLM_RD(vector_a_color);
+    if (ver == 5.0f)
+        VLM_RDF(vector_f_bili);
+    else
+        VLM_RD(vector_f_bili);
+    VLM_RD(vectot_f0_color);
+    VLM_RD(vectot_fh_color);
+    VLM_RD(vectot_g_color);
+    VLM_RD(vectot_kulun_color);
+    VLM_RD(vectot_wanyouyinli_color);
+    VLM_RD(vectot_luolunzi_color);
+    VLM_RD(vectot_zunili_color);
+    VLM_RD(vectot_tanli_color);
+    VLM_RD(vectot_zhichili_color);
+    VLM_RD(vectot_mocali_color);
+    VLM_RD(vectot_layali_color);
+    if (ver == 5.0f) {
+        VLM_RDF(STOP_T);
+        VLM_RDF(PHY_GG);
+        VLM_RDF(G_N);
+        VLM_RDF(E_K);
+        VLM_RDF(PHY_C);
+    } else {
+        VLM_RD(STOP_T);
+        VLM_RD(PHY_GG);
+        VLM_RD(G_N);
+        VLM_RD(E_K);
+        VLM_RD(PHY_C);
+    }
+    VLM_RD(EARTH_G);
+    VLM_RD(EACH_NEWTON);
+    VLM_RD(EACH_E);
+    VLM_RD(RELATIVITY);
+    VLM_RD(BUMP);
+    VLM_RD(DATA_OUT);
+
+    VLM_RDTAB(ZZ, 7);
+    VLM_RD(zz_no);
+    VLM_RDTAB(MMM, 3);
+    VLM_RD(MMM_no);
+    VLM_RDTAB(EE, 3);
+    VLM_RD(ee_no);
+    VLM_RDTAB(EA, 6);
+    VLM_RD(ea_no);
+    VLM_RDTAB(BA, 6);
+    VLM_RD(ba_no);
+    VLM_RDTAB(TH, 6);
+    VLM_RD(th_no);
+    VLM_RDTAB(E_TH, 5);
+    VLM_RD(e_th_no);
+    VLM_RDTAB(TB, 11);
+    VLM_RD(tb_no);
+    VLM_RDTAB(CT, 7);
+    VLM_RD(ct_no);
+    VLM_RDTAB(SH, 6);
+    VLM_RD(sh_no);
+    /* the hanging ropes' pulley tables, one per rope row */
+    for (i = 0; i < n; i++) {
+        SH_DING* d = &sh_ding[i];
+        if (ver > 6.0f)
+            VLM_RD(d->i0);
+        else
+            VLM_RD(d->i0[0]);
+        VLM_RD(d->i400);
+        if (ver == 5.0f) {
+            VLM_RDF(d->d408);
+            VLM_RDF(d->d416[0]);
+            VLM_RDF(d->d576[0]);
+            VLM_RDF(d->d736);
+            VLM_RDF(d->d744[0]);
+            VLM_RDF(d->d904[0]);
+            VLM_RDF(d->d1064[0]);
+        } else if (ver == 6.0f) {
+            VLM_RD(d->d408);
+            VLM_RD(d->d416[0]);
+            VLM_RD(d->d576[0]);
+            VLM_RD(d->d736);
+            VLM_RD(d->d744[0]);
+            VLM_RD(d->d904[0]);
+            VLM_RD(d->d1064[0]);
+        } else {
+            VLM_RD(d->d408);
+            VLM_RD(d->d416);
+            VLM_RD(d->d576);
+            VLM_RD(d->d736);
+            VLM_RD(d->d744);
+            VLM_RD(d->d904);
+            VLM_RD(d->d1064);
+        }
+    }
+    VLM_RDTAB(E_SH, 5);
+    VLM_RD(e_sh_no);
+    for (i = 0; i < n; i++) {
+        E_SH_HUA_LUN* h = &e_sh_hua_lun[i];
+        if (ver > 6.0f)
+            VLM_RD(h->i0);
+        else
+            VLM_RD(h->i0[0]);
+        VLM_RD(h->i80);
+        VLM_RD(h->i84);
+        VLM_RD(h->i88);
+        VLM_RD(h->i92);
+        if (ver == 5.0f) {
+            VLM_RDF(h->d96);
+            VLM_RDF(h->d104);
+            VLM_RDF(h->d112);
+        } else {
+            VLM_RD(h->d96);
+            VLM_RD(h->d104);
+            VLM_RD(h->d112);
+        }
+    }
+    VLM_RDTAB(GAN, 6);
+    VLM_RD(gan_no);
+    VLM_RDTAB(E_GAN, 5);
+    VLM_RD(e_gan_no);
+
+    VLM_RD(n);
+    for (i = 0; i < n; i++) {
+        DU_LIANG* d = &du_liang[i];
+        VLM_RD(d->i0);
+        VLM_RD(d->i4);
+        VLM_RD(d->i8);
+        VLM_RD(d->i12);
+        VLM_RD(d->i16);
+        VLM_RD(d->i20);
+        VLM_RD(d->i24);
+        if (ver == 5.0f)
+            VLM_RDF(d->d32);
+        else
+            VLM_RD(d->d32);
+        VLM_RD(d->i40);
+        VLM_RD(d->i44);
+        VLM_RD(d->i48);
+        VLM_RD(d->i52);
+        VLM_RD(d->i56);
+        VLM_RD(d->i60);
+        read_qstring_from_array(data, &pos, d->s64);
+        read_qstring_from_array(data, &pos, d->s68);
+        read_qstring_from_array(data, &pos, d->s72);
+        read_qstring_from_array(data, &pos, d->s76);
+        read_qstring_from_array(data, &pos, d->s80);
+        read_qstring_from_array(data, &pos, d->s84);
+    }
+    VLM_RD(n);
+    for (i = 0; i < n; i++) {
+        ZHU_SHI_S* z = &zhu_shi_s[i];
+        VLM_RD(z->i0);
+        VLM_RD(z->i4);
+        VLM_RD(z->i8);
+        VLM_RD(z->i12);
+        VLM_RD(z->i16);
+        read_qstring_from_array(data, &pos, z->s20);
+        VLM_RD(z->i24);
+        VLM_RD(z->i28);
+        read_qstring_from_array(data, &pos, z->s32);
+        VLM_RD(z->i36);
+        read_qstring_from_array(data, &pos, z->s40);
+        read_qstring_from_array(data, &pos, z->s44);
+        read_qstringlist_from_array(data, &pos, z->l48);
+        read_qstring_from_array(data, &pos, z->s52);
+    }
+    VLM_RD(zhu_shi_s_no);
+
+    VLM_RD(n);
+    for (i = 0; i < n; i++) {
+        S_OBJ* o = &s_obj[i];
+        VLM_RD(o->i0);
+        if (ver == 5.0f) {
+            VLM_RDF(o->d8);
+            VLM_RDF(o->d16);
+            VLM_RDF(o->d24);
+            VLM_RDF(o->d32);
+            VLM_RDF(o->d40);
+            VLM_RDF(o->d48);
+            VLM_RDF(o->d56);
+            VLM_RDF(o->d64);
+        } else {
+            VLM_RD(o->d8);
+            VLM_RD(o->d16);
+            VLM_RD(o->d24);
+            VLM_RD(o->d32);
+            VLM_RD(o->d40);
+            VLM_RD(o->d48);
+            VLM_RD(o->d56);
+            VLM_RD(o->d64);
+        }
+        VLM_RD(o->i72);
+        VLM_RD(o->i76);
+        VLM_RD(o->i80);
+        VLM_RD(o->i84);
+        VLM_RD(o->i88);
+        VLM_RD(o->i92);
+        if (ver == 5.0f) {
+            VLM_RDF(o->d96);
+            VLM_RDF(o->d104);
+        } else {
+            VLM_RD(o->d96);
+            VLM_RD(o->d104);
+        }
+        VLM_RD(o->i112);
+        VLM_RD(o->i116);
+        VLM_RD(o->i120);
+        if (ver == 5.0f) {
+            VLM_RDF(o->d128);
+            VLM_RDF(o->d136);
+            VLM_RDF(o->d144);
+            VLM_RDF(o->d152);
+            VLM_RDF(o->d160);
+            VLM_RDF(o->d168);
+            VLM_RDF(o->d176);
+            VLM_RDF(o->d184);
+            VLM_RDF(o->d192);
+            VLM_RDF(o->d200);
+            VLM_RDF(o->d208);
+            VLM_RDF(o->d216);
+            VLM_RDF(o->d224);
+            VLM_RDF(o->d232);
+            VLM_RDF(o->d240);
+            VLM_RDF(o->d248);
+            VLM_RDF(o->d256);
+            VLM_RDF(o->d264);
+            VLM_RDF(o->d272);
+            VLM_RDF(o->d280);
+            VLM_RDF(o->d288);
+            VLM_RDF(o->d296);
+            VLM_RDF(o->d304);
+            VLM_RDF(o->d312);
+            VLM_RDF(o->d320);
+            VLM_RDF(o->d328);
+            VLM_RDF(o->d336);
+        } else {
+            VLM_RD(o->d128);
+            VLM_RD(o->d136);
+            VLM_RD(o->d144);
+            VLM_RD(o->d152);
+            VLM_RD(o->d160);
+            VLM_RD(o->d168);
+            VLM_RD(o->d176);
+            VLM_RD(o->d184);
+            VLM_RD(o->d192);
+            VLM_RD(o->d200);
+            VLM_RD(o->d208);
+            VLM_RD(o->d216);
+            VLM_RD(o->d224);
+            VLM_RD(o->d232);
+            VLM_RD(o->d240);
+            VLM_RD(o->d248);
+            VLM_RD(o->d256);
+            VLM_RD(o->d264);
+            VLM_RD(o->d272);
+            VLM_RD(o->d280);
+            VLM_RD(o->d288);
+            VLM_RD(o->d296);
+            VLM_RD(o->d304);
+            VLM_RD(o->d312);
+            VLM_RD(o->d320);
+            VLM_RD(o->d328);
+            VLM_RD(o->d336);
+        }
+        VLM_RD(o->c344);
+        VLM_RD(o->i348);
+        VLM_RD(o->i352);
+        VLM_RD(o->i356);
+        VLM_RD(o->i360);
+        VLM_RD(o->i364);
+        VLM_RD(o->i376);
+        VLM_RD(o->i380);
+        VLM_RD(o->i384);
+        VLM_RD(o->i388);
+        VLM_RD(o->i392);
+        VLM_RD(o->i396);
+        VLM_RD(o->i400);
+        VLM_RD(o->i404);
+        VLM_RD(o->i408);
+        VLM_RD(o->c412);
+        if (ver == 5.0f) {
+            VLM_RDF(o->d416);
+            VLM_RDF(o->d424);
+        } else {
+            VLM_RD(o->d416);
+            VLM_RD(o->d424);
+        }
+        VLM_RD(o->c432);
+        VLM_RD(o->c433);
+        VLM_RD(o->c434);
+        VLM_RD(o->c435);
+        VLM_RD(o->c436);
+        VLM_RD(o->c437);
+        VLM_RD(o->c438);
+        VLM_RD(o->c439);
+        VLM_RD(o->c440);
+        VLM_RD(o->c441);
+        VLM_RD(o->c442);
+        VLM_RD(o->c443);
+        VLM_RD(o->c444);
+        VLM_RD(o->c445);
+        VLM_RD(o->c446);
+        VLM_RD(o->c447);
+        VLM_RD(o->c448);
+        VLM_RD(o->c449);
+        VLM_RD(o->c450);
+        VLM_RD(o->c451);
+        VLM_RD(o->c452);
+        VLM_RD(o->c453);
+        VLM_RD(o->c454);
+        VLM_RD(o->c455);
+        VLM_RD(o->c456);
+        VLM_RD(o->c457);
+        VLM_RD(o->c458);
+        VLM_RD(o->c459);
+        VLM_RD(o->c460);
+        VLM_RD(o->c461);
+        VLM_RD(o->c462);
+        VLM_RD(o->c463);
+        VLM_RD(o->c464);
+        VLM_RD(o->c465);
+        VLM_RD(o->c466);
+        VLM_RD(o->c467);
+        VLM_RD(o->c468);
+        VLM_RD(o->c469);
+        VLM_RD(o->c470);
+        VLM_RD(o->c471);
+        VLM_RD(o->c472);
+        VLM_RD(o->c473);
+        VLM_RD(o->c474);
+        VLM_RD(o->c475);
+        VLM_RD(o->c476);
+        read_qstring_from_array(data, &pos, o->s480);
+        read_qstring_from_array(data, &pos, o->s484);
+    }
+    VLM_RD(s_obj_no);
+
+    VLM_RD(n);
+    for (i = 0; i < n; i++) {
+        GU_DING_DIAN* g = &gu_ding_dian[i];
+        VLM_RD(g->i0);
+        if (ver == 5.0f) {
+            VLM_RDF(g->d8);
+            VLM_RDF(g->d16);
+        } else {
+            VLM_RD(g->d8);
+            VLM_RD(g->d16);
+        }
+        VLM_RD(g->i24);
+        VLM_RD(g->i28);
+        if (ver == 5.0f)
+            VLM_RDF(g->d32);
+        else
+            VLM_RD(g->d32);
+        VLM_RD(g->i40);
+        VLM_RD(g->i44);
+        VLM_RD(g->i48);
+        VLM_RD(g->i52);
+        VLM_RD(g->i56);
+        read_qstring_from_array(data, &pos, g->s60);
+        VLM_RD(g->i64);
+        VLM_RD(g->i68);
+        read_qstring_from_array(data, &pos, g->s72);
+        VLM_RD(g->i76);
+        read_qstring_from_array(data, &pos, g->s80);
+        VLM_RD(g->c84);
+        VLM_RD(g->c85);
+        read_qstring_from_array(data, &pos, g->s88);
+        read_qstring_from_array(data, &pos, g->s92);
+        read_qstring_from_array(data, &pos, g->s96);
+        read_qstring_from_array(data, &pos, g->s100);
+        read_qstring_from_array(data, &pos, g->s104);
+    }
+    VLM_RD(gu_ding_dian_no);
+
+    VLM_RD(n);
+    for (i = 0; i < n; i++) {
+        ZHU_SHI* z = &zhu_shi[i];
+        VLM_RD(z->i0);
+        VLM_RD(z->i4);
+        VLM_RD(z->i8);
+        VLM_RD(z->i12);
+        read_qstring_from_array(data, &pos, z->s16);
+        VLM_RD(z->i20);
+        VLM_RD(z->i24);
+        read_qstring_from_array(data, &pos, z->s28);
+        VLM_RD(z->i32);
+        read_qstring_from_array(data, &pos, z->s36);
+        VLM_RD(z->i40);
+        read_qstring_from_array(data, &pos, z->s44);
+        read_qstring_from_array(data, &pos, z->s48);
+        read_qstring_from_array(data, &pos, z->s52);
+    }
+    VLM_RD(zhu_shi_no);
+    VLM_RD(graph_obj);
+
+    VLM_RD(myallbl.num);
+    for (i = 0; i < myallbl.num; i++) {
+        bl* b = &myallbl.b[i];
+        VLM_RD(b->i0);
+        VLM_RD(b->i4);
+        VLM_RD(b->i8);
+        VLM_RD(b->i12);
+        VLM_RD(b->i16);
+        VLM_RD(b->i20);
+        VLM_RD(b->i24);
+        VLM_RD(b->i28);
+        VLM_RD(b->i32);
+        VLM_RD(b->i36);
+        read_qstring_from_array(data, &pos, b->s40);
+        read_qstring_from_array(data, &pos, b->s44);
+        read_qstring_from_array(data, &pos, b->s48);
+        read_qstring_from_array(data, &pos, b->name);
+        read_qstring_from_array(data, &pos, b->text);
+        read_qstring_from_array(data, &pos, b->value);
+        read_qstring_from_array(data, &pos, b->s64);
+    }
+    VLM_RD(myallcx.num);
+    for (i = 0; i < myallcx.num; i++) {
+        cx* c = &myallcx.c[i];
+        VLM_RD(c->n);
+        VLM_RD(c->i4);
+        VLM_RD(c->i8);
+        VLM_RD(c->i12);
+        for (k = 0; k < 500; k++)
+            read_qstring_from_array(data, &pos, c->line[k]);
+    }
+    /* the main program's lines, for the interpreter */
+    for (i = 0; i < myallcx.c[0].n; i++)
+        strcpy(maincx[i], QTextCodec::codecForName("GBK")->fromUnicode(myallcx.c[0].line[i]).data());
+
+    read_qstring_from_array(data, &pos, graph_set.s0);
+    if (ver == 5.0f) {
+        VLM_RDF(graph_set.d8);
+        VLM_RDF(graph_set.d16);
+        VLM_RD(graph_set.c24);
+        VLM_RDF(graph_set.d32);
+        VLM_RDF(graph_set.d40);
+        VLM_RD(graph_set.c48);
+        VLM_RDF(graph_set.d56);
+        VLM_RDF(graph_set.d64);
+    } else {
+        VLM_RD(graph_set.d8);
+        VLM_RD(graph_set.d16);
+        VLM_RD(graph_set.c24);
+        VLM_RD(graph_set.d32);
+        VLM_RD(graph_set.d40);
+        VLM_RD(graph_set.c48);
+        VLM_RD(graph_set.d56);
+        VLM_RD(graph_set.d64);
+    }
+    VLM_RD(n);
+    for (i = 0; i < n; i++) {
+        FUN_GRAPH* g = &fun_graph[i];
+        VLM_RD(g->i0);
+        VLM_RD(g->i4);
+        VLM_RD(g->i8);
+        if (ver == 5.0f) {
+            VLM_RDF(g->d16);
+            VLM_RDF(g->d24);
+            VLM_RDF(g->d32);
+            VLM_RDF(g->d40);
+        } else {
+            VLM_RD(g->d16);
+            VLM_RD(g->d24);
+            VLM_RD(g->d32);
+            VLM_RD(g->d40);
+        }
+        VLM_RD(g->i48);
+        VLM_RD(g->i52);
+        VLM_RD(g->i56);
+        VLM_RD(g->i60);
+        VLM_RD(g->i80);
+        if (ver == 5.0f) {
+            for (k = 0; k < 5; k++)
+                VLM_RDF(g->d104[k]);
+            for (k = 0; k < 5; k++)
+                VLM_RDF(g->d144[k]);
+        } else {
+            VLM_RD(g->d104);
+            VLM_RD(g->d144);
+        }
+        VLM_RD(g->i184);
+        if (ver == 5.0f) {
+            for (k = 0; k < 5; k++)
+                VLM_RDF(g->d208[k]);
+            for (k = 0; k < 5; k++)
+                VLM_RDF(g->d248[k]);
+        } else {
+            VLM_RD(g->d208);
+            VLM_RD(g->d248);
+        }
+        for (k = 0; k < 5; k++)
+            read_qstring_from_array(data, &pos, g->s288[k]);
+        for (k = 0; k < 5; k++)
+            read_qstring_from_array(data, &pos, g->s308[k]);
+    }
+    VLM_RDNAMES(ZZ_name);
+    VLM_RDNAMES(MMM_name);
+    VLM_RDNAMES(EE_name);
+    VLM_RDNAMES(EA_name);
+    VLM_RDNAMES(BA_name);
+    VLM_RDNAMES(TH_name);
+    VLM_RDNAMES(E_TH_name);
+    VLM_RDNAMES(TB_name);
+    VLM_RDNAMES(CT_name);
+    VLM_RDNAMES(SH_name);
+    VLM_RDNAMES(E_SH_name);
+    VLM_RDNAMES(GAN_name);
+    VLM_RDNAMES(E_GAN_name);
+
+    VLM_RD(n);
+    for (i = 0; i < n; i++) {
+        VLM_RD(ding_zi[i].i0);
+        if (ver == 5.0f) {
+            VLM_RDF(ding_zi[i].d8);
+            VLM_RDF(ding_zi[i].d16);
+        } else {
+            VLM_RD(ding_zi[i].d8);
+            VLM_RD(ding_zi[i].d16);
+        }
+        read_qstring_from_array(data, &pos, ding_zi[i].s24);
+    }
+    VLM_RD(ding_zi_no);
+    VLM_RD(n);
+    for (i = 0; i < n; i++) {
+        VLM_RD(hua_lun[i].i0);
+        if (ver == 5.0f) {
+            VLM_RDF(hua_lun[i].d8);
+            VLM_RDF(hua_lun[i].d16);
+        } else {
+            VLM_RD(hua_lun[i].d8);
+            VLM_RD(hua_lun[i].d16);
+        }
+        VLM_RD(hua_lun[i].i24);
+        read_qstring_from_array(data, &pos, hua_lun[i].s28);
+        read_qstring_from_array(data, &pos, hua_lun[i].s32);
+    }
+    VLM_RD(hua_lun_no);
+
+    VLM_RD(sub_struct_count);
+    for (i = 0; i < sub_struct_count; i++) {
+        sub_struct[i] = new SUB_STRUCT;
+        SUB_STRUCT* s = sub_struct[i];
+        VLM_RD(s->i0);
+        VLM_RD(s->i4);
+        VLM_RD(s->i8);
+        VLM_RD(s->i12);
+        VLM_RD(s->i16);
+        VLM_RD(s->i20);
+        VLM_RD(s->i24);
+        VLM_RD(s->i28);
+        VLM_RD(s->i32);
+        VLM_RD(s->i36);
+        VLM_RD(s->i40);
+        VLM_RD(s->i44);
+        VLM_RD(s->i48);
+        VLM_RD(s->i52);
+        if (ver == 5.0f) {
+            VLM_RDF(s->d56);
+            VLM_RDF(s->d64);
+            VLM_RDF(s->d72);
+        } else {
+            VLM_RD(s->d56);
+            VLM_RD(s->d64);
+            VLM_RD(s->d72);
+        }
+        VLM_RD(s->i80);
+        VLM_RD(s->i84);
+        VLM_RD(s->i88);
+        VLM_RD(s->i92);
+        read_qstring_from_array(data, &pos, s->s96);
+        VLM_RD(s->i100);
+        VLM_RD(s->i104);
+        read_qstring_from_array(data, &pos, s->s108);
+        VLM_RD(s->i112);
+        read_qstring_from_array(data, &pos, s->s116);
+        read_qstring_from_array(data, &pos, s->s120);
+        read_qstring_from_array(data, &pos, s->s124);
+        read_qstring_from_array(data, &pos, s->s128);
+        read_qstring_from_array(data, &pos, s->s132);
+        read_qstring_from_array(data, &pos, s->s136);
+    }
+    fclose(fp);
+    delete data;      /* vendor: scalar delete of the new[] buffer */
+
+    /* the resource part: each object's picture, then the background */
+    r = m_storage->outputRes(tmp);
+    sync();
+    if (r != 0) {
+        NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
+        return;
+    }
+    FILE* res = fopen(tmp, "rb");
+    if (!res) {
+        NK2MessageBox::message(QString(""),
+                tr("\xb2\xd9\xd7\xf7\xce\xc4\xbc\xfe\xca\xa7\xb0\xdc"),   /* 操作文件失败 */
+                QString::null, 0, 0);
+        return;
+    }
+    char img[20] = "/tmp/vlm/tmpimg.png";
+    for (i = 0; s_obj[i].i0 != 0; ) {
+        S_OBJ* o = &s_obj[i];
+        if (o->i0 == 1) {
+            if (o->i384 != 1) {
+                bitmap[i] = DrawBall(o->i356, o->i364[0], o->i364[1], o->i364[2]);
+                bitmap_flash[i] = DrawBall(s_obj[i].i356, s_obj[i].i364[0], s_obj[i].i364[1],
+                                           s_obj[i].i364[2]);
+            } else {
+                /* a picture object: its PNG is stored in the resources */
+                FILE* out = fopen(img, "wb");
+                fread(&size, 4, 1, res);
+                void* buf = malloc(size);
+                if (!buf) {
+                    puts("error: malloc failed");
+                    NK2MessageBox::message(QString(""),
+                            tr("\xb7\xd6\xc5\xe4\xc4\xda\xb4\xe6\xb3\xf6\xb4\xed"),   /* 分配内存出错 */
+                            QString::null, 0, 0);
+                    fclose(out);
+                    fclose(res);
+                    return;
+                }
+                fread(buf, size, 1, res);
+                fwrite(buf, size, 1, out);
+                free(buf);
+                fclose(out);
+                bitmap[i].load(QString(img), 0);
+                bitmap_flash[i].load(QString(img), 0);
+            }
+        } else if (o->i0 == 2) {
+            double a;
+            if (s_obj[o->i72].i0 == 4)
+                a = o->i76 == 0 ? o->d56 : o->d64;
+            else
+                a = 0;
+            bitmap[i] = DrawBlock(s_obj[i].d8 / ENLARGE, s_obj[i].d16 / ENLARGE, a, s_obj[i].i76);
+            bitmap_flash[i] = DrawBlock(s_obj[i].d8 / ENLARGE, s_obj[i].d16 / ENLARGE, a,
+                                        s_obj[i].i76);
+        } else if (o->i0 == 3) {
+            int h = (int)(o->d16 / ENLARGE);
+            int w = (int)(o->d8 / ENLARGE);
+            bitmap[i] = DrawBoard(w, h);
+            bitmap_flash[i] = DrawBoard(w, h);
+        } else if (o->i0 == 4) {
+            int w = (int)(o->d8 / ENLARGE);
+            int h = (int)(o->d16 / ENLARGE);
+            bitmap[i] = DrawBevel(w, h, o->i76);
+            bitmap_flash[i] = DrawBevel(w, h, s_obj[i].i76);
+        }
+        makeTransparentImg(&bitmap_flash[i], 0.55);
+        i++;
+        if (i > 49)
+            break;
+    }
+    fread(&bmp_have, 1, 1, res);
+    if (!bmp_have)
+        m_bgPixmap = QPixmap();
+    else {
+        FILE* out = fopen(img, "wb");
+        fread(&size, 4, 1, res);
+        void* buf = malloc(size);
+        if (!buf) {
+            puts("error: malloc failed");
+            NK2MessageBox::message(QString(""),
+                    tr("\xb7\xd6\xc5\xe4\xc4\xda\xb4\xe6\xb3\xf6\xb4\xed"),   /* 分配内存出错 */
+                    QString::null, 0, 0);
+            fclose(out);
+            fclose(res);
+            return;
+        }
+        fread(buf, size, 1, res);
+        fwrite(buf, size, 1, out);
+        free(buf);
+        fclose(out);
+        m_bgPixmap = QPixmap(QString(img), 0, 0);
+    }
+    fclose(res);
+    creat_key = 0;
+}
+#undef VLM_RD
+#undef VLM_RDF
+#undef VLM_RDTAB
+#undef VLM_RDNAMES
 
 void VLMMainWindow::procDirectLoadFile()
 {

@@ -22,8 +22,10 @@
 #include <qstring.h>
 #include <qstringlist.h>
 #include "vlmkernel.h"
+#include "vlmath.h"
 #include <stdlib.h>          /* srand */
 #include <time.h>
+#include <math.h>
 
 double LITTLE_RAD = 1e-08;               /* 0x6da580 */
 double LITTLE_D = 1e-20;                 /* 0x6da588 */
@@ -179,6 +181,4751 @@ double ct_ddd;                           /* 0x7719d0 */
 int ct_adj_n;                            /* 0x7719d8 */
 allbl myallbl;                           /* 0x7719dc */
 allcx myallcx;                           /* 0x817a20 */
+
+/* ---- the kernel functions, in the vendor's order (@0x633950..) ----
+ * Record fields used here (S_OBJ): d152/d160 position, d168/d176
+ * velocity, d184/d192 acceleration, d200/d208 force, d216 mass (d264 the
+ * rest mass), d224 charge, d288 radius, d296/d304 the position at the
+ * step's start, d312/d320 the velocity at the step's start, i116 the
+ * object takes part, d128 the restitution, d24 the friction factor. */
+
+/* x squared; the exponent is unused. */
+double pow2(double x, double)
+{
+    return x * x;
+}
+
+double pow3(double x, double)
+{
+    return x * x * x;
+}
+
+/* The centroid of the triangle (x1,y1) (x2,y2) (x3,y3). */
+int sjx_zhongxin_x(double x1, double y1, double x2, double y2, double x3, double y3,
+                   double* x, double* y)
+{
+    double mx = (x1 + x2) * 0.5;
+    double my = (y1 + y2) * 0.5;
+    *x = mx + (x3 - mx) / 3.0;
+    *y = my + (y3 - my) / 3.0;
+    return 0;
+}
+
+/* Ground friction on board or slope n: the blocks on it press it down.
+ * Returns -1 when the net vertical force lifts it. A body that would
+ * reverse within the step stops (v_stopped). */
+int f_moca_with_ground(int n)
+{
+    S_OBJ* o = &s_obj[n];
+    int t = o->i0;
+    if (t == 1 || t == 2)
+        return 0;
+    double v = o->d168;
+    double fy = 0.0;
+    int i;
+    for (i = 0; i < 50; i++) {
+        S_OBJ* b = &s_obj[i];
+        if (b->i0 == 2 && n == b->i72 && b->i80 != -1) {
+            if (t == 3)
+                fy += b->d208;
+            else if (t == 4)
+                break;
+        }
+    }
+    if (fy + s_obj[n].d208 > 0.0 && (t == 3 || t == 4))
+        return -1;
+    double f = fabs((fy + s_obj[n].d208) * o->d24);
+    if (fabs(o->d168) < LITTLE_D) {
+        /* at rest: friction cancels the force, up to its size */
+        if (o->d200 > 0.0) {
+            f = o->d200 - f;
+            if (f <= 0.0) {
+                o->d200 = 0;
+                return 0;
+            }
+        } else {
+            f = f + o->d200;
+            if (f >= 0.0) {
+                o->d200 = 0;
+                return 0;
+            }
+        }
+        o->d200 = f;
+        return 0;
+    }
+    if (o->d168 > 0.0)
+        o->d200 = o->d200 - f;
+    else if (o->d168 < 0.0)
+        o->d200 = f + o->d200;
+    if (v * (v + (s_obj[n].d200 / s_obj[n].d216) * S_movin) < -LITTLE_D) {
+        v_stopped = 1;
+        s_obj[n].d168 = 0;
+        s_obj[n].d200 = 0;
+        return 0;
+    }
+    return 0;
+}
+
+double powx(double x, double y)
+{
+    return pow(x, y);
+}
+
+/* Balls a and b touch: when they approach, the velocity components
+ * along the line of centres are exchanged as in an inelastic collision
+ * (restitution (1-a.d128)(1-b.d128)); else b is pushed out of a. */
+void bump(int a, int b)
+{
+    double dx = s_obj[b].d152 - s_obj[a].d152;
+    double dy = s_obj[b].d160 - s_obj[a].d160;
+    double d = sqrt(pow2(dx, 2) + pow2(dy, 2));
+    double nx, ny;
+    if (fabs(d) > LITTLE_D) {
+        nx = dx / d;
+        ny = dy / d;
+    } else {
+        nx = 0.0;
+        ny = 0.0;
+    }
+    double vax = s_obj[a].d168;
+    double vay = s_obj[a].d176;
+    double vbx = s_obj[b].d168;
+    double vby = s_obj[b].d176;
+    double va = nx * vax + ny * vay;
+    double vb = nx * vbx + ny * vby;
+    if (va < vb) {
+        s_obj[b].d152 = s_obj[a].d152 + nx * (s_obj[b].d288 + s_obj[a].d288) * 1.001;
+        s_obj[b].d160 = s_obj[a].d160 + ny * (s_obj[b].d288 + s_obj[a].d288) * 1.001;
+    } else {
+        double ma = s_obj[a].d216;
+        double e = fabs((1.0 - s_obj[a].d128) * (1.0 - s_obj[b].d128));
+        double ub = (((vb * s_obj[b].d216 + va * ma) - ma * vb * e) + ma * va * e)
+                    / (s_obj[b].d216 + ma);
+        double ta = nx * vay - vax * ny;
+        double tb = nx * vby - vbx * ny;
+        double ua = ub + e * (vb - va);
+        s_obj[b].d176 = nx * tb + ny * ub;
+        s_obj[b].d168 = nx * ub - tb * ny;
+        s_obj[a].d176 = nx * ta + ny * ua;
+        s_obj[a].d168 = nx * ua - ta * ny;
+    }
+}
+
+/* The relativistic mass of n at its speed. */
+int Relativity(int n)
+{
+    double v = sqrt(pow2(s_obj[n].d168, 2) + pow2(s_obj[n].d176, 2));
+    s_obj[n].d216 = s_obj[n].d264 / sqrt(1.0 - v * v / (PHY_C * PHY_C));
+    return 0;
+}
+
+/* The Coulomb forces of the other charged objects on n. */
+int each_E(int n)
+{
+    for (int i = 0; s_obj[i].i0 != 0; i++) {
+        if (n == i || s_obj[i].i116 == 0)
+            continue;
+        double dx = s_obj[i].d296 - s_obj[n].d296;
+        double dy = s_obj[i].d304 - s_obj[n].d304;
+        double r2 = pow2(dx, 2) + pow2(dy, 2);
+        double r = sqrt(r2);
+        if (r < LITTLE_D)
+            continue;
+        double f = ((s_obj[n].d224 * E_K * s_obj[i].d224) / r2) / CEEC;
+        s_obj[n].d200 = s_obj[n].d200 - f * (dx / r);
+        s_obj[n].d208 = s_obj[n].d208 - f * (dy / r);
+    }
+    return 0;
+}
+
+/* The gravitational pull of the other objects on n. */
+int each_Newton(int n)
+{
+    for (int i = 0; s_obj[i].i0 != 0; i++) {
+        if (n == i || s_obj[i].i116 == 0)
+            continue;
+        double dx = s_obj[i].d152 - s_obj[n].d152;
+        double dy = s_obj[i].d160 - s_obj[n].d160;
+        double r = sqrt(pow2(dx, 2) + pow2(dy, 2));
+        if (r < LITTLE_D)
+            continue;
+        double f = s_obj[n].d216 * G_N * s_obj[i].d216;
+        double r2 = pow2(r, 2);
+        s_obj[n].d200 = s_obj[n].d200 + (f / r2) * (dx / r);
+        s_obj[n].d208 = s_obj[n].d208 + (f / r2) * (dy / r);
+    }
+    return 0;
+}
+
+/* Whether object n is an end of a rod (E_GAN) or of a taut rope (E_SH:
+ * its length, through its pulleys, has reached 98% of the rope's). */
+int about_obj_lian_sheng_gan(int n)
+{
+    int i, k;
+    for (i = 0; i < 20; i++) {
+        if ((int)E_GAN[i][3] == 0)
+            break;
+        if (n == (int)E_GAN[i][0])
+            return 1;
+        if (n == (int)E_GAN[i][1])
+            return 1;
+    }
+    for (i = 0; i < 20; i++) {
+        if ((int)E_SH[i][3] == 0)
+            return 0;
+        int a = (int)E_SH[i][0];
+        if (a != n && n != (int)E_SH[i][1])
+            continue;
+        E_SH_HUA_LUN* h = &e_sh_hua_lun[i];
+        double len;
+        if (h->i80 == 0) {
+            int b = (int)E_SH[i][1];
+            len = sqrt(pow2(s_obj[a].d152 - s_obj[b].d152, 2)
+                       + pow2(s_obj[a].d160 - s_obj[b].d160, 2));
+        } else
+            len = 0.0;
+        if (h->i80 > 0) {
+            int p = h->i0[0];
+            a = (int)E_SH[i][0];
+            len += sqrt(pow2(s_obj[a].d152 - hua_lun[p].d8, 2)
+                        + pow2(s_obj[a].d160 - hua_lun[p].d16, 2));
+            for (k = 0; k < h->i80 - 1; k++) {
+                int p0 = h->i0[k];
+                int p1 = h->i0[k + 1];
+                len += sqrt(pow2(hua_lun[p0].d8 - hua_lun[p1].d8, 2)
+                            + pow2(hua_lun[p0].d16 - hua_lun[p1].d16, 2));
+            }
+            int b = (int)E_SH[i][1];
+            p = h->i0[h->i80 - 1];
+            len += sqrt(pow2(s_obj[b].d152 - hua_lun[p].d8, 2)
+                        + pow2(s_obj[b].d160 - hua_lun[p].d16, 2));
+        }
+        if (E_SH[i][2] * 0.98 < len)
+            return 1;
+    }
+    return 0;
+}
+
+/* Hanging rope n (anchor SH[n][0..1], object SH[n][5]) and the nails
+ * (ding_zi): the rope starts at the anchor or at the last nail it is
+ * wound on (sh_ding[n].i0[i400-1]). A nail the rope swept across since
+ * jisuan_sheng_ding_c (the sign of the angle between rope and nail
+ * changed) is wound on; the last nail is unwound when the rope swings
+ * back across it. The 270 is compared with radians (vendor). */
+int set_sheng_ding_enable(int n)
+{
+    SH_DING* s = &sh_ding[n];
+    int k, o;
+    double px, py, len;
+
+    if (s->i400 == 0) {
+        o = (int)SH[n][5];
+        px = SH[n][0];
+        py = SH[n][1];
+    } else {
+        o = (int)SH[n][5];
+        DING_ZI* d = &ding_zi[s->i0[s->i400 - 1]];
+        px = d->d8;
+        py = d->d16;
+    }
+    len = sqrt(pow2(s_obj[o].d152 - px, 2) + pow2(s_obj[o].d160 - py, 2));
+    for (k = 0; ding_zi[k].i0 != 0; k++) {
+        double a1, a2;
+        if (s->i400 == 0) {
+            o = (int)SH[n][5];
+            a1 = xy_to_rad(s_obj[o].d152 - SH[n][0], s_obj[o].d160 - SH[n][1]);
+        } else {
+            int last = s->i0[s->i400 - 1];
+            if (k == last)
+                continue;
+            o = (int)SH[n][5];
+            a1 = xy_to_rad(s_obj[o].d152 - ding_zi[last].d8, s_obj[o].d160 - ding_zi[last].d16);
+        }
+        if (s->i400 == 0)
+            a2 = xy_to_rad(ding_zi[k].d8 - SH[n][0], ding_zi[k].d16 - SH[n][1]);
+        else {
+            int last = s->i0[s->i400 - 1];
+            a2 = xy_to_rad(ding_zi[k].d8 - ding_zi[last].d8, ding_zi[k].d16 - ding_zi[last].d16);
+        }
+        o = (int)SH[n][5];
+        double dod = sqrt(pow2(s_obj[o].d152 - ding_zi[k].d8, 2)
+                          + pow2(s_obj[o].d160 - ding_zi[k].d16, 2));
+        double dpd;
+        if (s->i400 == 0)
+            dpd = sqrt(pow2(ding_zi[k].d8 - SH[n][0], 2) + pow2(ding_zi[k].d16 - SH[n][1], 2));
+        else {
+            int last = s->i0[s->i400 - 1];
+            dpd = sqrt(pow2(ding_zi[k].d8 - ding_zi[last].d8, 2)
+                       + pow2(ding_zi[k].d16 - ding_zi[last].d16, 2));
+        }
+        if (dod < len && dpd < len) {
+            double da = a1 - a2;
+            if ((da * s->d576[k] < 0.0 || 270.0 < fabs(da - s->d576[k]))
+                && (fabs(da) < 0.02 || 6.263185 < fabs(da)) && s->i400 < 100) {
+                int c = s->i400 + 1;
+                s->i0[c - 1] = k;
+                s->d1064[c - 1] = da;
+                s->i400 = c;
+                return 0;
+            }
+        }
+    }
+    if (s->i400 != 0) {
+        for (k = 0; ding_zi[k].i0 != 0; k++) {
+            int last = s->i0[s->i400 - 1];
+            if (last != k)
+                continue;
+            double qx, qy;
+            o = (int)SH[n][5];
+            if (s->i400 == 1) {
+                qx = SH[n][0];
+                qy = SH[n][1];
+            } else {
+                int prev = s->i0[s->i400 - 2];
+                qx = ding_zi[prev].d8;
+                qy = ding_zi[prev].d16;
+            }
+            double l2 = sqrt(pow2(s_obj[o].d152 - qx, 2) + pow2(s_obj[o].d160 - qy, 2));
+            o = (int)SH[n][5];
+            double dod = sqrt(pow2(s_obj[o].d152 - ding_zi[last].d8, 2)
+                              + pow2(s_obj[o].d160 - ding_zi[last].d16, 2));
+            double dpd;
+            if (s->i400 == 1)
+                dpd = sqrt(pow2(ding_zi[last].d8 - SH[n][0], 2)
+                           + pow2(ding_zi[last].d16 - SH[n][1], 2));
+            else {
+                int prev = s->i0[s->i400 - 2];
+                dpd = sqrt(pow2(ding_zi[last].d8 - ding_zi[prev].d8, 2)
+                           + pow2(ding_zi[last].d16 - ding_zi[prev].d16, 2));
+            }
+            if (!(dod < l2 && dpd < l2))
+                continue;
+            double a1, a2;
+            o = (int)SH[n][5];
+            if (s->i400 == 1)
+                a1 = xy_to_rad(s_obj[o].d152 - SH[n][0], s_obj[o].d160 - SH[n][1]);
+            else {
+                int prev = s->i0[s->i400 - 2];
+                a1 = xy_to_rad(s_obj[o].d152 - ding_zi[prev].d8,
+                               s_obj[o].d160 - ding_zi[prev].d16);
+            }
+            if (s->i400 == 1)
+                a2 = xy_to_rad(ding_zi[last].d8 - SH[n][0], ding_zi[last].d16 - SH[n][1]);
+            else {
+                int prev = s->i0[s->i400 - 2];
+                a2 = xy_to_rad(ding_zi[last].d8 - ding_zi[prev].d8,
+                               ding_zi[last].d16 - ding_zi[prev].d16);
+            }
+            double da = a1 - a2;
+            if ((da * s->d904[last] < 0.0 || 270.0 < fabs(da - s->d904[last]))
+                && (fabs(da) < 0.02 || 6.263185 < fabs(da))) {
+                if (da * s->d1064[s->i400 - 1] < 0.0
+                    || 270.0 < fabs(da - s->d1064[s->i400 - 1])) {
+                    s->i400 = s->i400 - 1;
+                    return 0;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+/* The reference angles of rope n for set_sheng_ding_enable: from its
+ * start (anchor or last nail) to the object (d408) and to every nail
+ * (d416[]), their differences (d576[]); the same from the start before
+ * the last nail (d736, d744[], d904[]). mode 0 also unwinds it. */
+int jisuan_sheng_ding_c(int n, int mode)
+{
+    SH_DING* s = &sh_ding[n];
+    int k, o;
+    double px, py;
+
+    if (mode == 0)
+        s->i400 = 0;
+    for (k = 0; k < 20; k++) {
+        s->d416[k] = 0;
+        s->d576[k] = 0;
+        s->d744[k] = 0;
+        s->d904[k] = 0;
+    }
+    if (mode == 0) {
+        for (k = 0; k < 100; k++) {
+            s->i0[k] = 0;
+            s->d1064[k] = 0;
+        }
+    }
+    if (s->i400 == 0) {
+        o = (int)SH[n][5];
+        py = SH[n][1];
+        px = SH[n][0];
+    } else {
+        o = (int)SH[n][5];
+        py = ding_zi[s->i0[s->i400 - 1]].d16;
+        px = ding_zi[s->i0[s->i400 - 1]].d8;
+    }
+    s->d408 = xy_to_rad(s_obj[o].d152 - px, s_obj[o].d160 - py);
+    for (k = 0; ding_zi[k].i0 != 0; k++) {
+        if (s->i400 == 0)
+            s->d416[k] = xy_to_rad(ding_zi[k].d8 - SH[n][0], ding_zi[k].d16 - SH[n][1]);
+        else
+            s->d416[k] = xy_to_rad(ding_zi[k].d8 - ding_zi[s->i0[s->i400 - 1]].d8,
+                                   ding_zi[k].d16 - ding_zi[s->i0[s->i400 - 1]].d16);
+        s->d576[k] = s->d408 - s->d416[k];
+    }
+    int c = s->i400;
+    if (c != 0) {
+        if (c == 1) {
+            o = (int)SH[n][5];
+            px = SH[n][0];
+            py = s_obj[o].d160 - SH[n][1];
+        } else {
+            o = (int)SH[n][5];
+            px = ding_zi[s->i0[c - 2]].d8;
+            py = s_obj[o].d160 - ding_zi[s->i0[c - 2]].d16;
+        }
+        s->d736 = xy_to_rad(s_obj[o].d152 - px, py);
+        for (k = 0; ding_zi[k].i0 != 0; k++) {
+            if (s->i400 == 1)
+                s->d744[k] = xy_to_rad(ding_zi[k].d8 - SH[n][0], ding_zi[k].d16 - SH[n][1]);
+            else
+                s->d744[k] = xy_to_rad(ding_zi[k].d8 - ding_zi[s->i0[s->i400 - 2]].d8,
+                                       ding_zi[k].d16 - ding_zi[s->i0[s->i400 - 2]].d16);
+            s->d904[k] = s->d736 - s->d744[k];
+        }
+    }
+    return 0;
+}
+
+/* Block n stays on its board or slope s_obj[i72]. mode 0 (setting up):
+ * the edit position (d232/d240; d96/d104 relative to the base) is
+ * clamped onto the base's top or face and copied to the position and
+ * pixels. mode 1 (running): only the height is recomputed from x
+ * (steep slopes, >= 45 degrees: x from the height), unless the block
+ * has left the base (i80 == -1). Angles in degrees: d56 for a slope
+ * rising to the right (i76 0), d64 for one rising to the left. */
+void deal_mukuai_positoin(int n, int mode)
+{
+    S_OBJ* o = &s_obj[n];
+    S_OBJ* p;
+    int k;
+    double x, r;
+
+    if (mode != 0) {
+        if (mode != 1)
+            return;
+        if (o->i0 != 2)
+            return;
+        p = &s_obj[o->i72];
+        if (p->i0 == 3) {
+            if (o->i80 == -1)
+                return;
+            o->d160 = p->d16 * 0.5 + p->d160 + o->d16 * 0.5;
+            return;
+        }
+        if (p->i0 != 4)
+            return;
+        if (o->i80 == -1)
+            return;
+        double y0 = p->d16 / -3.0 + p->d160;
+        if (o->i76 == 0) {
+            double a = o->d56;
+            if (45.0 <= a) {
+                r = (a / 180.0) * 3.141592653589793;
+                double b = (p->d8 + p->d8) / -3.0 + p->d152;
+                o->d152 = b + ((o->d160 - y0) + o->d16 * -0.5 / cos(r)) / tan(r);
+                return;
+            }
+            r = (a / 180.0) * 3.141592653589793;
+            double b = (p->d8 + p->d8) / -3.0 + p->d152;
+            o->d160 = y0 + (o->d152 - b) * tan(r) + o->d16 * 0.5 / cos(r);
+        } else {
+            if (o->i76 != 1)
+                return;
+            double a = o->d64;
+            if (45.0 <= a) {
+                r = (a / 180.0) * 3.141592653589793;
+                double b = (p->d8 + p->d8) / 3.0 + p->d152;
+                o->d152 = b - ((o->d160 - y0) + o->d16 * -0.5 / cos(r)) / tan(r);
+                return;
+            }
+            r = (a / 180.0) * 3.141592653589793;
+            double b = (p->d8 + p->d8) / 3.0 + p->d152;
+            o->d160 = y0 + (b - o->d152) * tan(r) + o->d16 * 0.5 / cos(r);
+        }
+        return;
+    }
+
+    if (o->i0 != 2)
+        return;
+    k = o->i72;
+    p = &s_obj[k];
+    if (p->i0 == 3) {
+        o->d240 = p->d16 * 0.5 + p->d240 + o->d16 * 0.5;
+        if (adjust_key == 1 && k == PHY_NO)
+            o->d232 = p->d232 + o->d96;
+        else
+            s_obj[n].d96 = s_obj[n].d232 - s_obj[s_obj[n].i72].d232;
+        k = s_obj[n].i72;
+        x = s_obj[n].d232;
+        if (x < s_obj[k].d232 + s_obj[k].d8 * -0.5) {
+            x = s_obj[k].d8 * -0.5 + s_obj[k].d232 + s_obj[n].d8 / 50.0;
+            s_obj[n].d232 = x;
+        }
+        if (s_obj[k].d232 + s_obj[k].d8 * 0.5 < x) {
+            x = s_obj[k].d8 * 0.5 + s_obj[k].d232 + s_obj[n].d8 / -50.0;
+            s_obj[n].d232 = x;
+        }
+        double y = s_obj[n].d240;
+        s_obj[n].d160 = y;
+        s_obj[n].d152 = x;
+        s_obj[n].i348 = (int)(CENTRX + x / ENLARGE + 0.5);
+        s_obj[n].i352 = (int)(CENTRY - y / ENLARGE + 0.5);
+        return;
+    }
+    if (p->i0 != 4)
+        return;
+    if (adjust_key == 1 && PHY_NO == k) {
+        o->d232 = p->d232 + o->d96;
+        o->d240 = p->d240 + o->d104;
+    } else
+        s_obj[n].d96 = s_obj[n].d232 - s_obj[k].d232;
+    if (s_obj[n].i76 == 0) {
+        double h = s_obj[n].d16;
+        r = (s_obj[n].d56 / 180.0) * 3.141592653589793;
+        k = s_obj[n].i72;
+        double lim = (s_obj[k].d8 + s_obj[k].d8) / -3.0;
+        double hh = h * 0.5;
+        x = s_obj[n].d232;
+        if (hh * sin(r) + x < s_obj[k].d232 + lim) {
+            x = lim + s_obj[k].d232 + s_obj[n].d8 / 100.0 + sin(r) * h * -0.5;
+            s_obj[n].d232 = x;
+        }
+        if (s_obj[k].d232 + s_obj[k].d8 / 3.0 < hh * sin(r) + x)
+            s_obj[n].d232 = s_obj[k].d8 / 3.0 + s_obj[k].d232 + s_obj[n].d8 / -100.0
+                            + sin(r) * h * -0.5;
+    } else if (s_obj[n].i76 == 1) {
+        double h = s_obj[n].d16;
+        r = (s_obj[n].d64 / 180.0) * 3.141592653589793;
+        k = s_obj[n].i72;
+        x = s_obj[n].d232;
+        if (h * -0.5 * sin(r) + x < s_obj[k].d232 + s_obj[k].d8 / -3.0) {
+            x = s_obj[k].d8 / -3.0 + s_obj[k].d232 + s_obj[n].d8 / 100.0 + sin(r) * h * 0.5;
+            s_obj[n].d232 = x;
+        }
+        double lim = (s_obj[k].d8 + s_obj[k].d8) / 3.0;
+        if (s_obj[k].d232 + lim < h * -0.5 * sin(r) + x)
+            s_obj[n].d232 = lim + s_obj[k].d232 + s_obj[n].d8 / -100.0 + sin(r) * h * 0.5;
+    } else
+        goto pixels;
+    k = s_obj[n].i72;
+    if (s_obj[n].i76 == 0) {
+        double y0 = s_obj[k].d16 / -3.0 + s_obj[k].d240;
+        r = (s_obj[n].d56 / 180.0) * 3.141592653589793;
+        double b = (s_obj[k].d8 + s_obj[k].d8) / -3.0 + s_obj[k].d232;
+        s_obj[n].d240 = y0 + (s_obj[n].d232 - b) * tan(r) + s_obj[n].d16 * 0.5 / cos(r);
+    } else if (s_obj[n].i76 == 1) {
+        double y0 = s_obj[k].d16 / -3.0 + s_obj[k].d240;
+        r = (s_obj[n].d64 / 180.0) * 3.141592653589793;
+        double b = (s_obj[k].d8 + s_obj[k].d8) / 3.0 + s_obj[k].d232;
+        s_obj[n].d240 = y0 + (b - s_obj[n].d232) * tan(r) + s_obj[n].d16 * 0.5 / cos(r);
+    }
+pixels:
+    {
+        double y = s_obj[n].d240;
+        x = s_obj[n].d232;
+        s_obj[n].d160 = y;
+        s_obj[n].d104 = y - s_obj[s_obj[n].i72].d240;
+        s_obj[n].i348 = (int)(CENTRX + x / ENLARGE + 0.5);
+        s_obj[n].i352 = (int)(CENTRY - y / ENLARGE + 0.5);
+        s_obj[n].d152 = x;
+    }
+}
+
+/* Block n's velocity on its base: on a board it cannot move down; on a
+ * slope a velocity into the face is projected onto it (mode 0 from the
+ * initial velocity d248/d256, mode 1 the current one). mode 1: a block
+ * moving off the face leaves the slope (i80 = -1); on a left-rising
+ * slope it is projected as well (vendor). */
+void deal_mukuai_sudu(int n, int mode)
+{
+    S_OBJ* o = &s_obj[n];
+    S_OBJ* p;
+    double r, u;
+
+    if (mode == 0) {
+        if (o->i0 != 2)
+            return;
+        p = &s_obj[o->i72];
+        if (p->i0 == 3) {
+            if (o->d176 >= 0.0)
+                return;
+            o->d176 = 0;
+        }
+        if (p->i0 != 4)
+            return;
+        if (p->i76 == 0) {
+            double a = p->d56;
+            r = (a / 180.0) * 3.141592653589793;
+            if ((p->d168 - o->d168) * sin(r) + cos(r) * o->d176 <= LITTLE_D) {
+                double pv = p->d248;
+                r = (a * 3.141592653589793) / 180.0;
+                double c = cos(r);
+                u = (o->d248 - pv) * c;
+                u = u + sin(r) * o->d256;
+                o->d168 = pv + c * u;
+                o->d176 = u * sin(r);
+            }
+        } else if (p->i76 == 1) {
+            double a = p->d64;
+            r = (a / 180.0) * 3.141592653589793;
+            if ((o->d168 - p->d168) * sin(r) + cos(r) * o->d176 <= LITTLE_D) {
+                double pv = p->d248;
+                r = (a * 3.141592653589793) / -180.0 + 3.141592653589793;
+                double c = cos(r);
+                u = (o->d248 - pv) * c;
+                u = u + sin(r) * o->d256;
+                o->d168 = pv + c * u;
+                o->d176 = u * sin(r);
+            }
+        }
+        return;
+    }
+    if (mode != 1 || o->i0 != 2)
+        return;
+    p = &s_obj[o->i72];
+    if (p->i0 == 3) {
+        if (o->i80 != -1 && o->d176 < 0.0)
+            o->d176 = 0;
+        return;
+    }
+    if (p->i0 != 4 || o->i80 == -1)
+        return;
+    if (p->i76 == 0) {
+        double a = p->d56;
+        double pv = p->d168;
+        double v = o->d168;
+        double vy = o->d176;
+        r = (a / 180.0) * 3.141592653589793;
+        if (LITTLE_D < (pv - v) * sin(r) + vy * cos(r)) {
+            o->i80 = -1;
+            return;
+        }
+        r = (a * 3.141592653589793) / 180.0;
+        double c = cos(r);
+        u = (v - pv) * c;
+        u = u + vy * sin(r);
+        o->d168 = pv + c * u;
+        o->d176 = u * sin(r);
+    } else if (p->i76 == 1) {
+        double a = p->d64;
+        double pv = p->d168;
+        double v = o->d168;
+        double vy = o->d176;
+        double dv = v - pv;
+        r = (a / 180.0) * 3.141592653589793;
+        if (LITTLE_D < dv * sin(r) + vy * cos(r)) {
+            r = (a * 3.141592653589793) / -180.0 + 3.141592653589793;
+            double c = cos(r);
+            u = dv * c + vy * sin(r);
+            o->d168 = pv + c * u;
+            o->i80 = -1;
+            o->d176 = u * sin(r);
+        } else {
+            r = (a * 3.141592653589793) / -180.0 + 3.141592653589793;
+            double c = cos(r);
+            u = dv * c + vy * sin(r);
+            o->d168 = pv + c * u;
+            o->d176 = u * sin(r);
+        }
+    }
+}
+
+/* Friction of ball n on the track it touches (TB[tb_adj_n], found by
+ * tb_get_no: a*x + b*y + c = 0, angle [4], ends [5..8], kinetic and
+ * static friction [9], [10]); the normal and friction forces are noted
+ * in s_obj_force[n] for the vectors. A ball that would reverse within
+ * the step stops (v_stopped), unless it hangs on a rod or rope. */
+int tb_moca_f(int n)
+{
+    S_OBJ* o = &s_obj[n];
+    double fx = o->d200;
+    double fy = o->d208;
+    double vx = o->d168;
+    double vy = o->d176;
+    double f, fs, mu;
+
+    if (tb_have != 1)
+        return 0;
+    int k = tb_adj_n;
+    double a = TB[k][4];
+    S_OBJ_FORCE* F;
+    if (fabs(a) < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
+        /* horizontal */
+        if (!(o->d160 + o->d288 * -0.99 <= TB[k][6]) && o->d176 > 0.0)
+            return 0;
+        if (o->d160 + o->d288 * 0.99 < TB[k][6] && o->d176 < 0.0)
+            return 0;
+        mu = TB[k][9];
+        f = fabs(o->d208 * mu);
+        F = &s_obj_force[n];
+        if (o->d168 > 0.0)
+            F->d1968 = -f;
+        else if (o->d168 < 0.0)
+            F->d1968 = f;
+        F->d848[k] = -fy;
+        F->d8 = F->d8 - fy;
+        F->d1976 = 0;
+        F->d1984 = 0;
+        F->i1992 = 1;
+        if (fabs(vx) < LITTLE_D) {
+            fs = fabs(fy * TB[k][10]);
+            F->i1992 = 2;
+            if (f < fs)
+                f = fs;
+            if (fx > 0.0) {
+                f = fx - f;
+                if (f <= 0.0) {
+                    o->d200 = 0;
+                    return 0;
+                }
+            } else {
+                f = f + fx;
+                if (f >= 0.0) {
+                    o->d200 = 0;
+                    return 0;
+                }
+            }
+            o->d200 = f;
+            return 0;
+        }
+        if (vx > 0.0)
+            o->d200 = fx - f;
+        else if (vx < 0.0)
+            o->d200 = fx + f;
+        if (vx * (vx + (o->d200 / o->d216) * S_movin) < -LITTLE_D && LITTLE_D < mu) {
+            if (about_obj_lian_sheng_gan(n) == 0) {
+                v_stopped = 1;
+                o->d168 = 0;
+                F->i1992 = 2;
+                o->d200 = 0;
+            }
+        }
+        use_tb = 1;
+        return 0;
+    }
+    if (fabs(fabs(a) - 1.5707963267948966) < LITTLE_RAD
+        || fabs(fabs(a) - 4.71238898038469) < LITTLE_RAD) {
+        /* vertical */
+        if (TB[k][5] < o->d152 + o->d288 * -0.99 && o->d168 > 0.0)
+            return 0;
+        if (o->d152 + o->d288 * 0.99 < TB[k][5] && o->d168 < 0.0)
+            return 0;
+        mu = TB[k][9];
+        f = fabs(o->d200 * mu);
+        F = &s_obj_force[n];
+        if (o->d176 > 0.0)
+            F->d1976 = -f;
+        else if (o->d176 < 0.0)
+            F->d1976 = f;
+        F->d688[k] = -fx;
+        F->d1984 = 1.5707963267948966;
+        F->d0 = F->d0 - fx;
+        F->d1968 = 0;
+        F->i1992 = 1;
+        if (fabs(vy) < LITTLE_D) {
+            fs = fabs(fx * TB[k][10]);
+            F->i1992 = 2;
+            if (f < fs)
+                f = fs;
+            if (fy > 0.0) {
+                f = fy - f;
+                if (f <= 0.0) {
+                    o->d208 = 0;
+                    return 0;
+                }
+            } else {
+                f = f + fy;
+                if (f >= 0.0) {
+                    o->d208 = 0;
+                    return 0;
+                }
+            }
+            o->d208 = f;
+            return 0;
+        }
+        if (vy > 0.0)
+            o->d208 = fy - f;
+        else if (vy < 0.0)
+            o->d208 = fy + f;
+        if (vy * (vy + (o->d208 / o->d216) * S_movin) < -LITTLE_D && LITTLE_D < mu) {
+            if (about_obj_lian_sheng_gan(n) == 0) {
+                v_stopped = 1;
+                o->d176 = 0;
+                F->i1992 = 2;
+                o->d208 = 0;
+            }
+        }
+        use_tb = 1;
+        return 0;
+    }
+    /* sloping: s, c as the vendor uses them */
+    double s = sin(a);
+    double c = cos(a);
+    mu = TB[k][9];
+    double N = fy * s - fx * c;
+    double fr = fabs(N * mu);
+    F = &s_obj_force[n];
+    F->d848[k] = s * -N;
+    F->d0 = F->d0 + c * N;
+    F->d8 = F->d8 + s * -N;
+    F->d688[k] = c * N;
+    double vt = vx * s + vy * c;
+    double ft = fx * s + fy * c;
+    fs = TB[k][10];
+    double frx = fabs(s * fr);
+    double fry = fabs(c * fr);
+    if (LITTLE_D < vx)
+        F->d1968 = -frx;
+    else if (vx < -LITTLE_D)
+        F->d1968 = frx;
+    if (LITTLE_D < vy)
+        F->d1976 = -fry;
+    else if (vy < -LITTLE_D)
+        F->d1976 = fry;
+    F->d1984 = a;
+    F->i1992 = 1;
+    if (LITTLE_D <= fabs(vt)) {
+        if (vx > 0.0)
+            o->d200 = fx - frx;
+        else if (vx < 0.0)
+            o->d200 = fx + frx;
+        if (o->d176 > 0.0)
+            o->d208 = o->d208 - fry;
+        else if (o->d176 < 0.0)
+            o->d208 = fry + o->d208;
+        if (vt * (vt + ((s * o->d200 + c * o->d208) / o->d216) * S_movin) < -LITTLE_D
+            && LITTLE_D < mu) {
+            if (about_obj_lian_sheng_gan(n) == 0) {
+                v_stopped = 1;
+                F->i1992 = 2;
+                o->d200 = fx - s * ft;
+                o->d208 = fy - c * ft;
+                o->d176 = 0;
+                o->d168 = 0;
+            }
+        }
+        use_tb = 1;
+        return 0;
+    }
+    F->i1992 = 2;
+    if (fr < fabs(N * fs))
+        fr = fabs(N * fs);
+    if (ft > 0.0) {
+        fr = ft - fr;
+        if (!(fr > 0.0))
+            fr = 0.0;
+    } else {
+        fr = fr + ft;
+        if (!(fr < 0.0))
+            fr = 0.0;
+    }
+    o->d208 = fy - c * (ft - fr);
+    o->d200 = fx - s * (ft - fr);
+    return 0;
+}
+
+/* Friction between a block and its base, seen from either side.
+ * n a slope: the reaction of its blocks (mukuai_ya normal, mukuai_moca
+ * friction; a block stuck to it, i80 1, adds its mass and force).
+ * n a board: the friction of its sliding blocks (coefficient d32) and
+ * the stuck blocks' mass and force. n a block: whether it is still on
+ * its base (else i80 = -1, returns -1), the normal force on it and the
+ * base's friction; a block that would come to rest relative to its base
+ * sticks (i80 1), unless it hangs on a rod or rope. Returns 3 when the
+ * friction left it moving. */
+int f_moca_with_mukuai(int n)
+{
+    S_OBJ* o = &s_obj[n];
+    double fx = o->d200;
+    double fy = o->d208;
+    double vx = o->d168;
+    double vy = o->d176;
+    int i, k;
+    double r, s, c, N, fr, vn;
+    S_OBJ_FORCE* F;
+
+    if (o->i0 == 4) {
+        for (i = 0; i < 50; i++) {
+            S_OBJ* b = &s_obj[i];
+            if (b->i0 == 0)
+                return 0;
+            if (b->i0 != 2 || n != b->i72)
+                continue;
+            if (b->i80 == 0) {
+                if (s_obj[n].i76 == 0) {
+                    r = (s_obj[n].d56 / 180.0) * 3.141592653589793;
+                    s = sin(r);
+                    c = cos(r);
+                    double ny = s_obj[n].d208 - c * mukuai_ya[n];
+                    s_obj[n].d200 = fx + s * mukuai_ya[n] + c * mukuai_moca[n];
+                    s_obj[n].d208 = ny + s * mukuai_moca[n];
+                } else {
+                    if (s_obj[n].i76 != 1)
+                        return 0;
+                    r = (s_obj[n].d64 / 180.0) * 3.141592653589793;
+                    s = sin(r);
+                    c = cos(r);
+                    double ny = s_obj[n].d208 - c * mukuai_ya[n];
+                    s_obj[n].d200 = (fx - s * mukuai_ya[n]) - c * mukuai_moca[n];
+                    s_obj[n].d208 = ny + s * mukuai_moca[n];
+                }
+                return 0;
+            }
+            if (b->i80 == 1) {
+                double bf = s_obj[i].d200;
+                double m = s_obj[i].d216;
+                s_obj[n].d208 = s_obj[n].d208 + s_obj[i].d208;
+                s_obj[n].d216 = s_obj[n].d216 + m;
+                s_obj[n].d200 = s_obj[n].d200 + bf;
+                return 0;
+            }
+        }
+        return 0;
+    }
+    if (o->i0 == 3) {
+        double sum = 0.0;
+        /* vendor: the loop goes on while s_obj[n] (not s_obj[i]) exists */
+        i = 0;
+        do {
+            S_OBJ* b = &s_obj[i];
+            if (b->i0 == 2 && n == b->i72) {
+                if (b->i80 == 0) {
+                    if (b->d168 - s_obj[n].d168 > LITTLE_D)
+                        sum = sum + fabs(b->d208 * s_obj[n].d32);
+                    else if (b->d168 - s_obj[n].d168 < -LITTLE_D)
+                        sum = sum - fabs(b->d208 * s_obj[n].d32);
+                } else if (b->i80 == 1) {
+                    s_obj[n].d216 = s_obj[n].d216 + b->d216;
+                    if (b->i92 == 1)
+                        s_obj[n].d200 = s_obj[n].d200 + b->d200;
+                    else
+                        s_obj[n].d200 = s_obj[n].d200 - s_obj_force[i].d1968;
+                }
+            }
+            if (i == 49)
+                break;
+            i++;
+        } while (s_obj[n].i0 != 0);
+        s_obj[n].d200 = sum + s_obj[n].d200;
+        return 0;
+    }
+    if (o->i0 != 2)
+        return 0;
+
+    k = o->i72;
+    S_OBJ* p = &s_obj[k];
+    if (p->i0 == 4) {
+        double pa = p->d328;
+        double xb, xl, xr, y, yf, vxx, vy2;
+        F = &s_obj_force[n];
+        if (p->i76 == 0) {
+            r = (p->d56 / 180.0) * 3.141592653589793;
+            s = sin(r);
+            c = cos(r);
+            double pw = p->d8;
+            double h = o->d16;
+            xb = o->d152 + s * h * 0.5;
+            xl = p->d152 + (pw + pw) / -3.0;
+            if (xb < xl)
+                goto off;
+            xr = p->d152 + pw / 3.0;
+            if (xr < xb)
+                goto off;
+            y = o->d160;
+            yf = p->d160 + p->d16 / -3.0 + (s * (o->d152 - xl)) / c + (h * 0.5) / c;
+            if (yf + h / 20.0 < y || y < yf + h / -20.0)
+                goto off;
+            if (LITTLE_D < s * (p->d168 - vx) + vy * c)
+                goto leave;
+            double m = o->d216;
+            F->d1984 = r;
+            N = fx * s - c * (fy + ((pa * s) / c) * m);
+            double nx = s * -N;
+            double ny = c * N;
+            F->d1648[k] = nx;
+            F->d1808[k] = ny;
+            F->d0 = F->d0 + nx;
+            F->d8 = F->d8 + ny;
+            if (N < 0.0) {
+                F->d8 = F->d8 - ny;
+                F->d1808[k] = 0;
+                o->i80 = -1;
+                F->d0 = F->d0 - nx;
+                F->d1648[k] = 0;
+                return -1;
+            }
+            if (N > 0.0 && xl <= xb && xb <= xr && y <= yf + o->d8 / 20.0
+                && yf + o->d8 / -20.0 <= y && o->i80 == -1 && o->i92 != 1)
+                o->i80 = 0;
+            double v = s_obj[n].d176;
+            double f = s_obj[n].d200;
+            int k2 = s_obj[n].i72;
+            ny = ny + s_obj[n].d208;
+            mukuai_ya[k2] = N;
+            s_obj[n].d200 = f - s * N;
+            mukuai_xiemian_fy[n] = ny;
+            s_obj[n].d208 = ny;
+            if (fabs(v) < LITTLE_D) {
+                fr = fabs(N * s_obj[k2].d32);
+                if (fabs(ny) <= s * fr && about_obj_lian_sheng_gan(n) == 0)
+                    goto stick;
+            } else
+                fr = 0.0;
+            v = s_obj[n].d176;
+            vn = vy + (s_obj[n].d208 / s_obj[n].d216) * S_movin;
+            if (v > 0.0 && vn < 0.0) {
+                F->i1992 = 2;
+                return 3;
+            }
+            if (v < 0.0 && vn > 0.0) {
+                F->i1992 = 2;
+                return 3;
+            }
+            if (v < 0.0)
+                fr = fabs(N * s_obj[s_obj[n].i72].d32);
+            else if (v > 0.0)
+                fr = -fabs(N * s_obj[s_obj[n].i72].d32);
+            double ny2 = s_obj[n].d208 + fr * s;
+            m = s_obj[n].d216;
+            vxx = s_obj[n].d176;
+            mukuai_moca[s_obj[n].i72] = -fr;
+            s_obj[n].d200 = s_obj[n].d200 + fr * c;
+            F->i1992 = 1;
+            F->d1968 = fr * c;
+            F->d1976 = fr * s;
+            F->d1984 = r;
+            vy2 = vy + S_movin * ((ny2 * 0.8) / m);
+            s_obj[n].d208 = ny2;
+        } else {
+            if (p->i76 != 1)
+                return 0;
+            r = (p->d64 / 180.0) * 3.141592653589793;
+            s = sin(r);
+            c = cos(r);
+            double pw = p->d8;
+            double h = o->d16;
+            xb = o->d152 + s * h * -0.5;
+            xl = p->d152 + pw / -3.0;
+            if (xb < xl)
+                goto off;
+            xr = p->d152 + (pw + pw) / 3.0;
+            if (xr < xb)
+                goto off;
+            y = o->d160;
+            yf = p->d160 + p->d16 / -3.0 + (s * (xr - o->d152)) / c + (h * 0.5) / c;
+            double yhi = yf + h / 20.0;
+            if (yhi < y || y < yf + h / -20.0)
+                goto off;
+            if (LITTLE_D < s * (vx - p->d168) + vy * c)
+                goto leave;
+            double m = o->d216;
+            F->d1984 = 3.141592653589793 - r;
+            N = s * -fx - c * (fy + ((s * -pa) / c) * m);
+            double ny = c * N;
+            double nx = s * N;
+            F->d1808[k] = ny;
+            F->d1648[k] = nx;
+            F->d0 = F->d0 + nx;
+            F->d8 = F->d8 + ny;
+            if (N < 0.0) {
+                F->d8 = F->d8 - ny;
+                F->d1808[k] = 0;
+                o->i80 = -1;
+                F->d0 = F->d0 - nx;
+                F->d1648[k] = 0;
+                return -1;
+            }
+            if (N > 0.0 && xl <= xb && xb <= xr && y <= yhi && o->i80 == -1 && o->i92 != 1)
+                o->i80 = 0;
+            double v = s_obj[n].d176;
+            double f = s_obj[n].d200;
+            int k2 = s_obj[n].i72;
+            ny = ny + s_obj[n].d208;
+            mukuai_ya[k2] = N;
+            s_obj[n].d200 = nx + f;
+            mukuai_xiemian_fy[n] = ny;
+            s_obj[n].d208 = ny;
+            if (fabs(v) < LITTLE_D) {
+                fr = fabs(N * s_obj[k2].d32);
+                if (fabs(ny) <= s * fr && about_obj_lian_sheng_gan(n) == 0)
+                    goto stick;
+            } else
+                fr = 0.0;
+            v = s_obj[n].d176;
+            vn = vy + (s_obj[n].d208 / s_obj[n].d216) * S_movin;
+            if (v > 0.0 && vn < 0.0) {
+                F->i1992 = 2;
+                return 3;
+            }
+            if (v < 0.0 && vn > 0.0) {
+                F->i1992 = 2;
+                return 3;
+            }
+            if (v < 0.0)
+                fr = fabs(N * s_obj[s_obj[n].i72].d32);
+            else if (v > 0.0)
+                fr = -fabs(N * s_obj[s_obj[n].i72].d32);
+            double ny2 = s_obj[n].d208 + fr * s;
+            m = s_obj[n].d216;
+            vxx = s_obj[n].d176;
+            mukuai_moca[s_obj[n].i72] = -fr;
+            s_obj[n].d200 = s_obj[n].d200 - fr * c;
+            F->d1968 = c * -fr;
+            F->d1976 = fr * s;
+            F->d1984 = r;
+            F->i1992 = 1;
+            s_obj[n].d208 = ny2;
+            vy2 = vy + S_movin * ((ny2 * 0.8) / m);
+        }
+        if (vxx > 0.0) {
+            if (vy2 >= 0.0)
+                goto moving;
+        } else {
+            if (vxx >= 0.0)
+                return 0;
+            if (vy2 <= 0.0)
+                goto moving;
+        }
+        if (about_obj_lian_sheng_gan(n) == 0) {
+            s_obj[n].i80 = 1;
+            s_obj[n].d200 = fx;
+            F->i1992 = 2;
+            s_obj[n].d208 = fy;
+            return 0;
+        }
+        goto moving;
+    stick:
+        F->i1992 = 2;
+        s_obj[n].d208 = fy;
+        s_obj[n].i80 = 1;
+        s_obj[n].d200 = fx;
+        return 0;
+    off:
+        s_obj[n].i80 = -1;
+        return -1;
+    leave:
+        o->i80 = -1;
+        return -1;
+    }
+    if (p->i0 != 3)
+        return 0;
+
+    /* on a board */
+    {
+        double w = o->d8;
+        double pw = p->d8;
+        double px = p->d152;
+        double x = o->d152;
+        double xl = px + pw * -0.5 + w / -5.0;
+        if (x < xl || px + pw * 0.5 + w / 5.0 < x) {
+            if (s_obj[n].i92 != 1) {
+                s_obj[n].i80 = -1;
+                return -1;
+            }
+        } else {
+            double h = o->d16;
+            double ytop = p->d16 * 0.5 + p->d160;
+            double yb = h * -0.5 + o->d160;
+            if (ytop + h / 20.0 < yb || yb < ytop + h / -20.0) {
+                if (s_obj[n].i92 != 1) {
+                    s_obj[n].i80 = -1;
+                    return -1;
+                }
+            }
+        }
+        if (LITTLE_D < vy && s_obj[n].i92 != 1) {
+            s_obj[n].i80 = -1;
+            return -1;
+        }
+        if (-1e-10 < o->d208)
+            return 0;
+        if (0.0 < o->d208 && s_obj[n].i92 != 1) {
+            s_obj[n].i80 = -1;
+            return -1;
+        }
+        if (o->d208 <= 0.0 && xl <= x && x <= px + pw * 0.5 + w / 5.0) {
+            double h = s_obj[n].d16;
+            double ytop = s_obj[k].d16 * 0.5 + s_obj[k].d160;
+            double yb = h * -0.5 + s_obj[n].d160;
+            if (yb <= ytop + h / 20.0 && ytop + h / -20.0 <= yb && s_obj[n].i80 == -1
+                && s_obj[n].i92 != 1)
+                s_obj[n].i80 = 0;
+        }
+        F = &s_obj_force[n];
+        k = s_obj[n].i72;
+        double f = s_obj[n].d208;
+        double mu = s_obj[k].d32;
+        F->d1488[k] = -f;
+        F->d8 = F->d8 - f;
+        if (mu < 1e-10)
+            return 0;
+        if (s_obj[n].i92 == 1) {
+            s_obj[n].i80 = 1;
+            s_obj[n].d200 = fx;
+            return 0;
+        }
+        double v = s_obj[n].d168;
+        double pv = s_obj[k].d168;
+        fr = fabs(fy * mu);
+        if (pv < v)
+            F->d1968 = -fr;
+        else if (v < pv)
+            F->d1968 = fr;
+        double dv = v - pv;
+        F->d1976 = 0;
+        F->d1984 = 0;
+        F->i1992 = 1;
+        if (fabs(dv) < LITTLE_D && LITTLE_D < mu) {
+            if (fabs(s_obj[n].d200 / s_obj[n].d264) < LITTLE_D && about_obj_lian_sheng_gan(n) == 0) {
+                s_obj[n].i80 = 1;
+                F->d1968 = 0;
+                F->i1992 = 1;
+                return 0;
+            }
+            if (start_key == 0 && about_obj_lian_sheng_gan(n) == 0)
+                s_obj[n].i80 = 1;
+            f = s_obj[n].d200;
+            if (f > 0.0) {
+                if (f - fr > 0.0) {
+                    s_obj[n].d200 = f - fr;
+                    F->d1968 = -fr;
+                    F->i1992 = 1;
+                    return 3;
+                }
+            } else if (fr + f < 0.0) {
+                s_obj[n].d200 = fr + f;
+                F->d1968 = fr;
+                F->i1992 = 1;
+                return 3;
+            }
+            F->d1968 = -fx;
+            s_obj[n].d200 = 0;
+            if (about_obj_lian_sheng_gan(n) == 0)
+                s_obj[n].i80 = 1;
+            F->i1992 = 1;
+            return 3;
+        }
+        vn = vx + (s_obj[n].d200 / s_obj[n].d216) * S_movin;
+        if (dv > 0.0) {
+            if (vn - pv < 0.0) {
+                F->i1992 = 2;
+                return 3;
+            }
+            fr = 0.0 - fr;
+        } else {
+            if (dv < 0.0 && vn - pv > 0.0) {
+                F->i1992 = 2;
+                return 3;
+            }
+            if (dv >= 0.0)
+                fr = 0.0;
+            else
+                fr = fr + 0.0;
+        }
+        f = fr + s_obj[n].d200;
+        double m = s_obj[n].d216;
+        double pv2 = s_obj[s_obj[n].i72].d168;
+        double v2 = s_obj[n].d168;
+        F->d1968 = fr;
+        F->i1992 = 1;
+        s_obj[n].d200 = f;
+        vn = vx + S_movin * ((f * 8.0) / m);
+        F->d1976 = 0;
+        F->d1984 = 0;
+        if (v2 - pv2 > 0.0) {
+            if (vn - pv2 >= 0.0)
+                goto moving;
+        } else {
+            if (v2 - pv2 >= 0.0)
+                return 0;
+            if (vn - pv2 <= 0.0)
+                goto moving;
+        }
+        if (about_obj_lian_sheng_gan(n) == 0) {
+            s_obj[n].i80 = 1;
+            s_obj[n].d200 = fx;
+            F->i1992 = 2;
+            return 0;
+        }
+    }
+moving:
+    s_obj[n].i80 = 0;
+    return 0;
+}
+
+/* Block n hits another block on the same board (sideways only): the
+ * velocities along the line between them are exchanged as in bump();
+ * a block stuck to a board (i92 1) moves with all of the board's load. */
+int bump_mukuai(int n)
+{
+    S_OBJ* o = &s_obj[n];
+    if (o->i116 == 0)
+        return 0;
+    if (o->i0 != 2)
+        return 0;
+    int k = o->i72;
+    if (s_obj[k].i0 != 3)
+        return 0;
+    if (o->i92 == 1)
+        return 0;
+    double m1 = o->d264;
+    double h = 1.5707963267948966;
+    double tp = 6.283185307179586;
+    for (int i = 0; i < 50; i++) {
+        S_OBJ* b = &s_obj[i];
+        if (b->i0 == 0)
+            return 0;
+        if (n == i || b->i116 == 0 || b->i0 != 2 || k != b->i72)
+            continue;
+        double m2;
+        if (b->i92 == 1) {
+            m2 = s_obj[k].d264;
+            for (int j = 0; j < 50; j++) {
+                if (s_obj[j].i0 == 0)
+                    break;
+                if (s_obj[j].i92 == 1 && k == s_obj[j].i72)
+                    m2 = m2 + s_obj[j].d264;
+            }
+        } else
+            m2 = b->d264;
+        double dx = b->d152 - s_obj[n].d152;
+        double d = fabs(dx);
+        if (!(d < b->d8 * 0.5 + s_obj[n].d8 * 0.5) || !(LITTLE_D < d))
+            continue;
+        if (o->i92 == 0)
+            s_obj[n].i80 = 0;
+        if (b->i92 == 0)
+            b->i80 = 0;
+        double a = asin(0.0 / d);
+        if (dx < 0.0)
+            a = 3.141592653589793 - a;
+        if (a < 0.0)
+            a = a + 6.283185307179586;
+        double a2 = a + h;
+        if (tp <= a2)
+            a2 = a2 - tp;
+        double c1 = cos(a2);
+        double c2 = cos(a);
+        double c3 = cos(a2 - h);
+        double c4 = cos(h - a);
+        double vb = c2 * b->d168 + c4 * b->d176;
+        double va = c2 * s_obj[n].d168 + c4 * s_obj[n].d176;
+        double e = fabs((1.0 - s_obj[n].d128) * (1.0 - b->d128));
+        double u = (((m2 * vb + m1 * va) - m1 * vb * e) + m1 * va * e) / (m2 + m1);
+        double wb = b->d8;
+        double wo = s_obj[n].d8;
+        double va2 = c1 * (c1 * s_obj[n].d168 + c3 * s_obj[n].d176) + c2 * (u + e * (vb - va));
+        double xo = s_obj[n].d152;
+        double xb0 = b->d152;
+        b->d168 = c1 * (c1 * b->d168 + c3 * b->d176) + c2 * u;
+        s_obj[n].d168 = va2;
+        double vbx = b->d168;
+        b->d312 = vbx;
+        s_obj[n].d312 = va2;
+        double xb = c2 * (wb * 0.5 + wo * 0.5) + xo + vbx * S_movin;
+        b->d152 = xb;
+        if (b->i92 != 1)
+            return 0;
+        int k2 = b->i72;
+        s_obj[k2].d168 = vbx;
+        s_obj[k2].d152 = xb - b->d96;
+        s_obj[k2].d312 = b->d168;
+        for (int j = 0; j < 50; j++) {
+            if (s_obj[j].i0 == 0)
+                return 0;
+            if (j != i && s_obj[j].i92 == 1 && s_obj[j].i72 == b->i72)
+                s_obj[j].d152 = s_obj[j].d152 + (xb - xb0);
+        }
+        return 0;
+    }
+    return 0;
+}
+
+/* After a pulley is deleted (the first unused hua_lun entry): it is
+ * taken out of the ropes' pulley lists, the higher indices renumbered,
+ * and the table closed up. (vendor: the rope loop runs to 50, past
+ * E_SH_name[20], until an empty name.) */
+void deal_hua_lun_data()
+{
+    int idx, r, j, m, cnt;
+
+    for (idx = 0; hua_lun[idx].i0 != 0; ) {
+        idx++;
+        if (idx == 19)
+            return;
+    }
+    for (r = 0; r < 50; r++) {
+        if (E_SH_name[r] == "")
+            break;
+        E_SH_HUA_LUN* h = &e_sh_hua_lun[r];
+        cnt = h->i80;
+        if (cnt <= 0)
+            continue;
+        for (j = 0; j < 19; j++) {
+            if (h->i0[j] == idx) {
+                m = j + 1;
+                if (j < 19) {
+                    h->i0[j] = h->i0[m];
+                    while (m < cnt) {
+                        if (m == 19)
+                            break;
+                        m++;
+                        h->i0[m - 1] = h->i0[m];
+                    }
+                    h->i80 = cnt - 1;
+                } else
+                    h->i80 = cnt - 1;
+                cnt--;
+                if (cnt <= j + 1)
+                    break;
+            } else if (cnt <= j + 1)
+                break;
+        }
+        for (m = 0; m < cnt; m++)
+            if (idx < h->i0[m])
+                h->i0[m]--;
+    }
+    for (; idx < 19; idx++) {
+        hua_lun[idx].d8 = hua_lun[idx + 1].d8;
+        hua_lun[idx].d16 = hua_lun[idx + 1].d16;
+        hua_lun[idx].i24 = hua_lun[idx + 1].i24;
+        hua_lun[idx].i0 = hua_lun[idx + 1].i0;
+        hua_lun[idx].s28 = hua_lun[idx + 1].s28;
+        hua_lun[idx].s32 = hua_lun[idx + 1].s32;
+    }
+}
+
+/* Closes up the nail table at its first unused entry. */
+void deal_ding_zi_data()
+{
+    for (int i = 0; i < 19; i++) {
+        if (ding_zi[i].i0 != 0)
+            continue;
+        for (; i < 19; i++) {
+            ding_zi[i].i0 = ding_zi[i + 1].i0;
+            ding_zi[i].d8 = ding_zi[i + 1].d8;
+            ding_zi[i].d16 = ding_zi[i + 1].d16;
+            ding_zi[i].s24 = ding_zi[i + 1].s24;
+        }
+        return;
+    }
+}
+
+/* Closes up the label table at every unused entry (i40 0). */
+void deal_zhu_shi()
+{
+    for (int i = 0; i < 100; i++) {
+        if (zhu_shi[i].i40 != 0 || i >= 99)
+            continue;
+        for (int j = i; j != 99; j++) {
+            zhu_shi[j].i4 = zhu_shi[j + 1].i4;
+            zhu_shi[j].i8 = zhu_shi[j + 1].i8;
+            zhu_shi[j].i12 = zhu_shi[j + 1].i12;
+            zhu_shi[j].i0 = zhu_shi[j + 1].i0;
+            zhu_shi[j].s16 = zhu_shi[j + 1].s16;
+            zhu_shi[j].i20 = zhu_shi[j + 1].i20;
+            zhu_shi[j].i24 = zhu_shi[j + 1].i24;
+            zhu_shi[j].s28 = zhu_shi[j + 1].s28;
+            zhu_shi[j].i32 = zhu_shi[j + 1].i32;
+            zhu_shi[j].s36 = zhu_shi[j + 1].s36;
+            zhu_shi[j].i40 = zhu_shi[j + 1].i40;
+            zhu_shi[j].s44 = zhu_shi[j + 1].s44;
+            zhu_shi[j].s48 = zhu_shi[j + 1].s48;
+            zhu_shi[j].s52 = zhu_shi[j + 1].s52;
+        }
+    }
+}
+
+/* The force-field tables: rows whose name is empty are closed up. */
+#define VLM_DEAL_TAB(fn, TAB, NAME, COLS) \
+    void fn() \
+    { \
+        for (int i = 0; i < 20; i++) { \
+            if (NAME[i] == "") { \
+                for (int j = i; j < 19; j++) { \
+                    for (int c = 0; c < COLS; c++) \
+                        TAB[j][c] = TAB[j + 1][c]; \
+                    NAME[j] = NAME[j + 1]; \
+                } \
+            } \
+        } \
+    }
+VLM_DEAL_TAB(deal_zz_data, ZZ, ZZ_name, 7)
+VLM_DEAL_TAB(deal_ct_data, CT, CT_name, 7)
+VLM_DEAL_TAB(deal_tb_data, TB, TB_name, 11)
+VLM_DEAL_TAB(deal_ba_data, BA, BA_name, 6)
+VLM_DEAL_TAB(deal_ea_data, EA, EA_name, 6)
+VLM_DEAL_TAB(deal_MMM_data, MMM, MMM_name, 3)
+VLM_DEAL_TAB(deal_ee_data, EE, EE_name, 3)
+#undef VLM_DEAL_TAB
+
+/* Closes up the object table at its first unused entry (with the
+ * pictures' animation state), renumbering the blocks' bases. */
+void deal_obj_data()
+{
+    int i, j;
+    for (i = 0; s_obj[i].i0 != 0; ) {
+        i++;
+        if (i == 49)
+            return;
+    }
+    if (DATA_OUT == i)
+        DATA_OUT = -1;
+    for (j = i; ; ) {
+        s_obj[j].i0 = s_obj[j + 1].i0;
+        s_obj[j].d8 = s_obj[j + 1].d8;
+        s_obj[j].d16 = s_obj[j + 1].d16;
+        s_obj[j].d24 = s_obj[j + 1].d24;
+        s_obj[j].d32 = s_obj[j + 1].d32;
+        s_obj[j].d40 = s_obj[j + 1].d40;
+        s_obj[j].d48 = s_obj[j + 1].d48;
+        s_obj[j].d56 = s_obj[j + 1].d56;
+        s_obj[j].d64 = s_obj[j + 1].d64;
+        s_obj[j].i72 = s_obj[j + 1].i72;
+        s_obj[j].i76 = s_obj[j + 1].i76;
+        s_obj[j].i80 = s_obj[j + 1].i80;
+        s_obj[j].i84 = s_obj[j + 1].i84;
+        s_obj[j].i88 = s_obj[j + 1].i88;
+        s_obj[j].i92 = s_obj[j + 1].i92;
+        s_obj[j].d96 = s_obj[j + 1].d96;
+        s_obj[j].d104 = s_obj[j + 1].d104;
+        s_obj[j].i112 = s_obj[j + 1].i112;
+        s_obj[j].i116 = s_obj[j + 1].i116;
+        s_obj[j].i120 = s_obj[j + 1].i120;
+        s_obj[j].d128 = s_obj[j + 1].d128;
+        s_obj[j].d136 = s_obj[j + 1].d136;
+        s_obj[j].d144 = s_obj[j + 1].d144;
+        s_obj[j].d152 = s_obj[j + 1].d152;
+        s_obj[j].d160 = s_obj[j + 1].d160;
+        s_obj[j].d168 = s_obj[j + 1].d168;
+        s_obj[j].d176 = s_obj[j + 1].d176;
+        s_obj[j].d184 = s_obj[j + 1].d184;
+        s_obj[j].d192 = s_obj[j + 1].d192;
+        s_obj[j].d200 = s_obj[j + 1].d200;
+        s_obj[j].d208 = s_obj[j + 1].d208;
+        s_obj[j].d216 = s_obj[j + 1].d216;
+        s_obj[j].d224 = s_obj[j + 1].d224;
+        s_obj[j].d232 = s_obj[j + 1].d232;
+        s_obj[j].d240 = s_obj[j + 1].d240;
+        s_obj[j].d248 = s_obj[j + 1].d248;
+        s_obj[j].d256 = s_obj[j + 1].d256;
+        s_obj[j].d264 = s_obj[j + 1].d264;
+        s_obj[j].d272 = s_obj[j + 1].d272;
+        s_obj[j].d280 = s_obj[j + 1].d280;
+        s_obj[j].d288 = s_obj[j + 1].d288;
+        s_obj[j].d296 = s_obj[j + 1].d296;
+        s_obj[j].d304 = s_obj[j + 1].d304;
+        s_obj[j].d312 = s_obj[j + 1].d312;
+        s_obj[j].d320 = s_obj[j + 1].d320;
+        s_obj[j].d328 = s_obj[j + 1].d328;
+        s_obj[j].d336 = s_obj[j + 1].d336;
+        s_obj[j].c344 = s_obj[j + 1].c344;
+        s_obj[j].i348 = s_obj[j + 1].i348;
+        s_obj[j].i352 = s_obj[j + 1].i352;
+        s_obj[j].i356 = s_obj[j + 1].i356;
+        s_obj[j].i360 = s_obj[j + 1].i360;
+        s_obj[j].i364[0] = s_obj[j + 1].i364[0];
+        s_obj[j].i364[1] = s_obj[j + 1].i364[1];
+        s_obj[j].i364[2] = s_obj[j + 1].i364[2];
+        s_obj[j].i376 = s_obj[j + 1].i376;
+        s_obj[j].i380 = s_obj[j + 1].i380;
+        s_obj[j].i384 = s_obj[j + 1].i384;
+        s_obj[j].i388 = s_obj[j + 1].i388;
+        s_obj[j].i392 = s_obj[j + 1].i392;
+        s_obj[j].i396 = s_obj[j + 1].i396;
+        s_obj[j].i400 = s_obj[j + 1].i400;
+        s_obj[j].i404 = s_obj[j + 1].i404;
+        s_obj[j].i408 = s_obj[j + 1].i408;
+        s_obj[j].c412 = s_obj[j + 1].c412;
+        s_obj[j].d416 = s_obj[j + 1].d416;
+        s_obj[j].d424 = s_obj[j + 1].d424;
+        s_obj[j].c432 = s_obj[j + 1].c432;
+        s_obj[j].c433 = s_obj[j + 1].c433;
+        s_obj[j].c434 = s_obj[j + 1].c434;
+        s_obj[j].c435 = s_obj[j + 1].c435;
+        s_obj[j].c436 = s_obj[j + 1].c436;
+        s_obj[j].c437 = s_obj[j + 1].c437;
+        s_obj[j].c438 = s_obj[j + 1].c438;
+        s_obj[j].c439 = s_obj[j + 1].c439;
+        s_obj[j].c440 = s_obj[j + 1].c440;
+        s_obj[j].c441 = s_obj[j + 1].c441;
+        s_obj[j].c442 = s_obj[j + 1].c442;
+        s_obj[j].c443 = s_obj[j + 1].c443;
+        s_obj[j].c444 = s_obj[j + 1].c444;
+        s_obj[j].c445 = s_obj[j + 1].c445;
+        s_obj[j].c446 = s_obj[j + 1].c446;
+        s_obj[j].c447 = s_obj[j + 1].c447;
+        s_obj[j].c448 = s_obj[j + 1].c448;
+        s_obj[j].c449 = s_obj[j + 1].c449;
+        s_obj[j].c450 = s_obj[j + 1].c450;
+        s_obj[j].c451 = s_obj[j + 1].c451;
+        s_obj[j].c452 = s_obj[j + 1].c452;
+        s_obj[j].c453 = s_obj[j + 1].c453;
+        s_obj[j].c454 = s_obj[j + 1].c454;
+        s_obj[j].c455 = s_obj[j + 1].c455;
+        s_obj[j].c456 = s_obj[j + 1].c456;
+        s_obj[j].c457 = s_obj[j + 1].c457;
+        s_obj[j].c458 = s_obj[j + 1].c458;
+        s_obj[j].c459 = s_obj[j + 1].c459;
+        s_obj[j].c460 = s_obj[j + 1].c460;
+        s_obj[j].c461 = s_obj[j + 1].c461;
+        s_obj[j].c462 = s_obj[j + 1].c462;
+        s_obj[j].c463 = s_obj[j + 1].c463;
+        s_obj[j].c464 = s_obj[j + 1].c464;
+        s_obj[j].c465 = s_obj[j + 1].c465;
+        s_obj[j].c466 = s_obj[j + 1].c466;
+        s_obj[j].c467 = s_obj[j + 1].c467;
+        s_obj[j].c468 = s_obj[j + 1].c468;
+        s_obj[j].c469 = s_obj[j + 1].c469;
+        s_obj[j].c470 = s_obj[j + 1].c470;
+        s_obj[j].c471 = s_obj[j + 1].c471;
+        s_obj[j].c472 = s_obj[j + 1].c472;
+        s_obj[j].c473 = s_obj[j + 1].c473;
+        s_obj[j].c474 = s_obj[j + 1].c474;
+        s_obj[j].c475 = s_obj[j + 1].c475;
+        s_obj[j].c476 = s_obj[j + 1].c476;
+        s_obj[j].s480 = s_obj[j + 1].s480;
+        s_obj[j].s484 = s_obj[j + 1].s484;
+        now_gif_frame[j] = now_gif_frame[j + 1];
+        now_gif_clock[j] = now_gif_clock[j + 1];
+        j++;
+        if (j > 48)
+            break;
+    }
+    for (j = 0; j < 50; j++) {
+        if (s_obj[j].i0 == 0)
+            return;
+        if (s_obj[j].i0 == 2 && i <= s_obj[j].i72)
+            s_obj[j].i72--;
+    }
+}
+
+/* Closes up the fixed-point table at its first unused entry. */
+void deal_gu_ding_dian()
+{
+    int i;
+    for (i = 0; i < 100; i++) {
+        if (gu_ding_dian[i].i0 != 0)
+            continue;
+        for (; i < 99; i++) {
+            gu_ding_dian[i].i0 = gu_ding_dian[i + 1].i0;
+            gu_ding_dian[i].d8 = gu_ding_dian[i + 1].d8;
+            gu_ding_dian[i].d16 = gu_ding_dian[i + 1].d16;
+            gu_ding_dian[i].i24 = gu_ding_dian[i + 1].i24;
+            gu_ding_dian[i].i28 = gu_ding_dian[i + 1].i28;
+            gu_ding_dian[i].d32 = gu_ding_dian[i + 1].d32;
+            gu_ding_dian[i].i40 = gu_ding_dian[i + 1].i40;
+            gu_ding_dian[i].i44 = gu_ding_dian[i + 1].i44;
+            gu_ding_dian[i].i48 = gu_ding_dian[i + 1].i48;
+            gu_ding_dian[i].i52 = gu_ding_dian[i + 1].i52;
+            gu_ding_dian[i].i56 = gu_ding_dian[i + 1].i56;
+            gu_ding_dian[i].s60 = gu_ding_dian[i + 1].s60;
+            gu_ding_dian[i].i64 = gu_ding_dian[i + 1].i64;
+            gu_ding_dian[i].i68 = gu_ding_dian[i + 1].i68;
+            gu_ding_dian[i].s72 = gu_ding_dian[i + 1].s72;
+            gu_ding_dian[i].i76 = gu_ding_dian[i + 1].i76;
+            gu_ding_dian[i].s80 = gu_ding_dian[i + 1].s80;
+            gu_ding_dian[i].c84 = gu_ding_dian[i + 1].c84;
+            gu_ding_dian[i].c85 = gu_ding_dian[i + 1].c85;
+            gu_ding_dian[i].s88 = gu_ding_dian[i + 1].s88;
+            gu_ding_dian[i].s92 = gu_ding_dian[i + 1].s92;
+            gu_ding_dian[i].s96 = gu_ding_dian[i + 1].s96;
+            gu_ding_dian[i].s100 = gu_ding_dian[i + 1].s100;
+            gu_ding_dian[i].s104 = gu_ding_dian[i + 1].s104;
+        }
+        return;
+    }
+}
+
+/* The index of the object (kind 1) or fixed point (kind 2) named name;
+ * -1 if none. */
+int obj_name_to_index(int kind, QString name)
+{
+    int i;
+    if (kind == 1) {
+        for (i = 0; i < 50; i++) {
+            if (s_obj[i].i0 == 0)
+                return -1;
+            if (name == s_obj[i].s480)
+                return i;
+        }
+    } else if (kind == 2) {
+        for (i = 0; i < 100; i++) {
+            if (gu_ding_dian[i].i0 == 0)
+                return -1;
+            if (name == gu_ding_dian[i].s88)
+                return i;
+        }
+    }
+    return -1;
+}
+
+/* Renames an object in the measurements that refer to it. */
+void chang_du_liang_name(QString from, QString to)
+{
+    for (int i = 0; i < 100; i++) {
+        if (du_liang[i].i0 == 0)
+            return;
+        if (du_liang[i].s76 == from)
+            du_liang[i].s76 = to;
+        if (du_liang[i].s80 == from)
+            du_liang[i].s80 = to;
+        if (du_liang[i].s84 == from)
+            du_liang[i].s84 = to;
+    }
+}
+
+/* Renames a variable in the fixed points' coordinates. */
+void change_gudingdian_bl_name(QString from, QString to)
+{
+    for (int i = 0; i < 100; i++) {
+        if (gu_ding_dian[i].i0 == 0)
+            return;
+        if (gu_ding_dian[i].s92 == from)
+            gu_ding_dian[i].s92 = to;
+        if (gu_ding_dian[i].s96 == from)
+            gu_ding_dian[i].s96 = to;
+    }
+}
+
+/* Renames a measurement's variable. */
+void chang_duliang_bl_name(QString from, QString to)
+{
+    for (int i = 0; i < 100; i++) {
+        if (du_liang[i].i0 == 0)
+            return;
+        if (du_liang[i].s64 == from)
+            du_liang[i].s64 = to;
+    }
+}
+
+/* Renames a sub-structure. */
+int change_name_in_sub_struct(QString from, QString to)
+{
+    for (int i = 0; i < sub_struct_count; i++)
+        if (sub_struct[i]->s124 == from)
+            sub_struct[i]->s124 = to;
+    return 0;
+}
+
+/* The index of the sub-structure named name; -1 if none. */
+int sub_struct_name_to_index(QString name)
+{
+    for (int i = 0; i < sub_struct_count; i++)
+        if (sub_struct[i]->s124 == name)
+            return i;
+    return -1;
+}
+
+/* The ropes' and rods' lengths from the objects' edit positions (a rope
+ * through pulleys: from the positions, d152/d160). Ropes get 0.99999999
+ * of it, so that they start taut. */
+void set_sh_e_sh()
+{
+    int i, k;
+    double len;
+
+    for (i = 0; i < 20; i++) {
+        if (SH[i][3] == 0.0)
+            break;
+        int o = (int)SH[i][5];
+        len = vlsqrt(pow2(SH[i][0] - s_obj[o].d232, 2) + pow2(SH[i][1] - s_obj[o].d240, 2));
+        SH[i][3] = 1.0;
+        SH[i][2] = len * 0.99999999;
+    }
+    for (i = 0; i < 20; i++) {
+        if (E_SH[i][3] == 0.0)
+            break;
+        E_SH_HUA_LUN* h = &e_sh_hua_lun[i];
+        if (h->i80 == 0) {
+            int a = (int)E_SH[i][0];
+            int b = (int)E_SH[i][1];
+            len = vlsqrt(pow2(s_obj[a].d232 - s_obj[b].d232, 2)
+                         + pow2(s_obj[a].d240 - s_obj[b].d240, 2));
+        } else {
+            int a = (int)E_SH[i][0];
+            int p = h->i0[0];
+            len = vlsqrt(pow2(s_obj[a].d152 - hua_lun[p].d8, 2)
+                         + pow2(s_obj[a].d160 - hua_lun[p].d16, 2)) + 0.0;
+            for (k = 0; k < h->i80 - 1; k++) {
+                int p0 = h->i0[k];
+                int p1 = h->i0[k + 1];
+                len = len + vlsqrt(pow2(hua_lun[p0].d8 - hua_lun[p1].d8, 2)
+                                   + pow2(hua_lun[p0].d16 - hua_lun[p1].d16, 2));
+            }
+            int b = (int)E_SH[i][1];
+            p = h->i0[h->i80 - 1];
+            len = vlsqrt(pow2(s_obj[b].d152 - hua_lun[p].d8, 2)
+                         + pow2(s_obj[b].d160 - hua_lun[p].d16, 2)) + len;
+        }
+        E_SH[i][3] = 1.0;
+        E_SH[i][2] = len * 0.99999999;
+    }
+    for (i = 0; i < 20; i++) {
+        if (GAN[i][3] == 0.0)
+            break;
+        int o = (int)GAN[i][5];
+        len = vlsqrt(pow2(GAN[i][0] - s_obj[o].d232, 2) + pow2(GAN[i][1] - s_obj[o].d240, 2));
+        GAN[i][2] = len;
+        GAN[i][3] = 1.0;
+    }
+    for (i = 0; i < 20; i++) {
+        if ((int)E_GAN[i][3] == 0)
+            break;
+        int a = (int)E_GAN[i][0];
+        int b = (int)E_GAN[i][1];
+        len = vlsqrt(pow2(s_obj[a].d232 - s_obj[b].d232, 2)
+                     + pow2(s_obj[a].d240 - s_obj[b].d240, 2));
+        E_GAN[i][2] = len;
+        E_GAN[i][3] = 1.0;
+    }
+}
+
+/* Ball n on the circular track CT[ct_adj_n] (centre [0..1]): its
+ * velocity is turned along the tangent (keeping its speed when it
+ * already points along it or against it). */
+int Ct_fun_in(int n)
+{
+    if (ct_have_ddd != 1)
+        return 0;
+    int k = ct_adj_n;
+    double dx = s_obj[n].d152 - CT[k][0];
+    double dy = s_obj[n].d160 - CT[k][1];
+    double d = vlsqrt(pow2(dx, 2) + pow2(dy, 2));
+    double a = asin(dy / d);
+    double c;
+    if (dx < 0.0)
+        a = 3.141592653589793 - a;
+    if (a < 0.0)
+        a = a + 6.283185307179586;
+    a = a + 1.5707963267948966;
+    if (a >= 6.283185307179586)
+        a = a - 6.283185307179586;
+    if (fabs(d) <= LITTLE_D)
+        c = 0.0;
+    else
+        c = dx / d;
+    if (fabs(a) < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
+        use_ct = 1;
+        s_obj[n].d176 = 0;
+        return 0;
+    }
+    if (fabs(a - 1.5707963267948966) < LITTLE_RAD || fabs(a - 4.71238898038469) < LITTLE_RAD) {
+        use_ct = 1;
+        s_obj[n].d168 = 0;
+        return 0;
+    }
+    double s = -dy / d;
+    double v = vlsqrt(pow2(s_obj[n].d168, 2) + pow2(s_obj[n].d176, 2));
+    double da = fabs(xy_to_rad(s_obj[n].d168, s_obj[n].d176) - a);
+    if (da < 1.8e-06 || fabs(da - 6.283185307179586) < 1.8e-06) {
+        s_obj[n].d176 = c * v;
+        s_obj[n].d168 = s * v;
+    } else if (fabs(da - 3.141592653589793) < 1.8e-06) {
+        s_obj[n].d176 = c * -v;
+        s_obj[n].d168 = s * -v;
+    } else {
+        double t = s * s_obj[n].d168 + c * s_obj[n].d176;
+        s_obj[n].d176 = c * t;
+        s_obj[n].d168 = s * t;
+    }
+    use_ct = 1;
+    return 0;
+}
+
+/* Friction of ball n on the circular track CT[ct_adj_n] (radius [4],
+ * kinetic and static friction [5], [6]), with the centripetal force in
+ * the normal force. The vendor picks the quadrant formula, and notes
+ * the vector angle, from dx*dx instead of an angle. */
+int ct_moca_f(int n)
+{
+    double fx = s_obj[n].d200;
+    double fy = s_obj[n].d208;
+    if (ct_have_ddd != 1)
+        return 0;
+    int k = ct_adj_n;
+    double dx = s_obj[n].d152 - CT[k][0];
+    double dy = s_obj[n].d160 - CT[k][1];
+    double q = pow2(dx, 2);
+    double d = vlsqrt(q + pow2(dy, 2));
+    double s, c, ns;
+    if (fabs(d) <= LITTLE_D) {
+        c = 0.0;
+        ns = 0.0;
+        s = 0.0;
+    } else {
+        s = dy / d;
+        c = dx / d;
+        ns = -s;
+    }
+    S_OBJ* o = &s_obj[n];
+    double vy = o->d176;
+    double vx = o->d168;
+    double ox = o->d200;
+    double oy = o->d208;
+    double vt = ns * o->d168 + c * vy;
+    double ft = ns * o->d200 + c * oy;
+    double t, N;
+    if (q >= 0.0 && q < 1.5707963267948966) {
+        t = ox * c;
+        N = ns * oy - t;
+    } else if (q >= 1.5707963267948966 && q < 3.141592653589793) {
+        t = (dy * oy) / d;
+        N = (dx * -ox) / d - t;
+    } else if (q >= 3.141592653589793 && q < 4.71238898038469) {
+        t = ox * c;
+        N = ns * oy - t;
+    } else {
+        t = c * -ox;
+        N = t - s * oy;
+    }
+    double v2 = pow2(vt, 2);
+    S_OBJ_FORCE* F = &s_obj_force[n];
+    N = N - (v2 * o->d216) / CT[k][4];
+    double fs = CT[k][6];
+    double fr = fabs(fabs(N) * CT[k][5]);
+    F->d1168[k] = s * N;
+    F->d0 = F->d0 + c * N;
+    F->d8 = F->d8 + s * N;
+    F->d1008[k] = c * N;
+    if (fabs(vt) < LITTLE_D) {
+        double f2 = fabs(fabs(N) * fs);
+        F->i1992 = 2;
+        if (fr < f2)
+            fr = f2;
+        if (fabs(ft) <= fr)
+            fr = 0.0;
+        else if (ft > 0.0)
+            fr = ft - fr;
+        else
+            fr = fr + ft;
+        o->d208 = fy - c * (ft - fr);
+        o->d200 = fx - ns * (ft - fr);
+        return 0;
+    }
+    double frx = fabs(c * fr);
+    double fry = fabs(ns * fr);
+    if (LITTLE_D < vx)
+        F->d1968 = -fry;
+    else if (vx < -LITTLE_D)
+        F->d1968 = fry;
+    if (LITTLE_D < vy)
+        F->d1976 = -frx;
+    else if (vy < -LITTLE_D)
+        F->d1976 = frx;
+    F->i1992 = 1;
+    F->d1984 = q;
+    if (vx > 0.0)
+        o->d200 = ox - fry;
+    else if (vx < 0.0)
+        o->d200 = ox + fry;
+    if (o->d176 > 0.0)
+        o->d208 = o->d208 - frx;
+    else if (o->d176 < 0.0)
+        o->d208 = frx + o->d208;
+    if (vt * (vt + ((ns * o->d200 + c * o->d208) / o->d216) * S_movin) < -LITTLE_D) {
+        if (about_obj_lian_sheng_gan(n) == 0) {
+            double f = fx - ns * ft;
+            v_stopped = 1;
+            o->d200 = f;
+            F->i1992 = 2;
+            o->d208 = fy - c * ft;
+            o->d176 = 0;
+            o->d168 = 0;
+        }
+    }
+    use_ct = 1;
+    return 0;
+}
+
+/* Ball n bounces off the nails it overlaps (restitution 1 - d128). */
+void bump_ding(int n)
+{
+    for (int k = 0; ding_zi[k].i0 != 0; k++) {
+        double r = s_obj[n].d288;
+        double dx = ding_zi[k].d8 - s_obj[n].d152;
+        if (fabs(dx) > r)
+            continue;
+        double dy = ding_zi[k].d16 - s_obj[n].d160;
+        if (r < fabs(dy))
+            continue;
+        double d2 = pow2(dx, 2) + pow2(dy, 2);
+        if (pow2(r, 2) < d2)
+            continue;
+        double d = vlsqrt(d2);
+        double ny = 0.0;
+        double nx = 0.0;
+        if (LITTLE_D < fabs(d)) {
+            nx = dx / d;
+            ny = dy / d;
+        }
+        double vn = nx * s_obj[n].d168 + ny * s_obj[n].d176;
+        if (vn < 0.0)
+            return;
+        vn = vn * -fabs(1.0 - s_obj[n].d128);
+        double vt = nx * s_obj[n].d176 - s_obj[n].d168 * ny;
+        s_obj[n].d176 = nx * vt + ny * vn;
+        s_obj[n].d168 = nx * vn - vt * ny;
+    }
+}
+
+/* The rope/rod/spring tables after an object is deleted: rows whose
+ * name is empty are closed up (with their pulley or nail lists), and
+ * the object indices at or past the (new) object count are decreased.
+ * (vendor: the last loop runs until an empty name, with no bound.) */
+#define VLM_DEAL_LINK(fn, TAB, NAME, COLS, EXTRA, FIX) \
+    void fn() \
+    { \
+        int i, j; \
+        for (i = 0; i < 20; i++) { \
+            if (NAME[i] == "" && i < 19) { \
+                for (j = i; j != 19; j++) { \
+                    for (int c = 0; c < COLS; c++) \
+                        TAB[j][c] = TAB[j + 1][c]; \
+                    NAME[j] = NAME[j + 1]; \
+                    EXTRA \
+                } \
+            } \
+        } \
+        int n = 0; \
+        while (s_obj[n].i0 != 0) \
+            n++; \
+        for (i = 0; NAME[i] != ""; i++) { \
+            FIX \
+        } \
+    }
+#define VLM_FIX01(TAB) \
+    if ((double)n <= TAB[i][0]) TAB[i][0] = TAB[i][0] - 1.0; \
+    if ((double)n <= TAB[i][1]) TAB[i][1] = TAB[i][1] - 1.0;
+#define VLM_FIX5(TAB) \
+    if ((double)n <= TAB[i][5]) TAB[i][5] = TAB[i][5] - 1.0;
+VLM_DEAL_LINK(deal_e_gan_data, E_GAN, E_GAN_name, 5, , VLM_FIX01(E_GAN))
+VLM_DEAL_LINK(deal_gan_data, GAN, GAN_name, 6, , VLM_FIX5(GAN))
+VLM_DEAL_LINK(deal_e_sh_data, E_SH, E_SH_name, 5, e_sh_hua_lun[j] = e_sh_hua_lun[j + 1];, VLM_FIX01(E_SH))
+VLM_DEAL_LINK(deal_sh_data, SH, SH_name, 6, sh_ding[j] = sh_ding[j + 1];, VLM_FIX5(SH))
+VLM_DEAL_LINK(deal_e_th_data, E_TH, E_TH_name, 5, , VLM_FIX01(E_TH))
+VLM_DEAL_LINK(deal_th_data, TH, TH_name, 6, , VLM_FIX5(TH))
+#undef VLM_FIX01
+#undef VLM_FIX5
+#undef VLM_DEAL_LINK
+
+/* The upper edge of the board or slope b, from (x1, y1) to (x2, y2):
+ * a board's top, a slope's hypotenuse (i76 picks its direction).
+ * (vendor: for any other kind the four values are left uninitialised;
+ * here they are 0.) */
+#define VLM_TB_BASE_LINE(b, x1, y1, x2, y2) \
+    if ((b)->i0 == 3) { \
+        y1 = (b)->d16 * 0.5 + (b)->d160; \
+        x1 = (b)->d152 + (b)->d8 * 0.5; \
+        x2 = (b)->d152 + (b)->d8 * -0.5; \
+        y2 = y1; \
+    } else if ((b)->i0 == 4) { \
+        if ((b)->i76 == 0) { \
+            double w3 = (b)->d8 / 3.0; \
+            double h3 = (b)->d16 / 3.0; \
+            x1 = (b)->d152 + w3; \
+            x2 = (b)->d152 + w3 * -2.0; \
+            y1 = (b)->d160 + h3 + h3; \
+            y2 = (b)->d160 + (b)->d16 / -3.0; \
+        } else if ((b)->i76 == 1) { \
+            double w3 = (b)->d8 / 3.0; \
+            double h3 = (b)->d16 / 3.0; \
+            x1 = (b)->d152 + w3 + w3; \
+            y1 = (b)->d160 + (b)->d16 / -3.0; \
+            x2 = (b)->d152 + (b)->d8 / -3.0; \
+            y2 = (b)->d160 + h3 + h3; \
+        } \
+    }
+
+/* Puts object n back on the track it rides (tb_have 1: the board track
+ * TB[tb_adj_n]; 3, 4: the top of the board or slope s_obj[tb_adj_n]):
+ * its velocity is turned along the track and, when its step-start
+ * position (d296/d304) is off the line by more than 0.0001 of its
+ * radius, its position is moved to that distance from the line.
+ * Level and vertical tracks only reset the one coordinate.
+ * (vendor: on a board or slope the velocity is turned by the angle
+ * TB[tb_adj_n][4], indexing the track table with an object index.) */
+int Tb_fun_in_position(int n)
+{
+    S_OBJ* o;
+    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+
+    if (tb_have == 1) {
+        double* t = TB[tb_adj_n];
+        double a = t[4];
+        double aa = fabs(a);
+        if (aa < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
+            o = &s_obj[n];
+            if ((o->d160 + o->d288 * -0.99 <= t[6] || o->d176 <= 0.0)
+                && (t[6] <= o->d160 + o->d288 * 0.99 || 0.0 <= o->d176)) {
+                use_tb = 1;
+                o->d160 = o->d304;
+            }
+            return 0;
+        }
+        o = &s_obj[n];
+        if (fabs(aa - 1.5707963267948966) < LITTLE_RAD || fabs(aa - 4.71238898038469) < LITTLE_RAD) {
+            if (t[5] < o->d152 + o->d288 * -0.99 && 0.0 < o->d168)
+                return 0;
+            if (o->d152 + o->d288 * 0.99 < t[5] && o->d168 < 0.0)
+                return 0;
+            use_tb = 1;
+            o->d152 = o->d296;
+            return 0;
+        }
+        double s = sin(a);
+        double c = cos(a);
+        double A = t[0];
+        double B = t[1];
+        double v = c * o->d168 + s * o->d176;
+        o->d168 = c * v;
+        o->d176 = s * v;
+        double e = A * o->d296 + B * o->d304 + t[2];
+        double l = vlsqrt(A * A + B * B);
+        t = TB[tb_adj_n];
+        double ba = (t[1] * t[1]) / t[0];
+        double dist = fabs(e) / l;
+        double px = ((ba * o->d152 - t[1] * o->d160) - t[2]) / (t[0] + ba);
+        double py = o->d160 + (t[1] / t[0]) * (px - o->d152);
+        if (dist < o->d288 * 0.0001) {
+            o->d160 = py;
+            o->d152 = px;
+        } else {
+            double d = vlsqrt(pow2(o->d152 - px, 2) + pow2(o->d160 - py, 2));
+            o->d152 = px + dist * ((o->d152 - px) / d);
+            o->d160 = py + dist * ((o->d160 - py) / d);
+        }
+        use_tb = 1;
+    }
+    if ((unsigned)(tb_have - 3) < 2) {
+        S_OBJ* b = &s_obj[tb_adj_n];
+        VLM_TB_BASE_LINE(b, x1, y1, x2, y2)
+        double dx = x2 - x1;
+        double ndx = -dx;
+        if (fabs(dx) < LITTLE_D) {
+            dx = 1e-70;
+            ndx = -1e-70;
+        }
+        double dy = y2 - y1;
+        double dd = dy;
+        if (fabs(dy) < LITTLE_D)
+            dd = 1e-70;
+        double k = ndx / dd;
+        double k2 = k * k;
+        double a = atan(-1.0 / k);
+        double q = k2 + 1.0;
+        vlsqrt(q);      /* vendor: the result is not used */
+        double aa = fabs(a);
+        o = &s_obj[n];
+        if (aa < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
+            if ((o->d160 + o->d288 * -0.99 <= y2 || o->d176 <= 0.0)
+                && (y2 <= o->d160 + o->d288 * 0.99 || 0.0 <= o->d176)) {
+                o->d160 = o->d304;
+                use_tb = tb_have;
+            }
+        } else if (fabs(aa - 1.5707963267948966) < LITTLE_RAD || fabs(aa - 4.71238898038469) < LITTLE_RAD) {
+            if ((o->d152 + o->d288 * -0.99 <= x2 || o->d168 <= 0.0)
+                && (x2 <= o->d152 + o->d288 * 0.99 || 0.0 <= o->d168)) {
+                o->d152 = o->d296;
+                use_tb = tb_have;
+            }
+        } else {
+            double m = (dy / dx) * x2;
+            double ta = TB[tb_adj_n][4];
+            double s = sin(ta);
+            double c = cos(ta);
+            double v = c * o->d168 + s * o->d176;
+            o->d176 = s * v;
+            o->d168 = c * v;
+            double e = k * o->d304 + o->d296;
+            double l = vlsqrt(q);
+            double x = o->d152;
+            double y = o->d160;
+            double C = k * (m - y2);
+            double px = ((k2 * x - k * y) - C) / q;
+            double dist = fabs(C + e) / l;
+            double py = y + k * (px - x);
+            if (dist < o->d288 * 0.0001) {
+                o->d160 = py;
+                o->d152 = px;
+            } else {
+                double d = vlsqrt(pow2(x - px, 2) + pow2(y - py, 2));
+                o->d152 = px + dist * ((o->d152 - px) / d);
+                o->d160 = py + dist * ((o->d160 - py) / d);
+            }
+            use_tb = tb_have;
+        }
+    }
+    return 0;
+}
+
+/* Turns object n's velocity along the track it rides (see
+ * Tb_fun_in_position); on a level or vertical track the velocity
+ * component across it is zeroed. */
+int Tb_fun_in(int n)
+{
+    S_OBJ* o;
+    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+
+    if (tb_have == 1) {
+        int k = tb_adj_n;
+        double a = TB[k][4];
+        double s = sin(a);
+        double c = cos(a);
+        double aa = fabs(a);
+        o = &s_obj[n];
+        if (aa < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
+            double y = TB[k][6];
+            if ((o->d160 + o->d288 * -0.99 <= y || o->d176 <= 0.0)
+                && (y <= o->d160 + o->d288 * 0.99 || 0.0 <= o->d176)) {
+                o->d176 = 0;
+                use_tb = 1;
+            }
+            return 0;
+        }
+        if (fabs(aa - 1.5707963267948966) < LITTLE_RAD || fabs(aa - 4.71238898038469) < LITTLE_RAD) {
+            double x = TB[k][5];
+            if (x < o->d152 + o->d288 * -0.99 && 0.0 < o->d168)
+                return 0;
+            if (o->d152 + o->d288 * 0.99 < x && o->d168 < 0.0)
+                return 0;
+            o->d168 = 0;
+            use_tb = 1;
+            return 0;
+        }
+        double v = c * o->d168 + s * o->d176;
+        use_tb = 1;
+        o->d176 = s * v;
+        o->d168 = c * v;
+        return 0;
+    }
+    if ((unsigned)(tb_have - 3) < 2) {
+        S_OBJ* b = &s_obj[tb_adj_n];
+        VLM_TB_BASE_LINE(b, x1, y1, x2, y2)
+        double ndx = -(x2 - x1);
+        if (fabs(x2 - x1) < LITTLE_D)
+            ndx = -1e-70;
+        double dy = y2 - y1;
+        if (fabs(dy) < LITTLE_D)
+            dy = 1e-70;
+        double k = ndx / dy;
+        double a = atan(-1.0 / k);
+        vlsqrt(k * k + 1.0);    /* vendor: the result is not used */
+        double aa = fabs(a);
+        o = &s_obj[n];
+        if (aa < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
+            if ((o->d160 + o->d288 * -0.99 <= y2 || o->d176 <= 0.0)
+                && (y2 <= o->d160 + o->d288 * 0.99 || 0.0 <= o->d176)) {
+                use_tb = 1;
+                o->d176 = 0;
+            }
+        } else if (fabs(aa - 1.5707963267948966) < LITTLE_RAD || fabs(aa - 4.71238898038469) < LITTLE_RAD) {
+            if ((o->d152 + o->d288 * -0.99 <= x2 || o->d168 <= 0.0)
+                && (x2 <= o->d152 + o->d288 * 0.99 || 0.0 <= o->d168)) {
+                use_tb = 1;
+                o->d168 = 0;
+            }
+        } else {
+            double s = sin(a);
+            double c = cos(a);
+            double v = c * o->d168 + s * o->d176;
+            use_tb = 1;
+            o->d176 = s * v;
+            o->d168 = c * v;
+        }
+    }
+    return 0;
+}
+
+/* The board track n's line A x + B y + C = 0 (A 1) through its ends
+ * [5..8], with [3] = sqrt(A*A + B*B) and the angle [4]. */
+void ji_suan_abc(int n)
+{
+    double* t = TB[n];
+    double x = t[5];
+    double dx = x - t[7];
+    double y = t[6];
+    if (fabs(dx) < LITTLE_D)
+        dx = LITTLE_D;
+    double dy = t[6] - t[8];
+    double d = LITTLE_D;
+    if (LITTLE_D <= fabs(dy))
+        d = dy;
+    double k = -dx / d;
+    t[0] = 1.0;
+    t[1] = k;
+    t[2] = k * (x * (dy / dx) - y);
+    t[3] = sqrt(k * k + 1.0);
+    t[4] = atan(-1.0 / k);
+}
+
+/* The Coulomb force of the point charges EE (position [0..1], charge
+ * [2]) of the enabled sub-structures on object n. */
+void f_E(int n)
+{
+    for (int i = 0; EE_name[i] != ""; i++) {
+        int k = sub_struct_name_to_index(EE_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        double dx = EE[i][0] - s_obj[n].d152;
+        double dy = EE[i][1] - s_obj[n].d160;
+        double q = pow2(dx, 2) + pow2(dy, 2);
+        double r = sqrt(q);
+        if (LITTLE_D <= r) {
+            double f = ((s_obj[n].d224 * E_K * EE[i][2]) / q) / CEEC;
+            s_obj[n].d208 = s_obj[n].d208 - f * (dy / r);
+            s_obj[n].d200 = s_obj[n].d200 - f * (dx / r);
+        }
+    }
+}
+
+/* The gravitation of the point masses MMM (position [0..1], mass [2])
+ * of the enabled sub-structures on object n. */
+void f_Newton(int n)
+{
+    for (int i = 0; MMM_name[i] != ""; i++) {
+        int k = sub_struct_name_to_index(MMM_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        double dx = MMM[i][0] - s_obj[n].d152;
+        double dy = MMM[i][1] - s_obj[n].d160;
+        double r = sqrt(pow2(dx, 2) + pow2(dy, 2));
+        if (LITTLE_D <= r) {
+            double f = s_obj[n].d216 * G_N * MMM[i][2];
+            double q = pow2(r, 2);
+            s_obj[n].d208 = s_obj[n].d208 + (f / q) * (dy / r);
+            s_obj[n].d200 = s_obj[n].d200 + (f / q) * (dx / r);
+        }
+    }
+}
+
+/* The drag of the resisting areas ZZ (rectangle [0..3], factor [4],
+ * velocity exponent [5], kind [6]: 0 plain, 1 times the mass, 2 times
+ * the ball's volume) of the enabled sub-structures on object n inside
+ * them. At rest only an exponent 0 acts, as static resistance that at
+ * most cancels the force. A step that would reverse both velocity
+ * components stops the object (vendor: only its y velocity and force
+ * are zeroed). (vendor: f carries over from the previous area for
+ * other kinds; the loop ends at an empty name only.) */
+int force_z(int n)
+{
+    S_OBJ* o = &s_obj[n];
+    double vx0 = o->d168;
+    double vy0 = o->d176;
+    double f = 0.0;
+    for (int i = 0; ZZ_name[i] != ""; i++) {
+        int k = sub_struct_name_to_index(ZZ_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        double* z = ZZ[i];
+        if (!(z[0] <= o->d152 && o->d152 <= z[2] && z[1] <= o->d160 && o->d160 <= z[3]))
+            continue;
+        double v = sqrt(pow2(o->d168, 2) + pow2(o->d176, 2));
+        double F = sqrt(pow2(o->d200, 2) + pow2(o->d208, 2));
+        if (fabs(v) < LITTLE_D) {
+            if (z[5] != 0.0)
+                return 0;
+            int t = (int)z[6];
+            if (t == 0)
+                f = -z[4];
+            else if (t == 1)
+                f = -z[4] * o->d216;
+            else if (t == 2)
+                f = ((z[4] * -4.0) / 3.0) * 3.141592653589793 * pow3(o->d288, 3);
+            double a, aa, ap;
+            if (F < LITTLE_D) {
+                a = 0.0;
+                ap = 3.1415926;
+                aa = 0.0;
+            } else {
+                a = asin(o->d208 / F);
+                if (o->d200 < 0.0)
+                    a = 3.141592653589793 - a;
+                aa = fabs(a);
+                ap = fabs(aa - 3.1415926);
+            }
+            double fx, fy;
+            if (ap < LITTLE_RAD || aa < LITTLE_RAD) {
+                fx = f * cos(a);
+                fy = 0.0;
+            } else if (fabs(aa - 1.5707963) < LITTLE_RAD || fabs(aa - 4.7123889000000005) < LITTLE_RAD) {
+                fy = f * sin(a);
+                fx = 0.0;
+            } else {
+                fx = f * cos(a);
+                fy = f * sin(a);
+            }
+            double g = o->d200;
+            if (0.0 < g) {
+                if (0.0 < fx + g)
+                    o->d200 = fx + g;
+                else
+                    o->d200 = 0;
+            } else if (0.0 <= fx + g)
+                o->d200 = 0;
+            else
+                o->d200 = fx + g;
+            g = o->d208;
+            if (g <= 0.0) {
+                if (fy + g < 0.0)
+                    o->d208 = fy + g;
+                else
+                    o->d208 = 0;
+                return 0;
+            }
+            if (fy + g <= 0.0)
+                o->d208 = 0;
+            else
+                o->d208 = fy + g;
+            return 0;
+        }
+        double c = z[6];
+        if (c == 0.0) {
+            f = -z[4] * powx(fabs(v), z[5]);
+            c = z[6];
+        }
+        if (c == 1.0)
+            f = -z[4] * pow2(v, z[5]) * o->d216;
+        else if (c == 2.0)
+            f = ((-z[4] * powx(v, z[5]) * 4.0) / 3.0) * 3.141592653589793 * pow3(o->d288, 3);
+        double aa, d;
+        if (v < LITTLE_D) {
+            aa = 0.0;
+            d = 1.5707963;
+        } else {
+            double a = asin(o->d176 / v);
+            if (o->d168 < 0.0)
+                a = 3.141592653589793 - a;
+            aa = fabs(a);
+            if (fabs(aa - 3.1415926) < 1e-07 || aa < 1e-07 || v < LITTLE_D)
+                d = fabs(aa - 1.5707963);
+            else {
+                d = fabs(aa - 1.5707963);
+                o->d208 = o->d208 + (f * o->d176) / v;
+            }
+        }
+        if (LITTLE_RAD <= d && LITTLE_RAD <= fabs(aa - 4.7123889000000005) && LITTLE_D <= v)
+            o->d200 = o->d200 + (f * o->d168) / v;
+        if (vx0 * (vx0 + (o->d200 / o->d216) * S_movin) < -LITTLE_D
+            && vy0 * (vy0 + (o->d208 / o->d216) * S_movin) < -LITTLE_D) {
+            v_stopped = 1;
+            o->d208 = 0;
+            o->d176 = 0;
+        }
+    }
+    return 0;
+}
+
+/* Deletes the sub-structures that are switched off (i0 0) or have no
+ * name, closing up the table. */
+void deal_sub_struct_data()
+{
+    for (int i = 0; i < sub_struct_count; i++) {
+        if (sub_struct[i]->i0 != 0 && !(sub_struct[i]->s124 == ""))
+            continue;
+        delete sub_struct[i];
+        int last = sub_struct_count - 1;
+        sub_struct[i] = 0;
+        for (int j = i; j < last; j++)
+            sub_struct[j] = sub_struct[j + 1];
+        sub_struct_count = last;
+        i--;
+    }
+}
+
+/* Closes up the text-label table at its first unused entry. */
+void deal_zhu_shi_s_data()
+{
+    for (int i = 0; i < 100; i++) {
+        if (zhu_shi_s[i].i0 != 0)
+            continue;
+        for (; i < 99; i++)
+            zhu_shi_s[i] = zhu_shi_s[i + 1];
+        return;
+    }
+}
+
+/* The static tensions: for each shown object (with one of its force
+ * vectors displayed) held by up to two taut ropes or rods of enabled
+ * sub-structures, or resting on a track (S_OBJ_FORCE i1992 2), the
+ * force they must supply (mass * acceleration - the other forces) is
+ * split along their directions (d2016, d2048 -> d2000/d2008,
+ * d2032/d2040). A rope found pushing (its tension pointing away from
+ * its anchor) is dropped and the split redone. The track's share
+ * becomes its normal force d1968/d1976 (i1992 1).
+ * (vendor: a rope over nails measures its length from the anchor to
+ * the last nail, not the first.) */
+void ji_suan_jing_ding()
+{
+    int dis[20];
+    int kind[20];
+    int i, j, k, mode;
+    double dx, dy, L, a;
+
+    for (i = 0; i < 50; i++) {
+        S_OBJ* o = &s_obj[i];
+        S_OBJ_FORCE* F = &s_obj_force[i];
+        if (o->i0 == 0)
+            return;
+        if (o->i116 == 0)
+            continue;
+        if (o->c457 == 0 && o->c458 == 0 && o->c459 == 0
+            && o->c474 == 0 && o->c475 == 0 && o->c476 == 0)
+            continue;
+        for (j = 0; j < 20; j++) {
+            dis[j] = 0;
+            kind[j] = 0;
+        }
+restart:
+        F->i2024 = 0;
+        F->d2016 = 0;
+        F->d2000 = 0;
+        F->d2008 = 0;
+        F->i2056 = 0;
+        F->d2048 = 0;
+        F->d2032 = 0;
+        F->d2040 = 0;
+        for (j = 0; j < 20; j++)
+            kind[j] = 0;
+        for (j = 0; j < 20; j++) {
+            if (SH_name[j] == "")
+                break;
+            if (dis[j] == 1)
+                continue;
+            k = sub_struct_name_to_index(SH_name[j]);
+            if (SH[j][5] != (double)i || sub_struct[k]->i4 != 1)
+                continue;
+            int cnt = sh_ding[j].i400;
+            double len = 0;
+            if (cnt == 0) {
+                dx = o->d152 - SH[j][0];
+                dy = o->d160 - SH[j][1];
+                L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+            } else {
+                int p = sh_ding[j].i0[cnt - 1];
+                dx = o->d152 - ding_zi[p].d8;
+                dy = o->d160 - ding_zi[p].d16;
+                L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+                p = sh_ding[j].i0[sh_ding[j].i400 - 1];
+                len = L + sqrt(pow2(SH[j][0] - ding_zi[p].d8, 2) + pow2(SH[j][1] - ding_zi[p].d16, 2));
+                for (int m = 0; m < sh_ding[j].i400 - 1; m++) {
+                    int p0 = sh_ding[j].i0[m];
+                    int p1 = sh_ding[j].i0[m + 1];
+                    len = len + sqrt(pow2(ding_zi[p0].d8 - ding_zi[p1].d8, 2)
+                                     + pow2(ding_zi[p0].d16 - ding_zi[p1].d16, 2));
+                }
+            }
+            double r = SH[j][2];
+            if (!(L - r <= r * -0.0001) && sh_ding[j].i400 == 0)
+                ;
+            else if (r * -0.0001 < len - r && sh_ding[j].i400 != 0)
+                ;
+            else
+                continue;
+            if (fabs(dy) < LITTLE_D) {
+                a = 0.0;
+                if (dx < 0.0)
+                    a = 3.141592653589793;
+            } else {
+                a = asin(dy / L);
+                if (dx < 0.0)
+                    a = 3.141592653589793 - a;
+                if (a < 0.0)
+                    a = a + 6.283185307179586;
+            }
+            if (F->i2024 != 0) {
+                if (F->i2056 == 0) {
+                    kind[j] = 2;
+                    F->d2048 = a;
+                    F->i2056 = 1;
+                }
+                continue;
+            }
+            F->i2024 = 1;
+            kind[j] = 1;
+            F->d2016 = a;
+        }
+        for (j = 0; j < 20; j++) {
+            if (GAN_name[j] == "")
+                break;
+            k = sub_struct_name_to_index(GAN_name[j]);
+            if (GAN[j][5] != (double)i || sub_struct[k]->i4 != 1)
+                continue;
+            dx = o->d152 - GAN[j][0];
+            dy = o->d160 - GAN[j][1];
+            L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+            if (fabs(dy) < LITTLE_D) {
+                a = 0.0;
+                if (dx < 0.0)
+                    a = 3.141592653589793;
+            } else {
+                a = asin(dy / L);
+                if (dx < 0.0)
+                    a = 3.141592653589793 - a;
+                if (a < 0.0)
+                    a = a + 6.283185307179586;
+            }
+            if (F->i2024 == 0) {
+                F->d2016 = a;
+                F->i2024 = 1;
+            } else if (F->i2056 == 0) {
+                F->d2048 = a;
+                F->i2056 = 1;
+            }
+        }
+        mode = 0;
+        if (F->i1992 == 2) {
+            if (F->i2024 == 0) {
+                mode = 1;
+                F->i2024 = 1;
+                F->d2016 = F->d1984;
+            } else if (F->i2056 == 0) {
+                mode = 2;
+                F->d2048 = F->d1984;
+                F->i2056 = 1;
+            }
+        }
+        {
+            double fy = o->d216 * o->d192 - F->d8;
+            double fx = o->d216 * o->d184 - F->d0;
+            sqrt(pow2(fx, 2) + pow2(fy, 2));    /* vendor: not used */
+            xy_to_rad(fx, fy);          /* vendor: not used */
+            if (F->i2024 == 1) {
+                if (F->i2056 == 1) {
+                    double t1 = tan(F->d2016);
+                    double t2 = tan(F->d2048);
+                    double x = (fy - fx * t2) / (t1 - t2);
+                    double x2 = fx - x;
+                    F->d2000 = x;
+                    F->d2032 = x2;
+                    F->d2040 = t2 * x2;
+                    F->d2008 = t1 * x;
+                    double r1 = xy_to_rad(x, t1 * x);
+                    double r2 = xy_to_rad(F->d2032, F->d2040);
+                    for (j = 0; j < 20; j++) {
+                        if (kind[j] == 1) {
+                            if (fabs(r1 - F->d2016) < 1.0) {
+                                dis[j] = 1;
+                                goto restart;
+                            }
+                        } else if (kind[j] == 2 && fabs(r2 - F->d2048) < 1.0) {
+                            dis[j] = 1;
+                            goto restart;
+                        }
+                    }
+                } else if (F->i2056 == 0) {
+                    F->d2008 = fy;
+                    F->d2000 = fx;
+                    double T = sqrt(pow2(F->d2008, 2) + pow2(F->d2000, 2));
+                    double b = xy_to_rad(F->d2000, F->d2008);
+                    double t = F->d2016;
+                    double T1 = T * cos(t - b);
+                    F->d2000 = T1 * cos(t);
+                    F->d2008 = T1 * sin(t);
+                    double r1 = xy_to_rad(F->d2000, F->d2008);
+                    for (j = 0; j < 20; j++) {
+                        if (kind[j] == 1 && fabs(r1 - F->d2016) < 1.0) {
+                            dis[j] = kind[j];
+                            goto restart;
+                        }
+                    }
+                }
+            }
+        }
+        if (mode == 1) {
+            F->d1968 = F->d2000;
+            F->d1976 = F->d2008;
+            F->i1992 = 1;
+            F->d2000 = 0;
+            F->d2008 = 0;
+            F->i2024 = 0;
+        } else if (mode == 2) {
+            F->d1968 = F->d2032;
+            F->d1976 = F->d2040;
+            F->i1992 = 1;
+            F->d2032 = 0;
+            F->d2040 = 0;
+            F->i2056 = 0;
+        }
+    }
+}
+
+/* After a measurement is deleted (the first unused du_liang entry): its
+ * program variable (s64) is deleted and the table closed up; then every
+ * measurement whose objects (s76/s80/s84, kinds i40/i48/i56) no longer
+ * exist is deleted the same way. Fixed-point coordinates naming a
+ * variable that no longer exists become "0". */
+void deal_du_liang_data()
+{
+    int i, j;
+
+restart:
+    for (i = 0; i < 100; i++) {
+        if (du_liang[i].i0 != 0)
+            continue;
+        if (du_liang[i].s64 != "") {
+            QString name = du_liang[i].s64;
+            for (j = 0; j < myallbl.num; j++) {
+                if (myallbl.b[j].name == "")
+                    break;
+                if (myallbl.b[j].name == name) {
+                    if (j != -1) {
+                        for (; j < 9999; j++)
+                            myallbl.b[j] = myallbl.b[j + 1];
+                        myallbl.num--;
+                    }
+                    break;
+                }
+            }
+        }
+        for (; i < 99; i++) {
+            du_liang[i].i0 = du_liang[i + 1].i0;
+            du_liang[i].i4 = du_liang[i + 1].i4;
+            du_liang[i].i8 = du_liang[i + 1].i8;
+            du_liang[i].i12 = du_liang[i + 1].i12;
+            du_liang[i].i16 = du_liang[i + 1].i16;
+            du_liang[i].i20 = du_liang[i + 1].i20;
+            du_liang[i].i24 = du_liang[i + 1].i24;
+            du_liang[i].d32 = du_liang[i + 1].d32;
+            du_liang[i].i40 = du_liang[i + 1].i40;
+            du_liang[i].i44 = du_liang[i + 1].i44;
+            du_liang[i].i48 = du_liang[i + 1].i48;
+            du_liang[i].i52 = du_liang[i + 1].i52;
+            du_liang[i].i56 = du_liang[i + 1].i56;
+            du_liang[i].i60 = du_liang[i + 1].i60;
+            du_liang[i].s64 = du_liang[i + 1].s64;
+            du_liang[i].s68 = du_liang[i + 1].s68;
+            du_liang[i].s72 = du_liang[i + 1].s72;
+            du_liang[i].s76 = du_liang[i + 1].s76;
+            du_liang[i].s80 = du_liang[i + 1].s80;
+            du_liang[i].s84 = du_liang[i + 1].s84;
+        }
+        break;
+    }
+    for (i = 0; i < 100; i++) {
+        if (du_liang[i].i0 == 0)
+            break;
+        if ((du_liang[i].s76 != "" && obj_name_to_index(du_liang[i].i40, du_liang[i].s76) == -1)
+            || (du_liang[i].s80 != "" && obj_name_to_index(du_liang[i].i48, du_liang[i].s80) == -1)
+            || (du_liang[i].s84 != "" && obj_name_to_index(du_liang[i].i56, du_liang[i].s84) == -1)) {
+            du_liang[i].i0 = 0;
+            goto restart;
+        }
+    }
+    for (i = 0; i < 100; i++) {
+        if (gu_ding_dian[i].i0 == 0)
+            return;
+        QString x = gu_ding_dian[i].s92;
+        for (j = 0; j < myallbl.num; j++) {
+            if (myallbl.b[j].name == "")
+                break;
+            if (myallbl.b[j].name == x)
+                goto found_x;
+        }
+        j = -1;
+found_x:
+        if (j == -1)
+            gu_ding_dian[i].s92 = "0";
+        QString y = gu_ding_dian[i].s96;
+        for (j = 0; j < myallbl.num; j++) {
+            if (myallbl.b[j].name == "")
+                break;
+            if (myallbl.b[j].name == y)
+                goto found_y;
+        }
+        j = -1;
+found_y:
+        if (j == -1)
+            gu_ding_dian[i].s96 = "0";
+    }
+}
+
+/* Deletes the measurements whose variable is name. (vendor: the entry
+ * moved into a deleted one's place is skipped.) */
+void deal_bl_du_liang_data(QString name)
+{
+    for (int i = 0; i < 100; i++) {
+        if (du_liang[i].i0 == 0)
+            return;
+        if (du_liang[i].s64 == name) {
+            du_liang[i].i0 = 0;
+            deal_du_liang_data();
+        }
+    }
+}
+
+/* Keeps ball n on the circular track CT[ct_adj_n] it rides: when it
+ * overlaps the track line, it is put at the distance ct_ddd from the
+ * centre along its direction. (vendor: offsets over 1e70 count as 0.) */
+int f_CT_position(int n)
+{
+    if (ct_have_ddd == 0 || CT[0][4] == 0.0)
+        return 0;
+    int i = 0;
+    do {
+        int k = sub_struct_name_to_index(CT_name[i]);
+        if (sub_struct[k]->i4 != 0 && ct_adj_n == i) {
+            k = ct_adj_n;
+            S_OBJ* o = &s_obj[n];
+            double dx = o->d152 - CT[i][0];
+            double dy = o->d160 - CT[i][1];
+            if (1e+70 < dx)
+                dx = 0.0;
+            if (1e+70 < dy)
+                dy = 0.0;
+            double d = vlsqrt(pow2(dx, 2) + pow2(dy, 2));
+            double e = CT[i][4] - d;
+            if (0.0 < e) {
+                if (0.0 < e - o->d288)
+                    return 0;
+            } else if (e + o->d288 < 0.0)
+                return 0;
+            double nx, ny, a;
+            if (fabs(d) <= LITTLE_D) {
+                ny = 0.0;
+                nx = 0.0;
+                a = 0.0;
+            } else {
+                nx = dx / d;
+                ny = dy / d;
+                a = fabs(nx);
+            }
+            if (LITTLE_D <= a) {
+                if (fabs(ny) < LITTLE_D) {
+                    o->d152 = CT[k][0] + nx * ct_ddd;
+                    return 0;
+                }
+                o->d160 = CT[k][1] + ny * ct_ddd;
+                o->d152 = CT[k][0] + nx * ct_ddd;
+                return 0;
+            }
+            o->d160 = CT[k][1] + ny * ct_ddd;
+            return 0;
+        }
+        i++;
+    } while (CT[i][4] != 0.0);
+    return 0;
+}
+
+/* Ball n hitting a circular track (other than the one it rides) within
+ * its arc [2]..[3]: it bounces off (restitution 1 - d128), from its
+ * step-start velocity d312/d320, and is stepped back. */
+int Ct_fun(int n)
+{
+    if (CT[0][4] == 0.0)
+        return 0;
+    int i = 0;
+    do {
+        int k = sub_struct_name_to_index(CT_name[i]);
+        if (sub_struct[k]->i4 != 0 && (ct_have_ddd != 1 || i != ct_adj_n)) {
+            S_OBJ* o = &s_obj[n];
+            double dx = o->d152 - CT[i][0];
+            double dy = o->d160 - CT[i][1];
+            double d = vlsqrt(pow2(dx, 2) + pow2(dy, 2));
+            double e = CT[i][4] - d;
+            bool hit;
+            if (0.0 < e)
+                hit = e - o->d288 <= 0.0;
+            else
+                hit = 0.0 <= e + o->d288;
+            if (hit) {
+                vlsqrt(pow2(o->d168, 2) + pow2(o->d176, 2));     /* vendor: not used */
+                double a = asin(dy / d);
+                if (dx < 0.0)
+                    a = 3.141592653589793 - a;
+                if (a < 0.0)
+                    a = a + 6.283185307179586;
+                double t = a + 1.5707963267948966;
+                if (6.283185307179586 <= t)
+                    t = t - 6.283185307179586;
+                if ((CT[i][2] <= a && a <= CT[i][3])
+                    || (CT[i][2] + 6.283185307179586 <= a && a <= CT[i][3] + 6.283185307179586)) {
+                    if (fabs(t) < LITTLE_RAD || fabs(t - 3.141592653589793) < LITTLE_RAD) {
+                        double vy = o->d176;
+                        use_ct = 1;
+                        o->d176 = -o->d320;
+                        o->d160 = o->d160 - vy * S_movin;
+                    } else if (fabs(t - 1.5707963267948966) < LITTLE_RAD
+                               || fabs(t - 4.71238898038469) < LITTLE_RAD) {
+                        double vx = o->d168;
+                        use_ct = 1;
+                        o->d168 = -o->d312;
+                        o->d152 = o->d152 - vx * S_movin;
+                    } else {
+                        double s, c;
+                        if (fabs(d) <= LITTLE_D) {
+                            s = 0.0;
+                            c = 0.0;
+                        } else {
+                            s = -dy / d;
+                            c = dx / d;
+                        }
+                        double u = -(s * o->d176 - o->d168 * c);
+                        double w = -(s * o->d320 - o->d312 * c) * (1.0 - o->d128);
+                        double z = s * o->d312 + c * o->d320;
+                        o->d152 = o->d152 - c * u * S_movin;
+                        o->d176 = c * z + s * w;
+                        o->d160 = o->d160 + S_movin * s * u;
+                        o->d168 = s * z - c * w;
+                        use_ct = 1;
+                    }
+                }
+            }
+        }
+        i++;
+    } while (CT[i][4] != 0.0);
+    return 0;
+}
+
+/* 1 if ball n touches an enabled circular track within its arc. */
+int ct_get_no_n(int n)
+{
+    if (CT[0][4] == 0.0)
+        return 0;
+    int i = 0;
+    do {
+        int k = sub_struct_name_to_index(CT_name[i]);
+        if (sub_struct[k]->i4 != 0) {
+            S_OBJ* o = &s_obj[n];
+            double dx = o->d152 - CT[i][0];
+            double dy = o->d160 - CT[i][1];
+            double d = vlsqrt(pow2(dx, 2) + pow2(dy, 2));
+            double e = CT[i][4] - d;
+            bool hit;
+            if (0.0 < e)
+                hit = e - o->d288 <= 0.0;
+            else
+                hit = 0.0 <= e + o->d288;
+            if (hit) {
+                double a = asin(dy / d);
+                if (dx < 0.0)
+                    a = 3.141592653589793 - a;
+                if (a < 0.0)
+                    a = a + 6.283185307179586;
+                if (CT[i][2] <= a && a <= CT[i][3])
+                    return 1;
+                if (CT[i][2] + 6.283185307179586 <= a && a <= CT[i][3] + 6.283185307179586)
+                    return 1;
+            }
+        }
+        i++;
+    } while (CT[i][4] != 0.0);
+    return 0;
+}
+
+/* Finds the circular track ball n rides (ct_have_ddd 1, ct_adj_n, at
+ * the distance ct_ddd from its centre); use_ct is reset. */
+int ct_get_ddd(int n)
+{
+    use_ct = 0;
+    ct_have_ddd = 0;
+    if (CT[0][4] == 0.0)
+        return 0;
+    int i = 0;
+    do {
+        int k = sub_struct_name_to_index(CT_name[i]);
+        if (sub_struct[k]->i4 != 0) {
+            S_OBJ* o = &s_obj[n];
+            double dx = o->d152 - CT[i][0];
+            double dy = o->d160 - CT[i][1];
+            double d = vlsqrt(pow2(dx, 2) + pow2(dy, 2));
+            double e = CT[i][4] - d;
+            bool hit;
+            if (0.0 < e)
+                hit = e - o->d288 <= 0.0;
+            else
+                hit = 0.0 <= e + o->d288;
+            if (hit) {
+                double a = asin(dy / d);
+                if (dx < 0.0)
+                    a = 3.141592653589793 - a;
+                if (a < 0.0)
+                    a = a + 6.283185307179586;
+                if ((CT[i][2] <= a && a <= CT[i][3])
+                    || (CT[i][2] + 6.283185307179586 <= a && a <= CT[i][3] + 6.283185307179586)) {
+                    ct_ddd = d;
+                    ct_have_ddd = 1;
+                    ct_adj_n = i;
+                    return 0;
+                }
+            }
+        }
+        i++;
+    } while (CT[i][4] != 0.0);
+    return 0;
+}
+
+/* Object n overlapping a board track (other than the one it rides) or
+ * the top of a board or slope (other than its base): its last step is
+ * moved back along the track direction (along x on a vertical track,
+ * y on a level one). use_tb becomes 1, or the board's kind 3/4.
+ * (vendor: the level/vertical test on the tracks mixes in the angle
+ * TB[tb_adj_n][4] of the ridden track.) */
+int Tb_fun_position(int n)
+{
+    int i;
+    S_OBJ* o;
+    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+
+    for (i = 0; !(TB[i][0] == 0.0 && TB[i][1] == 0.0); i++) {
+        int k = sub_struct_name_to_index(TB_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        if (tb_have == 1 && i == tb_adj_n)
+            continue;
+        double* t = TB[i];
+        o = &s_obj[n];
+        double x = o->d152;
+        if ((t[5] < x && t[7] < x) || (x < t[5] && x < t[7])) {
+            double y = o->d160;
+            if ((t[6] < y && t[8] < y) || (y < t[6] && y < t[8]))
+                continue;
+        }
+        if (t[8] < t[6] && (t[6] < o->d160 - o->d288 || o->d160 + o->d288 < t[8]))
+            continue;
+        if (t[6] < t[8] && (t[8] < o->d160 - o->d288 || o->d160 + o->d288 < t[6]))
+            continue;
+        if (t[7] < t[5] && (t[5] < x - o->d288 || x + o->d288 < t[7]))
+            continue;
+        if (t[5] < t[7] && (t[7] < x - o->d288 || x + o->d288 < t[5]))
+            continue;
+        double y = o->d160;
+        double d = (x * t[0] + y * t[1] + t[2]) / t[3];
+        if (0.0 < d) {
+            if (0.0 < d - o->d288)
+                continue;
+        } else if (d + o->d288 < 0.0)
+            continue;
+        double a = t[4];
+        double aa = fabs(a);
+        double ta = TB[tb_adj_n][4];
+        if (aa < LITTLE_RAD || fabs(ta - 3.141592653589793) < LITTLE_RAD) {
+            use_tb = 1;
+            o->d160 = y + o->d176 * S_movin;
+        } else if (fabs(aa - 1.5707963267948966) < LITTLE_RAD
+                   || fabs(fabs(ta) - 4.71238898038469) < LITTLE_RAD) {
+            use_tb = 1;
+            o->d152 = x + o->d168 * S_movin;
+        } else {
+            double s = sin(a);
+            double c = cos(a);
+            double u = -(c * o->d176 - o->d168 * s);
+            use_tb = 1;
+            o->d160 = o->d160 - S_movin * (c * u);
+            o->d152 = x + s * u * S_movin;
+        }
+    }
+    for (i = 0; i < 50; i++) {
+        S_OBJ* b = &s_obj[i];
+        if (b->i0 == 0)
+            break;
+        if ((tb_have == 3 || tb_have == 4) && i == tb_adj_n && b->i0 == tb_have)
+            continue;
+        if ((unsigned)(b->i0 - 3) >= 2)
+            continue;
+        VLM_TB_BASE_LINE(b, x1, y1, x2, y2)
+        double dx = x2 - x1;
+        if (fabs(dx) < LITTLE_D)
+            dx = LITTLE_D;
+        double dy = y2 - y1;
+        double dd = LITTLE_D;
+        if (LITTLE_D <= fabs(dy))
+            dd = dy;
+        double k = -dx / dd;
+        double a = atan(-1.0 / k);
+        double l = vlsqrt(k * k + 1.0);
+        o = &s_obj[n];
+        double x = o->d152;
+        if ((x2 < x && x1 < x) || (x < x2 && x < x1)) {
+            double y = o->d160;
+            if ((y2 < y && y1 < y) || (y < y2 && y < y1))
+                continue;
+        }
+        if (y1 < y2 && (y2 < o->d160 - o->d288 || o->d160 + o->d288 < y1))
+            continue;
+        if (y2 < y1 && (y1 < o->d160 - o->d288 || o->d160 + o->d288 < y2))
+            continue;
+        if (x1 < x2 && (x2 < x - o->d288 || x + o->d288 < x1))
+            continue;
+        if (x2 < x1 && (x1 < x - o->d288 || x + o->d288 < x2))
+            continue;
+        double y = o->d160;
+        double d = (k * ((dy / dx) * x2 - y2) + (x + k * y)) / l;
+        if (0.0 < d) {
+            if (0.0 < d - o->d288)
+                continue;
+        } else if (d + o->d288 < 0.0)
+            continue;
+        double aa = fabs(a);
+        if (aa < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
+            use_tb = b->i0;
+            o->d160 = y + o->d176 * S_movin;
+        } else if (fabs(aa - 1.5707963267948966) < LITTLE_RAD
+                   || fabs(aa - 4.71238898038469) < LITTLE_RAD) {
+            use_tb = b->i0;
+            o->d152 = x + o->d168 * S_movin;
+        } else {
+            double s = sin(a);
+            double c = cos(a);
+            double u = -(c * o->d176 - o->d168 * s);
+            use_tb = b->i0;
+            o->d160 = o->d160 - S_movin * (c * u);
+            o->d152 = x + s * u * S_movin;
+        }
+    }
+    return 0;
+}
+
+/* Object n hitting a board track (other than the one it rides) or the
+ * top of a board or slope (other than its base): its velocity normal to
+ * the track is reflected from the step-start velocity d312/d320 with
+ * restitution 1 - d128, the tangential part kept, and its last step is
+ * undone. use_tb becomes 1, or the board's kind 3/4.
+ * (vendor: only the first 20 tracks are looked at; the level/vertical
+ * test mixes in TB[tb_adj_n][4]; on a board or slope the tangential
+ * step uses the angle TB[i][4], indexing the track table with the
+ * object index.) */
+int Tb_fun(int n)
+{
+    int i;
+    S_OBJ* o;
+    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+
+    for (i = 0; !(TB[i][0] == 0.0 && TB[i][1] == 0.0); ) {
+        int k = sub_struct_name_to_index(TB_name[i]);
+        if (sub_struct[k]->i4 != 0 && (tb_have != 1 || i != tb_adj_n)) {
+            double* t = TB[i];
+            o = &s_obj[n];
+            double x = o->d152;
+            if ((t[5] < x && t[7] < x) || (x < t[5] && x < t[7])) {
+                double y = o->d160;
+                if ((t[6] < y && t[8] < y) || (y < t[6] && y < t[8]))
+                    goto next;
+            }
+            if (t[8] < t[6] && (t[6] < o->d160 - o->d288 || o->d160 + o->d288 < t[8]))
+                goto next;
+            if (t[6] < t[8] && (t[8] < o->d160 - o->d288 || o->d160 + o->d288 < t[6]))
+                goto next;
+            if (t[7] < t[5] && (t[5] < x - o->d288 || x + o->d288 < t[7]))
+                goto next;
+            if (t[5] < t[7] && (t[7] < x - o->d288 || x + o->d288 < t[5]))
+                goto next;
+            {
+                double d = (x * t[0] + o->d160 * t[1] + t[2]) / t[3];
+                if (0.0 < d) {
+                    if (0.0 < d - o->d288)
+                        goto next;
+                } else if (d + o->d288 < 0.0)
+                    goto next;
+                double a = t[4];
+                double aa = fabs(a);
+                double ta = TB[tb_adj_n][4];
+                if (aa < LITTLE_RAD || fabs(ta - 3.141592653589793) < LITTLE_RAD) {
+                    o->d160 = o->d160 - o->d176 * S_movin;
+                    o->d176 = -o->d320 * (1.0 - o->d128);
+                    use_tb = 1;
+                } else if (fabs(aa - 1.5707963267948966) < LITTLE_RAD
+                           || fabs(fabs(ta) - 4.71238898038469) < LITTLE_RAD) {
+                    double vx = o->d168;
+                    use_tb = 1;
+                    o->d152 = x - vx * S_movin;
+                    o->d168 = -o->d312 * (1.0 - o->d128);
+                } else {
+                    double c = cos(a);
+                    double s = sin(a);
+                    double u = -(c * o->d176 - o->d168 * s);
+                    double w = -(c * o->d320 - o->d312 * s) * (1.0 - o->d128);
+                    double z = c * o->d312 + s * o->d320;
+                    o->d176 = s * z + c * w;
+                    o->d152 = x - s * u * S_movin;
+                    o->d160 = o->d160 + S_movin * (c * u);
+                    o->d168 = c * z - s * w;
+                    use_tb = 1;
+                }
+            }
+        }
+next:
+        i++;
+        if (i == 20)
+            break;
+    }
+    for (i = 0; i < 50; i++) {
+        S_OBJ* b = &s_obj[i];
+        if (b->i0 == 0)
+            break;
+        if ((tb_have == 3 || tb_have == 4) && i == tb_adj_n && b->i0 == tb_have)
+            continue;
+        if ((unsigned)(b->i0 - 3) >= 2)
+            continue;
+        VLM_TB_BASE_LINE(b, x1, y1, x2, y2)
+        double dx = x2 - x1;
+        double ndx = -dx;
+        if (fabs(dx) < LITTLE_D) {
+            dx = 1e-70;
+            ndx = -1e-70;
+        }
+        double dy = y2 - y1;
+        double dd = LITTLE_D;
+        if (LITTLE_D <= fabs(dy))
+            dd = dy;
+        double k = ndx / dd;
+        double a = atan(-1.0 / k);
+        double l = vlsqrt(k * k + 1.0);
+        o = &s_obj[n];
+        double x = o->d152;
+        if ((x2 < x && x1 < x) || (x < x2 && x < x1)) {
+            double y = o->d160;
+            if ((y2 < y && y1 < y) || (y < y2 && y < y1))
+                continue;
+        }
+        if (y1 < y2 && (y2 < o->d160 - o->d288 || o->d160 + o->d288 < y1))
+            continue;
+        if (y2 < y1 && (y1 < o->d160 - o->d288 || o->d160 + o->d288 < y2))
+            continue;
+        if (x1 < x2 && (x2 < x - o->d288 || x + o->d288 < x1))
+            continue;
+        if (x2 < x1 && (x1 < x - o->d288 || x + o->d288 < x2))
+            continue;
+        double y = o->d160;
+        double d = (k * ((dy / dx) * x2 - y2) + (x + k * y)) / l;
+        if (0.0 < d) {
+            if (0.0 < d - o->d288)
+                continue;
+        } else if (d + o->d288 < 0.0)
+            continue;
+        double aa = fabs(a);
+        if (aa < LITTLE_RAD || fabs(a - 3.141592653589793) < LITTLE_RAD) {
+            use_tb = b->i0;
+            o->d160 = y - o->d176 * S_movin;
+            o->d176 = -o->d320 * (1.0 - o->d128);
+        } else if (fabs(aa - 1.5707963267948966) < LITTLE_RAD
+                   || fabs(aa - 4.71238898038469) < LITTLE_RAD) {
+            o->d152 = x - o->d168 * S_movin;
+            use_tb = b->i0;
+            o->d168 = -o->d312 * (1.0 - o->d128);
+        } else {
+            double ta = TB[i][4];
+            double s1 = sin(ta);
+            double c1 = cos(ta);
+            double s2 = sin(a);
+            double c2 = cos(a);
+            double u = -(c1 * o->d176 - o->d168 * s1);
+            double w = -(c2 * o->d320 - o->d312 * s2) * (1.0 - o->d128);
+            double z = c2 * o->d312 + s2 * o->d320;
+            o->d176 = s2 * z + c2 * w;
+            o->d152 = x - s1 * u * S_movin;
+            o->d160 = o->d160 + S_movin * (c1 * u);
+            o->d168 = c2 * z - s2 * w;
+            use_tb = b->i0;
+        }
+    }
+    return 0;
+}
+
+/* 1 if object n touches an enabled board track. */
+int tb_get_no_n(int n)
+{
+    for (int i = 0; !(TB[i][0] == 0.0 && TB[i][1] == 0.0); i++) {
+        int k = sub_struct_name_to_index(TB_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        double* t = TB[i];
+        S_OBJ* o = &s_obj[n];
+        if ((t[5] < o->d152 && t[7] < o->d152) || (o->d152 < t[5] && o->d152 < t[7])) {
+            double y = o->d160;
+            if ((t[6] < y && t[8] < y) || (y < t[6] && y < t[8]))
+                continue;
+        }
+        if (t[8] < t[6] && (t[6] < o->d160 - o->d288 || o->d160 + o->d288 < t[8]))
+            continue;
+        if (t[6] < t[8] && (t[8] < o->d160 - o->d288 || o->d160 + o->d288 < t[6]))
+            continue;
+        if (t[7] < t[5] && (t[5] < o->d152 - o->d288 || o->d152 + o->d288 < t[7]))
+            continue;
+        if (t[5] < t[7] && (t[7] < o->d152 - o->d288 || o->d152 + o->d288 < t[5]))
+            continue;
+        double d = (o->d152 * t[0] + t[1] * o->d160 + t[2]) / t[3];
+        if (0.0 < d) {
+            if (d - o->d288 <= 0.0)
+                return 1;
+        } else if (0.0 <= d + o->d288)
+            return 1;
+    }
+    return 0;
+}
+
+/* A block stuck to a board (i80 1, not glued: i92 != 1) that a rope
+ * moves starts sliding. */
+#define VLM_UNSTICK(p) \
+    if ((p)->i0 == 2 && (p)->i80 == 1 && (p)->i92 != 1) \
+        (p)->i80 = 0;
+
+/* Ropes between two objects (E_SH, through the pulleys e_sh_hua_lun)
+ * that are longer than their length [2] (by over 1/1000 of it) pull
+ * their ends back together, each end by the other's share of the mass;
+ * an end on a track (tb_get_no_n, ct_get_no_n) is not moved by the
+ * rope over pulleys, and a plain rope only moves object n. */
+int each_sh_position(int n)
+{
+    S_OBJ* o = &s_obj[n];
+    for (int i = 0; i < 20; i++) {
+        if (E_SH[i][3] < 0.1)
+            return 0;
+        int k = sub_struct_name_to_index(E_SH_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        int a = (int)E_SH[i][0];
+        int b;
+        if (a == n)
+            b = (int)E_SH[i][1];
+        else {
+            b = a;
+            if (n != (int)E_SH[i][1])
+                continue;
+        }
+        E_SH_HUA_LUN* h = &e_sh_hua_lun[i];
+        if (h->i80 == 0) {
+            double dx = s_obj[b].d152 - o->d152;
+            double dy = s_obj[b].d160 - o->d160;
+            double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+            double r = E_SH[i][2];
+            if (r < L && r / 1000.0 < L - r) {
+                double m = s_obj[b].d216;
+                if (LITTLE_D < fabs(L)) {
+                    double e = (L - r) * (m / (o->d216 + m));
+                    o->d160 = o->d160 + (dy * e) / L;
+                    o->d152 = o->d152 + (dx * e) / L;
+                }
+                VLM_UNSTICK(o)
+                if (tb_get_no_n(b) == 0)
+                    ct_get_no_n(b);
+            }
+            continue;
+        }
+        int p = h->i0[0];
+        double len = sqrt(pow2(s_obj[a].d152 - hua_lun[p].d8, 2)
+                          + pow2(s_obj[a].d160 - hua_lun[p].d16, 2)) + 0.0;
+        int m;
+        for (m = 0; m < h->i80 - 1; m++) {
+            int p0 = h->i0[m];
+            int p1 = h->i0[m + 1];
+            len = len + sqrt(pow2(hua_lun[p0].d8 - hua_lun[p1].d8, 2)
+                             + pow2(hua_lun[p0].d16 - hua_lun[p1].d16, 2));
+        }
+        int ob = (int)E_SH[i][1];
+        p = h->i0[h->i80 - 1];
+        double len2 = sqrt(pow2(s_obj[ob].d152 - hua_lun[p].d8, 2)
+                           + pow2(s_obj[ob].d160 - hua_lun[p].d16, 2));
+        if (!(E_SH[i][2] < len2 + len))
+            continue;
+        int oa = (int)E_SH[i][0];
+        p = h->i0[0];
+        double dxa = hua_lun[p].d8 - s_obj[oa].d152;
+        double dya = hua_lun[p].d16 - s_obj[oa].d160;
+        double e = (len2 + len) - E_SH[i][2];
+        double da = sqrt(pow2(dxa, 2) + pow2(dya, 2));
+        double uax, uay;
+        if (fabs(da) <= LITTLE_D) {
+            uay = 0.0;
+            uax = 0.0;
+        } else {
+            uax = dxa / da;
+            uay = dya / da;
+        }
+        ob = (int)E_SH[i][1];
+        p = h->i0[h->i80 - 1];
+        double dxb = hua_lun[p].d8 - s_obj[ob].d152;
+        double dyb = hua_lun[p].d16 - s_obj[ob].d160;
+        double db = sqrt(pow2(dxb, 2) + pow2(dyb, 2));
+        double ubx, uby;
+        if (fabs(db) <= LITTLE_D) {
+            uby = 0.0;
+            ubx = 0.0;
+        } else {
+            ubx = dxb / db;
+            uby = dyb / db;
+        }
+        if (!(E_SH[i][2] / 1000.0 < e))
+            continue;
+        oa = (int)E_SH[i][0];
+        ob = (int)E_SH[i][1];
+        S_OBJ* A = &s_obj[oa];
+        double M = A->d216 + s_obj[ob].d216;
+        double eb = e * (A->d216 / M);
+        double ea = e * (s_obj[ob].d216 / M);
+        if (n == oa) {
+            A->d152 = A->d152 + uax * ea;
+            A->d160 = A->d160 + uay * ea;
+            VLM_UNSTICK(A)
+            if (tb_get_no_n(ob) == 0 && ct_get_no_n((int)E_SH[i][1]) == 0) {
+                S_OBJ* B = &s_obj[(int)E_SH[i][1]];
+                B->d152 = B->d152 + ubx * eb;
+                B->d160 = B->d160 + uby * eb;
+                VLM_UNSTICK(B)
+            }
+        }
+        if (n == (int)E_SH[i][1]) {
+            o->d160 = o->d160 + uby * eb;
+            o->d152 = o->d152 + ubx * eb;
+            if (tb_get_no_n((int)E_SH[i][0]) == 0 && ct_get_no_n((int)E_SH[i][0]) == 0) {
+                S_OBJ* C = &s_obj[(int)E_SH[i][0]];
+                C->d160 = C->d160 + uay * ea;
+                C->d152 = C->d152 + uax * ea;
+            }
+        }
+    }
+    return 0;
+}
+
+/* Taut ropes between two objects (E_SH) moving apart: the velocity
+ * components along the rope become their common momentum-weighted
+ * value (a plain rope; over pulleys the components along each end's
+ * last segment), the components across are kept. have_each_sh notes
+ * that one acted. (vendor: some angles, asin of the velocity and of
+ * the segment, are computed and not used.) */
+int each_Sh(int n)
+{
+    have_each_sh = 0;
+    for (int i = 0; i < 20; i++) {
+        if (E_SH_name[i] == "")
+            return 0;
+        int k = sub_struct_name_to_index(E_SH_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        int a = (int)E_SH[i][0];
+        int b;
+        if (a == n)
+            b = (int)E_SH[i][1];
+        else {
+            b = a;
+            if (n != (int)E_SH[i][1])
+                continue;
+        }
+        E_SH_HUA_LUN* h = &e_sh_hua_lun[i];
+        if (h->i80 == 0) {
+            S_OBJ* o = &s_obj[n];
+            S_OBJ* B = &s_obj[b];
+            double dx = B->d152 - o->d152;
+            double dy = B->d160 - o->d160;
+            double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+            if (!(E_SH[i][2] <= L))
+                continue;
+            double vx = o->d168;
+            double vy = o->d176;
+            double v = sqrt(pow2(vx, 2) + pow2(vy, 2));
+            double va, ra;
+            if (fabs(vy) < LITTLE_D) {
+                if (0.0 <= vx)
+                    va = 0.0;
+                else
+                    va = 3.141592653589793;
+            } else {
+                va = asin(vy / v);
+                if (vx < 0.0)
+                    va = 3.141592653589793 - va;
+                if (va < 0.0)
+                    va = va + 6.283185307179586;
+            }
+            if (fabs(dy) < LITTLE_D) {
+                if (0.0 <= dx)
+                    ra = 3.141592653589793;
+                else
+                    ra = 6.283185307179586;
+            } else {
+                ra = asin(dy / L);
+                if (dx < 0.0)
+                    ra = 3.141592653589793 - ra;
+                ra = ra + 3.141592653589793;
+                if (ra < 0.0)
+                    ra = ra + 6.283185307179586;
+            }
+            if (6.283185307179586 <= ra)
+                ra = ra - 6.283185307179586;
+            ra = ra - 3.141592653589793;
+            if (ra < 0.0)
+                ra = ra + 6.283185307179586;
+            if (1.5707963267948966 <= fabs(ra - va)
+                && 1.5707963267948966 <= fabs((ra + 6.283185307179586) - va)
+                && 1.5707963267948966 <= fabs((ra - 6.283185307179586) - va)) {
+                if (L != 0.0) {
+                    double ux = dx / L;
+                    double uy = dy / L;
+                    double nuy = -uy;
+                    double vn = ((ux * o->d168 + uy * o->d176) * o->d216
+                                 + (ux * B->d168 + uy * B->d176) * B->d216)
+                                / (o->d216 + B->d216);
+                    double to = nuy * o->d168 + ux * o->d176;
+                    double tb = nuy * B->d168 + ux * B->d176;
+                    o->d176 = uy * vn + ux * to;
+                    o->d168 = ux * vn + nuy * to;
+                    B->d168 = ux * vn + nuy * tb;
+                    B->d176 = uy * vn + ux * tb;
+                }
+                have_each_sh = 1;
+            }
+            continue;
+        }
+        int p = h->i0[0];
+        double len = sqrt(pow2(s_obj[a].d152 - hua_lun[p].d8, 2)
+                          + pow2(s_obj[a].d160 - hua_lun[p].d16, 2)) + 0.0;
+        int m;
+        for (m = 0; m < h->i80 - 1; m++) {
+            int p0 = h->i0[m];
+            int p1 = h->i0[m + 1];
+            len = len + sqrt(pow2(hua_lun[p0].d8 - hua_lun[p1].d8, 2)
+                             + pow2(hua_lun[p0].d16 - hua_lun[p1].d16, 2));
+        }
+        int ob = (int)E_SH[i][1];
+        p = h->i0[h->i80 - 1];
+        double len2 = sqrt(pow2(s_obj[ob].d152 - hua_lun[p].d8, 2)
+                           + pow2(s_obj[ob].d160 - hua_lun[p].d16, 2));
+        if (!(E_SH[i][2] <= len2 + len))
+            continue;
+        int oa = (int)E_SH[i][0];
+        double vy = s_obj[oa].d176;
+        double v = sqrt(pow2(s_obj[oa].d168, 2) + pow2(vy, 2));
+        if (LITTLE_D <= fabs(vy))
+            asin(vy / v);
+        oa = (int)E_SH[i][0];
+        p = h->i0[0];
+        double dxa = hua_lun[p].d8 - s_obj[oa].d152;
+        double dya = hua_lun[p].d16 - s_obj[oa].d160;
+        double da = sqrt(pow2(dxa, 2) + pow2(dya, 2));
+        double uay;
+        if (fabs(dya) < LITTLE_D)
+            uay = dya / da;
+        else {
+            uay = dya / da;
+            asin(uay);
+        }
+        double uax = dxa / da;
+        oa = (int)E_SH[i][0];
+        ob = (int)E_SH[i][1];
+        double avx = s_obj[oa].d168;
+        double avy = s_obj[oa].d176;
+        double an = uax * avx + uay * s_obj[oa].d176;
+        vy = s_obj[ob].d176;
+        double vb = sqrt(pow2(s_obj[ob].d168, 2) + pow2(vy, 2));
+        if (LITTLE_D <= fabs(vy))
+            asin(vy / vb);
+        ob = (int)E_SH[i][1];
+        p = h->i0[h->i80 - 1];
+        double dxb = hua_lun[p].d8 - s_obj[ob].d152;
+        double dyb = hua_lun[p].d16 - s_obj[ob].d160;
+        double db = sqrt(pow2(dxb, 2) + pow2(dyb, 2));
+        double ubx = dxb / db;
+        ob = (int)E_SH[i][1];
+        double bvx = s_obj[ob].d168;
+        double bvy = s_obj[ob].d176;
+        double bn = ubx * bvx + (dyb / db) * bvy;
+        if (an + bn <= 0.0) {
+            oa = (int)E_SH[i][0];
+            double vn = (an * s_obj[oa].d216 - bn * s_obj[ob].d216)
+                        / (s_obj[oa].d216 + s_obj[ob].d216);
+            have_each_sh = 1;
+            double ta = (-dya / da) * avx + uax * avy;
+            double tb = (-dyb / db) * bvx + ubx * bvy;
+            s_obj[oa].d176 = uay * vn + uax * ta;
+            s_obj[oa].d168 = uax * vn + (-dya / da) * ta;
+            s_obj[ob].d176 = (dyb / db) * -vn + ubx * tb;
+            s_obj[ob].d168 = ubx * -vn + (-dyb / db) * tb;
+        }
+    }
+    return 0;
+}
+
+/* Ropes from a fixed point (SH [0..1], over the nails sh_ding) to
+ * object n, stretched past their length [2]: the object is put back at
+ * the rope's length (times 1.000000000000001) from the anchor or the
+ * last nail. (vendor: offsets over 1e70 count as 0; the loop ends at
+ * an empty name only.) */
+void f_Sh_position(int n)
+{
+    for (int i = 0; SH_name[i] != ""; i++) {
+        int k = sub_struct_name_to_index(SH_name[i]);
+        if (sub_struct[k]->i4 == 0 || (int)SH[i][5] != n)
+            continue;
+        SH_DING* g = &sh_ding[i];
+        S_OBJ* o = &s_obj[n];
+        double dx, dy, len, r;
+        if (g->i400 == 0) {
+            dx = o->d152 - SH[i][0];
+            dy = o->d160 - SH[i][1];
+        } else {
+            int p = g->i0[g->i400 - 1];
+            dy = o->d160 - ding_zi[p].d16;
+            dx = o->d152 - ding_zi[p].d8;
+        }
+        if (1e+70 < dx)
+            dx = 0.0;
+        if (1e+70 < dy)
+            dy = 0.0;
+        double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+        int cnt;
+        if (g->i400 == 0) {
+            len = SH[i][2];
+            cnt = 0;
+        } else {
+            int p = g->i0[0];
+            len = sqrt(pow2(SH[i][0] - ding_zi[p].d8, 2) + pow2(SH[i][1] - ding_zi[p].d16, 2)) + 0.0;
+            for (int m = 0; m < g->i400 - 1; m++) {
+                int p0 = g->i0[m];
+                int p1 = g->i0[m + 1];
+                len = len + sqrt(pow2(ding_zi[p0].d8 - ding_zi[p1].d8, 2)
+                                 + pow2(ding_zi[p0].d16 - ding_zi[p1].d16, 2));
+            }
+            cnt = g->i400;
+        }
+        if (!(o->d288 < L))
+            continue;
+        if (cnt == 0) {
+            r = SH[i][2];
+            if (!(r <= L))
+                continue;
+            if (LITTLE_D < fabs(L)) {
+                o->d160 = SH[i][1] + ((dy * r) / L) * 1.000000000000001;
+                o->d152 = SH[i][0] + ((dx * r) / L) * 1.000000000000001;
+            }
+        } else {
+            r = SH[i][2] - len;
+            if (!(r <= L))
+                continue;
+            if (LITTLE_D < fabs(L)) {
+                int p = g->i0[cnt - 1];
+                o->d160 = ding_zi[p].d16 + ((dy * r) / L) * 1.000000000000001;
+                o->d152 = ding_zi[p].d8 + ((dx * r) / L) * 1.000000000000001;
+            }
+        }
+        VLM_UNSTICK(o)
+    }
+}
+
+/* Ropes from a fixed point to object n, taut, with the object moving
+ * away from the anchor: its velocity is turned along the tangent
+ * (keeping the component across the rope). */
+int f_Sh(int n)
+{
+    if (SH[0][3] == 0.0)
+        return 0;
+    int i = 0;
+    do {
+        int k = sub_struct_name_to_index(SH_name[i]);
+        if (sub_struct[k]->i4 != 0 && SH[i][5] == (double)n) {
+            SH_DING* g = &sh_ding[i];
+            S_OBJ* o = &s_obj[n];
+            double dx, dy, len;
+            if (g->i400 == 0) {
+                dx = o->d152 - SH[i][0];
+                dy = o->d160 - SH[i][1];
+            } else {
+                int p = g->i0[g->i400 - 1];
+                dy = o->d160 - ding_zi[p].d16;
+                dx = o->d152 - ding_zi[p].d8;
+            }
+            if (1e+70 < dx)
+                dx = 0.0;
+            if (1e+70 < dy)
+                dy = 0.0;
+            double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+            int cnt;
+            if (g->i400 == 0) {
+                len = SH[i][2];
+                cnt = 0;
+            } else {
+                int p = g->i0[0];
+                len = sqrt(pow2(SH[i][0] - ding_zi[p].d8, 2) + pow2(SH[i][1] - ding_zi[p].d16, 2)) + 0.0;
+                for (int m = 0; m < g->i400 - 1; m++) {
+                    int p0 = g->i0[m];
+                    int p1 = g->i0[m + 1];
+                    len = len + sqrt(pow2(ding_zi[p0].d8 - ding_zi[p1].d8, 2)
+                                     + pow2(ding_zi[p0].d16 - ding_zi[p1].d16, 2));
+                }
+                cnt = g->i400;
+            }
+            if (o->d288 < L) {
+                double r;
+                if (cnt == 0)
+                    r = SH[i][2];
+                else
+                    r = SH[i][2] - len;
+                if (r <= L) {
+                    double vx = o->d168;
+                    double vy = o->d176;
+                    double v = sqrt(pow2(vx, 2) + pow2(vy, 2));
+                    if (LITTLE_D < fabs(v)) {
+                        double va, ra, rb;
+                        if (fabs(vy) < LITTLE_D) {
+                            if (0.0 <= vx)
+                                va = 0.0;
+                            else
+                                va = 3.141592653589793;
+                        } else {
+                            va = asin(vy / v);
+                            if (vx < 0.0)
+                                va = 3.141592653589793 - va;
+                            if (va < 0.0)
+                                va = va + 6.283185307179586;
+                        }
+                        if (fabs(dy) < LITTLE_D) {
+                            if (0.0 <= dx) {
+                                ra = 0.0;
+                                rb = -3.141592653589793;
+                            } else {
+                                ra = 3.141592653589793;
+                                rb = 0.0;
+                            }
+                        } else {
+                            ra = asin(dy / L);
+                            if (dx < 0.0)
+                                ra = 3.141592653589793 - ra;
+                            if (ra < 0.0)
+                                ra = ra + 6.283185307179586;
+                            rb = ra - 3.141592653589793;
+                        }
+                        if (rb < 0.0)
+                            rb = rb + 6.283185307179586;
+                        if (1.5707963267948966 <= fabs(rb - va)
+                            && 1.5707963267948966 <= fabs((rb + 6.283185307179586) - va)
+                            && 1.5707963267948966 <= fabs((rb - 6.283185307179586) - va)) {
+                            double c = cos(va - (ra + 1.5707963267948966));
+                            o->d168 = (dy * -(v * c)) / L;
+                            o->d176 = (dx * v * c) / L;
+                        }
+                    }
+                }
+            }
+        }
+        i++;
+    } while (SH[i][3] != 0.0);
+    return 0;
+}
+
+/* Springs between two objects (E_TH: rest length [2], stiffness [3],
+ * kind [4]: 1 pulls only, 2 pushes only) on object n; the force is
+ * noted in S_OBJ_FORCE d336/d496. (vendor: offsets over 1e70 count as
+ * 0; the loop ends at an empty name only.) */
+void each_Th(int n)
+{
+    S_OBJ_FORCE* F = &s_obj_force[n];
+    for (int i = 0; E_TH_name[i] != ""; i++) {
+        int k = sub_struct_name_to_index(E_TH_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        int b = (int)E_TH[i][0];
+        if (b == n)
+            b = (int)E_TH[i][1];
+        else if (n != (int)E_TH[i][1])
+            continue;
+        S_OBJ* o = &s_obj[n];
+        double dx = o->d152 - s_obj[b].d152;
+        double dy = o->d160 - s_obj[b].d160;
+        if (1e+70 < dx)
+            dx = 0.0;
+        if (1e+70 < dy)
+            dy = 0.0;
+        double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+        double e = E_TH[i][2] - L;
+        if (fabs(e) < LITTLE_D)
+            continue;
+        if (e <= 0.0 && (int)E_TH[i][4] == 2)
+            continue;
+        if (!(e < 0.0) && (int)E_TH[i][4] == 1)
+            continue;
+        double s = E_TH[i][3];
+        if (L < LITTLE_D) {
+            F->d496[i] = 0;
+            F->d336[i] = 0;
+        } else {
+            F->d496[i] = (dy * e * s) / L;
+            F->d336[i] = (dx * e * s) / L;
+        }
+        o->d200 = o->d200 + F->d336[i];
+        o->d208 = o->d208 + F->d496[i];
+    }
+}
+
+/* Springs from a fixed point (TH [0..1], rest length [2], stiffness
+ * [3], kind [4] as in each_Th) to object n, unless it covers the
+ * anchor; the force is noted in S_OBJ_FORCE d16/d176. */
+void f_Th(int n)
+{
+    S_OBJ_FORCE* F = &s_obj_force[n];
+    for (int i = 0; TH_name[i] != ""; i++) {
+        int k = sub_struct_name_to_index(TH_name[i]);
+        if (sub_struct[k]->i4 == 0 || (int)TH[i][5] != n)
+            continue;
+        S_OBJ* o = &s_obj[n];
+        double dx = o->d152 - TH[i][0];
+        double dy = o->d160 - TH[i][1];
+        if (1e+70 < dx)
+            dx = 0.0;
+        if (1e+70 < dy)
+            dy = 0.0;
+        double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+        if (!(o->d288 < L))
+            continue;
+        double e = TH[i][2] - L;
+        if (fabs(e) < LITTLE_D)
+            continue;
+        if (e <= 0.0 && (int)TH[i][4] == 2)
+            continue;
+        if (0.0 <= e && (int)TH[i][4] == 1)
+            continue;
+        double s = TH[i][3];
+        if (L < LITTLE_D) {
+            F->d176[i] = 0;
+            F->d16[i] = 0;
+        } else {
+            F->d176[i] = (dy * e * s) / L;
+            F->d16[i] = (dx * e * s) / L;
+        }
+        o->d200 = o->d200 + F->d16[i];
+        o->d208 = o->d208 + F->d176[i];
+    }
+}
+
+/* The Lorentz force of the magnetic fields BA (strength [4]: under 5 a
+ * rectangle [0..3], over 5 a circle in that box; factor [5]) of the
+ * enabled sub-structures on object n, at right angles to its velocity.
+ * A resting object gets nothing. (vendor: with no field rows the speed
+ * divided by is uninitialised; here it is 1, and 0 is added.) */
+int f_BA(int n)
+{
+    S_OBJ* o = &s_obj[n];
+    double s = 0.0;
+    double v = 1.0;
+    for (int i = 0; BA_name[i] != ""; i++) {
+        v = sqrt(pow2(o->d168, 2) + pow2(o->d176, 2));
+        if (v < LITTLE_D)
+            return 0;
+        int k = sub_struct_name_to_index(BA_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        double* f = BA[i];
+        double b = fabs(f[4]);
+        if (b < 5.0) {
+            if (f[0] <= o->d152 && o->d152 <= f[2] && f[1] <= o->d160 && o->d160 <= f[3])
+                s = s - v * ((f[4] * o->d224) / b) * f[5];
+        } else if (5.0 < b) {
+            double d = sqrt(pow2((f[0] + f[2]) * -0.5 + o->d152, 2)
+                            + pow2((f[1] + f[3]) * -0.5 + o->d160, 2));
+            if (d < (f[2] - f[0]) * 0.5)
+                s = s - v * ((f[4] * o->d224) / fabs(f[4])) * f[5];
+        }
+    }
+    o->d200 = o->d200 - (s * o->d176) / v;
+    o->d208 = o->d208 + (s * o->d168) / v;
+    return 0;
+}
+
+/* The uniform electric fields EA (rectangle [0..3], direction [4],
+ * strength [5]) of the enabled sub-structures on object n. */
+void f_EA(int n)
+{
+    for (int i = 0; EA_name[i] != ""; i++) {
+        int k = sub_struct_name_to_index(EA_name[i]);
+        S_OBJ* o = &s_obj[n];
+        if (sub_struct[k]->i4 != 0 && EA[i][0] <= o->d152 && o->d152 <= EA[i][2]
+            && EA[i][1] <= o->d160 && o->d160 <= EA[i][3]) {
+            double f = EA[i][5] * o->d224;
+            double a = EA[i][4];
+            o->d200 = o->d200 + f * cos(a);
+            o->d208 = o->d208 + f * sin(a);
+        }
+    }
+}
+
+/* Rods between two objects (E_GAN): the velocity components along the
+ * rod become their common momentum-weighted value, the components
+ * across are kept. */
+int each_gan(int n)
+{
+    for (int i = 0; i < 20; i++) {
+        if (E_GAN[i][3] == 0.0)
+            return 0;
+        int k = sub_struct_name_to_index(E_GAN_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        int b = (int)E_GAN[i][0];
+        if (b == n)
+            b = (int)E_GAN[i][1];
+        else if (n != (int)E_GAN[i][1])
+            continue;
+        S_OBJ* o = &s_obj[n];
+        S_OBJ* B = &s_obj[b];
+        double dx = B->d152 - o->d152;
+        double dy = B->d160 - o->d160;
+        double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+        if (fabs(L) <= LITTLE_D)
+            continue;
+        double ux = dx / L;
+        double uy = dy / L;
+        double nuy = -uy;
+        double to = nuy * o->d168 + ux * o->d176;
+        double vn = ((ux * o->d168 + uy * o->d176) * o->d216
+                     + (ux * B->d168 + uy * B->d176) * B->d216)
+                    / (o->d216 + B->d216);
+        double tb = nuy * B->d168 + ux * B->d176;
+        o->d176 = uy * vn + ux * to;
+        o->d168 = ux * vn + nuy * to;
+        B->d168 = ux * vn + nuy * tb;
+        B->d176 = uy * vn + ux * tb;
+    }
+    return 0;
+}
+
+/* Rods from a fixed point (GAN [0..1], length [2]) to object n: it is
+ * put at the rod's length from the anchor. (vendor: offsets over 1e70
+ * count as 0; at the anchor itself only y is set, dividing by ~0.) */
+int f_GAN_position(int n)
+{
+    if (GAN[0][3] == 0.0)
+        return 0;
+    S_OBJ* o = &s_obj[n];
+    int i = 0;
+    do {
+        int k = sub_struct_name_to_index(GAN_name[i]);
+        if (sub_struct[k]->i4 != 0 && GAN[i][5] == (double)n) {
+            double dx = o->d152 - GAN[i][0];
+            double dy = o->d160 - GAN[i][1];
+            if (1e+70 < dx)
+                dx = 0.0;
+            if (1e+70 < dy)
+                dy = 0.0;
+            double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+            if (fabs(L) <= LITTLE_D)
+                o->d160 = GAN[i][1] + (dy * GAN[i][2]) / L;
+            else {
+                double r = GAN[i][2];
+                o->d152 = GAN[i][0] + (dx * GAN[i][2]) / L;
+                o->d160 = GAN[i][1] + (dy * r) / L;
+            }
+            VLM_UNSTICK(o)
+        }
+        i++;
+    } while (GAN[i][3] != 0.0);
+    return 0;
+}
+
+/* Rods from a fixed point to object n: its velocity is turned along
+ * the tangent (keeping its component along it). (vendor: offsets over
+ * 1e100 count as 0.) */
+int f_gan(int n)
+{
+    if (GAN[0][3] == 0.0)
+        return 0;
+    int i = 0;
+    do {
+        int k = sub_struct_name_to_index(GAN_name[i]);
+        if (sub_struct[k]->i4 != 0 && GAN[i][5] == (double)n) {
+            S_OBJ* o = &s_obj[n];
+            double dx = o->d152 - GAN[i][0];
+            double dy = o->d160 - GAN[i][1];
+            if (1e+100 < dx)
+                dx = 0.0;
+            double ady = fabs(dy);
+            if (1e+100 < dy) {
+                dy = 0.0;
+                ady = 0.0;
+            }
+            double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+            double ta;
+            if (ady < LITTLE_D) {
+                if (0.0 <= dx)
+                    ta = 1.5707963267948966;
+                else
+                    ta = 4.71238898038469;
+            } else {
+                double a = asin(dy / L);
+                if (dx < 0.0)
+                    a = 3.141592653589793 - a;
+                ta = a + 1.5707963267948966;
+            }
+            double vx = o->d168;
+            double vy = o->d176;
+            double v = sqrt(pow2(vx, 2) + pow2(vy, 2));
+            if (LITTLE_D < fabs(v)) {
+                double va;
+                if (fabs(vy) < LITTLE_D) {
+                    va = 0.0;
+                    if (vx < 0.0)
+                        va = 3.141592653589793;
+                } else {
+                    va = asin(vy / v);
+                    if (vx < 0.0)
+                        va = 3.141592653589793 - va;
+                }
+                double c = cos(va - ta);
+                if (LITTLE_D < fabs(L)) {
+                    o->d168 = (dy * -(v * c)) / L;
+                    o->d176 = (dx * v * c) / L;
+                }
+            }
+        }
+        i++;
+    } while (GAN[i][3] != 0.0);
+    return 0;
+}
+
+/* As each_sh_position, without the 1/1000 slack, and a plain rope
+ * also moves its other end (unless that is on a track). */
+int need_each_sh_position(int n)
+{
+    S_OBJ* o = &s_obj[n];
+    for (int i = 0; i < 20; i++) {
+        if (E_SH[i][3] < 0.1)
+            return 0;
+        int k = sub_struct_name_to_index(E_SH_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        int a = (int)E_SH[i][0];
+        int b;
+        if (a == n)
+            b = (int)E_SH[i][1];
+        else {
+            b = a;
+            if (n != (int)E_SH[i][1])
+                continue;
+        }
+        E_SH_HUA_LUN* h = &e_sh_hua_lun[i];
+        if (h->i80 == 0) {
+            S_OBJ* B = &s_obj[b];
+            double dx = B->d152 - o->d152;
+            double dy = B->d160 - o->d160;
+            double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+            if (!(E_SH[i][2] < L))
+                continue;
+            double aL = fabs(L);
+            double e = L - E_SH[i][2];
+            double mb = B->d216;
+            double mo = o->d216;
+            double M = mo + mb;
+            if (LITTLE_D < aL) {
+                double d = e * (mb / M);
+                o->d160 = o->d160 + (dy * d) / L;
+                o->d152 = o->d152 + (dx * d) / L;
+            }
+            VLM_UNSTICK(o)
+            if (tb_get_no_n(b) == 0 && ct_get_no_n(b) == 0) {
+                if (LITTLE_D < aL) {
+                    double d = e * (mo / M);
+                    B->d160 = B->d160 - (dy * d) / L;
+                    B->d152 = B->d152 - (dx * d) / L;
+                }
+                VLM_UNSTICK(B)
+            }
+            continue;
+        }
+        int p = h->i0[0];
+        double len = sqrt(pow2(s_obj[a].d152 - hua_lun[p].d8, 2)
+                          + pow2(s_obj[a].d160 - hua_lun[p].d16, 2)) + 0.0;
+        int m;
+        for (m = 0; m < h->i80 - 1; m++) {
+            int p0 = h->i0[m];
+            int p1 = h->i0[m + 1];
+            len = len + sqrt(pow2(hua_lun[p0].d8 - hua_lun[p1].d8, 2)
+                             + pow2(hua_lun[p0].d16 - hua_lun[p1].d16, 2));
+        }
+        int ob = (int)E_SH[i][1];
+        p = h->i0[h->i80 - 1];
+        double len2 = sqrt(pow2(s_obj[ob].d152 - hua_lun[p].d8, 2)
+                           + pow2(s_obj[ob].d160 - hua_lun[p].d16, 2));
+        if (!(E_SH[i][2] < len2 + len))
+            continue;
+        int oa = (int)E_SH[i][0];
+        p = h->i0[0];
+        double dxa = hua_lun[p].d8 - s_obj[oa].d152;
+        double dya = hua_lun[p].d16 - s_obj[oa].d160;
+        double e = (len2 + len) - E_SH[i][2];
+        double da = sqrt(pow2(dxa, 2) + pow2(dya, 2));
+        double uax, uay;
+        if (fabs(da) <= LITTLE_D) {
+            uay = 0.0;
+            uax = 0.0;
+        } else {
+            uax = dxa / da;
+            uay = dya / da;
+        }
+        ob = (int)E_SH[i][1];
+        p = h->i0[h->i80 - 1];
+        double dxb = hua_lun[p].d8 - s_obj[ob].d152;
+        double dyb = hua_lun[p].d16 - s_obj[ob].d160;
+        double db = sqrt(pow2(dxb, 2) + pow2(dyb, 2));
+        double ubx, uby;
+        if (fabs(db) <= LITTLE_D) {
+            uby = 0.0;
+            ubx = 0.0;
+        } else {
+            ubx = dxb / db;
+            uby = dyb / db;
+        }
+        oa = (int)E_SH[i][0];
+        ob = (int)E_SH[i][1];
+        S_OBJ* A = &s_obj[oa];
+        double M = A->d216 + s_obj[ob].d216;
+        double eb = e * (A->d216 / M);
+        double ea = e * (s_obj[ob].d216 / M);
+        if (n == oa) {
+            A->d152 = A->d152 + uax * ea;
+            A->d160 = A->d160 + uay * ea;
+            VLM_UNSTICK(A)
+            if (tb_get_no_n(ob) == 0 && ct_get_no_n((int)E_SH[i][1]) == 0) {
+                S_OBJ* B = &s_obj[(int)E_SH[i][1]];
+                B->d152 = B->d152 + ubx * eb;
+                B->d160 = B->d160 + uby * eb;
+                VLM_UNSTICK(B)
+            }
+        }
+        if (n == (int)E_SH[i][1]) {
+            o->d160 = o->d160 + uby * eb;
+            o->d152 = o->d152 + ubx * eb;
+            if (tb_get_no_n((int)E_SH[i][0]) == 0 && ct_get_no_n((int)E_SH[i][0]) == 0) {
+                S_OBJ* C = &s_obj[(int)E_SH[i][0]];
+                C->d160 = C->d160 + uay * ea;
+                C->d152 = C->d152 + uax * ea;
+            }
+        }
+    }
+    return 0;
+}
+
+/* Finds the track object n rides: an enabled board track it touches
+ * (tb_have 1, tb_adj_n the track) or else the top of a board or slope
+ * (tb_have its kind 3/4, tb_adj_n the object); use_tb is reset. */
+int tb_get_no(int n)
+{
+    int i;
+    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+
+    use_tb = 0;
+    tb_have = 0;
+    for (i = 0; !(TB[i][0] == 0.0 && TB[i][1] == 0.0); i++) {
+        int k = sub_struct_name_to_index(TB_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        double* t = TB[i];
+        S_OBJ* o = &s_obj[n];
+        double x = o->d152;
+        if ((t[5] < x && t[7] < x) || (x < t[5] && x < t[7])) {
+            double y = o->d160;
+            if ((t[6] < y && t[8] < y) || (y < t[6] && y < t[8]))
+                continue;
+        }
+        if (t[8] < t[6] && (t[6] < o->d160 - o->d288 || o->d160 + o->d288 < t[8]))
+            continue;
+        if (t[6] < t[8] && (t[8] < o->d160 - o->d288 || o->d160 + o->d288 < t[6]))
+            continue;
+        if (t[7] < t[5] && (t[5] < x - o->d288 || x + o->d288 < t[7]))
+            continue;
+        if (t[5] < t[7] && (t[7] < x - o->d288 || x + o->d288 < t[5]))
+            continue;
+        double d = (x * t[0] + t[1] * o->d160 + t[2]) / t[3];
+        if (0.0 < d) {
+            if (d - o->d288 <= 0.0) {
+                tb_have = 1;
+                tb_adj_n = i;
+                return 0;
+            }
+        } else if (0.0 <= d + o->d288) {
+            tb_have = 1;
+            tb_adj_n = i;
+            return 0;
+        }
+    }
+    for (i = 0; i < 50; i++) {
+        S_OBJ* b = &s_obj[i];
+        if (b->i0 == 0)
+            return 0;
+        if ((unsigned)(b->i0 - 3) >= 2)
+            continue;
+        VLM_TB_BASE_LINE(b, x1, y1, x2, y2)
+        double dx = x2 - x1;
+        double ndx = -dx;
+        if (fabs(dx) < LITTLE_D) {
+            dx = 1e-70;
+            ndx = -1e-70;
+        }
+        double dy = y2 - y1;
+        double dd = LITTLE_D;
+        if (LITTLE_D <= fabs(dy))
+            dd = dy;
+        double k = ndx / dd;
+        double l = vlsqrt(k * k + 1.0);
+        S_OBJ* o = &s_obj[n];
+        double x = o->d152;
+        if ((x2 < x && x1 < x) || (x < x2 && x < x1)) {
+            double y = o->d160;
+            if ((y2 < y && y1 < y) || (y < y2 && y < y1))
+                continue;
+        }
+        if (y1 < y2 && (y2 < o->d160 - o->d288 || o->d160 + o->d288 < y1))
+            continue;
+        if (y2 < y1 && (y1 < o->d160 - o->d288 || o->d160 + o->d288 < y2))
+            continue;
+        if (x1 < x2 && (x2 < x - o->d288 || x + o->d288 < x1))
+            continue;
+        if (x2 < x1 && (x1 < x - o->d288 || x + o->d288 < x2))
+            continue;
+        double d = (k * ((dy / dx) * x2 - y2) + (x + k * o->d160)) / l;
+        if (0.0 < d) {
+            if (d - o->d288 <= 0.0) {
+                tb_have = b->i0;
+                tb_adj_n = i;
+                return 0;
+            }
+        } else if (0.0 <= d + o->d288) {
+            tb_have = b->i0;
+            tb_adj_n = i;
+            return 0;
+        }
+    }
+    return 0;
+}
+#undef VLM_TB_BASE_LINE
+
+/* Rods between two objects (E_GAN, length [2]): both ends are moved
+ * back to the rod's length, each by the other's share of the mass (the
+ * other end not if it is on a track). */
+int f_each_gan_position(int n)
+{
+    for (int i = 0; i < 20; i++) {
+        if (E_GAN[i][3] == 0.0)
+            return 0;
+        int k = sub_struct_name_to_index(E_GAN_name[i]);
+        if (sub_struct[k]->i4 == 0)
+            continue;
+        int b = (int)E_GAN[i][0];
+        if (b == n)
+            b = (int)E_GAN[i][1];
+        else if (n != (int)E_GAN[i][1])
+            continue;
+        S_OBJ* o = &s_obj[n];
+        double dx = s_obj[b].d152 - o->d152;
+        double dy = s_obj[b].d160 - o->d160;
+        double L = sqrt(pow2(dx, 2) + pow2(dy, 2));
+        double ux, uy;
+        if (fabs(L) <= LITTLE_D) {
+            uy = 0.0;
+            ux = 0.0;
+        } else {
+            ux = dx / L;
+            uy = dy / L;
+        }
+        double e = L - E_GAN[i][2];
+        if (!(LITTLE_D < fabs(e)))
+            continue;
+        double mo = o->d216;
+        double M = mo + s_obj[b].d216;
+        double d = e * (s_obj[b].d216 / M);
+        o->d160 = o->d160 + uy * d;
+        o->d152 = o->d152 + ux * d;
+        VLM_UNSTICK(o)
+        if (tb_get_no_n(b) == 0 && ct_get_no_n(b) == 0) {
+            S_OBJ* B = &s_obj[b];
+            double d2 = e * (mo / M);
+            B->d160 = B->d160 - uy * d2;
+            B->d152 = B->d152 - ux * d2;
+            VLM_UNSTICK(B)
+        }
+    }
+    return 0;
+}
+#undef VLM_UNSTICK
+
+/* One time step S_movin = PHY_S of the whole experiment.
+ *
+ * The forces are cleared; the objects are taken in the order: movable
+ * ones other than boards and slopes, blocks glued to a board (i92 1),
+ * then boards and slopes (vendor: kinds other than 1..4 come twice).
+ * The ropes' nails are worked out. Each active object then takes a
+ * Heun (RK2) step: a provisional step with the forces at the start,
+ * then, unless it is a block stuck to its base (i80 1), the forces at
+ * the provisional position and the averaged acceleration from the
+ * start state; the rope/rod/bump velocity constraints; the position
+ * step from the averaged velocity (straight along a ridden track or
+ * after a stop); the rope/rod/track position constraints; the
+ * acceleration from the velocity change and the pixel position.
+ * Then the blocks on boards and slopes follow their base, the
+ * accelerations come from the step-start velocities, the static
+ * tensions are worked out, and (running) a stuck block on a board or
+ * slope rides along with it, starting to slide when the force exceeds
+ * static friction; inactive objects go back to their edit state.
+ * (vendor: the slope's static friction uses mukuai_ya of the slope's
+ * index, not the block's.) */
+int kernel()
+{
+    int order[50];
+    int i, j, cnt, at;
+    S_OBJ* o;
+
+    double inv_s = 1.0 / PHY_S;
+    double inv_e = 1.0 / ENLARGE;
+    S_movin = PHY_S;
+    for (i = 0; i < 50; i++) {
+        o = &s_obj[i];
+        if (o->i0 == 0)
+            break;
+        S_OBJ_FORCE* F = &s_obj_force[i];
+        mukuai_ya[i] = 0;
+        mukuai_moca[i] = 0;
+        mukuai_xiemian_fy[i] = 0;
+        if (o->c473 == 1) {
+            for (j = 0; j < 20; j++) {
+                F->d16[j] = 0;
+                F->d176[j] = 0;
+                F->d336[j] = 0;
+                F->d496[j] = 0;
+            }
+        }
+        if (o->c474 == 1) {
+            for (j = 0; j < 20; j++) {
+                F->d688[j] = 0;
+                F->d848[j] = 0;
+                F->d1008[j] = 0;
+                F->d1168[j] = 0;
+                F->d1328[j] = 0;
+                F->d1488[j] = 0;
+                F->d1648[j] = 0;
+                F->d1808[j] = 0;
+            }
+        }
+        F->d0 = 0;
+        F->d8 = 0;
+        F->i1992 = 0;
+        F->d2000 = 0;
+        F->d2008 = 0;
+        F->i2024 = 0;
+        F->d2032 = 0;
+        F->d2040 = 0;
+        F->i2056 = 0;
+        F->d656 = 0;
+        F->d664 = 0;
+        F->d672 = 0;
+        F->d680 = 0;
+    }
+    cnt = 0;
+    for (i = 0; i < 50; i++) {
+        if (s_obj[i].i0 == 0)
+            break;
+        if ((unsigned)(s_obj[i].i0 - 3) > 1 && s_obj[i].i92 != 1)
+            order[cnt++] = i;
+    }
+    for (i = 0; i < 50; i++) {
+        if (s_obj[i].i0 == 0)
+            break;
+        if (s_obj[i].i0 == 2 && s_obj[i].i92 == 1)
+            order[cnt++] = i;
+    }
+    for (i = 0; i < 50; i++) {
+        if (s_obj[i].i0 == 0)
+            break;
+        if ((unsigned)(s_obj[i].i0 - 1) > 1)
+            order[cnt++] = i;
+    }
+    if ((int)SH[0][3] != 0) {
+        i = 0;
+        do
+            set_sheng_ding_enable(i++);
+        while ((int)SH[i][3] != 0);
+        if ((int)SH[0][3] != 0) {
+            i = 0;
+            do
+                jisuan_sheng_ding_c(i++, 1);
+            while ((int)SH[i][3] != 0);
+        }
+    }
+    for (at = 0; at < cnt; at++) {
+        i = order[at];
+        o = &s_obj[i];
+        if (o->i116 == 0)
+            continue;
+        S_OBJ_FORCE* F = &s_obj_force[i];
+        double fy0 = o->d280;
+        double invm = 1.0 / o->d216;
+        double m0 = o->d264;
+        double x0 = o->d152;
+        double y0 = o->d160;
+        double vx0 = o->d168;
+        double vy0 = o->d176;
+        double a, b;
+        int stopped;
+
+        /* the provisional step */
+        o->d200 = o->d272 + 0.0;
+        v_stopped = 0;
+        o->d216 = m0;
+        o->d208 = fy0 + 0.0;
+        if (EARTH_G)
+            o->d208 = (fy0 + 0.0) - m0 * PHY_GG;
+        F->d0 = o->d200;
+        F->d8 = o->d208;
+        if ((unsigned)(o->i0 - 1) < 2) {
+            if (F_NEWTON)
+                f_Newton(i);
+            if (EACH_NEWTON)
+                each_Newton(i);
+            a = o->d200;
+            b = o->d208;
+            if (F_E)
+                f_E(i);
+            if (F_EA)
+                f_EA(i);
+            if (EACH_E)
+                each_E(i);
+            F->d656 = o->d200 - a;
+            F->d664 = o->d208 - b;
+            a = o->d200;
+            b = o->d208;
+            if (F_BA)
+                f_BA(i);
+            F->d672 = o->d200 - a;
+            F->d680 = o->d208 - b;
+            if (EACH_TH)
+                each_Th(i);
+            if (F_TH)
+                f_Th(i);
+            if (FORCE_Z)
+                force_z(i);
+            F->d8 = o->d208;
+            F->d0 = o->d200;
+            if (CT_FUN && o->i0 == 1) {
+                ct_get_ddd(i);
+                ct_moca_f(i);
+            }
+            if (o->i0 == 1) {
+                tb_get_no(i);
+                tb_moca_f(i);
+            }
+            if (RELATIVITY)
+                Relativity(i);
+        }
+        o = &s_obj[i];
+        if ((unsigned)(o->i0 - 2) < 3) {
+            f_moca_with_mukuai(i);
+            f_moca_with_ground(i);
+        }
+        o->d184 = invm * o->d200;
+        o->d192 = invm * o->d208;
+        o->d168 = o->d168 + S_movin * invm * o->d200;
+        o->d176 = o->d176 + S_movin * invm * o->d208;
+        stopped = v_stopped == 1;
+        if (stopped) {
+            o->d176 = 0;
+            o->d168 = 0;
+        }
+        if ((unsigned)(o->i0 - 1) < 2) {
+            if (F_SH)
+                f_Sh(i);
+            if (F_GAN)
+                f_gan(i);
+        }
+        if (o->i0 == 1) {
+            if (CT_FUN)
+                Ct_fun_in(i);
+            Tb_fun_in(i);
+        }
+        o = &s_obj[i];
+        if ((unsigned)(o->i0 - 3) < 2)
+            o->d176 = 0;
+
+        if (!(o->i0 == 2 && o->i80 == 1)) {
+            /* the corrector: forces at the provisional position */
+            deal_mukuai_sudu(i, 1);
+            if ((ct_have_ddd == 1 && CT_FUN == 1) || (tb_have == 1 && TB_FUN == 1)) {
+                o->d152 = o->d152 + S_movin * o->d168;
+                o->d160 = o->d160 + S_movin * o->d176;
+            } else {
+                o->d160 = o->d160 + S_movin * (o->d320 + o->d176) * 0.5;
+                o->d152 = o->d152 + (o->d312 + o->d168) * S_movin * 0.5;
+            }
+            o = &s_obj[i];
+            if ((unsigned)(o->i0 - 1) < 2) {
+                if (F_SH)
+                    f_Sh_position(i);
+                if (F_GAN)
+                    f_GAN_position(i);
+                if (o->i0 == 1) {
+                    Tb_fun(i);
+                    Tb_fun_position(i);
+                    if (CT_FUN) {
+                        Ct_fun(i);
+                        f_CT_position(i);
+                    }
+                }
+            }
+            o = &s_obj[i];
+            o->d216 = o->d264;
+            double ax1 = o->d184;
+            double ay1 = o->d192;
+            if (!start_key) {
+                o->d152 = o->d232;
+                o->d160 = o->d240;
+                o->d168 = o->d248;
+                o->d176 = o->d256;
+            }
+            o->d200 = o->d272 + 0.0;
+            o->d208 = o->d280 + 0.0;
+            if (EARTH_G)
+                o->d208 = (o->d280 + 0.0) - o->d216 * PHY_GG;
+            F->d0 = o->d200;
+            F->d8 = o->d208;
+            if ((unsigned)(o->i0 - 1) < 2) {
+                if (F_NEWTON)
+                    f_Newton(i);
+                if (EACH_NEWTON)
+                    each_Newton(i);
+                if (F_E)
+                    f_E(i);
+                if (F_EA)
+                    f_EA(i);
+                if (EACH_E)
+                    each_E(i);
+                if (F_BA)
+                    f_BA(i);
+                if (EACH_TH)
+                    each_Th(i);
+                if (F_TH)
+                    f_Th(i);
+                if (FORCE_Z)
+                    force_z(i);
+                F->d8 = o->d208;
+                F->d0 = o->d200;
+                if (CT_FUN && o->i0 == 1) {
+                    ct_get_ddd(i);
+                    ct_moca_f(i);
+                }
+                if (o->i0 == 1) {
+                    tb_get_no(i);
+                    tb_moca_f(i);
+                }
+                if (RELATIVITY)
+                    Relativity(i);
+            }
+            o = &s_obj[i];
+            if ((unsigned)(o->i0 - 2) < 3) {
+                f_moca_with_mukuai(i);
+                f_moca_with_ground(i);
+            }
+            double ax = (ax1 + invm * o->d200) * 0.5;
+            double ay = (ay1 + invm * o->d208) * 0.5;
+            o->d152 = x0;
+            o->d160 = y0;
+            o->d184 = ax;
+            o->d192 = ay;
+            o->d168 = vx0 + S_movin * ax;
+            o->d176 = vy0 + S_movin * ay;
+            if (v_stopped == 1 || stopped == 1) {
+                o->d176 = 0;
+                o->d168 = 0;
+            }
+            if ((unsigned)(s_obj[i].i0 - 1) >= 2)
+                goto tail;
+        }
+        /* the velocity constraints */
+        if (F_SH)
+            f_Sh(i);
+        if (F_GAN)
+            f_gan(i);
+        if (EACH_SH)
+            each_Sh(i);
+        if (EACH_GAN)
+            each_gan(i);
+        if (BUMP)
+            bump_mukuai(i);
+        o = &s_obj[i];
+        if (o->i0 == 1) {
+            bump_ding(i);
+            if (BUMP && o->i0 == 1 && o->i116 != 0) {
+                for (j = 0; s_obj[j].i0 != 0; j++) {
+                    S_OBJ* q = &s_obj[j];
+                    if (i == j || q->i116 == 0 || q->i0 != 1)
+                        continue;
+                    double r = q->d288 + o->d288;
+                    if (fabs(q->d152 - o->d152) > r)
+                        continue;
+                    double dy = q->d160 - o->d160;
+                    if (fabs(dy) > r)
+                        continue;
+                    double dy2 = dy * dy;
+                    double r2 = r * r;
+                    if (pow2(q->d152 - o->d152, 2) + dy2 <= r2)
+                        bump(i, j);
+                }
+            }
+            if (CT_FUN)
+                Ct_fun_in(i);
+            Tb_fun_in(i);
+        }
+tail:
+        o = &s_obj[i];
+        if ((unsigned)(o->i0 - 3) < 2)
+            o->d176 = 0;
+        deal_mukuai_sudu(i, 1);
+        if ((ct_have_ddd == 1 && CT_FUN == 1) || (tb_have == 1 && TB_FUN == 1)
+            || v_stopped == 1 || stopped == 1) {
+            o->d152 = o->d152 + S_movin * o->d168;
+            o->d160 = o->d160 + S_movin * o->d176;
+        } else {
+            o->d160 = o->d160 + S_movin * (o->d320 + o->d176) * 0.5;
+            o->d152 = o->d152 + (o->d312 + o->d168) * S_movin * 0.5;
+        }
+        o = &s_obj[i];
+        if ((unsigned)(o->i0 - 1) < 2) {
+            if (F_SH)
+                f_Sh_position(i);
+            if (F_GAN)
+                f_GAN_position(i);
+            if (EACH_SH) {
+                each_sh_position(i);
+                if (EACH_SH && have_each_sh == 1) {
+                    bool ball = false;
+                    if (o->i0 == 1) {
+                        for (int r = 0; r < 20; r++) {
+                            if ((int)E_SH[r][3] == 0)
+                                break;
+                            if (i == (int)E_SH[r][0] && s_obj[(int)E_SH[r][1]].i0 == 1) {
+                                ball = true;
+                                break;
+                            }
+                            if (i == (int)E_SH[r][1] && s_obj[(int)E_SH[r][0]].i0 == 1) {
+                                ball = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!ball)
+                        need_each_sh_position(i);
+                    if (ball || s_obj[i].i0 == 1) {
+                        if (tb_get_no_n(i) != 0 || ct_get_no_n(i) != 0)
+                            need_each_sh_position(i);
+                    }
+                }
+            }
+            if (EACH_GAN)
+                f_each_gan_position(i);
+            if (s_obj[i].i0 == 1) {
+                Tb_fun(i);
+                Tb_fun_position(i);
+                Tb_fun_in_position(i);
+                if (CT_FUN) {
+                    Ct_fun(i);
+                    f_CT_position(i);
+                }
+            }
+        }
+        o = &s_obj[i];
+        o->d184 = inv_s * (o->d168 - vx0);
+        o->d192 = inv_s * (o->d176 - vy0);
+        if (start_key != 1)
+            continue;
+        o->i352 = (int)(((double)CENTRY - inv_e * o->d160) + 0.5);
+        o->i348 = (int)((double)CENTRX + inv_e * o->d152 + 0.5);
+    }
+    for (i = 0; i < 50; i++) {
+        o = &s_obj[i];
+        if (o->i0 == 2 && o->i80 != -1) {
+            deal_mukuai_sudu(i, 1);
+            deal_mukuai_positoin(i, 1);
+            if (start_key == 1) {
+                o->i348 = (int)((double)CENTRX + o->d152 / ENLARGE + 0.5);
+                o->i352 = (int)(((double)CENTRY - o->d160 / ENLARGE) + 0.5);
+            }
+        }
+    }
+    for (i = 0; i < 50; i++) {
+        o = &s_obj[i];
+        if (o->i0 == 0)
+            break;
+        o->d184 = (o->d168 - o->d312) / S_movin;
+        o->d192 = (o->d176 - o->d320) / S_movin;
+    }
+    ji_suan_jing_ding();
+    if (!start_key)
+        return 0;
+    for (i = 0; i < 50; i++) {
+        o = &s_obj[i];
+        if (o->i0 == 0)
+            break;
+        if (o->i0 != 2 || o->i80 != 1)
+            continue;
+        int k = o->i72;
+        S_OBJ* B = &s_obj[k];
+        if (B->i0 == 3) {
+            double bvx = B->d168;
+            double bvy = B->d176;
+            double bsx = B->d312;
+            double bsy = B->d320;
+            o->d184 = B->d184;
+            o->d192 = B->d192;
+            o->d152 = o->d296 + S_movin * (bsx + bvx) * 0.5;
+            o->d160 = o->d304 + S_movin * (bsy + bvy) * 0.5;
+            o->d168 = bvx;
+            o->d176 = bvy;
+            o->d312 = bsx;
+            o->d320 = bsy;
+            if (o->i92 == 1) {
+                o->d152 = B->d152 + o->d96;
+                o->d160 = B->d160 + o->d104;
+            }
+            o->i348 = (int)((double)CENTRX + o->d152 / ENLARGE + 0.5);
+            o->i352 = (int)(((double)CENTRY - o->d160 / ENLARGE) + 0.5);
+            if (o->i92 != 1 && o->d208 <= -1e-10 && 1e-10 <= B->d32)
+                o->i80 = 0;
+        } else if (B->i0 == 4) {
+            double bsx = B->d312;
+            double bsy = B->d320;
+            double x = o->d296 + (bsx + B->d168) * S_movin * 0.5;
+            double y = o->d304 + S_movin * (bsy + B->d176) * 0.5;
+            o->d184 = B->d184;
+            o->d192 = B->d192;
+            o->d168 = B->d168;
+            o->d176 = B->d176;
+            o->d312 = bsx;
+            int px = (int)((double)CENTRX + x / ENLARGE + 0.5);
+            int py = (int)(((double)CENTRY - y / ENLARGE) + 0.5);
+            o->d320 = bsy;
+            o->d152 = x;
+            o->d160 = y;
+            o->i348 = px;
+            o->i352 = py;
+            double f;
+            if (B->i76 == 0)
+                f = mukuai_ya[k] * B->d32 * sin((B->d56 / 180.0) * 3.141592653589793);
+            else if (B->i76 == 1)
+                f = mukuai_ya[k] * B->d32 * sin((B->d64 / 180.0) * 3.141592653589793);
+            else
+                continue;
+            if (fabs(f) < fabs(mukuai_xiemian_fy[i]))
+                o->i80 = 0;
+            else
+                s_obj_force[i].i1992 = 2;
+        }
+    }
+    for (i = 0; i < 50; i++) {
+        o = &s_obj[i];
+        if (o->i0 == 0)
+            return 0;
+        if (o->i116 == 0) {
+            o->d184 = 0;
+            o->d192 = 0;
+            o->d152 = o->d232;
+            o->d160 = o->d240;
+            o->d168 = o->d248;
+            o->d176 = o->d256;
+        }
+    }
+    return 0;
+}
 
 /* @0x6520f4: an empty experiment -- the physical constants, the default
  * view and step, every force field, object, link, measurement, label and

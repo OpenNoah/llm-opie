@@ -61,12 +61,13 @@ NK2GROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2input
             nk2config nk2searchfiledialog nk2spinbox nk2waitdialog nk2table nk2widget \
             nk2multlineedit nk2skinlabel nk2tabbar nk2tabbutton nk2tabitem mytoolbar \
             vlkeyboardpanel vllineedit
+VLMWINGROUPS = vlmvarbcurve
 VLGROUPS  = vlcrypt vlmath vlpainter vlstorage vlcolorlabel colorpanelbutton vlcolordialog \
             vlnoteedit vlfile vlmainwnd vldeps vlpkgbrowser vlfilebrowser vlinstructor \
             ctextedit crichtext
 VLMGROUPS = main vlmmainwindow vlmcanvasview vlmtoolbox vlmdraw vlmpainter vlmcoorditem vlfree \
-            vlmrealtimedata
-GROUPS    = $(NK2GROUPS) $(VLGROUPS) $(VLMGROUPS)
+            vlmrealtimesetup vlmrealtimedata vlmcal
+GROUPS    = $(NK2GROUPS) $(VLMWINGROUPS) $(VLGROUPS) $(VLMGROUPS)
 # After the moc units: the simulation kernel and model globals.
 TAILGROUPS = vlmkernel
 # TEMPORARY: empty placeholders for functions not reconstructed yet (see the file).
@@ -81,7 +82,7 @@ MOCGROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2input
 
 # VLM's own Q_OBJECT classes: as in the vendor binary, their moc output is a separate unit
 # (moc_<name>.cpp, linked after the app units, in the vendor's order of those units).
-MOCUNITS  = vlmmainwindow vlmcanvasview vlmtoolbox
+MOCUNITS  = vlmmainwindow vlmcanvasview vlmtoolbox vlmrealtimesetup
 
 # While the reconstruction is incomplete the link tolerates missing symbols
 # (PARTIAL=0 for a strict link).
@@ -117,6 +118,10 @@ all: VLM
 PATHSTAMP = .paths-$(VENDORPATHS)
 $(PATHSTAMP):
 	@rm -f .paths-*; touch $@
+
+# The kernel unit (vendor 0x633950..0x6520f4) has no .eh_frame FDEs and no
+# _Unwind_Resume calls: it was compiled without exceptions.
+vlmkernel.o: CXXFLAGS += -fno-exceptions
 
 %.o: %.cpp
 	$(TC)g++ $(CXXFLAGS) $(DEPFLAGS) $(INCPATH) -c $< -o $@

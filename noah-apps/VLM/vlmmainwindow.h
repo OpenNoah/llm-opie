@@ -94,7 +94,7 @@ private:
     void procAddBackgroundPicture();
     void setRunAndPauseButtonIcon(bool);
     int  save(const char*);
-    int  load(const char*);
+    void load(const char*);
     int  procSave();
     int  saveCurrentFile();
     void procOpen();

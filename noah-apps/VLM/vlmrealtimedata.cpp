@@ -5,6 +5,7 @@
  * 0x6deb38) come with the rest of the unit. */
 
 #include "vlmrealtimedata.h"
+#include "vlmkernel.h"     /* DATA_OUT */
 
 VLMRealTimeData* VLMRealTimeData::s_pWindow;
 
@@ -20,4 +21,12 @@ void VLMRealTimeData::destroyWindow()
         delete s_pWindow;
         s_pWindow = 0;
     }
+}
+
+/* (@0x60fce0) Refreshes the window's values, when an object is selected
+ * for output and the window exists. */
+void VLMRealTimeData::updateWindow()
+{
+    if (DATA_OUT >= 0 && s_pWindow)
+        s_pWindow->updateData();
 }

@@ -10,6 +10,7 @@
 #include "vlmdraw.h"
 
 class QTimer;
+class QPopupMenu;
 class QPaintEvent;
 class QResizeEvent;
 class QMouseEvent;
@@ -17,9 +18,28 @@ class VLMCoordItem;
 
 enum BACKGROUND_PIXMAP_STYLE { BGPIX_STYLE0, BGPIX_STYLE1, BGPIX_STYLE2 };
 
-/* The object kinds the toolbox creates (the values are the toolbox's
- * OBJECT_CREATE_VALUES); named when the create* functions are written. */
-enum E_CREATE_KEY { E_CREATE_KEY_NONE };
+/* The object kinds the toolbox creates (creat_key; the toolbox's
+ * OBJECT_CREATE_VALUES). Other keys: 51 辅助点, 62 动态注释, 1000 多行注释,
+ * 60 实时数据, 101..104 the measurements. Names are ours. */
+enum E_CREATE_KEY {
+    E_CREATE_NONE = 0,
+    E_CREATE_BALL = 1,        /* s_obj: 运动对象, 滑块, 平板, 斜面 */
+    E_CREATE_DIANHE = 2,      /* EE: point charge */
+    E_CREATE_DIANCHANG = 3,   /* EA: uniform electric field */
+    E_CREATE_CHICHANG = 5,    /* BA: uniform magnetic field */
+    E_CREATE_YINLI = 6,       /* MMM: gravitation */
+    E_CREATE_JIEZHI = 7,      /* ZZ: damping medium */
+    E_CREATE_XUAN_TAN = 12,   /* TH: hanging spring */
+    E_CREATE_LIAN_TAN = 13,   /* E_TH: connecting spring */
+    E_CREATE_ZHI_GUI = 14,    /* TB: straight track */
+    E_CREATE_YUAN_GUI = 15,   /* CT: circular track */
+    E_CREATE_XUAN_XING = 16,  /* SH: hanging rope */
+    E_CREATE_LIAN_XING = 17,  /* E_SH: connecting rope */
+    E_CREATE_XUAN_GAN = 18,   /* GAN: hanging rod */
+    E_CREATE_LIAN_GAN = 19,   /* E_GAN: connecting rod */
+    E_CREATE_DINGZHI = 20,    /* ding_zi: nail */
+    E_CREATE_HUALUN = 21      /* hua_lun: pulley */
+};
 
 /* The object pictures, loaded by the create functions (vendor .bss
  * 0x6de830 / 0x6de8f8; constructed by this unit's static initialiser). */
@@ -39,7 +59,8 @@ extern QImage bitmap_flash[50];
  *   +228 int           m_i228
  *   +232/+236 QImage*  m_image232, m_image236  painted under m_objImage
  *   +240 QTimer*       m_longPressTimer  -> procLongPress
- *   +244/+252 QObject* deleted by the destructor; no writer in the unit
+ *   +244 QPopupMenu*   m_popup      the long-press menu (procLongPress)
+ *   +252 QObject*      deleted by the destructor; no writer in the unit
  *   +248 QTimer*       m_timer      the simulation tick -> procTiming
  *   +256..             the editing state (initLianData, initGlobalVar);
  *                      named as the functions that use it are written.
@@ -67,7 +88,7 @@ public:
     virtual void setBackgroundColor(const QColor&);
     void moveObject();
     void prepareObjects();
-    int  haveAdjustedObject();
+    void haveAdjustedObject();
     void procZhuButtonClicked();
     void createExperimentData();
     void redrawAll();
@@ -143,27 +164,35 @@ public:
     QImage*  m_image232;             /* +232 */
     QImage*  m_image236;             /* +236 */
     QTimer*  m_longPressTimer;       /* +240 */
-    QObject* m_obj244;               /* +244 */
+    QPopupMenu* m_popup;             /* +244 the long-press menu */
     QTimer*  m_timer;                /* +248 */
     QObject* m_obj252;               /* +252 */
-    char     m_reserved256[9];       /* +256 */
-    char     m_c265;                 /* +265 1 after initGlobalVar */
-    char     m_reserved266[6];
-    double   m_d272;                 /* +272..+300 zeroed by initLianData */
-    double   m_d280;
-    double   m_d288;
+    int      m_x;                    /* +256 the last mouse position */
+    int      m_y;                    /* +260 */
+    char     m_pressed;              /* +264 a press not yet released */
+    char     m_c265;                 /* +265 1 after initGlobalVar: editing allowed */
+    char     m_reserved266[2];
+    int      m_i268;                 /* +268 zeroed by a press */
+    double   m_d272;                 /* +272..+300 zeroed by initLianData: */
+    double   m_d280;                 /*   the start point of a link or field */
+    double   m_d288;                 /*   in model units (x, y) */
     double   m_d296;
-    char     m_reserved304[16];
-    char     m_c320;                 /* +320 */
+    int      m_i304;                 /* +304 the press / last drag position */
+    int      m_i308;
+    int      m_i312;                 /* +312 where the object was grabbed */
+    int      m_i316;
+    char     m_c320;                 /* +320 points of the link so far */
     char     m_reserved321[3];
-    int      m_i324;                 /* +324 */
-    int      m_i328;
-    int      m_i332;
-    char     m_reserved336[724 - 336];
+    int      m_link[100];            /* +324 the object, then pulleys */
     int      m_i724;                 /* +724 */
     int      m_i728;
     int      m_i732;
-    char     m_reserved736[1152 - 736];
+    char     m_reserved736[1124 - 736];
+    int      m_i1124;                /* +1124 a measurement's start point */
+    int      m_i1128;
+    char     m_reserved1132[1144 - 1132];
+    int      m_i1144;                /* +1144 set by the interpreter: pause */
+    char     m_reserved1148[1152 - 1148];
 };
 
 #endif /* VLMCANVASVIEW_H */

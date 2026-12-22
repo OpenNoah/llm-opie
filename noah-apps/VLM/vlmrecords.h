@@ -20,10 +20,11 @@
 #include <qstringlist.h>
 #include <qobject.h>
 
-/* s_obj[50]: the placed objects (488 B). */
+/* s_obj[50]: the placed objects (488 B). The alignment holes (+4, +124,
+ * +345, +413, +477) are left to the compiler, not named: the implicit
+ * operator= (play/stop's protect copies) does not copy them. */
 struct S_OBJ {
     int     i0;
-    int     pad4;
     double  d8;
     double  d16;
     double  d24;
@@ -43,7 +44,6 @@ struct S_OBJ {
     int     i112;
     int     i116;
     int     i120;
-    int     pad124;
     double  d128;
     double  d136;
     double  d144;
@@ -72,7 +72,6 @@ struct S_OBJ {
     double  d328;
     double  d336;
     char    c344;
-    char    pad345[3];
     int     i348;
     int     i352;
     int     i356;
@@ -88,7 +87,6 @@ struct S_OBJ {
     int     i404;
     int     i408;
     char    c412;
-    char    pad413[3];
     double  d416;
     double  d424;
     char    c432;
@@ -136,7 +134,6 @@ struct S_OBJ {
     char    c474;
     char    c475;
     char    c476;
-    char    pad477[3];
     QString s480;
     QString s484;
 };
@@ -206,10 +203,10 @@ struct ZHU_SHI_S {
     QString s52;
 };
 
-/* gu_ding_dian[100] (112 B). */
+/* gu_ding_dian[100] (112 B; the holes at +4, +86 and +108 are left to
+ * the compiler, as in S_OBJ). */
 struct GU_DING_DIAN {
     int     i0;
-    int     pad4;
     double  d8;
     double  d16;
     int     i24;
@@ -228,13 +225,11 @@ struct GU_DING_DIAN {
     QString s80;
     char    c84;
     char    c85;
-    char    pad86[2];
     QString s88;
     QString s92;
     QString s96;
     QString s100;
     QString s104;
-    int     pad108;
 };
 
 /* s_obj_force[50] (2064 B): per object, the forces on it (runtime only;
@@ -247,7 +242,10 @@ struct S_OBJ_FORCE {
     double  d176[20];
     double  d336[20];
     double  d496[20];
-    int     pad656[8];
+    double  d656;              /* the step's electric force (kernel) */
+    double  d664;
+    double  d672;              /* the step's magnetic force */
+    double  d680;
     double  d688[20];
     double  d848[20];
     double  d1008[20];
@@ -263,12 +261,12 @@ struct S_OBJ_FORCE {
     int     pad1996;
     double  d2000;
     double  d2008;
-    int     pad2016[2];
+    double  d2016;
     int     i2024;
     int     pad2028;
     double  d2032;
     double  d2040;
-    int     pad2048[2];
+    double  d2048;
     int     i2056;
     int     pad2060;
 };
@@ -382,11 +380,29 @@ struct SUB_STRUCT {
     int     i0;
     int     i4;
     int     i8;
-    int     pad12[21];         /* +12..+96: layout pending */
-    QString s96;
-    int     pad100[2];
+    int     i12;               /* +12..+52 (VLMMainWindow::load) */
+    int     i16;
+    int     i20;
+    int     i24;
+    int     i28;
+    int     i32;
+    int     i36;
+    int     i40;
+    int     i44;
+    int     i48;
+    int     i52;
+    double  d56;
+    double  d64;
+    double  d72;
+    int     i80;
+    int     i84;
+    int     i88;
+    int     i92;
+    QString s96;               /* +96..+120 the font (setSubStructFont) */
+    int     i100;
+    int     i104;
     QString s108;
-    int     pad112;
+    int     i112;
     QString s116;
     QString s120;
     QString s124;
@@ -520,6 +536,18 @@ struct allbl {
         b[0].name = "t";
         b[0].text = QObject::tr("\xca\xb1\xbc\xe4\xb1\xe4\xc1\xbf");  /* GBK "时间变量" */
         num = 1;
+    }
+    /* VLE's allbl::nametoindex, inline in VLM (the callers copy the name
+     * and have the loop in their bodies): the variable's index, or -1. */
+    int nametoindex(QString name)
+    {
+        for (int i = 0; i < num; i++) {
+            if (b[i].name == "")
+                return -1;
+            if (b[i].name == name)
+                return i;
+        }
+        return -1;
     }
 
     int num;

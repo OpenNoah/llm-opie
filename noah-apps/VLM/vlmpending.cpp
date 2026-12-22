@@ -10,9 +10,8 @@
 #include "vlmkernel.h"
 
 /* vlmdraw.cpp */
+void s_obj_TB_CT_position(int) {}  /* @0x5ca554 (needs VLMPositionSetWnd) */
 void Draw_obj_v(int) {}             /* @0x5c38dc 27768 B */
-void Draw_objs() {}                 /* @0x5cba48 */
-void Draw_obj() {}                  /* @0x5d0d4c 10464 B */
 void Draw_CT() {}                   /* @0x5d5e1c */
 void Draw_TB() {}                   /* @0x5d67dc */
 void Draw_E_GAN(int) {}             /* @0x5d72e4 */
@@ -29,29 +28,24 @@ void Draw_Z() {}                    /* @0x5e0a34 */
 void Draw_hua_lun() {}              /* @0x5e1d24 */
 void Draw_ding_zi() {}              /* @0x5e26b8 */
 void Draw_gdd_v(int) {}             /* @0x5e3394 */
-void Draw_zhu_shi_s() {}            /* @0x5e4618 */
 void Draw_du_lianxian(int) {}       /* @0x5e4e98 */
 void jisuan_du_liang() {}           /* @0x5e6450 44012 B */
 void Draw_gu_ding_dian() {}         /* @0x5f65f8 */
-void Draw_zhu_shi(int) {}           /* @0x5f728c */
 void Draw_du_liang(int) {}          /* @0x5f7d0c */
+double text_obj_bl(QString) { return 0; }  /* @0x5f475c 4684 B */
 void write_bl_back() {}             /* @0x5f8a8c 21392 B */
+void draw_flash(VLMPainter*) {}     /* @0x5ffac8 37432 B: the strobe images and vectors */
 
-/* the program interpreter */
-int runcx(int) { return 0; }        /* @0x618900 */
+/* the program window (vendor unit 0x4720b0) */
+#include "vlmprogramwnd.h"
+int VLMProgramWnd::error(int, int, QWidget*) { return 0; }  /* @0x473eb8 */
 
-/* vlmkernel.cpp */
-void jisuan_sheng_ding_c(int, int) {}   /* @0x6360ac */
-void deal_mukuai_positoin(int, int) {}  /* @0x636784 */
-void deal_mukuai_sudu(int, int) {}      /* @0x6375e4 */
-void kernel() {}                        /* @0x64e628 */
+/* the VLMFlashData unit (@0x503954 initUI) */
+QString g_strFlashData;             /* 0x6de690 */
+/* vlmrealtimedata.cpp: the window is not shown yet */
+#include "vlmrealtimedata.h"
+void VLMRealTimeData::showWindow(QWidget*) {}               /* @0x614a20 */
 
 /* vlmcanvasview.cpp: the slots the moc table and the vtable name */
 #include "vlmcanvasview.h"
-void VLMCanvasView::procLongPress() {}                      /* @0x5a57d0 */
 void VLMCanvasView::procObjectAttribute() {}                /* @0x592640 */
-void VLMCanvasView::procTiming() {}                         /* @0x5974e0 */
-void VLMCanvasView::mouseDoubleClickEvent(QMouseEvent*) {}  /* @0x5830d8 */
-void VLMCanvasView::mouseMoveEvent(QMouseEvent*) {}         /* @0x595888 */
-void VLMCanvasView::mouseReleaseEvent(QMouseEvent*) {}      /* @0x5bda7c */
-void VLMCanvasView::mousePressEvent(QMouseEvent*) {}        /* @0x5bddb0 */

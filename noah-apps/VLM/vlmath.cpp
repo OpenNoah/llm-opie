@@ -415,6 +415,20 @@ int random(int n)
     return rand() % n;
 }
 
+/* VLM only (@0x5072d4, between random and vltan2): x to the integer
+ * power n by repeated multiplication; pow() for n <= 0. */
+double vlpow(double x, int n)
+{
+    if (n <= 0)
+        return pow(x, (double)n);
+    if (n < 2)
+        return x;
+    double r = x;
+    for (int i = 1; i < n; i++)
+        r *= x;
+    return r;
+}
+
 double vltan2(double x)
 {
     /* @0x462368 (2156 B): tan on [0, 2pi). It folds quadrants into

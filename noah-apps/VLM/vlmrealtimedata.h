@@ -11,8 +11,11 @@
 class VLMRealTimeData : public QWidget
 {
 public:
+    static void showWindow(QWidget*);   /* pending @0x614a20 */
     static void hideWindow();
     static void destroyWindow();
+    static void updateWindow();
+    void updateData();                   /* pending */
 
     static VLMRealTimeData* s_pWindow;   /* 0x6deb30 */
 };

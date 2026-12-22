@@ -166,13 +166,92 @@ extern allcx myallcx;
 /* kernel functions (declared here as they are reconstructed; the ones
  * marked pending have placeholders in vlmpending.cpp) */
 void deal_new_all();
-void jisuan_sheng_ding_c(int, int);    /* pending @0x6360ac */
-void deal_mukuai_positoin(int, int);   /* pending @0x636784 */
-void deal_mukuai_sudu(int, int);       /* pending @0x6375e4 */
-void kernel();                         /* pending @0x64e628 */
+double pow2(double, double);
+double pow3(double, double);
+int  sjx_zhongxin_x(double, double, double, double, double, double, double*, double*);
+int  f_moca_with_ground(int);
+double powx(double, double);
+void bump(int, int);
+int  Relativity(int);
+int  each_E(int);
+int  each_Newton(int);
+int  about_obj_lian_sheng_gan(int);
+int  set_sheng_ding_enable(int);
+int  tb_moca_f(int);
+int  f_moca_with_mukuai(int);
+int  bump_mukuai(int);
+void deal_hua_lun_data();
+void deal_ding_zi_data();
+void deal_zhu_shi();
+void deal_zz_data();
+void deal_ct_data();
+void deal_tb_data();
+void deal_ba_data();
+void deal_ea_data();
+void deal_MMM_data();
+void deal_ee_data();
+void deal_gu_ding_dian();
+int  obj_name_to_index(int, QString);
+void chang_du_liang_name(QString, QString);
+void change_gudingdian_bl_name(QString, QString);
+void chang_duliang_bl_name(QString, QString);
+int  change_name_in_sub_struct(QString, QString);
+int  Ct_fun_in(int);
+int  ct_moca_f(int);
+void bump_ding(int);
+void deal_e_gan_data();
+void deal_gan_data();
+void deal_e_sh_data();
+void deal_sh_data();
+void deal_e_th_data();
+void deal_th_data();
+int  Tb_fun_in_position(int);
+int  Tb_fun_in(int);
+void f_E(int);
+void f_Newton(int);
+int  force_z(int);
+void deal_zhu_shi_s_data();
+void ji_suan_jing_ding();
+void deal_du_liang_data();
+void deal_bl_du_liang_data(QString);
+int  f_CT_position(int);
+int  Ct_fun(int);
+int  ct_get_no_n(int);
+int  ct_get_ddd(int);
+int  Tb_fun_position(int);
+int  Tb_fun(int);
+int  tb_get_no_n(int);
+int  each_sh_position(int);
+int  each_Sh(int);
+void f_Sh_position(int);
+int  f_Sh(int);
+void each_Th(int);
+void f_Th(int);
+int  f_BA(int);
+void f_EA(int);
+int  each_gan(int);
+int  f_GAN_position(int);
+int  f_gan(int);
+int  need_each_sh_position(int);
+int  tb_get_no(int);
+int  f_each_gan_position(int);
+int  jisuan_sheng_ding_c(int, int);
+void deal_mukuai_positoin(int, int);
+void deal_mukuai_sudu(int, int);
+int  kernel();
+void ji_suan_abc(int);
+void set_sh_e_sh();
+int  sub_struct_name_to_index(QString);
+void deal_obj_data();
+void deal_sub_struct_data();
 
 /* The program interpreter (vendor unit after VLMRealTimeData; VLE's
  * vlcal.cpp, changed). */
-int runcx(int);                        /* pending @0x618900 */
+int runcx(int);                        /* vlmcal.cpp */
+extern int errorbh;                    /* runcx's failing program and line */
+extern int errorhs;                    /*   (vlmcal.cpp) */
+extern int errortype;                  /* 100: the program wants the experiment saved */
+extern QString g_strFlashData;         /* the VLMFlashData unit (pending) */
+extern char maincx[500][100];          /* program 0's lines, GBK (vlmcal.cpp) */
 
 #endif /* VLMKERNEL_H */

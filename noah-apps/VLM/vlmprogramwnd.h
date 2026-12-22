@@ -9,6 +9,7 @@
 class VLMProgramWnd : public NK2Dialog
 {
 public:
+    static int error(int prog, int line, QWidget* parent);   /* pending @0x473eb8 */
     static int edit(int prog, QWidget* parent);
 };
 
