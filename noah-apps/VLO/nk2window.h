@@ -104,6 +104,9 @@ public:
     void setCentralWidget(QWidget *);   /* vendor: unsymbolized (NK2Widget's
                                            @0x455640 is the same shape) */
     MyToolBar *customBar() const;       /* vendor: unsymbolized */
+    void setQuitOnEsc();                /* uncalled; name ours */
+    void setChildNo(QObject* o, int no); /* uncalled; name ours */
+    int exec(bool maximized);          /* uncalled; name ours */
     int  buttonNo(WindowDecorationInterface::Button) const;
 
 

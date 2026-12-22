@@ -37,9 +37,8 @@
  *   query           @0x4412dc  388 B  INSTRUCTION-LEVEL (static)
  *   information     @0x441270  108 B  INSTRUCTION-LEVEL (static twin)
  *   warning         @0x441204  108 B  INSTRUCTION-LEVEL (static twin)
- *   common impl     @0x440df4 1040 B  CALL-FLOW-LEVEL (local, unnamed —
- *                           reached from information/warning via the
- *                           [0x644704]=0x440000 page anchor + 0xDF4)
+ *   common impl     (np1380 0x43E0F4, 932 B) file-static showBox, Qt's
+ *                           textBox (local, unnamed)
  *   staticMetaObject @0x5af504 312 B, metaObject @0x5af7b0, className
  *   @0x5af460, initMetaObject @0x5af6f4, tr @0x5af698, metaObj (.bss
  *   0x7653a0), s_iCloseTime (.data 0x6442c0)  — moc territory.
@@ -152,39 +151,11 @@
  *   was a mangling mismatch, ABI identical) with identical runtime
  *   behaviour.
  *
- * ---- The common impl @0x440df4 (CALL-FLOW-LEVEL) ---------------------
- *   flags[3] = { button.len > 0,
- *                detail1.len > 0 ? (detail2.len > 0 ? 1 : 2) : 0,
- *                0 };
- *   for (i = 0; i < 3; i++)
- *       if (flags[i] && i == sel1) flags[i] |= 256;
- *       [the vendor's += 512 branch (i == sel1 == sel2) and the
- *        a1-walk stores are dead computations — vestigial inline of
- *        a richer original; NOT reproduced beyond the |= 256]
- *   box = new NK2MessageBox(caption, text, (Icon)type,
- *                           flags[0], flags[1], flags[2],
- *                           parent, "information", true, 64);
- *       [objectName is ALWAYS "information" (@0x5cb794) — even for
- *        warning (type 2). Vendor quirk, reproduced.]
- *   Q_ASSERT(box);   [qt_check_pointer(box<1, nk2messagebox.cpp, 1472)]
- *   if (button.isEmpty()) *button = tr("OK");   [IN-PLACE write into
- *       the caller's QString — vendor writes even through
- *       &QString::null (corrupting libqte's global null; the message/
- *       query paths pre-fill so it never fires there). DEVIATION: the
- *       reconstruction uses a local copy — see the .cpp.]
- *   box->setButtonText(1, buttonOrOK);
- *   [QStringData refcount cleanup block @0x440fa0-0x440fe4: decrefs
- *    the pre-fallback button data, skipping QString::shared_null
- *    ([0x6467d4]) — compiler-generated cleanup of the in-place
- *    QString assignment; subsumed by the local-copy deviation.]
- *   if (flags[1]) box->setButtonText(2, detail1);
- *   [if (flags[2]) box->setButtonText(3, detail2);  — DEAD: flags[2]
- *    is unconditionally 0 (@0x440e84). Reproduced as dead code.]
- *   box->setCursor(Qt::arrowCursor);   [vtable[26] via [0x644d30]]
- *   result = box->exec();              [QDialog::exec — MODAL]
- *   [result DISCARDED (the s0 epilogue restore overwrites it) —
- *    information/warning are void.]
- *   delete box;                        [via vtable[1] = D0]
+ * ---- The common impl (np1380 0x43E0F4, 932 B) -------------------------
+ *   Qt 2.3's textBox() (qmessagebox.cpp:1318) with one change: b[0] is
+ *   0 for an empty button0Text. CHECK_PTR at the vendor's line 1472;
+ *   objectName "information" for every type, as in Qt. (VLE's np1501
+ *   copy is a different 1040 B form; this file follows np1380.)
  *
  * ---- C1 @0x440b34 (INSTRUCTION-LEVEL) --------------------------------
  *   QDialog(parent, name, modal, wflags):
@@ -316,6 +287,8 @@ public:
     void setButtonText(int, const QString&); /* INSTRUCTION-LEVEL */
     int  indexOf(int) const;                 /* INSTRUCTION-LEVEL */
     void setBackgroundColor(const QColor&);  /* @0x43e550 pattern */
+    void setTextFormat(Qt::TextFormat);       /* uncalled; Qt's name */
+    Qt::TextFormat textFormat() const;        /* uncalled; Qt's name */
     void setBackgroundPixmap(const QPixmap&);/* @0x43e4d8 pattern */
     void resizeButtons();                    /* @0x43e674 (324 B) [skel] */
     void adjustSize();                       /* @0x43e7b8 (1084 B) — Qt QWS body */
@@ -348,6 +321,30 @@ public:
                         const QString& detail2,
                         int sel1 = 0, int sel2 = -1);
 
+    /* uncalled in VLO: the rest of Qt 2.3's QMessageBox API */
+    static int  critical(QWidget* parent, const QString& caption,
+                         const QString& text, const QString& button,
+                         const QString& detail1,
+                         const QString& detail2,
+                         int sel1 = 0, int sel2 = -1);
+    static int  information(QWidget* parent, const QString& caption,
+                            const QString& text,
+                            int button0, int button1 = 0, int button2 = 0);
+    static int  warning(QWidget* parent, const QString& caption,
+                        const QString& text,
+                        int button0, int button1, int button2 = 0);
+    static int  critical(QWidget* parent, const QString& caption,
+                         const QString& text,
+                         int button0, int button1, int button2 = 0);
+    static void about(QWidget* parent, const QString& caption,
+                      const QString& text);
+    Icon icon() const;
+    const QPixmap* iconPixmap() const;
+    QString buttonText(int button) const;
+    QString text() const;
+    void emptyHook();                        /* name ours */
+    void styleChanged(QStyle&);
+
 private slots:
     void buttonClicked();    /* INSTRUCTION-LEVEL — done(id) */
 
@@ -359,6 +356,7 @@ protected:
 private:
     void init(int f0, int f1, int f2);   /* @0x43fd50 (3556 B) [skel] */
     static QPixmap standardIcon(Icon, Qt::GUIStyle);
+    static void aboutQt(QWidget* parent, const QString& caption = QString::null); /* uncalled; Qt's name */
                      /* @0x43f308 (1520 B) [skel — next round] */
     /* the common impl @0x440df4 is a file-static free function in
      * nk2messagebox.cpp (local symbol; 2026-12-18) */

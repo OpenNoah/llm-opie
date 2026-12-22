@@ -188,3 +188,18 @@ void VLPainter::Arc(int x1, int y1, int x2, int y2,
     int span = (int)((calArc(px2 - cx, py2 - cy) - startAngle) * 16.0);
     drawArc(minX, minY, w, h, startAngle, span);
 }
+
+/* Uncalled in VLO (np1380 0x4608EC / 0x460A38; no caller, so no dynamic
+ * symbol; the overloads are ours): the rect corners and the two points
+ * expanded to Arc's / Pie's eight ints. */
+void VLPainter::Arc(const QRect& r, const QPoint& p1, const QPoint& p2)
+{
+    Arc(r.left(), r.top(), r.right(), r.bottom(),
+        p1.x(), p1.y(), p2.x(), p2.y());
+}
+
+void VLPainter::Pie(const QRect& r, const QPoint& p1, const QPoint& p2)
+{
+    Pie(r.left(), r.top(), r.right(), r.bottom(),
+        p1.x(), p1.y(), p2.x(), p2.y());
+}

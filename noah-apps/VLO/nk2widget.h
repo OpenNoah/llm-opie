@@ -107,9 +107,9 @@
  *    NK2Dialog's), the customBar() getter @0x4554d0 (8 B), a flag setter
  *    @0x4554ac (36 B: m_flags |= 0x40 — the quit-on-Esc bit keyPressEvent
  *    checks) and a setChildNo wrapper @0x4558e0 (28 B:
- *    m_customBar->setChildNo(...)). We implement setCentralWidget +
- *    customBar() (the NK2Dialog API surface); the flag setter + the
- *    setChildNo wrapper are dead (no callers) and skipped — documented here.
+ *    m_customBar->setChildNo(...)) (np1501 addresses). All are written;
+ *    the flag setter, the setChildNo wrapper and np1380's exec(bool)
+ *    are uncalled in VLO (names ours).
  *  - NK2Window (_ZTV9NK2Window @0x63ce20, same 131-entry shape) is a SIBLING
  *    class (its own done/accept/reject/hide/... copies + taskbarIsVisible),
  *    NEVER INSTANTIATED in the vendor binary (no ctor symbol; its vtable's
@@ -170,6 +170,9 @@ public:
     void resetCaption();
     void setCentralWidget(QWidget *);   /* vendor: unsymbolized @0x455640 */
     MyToolBar *customBar() const;       /* vendor: unsymbolized @0x4554d0 */
+    void setQuitOnEsc();                /* uncalled; name ours */
+    void setChildNo(QObject* o, int no); /* uncalled; name ours */
+    int exec(bool maximized);          /* uncalled; name ours */
     int  buttonNo(WindowDecorationInterface::Button) const;
 
 

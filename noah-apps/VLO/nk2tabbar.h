@@ -147,6 +147,16 @@ public:
     void init_param(const QString& text, int id, QWidget* parent);
         /* vendor @0x45e2cc (400 B) — GLOBAL in the vendor symtab */
 
+    /* uncalled in VLO; names ours */
+    NK2TabItem(const QString& text, int id, const QPixmap& p1,
+               const QPixmap& p2, QWidget* parent, const char* name,
+               unsigned flags);
+    void setNormalPixmap(const QPixmap&);
+    void setClickedPixmap(const QPixmap&);
+    void loadNormalPixmap(const QString&);
+    void loadClickedPixmap(const QString&);
+    QString text() const;
+
 signals:
     void clicked(int);
         /* vendor @0x5b2ea4 (36 B): QObject::activate_signal(this,

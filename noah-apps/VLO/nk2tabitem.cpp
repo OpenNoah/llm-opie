@@ -14,32 +14,84 @@ extern QPixmap nk2LoadPixmap(const QString&);
 /* ------------------------------------------------------------------ */
 /* NK2TabItem                                                          */
 
-NK2TabItem::NK2TabItem(const QString& text, int id, const QString& base,
-                       const QString& clickedName, QWidget* parent,
-                       const char* name, unsigned flags)
-    : QWidget(parent, name, flags)
+/* In the vendor order (np1380). */
+void NK2TabItem::mouseReleaseEvent(QMouseEvent* e)
 {
-    /* vendor @0x45e64c (296 B): the QWidget base via the
-     * _ZN7QWidgetC2EPS_PKcj stub (parent = the +32 priv field's source,
-     * name/flags pass through); init_param @0x45e6c4; setPixmap
-     * @0x45e6e0; setFixedWidth(63) @0x45e6f8; setFixedHeight(25)
-     * @0x45e710. The vendor's second vtable store at +36 (the MI
-     * quirk) is not reproduced. */
-    init_param(text, id, parent);
-    setPixmap(base, clickedName);
-    setFixedWidth(63);
-    setFixedHeight(25);
+    /* vendor @0x45df40: if priv->pressed → clicked(priv->id)
+     * (0x45df78 — THE id consumer) + pressed = false (0x45df8c);
+     * then the base tail QWidget::mouseReleaseEvent via .got
+     * [0x64651c] (gp 0x64c6e0 - 25028). An earlier reading put the
+     * slot at 0x646514 (setFocusProxy) and called this a broken tail
+     * call; that was an off-by-8 address error (2026-12-19). Exact. */
+    if (m_priv->pressed) {
+        clicked(m_priv->id);
+        m_priv->pressed = false;
+    }
+    QWidget::mouseReleaseEvent(e);
 }
 
-NK2TabItem::~NK2TabItem()
+void NK2TabItem::mousePressEvent(QMouseEvent* e)
 {
-    /* vendor D1 @0x45e8e4 (376 B) — round 8ao DECODED: the vtable
-     * reset; if (priv) (@0x45e920 — the priv==0 guard = the
-     * delete-null no-op): the QString text release (priv+40
-     * @0x45e928-0x45e964), the QPixmap D1 ×2 (priv+0 @0x45e974,
-     * priv+16 @0x45e98c), operator delete(priv) @0x45e9a4; QWidget
-     * D2 @0x45e9bc. The priv holds every member — one delete. */
-    delete m_priv;
+    /* vendor @0x45dfb0: priv->pressed(+37) = 1 (0x45dfd0 — the li
+     * v1,1 @0x45dfc0); tail QWidget::mousePressEvent via [0x647574]
+     * (runtime-probed: the base). */
+    m_priv->pressed = true;
+    QWidget::mousePressEvent(e);
+}
+
+void NK2TabItem::setActive(bool b)
+{
+    /* vendor @0x45dfd4 (32 B): priv->active(+36) = b; tail
+     * QWidget::update() (the [gp-30864] slot). */
+    m_priv->active = b;
+    update();
+}
+
+void NK2TabItem::setPixmapData(const QPixmap& p1, const QPixmap& p2)
+{
+    /* vendor @0x45dff4 (112 B): pxClicked(+0) = p2 (0x45e014-0x45e028
+     * — the FIRST operator= takes the SECOND arg); pxNormal(+16) = p1
+     * (0x45e030-0x45e040); update() @0x45e04c. */
+    m_priv->pxClicked = p2;
+    m_priv->pxNormal = p1;
+    update();
+}
+
+/* Uncalled in VLO (np1380 0x45B374..0x45B5D8; no caller, so no dynamic
+ * symbol; the names are ours): set or load one of the two pixmaps. */
+void NK2TabItem::setNormalPixmap(const QPixmap& pm)
+{
+    m_priv->pxNormal = pm;
+    update();
+}
+
+void NK2TabItem::setClickedPixmap(const QPixmap& pm)
+{
+    m_priv->pxClicked = pm;
+    update();
+}
+
+void NK2TabItem::setPixmap(const QString& base, const QString& clickedName)
+{
+    /* vendor @0x45e100 (460 B): pxNormal(+16) = nk2LoadPixmap(base)
+     * (0x45e128-0x45e158 — the temp @sp+40, the operator=, the D1);
+     * pxClicked(+0) = nk2LoadPixmap(clickedName) (0x45e174-0x45e1a0);
+     * update() @0x45e1c8. */
+    m_priv->pxNormal = nk2LoadPixmap(base);
+    m_priv->pxClicked = nk2LoadPixmap(clickedName);
+    update();
+}
+
+void NK2TabItem::loadNormalPixmap(const QString& file)
+{
+    m_priv->pxNormal.load(file);
+    update();
+}
+
+void NK2TabItem::loadClickedPixmap(const QString& file)
+{
+    m_priv->pxClicked.load(file);
+    update();
 }
 
 void NK2TabItem::init_param(const QString& text, int id, QWidget* parent)
@@ -58,57 +110,49 @@ void NK2TabItem::init_param(const QString& text, int id, QWidget* parent)
     m_priv->id = id;
 }
 
-void NK2TabItem::setPixmap(const QString& base, const QString& clickedName)
+/* Uncalled in VLO (np1380 0x45B76C/0x45B864, 248 B): from pixmap data;
+ * no fixed size. */
+NK2TabItem::NK2TabItem(const QString& text, int id, const QPixmap& p1,
+                       const QPixmap& p2, QWidget* parent, const char* name,
+                       unsigned flags)
+    : QWidget(parent, name, flags)
 {
-    /* vendor @0x45e100 (460 B): pxNormal(+16) = nk2LoadPixmap(base)
-     * (0x45e128-0x45e158 — the temp @sp+40, the operator=, the D1);
-     * pxClicked(+0) = nk2LoadPixmap(clickedName) (0x45e174-0x45e1a0);
-     * update() @0x45e1c8. */
-    m_priv->pxNormal = nk2LoadPixmap(base);
-    m_priv->pxClicked = nk2LoadPixmap(clickedName);
-    update();
+    init_param(text, id, parent);
+    setPixmapData(p1, p2);
 }
 
-void NK2TabItem::setPixmapData(const QPixmap& p1, const QPixmap& p2)
+NK2TabItem::NK2TabItem(const QString& text, int id, const QString& base,
+                       const QString& clickedName, QWidget* parent,
+                       const char* name, unsigned flags)
+    : QWidget(parent, name, flags)
 {
-    /* vendor @0x45dff4 (112 B): pxClicked(+0) = p2 (0x45e014-0x45e028
-     * — the FIRST operator= takes the SECOND arg); pxNormal(+16) = p1
-     * (0x45e030-0x45e040); update() @0x45e04c. */
-    m_priv->pxClicked = p2;
-    m_priv->pxNormal = p1;
-    update();
+    /* vendor @0x45e64c (296 B): the QWidget base via the
+     * _ZN7QWidgetC2EPS_PKcj stub (parent = the +32 priv field's source,
+     * name/flags pass through); init_param @0x45e6c4; setPixmap
+     * @0x45e6e0; setFixedWidth(63) @0x45e6f8; setFixedHeight(25)
+     * @0x45e710. The vendor's second vtable store at +36 (the MI
+     * quirk) is not reproduced. */
+    init_param(text, id, parent);
+    setPixmap(base, clickedName);
+    setFixedWidth(63);
+    setFixedHeight(25);
 }
 
-void NK2TabItem::setActive(bool b)
+/* Uncalled in VLO (np1380 0x45BBAC, 72 B; the name is ours). */
+QString NK2TabItem::text() const
 {
-    /* vendor @0x45dfd4 (32 B): priv->active(+36) = b; tail
-     * QWidget::update() (the [gp-30864] slot). */
-    m_priv->active = b;
-    update();
+    return m_priv->text;
 }
 
-void NK2TabItem::mousePressEvent(QMouseEvent* e)
+NK2TabItem::~NK2TabItem()
 {
-    /* vendor @0x45dfb0: priv->pressed(+37) = 1 (0x45dfd0 — the li
-     * v1,1 @0x45dfc0); tail QWidget::mousePressEvent via [0x647574]
-     * (runtime-probed: the base). */
-    m_priv->pressed = true;
-    QWidget::mousePressEvent(e);
-}
-
-void NK2TabItem::mouseReleaseEvent(QMouseEvent* e)
-{
-    /* vendor @0x45df40: if priv->pressed → clicked(priv->id)
-     * (0x45df78 — THE id consumer) + pressed = false (0x45df8c);
-     * then the base tail QWidget::mouseReleaseEvent via .got
-     * [0x64651c] (gp 0x64c6e0 - 25028). An earlier reading put the
-     * slot at 0x646514 (setFocusProxy) and called this a broken tail
-     * call; that was an off-by-8 address error (2026-12-19). Exact. */
-    if (m_priv->pressed) {
-        clicked(m_priv->id);
-        m_priv->pressed = false;
-    }
-    QWidget::mouseReleaseEvent(e);
+    /* vendor D1 @0x45e8e4 (376 B) — round 8ao DECODED: the vtable
+     * reset; if (priv) (@0x45e920 — the priv==0 guard = the
+     * delete-null no-op): the QString text release (priv+40
+     * @0x45e928-0x45e964), the QPixmap D1 ×2 (priv+0 @0x45e974,
+     * priv+16 @0x45e98c), operator delete(priv) @0x45e9a4; QWidget
+     * D2 @0x45e9bc. The priv holds every member — one delete. */
+    delete m_priv;
 }
 
 void NK2TabItem::paintEvent(QPaintEvent*)

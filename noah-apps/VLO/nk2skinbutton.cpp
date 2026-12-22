@@ -35,6 +35,36 @@ NK2SkinButton::NK2SkinButton(QWidget* parent, const QPixmap& pm0,
     initVar();
 }
 
+/* Uncalled in VLO (np1380 0x43A3A4/0x43A5EC, 584 B): the same with the
+ * fourth pixmap given. The 4th argument goes to +224 and the 5th to
+ * +208, as in the vendor. */
+NK2SkinButton::NK2SkinButton(QWidget* parent, const QPixmap& pm0,
+                             const QPixmap& pm1, const QPixmap& pm3,
+                             const QPixmap& pm2, const QString& caption,
+                             bool b, const char* name)
+    : QPushButton(parent, name),
+      m_pmNormal(pm0),
+      m_pmPressed(pm1),
+      m_pmState2(pm2),
+      m_pmFallback(pm3),
+      m_caption(caption),
+      m_ctorFlag(b)
+{
+    initVar();
+}
+
+/* Uncalled in VLO (np1380 0x439B70/0x43ACBC, 608 B): the pixmaps from an
+ * icon set. */
+NK2SkinButton::NK2SkinButton(QWidget* parent, const QIconSet& ic,
+                             const QString& caption, bool b, const char* name)
+    : QPushButton(parent, name),
+      m_caption(caption),
+      m_ctorFlag(b)
+{
+    setIconSet(ic);
+    initVar();
+}
+
 /* initVar @0x43c060: QButton::setPixmap(m_pmNormal) [vtable[101]] +
  * m_margin = 2 + m_captionButton/m_flag253/m_flag254 = 0. */
 void NK2SkinButton::initVar()
@@ -46,16 +76,49 @@ void NK2SkinButton::initVar()
     m_flag254 = 0;
 }
 
+/* Uncalled in VLO (no caller, so no dynamic symbol; the names are ours),
+ * np1380 0x4393B0..0x4393F4, in this order around setMargin and
+ * setCaptionButton. */
+void NK2SkinButton::setFlag253(bool b)
+{
+    m_flag253 = b;
+}
+
+void NK2SkinButton::setFlag254(bool b)
+{
+    m_flag254 = b;
+}
+
 /* setMargin @0x43c0c0 (tail-store form): m_margin = m. */
 void NK2SkinButton::setMargin(int m)
 {
     m_margin = m;
 }
 
+int NK2SkinButton::margin() const
+{
+    return m_margin;
+}
+
+void NK2SkinButton::setCtorFlag(bool b)
+{
+    m_ctorFlag = b;
+}
+
+bool NK2SkinButton::ctorFlag() const
+{
+    return m_ctorFlag;
+}
+
 /* setCaptionButton @0x43c0e8 (tail-store form): m_captionButton = b. */
 void NK2SkinButton::setCaptionButton(bool b)
 {
     m_captionButton = (char)b;
+}
+
+bool NK2SkinButton::isCaptionButton() const
+{
+    return m_captionButton;
 }
 
 /* slotPressed @0x43c0fc: tail-call vtable[101] (QButton::setPixmap) with
@@ -288,6 +351,26 @@ void NK2SkinButton::drawButton(QPainter* p)
     if (m_flag254)
         p->drawRect(0, 0, r.width(), r.height()); /* the border @0x43e000 */
     p->setPen(penTemp);                           /* the restore @0x43e018 + ~QPen */
+}
+
+/* Uncalled in VLO (np1380 0x4395E8, 216 B; the name is ours): the label
+ * colour. */
+void NK2SkinButton::setTextColor(const QColor& c)
+{
+    QPalette pal = palette();
+    pal.setColor(QColorGroup::Foreground, c);
+    setPalette(pal);
+}
+
+/* Uncalled in VLO (np1380 0x439720, 208 B; the name is ours): the three
+ * pixmaps as an icon set, the inverse of setIconSet(const QIconSet&). */
+QIconSet NK2SkinButton::iconSet() const
+{
+    QIconSet ic;
+    ic.setPixmap(m_pmNormal, QIconSet::Automatic, QIconSet::Normal);
+    ic.setPixmap(m_pmPressed, QIconSet::Automatic, QIconSet::Active);
+    ic.setPixmap(m_pmState2, QIconSet::Automatic, QIconSet::Disabled);
+    return ic;
 }
 
 /* setIconSet(QPixmap x3) (VLO @0x4397f0, 176 B; VLM @0x444f00; VLE never

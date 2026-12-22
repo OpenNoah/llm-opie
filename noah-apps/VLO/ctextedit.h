@@ -417,6 +417,23 @@ public:
          * (slot 55) — FULLY DECODED (round 8bj): the STACK-local
          * CRichText (margin 8 hardwired) + doLayout(NULL, width) +
          * return rt+100 (the m_height100 field) */
+    /* uncalled in VLO: the rest of Qt 2.3's QTextView API */
+    CTextEdit(const QString& text, const QString& context = QString::null,
+              QWidget* parent = 0, const char* name = 0);
+    void append(const QString& text);
+    Qt::TextFormat textFormat() const;
+    void setStyleSheet(QStyleSheet* styleSheet);
+    const QBrush& paper() const;
+    void setPaperColorGroup(const QColorGroup& colgrp);
+    void setLinkColor(const QColor&);
+    const QColor& linkColor() const;
+    void setLinkUnderline(bool);
+    bool linkUnderline() const;
+    QString documentTitle() const;
+    bool hasSelectedText() const;
+private:
+    QString selectedRichTextInternal() const;
+public:
 
 protected:
     void init();

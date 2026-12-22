@@ -82,6 +82,8 @@ public:
     void setCentralWidget(QWidget *);
     bool taskbarIsVisible();
     MyToolBar *customBar() const;   /* vendor: const, 12 B (return type unencoded) */
+    void setQuitOnEsc();                /* uncalled; name ours */
+    void setChildNo(QObject* o, int no); /* uncalled; name ours */
     int  buttonNo(WindowDecorationInterface::Button) const;
 
 public slots:                  /* connect/singleShot targets (vendor moc) */

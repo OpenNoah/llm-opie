@@ -16,6 +16,7 @@ double vlatan2(double x);
 double vlatan(double x);
 int vlround(double x);
 int random(int n);
+double vlpow(double x, int n);   /* uncalled; name ours */
 double vltan2(double x);
 double vltan(double x);
 

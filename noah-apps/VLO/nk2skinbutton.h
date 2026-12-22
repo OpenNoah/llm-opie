@@ -103,6 +103,12 @@ public:
     NK2SkinButton(QWidget* parent, const QPixmap& pm0, const QPixmap& pm1,
                   const QPixmap& pm2, const QString& caption,
                   bool b = false, const char* name = 0);
+    /* Uncalled in VLO: with the fourth pixmap; from an icon set. */
+    NK2SkinButton(QWidget* parent, const QPixmap& pm0, const QPixmap& pm1,
+                  const QPixmap& pm3, const QPixmap& pm2, const QString& caption,
+                  bool b, const char* name);
+    NK2SkinButton(QWidget* parent, const QIconSet& ic, const QString& caption,
+                  bool b, const char* name);
     /* Destructor: the vendor's is out of line (D0 @0x43cb58, D1
      * @0x43cd2c, exported GLOBAL; empty body). Ours stays implicit
      * (WEAK, same code): declaring it here shifts GCC's internal
@@ -116,6 +122,15 @@ public:
     /* --- implemented (round 8eB — fully decoded) --- */
     void    setCaptionButton(bool);       /* [this+252] = b (tail-store) */
     void    setMargin(int);               /* [this+248] = m (tail-store) */
+    /* uncalled in VLO; names ours */
+    void    setFlag253(bool);
+    void    setFlag254(bool);
+    int     margin() const;
+    void    setCtorFlag(bool);
+    bool    ctorFlag() const;
+    bool    isCaptionButton() const;
+    void    setTextColor(const QColor&);
+    QIconSet iconSet() const;
     void    initVar();                    /* setPixmap(pmNormal); margin=2;
                                              flag252/253/254 = 0 */
     void    setText(const QString&);      /* m_caption = s — the BASE

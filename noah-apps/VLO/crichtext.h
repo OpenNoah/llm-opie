@@ -154,6 +154,7 @@ struct CQtTriple
  * skeleton defines the three machine-verified ones EXTERNALLY (the
  * mangled-name match: _ZneRK9CQtTripleS1_ / _ZltRK9CQtTripleS1_ /
  * _ZgeRK9CQtTripleS1_) */
+bool operator==( const CQtTriple &t1, const CQtTriple &t2 );   /* uncalled in VLO */
 bool operator!=( const CQtTriple &t1, const CQtTriple &t2 );
 bool operator<( const CQtTriple &t1, const CQtTriple &t2 );
 bool operator>=( const CQtTriple &t1, const CQtTriple &t2 );
@@ -332,6 +333,10 @@ public:
      * (round 8ds — the key-building now live; the ctor still leaves
      * the key shared_null until createKey/registerFormat runs). */
     void createKey();
+    /* uncalled in VLO: Qt 2.3's */
+    CTextCharFormat& operator=(const CTextCharFormat& fmt);
+    bool operator==(const CTextCharFormat& format);
+    CTextCharFormat formatWithoutCustom();
         /* vendor @0x4f938c (892 B, _ZN15CTextCharFormat9createKeyEv)
          * — round 8ds, IMPLEMENTED (the full decode in crichtext.cpp
          * — the 8cg investigation comment above IS the decode; the
@@ -919,6 +924,8 @@ class CTextRichString
 {
 public:
     CTextRichString(CTextFormatCollection* coll);
+    /* uncalled in VLO: Qt 2.3's copy constructor */
+    CTextRichString(const CTextRichString& other);
         /* round 8dW — MOVED OUT-OF-LINE (the vendor T _ZN15CTextRich
          * StringC1EP21CTextFormatCollection — the source qrichtext
          * .cpp:1720 out-of-line — the body unchanged, in the cpp). */
@@ -953,6 +960,9 @@ public:
          * The same release idiom repeats in setLength's SHRINK path
          * @0x4f78ac-0x4f7930 (the truncated elements' texts). */
     void setLength(int length);
+    /* uncalled in VLO: Qt 2.3's */
+    void remove(int index, int lgth);
+    QString& getCharAt(int index);
         /* vendor @0x4f7674 (896 B) — IMPLEMENTED (round 8cd; the decode
          * in crichtext.cpp):
          *  - EARLY EXIT (cap >= length): m_len8 = length; return
@@ -2257,6 +2267,12 @@ public:
          * NON-virtual (round 8bn: CTextParagraph is not polymorphic
          * — no _ZTV9CRichText; setText calls ~CRichText D1 directly). */
 
+    /* uncalled in VLO: Qt 2.3's */
+    void dump();
+    bool isValid() const;
+    QString context() const;
+    QString anchorAt(const QPoint& pos) const;
+
     void append(const QString& txt, const QMimeSourceFactory* factory = 0,
                 const QStyleSheet* sheet = 0);
         /* vendor @0x514784 (360 B): Qt 2.3's QRichText::append
@@ -2990,21 +3006,11 @@ public:
 class CTextImage : public CTextCustomItem
 {
 public:
-    CTextImage()
-        : m_entry24(0), m_pixmap28(), m_placement44(0), m_w48(0),
-          m_src52()
-    {
-        /* the vendor's ctors are INLINED in the local parse helpers
-         * (0x50467c/0x505dfc/~0x5095b0 — the true signature UNKNOWN
-         * — the a2/a3 args = width/height). This default ctor applies
-         * the PROVEN field values: +4 = 1 (@0x5046b8), the quad 0/0/-1/0
-         * (@0x5046cc-e0); the +24 entry = 0 (@0x504b04); the +28 QPixmap
-         * default-ctor (@0x5046f8 — the member init); the +44
-         * placement = 0 (@0x504c58); the +52 QString = shared_null
-         * (@0x504710-3c — the member init). The +48 width copy: the
-         * vendor has NO init — zeroed defensively. The base fields
-         * come from CTextCustomItem's (Qt's) ctor. */
-    }
+    CTextImage(const QMap<QString, QString> &attr, const QString& context,
+               const QMimeSourceFactory &factory);
+        /* np1380 0x4AAE5C/0x4AC5DC (6016 B): Qt 2.3's QTextImage ctor.
+         * Uncalled: the parser takes its custom items from Qt's
+         * QStyleSheet::tag, so this is never constructed. */
 
     ~CTextImage();
         /* vendor D1 @0x5089ac (3064 B) / D0 @0x503970 — Qt 2.3's
@@ -3041,7 +3047,7 @@ public:
         /* vendor @0x5180fc (12 B): `lw v0,44(a0); jr ra` — return
          * [this+44]. */
 
-    char*   m_entry24;     /* +24 — the owned cache-entry pointer (the
+    QRegion* m_entry24;     /* +24 — the owned cache-entry pointer (the
                             * global-map hit @0x505310; D1: ~QPixmap
                             * (entry+16) + delete; the type PENDING —
                             * opaque, never set) */
@@ -3188,16 +3194,9 @@ public:
 class CTextHorizontalLine : public CTextCustomItem
 {
 public:
-    CTextHorizontalLine()
-    {
-        /* the vendor's ctors: the TWO IDENTICAL local variants
-         * @0x4f10d0/0x4f110c (~60 B %s no exported ctor; the true
-         * signature UNKNOWN %s no observable param use). The PROVEN
-         * inits: +4 = 1, **+20 h = 8** (the line-thickness default %s
-         * the ONLY class-specific data), +16 = -1, +8 = 0, +12 = 0
-         * (the base fields from CTextCustomItem's ctor). */
-        m_h20 = 8;
-    }
+    CTextHorizontalLine();
+        /* out of line, as in the vendor (np1380 0x4978B0/0x4978EC, 60 B;
+         * uncalled — the parser uses Qt's QStyleSheet::tag) */
 
     ~CTextHorizontalLine();    /* out of line (GLOBAL) as in the vendor */
         /* vendor D1 @0x4f2404 (32 B) = the base pattern (no owned

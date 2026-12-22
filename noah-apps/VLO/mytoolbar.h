@@ -57,6 +57,8 @@ public:
     int  buttonChildNum();
     void setCanAddCustom(int);
     int  setChildNo(QObject *child, int no);   /* vendor returns int (-1 err / count) */
+    QObject *newChild();                       /* uncalled; name ours */
+    void saveChildren();                       /* uncalled; name ours */
 
 protected:
     /* round 8eC — the vendor's childEvent override (@0x45f4fc, 380 B):

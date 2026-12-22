@@ -703,8 +703,14 @@ void vloPropDialog::loadData()
     if (m_chk[0] && m_iType == UT_LIGHT_OBJECT)
         m_chk[0]->setChecked(((VLOLightObject*)m_pUtensil)->m_bShowLength);
 
+    /* The getAngle case is written twice in the vendor (its jump table sends 5/6/9 and
+     * 11/13 to separate copies); the getters below are read into locals before the
+     * editor pointer is loaded, as in the vendor. */
     switch (m_iType) {
     case UT_IDEAL_CONVEX: case UT_IDEAL_CONCAVE: case UT_PLANE_MIRROR:
+        if (m_editJiaoDuB)
+            m_editJiaoDuB->setText(QString::number(m_pUtensil->getAngle()));
+        break;
     case UT_RAY: case UT_LIGHT_OBJECT:
         if (m_editJiaoDuB)
             m_editJiaoDuB->setText(QString::number(m_pUtensil->getAngle()));
@@ -713,35 +719,11 @@ void vloPropDialog::loadData()
         if (m_editJiaoJu)
             m_editJiaoJu->setText(QString::number(m_pUtensil->m_dRadius * 0.5));
         break;
-    case UT_DOT_LAMP_HOUSE:
-        if (m_editBiaoQian)
-            m_editBiaoQian->setText(((VLODotLampHouse*)m_pUtensil)->getMarkText());
-        if (m_editLightNum)
-            m_editLightNum->setText(QString::number(((VLODotLampHouse*)m_pUtensil)->getLightNum()));
-        if (m_mleAngle) {
-            QStringList list;
-            list = ((VLODotLampHouse*)m_pUtensil)->getLightAngle();
-            int n = list.count();
-            int i;
-            for (i = 0; i < n; i++)
-                m_mleAngle->insertLine(list[i], i);
-            /* the editor's initial empty line, now last */
-            m_mleAngle->removeLine(i);
-        }
-        if (m_chk[0])
-            m_chk[0]->setChecked(((VLODotLampHouse*)m_pUtensil)->getRelatingX());
-        if (m_chk[1])
-            m_chk[1]->setChecked(((VLODotLampHouse*)m_pUtensil)->getRelatingRealObject());
-        if (m_chk[2])
-            m_chk[2]->setChecked(((VLODotLampHouse*)m_pUtensil)->getShowRelatinHeight());
-        if (m_chk[3])
-            m_chk[3]->setChecked(((VLODotLampHouse*)m_pUtensil)->getShowImagingTrack());
-        if (m_editPianCha)
-            m_editPianCha->setText(QString::number(((VLODotLampHouse*)m_pUtensil)->getAllowableOffset()));
-        break;
     case UT_LIGHT_BEAM:
-        if (m_editLightNum)
-            m_editLightNum->setText(QString::number(((VLOLightBeam*)m_pUtensil)->lightNum()));
+        if (m_editLightNum) {
+            int n = ((VLOLightBeam*)m_pUtensil)->lightNum();
+            m_editLightNum->setText(QString::number(n));
+        }
         break;
     case UT_LINE_SEGMENT:
         if (m_editJiaoDuB)
@@ -750,6 +732,50 @@ void vloPropDialog::loadData()
             m_editLength->setText(QString::number(m_pUtensil->getLineLen()));
         if (m_cbXianXing)
             m_cbXianXing->setCurrentItem(((VLOLineSegment*)m_pUtensil)->getRealXuLineFlag());
+        break;
+    case UT_DOT_LAMP_HOUSE:
+        if (m_editBiaoQian) {
+            QString s = ((VLODotLampHouse*)m_pUtensil)->getMarkText();
+            m_editBiaoQian->setText(s);
+        }
+        if (m_editLightNum) {
+            int n = ((VLODotLampHouse*)m_pUtensil)->getLightNum();
+            m_editLightNum->setText(QString::number(n));
+        }
+        if (m_mleAngle) {
+            /* clear() on the fresh list is the vendor's (its inline count==1 test and
+             * second allocation are in the binary) */
+            QStringList list;
+            list.clear();
+            list = ((VLODotLampHouse*)m_pUtensil)->getLightAngle();
+            /* both unsigned in the vendor (the loop exit and list-walk compares) */
+            uint n = list.count();
+            uint i;
+            for (i = 0; i < n; i++)
+                m_mleAngle->insertLine(list[i], i);
+            /* the editor's initial empty line, now last */
+            m_mleAngle->removeLine(i);
+        }
+        if (m_chk[0]) {
+            bool b = ((VLODotLampHouse*)m_pUtensil)->getRelatingX();
+            m_chk[0]->setChecked(b);
+        }
+        if (m_chk[1]) {
+            bool b = ((VLODotLampHouse*)m_pUtensil)->getRelatingRealObject();
+            m_chk[1]->setChecked(b);
+        }
+        if (m_chk[2]) {
+            bool b = ((VLODotLampHouse*)m_pUtensil)->getShowRelatinHeight();
+            m_chk[2]->setChecked(b);
+        }
+        if (m_chk[3]) {
+            bool b = ((VLODotLampHouse*)m_pUtensil)->getShowImagingTrack();
+            m_chk[3]->setChecked(b);
+        }
+        if (m_editPianCha) {
+            double d = ((VLODotLampHouse*)m_pUtensil)->getAllowableOffset();
+            m_editPianCha->setText(QString::number(d));
+        }
         break;
     }
 }
@@ -853,26 +879,26 @@ bool vloPropDialog::saveData()
     if (m_editFrom && m_editTo) {
         if (m_editFrom->text().toDouble() >= m_editTo->text().toDouble()
             || m_editTo->text().toDouble() >= m_editFrom->text().toDouble() + 180) {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
         }
     }
     if (m_editHouDu) {
         int t = m_editHouDu->text().toInt(&ok);
         if (!ok) {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+            NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                   QString::null, QString::null, QString::null);
+            return false;
         }
         ((VLORealConcave*)m_pUtensil)->m_iThick = t;
     }
     if (m_editJiaoJu) {
         double d = m_editJiaoJu->text().toDouble(&ok);
         if (!ok || d > 200 || d < -1000) {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+            NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                   QString::null, QString::null, QString::null);
+            return false;
         }
         m_pUtensil->setFoci(d);
     }
@@ -888,9 +914,9 @@ return false;
     if (m_editBeamGap && m_iType == UT_LIGHT_BEAM) {
         int n = m_editBeamGap->text().toInt(&ok);
         if (!ok || n > 500 || n < -500) {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+            NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                   QString::null, QString::null, QString::null);
+            return false;
         }
         ((VLOLightBeam*)m_pUtensil)->setLightSpace(n);
     }
@@ -903,9 +929,9 @@ return false;
         if (m_bAngleChanged) {
             double d = m_editJiaoDuB->text().toDouble(&ok);
             if (!ok || d > 1000 || d < -1000) {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
             }
             if (m_editJiaoDuB)
                 m_pUtensil->setAngle(d);
@@ -916,9 +942,9 @@ return false;
         if (m_bAngleChanged) {
             double d = m_editJiaoJu->text().toDouble(&ok);
             if (!ok || d > 200 || d < -1000) {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
             }
             if (m_editJiaoJu)
                 m_pUtensil->setRadius(d * 2);
@@ -934,16 +960,16 @@ return false;
             QString s = m_editLightNum->text().stripWhiteSpace();
             for (uint i = 0; i < s.length(); i++) {
                 if (s.at(i) < '0' || s.at(i) > '9') {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+                    NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                           QString::null, QString::null, QString::null);
+                    return false;
                 }
             }
             int n = s.toInt(&ok);
             if (!ok || n < 2 || n > 50) {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
             }
             ((VLODotLampHouse*)m_pUtensil)->setLightNum(n);
         }
@@ -957,18 +983,18 @@ return false;
                 if (s.isEmpty())
                     continue;
                 if (!IsNumeric(s)) {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+                    NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                           QString::null, QString::null, QString::null);
+                    return false;
                 }
                 list.append(s);
                 k++;
             }
             /* at least as many angles as rays */
             if (k < m_editLightNum->text().stripWhiteSpace().toInt()) {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
             }
             ((VLODotLampHouse*)m_pUtensil)->setLightAngle(list);
         }
@@ -981,9 +1007,9 @@ return false;
         if (m_chk[1]) {
             if (m_chk[1]->isChecked()) {
                 if (gnCheckNum != 1) {
-NK2MessageBox::warning(this, "", tr(s_strOneRelate.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+                    NK2MessageBox::warning(this, "", tr(s_strOneRelate.latin1()),
+                                           QString::null, QString::null, QString::null);
+                    return false;
                 }
                 ((VLODotLampHouse*)m_pUtensil)->setRelatingRealObject(true);
                 gDotPos = m_pUtensil->m_point1;
@@ -1011,9 +1037,9 @@ return false;
             QString s = m_editPianCha->text().stripWhiteSpace();
             double d = s.toDouble(&ok);
             if (!ok || d < 0 || d > 1000) {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
             }
             ((VLODotLampHouse*)m_pUtensil)->setAllowableOffset(d);
         }
@@ -1025,9 +1051,9 @@ return false;
             QString s = m_editLightNum->text().stripWhiteSpace();
             int n = s.toInt(&ok);
             if (!ok || n < 2 || n > 10) {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
             }
             ((VLOLightBeam*)m_pUtensil)->setLightNum(n);
         }
@@ -1077,9 +1103,9 @@ return false;
         if (m_bAngleChanged) {
             double d = m_editJiaoDuB->text().toDouble(&ok);
             if (!ok || d > 1000 || d < -1000) {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
             }
             if (m_editJiaoDuB)
                 m_pUtensil->setAngle(d);
@@ -1087,9 +1113,9 @@ return false;
         if (m_bLenChanged) {
             double d = m_editLength->text().toDouble(&ok);
             if (!ok || d > 1000 || d < -1000) {
-NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                       QString::null, QString::null, QString::null);
-return false;
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
             }
             if (m_editLength)
                 m_pUtensil->setLineLen(d);

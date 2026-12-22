@@ -28,6 +28,16 @@ CTextEdit::CTextEdit(QWidget* parent, const char* name)
     init();
 }
 
+/* Uncalled in VLO (np1380 0x494248/0x494318, 208 B; no caller, so no
+ * dynamic symbol): Qt 2.3's QTextView(text, context, parent, name). */
+CTextEdit::CTextEdit(const QString& text, const QString& context,
+                     QWidget* parent, const char* name)
+    : QScrollView(parent, name, 0x800000)
+{
+    init();
+    setText( text, context );
+}
+
 void CTextEdit::init()
 {
     /* Qt 2.3's QTextView::init (qtextview.cpp), 2026-12-18, with
@@ -128,6 +138,24 @@ void CTextEdit::setText(const QString& text, const QString& context)
     viewport()->update();
 }
 
+/* Uncalled in VLO (no caller, so no dynamic symbol). Qt 2.3's QTextView::append
+ * (qtextview.cpp), np1380 0x493B74 (584 B); VLE skipped it as dead. */
+void CTextEdit::append(const QString& text)
+{
+    richText()->append( text,  mimeSourceFactory(), styleSheet() );
+    if ( isVisible() ) {
+        int y = contentsHeight();
+        int h = richText()->lastChild()->bottomMargin();
+        if ( m_engine->m_formatter72 ) {
+            m_engine->m_formatter72->updateLayout();
+            doResize();
+        } else
+            updateLayout();
+        updateContents( contentsX(), y-h, visibleWidth(), h );
+    }
+    m_engine->m_text += text;
+}
+
 QString CTextEdit::text() const
 {
     /* vendor @0x4e5628 (72 B): returns engine->m_text (the +12
@@ -209,6 +237,14 @@ QStyleSheet* CTextEdit::styleSheet() const
                                   : QStyleSheet::defaultSheet();
 }
 
+/* Uncalled in VLO (no caller, so no dynamic symbol). Qt 2.3's QTextView::setStyleSheet,
+ * np1380 0x48BC30 (68 B). */
+void CTextEdit::setStyleSheet(QStyleSheet* styleSheet)
+{
+    m_engine->m_styleSheet = styleSheet;
+    viewport()->update();
+}
+
 QMimeSourceFactory* CTextEdit::mimeSourceFactory() const
 {
     /* vendor @0x4e5920 (52 B): v0 = engine->m_factory (the +8);
@@ -260,11 +296,51 @@ void CTextEdit::setPaper(const QBrush& b)
     viewport()->update();
 }
 
+/* Uncalled in VLO (no caller, so no dynamic symbol). Qt 2.3's QTextView::setPaperColorGroup,
+ * np1380 0x48BCFC (196 B). */
+void CTextEdit::setPaperColorGroup(const QColorGroup& colgrp)
+{
+    m_engine->m_cg24 = colgrp;
+    m_engine->m_paper = colgrp;
+    m_engine->ownpalette = TRUE;
+    viewport()->setBackgroundColor( colgrp.base() );
+    viewport()->update();
+}
+
 const QColorGroup& CTextEdit::paperColorGroup() const
 {
     /* vendor @0x4e5304 (12 B): return engine+32 (the paper color
      * group — `lw v0,192(a0); addiu v0,v0,32; jr ra`). */
     return m_engine->m_paper;
+}
+
+/* Uncalled in VLO (no caller, so no dynamic symbol). Qt 2.3's QTextView::setLinkColor ..
+ * documentTitle, np1380 0x48BFD4 (96 B), 0x48BAF0..0x48BB1C (12/12/20 B)
+ * and 0x493594 (1504 B). */
+void CTextEdit::setLinkColor(const QColor& col)
+{
+    m_engine->m_color40 = col;
+    m_engine->m_color48 = col;
+}
+
+const QColor& CTextEdit::linkColor() const
+{
+    return m_engine->m_color48;
+}
+
+void CTextEdit::setLinkUnderline(bool u)
+{
+    m_engine->m_flag56 = u;
+}
+
+bool CTextEdit::linkUnderline() const
+{
+    return m_engine->m_flag56;
+}
+
+QString CTextEdit::documentTitle() const
+{
+    return richText()->attributes()["title"];
 }
 
 int CTextEdit::heightForWidth(int width) const
@@ -316,6 +392,13 @@ const QBrush& CTextEdit::paper()
 {
     /* vendor @0x4e57d4 (32 B): the TAIL (engine+32).brush(Base=9)
      * — the paper color group's Base brush. */
+    return m_engine->m_paper.brush(QColorGroup::Base);
+}
+
+/* Uncalled in VLO (no caller, so no dynamic symbol). Qt 2.3's QTextView::paper() const,
+ * np1380 0x48BF94 (32 B). */
+const QBrush& CTextEdit::paper() const
+{
     return m_engine->m_paper.brush(QColorGroup::Base);
 }
 
@@ -548,6 +631,13 @@ void CTextEdit::viewportMouseReleaseEvent(QMouseEvent* ev)
     clearSelection();                   /* the tail (jr t9) */
 }
 
+/* Uncalled in VLO (no caller, so no dynamic symbol). Qt 2.3's QTextView::hasSelectedText,
+ * np1380 0x48BB24 (20 B). */
+bool CTextEdit::hasSelectedText() const
+{
+    return m_engine->selection;
+}
+
 QString CTextEdit::selectedText() const
 {
     /* Qt 2.3's QTextView::selectedText (qtextview.cpp), 2026-12-18 */
@@ -586,6 +676,96 @@ QString CTextEdit::selectedText() const
         if ( it.position().m_a == m_engine->m_anchorC108.m_a && it.position().m_b == m_engine->m_anchorC108.m_b )
             s = s.left( m_engine->m_anchorC108.m_c );
     }
+    return txt;
+}
+
+/* Uncalled in VLO (no caller, so no dynamic symbol): Qt 2.3's
+ * qtextview.cpp helpers and QTextView::selectedRichTextInternal,
+ * np1380 0x48BE50 (324 B), 0x48CE7C (5868 B) and 0x491190 (2344 B). */
+static int logicalFontSize( QStyleSheet* style, QFont base, int pt )
+{
+    for (int i=0; i<10; i++) {
+        QFont b = base;
+        style->scaleFont(b,i);
+        if ( b.pointSize() >= pt )
+            return i;
+    }
+    return 1; // else what?
+}
+
+static QString formatDiff(const CTextEdit* view, CTextCharFormat* pfmt, CTextCharFormat* nfmt)
+{
+    QString txt;
+    QFont basefont = view->font();
+    if ( pfmt != nfmt ) {
+        QString t,pre,post;
+        if ( pfmt->color() != nfmt->color() ) {
+            QString c;
+            t += c.sprintf("color=#%06x ", nfmt->color().rgb());
+        }
+        if ( pfmt->font() != nfmt->font() ) {
+            int plsz = logicalFontSize( view->styleSheet(), basefont, pfmt->font().pointSize() );
+            int nlsz = logicalFontSize( view->styleSheet(), basefont, nfmt->font().pointSize() );
+            if ( nlsz != plsz ) {
+                QString f;
+                t += f.sprintf("size=%d ",nlsz-plsz);
+            }
+            if ( pfmt->font().family() != nfmt->font().family() ) {
+                t += "face=";
+                t += nfmt->font().family();
+                t += " ";
+            }
+            if ( pfmt->font().italic() != nfmt->font().italic() ) {
+                bool on = nfmt->font().italic();
+                if ( on )
+                    post = post + "<i>";
+                else
+                    pre = "</i>" + pre;
+            }
+            if ( pfmt->font().weight() != nfmt->font().weight() ) {
+                bool on = nfmt->font().weight() > 50;
+                if ( on )
+                    post = post + "<b>";
+                else
+                    pre = "</b>" + pre;
+            }
+        }
+        txt += pre;
+        if ( !t.isEmpty() ) {
+            t.truncate(t.length()-1); // chop space
+            txt += "<font " + t + ">";
+        }
+        txt += post;
+    }
+    return txt;
+}
+
+QString CTextEdit::selectedRichTextInternal() const
+{
+    if ( !m_engine->selection )
+        return QString::null;
+
+    CRichTextIterator it( *richText() );
+    it.goTo( m_engine->m_anchorB96 );
+    QString txt;
+    QString s = it.text().mid( m_engine->m_anchorB96.m_c );
+    CTextCharFormat ifmt;
+    CTextCharFormat* pfmt = &ifmt;
+    while ( it.position() < m_engine->m_anchorC108 ) {
+        CTextCharFormat* nfmt = it.format();
+        txt += formatDiff(this,pfmt,nfmt);
+        pfmt = nfmt;
+        txt += s;
+        int oldpar = it.position().m_a;
+        if ( !it.right( FALSE ) )
+            break;
+        if ( it.position().m_a != oldpar )
+            txt += "</p><p>";
+        s = it.text();
+        if ( it.position().m_a == m_engine->m_anchorC108.m_a && it.position().m_b == m_engine->m_anchorC108.m_b )
+            s = s.left( m_engine->m_anchorC108.m_c );
+    }
+    txt += formatDiff(this,pfmt,&ifmt);
     return txt;
 }
 
@@ -828,6 +1008,13 @@ void CTextEdit::paletteChange(const QPalette& p)
         m_engine->m_cg24 = palette().active();
         m_engine->m_paper = m_engine->m_cg24;
     }
+}
+
+/* Uncalled in VLO (no caller, so no dynamic symbol). Qt 2.3's QTextView::textFormat,
+ * np1380 0x48BB40 (20 B). */
+Qt::TextFormat CTextEdit::textFormat() const
+{
+    return (Qt::TextFormat)m_engine->m_format;
 }
 
 void CTextEdit::setTextFormat(Qt::TextFormat fmt)

@@ -141,6 +141,123 @@ NK2MessageBox::NK2MessageBox(QWidget* parent, const char* name)
 }
 
 
+/* The Qt logo, Qt 2.3's qtlogo_xpm verbatim (vendor .data.rel.ro
+ * 0x5CD9D8, 68 strings, identical). */
+static const char * const qtlogo_xpm[] = {
+/* width height ncolors chars_per_pixel */
+"50 50 17 1",
+/* colors */
+"  c #000000",
+". c #495808",
+"X c #2A3304",
+"o c #242B04",
+"O c #030401",
+"+ c #9EC011",
+"@ c #93B310",
+"# c #748E0C",
+"$ c #A2C511",
+"% c #8BA90E",
+"& c #99BA10",
+"* c #060701",
+"= c #181D02",
+"- c #212804",
+"; c #61770A",
+": c #0B0D01",
+"/ c None",
+/* pixels */
+"/$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$/",
+"$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$",
+"$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$",
+"$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$",
+"$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$",
+"$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$",
+"$$$$$$$$$$$$$$$$$$$$$$$+++$$$$$$$$$$$$$$$$$$$$$$$$",
+"$$$$$$$$$$$$$$$$$$$@;.o=::=o.;@$$$$$$$$$$$$$$$$$$$",
+"$$$$$$$$$$$$$$$$+#X*         **X#+$$$$$$$$$$$$$$$$",
+"$$$$$$$$$$$$$$$#oO*         O  **o#+$$$$$$$$$$$$$$",
+"$$$$$$$$$$$$$&.* OO              O*.&$$$$$$$$$$$$$",
+"$$$$$$$$$$$$@XOO            * OO    X&$$$$$$$$$$$$",
+"$$$$$$$$$$$@XO OO  O  **:::OOO OOO   X@$$$$$$$$$$$",
+"$$$$$$$$$$&XO      O-;#@++@%.oOO      X&$$$$$$$$$$",
+"$$$$$$$$$$.O  :  *-#+$$$$$$$$+#- : O O*.$$$$$$$$$$",
+"$$$$$$$$$#*OO  O*.&$$$$$$$$$$$$+.OOOO **#$$$$$$$$$",
+"$$$$$$$$+-OO O *;$$$$$$$$$$$&$$$$;*     o+$$$$$$$$",
+"$$$$$$$$#O*  O .+$$$$$$$$$$@X;$$$+.O    *#$$$$$$$$",
+"$$$$$$$$X*    -&$$$$$$$$$$@- :;$$$&-    OX$$$$$$$$",
+"$$$$$$$@*O  *O#$$$$$$$$$$@oOO**;$$$#    O*%$$$$$$$",
+"$$$$$$$;     -+$$$$$$$$$@o O OO ;+$$-O   *;$$$$$$$",
+"$$$$$$$.     ;$$$$$$$$$@-OO OO  X&$$;O    .$$$$$$$",
+"$$$$$$$o    *#$$$$$$$$@o  O O O-@$$$#O   *o$$$$$$$",
+"$$$$$$+=    *@$$$$$$$@o* OO   -@$$$$&:    =$$$$$$$",
+"$$$$$$+:    :+$$$$$$@-      *-@$$$$$$:    :+$$$$$$",
+"$$$$$$+:    :+$$$$$@o* O    *-@$$$$$$:    :+$$$$$$",
+"$$$$$$$=    :@$$$$@o*OOO      -@$$$$@:    =+$$$$$$",
+"$$$$$$$-    O%$$$@o* O O    O O-@$$$#*   OX$$$$$$$",
+"$$$$$$$. O *O;$$&o O*O* *O      -@$$;    O.$$$$$$$",
+"$$$$$$$;*   Oo+$$;O*O:OO--      Oo@+=    *;$$$$$$$",
+"$$$$$$$@*  O O#$$$;*OOOo@@-O     Oo;O*  **@$$$$$$$",
+"$$$$$$$$X* OOO-+$$$;O o@$$@-    O O     OX$$$$$$$$",
+"$$$$$$$$#*  * O.$$$$;X@$$$$@-O O        O#$$$$$$$$",
+"$$$$$$$$+oO O OO.+$$+&$$$$$$@-O         o+$$$$$$$$",
+"$$$$$$$$$#*    **.&$$$$$$$$$$@o      OO:#$$$$$$$$$",
+"$$$$$$$$$+.   O* O-#+$$$$$$$$+;O    OOO:@$$$$$$$$$",
+"$$$$$$$$$$&X  *O    -;#@++@#;=O    O    -@$$$$$$$$",
+"$$$$$$$$$$$&X O     O*O::::O      OO    Oo@$$$$$$$",
+"$$$$$$$$$$$$@XOO                  OO    O*X+$$$$$$",
+"$$$$$$$$$$$$$&.*       **  O      ::    *:#$$$$$$$",
+"$$$$$$$$$$$$$$$#o*OO       O    Oo#@-OOO=#$$$$$$$$",
+"$$$$$$$$$$$$$$$$+#X:* *     O**X#+$$@-*:#$$$$$$$$$",
+"$$$$$$$$$$$$$$$$$$$%;.o=::=o.#@$$$$$$@X#$$$$$$$$$$",
+"$$$$$$$$$$$$$$$$$$$$$$$$+++$$$$$$$$$$$+$$$$$$$$$$$",
+"$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$",
+"$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$",
+"$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$",
+"$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$",
+"$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$",
+"/$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$/",
+};
+
+/* Uncalled (no caller, so no dynamic symbol; the name is Qt's): Qt 2.3's
+ * QMessageBox::aboutQt on NK2MessageBox, the C2 constructor's only
+ * caller (np1380 0x43F4C0, 2444 B; VLE skipped it as dead). The local
+ * caption copy is unused, as in Qt. */
+void NK2MessageBox::aboutQt(QWidget* parent, const QString& caption)
+{
+    QString c = caption;
+    if ( c.isNull() )
+        c = "About Qt";
+    NK2MessageBox *mb = new NK2MessageBox( parent, "about qt" );
+    mb->setCaption( caption.isNull()?QString::fromLatin1("About Qt"):caption );
+    mb->setText( *translatedTextAboutQt );
+    QPixmap pm;
+    QImage logo( (const char **)qtlogo_xpm);
+    if ( qGray(mb->palette().active().text().rgb()) >
+         qGray(mb->palette().active().base().rgb()) )
+    {
+        // light on dark, adjust some colors
+        logo.setColor( 0,0xFFffffff);
+        logo.setColor( 1,0xFF666666);
+        logo.setColor( 2,0xFFcccc66);
+        logo.setColor( 4,0xFFcccccc);
+        logo.setColor( 6,0xFFffff66);
+        logo.setColor( 7,0xFF999999);
+        logo.setColor( 8,0xFF3333FF);
+        logo.setColor( 9,0xFFffff33);
+        logo.setColor(11,0xFFcccc99);
+    }
+    if ( pm.convertFromImage( logo ) )
+        mb->setIconPixmap( pm );
+    mb->setButtonText( 0, tr("OK") );
+    if ( mb->m_buttons && mb->m_buttons->widgets[0] ) {
+        mb->m_buttons->widgets[0]->setAutoDefault( TRUE );
+        mb->m_buttons->widgets[0]->setFocusPolicy( QWidget::StrongFocus );
+        mb->m_buttons->widgets[0]->setDefault( TRUE );
+        mb->m_buttons->widgets[0]->setFocus();
+    }
+    mb->exec();
+}
+
+
 /* D1 @0x43f210 (188 B) — INSTRUCTION-LEVEL (round 5d). Vendor:
  *   vtable reset ([this] = _ZTV+8, [this+36] = _ZTV+432
  *   @0x43f230-0x43f24c — compiler-generated);
@@ -770,6 +887,35 @@ void NK2MessageBox::buttonClicked()
 }
 
 
+/* Uncalled in VLO (no caller, so no dynamic symbol): Qt 2.3's icon(),
+ * iconPixmap(), buttonText() and text() (np1380 0x43B614/0x43B628,
+ * 20 B; 0x43B6D4, 188 B; 0x43B790, 72 B), and an empty member at
+ * 0x43B6B4 (8 B) whose purpose is unknown (the name is ours). */
+NK2MessageBox::Icon NK2MessageBox::icon() const
+{
+    return (Icon)m_buttons->flag4;
+}
+
+const QPixmap *NK2MessageBox::iconPixmap() const
+{
+    return m_buttons->iconLabel.pixmap();
+}
+
+void NK2MessageBox::emptyHook()
+{
+}
+
+QString NK2MessageBox::buttonText( int button ) const
+{
+    int b = indexOf( button );
+    return b >= 0 && m_buttons->widgets[b] ? m_buttons->widgets[b]->text() : QString::null;
+}
+
+QString NK2MessageBox::text() const
+{
+    return m_textWidget->text();
+}
+
 /* setCloseTime(int) @0x43e3bc (24 B) — INSTRUCTION-LEVEL: the static
  * store, nothing else. */
 void NK2MessageBox::setCloseTime(int t)
@@ -798,6 +944,18 @@ void NK2MessageBox::setBackgroundColor(const QColor& c)
     QDialog::setBackgroundColor(c);
     m_textWidget->setBackgroundColor(c);
     m_buttons->iconLabel.setBackgroundColor(c);
+}
+
+/* Uncalled (no caller, so no dynamic symbol; the names are Qt's
+ * QMessageBox ones): the text label's format, forwarded. */
+void NK2MessageBox::setTextFormat(Qt::TextFormat f)
+{
+    m_textWidget->setTextFormat(f);
+}
+
+Qt::TextFormat NK2MessageBox::textFormat() const
+{
+    return m_textWidget->textFormat();
 }
 
 void NK2MessageBox::setBackgroundPixmap(const QPixmap& pm)
@@ -921,61 +1079,49 @@ void NK2MessageBox::resizeEvent(QResizeEvent*)
  * but every call site + the common impl use 8 stack-visible words —
  * the reconstruction uses honest prototypes (header). */
 static int showBox(QWidget* parent, int type,
-                            const QString& caption, const QString& text,
-                            const QString& button, const QString& detail1,
-                            const QString* detail2, int sel1, int sel2)
+                   const QString& caption, const QString& text,
+                   const QString& button0Text, const QString& button1Text,
+                   const QString& button2Text,
+                   int defaultButtonNumber, int escapeButtonNumber)
 {
-    /* Qt 2.3's QMessageBox textBox(): button codes 1/2/3, default |256,
-     * escape |512. Vendor: b[1] = (len != 0) << 1 (sltu/sll @0x440E50/
-     * 0x440E74), b[2] = 3 when button2 is non-empty (li v1,3 @0x44109C),
-     * escape |512 (@0x4410D0..0x4410DC), setButtonText(3, button2)
-     * @0x440FF0..0x441004. Corrected 2026-12-20: b[1] was 1 or 2, b[2]
-     * always 0 and the escape bit missing, so a three-button box (the
-     * save prompt 是/否/取消) showed two buttons and its second one
-     * returned the first button's code (= save). Found on the VM. */
-    int flags[3];
-    flags[0] = button.isEmpty() ? 0 : 1;
-    flags[1] = detail1.isEmpty() ? 0 : 2;
-    flags[2] = (detail2 && !detail2->isEmpty()) ? 3 : 0;
+    /* Qt 2.3's QMessageBox textBox() (qmessagebox.cpp:1318), np1380
+     * 0x43E0F4 (932 B). One vendor change: b[0] is 0 for an empty
+     * button0Text (Qt: always 1). 256/512 are Qt's Default/Escape.
+     * Before 2026-12-20 VLO's three-button boxes (the save prompt
+     * 是/否/取消) showed two buttons; found on the VM. */
+    int b[3];
+    b[0] = button0Text.isEmpty() ? 0 : 1;
+    b[1] = button1Text.isEmpty() ? 0 : 2;
+    b[2] = button2Text.isEmpty() ? 0 : 3;
 
-    for (int i = 0; i < 3; i++) {
-        if (flags[i]) {
-            if (i == sel1)
-                flags[i] |= 256;     /* vendor @0x4410c4/0x4410cc */
-            if (i == sel2)
-                flags[i] |= 512;     /* vendor @0x4410d4/0x4410dc */
-        }
+    int i;
+    for( i=0; i<3; i++ ) {
+        if ( b[i] && defaultButtonNumber == i )
+            b[i] += 256;
+        if ( b[i] && escapeButtonNumber == i )
+            b[i] += 512;
     }
 
-    NK2MessageBox* box =
-        new NK2MessageBox(caption, text, (NK2MessageBox::Icon)type,
-                          flags[0], flags[1], flags[2],
-                          parent, "information", true, 64);
-        /* objectName ALWAYS "information" (@0x5cb794) — even for
-         * warning (type 2). Vendor quirk, reproduced. */
+    NK2MessageBox *mb = new NK2MessageBox( caption, text,
+                                           (NK2MessageBox::Icon)type,
+                                           b[0], b[1], b[2],
+                                           parent, "information" );
+        /* objectName "information" for every type, as in Qt */
+    NK2_CHECK_PTR( mb, 1472 );
+    if ( button0Text.isEmpty() )
+        mb->setButtonText( 1, NK2MessageBox::tr("OK") );
+    else
+        mb->setButtonText( 1, button0Text );
+    if ( b[1] )
+        mb->setButtonText( 2, button1Text );
+    if ( b[2] )
+        mb->setButtonText( 3, button2Text );
 
-    QString btn = button;
-    if (btn.isEmpty())
-        btn = NK2MessageBox::tr("OK");              /* local-copy deviation (header) */
+    mb->setCursor( Qt::arrowCursor );
+    int reply = mb->exec();
 
-    box->setButtonText(1, btn);
-
-    if (flags[1])
-        box->setButtonText(2, detail1);
-
-    if (flags[2])                    /* @0x440FF0 */
-        box->setButtonText(3, *detail2);
-
-    box->setCursor(Qt::arrowCursor); /* vtable[26] via [0x644d30] */
-
-    int result = box->exec();        /* QDialog::exec — MODAL; the
-                                        result = the vendor's s0
-                                        (@0x441044) — round 8aa */
-
-    delete box;                      /* vendor: vtable[1] = D0 */
-    return result - 1;               /* @0x441060 addiu v0,s0,-1 — the
-                                        -1 is here, not in the wrappers
-                                        (2026-12-18) */
+    delete mb;
+    return reply-1;
 }
 
 /* round 8aa: the RETURN convention — the vendor's common impl
@@ -993,7 +1139,7 @@ int NK2MessageBox::information(QWidget* parent, const QString& caption,
                                const QString& detail2,
                                int sel1, int sel2)
 {
-    return showBox(parent, 1, caption, text, button, detail1, &detail2,
+    return showBox(parent, 1, caption, text, button, detail1, detail2,
                    sel1, sel2);
 }
 
@@ -1003,8 +1149,96 @@ int NK2MessageBox::warning(QWidget* parent, const QString& caption,
                            const QString& detail2,
                            int sel1, int sel2)
 {
-    return showBox(parent, 2, caption, text, button, detail1, &detail2,
+    return showBox(parent, 2, caption, text, button, detail1, detail2,
                    sel1, sel2);
+}
+
+/* Uncalled in VLO (np1380 0x43E498, 108 B; no caller, so no dynamic
+ * symbol): Qt's critical(), the same with type 3. */
+int NK2MessageBox::critical(QWidget* parent, const QString& caption,
+                            const QString& text, const QString& button,
+                            const QString& detail1,
+                            const QString& detail2,
+                            int sel1, int sel2)
+{
+    return showBox(parent, 3, caption, text, button, detail1, detail2,
+                   sel1, sel2);
+}
+
+/* Uncalled in VLO (no caller, so no dynamic symbol): Qt 2.3's
+ * button-code information/warning/critical and about()
+ * (qmessagebox.cpp:1202-1307; np1380 0x43EEF4/0x43EDA8/0x43EC5C, 332 B
+ * each, and 0x43E8E4, 888 B). CHECK_PTR lines are the vendor's. */
+int NK2MessageBox::information( QWidget *parent,
+                                const QString& caption, const QString& text,
+                                int button0, int button1, int button2 )
+{
+    NK2MessageBox *mb = new NK2MessageBox( caption, text, IconInformation,
+                                           button0, button1, button2,
+                                           parent, "information" );
+    NK2_CHECK_PTR( mb, 1334 );
+    int reply = mb->exec();
+    delete mb;
+    return reply;
+}
+
+int NK2MessageBox::warning( QWidget *parent,
+                            const QString& caption, const QString& text,
+                            int button0, int button1, int button2 )
+{
+    NK2MessageBox *mb = new NK2MessageBox( caption, text, IconWarning,
+                                           button0, button1, button2,
+                                           parent, "warning" );
+    NK2_CHECK_PTR( mb, 1360 );
+    int reply = mb->exec();
+    delete mb;
+    return reply;
+}
+
+int NK2MessageBox::critical( QWidget *parent,
+                             const QString& caption, const QString& text,
+                             int button0, int button1, int button2 )
+{
+    NK2MessageBox *mb = new NK2MessageBox( caption, text, IconError,
+                                           button0, button1, button2,
+                                           parent, "critical" );
+    NK2_CHECK_PTR( mb, 1386 );
+    int reply = mb->exec();
+    delete mb;
+    return reply;
+}
+
+void NK2MessageBox::about( QWidget *parent, const QString &caption,
+                           const QString& text )
+{
+    NK2MessageBox *mb = new NK2MessageBox( caption, text,
+                                           IconInformation,
+                                           1 + 256, 0, 0,   /* Ok + Default */
+                                           parent, "simple about box" );
+    NK2_CHECK_PTR( mb, 1417 );
+    QPixmap i;
+    if ( parent && parent->icon())
+        i = *(parent->icon());
+    if ( i.isNull() && parent &&
+         parent->topLevelWidget()->icon() )
+        i = *(parent->topLevelWidget()->icon());
+    if ( i.isNull() && qApp && qApp->mainWidget() &&
+         qApp->mainWidget()->icon() )
+        i = *(qApp->mainWidget()->icon());
+    if ( !i.isNull() )
+        mb->setIconPixmap( i );
+    mb->exec();
+    delete mb;
+}
+
+/* Uncalled in VLO (np1380 0x43CCCC, 52 B): Qt's styleChanged, not
+ * virtual here (it is not in the vendor's vtable). */
+void NK2MessageBox::styleChanged( QStyle& )
+{
+    if ( m_buttons->flag4 != NoIcon ) {
+        // Reload icon for new style
+        setIcon( (Icon)m_buttons->flag4 );
+    }
 }
 
 /* message @0x441460 (388 B): btn = button.isEmpty() ? tr("OK") :
@@ -1044,18 +1278,4 @@ int NK2MessageBox::query(const QString& caption, const QString& text,
 }
 
 /* ------------------------------------------------------------------ */
-/* The common impl @0x440df4 (1040 B) — CALL-FLOW-LEVEL. Full decode
- * in the header. Deviations (all documented there):
- *  - the in-place tr("OK") write into the caller's QString (the vendor
- *    writes even through &QString::null — a latent corruption of
- *    libqte's global null on direct information/warning calls with an
- *    empty button) → local copy here;
- *  - the dead += 512 / a1-walk stores in the selection loop → only
- *    the effective |= 256 reproduced;
- *  - the QStringData refcount cleanup block (@0x440fa0-0x440fe4,
- *    compiler-generated for the in-place assignment) → subsumed;
- *  - qt_check_pointer(box, "nk2messagebox.cpp", 1472) → new aborts on
- *    OOM anyway; not reproduced.
- */
-
 #include "nk2messagebox.moc"

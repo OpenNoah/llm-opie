@@ -408,10 +408,35 @@ MyToolBar *NK2Widget::customBar() const
     return m_customBar;
 }
 
-/* The vendor's two remaining unsymbolized methods are dead (no callers —
- * referenced only from the .pdr loader descriptors) and skipped:
- *  - @0x4554ac (36 B): `if (!(m_flags & 0x40)) m_flags |= 0x40;` — the
- *    quit-on-Esc setter (the bit keyPressEvent checks).
- *  - @0x4558e0 (28 B): `m_customBar->setChildNo(o, no)` wrapper. */
+/* Uncalled in VLO (no caller, so no dynamic symbol; the names are ours).
+ * np1380 framework revision: VLE's copy has no exec loop, and VLE skipped
+ * the other two as dead.
+ * The quit-on-Esc flag keyPressEvent checks: */
+void NK2Widget::setQuitOnEsc()
+{
+    if (!(m_flags & 0x40))
+        m_flags |= 0x40;
+}
+
+/* Forwards to the title bar's MyToolBar. */
+void NK2Widget::setChildNo(QObject* o, int no)
+{
+    m_customBar->setChildNo(o, no);
+}
+
+/* Shows the window (maximized if asked), runs a local event loop once,
+ * and returns what done() stored. */
+int NK2Widget::exec(bool maximized)
+{
+    if (maximized)
+        showMaximized();
+    else
+        show();
+    if (!m_inLoop) {
+        m_inLoop = 1;
+        qApp->enter_loop();
+    }
+    return m_execResult;
+}
 
 #include "nk2widget.moc"

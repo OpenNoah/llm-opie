@@ -77,6 +77,46 @@ void MyToolBar::childEvent(QChildEvent *e)
     }
 }
 
+/* Uncalled in VLO (np1380 0x45C988, 412 B; no caller, so no dynamic
+ * symbol; the name is ours): the first child not in m_childList.
+ * Vendor bug, kept: the inner iterator is never reset (the vendor calls
+ * m_childList->first(), which moves the list's own cursor, not it2), so
+ * only the first child is checked; if it is listed, the second child is
+ * returned unchecked. */
+QObject *MyToolBar::newChild()
+{
+    QObjectListIt it(*children());
+    QObjectListIt it2(*m_childList);
+    QObject *c;
+    while ((c = it.current()) != 0) {
+        ++it;
+        m_childList->first();
+        QObject *o;
+        while ((o = it2.current()) != 0) {
+            ++it2;
+            if (o == c)
+                break;
+        }
+        if (!o)
+            return c;
+    }
+    return 0;
+}
+
+/* Uncalled in VLO (np1380 0x45CB24, 280 B; the name is ours): m_childList
+ * becomes the current widget children. */
+void MyToolBar::saveChildren()
+{
+    QObjectListIt it(*children());
+    m_childList->clear();
+    QObject *o;
+    while ((o = it.current()) != 0) {
+        ++it;
+        if (o->isWidgetType())
+            m_childList->append(o);
+    }
+}
+
 /* The shared filter: the vendor's childButton/buttonChildNum walk
  * QObject::childObjects ([this+16] = children()) with a QGListIterator and
  * keep the entries that are isWidget && !ForceHide ([item+56]&8 =

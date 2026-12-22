@@ -415,6 +415,19 @@ int random(int n)
     return rand() % n;
 }
 
+double vlpow(double x, int n)
+{
+    /* np1380 @0x45F624 (84 B): x to the power n by repeated
+     * multiplication, pow() for n <= 0. Uncalled, no symbol; the name
+     * is ours. */
+    if (n <= 0)
+        return pow(x, n);
+    double r = x;
+    for (int i = 1; i < n; i++)
+        r *= x;
+    return r;
+}
+
 double vltan2(double x)
 {
     /* @0x462368 (2156 B): tan on [0, 2pi). It folds quadrants into

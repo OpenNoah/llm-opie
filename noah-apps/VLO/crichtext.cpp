@@ -9,6 +9,9 @@
  * crichtext.h's qpainter.h (8dg) chain */
 #include <qpalette.h>
 #include <qregion.h>
+#include <qimage.h>
+#include <qbitmap.h>
+#include <qdragobject.h>   /* QImageDrag::decode (CTextImage ctor) */
 #include <qdrawutil.h>   /* round 8dF — qDrawPlainRect/qDrawShadePanel (the table draw border rendering) */
 
 /* Qt's static helper (qrichtext.cpp:119; vendor local function @0x4ef550,
@@ -189,6 +192,38 @@ CTextCharFormat::CTextCharFormat(const CTextCharFormat& format)
     /* Qt 2.3's QTextCharFormat copy ctor (qrichtext.cpp), 2026-12-18 */
     if ( m_item44 )
         m_item44->ref();
+}
+
+/* Uncalled in VLO (no caller, so no dynamic symbol): Qt 2.3's
+ * QTextCharFormat::operator=, operator== and formatWithoutCustom
+ * (np1380 0x497CB4, 248 B; 0x49682C, 64 B; 0x4A1CC4, 148 B). */
+CTextCharFormat &CTextCharFormat::operator=( const CTextCharFormat &fmt )
+{
+    m_font8 = fmt.m_font8;
+    m_color12 = fmt.m_color12;
+    m_key20 = fmt.m_key20;
+    m_field24 = fmt.m_field24;
+    m_pointSize28 = fmt.m_pointSize28;
+    m_str32 = fmt.m_str32;
+    m_str36 = fmt.m_str36;
+    m_item44 = fmt.m_item44;
+    linkColor = fmt.linkColor;
+    if ( m_item44 )
+        m_item44->ref();
+    return *this;
+}
+
+bool CTextCharFormat::operator==( const CTextCharFormat &format )
+{
+    return format.m_key20 == m_key20;
+}
+
+CTextCharFormat CTextCharFormat::formatWithoutCustom()
+{
+    CTextCharFormat fm( *this );
+    fm.m_item44 = 0;
+    fm.createKey();
+    return fm;
 }
 
 CTextParagraph::CTextParagraph(CTextParagraph* parent,
@@ -469,6 +504,47 @@ CRichText::CRichText(const QMap<QString, QString>& attr, const QString& source,
     // clear references that are no longer needed
     m_factory140 = 0;
     m_ss136 = 0;
+}
+
+/* Uncalled in VLO (no caller, so no dynamic symbol): Qt 2.3's
+ * QRichText::dump, isValid, context and anchorAt (np1380 0x496588,
+ * 8 B; 0x495D60, 12 B; 0x4968CC, 68 B; 0x4A8E1C, 368 B). */
+void CRichText::dump()
+{
+}
+
+bool CRichText::isValid() const
+{
+    return m_flag124;
+}
+
+QString CRichText::context() const
+{
+    return m_context128;
+}
+
+QString CRichText::anchorAt( const QPoint& pos ) const
+{
+    CRichTextIterator it( *((CRichText*)this) );
+    it.goTo( pos );
+    return it.format()->anchorHref();
+}
+
+/* Uncalled in VLO: Qt 2.3's QTextRichString copy constructor (np1380 0x4A8F8C, 744 B). */
+CTextRichString::CTextRichString( const CTextRichString &other )
+{
+    m_coll = other.m_coll;
+    m_len8 = other.m_len8;
+    m_array0 = 0;
+    m_cap4 = 0;
+    if ( m_len8 ) {
+        m_cap4 = QMAX( m_len8, 40 );
+        m_array0 = new CTextRichStringItem[ m_cap4 ];
+        for (int i = 0; i < m_len8; ++i ) {
+            m_array0[i] = other.m_array0[i];
+            m_array0[i].format->ref();
+        }
+    }
 }
 
 CRichText::~CRichText()
@@ -1801,6 +1877,13 @@ void CRichTextFormatter::initParagraph(QPainter* p, CTextParagraph* b)
  * 1408 + 125-143; the machine: _ZgeRK9CQtTripleS1_ @0x4ef838 +
  * _ZltRK9CQtTripleS1_ @0x4ef7ec + inSelection @0x4ef884) ---- */
 
+/* Uncalled in VLO (no caller, so no dynamic symbol): Qt 2.3's
+ * (np1380 0x495F38, 76 B). */
+bool operator==( const CQtTriple &t1, const CQtTriple &t2 )
+{
+    return (t1.m_a == t2.m_a) && (t1.m_b == t2.m_b) && (t1.m_c == t2.m_c);
+}
+
 bool operator!=( const CQtTriple &t1, const CQtTriple &t2 )
 {
     /* the vendor qrichtext.cpp:1384-1386 — the machine @0x4ef7a4
@@ -2532,6 +2615,34 @@ CTextRichString::CTextRichString(CTextFormatCollection* coll)
 { m_array0 = 0; m_len8 = 0; m_coll = coll; m_cap4 = 0; }
 
 CTextRichString::~CTextRichString() { clear(); }
+
+/* Uncalled in VLO (no caller, so no dynamic symbol): Qt 2.3's
+ * QTextRichString::remove and getCharAt (np1380 0x49E1D4, 444 B;
+ * 0x496458, 40 B). */
+void CTextRichString::remove( int index, int lgth )
+{
+    for (int i = 0; i < lgth; ++i )
+        m_coll->unregisterFormat( *formatAt( index + i ) );
+
+    int olen = length();
+    if ( index + lgth >= olen ) {               // range problems
+        if ( index < olen ) {                   // index ok
+            setLength( index );
+        }
+    } else if ( lgth != 0 ) {
+//      memmove( items+index, items+index+lgth,
+//               sizeof(Item)*(olen-index-lgth) );
+        for (int i = index; i < olen-lgth; ++i)
+            m_array0[i] = m_array0[i+lgth];
+        setLength( olen-lgth );
+    }
+}
+
+QString& CTextRichString::getCharAt( int index )
+{
+    m_array0[index].width = -1;
+    return m_array0[index].c;
+}
 
 CTextFlow::CTextFlow()
 {
@@ -3686,6 +3797,93 @@ struct QPixmapInt
 static QMap<QString, QPixmapInt> *pixmap_map = 0;
 
 /* D1 @0x5089ac (3064 B) — Qt's ~QTextImage (qrichtext.cpp:238). */
+/* Qt 2.3's QTextImage ctor (qrichtext.cpp:153); uncalled in VLO
+ * (np1380 0x4AAE5C/0x4AC5DC, 6016 B), see the header. */
+CTextImage::CTextImage(const QMap<QString, QString> &attr, const QString& context,
+                       const QMimeSourceFactory &factory)
+{
+    m_w16 = m_h20 = 0;
+    if ( attr.contains("width") )
+        m_w16 = attr["width"].toInt();
+    if ( attr.contains("height") )
+        m_h20 = attr["height"].toInt();
+
+    m_entry24 = 0;
+    QString imageName = attr["src"];
+
+    if (!imageName)
+        imageName = attr["source"];
+
+    if ( !imageName.isEmpty() ) {
+        m_src52 = QString( "%1,%2,%3" ).arg( imageName ).arg( m_w16 ).arg( m_h20 );
+        if ( !pixmap_map )
+            pixmap_map = new QMap<QString, QPixmapInt>;
+        if ( pixmap_map->contains( m_src52 ) ) {
+            QPixmapInt& pmi = pixmap_map->operator[](m_src52);
+            m_pixmap28 = pmi.pm;
+            pmi.ref++;
+            m_w16 = m_pixmap28.width();
+            m_h20 = m_pixmap28.height();
+        } else {
+            QImage img;
+            const QMimeSource* m =
+                factory.data( imageName, context );
+            if ( !m ) {
+                qWarning("QTextImage: no mimesource for %s", imageName.latin1() );
+            }
+            else {
+                if ( !QImageDrag::decode( m, img ) ) {
+                    qWarning("QTextImage: cannot decode %s", imageName.latin1() );
+                }
+            }
+
+            if ( !img.isNull() ) {
+                if ( m_w16 == 0 ) {
+                    m_w16 = img.width();
+                    if ( m_h20 != 0 ) {
+                        m_w16 = img.width() * m_h20 / img.height();
+                    }
+                }
+                if ( m_h20 == 0 ) {
+                    m_h20 = img.height();
+                    if ( m_w16 != img.width() ) {
+                        m_h20 = img.height() * m_w16 / img.width();
+                    }
+                }
+
+                if ( img.width() != m_w16 || img.height() != m_h20 ){
+                    img = img.smoothScale(m_w16, m_h20);
+                    m_w16 = img.width();
+                    m_h20 = img.height();
+                }
+                m_pixmap28.convertFromImage( img );
+            }
+            if ( !m_pixmap28.isNull() ) {
+                QPixmapInt& pmi = pixmap_map->operator[](m_src52);
+                pmi.pm = m_pixmap28;
+                pmi.ref++;
+            }
+        }
+        if ( m_pixmap28.mask() ) {
+            QRegion mask( *m_pixmap28.mask() );
+            QRegion all( 0, 0, m_pixmap28.width(), m_pixmap28.height() );
+            m_entry24 = new QRegion( all.subtract( mask ) );
+        }
+    }
+
+    if ( m_pixmap28.isNull() && (m_w16*m_h20)==0 )
+        m_w16 = m_h20 = 50;
+
+    m_placement44 = PlaceInline;
+    if ( attr["align"] == "left" )
+        m_placement44 = PlaceLeft;
+    else if ( attr["align"] == "right" )
+        m_placement44 = PlaceRight;
+
+    m_w48 = m_w16;
+    m_w16 = -1; // force realize
+}
+
 CTextImage::~CTextImage()
 {
     if ( pixmap_map && pixmap_map->contains( m_src52 ) ) {
@@ -3767,7 +3965,7 @@ void CTextImage::draw(QPainter* p, int x, int y, int ox, int oy,
     QRect r( x-ox, y-oy, m_pixmap28.width(), m_pixmap28.height() );
     backgroundRegion = backgroundRegion.subtract( r );
 
-    QRegion* reg = (QRegion*)m_entry24;
+    QRegion* reg = m_entry24;
     if ( reg ){
         QRegion tmp( *reg );
         tmp.translate( x-ox, y-oy );
@@ -4767,6 +4965,13 @@ QString CRichTextIterator::text() const
  * this TU also compiles makeLineLayout identically. */
 CTextLineBreak::~CTextLineBreak()
 {
+}
+
+/* Qt 2.3's QTextHorizontalLine(); uncalled in VLO (np1380 0x4978B0 /
+ * 0x4978EC, 60 B). */
+CTextHorizontalLine::CTextHorizontalLine()
+{
+    m_h20 = 8;
 }
 
 CTextHorizontalLine::~CTextHorizontalLine()
