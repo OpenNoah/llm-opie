@@ -1,6 +1,6 @@
 /*
  * translatecanceler_v3.h: TranslateCanceler, the revision of newstandard
- * (and, not reconstructed yet, prodic): the event filter of the entry
+ * and prodic: the event filter of the entry
  * windows' text views without the views' pointers. A tap in a view only sets
  * m_bReported.
  *
@@ -12,6 +12,7 @@
  * Which vendor objects were built with this revision:
  *
  *   newstandard: display.o, intro.o, displaytext.o
+ *   prodic: display.o, intro.o
  *
  * Never include two of the TranslateCanceler headers in one source file:
  * all of them define TranslateCanceler.
