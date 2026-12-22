@@ -1,0 +1,6 @@
+*
+!.gitignore
+!Makefile
+!*.h
+!*.cpp
+moc_*.cpp
