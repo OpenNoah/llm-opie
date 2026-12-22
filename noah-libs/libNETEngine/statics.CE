@@ -1,0 +1,9 @@
+2814 29d0 EntryOffset
+29d0 2aec SeekEntry
+2aec 2ba0 TellEntry
+2ba0 2d64 ReadEntryLength
+2f08 3290 SearchHeadword
+3290 373c ReadHeadword
+373c 37c0 EnsureDictInited
+776c 7870 LowerString
+b5d8 b6b0 CompareHfmCode
