@@ -377,7 +377,13 @@ void ServerApplication::switchLCD( bool on )
 ServerApplication::ServerApplication( int& argc, char **argv, Type t )
     : Opie::Core::OApplication( argc, argv, t )
 {
+    // vendor order (2026-12-22): sb zero,0x6c and ms_is_starting first,
+    // then the flag and the two usb dialog pointers (ctor now identical)
+    m_np1000Slot6c = 0;
     ms_is_starting = true;
+    m_np1000Flag3 = 1;
+    m_usbDlg1 = 0;
+    m_usbMsgBox = 0;
 
     // We know we'll have lots of cached pixmaps due to App/DocLnks
     QPixmapCache::setCacheLimit(512);
@@ -389,9 +395,6 @@ ServerApplication::ServerApplication( int& argc, char **argv, Type t )
     // and sets bit 3 of the bitfield int (0x9c |= 8). The tree's
     // `pa = new DesktopPowerAlerter(0)` is REMOVED — the vendor never
     // constructs the alerter (dead class).
-    m_usbDlg1 = 0;
-    m_usbMsgBox = 0;
-    m_np1000Flag3 = 1;
 
     m_apm_timer = new QTimer( this );
     connect(m_apm_timer, SIGNAL( timeout() ),
@@ -684,8 +687,8 @@ void ServerApplication::reloadNp1000_light()
 **   Tail (every message): CABLE-REMOVE again — reject() + close any
 **     lingering m_usbMsgBox (testWState(4)) + flag=0.
 **
-** The flag @0x6c (m_np1000Slot6c) is a BYTE (sb/lbu) the vendor ctor
-** does NOT initialize — reproduced. CHECK_PTR fires at the vendor's
+** The flag @0x6c (m_np1000Slot6c) is an unsigned BYTE (sb/lbu); the
+** vendor ctor clears it (sb zero,108 @0x468b4c). CHECK_PTR fires at the vendor's
 ** serverapp.cpp line 1503 (0x5df).
 **********************************************************************/
 

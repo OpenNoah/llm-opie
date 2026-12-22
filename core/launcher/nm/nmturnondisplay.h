@@ -28,11 +28,13 @@ public:
 
     // np1000 vendor (np1501 RE, 06-opie round 27z-add54): the vendor's
     // powerChange gate reads the FIRST member of NMTurnonDisplay (QObject
-    // part = 0x24) as a char — a "TurnonDisplay busy" flag owned by
+    // part = 0x24) — a "TurnonDisplay busy" flag owned by
     // libnmturnon.so. Declared here so qpe-side code can gate on it (qpe
     // never constructs NMTurnonDisplay — instance() allocates in the
     // library; the declaration only fixes the compile-time layout).
-    char m_np1000Busy;   // @0x24 — first member after the QObject part
+    // bool (2026-12-22): the vendor reads it with lbu, and the library's
+    // own header has `bool m_busy` at +0x24 (noah-libs/libnmturnon).
+    bool m_np1000Busy;   // @0x24 — first member after the QObject part
 
     // full libnmturnon.so surface (for faithfulness / other vendor callers)
     void showCarton();

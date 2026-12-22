@@ -891,10 +891,14 @@ void Launcher::systemMessage( const QCString &msg, const QByteArray &data )
         QString val = cfg.readEntryDirect( s.lower() );
         if ( !val.isNull() && !val.isEmpty() ) {
             AppLnk lnk( QPEApplication::qpeDir() + val );   // vendor: a temporary path
-            Global::terminate( &lnk );
-            QString m = QString( "%1######%2" ).arg( lnk.exec() ).arg( app );
-            Global::xxExecute( QTextCodec::codecForName( "gbk" )->toUnicode( m.local8Bit().data() ),
-                               QString::null );   // vendor: one full-expression
+            // vendor (2026-12-22): gated on lnk.isValid() (mLinkFile null
+            // test @0x449144); an invalid link just destroys lnk
+            if ( lnk.isValid() ) {
+                Global::terminate( &lnk );
+                QString m = QString( "%1######%2" ).arg( lnk.exec() ).arg( app );
+                Global::xxExecute( QTextCodec::codecForName( "gbk" )->toUnicode( m.local8Bit().data() ),
+                                   QString::null );   // vendor: one full-expression
+            }
         }
     } else if ( msg == "resetWifiStatus()" ) {
         QTimer::singleShot( 1000, this, SLOT( resetWifiStatus() ) );

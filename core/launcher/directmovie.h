@@ -26,6 +26,7 @@
 #include <qpixmap.h>
 #include <qpoint.h>
 #include <qrect.h>
+#include <qsize.h>
 
 #include <stdlib.h>    // exit()
 #include <sys/time.h>  // struct timeval / gettimeofday
@@ -45,7 +46,7 @@ public:
     // reads; reproduced as-is).
     DirectMovie( int w, int h )
         : m_rect(),
-          m_w( w ), m_h( h ),
+          m_size( w, h ),
           m_dx( 0 ), m_dy( 0 ),
           m_looping( 0 ), m_framePeriod( 0 )
     { }
@@ -81,7 +82,7 @@ public:
             // Vendor: smoothScale into a stack QImage temporary, draw it
             // fullscreen, ~QImage the temporary, then exit(0). drawImage
             // takes const QImage& so the temporary binds directly.
-            painter->drawImage( 0, 0, decoder->image().smoothScale( m_w, m_h ),
+            painter->drawImage( 0, 0, decoder->image().smoothScale( m_size.width(), m_size.height() ),
                                 0, 0, -1, -1 );
             exit( 0 );
         }
@@ -143,13 +144,13 @@ public:
     void setFramePeriod( int p ) { m_framePeriod = p; }
 
     // Vendor @0x457ca0: byte stores (sb) to @0x34/@0x35; m_dy is the
-    // CONSTANT 214 (0xd6); m_dx centers horizontally ((m_w-w)/2, signed
+    // CONSTANT 214 (0xd6); m_dx centers horizontally ((width-w)/2, signed
     // div-by-2 via the vendor's sign-correcting shift pair).
     void setSize( int w, int h )
     {
-        pixmapFlag    = ( w != m_w || h != m_h );
-        scaleExitFlag = ( w >  m_w || h >  m_h );
-        m_dx = ( m_w - w ) / 2;
+        pixmapFlag    = ( w != m_size.width() || h != m_size.height() );
+        scaleExitFlag = ( w >  m_size.width() || h >  m_size.height() );
+        m_dx = ( m_size.width() - w ) / 2;
         m_dy = 214;
     }
 
@@ -166,14 +167,17 @@ public:
     QRect          m_rect;        // @0x04 changed region (union-accumulated)
     QImageDecoder* decoder;       // @0x14 (NOT initialized by the ctor)
     QPixmap*       pixmap;        // @0x18 boot.png (NOT initialized by ctor)
-    int            m_w;           // @0x1C widget width
-    int            m_h;           // @0x20 widget height
+    // QSize, not two ints (2026-12-22): setSize addresses both through one
+    // base register (this+0x1c, then +0/+4), as for a QSize member
+    QSize          m_size;        // @0x1C/0x20 widget width/height
     int            m_dx;          // @0x24 draw offset x (-1 = size on first frame)
     int            m_dy;          // @0x28 draw offset y (constant 214)
     int            m_looping;     // @0x2C (-1 = stop after first play; 0 = forever)
     int            m_framePeriod; // @0x30 ms per frame
-    uchar          pixmapFlag;    // @0x34 boot-pixmap redraw pending (UNINITIALIZED at ctor)
-    uchar          scaleExitFlag; // @0x35 smoothScale+exit mode (UNINITIALIZED at ctor)
+    // bool, not uchar (2026-12-22): the vendor does not reload m_size after
+    // these stores, so they are not char-typed (char aliases everything)
+    bool           pixmapFlag;    // @0x34 boot-pixmap redraw pending (UNINITIALIZED at ctor)
+    bool           scaleExitFlag; // @0x35 smoothScale+exit mode (UNINITIALIZED at ctor)
     QPainter*      painter;       // @0x38 (assigned by splash(); NOT initialized by ctor)
     struct timeval deadline;      // @0x3C/0x40 frame-pacing deadline (UNINITIALIZED at ctor)
 };

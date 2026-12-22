@@ -198,7 +198,7 @@ private:
     // a BYTE member, sb/lbu accesses: 1 = the NMMessageDialog exec()==0
     // (U-disk-mode confirmed) path, 0 = the exec()!=0 path or after the
     // CABLE-REMOVE close; the CABLE-REMOVE umount/rmmod scripts run only
-    // while it is 0 — the vendor ctor does NOT initialize it), then
+    // while it is 0 — the vendor ctor clears it: sb zero,108 @0x468b4c), then
     // kf@0x70, m_ps@0x74, m_ps_last@0x78, m_screensaver@0x7c, m_apm_timer@
     // 0x80, m_suspendTime@0x84 (QDateTime = 12B: QDate vptr+jd + QTime),
     // m_powerVeryLow@0x90, m_powerCritical@0x94, m_currentPowerLevel@0x98,
@@ -209,7 +209,7 @@ private:
     // compiled for the moc symbols; DesktopPowerAlerter is dead code).
     Opie::Ui::NMQUSBMsgBox *m_usbDlg1;   // @0x64 — usbChange dialog #1 (NMQUSBMsgBox)
     NMMessageDialog *m_usbMsgBox;        // @0x68 — usbChange dialog #2 (libnm NMMessageDialog)
-    char m_np1000Slot6c;                 // @0x6c — usbChange flag (BYTE: sb/lbu;
+    unsigned char m_np1000Slot6c;        // @0x6c — usbChange flag (BYTE: sb/lbu;
                                          //         1 = U-disk mode confirmed — see above)
     KeyFilter *kf;
 

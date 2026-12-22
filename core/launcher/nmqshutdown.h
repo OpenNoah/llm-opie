@@ -51,7 +51,7 @@ private:
     // 0x475300-0x475d00).
     QTimer *m_timer;       // countdown timer (vendor @156)
     int     m_countdown;   // countdown value (vendor @160)
-    char    m_done;        // expiry flag (vendor @164)
+    bool    m_done;        // expiry flag (vendor @164; bool: lbu, 2026-12-22)
     QLabel *m_label;       // countdown-HTML display (vendor @168;
                            //   timeout sets it via virtual vtable+452 = setText)
 };
