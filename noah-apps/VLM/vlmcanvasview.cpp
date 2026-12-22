@@ -2,11 +2,11 @@
  * (vendor unit @0x580254..0x5be1c4; static initialiser @0x5a5cf4). See
  * vlmcanvasview.h for the layout.
  *
- * Written so far: what the canvas needs to come up (the constructor,
- * initUI, newProject, initGlobalVar, initLianData, prepareObjects,
- * paintEvent, the destructor), setKey, redrawAll and the accessors that
- * forward to VLMCoordItem. The editing, simulation and create* functions
- * follow. Functions are in the vendor's order. */
+ * Written so far: set-up and drawing (the constructor, initUI, newProject,
+ * initGlobalVar, initLianData, prepareObjects, paintEvent, redrawAll),
+ * the simulation (play, stop, procTiming), and the accessors that forward
+ * to VLMCoordItem. Editing (drawMovingObject, create*, deleteObject,
+ * procObjectAttribute) is pending. Functions are in the vendor's order. */
 
 #include "vlmcanvasview.h"
 #include "vlmcoorditem.h"
@@ -16,6 +16,8 @@
 #include "vlmprogramwnd.h"
 #include "vlmrealtimesetup.h"
 #include "nk2messagebox.h"
+#include "nk2waitdialog.h"
+#include <qapplication.h>
 #include <qpopupmenu.h>
 #include <math.h>
 #include <qtimer.h>
@@ -664,6 +666,67 @@ void VLMCanvasView::setSubStructFont(int no)
     sub_struct[no]->i112 = 12;
     sub_struct[no]->s116 = "";
     sub_struct[no]->s120 = tr("\xcb\xce\xcc\xe5");          /* GBK "宋体" */
+}
+
+/* The equipotential lines of the point charges, computed anew into
+ * m_image236 while a wait dialog shows; dropped when there is no charge or
+ * they are switched off. */
+void VLMCanvasView::drawEqualForceFace()
+{
+    if (deng_shi_mian[0]) {
+        int n = 0;
+        for (int i = 0; EE_name[i] != "" && i < 20; i++) {
+            if (EE[i][2] != 0.0)
+                n++;
+        }
+        if (n > 0) {
+            if (!m_image236)
+                m_image236 = new QImage;
+            qApp->processEvents();
+            NK2WaitDialog* wait = new NK2WaitDialog(tr("\xd5\xfd\xd4\xda\xbb\xe6\xd6\xc6\xb5\xc8\xca\xc6\xc3\xe6..."), this, 0);   /* 正在绘制等势面... */
+            wait->start();
+            qApp->processEvents();
+            *m_image236 = m_draw.drawEqualForceFace();
+            wait->stop();
+            delete wait;
+            m_image236->setAlphaBuffer(true);
+            return;
+        }
+    }
+    if (m_image236) {
+        delete m_image236;
+        m_image236 = 0;
+    }
+}
+
+/* The field lines, into m_image232, in the same way. */
+void VLMCanvasView::drawElectricPowerLine()
+{
+    qApp->processEvents();
+    if (dian_li_xian[0]) {
+        int n = 0;
+        for (int i = 0; EE_name[i] != "" && i < 20; i++) {
+            if (EE[i][2] != 0.0)
+                n++;
+        }
+        if (n > 0) {
+            if (!m_image232)
+                m_image232 = new QImage;
+            qApp->processEvents();
+            NK2WaitDialog* wait = new NK2WaitDialog(tr("\xd5\xfd\xd4\xda\xbb\xe6\xd6\xc6\xb5\xe7\xc1\xa6\xcf\xdf..."), this, 0);   /* 正在绘制电力线... */
+            wait->start();
+            qApp->processEvents();
+            *m_image232 = m_draw.drawElectricPowerLine();
+            wait->stop();
+            delete wait;
+            m_image232->setAlphaBuffer(true);
+            return;
+        }
+    }
+    if (m_image232) {
+        delete m_image232;
+        m_image232 = 0;
+    }
 }
 
 /* The model's defaults: the label/annotation/fixed-point fonts (宋体 12,

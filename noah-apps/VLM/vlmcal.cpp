@@ -539,9 +539,12 @@ int pancal(const char* str, double* result)
                     try {
                         if (fabs(val.toDouble()) < 1e-08)
                             val = "0.0";
-                        if (val.toDouble() < 0)
+                        if (val.toDouble() >= 0) {
+                            strcpy(nm, val.latin1());
+                        } else {        /* (vendor: also for NaN) */
                             val = "(0" + val + ")";
-                        strcpy(nm, val.latin1());
+                            strcpy(nm, val.latin1());
+                        }
                     } catch (...) {
                     }
                 }

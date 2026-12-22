@@ -10,8 +10,8 @@
  * mid-unit (@0x56d5e0, after read_qstring_from_file). vlmLoadPixmap, which
  * follows the thunks, is a separate unit (vldeps.cpp, as in VLE).
  *
- * Pending: save() and load() (the model's field-by-field file format,
- * 22 KB and 31 KB of vendor code) come with the typed model records. */
+ * Pending: save() (the model's field-by-field file format, 22 KB of
+ * vendor code). */
 
 #include "vlmmainwindow.h"
 #include "vlmcanvasview.h"
@@ -818,7 +818,7 @@ void VLMMainWindow::load(const char* path)
     /* the hanging ropes' pulley tables, one per rope row */
     for (i = 0; i < n; i++) {
         SH_DING* d = &sh_ding[i];
-        if (ver > 6.0f)
+        if (!(ver <= 6.0f))
             VLM_RD(d->i0);
         else
             VLM_RD(d->i0[0]);
@@ -853,7 +853,7 @@ void VLMMainWindow::load(const char* path)
     VLM_RD(e_sh_no);
     for (i = 0; i < n; i++) {
         E_SH_HUA_LUN* h = &e_sh_hua_lun[i];
-        if (ver > 6.0f)
+        if (!(ver <= 6.0f))
             VLM_RD(h->i0);
         else
             VLM_RD(h->i0[0]);
@@ -1429,7 +1429,7 @@ void VLMMainWindow::load(const char* path)
         fwrite(buf, size, 1, out);
         free(buf);
         fclose(out);
-        m_bgPixmap = QPixmap(QString(img), 0, 0);
+        m_bgPixmap = QPixmap(QString(img));
     }
     fclose(res);
     creat_key = 0;

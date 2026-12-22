@@ -115,32 +115,25 @@ void VLPainter::Ellipse(int x1, int y1, int x2, int y2)
  * ../vlpublic/vlmath.cpp TU (np1501 notes 16 §49). */
 #include <math.h>
 
-/* calArc @0x462ca0 (236 B) — a low-precision atan2(a2, a1) in degrees
- * (a0/this UNUSED — a pure function). Machine: a1==0 → the cardinal
- * constants (90.0 @0x5CDA40 / 0.0 @0x5CDA38 / 270.0 @0x5CDA48); else
- * q = a2/a1 (INTEGER div — `div rs=a2, rt=a1`, trunc toward zero),
- * ang = vlatan((double)q) * 180.0 (180.0 @0x5CDA50); a1>=0 → return ang;
- * a1<0 → return ang/pi + 180.0 (pi @0x5CD1F0).
- *
- * THE FP QUIRK (reproduced literally): the a1>=0 path returns atan(q)*180
- * — MISSING the /pi the a1<0 path has (radians*180, i.e. degrees*pi, not
- * degrees; calArc(1,1) → 141.37 instead of 45). The a1<0 path IS the
- * correct atan2 quadrant fix in degrees. Dimensionally inconsistent — a
- * vendor bug in live code (reached via Pie/Arc ← VLEDraw etc.). */
+/* calArc @0x507c60 (236 B; VLE 0x462ca0) — atan2(a2, a1) in degrees (this is
+ * unused). a1 == 0 gives 90, 0 or 270; else q = a2/a1 is an INTEGER division,
+ * so the angle is coarse. The division by pi sits in the delay slot of the
+ * bgez (0x507d34) and applies to both signs of a1. */
 double VLPainter::calArc(int a1, int a2)
 {
     if (a1 == 0) {
         if (a2 > 0)
             return 90.0;
-        if (a2 == 0)
+        else if (a2 == 0)
             return 0.0;
-        return 270.0;
+        else
+            return 270.0;
     }
     int q = a2 / a1;                       /* integer division (a1 != 0) */
-    double ang = vlatan((double)q) * 180.0;
-    if (a1 >= 0)
-        return ang;                        /* the vendor's missing-/pi quirk */
-    return ang / M_PI + 180.0;             /* the atan2 quadrant fix, degrees */
+    double ang = vlatan((double)q) * 180.0 / M_PI;
+    if (a1 < 0)
+        ang += 180.0;
+    return ang;
 }
 
 /* Pie @0x462d8c (460 B, int x8) — the rect (x1,y1)-(x2,y2) normalised to

@@ -65,7 +65,7 @@ VLMWINGROUPS = vlmvarbcurve
 VLGROUPS  = vlcrypt vlmath vlpainter vlstorage vlcolorlabel colorpanelbutton vlcolordialog \
             vlnoteedit vlfile vlmainwnd vldeps vlpkgbrowser vlfilebrowser vlinstructor \
             ctextedit crichtext
-VLMGROUPS = main vlmmainwindow vlmcanvasview vlmtoolbox vlmdraw vlmpainter vlmcoorditem vlfree \
+VLMGROUPS = main vlmmainwindow vlmcanvasview vlmtoolbox vlmdraw vlmpositionsetwnd vlmpainter vlmcoorditem vlfree \
             vlmrealtimesetup vlmrealtimedata vlmcal
 GROUPS    = $(NK2GROUPS) $(VLMWINGROUPS) $(VLGROUPS) $(VLMGROUPS)
 # After the moc units: the simulation kernel and model globals.
@@ -82,7 +82,7 @@ MOCGROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2input
 
 # VLM's own Q_OBJECT classes: as in the vendor binary, their moc output is a separate unit
 # (moc_<name>.cpp, linked after the app units, in the vendor's order of those units).
-MOCUNITS  = vlmmainwindow vlmcanvasview vlmtoolbox vlmrealtimesetup
+MOCUNITS  = vlmmainwindow vlmcanvasview vlmtoolbox vlmpositionsetwnd vlmrealtimesetup
 
 # While the reconstruction is incomplete the link tolerates missing symbols
 # (PARTIAL=0 for a strict link).

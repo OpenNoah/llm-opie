@@ -160,7 +160,8 @@ struct HUA_LUN {
     int     pad36;
 };
 
-/* du_liang[100], tmp_du_liang[100] (88 B). */
+/* du_liang[100], tmp_du_liang[100] (88 B; the hole at +28 is left to the
+ * compiler: jisuan_du_liang copies the table by assignment). */
 struct DU_LIANG {
     int     i0;
     int     i4;
@@ -169,7 +170,6 @@ struct DU_LIANG {
     int     i16;
     int     i20;
     int     i24;
-    int     pad28;
     double  d32;
     int     i40;
     int     i44;

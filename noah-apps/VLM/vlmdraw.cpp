@@ -1,10 +1,10 @@
 /* vlmdraw.cpp -- VLMDraw and the Draw_* functions (vendor unit
  * @0x5c2310..0x608d20; static initialiser @0x5f8798, after runOneTime).
  *
- * Written so far: the VLMDraw methods and the three functions that drive
- * a redraw (prepar_obj, drawStaticObj, drawDynamicObj). The Draw_*
- * functions and the measurement code follow; until then vlmpending.cpp
- * holds empty placeholders for the ones a new experiment calls.
+ * VLMDraw and the functions that drive a redraw, the measurement code (the
+ * variables an experiment's texts and programs use: jisuan_du_liang,
+ * write_bl_back, text_obj_bl), the drawing of every kind of apparatus, the
+ * vectors and the strobe images.
  * Functions are in the vendor's order. */
 
 #include "vlmdraw.h"
@@ -15,12 +15,15 @@
 #include "vlmrealtimedata.h"
 #include <qpixmap.h>
 #include <qpointarray.h>
+#include <qwidget.h>
 #include <stdlib.h>          /* getenv */
 #include <stdio.h>           /* sprintf */
 #include <math.h>
 #include <string.h>          /* strcpy */
+#include <time.h>
 #include <qtextcodec.h>
 #include "vlmath.h"
+#include "vlmpositionsetwnd.h"
 
 
 /* The unit's statics: the NK2 picture directory every NK2 unit gets
@@ -204,7 +207,7 @@ void xiaoshu_bit(double v, int bit, char* buf)
 int movin(VLMPainter* p)
 {
     int ox[50], oy[50];
-    int i, j, k;
+    int j, i, k;
     int n = pass_p;
     int stop = 0;
     VLMPainter* pt;
@@ -218,8 +221,8 @@ int movin(VLMPainter* p)
     QPen pen0(pt->pen());
     QPen pen(pt->pen());
     for (j = 0; j < n; j++) {
-        PHY_t += S_movin;
-        if (fabs(PHY_t - stop_t) < S_movin && stop_t > 0)
+        PHY_t = S_movin + PHY_t;
+        if (fabs(PHY_t - stop_t) < S_movin && 0 < stop_t)
             stop = 1;
         for (i = 0; i < 50; i++) {
             ox[i] = s_obj[i].i348;
@@ -230,13 +233,13 @@ int movin(VLMPainter* p)
             S_OBJ* o = &s_obj[k];
             if (o->i0 == 0)
                 break;
-            if (fabs(CENTRX + o->d152 / ENLARGE + 0.5) > 30000.0
-                || fabs(CENTRY - o->d160 / ENLARGE + 0.5) > 30000.0)
+            if (30000.0 < fabs(CENTRX + o->d152 / ENLARGE + 0.5)
+                || 30000.0 < fabs(CENTRY - o->d160 / ENLARGE + 0.5))
                 return 2;
             if (o->i376 && o->i120) {
                 double x = ox[k];
                 double y = oy[k];
-                if (x != o->i348 || y != o->i352) {
+                if (x != o->i348 || o->i352 != y) {
                     pen.setColor(QColor(o->i360, 0xffffffff));
                     pen.setWidth(draw_width);
                     pt->setPen(pen);
@@ -246,14 +249,14 @@ int movin(VLMPainter* p)
             }
             /* the data window follows the last step, an object's
              * marked time and the stop time */
-            if (n - 1 == j) {
+            if (j == n - 1) {
                 if (DATA_OUT == k)
                     VLMRealTimeData::updateWindow();
-            } else if (o->c412 == 1 && fabs(PHY_t - o->d424) < S_movin * 0.001) {
-                if (DATA_OUT == k)
+            } else if (1 == o->c412 && S_movin * 0.001 > fabs(PHY_t - o->d424)) {
+                if (k == DATA_OUT)
                     VLMRealTimeData::updateWindow();
-            } else if (fabs(PHY_t - stop_t) < S_movin * 0.001 && stop_t > 0) {
-                if (DATA_OUT == k)
+            } else if (0.001 * S_movin > fabs(PHY_t - stop_t) && 0 < stop_t) {
+                if (k == DATA_OUT)
                     VLMRealTimeData::updateWindow();
             }
             double vx = (o->d168 - o->d312) / S_movin;
@@ -282,6 +285,461 @@ int movin(VLMPainter* p)
 int VLMDraw::runStep(VLMPainter* p)
 {
     return movin(p);
+}
+
+/* A model coordinate on the canvas, unrounded. */
+#define SX(v) (CENTRX + (v) / ENLARGE)
+#define SY(v) (CENTRY - (v) / ENLARGE)
+
+/* The direction of (vx, vy) in radians, -pi/2..3pi/2; 0 for no vector. */
+static inline double direction(double vx, double vy)
+{
+    double a;
+    if (vx == 0.0) {
+        if (vy > 0.0)
+            a = 1.5707963267948966;
+        else if (vy < 0.0)
+            a = 4.71238898038469;
+        else
+            a = 0.0;
+    } else {
+        a = atan(vy / vx);
+        if (vx < 0.0)
+            a += 3.141592653589793;
+    }
+    return a;
+}
+
+/* An arrow of len pixels from (x, y) in the direction ang, and its x and
+ * y components alone. The vendor writes these out for every vector, in
+ * Draw_obj_v and in draw_flash. */
+#define VECTOR_ARROW(ang) \
+    p->moveTo(x, y); \
+    p->lineTo((int)(x + len * cs + 0.5), (int)(y - len * sn + 0.5)); \
+    p->moveTo((int)(x + len * cs), (int)(y - len * sn)); \
+    p->lineTo((int)(x + len * cs - 14.0 * cos(ang + 0.27) + 0.5), \
+              (int)(y - len * sn + 14.0 * sin(ang + 0.27) + 0.5)); \
+    p->moveTo((int)(x + len * cs), (int)(y - len * sn)); \
+    p->lineTo((int)(x + len * cs - 14.0 * cos(ang - 0.27) + 0.5), \
+              (int)(y - len * sn + 14.0 * sin(ang - 0.27) + 0.5))
+#define FORCE_ARROW { \
+    double sn = sin(ang); \
+    double cs = cos(ang); \
+    VECTOR_ARROW(ang); \
+}
+#define VECTOR_X \
+    p->moveTo(x, y); \
+    p->lineTo((int)(x + len * cs + 0.5), y); \
+    p->moveTo((int)(x + len * cs), y); \
+    if (len * cs > 1e-10) \
+        p->lineTo((int)(x + len * cs - 14.0), y - 4); \
+    else if (len * cs < -1e-10) \
+        p->lineTo((int)(x + len * cs + 14.0), y - 4); \
+    p->moveTo((int)(x + len * cs), y); \
+    if (len * cs > 1e-10) \
+        p->lineTo((int)(x + len * cs - 14.0), y + 4); \
+    else if (len * cs < -1e-10) \
+        p->lineTo((int)(x + len * cs + 14.0), y + 4)
+#define VECTOR_Y \
+    p->moveTo(x, y); \
+    p->lineTo(x, (int)(y - len * sn)); \
+    p->moveTo(x, (int)(y - len * sn)); \
+    if (len * sn > 1e-10) \
+        p->lineTo(x - 4, (int)(y - len * sn + 14.0)); \
+    else if (len * sn < -1e-10) \
+        p->lineTo(x - 4, (int)(y - len * sn - 14.0)); \
+    p->moveTo(x, (int)(y - len * sn)); \
+    if (len * sn > 1e-10) \
+        p->lineTo(x + 4, (int)(y - len * sn + 14.0)); \
+    else if (len * sn < -1e-10) \
+        p->lineTo(x + 4, (int)(y - len * sn - 14.0))
+
+/* The forces on object i. VECTOR_PEN sets the colour, VECTOR_LEN the
+ * length (20 pixels for vector_f_bili, at most 1200). */
+#define VECTOR_PEN(color) \
+    pen.setColor(QColor(color, 0xffffffff)); \
+    pen.setWidth(draw_width); \
+    p->setPen(pen)
+#define VECTOR_LEN(f, unit, limit) \
+    len = f / unit * 20.0; \
+    if (len > limit) \
+        len = limit
+#define FORCE_LIST(cx, cy) \
+    for (j = 0; j < 20; j++) { \
+        fx = s_obj_force[i].cx[j]; \
+        fy = s_obj_force[i].cy[j]; \
+        f = sqrt(vlpow(fx, 2) + vlpow(fy, 2)); \
+        if (f < 1e-10) \
+            continue; \
+        ang = direction(fx, fy); \
+        VECTOR_LEN(f, vector_f_bili, 1200.0); \
+        FORCE_ARROW \
+    }
+#define FORCE_IF(ex, ey) \
+    fx = ex; \
+    fy = ey; \
+    f = sqrt(vlpow(fx, 2) + vlpow(fy, 2)); \
+    if (f > 1e-20) { \
+        ang = direction(fx, fy); \
+        VECTOR_LEN(f, vector_f_bili, 1200.0); \
+        FORCE_ARROW \
+    }
+#define FORCE_IF_LATE(ex, ey) \
+    fx = ex; \
+    fy = ey; \
+    f = sqrt(vlpow(fx, 2) + vlpow(fy, 2)); \
+    ang = direction(fx, fy); \
+    VECTOR_LEN(f, vector_f_bili, 1200.0); \
+    if (f > 1e-20) \
+        FORCE_ARROW
+#define FORCE_IF_LONG(ex, ey) \
+    fx = ex; \
+    fy = ey; \
+    f = sqrt(vlpow(fx, 2) + vlpow(fy, 2)); \
+    ang = direction(fx, fy); \
+    VECTOR_LEN(f, vector_f_bili, 1200.0); \
+    if (len > 1.0) \
+        FORCE_ARROW
+
+/* The chosen forces of object i: gravity, the applied force, the electric
+ * and the magnetic force, tensions, supports, friction, pressures. */
+#define DRAW_FORCES(g, f0, kulun, luolunzi, tanli, zhichili, mocali, layali) \
+    if (s_obj[i].g == 1) { \
+        VECTOR_PEN(vectot_g_color); \
+        FORCE_IF_LATE(0.0, EARTH_G ? -PHY_GG * s_obj[i].d216 : 0.0) \
+    } \
+    if (s_obj[i].f0 == 1) { \
+        VECTOR_PEN(vectot_f0_color); \
+        FORCE_IF_LATE(s_obj[i].d272, s_obj[i].d280) \
+    } \
+    if (s_obj[i].kulun == 1) { \
+        VECTOR_PEN(vectot_kulun_color); \
+        FORCE_IF(s_obj_force[i].d656, s_obj_force[i].d664) \
+    } \
+    if (s_obj[i].luolunzi == 1) { \
+        VECTOR_PEN(vectot_luolunzi_color); \
+        FORCE_IF(s_obj_force[i].d672, s_obj_force[i].d680) \
+    } \
+    if (s_obj[i].tanli == 1) { \
+        VECTOR_PEN(vectot_tanli_color); \
+        FORCE_LIST(d16, d176) \
+        FORCE_LIST(d336, d496) \
+    } \
+    if (s_obj[i].zhichili == 1) { \
+        VECTOR_PEN(vectot_zhichili_color); \
+        FORCE_LIST(d688, d848) \
+        FORCE_LIST(d1008, d1168) \
+        FORCE_LIST(d1328, d1488) \
+        FORCE_LIST(d1648, d1808) \
+    } \
+    if (s_obj[i].mocali == 1) { \
+        VECTOR_PEN(vectot_mocali_color); \
+        if (s_obj_force[i].i1992 != 0) { \
+            FORCE_IF_LATE(s_obj_force[i].d1968, s_obj_force[i].d1976) \
+        } \
+    } \
+    if (s_obj[i].layali == 1) { \
+        VECTOR_PEN(vectot_layali_color); \
+        if (s_obj_force[i].i2024 != 0) { \
+            FORCE_IF_LONG(s_obj_force[i].d2000, s_obj_force[i].d2008) \
+        } \
+        if (s_obj_force[i].i2056 != 0) { \
+            FORCE_IF_LONG(s_obj_force[i].d2032, s_obj_force[i].d2040) \
+        } \
+    } \
+    s_obj_force[i].d0 += s_obj_force[i].d1968; \
+    s_obj_force[i].d8 += s_obj_force[i].d1976
+
+/* The vectors of the moving objects that ask for them (c460..c476): the
+ * velocity and the acceleration, whole or by components, the forces, and
+ * last their sum (c467). */
+void Draw_obj_v(int)
+{
+    VLMPainter* p = s_runPainter;
+    if (!p) {
+        p = s_painter;
+        p->begin(s_dynamicPixmap);
+    }
+    QPen pen0(p->pen());
+    QPen pen(p->pen());
+    QBrush brush0(p->brush());
+    QBrush brush(p->brush());
+    int j, x = 0, y = 0;
+    double fx = 0.0, fy = 0.0, f, ang, len;
+    for (int i = 0; i < 50; i++) {
+        if (s_obj[i].i0 == 0)
+            break;
+        if (s_obj[i].i116 == 0 || s_obj[i].i120 == 0)
+            continue;
+        if (start_key == 0) {
+            x = (int)(SX(s_obj[i].d232) + 0.5);
+            y = (int)(SY(s_obj[i].d240) + 0.5);
+        } else if (start_key == 1) {
+            x = (int)(SX(s_obj[i].d152) + 0.5);
+            y = (int)(SY(s_obj[i].d160) + 0.5);
+        }
+        ang = direction(s_obj[i].d168, s_obj[i].d176);
+        if (s_obj[i].c460 == 1 || s_obj[i].c461 == 1 || s_obj[i].c462 == 1) {
+            VECTOR_PEN(vector_v_color);
+            f = sqrt(vlpow(s_obj[i].d168, 2) + vlpow(s_obj[i].d176, 2));
+            VECTOR_LEN(f, vector_v_bili, 1200.0);
+            if (f > 1e-10) {
+                double sn = sin(ang);
+                double cs = cos(ang);
+                if (s_obj[i].c460 == 1) {
+                    VECTOR_ARROW(ang);
+                }
+                if (s_obj[i].c461 == 1) {
+                    VECTOR_X;
+                }
+                if (s_obj[i].c462 == 1) {
+                    VECTOR_Y;
+                }
+            }
+        }
+        ang = direction(s_obj[i].d184, s_obj[i].d192);
+        if (s_obj[i].c463 == 1 || s_obj[i].c464 == 1 || s_obj[i].c465 == 1) {
+            VECTOR_PEN(vector_a_color);
+            f = sqrt(vlpow(s_obj[i].d184, 2) + vlpow(s_obj[i].d192, 2));
+            VECTOR_LEN(f, vector_a_bili, 1200.0);
+            if (f > 1e-08) {
+                double sn = sin(ang);
+                double cs = cos(ang);
+                if (s_obj[i].c463 == 1) {
+                    VECTOR_ARROW(ang);
+                }
+                if (s_obj[i].c464 == 1) {
+                    VECTOR_X;
+                }
+                if (s_obj[i].c465 == 1) {
+                    VECTOR_Y;
+                }
+            }
+        }
+        if (s_obj[i].i0 == 3 || s_obj[i].i0 == 4)
+            continue;
+        DRAW_FORCES(c468, c466, c469, c471, c473, c474, c475, c476);
+        if (s_obj[i].c467 == 1) {
+            VECTOR_PEN(vectot_fh_color);
+            if (start_key == 0) {
+                fx = s_obj_force[i].d0;
+                fy = s_obj_force[i].d8;
+                if (s_obj_force[i].i2024 == 1) {
+                    fx += s_obj_force[i].d2000;
+                    fy += s_obj_force[i].d2008;
+                }
+                if (s_obj_force[i].i2056 == 1) {
+                    fx += s_obj_force[i].d2032;
+                    fy += s_obj_force[i].d2040;
+                }
+            } else if (start_key == 1) {
+                fx = s_obj[i].d184 * s_obj[i].d216;
+                fy = s_obj[i].d192 * s_obj[i].d216;
+            }
+            f = sqrt(vlpow(fx, 2) + vlpow(fy, 2));
+            ang = direction(fx, fy);
+            VECTOR_LEN(f, vector_f_bili, 1200.0);
+            if (len > 1.0)
+                FORCE_ARROW
+        }
+    }
+    p->setPen(pen0);
+    p->setBrush(brush0);
+    if (!s_runPainter)
+        p->end();
+}
+
+/* Ball n was put down: if it touches the side of a wedge it is moved
+ * onto it; if it is within 1.5 radii of a straight track (the first one)
+ * or a circular one the user chooses (VLMPositionSetWnd) between the
+ * surface and the middle.
+ * A side is the line x + m*y + c = 0, a track A*x + B*y + C = 0; (xe, ye)
+ * is the foot of the perpendicular on it. The vendor takes the distance
+ * anew for every use. */
+void s_obj_TB_CT_position(int n)
+{
+    int i;
+    double x0 = s_obj[n].d232;
+    double y0 = s_obj[n].d240;
+    double x1, y1, x2, y2;
+    if (s_obj[n].i0 != 1)
+        return;
+    for (i = 0; i < 20; i++) {
+        if (s_obj[i].i0 == 0)
+            break;
+        if (s_obj[i].i0 != 3 && s_obj[i].i0 != 4)
+            continue;
+        if (s_obj[i].i0 == 3) {
+            x1 = s_obj[i].d152 - s_obj[i].d8 / 2;
+            y1 = s_obj[i].d160 + s_obj[i].d16 / 2;
+            x2 = s_obj[i].d152 + s_obj[i].d8 / 2;
+            y2 = s_obj[i].d160 + s_obj[i].d16 / 2;
+        } else if (s_obj[i].i0 == 4) {
+            if (s_obj[i].i76 == 0) {
+                x1 = s_obj[i].d152 - 2 * (s_obj[i].d8 / 3);
+                y1 = s_obj[i].d160 - s_obj[i].d16 / 3;
+                x2 = s_obj[i].d152 + s_obj[i].d8 / 3;
+                y2 = s_obj[i].d160 + 2 * (s_obj[i].d16 / 3);
+            } else if (s_obj[i].i76 == 1) {
+                x1 = s_obj[i].d152 - s_obj[i].d8 / 3;
+                y1 = s_obj[i].d160 + 2 * (s_obj[i].d16 / 3);
+                x2 = s_obj[i].d152 + 2 * (s_obj[i].d8 / 3);
+                y2 = s_obj[i].d160 - s_obj[i].d16 / 3;
+            }
+        }
+        double dx = x1 - x2;
+        double dy = y1 - y2;
+        if (fabs(dx) < 1e-70)
+            dx = 1e-70;
+        double m = -dx / (fabs(dy) < 1e-70 ? 1e-70 : dy);
+        double ang = atan(-1.0 / m);
+        double len = sqrt(m * m + 1.0);   /* (vendor: unused) */
+        if (((x1 < s_obj[n].d152 && x2 < s_obj[n].d152)
+             || (s_obj[n].d152 < x1 && s_obj[n].d152 < x2))
+            && ((y1 < s_obj[n].d160 && y2 < s_obj[n].d160)
+                || (s_obj[n].d160 < y1 && s_obj[n].d160 < y2)))
+            continue;
+        if (y2 < y1
+            && (y1 < s_obj[n].d160 - s_obj[n].d288 || s_obj[n].d160 + s_obj[n].d288 < y2))
+            continue;
+        if (y1 < y2
+            && (y2 < s_obj[n].d160 - s_obj[n].d288 || s_obj[n].d160 + s_obj[n].d288 < y1))
+            continue;
+        if (x2 < x1
+            && (x1 < s_obj[n].d152 - s_obj[n].d288 || s_obj[n].d152 + s_obj[n].d288 < x2))
+            continue;
+        if (x1 < x2
+            && (x2 < s_obj[n].d152 - s_obj[n].d288 || s_obj[n].d152 + s_obj[n].d288 < x1))
+            continue;
+        double c = m * (dy / dx * x1 - y1);
+        if (!(fabs(s_obj[n].d232 + m * s_obj[n].d240 + c) / sqrt(m * m + 1.0)
+              < s_obj[n].d288 * 1.5))
+            continue;
+        if (fabs(ang) < 1e-20 || fabs(ang - 3.141592653589793) < 1e-20) {
+            if (y1 <= s_obj[n].d240)
+                s_obj[n].d240 = y1 + s_obj[n].d288;
+            else
+                s_obj[n].d240 = y1 - s_obj[n].d288;
+        } else if (fabs(fabs(ang) - 1.5707963267948966) < 1e-20
+                   || fabs(fabs(ang) - 4.71238898038469) < 1e-20) {
+            if (x1 <= s_obj[n].d232)
+                s_obj[n].d232 = x1 + s_obj[n].d288;
+            else
+                s_obj[n].d232 = x1 - s_obj[n].d288;
+        } else {
+            double xe = (m * m * s_obj[n].d232 - m * s_obj[n].d240 - c) / (m * m + 1.0);
+            double ye = s_obj[n].d240 + m * (xe - s_obj[n].d232);
+            if (sqrt((x0 - xe) * (x0 - xe) + (y0 - ye) * (y0 - ye)) > 1e-12) {
+                s_obj[n].d232 = xe + (x0 - xe) * (s_obj[n].d288 * 1.0000001)
+                                / sqrt((x0 - xe) * (x0 - xe) + (y0 - ye) * (y0 - ye));
+                s_obj[n].d240 = ye + (y0 - ye) * (s_obj[n].d288 * 1.0000001)
+                                / sqrt((x0 - xe) * (x0 - xe) + (y0 - ye) * (y0 - ye));
+            } else {
+                s_obj[n].d232 = xe + s_obj[n].d288 * 1.0000001 * cos(ang + 1.5707963267948966);
+                s_obj[n].d240 = ye + s_obj[n].d288 * 1.0000001 * sin(ang + 1.5707963267948966);
+            }
+        }
+    }
+    for (i = 0; i < 20; i++) {
+        if (TB[i][0] == 0.0 && TB[i][1] == 0.0)
+            break;
+        if (((TB[i][5] < s_obj[n].d152 && TB[i][7] < s_obj[n].d152)
+             || (s_obj[n].d152 < TB[i][5] && s_obj[n].d152 < TB[i][7]))
+            && ((TB[i][6] < s_obj[n].d160 && TB[i][8] < s_obj[n].d160)
+                || (s_obj[n].d160 < TB[i][6] && s_obj[n].d160 < TB[i][8])))
+            continue;
+        if (TB[i][8] < TB[i][6]
+            && (TB[i][6] < s_obj[n].d160 - s_obj[n].d288
+                || s_obj[n].d160 + s_obj[n].d288 < TB[i][8]))
+            continue;
+        if (TB[i][6] < TB[i][8]
+            && (TB[i][8] < s_obj[n].d160 - s_obj[n].d288
+                || s_obj[n].d160 + s_obj[n].d288 < TB[i][6]))
+            continue;
+        if (TB[i][7] < TB[i][5]
+            && (TB[i][5] < s_obj[n].d152 - s_obj[n].d288
+                || s_obj[n].d152 + s_obj[n].d288 < TB[i][7]))
+            continue;
+        if (TB[i][5] < TB[i][7]
+            && (TB[i][7] < s_obj[n].d152 - s_obj[n].d288
+                || s_obj[n].d152 + s_obj[n].d288 < TB[i][5]))
+            continue;
+        if (!(fabs(TB[i][0] * s_obj[n].d232 + TB[i][1] * s_obj[n].d240 + TB[i][2])
+              / sqrt(TB[i][0] * TB[i][0] + TB[i][1] * TB[i][1]) < s_obj[n].d288 * 1.5))
+            continue;
+        int pos = VLMPositionSetWnd::set(0);
+        if (pos == 1) {
+            if (fabs(TB[i][4]) < 1e-20 || fabs(TB[i][4] - 3.141592653589793) < 1e-20) {
+                if (TB[i][6] <= s_obj[n].d240)
+                    s_obj[n].d240 = TB[i][6] + s_obj[n].d288;
+                else
+                    s_obj[n].d240 = TB[i][6] - s_obj[n].d288;
+            } else if (fabs(fabs(TB[i][4]) - 1.5707963267948966) < 1e-20
+                       || fabs(fabs(TB[i][4]) - 4.71238898038469) < 1e-20) {
+                if (TB[i][5] <= s_obj[n].d232)
+                    s_obj[n].d232 = TB[i][5] + s_obj[n].d288;
+                else
+                    s_obj[n].d232 = TB[i][5] - s_obj[n].d288;
+            } else {
+                double xe = (TB[i][1] * TB[i][1] / TB[i][0] * s_obj[n].d232
+                             - TB[i][1] * s_obj[n].d240 - TB[i][2])
+                            / (TB[i][0] + TB[i][1] * TB[i][1] / TB[i][0]);
+                double ye = s_obj[n].d240 + TB[i][1] / TB[i][0] * (xe - s_obj[n].d232);
+                if (sqrt((x0 - xe) * (x0 - xe) + (y0 - ye) * (y0 - ye)) > 1e-12) {
+                    s_obj[n].d232 = xe + (x0 - xe) * (s_obj[n].d288 * 1.0000001)
+                                    / sqrt((x0 - xe) * (x0 - xe) + (y0 - ye) * (y0 - ye));
+                    s_obj[n].d240 = ye + (y0 - ye) * (s_obj[n].d288 * 1.0000001)
+                                    / sqrt((x0 - xe) * (x0 - xe) + (y0 - ye) * (y0 - ye));
+                } else {
+                    s_obj[n].d232 = xe + s_obj[n].d288 * 1.0000001
+                                         * cos(TB[i][4] + 1.5707963267948966);
+                    s_obj[n].d240 = ye + s_obj[n].d288 * 1.0000001
+                                         * sin(TB[i][4] + 1.5707963267948966);
+                }
+            }
+        } else if (pos == 2) {
+            if (fabs(TB[i][4]) < 1e-20 || fabs(TB[i][4] - 3.141592653589793) < 1e-20) {
+                s_obj[n].d240 = TB[i][6];
+            } else if (fabs(fabs(TB[i][4]) - 1.5707963267948966) < 1e-20
+                       || fabs(fabs(TB[i][4]) - 4.71238898038469) < 1e-20) {
+                s_obj[n].d232 = TB[i][5];
+            } else {
+                double xe = (TB[i][1] * TB[i][1] / TB[i][0] * s_obj[n].d232
+                             - TB[i][1] * s_obj[n].d240 - TB[i][2])
+                            / (TB[i][0] + TB[i][1] * TB[i][1] / TB[i][0]);
+                double ye = s_obj[n].d240 + TB[i][1] / TB[i][0] * (xe - s_obj[n].d232);
+                s_obj[n].d232 = xe;
+                s_obj[n].d240 = ye;
+            }
+        }
+        return;
+    }
+    for (i = 0; i < 20; i++) {
+        if (CT[i][4] == 0.0)
+            break;
+        double d = sqrt((x0 - CT[i][0]) * (x0 - CT[i][0]) + (y0 - CT[i][1]) * (y0 - CT[i][1]));
+        if (!(fabs(d - CT[i][4]) < s_obj[n].d288 * 1.5))
+            continue;
+        double rad = xy_to_rad(x0 - CT[i][0], y0 - CT[i][1]);
+        if (rad < CT[i][2] || rad > CT[i][3])
+            continue;
+        int pos = VLMPositionSetWnd::set(0);
+        if (pos == 1) {
+            if (fabs(d - CT[i][4]) < 1e-12) {
+                s_obj[n].d232 = CT[i][0] + (CT[i][4] - s_obj[n].d288) * cos(rad);
+                s_obj[n].d240 = CT[i][1] + (CT[i][4] - s_obj[n].d288) * sin(rad);
+            } else if (d < CT[i][4]) {
+                s_obj[n].d232 = CT[i][0] + (CT[i][4] - s_obj[n].d288) * cos(rad) * 0.999999999;
+                s_obj[n].d240 = CT[i][1] + (CT[i][4] - s_obj[n].d288) * sin(rad) * 0.999999999;
+            } else if (d > CT[i][4]) {
+                s_obj[n].d232 = CT[i][0] + (CT[i][4] + s_obj[n].d288) * cos(rad);
+                s_obj[n].d240 = CT[i][1] + (CT[i][4] + s_obj[n].d288) * sin(rad);
+            }
+        } else if (pos == 2) {
+            s_obj[n].d232 = CT[i][0] + CT[i][4] * cos(rad);
+            s_obj[n].d240 = CT[i][1] + CT[i][4] * sin(rad);
+        }
+    }
 }
 
 /* The moving objects' pictures, at their pixel positions: into the
@@ -344,6 +802,348 @@ VLMDraw::~VLMDraw()
         delete s_painter;
         s_painter = 0;
     }
+}
+
+/* The two forms in which a record's line style (0 none, 1 thin, 2 thick,
+ * 3 dotted) is put into a pen. The vendor repeats them in every Draw_*. */
+static inline void setLineStyle(QPen& pen, int style)
+{
+    if (style == 0) {
+        pen.setStyle(Qt::NoPen);
+        pen.setWidth(1);
+    } else if (style == 1) {
+        pen.setStyle(Qt::SolidLine);
+        pen.setWidth(1);
+    } else if (style == 2) {
+        pen.setStyle(Qt::SolidLine);
+        pen.setWidth(2);
+    } else if (style == 3) {
+        pen.setStyle(Qt::DotLine);
+        pen.setWidth(1);
+    }
+}
+
+static inline void setFieldLineStyle(QPen& pen, const int& style)
+{
+    if (style == 1) {
+        pen.setWidth(1);
+        pen.setStyle(Qt::SolidLine);
+    }
+    if (style == 2) {
+        pen.setWidth(2);
+        pen.setStyle(Qt::SolidLine);
+    }
+    if (style == 3) {
+        pen.setWidth(1);
+        pen.setStyle(Qt::DotLine);
+    }
+}
+
+/* An arrow head at (x, y) with sides in the directions a and b: kind 0
+ * none, 1 filled, 2 two lines. */
+void d_line(int x, int y, double a, double b, int color, int kind)
+{
+    if (kind == 0)
+        return;
+    QPen pen(s_painter->pen());
+    pen.setColor(QColor(color, 0xffffffff));
+    pen.setWidth(1);
+    pen.setStyle(Qt::SolidLine);
+    s_painter->setPen(pen);
+    if (kind == 2) {
+        s_painter->moveTo((int)(x - 8.0 * cos(a)), (int)(y + 8.0 * sin(a)));
+        s_painter->lineTo(x, y);
+        s_painter->moveTo((int)(x - 8.0 * cos(b)), (int)(y + 8.0 * sin(b)));
+        s_painter->lineTo(x, y);
+    } else if (kind == 1) {
+        QBrush brush(s_painter->brush());
+        brush.setColor(QColor(color, 0xffffffff));
+        brush.setStyle(Qt::SolidPattern);
+        s_painter->setBrush(brush);
+        QPointArray pa(3);
+        pa[0] = QPoint(x, y);
+        pa[1] = QPoint((int)(x - 8.0 * cos(a)), (int)(y + 8.0 * sin(a)));
+        pa[2] = QPoint((int)(x - 8.0 * cos(b)), (int)(y + 8.0 * sin(b)));
+        s_painter->drawPolygon(pa, false, 0, 3);
+    }
+}
+
+/* A rectangle filled with parallel field lines in the direction a
+ * (radians), each with an arrow head at the end it leaves by. The frame
+ * has the colour frameColor and the style frame, the lines color and
+ * style; dens gives their distance. A line is one of three cases, by the
+ * two sides it crosses; the counters run on from one loop to the next.
+ * (vendor: the 13th argument, a colour, is unused; the distance is 0 for
+ * dens -3, and the loops then do not end.) */
+void _z_line(int x1, int y1, int x2, int y2, double a, int frameColor, int color,
+             int arrowColor, int, int frame, int style, int arrow, int dens)
+{
+    QPen pen(s_painter->pen());
+    QBrush brush(s_painter->brush());
+    int i, k, x, y, dx, dy, nx, ny;
+
+    if (frame) {
+        brush.setStyle(Qt::NoBrush);
+        pen.setColor(QColor(frameColor, 0xffffffff));
+        setFieldLineStyle(pen, frame);
+        s_painter->setPen(pen);
+        s_painter->setBrush(brush);
+        s_painter->Rectangle(x1, y1, x2, y2);
+    }
+
+/* The pen and brush for one line; the vendor has this in every loop. */
+#define FIELD_LINE_PEN \
+    pen.setColor(QColor(color, 0xffffffff)); \
+    brush.setStyle(Qt::NoBrush); \
+    setFieldLineStyle(pen, style); \
+    s_painter->setPen(pen); \
+    s_painter->setBrush(brush)
+#define ARROW(px, py) d_line(px, py, a + 0.1745, a - 0.1745, arrowColor, arrow)
+
+    if (a == 0.0 || fabs(a - 3.141592653589793) < 0.001) {
+        dy = (int)((dens + 3) * 2.5);
+        for (i = 1; y1 + i * dy < y2; i++) {
+            if (style) {
+                FIELD_LINE_PEN;
+                s_painter->moveTo(x2, y1 + i * dy);
+                s_painter->lineTo(x1, y1 + i * dy);
+                if (a == 0.0)
+                    ARROW(x2, y1 + i * dy);
+                else
+                    ARROW(x1, y1 + i * dy);
+            }
+        }
+    } else if (fabs(a - 1.5707963267948966) < 0.001 || fabs(a - 4.71238898038469) < 0.001) {
+        dx = (int)((dens + 3) * 2.5);
+        for (i = 1; x1 + i * dx < x2; i++) {
+            if (style) {
+                FIELD_LINE_PEN;
+                s_painter->moveTo(x1 + i * dx, y2);
+                s_painter->lineTo(x1 + i * dx, y1);
+                if (a - 1.5707963267948966 < 0.001)
+                    ARROW(x1 + i * dx, y1);
+                else
+                    ARROW(x1 + i * dx, y2);
+            }
+        }
+    } else {
+        double sn = sin(a);
+        double cs = cos(a);
+        int w, h;
+        if (sn * cs > 0.0) {
+            /* up to the right */
+            if (sn * sn > 0.5) {
+                dx = (int)((dens + 3) * 2.5);
+                dy = (int)((dens + 3) * 2.5 * fabs(sn / cs));
+            } else {
+                dx = (int)((dens + 3) * 2.5 / fabs(sn / cs));
+                dy = (int)((dens + 3) * 2.5);
+            }
+            w = x2 - x1;
+            h = y2 - y1;
+            nx = w / dx;
+            ny = h / dy;
+            if (ny < nx) {
+                for (i = 1; i <= ny; i++) {
+                    if (style) {
+                        FIELD_LINE_PEN;
+                        s_painter->moveTo(x1, y1 + i * dy);
+                        s_painter->lineTo(x1 + i * dx, y1);
+                        if (sn > 0.0)
+                            ARROW(x1 + i * dx, y1);
+                        else
+                            ARROW(x1, y1 + i * dy);
+                    }
+                }
+                x = x1 + i * dx;
+                for (; i <= nx; i++) {
+                    if (style) {
+                        FIELD_LINE_PEN;
+                        s_painter->moveTo((int)(x - cs / sn * h), y2);
+                        s_painter->lineTo(x, y1);
+                        if (sn > 0.0)
+                            ARROW(x, y1);
+                        else
+                            ARROW((int)(x - cs / sn * h), y2);
+                    }
+                    x += dx;
+                }
+                if (i < nx + ny) {
+                    y = (int)(y2 - sn / cs * (x2 - x) - h);
+                    for (k = 0; k < nx + ny - i; k++) {
+                        if (style) {
+                            FIELD_LINE_PEN;
+                            s_painter->moveTo((int)(x - cs / sn * h), y2);
+                            s_painter->lineTo(x2, y);
+                            if (sn > 0.0)
+                                ARROW(x2, y);
+                            else
+                                ARROW((int)(x - cs / sn * h), y2);
+                        }
+                        x += dx;
+                        y += dy;
+                    }
+                }
+            } else {
+                for (i = 1; i <= nx; i++) {
+                    if (style) {
+                        FIELD_LINE_PEN;
+                        s_painter->moveTo(x1, y1 + i * dy);
+                        s_painter->lineTo(x1 + i * dx, y1);
+                        if (sn > 0.0)
+                            ARROW(x1 + i * dx, y1);
+                        else
+                            ARROW(x1, y1 + i * dy);
+                    }
+                }
+                y = y1 + i * dy;
+                for (; i <= ny; i++) {
+                    if (style) {
+                        FIELD_LINE_PEN;
+                        s_painter->moveTo(x2, (int)(y - sn / cs * w));
+                        s_painter->lineTo(x1, y);
+                        if (sn < 0.0)
+                            ARROW(x1, y);
+                        else
+                            ARROW(x2, (int)(y - sn / cs * w));
+                    }
+                    y += dy;
+                }
+                if (i < nx + ny) {
+                    x = (int)(x2 - cs / sn * (y2 - y) - w);
+                    int d = 0;
+                    for (k = 0; k < nx + ny - i; k++) {
+                        if (style) {
+                            FIELD_LINE_PEN;
+                            s_painter->moveTo(x2, (int)(y - sn / cs * w + d));
+                            s_painter->lineTo(x, y2);
+                            if (sn < 0.0)
+                                ARROW(x, y2);
+                            else
+                                ARROW(x2, (int)(y - sn / cs * w + d));
+                        }
+                        x += dx;
+                        d += dy;
+                    }
+                }
+            }
+        } else {
+            /* down to the right */
+            if (sn * sn > 0.5) {
+                dx = (int)((dens + 3) * 2.5);
+                dy = (int)((dens + 3) * 2.5 * fabs(sn / cs));
+            } else {
+                dx = (int)((dens + 3) * 2.5 / fabs(sn / cs));
+                dy = (int)((dens + 3) * 2.5);
+            }
+            w = x2 - x1;
+            h = y2 - y1;
+            nx = w / dx;
+            ny = h / dy;
+            if (ny < nx) {
+                for (i = 1; i <= ny; i++) {
+                    if (style) {
+                        FIELD_LINE_PEN;
+                        s_painter->moveTo(x2, y1 + i * dy);
+                        s_painter->lineTo(x2 - i * dx, y1);
+                        if (sn > 0.0)
+                            ARROW(x2 - i * dx, y1);
+                        else
+                            ARROW(x2, y1 + i * dy);
+                    }
+                }
+                x = x2 - i * dx;
+                for (; i <= nx; i++) {
+                    if (style) {
+                        FIELD_LINE_PEN;
+                        s_painter->moveTo((int)(x - cs / sn * h), y2);
+                        s_painter->lineTo(x, y1);
+                        if (sn > 0.0)
+                            ARROW(x, y1);
+                        else
+                            ARROW((int)(x - cs / sn * h), y2);
+                    }
+                    x -= dx;
+                }
+                if (i < nx + ny) {
+                    x = (int)(x - cs / sn * h);
+                    y = (int)(y2 + sn / cs * (x - x1));
+                    for (k = 0; k < nx + ny - i; k++) {
+                        if (style) {
+                            FIELD_LINE_PEN;
+                            s_painter->moveTo(x, y2);
+                            s_painter->lineTo(x1, y);
+                            if (sn > 0.0)
+                                ARROW(x1, y);
+                            else
+                                ARROW(x, y2);
+                        }
+                        y += dy;
+                        x -= dx;
+                    }
+                }
+            } else {
+                for (i = 1; i <= nx; i++) {
+                    if (style) {
+                        FIELD_LINE_PEN;
+                        s_painter->moveTo(x2, y1 + i * dy);
+                        s_painter->lineTo(x2 - i * dx, y1);
+                        if (sn > 0.0)
+                            ARROW(x2 - i * dx, y1);
+                        else
+                            ARROW(x2, y1 + i * dy);
+                    }
+                }
+                y = y1 + i * dy;
+                for (; i <= ny; i++) {
+                    if (style) {
+                        FIELD_LINE_PEN;
+                        s_painter->moveTo(x1, (int)(y + sn / cs * w));
+                        s_painter->lineTo(x2, y);
+                        if (sn > 0.0)
+                            ARROW(x1, (int)(y + sn / cs * w));
+                        else
+                            ARROW(x2, y);
+                    }
+                    y += dy;
+                }
+                if (i < nx + ny) {
+                    y = (int)(y + sn / cs * w);
+                    x = (int)(x1 - cs / sn * (y2 - y));
+                    for (k = 0; k < nx + ny - i; k++) {
+                        if (style) {
+                            FIELD_LINE_PEN;
+                            s_painter->moveTo(x1, y);
+                            s_painter->lineTo(x, y2);
+                            if (sn > 0.0)
+                                ARROW(x1, y);
+                            else
+                                ARROW(x, y2);
+                        }
+                        y += dy;
+                        x -= dx;
+                    }
+                }
+            }
+        }
+    }
+#undef FIELD_LINE_PEN
+#undef ARROW
+}
+
+/* The part of a "<object>.<property>" name before (which 0) or after the
+ * first dot; "" when there is none. */
+QString front_dot_end(int which, QString& s)
+{
+    int k = s.find('.');
+    QString r("");
+    if (k == -1)
+        return "";
+    if (which == 0)
+        r = s.left(k);
+    else
+        r = s.right(s.length() - k - 1);
+    return r;
 }
 
 /* A w x h board picture, filled with the "board" texture. */
@@ -594,11 +1394,11 @@ void Draw_obj()
                 o->d96 = x - s_obj[k].d232;
             }
             if (x < s_obj[k].d232 + s_obj[k].d8 * -0.5) {
-                x = s_obj[k].d8 * -0.5 + s_obj[k].d232 + o->d8 / 50.0;
+                x = s_obj[k].d8 * -0.5 + (s_obj[k].d232 + o->d8 / 50.0);
                 o->d232 = x;
             }
             if (s_obj[k].d232 + s_obj[k].d8 * 0.5 < x) {
-                x = s_obj[k].d8 * 0.5 + s_obj[k].d232 + o->d8 / -50.0;
+                x = s_obj[k].d8 * 0.5 + (s_obj[k].d232 + o->d8 / -50.0);
                 o->d232 = x;
             }
             y = o->d240;
@@ -634,25 +1434,25 @@ void Draw_obj()
             if (a == 0) {
                 r = o->d56 * 0.017453292519943295;
                 if (x + o->d16 * 0.5 * sin(r) < s_obj[k].d232 + (s_obj[k].d8 + s_obj[k].d8) / -3.0) {
-                    x = (s_obj[k].d8 + s_obj[k].d8) / -3.0 + s_obj[k].d232 + o->d8 / 100.0
-                        + sin(r) * o->d16 * -0.5;
+                    x = (s_obj[k].d8 + s_obj[k].d8) / -3.0
+                        + (s_obj[k].d232 + (o->d8 / 100.0 + sin(r) * (o->d16 * -0.5)));
                     o->d232 = x;
                 }
                 if (s_obj[k].d232 + s_obj[k].d8 / 3.0 < x + o->d16 * 0.5 * sin(r)) {
-                    x = s_obj[k].d8 / 3.0 + s_obj[k].d232 + o->d8 / -100.0
-                        + sin(r) * o->d16 * -0.5;
+                    x = s_obj[k].d8 / 3.0
+                        + (s_obj[k].d232 + (o->d8 / -100.0 + sin(r) * (o->d16 * -0.5)));
                     o->d232 = x;
                 }
             } else if (a == 1) {
                 r = o->d64 * 0.017453292519943295;
                 if (x + o->d16 * -0.5 * sin(r) < s_obj[k].d232 + s_obj[k].d8 / -3.0) {
-                    x = s_obj[k].d8 / -3.0 + s_obj[k].d232 + o->d8 / 100.0
-                        + sin(r) * o->d16 * 0.5;
+                    x = s_obj[k].d8 / -3.0
+                        + (s_obj[k].d232 + (o->d8 / 100.0 + sin(r) * (o->d16 * 0.5)));
                     o->d232 = x;
                 }
                 if (s_obj[k].d232 + (s_obj[k].d8 + s_obj[k].d8) / 3.0 < x + o->d16 * -0.5 * sin(r)) {
-                    x = (s_obj[k].d8 + s_obj[k].d8) / 3.0 + s_obj[k].d232 + o->d8 / -100.0
-                        + sin(r) * o->d16 * 0.5;
+                    x = (s_obj[k].d8 + s_obj[k].d8) / 3.0
+                        + (s_obj[k].d232 + (o->d8 / -100.0 + sin(r) * (o->d16 * 0.5)));
                     o->d232 = x;
                 }
             }
@@ -716,6 +1516,1388 @@ void Draw_obj()
     s_painter->end();
 }
 
+/* One electric field line of the point charges through (x, y), drawn a
+ * pixel at a time in both directions until it leaves the device, reaches
+ * a charge's disc, or has moved less than 5 pixels in 50 steps. The first
+ * step is a fiftieth of a pixel. (vendor: the second half starts with the
+ * first half's marks; more than 20 charges overrun the index array only
+ * by the loop's own test order, which reads one name too many.) */
+void Draw_dianlixian(VLMPainter* p, int x, int y)
+{
+    int w, h;
+    int idx[20];
+    int i, k, n;
+    double x1, y1, px, py, ex, ey, r, e, dx, dy, a, sx, sy;
+    double lastx = 0.0, lasty = 0.0;
+
+    QPaintDevice* dev = p->device();
+    if (dev->devType() == QInternal::Pixmap) {
+        w = ((QPixmap*)dev)->width();
+        h = ((QPixmap*)dev)->height();
+    } else if (dev->devType() == QInternal::Widget) {
+        w = ((QWidget*)dev)->width();
+        h = ((QWidget*)dev)->height();
+    } else {
+        return;
+    }
+
+    for (i = 0; EE_name[i] != "" && i != 20; i++)
+        idx[i] = sub_struct_name_to_index(EE_name[i]);
+
+    x1 = (x - (double)CENTRX) * ENLARGE;
+    y1 = ENLARGE * ((double)CENTRY - y);
+
+    /* forwards */
+    ex = 0.0;
+    ey = 0.0;
+    for (i = 0; EE_name[i] != "" && i != 20; i++) {
+        if (sub_struct[idx[i]]->i4 == 0 || EE[i][2] == 0.0)
+            continue;
+        dx = EE[i][0] - x1;
+        dy = EE[i][1] - y1;
+        r = sqrt(vlpow(dx, 2) + vlpow(dy, 2));
+        if (r < 1e-20)
+            continue;
+        e = EE[i][2] * E_K / vlpow(r, 2) / CEEC;
+        ey += e * (dy / r);
+        ex += e * (dx / r);
+    }
+    a = xy_to_rad(ex, ey);
+    p->moveTo((int)(CENTRX + x1 / ENLARGE + 0.5), (int)(CENTRY - y1 / ENLARGE + 0.5));
+    px = x1 + ENLARGE * 2.0 / 100.0 * cos(a);
+    py = y1 + ENLARGE * 2.0 / 100.0 * sin(a);
+    n = 0;
+    for (;;) {
+        ex = 0.0;
+        ey = 0.0;
+        for (i = 0; EE_name[i] != "" && i != 20; i++) {
+            if (sub_struct[idx[i]]->i4 == 0 || EE[i][2] == 0.0)
+                continue;
+            dx = EE[i][0] - px;
+            dy = EE[i][1] - py;
+            r = sqrt(vlpow(dx, 2) + vlpow(dy, 2));
+            if (r < 1e-20)
+                continue;
+            k = sub_struct_name_to_index(EE_name[i]);
+            if (r / ENLARGE < sub_struct[k]->i24 + 1)
+                goto backwards;
+            e = EE[i][2] * E_K / vlpow(r, 2) / CEEC;
+            ey += e * (-dy / r);
+            ex += e * (-dx / r);
+        }
+        a = xy_to_rad(ex, ey);
+        px += ENLARGE * cos(a);
+        py += ENLARGE * sin(a);
+        sx = CENTRX + px / ENLARGE;
+        sy = CENTRY - py / ENLARGE;
+        p->lineTo((int)(sx + 0.5), (int)(sy + 0.5));
+        if (sx + 0.5 < 0.0 || w < sx + 0.5 || sy + 0.5 < 0.0 || h < sy + 0.5)
+            break;
+        if (n == 0) {
+            lastx = sx;
+            lasty = sy;
+            n = 1;
+        } else if (n == 50) {
+            if (fabs(sx - lastx) < 5.0 && fabs(sy - lasty) < 5.0)
+                break;
+            n = 0;
+        } else {
+            n++;
+        }
+    }
+
+backwards:
+    ex = 0.0;
+    ey = 0.0;
+    for (i = 0; EE_name[i] != "" && i != 20; i++) {
+        if (sub_struct[idx[i]]->i4 == 0 || EE[i][2] == 0.0)
+            continue;
+        dx = EE[i][0] - x1;
+        dy = EE[i][1] - y1;
+        r = sqrt(vlpow(dx, 2) + vlpow(dy, 2));
+        if (r < 1e-20)
+            continue;
+        e = EE[i][2] * E_K / vlpow(r, 2) / CEEC;
+        ey += e * (dy / r);
+        ex += e * (dx / r);
+    }
+    a = xy_to_rad(ex, ey);
+    p->moveTo((int)(CENTRX + x1 / ENLARGE + 0.5), (int)(CENTRY - y1 / ENLARGE + 0.5));
+    px = x1 + ENLARGE * -2.0 / 100.0 * cos(a);
+    py = y1 + ENLARGE * -2.0 / 100.0 * sin(a);
+    n = 0;
+    for (;;) {
+        ex = 0.0;
+        ey = 0.0;
+        for (i = 0; EE_name[i] != "" && i != 20; i++) {
+            if (sub_struct[idx[i]]->i4 == 0 || EE[i][2] == 0.0)
+                continue;
+            dx = EE[i][0] - px;
+            dy = EE[i][1] - py;
+            r = sqrt(vlpow(dx, 2) + vlpow(dy, 2));
+            if (r < 1e-20)
+                continue;
+            k = sub_struct_name_to_index(EE_name[i]);
+            if (r / ENLARGE < sub_struct[k]->i24 + 1)
+                return;
+            e = EE[i][2] * E_K / vlpow(r, 2) / CEEC;
+            ey += e * (-dy / r);
+            ex += e * (-dx / r);
+        }
+        a = xy_to_rad(ex, ey);
+        px += -ENLARGE * cos(a);
+        py += -ENLARGE * sin(a);
+        sx = CENTRX + px / ENLARGE;
+        sy = CENTRY - py / ENLARGE;
+        p->lineTo((int)(sx + 0.5), (int)(sy + 0.5));
+        if (sx + 0.5 < 0.0 || w < sx + 0.5 || sy + 0.5 < 0.0 || h < sy + 0.5)
+            break;
+        if (n == 0) {
+            lastx = sx;
+            lasty = sy;
+            n = 1;
+        } else if (n == 50) {
+            if (fabs(sx - lastx) < 5.0 && fabs(sy - lasty) < 5.0)
+                break;
+            n = 0;
+        } else {
+            n++;
+        }
+    }
+}
+
+/* n field lines from every active charge, evenly spread round it, in the
+ * colour and width dian_li_xian sets. */
+void Auto_Draw_dianlixian(VLMPainter* p, int n)
+{
+    qDebug("[%s:%d]%s", "vlmdraw.cpp", 8705, "Auto_Draw_dianlixian");
+    QPen pen(p->pen());
+    pen.setWidth(dian_li_xian[3] + 1);
+    pen.setColor(QColor(dian_li_xian[1], 0xffffffff));
+    p->setPen(pen);
+    for (int i = 0; EE_name[i] != "" && i != 20; i++) {
+        for (int j = 0; j < n; j++) {
+            int k = sub_struct_name_to_index(EE_name[i]);
+            if (sub_struct[k]->i4 == 0 || EE[i][2] == 0.0)
+                continue;
+            double a = j * (6.283185307179586 / n) + 6.283185307179586 / n;
+            Draw_dianlixian(p,
+                (int)(CENTRX + ((sub_struct[k]->i24 + 3.0) * ENLARGE * cos(a) + EE[i][0]) / ENLARGE),
+                (int)(CENTRY - ((sub_struct[k]->i24 + 3.0) * ENLARGE * sin(a) + EE[i][1]) / ENLARGE));
+        }
+    }
+    creat_key = 0;
+}
+
+void VLMDraw::drawElectricPowerLine(VLMPainter* p)
+{
+    Auto_Draw_dianlixian(p, dian_li_xian[2]);
+}
+
+QImage VLMDraw::drawElectricPowerLine()
+{
+    QPixmap pm(320, 214);
+    VLMPainter p(&pm);
+    drawElectricPowerLine(&p);
+    p.end();
+    return pm.convertToImage();
+}
+
+/* The potential of the point charges at (px, py), as Draw_deng_shi_mian
+ * sums it: a charge nearer than 1e-5 resets the sum to 0. */
+#define ADD_POTENTIAL(v, px, py) \
+    if (sub_struct[idx[i]]->i4 == 0 || EE[i][2] == 0.0) \
+        continue; \
+    r = sqrt(vlpow((px) - EE[i][0], 2) + vlpow((py) - EE[i][1], 2)); \
+    if (r > 1e-05) \
+        v -= EE[i][2] * E_K / r; \
+    else \
+        v = 0.0
+
+/* The equipotential faces of the point charges: every second pixel of
+ * every second line gets the colour deng_shi_mian[1], in bands where the
+ * potential, in 128ths of its mean at the four corners, is near a
+ * multiple of 255; [2] is the bands' width, [3] the opacity in 20ths. No
+ * bands within 20 pixels of a charge. (vendor: the charge loops have no
+ * bound of 20.) */
+void Draw_deng_shi_mian(QImage* img)
+{
+    int idx[20];
+    int i;
+    double r;
+    qDebug("[%s:%d]%s", "vlmdraw.cpp", 8506, "Draw_deng_shi_mian");
+    if (EE_name[0] == "")
+        return;
+    for (i = 0; EE_name[i] != "" && i != 20; i++)
+        idx[i] = sub_struct_name_to_index(EE_name[i]);
+    uchar* bits = img->bits();
+
+    double v1 = 0.0;
+    for (i = 0; !(EE_name[i] == ""); i++) {
+        ADD_POTENTIAL(v1, (-1.0 - CENTRX) * ENLARGE, CENTRY * ENLARGE + ENLARGE);
+    }
+    double v2 = 0.0;
+    for (i = 0; !(EE_name[i] == ""); i++) {
+        ADD_POTENTIAL(v2, ((double)(img->width() + 1) - CENTRX) * ENLARGE, CENTRY * ENLARGE + ENLARGE);
+    }
+    double v3 = 0.0;
+    for (i = 0; !(EE_name[i] == ""); i++) {
+        ADD_POTENTIAL(v3, (-1.0 - CENTRX) * ENLARGE, ENLARGE * (CENTRY - (double)(img->height() + 1)));
+    }
+    double v4 = 0.0;
+    for (i = 0; !(EE_name[i] == ""); i++) {
+        ADD_POTENTIAL(v4, ((double)(img->width() + 1) - CENTRX) * ENLARGE,
+                      ENLARGE * (CENTRY - (double)(img->height() + 1)));
+    }
+    double unit = (fabs(v1) + fabs(v2) + fabs(v3) + fabs(v4)) / 4.0 / 128.0;
+
+    for (int y = 0; y < img->height(); y += 2) {
+        uchar* px = bits;
+        for (int x = 0; x < img->width(); x += 2, px += 8) {
+            double v = 0.0;
+            int near_charge = 0;
+            for (i = 0; !(EE_name[i] == ""); i++) {
+                ADD_POTENTIAL(v, (x - (double)CENTRX) * ENLARGE, ENLARGE * ((double)CENTRY - y));
+                if (r / ENLARGE < 20.0)
+                    near_charge = 1;
+            }
+            if (near_charge == 1)
+                continue;
+            int n = (int)(v / unit);
+            if (n < 0)
+                n = -n;
+            n %= 255;
+            if (250 - 12 * deng_shi_mian[2] < n) {
+                uchar c = n;
+                px[3] = (uchar)(int)(deng_shi_mian[3] / 20.0 * 255.0);
+                px[2] = (deng_shi_mian[1] >> 16) * c / 255;
+                px[0] = (deng_shi_mian[1] & 0xff) * c / 255;
+                px[1] = ((deng_shi_mian[1] & 0xff00) >> 8) * c / 255;
+            }
+        }
+        bits += img->width() * 8;
+    }
+    img->setAlphaBuffer(true);
+}
+#undef ADD_POTENTIAL
+
+QImage VLMDraw::drawEqualForceFace()
+{
+    QImage img(320, 214, 32);
+    Draw_deng_shi_mian(&img);
+    return img;
+}
+
+/* The arcs (圆弧, CT: centre, start and end angle, radius), into the
+ * static pixmap. adjust_key 15 marks the selected one. */
+void Draw_CT()
+{
+    s_painter->begin(s_staticPixmap);
+    QPen pen0(s_painter->pen());
+    QPen pen(s_painter->pen());
+    QBrush brush0(s_painter->brush());
+    QBrush brush(s_painter->brush());
+    for (int i = 0; CT_name[i] != "" && i != 20; i++) {
+        int k = sub_struct_name_to_index(CT_name[i]);
+        if (sub_struct[k]->i8 == 0)
+            continue;
+        if (sub_struct[k]->i12 != 0) {
+            setLineStyle(pen, sub_struct[k]->i12);
+            pen.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+            brush.setStyle(Qt::NoBrush);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            QRect r(QPoint((int)(SX(CT[i][0]) - CT[i][4] / ENLARGE),
+                           (int)(SY(CT[i][1]) - CT[i][4] / ENLARGE)),
+                    QPoint((int)(CENTRX + 2 + CT[i][0] / ENLARGE + CT[i][4] / ENLARGE),
+                           (int)(CENTRY + 2 - CT[i][1] / ENLARGE + CT[i][4] / ENLARGE)));
+            s_painter->drawArc(r, (int)(CT[i][2] * 57.29577951308232 * 16.0),
+                               (int)((CT[i][3] - CT[i][2]) * 57.29577951308232 * 16.0));
+        }
+        if (adjust_key == 15 && i == PHY_NO) {
+            pen.setWidth(2);
+            pen.setStyle(Qt::SolidLine);
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+            s_painter->setPen(pen);
+            QRect r(QPoint((int)(SX(CT[i][0]) - CT[i][4] / ENLARGE),
+                           (int)(SY(CT[i][1]) - CT[i][4] / ENLARGE)),
+                    QPoint((int)(CENTRX + 2 + CT[i][0] / ENLARGE + CT[i][4] / ENLARGE),
+                           (int)(CENTRY + 2 - CT[i][1] / ENLARGE + CT[i][4] / ENLARGE)));
+            s_painter->drawArc(r, (int)(CT[i][2] * 57.29577951308232 * 16.0),
+                               (int)((CT[i][3] - CT[i][2]) * 57.29577951308232 * 16.0));
+        }
+    }
+    s_painter->setPen(pen0);
+    s_painter->setBrush(brush0);
+    s_painter->end();
+}
+
+/* The straight tracks (TB: [5],[6] to [7],[8]). adjust_key 14. */
+void Draw_TB()
+{
+    s_painter->begin(s_staticPixmap);
+    QPen pen0(s_painter->pen());
+    QPen pen(s_painter->pen());
+    QBrush brush0(s_painter->brush());
+    QBrush brush(s_painter->brush());
+    for (int i = 0; TB_name[i] != ""; i++) {
+        int k = sub_struct_name_to_index(TB_name[i]);
+        if (sub_struct[k]->i8 == 0)
+            continue;
+        if (sub_struct[k]->i12 != 0) {
+            setLineStyle(pen, sub_struct[k]->i12);
+            pen.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+            brush.setStyle(Qt::NoBrush);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            s_painter->moveTo((int)SX(TB[i][5]), (int)SY(TB[i][6]));
+            s_painter->lineTo((int)SX(TB[i][7]), (int)SY(TB[i][8]));
+        }
+        if (adjust_key == 14 && i == PHY_NO) {
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+            s_painter->setPen(pen);
+            s_painter->moveTo((int)SX(TB[i][5]), (int)SY(TB[i][6]));
+            s_painter->lineTo((int)SX(TB[i][7]), (int)SY(TB[i][8]));
+            pen.setColor(QColor(~gn_FocusColor, 0xffffffff));
+            brush.setColor(QColor(gn_FocusColor, 0xffffffff));
+            brush.setStyle(Qt::SolidPattern);
+            pen.setWidth(1);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            s_painter->Rectangle((int)(SX(TB[i][5]) - 4.0), (int)(SY(TB[i][6]) - 4.0),
+                                 (int)(SX(TB[i][5]) + 4.0), (int)(SY(TB[i][6]) + 4.0));
+            s_painter->Rectangle((int)(SX(TB[i][7]) - 4.0), (int)(SY(TB[i][8]) - 4.0),
+                                 (int)(SX(TB[i][7]) + 4.0), (int)(SY(TB[i][8]) + 4.0));
+        }
+    }
+    s_painter->setPen(pen0);
+    s_painter->setBrush(brush0);
+    s_painter->end();
+}
+
+/* The connections between objects, fixed points, nails and pulleys. They
+ * move, so they go into the frame being run (s_runPainter), or into the
+ * dynamic pixmap when nothing runs. The argument is unused. */
+
+/* The rods between two objects (E_GAN: [0], [1] are their numbers).
+ * adjust_key 19. */
+void Draw_E_GAN(int)
+{
+    VLMPainter* p;
+    if (s_runPainter) {
+        p = s_runPainter;
+    } else {
+        p = s_painter;
+        p->begin(s_dynamicPixmap);
+    }
+    QPen pen0(p->pen());
+    QPen pen(p->pen());
+    QBrush brush0(p->brush());
+    QBrush brush(p->brush());
+    for (int i = 0; i < 20; i++) {
+        if (!(E_GAN_name[i] != ""))
+            break;
+        int k = sub_struct_name_to_index(E_GAN_name[i]);
+        if (sub_struct[k]->i8 == 0 || sub_struct[k]->i16 == 0)
+            continue;
+        setLineStyle(pen, sub_struct[k]->i16);
+        if (adjust_key == 19 && i == PHY_NO)
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+        else
+            pen.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+        brush.setStyle(Qt::NoBrush);
+        int a = (int)E_GAN[i][0];
+        int b = (int)E_GAN[i][1];
+        p->setPen(pen);
+        p->setBrush(brush);
+        p->moveTo(s_obj[a].i348, s_obj[a].i352);
+        p->lineTo(s_obj[b].i348, s_obj[b].i352);
+    }
+    p->setPen(pen0);
+    p->setBrush(brush0);
+    if (s_runPainter == 0)
+        p->end();
+}
+
+/* The mark at a rod's, string's or spring's fixed end (style 1 a dot, 2 a
+ * circle, 3 a square, 4 a cross). */
+#define FIXED_END_MARK(style, x, y) \
+    if ((style) == 0) \
+        continue; \
+    if ((style) == 1) { \
+        p->Ellipse((int)(SX(x) - 2.0), (int)(SY(y) - 2.0), \
+                   (int)(SX(x) + 2.0), (int)(SY(y) + 2.0)); \
+    } else if ((style) == 2) { \
+        p->Ellipse((int)(SX(x) - 6.0), (int)(SY(y) - 6.0), \
+                   (int)(SX(x) + 6.0), (int)(SY(y) + 6.0)); \
+    } else if ((style) == 3) { \
+        p->Rectangle((int)(SX(x) - 6.0), (int)(SY(y) - 6.0), \
+                     (int)(SX(x) + 6.0), (int)(SY(y) + 6.0)); \
+    } else if ((style) == 4) { \
+        p->moveTo((int)(SX(x) - 4.0), (int)(SY(y) - 4.0)); \
+        p->lineTo((int)(SX(x) + 5.0), (int)(SY(y) + 5.0)); \
+        p->moveTo((int)(SX(x) + 4.0), (int)(SY(y) - 4.0)); \
+        p->lineTo((int)(SX(x) - 5.0), (int)(SY(y) + 5.0)); \
+    }
+
+/* The rods from a fixed point ([0], [1]) to an object ([5]).
+ * adjust_key 18. */
+void Draw_GAN(int)
+{
+    VLMPainter* p;
+    if (s_runPainter) {
+        p = s_runPainter;
+    } else {
+        p = s_painter;
+        p->begin(s_dynamicPixmap);
+    }
+    QPen pen0(p->pen());
+    QPen pen(p->pen());
+    QBrush brush0(p->brush());
+    QBrush brush(p->brush());
+    for (int i = 0; i < 20; i++) {
+        if (!(GAN_name[i] != ""))
+            break;
+        int k = sub_struct_name_to_index(GAN_name[i]);
+        if (sub_struct[k]->i8 == 0)
+            continue;
+        if (sub_struct[k]->i16 != 0) {
+            setLineStyle(pen, sub_struct[k]->i16);
+            if (adjust_key == 18 && i == PHY_NO)
+                pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+            else
+                pen.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+            brush.setStyle(Qt::NoBrush);
+            p->setPen(pen);
+            p->setBrush(brush);
+            int b = (int)GAN[i][5];
+            p->moveTo(s_obj[b].i348, s_obj[b].i352);
+            p->lineTo((int)SX(GAN[i][0]), (int)SY(GAN[i][1]));
+        }
+        pen.setStyle(Qt::SolidLine);
+        if (adjust_key == 18 && i == PHY_NO)
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+        else
+            pen.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+        if (adjust_key == 18 && i == PHY_NO)
+            brush.setColor(QColor(gn_FocusColor, 0xffffffff));
+        else
+            brush.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+        brush.setStyle(Qt::SolidPattern);
+        p->setPen(pen);
+        p->setBrush(brush);
+        FIXED_END_MARK(sub_struct[k]->i12, GAN[i][0], GAN[i][1])
+    }
+    p->setPen(pen0);
+    p->setBrush(brush0);
+    if (s_runPainter == 0)
+        p->end();
+}
+
+/* The strings between two objects, over the pulleys e_sh_hua_lun names.
+ * adjust_key 17. */
+void Draw_E_SH(int)
+{
+    VLMPainter* p;
+    if (s_runPainter) {
+        p = s_runPainter;
+    } else {
+        p = s_painter;
+        p->begin(s_dynamicPixmap);
+    }
+    QPen pen0(p->pen());
+    QPen pen(p->pen());
+    QBrush brush0(p->brush());
+    QBrush brush(p->brush());
+    for (int i = 0; i < 20; i++) {
+        if (!(E_SH_name[i] != ""))
+            break;
+        int k = sub_struct_name_to_index(E_SH_name[i]);
+        if (sub_struct[k]->i8 == 0 || sub_struct[k]->i16 == 0)
+            continue;
+        setLineStyle(pen, sub_struct[k]->i16);
+        if (adjust_key == 17 && i == PHY_NO)
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+        else
+            pen.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+        brush.setStyle(Qt::NoBrush);
+        p->setPen(pen);
+        p->setBrush(brush);
+        int a = (int)E_SH[i][0];
+        int b = (int)E_SH[i][1];
+        p->moveTo(s_obj[a].i348, s_obj[a].i352);
+        for (int j = 0; j < e_sh_hua_lun[i].i80; j++)
+            p->lineTo((int)(SX(hua_lun[e_sh_hua_lun[i].i0[j]].d8) + 0.5),
+                      (int)(SY(hua_lun[e_sh_hua_lun[i].i0[j]].d16) + 0.5));
+        p->lineTo(s_obj[b].i348, s_obj[b].i352);
+    }
+    p->setPen(pen0);
+    p->setBrush(brush0);
+    if (s_runPainter == 0)
+        p->end();
+}
+
+/* The strings from a fixed point to an object, past the nails sh_ding
+ * says they touch. adjust_key 16. */
+void Draw_SH(int)
+{
+    VLMPainter* p;
+    if (s_runPainter) {
+        p = s_runPainter;
+    } else {
+        p = s_painter;
+        p->begin(s_dynamicPixmap);
+    }
+    QPen pen0(p->pen());
+    QPen pen(p->pen());
+    QBrush brush0(p->brush());
+    QBrush brush(p->brush());
+    for (int i = 0; i < 20; i++) {
+        if (!(SH_name[i] != ""))
+            break;
+        int k = sub_struct_name_to_index(SH_name[i]);
+        if (sub_struct[k]->i8 == 0)
+            continue;
+        if (sub_struct[k]->i16 != 0) {
+            setLineStyle(pen, sub_struct[k]->i16);
+            if (adjust_key == 16 && i == PHY_NO)
+                pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+            else
+                pen.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+            brush.setStyle(Qt::NoBrush);
+            int b = (int)SH[i][5];
+            p->setPen(pen);
+            p->setBrush(brush);
+            if (sh_ding[i].i400 == 0) {
+                p->moveTo(s_obj[b].i348, s_obj[b].i352);
+                p->lineTo((int)SX(SH[i][0]), (int)SY(SH[i][1]));
+            } else {
+                p->moveTo((int)SX(SH[i][0]), (int)SY(SH[i][1]));
+                for (int j = 0; j < sh_ding[i].i400; j++)
+                    p->lineTo((int)SX(ding_zi[sh_ding[i].i0[j]].d8),
+                              (int)SY(ding_zi[sh_ding[i].i0[j]].d16));
+                p->lineTo(s_obj[b].i348, s_obj[b].i352);
+            }
+        }
+        pen.setStyle(Qt::SolidLine);
+        if (adjust_key == 16 && i == PHY_NO)
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+        else
+            pen.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+        if (adjust_key == 16 && i == PHY_NO)
+            brush.setColor(QColor(gn_FocusColor, 0xffffffff));
+        else
+            brush.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+        brush.setStyle(Qt::SolidPattern);
+        p->setPen(pen);
+        p->setBrush(brush);
+        FIXED_END_MARK(sub_struct[k]->i12, SH[i][0], SH[i][1])
+    }
+    p->setPen(pen0);
+    p->setBrush(brush0);
+    if (s_runPainter == 0)
+        p->end();
+}
+
+/* The springs between two objects. A spring is a zigzag of 4n+4 points
+ * (n = i20), a pair at right angles to the axis at each of 2n+2 steps,
+ * i24+1 to either side. adjust_key 13. (vendor: more than 98 coils
+ * overrun the point arrays.) */
+struct VlmPoint {
+    int x, y;
+};
+
+void Draw_E_TH(int)
+{
+    VLMPainter* p;
+    if (s_runPainter) {
+        p = s_runPainter;
+    } else {
+        p = s_painter;
+        p->begin(s_dynamicPixmap);
+    }
+    QPen pen0(p->pen());
+    QPen pen(p->pen());
+    QBrush brush0(p->brush());
+    QBrush brush(p->brush());
+    VlmPoint axis[200];
+    VlmPoint zig[400];
+    int j, m;
+    for (int i = 0; i < 20; i++) {
+        if (!(E_TH_name[i] != ""))
+            break;
+        int k = sub_struct_name_to_index(E_TH_name[i]);
+        if (sub_struct[k]->i8 == 0 || sub_struct[k]->i16 == 0)
+            continue;
+        setLineStyle(pen, sub_struct[k]->i16);
+        if (adjust_key == 13 && i == PHY_NO)
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+        else
+            pen.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+        brush.setStyle(Qt::NoBrush);
+        int a = (int)E_TH[i][0];
+        int b = (int)E_TH[i][1];
+        double x1 = s_obj[a].i348;
+        double y1 = s_obj[a].i352;
+        double x2 = s_obj[b].i348;
+        double y2 = s_obj[b].i352;
+        double dx = x2 - x1;
+        double dy = y2 - y1;
+        double len = sqrt(vlpow(dx, 2) + vlpow(dy, 2));
+        double ang;
+        for (j = 0; j < 2 * sub_struct[k]->i20 + 2; j++) {
+            axis[j].x = (int)(x2 - dx / (2 * sub_struct[k]->i20 + 2) * (j + 1));
+            axis[j].y = (int)(y2 - dy / (2 * sub_struct[k]->i20 + 2) * (j + 1));
+        }
+        if (fabs(dy) < 1e-08) {
+            if (dx >= 0.0)
+                ang = 1.5707963267948966;
+            else
+                ang = 4.71238898038469;
+        } else {
+            ang = vlasin(dy / len);
+            if (dx < 0.0)
+                ang = 3.141592653589793 - ang + 1.5707963267948966;
+            else
+                ang += 1.5707963267948966;
+        }
+        double sn = sin(ang);
+        double cs = cos(ang);
+        for (j = 0, m = 0; j < 4 * sub_struct[k]->i20 + 4; j += 2, m++) {
+            zig[j].x = (int)(axis[m].x + cs * (sub_struct[k]->i24 + 1));
+            zig[j].y = (int)(axis[m].y + sn * (sub_struct[k]->i24 + 1));
+            zig[j + 1].x = (int)(axis[m].x - cs * (sub_struct[k]->i24 + 1));
+            zig[j + 1].y = (int)(axis[m].y - sn * (sub_struct[k]->i24 + 1));
+        }
+        p->setPen(pen);
+        p->setBrush(brush);
+        p->moveTo(zig[0].x, zig[0].y);
+        for (j = 0; j < 4 * sub_struct[k]->i20 + 3; j++)
+            p->lineTo(zig[j].x, zig[j].y);
+        p->lineTo((int)x1, (int)y1);
+        p->moveTo(zig[0].x, zig[0].y);
+        p->lineTo((int)x2, (int)y2);
+    }
+    p->setPen(pen0);
+    p->setBrush(brush0);
+    if (s_runPainter == 0)
+        p->end();
+}
+
+/* The springs from a fixed point to an object. adjust_key 12. */
+void Draw_TH(int)
+{
+    VLMPainter* p;
+    if (s_runPainter) {
+        p = s_runPainter;
+    } else {
+        p = s_painter;
+        p->begin(s_dynamicPixmap);
+    }
+    QPen pen0(p->pen());
+    QPen pen(p->pen());
+    QBrush brush0(p->brush());
+    QBrush brush(p->brush());
+    VlmPoint axis[200];
+    VlmPoint zig[400];
+    int j, m;
+    for (int i = 0; i < 20; i++) {
+        if (!(TH_name[i] != ""))
+            break;
+        int k = sub_struct_name_to_index(TH_name[i]);
+        if (sub_struct[k]->i8 == 0)
+            continue;
+        if (sub_struct[k]->i16 != 0) {
+            setLineStyle(pen, sub_struct[k]->i16);
+            if (adjust_key == 12 && i == PHY_NO)
+                pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+            else
+                pen.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+            brush.setStyle(Qt::NoBrush);
+            int b = (int)TH[i][5];
+            double x1 = s_obj[b].i348;
+            double y1 = s_obj[b].i352;
+            double x2 = SX(TH[i][0]);
+            double y2 = SY(TH[i][1]);
+            double dx = x2 - x1;
+            double dy = y2 - y1;
+            double len = sqrt(vlpow(dx, 2) + vlpow(dy, 2));
+            double ang;
+            for (j = 0; j < 2 * sub_struct[k]->i20 + 2; j++) {
+                axis[j].x = (int)(x2 - dx / (2 * sub_struct[k]->i20 + 2) * (j + 1));
+                axis[j].y = (int)(y2 - dy / (2 * sub_struct[k]->i20 + 2) * (j + 1));
+            }
+            if (fabs(dy) < 1e-08) {
+                if (dx >= 0.0)
+                    ang = 1.5707963267948966;
+                else
+                    ang = 4.71238898038469;
+            } else {
+                ang = vlasin(dy / len);
+                if (dx < 0.0)
+                    ang = 3.141592653589793 - ang + 1.5707963267948966;
+                else
+                    ang += 1.5707963267948966;
+            }
+            double sn = sin(ang);
+            double cs = cos(ang);
+            for (j = 0, m = 0; j < 4 * sub_struct[k]->i20 + 4; j += 2, m++) {
+                zig[j].x = (int)(axis[m].x + cs * (sub_struct[k]->i24 + 1));
+                zig[j].y = (int)(axis[m].y + sn * (sub_struct[k]->i24 + 1));
+                zig[j + 1].x = (int)(axis[m].x - cs * (sub_struct[k]->i24 + 1));
+                zig[j + 1].y = (int)(axis[m].y - sn * (sub_struct[k]->i24 + 1));
+            }
+            p->setPen(pen);
+            p->setBrush(brush);
+            p->moveTo(zig[0].x, zig[0].y);
+            for (j = 0; j < 4 * sub_struct[k]->i20 + 3; j++)
+                p->lineTo(zig[j].x, zig[j].y);
+            p->moveTo(zig[0].x, zig[0].y);
+            p->lineTo((int)SX(TH[i][0]), (int)SY(TH[i][1]));
+        }
+        pen.setStyle(Qt::SolidLine);
+        if (adjust_key == 12 && i == PHY_NO)
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+        else
+            pen.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+        if (adjust_key == 12 && i == PHY_NO)
+            brush.setColor(QColor(gn_FocusColor, 0xffffffff));
+        else
+            brush.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+        brush.setStyle(Qt::SolidPattern);
+        p->setPen(pen);
+        p->setBrush(brush);
+        FIXED_END_MARK(sub_struct[k]->i12, TH[i][0], TH[i][1])
+    }
+    p->setPen(pen0);
+    p->setBrush(brush0);
+    if (s_runPainter == 0)
+        p->end();
+}
+#undef FIXED_END_MARK
+
+/* The four corner handles of the selected box, table[PHY_NO]. */
+#define CORNER_MARKS(t) \
+    s_painter->Rectangle((int)(SX(t[PHY_NO][0]) - 4.0), (int)(SY(t[PHY_NO][3]) - 4.0), \
+                         (int)(SX(t[PHY_NO][0]) + 4.0), (int)(SY(t[PHY_NO][3]) + 4.0)); \
+    s_painter->Rectangle((int)(SX(t[PHY_NO][2]) - 4.0), (int)(SY(t[PHY_NO][3]) - 4.0), \
+                         (int)(SX(t[PHY_NO][2]) + 4.0), (int)(SY(t[PHY_NO][3]) + 4.0)); \
+    s_painter->Rectangle((int)(SX(t[PHY_NO][0]) - 4.0), (int)(SY(t[PHY_NO][1]) - 4.0), \
+                         (int)(SX(t[PHY_NO][0]) + 4.0), (int)(SY(t[PHY_NO][1]) + 4.0)); \
+    s_painter->Rectangle((int)(SX(t[PHY_NO][2]) - 4.0), (int)(SY(t[PHY_NO][1]) - 4.0), \
+                         (int)(SX(t[PHY_NO][2]) + 4.0), (int)(SY(t[PHY_NO][1]) + 4.0));
+
+/* The magnetic fields (BA: a rectangle or, for |[4]| >= 5, a circle in
+ * the box [0],[1] to [2],[3]), filled with crosses (into the screen) or
+ * dots by the sign of [4] * [5]. adjust_key 5. */
+void Draw_BA()
+{
+    double x, y;
+    s_painter->begin(s_staticPixmap);
+    QPen pen0(s_painter->pen());
+    QPen pen(s_painter->pen());
+    QBrush brush0(s_painter->brush());
+    QBrush brush(s_painter->brush());
+    for (int i = 0; BA_name[i] != ""; i++) {
+        int k = sub_struct_name_to_index(BA_name[i]);
+        if (sub_struct[k]->i8 == 0)
+            continue;
+        setLineStyle(pen, sub_struct[k]->i12);
+        pen.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+        brush.setStyle(Qt::NoBrush);
+        if (fabs(BA[i][4]) < 5.0) {
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            s_painter->Rectangle((int)SX(BA[i][0]), (int)SY(BA[i][3]),
+                                 (int)SX(BA[i][2]), (int)SY(BA[i][1]));
+            if (sub_struct[k]->i16 != 0) {
+                pen.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+                if (sub_struct[k]->i16 == 1) {
+                    pen.setStyle(Qt::SolidLine);
+                    pen.setWidth(1);
+                }
+                if (sub_struct[k]->i16 == 2) {
+                    pen.setStyle(Qt::SolidLine);
+                    pen.setWidth(2);
+                }
+                s_painter->setPen(pen);
+                for (x = SX(BA[i][0]) + 5.0; x < SX(BA[i][2]) - 10.0; x += 2 * sub_struct[k]->i24) {
+                    for (y = SY(BA[i][3]) + 10.0; y < SY(BA[i][1]) - 10.0; y += 2 * sub_struct[k]->i24) {
+                        if (BA[i][4] * BA[i][5] < 0.0) {
+                            s_painter->moveTo((int)x, (int)y);
+                            s_painter->lineTo((int)(x + sub_struct[k]->i24 * 0.7 + 0.5),
+                                              (int)(y - sub_struct[k]->i24 * 0.7 + 0.5));
+                            s_painter->moveTo((int)x, (int)(y - sub_struct[k]->i24 * 0.6 + 0.5));
+                            s_painter->lineTo((int)(x + sub_struct[k]->i24 * 0.7 + 0.5),
+                                              (int)(y + sub_struct[k]->i24 * 0.1 + 0.5));
+                        } else {
+                            if (sub_struct[k]->i16 == 1)
+                                s_painter->Ellipse((int)(x - 1.0), (int)(y + 1.0),
+                                                   (int)(x + 1.0), (int)(y - 1.0));
+                            if (sub_struct[k]->i16 == 2) {
+                                pen.setStyle(Qt::SolidLine);
+                                pen.setWidth(1);
+                                brush.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+                                brush.setStyle(Qt::SolidPattern);
+                                s_painter->setPen(pen);
+                                s_painter->setBrush(brush);
+                                s_painter->Ellipse((int)(x - 2.0), (int)(y + 2.0),
+                                                   (int)(x + 2.0), (int)(y - 2.0));
+                            }
+                        }
+                    }
+                }
+            }
+            if (adjust_key == 5 && i == PHY_NO) {
+                pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+                pen.setStyle(Qt::SolidLine);
+                pen.setWidth(1);
+                brush.setStyle(Qt::NoBrush);
+                s_painter->setPen(pen);
+                s_painter->setBrush(brush);
+                s_painter->Rectangle((int)SX(BA[PHY_NO][0]), (int)SY(BA[PHY_NO][3]),
+                                     (int)SX(BA[PHY_NO][2]), (int)SY(BA[PHY_NO][1]));
+                brush.setColor(QColor(gn_FocusColor, 0xffffffff));
+                pen.setColor(QColor(~gn_FocusColor, 0xffffffff));
+                brush.setStyle(Qt::SolidPattern);
+                s_painter->setPen(pen);
+                s_painter->setBrush(brush);
+                CORNER_MARKS(BA)
+            }
+        } else {
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            s_painter->Ellipse((int)SX(BA[i][0]), (int)SY(BA[i][3]),
+                               (int)SX(BA[i][2]), (int)SY(BA[i][1]));
+            if (sub_struct[k]->i16 != 0) {
+                pen.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+                if (sub_struct[k]->i16 == 1) {
+                    pen.setStyle(Qt::SolidLine);
+                    pen.setWidth(1);
+                }
+                if (sub_struct[k]->i16 == 2) {
+                    pen.setStyle(Qt::SolidLine);
+                    pen.setWidth(2);
+                }
+                s_painter->setPen(pen);
+                for (x = SX(BA[i][0]); x < SX(BA[i][2]); x += 2 * sub_struct[k]->i24) {
+                    for (y = SY(BA[i][3]); y < SY(BA[i][1]); y += 2 * sub_struct[k]->i24) {
+                        if (sqrt(vlpow(x - (CENTRX + SX(BA[i][0]) + BA[i][2] / ENLARGE) / 2.0, 2)
+                                 + vlpow(y - (CENTRY + SY(BA[i][1]) - BA[i][3] / ENLARGE) / 2.0, 2))
+                            < (BA[i][2] - BA[i][0]) / 2.0 / ENLARGE - 5.0) {
+                            if (BA[i][4] * BA[i][5] < 0.0) {
+                                s_painter->moveTo((int)x, (int)y);
+                                s_painter->lineTo((int)(x + sub_struct[k]->i24 * 0.7 + 0.5),
+                                                  (int)(y - sub_struct[k]->i24 * 0.7 + 0.5));
+                                s_painter->moveTo((int)x, (int)(y - sub_struct[k]->i24 * 0.6 + 0.5));
+                                s_painter->lineTo((int)(x + sub_struct[k]->i24 * 0.7 + 0.5),
+                                                  (int)(y + sub_struct[k]->i24 * 0.1 + 0.5));
+                            } else {
+                                if (sub_struct[k]->i16 == 1)
+                                    s_painter->Ellipse((int)(x - 1.0), (int)(y + 1.0),
+                                                       (int)(x + 1.0), (int)(y - 1.0));
+                                if (sub_struct[k]->i16 == 2) {
+                                    pen.setStyle(Qt::SolidLine);
+                                    pen.setWidth(1);
+                                    brush.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+                                    brush.setStyle(Qt::SolidPattern);
+                                    s_painter->setPen(pen);
+                                    s_painter->setBrush(brush);
+                                    s_painter->Ellipse((int)(x - 2.0), (int)(y + 2.0),
+                                                       (int)(x + 2.0), (int)(y - 2.0));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (adjust_key == 5 && i == PHY_NO) {
+                pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+                pen.setStyle(Qt::SolidLine);
+                pen.setWidth(1);
+                brush.setStyle(Qt::NoBrush);
+                s_painter->setPen(pen);
+                s_painter->setBrush(brush);
+                s_painter->Ellipse((int)SX(BA[i][0]), (int)SY(BA[i][3]),
+                                   (int)SX(BA[i][2]), (int)SY(BA[i][1]));
+                brush.setColor(QColor(gn_FocusColor, 0xffffffff));
+                pen.setColor(QColor(~gn_FocusColor, 0xffffffff));
+                brush.setStyle(Qt::SolidPattern);
+                s_painter->setPen(pen);
+                s_painter->setBrush(brush);
+                CORNER_MARKS(BA)
+            }
+        }
+    }
+    s_painter->setPen(pen0);
+    s_painter->setBrush(brush0);
+    s_painter->end();
+}
+
+/* The uniform electric fields (EA: the box [0],[1] to [2],[3], the
+ * direction [4] and the strength [5]); a negative strength turns the
+ * lines round, a zero one leaves the frame. adjust_key 3. (vendor: that
+ * frame is drawn at EA[PHY_NO], not at the field's own place.) */
+void Draw_EA()
+{
+    s_painter->begin(s_staticPixmap);
+    QPen pen0(s_painter->pen());
+    QPen pen(s_painter->pen());
+    QBrush brush0(s_painter->brush());
+    QBrush brush(s_painter->brush());
+    for (int i = 0; EA_name[i] != ""; i++) {
+        int k = sub_struct_name_to_index(EA_name[i]);
+        if (sub_struct[k]->i8 == 0)
+            continue;
+        if (EA[i][5] > 1e-100) {
+            _z_line((int)SX(EA[i][0]), (int)SY(EA[i][3]), (int)SX(EA[i][2]), (int)SY(EA[i][1]),
+                    EA[i][4], sub_struct[k]->i28, sub_struct[k]->i32, sub_struct[k]->i36,
+                    sub_struct[k]->i40, sub_struct[k]->i12, sub_struct[k]->i16,
+                    sub_struct[k]->i20, sub_struct[k]->i24);
+        } else if (EA[i][5] < -1e-100) {
+            double a;
+            if (EA[i][4] >= 0.0)
+                a = EA[i][4] - 3.141592653589793;
+            else
+                a = EA[i][4] + 3.141592653589793;
+            _z_line((int)SX(EA[i][0]), (int)SY(EA[i][3]), (int)SX(EA[i][2]), (int)SY(EA[i][1]),
+                    a, sub_struct[k]->i28, sub_struct[k]->i32, sub_struct[k]->i36,
+                    sub_struct[k]->i40, sub_struct[k]->i12, sub_struct[k]->i16,
+                    sub_struct[k]->i20, sub_struct[k]->i24);
+        } else if (sub_struct[k]->i12 != 0) {
+            brush.setStyle(Qt::NoBrush);
+            pen.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+            setFieldLineStyle(pen, sub_struct[k]->i12);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            s_painter->Rectangle((int)SX(EA[PHY_NO][0]), (int)SY(EA[PHY_NO][3]),
+                                 (int)SX(EA[PHY_NO][2]), (int)SY(EA[PHY_NO][1]));
+        }
+        if (adjust_key == 3 && i == PHY_NO) {
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+            pen.setStyle(Qt::SolidLine);
+            brush.setStyle(Qt::NoBrush);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            s_painter->Rectangle((int)SX(EA[PHY_NO][0]), (int)SY(EA[PHY_NO][3]),
+                                 (int)SX(EA[PHY_NO][2]), (int)SY(EA[PHY_NO][1]));
+            pen.setColor(QColor(~gn_FocusColor, 0xffffffff));
+            brush.setColor(QColor(gn_FocusColor, 0xffffffff));
+            brush.setStyle(Qt::SolidPattern);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            CORNER_MARKS(EA)
+        }
+    }
+    s_painter->setPen(pen0);
+    s_painter->setBrush(brush0);
+    s_painter->end();
+}
+
+/* The point charges (EE: position and charge): a disc with a plus or a
+ * minus sign. adjust_key 2. */
+void Draw_E()
+{
+    s_painter->begin(s_staticPixmap);
+    QPen pen0(s_painter->pen());
+    QPen pen(s_painter->pen());
+    QBrush brush0(s_painter->brush());
+    QBrush brush(s_painter->brush());
+    for (int i = 0; EE_name[i] != ""; i++) {
+        int x = (int)SX(EE[i][0]);
+        int y = (int)SY(EE[i][1]);
+        int k = sub_struct_name_to_index(EE_name[i]);
+        if (sub_struct[k]->i8 == 0)
+            continue;
+        setLineStyle(pen, sub_struct[k]->i12);
+        pen.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+        brush.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+        if (sub_struct[k]->i16 == 0)
+            brush.setStyle(Qt::NoBrush);
+        else if (sub_struct[k]->i16 == 1)
+            brush.setStyle(Qt::SolidPattern);
+        s_painter->setPen(pen);
+        s_painter->setBrush(brush);
+        s_painter->Ellipse(x - sub_struct[k]->i24, y - sub_struct[k]->i24,
+                           x + sub_struct[k]->i24, y + sub_struct[k]->i24);
+        pen.setColor(QColor(sub_struct[k]->i36, 0xffffffff));
+        pen.setStyle(Qt::SolidLine);
+        pen.setWidth(1);
+        brush.setColor(QColor(sub_struct[k]->i36, 0xffffffff));
+        brush.setStyle(Qt::SolidPattern);
+        s_painter->setPen(pen);
+        s_painter->setBrush(brush);
+        if (EE[i][2] >= 0.0) {
+            s_painter->Rectangle((int)(x - sub_struct[k]->i24 * 0.6 + 0.5),
+                                 (int)(y - sub_struct[k]->i24 * 0.1 + 0.5),
+                                 (int)(x + sub_struct[k]->i24 * 0.6 + 0.5),
+                                 (int)(y + sub_struct[k]->i24 * 0.1 + 0.5));
+            s_painter->Rectangle((int)(x - sub_struct[k]->i24 * 0.1 + 0.5),
+                                 (int)(y - sub_struct[k]->i24 * 0.6 + 0.5),
+                                 (int)(x + sub_struct[k]->i24 * 0.1 + 0.5),
+                                 (int)(y + sub_struct[k]->i24 * 0.6 + 0.5));
+        } else {
+            s_painter->Rectangle((int)(x - sub_struct[k]->i24 * 0.6 + 0.5),
+                                 (int)(y - sub_struct[k]->i24 * 0.1 + 0.5),
+                                 (int)(x + sub_struct[k]->i24 * 0.6 + 0.5),
+                                 (int)(y + sub_struct[k]->i24 * 0.1 + 0.5));
+        }
+        if (adjust_key == 2 && i == PHY_NO) {
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+            pen.setStyle(Qt::SolidLine);
+            pen.setWidth(1);
+            brush.setStyle(Qt::NoBrush);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            s_painter->Ellipse(x - sub_struct[k]->i24, y - sub_struct[k]->i24,
+                               x + sub_struct[k]->i24, y + sub_struct[k]->i24);
+        }
+    }
+    s_painter->setPen(pen0);
+    s_painter->setBrush(brush0);
+    s_painter->end();
+}
+
+/* The attracting masses (MMM), labelled M or m (i20 1 or 2).
+ * adjust_key 6. (vendor: the label's width is computed and not used.) */
+void Draw_M()
+{
+    s_painter->begin(s_staticPixmap);
+    QPen pen0(s_painter->pen());
+    QPen pen(s_painter->pen());
+    QBrush brush0(s_painter->brush());
+    QBrush brush(s_painter->brush());
+    for (int i = 0; i < 20; i++) {
+        if (MMM_name[i] == "")
+            break;
+        int x = (int)SX(MMM[i][0]);
+        int y = (int)SY(MMM[i][1]);
+        int k = sub_struct_name_to_index(MMM_name[i]);
+        if (sub_struct[k]->i8 == 0)
+            continue;
+        setLineStyle(pen, sub_struct[k]->i12);
+        pen.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+        brush.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+        if (sub_struct[k]->i16 == 0)
+            brush.setStyle(Qt::NoBrush);
+        else if (sub_struct[k]->i16 == 1)
+            brush.setStyle(Qt::SolidPattern);
+        s_painter->setPen(pen);
+        s_painter->setBrush(brush);
+        s_painter->Ellipse(x - sub_struct[k]->i24, y - sub_struct[k]->i24,
+                           x + sub_struct[k]->i24, y + sub_struct[k]->i24);
+        pen.setColor(QColor(sub_struct[k]->i36, 0xffffffff));
+        brush.setStyle(Qt::NoBrush);
+        s_painter->setPen(pen);
+        s_painter->setBrush(brush);
+        QFont font0(s_painter->font());
+        QFont font(s_painter->font());
+        if (sub_struct[k]->i24 < 6) {
+            font.setPointSize(12);
+            s_painter->setFont(font);
+        }
+        if (sub_struct[k]->i20 == 0) {
+        } else if (sub_struct[k]->i20 == 1) {
+            s_painter->fontMetrics().width("M", -1);
+            s_painter->drawText(QRect(QPoint(x - sub_struct[k]->i24, y - sub_struct[k]->i24),
+                                      QPoint(x + sub_struct[k]->i24, y + sub_struct[k]->i24)),
+                                Qt::AlignCenter, "M");
+        } else if (sub_struct[k]->i20 == 2) {
+            s_painter->fontMetrics().width("m", -1);
+            s_painter->drawText(QRect(QPoint(x - sub_struct[k]->i24, y - sub_struct[k]->i24),
+                                      QPoint(x + sub_struct[k]->i24, y + sub_struct[k]->i24)),
+                                Qt::AlignCenter, "m");
+        }
+        if (sub_struct[k]->i24 < 6)
+            s_painter->setFont(font0);
+        if (adjust_key == 6 && PHY_NO == i) {
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+            pen.setStyle(Qt::SolidLine);
+            pen.setWidth(1);
+            brush.setStyle(Qt::NoBrush);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            s_painter->Ellipse(x - sub_struct[k]->i24, y - sub_struct[k]->i24,
+                               x + sub_struct[k]->i24, y + sub_struct[k]->i24);
+        }
+    }
+    s_painter->setPen(pen0);
+    s_painter->setBrush(brush0);
+    s_painter->end();
+}
+
+/* The resisting media (ZZ: the box [0],[1] to [2],[3]), optionally
+ * sprinkled with dots at random places. adjust_key 7. (vendor: a box
+ * without width, or 1 pixel high, divides by zero there.) */
+void Draw_Z()
+{
+    s_painter->begin(s_staticPixmap);
+    QPen pen0(s_painter->pen());
+    QPen pen(s_painter->pen());
+    QBrush brush0(s_painter->brush());
+    QBrush brush(s_painter->brush());
+    for (int i = 0; ZZ_name[i] != ""; i++) {
+        int k = sub_struct_name_to_index(ZZ_name[i]);
+        if (sub_struct[k]->i8 == 0)
+            continue;
+        setLineStyle(pen, sub_struct[k]->i12);
+        pen.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+        brush.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+        if (sub_struct[k]->i16 == 0)
+            brush.setStyle(Qt::NoBrush);
+        if (sub_struct[k]->i16 == 1)
+            brush.setStyle(Qt::SolidPattern);
+        s_painter->setPen(pen);
+        s_painter->setBrush(brush);
+        s_painter->Rectangle((int)SX(ZZ[i][0]), (int)SY(ZZ[i][3]),
+                             (int)SX(ZZ[i][2]), (int)SY(ZZ[i][1]));
+        if (sub_struct[k]->i20 == 1) {
+            pen.setStyle(Qt::SolidLine);
+            pen.setWidth(1);
+            pen.setColor(QColor(sub_struct[k]->i36, 0xffffffff));
+            brush.setColor(QColor(sub_struct[k]->i36, 0xffffffff));
+            brush.setStyle(Qt::SolidPattern);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            int n = (int)(fabs((ZZ[i][0] / ENLARGE - ZZ[i][2] / ENLARGE)
+                               * (ZZ[i][1] / ENLARGE - ZZ[i][3] / ENLARGE))
+                          / 1000.0 / 20.0 * sub_struct[k]->i24 * 2.0);
+            srand(time(0));
+            for (int j = 0; j < n; j++) {
+                int rx = rand() % abs((int)(ZZ[i][0] / ENLARGE - ZZ[i][2] / ENLARGE));
+                int ry = rand() % (abs((int)(ZZ[i][1] / ENLARGE - ZZ[i][3] / ENLARGE)) - 1);
+                s_painter->Rectangle((int)(SX(ZZ[i][0]) + rx), (int)(SY(ZZ[i][3]) + ry),
+                                     (int)(SX(ZZ[i][0]) + rx + 1.0 + rand() % 2),
+                                     (int)(SY(ZZ[i][3]) + ry + 1.0 + rand() % 2));
+            }
+        }
+        if (adjust_key == 7 && i == PHY_NO) {
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+            pen.setStyle(Qt::SolidLine);
+            pen.setWidth(1);
+            brush.setStyle(Qt::NoBrush);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            s_painter->Rectangle((int)SX(ZZ[PHY_NO][0]), (int)SY(ZZ[PHY_NO][3]),
+                                 (int)SX(ZZ[PHY_NO][2]), (int)SY(ZZ[PHY_NO][1]));
+            pen.setColor(QColor(~gn_FocusColor, 0xffffffff));
+            brush.setStyle(Qt::SolidPattern);
+            brush.setColor(QColor(gn_FocusColor, 0xffffffff));
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            CORNER_MARKS(ZZ)
+        }
+    }
+    s_painter->setPen(pen0);
+    s_painter->setBrush(brush0);
+    s_painter->end();
+}
+#undef CORNER_MARKS
+
+/* The pulleys (hua_lun): the wheel (i12) and its half-size axle (i16); in
+ * a filled wheel, a hollow axle is filled with the background colour.
+ * adjust_key 21. */
+void Draw_hua_lun()
+{
+    s_painter->begin(s_staticPixmap);
+    QPen pen0(s_painter->pen());
+    QPen pen(s_painter->pen());
+    QBrush brush0(s_painter->brush());
+    QBrush brush(s_painter->brush());
+    for (int i = 0; i < 20; i++) {
+        if (hua_lun[i].i0 == 0)
+            break;
+        int x = (int)SX(hua_lun[i].d8);
+        int y = (int)SY(hua_lun[i].d16);
+        int k = sub_struct_name_to_index(hua_lun[i].s28);
+        if (sub_struct[k]->i12 != 0) {
+            pen.setStyle(Qt::SolidLine);
+            pen.setWidth(1);
+            pen.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+            brush.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+            if (sub_struct[k]->i12 == 1)
+                brush.setStyle(Qt::NoBrush);
+            if (sub_struct[k]->i12 == 2)
+                brush.setStyle(Qt::SolidPattern);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            s_painter->Ellipse(x - sub_struct[k]->i24, y - sub_struct[k]->i24,
+                               x + sub_struct[k]->i24, y + sub_struct[k]->i24);
+        }
+        if (sub_struct[k]->i16 != 0) {
+            pen.setStyle(Qt::SolidLine);
+            pen.setWidth(1);
+            pen.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+            brush.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+            if (sub_struct[k]->i16 == 1) {
+                if (sub_struct[k]->i12 == 2) {
+                    brush.setColor(QColor(gndcolor, 0xffffffff));
+                    brush.setStyle(Qt::SolidPattern);
+                } else {
+                    brush.setStyle(Qt::NoBrush);
+                }
+            }
+            if (sub_struct[k]->i16 == 2)
+                brush.setStyle(Qt::SolidPattern);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            s_painter->Ellipse((int)(x - sub_struct[k]->i24 * 0.5), (int)(y - sub_struct[k]->i24 * 0.5),
+                               (int)(x + sub_struct[k]->i24 * 0.5), (int)(y + sub_struct[k]->i24 * 0.5));
+        }
+        if (adjust_key == 21 && PHY_NO == i) {
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+            pen.setStyle(Qt::SolidLine);
+            brush.setStyle(Qt::NoBrush);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            s_painter->Ellipse(x - sub_struct[k]->i24, y - sub_struct[k]->i24,
+                               x + sub_struct[k]->i24, y + sub_struct[k]->i24);
+        }
+    }
+    s_painter->setPen(pen0);
+    s_painter->setBrush(brush0);
+    s_painter->end();
+}
+
+/* The nails (ding_zi), with a dot (i20 1) or a cross (2) in the middle.
+ * adjust_key 20. (vendor: a nail without a sub_struct prints "error" and
+ * goes on with index -1.) */
+void Draw_ding_zi()
+{
+    s_painter->begin(s_staticPixmap);
+    QPen pen0(s_painter->pen());
+    QPen pen(s_painter->pen());
+    QBrush brush0(s_painter->brush());
+    QBrush brush(s_painter->brush());
+    for (int i = 0; i < 20; i++) {
+        if (ding_zi[i].i0 == 0)
+            break;
+        int x = (int)SX(ding_zi[i].d8);
+        int y = (int)SY(ding_zi[i].d16);
+        int k = sub_struct_name_to_index(ding_zi[i].s24);
+        if (k == -1)
+            printf("error\n");
+        setLineStyle(pen, sub_struct[k]->i12);
+        pen.setColor(QColor(sub_struct[k]->i28, 0xffffffff));
+        brush.setColor(QColor(sub_struct[k]->i32, 0xffffffff));
+        if (sub_struct[k]->i16 == 0)
+            brush.setStyle(Qt::NoBrush);
+        else if (sub_struct[k]->i16 == 1)
+            brush.setStyle(Qt::SolidPattern);
+        s_painter->setPen(pen);
+        s_painter->setBrush(brush);
+        s_painter->Ellipse((int)(x - sub_struct[k]->i24 * 0.5), (int)(y - sub_struct[k]->i24 * 0.5),
+                           (int)(x + sub_struct[k]->i24 * 0.5), (int)(y + sub_struct[k]->i24 * 0.5));
+        if (sub_struct[k]->i20 != 0) {
+            pen.setColor(QColor(sub_struct[k]->i36, 0xffffffff));
+            pen.setWidth(1);
+            pen.setStyle(Qt::SolidLine);
+            brush.setStyle(Qt::SolidPattern);
+            brush.setColor(QColor(sub_struct[k]->i36, 0xffffffff));
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            if (sub_struct[k]->i20 == 1)
+                s_painter->Ellipse(x - 1, y - 1, x + 1, y + 1);
+            if (sub_struct[k]->i20 == 2) {
+                s_painter->moveTo((int)(x - sub_struct[k]->i24 * 0.5 * 0.5),
+                                  (int)(y - sub_struct[k]->i24 * 0.5 * 0.5));
+                s_painter->lineTo((int)(x + sub_struct[k]->i24 * 0.5 * 0.5 + 0.5),
+                                  (int)(y + sub_struct[k]->i24 * 0.5 * 0.5 + 0.5));
+                s_painter->moveTo((int)(x + sub_struct[k]->i24 * 0.5 * 0.5 + 0.5),
+                                  (int)(y - sub_struct[k]->i24 * 0.5 * 0.5));
+                s_painter->lineTo((int)(x - sub_struct[k]->i24 * 0.5 * 0.5),
+                                  (int)(y + sub_struct[k]->i24 * 0.5 * 0.5 + 0.5));
+            }
+        }
+        if (adjust_key == 20 && PHY_NO == i) {
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+            pen.setStyle(Qt::SolidLine);
+            brush.setStyle(Qt::NoBrush);
+            s_painter->setPen(pen);
+            s_painter->setBrush(brush);
+            s_painter->Ellipse((int)(x - sub_struct[k]->i24 * 0.5), (int)(y - sub_struct[k]->i24 * 0.5),
+                               (int)(x + sub_struct[k]->i24 * 0.5), (int)(y + sub_struct[k]->i24 * 0.5));
+        }
+    }
+    s_painter->setPen(pen0);
+    s_painter->setBrush(brush0);
+    s_painter->end();
+}
+
+/* A program variable's value as a number, 0 when there is none of that
+ * name (inline in the vendor's code, which looks the name up twice). */
+static inline double bl_value(const QString& name)
+{
+    if (myallbl.nametoindex(name) == -1)
+        return 0.0;
+    return myallbl.b[myallbl.nametoindex(name)].value.toDouble();
+}
+
+/* The fixed points' arrows (i48): s92 and s96 name the variables with the
+ * components, or (i44) with the length and the direction; d32 is the
+ * length of 20 pixels. */
+void Draw_gdd_v(int)
+{
+    VLMPainter* p = s_runPainter;
+    if (!p) {
+        p = s_painter;
+        p->begin(s_dynamicPixmap);
+    }
+    QPen pen0(p->pen());
+    QPen pen(p->pen());
+    QBrush brush0(p->brush());
+    QBrush brush(p->brush());
+    double vx, vy, v, a, len;
+    for (int i = 0; i < 100; i++) {
+        if (gu_ding_dian[i].i0 == 0)
+            break;
+        if (gu_ding_dian[i].i48 == 0)
+            continue;
+        pen.setColor(QColor(gu_ding_dian[i].i40, 0xffffffff));
+        if (gu_ding_dian[i].i44 == 0) {
+            vx = bl_value(gu_ding_dian[i].s92);
+            vy = bl_value(gu_ding_dian[i].s96);
+            if (vx == 0.0) {
+                if (vy > 0.0)
+                    a = 1.5707963267948966;
+                else if (vy < 0.0)
+                    a = 4.71238898038469;
+                else
+                    a = 0.0;
+            } else {
+                a = atan(vy / vx);
+                if (vx < 0.0)
+                    a += 3.141592653589793;
+            }
+            v = sqrt(vlpow(vx, 2) + vlpow(vy, 2));
+        } else {
+            v = bl_value(gu_ding_dian[i].s92);
+            a = bl_value(gu_ding_dian[i].s96);
+        }
+        len = v / gu_ding_dian[i].d32 * 20.0;
+        if (len > 1200.0)
+            len = 1200.0;
+        p->setPen(pen);
+        p->setBrush(brush);
+        if (v > 1e-08) {
+            int x = (int)(SX(gu_ding_dian[i].d8) + 0.5);
+            int y = (int)(SY(gu_ding_dian[i].d16) + 0.5);
+            p->moveTo(x, y);
+            double ex = x + len * cos(a);
+            double ey = y - len * sin(a);
+            p->lineTo((int)(ex + 0.5), (int)(ey + 0.5));
+            p->moveTo((int)ex, (int)ey);
+            p->lineTo((int)(ex - 14.0 * cos(a + 0.22)), (int)(ey + 14.0 * sin(a + 0.22)));
+            p->moveTo((int)ex, (int)ey);
+            p->lineTo((int)(ex - 14.0 * cos(a - 0.22)), (int)(ey + 14.0 * sin(a - 0.22)));
+        }
+    }
+    p->setPen(pen0);
+    p->setBrush(brush0);
+    if (!s_runPainter)
+        p->end();
+}
+
 /* The text boxes (zhu_shi_s; at most 100, to the first unused one), into
  * the static pixmap: each line of the box under the previous one, in the
  * box's colour and size; the box being adjusted (adjust_key 1000) gets a
@@ -766,6 +2948,746 @@ void drawStaticObj()
     Draw_BA();
     Draw_TB();
     Draw_CT();
+}
+
+/* The dotted lines of the measurements that show them (i4): between the
+ * two objects of a distance (kind 2), along the two sides of an angle
+ * (kind 3). Each end is a moving object (1) or a fixed point (2).
+ * (vendor: a line is only solid again for the pen, not on the canvas; an
+ * end of neither kind keeps the last measurement's place.) */
+void Draw_du_lianxian(int)
+{
+    VLMPainter* p = s_runPainter;
+    if (!p) {
+        p = s_painter;
+        p->begin(s_dynamicPixmap);
+    }
+    QPen pen0(p->pen());
+    QPen pen(p->pen());
+    pen.setWidth(1);
+    double x1 = 0.0, y1 = 0.0, x2 = 0.0, y2 = 0.0, x3 = 0.0, y3 = 0.0;
+    for (int i = 0; i < 100; i++) {
+        if (du_liang[i].i0 == 0)
+            break;
+        if (du_liang[i].i4 == 0)
+            continue;
+        if (du_liang[i].i0 == 2) {
+            if (du_liang[i].i40 == 1) {
+                x1 = s_obj[obj_name_to_index(1, du_liang[i].s76)].d152;
+                y1 = s_obj[obj_name_to_index(1, du_liang[i].s76)].d160;
+            } else if (du_liang[i].i40 == 2) {
+                x1 = gu_ding_dian[obj_name_to_index(2, du_liang[i].s76)].d8;
+                y1 = gu_ding_dian[obj_name_to_index(2, du_liang[i].s76)].d16;
+            }
+            if (du_liang[i].i48 == 1) {
+                x2 = s_obj[obj_name_to_index(1, du_liang[i].s80)].d152;
+                y2 = s_obj[obj_name_to_index(1, du_liang[i].s80)].d160;
+            } else if (du_liang[i].i48 == 2) {
+                x2 = gu_ding_dian[obj_name_to_index(2, du_liang[i].s80)].d8;
+                y2 = gu_ding_dian[obj_name_to_index(2, du_liang[i].s80)].d16;
+            }
+            pen.setColor(QColor(du_liang[i].i16, 0xffffffff));
+            pen.setStyle(Qt::DotLine);
+            p->setPen(pen);
+            p->moveTo((int)(SX(x1) + 0.5), (int)(SY(y1) + 0.5));
+            p->lineTo((int)(SX(x2) + 0.5), (int)(SY(y2) + 0.5));
+            pen.setStyle(Qt::SolidLine);
+        } else if (du_liang[i].i0 == 3) {
+            if (du_liang[i].i40 == 1) {
+                x1 = s_obj[obj_name_to_index(1, du_liang[i].s76)].d152;
+                y1 = s_obj[obj_name_to_index(1, du_liang[i].s76)].d160;
+            } else if (du_liang[i].i40 == 2) {
+                x1 = gu_ding_dian[obj_name_to_index(2, du_liang[i].s76)].d8;
+                y1 = gu_ding_dian[obj_name_to_index(2, du_liang[i].s76)].d16;
+            }
+            if (du_liang[i].i48 == 1) {
+                x2 = s_obj[obj_name_to_index(1, du_liang[i].s80)].d152;
+                y2 = s_obj[obj_name_to_index(1, du_liang[i].s80)].d160;
+            } else if (du_liang[i].i48 == 2) {
+                x2 = gu_ding_dian[obj_name_to_index(2, du_liang[i].s80)].d8;
+                y2 = gu_ding_dian[obj_name_to_index(2, du_liang[i].s80)].d16;
+            }
+            if (du_liang[i].i56 == 1) {
+                x3 = s_obj[obj_name_to_index(1, du_liang[i].s84)].d152;
+                y3 = s_obj[obj_name_to_index(1, du_liang[i].s84)].d160;
+            } else if (du_liang[i].i56 == 2) {
+                x3 = gu_ding_dian[obj_name_to_index(2, du_liang[i].s84)].d8;
+                y3 = gu_ding_dian[obj_name_to_index(2, du_liang[i].s84)].d16;
+            }
+            pen.setColor(QColor(du_liang[i].i16, 0xffffffff));
+            pen.setStyle(Qt::DotLine);
+            p->setPen(pen);
+            p->moveTo((int)(SX(x1) + 0.5), (int)(SY(y1) + 0.5));
+            p->lineTo((int)(SX(x2) + 0.5), (int)(SY(y2) + 0.5));
+            p->moveTo((int)(SX(x2) + 0.5), (int)(SY(y2) + 0.5));
+            p->lineTo((int)(SX(x3) + 0.5), (int)(SY(y3) + 0.5));
+            pen.setStyle(Qt::SolidLine);
+        }
+    }
+    p->setPen(pen0);
+    if (!s_runPainter)
+        p->end();
+}
+
+/* @0x5e6450 (44012 B): bring the program variables and the measurements up
+ * to date with the model.
+ *
+ * Variable 0 is the time. A variable with i4 == 3 is an object property,
+ * named "<object>.<property>"; i16 is the object's kind (1 a moving
+ * object, 2 EE, 3 EA, 5 BA, 6 MMM, 7 ZZ, 12 TH, 13 E_TH, 14 TB, 15 CT,
+ * 16 SH, 17 E_SH, 18 GAN, 19 E_GAN, 20 a nail, 21 a pulley). The values
+ * are text with 6 significant digits; write_bl_back reads them back.
+ * A BA field is a rectangle (|[4]| near 1) or a circle (near 10).
+ *
+ * Then each measurement (du_liang) is computed: kind 1 (or -1) a quantity
+ * of one object (i44: 100 x, y, distance and direction from the origin,
+ * 104 the same of the velocity, 108 of the acceleration, 112 of the
+ * force), 2 the distance of two objects, 3 the angle at the second of
+ * three, in degrees. One with a variable name (s64) sets that variable.
+ * tmp_du_liang gets a copy of the table, for write_bl_back to compare.
+ *
+ * (vendor: the name tables are read one entry past their end when all 20
+ * are used; a missing sub_struct prints "error" for some kinds only, and
+ * is then used as index -1.) */
+void jisuan_du_liang()
+{
+    QString front, end;
+    int i, k, n;
+    double x1 = 0, y1 = 0, x2 = 0, y2 = 0, x3 = 0, y3 = 0;
+    
+    myallbl.b[0].value = QString::number(PHY_t);
+    for (i = 0; i < myallbl.num; i++) {
+        if (myallbl.b[i].i4 != 3)
+            continue;
+        front = front_dot_end(0, myallbl.b[i].name);
+        end = front_dot_end(1, myallbl.b[i].name);
+        switch (myallbl.b[i].i16) {
+        case 1:
+            for (k = 0; k < 50; k++) {
+                if (s_obj[k].i0 == 0)
+                    break;
+                if (front == s_obj[k].s480) {
+                    if (end == "m")
+                        myallbl.b[i].value = QString::number(s_obj[k].d264);
+                    else if (end == "q")
+                        myallbl.b[i].value = QString::number(s_obj[k].d224);
+                    else if (end == "k")
+                        myallbl.b[i].value = QString::number(s_obj[k].d128);
+                    else if (end == "x")
+                        myallbl.b[i].value = QString::number(s_obj[k].d152);
+                    else if (end == "y")
+                        myallbl.b[i].value = QString::number(s_obj[k].d160);
+                    else if (end == "vx")
+                        myallbl.b[i].value = QString::number(s_obj[k].d168);
+                    else if (end == "vy")
+                        myallbl.b[i].value = QString::number(s_obj[k].d176);
+                    else if (end == "ax")
+                        myallbl.b[i].value = QString::number(s_obj[k].d184);
+                    else if (end == "ay")
+                        myallbl.b[i].value = QString::number(s_obj[k].d192);
+                    else if (end == "fx")
+                        myallbl.b[i].value = QString::number(s_obj[k].d272);
+                    else if (end == "fy")
+                        myallbl.b[i].value = QString::number(s_obj[k].d280);
+                    else if (end == "enable")
+                        myallbl.b[i].value = QString::number(s_obj[k].i116);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(s_obj[k].i120);
+                }
+            }
+            break;
+        case 2:
+            for (k = 0; EE_name[k] != "" && k != 20; k++)
+                if (front == EE_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "x")
+                        myallbl.b[i].value = QString::number(EE[k][0]);
+                    else if (end == "y")
+                        myallbl.b[i].value = QString::number(EE[k][1]);
+                    else if (end == "q")
+                        myallbl.b[i].value = QString::number(EE[k][2]);
+                    else if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        case 3:
+            for (k = 0; EA_name[k] != "" && k != 20; k++)
+                if (front == EA_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "top")
+                        myallbl.b[i].value = QString::number(EA[k][1]);
+                    else if (end == "bottom")
+                        myallbl.b[i].value = QString::number(EA[k][3]);
+                    else if (end == "left")
+                        myallbl.b[i].value = QString::number(EA[k][0]);
+                    else if (end == "right")
+                        myallbl.b[i].value = QString::number(EA[k][2]);
+                    else if (end == "e")
+                        myallbl.b[i].value = QString::number(EA[k][5]);
+                    else if (end == "deg")
+                        myallbl.b[i].value = QString::number(EA[k][4] * 57.29577951308232);
+                    else if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        case 5:
+            for (k = 0; BA_name[k] != "" && k != 20; k++)
+                if (front == BA_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (fabs(fabs(BA[k][4]) - 1) < 0.5) {
+                        if (end == "top")
+                            myallbl.b[i].value = QString::number(BA[k][1]);
+                        else if (end == "bottom")
+                            myallbl.b[i].value = QString::number(BA[k][3]);
+                        else if (end == "left")
+                            myallbl.b[i].value = QString::number(BA[k][0]);
+                        else if (end == "right")
+                            myallbl.b[i].value = QString::number(BA[k][2]);
+                        else if (end == "b")
+                            myallbl.b[i].value = QString::number(BA[k][5]);
+                        else if (end == "deg")
+                            myallbl.b[i].value = QString::number(BA[k][4]);
+                        else if (end == "enable")
+                            myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                        else if (end == "visible")
+                            myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                    } else if (fabs(fabs(BA[k][4]) - 10) < 0.5) {
+                        if (end == "x")
+                            myallbl.b[i].value = QString::number((BA[k][0] + BA[k][2]) * 0.5);
+                        else if (end == "y")
+                            myallbl.b[i].value = QString::number((BA[k][1] + BA[k][3]) * 0.5);
+                        else if (end == "r")
+                            myallbl.b[i].value = QString::number(fabs(BA[k][0] - BA[k][2]) * 0.5);
+                        else if (end == "b")
+                            myallbl.b[i].value = QString::number(BA[k][5]);
+                        else if (end == "deg")
+                            myallbl.b[i].value = QString::number(BA[k][4]);
+                        else if (end == "enable")
+                            myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                        else if (end == "visible")
+                            myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                    }
+                }
+            break;
+        case 6:
+            for (k = 0; MMM_name[k] != "" && k != 20; k++)
+                if (front == MMM_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "x")
+                        myallbl.b[i].value = QString::number(MMM[k][0]);
+                    else if (end == "y")
+                        myallbl.b[i].value = QString::number(MMM[k][1]);
+                    else if (end == "m")
+                        myallbl.b[i].value = QString::number(MMM[k][2]);
+                    else if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        case 7:
+            for (k = 0; ZZ_name[k] != "" && k != 20; k++)
+                if (front == ZZ_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "top")
+                        myallbl.b[i].value = QString::number(ZZ[k][1]);
+                    else if (end == "bottom")
+                        myallbl.b[i].value = QString::number(ZZ[k][3]);
+                    else if (end == "left")
+                        myallbl.b[i].value = QString::number(ZZ[k][0]);
+                    else if (end == "right")
+                        myallbl.b[i].value = QString::number(ZZ[k][2]);
+                    else if (end == "type")
+                        myallbl.b[i].value = QString::number(ZZ[k][6]);
+                    else if (end == "n")
+                        myallbl.b[i].value = QString::number(ZZ[k][4]);
+                    else if (end == "k")
+                        myallbl.b[i].value = QString::number(ZZ[k][5]);
+                    else if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        case 12:
+            for (k = 0; TH_name[k] != "" && k != 20; k++)
+                if (front == TH_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "x")
+                        myallbl.b[i].value = QString::number(TH[k][0]);
+                    else if (end == "y")
+                        myallbl.b[i].value = QString::number(TH[k][1]);
+                    else if (end == "k")
+                        myallbl.b[i].value = QString::number(TH[k][3]);
+                    else if (end == "l")
+                        myallbl.b[i].value = QString::number(TH[k][2]);
+                    else if (end == "type")
+                        myallbl.b[i].value = QString::number(TH[k][4]);
+                    else if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        case 13:
+            for (k = 0; E_TH_name[k] != "" && k != 20; k++)
+                if (front == E_TH_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "k")
+                        myallbl.b[i].value = QString::number(E_TH[k][3]);
+                    else if (end == "l")
+                        myallbl.b[i].value = QString::number(E_TH[k][2]);
+                    else if (end == "type")
+                        myallbl.b[i].value = QString::number(E_TH[k][4]);
+                    else if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        case 14:
+            for (k = 0; TB_name[k] != "" && k != 20; k++)
+                if (front == TB_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "x1")
+                        myallbl.b[i].value = QString::number(TB[k][5]);
+                    else if (end == "y1")
+                        myallbl.b[i].value = QString::number(TB[k][6]);
+                    else if (end == "x2")
+                        myallbl.b[i].value = QString::number(TB[k][7]);
+                    else if (end == "y2")
+                        myallbl.b[i].value = QString::number(TB[k][8]);
+                    else if (end == "u")
+                        myallbl.b[i].value = QString::number(TB[k][9]);
+                    else if (end == "u0")
+                        myallbl.b[i].value = QString::number(TB[k][10]);
+                    else if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        case 15:
+            for (k = 0; CT_name[k] != "" && k != 20; k++)
+                if (front == CT_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (n == -1)
+                        printf("error\n");
+                    if (end == "x")
+                        myallbl.b[i].value = QString::number(CT[k][0]);
+                    else if (end == "y")
+                        myallbl.b[i].value = QString::number(CT[k][1]);
+                    else if (end == "r")
+                        myallbl.b[i].value = QString::number(CT[k][4]);
+                    else if (end == "s_deg")
+                        myallbl.b[i].value = QString::number(CT[k][2]);
+                    else if (end == "e_deg")
+                        myallbl.b[i].value = QString::number(CT[k][3]);
+                    else if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        case 16:
+            for (k = 0; SH_name[k] != "" && k != 20; k++)
+                if (front == SH_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (n == -1)
+                        printf("error\n");
+                    if (end == "x")
+                        myallbl.b[i].value = QString::number(SH[k][0]);
+                    else if (end == "y")
+                        myallbl.b[i].value = QString::number(SH[k][1]);
+                    else if (end == "l")
+                        myallbl.b[i].value = QString::number(SH[k][2]);
+                    else if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        case 17:
+            for (k = 0; E_SH_name[k] != "" && k != 20; k++)
+                if (front == E_SH_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (n == -1)
+                        printf("error\n");
+                    if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        case 18:
+            for (k = 0; GAN_name[k] != "" && k != 20; k++)
+                if (front == GAN_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "x")
+                        myallbl.b[i].value = QString::number(GAN[k][0]);
+                    else if (end == "y")
+                        myallbl.b[i].value = QString::number(GAN[k][1]);
+                    else if (end == "l")
+                        myallbl.b[i].value = QString::number(GAN[k][2]);
+                    else if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        case 19:
+            for (k = 0; E_GAN_name[k] != "" && k != 20; k++)
+                if (front == E_GAN_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        case 20:
+            for (k = 0; ding_zi[k].i0 != 0 && k != 20; k++)
+                if (front == ding_zi[k].s24) {
+                    n = sub_struct_name_to_index(front);
+                    if (n == -1)
+                        printf("error\n");
+                    if (end == "x")
+                        myallbl.b[i].value = QString::number(ding_zi[k].d8);
+                    else if (end == "y")
+                        myallbl.b[i].value = QString::number(ding_zi[k].d16);
+                    else if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        case 21:
+            for (k = 0; hua_lun[k].i0 != 0 && k != 20; k++)
+                if (front == hua_lun[k].s28) {
+                    n = sub_struct_name_to_index(front);
+                    if (n == -1)
+                        printf("error\n");
+                    if (end == "x")
+                        myallbl.b[i].value = QString::number(hua_lun[k].d8);
+                    else if (end == "y")
+                        myallbl.b[i].value = QString::number(hua_lun[k].d16);
+                    else if (end == "enable")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i4);
+                    else if (end == "visible")
+                        myallbl.b[i].value = QString::number(sub_struct[n]->i8);
+                }
+            break;
+        }
+    }
+    for (i = 0; i < 100; i++) {
+        if (du_liang[i].i0 == 0)
+            break;
+        switch (du_liang[i].i0) {
+        case -1:
+        case 1:
+            if (du_liang[i].i40 == 1) {
+                n = obj_name_to_index(1, du_liang[i].s76);
+                switch (du_liang[i].i44) {
+                case 100:
+                    du_liang[i].s72 = QString::number(s_obj[n].d152);
+                    du_liang[i].d32 = s_obj[n].d152;
+                    break;
+                case 101:
+                    du_liang[i].s72 = QString::number(s_obj[n].d160);
+                    du_liang[i].d32 = s_obj[n].d160;
+                    break;
+                case 102:
+                    du_liang[i].d32 = sqrt(vlpow(s_obj[n].d152, 2) + vlpow(s_obj[n].d160, 2));
+                    du_liang[i].s72 = QString::number(du_liang[i].d32);
+                    break;
+                case 103:
+                    du_liang[i].d32 = xy_to_rad(s_obj[n].d152, s_obj[n].d160) * 57.29577951308232;
+                    du_liang[i].s72 = QString::number(du_liang[i].d32);
+                    break;
+                case 104:
+                    du_liang[i].s72 = QString::number(s_obj[n].d168);
+                    du_liang[i].d32 = s_obj[n].d168;
+                    break;
+                case 105:
+                    du_liang[i].s72 = QString::number(s_obj[n].d176);
+                    du_liang[i].d32 = s_obj[n].d176;
+                    break;
+                case 106:
+                    du_liang[i].d32 = sqrt(vlpow(s_obj[n].d168, 2) + vlpow(s_obj[n].d176, 2));
+                    du_liang[i].s72 = QString::number(du_liang[i].d32);
+                    break;
+                case 107:
+                    du_liang[i].d32 = xy_to_rad(s_obj[n].d168, s_obj[n].d176) * 57.29577951308232;
+                    du_liang[i].s72 = QString::number(du_liang[i].d32);
+                    break;
+                case 108:
+                    du_liang[i].s72 = QString::number(s_obj[n].d184);
+                    du_liang[i].d32 = s_obj[n].d184;
+                    break;
+                case 109:
+                    du_liang[i].s72 = QString::number(s_obj[n].d192);
+                    du_liang[i].d32 = s_obj[n].d192;
+                    break;
+                case 110:
+                    du_liang[i].d32 = sqrt(vlpow(s_obj[n].d184, 2) + vlpow(s_obj[n].d192, 2));
+                    du_liang[i].s72 = QString::number(du_liang[i].d32);
+                    break;
+                case 111:
+                    du_liang[i].d32 = xy_to_rad(s_obj[n].d184, s_obj[n].d192) * 57.29577951308232;
+                    du_liang[i].s72 = QString::number(du_liang[i].d32);
+                    break;
+                case 112:
+                    du_liang[i].s72 = QString::number(s_obj[n].d272);
+                    du_liang[i].d32 = s_obj[n].d272;
+                    break;
+                case 113:
+                    du_liang[i].s72 = QString::number(s_obj[n].d280);
+                    du_liang[i].d32 = s_obj[n].d280;
+                    break;
+                case 114:
+                    du_liang[i].d32 = sqrt(vlpow(s_obj[n].d272, 2) + vlpow(s_obj[n].d280, 2));
+                    du_liang[i].s72 = QString::number(du_liang[i].d32);
+                    break;
+                case 115:
+                    du_liang[i].d32 = xy_to_rad(s_obj[n].d272, s_obj[n].d280) * 57.29577951308232;
+                    du_liang[i].s72 = QString::number(du_liang[i].d32);
+                    break;
+                }
+            } else if (du_liang[i].i40 == 2) {
+                n = obj_name_to_index(2, du_liang[i].s76);
+                if (du_liang[i].i44 == 100) {
+                    du_liang[i].s72 = QString::number(gu_ding_dian[n].d8);
+                    du_liang[i].d32 = gu_ding_dian[n].d8;
+                } else if (du_liang[i].i44 == 101) {
+                    du_liang[i].s72 = QString::number(gu_ding_dian[n].d16);
+                    du_liang[i].d32 = gu_ding_dian[n].d16;
+                }
+            }
+            break;
+        case 2:
+            if (du_liang[i].i40 == 1) {
+                n = obj_name_to_index(1, du_liang[i].s76);
+                x1 = s_obj[n].d152;
+                y1 = s_obj[n].d160;
+            } else if (du_liang[i].i40 == 2) {
+                n = obj_name_to_index(2, du_liang[i].s76);
+                x1 = gu_ding_dian[n].d8;
+                y1 = gu_ding_dian[n].d16;
+            }
+            if (du_liang[i].i48 == 1) {
+                n = obj_name_to_index(1, du_liang[i].s80);
+                x2 = s_obj[n].d152;
+                y2 = s_obj[n].d160;
+            } else if (du_liang[i].i48 == 2) {
+                n = obj_name_to_index(2, du_liang[i].s80);
+                x2 = gu_ding_dian[n].d8;
+                y2 = gu_ding_dian[n].d16;
+            }
+            du_liang[i].d32 = sqrt(vlpow(x2 - x1, 2) + vlpow(y2 - y1, 2));
+            du_liang[i].s72 = QString::number(du_liang[i].d32);
+            break;
+        case 3: {
+            if (du_liang[i].i40 == 1) {
+                n = obj_name_to_index(1, du_liang[i].s76);
+                x1 = s_obj[n].d152;
+                y1 = s_obj[n].d160;
+            } else if (du_liang[i].i40 == 2) {
+                n = obj_name_to_index(2, du_liang[i].s76);
+                x1 = gu_ding_dian[n].d8;
+                y1 = gu_ding_dian[n].d16;
+            }
+            if (du_liang[i].i48 == 1) {
+                n = obj_name_to_index(1, du_liang[i].s80);
+                x2 = s_obj[n].d152;
+                y2 = s_obj[n].d160;
+            } else if (du_liang[i].i48 == 2) {
+                n = obj_name_to_index(2, du_liang[i].s80);
+                x2 = gu_ding_dian[n].d8;
+                y2 = gu_ding_dian[n].d16;
+            }
+            if (du_liang[i].i56 == 1) {
+                n = obj_name_to_index(1, du_liang[i].s84);
+                x3 = s_obj[n].d152;
+                y3 = s_obj[n].d160;
+            } else if (du_liang[i].i56 == 2) {
+                n = obj_name_to_index(2, du_liang[i].s84);
+                x3 = gu_ding_dian[n].d8;
+                y3 = gu_ding_dian[n].d16;
+            }
+            double a = xy_to_rad(x2 - x1, y2 - y1);
+            double b = xy_to_rad(x2 - x3, y2 - y3);
+            double c;
+            if (fabs(a - b) <= 3.141592653589793)
+                c = fabs(a - b);
+            else if (a < b)
+                c = fabs(a - b + 6.283185307179586);
+            else
+                c = fabs(b - a + 6.283185307179586);
+            c = c * 57.29577951308232;
+            du_liang[i].d32 = c;
+            du_liang[i].s72 = QString::number(c);
+            break;
+        }
+        }
+        if (du_liang[i].s64 != "") {
+            k = myallbl.nametoindex(du_liang[i].s64);
+            if (k != -1) {
+                myallbl.b[k].value = du_liang[i].s72;
+                if (du_liang[i].i0 == 1)
+                    myallbl.b[k].i4 = 1;
+                else if (du_liang[i].i0 == 2 || du_liang[i].i0 == 3)
+                    myallbl.b[k].i4 = 2;
+                myallbl.b[k].i8 = 0;
+                if (du_liang[i].i0 == 1)
+                    myallbl.b[k].i12 = 0;
+                else if (du_liang[i].i0 == 2)
+                    myallbl.b[k].i12 = 3;
+                else if (du_liang[i].i0 == 3)
+                    myallbl.b[k].i12 = 1;
+            }
+        }
+    }
+    for (i = 0; i < 100; i++)
+        tmp_du_liang[i] = du_liang[i];
+}
+
+/* @0x5f475c (4684 B): the value of an object property named by a text
+ * "<kind>,<name>,<property>" (',' or the full-width '，'): kind 运动对象
+ * or 辅助点. Before the first step the start position and velocity are
+ * used. The value is rounded to text_out_bit digits; anything unknown is
+ * 0. (vendor: the text is cut in its GBK bytes, but the length compared
+ * with is the QString's, so the tail of a Chinese name is lost.) */
+double text_obj_bl(QString s)
+{
+    QString kind, name, prop;
+    QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(s);
+    char num[50];
+    char a[100];
+    char b[100];
+    char c[100];
+    char src[400];
+    unsigned int i;
+    int j, k, n;
+    double v;
+
+    strcpy(src, cs.data());
+    i = 0;
+    n = 0;
+    for (j = 0; i < s.length(); i++, j++) {
+        if (src[i] == ',') {
+            i++;
+            n++;
+            a[j] = 0;
+            break;
+        }
+        if (src[i] == '\xa3' && src[i + 1] == '\xac') {
+            i += 2;
+            n++;
+            a[j] = 0;
+            break;
+        }
+        a[j] = src[i];
+    }
+    for (j = 0; i < s.length(); i++, j++) {
+        if (src[i] == ',') {
+            i++;
+            n++;
+            b[j] = 0;
+            break;
+        }
+        if (src[i] == '\xa3' && src[i + 1] == '\xac') {
+            i += 2;
+            n++;
+            b[j] = 0;
+            break;
+        }
+        b[j] = src[i];
+    }
+    for (j = 0; i < s.length(); i++, j++) {
+        c[j] = src[i];
+    }
+    c[j] = 0;
+    if (n != 2)
+        return 0;
+    kind = a;
+    name = b;
+    prop = c;
+    v = 0;
+    if (kind == "\xd4\xcb\xb6\xaf\xb6\xd4\xcf\xf3") {           /* 运动对象 */
+        k = obj_name_to_index(1, name);
+        if (k == -1)
+            return 0;
+        if (prop == "x") {
+            v = s_obj[k].d152;
+            if (PHY_t == 0 && start_key == 0)
+                v = s_obj[k].d232;
+        } else if (prop == "y") {
+            v = s_obj[k].d160;
+            if (PHY_t == 0 && start_key == 0)
+                v = s_obj[k].d240;
+        } else if (prop == "r") {
+            v = sqrt(vlpow(s_obj[k].d152, 2) + vlpow(s_obj[k].d160, 2));
+            if (PHY_t == 0 && start_key == 0)
+                v = sqrt(vlpow(s_obj[k].d232, 2) + vlpow(s_obj[k].d240, 2));
+        } else if (prop == "deg") {
+            v = xy_to_rad(s_obj[k].d152, s_obj[k].d160);
+            if (PHY_t == 0 && start_key == 0)
+                v = xy_to_rad(s_obj[k].d232, s_obj[k].d240);
+            v = v * 57.29577951308232;
+        } else if (prop == "vx") {
+            v = s_obj[k].d168;
+            if (PHY_t == 0 && start_key == 0)
+                v = s_obj[k].d248;
+        } else if (prop == "vy") {
+            v = s_obj[k].d176;
+            if (PHY_t == 0 && start_key == 0)
+                v = s_obj[k].d256;
+        } else if (prop == "|v|") {
+            v = sqrt(vlpow(s_obj[k].d168, 2) + vlpow(s_obj[k].d176, 2));
+            if (PHY_t == 0 && start_key == 0)
+                v = sqrt(vlpow(s_obj[k].d248, 2) + vlpow(s_obj[k].d256, 2));
+        } else if (prop == "v_deg") {
+            v = xy_to_rad(s_obj[k].d168, s_obj[k].d176);
+            if (PHY_t == 0 && start_key == 0)
+                v = xy_to_rad(s_obj[k].d248, s_obj[k].d256);
+            v = v * 57.29577951308232;
+        } else if (prop == "ax")
+            v = s_obj[k].d184;
+        else if (prop == "ay")
+            v = s_obj[k].d192;
+        else if (prop == "|a|")
+            v = sqrt(vlpow(s_obj[k].d184, 2) + vlpow(s_obj[k].d192, 2));
+        else if (prop == "a_deg")
+            v = xy_to_rad(s_obj[k].d184, s_obj[k].d192) * 57.29577951308232;
+        else if (prop == "fx")
+            v = s_obj[k].d272;
+        else if (prop == "fy")
+            v = s_obj[k].d280;
+        else if (prop == "|f|")
+            v = sqrt(vlpow(s_obj[k].d272, 2) + vlpow(s_obj[k].d280, 2));
+        else if (prop == "f_deg")
+            v = xy_to_rad(s_obj[k].d272, s_obj[k].d280) * 57.29577951308232;
+        else
+            return 0;
+    } else if (kind == "\xb8\xa8\xd6\xfa\xb5\xe3") {              /* 辅助点 */
+        k = obj_name_to_index(2, name);
+        if (k == -1)
+            return 0;
+        if (prop == "x")
+            v = gu_ding_dian[k].d8;
+        else if (prop == "y")
+            v = gu_ding_dian[k].d16;
+        else
+            return 0;
+    }
+    QString t;
+    gcvt(v, abs(text_out_bit), num);
+    t = num;
+    return t.toDouble();
 }
 
 /* A text with its {name} variable references replaced by the values, in
@@ -870,6 +3792,76 @@ QString str_bl_to_str(QString s)
     return name;
 }
 
+/* The fixed points: a small disc each, the line from its last place while
+ * the experiment runs (i52), and its text (s100, with the variables in it
+ * replaced). adjust_key 51. (vendor: the text is also copied to a
+ * 1000-byte GBK buffer that nothing reads, unchecked.) */
+void Draw_gu_ding_dian()
+{
+    QString t;
+    char buf[1000];
+    VLMPainter* p = s_runPainter;
+    if (!p) {
+        p = s_painter;
+        p->begin(s_dynamicPixmap);
+    }
+    QPen pen0(p->pen());
+    QPen pen(p->pen());
+    QBrush brush0(p->brush());
+    QBrush brush(p->brush());
+    for (int i = 0; i < 100; i++) {
+        if (gu_ding_dian[i].i0 == 0)
+            break;
+        int x = (int)(SX(gu_ding_dian[i].d8) + 0.5);
+        int y = (int)(SY(gu_ding_dian[i].d16) + 0.5);
+        int oldx = gu_ding_dian[i].i24;
+        int oldy = gu_ding_dian[i].i28;
+        gu_ding_dian[i].i24 = x;
+        gu_ding_dian[i].i28 = y;
+        pen.setColor(QColor(0x969696, 0xffffffff));
+        brush.setColor(QColor(gu_ding_dian[i].i40, 0xffffffff));
+        brush.setStyle(Qt::SolidPattern);
+        p->setPen(pen);
+        p->setBrush(brush);
+        p->Ellipse(x - 4, y - 4, x + 4, y + 4);
+        brush.setStyle(Qt::NoBrush);
+        if (gu_ding_dian[i].i52 == 1 && start_key == 1) {
+            pen.setWidth(draw_width);
+            pen.setColor(QColor(gu_ding_dian[i].i40, 0xffffffff));
+            p->setPen(pen);
+            p->setBrush(brush);
+            p->moveTo(oldx, oldy);
+            p->lineTo(x, y);
+        }
+        if (adjust_key == 51 && i == PHY_NO) {
+            pen.setColor(QColor(gn_FocusColor, 0xffffffff));
+            p->setPen(pen);
+            p->setBrush(brush);
+            p->Ellipse(x - 4, y - 4, x + 4, y + 4);
+        }
+        if (gu_ding_dian[i].s100 == "")
+            continue;
+        pen.setColor(QColor(gu_ding_dian[i].i64, 0xffffffff));
+        QFont font0(p->font());
+        QFont font(p->font());
+        font.setPointSize(gu_ding_dian[i].i76);
+        p->setFont(font);
+        strcpy(buf, QTextCodec::codecForName("GBK")->fromUnicode(gu_ding_dian[i].s100));
+        t = str_bl_to_str(gu_ding_dian[i].s100);
+        if (t != "") {
+            gu_ding_dian[i].i56 = p->fontMetrics().width(t, -1);
+            p->setPen(pen);
+            p->setBrush(brush);
+            p->drawText(x + 4, y + 4, t, -1);
+        }
+        p->setFont(font0);
+    }
+    p->setPen(pen0);
+    p->setBrush(brush0);
+    if (!s_runPainter)
+        p->end();
+}
+
 /* The notes (zhu_shi; at most 100, to the first of kind 0): each
  * non-empty text, with its variables filled in, at its position in its
  * size and colour; kind 2 framed with a shadow. The note being adjusted
@@ -922,6 +3914,555 @@ void Draw_zhu_shi(int)
         }
     }
     p->setFont(font0);
+    p->setPen(pen0);
+    p->setBrush(brush0);
+    if (!s_runPainter)
+        p->end();
+}
+
+/* @0x5f8a8c (21392 B): the other direction: write the program variables
+ * back into the model after a program ran. Every object property variable
+ * (see jisuan_du_liang) is stored, changed or not, so each step also
+ * rounds the objects' state to the 6 digits of the text. While the
+ * experiment is not running, a position or velocity also becomes the
+ * start value. A mass is kept away from 0. Moving a conveyor (TB)
+ * recomputes its line.
+ *
+ * Then each measurement of kind 1 with a variable takes the variable's
+ * value; when that changed (compared as text with tmp_du_liang) the
+ * measured quantity is set: a distance keeps the direction and a
+ * direction the length. Accelerations are not written.
+ *
+ * (vendor: a circular BA's x, y and r look the other property up by
+ * name; when it has no such variable, index -1 is read.) */
+void write_bl_back()
+{
+    QString s1, s2;
+    QString front, end;
+    char buf[50];
+    int i, k, n;
+    double v;
+    
+    for (i = 0; i < myallbl.num; i++) {
+        if (myallbl.b[i].i4 != 3)
+            continue;
+        front = front_dot_end(0, myallbl.b[i].name);
+        end = front_dot_end(1, myallbl.b[i].name);
+        switch (myallbl.b[i].i16) {
+        case 1:
+            for (k = 0; k < 50; k++) {
+                if (s_obj[k].i0 == 0)
+                    break;
+                if (front == s_obj[k].s480) {
+                    if (end == "m") {
+                        v = myallbl.b[i].value.toDouble();
+                        s_obj[k].d264 = v;
+                        if (fabs(v) < 1e-08) {
+                            if (v > 0)
+                                s_obj[k].d264 = 1e-08;
+                            else if (v < 0)
+                                s_obj[k].d264 = -1e-08;
+                        }
+                    }
+                    else if (end == "q")
+                        s_obj[k].d224 = myallbl.b[i].value.toDouble();
+                    else if (end == "k")
+                        s_obj[k].d128 = myallbl.b[i].value.toDouble();
+                    else if (end == "x") {
+                        v = myallbl.b[i].value.toDouble();
+                        s_obj[k].d152 = v;
+                        if (start_key == 0)
+                            s_obj[k].d232 = v;
+                    }
+                    else if (end == "y") {
+                        v = myallbl.b[i].value.toDouble();
+                        s_obj[k].d160 = v;
+                        if (start_key == 0)
+                            s_obj[k].d240 = v;
+                    }
+                    else if (end == "vx") {
+                        v = myallbl.b[i].value.toDouble();
+                        s_obj[k].d168 = v;
+                        if (start_key == 0)
+                            s_obj[k].d248 = v;
+                    }
+                    else if (end == "vy") {
+                        v = myallbl.b[i].value.toDouble();
+                        s_obj[k].d176 = v;
+                        if (start_key == 0)
+                            s_obj[k].d256 = v;
+                    }
+                    else if (end == "ax")
+                        s_obj[k].d184 = myallbl.b[i].value.toDouble();
+                    else if (end == "ay")
+                        s_obj[k].d192 = myallbl.b[i].value.toDouble();
+                    else if (end == "fx")
+                        s_obj[k].d272 = myallbl.b[i].value.toDouble();
+                    else if (end == "fy")
+                        s_obj[k].d280 = myallbl.b[i].value.toDouble();
+                    else if (end == "enable")
+                        s_obj[k].i116 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        s_obj[k].i120 = myallbl.b[i].value.toInt();
+                }
+            }
+            break;
+        case 2:
+            for (k = 0; EE_name[k] != "" && k != 20; k++)
+                if (front == EE_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "x")
+                        EE[k][0] = myallbl.b[i].value.toDouble();
+                    else if (end == "y")
+                        EE[k][1] = myallbl.b[i].value.toDouble();
+                    else if (end == "q")
+                        EE[k][2] = myallbl.b[i].value.toDouble();
+                    else if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        case 3:
+            for (k = 0; EA_name[k] != "" && k != 20; k++)
+                if (front == EA_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "top")
+                        EA[k][1] = myallbl.b[i].value.toDouble();
+                    else if (end == "bottom")
+                        EA[k][3] = myallbl.b[i].value.toDouble();
+                    else if (end == "left")
+                        EA[k][0] = myallbl.b[i].value.toDouble();
+                    else if (end == "right")
+                        EA[k][2] = myallbl.b[i].value.toDouble();
+                    else if (end == "e")
+                        EA[k][5] = myallbl.b[i].value.toDouble();
+                    else if (end == "deg")
+                        EA[k][4] = myallbl.b[i].value.toDouble() * 0.017453292519943295;
+                    else if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        case 5:
+            for (k = 0; BA_name[k] != "" && k != 20; k++)
+                if (front == BA_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (fabs(fabs(BA[k][4]) - 1) < 0.5) {
+                        if (end == "top")
+                            BA[k][1] = myallbl.b[i].value.toDouble();
+                        else if (end == "bottom")
+                            BA[k][3] = myallbl.b[i].value.toDouble();
+                        else if (end == "left")
+                            BA[k][0] = myallbl.b[i].value.toDouble();
+                        else if (end == "right")
+                            BA[k][2] = myallbl.b[i].value.toDouble();
+                        else if (end == "b")
+                            BA[k][5] = myallbl.b[i].value.toDouble();
+                        else if (end == "deg")
+                            BA[k][4] = myallbl.b[i].value.toDouble();
+                        else if (end == "enable")
+                            sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                        else if (end == "visible")
+                            sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                    } else if (fabs(fabs(BA[k][4]) - 10) < 0.5) {
+                        if (end == "x") {
+                            BA[k][0] = myallbl.b[i].value.toDouble()
+                                       - myallbl.b[myallbl.nametoindex(front + ".r")].value.toDouble();
+                            BA[k][2] = myallbl.b[i].value.toDouble()
+                                       + myallbl.b[myallbl.nametoindex(front + ".r")].value.toDouble();
+                        }
+                        else if (end == "y") {
+                            BA[k][1] = myallbl.b[i].value.toDouble()
+                                       - myallbl.b[myallbl.nametoindex(front + ".r")].value.toDouble();
+                            BA[k][3] = myallbl.b[i].value.toDouble()
+                                       + myallbl.b[myallbl.nametoindex(front + ".r")].value.toDouble();
+                        }
+                        else if (end == "r") {
+                            BA[k][0] = myallbl.b[myallbl.nametoindex(front + ".x")].value.toDouble()
+                                       - myallbl.b[i].value.toDouble();
+                            BA[k][2] = myallbl.b[myallbl.nametoindex(front + ".x")].value.toDouble()
+                                       + myallbl.b[i].value.toDouble();
+                            BA[k][1] = myallbl.b[myallbl.nametoindex(front + ".y")].value.toDouble()
+                                       - myallbl.b[i].value.toDouble();
+                            BA[k][3] = myallbl.b[myallbl.nametoindex(front + ".y")].value.toDouble()
+                                       + myallbl.b[i].value.toDouble();
+                        }
+                        else if (end == "b")
+                            BA[k][5] = myallbl.b[i].value.toDouble();
+                        else if (end == "deg")
+                            BA[k][4] = myallbl.b[i].value.toDouble();
+                        else if (end == "enable")
+                            sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                        else if (end == "visible")
+                            sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                    }
+                }
+            break;
+        case 6:
+            for (k = 0; MMM_name[k] != "" && k != 20; k++)
+                if (front == MMM_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "x")
+                        MMM[k][0] = myallbl.b[i].value.toDouble();
+                    else if (end == "y")
+                        MMM[k][1] = myallbl.b[i].value.toDouble();
+                    else if (end == "m")
+                        MMM[k][2] = myallbl.b[i].value.toDouble();
+                    else if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        case 7:
+            for (k = 0; ZZ_name[k] != "" && k != 20; k++)
+                if (front == ZZ_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "top")
+                        ZZ[k][1] = myallbl.b[i].value.toDouble();
+                    else if (end == "bottom")
+                        ZZ[k][3] = myallbl.b[i].value.toDouble();
+                    else if (end == "left")
+                        ZZ[k][0] = myallbl.b[i].value.toDouble();
+                    else if (end == "right")
+                        ZZ[k][2] = myallbl.b[i].value.toDouble();
+                    else if (end == "type")
+                        ZZ[k][6] = myallbl.b[i].value.toInt();
+                    else if (end == "n")
+                        ZZ[k][4] = myallbl.b[i].value.toDouble();
+                    else if (end == "k")
+                        ZZ[k][5] = myallbl.b[i].value.toDouble();
+                    else if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        case 12:
+            for (k = 0; TH_name[k] != "" && k != 20; k++)
+                if (front == TH_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "x")
+                        TH[k][0] = myallbl.b[i].value.toDouble();
+                    else if (end == "y")
+                        TH[k][1] = myallbl.b[i].value.toDouble();
+                    else if (end == "k")
+                        TH[k][3] = myallbl.b[i].value.toDouble();
+                    else if (end == "l")
+                        TH[k][2] = myallbl.b[i].value.toDouble();
+                    else if (end == "type")
+                        TH[k][4] = myallbl.b[i].value.toInt();
+                    else if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        case 13:
+            for (k = 0; E_TH_name[k] != "" && k != 20; k++)
+                if (front == E_TH_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "k")
+                        E_TH[k][3] = myallbl.b[i].value.toDouble();
+                    else if (end == "l")
+                        E_TH[k][2] = myallbl.b[i].value.toDouble();
+                    else if (end == "type")
+                        E_TH[k][4] = myallbl.b[i].value.toInt();
+                    else if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        case 14:
+            for (k = 0; TB_name[k] != "" && k != 20; k++)
+                if (front == TB_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "x1") {
+                        TB[k][5] = myallbl.b[i].value.toDouble();
+                        ji_suan_abc(k);
+                    }
+                    else if (end == "y1") {
+                        TB[k][6] = myallbl.b[i].value.toDouble();
+                        ji_suan_abc(k);
+                    }
+                    else if (end == "x2") {
+                        TB[k][7] = myallbl.b[i].value.toDouble();
+                        ji_suan_abc(k);
+                    }
+                    else if (end == "y2") {
+                        TB[k][8] = myallbl.b[i].value.toDouble();
+                        ji_suan_abc(k);
+                    }
+                    else if (end == "u")
+                        TB[k][9] = myallbl.b[i].value.toDouble();
+                    else if (end == "u0")
+                        TB[k][10] = myallbl.b[i].value.toDouble();
+                    else if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        case 15:
+            for (k = 0; CT_name[k] != "" && k != 20; k++)
+                if (front == CT_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "x")
+                        CT[k][0] = myallbl.b[i].value.toDouble();
+                    else if (end == "y")
+                        CT[k][1] = myallbl.b[i].value.toDouble();
+                    else if (end == "r")
+                        CT[k][4] = myallbl.b[i].value.toDouble();
+                    else if (end == "s_deg")
+                        CT[k][2] = myallbl.b[i].value.toDouble();
+                    else if (end == "e_deg")
+                        CT[k][3] = myallbl.b[i].value.toDouble();
+                    else if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        case 16:
+            for (k = 0; SH_name[k] != "" && k != 20; k++)
+                if (front == SH_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "x")
+                        SH[k][0] = myallbl.b[i].value.toDouble();
+                    else if (end == "y")
+                        SH[k][1] = myallbl.b[i].value.toDouble();
+                    else if (end == "l")
+                        SH[k][2] = myallbl.b[i].value.toDouble();
+                    else if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        case 17:
+            for (k = 0; E_SH_name[k] != "" && k != 20; k++)
+                if (front == E_SH_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        case 18:
+            for (k = 0; GAN_name[k] != "" && k != 20; k++)
+                if (front == GAN_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "x")
+                        GAN[k][0] = myallbl.b[i].value.toDouble();
+                    else if (end == "y")
+                        GAN[k][1] = myallbl.b[i].value.toDouble();
+                    else if (end == "l")
+                        GAN[k][2] = myallbl.b[i].value.toDouble();
+                    else if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        case 19:
+            for (k = 0; E_GAN_name[k] != "" && k != 20; k++)
+                if (front == E_GAN_name[k]) {
+                    n = sub_struct_name_to_index(front);
+                    if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        case 20:
+            for (k = 0; ding_zi[k].i0 != 0 && k != 20; k++)
+                if (front == ding_zi[k].s24) {
+                    n = sub_struct_name_to_index(front);
+                    if (n == -1)
+                        printf("error\n");
+                    if (end == "x")
+                        ding_zi[k].d8 = myallbl.b[i].value.toDouble();
+                    else if (end == "y")
+                        ding_zi[k].d16 = myallbl.b[i].value.toDouble();
+                    else if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        case 21:
+            for (k = 0; hua_lun[k].i0 != 0 && k != 20; k++)
+                if (front == hua_lun[k].s28) {
+                    n = sub_struct_name_to_index(front);
+                    if (n == -1)
+                        printf("error\n");
+                    if (end == "x")
+                        hua_lun[k].d8 = myallbl.b[i].value.toDouble();
+                    else if (end == "y")
+                        hua_lun[k].d16 = myallbl.b[i].value.toDouble();
+                    else if (end == "enable")
+                        sub_struct[n]->i4 = myallbl.b[i].value.toInt();
+                    else if (end == "visible")
+                        sub_struct[n]->i8 = myallbl.b[i].value.toInt();
+                }
+            break;
+        }
+    }
+    for (i = 0; i < 100; i++) {
+        if (du_liang[i].i0 == 0)
+            break;
+        if (fabs((double)du_liang[i].i0) != 1)
+            continue;
+        if (du_liang[i].s64 != "") {
+            k = myallbl.nametoindex(du_liang[i].s64);
+            n = obj_name_to_index(du_liang[i].i40, du_liang[i].s76);
+            if (k != -1) {
+                du_liang[i].s72 = myallbl.b[k].value;
+                du_liang[i].d32 = du_liang[i].s72.toDouble();
+            }
+            gcvt(du_liang[i].d32, abs(text_out_bit), buf);
+            s1 = buf;
+            gcvt(tmp_du_liang[i].d32, abs(text_out_bit), buf);
+            s2 = buf;
+            if (k != -1 && n != -1 && s1 != s2) {
+                double r, c, s;
+                if (du_liang[i].i40 == 1) {
+                    switch (du_liang[i].i44) {
+                    case 100:
+                        s_obj[n].d152 = du_liang[i].d32;
+                        if (PHY_t == 0 && start_key == 0)
+                            s_obj[n].d232 = du_liang[i].d32;
+                        break;
+                    case 101:
+                        s_obj[n].d160 = du_liang[i].d32;
+                        if (PHY_t == 0 && start_key == 0)
+                            s_obj[n].d240 = du_liang[i].d32;
+                        break;
+                    case 102:
+                        r = xy_to_rad(s_obj[n].d152, s_obj[n].d160);
+                        c = du_liang[i].d32 * cos(r);
+                        s_obj[n].d152 = c;
+                        s = du_liang[i].d32 * sin(r);
+                        s_obj[n].d160 = s;
+                        if (PHY_t == 0 && start_key == 0) {
+                            s_obj[n].d232 = c;
+                            s_obj[n].d240 = s;
+                        }
+                        break;
+                    case 103:
+                        r = sqrt(vlpow(s_obj[n].d152, 2) + vlpow(s_obj[n].d160, 2));
+                        c = cos(du_liang[i].d32 * 0.017453292519943295) * r;
+                        s_obj[n].d152 = c;
+                        s = sin(du_liang[i].d32 * 0.017453292519943295) * r;
+                        s_obj[n].d160 = s;
+                        if (PHY_t == 0 && start_key == 0) {
+                            s_obj[n].d232 = c;
+                            s_obj[n].d240 = s;
+                        }
+                        break;
+                    case 104:
+                        s_obj[n].d168 = du_liang[i].d32;
+                        if (PHY_t == 0 && start_key == 0)
+                            s_obj[n].d248 = du_liang[i].d32;
+                        break;
+                    case 105:
+                        s_obj[n].d176 = du_liang[i].d32;
+                        if (PHY_t == 0 && start_key == 0)
+                            s_obj[n].d256 = du_liang[i].d32;
+                        break;
+                    case 106:
+                        r = xy_to_rad(s_obj[n].d168, s_obj[n].d176);
+                        c = du_liang[i].d32 * cos(r);
+                        s_obj[n].d168 = c;
+                        s = du_liang[i].d32 * sin(r);
+                        s_obj[n].d176 = s;
+                        if (PHY_t == 0 && start_key == 0) {
+                            s_obj[n].d248 = c;
+                            s_obj[n].d256 = s;
+                        }
+                        break;
+                    case 107:
+                        r = sqrt(vlpow(s_obj[n].d168, 2) + vlpow(s_obj[n].d176, 2));
+                        c = cos(du_liang[i].d32 * 0.017453292519943295) * r;
+                        s_obj[n].d168 = c;
+                        s = sin(du_liang[i].d32 * 0.017453292519943295) * r;
+                        s_obj[n].d176 = s;
+                        if (PHY_t == 0 && start_key == 0) {
+                            s_obj[n].d248 = c;
+                            s_obj[n].d256 = s;
+                        }
+                        break;
+                    case 112:
+                        s_obj[n].d272 = du_liang[i].d32;
+                        break;
+                    case 113:
+                        s_obj[n].d280 = du_liang[i].d32;
+                        break;
+                    case 114:
+                        r = xy_to_rad(s_obj[n].d272, s_obj[n].d280);
+                        c = du_liang[i].d32 * cos(r);
+                        s_obj[n].d272 = c;
+                        s = du_liang[i].d32 * sin(r);
+                        s_obj[n].d280 = s;
+                        break;
+                    case 115:
+                        r = sqrt(vlpow(s_obj[n].d272, 2) + vlpow(s_obj[n].d280, 2));
+                        c = cos(du_liang[i].d32 * 0.017453292519943295) * r;
+                        s_obj[n].d272 = c;
+                        s = sin(du_liang[i].d32 * 0.017453292519943295) * r;
+                        s_obj[n].d280 = s;
+                        break;
+                    }
+                } else if (du_liang[i].i40 == 2) {
+                    if (du_liang[i].i44 == 100)
+                        gu_ding_dian[n].d8 = du_liang[i].d32;
+                    else if (du_liang[i].i44 == 101)
+                        gu_ding_dian[n].d16 = du_liang[i].d32;
+                }
+            }
+        }
+    }
+}
+
+/* The measurements' values, after their labels (s68); the text's size is
+ * kept in i20 and i24. */
+void Draw_du_liang(int)
+{
+    QString t;
+    char buf[30];
+    VLMPainter* p = s_runPainter;
+    if (!p) {
+        p = s_painter;
+        p->begin(s_dynamicPixmap);
+    }
+    QPen pen0(p->pen());
+    QPen pen(p->pen());
+    QBrush brush0(p->brush());
+    QBrush brush(p->brush());
+    brush.setStyle(Qt::NoBrush);
+    QFont font(p->font());
+    font.setPointSize(12);
+    p->setFont(font);
+    for (int i = 0; i < 100; i++) {
+        if (du_liang[i].i0 == 0)
+            break;
+        if (du_liang[i].i0 == -1)
+            continue;
+        pen.setColor(QColor(du_liang[i].i16, 0xffffffff));
+        gcvt(du_liang[i].d32, abs(text_out_bit), buf);
+        t = buf;
+        int w = p->fontMetrics().width(du_liang[i].s68 + t, -1);
+        int h = p->fontMetrics().height();
+        du_liang[i].i20 = w;
+        du_liang[i].i24 = h;
+        p->setPen(pen);
+        p->setBrush(brush);
+        p->drawText(du_liang[i].i8, du_liang[i].i12 + du_liang[i].i24, du_liang[i].s68 + t, -1);
+    }
     p->setPen(pen0);
     p->setBrush(brush0);
     if (!s_runPainter)
@@ -1099,6 +4640,454 @@ QImage* VLMDraw::preparDraw()
     prepar_obj();
     mergeImage();
     return &m_image;
+}
+
+/* A redraw while something is being dragged: as Draw_obj, put the blocks
+ * back on their board or slope; let the kernel do one step from the
+ * start values (its accelerations are taken over only when an experiment
+ * runs); then draw what changed and all the moving objects.
+ * (vendor: adjust_key -1 redraws every static kind but the text boxes.) */
+void justing_draw()
+{
+    int i, k;
+    double x, r;
+    S_OBJ* o;
+
+    for (i = 0; i < 50; i++) {
+        o = &s_obj[i];
+        if (o->i0 == 0)
+            break;
+        if (o->i0 == 2)
+            continue;
+        o->d152 = o->d232;
+        o->d160 = o->d240;
+        o->i348 = (int)(SX(o->d232) + 0.5);
+        o->i352 = (int)(SY(o->d240) + 0.5);
+    }
+    for (i = 0; i < 50; i++) {
+        o = &s_obj[i];
+        if (o->i0 == 0)
+            break;
+        if (o->i0 != 2)
+            continue;
+        k = o->i72;
+        if (s_obj[k].i0 == 3) {
+            o->d240 = s_obj[k].d16 * 0.5 + s_obj[k].d240 + o->d16 * 0.5;
+            if (adjust_key == 1 && k == PHY_NO) {
+                x = s_obj[k].d232 + o->d96;
+                o->d232 = x;
+            } else {
+                o->d96 = o->d232 - s_obj[k].d232;
+                x = o->d232;
+            }
+            if (x < s_obj[k].d232 + s_obj[k].d8 * -0.5) {
+                x = s_obj[k].d8 * -0.5 + (s_obj[k].d232 + o->d8 / 50.0);
+                o->d232 = x;
+            }
+            if (s_obj[k].d232 + s_obj[k].d8 * 0.5 < x) {
+                x = s_obj[k].d8 * 0.5 + (s_obj[k].d232 + o->d8 / -50.0);
+                o->d232 = x;
+            }
+            o->d152 = x;
+            o->d160 = o->d240;
+            o->i348 = (int)(SX(x) + 0.5);
+            o->i352 = (int)(SY(o->d240) + 0.5);
+        } else if (s_obj[k].i0 == 4) {
+            if (adjust_key == 1 && PHY_NO == k) {
+                x = s_obj[k].d232 + o->d96;
+                o->d232 = x;
+                o->d240 = s_obj[k].d240 + o->d104;
+            } else {
+                o->d96 = o->d232 - s_obj[k].d232;
+                x = o->d232;
+            }
+            if (o->i76 == 0) {
+                r = sin(o->d56 * 0.017453292519943295);
+                if (r * (o->d16 * 0.5) + x
+                    < s_obj[k].d232 + (s_obj[k].d8 + s_obj[k].d8) / -3.0) {
+                    x = (s_obj[k].d8 + s_obj[k].d8) / -3.0
+                        + (s_obj[k].d232 + (o->d8 / 100.0 + r * (o->d16 * -0.5)));
+                    o->d232 = x;
+                }
+                if (s_obj[k].d232 + s_obj[k].d8 / 3.0 < r * (o->d16 * 0.5) + x) {
+                    x = s_obj[k].d8 / 3.0
+                        + (s_obj[k].d232 + (o->d8 / -100.0 + r * (o->d16 * -0.5)));
+                    o->d232 = x;
+                }
+            } else if (o->i76 == 1) {
+                r = sin(o->d64 * 0.017453292519943295);
+                if (r * (o->d16 * -0.5) + x < s_obj[k].d232 + s_obj[k].d8 / -3.0) {
+                    x = s_obj[k].d8 / -3.0
+                        + (s_obj[k].d232 + (o->d8 / 100.0 + r * (o->d16 * 0.5)));
+                    o->d232 = x;
+                }
+                if (s_obj[k].d232 + (s_obj[k].d8 + s_obj[k].d8) / 3.0
+                    < r * (o->d16 * -0.5) + x) {
+                    x = (s_obj[k].d8 + s_obj[k].d8) / 3.0
+                        + (s_obj[k].d232 + (o->d8 / -100.0 + r * (o->d16 * 0.5)));
+                    o->d232 = x;
+                }
+            }
+            if (o->i76 == 0) {
+                r = o->d56 * 0.017453292519943295;
+                o->d240 = s_obj[k].d16 / -3.0 + s_obj[k].d240
+                          + (x - ((s_obj[k].d8 + s_obj[k].d8) / -3.0 + s_obj[k].d232)) * vltan(r)
+                          + o->d16 * 0.5 / cos(r);
+                x = o->d232;
+            } else if (o->i76 == 1) {
+                r = o->d64 * 0.017453292519943295;
+                o->d240 = s_obj[k].d16 / -3.0 + s_obj[k].d240
+                          + ((s_obj[k].d8 + s_obj[k].d8) / 3.0 + s_obj[k].d232 - x) * vltan(r)
+                          + o->d16 * 0.5 / cos(r);
+                x = o->d232;
+            }
+            o->d152 = x;
+            o->d104 = o->d240 - s_obj[k].d240;
+            o->d160 = o->d240;
+            o->i348 = (int)(SX(x) + 0.5);
+            o->i352 = (int)(SY(o->d240) + 0.5);
+        }
+    }
+
+    for (i = 0; i < 50; i++) {
+        o = &s_obj[i];
+        if (o->i0 == 0)
+            break;
+        o->d216 = o->d264;
+        o->d152 = o->d232;
+        o->d160 = o->d240;
+        o->d296 = o->d232;
+        o->d304 = o->d240;
+        if (o->i0 == 2 && s_obj[o->i72].i0 == 4) {
+            if (s_obj[o->i72].i76 == 0) {
+                o->d176 = o->d248 * vltan(s_obj[o->i72].d56 * 0.017453292519943295);
+                o->d168 = s_obj[o->i72].d248 + o->d248;
+            } else if (s_obj[o->i72].i76 == 1) {
+                o->d176 = -o->d248 * vltan(s_obj[o->i72].d64 * 0.017453292519943295);
+                o->d168 = s_obj[o->i72].d248 + o->d248;
+            }
+        } else {
+            o->d168 = o->d248;
+            o->d176 = o->d256;
+        }
+        o->d312 = o->d168;
+        o->d320 = o->d176;
+        o->d184 = 0.0;
+        o->d192 = 0.0;
+        o->d328 = 0.0;
+        o->d336 = 0.0;
+        o->i348 = (int)(SX(o->d232) + 0.5);
+        o->i352 = (int)(SY(o->d240) + 0.5);
+        o->i356 = (int)(o->d288 / ENLARGE + 0.5);
+        if (o->i356 < 3)
+            o->i356 = 3;
+    }
+    set_sh_e_sh();
+    kernel();
+    for (i = 0; i < 50; i++) {
+        o = &s_obj[i];
+        if (o->i0 == 0)
+            break;
+        o->d216 = o->d264;
+        o->d152 = o->d232;
+        o->d160 = o->d240;
+        o->d296 = o->d232;
+        o->d304 = o->d240;
+        if (start_key == 1) {
+            o->d184 = (o->d168 - o->d248) / S_movin;
+            o->d192 = (o->d176 - o->d256) / S_movin;
+        }
+        o->d168 = o->d248;
+        o->d176 = o->d256;
+        o->i348 = (int)(SX(o->d232) + 0.5);
+        o->i352 = (int)(SY(o->d240) + 0.5);
+    }
+    jisuan_du_liang();
+    runcx(0);
+    write_bl_back();
+    for (i = 0; i < 50; i++) {
+        o = &s_obj[i];
+        if (o->i0 == 0)
+            break;
+        o->i348 = (int)(SX(o->d232) + 0.5);
+        o->i352 = (int)(SY(o->d240) + 0.5);
+    }
+
+    if (adjust_key == 1000)
+        Draw_zhu_shi_s();
+    if (adjust_key == 20 || adjust_key == -1)
+        Draw_ding_zi();
+    if (adjust_key == 21 || adjust_key == -1)
+        Draw_hua_lun();
+    if (adjust_key == 7 || adjust_key == -1)
+        Draw_Z();
+    if (adjust_key == 6 || adjust_key == -1)
+        Draw_M();
+    if (adjust_key == 2 || adjust_key == -1)
+        Draw_E();
+    if (adjust_key == 3 || adjust_key == -1)
+        Draw_EA();
+    if (adjust_key == 5 || adjust_key == -1)
+        Draw_BA();
+    if (adjust_key == 14 || adjust_key == -1)
+        Draw_TB();
+    if (adjust_key == 15 || adjust_key == -1)
+        Draw_CT();
+    Draw_TH(0);
+    Draw_E_TH(0);
+    Draw_SH(0);
+    Draw_E_SH(0);
+    Draw_GAN(0);
+    Draw_E_GAN(0);
+    Draw_gu_ding_dian();
+    Draw_gdd_v(0);
+    Draw_du_lianxian(0);
+    Draw_du_liang(0);
+    Draw_zhu_shi(0);
+    Draw_obj();
+    Draw_obj_v(0);
+}
+
+/* The strobe images: an object with c412 leaves its picture, as it is
+ * now, on the static pixmap (or on the painter pd) every d416 seconds;
+ * d424 is the next time. With it go the vectors and the texts the object
+ * asks for (c432..c459), and its state is added to the data list
+ * (g_strFlashData), whether it asks for that or not.
+ * (vendor: in the data list only the first number of a line has its
+ * digits' sign removed; two ordinates of the arrows use i352, not y.) */
+void draw_flash(VLMPainter* pd)
+{
+    QString t, s;
+    char buf[90];
+    VLMPainter* p;
+    int j, x = 0, y = 0;
+    double fx, fy, f, ang, len;
+    if (pd == 0) {
+        p = s_painter;
+        p->begin(s_staticPixmap);
+    } else {
+        p = pd;
+    }
+    QPen pen0(p->pen());
+    QPen pen(p->pen());
+    QBrush brush0(p->brush());
+    QBrush brush(p->brush());
+    for (int i = 0; i < 50; i++) {
+        if (s_obj[i].i0 == 0)
+            break;
+        if (s_obj[i].c412 != 1)
+            continue;
+        if (!(PHY_t == 0.0
+              || fabs(PHY_t - s_obj[i].d424) < pass_p * S_movin - S_movin * 0.001))
+            continue;
+        if (PHY_t != 0.0)
+            s_obj[i].d424 = PHY_t + s_obj[i].d416;
+        if (start_key == 0) {
+            x = (int)(SX(s_obj[i].d232) + 0.5);
+            y = (int)(SY(s_obj[i].d240) + 0.5);
+        } else if (start_key == 1) {
+            x = (int)(SX(s_obj[i].d152) + 0.5);
+            y = (int)(SY(s_obj[i].d160) + 0.5);
+        }
+        double v = sqrt(vlpow(s_obj[i].d168, 2) + vlpow(s_obj[i].d176, 2));
+        double a = sqrt(vlpow(s_obj[i].d184, 2) + vlpow(s_obj[i].d192, 2));
+        double vang = direction(s_obj[i].d168, s_obj[i].d176);
+        double aang = direction(s_obj[i].d184, s_obj[i].d192);
+        if (x > -200 && x < 2000 && y > -200 && y < 2000)
+            p->drawImage(x - bitmap_flash[i].width() / 2, y - bitmap_flash[i].height() / 2,
+                         bitmap_flash[i], 0, 0, -1, -1);
+        if (s_obj[i].c443 == 1 || s_obj[i].c444 == 1 || s_obj[i].c445 == 1) {
+            pen.setColor(QColor(vector_v_color, 0xffffffff));
+            p->setPen(pen);
+            VECTOR_LEN(v, vector_v_bili, 1600.0);
+            if (v > 1e-80 && x > -10 && x < 1600 && y > -10 && y < 1200) {
+                double sn = sin(vang);
+                double cs = cos(vang);
+                if (s_obj[i].c443 == 1) {
+                    p->moveTo(x, y);
+                    p->lineTo((int)(x + len * cs + 0.5), (int)(y - len * sn + 0.5));
+                    p->moveTo((int)(x + len * cs), (int)(y - len * sn));
+                    p->lineTo((int)(x + len * cs - 14.0 * cos(vang + 0.22)),
+                              (int)(y - len * sn + 14.0 * sin(vang + 0.22)));
+                    p->moveTo((int)(x + len * cs), (int)(s_obj[i].i352 - len * sn));
+                    p->lineTo((int)(x + len * cs - 14.0 * cos(vang - 0.22)),
+                              (int)(y - len * sn + 14.0 * sin(vang - 0.22)));
+                }
+                if (s_obj[i].c444 == 1) {
+                    VECTOR_X;
+                }
+                if (s_obj[i].c445 == 1) {
+                    VECTOR_Y;
+                }
+            }
+        }
+        if (s_obj[i].c446 == 1 || s_obj[i].c447 == 1 || s_obj[i].c448 == 1) {
+            pen.setColor(QColor(vector_a_color, 0xffffffff));
+            p->setPen(pen);
+            VECTOR_LEN(a, vector_a_bili, 1600.0);
+            if (a > 1e-80 && x > -10 && x < 1600 && y > -10 && y < 1200) {
+                double sn = sin(aang);
+                double cs = cos(aang);
+                if (s_obj[i].c446 == 1) {
+                    p->moveTo(x, y);
+                    p->lineTo((int)(x + len * cs + 0.5), (int)(s_obj[i].i352 - len * sn + 0.5));
+                    p->moveTo((int)(x + len * cs), (int)(y - len * sn));
+                    p->lineTo((int)(x + len * cs - 14.0 * cos(aang + 0.22)),
+                              (int)(y - len * sn + 14.0 * sin(aang + 0.22)));
+                    p->moveTo((int)(x + len * cs), (int)(y - len * sn));
+                    p->lineTo((int)(x + len * cs - 14.0 * cos(aang - 0.22)),
+                              (int)(y - len * sn + 14.0 * sin(aang - 0.22)));
+                }
+                if (s_obj[i].c447 == 1) {
+                    VECTOR_X;
+                }
+                if (s_obj[i].c448 == 1) {
+                    VECTOR_Y;
+                }
+            }
+        }
+
+        g_strFlashData += s_obj[i].s480;
+        g_strFlashData += '\n';
+        gcvt(PHY_t, abs(text_out_bit), buf);
+        t = buf;
+        s = "T = " + t;
+        g_strFlashData += s;
+        g_strFlashData += '\n';
+        gcvt(s_obj[i].d152, abs(text_out_bit), buf);
+        t = buf;
+        s = "x = " + t;
+        gcvt(s_obj[i].d160, text_out_bit, buf);
+        t = buf;
+        s = s + "   y = " + t;
+        g_strFlashData += s;
+        g_strFlashData += '\n';
+        gcvt(s_obj[i].d168, abs(text_out_bit), buf);
+        t = buf;
+        s = "vx = " + t;
+        gcvt(s_obj[i].d176, text_out_bit, buf);
+        t = buf;
+        s = s + "   vy = " + t;
+        g_strFlashData += s;
+        g_strFlashData += '\n';
+        gcvt(s_obj[i].d184, abs(text_out_bit), buf);
+        t = buf;
+        s = "ax = " + t;
+        gcvt(s_obj[i].d192, text_out_bit, buf);
+        t = buf;
+        s = s + "   ay = " + t;
+        g_strFlashData += s;
+        g_strFlashData += "\n\n";
+
+        QFont font(p->font());
+        font.setPointSize(12);
+        pen.setColor(QColor(s_obj[i].i360, 0xffffffff));
+        brush.setStyle(Qt::NoBrush);
+        p->setPen(pen);
+        p->setBrush(brush);
+        p->setFont(font);
+        int dy = -10;
+        if (s_obj[i].c432 == 1) {
+            gcvt(PHY_t, abs(text_out_bit), buf);
+            t = buf;
+            s = "T = " + t;
+            p->drawText(x + 15, y + 10, s, -1);
+            dy = 5;
+        }
+        if (s_obj[i].c433 == 1 || s_obj[i].c434 == 1) {
+            t = "";
+            s = "";
+            if (s_obj[i].c433 == 1) {
+                gcvt(s_obj[i].d152, abs(text_out_bit), buf);
+                t = buf;
+                s = "x = " + t;
+            }
+            if (s_obj[i].c434 == 1) {
+                gcvt(s_obj[i].d160, abs(text_out_bit), buf);
+                t = buf;
+                s = s + "   y = " + t;
+            }
+            p->drawText(x + 15, y - dy, s, -1);
+            dy += 15;
+        }
+        if (s_obj[i].c436 == 1 || s_obj[i].c437 == 1) {
+            t = "";
+            s = "";
+            if (s_obj[i].c436 == 1) {
+                gcvt(s_obj[i].d168, abs(text_out_bit), buf);
+                t = buf;
+                s = "vx = " + t;
+            }
+            if (s_obj[i].c437 == 1) {
+                gcvt(s_obj[i].d176, abs(text_out_bit), buf);
+                t = buf;
+                s = s + "   vy = " + t;
+            }
+            p->drawText(x + 15, y - dy, s, -1);
+            dy += 15;
+        }
+        if (s_obj[i].c435 == 1 || s_obj[i].c438 == 1) {
+            t = "";
+            s = "";
+            if (s_obj[i].c435 == 1) {
+                gcvt(v, abs(text_out_bit), buf);
+                t = buf;
+                s = "|v| = " + t;
+            }
+            if (s_obj[i].c438 == 1) {
+                gcvt(vang * 57.29577951308232, text_out_bit, buf);
+                t = buf;
+                s = s + QTextCodec::codecForName("GBK")->toUnicode("   v_\xa6\xc8 = ") + t
+                    + QTextCodec::codecForName("GBK")->toUnicode("\xa1\xe3");
+            }
+            p->drawText(x + 15, y - dy, s, -1);
+            dy += 15;
+        }
+        if (s_obj[i].c440 == 1 || s_obj[i].c441 == 1) {
+            t = "";
+            s = "";
+            if (s_obj[i].c440 == 1) {
+                gcvt(s_obj[i].d184, abs(text_out_bit), buf);
+                t = buf;
+                s = "ax = " + t;
+            }
+            if (s_obj[i].c441 == 1) {
+                gcvt(s_obj[i].d192, text_out_bit, buf);
+                t = buf;
+                s = s + "   ay = " + t;
+            }
+            p->drawText(x + 15, y - dy, s, -1);
+            dy += 15;
+        }
+        if (s_obj[i].c439 == 1 || s_obj[i].c442 == 1) {
+            t = "";
+            s = "";
+            if (s_obj[i].c439 == 1) {
+                gcvt(a, abs(text_out_bit), buf);
+                t = buf;
+                s = "|a| = " + t;
+            }
+            if (s_obj[i].c442 == 1) {
+                gcvt(aang * 57.29577951308232, text_out_bit, buf);
+                t = buf;
+                s = s + QTextCodec::codecForName("GBK")->toUnicode("   a_\xa6\xc8 = ") + t
+                    + QTextCodec::codecForName("GBK")->toUnicode("\xa1\xe3");
+            }
+            p->drawText(x + 15, y - dy, s, -1);
+            dy += 15;
+        }
+        if (s_obj[i].i0 == 3 || s_obj[i].i0 == 4)
+            continue;
+        DRAW_FORCES(c451, c449, c452, c454, c456, c457, c458, c459);
+        if (s_obj[i].c450 == 1) {
+            VECTOR_PEN(vectot_fh_color);
+            FORCE_IF_LONG(s_obj[i].d184 * s_obj[i].d216, s_obj[i].d192 * s_obj[i].d216)
+        }
+    }
+    p->setPen(pen0);
+    p->setBrush(brush0);
+    if (pd == 0)
+        p->end();
 }
 
 void VLMDraw::drawFlash(VLMPainter* p)

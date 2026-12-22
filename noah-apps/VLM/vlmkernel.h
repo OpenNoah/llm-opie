@@ -163,8 +163,7 @@ extern int ct_adj_n;
 extern allbl myallbl;
 extern allcx myallcx;
 
-/* kernel functions (declared here as they are reconstructed; the ones
- * marked pending have placeholders in vlmpending.cpp) */
+/* kernel functions */
 void deal_new_all();
 double pow2(double, double);
 double pow3(double, double);
