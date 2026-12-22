@@ -98,6 +98,13 @@ private:
 
 public:
     static NMFileView * fileView;
+#ifdef NOAH_HOST_ROOTFS
+    bool noahBusy() const;
+#endif
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent( QResizeEvent * e );
+#endif
 };
 
 #endif /* NMFILEBROWSER_H */
