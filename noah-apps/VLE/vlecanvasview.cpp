@@ -1360,6 +1360,10 @@ void VLECanvasView::update_v()
 
 #undef UV_D
 
+/* NOAH_RIGHT_CLICK (builds with a mouse, e.g. host-native ones): a right
+ * click opens the long-press menu at once (procLongPress) instead of
+ * starting its 300 ms timer; the press logic before it (the object under
+ * the pointer) is the same for every button. */
 void VLECanvasView::mousePressEvent(QMouseEvent* e)
 {
     QWidget::mousePressEvent(e);
@@ -1384,6 +1388,12 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
             just_obj_no = hh;
             m_pressX = m_x;   /* +592 */
             m_pressY = m_y;   /* +596 */
+#ifdef NOAH_RIGHT_CLICK
+            if (e->button() == RightButton) {    /* the long press at once */
+                procLongPress();
+                return;
+            }
+#endif
             m_pressTimer->start(300, true);
         }
         return;
@@ -1409,6 +1419,12 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
         return;
     m_pressX = m_x;  /* +592 */
     m_pressY = m_y;  /* +596 */
+#ifdef NOAH_RIGHT_CLICK
+    if (e->button() == RightButton) {    /* the long press at once */
+        procLongPress();
+        return;
+    }
+#endif
     m_pressTimer->start(300, true);
 }
 
