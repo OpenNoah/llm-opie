@@ -469,7 +469,7 @@ int IdiomSearchWordIndexByEnter(const char *word, unsigned int *index)
     unsigned int lo;
     unsigned int mid;
     unsigned int hi;
-    unsigned int prev;
+    unsigned int prev;          /* not used; without it gcc 4.1 compiles another function differently */
     int found;
     short r;
     char head[IDIOM_WORD_SIZE];

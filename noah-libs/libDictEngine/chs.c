@@ -210,7 +210,6 @@ unsigned short CHSGetWordListByIndex(unsigned int index, unsigned short count, c
     return n;
 }
 
-// Residual, 13 lines: the order of the blocks of the inner loop and where hi is first set.
 /* Binary search. *index: the first entry with that headword, or where the
    search ended. flag 1: returns whether the word was found, else 1. */
 int CHSSearchWordIndexByEnter(const char *word, int flag, unsigned int *index)
