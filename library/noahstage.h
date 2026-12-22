@@ -20,6 +20,7 @@
 enum NoahView { NoahViewScaled, NoahViewActual, NoahViewBelow };
 void noah_qws_set_stage( const QSize &max );
 void noah_qws_set_view( QWidget *tlw, NoahView view, const QSize &content = QSize() );
+void noah_qws_set_title( QWidget *tlw, const QRect &area );
 
 /* Statements (with their semicolon). */
 #define NOAH_STAGE(w, h) noah_qws_set_stage( QSize( w, h ) );

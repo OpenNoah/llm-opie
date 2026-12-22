@@ -3,6 +3,7 @@
  * plugin (notes 42).
  */
 #include "nsdsubmenuview.h"
+#include "nsdhostbg.h"
 
 #include <qlayout.h>
 #include <qpixmap.h>
@@ -17,8 +18,22 @@ void NSDSubMenuView::setBgPixmap()
     Config cfg( "qpe" );
     cfg.setGroup( "Appearance" );
     QString strFile = cfg.readEntry( "DesktopBg", strBg );
+#ifdef NOAH_HOST_RESIZE
+    setBackgroundPixmap( nsdHostBg( QPixmap( strFile ), size() ) );
+#else
     setBackgroundPixmap( QPixmap( strFile ) );
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+void NSDSubMenuView::resizeEvent( QResizeEvent *e )
+{
+    NMQWidget::resizeEvent( e );
+    setBgPixmap();
+    if ( pSubIAView )
+        pSubIAView->resetDesktopBg();
+}
+#endif
 
 NSDSubMenuView::~NSDSubMenuView()
 {

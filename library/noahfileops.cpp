@@ -327,13 +327,21 @@ static bool nativeProgram( const QCString &file )
     return memcmp( own, its, 5 ) == 0 && memcmp( own + 18, its + 18, 2 ) == 0;
 }
 
+QCString noahNativeProgram( const QString &name, const QString &dir )
+{
+    if ( name.isEmpty() || name.contains( '/' ) )
+        return QCString();
+    const QCString prog = QFile::encodeName( QPEApplication::qpeDir() + dir + name );
+    return nativeProgram( prog ) ? prog : QCString();
+}
+
 bool noahLaunch( const QString &exec, const QString &file )
 {
     QStringList list = QStringList::split( QRegExp( "  *" ), exec );
-    if ( list.isEmpty() || list[0].contains( '/' ) )
+    if ( list.isEmpty() )
         return FALSE;
-    const QCString prog = QFile::encodeName( QPEApplication::qpeDir() + "bin/" + list[0] );
-    if ( !nativeProgram( prog ) )
+    const QCString prog = noahNativeProgram( list[0] );
+    if ( prog.isEmpty() )
         return FALSE;
     list.append( file );
 

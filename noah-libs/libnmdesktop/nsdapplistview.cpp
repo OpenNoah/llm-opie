@@ -3,6 +3,8 @@
  * plugin (notes 42).
  */
 #include "nsdapplistview.h"
+#include "nsdhostbg.h"
+#include <qtopia/noahresize.h>
 
 #include <qlayout.h>
 #include <qpushbutton.h>
@@ -11,6 +13,9 @@
 #include <qpe/config.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef NOAH_HOST_ROOTFS
+extern "C" void noahQpeKill( const char *app );    // core/launcher/applauncher.cpp
+#endif
 
 
 NSDAppListView::~NSDAppListView()
@@ -27,8 +32,22 @@ void NSDAppListView::setBgPixmap()
     Config cfg( "qpe" );
     cfg.setGroup( "Appearance" );
     QString strFile = cfg.readEntry( "DesktopBg", strBg );
+#ifdef NOAH_HOST_RESIZE
+    setBackgroundPixmap( nsdHostBg( QPixmap( strFile ), size() ) );
+#else
     setBackgroundPixmap( QPixmap( strFile ) );
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+void NSDAppListView::resizeEvent( QResizeEvent *e )
+{
+    QWidget::resizeEvent( e );
+    setBgPixmap();
+    if ( pTaskIAView )
+        pTaskIAView->resetDesktopBg();
+}
+#endif
 
 NSDAppListView::NSDAppListView( QWidget *parent, const char *name, WFlags f )
     : QWidget( parent, name, f )
@@ -60,7 +79,12 @@ void NSDAppListView::initUI()
     pBtnSwitch = new QPushButton( tr( "Switch" ), this );
     pBtnKill = new QPushButton( tr( "Kill" ), this );
     pBtnKillAll = new QPushButton( tr( "KillAll" ), this );
+#ifdef NOAH_HOST_RESIZE
+    pTaskIAView->setMinimumWidth( 280 );
+    noahOwnLayout( this );      // pVLayout
+#else
     pTaskIAView->setFixedWidth( 280 );
+#endif
     pBtnSwitch->setFixedHeight( 24 );
     pBtnKill->setFixedHeight( 24 );
     pBtnKillAll->setFixedHeight( 24 );
@@ -109,9 +133,13 @@ void NSDAppListView::clickedBtnKill()
             printf( "%s NULL==pApp \n", __PRETTY_FUNCTION__ );
             return;
         }
+#ifdef NOAH_HOST_ROOTFS
+        noahQpeKill( pApp->exec().latin1() );
+#else
         char cmd[128];
         sprintf( cmd, "killall -9 %s", pApp->exec().latin1() );
         system( cmd );
+#endif
     }
     if ( n == 0 )
         hide();
@@ -140,9 +168,13 @@ void NSDAppListView::clickedBtnKillAll()
     for ( int i = 0; i < n; i++ ) {
         const AppLnk *pApp = appList.at( i );
         if ( pApp ) {
+#ifdef NOAH_HOST_ROOTFS
+            noahQpeKill( pApp->exec().latin1() );
+#else
             char cmd[128];
             sprintf( cmd, "killall -9 %s", pApp->exec().latin1() );
             system( cmd );
+#endif
         } else {
             printf( "%s NULL==pApp \n", __PRETTY_FUNCTION__ );
             return;
@@ -170,7 +202,11 @@ void NSDAppListView::showAppList()
 {
     setGeometry( 20, 40, 280, 184 );
     if ( pTaskIAView ) {
+#ifdef NOAH_HOST_RESIZE
+        pTaskIAView->setMinimumHeight( 160 );
+#else
         pTaskIAView->setFixedHeight( 160 );
+#endif
         pTaskIAView->setFocusPolicy( StrongFocus );
         pTaskIAView->setFocus();
         pTaskIAView->setIFocusNo( -1 );
