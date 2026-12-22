@@ -47,293 +47,28 @@ static inline bool tvIsWordChar(QChar c)
     return c.latin1() && !ispunct(c.latin1()) && !iscntrl(c.latin1()) && !isspace(c.latin1());
 }
 
-void TVViewWnd::init()
+void TVViewWnd::mouseReleaseEvent(QMouseEvent *e)
 {
-    m_lines.clear();
-    m_curLine = 0;
-    m_lastLine = 0;
-    m_selStart = -1;
-    m_selEnd = -1;
-}
-
-void TVViewWnd::drawScreen()
-{
-    if (!m_ready)
+    if (!m_pressed) {
+        NMQDialog::mouseReleaseEvent(e);
         return;
-    QFontMetrics fm(m_painter->font());
-    uint count = m_lines.size();
-    uint last = m_curLine + m_pageLines;
-    if (count - m_curLine <= (uint)m_pageLines)
-        last = count;
-    m_lastLine = last - 1;
-
-    // Keyword matches on the screen (and around it): pairs of first and last index.
-    std::vector<unsigned long> keyMarks;
-    if (m_maxKeyLen != 0) {
-        int s = m_lines.at(m_curLine) - m_maxKeyLen;
-        uint e;
-        if (m_lastLine == count - 1)
-            e = m_text.length() - 1;
-        else
-            e = m_maxKeyLen + m_lines.at(m_lastLine + 1);
-        if (e > m_text.length() - 1)
-            e = m_text.length() - 1;
-        if (s < 0)
-            s = 0;
-        QString str = m_text.mid(s, e - s + 1);
-        for (QStringList::Iterator it = m_keywords.begin(); it != m_keywords.end(); ++it) {
-            int pos = -1;
-            while ((pos = str.find(*it, pos + 1, FALSE)) != -1) {
-                // A Latin-1 keyword only as a whole word.
-                if ((*it)[0].latin1() && pos > 0 && pos + (*it).length() < str.length()
-                    && (tvIsWordChar(str[pos - 1]) || tvIsWordChar(str[pos + (*it).length()])))
-                    continue;
-                keyMarks.push_back(s + pos);
-                keyMarks.push_back(s + pos + (*it).length() - 1);
-            }
-        }
     }
-
-    // Matches of the last "Find" text, the same way.
-    std::vector<unsigned long> findMarks;
-    if (m_findText.length() != 0) {
-        int s = m_lines.at(m_curLine) - m_findText.length();
-        uint e;
-        if (m_lastLine == count - 1)
-            e = m_text.length() - 1;
-        else
-            e = m_findText.length() + m_lines.at(m_lastLine + 1);
-        if (e > m_text.length() - 1)
-            e = m_text.length() - 1;
-        if (s < 0)
-            s = 0;
-        QString str = m_text.mid(s, e - s + 1);
-        int pos = -1;
-        while ((pos = str.find(m_findText, pos + 1, FALSE)) != -1) {
-            if (m_findText[0].latin1() && pos > 0 && pos + m_findText.length() < str.length()
-                && (tvIsWordChar(str[pos - 1]) || tvIsWordChar(str[pos + m_findText.length()])))
-                continue;
-            findMarks.push_back(s + pos);
-            findMarks.push_back(s + pos + m_findText.length() - 1);
-        }
-    }
-
-    // The lines, a character at a time: selection, "Find" matches, keywords, text.
-    int row = 0;
-    for (uint line = m_curLine; line < m_lines.size(); line++, row++) {
-        if (row * (fm.height() + 1) + fm.height() > m_textHeight)
-            break;
-        uint from = m_lines.at(line);
-        uint to;
-        if (line == m_lines.size() - 1)
-            to = m_text.length();
-        else
-            to = m_lines.at(line + 1);
-        int y = fm.height() + row * (fm.height() + 1);
-        int x = 2;
-        for (uint i = from; (int)i < (int)to; i++) {
-            if ((int)i < m_selStart || m_selEnd < (int)i) {
-                bool isKey = FALSE;
-                for (uint k = 0; k < keyMarks.size() / 2; k++)
-                    if (keyMarks.at(2 * k) <= i && i <= keyMarks.at(2 * k + 1)) {
-                        isKey = TRUE;
-                        break;
-                    }
-                bool isFind = FALSE;
-                for (uint k = 0; k < findMarks.size() / 2; k++)
-                    if (findMarks.at(2 * k) <= i && i <= findMarks.at(2 * k + 1)) {
-                        isFind = TRUE;
-                        break;
-                    }
-                if (isFind)
-                    m_painter->setPen(QColor(0x0000ff));
-                else if (isKey)
-                    m_painter->setPen(QColor(0xff0000));
-                else
-                    m_painter->setPen(QColor((QRgb)m_fontColor));
-            } else
-                m_painter->setPen(QColor(0xb848ff));
-            m_painter->drawText(x, y, QString(m_text[i]), -1);
-            x += fm.width(m_text[i]);
-        }
-    }
-}
-
-void print_debug_run_time(const char *tag)
-{
-    if (tag)
-        printf("%s:", tag);
-    else
-        printf("now time is:");
-    QDate date = QDate::currentDate();
-    QTime time = QTime::currentTime();
-    printf("%04d-%02d-%02d %02d:%02d:%02d:%03d\n", date.year(), date.month(), date.day(),
-           time.hour(), time.minute(), time.second(), time.msec());
-}
-
-// Adds the first line of the screen to the bookmark list (gs_BookmarkInfo; group: the
-// item id, or "DefaultGroup"), keyed by its index; the oldest of more than 9 goes.
-void TVViewWnd::procBookmarkClicked()
-{
-    if (gs_BookmarkInfo[0] == '\0')
+    if (m_dblClicked) {
+        m_dblClicked = FALSE;
+        NMQDialog::mouseReleaseEvent(e);
         return;
-    TVConfig cfg(QString("%1").arg(QString(gs_BookmarkInfo)));
-    if (gs_BookmarkInfo[256] != '\0')
-        cfg.setGroup(QString("%1").arg(QString(gs_BookmarkInfo + 256)));
-    else
-        cfg.setGroup(QString("DefaultGroup"));
-    QStringList keys = cfg.readGroupKeys(QString::null);
-    if (keys.count() > 9) {
-        printf("%d\n", keys.count());
-        cfg.removeEntry(keys.first());
-        cfg.write(QString::null);
     }
-    QString text;
-    if (m_curLine != m_lines.size() - 1)
-        text = m_text.mid(m_lines.at(m_curLine), m_lines.at(m_curLine + 1) - m_lines.at(m_curLine));
-    else
-        text = m_text.mid(m_lines.at(m_curLine), m_text.length() - m_lines.at(m_curLine));
-    if (text.stripWhiteSpace() != "" && text != QString::null) {
-        cfg.writeEntry(QString("%1").arg(m_lines.at(m_curLine), 6), text.stripWhiteSpace());
-        cfg.write(QString::null);
-        TVMsgWnd::showWindow(tr("Add bookmark \n successfully!"), 2000, this);
-    } else
-        TVMsgWnd::showWindow(tr("can not add bookmark \n on whitespace"), 2000, this);
-    sync();
-}
-
-QString TVViewWnd::dataBetween2Point(QPoint &p1, QPoint &p2)
-{
-    long start = -1;
-    long end = -1;
-    if (indexBetween2Point(p1, p2, &start, &end, FALSE) == 0)
-        return m_text.mid(start, end - start + 1);
-    return QString::null;
-}
-
-long tv_get_now_time()
-{
-    struct timeval tv;
-    tv.tv_sec = 0;
-    tv.tv_usec = 0;
-    if (gettimeofday(&tv, 0) != 0)
-        return 0;
-    return (tv.tv_sec * 1000000 + tv.tv_usec) / 1000;
-}
-
-int TVViewWnd::indexBetween2Point(QPoint &p1, QPoint &p2, long *start, long *end, bool word)
-{
-    if (!start || !end)
-        return -1;
-    *start = -1;
-    *end = -1;
-    int lh = lineHeight();
-    // Screen rows (from 1) of the points; a is the first point in reading order.
-    int h = lh + 1;
-    int row1 = (p1.y() + h) / h;
-    int row2 = (p2.y() + h) / h;
-    int ax, ay, bx, by;
-    uint arow, brow;
-    if (row1 < row2) {
-        ax = p1.x(); ay = p1.y(); arow = row1;
-        bx = p2.x(); by = p2.y(); brow = row2;
-    } else if (row1 == row2) {
-        arow = brow = row1;
-        if (p2.x() < p1.x()) {
-            ax = p2.x(); ay = p2.y();
-            bx = p1.x(); by = p1.y();
-        } else {
-            ax = p1.x(); ay = p1.y();
-            bx = p2.x(); by = p2.y();
-        }
-    } else {
-        ax = p2.x(); ay = p2.y(); arow = row2;
-        bx = p1.x(); by = p1.y(); brow = row1;
+    m_moveTime = tv_get_now_time();
+    m_releasePos = e->pos();
+    QString text = QString::null;
+    if (indexBetween2Point(m_pressPos, m_releasePos, &m_selStart, &m_selEnd, !m_moved) == 0) {
+        update();
+        text = m_text.mid(m_selStart, m_selEnd - m_selStart + 1);
+        emit selectedText(text, QRect(e->globalX(), e->globalY(), 0, 0), e->globalPos(), m_moved);
     }
-    uint rows = m_lastLine - m_curLine + 1;
-    if (arow > rows)
-        return -1;
-    if ((int)(arow * (lh + 1) - 1) < ay)
-        return -1;
-    if (brow > rows)
-        brow = rows;
-    else if ((int)(brow * (lh + 1) - 1) < by)
-        brow = rows;
-
-    unsigned long s = m_lines.at(m_curLine + arow - 1);
-    unsigned long e = m_lines.at(m_curLine + brow - 1);
-    int lineEnd;
-    if (m_curLine + arow < m_lines.size() - 1)
-        lineEnd = m_lines.at(m_curLine + arow);
-    else
-        lineEnd = m_text.length();
-    QFontMetrics fm(m_painter->font());
-    bool found = FALSE;
-    // The character under a.
-    int w = 0;
-    for (; (int)s <= lineEnd - 1; s++) {
-        QChar cs = m_text[s];
-        if (ax <= w + fm.width(cs)) {
-            found = TRUE;
-            break;
-        }
-        w += fm.width(cs);
-    }
-    // The character after the one under b.
-    if (m_curLine + brow < m_lines.size() - 1)
-        lineEnd = m_lines.at(m_curLine + brow);
-    else
-        lineEnd = m_text.length();
-    w = 0;
-    for (; (int)e <= lineEnd - 1; e++) {
-        QChar ce = m_text[e];
-        if (bx < w + fm.width(ce)) {
-            e++;
-            found = TRUE;
-            break;
-        }
-        w += fm.width(ce);
-    }
-    if ((int)(brow - arow) < 2 && !found)
-        return -1;
-
-    // Widen to whole words.
-    e--;
-    QChar c = m_text[s];
-    char ch = c.latin1();
-    if (ch && !ispunct(ch) && !iscntrl(ch) && !isspace(ch)) {
-        for (; (int)s >= 0; s--) {
-            c = m_text[s];
-            ch = c.latin1();
-            if (!ch || ispunct(ch) || iscntrl(ch) || isspace(ch))
-                break;
-        }
-        s++;
-        if ((int)s < 0)
-            s = 0;
-    }
-    c = m_text[e];
-    ch = c.latin1();
-    if (ch && !ispunct(ch) && !iscntrl(ch) && !isspace(ch)) {
-        for (; e < m_text.length(); e++) {
-            c = m_text[e];
-            ch = c.latin1();
-            if (!ch || ispunct(ch) || iscntrl(ch) || isspace(ch))
-                break;
-        }
-        e--;
-        if (e >= m_text.length())
-            e = m_text.length() - 1;
-    }
-    *start = s;
-    *end = e;
-    return 0;
-}
-
-void TVViewWnd::procUpClicked()
-{
-    if (m_curLine != 0)
-        setCurrentLine(m_curLine - 1);
+    m_pressPos = e->pos();
+    m_pressed = FALSE;
+    NMQDialog::mouseReleaseEvent(e);
 }
 
 void TVViewWnd::procFullScreenClicked()
@@ -360,81 +95,132 @@ void TVViewWnd::procFullScreenClicked()
     showMaximized();
 }
 
-void TVViewWnd::procSelectedText(const QString &text, const QRect &rect, const QPoint &pos,
-                                 bool moved)
+void TVViewWnd::procDownClicked()
 {
-    if (m_busy) {
-        m_selStart = -1;
-        m_selEnd = -1;
-        return;
-    }
-    QString word = text.stripWhiteSpace();
-    if (word == "" || word == QString::null) {
-        m_selStart = -1;
-        m_selEnd = -1;
-        return;
-    }
-    QPopupMenu menu(this, 0);
-    menu.insertItem(tr("capture word"), 101, 0);
-    menu.insertItem(tr("translate"), 102, 1);
-    int ret = menu.exec(pos, 0);
-    if (ret == 101)
-        procCaptureWord(text, rect, pos);
-    else if (ret == 102)
-        procTranslate(text);
-    else
-        printf(">>>>>>>>>ret:%d<<<<<<<<<<<<\n", ret);
-    m_selStart = -1;
-    m_selEnd = -1;
+    if (m_curLine + m_pageLines < m_lines.size())
+        setCurrentLine(m_curLine + 1);
 }
 
-void TVViewWnd::ButtonClicked(WindowDecorationInterface::Button b)
+// Adds the first line of the screen to the bookmark list (gs_BookmarkInfo; group: the
+// item id, or "DefaultGroup"), keyed by its index; the oldest of more than 9 goes.
+void TVViewWnd::procBookmarkClicked()
 {
-    if (m_busy) {
-        puts("foreClicked has not over");
-        NMTitleButtonsInterface::ButtonClicked(b);
+    if (gs_BookmarkInfo[0] == '\0')
         return;
+    TVConfig cfg(QString("%1").arg(QString(gs_BookmarkInfo)));
+    if (gs_BookmarkInfo[256] != '\0')
+        cfg.setGroup(QString("%1").arg(QString(gs_BookmarkInfo + 256)));
+    else
+        cfg.setGroup(QString("DefaultGroup"));
+    QStringList keys = cfg.readGroupKeys(QString::null);
+    if (keys.count() > 9) {
+        printf("%d\n", keys.count());
+        cfg.removeEntry(keys.first());
+        cfg.write(QString::null);
     }
-    m_busy = TRUE;
+    uint cur = m_curLine;
+    QString text;
+    if (cur != m_lines.size() - 1)
+        text = m_text.mid(m_lines.at(cur), m_lines.at(cur + 1) - m_lines.at(cur));
+    else
+        text = m_text.mid(m_lines.at(cur), m_text.length() - m_lines.at(cur));
+    if (text.stripWhiteSpace() != "" && text != QString::null) {
+        cfg.writeEntry(QString("%1").arg(m_lines.at(m_curLine), 6), text.stripWhiteSpace());
+        cfg.write(QString::null);
+        TVMsgWnd::showWindow(tr("Add bookmark \n successfully!"), 2000, this);
+    } else
+        TVMsgWnd::showWindow(tr("can not add bookmark \n on whitespace"), 2000, this);
+    sync();
+}
+
+void print_debug_run_time(const char *tag)
+{
+    if (tag)
+        printf("%s:", tag);
+    else
+        printf("now time is:");
+    QDate date = QDate::currentDate();
+    QTime time = QTime::currentTime();
+    printf("%04d-%02d-%02d %02d:%02d:%02d:%03d\n", date.year(), date.month(), date.day(),
+           time.hour(), time.minute(), time.second(), time.msec());
+}
+
+TVViewWnd::~TVViewWnd()
+{
+    if (m_map) {
+        _UnmapDict(m_map);
+        delete m_map;
+    }
+    if (m_painter) {
+        delete m_painter;
+        m_painter = 0;
+    }
+}
+
+void TVViewWnd::procPageUpClicked()
+{
+    setCurrentLine(m_curLine - m_pageLines);
+}
+
+TVViewWnd::TVViewWnd(char *path, QWidget *parent, const char *name)
+    : NMQDialog(parent, "libTxtView_viewwnd", TRUE, 0, FALSE)
+{
+    setCaption(tr("txt view"));
+    iniMember();
+    if (m_keywords.count() != 0)
+        for (QStringList::Iterator it = m_keywords.begin(); it != m_keywords.end(); ++it)
+            m_maxKeyLen = QMAX(m_maxKeyLen, (*it).length());
+    initUI();
+    loadConfig();
+    QFont f(m_painter->font());
+    f.setPixelSize(m_fontSize);
+    m_painter->setFont(f);
+    m_pageLines = calcLines();
+    LoadFile(path);
+    m_ready = FALSE;
+    typeset();
+    m_scrollBar->setMinValue(0);
+    m_scrollBar->setMaxValue(m_lines.size() - m_pageLines);
+    m_scrollBar->setLineStep(1);
+    m_ready = TRUE;
+    m_busy = FALSE;
+    initTTS();
+}
+
+QImage TVViewWnd::GetButtonImage(WindowDecorationInterface::Button b, int state) const
+{
+    // A pressed button (mouse over and clicked) shows its _CLK picture; while a button
+    // is being handled, only find does.
     switch (b) {
     case WindowDecorationInterface::ExtraA:
-        if (m_ttsRunning)
-            stopTTS();
-        procFindClicked();
-        break;
+        if ((state & QWSButton::MouseOver) && (state & QWSButton::Clicked))
+            return tvLoadImage(QString("FIND_CLK"));
+        return tvLoadImage(QString("FIND_NOR"));
     case WindowDecorationInterface::ExtraB:
-        procTTSClicked();
-        break;
+        if (!m_busy && (state & QWSButton::MouseOver) && (state & QWSButton::Clicked))
+            return tvLoadImage(QString("TTS_CLK"));
+        return tvLoadImage(QString("TTS_NOR"));
     case WindowDecorationInterface::ExtraC:
-        if (m_ttsRunning)
-            stopTTS();
-        procBookmarkClicked();
-        break;
+        if (!m_busy && (state & QWSButton::MouseOver) && (state & QWSButton::Clicked))
+            return tvLoadImage(QString("BOOKMARK_CLK"));
+        return tvLoadImage(QString("BOOKMARK_NOR"));
     case WindowDecorationInterface::ExtraD:
-        if (m_ttsRunning)
-            stopTTS();
-        procOptionClicked();
-        break;
+        if (!m_busy && (state & QWSButton::MouseOver) && (state & QWSButton::Clicked))
+            return tvLoadImage(QString("OPTION_CLK"));
+        return tvLoadImage(QString("OPTION_NOR"));
     case WindowDecorationInterface::ExtraE:
-        procFullScreenClicked();
-        break;
+        if (!m_busy && (state & QWSButton::MouseOver) && (state & QWSButton::Clicked))
+            return tvLoadImage(QString("FULLSCREEN_CLK"));
+        return tvLoadImage(QString("FULLSCREEN_NOR"));
     default:
-        NMTitleButtonsInterface::ButtonClicked(b);
-        break;
+        return NMTitleButtonsInterface::GetButtonImage(b, state);
     }
-    m_busy = FALSE;
-    puts("title button program over");
 }
 
-void TVViewWnd::setCurrentLine(int line)
+void TVViewWnd::procPageDownClicked()
 {
-    m_selStart = -1;
-    m_selEnd = -1;
-    if (line < 0)
-        line = 0;
-    if ((uint)line >= m_lines.size())
-        line = m_lines.size() - 1;
-    m_scrollBar->setValue(line);
+    if (m_curLine + m_pageLines < m_lines.size())
+        setCurrentLine(m_curLine + m_pageLines);
 }
 
 void TVViewWnd::timerEvent(QTimerEvent *e)
@@ -450,74 +236,6 @@ void TVViewWnd::timerEvent(QTimerEvent *e)
     if (m_ttsResult == 1)
         TVMsgWnd::showWindow(tr("audio is busy!"), 2000, this);
     m_ttsResult = 0;
-}
-
-int TVViewWnd::GetButtonWidth(WindowDecorationInterface::Button b)
-{
-    // Vendor quirk: the own buttons get the default width too.
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-    case WindowDecorationInterface::ExtraB:
-    case WindowDecorationInterface::ExtraC:
-    case WindowDecorationInterface::ExtraD:
-    case WindowDecorationInterface::ExtraE:
-        return NMTitleButtonsInterface::GetButtonWidth(b);
-    default:
-        return NMTitleButtonsInterface::GetButtonWidth(b);
-    }
-}
-
-void TVViewWnd::mouseDoubleClickEvent(QMouseEvent *e)
-{
-    m_dblClicked = TRUE;
-    procFullScreenClicked();
-    NMQDialog::mouseDoubleClickEvent(e);
-}
-
-int TVViewWnd::GetButtonIntervalWidth(WindowDecorationInterface::Button b)
-{
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-    case WindowDecorationInterface::ExtraB:
-    case WindowDecorationInterface::ExtraC:
-    case WindowDecorationInterface::ExtraD:
-    case WindowDecorationInterface::ExtraE:
-        return 2;
-    default:
-        return NMTitleButtonsInterface::GetButtonIntervalWidth(b);
-    }
-}
-
-void TVViewWnd::procPageDownClicked()
-{
-    if (m_curLine + m_pageLines < m_lines.size())
-        setCurrentLine(m_curLine + m_pageLines);
-}
-
-void TVViewWnd::iniMember()
-{
-    m_textWidth = 304;
-    m_textHeight = 194;
-    m_textTop = 26;
-    m_timerId = 0;
-    m_selEnd = -1;
-    m_scrollBar = 0;
-    m_bottomBar = 0;
-    m_map = 0;
-    m_painter = 0;
-    m_ready = FALSE;
-    m_fullScreen = FALSE;
-    m_ttsRunning = FALSE;
-    m_ttsStop = FALSE;
-    m_curLine = 0;
-    m_lastLine = 0;
-    m_selStart = -1;
-    m_pressed = FALSE;
-    m_moved = FALSE;
-    m_dblClicked = FALSE;
-    m_keywords.clear();
-    m_findText = QString::null;
-    m_maxKeyLen = 0;
 }
 
 void TVViewWnd::initUI()
@@ -562,29 +280,50 @@ void TVViewWnd::initUI()
             this, SLOT(procSelectedText(const QString& ,const QRect& , const QPoint& , bool )));
 }
 
-TVViewWnd::TVViewWnd(char *path, QWidget *parent, const char *name)
-    : NMQDialog(parent, "libTxtView_viewwnd", TRUE, 0, FALSE)
+void TVViewWnd::procTTSClicked()
 {
-    setCaption(tr("txt view"));
-    iniMember();
-    if (m_keywords.count() != 0)
-        for (QStringList::Iterator it = m_keywords.begin(); it != m_keywords.end(); ++it)
-            m_maxKeyLen = QMAX(m_maxKeyLen, (*it).length());
-    initUI();
-    loadConfig();
-    QFont f(m_painter->font());
-    f.setPixelSize(m_fontSize);
-    m_painter->setFont(f);
-    m_pageLines = calcLines();
-    LoadFile(path);
-    m_ready = FALSE;
-    typeset();
-    m_scrollBar->setMinValue(0);
-    m_scrollBar->setMaxValue(m_lines.size() - m_pageLines);
-    m_scrollBar->setLineStep(1);
-    m_ready = TRUE;
-    m_busy = FALSE;
-    initTTS();
+    if (m_ttsRunning) {
+        stopTTS();
+        return;
+    }
+    if (TTS_PlaySound(&m_playMode, ",") == 3) {
+        TVMsgWnd::showWindow(tr("audio is busy!"), 2000, this);
+        return;
+    }
+    while (TTS_GetCurrentState() == 1)
+        usleep(10000);
+    m_ttsResult = 0;
+    pthread_t tid = 0;
+    pthread_create(&tid, 0, ttsThread, this);
+}
+
+void TVViewWnd::setCurrentLine(int line)
+{
+    m_selStart = -1;
+    m_selEnd = -1;
+    if (line < 0)
+        line = 0;
+    if ((uint)line >= m_lines.size())
+        line = m_lines.size() - 1;
+    m_scrollBar->setValue(line);
+}
+
+void TVViewWnd::LoadFile(char *path)
+{
+    if (!m_map) {
+        m_map = (DictMap *)malloc(sizeof(DictMap));
+        memset(m_map, 0, sizeof(DictMap));
+    }
+    if (path) {
+        if (m_map)
+            _UnmapDict(m_map);
+        _DictMMap(path, m_map);
+        if (!m_map->base) {
+            qWarning("dict mmap failed");
+            return;
+        }
+        m_text = QTextCodec::codecForName("GBK")->toUnicode(m_map->data);
+    }
 }
 
 void TVViewWnd::procFindClicked()
@@ -606,29 +345,6 @@ void TVViewWnd::procFindClicked()
     freshBottomBar();
 }
 
-int TVViewWnd::lineHeight()
-{
-    QFontMetrics fm(m_painter->font());
-    return fm.height();
-}
-
-void TVViewWnd::procTTSClicked()
-{
-    if (m_ttsRunning) {
-        stopTTS();
-        return;
-    }
-    if (TTS_PlaySound(&m_playMode, ",") == 3) {
-        TVMsgWnd::showWindow(tr("audio is busy!"), 2000, this);
-        return;
-    }
-    while (TTS_GetCurrentState() == 1)
-        usleep(10000);
-    m_ttsResult = 0;
-    pthread_t tid = 0;
-    pthread_create(&tid, 0, ttsThread, this);
-}
-
 void TVViewWnd::loadConfig()
 {
     Config cfg(QString(TV_OPTION_FILE), Config::File);
@@ -644,6 +360,70 @@ void TVViewWnd::loadConfig()
     sprintf(name, "bg_%02d", m_background);
     QPixmap bg = tvLoadPixmap(QString(name));
     setBackgroundPixmap(bg);
+}
+
+int TVViewWnd::GetButtonWidth(WindowDecorationInterface::Button b)
+{
+    // Vendor quirk: the own buttons get the default width too.
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+    case WindowDecorationInterface::ExtraB:
+    case WindowDecorationInterface::ExtraC:
+    case WindowDecorationInterface::ExtraD:
+    case WindowDecorationInterface::ExtraE:
+        return NMTitleButtonsInterface::GetButtonWidth(b);
+    default:
+        return NMTitleButtonsInterface::GetButtonWidth(b);
+    }
+}
+
+void TVViewWnd::setBottomBarState()
+{
+    m_pageLabel->setText(tr(TV_PAGE_FORMAT.latin1())
+                         .arg((m_lastLine + m_pageLines) / m_pageLines)
+                         .arg((m_lines.size() + m_pageLines - 1) / m_pageLines));
+    m_home->setEnabled(m_curLine != 0);
+    m_prior->setEnabled(m_curLine != 0);
+    m_next->setEnabled(m_lastLine != m_lines.size() - 1);
+    m_end->setEnabled(m_lastLine != m_lines.size() - 1);
+}
+
+int TVViewWnd::lineHeight()
+{
+    QFontMetrics fm(m_painter->font());
+    return fm.height();
+}
+
+void TVViewWnd::iniMember()
+{
+    m_textWidth = 304;
+    m_textHeight = 194;
+    m_textTop = 26;
+    m_timerId = 0;
+    m_selEnd = -1;
+    m_scrollBar = 0;
+    m_bottomBar = 0;
+    m_map = 0;
+    m_painter = 0;
+    m_ready = FALSE;
+    m_fullScreen = FALSE;
+    m_ttsRunning = FALSE;
+    m_ttsStop = FALSE;
+    m_curLine = 0;
+    m_lastLine = 0;
+    m_selStart = -1;
+    m_pressed = FALSE;
+    m_moved = FALSE;
+    m_dblClicked = FALSE;
+    m_keywords.clear();
+    m_findText = QString::null;
+    m_maxKeyLen = 0;
+}
+
+int TVViewWnd::calcLines()
+{
+    int h = lineHeight();
+    return (m_textHeight - h) / (h + 1) + 1;
 }
 
 void TVViewWnd::keyPressEvent(QKeyEvent *e)
@@ -674,14 +454,6 @@ void TVViewWnd::keyPressEvent(QKeyEvent *e)
         NMQDialog::keyPressEvent(e);
 }
 
-void TVViewWnd::mouseMoveEvent(QMouseEvent *e)
-{
-    m_moveTime = tv_get_now_time();
-    if (m_moveTime - m_pressTime > 50)
-        m_moved = TRUE;
-    NMQDialog::mouseMoveEvent(e);
-}
-
 void TVViewWnd::procLine(int line)
 {
     m_selStart = -1;
@@ -692,114 +464,10 @@ void TVViewWnd::procLine(int line)
     update();
 }
 
-// Line breaking: a line ends before the character that would make it wider than the
-// text area (less 4 pixels), at the start of a word of Latin-1 letters and digits
-// when possible; a word wider than a line is broken where it overflows. '\n' ends a
-// line too (and stays at its end).
-void TVViewWnd::typeset()
+void TVViewWnd::procHomeClicked()
 {
-    init();
-    QFontMetrics fm(m_painter->font());
-    m_lines.push_back(0);
-    unsigned long i = 0;
-    unsigned long lastBreak = 0;   // last character after which the line may end
-    int wordWidth = 0;             // the word being read
-    int lineWidth = 0;             // the line up to lastBreak
-    while (i < m_text.length()) {
-        QChar c = m_text[i];
-        char ch = c.latin1();
-        if (!ch) {
-            // Not Latin-1 (a hanzi): a line may end after each character.
-            if (wordWidth) {
-                if (wordWidth > m_textWidth - 4) {
-                    // The word does not fit on a line: break it where it overflows.
-                    for (unsigned long j = lastBreak + 1; j < i; j++) {
-                        QChar cj = m_text[j];
-                        if (lineWidth + fm.width(cj) > m_textWidth - 4) {
-                            lastBreak = j - 1;
-                            i = j;
-                            m_lines.push_back(i);
-                            lineWidth = 0;
-                            wordWidth = 0;
-                            break;
-                        }
-                        lineWidth += fm.width(cj);
-                    }
-                    continue;
-                }
-                lineWidth += wordWidth;
-                if (lineWidth > m_textWidth - 4) {
-                    // The word goes to the next line.
-                    i = lastBreak + 1;
-                    m_lines.push_back(i);
-                    lineWidth = 0;
-                    wordWidth = 0;
-                    continue;
-                }
-                lastBreak = i - 1;
-            }
-            lineWidth += fm.width(c);
-            if (lineWidth > m_textWidth - 4) {
-                i = lastBreak + 1;
-                m_lines.push_back(i);
-                lineWidth = 0;
-                wordWidth = 0;
-            } else {
-                lastBreak = i;
-                wordWidth = 0;
-                i++;
-            }
-        } else if (ispunct(ch) || iscntrl(ch) || isspace(ch)) {
-            if (wordWidth) {
-                if (wordWidth > m_textWidth - 4) {
-                    // The word does not fit on a line: break it where it overflows.
-                    for (unsigned long j = lastBreak + 1; j < i; j++) {
-                        QChar cj = m_text[j];
-                        if (lineWidth + fm.width(cj) > m_textWidth - 4) {
-                            lastBreak = j - 1;
-                            i = j;
-                            m_lines.push_back(i);
-                            lineWidth = 0;
-                            wordWidth = 0;
-                            break;
-                        }
-                        lineWidth += fm.width(cj);
-                    }
-                    continue;
-                }
-                lineWidth += wordWidth;
-                if (lineWidth > m_textWidth - 4) {
-                    // The word goes to the next line.
-                    i = lastBreak + 1;
-                    m_lines.push_back(i);
-                    lineWidth = 0;
-                    wordWidth = 0;
-                    continue;
-                }
-                lastBreak = i - 1;
-            }
-            lineWidth += fm.width(c);
-            if (ch == '\n') {
-                i++;
-                m_lines.push_back(i);
-                lineWidth = 0;
-                wordWidth = 0;
-                lastBreak = i;
-            } else if (lineWidth > m_textWidth - 4) {
-                i = lastBreak + 1;
-                m_lines.push_back(i);
-                lineWidth = 0;
-                wordWidth = 0;
-            } else {
-                lastBreak = i;
-                wordWidth = 0;
-                i++;
-            }
-        } else {
-            wordWidth += fm.width(c);
-            i++;
-        }
-    }
+    puts("home clicked");
+    setCurrentLine(0);
 }
 
 void TVViewWnd::procOptionClicked()
@@ -827,33 +495,124 @@ void TVViewWnd::procOptionClicked()
     }
 }
 
-void TVViewWnd::procPageUpClicked()
+void TVViewWnd::procUpClicked()
 {
-    setCurrentLine(m_curLine - m_pageLines);
+    if (m_curLine != 0)
+        setCurrentLine(m_curLine - 1);
 }
 
-void TVViewWnd::mouseReleaseEvent(QMouseEvent *e)
+// Line breaking: a line ends before the character that would make it wider than the
+// text area (less 4 pixels), at the start of a word of Latin-1 letters and digits
+// when possible; a word wider than a line is broken where it overflows. '\n' ends a
+// line too (and stays at its end).
+void TVViewWnd::typeset()
 {
-    if (!m_pressed) {
-        NMQDialog::mouseReleaseEvent(e);
-        return;
+    init();
+    QFontMetrics fm(m_painter->font());
+    unsigned long i = 0;
+    unsigned long lastBreak = 0;   // last character after which the line may end
+    int wordWidth = 0;             // the word being read
+    int lineWidth = 0;             // the line up to lastBreak
+    m_lines.push_back(0);
+    while (i < m_text.length()) {
+        QChar c = m_text[i];
+        char ch = c.latin1();
+        if (!ch) {
+            // Not Latin-1 (a hanzi): a line may end after each character.
+            if (wordWidth) {
+                if (wordWidth > m_textWidth - 4) {
+                    // The word does not fit on a line: break it where it overflows.
+                    for (unsigned long j = lastBreak + 1; j < i; j++) {
+                        QChar cj = m_text[j];
+                        if (lineWidth + fm.width(cj) <= m_textWidth - 4)
+                            lineWidth += fm.width(cj);
+                        else {
+                            lastBreak = j - 1;
+                            i = j;
+                            m_lines.push_back(i);
+                            lineWidth = 0;
+                            wordWidth = 0;
+                            break;
+                        }
+                    }
+                    continue;
+                }
+                lineWidth += wordWidth;
+                if (lineWidth <= m_textWidth - 4)
+                    lastBreak = i - 1;
+                else {
+                    // The word goes to the next line.
+                    i = lastBreak + 1;
+                    m_lines.push_back(i);
+                    lineWidth = 0;
+                    wordWidth = 0;
+                    continue;
+                }
+            }
+            lineWidth += fm.width(c);
+            if (lineWidth <= m_textWidth - 4) {
+                lastBreak = i;
+                wordWidth = 0;
+                i++;
+            } else {
+                i = lastBreak + 1;
+                m_lines.push_back(i);
+                lineWidth = 0;
+                wordWidth = 0;
+            }
+        } else if (ispunct(ch) || iscntrl(ch) || isspace(ch)) {
+            if (wordWidth) {
+                if (wordWidth > m_textWidth - 4) {
+                    // The word does not fit on a line: break it where it overflows.
+                    for (unsigned long j = lastBreak + 1; j < i; j++) {
+                        QChar cj = m_text[j];
+                        if (lineWidth + fm.width(cj) <= m_textWidth - 4)
+                            lineWidth += fm.width(cj);
+                        else {
+                            lastBreak = j - 1;
+                            i = j;
+                            m_lines.push_back(i);
+                            lineWidth = 0;
+                            wordWidth = 0;
+                            break;
+                        }
+                    }
+                    continue;
+                }
+                lineWidth += wordWidth;
+                if (lineWidth <= m_textWidth - 4)
+                    lastBreak = i - 1;
+                else {
+                    // The word goes to the next line.
+                    i = lastBreak + 1;
+                    m_lines.push_back(i);
+                    lineWidth = 0;
+                    wordWidth = 0;
+                    continue;
+                }
+            }
+            lineWidth += fm.width(c);
+            if (ch == '\n') {
+                i++;
+                m_lines.push_back(i);
+                lineWidth = 0;
+                wordWidth = 0;
+                lastBreak = i;
+            } else if (lineWidth <= m_textWidth - 4) {
+                lastBreak = i;
+                wordWidth = 0;
+                i++;
+            } else {
+                i = lastBreak + 1;
+                m_lines.push_back(i);
+                lineWidth = 0;
+                wordWidth = 0;
+            }
+        } else {
+            wordWidth += fm.width(c);
+            i++;
+        }
     }
-    if (m_dblClicked) {
-        m_dblClicked = FALSE;
-        NMQDialog::mouseReleaseEvent(e);
-        return;
-    }
-    m_moveTime = tv_get_now_time();
-    m_releasePos = e->pos();
-    QString text = QString::null;
-    if (indexBetween2Point(m_pressPos, m_releasePos, &m_selStart, &m_selEnd, !m_moved) == 0) {
-        update();
-        text = m_text.mid(m_selStart, m_selEnd - m_selStart + 1);
-        emit selectedText(text, QRect(e->globalX(), e->globalY(), 0, 0), e->globalPos(), m_moved);
-    }
-    m_pressPos = e->pos();
-    m_pressed = FALSE;
-    NMQDialog::mouseReleaseEvent(e);
 }
 
 void TVViewWnd::paintEvent(QPaintEvent *e)
@@ -862,29 +621,183 @@ void TVViewWnd::paintEvent(QPaintEvent *e)
     setBottomBarState();
 }
 
-void TVViewWnd::mousePressEvent(QMouseEvent *e)
+void TVViewWnd::mouseDoubleClickEvent(QMouseEvent *e)
 {
-    m_selStart = -1;
-    m_selEnd = -1;
-    m_findText = QString::null;
-    long now = tv_get_now_time();
-    m_pressTime = now;
-    m_releasePos = m_pressPos = e->pos();
-    m_moveTime = now;
-    m_pressed = TRUE;
-    m_moved = FALSE;
-    NMQDialog::mousePressEvent(e);
+    m_dblClicked = TRUE;
+    procFullScreenClicked();
+    NMQDialog::mouseDoubleClickEvent(e);
 }
 
-void TVViewWnd::setBottomBarState()
+long tv_get_now_time()
 {
-    m_pageLabel->setText(tr(TV_PAGE_FORMAT.latin1())
-                         .arg((m_lastLine + m_pageLines) / m_pageLines)
-                         .arg((m_lines.size() + m_pageLines - 1) / m_pageLines));
-    m_home->setEnabled(m_curLine != 0);
-    m_prior->setEnabled(m_curLine != 0);
-    m_next->setEnabled(m_lastLine != m_lines.size() - 1);
-    m_end->setEnabled(m_lastLine != m_lines.size() - 1);
+    struct timeval tv;
+    tv.tv_sec = 0;
+    tv.tv_usec = 0;
+    if (gettimeofday(&tv, 0) != 0)
+        return 0;
+    return (tv.tv_sec * 1000000 + tv.tv_usec) / 1000;
+}
+
+void TVViewWnd::drawScreen()
+{
+    if (!m_ready)
+        return;
+    QFontMetrics fm(m_painter->font());
+    uint count = m_lines.size();
+    m_lastLine = count - m_curLine > (uint)m_pageLines ? m_curLine + m_pageLines - 1 : count - 1;
+
+    // Keyword matches on the screen (and around it): pairs of first and last index.
+    std::vector<unsigned long> keyMarks;
+    if (m_maxKeyLen != 0) {
+        int s = m_lines.at(m_curLine) - m_maxKeyLen;
+        int e;
+        if (m_lastLine == count - 1)
+            e = m_text.length() - 1;
+        else
+            e = m_maxKeyLen + m_lines.at(m_lastLine + 1);
+        if (e > m_text.length() - 1)
+            e = m_text.length() - 1;
+        if (s < 0)
+            s = 0;
+        QString str = m_text.mid(s, e - s + 1);
+        for (QStringList::Iterator it = m_keywords.begin(); it != m_keywords.end(); ++it) {
+            int pos = -1;
+            while ((pos = str.find(*it, pos + 1, FALSE)) != -1) {
+                // A Latin-1 keyword only as a whole word.
+                if ((*it)[0].latin1())
+                    if (pos > 0 && pos + (*it).length() < str.length())
+                        if (tvIsWordChar(str[pos - 1]) || tvIsWordChar(str[pos + (*it).length()]))
+                            continue;
+                keyMarks.push_back(s + pos);
+                keyMarks.push_back(s + pos + (*it).length() - 1);
+            }
+        }
+    }
+
+    // Matches of the last "Find" text, the same way.
+    std::vector<unsigned long> findMarks;
+    if (m_findText.length() != 0) {
+        int s = m_lines.at(m_curLine) - m_findText.length();
+        int e;
+        if (m_lastLine == count - 1)
+            e = m_text.length() - 1;
+        else
+            e = m_findText.length() + m_lines.at(m_lastLine + 1);
+        if (e > m_text.length() - 1)
+            e = m_text.length() - 1;
+        if (s < 0)
+            s = 0;
+        QString str = m_text.mid(s, e - s + 1);
+        int pos = -1;
+        while ((pos = str.find(m_findText, pos + 1, FALSE)) != -1) {
+            if (m_findText[0].latin1())
+                if (pos > 0 && pos + m_findText.length() < str.length())
+                    if (tvIsWordChar(str[pos - 1]) || tvIsWordChar(str[pos + m_findText.length()]))
+                        continue;
+            findMarks.push_back(s + pos);
+            findMarks.push_back(s + pos + m_findText.length() - 1);
+        }
+    }
+
+    // The lines, a character at a time: selection, "Find" matches, keywords, text.
+    int row = 0;
+    for (int line = m_curLine; line < m_lines.size(); line++, row++) {
+        if (row * (fm.height() + 1) + fm.height() > m_textHeight)
+            break;
+        uint from = m_lines.at(line);
+        uint to;
+        if (line == m_lines.size() - 1)
+            to = m_text.length();
+        else
+            to = m_lines.at(line + 1);
+        int y = fm.height() + row * (fm.height() + 1);
+        int x = 2;
+        for (int i = from; i < (int)to; i++) {
+            if (m_selStart <= i && i <= m_selEnd)
+                m_painter->setPen(QColor(0xb848ff));
+            else {
+                bool isKey = FALSE;
+                if (keyMarks.size() != 0) {
+                    int n = keyMarks.size() / 2;
+                    for (int k = 0; k < n; k++)
+                        if (keyMarks.at(2 * k) <= i && i <= keyMarks.at(2 * k + 1)) {
+                            isKey = TRUE;
+                            break;
+                        }
+                }
+                bool isFind = FALSE;
+                if (findMarks.size() != 0) {
+                    int n = findMarks.size() / 2;
+                    for (int k = 0; k < n; k++)
+                        if (findMarks.at(2 * k) <= i && i <= findMarks.at(2 * k + 1)) {
+                            isFind = TRUE;
+                            break;
+                        }
+                }
+                if (isFind)
+                    m_painter->setPen(QColor(0x0000ff));
+                else if (isKey)
+                    m_painter->setPen(QColor(0xff0000));
+                else
+                    m_painter->setPen(QColor((QRgb)m_fontColor));
+            }
+            QChar c = m_text[i];
+            m_painter->drawText(x, y, QString(c), -1);
+            x += fm.width(c);
+        }
+    }
+}
+
+int TVViewWnd::GetButtonIntervalWidth(WindowDecorationInterface::Button b)
+{
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+    case WindowDecorationInterface::ExtraB:
+    case WindowDecorationInterface::ExtraC:
+    case WindowDecorationInterface::ExtraD:
+    case WindowDecorationInterface::ExtraE:
+        return 2;
+    default:
+        return NMTitleButtonsInterface::GetButtonIntervalWidth(b);
+    }
+}
+
+void TVViewWnd::ButtonClicked(WindowDecorationInterface::Button b)
+{
+    if (m_busy) {
+        puts("foreClicked has not over");
+        NMTitleButtonsInterface::ButtonClicked(b);
+        return;
+    }
+    m_busy = TRUE;
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        if (m_ttsRunning)
+            stopTTS();
+        procFindClicked();
+        break;
+    case WindowDecorationInterface::ExtraB:
+        procTTSClicked();
+        break;
+    case WindowDecorationInterface::ExtraC:
+        if (m_ttsRunning)
+            stopTTS();
+        procBookmarkClicked();
+        break;
+    case WindowDecorationInterface::ExtraD:
+        if (m_ttsRunning)
+            stopTTS();
+        procOptionClicked();
+        break;
+    case WindowDecorationInterface::ExtraE:
+        procFullScreenClicked();
+        break;
+    default:
+        NMTitleButtonsInterface::ButtonClicked(b);
+        break;
+    }
+    m_busy = FALSE;
+    puts("title button program over");
 }
 
 QString TVViewWnd::GetButtonTip(WindowDecorationInterface::Button b)
@@ -905,10 +818,34 @@ QString TVViewWnd::GetButtonTip(WindowDecorationInterface::Button b)
     }
 }
 
-void TVViewWnd::procHomeClicked()
+void TVViewWnd::mouseMoveEvent(QMouseEvent *e)
 {
-    puts("home clicked");
-    setCurrentLine(0);
+    m_moveTime = tv_get_now_time();
+    if (m_moveTime - m_pressTime > 50)
+        m_moved = TRUE;
+    NMQDialog::mouseMoveEvent(e);
+}
+
+void TVViewWnd::stopTTS()
+{
+    if (!m_ttsRunning)
+        return;
+    m_ttsStop = TRUE;
+    TTS_PlayStop();
+    int n = 0;
+    while (true) {
+        n++;
+        if (TTS_GetCurrentState() != 1)
+            break;
+        if (n == 10) {
+            puts("stop tts agin");
+            TTS_PlayStop();
+        } else if (n == 20)
+            break;
+        usleep(2000);
+    }
+    // 1826: the vendor's __LINE__ here.
+    printf("[%s:%d]:stop tts ok\n", __FILE__, 1826);
 }
 
 void TVViewWnd::freshBottomBar()
@@ -920,6 +857,107 @@ void TVViewWnd::freshBottomBar()
     m_prior->update();
     m_next->update();
     m_end->update();
+}
+
+int TVViewWnd::indexBetween2Point(QPoint &p1, QPoint &p2, long *start, long *end, bool word)
+{
+    uint ret = -1;
+    if (!start || !end)
+        return -1;
+    *start = -1;
+    *end = -1;
+    int lh = lineHeight();
+    // Screen rows (from 1) of the points; a is the first point in reading order.
+    QPoint a, b;
+    int arow = (p1.y() + lh + 1) / (lh + 1);
+    int brow = (p2.y() + lh + 1) / (lh + 1);
+    if (arow < brow) {
+        a = p1;
+        b = p2;
+    } else if (arow == brow) {
+        a = p1.x() <= p2.x() ? p1 : p2;
+        b = p1.x() <= p2.x() ? p2 : p1;
+    } else {
+        a = p2;
+        b = p1;
+        int t = arow;
+        arow = brow;
+        brow = t;
+    }
+    int ax = a.x(), ay = a.y(), bx = b.x(), by = b.y();
+    if (arow <= m_lastLine - m_curLine + 1 && arow * lh + arow - 1 >= ay) {
+        if (brow > m_lastLine - m_curLine + 1)
+            brow = m_lastLine - m_curLine + 1;
+        if (brow * lh + brow - 1 < by)
+            brow = m_lastLine - m_curLine + 1;
+
+        bool found = FALSE;
+        long s = m_lines.at(m_curLine + arow - 1);
+        long e = m_lines.at(m_curLine + brow - 1);
+        int lineEnd, lineEnd2;
+        if (m_curLine + arow >= m_lines.size() - 1)
+            lineEnd = m_text.length() - 1;
+        else
+            lineEnd = m_lines.at(m_curLine + arow) - 1;
+        QFontMetrics fm(m_painter->font());
+        int w = 0, w2 = 0;
+        // The character under a.
+        while (s <= lineEnd) {
+            QChar c = m_text[s];
+            if (w + fm.width(c) >= ax) {
+                found = TRUE;
+                break;
+            }
+            w += fm.width(c);
+            s++;
+        }
+        // The character after the one under b.
+        if (m_curLine + brow >= m_lines.size() - 1)
+            lineEnd2 = m_text.length() - 1;
+        else
+            lineEnd2 = m_lines.at(m_curLine + brow) - 1;
+        for (; e <= lineEnd2; e++) {
+            QChar c = m_text[e];
+            if (w2 + fm.width(c) > bx) {
+                e++;
+                found = TRUE;
+                break;
+            }
+            w2 += fm.width(c);
+        }
+        if (found || brow - arow >= 2) {
+            // Widen to whole words (tvIsWordChar written out).
+            e--;
+            char k = m_text[s].latin1();
+            if (k && !ispunct(k) && !iscntrl(k) && !isspace(k)) {
+                for (; s >= 0; s--) {
+                    char c = m_text[s].latin1();
+                    if (c && !ispunct(c) && !iscntrl(c) && !isspace(c))
+                        continue;
+                    break;
+                }
+                s++;
+                if (s < 0)
+                    s = 0;
+            }
+            k = m_text[e].latin1();
+            if (k && !ispunct(k) && !iscntrl(k) && !isspace(k)) {
+                for (; e < m_text.length(); e++) {
+                    char c = m_text[e].latin1();
+                    if (c && !ispunct(c) && !iscntrl(c) && !isspace(c))
+                        continue;
+                    break;
+                }
+                e--;
+                if (e >= m_text.length())
+                    e = m_text.length() - 1;
+            }
+            *start = s;
+            *end = e;
+            ret = 0;
+        }
+    }
+    return ret;
 }
 
 void TVViewWnd::initTTS()
@@ -934,16 +972,19 @@ void TVViewWnd::initTTS()
     TTS_Init(TV_TTS_RESOURCE.latin1());
 }
 
-void TVViewWnd::procDownClicked()
+void TVViewWnd::init()
 {
-    if (m_curLine + m_pageLines < m_lines.size())
-        setCurrentLine(m_curLine + 1);
+    m_lines.clear();
+    m_curLine = 0;
+    m_lastLine = 0;
+    m_selStart = -1;
+    m_selEnd = -1;
 }
 
 void TVViewWnd::startTTS()
 {
-    uint line = m_curLine;
-    uint last = m_lastLine;
+    unsigned long line = m_curLine;
+    unsigned long last = m_lastLine;
     m_ttsRunning = TRUE;
     m_ttsStop = FALSE;
     while (true) {
@@ -979,29 +1020,13 @@ void TVViewWnd::startTTS()
     m_ttsRunning = FALSE;
 }
 
-void TVViewWnd::procTranslate(QString text)
+QString TVViewWnd::dataBetween2Point(QPoint &p1, QPoint &p2)
 {
-    QString word = text.stripWhiteSpace();
-    if (!(word == "" || word == QString::null))
-        DictQueryClient::Query(word, DICT_TRANSLATE);
-}
-
-void TVViewWnd::LoadFile(char *path)
-{
-    if (!m_map) {
-        m_map = (DictMap *)malloc(sizeof(DictMap));
-        memset(m_map, 0, sizeof(DictMap));
-    }
-    if (path) {
-        if (m_map)
-            _UnmapDict(m_map);
-        _DictMMap(path, m_map);
-        if (!m_map->base) {
-            qWarning("dict mmap failed");
-            return;
-        }
-        m_text = QTextCodec::codecForName("GBK")->toUnicode(m_map->data);
-    }
+    long start = -1;
+    long end = -1;
+    if (indexBetween2Point(p1, p2, &start, &end, FALSE) == 0)
+        return m_text.mid(start, end - start + 1);
+    return QString::null;
 }
 
 void TVViewWnd::procEndClicked()
@@ -1009,10 +1034,53 @@ void TVViewWnd::procEndClicked()
     setCurrentLine(m_lines.size() - m_pageLines);
 }
 
-int TVViewWnd::calcLines()
+void TVViewWnd::procTranslate(QString text)
 {
-    int h = lineHeight();
-    return (m_textHeight - h) / (h + 1) + 1;
+    QString word = text.stripWhiteSpace();
+    if (!(word == "" || word == QString::null))
+        DictQueryClient::Query(word, DICT_TRANSLATE);
+}
+
+void TVViewWnd::mousePressEvent(QMouseEvent *e)
+{
+    m_selStart = -1;
+    m_selEnd = -1;
+    m_findText = QString::null;
+    long now = tv_get_now_time();
+    m_pressTime = now;
+    m_releasePos = m_pressPos = e->pos();
+    m_moveTime = now;
+    m_pressed = TRUE;
+    m_moved = FALSE;
+    NMQDialog::mousePressEvent(e);
+}
+
+void TVViewWnd::procSelectedText(const QString &text, const QRect &rect, const QPoint &pos,
+                                 bool moved)
+{
+    if (m_busy) {
+        m_selStart = -1;
+        m_selEnd = -1;
+        return;
+    }
+    QString word = text.stripWhiteSpace();
+    if (word == "" || word == QString::null) {
+        m_selStart = -1;
+        m_selEnd = -1;
+        return;
+    }
+    QPopupMenu menu(this, 0);
+    menu.insertItem(tr("capture word"), 101, 0);
+    menu.insertItem(tr("translate"), 102, 1);
+    int ret = menu.exec(pos, 0);
+    if (ret == 101)
+        procCaptureWord(text, rect, pos);
+    else if (ret == 102)
+        procTranslate(text);
+    else
+        printf(">>>>>>>>>ret:%d<<<<<<<<<<<<\n", ret);
+    m_selStart = -1;
+    m_selEnd = -1;
 }
 
 void TVViewWnd::procCaptureWord(const QString &text, const QRect &rect, const QPoint &pos)
@@ -1022,6 +1090,13 @@ void TVViewWnd::procCaptureWord(const QString &text, const QRect &rect, const QP
         return;
     CaptureWord cw(word, rect, pos, this, "CaptureWord", TRUE, 0);
     cw.exec(FALSE);
+}
+
+void TVViewWnd::closeEvent(QCloseEvent *e)
+{
+    if (m_ttsRunning)
+        stopTTS();
+    NMQDialog::closeEvent(e);
 }
 
 TVViewWnd::TVViewWnd(char *title, char *text, long pos, char *keyword, QWidget *parent,
@@ -1034,16 +1109,17 @@ TVViewWnd::TVViewWnd(char *title, char *text, long pos, char *keyword, QWidget *
     cf.setPixelSize(16);
     QFontMetrics fm(cf);
     QString t = QTextCodec::codecForName("GBK")->toUnicode(title);
-    uint i = 0;
     int w = 0;
+    int i = 0;
     for (; i < t.length(); i++) {
         QChar c = t[i];
-        if (w + fm.width(c) > 119) {
+        if (w + fm.width(c) <= 119) {
+            w += fm.width(c);
+            caption.append(c);
+        } else {
             caption.append(QString("..."));
             break;
         }
-        w += fm.width(c);
-        caption.append(c);
     }
     setCaption(caption);
     iniMember();
@@ -1073,77 +1149,6 @@ TVViewWnd::TVViewWnd(char *title, char *text, long pos, char *keyword, QWidget *
     m_ready = TRUE;
     m_busy = FALSE;
     initTTS();
-}
-
-void TVViewWnd::closeEvent(QCloseEvent *e)
-{
-    if (m_ttsRunning)
-        stopTTS();
-    NMQDialog::closeEvent(e);
-}
-
-void TVViewWnd::stopTTS()
-{
-    if (!m_ttsRunning)
-        return;
-    m_ttsStop = TRUE;
-    TTS_PlayStop();
-    int n = 0;
-    while (true) {
-        n++;
-        if (TTS_GetCurrentState() != 1)
-            break;
-        if (n == 10) {
-            puts("stop tts agin");
-            TTS_PlayStop();
-        } else if (n == 20)
-            break;
-        usleep(2000);
-    }
-    // 1826: the vendor's __LINE__ here.
-    printf("[%s:%d]:stop tts ok\n", __FILE__, 1826);
-}
-
-QImage TVViewWnd::GetButtonImage(WindowDecorationInterface::Button b, int state) const
-{
-    // A pressed button (mouse over and clicked) shows its _CLK picture; while a button
-    // is being handled, only find does.
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-        if ((state & QWSButton::MouseOver) && (state & QWSButton::Clicked))
-            return tvLoadImage(QString("FIND_CLK"));
-        return tvLoadImage(QString("FIND_NOR"));
-    case WindowDecorationInterface::ExtraB:
-        if (!m_busy && (state & QWSButton::MouseOver) && (state & QWSButton::Clicked))
-            return tvLoadImage(QString("TTS_CLK"));
-        return tvLoadImage(QString("TTS_NOR"));
-    case WindowDecorationInterface::ExtraC:
-        if (!m_busy && (state & QWSButton::MouseOver) && (state & QWSButton::Clicked))
-            return tvLoadImage(QString("BOOKMARK_CLK"));
-        return tvLoadImage(QString("BOOKMARK_NOR"));
-    case WindowDecorationInterface::ExtraD:
-        if (!m_busy && (state & QWSButton::MouseOver) && (state & QWSButton::Clicked))
-            return tvLoadImage(QString("OPTION_CLK"));
-        return tvLoadImage(QString("OPTION_NOR"));
-    case WindowDecorationInterface::ExtraE:
-        if (!m_busy && (state & QWSButton::MouseOver) && (state & QWSButton::Clicked))
-            return tvLoadImage(QString("FULLSCREEN_CLK"));
-        return tvLoadImage(QString("FULLSCREEN_NOR"));
-    default:
-        return NMTitleButtonsInterface::GetButtonImage(b, state);
-    }
-}
-
-TVViewWnd::~TVViewWnd()
-{
-    if (m_map) {
-        _UnmapDict(m_map);
-        delete m_map;
-    }
-    if (m_painter) {
-        delete m_painter;
-        m_painter = 0;
-    }
 }
 
 // The reading thread (procTTSClicked).
