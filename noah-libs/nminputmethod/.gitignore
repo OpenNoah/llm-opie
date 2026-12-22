@@ -1,0 +1,16 @@
+*.o
+*.d
+*.so.*
+*.full
+moc_*.cpp
+.vendorcrt
+.settings-*
+dynamic.*
+exports.*
+imports.*
+symtab.*
+sections.*
+sweep.out
+!Makefile
+# the repository .gitignore ignores include/ (build output elsewhere); ours is source
+!include/
