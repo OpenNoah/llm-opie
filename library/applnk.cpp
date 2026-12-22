@@ -146,10 +146,10 @@ public:
    out-of-line copy (AppLnk(const QString&) C2: the other way round); the rest is register
    and stack-slot choice. Same behaviour: the inline form is the template body. The order
    search over this file's functions (113 -> 118 of 125 identical) found no order that
-   reproduces all of the vendor's decisions. emu.py (16 random seeds, EMU_MODEL_DEREF=1):
-   every mismatching seed is at a derefAndDelete site (refcount reaching zero, the inlined
-   loop over random nodes hitting the step limit on one side, or writes through random
-   pointers aliasing address 0); none elsewhere. */
+   reproduces all of the vendor's decisions. emu.py (redone 2026-12-22, 300 random seeds,
+   every object in its own memory; the derefAndDelete() and ~QString() that one side calls
+   out of line are executed, not stubbed): 0 mismatching in all seven functions, coverage
+   56-100 % (np1501 notes 06, add133). */
 AppLnk::~AppLnk()
 {
     if ( mId )

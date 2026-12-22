@@ -929,9 +929,8 @@ QString LmddDisplay::GetButtonTip(WindowDecorationInterface::Button b)
 /* Not identical (fdiff 6 lines): one store of the result pointer to the
    frame (`sw a0,144(sp)`) is scheduled after the first branch in the
    vendor, before it in ours; the instructions are the same. emu.py: 300
-   seeds, 296 equal; the other 4 differ in a word reached through random
-   memory that the moved store aliases (read as an emulator artefact, not
-   proven). */
+   seeds, and 20 for each of the 8 buttons, 4 states and 3 font sizes, 0
+   mismatching. */
 QImage LmddDisplay::GetButtonImage(WindowDecorationInterface::Button b, int state) const
 {
     QString path;
@@ -1039,9 +1038,8 @@ QImage LmddDisplay::GetButtonImage(WindowDecorationInterface::Button b, int stat
    allocation in the inlined QValueList node loop (the vendor keeps the
    node in s0, ours in v1, reloaded after each delete); same instructions
    otherwise. QValueList<int> or other element types did not change it.
-   emu.py: 20 seeds, 1 mismatching (the random node chain runs into the ELF
-   image, whose bytes differ between the builds), 2 at the step limit on
-   both sides (a cyclic random chain), coverage 82 %. */
+   emu.py: 20 seeds, 0 mismatching, 2 at the step limit on both sides (a
+   cyclic random chain), coverage 82 %. */
 LmddDisplay::~LmddDisplay()
 {
     if (m_pBuf) {
