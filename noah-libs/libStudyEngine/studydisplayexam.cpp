@@ -16,6 +16,9 @@
 #include "studyanswerresult.h"
 #include "studybutton.h"
 #include "studydisplayexam.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "studydisplaytext.h"
 
 /* libNMCommonWidget; its header cannot be used together with nmqtextview.h. */
@@ -28,7 +31,11 @@ StudyDisplayExam::StudyDisplayExam(QString, int attr, QWidget *parent, const cha
     setCaption(QObject::tr("entend study"));    /* Vendor bug: for "extend study" */
     qt_vendor_reserved = TRUE;
     clearWFlags(WStyle_Minimize);
+#ifdef NOAH_HOST_RESIZE
+    setFixedSize(320, 214);     /* what shows of it */
+#else
     setFixedSize(320, 240);
+#endif
     m_label = new QLabel(this);
     m_label->setGeometry(8, -1, 312, 25);
     char color[7] = "000000";
@@ -52,6 +59,12 @@ StudyDisplayExam::StudyDisplayExam(QString, int attr, QWidget *parent, const cha
     createWidget();
     SetCustomButtons(3);
     DisplayContext();
+#ifdef NOAH_HOST_RESIZE
+    NoahPage *page = new NoahPage(this);
+    page->add(m_label, 8, -1, NoahPage::End, 24);
+    page->add(m_view, 0, 25, NoahPage::End, NoahPage::End - 20);
+    page->add(m_frame, 0, NoahPage::End - 20, NoahPage::End, NoahPage::End);
+#endif
 }
 
 void StudyDisplayExam::createWidget()
@@ -175,7 +188,11 @@ QString StudyDisplayExam::GetButtonTip(WindowDecorationInterface::Button b)
 void StudyDisplayExam::DisplayAnalyse(QString text)
 {
     StudyDisplayText *window = new StudyDisplayText(text, this, "searchExamAnswer");
+#ifdef NOAH_HOST_RESIZE
+    noahShowPage(window);
+#else
     window->showMaximized();
+#endif
     window->exec(FALSE);
     delete window;
 }

@@ -19,6 +19,12 @@
 #include "tts.h"
 #include "mycaptureword.h"
 #include "studydisplay.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 /* Speaks text (GBK) with the "tts" settings. */
 void StudyDisplay::Study_TTSSetMode(const char *text)
@@ -45,7 +51,11 @@ StudyDisplay::StudyDisplay(QString text, int attr, QWidget *parent, const char *
     : NMQWidget(parent, name, f), m_title("")
 {
     setCaption(QObject::tr("entend study"));    /* Vendor bug: for "extend study" */
+#ifdef NOAH_HOST_RESIZE
+    setFixedSize(320, 214);     /* what shows of it */
+#else
     setFixedSize(320, 240);
+#endif
     qt_vendor_reserved = TRUE;
     m_attr = attr;
     m_label = new QLabel(this);
@@ -83,6 +93,11 @@ StudyDisplay::StudyDisplay(QString text, int attr, QWidget *parent, const char *
     setFocusProxy(m_view);
     clearWFlags(WStyle_Minimize);
     display(m_text);
+#ifdef NOAH_HOST_RESIZE
+    NoahPage *page = new NoahPage(this);
+    page->add(m_label, 8, -1, NoahPage::End, 24);
+    page->add(m_view, 0, 25, NoahPage::End, NoahPage::End);
+#endif
 }
 
 StudyDisplay::~StudyDisplay()
@@ -163,6 +178,10 @@ void StudyDisplay::procTranslate()
 
 void StudyDisplay::proSelTextTTS()
 {
+#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
+    noahNotSupported();
+    return;
+#endif
     soundTTS(m_selected, 0);
 }
 

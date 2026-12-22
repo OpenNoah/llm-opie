@@ -20,6 +20,9 @@ public:
     void setUpdatesEnabled(bool enable);
 
 protected:
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *);
+#endif
     void paintEvent(QPaintEvent *);
     void drawBackground(QPainter &p);
 

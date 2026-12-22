@@ -88,6 +88,10 @@ protected slots:
     void procEnterFound();
 
 private:
+#ifdef NOAH_HOST_RESIZE
+    int rows() const;
+    void fitRows();
+#endif
     QScrollBar *m_pScrollBar;       /* +0xc8 */
     int m_row;                      /* +0xcc */
     unsigned int m_index;           /* +0xd0 */

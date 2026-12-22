@@ -4,6 +4,9 @@
  * dialog.
  */
 #include "nmmessagedialog.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "nmcommondefs.h"
 
 #include <qlabel.h>
@@ -32,7 +35,11 @@ void NMMessageDialog::information(QWidget *parent, const QString &text, int msec
     dlg->m_frame = img;
     dlg->m_frameHeight = dlg->m_frame.height();
     dlg->m_frameWidth = dlg->m_frame.width();
+#ifdef NOAH_HOST_RESIZE
+    dlg->move(noahPopupPos(parent, (320 - w) / 2, (240 - h) / 2 - 27));
+#else
     dlg->move((320 - w) / 2, (240 - h) / 2 - 27);
+#endif
     dlg->m_timer->start(msec, TRUE);
     dlg->show();
 }

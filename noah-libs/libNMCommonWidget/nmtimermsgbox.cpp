@@ -3,6 +3,9 @@
  * and keeps it in m_spMesssageBox; the timer closes it (without deleting).
  */
 #include "nmtimermsgbox.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "nmcommondefs.h"
 
 #include <qtimer.h>
@@ -26,6 +29,9 @@ NMTimerMsgBox::NMTimerMsgBox(QString background, QString icon, QString caption, 
     setCaption(caption);
     setGeometry(64, 26, 188, 92);
     setFixedSize(188, 92);
+#ifdef NOAH_HOST_RESIZE
+    move(noahPopupPos(parent, 64, 26));
+#endif
     if (!background.isNull() && !background.isEmpty())
         setBackgroundPixmap(QPixmap(Dict_qembed_findData(background.latin1())));
     m_timer = new QTimer(this);

@@ -20,6 +20,12 @@
 #include <qapplication.h>
 #include <qpe/config.h>
 #include "necdictinfo.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 #include "translatecanceler.h"
 #include "captureword.h"
 #include "dictsetup.h"
@@ -182,6 +188,9 @@ NECDictInfo::NECDictInfo(QWidget *parent, const char *name, WFlags f, bool hasTa
     setFocusProxy(m_pView);
     connect(m_pView, SIGNAL(textSelected(const QString&,const QRect&,const QPoint&,NMQTextView::TextSelectionMethod)),
             this, SLOT(handleTextSelected(const QString& , const QRect& , const QPoint& ,NMQTextView::TextSelectionMethod )));
+#ifdef NOAH_HOST_RESIZE
+    (new NoahPage(this))->add(m_pView, 0, 0, NoahPage::End, NoahPage::End);
+#endif
     move(-1, -1);
     show();
 }
@@ -297,6 +306,10 @@ QString NECDictInfo::GetButtonTip(WindowDecorationInterface::Button b)
    NUL (strncpy), so TTS reads past the buffer (vendor). */
 void NECDictInfo::procTtsPressed()
 {
+#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
+    noahNotSupported();
+    return;
+#endif
     if (TTS_GetCurrentState() == 1) {
         TTS_PlayStop();
         return;
@@ -336,5 +349,9 @@ void NECDictInfo::procTtsPressed()
 
 void NECDictInfo::procSelTextTTS()
 {
+#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
+    noahNotSupported();
+    return;
+#endif
     tts(QTextCodec::codecForName("gbk")->fromUnicode(s_selText).data());
 }

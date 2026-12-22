@@ -9,6 +9,9 @@
 #include <qpe/global.h>
 #include <qpe/qpeapplication.h>
 #include "necmainwnd.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "neclistwnd.h"
 #include "necdictinfo.h"
 #include "dictengine.h"
@@ -126,6 +129,11 @@ NECMainWnd::NECMainWnd(QWidget *parent, const char *name, WFlags f, bool hasTask
 
     setFocusProxy(m_pInput);
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOn);
+#ifdef NOAH_HOST_RESIZE
+    NoahPage *page = new NoahPage(this);
+    page->add(m_pInput, 0, 0, NoahPage::End, 30);
+    page->add(m_pMainfun, 0, 30, NoahPage::End, NoahPage::End + 2);
+#endif
     /* The vendor shows the window from its own constructor; main() shows
        it again. */
     move(-1, -1);

@@ -17,6 +17,9 @@
 #define DICTDATAPARSER_COLORPINYIN
 #include "dictdataparser.h"
 #include "studywordlist.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "studylistbox.h"
 #include "studydata.h"
 #include "studydisplay.h"
@@ -71,7 +74,11 @@ StudyWordList::StudyWordList(QString word, unsigned int index, QWidget *parent,
         g_Study_ptGlobalVar->english = FALSE;
     g_Study_ptGlobalVar->index = index;
     setCaption(QObject::tr("entend study"));    /* Vendor bug: for "extend study" */
+#ifdef NOAH_HOST_RESIZE
+    setFixedSize(320, 214);     /* what shows of it */
+#else
     setFixedSize(320, 240);
+#endif
     SetCustomButtons(2);
     m_current = 0;
     m_downEvent = new QKeyEvent(QEvent::KeyPress, Key_Down, 0, 0);
@@ -106,6 +113,12 @@ StudyWordList::StudyWordList(QString word, unsigned int index, QWidget *parent,
     m_view->setFrameStyle(QFrame::NoFrame);
     m_view->setDisabled(TRUE);
     getDataAndDsp(g_Study_ptGlobalVar->word);
+#ifdef NOAH_HOST_RESIZE
+    NoahPage *page = new NoahPage(this);
+    page->add(m_label, -2, -2, NoahPage::End + 2, 24);
+    page->add(m_list, 0, 24, NoahPage::Mid - 15, NoahPage::End - 2);
+    page->add(m_view, NoahPage::Mid, 24, NoahPage::End, NoahPage::End - 2);
+#endif
     qt_vendor_reserved = TRUE;
     m_list->setFocus();
     show();
@@ -274,12 +287,20 @@ void StudyWordList::procSelected(int index)
     if (g_CB_pttAttr->attr[attr].kind == CB_KIND_TEXT) {
         StudyDisplay *display = new StudyDisplay(m_content, attr, this, "searchDisplayWnd",
                                                  WType_TopLevel | WStyle_Dialog);
+#ifdef NOAH_HOST_RESIZE
+        noahShowPage(display);
+#else
         display->showMaximized();
+#endif
     } else if (g_CB_pttAttr->attr[attr].kind == CB_KIND_EXAM) {
         StudyDisplayExam *exam = new StudyDisplayExam(m_content, attr, this,
                                                       "searchDisplayExamWnd",
                                                       WType_TopLevel | WStyle_Dialog);
+#ifdef NOAH_HOST_RESIZE
+        noahShowPage(exam);
+#else
         exam->showMaximized();
+#endif
     }
 }
 
