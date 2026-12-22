@@ -123,8 +123,10 @@ static void *mp3_thread(void *arg)
   if (0)
     i = 0;
   pthread_detach(pthread_self());
+#ifndef NOAH_NO_RENICE  /* host builds: no raised priority (needs root) */
   sprintf(cmd, "renice -9 %d", getpid());
   system(cmd);
+#endif
 
   madplayer(7, argv);
 

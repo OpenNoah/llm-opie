@@ -384,7 +384,9 @@ void NMFileBrowser::ButtonClicked( WindowDecorationInterface::Button button )
 	default:
 		break;
 	}
+#ifndef NOAH_NO_SYNC	/* host builds: no flush of the device's flash */
 	system( "sync;cat /proc/jz/ssfdc" );
+#endif
 }
 
 

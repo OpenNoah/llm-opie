@@ -75,7 +75,9 @@ void NK2Config::write(const QString& name)
     Config::write();                           /* @0x446914 — qualified; the
                                                   default QString::null keeps
                                                   filename (2026-12-19) */
+#ifndef NOAH_NO_SYNC                           /* host builds: no FS flush */
     system("sync");                            /* @0x446930 — FS flush */
+#endif
 }
 
 int NK2Config::createDir(const QString& path)
