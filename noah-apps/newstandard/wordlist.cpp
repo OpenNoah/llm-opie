@@ -16,6 +16,12 @@
 #include "dictdataparser.h"
 #include "dictsetup.h"
 #include "dictquery.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pList)
+#else
+#define LIST_ROWS 8             /* the rows of the word list */
+#endif
 
 extern bool g_bInitEngine;
 
@@ -103,7 +109,7 @@ void NKBWordList::createListWidget()
     m_pScrollBar->setMaxValue(m_dwWordCount - 1);
     m_pScrollBar->setValue(0);
     m_pScrollBar->setLineStep(1);
-    m_pScrollBar->setPageStep(8);
+    m_pScrollBar->setPageStep(LIST_ROWS);
     connect(m_pScrollBar, SIGNAL(valueChanged(int)), this, SLOT(procScrollValueChanged(int)));
     m_pView = new NMQTextView(this, 0);
     m_pView->setGeometry(162, 30, 156, 184);
@@ -323,8 +329,8 @@ bool NKBWordList::event(QEvent *e)
             break;
         case Key_Down:
             Global::hideInputMethod();
-            if (m_iHighlightItem == 7) {
-                if (m_dwCurrItem < m_dwWordCount - 8)
+            if (m_iHighlightItem == (LIST_ROWS - 1)) {
+                if (m_dwCurrItem < m_dwWordCount - LIST_ROWS)
                     m_dwCurrItem++;
                 m_pScrollBar->setValue(m_dwCurrItem);
                 m_pList->setCurrentItem(m_iHighlightItem);
@@ -342,8 +348,8 @@ bool NKBWordList::event(QEvent *e)
             break;
         case Key_Prior:
         case Key_F9:
-            if (m_dwCurrItem >= 8) {
-                m_dwCurrItem -= 8;
+            if (m_dwCurrItem >= LIST_ROWS) {
+                m_dwCurrItem -= LIST_ROWS;
                 m_pScrollBar->setValue(m_dwCurrItem);
                 if (m_iHighlightItem < 0)
                     m_iHighlightItem = 0;
@@ -357,8 +363,8 @@ bool NKBWordList::event(QEvent *e)
             break;
         case Key_Next:
         case Key_F10:
-            if (m_dwCurrItem < m_dwWordCount - 8) {
-                m_dwCurrItem += 8;
+            if (m_dwCurrItem < m_dwWordCount - LIST_ROWS) {
+                m_dwCurrItem += LIST_ROWS;
                 m_pScrollBar->setValue(m_dwCurrItem);
                 if (m_iHighlightItem < 0)
                     m_iHighlightItem = 0;
@@ -469,7 +475,7 @@ void NKBWordList::getDataAndDsp(const QString &text)
 void NKBWordList::displayWordList(unsigned int index)
 {
     memset(m_words, 0, sizeof(m_words));
-    unsigned short n = Nkb_GetWordlistByIndex(index, 0, 8, sizeof(m_words), m_words);
+    unsigned short n = Nkb_GetWordlistByIndex(index, 0, LIST_ROWS, sizeof(m_words), m_words);
     m_pList->clear();
     for (unsigned short i = 0; i < n; i++)
         m_pList->insertItem(m_words[i].index, QTextCodec::codecForName("gbk")->toUnicode(m_words[i].word), -1);
@@ -488,7 +494,7 @@ void NKBWordList::procScrollValueChanged(int value)
     displayWordList(m_dwCurrItem);
     if (m_iHighlightItem == -1)
         m_iHighlightItem = 0;
-    if (m_dwCurrItem < m_dwWordCount - 8) {
+    if (m_dwCurrItem < m_dwWordCount - LIST_ROWS) {
         m_pList->setSelected(m_iHighlightItem, TRUE);
     } else {
         m_iHighlightItem = 0;
@@ -507,7 +513,7 @@ void NKBWordList::FuzzyDisplayWordList(unsigned int index)
     memset(m_words, 0, sizeof(m_words));
     m_bFuzzyEnd = FALSE;
     unsigned int n = 0;
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < LIST_ROWS; i++) {
         memset(word, 0, sizeof(word));
         int ret = Nkb_FuzzySearchIndex(&m_fuzzy, 0, sizeof(word), word);
         if (ret == -1) {
@@ -518,7 +524,7 @@ void NKBWordList::FuzzyDisplayWordList(unsigned int index)
         memcpy(m_words[i].word, word, sizeof(word));
         n++;
     }
-    unsigned int max = 8;
+    unsigned int max = LIST_ROWS;
     if (m_bFuzzyEnd) {
         Nkb_FuzzySearchFinal(&m_fuzzy);
         max = n;
@@ -583,3 +589,26 @@ void NKBWordList::procNewWord()
 {
     Global::execute(QString("newword"));
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void NKBWordList::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pList || !noahRowsChanged(m_pList))
+        return;
+    const int n = LIST_ROWS;
+    int row = m_iHighlightItem;
+    unsigned int first = m_pList->ID(m_pList->item(0));
+    m_pScrollBar->setPageStep(n);
+    if (row >= n) {
+        first += row - n + 1;
+        m_dwCurrItem = first;
+        m_iHighlightItem = row = n - 1;
+    }
+    displayWordList(first);
+    if (row >= 0)
+        m_pList->setSelected(row, TRUE);
+}
+#endif

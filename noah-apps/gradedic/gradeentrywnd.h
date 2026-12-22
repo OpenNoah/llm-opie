@@ -26,6 +26,10 @@ public:
     ~GRADEEntryWnd();
 
     void initIconView();
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 
 private slots:
     void selectLevel(int level);

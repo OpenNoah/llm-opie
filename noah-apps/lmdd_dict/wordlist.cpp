@@ -25,6 +25,12 @@
 #include "dictdataparser.h"
 #include "dictsetup.h"
 #include "dictquery.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pWordList)
+#else
+#define LIST_ROWS 8             /* the rows of the word list */
+#endif
 
 bool g_isListWndFlag;
 
@@ -41,7 +47,7 @@ int LmddWordList::GetButtonWidth(WindowDecorationInterface::Button b)
 void LmddWordList::procNextWord()
 {
     if (m_bFuzzy) {
-        if (m_row == 7) {
+        if (m_row == (LIST_ROWS - 1)) {
             fuzzySearchForewardOne();
         } else {
             if ((unsigned int)m_row < m_pWordList->count() - 1)
@@ -55,7 +61,7 @@ void LmddWordList::procNextWord()
     }
     if (m_index == m_count)
         return;
-    if (m_index + 8 < m_count) {
+    if (m_index + LIST_ROWS < m_count) {
         if (!m_bTextReady)
             return;
         m_bTextReady = FALSE;
@@ -146,7 +152,7 @@ LmddWordList::LmddWordList(QWidget *parent, const char *name, WFlags f, bool has
     m_pScrollBar->setMinValue(0);
     m_pScrollBar->setMaxValue(m_count - 1);
     m_pScrollBar->setLineStep(0);
-    m_pScrollBar->setPageStep(8);
+    m_pScrollBar->setPageStep(LIST_ROWS);
     connect(m_pScrollBar, SIGNAL(valueChanged(int)), this, SLOT(procValueChanged(int)));
     connect(m_pScrollBar, SIGNAL(nextLine()), this, SLOT(procNextWord()));
     connect(m_pScrollBar, SIGNAL(prevLine()), this, SLOT(procPrevWord()));
@@ -202,14 +208,14 @@ void LmddWordList::procValueChanged(int value)
     }
     short count;
     char word[120];
-    if (value + 8U > m_count) {
+    if (value + (unsigned int)LIST_ROWS > m_count) {
         count = m_count - value + 1;
         m_pWordList->clear();
         memset(word, 0, 120);
     } else {
         m_pWordList->clear();
         memset(word, 0, 120);
-        count = 8;
+        count = LIST_ROWS;
     }
     for (short i = 0; i < count; i++) {
         LmddGetWordByIndex(value + i, word, 120);
@@ -232,17 +238,17 @@ void LmddWordList::procValueChanged(int value)
 
 void LmddWordList::fuzzySearchForewardPage()
 {
-    if (m_pWordList->count() < 8)
+    if (m_pWordList->count() < LIST_ROWS)
         return;
     if (m_pFuzzy == 0) {
         printf("%s, no search context\n", __PRETTY_FUNCTION__);
         return;
     }
-    unsigned int current = m_pWordList->ID(m_pWordList->item(7));
+    unsigned int current = m_pWordList->ID(m_pWordList->item(LIST_ROWS - 1));
     m_pFuzzy->end = FALSE;
     m_pFuzzy->current = current;
     char word[255];
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < LIST_ROWS; i++) {
         memset(word, 0, 255);
         int index = LmddFuzzySearchIndex(m_pFuzzy, 0, 255, word);
         if (m_fuzzyTotal < m_pFuzzy->total) {
@@ -255,7 +261,7 @@ void LmddWordList::fuzzySearchForewardPage()
         }
         if (i == 0) {
             m_pWordList->clear();
-            d->value += 8;
+            d->value += LIST_ROWS;
         }
         if (index != -1)
             m_pWordList->insertItem(index, m_pParser->ParseHeadword(word), -1);
@@ -366,18 +372,18 @@ bool LmddWordList::event(QEvent *e)
                 m_pWordList->setSelected(m_row, TRUE);
                 initTextView();
             } else {
-                if (m_index - m_pWordList->currentItem() < 9) {
+                if (m_index - m_pWordList->currentItem() < LIST_ROWS + 1) {
                     if (m_index - m_pWordList->currentItem() == 0) {
                         m_index = 0;
                         m_row = 0;
                         m_pInput->setFocus();
                         m_pWordList->clearFocus();
                         Global::showInputMethod();
-                    } else if (m_index - m_pWordList->currentItem() < 9) {
+                    } else if (m_index - m_pWordList->currentItem() < LIST_ROWS + 1) {
                         m_index = m_pWordList->currentItem();
                     }
                 } else {
-                    m_index -= 8;
+                    m_index -= LIST_ROWS;
                 }
                 if (m_row == -1) {
                     m_row = 0;
@@ -396,15 +402,15 @@ bool LmddWordList::event(QEvent *e)
             Global::hideInputMethod();
             if (m_bFuzzy) {
                 fuzzySearchForewardPage();
-                if ((unsigned int)m_row >= m_pWordList->count() && m_pWordList->count() < 8)
+                if ((unsigned int)m_row >= m_pWordList->count() && m_pWordList->count() < LIST_ROWS)
                     m_row = m_pWordList->count() - 1;
                 if (m_row == -1)
                     m_row = 0;
                 m_pWordList->setSelected(m_row, TRUE);
                 initTextView();
             } else {
-                if (m_index <= m_count - 8) {
-                    m_index += 8;
+                if (m_index <= m_count - LIST_ROWS) {
+                    m_index += LIST_ROWS;
                 } else {
                     m_index = m_count;
                     m_row = m_pWordList->count() - 1;
@@ -430,7 +436,7 @@ bool LmddWordList::event(QEvent *e)
                     initTextView();
                     break;
                 }
-                if (m_row == 7) {
+                if (m_row == (LIST_ROWS - 1)) {
                     fuzzySearchForewardOne();
                 } else {
                     m_row++;
@@ -455,7 +461,7 @@ bool LmddWordList::event(QEvent *e)
                     }
                     if (m_index >= m_count)
                         break;
-                    if (m_row != 7) {
+                    if (m_row != LIST_ROWS - 1) {
                         m_index++;
                         m_row++;
                         m_pWordList->setSelected(m_row, TRUE);
@@ -463,7 +469,7 @@ bool LmddWordList::event(QEvent *e)
                     } else {
                         m_index++;
                         initTextView();
-                        m_pScrollBar->setValue(m_index - 7);
+                        m_pScrollBar->setValue(m_index - (LIST_ROWS - 1));
                         m_pWordList->setSelected(m_row, TRUE);
                     }
                 }
@@ -492,7 +498,7 @@ void LmddWordList::doFuzzySearch(const QString &text)
     FuzzySearchInit(text.ascii(), m_pFuzzy);
     m_pWordList->clear();
     char word[255];
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < LIST_ROWS; i++) {
         memset(word, 0, 255);
         int index = LmddFuzzySearchIndex(m_pFuzzy, 0, 255, word);
         if (index == -1)
@@ -623,12 +629,12 @@ void LmddWordList::fuzzySearchBackwardPage()
     if (current <= m_pFuzzy->first)
         return;
     char word[255];
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < LIST_ROWS; i++) {
         memset(word, 0, 255);
         int index = LmddFuzzySearchIndex(m_pFuzzy, 1, 255, word);
         if (index == -1)
             break;
-        if (m_pWordList->count() >= 8) {
+        if (m_pWordList->count() >= LIST_ROWS) {
             m_pWordList->removeItem(m_pWordList->count() - 1);
             d->value--;
         }
@@ -724,7 +730,7 @@ void LmddWordList::initWordList()
         m_index = 0;
     }
     unsigned int index = m_index;
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < LIST_ROWS; i++) {
         if (LmddGetWordByIndex(index, word, 120)) {
             qDebug("*********%s**%d*********\n", word, index);
             QString hw = m_pParser->ParseHeadword(word);
@@ -782,7 +788,7 @@ void LmddWordList::fuzzySearchForewardOne()
         puts("====WARNING:no fuzzy search context");
         return;
     }
-    unsigned int current = m_pWordList->ID(m_pWordList->item(7));
+    unsigned int current = m_pWordList->ID(m_pWordList->item(LIST_ROWS - 1));
     m_pFuzzy->end = FALSE;
     m_pFuzzy->current = current;
     char word[255];
@@ -798,7 +804,7 @@ void LmddWordList::fuzzySearchForewardOne()
     if (index == -1)
         return;
     printf("===leon:find next fuzzy match, index = %d\n", index);
-    if (m_pWordList->count() >= 8)
+    if (m_pWordList->count() >= LIST_ROWS)
         m_pWordList->removeItem(0);
     m_pWordList->insertItem(index, m_pParser->ParseHeadword(word), -1);
     m_pWordList->setSelected(m_pWordList->count() - 1, TRUE);
@@ -829,7 +835,7 @@ void LmddWordList::fuzzySearchBackwardOne()
     int index = LmddFuzzySearchIndex(m_pFuzzy, 1, 255, word);
     if (index == -1)
         return;
-    if (m_pWordList->count() >= 8)
+    if (m_pWordList->count() >= LIST_ROWS)
         m_pWordList->removeItem(m_pWordList->count() - 1);
     m_pWordList->insertItem(index, m_pParser->ParseHeadword(word), 0);
     m_pWordList->setSelected(0, TRUE);
@@ -838,3 +844,49 @@ void LmddWordList::fuzzySearchBackwardOne()
     m_pScrollBar->setValue(d->value);
     m_bSetting = FALSE;
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void LmddWordList::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pWordList || !noahRowsChanged(m_pWordList))
+        return;
+    const int n = LIST_ROWS;
+    m_pScrollBar->setPageStep(n);
+    if (m_bFuzzy) {
+        for (; m_row >= n; m_row--)
+            m_pWordList->removeItem(0);
+        while ((int)m_pWordList->count() > n)
+            m_pWordList->removeItem(m_pWordList->count() - 1);
+        while (m_pFuzzy && (int)m_pWordList->count() < n) {
+            char word[255];
+            memset(word, 0, 255);
+            m_pFuzzy->end = FALSE;
+            m_pFuzzy->current = m_pWordList->ID(m_pWordList->item(m_pWordList->count() - 1));
+            int index = LmddFuzzySearchIndex(m_pFuzzy, 0, 255, word);
+            if (m_pFuzzy->end || index == -1)
+                break;
+            m_pWordList->insertItem(index, m_pParser->ParseHeadword(word), -1);
+        }
+        if (m_row >= 0)
+            m_pWordList->setSelected(m_row, TRUE);
+        return;
+    }
+    const int row = m_row;
+    int first = m_pWordList->ID(m_pWordList->item(0));
+    if (row >= n) {
+        first += row - n + 1;
+        m_row = n - 1;
+    } else if (row < 0) {
+        m_row = 0;
+    }
+    procValueChanged(first);
+    m_bSetting = TRUE;
+    m_pScrollBar->setValue(first);
+    m_bSetting = FALSE;
+    if (row < 0)
+        m_row = row;
+}
+#endif

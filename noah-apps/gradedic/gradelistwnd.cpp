@@ -28,6 +28,12 @@
 #include "dictdataparser.h"
 #include "dictsetup.h"
 #include "dictquery.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pWordList)
+#else
+#define LIST_ROWS 8             /* the rows of the word list */
+#endif
 
 /* TRUE while the selected row is a real match of the input (or was chosen
    by the user); Enter with FALSE offers to search all dictionaries. */
@@ -64,17 +70,17 @@ GRADEListWnd::~GRADEListWnd()
 
 void GRADEListWnd::fuzzySearchForewardPage()
 {
-    if (m_pWordList->count() < 8)
+    if (m_pWordList->count() < LIST_ROWS)
         return;
     if (m_pFuzzy == 0) {
         printf("%s, no search context\n", __PRETTY_FUNCTION__);
         return;
     }
-    unsigned int current = m_pWordList->ID(m_pWordList->item(7));
+    unsigned int current = m_pWordList->ID(m_pWordList->item(LIST_ROWS - 1));
     m_pFuzzy->end = FALSE;
     m_pFuzzy->current = current;
     char word[128];
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < LIST_ROWS; i++) {
         memset(word, 0, 128);
         int index = GRADE_FuzzySearchIndex(g_tGrade.grade, m_pFuzzy, 0, 128, word);
         if (m_fuzzyTotal < m_pFuzzy->total) {
@@ -87,7 +93,7 @@ void GRADEListWnd::fuzzySearchForewardPage()
         }
         if (i == 0) {
             m_pWordList->clear();
-            d->value += 8;
+            d->value += LIST_ROWS;
         }
         if (index != -1)
             m_pWordList->insertItem(index, ParseFactory::Produce(DICT_GRADE)->ParseHeadword(word), -1);
@@ -113,12 +119,12 @@ void GRADEListWnd::fuzzySearchBackwardPage()
     m_pFuzzy->end = FALSE;
     if (m_pFuzzy->current > m_pFuzzy->first) {
         char word[128];
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < LIST_ROWS; i++) {
             memset(word, 0, 128);
             int index = GRADE_FuzzySearchIndex(g_tGrade.grade, m_pFuzzy, 1, 128, word);
             if (index == -1)
                 break;
-            if (m_pWordList->count() >= 8) {
+            if (m_pWordList->count() >= LIST_ROWS) {
                 m_pWordList->removeItem(m_pWordList->count() - 1);
                 d->value--;
             }
@@ -144,14 +150,14 @@ void GRADEListWnd::procValueChanged(int value)
     }
     short count;
     char word[128];
-    if (value + 8U > m_max) {
+    if (value + (unsigned int)LIST_ROWS > m_max) {
         count = m_max - value + 1;
         m_pWordList->clear();
         memset(word, 0, 128);
     } else {
         m_pWordList->clear();
         memset(word, 0, 128);
-        count = 8;
+        count = LIST_ROWS;
     }
     for (short i = 0; i < count; i++) {
         memset(word, 0, 128);
@@ -186,7 +192,7 @@ void GRADEListWnd::procNextWord()
             initTextView();
             return;
         }
-        if (m_row == 7) {
+        if (m_row == (LIST_ROWS - 1)) {
             fuzzySearchForewardOne();
         } else {
             if ((unsigned int)m_row >= m_pWordList->count() - 1)
@@ -204,7 +210,7 @@ void GRADEListWnd::procNextWord()
     } else {
         if (m_index >= m_max)
             return;
-        if (m_row == 7) {
+        if (m_row == (LIST_ROWS - 1)) {
             if (m_bTextReady) {
                 m_index++;
                 m_bTextReady = FALSE;
@@ -283,7 +289,7 @@ void GRADEListWnd::fuzzySearchBackwardOne()
     int index = GRADE_FuzzySearchIndex(g_tGrade.grade, m_pFuzzy, 1, 128, word);
     if (index == -1)
         return;
-    if (m_pWordList->count() >= 8)
+    if (m_pWordList->count() >= LIST_ROWS)
         m_pWordList->removeItem(m_pWordList->count() - 1);
     m_pWordList->insertItem(index, ParseFactory::Produce(DICT_GRADE)->ParseHeadword(word), 0);
     m_pWordList->setSelected(0, TRUE);
@@ -300,7 +306,7 @@ void GRADEListWnd::fuzzySearchForewardOne()
         puts("====WARNING:no fuzzy search context");
         return;
     }
-    unsigned int current = m_pWordList->ID(m_pWordList->item(7));
+    unsigned int current = m_pWordList->ID(m_pWordList->item(LIST_ROWS - 1));
     m_pFuzzy->end = FALSE;
     m_pFuzzy->current = current;
     char word[128];
@@ -316,7 +322,7 @@ void GRADEListWnd::fuzzySearchForewardOne()
     if (index == -1)
         return;
     printf("===leon:find next fuzzy match, index = %d\n", m_index);
-    if (m_pWordList->count() >= 8)
+    if (m_pWordList->count() >= LIST_ROWS)
         m_pWordList->removeItem(0);
     QString hw = ParseFactory::Produce(DICT_GRADE)->ParseHeadword(word);
     m_pWordList->insertItem(index, hw, -1);
@@ -343,7 +349,7 @@ void GRADEListWnd::doFuzzySearch(const QString &text)
     memset(m_pFuzzy, 0, sizeof(FuzzySearchContext));
     FuzzySearchInit(text.ascii(), m_pFuzzy);
     char word[128];
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < LIST_ROWS; i++) {
         memset(word, 0, 128);
         int index = GRADE_FuzzySearchIndex(g_tGrade.grade, m_pFuzzy, 0, 128, word);
         if (index == -1)
@@ -475,7 +481,7 @@ GRADEListWnd::GRADEListWnd(QWidget *parent, const char *name, WFlags f, bool has
     m_pScrollBar->setMinValue(0);
     m_pScrollBar->setMaxValue(m_max);
     m_pScrollBar->setLineStep(0);
-    m_pScrollBar->setPageStep(8);
+    m_pScrollBar->setPageStep(LIST_ROWS);
     connect(m_pScrollBar, SIGNAL(valueChanged(int)), this, SLOT(procValueChanged(int)));
     connect(m_pScrollBar, SIGNAL(nextLine()), this, SLOT(procNextLine()));
     connect(m_pScrollBar, SIGNAL(prevLine()), this, SLOT(procPrevLine()));
@@ -566,7 +572,7 @@ void GRADEListWnd::procNextLine()
     } else {
         if (m_index == m_max)
             return;
-        if (m_index + 8 < m_max) {
+        if (m_index + LIST_ROWS < m_max) {
             m_index++;
             initTextView();
             m_pScrollBar->setValue(m_index - m_row);
@@ -640,7 +646,7 @@ void GRADEListWnd::initWordList()
     /* unused (vendor) */
     QTextCodec::codecForName("gbk")->fromUnicode(text);
     QString hw("");
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < LIST_ROWS; i++) {
         memset(word, 0, 128);
         if (GRADE_GetHeadwordByIndex(g_tGrade.grade, index, 128, word) != -1) {
             hw = ParseFactory::Produce(DICT_GRADE)->ParseHeadword(word);
@@ -745,8 +751,8 @@ bool GRADEListWnd::event(QEvent *e)
                     m_pInput->setFocus();
                     m_pWordList->clearFocus();
                     Global::showInputMethod();
-                } else if (m_index >= 8) {
-                    m_index -= 8;
+                } else if (m_index >= LIST_ROWS) {
+                    m_index -= LIST_ROWS;
                 } else {
                     m_index = 0;
                     m_row = 0;
@@ -764,7 +770,7 @@ bool GRADEListWnd::event(QEvent *e)
             Global::hideInputMethod();
             if (m_bFuzzy) {
                 fuzzySearchForewardPage();
-                if ((unsigned int)m_row >= m_pWordList->count() && m_pWordList->count() < 8)
+                if ((unsigned int)m_row >= m_pWordList->count() && m_pWordList->count() < LIST_ROWS)
                     m_row = m_pWordList->count() - 1;
                 if (m_row == -1)
                     m_row = 0;
@@ -772,8 +778,8 @@ bool GRADEListWnd::event(QEvent *e)
                 initTextView();
             } else {
                 m_index = m_pScrollBar->value();
-                if (m_max - m_index >= 8)
-                    m_index += 8;
+                if (m_max - m_index >= LIST_ROWS)
+                    m_index += LIST_ROWS;
                 if (m_row == -1)
                     m_row = 0;
                 else if (m_max - m_index < (unsigned int)m_row)
@@ -798,3 +804,49 @@ void GRADEListWnd::procNotFound()
     d->timer->stop();
     NMMessageDialog::information(this, tr("no word found"), 800, 192, 56);
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void GRADEListWnd::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pWordList || !noahRowsChanged(m_pWordList))
+        return;
+    const int n = LIST_ROWS;
+    m_pScrollBar->setPageStep(n);
+    if (m_bFuzzy) {
+        for (; m_row >= n; m_row--)
+            m_pWordList->removeItem(0);
+        while ((int)m_pWordList->count() > n)
+            m_pWordList->removeItem(m_pWordList->count() - 1);
+        while (m_pFuzzy && (int)m_pWordList->count() < n) {
+            char word[128];
+            memset(word, 0, 128);
+            m_pFuzzy->end = FALSE;
+            m_pFuzzy->current = m_pWordList->ID(m_pWordList->item(m_pWordList->count() - 1));
+            int index = GRADE_FuzzySearchIndex(g_tGrade.grade, m_pFuzzy, 0, 128, word);
+            if (m_pFuzzy->end || index == -1)
+                break;
+            m_pWordList->insertItem(index, ParseFactory::Produce(DICT_GRADE)->ParseHeadword(word), -1);
+        }
+        if (m_row >= 0)
+            m_pWordList->setSelected(m_row, TRUE);
+        return;
+    }
+    const int row = m_row;
+    int first = m_pWordList->ID(m_pWordList->item(0));
+    if (row >= n) {
+        first += row - n + 1;
+        m_row = n - 1;
+    } else if (row < 0) {
+        m_row = 0;
+    }
+    procValueChanged(first);
+    m_bSetting = TRUE;
+    m_pScrollBar->setValue(first);
+    m_bSetting = FALSE;
+    if (row < 0)
+        m_row = row;
+}
+#endif

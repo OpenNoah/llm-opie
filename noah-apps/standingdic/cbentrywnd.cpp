@@ -18,6 +18,9 @@
 #include "nmcommonwidget.h"
 #include "speakword.h"
 #include "dictengine.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qimage.h>
+#endif
 
 QString CAPTIONNAME = (const char *)0;
 int FLAG;
@@ -47,6 +50,19 @@ CBEntryWnd::CBEntryWnd(QWidget *parent, const char *name, WFlags f, bool hasTask
 CBEntryWnd::~CBEntryWnd()
 {
 }
+
+#ifdef NOAH_HOST_RESIZE
+void CBEntryWnd::paintLarge(QPainter &p)
+{
+    static QPixmap bg;
+    if (bg.size() != size()) {
+        QImage i = QPixmap(Dict_qembed_findData("/pics/np1000/dict/NP_CATEGORY_BG.png")).convertToImage();
+        bg.convertFromImage(i.convertDepth(32).smoothScale(width(), height()));
+    }
+    p.drawPixmap(0, 0, bg);
+    p.translate(menuPos().x(), menuPos().y());
+}
+#endif
 
 void CBEntryWnd::mouseReleaseEvent(QMouseEvent *e)
 {
@@ -80,8 +96,16 @@ void CBEntryWnd::paintEvent(QPaintEvent *)
 {
     QPainter p;
     p.begin(this);
+#ifdef NOAH_HOST_RESIZE
+    if (size() != QSize(320, 214))
+        paintLarge(p);
+    else {
+#endif
     p.drawPixmap(0, 194, QPixmap(Dict_qembed_findData("/pics/np1000/dict/deco_attrsbanner_bg.png")));
     p.drawPixmap(0, 0, QPixmap(Dict_qembed_findData("/pics/np1000/dict/NP_CATEGORY_BG.png")));
+#ifdef NOAH_HOST_RESIZE
+    }
+#endif
     p.drawPixmap(72, 19, QPixmap(Dict_qembed_findData("/pics/np1000/dict/deco_button.png")));
     p.drawPixmap(72, 47, QPixmap(Dict_qembed_findData("/pics/np1000/dict/deco_button.png")));
     p.drawPixmap(72, 75, QPixmap(Dict_qembed_findData("/pics/np1000/dict/deco_button.png")));
@@ -200,6 +224,13 @@ void CBEntryWnd::YingmeiButtonClicked()
    the Up handling (no break). */
 bool CBEntryWnd::event(QEvent *e)
 {
+#ifdef NOAH_HOST_RESIZE
+    if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonRelease) {
+        QMouseEvent *me = (QMouseEvent *)e;
+        QMouseEvent m(e->type(), me->pos() - menuPos(), me->globalPos(), me->button(), me->state());
+        return NMQWidget::event(&m);
+    }
+#endif
     if (e->type() == QEvent::Accel) {
         switch (((QKeyEvent *)e)->key()) {
         case Key_Enter:

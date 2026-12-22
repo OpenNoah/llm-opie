@@ -855,6 +855,9 @@ static void qtopiaMsgHandler(QtMsgType type, const char* msg)
   For applications, \a t should be the default, GuiClient. Only
   the Qtopia server passes GuiServer.
 */
+#ifdef NOAH_HOST_PORT
+extern void (*noahAppInit)();
+#endif
 QPEApplication::QPEApplication( int & argc, char **argv, Type t )
         : QApplication( hack(argc), argv, t ), pidChannel( 0 )
 {
@@ -975,6 +978,10 @@ QPEApplication::QPEApplication( int & argc, char **argv, Type t )
 #ifdef QT_NO_QWS_CURSOR
     // if we have no cursor, probably don't want tooltips
     QToolTip::setEnabled( FALSE );
+#endif
+#ifdef NOAH_HOST_PORT
+    if ( noahAppInit )
+	noahAppInit();
 #endif
 }
 
@@ -1138,6 +1145,8 @@ static int s_npSeqPos;
    keyboard's Return is that key too.  Not for all: Return is another key of
    the device (back) in some. */
 bool noahReturnIsEnter = FALSE;
+/* Called at the end of the constructor (noahdictapp.cpp). */
+void (*noahAppInit)() = 0;
 #endif
 /* Not identical to the vendor's: same size, calls and instructions, but some blocks of the
    inlined QString destructors stand in another order. */

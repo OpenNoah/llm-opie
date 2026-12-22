@@ -14,6 +14,12 @@
 #include "display.h"
 #include "dictsetup.h"
 #include "dictquery.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pList)
+#else
+#define LIST_ROWS 8             /* the rows of the word list */
+#endif
 
 unsigned int g_dwWordMax;
 
@@ -42,7 +48,7 @@ void NETWordList::createListWidget()
     m_pScrollBar->setMaxValue(g_dwWordMax - 1);
     m_pScrollBar->setValue(0);
     m_pScrollBar->setLineStep(0);   /* the arrows' steps come from nextLine() / prevLine() */
-    m_pScrollBar->setPageStep(8);
+    m_pScrollBar->setPageStep(LIST_ROWS);
     connect(m_pScrollBar, SIGNAL(valueChanged(int)), this, SLOT(procValueChanged(int)));
     connect(m_pScrollBar, SIGNAL(nextLine()), this, SLOT(procNextLine()));
     connect(m_pScrollBar, SIGNAL(prevLine()), this, SLOT(procPrevLine()));
@@ -80,10 +86,10 @@ void NETWordList::procValueChanged(int value)
     m_pList->clear();
     memset(m_words, 0, sizeof(m_words));
     short n;
-    if ((unsigned int)value + 8 > g_dwWordMax - 1)
+    if ((unsigned int)value + LIST_ROWS > g_dwWordMax - 1)
         n = g_dwWordMax - value;
     else
-        n = 8;
+        n = LIST_ROWS;
     NET_GetWordlistByIndex(value, 0, n, sizeof(m_words), (char *)m_words);
     m_pList->clear();
     for (short i = 0; i < n; i++)
@@ -131,11 +137,11 @@ void NETWordList::procNextWord()
             qDebug("m_iHighlightItem == -1\n");
         } else if (m_dwCurrItem >= g_dwWordMax - 1) {
             qDebug("m_dwCurrItem  >= g_dwWordMax\n");
-        } else if (m_iHighlightItem == NET_PAGE_NUM_MAX) {
+        } else if (m_iHighlightItem == LIST_ROWS - 1) {
             if (m_bWordReady) {
                 m_bWordReady = FALSE;
                 m_dwCurrItem++;
-                m_pScrollBar->setValue(m_dwCurrItem - NET_PAGE_NUM_MAX);
+                m_pScrollBar->setValue(m_dwCurrItem - (LIST_ROWS - 1));
                 qDebug("m_iHighlightItem == NET_PAGE_NUM_MAX\n");
                 m_pList->setSelected(m_iHighlightItem, TRUE);
             }
@@ -231,7 +237,7 @@ void NETWordList::getDataAndDsp(const QString &text)
 void NETWordList::displayWordList(unsigned int index)
 {
     memset(m_words, 0, sizeof(m_words));
-    unsigned short n = NET_GetWordlistByIndex(index, 0, 8, sizeof(m_words), (char *)m_words);
+    unsigned short n = NET_GetWordlistByIndex(index, 0, LIST_ROWS, sizeof(m_words), (char *)m_words);
     m_pList->clear();
     for (unsigned short i = 0; i < n; i++)
         m_pList->insertItem(m_words[i].index, QTextCodec::codecForName("gbk")->toUnicode(m_words[i].word), -1);
@@ -581,8 +587,8 @@ void NETWordList::procReview()
 /* Page Down: 7 entries, so that the last row becomes the first. */
 void NETWordList::procNextPage()
 {
-    if (m_dwCurrItem < g_dwWordMax - 7) {
-        m_dwCurrItem += 7;
+    if (m_dwCurrItem < g_dwWordMax - (LIST_ROWS - 1)) {
+        m_dwCurrItem += (LIST_ROWS - 1);
         m_pScrollBar->setValue(m_dwCurrItem);
         if (m_iHighlightItem < 0)
             m_iHighlightItem = 0;
@@ -594,8 +600,8 @@ void NETWordList::procNextPage()
 
 void NETWordList::procPrevPage()
 {
-    if (m_dwCurrItem >= 7) {
-        m_dwCurrItem -= 7;
+    if (m_dwCurrItem >= (LIST_ROWS - 1)) {
+        m_dwCurrItem -= (LIST_ROWS - 1);
         m_pScrollBar->setValue(m_dwCurrItem);
         if (m_iHighlightItem < 0)
             m_iHighlightItem = 0;
@@ -652,7 +658,7 @@ void NETWordList::procNextLine()
 {
     if (m_dwCurrItem == g_dwWordMax - 1)
         return;
-    if (m_dwCurrItem + 8 < g_dwWordMax - 1) {
+    if (m_dwCurrItem + LIST_ROWS < g_dwWordMax - 1) {
         if (m_bLineReady) {
             m_bLineReady = FALSE;
             m_dwCurrItem++;
@@ -681,3 +687,26 @@ void NETWordList::procNextLine()
         }
     }
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void NETWordList::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pList || !noahRowsChanged(m_pList))
+        return;
+    const int n = LIST_ROWS;
+    int row = m_iHighlightItem;
+    unsigned int first = m_pList->ID(m_pList->item(0));
+    m_pScrollBar->setPageStep(n);
+    if (row >= n) {
+        first += row - n + 1;
+        m_dwCurrItem = first + n - 1;
+        m_iHighlightItem = row = n - 1;
+    }
+    displayWordList(first);
+    if (row >= 0)
+        m_pList->setSelected(row, TRUE);
+}
+#endif

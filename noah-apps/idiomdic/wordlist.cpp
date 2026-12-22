@@ -17,6 +17,12 @@
 #include "idiomengine.h"
 #include "dictsetup.h"
 #include "dictquery.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pList)
+#else
+#define LIST_ROWS 8             /* the rows of the word list */
+#endif
 
 /* The title buttons' widths: ExtraA (settings), ExtraB (history), ExtraC
    (word book). */
@@ -281,9 +287,9 @@ void IdiomWordList::procSelected(QListBoxItem *item)
    becomes the entry in the row m_row (or the last row). */
 void IdiomWordList::displayWordList(unsigned int index)
 {
-    char *buf = (char *)malloc(0x100);
-    memset(buf, 0, 0x100);
-    unsigned int n = IdiomGetWordListByIndex(index, 8, buf, 0x100);
+    char *buf = (char *)malloc(LIST_ROWS * 0x20);
+    memset(buf, 0, LIST_ROWS * 0x20);
+    unsigned int n = IdiomGetWordListByIndex(index, LIST_ROWS, buf, LIST_ROWS * 0x20);
     if (n == 0) {
         free(buf);
         return;
@@ -408,8 +414,8 @@ void IdiomWordList::nextWord()
             return;
         }
         m_index++;
-        if (m_row == 7) {
-            m_index -= 7;
+        if (m_row == (LIST_ROWS - 1)) {
+            m_index -= (LIST_ROWS - 1);
             displayWordList(m_index);
         } else if (m_index != m_count) {
             m_row++;
@@ -453,8 +459,8 @@ void IdiomWordList::displayNextPage()
 {
     if (m_index < m_count) {
         int first = m_index - m_row;
-        if (m_count - first > 8) {
-            first += 8;
+        if (m_count - first > LIST_ROWS) {
+            first += LIST_ROWS;
             displayWordList(first);
             if (m_pList->count() > (unsigned int)m_row) {
                 m_pList->setCurrentItem(m_row);
@@ -498,7 +504,7 @@ void IdiomWordList::procPrevPage()
 
 void IdiomWordList::displayPrevPage()
 {
-    m_index = (m_index - m_row > 8) ? m_index - m_row - 8 : 0;
+    m_index = (m_index - m_row > LIST_ROWS) ? m_index - m_row - LIST_ROWS : 0;
     displayWordList(m_index);
     displayWordContent(m_index);
     m_pScrollBar->setValue(m_index);
@@ -728,3 +734,28 @@ void IdiomWordList::procSelectionChanged(QListBoxItem *item)
     }
     m_pList->setSelected(m_row, TRUE);
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void IdiomWordList::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pList || !noahRowsChanged(m_pList))
+        return;
+    const int n = LIST_ROWS;
+    int row = QMAX(m_row, 0);
+    const bool selected = m_pList->isSelected(row);
+    unsigned int first = m_index - row;
+    if (row >= n) {
+        first += row - n + 1;
+        row = n - 1;
+    }
+    m_row = row;
+    displayWordList(first);
+    m_row = row;
+    m_index = first + row;
+    m_pList->setCurrentItem(row);
+    m_pList->setSelected(row, selected);
+}
+#endif

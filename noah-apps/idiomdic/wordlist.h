@@ -96,6 +96,10 @@ private:
     unsigned char m_bFound;         /* +0x103 the first headword starts with the input */
     unsigned char m_bKeyNav;        /* +0x104 moved by keys (the list's selectionChanged
                                        then keeps the row) */
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 };
 
 #endif

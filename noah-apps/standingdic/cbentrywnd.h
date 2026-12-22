@@ -21,6 +21,19 @@ public:
     CBEntryWnd(QWidget *parent = 0, const char *name = 0, WFlags f = 0, bool hasTaskBar = FALSE);
     ~CBEntryWnd();
 
+#ifdef NOAH_HOST_RESIZE
+    /* A larger window: the background stretches, the menu keeps its size,
+       in the middle; the handlers go on in the device's coordinates. */
+private:
+    QPoint menuPos() const { return QPoint((width() - 320) / 2, (height() - 214) / 2); }
+    void repaint(int x, int y, int w, int h, bool erase)
+    {
+        const QPoint o = menuPos();
+        QWidget::repaint(x + o.x(), y + o.y(), w, h, erase);
+    }
+    void paintLarge(QPainter &p);
+
+#endif
 protected:
     bool event(QEvent *e);
     void paintEvent(QPaintEvent *e);

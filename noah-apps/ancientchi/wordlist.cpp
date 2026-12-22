@@ -20,6 +20,12 @@
 #include "dictquery.h"
 #include "dictengine.h"
 #include "dictdataparser.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pList)
+#else
+#define LIST_ROWS 8             /* the rows of the word list */
+#endif
 
 /* The title buttons' widths: ExtraA (settings), ExtraB (history), ExtraC
    (word book). */
@@ -127,7 +133,7 @@ GCWordList::GCWordList(QWidget *parent, const char *name, WFlags f, bool hasTask
     m_pScrollBar->setMinValue(0);
     m_pScrollBar->setMaxValue(GC_LAST_INDEX);
     m_pScrollBar->setLineStep(1);
-    m_pScrollBar->setPageStep(8);
+    m_pScrollBar->setPageStep(LIST_ROWS);
     connect(m_pScrollBar, SIGNAL(sliderReleased()), this, SLOT(procSliderReleased()));
     connect(m_pScrollBar, SIGNAL(nextLine()), this, SLOT(procNextLine()));
     connect(m_pScrollBar, SIGNAL(prevLine()), this, SLOT(procPrevLine()));
@@ -239,9 +245,9 @@ void GCWordList::displayWordList(unsigned int index)
 {
     QString dir = g_GC_opiepath + "/pics/np1000/dict/";
     GCParser *parser = new GCParser(dir, 16);
-    char *list = (char *)malloc(0x198);
-    memset(list, 0, 0x198);
-    int n = GCGetWordListByIndex(index, 8, list, 0x198);
+    char *list = (char *)malloc(LIST_ROWS * 51);
+    memset(list, 0, LIST_ROWS * 51);
+    int n = GCGetWordListByIndex(index, LIST_ROWS, list, LIST_ROWS * 51);
     char *word = (char *)malloc(51);
     m_pList->clear();
     /* the loop's types and != test as compiled (vendor) */
@@ -404,7 +410,7 @@ void GCWordList::nextWord()
     } else {
         if (m_index + m_row >= GC_LAST_INDEX)
             return;
-        if (m_row == 7) {
+        if (m_row == (LIST_ROWS - 1)) {
             m_index++;
             displayWordList(m_index);
         } else {
@@ -421,11 +427,11 @@ void GCWordList::nextPage()
     m_bNotFound = FALSE;
     m_pInput->clearFocus();
     Global::hideInputMethod();
-    if (GC_LAST_INDEX - m_index < 8)
+    if (GC_LAST_INDEX - m_index < LIST_ROWS)
         return;
-    if (GC_LAST_INDEX - m_index - m_row < 9)
+    if (GC_LAST_INDEX - m_index - m_row < LIST_ROWS + 1)
         m_row = 0;
-    m_index += 8;
+    m_index += LIST_ROWS;
     displayWordList(m_index);
     displayWordContent(m_index + m_row);
     m_pScrollBar->setValue(m_index + m_row);
@@ -435,8 +441,8 @@ void GCWordList::nextPage()
 void GCWordList::prevPage()
 {
     m_bNotFound = FALSE;
-    if (m_index >= 8) {
-        m_index -= 8;
+    if (m_index >= LIST_ROWS) {
+        m_index -= LIST_ROWS;
     } else {
         if (m_index == 0)
             m_row = 0;
@@ -459,7 +465,7 @@ void GCWordList::prevPage()
 /* Scrolling within the shown page changes nothing. */
 void GCWordList::procValueChanged(int value)
 {
-    if ((unsigned int)value < m_index + 8 && m_index <= (unsigned int)value)
+    if ((unsigned int)value < m_index + LIST_ROWS && m_index <= (unsigned int)value)
         return;
     if ((unsigned int)(value + m_row) > GC_LAST_INDEX)
         m_row = 0;
@@ -537,3 +543,25 @@ void GCWordList::setText(const QString &text)
 {
     m_pInput->setText(text);
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void GCWordList::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pList || !noahRowsChanged(m_pList))
+        return;
+    const int n = LIST_ROWS;
+    int row = QMAX(m_row, 0);
+    const bool selected = m_pList->isSelected(row);
+    if (row >= n) {
+        m_index += row - n + 1;
+        row = n - 1;
+    }
+    m_pScrollBar->setPageStep(n);
+    displayWordList(m_index);
+    m_row = row;
+    m_pList->setSelected(row, selected);
+}
+#endif

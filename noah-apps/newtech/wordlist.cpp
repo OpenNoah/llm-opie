@@ -22,6 +22,12 @@
 #include "dictsetup.h"
 #include "dictquery.h"
 #include "dictengine.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pList)
+#else
+#define LIST_ROWS 8             /* the rows of the word list */
+#endif
 
 /* The number of entries of each direction. */
 #define NT_EC_COUNT 283698
@@ -157,7 +163,7 @@ void NTWordList::nextWord()
     } else {
         if (m_index + m_row >= m_count - 1)
             return;
-        if (m_row == 7) {
+        if (m_row == (LIST_ROWS - 1)) {
             m_index++;
             displayWordList(m_index);
         } else {
@@ -248,7 +254,7 @@ void NTWordList::procPrevLine()
 /* Scrolling within the shown page changes nothing. */
 void NTWordList::procValueChanged(int value)
 {
-    if ((unsigned int)value < m_index + 8 && m_index <= (unsigned int)value)
+    if ((unsigned int)value < m_index + LIST_ROWS && m_index <= (unsigned int)value)
         return;
     if ((unsigned int)(value + m_row) >= m_count)
         m_row = 0;
@@ -309,7 +315,7 @@ NTWordList::NTWordList(QWidget *parent, const char *name, WFlags f, bool hasTask
     m_pScrollBar->setMinValue(0);
     m_pScrollBar->setMaxValue(m_count - 1);
     m_pScrollBar->setLineStep(1);
-    m_pScrollBar->setPageStep(8);
+    m_pScrollBar->setPageStep(LIST_ROWS);
     connect(m_pScrollBar, SIGNAL(sliderReleased()), this, SLOT(procSliderReleased()));
     connect(m_pScrollBar, SIGNAL(nextLine()), this, SLOT(procNextLine()));
     connect(m_pScrollBar, SIGNAL(prevLine()), this, SLOT(procPrevLine()));
@@ -489,11 +495,11 @@ void NTWordList::nextPage()
 {
     m_bNotFound = FALSE;
     m_pInput->clearFocus();
-    if (m_count - 1 - m_index < 8)
+    if (m_count - 1 - m_index < LIST_ROWS)
         return;
-    if (m_count - 1 - m_index - m_row < 9)
+    if (m_count - 1 - m_index - m_row < LIST_ROWS + 1)
         m_row = 0;
-    m_index += 8;
+    m_index += LIST_ROWS;
     displayWordList(m_index);
     displayWordContent(m_index + m_row);
     m_pScrollBar->setValue(m_index + m_row);
@@ -503,8 +509,8 @@ void NTWordList::nextPage()
 void NTWordList::prevPage()
 {
     m_bNotFound = FALSE;
-    if (m_index >= 8) {
-        m_index -= 8;
+    if (m_index >= LIST_ROWS) {
+        m_index -= LIST_ROWS;
     } else {
         if (m_index == 0)
             m_row = 0;
@@ -563,13 +569,13 @@ void NTWordList::setText(const QString &text)
 /* The 8 headwords from index on (128 bytes each, GBK). */
 void NTWordList::displayWordList(unsigned int index)
 {
-    char *list = (char *)malloc(0x400);
-    memset(list, 0, 0x400);
+    char *list = (char *)malloc(LIST_ROWS * 0x80);
+    memset(list, 0, LIST_ROWS * 0x80);
     unsigned int n;
     if (g_NT_ptGlobalVar->direction == 0)
-        n = NTGetWordListByIndex(index, 8, list, 0x400);
+        n = NTGetWordListByIndex(index, LIST_ROWS, list, LIST_ROWS * 0x80);
     else
-        n = NTCEGetWordListByIndex(index, 8, list, 0x400);
+        n = NTCEGetWordListByIndex(index, LIST_ROWS, list, LIST_ROWS * 0x80);
     char *word = (char *)malloc(0x80);
     m_pList->clear();
     for (unsigned short i = 0; i != n; i++) {
@@ -580,3 +586,25 @@ void NTWordList::displayWordList(unsigned int index)
     free(list);
     free(word);
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void NTWordList::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pList || !noahRowsChanged(m_pList))
+        return;
+    const int n = LIST_ROWS;
+    int row = QMAX(m_row, 0);
+    const bool selected = m_pList->isSelected(row);
+    if (row >= n) {
+        m_index += row - n + 1;
+        row = n - 1;
+    }
+    m_pScrollBar->setPageStep(n);
+    displayWordList(m_index);
+    m_row = row;
+    m_pList->setSelected(row, selected);
+}
+#endif

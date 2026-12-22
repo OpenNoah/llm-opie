@@ -82,6 +82,10 @@ private:
     unsigned char m_bUnused2;               /* +0xed set to FALSE, never read (vendor) */
     unsigned char m_bNotFound;             /* +0xee the input was not found */
     NMInputWidget *m_pInput;        /* +0xf0 */
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 };
 
 #endif

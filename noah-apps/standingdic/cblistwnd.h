@@ -60,6 +60,10 @@ private:
     unsigned int m_index;           /* +0xe0 current entry, 1-based */
     unsigned short m_count;         /* +0xe4 STD_GetEntryCount() */
     bool m_bFound;                  /* +0xe6 the first row starts with the input */
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 };
 
 #endif

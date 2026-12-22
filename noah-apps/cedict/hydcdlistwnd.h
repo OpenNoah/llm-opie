@@ -93,6 +93,10 @@ private:
     bool m_bSetting;                /* +0xe8 set while the scroll bar is moved by the code */
     HYDCDListWndPrivate *d;         /* +0xec */
     LmceParser *m_pParser;          /* +0xf0 */
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 };
 
 extern unsigned int g_totalNum;
