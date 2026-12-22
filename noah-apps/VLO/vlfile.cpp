@@ -41,6 +41,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <qpe/noahrootfs.h>
 
 /* GBK byte literals (vendor .rodata) */
 #define GBK_CAPTION     "\xb9\xe2\xd1\xa7\xca\xb5\xd1\xe9\xca\xd2"
@@ -95,26 +96,32 @@ void createMountRoot()                /* @0x4c281c */
 {
     char buf[500];      /* as in cleanMountNode */
     sprintf(buf, "mkdir -p %s", gs_isonode.latin1());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
 }
 
+/* NOAH_NO_LOOP_MOUNT: no loop mounting of the ISO courseware packages
+ * (mount -o loop, umount, losetup need root; host-native builds) */
 void losetuploop()                    /* @0x4c26b8 — detach loop devices 0..7 */
 {
+#ifndef NOAH_NO_LOOP_MOUNT
     char buf[500];      /* the vendor frame (552 B) fits 500 (2026-12-20) */
     for (int i = 0; i < 8; i++) {
         sprintf(buf, "losetup -d /dev/loop%d", i);
         system(buf);
     }
+#endif
 }
 
 void cleanMountNode()                 /* @0x4c2744 */
 {
     char buf[500];      /* the vendor frame (536 B) fits 500-504, not 512
                            (2026-12-18) */
+#ifndef NOAH_NO_LOOP_MOUNT
     sprintf(buf, "umount %s*", gs_isonode.latin1());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
+#endif
     sprintf(buf, "rm -rf %s*", gs_isonode.latin1());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     losetuploop();
 }
 
@@ -161,7 +168,7 @@ public:
         saveRecentToFile();
         char buf[500];  /* the vendor frame (552 B) fits 497..504 */
         sprintf(buf, "rm -rf %s*", VLO_TEMP_DIR.latin1());
-        system(buf);
+        system(NOAH_SHELL_C( buf ));
     }
 };
 

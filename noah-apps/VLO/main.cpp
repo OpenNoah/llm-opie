@@ -89,7 +89,12 @@ int main(int argc, char **argv)
     /* integrity gate — see the header comment: syscall 4322 does not exist
      * in the JZ kernel, so this ALWAYS exits(2) on the device. The vendor
      * copies the 48-B blob with an unaligned 16-byte loop (memcpy-shaped
-     * codegen) and compares byte-for-byte. */
+     * codegen) and compares byte-for-byte.
+     * VL_NO_DECODE_GATE (host-native builds, noah-qws): leave it out. The
+     * gate needs the vendor kernel's syscall 4322 (a MIPS o32 number; on
+     * the np1380 vendor kernel a "decode" call, emulated by qemu-user and
+     * noah-virt), which a host kernel does not have. */
+#ifndef VL_NO_DECODE_GATE
     char buf[56];       /* 48 used; the vendor frame needs 53..56 */
     int code;
     memcpy(buf, vl_check_src, 48);
@@ -111,6 +116,7 @@ bad:
         vl_warn_exit(code);    /* the two failures share the banner */
     }
     puts("cmp ok");
+#endif
 
     createDefautDir();
 

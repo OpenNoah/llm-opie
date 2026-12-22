@@ -48,7 +48,9 @@ void NK2Config::write(const QString& name)
     if (i > 0)
         createDir(filename.left(i));
     Config::write();
+#ifndef NOAH_NO_SYNC            /* host builds: no file system flush */
     system("sync");
+#endif
 }
 
 int NK2Config::createDir(const QString& path)

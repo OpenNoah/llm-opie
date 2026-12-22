@@ -7,6 +7,9 @@
 
 #include <qpainter.h>
 #include "vlocanvasview.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 #include "vlomainwindow.h"
 #include "vlocoorditem.h"
 #include "vlokernel.h"
@@ -1382,6 +1385,15 @@ void VLOCanvasView::mousePressEvent(QMouseEvent* e)
     m_iPressY = m_iCurY;
     if (g_tCreateType == UT_NULL)
         toAdjustObject();
+#ifdef NOAH_RIGHT_CLICK
+    /* Builds with a mouse (host-native ones): a right click opens the
+     * long-press menu at once, also on the origin and on a control point
+     * (where the vendor's press starts a drag, not its timer). */
+    if (e->button() == RightButton && g_tCreateType == UT_NULL && !m_bWarned) {
+        m_bLongPressed = 0;
+        procLongPress();
+    }
+#endif
 }
 
 /* The animation step (m_animTimer, every 100 ms). Each animation entry's
@@ -1726,7 +1738,12 @@ void VLOCanvasView::procLongPress()
     m_bPressed = 0;
     m_longPressTimer->stop();
     initPopupMenu();
+#ifdef NOAH_HOST_RESIZE
+    /* follow the window (the vendor's is for its device place) */
+    switch (m_popup->exec(QPoint(m_iCurX + 10, m_iCurY + 20) + noahWindowShift(this), 0)) {
+#else
     switch (m_popup->exec(QPoint(m_iCurX + 10, m_iCurY + 20), 0)) {
+#endif
     case 0: procExperimentSetup(); break;
     case 1: copy(); break;
     case 2: cut(); break;
@@ -1762,8 +1779,23 @@ void VLOCanvasView::newProject()
     emit mousePressed();
 }
 
+#ifdef NOAH_HOST_RESIZE
+/* Host resize: the bench picture follows the widget (the experiment keeps
+ * its coordinates; more or less of the bench shows). */
+void VLOCanvasView::resizeEvent(QResizeEvent*)
+{
+    if (!m_coordItem || m_coordItem->pixmap().size() == size())
+        return;
+    m_coordItem->update();
+    redraw();
+}
+#endif
+
 void VLOCanvasView::initUI()
 {
+#ifdef NOAH_HOST_RESIZE
+    m_coordItem = 0;            /* resizeEvent */
+#endif
     m_createFunc[UT_NULL] = 0;
     m_createFunc[UT_SQU_MEDIUM] = &VLOCanvasView::createSquMedium;
     m_createFunc[UT_TRI_MEDIUM] = &VLOCanvasView::createTriMedium;
