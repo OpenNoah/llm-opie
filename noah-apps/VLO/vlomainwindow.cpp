@@ -7,7 +7,16 @@
  * Verification: checked against the disassembly only. */
 
 #include "vlomainwindow.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
+#include <qpe/noahrootfs.h>
 #include "vlocanvasview.h"
+#ifdef NOAH_HOST_RESIZE
+#include "vlodonghuapro.h"
+#include "vlodotlamphousewidget.h"
+#include "vlowhitescreenwidget.h"
+#endif
 #include "vlotoolbox.h"
 #include "vlodefs.h"
 #include "vloutensil.h"
@@ -53,13 +62,13 @@ void createDefautDir()
     QCString s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLO_DEFAULT_DIR);
     char buf[504];
     sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLO_TEMP_DIR);
     sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     s = QTextCodec::codecForName("GBK", 0)->fromUnicode(CONFIG_PATH);
     sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
 }
 
 /* The TU's static initialiser 0x53320C builds these. s_nk2pubPath (nk2pub.h) is
@@ -112,6 +121,46 @@ void VLOMainWindow::procCopied()
     m_btn[7]->setEnabled(true);
 }
 
+#ifdef NOAH_HOST_RESIZE
+/* Host resize: the canvas fills the window, except at the vendor's size,
+ * where the device shows its top 214 rows (the frame overhangs the
+ * screen) and the canvas is that; the floating boxes stay inside. */
+/* The title's menus and buttons (all but the spacer) fit. */
+QSize VLOMainWindow::minimumSizeHint() const
+{
+    return QSize(320 - s_titleSpace + 16, 120);    /* + a normal decoration's borders */
+}
+
+static void keepInside(QWidget* w, const QSize& s)
+{
+    if (!w)
+        return;
+    int x = QMAX(0, QMIN(w->x(), s.width() - w->width()));
+    int y = QMAX(0, QMIN(w->y(), s.height() - w->height()));
+    if (x != w->x() || y != w->y())
+        w->move(x, y);
+}
+
+void VLOMainWindow::resizeEvent(QResizeEvent* e)
+{
+    NK2Dialog::resizeEvent(e);
+    if (!m_canvas)
+        return;
+    m_canvas->setMinimumSize(0, 0);        /* the vendor's setFixedSize */
+    m_canvas->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    if (size() == QSize(320, 240)) {
+        m_canvas->resize(320, 214);
+        return;                 /* as on the device */
+    }
+    m_canvas->resize(size());
+    keepInside(m_toolBox, size());
+    keepInside(m_canvas->m_dotWidget, size());
+    keepInside(m_canvas->m_dhPro, size());
+    for (int i = 0; i < 10; i++)
+        keepInside(m_canvas->m_wsWidget[i], size());
+}
+#endif
+
 void VLOMainWindow::procPartsBox()
 {
     if (m_toolBox->isHidden())
@@ -127,6 +176,11 @@ int VLOMainWindow::GetButtonIntervalWidth(WindowDecorationInterface::Button)
 
 int VLOMainWindow::GetButtonWidth(WindowDecorationInterface::Button b)
 {
+#ifdef NOAH_HOST_RESIZE
+    /* the spacer keeps the menus at the left at any width */
+    if (b == (WindowDecorationInterface::Button)12)
+        return QMAX(0, s_titleSpace + width() - 320);
+#endif
     if (b == (WindowDecorationInterface::Button)12)
         return s_titleSpace;
     return NK2Dialog::GetButtonWidth(b);
@@ -241,6 +295,10 @@ void VLOMainWindow::initUI()
 {
     m_pSaveDlg = 0;
     m_bAutoRun = false;
+#ifdef NOAH_HOST_RESIZE
+    m_canvas = 0;               /* resizeEvent */
+    m_toolBox = 0;
+#endif
     QFont f(font());
     f.setPointSize(12);
     setFont(f);
@@ -255,6 +313,9 @@ void VLOMainWindow::initUI()
     connect(m_canvas, SIGNAL(stopped()), this, SLOT(procPlayed()));
     connect(m_canvas, SIGNAL(mousePressed()), this, SLOT(procMousePressed()));
     connect(m_canvas, SIGNAL(copied()), this, SLOT(procCopied()));
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);        /* resizeEvent */
+#endif
 }
 
 /* Both ctors pass the literal name "VLOMainWindow", not their name
@@ -384,8 +445,8 @@ bool VLOMainWindow::procSave()
             NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
         else
             addRecentItemToList(QString(name), QString(""), QString(""));
-        remove(tmp);
-        remove(res);
+        remove(NOAH_PATH_C( tmp ));
+        remove(NOAH_PATH_C( res ));
         wait->stop();
         delete wait;
         return r == 0;
@@ -496,8 +557,8 @@ void VLOMainWindow::openFromFile()
         m_canvas->openFromFile(QString(tmp), 0);
     else
         m_canvas->openFromFile(QString(tmp), res);
-    remove(tmp);
-    remove(res);
+    remove(NOAH_PATH_C( tmp ));
+    remove(NOAH_PATH_C( res ));
     wait->stop();
     delete wait;
     m_btn[3]->setEnabled(hasInstructor());
@@ -570,7 +631,12 @@ void VLOMainWindow::procTitleButtonClicked()
         }
         if (k == 10)
             m_menu[i]->setItemChecked(4, false);
+#ifdef NOAH_HOST_RESIZE
+        /* follow the window (the vendor's are for its device place) */
+        switch (m_menu[i]->exec(s_menuPos[i] + noahWindowShift(this), 0) + i * 100) {
+#else
         switch (m_menu[i]->exec(s_menuPos[i], 0) + i * 100) {
+#endif
         case 0:
             procNew();
             break;

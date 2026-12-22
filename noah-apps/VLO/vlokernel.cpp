@@ -11,6 +11,9 @@
 
 #include <qdatetime.h>
 #include <qobjectlist.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpaintdevicemetrics.h>
+#endif
 #include <qpainter.h>
 #include "vlokernel.h"
 #include "vlmath.h"
@@ -896,6 +899,19 @@ void VLOKernel::drawLight(VLOKernelLight* l, QPainter& p)
         end = vloHitPoint(l);
         lineLen = arrowLen = vloHitDist(l);
     } else {
+#ifdef NOAH_HOST_RESIZE
+        /* m_end's 400 px leave the device's bench from anywhere on it;
+         * on a larger one, a longer ray */
+        {
+            QPaintDeviceMetrics m(p.device());
+            if (m.width() > 320 || m.height() > 240) {
+                double r = l->m_angle * (PI / 180);
+                double d = 400.0 + m.width() + m.height();
+                end.x = start.x + cos(r) * d;
+                end.y = start.y - sin(r) * d;
+            }
+        }
+#endif
         if (bAnim)
             lineLen = vloDist(end.x, end.y, start.x, start.y);
         arrowLen = 50.0;

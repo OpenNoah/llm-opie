@@ -142,6 +142,9 @@ protected:
     void mouseMoveEvent(QMouseEvent* e);
     void mouseReleaseEvent(QMouseEvent* e);
     void mousePressEvent(QMouseEvent* e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent* e);
+#endif
 
 public slots:
     /* the vendor's moc order */

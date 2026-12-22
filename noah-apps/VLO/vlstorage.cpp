@@ -16,6 +16,7 @@
 #include <qtextcodec.h>
 #include <qimage.h>
 #include <qvaluelist.h>
+#include <qpe/noahrootfs.h>
 
 const char* VL_ERROR_MSG[17] = {
     "\xd5\xfd\xb3\xa3",                         /* 正常 */
@@ -160,7 +161,7 @@ int VLStorage::outputVLData(tagVLData* d, const char* path)
         return 14;
     }
     m_error = 15;
-    FILE* f = fopen(path, "wb");
+    FILE* f = fopen(NOAH_PATH_C( path ), "wb");
     if (!f) {
         m_error = 4;
         return 4;
@@ -194,7 +195,7 @@ int VLStorage::setGeneralURL(tagVLData* d, const char* path)
         return 1;
     }
     m_error = 15;
-    FILE* f = fopen(path, "rb");
+    FILE* f = fopen(NOAH_PATH_C( path ), "rb");
     if (!f) {
         m_error = 3;
         return 3;
@@ -237,7 +238,7 @@ int VLStorage::open(const char* path)
         return 1;
     }
     m_error = 15;
-    FILE* f = fopen(path, "rb");
+    FILE* f = fopen(NOAH_PATH_C( path ), "rb");
     if (!f) {
         m_error = 3;
         return 3;
@@ -327,7 +328,7 @@ int isExistsSDCard()
 long GetDiskFreeSize(const char* path)
 {
     struct statfs s;
-    if (statfs(path, &s) != 0)
+    if (statfs(NOAH_PATH_C( path ), &s) != 0)
         return -1;
     return s.f_bsize * s.f_bfree;
 }
@@ -369,7 +370,7 @@ int VLStorage::save(const char* path)
         return 6;
     }
     m_error = 15;
-    FILE* f = fopen(path, "wb");
+    FILE* f = fopen(NOAH_PATH_C( path ), "wb");
     if (!f) {
         m_error = 4;
         return 4;
@@ -444,7 +445,7 @@ void readImageFromFile(const char* path, QValueList<QImage>& list)
 {
     if (!path)
         return;
-    FILE* f = fopen(path, "rb");
+    FILE* f = fopen(NOAH_PATH_C( path ), "rb");
     unsigned int count = 0;
     unsigned int size = 0;
     QImage img;
@@ -480,7 +481,7 @@ void saveImageToFile(const char* path, QValueList<QImage>& list)
     char tmp[16] = "/tmp/tmpimg.png";
     unsigned int count = 0;
     long size = 0;
-    FILE* f = fopen(path, "wb");
+    FILE* f = fopen(NOAH_PATH_C( path ), "wb");
     if (!f) {
         printf("open file %s for write failed!\n", path);
         return;
@@ -489,7 +490,7 @@ void saveImageToFile(const char* path, QValueList<QImage>& list)
     fwrite(&count, 4, 1, f);
     for (unsigned int i = 0; i < count; i++) {
         list[i].save(QString(tmp), "PNG");
-        FILE* g = fopen(tmp, "rb");
+        FILE* g = fopen(NOAH_PATH_C( tmp ), "rb");
         if (!g) {
             printf("open file %s for read failed!\n", tmp);
             break;
@@ -507,7 +508,7 @@ void saveImageToFile(const char* path, QValueList<QImage>& list)
         free(buf);
     }
     fclose(f);
-    remove(tmp);
+    remove(NOAH_PATH_C( tmp ));
 }
 
 /* Replaces list with the file's lines. Every call warns when LANG is
