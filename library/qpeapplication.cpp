@@ -544,6 +544,12 @@ static int& hack(int& i)
 static int muted = 0;
 static int micMuted = 0;
 
+#ifdef NOAH_HOST_SOUND
+/* Host builds: no /dev/mixer; the mixer is the native sound output's
+   (noah-qws sound/noahsound.h, channels numbered as SOUND_MIXER_*). */
+#include <noahsound.h>
+#endif
+
 static void setVolume( int t = 0, int percent = -1 )
 {
     switch ( t ) {
@@ -553,6 +559,12 @@ static void setVolume( int t = 0, int percent = -1 )
                 if ( percent < 0 )
                     percent = cfg.readNumEntry( "VolumePercent", 60 );
 #ifndef QT_NO_SOUND
+#ifdef NOAH_HOST_SOUND
+                {
+                    int vol = muted ? 0 : percent;
+                    noah_mixer_write( SOUND_MIXER_VOLUME, vol | vol << 8 );
+                }
+#else
                 int fd = 0;
 #ifdef QT_QWS_DEVFS
                 if ( ( fd = open( "/dev/sound/mixer", O_RDWR ) ) >= 0 ) {
@@ -565,6 +577,7 @@ static void setVolume( int t = 0, int percent = -1 )
                     ioctl( fd, MIXER_WRITE( SOUND_MIXER_VOLUME ), &vol );
                     ::close( fd );
                 }
+#endif /* NOAH_HOST_SOUND */
 #endif
             }
             break;
@@ -581,6 +594,9 @@ static void setMic( int t = 0, int percent = -1 )
                     percent = cfg.readNumEntry( "Mic", 50 );
 
 #ifndef QT_NO_SOUND
+#ifdef NOAH_HOST_SOUND
+                noah_mixer_write( SOUND_MIXER_MIC, micMuted ? 0 : percent );
+#else
                 int fd = 0;
                 int mic = micMuted ? 0 : percent;
 #ifdef QT_QWS_DEVFS
@@ -591,6 +607,7 @@ static void setMic( int t = 0, int percent = -1 )
                     ioctl( fd, MIXER_WRITE( SOUND_MIXER_MIC ), &mic );
                     ::close( fd );
                 }
+#endif /* NOAH_HOST_SOUND */
 #endif
             }
             break;
@@ -607,6 +624,9 @@ static void setBass( int t = 0, int percent = -1 )
                     percent = cfg.readNumEntry( "BassPercent", 50 );
 
 #ifndef QT_NO_SOUND
+#ifdef NOAH_HOST_SOUND
+                noah_mixer_write( SOUND_MIXER_BASS, percent );
+#else
                 int fd = 0;
                 int bass = percent;
 #ifdef QT_QWS_DEVFS
@@ -617,6 +637,7 @@ static void setBass( int t = 0, int percent = -1 )
                     ioctl( fd, MIXER_WRITE( SOUND_MIXER_BASS ), &bass );
                     ::close( fd );
                 }
+#endif /* NOAH_HOST_SOUND */
 #endif
             }
             break;
@@ -633,6 +654,9 @@ static void setTreble( int t = 0, int percent = -1 )
                     percent = cfg.readNumEntry( "TreblePercent", 50 );
 
 #ifndef QT_NO_SOUND
+#ifdef NOAH_HOST_SOUND
+                noah_mixer_write( SOUND_MIXER_TREBLE, percent );
+#else
                 int fd = 0;
                 int treble = percent;
 #ifdef QT_QWS_DEVFS
@@ -643,6 +667,7 @@ static void setTreble( int t = 0, int percent = -1 )
                     ioctl( fd, MIXER_WRITE( SOUND_MIXER_TREBLE ), &treble );
                     ::close( fd );
                 }
+#endif /* NOAH_HOST_SOUND */
 #endif
             }
             break;
