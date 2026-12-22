@@ -406,7 +406,11 @@ int playMp3Buf(unsigned char *data, unsigned int len, unsigned int start, unsign
  */
 static char *mp3_format_time(int tenths)
 {
+#ifdef NOAH_HOST_PORT
+  static char buf[32];	/* host builds: gcc returns 0 for a local's address */
+#else
   char buf[13] = "00:00:00.000";
+#endif
 
   sprintf(buf, "%02d:%02d:%02d.%1d", tenths / 36000, tenths / 10 % 3600 / 60,
 	  tenths / 10 % 60, tenths % 10);

@@ -2038,7 +2038,11 @@ char *game_line_view::word_rectify(const char *w)
     char lower[27] = "abcdefghijklmnopqrstuvwxyz";
     char upper[27] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     char buf[30] = {0};
+#ifdef NOAH_HOST_PORT
+    static char result[30];     /* host builds: it is returned */
+#else
     char result[30] = "";
+#endif
     char *str = result;
     int i = 0;
     int j = 0;
