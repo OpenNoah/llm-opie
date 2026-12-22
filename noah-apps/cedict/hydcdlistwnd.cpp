@@ -30,6 +30,12 @@
 #include "dictdataparser.h"
 #include "dictsetup.h"
 #include "dictquery.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pWordList)
+#else
+#define LIST_ROWS 8             /* the rows of the word list */
+#endif
 
 extern QString g_imageDir;
 
@@ -99,7 +105,7 @@ HYDCDListWnd::HYDCDListWnd(QWidget *parent, const char *name, WFlags f, bool has
     m_pScrollBar->setMinValue(0);
     m_pScrollBar->setMaxValue(g_totalNum - 1);
     m_pScrollBar->setLineStep(0);
-    m_pScrollBar->setPageStep(8);
+    m_pScrollBar->setPageStep(LIST_ROWS);
     connect(m_pScrollBar, SIGNAL(valueChanged(int)), this, SLOT(procValueChanged(int)));
     connect(m_pScrollBar, SIGNAL(nextLine()), this, SLOT(procNextWord()));
     connect(m_pScrollBar, SIGNAL(prevLine()), this, SLOT(procPrevWord()));
@@ -138,10 +144,10 @@ void HYDCDListWnd::procValueChanged(int value)
     if (m_bSetting)
         return;
     short count;
-    if (value + 8 > g_totalNum - 1)
+    if (value + LIST_ROWS > g_totalNum - 1)
         count = g_totalNum - value;
     else
-        count = 8;
+        count = LIST_ROWS;
     m_pWordList->clear();
     char word[128];
     memset(word, 0, 128);
@@ -199,12 +205,12 @@ bool HYDCDListWnd::event(QEvent *e)
             break;
         case Key_Next:
             s_bWordFound = TRUE;
-            if (g_totalNum - 8 < m_index) {
+            if (g_totalNum - LIST_ROWS < m_index) {
                 /* one past the last entry (vendor) */
                 m_index = g_totalNum;
                 m_row = m_pWordList->count() - 1;
             } else {
-                m_index += 8;
+                m_index += LIST_ROWS;
             }
             if (m_row == -1) {
                 m_row = 0;
@@ -218,17 +224,17 @@ bool HYDCDListWnd::event(QEvent *e)
             break;
         case Key_Prior:
             s_bWordFound = TRUE;
-            if (m_index - m_pWordList->currentItem() < 9) {
+            if (m_index - m_pWordList->currentItem() < LIST_ROWS + 1) {
                 if (m_index - m_pWordList->currentItem() == 1) {
                     m_index = 1;
                     m_row = 0;
                     m_pInput->setFocus();
                     m_pWordList->clearFocus();
-                } else if (m_index - m_pWordList->currentItem() < 8) {
+                } else if (m_index - m_pWordList->currentItem() < LIST_ROWS) {
                     m_index = m_pWordList->currentItem() + 1;
                 }
             } else {
-                m_index -= 8;
+                m_index -= LIST_ROWS;
             }
             if (m_row == -1) {
                 m_row = 0;
@@ -260,7 +266,7 @@ bool HYDCDListWnd::event(QEvent *e)
                     QTimer::singleShot(100, this, SLOT(changeflag()));
                     break;
                 }
-                if (m_row == 7) {
+                if (m_row == (LIST_ROWS - 1)) {
                     m_index++;
                     m_pScrollBar->setValue(m_index - m_row);
                     m_pWordList->setSelected(m_row, TRUE);
@@ -371,7 +377,7 @@ void HYDCDListWnd::procNextWord()
 {
     Global::hideInputMethod();
     if (m_index < g_totalNum) {
-        if (m_index + 8 < g_totalNum) {
+        if (m_index + LIST_ROWS < g_totalNum) {
             m_index++;
             m_pScrollBar->setValue(m_index - m_row);
             m_pWordList->setSelected(m_row, TRUE);
@@ -440,7 +446,7 @@ void HYDCDListWnd::initWordList()
         m_index = 0;
     }
     unsigned int index = m_index;
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < LIST_ROWS; i++) {
         if (index >= g_totalNum)
             break;
         if (!Lmce_GetHeadwordByIndex(index, 128, word))
@@ -529,3 +535,30 @@ void HYDCDListWnd::setText(const QString &text)
 {
     m_pInput->setText(text);
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void HYDCDListWnd::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pWordList || !noahRowsChanged(m_pWordList))
+        return;
+    const int n = LIST_ROWS;
+    m_pScrollBar->setPageStep(n);
+    const int row = m_row;
+    int first = m_pWordList->ID(m_pWordList->item(0));
+    if (row >= n) {
+        first += row - n + 1;
+        m_row = n - 1;
+    } else if (row < 0) {
+        m_row = 0;
+    }
+    procValueChanged(first);
+    m_bSetting = TRUE;
+    m_pScrollBar->setValue(first);
+    m_bSetting = FALSE;
+    if (row < 0)
+        m_row = row;
+}
+#endif

@@ -75,7 +75,11 @@ private:
     unsigned int m_dwCurrItem;      /* +0xdc the first row's entry */
     unsigned int m_dwWordCount;     /* +0xe0 */
     short m_iHighlightItem;         /* +0xe4 the current row, -1: none */
+#ifdef NOAH_HOST_RESIZE
+    NkbWord m_words[64];            /* NOAH_ROWS_MAX */
+#else
     NkbWord m_words[8];             /* +0xe6 the rows */
+#endif
     NkbEntry m_entry;               /* +0x8ee the entry on the right */
     unsigned char m_unusedFF3;      /* +0xff3 cleared, never read (vendor) */
     unsigned char m_unusedFF4;
@@ -87,6 +91,10 @@ private:
     FuzzySearchContext m_fuzzy;     /* +0xffd */
     unsigned char m_bNotFound;      /* +0x1112 an entry was opened by a tap though the input
                                        was not found */
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 };
 
 #endif

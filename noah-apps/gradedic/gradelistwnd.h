@@ -84,6 +84,10 @@ private:
     bool m_bTextReady;              /* +0xfa a scroll step waits for the preview */
     bool m_b0fb;                    /* +0xfb set, never read */
     char *m_pBuf;                   /* +0xfc malloc(766) */
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 };
 
 #endif

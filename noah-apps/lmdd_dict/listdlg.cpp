@@ -60,7 +60,9 @@ LmddListDlg::~LmddListDlg()
 /* The window's size again on every paint (vendor). */
 void LmddListDlg::paintEvent(QPaintEvent *e)
 {
+#ifndef NOAH_HOST_RESIZE
     setFixedSize(320, 240);
+#endif
     QWidget::paintEvent(e);
 }
 

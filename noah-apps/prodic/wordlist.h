@@ -86,7 +86,11 @@ private:
     int m_unusedD8;                 /* +0xd8 never used (vendor) */
     unsigned int m_dwCurrItem;      /* +0xdc the current entry */
     short m_iHighlightItem;         /* +0xe0 the current row, -1: none */
+#ifdef NOAH_HOST_RESIZE
+    NETWord m_words[64];            /* NOAH_ROWS_MAX */
+#else
     NETWord m_words[8];             /* +0xe2 the rows */
+#endif
     NETEntry m_entry;               /* +0x8ea the entry on the right */
     bool m_unused12E9;              /* +0x12e9 set, never read (vendor) */
     bool m_unused12EA;              /* +0x12ea the same */
@@ -102,6 +106,10 @@ private:
                                        procNextWord() / procPrevWord() */
     bool m_bLineReady;              /* +0x1411 the same for procNextLine() / procPrevLine() */
     bool m_bNoScroll;               /* +0x1412 procValueChanged() does nothing */
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 };
 
 #endif

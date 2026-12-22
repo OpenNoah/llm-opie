@@ -107,6 +107,10 @@ private:
     NMInputWidget *m_pInput;        /* +0xfc */
     bool m_bTextReady;              /* +0x100 set by initTextView, cleared by a scroll bar step */
     unsigned int m_count;           /* +0x104 the last entry index (entry count - 1) */
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 };
 
 #endif

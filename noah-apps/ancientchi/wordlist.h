@@ -78,6 +78,10 @@ private:
     bool m_bUnused2;                /* +0xe7 set to FALSE, never read (vendor) */
     bool m_bNotFound;               /* +0xe8 the input was not found */
     NMInputWidget *m_pInput;        /* +0xec */
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 };
 
 #endif

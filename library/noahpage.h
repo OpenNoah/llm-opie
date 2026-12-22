@@ -21,6 +21,7 @@
 #ifdef NOAH_HOST_RESIZE
 #include <qwidget.h>
 #include <qapplication.h>
+#include <qlistbox.h>
 #include <qvaluelist.h>
 #include <qguardedptr.h>
 
@@ -75,6 +76,26 @@ inline QPoint noahWordPopupPos( const QWidget *w, const QPoint &pos, int x, int 
     return QPoint( o.x() + QMAX( px, x ), y );
 }
 
+/* The rows that fit into a page's word list, the vendor's 8 at the
+ * device's size (the engines' buffers have room for NOAH_ROWS_MAX). */
+#define NOAH_ROWS_MAX 64
+inline int noahListRows( const QListBox *list )
+{
+    const QWidget *t = list->topLevelWidget();
+    if ( t->width() <= 324 && t->height() >= 205 && t->height() <= 245 )
+	return 8;
+    const int h = list->count() ? list->itemHeight( 0 ) : 0;
+    return QMIN( QMAX( ( list->height() - 15 ) / ( h > 0 ? h : 21 ), 1 ), NOAH_ROWS_MAX );
+}
+
+/* In the resize event: whether the list needs refilling (fewer than 8 are
+ * all there are). */
+inline bool noahRowsChanged( const QListBox *list )
+{
+    const int n = noahListRows( list ), have = list->count();
+    return have && have != n && !( have < 8 && n > have );
+}
+
 /* showMaximized() for a page: one opened from a larger page keeps the size
  * NoahPage gave it. */
 inline void noahShowPage( QWidget *w )
@@ -85,23 +106,75 @@ inline void noahShowPage( QWidget *w )
 	w->showMaximized();
 }
 
-/* The object's name is the mark for libqte's fallback layout to leave the
+extern bool noah_qws_host_resizing;     /* libqte */
+
+/* Keeps a page as large as the host, or the page it was opened from, made
+ * it: the apps set the device's size again (setFixedSize, showMaximized).
+ *
+ * The object's name is the mark for libqte's fallback layout to leave the
  * window alone (NOAH_QWS_OWN_LAYOUT). */
-class NoahPage : public QObject
+class NoahPageSize : public QObject
+{
+public:
+    NoahPageSize( QWidget *w ) : QObject( w, "noah-qws-own-layout" ), m_w( w )
+    {
+	w->installEventFilter( this );
+    }
+
+    /* Opened from page from: at its size, if that is not the device's. */
+    void openFrom( const QWidget *from )
+    {
+	if ( !from || from == m_w || ( from->width() <= 324 && from->height() <= 245 ) )
+	    return;
+	m_large = QSize( QMAX( from->width(), 320 ), QMAX( from->height(), 160 ) );
+	enlarge();
+    }
+
+protected:
+    /* At a resize event: FALSE if the app made it. */
+    bool resized()
+    {
+	if ( noah_qws_host_resizing ) {
+	    m_w->setMinimumSize( 320, 160 );
+	    m_large = m_w->width() > 324 || m_w->height() > 245 ? m_w->size() : QSize();
+	    return TRUE;
+	}
+	if ( m_large.isValid() && m_w->size() != m_large )
+	    startTimer( 0 );
+	return m_large.isValid();
+    }
+
+    void timerEvent( QTimerEvent * )
+    {
+	killTimers();
+	if ( m_large.isValid() )
+	    enlarge();
+    }
+
+    QWidget *m_w;
+
+private:
+    void enlarge()
+    {
+	m_w->setMinimumSize( 0, 0 );
+	m_w->setMaximumSize( QWIDGETSIZE_MAX, QWIDGETSIZE_MAX );
+	m_w->resize( m_large );
+    }
+
+    QSize m_large;                      // unset: the device's size
+};
+
+class NoahPage : public NoahPageSize
 {
 public:
     /* an edge: n from the left or top; End - n from the right or bottom;
        Mid + n from the middle */
     enum { End = 100000, Mid = 200000 };
 
-    NoahPage( QWidget *w ) : QObject( w, "noah-qws-own-layout" ), m_w( w )
+    NoahPage( QWidget *w ) : NoahPageSize( w )
     {
-	w->installEventFilter( this );
-	const QWidget *from = w->parentWidget() ? noahPageOf( w->parentWidget() ) : 0;
-	if ( from && ( from->width() > 320 || from->height() > 214 ) ) {
-	    w->setMaximumSize( QWIDGETSIZE_MAX, QWIDGETSIZE_MAX );
-	    w->resize( QMAX( from->width(), 320 ), QMAX( from->height(), 160 ) );
-	}
+	if ( w->parentWidget() )
+	    openFrom( noahPageOf( w->parentWidget() ) );
     }
 
     void add( QWidget *c, int l, int t, int r, int b )
@@ -146,16 +219,13 @@ private:
 
     void layout()
     {
-	/* a host resize lifts the window's limits */
-	if ( m_w->maximumWidth() > 320 )
-	    m_w->setMinimumSize( 320, 160 );
+	resized();
 	QValueList<Child>::Iterator it;
 	for ( it = m_children.begin(); it != m_children.end(); ++it )
 	    if ( (*it).w )
 		place( *it );
     }
 
-    QWidget *m_w;
     QValueList<Child> m_children;
 };
 

@@ -20,6 +20,12 @@
 #include "xhparser.h"
 #include "dictsetup.h"
 #include "dictquery.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pList)
+#else
+#define LIST_ROWS 8             /* the rows of the word list */
+#endif
 
 /* The title buttons' widths: ExtraA (settings), ExtraB (history), ExtraC
    (word book). */
@@ -300,9 +306,9 @@ XHSYWordFollowWindow::XHSYWordFollowWindow(QWidget *parent, const char *name, WF
 void XHSYWordFollowWindow::displayWordList(int index)
 {
     int size = 100;
-    char *buf = (char *)malloc(0x808);
-    memset(buf, 0, 0x808);
-    unsigned int n = XH_GetNextNFrmIndex(index, 8, buf, &size);
+    char *buf = (char *)malloc(LIST_ROWS * 0x101);
+    memset(buf, 0, LIST_ROWS * 0x101);
+    unsigned int n = XH_GetNextNFrmIndex(index, LIST_ROWS, buf, &size);
     if (n == 0) {
         free(buf);
         return;
@@ -389,8 +395,8 @@ void XHSYWordFollowWindow::procNextWord()
 void XHSYWordFollowWindow::displayPrevPage()
 {
     int first = 0;
-    if (m_index - m_row > 8)
-        first = m_index - m_row - 8;
+    if (m_index - m_row > LIST_ROWS)
+        first = m_index - m_row - LIST_ROWS;
     m_index = first;
     displayWordList(first);
     displayWordContent(m_index);
@@ -414,8 +420,8 @@ void XHSYWordFollowWindow::displayNextPage()
 {
     if (m_index < m_count) {
         int first = m_index - m_row;
-        if (m_count - first > 8) {
-            first += 8;
+        if (m_count - first > LIST_ROWS) {
+            first += LIST_ROWS;
             displayWordList(first);
             if (m_pList->count() > (unsigned int)m_row) {
                 m_pList->setSelected(m_row, TRUE);
@@ -491,8 +497,8 @@ void XHSYWordFollowWindow::nextWord()
             return;
         }
         m_index++;
-        if (m_row == 7) {
-            m_index -= 7;
+        if (m_row == (LIST_ROWS - 1)) {
+            m_index -= (LIST_ROWS - 1);
             displayWordList(m_index);
         } else if (m_index != m_count) {
             m_row++;
@@ -702,3 +708,28 @@ QImage XHSYWordFollowWindow::GetButtonImage(WindowDecorationInterface::Button b,
         path += loadBtnPic(b, QString("setting.png"), QString("review.png"), QString("newword.png"));
     return QImage(Dict_qembed_findData(path.ascii()));
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void XHSYWordFollowWindow::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pList || !noahRowsChanged(m_pList))
+        return;
+    const int n = LIST_ROWS;
+    int row = QMAX(m_row, 0);
+    const bool selected = m_pList->isSelected(row);
+    unsigned int first = m_index - row;
+    if (row >= n) {
+        first += row - n + 1;
+        row = n - 1;
+    }
+    m_row = row;
+    displayWordList(first);
+    m_row = row;
+    m_index = first + row;
+    m_pList->setCurrentItem(row);
+    m_pList->setSelected(row, selected);
+}
+#endif

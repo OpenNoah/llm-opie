@@ -40,6 +40,19 @@ GRADEEntryWnd::GRADEEntryWnd(QWidget *parent, const char *name, WFlags f, bool h
     m_pFooter->setCaption(tr("Press a direction key to choose a Level."));
 }
 
+#ifdef NOAH_HOST_RESIZE
+/* Larger than the device: the hint stays at the bottom, below the grid. */
+void GRADEEntryWnd::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (size() == QSize(320, 214))
+        return;
+    m_pFooter->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    m_pFooter->setGeometry(0, height() - 20, width(), 20);
+    m_pLayout->setGeometry(QRect(0, 0, width(), height() - 20));
+}
+#endif
+
 void GRADEEntryWnd::procIconViewItemClicked(int index)
 {
     setCurrentItem(index);

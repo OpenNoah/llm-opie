@@ -54,10 +54,6 @@ int main(int argc, char **argv)
     NECExtMsg extMsg(0, 0);
     qDebug("init succeed*************!\n");
     a.setDefaultCodec(QTextCodec::codecForName("gbk"));
-#ifdef NOAH_HOST_PORT
-    extern bool noahReturnIsEnter;      /* libqpe */
-    noahReturnIsEnter = TRUE;
-#endif
 
     QTranslator tNmui(0);
     tNmui.load(QPEApplication::qpeDir() + QString("i18n/") + QTextCodec::locale() + "/libnmui.qm");

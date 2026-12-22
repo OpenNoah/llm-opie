@@ -27,6 +27,12 @@
 #include "dictdataparser.h"
 #include "dictsetup.h"
 #include "dictquery.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pWordList)
+#else
+#define LIST_ROWS 8             /* the rows of the word list */
+#endif
 
 void CBListWnd::ButtonClicked(WindowDecorationInterface::Button b)
 {
@@ -96,7 +102,7 @@ CBListWnd::CBListWnd(QWidget *parent, const char *name, WFlags f, bool hasTaskBa
     m_pScrollBar->setMinValue(1);
     m_pScrollBar->setMaxValue(m_count);
     m_pScrollBar->setLineStep(0);
-    m_pScrollBar->setPageStep(8);
+    m_pScrollBar->setPageStep(LIST_ROWS);
     connect(m_pScrollBar, SIGNAL(valueChanged(int)), this, SLOT(procValueChanged(int)));
     connect(m_pScrollBar, SIGNAL(nextLine()), this, SLOT(procNextWord()));
     connect(m_pScrollBar, SIGNAL(prevLine()), this, SLOT(procPrevWord()));
@@ -122,14 +128,14 @@ void CBListWnd::procValueChanged(int value)
 {
     short count;
     char word[128];
-    if (value + 8U > m_count) {
+    if (value + (unsigned int)LIST_ROWS > m_count) {
         count = m_count - value + 1;
         m_pWordList->clear();
         memset(word, 0, 128);
     } else {
         m_pWordList->clear();
         memset(word, 0, 128);
-        count = 8;
+        count = LIST_ROWS;
     }
     for (short i = 0; i < count; i++) {
         STD_GetHeadwordByIndex(value + i, 128, word);
@@ -172,7 +178,7 @@ void CBListWnd::procNextWord()
 {
     if (m_index == m_count)
         return;
-    if (m_index + 8 < m_count) {
+    if (m_index + LIST_ROWS < m_count) {
         m_index++;
         initTextView();
         m_pScrollBar->setValue(m_index - m_row);
@@ -298,10 +304,10 @@ bool CBListWnd::event(QEvent *e)
             } else {
                 if (m_index >= m_count)
                     break;
-                if (m_row == 7) {
+                if (m_row == (LIST_ROWS - 1)) {
                     m_index++;
                     initTextView();
-                    m_pScrollBar->setValue(m_index - 7);
+                    m_pScrollBar->setValue(m_index - (LIST_ROWS - 1));
                     m_pWordList->setSelected(m_row, TRUE);
                 } else {
                     m_index++;
@@ -317,15 +323,15 @@ bool CBListWnd::event(QEvent *e)
         case Key_Prior:
         case Key_F9:
             Global::hideInputMethod();
-            if (m_index - m_pWordList->currentItem() > 8) {
-                m_index -= 8;
+            if (m_index - m_pWordList->currentItem() > LIST_ROWS) {
+                m_index -= LIST_ROWS;
             } else if (m_index - m_pWordList->currentItem() == 1) {
                 m_index = 1;
                 m_row = 0;
                 m_pInput->setFocus();
                 m_pWordList->clearFocus();
                 Global::showInputMethod();
-            } else if (m_index - m_pWordList->currentItem() < 8) {
+            } else if (m_index - m_pWordList->currentItem() < LIST_ROWS) {
                 m_index = m_pWordList->currentItem() + 1;
             }
             m_pScrollBar->setValue(m_index - m_row);
@@ -336,11 +342,11 @@ bool CBListWnd::event(QEvent *e)
         case Key_Next:
         case Key_F10:
             Global::hideInputMethod();
-            if (m_index > m_count - 8) {
+            if (m_index > m_count - LIST_ROWS) {
                 m_index = m_count;
                 m_row = m_pWordList->count() - 1;
             } else {
-                m_index += 8;
+                m_index += LIST_ROWS;
             }
             m_pScrollBar->setValue(m_index - m_row);
             m_bFound = TRUE;
@@ -428,7 +434,7 @@ void CBListWnd::initWordList()
             strcat(head, m_pInput->text().latin1());
             m_index = STD_GetEntryIndexByHeadword(head, 1);
             unsigned int index = m_index;
-            for (int i = 0; i < 8; i++) {
+            for (int i = 0; i < LIST_ROWS; i++) {
                 if (STD_GetHeadwordByIndex(index, 128, word) == 0)
                     return;
                 if (i == 0) {
@@ -450,7 +456,7 @@ void CBListWnd::initWordList()
             else
                 m_index = 1;
             unsigned int index = m_index;
-            for (int i = 0; i < 8; i++) {
+            for (int i = 0; i < LIST_ROWS; i++) {
                 if (STD_GetHeadwordByIndex(index, 128, word) == 0)
                     return;
                 if (i == 0) {
@@ -472,7 +478,7 @@ void CBListWnd::initWordList()
             STD_GetHeadwordByIndex(index, 128, word);
             m_pWordList->insertItem(index, ParseFactory::Produce(DICT_CB_HEADWORD)->ParseHeadword(word), -1);
             memset(word, 0, 128);
-            if (index == 8)
+            if (index == LIST_ROWS)
                 break;
         }
         m_bFound = TRUE;
@@ -522,3 +528,28 @@ void CBListWnd::inputChanged(const QString &)
     m_pWordList->setSelected(m_row, m_bFound);
     initTextView();
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void CBListWnd::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pWordList || !noahRowsChanged(m_pWordList))
+        return;
+    const int n = LIST_ROWS;
+    m_pScrollBar->setPageStep(n);
+    const int row = m_row;
+    int first = m_pWordList->ID(m_pWordList->item(0));
+    if (row >= n) {
+        first += row - n + 1;
+        m_row = n - 1;
+    } else if (row < 0) {
+        m_row = 0;
+    }
+    procValueChanged(first);
+    m_pScrollBar->setValue(first);
+    if (row < 0)
+        m_row = row;
+}
+#endif
