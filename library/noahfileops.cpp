@@ -6,6 +6,8 @@
 #include "noahrootfs.h"
 #include "qpeapplication.h"
 
+#include <qtextcodec.h>
+#include <qmessagebox.h>
 #include <qfile.h>
 #include <qstrlist.h>
 #include <qregexp.h>
@@ -372,6 +374,30 @@ bool noahLaunch( const QString &exec, const QString &file )
     while ( waitpid( pid, 0, 0 ) < 0 && errno == EINTR )
         ;
     return TRUE;
+}
+
+void noahNotSupported()
+{
+    static bool shown = FALSE;
+    if ( shown )
+        return;
+    shown = TRUE;
+    QTextCodec *gbk = QTextCodec::codecForName( "GBK" );
+    QMessageBox::warning( qApp->activeWindow() ? qApp->activeWindow() : qApp->mainWidget(),
+        gbk->toUnicode( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" ),    // 提示信息
+        gbk->toUnicode( "\xc4\xbf\xc7\xb0\xd4\xdd\xb2\xbb\xd6\xa7\xb3\xd6\xb4\xcb\xb9\xa6\xc4\xdc\x21" ), // 目前暂不支持此功能!
+        gbk->toUnicode( "\xc8\xb7\xb6\xa8" ) );                      // 确定
+    shown = FALSE;
+}
+
+bool noahCanExecute( const QString &exec )
+{
+    const QStringList list = QStringList::split( QRegExp( "  *" ), exec );
+    if ( !list.isEmpty() && !noahNativeProgram( list[0] ).isEmpty() )
+        return TRUE;
+    qDebug( "no native build of '%s'", exec.latin1() );
+    noahNotSupported();
+    return FALSE;
 }
 
 #endif
