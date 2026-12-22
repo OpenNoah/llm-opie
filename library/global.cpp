@@ -437,27 +437,6 @@ int Global::Np1000_getDeviceInfo(QString& model, QString& version,
 }
 
 /*
-  Scans /proc/devices for the "ssfdc" driver: returns 1 when the driver
-  is absent (older kernel), 0 when present or when /proc/devices cannot
-  be opened.
-*/
-int Global::Np1000_version_check()
-{
-    FILE* f = fopen("/proc/devices", "r");
-    if (!f)
-        return 0;
-    static char buf[250];
-    while (fgets(buf, sizeof(buf), f)) {
-        if (strstr(buf, "ssfdc")) {
-            fclose(f);
-            return 0;
-        }
-    }
-    fclose(f);
-    return 1;
-}
-
-/*
   NP1000 input methods: the "always on" taskbar input-method variant
   (the plain showInputMethod() toggles; this one forces the IME strip
   permanently visible).
@@ -600,7 +579,8 @@ void Global::setDesktopBackgroupMode(int mode)
    /proc/partitions; never reset between calls). Vendor .bss: 40 bytes at
    0x1cf7a0, after Np1000_version_check's buffer (0x1cf6a4) and before
    docDirCreated (0x1cf7c8); only the first six ints are used (2026-12-21).
-   The .bss order follows gcc's function emission order. */
+   The .bss order follows gcc's function emission order; see
+   Np1000_version_check below for how the vendor order is obtained. */
 struct Np1000MmcParts {
     int mmcblk0;
     int p1;
@@ -687,6 +667,35 @@ QString Global::Np1000_mmc_fat_check()
        (the caller then reads uninitialized stack). Reproduced exactly
        by omitting the return; do not "fix" it. */
 }
+
+/*
+  Scans /proc/devices for the "ssfdc" driver: returns 1 when the driver
+  is absent (older kernel), 0 when present or when /proc/devices cannot
+  be opened.
+
+  Defined after Np1000_mmc_fat_check on purpose (2026-12-21): gcc then
+  emits it just before mmc_fat_check, as in the vendor .text (0x3d1a8,
+  0x3d290). That puts buf (250 bytes) before s_mmcParts in .bss, as the vendor
+  has them (0x1cf6a4, 0x1cf7a0): buf is padded to 252, docDirCreated
+  follows s_mmcParts, and global.o's .bss is 0x150 like the vendor's
+  (0x140, 16 bytes short, with the other order).
+*/
+int Global::Np1000_version_check()
+{
+    FILE* f = fopen("/proc/devices", "r");
+    if (!f)
+        return 0;
+    static char buf[250];
+    while (fgets(buf, sizeof(buf), f)) {
+        if (strstr(buf, "ssfdc")) {
+            fclose(f);
+            return 0;
+        }
+    }
+    fclose(f);
+    return 1;
+}
+
 
 int Global::Np1000_getUsrDiskSize(double& total, double& freeSize)
 {

@@ -112,6 +112,48 @@ public:
     { return topData()->normalGeometry; };
 };
 
+/* Placement (2026-12-21): defined here, before QPEApplicationData,
+   rather than before the QPEApplication ctor as upstream. With the
+   vendor's exappDir() fallback below, this position gives the closest
+   codegen for the rest of the unit (systemMessage instruction-identical
+   again; loadTextCodecs and qwsEventFilter keep a register-allocation
+   difference at every position tried; notes 06). Placement changes no
+   behaviour. */
+#ifndef QT_NO_TRANSLATION
+static void qtopia_loadTranslations( const QStringList& qms )
+{
+    QStringList langs = Global::languageList();
+
+    for (QStringList::ConstIterator it = langs.begin(); it!=langs.end(); ++it) {
+        QString lang = *it;
+
+        QTranslator * trans;
+        QString tfn;
+
+        for (QStringList::ConstIterator qmit = qms.begin(); qmit!=qms.end(); ++qmit) {
+            trans = new QTranslator(qApp);
+            tfn = QPEApplication::qpeDir() + "i18n/" + lang + "/" + *qmit + ".qm";
+            if ( trans->load( tfn ))
+                qApp->installTranslator( trans );
+            else {
+                /* np1501 vendor (decoded from libqpe.so.1.5.0 @0x91f5c,
+                   0xecc; static, so not in the exported-function sweeps):
+                   when the qpeDir() file does not load, the same
+                   translator is tried with the extension-application
+                   directory, exappDir() + "i18n/<lang>/<name>.qm", and only
+                   deleted when that fails too. */
+                tfn = QPEApplication::exappDir() + "i18n/" + lang + "/" + *qmit + ".qm";
+                if ( trans->load( tfn ))
+                    qApp->installTranslator( trans );
+                else
+                    delete trans;
+            }
+        }
+    }
+}
+
+#endif
+
 class QPEApplicationData
 {
 public:
@@ -731,29 +773,6 @@ void QPEApplication::processQCopFile()
   and emitted as signals, such as flush() and reload().
 */
 
-#ifndef QT_NO_TRANSLATION
-static void qtopia_loadTranslations( const QStringList& qms )
-{
-    QStringList langs = Global::languageList();
-
-    for (QStringList::ConstIterator it = langs.begin(); it!=langs.end(); ++it) {
-        QString lang = *it;
-
-        QTranslator * trans;
-        QString tfn;
-
-        for (QStringList::ConstIterator qmit = qms.begin(); qmit!=qms.end(); ++qmit) {
-            trans = new QTranslator(qApp);
-            tfn = QPEApplication::qpeDir() + "i18n/" + lang + "/" + *qmit + ".qm";
-            if ( trans->load( tfn ))
-                qApp->installTranslator( trans );
-            else
-                delete trans;
-        }
-    }
-}
-
-#endif
 
 /*
 	Turn off qDebug in release mode
