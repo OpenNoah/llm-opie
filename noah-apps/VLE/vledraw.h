@@ -62,11 +62,15 @@ private:
                               destruct it automatically — matching the
                               vendor's C1/D1. The Draw_* members (future)
                               draw through it (the vendor's this+40). */
-    char m_reserved[264 - (int)sizeof(VLPainter)];   /* +40+S..+303 — the
+    char m_reserved[sizeof(void *) == 4 ? 264 - (int)sizeof(VLPainter) : 1];
+                           /* +40+S..+303 — the
                               vendor's remaining members. sizeof(VLEDraw) is
                               held at 304 (the VLECanvasView m_timer @+520
                               lock): 36 (QObject) + 4 (pad) + S (painter) +
-                              (264−S) (reserved) = 304. */
+                              (264−S) (reserved) = 304. That padding only
+                              exists for the 32-bit layout: on a 64-bit
+                              build the painter alone is larger than 264,
+                              nothing reads these bytes, so one byte. */
 
     /* THE 15 Draw_* MEMBERS redraw() calls (8gBJ — the drawing family's
      * entry points; the OTHER ~38 Draw_* members are called from
@@ -124,7 +128,8 @@ private:
 /* 8gBH — the compile-time layout lock (the C++98 negative-array idiom — gcc
  * 4.1.2 has no static_assert): sizeof(VLEDraw) MUST be 304 (the VLECanvasView
  * member layout — m_timer @+520). A compile failure here means the painter
- * member / pad sizing is off (e.g. an unexpected alignment). */
-typedef char vle_draw_sizeof_lock[(sizeof(VLEDraw) == 304) ? 1 : -1];
+ * member / pad sizing is off (e.g. an unexpected alignment). 32-bit builds
+ * only (`sizeof(void *) != 4 ||`): the 304 is the MIPS layout. */
+typedef char vle_draw_sizeof_lock[(sizeof(void *) != 4 || (sizeof(VLEDraw) == 304)) ? 1 : -1];
 
 #endif /* VLEDRAW_H */

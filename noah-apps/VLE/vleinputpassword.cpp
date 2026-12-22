@@ -14,11 +14,13 @@
 
 /* vlecanvasview.cpp: 100 black boxes of 7 words. Word 0 is the in-use
  * flag and word 6 the password QString. */
-extern int heihezi[700];
+#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
+#include "vlrecords.h"     /* HhzRec */
+extern int heihezi[VL_DIM32(700)];
 extern int just_obj_no;
 void deal_heihezi_data();
-#define HHZ_FLAG(i) (heihezi[(i) * 7])
-#define HHZ_PWD(i)  (*(QString*)(void*)&heihezi[(i) * 7 + 6])
+#define HHZ_FLAG(i) (heihezi[(i) * VL_WSIZE(HhzRec) + VL_WOFF(HhzRec, w0)])
+#define HHZ_PWD(i)  (*(QString*)(void*)&heihezi[(i) * VL_WSIZE(HhzRec) + VL_WOFF(HhzRec, s24)])
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */

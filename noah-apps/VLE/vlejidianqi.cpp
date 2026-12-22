@@ -15,12 +15,14 @@
 
 /* vlecanvasview.cpp: the relay records, 136 bytes each. +16 is the show
  * flag, +24 the coil resistance, +32 the pull-in current. */
-extern int fact_dcjdq[1700];
+#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
+#include "vlrecords.h"     /* DcjRec */
+extern int fact_dcjdq[VL_DIM32(1700)];
 extern int just_obj_no;
-#define JDQ(i)       ((char*)fact_dcjdq + (i) * 136)
-#define JDQ_SHOW(i)  (*(int*)(JDQ(i) + 16))
-#define JDQ_RES(i)   (*(double*)(JDQ(i) + 24))
-#define JDQ_CUR(i)   (*(double*)(JDQ(i) + 32))
+#define JDQ(i)       ((char*)fact_dcjdq + (i) * VL_SIZE(DcjRec))
+#define JDQ_SHOW(i)  (*(int*)(JDQ(i) + VL_OFF(DcjRec, w16)))
+#define JDQ_RES(i)   (*(double*)(JDQ(i) + VL_OFF(DcjRec, d24)))
+#define JDQ_CUR(i)   (*(double*)(JDQ(i) + VL_OFF(DcjRec, d32)))
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */

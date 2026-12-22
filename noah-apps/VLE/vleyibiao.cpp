@@ -27,18 +27,13 @@ extern QString PICS_PATH;         /* vlfile.cpp */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes, and the
  * 安培表/伏特表 tables of 144 bytes. */
-extern int fact_two_obj[15600];
-extern int fact_3_15vbiao[];
-extern int fact_06_3abiao[];
+#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
+#include "vlcanvasdata.h"  /* fact_two_obj (int view), FtoObj */
+#include "vlrecords.h"     /* F3Rec */
 extern int just_obj_no;
-/* The fields this dialog touches (see vleqiegecilixian.cpp). */
-struct FtoRec { QString name; int w1[2]; int show; char p0[216]; double d232;
-                double d240; double d248; double d256; double d264; double d272;
-                char p1[32]; };
-#define FTO(i)      (((FtoRec*)fact_two_obj)[i])
-struct MeterRec { QString name; char p0[140]; };
-#define V315(i)     (((MeterRec*)fact_3_15vbiao)[i])
-#define A063(i)     (((MeterRec*)fact_06_3abiao)[i])
+#define FTO(i)      (((FtoObj*)fact_two_obj)[i])
+#define V315(i)     (((F3Rec*)fact_3_15vbiao)[i])
+#define A063(i)     (((F3Rec*)fact_06_3abiao)[i])
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */

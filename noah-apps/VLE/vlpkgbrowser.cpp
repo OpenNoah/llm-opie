@@ -734,7 +734,12 @@ void VLPkgBrowser::showEvent(QShowEvent* e)
     if (m_nested) {
         QIconViewItem* item = m_iconView->currentItem();
         if (item) {
-            VLPackage* pkg = *(VLPackage**)((char*)item + 112);
+            /* the vendor reads PKGIconViewItem::m_pkg at +112; pkg()
+             * on non-32-bit builds (the inline accessor itself changes
+             * gcc 4.1's output for this file) */
+            VLPackage* pkg = sizeof(void *) == 4
+                ? *(VLPackage**)((char*)item + 112)
+                : ((PKGIconViewItem*)item)->pkg();
             pkg->mountISO();
             pkg->parseTagConfig();
         }

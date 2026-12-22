@@ -25,13 +25,23 @@
 int judge_name(const QString&);   /* vlecanvasview.cpp */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes. */
-extern int fact_two_obj[15600];
+#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
+extern int fact_two_obj[VL_DIM32(15600)];
 extern int just_obj_no;
-/* The fields this dialog touches (see vleqiegecilixian.cpp). */
-struct FtoRec { QString name; int w1[2]; int show; char p0[216]; double d232;
-                double d240; double d248; double d256; double d264; double d272;
-                char p1[32]; };
-#define FTO(i)      (((FtoRec*)fact_two_obj)[i])
+/* The fields this dialog touches (see vleqiegecilixian.cpp): a view of
+ * FtoObj (vlcanvasdata.h). Including vlcanvasdata.h here instead changes
+ * gcc 4.1's register choice in the constructor, so the view stays; its
+ * layout equals FtoObj's on 64-bit builds too (checked below). */
+struct FtoOutView { QString name; int w1[2]; int show; char p0[216]; double d232;
+                    double d240; double d248; double d256; double d264; double d272;
+                    char p1[32]; };
+#define FTO(i)      (((FtoOutView*)fact_two_obj)[i])
+#ifdef VL_HOST64
+typedef char vleoutwin_view_chk[(VL_OFF(FtoOutView, show) == VL_OFF(FtoObj, show)
+    && VL_OFF(FtoOutView, d232) == VL_OFF(FtoObj, d232)
+    && VL_OFF(FtoOutView, d272) == VL_OFF(FtoObj, d272)
+    && sizeof(FtoOutView) == sizeof(FtoObj)) ? 1 : -1];
+#endif
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */

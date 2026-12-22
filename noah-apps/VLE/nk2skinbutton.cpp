@@ -239,9 +239,14 @@ void NK2SkinButton::drawButton(QPainter* p)
     /* the draw @0x43de40: the parent-background blend */
     if (parentWidget()) {                         /* (QWidget*)parentObj@+12, read twice */
         QPixmap bg(sz, -1, QPixmap::DefaultOptim);
-        /* fpos PRIVATE (qwidget.h:565/579 — fpos@68) — the vendor's raw
-         * reads; the offset cast (the established pattern) */
-        bg.fill(parentWidget(), *(int*)((char*)this + 68), *(int*)((char*)this + 72));
+        /* The vendor reads fpos (+68/+72). QWidget::x()/y() are the inline
+         * fpos.x()/fpos.y() (qwidget.h), but using both accessors changes
+         * gcc 4.1's output for this file (the raw read's `(char *)this`
+         * temporary goes away and the C1/C2 constructor copies swap), so
+         * the 32-bit build keeps the vendor's raw +72 read for y; other
+         * builds use y(). */
+        bg.fill(parentWidget(), x(),
+                sizeof(void *) == 4 ? *(int*)((char*)this + 72) : y());
         p->drawPixmap(QPoint(0, 0), bg);
     }
     if (pm && !pm->isNull()) {

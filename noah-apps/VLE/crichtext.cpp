@@ -4195,7 +4195,8 @@ void CRichTextFormatter::makeLineLayout(QPainter* p)
 
         QChar lastc;
         CTextRichStringElement* item =
-            (CTextRichStringElement*)((char*)m_rt0->m_rich60.m_array0 + m_x16 * 16);
+            (CTextRichStringElement*)((char*)m_rt0->m_rich60.m_array0
+                                       + m_x16 * (int)sizeof(CTextRichStringItem));
         const QString& itemc = *(const QString*)&item->m_text12;
         CTextCustomItem* custom = item->m_format8->customItem();
 
@@ -4516,7 +4517,8 @@ void CRichTextFormatter::gotoNextItem(QPainter* p)
         return;
     // tabulators belong here
     CTextRichStringItem* item =
-        (CTextRichStringItem*)((char*)m_rt0->m_rich60.m_array0 + m_x16 * 16);
+        (CTextRichStringItem*)((char*)m_rt0->m_rich60.m_array0
+                                + m_x16 * (int)sizeof(CTextRichStringItem));
     CTextCustomItem* custom = item->format->customItem();
     if ( format() != m_format88 ) // the document may have changed
         updateCharFormat( p );

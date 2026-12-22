@@ -237,7 +237,7 @@ static QColor s_lightRed(250, 100, 100);    /* 0x6495B8 */
 static QColor s_lightBlue(120, 120, 250);   /* 0x6495C0 */
 static clock_t s_qiegeTime[200];         /* 0x6495C8 — Draw_qiege_and_jinshugan's
                                           * last rod step per object (clock()) */
-extern int bmp_fact_two_obj[];   /* vlecanvasview.cpp — 200 QImage* */
+extern long bmp_fact_two_obj[];   /* vlecanvasview.cpp — 200 QImage* */
 extern int need_redo;            /* vlecanvasview.cpp */
 extern QImage objmap;            /* vlecanvasview.cpp @0x6484D0 */
 
@@ -559,11 +559,11 @@ void VLEDraw::Draw_JLFDJ(int i)
         m_painter.setPen(Qt::black);
         m_painter.setBrush(Qt::yellow);
         m_painter.setPenWidth(1);
-        k = i * 39 + FOBJ(i).flag - 1;
-        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + 10] - 3, FOBJ(i).y + FTO_I[k * 2 + 11] - 3,
-                          FOBJ(i).x + FTO_I[k * 2 + 10] + 3, FOBJ(i).y + FTO_I[k * 2 + 11] + 3);
-        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + 26] - 3, FOBJ(i).y + FTO_I[k * 2 + 27] - 3,
-                          FOBJ(i).x + FTO_I[k * 2 + 26] + 3, FOBJ(i).y + FTO_I[k * 2 + 27] + 3);
+        k = i * (VL_WSIZE(FtoObj) / 2) + FOBJ(i).flag - 1;
+        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[0])] - 3, FOBJ(i).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[1])] - 3,
+                          FOBJ(i).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[0])] + 3, FOBJ(i).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[1])] + 3);
+        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[16])] - 3, FOBJ(i).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[17])] - 3,
+                          FOBJ(i).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[16])] + 3, FOBJ(i).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[17])] + 3);
         m_painter.setPen(pen);
         m_painter.setBrush(brush);
     }
@@ -687,109 +687,109 @@ extern QImage bmp_shdkg1;
 extern QImage bmp_shdkg2;
 void VLEDraw::Draw_ddszkg()
 {
-    int* p = &fact_ddszkg[3];
-    for (int i = 0; i < 50; i++, p += 26) {
+    int* p = &fact_ddszkg[VL_WOFF32(DdsRec, w12, 3)];
+    for (int i = 0; i < 50; i++, p += VL_WSIZE32(DdsRec, 26)) {
         if (*p == 0)
             return;
-        switch (p[2]) {
+        switch (p[VL_WREL32(DdsRec, w20, w12, 2)]) {
         case 0:
             if (show_sign == 0) {
-                m_painter.drawImage(p[-2] - 26, p[-1] - 17, bmp_shdkg0);
+                m_painter.drawImage(p[VL_WREL32(DdsRec, w4, w12, -2)] - 26, p[VL_WREL32(DdsRec, w8, w12, -1)] - 17, bmp_shdkg0);
             } else {
                 m_painter.setPen(Qt::black);
                 m_painter.setBrush(Qt::NoBrush);
-                m_painter.moveTo(p[-2] - 1, p[-1] + 3);
-                m_painter.lineTo(p[-2] + 13, p[-1] - 8);
-                m_painter.Ellipse(p[-2] - 14, p[-1] + 3, p[-2] - 18, p[-1] + 7);
-                m_painter.Ellipse(p[-2] - 2, p[-1] + 3, p[-2] + 2, p[-1] + 7);
-                m_painter.Ellipse(p[-2] + 14, p[-1] + 3, p[-2] + 18, p[-1] + 7);
-                m_painter.moveTo(p[-2] + 18, p[-1] + 4);
-                m_painter.lineTo(p[-2] + 26, p[-1] + 4);
-                m_painter.moveTo(p[-2] - 18, p[-1] + 4);
-                m_painter.lineTo(p[-2] - 26, p[-1] + 4);
-                m_painter.moveTo(p[-2] - 18, p[-1] + 4);
-                m_painter.lineTo(p[-2] - 26, p[-1] + 4);
-                m_painter.moveTo(p[-2], p[-1] + 6);
-                m_painter.lineTo(p[-2], p[-1] + 16);
-                m_painter.moveTo(p[-2] - 23, p[-1] + 5);
-                m_painter.lineTo(p[-2] - 23, p[-1] + 3);
-                m_painter.moveTo(p[-2] + 23, p[-1] + 5);
-                m_painter.lineTo(p[-2] + 23, p[-1] + 3);
-                m_painter.moveTo(p[-2] + 2, p[-1] + 13);
-                m_painter.lineTo(p[-2] - 2, p[-1] + 13);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 1, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 13, p[VL_WREL32(DdsRec, w8, w12, -1)] - 8);
+                m_painter.Ellipse(p[VL_WREL32(DdsRec, w4, w12, -2)] - 14, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3, p[VL_WREL32(DdsRec, w4, w12, -2)] - 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 7);
+                m_painter.Ellipse(p[VL_WREL32(DdsRec, w4, w12, -2)] - 2, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3, p[VL_WREL32(DdsRec, w4, w12, -2)] + 2, p[VL_WREL32(DdsRec, w8, w12, -1)] + 7);
+                m_painter.Ellipse(p[VL_WREL32(DdsRec, w4, w12, -2)] + 14, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3, p[VL_WREL32(DdsRec, w4, w12, -2)] + 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 7);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 26, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 26, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 26, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)], p[VL_WREL32(DdsRec, w8, w12, -1)] + 6);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)], p[VL_WREL32(DdsRec, w8, w12, -1)] + 16);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 23, p[VL_WREL32(DdsRec, w8, w12, -1)] + 5);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 23, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 23, p[VL_WREL32(DdsRec, w8, w12, -1)] + 5);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 23, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 2, p[VL_WREL32(DdsRec, w8, w12, -1)] + 13);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 2, p[VL_WREL32(DdsRec, w8, w12, -1)] + 13);
             }
             break;
         case 1:
             if (show_sign == 0) {
-                m_painter.drawImage(p[-2] - 26, p[-1] - 17, bmp_shdkg1);
+                m_painter.drawImage(p[VL_WREL32(DdsRec, w4, w12, -2)] - 26, p[VL_WREL32(DdsRec, w8, w12, -1)] - 17, bmp_shdkg1);
             } else {
                 m_painter.setPen(Qt::black);
                 m_painter.setBrush(Qt::NoBrush);
-                m_painter.moveTo(p[-2] - 1, p[-1] + 3);
-                m_painter.lineTo(p[-2] - 16, p[-1] + 3);
-                m_painter.Ellipse(p[-2] - 14, p[-1] + 3, p[-2] - 18, p[-1] + 7);
-                m_painter.Ellipse(p[-2] - 2, p[-1] + 3, p[-2] + 2, p[-1] + 7);
-                m_painter.Ellipse(p[-2] + 14, p[-1] + 3, p[-2] + 18, p[-1] + 7);
-                m_painter.moveTo(p[-2] + 18, p[-1] + 4);
-                m_painter.lineTo(p[-2] + 26, p[-1] + 4);
-                m_painter.moveTo(p[-2] - 18, p[-1] + 4);
-                m_painter.lineTo(p[-2] - 26, p[-1] + 4);
-                m_painter.moveTo(p[-2] - 18, p[-1] + 4);
-                m_painter.lineTo(p[-2] - 26, p[-1] + 4);
-                m_painter.moveTo(p[-2], p[-1] + 6);
-                m_painter.lineTo(p[-2], p[-1] + 16);
-                m_painter.moveTo(p[-2] - 23, p[-1] + 5);
-                m_painter.lineTo(p[-2] - 23, p[-1] + 3);
-                m_painter.moveTo(p[-2] + 23, p[-1] + 5);
-                m_painter.lineTo(p[-2] + 23, p[-1] + 3);
-                m_painter.moveTo(p[-2] + 2, p[-1] + 13);
-                m_painter.lineTo(p[-2] - 2, p[-1] + 13);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 1, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 16, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3);
+                m_painter.Ellipse(p[VL_WREL32(DdsRec, w4, w12, -2)] - 14, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3, p[VL_WREL32(DdsRec, w4, w12, -2)] - 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 7);
+                m_painter.Ellipse(p[VL_WREL32(DdsRec, w4, w12, -2)] - 2, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3, p[VL_WREL32(DdsRec, w4, w12, -2)] + 2, p[VL_WREL32(DdsRec, w8, w12, -1)] + 7);
+                m_painter.Ellipse(p[VL_WREL32(DdsRec, w4, w12, -2)] + 14, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3, p[VL_WREL32(DdsRec, w4, w12, -2)] + 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 7);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 26, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 26, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 26, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)], p[VL_WREL32(DdsRec, w8, w12, -1)] + 6);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)], p[VL_WREL32(DdsRec, w8, w12, -1)] + 16);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 23, p[VL_WREL32(DdsRec, w8, w12, -1)] + 5);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 23, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 23, p[VL_WREL32(DdsRec, w8, w12, -1)] + 5);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 23, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 2, p[VL_WREL32(DdsRec, w8, w12, -1)] + 13);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 2, p[VL_WREL32(DdsRec, w8, w12, -1)] + 13);
             }
             break;
         case 2:
             if (show_sign == 0) {
-                m_painter.drawImage(p[-2] - 26, p[-1] - 17, bmp_shdkg2);
+                m_painter.drawImage(p[VL_WREL32(DdsRec, w4, w12, -2)] - 26, p[VL_WREL32(DdsRec, w8, w12, -1)] - 17, bmp_shdkg2);
             } else {
                 m_painter.setPen(Qt::black);
                 m_painter.setBrush(Qt::NoBrush);
-                m_painter.moveTo(p[-2] - 1, p[-1] + 3);
-                m_painter.lineTo(p[-2] + 16, p[-1] + 3);
-                m_painter.Ellipse(p[-2] - 14, p[-1] + 3, p[-2] - 18, p[-1] + 7);
-                m_painter.Ellipse(p[-2] - 2, p[-1] + 3, p[-2] + 2, p[-1] + 7);
-                m_painter.Ellipse(p[-2] + 14, p[-1] + 3, p[-2] + 18, p[-1] + 7);
-                m_painter.moveTo(p[-2] + 18, p[-1] + 4);
-                m_painter.lineTo(p[-2] + 26, p[-1] + 4);
-                m_painter.moveTo(p[-2] - 18, p[-1] + 4);
-                m_painter.lineTo(p[-2] - 26, p[-1] + 4);
-                m_painter.moveTo(p[-2] - 18, p[-1] + 4);
-                m_painter.lineTo(p[-2] - 26, p[-1] + 4);
-                m_painter.moveTo(p[-2], p[-1] + 6);
-                m_painter.lineTo(p[-2], p[-1] + 16);
-                m_painter.moveTo(p[-2] - 23, p[-1] + 5);
-                m_painter.lineTo(p[-2] - 23, p[-1] + 3);
-                m_painter.moveTo(p[-2] + 23, p[-1] + 5);
-                m_painter.lineTo(p[-2] + 23, p[-1] + 3);
-                m_painter.moveTo(p[-2] + 2, p[-1] + 13);
-                m_painter.lineTo(p[-2] - 2, p[-1] + 13);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 1, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 16, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3);
+                m_painter.Ellipse(p[VL_WREL32(DdsRec, w4, w12, -2)] - 14, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3, p[VL_WREL32(DdsRec, w4, w12, -2)] - 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 7);
+                m_painter.Ellipse(p[VL_WREL32(DdsRec, w4, w12, -2)] - 2, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3, p[VL_WREL32(DdsRec, w4, w12, -2)] + 2, p[VL_WREL32(DdsRec, w8, w12, -1)] + 7);
+                m_painter.Ellipse(p[VL_WREL32(DdsRec, w4, w12, -2)] + 14, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3, p[VL_WREL32(DdsRec, w4, w12, -2)] + 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 7);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 26, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 26, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 18, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 26, p[VL_WREL32(DdsRec, w8, w12, -1)] + 4);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)], p[VL_WREL32(DdsRec, w8, w12, -1)] + 6);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)], p[VL_WREL32(DdsRec, w8, w12, -1)] + 16);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 23, p[VL_WREL32(DdsRec, w8, w12, -1)] + 5);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 23, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 23, p[VL_WREL32(DdsRec, w8, w12, -1)] + 5);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 23, p[VL_WREL32(DdsRec, w8, w12, -1)] + 3);
+                m_painter.moveTo(p[VL_WREL32(DdsRec, w4, w12, -2)] + 2, p[VL_WREL32(DdsRec, w8, w12, -1)] + 13);
+                m_painter.lineTo(p[VL_WREL32(DdsRec, w4, w12, -2)] - 2, p[VL_WREL32(DdsRec, w8, w12, -1)] + 13);
             }
             break;
         }
         if (adjust_key == 71 && i == just_obj_no) {
             m_painter.setBrush(Qt::NoBrush);
             m_painter.setPen(Qt::red);
-            m_painter.Rectangle(p[-2] - 26, p[-1] - 17, p[-2] + 26, p[-1] + 17);
+            m_painter.Rectangle(p[VL_WREL32(DdsRec, w4, w12, -2)] - 26, p[VL_WREL32(DdsRec, w8, w12, -1)] - 17, p[VL_WREL32(DdsRec, w4, w12, -2)] + 26, p[VL_WREL32(DdsRec, w8, w12, -1)] + 17);
         }
         if (show_sign == 0) {
             QPen pen = m_painter.pen();
             QBrush brush = m_painter.brush();
             m_painter.setPen(Qt::black);
             m_painter.setBrush(Qt::yellow);
-            m_painter.Ellipse(p[-2] + p[4] - 3, p[-1] + p[5] - 3,
-                              p[-2] + p[4] + 3, p[-1] + p[5] + 3);
-            m_painter.Ellipse(p[-2] + p[7] - 3, p[-1] + p[8] - 3,
-                              p[-2] + p[7] + 3, p[-1] + p[8] + 3);
-            m_painter.Ellipse(p[-2] + p[12] - 3, p[-1] + p[13] - 3,
-                              p[-2] + p[12] + 3, p[-1] + p[13] + 3);
+            m_painter.Ellipse(p[VL_WREL32(DdsRec, w4, w12, -2)] + p[VL_WREL32(DdsRec, w28, w12, 4)] - 3, p[VL_WREL32(DdsRec, w8, w12, -1)] + p[VL_WREL32(DdsRec, w32, w12, 5)] - 3,
+                              p[VL_WREL32(DdsRec, w4, w12, -2)] + p[VL_WREL32(DdsRec, w28, w12, 4)] + 3, p[VL_WREL32(DdsRec, w8, w12, -1)] + p[VL_WREL32(DdsRec, w32, w12, 5)] + 3);
+            m_painter.Ellipse(p[VL_WREL32(DdsRec, w4, w12, -2)] + p[VL_WREL32(DdsRec, w40, w12, 7)] - 3, p[VL_WREL32(DdsRec, w8, w12, -1)] + p[VL_WREL32(DdsRec, w44, w12, 8)] - 3,
+                              p[VL_WREL32(DdsRec, w4, w12, -2)] + p[VL_WREL32(DdsRec, w40, w12, 7)] + 3, p[VL_WREL32(DdsRec, w8, w12, -1)] + p[VL_WREL32(DdsRec, w44, w12, 8)] + 3);
+            m_painter.Ellipse(p[VL_WREL32(DdsRec, w4, w12, -2)] + p[VL_WREL32(DdsRec, w60, w12, 12)] - 3, p[VL_WREL32(DdsRec, w8, w12, -1)] + p[VL_WREL32(DdsRec, w64, w12, 13)] - 3,
+                              p[VL_WREL32(DdsRec, w4, w12, -2)] + p[VL_WREL32(DdsRec, w60, w12, 12)] + 3, p[VL_WREL32(DdsRec, w8, w12, -1)] + p[VL_WREL32(DdsRec, w64, w12, 13)] + 3);
             m_painter.setPen(pen);
             m_painter.setBrush(brush);
         }
@@ -838,11 +838,11 @@ void VLEDraw::Draw_ZLFDJ(int i)
         m_painter.setPen(Qt::black);
         m_painter.setBrush(Qt::yellow);
         m_painter.setPenWidth(1);
-        k = i * 39 + FOBJ(i).flag - 1;
-        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + 10] - 3, FOBJ(i).y + FTO_I[k * 2 + 11] - 3,
-                          FOBJ(i).x + FTO_I[k * 2 + 10] + 3, FOBJ(i).y + FTO_I[k * 2 + 11] + 3);
-        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + 26] - 3, FOBJ(i).y + FTO_I[k * 2 + 27] - 3,
-                          FOBJ(i).x + FTO_I[k * 2 + 26] + 3, FOBJ(i).y + FTO_I[k * 2 + 27] + 3);
+        k = i * (VL_WSIZE(FtoObj) / 2) + FOBJ(i).flag - 1;
+        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[0])] - 3, FOBJ(i).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[1])] - 3,
+                          FOBJ(i).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[0])] + 3, FOBJ(i).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[1])] + 3);
+        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[16])] - 3, FOBJ(i).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[17])] - 3,
+                          FOBJ(i).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[16])] + 3, FOBJ(i).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[17])] + 3);
         m_painter.setPen(pen);
         m_painter.setBrush(brush);
     }
@@ -997,11 +997,11 @@ void VLEDraw::Draw_ZLDDJ(int i)
         m_painter.setPen(Qt::black);
         m_painter.setBrush(Qt::yellow);
         m_painter.setPenWidth(1);
-        k = i * 39 + FOBJ(i).flag - 1;
-        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + 10] - 3, FOBJ(i).y + FTO_I[k * 2 + 11] - 3,
-                          FOBJ(i).x + FTO_I[k * 2 + 10] + 3, FOBJ(i).y + FTO_I[k * 2 + 11] + 3);
-        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + 26] - 3, FOBJ(i).y + FTO_I[k * 2 + 27] - 3,
-                          FOBJ(i).x + FTO_I[k * 2 + 26] + 3, FOBJ(i).y + FTO_I[k * 2 + 27] + 3);
+        k = i * (VL_WSIZE(FtoObj) / 2) + FOBJ(i).flag - 1;
+        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[0])] - 3, FOBJ(i).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[1])] - 3,
+                          FOBJ(i).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[0])] + 3, FOBJ(i).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[1])] + 3);
+        m_painter.Ellipse(FOBJ(i).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[16])] - 3, FOBJ(i).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[17])] - 3,
+                          FOBJ(i).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[16])] + 3, FOBJ(i).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[17])] + 3);
         m_painter.setPen(pen);
         m_painter.setBrush(brush);
     }
@@ -1088,10 +1088,10 @@ void VLEDraw::Draw_shuiweiji(int i)
         m_painter.setBrush(Qt::NoBrush);
         m_painter.setPen(Qt::red);
         k = FOBJ(i).flag - 1;
-        m_painter.Rectangle(FOBJ(i).x - FTO_I[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y - FTO_I[(i * 39 + k) * 2 + 43],
-                            FOBJ(i).x + FTO_I[(i * 39 + k) * 2 + 42],
-                            FOBJ(i).y + FTO_I[(i * 39 + k) * 2 + 43]);
+        m_painter.Rectangle(FOBJ(i).x - FTO_I[(i * (VL_WSIZE(FtoObj) / 2) + k) * 2 + VL_WOFF(FtoObj, pal[32])],
+                            FOBJ(i).y - FTO_I[(i * (VL_WSIZE(FtoObj) / 2) + k) * 2 + VL_WOFF(FtoObj, pal[33])],
+                            FOBJ(i).x + FTO_I[(i * (VL_WSIZE(FtoObj) / 2) + k) * 2 + VL_WOFF(FtoObj, pal[32])],
+                            FOBJ(i).y + FTO_I[(i * (VL_WSIZE(FtoObj) / 2) + k) * 2 + VL_WOFF(FtoObj, pal[33])]);
     }
 }
 
@@ -1119,12 +1119,12 @@ extern int draw_direct;          /* vlecanvasview.cpp @0x6484C0 */
 extern int adjust_dianxian_key;  /* vlecanvasview.cpp */
 extern int adjust_dianxian_no;
 double xy_to_rad(double x, double y);   /* vlmath.cpp */
-#define DX(i)       (((int (*)[212])dianxian)[i])
-#define DDS(i)      (((int (*)[26])fact_ddszkg)[i])
-#define DCJ(i)      (((int (*)[34])fact_dcjdq)[i])
-#define HDZ(i)      (((int (*)[56])fact_hdbzq)[i])
-#define V315(i)     (((int (*)[36])fact_3_15vbiao)[i])
-#define A063(i)     (((int (*)[36])fact_06_3abiao)[i])
+#define DX(i)       (((int (*)[VL_WSIZE32(DxRec, 212)])dianxian)[i])
+#define DDS(i)      (((int (*)[VL_WSIZE32(DdsRec, 26)])fact_ddszkg)[i])
+#define DCJ(i)      (((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i])
+#define HDZ(i)      (((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i])
+#define V315(i)     (((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i])
+#define A063(i)     (((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i])
 void VLEDraw::drawDianXian()
 {
     int s = show_sign != 0;
@@ -1133,325 +1133,325 @@ void VLEDraw::drawDianXian()
     int j, k;
     int* p;
     for (int i = 0; i < 500; i++) {
-        if (DX(i)[205] == 0)
+        if (DX(i)[VL_WOFF32(DxRec, mode, 205)] == 0)
             return;
-        if (DX(i)[205] != 1 && DX(i)[205] != 4)
+        if (DX(i)[VL_WOFF32(DxRec, mode, 205)] != 1 && DX(i)[VL_WOFF32(DxRec, mode, 205)] != 4)
             continue;
-        m_painter.setPen(QPen(QColor((QRgb)DX(i)[1]), 1, Qt::SolidLine));
+        m_painter.setPen(QPen(QColor((QRgb)DX(i)[VL_WOFF32(DxRec, w4, 1)]), 1, Qt::SolidLine));
         if (adjust_dianxian_key == 1 && i == adjust_dianxian_no)
             m_painter.setPen(Qt::red);
-        p = &FTO_I[2];
-        for (j = 0; j < 200; j++, p += 78) {
+        p = &FTO_I[VL_WOFF(FtoObj, flag)];
+        for (j = 0; j < 200; j++, p += VL_WSIZE(FtoObj)) {
             if (*p == 0)
                 break;
-            if (DX(i)[2] == p[5]) {
-                k = j * 39 + s + *p - 1;
-                e1y = FOBJ(j).y + FTO_I[k * 2 + 11];
-                e1x = FOBJ(j).x + FTO_I[k * 2 + 10];
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL(FtoObj, jd[0], flag)]) {
+                k = j * (VL_WSIZE(FtoObj) / 2) + s + *p - 1;
+                e1y = FOBJ(j).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[1])];
+                e1x = FOBJ(j).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[0])];
                 goto end1;
             }
-            if (DX(i)[2] == p[6]) {
-                k = j * 39 + s + *p - 1;
-                e1y = FOBJ(j).y + FTO_I[k * 2 + 27];
-                e1x = FOBJ(j).x + FTO_I[k * 2 + 26];
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL(FtoObj, jd[1], flag)]) {
+                k = j * (VL_WSIZE(FtoObj) / 2) + s + *p - 1;
+                e1y = FOBJ(j).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[17])];
+                e1x = FOBJ(j).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[16])];
                 goto end1;
             }
         }
-        p = &fact_ddszkg[3];
-        for (j = 0; j < 50; j++, p += 26) {
+        p = &fact_ddszkg[VL_WOFF32(DdsRec, w12, 3)];
+        for (j = 0; j < 50; j++, p += VL_WSIZE32(DdsRec, 26)) {
             if (*p == 0)
                 break;
-            if (DX(i)[2] == p[3])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(DdsRec, w24, w12, 3)])
                 goto e1_dds0;
-            if (DX(i)[2] == p[6])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(DdsRec, w36, w12, 6)])
                 goto e1_dds1;
-            if (DX(i)[2] == p[11])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(DdsRec, w56, w12, 11)])
                 goto e1_dds2;
         }
-        p = &fact_dcjdq[3];
-        for (j = 0; j < 50; j++, p += 34) {
+        p = &fact_dcjdq[VL_WOFF32(DcjRec, w12, 3)];
+        for (j = 0; j < 50; j++, p += VL_WSIZE32(DcjRec, 34)) {
             if (*p == 0)
                 break;
-            if (DX(i)[2] == p[7])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(DcjRec, w40, w12, 7)])
                 goto e1_dcj0;
-            if (DX(i)[2] == p[10])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(DcjRec, w52, w12, 10)])
                 goto e1_dcj1;
-            if (DX(i)[2] == p[14])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(DcjRec, w68, w12, 14)])
                 goto e1_dcj2;
-            if (DX(i)[2] == p[17])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(DcjRec, w80, w12, 17)])
                 goto e1_dcj3;
         }
-        p = &fact_hdbzq[3];
-        for (j = 0; j < 50; j++, p += 56) {
+        p = &fact_hdbzq[VL_WOFF32(HdbRec, w12, 3)];
+        for (j = 0; j < 50; j++, p += VL_WSIZE32(HdbRec, 56)) {
             if (*p == 0)
                 break;
-            if (DX(i)[2] == p[21])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(HdbRec, w96, w12, 21)])
                 goto e1_hdz0;
-            if (DX(i)[2] == p[28])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(HdbRec, w124, w12, 28)])
                 goto e1_hdz1;
-            if (DX(i)[2] == p[29])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(HdbRec, w128, w12, 29)])
                 goto e1_hdz2;
-            if (DX(i)[2] == p[36])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(HdbRec, w156, w12, 36)])
                 goto e1_hdz3;
         }
-        p = &fact_3_15vbiao[8];
-        for (j = 0; j < 200; j++, p += 36) {
+        p = &fact_3_15vbiao[VL_WOFF32(F3Rec, w32, 8)];
+        for (j = 0; j < 200; j++, p += VL_WSIZE32(F3Rec, 36)) {
             if (*p == 0)
                 break;
-            if (DX(i)[2] == p[2])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(F3Rec, w40, w32, 2)])
                 goto e1_v3150;
-            if (DX(i)[2] == p[8])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(F3Rec, w64, w32, 8)])
                 goto e1_v3151;
-            if (DX(i)[2] == p[11])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(F3Rec, w76, w32, 11)])
                 goto e1_v3152;
         }
-        p = &fact_06_3abiao[8];
-        for (j = 0; j < 200; j++, p += 36) {
+        p = &fact_06_3abiao[VL_WOFF32(F3Rec, w32, 8)];
+        for (j = 0; j < 200; j++, p += VL_WSIZE32(F3Rec, 36)) {
             if (*p == 0)
                 break;
-            if (DX(i)[2] == p[2])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(F3Rec, w40, w32, 2)])
                 goto e1_a0630;
-            if (DX(i)[2] == p[8])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(F3Rec, w64, w32, 8)])
                 goto e1_a0631;
-            if (DX(i)[2] == p[11])
+            if (DX(i)[VL_WOFF32(DxRec, w8, 2)] == p[VL_WREL32(F3Rec, w76, w32, 11)])
                 goto e1_a0632;
         }
         goto end1;
     e1_dds0:
-        e1x = DDS(j)[1] + DDS(j)[7];
-        e1y = DDS(j)[2] + DDS(j)[8];
+        e1x = DDS(j)[VL_WOFF32(DdsRec, w4, 1)] + DDS(j)[VL_WOFF32(DdsRec, w28, 7)];
+        e1y = DDS(j)[VL_WOFF32(DdsRec, w8, 2)] + DDS(j)[VL_WOFF32(DdsRec, w32, 8)];
         goto end1;
     e1_dds1:
-        e1x = DDS(j)[1] + DDS(j)[10];
-        e1y = DDS(j)[2] + DDS(j)[11];
+        e1x = DDS(j)[VL_WOFF32(DdsRec, w4, 1)] + DDS(j)[VL_WOFF32(DdsRec, w40, 10)];
+        e1y = DDS(j)[VL_WOFF32(DdsRec, w8, 2)] + DDS(j)[VL_WOFF32(DdsRec, w44, 11)];
         goto end1;
     e1_dds2:
-        e1x = DDS(j)[1] + DDS(j)[15];
-        e1y = DDS(j)[2] + DDS(j)[16];
+        e1x = DDS(j)[VL_WOFF32(DdsRec, w4, 1)] + DDS(j)[VL_WOFF32(DdsRec, w60, 15)];
+        e1y = DDS(j)[VL_WOFF32(DdsRec, w8, 2)] + DDS(j)[VL_WOFF32(DdsRec, w64, 16)];
         goto end1;
     e1_dcj0:
-        e1x = DCJ(j)[1] + DCJ(j)[11];
-        e1y = DCJ(j)[2] + DCJ(j)[12];
+        e1x = DCJ(j)[VL_WOFF32(DcjRec, w4, 1)] + DCJ(j)[VL_WOFF32(DcjRec, w44, 11)];
+        e1y = DCJ(j)[VL_WOFF32(DcjRec, w8, 2)] + DCJ(j)[VL_WOFF32(DcjRec, w48, 12)];
         goto end1;
     e1_dcj1:
-        e1x = DCJ(j)[1] + DCJ(j)[14];
-        e1y = DCJ(j)[2] + DCJ(j)[15];
+        e1x = DCJ(j)[VL_WOFF32(DcjRec, w4, 1)] + DCJ(j)[VL_WOFF32(DcjRec, w56, 14)];
+        e1y = DCJ(j)[VL_WOFF32(DcjRec, w8, 2)] + DCJ(j)[VL_WOFF32(DcjRec, w60, 15)];
         goto end1;
     e1_dcj2:
-        e1x = DCJ(j)[1] + DCJ(j)[18];
-        e1y = DCJ(j)[2] + DCJ(j)[19];
+        e1x = DCJ(j)[VL_WOFF32(DcjRec, w4, 1)] + DCJ(j)[VL_WOFF32(DcjRec, w72, 18)];
+        e1y = DCJ(j)[VL_WOFF32(DcjRec, w8, 2)] + DCJ(j)[VL_WOFF32(DcjRec, w76, 19)];
         goto end1;
     e1_dcj3:
-        e1x = DCJ(j)[1] + DCJ(j)[21];
-        e1y = DCJ(j)[2] + DCJ(j)[22];
+        e1x = DCJ(j)[VL_WOFF32(DcjRec, w4, 1)] + DCJ(j)[VL_WOFF32(DcjRec, w84, 21)];
+        e1y = DCJ(j)[VL_WOFF32(DcjRec, w8, 2)] + DCJ(j)[VL_WOFF32(DcjRec, w88, 22)];
         goto end1;
     e1_hdz0:
-        e1x = HDZ(j)[1] + HDZ(j)[25];
-        e1y = HDZ(j)[2] + HDZ(j)[26];
+        e1x = HDZ(j)[VL_WOFF32(HdbRec, w4, 1)] + HDZ(j)[VL_WOFF32(HdbRec, w100, 25)];
+        e1y = HDZ(j)[VL_WOFF32(HdbRec, w8, 2)] + HDZ(j)[VL_WOFF32(HdbRec, w104, 26)];
         goto end1;
     e1_hdz1:
-        e1x = HDZ(j)[1] + HDZ(j)[29];
-        e1y = HDZ(j)[2] + HDZ(j)[30];
+        e1x = HDZ(j)[VL_WOFF32(HdbRec, w4, 1)] + HDZ(j)[VL_WOFF32(HdbRec, w116, 29)];
+        e1y = HDZ(j)[VL_WOFF32(HdbRec, w8, 2)] + HDZ(j)[VL_WOFF32(HdbRec, w120, 30)];
         goto end1;
     e1_hdz2:
-        e1x = HDZ(j)[1] + HDZ(j)[33];
-        e1y = HDZ(j)[2] + HDZ(j)[34];
+        e1x = HDZ(j)[VL_WOFF32(HdbRec, w4, 1)] + HDZ(j)[VL_WOFF32(HdbRec, w132, 33)];
+        e1y = HDZ(j)[VL_WOFF32(HdbRec, w8, 2)] + HDZ(j)[VL_WOFF32(HdbRec, w136, 34)];
         goto end1;
     e1_hdz3:
-        e1x = HDZ(j)[1] + HDZ(j)[37];
-        e1y = HDZ(j)[2] + HDZ(j)[38];
+        e1x = HDZ(j)[VL_WOFF32(HdbRec, w4, 1)] + HDZ(j)[VL_WOFF32(HdbRec, w148, 37)];
+        e1y = HDZ(j)[VL_WOFF32(HdbRec, w8, 2)] + HDZ(j)[VL_WOFF32(HdbRec, w152, 38)];
         goto end1;
     e1_v3150:
-        e1x = V315(j)[1] + V315(j)[11];
-        e1y = V315(j)[2] + V315(j)[12];
+        e1x = V315(j)[VL_WOFF32(F3Rec, w4, 1)] + V315(j)[VL_WOFF32(F3Rec, w44, 11)];
+        e1y = V315(j)[VL_WOFF32(F3Rec, w8, 2)] + V315(j)[VL_WOFF32(F3Rec, w48, 12)];
         goto end1;
     e1_v3151:
-        e1x = V315(j)[1] + V315(j)[17];
-        e1y = V315(j)[2] + V315(j)[18];
+        e1x = V315(j)[VL_WOFF32(F3Rec, w4, 1)] + V315(j)[VL_WOFF32(F3Rec, w68, 17)];
+        e1y = V315(j)[VL_WOFF32(F3Rec, w8, 2)] + V315(j)[VL_WOFF32(F3Rec, w72, 18)];
         goto end1;
     e1_v3152:
-        e1x = V315(j)[1] + V315(j)[20];
-        e1y = V315(j)[2] + V315(j)[21];
+        e1x = V315(j)[VL_WOFF32(F3Rec, w4, 1)] + V315(j)[VL_WOFF32(F3Rec, w80, 20)];
+        e1y = V315(j)[VL_WOFF32(F3Rec, w8, 2)] + V315(j)[VL_WOFF32(F3Rec, w84, 21)];
         goto end1;
     e1_a0630:
-        e1x = A063(j)[1] + A063(j)[11];
-        e1y = A063(j)[2] + A063(j)[12];
+        e1x = A063(j)[VL_WOFF32(F3Rec, w4, 1)] + A063(j)[VL_WOFF32(F3Rec, w44, 11)];
+        e1y = A063(j)[VL_WOFF32(F3Rec, w8, 2)] + A063(j)[VL_WOFF32(F3Rec, w48, 12)];
         goto end1;
     e1_a0631:
-        e1x = A063(j)[1] + A063(j)[17];
-        e1y = A063(j)[2] + A063(j)[18];
+        e1x = A063(j)[VL_WOFF32(F3Rec, w4, 1)] + A063(j)[VL_WOFF32(F3Rec, w68, 17)];
+        e1y = A063(j)[VL_WOFF32(F3Rec, w8, 2)] + A063(j)[VL_WOFF32(F3Rec, w72, 18)];
         goto end1;
     e1_a0632:
-        e1x = A063(j)[1] + A063(j)[20];
-        e1y = A063(j)[2] + A063(j)[21];
+        e1x = A063(j)[VL_WOFF32(F3Rec, w4, 1)] + A063(j)[VL_WOFF32(F3Rec, w80, 20)];
+        e1y = A063(j)[VL_WOFF32(F3Rec, w8, 2)] + A063(j)[VL_WOFF32(F3Rec, w84, 21)];
         goto end1;
     end1:
-        p = &FTO_I[2];
-        for (j = 0; j < 200; j++, p += 78) {
+        p = &FTO_I[VL_WOFF(FtoObj, flag)];
+        for (j = 0; j < 200; j++, p += VL_WSIZE(FtoObj)) {
             if (*p == 0)
                 break;
-            if (DX(i)[3] == p[5]) {
-                k = j * 39 + s + *p - 1;
-                e2y = FOBJ(j).y + FTO_I[k * 2 + 11];
-                e2x = FOBJ(j).x + FTO_I[k * 2 + 10];
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL(FtoObj, jd[0], flag)]) {
+                k = j * (VL_WSIZE(FtoObj) / 2) + s + *p - 1;
+                e2y = FOBJ(j).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[1])];
+                e2x = FOBJ(j).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[0])];
                 goto end2;
             }
-            if (DX(i)[3] == p[6]) {
-                k = j * 39 + s + *p - 1;
-                e2y = FOBJ(j).y + FTO_I[k * 2 + 27];
-                e2x = FOBJ(j).x + FTO_I[k * 2 + 26];
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL(FtoObj, jd[1], flag)]) {
+                k = j * (VL_WSIZE(FtoObj) / 2) + s + *p - 1;
+                e2y = FOBJ(j).y + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[17])];
+                e2x = FOBJ(j).x + FTO_I[k * 2 + VL_WOFF(FtoObj, pal[16])];
                 goto end2;
             }
         }
-        p = &fact_ddszkg[3];
-        for (j = 0; j < 50; j++, p += 26) {
+        p = &fact_ddszkg[VL_WOFF32(DdsRec, w12, 3)];
+        for (j = 0; j < 50; j++, p += VL_WSIZE32(DdsRec, 26)) {
             if (*p == 0)
                 break;
-            if (DX(i)[3] == p[3])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(DdsRec, w24, w12, 3)])
                 goto e2_dds0;
-            if (DX(i)[3] == p[6])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(DdsRec, w36, w12, 6)])
                 goto e2_dds1;
-            if (DX(i)[3] == p[11])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(DdsRec, w56, w12, 11)])
                 goto e2_dds2;
         }
-        p = &fact_dcjdq[3];
-        for (j = 0; j < 50; j++, p += 34) {
+        p = &fact_dcjdq[VL_WOFF32(DcjRec, w12, 3)];
+        for (j = 0; j < 50; j++, p += VL_WSIZE32(DcjRec, 34)) {
             if (*p == 0)
                 break;
-            if (DX(i)[3] == p[7])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(DcjRec, w40, w12, 7)])
                 goto e2_dcj0;
-            if (DX(i)[3] == p[10])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(DcjRec, w52, w12, 10)])
                 goto e2_dcj1;
-            if (DX(i)[3] == p[14])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(DcjRec, w68, w12, 14)])
                 goto e2_dcj2;
-            if (DX(i)[3] == p[17])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(DcjRec, w80, w12, 17)])
                 goto e2_dcj3;
         }
-        p = &fact_hdbzq[3];
-        for (j = 0; j < 50; j++, p += 56) {
+        p = &fact_hdbzq[VL_WOFF32(HdbRec, w12, 3)];
+        for (j = 0; j < 50; j++, p += VL_WSIZE32(HdbRec, 56)) {
             if (*p == 0)
                 break;
-            if (DX(i)[3] == p[21])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(HdbRec, w96, w12, 21)])
                 goto e2_hdz0;
-            if (DX(i)[3] == p[28])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(HdbRec, w124, w12, 28)])
                 goto e2_hdz1;
-            if (DX(i)[3] == p[29])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(HdbRec, w128, w12, 29)])
                 goto e2_hdz2;
-            if (DX(i)[3] == p[36])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(HdbRec, w156, w12, 36)])
                 goto e2_hdz3;
         }
-        p = &fact_3_15vbiao[8];
-        for (j = 0; j < 200; j++, p += 36) {
+        p = &fact_3_15vbiao[VL_WOFF32(F3Rec, w32, 8)];
+        for (j = 0; j < 200; j++, p += VL_WSIZE32(F3Rec, 36)) {
             if (*p == 0)
                 break;
-            if (DX(i)[3] == p[2])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(F3Rec, w40, w32, 2)])
                 goto e2_v3150;
-            if (DX(i)[3] == p[8])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(F3Rec, w64, w32, 8)])
                 goto e2_v3151;
-            if (DX(i)[3] == p[11])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(F3Rec, w76, w32, 11)])
                 goto e2_v3152;
         }
-        p = &fact_06_3abiao[8];
-        for (j = 0; j < 200; j++, p += 36) {
+        p = &fact_06_3abiao[VL_WOFF32(F3Rec, w32, 8)];
+        for (j = 0; j < 200; j++, p += VL_WSIZE32(F3Rec, 36)) {
             if (*p == 0)
                 break;
-            if (DX(i)[3] == p[2])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(F3Rec, w40, w32, 2)])
                 goto e2_a0630;
-            if (DX(i)[3] == p[8])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(F3Rec, w64, w32, 8)])
                 goto e2_a0631;
-            if (DX(i)[3] == p[11])
+            if (DX(i)[VL_WOFF32(DxRec, w12, 3)] == p[VL_WREL32(F3Rec, w76, w32, 11)])
                 goto e2_a0632;
         }
         goto end2;
     e2_dds0:
-        e2x = DDS(j)[1] + DDS(j)[7];
-        e2y = DDS(j)[2] + DDS(j)[8];
+        e2x = DDS(j)[VL_WOFF32(DdsRec, w4, 1)] + DDS(j)[VL_WOFF32(DdsRec, w28, 7)];
+        e2y = DDS(j)[VL_WOFF32(DdsRec, w8, 2)] + DDS(j)[VL_WOFF32(DdsRec, w32, 8)];
         goto end2;
     e2_dds1:
-        e2x = DDS(j)[1] + DDS(j)[10];
-        e2y = DDS(j)[2] + DDS(j)[11];
+        e2x = DDS(j)[VL_WOFF32(DdsRec, w4, 1)] + DDS(j)[VL_WOFF32(DdsRec, w40, 10)];
+        e2y = DDS(j)[VL_WOFF32(DdsRec, w8, 2)] + DDS(j)[VL_WOFF32(DdsRec, w44, 11)];
         goto end2;
     e2_dds2:
-        e2x = DDS(j)[1] + DDS(j)[15];
-        e2y = DDS(j)[2] + DDS(j)[16];
+        e2x = DDS(j)[VL_WOFF32(DdsRec, w4, 1)] + DDS(j)[VL_WOFF32(DdsRec, w60, 15)];
+        e2y = DDS(j)[VL_WOFF32(DdsRec, w8, 2)] + DDS(j)[VL_WOFF32(DdsRec, w64, 16)];
         goto end2;
     e2_dcj0:
-        e2x = DCJ(j)[1] + DCJ(j)[11];
-        e2y = DCJ(j)[2] + DCJ(j)[12];
+        e2x = DCJ(j)[VL_WOFF32(DcjRec, w4, 1)] + DCJ(j)[VL_WOFF32(DcjRec, w44, 11)];
+        e2y = DCJ(j)[VL_WOFF32(DcjRec, w8, 2)] + DCJ(j)[VL_WOFF32(DcjRec, w48, 12)];
         goto end2;
     e2_dcj1:
-        e2x = DCJ(j)[1] + DCJ(j)[14];
-        e2y = DCJ(j)[2] + DCJ(j)[15];
+        e2x = DCJ(j)[VL_WOFF32(DcjRec, w4, 1)] + DCJ(j)[VL_WOFF32(DcjRec, w56, 14)];
+        e2y = DCJ(j)[VL_WOFF32(DcjRec, w8, 2)] + DCJ(j)[VL_WOFF32(DcjRec, w60, 15)];
         goto end2;
     e2_dcj2:
-        e2x = DCJ(j)[1] + DCJ(j)[18];
-        e2y = DCJ(j)[2] + DCJ(j)[19];
+        e2x = DCJ(j)[VL_WOFF32(DcjRec, w4, 1)] + DCJ(j)[VL_WOFF32(DcjRec, w72, 18)];
+        e2y = DCJ(j)[VL_WOFF32(DcjRec, w8, 2)] + DCJ(j)[VL_WOFF32(DcjRec, w76, 19)];
         goto end2;
     e2_dcj3:
-        e2x = DCJ(j)[1] + DCJ(j)[21];
-        e2y = DCJ(j)[2] + DCJ(j)[22];
+        e2x = DCJ(j)[VL_WOFF32(DcjRec, w4, 1)] + DCJ(j)[VL_WOFF32(DcjRec, w84, 21)];
+        e2y = DCJ(j)[VL_WOFF32(DcjRec, w8, 2)] + DCJ(j)[VL_WOFF32(DcjRec, w88, 22)];
         goto end2;
     e2_hdz0:
-        e2x = HDZ(j)[1] + HDZ(j)[25];
-        e2y = HDZ(j)[2] + HDZ(j)[26];
+        e2x = HDZ(j)[VL_WOFF32(HdbRec, w4, 1)] + HDZ(j)[VL_WOFF32(HdbRec, w100, 25)];
+        e2y = HDZ(j)[VL_WOFF32(HdbRec, w8, 2)] + HDZ(j)[VL_WOFF32(HdbRec, w104, 26)];
         goto end2;
     e2_hdz1:
-        e2x = HDZ(j)[1] + HDZ(j)[29];
-        e2y = HDZ(j)[2] + HDZ(j)[30];
+        e2x = HDZ(j)[VL_WOFF32(HdbRec, w4, 1)] + HDZ(j)[VL_WOFF32(HdbRec, w116, 29)];
+        e2y = HDZ(j)[VL_WOFF32(HdbRec, w8, 2)] + HDZ(j)[VL_WOFF32(HdbRec, w120, 30)];
         goto end2;
     e2_hdz2:
-        e2x = HDZ(j)[1] + HDZ(j)[33];
-        e2y = HDZ(j)[2] + HDZ(j)[34];
+        e2x = HDZ(j)[VL_WOFF32(HdbRec, w4, 1)] + HDZ(j)[VL_WOFF32(HdbRec, w132, 33)];
+        e2y = HDZ(j)[VL_WOFF32(HdbRec, w8, 2)] + HDZ(j)[VL_WOFF32(HdbRec, w136, 34)];
         goto end2;
     e2_hdz3:
-        e2x = HDZ(j)[1] + HDZ(j)[37];
-        e2y = HDZ(j)[2] + HDZ(j)[38];
+        e2x = HDZ(j)[VL_WOFF32(HdbRec, w4, 1)] + HDZ(j)[VL_WOFF32(HdbRec, w148, 37)];
+        e2y = HDZ(j)[VL_WOFF32(HdbRec, w8, 2)] + HDZ(j)[VL_WOFF32(HdbRec, w152, 38)];
         goto end2;
     e2_v3150:
-        e2x = V315(j)[1] + V315(j)[11];
-        e2y = V315(j)[2] + V315(j)[12];
+        e2x = V315(j)[VL_WOFF32(F3Rec, w4, 1)] + V315(j)[VL_WOFF32(F3Rec, w44, 11)];
+        e2y = V315(j)[VL_WOFF32(F3Rec, w8, 2)] + V315(j)[VL_WOFF32(F3Rec, w48, 12)];
         goto end2;
     e2_v3151:
-        e2x = V315(j)[1] + V315(j)[17];
-        e2y = V315(j)[2] + V315(j)[18];
+        e2x = V315(j)[VL_WOFF32(F3Rec, w4, 1)] + V315(j)[VL_WOFF32(F3Rec, w68, 17)];
+        e2y = V315(j)[VL_WOFF32(F3Rec, w8, 2)] + V315(j)[VL_WOFF32(F3Rec, w72, 18)];
         goto end2;
     e2_v3152:
-        e2x = V315(j)[1] + V315(j)[20];
-        e2y = V315(j)[2] + V315(j)[21];
+        e2x = V315(j)[VL_WOFF32(F3Rec, w4, 1)] + V315(j)[VL_WOFF32(F3Rec, w80, 20)];
+        e2y = V315(j)[VL_WOFF32(F3Rec, w8, 2)] + V315(j)[VL_WOFF32(F3Rec, w84, 21)];
         goto end2;
     e2_a0630:
-        e2x = A063(j)[1] + A063(j)[11];
-        e2y = A063(j)[2] + A063(j)[12];
+        e2x = A063(j)[VL_WOFF32(F3Rec, w4, 1)] + A063(j)[VL_WOFF32(F3Rec, w44, 11)];
+        e2y = A063(j)[VL_WOFF32(F3Rec, w8, 2)] + A063(j)[VL_WOFF32(F3Rec, w48, 12)];
         goto end2;
     e2_a0631:
-        e2x = A063(j)[1] + A063(j)[17];
-        e2y = A063(j)[2] + A063(j)[18];
+        e2x = A063(j)[VL_WOFF32(F3Rec, w4, 1)] + A063(j)[VL_WOFF32(F3Rec, w68, 17)];
+        e2y = A063(j)[VL_WOFF32(F3Rec, w8, 2)] + A063(j)[VL_WOFF32(F3Rec, w72, 18)];
         goto end2;
     e2_a0632:
-        e2x = A063(j)[1] + A063(j)[20];
-        e2y = A063(j)[2] + A063(j)[21];
+        e2x = A063(j)[VL_WOFF32(F3Rec, w4, 1)] + A063(j)[VL_WOFF32(F3Rec, w80, 20)];
+        e2y = A063(j)[VL_WOFF32(F3Rec, w8, 2)] + A063(j)[VL_WOFF32(F3Rec, w84, 21)];
         goto end2;
     end2:
         int dir;
-        if (*(double*)&DX(i)[208] < -1e-06)
+        if (*(double*)&DX(i)[VL_WOFF32(DxRec, d832, 208)] < -1e-06)
             dir = -1;
         else
-            dir = *(double*)&DX(i)[208] > 1e-06;
-        if (DX(i)[205] == 1) {
+            dir = *(double*)&DX(i)[VL_WOFF32(DxRec, d832, 208)] > 1e-06;
+        if (DX(i)[VL_WOFF32(DxRec, mode, 205)] == 1) {
             m_painter.moveTo(e1x, e1y);
-            for (k = 0; k < DX(i)[204]; k++) {
+            for (k = 0; k < DX(i)[VL_WOFF32(DxRec, w816, 204)]; k++) {
                 if (dir != 0 && draw_direct == 1) {
                     int mx, my;
                     float a;
                     if (k == 0) {
-                        mx = (e1x + DX(i)[4]) / 2;
-                        my = (e1y + DX(i)[5]) / 2;
-                        a = xy_to_rad(dir * (DX(i)[4] - e1x), dir * (e1y - DX(i)[5]));
+                        mx = (e1x + DX(i)[VL_WOFF32(DxRec, pts[0].w[0], 4)]) / 2;
+                        my = (e1y + DX(i)[VL_WOFF32(DxRec, pts[0].w[1], 5)]) / 2;
+                        a = xy_to_rad(dir * (DX(i)[VL_WOFF32(DxRec, pts[0].w[0], 4)] - e1x), dir * (e1y - DX(i)[VL_WOFF32(DxRec, pts[0].w[1], 5)]));
                     } else {
-                        mx = (DX(i)[2 + 2 * k] + DX(i)[4 + 2 * k]) / 2;
-                        my = (DX(i)[3 + 2 * k] + DX(i)[5 + 2 * k]) / 2;
-                        a = xy_to_rad(dir * (DX(i)[4 + 2 * k] - DX(i)[2 + 2 * k]),
-                                      dir * (DX(i)[3 + 2 * k] - DX(i)[5 + 2 * k]));
+                        mx = (DX(i)[VL_WOFF32(DxRec, pts, 4) - 2 + 2 * k] + DX(i)[VL_WOFF32(DxRec, pts, 4) + 2 * k]) / 2;
+                        my = (DX(i)[VL_WOFF32(DxRec, pts, 4) - 1 + 2 * k] + DX(i)[VL_WOFF32(DxRec, pts, 4) + 1 + 2 * k]) / 2;
+                        a = xy_to_rad(dir * (DX(i)[VL_WOFF32(DxRec, pts, 4) + 2 * k] - DX(i)[VL_WOFF32(DxRec, pts, 4) - 2 + 2 * k]),
+                                      dir * (DX(i)[VL_WOFF32(DxRec, pts, 4) - 1 + 2 * k] - DX(i)[VL_WOFF32(DxRec, pts, 4) + 1 + 2 * k]));
                     }
                     m_painter.moveTo((int)(mx + cos(a - 0.22) * -12.0), (int)(my + sin(a - 0.22) * 12.0));
                     m_painter.lineTo(mx, my);
@@ -1461,18 +1461,18 @@ void VLEDraw::drawDianXian()
                 if (k == 0)
                     m_painter.moveTo(e1x, e1y);
                 else
-                    m_painter.moveTo(DX(i)[2 + 2 * k], DX(i)[3 + 2 * k]);
-                m_painter.lineTo(DX(i)[4 + 2 * k], DX(i)[5 + 2 * k]);
+                    m_painter.moveTo(DX(i)[VL_WOFF32(DxRec, pts, 4) - 2 + 2 * k], DX(i)[VL_WOFF32(DxRec, pts, 4) - 1 + 2 * k]);
+                m_painter.lineTo(DX(i)[VL_WOFF32(DxRec, pts, 4) + 2 * k], DX(i)[VL_WOFF32(DxRec, pts, 4) + 1 + 2 * k]);
             }
             int px, py;
             float a;
-            if (DX(i)[204] == 0) {
+            if (DX(i)[VL_WOFF32(DxRec, w816, 204)] == 0) {
                 px = e1x;
                 py = e1y;
                 a = xy_to_rad(dir * (e2x - e1x), dir * (e1y - e2y));
             } else {
-                px = DX(i)[2 + 2 * DX(i)[204]];
-                py = DX(i)[3 + 2 * DX(i)[204]];
+                px = DX(i)[VL_WOFF32(DxRec, pts, 4) - 2 + 2 * DX(i)[VL_WOFF32(DxRec, w816, 204)]];
+                py = DX(i)[VL_WOFF32(DxRec, pts, 4) - 1 + 2 * DX(i)[VL_WOFF32(DxRec, w816, 204)]];
                 a = xy_to_rad(dir * (e2x - px), dir * (py - e2y));
             }
             int my = (py + e2y) / 2;
@@ -1484,18 +1484,18 @@ void VLEDraw::drawDianXian()
                 m_painter.moveTo((int)(mx + cos(a + 0.22) * -12.0), (int)(my + sin(a + 0.22) * 12.0));
                 m_painter.lineTo(mx, my);
             }
-        } else if (DX(i)[205] == 4) {
+        } else if (DX(i)[VL_WOFF32(DxRec, mode, 205)] == 4) {
             int pt[103][2];
             for (j = 0; j < 103; j++) {
                 pt[j][0] = 0;
                 pt[j][1] = 0;
             }
-            int n = DX(i)[204];
+            int n = DX(i)[VL_WOFF32(DxRec, w816, 204)];
             pt[0][0] = e1x;
             pt[0][1] = e1y;
             for (j = 0; j < n; j++) {
-                pt[j + 1][0] = DX(i)[4 + 2 * j];
-                pt[j + 1][1] = DX(i)[5 + 2 * j];
+                pt[j + 1][0] = DX(i)[VL_WOFF32(DxRec, pts, 4) + 2 * j];
+                pt[j + 1][1] = DX(i)[VL_WOFF32(DxRec, pts, 4) + 1 + 2 * j];
             }
             int m = n + 1;
             pt[m][0] = e2x;
@@ -1546,8 +1546,8 @@ void VLEDraw::drawDianXian()
             m_painter.setPen(QColor(180, 180, 50));
             m_painter.setBrush(QColor(180, 180, 50));
         }
-        for (k = 0; k < DX(i)[204]; k++)
-            m_painter.drawEllipse(DX(i)[4 + 2 * k] - 3, DX(i)[5 + 2 * k] - 3, 6, 6);
+        for (k = 0; k < DX(i)[VL_WOFF32(DxRec, w816, 204)]; k++)
+            m_painter.drawEllipse(DX(i)[VL_WOFF32(DxRec, pts, 4) + 2 * k] - 3, DX(i)[VL_WOFF32(DxRec, pts, 4) + 1 + 2 * k] - 3, 6, 6);
     }
 }
 
@@ -2107,13 +2107,14 @@ void VLEDraw::Draw_pic()
      * hoists s5 = &Qt::red to entry (@0x55d808-0x55d810) — harmless; the
      * selection frame is RED. */
     for (int i = 0; i < 200; i++) {
-        if (pic[i * 4 + 3] == 0)
+        if (pic[i * VL_WSIZE32(PicObj, 4) + VL_WOFF32(PicObj, flag, 3)] == 0)
             break;                            /* the flag @+12 — break on 0 */
-        QImage* img = (QImage*)pic[i * 4];    /* the QImage* (freed by free_all_data) */
+        /* the QImage* (freed by free_all_data) */
+        QImage* img = VL_PICK32((QImage*)pic[i * 4], ((PicObj*)pic)[i].img);
         int w = img->width();                 /* data->w — the vendor's raw read */
         int h = img->height();                /* data->h */
-        int cx = pic[i * 4 + 1];              /* the centre x @+4 */
-        int cy = pic[i * 4 + 2];              /* the centre y @+8 */
+        int cx = pic[i * VL_WSIZE32(PicObj, 4) + VL_WOFF32(PicObj, x, 1)];   /* centre x @+4 */
+        int cy = pic[i * VL_WSIZE32(PicObj, 4) + VL_WOFF32(PicObj, y, 2)];   /* centre y @+8 */
         m_painter.drawImage(cx - w / 2, cy - h / 2, *img, 0, 0, -1, -1);
         if (adjust_key == 4000 && just_obj_no == i) {
             m_painter.setPen(Qt::red);            /* [gp−20928] = Qt::red */
@@ -2217,18 +2218,18 @@ void VLEDraw::Draw_xianquan_and_citie(int i)
  * brush restored. Notes 16 §89; checked against the disassembly only. */
 extern QImage bmp_06_3liu;        /* vlecanvasview.cpp */
 extern QImage bmp_06_3liu2;
-#define AB(i) (((int (*)[36])fact_06_3abiao)[i])
+#define AB(i) (((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i])
 void VLEDraw::Draw_06_3abiao()
 {
     for (int i = 0; i < 200; i++) {
-        if (AB(i)[8] == 0)
+        if (AB(i)[VL_WOFF32(F3Rec, w32, 8)] == 0)
             return;
         if (show_sign == 0) {
-            if (AB(i)[8] == 1)
-                m_painter.drawImage(AB(i)[1] - 30, AB(i)[2] - 27, bmp_06_3liu);
-            else if (AB(i)[8] == 2)
-                m_painter.drawImage(AB(i)[1] - 30, AB(i)[2] - 27, bmp_06_3liu2);
-            float v = (*(double*)&AB(i)[28] - *(double*)&AB(i)[22]) / *(double*)&AB(i)[4];
+            if (AB(i)[VL_WOFF32(F3Rec, w32, 8)] == 1)
+                m_painter.drawImage(AB(i)[VL_WOFF32(F3Rec, w4, 1)] - 30, AB(i)[VL_WOFF32(F3Rec, w8, 2)] - 27, bmp_06_3liu);
+            else if (AB(i)[VL_WOFF32(F3Rec, w32, 8)] == 2)
+                m_painter.drawImage(AB(i)[VL_WOFF32(F3Rec, w4, 1)] - 30, AB(i)[VL_WOFF32(F3Rec, w8, 2)] - 27, bmp_06_3liu2);
+            float v = (*(double*)&AB(i)[VL_WOFF32(F3Rec, d112, 28)] - *(double*)&AB(i)[VL_WOFF32(F3Rec, d88, 22)]) / *(double*)&AB(i)[VL_WOFF32(F3Rec, d16, 4)];
             float d = v / 3.0 * 107.328;
             float ang = 143.664 - d;
             double rad;
@@ -2241,30 +2242,30 @@ void VLEDraw::Draw_06_3abiao()
             double cx = cos(rad) * 60.0 / 2;
             double sy = sin(rad) * 60.0 / 2;
             m_painter.setPen(Qt::red);
-            m_painter.moveTo(AB(i)[1] - 1, AB(i)[2] + 8);
-            m_painter.lineTo((int)((float)cx + (float)(AB(i)[1] - 1)),
-                             (int)((float)(AB(i)[2] + 8) - (float)sy));
+            m_painter.moveTo(AB(i)[VL_WOFF32(F3Rec, w4, 1)] - 1, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 8);
+            m_painter.lineTo((int)((float)cx + (float)(AB(i)[VL_WOFF32(F3Rec, w4, 1)] - 1)),
+                             (int)((float)(AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 8) - (float)sy));
         } else {
             m_painter.setPen(QPen(Qt::black, 1, Qt::SolidLine));
             m_painter.setBrush(Qt::NoBrush);
-            m_painter.Ellipse(AB(i)[1] - 13, AB(i)[2] + 18, AB(i)[1] - 1, AB(i)[2] + 30);
+            m_painter.Ellipse(AB(i)[VL_WOFF32(F3Rec, w4, 1)] - 13, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 18, AB(i)[VL_WOFF32(F3Rec, w4, 1)] - 1, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 30);
             m_painter.setBrush(Qt::NoBrush);
-            m_painter.TextOut(AB(i)[1] - 10, AB(i)[2] + 15, QString("A"));
-            m_painter.moveTo(AB(i)[1] - 1, AB(i)[2] + 24);
-            m_painter.lineTo(AB(i)[1] + 20, AB(i)[2] + 24);
-            m_painter.moveTo(AB(i)[1] - 13, AB(i)[2] + 24);
-            m_painter.lineTo(AB(i)[1] - 21, AB(i)[2] + 24);
-            m_painter.moveTo(AB(i)[1] - 18, AB(i)[2] + 23);
-            m_painter.lineTo(AB(i)[1] - 18, AB(i)[2] + 25);
-            m_painter.moveTo(AB(i)[1] + 3, AB(i)[2] + 23);
-            m_painter.lineTo(AB(i)[1] + 3, AB(i)[2] + 25);
-            m_painter.moveTo(AB(i)[1] + 16, AB(i)[2] + 23);
-            m_painter.lineTo(AB(i)[1] + 16, AB(i)[2] + 25);
+            m_painter.TextOut(AB(i)[VL_WOFF32(F3Rec, w4, 1)] - 10, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 15, QString("A"));
+            m_painter.moveTo(AB(i)[VL_WOFF32(F3Rec, w4, 1)] - 1, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 24);
+            m_painter.lineTo(AB(i)[VL_WOFF32(F3Rec, w4, 1)] + 20, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 24);
+            m_painter.moveTo(AB(i)[VL_WOFF32(F3Rec, w4, 1)] - 13, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 24);
+            m_painter.lineTo(AB(i)[VL_WOFF32(F3Rec, w4, 1)] - 21, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 24);
+            m_painter.moveTo(AB(i)[VL_WOFF32(F3Rec, w4, 1)] - 18, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 23);
+            m_painter.lineTo(AB(i)[VL_WOFF32(F3Rec, w4, 1)] - 18, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 25);
+            m_painter.moveTo(AB(i)[VL_WOFF32(F3Rec, w4, 1)] + 3, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 23);
+            m_painter.lineTo(AB(i)[VL_WOFF32(F3Rec, w4, 1)] + 3, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 25);
+            m_painter.moveTo(AB(i)[VL_WOFF32(F3Rec, w4, 1)] + 16, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 23);
+            m_painter.lineTo(AB(i)[VL_WOFF32(F3Rec, w4, 1)] + 16, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 25);
         }
         if (adjust_key == 51 && i == just_obj_no) {
             m_painter.setBrush(Qt::NoBrush);
             m_painter.setPen(Qt::red);
-            m_painter.Rectangle(AB(i)[1] - 30, AB(i)[2] - 27, AB(i)[1] + 30, AB(i)[2] + 27);
+            m_painter.Rectangle(AB(i)[VL_WOFF32(F3Rec, w4, 1)] - 30, AB(i)[VL_WOFF32(F3Rec, w8, 2)] - 27, AB(i)[VL_WOFF32(F3Rec, w4, 1)] + 30, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + 27);
         }
         if (show_sign == 0) {
             QPen pen = m_painter.pen();
@@ -2272,12 +2273,12 @@ void VLEDraw::Draw_06_3abiao()
             m_painter.setPen(Qt::black);
             m_painter.setBrush(Qt::yellow);
             m_painter.setPenWidth(1);
-            m_painter.Ellipse(AB(i)[1] + AB(i)[11] - 3, AB(i)[2] + AB(i)[12] - 3,
-                              AB(i)[1] + AB(i)[11] + 3, AB(i)[2] + AB(i)[12] + 3);
-            m_painter.Ellipse(AB(i)[1] + AB(i)[17] - 3, AB(i)[2] + AB(i)[18] - 3,
-                              AB(i)[1] + AB(i)[17] + 3, AB(i)[2] + AB(i)[18] + 3);
-            m_painter.Ellipse(AB(i)[1] + AB(i)[20] - 3, AB(i)[2] + AB(i)[21] - 3,
-                              AB(i)[1] + AB(i)[20] + 3, AB(i)[2] + AB(i)[21] + 3);
+            m_painter.Ellipse(AB(i)[VL_WOFF32(F3Rec, w4, 1)] + AB(i)[VL_WOFF32(F3Rec, w44, 11)] - 3, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + AB(i)[VL_WOFF32(F3Rec, w48, 12)] - 3,
+                              AB(i)[VL_WOFF32(F3Rec, w4, 1)] + AB(i)[VL_WOFF32(F3Rec, w44, 11)] + 3, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + AB(i)[VL_WOFF32(F3Rec, w48, 12)] + 3);
+            m_painter.Ellipse(AB(i)[VL_WOFF32(F3Rec, w4, 1)] + AB(i)[VL_WOFF32(F3Rec, w68, 17)] - 3, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + AB(i)[VL_WOFF32(F3Rec, w72, 18)] - 3,
+                              AB(i)[VL_WOFF32(F3Rec, w4, 1)] + AB(i)[VL_WOFF32(F3Rec, w68, 17)] + 3, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + AB(i)[VL_WOFF32(F3Rec, w72, 18)] + 3);
+            m_painter.Ellipse(AB(i)[VL_WOFF32(F3Rec, w4, 1)] + AB(i)[VL_WOFF32(F3Rec, w80, 20)] - 3, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + AB(i)[VL_WOFF32(F3Rec, w84, 21)] - 3,
+                              AB(i)[VL_WOFF32(F3Rec, w4, 1)] + AB(i)[VL_WOFF32(F3Rec, w80, 20)] + 3, AB(i)[VL_WOFF32(F3Rec, w8, 2)] + AB(i)[VL_WOFF32(F3Rec, w84, 21)] + 3);
             m_painter.setPen(pen);
             m_painter.setBrush(brush);
         }
@@ -2292,18 +2293,18 @@ void VLEDraw::Draw_06_3abiao()
  * only. */
 extern QImage bmp_3_15ya;         /* vlecanvasview.cpp */
 extern QImage bmp_3_15ya2;
-#define VB(i) (((int (*)[36])fact_3_15vbiao)[i])
+#define VB(i) (((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i])
 void VLEDraw::Draw_3_15vbiao()
 {
     for (int i = 0; i < 200; i++) {
-        if (VB(i)[8] == 0)
+        if (VB(i)[VL_WOFF32(F3Rec, w32, 8)] == 0)
             return;
         if (show_sign == 0) {
-            if (VB(i)[8] == 1)
-                m_painter.drawImage(VB(i)[1] - 30, VB(i)[2] - 27, bmp_3_15ya);
-            else if (VB(i)[8] == 2)
-                m_painter.drawImage(VB(i)[1] - 30, VB(i)[2] - 27, bmp_3_15ya2);
-            float v = *(double*)&VB(i)[24] - *(double*)&VB(i)[22];
+            if (VB(i)[VL_WOFF32(F3Rec, w32, 8)] == 1)
+                m_painter.drawImage(VB(i)[VL_WOFF32(F3Rec, w4, 1)] - 30, VB(i)[VL_WOFF32(F3Rec, w8, 2)] - 27, bmp_3_15ya);
+            else if (VB(i)[VL_WOFF32(F3Rec, w32, 8)] == 2)
+                m_painter.drawImage(VB(i)[VL_WOFF32(F3Rec, w4, 1)] - 30, VB(i)[VL_WOFF32(F3Rec, w8, 2)] - 27, bmp_3_15ya2);
+            float v = *(double*)&VB(i)[VL_WOFF32(F3Rec, d96, 24)] - *(double*)&VB(i)[VL_WOFF32(F3Rec, d88, 22)];
             float d = v / 3.0 * 107.328;
             float ang = 143.664 - d;
             double rad;
@@ -2316,31 +2317,31 @@ void VLEDraw::Draw_3_15vbiao()
             double cx = cos(rad) * 60.0 / 2;
             double sy = sin(rad) * 60.0 / 2;
             m_painter.setPen(Qt::red);
-            m_painter.moveTo(VB(i)[1] - 1, VB(i)[2] + 8);
-            m_painter.lineTo((int)((float)cx + (float)(VB(i)[1] - 1)),
-                             (int)((float)(VB(i)[2] + 8) - (float)sy));
+            m_painter.moveTo(VB(i)[VL_WOFF32(F3Rec, w4, 1)] - 1, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 8);
+            m_painter.lineTo((int)((float)cx + (float)(VB(i)[VL_WOFF32(F3Rec, w4, 1)] - 1)),
+                             (int)((float)(VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 8) - (float)sy));
         } else {
             m_painter.setPen(QPen(Qt::black, 1, Qt::SolidLine));
             m_painter.setBrush(Qt::NoBrush);
-            m_painter.Ellipse(VB(i)[1] - 13, VB(i)[2] + 18, VB(i)[1] - 1, VB(i)[2] + 30);
+            m_painter.Ellipse(VB(i)[VL_WOFF32(F3Rec, w4, 1)] - 13, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 18, VB(i)[VL_WOFF32(F3Rec, w4, 1)] - 1, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 30);
             m_painter.setBrush(Qt::NoBrush);
-            m_painter.TextOut(VB(i)[1] - 10, VB(i)[2] + 16, QString("V"));
-            m_painter.moveTo(VB(i)[1] - 1, VB(i)[2] + 24);
-            m_painter.lineTo(VB(i)[1] + 20, VB(i)[2] + 24);
-            m_painter.moveTo(VB(i)[1] - 13, VB(i)[2] + 24);
-            m_painter.lineTo(VB(i)[1] - 21, VB(i)[2] + 24);
-            m_painter.moveTo(VB(i)[1] - 18, VB(i)[2] + 23);
-            m_painter.lineTo(VB(i)[1] - 18, VB(i)[2] + 25);
-            m_painter.moveTo(VB(i)[1] + 3, VB(i)[2] + 23);
-            m_painter.lineTo(VB(i)[1] + 3, VB(i)[2] + 25);
-            m_painter.moveTo(VB(i)[1] + 16, VB(i)[2] + 23);
-            m_painter.lineTo(VB(i)[1] + 16, VB(i)[2] + 25);
+            m_painter.TextOut(VB(i)[VL_WOFF32(F3Rec, w4, 1)] - 10, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 16, QString("V"));
+            m_painter.moveTo(VB(i)[VL_WOFF32(F3Rec, w4, 1)] - 1, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 24);
+            m_painter.lineTo(VB(i)[VL_WOFF32(F3Rec, w4, 1)] + 20, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 24);
+            m_painter.moveTo(VB(i)[VL_WOFF32(F3Rec, w4, 1)] - 13, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 24);
+            m_painter.lineTo(VB(i)[VL_WOFF32(F3Rec, w4, 1)] - 21, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 24);
+            m_painter.moveTo(VB(i)[VL_WOFF32(F3Rec, w4, 1)] - 18, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 23);
+            m_painter.lineTo(VB(i)[VL_WOFF32(F3Rec, w4, 1)] - 18, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 25);
+            m_painter.moveTo(VB(i)[VL_WOFF32(F3Rec, w4, 1)] + 3, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 23);
+            m_painter.lineTo(VB(i)[VL_WOFF32(F3Rec, w4, 1)] + 3, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 25);
+            m_painter.moveTo(VB(i)[VL_WOFF32(F3Rec, w4, 1)] + 16, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 23);
+            m_painter.lineTo(VB(i)[VL_WOFF32(F3Rec, w4, 1)] + 16, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 25);
             m_painter.setPenWidth(1);
         }
         if (adjust_key == 41 && i == just_obj_no) {
             m_painter.setBrush(Qt::NoBrush);
             m_painter.setPen(Qt::red);
-            m_painter.Rectangle(VB(i)[1] - 30, VB(i)[2] - 27, VB(i)[1] + 30, VB(i)[2] + 27);
+            m_painter.Rectangle(VB(i)[VL_WOFF32(F3Rec, w4, 1)] - 30, VB(i)[VL_WOFF32(F3Rec, w8, 2)] - 27, VB(i)[VL_WOFF32(F3Rec, w4, 1)] + 30, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + 27);
         }
         if (show_sign == 0) {
             QPen pen = m_painter.pen();
@@ -2348,12 +2349,12 @@ void VLEDraw::Draw_3_15vbiao()
             m_painter.setPen(Qt::black);
             m_painter.setBrush(Qt::yellow);
             m_painter.setPenWidth(1);
-            m_painter.Ellipse(VB(i)[1] + VB(i)[11] - 3, VB(i)[2] + VB(i)[12] - 3,
-                              VB(i)[1] + VB(i)[11] + 3, VB(i)[2] + VB(i)[12] + 3);
-            m_painter.Ellipse(VB(i)[1] + VB(i)[17] - 3, VB(i)[2] + VB(i)[18] - 3,
-                              VB(i)[1] + VB(i)[17] + 3, VB(i)[2] + VB(i)[18] + 3);
-            m_painter.Ellipse(VB(i)[1] + VB(i)[20] - 3, VB(i)[2] + VB(i)[21] - 3,
-                              VB(i)[1] + VB(i)[20] + 3, VB(i)[2] + VB(i)[21] + 3);
+            m_painter.Ellipse(VB(i)[VL_WOFF32(F3Rec, w4, 1)] + VB(i)[VL_WOFF32(F3Rec, w44, 11)] - 3, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + VB(i)[VL_WOFF32(F3Rec, w48, 12)] - 3,
+                              VB(i)[VL_WOFF32(F3Rec, w4, 1)] + VB(i)[VL_WOFF32(F3Rec, w44, 11)] + 3, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + VB(i)[VL_WOFF32(F3Rec, w48, 12)] + 3);
+            m_painter.Ellipse(VB(i)[VL_WOFF32(F3Rec, w4, 1)] + VB(i)[VL_WOFF32(F3Rec, w68, 17)] - 3, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + VB(i)[VL_WOFF32(F3Rec, w72, 18)] - 3,
+                              VB(i)[VL_WOFF32(F3Rec, w4, 1)] + VB(i)[VL_WOFF32(F3Rec, w68, 17)] + 3, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + VB(i)[VL_WOFF32(F3Rec, w72, 18)] + 3);
+            m_painter.Ellipse(VB(i)[VL_WOFF32(F3Rec, w4, 1)] + VB(i)[VL_WOFF32(F3Rec, w80, 20)] - 3, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + VB(i)[VL_WOFF32(F3Rec, w84, 21)] - 3,
+                              VB(i)[VL_WOFF32(F3Rec, w4, 1)] + VB(i)[VL_WOFF32(F3Rec, w80, 20)] + 3, VB(i)[VL_WOFF32(F3Rec, w8, 2)] + VB(i)[VL_WOFF32(F3Rec, w84, 21)] + 3);
             m_painter.setPen(pen);
             m_painter.setBrush(brush);
         }
@@ -2448,91 +2449,91 @@ extern QImage bmp_hdbzq;          /* vlecanvasview.cpp */
 extern QImage bmp_hk;
 void VLEDraw::Draw_hdbzq()
 {
-    for (int* t = &fact_hdbzq[25]; t != &fact_hdbzq[25 + 50 * 56]; t += 56) {
+    for (int* t = &fact_hdbzq[VL_WOFF32(HdbRec, w100, 25)]; t != &fact_hdbzq[VL_WOFF32(HdbRec, w100, 25) + 50 * VL_WSIZE32(HdbRec, 56)]; t += VL_WSIZE32(HdbRec, 56)) {
         if (show_sign == 0) {
-            t[0] = -47;  t[1] = -13;
-            t[4] = 47;   t[5] = -13;
-            t[8] = -23;  t[9] = 11;
-            t[12] = 24;  t[13] = 11;
+            t[0] = -47;  t[VL_WREL32(HdbRec, w104, w100, 1)] = -13;
+            t[VL_WREL32(HdbRec, w116, w100, 4)] = 47;   t[VL_WREL32(HdbRec, w120, w100, 5)] = -13;
+            t[VL_WREL32(HdbRec, w132, w100, 8)] = -23;  t[VL_WREL32(HdbRec, w136, w100, 9)] = 11;
+            t[VL_WREL32(HdbRec, w148, w100, 12)] = 24;  t[VL_WREL32(HdbRec, w152, w100, 13)] = 11;
         } else if (show_sign == 1) {
-            t[0] = -31;  t[1] = -8;
-            t[4] = 31;   t[5] = -8;
-            t[8] = -31;  t[9] = 3;
-            t[12] = 31;  t[13] = 3;
+            t[0] = -31;  t[VL_WREL32(HdbRec, w104, w100, 1)] = -8;
+            t[VL_WREL32(HdbRec, w116, w100, 4)] = 31;   t[VL_WREL32(HdbRec, w120, w100, 5)] = -8;
+            t[VL_WREL32(HdbRec, w132, w100, 8)] = -31;  t[VL_WREL32(HdbRec, w136, w100, 9)] = 3;
+            t[VL_WREL32(HdbRec, w148, w100, 12)] = 31;  t[VL_WREL32(HdbRec, w152, w100, 13)] = 3;
         }
     }
-    int* p = &fact_hdbzq[3];
-    for (int i = 0; i < 50; i++, p += 56) {
+    int* p = &fact_hdbzq[VL_WOFF32(HdbRec, w12, 3)];
+    for (int i = 0; i < 50; i++, p += VL_WSIZE32(HdbRec, 56)) {
         if (*p == 0)
             return;
         if (show_sign == 0) {
-            m_painter.drawImage(p[-2] - 48, p[-1] - 19, bmp_hdbzq);
+            m_painter.drawImage(p[VL_WREL32(HdbRec, w4, w12, -2)] - 48, p[VL_WREL32(HdbRec, w8, w12, -1)] - 19, bmp_hdbzq);
         } else {
             m_painter.setPen(Qt::black);
             m_painter.setBrush(Qt::NoBrush);
             m_painter.setPenWidth(2);
-            m_painter.Rectangle(p[-2] - 16, p[-1] - 1, p[-2] + 16, p[-1] + 8);
-            m_painter.moveTo(p[-2] - 34, p[-1] - 8);
-            m_painter.lineTo(p[-2] + 34, p[-1] - 8);
-            m_painter.moveTo(p[-2] - 34, p[-1] + 3);
-            m_painter.lineTo(p[-2] - 16, p[-1] + 3);
-            m_painter.moveTo(p[-2] + 34, p[-1] + 3);
-            m_painter.lineTo(p[-2] + 16, p[-1] + 3);
-            m_painter.moveTo(p[-2] - 31, p[-1] - 9);
-            m_painter.lineTo(p[-2] - 31, p[-1] - 7);
-            m_painter.moveTo(p[-2] + 31, p[-1] - 9);
-            m_painter.lineTo(p[-2] + 31, p[-1] - 7);
-            m_painter.moveTo(p[-2] + 31, p[-1] + 4);
-            m_painter.lineTo(p[-2] + 31, p[-1] + 2);
-            m_painter.moveTo(p[-2] - 31, p[-1] + 4);
-            m_painter.lineTo(p[-2] - 31, p[-1] + 2);
-            float f = *(double*)&p[7] * 60.0;
-            int sx = ((int)f * 97 - 3007) / 193 + p[-2];
-            m_painter.moveTo(sx, p[-1] - 8);
-            m_painter.lineTo(sx, p[-1] - 1);
-            m_painter.moveTo(sx, p[-1] - 1);
-            m_painter.lineTo(sx - 2, p[-1] - 4);
-            m_painter.moveTo(sx, p[-1] - 1);
-            m_painter.lineTo(sx + 2, p[-1] - 4);
+            m_painter.Rectangle(p[VL_WREL32(HdbRec, w4, w12, -2)] - 16, p[VL_WREL32(HdbRec, w8, w12, -1)] - 1, p[VL_WREL32(HdbRec, w4, w12, -2)] + 16, p[VL_WREL32(HdbRec, w8, w12, -1)] + 8);
+            m_painter.moveTo(p[VL_WREL32(HdbRec, w4, w12, -2)] - 34, p[VL_WREL32(HdbRec, w8, w12, -1)] - 8);
+            m_painter.lineTo(p[VL_WREL32(HdbRec, w4, w12, -2)] + 34, p[VL_WREL32(HdbRec, w8, w12, -1)] - 8);
+            m_painter.moveTo(p[VL_WREL32(HdbRec, w4, w12, -2)] - 34, p[VL_WREL32(HdbRec, w8, w12, -1)] + 3);
+            m_painter.lineTo(p[VL_WREL32(HdbRec, w4, w12, -2)] - 16, p[VL_WREL32(HdbRec, w8, w12, -1)] + 3);
+            m_painter.moveTo(p[VL_WREL32(HdbRec, w4, w12, -2)] + 34, p[VL_WREL32(HdbRec, w8, w12, -1)] + 3);
+            m_painter.lineTo(p[VL_WREL32(HdbRec, w4, w12, -2)] + 16, p[VL_WREL32(HdbRec, w8, w12, -1)] + 3);
+            m_painter.moveTo(p[VL_WREL32(HdbRec, w4, w12, -2)] - 31, p[VL_WREL32(HdbRec, w8, w12, -1)] - 9);
+            m_painter.lineTo(p[VL_WREL32(HdbRec, w4, w12, -2)] - 31, p[VL_WREL32(HdbRec, w8, w12, -1)] - 7);
+            m_painter.moveTo(p[VL_WREL32(HdbRec, w4, w12, -2)] + 31, p[VL_WREL32(HdbRec, w8, w12, -1)] - 9);
+            m_painter.lineTo(p[VL_WREL32(HdbRec, w4, w12, -2)] + 31, p[VL_WREL32(HdbRec, w8, w12, -1)] - 7);
+            m_painter.moveTo(p[VL_WREL32(HdbRec, w4, w12, -2)] + 31, p[VL_WREL32(HdbRec, w8, w12, -1)] + 4);
+            m_painter.lineTo(p[VL_WREL32(HdbRec, w4, w12, -2)] + 31, p[VL_WREL32(HdbRec, w8, w12, -1)] + 2);
+            m_painter.moveTo(p[VL_WREL32(HdbRec, w4, w12, -2)] - 31, p[VL_WREL32(HdbRec, w8, w12, -1)] + 4);
+            m_painter.lineTo(p[VL_WREL32(HdbRec, w4, w12, -2)] - 31, p[VL_WREL32(HdbRec, w8, w12, -1)] + 2);
+            float f = *(double*)&p[VL_WREL32(HdbRec, d40, w12, 7)] * 60.0;
+            int sx = ((int)f * 97 - 3007) / 193 + p[VL_WREL32(HdbRec, w4, w12, -2)];
+            m_painter.moveTo(sx, p[VL_WREL32(HdbRec, w8, w12, -1)] - 8);
+            m_painter.lineTo(sx, p[VL_WREL32(HdbRec, w8, w12, -1)] - 1);
+            m_painter.moveTo(sx, p[VL_WREL32(HdbRec, w8, w12, -1)] - 1);
+            m_painter.lineTo(sx - 2, p[VL_WREL32(HdbRec, w8, w12, -1)] - 4);
+            m_painter.moveTo(sx, p[VL_WREL32(HdbRec, w8, w12, -1)] - 1);
+            m_painter.lineTo(sx + 2, p[VL_WREL32(HdbRec, w8, w12, -1)] - 4);
             m_painter.setPenWidth(1);
         }
-        if (p[1] == 1) {
-            QString s = QString::number(*(double*)&p[3], 'g', 6);
+        if (p[VL_WREL32(HdbRec, w16, w12, 1)] == 1) {
+            QString s = QString::number(*(double*)&p[VL_WREL32(HdbRec, d24, w12, 3)], 'g', 6);
             m_painter.setPen(Qt::blue);
             m_painter.setBrush(Qt::NoBrush);
-            m_painter.TextOut(p[-2] - bmp_hdbzq.width() / 2,
-                              p[-1] - bmp_hdbzq.height() / 2 - 2 * m_painter.TextHeight(),
+            m_painter.TextOut(p[VL_WREL32(HdbRec, w4, w12, -2)] - bmp_hdbzq.width() / 2,
+                              p[VL_WREL32(HdbRec, w8, w12, -1)] - bmp_hdbzq.height() / 2 - 2 * m_painter.TextHeight(),
                               tr("\xd7\xdc\xd7\xe8\xd6\xb5") + ": " + s + " " + tr("\xc5\xb7\xc4\xb7"));
-            s = QString::number(*(double*)&p[7] * 100.0, 'g', 6);
+            s = QString::number(*(double*)&p[VL_WREL32(HdbRec, d40, w12, 7)] * 100.0, 'g', 6);
             m_painter.setPen(Qt::blue);
             m_painter.setBrush(Qt::NoBrush);
-            m_painter.TextOut(p[-2] - bmp_hdbzq.width() / 2,
-                              p[-1] - bmp_hdbzq.height() / 2 - m_painter.TextHeight(),
+            m_painter.TextOut(p[VL_WREL32(HdbRec, w4, w12, -2)] - bmp_hdbzq.width() / 2,
+                              p[VL_WREL32(HdbRec, w8, w12, -1)] - bmp_hdbzq.height() / 2 - m_painter.TextHeight(),
                               tr("\xbb\xac\xc6\xac\xce\xbb\xd6\xc3:") + s + "%");
         }
         if (show_sign == 0) {
-            float f = *(double*)&p[7] * 93.0;
-            m_painter.drawImage(((int)f * 97 - 5141) / 193 + p[-2], p[-1] - 17, bmp_hk);
+            float f = *(double*)&p[VL_WREL32(HdbRec, d40, w12, 7)] * 93.0;
+            m_painter.drawImage(((int)f * 97 - 5141) / 193 + p[VL_WREL32(HdbRec, w4, w12, -2)], p[VL_WREL32(HdbRec, w8, w12, -1)] - 17, bmp_hk);
             QPen pen = m_painter.pen();
             QBrush brush = m_painter.brush();
             m_painter.setPen(Qt::black);
             m_painter.setBrush(Qt::yellow);
-            m_painter.Ellipse(p[-2] + p[22] - 3, p[-1] + p[23] - 3,
-                              p[-2] + p[22] + 3, p[-1] + p[23] + 3);
-            m_painter.Ellipse(p[-2] + p[26] - 3, p[-1] + p[27] - 3,
-                              p[-2] + p[26] + 3, p[-1] + p[27] + 3);
-            m_painter.Ellipse(p[-2] + p[30] - 3, p[-1] + p[31] - 3,
-                              p[-2] + p[30] + 3, p[-1] + p[31] + 3);
-            m_painter.Ellipse(p[-2] + p[34] - 3, p[-1] + p[35] - 3,
-                              p[-2] + p[34] + 3, p[-1] + p[35] + 3);
+            m_painter.Ellipse(p[VL_WREL32(HdbRec, w4, w12, -2)] + p[VL_WREL32(HdbRec, w100, w12, 22)] - 3, p[VL_WREL32(HdbRec, w8, w12, -1)] + p[VL_WREL32(HdbRec, w104, w12, 23)] - 3,
+                              p[VL_WREL32(HdbRec, w4, w12, -2)] + p[VL_WREL32(HdbRec, w100, w12, 22)] + 3, p[VL_WREL32(HdbRec, w8, w12, -1)] + p[VL_WREL32(HdbRec, w104, w12, 23)] + 3);
+            m_painter.Ellipse(p[VL_WREL32(HdbRec, w4, w12, -2)] + p[VL_WREL32(HdbRec, w116, w12, 26)] - 3, p[VL_WREL32(HdbRec, w8, w12, -1)] + p[VL_WREL32(HdbRec, w120, w12, 27)] - 3,
+                              p[VL_WREL32(HdbRec, w4, w12, -2)] + p[VL_WREL32(HdbRec, w116, w12, 26)] + 3, p[VL_WREL32(HdbRec, w8, w12, -1)] + p[VL_WREL32(HdbRec, w120, w12, 27)] + 3);
+            m_painter.Ellipse(p[VL_WREL32(HdbRec, w4, w12, -2)] + p[VL_WREL32(HdbRec, w132, w12, 30)] - 3, p[VL_WREL32(HdbRec, w8, w12, -1)] + p[VL_WREL32(HdbRec, w136, w12, 31)] - 3,
+                              p[VL_WREL32(HdbRec, w4, w12, -2)] + p[VL_WREL32(HdbRec, w132, w12, 30)] + 3, p[VL_WREL32(HdbRec, w8, w12, -1)] + p[VL_WREL32(HdbRec, w136, w12, 31)] + 3);
+            m_painter.Ellipse(p[VL_WREL32(HdbRec, w4, w12, -2)] + p[VL_WREL32(HdbRec, w148, w12, 34)] - 3, p[VL_WREL32(HdbRec, w8, w12, -1)] + p[VL_WREL32(HdbRec, w152, w12, 35)] - 3,
+                              p[VL_WREL32(HdbRec, w4, w12, -2)] + p[VL_WREL32(HdbRec, w148, w12, 34)] + 3, p[VL_WREL32(HdbRec, w8, w12, -1)] + p[VL_WREL32(HdbRec, w152, w12, 35)] + 3);
             m_painter.setPen(pen);
             m_painter.setBrush(brush);
         }
         if (adjust_key == 12 && just_obj_no == i) {
             m_painter.setBrush(Qt::NoBrush);
             m_painter.setPen(Qt::red);
-            int* r = (int*)((char*)fact_hdbzq + i * 224);
-            m_painter.Rectangle(r[1] - 48, r[2] - 19, r[1] + 48, r[2] + 19);
+            int* r = (int*)((char*)fact_hdbzq + i * VL_SIZE32(HdbRec, 224));
+            m_painter.Rectangle(r[VL_WOFF32(HdbRec, w4, 1)] - 48, r[VL_WOFF32(HdbRec, w8, 2)] - 19, r[VL_WOFF32(HdbRec, w4, 1)] + 48, r[VL_WOFF32(HdbRec, w8, 2)] + 19);
         }
     }
 }
@@ -2557,100 +2558,100 @@ extern QImage bmp_dcjdq0;         /* vlecanvasview.cpp */
 extern QImage bmp_dcjdq1;
 void VLEDraw::Draw_dcjdq()
 {
-    int* p = &fact_dcjdq[3];
-    for (int i = 0; i < 50; i++, p += 34) {
+    int* p = &fact_dcjdq[VL_WOFF32(DcjRec, w12, 3)];
+    for (int i = 0; i < 50; i++, p += VL_WSIZE32(DcjRec, 34)) {
         if (*p == 0)
             return;
-        if (fabs(*(double*)&p[29]) >= *(double*)&p[5]) {
-            if (p[2] == 0) {
+        if (fabs(*(double*)&p[VL_WREL32(DcjRec, d128, w12, 29)]) >= *(double*)&p[VL_WREL32(DcjRec, d32, w12, 5)]) {
+            if (p[VL_WREL32(DcjRec, w20, w12, 2)] == 0) {
                 need_redo = 1;
-                p[2] = 1;
+                p[VL_WREL32(DcjRec, w20, w12, 2)] = 1;
             }
         } else {
-            if (p[2] == 1) {
-                p[2] = 0;
+            if (p[VL_WREL32(DcjRec, w20, w12, 2)] == 1) {
+                p[VL_WREL32(DcjRec, w20, w12, 2)] = 0;
                 need_redo = 1;
             }
         }
-        if (p[2] == 0) {
+        if (p[VL_WREL32(DcjRec, w20, w12, 2)] == 0) {
             if (show_sign == 0) {
-                m_painter.drawImage(p[-2] - 21, p[-1] - 14, bmp_dcjdq0);
+                m_painter.drawImage(p[VL_WREL32(DcjRec, w4, w12, -2)] - 21, p[VL_WREL32(DcjRec, w8, w12, -1)] - 14, bmp_dcjdq0);
             } else {
                 m_painter.setPen(Qt::black);
                 m_painter.setBrush(Qt::NoBrush);
-                m_painter.Rectangle(p[-2], p[-1] - 4, p[-2] + 16, p[-1] + 10);
-                m_painter.moveTo(p[-2] + 13, p[-1] - 1);
-                m_painter.lineTo(p[-2] + 21, p[-1] - 1);
-                m_painter.moveTo(p[-2] + 13, p[-1] + 6);
-                m_painter.lineTo(p[-2] + 21, p[-1] + 6);
-                m_painter.moveTo(p[-2] + 2, p[-1] - 1);
-                m_painter.lineTo(p[-2] - 17, p[-1] - 1);
-                m_painter.moveTo(p[-2] + 2, p[-1] + 6);
-                m_painter.lineTo(p[-2] - 5, p[-1] + 6);
-                m_painter.moveTo(p[-2] + 3, p[-1] - 1);
-                m_painter.lineTo(p[-2] + 3, p[-1] + 6);
-                m_painter.moveTo(p[-2] - 17, p[-1] - 1);
-                m_painter.lineTo(p[-2] - 17, p[-1] + 15);
-                m_painter.moveTo(p[-2] - 5, p[-1] + 6);
-                m_painter.lineTo(p[-2] - 5, p[-1] + 15);
-                m_painter.moveTo(p[-2] + 19, p[-1] - 2);
-                m_painter.lineTo(p[-2] + 19, p[-1]);
-                m_painter.moveTo(p[-2] + 19, p[-1] + 5);
-                m_painter.lineTo(p[-2] + 19, p[-1] + 7);
-                m_painter.moveTo(p[-2] - 18, p[-1] + 13);
-                m_painter.lineTo(p[-2] - 16, p[-1] + 13);
-                m_painter.moveTo(p[-2] - 6, p[-1] + 13);
-                m_painter.lineTo(p[-2] - 4, p[-1] + 13);
+                m_painter.Rectangle(p[VL_WREL32(DcjRec, w4, w12, -2)], p[VL_WREL32(DcjRec, w8, w12, -1)] - 4, p[VL_WREL32(DcjRec, w4, w12, -2)] + 16, p[VL_WREL32(DcjRec, w8, w12, -1)] + 10);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 13, p[VL_WREL32(DcjRec, w8, w12, -1)] - 1);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 21, p[VL_WREL32(DcjRec, w8, w12, -1)] - 1);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 13, p[VL_WREL32(DcjRec, w8, w12, -1)] + 6);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 21, p[VL_WREL32(DcjRec, w8, w12, -1)] + 6);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 2, p[VL_WREL32(DcjRec, w8, w12, -1)] - 1);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 17, p[VL_WREL32(DcjRec, w8, w12, -1)] - 1);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 2, p[VL_WREL32(DcjRec, w8, w12, -1)] + 6);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 5, p[VL_WREL32(DcjRec, w8, w12, -1)] + 6);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 3, p[VL_WREL32(DcjRec, w8, w12, -1)] - 1);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 3, p[VL_WREL32(DcjRec, w8, w12, -1)] + 6);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 17, p[VL_WREL32(DcjRec, w8, w12, -1)] - 1);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 17, p[VL_WREL32(DcjRec, w8, w12, -1)] + 15);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 5, p[VL_WREL32(DcjRec, w8, w12, -1)] + 6);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 5, p[VL_WREL32(DcjRec, w8, w12, -1)] + 15);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 19, p[VL_WREL32(DcjRec, w8, w12, -1)] - 2);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 19, p[VL_WREL32(DcjRec, w8, w12, -1)]);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 19, p[VL_WREL32(DcjRec, w8, w12, -1)] + 5);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 19, p[VL_WREL32(DcjRec, w8, w12, -1)] + 7);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 18, p[VL_WREL32(DcjRec, w8, w12, -1)] + 13);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 16, p[VL_WREL32(DcjRec, w8, w12, -1)] + 13);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 6, p[VL_WREL32(DcjRec, w8, w12, -1)] + 13);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 4, p[VL_WREL32(DcjRec, w8, w12, -1)] + 13);
             }
-        } else if (p[2] == 1) {
+        } else if (p[VL_WREL32(DcjRec, w20, w12, 2)] == 1) {
             if (show_sign == 0) {
-                m_painter.drawImage(p[-2] - 21, p[-1] - 14, bmp_dcjdq1);
+                m_painter.drawImage(p[VL_WREL32(DcjRec, w4, w12, -2)] - 21, p[VL_WREL32(DcjRec, w8, w12, -1)] - 14, bmp_dcjdq1);
             } else {
                 m_painter.setPen(Qt::black);
                 m_painter.setBrush(Qt::NoBrush);
                 m_painter.setPenWidth(2);
-                m_painter.Rectangle(p[-2], p[-1] - 4, p[-2] + 16, p[-1] + 10);
-                m_painter.moveTo(p[-2] + 13, p[-1] - 1);
-                m_painter.lineTo(p[-2] + 21, p[-1] - 1);
-                m_painter.moveTo(p[-2] + 13, p[-1] + 6);
-                m_painter.lineTo(p[-2] + 21, p[-1] + 6);
-                m_painter.moveTo(p[-2] + 2, p[-1] - 1);
-                m_painter.lineTo(p[-2] - 17, p[-1] - 1);
-                m_painter.moveTo(p[-2] + 2, p[-1] + 6);
-                m_painter.lineTo(p[-2] - 5, p[-1] + 6);
-                m_painter.moveTo(p[-2] + 3, p[-1] - 1);
-                m_painter.lineTo(p[-2] + 3, p[-1] + 6);
-                m_painter.moveTo(p[-2] - 17, p[-1] - 1);
-                m_painter.lineTo(p[-2] - 17, p[-1] + 15);
-                m_painter.moveTo(p[-2] - 5, p[-1] + 6);
-                m_painter.lineTo(p[-2] - 5, p[-1] + 15);
-                m_painter.moveTo(p[-2] + 19, p[-1] - 2);
-                m_painter.lineTo(p[-2] + 19, p[-1]);
-                m_painter.moveTo(p[-2] + 19, p[-1] + 5);
-                m_painter.lineTo(p[-2] + 19, p[-1] + 7);
-                m_painter.moveTo(p[-2] - 18, p[-1] + 13);
-                m_painter.lineTo(p[-2] - 16, p[-1] + 13);
-                m_painter.moveTo(p[-2] - 6, p[-1] + 13);
-                m_painter.lineTo(p[-2] - 4, p[-1] + 13);
+                m_painter.Rectangle(p[VL_WREL32(DcjRec, w4, w12, -2)], p[VL_WREL32(DcjRec, w8, w12, -1)] - 4, p[VL_WREL32(DcjRec, w4, w12, -2)] + 16, p[VL_WREL32(DcjRec, w8, w12, -1)] + 10);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 13, p[VL_WREL32(DcjRec, w8, w12, -1)] - 1);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 21, p[VL_WREL32(DcjRec, w8, w12, -1)] - 1);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 13, p[VL_WREL32(DcjRec, w8, w12, -1)] + 6);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 21, p[VL_WREL32(DcjRec, w8, w12, -1)] + 6);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 2, p[VL_WREL32(DcjRec, w8, w12, -1)] - 1);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 17, p[VL_WREL32(DcjRec, w8, w12, -1)] - 1);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 2, p[VL_WREL32(DcjRec, w8, w12, -1)] + 6);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 5, p[VL_WREL32(DcjRec, w8, w12, -1)] + 6);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 3, p[VL_WREL32(DcjRec, w8, w12, -1)] - 1);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 3, p[VL_WREL32(DcjRec, w8, w12, -1)] + 6);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 17, p[VL_WREL32(DcjRec, w8, w12, -1)] - 1);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 17, p[VL_WREL32(DcjRec, w8, w12, -1)] + 15);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 5, p[VL_WREL32(DcjRec, w8, w12, -1)] + 6);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 5, p[VL_WREL32(DcjRec, w8, w12, -1)] + 15);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 19, p[VL_WREL32(DcjRec, w8, w12, -1)] - 2);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 19, p[VL_WREL32(DcjRec, w8, w12, -1)]);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 19, p[VL_WREL32(DcjRec, w8, w12, -1)] + 5);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] + 19, p[VL_WREL32(DcjRec, w8, w12, -1)] + 7);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 18, p[VL_WREL32(DcjRec, w8, w12, -1)] + 13);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 16, p[VL_WREL32(DcjRec, w8, w12, -1)] + 13);
+                m_painter.moveTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 6, p[VL_WREL32(DcjRec, w8, w12, -1)] + 13);
+                m_painter.lineTo(p[VL_WREL32(DcjRec, w4, w12, -2)] - 4, p[VL_WREL32(DcjRec, w8, w12, -1)] + 13);
                 m_painter.setPenWidth(1);
             }
         }
-        if (p[1] == 1) {
-            QString s = QString::number(*(double*)&p[3], 'g', 6);
+        if (p[VL_WREL32(DcjRec, w16, w12, 1)] == 1) {
+            QString s = QString::number(*(double*)&p[VL_WREL32(DcjRec, d24, w12, 3)], 'g', 6);
             m_painter.setPen(Qt::blue);
             m_painter.setBrush(Qt::NoBrush);
-            m_painter.TextOut(p[-2] - 20, p[-1] - 35,
+            m_painter.TextOut(p[VL_WREL32(DcjRec, w4, w12, -2)] - 20, p[VL_WREL32(DcjRec, w8, w12, -1)] - 35,
                               tr("\xcf\xdf\xc8\xa6\xb5\xe7\xd7\xe8") + ": " + s + " " + tr("\xc5\xb7\xc4\xb7"));
-            s = QString::number(*(double*)&p[5], 'g', 6);
+            s = QString::number(*(double*)&p[VL_WREL32(DcjRec, d32, w12, 5)], 'g', 6);
             m_painter.setPen(Qt::blue);
             m_painter.setBrush(Qt::NoBrush);
-            m_painter.TextOut(p[-2] - 20, p[-1] - 22,
+            m_painter.TextOut(p[VL_WREL32(DcjRec, w4, w12, -2)] - 20, p[VL_WREL32(DcjRec, w8, w12, -1)] - 22,
                               tr("\xce\xfc\xba\xcf\xb5\xe7\xc1\xf7:") + s + tr("\xb0\xb2\xc5\xe0"));
         }
         if (adjust_key == 81 && i == just_obj_no) {
             m_painter.setBrush(Qt::NoBrush);
             m_painter.setPen(Qt::red);
-            m_painter.Rectangle(p[-2] - 21, p[-1] - 14, p[-2] + 21, p[-1] + 14);
+            m_painter.Rectangle(p[VL_WREL32(DcjRec, w4, w12, -2)] - 21, p[VL_WREL32(DcjRec, w8, w12, -1)] - 14, p[VL_WREL32(DcjRec, w4, w12, -2)] + 21, p[VL_WREL32(DcjRec, w8, w12, -1)] + 14);
         }
         if (show_sign == 0) {
             QPen pen = m_painter.pen();
@@ -2658,14 +2659,14 @@ void VLEDraw::Draw_dcjdq()
             m_painter.setPen(Qt::black);
             m_painter.setBrush(Qt::yellow);
             m_painter.setPenWidth(1);
-            m_painter.Ellipse(p[-2] + p[8] - 3, p[-1] + p[9] - 3,
-                              p[-2] + p[8] + 3, p[-1] + p[9] + 3);
-            m_painter.Ellipse(p[-2] + p[11] - 3, p[-1] + p[12] - 3,
-                              p[-2] + p[11] + 3, p[-1] + p[12] + 3);
-            m_painter.Ellipse(p[-2] + p[15] - 3, p[-1] + p[16] - 3,
-                              p[-2] + p[15] + 3, p[-1] + p[16] + 3);
-            m_painter.Ellipse(p[-2] + p[18] - 3, p[-1] + p[19] - 3,
-                              p[-2] + p[18] + 3, p[-1] + p[19] + 3);
+            m_painter.Ellipse(p[VL_WREL32(DcjRec, w4, w12, -2)] + p[VL_WREL32(DcjRec, w44, w12, 8)] - 3, p[VL_WREL32(DcjRec, w8, w12, -1)] + p[VL_WREL32(DcjRec, w48, w12, 9)] - 3,
+                              p[VL_WREL32(DcjRec, w4, w12, -2)] + p[VL_WREL32(DcjRec, w44, w12, 8)] + 3, p[VL_WREL32(DcjRec, w8, w12, -1)] + p[VL_WREL32(DcjRec, w48, w12, 9)] + 3);
+            m_painter.Ellipse(p[VL_WREL32(DcjRec, w4, w12, -2)] + p[VL_WREL32(DcjRec, w56, w12, 11)] - 3, p[VL_WREL32(DcjRec, w8, w12, -1)] + p[VL_WREL32(DcjRec, w60, w12, 12)] - 3,
+                              p[VL_WREL32(DcjRec, w4, w12, -2)] + p[VL_WREL32(DcjRec, w56, w12, 11)] + 3, p[VL_WREL32(DcjRec, w8, w12, -1)] + p[VL_WREL32(DcjRec, w60, w12, 12)] + 3);
+            m_painter.Ellipse(p[VL_WREL32(DcjRec, w4, w12, -2)] + p[VL_WREL32(DcjRec, w72, w12, 15)] - 3, p[VL_WREL32(DcjRec, w8, w12, -1)] + p[VL_WREL32(DcjRec, w76, w12, 16)] - 3,
+                              p[VL_WREL32(DcjRec, w4, w12, -2)] + p[VL_WREL32(DcjRec, w72, w12, 15)] + 3, p[VL_WREL32(DcjRec, w8, w12, -1)] + p[VL_WREL32(DcjRec, w76, w12, 16)] + 3);
+            m_painter.Ellipse(p[VL_WREL32(DcjRec, w4, w12, -2)] + p[VL_WREL32(DcjRec, w84, w12, 18)] - 3, p[VL_WREL32(DcjRec, w8, w12, -1)] + p[VL_WREL32(DcjRec, w88, w12, 19)] - 3,
+                              p[VL_WREL32(DcjRec, w4, w12, -2)] + p[VL_WREL32(DcjRec, w84, w12, 18)] + 3, p[VL_WREL32(DcjRec, w8, w12, -1)] + p[VL_WREL32(DcjRec, w88, w12, 19)] + 3);
             m_painter.setPen(pen);
             m_painter.setBrush(brush);
         }
@@ -3488,20 +3489,20 @@ void VLEDraw::Draw_heihezi()
      * draws with a black outline. The per-entry colour rec[5] (@+20) is the solid
      * brush fill (0 = black — createHeiHeZi never sets it; the save/load may). */
     int* rec = heihezi;              /* s1 — the 100×28 B array */
-    int* const end = heihezi + 700;  /* the +2800 B bound (100 × 7 ints) */
+    int* const end = heihezi + 100 * VL_WSIZE32(HhzRec, 7);  /* the +2800 B bound (100 × 7 ints) */
 
     for (;;) {
-        if (rec[0] == 0)             /* CHECK — the flag @+0; break on 0 */
+        if (rec[VL_WOFF32(HhzRec, w0, 0)] == 0)             /* CHECK — the flag @+0; break on 0 */
             break;
         m_painter.setPen(Qt::black);      /* [gp-22480] = Qt::black */
         {
-            QColor c(rec[5]);             /* the QRgb ctor — rec[+20] */
+            QColor c(rec[VL_WOFF32(HhzRec, w20, 5)]);             /* the QRgb ctor — rec[+20] */
             QBrush b(c, Qt::SolidPattern);   /* the style = 1 (li a2,1) */
             m_painter.setBrush(b);
         }   /* ~QBrush(b) + ~QColor — the vendor's ~QBrush @0x55f6ec */
-        m_painter.Rectangle(rec[1], rec[2], rec[1] + rec[3],
-                            rec[2] + rec[4]);   /* x, y, x+w, y+h */
-        rec += 7;                     /* the 28-B stride */
+        m_painter.Rectangle(rec[VL_WOFF32(HhzRec, w4, 1)], rec[VL_WOFF32(HhzRec, w8, 2)], rec[VL_WOFF32(HhzRec, w4, 1)] + rec[VL_WOFF32(HhzRec, w12, 3)],
+                            rec[VL_WOFF32(HhzRec, w8, 2)] + rec[VL_WOFF32(HhzRec, w16, 4)]);   /* x, y, x+w, y+h */
+        rec += VL_WSIZE32(HhzRec, 7);                     /* the 28-B stride */
         if (rec == end)               /* the +2800 bound */
             break;
     }

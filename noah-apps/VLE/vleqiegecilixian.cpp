@@ -16,14 +16,13 @@
 #include <stdlib.h>        /* getenv */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes. */
-extern int fact_two_obj[15600];
+#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
+#include "vlcanvasdata.h"  /* fact_two_obj (int view), FtoObj */
 extern int just_obj_no;
-/* The fields this dialog touches. The struct form (not byte offsets)
- * matters: it stops GCC from hoisting the +264 address. */
-struct FtoRec { int w[3]; int show; char p0[216]; double d232; char p1[24];
-                double d264; double d272; double d280; char p2[24]; };
-#define FTO_SHOW(i) (((FtoRec*)fact_two_obj)[i].show)
-#define FTO_D(i, o) (((FtoRec*)fact_two_obj)[i].d##o)
+/* Member access on the record type (not byte offsets) matters: it stops
+ * GCC from hoisting the +264 address. */
+#define FTO_SHOW(i) (((FtoObj*)fact_two_obj)[i].show)
+#define FTO_D(i, o) (((FtoObj*)fact_two_obj)[i].d##o)
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */

@@ -22,12 +22,10 @@
 int judge_name(const QString&);   /* vlecanvasview.cpp */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes. */
-extern int fact_two_obj[15600];
+#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
+#include "vlcanvasdata.h"  /* fact_two_obj (int view), FtoObj */
 extern int just_obj_no;
-/* The fields this dialog touches (see vleqiegecilixian.cpp). */
-struct FtoRec { QString name; int w1[2]; int show; char p0[216]; double d232;
-                double d240; char p1[8]; double d256; double d264; char p2[40]; };
-#define FTO(i)      (((FtoRec*)fact_two_obj)[i])
+#define FTO(i)      (((FtoObj*)fact_two_obj)[i])
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */

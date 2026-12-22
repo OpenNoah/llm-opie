@@ -9,22 +9,37 @@
 #include <qstring.h>
 #include <qstringlist.h>
 
+#include "vlrecoff.h"   /* VL_OFF, VL_OFF32, VL_ILP32, ... */
+
+/* One pic record (16 B; createTuPian, moveOther). vlecanvasview.cpp
+ * asks for it with VL_WANT_PICOBJ; 64-bit builds always get it. On the
+ * 32-bit build vledraw.cpp uses VL_WOFF32 instead (one more type there
+ * changes gcc 4.1's output). */
+#if defined(VL_WANT_PICOBJ) || defined(VL_HOST64)
+class QImage;
+struct PicObj {
+    QImage* img;   /* +0 */
+    int     x, y;  /* +4/+8 */
+    int     flag;  /* +12 */
+};
+#endif
+
 extern int jie_dot_no;
 /* The record arrays as int views. vldlk.cpp, which defines them with
  * their record types, defines VL_DATA_DEFINITIONS and declares them
  * itself. */
 #ifndef VL_DATA_DEFINITIONS
-extern int heihezi[700];
-extern int fact_hdbzq[2800];
-extern int fact_3_15vbiao[7200];
-extern int fact_06_3abiao[7200];
-extern int fact_ddszkg[1300];
-extern int dianxian[106000];
-extern int zhu_shi_s[1400];
+extern int heihezi[VL_DIM32(700)];
+extern int fact_hdbzq[VL_DIM32(2800)];
+extern int fact_3_15vbiao[VL_DIM32(7200)];
+extern int fact_06_3abiao[VL_DIM32(7200)];
+extern int fact_ddszkg[VL_DIM32(1300)];
+extern int dianxian[VL_DIM32(106000)];
+extern int zhu_shi_s[VL_DIM32(1400)];
 #ifndef VL_FTO_AS_RECORD
-extern int fact_two_obj[15600];
+extern int fact_two_obj[VL_DIM32(15600)];
 #endif
-extern int fact_dcjdq[1700];
+extern int fact_dcjdq[VL_DIM32(1700)];
 #endif
 extern int dianzu[10000];
 extern int I;

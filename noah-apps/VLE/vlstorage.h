@@ -55,7 +55,9 @@ private:
     void delVLData(tagVLData* d);
     void newVLData(tagVLData* d, long size);
 
-    /* The header, read and written as 64 raw bytes. */
+    /* The header, read and written as 64 raw bytes. The offsets are
+     * 32-bit in the file: `int`, not the vendor's `long` (the same on
+     * MIPS; long is 8 bytes on 64-bit hosts). */
     char      m_magic[6];      /* +0  "NOAHVL" */
     uchar     m_version;       /* +6  5 from the ctor; open needs <= 4 */
     uchar     m_b7;            /* +7  1; open needs <= 1 */
@@ -64,8 +66,8 @@ private:
     uchar     m_encVersion;    /* +10 1; open needs <= 1 */
     uchar     m_b11;           /* +11 0 */
     char      m_author[20];    /* +12 "Carl Van" after save */
-    long      m_offset[4];     /* +32 info, data, res, unused (-1) */
-    long      m_end;           /* +48 end of res */
+    int       m_offset[4];     /* +32 info, data, res, unused (-1) */
+    int       m_end;           /* +48 end of res */
     uchar     m_key;           /* +52 the vlEncrypt key, 0xff if none */
     uchar     m_reserved[11];  /* +53 0xff */
 

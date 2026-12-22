@@ -15,12 +15,14 @@
 /* vlecanvasview.cpp: 100 black boxes of 7 words, viewed as rows. Word
  * 0 is the in-use flag, 1..4 the rectangle, 5 the colour and 6 the
  * password QString. */
-extern int heihezi[700];
+#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
+#include "vlrecords.h"     /* HhzRec */
+extern int heihezi[VL_DIM32(700)];
 extern int just_obj_no;
 /* The two forms reproduce the vendor's addressing: the colour store is
  * row-based (j*28 + 20 computed late), the password word-based. */
-#define HHZ(i)     (((int (*)[7])heihezi)[i])
-#define HHZ_PWD(i) (*(QString*)(void*)&heihezi[(i) * 7 + 6])
+#define HHZ(i)     (((int (*)[VL_WSIZE(HhzRec)])heihezi)[i])
+#define HHZ_PWD(i) (*(QString*)(void*)&heihezi[(i) * VL_WSIZE(HhzRec) + VL_WOFF(HhzRec, s24)])
 
 /* The TU's static initialiser: the nk2public picture directory at
  * 0x647C00, unused here. */
@@ -41,7 +43,7 @@ vleHeiHeZi::vleHeiHeZi(QWidget* parent, const char* name)
     m_fontW = YI_FONT_WIDTH;
     m_colorLabel = new QLabel(tr("\xd1\xd5\xc9\xab:"), this);      /* 颜色: */
     m_colorLabel->setGeometry(10, 15, m_fontW * 3, m_fontH);
-    m_color = new vlColorLabel(QColor((QRgb)HHZ(just_obj_no)[5]), this);
+    m_color = new vlColorLabel(QColor((QRgb)HHZ(just_obj_no)[VL_WOFF(HhzRec, w20)]), this);
     m_color->setGeometry(m_colorLabel->x() + m_colorLabel->width(), 15,
                          m_fontW * 3, m_fontH + 4);
     int y = m_fontH + 30;
@@ -71,7 +73,7 @@ void vleHeiHeZi::clieckOk()
     int c = m_color->getColor().red() * 65536
             + m_color->getColor().green() * 256
             + m_color->getColor().blue();
-    HHZ(j)[5] = c;
+    HHZ(j)[VL_WOFF(HhzRec, w20)] = c;
     accept();
 }
 

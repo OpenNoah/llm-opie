@@ -14,11 +14,11 @@
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes. +12 is the
  * show-parameters flag, +248 the fuse's maximum current (double). */
-extern int fact_two_obj[15600];
+#include "vlcanvasdata.h"  /* fact_two_obj (int view), FtoObj */
 extern int just_obj_no;
-#define FTO(i)       ((char*)fact_two_obj + (i) * 312)
-#define FTO_SHOW(i)  (*(int*)(FTO(i) + 12))
-#define FTO_AMP(i)   (*(double*)(FTO(i) + 248))
+#define FTO(i)       ((char*)fact_two_obj + (i) * VL_SIZE(FtoObj))
+#define FTO_SHOW(i)  (*(int*)(FTO(i) + VL_OFF(FtoObj, show)))
+#define FTO_AMP(i)   (*(double*)(FTO(i) + VL_OFF(FtoObj, d248)))
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */

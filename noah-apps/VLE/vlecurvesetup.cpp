@@ -10,7 +10,8 @@
 #include <qpushbutton.h>
 #include <stdlib.h>        /* getenv */
 
-extern int fun_graph[960];   /* word 17: record 0 in use */
+#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
+#include "vlfungraph.h"   /* fun_graph (int view), FunGraphRec */   /* word 17: record 0 in use */
 
 /* The TU's static initialiser 0x4B630C: the nk2public picture
  * directory at 0x647CA0, unused here. */
@@ -19,7 +20,7 @@ static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"
 void VLECurveSetup::saveData()
 {
     if (m_baseAttr->saveData() && m_relVarb->saveData()) {
-        fun_graph[17] = 1;
+        fun_graph[VL_WOFF(FunGraphRec, inUse)] = 1;
         accept();
     }
 }

@@ -27,18 +27,13 @@ extern QString PICS_PATH;         /* vlfile.cpp */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes, and the
  * 滑动变阻器 table of 224-byte records. */
-extern int fact_two_obj[15600];
+#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
+#include "vlcanvasdata.h"  /* fact_two_obj (int view), FtoObj */
 extern int fact_hdbzq[];
+#include "vlrecords.h"     /* HdbRec */
 extern int just_obj_no;
-/* The fields this dialog touches (see vleqiegecilixian.cpp). */
-struct FtoRec { QString name; int w1[2]; int show; char p0[216]; double d232;
-                double d240; double d248; double d256; double d264; double d272;
-                char p1[32]; };
-#define FTO(i)      (((FtoRec*)fact_two_obj)[i])
-struct HdRec { QString name; int w1[2]; int i12; int show; int w2; double d24;
-               double d32; double d40; double d48; double d56; double d64;
-               double d72; char p0[144]; };
-#define HD(i)       (((HdRec*)fact_hdbzq)[i])
+#define FTO(i)      (((FtoObj*)fact_two_obj)[i])
+#define HD(i)       (((HdbRec*)fact_hdbzq)[i])
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -154,7 +149,7 @@ void vleDianZu::createHuaDong(QWidget* w)
     y += dy;
     m_show = new QCheckBox(tr("\xcf\xd4\xca\xbe\xb2\xce\xca\xfd"), w);  /* 显示参数 */
     m_show->setGeometry(15, y, m_fontW * 4, m_fontH);
-    m_show->setChecked(HD(just_obj_no).show);
+    m_show->setChecked(HD(just_obj_no).w16);
 }
 
 void vleDianZu::createPuTong(QWidget* w)
@@ -267,7 +262,7 @@ void vleDianZu::clieckOk()
         break;
     case DZ_HUADONG:
         p = p / 100.0;
-        HD(just_obj_no).i12 = 1;
+        HD(just_obj_no).w12 = 1;
         HD(just_obj_no).d24 = r;
         HD(just_obj_no).d48 = 0.0;
         HD(just_obj_no).d56 = 0.0;
@@ -293,7 +288,7 @@ void vleDianZu::clieckOk()
     if (m_type == DZ_HUADONG) {
         changeBlName(HD(just_obj_no).name, name);
         HD(just_obj_no).name = name;
-        HD(just_obj_no).show = m_show->isChecked();
+        HD(just_obj_no).w16 = m_show->isChecked();
     } else {
         changeBlName(FTO(just_obj_no).name, name);
         FTO(just_obj_no).name = name;

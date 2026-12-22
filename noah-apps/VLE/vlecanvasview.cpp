@@ -13,8 +13,9 @@
 #include <qpixmap.h>
 #include <qtimer.h>
 #include <qpaintdevice.h>   /* bitBlt */
-#include <qpaintevent.h>
-#include <qmouseevent.h>
+/* (the former <qpaintevent.h>/<qmouseevent.h> includes named headers that
+ * Qt 2.3 does not have; gcc 4.1 -MMD skipped them silently. QPaintEvent and
+ * QMouseEvent come from qevent.h via qwidget.h.) */
 #include <qstringlist.h>  /* QStringList (saveToFile/openFromFile's lists) */
 #include <qimage.h>       /* QImage (the blob load/save) */
 #include <qpopupmenu.h>   /* QPopupMenu (procLongPress's long-press menu — 8fp) */
@@ -37,6 +38,7 @@
 #include "vlebulbchoice.h"     /* createDengPao */
 #include "vleyibiaopan.h"      /* the meter create* */
 #include "vlnmfilebrowser.h"   /* createTuPian */
+#define VL_WANT_PICOBJ          /* PicObj (the pic record) */
 #include "vlcanvasdata.h"     /* shared with vldlk.cpp */
 #include "vlfungraph.h"       /* FunGraphRec (mouseMoveEvent) */
 #include <string.h>   /* memset (initGlobalVar) */
@@ -110,7 +112,7 @@ void new_all_data();   /* defined after fact_dcjdq (below) */
  * de pool (0x5D0000). This key retires the "unresolved .got slot" blocker
  * class for good. */
 
-extern int bmp_fact_two_obj[];   /* @0x6485C0 — the 200-QImage* array; the
+extern long bmp_fact_two_obj[];   /* @0x6485C0 — the 200-QImage* array; the
                                   * globals-block definition (int[200]) is
                                   * BELOW — the image-turn functions (which
                                   * predate the globals block) need it here
@@ -199,14 +201,14 @@ extern int creat_key;       /* @0x7656E8 (4 B) — the createObject/setKey key (
 extern int adjust_key;      /* @0x7656EC (4 B) */
 extern int jie_dot_no;      /* @0x7656F0 (4 B) — do_found_lian2's counter */
 extern int just_obj_no;     /* @0x7656F4 (4 B) — the dianxian[] index */
-extern int heihezi[700];    /* @0x7656F8 (2800 B = 100 × 28) — the black-box object
+extern int heihezi[VL_DIM32(700)];    /* @0x7656F8 (2800 B = 100 × 28) — the black-box object
                         array: {flag@0, x@4, y@8, w@12, h@16, QString name@24}
                         per object (findHeiHeZi's hit test; openHeiHeZi's
                         name check — 8fD) */
 /* fact_two_obj: FtoObj[200] (vlcanvasdata.h) @0x7677C8 (62400 B = 200 × 312) — the two-object
                              fact array (repairObject/turnObject's — the
                              per-entry fields: state@8, ?@16 — the model round) */
-extern int fact_hdbzq[2800];     /* @0x779A68 (11200 B = 50 × 224) — the 滑动变阻器
+extern int fact_hdbzq[VL_DIM32(2800)];     /* @0x779A68 (11200 B = 50 × 224) — the 滑动变阻器
                              (slide rheostat) object array — createBianZhuQi's
                              claim array (8fa; ALSO one of judge_name's six
                              scan arrays — the decl lives HERE (not in the
@@ -216,24 +218,24 @@ extern int fact_hdbzq[2800];     /* @0x779A68 (11200 B = 50 × 224) — the 滑�
                              deleteObject/saveDataList read the same layout
                              (224*just_obj_no indexing, +96/+124/+128/+156,
                              the +12 flag clear) */
-extern int fact_3_15vbiao[7200]; /* @0x7EDAA8 (28800 B = 200 × 144) — the 伏特表
+extern int fact_3_15vbiao[VL_DIM32(7200)]; /* @0x7EDAA8 (28800 B = 200 × 144) — the 伏特表
                              (voltmeter) object array — createPuTongFuTeBiao's
                              claim array (8fg; ALSO one of judge_name's six
                              scan arrays — moved HERE in 8fg so the
                              create-family + initPuTongFuTeBiaoJieXianZhu can
                              use it): flag@+32, +4/+8 = raw584/588, name@+0,
                              jd fields @+40..124, +36 = 4 (the success path) */
-extern int fact_06_3abiao[7200]; /* @0x7F4B28 (28800 B = 200 × 144) — the sibling
+extern int fact_06_3abiao[VL_DIM32(7200)]; /* @0x7F4B28 (28800 B = 200 × 144) — the sibling
                              144-B array (the 0.6-3A 表 family — createPuTongAnPeiBiao's
                              claim target per the vendor @0x550060 — NOT a
                              skeleton method yet; ALSO a judge_name scan array
                              — moved HERE in 8fg for symmetry) */
-extern int fact_ddszkg[1300];    /* @0x776B88 (5200 B = 50 × 104) — the 电磁继电器-family
+extern int fact_ddszkg[VL_DIM32(1300)];    /* @0x776B88 (5200 B = 50 × 104) — the 电磁继电器-family
                              104-B array (a judge_name scan array — MOVED UP in
                              8fp so procLongPress's ID 5/6/7 cases can use it:
                              +20 = the state field (1/2/0); haveAdjustedObject's
                              == 71 case reads +4/+8) */
-extern int dianxian[106000];     /* @0x77C628 (424000 B = 500 × 848 — the stride-848 wire array —
+extern int dianxian[VL_DIM32(106000)];     /* @0x77C628 (424000 B = 500 × 848 — the stride-848 wire array —
                              the §38eg HLS blueprint's; do_found_lian2's
                              marker fields: +4, +820, +824 = the counter) */
 int dianxian_lian1;       /* @0x648378 (4 B) — zeroed by do_found_lian2 +
@@ -246,12 +248,13 @@ extern int dianzu[10000];        /* the vendor symbol name (was anon40000, 2026-
                              found_first_jie checks == 1 → early exit +
                              sets it to 1), +24 = the endpoint value
                              (the wire's end1/end2 source) */
-int pic[800];             /* @0x648934 (3200 B) — the PICTURE entry array:
+int pic[200 * VL_WSIZE(PicObj)];  /* 200 PicObj records, as ints.
+                             @0x648934 (3200 B) — the PICTURE entry array:
                              200 × 16-B entries {A@0 (12 B — the QImage-like
                              image), B@12 (4 B — the ptr — NULL-checked)} —
                              saveToFile's loop (entries @pic+12..pic+3196,
                              the end = pic+3212) */
-extern int zhu_shi_s[1400];     /* @0x7661E8 (5600 B = 100 × 56) — the NOTE
+extern int zhu_shi_s[VL_DIM32(1400)];     /* @0x7661E8 (5600 B = 100 × 56) — the NOTE
                              array (vleNoteEdit::createData's — the 8gW
                              find_obj_to_move phase 3 + new_all_data's
                              L2 note-list): flag@+0, x1@+4, y1@+8,
@@ -298,12 +301,16 @@ int old_y;                /* @0x64836C (4 B) */
 int d_x;                  /* @0x648370 (4 B) — the drag delta x (haveAdjustedObject's G1: the case paths store raw584 - d_x; the move family shares it) */
 int d_y;                  /* @0x648374 (4 B) — the drag delta y (G2 — raw588 - d_y) */
 int moving;               /* @0x64837C (4 B) — the move-family flag (haveAdjustedObject CLEARS it first — the 8fm entry store) */
-extern int fun_graph[960];       /* @0x7FBBA8 (3840 B = 10 × 384) — the function-
+extern int fun_graph[VL_DIM32(960)];       /* @0x7FBBA8 (3840 B = 10 × 384) — the function-
                              graph entries: {+24 float(-60.0 init), +28
                              float(60.0), +68 flag, +72 int, +76 int — the
                              createQuXian claim writes them} */
-int fun_graph_map[10];    /* @0x6488E0 (40 B = 10 ptrs) — the QImage* map
-                             (createQuXian: fun_graph_map[i] = new QImage) */
+long fun_graph_map[10];    /* @0x6488E0 (40 B = 10 ptrs) — the QImage* map
+                             (createQuXian: fun_graph_map[i] = new QImage).
+                             `long`, not int, so a pointer fits on 64-bit
+                             hosts. QImage* itself changes gcc 4.1's output
+                             (the declaration effect, notes 16); long does
+                             not. */
 int make_heihezi;         /* @0x648380 (4 B) — createHeiHeZi's claim flag */
 int heihezi_x1;           /* @0x648384 (4 B) — createHeiHeZi's point (raw584) */
 int heihezi_y1;           /* @0x648388 (4 B) — (raw588) */
@@ -361,7 +368,8 @@ int dianxian_y;                 /* @0x6483AC (4 B) — the wire-anchor Y (the
 int need_redo;            /* @0x6484CC (4 B) — the redraw-request flag (8fp:
                              procLongPress's case tails set 1; the readers
                              are the update/move family) */
-int bmp_fact_two_obj[200]; /* @0x6485C0 (800 B = 200 QImage* ptrs) — the
+long bmp_fact_two_obj[200]; /* (long: see fun_graph_map)
+                              @0x6485C0 (800 B = 200 QImage* ptrs) — the
                               fact_two_obj image map (createJiuLiuFaDianJi/
                               createQuXian-family + the 79 referencing sites) */
 
@@ -447,13 +455,13 @@ QImage bmp_deng[11];
  * factors them out into this free function (which READS the +8 type). */
 void initWeiAnBiaoJieXianZhu(int i)
 {
-    int* e = (int*)((char*)fact_two_obj + i * 312);
-    if (e[2] == 2) {
-        e[10] = 17;  e[11] = 25;  e[26] = -18; e[27] = 25;   /* +40/44, +104/108 */
-        e[12] = 17;  e[13] = 25;  e[28] = -18; e[29] = 25;   /* +48/52, +112/116 */
+    int* e = (int*)((char*)fact_two_obj + i * VL_SIZE32(FtoObj, 312));
+    if (e[VL_WOFF32(FtoObj, flag, 2)] == 2) {
+        e[VL_WOFF32(FtoObj, pal[0], 10)] = 17;  e[VL_WOFF32(FtoObj, pal[1], 11)] = 25;  e[VL_WOFF32(FtoObj, pal[16], 26)] = -18; e[VL_WOFF32(FtoObj, pal[17], 27)] = 25;   /* +40/44, +104/108 */
+        e[VL_WOFF32(FtoObj, pal[2], 12)] = 17;  e[VL_WOFF32(FtoObj, pal[3], 13)] = 25;  e[VL_WOFF32(FtoObj, pal[18], 28)] = -18; e[VL_WOFF32(FtoObj, pal[19], 29)] = 25;   /* +48/52, +112/116 */
     } else {
-        e[10] = -18; e[11] = 25;  e[26] = 17;  e[27] = 25;
-        e[12] = -18; e[13] = 25;  e[28] = 17;  e[29] = 25;
+        e[VL_WOFF32(FtoObj, pal[0], 10)] = -18; e[VL_WOFF32(FtoObj, pal[1], 11)] = 25;  e[VL_WOFF32(FtoObj, pal[16], 26)] = 17;  e[VL_WOFF32(FtoObj, pal[17], 27)] = 25;
+        e[VL_WOFF32(FtoObj, pal[2], 12)] = -18; e[VL_WOFF32(FtoObj, pal[3], 13)] = 25;  e[VL_WOFF32(FtoObj, pal[18], 28)] = 17;  e[VL_WOFF32(FtoObj, pal[19], 29)] = 25;
     }
 }
 
@@ -469,15 +477,15 @@ void initWeiAnBiaoJieXianZhu(int i)
  * terminal palette) — for the 144-B entry array. */
 void initPuTongFuTeBiaoJieXianZhu(int i)
 {
-    int* e = (int*)((char*)fact_3_15vbiao + i * 144);
-    if (e[8] == 1) {           /* +32 — the type getType() wrote */
-        e[11] = -18; e[12] = 25;              /* +44/+48 */
-        e[17] = 3;    e[18] = 25;             /* +68/+72 */
-        e[20] = 16;   e[21] = 25;             /* +80/+84 */
+    int* e = (int*)((char*)fact_3_15vbiao + i * VL_SIZE32(F3Rec, 144));
+    if (e[VL_WOFF32(F3Rec, w32, 8)] == 1) {           /* +32 — the type getType() wrote */
+        e[VL_WOFF32(F3Rec, w44, 11)] = -18; e[VL_WOFF32(F3Rec, w48, 12)] = 25;              /* +44/+48 */
+        e[VL_WOFF32(F3Rec, w68, 17)] = 3;    e[VL_WOFF32(F3Rec, w72, 18)] = 25;             /* +68/+72 */
+        e[VL_WOFF32(F3Rec, w80, 20)] = 16;   e[VL_WOFF32(F3Rec, w84, 21)] = 25;             /* +80/+84 */
     } else {
-        e[11] = 18;  e[12] = 25;              /* +44/+48 */
-        e[17] = -3;   e[18] = 25;             /* +68/+72 */
-        e[20] = -18;  e[21] = 25;             /* +80/+84 */
+        e[VL_WOFF32(F3Rec, w44, 11)] = 18;  e[VL_WOFF32(F3Rec, w48, 12)] = 25;              /* +44/+48 */
+        e[VL_WOFF32(F3Rec, w68, 17)] = -3;   e[VL_WOFF32(F3Rec, w72, 18)] = 25;             /* +68/+72 */
+        e[VL_WOFF32(F3Rec, w80, 20)] = -18;  e[VL_WOFF32(F3Rec, w84, 21)] = 25;             /* +80/+84 */
     }
 }
 
@@ -497,26 +505,24 @@ void initPuTongFuTeBiaoJieXianZhu(int i)
  * function itself is type-general.) */
 void initPuTongAnPeiBiaoJieXianZhu(int i)
 {
-    int* e = (int*)((char*)fact_06_3abiao + i * 144);
-    if (e[8] == 1) {           /* +32 — the type */
-        e[11] = -18; e[12] = 25;              /* +44/+48 */
-        e[17] = 16;   e[18] = 25;             /* +68/+72 */
-        e[20] = 3;    e[21] = 25;             /* +80/+84 */
+    int* e = (int*)((char*)fact_06_3abiao + i * VL_SIZE32(F3Rec, 144));
+    if (e[VL_WOFF32(F3Rec, w32, 8)] == 1) {           /* +32 — the type */
+        e[VL_WOFF32(F3Rec, w44, 11)] = -18; e[VL_WOFF32(F3Rec, w48, 12)] = 25;              /* +44/+48 */
+        e[VL_WOFF32(F3Rec, w68, 17)] = 16;   e[VL_WOFF32(F3Rec, w72, 18)] = 25;             /* +68/+72 */
+        e[VL_WOFF32(F3Rec, w80, 20)] = 3;    e[VL_WOFF32(F3Rec, w84, 21)] = 25;             /* +80/+84 */
     } else {
-        e[11] = 18;  e[12] = 25;              /* +44/+48 */
-        e[17] = -18; e[18] = 25;              /* +68/+72 */
-        e[20] = -4;  e[21] = 25;              /* +80/+84 */
+        e[VL_WOFF32(F3Rec, w44, 11)] = 18;  e[VL_WOFF32(F3Rec, w48, 12)] = 25;              /* +44/+48 */
+        e[VL_WOFF32(F3Rec, w68, 17)] = -18; e[VL_WOFF32(F3Rec, w72, 18)] = 25;              /* +68/+72 */
+        e[VL_WOFF32(F3Rec, w80, 20)] = -4;  e[VL_WOFF32(F3Rec, w84, 21)] = 25;              /* +80/+84 */
     }
 }
 
 
-/* One pic record (16 B; createTuPian, moveOther). */
-struct PicObj {
-    QImage* img;   /* +0 */
-    int     x, y;  /* +4/+8 */
-    int     flag;  /* +12 */
-};
 #define PIC(i)      ((*(PicObj (*)[200])pic)[i])
+/* The QImage* slot of a pic record: the vendor reads and writes it
+ * through the int view (`((QImage**)pic)[i * 4]`, `pic[i * 4] = 0`),
+ * which is right only with 4-byte pointers; 64-bit builds use PIC(i).img
+ * (VL_ILP32: PIC(i).img itself changes gcc 4.1's output for this file). */
 
 
 /* loadFactImage — @0x58DC40 (2044 B). Resets the record's picture to a
@@ -888,7 +894,7 @@ void makeFactImageTurn2(int i, bool b)
 {
     if (b)
         *(QImage*)bmp_fact_two_obj[i] = objmap.copy();
-    switch (FTO_I[i * 78 + 2]) {
+    switch (FTO_I[i * VL_WSIZE32(FtoObj, 78) + VL_WOFF32(FtoObj, flag, 2)]) {
     case 3:
         makeFactImageTurn_90(i);
         makeFactImageTurn_180(i);
@@ -908,10 +914,10 @@ void makeFactImageTurn2(int i, bool b)
 
 void makeFactImageTurn(int i)
 {
-    int* e = (int*)((char*)fact_two_obj + i * 312);
-    int type = e[1];                   /* +4 */
+    int* e = (int*)((char*)fact_two_obj + i * VL_SIZE32(FtoObj, 312));
+    int type = e[VL_WOFF32(FtoObj, type, 1)];                   /* +4 */
     if (type == 22 || type == 24) {
-        if (e[2] == 3) {               /* +8 — the state == 3 check */
+        if (e[VL_WOFF32(FtoObj, flag, 2)] == 3) {               /* +8 — the state == 3 check */
             makeFactImageTurn_90(i);   /* the STUB free functions */
             makeFactImageTurn_180(i);
             makeFactImageTurn_90(i);
@@ -935,7 +941,7 @@ void makeFactImageTurn(int i)
 void make_fact_two_obj_pic(int i)
 {
     if (((QImage**)bmp_fact_two_obj)[i] == 0)
-        bmp_fact_two_obj[i] = (int)new QImage;
+        bmp_fact_two_obj[i] = (long)new QImage;
     loadFactImage(i);
     switch (FOBJ(i).type) {
     case 1: case 2: case 6: case 13: case 14: case 21: case 22:
@@ -976,9 +982,9 @@ void free_all_data()
             delete fo[i];
             fo[i] = 0;
         }
-        if (((QImage**)pic)[i * 4]) {      /* the 16-B entry's +0 field */
-            delete ((QImage**)pic)[i * 4];
-            ((QImage**)pic)[i * 4] = 0;
+        if (VL_ILP32(((QImage**)pic)[i * 4], PIC(i).img)) {      /* the 16-B entry's +0 field */
+            delete VL_ILP32(((QImage**)pic)[i * 4], PIC(i).img);
+            VL_ILP32(((QImage**)pic)[i * 4], PIC(i).img) = 0;
         }
     }
 }
@@ -1541,8 +1547,11 @@ void VLECanvasView::newProject()
      * stepRepaint() (THE TAIL CALL — jr t9; the signal emit). */
     stop();
     {
-        int* r = (int*)((char*)this + 76);   /* the rect {left, top, right, bottom} */
-        m_screen.resize(r[2] - r[0] + 1, r[3] - r[1] + 1);
+        /* the vendor reads QWidget::crect (+76 {left, top, right,
+         * bottom}); width()/height() elsewhere (VL_ILP32) */
+        int* r = (int*)((char*)this + 76);
+        m_screen.resize(VL_ILP32(r[2] - r[0] + 1, width()),
+                        VL_ILP32(r[3] - r[1] + 1, height()));
     }
     m_bgColor = 0xff7d7d7d;
     *(int*)(void*)&m_coords576[0] = 0;     /* +576 (the machine's order: before the resizes) */
@@ -1559,7 +1568,7 @@ void VLECanvasView::newProject()
     {
         int jon = just_obj_no;
         dianxian_lian1 = 0;                /* [gp-32036] → 0x648378 */
-        dianxian[jon * 212 + 204] = 0;     /* dianxian[jon]+816, before
+        dianxian[jon * VL_WSIZE32(DxRec, 212) + VL_WOFF32(DxRec, w816, 204)] = 0;     /* dianxian[jon]+816, before
                                               auto_make_dotxy (Ghidra) */
         auto_make_dotxy();
     }
@@ -1637,30 +1646,30 @@ void VLECanvasView::procLongPress()
              * (2026-12-19; no effect on the result either way). */
             creat_key = 0;
             dianxian_lian1 = 0;
-            ((int (*)[212])dianxian)[just_obj_no][204] = 0;   /* dianxian[jon]+816 */
+            ((int (*)[VL_WSIZE32(DxRec, 212)])dianxian)[just_obj_no][VL_WOFF32(DxRec, w816, 204)] = 0;   /* dianxian[jon]+816 */
             auto_make_dotxy();
             m_original.resize(0, 0);
             redraw();
             break;
         case 4: {
-            int* e = (int*)((char*)fact_two_obj + just_obj_no * 312);
-            e[4] = 0;                         /* +16 */
+            int* e = (int*)((char*)fact_two_obj + just_obj_no * VL_SIZE32(FtoObj, 312));
+            e[VL_WOFF32(FtoObj, w16, 4)] = 0;                         /* +16 */
             need_redo = 1;
             redraw();
             m_bgFlag = 1;
             break;
         }
         case 5: {
-            int* e = (int*)((char*)fact_ddszkg + just_obj_no * 104);
-            e[5] = 1;                         /* +20 */
+            int* e = (int*)((char*)fact_ddszkg + just_obj_no * VL_SIZE32(DdsRec, 104));
+            e[VL_WOFF32(DdsRec, w20, 5)] = 1;                         /* +20 */
             need_redo = 1;
             redraw();
             m_bgFlag = 1;
             break;
         }
         case 6: {
-            int* e = (int*)((char*)fact_ddszkg + just_obj_no * 104);
-            e[5] = 2;                         /* +20 */
+            int* e = (int*)((char*)fact_ddszkg + just_obj_no * VL_SIZE32(DdsRec, 104));
+            e[VL_WOFF32(DdsRec, w20, 5)] = 2;                         /* +20 */
             need_redo = 1;
             redraw();
             m_bgFlag = 1;
@@ -1668,11 +1677,11 @@ void VLECanvasView::procLongPress()
         }
         case 7:
             if (adjust_key == 7) {
-                int* e = (int*)((char*)fact_two_obj + just_obj_no * 312);
-                e[4] = 1;                     /* +16 */
+                int* e = (int*)((char*)fact_two_obj + just_obj_no * VL_SIZE32(FtoObj, 312));
+                e[VL_WOFF32(FtoObj, w16, 4)] = 1;                     /* +16 */
             } else if (adjust_key == 71) {
-                int* e = (int*)((char*)fact_ddszkg + just_obj_no * 104);
-                e[5] = 0;                     /* +20 */
+                int* e = (int*)((char*)fact_ddszkg + just_obj_no * VL_SIZE32(DdsRec, 104));
+                e[VL_WOFF32(DdsRec, w20, 5)] = 0;                     /* +20 */
             }
             need_redo = 1;
             redraw();
@@ -1795,14 +1804,14 @@ void VLECanvasView::initPopupMenu()
         return;
     }
     if (adjust_key == 7) {
-        int* e = (int*)((char*)fact_two_obj + just_obj_no * 312);
-        if (e[4] == 1)           /* the +16 state field: 1 → 闭合 */
+        int* e = (int*)((char*)fact_two_obj + just_obj_no * VL_SIZE32(FtoObj, 312));
+        if (e[VL_WOFF32(FtoObj, w16, 4)] == 1)           /* the +16 state field: 1 → 闭合 */
             m_ptr208->insertItem(tr(GBK_BIHE_MENU), 4, -1);
         else
             m_ptr208->insertItem(tr(GBK_DAKAI_MENU), 7, -1);
     } else if (adjust_key == 71) {
-        int* e = (int*)((char*)fact_ddszkg + just_obj_no * 104);
-        int v = e[5];            /* the +20 state field */
+        int* e = (int*)((char*)fact_ddszkg + just_obj_no * VL_SIZE32(DdsRec, 104));
+        int v = e[VL_WOFF32(DdsRec, w20, 5)];            /* the +20 state field */
         if (v == 0) {
             m_ptr208->insertItem(tr(GBK_XIANGZUOBIHE), 5, -1);
             m_ptr208->insertItem(tr(GBK_XIANGYOUBIHE), 6, -1);
@@ -1969,14 +1978,15 @@ void deal_pic_data()
      * The vendor copies with lwl/lwr (alignment unknown), which is what
      * GCC emits for memcpy on char* addresses (2026-12-19). */
     for (int i = 0; i < 200; i++) {
-        if (pic[i * 4 + 3] == 0) {
-            if (((QImage**)pic)[i * 4]) {
-                delete ((QImage**)pic)[i * 4];
-                pic[i * 4] = 0;
+        if (pic[i * VL_WSIZE(PicObj) + VL_WOFF(PicObj, flag)] == 0) {
+            if (VL_ILP32(((QImage**)pic)[i * 4], PIC(i).img)) {
+                delete VL_ILP32(((QImage**)pic)[i * 4], PIC(i).img);
+                VL_ILP32(pic[i * 4] = 0, (PIC(i).img = 0, 0));
             }
             for (int k = i; k < 200; k++) {
-                memcpy((char*)pic + k * 16, (char*)pic + (k + 1) * 16, 16);
-                if (pic[(k + 1) * 4 + 3] == 0)
+                memcpy((char*)pic + k * VL_SIZE(PicObj),
+                       (char*)pic + (k + 1) * VL_SIZE(PicObj), VL_SIZE(PicObj));
+                if (pic[(k + 1) * VL_WSIZE(PicObj) + VL_WOFF(PicObj, flag)] == 0)
                     break;
             }
             return;
@@ -2050,18 +2060,18 @@ void deal_fact_two_obj_data()
         s = myallbl.b[v].s40.left(myallbl.b[v].s40.find(" "));              \
         if (s == (objname)) {                                               \
             for (int g = 0; g < 10; g++) {                                  \
-                if (fun_graph[g * 96 + 17] == 0)    /* +68 inUse */         \
+                if (fun_graph[g * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, inUse, 17)] == 0)    /* +68 inUse */         \
                     break;                                                  \
                 for (int m = 0; m < 5; m++)         /* +128 xName[m] */     \
-                    if (*(QString*)(void*)&fun_graph[g * 96 + 32 + m]       \
+                    if (*(QString*)(void*)&fun_graph[g * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, xName, 32) + m * VL_WSIZE(QString)]       \
                         == myallbl.b[v].name) {                             \
-                        fun_graph[g * 96 + 21] = 0; /* +84 runState */      \
+                        fun_graph[g * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, runState, 21)] = 0; /* +84 runState */      \
                         break;                                              \
                     }                                                       \
                 for (int m = 0; m < 5; m++)         /* +148 yName[m] */     \
-                    if (*(QString*)(void*)&fun_graph[g * 96 + 37 + m]       \
+                    if (*(QString*)(void*)&fun_graph[g * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, yName, 37) + m * VL_WSIZE(QString)]       \
                         == myallbl.b[v].name) {                             \
-                        fun_graph[g * 96 + 21] = 0;                         \
+                        fun_graph[g * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, runState, 21)] = 0;                         \
                         break;                                              \
                     }                                                       \
             }                                                               \
@@ -2085,9 +2095,9 @@ void deal_fact_two_obj_data()
     }
 /* Free every wire with either end on one of the listed terminal ids. */
 #define RW(arr, stride, j, off) (*(int*)((char*)(arr) + (j) * (stride) + (off)))
-#define DX_MODE(k)  ((int (*)[212])dianxian)[k][205]
-#define DX_END1(k)  ((int (*)[212])dianxian)[k][2]
-#define DX_END2(k)  ((int (*)[212])dianxian)[k][3]
+#define DX_MODE(k)  ((int (*)[VL_WSIZE32(DxRec, 212)])dianxian)[k][VL_WOFF32(DxRec, mode, 205)]
+#define DX_END1(k)  ((int (*)[VL_WSIZE32(DxRec, 212)])dianxian)[k][VL_WOFF32(DxRec, w8, 2)]
+#define DX_END2(k)  ((int (*)[VL_WSIZE32(DxRec, 212)])dianxian)[k][VL_WOFF32(DxRec, w12, 3)]
 void VLECanvasView::deleteObject()
 {
     QString s;
@@ -2113,97 +2123,97 @@ void VLECanvasView::deleteObject()
         for (k = 0; k < 500; k++) {
             if (DX_MODE(k) == 0)
                 break;
-            if (DX_END1(k) == RW(fact_3_15vbiao, 144, just_obj_no, 40)
-                || DX_END1(k) == RW(fact_3_15vbiao, 144, just_obj_no, 64)
-                || DX_END1(k) == RW(fact_3_15vbiao, 144, just_obj_no, 76)
-                || DX_END2(k) == RW(fact_3_15vbiao, 144, just_obj_no, 40)
-                || DX_END2(k) == RW(fact_3_15vbiao, 144, just_obj_no, 64)
-                || DX_END2(k) == RW(fact_3_15vbiao, 144, just_obj_no, 76)) {
+            if (DX_END1(k) == RW(fact_3_15vbiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w40, 40))
+                || DX_END1(k) == RW(fact_3_15vbiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w64, 64))
+                || DX_END1(k) == RW(fact_3_15vbiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w76, 76))
+                || DX_END2(k) == RW(fact_3_15vbiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w40, 40))
+                || DX_END2(k) == RW(fact_3_15vbiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w64, 64))
+                || DX_END2(k) == RW(fact_3_15vbiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w76, 76))) {
                 DX_MODE(k) = 0;
                 deal_dianxian_data();
                 k--;
             }
         }
-        RW(fact_3_15vbiao, 144, just_obj_no, 32) = 0;
-        DELETE_VARIABLES_OF(*(QString*)(void*)((char*)fact_3_15vbiao + just_obj_no * 144));
+        RW(fact_3_15vbiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w32, 32)) = 0;
+        DELETE_VARIABLES_OF(*(QString*)(void*)((char*)fact_3_15vbiao + just_obj_no * VL_SIZE32(F3Rec, 144)));
         deal_fact_3_15vbiao_data();
         break;
     case 51:                            /* 电流表 (fact_06_3abiao, 144 B) */
         for (k = 0; k < 500; k++) {
             if (DX_MODE(k) == 0)
                 break;
-            if (DX_END1(k) == RW(fact_06_3abiao, 144, just_obj_no, 40)
-                || DX_END1(k) == RW(fact_06_3abiao, 144, just_obj_no, 64)
-                || DX_END1(k) == RW(fact_06_3abiao, 144, just_obj_no, 76)
-                || DX_END2(k) == RW(fact_06_3abiao, 144, just_obj_no, 40)
-                || DX_END2(k) == RW(fact_06_3abiao, 144, just_obj_no, 64)
-                || DX_END2(k) == RW(fact_06_3abiao, 144, just_obj_no, 76)) {
+            if (DX_END1(k) == RW(fact_06_3abiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w40, 40))
+                || DX_END1(k) == RW(fact_06_3abiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w64, 64))
+                || DX_END1(k) == RW(fact_06_3abiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w76, 76))
+                || DX_END2(k) == RW(fact_06_3abiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w40, 40))
+                || DX_END2(k) == RW(fact_06_3abiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w64, 64))
+                || DX_END2(k) == RW(fact_06_3abiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w76, 76))) {
                 DX_MODE(k) = 0;
                 deal_dianxian_data();
                 k--;
             }
         }
-        RW(fact_06_3abiao, 144, just_obj_no, 32) = 0;
-        DELETE_VARIABLES_OF(*(QString*)(void*)((char*)fact_06_3abiao + just_obj_no * 144));
+        RW(fact_06_3abiao, VL_SIZE32(F3Rec, 144), just_obj_no, VL_OFF32(F3Rec, w32, 32)) = 0;
+        DELETE_VARIABLES_OF(*(QString*)(void*)((char*)fact_06_3abiao + just_obj_no * VL_SIZE32(F3Rec, 144)));
         deal_fact_06_3abiao_data();
         break;
     case 12:                            /* 滑动变阻器 (fact_hdbzq, 224 B) */
         for (k = 0; k < 500; k++) {
             if (DX_MODE(k) == 0)
                 break;
-            if (DX_END1(k) == RW(fact_hdbzq, 224, just_obj_no, 96)
-                || DX_END1(k) == RW(fact_hdbzq, 224, just_obj_no, 124)
-                || DX_END1(k) == RW(fact_hdbzq, 224, just_obj_no, 128)
-                || DX_END1(k) == RW(fact_hdbzq, 224, just_obj_no, 156)
-                || DX_END2(k) == RW(fact_hdbzq, 224, just_obj_no, 96)
-                || DX_END2(k) == RW(fact_hdbzq, 224, just_obj_no, 124)
-                || DX_END2(k) == RW(fact_hdbzq, 224, just_obj_no, 128)
-                || DX_END2(k) == RW(fact_hdbzq, 224, just_obj_no, 156)) {
+            if (DX_END1(k) == RW(fact_hdbzq, VL_SIZE32(HdbRec, 224), just_obj_no, VL_OFF32(HdbRec, w96, 96))
+                || DX_END1(k) == RW(fact_hdbzq, VL_SIZE32(HdbRec, 224), just_obj_no, VL_OFF32(HdbRec, w124, 124))
+                || DX_END1(k) == RW(fact_hdbzq, VL_SIZE32(HdbRec, 224), just_obj_no, VL_OFF32(HdbRec, w128, 128))
+                || DX_END1(k) == RW(fact_hdbzq, VL_SIZE32(HdbRec, 224), just_obj_no, VL_OFF32(HdbRec, w156, 156))
+                || DX_END2(k) == RW(fact_hdbzq, VL_SIZE32(HdbRec, 224), just_obj_no, VL_OFF32(HdbRec, w96, 96))
+                || DX_END2(k) == RW(fact_hdbzq, VL_SIZE32(HdbRec, 224), just_obj_no, VL_OFF32(HdbRec, w124, 124))
+                || DX_END2(k) == RW(fact_hdbzq, VL_SIZE32(HdbRec, 224), just_obj_no, VL_OFF32(HdbRec, w128, 128))
+                || DX_END2(k) == RW(fact_hdbzq, VL_SIZE32(HdbRec, 224), just_obj_no, VL_OFF32(HdbRec, w156, 156))) {
                 DX_MODE(k) = 0;
                 deal_dianxian_data();
                 k--;
             }
         }
-        RW(fact_hdbzq, 224, just_obj_no, 12) = 0;
-        DELETE_VARIABLES_OF(*(QString*)(void*)((char*)fact_hdbzq + just_obj_no * 224));
+        RW(fact_hdbzq, VL_SIZE32(HdbRec, 224), just_obj_no, VL_OFF32(HdbRec, w12, 12)) = 0;
+        DELETE_VARIABLES_OF(*(QString*)(void*)((char*)fact_hdbzq + just_obj_no * VL_SIZE32(HdbRec, 224)));
         deal_fact_hdbzq_data();
         break;
     case 71:                            /* fact_ddszkg, 104 B */
         for (k = 0; k < 500; k++) {
             if (DX_MODE(k) == 0)
                 break;
-            if (DX_END1(k) == RW(fact_ddszkg, 104, just_obj_no, 24)
-                || DX_END1(k) == RW(fact_ddszkg, 104, just_obj_no, 36)
-                || DX_END1(k) == RW(fact_ddszkg, 104, just_obj_no, 56)
-                || DX_END2(k) == RW(fact_ddszkg, 104, just_obj_no, 24)
-                || DX_END2(k) == RW(fact_ddszkg, 104, just_obj_no, 36)
-                || DX_END2(k) == RW(fact_ddszkg, 104, just_obj_no, 56)) {
+            if (DX_END1(k) == RW(fact_ddszkg, VL_SIZE32(DdsRec, 104), just_obj_no, VL_OFF32(DdsRec, w24, 24))
+                || DX_END1(k) == RW(fact_ddszkg, VL_SIZE32(DdsRec, 104), just_obj_no, VL_OFF32(DdsRec, w36, 36))
+                || DX_END1(k) == RW(fact_ddszkg, VL_SIZE32(DdsRec, 104), just_obj_no, VL_OFF32(DdsRec, w56, 56))
+                || DX_END2(k) == RW(fact_ddszkg, VL_SIZE32(DdsRec, 104), just_obj_no, VL_OFF32(DdsRec, w24, 24))
+                || DX_END2(k) == RW(fact_ddszkg, VL_SIZE32(DdsRec, 104), just_obj_no, VL_OFF32(DdsRec, w36, 36))
+                || DX_END2(k) == RW(fact_ddszkg, VL_SIZE32(DdsRec, 104), just_obj_no, VL_OFF32(DdsRec, w56, 56))) {
                 DX_MODE(k) = 0;
                 deal_dianxian_data();
                 k--;
             }
         }
-        RW(fact_ddszkg, 104, just_obj_no, 12) = 0;
+        RW(fact_ddszkg, VL_SIZE32(DdsRec, 104), just_obj_no, VL_OFF32(DdsRec, w12, 12)) = 0;
         deal_fact_ddszkg_data();
         break;
     case 81:                            /* fact_dcjdq, 136 B */
         for (k = 0; k < 500; k++) {
             if (DX_MODE(k) == 0)
                 break;
-            if (DX_END1(k) == RW(fact_dcjdq, 136, just_obj_no, 40)
-                || DX_END1(k) == RW(fact_dcjdq, 136, just_obj_no, 52)
-                || DX_END1(k) == RW(fact_dcjdq, 136, just_obj_no, 68)
-                || DX_END1(k) == RW(fact_dcjdq, 136, just_obj_no, 80)
-                || DX_END2(k) == RW(fact_dcjdq, 136, just_obj_no, 40)
-                || DX_END2(k) == RW(fact_dcjdq, 136, just_obj_no, 52)
-                || DX_END2(k) == RW(fact_dcjdq, 136, just_obj_no, 68)
-                || DX_END2(k) == RW(fact_dcjdq, 136, just_obj_no, 80)) {
+            if (DX_END1(k) == RW(fact_dcjdq, VL_SIZE32(DcjRec, 136), just_obj_no, VL_OFF32(DcjRec, w40, 40))
+                || DX_END1(k) == RW(fact_dcjdq, VL_SIZE32(DcjRec, 136), just_obj_no, VL_OFF32(DcjRec, w52, 52))
+                || DX_END1(k) == RW(fact_dcjdq, VL_SIZE32(DcjRec, 136), just_obj_no, VL_OFF32(DcjRec, w68, 68))
+                || DX_END1(k) == RW(fact_dcjdq, VL_SIZE32(DcjRec, 136), just_obj_no, VL_OFF32(DcjRec, w80, 80))
+                || DX_END2(k) == RW(fact_dcjdq, VL_SIZE32(DcjRec, 136), just_obj_no, VL_OFF32(DcjRec, w40, 40))
+                || DX_END2(k) == RW(fact_dcjdq, VL_SIZE32(DcjRec, 136), just_obj_no, VL_OFF32(DcjRec, w52, 52))
+                || DX_END2(k) == RW(fact_dcjdq, VL_SIZE32(DcjRec, 136), just_obj_no, VL_OFF32(DcjRec, w68, 68))
+                || DX_END2(k) == RW(fact_dcjdq, VL_SIZE32(DcjRec, 136), just_obj_no, VL_OFF32(DcjRec, w80, 80))) {
                 DX_MODE(k) = 0;
                 deal_dianxian_data();
                 k--;
             }
         }
-        RW(fact_dcjdq, 136, just_obj_no, 12) = 0;
+        RW(fact_dcjdq, VL_SIZE32(DcjRec, 136), just_obj_no, VL_OFF32(DcjRec, w12, 12)) = 0;
         deal_fact_dcjdq_data();
         break;
     case 1000:                          /* a note */
@@ -2411,7 +2421,7 @@ void VLECanvasView::procObjectAttribute()
  * Only the contiguous used prefix of each array is scanned (vendor). */
 extern QString DATA_PATH;   /* vlfile.cpp */
 /* The record whose +8 flag p points at. */
-#define REC(p)      ((FtoObj*)((int*)(p) - 2))
+#define REC(p)      ((FtoObj*)((int*)(p) - VL_WOFF32(FtoObj, flag, 2)))
 void VLECanvasView::procTiming()
 {
     update_t();
@@ -2435,7 +2445,7 @@ void VLECanvasView::procTiming()
     if (need_redo == 1) {
         doing();
     } else {
-        for (p = &FOBJ(0).flag; p != &FOBJ(200).flag; p += 78) {
+        for (p = &FOBJ(0).flag; p != &FOBJ(200).flag; p += VL_WSIZE32(FtoObj, 78)) {
             if (*p == 0)
                 break;
             if (fabs(REC(p)->d304) > 1e7
@@ -2472,7 +2482,7 @@ void VLECanvasView::procTiming()
             }
         }
     }
-    for (p = &FOBJ(0).flag; p != &FOBJ(200).flag; p += 78) {
+    for (p = &FOBJ(0).flag; p != &FOBJ(200).flag; p += VL_WSIZE32(FtoObj, 78)) {
         if (*p == 0)
             break;
         if (REC(p)->type == 62 && REC(p)->d256 != 0.0
@@ -2488,7 +2498,7 @@ void VLECanvasView::procTiming()
     }
     m_mp3.stop();
 coils:
-    for (p = &FOBJ(0).flag; p != &FOBJ(200).flag; p += 78) {
+    for (p = &FOBJ(0).flag; p != &FOBJ(200).flag; p += VL_WSIZE32(FtoObj, 78)) {
         if (*p == 0)
             break;
         if (REC(p)->type == 91 && fabs(REC(p)->d240) > 1e-05) {
@@ -2514,8 +2524,10 @@ void VLECanvasView::redraw()
     m_screen.fill(backgroundColor());
     m_draw.redraw(m_screen);
     {
-        int* r = (int*)((char*)this + 76);   /* the rect {left, top, right, bottom} */
-        repaint(0, 0, r[2] - r[0] + 1, r[3] - r[1] + 1, 0);
+        /* QWidget::crect (+76); width()/height() elsewhere (VL_ILP32) */
+        int* r = (int*)((char*)this + 76);
+        repaint(0, 0, VL_ILP32(r[2] - r[0] + 1, width()),
+                VL_ILP32(r[3] - r[1] + 1, height()), 0);
     }
 }
 
@@ -2588,7 +2600,7 @@ void VLECanvasView::setKey(E_CREATE_KEY key)
     if (creat_key == -1) {
         int jon = just_obj_no;
         dianxian_lian1 = 0;
-        dianxian[jon * 212 + 204] = 0;      /* +816 — the wire cleanup */
+        dianxian[jon * VL_WSIZE32(DxRec, 212) + VL_WOFF32(DxRec, w816, 204)] = 0;      /* +816 — the wire cleanup */
         m_original.resize(0, 0);
         creat_key = 0;                      /* the intermediate store */
         auto_make_dotxy();                  /* the STUB */
@@ -2795,11 +2807,11 @@ void VLECanvasView::do_found_lian2()
      * literal (lui 0xff96/ori 0x96fa — QRgb-ish). */
     /* 848-B records (212 ints): ours used 848 ints, and stored the
      * colour into the mode word; the vendor stores mode 1 (2026-12-18). */
-    int* e = dianxian + just_obj_no * 212;
-    e[1] = 0xff9696fa;              /* +4 */
+    int* e = dianxian + just_obj_no * VL_WSIZE32(DxRec, 212);
+    e[VL_WOFF32(DxRec, w4, 1)] = 0xff9696fa;              /* +4 */
     jie_dot_no = jie_dot_no + 1;
-    e[206] = jie_dot_no;            /* +824 — the counter */
-    e[205] = 1;                     /* +820 — the mode */
+    e[VL_WOFF32(DxRec, w824, 206)] = jie_dot_no;            /* +824 — the counter */
+    e[VL_WOFF32(DxRec, mode, 205)] = 1;                     /* +820 — the mode */
     dianxian_lian1 = 0;
     m_original.resize(0, 0);        /* the tail */
 }
@@ -2868,15 +2880,15 @@ void VLECanvasView::turnObject()
 
 /* heihezi[] record access as rows of 7 words (+0 flag, +4..+16 the
  * rectangle, +20 colour, +24 the password QString). */
-#define HHZ(i)     (((int (*)[7])heihezi)[i])
-#define HHZ_PWD(i) (*(QString*)(void*)&heihezi[(i) * 7 + 6])
+#define HHZ(i)     (((int (*)[VL_WSIZE32(HhzRec, 7)])heihezi)[i])
+#define HHZ_PWD(i) (*(QString*)(void*)&heihezi[(i) * VL_WSIZE32(HhzRec, 7) + VL_WOFF32(HhzRec, s24, 6)])
 
 /* @0x5253E0. A box without a password is removed at once; otherwise
  * vleInputPassword asks for it and removes the box on a match. */
 void VLECanvasView::openHeiHeZi()
 {
     if (HHZ_PWD(just_obj_no) == "") {
-        HHZ(just_obj_no)[0] = 0;
+        HHZ(just_obj_no)[VL_WOFF32(HhzRec, w0, 0)] = 0;
         deal_heihezi_data();
     } else {
         vleInputPassword dlg(this, 0);
@@ -2899,27 +2911,27 @@ void VLECanvasView::toCreateHeiHeZi()
         return;
     int i;
     for (i = 0; i < 100; i++)
-        if (HHZ(i)[0] == 0)
+        if (HHZ(i)[VL_WOFF32(HhzRec, w0, 0)] == 0)
             break;
     if (i != 100) {
-        HHZ(i)[0] = 1;
+        HHZ(i)[VL_WOFF32(HhzRec, w0, 0)] = 1;
         if (x1 < m_icoords576[2])     /* if/else (fits the vendor's */
-            HHZ(i)[1] = x1;           /* blocks better than ?:) */
+            HHZ(i)[VL_WOFF32(HhzRec, w4, 1)] = x1;           /* blocks better than ?:) */
         else
-            HHZ(i)[1] = m_icoords576[2];
+            HHZ(i)[VL_WOFF32(HhzRec, w4, 1)] = m_icoords576[2];
         if (y1 < m_icoords576[3])
-            HHZ(i)[2] = y1;
+            HHZ(i)[VL_WOFF32(HhzRec, w8, 2)] = y1;
         else
-            HHZ(i)[2] = m_icoords576[3];
-        HHZ(i)[3] = (int)fabs((double)(m_icoords576[2] - x1));
-        HHZ(i)[4] = (int)fabs((double)(m_icoords576[3] - y1));
-        if (HHZ(i)[3] < 5 || HHZ(i)[4] < 5) {
+            HHZ(i)[VL_WOFF32(HhzRec, w8, 2)] = m_icoords576[3];
+        HHZ(i)[VL_WOFF32(HhzRec, w12, 3)] = (int)fabs((double)(m_icoords576[2] - x1));
+        HHZ(i)[VL_WOFF32(HhzRec, w16, 4)] = (int)fabs((double)(m_icoords576[3] - y1));
+        if (HHZ(i)[VL_WOFF32(HhzRec, w12, 3)] < 5 || HHZ(i)[VL_WOFF32(HhzRec, w16, 4)] < 5) {
             NK2MessageBox::warning(this, QString(""),
                 tr("\xc4\xfa\xb4\xb4\xbd\xa8\xb5\xc4\xba\xda\xba\xd0\xd7\xd3\xcc\xab\xd0\xa1,\xb4\xb4\xbd\xa8\xce\xde\xd0\xa7"),
                                           /* 您创建的黑盒子太小,创建无效 */
                 QString::null, QString::null, QString::null, 0, -1);
             just_obj_no = -1;
-            HHZ(i)[0] = 0;
+            HHZ(i)[VL_WOFF32(HhzRec, w0, 0)] = 0;
             make_heihezi = 0;
             creat_key = 0;
             return;
@@ -2928,7 +2940,7 @@ void VLECanvasView::toCreateHeiHeZi()
         vleHeiHeZi dlg(parentWidget(), 0);
         if (dlg.exec() == 0) {
             just_obj_no = -1;
-            HHZ(i)[0] = 0;
+            HHZ(i)[VL_WOFF32(HhzRec, w0, 0)] = 0;
         }
     }
     make_heihezi = 0;
@@ -2966,8 +2978,8 @@ void VLECanvasView::update_v()
     update_t();
     QString s;
     for (int j = 0; j < 200; j++) {
-        int* r = FTO_I + j * 78;
-        if (r[2] == 0)
+        int* r = FTO_I + j * VL_WSIZE32(FtoObj, 78);
+        if (r[VL_WOFF32(FtoObj, flag, 2)] == 0)
             break;   /* a terminated scan: beqz 0x5421B0 → 0x542490 (corrected 2026-12-20, was continue) */
         for (int i = 0; i < myallbl.num; i++) {
             s = myallbl.b[i].s40;
@@ -2977,52 +2989,52 @@ void VLECanvasView::update_v()
             QString name = s.left(k);
             QString prop = s.right(s.length() - k - 1);
             if (name == *(QString*)(void*)r) {
-                switch (r[1]) {
+                switch (r[VL_WOFF32(FtoObj, type, 1)]) {
                 case 1: case 13: case 14: case 61: case 62:
                     if (prop == tr("\xb5\xe7\xd1\xb9"))
-                        myallbl.b[i].value = QString::number(UV_D(r, 288) - UV_D(r, 296));
+                        myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(FtoObj, d288, 288)) - UV_D(r, VL_OFF32(FtoObj, d296, 296)));
                     else if (prop == tr("\xb5\xe7\xc1\xf7"))
-                        myallbl.b[i].value = QString::number(UV_D(r, 304));
+                        myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(FtoObj, d304, 304)));
                     else
-                        myallbl.b[i].value = QString::number(fabs(UV_D(r, 288) - UV_D(r, 296)) * fabs(UV_D(r, 304)));
+                        myallbl.b[i].value = QString::number(fabs(UV_D(r, VL_OFF32(FtoObj, d288, 288)) - UV_D(r, VL_OFF32(FtoObj, d296, 296))) * fabs(UV_D(r, VL_OFF32(FtoObj, d304, 304))));
                     break;
                 case 2: case 21: case 22: case 23: case 24: case 25: case 53:
                     if (prop == tr("\xb5\xe7\xd1\xb9"))
-                        myallbl.b[i].value = QString::number(UV_D(r, 296) - UV_D(r, 288));
+                        myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(FtoObj, d296, 296)) - UV_D(r, VL_OFF32(FtoObj, d288, 288)));
                     else if (prop == tr("\xb5\xe7\xc1\xf7"))
-                        myallbl.b[i].value = QString::number(UV_D(r, 304));
+                        myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(FtoObj, d304, 304)));
                     else
-                        myallbl.b[i].value = QString::number((UV_D(r, 296) - UV_D(r, 288)) * UV_D(r, 304));
+                        myallbl.b[i].value = QString::number((UV_D(r, VL_OFF32(FtoObj, d296, 296)) - UV_D(r, VL_OFF32(FtoObj, d288, 288))) * UV_D(r, VL_OFF32(FtoObj, d304, 304)));
                     break;
                 case 4:
-                    myallbl.b[i].value = QString::number(UV_D(r, 296) - UV_D(r, 288));
+                    myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(FtoObj, d296, 296)) - UV_D(r, VL_OFF32(FtoObj, d288, 288)));
                     break;
                 case 5:
-                    myallbl.b[i].value = QString::number(-UV_D(r, 304));
+                    myallbl.b[i].value = QString::number(-UV_D(r, VL_OFF32(FtoObj, d304, 304)));
                     break;
                 case 6:
                     if (prop == tr("\xb5\xe7\xd1\xb9"))
-                        myallbl.b[i].value = QString::number(UV_D(r, 288) - UV_D(r, 296));
+                        myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(FtoObj, d288, 288)) - UV_D(r, VL_OFF32(FtoObj, d296, 296)));
                     else if (prop == tr("\xb5\xe7\xc1\xf7"))
-                        myallbl.b[i].value = QString::number(UV_D(r, 304));
+                        myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(FtoObj, d304, 304)));
                     else
-                        myallbl.b[i].value = QString::number(fabs(UV_D(r, 288) - UV_D(r, 296)) * fabs(UV_D(r, 304)));
+                        myallbl.b[i].value = QString::number(fabs(UV_D(r, VL_OFF32(FtoObj, d288, 288)) - UV_D(r, VL_OFF32(FtoObj, d296, 296))) * fabs(UV_D(r, VL_OFF32(FtoObj, d304, 304))));
                     break;
                 case 52: case 55:
                     if (prop == tr("\xb5\xe7\xd1\xb9"))
-                        myallbl.b[i].value = QString::number(UV_D(r, 296) - UV_D(r, 288));
+                        myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(FtoObj, d296, 296)) - UV_D(r, VL_OFF32(FtoObj, d288, 288)));
                     else if (prop == tr("\xb5\xe7\xc1\xf7"))
-                        myallbl.b[i].value = QString::number(-UV_D(r, 304));
+                        myallbl.b[i].value = QString::number(-UV_D(r, VL_OFF32(FtoObj, d304, 304)));
                     else
-                        myallbl.b[i].value = QString::number(-(UV_D(r, 296) - UV_D(r, 288)) * UV_D(r, 304));
+                        myallbl.b[i].value = QString::number(-(UV_D(r, VL_OFF32(FtoObj, d296, 296)) - UV_D(r, VL_OFF32(FtoObj, d288, 288))) * UV_D(r, VL_OFF32(FtoObj, d304, 304)));
                     break;
                 }
             }
         }
     }
     for (int j = 0; j < 200; j++) {
-        int* r = fact_3_15vbiao + j * 36;
-        if (r[8] == 0)
+        int* r = fact_3_15vbiao + j * VL_WSIZE32(F3Rec, 36);
+        if (r[VL_WOFF32(F3Rec, w32, 8)] == 0)
             break;   /* a terminated scan: beqz 0x5424A4 → 0x5427FC (corrected 2026-12-20, was continue) */
         for (int i = 0; i < myallbl.num; i++) {
             s = myallbl.b[i].s40;
@@ -3032,27 +3044,27 @@ void VLECanvasView::update_v()
             QString name = s.left(k);
             QString prop = s.right(s.length() - k - 1);
             if (name == *(QString*)(void*)r) {
-                if (fabs(UV_D(r, 104) - UV_D(r, 112)) < 1e-10) {
+                if (fabs(UV_D(r, VL_OFF32(F3Rec, d104, 104)) - UV_D(r, VL_OFF32(F3Rec, d112, 112))) < 1e-10) {
                     if (prop == tr("\xb5\xe7\xd1\xb9"))
-                        myallbl.b[i].value = QString::number(UV_D(r, 96) - UV_D(r, 88));
+                        myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(F3Rec, d96, 96)) - UV_D(r, VL_OFF32(F3Rec, d88, 88)));
                     else if (prop == tr("\xb5\xe7\xc1\xf7"))
-                        myallbl.b[i].value = QString::number((UV_D(r, 96) - UV_D(r, 88)) / UV_D(r, 16));
+                        myallbl.b[i].value = QString::number((UV_D(r, VL_OFF32(F3Rec, d96, 96)) - UV_D(r, VL_OFF32(F3Rec, d88, 88))) / UV_D(r, VL_OFF32(F3Rec, d16, 16)));
                     else
-                        myallbl.b[i].value = QString::number((UV_D(r, 96) - UV_D(r, 88)) * (UV_D(r, 96) - UV_D(r, 88)) / UV_D(r, 16));
+                        myallbl.b[i].value = QString::number((UV_D(r, VL_OFF32(F3Rec, d96, 96)) - UV_D(r, VL_OFF32(F3Rec, d88, 88))) * (UV_D(r, VL_OFF32(F3Rec, d96, 96)) - UV_D(r, VL_OFF32(F3Rec, d88, 88))) / UV_D(r, VL_OFF32(F3Rec, d16, 16)));
                 } else {
                     if (prop == tr("\xb5\xe7\xd1\xb9"))
-                        myallbl.b[i].value = QString::number(UV_D(r, 112) - UV_D(r, 88));
+                        myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(F3Rec, d112, 112)) - UV_D(r, VL_OFF32(F3Rec, d88, 88)));
                     else if (prop == tr("\xb5\xe7\xc1\xf7"))
-                        myallbl.b[i].value = QString::number((UV_D(r, 112) - UV_D(r, 88)) / (UV_D(r, 16) + UV_D(r, 24)));
+                        myallbl.b[i].value = QString::number((UV_D(r, VL_OFF32(F3Rec, d112, 112)) - UV_D(r, VL_OFF32(F3Rec, d88, 88))) / (UV_D(r, VL_OFF32(F3Rec, d16, 16)) + UV_D(r, VL_OFF32(F3Rec, d24, 24))));
                     else
-                        myallbl.b[i].value = QString::number((UV_D(r, 112) - UV_D(r, 88)) * (UV_D(r, 112) - UV_D(r, 88)) / (UV_D(r, 16) + UV_D(r, 24)));
+                        myallbl.b[i].value = QString::number((UV_D(r, VL_OFF32(F3Rec, d112, 112)) - UV_D(r, VL_OFF32(F3Rec, d88, 88))) * (UV_D(r, VL_OFF32(F3Rec, d112, 112)) - UV_D(r, VL_OFF32(F3Rec, d88, 88))) / (UV_D(r, VL_OFF32(F3Rec, d16, 16)) + UV_D(r, VL_OFF32(F3Rec, d24, 24))));
                 }
             }
         }
     }
     for (int j = 0; j < 200; j++) {
-        int* r = fact_06_3abiao + j * 36;
-        if (r[8] == 0)
+        int* r = fact_06_3abiao + j * VL_WSIZE32(F3Rec, 36);
+        if (r[VL_WOFF32(F3Rec, w32, 8)] == 0)
             break;   /* a terminated scan: beqz 0x542810 → 0x542B68 (corrected 2026-12-20, was continue) */
         for (int i = 0; i < myallbl.num; i++) {
             s = myallbl.b[i].s40;
@@ -3062,27 +3074,27 @@ void VLECanvasView::update_v()
             QString name = s.left(k);
             QString prop = s.right(s.length() - k - 1);
             if (name == *(QString*)(void*)r) {
-                if (fabs(UV_D(r, 104) - UV_D(r, 112)) < 1e-10) {
+                if (fabs(UV_D(r, VL_OFF32(F3Rec, d104, 104)) - UV_D(r, VL_OFF32(F3Rec, d112, 112))) < 1e-10) {
                     if (prop == tr("\xb5\xe7\xd1\xb9"))
-                        myallbl.b[i].value = QString::number(UV_D(r, 96) - UV_D(r, 88));
+                        myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(F3Rec, d96, 96)) - UV_D(r, VL_OFF32(F3Rec, d88, 88)));
                     else if (prop == tr("\xb5\xe7\xc1\xf7"))
-                        myallbl.b[i].value = QString::number((UV_D(r, 96) - UV_D(r, 88)) / UV_D(r, 16));
+                        myallbl.b[i].value = QString::number((UV_D(r, VL_OFF32(F3Rec, d96, 96)) - UV_D(r, VL_OFF32(F3Rec, d88, 88))) / UV_D(r, VL_OFF32(F3Rec, d16, 16)));
                     else
-                        myallbl.b[i].value = QString::number((UV_D(r, 96) - UV_D(r, 88)) * (UV_D(r, 96) - UV_D(r, 88)) / UV_D(r, 16));
+                        myallbl.b[i].value = QString::number((UV_D(r, VL_OFF32(F3Rec, d96, 96)) - UV_D(r, VL_OFF32(F3Rec, d88, 88))) * (UV_D(r, VL_OFF32(F3Rec, d96, 96)) - UV_D(r, VL_OFF32(F3Rec, d88, 88))) / UV_D(r, VL_OFF32(F3Rec, d16, 16)));
                 } else {
                     if (prop == tr("\xb5\xe7\xd1\xb9"))
-                        myallbl.b[i].value = QString::number(UV_D(r, 112) - UV_D(r, 88));
+                        myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(F3Rec, d112, 112)) - UV_D(r, VL_OFF32(F3Rec, d88, 88)));
                     else if (prop == tr("\xb5\xe7\xc1\xf7"))
-                        myallbl.b[i].value = QString::number((UV_D(r, 112) - UV_D(r, 88)) / (UV_D(r, 16) + UV_D(r, 24)));
+                        myallbl.b[i].value = QString::number((UV_D(r, VL_OFF32(F3Rec, d112, 112)) - UV_D(r, VL_OFF32(F3Rec, d88, 88))) / (UV_D(r, VL_OFF32(F3Rec, d16, 16)) + UV_D(r, VL_OFF32(F3Rec, d24, 24))));
                     else
-                        myallbl.b[i].value = QString::number((UV_D(r, 112) - UV_D(r, 88)) * (UV_D(r, 112) - UV_D(r, 88)) / (UV_D(r, 16) + UV_D(r, 24)));
+                        myallbl.b[i].value = QString::number((UV_D(r, VL_OFF32(F3Rec, d112, 112)) - UV_D(r, VL_OFF32(F3Rec, d88, 88))) * (UV_D(r, VL_OFF32(F3Rec, d112, 112)) - UV_D(r, VL_OFF32(F3Rec, d88, 88))) / (UV_D(r, VL_OFF32(F3Rec, d16, 16)) + UV_D(r, VL_OFF32(F3Rec, d24, 24))));
                 }
             }
         }
     }
     for (int j = 0; j < 50; j++) {
-        int* r = fact_hdbzq + j * 56;
-        if (r[3] == 0)
+        int* r = fact_hdbzq + j * VL_WSIZE32(HdbRec, 56);
+        if (r[VL_WOFF32(HdbRec, w12, 3)] == 0)
             break;   /* a terminated scan: beqz 0x542B7C → 0x544BC8 (corrected 2026-12-20, was continue) */
         for (int i = 0; i < myallbl.num; i++) {
             s = myallbl.b[i].s40;
@@ -3093,34 +3105,34 @@ void VLECanvasView::update_v()
             QString prop = s.right(s.length() - k - 1);
             if (name == *(QString*)(void*)r) {
                 if (prop == tr("\xd7\xf3\xb5\xe7\xd1\xb9"))
-                    myallbl.b[i].value = QString::number(UV_D(r, 192) - UV_D(r, 160));
+                    myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(HdbRec, d192, 192)) - UV_D(r, VL_OFF32(HdbRec, d160, 160)));
                 else if (prop == tr("\xd7\xf3\xb5\xe7\xc1\xf7")) {
-                    if (UV_D(r, 64) < 1e-10)
+                    if (UV_D(r, VL_OFF32(HdbRec, d64, 64)) < 1e-10)
                         myallbl.b[i].value = "0";
                     else
-                        myallbl.b[i].value = QString::number((UV_D(r, 192) - UV_D(r, 160)) / UV_D(r, 64));
+                        myallbl.b[i].value = QString::number((UV_D(r, VL_OFF32(HdbRec, d192, 192)) - UV_D(r, VL_OFF32(HdbRec, d160, 160))) / UV_D(r, VL_OFF32(HdbRec, d64, 64)));
                 } else if (prop == tr("\xd7\xf3\xb5\xe7\xd7\xe8"))
-                    myallbl.b[i].value = QString::number(UV_D(r, 64));
+                    myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(HdbRec, d64, 64)));
                 else if (prop == tr("\xd3\xd2\xb5\xe7\xd1\xb9"))
-                    myallbl.b[i].value = QString::number(UV_D(r, 216) - UV_D(r, 184));
+                    myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(HdbRec, d216, 216)) - UV_D(r, VL_OFF32(HdbRec, d184, 184)));
                 else if (prop == tr("\xd3\xd2\xb5\xe7\xc1\xf7")) {
-                    if (UV_D(r, 72) < 1e-10)
+                    if (UV_D(r, VL_OFF32(HdbRec, d72, 72)) < 1e-10)
                         myallbl.b[i].value = "0";
                     else
-                        myallbl.b[i].value = QString::number((UV_D(r, 216) - UV_D(r, 184)) / UV_D(r, 72));
+                        myallbl.b[i].value = QString::number((UV_D(r, VL_OFF32(HdbRec, d216, 216)) - UV_D(r, VL_OFF32(HdbRec, d184, 184))) / UV_D(r, VL_OFF32(HdbRec, d72, 72)));
                 } else if (prop == tr("\xd3\xd2\xb5\xe7\xd7\xe8"))
-                    myallbl.b[i].value = QString::number(UV_D(r, 72));
-                else if (UV_D(r, 64) < 1e-10 && UV_D(r, 72) < 1e-10)
+                    myallbl.b[i].value = QString::number(UV_D(r, VL_OFF32(HdbRec, d72, 72)));
+                else if (UV_D(r, VL_OFF32(HdbRec, d64, 64)) < 1e-10 && UV_D(r, VL_OFF32(HdbRec, d72, 72)) < 1e-10)
                     myallbl.b[i].value = "0";
-                else if (UV_D(r, 64) < 1e-10 || UV_D(r, 72) < 1e-10)
+                else if (UV_D(r, VL_OFF32(HdbRec, d64, 64)) < 1e-10 || UV_D(r, VL_OFF32(HdbRec, d72, 72)) < 1e-10)
                     myallbl.b[i].value = QString::number(
-                        (UV_D(r, 192) - UV_D(r, 160) + UV_D(r, 216) - UV_D(r, 184))
-                        * (UV_D(r, 192) - UV_D(r, 160) + UV_D(r, 216) - UV_D(r, 184))
-                        / (UV_D(r, 64) + UV_D(r, 72)));
+                        (UV_D(r, VL_OFF32(HdbRec, d192, 192)) - UV_D(r, VL_OFF32(HdbRec, d160, 160)) + UV_D(r, VL_OFF32(HdbRec, d216, 216)) - UV_D(r, VL_OFF32(HdbRec, d184, 184)))
+                        * (UV_D(r, VL_OFF32(HdbRec, d192, 192)) - UV_D(r, VL_OFF32(HdbRec, d160, 160)) + UV_D(r, VL_OFF32(HdbRec, d216, 216)) - UV_D(r, VL_OFF32(HdbRec, d184, 184)))
+                        / (UV_D(r, VL_OFF32(HdbRec, d64, 64)) + UV_D(r, VL_OFF32(HdbRec, d72, 72))));
                 else {
-                    double a = fabs(UV_D(r, 192) - UV_D(r, 160));
-                    double b = fabs(UV_D(r, 216) - UV_D(r, 184));
-                    myallbl.b[i].value = QString::number(a * a / UV_D(r, 64) + b * b / UV_D(r, 72));
+                    double a = fabs(UV_D(r, VL_OFF32(HdbRec, d192, 192)) - UV_D(r, VL_OFF32(HdbRec, d160, 160)));
+                    double b = fabs(UV_D(r, VL_OFF32(HdbRec, d216, 216)) - UV_D(r, VL_OFF32(HdbRec, d184, 184)));
+                    myallbl.b[i].value = QString::number(a * a / UV_D(r, VL_OFF32(HdbRec, d64, 64)) + b * b / UV_D(r, VL_OFF32(HdbRec, d72, 72)));
                 }
             }
         }
@@ -3171,8 +3183,9 @@ void VLECanvasView::mousePressEvent(QMouseEvent* e)
      * **DO NOT EXIST** — gcc 4.1.2's -MMD/-MP dependency mode (the
      * Makefile's DEPFLAGS) SILENTLY SKIPS missing includes (verified:
      * -E -MMD shows no trace; -MD alone FAILS). The types resolve via
-     * qevent.h (through the qwidget.h chain). Do NOT "fix" those
-     * includes — the build depends on the quirk. */
+     * qevent.h (through the qwidget.h chain). (2026-12-22: the two
+     * includes are removed — a modern compiler stops on them; the MIPS
+     * build is byte-identical without them.) */
     QWidget::mousePressEvent(e);
     if (!e)
         return;
@@ -3299,10 +3312,10 @@ void VLECanvasView::mouseReleaseEvent(QMouseEvent* e)
     if (dianxian_lian1 == 0)
         redraw();
     if (adjust_key == 54) {
-        int* e5 = (int*)((char*)fact_two_obj + just_obj_no * 312);
-        if (e5[5] - 26 < m_icoords576[2] && m_icoords576[2] < e5[5] + 14 &&   /* +20 */
-            e5[6] + 18 < m_icoords576[3] && m_icoords576[3] < e5[6] + 58) {   /* +24 */
-            double* pd = (double*)((char*)e5 + 256);
+        int* e5 = (int*)((char*)fact_two_obj + just_obj_no * VL_SIZE32(FtoObj, 312));
+        if (e5[VL_WOFF32(FtoObj, x, 5)] - 26 < m_icoords576[2] && m_icoords576[2] < e5[VL_WOFF32(FtoObj, x, 5)] + 14 &&   /* +20 */
+            e5[VL_WOFF32(FtoObj, y, 6)] + 18 < m_icoords576[3] && m_icoords576[3] < e5[VL_WOFF32(FtoObj, y, 6)] + 58) {   /* +24 */
+            double* pd = (double*)((char*)e5 + VL_OFF32(FtoObj, d256, 256));
             *pd -= 1.0;                         /* @0x5CD3B0 = 1.0 (fixed 2026-12-19; was
                                                    the neighbour 0.00857 @0x5CD2B0) */
             if (*pd < -0.5)
@@ -3379,7 +3392,10 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
     m_icoords576[2] = x;                   /* +584 raw584 */
     int y = e->y();
     m_icoords576[3] = y;                   /* +588 raw588 */
-    if (*(int*)((char*)m_ptr204 + 36) >= 0 &&      /* the timer is active */
+    /* the timer is active: the vendor reads QTimer::id (+36) >= 0, the
+     * inline isActive() (VL_ILP32: using isActive() itself reorders the
+     * whole file's output under gcc 4.1) */
+    if (VL_ILP32(*(int*)((char*)m_ptr204 + 36) >= 0, m_ptr204->isActive()) &&
         fabs((double)(m_icoords576[4] - x)) <= 2.0 &&   /* +592 */
         fabs((double)(m_icoords576[5] - y)) <= 2.0)     /* +596 */
         return;                            /* within the threshold */
@@ -3388,7 +3404,7 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
      * (2026-12-19; ours had a second index that could run past record
      * 10 when byte601 was 0, a misread delay slot). */
     for (int i = 0; i < 10; i++) {
-        if (fun_graph[i * 96 + 17] == 0)      /* +68 inUse */
+        if (fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, inUse, 17)] == 0)      /* +68 inUse */
             break;
         if (i == m_icoords576[7] && ((unsigned char*)m_coords576)[25] != 0) {   /* +604, byte601 */
             int dx = m_icoords576[2] - old_x;
@@ -3434,8 +3450,8 @@ void VLECanvasView::mouseMoveEvent(QMouseEvent* e)
         return;
     }
     if (moving_yemian == 1) {
-        int* e5 = (int*)((char*)fact_two_obj + adjust_yemian * 312);
-        int type = e5[1];                      /* +4 */
+        int* e5 = (int*)((char*)fact_two_obj + adjust_yemian * VL_SIZE32(FtoObj, 312));
+        int type = e5[VL_WOFF32(FtoObj, type, 1)];                      /* +4 */
         if (type == 84) {
             m_bgFlag = 1;
             moveShuiWeiJiYeMian();
@@ -3491,12 +3507,12 @@ int VLECanvasView::findHeiHeZi(int x, int y)
      * count 100 (li t0,100 @0x523754), the slti chain = the four-sided
      * point-in-rect. */
     int* objs = heihezi;
-    for (int i = 0; i < 100; i++, objs += 7) {
-        if (objs[0] == 0)      /* the first free entry ends the scan
+    for (int i = 0; i < 100; i++, objs += VL_WSIZE32(HhzRec, 7)) {
+        if (objs[VL_WOFF32(HhzRec, w0, 0)] == 0)      /* the first free entry ends the scan
                                   (2026-12-18; ours skipped it) */
             return -1;
-        if (objs[1] < x && x < objs[1] + objs[3] &&
-            objs[2] < y && y < objs[2] + objs[4])
+        if (objs[VL_WOFF32(HhzRec, w4, 1)] < x && x < objs[VL_WOFF32(HhzRec, w4, 1)] + objs[VL_WOFF32(HhzRec, w12, 3)] &&
+            objs[VL_WOFF32(HhzRec, w8, 2)] < y && y < objs[VL_WOFF32(HhzRec, w8, 2)] + objs[VL_WOFF32(HhzRec, w16, 4)])
             return i;
     }
     return -1;
@@ -3579,19 +3595,19 @@ int VLECanvasView::findObject(int x, int y)
     int ss = show_sign;
     /* --- SECTION 1: the hdbzq scan (the show_sign branch) --- */
     {
-        int* w = (int*)((char*)fact_hdbzq + 12);   /* the flag walker */
+        int* w = (int*)((char*)fact_hdbzq + VL_OFF32(HdbRec, w12, 12));   /* the flag walker */
         int cnt = 0;
         while (cnt < 50) {
             if (*w == 0)
                 break;                         /* → section 2 */
             if (ss == 0) {
-                int a0 = (int)(float)(*(double*)((char*)w + 28) * 93.0);   /* rec+40 */
-                int rx = *(int*)((char*)w - 8);         /* rec+4 */
+                int a0 = (int)(float)(*(double*)((char*)w + VL_REL32(HdbRec, d40, w12, 28)) * 93.0);   /* rec+40 */
+                int rx = *(int*)((char*)w + VL_REL32(HdbRec, w4, w12, -8));         /* rec+4 */
                 /* the x window is 2 px wider on each side than for
                  * show_sign 1 (0x530e5c/0x530e78) */
                 if (rx + (a0 - 53) / 2 - 2 < x && x < rx + 2 + (a0 - 39) / 2 &&
-                    *(int*)((char*)w - 4) - 17 < y &&   /* rec+8 */
-                    y < *(int*)((char*)w - 4) - 2) {
+                    *(int*)((char*)w + VL_REL32(HdbRec, w8, w12, -4)) - 17 < y &&   /* rec+8 */
+                    y < *(int*)((char*)w + VL_REL32(HdbRec, w8, w12, -4)) - 2) {
                     moving_huapian = 1;
                     adjust_key = 12;            /* the 变阻器 key */
                     adjust_huapian = cnt;
@@ -3599,11 +3615,11 @@ int VLECanvasView::findObject(int x, int y)
                     return 1;
                 }
             } else if (ss == 1) {
-                int a0 = (int)(float)(*(double*)((char*)w + 28) * 60.0);
-                int rx = *(int*)((char*)w - 8);
+                int a0 = (int)(float)(*(double*)((char*)w + VL_REL32(HdbRec, d40, w12, 28)) * 60.0);
+                int rx = *(int*)((char*)w + VL_REL32(HdbRec, w4, w12, -8));
                 if (rx + (a0 - 37) / 2 < x && x < rx + (a0 - 25) / 2 &&
-                    *(int*)((char*)w - 4) - 11 < y &&
-                    y < *(int*)((char*)w - 4) + 2) {
+                    *(int*)((char*)w + VL_REL32(HdbRec, w8, w12, -4)) - 11 < y &&
+                    y < *(int*)((char*)w + VL_REL32(HdbRec, w8, w12, -4)) + 2) {
                     moving_huapian = 1;
                     adjust_key = 12;
                     adjust_huapian = cnt;
@@ -3612,18 +3628,18 @@ int VLECanvasView::findObject(int x, int y)
                 }
             }
             cnt++;
-            w = (int*)((char*)w + 224);   /* AUDIT: a BYTE stride (addiu v1,v1,224) */
+            w = (int*)((char*)w + VL_SIZE32(HdbRec, 224));   /* AUDIT: a BYTE stride (addiu v1,v1,224) */
         }
     }
     /* --- SECTION 2: the type-84 scan --- */
     {
         int cnt;
         for (cnt = 0; cnt < 200; cnt++) {
-            int* rec = FTO_I + cnt * 78;
-            if (rec[2] == 0)                    /* +8, the flag */
+            int* rec = FTO_I + cnt * VL_WSIZE32(FtoObj, 78);
+            if (rec[VL_WOFF32(FtoObj, flag, 2)] == 0)                    /* +8, the flag */
                 break;
-            if (rec[1] == 84 && rec[5] - 25 < x && x < rec[5] + 25) {
-                double val = (double)rec[6] + *(double*)((char*)rec + 264);
+            if (rec[VL_WOFF32(FtoObj, type, 1)] == 84 && rec[VL_WOFF32(FtoObj, x, 5)] - 25 < x && x < rec[VL_WOFF32(FtoObj, x, 5)] + 25) {
+                double val = (double)rec[VL_WOFF32(FtoObj, y, 6)] + *(double*)((char*)rec + VL_OFF32(FtoObj, d264, 264));
                 if (val - 2.0 < (double)y && (double)y < val + 2.0) {
                     moving_yemian = 1;
                     adjust_key = 84;
@@ -3637,11 +3653,11 @@ int VLECanvasView::findObject(int x, int y)
     {
         int cnt;
         for (cnt = 0; cnt < 200; cnt++) {
-            int* rec = FTO_I + cnt * 78;
-            if (rec[2] == 0)
+            int* rec = FTO_I + cnt * VL_WSIZE32(FtoObj, 78);
+            if (rec[VL_WOFF32(FtoObj, flag, 2)] == 0)
                 break;
-            if (rec[1] == 85 && rec[5] - 11 < x && x < rec[5] - 2) {   /* the quirk box */
-                double val = (double)rec[6] + *(double*)((char*)rec + 264);
+            if (rec[VL_WOFF32(FtoObj, type, 1)] == 85 && rec[VL_WOFF32(FtoObj, x, 5)] - 11 < x && x < rec[VL_WOFF32(FtoObj, x, 5)] - 2) {   /* the quirk box */
+                double val = (double)rec[VL_WOFF32(FtoObj, y, 6)] + *(double*)((char*)rec + VL_OFF32(FtoObj, d264, 264));
                 if (val - 4.0 < (double)y && (double)y < val + 4.0) {
                     moving_yemian = 1;
                     adjust_key = 85;
@@ -3655,12 +3671,12 @@ int VLECanvasView::findObject(int x, int y)
     {
         int cnt;
         for (cnt = 0; cnt < 200; cnt++) {
-            int* rec = FTO_I + cnt * 78;
-            if (rec[2] == 0)
+            int* rec = FTO_I + cnt * VL_WSIZE32(FtoObj, 78);
+            if (rec[VL_WOFF32(FtoObj, flag, 2)] == 0)
                 break;
-            if (rec[1] == 91 && rec[5] - 16 < x && x < rec[5] + 4 &&
-                (double)rec[6] - *(double*)((char*)rec + 256) < (double)y &&
-                y < rec[6] - 22) {
+            if (rec[VL_WOFF32(FtoObj, type, 1)] == 91 && rec[VL_WOFF32(FtoObj, x, 5)] - 16 < x && x < rec[VL_WOFF32(FtoObj, x, 5)] + 4 &&
+                (double)rec[VL_WOFF32(FtoObj, y, 6)] - *(double*)((char*)rec + VL_OFF32(FtoObj, d256, 256)) < (double)y &&
+                y < rec[VL_WOFF32(FtoObj, y, 6)] - 22) {
                 moving_citie = 1;
                 adjust_citie_y = y;
                 adjust_key = 91;
@@ -3689,7 +3705,7 @@ int VLECanvasView::findObject(int x, int y)
         creat_key = 0;
         int j = just_obj_no;
         dianxian_lian1 = 0;
-        *(int*)((char*)dianxian + j * 848 + 816) = 0;  /* the delay-slot store */
+        *(int*)((char*)dianxian + j * VL_SIZE32(DxRec, 848) + VL_OFF32(DxRec, w816, 816)) = 0;  /* the delay-slot store */
         auto_make_dotxy();                      /* (the a0 setup DEAD) */
         m_original.resize(0, 0);
         redraw();
@@ -3705,7 +3721,11 @@ int VLECanvasView::findObject(int x, int y)
  * vendor indexes them that way in the hit tests: a pair's address is
  * folded to (i * 39 + k) * 8 + 40, + 104 or + 168. */
 struct FtoObjPt {
+#ifdef VL_HOST64
+    QString name;       /* +0  (FtoObj::name) */
+#else
     int name;           /* +0  (FtoObj::name, a QString) */
+#endif
     int type;           /* +4 */
     int flag;           /* +8 */
     int show;           /* +12 */
@@ -3715,13 +3735,21 @@ struct FtoObjPt {
     int pt1[8][2];      /* +40  = FtoObj::pal[0..15] */
     int pt2[8][2];      /* +104 = FtoObj::pal[16..31] */
     int pt3[8][2];      /* +168 = FtoObj::pal[32..47] */
+#ifdef VL_HOST64
+    int rest[21];       /* the doubles (LP64: +236..+319) */
+#else
     int rest[20];       /* +232..+308 */
+#endif
 };
 #define FPT(i) ((*(FtoObjPt (*)[200])fact_two_obj)[i])
 
 /* One dianxian wire record (848 B). */
-struct DxRec {
+struct DxWire {
+#ifdef VL_HOST64
+    QString name;       /* +0 */
+#else
     int name;           /* +0 */
+#endif
     int w4;             /* +4 */
     int end1, end2;     /* +8/+12 the terminal ids */
     int pt[100][2];     /* +16 the bend points */
@@ -3730,7 +3758,7 @@ struct DxRec {
     int w824;           /* +824 */
     int rest[5];        /* +828..+844 */
 };
-#define DXS(n) ((*(DxRec (*)[500])dianxian)[n])
+#define DXS(n) ((*(DxWire (*)[500])dianxian)[n])
 
 /* The distance between (ax, ay) and (bx, by). */
 #define FOTM_DIST(ax, ay, bx, by) \
@@ -3901,16 +3929,16 @@ int VLECanvasView::find_obj_to_move(int x, int y)
     }
 
     for (i = 0; i < 200; i++) {
-        if (fact_06_3abiao[i * 36 + 8] == 0)
+        if (fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w32, 8)] == 0)
             break;
-        if (x > fact_06_3abiao[i * 36 + 1] - 30
-            && x < fact_06_3abiao[i * 36 + 1] + 27
-            && y > fact_06_3abiao[i * 36 + 2] - 30
-            && y < fact_06_3abiao[i * 36 + 2] + 27) {
+        if (x > fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)] - 30
+            && x < fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)] + 27
+            && y > fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)] - 30
+            && y < fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)] + 27) {
             adjust_key = 51;
             just_obj_no = i;
-            d_x = x - fact_06_3abiao[i * 36 + 1];
-            d_y = y - fact_06_3abiao[i * 36 + 2];
+            d_x = x - fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)];
+            d_y = y - fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)];
             moving = 1;
             old_x = x;
             old_y = y;
@@ -3919,16 +3947,16 @@ int VLECanvasView::find_obj_to_move(int x, int y)
     }
 
     for (i = 0; i < 200; i++) {
-        if (fact_3_15vbiao[i * 36 + 8] == 0)
+        if (fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w32, 8)] == 0)
             break;
-        if (x > fact_3_15vbiao[i * 36 + 1] - 30
-            && x < fact_3_15vbiao[i * 36 + 1] + 27
-            && y > fact_3_15vbiao[i * 36 + 2] - 30
-            && y < fact_3_15vbiao[i * 36 + 2] + 27) {
+        if (x > fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)] - 30
+            && x < fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)] + 27
+            && y > fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)] - 30
+            && y < fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)] + 27) {
             adjust_key = 41;
             just_obj_no = i;
-            d_x = x - fact_3_15vbiao[i * 36 + 1];
-            d_y = y - fact_3_15vbiao[i * 36 + 2];
+            d_x = x - fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)];
+            d_y = y - fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)];
             moving = 1;
             old_x = x;
             old_y = y;
@@ -3937,15 +3965,15 @@ int VLECanvasView::find_obj_to_move(int x, int y)
     }
 
     for (i = 0; i < 50; i++) {
-        if (fact_hdbzq[i * 56 + 3] == 0)
+        if (fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w12, 3)] == 0)
             break;
-        if (x > fact_hdbzq[i * 56 + 1] - 48 && x < fact_hdbzq[i * 56 + 1] + 48
-            && y > fact_hdbzq[i * 56 + 2] - 19
-            && y < fact_hdbzq[i * 56 + 2] + 19) {
+        if (x > fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w4, 1)] - 48 && x < fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w4, 1)] + 48
+            && y > fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w8, 2)] - 19
+            && y < fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w8, 2)] + 19) {
             adjust_key = 12;
             just_obj_no = i;
-            d_x = x - fact_hdbzq[i * 56 + 1];
-            d_y = y - fact_hdbzq[i * 56 + 2];
+            d_x = x - fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w4, 1)];
+            d_y = y - fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w8, 2)];
             moving = 1;
             old_x = x;
             old_y = y;
@@ -3954,15 +3982,15 @@ int VLECanvasView::find_obj_to_move(int x, int y)
     }
 
     for (i = 0; i < 50; i++) {
-        if (fact_dcjdq[i * 34 + 3] == 0)
+        if (fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w12, 3)] == 0)
             break;
-        if (x > fact_dcjdq[i * 34 + 1] - 21 && x < fact_dcjdq[i * 34 + 1] + 21
-            && y > fact_dcjdq[i * 34 + 2] - 14
-            && y < fact_dcjdq[i * 34 + 2] + 14) {
+        if (x > fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w4, 1)] - 21 && x < fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w4, 1)] + 21
+            && y > fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w8, 2)] - 14
+            && y < fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w8, 2)] + 14) {
             adjust_key = 81;
             just_obj_no = i;
-            d_x = x - fact_dcjdq[i * 34 + 1];
-            d_y = y - fact_dcjdq[i * 34 + 2];
+            d_x = x - fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w4, 1)];
+            d_y = y - fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w8, 2)];
             moving = 1;
             old_x = x;
             old_y = y;
@@ -3971,21 +3999,21 @@ int VLECanvasView::find_obj_to_move(int x, int y)
     }
 
     for (i = 0; i < 50; i++) {
-        if (fact_ddszkg[i * 26 + 3] == 0)
+        if (fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w12, 3)] == 0)
             break;
-        if (x > fact_ddszkg[i * 26 + 1] - 26 && x < fact_ddszkg[i * 26 + 1] + 26
-            && y > fact_ddszkg[i * 26 + 2] - 17
-            && y < fact_ddszkg[i * 26 + 2] + 17) {
+        if (x > fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w4, 1)] - 26 && x < fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w4, 1)] + 26
+            && y > fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w8, 2)] - 17
+            && y < fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w8, 2)] + 17) {
             adjust_key = 71;
             just_obj_no = i;
-            d_x = x - fact_ddszkg[i * 26 + 1];
-            d_y = y - fact_ddszkg[i * 26 + 2];
+            d_x = x - fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w4, 1)];
+            d_y = y - fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w8, 2)];
             old_x = x;
             old_y = y;
             moving = 1;
-            if (y < fact_ddszkg[i * 26 + 2] - 10)
+            if (y < fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w8, 2)] - 10)
                 ddszkg_station = 0;
-            else if (x < fact_ddszkg[i * 26 + 1])
+            else if (x < fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w4, 1)])
                 ddszkg_station = 1;
             else
                 ddszkg_station = 2;
@@ -4080,107 +4108,107 @@ extern int fact_dcjdq[];   /* defined below */
         } \
     } \
     for (i = 0; i < 50; i++) {              /* 104 B */ \
-        if (fact_ddszkg[i * 26 + 3] == 0) \
+        if (fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w12, 3)] == 0) \
             break; \
-        if ((ID) == fact_ddszkg[i * 26 + 6]) { \
-            x = ((int (*)[26])fact_ddszkg)[i][1] + ((int (*)[26])fact_ddszkg)[i][7]; \
-            y = ((int (*)[26])fact_ddszkg)[i][2] + ((int (*)[26])fact_ddszkg)[i][8]; \
+        if ((ID) == fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w24, 6)]) { \
+            x = ((int (*)[VL_WSIZE32(DdsRec, 26)])fact_ddszkg)[i][VL_WOFF32(DdsRec, w4, 1)] + ((int (*)[VL_WSIZE32(DdsRec, 26)])fact_ddszkg)[i][VL_WOFF32(DdsRec, w28, 7)]; \
+            y = ((int (*)[VL_WSIZE32(DdsRec, 26)])fact_ddszkg)[i][VL_WOFF32(DdsRec, w8, 2)] + ((int (*)[VL_WSIZE32(DdsRec, 26)])fact_ddszkg)[i][VL_WOFF32(DdsRec, w32, 8)]; \
             goto DONE; \
         } \
-        if ((ID) == fact_ddszkg[i * 26 + 9]) { \
-            x = ((int (*)[26])fact_ddszkg)[i][1] + ((int (*)[26])fact_ddszkg)[i][10]; \
-            y = ((int (*)[26])fact_ddszkg)[i][2] + ((int (*)[26])fact_ddszkg)[i][11]; \
+        if ((ID) == fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w36, 9)]) { \
+            x = ((int (*)[VL_WSIZE32(DdsRec, 26)])fact_ddszkg)[i][VL_WOFF32(DdsRec, w4, 1)] + ((int (*)[VL_WSIZE32(DdsRec, 26)])fact_ddszkg)[i][VL_WOFF32(DdsRec, w40, 10)]; \
+            y = ((int (*)[VL_WSIZE32(DdsRec, 26)])fact_ddszkg)[i][VL_WOFF32(DdsRec, w8, 2)] + ((int (*)[VL_WSIZE32(DdsRec, 26)])fact_ddszkg)[i][VL_WOFF32(DdsRec, w44, 11)]; \
             goto DONE; \
         } \
-        if ((ID) == fact_ddszkg[i * 26 + 14]) { \
-            x = ((int (*)[26])fact_ddszkg)[i][1] + ((int (*)[26])fact_ddszkg)[i][15]; \
-            y = ((int (*)[26])fact_ddszkg)[i][2] + ((int (*)[26])fact_ddszkg)[i][16]; \
+        if ((ID) == fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w56, 14)]) { \
+            x = ((int (*)[VL_WSIZE32(DdsRec, 26)])fact_ddszkg)[i][VL_WOFF32(DdsRec, w4, 1)] + ((int (*)[VL_WSIZE32(DdsRec, 26)])fact_ddszkg)[i][VL_WOFF32(DdsRec, w60, 15)]; \
+            y = ((int (*)[VL_WSIZE32(DdsRec, 26)])fact_ddszkg)[i][VL_WOFF32(DdsRec, w8, 2)] + ((int (*)[VL_WSIZE32(DdsRec, 26)])fact_ddszkg)[i][VL_WOFF32(DdsRec, w64, 16)]; \
             goto DONE; \
         } \
     } \
     for (i = 0; i < 50; i++) {              /* 136 B */ \
-        if (fact_dcjdq[i * 34 + 3] == 0) \
+        if (fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w12, 3)] == 0) \
             break; \
-        if ((ID) == fact_dcjdq[i * 34 + 10]) { \
-            x = ((int (*)[34])fact_dcjdq)[i][1] + ((int (*)[34])fact_dcjdq)[i][11]; \
-            y = ((int (*)[34])fact_dcjdq)[i][2] + ((int (*)[34])fact_dcjdq)[i][12]; \
+        if ((ID) == fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w40, 10)]) { \
+            x = ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w4, 1)] + ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w44, 11)]; \
+            y = ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w8, 2)] + ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w48, 12)]; \
             goto DONE; \
         } \
-        if ((ID) == fact_dcjdq[i * 34 + 13]) { \
-            x = ((int (*)[34])fact_dcjdq)[i][1] + ((int (*)[34])fact_dcjdq)[i][14]; \
-            y = ((int (*)[34])fact_dcjdq)[i][2] + ((int (*)[34])fact_dcjdq)[i][15]; \
+        if ((ID) == fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w52, 13)]) { \
+            x = ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w4, 1)] + ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w56, 14)]; \
+            y = ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w8, 2)] + ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w60, 15)]; \
             goto DONE; \
         } \
-        if ((ID) == fact_dcjdq[i * 34 + 17]) { \
-            x = ((int (*)[34])fact_dcjdq)[i][1] + ((int (*)[34])fact_dcjdq)[i][18]; \
-            y = ((int (*)[34])fact_dcjdq)[i][2] + ((int (*)[34])fact_dcjdq)[i][19]; \
+        if ((ID) == fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w68, 17)]) { \
+            x = ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w4, 1)] + ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w72, 18)]; \
+            y = ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w8, 2)] + ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w76, 19)]; \
             goto DONE; \
         } \
-        if ((ID) == fact_dcjdq[i * 34 + 20]) { \
-            x = ((int (*)[34])fact_dcjdq)[i][1] + ((int (*)[34])fact_dcjdq)[i][21]; \
-            y = ((int (*)[34])fact_dcjdq)[i][2] + ((int (*)[34])fact_dcjdq)[i][22]; \
+        if ((ID) == fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w80, 20)]) { \
+            x = ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w4, 1)] + ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w84, 21)]; \
+            y = ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w8, 2)] + ((int (*)[VL_WSIZE32(DcjRec, 34)])fact_dcjdq)[i][VL_WOFF32(DcjRec, w88, 22)]; \
             goto DONE; \
         } \
     } \
     for (i = 0; i < 50; i++) {              /* 224 B */ \
-        if (fact_hdbzq[i * 56 + 3] == 0) \
+        if (fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w12, 3)] == 0) \
             break; \
-        if ((ID) == fact_hdbzq[i * 56 + 24]) { \
-            x = ((int (*)[56])fact_hdbzq)[i][1] + ((int (*)[56])fact_hdbzq)[i][25]; \
-            y = ((int (*)[56])fact_hdbzq)[i][2] + ((int (*)[56])fact_hdbzq)[i][26]; \
+        if ((ID) == fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w96, 24)]) { \
+            x = ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w4, 1)] + ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w100, 25)]; \
+            y = ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w8, 2)] + ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w104, 26)]; \
             goto DONE; \
         } \
-        if ((ID) == fact_hdbzq[i * 56 + 31]) { \
-            x = ((int (*)[56])fact_hdbzq)[i][1] + ((int (*)[56])fact_hdbzq)[i][29]; \
-            y = ((int (*)[56])fact_hdbzq)[i][2] + ((int (*)[56])fact_hdbzq)[i][30]; \
+        if ((ID) == fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w124, 31)]) { \
+            x = ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w4, 1)] + ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w116, 29)]; \
+            y = ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w8, 2)] + ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w120, 30)]; \
             goto DONE; \
         } \
-        if ((ID) == fact_hdbzq[i * 56 + 32]) { \
-            x = ((int (*)[56])fact_hdbzq)[i][1] + ((int (*)[56])fact_hdbzq)[i][33]; \
-            y = ((int (*)[56])fact_hdbzq)[i][2] + ((int (*)[56])fact_hdbzq)[i][34]; \
+        if ((ID) == fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w128, 32)]) { \
+            x = ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w4, 1)] + ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w132, 33)]; \
+            y = ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w8, 2)] + ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w136, 34)]; \
             goto DONE; \
         } \
-        if ((ID) == fact_hdbzq[i * 56 + 39]) { \
-            x = ((int (*)[56])fact_hdbzq)[i][1] + ((int (*)[56])fact_hdbzq)[i][37]; \
-            y = ((int (*)[56])fact_hdbzq)[i][2] + ((int (*)[56])fact_hdbzq)[i][38]; \
+        if ((ID) == fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w156, 39)]) { \
+            x = ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w4, 1)] + ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w148, 37)]; \
+            y = ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w8, 2)] + ((int (*)[VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[i][VL_WOFF32(HdbRec, w152, 38)]; \
             goto DONE; \
         } \
     } \
     for (i = 0; i < 200; i++) {             /* 144 B */ \
-        if (fact_3_15vbiao[i * 36 + 8] == 0) \
+        if (fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w32, 8)] == 0) \
             break; \
-        if ((ID) == fact_3_15vbiao[i * 36 + 10]) { \
-            x = ((int (*)[36])fact_3_15vbiao)[i][1] + ((int (*)[36])fact_3_15vbiao)[i][11]; \
-            y = ((int (*)[36])fact_3_15vbiao)[i][2] + ((int (*)[36])fact_3_15vbiao)[i][12]; \
+        if ((ID) == fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w40, 10)]) { \
+            x = ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i][VL_WOFF32(F3Rec, w4, 1)] + ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i][VL_WOFF32(F3Rec, w44, 11)]; \
+            y = ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i][VL_WOFF32(F3Rec, w8, 2)] + ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i][VL_WOFF32(F3Rec, w48, 12)]; \
             goto DONE; \
         } \
-        if ((ID) == fact_3_15vbiao[i * 36 + 16]) { \
-            x = ((int (*)[36])fact_3_15vbiao)[i][1] + ((int (*)[36])fact_3_15vbiao)[i][17]; \
-            y = ((int (*)[36])fact_3_15vbiao)[i][2] + ((int (*)[36])fact_3_15vbiao)[i][18]; \
+        if ((ID) == fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w64, 16)]) { \
+            x = ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i][VL_WOFF32(F3Rec, w4, 1)] + ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i][VL_WOFF32(F3Rec, w68, 17)]; \
+            y = ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i][VL_WOFF32(F3Rec, w8, 2)] + ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i][VL_WOFF32(F3Rec, w72, 18)]; \
             goto DONE; \
         } \
-        if ((ID) == fact_3_15vbiao[i * 36 + 19]) { \
-            x = ((int (*)[36])fact_3_15vbiao)[i][1] + ((int (*)[36])fact_3_15vbiao)[i][20]; \
-            y = ((int (*)[36])fact_3_15vbiao)[i][2] + ((int (*)[36])fact_3_15vbiao)[i][21]; \
+        if ((ID) == fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w76, 19)]) { \
+            x = ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i][VL_WOFF32(F3Rec, w4, 1)] + ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i][VL_WOFF32(F3Rec, w80, 20)]; \
+            y = ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i][VL_WOFF32(F3Rec, w8, 2)] + ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_3_15vbiao)[i][VL_WOFF32(F3Rec, w84, 21)]; \
             goto DONE; \
         } \
     } \
     for (i = 0; i < 200; i++) {             /* 144 B */ \
-        if (fact_06_3abiao[i * 36 + 8] == 0) \
+        if (fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w32, 8)] == 0) \
             break; \
-        if ((ID) == fact_06_3abiao[i * 36 + 10]) { \
-            x = ((int (*)[36])fact_06_3abiao)[i][1] + ((int (*)[36])fact_06_3abiao)[i][11]; \
-            y = ((int (*)[36])fact_06_3abiao)[i][2] + ((int (*)[36])fact_06_3abiao)[i][12]; \
+        if ((ID) == fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w40, 10)]) { \
+            x = ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i][VL_WOFF32(F3Rec, w4, 1)] + ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i][VL_WOFF32(F3Rec, w44, 11)]; \
+            y = ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i][VL_WOFF32(F3Rec, w8, 2)] + ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i][VL_WOFF32(F3Rec, w48, 12)]; \
             goto DONE; \
         } \
-        if ((ID) == fact_06_3abiao[i * 36 + 16]) { \
-            x = ((int (*)[36])fact_06_3abiao)[i][1] + ((int (*)[36])fact_06_3abiao)[i][17]; \
-            y = ((int (*)[36])fact_06_3abiao)[i][2] + ((int (*)[36])fact_06_3abiao)[i][18]; \
+        if ((ID) == fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w64, 16)]) { \
+            x = ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i][VL_WOFF32(F3Rec, w4, 1)] + ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i][VL_WOFF32(F3Rec, w68, 17)]; \
+            y = ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i][VL_WOFF32(F3Rec, w8, 2)] + ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i][VL_WOFF32(F3Rec, w72, 18)]; \
             goto DONE; \
         } \
-        if ((ID) == fact_06_3abiao[i * 36 + 19]) { \
-            x = ((int (*)[36])fact_06_3abiao)[i][1] + ((int (*)[36])fact_06_3abiao)[i][20]; \
-            y = ((int (*)[36])fact_06_3abiao)[i][2] + ((int (*)[36])fact_06_3abiao)[i][21]; \
+        if ((ID) == fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w76, 19)]) { \
+            x = ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i][VL_WOFF32(F3Rec, w4, 1)] + ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i][VL_WOFF32(F3Rec, w80, 20)]; \
+            y = ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i][VL_WOFF32(F3Rec, w8, 2)] + ((int (*)[VL_WSIZE32(F3Rec, 36)])fact_06_3abiao)[i][VL_WOFF32(F3Rec, w84, 21)]; \
             goto DONE; \
         } \
     }
@@ -4198,12 +4226,12 @@ void VLECanvasView::find_dianxian_xy(int n, int end)
      * scan's index. */
     int i, x, y;
     if (end == 1) {
-        FDX_SCAN((*(int (*)[500][212])dianxian)[n][2], done1)
+        FDX_SCAN((*(int (*)[500][VL_WSIZE32(DxRec, 212)])dianxian)[n][VL_WOFF32(DxRec, w8, 2)], done1)
     done1:
         dianxian_x = x;
         dianxian_y = y;
     } else if (end == 2) {
-        FDX_SCAN((*(int (*)[500][212])dianxian)[n][3], done2)
+        FDX_SCAN((*(int (*)[500][VL_WSIZE32(DxRec, 212)])dianxian)[n][VL_WOFF32(DxRec, w12, 3)], done2)
     done2:
         dianxian_x = x;
         dianxian_y = y;
@@ -4264,75 +4292,75 @@ void VLECanvasView::find_dianxian_xy(int n, int end)
             HIT(FPT(i).jd[1]) \
     } \
     for (i = 0; i < 50; i++) {              /* 104 B */ \
-        if (fact_ddszkg[i * 26 + 3] == 0) \
+        if (fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w12, 3)] == 0) \
             break; \
-        if (DCD_HIT(fact_ddszkg[i * 26 + 1] + fact_ddszkg[i * 26 + 7], \
-                    fact_ddszkg[i * 26 + 2] + fact_ddszkg[i * 26 + 8])) \
-            HIT(fact_ddszkg[i * 26 + 6]) \
-        if (DCD_HIT(fact_ddszkg[i * 26 + 1] + fact_ddszkg[i * 26 + 10], \
-                    fact_ddszkg[i * 26 + 2] + fact_ddszkg[i * 26 + 11])) \
-            HIT(fact_ddszkg[i * 26 + 9]) \
-        if (DCD_HIT(fact_ddszkg[i * 26 + 1] + fact_ddszkg[i * 26 + 15], \
-                    fact_ddszkg[i * 26 + 2] + fact_ddszkg[i * 26 + 16])) \
-            HIT(fact_ddszkg[i * 26 + 14]) \
+        if (DCD_HIT(fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w4, 1)] + fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w28, 7)], \
+                    fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w8, 2)] + fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w32, 8)])) \
+            HIT(fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w24, 6)]) \
+        if (DCD_HIT(fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w4, 1)] + fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w40, 10)], \
+                    fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w8, 2)] + fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w44, 11)])) \
+            HIT(fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w36, 9)]) \
+        if (DCD_HIT(fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w4, 1)] + fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w60, 15)], \
+                    fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w8, 2)] + fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w64, 16)])) \
+            HIT(fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w56, 14)]) \
     } \
     for (i = 0; i < 50; i++) {              /* 136 B */ \
-        if (fact_dcjdq[i * 34 + 3] == 0) \
+        if (fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w12, 3)] == 0) \
             break; \
-        if (DCD_HIT(fact_dcjdq[i * 34 + 1] + fact_dcjdq[i * 34 + 11], \
-                    fact_dcjdq[i * 34 + 2] + fact_dcjdq[i * 34 + 12])) \
-            HIT(fact_dcjdq[i * 34 + 10]) \
-        if (DCD_HIT(fact_dcjdq[i * 34 + 1] + fact_dcjdq[i * 34 + 14], \
-                    fact_dcjdq[i * 34 + 2] + fact_dcjdq[i * 34 + 15])) \
-            HIT(fact_dcjdq[i * 34 + 13]) \
-        if (DCD_HIT(fact_dcjdq[i * 34 + 1] + fact_dcjdq[i * 34 + 18], \
-                    fact_dcjdq[i * 34 + 2] + fact_dcjdq[i * 34 + 19])) \
-            HIT(fact_dcjdq[i * 34 + 17]) \
-        if (DCD_HIT(fact_dcjdq[i * 34 + 1] + fact_dcjdq[i * 34 + 21], \
-                    fact_dcjdq[i * 34 + 2] + fact_dcjdq[i * 34 + 22])) \
-            HIT(fact_dcjdq[i * 34 + 20]) \
+        if (DCD_HIT(fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w4, 1)] + fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w44, 11)], \
+                    fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w8, 2)] + fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w48, 12)])) \
+            HIT(fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w40, 10)]) \
+        if (DCD_HIT(fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w4, 1)] + fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w56, 14)], \
+                    fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w8, 2)] + fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w60, 15)])) \
+            HIT(fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w52, 13)]) \
+        if (DCD_HIT(fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w4, 1)] + fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w72, 18)], \
+                    fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w8, 2)] + fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w76, 19)])) \
+            HIT(fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w68, 17)]) \
+        if (DCD_HIT(fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w4, 1)] + fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w84, 21)], \
+                    fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w8, 2)] + fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w88, 22)])) \
+            HIT(fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w80, 20)]) \
     } \
     for (i = 0; i < 50; i++) {              /* 224 B */ \
-        if (fact_hdbzq[i * 56 + 3] == 0) \
+        if (fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w12, 3)] == 0) \
             break; \
-        if (DCD_HIT(fact_hdbzq[i * 56 + 1] + fact_hdbzq[i * 56 + 25], \
-                    fact_hdbzq[i * 56 + 2] + fact_hdbzq[i * 56 + 26])) \
-            HIT(fact_hdbzq[i * 56 + 24]) \
-        if (DCD_HIT(fact_hdbzq[i * 56 + 1] + fact_hdbzq[i * 56 + 29], \
-                    fact_hdbzq[i * 56 + 2] + fact_hdbzq[i * 56 + 30])) \
-            HIT(fact_hdbzq[i * 56 + 31]) \
-        if (DCD_HIT(fact_hdbzq[i * 56 + 1] + fact_hdbzq[i * 56 + 33], \
-                    fact_hdbzq[i * 56 + 2] + fact_hdbzq[i * 56 + 34])) \
-            HIT(fact_hdbzq[i * 56 + 32]) \
-        if (DCD_HIT(fact_hdbzq[i * 56 + 1] + fact_hdbzq[i * 56 + 37], \
-                    fact_hdbzq[i * 56 + 2] + fact_hdbzq[i * 56 + 38])) \
-            HIT(fact_hdbzq[i * 56 + 39]) \
+        if (DCD_HIT(fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w4, 1)] + fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w100, 25)], \
+                    fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w8, 2)] + fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w104, 26)])) \
+            HIT(fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w96, 24)]) \
+        if (DCD_HIT(fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w4, 1)] + fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w116, 29)], \
+                    fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w8, 2)] + fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w120, 30)])) \
+            HIT(fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w124, 31)]) \
+        if (DCD_HIT(fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w4, 1)] + fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w132, 33)], \
+                    fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w8, 2)] + fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w136, 34)])) \
+            HIT(fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w128, 32)]) \
+        if (DCD_HIT(fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w4, 1)] + fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w148, 37)], \
+                    fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w8, 2)] + fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w152, 38)])) \
+            HIT(fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w156, 39)]) \
     } \
     for (i = 0; i < 200; i++) {             /* 144 B */ \
-        if (fact_3_15vbiao[i * 36 + 8] == 0) \
+        if (fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w32, 8)] == 0) \
             break; \
-        if (DCD_HIT(fact_3_15vbiao[i * 36 + 1] + fact_3_15vbiao[i * 36 + 11], \
-                    fact_3_15vbiao[i * 36 + 2] + fact_3_15vbiao[i * 36 + 12])) \
-            HIT(fact_3_15vbiao[i * 36 + 10]) \
-        if (DCD_HIT(fact_3_15vbiao[i * 36 + 1] + fact_3_15vbiao[i * 36 + 17], \
-                    fact_3_15vbiao[i * 36 + 2] + fact_3_15vbiao[i * 36 + 18])) \
-            HIT(fact_3_15vbiao[i * 36 + 16]) \
-        if (DCD_HIT(fact_3_15vbiao[i * 36 + 1] + fact_3_15vbiao[i * 36 + 20], \
-                    fact_3_15vbiao[i * 36 + 2] + fact_3_15vbiao[i * 36 + 21])) \
-            HIT(fact_3_15vbiao[i * 36 + 19]) \
+        if (DCD_HIT(fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)] + fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w44, 11)], \
+                    fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)] + fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w48, 12)])) \
+            HIT(fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w40, 10)]) \
+        if (DCD_HIT(fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)] + fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w68, 17)], \
+                    fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)] + fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w72, 18)])) \
+            HIT(fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w64, 16)]) \
+        if (DCD_HIT(fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)] + fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w80, 20)], \
+                    fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)] + fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w84, 21)])) \
+            HIT(fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w76, 19)]) \
     } \
     for (i = 0; i < 200; i++) {             /* 144 B */ \
-        if (fact_06_3abiao[i * 36 + 8] == 0) \
+        if (fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w32, 8)] == 0) \
             break; \
-        if (DCD_HIT(fact_06_3abiao[i * 36 + 1] + fact_06_3abiao[i * 36 + 11], \
-                    fact_06_3abiao[i * 36 + 2] + fact_06_3abiao[i * 36 + 12])) \
-            HIT(fact_06_3abiao[i * 36 + 10]) \
-        if (DCD_HIT(fact_06_3abiao[i * 36 + 1] + fact_06_3abiao[i * 36 + 17], \
-                    fact_06_3abiao[i * 36 + 2] + fact_06_3abiao[i * 36 + 18])) \
-            HIT(fact_06_3abiao[i * 36 + 16]) \
-        if (DCD_HIT(fact_06_3abiao[i * 36 + 1] + fact_06_3abiao[i * 36 + 20], \
-                    fact_06_3abiao[i * 36 + 2] + fact_06_3abiao[i * 36 + 21])) \
-            HIT(fact_06_3abiao[i * 36 + 19]) \
+        if (DCD_HIT(fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)] + fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w44, 11)], \
+                    fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)] + fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w48, 12)])) \
+            HIT(fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w40, 10)]) \
+        if (DCD_HIT(fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)] + fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w68, 17)], \
+                    fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)] + fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w72, 18)])) \
+            HIT(fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w64, 16)]) \
+        if (DCD_HIT(fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)] + fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w80, 20)], \
+                    fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)] + fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w84, 21)])) \
+            HIT(fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w76, 19)]) \
     }
 
 int VLECanvasView::do_creat_dianxian(int x, int y)
@@ -4377,17 +4405,17 @@ int VLECanvasView::do_creat_dianxian(int x, int y)
         return 0;
     }
     DCD_SCAN(DCD_END2)
-    k = ((int (*)[212])dianxian)[just_obj_no][204];
+    k = ((int (*)[VL_WSIZE32(DxRec, 212)])dianxian)[just_obj_no][VL_WOFF32(DxRec, w816, 204)];
     if (k >= 99) {
         DX_MODE(just_obj_no) = 0;
         dianxian_lian1 = 0;
-        ((int (*)[212])dianxian)[just_obj_no][204] = 0;
+        ((int (*)[VL_WSIZE32(DxRec, 212)])dianxian)[just_obj_no][VL_WOFF32(DxRec, w816, 204)] = 0;
         m_original.resize(0, 0);
         return -1;
     }
-    ((int (*)[212])dianxian)[just_obj_no][204] = k + 1;
-    ((int (*)[212])dianxian)[just_obj_no][4 + k * 2] = x;
-    ((int (*)[212])dianxian)[just_obj_no][5 + k * 2] = y;
+    ((int (*)[VL_WSIZE32(DxRec, 212)])dianxian)[just_obj_no][VL_WOFF32(DxRec, w816, 204)] = k + 1;
+    ((int (*)[VL_WSIZE32(DxRec, 212)])dianxian)[just_obj_no][VL_WOFF32(DxRec, pts, 4) + k * 2] = x;
+    ((int (*)[VL_WSIZE32(DxRec, 212)])dianxian)[just_obj_no][VL_WOFF32(DxRec, pts, 4) + 1 + k * 2] = y;
     do_found_lian1(x, y);
     return 1;
 }
@@ -4464,9 +4492,9 @@ void VLECanvasView::moveShuiWeiJiYeMian()
 
 void VLECanvasView::moveHuaPian()
 {
-#define HP_REC ((*(int (*)[50][56])fact_hdbzq)[adjust_huapian])   /* 224-B records */
+#define HP_REC ((*(int (*)[50][VL_WSIZE32(HdbRec, 56)])fact_hdbzq)[adjust_huapian])   /* 224-B records */
     float f = (float)(int)(((double)(float)m_icoords576[2]
-                            - ((double)(float)HP_REC[1] - 23.0)) / 46.0 * 100.0)
+                            - ((double)(float)HP_REC[VL_WOFF32(HdbRec, w4, 1)] - 23.0)) / 46.0 * 100.0)
               / 100.0f;
     double v;
     if (f < 0.0f)
@@ -4476,7 +4504,7 @@ void VLECanvasView::moveHuaPian()
                                          neighbouring 0.00857 @0x5CD2B0) */
     else
         v = f;
-    *(double*)&HP_REC[10] = v;        /* +40 */
+    *(double*)&HP_REC[VL_WOFF32(HdbRec, d40, 10)] = v;        /* +40 */
 #undef HP_REC
     fact_to_obj();
     make_dlk_link();
@@ -4509,9 +4537,9 @@ void VLECanvasView::moveOther()
 {
     if (adjust_key == -1) {
         if (adjust_dianxian_key == 1)
-            dianxian[adjust_dianxian_no * 212 + just_obj_no * 2 + 4] =
+            dianxian[adjust_dianxian_no * VL_WSIZE32(DxRec, 212) + just_obj_no * 2 + VL_WOFF32(DxRec, pts, 4)] =
                 m_icoords576[2];
-        dianxian[adjust_dianxian_no * 212 + just_obj_no * 2 + 5] =
+        dianxian[adjust_dianxian_no * VL_WSIZE32(DxRec, 212) + just_obj_no * 2 + VL_WOFF32(DxRec, pts, 4) + 1] =
             m_icoords576[3];
         redraw();
         return;
@@ -4687,7 +4715,7 @@ int VLECanvasView::createDianZhuShi()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -4756,7 +4784,7 @@ int VLECanvasView::createDianZhu()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -4823,7 +4851,7 @@ int VLECanvasView::createDianYuan()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -4884,7 +4912,7 @@ int VLECanvasView::createShuZiFuTeBiao()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -4922,7 +4950,7 @@ int VLECanvasView::createShuZiFuTeBiao()
     } else {
         FOBJ(i).flag = dlg.getType();
         QImage* img = new QImage;
-        bmp_fact_two_obj[i] = (int)img;
+        bmp_fact_two_obj[i] = (long)img;
         if (FOBJ(i).flag == 1) {
             FOBJ(i).pal[0] = -8;
             FOBJ(i).pal[16] = 9;
@@ -4963,7 +4991,7 @@ int VLECanvasView::createShuZiAnPeiBiao()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -5000,7 +5028,7 @@ int VLECanvasView::createShuZiAnPeiBiao()
     } else {
         FOBJ(i).flag = dlg.getType();
         QImage* img = new QImage;
-        bmp_fact_two_obj[i] = (int)img;
+        bmp_fact_two_obj[i] = (long)img;
         if (FOBJ(i).flag == 1) {
             FOBJ(i).pal[0] = -8;
             FOBJ(i).pal[16] = 9;
@@ -5039,7 +5067,7 @@ int VLECanvasView::createDengPao()
 {
     int i;
     int* p = &FOBJ(0).flag;           /* the vendor walks the in-use flags */
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {                    /* the last two records stay spare */
@@ -5094,7 +5122,7 @@ int VLECanvasView::createDengPao()
     just_obj_no = i;
     FOBJ(i).w16 = 0;
     QImage* img = new QImage;
-    bmp_fact_two_obj[i] = (int)img;
+    bmp_fact_two_obj[i] = (long)img;
     *img = bmp_deng[0].copy();
     vleBulbChoice dlg(parentWidget(), 0);
     if (dlg.exec() != 1) {
@@ -5127,7 +5155,7 @@ int VLECanvasView::createDanDanKaiGuan()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -5173,7 +5201,7 @@ int VLECanvasView::createDanDanKaiGuan()
     FOBJ(i).d232 = 1e-80;
     just_obj_no = i;
     creat_key = 0;
-    bmp_fact_two_obj[i] = (int)new QImage;   /* a blank picture; no copy */
+    bmp_fact_two_obj[i] = (long)new QImage;   /* a blank picture; no copy */
     return 1;
 }
 #define GBK_BAOXIANSHI \
@@ -5189,7 +5217,7 @@ int VLECanvasView::createBaoXianShi()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -5236,7 +5264,7 @@ int VLECanvasView::createBaoXianShi()
     FOBJ(i).w16 = 0;
     creat_key = 0;
     FOBJ(i).jd[0] = jd + 1;
-    bmp_fact_two_obj[i] = (int)new QImage;   /* a blank picture */
+    bmp_fact_two_obj[i] = (long)new QImage;   /* a blank picture */
     return 1;
 }
 #define GBK_HDBZQ \
@@ -5250,14 +5278,18 @@ int VLECanvasView::createBaoXianShi()
      * 滑动变阻器 (the array's name) — transcribed literally */
 
 /* One fact_hdbzq slide-rheostat record (224 B). */
-struct DxObj { int w[212]; };   /* one dianxian wire record, 848 B */
+struct DxObj { int w[VL_WSIZE32(DxRec, 212)]; };   /* one dianxian wire record, 848 B */
 #define DXW(j, k)   ((*(DxObj (*)[500])dianxian)[j].w[k])
 
 struct HdbObj {
     QString name;        /* +0 */
     int     x, y;        /* +4/+8 */
     int     flag;        /* +12 */
+#ifdef VL_HOST64
+    int     w16;         /* +16 (LP64: the 8-B name puts d24 right after) */
+#else
     int     w16, w20;    /* +16/+20 */
+#endif
     double  d24;         /* +24 the resistance (50.0) */
     int     w32, w36;    /* +32/+36 */
     double  d40;         /* +40 (0.5) */
@@ -5272,7 +5304,7 @@ int VLECanvasView::createBianZhuQi()
 {
     int i;
     int* p = &HDB(0).flag;
-    for (i = 0; i < 50; i++, p += 56)
+    for (i = 0; i < 50; i++, p += VL_WSIZE32(HdbRec, 56))
         if (*p == 0)
             break;
     if (i >= 49) {
@@ -5303,26 +5335,26 @@ int VLECanvasView::createBianZhuQi()
     HDB(i).w[27] = jd + 11;             /* +156 */
     HDB(i).w[12] = jd + 1;              /* +96 */
     int k;
-    int* q = &DXW(0, 205);
-    for (k = 0; k < 500; k++, q += 212)
+    int* q = &DXW(0, VL_WOFF32(DxRec, mode, 205));
+    for (k = 0; k < 500; k++, q += VL_WSIZE32(DxRec, 212))
         if (*q == 0)
             break;
     int t = jie_dot_no;
-    DXW(k, 206) = t + 1;                /* +824 */
+    DXW(k, VL_WOFF32(DxRec, w824, 206)) = t + 1;                /* +824 */
     HDB(i).flag = 1;
-    DXW(k, 2) = HDB(i).w[15];
-    DXW(k + 1, 206) = t + 2;
-    DXW(k + 2, 206) = t + 3;
+    DXW(k, VL_WOFF32(DxRec, w8, 2)) = HDB(i).w[15];
+    DXW(k + 1, VL_WOFF32(DxRec, w824, 206)) = t + 2;
+    DXW(k + 2, VL_WOFF32(DxRec, w824, 206)) = t + 3;
     jie_dot_no = t + 3;
-    DXW(k + 1, 2) = HDB(i).w[16];
+    DXW(k + 1, VL_WOFF32(DxRec, w8, 2)) = HDB(i).w[16];
     just_obj_no = i;
-    DXW(k, 205) = 2;                    /* +820 the wire flag */
-    DXW(k, 3) = HDB(i).w[24];
-    DXW(k + 1, 205) = 2;
-    DXW(k + 1, 3) = HDB(i).w[24];
-    DXW(k + 2, 2) = HDB(i).w[23];
-    DXW(k + 2, 205) = 2;
-    DXW(k + 2, 3) = HDB(i).w[24];
+    DXW(k, VL_WOFF32(DxRec, mode, 205)) = 2;                    /* +820 the wire flag */
+    DXW(k, VL_WOFF32(DxRec, w12, 3)) = HDB(i).w[24];
+    DXW(k + 1, VL_WOFF32(DxRec, mode, 205)) = 2;
+    DXW(k + 1, VL_WOFF32(DxRec, w12, 3)) = HDB(i).w[24];
+    DXW(k + 2, VL_WOFF32(DxRec, w8, 2)) = HDB(i).w[23];
+    DXW(k + 2, VL_WOFF32(DxRec, mode, 205)) = 2;
+    DXW(k + 2, VL_WOFF32(DxRec, w12, 3)) = HDB(i).w[24];
     dingyibl(i, creat_key);
     creat_key = 0;
     return 1;
@@ -5358,7 +5390,7 @@ int VLECanvasView::createDanShuangKaiGuan()
 {
     int i;
     int* p = &DDSO(0).flag;
-    for (i = 0; i < 50; i++, p += 26)
+    for (i = 0; i < 50; i++, p += VL_WSIZE32(DdsRec, 26))
         if (*p == 0)
             break;
     if (i >= 49) {
@@ -5379,8 +5411,8 @@ int VLECanvasView::createDanShuangKaiGuan()
     DDSO(i).w[7] = jd + 4;              /* +52 */
     DDSO(i).w[8] = jd + 5;              /* +56 */
     int k;
-    int* q = &DXW(0, 205);
-    for (k = 0; k < 500; k++, q += 212)
+    int* q = &DXW(0, VL_WOFF32(DxRec, mode, 205));
+    for (k = 0; k < 500; k++, q += VL_WSIZE32(DxRec, 212))
         if (*q == 0)
             break;
     if (k >= 496) {
@@ -5388,12 +5420,12 @@ int VLECanvasView::createDanShuangKaiGuan()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
-    DXW(k, 206) = jd + 7;               /* +824 */
+    DXW(k, VL_WOFF32(DxRec, w824, 206)) = jd + 7;               /* +824 */
     just_obj_no = i;
     DDSO(i).flag = 1;
-    DXW(k, 205) = 2;                    /* +820 the wire flag */
-    DXW(k, 2) = DDSO(i).w[3];
-    DXW(k, 3) = DDSO(i).w[7];
+    DXW(k, VL_WOFF32(DxRec, mode, 205)) = 2;                    /* +820 the wire flag */
+    DXW(k, VL_WOFF32(DxRec, w8, 2)) = DDSO(i).w[3];
+    DXW(k, VL_WOFF32(DxRec, w12, 3)) = DDSO(i).w[7];
     jie_dot_no = jd + 7;
     creat_key = 0;
     return 1;
@@ -5411,7 +5443,7 @@ int VLECanvasView::createBianZhuXiang()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -5477,7 +5509,7 @@ int VLECanvasView::createGanDianChiZhu()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -5546,7 +5578,7 @@ int VLECanvasView::createGanDianChi()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -5613,7 +5645,7 @@ int VLECanvasView::createXuDianChiZhu()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -5682,7 +5714,7 @@ int VLECanvasView::createXuDianChi()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -5740,7 +5772,7 @@ int VLECanvasView::createDianChi9V()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -5801,15 +5833,25 @@ int VLECanvasView::createDianChi9V()
  * Notes 16 §77. */
 struct F3Obj {           /* one fact_3_15vbiao record, 144 B */
     QString name;        /* +0 */
+#ifdef VL_HOST64
+    int     w[34];       /* LP64: the name takes two words and the doubles
+                            at +16/+24 stay put, so word k is w[k - 1] for
+                            k < 3 and w[k - 2] from word 4 on (F3Rec) */
+#else
     int     w[35];       /* word k (+4k) is w[k - 1] */
+#endif
 };
 #define F3REC(i)    ((*(F3Obj (*)[200])fact_3_15vbiao)[i])
+#ifdef VL_HOST64
+#define F3W(i, k)   (F3REC(i).w[(k) < 3 ? (k) - 1 : (k) - 2])
+#else
 #define F3W(i, k)   (F3REC(i).w[(k) - 1])
+#endif
 int VLECanvasView::createPuTongFuTeBiao()
 {
     int i;
     int* p = &F3W(0, 8);
-    for (i = 0; i < 200; i++, p += 36)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(F3Rec, 36))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -5835,14 +5877,14 @@ int VLECanvasView::createPuTongFuTeBiao()
     F3W(i, 31) = t;                                     /* +124 */
     jie_dot_no = t;
     int j;
-    int* q = &DXW(0, 205);
-    for (j = 0; j < 500; j++, q += 212)
+    int* q = &DXW(0, VL_WOFF32(DxRec, mode, 205));
+    for (j = 0; j < 500; j++, q += VL_WSIZE32(DxRec, 212))
         if (*q == 0)
             break;
-    DXW(j, 205) = 2;                                    /* +820 the wire flag */
-    DXW(j, 206) = jie_dot_no = t + 1;                   /* +824 */
-    DXW(j, 2) = F3W(i, 13);
-    DXW(j, 3) = F3W(i, 16);
+    DXW(j, VL_WOFF32(DxRec, mode, 205)) = 2;                                    /* +820 the wire flag */
+    DXW(j, VL_WOFF32(DxRec, w824, 206)) = jie_dot_no = t + 1;                   /* +824 */
+    DXW(j, VL_WOFF32(DxRec, w8, 2)) = F3W(i, 13);
+    DXW(j, VL_WOFF32(DxRec, w12, 3)) = F3W(i, 16);
     just_obj_no = i;
     vleYiBiaoPan dlg(YB_FUTEBIAO, parentWidget(), 0);
     if (dlg.exec() == 1) {
@@ -5865,12 +5907,16 @@ int VLECanvasView::createPuTongFuTeBiao()
  * the flag (+32), then initPuTongAnPeiBiaoJieXianZhu and dingyibl run.
  * Unlike the voltmeter it does not set +36. Notes 16 §91. */
 #define F6REC(i)    ((*(F3Obj (*)[200])fact_06_3abiao)[i])
+#ifdef VL_HOST64
+#define F6W(i, k)   (F6REC(i).w[(k) < 3 ? (k) - 1 : (k) - 2])
+#else
 #define F6W(i, k)   (F6REC(i).w[(k) - 1])
+#endif
 int VLECanvasView::createPuTongAnPeiBiao()
 {
     int i;
     int* p = &F6W(0, 8);
-    for (i = 0; i < 200; i++, p += 36)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(F3Rec, 36))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -5895,14 +5941,14 @@ int VLECanvasView::createPuTongAnPeiBiao()
     F6W(i, 31) = t;                                     /* +124 */
     jie_dot_no = t;
     int j;
-    int* q = &DXW(0, 205);
-    for (j = 0; j < 500; j++, q += 212)
+    int* q = &DXW(0, VL_WOFF32(DxRec, mode, 205));
+    for (j = 0; j < 500; j++, q += VL_WSIZE32(DxRec, 212))
         if (*q == 0)
             break;
-    DXW(j, 205) = 2;                                    /* +820 the wire flag */
-    DXW(j, 206) = jie_dot_no = t + 1;                   /* +824 */
-    DXW(j, 2) = F6W(i, 13);
-    DXW(j, 3) = F6W(i, 16);
+    DXW(j, VL_WOFF32(DxRec, mode, 205)) = 2;                                    /* +820 the wire flag */
+    DXW(j, VL_WOFF32(DxRec, w824, 206)) = jie_dot_no = t + 1;                   /* +824 */
+    DXW(j, VL_WOFF32(DxRec, w8, 2)) = F6W(i, 13);
+    DXW(j, VL_WOFF32(DxRec, w12, 3)) = F6W(i, 16);
     just_obj_no = i;
     vleYiBiaoPan dlg(YB_ANPEIBIAO, parentWidget(), 0);
     if (dlg.exec() == 1) {
@@ -5924,7 +5970,7 @@ int VLECanvasView::createDianLiuJi()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -5981,7 +6027,7 @@ int VLECanvasView::createDianLiuJi()
             FOBJ(i).pal[21] = 25;
         }
         dingyibl(i, creat_key);
-        bmp_fact_two_obj[i] = (int)new QImage;
+        bmp_fact_two_obj[i] = (long)new QImage;
     } else {
         FOBJ(i).flag = 0;
         adjust_key = 0;
@@ -6003,7 +6049,7 @@ int VLECanvasView::createShuZiOuMuBiao()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -6039,7 +6085,7 @@ int VLECanvasView::createShuZiOuMuBiao()
     FOBJ(i).w16 = 0;
     FOBJ(i).d232 = 10.0;
     QImage* img = new QImage;
-    bmp_fact_two_obj[i] = (int)img;
+    bmp_fact_two_obj[i] = (long)img;
     *img = bmp_oumubiao.copy();
     dingyibl(i, creat_key);
     creat_key = 0;
@@ -6058,7 +6104,7 @@ int VLECanvasView::createWanYongBiao()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -6107,7 +6153,7 @@ int VLECanvasView::createWanYongBiao()
     FOBJ(i).jd[0] = jd + 1;
     creat_key = 0;
     QImage* img = new QImage;
-    bmp_fact_two_obj[i] = (int)img;
+    bmp_fact_two_obj[i] = (long)img;
     *img = bmp_wanyongbiao.copy();
     return 1;
 }
@@ -6118,7 +6164,7 @@ int VLECanvasView::createWeiAnBiao()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -6157,7 +6203,7 @@ int VLECanvasView::createWeiAnBiao()
         FOBJ(i).flag = dlg.getType();
         initWeiAnBiaoJieXianZhu(i);
         QImage* img = new QImage;
-        bmp_fact_two_obj[i] = (int)img;
+        bmp_fact_two_obj[i] = (long)img;
         if (FOBJ(i).flag == 1)
             *img = bmp_haoanbiao.copy();
         else if (FOBJ(i).flag == 2)
@@ -6181,7 +6227,7 @@ int VLECanvasView::createXinHaoDeng()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -6251,7 +6297,7 @@ int VLECanvasView::createDianLing()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -6307,7 +6353,7 @@ int VLECanvasView::createDianLing()
 }
 /* @0x777FD8 (6800 B = 50 × 136) — the relay (继电器 — "ji dian qi") slot
  * array: the fact_dcjdq global (the 8fL claim target of createJiDianQi). */
-extern int fact_dcjdq[1700];
+extern int fact_dcjdq[VL_DIM32(1700)];
 
 void new_all_data()
 {
@@ -6316,13 +6362,13 @@ void new_all_data()
     creat_key = 0;
     jie_dot_no = 0;
     for (int i = 0; i < 100; i++) {                 /* heihezi, 28 B */
-        heihezi[i * 7 + 0] = 0;
-        *(QString*)(void*)(heihezi + i * 7 + 6) = "";
+        heihezi[i * VL_WSIZE32(HhzRec, 7) + VL_WOFF32(HhzRec, w0, 0)] = 0;
+        *(QString*)(void*)(heihezi + i * VL_WSIZE32(HhzRec, 7) + VL_WOFF32(HhzRec, s24, 6)) = "";
     }
     for (int i = 0; i < 100; i++) {                 /* notes, 56 B */
-        zhu_shi_s[i * 14 + 0] = 0;
-        ((QStringList*)(void*)(zhu_shi_s + i * 14 + 12))->clear();
-        ((char*)zhu_shi_s)[i * 56 + 52] = 0;
+        zhu_shi_s[i * VL_WSIZE32(ZHU_SHI_S, 14) + VL_WOFF32(ZHU_SHI_S, flag, 0)] = 0;
+        ((QStringList*)(void*)(zhu_shi_s + i * VL_WSIZE32(ZHU_SHI_S, 14) + VL_WOFF32(ZHU_SHI_S, lines, 12)))->clear();
+        ((char*)zhu_shi_s)[i * VL_SIZE32(ZHU_SHI_S, 56) + VL_OFF32(ZHU_SHI_S, b52, 52)] = 0;
     }
     for (int i = 0; i < 200; i++) {                 /* two-object, 312 B */
         FOBJ(i).name = "";
@@ -6345,135 +6391,135 @@ void new_all_data()
         FOBJ(i).d304 = 0;
     }
     for (int i = 0; i < 500; i++) {                 /* wires, 848 B */
-        *(QString*)(void*)(dianxian + i * 212) = "";
-        dianxian[i * 212 + 1] = 0xFF323296;          /* the vendor's word, kept as-is */
-        dianxian[i * 212 + 2] = 0;
-        dianxian[i * 212 + 3] = 0;
+        *(QString*)(void*)(dianxian + i * VL_WSIZE32(DxRec, 212)) = "";
+        dianxian[i * VL_WSIZE32(DxRec, 212) + VL_WOFF32(DxRec, w4, 1)] = 0xFF323296;          /* the vendor's word, kept as-is */
+        dianxian[i * VL_WSIZE32(DxRec, 212) + VL_WOFF32(DxRec, w8, 2)] = 0;
+        dianxian[i * VL_WSIZE32(DxRec, 212) + VL_WOFF32(DxRec, w12, 3)] = 0;
         for (int k = 0; k < 100; k++) {
-            dianxian[i * 212 + 4 + 2 * k] = 0;
-            dianxian[i * 212 + 5 + 2 * k] = 0;
+            dianxian[i * VL_WSIZE32(DxRec, 212) + VL_WOFF32(DxRec, pts, 4) + 2 * k] = 0;
+            dianxian[i * VL_WSIZE32(DxRec, 212) + VL_WOFF32(DxRec, pts, 4) + 1 + 2 * k] = 0;
         }
-        dianxian[i * 212 + 204] = 0;
-        dianxian[i * 212 + 205] = 0;
-        dianxian[i * 212 + 206] = 0;
+        dianxian[i * VL_WSIZE32(DxRec, 212) + VL_WOFF32(DxRec, w816, 204)] = 0;
+        dianxian[i * VL_WSIZE32(DxRec, 212) + VL_WOFF32(DxRec, mode, 205)] = 0;
+        dianxian[i * VL_WSIZE32(DxRec, 212) + VL_WOFF32(DxRec, w824, 206)] = 0;
     }
     for (int i = 0; i < 50; i++) {                  /* relay switch, 104 B */
-        fact_ddszkg[i * 26 + 3] = 0;
-        fact_ddszkg[i * 26 + 5] = 0;
-        fact_ddszkg[i * 26 + 4] = 0;
-        fact_ddszkg[i * 26 + 6] = 0;
-        fact_ddszkg[i * 26 + 9] = 0;
-        fact_ddszkg[i * 26 + 13] = 0;
-        fact_ddszkg[i * 26 + 14] = 0;
-        fact_ddszkg[i * 26 + 12] = 0;
-        fact_ddszkg[i * 26 + 17] = 0;
-        fact_ddszkg[i * 26 + 7] = -24;
-        fact_ddszkg[i * 26 + 8] = 4;
-        fact_ddszkg[i * 26 + 10] = 0;
-        fact_ddszkg[i * 26 + 11] = 13;
-        fact_ddszkg[i * 26 + 15] = 23;
-        fact_ddszkg[i * 26 + 16] = 4;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w12, 3)] = 0;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w20, 5)] = 0;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w16, 4)] = 0;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w24, 6)] = 0;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w36, 9)] = 0;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w52, 13)] = 0;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w56, 14)] = 0;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w48, 12)] = 0;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w68, 17)] = 0;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w28, 7)] = -24;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w32, 8)] = 4;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w40, 10)] = 0;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w44, 11)] = 13;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w60, 15)] = 23;
+        fact_ddszkg[i * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w64, 16)] = 4;
     }
     for (int i = 0; i < 50; i++) {                  /* relay, 136 B */
-        fact_dcjdq[i * 34 + 3] = 0;
-        fact_dcjdq[i * 34 + 5] = 0;
-        fact_dcjdq[i * 34 + 4] = 0;
-        fact_dcjdq[i * 34 + 6] = 0;
-        fact_dcjdq[i * 34 + 7] = 0;
-        fact_dcjdq[i * 34 + 8] = 0;
-        fact_dcjdq[i * 34 + 9] = 0;
-        fact_dcjdq[i * 34 + 10] = 0;
-        fact_dcjdq[i * 34 + 13] = 0;
-        fact_dcjdq[i * 34 + 17] = 0;
-        fact_dcjdq[i * 34 + 20] = 0;
-        fact_dcjdq[i * 34 + 16] = 0;
-        fact_dcjdq[i * 34 + 23] = 0;
-        fact_dcjdq[i * 34 + 11] = -17;
-        fact_dcjdq[i * 34 + 12] = 12;
-        fact_dcjdq[i * 34 + 14] = -5;
-        fact_dcjdq[i * 34 + 15] = 12;
-        fact_dcjdq[i * 34 + 18] = 19;
-        fact_dcjdq[i * 34 + 19] = -2;
-        fact_dcjdq[i * 34 + 21] = 19;
-        fact_dcjdq[i * 34 + 22] = 6;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w12, 3)] = 0;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w20, 5)] = 0;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w16, 4)] = 0;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, d24, 6)] = 0;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, d24, 6) + 1] = 0;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, d32, 8)] = 0;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, d32, 8) + 1] = 0;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w40, 10)] = 0;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w52, 13)] = 0;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w68, 17)] = 0;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w80, 20)] = 0;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w64, 16)] = 0;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w92, 23)] = 0;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w44, 11)] = -17;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w48, 12)] = 12;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w56, 14)] = -5;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w60, 15)] = 12;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w72, 18)] = 19;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w76, 19)] = -2;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w84, 21)] = 19;
+        fact_dcjdq[i * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w88, 22)] = 6;
     }
     for (int i = 0; i < 50; i++) {                  /* rheostat, 224 B */
-        fact_hdbzq[i * 56 + 3] = 0;
-        fact_hdbzq[i * 56 + 4] = 0;
-        fact_hdbzq[i * 56 + 24] = 0;
-        fact_hdbzq[i * 56 + 27] = 0;
-        fact_hdbzq[i * 56 + 28] = 0;
-        fact_hdbzq[i * 56 + 31] = 0;
-        fact_hdbzq[i * 56 + 32] = 0;
-        fact_hdbzq[i * 56 + 35] = 0;
-        fact_hdbzq[i * 56 + 36] = 0;
-        fact_hdbzq[i * 56 + 39] = 0;
+        fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w12, 3)] = 0;
+        fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w16, 4)] = 0;
+        fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w96, 24)] = 0;
+        fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w108, 27)] = 0;
+        fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w112, 28)] = 0;
+        fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w124, 31)] = 0;
+        fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w128, 32)] = 0;
+        fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w140, 35)] = 0;
+        fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w144, 36)] = 0;
+        fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w156, 39)] = 0;
         if (show_sign == 0) {
-            fact_hdbzq[i * 56 + 25] = -31;
-            fact_hdbzq[i * 56 + 26] = -7;
-            fact_hdbzq[i * 56 + 29] = 31;
-            fact_hdbzq[i * 56 + 30] = -7;
-            fact_hdbzq[i * 56 + 33] = -15;
-            fact_hdbzq[i * 56 + 34] = 7;
-            fact_hdbzq[i * 56 + 37] = 14;
-            fact_hdbzq[i * 56 + 38] = 7;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w100, 25)] = -31;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w104, 26)] = -7;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w116, 29)] = 31;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w120, 30)] = -7;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w132, 33)] = -15;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w136, 34)] = 7;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w148, 37)] = 14;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w152, 38)] = 7;
         } else if (show_sign == 1) {
-            fact_hdbzq[i * 56 + 25] = -31;
-            fact_hdbzq[i * 56 + 26] = -7;
-            fact_hdbzq[i * 56 + 29] = 31;
-            fact_hdbzq[i * 56 + 30] = -7;
-            fact_hdbzq[i * 56 + 33] = -31;
-            fact_hdbzq[i * 56 + 34] = 3;
-            fact_hdbzq[i * 56 + 37] = 31;
-            fact_hdbzq[i * 56 + 38] = 3;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w100, 25)] = -31;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w104, 26)] = -7;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w116, 29)] = 31;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w120, 30)] = -7;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w132, 33)] = -31;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w136, 34)] = 3;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w148, 37)] = 31;
+            fact_hdbzq[i * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w152, 38)] = 3;
         }
     }
     for (int i = 0; i < 200; i++) {                 /* voltmeter, 144 B */
-        *(QString*)(void*)(fact_3_15vbiao + i * 36) = "";
-        fact_3_15vbiao[i * 36 + 9] = 0;
-        fact_3_15vbiao[i * 36 + 1] = 0;
-        fact_3_15vbiao[i * 36 + 2] = 0;
-        *(double*)(fact_3_15vbiao + i * 36 + 4) = 990.0;
-        *(double*)(fact_3_15vbiao + i * 36 + 6) = 4000.0;
-        fact_3_15vbiao[i * 36 + 8] = 0;
-        fact_3_15vbiao[i * 36 + 10] = 0;
-        fact_3_15vbiao[i * 36 + 13] = 0;
-        fact_3_15vbiao[i * 36 + 16] = 0;
-        fact_3_15vbiao[i * 36 + 19] = 0;
-        fact_3_15vbiao[i * 36 + 30] = 0;
-        fact_3_15vbiao[i * 36 + 31] = 0;
-        fact_3_15vbiao[i * 36 + 22] = 0;
-        fact_3_15vbiao[i * 36 + 23] = 0;
-        fact_3_15vbiao[i * 36 + 24] = 0;
-        fact_3_15vbiao[i * 36 + 25] = 0;
-        fact_3_15vbiao[i * 36 + 26] = 0;
-        fact_3_15vbiao[i * 36 + 27] = 0;
-        fact_3_15vbiao[i * 36 + 28] = 0;
-        fact_3_15vbiao[i * 36 + 29] = 0;
+        *(QString*)(void*)(fact_3_15vbiao + i * VL_WSIZE32(F3Rec, 36)) = "";
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w36, 9)] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)] = 0;
+        *(double*)(fact_3_15vbiao + i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d16, 4)) = 990.0;
+        *(double*)(fact_3_15vbiao + i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d24, 6)) = 4000.0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w32, 8)] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w40, 10)] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w52, 13)] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w64, 16)] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w76, 19)] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w120, 30)] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w124, 31)] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d88, 22)] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d88, 22) + 1] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d96, 24)] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d96, 24) + 1] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d104, 26)] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d104, 26) + 1] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d112, 28)] = 0;
+        fact_3_15vbiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d112, 28) + 1] = 0;
         initPuTongFuTeBiaoJieXianZhu(i);
     }
     for (int i = 0; i < 200; i++) {                 /* ammeter, 144 B */
-        *(QString*)(void*)(fact_06_3abiao + i * 36) = "";
-        fact_06_3abiao[i * 36 + 1] = 0;
-        fact_06_3abiao[i * 36 + 2] = 0;
-        *(double*)(fact_06_3abiao + i * 36 + 4) = 0.025;
-        *(double*)(fact_06_3abiao + i * 36 + 6) = 0.1;   /* @0x5CD208 (fixed 2026-12-19; was -0.000189) */
-        fact_06_3abiao[i * 36 + 8] = 0;
-        fact_06_3abiao[i * 36 + 9] = 0;
-        fact_06_3abiao[i * 36 + 10] = 0;
-        fact_06_3abiao[i * 36 + 13] = 0;
-        fact_06_3abiao[i * 36 + 16] = 0;
-        fact_06_3abiao[i * 36 + 19] = 0;
-        fact_06_3abiao[i * 36 + 30] = 0;
-        fact_06_3abiao[i * 36 + 31] = 0;
-        fact_06_3abiao[i * 36 + 22] = 0;
-        fact_06_3abiao[i * 36 + 23] = 0;
-        fact_06_3abiao[i * 36 + 24] = 0;
-        fact_06_3abiao[i * 36 + 25] = 0;
-        fact_06_3abiao[i * 36 + 26] = 0;
-        fact_06_3abiao[i * 36 + 27] = 0;
-        fact_06_3abiao[i * 36 + 28] = 0;
-        fact_06_3abiao[i * 36 + 29] = 0;
+        *(QString*)(void*)(fact_06_3abiao + i * VL_WSIZE32(F3Rec, 36)) = "";
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w4, 1)] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w8, 2)] = 0;
+        *(double*)(fact_06_3abiao + i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d16, 4)) = 0.025;
+        *(double*)(fact_06_3abiao + i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d24, 6)) = 0.1;   /* @0x5CD208 (fixed 2026-12-19; was -0.000189) */
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w32, 8)] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w36, 9)] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w40, 10)] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w52, 13)] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w64, 16)] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w76, 19)] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w120, 30)] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w124, 31)] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d88, 22)] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d88, 22) + 1] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d96, 24)] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d96, 24) + 1] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d104, 26)] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d104, 26) + 1] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d112, 28)] = 0;
+        fact_06_3abiao[i * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, d112, 28) + 1] = 0;
         initPuTongAnPeiBiaoJieXianZhu(i);
     }
     for (int i = 0; i < 500; i++) {                 /* resistors, 80 B: +4 kept */
@@ -6499,50 +6545,50 @@ void new_all_data()
     }
     myallbl.clear();
     for (int i = 0; i < 10; i++) {                  /* function graphs, 384 B */
-        if (fun_graph[i * 96 + 17] == 1)
+        if (fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, inUse, 17)] == 1)
             fun_graph_map[i] = 0;
-        fun_graph[i * 96 + 8] = -1;
-        fun_graph[i * 96 + 10] = 0x00FF0000;
-        fun_graph[i * 96 + 16] = 2;
-        ((char*)fun_graph)[i * 384 + 60] = 1;
-        ((char*)fun_graph)[i * 384 + 44] = 1;
-        ((char*)fun_graph)[i * 384 + 45] = 1;
-        ((char*)fun_graph)[i * 384 + 52] = 1;
-        *(double*)(fun_graph + i * 96 + 2) = 1.0;   /* @0x5CD3B0 (fixed 2026-12-19; was 0.00857) */
-        *(float*)(fun_graph + i * 96 + 5) = 30.0f;
-        *(float*)(fun_graph + i * 96 + 6) = -60.0f;
-        *(float*)(fun_graph + i * 96 + 7) = 60.0f;
-        fun_graph[i * 96 + 17] = 0;
-        *(double*)(fun_graph + i * 96 + 0) = 1.0;
-        *(float*)(fun_graph + i * 96 + 4) = 30.0f;
-        fun_graph[i * 96 + 9] = 0;
-        *(QString*)(void*)(fun_graph + i * 96 + 12) =
+        fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, bgRgb, 8)] = -1;
+        fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, pad40[0], 10)] = 0x00FF0000;
+        fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, pad60[1], 16)] = 2;
+        ((char*)fun_graph)[i * VL_SIZE32(FunGraphRec, 384) + VL_OFF32(FunGraphRec, pad60[0], 60)] = 1;
+        ((char*)fun_graph)[i * VL_SIZE32(FunGraphRec, 384) + VL_OFF32(FunGraphRec, pad40[1], 44)] = 1;
+        ((char*)fun_graph)[i * VL_SIZE32(FunGraphRec, 384) + VL_OFF32(FunGraphRec, pad40[1], 44) + 1] = 1;
+        ((char*)fun_graph)[i * VL_SIZE32(FunGraphRec, 384) + VL_OFF32(FunGraphRec, w52, 52)] = 1;
+        *(double*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, yScale, 2)) = 1.0;   /* @0x5CD3B0 (fixed 2026-12-19; was 0.00857) */
+        *(float*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, pad16[1], 5)) = 30.0f;
+        *(float*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, originX, 6)) = -60.0f;
+        *(float*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, originY, 7)) = 60.0f;
+        fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, inUse, 17)] = 0;
+        *(double*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, xScale, 0)) = 1.0;
+        *(float*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, pad16[0], 4)) = 30.0f;
+        fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, lineRgb, 9)] = 0;
+        *(QString*)(void*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, s48, 12)) =
             QObject::tr("\xcd\xf8\xb8\xf1");        /* GBK "网格" */
-        *(QString*)(void*)(fun_graph + i * 96 + 14) =
+        *(QString*)(void*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, s56, 14)) =
             QObject::tr("\xb1\xea\xb3\xdf");        /* GBK "标尺" */
-        fun_graph[i * 96 + 21] = 2;
+        fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, runState, 21)] = 2;
         for (int k = 0; k < 5; k++) {
-            fun_graph[i * 96 + 22 + k] = 0xFF000000;
-            fun_graph[i * 96 + 27 + k] = 1;
-            fun_graph[i * 96 + 42 + k] = 0;
-            *(QString*)(void*)(fun_graph + i * 96 + 32 + k) =
+            fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, color, 22) + k] = 0xFF000000;
+            fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, pad108, 27) + k] = 1;
+            fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, pad168, 42) + k] = 0;
+            *(QString*)(void*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, xName, 32) + k * VL_WSIZE(QString)) =
                 QObject::tr("\xce\xde\xb1\xe4\xc1\xbf");  /* GBK "无变量" */
-            *(double*)(fun_graph + i * 96 + 48 + 2 * k) = 0;
-            *(double*)(fun_graph + i * 96 + 58 + 2 * k) = 0;
-            fun_graph[i * 96 + 68 + k] = 0;
-            *(QString*)(void*)(fun_graph + i * 96 + 37 + k) =
+            *(double*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, prevX, 48) + 2 * k) = 0;
+            *(double*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, curX, 58) + 2 * k) = 0;
+            fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, pad272, 68) + k] = 0;
+            *(QString*)(void*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, yName, 37) + k * VL_WSIZE(QString)) =
                 QObject::tr("\xce\xde\xb1\xe4\xc1\xbf");  /* GBK "无变量" */
-            *(double*)(fun_graph + i * 96 + 74 + 2 * k) = 0;
-            *(double*)(fun_graph + i * 96 + 84 + 2 * k) = 0;
+            *(double*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, prevY, 74) + 2 * k) = 0;
+            *(double*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, curY, 84) + 2 * k) = 0;
         }
-        *(double*)(fun_graph + i * 96 + 94) = 0;
+        *(double*)(fun_graph + i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, t, 94)) = 0;
     }
     for (int i = 0; i < 200; i++) {
         bmp_fact_two_obj[i] = 0;
-        pic[i * 4] = 0;
-        pic[i * 4 + 3] = 0;
-        pic[i * 4 + 1] = 0;
-        pic[i * 4 + 2] = 0;
+        VL_ILP32(pic[i * 4] = 0, (PIC(i).img = 0, 0));
+        pic[i * VL_WSIZE(PicObj) + VL_WOFF(PicObj, flag)] = 0;
+        pic[i * VL_WSIZE(PicObj) + VL_WOFF(PicObj, x)] = 0;
+        pic[i * VL_WSIZE(PicObj) + VL_WOFF(PicObj, y)] = 0;
     }
     myallcx.clearmyallcx();
 }
@@ -6596,11 +6642,11 @@ int judge_name(const QString& name)
         if (FOBJ(i).name == name)
             return 1;
     }
-    JUDGE_SCAN(fact_ddszkg, 50, 26, 3)
-    JUDGE_SCAN(fact_dcjdq, 50, 34, 3)
-    JUDGE_SCAN(fact_hdbzq, 50, 56, 3)
-    JUDGE_SCAN(fact_3_15vbiao, 200, 36, 8)
-    JUDGE_SCAN(fact_06_3abiao, 200, 36, 8)
+    JUDGE_SCAN(fact_ddszkg, 50, VL_WSIZE32(DdsRec, 26), VL_WOFF32(DdsRec, w12, 3))
+    JUDGE_SCAN(fact_dcjdq, 50, VL_WSIZE32(DcjRec, 34), VL_WOFF32(DcjRec, w12, 3))
+    JUDGE_SCAN(fact_hdbzq, 50, VL_WSIZE32(HdbRec, 56), VL_WOFF32(HdbRec, w12, 3))
+    JUDGE_SCAN(fact_3_15vbiao, 200, VL_WSIZE32(F3Rec, 36), VL_WOFF32(F3Rec, w32, 8))
+    JUDGE_SCAN(fact_06_3abiao, 200, VL_WSIZE32(F3Rec, 36), VL_WOFF32(F3Rec, w32, 8))
 #undef JUDGE_SCAN
     return 0;
 }
@@ -6631,7 +6677,7 @@ int VLECanvasView::createJiDianQi()
 {
     int i;
     int* p = &DCJ(0).flag;
-    for (i = 0; i < 50; i++, p += 34)
+    for (i = 0; i < 50; i++, p += VL_WSIZE32(DcjRec, 34))
         if (*p == 0)
             break;
     if (i >= 49) {
@@ -6671,7 +6717,7 @@ int VLECanvasView::createShuiWeiJi()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 199) {                    /* vendor: 199 here, not 198 */
@@ -6725,7 +6771,7 @@ int VLECanvasView::createShuiWeiJi()
     FOBJ(i).jd[1] = jd + 2;
     creat_key = 0;
     QImage* img = new QImage;
-    bmp_fact_two_obj[i] = (int)img;
+    bmp_fact_two_obj[i] = (long)img;
     *img = bmp_shuiweiji.copy();
     return 1;
 }
@@ -6742,7 +6788,7 @@ int VLECanvasView::createWenDuJi()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 199) {                    /* vendor: 199 here, not 198 */
@@ -6796,7 +6842,7 @@ int VLECanvasView::createWenDuJi()
     creat_key = 0;
     FOBJ(i).jd[0] = jd + 1;
     QImage* img = new QImage;
-    bmp_fact_two_obj[i] = (int)img;
+    bmp_fact_two_obj[i] = (long)img;
     *img = bmp_wenduji.copy();
     return 1;
 }
@@ -6814,7 +6860,7 @@ int VLECanvasView::createXianQuanChiTie()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -6865,7 +6911,7 @@ int VLECanvasView::createXianQuanChiTie()
     FOBJ(i).d272 = 6.0;
     creat_key = 0;
     QImage* img = new QImage;
-    bmp_fact_two_obj[i] = (int)img;
+    bmp_fact_two_obj[i] = (long)img;
     *img = bmp_xianquan0.copy();
     return 1;
 }
@@ -6884,7 +6930,7 @@ int VLECanvasView::createZhiLiuDianDongJi()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -6936,7 +6982,7 @@ int VLECanvasView::createZhiLiuDianDongJi()
     creat_key = 0;
     QImage* img = new QImage;           /* a blank picture */
     m_icoords576[1]++;                  /* +580 */
-    bmp_fact_two_obj[i] = (int)img;
+    bmp_fact_two_obj[i] = (long)img;
     return 1;
 }
 
@@ -6948,7 +6994,7 @@ int VLECanvasView::createZhiLiuFaDianJi()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -7000,7 +7046,7 @@ int VLECanvasView::createZhiLiuFaDianJi()
     FOBJ(i).jd[0] = jd + 1;
     QImage* img = new QImage;           /* a blank picture */
     m_icoords576[1]++;                  /* +580 */
-    bmp_fact_two_obj[i] = (int)img;
+    bmp_fact_two_obj[i] = (long)img;
     return 1;
 }
 /* @0x53259C (1196 B): a 注释 (note box). Claims a zhu_shi_s record
@@ -7012,7 +7058,7 @@ int VLECanvasView::createZhuShi()
 {
     int i;
     int* p = &ZSS(0).flag;
-    for (i = 0; i < 100; i++, p += 14)
+    for (i = 0; i < 100; i++, p += VL_WSIZE32(ZHU_SHI_S, 14))
         if (*p == 0)
             break;
     if (i >= 98) {
@@ -7068,7 +7114,7 @@ int VLECanvasView::createHeiHeZi()
      * @0x532428/0x532470 prove both constructed); then return 0. */
     int i;
     for (i = 0; i < 100; i++)
-        if (heihezi[i * 7] == 0)       /* the in-use flag */
+        if (heihezi[i * VL_WSIZE32(HhzRec, 7)] == 0)       /* the in-use flag */
             break;
     if (i >= 100) {
         NK2MessageBox::warning(this, QString(""), tr(GBK_HEIHEZI_FULL),
@@ -7168,10 +7214,10 @@ void VLECanvasView::update_t()
     float dt = (now - m_reserved612) / 1000000.0f;
     myallbl.b[0].value = QString::number(myallbl.b[0].value.toDouble() + dt);
     for (int n = 0; n < 10; n++) {
-        int* g = fun_graph + n * 96;
-        if (g[17] == 0)
+        int* g = fun_graph + n * VL_WSIZE32(FunGraphRec, 96);
+        if (g[VL_WOFF32(FunGraphRec, inUse, 17)] == 0)
             break;
-        *(double*)(void*)(g + 94) += dt;
+        *(double*)(void*)(g + VL_WOFF32(FunGraphRec, t, 94)) += dt;
     }
     m_reserved612 = now;
     stepRepaint();
@@ -7229,44 +7275,44 @@ void VLECanvasView::haveAdjustedObject()
     case 52: case 53: case 54: case 55: case 61: case 62:
     case 82: case 83: case 84: case 85:
     case 91: case 92: case 93: case 94: case 95:
-        e = FTO_I + just_obj_no * 78;     /* 312-B records */
-        e[5] = HAO_X - d_x;                         /* +20 */
-        e[6] = HAO_Y - d_y;                         /* +24 */
+        e = FTO_I + just_obj_no * VL_WSIZE32(FtoObj, 78);     /* 312-B records */
+        e[VL_WOFF32(FtoObj, x, 5)] = HAO_X - d_x;                         /* +20 */
+        e[VL_WOFF32(FtoObj, y, 6)] = HAO_Y - d_y;                         /* +24 */
         return;
     case 12:
-        e = fact_hdbzq + just_obj_no * 56;       /* 224-B records */
-        e[1] = HAO_X - d_x;                         /* +4 (each case stores its own) */
-        e[2] = HAO_Y - d_y;
+        e = fact_hdbzq + just_obj_no * VL_WSIZE32(HdbRec, 56);       /* 224-B records */
+        e[VL_WOFF32(HdbRec, w4, 1)] = HAO_X - d_x;                         /* +4 (each case stores its own) */
+        e[VL_WOFF32(HdbRec, w8, 2)] = HAO_Y - d_y;
         return;
     case 41:
-        e = fact_3_15vbiao + just_obj_no * 36;   /* 144-B records */
-        e[1] = HAO_X - d_x;
-        e[2] = HAO_Y - d_y;
+        e = fact_3_15vbiao + just_obj_no * VL_WSIZE32(F3Rec, 36);   /* 144-B records */
+        e[VL_WOFF32(F3Rec, w4, 1)] = HAO_X - d_x;
+        e[VL_WOFF32(F3Rec, w8, 2)] = HAO_Y - d_y;
         return;
     case 51:
-        e = fact_06_3abiao + just_obj_no * 36;   /* 144-B records */
-        e[1] = HAO_X - d_x;
-        e[2] = HAO_Y - d_y;
+        e = fact_06_3abiao + just_obj_no * VL_WSIZE32(F3Rec, 36);   /* 144-B records */
+        e[VL_WOFF32(F3Rec, w4, 1)] = HAO_X - d_x;
+        e[VL_WOFF32(F3Rec, w8, 2)] = HAO_Y - d_y;
         return;
     case 71:
-        e = fact_ddszkg + just_obj_no * 26;      /* 104-B records */
-        e[1] = HAO_X - d_x;
-        e[2] = HAO_Y - d_y;
+        e = fact_ddszkg + just_obj_no * VL_WSIZE32(DdsRec, 26);      /* 104-B records */
+        e[VL_WOFF32(DdsRec, w4, 1)] = HAO_X - d_x;
+        e[VL_WOFF32(DdsRec, w8, 2)] = HAO_Y - d_y;
         return;
     case 81:
-        e = fact_dcjdq + just_obj_no * 34;       /* 136-B records */
-        e[1] = HAO_X - d_x;
-        e[2] = HAO_Y - d_y;
+        e = fact_dcjdq + just_obj_no * VL_WSIZE32(DcjRec, 34);       /* 136-B records */
+        e[VL_WOFF32(DcjRec, w4, 1)] = HAO_X - d_x;
+        e[VL_WOFF32(DcjRec, w8, 2)] = HAO_Y - d_y;
         return;
     case 1000:
-        e = zhu_shi_s + just_obj_no * 14;        /* 56-B notes */
-        e[1] = HAO_X - d_x;
-        e[2] = HAO_Y - d_y;
+        e = zhu_shi_s + just_obj_no * VL_WSIZE32(ZHU_SHI_S, 14);        /* 56-B notes */
+        e[VL_WOFF32(ZHU_SHI_S, x, 1)] = HAO_X - d_x;
+        e[VL_WOFF32(ZHU_SHI_S, y, 2)] = HAO_Y - d_y;
         return;
     case 4000:
-        e = pic + just_obj_no * 4;               /* 16-B pictures */
-        e[1] = HAO_X - d_x;
-        e[2] = HAO_Y - d_y;
+        e = pic + just_obj_no * VL_WSIZE(PicObj);   /* 16-B pictures */
+        e[VL_WOFF(PicObj, x)] = HAO_X - d_x;
+        e[VL_WOFF(PicObj, y)] = HAO_Y - d_y;
         return;
     default:
         return;
@@ -7309,15 +7355,16 @@ void VLECanvasView::saveToFile(const QString& listFile, const char* blobFile)
         long size = 0;
         char tmp[16] = "/tmp/tmpimg.png";
         if (f1) {
-            int* e = (int*)((char*)pic + 12);
-            int* end = (int*)((char*)pic + 3212);
+            int* e = (int*)((char*)pic + VL_OFF(PicObj, flag));
+            int* end = (int*)((char*)pic + 200 * VL_SIZE(PicObj)
+                              + VL_OFF(PicObj, flag));
             while (e != end) {
                 if (*e == 0)
                     break;                       /* the B-field NULL → cleanup */
                 /* the record's +0 holds a QImage* (openFromFile: rec[0] =
                  * new QImage): lw s1,-12(s2) @0x541B44 → a0. Corrected
                  * 2026-12-20: it called save() on the pointer slot itself. */
-                (*(QImage**)((char*)e - 12))->save(QString(tmp), "PNG");
+                (*(QImage**)((char*)e - VL_OFF(PicObj, flag)))->save(QString(tmp), "PNG");
                 FILE* f2 = fopen(tmp, "rb");
                 if (!f2)
                     break;
@@ -7332,7 +7379,7 @@ void VLECanvasView::saveToFile(const QString& listFile, const char* blobFile)
                 fwrite(&size, 4, 1, f1);         /* the size prefix */
                 fwrite(buf, size, 1, f1);        /* the image bytes */
                 free(buf);
-                e = (int*)((char*)e + 16);
+                e = (int*)((char*)e + VL_SIZE(PicObj));
             }
             fclose(f1);
             remove(tmp);
@@ -7368,7 +7415,7 @@ void VLECanvasView::openFromFile(const QString& listFile, const char* blobFile)
     free_all_data();
     new_all_data();
     dianxian_lian1 = 0;
-    dianxian[just_obj_no * 212 + 204] = 0;  /* +816 — the vendor's
+    dianxian[just_obj_no * VL_WSIZE32(DxRec, 212) + VL_WOFF32(DxRec, w816, 204)] = 0;  /* +816 — the vendor's
                                              * jon×847 + jon = jon×848
                                              * BYTES (the 847+1 split
                                              * AGAIN!) → [base +
@@ -7386,18 +7433,18 @@ void VLECanvasView::openFromFile(const QString& listFile, const char* blobFile)
         int size = 0;
         if (f) {
             for (int k = 0; k < 200; k++) {
-                int* rec = pic + k * 4;          /* the 16-B pic record */
-                if (rec[3] == 0)
+                int* rec = pic + k * VL_WSIZE(PicObj);   /* the 16-B pic record */
+                if (rec[VL_WOFF(PicObj, flag)] == 0)
                     break;
                 QImage* img = new QImage;
                 size = 0;
-                rec[0] = (int)img;
+                VL_ILP32(rec[0] = (long)img, (((PicObj*)rec)->img = img, 0));
                 fread(&size, 4, 1, f);
                 unsigned char* buf = (unsigned char*)malloc(size);
                 if (!buf)
                     break;
                 fread(buf, size, 1, f);
-                ((QImage*)rec[0])->loadFromData(buf, size, "PNG");
+                VL_ILP32((QImage*)(long)rec[0], ((PicObj*)rec)->img)->loadFromData(buf, size, "PNG");
                 free(buf);
             }
             fclose(f);
@@ -8161,14 +8208,14 @@ void VLECanvasView::readDataList(QStringList& list)
             o.d264 = tmp.toDouble(0);
             tmp = list[cur + 15];
             o.d272 = tmp.toDouble(0);
-            double& d0 = *(double*)((char*)r + 232);
-            double& d5 = *(double*)((char*)r + 272);
+            double& d0 = *(double*)((char*)r + VL_OFF32(FtoObj, d232, 232));
+            double& d5 = *(double*)((char*)r + VL_OFF32(FtoObj, d272, 272));
             /* type 6 with dbl@272 == 0 → copy dbl@232 (0x52A21C) */
-            if (d5 == 0.0 && r[1] == 6)
+            if (d5 == 0.0 && r[VL_WOFF32(FtoObj, type, 1)] == 6)
                 d5 = d0;
             /* files from version <= 2.0: type 6's rounded values become
              * the exact thirds; dbl@272 always takes dbl@232 (0x52DCF0) */
-            if (ver <= 2.0 && r[1] == 6) {
+            if (ver <= 2.0 && r[VL_WOFF32(FtoObj, type, 1)] == 6) {
                 if (d0 == 8.3)
                     d0 = 8.333333333333334;
                 else if (d0 == 12.7)
@@ -8180,103 +8227,103 @@ void VLECanvasView::readDataList(QStringList& list)
                 d5 = d0;
             }
             tmp = list[cur + 16];
-            *(double*)((char*)r + 280) = tmp.toDouble(0);
+            *(double*)((char*)r + VL_OFF32(FtoObj, d280, 280)) = tmp.toDouble(0);
             /* Inner-1 (0x52A2FC): 8 pairs at(cur+17..+32) → +40..+100
              * (the record-start+33 bound) */
             for (int k = 0; k < 8; k++) {
                 tmp = list[cur + 17 + 2 * k];
-                r[10 + 2 * k]     = tmp.toInt(0, 10);
+                r[VL_WOFF32(FtoObj, pal, 10) + 2 * k]     = tmp.toInt(0, 10);
                 tmp = list[cur + 18 + 2 * k];
-                r[10 + 2 * k + 1] = tmp.toInt(0, 10);
+                r[VL_WOFF32(FtoObj, pal, 10) + 2 * k + 1] = tmp.toInt(0, 10);
             }
             /* Inner-2a (0x52A3B8): 8 pairs at(cur+33..+48) → +104..+164 */
             for (int k = 0; k < 8; k++) {
                 tmp = list[cur + 33 + 2 * k];
-                r[26 + 2 * k]     = tmp.toInt(0, 10);
+                r[VL_WOFF32(FtoObj, pal, 10) + 16 + 2 * k]     = tmp.toInt(0, 10);
                 tmp = list[cur + 34 + 2 * k];
-                r[26 + 2 * k + 1] = tmp.toInt(0, 10);
+                r[VL_WOFF32(FtoObj, pal, 10) + 16 + 2 * k + 1] = tmp.toInt(0, 10);
             }
             /* Inner-2b (0x52A478): 8 pairs at(cur+49..+64) → +168..+228 */
             for (int k = 0; k < 8; k++) {
                 tmp = list[cur + 49 + 2 * k];
-                r[42 + 2 * k]     = tmp.toInt(0, 10);
+                r[VL_WOFF32(FtoObj, pal, 10) + 32 + 2 * k]     = tmp.toInt(0, 10);
                 tmp = list[cur + 50 + 2 * k];
-                r[42 + 2 * k + 1] = tmp.toInt(0, 10);
+                r[VL_WOFF32(FtoObj, pal, 10) + 32 + 2 * k + 1] = tmp.toInt(0, 10);
             }
             /* THE MAX TRACKER (0x52A518): [sp+104] = max(..., +36) */
-            if (maxTrack < r[9])
-                maxTrack = r[9];
+            if (maxTrack < r[VL_WOFF32(FtoObj, jd[2], 9)])
+                maxTrack = r[VL_WOFF32(FtoObj, jd[2], 9)];
             /* THE TYPE SWITCH (0x52A534; table @0x5D1E90): the pin
              * offsets of the end points (+40/+44, +72/+76, +104/+108,
              * +136/+140) per component type; 92 and 93..95 count into
              * this+576/+580. Other types keep the parsed values. */
-            switch (r[1]) {
+            switch (r[VL_WOFF32(FtoObj, type, 1)]) {
             case 7:
-                r[18] = -18; r[34] = 16; r[35] = 7; r[10] = -18;
-                r[11] = 7; r[26] = 16; r[27] = 7; r[19] = 7;
+                r[VL_WOFF32(FtoObj, pal[8], 18)] = -18; r[VL_WOFF32(FtoObj, pal[24], 34)] = 16; r[VL_WOFF32(FtoObj, pal[25], 35)] = 7; r[VL_WOFF32(FtoObj, pal[0], 10)] = -18;
+                r[VL_WOFF32(FtoObj, pal[1], 11)] = 7; r[VL_WOFF32(FtoObj, pal[16], 26)] = 16; r[VL_WOFF32(FtoObj, pal[17], 27)] = 7; r[VL_WOFF32(FtoObj, pal[9], 19)] = 7;
                 break;
             case 1: case 8:
-                r[18] = -15; r[34] = 14; r[35] = -1; r[10] = -15;
-                r[11] = -1; r[26] = 14; r[27] = -1; r[19] = -1;
+                r[VL_WOFF32(FtoObj, pal[8], 18)] = -15; r[VL_WOFF32(FtoObj, pal[24], 34)] = 14; r[VL_WOFF32(FtoObj, pal[25], 35)] = -1; r[VL_WOFF32(FtoObj, pal[0], 10)] = -15;
+                r[VL_WOFF32(FtoObj, pal[1], 11)] = -1; r[VL_WOFF32(FtoObj, pal[16], 26)] = 14; r[VL_WOFF32(FtoObj, pal[17], 27)] = -1; r[VL_WOFF32(FtoObj, pal[9], 19)] = -1;
                 break;
             case 2:
-                r[10] = -15; r[11] = -6; r[26] = 13; r[27] = -16;
-                r[18] = -12; r[34] = 11; r[35] = -9; r[19] = -9;
+                r[VL_WOFF32(FtoObj, pal[0], 10)] = -15; r[VL_WOFF32(FtoObj, pal[1], 11)] = -6; r[VL_WOFF32(FtoObj, pal[16], 26)] = 13; r[VL_WOFF32(FtoObj, pal[17], 27)] = -16;
+                r[VL_WOFF32(FtoObj, pal[8], 18)] = -12; r[VL_WOFF32(FtoObj, pal[24], 34)] = 11; r[VL_WOFF32(FtoObj, pal[25], 35)] = -9; r[VL_WOFF32(FtoObj, pal[9], 19)] = -9;
                 break;
             case 4: case 5: case 53:
-                r[18] = -8; r[34] = 8; r[35] = 14; r[10] = -8;
-                r[11] = 14; r[26] = 8; r[27] = 14; r[19] = 14;
+                r[VL_WOFF32(FtoObj, pal[8], 18)] = -8; r[VL_WOFF32(FtoObj, pal[24], 34)] = 8; r[VL_WOFF32(FtoObj, pal[25], 35)] = 14; r[VL_WOFF32(FtoObj, pal[0], 10)] = -8;
+                r[VL_WOFF32(FtoObj, pal[1], 11)] = 14; r[VL_WOFF32(FtoObj, pal[16], 26)] = 8; r[VL_WOFF32(FtoObj, pal[17], 27)] = 14; r[VL_WOFF32(FtoObj, pal[9], 19)] = 14;
                 break;
             case 6:
-                r[10] = -7; r[26] = 9; r[27] = 4; r[18] = -12;
-                r[34] = 12; r[11] = 4; r[19] = 0; r[35] = 0;
+                r[VL_WOFF32(FtoObj, pal[0], 10)] = -7; r[VL_WOFF32(FtoObj, pal[16], 26)] = 9; r[VL_WOFF32(FtoObj, pal[17], 27)] = 4; r[VL_WOFF32(FtoObj, pal[8], 18)] = -12;
+                r[VL_WOFF32(FtoObj, pal[24], 34)] = 12; r[VL_WOFF32(FtoObj, pal[1], 11)] = 4; r[VL_WOFF32(FtoObj, pal[9], 19)] = 0; r[VL_WOFF32(FtoObj, pal[25], 35)] = 0;
                 break;
             case 13:
-                r[18] = -14; r[34] = 14; r[10] = -14; r[11] = 0;
-                r[26] = 14; r[27] = 0; r[19] = 0; r[35] = 0;
+                r[VL_WOFF32(FtoObj, pal[8], 18)] = -14; r[VL_WOFF32(FtoObj, pal[24], 34)] = 14; r[VL_WOFF32(FtoObj, pal[0], 10)] = -14; r[VL_WOFF32(FtoObj, pal[1], 11)] = 0;
+                r[VL_WOFF32(FtoObj, pal[16], 26)] = 14; r[VL_WOFF32(FtoObj, pal[17], 27)] = 0; r[VL_WOFF32(FtoObj, pal[9], 19)] = 0; r[VL_WOFF32(FtoObj, pal[25], 35)] = 0;
                 break;
             case 14:
-                r[11] = -7; r[27] = 8; r[26] = -20; r[19] = -15;
-                r[34] = -17; r[35] = 15; r[10] = -20; r[18] = -17;
+                r[VL_WOFF32(FtoObj, pal[1], 11)] = -7; r[VL_WOFF32(FtoObj, pal[17], 27)] = 8; r[VL_WOFF32(FtoObj, pal[16], 26)] = -20; r[VL_WOFF32(FtoObj, pal[9], 19)] = -15;
+                r[VL_WOFF32(FtoObj, pal[24], 34)] = -17; r[VL_WOFF32(FtoObj, pal[25], 35)] = 15; r[VL_WOFF32(FtoObj, pal[0], 10)] = -20; r[VL_WOFF32(FtoObj, pal[8], 18)] = -17;
                 break;
             case 21:
-                r[18] = -21; r[34] = 20; r[35] = -1; r[10] = -21;
-                r[11] = -1; r[26] = 20; r[27] = -1; r[19] = -1;
+                r[VL_WOFF32(FtoObj, pal[8], 18)] = -21; r[VL_WOFF32(FtoObj, pal[24], 34)] = 20; r[VL_WOFF32(FtoObj, pal[25], 35)] = -1; r[VL_WOFF32(FtoObj, pal[0], 10)] = -21;
+                r[VL_WOFF32(FtoObj, pal[1], 11)] = -1; r[VL_WOFF32(FtoObj, pal[16], 26)] = 20; r[VL_WOFF32(FtoObj, pal[17], 27)] = -1; r[VL_WOFF32(FtoObj, pal[9], 19)] = -1;
                 break;
             case 22:
-                r[18] = -16; r[19] = -17; r[34] = 12; r[35] = -15;
-                r[10] = -16; r[11] = -17; r[26] = 12; r[27] = -15;
+                r[VL_WOFF32(FtoObj, pal[8], 18)] = -16; r[VL_WOFF32(FtoObj, pal[9], 19)] = -17; r[VL_WOFF32(FtoObj, pal[24], 34)] = 12; r[VL_WOFF32(FtoObj, pal[25], 35)] = -15;
+                r[VL_WOFF32(FtoObj, pal[0], 10)] = -16; r[VL_WOFF32(FtoObj, pal[1], 11)] = -17; r[VL_WOFF32(FtoObj, pal[16], 26)] = 12; r[VL_WOFF32(FtoObj, pal[17], 27)] = -15;
                 break;
             case 23:
-                r[18] = -24; r[34] = 24; r[10] = -24; r[11] = 0;
-                r[26] = 24; r[27] = 0; r[19] = 0; r[35] = 0;
+                r[VL_WOFF32(FtoObj, pal[8], 18)] = -24; r[VL_WOFF32(FtoObj, pal[24], 34)] = 24; r[VL_WOFF32(FtoObj, pal[0], 10)] = -24; r[VL_WOFF32(FtoObj, pal[1], 11)] = 0;
+                r[VL_WOFF32(FtoObj, pal[16], 26)] = 24; r[VL_WOFF32(FtoObj, pal[17], 27)] = 0; r[VL_WOFF32(FtoObj, pal[9], 19)] = 0; r[VL_WOFF32(FtoObj, pal[25], 35)] = 0;
                 break;
             case 24:
-                r[11] = -12; r[27] = -19; r[34] = 17; r[26] = 15;
-                r[18] = -17; r[35] = -14; r[10] = -17; r[19] = -14;
+                r[VL_WOFF32(FtoObj, pal[1], 11)] = -12; r[VL_WOFF32(FtoObj, pal[17], 27)] = -19; r[VL_WOFF32(FtoObj, pal[24], 34)] = 17; r[VL_WOFF32(FtoObj, pal[16], 26)] = 15;
+                r[VL_WOFF32(FtoObj, pal[8], 18)] = -17; r[VL_WOFF32(FtoObj, pal[25], 35)] = -14; r[VL_WOFF32(FtoObj, pal[0], 10)] = -17; r[VL_WOFF32(FtoObj, pal[9], 19)] = -14;
                 /* dbl@240 / dbl@256 == 1.5 → dbl@240 = 2 × dbl@256 */
-                if (*(double*)((char*)r + 240) / *(double*)((char*)r + 256) == 1.5)
-                    *(double*)((char*)r + 240) = *(double*)((char*)r + 256) * 2;
+                if (*(double*)((char*)r + VL_OFF32(FtoObj, d240, 240)) / *(double*)((char*)r + VL_OFF32(FtoObj, d256, 256)) == 1.5)
+                    *(double*)((char*)r + VL_OFF32(FtoObj, d240, 240)) = *(double*)((char*)r + VL_OFF32(FtoObj, d256, 256)) * 2;
                 break;
             case 25:
-                r[18] = -4; r[34] = 4; r[35] = -17; r[10] = -4;
-                r[11] = -17; r[26] = 4; r[27] = -17; r[19] = -17;
+                r[VL_WOFF32(FtoObj, pal[8], 18)] = -4; r[VL_WOFF32(FtoObj, pal[24], 34)] = 4; r[VL_WOFF32(FtoObj, pal[25], 35)] = -17; r[VL_WOFF32(FtoObj, pal[0], 10)] = -4;
+                r[VL_WOFF32(FtoObj, pal[1], 11)] = -17; r[VL_WOFF32(FtoObj, pal[16], 26)] = 4; r[VL_WOFF32(FtoObj, pal[17], 27)] = -17; r[VL_WOFF32(FtoObj, pal[9], 19)] = -17;
                 break;
             case 52:
-                r[18] = -18; r[34] = 16; r[35] = 25; r[10] = -18;
-                r[11] = 25; r[26] = 16; r[27] = 25; r[19] = 25;
+                r[VL_WOFF32(FtoObj, pal[8], 18)] = -18; r[VL_WOFF32(FtoObj, pal[24], 34)] = 16; r[VL_WOFF32(FtoObj, pal[25], 35)] = 25; r[VL_WOFF32(FtoObj, pal[0], 10)] = -18;
+                r[VL_WOFF32(FtoObj, pal[1], 11)] = 25; r[VL_WOFF32(FtoObj, pal[16], 26)] = 16; r[VL_WOFF32(FtoObj, pal[17], 27)] = 25; r[VL_WOFF32(FtoObj, pal[9], 19)] = 25;
                 break;
             case 61:
-                r[18] = -20; r[34] = 20; r[10] = -20; r[11] = 0;
-                r[26] = 20; r[27] = 0; r[19] = 0; r[35] = 0;
+                r[VL_WOFF32(FtoObj, pal[8], 18)] = -20; r[VL_WOFF32(FtoObj, pal[24], 34)] = 20; r[VL_WOFF32(FtoObj, pal[0], 10)] = -20; r[VL_WOFF32(FtoObj, pal[1], 11)] = 0;
+                r[VL_WOFF32(FtoObj, pal[16], 26)] = 20; r[VL_WOFF32(FtoObj, pal[17], 27)] = 0; r[VL_WOFF32(FtoObj, pal[9], 19)] = 0; r[VL_WOFF32(FtoObj, pal[25], 35)] = 0;
                 break;
             case 62:
-                r[10] = -15; r[26] = 15; r[27] = -20; r[18] = -9;
-                r[34] = 8; r[35] = -14; r[11] = -20; r[19] = -14;
+                r[VL_WOFF32(FtoObj, pal[0], 10)] = -15; r[VL_WOFF32(FtoObj, pal[16], 26)] = 15; r[VL_WOFF32(FtoObj, pal[17], 27)] = -20; r[VL_WOFF32(FtoObj, pal[8], 18)] = -9;
+                r[VL_WOFF32(FtoObj, pal[24], 34)] = 8; r[VL_WOFF32(FtoObj, pal[25], 35)] = -14; r[VL_WOFF32(FtoObj, pal[1], 11)] = -20; r[VL_WOFF32(FtoObj, pal[9], 19)] = -14;
                 break;
             case 82:
-                r[18] = -13; r[34] = 14; r[35] = -1; r[10] = -13;
-                r[11] = -1; r[26] = 14; r[27] = -1; r[19] = -1;
+                r[VL_WOFF32(FtoObj, pal[8], 18)] = -13; r[VL_WOFF32(FtoObj, pal[24], 34)] = 14; r[VL_WOFF32(FtoObj, pal[25], 35)] = -1; r[VL_WOFF32(FtoObj, pal[0], 10)] = -13;
+                r[VL_WOFF32(FtoObj, pal[1], 11)] = -1; r[VL_WOFF32(FtoObj, pal[16], 26)] = 14; r[VL_WOFF32(FtoObj, pal[17], 27)] = -1; r[VL_WOFF32(FtoObj, pal[9], 19)] = -1;
                 break;
             case 92:
                 m_icoords576[0]++;
@@ -8306,58 +8353,58 @@ void VLECanvasView::readDataList(QStringList& list)
     cur += 2;
     if (hdbzq_count > 0) {
         for (int rec = 0; rec < hdbzq_count; rec++) {
-            int* r = fact_hdbzq + rec * 56;   /* the 224-B record */
+            int* r = fact_hdbzq + rec * VL_WSIZE32(HdbRec, 56);   /* the 224-B record */
             tmp = list[cur];
             *(QString*)(void*)r = tmp;           /* name */
             tmp = list[cur + 1];
-            r[1] = tmp.toInt(0, 10);   /* +4 */
+            r[VL_WOFF32(HdbRec, w4, 1)] = tmp.toInt(0, 10);   /* +4 */
             tmp = list[cur + 2];
-            r[2] = tmp.toInt(0, 10);   /* +8 */
+            r[VL_WOFF32(HdbRec, w8, 2)] = tmp.toInt(0, 10);   /* +8 */
             tmp = list[cur + 3];
-            r[3] = tmp.toInt(0, 10);   /* +12 */
+            r[VL_WOFF32(HdbRec, w12, 3)] = tmp.toInt(0, 10);   /* +12 */
             tmp = list[cur + 4];
-            r[4] = tmp.toInt(0, 10);   /* +16 */
+            r[VL_WOFF32(HdbRec, w16, 4)] = tmp.toInt(0, 10);   /* +16 */
             tmp = list[cur + 5];
-            *(double*)((char*)r + 24) = tmp.toDouble(0);
+            *(double*)((char*)r + VL_OFF32(HdbRec, d24, 24)) = tmp.toDouble(0);
             tmp = list[cur + 6];
-            *(double*)((char*)r + 32) = tmp.toDouble(0);
+            *(double*)((char*)r + VL_OFF32(HdbRec, d32, 32)) = tmp.toDouble(0);
             tmp = list[cur + 7];
-            *(double*)((char*)r + 40) = tmp.toDouble(0);
+            *(double*)((char*)r + VL_OFF32(HdbRec, d40, 40)) = tmp.toDouble(0);
             tmp = list[cur + 8];
-            *(double*)((char*)r + 48) = tmp.toDouble(0);
+            *(double*)((char*)r + VL_OFF32(HdbRec, d48, 48)) = tmp.toDouble(0);
             tmp = list[cur + 9];
-            *(double*)((char*)r + 56) = tmp.toDouble(0);
+            *(double*)((char*)r + VL_OFF32(HdbRec, d56, 56)) = tmp.toDouble(0);
             tmp = list[cur + 10];
-            *(double*)((char*)r + 64) = tmp.toDouble(0);
+            *(double*)((char*)r + VL_OFF32(HdbRec, d64, 64)) = tmp.toDouble(0);
             tmp = list[cur + 11];
-            *(double*)((char*)r + 72) = tmp.toDouble(0);
+            *(double*)((char*)r + VL_OFF32(HdbRec, d72, 72)) = tmp.toDouble(0);
             tmp = list[cur + 12];
-            r[20] = tmp.toInt(0, 10);   /* +80 */
+            r[VL_WOFF32(HdbRec, w80, 20)] = tmp.toInt(0, 10);   /* +80 */
             tmp = list[cur + 13];
-            r[21] = tmp.toInt(0, 10);   /* +84 */
+            r[VL_WOFF32(HdbRec, w84, 21)] = tmp.toInt(0, 10);   /* +84 */
             tmp = list[cur + 14];
-            r[22] = tmp.toInt(0, 10);   /* +88 */
+            r[VL_WOFF32(HdbRec, w88, 22)] = tmp.toInt(0, 10);   /* +88 */
             tmp = list[cur + 15];
-            r[23] = tmp.toInt(0, 10);   /* +92 */
+            r[VL_WOFF32(HdbRec, w92, 23)] = tmp.toInt(0, 10);   /* +92 */
             tmp = list[cur + 16];
-            r[24] = tmp.toInt(0, 10);   /* +96 */
+            r[VL_WOFF32(HdbRec, w96, 24)] = tmp.toInt(0, 10);   /* +96 */
             tmp = list[cur + 17];
-            r[27] = tmp.toInt(0, 10);      /* +108 (the 8gAF coupling) */
+            r[VL_WOFF32(HdbRec, w108, 27)] = tmp.toInt(0, 10);      /* +108 (the 8gAF coupling) */
             tmp = list[cur + 18];
-            r[28] = tmp.toInt(0, 10);      /* +112 */
+            r[VL_WOFF32(HdbRec, w112, 28)] = tmp.toInt(0, 10);      /* +112 */
             tmp = list[cur + 19];
-            r[31] = tmp.toInt(0, 10);      /* +124 */
+            r[VL_WOFF32(HdbRec, w124, 31)] = tmp.toInt(0, 10);      /* +124 */
             tmp = list[cur + 20];
-            r[32] = tmp.toInt(0, 10);      /* +128 */
+            r[VL_WOFF32(HdbRec, w128, 32)] = tmp.toInt(0, 10);      /* +128 */
             tmp = list[cur + 21];
-            r[35] = tmp.toInt(0, 10);      /* +140 */
+            r[VL_WOFF32(HdbRec, w140, 35)] = tmp.toInt(0, 10);      /* +140 */
             tmp = list[cur + 22];
-            r[36] = tmp.toInt(0, 10);      /* +144 */
+            r[VL_WOFF32(HdbRec, w144, 36)] = tmp.toInt(0, 10);      /* +144 */
             tmp = list[cur + 23];
-            r[39] = tmp.toInt(0, 10);      /* +156 */
+            r[VL_WOFF32(HdbRec, w156, 39)] = tmp.toInt(0, 10);      /* +156 */
             /* THE MAX TRACKER (0x52AD20): [sp+104] = max(..., +92 = r[23]) */
-            if (maxTrack < r[23])
-                maxTrack = r[23];
+            if (maxTrack < r[VL_WOFF32(HdbRec, w92, 23)])
+                maxTrack = r[VL_WOFF32(HdbRec, w92, 23)];
             cur += 24;
         }
     }
@@ -8374,21 +8421,21 @@ void VLECanvasView::readDataList(QStringList& list)
     cur += 2;
     if (dianxian_count > 0) {
         for (int rec = 0; rec < dianxian_count; rec++) {
-            int* r = dianxian + rec * 212;   /* the 848-B record */
+            int* r = dianxian + rec * VL_WSIZE32(DxRec, 212);   /* the 848-B record */
             tmp = list[cur];
             *(QString*)(void*)r = tmp;           /* name */
             tmp = list[cur + 1];
-            r[1] = tmp.toInt(0, 10);         /* +4 (the map's
+            r[VL_WOFF32(DxRec, w4, 1)] = tmp.toInt(0, 10);         /* +4 (the map's
                                                          * sentinel is
                                                          * OVERWRITTEN) */
             tmp = list[cur + 2];
-            r[2] = tmp.toInt(0, 10);         /* +8 (end1) */
+            r[VL_WOFF32(DxRec, w8, 2)] = tmp.toInt(0, 10);         /* +8 (end1) */
             tmp = list[cur + 3];
-            r[3] = tmp.toInt(0, 10);         /* +12 (end2) */
+            r[VL_WOFF32(DxRec, w12, 3)] = tmp.toInt(0, 10);         /* +12 (end2) */
             tmp = list[cur + 4];
             int pcount = tmp.toInt(0, 10);   /* +816 = the POINT
                                                          * COUNT */
-            r[204] = pcount;                           /* the blez DELAY
+            r[VL_WOFF32(DxRec, w816, 204)] = pcount;                           /* the blez DELAY
                                                          * SLOT — stored
                                                          * even when <= 0 */
             cur += 5;
@@ -8399,25 +8446,25 @@ void VLECanvasView::readDataList(QStringList& list)
              * overwrites +820 → the bound becomes the stored x). */
             if (pcount > 0) {
                 for (int k = 0; ; k++) {
-                    int* px = (int*)((char*)r + 16 + 8 * k);
+                    int* px = (int*)((char*)r + VL_OFF32(DxRec, pts, 16) + 8 * k);
                     tmp = list[cur];
                     *px = tmp.toInt(0, 10);           /* x → [s0−4] */
                     tmp = list[cur + 1];
                     *(px + 1) = tmp.toInt(0, 10); /* y → [s0] */
                     cur += 2;
-                    if (k + 1 >= r[204])                    /* the re-read bound */
+                    if (k + 1 >= r[VL_WOFF32(DxRec, w816, 204)])                    /* the re-read bound */
                         break;
                 }
             }
             /* THE TAIL: mode → +820; +824 = value, then the max
              * tracker (0x52B078). */
             tmp = list[cur];
-            r[205] = tmp.toInt(0, 10);             /* +820 (mode) */
+            r[VL_WOFF32(DxRec, mode, 205)] = tmp.toInt(0, 10);             /* +820 (mode) */
             tmp = list[cur + 1];
-            r[206] = tmp.toInt(0, 10);   /* +824 — stored unconditionally (the
+            r[VL_WOFF32(DxRec, w824, 206)] = tmp.toInt(0, 10);   /* +824 — stored unconditionally (the
                                          * sw sits in the beqz delay slot) */
-            if (maxTrack < r[206])
-                maxTrack = r[206];
+            if (maxTrack < r[VL_WOFF32(DxRec, w824, 206)])
+                maxTrack = r[VL_WOFF32(DxRec, w824, 206)];
             cur += 2;
         }
     }
@@ -8434,39 +8481,39 @@ void VLECanvasView::readDataList(QStringList& list)
     cur += 2;
     if (vbiao3_count > 0) {
         for (int rec = 0; rec < vbiao3_count; rec++) {
-            int* r = fact_3_15vbiao + rec * 36;   /* the 144-B record */
+            int* r = fact_3_15vbiao + rec * VL_WSIZE32(F3Rec, 36);   /* the 144-B record */
             tmp = list[cur];
             *(QString*)(void*)r = tmp;           /* name */
             tmp = list[cur + 1];
-            r[1] = tmp.toInt(0, 10);         /* +4 */
+            r[VL_WOFF32(F3Rec, w4, 1)] = tmp.toInt(0, 10);         /* +4 */
             tmp = list[cur + 2];
-            r[2] = tmp.toInt(0, 10);         /* +8 */
+            r[VL_WOFF32(F3Rec, w8, 2)] = tmp.toInt(0, 10);         /* +8 */
             tmp = list[cur + 3];
-            *(double*)((char*)r + 16) = tmp.toDouble(0);  /* +16/+20 */
+            *(double*)((char*)r + VL_OFF32(F3Rec, d16, 16)) = tmp.toDouble(0);  /* +16/+20 */
             tmp = list[cur + 4];
-            *(double*)((char*)r + 24) = tmp.toDouble(0);  /* +24/+28 */
+            *(double*)((char*)r + VL_OFF32(F3Rec, d24, 24)) = tmp.toDouble(0);  /* +24/+28 */
             tmp = list[cur + 5];
-            r[8] = tmp.toInt(0, 10);         /* +32 (the FLAG — rec[8]) */
+            r[VL_WOFF32(F3Rec, w32, 8)] = tmp.toInt(0, 10);         /* +32 (the FLAG — rec[8]) */
             tmp = list[cur + 6];
-            r[9] = tmp.toInt(0, 10);         /* +36 */
+            r[VL_WOFF32(F3Rec, w36, 9)] = tmp.toInt(0, 10);         /* +36 */
             tmp = list[cur + 7];
-            r[10] = tmp.toInt(0, 10);        /* +40 */
+            r[VL_WOFF32(F3Rec, w40, 10)] = tmp.toInt(0, 10);        /* +40 */
             tmp = list[cur + 8];
-            r[13] = tmp.toInt(0, 10);        /* +52 */
+            r[VL_WOFF32(F3Rec, w52, 13)] = tmp.toInt(0, 10);        /* +52 */
             tmp = list[cur + 9];
-            r[16] = tmp.toInt(0, 10);        /* +64 */
+            r[VL_WOFF32(F3Rec, w64, 16)] = tmp.toInt(0, 10);        /* +64 */
             tmp = list[cur + 10];
-            r[19] = tmp.toInt(0, 10);       /* +76 */
+            r[VL_WOFF32(F3Rec, w76, 19)] = tmp.toInt(0, 10);       /* +76 */
             tmp = list[cur + 11];
-            r[30] = tmp.toInt(0, 10);       /* +120 */
+            r[VL_WOFF32(F3Rec, w120, 30)] = tmp.toInt(0, 10);       /* +120 */
             tmp = list[cur + 12];
-            r[31] = tmp.toInt(0, 10);       /* +124 */
+            r[VL_WOFF32(F3Rec, w124, 31)] = tmp.toInt(0, 10);       /* +124 */
             initPuTongFuTeBiaoJieXianZhu(rec);
             /* THE MAX TRACKER (0x52B4CC): the TRACKER-ONLY update from
              * record+124 (NO conditional store — the dianxian/ddszkg
              * variant-A pattern is NOT here). */
-            if (maxTrack < r[31])
-                maxTrack = r[31];
+            if (maxTrack < r[VL_WOFF32(F3Rec, w124, 31)])
+                maxTrack = r[VL_WOFF32(F3Rec, w124, 31)];
             cur += 13;
         }
     }
@@ -8483,38 +8530,38 @@ void VLECanvasView::readDataList(QStringList& list)
     cur += 2;
     if (vbiao06_count > 0) {
         for (int rec = 0; rec < vbiao06_count; rec++) {
-            int* r = fact_06_3abiao + rec * 36;   /* the 144-B record */
+            int* r = fact_06_3abiao + rec * VL_WSIZE32(F3Rec, 36);   /* the 144-B record */
             tmp = list[cur];
             *(QString*)(void*)r = tmp;           /* name */
             tmp = list[cur + 1];
-            r[1] = tmp.toInt(0, 10);         /* +4 */
+            r[VL_WOFF32(F3Rec, w4, 1)] = tmp.toInt(0, 10);         /* +4 */
             tmp = list[cur + 2];
-            r[2] = tmp.toInt(0, 10);         /* +8 */
+            r[VL_WOFF32(F3Rec, w8, 2)] = tmp.toInt(0, 10);         /* +8 */
             tmp = list[cur + 3];
-            *(double*)((char*)r + 16) = tmp.toDouble(0);  /* +16/+20 */
+            *(double*)((char*)r + VL_OFF32(F3Rec, d16, 16)) = tmp.toDouble(0);  /* +16/+20 */
             tmp = list[cur + 4];
-            *(double*)((char*)r + 24) = tmp.toDouble(0);  /* +24/+28 */
+            *(double*)((char*)r + VL_OFF32(F3Rec, d24, 24)) = tmp.toDouble(0);  /* +24/+28 */
             tmp = list[cur + 5];
-            r[8] = tmp.toInt(0, 10);         /* +32 (the FLAG — rec[8]) */
+            r[VL_WOFF32(F3Rec, w32, 8)] = tmp.toInt(0, 10);         /* +32 (the FLAG — rec[8]) */
             tmp = list[cur + 6];
-            r[9] = tmp.toInt(0, 10);         /* +36 */
+            r[VL_WOFF32(F3Rec, w36, 9)] = tmp.toInt(0, 10);         /* +36 */
             tmp = list[cur + 7];
-            r[10] = tmp.toInt(0, 10);        /* +40 */
+            r[VL_WOFF32(F3Rec, w40, 10)] = tmp.toInt(0, 10);        /* +40 */
             tmp = list[cur + 8];
-            r[13] = tmp.toInt(0, 10);        /* +52 */
+            r[VL_WOFF32(F3Rec, w52, 13)] = tmp.toInt(0, 10);        /* +52 */
             tmp = list[cur + 9];
-            r[16] = tmp.toInt(0, 10);        /* +64 */
+            r[VL_WOFF32(F3Rec, w64, 16)] = tmp.toInt(0, 10);        /* +64 */
             tmp = list[cur + 10];
-            r[19] = tmp.toInt(0, 10);       /* +76 */
+            r[VL_WOFF32(F3Rec, w76, 19)] = tmp.toInt(0, 10);       /* +76 */
             tmp = list[cur + 11];
-            r[30] = tmp.toInt(0, 10);       /* +120 */
+            r[VL_WOFF32(F3Rec, w120, 30)] = tmp.toInt(0, 10);       /* +120 */
             tmp = list[cur + 12];
-            r[31] = tmp.toInt(0, 10);       /* +124 */
+            r[VL_WOFF32(F3Rec, w124, 31)] = tmp.toInt(0, 10);       /* +124 */
             initPuTongAnPeiBiaoJieXianZhu(rec);
             /* THE MAX TRACKER (0x52B91C): the tracker-only update from
              * record+124. */
-            if (maxTrack < r[31])
-                maxTrack = r[31];
+            if (maxTrack < r[VL_WOFF32(F3Rec, w124, 31)])
+                maxTrack = r[VL_WOFF32(F3Rec, w124, 31)];
             cur += 13;
         }
     }
@@ -8530,40 +8577,40 @@ void VLECanvasView::readDataList(QStringList& list)
     cur += 2;
     if (ddszkg_count > 0) {
         for (int rec = 0; rec < ddszkg_count; rec++) {
-            int* r = fact_ddszkg + rec * 26;   /* the 104-B record */
+            int* r = fact_ddszkg + rec * VL_WSIZE32(DdsRec, 26);   /* the 104-B record */
             tmp = list[cur];
             *(QString*)(void*)r = tmp;           /* name */
             tmp = list[cur + 1];
-            r[1] = tmp.toInt(0, 10);         /* +4 */
+            r[VL_WOFF32(DdsRec, w4, 1)] = tmp.toInt(0, 10);         /* +4 */
             tmp = list[cur + 2];
-            r[2] = tmp.toInt(0, 10);         /* +8 */
+            r[VL_WOFF32(DdsRec, w8, 2)] = tmp.toInt(0, 10);         /* +8 */
             tmp = list[cur + 3];
-            r[3] = tmp.toInt(0, 10);         /* +12 */
+            r[VL_WOFF32(DdsRec, w12, 3)] = tmp.toInt(0, 10);         /* +12 */
             tmp = list[cur + 4];
-            r[4] = tmp.toInt(0, 10);         /* +16 */
+            r[VL_WOFF32(DdsRec, w16, 4)] = tmp.toInt(0, 10);         /* +16 */
             tmp = list[cur + 5];
-            r[5] = tmp.toInt(0, 10);         /* +20 */
+            r[VL_WOFF32(DdsRec, w20, 5)] = tmp.toInt(0, 10);         /* +20 */
             tmp = list[cur + 6];
-            r[6] = tmp.toInt(0, 10);         /* +24 */
+            r[VL_WOFF32(DdsRec, w24, 6)] = tmp.toInt(0, 10);         /* +24 */
             tmp = list[cur + 7];
-            r[9] = tmp.toInt(0, 10);         /* +36 (the 8gAF
+            r[VL_WOFF32(DdsRec, w36, 9)] = tmp.toInt(0, 10);         /* +36 (the 8gAF
                                                          * wire-deletion coupling) */
             tmp = list[cur + 8];
-            r[13] = tmp.toInt(0, 10);        /* +52 */
+            r[VL_WOFF32(DdsRec, w52, 13)] = tmp.toInt(0, 10);        /* +52 */
             tmp = list[cur + 9];
-            r[14] = tmp.toInt(0, 10);        /* +56 */
+            r[VL_WOFF32(DdsRec, w56, 14)] = tmp.toInt(0, 10);        /* +56 */
             tmp = list[cur + 10];
-            r[12] = tmp.toInt(0, 10);       /* +48 — THE
+            r[VL_WOFF32(DdsRec, w48, 12)] = tmp.toInt(0, 10);       /* +48 — THE
                                                          * OUT-OF-ORDER STORE
                                                          * (AFTER +52/+56 —
                                                          * the source-order
                                                          * quirk) */
             /* +68 = value, then the max tracker (0x52BD08). */
             tmp = list[cur + 11];
-            r[17] = tmp.toInt(0, 10);   /* +68 — stored unconditionally (the
+            r[VL_WOFF32(DdsRec, w68, 17)] = tmp.toInt(0, 10);   /* +68 — stored unconditionally (the
                                          * sw sits in the beqz delay slot) */
-            if (maxTrack < r[17])
-                maxTrack = r[17];
+            if (maxTrack < r[VL_WOFF32(DdsRec, w68, 17)])
+                maxTrack = r[VL_WOFF32(DdsRec, w68, 17)];
             cur += 12;
         }
     }
@@ -8578,43 +8625,43 @@ void VLECanvasView::readDataList(QStringList& list)
     cur += 2;
     if (dcjdq_count > 0) {
         for (int rec = 0; rec < dcjdq_count; rec++) {
-            int* r = fact_dcjdq + rec * 34;   /* the 136-B record */
+            int* r = fact_dcjdq + rec * VL_WSIZE32(DcjRec, 34);   /* the 136-B record */
             tmp = list[cur];
             *(QString*)(void*)r = tmp;           /* name */
             tmp = list[cur + 1];
-            r[1] = tmp.toInt(0, 10);         /* +4 */
+            r[VL_WOFF32(DcjRec, w4, 1)] = tmp.toInt(0, 10);         /* +4 */
             tmp = list[cur + 2];
-            r[2] = tmp.toInt(0, 10);         /* +8 */
+            r[VL_WOFF32(DcjRec, w8, 2)] = tmp.toInt(0, 10);         /* +8 */
             tmp = list[cur + 3];
-            r[3] = tmp.toInt(0, 10);         /* +12 */
+            r[VL_WOFF32(DcjRec, w12, 3)] = tmp.toInt(0, 10);         /* +12 */
             tmp = list[cur + 4];
-            r[4] = tmp.toInt(0, 10);         /* +16 */
+            r[VL_WOFF32(DcjRec, w16, 4)] = tmp.toInt(0, 10);         /* +16 */
             tmp = list[cur + 5];
-            r[5] = tmp.toInt(0, 10);         /* +20 */
+            r[VL_WOFF32(DcjRec, w20, 5)] = tmp.toInt(0, 10);         /* +20 */
             tmp = list[cur + 6];
-            *(double*)((char*)r + 24) = tmp.toDouble(0);  /* +24/+28 */
+            *(double*)((char*)r + VL_OFF32(DcjRec, d24, 24)) = tmp.toDouble(0);  /* +24/+28 */
             tmp = list[cur + 7];
-            *(double*)((char*)r + 32) = tmp.toDouble(0);  /* +32/+36 */
+            *(double*)((char*)r + VL_OFF32(DcjRec, d32, 32)) = tmp.toDouble(0);  /* +32/+36 */
             tmp = list[cur + 8];
-            r[10] = tmp.toInt(0, 10);        /* +40 */
+            r[VL_WOFF32(DcjRec, w40, 10)] = tmp.toInt(0, 10);        /* +40 */
             tmp = list[cur + 9];
-            r[13] = tmp.toInt(0, 10);        /* +52 */
+            r[VL_WOFF32(DcjRec, w52, 13)] = tmp.toInt(0, 10);        /* +52 */
             tmp = list[cur + 10];
-            r[17] = tmp.toInt(0, 10);       /* +68 */
+            r[VL_WOFF32(DcjRec, w68, 17)] = tmp.toInt(0, 10);       /* +68 */
             tmp = list[cur + 11];
-            r[20] = tmp.toInt(0, 10);       /* +80 */
+            r[VL_WOFF32(DcjRec, w80, 20)] = tmp.toInt(0, 10);       /* +80 */
             tmp = list[cur + 12];
-            r[16] = tmp.toInt(0, 10);       /* +64 — THE
+            r[VL_WOFF32(DcjRec, w64, 16)] = tmp.toInt(0, 10);       /* +64 — THE
                                                          * OUT-OF-ORDER STORE
                                                          * (AFTER +80 — the
                                                          * same quirk as the
                                                          * ddszkg +48) */
             /* +92 = value, then the max tracker (0x52C18C). */
             tmp = list[cur + 13];
-            r[23] = tmp.toInt(0, 10);   /* +92 — stored unconditionally (the
+            r[VL_WOFF32(DcjRec, w92, 23)] = tmp.toInt(0, 10);   /* +92 — stored unconditionally (the
                                          * sw sits in the beqz delay slot) */
-            if (maxTrack < r[23])
-                maxTrack = r[23];
+            if (maxTrack < r[VL_WOFF32(DcjRec, w92, 23)])
+                maxTrack = r[VL_WOFF32(DcjRec, w92, 23)];
             cur += 14;
         }
     }
@@ -8633,38 +8680,38 @@ void VLECanvasView::readDataList(QStringList& list)
     cur += 2;
     if (note_count > 0) {
         for (int idx = 0; idx < note_count; idx++) {
-            int* r = zhu_shi_s + idx * 14;   /* the 56-B note */
+            int* r = zhu_shi_s + idx * VL_WSIZE32(ZHU_SHI_S, 14);   /* the 56-B note */
             /* 6 entries: 5 ints → +0..+16 (+20 QString BLOCKED) */
             tmp = list[cur];
-            r[0] = tmp.toInt(0, 10);       /* +0 (the flag) */
+            r[VL_WOFF32(ZHU_SHI_S, flag, 0)] = tmp.toInt(0, 10);       /* +0 (the flag) */
             tmp = list[cur + 1];
-            r[1] = tmp.toInt(0, 10);   /* +4 */
+            r[VL_WOFF32(ZHU_SHI_S, x, 1)] = tmp.toInt(0, 10);   /* +4 */
             tmp = list[cur + 2];
-            r[2] = tmp.toInt(0, 10);   /* +8 */
+            r[VL_WOFF32(ZHU_SHI_S, y, 2)] = tmp.toInt(0, 10);   /* +8 */
             tmp = list[cur + 3];
-            r[3] = tmp.toInt(0, 10);   /* +12 */
+            r[VL_WOFF32(ZHU_SHI_S, w12, 3)] = tmp.toInt(0, 10);   /* +12 */
             tmp = list[cur + 4];
-            r[4] = tmp.toInt(0, 10);   /* +16 */
+            r[VL_WOFF32(ZHU_SHI_S, w16, 4)] = tmp.toInt(0, 10);   /* +16 */
             /* +20 = a one-character string: list[cur+5] is the
              * character code (QChar(uchar): row 0) */
             tmp = list[cur + 5];
-            *(QString*)(void*)((char*)r + 20) =
+            *(QString*)(void*)((char*)r + VL_OFF32(ZHU_SHI_S, s20, 20)) =
                 QString(QChar((uchar)tmp.toInt(0, 10)));
             cur += 6;
             /* 7 entries: 2 ints → +24/+28; QString → +32; int → +36;
              * QString → +40; QString → +44; the inner count N */
             tmp = list[cur];
-            r[6] = tmp.toInt(0, 10);       /* +24 */
+            r[VL_WOFF32(ZHU_SHI_S, w24, 6)] = tmp.toInt(0, 10);       /* +24 */
             tmp = list[cur + 1];
-            r[7] = tmp.toInt(0, 10);   /* +28 */
+            r[VL_WOFF32(ZHU_SHI_S, w28, 7)] = tmp.toInt(0, 10);   /* +28 */
             tmp = list[cur + 2];
-            *(QString*)(void*)((char*)r + 32) = tmp;  /* +32 */
+            *(QString*)(void*)((char*)r + VL_OFF32(ZHU_SHI_S, s32, 32)) = tmp;  /* +32 */
             tmp = list[cur + 3];
-            r[9] = tmp.toInt(0, 10);   /* +36 */
+            r[VL_WOFF32(ZHU_SHI_S, w36, 9)] = tmp.toInt(0, 10);   /* +36 */
             tmp = list[cur + 4];
-            *(QString*)(void*)((char*)r + 40) = tmp;  /* +40 */
+            *(QString*)(void*)((char*)r + VL_OFF32(ZHU_SHI_S, s40, 40)) = tmp;  /* +40 */
             tmp = list[cur + 5];
-            *(QString*)(void*)((char*)r + 44) = tmp;  /* +44 */
+            *(QString*)(void*)((char*)r + VL_OFF32(ZHU_SHI_S, s44, 44)) = tmp;  /* +44 */
             tmp = list[cur + 6];
             int n_inner = tmp.toInt(0, 10);   /* the inner N */
             cur += 7;
@@ -8672,7 +8719,7 @@ void VLECanvasView::readDataList(QStringList& list)
              * +48 (straight from list[], no tmp; Qt's inline append
              * detaches twice) */
             for (int j = 0; j < n_inner; j++) {
-                ((QStringList*)(void*)((char*)r + 48))->append(list[cur]);
+                ((QStringList*)(void*)((char*)r + VL_OFF32(ZHU_SHI_S, lines, 48)))->append(list[cur]);
                 cur++;
             }
             /* +52 NEVER WRITTEN (the map's "byte +52" — open). */
@@ -8690,21 +8737,21 @@ void VLECanvasView::readDataList(QStringList& list)
     cur += 2;
     if (heihezi_count > 0) {
         for (int rec = 0; rec < heihezi_count; rec++) {
-            int* r = heihezi + rec * 7;   /* the 28-B record */
+            int* r = heihezi + rec * VL_WSIZE32(HhzRec, 7);   /* the 28-B record */
             tmp = list[cur];
-            r[0] = tmp.toInt(0, 10);       /* +0 (the flag) */
+            r[VL_WOFF32(HhzRec, w0, 0)] = tmp.toInt(0, 10);       /* +0 (the flag) */
             tmp = list[cur + 1];
-            r[1] = tmp.toInt(0, 10);   /* +4 */
+            r[VL_WOFF32(HhzRec, w4, 1)] = tmp.toInt(0, 10);   /* +4 */
             tmp = list[cur + 2];
-            r[2] = tmp.toInt(0, 10);   /* +8 */
+            r[VL_WOFF32(HhzRec, w8, 2)] = tmp.toInt(0, 10);   /* +8 */
             tmp = list[cur + 3];
-            r[3] = tmp.toInt(0, 10);   /* +12 */
+            r[VL_WOFF32(HhzRec, w12, 3)] = tmp.toInt(0, 10);   /* +12 */
             tmp = list[cur + 4];
-            r[4] = tmp.toInt(0, 10);   /* +16 */
+            r[VL_WOFF32(HhzRec, w16, 4)] = tmp.toInt(0, 10);   /* +16 */
             tmp = list[cur + 5];
-            r[5] = tmp.toInt(0, 10);   /* +20 */
+            r[VL_WOFF32(HhzRec, w20, 5)] = tmp.toInt(0, 10);   /* +20 */
             tmp = list[cur + 6];
-            *(QString*)(void*)((char*)r + 24) = tmp;  /* +24 name */
+            *(QString*)(void*)((char*)r + VL_OFF32(HhzRec, s24, 24)) = tmp;  /* +24 name */
             cur += 7;
         }
     }
@@ -8758,81 +8805,81 @@ void VLECanvasView::readDataList(QStringList& list)
     cur += 2;
     if (phase2_count > 0) {
         for (int rec = 0; rec < phase2_count; rec++) {
-            int* r = fun_graph + rec * 96;   /* the 384-B record */
-            fun_graph_map[rec] = (int)new QImage;   /* 0x52CF1C */
+            int* r = fun_graph + rec * VL_WSIZE32(FunGraphRec, 96);   /* the 384-B record */
+            fun_graph_map[rec] = (long)new QImage;   /* 0x52CF1C */
             /* --- THE 21-ENTRY HEADER --- */
             tmp = list[cur];
-            *(double*)((char*)r + 0) = tmp.toDouble(0);       /* +0/+4 */
+            *(double*)((char*)r + VL_OFF32(FunGraphRec, xScale, 0)) = tmp.toDouble(0);       /* +0/+4 */
             tmp = list[cur + 1];
-            *(double*)((char*)r + 8) = tmp.toDouble(0);   /* +8/+12 */
+            *(double*)((char*)r + VL_OFF32(FunGraphRec, yScale, 8)) = tmp.toDouble(0);   /* +8/+12 */
             /* the 4 FLOATs (#242 toDouble + cvt.s.d — double→float): */
             tmp = list[cur + 2];
-            *(float*)((char*)r + 16) = (float)tmp.toDouble(0);
+            *(float*)((char*)r + VL_OFF32(FunGraphRec, pad16[0], 16)) = (float)tmp.toDouble(0);
             tmp = list[cur + 3];
-            *(float*)((char*)r + 20) = (float)tmp.toDouble(0);
+            *(float*)((char*)r + VL_OFF32(FunGraphRec, pad16[1], 20)) = (float)tmp.toDouble(0);
             tmp = list[cur + 4];
-            *(float*)((char*)r + 24) = (float)tmp.toDouble(0);
+            *(float*)((char*)r + VL_OFF32(FunGraphRec, originX, 24)) = (float)tmp.toDouble(0);
             tmp = list[cur + 5];
-            *(float*)((char*)r + 28) = (float)tmp.toDouble(0);
+            *(float*)((char*)r + VL_OFF32(FunGraphRec, originY, 28)) = (float)tmp.toDouble(0);
             tmp = list[cur + 6];
-            r[8] = tmp.toInt(0, 10);    /* +32 */
+            r[VL_WOFF32(FunGraphRec, bgRgb, 8)] = tmp.toInt(0, 10);    /* +32 */
             tmp = list[cur + 7];
-            r[9] = tmp.toInt(0, 10);    /* +36 */
+            r[VL_WOFF32(FunGraphRec, lineRgb, 9)] = tmp.toInt(0, 10);    /* +36 */
             tmp = list[cur + 8];
-            r[10] = tmp.toInt(0, 10);   /* +40 */
+            r[VL_WOFF32(FunGraphRec, pad40[0], 10)] = tmp.toInt(0, 10);   /* +40 */
             /* THE "true" BYTE FLAGS (#681/76 = QString operator== vs
              * de−1508 = "true"): 1 on match, 0 on mismatch (the cold
              * blocks' `sb zero`): */
             tmp = list[cur + 9];
-            ((char*)r)[44] = (tmp == "true") ? 1 : 0;
+            ((char*)r)[VL_OFF32(FunGraphRec, pad40[1], 44)] = (tmp == "true") ? 1 : 0;
             tmp = list[cur + 10];
-            ((char*)r)[45] = (tmp == "true") ? 1 : 0;
+            ((char*)r)[VL_OFF32(FunGraphRec, pad40[1], 44) + 1] = (tmp == "true") ? 1 : 0;
             tmp = list[cur + 11];
-            *(QString*)(void*)((char*)r + 48) = tmp;  /* +48 */
+            *(QString*)(void*)((char*)r + VL_OFF32(FunGraphRec, s48, 48)) = tmp;  /* +48 */
             tmp = list[cur + 12];
-            ((char*)r)[52] = (tmp == "true") ? 1 : 0;
+            ((char*)r)[VL_OFF32(FunGraphRec, w52, 52)] = (tmp == "true") ? 1 : 0;
             tmp = list[cur + 13];
-            *(QString*)(void*)((char*)r + 56) = tmp;  /* +56 */
+            *(QString*)(void*)((char*)r + VL_OFF32(FunGraphRec, s56, 56)) = tmp;  /* +56 */
             tmp = list[cur + 14];
-            ((char*)r)[60] = (tmp == "true") ? 1 : 0;
+            ((char*)r)[VL_OFF32(FunGraphRec, pad60[0], 60)] = (tmp == "true") ? 1 : 0;
             tmp = list[cur + 15];
-            r[16] = tmp.toInt(0, 10);  /* +64 */
+            r[VL_WOFF32(FunGraphRec, pad60[1], 16)] = tmp.toInt(0, 10);  /* +64 */
             tmp = list[cur + 16];
-            r[17] = tmp.toInt(0, 10);  /* +68 (an INT — the
+            r[VL_WOFF32(FunGraphRec, inUse, 17)] = tmp.toInt(0, 10);  /* +68 (an INT — the
                                                      * anon fn's "flag +68") */
             tmp = list[cur + 17];
-            r[18] = tmp.toInt(0, 10);  /* +72 */
+            r[VL_WOFF32(FunGraphRec, pad72[0], 18)] = tmp.toInt(0, 10);  /* +72 */
             tmp = list[cur + 18];
-            r[19] = tmp.toInt(0, 10);  /* +76 */
+            r[VL_WOFF32(FunGraphRec, pad72[1], 19)] = tmp.toInt(0, 10);  /* +76 */
             tmp = list[cur + 19];
-            r[20] = tmp.toInt(0, 10);  /* +80 */
+            r[VL_WOFF32(FunGraphRec, bgIsNull, 20)] = tmp.toInt(0, 10);  /* +80 */
             tmp = list[cur + 20];
-            r[21] = tmp.toInt(0, 10);  /* +84 */
+            r[VL_WOFF32(FunGraphRec, runState, 21)] = tmp.toInt(0, 10);  /* +84 */
             cur += 21;
             /* --- THE INNER LOOP (5 iterations × 10 entries; the bound:
              * the counter vs 5 — the s0/s4/s5 += 4 + s2 += 8 stride
              * split (512−128 = 384) = the record arithmetic) --- */
             for (int k = 0; k < 5; k++) {
                 tmp = list[cur];
-                r[22 + k] = tmp.toInt(0, 10);          /* +88+4k */
+                r[VL_WOFF32(FunGraphRec, color, 22) + k] = tmp.toInt(0, 10);          /* +88+4k */
                 tmp = list[cur + 1];
-                r[27 + k] = tmp.toInt(0, 10);      /* +108+4k */
+                r[VL_WOFF32(FunGraphRec, pad108, 27) + k] = tmp.toInt(0, 10);      /* +108+4k */
                 tmp = list[cur + 2];
-                *(QString*)(void*)((char*)r + 128 + 4 * k) = tmp;   /* +128+4k */
+                *(QString*)(void*)((char*)r + VL_OFF32(FunGraphRec, xName, 128) + k * VL_SIZE(QString)) = tmp;   /* +128+4k */
                 tmp = list[cur + 3];
-                *(QString*)(void*)((char*)r + 148 + 4 * k) = tmp;   /* +148+4k */
+                *(QString*)(void*)((char*)r + VL_OFF32(FunGraphRec, yName, 148) + k * VL_SIZE(QString)) = tmp;   /* +148+4k */
                 tmp = list[cur + 4];
-                r[42 + k] = tmp.toInt(0, 10);      /* +168+4k */
+                r[VL_WOFF32(FunGraphRec, pad168, 42) + k] = tmp.toInt(0, 10);      /* +168+4k */
                 tmp = list[cur + 5];
-                *(double*)((char*)r + 192 + 8 * k) = tmp.toDouble(0);  /* +192+8k */
+                *(double*)((char*)r + VL_OFF32(FunGraphRec, prevX, 192) + 8 * k) = tmp.toDouble(0);  /* +192+8k */
                 tmp = list[cur + 6];
-                *(double*)((char*)r + 232 + 8 * k) = tmp.toDouble(0);  /* +232+8k */
+                *(double*)((char*)r + VL_OFF32(FunGraphRec, curX, 232) + 8 * k) = tmp.toDouble(0);  /* +232+8k */
                 tmp = list[cur + 7];
-                r[68 + k] = tmp.toInt(0, 10);      /* +272+4k */
+                r[VL_WOFF32(FunGraphRec, pad272, 68) + k] = tmp.toInt(0, 10);      /* +272+4k */
                 tmp = list[cur + 8];
-                *(double*)((char*)r + 296 + 8 * k) = tmp.toDouble(0);  /* +296+8k */
+                *(double*)((char*)r + VL_OFF32(FunGraphRec, prevY, 296) + 8 * k) = tmp.toDouble(0);  /* +296+8k */
                 tmp = list[cur + 9];
-                *(double*)((char*)r + 336 + 8 * k) = tmp.toDouble(0);  /* +336+8k */
+                *(double*)((char*)r + VL_OFF32(FunGraphRec, curY, 336) + 8 * k) = tmp.toDouble(0);  /* +336+8k */
                 cur += 10;
             }
             make_fun_graph_bitmap(rec);
@@ -8851,11 +8898,11 @@ void VLECanvasView::readDataList(QStringList& list)
         cur += 2;
         for (int i = 0; i < n; i++) {
             tmp = list[cur];
-            pic[i * 4 + 1] = tmp.toInt(0, 10);
+            pic[i * VL_WSIZE(PicObj) + VL_WOFF(PicObj, x)] = tmp.toInt(0, 10);
             tmp = list[cur + 1];
-            pic[i * 4 + 2] = tmp.toInt(0, 10);
+            pic[i * VL_WSIZE(PicObj) + VL_WOFF(PicObj, y)] = tmp.toInt(0, 10);
             tmp = list[cur + 2];
-            pic[i * 4 + 3] = tmp.toInt(0, 10);
+            pic[i * VL_WSIZE(PicObj) + VL_WOFF(PicObj, flag)] = tmp.toInt(0, 10);
             cur += 3;
         }
     }
@@ -8985,233 +9032,233 @@ void VLECanvasView::saveDataList(QStringList& list)
 
     list.append(tr("[\xbb\xac\xb6\xaf\xb1\xe4\xd7\xe8\xc6\xf7]"));  /* [滑动变阻器] */
     for (n = 0; n < 50; n++)
-        if (fact_hdbzq[n * 56 + 3] == 0)
+        if (fact_hdbzq[n * VL_WSIZE32(HdbRec, 56) + VL_WOFF32(HdbRec, w12, 3)] == 0)
             break;
     s = QString::number(n);
     list.append(s);
     for (i = 0; i < n; i++) {
-        int* r = fact_hdbzq + i * 56;
+        int* r = fact_hdbzq + i * VL_WSIZE32(HdbRec, 56);
         s = *(QString*)(void*)r;
         list.append(s);
-        s = QString::number(r[1]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w4, 1)]);
         list.append(s);
-        s = QString::number(r[2]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w8, 2)]);
         list.append(s);
-        s = QString::number(r[3]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w12, 3)]);
         list.append(s);
-        s = QString::number(r[4]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w16, 4)]);
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 6));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(HdbRec, d24, 6)));
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 8));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(HdbRec, d32, 8)));
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 10));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(HdbRec, d40, 10)));
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 12));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(HdbRec, d48, 12)));
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 14));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(HdbRec, d56, 14)));
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 16));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(HdbRec, d64, 16)));
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 18));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(HdbRec, d72, 18)));
         list.append(s);
-        s = QString::number(r[20]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w80, 20)]);
         list.append(s);
-        s = QString::number(r[21]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w84, 21)]);
         list.append(s);
-        s = QString::number(r[22]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w88, 22)]);
         list.append(s);
-        s = QString::number(r[23]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w92, 23)]);
         list.append(s);
-        s = QString::number(r[24]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w96, 24)]);
         list.append(s);
-        s = QString::number(r[27]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w108, 27)]);
         list.append(s);
-        s = QString::number(r[28]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w112, 28)]);
         list.append(s);
-        s = QString::number(r[31]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w124, 31)]);
         list.append(s);
-        s = QString::number(r[32]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w128, 32)]);
         list.append(s);
-        s = QString::number(r[35]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w140, 35)]);
         list.append(s);
-        s = QString::number(r[36]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w144, 36)]);
         list.append(s);
-        s = QString::number(r[39]);
+        s = QString::number(r[VL_WOFF32(HdbRec, w156, 39)]);
         list.append(s);
     }
 
     list.append(tr("[\xb5\xe7\xcf\xdf]"));                        /* [电线] */
     for (n = 0; n < 500; n++)
-        if (dianxian[n * 212 + 205] == 0)
+        if (dianxian[n * VL_WSIZE32(DxRec, 212) + VL_WOFF32(DxRec, mode, 205)] == 0)
             break;
     s = QString::number(n);
     list.append(s);
     for (i = 0; i < n; i++) {
-        int* r = dianxian + i * 212;
+        int* r = dianxian + i * VL_WSIZE32(DxRec, 212);
         s = *(QString*)(void*)r;
         list.append(s);
-        s = QString::number(r[1]);
+        s = QString::number(r[VL_WOFF32(DxRec, w4, 1)]);
         list.append(s);
-        s = QString::number(r[2]);
+        s = QString::number(r[VL_WOFF32(DxRec, w8, 2)]);
         list.append(s);
-        s = QString::number(r[3]);
+        s = QString::number(r[VL_WOFF32(DxRec, w12, 3)]);
         list.append(s);
-        s = QString::number(r[204]);
+        s = QString::number(r[VL_WOFF32(DxRec, w816, 204)]);
         list.append(s);
-        for (j = 0; j < r[204]; j++) {
-            s = QString::number(r[4 + j * 2]);
+        for (j = 0; j < r[VL_WOFF32(DxRec, w816, 204)]; j++) {
+            s = QString::number(r[VL_WOFF32(DxRec, pts, 4) + j * 2]);
             list.append(s);
-            s = QString::number(r[5 + j * 2]);
+            s = QString::number(r[VL_WOFF32(DxRec, pts, 4) + 1 + j * 2]);
             list.append(s);
         }
-        s = QString::number(r[205]);
+        s = QString::number(r[VL_WOFF32(DxRec, mode, 205)]);
         list.append(s);
-        s = QString::number(r[206]);
+        s = QString::number(r[VL_WOFF32(DxRec, w824, 206)]);
         list.append(s);
     }
 
     list.append(tr("[3~15v\xb7\xfc\xcc\xd8\xb1\xed]"));           /* [3~15v伏特表] */
     for (n = 0; n < 200; n++)
-        if (fact_3_15vbiao[n * 36 + 8] == 0)
+        if (fact_3_15vbiao[n * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w32, 8)] == 0)
             break;
     s = QString::number(n);
     list.append(s);
     for (i = 0; i < n; i++) {
-        int* r = fact_3_15vbiao + i * 36;
+        int* r = fact_3_15vbiao + i * VL_WSIZE32(F3Rec, 36);
         s = *(QString*)(void*)r;
         list.append(s);
-        s = QString::number(r[1]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w4, 1)]);
         list.append(s);
-        s = QString::number(r[2]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w8, 2)]);
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 4));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(F3Rec, d16, 4)));
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 6));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(F3Rec, d24, 6)));
         list.append(s);
-        s = QString::number(r[8]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w32, 8)]);
         list.append(s);
-        s = QString::number(r[9]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w36, 9)]);
         list.append(s);
-        s = QString::number(r[10]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w40, 10)]);
         list.append(s);
-        s = QString::number(r[13]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w52, 13)]);
         list.append(s);
-        s = QString::number(r[16]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w64, 16)]);
         list.append(s);
-        s = QString::number(r[19]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w76, 19)]);
         list.append(s);
-        s = QString::number(r[30]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w120, 30)]);
         list.append(s);
-        s = QString::number(r[31]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w124, 31)]);
         list.append(s);
     }
 
     list.append(tr("[0.6~3A\xb0\xb2\xc5\xe0\xb1\xed]"));          /* [0.6~3A安培表] */
     for (n = 0; n < 200; n++)
-        if (fact_06_3abiao[n * 36 + 8] == 0)
+        if (fact_06_3abiao[n * VL_WSIZE32(F3Rec, 36) + VL_WOFF32(F3Rec, w32, 8)] == 0)
             break;
     s = QString::number(n);
     list.append(s);
     for (i = 0; i < n; i++) {
-        int* r = fact_06_3abiao + i * 36;
+        int* r = fact_06_3abiao + i * VL_WSIZE32(F3Rec, 36);
         s = *(QString*)(void*)r;
         list.append(s);
-        s = QString::number(r[1]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w4, 1)]);
         list.append(s);
-        s = QString::number(r[2]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w8, 2)]);
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 4));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(F3Rec, d16, 4)));
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 6));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(F3Rec, d24, 6)));
         list.append(s);
-        s = QString::number(r[8]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w32, 8)]);
         list.append(s);
-        s = QString::number(r[9]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w36, 9)]);
         list.append(s);
-        s = QString::number(r[10]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w40, 10)]);
         list.append(s);
-        s = QString::number(r[13]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w52, 13)]);
         list.append(s);
-        s = QString::number(r[16]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w64, 16)]);
         list.append(s);
-        s = QString::number(r[19]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w76, 19)]);
         list.append(s);
-        s = QString::number(r[30]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w120, 30)]);
         list.append(s);
-        s = QString::number(r[31]);
+        s = QString::number(r[VL_WOFF32(F3Rec, w124, 31)]);
         list.append(s);
     }
 
     list.append(tr("[\xb5\xa5\xb5\xb6\xcb\xab\xd6\xc0\xbf\xaa\xb9\xd8]"));  /* [单刀双掷开关] */
     for (n = 0; n < 50; n++)
-        if (fact_ddszkg[n * 26 + 3] == 0)
+        if (fact_ddszkg[n * VL_WSIZE32(DdsRec, 26) + VL_WOFF32(DdsRec, w12, 3)] == 0)
             break;
     s = QString::number(n);
     list.append(s);
     for (i = 0; i < n; i++) {
-        int* r = fact_ddszkg + i * 26;
+        int* r = fact_ddszkg + i * VL_WSIZE32(DdsRec, 26);
         s = *(QString*)(void*)r;
         list.append(s);
-        s = QString::number(r[1]);
+        s = QString::number(r[VL_WOFF32(DdsRec, w4, 1)]);
         list.append(s);
-        s = QString::number(r[2]);
+        s = QString::number(r[VL_WOFF32(DdsRec, w8, 2)]);
         list.append(s);
-        s = QString::number(r[3]);
+        s = QString::number(r[VL_WOFF32(DdsRec, w12, 3)]);
         list.append(s);
-        s = QString::number(r[4]);
+        s = QString::number(r[VL_WOFF32(DdsRec, w16, 4)]);
         list.append(s);
-        s = QString::number(r[5]);
+        s = QString::number(r[VL_WOFF32(DdsRec, w20, 5)]);
         list.append(s);
-        s = QString::number(r[6]);
+        s = QString::number(r[VL_WOFF32(DdsRec, w24, 6)]);
         list.append(s);
-        s = QString::number(r[9]);
+        s = QString::number(r[VL_WOFF32(DdsRec, w36, 9)]);
         list.append(s);
-        s = QString::number(r[13]);
+        s = QString::number(r[VL_WOFF32(DdsRec, w52, 13)]);
         list.append(s);
-        s = QString::number(r[14]);
+        s = QString::number(r[VL_WOFF32(DdsRec, w56, 14)]);
         list.append(s);
-        s = QString::number(r[12]);
+        s = QString::number(r[VL_WOFF32(DdsRec, w48, 12)]);
         list.append(s);
-        s = QString::number(r[17]);
+        s = QString::number(r[VL_WOFF32(DdsRec, w68, 17)]);
         list.append(s);
     }
 
     list.append(tr("[\xb5\xe7\xb4\xc5\xbc\xcc\xb5\xe7\xc6\xf7]"));  /* [电磁继电器] */
     for (n = 0; n < 50; n++)
-        if (fact_dcjdq[n * 34 + 3] == 0)
+        if (fact_dcjdq[n * VL_WSIZE32(DcjRec, 34) + VL_WOFF32(DcjRec, w12, 3)] == 0)
             break;
     s = QString::number(n);
     list.append(s);
     for (i = 0; i < n; i++) {
-        int* r = fact_dcjdq + i * 34;
+        int* r = fact_dcjdq + i * VL_WSIZE32(DcjRec, 34);
         s = *(QString*)(void*)r;
         list.append(s);
-        s = QString::number(r[1]);
+        s = QString::number(r[VL_WOFF32(DcjRec, w4, 1)]);
         list.append(s);
-        s = QString::number(r[2]);
+        s = QString::number(r[VL_WOFF32(DcjRec, w8, 2)]);
         list.append(s);
-        s = QString::number(r[3]);
+        s = QString::number(r[VL_WOFF32(DcjRec, w12, 3)]);
         list.append(s);
-        s = QString::number(r[4]);
+        s = QString::number(r[VL_WOFF32(DcjRec, w16, 4)]);
         list.append(s);
-        s = QString::number(r[5]);
+        s = QString::number(r[VL_WOFF32(DcjRec, w20, 5)]);
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 6));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(DcjRec, d24, 6)));
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 8));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(DcjRec, d32, 8)));
         list.append(s);
-        s = QString::number(r[10]);
+        s = QString::number(r[VL_WOFF32(DcjRec, w40, 10)]);
         list.append(s);
-        s = QString::number(r[13]);
+        s = QString::number(r[VL_WOFF32(DcjRec, w52, 13)]);
         list.append(s);
-        s = QString::number(r[17]);
+        s = QString::number(r[VL_WOFF32(DcjRec, w68, 17)]);
         list.append(s);
-        s = QString::number(r[20]);
+        s = QString::number(r[VL_WOFF32(DcjRec, w80, 20)]);
         list.append(s);
-        s = QString::number(r[16]);
+        s = QString::number(r[VL_WOFF32(DcjRec, w64, 16)]);
         list.append(s);
-        s = QString::number(r[23]);
+        s = QString::number(r[VL_WOFF32(DcjRec, w92, 23)]);
         list.append(s);
     }
 
@@ -9254,25 +9301,25 @@ void VLECanvasView::saveDataList(QStringList& list)
 
     list.append(tr("[\xba\xda\xba\xd0\xd7\xd3]"));                /* [黑盒子] */
     for (n = 0; n < 100; n++)
-        if (heihezi[n * 7] == 0)
+        if (heihezi[n * VL_WSIZE32(HhzRec, 7)] == 0)
             break;
     s = QString::number(n);
     list.append(s);
     for (i = 0; i < n; i++) {
-        int* r = heihezi + i * 7;
-        s = QString::number(r[0]);
+        int* r = heihezi + i * VL_WSIZE32(HhzRec, 7);
+        s = QString::number(r[VL_WOFF32(HhzRec, w0, 0)]);
         list.append(s);
-        s = QString::number(r[1]);
+        s = QString::number(r[VL_WOFF32(HhzRec, w4, 1)]);
         list.append(s);
-        s = QString::number(r[2]);
+        s = QString::number(r[VL_WOFF32(HhzRec, w8, 2)]);
         list.append(s);
-        s = QString::number(r[3]);
+        s = QString::number(r[VL_WOFF32(HhzRec, w12, 3)]);
         list.append(s);
-        s = QString::number(r[4]);
+        s = QString::number(r[VL_WOFF32(HhzRec, w16, 4)]);
         list.append(s);
-        s = QString::number(r[5]);
+        s = QString::number(r[VL_WOFF32(HhzRec, w20, 5)]);
         list.append(s);
-        s = *(QString*)(void*)(r + 6);
+        s = *(QString*)(void*)(r + VL_WOFF32(HhzRec, s24, 6));
         list.append(s);
     }
 
@@ -9298,99 +9345,99 @@ void VLECanvasView::saveDataList(QStringList& list)
 
     list.append(tr("[\xc7\xfa\xcf\xdf]"));                        /* [曲线] */
     for (n = 0; n < 10; n++)
-        if (fun_graph[n * 96 + 17] == 0)
+        if (fun_graph[n * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, inUse, 17)] == 0)
             break;
     s = QString::number(n);
     list.append(s);
     for (i = 0; i < n; i++) {
-        int* r = fun_graph + i * 96;
+        int* r = fun_graph + i * VL_WSIZE32(FunGraphRec, 96);
         char* b = (char*)r;
         s = QString::number(*(double*)(void*)r);
         list.append(s);
-        s = QString::number(*(double*)(void*)(r + 2));
+        s = QString::number(*(double*)(void*)(r + VL_WOFF32(FunGraphRec, yScale, 2)));
         list.append(s);
-        s = QString::number(*(float*)(void*)(r + 4));
+        s = QString::number(*(float*)(void*)(r + VL_WOFF32(FunGraphRec, pad16[0], 4)));
         list.append(s);
-        s = QString::number(*(float*)(void*)(r + 5));
+        s = QString::number(*(float*)(void*)(r + VL_WOFF32(FunGraphRec, pad16[1], 5)));
         list.append(s);
-        s = QString::number(*(float*)(void*)(r + 6));
+        s = QString::number(*(float*)(void*)(r + VL_WOFF32(FunGraphRec, originX, 6)));
         list.append(s);
-        s = QString::number(*(float*)(void*)(r + 7));
+        s = QString::number(*(float*)(void*)(r + VL_WOFF32(FunGraphRec, originY, 7)));
         list.append(s);
-        s = QString::number(r[8]);
+        s = QString::number(r[VL_WOFF32(FunGraphRec, bgRgb, 8)]);
         list.append(s);
-        s = QString::number(r[9]);
+        s = QString::number(r[VL_WOFF32(FunGraphRec, lineRgb, 9)]);
         list.append(s);
-        s = QString::number(r[10]);
+        s = QString::number(r[VL_WOFF32(FunGraphRec, pad40[0], 10)]);
         list.append(s);
-        if (b[44])
+        if (b[VL_OFF32(FunGraphRec, pad40[1], 44)])
             list.append("true");
         else
             list.append("false");
-        if (b[45])
+        if (b[VL_OFF32(FunGraphRec, pad40[1], 44) + 1])
             list.append("true");
         else
             list.append("false");
-        s = *(QString*)(void*)(r + 12);
+        s = *(QString*)(void*)(r + VL_WOFF32(FunGraphRec, s48, 12));
         list.append(s);
-        if (b[52])
+        if (b[VL_OFF32(FunGraphRec, w52, 52)])
             list.append("true");
         else
             list.append("false");
-        s = *(QString*)(void*)(r + 14);
+        s = *(QString*)(void*)(r + VL_WOFF32(FunGraphRec, s56, 14));
         list.append(s);
-        if (b[60])
+        if (b[VL_OFF32(FunGraphRec, pad60[0], 60)])
             list.append("true");
         else
             list.append("false");
-        s = QString::number(r[16]);
+        s = QString::number(r[VL_WOFF32(FunGraphRec, pad60[1], 16)]);
         list.append(s);
-        s = QString::number(r[17]);
+        s = QString::number(r[VL_WOFF32(FunGraphRec, inUse, 17)]);
         list.append(s);
-        s = QString::number(r[18]);
+        s = QString::number(r[VL_WOFF32(FunGraphRec, pad72[0], 18)]);
         list.append(s);
-        s = QString::number(r[19]);
+        s = QString::number(r[VL_WOFF32(FunGraphRec, pad72[1], 19)]);
         list.append(s);
-        s = QString::number(r[20]);
+        s = QString::number(r[VL_WOFF32(FunGraphRec, bgIsNull, 20)]);
         list.append(s);
-        s = QString::number(r[21]);
+        s = QString::number(r[VL_WOFF32(FunGraphRec, runState, 21)]);
         list.append(s);
         for (j = 0; j < 5; j++) {
-            s = QString::number(r[22 + j]);
+            s = QString::number(r[VL_WOFF32(FunGraphRec, color, 22) + j]);
             list.append(s);
-            s = QString::number(r[27 + j]);
+            s = QString::number(r[VL_WOFF32(FunGraphRec, pad108, 27) + j]);
             list.append(s);
-            s = *(QString*)(void*)(r + 32 + j);
+            s = *(QString*)(void*)(r + VL_WOFF32(FunGraphRec, xName, 32) + j * VL_WSIZE(QString));
             list.append(s);
-            s = *(QString*)(void*)(r + 37 + j);
+            s = *(QString*)(void*)(r + VL_WOFF32(FunGraphRec, yName, 37) + j * VL_WSIZE(QString));
             list.append(s);
-            s = QString::number(r[42 + j]);
+            s = QString::number(r[VL_WOFF32(FunGraphRec, pad168, 42) + j]);
             list.append(s);
-            s = QString::number(*(double*)(void*)(r + 48 + j * 2));
+            s = QString::number(*(double*)(void*)(r + VL_WOFF32(FunGraphRec, prevX, 48) + j * 2));
             list.append(s);
-            s = QString::number(*(double*)(void*)(r + 58 + j * 2));
+            s = QString::number(*(double*)(void*)(r + VL_WOFF32(FunGraphRec, curX, 58) + j * 2));
             list.append(s);
-            s = QString::number(r[68 + j]);
+            s = QString::number(r[VL_WOFF32(FunGraphRec, pad272, 68) + j]);
             list.append(s);
-            s = QString::number(*(double*)(void*)(r + 74 + j * 2));
+            s = QString::number(*(double*)(void*)(r + VL_WOFF32(FunGraphRec, prevY, 74) + j * 2));
             list.append(s);
-            s = QString::number(*(double*)(void*)(r + 84 + j * 2));
+            s = QString::number(*(double*)(void*)(r + VL_WOFF32(FunGraphRec, curY, 84) + j * 2));
             list.append(s);
         }
     }
 
     list.append(tr("[\xcd\xbc\xc6\xac]"));                        /* [图片] */
     for (n = 0; n < 200; n++)
-        if (pic[n * 4 + 3] == 0)
+        if (pic[n * VL_WSIZE(PicObj) + VL_WOFF(PicObj, flag)] == 0)
             break;
     s = QString::number(n);
     list.append(s);
     for (i = 0; i < n; i++) {
-        s = QString::number(pic[i * 4 + 1]);
+        s = QString::number(pic[i * VL_WSIZE(PicObj) + VL_WOFF(PicObj, x)]);
         list.append(s);
-        s = QString::number(pic[i * 4 + 2]);
+        s = QString::number(pic[i * VL_WSIZE(PicObj) + VL_WOFF(PicObj, y)]);
         list.append(s);
-        s = QString::number(pic[i * 4 + 3]);
+        s = QString::number(pic[i * VL_WSIZE(PicObj) + VL_WOFF(PicObj, flag)]);
         list.append(s);
     }
 
@@ -9451,17 +9498,19 @@ void VLECanvasView::do_found_lian1(int x, int y)
         m_original = m_screen;
     }
     /* THE MERGE @0x526c04 — the adoption check */
-    void* data = *(void**)((char*)&m_original + 12);   /* the [m_original+12] */
+    /* The vendor reads QPixmap::data (+12) and then QPixmapData::w (+4):
+     * that is the inline !m_original.isNull() of this Qt (qpixmap.h:
+     * `!data || data->w == 0`), used directly on 64-bit (VL_ILP32). */
+    void* data = VL_ILP32(*(void**)((char*)&m_original + 12), 0);
     dianxian_lian1 = 1;      /* unconditional (Ghidra + objdump, 2026-12-18;
                                 ours set it only for non-null data) */
-    if (data) {
-        if (*(int*)((char*)data + 4)) {                /* the [data+4] = w */
-            m_screen = m_original;
-            m_back = m_screen;
-            m_original.resize(0, 0);
-            int* r = (int*)((char*)this + 76);         /* the +76 rect */
-            repaint(0, 0, r[2] - r[0] + 1, r[3] - r[1] + 1, FALSE);
-        }
+    if (VL_ILP32(data && *(int*)((char*)data + 4), !m_original.isNull())) {
+        m_screen = m_original;
+        m_back = m_screen;
+        m_original.resize(0, 0);
+        int* r = (int*)((char*)this + 76);             /* QWidget::crect */
+        repaint(0, 0, VL_ILP32(r[2] - r[0] + 1, width()),
+                VL_ILP32(r[3] - r[1] + 1, height()), FALSE);
     }
     /* THE STORE @0x526c24 */
     old_x = x;
@@ -9510,8 +9559,8 @@ void prepar_fun_graph(int i)
 int VLECanvasView::createQuXian()
 {
     int i;
-    int* p = &fun_graph[17];
-    for (i = 0; i < 10; i++, p += 96)
+    int* p = &fun_graph[VL_WOFF32(FunGraphRec, inUse, 17)];
+    for (i = 0; i < 10; i++, p += VL_WSIZE32(FunGraphRec, 96))
         if (*p == 0)
             break;
     if (i >= 8) {
@@ -9519,12 +9568,12 @@ int VLECanvasView::createQuXian()
             QString::null, QString::null, QString::null, 0, -1);
         return 0;
     }
-    fun_graph[i * 96 + 17] = 1;                     /* +68 the in-use flag */
-    fun_graph[i * 96 + 18] = m_icoords576[2];       /* +72 */
-    fun_graph[i * 96 + 19] = m_icoords576[3];       /* +76 */
-    ((float*)fun_graph)[i * 96 + 6] = -60.0f;       /* +24 x min */
-    ((float*)fun_graph)[i * 96 + 7] = 60.0f;        /* +28 x max */
-    fun_graph_map[i] = (int)new QImage;
+    fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, inUse, 17)] = 1;                     /* +68 the in-use flag */
+    fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, pad72[0], 18)] = m_icoords576[2];       /* +72 */
+    fun_graph[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, pad72[1], 19)] = m_icoords576[3];       /* +76 */
+    ((float*)fun_graph)[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, originX, 6)] = -60.0f;       /* +24 x min */
+    ((float*)fun_graph)[i * VL_WSIZE32(FunGraphRec, 96) + VL_WOFF32(FunGraphRec, originY, 7)] = 60.0f;        /* +28 x max */
+    fun_graph_map[i] = (long)new QImage;
     just_obj_no = i;
     make_fun_graph_bitmap(i);
     creat_key = 0;
@@ -9542,7 +9591,7 @@ int VLECanvasView::createDaoXian()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -9590,7 +9639,7 @@ int VLECanvasView::createDaoXian()
     FOBJ(i).d232 = 0.0;
     FOBJ(i).d240 = 0.0;
     QImage* img = new QImage;
-    bmp_fact_two_obj[i] = (int)img;
+    bmp_fact_two_obj[i] = (long)img;
     *img = bmp_yinchuxian.copy();
     return 1;
 }
@@ -9600,7 +9649,7 @@ int VLECanvasView::createErJiGuan()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -9655,7 +9704,7 @@ int VLECanvasView::createJiuLiuFaDianJi()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -9707,7 +9756,7 @@ int VLECanvasView::createJiuLiuFaDianJi()
     FOBJ(i).jd[0] = jd + 1;
     QImage* img = new QImage;           /* a blank picture */
     m_icoords576[1]++;                  /* +580 */
-    bmp_fact_two_obj[i] = (int)img;
+    bmp_fact_two_obj[i] = (long)img;
     return 1;
 }
 
@@ -9723,7 +9772,7 @@ int VLECanvasView::createChiLiXian()
 {
     int i;
     int* p = &FOBJ(0).flag;
-    for (i = 0; i < 200; i++, p += 78)
+    for (i = 0; i < 200; i++, p += VL_WSIZE32(FtoObj, 78))
         if (*p == 0)
             break;
     if (i >= 198) {
@@ -9776,7 +9825,7 @@ int VLECanvasView::createChiLiXian()
     FOBJ(i).d280 = 0.5;
     QImage* img = new QImage;           /* a blank picture */
     m_icoords576[0]++;                  /* +576 */
-    bmp_fact_two_obj[i] = (int)img;
+    bmp_fact_two_obj[i] = (long)img;
     return 1;
 }
 
@@ -9791,4 +9840,34 @@ int VLECanvasView::createChiLiXian()
  * string table @0x5D3F38 "VLECanvasView" + the names) matches via the
  * declarations. NO Q_ENUMS (the vendor's moc block carries no enum strings
  * — consistent). */
+/* 64-bit builds: the file's local record views must keep the members
+ * the code reads where the shared record types (vlrecords.h,
+ * vlcanvasdata.h) have them. */
+#ifdef VL_HOST64
+typedef char vlecanvasview_view_chk[(
+    VL_SAME(HdbObj, x, HdbRec, w4) && VL_SAME(HdbObj, flag, HdbRec, w12)
+    && VL_SAME(HdbObj, w16, HdbRec, w16) && VL_SAME(HdbObj, d24, HdbRec, d24)
+    && VL_SAME(HdbObj, w32, HdbRec, d32) && VL_SAME(HdbObj, d40, HdbRec, d40)
+    && VL_SAME(HdbObj, w[8], HdbRec, w80) && VL_SAME(HdbObj, w[27], HdbRec, w156)
+    && sizeof(HdbObj) == sizeof(HdbRec)
+    && VL_SAME(DdsObj, x, DdsRec, w4) && VL_SAME(DdsObj, flag, DdsRec, w12)
+    && VL_SAME(DdsObj, state, DdsRec, w20) && VL_SAME(DdsObj, w[0], DdsRec, w24)
+    && VL_SAME(DdsObj, w[11], DdsRec, w68) && sizeof(DdsObj) == sizeof(DdsRec)
+    && VL_SAME(F3Obj, w[0], F3Rec, w4) && VL_SAME(F3Obj, w[1], F3Rec, w8)
+    && VL_SAME(F3Obj, w[6], F3Rec, w32) && VL_SAME(F3Obj, w[29], F3Rec, w124)
+    && sizeof(F3Obj) == sizeof(F3Rec)
+    && VL_SAME(DcjObj, x, DcjRec, w4) && VL_SAME(DcjObj, flag, DcjRec, w12)
+    && VL_SAME(DcjObj, w20, DcjRec, w20) && VL_SAME(DcjObj, d24, DcjRec, d24)
+    && VL_SAME(DcjObj, d32, DcjRec, d32) && VL_SAME(DcjObj, w40[0], DcjRec, w40)
+    && VL_SAME(DcjObj, w40[13], DcjRec, w92) && sizeof(DcjObj) == sizeof(DcjRec)
+    && VL_SAME(FtoObjPt, type, FtoObj, type) && VL_SAME(FtoObjPt, flag, FtoObj, flag)
+    && VL_SAME(FtoObjPt, x, FtoObj, x) && VL_SAME(FtoObjPt, jd, FtoObj, jd)
+    && VL_SAME(FtoObjPt, pt1, FtoObj, pal[0]) && VL_SAME(FtoObjPt, pt2, FtoObj, pal[16])
+    && VL_SAME(FtoObjPt, pt3, FtoObj, pal[32]) && sizeof(FtoObjPt) == sizeof(FtoObj)
+    && VL_SAME(DxWire, w4, DxRec, w4) && VL_SAME(DxWire, end1, DxRec, w8)
+    && VL_SAME(DxWire, pt, DxRec, pts) && VL_SAME(DxWire, cnt, DxRec, w816)
+    && VL_SAME(DxWire, mode, DxRec, mode) && VL_SAME(DxWire, w824, DxRec, w824)
+    && sizeof(DxWire) == sizeof(DxRec)) ? 1 : -1];
+#endif
+
 #include "vlecanvasview.moc"

@@ -20,10 +20,11 @@
 /* vlecanvasview.cpp: 100 notes of 14 words. Word 0 is the in-use flag,
  * 3/4 the width/height, 6 the colour, 7 the line height and 12 the
  * QStringList of lines. */
-extern int zhu_shi_s[1400];
+#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
+extern int zhu_shi_s[VL_DIM32(1400)];
 extern int just_obj_no;
-#define ZS(i)       (zhu_shi_s + (i) * 14)
-#define ZS_LINES(i) (*(QStringList*)(void*)(ZS(i) + 12))
+#define ZS(i)       (zhu_shi_s + (i) * VL_WSIZE32(ZHU_SHI_S, 14))
+#define ZS_LINES(i) (*(QStringList*)(void*)(ZS(i) + VL_WOFF32(ZHU_SHI_S, lines, 12)))
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -70,11 +71,11 @@ void vleNoteEdit::saveData()
         ZS_LINES(just_obj_no).append(m_edit->textLine(i));
     }
     int* rec = ZS(just_obj_no);
-    rec[7] = YI_FONT_HEIGHT;
-    rec[3] = w;
-    rec[4] = (int)(YI_FONT_HEIGHT * 1.1 * n);
-    rec[0] = 1;
-    rec[6] = m_color->getColor().red() * 65536
+    rec[VL_WOFF32(ZHU_SHI_S, w28, 7)] = YI_FONT_HEIGHT;
+    rec[VL_WOFF32(ZHU_SHI_S, w12, 3)] = w;
+    rec[VL_WOFF32(ZHU_SHI_S, w16, 4)] = (int)(YI_FONT_HEIGHT * 1.1 * n);
+    rec[VL_WOFF32(ZHU_SHI_S, flag, 0)] = 1;
+    rec[VL_WOFF32(ZHU_SHI_S, w24, 6)] = m_color->getColor().red() * 65536
              + m_color->getColor().green() * 256
              + m_color->getColor().blue();
     accept();
@@ -107,7 +108,7 @@ vleNoteEdit::vleNoteEdit(QWidget* parent, const char* name)
     int y = m_group->y() + m_group->height() + 15;
     QLabel* l = new QLabel(tr("\xd7\xd6\xcc\xe5\xd1\xd5\xc9\xab"), this);   /* 字体颜色 */
     l->setGeometry(10, y, 60, 22);
-    m_color = new vlColorLabel(QColor((QRgb)zhu_shi_s[just_obj_no * 14 + 6]), this);
+    m_color = new vlColorLabel(QColor((QRgb)zhu_shi_s[just_obj_no * VL_WSIZE32(ZHU_SHI_S, 14) + VL_WOFF32(ZHU_SHI_S, w24, 6)]), this);
     m_color->setGeometry(l->x() + l->width(), l->y(), 50, 20);
     m_combo = new QComboBox(this);
     m_combo->setGeometry(l->x() + l->width() + 60, y, 180, 22);

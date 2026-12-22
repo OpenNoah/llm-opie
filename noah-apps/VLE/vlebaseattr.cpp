@@ -15,7 +15,8 @@
 /* fun_graph record 0 (vlecanvasview.cpp): the x/y scale doubles at +0
  * and +8, the origin floats at +24/+28, the background/line RGB at
  * words 8/9, the in-use flag at word 17 and "no background" at 20. */
-extern int fun_graph[960];
+#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
+#include "vlfungraph.h"   /* fun_graph (int view), FunGraphRec */
 
 #define FG_D(i) (*(double*)(void*)(fun_graph + (i)))
 #define FG_F(i) (*(float*)(void*)(fun_graph + (i)))
@@ -97,14 +98,14 @@ void VLEBaseAttr::xScaleChanged()
 
 bool VLEBaseAttr::saveData()
 {
-    fun_graph[17] = 1;
-    FG_D(0) = m_xScale->text().toFloat();
-    FG_D(2) = m_yScale->text().toFloat();
-    fun_graph[8] = m_bgColor->getColor().rgb();
-    fun_graph[9] = m_lineColor->getColor().rgb();
-    fun_graph[20] = m_bgNull->isChecked();
-    FG_F(6) = m_curve->originX();
-    FG_F(7) = m_curve->originY();
+    fun_graph[VL_WOFF(FunGraphRec, inUse)] = 1;
+    FG_D(VL_WOFF(FunGraphRec, xScale)) = m_xScale->text().toFloat();
+    FG_D(VL_WOFF(FunGraphRec, yScale)) = m_yScale->text().toFloat();
+    fun_graph[VL_WOFF(FunGraphRec, bgRgb)] = m_bgColor->getColor().rgb();
+    fun_graph[VL_WOFF(FunGraphRec, lineRgb)] = m_lineColor->getColor().rgb();
+    fun_graph[VL_WOFF(FunGraphRec, bgIsNull)] = m_bgNull->isChecked();
+    FG_F(VL_WOFF(FunGraphRec, originX)) = m_curve->originX();
+    FG_F(VL_WOFF(FunGraphRec, originY)) = m_curve->originY();
     return true;
 }
 
@@ -118,12 +119,12 @@ void VLEBaseAttr::initUI()
     m_bgLabel = new QLabel(tr("\xd7\xf8\xb1\xea\xb5\xd7\xc9\xab:"), this);                                  /* 坐标底色: */
     m_lineLabel = new QLabel(tr("\xd7\xf8\xb1\xea\xd6\xe1\xd1\xd5\xc9\xab:"), this);                        /* 坐标轴颜色: */
     m_bgNullLabel = new QLabel(tr("\xd7\xf8\xb1\xea\xb5\xd7\xc9\xab\xcd\xb8\xc3\xf7:"), this);              /* 坐标底色透明: */
-    m_xScale = new VLLineEdit(QString::number(FG_D(0)), this);
-    m_yScale = new VLLineEdit(QString::number(FG_D(2)), this);
-    m_bgColor = new vlColorLabel(QColor(fun_graph[8]), this);
-    m_lineColor = new vlColorLabel(QColor(fun_graph[9]), this);
+    m_xScale = new VLLineEdit(QString::number(FG_D(VL_WOFF(FunGraphRec, xScale))), this);
+    m_yScale = new VLLineEdit(QString::number(FG_D(VL_WOFF(FunGraphRec, yScale))), this);
+    m_bgColor = new vlColorLabel(QColor(fun_graph[VL_WOFF(FunGraphRec, bgRgb)]), this);
+    m_lineColor = new vlColorLabel(QColor(fun_graph[VL_WOFF(FunGraphRec, lineRgb)]), this);
     m_bgNull = new QCheckBox(this);
-    m_bgNull->setChecked(fun_graph[20]);
+    m_bgNull->setChecked(fun_graph[VL_WOFF(FunGraphRec, bgIsNull)]);
     m_bgNullLabel->hide();
     m_bgNull->hide();
     QFontMetrics fm(font());

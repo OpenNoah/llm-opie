@@ -11,9 +11,12 @@
 extern QString PICS_PATH;  /* vlfile.cpp */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes. */
-extern int fact_two_obj[15600];
+#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
+extern int fact_two_obj[VL_DIM32(15600)];
 extern int just_obj_no;
-#define FTO_D(i, o) (*(double*)((char*)fact_two_obj + (i) * 312 + (o)))
+/* the double at byte offset o of record i (FtoObj, vlcanvasdata.h) */
+#define FTO_D(i, o) (*(double*)((char*)fact_two_obj                       \
+                                + (i) * VL_SIZE32(FtoObj, 312) + (o)))
 
 /* The TU's static initialisers: the nk2public picture directory
  * (unused here) and the six picture names. */
@@ -36,13 +39,13 @@ void vleBulbChoice::choiceBulb(int n)
 {
     int k = n * 5;
     const double* b = &s_bulb[0][0];
-    FTO_D(just_obj_no, 248) = b[k + 4];
-    FTO_D(just_obj_no, 256) = b[k + 1];
-    FTO_D(just_obj_no, 264) = b[k + 2];
+    FTO_D(just_obj_no, VL_OFF32(FtoObj, d248, 248)) = b[k + 4];
+    FTO_D(just_obj_no, VL_OFF32(FtoObj, d256, 256)) = b[k + 1];
+    FTO_D(just_obj_no, VL_OFF32(FtoObj, d264, 264)) = b[k + 2];
     m_sel = n;
     double r = b[k] * b[k] / b[k + 1];
-    FTO_D(just_obj_no, 272) = r;
-    FTO_D(just_obj_no, 232) = r;
+    FTO_D(just_obj_no, VL_OFF32(FtoObj, d272, 272)) = r;
+    FTO_D(just_obj_no, VL_OFF32(FtoObj, d232, 232)) = r;
     accept();
 }
 

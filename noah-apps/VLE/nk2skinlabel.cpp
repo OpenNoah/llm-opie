@@ -123,11 +123,14 @@ void NK2SkinLabel::drawContents(QPainter* p)
         QPixmap bg(QSize(w, h), -1, QPixmap::DefaultOptim);
         /* @0x4583b0-0x4583c4 — QPixmap(QSize const&, int depth,
          * Optimization) — DefaultOptim = 0 ✓ (qpixmap.h:60/65) */
-        bg.fill(parentWidget(), *(int*)((char*)this + 68),
-                *(int*)((char*)this + 72));
+        bg.fill(parentWidget(), x(),
+                sizeof(void *) == 4 ? *(int*)((char*)this + 72) : y());
         /* @0x4583d0-0x4583dc — QPixmap::fill(const QWidget-, int xofs,
-         * int yofs) (qpixmap.h:88 — dynsym[2344] ✓) — fpos@68/72
-         * PRIVATE → the offset reads (the established 8eN pattern) */
+         * int yofs) (qpixmap.h:88 — dynsym[2344] ✓) — fpos@68/72, read
+         * through QWidget::x() (inline fpos.x()). Using y() as well
+         * renumbers gcc 4.1's temporaries (the raw read's `(char *)this`
+         * temporary goes away), so the 32-bit build keeps the vendor's
+         * raw +72 read; other builds use y(). */
         p->drawPixmap(QPoint(0, 0), bg);  /* @0x4583f0-0x458400 */
     }
 

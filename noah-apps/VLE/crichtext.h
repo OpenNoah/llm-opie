@@ -449,15 +449,19 @@ public:
  * m_opaque8[52] span); the real class + the member sizes must match:
  * sizeof(QFont)=4 (QFontData* d — qfont.h:234), sizeof(QColor)=8
  * ({pix, rgbVal} — qcolor.h:146-147), sizeof(QString)=4 (QStringData* d)
- * → the vptr + the 11 fields sum to EXACTLY 52. ---- */
-typedef char crQFontSzChk[(sizeof(QFont) == 4) ? 1 : -1];
-typedef char crQColorSzChk[(sizeof(QColor) == 8) ? 1 : -1];
-typedef char crQStringSzChk[(sizeof(QString) == 4) ? 1 : -1];
-typedef char crCTextCharFormatSzChk[(sizeof(CTextCharFormat) == 52) ? 1 : -1];
+ * → the vptr + the 11 fields sum to EXACTLY 52.
+ * All the layout checks in this header describe the vendor's 32-bit MIPS
+ * layout; each is written `(sizeof(void *) != 4 || cond)` so it only
+ * applies to 32-bit builds (a 64-bit host build has 8-byte pointers and
+ * QString/QFont, and no code here depends on the MIPS byte offsets). ---- */
+typedef char crQFontSzChk[(sizeof(void *) != 4 || (sizeof(QFont) == 4)) ? 1 : -1];
+typedef char crQColorSzChk[(sizeof(void *) != 4 || (sizeof(QColor) == 8)) ? 1 : -1];
+typedef char crQStringSzChk[(sizeof(void *) != 4 || (sizeof(QString) == 4)) ? 1 : -1];
+typedef char crCTextCharFormatSzChk[(sizeof(void *) != 4 || (sizeof(CTextCharFormat) == 52)) ? 1 : -1];
 /* the field-offset checks (offsetof — GCC accepts it on the non-POD
  * members; -w silences the -Winvalid-offsetof warning): */
-typedef char crOffKeyChk[(offsetof(CTextCharFormat, m_key20) == 20) ? 1 : -1];
-typedef char crOffBackChk[(offsetof(CTextCharFormat, m_backptr40) == 40) ? 1 : -1];
+typedef char crOffKeyChk[(sizeof(void *) != 4 || (offsetof(CTextCharFormat, m_key20) == 20)) ? 1 : -1];
+typedef char crOffBackChk[(sizeof(void *) != 4 || (offsetof(CTextCharFormat, m_backptr40) == 40)) ? 1 : -1];
 
 
 /* The format collection — SKELETON (full class = cluster round).
@@ -592,8 +596,8 @@ public:
 /* ---- the round-8cu layout verification: the vendor CTextFormatCollection
  * is new(32) (QGDict's 28 + the +28 cache ptr). C++98 negative-array
  * checks (gcc 4.1.2 — no static_assert): sizeof == 32, m_current28 @ +28. ---- */
-typedef char crCTFCSizeChk[(sizeof(CTextFormatCollection) == 32) ? 1 : -1];
-typedef char crCTFCOff28Chk[(offsetof(CTextFormatCollection, m_current28) == 28) ? 1 : -1];
+typedef char crCTFCSizeChk[(sizeof(void *) != 4 || (sizeof(CTextFormatCollection) == 32)) ? 1 : -1];
+typedef char crCTFCOff28Chk[(sizeof(void *) != 4 || (offsetof(CTextFormatCollection, m_current28) == 28)) ? 1 : -1];
 
 /* The custom item — REAL BASE CLASS (round 8cx). The TYPE is needed
  * here — the CTextFlow +16/+48 QList members' parameter.
@@ -842,11 +846,11 @@ public:
  * CTextTable's ctor @0x4fcf78-98 initializes +4=1/+8=0/+12=0/+16=-1/
  * +20=0). C++98 negative-array checks (gcc 4.1.2 — no static_assert).
  * ---- */
-typedef char crCTCIOff4Chk[(offsetof(CTextCustomItem, m_flag4) == 4) ? 1 : -1];
-typedef char crCTCIOff8Chk[(offsetof(CTextCustomItem, m_x8) == 8) ? 1 : -1];
-typedef char crCTCIOff12Chk[(offsetof(CTextCustomItem, m_y12) == 12) ? 1 : -1];
-typedef char crCTCIOff16Chk[(offsetof(CTextCustomItem, m_w16) == 16) ? 1 : -1];
-typedef char crCTCIOff20Chk[(offsetof(CTextCustomItem, m_h20) == 20) ? 1 : -1];
+typedef char crCTCIOff4Chk[(sizeof(void *) != 4 || (offsetof(CTextCustomItem, m_flag4) == 4)) ? 1 : -1];
+typedef char crCTCIOff8Chk[(sizeof(void *) != 4 || (offsetof(CTextCustomItem, m_x8) == 8)) ? 1 : -1];
+typedef char crCTCIOff12Chk[(sizeof(void *) != 4 || (offsetof(CTextCustomItem, m_y12) == 12)) ? 1 : -1];
+typedef char crCTCIOff16Chk[(sizeof(void *) != 4 || (offsetof(CTextCustomItem, m_w16) == 16)) ? 1 : -1];
+typedef char crCTCIOff20Chk[(sizeof(void *) != 4 || (offsetof(CTextCustomItem, m_h20) == 20)) ? 1 : -1];
 
 /* The text flow — the layout container (the floating-item family
  * adjustLMargin/adjustRMargin/registerFloatingItem/drawFloatingItems
@@ -1013,15 +1017,20 @@ public:
      * helper for the vendor's items[i].width — the 30-BIT SIGNED
      * bitfield (Item {base@0, width:30 @bits 0-29, newline:1 @bit 30,
      * format@8, c@12} — qrichtext_p.h:239-250; the extraction
-     * (word << 2) >> 2 ≡ the 8ch insert's shift-copy bit math) ---- */
+     * (word << 2) >> 2 ≡ the 8ch insert's shift-copy bit math). The
+     * vendor's 16-byte stride and +12 are written as sizeof(Item) and
+     * offsetof(Element, m_text12): the same constants on MIPS, and right
+     * on 64-bit, where both structs are 24 bytes. (Plain m_array0[index]
+     * changes gcc 4.1's multiply.) ---- */
     QString charAt(int index) const
-    { return *(QString*)((char*)m_array0 + index*16 + 12); }
+    { return *(QString*)((char*)m_array0 + index*(int)sizeof(CTextRichStringItem)
+                          + (int)offsetof(CTextRichStringElement, m_text12)); }
     CTextCharFormat* formatAt(int index) const
-    { return ((CTextRichStringElement*)((char*)m_array0 + index*16))->m_format8; }
+    { return ((CTextRichStringElement*)((char*)m_array0 + index*(int)sizeof(CTextRichStringItem)))->m_format8; }
     bool haveSameFormat(int index1, int index2) const
     { return formatAt(index1) == formatAt(index2); }
     int widthAt(int index) const
-    { return (((CTextRichStringElement*)((char*)m_array0 + index*16))->m_ref4 << 2) >> 2; }
+    { return (((CTextRichStringElement*)((char*)m_array0 + index*(int)sizeof(CTextRichStringItem)))->m_ref4 << 2) >> 2; }
         /* vendor @0x4fa928 (436 B, _ZN15CTextRichString6insertEiRK7
          * QStringRK15CTextCharFormat) — IMPLEMENTED (round 8ch; the
          * decode in crichtext.cpp):
@@ -3056,43 +3065,43 @@ public:
 
 /* ---- the round-8cz layout verification: the CTextImage fields + the
  * inferred sizeof (56) + the QPixmap 16 B. ---- */
-typedef char crImgSizeChk[(sizeof(CTextImage) == 56) ? 1 : -1];
-typedef char crImgPixmapSizeChk[(sizeof(QPixmap) == 16) ? 1 : -1];
-typedef char crImgEntryChk[(offsetof(CTextImage, m_entry24) == 24) ? 1 : -1];
-typedef char crImgPixmapChk[(offsetof(CTextImage, m_pixmap28) == 28) ? 1 : -1];
-typedef char crImgPlaceChk[(offsetof(CTextImage, m_placement44) == 44) ? 1 : -1];
-typedef char crImgW48Chk[(offsetof(CTextImage, m_w48) == 48) ? 1 : -1];
-typedef char crImgSrcChk[(offsetof(CTextImage, m_src52) == 52) ? 1 : -1];
+typedef char crImgSizeChk[(sizeof(void *) != 4 || (sizeof(CTextImage) == 56)) ? 1 : -1];
+typedef char crImgPixmapSizeChk[(sizeof(void *) != 4 || (sizeof(QPixmap) == 16)) ? 1 : -1];
+typedef char crImgEntryChk[(sizeof(void *) != 4 || (offsetof(CTextImage, m_entry24) == 24)) ? 1 : -1];
+typedef char crImgPixmapChk[(sizeof(void *) != 4 || (offsetof(CTextImage, m_pixmap28) == 28)) ? 1 : -1];
+typedef char crImgPlaceChk[(sizeof(void *) != 4 || (offsetof(CTextImage, m_placement44) == 44)) ? 1 : -1];
+typedef char crImgW48Chk[(sizeof(void *) != 4 || (offsetof(CTextImage, m_w48) == 48)) ? 1 : -1];
+typedef char crImgSrcChk[(sizeof(void *) != 4 || (offsetof(CTextImage, m_src52) == 52)) ? 1 : -1];
 
 /* ---- the round-8cy layout verification: the cell 68 B + the table
  * 100 B (the vendor's new() sizes from parseTable @0x50ff08/0x50f364)
  * + the field offsets + QLayoutItem's 8 B. C++98 negative-array checks
  * (gcc 4.1.2 — no static_assert). ---- */
-typedef char crLayItemSizeChk[(sizeof(QLayoutItem) == 8) ? 1 : -1];
-typedef char crCellSizeChk[(sizeof(CTextTableCell) == 68) ? 1 : -1];
-typedef char crCellRectChk[(offsetof(CTextTableCell, m_rect8) == 8) ? 1 : -1];
-typedef char crCellTableChk[(offsetof(CTextTableCell, m_table24) == 24) ? 1 : -1];
-typedef char crOffParaFmtChk[(offsetof(CTextParagraph, m_fmt8) == 8) ? 1 : -1];
-typedef char crParaSizeChk[(sizeof(CTextParagraph) == 124) ? 1 : -1];
-typedef char crRtSizeChk[(sizeof(CRichText) == 156) ? 1 : -1];
-typedef char crRtCtxChk[(offsetof(CRichText, m_context128) == 128) ? 1 : -1];
-typedef char crRtExitChk[(offsetof(CRichText, m_exit152) == 152) ? 1 : -1];
-typedef char crCellRichChk[(offsetof(CTextTableCell, m_rich28) == 28) ? 1 : -1];
-typedef char crCellBrushChk[(offsetof(CTextTableCell, m_brush32) == 32) ? 1 : -1];
-typedef char crCellRowChk[(offsetof(CTextTableCell, m_row36) == 36) ? 1 : -1];
-typedef char crCellColChk[(offsetof(CTextTableCell, m_col40) == 40) ? 1 : -1];
-typedef char crCellRSChk[(offsetof(CTextTableCell, m_rowSpan44) == 44) ? 1 : -1];
-typedef char crCellCSChk[(offsetof(CTextTableCell, m_colSpan48) == 48) ? 1 : -1];
-typedef char crCellPctChk[(offsetof(CTextTableCell, m_pct52) == 52) ? 1 : -1];
-typedef char crCellW56Chk[(offsetof(CTextTableCell, m_w56) == 56) ? 1 : -1];
-typedef char crCellW60Chk[(offsetof(CTextTableCell, m_w60) == 60) ? 1 : -1];
-typedef char crCellFlagChk[(offsetof(CTextTableCell, m_flag64) == 64) ? 1 : -1];
-typedef char crTblSizeChk[(sizeof(CTextTable) == 100) ? 1 : -1];
-typedef char crTblGridChk[(offsetof(CTextTable, m_grid24) == 24) ? 1 : -1];
-typedef char crTblCellsChk[(offsetof(CTextTable, m_cells28) == 28) ? 1 : -1];
-typedef char crTblPainterChk[(offsetof(CTextTable, m_painter60) == 60) ? 1 : -1];
-typedef char crTblSpaceChk[(offsetof(CTextTable, m_cellspacing76) == 76) ? 1 : -1];
-typedef char crTblPlaceChk[(offsetof(CTextTable, m_placement96) == 96) ? 1 : -1];
+typedef char crLayItemSizeChk[(sizeof(void *) != 4 || (sizeof(QLayoutItem) == 8)) ? 1 : -1];
+typedef char crCellSizeChk[(sizeof(void *) != 4 || (sizeof(CTextTableCell) == 68)) ? 1 : -1];
+typedef char crCellRectChk[(sizeof(void *) != 4 || (offsetof(CTextTableCell, m_rect8) == 8)) ? 1 : -1];
+typedef char crCellTableChk[(sizeof(void *) != 4 || (offsetof(CTextTableCell, m_table24) == 24)) ? 1 : -1];
+typedef char crOffParaFmtChk[(sizeof(void *) != 4 || (offsetof(CTextParagraph, m_fmt8) == 8)) ? 1 : -1];
+typedef char crParaSizeChk[(sizeof(void *) != 4 || (sizeof(CTextParagraph) == 124)) ? 1 : -1];
+typedef char crRtSizeChk[(sizeof(void *) != 4 || (sizeof(CRichText) == 156)) ? 1 : -1];
+typedef char crRtCtxChk[(sizeof(void *) != 4 || (offsetof(CRichText, m_context128) == 128)) ? 1 : -1];
+typedef char crRtExitChk[(sizeof(void *) != 4 || (offsetof(CRichText, m_exit152) == 152)) ? 1 : -1];
+typedef char crCellRichChk[(sizeof(void *) != 4 || (offsetof(CTextTableCell, m_rich28) == 28)) ? 1 : -1];
+typedef char crCellBrushChk[(sizeof(void *) != 4 || (offsetof(CTextTableCell, m_brush32) == 32)) ? 1 : -1];
+typedef char crCellRowChk[(sizeof(void *) != 4 || (offsetof(CTextTableCell, m_row36) == 36)) ? 1 : -1];
+typedef char crCellColChk[(sizeof(void *) != 4 || (offsetof(CTextTableCell, m_col40) == 40)) ? 1 : -1];
+typedef char crCellRSChk[(sizeof(void *) != 4 || (offsetof(CTextTableCell, m_rowSpan44) == 44)) ? 1 : -1];
+typedef char crCellCSChk[(sizeof(void *) != 4 || (offsetof(CTextTableCell, m_colSpan48) == 48)) ? 1 : -1];
+typedef char crCellPctChk[(sizeof(void *) != 4 || (offsetof(CTextTableCell, m_pct52) == 52)) ? 1 : -1];
+typedef char crCellW56Chk[(sizeof(void *) != 4 || (offsetof(CTextTableCell, m_w56) == 56)) ? 1 : -1];
+typedef char crCellW60Chk[(sizeof(void *) != 4 || (offsetof(CTextTableCell, m_w60) == 60)) ? 1 : -1];
+typedef char crCellFlagChk[(sizeof(void *) != 4 || (offsetof(CTextTableCell, m_flag64) == 64)) ? 1 : -1];
+typedef char crTblSizeChk[(sizeof(void *) != 4 || (sizeof(CTextTable) == 100)) ? 1 : -1];
+typedef char crTblGridChk[(sizeof(void *) != 4 || (offsetof(CTextTable, m_grid24) == 24)) ? 1 : -1];
+typedef char crTblCellsChk[(sizeof(void *) != 4 || (offsetof(CTextTable, m_cells28) == 28)) ? 1 : -1];
+typedef char crTblPainterChk[(sizeof(void *) != 4 || (offsetof(CTextTable, m_painter60) == 60)) ? 1 : -1];
+typedef char crTblSpaceChk[(sizeof(void *) != 4 || (offsetof(CTextTable, m_cellspacing76) == 76)) ? 1 : -1];
+typedef char crTblPlaceChk[(sizeof(void *) != 4 || (offsetof(CTextTable, m_placement96) == 96)) ? 1 : -1];
 
 /* ---- the round-8da remaining derived classes: CTextLineBreak +
  * CTextHorizontalLine %s the CTextCustomItem family is now COMPLETE
@@ -3220,35 +3229,35 @@ public:
 /* ---- the round-8da layout verification: the CTextLineBreak 28 B
  * (inferred) + the m_clear24 @+24; the CTextHorizontalLine 24 B
  * (inferred %s == the base). ---- */
-typedef char crLBSizeChk[(sizeof(CTextLineBreak) == 28) ? 1 : -1];
-typedef char crLBClearChk[(offsetof(CTextLineBreak, m_clear24) == 24) ? 1 : -1];
-typedef char crHLSizeChk[(sizeof(CTextHorizontalLine) == 24) ? 1 : -1];
+typedef char crLBSizeChk[(sizeof(void *) != 4 || (sizeof(CTextLineBreak) == 28)) ? 1 : -1];
+typedef char crLBClearChk[(sizeof(void *) != 4 || (offsetof(CTextLineBreak, m_clear24) == 24)) ? 1 : -1];
+typedef char crHLSizeChk[(sizeof(void *) != 4 || (sizeof(CTextHorizontalLine) == 24)) ? 1 : -1];
 
 /* ---- the round-8db layout verification: the remodeled formatter
  * members (the 8db block) + sizeof == 112 (unchanged). ---- */
-typedef char crFmtSizeChk[(sizeof(CRichTextFormatter) == 112) ? 1 : -1];
-typedef char crFmtFlowChk[(offsetof(CRichTextFormatter, m_flow4) == 4) ? 1 : -1];
-typedef char crFmtL60Chk[(offsetof(CRichTextFormatter, m_leftMargin60) == 60) ? 1 : -1];
-typedef char crFmtR64Chk[(offsetof(CRichTextFormatter, m_rightMargin64) == 64) ? 1 : -1];
-typedef char crFmtL68Chk[(offsetof(CRichTextFormatter, m_leftBase68) == 68) ? 1 : -1];
-typedef char crFmtR72Chk[(offsetof(CRichTextFormatter, m_rightBase72) == 72) ? 1 : -1];
-typedef char crFmtI76Chk[(offsetof(CRichTextFormatter, m_leftIndent76) == 76) ? 1 : -1];
-typedef char crFmtY84Chk[(offsetof(CRichTextFormatter, m_yQuery84) == 84) ? 1 : -1];
-typedef char crFmtX20Chk[(offsetof(CRichTextFormatter, m_x20) == 20) ? 1 : -1];
-typedef char crFmtX40Chk[(offsetof(CRichTextFormatter, m_x40) == 40) ? 1 : -1];
-typedef char crFmtX44Chk[(offsetof(CRichTextFormatter, m_x44) == 44) ? 1 : -1];
-typedef char crFmtX48Chk[(offsetof(CRichTextFormatter, m_x48) == 48) ? 1 : -1];
-typedef char crFmtX8Chk[(offsetof(CRichTextFormatter, m_x8) == 8) ? 1 : -1];
-typedef char crFmtX32Chk[(offsetof(CRichTextFormatter, m_x32) == 32) ? 1 : -1];
-typedef char crFmtAscChk[(offsetof(CRichTextFormatter, m_ascent24) == 24) ? 1 : -1];
-typedef char crFmtDesChk[(offsetof(CRichTextFormatter, m_descent28) == 28) ? 1 : -1];
-typedef char crFmtF88Chk[(offsetof(CRichTextFormatter, m_format88) == 88) ? 1 : -1];
-typedef char crFmtAlign92Chk[(offsetof(CRichTextFormatter, m_align92) == 92) ? 1 : -1];
-typedef char crFmtX36Chk[(offsetof(CRichTextFormatter, m_x36) == 36) ? 1 : -1];
-typedef char crFmtX56Chk[(offsetof(CRichTextFormatter, m_x56) == 56) ? 1 : -1];
-typedef char crTripleSizeChk[(sizeof(CQtTriple) == 12) ? 1 : -1];
-typedef char crFmtS96Chk[(offsetof(CRichTextFormatter, m_scale96) == 96) ? 1 : -1];
-typedef char crFmtX104Chk[(offsetof(CRichTextFormatter, m_x104) == 104) ? 1 : -1];
+typedef char crFmtSizeChk[(sizeof(void *) != 4 || (sizeof(CRichTextFormatter) == 112)) ? 1 : -1];
+typedef char crFmtFlowChk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_flow4) == 4)) ? 1 : -1];
+typedef char crFmtL60Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_leftMargin60) == 60)) ? 1 : -1];
+typedef char crFmtR64Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_rightMargin64) == 64)) ? 1 : -1];
+typedef char crFmtL68Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_leftBase68) == 68)) ? 1 : -1];
+typedef char crFmtR72Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_rightBase72) == 72)) ? 1 : -1];
+typedef char crFmtI76Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_leftIndent76) == 76)) ? 1 : -1];
+typedef char crFmtY84Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_yQuery84) == 84)) ? 1 : -1];
+typedef char crFmtX20Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_x20) == 20)) ? 1 : -1];
+typedef char crFmtX40Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_x40) == 40)) ? 1 : -1];
+typedef char crFmtX44Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_x44) == 44)) ? 1 : -1];
+typedef char crFmtX48Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_x48) == 48)) ? 1 : -1];
+typedef char crFmtX8Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_x8) == 8)) ? 1 : -1];
+typedef char crFmtX32Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_x32) == 32)) ? 1 : -1];
+typedef char crFmtAscChk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_ascent24) == 24)) ? 1 : -1];
+typedef char crFmtDesChk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_descent28) == 28)) ? 1 : -1];
+typedef char crFmtF88Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_format88) == 88)) ? 1 : -1];
+typedef char crFmtAlign92Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_align92) == 92)) ? 1 : -1];
+typedef char crFmtX36Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_x36) == 36)) ? 1 : -1];
+typedef char crFmtX56Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_x56) == 56)) ? 1 : -1];
+typedef char crTripleSizeChk[(sizeof(void *) != 4 || (sizeof(CQtTriple) == 12)) ? 1 : -1];
+typedef char crFmtS96Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_scale96) == 96)) ? 1 : -1];
+typedef char crFmtX104Chk[(sizeof(void *) != 4 || (offsetof(CRichTextFormatter, m_x104) == 104)) ? 1 : -1];
 
 
 /* ---- the round-8de DISCOVERY: **CRichTextIterator** — the rich-text
@@ -3348,6 +3357,6 @@ public:
     void update();
 };
 
-typedef char crIterStackChk[(offsetof(CRichTextIterator, m_stack120) == 120) ? 1 : -1];
-typedef char crIterDirtyChk[(offsetof(CRichTextIterator, m_dirty152) == 152) ? 1 : -1];
+typedef char crIterStackChk[(sizeof(void *) != 4 || (offsetof(CRichTextIterator, m_stack120) == 120)) ? 1 : -1];
+typedef char crIterDirtyChk[(sizeof(void *) != 4 || (offsetof(CRichTextIterator, m_dirty152) == 152)) ? 1 : -1];
 #endif /* CRICHTEXT_H */

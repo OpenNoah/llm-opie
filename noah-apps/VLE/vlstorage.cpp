@@ -230,7 +230,7 @@ int VLStorage::open(const char* path)
     }
     fseek(f, 0, SEEK_SET);
     fread(this, 64, 1, f);
-    if (*(long*)m_magic != 0x48414f4e || *(unsigned short*)(m_magic + 4) != 0x4c56
+    if (*(int*)m_magic != 0x48414f4e || *(unsigned short*)(m_magic + 4) != 0x4c56
         || m_version > 4) {
         fclose(f);
         m_error = 8;

@@ -61,8 +61,15 @@ vlColorDialog::vlColorDialog(QColor color, QWidget *parent, char *name)
      * constant -16897 = ~0x4200 ✓). The vendor's source reached the
      * private member via an offset cast / header hack (the machine is a
      * raw +60 write); reproduced with the offset cast (the +60 verified
-     * against our headers) + documented. */
-    *(uint *)((char *)this + 60) &= ~(WStyle_Minimize | WStyle_ContextHelp);
+     * against our headers) + documented. The public equivalent is the
+     * inline clearWFlags() (qwidget.h: widget_flags &= ~f); calling it
+     * renumbers gcc 4.1's local constants in this file, so the 32-bit
+     * build keeps the vendor's raw write and other builds use
+     * clearWFlags(). */
+    if (sizeof(void *) == 4)
+        *(uint *)((char *)this + 60) &= ~(WStyle_Minimize | WStyle_ContextHelp);
+    else
+        clearWFlags(WStyle_Minimize | WStyle_ContextHelp);
     /* THE 30-COLOUR GRID — the vendor's nested loops: the row counter s4
      * = 0,6,12,18,24 (y = s2 = 10+20·row), the column counter s1 = s4+col
      * (the palette idx), x = s0 = 10+25·col (10..135, exit at 160 → 6

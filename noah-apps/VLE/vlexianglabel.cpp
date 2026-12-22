@@ -13,9 +13,12 @@ extern QString PICS_PATH;  /* vlfile.cpp */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes; +232 is the
  * resistance box value. */
-extern int fact_two_obj[15600];
+#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
+extern int fact_two_obj[VL_DIM32(15600)];
 extern int just_obj_no;
-#define FTO_D(i, o) (*(double*)((char*)fact_two_obj + (i) * 312 + (o)))
+/* the double at byte offset o of record i (FtoObj, vlcanvasdata.h) */
+#define FTO_D(i, o) (*(double*)((char*)fact_two_obj                       \
+                                + (i) * VL_SIZE32(FtoObj, 312) + (o)))
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -95,7 +98,7 @@ vleXiangLabel::vleXiangLabel(QWidget* parent, char* name)
     m_center[3] = QPoint(0, h);
     m_center[4] = QPoint(w, h);
     m_center[5] = QPoint(w * 2, h);
-    m_value = FTO_D(just_obj_no, 232);
+    m_value = FTO_D(just_obj_no, VL_OFF32(FtoObj, d232, 232));
     double v = m_value + 0.005;
     m_digit[5] = (int)v / 1000;
     v -= m_digit[5] * 1000;

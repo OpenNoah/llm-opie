@@ -18,8 +18,9 @@
 #include <qpixmap.h>
 #include <qtimer.h>
 #include <qpaintdevice.h>   /* bitBlt */
-#include <qpaintevent.h>
-#include <qmouseevent.h>
+/* (the former <qpaintevent.h>/<qmouseevent.h> includes named headers that
+ * Qt 2.3 does not have; gcc 4.1 -MMD skipped them silently. QPaintEvent and
+ * QMouseEvent come from qevent.h via qwidget.h.) */
 #include <qstringlist.h>  /* QStringList (saveToFile/openFromFile's lists) */
 #include <qimage.h>       /* QImage (the blob load/save) */
 #include <qpopupmenu.h>   /* QPopupMenu (procLongPress's long-press menu — 8fp) */
@@ -51,153 +52,7 @@
 #include "vlcanvasdata.h"
 #include "vlfungraph.h"   /* FunGraphRec (the fun_graph definition) */
 
-/* Copy views of the fact records, as the deal_* compactions copy them
- * (implicit operator=: the QString name by its operator=, the rest
- * member by member). The layouts, including the padding words the
- * vendor skips, follow from which offsets the vendor copies and which
- * it copies with lwc1/swc1 (the doubles). Notes 16 §86. */
-struct HhzRec {                      /* heihezi, 28 B */
-    int     w0;                      /* +0 the in-use flag */
-    int     w4, w8, w12, w16, w20;
-    QString s24;                     /* +24 */
-};
-struct DcjRec {                     /* 136 B */
-    QString name;                    /* +0 */
-    int     w4;
-    int     w8;
-    int     w12;    /* the in-use flag */
-    int     w16;
-    int     w20;
-    double  d24;
-    double  d32;
-    int     w40;
-    int     w44;
-    int     w48;
-    int     w52;
-    int     w56;
-    int     w60;
-    int     w64;
-    int     w68;
-    int     w72;
-    int     w76;
-    int     w80;
-    int     w84;
-    int     w88;
-    int     w92;
-    double  d96;
-    double  d104;
-    double  d112;
-    double  d120;
-    double  d128;
-};
-struct F3Rec {                     /* 144 B */
-    QString name;                    /* +0 */
-    int     w4;
-    int     w8;
-    double  d16;
-    double  d24;
-    int     w32;    /* the in-use flag */
-    int     w36;
-    int     w40;
-    int     w44;
-    int     w48;
-    int     w52;    /* the wire id */
-    int     w56;
-    int     w60;
-    int     w64;
-    int     w68;
-    int     w72;
-    int     w76;
-    int     w80;
-    int     w84;
-    double  d88;
-    double  d96;
-    double  d104;
-    double  d112;
-    int     w120;
-    int     w124;
-    double  d128;
-    double  d136;
-};
-struct HdbRec {                     /* 224 B */
-    QString name;                    /* +0 */
-    int     w4;
-    int     w8;
-    int     w12;    /* the in-use flag */
-    int     w16;
-    double  d24;
-    double  d32;
-    double  d40;
-    double  d48;
-    double  d56;
-    double  d64;
-    double  d72;
-    int     w80;
-    int     w84;
-    int     w88;
-    int     w92;
-    int     w96;
-    int     w100;
-    int     w104;
-    int     w108;    /* the wire id */
-    int     w112;
-    int     w116;
-    int     w120;
-    int     w124;
-    int     w128;
-    int     w132;
-    int     w136;
-    int     w140;
-    int     w144;
-    int     w148;
-    int     w152;
-    int     w156;
-    double  d160;
-    double  d168;
-    double  d176;
-    double  d184;
-    double  d192;
-    double  d200;
-    double  d208;
-    double  d216;
-};
-struct DdsRec {                     /* 104 B */
-    QString name;                    /* +0 */
-    int     w4;
-    int     w8;
-    int     w12;    /* the in-use flag */
-    int     w16;
-    int     w20;
-    int     w24;
-    int     w28;
-    int     w32;
-    int     w36;    /* the wire id */
-    int     w40;
-    int     w44;
-    int     w48;
-    int     w52;
-    int     w56;
-    int     w60;
-    int     w64;
-    int     w68;
-    double  d72;
-    double  d80;
-    double  d88;
-    double  d96;
-};
-/* One dianxian wire record (848 B) as deal_dianxian_data copies it: the
- * implicit operator= assigns the QString name and block-copies the rest
- * (the 800-byte point block in 16-byte chunks). */
-struct DxPt { int w[4]; };
-struct DxRec {
-    QString name;        /* +0 */
-    int     w4, w8, w12; /* +4..+12 */
-    DxPt    pts[50];     /* +16..+815 */
-    int     w816;        /* +816 */
-    int     mode;        /* +820 the in-use flag (DXW(j, 205)) */
-    int     w824, w828;  /* +824/+828 */
-    double  d832, d840;  /* +832/+840 (copied with lwc1/swc1) */
-};
+#include "vlrecords.h"   /* the record types (HhzRec .. DxRec) */
 
 /* The record arrays, under the vendor names (defined below, in the
  * vendor's order). The other TUs declare most of them as int arrays
@@ -408,19 +263,19 @@ void fact_to_obj()
      * the +8/+12 of each entry */
     for (i = 0; i < 50; i++) {
         int* e1; int* e2; int t3;
-        r = ((int*)fact_ddszkg) + i * 26;          /* the walker @+12: flag = r[3] */
-        if (r[3] == 0)
+        r = ((int*)fact_ddszkg) + i * VL_WSIZE(DdsRec);          /* the walker @+12: flag = r[3] */
+        if (r[VL_WOFF(DdsRec, w12)] == 0)
             break;                          /* the terminated scan */
         e1 = dianzu + s3 * 20;           /* the 80-B stride */
         e2 = e1 + 20;
         e1[0] = 1;                          /* the 0x5C5F1C delay-slot store —
                                              * UNCONDITIONAL (both paths) */
-        e1[6] = r[6];  e1[7] = r[9];  e1[8] = r[12];   /* +24/+28/+32 = [rec+24]/[rec+36]/[rec+48] */
+        e1[6] = r[VL_WOFF(DdsRec, w24)];  e1[7] = r[VL_WOFF(DdsRec, w36)];  e1[8] = r[VL_WOFF(DdsRec, w48)];   /* +24/+28/+32 = [rec+24]/[rec+36]/[rec+48] */
         e1[4] = 0;    e1[5] = 0;                       /* +16/+20 */
         e2[0] = 1;                          /* the 0x5C5E94/0x5F44 store */
-        e2[6] = r[13]; e2[7] = r[14]; e2[8] = r[17];  /* +24/+28/+32 = [rec+40]/[rec+44]/[rec+56] */
+        e2[6] = r[VL_WOFF(DdsRec, w52)]; e2[7] = r[VL_WOFF(DdsRec, w56)]; e2[8] = r[VL_WOFF(DdsRec, w68)];  /* +24/+28/+32 = [rec+40]/[rec+44]/[rec+56] */
         e2[4] = 0;    e2[5] = 0;                       /* +16/+20 */
-        t3 = r[5];                          /* [rec+20] — the 1/2 selector */
+        t3 = r[VL_WOFF(DdsRec, w20)];                          /* [rec+20] — the 1/2 selector */
         if (t3 == 1)
             *(double*)((char*)e1 + 8) = 0.0;  /* the 0x5C5F50/54 (path A) */
         else
@@ -436,37 +291,37 @@ void fact_to_obj()
      * terminated scan; ONE entry per record; the type dispatch */
     for (i = 0; i < 200; i++) {
         int type;
-        r = ((int*)fact_two_obj) + i * 78;          /* the 312-B stride */
-        if (r[2] == 0)
+        r = ((int*)fact_two_obj) + i * VL_WSIZE(FtoObj);          /* the 312-B stride */
+        if (r[VL_WOFF(FtoObj, flag)] == 0)
             break;                          /* the terminated scan ([rec+8]) */
-        type = r[1];                        /* [rec+4] — the TYPE (0x5C6038) */
+        type = r[VL_WOFF(FtoObj, type)];                        /* [rec+4] — the TYPE (0x5C6038) */
         if (type == 92)
             /* 0x5C6048: dbl@240 = −dbl@264 × dbl@272 × dbl@280
              * (the neg.d/mul.d/mul.d chain) */
-            *(double*)((char*)r + 240) =
-                -*(double*)((char*)r + 264)
-                * *(double*)((char*)r + 272) * *(double*)((char*)r + 280);
+            *(double*)((char*)r + VL_OFF(FtoObj, d240)) =
+                -*(double*)((char*)r + VL_OFF(FtoObj, d264))
+                * *(double*)((char*)r + VL_OFF(FtoObj, d272)) * *(double*)((char*)r + VL_OFF(FtoObj, d280));
         else if (type == 93)
             /* 0x5C6080: dbl@240 = sin(dbl@256 − π/2) × dbl@264 ×
              * dbl@272 / 10.0 — the π/2 = 1.5707963267948966 (the
              * de−11800/−11796 pair — the 8gX CORRECTION); the 10.0 =
              * the de−8760/−8756 pair */
-            *(double*)((char*)r + 240) =
-                sin(*(double*)((char*)r + 256) - 1.5707963267948966)
-                * *(double*)((char*)r + 264) * *(double*)((char*)r + 272) / 10.0;
+            *(double*)((char*)r + VL_OFF(FtoObj, d240)) =
+                sin(*(double*)((char*)r + VL_OFF(FtoObj, d256)) - 1.5707963267948966)
+                * *(double*)((char*)r + VL_OFF(FtoObj, d264)) * *(double*)((char*)r + VL_OFF(FtoObj, d272)) / 10.0;
         else if (type == 95)
             /* 0x5C60E4: the abs.d/neg.d variant — dbl@240 =
              * −|sin(dbl@256 − π/2)| × dbl@264 × dbl@272 / 10.0 */
-            *(double*)((char*)r + 240) =
-                -fabs(sin(*(double*)((char*)r + 256) - 1.5707963267948966))
-                * *(double*)((char*)r + 264) * *(double*)((char*)r + 272) / 10.0;
+            *(double*)((char*)r + VL_OFF(FtoObj, d240)) =
+                -fabs(sin(*(double*)((char*)r + VL_OFF(FtoObj, d256)) - 1.5707963267948966))
+                * *(double*)((char*)r + VL_OFF(FtoObj, d264)) * *(double*)((char*)r + VL_OFF(FtoObj, d272)) / 10.0;
         else if (type == 54) {
             /* 0x5C6150: THE MULTIMETER — the range selection: idx =
              * (int)(dbl@256 + 0.5) (the 0.5 = the de−11696/−11692
              * pair; the (int) cast → the vendor's EXACT FCR dance +
              * cvt.w.d — the cvtconv.c probe) */
-            int idx = (int)(*(double*)((char*)r + 256) + 0.5);
-            r[4] = 0;                       /* the 0x5C61A4 delay slot —
+            int idx = (int)(*(double*)((char*)r + VL_OFF(FtoObj, d256)) + 0.5);
+            r[VL_WOFF(FtoObj, w16)] = 0;                       /* the 0x5C61A4 delay slot —
                                              * UNCONDITIONAL (both paths) */
             if ((unsigned)idx < 8)          /* the 0x5C619C sltiu — the jump
                                              * table @0x5D4040 (8gZ decode) */
@@ -476,45 +331,45 @@ void fact_to_obj()
                           * the 8gZ/8gAA "0.15857" was the checkpoint's
                           * MISLABELED address — 0.15857 lives at de−11440
                           * (0x5CD350) and is used ONLY by vlsind!) */
-                    *(double*)((char*)r + 232) = 148.0;
-                    *(double*)((char*)r + 240) = 1.0;
+                    *(double*)((char*)r + VL_OFF(FtoObj, d232)) = 148.0;
+                    *(double*)((char*)r + VL_OFF(FtoObj, d240)) = 1.0;
                     break;
                 case 1:  /* 0x5C65F0 → 0x5C6604: 14.8 (de+9312) + 1.0 (de−11344 — 8gAC-fix) */
-                    *(double*)((char*)r + 232) = 14.8;
-                    *(double*)((char*)r + 240) = 1.0;
+                    *(double*)((char*)r + VL_OFF(FtoObj, d232)) = 14.8;
+                    *(double*)((char*)r + VL_OFF(FtoObj, d240)) = 1.0;
                     break;
                 case 2:  /* 0x5C65CC: 1e-12 (de+16432) + 0 */
-                    *(double*)((char*)r + 240) = 0.0;
-                    *(double*)((char*)r + 232) = 1e-12;
+                    *(double*)((char*)r + VL_OFF(FtoObj, d240)) = 0.0;
+                    *(double*)((char*)r + VL_OFF(FtoObj, d232)) = 1e-12;
                     break;
                 case 3:
                 case 4:
                 case 5:  /* 0x5C62D4: 1e8 (de−7728) + 0 — **NOT phase 4**
                           * (the 8gZ correction: the type-54 cases 3/4/5
                           * jump target) */
-                    *(double*)((char*)r + 240) = 0.0;
-                    *(double*)((char*)r + 232) = 1e8;
+                    *(double*)((char*)r + VL_OFF(FtoObj, d240)) = 0.0;
+                    *(double*)((char*)r + VL_OFF(FtoObj, d232)) = 1e8;
                     break;
                 case 6:  /* 0x5C6648: **rec[16] = 1** — arms the QUIRK
                           * (the 8gZ correction: NOT "anon+16") + dbl@240 = 0 */
-                    r[4] = 1;
-                    *(double*)((char*)r + 240) = 0.0;
+                    r[VL_WOFF(FtoObj, w16)] = 1;
+                    *(double*)((char*)r + VL_OFF(FtoObj, d240)) = 0.0;
                     break;
                 case 7:  /* 0x5C665C → 0x5C6604: 1480.0 (de+9328) + 1.0 (de−11344 — 8gAC-fix) */
-                    *(double*)((char*)r + 232) = 1480.0;
-                    *(double*)((char*)r + 240) = 1.0;
+                    *(double*)((char*)r + VL_OFF(FtoObj, d232)) = 1480.0;
+                    *(double*)((char*)r + VL_OFF(FtoObj, d240)) = 1.0;
                     break;
                 }
         }
         /* THE DEFAULT CONTINUATION (0x5C5FB4 — every dispatch path
          * merges here): the anon copy + THE QUIRK */
         a = dianzu + s3 * 20;
-        *(double*)((char*)a + 8)  = *(double*)((char*)r + 232);  /* +8/+12 = dbl@232 */
-        *(double*)((char*)a + 16) = -*(double*)((char*)r + 240); /* +16/+20 = −dbl@240 — THE FORCE */
-        a[6] = r[7];  a[7] = r[8];  a[8] = r[9];  /* +24/+28/+32 = [rec+28]/[rec+32]/[rec+36] */
+        *(double*)((char*)a + 8)  = *(double*)((char*)r + VL_OFF(FtoObj, d232));  /* +8/+12 = dbl@232 */
+        *(double*)((char*)a + 16) = -*(double*)((char*)r + VL_OFF(FtoObj, d240)); /* +16/+20 = −dbl@240 — THE FORCE */
+        a[6] = r[VL_WOFF(FtoObj, jd[0])];  a[7] = r[VL_WOFF(FtoObj, jd[1])];  a[8] = r[VL_WOFF(FtoObj, jd[2])];  /* +24/+28/+32 = [rec+28]/[rec+32]/[rec+36] */
         a[0] = 1;                                 /* the activation */
-        r[76] = 0;  r[77] = 0;                    /* +304/+308 — the short-circuit clear */
-        if (r[4] == 1)                            /* THE QUIRK (0x5C61D0) */
+        r[VL_WOFF(FtoObj, d304)] = 0;  r[VL_WOFF(FtoObj, d304) + 1] = 0;                    /* +304/+308 — the short-circuit clear */
+        if (r[VL_WOFF(FtoObj, w16)] == 1)                            /* THE QUIRK (0x5C61D0) */
             *(double*)((char*)a + 8) = 1e+30;     /* the +8/+12 overwrite */
         s3++;
     }
@@ -523,25 +378,25 @@ void fact_to_obj()
      * TWO entries per record; the [rec+20] sub-flag gate on e2 */
     for (i = 0; i < 50; i++) {
         int* e1; int* e2;
-        r = ((int*)fact_dcjdq) + i * 34;          /* the 136-B stride; flag = r[3] */
-        if (r[3] == 0)
+        r = ((int*)fact_dcjdq) + i * VL_WSIZE(DcjRec);          /* the 136-B stride; flag = r[3] */
+        if (r[VL_WOFF(DcjRec, w12)] == 0)
             break;
         e1 = dianzu + s3 * 20;
         e2 = e1 + 20;
         e1[0] = 1;
-        *(double*)((char*)e1 + 8) = *(double*)((char*)r + 24);  /* +8/+12 = dbl@(rec+24) */
-        e1[6] = r[10]; e1[7] = r[13]; e1[8] = r[16]; /* +24/+28/+32 = [rec+40]/[rec+52]/[rec+64] */
+        *(double*)((char*)e1 + 8) = *(double*)((char*)r + VL_OFF(DcjRec, d24));  /* +8/+12 = dbl@(rec+24) */
+        e1[6] = r[VL_WOFF(DcjRec, w40)]; e1[7] = r[VL_WOFF(DcjRec, w52)]; e1[8] = r[VL_WOFF(DcjRec, w64)]; /* +24/+28/+32 = [rec+40]/[rec+52]/[rec+64] */
         e1[4] = 0;    e1[5] = 0;                       /* +16/+20 */
         /* the 0x5C62C4 store sits in the delay slot of the beqz at
          * 0x5C62C0, so it runs on both paths. Corrected 2026-12-20: e2[0]
          * was left 0 when [rec+20] == 0. */
         e2[0] = 1;                                     /* the 0x5C62C4 */
-        if (r[5] != 0) {                               /* the [rec+20] sub-flag (0x5C62C0) */
+        if (r[VL_WOFF(DcjRec, w20)] != 0) {                               /* the [rec+20] sub-flag (0x5C62C0) */
             *(double*)((char*)e2 + 8) = 0.0;           /* e2's +8/+12 = 0 */
         } else {
             *(double*)((char*)e2 + 8) = 1e+30;         /* e2's +8/+12 = the sentinel */
         }
-        e2[6] = r[17]; e2[7] = r[20]; e2[8] = r[23];  /* +24/+28/+32 = [rec+68]/[rec+80]/[rec+92] */
+        e2[6] = r[VL_WOFF(DcjRec, w68)]; e2[7] = r[VL_WOFF(DcjRec, w80)]; e2[8] = r[VL_WOFF(DcjRec, w92)];  /* +24/+28/+32 = [rec+68]/[rec+80]/[rec+92] */
         e2[4] = 0;    e2[5] = 0;                       /* +16/+20 */
         s3 += 2;
     }
@@ -552,16 +407,16 @@ void fact_to_obj()
     for (i = 0; i < 50; i++) {
         int* e;
         double f0, f2;
-        r = ((int*)fact_hdbzq) + i * 56;          /* the 224-B stride; flag = r[3] */
-        if (r[3] == 0)
+        r = ((int*)fact_hdbzq) + i * VL_WSIZE(HdbRec);          /* the 224-B stride; flag = r[3] */
+        if (r[VL_WOFF(HdbRec, w12)] == 0)
             break;
-        f0 = *(double*)((char*)r + 24) * *(double*)((char*)r + 40);  /* the 0x5C6334 mul.d */
-        f2 = *(double*)((char*)r + 24) - f0;                          /* the 0x5C6358 sub.d */
+        f0 = *(double*)((char*)r + VL_OFF(HdbRec, d24)) * *(double*)((char*)r + VL_OFF(HdbRec, d40));  /* the 0x5C6334 mul.d */
+        f2 = *(double*)((char*)r + VL_OFF(HdbRec, d24)) - f0;                          /* the 0x5C6358 sub.d */
         /* THE WRITE-BACK (0x5C638C-0x5C63A8 — the conversion MUTATES
          * the source record) */
-        r[12] = 0; r[13] = 0; r[14] = 0; r[15] = 0;      /* +48..+60 */
-        *(double*)((char*)r + 64) = f0;                  /* the rec's dbl@64 */
-        *(double*)((char*)r + 72) = f2;                  /* the rec's dbl@72 */
+        r[VL_WOFF(HdbRec, d48)] = 0; r[VL_WOFF(HdbRec, d48) + 1] = 0; r[VL_WOFF(HdbRec, d56)] = 0; r[VL_WOFF(HdbRec, d56) + 1] = 0;      /* +48..+60 */
+        *(double*)((char*)r + VL_OFF(HdbRec, d64)) = f0;                  /* the rec's dbl@64 */
+        *(double*)((char*)r + VL_OFF(HdbRec, d72)) = f2;                  /* the rec's dbl@72 */
         e = dianzu + s3 * 20;          /* the FOUR entries (the 80-B each) */
         e[0]  = 1;  e[20] = 1;  e[40] = 1;  e[60] = 1;   /* all the +0 = 1 */
         *(double*)((char*)e + 8)        = 0.0;           /* E1's +8/+12 */
@@ -570,10 +425,10 @@ void fact_to_obj()
         *(double*)((char*)(e + 60) + 8) = f2;            /* E4's +8/+12 = f2 */
         e[4] = 0; e[5] = 0;  e[24] = 0; e[25] = 0;       /* the +16/+20 = 0 */
         e[44] = 0; e[45] = 0; e[64] = 0; e[65] = 0;
-        e[6] = r[24]; e[7] = r[27]; e[8] = r[20];   /* E1's +24/+28/+32 = [rec+96]/[rec+108]/[rec+80] */
-        e[26] = r[28]; e[27] = r[31]; e[28] = r[21]; /* E2 = [rec+112]/[rec+124]/[rec+84] */
-        e[46] = r[32]; e[47] = r[35]; e[48] = r[22];  /* E3 = [rec+128]/[rec+140]/[rec+88] */
-        e[66] = r[36]; e[67] = r[39]; e[68] = r[23];  /* E4 = [rec+144]/[rec+156]/[rec+92] */
+        e[6] = r[VL_WOFF(HdbRec, w96)]; e[7] = r[VL_WOFF(HdbRec, w108)]; e[8] = r[VL_WOFF(HdbRec, w80)];   /* E1's +24/+28/+32 = [rec+96]/[rec+108]/[rec+80] */
+        e[26] = r[VL_WOFF(HdbRec, w112)]; e[27] = r[VL_WOFF(HdbRec, w124)]; e[28] = r[VL_WOFF(HdbRec, w84)]; /* E2 = [rec+112]/[rec+124]/[rec+84] */
+        e[46] = r[VL_WOFF(HdbRec, w128)]; e[47] = r[VL_WOFF(HdbRec, w140)]; e[48] = r[VL_WOFF(HdbRec, w88)];  /* E3 = [rec+128]/[rec+140]/[rec+88] */
+        e[66] = r[VL_WOFF(HdbRec, w144)]; e[67] = r[VL_WOFF(HdbRec, w156)]; e[68] = r[VL_WOFF(HdbRec, w92)];  /* E4 = [rec+144]/[rec+156]/[rec+92] */
         s3 += 4;
     }
 
@@ -581,18 +436,18 @@ void fact_to_obj()
      * ([rec+32] flag); TWO entries per record */
     for (i = 0; i < 200; i++) {
         int* e1; int* e2;
-        r = ((int*)fact_3_15vbiao) + i * 36;      /* the 144-B stride */
-        if (r[8] == 0)
+        r = ((int*)fact_3_15vbiao) + i * VL_WSIZE(F3Rec);      /* the 144-B stride */
+        if (r[VL_WOFF(F3Rec, w32)] == 0)
             break;
         e1 = dianzu + s3 * 20;
         e2 = e1 + 20;
         e1[0] = 1;
-        *(double*)((char*)e1 + 8) = *(double*)((char*)r + 16);  /* E1's +8/+12 = dbl@(rec+16) */
-        e1[6] = r[10]; e1[7] = r[13]; e1[8] = r[30]; /* +24/+28/+32 = [rec+40]/[rec+52]/[rec+120] */
+        *(double*)((char*)e1 + 8) = *(double*)((char*)r + VL_OFF(F3Rec, d16));  /* E1's +8/+12 = dbl@(rec+16) */
+        e1[6] = r[VL_WOFF(F3Rec, w40)]; e1[7] = r[VL_WOFF(F3Rec, w52)]; e1[8] = r[VL_WOFF(F3Rec, w120)]; /* +24/+28/+32 = [rec+40]/[rec+52]/[rec+120] */
         e1[4] = 0;    e1[5] = 0;                       /* +16/+20 */
         e2[0] = 1;
-        *(double*)((char*)e2 + 8) = *(double*)((char*)r + 24);  /* E2's +8/+12 = dbl@(rec+24) */
-        e2[6] = r[16]; e2[7] = r[19]; e2[8] = r[31]; /* +24/+28/+32 = [rec+64]/[rec+76]/[rec+124] */
+        *(double*)((char*)e2 + 8) = *(double*)((char*)r + VL_OFF(F3Rec, d24));  /* E2's +8/+12 = dbl@(rec+24) */
+        e2[6] = r[VL_WOFF(F3Rec, w64)]; e2[7] = r[VL_WOFF(F3Rec, w76)]; e2[8] = r[VL_WOFF(F3Rec, w124)]; /* +24/+28/+32 = [rec+64]/[rec+76]/[rec+124] */
         e2[4] = 0;    e2[5] = 0;                       /* +16/+20 */
         s3 += 2;
     }
@@ -601,18 +456,18 @@ void fact_to_obj()
      * the vendor's duplicated code) */
     for (i = 0; i < 200; i++) {
         int* e1; int* e2;
-        r = ((int*)fact_06_3abiao) + i * 36;
-        if (r[8] == 0)
+        r = ((int*)fact_06_3abiao) + i * VL_WSIZE(F3Rec);
+        if (r[VL_WOFF(F3Rec, w32)] == 0)
             break;
         e1 = dianzu + s3 * 20;
         e2 = e1 + 20;
         e1[0] = 1;
-        *(double*)((char*)e1 + 8) = *(double*)((char*)r + 16);
-        e1[6] = r[10]; e1[7] = r[13]; e1[8] = r[30];
+        *(double*)((char*)e1 + 8) = *(double*)((char*)r + VL_OFF(F3Rec, d16));
+        e1[6] = r[VL_WOFF(F3Rec, w40)]; e1[7] = r[VL_WOFF(F3Rec, w52)]; e1[8] = r[VL_WOFF(F3Rec, w120)];
         e1[4] = 0;    e1[5] = 0;
         e2[0] = 1;
-        *(double*)((char*)e2 + 8) = *(double*)((char*)r + 24);
-        e2[6] = r[16]; e2[7] = r[19]; e2[8] = r[31];
+        *(double*)((char*)e2 + 8) = *(double*)((char*)r + VL_OFF(F3Rec, d24));
+        e2[6] = r[VL_WOFF(F3Rec, w64)]; e2[7] = r[VL_WOFF(F3Rec, w76)]; e2[8] = r[VL_WOFF(F3Rec, w124)];
         e2[4] = 0;    e2[5] = 0;
         s3 += 2;
     }
@@ -654,7 +509,7 @@ void fact_to_obj()
  * whole-array view. Same behaviour as the earlier helper/goto version.
  * Remaining diff: the vendor reloads the dianzu GOT entry instead of
  * keeping it in s2 (one extra saved register in ours). */
-#define DX ((int (*)[212])dianxian)
+#define DX ((int (*)[VL_WSIZE(DxRec)])dianxian)
 #define DZ (*(int (*)[500][20])dianzu)
 int found_first_jie(int n)
 {
@@ -663,62 +518,62 @@ int found_first_jie(int n)
         return 0;
     DZ[n][1] = 1;            /* visited */
     for (i = 0; i < 500; i++) {
-        if (DX[i][205] == 0)
+        if (DX[i][VL_WOFF(DxRec, mode)] == 0)
             return 0;
-        if (DX[i][2] == DZ[n][6]) {
-            if (DX[i][3] == DZ[0][6] ||
-                DX[i][3] == DZ[0][7])
+        if (DX[i][VL_WOFF(DxRec, w8)] == DZ[n][6]) {
+            if (DX[i][VL_WOFF(DxRec, w12)] == DZ[0][6] ||
+                DX[i][VL_WOFF(DxRec, w12)] == DZ[0][7])
                 return 1;
             for (j = 0; j < 500; j++) {
                 if (DZ[j][0] == 0)
                     break;
-                if (DX[i][3] == DZ[j][6] ||
-                    DX[i][3] == DZ[j][7]) {
+                if (DX[i][VL_WOFF(DxRec, w12)] == DZ[j][6] ||
+                    DX[i][VL_WOFF(DxRec, w12)] == DZ[j][7]) {
                     if (found_first_jie(j))
                         return 1;
                     break;
                 }
             }
         }
-        if (DX[i][3] == DZ[n][6]) {
-            if (DX[i][2] == DZ[0][6] ||
-                DX[i][2] == DZ[0][7])
+        if (DX[i][VL_WOFF(DxRec, w12)] == DZ[n][6]) {
+            if (DX[i][VL_WOFF(DxRec, w8)] == DZ[0][6] ||
+                DX[i][VL_WOFF(DxRec, w8)] == DZ[0][7])
                 return 1;
             for (j = 0; j < 500; j++) {
                 if (DZ[j][0] == 0)
                     break;
-                if (DX[i][2] == DZ[j][6] ||
-                    DX[i][2] == DZ[j][7]) {
+                if (DX[i][VL_WOFF(DxRec, w8)] == DZ[j][6] ||
+                    DX[i][VL_WOFF(DxRec, w8)] == DZ[j][7]) {
                     if (found_first_jie(j))
                         return 1;
                     break;
                 }
             }
         }
-        if (DX[i][2] == DZ[n][7]) {
-            if (DX[i][3] == DZ[0][6] ||
-                DX[i][3] == DZ[0][7])
+        if (DX[i][VL_WOFF(DxRec, w8)] == DZ[n][7]) {
+            if (DX[i][VL_WOFF(DxRec, w12)] == DZ[0][6] ||
+                DX[i][VL_WOFF(DxRec, w12)] == DZ[0][7])
                 return 1;
             for (j = 0; j < 500; j++) {
                 if (DZ[j][0] == 0)
                     break;
-                if (DX[i][3] == DZ[j][6] ||
-                    DX[i][3] == DZ[j][7]) {
+                if (DX[i][VL_WOFF(DxRec, w12)] == DZ[j][6] ||
+                    DX[i][VL_WOFF(DxRec, w12)] == DZ[j][7]) {
                     if (found_first_jie(j))
                         return 1;
                     break;
                 }
             }
         }
-        if (DX[i][3] == DZ[n][7]) {
-            if (DX[i][2] == DZ[0][6] ||
-                DX[i][2] == DZ[0][7])
+        if (DX[i][VL_WOFF(DxRec, w12)] == DZ[n][7]) {
+            if (DX[i][VL_WOFF(DxRec, w8)] == DZ[0][6] ||
+                DX[i][VL_WOFF(DxRec, w8)] == DZ[0][7])
                 return 1;
             for (j = 0; j < 500; j++) {
                 if (DZ[j][0] == 0)
                     break;
-                if (DX[i][2] == DZ[j][6] ||
-                    DX[i][2] == DZ[j][7]) {
+                if (DX[i][VL_WOFF(DxRec, w8)] == DZ[j][6] ||
+                    DX[i][VL_WOFF(DxRec, w8)] == DZ[j][7]) {
                     if (found_first_jie(j))
                         return 1;
                     break;
@@ -754,12 +609,12 @@ int make_dlk_link()
                 for (i = 0; i < 500; i++)
                     if (dianxian[i].mode == 0)
                         break;
-                int* w = ((int*)dianxian) + i * 212;
+                int* w = ((int*)dianxian) + i * VL_WSIZE(DxRec);
                 jie_dot_no = jie_dot_no + 1;
-                w[206] = jie_dot_no;     /* +824 */
-                w[2] = dianzu[6];        /* +8 = entry0.+24 */
-                w[3] = ek[6];            /* +12 = entry[k].+24 */
-                w[205] = 3;              /* +820 = MODE 3 */
+                w[VL_WOFF(DxRec, w824)] = jie_dot_no;     /* +824 */
+                w[VL_WOFF(DxRec, w8)] = dianzu[6];        /* +8 = entry0.+24 */
+                w[VL_WOFF(DxRec, w12)] = ek[6];            /* +12 = entry[k].+24 */
+                w[VL_WOFF(DxRec, mode)] = 3;              /* +820 = MODE 3 */
             }
         }
     }
@@ -861,13 +716,13 @@ void write_hls()
     J = 0;
     I = 0;                        /* the 0x5C4B0C delay-slot store */
     for (i = 0; i < 500; i++) {
-        wb = ((int*)dianxian) + i * 212;
-        if (wb[205] == 0)             /* the mode ([wire+820]) — terminated */
+        wb = ((int*)dianxian) + i * VL_WSIZE(DxRec);
+        if (wb[VL_WOFF(DxRec, mode)] == 0)             /* the mode ([wire+820]) — terminated */
             break;
-        wb[208] = 0;                  /* wire.+832 */
-        wb[209] = 0;                  /* wire.+836 */
-        wb[210] = 0;                  /* wire.+840 */
-        wb[211] = 0;                  /* wire.+844 */
+        wb[VL_WOFF(DxRec, d832)] = 0;                  /* wire.+832 */
+        wb[VL_WOFF(DxRec, d832) + 1] = 0;                  /* wire.+836 */
+        wb[VL_WOFF(DxRec, d840)] = 0;                  /* wire.+840 */
+        wb[VL_WOFF(DxRec, d840) + 1] = 0;                  /* wire.+844 */
     }
 
     /* PHASE 2 — the anon clear (0x5C4B3C): +36/+40/+48..+76 —
@@ -914,11 +769,11 @@ void write_hls()
     {
         int* t = (int*)((char*)bianliang_no + id * 8);   /* contiguous: (1+3n)×8 = 8+24n */
         for (i = 0; i < 500; i++) {
-            wb = ((int*)dianxian) + i * 212;
-            if (wb[205] == 0)
+            wb = ((int*)dianxian) + i * VL_WSIZE(DxRec);
+            if (wb[VL_WOFF(DxRec, mode)] == 0)
                 break;                /* the mode — terminated */
-            idx = wb[206];            /* wire.+824 — the sentinel value */
-            wb[207] = id;             /* wire.+828 = id — REWRITTEN */
+            idx = wb[VL_WOFF(DxRec, w824)];            /* wire.+824 — the sentinel value */
+            wb[VL_WOFF(DxRec, w828)] = id;             /* wire.+828 = id — REWRITTEN */
             t[0] = id;
             t[1] = idx;
             id += 1;
@@ -969,13 +824,13 @@ void write_hls()
                                        * documented) */
     for (i = 0; i < 500; i++) {
         int* pp; int* pi; int c2;
-        wb = ((int*)dianxian) + i * 212;
-        if (wb[205] == 0)
+        wb = ((int*)dianxian) + i * VL_WSIZE(DxRec);
+        if (wb[VL_WOFF(DxRec, mode)] == 0)
             break;                    /* the mode — terminated */
         row += 501;                   /* BEFORE the paint (0x5C4DE0) */
-        end1 = wb[2];                 /* wire.+8 */
-        end2 = wb[3];                 /* wire.+12 */
-        idx  = wb[207];               /* wire.+828 */
+        end1 = wb[VL_WOFF(DxRec, w8)];                 /* wire.+8 */
+        end2 = wb[VL_WOFF(DxRec, w12)];                 /* wire.+12 */
+        idx  = wb[VL_WOFF(DxRec, w828)];               /* wire.+828 */
         /* the end1 search (0x5C4DE4): the value fields bianliang_no+12+8k vs
          * the id fields bianliang_no+8+8k */
         pp = (int*)((char*)bianliang_no + 12);
@@ -1022,13 +877,13 @@ void write_hls()
         row += 501;                   /* BEFORE the paint (0x5C4EF0) */
         cnt++;
         for (k = 0; k < 500; k++) {
-            wb = ((int*)dianxian) + k * 212;
-            if (wb[205] == 0)
+            wb = ((int*)dianxian) + k * VL_WSIZE(DxRec);
+            if (wb[VL_WOFF(DxRec, mode)] == 0)
                 break;                /* the mode — terminated */
-            if (wb[2] == e[6])        /* end1 == anon.+24 */
-                *(double*)((char*)a + (row + wb[207]) * 8) = 1.0;
-            else if (wb[3] == e[6])   /* end2 == anon.+24 */
-                *(double*)((char*)a + (row + wb[207]) * 8) = -1.0;
+            if (wb[VL_WOFF(DxRec, w8)] == e[6])        /* end1 == anon.+24 */
+                *(double*)((char*)a + (row + wb[VL_WOFF(DxRec, w828)]) * 8) = 1.0;
+            else if (wb[VL_WOFF(DxRec, w12)] == e[6])   /* end2 == anon.+24 */
+                *(double*)((char*)a + (row + wb[VL_WOFF(DxRec, w828)]) * 8) = -1.0;
         }
         *(double*)((char*)a + (row + e[11]) * 8) = 1.0;   /* own: anon.+44 → 1.0 */
     }
@@ -1045,13 +900,13 @@ void write_hls()
         row += 501;
         cnt++;
         for (k = 0; k < 500; k++) {
-            wb = ((int*)dianxian) + k * 212;
-            if (wb[205] == 0)
+            wb = ((int*)dianxian) + k * VL_WSIZE(DxRec);
+            if (wb[VL_WOFF(DxRec, mode)] == 0)
                 break;
-            if (wb[2] == e[7])        /* end1 == anon.+28 */
-                *(double*)((char*)a + (row + wb[207]) * 8) = 1.0;
-            else if (wb[3] == e[7])   /* end2 == anon.+28 */
-                *(double*)((char*)a + (row + wb[207]) * 8) = -1.0;
+            if (wb[VL_WOFF(DxRec, w8)] == e[7])        /* end1 == anon.+28 */
+                *(double*)((char*)a + (row + wb[VL_WOFF(DxRec, w828)]) * 8) = 1.0;
+            else if (wb[VL_WOFF(DxRec, w12)] == e[7])   /* end2 == anon.+28 */
+                *(double*)((char*)a + (row + wb[VL_WOFF(DxRec, w828)]) * 8) = -1.0;
         }
         *(double*)((char*)a + (row + e[11]) * 8) = -1.0;  /* own → −1.0 */
     }
@@ -1155,11 +1010,11 @@ void write_answer()
     /* PHASE 1 — wire.+832/+836 = answer_dbl[wire.+828] (0x5C5168):
      * the terminated mode scan */
     for (i = 0; i < 500; i++) {
-        w = ((int*)dianxian) + i * 212 + 205;    /* the wire+820 cursor form */
+        w = ((int*)dianxian) + i * VL_WSIZE(DxRec) + VL_WOFF(DxRec, mode);  /* the wire+820 cursor form */
         if (w[0] == 0)
             break;                        /* the mode — terminated */
-        id = w[2];                        /* wire.+828 — THE INDEX (not +8!) */
-        *(double*)((char*)w + 12) = *(double*)((char*)answer + id * 8);
+        id = w[VL_WREL(DxRec, w828, mode)];   /* wire.+828 — THE INDEX (not +8!) */
+        *(double*)((char*)w + VL_REL(DxRec, d832, mode)) = *(double*)((char*)answer + id * 8);
     }
 
     /* PHASE 2 — the anon's +48..+76 ← the answer triple + the sub.d
@@ -1180,127 +1035,127 @@ void write_answer()
     /* PHASE 3 — fact_two_obj ← anon (0x5C5258): THE 3 TERMINALS
      * (the cursor a1 = rec+8; the independent tests) */
     for (i = 0; i < 200; i++) {
-        r = ((int*)fact_two_obj) + 2 + i * 78;    /* the rec+8 cursor */
+        r = ((int*)fact_two_obj) + VL_WOFF(FtoObj, flag) + i * VL_WSIZE(FtoObj);    /* the rec+8 cursor */
         if (r[0] == 0)
             break;                        /* [rec+8] — terminated */
         for (a = dianzu; a != dianzu + 10000; a += 20) {
             if (a[0] == 0)
                 break;                    /* the anon terminated */
-            if (r[7] == a[8])             /* A: [rec+36] == anon.+32 */
-                *(double*)((char*)r + 296) = *(double*)((char*)a + 64); /* 304/308 = +64/+68 */
-            if (r[5] == a[6])             /* B: [rec+28] == anon.+24 */
-                *(double*)((char*)r + 280) = *(double*)((char*)a + 48); /* 288/292 = +48/+52 */
-            if (r[6] == a[7])             /* C: [rec+32] == anon.+28 */
-                *(double*)((char*)r + 288) = *(double*)((char*)a + 56); /* 296/300 = +56/+60 */
+            if (r[VL_WREL(FtoObj, jd[2], flag)] == a[8])             /* A: [rec+36] == anon.+32 */
+                *(double*)((char*)r + VL_REL(FtoObj, d304, flag)) = *(double*)((char*)a + 64); /* 304/308 = +64/+68 */
+            if (r[VL_WREL(FtoObj, jd[0], flag)] == a[6])             /* B: [rec+28] == anon.+24 */
+                *(double*)((char*)r + VL_REL(FtoObj, d288, flag)) = *(double*)((char*)a + 48); /* 288/292 = +48/+52 */
+            if (r[VL_WREL(FtoObj, jd[1], flag)] == a[7])             /* C: [rec+32] == anon.+28 */
+                *(double*)((char*)r + VL_REL(FtoObj, d296, flag)) = *(double*)((char*)a + 56); /* 296/300 = +56/+60 */
         }
     }
 
     /* PHASE 4 — fact_ddszkg ← anon (0x5C534C): 4 TERMINALS (the
      * cursor a0 = rec+12 — the walker) */
     for (i = 0; i < 50; i++) {
-        r = ((int*)fact_ddszkg) + 3 + i * 26;     /* the rec+12 cursor */
+        r = ((int*)fact_ddszkg) + VL_WOFF(DdsRec, w12) + i * VL_WSIZE(DdsRec);     /* the rec+12 cursor */
         if (r[0] == 0)
             break;
         for (a = dianzu; a != dianzu + 10000; a += 20) {
             if (a[0] == 0)
                 break;
-            if (r[3] == a[6])             /* rec+24 vs anon.+24 */
-                *(double*)((char*)r + 60) = *(double*)((char*)a + 48);  /* 72/76 = +48/+52 */
-            if (r[6] == a[7])             /* rec+36 vs anon.+28 */
-                *(double*)((char*)r + 68) = *(double*)((char*)a + 56);  /* 80/84 = +56/+60 */
-            if (r[10] == a[6])            /* rec+52 vs anon.+24 */
-                *(double*)((char*)r + 76) = *(double*)((char*)a + 48);  /* 88/92 = +48/+52 */
-            if (r[11] == a[7])            /* rec+56 vs anon.+28 */
-                *(double*)((char*)r + 84) = *(double*)((char*)a + 56);  /* 96/100 = +56/+60 */
+            if (r[VL_WREL(DdsRec, w24, w12)] == a[6])             /* rec+24 vs anon.+24 */
+                *(double*)((char*)r + VL_REL(DdsRec, d72, w12)) = *(double*)((char*)a + 48);  /* 72/76 = +48/+52 */
+            if (r[VL_WREL(DdsRec, w36, w12)] == a[7])             /* rec+36 vs anon.+28 */
+                *(double*)((char*)r + VL_REL(DdsRec, d80, w12)) = *(double*)((char*)a + 56);  /* 80/84 = +56/+60 */
+            if (r[VL_WREL(DdsRec, w52, w12)] == a[6])            /* rec+52 vs anon.+24 */
+                *(double*)((char*)r + VL_REL(DdsRec, d88, w12)) = *(double*)((char*)a + 48);  /* 88/92 = +48/+52 */
+            if (r[VL_WREL(DdsRec, w56, w12)] == a[7])            /* rec+56 vs anon.+28 */
+                *(double*)((char*)r + VL_REL(DdsRec, d96, w12)) = *(double*)((char*)a + 56);  /* 96/100 = +56/+60 */
         }
     }
 
     /* PHASE 5 — fact_dcjdq ← anon (0x5C5460): 5 TERMINALS */
     for (i = 0; i < 50; i++) {
-        r = ((int*)fact_dcjdq) + 3 + i * 34;      /* the rec+12 cursor */
+        r = ((int*)fact_dcjdq) + VL_WOFF(DcjRec, w12) + i * VL_WSIZE(DcjRec);      /* the rec+12 cursor */
         if (r[0] == 0)
             break;
         for (a = dianzu; a != dianzu + 10000; a += 20) {
             if (a[0] == 0)
                 break;
-            if (r[13] == a[8])            /* rec+64 vs anon.+32 */
-                *(double*)((char*)r + 116) = *(double*)((char*)a + 64); /* 128/132 = +64/+68 */
-            if (r[7] == a[6])             /* rec+40 vs anon.+24 */
-                *(double*)((char*)r + 84) = *(double*)((char*)a + 48);  /* 96/100 = +48/+52 */
-            if (r[10] == a[7])            /* rec+52 vs anon.+28 */
-                *(double*)((char*)r + 92) = *(double*)((char*)a + 56);  /* 104/108 = +56/+60 */
-            if (r[14] == a[6])            /* rec+68 vs anon.+24 */
-                *(double*)((char*)r + 100) = *(double*)((char*)a + 48); /* 112/116 = +48/+52 */
-            if (r[17] == a[7])            /* rec+80 vs anon.+28 */
-                *(double*)((char*)r + 108) = *(double*)((char*)a + 56); /* 120/124 = +56/+60 */
+            if (r[VL_WREL(DcjRec, w64, w12)] == a[8])            /* rec+64 vs anon.+32 */
+                *(double*)((char*)r + VL_REL(DcjRec, d128, w12)) = *(double*)((char*)a + 64); /* 128/132 = +64/+68 */
+            if (r[VL_WREL(DcjRec, w40, w12)] == a[6])             /* rec+40 vs anon.+24 */
+                *(double*)((char*)r + VL_REL(DcjRec, d96, w12)) = *(double*)((char*)a + 48);  /* 96/100 = +48/+52 */
+            if (r[VL_WREL(DcjRec, w52, w12)] == a[7])            /* rec+52 vs anon.+28 */
+                *(double*)((char*)r + VL_REL(DcjRec, d104, w12)) = *(double*)((char*)a + 56);  /* 104/108 = +56/+60 */
+            if (r[VL_WREL(DcjRec, w68, w12)] == a[6])            /* rec+68 vs anon.+24 */
+                *(double*)((char*)r + VL_REL(DcjRec, d112, w12)) = *(double*)((char*)a + 48); /* 112/116 = +48/+52 */
+            if (r[VL_WREL(DcjRec, w80, w12)] == a[7])            /* rec+80 vs anon.+28 */
+                *(double*)((char*)r + VL_REL(DcjRec, d120, w12)) = *(double*)((char*)a + 56); /* 120/124 = +56/+60 */
         }
     }
 
     /* PHASE 6 — fact_hdbzq ← anon (0x5C55A4): **8 TERMINALS** (the 4
      * anon entries × 2 ids — the +48/+52 and +56/+60 ALTERNATING) */
     for (i = 0; i < 50; i++) {
-        r = ((int*)fact_hdbzq) + 3 + i * 56;      /* the rec+12 cursor */
+        r = ((int*)fact_hdbzq) + VL_WOFF(HdbRec, w12) + i * VL_WSIZE(HdbRec);      /* the rec+12 cursor */
         if (r[0] == 0)
             break;
         for (a = dianzu; a != dianzu + 10000; a += 20) {
             if (a[0] == 0)
                 break;
-            if (r[21] == a[6])            /* rec+96 vs anon.+24 */
-                *(double*)((char*)r + 148) = *(double*)((char*)a + 48); /* 160/164 = +48/+52 */
-            if (r[24] == a[7])            /* rec+108 vs anon.+28 */
-                *(double*)((char*)r + 156) = *(double*)((char*)a + 56); /* 168/172 = +56/+60 */
-            if (r[25] == a[6])            /* rec+112 vs anon.+24 */
-                *(double*)((char*)r + 164) = *(double*)((char*)a + 48); /* 176/180 = +48/+52 */
-            if (r[28] == a[7])            /* rec+124 vs anon.+28 */
-                *(double*)((char*)r + 172) = *(double*)((char*)a + 56); /* 184/188 = +56/+60 */
-            if (r[29] == a[6])            /* rec+128 vs anon.+24 */
-                *(double*)((char*)r + 180) = *(double*)((char*)a + 48); /* 192/196 = +48/+52 */
-            if (r[32] == a[7])            /* rec+140 vs anon.+28 */
-                *(double*)((char*)r + 188) = *(double*)((char*)a + 56); /* 200/204 = +56/+60 */
-            if (r[33] == a[6])            /* rec+144 vs anon.+24 */
-                *(double*)((char*)r + 196) = *(double*)((char*)a + 48); /* 208/212 = +48/+52 */
-            if (r[36] == a[7])            /* rec+156 vs anon.+28 */
-                *(double*)((char*)r + 204) = *(double*)((char*)a + 56); /* 216/220 = +56/+60 */
+            if (r[VL_WREL(HdbRec, w96, w12)] == a[6])            /* rec+96 vs anon.+24 */
+                *(double*)((char*)r + VL_REL(HdbRec, d160, w12)) = *(double*)((char*)a + 48); /* 160/164 = +48/+52 */
+            if (r[VL_WREL(HdbRec, w108, w12)] == a[7])            /* rec+108 vs anon.+28 */
+                *(double*)((char*)r + VL_REL(HdbRec, d168, w12)) = *(double*)((char*)a + 56); /* 168/172 = +56/+60 */
+            if (r[VL_WREL(HdbRec, w112, w12)] == a[6])            /* rec+112 vs anon.+24 */
+                *(double*)((char*)r + VL_REL(HdbRec, d176, w12)) = *(double*)((char*)a + 48); /* 176/180 = +48/+52 */
+            if (r[VL_WREL(HdbRec, w124, w12)] == a[7])            /* rec+124 vs anon.+28 */
+                *(double*)((char*)r + VL_REL(HdbRec, d184, w12)) = *(double*)((char*)a + 56); /* 184/188 = +56/+60 */
+            if (r[VL_WREL(HdbRec, w128, w12)] == a[6])            /* rec+128 vs anon.+24 */
+                *(double*)((char*)r + VL_REL(HdbRec, d192, w12)) = *(double*)((char*)a + 48); /* 192/196 = +48/+52 */
+            if (r[VL_WREL(HdbRec, w140, w12)] == a[7])            /* rec+140 vs anon.+28 */
+                *(double*)((char*)r + VL_REL(HdbRec, d200, w12)) = *(double*)((char*)a + 56); /* 200/204 = +56/+60 */
+            if (r[VL_WREL(HdbRec, w144, w12)] == a[6])            /* rec+144 vs anon.+24 */
+                *(double*)((char*)r + VL_REL(HdbRec, d208, w12)) = *(double*)((char*)a + 48); /* 208/212 = +48/+52 */
+            if (r[VL_WREL(HdbRec, w156, w12)] == a[7])            /* rec+156 vs anon.+28 */
+                *(double*)((char*)r + VL_REL(HdbRec, d216, w12)) = *(double*)((char*)a + 56); /* 216/220 = +56/+60 */
         }
     }
 
     /* PHASE 7 — fact_3_15vbiao ← anon (0x5C5768): 4 TERMINALS (the
      * cursor a0 = rec+32 — the meter flag offset) */
     for (i = 0; i < 200; i++) {
-        r = ((int*)fact_3_15vbiao) + 8 + i * 36;
+        r = ((int*)fact_3_15vbiao) + VL_WOFF(F3Rec, w32) + i * VL_WSIZE(F3Rec);
         if (r[0] == 0)
             break;
         for (a = dianzu; a != dianzu + 10000; a += 20) {
             if (a[0] == 0)
                 break;
-            if (r[2] == a[6])             /* rec+40 vs anon.+24 */
-                *(double*)((char*)r + 56) = *(double*)((char*)a + 48);  /* 88/92 = +48/+52 */
-            if (r[5] == a[7])             /* rec+52 vs anon.+28 */
-                *(double*)((char*)r + 64) = *(double*)((char*)a + 56);  /* 96/100 = +56/+60 */
-            if (r[8] == a[6])             /* rec+64 vs anon.+24 */
-                *(double*)((char*)r + 72) = *(double*)((char*)a + 48);  /* 104/108 = +48/+52 */
-            if (r[11] == a[7])            /* rec+76 vs anon.+28 */
-                *(double*)((char*)r + 80) = *(double*)((char*)a + 56);  /* 112/116 = +56/+60 */
+            if (r[VL_WREL(F3Rec, w40, w32)] == a[6])             /* rec+40 vs anon.+24 */
+                *(double*)((char*)r + VL_REL(F3Rec, d88, w32)) = *(double*)((char*)a + 48);  /* 88/92 = +48/+52 */
+            if (r[VL_WREL(F3Rec, w52, w32)] == a[7])             /* rec+52 vs anon.+28 */
+                *(double*)((char*)r + VL_REL(F3Rec, d96, w32)) = *(double*)((char*)a + 56);  /* 96/100 = +56/+60 */
+            if (r[VL_WREL(F3Rec, w64, w32)] == a[6])             /* rec+64 vs anon.+24 */
+                *(double*)((char*)r + VL_REL(F3Rec, d104, w32)) = *(double*)((char*)a + 48);  /* 104/108 = +48/+52 */
+            if (r[VL_WREL(F3Rec, w76, w32)] == a[7])            /* rec+76 vs anon.+28 */
+                *(double*)((char*)r + VL_REL(F3Rec, d112, w32)) = *(double*)((char*)a + 56);  /* 112/116 = +56/+60 */
         }
     }
 
     /* PHASE 8 — fact_06_3abiao ← anon (0x5C587C — the IDENTICAL
      * shape, the vendor's duplicated code) */
     for (i = 0; i < 200; i++) {
-        r = ((int*)fact_06_3abiao) + 8 + i * 36;
+        r = ((int*)fact_06_3abiao) + VL_WOFF(F3Rec, w32) + i * VL_WSIZE(F3Rec);
         if (r[0] == 0)
             break;
         for (a = dianzu; a != dianzu + 10000; a += 20) {
             if (a[0] == 0)
                 break;
-            if (r[2] == a[6])
-                *(double*)((char*)r + 56) = *(double*)((char*)a + 48);
-            if (r[5] == a[7])
-                *(double*)((char*)r + 64) = *(double*)((char*)a + 56);
-            if (r[8] == a[6])
-                *(double*)((char*)r + 72) = *(double*)((char*)a + 48);
-            if (r[11] == a[7])
-                *(double*)((char*)r + 80) = *(double*)((char*)a + 56);
+            if (r[VL_WREL(F3Rec, w40, w32)] == a[6])
+                *(double*)((char*)r + VL_REL(F3Rec, d88, w32)) = *(double*)((char*)a + 48);
+            if (r[VL_WREL(F3Rec, w52, w32)] == a[7])
+                *(double*)((char*)r + VL_REL(F3Rec, d96, w32)) = *(double*)((char*)a + 56);
+            if (r[VL_WREL(F3Rec, w64, w32)] == a[6])
+                *(double*)((char*)r + VL_REL(F3Rec, d104, w32)) = *(double*)((char*)a + 48);
+            if (r[VL_WREL(F3Rec, w76, w32)] == a[7])
+                *(double*)((char*)r + VL_REL(F3Rec, d112, w32)) = *(double*)((char*)a + 56);
         }
     }
 }
@@ -1325,12 +1180,12 @@ int make_dlk_apart()
      * non-zero-mode.) */
     int i = 0;
     while (i < 500) {
-        int* w = ((int*)dianxian) + i * 212;   /* the 848-B stride */
-        int mode = w[205];             /* +820 */
+        int* w = ((int*)dianxian) + i * VL_WSIZE(DxRec);   /* the 848-B stride */
+        int mode = w[VL_WOFF(DxRec, mode)];             /* +820 */
         if (mode == 0)
             break;                     /* the terminated list — RETURN */
         if (mode == 3) {
-            w[205] = 0;
+            w[VL_WOFF(DxRec, mode)] = 0;
             deal_dianxian_data();
             continue;                  /* i UNCHANGED — the re-visit
                                           finds mode == 0 → break */
@@ -1515,7 +1370,7 @@ void deal_fact_3_15vbiao_data()
 void deal_fact_hdbzq_data()
 {
     for (int i = 0; i < 50; i++) {
-        if (((int*)fact_hdbzq)[i * 56 + 3] == 0) {
+        if (((int*)fact_hdbzq)[i * VL_WSIZE(HdbRec) + VL_WOFF(HdbRec, w12)] == 0) {
             for (int k = 0; k < 500; k++) {
                 if (DXR(k).mode == 0)
                     break;
@@ -1547,7 +1402,7 @@ void deal_fact_hdbzq_data()
 void deal_fact_ddszkg_data()
 {
     for (int i = 0; i < 50; i++) {
-        if (((int*)fact_ddszkg)[i * 26 + 3] == 0) {
+        if (((int*)fact_ddszkg)[i * VL_WSIZE(DdsRec) + VL_WOFF(DdsRec, w12)] == 0) {
             for (int k = 0; k < 500; k++) {
                 if (DXR(k).mode == 0)
                     break;

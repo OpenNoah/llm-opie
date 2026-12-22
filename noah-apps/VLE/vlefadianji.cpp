@@ -13,11 +13,11 @@
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes. +12 is the
  * show flag; +256/+264/+272 are the generator's doubles. */
-extern int fact_two_obj[15600];
+#include "vlcanvasdata.h"  /* fact_two_obj (int view), FtoObj */
 extern int just_obj_no;
-#define FTO(i)      ((char*)fact_two_obj + (i) * 312)
-#define FTO_SHOW(i) (*(int*)(FTO(i) + 12))
-#define FTO_D(i, o) (*(double*)(FTO(i) + (o)))
+#define FTO(i)      ((char*)fact_two_obj + (i) * VL_SIZE(FtoObj))
+#define FTO_SHOW(i) (*(int*)(FTO(i) + VL_OFF(FtoObj, show)))
+#define FTO_D(i, m) (*(double*)(FTO(i) + VL_OFF(FtoObj, m)))
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -25,8 +25,8 @@ static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"
 
 void vleFaDianJi::clieckOk()
 {
-    FTO_D(just_obj_no, 264) = m_qiangDu;
-    FTO_D(just_obj_no, 272) = m_suLv - 11;
+    FTO_D(just_obj_no, d264) = m_qiangDu;
+    FTO_D(just_obj_no, d272) = m_suLv - 11;
     FTO_SHOW(just_obj_no) = m_show->isChecked();
     accept();
 }
@@ -78,9 +78,9 @@ vleFaDianJi::vleFaDianJi(FADIANJI_TYPE type, QWidget* parent, const char* name)
     QPainter p(this);
     m_fontH = YI_FONT_HEIGHT;
     m_fontW = YI_FONT_WIDTH;
-    m_qiangDu = (int)FTO_D(just_obj_no, 264);
-    m_suLv = (int)(FTO_D(just_obj_no, 272) + 11.0);
-    m_jiaoDu = (int)(FTO_D(just_obj_no, 256) * 0.5 * 3.141592653589793 / 36.0);
+    m_qiangDu = (int)FTO_D(just_obj_no, d264);
+    m_suLv = (int)(FTO_D(just_obj_no, d272) + 11.0);
+    m_jiaoDu = (int)(FTO_D(just_obj_no, d256) * 0.5 * 3.141592653589793 / 36.0);
 
     m_qiangDuLabel = new QLabel(tr("\xb4\xc5\xb8\xd0\xd3\xa6\xc7\xbf\xb6\xc8:"), this);  /* 磁感应强度: */
     m_qiangDuLabel->setGeometry(10, 25, m_fontW * 4, m_fontH);
