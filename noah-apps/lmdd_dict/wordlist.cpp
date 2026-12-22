@@ -185,8 +185,9 @@ QString LmddWordList::GetButtonTip(WindowDecorationInterface::Button b)
 }
 
 /* Not identical (fdiff 2 lines): the vendor stores the fifth argument (56)
-   to the stack two instructions earlier, as in cedict's and newecdic's
-   procNotFound. emu.py: 300 seeds, 0 mismatching, coverage 96 %. */
+   to the stack two instructions earlier. NMMessageDialog::information is
+   declared int in nmcommonwidget.h; declared void, as the vendor's function
+   is, the difference goes away. */
 void LmddWordList::procNotFound()
 {
     d->timer->stop();
@@ -283,15 +284,8 @@ void LmddWordList::fuzzySearchScroll(int value)
     }
 }
 
-/* Not identical (fdiff 135 lines; 11 instructions longer than the
-   vendor's): the vendor's compiler merged the `m_row == -1` blocks of Up
-   and Down (one `m_row = 0; setSelected(0, TRUE)` block that all three
-   jump into) and more of the `initTextView(); break;` tails; ours keeps
-   two copies. The shared Down tail (clearFocus, setFocusProxy,
-   hideInputMethod) below is written once, as in the vendor's code. emu.py:
-   300 random seeds, 0 mismatching; with the event an Accel and each key
-   code (Escape, Enter, Up, Down, Prior, Next, F9, F10) 40 seeds each, 0
-   mismatching. */
+/* Not identical (fdiff 9 lines): one register in the last branch of Down
+   (m_index + 1 in v0, the vendor's in v1), so one instruction less. */
 bool LmddWordList::event(QEvent *e)
 {
     if (e->type() == QEvent::WindowActivate) {
@@ -329,14 +323,15 @@ bool LmddWordList::event(QEvent *e)
                     m_row = m_pWordList->count() - 1;
                     m_pWordList->setSelected(m_row, TRUE);
                     initTextView();
-                } else if (m_row == 0) {
+                    break;
+                }
+                if (m_row == 0) {
                     fuzzySearchBackwardOne();
-                    initTextView();
                 } else {
                     m_row--;
                     m_pWordList->setSelected(m_row, TRUE);
-                    initTextView();
                 }
+                initTextView();
             } else if (m_index == 0) {
                 m_pInput->setFocus();
                 m_pWordList->clearFocus();
@@ -349,7 +344,9 @@ bool LmddWordList::event(QEvent *e)
                     m_row = 0;
                     m_pWordList->setSelected(0, TRUE);
                     initTextView();
-                } else if (m_row == 0) {
+                    break;
+                }
+                if (m_row == 0) {
                     m_index--;
                     initTextView();
                     m_pScrollBar->setValue(m_index);
@@ -374,7 +371,7 @@ bool LmddWordList::event(QEvent *e)
                 initTextView();
             } else {
                 if (m_index - m_pWordList->currentItem() < 9) {
-                    if (m_index == (unsigned int)m_pWordList->currentItem()) {
+                    if (m_index - m_pWordList->currentItem() == 0) {
                         m_index = 0;
                         m_row = 0;
                         m_pInput->setFocus();
@@ -410,11 +407,11 @@ bool LmddWordList::event(QEvent *e)
                 m_pWordList->setSelected(m_row, TRUE);
                 initTextView();
             } else {
-                if (m_index > m_count - 8) {
+                if (m_index <= m_count - 8) {
+                    m_index += 8;
+                } else {
                     m_index = m_count;
                     m_row = m_pWordList->count() - 1;
-                } else {
-                    m_index += 8;
                 }
                 if (m_row == -1) {
                     m_row = 0;
@@ -435,14 +432,15 @@ bool LmddWordList::event(QEvent *e)
                     m_row = 0;
                     m_pWordList->setSelected(0, TRUE);
                     initTextView();
-                } else if (m_row == 7) {
+                    break;
+                }
+                if (m_row == 7) {
                     fuzzySearchForewardOne();
-                    initTextView();
                 } else {
                     m_row++;
                     m_pWordList->setSelected(m_row, TRUE);
-                    initTextView();
                 }
+                initTextView();
             } else {
                 if (m_index == 0) {
                     m_index++;
@@ -461,16 +459,16 @@ bool LmddWordList::event(QEvent *e)
                     }
                     if (m_index >= m_count)
                         break;
-                    if (m_row == 7) {
-                        m_index++;
-                        initTextView();
-                        m_pScrollBar->setValue(m_index - 7);
-                        m_pWordList->setSelected(m_row, TRUE);
-                    } else {
+                    if (m_row != 7) {
                         m_index++;
                         m_row++;
                         m_pWordList->setSelected(m_row, TRUE);
                         initTextView();
+                    } else {
+                        m_index++;
+                        initTextView();
+                        m_pScrollBar->setValue(m_index - 7);
+                        m_pWordList->setSelected(m_row, TRUE);
                     }
                 }
                 m_pInput->clearFocus();

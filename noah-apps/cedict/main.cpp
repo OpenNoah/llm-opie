@@ -42,12 +42,10 @@ int main(int argc, char **argv)
     QPEApplication a(argc, argv);
     qInstallMsgHandler(NM_MessageOutput);
 
-    /* Not identical yet (fdiff 76 lines, same instructions): the vendor lays
-       this early return out after the main path and gives the address
-       spills of extMsg/tNmui/tReadAfter other stack slots. Every source form
-       tried with an int result lays it out inline (opcode heuristic); a
-       bool declaration matches the layout but Lmce_DictInit returns error
-       codes 2..6, so it is not used. */
+    /* Not identical (same instructions): the vendor lays this early return
+       out after the main path and gives the address spills of extMsg/tNmui/
+       tReadAfter other stack slots. No source form found does that, a bool
+       declaration of Lmce_DictInit included. */
     if (Lmce_DictInit((HYDCD_opiepath + "/data/" + "hydcd.bin").ascii()) != 0)
         return 0;
 

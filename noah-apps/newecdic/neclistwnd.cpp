@@ -238,9 +238,9 @@ void NECListWnd::fuzzySearchScroll(int value)
 }
 
 /* Not identical (fdiff 2 lines): the vendor stores the fifth argument (56)
-   to the stack two instructions earlier; cedict's procNotFound has the
-   same difference (tr() inline or named: no change). Behaviour checked
-   equivalent (emu.py). */
+   to the stack two instructions earlier. NMMessageDialog::information is
+   declared int in nmcommonwidget.h; declared void, as the vendor's function
+   is, the difference goes away. */
 void NECListWnd::procNotFound()
 {
     d->timer->stop();
@@ -412,12 +412,6 @@ void NECListWnd::initTextView()
     m_bTextReady = TRUE;
 }
 
-/* Not identical (fdiff 67 lines): same blocks and branches, different
-   tail merging. The vendor keeps its own initTextView() call at the end of
-   the fuzzy Prior path and jumps into it from the m_row == -1 paths; ours
-   merges those tails, so registers and the order of a few loads differ.
-   Neither the definition order (layout search) nor case order changes it.
-   Behaviour checked equivalent (emu.py, every key code 0x1000..0x1040). */
 bool NECListWnd::event(QEvent *e)
 {
     if (e->type() == QEvent::WindowActivate) {
@@ -442,15 +436,17 @@ bool NECListWnd::event(QEvent *e)
                     m_pDetail = new NECDetailWnd(this, "WordDetail", WType_TopLevel | WStyle_Dialog, FALSE);
                     m_pDetail->m_index = m_pWordList->ID(m_pWordList->item(m_row));
                     m_pDetail->m_savedIndex = m_pWordList->ID(m_pWordList->item(m_row));
+                    m_pDetail->initTextView();
+                    m_pDetail->show();
                 } else {
                     if (m_pDetail)
                         delete m_pDetail;
                     m_pDetail = new NECDetailWnd(this, "WordDetail", WType_TopLevel | WStyle_Dialog, FALSE);
                     m_pDetail->m_index = m_index - m_row + m_pWordList->currentItem();
                     m_pDetail->m_savedIndex = m_index - m_row + m_pWordList->currentItem();
+                    m_pDetail->initTextView();
+                    m_pDetail->show();
                 }
-                m_pDetail->initTextView();
-                m_pDetail->show();
                 initTextView();
             } else {
                 procEnterFound();
@@ -463,14 +459,15 @@ bool NECListWnd::event(QEvent *e)
                     m_row = m_pWordList->count() - 1;
                     m_pWordList->setSelected(m_row, TRUE);
                     initTextView();
-                } else if (m_row == 0) {
+                    break;
+                }
+                if (m_row == 0) {
                     fuzzySearchBackwardOne();
-                    initTextView();
                 } else {
                     m_row--;
                     m_pWordList->setSelected(m_row, TRUE);
-                    initTextView();
                 }
+                initTextView();
             } else if (m_index == 1) {
                 m_pInput->setFocus();
                 m_pWordList->clearFocus();
@@ -483,7 +480,9 @@ bool NECListWnd::event(QEvent *e)
                     m_row = 0;
                     m_pWordList->setSelected(0, TRUE);
                     initTextView();
-                } else if (m_row == 0) {
+                    break;
+                }
+                if (m_row == 0) {
                     m_index--;
                     initTextView();
                     m_pScrollBar->setValue(m_index);
@@ -504,31 +503,33 @@ bool NECListWnd::event(QEvent *e)
                     m_row = 0;
                     m_pWordList->setSelected(0, TRUE);
                     initTextView();
-                } else if (m_row == 7) {
+                    break;
+                }
+                if (m_row == 7) {
                     fuzzySearchForewardOne();
-                    initTextView();
                 } else {
                     m_row++;
                     m_pWordList->setSelected(m_row, TRUE);
-                    initTextView();
                 }
-            } else if (m_pInput->hasFocus() && m_index == 1) {
-                m_index++;
-                m_pWordList->setSelected(m_row + 1, TRUE);
                 initTextView();
-                m_row = m_pWordList->currentItem();
-                m_pInput->clearFocus();
-                setFocusProxy(m_pWordList);
-                Global::hideInputMethod();
             } else {
-                setFocusProxy(m_pWordList);
-                m_pInput->clearFocus();
-                Global::hideInputMethod();
-                if (m_row == -1) {
-                    m_row = 0;
-                    m_pWordList->setSelected(0, TRUE);
+                if (m_pInput->hasFocus() && m_index == 1) {
+                    m_index++;
+                    m_pWordList->setSelected(m_row + 1, TRUE);
                     initTextView();
-                } else if (m_index < m_count) {
+                    m_row = m_pWordList->currentItem();
+                } else {
+                    setFocusProxy(m_pWordList);
+                    m_pInput->clearFocus();
+                    Global::hideInputMethod();
+                    if (m_row == -1) {
+                        m_row = 0;
+                        m_pWordList->setSelected(0, TRUE);
+                        initTextView();
+                        break;
+                    }
+                    if (m_index >= m_count)
+                        break;
                     if (m_row == 7) {
                         m_index++;
                         initTextView();
@@ -540,10 +541,10 @@ bool NECListWnd::event(QEvent *e)
                         initTextView();
                         m_row = m_pWordList->currentItem();
                     }
-                    m_pInput->clearFocus();
-                    setFocusProxy(m_pWordList);
-                    Global::hideInputMethod();
                 }
+                m_pInput->clearFocus();
+                setFocusProxy(m_pWordList);
+                Global::hideInputMethod();
             }
             break;
         case Key_Prior:
@@ -558,7 +559,7 @@ bool NECListWnd::event(QEvent *e)
                 initTextView();
             } else {
                 if (m_index - m_pWordList->currentItem() < 9) {
-                    if (m_index - 1 == (unsigned int)m_pWordList->currentItem()) {
+                    if (m_index - m_pWordList->currentItem() == 1) {
                         m_index = 1;
                         m_row = 0;
                         m_pInput->setFocus();
@@ -594,11 +595,11 @@ bool NECListWnd::event(QEvent *e)
                 m_pWordList->setSelected(m_row, TRUE);
                 initTextView();
             } else {
-                if (m_index > m_count - 8) {
+                if (m_index <= m_count - 8) {
+                    m_index += 8;
+                } else {
                     m_index = m_count;
                     m_row = m_pWordList->count() - 1;
-                } else {
-                    m_index += 8;
                 }
                 if (m_row == -1) {
                     m_row = 0;

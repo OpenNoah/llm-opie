@@ -197,10 +197,6 @@ IdiomDisplay::~IdiomDisplay()
 
 /* Reads text: in mode 1 the headword first. A "~" in the text stands for
    the headword (a headword with "…" in it: its characters one by one). */
-/* Not identical to the vendor code (1524 instructions against the
-   vendor's 1523): register allocation and the order of the blocks around
-   the "~" replacement, as in modernchi. emu.py: 100 seeds for each mode, 0
-   mismatching, coverage 63 % and 73 %. */
 void IdiomDisplay::soundTTS(QString text, unsigned char mode)
 {
     QString s("");
@@ -223,10 +219,7 @@ void IdiomDisplay::soundTTS(QString text, unsigned char mode)
     head.replace(QRegExp(QString("([^)]*)"), TRUE, FALSE), QString(""));
     head = m_pParser->StripHeadword(head);
     int n = head.contains(tr("…"), TRUE);
-    if (n == 0) {
-        s += body;
-        s.replace(QRegExp(QString("~"), TRUE, FALSE), head);
-    } else {
+    if (n != 0) {
         int count = 0;
         for (int i = 0; i < (int)head.length(); i++) {
             if (tr("…").compare(QString(head.at(i))) != 0) {
@@ -236,15 +229,18 @@ void IdiomDisplay::soundTTS(QString text, unsigned char mode)
         }
         int k = 0;
         for (int i = 0; i < (int)body.length(); i++) {
-            if (body.at(i) == '~') {
+            if (body.at(i) == QChar('~')) {
                 if (n != 1)
-                    body[i] = chars[k % n];
+                    body.at(i) = chars[k % n];
                 else
                     body.replace(i, 1, chars, count);
                 k++;
             }
         }
         s += body;
+    } else {
+        s += body;
+        s.replace(QRegExp(QString("~"), TRUE, FALSE), head);
     }
     /* The tags become "..."; the third pattern was meant as "</font>":
        "\f" is a form feed (vendor). */

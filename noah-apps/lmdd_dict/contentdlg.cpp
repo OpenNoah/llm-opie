@@ -142,13 +142,7 @@ QString LmddContentDlg::GetButtonTip(WindowDecorationInterface::Button b)
    gets the following numbers after each <br> in it: the search starts
    from the text's beginning each time (and its case sensitivity is the
    last position, vendor), so an example with a <br> never ends the loop.
-   The parser is never deleted (vendor).
-   Not identical (fdiff 406 lines): register allocation (the vendor
-   spills `this` to the frame, ours keeps it in s8, so every frame offset
-   moves by 8) and the usage note's block placed later; the calls are the
-   same, in the same order. Other loop forms gave longer diffs. emu.py
-   gave no result within the time limit, so this one is checked by the
-   call comparison only. */
+   The parser is never deleted (vendor). */
 void LmddContentDlg::initialize()
 {
     QString dir = QPEApplication::qpeDir();
@@ -158,15 +152,15 @@ void LmddContentDlg::initialize()
     memset(buf, 0, 18000);
     QString text;
     text = "";
-    if (m_state == CONTENT_LIJ) {
+    switch (m_state) {
+    case CONTENT_LIJ: {
         LmddGetLijAttr(m_pWord);
         int n = m_pWord->lijCount;
         if (m_part < 0) {
             for (int i = 0; i < n; i++) {
                 LmddGetLijContentByIndex(m_pWord, i, buf, 18000);
                 text += QString("(%1)").arg(i + 1) + parser->ParseDefinition(buf);
-                if (i + 1 != n)
-                    text += QString("<br>");
+                if (i + 1 < n) text += QString("<br>");
                 memset(buf, 0, 18000);
             }
         } else {
@@ -174,31 +168,41 @@ void LmddContentDlg::initialize()
             text += QString("(%1)").arg(1) + parser->ParseDefinition(buf);
             int num = 1;
             int pos = 0;
-            while ((pos = text.find(QRegExp(QString("<br>"), pos))) >= 0) {
+            while (1) {
+                pos = text.find(QRegExp(QString("<br>"), pos));
+                if (pos < 0) break;
                 num++;
                 pos += 4;
                 text.insert(pos, QString("(%1)").arg(num));
             }
         }
-    } else if (m_state == CONTENT_YONGF) {
+        break;
+    }
+    case CONTENT_YONGF:
         LmddGetYongfContent(m_pWord, buf, 18000);
         text += parser->ParseDefinition(buf);
+        break;
+    default:
+        break;
     }
     m_pView->setText(text);
 }
 
-/* Not identical (fdiff 12 lines): register allocation only (s2 and s3
-   swapped). Equivalent under emu.py: 300 seeds, 0 mismatching, coverage
-   84 %. */
 LmddContentDlg::LmddContentDlg(CONTENT_STATE state, int part, tagLmddWord *word, QWidget *parent,
                                const char *name, WFlags f, bool hasTaskBar)
     : NMQWidget(parent, name, f, hasTaskBar), m_part(part), m_state(state), m_pWord(word)
 {
     setFixedSize(320, 214);
-    if (state == CONTENT_LIJ)
+    switch (state) {
+    case CONTENT_LIJ:
         setCaption(tr("Example"));
-    else if (state == CONTENT_YONGF)
+        break;
+    case CONTENT_YONGF:
         setCaption(tr("Usage"));
+        break;
+    default:
+        break;
+    }
     /* libqte's np1500 QWidget field (the Close button's tip) */
     qt_vendor_reserved = TRUE;
     SetCustomButtons(3);

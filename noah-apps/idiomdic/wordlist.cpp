@@ -343,11 +343,6 @@ void IdiomWordList::procPrevWord()
     m_bInInput = FALSE;
 }
 
-/* Not identical to the vendor code (81 instructions against the
-   vendor's 87): the vendor's code repeats the setCurrentItem call in the
-   m_row > count branch, as in modernchi. An if/else with a call in each
-   branch gave that but no shared tail. emu.py: 300 seeds, 0 mismatching,
-   coverage 100 %. */
 void IdiomWordList::procSliderMoved(int value)
 {
     m_pInput->clearFocus();
@@ -359,10 +354,14 @@ void IdiomWordList::procSliderMoved(int value)
         return;
     displayWordList(value);
     displayWordContent(m_index);
-    if ((unsigned int)m_row > m_pList->count())
+    if ((unsigned int)m_row <= m_pList->count()) {
+        m_pList->setCurrentItem(m_row);
+        m_pList->setSelected(m_row, TRUE);
+    } else {
         m_row = m_pList->count() - 1;
-    m_pList->setCurrentItem(m_row);
-    m_pList->setSelected(m_row, TRUE);
+        m_pList->setCurrentItem(m_row);
+        m_pList->setSelected(m_row, TRUE);
+    }
 }
 
 void IdiomWordList::procSliderReleased()
@@ -386,11 +385,9 @@ void IdiomWordList::procSliderReleased()
     displayWordContent(value + m_row);
 }
 
-/* Not identical to the vendor code (121 instructions against the
-   vendor's 119): register allocation (m_count in another register) and one
-   gp reload, as in modernchi. emu.py: 300 seeds, and 100 for each of six
-   combinations of m_row, m_bInInput and m_bFound that reach every branch, 0
-   mismatching. */
+/* Not identical to the vendor code (fdiff 8 lines, same length): the vendor
+   increments m_index in its register and then subtracts 7 for the new first
+   row, gcc folds ours to the old value - 6 (the same value). */
 void IdiomWordList::nextWord()
 {
     if (m_index >= m_count)
@@ -401,6 +398,9 @@ void IdiomWordList::nextWord()
         displayWordList(m_index);
         m_pList->setCurrentItem(m_row);
         m_pList->setSelected(m_row, TRUE);
+        m_pScrollBar->setValue(m_index);
+        displayWordContent(m_index);
+        return;
     } else {
         if (m_index >= m_count - 1) {
             m_pList->setCurrentItem(m_row);
@@ -506,12 +506,6 @@ void IdiomWordList::displayPrevPage()
     m_pList->setSelected(m_row, TRUE);
 }
 
-/* Not identical to the vendor code (323 instructions against the
-   vendor's 324): this and e are in each other's saved registers, and the
-   vendor copies m_pDisplay before the call in the Enter case. emu.py: 40
-   seeds for each handled key (Up, Down, Prior, F9, Next, F10, Escape,
-   Enter), another key, WindowActivate, WindowDeactivate and another event
-   type, 0 mismatching. */
 bool IdiomWordList::event(QEvent *e)
 {
     if (e->type() == QEvent::WindowActivate && isVisible()) {
@@ -522,14 +516,14 @@ bool IdiomWordList::event(QEvent *e)
         return NMQWidget::event(e);
 
     m_bKeyNav = TRUE;
-    int key = ((QKeyEvent *)e)->key();
-    if (key == Key_Up) {
+    QKeyEvent *ke = (QKeyEvent *)e;
+    if (ke->key() == Key_Up) {
         if (m_index == 0) {
             m_pInput->setFocus();
             m_pList->clearFocus();
             m_pList->clearMask();
-            m_bFound = TRUE;
             m_bInInput = TRUE;
+            m_bFound = TRUE;
             Global::showInputMethod();
             return FALSE;
         }
@@ -539,7 +533,7 @@ bool IdiomWordList::event(QEvent *e)
         m_bInInput = FALSE;
         Global::hideInputMethod();
         return FALSE;
-    } else if (key == Key_Down) {
+    } else if (ke->key() == Key_Down) {
         if (m_bInInput) {
             nextWord();
             m_pList->currentItem();
@@ -552,12 +546,12 @@ bool IdiomWordList::event(QEvent *e)
         m_bInInput = FALSE;
         Global::hideInputMethod();
         return FALSE;
-    } else if (key == Key_Prior || key == Key_F9) {
+    } else if (ke->key() == Key_Prior || ke->key() == Key_F9) {
         if (m_index == 0) {
             m_pInput->setFocus();
             m_pList->clearFocus();
-            m_bFound = TRUE;
             m_bInInput = TRUE;
+            m_bFound = TRUE;
             Global::showInputMethod();
             return FALSE;
         }
@@ -567,7 +561,7 @@ bool IdiomWordList::event(QEvent *e)
         m_bInInput = FALSE;
         Global::hideInputMethod();
         return FALSE;
-    } else if (key == Key_Next || key == Key_F10) {
+    } else if (ke->key() == Key_Next || ke->key() == Key_F10) {
         m_pInput->clearFocus();
         setFocusProxy(m_pList);
         displayNextPage();
@@ -575,9 +569,9 @@ bool IdiomWordList::event(QEvent *e)
         Global::hideInputMethod();
         return FALSE;
     } else {
-        if (key == Key_Escape)
+        if (ke->key() == Key_Escape)
             return close();
-        if (key == Key_Enter) {
+        if (ke->key() == Key_Enter) {
             if (!m_bInInput) {
                 if (!m_pDisplay)
                     m_pDisplay = new IdiomDisplay(m_pInput->text(), this, "WordDetail",

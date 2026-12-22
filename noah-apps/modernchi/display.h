@@ -124,7 +124,7 @@ private:
     StudyWordList *m_pStudyList;    /* +0x154 */
     bool m_bExtend;                 /* +0x158 the headword is in the extension dictionary */
     NMIcon3Button *m_pExtendBtn;    /* +0x15c */
-    XHEntry *m_pEntry;              /* +0x160 */
+    char *m_pEntry;                 /* +0x160 an XHEntry */
 };
 
 #endif

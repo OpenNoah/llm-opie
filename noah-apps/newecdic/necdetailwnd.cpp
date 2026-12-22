@@ -993,13 +993,7 @@ NECDetailWnd::NECDetailWnd(QWidget *parent, const char *name, WFlags f, bool has
     SetCustomButtons(8);
 }
 
-/* Not identical (fdiff 18 lines): the vendor places the F5 block
-   between the PageDown and Enter blocks, ours after Esc; same
-   instructions. Neither the case order in the source nor the definition
-   order of the file (layout search) changes it; behaviour checked
-   equivalent (emu.py, every key code).
-
-   Keys: Esc closes, Enter searches the headword in 搜词 (souci), Left/
+/* Keys: Esc closes, Enter searches the headword in 搜词 (souci), Left/
    PageUp/F9 and Right/PageDown/F10 step through the entries, F5 plays the
    pronunciation. The window-deactivate event takes the same path and reads
    its key field as well (vendor). */
@@ -1010,21 +1004,17 @@ bool NECDetailWnd::event(QEvent *e)
         SpeakwordStop();
         switch (((QKeyEvent *)e)->key()) {
         case Key_Left:
+        case Key_F9:
             lastButtonClicked();
             break;
         case Key_Right:
+        case Key_F10:
             nextButtonClicked();
             break;
         case Key_Prior:
             lastButtonClicked();
             break;
         case Key_Next:
-            nextButtonClicked();
-            break;
-        case Key_F9:
-            lastButtonClicked();
-            break;
-        case Key_F10:
             nextButtonClicked();
             break;
         case Key_F5:

@@ -3,6 +3,7 @@
  *
  * Reconstructed from the vendor binary.
  */
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -191,16 +192,6 @@ void XHSYDisplay::handleTextSelected(const QString &text, const QRect &rect, con
 
 /* The two trace lines print __PRETTY_FUNCTION__ and __LINE__ of the
    vendor's display.cpp (1316 and 1318). */
-void XHSYDisplay::procTranslate()
-{
-    if (m_pCanceler->m_bReported)
-        return;
-    stopTTS();
-    printf("%s :: %d\n", __PRETTY_FUNCTION__, 1316);
-    DictQueryClient::Query(m_selText, DICT_TRANSLATE);
-    printf("%s :: %d\n", __PRETTY_FUNCTION__, 1318);
-}
-
 void XHSYDisplay::procSelTextCapture()
 {
     m_selText = m_pParser->StripHeadword(m_selText);
@@ -254,7 +245,7 @@ XHSYDisplay::XHSYDisplay(QWidget *parent, const char *name, WFlags f, bool hasTa
 {
     CDictSetup setup;
     E_DICTSETUP_FONTSIZE size = setup.GetFontSize();
-    m_pEntry = (XHEntry *)malloc(sizeof(XHEntry));
+    m_pEntry = (char *)malloc(sizeof(XHEntry));
     m_bExtend = FALSE;
     switch ((unsigned short)size) {
     case FONTSIZE_MEDIUM:
@@ -358,11 +349,6 @@ XHSYDisplay::XHSYDisplay(QWidget *parent, const char *name, WFlags f, bool hasTa
    characters fit in the buffer they are collected in; a longer headword
    overruns it (vendor). Tags are removed; the third pattern was meant as
    "</font>": "\f" is a form feed (vendor). */
-/* Not identical to the vendor code (1549 instructions against the
-   vendor's 1548): register allocation (s5/s2, s6/s7 swapped) and the
-   order of the blocks around the "~" replacement (the n == 1 replace
-   against body[i] = chars[k % n]). The same calls in the same order.
-   emu.py: 40 seeds for each mode, 0 mismatching, coverage 56 % and 69 %. */
 void XHSYDisplay::soundTTS(QString text, unsigned char mode)
 {
     QString s("");
@@ -385,10 +371,7 @@ void XHSYDisplay::soundTTS(QString text, unsigned char mode)
     head.replace(QRegExp(QString("([^)]*)"), TRUE, FALSE), QString(""));
     head = m_pParser->StripHeadword(head);
     int n = head.contains(tr("…"), TRUE);
-    if (n == 0) {
-        s += body;
-        s.replace(QRegExp(QString("~"), TRUE, FALSE), head);
-    } else {
+    if (n != 0) {
         int count = 0;
         for (int i = 0; i < (int)head.length(); i++) {
             if (tr("…").compare(QString(head.at(i))) != 0) {
@@ -398,15 +381,18 @@ void XHSYDisplay::soundTTS(QString text, unsigned char mode)
         }
         int k = 0;
         for (int i = 0; i < (int)body.length(); i++) {
-            if (body.at(i) == '~') {
+            if (body.at(i) == QChar('~')) {
                 if (n != 1)
-                    body[i] = chars[k % n];
+                    body.at(i) = chars[k % n];
                 else
                     body.replace(i, 1, chars, count);
                 k++;
             }
         }
         s += body;
+    } else {
+        s += body;
+        s.replace(QRegExp(QString("~"), TRUE, FALSE), head);
     }
     s.replace(QRegExp(QString("<image[^>]*>"), TRUE, FALSE), QString(""));
     s.replace(QRegExp(QString("<font[^>]*>"), TRUE, FALSE), QString(""));
@@ -431,6 +417,16 @@ void XHSYDisplay::soundTTS(QString text, unsigned char mode)
     }
 }
 
+void XHSYDisplay::procTranslate()
+{
+    if (m_pCanceler->m_bReported)
+        return;
+    stopTTS();
+    printf("%s :: %d\n", __PRETTY_FUNCTION__, 1316);
+    DictQueryClient::Query(m_selText, DICT_TRANSLATE);
+    printf("%s :: %d\n", __PRETTY_FUNCTION__, 1318);
+}
+
 /* The headword's word list in the extension dictionary. */
 void XHSYDisplay::extendStardy()
 {
@@ -445,11 +441,9 @@ void XHSYDisplay::extendStardy()
 
 /* Shows entry m_index: the headword, the Chinese-only or bilingual
    explanation, and the footer buttons for its lists. */
-/* Not identical to the vendor code (363 instructions against the
-   vendor's 372): the vendor's code repeats the detail string's destructor
-   at each exit (early returns) but keeps the failure path inline; no
-   source form tried gives both. emu.py: 200 seeds, 0 mismatching, coverage
-   88 %. */
+/* The entry's list addresses are read as ints from a character buffer: with
+   an XHEntry pointer gcc knows one type more, passes its limit of alias
+   operands (max-aliased-vops) and orders the blocks otherwise. */
 void XHSYDisplay::display()
 {
     QString detail;
@@ -460,49 +454,49 @@ void XHSYDisplay::display()
     m_synoNum = 0;
     m_reveNum = 0;
     memset(m_pEntry, 0, sizeof(XHEntry));
-    if (XH_GetExplFromIndex(m_index, 0, (char *)m_pEntry) == 0) {
+    if (XH_GetExplFromIndex(m_index, 0, m_pEntry) == 0) {
         puts(" 根据词条的索引号取词条的解释 失败 ");
-    } else {
-        m_pParser->m_parts = 1;
-        QString head = m_pParser->Parse(m_pEntry);
-        head = head.replace(QRegExp(QString("<br>"), TRUE, FALSE), QString(""));
-        m_pHead->setText(head);
-        m_seeAddr = m_pEntry->seeAddr;
-        m_synoAddr = m_pEntry->synoAddr;
-        m_reveAddr = m_pEntry->reveAddr;
-        m_seeNum = XH_GetSeeNumFromAddr(m_pEntry->seeAddr);
-        if (m_synoAddr == -1) {
-            m_pSynonymBtn->setDisabled(TRUE);
-        } else {
-            m_pSynonymBtn->setDisabled(FALSE);
-            m_synoNum = XH_GetSynoNumFromAddr(m_synoAddr);
-        }
-        if (m_reveAddr == -1) {
-            m_pAntonymBtn->setDisabled(TRUE);
-        } else {
-            m_pAntonymBtn->setDisabled(FALSE);
-            m_reveNum = XH_GetReveNumFromAddr(m_reveAddr);
-        }
-        if (m_seeNum == 0)
-            m_pSeeAlsoBtn->setDisabled(TRUE);
-        else
-            m_pSeeAlsoBtn->setDisabled(FALSE);
-        m_bExtend = isExtendExist();
-        m_pExtendBtn->setEnabled(m_bExtend);
-        if (!m_bBilingual) {
-            m_pParser->m_delEnglish = 1;
-            m_pParser->m_parts = 10;
-            m_pBilingualBtn->hide();
-            m_pChineseBtn->show();
-        } else {
-            m_pParser->m_parts = 10;
-            m_pParser->m_delEnglish = 0;
-            m_pBilingualBtn->show();
-            m_pChineseBtn->hide();
-        }
-        detail = m_pParser->Parse(m_pEntry);
-        m_pDetail->setText(detail);
+        return;
     }
+    m_pParser->m_parts = 1;
+    QString head = m_pParser->Parse(m_pEntry);
+    head = head.replace(QRegExp(QString("<br>"), TRUE, FALSE), QString(""));
+    m_pHead->setText(head);
+    m_seeAddr = *(int *)(m_pEntry + offsetof(XHEntry, seeAddr));
+    m_synoAddr = *(int *)(m_pEntry + offsetof(XHEntry, synoAddr));
+    m_reveAddr = *(int *)(m_pEntry + offsetof(XHEntry, reveAddr));
+    m_seeNum = XH_GetSeeNumFromAddr(*(int *)(m_pEntry + offsetof(XHEntry, seeAddr)));
+    if (m_synoAddr == -1) {
+        m_pSynonymBtn->setDisabled(TRUE);
+    } else {
+        m_pSynonymBtn->setDisabled(FALSE);
+        m_synoNum = XH_GetSynoNumFromAddr(m_synoAddr);
+    }
+    if (m_reveAddr == -1) {
+        m_pAntonymBtn->setDisabled(TRUE);
+    } else {
+        m_pAntonymBtn->setDisabled(FALSE);
+        m_reveNum = XH_GetReveNumFromAddr(m_reveAddr);
+    }
+    if (m_seeNum == 0)
+        m_pSeeAlsoBtn->setDisabled(TRUE);
+    else
+        m_pSeeAlsoBtn->setDisabled(FALSE);
+    m_bExtend = isExtendExist();
+    m_pExtendBtn->setEnabled(m_bExtend);
+    if (m_bBilingual) {
+        m_pParser->m_parts = 10;
+        m_pParser->m_delEnglish = 0;
+        m_pBilingualBtn->show();
+        m_pChineseBtn->hide();
+    } else {
+        m_pParser->m_delEnglish = 1;
+        m_pParser->m_parts = 10;
+        m_pBilingualBtn->hide();
+        m_pChineseBtn->show();
+    }
+    detail = m_pParser->Parse(m_pEntry);
+    m_pDetail->setText(detail);
 }
 
 /* Shows entry index, chosen in the list window. */
@@ -586,13 +580,6 @@ void XHSYDisplay::procPrev()
 
 /* Enter searches all dictionaries for the headword. The second pattern
    is the text "0x0a", not a newline (vendor). */
-/* Not identical to the vendor code (same length): the order of the
-   switch's case blocks. The vendor's are prev, next, F5, Enter, Escape;
-   ours puts Escape's return close() first. The case order in the source
-   and per-case tails made no difference. emu.py: 40 seeds for each
-   handled key (Left, Prior, F9, Right, Next, F10, F5, Enter, Escape, and
-   Up, which is not handled) and for WindowActivate/WindowDeactivate, 0
-   mismatching. */
 bool XHSYDisplay::event(QEvent *e)
 {
     if (e->type() == QEvent::WindowActivate) {
@@ -606,13 +593,17 @@ bool XHSYDisplay::event(QEvent *e)
             stopTTS();
         switch (ke->key()) {
         case Key_Left:
-        case Key_PageUp:
         case Key_F9:
             procPrev();
             break;
         case Key_Right:
-        case Key_PageDown:
         case Key_F10:
+            procNext();
+            break;
+        case Key_PageUp:
+            procPrev();
+            break;
+        case Key_PageDown:
             procNext();
             break;
         case Key_F5:
@@ -667,7 +658,7 @@ void XHSYDisplay::ButtonClicked(WindowDecorationInterface::Button b)
 bool XHSYDisplay::isExtendExist()
 {
     char word[110];
-    strncpy(word, m_pEntry->word, 110);
+    strncpy(word, m_pEntry, 110);
     PreProcWordHead(word);
     s_word = QString(word);
     if (CBInit("/mnt/UsrDisk/辞典/诺亚词霸/诺亚词霸（汉）.bin") == 0)

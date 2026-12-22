@@ -20,6 +20,7 @@
 #include <qtextcodec.h>
 #include <qapplication.h>
 #include <qpe/config.h>
+#include <qpe/qcopenvelope_qws.h>
 #include <qpe/qpeapplication.h>
 #include "necpropertywnd.h"
 #include "necdetailwnd.h"
@@ -180,9 +181,9 @@ void NECPropertyWnd::initWordList()
     }
     char word[80];
     memset(word, 0, 80);
-    unsigned int count = m_pAttr[0];
+    int count = m_pAttr[0];
     unsigned int *entry = (unsigned int *)(m_pAttr + 1);
-    for (unsigned int i = 0; i < count; i++) {
+    for (int i = 0; i < count; i++) {
         unsigned int index = *entry + 1;
         if (index < totalNum)
             NEC_GetHeadwordByIndex(index, 80, word);

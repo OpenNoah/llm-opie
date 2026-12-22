@@ -505,12 +505,7 @@ void GRADEListWnd::initTextView()
     }
 }
 
-/* Not identical (fdiff 18 lines): the vendor tail-merges the
-   initTextView() calls of the m_row == -1 and m_bTextReady paths into
-   other blocks than ours; same instructions. Six source shapes tried
-   (if/else nesting, early returns, branch order); behaviour checked with
-   emu.py (see notes 26).
-   Up. Outside fuzzy mode a scroll step waits for the preview of the
+/* Up. Outside fuzzy mode a scroll step waits for the preview of the
    previous one (m_bTextReady). */
 void GRADEListWnd::procPrevWord()
 {
@@ -521,14 +516,15 @@ void GRADEListWnd::procPrevWord()
             m_row = m_pWordList->count() - 1;
             m_pWordList->setSelected(m_row, TRUE);
             initTextView();
-        } else if (m_row == 0) {
+            return;
+        }
+        if (m_row == 0) {
             fuzzySearchBackwardOne();
-            initTextView();
         } else {
             m_row--;
             m_pWordList->setSelected(m_row, TRUE);
-            initTextView();
         }
+        initTextView();
         return;
     }
     if (m_row == -1) {
@@ -798,8 +794,9 @@ void GRADEListWnd::setText(const QString &text)
 }
 
 /* Not identical (fdiff 2 lines): the vendor stores the fifth argument (56)
-   to the stack two instructions earlier, as in cedict and newecdic.
-   Behaviour checked with emu.py (see notes 26). */
+   to the stack two instructions earlier. NMMessageDialog::information is
+   declared int in nmcommonwidget.h; declared void, as the vendor's function
+   is, the difference goes away. */
 void GRADEListWnd::procNotFound()
 {
     d->timer->stop();

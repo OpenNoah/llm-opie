@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include <qfont.h>
 #include <qfontmetrics.h>
 #include <qtimer.h>
@@ -805,11 +806,7 @@ void LmddDisplay::ButtonClicked(WindowDecorationInterface::Button b)
 }
 
 /* From a list window: back to it. A part of the entry: the whole entry
-   again. An entry reached from another one: back to that one.
-   Not identical (fdiff 41 lines, most of them shifted branch offsets):
-   the same QValueList register allocation as in the destructor. emu.py:
-   300 seeds, 0 mismatching (8 at the step limit on both sides), coverage
-   87 %. */
+   again. An entry reached from another one: back to that one. */
 void LmddDisplay::closeEvent(QCloseEvent *e)
 {
     stopSound();
@@ -926,11 +923,6 @@ QString LmddDisplay::GetButtonTip(WindowDecorationInterface::Button b)
     return tip;
 }
 
-/* Not identical (fdiff 6 lines): one store of the result pointer to the
-   frame (`sw a0,144(sp)`) is scheduled after the first branch in the
-   vendor, before it in ours; the instructions are the same. emu.py: 300
-   seeds, and 20 for each of the 8 buttons, 4 states and 3 font sizes, 0
-   mismatching. */
 QImage LmddDisplay::GetButtonImage(WindowDecorationInterface::Button b, int state) const
 {
     QString path;

@@ -563,12 +563,7 @@ void GRADEDetailWnd::stopTTS()
     TTS_PlayStop();
 }
 
-/* Not identical (fdiff 18 lines): as in newecdic, the vendor places the
-   F5 block between the PageDown and Enter blocks, ours after the others;
-   same instructions. Neither the case order (all 120 orders of the case
-   groups tried) nor the shape of the F5 test changes it; behaviour checked
-   with emu.py (see notes 26).
-   Keys: Esc closes, Enter searches the headword in 搜词 (souci), Left/
+/* Keys: Esc closes, Enter searches the headword in 搜词 (souci), Left/
    PageUp/F9 and Right/PageDown/F10 step through the entries, F5 plays the
    pronunciation. The window-deactivate event takes the same path and reads
    its key field as well (vendor). */
@@ -579,21 +574,17 @@ bool GRADEDetailWnd::event(QEvent *e)
         SpeakwordStop();
         switch (((QKeyEvent *)e)->key()) {
         case Key_Left:
+        case Key_F9:
             lastButtonClicked();
             break;
         case Key_Right:
+        case Key_F10:
             nextButtonClicked();
             break;
         case Key_Prior:
             lastButtonClicked();
             break;
         case Key_Next:
-            nextButtonClicked();
-            break;
-        case Key_F9:
-            lastButtonClicked();
-            break;
-        case Key_F10:
             nextButtonClicked();
             break;
         case Key_F5:

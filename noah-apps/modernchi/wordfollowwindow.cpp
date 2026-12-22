@@ -354,10 +354,6 @@ void XHSYWordFollowWindow::procPrevWord()
     m_bInInput = FALSE;
 }
 
-/* Not identical to the vendor code (81 instructions against the
-   vendor's 87): the vendor's code repeats the setCurrentItem call in the
-   m_row > count branch. An if/else with a call in each branch gave that
-   but no shared tail. emu.py: 300 seeds, 0 mismatching, coverage 100 %. */
 void XHSYWordFollowWindow::procSliderMoved(int value)
 {
     m_pInput->clearFocus();
@@ -369,10 +365,14 @@ void XHSYWordFollowWindow::procSliderMoved(int value)
         return;
     displayWordList(value);
     displayWordContent(m_index);
-    if ((unsigned int)m_row > m_pList->count())
+    if ((unsigned int)m_row <= m_pList->count()) {
+        m_pList->setCurrentItem(m_row);
+        m_pList->setSelected(m_row, TRUE);
+    } else {
         m_row = m_pList->count() - 1;
-    m_pList->setCurrentItem(m_row);
-    m_pList->setSelected(m_row, TRUE);
+        m_pList->setCurrentItem(m_row);
+        m_pList->setSelected(m_row, TRUE);
+    }
 }
 
 void XHSYWordFollowWindow::procNextWord()
@@ -386,14 +386,13 @@ void XHSYWordFollowWindow::procNextWord()
     m_bInInput = FALSE;
 }
 
-/* Not identical to the vendor code (50 instructions against the
-   vendor's 51): the vendor loads m_row before m_index and keeps the
-   result in two registers. Other forms of the expression gave the same
-   code. emu.py: 300 seeds, 0 mismatching, coverage 100 %. */
 void XHSYWordFollowWindow::displayPrevPage()
 {
-    m_index = (m_index - m_row > 8) ? m_index - m_row - 8 : 0;
-    displayWordList(m_index);
+    int first = 0;
+    if (m_index - m_row > 8)
+        first = m_index - m_row - 8;
+    m_index = first;
+    displayWordList(first);
     displayWordContent(m_index);
     m_pScrollBar->setValue(m_index);
     m_pList->setCurrentItem(m_row);
@@ -472,12 +471,10 @@ void XHSYWordFollowWindow::prevWord()
     displayWordContent(m_index);
 }
 
-/* Not identical to the vendor code (115 instructions against the
-   vendor's 113): register allocation (m_count in a2 rather than a0) and
-   one gp reload; the vendor also shares the setValue tail after the
-   first branch's last call. emu.py (two argument words for the virtual
-   setCurrentItem(int)): 300 seeds, and 100 for each of six combinations of
-   m_row, m_bInInput and m_bFound that reach every branch, 0 mismatching. */
+/* Not identical to the vendor code (fdiff 16 lines, same length): the vendor
+   increments m_index in its register and then subtracts 7 for the new first
+   row, gcc folds ours to the old value - 6 (the same value); the setValue
+   arguments are loaded in another order. */
 void XHSYWordFollowWindow::nextWord()
 {
     if (!m_bFound && m_bInInput) {
@@ -486,6 +483,7 @@ void XHSYWordFollowWindow::nextWord()
         displayWordList(m_index);
         m_pList->setCurrentItem(m_row);
         m_pList->setSelected(m_row, TRUE);
+        m_pScrollBar->setValue(m_index);
     } else {
         if (m_index >= m_count - 1) {
             m_pList->setCurrentItem(m_row);
@@ -502,8 +500,8 @@ void XHSYWordFollowWindow::nextWord()
         m_pList->setCurrentItem(m_row);
         m_pList->setSelected(m_row, TRUE);
         m_pList->currentItem();
+        m_pScrollBar->setValue(m_index);
     }
-    m_pScrollBar->setValue(m_index);
     displayWordContent(m_index);
 }
 

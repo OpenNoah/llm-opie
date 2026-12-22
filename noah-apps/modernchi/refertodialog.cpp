@@ -101,9 +101,6 @@ XHSYReferToDialog::~XHSYReferToDialog()
 /* Lists the headwords of list id (at most 100). With an image index only
    that see-also entry is listed; an image index past the list returns
    without freeing the headword buffer (vendor). */
-/* Not identical to the vendor code (same length): s2 and s3 swapped,
-   which moves a few instructions; a switch on id was further off.
-   emu.py: 60 seeds for each id (0, 1, 2), 0 mismatching. */
 void XHSYReferToDialog::display(E_RERFER_WINDOW_ID id)
 {
     int count = 100;
@@ -120,24 +117,7 @@ void XHSYReferToDialog::display(E_RERFER_WINDOW_ID id)
         return;
     }
     if (id == REFER_SEEALSO) {
-        if (m_imageIndex != -1) {
-            if ((unsigned int)m_imageIndex >= m_seeNum)
-                return;
-            m_index = XH_GetSeeDataFromAddr(m_seeAddr, m_imageIndex);
-            if (m_index == -1) {
-                free(buf);
-                return;
-            }
-            memset(buf, 0, 0x101);
-            if (XH_GetNextNFrmIndex(m_index, 1, buf, &count) == 0) {
-                free(buf);
-                return;
-            }
-            QString s("");
-            s = m_pParser->ParseHeadword(buf + 2);
-            m_pList->insertItem(s, -1);
-            s_indices[0] = m_index;
-        } else {
+        if (m_imageIndex == -1) {
             for (unsigned int i = 0; i < m_seeNum; i++) {
                 m_index = XH_GetSeeDataFromAddr(m_seeAddr, i);
                 if (m_index == -1) {
@@ -154,6 +134,23 @@ void XHSYReferToDialog::display(E_RERFER_WINDOW_ID id)
                 m_pList->insertItem(s, -1);
                 s_indices[i] = m_index;
             }
+        } else {
+            if ((unsigned int)m_imageIndex >= m_seeNum)
+                return;
+            m_index = XH_GetSeeDataFromAddr(m_seeAddr, m_imageIndex);
+            if (m_index == -1) {
+                free(buf);
+                return;
+            }
+            memset(buf, 0, 0x101);
+            if (XH_GetNextNFrmIndex(m_index, 1, buf, &count) == 0) {
+                free(buf);
+                return;
+            }
+            QString s("");
+            s = m_pParser->ParseHeadword(buf + 2);
+            m_pList->insertItem(s, -1);
+            s_indices[0] = m_index;
         }
     } else if (id == REFER_SYNONYM) {
         for (unsigned int i = 0; i < (unsigned int)m_synoNum; i++) {

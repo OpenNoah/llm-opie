@@ -160,11 +160,7 @@ bool LmddListDlg::event(QEvent *e)
 
 /* Fills the list: the headwords of the related entries, or the
    explanations (bold, without their \x04, \x06 and \x07 marks). The
-   parser is never deleted (vendor).
-   Not identical (fdiff 169 lines): the stack-slot offsets of the
-   explanation loop's QString temporaries and the loop index's register
-   differ; same calls in the same order. emu.py: 20 seeds, 0 mismatching,
-   coverage 31 %. */
+   parser is never deleted (vendor). */
 void LmddListDlg::initialize()
 {
     char head[120];
@@ -235,11 +231,18 @@ void LmddListDlg::initialize()
             setFont(font);
             LmddGetShiyAttr(m_pBuf);
             LmddGetShiyContentAll(m_pBuf, buf, 4000);
-            int start = 0;
-            for (int i = 0; buf[i]; i++) {
+            for (int i = 0, start = 0; ; i++) {
+                if (buf[i] == 0) {
+                    s = QString(&buf[start]);
+                    s = s.replace(QRegExp(QString("\x04"), TRUE, FALSE), QString(""));
+                    s = s.replace(QRegExp(QString("\x06"), TRUE, FALSE), QString(""));
+                    s = s.replace(QRegExp(QString("\x07"), TRUE, FALSE), QString(""));
+                    m_pList->insertItem(QTextCodec::codecForName("gbk")->toUnicode(s.latin1()), -1);
+                    break;
+                }
                 if (buf[i] == '\r') {
                     buf[i] = 0;
-                    s = QString(buf + start);
+                    s = QString(&buf[start]);
                     s = s.replace(QRegExp(QString("\x04"), TRUE, FALSE), QString(""));
                     s = s.replace(QRegExp(QString("\x06"), TRUE, FALSE), QString(""));
                     s = s.replace(QRegExp(QString("\x07"), TRUE, FALSE), QString(""));
@@ -247,11 +250,6 @@ void LmddListDlg::initialize()
                     start = i + 1;
                 }
             }
-            s = QString(buf + start);
-            s = s.replace(QRegExp(QString("\x04"), TRUE, FALSE), QString(""));
-            s = s.replace(QRegExp(QString("\x06"), TRUE, FALSE), QString(""));
-            s = s.replace(QRegExp(QString("\x07"), TRUE, FALSE), QString(""));
-            m_pList->insertItem(QTextCodec::codecForName("gbk")->toUnicode(s.latin1()), -1);
             font.setWeight(QFont::Normal);
             setFont(font);
             break;

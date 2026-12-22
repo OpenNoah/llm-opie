@@ -125,6 +125,10 @@ HYDCDListWnd::~HYDCDListWnd()
     delete d;
 }
 
+/* Not identical (fdiff 2 lines): the vendor stores the fifth argument (56)
+   to the stack two instructions earlier. NMMessageDialog::information is
+   declared int in nmcommonwidget.h; declared void, as the vendor's function
+   is, the difference goes away. */
 void HYDCDListWnd::procNotFound()
 {
     d->timer->stop();
@@ -219,7 +223,7 @@ bool HYDCDListWnd::event(QEvent *e)
         case Key_Prior:
             s_bWordFound = TRUE;
             if (m_index - m_pWordList->currentItem() < 9) {
-                if (m_index - 1 == (unsigned int)m_pWordList->currentItem()) {
+                if (m_index - m_pWordList->currentItem() == 1) {
                     m_index = 1;
                     m_row = 0;
                     m_pInput->setFocus();
@@ -250,27 +254,27 @@ bool HYDCDListWnd::event(QEvent *e)
                 m_index++;
                 m_pWordList->setSelected(m_row + 1, TRUE);
                 m_row = m_pWordList->currentItem();
-                initTextView();
             } else {
                 m_pInput->clearFocus();
                 if (m_row == -1) {
                     m_row = 0;
                     m_pWordList->setSelected(0, TRUE);
                 }
-                if (m_index < g_totalNum - 1) {
-                    if (m_row == 7) {
-                        m_index++;
-                        m_pScrollBar->setValue(m_index - m_row);
-                        m_pWordList->setSelected(m_row, TRUE);
-                        initTextView();
-                    } else {
-                        m_index++;
-                        m_pWordList->setSelected(m_row + 1, TRUE);
-                        m_row = m_pWordList->currentItem();
-                        initTextView();
-                    }
+                if (m_index >= g_totalNum - 1) {
+                    QTimer::singleShot(100, this, SLOT(changeflag()));
+                    break;
+                }
+                if (m_row == 7) {
+                    m_index++;
+                    m_pScrollBar->setValue(m_index - m_row);
+                    m_pWordList->setSelected(m_row, TRUE);
+                } else {
+                    m_index++;
+                    m_pWordList->setSelected(m_row + 1, TRUE);
+                    m_row = m_pWordList->currentItem();
                 }
             }
+            initTextView();
             QTimer::singleShot(100, this, SLOT(changeflag()));
             break;
         case Key_Up:
@@ -292,13 +296,12 @@ bool HYDCDListWnd::event(QEvent *e)
                     m_index--;
                     m_pScrollBar->setValue(m_index - m_row);
                     m_pWordList->setSelected(m_row, TRUE);
-                    initTextView();
                 } else {
                     m_index--;
                     m_pWordList->setSelected(m_row - 1, TRUE);
                     m_row = m_pWordList->currentItem();
-                    initTextView();
                 }
+                initTextView();
             }
             QTimer::singleShot(100, this, SLOT(changeflag()));
             break;
@@ -376,18 +379,18 @@ void HYDCDListWnd::procNextWord()
             m_index++;
             m_pScrollBar->setValue(m_index - m_row);
             m_pWordList->setSelected(m_row, TRUE);
-            initTextView();
         } else if ((unsigned int)m_row < m_pWordList->count() - 1) {
             m_index++;
             m_pScrollBar->setValue(m_index - m_row);
             m_pWordList->setSelected(m_row, TRUE);
-            initTextView();
-        } else if (m_row != 0) {
+        } else {
+            if (m_row == 0)
+                return;
             m_row--;
             m_pScrollBar->setValue(m_index - m_row);
             m_pWordList->setSelected(m_pWordList->count() - 1, TRUE);
-            initTextView();
         }
+        initTextView();
     }
 }
 

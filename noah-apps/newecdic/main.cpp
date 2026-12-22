@@ -44,11 +44,9 @@ int main(int argc, char **argv)
     QPEApplication a(argc, argv);
     qInstallMsgHandler(NM_MessageOutput);
 
-    /* Not identical (fdiff 82 lines, same instructions; as cedict's main):
-       the vendor lays this early return out after the main path and gives
-       three address spills other stack slots. Tried without effect: a bool
-       local for the result, calling through a bool-returning prototype.
-       The result is kept int (cedict decision). */
+    /* Not identical (same instructions, as cedict's main): the vendor lays
+       this early return out after the main path and gives three address
+       spills other stack slots. No source form found does that. */
     if (NEC_DictInit((NEC_opiepath + "/data/" + "NewNec.bin").ascii(),
                      (NEC_opiepath + "/data/" + "NecSpd.bin").ascii()) != 0)
         return 0;

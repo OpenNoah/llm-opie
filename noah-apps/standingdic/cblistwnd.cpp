@@ -319,7 +319,7 @@ bool CBListWnd::event(QEvent *e)
             Global::hideInputMethod();
             if (m_index - m_pWordList->currentItem() > 8) {
                 m_index -= 8;
-            } else if (m_index - 1 == (unsigned int)m_pWordList->currentItem()) {
+            } else if (m_index - m_pWordList->currentItem() == 1) {
                 m_index = 1;
                 m_row = 0;
                 m_pInput->setFocus();

@@ -70,41 +70,40 @@ LmddPicDlg::~LmddPicDlg()
 
 /* Drags the picture by the pen's way from where it went down, inside the
    screen (320x214). A picture narrower than the screen (drawn at x > 0)
-   moves up and down only, a lower one (y > 0) sideways only (vendor).
-   Not identical (fdiff 86 lines, most of them register names): register
-   allocation only; the natural form is kept. Equivalent under emu.py: 300
-   seeds, 0 mismatching, coverage 100 %. */
+   moves up and down only, a lower one (y > 0) sideways only (vendor). */
 void LmddPicDlg::movePixmap(QPoint &pos)
 {
-    int y = m_pOffset->y() - (m_pPress->y() - pos.y());
+    int minX = 320 - m_pixmap.width();
     int minY = 214 - m_pixmap.height();
     int x = m_pOffset->x() - (m_pPress->x() - pos.x());
-    int minX = 320 - m_pixmap.width();
+    int y = m_pOffset->y() - (m_pPress->y() - pos.y());
     if (m_pOffset->x() > 0) {
         if (y < minY)
             y = minY;
         else if (y > 0)
             y = 0;
         m_pOffset->setY(y);
-        x = m_pOffset->x();
-    } else if (m_pOffset->y() > 0) {
-        if (x < minX)
-            x = minX;
-        else if (x > 0)
-            x = 0;
-        m_pOffset->setX(x);
-        y = m_pOffset->y();
-    } else {
-        if (y < minY)
-            y = minY;
-        else if (y > 0)
-            y = 0;
-        if (x < minX)
-            x = minX;
-        else if (x > 0)
-            x = 0;
-        m_pOffset->setX(x);
-        m_pOffset->setY(y);
+        bitBlt(this, m_pOffset->x(), m_pOffset->y(), &m_pixmap, 0, 0, -1, -1, CopyROP, FALSE);
+        return;
     }
-    bitBlt(this, x, y, &m_pixmap, 0, 0, -1, -1, CopyROP, FALSE);
+    if (m_pOffset->y() > 0) {
+        if (x < minX)
+            x = minX;
+        else if (x > 0)
+            x = 0;
+        m_pOffset->setX(x);
+        bitBlt(this, m_pOffset->x(), m_pOffset->y(), &m_pixmap, 0, 0, -1, -1, CopyROP, FALSE);
+        return;
+    }
+    if (y < minY)
+        y = minY;
+    else if (y > 0)
+        y = 0;
+    if (x < minX)
+        x = minX;
+    else if (x > 0)
+        x = 0;
+    m_pOffset->setX(x);
+    m_pOffset->setY(y);
+    bitBlt(this, m_pOffset->x(), m_pOffset->y(), &m_pixmap, 0, 0, -1, -1, CopyROP, FALSE);
 }
