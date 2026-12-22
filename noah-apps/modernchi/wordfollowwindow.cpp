@@ -357,10 +357,7 @@ void XHSYWordFollowWindow::procPrevWord()
 /* Not identical to the vendor code (81 instructions against the
    vendor's 87): the vendor's code repeats the setCurrentItem call in the
    m_row > count branch. An if/else with a call in each branch gave that
-   but no shared tail. emu.py: 300 seeds, 8 mismatching. They differ only
-   in an indirect callee read through a random vtable pointer that lands
-   in the ELF image, whose bytes differ between the builds; the arguments
-   are equal. */
+   but no shared tail. emu.py: 300 seeds, 0 mismatching, coverage 100 %. */
 void XHSYWordFollowWindow::procSliderMoved(int value)
 {
     m_pInput->clearFocus();
@@ -478,9 +475,9 @@ void XHSYWordFollowWindow::prevWord()
 /* Not identical to the vendor code (115 instructions against the
    vendor's 113): register allocation (m_count in a2 rather than a0) and
    one gp reload; the vendor also shares the setValue tail after the
-   first branch's last call. emu.py: 300 seeds, 7 mismatching, all in an
-   indirect callee read through a random vtable pointer (as in
-   procSliderMoved); the arguments are equal. */
+   first branch's last call. emu.py (two argument words for the virtual
+   setCurrentItem(int)): 300 seeds, and 100 for each of six combinations of
+   m_row, m_bInInput and m_bFound that reach every branch, 0 mismatching. */
 void XHSYWordFollowWindow::nextWord()
 {
     if (!m_bFound && m_bInInput) {
