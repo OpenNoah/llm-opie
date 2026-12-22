@@ -64,6 +64,13 @@ public:
     QString text();
     void clear();
     void setText(const QString &text);
+#ifdef NMCOMMONWIDGET_COMMONTEXT
+    /* The library's public slots (nminputwidget.h): keep the current text /
+       put the kept text back (modernchi's start window and word list call
+       them). Only for apps that define the macro, as changeButtonFlag. */
+    void setCommonText();
+    void resetCommonText();
+#endif
 private:
     char m_priv[164 - sizeof(QWidget)];
 };
