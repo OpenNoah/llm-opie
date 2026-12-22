@@ -1197,8 +1197,15 @@ void QPEDecoration::paint(QPainter *painter, const QWidget *widget)
     QImage npbg( QPEApplication::qpeDir()
                  + "pics/np1000/system/title/title_bar_bg.png", (const char *)0 );
     QPixmap npbgpm;
+#ifdef NOAH_HOST_RESIZE
+    // the title as wide as the window (the device's are at most 320)
+    npbgpm.convertFromImage( npbg.smoothScale( QMAX( 320, widget->rect().width() ),
+                                               titleHeight ),
+                             (QPixmap::ColorMode)0 );
+#else
     npbgpm.convertFromImage( npbg.smoothScale( 320, titleHeight ),
                              (QPixmap::ColorMode)0 );
+#endif
     QPainter npp( &npbgpm );
     /* np1000 title button strip: draw the ExtraA..ExtraO custom
        buttons (QWSDecoration::Region UserDefined+1..+15 = 101..115)

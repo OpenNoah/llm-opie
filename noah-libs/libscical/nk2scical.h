@@ -94,6 +94,10 @@ protected:
     QLabel *lblMem;                 // +0x194
     int iJinziItemNo;               // +0x198
     int iDegreeItemNo;              // +0x19c
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent( QResizeEvent * );
+    class NoahStretch *noahStretch;     // host builds: noahresize.h
+#endif
 };
 
 #endif
