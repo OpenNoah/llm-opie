@@ -84,6 +84,7 @@ $(TARGET): $(OBJS) $(ENGINE_OBJS) $(ENGINE_DEPS) .engine-$(ENGINE)
 ENGINE_CALLS = ivTTS_CreateG ivTTS_Destroy ivTTS_Exit ivTTS_GetParam ivTTS_Run ivTTS_SetParam
 
 check: $(TARGET)
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d $(TARGET) | grep -E 'NEEDED|SONAME|RPATH' | sed 's/.*(//' > needed.ours.all
 	@$(TC)readelf -d $(VENDOR) | grep -E 'NEEDED|SONAME|RPATH' | sed 's/.*(//' > needed.vendor
 	@if [ $(ENGINE) = vendor ]; then grep 'libTTSengine.so' needed.ours.all | sed 's/^/ENGINE=vendor adds: /'; fi

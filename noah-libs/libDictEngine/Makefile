@@ -99,6 +99,7 @@ $(TARGET): $(OBJS) Makefile
 		-L$(LIBDIR) -L$(SYSLIB) -L$(USRLIB) -L$(QTDIR)/lib $(LIBS)
 
 check: $(TARGET)
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d $(TARGET) | grep -E 'NEEDED|SONAME|RPATH' | sed 's/.*(//' > $(O)/needed.ours
 	@$(TC)readelf -d $(VENDOR) | grep -E 'NEEDED|SONAME|RPATH' | sed 's/.*(//' > $(O)/needed.vendor
 	@diff $(O)/needed.vendor $(O)/needed.ours && echo "NEEDED/SONAME/RPATH: identical"

@@ -249,6 +249,7 @@ $(LIB): $(TOP_O) $(ARCHIVES)
 	$(CC) -shared -o $@ -Wl,-z,noexecstack -Wl,-Map,$(O)/$(LIB).map $(TOP_O) $(ARCHIVES) -lpthread -ldl -lm
 
 check: $(LIB)
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d $(LIB) | grep -E 'NEEDED|SONAME|RPATH|RUNPATH' | sed 's/.*(\(.*\)).*\[/\1 [/' > dynamic.ours
 	@$(TC)readelf -d $(VENDOR) | grep -E 'NEEDED|SONAME|RPATH|RUNPATH' | sed 's/.*(\(.*\)).*\[/\1 [/' > dynamic.vendor
 	@-diff dynamic.vendor dynamic.ours && echo "NEEDED/SONAME/RPATH: identical"

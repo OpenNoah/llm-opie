@@ -73,6 +73,7 @@ ancientchi: $(OBJS) $(MOCOBJS)
 		-Wl,-rpath,$(RPATH) -L$(LIBDIR) -L$(SYSLIB) -L$(USRLIB) -L$(QTLIBDIR) $(LIBS)
 
 check: ancientchi
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d ancientchi | grep NEEDED | sed 's/.*\[//' > needed.ours
 	@$(TC)readelf -d $(VENDOR) | grep NEEDED | sed 's/.*\[//' > needed.vendor
 	@-diff needed.vendor needed.ours && echo "NEEDED: identical"

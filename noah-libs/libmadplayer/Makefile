@@ -80,6 +80,7 @@ libmadplayer.so: $(OBJS)
 	$(CC) -shared -nodefaultlibs -o $@ $(OBJS) -lm -lc
 
 check: libmadplayer.so
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@test -n "$(VENDOR)" || { echo "usage: make check VENDOR=<libmadplayer.so>"; exit 1; }
 	@$(READELF) -d libmadplayer.so | grep NEEDED | sed 's/.*\[//;s/\]//' > needed.ours
 	@$(READELF) -d $(VENDOR) | grep NEEDED | sed 's/.*\[//;s/\]//' > needed.vendor

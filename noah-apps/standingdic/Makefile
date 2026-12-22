@@ -75,6 +75,7 @@ standingdic: $(OBJS) $(MOCOBJS)
 		-Wl,-rpath,$(RPATH) -L$(LIBDIR) -L$(SYSLIB) -L$(USRLIB) -L$(QTLIBDIR) $(LIBS)
 
 check: standingdic
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d standingdic | grep NEEDED | sed 's/.*\[//' > needed.ours
 	@$(TC)readelf -d $(VENDOR) | grep NEEDED | sed 's/.*\[//' > needed.vendor
 	@-diff needed.vendor needed.ours && echo "NEEDED: identical"

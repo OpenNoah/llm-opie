@@ -34,6 +34,7 @@ libnmdesktopbase.so.1: nmdesktopbase.o
 		-Wl,-rpath,$(RPATH) -L$(QTDIR)/lib -lqte -lstdc++ -lm -lgcc_s -lc
 
 check: libnmdesktopbase.so.1
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d libnmdesktopbase.so.1 | grep -E 'NEEDED|SONAME|RPATH|RUNPATH' | sed 's/.*(\(.*\)).*\[/\1 [/' > dynamic.ours
 	@$(TC)readelf -d $(VENDOR) | grep -E 'NEEDED|SONAME|RPATH|RUNPATH' | sed 's/.*(\(.*\)).*\[/\1 [/' > dynamic.vendor
 	@diff dynamic.vendor dynamic.ours && echo "NEEDED/SONAME/RPATH: identical"

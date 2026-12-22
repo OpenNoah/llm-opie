@@ -66,6 +66,7 @@ partial: $(filter-out main.o,$(OBJS))
 	$(TC)g++ -shared -nodefaultlibs -o librmanager-partial.so $(filter-out main.o,$(OBJS)) -L$(LIBDIR) -L$(QTLIBDIR) -lqpe -lopiecore2 -lnmui -lqte -lstdc++ -lm -lgcc_s -lc
 
 check: rmanager
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d rmanager | grep NEEDED | sed 's/.*\[//' > needed.ours
 	@$(TC)readelf -d $(VENDOR) | grep NEEDED | sed 's/.*\[//' > needed.vendor
 	@diff needed.vendor needed.ours && echo "NEEDED: identical"

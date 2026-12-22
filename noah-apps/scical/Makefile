@@ -26,6 +26,7 @@ SciCal: main.o
 	$(TC)g++ -nodefaultlibs -o $@ $< -Wl,--no-as-needed -L$(LIBDIR) -L$(QTLIBDIR) $(LIBS) -Wl,--as-needed
 
 check: SciCal
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d SciCal | grep NEEDED | sed 's/.*\[//' > needed.ours
 	@$(TC)readelf -d $(VENDOR) | grep NEEDED | sed 's/.*\[//' > needed.vendor
 	@diff needed.vendor needed.ours && echo "NEEDED: identical"

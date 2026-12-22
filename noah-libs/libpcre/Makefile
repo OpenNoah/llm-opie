@@ -52,6 +52,7 @@ chartables: dftables.c config.h pcre.h pcre_internal.h pcre_maketables.c
 	rm -f dftables
 
 check: libpcre.so
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d libpcre.so | grep -E 'NEEDED|SONAME|RPATH|RUNPATH' | sed 's/.*(\(.*\)).*\[/\1 [/' > dynamic.ours
 	@$(TC)readelf -d $(VENDOR) | grep -E 'NEEDED|SONAME|RPATH|RUNPATH' | sed 's/.*(\(.*\)).*\[/\1 [/' > dynamic.vendor
 	@-diff dynamic.vendor dynamic.ours && echo "NEEDED/SONAME/RPATH: identical"

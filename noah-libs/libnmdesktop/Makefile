@@ -88,6 +88,7 @@ $(TARGET): $(OBJS) $(if $(filter 0,$(NATIVE)),$(if $(wildcard $(VENDORCRT)/crti.
 
 RE = $(TC)readelf
 check: $(TARGET)
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@for f in $(VENDOR):vendor $(TARGET):ours; do \
 	  e=$${f%:*}; t=$${f##*:}; \
 	  $(RE) -d $$e | grep -E 'NEEDED|SONAME|RPATH|RUNPATH' | sed 's/.*(\(.*\)).*\[/\1 [/' > dynamic.$$t; \

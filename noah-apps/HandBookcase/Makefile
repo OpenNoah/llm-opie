@@ -132,6 +132,7 @@ HandBookcase: $(OBJS) $(MOCOBJS) $(COBJS)
 		-Wl,-rpath,$(RPATH) -L$(LIBDIR) -L$(SYSLIB) -L$(USRLIB) -L$(QTLIBDIR) $(LIBS)
 
 check: HandBookcase
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d HandBookcase | grep NEEDED | sed 's/.*\[//' > needed.ours
 	@$(TC)readelf -d $(VENDOR) | grep NEEDED | sed 's/.*\[//' > needed.vendor
 	@-diff needed.vendor needed.ours && echo "NEEDED: identical"

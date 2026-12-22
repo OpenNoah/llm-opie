@@ -22,6 +22,7 @@ librecorder.so.1: librecorder.o
 		-L$(QTLIBDIR) -lqte -lstdc++ -lm -lgcc_s -lc
 
 check: librecorder.so.1
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d librecorder.so.1 | grep NEEDED | sed 's/.*\[//' > needed.ours
 	@$(TC)readelf -DWs librecorder.so.1 | awk 'NR>2 && $$8!="UND" {print $$9}' | sort > exports.ours
 	@$(TC)readelf -DWs $(VENDOR) | awk 'NR>2 && $$8!="UND" {print $$9}' | sort > exports.vendor

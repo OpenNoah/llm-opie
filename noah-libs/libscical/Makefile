@@ -69,6 +69,7 @@ libscical.so: $(OBJS) $(SCIPDIR)/libsciparser.so $(MADDIR)/libmadplayer.so
 		-L$(QTDIR)/lib -lqte -lstdc++ -lm -lgcc_s -lc
 
 check: libscical.so
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d libscical.so | grep NEEDED | sed 's/.*\[//' > needed.ours
 	@$(TC)readelf -d $(VENDOR) | grep NEEDED | sed 's/.*\[//' > needed.vendor
 	@diff needed.vendor needed.ours && echo "NEEDED: identical"

@@ -62,6 +62,7 @@ define check1
 endef
 
 check: $(TARGETS)
+	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	$(call check1,libNETEngine)
 	$(call check1,libNETEngine_EC)
 	$(call check1,libNETEngine_CE)
