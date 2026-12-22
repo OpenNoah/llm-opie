@@ -541,6 +541,7 @@ out:
    -1 if there is none; word, if it has room, gets its headword. Vendor quirk:
    the headword is copied without its NUL. */
 // Residual, 41 lines: the vendor has separate branches for i + 1 and i - 1, this adds 1 or -1; the branch targets follow from that.
+// The harness takes 31 of the 32 branch directions in the vendor's copy with the same output; the other one is the first search returning 0.
 unsigned int NTFuzzySearchIndex(struct FuzzySearchContext *ctx, int backward, unsigned int size,
                                 char *word)
 {

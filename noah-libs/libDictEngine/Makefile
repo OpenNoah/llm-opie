@@ -65,8 +65,8 @@ SRCS += clsfy
 #SRCS += lmec
 SRCS += tj
 SRCS += ox
-#SRCS += cb
-#SRCS += lmdd
+SRCS += cb
+SRCS += lmdd
 SRCS += dictmmap
 
 ifneq ($(ONLY),)

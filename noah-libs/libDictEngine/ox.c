@@ -171,6 +171,7 @@ int OXGetAttrDataByAddr(unsigned int addr, char *buf)
    written as a decimal number between two 1s. Vendor quirk: bits, the length
    of the record, is not used. */
 // Residual, about 30 instructions and the registers: the vendor keeps the addresses of num and buf in variables outside the loop, and pos is set in another block.
+// The harness takes both directions of all 18 branches in the vendor's copy (36 of 36, three made-up dictionaries for the cases the real one never has: a code of length 0, bits without a code, an empty table) with the same output.
 static int OXDecodeText(const char *data, unsigned short endch, char *out, unsigned short bits)
 {
     struct OXNode *nodes;
@@ -374,6 +375,7 @@ out:
    -1 if there is none; word, if it has room, gets its headword. Vendor quirk:
    the headword is copied without its NUL. */
 // Residual, 41 lines: the vendor has separate branches for i + 1 and i - 1, this adds 1 or -1; the branch targets follow from that.
+// The harness takes 29 of the 30 branch directions in the vendor's copy with the same output; the other one is the first search returning 0.
 unsigned int OXFuzzySearchIndex(struct FuzzySearchContext *ctx, int backward, unsigned int size,
                                 char *word)
 {
@@ -553,6 +555,7 @@ void OXUnInit(void)
 /* Makes the list of codes of a table; returns their number, 0 without
    memory. */
 // Residual, 56 lines: 4 instructions, the order of two stores and a load; the rest are registers.
+// The harness takes 28 of the 30 branch directions in the vendor's copy with the same output; the other two need a first offset of 0, which the loops have already skipped.
 static int OXLoadNodes(const char *table, struct OXNode **nodes)
 {
     const char *p;
