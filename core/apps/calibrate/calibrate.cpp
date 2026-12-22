@@ -112,21 +112,21 @@ Calibrate::Calibrate( QWidget* parent, const char * name, WFlags wf ) :
 	// 53.9/46.0, 5.2 — the vendor's .rodata; the double→int casts emit the
 	// FPCR ROUND/FLOOR dance) + np1000cd init + goodcd = np1000cd (NOT cd —
 	// the stored calibration is the SCALED set). np1000cd.screenPoints
-	// mirror cd's pattern with the offsets np1000X/Y and raw W/H mixed in
+	// mirror cd's pattern with the offset np1000Off and raw W/H mixed in
 	// (BottomRight/TopRight use the RAW width — vendor quirk, reproduced).
 	int w = qt_screen->deviceWidth();
 	int h = qt_screen->deviceHeight();
 	np1000W = (int)( w * 71.4 / 61.2 );
 	np1000H = (int)( h * 53.9 / 46.0 );
-	np1000X = (int)( np1000W * 5.2 / 61.2 );
-	np1000Y = 0;
-	np1000cd.screenPoints[ QWSPointerCalibrationData::TopLeft ] = QPoint( np1000X + offset, offset );
-	np1000cd.screenPoints[ QWSPointerCalibrationData::BottomLeft ] = QPoint( np1000X + offset, h + np1000Y - offset );
-	np1000cd.screenPoints[ QWSPointerCalibrationData::BottomRight ] = QPoint( w + np1000X - offset, h + np1000Y - offset );
-	np1000cd.screenPoints[ QWSPointerCalibrationData::TopRight ] = QPoint( w + np1000X - offset, offset );
-	np1000cd.screenPoints[ QWSPointerCalibrationData::Center ] = QPoint( np1000W / 2, np1000H / 2 - np1000Y );
-	np1000cd.xoff = np1000X;
-	np1000cd.yoff = np1000Y;
+	np1000Off.rx() = (int)( np1000W * 5.2 / 61.2 );
+	np1000Off.ry() = 0;
+	np1000cd.screenPoints[ QWSPointerCalibrationData::TopLeft ] = QPoint( np1000Off.x() + offset, offset );
+	np1000cd.screenPoints[ QWSPointerCalibrationData::BottomLeft ] = QPoint( np1000Off.x() + offset, h + np1000Off.y() - offset );
+	np1000cd.screenPoints[ QWSPointerCalibrationData::BottomRight ] = QPoint( w + np1000Off.x() - offset, h + np1000Off.y() - offset );
+	np1000cd.screenPoints[ QWSPointerCalibrationData::TopRight ] = QPoint( w + np1000Off.x() - offset, offset );
+	np1000cd.screenPoints[ QWSPointerCalibrationData::Center ] = QPoint( np1000W / 2, np1000H / 2 - np1000Off.y() );
+	np1000cd.xoff = np1000Off.x();
+	np1000cd.yoff = np1000Off.y();
 	goodcd = np1000cd;
 	reset();
 
