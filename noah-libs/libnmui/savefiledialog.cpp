@@ -49,6 +49,7 @@
 #include <signal.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <qpe/noahrootfs.h>
 
 NMSaveFileView * NMSaveFileDialog::fileView = 0;
 
@@ -81,7 +82,7 @@ void NMSaveFileView::del()
 				tr( "Yes" ), tr( "No" ) ) == 0 ) {
 		for ( QStringList::Iterator it = fl.begin(); it != fl.end(); ++it ) {
 			cmd = "/bin/rm -rf \"" + (*it) + "\"";
-			err = system( cmd.local8Bit() );
+			err = system( NOAH_SHELL_C( cmd.local8Bit() ) );
 			if ( err != 0 ) {
 				QMessageBox::warning( this, tr( "Delete" ), tr( "Delete failed!" ),
 					tr( "Ok" ) );
@@ -269,7 +270,7 @@ void NMSaveFileView::paste()
 		// Directories are copied recursively with cp.
 		if ( QFileInfo( (*it) ).isDir() ) {
 			cmd = "/bin/cp -fpR \"" + (*it) + "\" " + "\"" + dest + "\"";
-			err = system( cmd.local8Bit() );
+			err = system( NOAH_SHELL_C( cmd.local8Bit() ) );
 		} else if ( !copyFile( dest, (*it) ) ) {
 			err = -1;
 		} else {
@@ -393,7 +394,7 @@ void NMSaveFileView::newFolder()
 		nd.sprintf( "%s/NewFolder (%d)", (const char *) currentDir, t++ );
 	}
 
-	if ( mkdir( (const char *) nd, 0777 ) != 0 ) {
+	if ( mkdir( NOAH_PATH_C( (const char *) nd ), 0777 ) != 0 ) {
 		QMessageBox::warning( this, tr( "New folder" ),
 			tr( "Folder creation failed!" ),
 			tr( "Ok" ) );
@@ -508,7 +509,7 @@ void NMSaveFileView::generateDir( const QString & dir )
 
 	// Watch the directory (dnotify, signal SIGRTMIN+1, see NMSaveFileDialog::init). The
 	// descriptor is never closed and is not checked (vendor quirks).
-	fd = open( path.local8Bit(), O_RDONLY );
+	fd = open( NOAH_PATH_C( path.local8Bit() ), O_RDONLY );
 	fcntl( fd, F_SETSIG, SIGRTMIN + 1 );
 	fcntl( fd, F_NOTIFY, DN_DELETE | DN_CREATE | DN_RENAME );
 }
@@ -675,14 +676,14 @@ QPixmap NMSaveFileItem::drawThumbnail( const QFileInfo & file )
 
 		if ( !cachedFile.dir().exists() ) {
 			QString cmd = "/bin/mkdir -p \"" + cachedFile.dirPath() + "\"";
-			system( cmd.local8Bit() );
+			system( NOAH_SHELL_C( cmd.local8Bit() ) );
 		}
 
 		if ( thumb.save( cachedFile.filePath(), QPixmap::imageFormat( file.filePath() ), 70 ) ) {
 			// make thumbnail modify time the same as the image
 			QString cmd = "/bin/touch -r \"" + file.filePath() + "\" " +
 				"\"" + cachedFile.filePath() + "\"";
-			system( cmd.local8Bit() );
+			system( NOAH_SHELL_C( cmd.local8Bit() ) );
 		}
 
 		return thumb;
@@ -731,7 +732,7 @@ bool NMSaveFileItem::rename( const QString & name )
 			return TRUE;
 	}
 
-	if ( ::rename( oldpath.local8Bit(), newpath.local8Bit() ) != 0 )
+	if ( ::rename( NOAH_PATH_C( oldpath.local8Bit() ), NOAH_PATH_C( newpath.local8Bit() ) ) != 0 )
 		return FALSE;
 	else
 		return TRUE;
@@ -822,9 +823,9 @@ void NMSaveFileView::cut()
 	newflist.clear();
 
 	cmd = "rm -rf " + cd;
-	system( cmd.local8Bit() );
+	system( NOAH_SHELL_C( cmd.local8Bit() ) );
 	cmd = "mkdir " + cd;
-	system( cmd.local8Bit() );
+	system( NOAH_SHELL_C( cmd.local8Bit() ) );
 
 	// The names of the files to cut.
 	NMSaveFileItem * item;
@@ -849,7 +850,7 @@ void NMSaveFileView::cut()
 		newflist += dest;
 
 		cmd = "/bin/mv -f \"" + (*it) + "\" " + "\"" + dest + "\"";
-		err = system( cmd.local8Bit() );
+		err = system( NOAH_SHELL_C( cmd.local8Bit() ) );
 
 		if ( err != 0 ) {
 			QMessageBox::warning( this, tr( "Cut file" ), tr( "Cut failed!" ),
@@ -1013,7 +1014,7 @@ int NMSaveFileItem::launch()
 void NMSaveFileView::copy()
 {
 	// Cut files are not kept any longer than necessary.
-	system( "rm -rf /tmp/qpemoving" );
+	system( NOAH_SHELL_C( "rm -rf /tmp/qpemoving" ) );
 
 	NMSaveFileItem * i;
 
@@ -1116,7 +1117,7 @@ void NMSaveFileDialog::ButtonClicked( WindowDecorationInterface::Button button )
 void NMSaveFileDialog::cleanUp()
 {
 	QString cmd = "rm -rf /tmp/filebrowserThumbnailCache";
-	system( cmd.local8Bit() );
+	system( NOAH_SHELL_C( cmd.local8Bit() ) );
 }
 
 
@@ -1214,8 +1215,8 @@ bool NMSaveFileView::copyFile( const QString & dest, const QString & src )
 	}
 
 	// Set file permissions
-	if ( stat( (const char *) src, &status ) == 0 ) {
-		chmod( (const char *) dest, status.st_mode );
+	if ( stat( NOAH_PATH_C( (const char *) src ), &status ) == 0 ) {
+		chmod( NOAH_PATH_C( (const char *) dest ), status.st_mode );
 	}
 
 	return success;

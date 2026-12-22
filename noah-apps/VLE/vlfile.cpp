@@ -41,6 +41,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <qpe/noahrootfs.h>
 
 /* GBK byte literals (vendor .rodata) */
 #define GBK_CAPTION     "\xb5\xe7\xd1\xa7\xca\xb5\xd1\xe9\xca\xd2"
@@ -106,9 +107,9 @@ void cleanMountNode()                 /* @0x4c2744 */
     char buf[500];      /* the vendor frame (536 B) fits 500-504, not 512
                            (2026-12-18) */
     sprintf(buf, "umount %s*", gs_isonode.latin1());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     sprintf(buf, "rm -rf %s*", gs_isonode.latin1());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     losetuploop();
 }
 
@@ -116,7 +117,7 @@ void createMountRoot()                /* @0x4c281c */
 {
     char buf[500];      /* as in cleanMountNode */
     sprintf(buf, "mkdir -p %s", gs_isonode.latin1());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
 }
 
 void readRecentFromFile()             /* @0x4c2890 */
@@ -162,7 +163,7 @@ public:
         saveRecentToFile();
         char buf[500];  /* the vendor frame (552 B) fits 497..504 */
         sprintf(buf, "rm -rf %s*", VLE_TEMP_DIR.latin1());
-        system(buf);
+        system(NOAH_SHELL_C( buf ));
     }
 };
 

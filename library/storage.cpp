@@ -26,6 +26,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include "noahrootfs.h"
 
 #if defined(_OS_LINUX_) || defined(Q_OS_LINUX)
 #include <sys/vfs.h>
@@ -416,7 +417,7 @@ void FileSystem::update()
 {
 #if defined(_OS_LINUX_) || defined(Q_OS_LINUX)
     struct statfs fs;
-    if ( !statfs( fspath.latin1(), &fs ) )
+    if ( !statfs( NOAH_PATH_C( fspath.latin1() ), &fs ) )
     {
         blkSize = fs.f_bsize;
         totalBlks = fs.f_blocks;

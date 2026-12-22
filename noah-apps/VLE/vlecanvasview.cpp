@@ -11,6 +11,7 @@
  * QMouseEvent come from qevent.h via qwidget.h.) */
 #include <qstringlist.h>  /* QStringList (saveToFile/openFromFile's lists) */
 #include <qimage.h>       /* QImage (the blob load/save) */
+#include <qpe/noahrootfs.h>
 #include <qpopupmenu.h>
 #include "vlpainter.h"    /* VLPainter : QPainter (do_found_lian1's wire) */
 #include <qpen.h>         /* QPen (the wire pen) */
@@ -4648,7 +4649,7 @@ void saveDataToFile(const QString& path, QStringList& list);
 void VLECanvasView::saveToFile(const QString& listFile, const char* blobFile)
 {
     if (blobFile) {
-        FILE* f1 = fopen(blobFile, "wb");
+        FILE* f1 = fopen(NOAH_PATH_C( blobFile ), "wb");
         long size = 0;
         char tmp[16] = "/tmp/tmpimg.png";
         if (f1) {
@@ -4656,7 +4657,7 @@ void VLECanvasView::saveToFile(const QString& listFile, const char* blobFile)
                 if (pic[i].flag == 0)
                     break;
                 pic[i].img->save(QString(tmp), "PNG");
-                FILE* f2 = fopen(tmp, "rb");
+                FILE* f2 = fopen(NOAH_PATH_C( tmp ), "rb");
                 if (!f2)
                     break;
                 fseek(f2, 0, SEEK_END);
@@ -4672,7 +4673,7 @@ void VLECanvasView::saveToFile(const QString& listFile, const char* blobFile)
                 free(buf);
             }
             fclose(f1);
-            remove(tmp);
+            remove(NOAH_PATH_C( tmp ));
         }
     }
     /* THE TAIL @0x541d08 */
@@ -4694,7 +4695,7 @@ void VLECanvasView::openFromFile(const QString& listFile, const char* blobFile)
     readDataFromFile(listFile, list);
     readDataList(list);
     if (blobFile) {
-        FILE* f = fopen(blobFile, "rb");
+        FILE* f = fopen(NOAH_PATH_C( blobFile ), "rb");
         int size = 0;
         if (f) {
             for (int k = 0; k < 200; k++) {

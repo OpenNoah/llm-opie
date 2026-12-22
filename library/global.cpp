@@ -26,6 +26,7 @@
 #include <qpe/global.h>
 #include <qpe/qdawg.h>
 #include <qpe/qpeapplication.h>
+#include "noahrootfs.h"
 #include <qpe/resource.h>
 #include <qpe/storage.h>
 #include <qpe/applnk.h>
@@ -363,7 +364,7 @@ void Global::createDocDir()
 {
     if ( !docDirCreated ) {
     docDirCreated = TRUE;
-    mkdir( QPEApplication::documentDir().latin1(), 0755 );
+    mkdir( NOAH_PATH_C( QPEApplication::documentDir().latin1() ), 0755 );
     }
 }
 
