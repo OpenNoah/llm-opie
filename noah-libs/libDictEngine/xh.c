@@ -1133,7 +1133,7 @@ int XH_CompareWord(const char *a, const char *b)
 /* Binary search in table. Returns the first entry with that headword; without
    one, -1, or with flag 0 the next one. Vendor quirk: 0 as well if a record
    can't be read. */
-// Residual, 22 lines: the place of the return -1 and which of two registers with the same value (mid, the result) is used.
+// Residual, 24 lines: the place of the return -1 and which of two registers with the same value (mid, the result) is used.
 static int XHSearch(const char *word, int flag, int count, const char *table)
 {
     char head[XH_WORD_SIZE];

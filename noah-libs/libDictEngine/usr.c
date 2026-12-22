@@ -126,11 +126,10 @@ static inline void UsrCopy(FILE *g, FILE *f, int n, int step, char *buf)
    checked against the size of the local copies; an entry shorter than 5 bytes
    in a damaged file makes the length for fread negative (Usr_DelWord and the
    functions that read have the same). */
-/* Residual, 112 lines: the stack slots of the pointers to text, head and
-   phonetics, the order of the arguments' loads before the fwrite calls, the
-   struct names (three arrays in the vendor's: 6 lines less, but the overlap
-   would depend on the compiler), and
-   the order of the two tests at the end of UsrCopy's loop. Checked with the
+/* Residual, 106 lines: the stack slots of the pointers to text, head and
+   phonetics, the order of the arguments' loads before the fwrite calls, and
+   the order of the two tests at the end of UsrCopy's loop. Checked by reading
+   both disassemblies, every block paired, and with the
    harness: files compared byte by byte after about 1000 calls, with 1999 to
    2001 and 3999 to 4001 bytes to copy, damaged files and failing mallocs. */
 int Usr_AddWord(const struct UsrWord *word, unsigned short *index)
@@ -182,7 +181,7 @@ int Usr_AddWord(const struct UsrWord *word, unsigned short *index)
             struct {
                 char name[5];
                 char version[5];
-                char type[7];
+                char type[6];
             } names;
             unsigned short zero;
             unsigned char end;
@@ -198,7 +197,11 @@ int Usr_AddWord(const struct UsrWord *word, unsigned short *index)
             memset(names.version, 0, sizeof(names.version));
             zero = 0;
             strcpy(names.name, "Noah");
-            memcpy(names.type, "USRDIC", 7);
+#if __GNUC__ > 4
+            memcpy(names.type, "USRDIC", 6);
+#else
+            memcpy(names.type, "USRDIC", 7);    /* Vendor quirk: the 0 goes behind the struct (phonetics, not set yet) */
+#endif
             memcpy(names.version, "V1.00", 6);
             rewind(f);
             fwrite(names.name, 5, 1, f);

@@ -536,11 +536,6 @@ unsigned char NEC_GetDuplicatedEntryByIndex(unsigned int index, struct NecEntry 
 
 /* The next (back: previous) match of ctx; buf gets its headword (without its
    end) if it fits. Returns its index, -1 if there is none. */
-/* Residual, 45 lines: the vendor has separate branches for i + 1 and i - 1,
-   this adds 1 or -1; the branch targets follow from that. Checked: 31 of 34
-   branch directions run in the harness, identical; not run: the
-   end of the dictionary, a word longer than size when the highest index does
-   not change, and the first match on the way back. */
 unsigned int NEC_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsigned int size, char *buf)
 {
     unsigned int index;
@@ -562,10 +557,7 @@ unsigned int NEC_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsi
         index = ctx->current - 1;
     }
     i = index;
-    while (1) {
-        memset(head, 0, sizeof(head));
-        if (NEC_GetHeadwordByIndex(i, sizeof(head), head) == 0)
-            return -1;
+    while (memset(head, 0, sizeof(head)), NEC_GetHeadwordByIndex(i, sizeof(head), head) != 0) {
         memset(word, 0, sizeof(word));
         memcpy(word, head, sizeof(word));
         option = GetSortHeadWordOption();
@@ -589,8 +581,12 @@ unsigned int NEC_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsi
                 memcpy(buf, head, len);
             return i;
         }
-        i += back ? -1 : 1;
+        if (back == 0)
+            i++;
+        else
+            i--;
     }
+    return -1;
 }
 
 int NEC_GetDerivativeAttr(unsigned int offset, unsigned char *attr)

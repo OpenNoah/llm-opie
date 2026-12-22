@@ -228,7 +228,6 @@ int SRCH_CheckIniFileIsExist(void)
 }
 
 /* Stops a search (of another thread). */
-/* Residual, 4 lines: only s_srchStop's address, not the code. */
 void SRCH_GiveUpSearch(void)
 {
     if (!s_srchInit) {
@@ -446,7 +445,6 @@ static void SrchLoadList(void)
     fclose(f);
 }
 
-/* Residual, 4 lines: a filled delay slot. */
 static void SrchAddNode(const char *path)
 {
     if (path == 0) {
@@ -463,8 +461,8 @@ static void SrchAddNode(const char *path)
     s_srchCur = s_srchTail;
     if (s_srchHead == 0) {
         s_srchHead = s_srchNode;
-        s_srchHead->index = 0;
-        s_srchCur = s_srchHead;
+        s_srchCur = s_srchNode;
+        s_srchNode->index = 0;
     } else {
         if (s_srchCur == 0)
             return;
@@ -508,7 +506,6 @@ static void SrchFreeList(void)
    other records are written without their dates' bytes, so that the new file has
    the wrong size and is dropped unless there was only one record: the file is
    gone, its record is not; the files stay open if index is too big. */
-/* Residual, 2 lines: order of a comparison's operands. */
 int SRCH_DeleteFilePathFromIniFile(unsigned short index)
 {
     unsigned int count = 0;
@@ -517,7 +514,7 @@ int SRCH_DeleteFilePathFromIniFile(unsigned short index)
     char path[SRCH_PATH_LEN];
     struct SrchRecord record;
     unsigned int i;
-    int size;
+    unsigned int size;
     int newSize;
     FILE *f;
     FILE *g;
@@ -584,7 +581,6 @@ int SRCH_DeleteFilePathFromIniFile(unsigned short index)
 /* Is meant to drop the records of files that are not there. Vendor bug: the
    number is written at the end of the new file instead of at 4 (the seek is in
    the other one), so that the size is wrong and nothing is changed. */
-/* Residual, 10 lines: the two calls at the end are not merged. */
 void SRCH_TrimFilePath(void)
 {
     unsigned int count = 0;
@@ -650,10 +646,11 @@ void SRCH_TrimFilePath(void)
         remove(s_srchFile);
         rename(s_srchTmpFile, s_srchFile);
         printf("========trim file path succeed !===========\n");
-    } else {
-        remove(s_srchTmpFile);
-        printf("========trim file path fail !===========\n");
+        SrchSync();
+        return;
     }
+    remove(s_srchTmpFile);
+    printf("========trim file path fail !===========\n");
     SrchSync();
 }
 
@@ -666,7 +663,6 @@ static void SrchSync(void)
 
 /* num records from index on into list, which has room for *size of them; *size
    becomes their number, which is also returned. */
-/* Residual, 2 lines: order of an addition's operands. */
 unsigned short SRCH_GetFileList(unsigned short index, unsigned short num, struct SrchRecord *list, unsigned int *size)
 {
     unsigned int count = 0;
@@ -711,7 +707,7 @@ unsigned short SRCH_GetFileList(unsigned short index, unsigned short num, struct
         fclose(f);
         return 0;
     }
-    if (index + n > count)
+    if (index + (int)n > count)
         n = count - index;
     fseek(f, index * sizeof(*list), SEEK_CUR);
     memset(list, 0, max * sizeof(*list));

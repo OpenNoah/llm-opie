@@ -478,10 +478,6 @@ int ABBREV_GetEntryByIndex(unsigned int index, struct AbbEntry *entry)
 
 /* The next (back: previous) match of ctx; buf gets its headword if it fits.
    Returns its index, -1 if there is none. */
-/* Residual, 47 lines: the vendor has separate branches for i + 1 and i - 1,
-   this adds 1 or -1; the branch targets follow from that. Checked: 35 of 36
-   branch directions are run (the other cannot occur) and the harness output
-   is the same. */
 unsigned int ABBREV_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsigned int size,
                                      char *buf)
 {
@@ -502,10 +498,7 @@ unsigned int ABBREV_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, u
         index = ctx->current - 1;
     }
     i = index;
-    for (;;) {
-        memset(head, 0, sizeof(head));
-        if (ABBREV_GetHeadwordByIndex(i, sizeof(head), head))
-            return -1;
+    while (memset(head, 0, sizeof(head)), ABBREV_GetHeadwordByIndex(i, sizeof(head), head) == 0) {
         memset(word, 0, sizeof(word));
         memcpy(word, head, sizeof(word));
         AbbPreprocHeadword(word);
@@ -526,8 +519,12 @@ unsigned int ABBREV_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, u
                 memcpy(buf, head, len);
             return i;
         }
-        i += back ? -1 : 1;
+        if (back == 0)
+            i++;
+        else
+            i--;
     }
+    return -1;
 }
 
 /* Returns 0; 1 without a dictionary, else ABBREV_EXGetEntryByIndex's error. */
@@ -629,10 +626,10 @@ static int AbbCompareIndex(unsigned int index, const char *word);
 /* Binary search with compare(index, word); -1 if word is not there and
    nearest is not 1. */
 static unsigned int AbbSearch(const char *word, unsigned int last, int nearest,
-                             int (*compare)(unsigned int index, const char *word))
+                             int (*compare)(unsigned int index, const void *word))
 {
-    unsigned int lo;
     unsigned int hi;
+    unsigned int lo;
     unsigned int mid;
     int r;
 
@@ -679,9 +676,6 @@ static unsigned int AbbSearch(const char *word, unsigned int last, int nearest,
 
 /* The index of word (nearest == 1: or of the word after its place), -1 if
    there is none. Returns 0, 1 without a dictionary. */
-/* Residual, 53 lines: registers, and one copy of the address of the compare
-   function. Checked: 38 of 40 branch directions are run (the others cannot
-   occur) and the harness output is the same. */
 int ABBREV_GetIndexByHeadword(const char *word, int nearest, unsigned int *index)
 {
     unsigned int i;
@@ -689,7 +683,7 @@ int ABBREV_GetIndexByHeadword(const char *word, int nearest, unsigned int *index
 
     if (s_abb == 0)
         return 1;
-    i = AbbSearch(word, s_abb->offCount - 1, nearest, AbbCompareIndex);
+    i = AbbSearch(word, s_abb->offCount - 1, nearest, (void *)AbbCompareIndex);
     if (i == -1) {
         *index = -1;
         return 0;
@@ -799,19 +793,16 @@ int ABBREV_EngineUninit(void)
    comma, drops & ' ( ) - . / and folds case. Vendor quirk: 0xa2 should start a
    two-byte character that is dropped or kept as it is, but the unsigned value
    never equals '\xa2' (negative), so its bytes are handled as characters. */
-/* Residual, 2 lines: the operand order of one addu. Checked: all branch
-   directions outside the dead 0xa2 part are run but one (no characters to
-   drop), and the harness output is the same. */
 void AbbPreprocHeadword(char *s)
 {
-    int n1;
-    int n2;
+    int n1 = 0;
+    int n2 = 0;
     int len;
-    int i;
+    int i = 0;
     int j;
-    int k;
+    int k = 0;
     char c;
-    unsigned char u;
+    unsigned char u = 0;
 
     n1 = strlen((const char *)s_drop);
     n2 = strlen(s_drop2);

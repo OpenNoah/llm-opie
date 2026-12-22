@@ -467,10 +467,6 @@ int EE_GetEntryByIndex(unsigned int index, struct EEEntry *entry)
 
 /* The next (back: previous) match of ctx; buf gets its headword if it fits.
    Returns its index, -1 if there is none. */
-/* Residual, 47 lines: the vendor has separate branches for i + 1 and i - 1,
-   this adds 1 or -1; the branch targets follow from that. Checked: 35 of 36
-   branch directions are run (the other cannot occur) and the harness output
-   is the same. */
 unsigned int EE_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsigned int size,
                                  char *buf)
 {
@@ -491,10 +487,7 @@ unsigned int EE_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsig
         index = ctx->current - 1;
     }
     i = index;
-    for (;;) {
-        memset(head, 0, sizeof(head));
-        if (EE_GetHeadwordByIndex(i, sizeof(head), head))
-            return -1;
+    while (memset(head, 0, sizeof(head)), EE_GetHeadwordByIndex(i, sizeof(head), head) == 0) {
         memset(word, 0, sizeof(word));
         memcpy(word, head, sizeof(word));
         XXPreprocHeadword(word);
@@ -515,8 +508,12 @@ unsigned int EE_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsig
                 memcpy(buf, head, len);
             return i;
         }
-        i += back ? -1 : 1;
+        if (back == 0)
+            i++;
+        else
+            i--;
     }
+    return -1;
 }
 
 /* Returns 0; 1 without a dictionary, else EE_EXGetEntryByIndex's error. */
@@ -618,7 +615,7 @@ static int EECompareIndex(unsigned int index, const char *word);
 /* Binary search with compare(index, word); -1 if word is not there and
    nearest is not 1. */
 static unsigned int EESearch(const char *word, unsigned int last, int nearest,
-                             int (*compare)(unsigned int index, const char *word))
+                             int (*compare)(unsigned int index, const void *word))
 {
     unsigned int lo;
     unsigned int hi;
@@ -631,9 +628,11 @@ static unsigned int EESearch(const char *word, unsigned int last, int nearest,
         return 0;
     if (last == 0)
         return 0;
-    if (compare(0, word) > 0 && nearest == 0)
+    r = compare(0, word);
+    if (r > 0 && nearest == 0)
         return -1;
-    if (compare(last, word) < 0 && nearest == 0)
+    r = compare(last, word);
+    if (r < 0 && nearest == 0)
         return -1;
     lo = 0;
     hi = last;
@@ -661,9 +660,6 @@ static unsigned int EESearch(const char *word, unsigned int last, int nearest,
 
 /* The index of word (nearest == 1: or of the word after its place), -1 if
    there is none. Returns 0, 1 without a dictionary. */
-/* Residual, 48 lines: registers, and one copy of the address of the compare
-   function. Checked: 35 of 36 branch directions are run (the other cannot
-   occur) and the harness output is the same. */
 int EE_GetIndexByHeadword(const char *word, int nearest, unsigned int *index)
 {
     unsigned int i;
@@ -671,7 +667,7 @@ int EE_GetIndexByHeadword(const char *word, int nearest, unsigned int *index)
 
     if (s_ee == 0)
         return 1;
-    i = EESearch(word, s_ee->offCount - 1, nearest, EECompareIndex);
+    i = EESearch(word, s_ee->offCount - 1, nearest, (void *)EECompareIndex);
     if (i == -1) {
         *index = -1;
         return 0;

@@ -96,22 +96,23 @@ int OXInit(const char *file);
 /* Decodes text up to endch. After the headword, the attribute position is
    written as a decimal number between two 1s. Vendor quirk: bits, the length
    of the record, is not used. */
-// Residual, about 30 instructions and the registers: the vendor keeps the addresses of num and buf in variables outside the loop, and pos is set in another block.
-// The harness takes both directions of all 18 branches in the vendor's copy (36 of 36, three made-up dictionaries for the cases the real one never has: a code of length 0, bits without a code, an empty table) with the same output.
+/* Residual, 226 lines, about 30 instructions and the registers: the vendor keeps
+   the addresses of num and buf in variables outside the loop, and pos is set in
+   another block. */
 static int OXDecodeText(const char *data, unsigned short endch, char *out, unsigned short bits)
 {
     struct OXNode *nodes;
-    struct OXNode *other;
     struct OXNode *tmp;
     unsigned int count;
     unsigned int pos;
+    int len;
     unsigned int p;
     unsigned int k;
     unsigned int i;
     unsigned short field;
+    struct OXNode *other;
     unsigned int num;
     char buf[12];
-    int len;
 
     nodes = g_ptGlbVar->nodes1;
     other = g_ptGlbVar->nodes2;
@@ -461,8 +462,6 @@ int OXGetWordContentByIndex(unsigned int index, struct OXEntry *entry)
 /* The next entry (backward: the previous one) that matches a wildcard search,
    -1 if there is none; word, if it has room, gets its headword. Vendor quirk:
    the headword is copied without its NUL. */
-// Residual, 41 lines: the vendor has separate branches for i + 1 and i - 1, this adds 1 or -1; the branch targets follow from that.
-// The harness takes 29 of the 30 branch directions in the vendor's copy with the same output; the other one is the first search returning 0.
 unsigned int OXFuzzySearchIndex(struct FuzzySearchContext *ctx, int backward, unsigned int size,
                                 char *word)
 {
@@ -483,10 +482,7 @@ unsigned int OXFuzzySearchIndex(struct FuzzySearchContext *ctx, int backward, un
         index = ctx->current - 1;
     }
     i = index;
-    while (1) {
-        memset(head, 0, sizeof(head));
-        if (OXGetWordByIndex(i, head, sizeof(head)) != 1)
-            return -1;
+    while (memset(head, 0, sizeof(head)), OXGetWordByIndex(i, head, sizeof(head)) == 1) {
         memset(copy, 0, sizeof(copy));
         OXConvertString(copy, head);
         if (StartsWith(copy, ctx->prefix) == 0) {
@@ -506,8 +502,12 @@ unsigned int OXFuzzySearchIndex(struct FuzzySearchContext *ctx, int backward, un
                 memcpy(word, head, len);
             return i;
         }
-        i += backward ? -1 : 1;
+        if (backward == 0)
+            i++;
+        else
+            i--;
     }
+    return -1;
 }
 
 /* Binary search for word, both sides as OXConvertString makes them. *index:
@@ -660,8 +660,8 @@ unsigned short OXGetWordListByIndex(unsigned int index, unsigned short count, ch
 static int OXLoadNodes(const char *table, struct OXNode **nodes)
 {
     const char *p;
-    const char *q;
     struct OXNode *node;
+    const char *q;
     unsigned short offset;
     unsigned int first;
     int count;
@@ -721,7 +721,6 @@ static int OXLoadNodes(const char *table, struct OXNode **nodes)
 /* The headword src in the form the input is compared with: small letters,
    without ' ( ) - . / [ ] ` ~, up to the first , or ;. Kana and other double
    bytes that stand for accented letters become the plain ones. */
-// Residual, 33 lines: 4 instructions and the branch targets that follow: which of them fill the delay slots at the end of the loop.
 void OXConvertString(char *dst, const char *src)
 {
     unsigned char c;
@@ -731,7 +730,6 @@ void OXConvertString(char *dst, const char *src)
         c = *src;
         if (c >= 'A' && c <= 'Z') {
             *p = c + 32;
-            p++;
         } else if ((c >= '\'' && c <= ')') || *src == '-' || *src == '.' || *src == '/' || *src == '['
                    || *src == ']' || *src == '`' || *src == '~') {
             src++;
@@ -761,19 +759,16 @@ void OXConvertString(char *dst, const char *src)
                 *p = 'a';
                 break;
             }
-            p++;
         } else if (c == 0xa2) {
             src++;
             *p = *src - 0x40;
-            p++;
         } else if (c == 0xf8) {
             src++;
             *p = *src - 0x72;
-            p++;
         } else {
             *p = *src;
-            p++;
         }
+        p++;
         src++;
     }
 }

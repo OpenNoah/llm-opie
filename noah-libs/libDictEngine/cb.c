@@ -529,7 +529,7 @@ int CBGetDirAttrContentByIndex(unsigned int addr, char *out)
 }
 
 /* Fills names, one for each attribute (up to 64). */
-// Residual, 14 lines: the place of the header's address among the arguments, and the order of two additions.
+/* Residual, 4 lines: the order of two additions at the end of the last loop. */
 int CBGetAttrNameByIndex(struct CBAttrName *names)
 {
     int size = CB_NAMES_SIZE;
@@ -543,8 +543,9 @@ int CBGetAttrNameByIndex(struct CBAttrName *names)
     char buf[size];
 
     /* Vendor quirk: only 4 bytes are cleared. */
+    pos = s_cbHeader.names;
     memset(buf, 0, 4);
-    fseek(s_cbFile, s_cbHeader.names + 1, SEEK_SET);
+    fseek(s_cbFile, pos + 1, SEEK_SET);
     fread(buf, 1, size, s_cbFile);
     pos = 0;
     n = 0;

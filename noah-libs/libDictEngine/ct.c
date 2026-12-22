@@ -146,15 +146,13 @@ static int CTGetOffset(unsigned short index)
     return *(int *)((struct CTBlock *)s_ct->entries)[block].entry[pos].off;
 }
 
-/* Residual, 2 lines: an andi with 0xffff where the vendor has a move.
-   Checked: the harness output is the same (synthetic data). */
 static unsigned short CTGetWords(unsigned short index, short n, unsigned short *buf,
                                  unsigned short *bytes)
 {
     unsigned short block;
     unsigned short pos;
     unsigned short num;
-    int num2 = 0;
+    unsigned short num2 = 0;
     unsigned short i;
     unsigned short first;
     unsigned int cur;
@@ -195,7 +193,7 @@ static unsigned short CTGetWords(unsigned short index, short n, unsigned short *
         p++;
         q++;
     }
-    *bytes = num * 2;
+    *bytes = num * sizeof(*buf);
     num2 = num;
     return num2;
 }

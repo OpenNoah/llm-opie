@@ -273,15 +273,13 @@ static int ZnbdcConfigFinal(void)
 }
 
 /* Opens the configuration; one of the wrong size is replaced. */
-/* Residual, 6 lines (in ZNBDC_DictInit, where it is inlined): where i and n
-   are cut to 16 bits, and the operand order of one beq. */
 static int ZnbdcConfigInit(const char *file)
 {
     FILE *fp;
-    long size;
-    unsigned short n;
-    unsigned int len;
     int i;
+    unsigned short n;
+    int len;
+    long size;
     unsigned char ok;
 
     if (s_config && s_config->inited)
@@ -335,8 +333,8 @@ static int ZnbdcConfigInit(const char *file)
 }
 
 /* grade: FenJDict.bin, fjxx: GradeLearn.bin, config: ZNBDCMemory.ini. Returns
-   1, 0 on failure. Residual, 10 lines: the order of two li, the place of one
-   mask with 0xffff and the operand order of one beq. */
+   1, 0 on failure. Residual, 4 lines, in ZnbdcConfigInit, which is inlined
+   here: the vendor cuts the grade to 16 bits, this the number of teams. */
 int ZNBDC_DictInit(const char *grade, int unused, const char *fjxx, const char *config)
 {
     int r;

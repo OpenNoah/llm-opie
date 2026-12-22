@@ -89,19 +89,6 @@ int Nkb_FuzzySearchInit(const char *word, struct FuzzySearchContext *ctx);
 int Nkb_DictFinal(void);
 int Nkb_DictInit(const char *file);
 
-static unsigned char NkbReadByte(const unsigned char *data, unsigned int *pos)
-{
-    unsigned char b = 0;
-    int i;
-
-    for (i = 7; i >= 0; i--) {
-        if (NKB_BIT(data, *pos))
-            b |= 1 << i;
-        (*pos)++;
-    }
-    return b;
-}
-
 /* Returns 0 or an error number. Vendor quirks: a dictionary that is open is
    forgotten, not closed; fp is not closed if there is no memory. */
 int Nkb_DictInit(const char *file)
@@ -238,14 +225,19 @@ static int NkbSeekEntry(unsigned int off)
 }
 
 /* A 32-bit value, the lowest byte first; *value has to be 0. */
-/* Residual, 2 lines: the operand order of one addu. */
 static void NkbReadLong(const unsigned char *data, unsigned int *pos, unsigned int *value)
 {
-    int i;
     unsigned char b;
+    int i;
+    int j;
 
     for (i = 0; i < 4; i++) {
-        b = NkbReadByte(data, pos);
+        b = 0;
+        for (j = 7; j >= 0; j--) {
+            if (NKB_BIT(data, *pos))
+                b |= 1 << j;
+            (*pos)++;
+        }
         *value |= b << (i * 8);
     }
 }
@@ -371,14 +363,12 @@ unsigned int Nkb_GetEntryCount(void)
 /* The words of the entries from index - before to before index + after; list
    has place for max. Returns their number, 0 on failure. Vendor quirk: only
    max bytes of list are cleared. */
-/* Residual, 8 lines: the place of the two increments. */
 int Nkb_GetWordlistByIndex(unsigned int index, unsigned int before, unsigned int after, unsigned int max,
                            struct NkbWord *list)
 {
     unsigned int i;
     unsigned int end;
     unsigned int count;
-    struct NkbWord *p;
     int n;
     int r;
 
@@ -395,14 +385,12 @@ int Nkb_GetWordlistByIndex(unsigned int index, unsigned int before, unsigned int
         i = end;
     memset(list, 0, max);
     n = 0;
-    p = list;
     for (; i < end; i++) {
-        r = Nkb_GetHeadwordByIndex(i, 0xff, p->word);
-        p->index = i;
+        r = Nkb_GetHeadwordByIndex(i, 0xff, list[n].word);
+        list[n].index = i;
         if (r == 0)
             break;
         n++;
-        p++;
     }
     return n;
 }
@@ -519,9 +507,6 @@ int Nkb_GetAttrByAddrOffset(int type, unsigned int off, struct NkbText **list)
 
 /* The next (back: previous) match of ctx; buf gets size bytes (at most 0xff)
    of its headword buffer. Returns its index, -1 if there is none. */
-/* Residual, 43 lines: the vendor has separate branches for i + 1 and i - 1,
-   ours one with a selected step. The harness takes 29 of the vendor's 32
-   branch directions. */
 unsigned int Nkb_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsigned int size, char *buf)
 {
     unsigned int index;
@@ -541,10 +526,7 @@ unsigned int Nkb_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsi
         index = ctx->current - 1;
     }
     i = index;
-    while (1) {
-        memset(head, 0, sizeof(head));
-        if (NkbGetHeadword(i, sizeof(head), head) == 0)
-            return -1;
+    while (memset(head, 0, sizeof(head)), NkbGetHeadword(i, sizeof(head), head) != 0) {
         memset(word, 0, sizeof(word));
         memcpy(word, head, sizeof(word));
         GetSortHeadWordOption();
@@ -567,8 +549,12 @@ unsigned int Nkb_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsi
                 memcpy(buf, head, size);
             return i;
         }
-        i += back ? -1 : 1;
+        if (back == 0)
+            i++;
+        else
+            i--;
     }
+    return -1;
 }
 
 /* Returns 0, also if no dictionary is open, or -1 on failure. Vendor quirk:
@@ -616,9 +602,6 @@ int Nkb_GetTestByIndex(unsigned int index, struct NkbText *test)
    nearest == 1 the place after it. Vendor quirk: without entries (also if no
    dictionary is open) hi starts at -1, lo + hi overflows and the search never
    ends. */
-/* Residual, 26 lines: the order of the blocks at the end of the loop. The
-   harness takes 24 of the vendor's 28 branch directions here; the others are
-   the headword that cannot be read and the loop running out at its bottom. */
 static unsigned int NkbSearch(const char *word, int nearest)
 {
     char head[0xff] = "";
@@ -652,9 +635,7 @@ static unsigned int NkbSearch(const char *word, int nearest)
                     break;
                 found = i;
             }
-            if (found == 0)
-                found = mid;
-            return found;
+            return found ? found : mid;
         }
         if (r < 0) {
             if (mid == 0)
@@ -665,12 +646,10 @@ static unsigned int NkbSearch(const char *word, int nearest)
         }
     }
     if (nearest != 1)
-        return -1;
-    if (r < 0)
-        return mid;
-    if (mid == count - 1)
-        return mid;
-    return mid + 1;
+        mid = -1;
+    else if (r >= 0 && mid != count - 1)
+        mid++;
+    return mid;
 }
 
 /* Returns 1, 0 on failure. */

@@ -100,7 +100,6 @@ int NEC_DictInit_Add(const char *file)
 }
 
 /* Decodes one byte of data at bit *pos. */
-/* Residual, 2 lines: the operand order of one addu. */
 static int NecAddDecode(const char *table, const char *data, unsigned int *pos)
 {
     unsigned int code;
@@ -120,7 +119,7 @@ static int NecAddDecode(const char *table, const char *data, unsigned int *pos)
         memcpy(&first, table + i * 6, 4);
         memcpy(&offset, table + i * 6 + 4, 2);
     }
-    return table[offset + code - first];
+    return table[offset + (int)code - first];
 }
 
 void NEC_DictFinal_Add(void)
@@ -146,13 +145,13 @@ void NEC_DictFinal_Add(void)
    with nearest == 1 the place after it. */
 unsigned int NEC_GetEntryIndexByHeadword_Add(const char *word, int nearest)
 {
-    char head[0x50] = "";
-    unsigned int lo;
     unsigned int hi;
-    unsigned int last;
     unsigned int mid = 0;
+    unsigned int lo;
     unsigned int option;
     short r = 0;
+    unsigned int last;
+    char head[0x50] = "";
 
     lo = 0;
     last = s_head.count - 1;
@@ -193,12 +192,10 @@ unsigned int NEC_GetEntryIndexByHeadword_Add(const char *word, int nearest)
         }
     }
     if (nearest != 1)
-        return -1;
-    if (r < 0)
-        return mid;
-    if (mid == last)
-        return mid;
-    return mid + 1;
+        mid = -1;
+    else if (r >= 0 && mid != last)
+        mid++;
+    return mid;
 }
 
 unsigned int NEC_GetEntryCount_Add(void)
@@ -218,21 +215,17 @@ static unsigned int NecAddGetEntryPos(unsigned int index)
 
 /* index: from 0 on. Returns 1, 0 on failure. Vendor quirks: size is not used,
    buf has to be long enough, and it is not terminated if the data ends. */
-/* Residual, 20 lines: the result of fread is cut to a signed 16-bit value here,
-   to an unsigned one in the vendor's (it is compared with 2 only), and the
-   vendor masks the length to 16 bits a second time; register names follow.
-   Checked: 10 of 14 branch directions run in the harness, identical; not run: a
-   length that cannot be read, and the table switch (no headword has one). */
+/* Residual, 2 lines: the vendor masks the length to 16 bits a second time. */
 int NEC_GetHeadwordByIndex_Add(unsigned int index, char *buf, unsigned int size)
 {
-    unsigned short len;
-    unsigned int bitpos;
     unsigned int pos;
-    short n;
-    unsigned short k;
-    unsigned char *data;
+    unsigned short n;
     unsigned char *table;
+    unsigned short len;
     int c;
+    unsigned int bitpos;
+    unsigned char *data;
+    unsigned short k;
 
     if (index >= s_head.count)
         return 0;
@@ -248,10 +241,11 @@ int NEC_GetHeadwordByIndex_Add(unsigned int index, char *buf, unsigned int size)
     memset(data, 0, len + 1);
     fseek(s_fp, pos + 2, SEEK_SET);
     fread(data, 1, len, s_fp);
-    len *= 8;
+    n = len * 8;
+    len = n;
     table = s_table1;
     bitpos = 0;
-    k = len;
+    k = n;
     while (k--) {
         c = NecAddDecode(table, data, &bitpos);
         if (c == '\t') {
@@ -274,17 +268,16 @@ int NEC_GetHeadwordByIndex_Add(unsigned int index, char *buf, unsigned int size)
 /* index: from 1 on. Returns 1, 0 on failure. Vendor quirks: the length in
    bits is cut to 16; the texts are not limited; and without a line feed the
    loop ends only if a code ends exactly with the data, else it runs on. */
-/* Residual, 107 lines: register names only (data table, i and state in other
+/* Residual, 72 lines: register names only (data table, i and state in other
    registers), and the vendor masks the length to 16 bits a second time, one
-   instruction. Checked: 26 of 28 branch directions run in the harness,
-   identical; not run: a length that cannot be read, and a state after 3, which
-   does not occur. */
+   instruction. */
 int NEC_GetEntryByIndex_Add(unsigned int index, struct NecEntry *entry)
 {
     unsigned short size;
     unsigned int bitpos;
     unsigned int pos;
     unsigned short n;
+    short k;
     unsigned char *data;
     unsigned char *table;
     unsigned short state;
@@ -307,9 +300,10 @@ int NEC_GetEntryByIndex_Add(unsigned int index, struct NecEntry *entry)
     fseek(s_fp, pos + 2, SEEK_SET);
     fread(data, 1, size, s_fp);
     table = s_table1;
-    size *= 8;
     bitpos = 0;
-    n = size;
+    size *= 8;
+    k = size;
+    n = k;
     entry->hasLevel = 0;
     entry->level = 0;
     entry->attr[0].has = 0;

@@ -424,7 +424,7 @@ static int NMDReadOffset(unsigned int *pos)
 /* Residual, 48 lines: the order of the loads for the first bit of a character
    (the vendor reads the bit before the table's first node, we after it) and
    the registers that follow from it. Checked: the harness output is the same
-   (synthetic data). */
+   (synthetic data), and by reading, every block paired. */
 static int NMDDecodeEntry(struct NMDEntry *entry, struct NMDData *data)
 {
     int state;

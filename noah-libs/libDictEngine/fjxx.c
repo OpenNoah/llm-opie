@@ -283,10 +283,6 @@ static unsigned int FjxxGetEntryOffset(unsigned int index)
 /* The next (back: previous) match of ctx; buf (size + 1 bytes) gets its
    headword if it fits. Returns its index, -1 if there is none. Unlike in
    Lmce_FuzzySearchIndex, total goes down again on the way back. */
-/* Residual, 39 lines: the vendor has separate branches for i + 1 and i - 1,
-   this adds 1 or -1; the branch targets follow from that. Checked with a
-   working FJXX_GetHeadwordByIndex: 24 of 28 branch directions run in the
-   harness, identical. */
 unsigned int FJXX_FuzzySearchIndex(unsigned int grade, struct FuzzySearchContext *ctx, int back, unsigned int size,
                                    char *buf)
 {
@@ -310,10 +306,7 @@ unsigned int FJXX_FuzzySearchIndex(unsigned int grade, struct FuzzySearchContext
         index = ctx->current - 1;
     }
     i = index;
-    while (1) {
-        memset(head, 0, sizeof(head));
-        if (FJXX_GetHeadwordByIndex(grade, i, sizeof(head), head) == 0)
-            return -1;
+    while (memset(head, 0, sizeof(head)), FJXX_GetHeadwordByIndex(grade, i, sizeof(head), head) != 0) {
         memset(word, 0, sizeof(word));
         memcpy(word, head, sizeof(word));
         option = GetSortHeadWordOption();
@@ -337,8 +330,12 @@ unsigned int FJXX_FuzzySearchIndex(unsigned int grade, struct FuzzySearchContext
                 memcpy(buf, head, len);
             return i;
         }
-        i += back ? -1 : 1;
+        if (back == 0)
+            i++;
+        else
+            i--;
     }
+    return -1;
 }
 
 /* Returns the length of the word, 0 on failure. Vendor quirk: the decoded
@@ -514,7 +511,6 @@ static int FjxxSeekEntry(unsigned int off)
 
 /* The file position of a part (0: entry offsets, 1: entry numbers of the
    Longman dictionary, 7: entries, 8: grades); -1 if not open. */
-/* Residual, 2 lines: the operand order of one addu. */
 static unsigned int FjxxGetSubLibAddr(unsigned int part)
 {
     unsigned int addr = 0;
@@ -524,7 +520,7 @@ static unsigned int FjxxGetSubLibAddr(unsigned int part)
         return -1;
     }
     if (part < 7)
-        memcpy(&addr, (char *)((long)s_fjxx + 0x48 + part * 3), 3);
+        memcpy(&addr, (char *)s_fjxx->part + part * 3, 3);
     else
         memcpy(&addr, (unsigned int *)((long)s_fjxx + 0x5d + (part - 7) * 4), 4);
     return addr + 0x40;
@@ -595,8 +591,6 @@ static int FjxxGetMainIndex(unsigned int grade, unsigned short index, unsigned s
 
 /* The words of the entries from index - before (at least 1) to index + after;
    list has place for max. Returns their number, 0 on failure. */
-/* Residual, 17 lines: the place of first = 1 and the order of the increments.
-   Checked: all 14 branch directions run in the harness, identical. */
 int FJXX_GetWordlistByIndex(unsigned int grade, int index, int before, int after, unsigned int max,
                             struct FjxxWord *list)
 {
@@ -605,7 +599,6 @@ int FJXX_GetWordlistByIndex(unsigned int grade, int index, int before, int after
     int n;
     int r;
     unsigned int end;
-    struct FjxxWord *p;
 
     if (!FjxxIsInited() || list == 0)
         return 0;
@@ -613,18 +606,15 @@ int FJXX_GetWordlistByIndex(unsigned int grade, int index, int before, int after
         return 0;
     first = index - before;
     memset(list, 0, max * sizeof(*list));
-    if ((int)first <= 0)
-        first = 1;
-    p = list;
+    first = first > 0 ? first : 1;
     i = first;
     n = 0;
     for (; i < index + 1 + after; i++) {
-        r = FJXX_GetHeadwordByIndex(grade, i, 0xff, p->word);
-        p->index = i;
+        r = FJXX_GetHeadwordByIndex(grade, i, 0xff, list[n].word);
+        list[n].index = i;
         if (r == 0)
             break;
         n++;
-        p++;
     }
     return n;
 }

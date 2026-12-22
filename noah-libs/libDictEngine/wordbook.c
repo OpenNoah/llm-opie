@@ -148,7 +148,6 @@ static int WBCreateFile(void)
 
 /* Opens the file or creates it; a damaged one is replaced. Vendor bug: the
    damaged file's FILE stays open. */
-/* Residual, 6 lines: the layout of the last branch. */
 int WBInit(const char *path)
 {
     unsigned short num1[2];
@@ -181,19 +180,17 @@ int WBInit(const char *path)
         bad = strcmp(magic, "WordBook.bin");
         ret1 = WBGetGroupNum(1, num1);
         ret0 = WBGetGroupNum(0, num0);
-        if (bad == 0 && ret1 == WB_OK && ret0 == WB_OK) {
-            s_wbOpen = 1;
-            return WB_OK;
-        }
-        remove(path);
-        s_wbFile = fopen(path, "wb+");
-        if (s_wbFile == 0)
-            return WB_OPEN_ERROR;
-        ret = WBCreateFile();
-        if (ret != WB_OK) {
-            fclose(s_wbFile);
+        if (bad != 0 || ret1 != WB_OK || ret0 != WB_OK) {
             remove(path);
-            return ret;
+            s_wbFile = fopen(path, "wb+");
+            if (s_wbFile == 0)
+                return WB_OPEN_ERROR;
+            ret = WBCreateFile();
+            if (ret != WB_OK) {
+                fclose(s_wbFile);
+                remove(path);
+                return ret;
+            }
         }
     }
     s_wbOpen = 1;
@@ -319,7 +316,7 @@ int WBGetDefaultGroup(int dict, char *name, unsigned short size)
    behind used[] (also in WBAddWordToGroup). */
 /* Residual, 89 lines: registers, and the counting of wordsPos (the vendor's
    compiler adds up positions, here i * 1000). Checked with the harness: the
-   files are the same. */
+   files are the same; and by reading, every block paired. */
 int WBCreateNewGroup(int dict, const char *name)
 {
     unsigned char used[100];
@@ -460,7 +457,8 @@ static int WBWriteNewGroup(int dict, struct WBBook *book, const char *name, unsi
 
 /* If it is the default group, the first one becomes that. */
 /* Residual, 118 lines: registers, the same instructions but for reloads of
-   s_wbFile's address. Checked with the harness. */
+   s_wbFile's address. Checked with the harness and by reading, every block
+   paired. */
 int WBDeleteAGroup(int dict, const char *name)
 {
     struct WBGroup group;
@@ -869,7 +867,7 @@ int WBGetGroupNum(int dict, unsigned short *num)
 /* num names of WB_NAME_LEN bytes into list (size bytes); *count: names read.
    Vendor quirks: num must not be more than there are groups (WB_LIST_ERROR,
    though the names are there); book is not freed if there is no group. */
-/* Residual, 10 lines: order of instructions. */
+/* Residual, 10 lines: two registers exchanged. */
 int WBReadGroupList(int dict, unsigned short num, unsigned short *count, char *list, unsigned short size)
 {
     struct WBGroup group;

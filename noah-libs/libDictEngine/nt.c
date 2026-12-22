@@ -90,7 +90,6 @@ static struct NTHeader s_ntHeader;
 /* Small letters for capitals and full-width ones (a2 xx), Latin letters that
    look alike for some Greek ones (a6 xx). Vendor quirks: dst is not
    terminated; other a6 characters leave a byte of dst as it was. */
-// Residual, 2 lines: only the address of the jump table.
 void NTConvertString(char *dst, const char *src)
 {
     unsigned char c;
@@ -412,7 +411,6 @@ int NTGetWordByIndex(unsigned int index, char *buf, unsigned int size)
 
 /* Binary search. *index: the first entry with that headword, or where the
    search ended. flag 1: returns whether the word was found, else 1. */
-// Residual, 9 lines: *index is stored after the test of flag, the vendor has it in the delay slot of that branch.
 int NTCESearchWordIndexByEnter(const char *word, int flag, unsigned int *index)
 {
     unsigned int lo;
@@ -448,23 +446,23 @@ int NTCESearchWordIndexByEnter(const char *word, int flag, unsigned int *index)
             }
             goto out;
         }
-        if (r < 0) {
+        if (r >= 0) {
+            if (mid >= hi)
+                break;
+            hi = mid;
+        } else {
             if (lo >= mid) {
                 if (mid != NTCE_ENTRIES - 1)
                     mid++;
                 break;
             }
             lo = mid;
-        } else {
-            if (mid >= hi)
-                break;
-            hi = mid;
         }
     }
 out:
+    *index = mid;
     if (flag != 1)
         found = 1;
-    *index = mid;
     return found;
 }
 
@@ -540,8 +538,6 @@ out:
 /* The next entry (backward: the previous one) that matches a wildcard search,
    -1 if there is none; word, if it has room, gets its headword. Vendor quirk:
    the headword is copied without its NUL. */
-// Residual, 41 lines: the vendor has separate branches for i + 1 and i - 1, this adds 1 or -1; the branch targets follow from that.
-// The harness takes 31 of the 32 branch directions in the vendor's copy with the same output; the other one is the first search returning 0.
 unsigned int NTFuzzySearchIndex(struct FuzzySearchContext *ctx, int backward, unsigned int size,
                                 char *word)
 {
@@ -563,10 +559,7 @@ unsigned int NTFuzzySearchIndex(struct FuzzySearchContext *ctx, int backward, un
         index = ctx->current - 1;
     }
     i = index;
-    while (1) {
-        memset(head, 0, sizeof(head));
-        if (NTGetWordByIndex(i, head, sizeof(head)) != 1)
-            return -1;
+    while (memset(head, 0, sizeof(head)), NTGetWordByIndex(i, head, sizeof(head)) == 1) {
         memset(copy, 0, sizeof(copy));
         memcpy(copy, head, sizeof(copy));
         option = GetSortHeadWordOption();
@@ -590,8 +583,12 @@ unsigned int NTFuzzySearchIndex(struct FuzzySearchContext *ctx, int backward, un
                 memcpy(word, head, len);
             return i;
         }
-        i += backward ? -1 : 1;
+        if (backward == 0)
+            i++;
+        else
+            i--;
     }
+    return -1;
 }
 
 int NTGetWordContentByIndex(unsigned int index, struct NTEntry *entry)

@@ -219,10 +219,6 @@ unsigned int STD_GetEntryIndexByHeadword(const char *word, int nearest)
 
 /* The next (back: previous) match of ctx; buf gets its headword (without its
    end) if it fits. Returns its index, -1 if there is none. */
-/* Residual, 39 lines: the vendor has separate branches for i + 1 and i - 1,
-   this adds 1 or -1; the branch targets follow from that. Checked: 26 of 28
-   branch directions run in the harness, identical; not run: no
-   place for the prefix, and the first match on the way back. */
 unsigned int STD_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsigned int size, char *buf)
 {
     unsigned int index;
@@ -243,10 +239,7 @@ unsigned int STD_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsi
         index = ctx->current - 1;
     }
     i = index;
-    while (1) {
-        memset(head, 0, sizeof(head));
-        if (STD_GetHeadwordByIndex(i, sizeof(head), head) == 0)
-            return -1;
+    while (memset(head, 0, sizeof(head)), STD_GetHeadwordByIndex(i, sizeof(head), head) != 0) {
         memset(word, 0, sizeof(word));
         memcpy(word, head, sizeof(word));
         if (StartsWith(word, ctx->prefix) == 0) {
@@ -266,8 +259,12 @@ unsigned int STD_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsi
                 memcpy(buf, head, len);
             return i;
         }
-        i += back ? -1 : 1;
+        if (back == 0)
+            i++;
+        else
+            i--;
     }
+    return -1;
 }
 
 /* The words of the entries from index - before (at least 1) to index + after;

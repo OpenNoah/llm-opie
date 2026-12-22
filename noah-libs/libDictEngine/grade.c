@@ -136,10 +136,6 @@ int GRADE_DictFinal(void)
 
 /* The next (back: previous) match of ctx; buf (size + 1 bytes) gets its
    headword if it fits. Returns its index, -1 if there is none. */
-/* Residual, 39 lines: the vendor has separate branches for i + 1 and i - 1,
-   this adds 1 or -1; the branch targets follow from that. Checked: 26 of 28
-   branch directions run in the harness, identical; not run: no
-   place for the prefix, and the first match on the way back. */
 unsigned int GRADE_FuzzySearchIndex(unsigned int grade, struct FuzzySearchContext *ctx, int back, unsigned int size,
                                     char *buf)
 {
@@ -163,10 +159,7 @@ unsigned int GRADE_FuzzySearchIndex(unsigned int grade, struct FuzzySearchContex
         index = ctx->current - 1;
     }
     i = index;
-    while (1) {
-        memset(head, 0, sizeof(head));
-        if (GRADE_GetHeadwordByIndex(grade, i, sizeof(head), head) == 0)
-            return -1;
+    while (memset(head, 0, sizeof(head)), GRADE_GetHeadwordByIndex(grade, i, sizeof(head), head) != 0) {
         memset(word, 0, sizeof(word));
         memcpy(word, head, sizeof(word));
         option = GetSortHeadWordOption();
@@ -190,8 +183,12 @@ unsigned int GRADE_FuzzySearchIndex(unsigned int grade, struct FuzzySearchContex
                 memcpy(buf, head, len);
             return i;
         }
-        i += back ? -1 : 1;
+        if (back == 0)
+            i++;
+        else
+            i--;
     }
+    return -1;
 }
 
 unsigned int GRADE_GetEntryCount(unsigned int grade)
@@ -383,17 +380,18 @@ int GRADE_GetEntryByIndex(unsigned int grade, unsigned int index, struct GradeEn
 }
 
 /* Entry number index of a grade (1 to 16). Returns 1, 0 on failure. */
-/* Residual, 2 lines: the operand order of one addu. */
 int GRADE_IndexToMainIndex(int grade, int index, unsigned int *entry)
 {
     unsigned int off = 0;
     int base;
+    unsigned int pos;
 
     base = s_head.gradeOff;
     fseek(s_fp, base + 2 + grade * 3, SEEK_SET);
     if (fread(&off, 1, 3, s_fp) != 3)
         return 0;
-    if (fseek(s_fp, (off + 2) + (base + index * 2), SEEK_SET))
+    pos = off + 2;
+    if (fseek(s_fp, pos + (base + index * 2), SEEK_SET))
         return 0;
     if (fread(&off, 1, 2, s_fp) != 2)
         return 0;

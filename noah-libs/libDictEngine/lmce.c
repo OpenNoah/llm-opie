@@ -96,19 +96,6 @@ unsigned int Lmce_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, uns
 int Lmce_DictFinal(void);
 int Lmce_DictInit(const char *file);
 
-static unsigned char LmceReadByte(const char *data, unsigned int *pos)
-{
-    unsigned char b = 0;
-    int i;
-
-    for (i = 7; i >= 0; i--) {
-        if (LMCE_BIT(data, *pos))
-            b |= 1 << i;
-        (*pos)++;
-    }
-    return b;
-}
-
 /* Decodes one byte of data at extractstruct's position. */
 static unsigned char LmceDecode(const unsigned char *table, const unsigned char *data)
 {
@@ -365,7 +352,11 @@ static unsigned int LmceDecodeText(char *out, const unsigned char *data, unsigne
     buf = malloc(size);
     if (buf == 0) {
         puts("Out of space !!!");
-        return;
+#if __GNUC__ > 4
+        return 0;
+#else
+        return;     /* Vendor quirk: no value */
+#endif
     }
     for (i = 0; i < size; i++)
         buf[i] = data[i];
@@ -432,11 +423,6 @@ static unsigned int LmceGetEntryIndex(unsigned int sort)
 
 /* The next (back: previous) match of ctx; buf gets its headword if it fits.
    Returns its index, -1 if there is none. */
-/* Residual, 45 lines: the vendor has separate branches for i + 1 and i - 1,
-   this adds 1 or -1; the branch targets follow from that. Checked: 32 of 34
-   branch directions run in the harness, identical; not run: a word longer
-   than size when the highest index does not change, and the first match on
-   the way back. */
 unsigned int Lmce_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsigned int size, char *buf)
 {
     unsigned int index;
@@ -457,10 +443,7 @@ unsigned int Lmce_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, uns
         index = ctx->current - 1;
     }
     i = index;
-    while (1) {
-        memset(head, 0, sizeof(head));
-        if (Lmce_GetHeadwordByIndex(i, sizeof(head), head) == 0)
-            return -1;
+    while (memset(head, 0, sizeof(head)), Lmce_GetHeadwordByIndex(i, sizeof(head), head) != 0) {
         memset(word, 0, sizeof(word));
         memcpy(word, head, sizeof(word));
         if (StartsWith(word, ctx->prefix) == 0) {
@@ -480,13 +463,17 @@ unsigned int Lmce_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, uns
                 memcpy(buf, head, len);
             return i;
         }
-        i += back ? -1 : 1;
+        if (back == 0)
+            i++;
+        else
+            i--;
     }
+    return -1;
 }
 
 /* Returns 1, 0 on failure. Vendor quirks: a failed malloc is noticed only
    after the memory was cleared, and the texts are not checked for length. */
-/* Residual, 8 lines: k = 0 is one instruction off in two places. */
+/* Residual, 6 lines: the order of k = 0 and the state in two places. */
 int Lmce_GetEntryByIndex(unsigned int index, struct LmceEntry *entry)
 {
     unsigned int count = Lmce_GetEntryCount();
@@ -840,12 +827,12 @@ int Lmce_GetExample(unsigned int offset, unsigned int n, unsigned int size, char
    not there, with nearest == 1 the place after it. */
 static unsigned int LmceSearch(const char *word, int nearest)
 {
+    int r;
     char head[0x80];
     char key[0x80];
     char conv[0x80];
     unsigned int hi;
     unsigned int found;
-    int r;
     unsigned int count;
     unsigned int lo;
     unsigned int mid;
@@ -909,16 +896,16 @@ static unsigned int LmceSearch(const char *word, int nearest)
    between two 08 bytes). A byte is taken for the first of a pair if the
    number of bytes before it that are not ASCII is even. Vendor quirks: dst is
    not terminated, and a bracket that is not closed runs past the end of src. */
-/* Residual, 14 lines: a zero extension that the vendor does before the first
-   test and this after it, and n++ one instruction later in three places.
-   Checked: all 94 branch directions run in the harness, identical. */
+/* Residual, 2 lines: n++ and dst-- exchanged in one place. */
 void Lmce_ConvertString(char *dst, const char *src)
 {
     unsigned short n = 0;
+    unsigned int c;
     unsigned short ascii = 0;
 
     while (*src) {
-        if ((unsigned char)*src >= ' ' && (unsigned char)*src <= '~')
+        c = *src & 0xff;
+        if ((unsigned char)(c - ' ') <= '~' - ' ')
             ascii++;
         if (*src == '!' || *src == ',' || *src == ';' || *src == '-' || *src == '.' || *src == '/' || *src == '?'
             || *src == ' ') {
@@ -949,9 +936,9 @@ void Lmce_ConvertString(char *dst, const char *src)
         } else if ((*src & 0xff) == 0xa3 && src[1] == (char)0xa8 && (n - ascii) % 2 == 0) {
             while (*src) {
                 if ((*src & 0xff) == 0xa3 && src[1] == (char)0xa9 && (n - ascii) % 2 == 0) {
+                    n++;
                     dst--;
                     src++;
-                    n++;
                     break;
                 }
                 src++;
@@ -960,9 +947,9 @@ void Lmce_ConvertString(char *dst, const char *src)
         } else if ((*src & 0xff) == 0xa3 && (n - ascii) % 2 == 0) {
             switch ((unsigned char)src[1]) {
             case 0xac:
+                n++;
                 dst--;
                 src++;
-                n++;
                 break;
             default:
                 *dst = *src;
@@ -971,9 +958,9 @@ void Lmce_ConvertString(char *dst, const char *src)
             switch ((unsigned char)src[1]) {
             case 0xa2: case 0xa4: case 0xaa: case 0xad: case 0xb0:
             case 0xb1: case 0xb6: case 0xb7: case 0xf0:
+                n++;
                 dst--;
                 src++;
-                n++;
                 break;
             default:
                 *dst = *src;
@@ -983,9 +970,9 @@ void Lmce_ConvertString(char *dst, const char *src)
             case 0xd9: case 0xda: case 0xdb: case 0xdc: case 0xdd:
             case 0xde: case 0xdf: case 0xe0: case 0xf1: case 0xf2:
             case 0xf3: case 0xf4: case 0xf5:
+                n++;
                 dst--;
                 src++;
-                n++;
                 break;
             default:
                 *dst = *src;
@@ -994,9 +981,9 @@ void Lmce_ConvertString(char *dst, const char *src)
             switch ((unsigned char)src[1]) {
             case 0xb6: case 0xc1: case 0xc2: case 0xc3: case 0xc4:
             case 0xc5: case 0xcc: case 0xd0: case 0xd1: case 0xd2:
+                n++;
                 dst--;
                 src++;
-                n++;
                 break;
             default:
                 *dst = *src;
@@ -1004,9 +991,9 @@ void Lmce_ConvertString(char *dst, const char *src)
         } else if ((*src & 0xff) == 0xa7 && (n - ascii) % 2 == 0) {
             switch ((unsigned char)src[1]) {
             case 0xdd:
+                n++;
                 dst--;
                 src++;
-                n++;
                 break;
             default:
                 *dst = *src;
@@ -1071,14 +1058,19 @@ void Lmce_ConvertString(char *dst, const char *src)
 }
 
 /* A 32-bit value, the lowest byte first; *value has to be 0. */
-/* Residual, 2 lines: the operand order of one addu. */
 static void LmceReadLong(const char *data, unsigned int *pos, unsigned int *value)
 {
-    int i;
     unsigned char b;
+    int i;
+    int j;
 
     for (i = 0; i < 4; i++) {
-        b = LmceReadByte(data, pos);
+        b = 0;
+        for (j = 7; j >= 0; j--) {
+            if (LMCE_BIT(data, *pos))
+                b |= 1 << j;
+            (*pos)++;
+        }
         *value |= b << (i * 8);
     }
 }

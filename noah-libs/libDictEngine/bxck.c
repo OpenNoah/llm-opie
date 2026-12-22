@@ -12,15 +12,16 @@
 struct BxckDict {
     unsigned char inited;       /* +0x00 */
     FILE *fp;                   /* +0x01 */
-    unsigned char head[0x80];   /* +0x05 read from 0x40 of the file: +0x1d the 24-bit number of entries,
-                                   +0x43 seven 24-bit and then the 32-bit offsets */
+    /* 0x80 bytes, read from 0x40 of the file */
+    unsigned char head[0x43];   /* +0x05, +0x1d in it: the 24-bit number of entries */
+    unsigned char off24[7 * 3]; /* +0x48 seven 24-bit offsets */
+    unsigned int off32[10];     /* +0x5d the 32-bit offsets */
 } __attribute__((packed));
 
 static struct BxckDict *s_bxck;
 
 /* Fields of the dictionary header, by offset in struct BxckDict. */
 #define BXCK_COUNT 0x22
-#define BXCK_OFF24 0x48
 #define BXCK_OFF32 0x5d
 
 static unsigned int BxckGetEntryCount(void);
@@ -53,7 +54,7 @@ int BxckInit(const char *file)
         puts("BxckInit:fail!");
         return 0;
     }
-    n = fread(s_bxck->head, 0x80, 1, fp);
+    n = fread((char *)s_bxck + 5, 0x80, 1, fp);
     if (n != 1) {
         fclose(s_bxck->fp);
         free(s_bxck);
@@ -239,7 +240,7 @@ int Bxck_GetOrigiwordByHeadword(const char *word, char *base)
             lo = mid + 1;
         } else {
             if (mid == 1)
-                return 0;
+                break;
             hi = mid - 1;
         }
     }
@@ -248,8 +249,6 @@ int Bxck_GetOrigiwordByHeadword(const char *word, char *base)
 
 /* The file position of part i: 0 to 6 the 24-bit offsets, from 7 on the
    32-bit ones. -1 without a dictionary. */
-/* Residual, 2 lines: the operand order of one addu. Checked: the harness
-   output is the same. */
 static unsigned int BxckGetSubLibAddr(unsigned int i)
 {
     unsigned int off = 0;
@@ -259,7 +258,7 @@ static unsigned int BxckGetSubLibAddr(unsigned int i)
         return -1;
     }
     if (i < 7)
-        memcpy(&off, (char *)((long)s_bxck + BXCK_OFF24 + i * 3), 3);
+        memcpy(&off, s_bxck->off24 + i * 3, 3);
     else
         memcpy(&off, (unsigned int *)((long)s_bxck + BXCK_OFF32 + (i - 7) * 4), 4);
     return off + 0x40;

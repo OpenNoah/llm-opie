@@ -103,7 +103,7 @@ unsigned int Lmec_GetEntryCount(void);
 int Lmec_DictInit(const char *file);
 static int LmecDecode(const char *table, const char *data, unsigned int *pos);
 int Lmec_GetUsageAttrContentByIndex(unsigned int offset, char *buf);
-static unsigned short LmecGetBits(const unsigned char *len);
+static int LmecGetBits(const unsigned char *len);
 int Lmec_GetSubAttrContentAddrByIndex(unsigned int part, unsigned int offset, unsigned int n, unsigned char *attr,
                                       unsigned char all);
 unsigned int Lmec_GetVersionIndexBySortIndex(unsigned int sort);
@@ -167,8 +167,7 @@ unsigned int Lmec_GetVersionIndexBySortIndex(unsigned int sort)
 }
 
 /* Returns 1, 0 if the file cannot be opened or there is no memory. Vendor
-   quirk: the more positions are not limited to the one there is place for.
-   Residual, 2 lines: the operand order of one addu. */
+   quirk: the more positions are not limited to the one there is place for. */
 int Lmec_DictInit(const char *file)
 {
     int i;
@@ -205,7 +204,13 @@ int Lmec_DictInit(const char *file)
     fseek(s_fp, 0x98, SEEK_SET);
     fread(&s_head.entryOff, 1, 4, s_fp);
     s_head.entryOff += 0x40;
-    if (s_head.moreOff != -1) {
+    if (s_head.moreOff == -1) {
+        for (i = 0; i < 8; i++) {
+            fseek(s_fp, 0x9c + i * 4, SEEK_SET);
+            fread(&s_head.partOff[i], 1, 4, s_fp);
+            s_head.partOff[i] += 0x40;
+        }
+    } else {
         s_head.moreOff += 0x40;
         for (i = 0; i < 8; i++) {
             fseek(s_fp, 0x9c + i * 4, SEEK_SET);
@@ -220,12 +225,6 @@ int Lmec_DictInit(const char *file)
             fseek(s_fp, s_head.moreOff + 8 + k * 4, SEEK_SET);
             fread(&s_head.partOff[8 + k], 1, 4, s_fp);
             s_head.partOff[8 + k] += 0x40;
-        }
-    } else {
-        for (i = 0; i < 8; i++) {
-            fseek(s_fp, 0x9c + i * 4, SEEK_SET);
-            fread(&s_head.partOff[i], 1, 4, s_fp);
-            s_head.partOff[i] += 0x40;
         }
     }
     if (s_table1 == 0) {
@@ -259,7 +258,7 @@ int Lmec_DictInit(const char *file)
 }
 
 /* LMEC_BITS as a function. */
-static unsigned short LmecGetBits(const unsigned char *len)
+static int LmecGetBits(const unsigned char *len)
 {
     return (len[0] + (len[1] << 8)) * 8;
 }
@@ -320,8 +319,7 @@ int Lmec_GetHeadwordByIndex(unsigned int index, unsigned int size, char *buf)
 }
 
 /* Returns 1, 0 on failure. Vendor quirk: the offsets are or-ed into what entry
-   holds, which has to be 0 before. Residual, 2 lines: a mask of the length
-   with 0xfff8 where the vendor has 0xffff; it is a multiple of 8. */
+   holds, which has to be 0 before. */
 int Lmec_GetEntryByIndex(unsigned int index, struct LmecEntry *entry)
 {
     struct LmecEntryRecord rec = {0};
@@ -339,7 +337,7 @@ int Lmec_GetEntryByIndex(unsigned int index, struct LmecEntry *entry)
     pos = LmecGetEntryPos(index);
     fseek(s_fp, pos, SEEK_SET);
     fread(&rec, 1, sizeof(rec), s_fp);
-    n = LmecGetBits(rec.len);
+    n = LmecGetBits(rec.len) & 0xffff;
     if (n > 0xa0e0)
         return 0;
     bits = n;
@@ -375,8 +373,7 @@ void LongManConvertString(char *dst, const char *src)
     }
 }
 
-/* Decodes one byte of data at bit *pos. Residual, 2 lines: the operand order
-   of one addu. */
+/* Decodes one byte of data at bit *pos. */
 static int LmecDecode(const char *table, const char *data, unsigned int *pos)
 {
     unsigned int code;
@@ -396,7 +393,7 @@ static int LmecDecode(const char *table, const char *data, unsigned int *pos)
         memcpy(&first, table + i * 6, 4);
         memcpy(&offset, table + i * 6 + 4, 2);
     }
-    return table[offset + code - first];
+    return table[offset + (int)code - first];
 }
 
 /* Example n (from 0 on) of the group at offset. Returns 1, 0 on failure. */
@@ -614,10 +611,7 @@ int Lmec_GetDERIVEWordAddrByIndex(unsigned int part, unsigned int offset, unsign
 }
 
 /* The next (back: previous) match of ctx; buf gets its headword if it fits.
-   Returns its place in the sort order, -1 if there is none. Residual, 39
-   lines: the vendor has separate branches for i + 1 and i - 1, ours adds 1 or
-   -1; the rest are the branch targets behind it. Checked: the harness runs 26
-   of the 28 branch directions, both loops included, identical. */
+   Returns its place in the sort order, -1 if there is none. */
 unsigned int Lmec_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsigned int size, char *buf)
 {
     unsigned int index;
@@ -640,10 +634,7 @@ unsigned int Lmec_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, uns
         index = ctx->current - 1;
     }
     i = index;
-    while (1) {
-        memset(head, 0, sizeof(head));
-        if (Lmec_GetHeadwordByIndex(Lmec_GetVersionIndexBySortIndex(i), sizeof(head), head) == 0)
-            return -1;
+    while (memset(head, 0, sizeof(head)), Lmec_GetHeadwordByIndex(Lmec_GetVersionIndexBySortIndex(i), sizeof(head), head) != 0) {
         memset(word, 0, sizeof(word));
         memcpy(word, head, sizeof(word));
         option = GetSortHeadWordOption();
@@ -667,6 +658,10 @@ unsigned int Lmec_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, uns
                 memcpy(buf, head, len);
             return i;
         }
-        i += back ? -1 : 1;
+        if (back == 0)
+            i++;
+        else
+            i--;
     }
+    return -1;
 }

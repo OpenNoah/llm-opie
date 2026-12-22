@@ -843,8 +843,6 @@ int LmddGetShiyContentAll(struct LmddWord *word, char *buf, int size)
 
 /* The next entry that matches ctx, or the one before; its headword into word.
    Vendor quirk: a headword of more than size bytes is left out. */
-// Residual, 70 lines: the vendor sets up the addresses of conv and of the end of the copy inside the loop, this before it; the rest are registers and branch targets.
-// The harness takes 31 of the 32 branch directions in the vendor's copy with the same output; the other one is LmddSearchWordIndexByEnter failing on an entry that exists.
 unsigned int LmddFuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsigned int size, char *word)
 {
     unsigned int i;
@@ -861,16 +859,13 @@ unsigned int LmddFuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsi
         index = LmddSearchWordIndexByEnter(ctx->prefix, 1);
         if (index == LMDD_NONE)
             return LMDD_NONE;
-    } else if (back) {
-        index = ctx->current - 1;
-    } else {
+    } else if (back == 0) {
         index = ctx->current + 1;
+    } else {
+        index = ctx->current - 1;
     }
     i = index;
-    while (1) {
-        memset(head, 0, sizeof(head));
-        if (LmddGetWordByIndex(i, head, sizeof(head)) == 0)
-            return LMDD_NONE;
+    while (memset(head, 0, sizeof(head)), LmddGetWordByIndex(i, head, sizeof(head)) != 0) {
         memset(conv, 0, sizeof(conv));
         memcpy(conv, head, sizeof(conv));
         option = GetSortHeadWordOption();
@@ -881,26 +876,26 @@ unsigned int LmddFuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsi
             ctx->end = 1;
             return LMDD_NONE;
         }
-        if (FuzzyMatch(ctx, conv) == 0) {
-            if (back) {
-                if (i == 0)
-                    return LMDD_NONE;
-                i--;
-            } else {
-                i++;
-            }
-            continue;
+        if (FuzzyMatch(ctx, conv) != 0) {
+            ctx->current = i;
+            if (ctx->total == 0)
+                ctx->first = i;
+            if (back == 0 && i > ctx->highest)
+                ctx->total++;
+            if (i > ctx->highest)
+                ctx->highest = i;
+            length = strlen(head);
+            if (length <= size)
+                memcpy(word, head, length);
+            return i;
         }
-        ctx->current = i;
-        if (ctx->total == 0)
-            ctx->first = i;
-        if (back == 0 && i > ctx->highest)
-            ctx->total++;
-        if (i > ctx->highest)
-            ctx->highest = i;
-        length = strlen(head);
-        if (length <= size)
-            memcpy(word, head, length);
-        return i;
+        if (back) {
+            if (i == 0)
+                return LMDD_NONE;
+            i--;
+        } else {
+            i++;
+        }
     }
+    return LMDD_NONE;
 }

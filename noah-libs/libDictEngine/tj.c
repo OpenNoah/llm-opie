@@ -118,10 +118,6 @@ unsigned short TJ_GetDataVersion(void)
 }
 
 /* As TJ_GetNMainName, for the groups of a class; 17 bytes each. */
-/* Residual, 34 lines: the order of the blocks for n > 0 and n < 0. Checked:
-   23 of 26 branch directions are run (not: no buffer, and the two for a count
-   that is 0 after truncation to 8 bits) and the harness output is the same.
-   */
 unsigned char TJ_GetNPicGroupNames(unsigned char classId, unsigned char id, char n, char *buf)
 {
     unsigned char num;
@@ -143,10 +139,10 @@ unsigned char TJ_GetNPicGroupNames(unsigned char classId, unsigned char id, char
     if (id == 0 || id > num)
         return 0;
     if (n > 0) {
-        if (id + n - 1 > num)
-            num = num - id + 1;
-        else
+        if (id + n - 1 <= num)
             num = n;
+        else
+            num = num - id + 1;
         first = id;
     } else {
         if (id + n < 0) {
