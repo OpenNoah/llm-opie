@@ -32,6 +32,13 @@ public:
        because the declaration count decides gcc's code in newecdic and ancientchi
        (see notes 21). */
     static QString &ParseInlinePinyin(QString &s, QChar mark);
+#ifdef DICTDATAPARSER_COLORPINYIN
+    /* Returns s (idiomdic passes mark QChar(0x07)). Only for idiomdic (idmparser.h
+       defines the macro): declared for all, it changes gcc's code in ancientchi,
+       lmdd_dict, newecdic and idiomdic's own copyright.cpp (the
+       declaration-count effect, notes 21). */
+    static QString &ParseInlineColorPinyin(QString &s, QChar mark);
+#endif
     /* s converted from the dictionary's own GBK escapes; returned by value
        (oxforddict). */
     static QString ParseGbkToUnicode(QString &s);
@@ -77,7 +84,7 @@ public:
     virtual QString ParseHeadword(const char *s) const;
     QString DispParse(const void *entry) const;
     QString DispHeadwordParse(const void *entry) const;
-    /* ParserBase::ParseInlinePinyin(s, QChar(0x700)); returns s. */
+    /* ParserBase::ParseInlinePinyin(s, QChar(0x0007)); returns s. */
     QString &ylBufferParse(QString &s) const;
 };
 

@@ -19,6 +19,7 @@
 #include "nmcommonwidget.h"
 #include "idiomglobal.h"
 #include "idiomengine.h"
+#include "idmparser.h"
 #include "dictquery.h"
 
 class QFrame;
