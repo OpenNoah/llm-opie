@@ -144,7 +144,7 @@ public:
                                                 609; system() == -1 → puts
                                                 ("mount error") + umount
                                                 rollback */
-    int  readPackageInfo();                  /* @0x4d70f4 (1748 B) — IMPLEMENTED
+    void readPackageInfo();                  /* @0x4d70f4 (1748 B) — IMPLEMENTED
                                                 (round 4b): errCache gate →
                                                 SD//mnt/mmc + exists gates
                                                 (err 1) → timestamp cache key

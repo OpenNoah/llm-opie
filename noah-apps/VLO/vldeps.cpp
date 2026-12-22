@@ -199,50 +199,45 @@ void VLPackage::mountISO()
  *    losetuploop's umount/rm/mkdir lines).
  *  - mountISO() (@0x4d7428).
  *  - infoPath = m_strMountDir + "/" + PACK_CONFIG_INFO_NAME;
- *    QFileInfo(infoPath).exists() — **the result is DISCARDED** (both
- *    paths merge at parseInfo; the `li v0,2` sits in the beqz delay
- *    slot — vendor quirk, reproduced as the dead check).
- *  - parseInfo(); parseTagConfig();  (@0x4d7580/0x4d7598)
- *  - the success return value is UNSPECIFIED in the vendor (v0 is
- *    clobbered by the QFileInfo dtor chain); no caller checks it (the
- *    ctor validates via isValidPkg). We return 0. */
+ *    !QFileInfo(infoPath).exists() → errCache = 2; parsing goes on.
+ *  - parseInfo(); parseTagConfig();
+ *  - returns nothing: no exit sets v0 (the ctor validates via
+ *    isValidPkg). */
 /* ------------------------------------------------------------------ */
 
-int VLPackage::readPackageInfo()
+void VLPackage::readPackageInfo()
 {
     if (m_errCache != 0)
-        return m_errCache;
+        return;
     if (!isExistsSDCard() && m_strPath.contains("/mnt/mmc", true) > 0) {   /* blez @0x4d7198 */
         m_errCache = 1;                 /* 数据包文件不存在 */
-        return 1;
+        return;
     }
     QFileInfo fi(m_strPath);            /* vendor: QFileInfo(this) */
     if (!fi.exists()) {
         m_errCache = 1;
-        return 1;
+    } else {
+        char tsbuf[256] = "";               /* vendor: "" byte copy + memset 255 */
+        sprintf(tsbuf, "%d_%02d%02d%02d%03d", (int)fi.size(),
+                fi.lastModified().time().hour(),
+                fi.lastModified().time().minute(),
+                fi.lastModified().time().second(),
+                fi.lastModified().time().msec());
+        m_strMountDir = gs_isonode;         /* "/mnt/vleiso/" */
+        m_strMountDir += QString(tsbuf);
+        {
+            char buf[500];
+            sprintf(buf, "mkdir -p %s", m_strMountDir.latin1());
+            system(buf);
+        }
+        mountISO();
+        QString infoPath = m_strMountDir + "/" + PACK_CONFIG_INFO_NAME;
+        QFileInfo fi2(infoPath);
+        if (!fi2.exists())
+            m_errCache = 2;                 /* 0x47ddf4; parseInfo still runs */
+        parseInfo();
+        parseTagConfig();
     }
-    char tsbuf[256] = "";               /* vendor: "" byte copy + memset 255 */
-    sprintf(tsbuf, "%d_%02d%02d%02d%03d", (int)fi.size(),
-            fi.lastModified().time().hour(),
-            fi.lastModified().time().minute(),
-            fi.lastModified().time().second(),
-            fi.lastModified().time().msec());
-    m_strMountDir = gs_isonode;         /* "/mnt/vleiso/" */
-    m_strMountDir += QString(tsbuf);
-    {
-        char buf[512];
-        sprintf(buf, "mkdir -p %s", m_strMountDir.latin1());
-        system(buf);
-    }
-    mountISO();
-    QString infoPath = m_strMountDir + "/" + PACK_CONFIG_INFO_NAME;
-    QFileInfo fi2(infoPath);
-    /* vendor quirk: the exists() result is discarded — both paths
-     * merge at parseInfo (the `li v0,2` delay slot is dead) */
-    (void)fi2.exists();
-    parseInfo();
-    parseTagConfig();
-    return 0;   /* vendor: unspecified (v0 clobbered); no caller checks */
 }
 
 /* ------------------------------------------------------------------ */
