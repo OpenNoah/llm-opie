@@ -1,0 +1,6 @@
+# Build outputs (see Makefile).
+*
+!.gitignore
+!Makefile
+!*.cpp
+!*.h

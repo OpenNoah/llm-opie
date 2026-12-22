@@ -1,0 +1,1895 @@
+/* vlocanvasview.cpp -- VLOCanvasView, the optics bench work area (vendor
+ * TU 0x537360..0x5502D0 with its QList<> instances, static initialiser
+ * 0x539EBC). See vlocanvasview.h. Functions are in the vendor's address
+ * order.
+ *
+ * Verification: checked against the disassembly only (first pass). */
+
+#include "vlocanvasview.h"
+#include "vlomainwindow.h"
+#include "vlocoorditem.h"
+#include "vlokernel.h"
+#include "vloutensil.h"
+#include "vlosqumedium.h"
+#include "vlotrimedium.h"
+#include "vlorealconvex.h"
+#include "vlorealconcave.h"
+#include "vloidealconvex.h"
+#include "vloidealconcave.h"
+#include "vloconvexmirror.h"
+#include "vloconcavemirror.h"
+#include "vloplanemirror.h"
+#include "vlodotlamphouse.h"
+#include "vloray.h"
+#include "vlolightbeam.h"
+#include "vlolightobject.h"
+#include "vlowhitescreen.h"
+#include "vlonote.h"
+#include "vloanimationbutton.h"
+#include "vlolinesegment.h"
+#include "vloprotractor.h"
+#include "vlopropdialog.h"
+#include "vlolabsetdialog.h"
+#include "vlowhitescreenwidget.h"
+#include "vlodonghuapro.h"
+#include "vlodotlamphousewidget.h"
+#include "vlnoteedit.h"
+#include "nk2messagebox.h"
+#include "vlstorage.h"
+#include <qpainter.h>
+#include <qpopupmenu.h>
+#include <qtimer.h>
+#include <qdatetime.h>
+#include <string.h>
+#include <qlist.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+
+extern QString PICS_PATH;
+
+bool gbShowDotWidget;
+QPoint gDotPos;
+QList<utensil_struct> g_utensilStruct;
+QList<VLOUtensil> g_utensilDHList;
+double gDotlampHouseHeightRate = 1.0;    /* .data 0x5d4120 */
+
+static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
+static QString s_strUsedUp = "\xd5\xe2\xd6\xd6\xc6\xf7\xbc\xfe\xd2\xd1\xd3\xc3\xcd\xea\xc1\xcb!" /* GBK "这种器件已用完了!" */;
+static QString s_strAskDelete = "\xd2\xaa\xc9\xbe\xb3\xfd\xcb\xf9\xd1\xa1\xc6\xf7\xbc\xfe\xc2\xf0\xa3\xbf" /* GBK "要删除所选器件吗？" */;
+static QString s_strNLNotDH = "\xc6\xd5\xcd\xa8\xcf\xdf\xb2\xbb\xc4\xdc\xd7\xf7\xce\xaa\xb6\xaf\xbb\xad\xc6\xf7\xbc\xfe" /* GBK "普通线不能作为动画器件" */;
+static QString s_strSelectPart = "\xc7\xeb\xd1\xa1\xd4\xf1\xd2\xd1\xd1\xa1\xd6\xd0\xc6\xf7\xbc\xfe\xd2\xbb\xb8\xf6\xd2\xc6\xb6\xaf\xb2\xbf\xb7\xd6" /* GBK "请选择已选中器件一个移动部分" */;
+static QString s_strAlongNL = "\xd2\xc6\xb6\xaf\xb6\xaf\xbb\xad\xb1\xd8\xd0\xeb\xd1\xd8\xd7\xc5\xd2\xbb\xcc\xf5\xc6\xd5\xcd\xa8\xcf\xdf" /* GBK "移动动画必须沿着一条普通线" */;
+static QString s_strRotateType = "\xc6\xf7\xbc\xfe\xb1\xd8\xd0\xeb\xce\xaa\xd5\xe6\xca\xb5\xcd\xb9\xcd\xb8\xbe\xb5\xa1\xa2\xd5\xe6\xca\xb5\xb0\xbc\xcd\xb8\xbe\xb5\xa1\xa2\xcd\xb9\xc3\xe6\xbe\xb5\xa1\xa2\xb0\xbc\xc3\xe6\xbe\xb5" /* GBK "器件必须为真实凸透镜、真实凹透镜、凸面镜、凹面镜" */;
+static QColor s_color(80, 80, 80);
+/* The popup menu texts; the index is the item id. */
+static QString s_strMenu[6] = {
+    "\xca\xb5\xd1\xe9\xc9\xe8\xd6\xc3" /* GBK "实验设置" */, "\xb8\xb4\xd6\xc6" /* GBK "复制" */, "\xbc\xf4\xc7\xd0" /* GBK "剪切" */, "\xd5\xb3\xcc\xf9" /* GBK "粘贴" */, "\xc9\xbe\xb3\xfd" /* GBK "删除" */, "\xca\xf4\xd0\xd4" /* GBK "属性" */
+};
+static QString s_strPics[14] = {
+    "0.png", "1.png", "2.png", "3.png", "4.png", "5.png", "6.png",
+    "00.png", "11.png", "22.png", "33.png", "44.png", "55.png", "66.png"
+};
+
+void VLOCanvasView::initVar()
+{
+    m_bPressed = 0;
+    m_ptCur = QPoint(width() / 2, height() / 2);
+    m_bAutoRun = 0;
+    m_ptPress = m_ptCur;
+    m_bPlaying = 0;
+    m_bPaused = 0;
+    m_bLoading = 0;
+    m_bModified = 0;
+    m_bLongPressed = 0;
+    m_dhPro = 0;
+    m_dotWidget = 0;
+    for (int i = 0; i < 10; i++)
+        m_wsWidget[i] = 0;
+    m_b464 = false;
+    m_bWarned = 0;
+    m_animTimer = 0;
+}
+
+void VLOCanvasView::closeWidget()
+{
+    if (m_dhPro) {
+        delete m_dhPro;
+        m_dhPro = 0;
+    }
+    g_tCreateType = UT_NULL;
+}
+
+void VLOCanvasView::hideDotLampHouseRealPic()
+{
+    if (m_dotWidget == 0)
+        return;
+    m_dotWidget->hide();
+}
+
+long VLOCanvasView::judgeShowHideDotWidget()
+{
+    if (m_dotWidget == 0)
+        return 0;
+    return m_dotWidget->isVisible();
+}
+
+void VLOCanvasView::hideDotLampHouseWidget()
+{
+    hideDotLampHouseRealPic();
+}
+
+void VLOCanvasView::showWhiteScreenWidget(int i)
+{
+    m_wsWidget[i]->show();
+}
+
+void VLOCanvasView::hideWhiteScreenWidget()
+{
+    for (int i = 0; i < 10; i++) {
+        if (gnRelateNum[i] != 0)
+            m_wsWidget[i]->hide();
+    }
+}
+
+long VLOCanvasView::getShowHideWSWidget(int i)
+{
+    return m_wsWidget[i]->isVisible();
+}
+
+bool VLOCanvasView::getAutoRunFlag()
+{
+    return m_bAutoRun != 0;
+}
+
+VLOUtensil* VLOCanvasView::findObject(int x, int y)
+{
+    g_pSelectedOne = 0;
+    for (VLOUtensil* u = g_utensilList.first(); u; u = g_utensilList.next()) {
+        if (u->containsPoint(x, y)) {
+            g_pSelectedOne = u;
+            return u;
+        }
+    }
+    return 0;
+}
+
+void VLOCanvasView::paintEvent(QPaintEvent*)
+{
+    bitBlt(this, 0, 0, &m_buffer);
+}
+
+/* A window for the selected white screen, in the first free slot (slot
+ * 0 when all ten are taken). */
+void VLOCanvasView::createWhiteWidget()
+{
+    int i;
+    for (i = 0; i < 10; i++) {
+        if (gnRelateNum[i] == 0)
+            break;
+    }
+    if (i == 10)
+        i = 0;
+    VLOWhiteScreen* ws = (VLOWhiteScreen*)g_pSelectedOne;
+    m_wsWidget[i] = new VLOWhiteScreenWidget(ws->getWhiteScreenHeight(), parentWidget(), "");
+    m_wsWidget[i]->move(ws->m_rect.right() + 10, ws->m_rect.top());
+    m_wsWidget[i]->show();
+    gnRelateNum[i] = i + 1;
+    ws->setID(i + 1);
+}
+
+void VLOCanvasView::stop()
+{
+    if (m_bPlaying || m_bPaused) {
+        m_timer->stop();
+        m_bPlaying = 0;
+        m_bPaused = 0;
+    }
+    emit stopped();
+}
+
+void VLOCanvasView::pause()
+{
+    if (!m_bPaused) {
+        m_timer->stop();
+        m_bPaused = 1;
+        m_bPlaying = 0;
+    }
+    emit played();
+}
+
+void VLOCanvasView::play()
+{
+    if (!m_bPlaying) {
+        m_bPlaying = 1;
+        m_bPaused = 0;
+        m_timer->start(200, true);
+    }
+    emit played();
+}
+
+/* The candle window; its picture is scaled by how far the selected
+ * object is from the axis relative to the lamp. */
+void VLOCanvasView::showDotLampHouseRealPic()
+{
+    if (m_dotWidget == 0) {
+        m_dotWidget = new VLODotLampHouseWidget();
+        m_dotWidget->move(30, 26);
+        VLOUtensil* u = g_pSelectedOne;
+        if (u && u->m_type == UT_DOT_LAMP_HOUSE) {
+            double d = (double)gDotPos.y() - (double)g_iCentreY;
+            if (d == 0.0) {
+                gDotlampHouseHeightRate = 0;
+            } else {
+                gDotlampHouseHeightRate = ((double)u->m_rect.top() - (double)g_iCentreY) / d;
+                if (gDotlampHouseHeightRate < 0.0)
+                    gDotlampHouseHeightRate = 0.0 - gDotlampHouseHeightRate;
+            }
+        }
+        m_dotWidget->setDotHeightRate(gDotlampHouseHeightRate);
+        m_dotWidget->repaint(0, 0, m_dotWidget->width(), m_dotWidget->height(), true);
+    }
+    m_dotWidget->show();
+}
+
+void VLOCanvasView::showDotLampHouseWidget()
+{
+    showDotLampHouseRealPic();
+}
+
+void VLOCanvasView::setKey(UTENSIL_TYPE t)
+{
+    printf("ick: %d\n", t);
+    g_tCreateType = t;
+}
+
+/* uncalled */
+int vloLineCoord(void*, QPoint p1, QPoint p2, int v, bool byX)
+{
+    int dx = p2.x() - p1.x();
+    int dy = p2.y() - p1.y();
+    if (!byX)
+        return p1.x() + (v - p1.y()) * dx / dy;
+    return p1.y() + (v - p1.x()) * dy / dx;
+}
+
+/* The outline of the utensil being created, over the bench. */
+void VLOCanvasView::readyToCreateObject()
+{
+    QPoint p1 = m_ptCur;
+    QPoint p2 = m_ptPress;
+    QImage img;
+    QPixmap pm;
+    img = m_buffer;
+    pm = img;
+    QPainter p(&pm);
+    p.setPen(red);
+    switch (g_tCreateType) {
+    case UT_SQU_MEDIUM:     VLOSquMedium::drawReadyGraph(p, p1, p2); break;
+    case UT_TRI_MEDIUM:     VLOTriMedium::drawReadyGraph(p, p1, p2); break;
+    case UT_REAL_CONVEX:    VLORealConvex::drawReadyGraph(p, p1, p2); break;
+    case UT_REAL_CONCAVE:   VLORealConcave::drawReadyGraph(p, p1, p2); break;
+    case UT_IDEAL_CONVEX:   VLOIdealConvex::drawReadyGraph(p, p1, p2); break;
+    case UT_IDEAL_CONCAVE:  VLOIdealConcave::drawReadyGraph(p, p1, p2); break;
+    case UT_CONVEX_MIRROR:  VLOConvexMirror::drawReadyGraph(p, p1, p2); break;
+    case UT_CONCAVE_MIRROR: VLOConcaveMirror::drawReadyGraph(p, p1, p2); break;
+    case UT_PLANE_MIRROR:   VLOPlaneMirror::drawReadyGraph(p, p1, p2); break;
+    case UT_DOT_LAMP_HOUSE: VLODotLampHouse::drawReadyGraph(p, p1, p2); break;
+    case UT_RAY:            VLORay::drawReadyGraph(p, p1, p2); break;
+    case UT_LIGHT_BEAM:     VLOLightBeam::drawReadyGraph(p, p1, p2); break;
+    case UT_LIGHT_OBJECT:   VLOLightObject::drawReadyGraph(p, p1, p2); break;
+    case UT_WHITE_SCREEN:   VLOWhiteScreen::drawReadyGraph(p, p1, p2); break;
+    case UT_LINE_SEGMENT:   VLOLineSegment::drawReadyGraph(p, p1, p2); break;
+    case UT_PROTRACTOR:     VLOProtractor::drawReadyGraph(p, p1, p2); break;
+    default: break;
+    }
+    p.end();
+    bitBlt(this, 0, 0, &pm);
+}
+
+/* Creates the utensil of g_tCreateType. A new utensil with no valid
+ * colour gets white and the experiment's line width. */
+long VLOCanvasView::createObject()
+{
+    int t = g_tCreateType;
+    g_tCreateType = UT_NULL;
+    if (m_createFunc[t] == 0)
+        return 0;
+    VLOUtensil* u = (this->*m_createFunc[t])();
+    if (u == 0)
+        return 0;
+    if (!m_bLoading) {
+        QColor c(u->m_lineColor);
+        if (!c.isValid()) {
+            u->setLineColor(QColor(0xffffff));
+            u->setLineWidth(g_iLineWidth);
+        }
+        u->attrChanged();
+    }
+    appendToUtensilList(u);
+    g_pSelectedOne = u;
+    return 1;
+}
+
+/* Drag feedback: the selected utensil's picture (or the part being
+ * moved) at the pen, or the crosshair after a long press. */
+void VLOCanvasView::drawMovingObject()
+{
+    if (m_backup.isNull())
+        return;
+    QPainter p(&m_buffer);
+    p.setBrush(NoBrush);
+    if (!m_bLongPressed) {
+        VLOUtensil* u = g_pSelectedOne;
+        if (u && (!m_bAutoRun || u->m_type != UT_BUTTON)) {
+            QRect r;
+            int dx = m_ptCur.x() - m_ptPress.x();
+            int dy = m_ptCur.y() - m_ptPress.y();
+            if (!u->hasSelectedPart()) {
+                r = u->baseRect();
+                r.moveBy(dx, dy);
+                if (g_pSelectedOne->m_pImage)
+                    p.drawImage(r.left(), r.top(), *g_pSelectedOne->m_pImage);
+            } else {
+                p.setPen(red);
+                r = g_pSelectedOne->tryToMoveSelectedPart(dx, dy);
+                p.drawRect(r);
+            }
+        }
+    } else {
+        p.setPen(red);
+        p.drawLine(0, m_ptCur.y(), width(), m_ptCur.y());
+        p.drawLine(m_ptCur.x(), 0, m_ptCur.x(), height());
+    }
+    p.end();
+    repaint(0, 0, width(), height(), false);
+    m_buffer = m_backup;
+}
+
+/* A drag starts once the pen moves more than 2 pixels from where it went
+ * down (or the long press timer has already fired). */
+void VLOCanvasView::mouseMoveEvent(QMouseEvent* e)
+{
+    QWidget::mouseMoveEvent(e);
+    if (!e || !m_bPressed)
+        return;
+    m_ptCur = e->pos();
+    if (g_tCreateType != UT_NULL) {
+        readyToCreateObject();
+        return;
+    }
+    if (g_pSelectedOne == 0) {
+        if (!m_bLongPressed)
+            return;
+    } else if (m_longPressTimer->isActive()
+               && fabs((double)(m_ptPress.x() - m_ptCur.x())) <= 2.0
+               && fabs((double)(m_ptPress.y() - m_ptCur.y())) <= 2.0) {
+        return;
+    }
+    m_longPressTimer->stop();
+    m_bModified = 1;
+    drawMovingObject();
+}
+
+void VLOCanvasView::showWarningRotate()
+{
+    NK2MessageBox::warning(this, "", tr(s_strRotateType.latin1()),
+                           QString::null, QString::null, QString::null);
+}
+
+void VLOCanvasView::showWarningAlong()
+{
+    NK2MessageBox::warning(this, "", tr(s_strAlongNL.latin1()),
+                           QString::null, QString::null, QString::null);
+}
+
+void VLOCanvasView::showWarningPart()
+{
+    NK2MessageBox::warning(this, "", tr(s_strSelectPart.latin1()),
+                           QString::null, QString::null, QString::null);
+}
+
+void VLOCanvasView::showWarningNL()
+{
+    NK2MessageBox::warning(this, "", tr(s_strNLNotDH.latin1()),
+                           QString::null, QString::null, QString::null);
+}
+
+/* The arrow from the axis up to a lamp's image point (dotted for a
+ * virtual image) and the image height. */
+void VLOCanvasView::drawRelatingX(QPainter& p, VLODotLampHouse* d, const VLOPoint& pt, long b)
+{
+    int x = (int)pt.x;
+    int y = (int)pt.y;
+    int cy = g_iCentreY;
+    if (d->getRelatingX()) {
+        if (b)
+            p.setPen(QPen(QColor(d->m_lineColor), g_iLineWidth, SolidLine));
+        else
+            p.setPen(QPen(QColor(d->m_lineColor), g_iLineWidth, DotLine));
+        int h = cy - y;
+        int ay;
+        if (h > 0)
+            ay = cy - h + 8;
+        else
+            ay = cy - h - 8;
+        p.moveTo(x - 3, cy);
+        p.lineTo(x + 3, cy);
+        p.lineTo(x + 3, ay);
+        p.lineTo(x + 6, ay);
+        p.lineTo(x, y);
+        p.lineTo(x - 6, ay);
+        p.lineTo(x - 3, ay);
+        p.lineTo(x - 3, cy);
+    }
+    if (d->getShowRelatinHeight()) {
+        double h = (double)cy - pt.y;
+        p.setPen(QPen(QColor(d->m_lineColor), 1, SolidLine));
+        p.drawText(x, (y + cy) / 2, QString::number(getNumPrec(h, 2)));
+    }
+}
+
+/* The images the kernel found. Virtual images only when the matching
+ * reverse prolongation is switched on. */
+void VLOCanvasView::drawImaging(QPainter& p)
+{
+    for (uint i = 0; i < g_KernelImagingList.count(); i++) {
+        VLOKernelImagimg* img = g_KernelImagingList.at(i);
+        VLOUtensil* u = img->owner;
+        if (u == 0)
+            continue;
+        if (u->m_type == UT_DOT_LAMP_HOUSE) {
+            if (!img->bReal) {
+                if (img->bFanYan ? !g_bDrawReflectRevProlong : !g_bDrawRefractRevProlong)
+                    continue;
+            }
+            drawRelatingX(p, (VLODotLampHouse*)u, img->pt, img->bReal);
+        } else if (u->m_type == UT_LIGHT_OBJECT) {
+            if (!img->bReal) {
+                if (img->bFanYan ? !g_bDrawReflectRevProlong : !g_bDrawRefractRevProlong)
+                    continue;
+            }
+            ((VLOLightObject*)u)->drawImaging(p, QPoint((int)img->pt.x, (int)img->pt.y),
+                                              QPoint((int)img->pt2.x, (int)img->pt2.y),
+                                              img->bReal);
+        }
+    }
+}
+
+/* Builds the popup for the selection (or the empty bench). */
+void VLOCanvasView::initPopupMenu()
+{
+    if (m_popup == 0) {
+        m_popup = new QPopupMenu(this);
+        m_popup->setFont(font());
+    }
+    m_popup->clear();
+    if (g_pSelectedOne) {
+        m_popup->insertItem(tr(s_strMenu[1].latin1()), 1);
+        m_popup->insertItem(tr(s_strMenu[2].latin1()), 2);
+        m_popup->insertItem(tr(s_strMenu[4].latin1()), 4);
+        m_popup->insertSeparator();
+        m_popup->insertItem(tr(s_strMenu[5].latin1()), 5);
+    } else {
+        if (m_clipList.count()) {
+            m_popup->insertItem(tr(s_strMenu[3].latin1()), 3);
+            m_popup->insertSeparator();
+        }
+        m_popup->insertItem(tr(s_strMenu[0].latin1()), 0);
+    }
+}
+
+VLOUtensil* VLOCanvasView::createProtractor()
+{
+    if (VLOProtractor::s_iNum < 10) {
+        VLOProtractor* u = new VLOProtractor();
+        if (u) {
+            u->setPoint1(m_ptPress);
+            u->setPoint2(m_ptCur);
+            u->setPoint3(QPoint(m_ptPress.x() * 2 - m_ptCur.x(), m_ptCur.y()));
+        }
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createLineSegment()
+{
+    if (VLOLineSegment::s_iNum < 20) {
+        VLOLineSegment* u = new VLOLineSegment();
+        if (u) {
+            u->setPoint1(m_ptPress);
+            u->setPoint2(m_ptCur);
+        }
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+/* The animation button for the DongHua dialog's settings (both points
+ * at the pen). */
+VLOUtensil* VLOCanvasView::createButton()
+{
+    VLOAnimationButton* u = new VLOAnimationButton();
+    if (u) {
+        u->setPoint1(m_ptCur);
+        u->setPoint2(m_ptCur);
+    }
+    if (m_dhPro) {
+        QString s;
+        s = m_dhPro->getWenZiText();
+        u->setShowLineEditText(s);
+        s = m_dhPro->getMoveQiJian();
+        u->setMoveQiJian(s);
+        s = m_dhPro->getMovePartQiJian();
+        u->setPartMoveQiJian(s);
+        s = m_dhPro->getAlongQiJian();
+        u->setAlongQiJian(s);
+        u->setMoveWaytoMove(m_dhPro->getWaytoMove());
+        u->setSpeedtoMove(m_dhPro->getSpeedMove());
+        s = m_dhPro->getRotateQiJian();
+        u->setRotateQiJian(s);
+        u->setRotateWaytoMove(m_dhPro->getWaytoRotate());
+        u->setRotateStartAngle(m_dhPro->getStartAngle());
+        u->setRotateEndAngle(m_dhPro->getEndAngle());
+        u->setSpeedtoRotate(m_dhPro->getSpeedRotate());
+        s = m_dhPro->getTSText();
+        u->setTSButton(s);
+    }
+    return u;
+}
+
+VLOUtensil* VLOCanvasView::createWhiteScreen()
+{
+    if (VLOWhiteScreen::s_iNum < 10) {
+        VLOWhiteScreen* u = new VLOWhiteScreen();
+        if (u) {
+            u->setPoint1(m_ptPress);
+            u->setPoint2(m_ptCur);
+        }
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createLightObject()
+{
+    if (VLOLightObject::s_iNum < 10) {
+        VLOLightObject* u = new VLOLightObject();
+        if (u) {
+            u->setPoint1(m_ptPress);
+            u->setPoint2(m_ptCur);
+        }
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createLightBeam()
+{
+    if (VLOLightBeam::s_iNum < 10) {
+        VLOLightBeam* u = new VLOLightBeam();
+        if (u) {
+            u->setPoint1(m_ptPress);
+            u->setPoint2(m_ptCur);
+        }
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createRay()
+{
+    if (VLORay::s_iNum < 10) {
+        VLORay* u = new VLORay();
+        if (u) {
+            QPoint p1 = m_ptPress;
+            QPoint p2 = m_ptCur;
+            u->setPoint1(p1);
+            u->setPoint2(p2);
+        }
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createDotLampHouse()
+{
+    if (VLODotLampHouse::s_iNum < 10) {
+        VLODotLampHouse* u = new VLODotLampHouse();
+        if (u)
+            u->setPoint1(m_ptPress);
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createPlaneMirror()
+{
+    if (VLOPlaneMirror::s_iNum < 10) {
+        VLOPlaneMirror* u = new VLOPlaneMirror();
+        if (u) {
+            u->setPoint1(m_ptPress);
+            u->setPoint2(m_ptCur);
+        }
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createConcaveMirror()
+{
+    if (VLOConcaveMirror::s_iNum < 10) {
+        VLOConcaveMirror* u = new VLOConcaveMirror();
+        if (u) {
+            u->setPoint1(m_ptPress);
+            int dx = m_ptCur.x() - m_ptPress.x();
+            int dy = m_ptCur.y() - m_ptPress.y();
+            u->setRadius(sqrt((double)(dx * dx + dy * dy)));
+            u->setAngle1(-60);
+            u->setAngle2(60);
+        }
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createConvexMirror()
+{
+    if (VLOConvexMirror::s_iNum < 10) {
+        VLOConvexMirror* u = new VLOConvexMirror();
+        if (u) {
+            u->setPoint1(m_ptPress);
+            int dx = m_ptCur.x() - m_ptPress.x();
+            int dy = m_ptCur.y() - m_ptPress.y();
+            u->setRadius(sqrt((double)(dx * dx + dy * dy)));
+            u->setAngle1(-60);
+            u->setAngle2(60);
+        }
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createIdealConcave()
+{
+    if (VLOIdealConcave::s_iNum < 10) {
+        VLOIdealConcave* u = new VLOIdealConcave();
+        if (u) {
+            u->setPoint1(m_ptPress);
+            u->setPoint2(m_ptCur);
+            u->setFoci(50);
+        }
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createIdealConvex()
+{
+    if (VLOIdealConvex::s_iNum < 10) {
+        VLOIdealConvex* u = new VLOIdealConvex();
+        if (u) {
+            u->setPoint1(m_ptPress);
+            u->setPoint2(m_ptCur);
+            u->setFoci(50);
+        }
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createRealConcave()
+{
+    if (VLORealConcave::s_iNum < 10) {
+        VLORealConcave* u = new VLORealConcave();
+        if (u) {
+            u->setPoint1(m_ptPress);
+            int dx = m_ptCur.x() - m_ptPress.x();
+            int dy = m_ptCur.y() - m_ptPress.y();
+            u->setRadius(sqrt((double)(dx * dx + dy * dy)));
+            u->setAngle1(-60);
+            u->setAngle2(60);
+            u->setRefRatio(1.3);
+            u->m_iThick = 10;
+        }
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createRealConvex()
+{
+    if (VLORealConvex::s_iNum < 10) {
+        VLORealConvex* u = new VLORealConvex();
+        if (u) {
+            u->setPoint1(m_ptPress);
+            int dx = m_ptCur.x() - m_ptPress.x();
+            int dy = m_ptCur.y() - m_ptPress.y();
+            u->setRadius(sqrt((double)(dx * dx + dy * dy)));
+            u->setAngle1(-60);
+            u->setAngle2(60);
+            u->setRefRatio(1.3);
+        }
+        return u;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createTriMedium()
+{
+    if (VLOTriMedium::s_iNum < 10)
+        return new VLOTriMedium(m_ptPress, m_ptCur,
+                                QPoint(m_ptPress.x() * 2 - m_ptCur.x(), m_ptCur.y()));
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+VLOUtensil* VLOCanvasView::createSquMedium()
+{
+    if (VLOSquMedium::s_iNum < 10)
+        return new VLOSquMedium(m_ptPress, m_ptCur);
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+/* Copies the selection to m_clipList / m_clipImages (type name first). */
+void VLOCanvasView::copy()
+{
+    qDebug("[%s:%d]%s", "vlocanvasview.cpp", 2508, "copy");
+    VLOUtensil* u = g_pSelectedOne;
+    if (u == 0)
+        return;
+    m_clipList.clear();
+    m_clipImages.clear();
+    m_clipList.append(QString(UTENSIL_TYPE_NAME[u->m_type]));
+    u->saveDataToStringList(m_clipList);
+    u->saveDataToImageList(m_clipImages);
+    emit copied();
+}
+
+/* A note: asks for its text unless it is being read back. */
+VLOUtensil* VLOCanvasView::createNote()
+{
+    if (VLONote::s_iNum < 10) {
+        if (m_bLoading)
+            return new VLONote(m_ptCur.x(), m_ptCur.y());
+        VLNoteEdit dlg(QStringList(), QColor(0xffffff), this, "");
+        if (dlg.exec() == 1) {
+            VLONote* n = new VLONote(m_ptCur.x(), m_ptCur.y());
+            n->setTextList(dlg.m_lines);
+            n->setLineColor(dlg.m_color);
+            n->redraw();
+            return n;
+        }
+        return 0;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+    return 0;
+}
+
+/* The selection's display name: the type part of its name in Chinese,
+ * then its number. */
+QString VLOCanvasView::getUtensilName()
+{
+    VLOUtensil* u = g_pSelectedOne;
+    QString s = u->m_strName.stripWhiteSpace();
+    QString num = QString::number(u->m_iOnlyId, 10);
+    s.replace(s.find(num, 0, true), num.length(), "");
+    for (int i = 0; i < UT_COUNT; i++) {
+        if (s == UTENSIL_TYPE_NAME[i]) {
+            s = UTENSIL_TYPE_CNAME[i];
+            break;
+        }
+    }
+    return s + num;
+}
+
+/* Updates the white screen windows: each shows the candle picture for
+ * how far the screen is from the real image of a lamp (sharpest within 5
+ * px), shifted by the image's height, or nothing. With no images at all
+ * every window is cleared. */
+void VLOCanvasView::detectWhiteScreenImaging()
+{
+    if (g_KernelImagingList.count() == 0) {
+        int n = g_utensilList.count();
+        for (int i = 0; i < n; i++) {
+            VLOUtensil* u = g_utensilList.at(i);
+            if (u->m_type != UT_WHITE_SCREEN)
+                continue;
+            int id = ((VLOWhiteScreen*)u)->getId();
+            int j;
+            for (j = 0; j < 10; j++) {
+                if (id == gnRelateNum[j])
+                    break;
+            }
+            if (j == 10)
+                j = 0;
+            QString path("");
+            m_wsWidget[j]->setImagePath(path);
+            m_wsWidget[j]->setDotHeightRate(0);
+            m_wsWidget[j]->setImagePosY(0);
+            m_wsWidget[j]->repaint(0, 0, m_wsWidget[j]->width(), m_wsWidget[j]->height(), true);
+            if (m_wsWidget[j]->isVisible())
+                m_wsWidget[j]->show();
+        }
+    }
+    for (uint k = 0; k < g_KernelImagingList.count(); k++) {
+        VLOKernelImagimg* img = g_KernelImagingList.at(k);
+        VLOUtensil* lamp = img->owner;
+        if (lamp == 0 || lamp->m_type != UT_DOT_LAMP_HOUSE || !img->bReal)
+            continue;
+        if (VLOWhiteScreen::s_iNum == 0)
+            return;
+        if (!m_bAutoRun)
+            return;
+        double d = img->pt.y - (double)g_iCentreY;
+        double rate = d / (double)(lamp->m_point1.y() - g_iCentreY) * gDotlampHouseHeightRate;
+        int s;
+        double mid;
+        if (d <= -1e-5) {
+            s = -1;
+            mid = img->pt.y + ((double)g_iCentreY - img->pt.y) * 0.5;
+        } else if (d >= 1e-5) {
+            s = 1;
+            mid = (double)g_iCentreY + d * 0.5;
+        } else {
+            s = 0;
+            mid = 0;
+        }
+        int n = g_utensilList.count();
+        for (int i = 0; i < n; i++) {
+            VLOUtensil* u = g_utensilList.at(i);
+            if (u->m_type != UT_WHITE_SCREEN)
+                continue;
+            int id = ((VLOWhiteScreen*)u)->getId();
+            int j;
+            for (j = 0; j < 10; j++) {
+                if (id == gnRelateNum[j])
+                    break;
+            }
+            if (j == 10)
+                j = 0;
+            int y1 = u->m_point1.y();
+            int y2 = u->m_point2.y();
+            double e = (double)y1 - (double)y2;
+            int t;
+            double mid2;
+            if (e <= -1e-5) {
+                t = -1;
+                mid2 = y1 + (y2 - y1) / 2;
+            } else if (e >= 1e-5) {
+                t = 1;
+                mid2 = y2 + (y1 - y2) / 2;
+            } else {
+                t = 0;
+                mid2 = 0;
+            }
+            int pos = 0;
+            if (s && t)
+                pos = (int)(mid - mid2);
+            int dx = (int)((double)(u->m_point1.x() - g_iCentreX) - (img->pt.x - g_iCentreX));
+            if (dx < 0)
+                dx = -dx;
+            if (dx < 5) {
+                QString path = PICS_PATH + s_strPics[1];
+                m_wsWidget[j]->setImagePath(path);
+                m_wsWidget[j]->setDotHeightRate(rate);
+                m_wsWidget[j]->setImagePosY(pos);
+            } else if (dx >= 5 && dx < 10) {
+                QString path = PICS_PATH + s_strPics[0];
+                m_wsWidget[j]->setImagePath(path);
+                m_wsWidget[j]->setDotHeightRate(rate);
+                m_wsWidget[j]->setImagePosY(pos);
+            } else if (dx >= 10 && dx < 15) {
+                QString path = PICS_PATH + s_strPics[2];
+                m_wsWidget[j]->setImagePath(path);
+                m_wsWidget[j]->setDotHeightRate(rate);
+                m_wsWidget[j]->setImagePosY(pos);
+            } else if (dx >= 15 && dx < 20) {
+                QString path = PICS_PATH + s_strPics[3];
+                m_wsWidget[j]->setImagePath(path);
+                m_wsWidget[j]->setDotHeightRate(rate);
+                m_wsWidget[j]->setImagePosY(pos);
+            } else if (dx >= 20 && dx < 25) {
+                QString path = PICS_PATH + s_strPics[4];
+                m_wsWidget[j]->setImagePath(path);
+                m_wsWidget[j]->setDotHeightRate(rate);
+                m_wsWidget[j]->setImagePosY(pos);
+            } else if (dx >= 25 && dx < 30) {
+                QString path = PICS_PATH + s_strPics[5];
+                m_wsWidget[j]->setImagePath(path);
+                m_wsWidget[j]->setDotHeightRate(rate);
+                m_wsWidget[j]->setImagePosY(pos);
+            } else if (dx >= 30 && dx < 35) {
+                QString path = PICS_PATH + s_strPics[6];
+                m_wsWidget[j]->setImagePath(path);
+                m_wsWidget[j]->setDotHeightRate(rate);
+                m_wsWidget[j]->setImagePosY(pos);
+            } else {
+                QString path("");
+                m_wsWidget[j]->setImagePath(path);
+                m_wsWidget[j]->setDotHeightRate(rate);
+                m_wsWidget[j]->setImagePosY(0);
+            }
+            m_wsWidget[j]->repaint(0, 0, m_wsWidget[j]->width(), m_wsWidget[j]->height(), true);
+            if (m_wsWidget[j]->isVisible())
+                m_wsWidget[j]->show();
+        }
+    }
+}
+
+/* Renders the bench: the background, the utensils from the bottom up
+ * (lamps with their arrow, the selection with its control points), the
+ * rays, and the images while running. */
+void VLOCanvasView::redraw()
+{
+    m_buffer = m_coordItem->pixmap();
+    QPainter p(&m_buffer);
+    for (VLOUtensil* u = g_utensilList.last(); u; u = g_utensilList.prev()) {
+        if (u->m_pImage == 0)
+            continue;
+        if (u->m_type == UT_DOT_LAMP_HOUSE)
+            drawRelatingX(p, (VLODotLampHouse*)u, VLOPoint(u->m_point1), 1);
+        p.drawImage(u->m_rect.left(), u->m_rect.top(), *u->m_pImage);
+        if (u == g_pSelectedOne && (!m_bAutoRun || u->m_type != UT_BUTTON)) {
+            p.setPen(blue);
+            p.setBrush(white);
+            u->drawControlPoints(p);
+        }
+    }
+    if (m_bAutoRun)
+        VLOKernel::redraw(p, KDT_ANIM_START);
+    else if (m_bPlaying)
+        VLOKernel::redraw(p, KDT_ANIM_STEP);
+    else if (m_bPaused)
+        VLOKernel::redraw(p, KDT_ANIM_3);
+    else
+        VLOKernel::redraw(p, KDT_STATIC);
+    if (m_bAutoRun || m_bPlaying || m_bPaused)
+        drawImaging(p);
+    p.end();
+    repaint(0, 0, width(), height(), false);
+    VLOUtensil* u = g_pSelectedOne;
+    if (u && u->m_type == UT_DOT_LAMP_HOUSE
+        && ((VLODotLampHouse*)u)->getRelatingRealObject()
+        && judgeShowHideDotWidget())
+        showDotLampHouseRealPic();
+    detectWhiteScreenImaging();
+}
+
+void VLOCanvasView::setAutoRun(long b)
+{
+    m_bAutoRun = b;
+    if (!b && m_animTimer && m_animTimer->isActive()) {
+        m_animTimer->stop();
+        redraw();
+        return;
+    }
+    redraw();
+}
+
+/* One animation step; the speed setting (1..10) gives the delay. */
+void VLOCanvasView::procTiming()
+{
+    if (!m_bPlaying)
+        return;
+    redraw();
+    m_timer->start((11 - g_iExpSpeed) * 200, true);
+}
+
+/* Removes the selection (after the confirmation). A white screen takes
+ * its window with it; a lamp with a real image resets the candle window. */
+void VLOCanvasView::toDeleteObject()
+{
+    VLOUtensil* sel = g_pSelectedOne;
+    int type = sel->m_type;
+    int j = 0;
+    if (type == UT_WHITE_SCREEN) {
+        int id = ((VLOWhiteScreen*)sel)->getId();
+        for (j = 0; j < 10; j++) {
+            if (id == gnRelateNum[j])
+                break;
+        }
+        if (j == 10)
+            j = 0;
+    } else if (type == UT_DOT_LAMP_HOUSE) {
+        if (((VLODotLampHouse*)sel)->getRelatingRealObject()) {
+            gnCheckNum = 0;
+            if (m_dotWidget) {
+                delete m_dotWidget;
+                m_dotWidget = 0;
+            }
+            gDotlampHouseHeightRate = 1.0;
+            gDotPos = QPoint(0, 0);
+        }
+    }
+    int n = g_utensilList.count();
+    for (int i = 0; i < n; i++) {
+        VLOUtensil* u = g_utensilList.at(i);
+        if (u != g_pSelectedOne)
+            u->someUtensilWillBeRemoved(g_pSelectedOne);
+    }
+    m_bModified = 1;
+    g_utensilList.remove(g_pSelectedOne);
+    g_pSelectedOne = 0;
+    if (type == UT_WHITE_SCREEN) {
+        if (m_wsWidget[j]) {
+            delete m_wsWidget[j];
+            m_wsWidget[j] = 0;
+        }
+        gnRelateNum[j] = 0;
+    }
+    redraw();
+    emit mousePressed();
+}
+
+void VLOCanvasView::deleteObject(long ask)
+{
+    qDebug("[%s:%d]%s", "vlocanvasview.cpp", 2590, "deleteObject");
+    if (g_pSelectedOne == 0)
+        return;
+    if (!ask) {
+        toDeleteObject();
+        return;
+    }
+    if (NK2MessageBox::query("", tr(s_strAskDelete.latin1()), tr("\xca\xc7" /* GBK "是" */), tr("\xb7\xf1" /* GBK "否" */), this, 0))
+        QTimer::singleShot(50, this, SLOT(toDeleteObject()));
+}
+
+void VLOCanvasView::cut()
+{
+    qDebug("[%s:%d]%s", "vlocanvasview.cpp", 2529, "cut");
+    copy();
+    deleteObject(0);
+}
+
+/* Creates a copy of the clipboard utensil centred at the pen, then moves
+ * the paste point 5 px down and right (wrapping at the edges). */
+void VLOCanvasView::paste()
+{
+    qDebug("[%s:%d]%s", "vlocanvasview.cpp", 2537, "paste");
+    if (m_clipList.count() == 0)
+        return;
+    int n = 1;
+    int ni = 0;
+    g_tCreateType = utensilNameToType(m_clipList[0]);
+    m_bLoading = 1;
+    long ok = createObject();
+    m_bLoading = 0;
+    if (!ok)
+        return;
+    VLOUtensil* u = g_pSelectedOne;
+    u->readDataFromStringList(m_clipList, n);
+    u->readDataFromImageList(m_clipImages, ni);
+    QColor c(u->m_lineColor);
+    if (!c.isValid()) {
+        u->setLineColor(QColor(g_iUtensilColor));
+        u->setLineWidth(g_iLineWidth);
+    }
+    u->attrChanged();
+    u->moveBy(m_ptCur.x() - (u->m_rect.left() + u->m_rect.right()) / 2,
+              m_ptCur.y() - (u->m_rect.top() + u->m_rect.bottom()) / 2);
+    m_ptCur += QPoint(5, 5);
+    if (m_ptCur.x() >= width())
+        m_ptCur.setX(0);
+    if (m_ptCur.y() >= height())
+        m_ptCur.setY(0);
+    g_pSelectedOne->addKernelObjects();
+    redraw();
+    emit mousePressed();
+}
+
+/* 属性: the note editor for a note, the animation dialog for an
+ * animation button, else the property dialog. */
+void VLOCanvasView::procObjectAttribute()
+{
+    qDebug("[%s:%d]%s", "vlocanvasview.cpp", 2459, "procObjectAttribute");
+    VLOUtensil* u = g_pSelectedOne;
+    if (u == 0)
+        return;
+    if (u->m_type == UT_NOTE) {
+        VLONote* note = (VLONote*)u;
+        VLNoteEdit dlg(note->m_textList, QColor(u->m_lineColor), this, "");
+        if (dlg.exec() == 1) {
+            note->setTextList(dlg.m_lines);
+            note->setLineColor(dlg.m_color);
+            note->redraw();
+            redraw();
+        }
+    } else if (u->m_type == UT_BUTTON) {
+        if (m_dhPro) {
+            delete m_dhPro;
+            m_dhPro = 0;
+        }
+        m_dhPro = new VLODongHuaPro(g_pSelectedOne, this, "vlodonghuapro");
+        m_dhPro->move(g_pSelectedOne->m_point2.x() - 125, g_pSelectedOne->m_point2.y());
+        connect(m_dhPro, SIGNAL(closeDHWidget()), this, SLOT(closeWidget()));
+        connect(m_dhPro, SIGNAL(adjustPro()), this, SLOT(adjustPro()));
+        m_dhPro->show();
+    } else {
+        vloPropDialog dlg(u, this, 0);
+        connect(&dlg, SIGNAL(showRealPic()), this, SLOT(showDotLampHouseRealPic()));
+        connect(&dlg, SIGNAL(hideRealPic()), this, SLOT(hideDotLampHouseRealPic()));
+        if (dlg.exec() == 1) {
+            m_bModified = 1;
+            g_pSelectedOne->attrChanged();
+            g_pSelectedOne->modifyKernelObjects();
+            redraw();
+        }
+    }
+}
+
+/* Pen up after a drag: moves the selection (or the part), or after a
+ * long press on empty space moves the axes' origin to the pen. */
+void VLOCanvasView::haveAdjustedObject()
+{
+    if (!m_bLongPressed) {
+        VLOUtensil* u = g_pSelectedOne;
+        if (u == 0)
+            return;
+        if (m_bAutoRun && u->m_type == UT_BUTTON)
+            return;
+        int dx = m_ptCur.x() - m_ptPress.x();
+        int dy = m_ptCur.y() - m_ptPress.y();
+        if (u->hasSelectedPart())
+            g_pSelectedOne->endMoveSelectedPart(dx, dy);
+        else
+            g_pSelectedOne->moveBy(dx, dy);
+        g_pSelectedOne->modifyKernelObjects();
+    } else {
+        g_iCentreX = m_ptCur.x();
+        g_iCentreY = m_ptCur.y();
+        m_bLongPressed = 0;
+        m_coordItem->setOrigin(m_ptCur.x(), m_ptCur.y());
+        m_coordItem->update();
+    }
+    redraw();
+}
+
+/* Pen up with a create key: makes the utensil (a white screen gets its
+ * window) and keeps the new picture as the drag backup. */
+void VLOCanvasView::toCreateObject()
+{
+    if (g_tCreateType == UT_NULL)
+        return;
+    if (g_pSelectedOne)
+        g_pSelectedOne->selectPart(-100, -100);
+    g_pSelectedOne = 0;
+    if (createObject()) {
+        g_pSelectedOne->addKernelObjects();
+        m_bModified = 1;
+    }
+    if (g_pSelectedOne && g_pSelectedOne->m_type == UT_WHITE_SCREEN)
+        createWhiteWidget();
+    redraw();
+    QImage img;
+    img = m_buffer;
+    m_backup = img;
+    emit mousePressed();
+}
+
+void VLOCanvasView::mouseReleaseEvent(QMouseEvent* e)
+{
+    QWidget::mouseReleaseEvent(e);
+    if (!e)
+        return;
+    m_ptCur = e->pos();
+    if (g_tCreateType == UT_NULL) {
+        if (m_bPressed)
+            haveAdjustedObject();
+    } else if (g_tCreateType == UT_BUTTON) {
+        /* an animation button: set it up in the DongHua dialog first */
+        g_tCreateType = UT_NULL;
+        if (m_dhPro == 0) {
+            m_dhPro = new VLODongHuaPro(0, this, "vlodonghuapro");
+            connect(m_dhPro, SIGNAL(createButton()), this, SLOT(createDHButton()));
+            connect(m_dhPro, SIGNAL(closeDHWidget()), this, SLOT(closeWidget()));
+        }
+        m_dhPro->move(m_ptCur.x() - 125, m_ptCur.y());
+        m_dhPro->setPoint(m_ptCur);
+        m_dhPro->show();
+    } else {
+        toCreateObject();
+    }
+    m_bPressed = 0;
+    m_longPressTimer->stop();
+}
+
+void VLOCanvasView::createDHButton()
+{
+    if (VLOAnimationButton::s_iNum < 10) {
+        g_tCreateType = UT_BUTTON;
+        toCreateObject();
+        if (m_dhPro) {
+            delete m_dhPro;
+            m_dhPro = 0;
+        }
+        return;
+    }
+    NK2MessageBox::warning(this, "", tr(s_strUsedUp.latin1()),
+                           QString::null, QString::null, QString::null);
+}
+
+/* Pen down with no create key. Near the origin it starts moving the
+ * axes; on the selection it picks a part; else it selects what is under
+ * the pen. With the DongHua dialog open the pick fills its 器件 fields
+ * (moved utensil, part, guide line, rotated utensil, buttons to start);
+ * an animation button in 动态运行 starts its animation. Unless a warning
+ * is pending, the long press timer starts. */
+void VLOCanvasView::toAdjustObject()
+{
+    if ((unsigned)(m_ptCur.x() - g_iCentreX + 8) < 17
+        && (unsigned)(m_ptCur.y() - g_iCentreY + 8) < 17) {
+        m_bLongPressed = 1;
+    } else {
+        m_bLongPressed = 0;
+        VLOUtensil* old = g_pSelectedOne;
+        long hadPart = 0;
+        if (old) {
+            hadPart = old->hasSelectedPart();
+            if (old->selectPart(m_ptCur.x(), m_ptCur.y())) {
+                if (m_dhPro) {
+                    bool b = m_dhPro->getTabIndex() == 1
+                             && !m_dhPro->getMoveQiJian().isEmpty()
+                             && m_dhPro->getMovePartQiJian().isEmpty();
+                    if (b) {
+                        int t = old->m_type;
+                        if (t == UT_REAL_CONVEX || t == UT_REAL_CONCAVE || t == UT_CONVEX_MIRROR
+                            || t == UT_CONCAVE_MIRROR || t == UT_LIGHT_OBJECT || t == UT_WHITE_SCREEN
+                            || t == UT_NOTE || t == UT_BUTTON) {
+                            QString s("0");
+                            m_dhPro->setMovePartQiJian(s);
+                        } else {
+                            QString s = QString::number(old->m_iSelectPart, 10);
+                            m_dhPro->setMovePartQiJian(s);
+                        }
+                    }
+                }
+                redraw();
+                goto done;
+            }
+        }
+        findObject(m_ptCur.x(), m_ptCur.y());
+        if (m_animTimer && m_animTimer->isActive())
+            m_animTimer->stop();
+        if (g_pSelectedOne) {
+            if (m_dhPro) {
+                int tab = m_dhPro->getTabIndex();
+                if (tab == 2) {
+                    if (m_dhPro->getRotateQiJian().isEmpty()) {
+                        int t = g_pSelectedOne->m_type;
+                        if (t == UT_REAL_CONVEX || t == UT_REAL_CONCAVE
+                            || t == UT_CONVEX_MIRROR || t == UT_CONCAVE_MIRROR) {
+                            QString s = getUtensilName();
+                            m_dhPro->setRotateQiJian(s);
+                        } else {
+                            m_bWarned = 1;
+                            QTimer::singleShot(60, this, SLOT(showWarningRotate()));
+                        }
+                    }
+                } else if (tab == 3) {
+                    if (g_pSelectedOne->m_type == UT_BUTTON) {
+                        QString ts = m_dhPro->getTSText().stripWhiteSpace();
+                        QString name = getUtensilName();
+                        if (!ts.contains(tr(name.latin1()), true))
+                            m_dhPro->setTSText(name);
+                    }
+                } else if (tab == 1) {
+                    if (m_dhPro->getMoveQiJian().isEmpty()) {
+                        if (g_pSelectedOne->m_type == UT_LINE_SEGMENT) {
+                            m_bWarned = 1;
+                            QTimer::singleShot(60, this, SLOT(showWarningNL()));
+                        } else {
+                            QString s = getUtensilName();
+                            m_dhPro->setMoveQiJian(s);
+                        }
+                    } else if (m_dhPro->getMovePartQiJian().isEmpty()) {
+                        QString name = getUtensilName();
+                        if (tr(name.latin1()) != m_dhPro->getMoveQiJian()) {
+                            m_bWarned = 1;
+                            QTimer::singleShot(60, this, SLOT(showWarningPart()));
+                        } else if (!g_pSelectedOne->selectPart(m_ptCur.x(), m_ptCur.y())) {
+                            QString s("0");
+                            m_dhPro->setMovePartQiJian(s);
+                        } else {
+                            int t = g_pSelectedOne->m_type;
+                            if (t == UT_REAL_CONVEX || t == UT_REAL_CONCAVE || t == UT_CONVEX_MIRROR
+                                || t == UT_CONCAVE_MIRROR || t == UT_LIGHT_OBJECT || t == UT_WHITE_SCREEN
+                                || t == UT_NOTE || t == UT_BUTTON) {
+                                QString s("0");
+                                m_dhPro->setMovePartQiJian(s);
+                            } else {
+                                QString s = QString::number(g_pSelectedOne->m_iSelectPart, 10);
+                                m_dhPro->setMovePartQiJian(s);
+                            }
+                        }
+                    } else if (m_dhPro->getAlongQiJian().isEmpty()) {
+                        if (g_pSelectedOne->m_type == UT_LINE_SEGMENT) {
+                            QString s = getUtensilName();
+                            m_dhPro->setAlongQiJian(s);
+                        } else {
+                            m_bWarned = 1;
+                            QTimer::singleShot(60, this, SLOT(showWarningAlong()));
+                        }
+                    }
+                }
+            } else if (g_pSelectedOne->m_type == UT_BUTTON && m_bAutoRun) {
+                m_b464 = false;
+                g_utensilStruct.clear();
+                g_utensilDHList.clear();
+                QTimer::singleShot(10, this, SLOT(animationPlay()));
+            }
+        }
+        if (hadPart || old != g_pSelectedOne)
+            redraw();
+        if (!m_bWarned)
+            m_longPressTimer->start(800, true);
+    }
+done:
+    QImage img;
+    img = m_buffer;
+    m_backup = img;
+    emit mousePressed();
+}
+
+void VLOCanvasView::mousePressEvent(QMouseEvent* e)
+{
+    QWidget::mousePressEvent(e);
+    if (!e)
+        return;
+    m_ptCur = e->pos();
+    m_bPressed = 1;
+    m_ptPress = m_ptCur;
+    m_bWarned = 0;
+    if (g_tCreateType == UT_NULL)
+        toAdjustObject();
+}
+
+/* TODO(first pass): the animation step (vendor 0x543B60, 15576 B) is
+ * still being decoded; for now it only stops the step timer. */
+void VLOCanvasView::startToPlayAnimation()
+{
+    if (m_animTimer)
+        m_animTimer->stop();
+}
+
+/* The DongHua dialog was confirmed for an existing animation button. */
+void VLOCanvasView::adjustPro()
+{
+    VLOUtensil* u = m_dhPro->getUtensil();
+    if (m_dhPro) {
+        delete m_dhPro;
+        m_dhPro = 0;
+    }
+    m_bModified = 1;
+    g_tCreateType = UT_NULL;
+    u->attrChanged();
+    u->modifyKernelObjects();
+    redraw();
+}
+
+/* Applies the experiment settings (origin, colours, line width). */
+void VLOCanvasView::expSetupChanged()
+{
+    m_coordItem->setOrigin(g_iCentreX, g_iCentreY);
+    m_coordItem->setBackgroundColor(QColor(g_iBgColor));
+    m_coordItem->setForegroundColor(QColor(g_iUtensilColor));
+    m_coordItem->setLineWidth(g_iLineWidth);
+    m_coordItem->update();
+    int n = g_utensilList.count();
+    for (int i = 0; i < n; i++) {
+        VLOUtensil* u = g_utensilList.at(i);
+        u->setLineWidth(g_iLineWidth);
+        u->attrChanged();
+    }
+    redraw();
+}
+
+void VLOCanvasView::procExperimentSetup()
+{
+    vloLabSetDialog dlg(this, 0);
+    if (dlg.exec() == 1) {
+        m_bModified = 1;
+        expSetupChanged();
+    }
+}
+
+/* The long press popup menu. */
+void VLOCanvasView::procLongPress()
+{
+    m_bPressed = 0;
+    m_longPressTimer->stop();
+    initPopupMenu();
+    switch (m_popup->exec(QPoint(m_ptCur.x() + 10, m_ptCur.y() + 20), 0)) {
+    case 0: procExperimentSetup(); break;
+    case 1: copy(); break;
+    case 2: cut(); break;
+    case 3: paste(); break;
+    case 4: deleteObject(1); return;
+    case 5: procObjectAttribute(); break;
+    }
+    redraw();
+}
+
+void VLOCanvasView::newProject()
+{
+    if (m_dotWidget) {
+        delete m_dotWidget;
+        m_dotWidget = 0;
+    }
+    for (int i = 0; i < 10; i++) {
+        if (m_wsWidget[i]) {
+            delete m_wsWidget[i];
+            m_wsWidget[i] = 0;
+        }
+    }
+    if (m_dhPro) {
+        delete m_dhPro;
+        m_dhPro = 0;
+    }
+    initGlobalVar();
+    initVar();
+    expSetupChanged();
+    stop();
+    redraw();
+    m_bModified = 0;
+    emit mousePressed();
+}
+
+void VLOCanvasView::initUI()
+{
+    m_createFunc[UT_NULL] = 0;
+    m_createFunc[UT_SQU_MEDIUM] = &VLOCanvasView::createSquMedium;
+    m_createFunc[UT_TRI_MEDIUM] = &VLOCanvasView::createTriMedium;
+    m_createFunc[UT_REAL_CONVEX] = &VLOCanvasView::createRealConvex;
+    m_createFunc[UT_REAL_CONCAVE] = &VLOCanvasView::createRealConcave;
+    m_createFunc[UT_IDEAL_CONVEX] = &VLOCanvasView::createIdealConvex;
+    m_createFunc[UT_IDEAL_CONCAVE] = &VLOCanvasView::createIdealConcave;
+    m_createFunc[UT_CONVEX_MIRROR] = &VLOCanvasView::createConvexMirror;
+    m_createFunc[UT_CONCAVE_MIRROR] = &VLOCanvasView::createConcaveMirror;
+    m_createFunc[UT_PLANE_MIRROR] = &VLOCanvasView::createPlaneMirror;
+    m_createFunc[UT_DOT_LAMP_HOUSE] = &VLOCanvasView::createDotLampHouse;
+    m_createFunc[UT_RAY] = &VLOCanvasView::createRay;
+    m_createFunc[UT_LIGHT_BEAM] = &VLOCanvasView::createLightBeam;
+    m_createFunc[UT_LIGHT_OBJECT] = &VLOCanvasView::createLightObject;
+    m_createFunc[UT_WHITE_SCREEN] = &VLOCanvasView::createWhiteScreen;
+    m_createFunc[UT_NOTE] = &VLOCanvasView::createNote;
+    m_createFunc[UT_BUTTON] = &VLOCanvasView::createButton;
+    m_createFunc[UT_LINE_SEGMENT] = &VLOCanvasView::createLineSegment;
+    m_createFunc[UT_PROTRACTOR] = &VLOCanvasView::createProtractor;
+    setBackgroundMode(NoBackground);
+    setFixedSize(320, 214);
+    QFont f(font());
+    f.setPointSize(12);
+    setFont(f);
+    g_utensilStruct.setAutoDelete(true);
+    g_utensilDHList.setAutoDelete(false);
+    initVar();
+    initGlobalVar();
+    m_clipList.clear();
+    m_clipImages.clear();
+    m_buffer.resize(320, 240);
+    m_coordItem = new VLOCoordItem(this);
+    expSetupChanged();
+    m_longPressTimer = new QTimer(this);
+    connect(m_longPressTimer, SIGNAL(timeout()), this, SLOT(procLongPress()));
+    m_timer = new QTimer(this);
+    connect(m_timer, SIGNAL(timeout()), this, SLOT(procTiming()));
+    newProject();
+    QTimer::singleShot(50, this, SLOT(newProject()));
+}
+
+/* Collects into g_utensilDHList the animation buttons that button u
+ * triggers: its 触发按钮 text is a comma separated list of display names;
+ * a named button that triggers others is followed recursively (the cast
+ * assumes every named utensil is a button). */
+void VLOCanvasView::findDHUtensil(VLOUtensil* u)
+{
+    QString ts = ((VLOAnimationButton*)u)->getTSButton();
+    int cnt = ts.contains(",", true);
+    if (cnt == 0) {
+        for (VLOUtensil* w = g_utensilList.first(); w; w = g_utensilList.next()) {
+            QString name = w->m_strName.stripWhiteSpace();
+            QString num = QString::number(w->m_iOnlyId, 10);
+            name.replace(name.find(num, 0, true), num.length(), "");
+            for (int i = 0; i < UT_COUNT; i++) {
+                if (name == UTENSIL_TYPE_NAME[i]) {
+                    name = UTENSIL_TYPE_CNAME[i];
+                    break;
+                }
+            }
+            name = name + num;
+            if (tr(name.latin1()) == ts) {
+                if (((VLOAnimationButton*)w)->getTSButton().isEmpty())
+                    g_utensilDHList.append(w);
+                else
+                    findDHUtensil(w);
+                break;
+            }
+        }
+        return;
+    }
+    for (int k = 0; k < cnt; k++) {
+        QString part = ts.left(ts.find(QString::fromLatin1(","), 0, true));
+        ts = ts.right(ts.length() - part.length() - 1);
+        for (VLOUtensil* w = g_utensilList.first(); w; w = g_utensilList.next()) {
+            QString name = w->m_strName.stripWhiteSpace();
+            QString num = QString::number(w->m_iOnlyId, 10);
+            name.replace(name.find(num, 0, true), num.length(), "");
+            for (int i = 0; i < UT_COUNT; i++) {
+                if (name == UTENSIL_TYPE_NAME[i]) {
+                    name = UTENSIL_TYPE_CNAME[i];
+                    break;
+                }
+            }
+            name = name + num;
+            if (tr(name.latin1()) == part) {
+                if (((VLOAnimationButton*)w)->getTSButton().isEmpty())
+                    g_utensilDHList.append(w);
+                else
+                    findDHUtensil(w);
+                break;
+            }
+        }
+    }
+    for (VLOUtensil* w = g_utensilList.first(); w; w = g_utensilList.next()) {
+        QString name = w->m_strName.stripWhiteSpace();
+        QString num = QString::number(w->m_iOnlyId, 10);
+        name.replace(name.find(num, 0, true), num.length(), "");
+        for (int i = 0; i < UT_COUNT; i++) {
+            if (name == UTENSIL_TYPE_NAME[i]) {
+                name = UTENSIL_TYPE_CNAME[i];
+                break;
+            }
+        }
+        name = name + num;
+        if (tr(name.latin1()) == ts) {
+            if (((VLOAnimationButton*)w)->getTSButton().isEmpty())
+                g_utensilDHList.append(w);
+            else
+                findDHUtensil(w);
+            break;
+        }
+    }
+}
+
+/* An animation button was pressed in 动态运行: builds g_utensilStruct,
+ * one entry per triggered button with a move (utensil, part, guide
+ * line) or a rotation (utensil, angles), and starts the step timer. */
+void VLOCanvasView::animationPlay()
+{
+    if (((VLOAnimationButton*)g_pSelectedOne)->getTSButton().isEmpty())
+        g_utensilDHList.append(g_pSelectedOne);
+    else
+        findDHUtensil(g_pSelectedOne);
+    int n = g_utensilDHList.count();
+    for (int i = 0; i < n; i++) {
+        QString rot = ((VLOAnimationButton*)g_utensilDHList.at(i))->getRotateQiJian();
+        if (rot.isEmpty()) {
+            QString mv = ((VLOAnimationButton*)g_utensilDHList.at(i))->getMoveQiJian();
+            if (mv.isEmpty())
+                continue;
+            utensil_struct* st = new utensil_struct;
+            memset(st, 0, sizeof(utensil_struct));
+            st->pUtensil = 0;
+            st->part = 0;
+            st->pAlong = 0;
+            st->moveWay = 0;
+            st->moveSpeed = 0;
+            st->rotateWay = 0;
+            st->startAngle = 0;
+            st->endAngle = 0;
+            st->rotateSpeed = 0;
+            st->moved = 0;
+            st->dx = 0;
+            st->dy = 0;
+            st->i56 = 0;
+            st->i60 = 0;
+            st->bRotate = false;
+            QString along = ((VLOAnimationButton*)g_utensilDHList.at(i))->getAlongQiJian();
+            QString part = ((VLOAnimationButton*)g_utensilDHList.at(i))->getPartMoveQiJian();
+            int way = ((VLOAnimationButton*)g_utensilDHList.at(i))->getMoveWaytoMove();
+            int speed = ((VLOAnimationButton*)g_utensilDHList.at(i))->getSpeedtoMove();
+            st->moveWay = way;
+            st->moveSpeed = speed;
+            st->part = part.toInt(0, 10);
+            for (VLOUtensil* w = g_utensilList.first(); w; w = g_utensilList.next()) {
+            QString name = w->m_strName.stripWhiteSpace();
+            QString num = QString::number(w->m_iOnlyId, 10);
+            name.replace(name.find(num, 0, true), num.length(), "");
+            for (int k = 0; k < UT_COUNT; k++) {
+                if (name == UTENSIL_TYPE_NAME[k]) {
+                    name = UTENSIL_TYPE_CNAME[k];
+                    break;
+                }
+            }
+            name = name + num;
+                if (tr(name.latin1()) == mv) {
+                    st->pUtensil = w;
+                    if (st->pAlong)
+                        break;
+                }
+                if (tr(name.latin1()) == along) {
+                    st->pAlong = w;
+                    if (st->pUtensil)
+                        break;
+                }
+            }
+            st->bRotate = false;
+            if (st->pUtensil && st->pAlong)
+                g_utensilStruct.append(st);
+            else
+                delete st;
+        } else {
+            utensil_struct* st = new utensil_struct;
+            memset(st, 0, sizeof(utensil_struct));
+            st->pUtensil = 0;
+            st->part = 0;
+            st->pAlong = 0;
+            st->moveWay = 0;
+            st->moveSpeed = 0;
+            st->rotateWay = 0;
+            st->startAngle = 0;
+            st->endAngle = 0;
+            st->rotateSpeed = 0;
+            st->moved = 0;
+            st->dx = 0;
+            st->dy = 0;
+            st->i56 = 0;
+            st->i60 = 0;
+            st->bRotate = false;
+            int way = ((VLOAnimationButton*)g_utensilDHList.at(i))->getRotateWaytoMove();
+            int speed = ((VLOAnimationButton*)g_utensilDHList.at(i))->getSpeedtoRotate();
+            double a1 = ((VLOAnimationButton*)g_utensilDHList.at(i))->getRotateStartAngle();
+            double a2 = ((VLOAnimationButton*)g_utensilDHList.at(i))->getRotateEndAngle();
+            st->rotateWay = way;
+            st->rotateSpeed = speed;
+            st->startAngle = a1;
+            st->endAngle = a2;
+            for (VLOUtensil* w = g_utensilList.first(); w; w = g_utensilList.next()) {
+            QString name = w->m_strName.stripWhiteSpace();
+            QString num = QString::number(w->m_iOnlyId, 10);
+            name.replace(name.find(num, 0, true), num.length(), "");
+            for (int k = 0; k < UT_COUNT; k++) {
+                if (name == UTENSIL_TYPE_NAME[k]) {
+                    name = UTENSIL_TYPE_CNAME[k];
+                    break;
+                }
+            }
+            name = name + num;
+                if (tr(name.latin1()) == rot) {
+                    st->pUtensil = w;
+                    break;
+                }
+            }
+            st->bRotate = true;
+            if (st->pUtensil)
+                g_utensilStruct.append(st);
+            else
+                delete st;
+        }
+    }
+    m_animTimer = new QTimer(this);
+    connect(m_animTimer, SIGNAL(timeout()), this, SLOT(startToPlayAnimation()));
+    m_animTimer->start(100, false);
+}
+
+/* The experiment file: a string list (header, settings, then each
+ * utensil's type name and data, then "<<END>>") and an image list. */
+void VLOCanvasView::saveToFile(const QString& file, const char* res)
+{
+    QStringList list;
+    QValueList<QImage> imgs;
+    imgs.clear();
+    list.clear();
+    list.append(QString("%1%2").arg(QString(FILE_FLAG)).arg(QString(FILE_VERSION)));
+    list.append(QDateTime::currentDateTime().toString());
+    list.append(g_strExpIntro);
+    list.append(QString::number(g_iCentreX, 10));
+    list.append(QString::number(g_iCentreY, 10));
+    list.append(QString::number(g_iLineWidth, 10));
+    list.append(QString::number(g_iExpSpeed, 10));
+    list.append(QString::number(g_iUtensilColor, 10));
+    list.append(QString::number(g_iBgColor, 10));
+    list.append(QString::number(g_iNormalColor, 10));
+    list.append(QString::number(g_bDrawNormal, 10));
+    list.append(QString::number(g_bDrawReflection, 10));
+    list.append(QString::number(g_bDrawOrigProlong, 10));
+    list.append(QString::number(g_bDrawOrigRevProlong, 10));
+    list.append(QString::number(g_bDrawReflectRevProlong, 10));
+    list.append(QString::number(g_bDrawRefractRevProlong, 10));
+    list.append(QString::number(m_bAutoRun, 10));
+    if (m_dotWidget && m_dotWidget->isVisible()) {
+        gbShowDotWidget = true;
+        list.append(QString::number(1, 10));
+    } else {
+        gbShowDotWidget = false;
+        list.append(QString::number(0, 10));
+    }
+    list.append(QString::number(g_utensilList.count(), 10));
+    int count = g_utensilList.count();
+    for (int i = 0; i < count; i++) {
+        VLOUtensil* u = g_utensilList.at(i);
+        list.append(QString(UTENSIL_TYPE_NAME[u->m_type]));
+        u->saveDataToStringList(list);
+        u->saveDataToImageList(imgs);
+    }
+    list.append(QString("<<END>>"));
+    saveDataToFile(file, list);
+    saveImageToFile(res, imgs);
+    m_bModified = 0;
+}
+
+VLOCanvasView::VLOCanvasView(QWidget* parent, const char* name, WFlags f)
+    : QWidget(parent, name, f)
+{
+    m_popup = 0;
+    m_timer = 0;
+    initUI();
+}
+
+void VLOCanvasView::openFromFile(const QString& file, const char* res)
+{
+    newProject();
+    stop();
+    QValueList<QImage> imgs;
+    QStringList list;
+    int n = 0;
+    int ni = 0;
+    readImageFromFile(res, imgs);
+    readDataFromFile(file, list);
+    QString head = list[n++];
+    if (head.find(QString::fromLatin1(FILE_FLAG), 0, true) == 0) {
+        head.remove(0, strlen(FILE_FLAG));
+        if (head.compare(QString(FILE_VERSION)) <= 0) {
+            g_strFileVersion = head;
+            n++;                                /* the save time */
+            g_strExpIntro = list[n++];
+            g_iCentreX = list[n++].toInt(0, 10);
+            g_iCentreY = list[n++].toInt(0, 10);
+            g_iLineWidth = list[n++].toInt(0, 10);
+            g_iExpSpeed = list[n++].toInt(0, 10);
+            g_iUtensilColor = list[n++].toInt(0, 10);
+            g_iBgColor = list[n++].toInt(0, 10);
+            g_iNormalColor = list[n++].toInt(0, 10);
+            g_bDrawNormal = list[n++].toInt(0, 10);
+            g_bDrawReflection = list[n++].toInt(0, 10);
+            g_bDrawOrigProlong = list[n++].toInt(0, 10);
+            g_bDrawOrigRevProlong = list[n++].toInt(0, 10);
+            g_bDrawReflectRevProlong = list[n++].toInt(0, 10);
+            g_bDrawRefractRevProlong = list[n++].toInt(0, 10);
+            m_bAutoRun = list[n++].toInt(0, 10);
+            gbShowDotWidget = list[n++].toInt(0, 10) != 0;
+            int count = list[n++].toInt(0, 10);
+            QString unused("");
+            m_bLoading = 1;
+            for (int i = 0; i < count; i++) {
+                g_tCreateType = utensilNameToType(list[n++]);
+                if (g_tCreateType == UT_NULL) {
+                    NK2MessageBox::warning(this, "", tr("\xce\xc4\xbc\xfe\xca\xfd\xbe\xdd\xb3\xf6\xb4\xed\xa3\xa1" /* GBK "文件数据出错！" */),
+                                   QString::null, QString::null, QString::null);
+                    m_bLoading = 0;
+                    newProject();
+                    return;
+                }
+                if (!createObject()) {
+                    NK2MessageBox::warning(this, "", tr("\xb4\xb4\xbd\xa8\xc6\xf7\xbc\xfe\xb3\xf6\xb4\xed\xa3\xa1" /* GBK "创建器件出错！" */),
+                                   QString::null, QString::null, QString::null);
+                    m_bLoading = 0;
+                    newProject();
+                    return;
+                }
+                g_pSelectedOne->readDataFromStringList(list, n);
+                g_pSelectedOne->readDataFromImageList(imgs, ni);
+                int t = g_pSelectedOne->m_type;
+                if (t == UT_WHITE_SCREEN)
+                    createWhiteWidget();
+                else if (t == UT_DOT_LAMP_HOUSE
+                         && ((VLODotLampHouse*)g_pSelectedOne)->getRelatingRealObject())
+                    gnCheckNum++;
+            }
+            if (gnCheckNum == 1 && gbShowDotWidget)
+                showDotLampHouseRealPic();
+            for (int i = 0; i < count; i++) {
+                VLOUtensil* u = g_utensilList.at(i);
+                u->attrChanged();
+                u->addKernelObjects();
+            }
+            g_tCreateType = UT_NULL;
+            g_pSelectedOne = 0;
+            m_bLoading = 0;
+            m_coordItem->setOrigin(g_iCentreX, g_iCentreY);
+            m_coordItem->setBackgroundColor(QColor(g_iBgColor));
+            m_coordItem->setForegroundColor(QColor(g_iUtensilColor));
+            m_coordItem->setLineWidth(g_iLineWidth);
+            m_coordItem->update();
+            redraw();
+            m_bModified = 0;
+        } else {
+            NK2MessageBox::warning(this, "", tr("\xb4\xcb\xce\xc4\xbc\xfe\xb0\xe6\xb1\xbe\xcc\xab\xb8\xdf\xa3\xac\xb2\xbb\xc4\xdc\xbd\xf8\xd0\xd0\xb4\xa6\xc0\xed\xa3\xa1" /* GBK "此文件版本太高，不能进行处理！" */),
+                               QString::null, QString::null, QString::null);
+        }
+    } else {
+        NK2MessageBox::warning(this, "", tr("\xce\xc4\xbc\xfe\xb1\xea\xd6\xbe\xb2\xbb\xd5\xfd\xc8\xb7\xa3\xac\xb2\xbb\xc4\xdc\xbd\xf8\xd0\xd0\xb4\xa6\xc0\xed\xa3\xa1" /* GBK "文件标志不正确，不能进行处理！" */),
+                           QString::null, QString::null, QString::null);
+    }
+}
+
+VLOCanvasView::~VLOCanvasView()
+{
+    if (m_coordItem) {
+        delete m_coordItem;
+        m_coordItem = 0;
+    }
+    if (m_longPressTimer) {
+        delete m_longPressTimer;
+        m_longPressTimer = 0;
+    }
+    if (m_timer) {
+        delete m_timer;
+        m_timer = 0;
+    }
+    if (m_popup) {
+        delete m_popup;
+        m_popup = 0;
+    }
+    if (m_dotWidget) {
+        delete m_dotWidget;
+        m_dotWidget = 0;
+    }
+    for (int i = 0; i < 10; i++) {
+        if (m_wsWidget[i]) {
+            delete m_wsWidget[i];
+            m_wsWidget[i] = 0;
+        }
+    }
+    gDotlampHouseHeightRate = 1.0;
+    gnCheckNum = 0;
+    gbShowDotWidget = false;
+    gDotPos = QPoint(0, 0);
+    if (m_dhPro) {
+        delete m_dhPro;
+        m_dhPro = 0;
+    }
+    if (m_animTimer) {
+        delete m_animTimer;
+        m_animTimer = 0;
+    }
+    g_utensilStruct.clear();
+    g_utensilDHList.clear();
+    freeGlobalVar();
+}
+
+#include "vlocanvasview.moc"
