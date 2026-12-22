@@ -49,11 +49,13 @@ private:
     QMultiLineEdit* m_edit;        /* +244 */
     vlColorLabel*   m_colorLabel;  /* +248 */
     QGroupBox*      m_group;       /* +252 */
-
-public:
-    /* VLO's VLOCanvasView::createNote reads these two after exec(). */
     QStringList     m_lines;       /* +256 */
     QColor          m_color;       /* +260 */
+
+public:
+    /* Read by VLO's canvas after exec(). By value, inlined there (names ours). */
+    QStringList getTextList() const { return m_lines; }
+    QColor getColor() const { return m_color; }
 };
 
 #endif /* VLNOTEEDIT_H */

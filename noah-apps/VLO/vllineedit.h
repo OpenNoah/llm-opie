@@ -51,9 +51,6 @@ private:
 
     QDoubleValidator* m_pDoubleValidator;   /* +204 */
     QIntValidator*    m_pIntValidator;      /* +208 */
-    /* +212..+223: the vendor object is 224 B (every `new VLLineEdit`
-     * allocates 224); no vendor code touches these bytes. */
-    int m_unused[3];
 };
 
 #endif /* VLLINEEDIT_H */

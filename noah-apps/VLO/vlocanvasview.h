@@ -19,8 +19,8 @@
  *   +356 QStringList m_clipList    the copied utensil (saveDataToStringList)
  *   +360 QValueList<QImage> m_clipImages
  *   +364 VLOCoordItem* m_coordItem
- *   +368 QPoint m_ptCur     the pen now
- *   +376 QPoint m_ptPress   where the pen went down
+ *   +368 int    m_iCurX, +372 m_iCurY       the pen now
+ *   +376 int    m_iPressX, +380 m_iPressY   where the pen went down
  *   +384 long m_bPressed
  *   +388 long m_bAutoRun    动态运行
  *   +392 long m_bPlaying
@@ -89,7 +89,7 @@ public:
     void hideWhiteScreenWidget();
     long getShowHideWSWidget(int i);
     bool getAutoRunFlag();
-    VLOUtensil* findObject(int x, int y);
+    long findObject(int x, int y);
     void createWhiteWidget();
     void stop();
     void pause();
@@ -184,8 +184,11 @@ public:
     QStringList   m_clipList;        /* +356 */
     QValueList<QImage> m_clipImages; /* +360 */
     VLOCoordItem* m_coordItem;       /* +364 */
-    QPoint        m_ptCur;           /* +368 */
-    QPoint        m_ptPress;         /* +376 */
+    /* Plain ints in the vendor (each addressed on its own; calls build QPoints). */
+    int           m_iCurX;           /* +368 */
+    int           m_iCurY;           /* +372 */
+    int           m_iPressX;         /* +376 */
+    int           m_iPressY;         /* +380 */
     long          m_bPressed;        /* +384 */
     long          m_bAutoRun;        /* +388 */
     long          m_bPlaying;        /* +392 */

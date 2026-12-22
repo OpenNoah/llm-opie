@@ -154,25 +154,38 @@ void DHPWidget::recordIndex(QWidget*)
 
 void DHPWidget::loadDHProperty()
 {
-    VLOAnimationButton* btn = (VLOAnimationButton*)m_utensil;
-    int cx = g_iCentreX;
-    int cy = g_iCentreY;
-    m_editX[0]->setText(QString::number(m_utensil->m_point1.x() - cx));
-    m_editY[0]->setText(QString::number(-(m_utensil->m_point1.y() - cy)));
-    m_editX[1]->setText(QString::number(m_utensil->m_point2.x() - cx));
-    m_editY[1]->setText(QString::number(-(m_utensil->m_point2.y() - cy)));
-    m_editWenZi->setText(btn->getLineText());
-    m_editMove->setText(btn->getMoveQiJian());
-    m_editMovePart->setText(btn->getPartMoveQiJian());
-    m_editAlong->setText(btn->getAlongQiJian());
-    m_cbMoveWay->setCurrentItem(btn->getMoveWaytoMove());
-    m_sliderMove->setValue(btn->getSpeedtoMove());
-    m_editRotate->setText(btn->getRotateQiJian());
-    m_cbRotateWay->setCurrentItem(btn->getRotateWaytoMove());
-    m_editAngle[0]->setText(QString::number(btn->getRotateStartAngle()));
-    m_editAngle[1]->setText(QString::number(btn->getRotateEndAngle()));
-    m_sliderRotate->setValue(btn->getSpeedtoRotate());
-    m_editTS->setText(btn->getTSButton());
+    int x1 = m_utensil->m_point1.x() - g_iCentreX;
+    int y1 = m_utensil->m_point1.y() - g_iCentreY;
+    int x2 = m_utensil->m_point2.x() - g_iCentreX;
+    int y2 = m_utensil->m_point2.y() - g_iCentreY;
+    m_editX[0]->setText(QString::number(x1));
+    m_editY[0]->setText(QString::number(-y1));
+    m_editX[1]->setText(QString::number(x2));
+    m_editY[1]->setText(QString::number(-y2));
+    QString text = ((VLOAnimationButton*)m_utensil)->getLineText();
+    m_editWenZi->setText(text);
+    QString move = ((VLOAnimationButton*)m_utensil)->getMoveQiJian();
+    m_editMove->setText(move);
+    QString part = ((VLOAnimationButton*)m_utensil)->getPartMoveQiJian();
+    m_editMovePart->setText(part);
+    QString along = ((VLOAnimationButton*)m_utensil)->getAlongQiJian();
+    m_editAlong->setText(along);
+    int moveWay = ((VLOAnimationButton*)m_utensil)->getMoveWaytoMove();
+    m_cbMoveWay->setCurrentItem(moveWay);
+    int moveSpeed = ((VLOAnimationButton*)m_utensil)->getSpeedtoMove();
+    m_sliderMove->setValue(moveSpeed);
+    QString rotate = ((VLOAnimationButton*)m_utensil)->getRotateQiJian();
+    m_editRotate->setText(rotate);
+    int rotateWay = ((VLOAnimationButton*)m_utensil)->getRotateWaytoMove();
+    m_cbRotateWay->setCurrentItem(rotateWay);
+    QString start = QString::number(((VLOAnimationButton*)m_utensil)->getRotateStartAngle());
+    m_editAngle[0]->setText(start);
+    QString end = QString::number(((VLOAnimationButton*)m_utensil)->getRotateEndAngle());
+    m_editAngle[1]->setText(end);
+    int rotateSpeed = ((VLOAnimationButton*)m_utensil)->getSpeedtoRotate();
+    m_sliderRotate->setValue(rotateSpeed);
+    QString ts = ((VLOAnimationButton*)m_utensil)->getTSButton();
+    m_editTS->setText(ts);
 }
 
 void DHPWidget::createTongShiDongHua(QWidget* parent)
@@ -280,12 +293,12 @@ void DHPWidget::setMoveQiJian(QString& s)
 
 void DHPWidget::setPoint(QPoint pt)
 {
-    int cx = g_iCentreX;
-    int cy = g_iCentreY;
-    m_editX[0]->setText(QString::number(pt.x() - cx));
-    m_editY[0]->setText(QString::number(-(pt.y() - cy)));
-    m_editX[1]->setText(QString::number(pt.x() - cx));
-    m_editY[1]->setText(QString::number(-(pt.y() - cy)));
+    int x = pt.x() - g_iCentreX;
+    int y = pt.y() - g_iCentreY;
+    m_editX[0]->setText(QString::number(x));
+    m_editY[0]->setText(QString::number(-y));
+    m_editX[1]->setText(QString::number(x));
+    m_editY[1]->setText(QString::number(-y));
 }
 
 /* The getters prefer the value savedata stored. */
@@ -717,12 +730,13 @@ bool DHPWidget::savedata()
 
 void DHPWidget::btnClickOk()
 {
-    if (!savedata())
-        return;
-    Global::hideInputMethod();
-    if (m_utensil == 0)
-        emit createButton();
-    emit adjustPro();
+    if (savedata()) {
+        Global::hideInputMethod();
+        if (m_utensil == 0)
+            emit createButton();
+        else
+            emit adjustPro();
+    }
 }
 
 /* Two rows of X1/X2 and Y1/Y2 edits, then the button text. */
@@ -731,7 +745,7 @@ void DHPWidget::createAnNiuShuXing(QWidget* parent)
     int right = width() / 2 + 10;
     for (long i = 0; i < 2; i++) {
         int x = 10;
-        if (i % 2 == 1)
+        if (i % 2 != 0)
             x = right;
         m_lbl[i] = new QLabel("X" + QString::number(i + 1) + ":", parent);
         m_lbl[i]->setGeometry(x, 11, m_iFontW, m_iRowH);
@@ -778,9 +792,8 @@ void DHPWidget::createWidget()
 }
 
 DHPWidget::DHPWidget(VLOUtensil* u, QWidget* parent, const char* name)
-    : QWidget(parent, name)
+    : QWidget(parent, name), m_utensil(u)
 {
-    m_utensil = u;
     init();
     createWidget();
 }

@@ -18,6 +18,7 @@ public:
 
     void drawControlPoints(QPainter& p);
     void setTextList(const QStringList& list);
+    QStringList getTextList() const { return m_textList; }     /* by value; name ours */
     void redraw();
     void saveDataToStringList(QStringList& list);
     void readDataFromStringList(QStringList& list, int& n);

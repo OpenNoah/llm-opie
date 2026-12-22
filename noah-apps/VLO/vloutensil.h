@@ -102,6 +102,15 @@ public:
     static void drawControlSquare(QPainter& p, const QPoint& c, long red, int len);
     static void transResImg(QImage& img, const QColor& c, double alpha);
 
+    /* Inline getters (names ours). By value: the vendor's callers copy the
+     * string and the rect first, and keep each type test a separate compare. */
+    QString      getName() const { return m_strName; }
+    UTENSIL_TYPE getType() const { return m_type; }
+    int          getOnlyId() const { return m_iOnlyId; }
+    QImage*      getImage() const { return m_pImage; }
+    QRect        getRect() const { return m_rect; }
+    QPoint       getPoint1() const { return m_point1; }
+
     QImage*      m_pImage;        /* +4 */
     QRect        m_rect;          /* +8 */
     long         m_bVisible;      /* +24 */
