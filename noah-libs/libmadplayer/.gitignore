@@ -5,3 +5,5 @@ needed.ours
 needed.vendor
 exports.ours
 exports.vendor
+imports.ours
+imports.vendor

@@ -1,0 +1,6 @@
+# Build outputs of the libsciparser.so reconstruction (see Makefile: check).
+sciparser.o
+libsciparser.so
+needed.*
+exports.*
+imports.*

@@ -2,3 +2,4 @@ librecorder.o
 librecorder.so.1
 needed.*
 exports.*
+imports.*

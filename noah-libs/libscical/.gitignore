@@ -1,0 +1,7 @@
+# Build outputs of the libscical.so reconstruction (see Makefile: OBJS, MOCS, check).
+*.o
+*.moc
+libscical.so
+needed.*
+exports.*
+imports.*
