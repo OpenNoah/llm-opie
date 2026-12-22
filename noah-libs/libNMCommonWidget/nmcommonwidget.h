@@ -99,6 +99,13 @@ class NMIcon3Button : public QWidget
     Q_OBJECT
 public:
     NMIcon3Button(QWidget *parent, E_ButtonFlag flag, const char *name = 0, WFlags f = 0);
+#ifdef NMCOMMONWIDGET_CHANGEBUTTONFLAG
+    /* Switch to another button's pictures (a public slot in the library; lmdd_dict's
+       entry window calls it). Only for apps that define the macro: declared for all,
+       it changed gcc's code in newecdic, ancientchi or newtech whichever other real
+       members were declared with it (the declaration-count effect, notes 21). */
+    void changeButtonFlag(E_ButtonFlag flag);
+#endif
 private:
     char m_priv[184 - sizeof(QWidget)];
 signals:

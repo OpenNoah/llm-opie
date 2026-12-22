@@ -1,0 +1,9 @@
+*.o
+*.d
+moc_*.cpp
+libNMCommonWidget.so
+t.so
+needed.*
+exports.*
+imports.*
+.paths-*
