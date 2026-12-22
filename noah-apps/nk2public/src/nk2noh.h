@@ -10,6 +10,8 @@
 #ifndef NK2NOH_H
 #define NK2NOH_H
 
+#include "nk2types.h"
+
 enum T_NOH_DATA_PACK {
     NOH_DATA_WIKI = 1,
     NOH_DATA_BOOK = 2,
@@ -22,8 +24,8 @@ enum T_NOH_DATA_PACK {
 
 // A file in the pack: its data offset and size (size -1: not known yet).
 struct tagFileItemStruct {
-    unsigned long offset;
-    unsigned long size;
+    nk2_ulong32 offset;
+    nk2_ulong32 size;
 };
 
 struct tagDataPackInfo {
@@ -33,8 +35,8 @@ struct tagDataPackInfo {
     char create[16];            // info.cfg create= ('.' and '/' replaced by '-')
     char encoding[8];           // always "GB2312"
     T_NOH_DATA_PACK type;
-    unsigned long packSize;
-    unsigned long titleSize;    // title.gif
+    nk2_ulong32 packSize;
+    nk2_ulong32 titleSize;      // title.gif
     char *title;
 };
 
@@ -47,8 +49,8 @@ struct tagBookInfoStruct {
 
 struct tagDirSubItemStruct {
     char name[256];
-    unsigned long offset;       // in tagDirContentStruct: the data offset in the pack
-    unsigned long size;
+    nk2_ulong32 offset;         // in tagDirContentStruct: the data offset in the pack
+    nk2_ulong32 size;
     unsigned char type;         // NOH_ITEM_*
     unsigned char reserved[3];
 };
@@ -56,14 +58,14 @@ struct tagDirSubItemStruct {
 struct tagDirContentStruct {
     char path[512];
     int hasFolders;             // the first entry is not a file
-    unsigned long count;
+    nk2_ulong32 count;
     tagDirSubItemStruct *items; // malloc'ed
 };
 
 // A folder found by NK2_NOH_FolderSearch().
 struct tagFolderItem {
     char path[256];
-    unsigned long folder;       // its folder record
+    nk2_ulong32 folder;         // its folder record
 };
 
 int NK2_NOH_GetLastError();

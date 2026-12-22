@@ -208,8 +208,8 @@ int HBBookmark::add(tagFileItemStruct item, const QString &name, ulong pos, ulon
 void HBBookmark::initUI()
 {
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
-    m_file.offset = (ulong)-1;
-    m_file.size = (ulong)-1;
+    m_file.offset = (nk2_ulong32)-1;
+    m_file.size = (nk2_ulong32)-1;
     m_config.load(g_strBookmarkName);
     setCaption(tr("My Bookmark"));
     initTitleWidgets();
@@ -249,7 +249,7 @@ void HBBookmark::procItemClicked(QListViewItem *item)
         return;
     }
     long pos = item->text(1).toLong();
-    if (m_file.offset == (ulong)-1)
+    if (m_file.offset == (nk2_ulong32)-1)
         return;
     m_config.write(QString::null);
     sync();

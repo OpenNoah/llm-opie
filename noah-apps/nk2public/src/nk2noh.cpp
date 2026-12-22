@@ -66,11 +66,11 @@ static const char s_errorStrings[12][50] = {
 struct NOHBookIndexEntry {
     char key[6];
     unsigned short count;
-    unsigned long list;
+    nk2_ulong32 list;
 };
 
 // The knowledge-point sizes found so far (sorted by offset), and the last one asked for.
-static unsigned long s_kpCacheOffset = (unsigned long)-1;
+static nk2_ulong32 s_kpCacheOffset = (nk2_ulong32)-1;
 static unsigned long s_kpCacheSize = (unsigned long)-1;
 
 static void *s_dlHandle;
@@ -137,7 +137,7 @@ static int intersectFileItems(tagFileItemStruct *list, int count, tagFileItemStr
                 goto next;
             j++;
         }
-        list->offset = (unsigned long)-1;
+        list->offset = (nk2_ulong32)-1;
         removed++;
 next:
         ;
@@ -324,7 +324,7 @@ static unsigned long searchBookName(const char *name, tagFileItemStruct **result
                 char *buf;
                 int r;
                 if (key[0] == 0) {
-                    unsigned long keyOffset;
+                    nk2_ulong32 keyOffset;
                     len = key[1];
                     memcpy(&keyOffset, key + 2, 4);
                     buf = 0;
@@ -431,7 +431,7 @@ static unsigned long searchIsbn(const char *name, tagFileItemStruct **result)
                 unsigned long len;
                 int r;
                 if (key[0] == 0) {
-                    unsigned long keyOffset;
+                    nk2_ulong32 keyOffset;
                     len = key[1];
                     memcpy(&keyOffset, key + 2, 4);
                     buf = 0;
@@ -509,7 +509,7 @@ static unsigned long searchWikiName(const char *name, tagFileItemStruct **result
     index[3] = 0;
     if (s_zip->findFile(s_sortKpidIndex, &index[0], &index[1])
         && s_zip->findFile(s_dataFile, &index[2], &index[3])) {
-        unsigned long *entries = 0;
+        nk2_ulong32 *entries = 0;
         index[4] = 4;
         if (s_zip->readFile(index[0], &index[4], (char **)&entries) && index[4] == 4) {
             unsigned long count = *entries;
@@ -847,7 +847,7 @@ void NK2_NOH_Unload()
         s_info.title = 0;
     }
     s_kpCacheSize = (unsigned long)-1;
-    s_kpCacheOffset = (unsigned long)-1;
+    s_kpCacheOffset = (nk2_ulong32)-1;
     s_kpSizes.clear();
     s_inited = 0;
 }
@@ -967,8 +967,8 @@ int NK2_NOH_GetHelpFile(char *pack, tagFileItemStruct *item)
 tagFileItemStruct NK2_NOH_GetFileIndexInPack(const char *name)
 {
     tagFileItemStruct item;
-    item.offset = (unsigned long)-1;
-    item.size = (unsigned long)-1;
+    item.offset = (nk2_ulong32)-1;
+    item.size = (nk2_ulong32)-1;
     s_error = 0;
     if (!s_inited)
         s_error = 5;
@@ -1038,7 +1038,7 @@ int NK2_NOH_GetFileName(unsigned long offset, char *name)
         s_error = 5;
         return 0;
     }
-    if (!name || offset == (unsigned long)-1) {
+    if (!name || (nk2_ulong32)offset == (nk2_ulong32)-1) {
         s_error = 7;
         return 0;
     }
@@ -1083,8 +1083,8 @@ tagFileItemStruct NK2_NOH_GetFileIndex(const char *name)
 {
     tagFileItemStruct item;
     s_error = 0;
-    item.offset = (unsigned long)-1;
-    item.size = (unsigned long)-1;
+    item.offset = (nk2_ulong32)-1;
+    item.size = (nk2_ulong32)-1;
     if (!s_inited) {
         s_error = 5;
     } else if (!name) {
@@ -1434,7 +1434,7 @@ unsigned long NK2_NOH_GetFilePageCount(tagFileItemStruct item, unsigned long *si
         s_error = 7;
         return 0;
     }
-    if (item.size == (unsigned long)-1) {
+    if (item.size == (nk2_ulong32)-1) {
         if (!getKpSize(item.offset, size, 0)) {
             s_error = 7;
             return (unsigned long)-1;
@@ -1453,7 +1453,7 @@ unsigned long NK2_NOH_GetGeneralFileContent(tagFileItemStruct item, char **conte
         return (unsigned long)-1;
     }
     unsigned long len = 0;
-    if (item.size == (unsigned long)-1) {
+    if (item.size == (nk2_ulong32)-1) {
         if (!getKpSize(item.offset, &len, 0)) {
             s_error = 7;
             return (unsigned long)-1;
@@ -1479,7 +1479,7 @@ unsigned long NK2_NOH_GetFileContent(tagFileItemStruct item, unsigned long page,
     char *buf = 0;
     unsigned long len = 0;
     unsigned long rest, pages;
-    if (item.size == (unsigned long)-1) {
+    if (item.size == (nk2_ulong32)-1) {
         if (!getKpSize(item.offset, &size, 0))
             goto badParam;
     } else {
@@ -1554,7 +1554,7 @@ unsigned long NK2_NOH_GetFileAllContent(tagFileItemStruct item, char **content)
     }
     long len = 0;
     char *buf = 0;
-    if (item.size == (unsigned long)-1) {
+    if (item.size == (nk2_ulong32)-1) {
         if (!getKpSize(item.offset, (unsigned long *)&len, 0)) {
             s_error = 7;
             return -1;
@@ -1611,7 +1611,7 @@ unsigned long NK2_NOH_GetCoursewareName(tagFileItemStruct item, char **name)
     }
     long len = 0;
     char *buf = 0;
-    if (item.size == (unsigned long)-1) {
+    if (item.size == (nk2_ulong32)-1) {
         if (!getKpSize(item.offset, (unsigned long *)&len, 0)) {
             s_error = 7;
             return -1;

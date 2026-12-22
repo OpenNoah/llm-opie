@@ -371,7 +371,7 @@ void HBResult::showWindow(const QString &keyword, tagFileItemStruct item, QWidge
     if (keyword != QString::null && keyword != "")
         strcpy(key, QTextCodec::codecForName("GBK")->fromUnicode(keyword).data());
     strcpy(bookmark, QTextCodec::codecForName("GBK")->fromUnicode(g_strBookmarkName).data());
-    sprintf(id, "%ld,%ld", item.offset, item.size);
+    sprintf(id, NK2_PRI32 "," NK2_PRI32, item.offset, item.size);
     TV_OpenFileInSSL(bookmark, id, title, text, s_dwTextPosition, key);
     setTextPosition(0);
     if (text)
@@ -382,8 +382,8 @@ HBResult::HBResult(E_ResultType type, const QString &keyword, QWidget *parent, c
     : NK2Window(parent, type == EIT_MENTION ? "mention" : "list", 1, 0), m_type(type),
       m_keyword(keyword)
 {
-    m_item.offset = (ulong)-1;
-    m_item.size = (ulong)-1;
+    m_item.offset = (nk2_ulong32)-1;
+    m_item.size = (nk2_ulong32)-1;
     memset(&m_bookInfo, 0, sizeof(m_bookInfo));
     initUI();
 }
@@ -649,8 +649,8 @@ bool HBResult::searchNormal()
     // the items are fetched page by page (showPage())
     for (ulong i = 0; i < count; i++) {
         tagFileItemStruct item;
-        item.offset = (ulong)-1;
-        item.size = (ulong)-1;
+        item.offset = (nk2_ulong32)-1;
+        item.size = (nk2_ulong32)-1;
         m_results.append(item);
     }
     return 1;
@@ -686,7 +686,7 @@ void HBResult::showPage(ulong page)
         }
     }
     tagFileItemStruct item = m_results[first];
-    if (item.offset == (ulong)-1) {
+    if (item.offset == (nk2_ulong32)-1) {
         // this page's items are not fetched yet
         if (!resumeSearchResult(first)) {
             wait->stop();
@@ -728,10 +728,10 @@ void HBResult::showPage(ulong page)
                     free(voice);
                     voice = 0;
                 }
-                if (cw.offset != (ulong)-1 && cw.size != 0) {
+                if (cw.offset != (nk2_ulong32)-1 && cw.size != 0) {
                     voice = (char *)malloc(256);
                     memset(voice, 0, 256);
-                    sprintf(voice, "%ld,%ld", cw.offset, cw.size);
+                    sprintf(voice, NK2_PRI32 "," NK2_PRI32, cw.offset, cw.size);
                 }
             }
             title = WSFormat::convTitle(fileName, titleKeys, item, voice);
@@ -1143,8 +1143,8 @@ HBResult::HBResult(E_ResultType type, const tagBookInfoStruct &info, QWidget *pa
                    const char *)
     : NK2Window(parent, "list", 1, 0), m_type(type)
 {
-    m_item.offset = (ulong)-1;
-    m_item.size = (ulong)-1;
+    m_item.offset = (nk2_ulong32)-1;
+    m_item.size = (nk2_ulong32)-1;
     m_keyword = QTextCodec::codecForName("GBK")->toUnicode((const char *)info.name);
     if (!m_keyword.isEmpty())
         m_keyword += QString(" ");
@@ -1247,7 +1247,7 @@ void HBResult::procLinkClicked(const QString &link)
     int comma = rest.find(',');
     if (comma < 0) {
         item.offset = rest.toUInt();
-        item.size = (ulong)-1;
+        item.size = (nk2_ulong32)-1;
     } else {
         item.offset = rest.left(comma).toUInt();
         item.size = rest.right(rest.length() - comma - 1).toUInt();
@@ -1256,7 +1256,7 @@ void HBResult::procLinkClicked(const QString &link)
         showWindow(m_keyword, item, parentWidget(), 0);
     } else if (scheme == WS_FILE_SCHEME) {
         tagDataPackInfo info;
-        if (item.offset != (ulong)-1 && NK2_NOH_GetDataPackInfo(&info, 0))
+        if (item.offset != (nk2_ulong32)-1 && NK2_NOH_GetDataPackInfo(&info, 0))
             NK2PlayWnd::play(info.path, item.offset, item.size, this, 0);
     } else if (rest != m_fileName) {
         stopTTS();

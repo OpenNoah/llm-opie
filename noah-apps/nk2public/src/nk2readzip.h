@@ -11,33 +11,34 @@
 #define NK2READZIP_H
 
 #include "nk2dictmmap.h"
+#include "nk2types.h"
 
 struct NK2ZipEntry {
-    unsigned long nameOffset;   // into the name table
-    unsigned long offset;
-    unsigned long size;
+    nk2_ulong32 nameOffset;     // into the name table
+    nk2_ulong32 offset;
+    nk2_ulong32 size;
 };
 
 struct NK2ZipInfo {
-    unsigned long count;        // index entries
-    unsigned long infoOffset, infoSize;         // info.cfg
-    unsigned long titleOffset, titleSize;       // title.gif
-    unsigned long cfsOffset, cfsSize;           // topic.index/_0.cfs
-    unsigned long segmentsOffset, segmentsSize; // topic.index/segments
-    unsigned long indexSize;    // index + name table + header
+    nk2_ulong32 count;          // index entries
+    nk2_ulong32 infoOffset, infoSize;           // info.cfg
+    nk2_ulong32 titleOffset, titleSize;         // title.gif
+    nk2_ulong32 cfsOffset, cfsSize;             // topic.index/_0.cfs
+    nk2_ulong32 segmentsOffset, segmentsSize;   // topic.index/segments
+    nk2_ulong32 indexSize;      // index + name table + header
 };
 
 // The header at the end of the pack, as stored.
 struct NK2ZipFileHead {
     char magic[4];
-    unsigned long version;
+    nk2_ulong32 version;
     NK2ZipInfo info;
 };
 
 // The header as kept.
 struct NK2ZipHead {
     char magic[8];
-    unsigned long version;
+    nk2_ulong32 version;
     char versionEnd[4];
     NK2ZipInfo info;
 };
@@ -49,6 +50,18 @@ public:
     virtual ~NK2ReadZip();
 
     int findFile(const char *name, unsigned long *offset, unsigned long *size);
+#ifdef __LP64__
+    // The same for the fields of a record.
+    int findFile(const char *name, nk2_ulong32 *offset, nk2_ulong32 *size)
+    {
+        unsigned long o, s;
+        if (!findFile(name, &o, &s))
+            return 0;
+        *offset = o;
+        *size = s;
+        return 1;
+    }
+#endif
     int readFile(const char *name, char **buf, unsigned long *size);
     int readFile(unsigned long offset, unsigned long *size, char **buf);
     int readFileAndDecrypt(unsigned long offset, unsigned long *size, char **buf);
@@ -76,7 +89,7 @@ public:
     NK2DictMap *m_map;
     char *m_pos;
     unsigned long m_decryptOffset;     // -1: the pack has no /topic.math/data
-    unsigned long m_kpTextOffset;       // the last readKpTextSize() query
+    nk2_ulong32 m_kpTextOffset;         // the last readKpTextSize() query
     unsigned long m_kpTextSize;
 };
 

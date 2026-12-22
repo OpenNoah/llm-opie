@@ -69,8 +69,8 @@ void HBViewMenu::enterDir(tagDirContentStruct *dir, const QString &select)
         after = current;
     }
     if (dir->count) {
-        ulong offset = (ulong)-1;
-        ulong size = (ulong)-1;
+        nk2_ulong32 offset = (nk2_ulong32)-1;
+        nk2_ulong32 size = (nk2_ulong32)-1;
         for (ulong i = 0; ; i++) {
             if (!dir->hasFolders) {
                 size = dir->items[i].size;
@@ -129,12 +129,12 @@ void HBViewMenu::procItemClicked(QListViewItem *item)
     int pos = index.find(QChar(','));
     if (pos < 0) {
         file.offset = index.toUInt();
-        file.size = (ulong)-1;
+        file.size = (nk2_ulong32)-1;
     } else {
         file.offset = index.left(pos).toUInt();
         file.size = index.right(index.length() - pos - 1).toUInt();
     }
-    if (file.offset == (ulong)-1) {
+    if (file.offset == (nk2_ulong32)-1) {
         QString select(QString::null);
         if (name == "..") {
             int p = dir.findRev("/");
@@ -156,7 +156,7 @@ void HBViewMenu::procItemClicked(QListViewItem *item)
             HBReadHitDialog *dlg = new HBReadHitDialog(this, 0);
             if (dlg->exec() == 1) {
                 tagFileItemStruct mark = HBBookmark::selectFromBook(name, this);
-                if (mark.offset != (ulong)-1)
+                if (mark.offset != (nk2_ulong32)-1)
                     file = mark;
             }
             delete dlg;
@@ -164,7 +164,7 @@ void HBViewMenu::procItemClicked(QListViewItem *item)
             setActiveWindow();
         }
         delete cfg;
-        if (file.offset != (ulong)-1) {
+        if (file.offset != (nk2_ulong32)-1) {
             HBResult::showWindow(QString(""), file, this, 0);
         }
     }

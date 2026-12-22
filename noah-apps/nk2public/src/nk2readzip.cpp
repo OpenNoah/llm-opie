@@ -388,7 +388,7 @@ NK2ReadZip::NK2ReadZip(const char *file, const char *key)
     m_map = 0;
     m_pos = 0;
     m_decryptOffset = 0;
-    m_kpTextOffset = (unsigned long)-1;
+    m_kpTextOffset = (nk2_ulong32)-1;
     if (!file || !key) {
         m_error = 7;
         return;

@@ -93,7 +93,7 @@ QString WSFormat::getTempFilePath(QString &file)
                    + file.right(file.length() - file.findRev('/') - 1);
     tagFileItemStruct item =
         NK2_NOH_GetFileIndexInPack(QTextCodec::codecForName("GBK")->fromUnicode(file));
-    if (item.offset != (unsigned long)-1 && item.size != 0) {
+    if (item.offset != (nk2_ulong32)-1 && item.size != 0) {
         char *data = 0;
         int size = NK2_NOH_GetGeneralFileContent(item, &data);
         if (size == -1) {
