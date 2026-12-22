@@ -390,6 +390,11 @@ void noahNotSupported()
     shown = FALSE;
 }
 
+extern "C" void noahCNotSupported()
+{
+    noahNotSupported();
+}
+
 bool noahCanExecute( const QString &exec )
 {
     const QStringList list = QStringList::split( QRegExp( "  *" ), exec );
