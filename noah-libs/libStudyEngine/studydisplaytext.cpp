@@ -4,6 +4,9 @@
  */
 #include <qapplication.h>
 #include "studydisplaytext.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "mynmqtextview.h"
 
 void StudyDisplayText::createWidget()
@@ -16,6 +19,9 @@ void StudyDisplayText::createWidget()
     m_view->setVScrollBarMode(QScrollView::Auto);
     setFocusProxy(m_view);
     m_view->setText(m_text);
+#ifdef NOAH_HOST_RESIZE
+    (new NoahPage(this))->add(m_view, 0, 0, NoahPage::End, NoahPage::End);
+#endif
     show();
 }
 

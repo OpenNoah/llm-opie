@@ -23,6 +23,9 @@
 #include <qpe/config.h>
 #include <qpe/qpeapplication.h>
 #include "necdetailwnd.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "necsxdetailwnd.h"
 #include "necpropertywnd.h"
 #include "translatecanceler.h"
@@ -98,6 +101,15 @@ NECDetailWnd::~NECDetailWnd()
 
 /* Shows the headword and records its text height; returns the text
    unchanged (the font is not used). */
+/* The part of the window above the footer. */
+#ifdef NOAH_HOST_RESIZE
+#define NEC_WIDTH width()
+#define NEC_HEIGHT (height() - 20)
+#else
+#define NEC_WIDTH 320
+#define NEC_HEIGHT 194
+#endif
+
 QString NECDetailWnd::markEllipsis(QString text, QFont)
 {
     QString result(text);
@@ -226,7 +238,11 @@ void NECDetailWnd::closeEvent(QCloseEvent *e)
     } else if (isListWnd) {
         g_isListWndFlag = FALSE;
         hide();
+#ifdef NOAH_HOST_RESIZE
+        noahShowPage(necPropertyWnd);
+#else
         necPropertyWnd->showMaximized();
+#endif
     } else {
         isEntryByList = TRUE;
         g_isListWndFlag = TRUE;
@@ -379,10 +395,10 @@ void NECDetailWnd::magButtonClicked()
     QFont font(g_necFontFamily, m_fontSize, 50, FALSE);
     m_pHead->setFont(font);
     QString head = markEllipsis(m_pParser->ParseHeadword(m_pBuf), font);
-    m_pHead->setGeometry(0, 0, 320, m_headHeight);
-    m_pHead->setFixedSize(320, m_headHeight);
-    m_pDetail->setGeometry(0, m_headHeight, 320, 194 - m_headHeight);
-    m_pDetail->setFixedSize(320, 194 - m_headHeight);
+    m_pHead->setGeometry(0, 0, NEC_WIDTH, m_headHeight);
+    m_pHead->setFixedSize(NEC_WIDTH, m_headHeight);
+    m_pDetail->setGeometry(0, m_headHeight, NEC_WIDTH, NEC_HEIGHT - m_headHeight);
+    m_pDetail->setFixedSize(NEC_WIDTH, NEC_HEIGHT - m_headHeight);
     m_pHead->setUpdatesEnabled(FALSE);
     m_pDetail->setUpdatesEnabled(FALSE);
     m_pDetail->setFont(font);
@@ -560,10 +576,10 @@ void NECDetailWnd::initTextView()
         m_bSound = SpeakwordExistsByMp3Name(m_pBuf + 3793);
     m_pHead->setFont(font);
     QString head = markEllipsis(m_pParser->ParseHeadword(m_pBuf), font);
-    m_pHead->setGeometry(0, 0, 320, m_headHeight);
-    m_pHead->setFixedSize(320, m_headHeight);
-    m_pDetail->setGeometry(0, m_headHeight, 320, 194 - m_headHeight);
-    m_pDetail->setFixedSize(320, 194 - m_headHeight);
+    m_pHead->setGeometry(0, 0, NEC_WIDTH, m_headHeight);
+    m_pHead->setFixedSize(NEC_WIDTH, m_headHeight);
+    m_pDetail->setGeometry(0, m_headHeight, NEC_WIDTH, NEC_HEIGHT - m_headHeight);
+    m_pDetail->setFixedSize(NEC_WIDTH, NEC_HEIGHT - m_headHeight);
     m_pHead->setUpdatesEnabled(FALSE);
     m_pDetail->setUpdatesEnabled(FALSE);
     m_pDetail->setFont(font);
@@ -707,7 +723,11 @@ void NECDetailWnd::extendStardy()
     }
     m_pWordList = new StudyWordList(s_extWord, s_cbIndex, this, "searchWordList",
                                     WType_TopLevel | WStyle_Dialog, FALSE);
+#ifdef NOAH_HOST_RESIZE
+    noahShowPage(m_pWordList);
+#else
     m_pWordList->showMaximized();
+#endif
 }
 
 void NECDetailWnd::procButtonClicked(E_ButtonFlag flag, E_ButtonClickState)
@@ -732,14 +752,22 @@ void NECDetailWnd::procButtonClicked(E_ButtonFlag flag, E_ButtonClickState)
         dwOffset = m_pAttr->phrase;
         necPropertyWnd = new NECPropertyWnd(this, "AttList", WType_TopLevel | WType_Modal | WStyle_Dialog, FALSE);
         necPropertyWnd->setCaption(tr("Phrase"));
+#ifdef NOAH_HOST_RESIZE
+        noahShowPage(necPropertyWnd);
+#else
         necPropertyWnd->showMaximized();
+#endif
         break;
     case BTN_DERIVATIVE:
         iFlag = 2;
         dwOffset = m_pAttr->derivative;
         necPropertyWnd = new NECPropertyWnd(this, "AttList", WType_TopLevel | WType_Modal | WStyle_Dialog, FALSE);
         necPropertyWnd->setCaption(tr("Derivatives"));
+#ifdef NOAH_HOST_RESIZE
+        noahShowPage(necPropertyWnd);
+#else
         necPropertyWnd->showMaximized();
+#endif
         break;
     case BTN_WORDROOT: {
         /* the word root's own entry, in this window; closing comes back
@@ -766,21 +794,33 @@ void NECDetailWnd::procButtonClicked(E_ButtonFlag flag, E_ButtonClickState)
         dwOffset = m_pAttr->compound;
         necPropertyWnd = new NECPropertyWnd(this, "AttList", WType_TopLevel | WType_Modal | WStyle_Dialog, FALSE);
         necPropertyWnd->setCaption(tr("Compound"));
+#ifdef NOAH_HOST_RESIZE
+        noahShowPage(necPropertyWnd);
+#else
         necPropertyWnd->showMaximized();
+#endif
         break;
     case BTN_SYNONYM:
         iFlag = 5;
         dwOffset = m_pAttr->synonym;
         necPropertyWnd = new NECPropertyWnd(this, "AttList", WType_TopLevel | WType_Modal | WStyle_Dialog, FALSE);
         necPropertyWnd->setCaption(tr("Synonym"));
+#ifdef NOAH_HOST_RESIZE
+        noahShowPage(necPropertyWnd);
+#else
         necPropertyWnd->showMaximized();
+#endif
         break;
     case BTN_ANTONYM:
         iFlag = 6;
         dwOffset = m_pAttr->antonym;
         necPropertyWnd = new NECPropertyWnd(this, "AttList", WType_TopLevel | WType_Modal | WStyle_Dialog, FALSE);
         necPropertyWnd->setCaption(tr("Antonym"));
+#ifdef NOAH_HOST_RESIZE
+        noahShowPage(necPropertyWnd);
+#else
         necPropertyWnd->showMaximized();
+#endif
         break;
     case BTN_DISCRIMINATION: {
         iFlag = 7;
@@ -796,7 +836,11 @@ void NECDetailWnd::procButtonClicked(E_ButtonFlag flag, E_ButtonClickState)
         dwOffset = m_pAttr->wordBuilding;
         necPropertyWnd = new NECPropertyWnd(this, "AttList", WType_TopLevel | WType_Modal | WStyle_Dialog, FALSE);
         necPropertyWnd->setCaption(tr("WordBuilding"));
+#ifdef NOAH_HOST_RESIZE
+        noahShowPage(necPropertyWnd);
+#else
         necPropertyWnd->showMaximized();
+#endif
         break;
     case BTN_CLASSIFICATION: {
         iFlag = 9;
@@ -1002,6 +1046,9 @@ NECDetailWnd::NECDetailWnd(QWidget *parent, const char *name, WFlags f, bool has
     m_pFooter->addButton(m_pBtn1);
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
     SetCustomButtons(8);
+#ifdef NOAH_HOST_RESIZE
+    (new NoahPage(this))->add(m_pFooter, 0, NoahPage::End - 20, NoahPage::End, NoahPage::End);
+#endif
 }
 
 /* Keys: Esc closes, Enter searches the headword in 搜词 (souci), Left/
@@ -1010,6 +1057,16 @@ NECDetailWnd::NECDetailWnd(QWidget *parent, const char *name, WFlags f, bool has
    its key field as well (vendor). */
 bool NECDetailWnd::event(QEvent *e)
 {
+#ifdef NOAH_HOST_RESIZE
+    if (e->type() == QEvent::Resize) {
+        m_pHead->setFixedSize(NEC_WIDTH, m_pHead->height());
+        m_headHeight = m_pHead->heightForWidth(NEC_WIDTH - 16) - 2;
+        m_pHead->setFixedSize(NEC_WIDTH, m_headHeight);
+        m_pDetail->setFixedSize(NEC_WIDTH, NEC_HEIGHT - m_headHeight);
+        m_pDetail->move(0, m_headHeight);
+        return NMQWidget::event(e);
+    }
+#endif
     if (e->type() == QEvent::Accel || e->type() == QEvent::WindowDeactivate) {
         stopTTS();
         SpeakwordStop();

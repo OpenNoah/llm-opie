@@ -23,6 +23,12 @@
 #include <qpe/qcopenvelope_qws.h>
 #include <qpe/qpeapplication.h>
 #include "necpropertywnd.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 #include "necdetailwnd.h"
 #include "nmcommonwidget.h"
 #include "dictengine.h"
@@ -257,7 +263,11 @@ bool NECPropertyWnd::event(QEvent *e)
             for (int i = 0; i < n; i++)
                 detail->m_index = *entry++ + 1;
             detail->initTextView();
+#ifdef NOAH_HOST_RESIZE
+            noahShowPage(detail);
+#else
             detail->showMaximized();
+#endif
             return TRUE;
         } else if (ke->key() == Key_Escape) {
             close(FALSE);
@@ -325,13 +335,28 @@ NECPropertyWnd::NECPropertyWnd(QWidget *parent, const char *name, WFlags f, bool
         SetCustomButtons(2);
     }
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
+#ifdef NOAH_HOST_RESIZE
+    NoahPage *page = new NoahPage(this);
+    if (iFlag == 8)
+        page->add(m_pLabel, 0, 0, NoahPage::End, 20);
+    if (isListWnd)
+        page->add(m_pList, 0, iFlag == 8 ? 20 : 0, NoahPage::End, NoahPage::End);
+    else
+        page->add(m_pView, 0, 0, NoahPage::End, NoahPage::End);
+    noahShowPage(this);
+#else
     showMaximized();
+#endif
 }
 
 /* Reads the visible text aloud (tags become "..."); pressed again while
    reading, stops. The GBK text is cut to 2 * length - 1 bytes (vendor). */
 void NECPropertyWnd::procTtsPressed()
 {
+#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
+    noahNotSupported();
+    return;
+#endif
     if (TTS_GetCurrentState() == 1) {
         TTS_PlayStop();
         return;

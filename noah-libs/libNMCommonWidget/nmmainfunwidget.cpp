@@ -7,6 +7,9 @@
 
 #include <qpixmap.h>
 #include <qpainter.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 
@@ -128,3 +131,26 @@ void NMMainfunWidget::setFunction(E_MainfunFlag flag, int index, const QString &
     if (iconOn)
         m_iconsOn[flag] = new QPixmap(Dict_qembed_findData(iconOn));
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The background picture stretches; the items keep their size, with the
+   centre of the block where it falls in the stretched picture. */
+class NMMainfunStretch : public QObject
+{
+public:
+    NMMainfunStretch(QWidget *w) : QObject(w, "stretch"), s(w, QSize(320, 186)) {}
+    NoahStretch s;
+};
+
+void NMMainfunWidget::resizeEvent(QResizeEvent *)
+{
+    NMMainfunStretch *s = (NMMainfunStretch *)child("stretch");
+    if (!s) {
+        if (width() == 320 && height() == 186)
+            return;     /* the app may not have set the picture yet */
+        s = new NMMainfunStretch(this);
+    }
+    s->s.apply();
+    m_origin = QPoint(100 * width() / 320 - 57, 56 * height() / 186 - 51);
+}
+#endif

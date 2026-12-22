@@ -9,6 +9,9 @@
 
 #include <qpixmap.h>
 #include <qpainter.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 
 /* Eats '?' and '*' key presses while the line is empty. All inline: the
    vendor emits its vtable and functions as weak symbols here. */
@@ -38,8 +41,16 @@ private:
 
 struct NMInputWidgetPrivate
 {
+#ifdef NOAH_HOST_RESIZE
+    NMInputWidgetPrivate() : keyEater(0), stretch(0) {}
+    ~NMInputWidgetPrivate() { delete stretch; }
+#else
     NMInputWidgetPrivate() : keyEater(0) {}
+#endif
     FuzzyKeyEater *keyEater;
+#ifdef NOAH_HOST_RESIZE
+    NoahStretch *stretch;
+#endif
 };
 
 /* Initialised from a null char pointer: the vendor's static initialiser calls
@@ -148,3 +159,18 @@ unsigned short NMInputWidget::getCursorPosition()
 {
     return m_edit->cursorPosition();
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The input field grows. */
+void NMInputWidget::resizeEvent(QResizeEvent *)
+{
+    if (!d)
+        return;
+    if (!d->stretch) {
+        d->stretch = new NoahStretch(this, QSize(320, 30));
+        d->stretch->repeatColumn(0, 30, 180);
+        d->stretch->stretch(m_edit);
+    }
+    d->stretch->apply();
+}
+#endif

@@ -12,6 +12,9 @@
 #include <qpe/global.h>
 #include <qpe/qcopenvelope_qws.h>
 #include "dictquery.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #ifdef NOAH_HOST_ROOTFS
 #include <qpe/noahfileops.h>
 #endif
@@ -181,7 +184,11 @@ int DictQueryClient::AddWordToNewWord(UINT16 lang, UINT32 index, E_NM_DICTNAME d
     newword *w = new newword(qApp->activeWindow(), 0,
                              Qt::WType_TopLevel | Qt::WType_Popup | Qt::WStyle_Dialog);
     w->initTitleList(lang == 1 ? WB_DICT_CHINESE : WB_DICT_ENGLISH, word);
+#ifdef NOAH_HOST_RESIZE
+    w->move(noahPopupPos(w->parentWidget(), 70, 60));
+#else
     w->move(70, 60);
+#endif
     w->show();
 #if __GNUC__ > 4
     return 0;       /* newer g++ emits no return at all here: the call would crash */

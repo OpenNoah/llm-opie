@@ -12,6 +12,9 @@
 #include <qimage.h>
 #include <qpe/qpeapplication.h>
 #include "mycaptureword.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "nmgui.h"
 #include "nmcommonwidget.h"
 #include "dictquery.h"
@@ -265,7 +268,11 @@ MyCaptureWord::MyCaptureWord(const QString &word, const QRect &rect, const QPoin
         if (y < 0)
             y = 0;
     }
+#ifdef NOAH_HOST_RESIZE
+    move(noahWordPopupPos(parent, pos, 16, 288, 109));
+#else
     move(16, y);
+#endif
     setFixedSize(288, 85);
     SetCustomButtons(4);
     m_view = new NMQTextView(this, 0);

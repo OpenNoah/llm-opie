@@ -23,6 +23,12 @@
 #include <qpe/config.h>
 #include <qpe/qpeapplication.h>
 #include "necsxdetailwnd.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 #include "necdetailwnd.h"
 #include "translatecanceler.h"
 #include "captureword.h"
@@ -244,10 +250,17 @@ NECSXDetailWnd::NECSXDetailWnd(QWidget *parent, const char *name, WFlags f, bool
     connect(m_pView, SIGNAL(textSelected(const QString&,const QRect&,const QPoint&,NMQTextView::TextSelectionMethod)),
             this, SLOT(handleTextSelected(const QString& , const QRect& , const QPoint& ,NMQTextView::TextSelectionMethod )));
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOff);
+#ifdef NOAH_HOST_RESIZE
+    (new NoahPage(this))->add(m_pView, 0, 0, NoahPage::End, NoahPage::End);
+#endif
 }
 
 void NECSXDetailWnd::procSelTextTTS()
 {
+#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
+    noahNotSupported();
+    return;
+#endif
     tts(QTextCodec::codecForName("gbk")->fromUnicode(s_selText).data());
 }
 
@@ -278,6 +291,10 @@ void NECSXDetailWnd::procSelTextTranslate()
    (strncpy), so TTS reads past the buffer (vendor). */
 void NECSXDetailWnd::procTtsPressed()
 {
+#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
+    noahNotSupported();
+    return;
+#endif
     if (TTS_GetCurrentState() == 1) {
         TTS_PlayStop();
         return;

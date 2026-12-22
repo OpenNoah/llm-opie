@@ -18,6 +18,9 @@
 #include <qpe/global.h>
 #include <qpe/qpeapplication.h>
 #include "neclistwnd.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "necdetailwnd.h"
 #include "necmainwnd.h"
 #include "dictengine.h"
@@ -29,6 +32,13 @@
    by the user); Enter with FALSE looks in the second dictionary, then
    offers to search all dictionaries. */
 static bool s_bWordFound = TRUE;
+
+/* The rows of the word list. */
+#ifdef NOAH_HOST_RESIZE
+#define NEC_ROWS (rows())
+#else
+#define NEC_ROWS 8
+#endif
 
 int NECListWnd::GetButtonWidth(WindowDecorationInterface::Button b)
 {
@@ -103,7 +113,7 @@ void NECListWnd::fuzzySearchForewardOne()
         puts("====WARNING:no fuzzy search context");
         return;
     }
-    unsigned int current = m_pWordList->ID(m_pWordList->item(7));
+    unsigned int current = m_pWordList->ID(m_pWordList->item(NEC_ROWS - 1));
     m_pFuzzy->end = FALSE;
     m_pFuzzy->current = current;
     char word[255];
@@ -119,7 +129,7 @@ void NECListWnd::fuzzySearchForewardOne()
     if (index == -1)
         return;
     printf("===leon:find next fuzzy match, index = %d\n", index);
-    if (m_pWordList->count() >= 8)
+    if (m_pWordList->count() >= NEC_ROWS)
         m_pWordList->removeItem(0);
     m_pWordList->insertItem(index, m_pParser->ParseHeadword(word), -1);
     m_pWordList->setSelected(m_pWordList->count() - 1, TRUE);
@@ -145,7 +155,7 @@ void NECListWnd::fuzzySearchBackwardOne()
     int index = NEC_FuzzySearchIndex(m_pFuzzy, 1, 255, word);
     if (index == -1)
         return;
-    if (m_pWordList->count() >= 8)
+    if (m_pWordList->count() >= NEC_ROWS)
         m_pWordList->removeItem(m_pWordList->count() - 1);
     m_pWordList->insertItem(index, m_pParser->ParseHeadword(word), 0);
     m_pWordList->setSelected(0, TRUE);
@@ -157,17 +167,17 @@ void NECListWnd::fuzzySearchBackwardOne()
 
 void NECListWnd::fuzzySearchForewardPage()
 {
-    if (m_pWordList->count() < 8)
+    if (m_pWordList->count() < NEC_ROWS)
         return;
     if (m_pFuzzy == 0) {
         printf("%s, no search context\n", __PRETTY_FUNCTION__);
         return;
     }
-    unsigned int current = m_pWordList->ID(m_pWordList->item(7));
+    unsigned int current = m_pWordList->ID(m_pWordList->item(NEC_ROWS - 1));
     m_pFuzzy->end = FALSE;
     m_pFuzzy->current = current;
     char word[255];
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < NEC_ROWS; i++) {
         memset(word, 0, 255);
         int index = NEC_FuzzySearchIndex(m_pFuzzy, 0, 255, word);
         if (m_fuzzyTotal < m_pFuzzy->total) {
@@ -180,7 +190,7 @@ void NECListWnd::fuzzySearchForewardPage()
         }
         if (i == 0) {
             m_pWordList->clear();
-            d->value += 8;
+            d->value += NEC_ROWS;
         }
         if (index != -1)
             m_pWordList->insertItem(index, m_pParser->ParseHeadword(word), -1);
@@ -207,12 +217,12 @@ void NECListWnd::fuzzySearchBackwardPage()
     if (current <= m_pFuzzy->first)
         return;
     char word[255];
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < NEC_ROWS; i++) {
         memset(word, 0, 255);
         int index = NEC_FuzzySearchIndex(m_pFuzzy, 1, 255, word);
         if (index == -1)
             break;
-        if (m_pWordList->count() >= 8) {
+        if (m_pWordList->count() >= NEC_ROWS) {
             m_pWordList->removeItem(m_pWordList->count() - 1);
             d->value--;
         }
@@ -260,7 +270,7 @@ void NECListWnd::initWordList()
         m_index = 1;
     }
     unsigned int index = m_index;
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < NEC_ROWS; i++) {
         if (NEC_GetHeadwordByIndex(index, 80, word)) {
             QString hw = m_pParser->ParseHeadword(word);
             m_pWordList->insertItem(index, hw, -1);
@@ -292,14 +302,14 @@ void NECListWnd::procValueChanged(int value)
     }
     short count;
     char word[80];
-    if (value + 8U > m_count) {
+    if (value + (unsigned int)NEC_ROWS > m_count) {
         count = m_count - value + 1;
         m_pWordList->clear();
         memset(word, 0, 80);
     } else {
         m_pWordList->clear();
         memset(word, 0, 80);
-        count = 8;
+        count = NEC_ROWS;
     }
     for (short i = 0; i < count; i++) {
         NEC_GetHeadwordByIndex(value + i, 80, word);
@@ -410,6 +420,12 @@ void NECListWnd::initTextView()
 
 bool NECListWnd::event(QEvent *e)
 {
+#ifdef NOAH_HOST_RESIZE
+    if (e->type() == QEvent::Resize) {
+        fitRows();
+        return NMQWidget::event(e);
+    }
+#endif
     if (e->type() == QEvent::WindowActivate) {
         if (g_isListWndFlag && isVisible()) {
             m_pInput->setFocus();
@@ -501,7 +517,7 @@ bool NECListWnd::event(QEvent *e)
                     initTextView();
                     break;
                 }
-                if (m_row == 7) {
+                if (m_row == NEC_ROWS - 1) {
                     fuzzySearchForewardOne();
                 } else {
                     m_row++;
@@ -526,10 +542,10 @@ bool NECListWnd::event(QEvent *e)
                     }
                     if (m_index >= m_count)
                         break;
-                    if (m_row == 7) {
+                    if (m_row == NEC_ROWS - 1) {
                         m_index++;
                         initTextView();
-                        m_pScrollBar->setValue(m_index - 7);
+                        m_pScrollBar->setValue(m_index - (NEC_ROWS - 1));
                         m_pWordList->setSelected(m_row, TRUE);
                     } else {
                         m_index++;
@@ -554,18 +570,18 @@ bool NECListWnd::event(QEvent *e)
                 m_pWordList->setSelected(m_row, TRUE);
                 initTextView();
             } else {
-                if (m_index - m_pWordList->currentItem() < 9) {
+                if (m_index - m_pWordList->currentItem() < NEC_ROWS + 1) {
                     if (m_index - m_pWordList->currentItem() == 1) {
                         m_index = 1;
                         m_row = 0;
                         m_pInput->setFocus();
                         m_pWordList->clearFocus();
                         Global::showInputMethod();
-                    } else if (m_index - m_pWordList->currentItem() < 8) {
+                    } else if (m_index - m_pWordList->currentItem() < NEC_ROWS) {
                         m_index = m_pWordList->currentItem() + 1;
                     }
                 } else {
-                    m_index -= 8;
+                    m_index -= NEC_ROWS;
                 }
                 if (m_row == -1) {
                     m_row = 0;
@@ -584,15 +600,15 @@ bool NECListWnd::event(QEvent *e)
             Global::hideInputMethod();
             if (m_bFuzzy) {
                 fuzzySearchForewardPage();
-                if ((unsigned int)m_row >= m_pWordList->count() && m_pWordList->count() < 8)
+                if ((unsigned int)m_row >= m_pWordList->count() && m_pWordList->count() < NEC_ROWS)
                     m_row = m_pWordList->count() - 1;
                 if (m_row == -1)
                     m_row = 0;
                 m_pWordList->setSelected(m_row, TRUE);
                 initTextView();
             } else {
-                if (m_index <= m_count - 8) {
-                    m_index += 8;
+                if (m_index <= m_count - NEC_ROWS) {
+                    m_index += NEC_ROWS;
                 } else {
                     m_index = m_count;
                     m_row = m_pWordList->count() - 1;
@@ -665,7 +681,7 @@ void NECListWnd::procWordListClicked(QListBoxItem *item)
 void NECListWnd::procNextWord()
 {
     if (m_bFuzzy) {
-        if (m_row == 7) {
+        if (m_row == NEC_ROWS - 1) {
             fuzzySearchForewardOne();
         } else {
             if ((unsigned int)m_row < m_pWordList->count() - 1)
@@ -679,7 +695,7 @@ void NECListWnd::procNextWord()
     }
     if (m_index == m_count)
         return;
-    if (m_index + 8 < m_count) {
+    if (m_index + NEC_ROWS < m_count) {
         if (!m_bTextReady)
             return;
         m_bTextReady = FALSE;
@@ -752,7 +768,7 @@ void NECListWnd::doFuzzySearch(const QString &text)
     FuzzySearchInit(text.ascii(), m_pFuzzy);
     m_pWordList->clear();
     char word[255];
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < NEC_ROWS; i++) {
         memset(word, 0, 255);
         int index = NEC_FuzzySearchIndex(m_pFuzzy, 0, 255, word);
         if (index == -1)
@@ -834,4 +850,66 @@ NECListWnd::NECListWnd(QWidget *parent, const char *name, WFlags f, bool hasTask
 
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOn);
     SetCustomButtons(3);
+#ifdef NOAH_HOST_RESIZE
+    NoahPage *page = new NoahPage(this);
+    page->add(m_pInput, 0, 0, NoahPage::End, 30);
+    page->add(m_pWordList, 0, 30, NoahPage::Mid, NoahPage::End - 1);
+    page->add(m_pScrollBar, NoahPage::Mid - 15, 30, NoahPage::Mid, NoahPage::End - 1);
+    page->add(m_pTextView, NoahPage::Mid, 30, NoahPage::End, NoahPage::End - 1);
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The rows that fit the word list, 8 at the vendor's 183 pixels. */
+int NECListWnd::rows() const
+{
+    static int h = 21;
+    if (m_pWordList->count() && m_pWordList->itemHeight(0) > 0)
+        h = m_pWordList->itemHeight(0);
+    return QMAX((m_pWordList->height() - 15) / h, 1);
+}
+
+/* The window's size changed (after NoahPage placed the views): the list
+   gets as many rows as fit, with the selected word among them. */
+void NECListWnd::fitRows()
+{
+    m_pTextView->setFrameRect(QRect(5, 0, m_pTextView->width(), m_pTextView->height()));
+    const int n = rows();
+    int count = m_pWordList->count();
+    m_pScrollBar->setPageStep(n);
+    if (count == 0 || count == n)
+        return;
+    if (m_bFuzzy) {
+        if (m_row >= n) {
+            for (; m_row >= n; m_row--)
+                m_pWordList->removeItem(0);
+            m_pWordList->setSelected(m_row, TRUE);
+        }
+        while ((int)m_pWordList->count() > n)
+            m_pWordList->removeItem(m_pWordList->count() - 1);
+        while (m_pFuzzy && (int)m_pWordList->count() < n) {
+            char word[255];
+            memset(word, 0, 255);
+            m_pFuzzy->end = FALSE;
+            m_pFuzzy->current = m_pWordList->ID(m_pWordList->item(m_pWordList->count() - 1));
+            int index = NEC_FuzzySearchIndex(m_pFuzzy, 0, 255, word);
+            if (m_pFuzzy->end || index == -1)
+                break;
+            m_pWordList->insertItem(index, m_pParser->ParseHeadword(word), -1);
+        }
+        return;
+    }
+    int first = m_pWordList->ID(m_pWordList->item(0));
+    int start = first;
+    if (m_row >= n)
+        start = first + m_row - n + 1;
+    else if (first + n > (int)m_count + 1)
+        start = QMAX((int)m_count + 1 - n, 1);
+    if (m_row != -1)
+        m_row -= start - first;
+    procValueChanged(start);
+    m_bSetting = TRUE;
+    m_pScrollBar->setValue(start);
+    m_bSetting = FALSE;
+}
+#endif

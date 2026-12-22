@@ -8,6 +8,7 @@
 #include <qpixmap.h>
 #include <qpainter.h>
 #include <qlayout.h>
+#include <qimage.h>
 
 void NMWndFooter::setAlignment(Qt::AlignmentFlags align)
 {
@@ -63,3 +64,16 @@ void NMWndFooter::paintEvent(QPaintEvent *e)
     p.end();
     bitBlt(this, r.x(), r.y(), &pix);
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The background picture is a gradient over the width. */
+void NMWndFooter::resizeEvent(QResizeEvent *)
+{
+    QImage img(Dict_qembed_findData("/pics/np1000/dict/deco_attrsbanner_bg.png"));
+    if (img.isNull() || width() < 1)
+        return;
+    QPixmap pix;
+    pix.convertFromImage(width() == 320 ? img : img.smoothScale(width(), img.height()));
+    setBackgroundPixmap(pix);
+}
+#endif
