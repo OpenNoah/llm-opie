@@ -166,7 +166,7 @@ void TVSkinButton::drawButton(QPainter *p)
             s.setWidth(fontMetrics().width(m_text) + m_margin * 2);
             s.setHeight(fontMetrics().height() + m_margin * 2);
         } else {
-            s = QSize(pm->width() + m_margin * 2, pm->height() + m_margin * 2);
+            s = pm->size() + QSize(m_margin * 2, m_margin * 2);
         }
     }
     if (size() != s)
@@ -185,11 +185,11 @@ void TVSkinButton::drawButton(QPainter *p)
     }
     if (!m_text.isEmpty()) {
         QRect r = rect();
-        uint down = isDown() ? 1 : 0;
+        int d = isDown() ? 2 : 0;
         QPen pen = p->pen();
         if (!isEnabled())
             p->setPen(Qt::gray);
-        p->drawText(0, down * 2, r.width(), r.height() - down * 2, AlignCenter, m_text);
+        p->drawText(QRect(0, d, r.width(), r.height() - d), AlignCenter, m_text);
         if (m_underline)
             p->drawLine(0, r.bottom(), r.right(), r.bottom());
         p->setPen(pen);
