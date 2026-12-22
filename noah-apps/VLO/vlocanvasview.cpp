@@ -1377,13 +1377,280 @@ void VLOCanvasView::mousePressEvent(QMouseEvent* e)
         toAdjustObject();
 }
 
-/* TODO(first pass): the animation step (vendor 0x543B60, 15576 B) is
- * still being decoded; for now it only stops the step timer. */
+/* The animation step (m_animTimer, every 100 ms). Each animation entry's
+ * utensil is re-created from its own data (copied through the clipboard
+ * lists, the old object dropped from g_utensilList), then moved one step
+ * along its guide line or rotated one step towards endAngle.
+ *
+ * The vendor fetches g_utensilStruct.at(i) afresh for every field it
+ * touches; ST/AL keep that shape. Speeds 0..10 step 1..11 (px or
+ * degrees), anything else 0.
+ *
+ * Vendor quirks kept: a failed re-create returns without redraw(); the
+ * old utensil is only unlinked, never deleted (it leaks); the first move
+ * step does not move a part of a square medium (type 1); the rotation
+ * keeps going until it has turned one step past the angle span
+ * (rotated - span <= step), and does not call attrChanged(). The
+ * clamped branch of each move begins with a fetch of the entry whose
+ * result is unused (kept as a dead read).
+ *
+ * Identity: -36 B. The vendor's block layout copies the part check into
+ * three of the four moved-distance paths and shares one rotation clamp
+ * block between both directions; ours does neither (same calls). */
+#define ST g_utensilStruct.at(i)
+#define AL g_utensilStruct.at(i)->pAlong
 void VLOCanvasView::startToPlayAnimation()
 {
-    if (m_animTimer)
-        m_animTimer->stop();
+    int count = g_utensilStruct.count();
+    for (int i = 0; i < count; i++) {
+        if (ST->pUtensil) {
+            VLOUtensil* old = ST->pUtensil;
+            m_clipList.clear();
+            m_clipImages.clear();
+            m_clipList.append(QString(UTENSIL_TYPE_NAME[old->m_type]));
+            old->saveDataToStringList(m_clipList);
+            old->saveDataToImageList(m_clipImages);
+        }
+        m_bModified = 1;
+        g_utensilList.remove(ST->pUtensil);
+        if (m_clipList.count() == 0)
+            continue;
+        int n = 1;
+        int ni = 0;
+        g_tCreateType = utensilNameToType(m_clipList[0]);
+        m_bLoading = 1;
+        /* createObject() without g_pSelectedOne */
+        int t = g_tCreateType;
+        g_tCreateType = UT_NULL;
+        if (m_createFunc[t] == 0)
+            return;
+        VLOUtensil* u = (this->*m_createFunc[t])();
+        if (u == 0)
+            return;
+        if (!m_bLoading) {
+            QColor c(u->m_lineColor);
+            if (!c.isValid()) {
+                u->setLineColor(QColor(g_iUtensilColor));
+                u->setLineWidth(g_iLineWidth);
+            }
+            u->attrChanged();
+        }
+        appendToUtensilList(u);
+        m_bLoading = 0;
+        u->readDataFromStringList(m_clipList, n);
+        u->readDataFromImageList(m_clipImages, ni);
+        QColor c(u->m_lineColor);
+        if (!c.isValid()) {
+            u->setLineColor(QColor(g_iUtensilColor));
+            u->setLineWidth(g_iLineWidth);
+        }
+        u->attrChanged();
+        ST->pUtensil = u;
+
+        if (!ST->bRotate) {
+            int step;
+            switch (ST->moveSpeed) {
+            case 0: step = 1; break;
+            case 1: step = 2; break;
+            case 2: step = 3; break;
+            case 3: step = 4; break;
+            case 4: step = 5; break;
+            case 5: step = 6; break;
+            case 6: step = 7; break;
+            case 7: step = 8; break;
+            case 8: step = 9; break;
+            case 9: step = 10; break;
+            case 10: step = 11; break;
+            default: step = 0; break;
+            }
+            QPoint pt;
+            if (ST->part == 0)
+                pt = u->m_point1;
+            else
+                pt = u->getSomePoint(ST->part);
+            if (!m_b464) {
+                /* first step: onto the guide line's start */
+                QPoint d = AL->m_point1 - pt;
+                if (ST->part == 0)
+                    u->moveBy(d.x(), d.y());
+                else if (u->m_type != UT_SQU_MEDIUM) {
+                    u->setSelectPart(ST->part);
+                    u->endMoveSelectedPart(d.x(), d.y());
+                }
+                m_b464 = 1;
+            }
+            if (pt == AL->m_point2) {
+                /* arrived (pt is from before the first step) */
+                m_b464 = 0;
+                ST->moved = 0;
+                ST->dx = 0;
+                ST->dy = 0;
+                if (ST->moveWay == 1) {         /* back and forth */
+                    QPoint p1 = AL->m_point1;
+                    QPoint p2 = AL->m_point2;
+                    AL->setPoint1(p2);
+                    AL->setPoint2(p1);
+                } else if (ST->moveWay == 2 && m_animTimer && m_animTimer->isActive())
+                    m_animTimer->stop();        /* once */
+            } else {
+                int len = (int)vloDistance(AL->m_point1, AL->m_point2);
+                int ddx, ddy;
+                if (AL->m_point2.x() >= AL->m_point1.x()
+                    && AL->m_point2.y() <= AL->m_point1.y()) {
+                    ST->moved += step;
+                    if (ST->moved < len) {
+                        ddx = (int)(ST->moved * ((double)(AL->m_point2.x() - AL->m_point1.x()) / len) - ST->dx);
+                        ddy = (int)(ST->moved * ((double)(AL->m_point1.y() - AL->m_point2.y()) / len) - ST->dy);
+                        ST->dx = (int)(ST->moved * ((double)(AL->m_point2.x() - AL->m_point1.x()) / len));
+                        ST->dy = (int)(ST->moved * ((double)(AL->m_point1.y() - AL->m_point2.y()) / len));
+                    } else {
+                        (void)ST->moved;        /* a dead fetch in the vendor */
+                        ddx = (int)(len * ((double)(AL->m_point2.x() - AL->m_point1.x()) / len)) - ST->dx;
+                        ddy = (int)(len * ((double)(AL->m_point1.y() - AL->m_point2.y()) / len)) - ST->dy;
+                        ST->dx = (int)(len * ((double)(AL->m_point2.x() - AL->m_point1.x()) / len));
+                        ST->dy = (int)(len * ((double)(AL->m_point1.y() - AL->m_point2.y()) / len));
+                    }
+                    if (ST->part == 0)
+                        u->moveBy(ddx, -ddy);
+                    else {
+                        u->setSelectPart(ST->part);
+                        u->endMoveSelectedPart(ddx, -ddy);
+                    }
+                } else if (AL->m_point2.x() < AL->m_point1.x()
+                           && AL->m_point2.y() <= AL->m_point1.y()) {
+                    ST->moved += step;
+                    if (ST->moved < len) {
+                        ddx = (int)(ST->moved * ((double)(AL->m_point1.x() - AL->m_point2.x()) / len) - ST->dx);
+                        ddy = (int)(ST->moved * ((double)(AL->m_point1.y() - AL->m_point2.y()) / len) - ST->dy);
+                        ST->dx = (int)(ST->moved * ((double)(AL->m_point1.x() - AL->m_point2.x()) / len));
+                        ST->dy = (int)(ST->moved * ((double)(AL->m_point1.y() - AL->m_point2.y()) / len));
+                    } else {
+                        (void)ST->moved;        /* a dead fetch in the vendor */
+                        ddx = (int)(len * ((double)(AL->m_point1.x() - AL->m_point2.x()) / len)) - ST->dx;
+                        ddy = (int)(len * ((double)(AL->m_point1.y() - AL->m_point2.y()) / len)) - ST->dy;
+                        ST->dx = (int)(len * ((double)(AL->m_point1.x() - AL->m_point2.x()) / len));
+                        ST->dy = (int)(len * ((double)(AL->m_point1.y() - AL->m_point2.y()) / len));
+                    }
+                    if (ST->part == 0)
+                        u->moveBy(-ddx, -ddy);
+                    else {
+                        u->setSelectPart(ST->part);
+                        u->endMoveSelectedPart(-ddx, -ddy);
+                    }
+                } else if (AL->m_point2.x() >= AL->m_point1.x()
+                           && AL->m_point2.y() > AL->m_point1.y()) {
+                    ST->moved += step;
+                    if (ST->moved < len) {
+                        ddx = (int)(ST->moved * ((double)(AL->m_point2.x() - AL->m_point1.x()) / len) - ST->dx);
+                        ddy = (int)(ST->moved * ((double)(AL->m_point2.y() - AL->m_point1.y()) / len) - ST->dy);
+                        ST->dx = (int)(ST->moved * ((double)(AL->m_point2.x() - AL->m_point1.x()) / len));
+                        ST->dy = (int)(ST->moved * ((double)(AL->m_point2.y() - AL->m_point1.y()) / len));
+                    } else {
+                        (void)ST->moved;        /* a dead fetch in the vendor */
+                        ddx = (int)(len * ((double)(AL->m_point2.x() - AL->m_point1.x()) / len)) - ST->dx;
+                        ddy = (int)(len * ((double)(AL->m_point2.y() - AL->m_point1.y()) / len)) - ST->dy;
+                        ST->dx = (int)(len * ((double)(AL->m_point2.x() - AL->m_point1.x()) / len));
+                        ST->dy = (int)(len * ((double)(AL->m_point2.y() - AL->m_point1.y()) / len));
+                    }
+                    if (ST->part == 0)
+                        u->moveBy(ddx, ddy);
+                    else {
+                        u->setSelectPart(ST->part);
+                        u->endMoveSelectedPart(ddx, ddy);
+                    }
+                } else if (AL->m_point2.x() < AL->m_point1.x()
+                           && AL->m_point2.y() > AL->m_point1.y()) {
+                    ST->moved += step;
+                    if (ST->moved < len) {
+                        ddx = (int)(ST->moved * ((double)(AL->m_point1.x() - AL->m_point2.x()) / len) - ST->dx);
+                        ddy = (int)(ST->moved * ((double)(AL->m_point2.y() - AL->m_point1.y()) / len) - ST->dy);
+                        ST->dx = (int)(ST->moved * ((double)(AL->m_point1.x() - AL->m_point2.x()) / len));
+                        ST->dy = (int)(ST->moved * ((double)(AL->m_point2.y() - AL->m_point1.y()) / len));
+                    } else {
+                        (void)ST->moved;        /* a dead fetch in the vendor */
+                        ddx = (int)(len * ((double)(AL->m_point1.x() - AL->m_point2.x()) / len)) - ST->dx;
+                        ddy = (int)(len * ((double)(AL->m_point2.y() - AL->m_point1.y()) / len)) - ST->dy;
+                        ST->dx = (int)(len * ((double)(AL->m_point1.x() - AL->m_point2.x()) / len));
+                        ST->dy = (int)(len * ((double)(AL->m_point2.y() - AL->m_point1.y()) / len));
+                    }
+                    if (ST->part == 0)
+                        u->moveBy(-ddx, ddy);
+                    else {
+                        u->setSelectPart(ST->part);
+                        u->endMoveSelectedPart(-ddx, ddy);
+                    }
+                }
+                m_b464 = 1;
+            }
+            u->attrChanged();
+        } else {
+            double step;
+            switch (ST->rotateSpeed) {
+            case 0: step = 1; break;
+            case 1: step = 2; break;
+            case 2: step = 3; break;
+            case 3: step = 4; break;
+            case 4: step = 5; break;
+            case 5: step = 6; break;
+            case 6: step = 7; break;
+            case 7: step = 8; break;
+            case 8: step = 9; break;
+            case 9: step = 10; break;
+            case 10: step = 11; break;
+            default: step = 0; break;
+            }
+            if (!m_b464) {
+                /* first step: to startAngle, keeping the span */
+                double span = u->m_dAngle2 - u->m_dAngle1;
+                u->setAngle1(ST->startAngle);
+                u->setAngle2(span + u->m_dAngle1);
+            }
+            double total;
+            if (ST->startAngle < ST->endAngle)
+                total = ST->endAngle - ST->startAngle;
+            else
+                total = ST->startAngle - ST->endAngle;
+            if (ST->rotated - total <= step) {
+                if (ST->startAngle < ST->endAngle) {
+                    if (ST->endAngle < u->m_dAngle1 + step) {
+                        double span = u->m_dAngle2 - u->m_dAngle1;
+                        u->setAngle1(ST->endAngle);
+                        u->setAngle2(span + u->m_dAngle1);
+                    } else {
+                        u->setAngle1(step + u->m_dAngle1);
+                        u->setAngle2(step + u->m_dAngle2);
+                    }
+                } else {
+                    if (u->m_dAngle1 - step < ST->endAngle) {
+                        double span = u->m_dAngle2 - u->m_dAngle1;
+                        u->setAngle1(ST->endAngle);
+                        u->setAngle2(span + u->m_dAngle1);
+                    } else {
+                        u->setAngle1(u->m_dAngle1 - step);
+                        u->setAngle2(u->m_dAngle2 - step);
+                    }
+                }
+                ST->rotated += step;
+                m_b464 = 1;
+            } else {
+                m_b464 = 0;
+                ST->rotated = 0;
+                if (ST->rotateWay == 1) {       /* back and forth */
+                    double span = u->m_dAngle2 - u->m_dAngle1;
+                    u->setAngle1(ST->endAngle);
+                    u->setAngle2(span + u->m_dAngle1);
+                    double a = ST->endAngle;
+                    ST->endAngle = ST->startAngle;
+                    ST->startAngle = a;
+                }
+            }
+        }
+        u->addKernelObjects();
+    }
+    redraw();
 }
+#undef AL
+#undef ST
 
 /* The DongHua dialog was confirmed for an existing animation button. */
 void VLOCanvasView::adjustPro()
@@ -1615,8 +1882,7 @@ void VLOCanvasView::animationPlay()
             st->moved = 0;
             st->dx = 0;
             st->dy = 0;
-            st->i56 = 0;
-            st->i60 = 0;
+            st->rotated = 0;
             st->bRotate = false;
             QString along = ((VLOAnimationButton*)g_utensilDHList.at(i))->getAlongQiJian();
             QString part = ((VLOAnimationButton*)g_utensilDHList.at(i))->getPartMoveQiJian();
@@ -1626,16 +1892,16 @@ void VLOCanvasView::animationPlay()
             st->moveSpeed = speed;
             st->part = part.toInt(0, 10);
             for (VLOUtensil* w = g_utensilList.first(); w; w = g_utensilList.next()) {
-            QString name = w->m_strName.stripWhiteSpace();
-            QString num = QString::number(w->m_iOnlyId, 10);
-            name.replace(name.find(num, 0, true), num.length(), "");
-            for (int k = 0; k < UT_COUNT; k++) {
-                if (name == UTENSIL_TYPE_NAME[k]) {
-                    name = UTENSIL_TYPE_CNAME[k];
-                    break;
+                QString name = w->m_strName.stripWhiteSpace();
+                QString num = QString::number(w->m_iOnlyId, 10);
+                name.replace(name.find(num, 0, true), num.length(), "");
+                for (int k = 0; k < UT_COUNT; k++) {
+                    if (name == UTENSIL_TYPE_NAME[k]) {
+                        name = UTENSIL_TYPE_CNAME[k];
+                        break;
+                    }
                 }
-            }
-            name = name + num;
+                name = name + num;
                 if (tr(name.latin1()) == mv) {
                     st->pUtensil = w;
                     if (st->pAlong)
@@ -1667,8 +1933,7 @@ void VLOCanvasView::animationPlay()
             st->moved = 0;
             st->dx = 0;
             st->dy = 0;
-            st->i56 = 0;
-            st->i60 = 0;
+            st->rotated = 0;
             st->bRotate = false;
             int way = ((VLOAnimationButton*)g_utensilDHList.at(i))->getRotateWaytoMove();
             int speed = ((VLOAnimationButton*)g_utensilDHList.at(i))->getSpeedtoRotate();
@@ -1679,16 +1944,16 @@ void VLOCanvasView::animationPlay()
             st->startAngle = a1;
             st->endAngle = a2;
             for (VLOUtensil* w = g_utensilList.first(); w; w = g_utensilList.next()) {
-            QString name = w->m_strName.stripWhiteSpace();
-            QString num = QString::number(w->m_iOnlyId, 10);
-            name.replace(name.find(num, 0, true), num.length(), "");
-            for (int k = 0; k < UT_COUNT; k++) {
-                if (name == UTENSIL_TYPE_NAME[k]) {
-                    name = UTENSIL_TYPE_CNAME[k];
-                    break;
+                QString name = w->m_strName.stripWhiteSpace();
+                QString num = QString::number(w->m_iOnlyId, 10);
+                name.replace(name.find(num, 0, true), num.length(), "");
+                for (int k = 0; k < UT_COUNT; k++) {
+                    if (name == UTENSIL_TYPE_NAME[k]) {
+                        name = UTENSIL_TYPE_CNAME[k];
+                        break;
+                    }
                 }
-            }
-            name = name + num;
+                name = name + num;
                 if (tr(name.latin1()) == rot) {
                     st->pUtensil = w;
                     break;

@@ -63,9 +63,9 @@ MOCGROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2input
             vlcolordialog vlnoteedit vlmainwnd vlpkgbrowser vlfilebrowser vlinstructor \
             ctextedit vlkeyboardpanel vllineedit vlomainwindow vlopropdialog vlolabsetdialog vlowhitescreenwidget vlodonghuapro dhpwidget vlodotlamphousewidget vlocanvasview vlotoolbox
 
-# While the reconstruction is incomplete the link tolerates missing symbols
-# (PARTIAL=0 for a strict link).
-PARTIAL  ?= 1
+# Every symbol resolves, so the link is strict. PARTIAL=1 tolerates missing
+# symbols (for work in progress).
+PARTIAL  ?= 0
 ifeq ($(PARTIAL),1)
 LINKMODE  = -Wl,--warn-unresolved-symbols
 endif

@@ -69,8 +69,7 @@ struct utensil_struct
     int    moved;           /* +44 distance moved so far */
     int    dx;              /* +48 offset applied so far */
     int    dy;              /* +52 */
-    int    i56;             /* +56 */
-    int    i60;             /* +60 */
+    double rotated;         /* +56 degrees turned so far */
     bool   bRotate;         /* +64 */
 };
 
