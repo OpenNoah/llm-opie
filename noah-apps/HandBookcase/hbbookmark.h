@@ -13,6 +13,7 @@
 #include "nk2window.h"
 #include "nk2config.h"
 #include "nk2noh.h"
+#include "hbpublic.h"
 
 class QListView;
 class QListViewItem;

@@ -9,6 +9,7 @@
 
 #include <qpixmap.h>
 #include "nk2window.h"
+#include "hbpublic.h"
 
 class QListView;
 class QListViewItem;

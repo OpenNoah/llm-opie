@@ -415,8 +415,12 @@ int nk2GbToUnicode(const char *src, char *dst, int max)
         return -1;
     size_t inLeft = strlen(src);
     int chars = 0;
-    for (const char *p = src; *p; chars++)
-        p += (*p < 0) ? 2 : 1;
+    for (const char *p = src; *p; chars++) {
+        if (*p < 0)
+            p += 2;
+        else
+            p++;
+    }
     size_t outLeft = inLeft * 4 + 2;
     char *in = (char *)malloc(inLeft + 1);
     char *out = (char *)malloc(outLeft);
@@ -437,7 +441,7 @@ int nk2GbToUnicode(const char *src, char *dst, int max)
         // the space left, not the space used.
         if (iconv(cd, &inp, &inLeft, &outp, &outLeft) != (size_t)-1) {
             iconv_close(cd);
-            n = (outLeft - 2) / 2;
+            n = ((int)outLeft - 2) / 2;
         }
     }
     if (n < max)

@@ -64,17 +64,17 @@ void HBViewMenu::enterDir(tagDirContentStruct *dir, const QString &select)
     QListViewItem *current = 0;
     QListViewItem *after = 0;
     if (path != "/") {
-        current = new QListViewItem(m_list, QString(".."), QString("%1,%2").arg(-1).arg(-1));
-        current->setPixmap(0, m_folderPix);
-        after = current;
+        after = new QListViewItem(m_list, QString(".."), QString("%1,%2").arg((nk2_ulong32)-1).arg((nk2_ulong32)-1));
+        after->setPixmap(0, m_folderPix);
+        current = after;
     }
-    if (dir->count) {
+    {
         nk2_ulong32 offset = (nk2_ulong32)-1;
         nk2_ulong32 size = (nk2_ulong32)-1;
-        for (ulong i = 0; ; i++) {
+        for (ulong i = 0; i < dir->count; i++) {
             if (!dir->hasFolders) {
-                size = dir->items[i].size;
                 offset = dir->items[i].offset;
+                size = dir->items[i].size;
             }
             QListViewItem *item = new QListViewItem(m_list, after,
                 QTextCodec::codecForName("GBK")->toUnicode(dir->items[i].name),
@@ -85,8 +85,6 @@ void HBViewMenu::enterDir(tagDirContentStruct *dir, const QString &select)
             if (select != QString::null
                 && select == QTextCodec::codecForName("GBK")->toUnicode(dir->items[i].name))
                 current = item;
-            if (i + 1 >= dir->count)
-                break;
             after = item;
         }
     }
@@ -259,7 +257,7 @@ void HBViewMenu::procBtnSearchClicked()
         } else {
             QStringList list;
             char *name = folders;
-            for (int i = 0; i < (int)count; i++) {
+            for (ulong i = 0; i < count; i++) {
                 list.append(QTextCodec::codecForName("GBK")->toUnicode(name));
                 name += 256;
             }
@@ -278,19 +276,19 @@ void HBViewMenu::procBtnSearchClicked()
             free(folders);
             folders = 0;
         }
-        if (found) {
+        if (!found) {
+            QString msg;
+            if (!NK2_NOH_GetLastError())
+                msg = QTextCodec::codecForName("GBK")->toUnicode("空文件夹！");
+            else
+                msg = QTextCodec::codecForName("GBK")->toUnicode(NK2_NOH_GetLastErrorString());
+            NK2MessageBox::setCloseTime(2000);
+            NK2MessageBox::information(this, QString::null, msg);
+        } else {
             enterDir(&content, QString::null);
             if (content.items)
                 free(content.items);
-            return;
         }
-        QString msg;
-        if (!NK2_NOH_GetLastError())
-            msg = QTextCodec::codecForName("GBK")->toUnicode("空文件夹！");
-        else
-            msg = QTextCodec::codecForName("GBK")->toUnicode(NK2_NOH_GetLastErrorString());
-        NK2MessageBox::setCloseTime(2000);
-        NK2MessageBox::information(this, QString::null, msg);
     } else {
         QString msg = tr("Not found:") + "\n" + s_text;
         if (NK2_NOH_GetLastError())

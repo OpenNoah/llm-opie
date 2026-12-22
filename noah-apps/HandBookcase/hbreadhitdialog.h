@@ -9,6 +9,7 @@
 #define HBREADHITDIALOG_H
 
 #include "nk2dialog.h"
+#include "hbpublic.h"
 
 class QFrame;
 class QVBoxLayout;

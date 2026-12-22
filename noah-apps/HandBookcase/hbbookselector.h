@@ -9,6 +9,7 @@
 
 #include "nk2window.h"
 #include "nk2config.h"
+#include "hbpublic.h"
 
 class QIconView;
 class QIconViewItem;

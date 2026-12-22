@@ -12,7 +12,7 @@
 #include <string.h>
 
 // Vendor: a file static that nothing uses (six spaces).
-static QString s_blank("      ");
+static QString s_blank("  ");
 
 void NK2Window::repaintTitleBar()
 {

@@ -662,18 +662,18 @@ NK2MessageBox::~NK2MessageBox()
 
 int NK2MessageBox::s_iCloseTime = 0;	// RE: vendor delta
 
-void NK2MessageBox::setPixmap( const QPixmap & )	// RE: vendor delta
-{
-}
-
-void NK2MessageBox::setCloseTime( int ms )	// RE: vendor delta
-{
-    s_iCloseTime = ms;
-}
-
 static QString * translatedTextAboutQt = 0;
 
 // (padding: keeps the CHECK_PTR line numbers of the vendor source)
+
+
+
+
+
+
+
+
+
 
 
 
@@ -981,24 +981,6 @@ QPixmap NK2MessageBox::standardIcon( Icon icon, GUIStyle style )
 
 
 /*!
-  Returns the icon pixmap of the message box.
-
-  Example:
-  \code
-    NK2MessageBox mb(...);
-    mb.setIcon( NK2MessageBox::Warning );
-    mb.iconPixmap();	// returns the warning icon pixmap
-  \endcode
-
-  \sa setIconPixmap(), icon()
-*/
-
-const QPixmap *NK2MessageBox::iconPixmap() const
-{
-    return mbd->iconLabel.pixmap();
-}
-
-/*!
   Sets the icon of the message box to a custom \a pixmap.  Note that
   it's often hard to draw one pixmap which looks appropriate in both
   Motif and Windoes GUI styles.  You may want to draw two.
@@ -1011,21 +993,6 @@ void NK2MessageBox::setIconPixmap( const QPixmap &pixmap )
     mbd->iconLabel.setPixmap(pixmap);
     mbd->icon = NoIcon;
 }
-
-void NK2MessageBox::setBackgroundColor( const QColor &c )	// RE: vendor delta (new)
-{
-    QWidget::setBackgroundColor( c );
-    label->setBackgroundColor( c );
-    mbd->iconLabel.setBackgroundColor( c );
-}
-
-void NK2MessageBox::setBackgroundPixmap( const QPixmap &pm )	// RE: vendor delta (new)
-{
-    QWidget::setBackgroundPixmap( pm );
-    label->setBackgroundPixmap( pm );
-    mbd->iconLabel.setBackgroundPixmap( pm );
-}
-
 
 /*!
   Returns the text of the message box button \a button, or null if the
@@ -1074,6 +1041,15 @@ void NK2MessageBox::buttonClicked()
 	    reply = mbd->button[i];
     }
     done( reply );
+}
+
+void NK2MessageBox::setPixmap( const QPixmap & )	// RE: vendor delta
+{
+}
+
+void NK2MessageBox::setCloseTime( int ms )	// RE: vendor delta
+{
+    s_iCloseTime = ms;
 }
 
 
@@ -1141,6 +1117,24 @@ void NK2MessageBox::adjustSize()
     resize( w, h );
 #endif
     setMinimumSize( size() );
+}
+
+/*!
+  Returns the icon pixmap of the message box.
+
+  Example:
+  \code
+    NK2MessageBox mb(...);
+    mb.setIcon( NK2MessageBox::Warning );
+    mb.iconPixmap();	// returns the warning icon pixmap
+  \endcode
+
+  \sa setIconPixmap(), icon()
+*/
+
+const QPixmap *NK2MessageBox::iconPixmap() const
+{
+    return mbd->iconLabel.pixmap();
 }
 
 
@@ -1276,6 +1270,12 @@ bool NK2MessageBox::query( const QString &caption,
 */
 
 // (padding: keeps the CHECK_PTR line numbers of the vendor source)
+
+
+
+
+
+
 
 
 
@@ -1643,6 +1643,20 @@ Qt::TextFormat NK2MessageBox::textFormat() const
 void NK2MessageBox::setTextFormat( Qt::TextFormat format )
 {
     label->setTextFormat( format );
+}
+
+void NK2MessageBox::setBackgroundColor( const QColor &c )	// RE: vendor delta (new)
+{
+    QWidget::setBackgroundColor( c );
+    label->setBackgroundColor( c );
+    mbd->iconLabel.setBackgroundColor( c );
+}
+
+void NK2MessageBox::setBackgroundPixmap( const QPixmap &pm )	// RE: vendor delta (new)
+{
+    QWidget::setBackgroundPixmap( pm );
+    label->setBackgroundPixmap( pm );
+    mbd->iconLabel.setBackgroundPixmap( pm );
 }
 
 

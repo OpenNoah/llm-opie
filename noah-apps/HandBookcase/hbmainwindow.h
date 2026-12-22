@@ -10,6 +10,7 @@
 
 #include <qstringlist.h>
 #include "nk2window.h"
+#include "hbpublic.h"
 
 class QListBox;
 class NK2LineEdit;

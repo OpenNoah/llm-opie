@@ -90,7 +90,7 @@ unsigned long NK2_NOH_GetFileAllContent(tagFileItemStruct item, char **content);
 unsigned long NK2_NOH_GetFileContent(tagFileItemStruct item, unsigned long page, char **content);
 unsigned long NK2_NOH_GetGeneralFileContent(tagFileItemStruct item, char **content);
 int NK2_NOH_GetDirContent(const char *path, tagDirContentStruct *content);
-int NK2_NOH_FolderSearch(const char *name, const char *path, char **folders);
+unsigned long NK2_NOH_FolderSearch(const char *name, const char *path, char **folders);
 int NK2_NOH_FolderSearch(const char *name, const char *path, tagDirContentStruct *content);
 
 #endif // NK2NOH_H

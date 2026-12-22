@@ -9,7 +9,6 @@
 #include <qtimer.h>
 #include <unistd.h>
 #include <pthread.h>
-#include "hbpublic.h"
 
 static bool s_running;              // the worker thread runs while set
 static bool s_finished = true;      // no worker thread

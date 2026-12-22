@@ -21,7 +21,7 @@
 class NOHSearchFunc
 {
 public:
-    // Searches text (UCS-2 characters, byte-swapped, one per unsigned int, 0-terminated);
+    // Searches text (UCS-2 characters, one per unsigned int, 0-terminated);
     // mode 0: file names, 1: file contents. Returns the number of results; status > 10000
     // reports a failure.
     virtual unsigned long Search(tagDataPackInfo *info, unsigned int *text, unsigned long mode,
@@ -124,21 +124,27 @@ static int compareFileItem(const void *a, const void *b)
 
 // Marks the results of list (sorted) that are not in other (sorted) with offset -1;
 // returns their number.
-static int intersectFileItems(tagFileItemStruct *list, int count, tagFileItemStruct *other,
+static int intersectFileItems(tagFileItemStruct *list, unsigned long count, tagFileItemStruct *other,
                               unsigned long otherCount)
 {
-    if (!list || !other || !count)
-        return 0;
-    unsigned long j = 0;
     int removed = 0;
-    for (int i = 0; i < count; i++, list++) {
-        while (j < otherCount && other[j].offset <= list->offset) {
-            if (other[j].offset == list->offset)
-                goto next;
-            j++;
+    if (!list || !other || !count)
+        return removed;
+    unsigned long j = 0;
+    for (unsigned long i = 0; i < count; i++) {
+        bool found = false;
+        for (; j < otherCount; j++) {
+            if (list[i].offset < other[j].offset)
+                break;
+            if (list[i].offset == other[j].offset) {
+                found = true;
+                break;
+            }
         }
-        list->offset = (nk2_ulong32)-1;
-        removed++;
+        if (!found) {
+            list[i].offset = (nk2_ulong32)-1;
+            removed++;
+        }
 next:
         ;
     }
@@ -171,19 +177,18 @@ int NK2_NOH_GetWordCount(const char *text)
         unsigned char c = text[i];
         if (c > 0x80) {
             i += 2;
-        } else if (c >= '0' && c <= '9') {
+        } else if (!(c >= '0' && c <= '9')) {
+            do {
+                i++;
+            } while (text[i] != 0 && (unsigned char)text[i] <= 0x80 && !((unsigned char)text[i] >= '0' && (unsigned char)text[i] <= '9'));
+        } else {
             do
                 i++;
             while ((unsigned char)text[i] >= '0' && (unsigned char)text[i] <= '9');
-        } else {
-            do {
-                i++;
-                c = text[i];
-            } while (c != 0 && c <= 0x80 && !(c >= '0' && c <= '9'));
         }
         count++;
         if (count == 0x7fffffff)
-            return 0x7fffffff;
+            break;
     }
     return count;
 }
@@ -209,14 +214,14 @@ unsigned long NK2_NOH_GetNextPageResult(unsigned long count, tagFileItemStruct *
         s_error = 5;
         return (unsigned long)-1;
     }
-    unsigned int size = 0;
     unsigned int offset = 0;
+    unsigned int size = 0;
+    unsigned long n = 0;
     *result = (tagFileItemStruct *)malloc(count * sizeof(tagFileItemStruct));
     if (!*result) {
         s_error = 6;
         return (unsigned long)-1;
     }
-    unsigned long n = 0;
     if (s_nameResults) {
         while (s_nameIndex < s_nameCount) {
             if (n >= count)
@@ -224,25 +229,22 @@ unsigned long NK2_NOH_GetNextPageResult(unsigned long count, tagFileItemStruct *
             (*result)[n++] = s_nameResults[s_nameIndex++];
         }
     }
-    if (n < count) {
-        while (s_pSearchFunc->GetNext(&offset, &size)) {
-            bool found = false;
-            if (s_nameResults && s_nameCount) {
-                for (unsigned long i = 0; i < s_nameCount; i++) {
-                    if (s_nameResults[i].offset == offset) {
-                        found = true;
-                        break;
-                    }
-                }
+    for (; n < count; n++) {
+        if (!s_pSearchFunc->GetNext(&offset, &size))
+            break;
+        if (s_nameResults && s_nameCount) {
+            unsigned long i;
+            for (i = 0; i < s_nameCount; i++) {
+                if (s_nameResults[i].offset == offset)
+                    break;
             }
-            if (!found) {
-                (*result)[n].offset = offset;
-                (*result)[n].size = size;
-                n++;
+            if (i < s_nameCount) {
+                n--;
+                continue;
             }
-            if (n >= count)
-                return n;
         }
+        (*result)[n].offset = offset;
+        (*result)[n].size = size;
     }
     return n;
 }
@@ -253,27 +255,23 @@ int NK2_NOH_GetDataPackInfo(tagDataPackInfo *info, long withTitle)
         s_error = 7;
         return 0;
     }
-    int ret;
     if (!s_inited) {
-        ret = 0;
         s_error = 5;
-    } else {
-        *info = s_info;
-        if (!withTitle) {
-            info->title = 0;
-            info->titleSize = 0;
-            return 1;
-        }
-        info->title = (char *)malloc(info->titleSize);
-        if (!info->title) {
-            s_error = 6;
-            ret = 0;
-        } else {
-            memcpy(info->title, s_info.title, info->titleSize);
-            ret = 1;
-        }
+        return 0;
     }
-    return ret;
+    memcpy(info, &s_info, sizeof(s_info));
+    if (!withTitle) {
+        info->titleSize = 0;
+        info->title = 0;
+        return 1;
+    }
+    info->title = (char *)malloc(info->titleSize);
+    if (!info->title) {
+        s_error = 6;
+        return 0;
+    }
+    memcpy(info->title, s_info.title, info->titleSize);
+    return 1;
 }
 
 // Name search in a book pack. Returns the number of results, -1 on errors.
@@ -282,104 +280,112 @@ static unsigned long searchBookName(const char *name, tagFileItemStruct **result
     s_error = 0;
     if (!s_inited) {
         s_error = 5;
-        return -1;
+        return (unsigned long)-1;
     }
     if (!name) {
         s_error = 7;
-        return -1;
+        return (unsigned long)-1;
     }
     unsigned long indexOffset = 0;
     unsigned long indexSize = 0;
     unsigned long dataOffset = 0;
     unsigned long dataSize = 0;
-    unsigned long len = 4;
-    if (s_zip->findFile(s_sortKpidIndex, &indexOffset, &indexSize)
-        && s_zip->findFile(s_dataFile, &dataOffset, &dataSize)) {
-        char *entries = 0;
-        if (s_zip->readFile(indexOffset, &len, &entries) && len == 4) {
-            long count = 0;
-            memcpy(&count, entries, 4);
-            if (entries) {
-                free(entries);
-                entries = 0;
-            }
-            len = count * 12;
-            if (!s_zip->readFile(indexOffset + 4, &len, &entries)
-                || count * 12 != (long)len) {
-                s_error = s_zip->m_error;
-                return -1;
-            }
-            long ret;
-            int low = 1;
-            int high = count;
-            while (low <= high) {
-                int mid = (low + high) / 2;
-                char *e = entries + (mid - 1) * 12;
-                char key[7] = "";
-                unsigned short n = 0;
-                unsigned long list = 0;
-                memcpy(key, e, 6);
-                memcpy(&n, e + 6, 2);
-                memcpy(&list, e + 8, 4);
-                char *buf;
-                int r;
-                if (key[0] == 0) {
-                    nk2_ulong32 keyOffset;
-                    len = key[1];
-                    memcpy(&keyOffset, key + 2, 4);
-                    buf = 0;
-                    if (!s_zip->readFile(indexOffset + keyOffset, &len, &buf))
-                        goto failed;
-                    r = strcasecmp(name, buf);
-                    if (buf) {
-                        free(buf);
-                        buf = 0;
-                    }
-                } else {
-                    r = strcasecmp(name, key);
-                }
-                if (r == 0) {
-                    len = n * sizeof(tagFileItemStruct);
-                    buf = 0;
-                    if (!s_zip->readFile(indexOffset + list, &len, &buf))
-                        goto failed;
-                    *result = (tagFileItemStruct *)malloc(n * sizeof(tagFileItemStruct));
-                    for (int i = 0; i < n; i++) {
-                        unsigned long offset = 0;
-                        unsigned long size = 0;
-                        memcpy(&offset, buf + i * sizeof(tagFileItemStruct), 4);
-                        memcpy(&size, buf + i * sizeof(tagFileItemStruct) + 4, 4);
-                        offset += dataOffset;
-                        (*result)[i].offset = offset;
-                        (*result)[i].size = size;
-                    }
-                    if (buf) {
-                        free(buf);
-                        buf = 0;
-                    }
-                    ret = n;
-                    goto done;
-                }
-                if (r < 0)
-                    high = mid - 1;
-                else
-                    low = mid + 1;
-            }
-            ret = 0;
-            goto done;
-failed:
-            ret = -1;
-            s_error = s_zip->m_error;
-done:
-            if (entries) {
-                free(entries);
-                entries = 0;
-            }
-            return ret;
-        }
+    if (!s_zip->findFile(s_sortKpidIndex, &indexOffset, &indexSize)) {
+        s_error = s_zip->m_error;
+        return (unsigned long)-1;
     }
-    s_error = s_zip->m_error;
-    return -1;
+    if (!s_zip->findFile(s_dataFile, &dataOffset, &dataSize)) {
+        s_error = s_zip->m_error;
+        return (unsigned long)-1;
+    }
+    unsigned long len;
+    char *entries = 0;
+    len = 4;
+    if (!s_zip->readFile(indexOffset, &len, &entries) || len != 4) {
+        s_error = s_zip->m_error;
+        return (unsigned long)-1;
+    }
+    unsigned long count = 0;
+    memcpy(&count, entries, 4);
+    if (entries) {
+        free(entries);
+        entries = 0;
+    }
+    len = count * 12;
+    if (!s_zip->readFile(indexOffset + 4, &len, &entries) || len != count * 12) {
+        s_error = s_zip->m_error;
+        return (unsigned long)-1;
+    }
+    unsigned long ret;
+    int low = 1;
+    int high = count;
+    while (low <= high) {
+        int mid = (low + high) / 2;
+        unsigned short n = 0;
+        char key[7] = "";
+        nk2_ulong32 list = 0;
+        memcpy(key, entries + (mid - 1) * 12, 6);
+        memcpy(&n, entries + (mid - 1) * 12 + 6, 2);
+        memcpy(&list, entries + (mid - 1) * 12 + 8, 4);
+        char *buf;
+        unsigned long size;
+        int r;
+        if (key[0] == 0) {
+            nk2_ulong32 keyOffset;
+            size = key[1];
+            memcpy(&keyOffset, key + 2, 4);
+            buf = 0;
+            if (!s_zip->readFile(indexOffset + keyOffset, &size, &buf)) {
+                s_error = s_zip->m_error;
+                ret = (unsigned long)-1;
+                goto done;
+            }
+            r = strcasecmp(name, buf);
+            if (buf) {
+                free(buf);
+                buf = 0;
+            }
+        } else {
+            r = strcasecmp(name, key);
+        }
+        if (r == 0) {
+            int num = n;
+            size = num * sizeof(tagFileItemStruct);
+            buf = 0;
+            if (!s_zip->readFile(indexOffset + list, &size, &buf)) {
+                s_error = s_zip->m_error;
+                ret = (unsigned long)-1;
+                goto done;
+            }
+            *result = (tagFileItemStruct *)malloc(n * sizeof(tagFileItemStruct));
+            for (int i = 0; i < n; i++) {
+                nk2_ulong32 itemOffset = 0;
+                nk2_ulong32 itemSize = 0;
+                memcpy(&itemOffset, buf + i * sizeof(tagFileItemStruct), 4);
+                memcpy(&itemSize, buf + i * sizeof(tagFileItemStruct) + 4, 4);
+                itemOffset += dataOffset;
+                (*result)[i].offset = itemOffset;
+                (*result)[i].size = itemSize;
+            }
+            if (buf) {
+                free(buf);
+                buf = 0;
+            }
+            ret = num;
+            goto done;
+        }
+        if (r < 0)
+            high = mid - 1;
+        else
+            low = mid + 1;
+    }
+    ret = 0;
+done:
+    if (entries) {
+        free(entries);
+        entries = 0;
+    }
+    return ret;
 }
 
 // The ISBN index (name ours: inlined into NK2_NOH_SeniorSearch(), its only caller).
@@ -388,105 +394,112 @@ static unsigned long searchIsbn(const char *name, tagFileItemStruct **result)
     s_error = 0;
     if (!s_inited) {
         s_error = 5;
-        return -1;
+        return (unsigned long)-1;
     }
     if (!name) {
         s_error = 7;
-        return -1;
+        return (unsigned long)-1;
     }
     unsigned long indexOffset = 0;
     unsigned long indexSize = 0;
     unsigned long dataOffset = 0;
     unsigned long dataSize = 0;
-    unsigned long size = 4;
-    if (s_zip->findFile(s_sortIsbnIndex, &indexOffset, &indexSize)
-        && s_zip->findFile(s_dataFile, &dataOffset, &dataSize)) {
-        char *entries = 0;
-        if (s_zip->readFile(indexOffset, &size, &entries) && size == 4) {
-            long count = 0;
-            memcpy(&count, entries, 4);
-            if (entries) {
-                free(entries);
-                entries = 0;
-            }
-            size = count * 12;
-            if (!s_zip->readFile(indexOffset + 4, &size, &entries)
-                || count * 12 != (long)size) {
-                s_error = s_zip->m_error;
-                return -1;
-            }
-            long ret;
-            int low = 1;
-            int high = count;
-            while (low <= high) {
-                int mid = (low + high) / 2;
-                char *e = entries + (mid - 1) * 12;
-                char key[7] = "";
-                unsigned short n = 0;
-                unsigned long list = 0;
-                memcpy(key, e, 6);
-                memcpy(&n, e + 6, 2);
-                memcpy(&list, e + 8, 4);
-                char *buf;
-                unsigned long len;
-                int r;
-                if (key[0] == 0) {
-                    nk2_ulong32 keyOffset;
-                    len = key[1];
-                    memcpy(&keyOffset, key + 2, 4);
-                    buf = 0;
-                    if (!s_zip->readFile(indexOffset + keyOffset, &len, &buf))
-                        goto failed;
-                    r = strcasecmp(name, buf);
-                    if (buf) {
-                        free(buf);
-                        buf = 0;
-                    }
-                } else {
-                    r = strcasecmp(name, key);
-                }
-                if (r == 0) {
-                    len = n * sizeof(tagFileItemStruct);
-                    buf = 0;
-                    if (!s_zip->readFile(indexOffset + list, &len, &buf))
-                        goto failed;
-                    *result = (tagFileItemStruct *)malloc(n * sizeof(tagFileItemStruct));
-                    for (int i = 0; i < n; i++) {
-                        unsigned long offset = 0;
-                        unsigned long size = 0;
-                        memcpy(&offset, buf + i * sizeof(tagFileItemStruct), 4);
-                        memcpy(&size, buf + i * sizeof(tagFileItemStruct) + 4, 4);
-                        offset += dataOffset;
-                        (*result)[i].offset = offset;
-                        (*result)[i].size = size;
-                    }
-                    if (buf) {
-                        free(buf);
-                        buf = 0;
-                    }
-                    ret = n;
-                    goto done;
-                }
-                if (r < 0)
-                    high = mid - 1;
-                else
-                    low = mid + 1;
-            }
-            ret = 0;
-            goto done;
-failed:
-            ret = -1;
-            s_error = s_zip->m_error;
-done:
-            if (entries) {
-                free(entries);
-                entries = 0;
-            }
-            return ret;
-        }
+    if (!s_zip->findFile(s_sortIsbnIndex, &indexOffset, &indexSize)) {
+        s_error = s_zip->m_error;
+        return (unsigned long)-1;
     }
-    s_error = s_zip->m_error;
-    return -1;
+    if (!s_zip->findFile(s_dataFile, &dataOffset, &dataSize)) {
+        s_error = s_zip->m_error;
+        return (unsigned long)-1;
+    }
+    unsigned long len;
+    char *entries = 0;
+    len = 4;
+    if (!s_zip->readFile(indexOffset, &len, &entries) || len != 4) {
+        s_error = s_zip->m_error;
+        return (unsigned long)-1;
+    }
+    unsigned long count = 0;
+    memcpy(&count, entries, 4);
+    if (entries) {
+        free(entries);
+        entries = 0;
+    }
+    len = count * 12;
+    if (!s_zip->readFile(indexOffset + 4, &len, &entries) || len != count * 12) {
+        s_error = s_zip->m_error;
+        return (unsigned long)-1;
+    }
+    unsigned long ret;
+    int low = 1;
+    int high = count;
+    while (low <= high) {
+        int mid = (low + high) / 2;
+        unsigned short n = 0;
+        char key[7] = "";
+        nk2_ulong32 list = 0;
+        memcpy(key, entries + (mid - 1) * 12, 6);
+        memcpy(&n, entries + (mid - 1) * 12 + 6, 2);
+        memcpy(&list, entries + (mid - 1) * 12 + 8, 4);
+        char *buf;
+        unsigned long size;
+        int r;
+        if (key[0] == 0) {
+            nk2_ulong32 keyOffset;
+            size = key[1];
+            memcpy(&keyOffset, key + 2, 4);
+            buf = 0;
+            if (!s_zip->readFile(indexOffset + keyOffset, &size, &buf)) {
+                s_error = s_zip->m_error;
+                ret = (unsigned long)-1;
+                goto done;
+            }
+            r = strcasecmp(name, buf);
+            if (buf) {
+                free(buf);
+                buf = 0;
+            }
+        } else {
+            r = strcasecmp(name, key);
+        }
+        if (r == 0) {
+            int num = n;
+            size = num * sizeof(tagFileItemStruct);
+            buf = 0;
+            if (!s_zip->readFile(indexOffset + list, &size, &buf)) {
+                s_error = s_zip->m_error;
+                ret = (unsigned long)-1;
+                goto done;
+            }
+            *result = (tagFileItemStruct *)malloc(n * sizeof(tagFileItemStruct));
+            for (int i = 0; i < n; i++) {
+                nk2_ulong32 itemOffset = 0;
+                nk2_ulong32 itemSize = 0;
+                memcpy(&itemOffset, buf + i * sizeof(tagFileItemStruct), 4);
+                memcpy(&itemSize, buf + i * sizeof(tagFileItemStruct) + 4, 4);
+                itemOffset += dataOffset;
+                (*result)[i].offset = itemOffset;
+                (*result)[i].size = itemSize;
+            }
+            if (buf) {
+                free(buf);
+                buf = 0;
+            }
+            ret = num;
+            goto done;
+        }
+        if (r < 0)
+            high = mid - 1;
+        else
+            low = mid + 1;
+    }
+    ret = 0;
+done:
+    if (entries) {
+        free(entries);
+        entries = 0;
+    }
+    return ret;
 }
 
 // Name search in a wiki pack: the name index is a sorted array of {name offset, data
@@ -496,114 +509,128 @@ static unsigned long searchWikiName(const char *name, tagFileItemStruct **result
     s_error = 0;
     if (!s_inited) {
         s_error = 5;
-        return -1;
+        return (unsigned long)-1;
     }
     if (!name) {
         s_error = 7;
-        return -1;
+        return (unsigned long)-1;
     }
-    unsigned long index[5];     // index offset, size; data offset, size; read length
-    index[0] = 0;
-    index[1] = 0;
-    index[2] = 0;
-    index[3] = 0;
-    if (s_zip->findFile(s_sortKpidIndex, &index[0], &index[1])
-        && s_zip->findFile(s_dataFile, &index[2], &index[3])) {
-        nk2_ulong32 *entries = 0;
-        index[4] = 4;
-        if (s_zip->readFile(index[0], &index[4], (char **)&entries) && index[4] == 4) {
-            unsigned long count = *entries;
-            if (entries) {
-                free(entries);
-                entries = 0;
-            }
-            index[4] = count * 12;
-            if (!s_zip->readFile(index[0] + 4, &index[4], (char **)&entries)
-                || count * 12 != index[4]) {
-                s_error = s_zip->m_error;
-                return -1;
-            }
-            long ret;
-            int low = 1;
-            int high = count;
-            while (low <= high) {
-                int mid = (low + high) / 2;
-                unsigned long len = 0x100;
-                char *entryName = 0;
-                if (!s_zip->readFile(index[0] + entries[(mid - 1) * 3], &len, &entryName)) {
-                    ret = -1;
+    unsigned long indexOffset = 0;
+    unsigned long indexSize = 0;
+    unsigned long dataOffset = 0;
+    unsigned long dataSize = 0;
+    if (!s_zip->findFile(s_sortKpidIndex, &indexOffset, &indexSize)) {
+        s_error = s_zip->m_error;
+        return (unsigned long)-1;
+    }
+    if (!s_zip->findFile(s_dataFile, &dataOffset, &dataSize)) {
+        s_error = s_zip->m_error;
+        return (unsigned long)-1;
+    }
+    unsigned long len;
+    char *entries = 0;
+    len = 4;
+    if (!s_zip->readFile(indexOffset, &len, &entries) || len != 4) {
+        s_error = s_zip->m_error;
+        return (unsigned long)-1;
+    }
+    unsigned long count = 0;
+    memcpy(&count, entries, 4);
+    if (entries) {
+        free(entries);
+        entries = 0;
+    }
+    len = count * 12;
+    if (!s_zip->readFile(indexOffset + 4, &len, &entries) || len != count * 12) {
+        s_error = s_zip->m_error;
+        return (unsigned long)-1;
+    }
+    unsigned long ret = 0;
+    int low = 1;
+    int high = count;
+    while (low <= high) {
+        int mid = (low + high) / 2;
+        char *entryName;
+        nk2_ulong32 nameOffset = 0;
+        unsigned long nameLen = 256;
+        entryName = 0;
+        memcpy(&nameOffset, entries + (mid - 1) * 12, 4);
+        if (!s_zip->readFile(indexOffset + nameOffset, &nameLen, &entryName)) {
+            s_error = s_zip->m_error;
+            ret = (unsigned long)-1;
+            goto done;
+        }
+        int r = strcasecmp(name, entryName);
+        if (entryName) {
+            free(entryName);
+            entryName = 0;
+        }
+        if (r == 0) {
+            // Vendor quirk: the first and the last entry are never part of a run.
+            unsigned long matches = 1;
+            int last = mid + 1;
+            int first = mid - 1;
+            while (first > 1) {
+                memcpy(&nameOffset, entries + (first - 1) * 12, 4);
+                nameLen = 256;
+                if (!s_zip->readFile(indexOffset + nameOffset, &nameLen, &entryName)) {
                     s_error = s_zip->m_error;
+                    ret = (unsigned long)-1;
                     goto done;
                 }
-                int r = strcasecmp(name, entryName);
+                r = strcasecmp(name, entryName);
                 if (entryName) {
                     free(entryName);
                     entryName = 0;
                 }
-                if (r == 0) {
-                    // Vendor quirk: the first and the last entry are never part of a run.
-                    int matches = 1;
-                    int first;
-                    for (first = mid - 1; first > 1; first--) {
-                        len = 0x100;
-                        if (!s_zip->readFile(index[0] + entries[(first - 1) * 3], &len,
-                                             &entryName)) {
-                            ret = -1;
-                            s_error = s_zip->m_error;
-                            goto done;
-                        }
-                        r = strcasecmp(name, entryName);
-                        if (entryName) {
-                            free(entryName);
-                            entryName = 0;
-                        }
-                        if (r != 0)
-                            break;
-                        matches++;
-                    }
-                    unsigned long last;
-                    for (last = mid + 1; last < count; last++) {
-                        len = 0x100;
-                        if (!s_zip->readFile(index[0] + entries[(last - 1) * 3], &len,
-                                             &entryName)) {
-                            ret = -1;
-                            s_error = s_zip->m_error;
-                            goto done;
-                        }
-                        r = strcasecmp(name, entryName);
-                        if (entryName) {
-                            free(entryName);
-                            entryName = 0;
-                        }
-                        if (r != 0)
-                            break;
-                        matches++;
-                    }
-                    *result = (tagFileItemStruct *)malloc(matches * sizeof(tagFileItemStruct));
-                    int n = 0;
-                    for (int i = first + 1; i <= (int)(last - 1); i++) {
-                        tagFileItemStruct item;
-                        item.offset = entries[(i - 1) * 3 + 1] + index[2];
-                        item.size = entries[(i - 1) * 3 + 2];
-                        (*result)[n++] = item;
-                    }
-                    ret = matches;
+                if (r != 0)
+                    break;
+                matches++;
+                first--;
+            }
+            for (; last < count; last++) {
+                memcpy(&nameOffset, entries + (last - 1) * 12, 4);
+                nameLen = 256;
+                if (!s_zip->readFile(indexOffset + nameOffset, &nameLen, &entryName)) {
+                    s_error = s_zip->m_error;
+                    ret = (unsigned long)-1;
                     goto done;
                 }
-                if (r < 0)
-                    high = mid - 1;
-                else
-                    low = mid + 1;
+                r = strcasecmp(name, entryName);
+                if (entryName) {
+                    free(entryName);
+                    entryName = 0;
+                }
+                if (r != 0)
+                    break;
+                matches++;
             }
-            ret = 0;
-done:
-            if (entries)
-                free(entries);
-            return ret;
+            *result = (tagFileItemStruct *)malloc(matches * sizeof(tagFileItemStruct));
+            int start = first + 1;
+            int end = last - 1;
+            int n = 0;
+            for (int i = start; i <= end; i++) {
+                nk2_ulong32 offset = 0;
+                nk2_ulong32 size = 0;
+                memcpy(&offset, entries + (i - 1) * 12 + 4, 4);
+                memcpy(&size, entries + (i - 1) * 12 + 8, 4);
+                offset += dataOffset;
+                (*result)[n].offset = offset;
+                (*result)[n].size = size;
+                n++;
+            }
+            ret = matches;
+            goto done;
         }
+        if (r < 0)
+            high = mid - 1;
+        else
+            low = mid + 1;
     }
-    s_error = s_zip->m_error;
-    return -1;
+done:
+    if (entries)
+        free(entries);
+    return ret;
 }
 
 unsigned long NK2_NOH_SearchFileName(const char *name, tagFileItemStruct **result)
@@ -627,52 +654,59 @@ unsigned long NK2_NOH_SearchFileName(const char *name, tagFileItemStruct **resul
 // the name.
 static int listDir(unsigned long folder, std::list<tagDirSubItemStruct> &items)
 {
-    unsigned long index[3];
-    index[0] = 0;
-    index[1] = 0;
-    if (s_zip->findFile(s_sortBodyIndex, &index[0], &index[1])) {
-        unsigned char *buf;
-        index[2] = 9;
-        buf = 0;
-        if (s_zip->readFile(folder + index[0], &index[2], (char **)&buf) && index[2] == 9) {
-            tagDirSubItemStruct dir;
-            memset(&dir, 0, sizeof(dir));
-            dir.type = buf[0];
-            memcpy(&dir.offset, buf + 1, 4);
-            memcpy(&dir.size, buf + 5, 4);
-            if (buf) {
-                free(buf);
-                buf = 0;
-            }
-            if (dir.type > 1)
-                return 0;
-            index[2] = dir.size * 0x109 - 9;
-            if (!s_zip->readFile(folder + index[0] + 9, &index[2], (char **)&buf)) {
-                s_error = s_zip->m_error;
-                return 0;
-            }
-            unsigned char *p = buf;
-            while (*p)
-                p++;
-            for (unsigned long i = 0; i < dir.size - 1; i++) {
-                tagDirSubItemStruct item;
-                memset(item.name, 0, sizeof(item));
-                item.type = p[1];
-                memcpy(&item.offset, p + 2, 4);
-                memcpy(&item.size, p + 6, 4);
-                p += 10;
-                char *q = item.name;
-                while (*p)
-                    *q++ = *p++;
-                items.push_back(item);
-            }
-            if (buf)
-                free(buf);
-            return 1;
-        }
+    unsigned long offset = 0;
+    unsigned long size = 0;
+    unsigned long len;
+    char *buf;
+    if (!s_zip->findFile(s_sortBodyIndex, &offset, &size)) {
+        s_error = s_zip->m_error;
+        return 0;
     }
-    s_error = s_zip->m_error;
-    return 0;
+    len = 9;
+    buf = 0;
+    if (!s_zip->readFile(folder + offset, &len, &buf) || len != 9) {
+        s_error = s_zip->m_error;
+        return 0;
+    }
+    tagDirSubItemStruct dir;
+    memset(&dir, 0, sizeof(dir));
+    dir.type = buf[0];
+    memcpy(&dir.offset, buf + 1, 4);
+    memcpy(&dir.size, buf + 5, 4);
+    if (buf) {
+        free(buf);
+        buf = 0;
+    }
+    switch (dir.type) {
+    case 0:
+    case 1:
+        break;
+    default:
+        return 0;
+    }
+    len = dir.size * 0x109 - 9;
+    if (!s_zip->readFile(folder + offset + 9, &len, &buf)) {
+        s_error = s_zip->m_error;
+        return 0;
+    }
+    char *p = buf;
+    while (*p)
+        p++;
+    for (unsigned long i = 0; i < dir.size - 1; i++) {
+        tagDirSubItemStruct item;
+        memset(&item, 0, sizeof(item));
+        item.type = p[1];
+        memcpy(&item.offset, p + 2, 4);
+        memcpy(&item.size, p + 6, 4);
+        p += 10;
+        char *q = item.name;
+        while (*p)
+            *q++ = *p++;
+        items.push_back(item);
+    }
+    if (buf)
+        free(buf);
+    return 1;
 }
 
 // The folder record of a folder path ("a/b/c", folder names case-insensitive).
@@ -684,29 +718,34 @@ static int findFolder(const char *path, unsigned long *folder)
     }
     *folder = 0;
     s_error = 0;
-    while (*path == '/')
-        path++;
+    int i = 0;
+    while (path[i] == '/')
+        i++;
+    const char *p = path + i;
     for (;;) {
         char name[256];
         memset(name, 0, sizeof(name));
         char *q = name;
-        while (*path != '/' && *path != '\0')
-            *q++ = *path++;
+        while (*p != '/' && *p != '\0')
+            *q++ = *p++;
         if (name[0] != '\0') {
             std::list<tagDirSubItemStruct> items;
             if (!listDir(*folder, items))
                 return 0;
-            std::list<tagDirSubItemStruct>::iterator it;
-            for (it = items.begin(); it != items.end(); ++it)
-                if (it->type == NOH_ITEM_FOLDER && strcasecmp(it->name, name) == 0)
+            bool found = false;
+            for (std::list<tagDirSubItemStruct>::iterator it = items.begin(); it != items.end(); ++it) {
+                if (it->type == NOH_ITEM_FOLDER && strcasecmp(it->name, name) == 0) {
+                    *folder = it->offset;
+                    found = true;
                     break;
-            if (it == items.end())
+                }
+            }
+            if (!found)
                 return 0;
-            *folder = it->offset;
         }
-        if (*path == '/')
-            path++;
-        if (*path == '\0')
+        if (*p == '/')
+            p++;
+        if (*p == 0)
             return 1;
     }
 }
@@ -728,15 +767,18 @@ static unsigned long searchEngine(const char *text, unsigned long max, unsigned 
         return (unsigned long)-1;
     }
     int status = 0;
-    QString s = QTextCodec::codecForName("GBK")->toUnicode(text);
-    unsigned int n = s.length() + 1;
-    unsigned int *ucs = (unsigned int *)malloc(n * sizeof(unsigned int));
-    if (!ucs) {
-        s_error = 6;
-    } else {
-        memset(ucs, 0, n * sizeof(unsigned int));
-        for (unsigned int i = 0; i < n - 1; i++)
-            ucs[i] = (s.at(i).cell() << 8) | s.at(i).row();
+    unsigned int *ucs;
+    {
+        QString s = QTextCodec::codecForName("GBK")->toUnicode(text);
+        unsigned int n = s.length() + 1;
+        ucs = (unsigned int *)malloc(n * sizeof(unsigned int));
+        if (!ucs) {
+            s_error = 6;
+        } else {
+            memset(ucs, 0, n * sizeof(unsigned int));
+            for (unsigned int i = 0; i < n - 1; i++)
+                ucs[i] = s.at(i).unicode();
+        }
     }
     if (s_pSearchFunc) {
         s_destroy(s_pSearchFunc);
@@ -747,72 +789,67 @@ static unsigned long searchEngine(const char *text, unsigned long max, unsigned 
     printf("ggt---s_pSearchFunc->Search1 %d\n", count);
     if (ucs)
         free(ucs);
-    unsigned long ret;
-    if (status > 10000) {
-        if (status < 10004) {
-            s_error = 1;
-            return (unsigned long)-1;
-        }
-        if (status < 10007) {
-            count = 0;
-            ret = 0;
-            goto out;
-        }
+    switch (status) {
+    case 10001:
+    case 10002:
+    case 10003:
+        s_error = 1;
+        return (unsigned long)-1;
+    case 10004:
+    case 10005:
+    case 10006:
+        count = 0;
+        break;
     }
-    ret = count;
-    if (max < count)
-        ret = max;
-out:
     if (total)
         *total = count;
-    return ret;
+    return count > max ? max : count;
 }
 
 unsigned long NK2_NOH_Search(const char *text, unsigned long *flag)
 {
-    unsigned long total;
     s_error = 0;
     if (!s_inited) {
-        total = (unsigned long)-1;
         s_error = 5;
-    } else if (!text || !flag) {
-        total = (unsigned long)-1;
-        s_error = 7;
-    } else {
-        total = 0;
-        printf("searching %s ...\n", text);
-        if (s_nameResults) {
-            free(s_nameResults);
-            s_nameResults = 0;
-        }
-        s_nameIndex = 0;
-        s_nameCount = 0;
-        if (s_info.type == NOH_DATA_BOOK || s_info.type == NOH_DATA_COMP) {
-            // Books: the titles first.
-            long n = searchEngine(text, NOH_MAX_RESULTS, 0, &total);
-            if (n == -1)
-                return (unsigned long)-1;
-            if (n != 0) {
-                *flag = ++s_searchFlag;
-                return total;
-            }
-        } else if (s_info.type == NOH_DATA_WIKI) {
-            long n = searchWikiName(text, &s_nameResults);
-            if (n == -1)
-                return (unsigned long)-1;
-            s_nameCount = n;
-            printf("ggt-文件名搜索到的个数: %ld...\n", n);
-        }
-        long n = searchEngine(text, NOH_MAX_RESULTS, 1, &total);
-        if (n == -1) {
-            total = (unsigned long)-1;
-        } else {
-            printf("ggt-文件内容搜索到的个数: %ld...%ld\n", n, total);
-            if (s_nameCount < NOH_MAX_RESULTS && total < s_nameCount)
-                total = s_nameCount;
-            *flag = ++s_searchFlag;
-        }
+        return (unsigned long)-1;
     }
+    if (!text || !flag) {
+        s_error = 7;
+        return (unsigned long)-1;
+    }
+    unsigned long total = 0;
+    printf("searching %s ...\n", text);
+    if (s_nameResults) {
+        free(s_nameResults);
+        s_nameResults = 0;
+    }
+    s_nameIndex = 0;
+    s_nameCount = 0;
+    long n;
+    if (s_info.type == NOH_DATA_BOOK || s_info.type == NOH_DATA_COMP) {
+        // Books: the titles first.
+        n = searchEngine(text, NOH_MAX_RESULTS, 0, &total);
+        if (n == -1)
+            return (unsigned long)-1;
+        if (n != 0) {
+            s_searchFlag++;
+            *flag = s_searchFlag;
+            return total;
+        }
+    } else if (s_info.type == NOH_DATA_WIKI) {
+        n = searchWikiName(text, &s_nameResults);
+        if (n == -1)
+            return (unsigned long)-1;
+        s_nameCount = n;
+        printf("ggt-文件名搜索到的个数: %ld...\n", n);
+    }
+    n = searchEngine(text, NOH_MAX_RESULTS, 1, &total);
+    if (n == -1)
+        return (unsigned long)-1;
+    printf("ggt-文件内容搜索到的个数: %ld...%ld\n", n, total);
+    if (s_nameCount < NOH_MAX_RESULTS && total < s_nameCount)
+        total = s_nameCount;
+    *flag = ++s_searchFlag;
     return total;
 }
 
@@ -947,21 +984,21 @@ void NK2_NOH_PrintLastError()
 
 int NK2_NOH_GetHelpFile(char *pack, tagFileItemStruct *item)
 {
-    int ret = 0;
     s_error = 0;
     if (!s_inited) {
         s_error = 5;
-    } else if (pack && item) {
-        if (!s_zip->findFile("/help.nwf", &item->offset, &item->size)) {
-            s_error = s_zip->m_error;
-        } else {
-            strcpy(pack, s_info.path);
-            ret = 1;
-        }
-    } else {
-        s_error = 7;
+        return 0;
     }
-    return ret;
+    if (!pack || !item) {
+        s_error = 7;
+        return 0;
+    }
+    if (!s_zip->findFile("/help.nwf", &item->offset, &item->size)) {
+        s_error = s_zip->m_error;
+        return 0;
+    }
+    strcpy(pack, s_info.path);
+    return 1;
 }
 
 tagFileItemStruct NK2_NOH_GetFileIndexInPack(const char *name)
@@ -1042,9 +1079,9 @@ int NK2_NOH_GetFileName(unsigned long offset, char *name)
         s_error = 7;
         return 0;
     }
-    char start[100] = "";
     char *buf = 0;
     unsigned long len = 0x400;
+    char start[100] = "";
     char end[100] = "";
     if (!s_zip->readFileAndDecrypt(offset, &len, &buf)) {
         s_error = s_zip->m_error;
@@ -1269,15 +1306,16 @@ static int folderSearch(const char *name, const tagFolderItem *folder,
             continue;
         tagFolderItem sub;
         memset(&sub, 0, sizeof(sub));
-        strcat(sub.path, folder->path);
-        strcat(sub.path, it->name);
+        strcat(sub.path + strlen(sub.path), folder->path);
+        strcat(sub.path + strlen(sub.path), it->name);
         sub.path[strlen(sub.path)] = '/';
         sub.folder = it->offset;
-        if (!exact) {
+        if (exact) {
+            if (strcasecmp(it->name, name) == 0)
+                result.push_back(sub);
+        } else {
             if (strstr(it->name, name))
                 result.push_back(sub);
-        } else if (strcasecmp(it->name, name) == 0) {
-            result.push_back(sub);
         }
         if (!folderSearch(name, &sub, result, exact))
             return 0;
@@ -1285,35 +1323,34 @@ static int folderSearch(const char *name, const tagFolderItem *folder,
     return 1;
 }
 
-int NK2_NOH_FolderSearch(const char *name, const char *path, char **folders)
+unsigned long NK2_NOH_FolderSearch(const char *name, const char *path, char **folders)
 {
     s_error = 0;
     unsigned long folder = 0;
-    if (!findFolder(path, &folder))
-        return s_error ? -1 : 0;
+    if (!findFolder(path, &folder)) {
+        return s_error == 0 ? 0 : -1;
+    }
     tagFolderItem start;
-    memset(start.path, 0, sizeof(start));
+    memset(&start, 0, sizeof(start));
     if (path[0] != '/')
         start.path[0] = '/';
-    strcat(start.path, path);
+    strcat(start.path + strlen(start.path), path);
     int len = strlen(start.path);
     if (start.path[len - 1] != '/')
         start.path[len] = '/';
     start.folder = folder;
     std::list<tagFolderItem> result;
-    int ret = -1;
-    if (folderSearch(name, &start, result, 1)) {
-        if (result.size() != 0) {
-            *folders = (char *)malloc(result.size() * 256);
-            memset(*folders, 0, result.size() * 256);
-            int i = 0;
-            for (std::list<tagFolderItem>::iterator it = result.begin(); it != result.end();
-                 ++it, i += 256)
-                strcat(*folders + i, it->path);
-        }
-        ret = result.size();
+    if (!folderSearch(name, &start, result, 1))
+        return -1;
+    if (result.size() != 0) {
+        *folders = (char *)malloc(result.size() * 256);
+        memset(*folders, 0, result.size() * 256);
+        int i = 0;
+        for (std::list<tagFolderItem>::iterator it = result.begin(); it != result.end();
+             ++it, i += 256)
+            strcat(*folders + i, it->path);
     }
-    return ret;
+    return result.size();
 }
 
 // The content of the first folder found below path named name. Unreferenced.
@@ -1442,7 +1479,10 @@ unsigned long NK2_NOH_GetFilePageCount(tagFileItemStruct item, unsigned long *si
     } else {
         *size = item.size;
     }
-    return *size / NOH_PAGE_SIZE + (*size % NOH_PAGE_SIZE ? 1 : 0);
+    unsigned long pages = *size / NOH_PAGE_SIZE;
+    if (*size % NOH_PAGE_SIZE)
+        pages++;
+    return pages;
 }
 
 unsigned long NK2_NOH_GetGeneralFileContent(tagFileItemStruct item, char **content)
@@ -1609,7 +1649,7 @@ unsigned long NK2_NOH_GetCoursewareName(tagFileItemStruct item, char **name)
         s_error = 5;
         return -1;
     }
-    long len = 0;
+    unsigned long len = 0;
     char *buf = 0;
     if (item.size == (nk2_ulong32)-1) {
         if (!getKpSize(item.offset, (unsigned long *)&len, 0)) {
@@ -1624,44 +1664,43 @@ unsigned long NK2_NOH_GetCoursewareName(tagFileItemStruct item, char **name)
         return -1;
     }
     char *p = strstr(buf, "<pr");
-    if (p) {
-        p = strstr(p, "><![CDATA[");
-        if (p) {
-            p += strlen("><![CDATA[");
-        } else {
-            // Vendor quirk: searches the null pointer.
-            p = strchr(p, '>');
-            if (!p)
-                goto failed;
-            p++;
-        }
-        char *e = strstr(p, "]]></pr>");
-        if ((!e && !(e = strstr(p, "</pr>"))) || p == e) {
-            if (buf)
-                free(buf);
-            len = 0;
-        } else {
-            len = e - p;
-            *name = (char *)malloc(len + 1);
-            if (!*name) {
-                if (buf)
-                    free(buf);
-                len = -1;
-                s_error = 6;
-            } else {
-                memcpy(*name, p, len);
-                (*name)[len] = '\0';
-                if (buf)
-                    free(buf);
-            }
-        }
-        return len;
-    }
+    char *q;
+    if (!p) {
 failed:
+        if (buf)
+            free(buf);
+        s_error = 4;
+        return -1;
+    }
+    p = strstr(p, "><![CDATA[");
+    if (!p) {
+        p = strchr(p, '>');
+        if (!p)
+            goto failed;
+        p++;
+    } else {
+        p += strlen("><![CDATA[");
+    }
+    char *e = strstr(p, "]]></pr>");
+    if (!e)
+        e = strstr(p, "</pr>");
+    if (!e || p == e) {
+        if (buf)
+            free(buf);
+        return 0;
+    }
+    len = e - p;
+    *name = (char *)malloc(len + 1);
+    if (!*name) {
+        if (buf)
+            free(buf);
+        s_error = 6;
+        return -1;
+    }
+    memcpy(*name, p, len);
+    (*name)[len] = '\0';
     if (buf)
         free(buf);
-    len = -1;
-    s_error = 4;
     return len;
 }
 
@@ -1682,16 +1721,12 @@ int NK2_NOH_GetDirContent(const char *path, tagDirContentStruct *content)
     std::list<tagDirSubItemStruct> items;
     if (!listDir(folder, items))
         return 0;
-    int ret;
-    if (items.size() == 0) {
-        ret = 0;
-    } else {
+    if (items.size() == 0)
+        return 0;
+    {
         unsigned long dataOffset, dataSize, bodyOffset, bodySize;
-        if (!s_zip->findFile(s_sortBodyIndex, &bodyOffset, &bodySize)
-            || !s_zip->findFile(s_dataFile, &dataOffset, &dataSize)) {
-            ret = 0;
-            s_error = s_zip->m_error;
-        } else {
+        if (s_zip->findFile(s_sortBodyIndex, &bodyOffset, &bodySize)
+            && s_zip->findFile(s_dataFile, &dataOffset, &dataSize)) {
             strcpy(content->path, path);
             content->hasFolders = items.front().type != NOH_ITEM_FILE;
             content->count = items.size();
@@ -1699,21 +1734,23 @@ int NK2_NOH_GetDirContent(const char *path, tagDirContentStruct *content)
                 (tagDirSubItemStruct *)malloc(items.size() * sizeof(tagDirSubItemStruct));
             memset(p, 0, items.size() * sizeof(tagDirSubItemStruct));
             content->items = p;
-            for (std::list<tagDirSubItemStruct>::iterator it = items.begin(); it != items.end();
-                 ++it, p++) {
-                strcpy(p->name, it->name);
-                if (it->type == NOH_ITEM_FILE)
-                    p->offset = it->offset + dataOffset;
+            std::list<tagDirSubItemStruct>::iterator it;
+            for (it = items.begin(); it != items.end(); ++it) {
+                strcpy(p->name, (*it).name);
+                if ((*it).type == NOH_ITEM_FILE)
+                    p->offset = (*it).offset + dataOffset;
                 else
-                    p->offset = it->offset + bodyOffset;
-                p->type = it->type;
-                p->reserved[0] = it->reserved[0];
-                p->reserved[1] = it->reserved[1];
-                p->reserved[2] = it->reserved[2];
-                p->size = it->size;
+                    p->offset = (*it).offset + bodyOffset;
+                p->type = (*it).type;
+                p->reserved[0] = (*it).reserved[0];
+                p->reserved[1] = (*it).reserved[1];
+                p->reserved[2] = (*it).reserved[2];
+                p->size = (*it).size;
+                p++;
             }
-            ret = 1;
+            return 1;
         }
+        s_error = s_zip->m_error;
     }
-    return ret;
+    return 0;
 }

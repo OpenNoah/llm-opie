@@ -12,7 +12,7 @@
 #include <string.h>
 
 // Vendor: a file static that nothing uses (six spaces), as in nk2window.cpp.
-static QString s_blank("      ");
+static QString s_blank("  ");
 
 int NK2Dialog::GetButtonIntervalWidth(WindowDecorationInterface::Button)
 {

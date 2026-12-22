@@ -8,6 +8,7 @@
 #define HBADVANCED_H
 
 #include "nk2window.h"
+#include "hbpublic.h"
 
 class QFrame;
 class QLineEdit;
