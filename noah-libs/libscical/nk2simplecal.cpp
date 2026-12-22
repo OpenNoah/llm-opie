@@ -12,6 +12,9 @@
 #include <qpalette.h>
 #include <qcolor.h>
 #include <qpixmap.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 
 // createAllPushButton (vendor 0x4a9a0, 28044 B) writes every button out:
 // btn[i] is this+0xd8+4*i. Creation order 2, 3, 0, 1, 4..26: new (btn[2]
@@ -65,7 +68,21 @@ NK2SimpleCal::NK2SimpleCal( QWidget *parent, const char *name, WFlags f, bool ha
 
     connect( this, SIGNAL( singalCreatePushButton() ), this, SLOT( createAllPushButton() ) );
     singalCreatePushButton();
+#ifdef NOAH_HOST_RESIZE
+    noahStretch = new NoahStretch( this, QSize( 320, 214 ), QSize( 320, 240 ) );
+    noahStretch->stretchAll();     // skinned: the buttons' places are in the background
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+// Host resize: anchor and stretch over the 320x214 background (the page
+// is 320x240 on the device, its foot off the screen); the display
+// stretches.
+void NK2SimpleCal::resizeEvent( QResizeEvent * )
+{
+    noahStretch->apply();
+}
+#endif
 
 NK2SimpleCal::~NK2SimpleCal()
 {

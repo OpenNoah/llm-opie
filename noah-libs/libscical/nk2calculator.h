@@ -22,6 +22,9 @@ class NK2Calculator : public NMQMainWindow
 {
     Q_OBJECT
 public:
+#ifdef NOAH_HOST_RESIZE
+    QSize minimumSizeHint() const;
+#endif
     NK2Calculator( QWidget *parent, const char *name, WFlags f, bool hasTaskBar );
     ~NK2Calculator();
 

@@ -5,6 +5,20 @@
 
 #include <qpainter.h>
 #include <qevent.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qimage.h>
+
+// Host resize (noahresize.h): a button resized with its window shows its
+// pictures scaled to it (at the pictures' size, as the vendor).
+static QPixmap noahFit( const QPixmap &pm, const QSize &s )
+{
+    if ( pm.isNull() || pm.size() == s || s.isEmpty() )
+        return pm;
+    QPixmap r;
+    r.convertFromImage( pm.convertToImage().smoothScale( s.width(), s.height() ) );
+    return r;
+}
+#endif
 
 NMTagButton::NMTagButton( const QIconSet &icon, const QPixmap &pixmap, const QPixmap &clkPixmap,
                           const QString &text, QWidget *parent, const char *name )
@@ -76,6 +90,17 @@ void NMTagButton::drawButtonPixmap()
 {
     QPainter p;
     p.begin( this );
+#ifdef NOAH_HOST_RESIZE
+    // vendor-sized buttons are their normal picture's size
+    if ( !pixmap.isNull() && size() != pixmap.size() ) {
+        if ( tag == 0 )
+            p.drawPixmap( 0, 0, noahFit( pixmap, size() ) );
+        else if ( tag == 1 )
+            p.drawPixmap( 1, 1, noahFit( clkPixmap.isNull() ? pixmap : clkPixmap, size() ) );
+        p.end();
+        return;
+    }
+#endif
     if ( !pixmap.isNull() ) {
         if ( tag == 0 ) {
             p.drawPixmap( 0, 0, pixmap, 0, 0, -1, -1 );

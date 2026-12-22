@@ -47,6 +47,10 @@ protected:
     QLabel *lblMode2;           // +0xd0, text " "
     NK2LineEdit *display;       // +0xd4
     NMTagButton *btn[27];       // +0xd8 .. +0x140, table order (see nk2simplecal.cpp)
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent( QResizeEvent * );
+    class NoahStretch *noahStretch;     // host builds: noahresize.h
+#endif
 };
 
 #endif

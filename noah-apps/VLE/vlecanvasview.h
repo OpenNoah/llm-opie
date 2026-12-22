@@ -174,6 +174,9 @@ public:
 
 protected:
     void paintEvent(QPaintEvent*);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent*);
+#endif
 
 private:
     friend class VLEMainWindow;   /* reads/clears m_bgFlag (the modified flag) */

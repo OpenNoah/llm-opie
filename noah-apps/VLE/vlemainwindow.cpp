@@ -109,6 +109,34 @@ void VLEMainWindow::procAdjustObject(int key)
     m_btn[8]->setEnabled(true);
 }
 
+#ifdef NOAH_HOST_RESIZE
+/* Host resize: the canvas fills the window, except at the vendor's size,
+ * where the device shows its top 214 rows (the frame overhangs the
+ * screen) and the canvas is that; the tool box stays inside. */
+/* The title's menus and buttons (all but the spacer) fit. */
+QSize VLEMainWindow::minimumSizeHint() const
+{
+    return QSize(320 - s_titleSpace + 16, 120);    /* + a normal decoration's borders */
+}
+
+void VLEMainWindow::resizeEvent(QResizeEvent* e)
+{
+    NK2Dialog::resizeEvent(e);
+    if (!m_canvas)
+        return;
+    if (size() == QSize(320, 240))
+        m_canvas->resize(320, 214);
+    else
+        m_canvas->resize(size());
+    if (m_toolBox) {
+        int x = QMAX(0, QMIN(m_toolBox->x(), width() - m_toolBox->width()));
+        int y = QMAX(0, QMIN(m_toolBox->y(), height() - m_toolBox->height()));
+        if (x != m_toolBox->x() || y != m_toolBox->y())
+            m_toolBox->move(x, y);
+    }
+}
+#endif
+
 void VLEMainWindow::procPartsBox()
 {
     if (m_toolBox->isHidden())
@@ -134,6 +162,11 @@ void VLEMainWindow::stop()
 
 int VLEMainWindow::GetButtonWidth(WindowDecorationInterface::Button b)
 {
+#ifdef NOAH_HOST_RESIZE
+    /* the spacer keeps the menus at the left at any width */
+    if (b == WindowDecorationInterface::ExtraF)
+        return QMAX(0, s_titleSpace + width() - 320);
+#endif
     if (b == WindowDecorationInterface::ExtraF)   /* 9 */
         return s_titleSpace;
     return NK2Dialog::GetButtonWidth(b);

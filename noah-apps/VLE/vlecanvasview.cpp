@@ -246,6 +246,18 @@ void VLECanvasView::initUI()
     QTimer::singleShot(50, this, "1loadOriginalImage()");
 }
 
+#ifdef NOAH_HOST_RESIZE
+/* Host resize: the off-screen image follows the widget (the circuit
+ * keeps its coordinates; more or less of the board shows). */
+void VLECanvasView::resizeEvent(QResizeEvent*)
+{
+    if (m_screen.isNull() || m_screen.size() == size())
+        return;
+    m_screen.resize(width(), height());
+    redraw();
+}
+#endif
+
 void VLECanvasView::newProject()
 {
     stop();

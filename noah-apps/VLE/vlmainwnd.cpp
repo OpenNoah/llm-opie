@@ -28,6 +28,10 @@
 #include <qtextcodec.h>
 #include <qtimer.h>       /* ctor2's deferred procDirectLoadFile */
 #include <qpe/qpeapplication.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qimage.h>
+#include <qpixmap.h>
+#endif
 
 /* vlfile.cpp layer (round 2) — app-internal free symbols, no header. */
 extern QString VLE_DEFAULT_DIR;
@@ -476,3 +480,35 @@ void VLMainWnd::procRecentClicked(QListViewItem *item)
     losetuploop();
 }
 
+#ifdef NOAH_HOST_RESIZE
+/* Host resize.  The background (320x214) carries the recent list's panel
+ * and caption, so it is stretched to the window, and the children follow
+ * it: the list fills its panel, the buttons keep their size, centred
+ * where they fall.  At the vendor's size, the vendor's layout. */
+void VLMainWnd::resizeEvent(QResizeEvent *)
+{
+    static QImage bg;
+    const int W = 320, H = 214;
+    if (!m_btn[0] || !m_recentView)
+        return;
+    if (bg.isNull())
+        bg = vleLoadPixmap(QString("mainwndbackground")).convertToImage();
+    QPixmap pm;
+    if (size() == QSize(W, H) || bg.isNull())
+        pm = vleLoadPixmap(QString("mainwndbackground"));
+    else
+        pm.convertFromImage(bg.smoothScale(width(), height()));
+    setBackgroundPixmap(pm);
+    m_recentView->setBackgroundPixmap(pm);
+
+    for (int i = 0; i < 3; i++) {
+        int cx = (15 + 123 / 2) * width() / W;
+        int cy = (40 + 55 * i + 35 / 2) * height() / H;
+        m_btn[i]->setGeometry(cx - 123 / 2, cy - 35 / 2, 123, 35);
+    }
+    QRect r(160 * width() / W, 72 * height() / H,
+            130 * width() / W, 100 * height() / H);
+    m_recentView->setGeometry(r);
+    m_recentView->setColumnWidth(1, QMAX(10, 100 + r.width() - 130));
+}
+#endif

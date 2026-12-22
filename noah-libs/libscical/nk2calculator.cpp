@@ -62,6 +62,10 @@ NK2Calculator::NK2Calculator( QWidget *parent, const char *name, WFlags f, bool 
     bSciMode = false;
     bSciCreated = false;
     NK2CalculatorToSimpleCal();
+#ifdef NOAH_HOST_RESIZE
+    // the vendor's size, here (paintEvent) once: before any host resize
+    setFixedSize( 320, 240 );
+#endif
 
     QAccel *accel = new QAccel( this, (const char *)0 );
     pAccel = accel;                             // +0xd4, deleted in the dtor
@@ -83,6 +87,14 @@ NK2Calculator::~NK2Calculator()
         delete pAccel;
 }
 
+#ifdef NOAH_HOST_RESIZE
+// The pages' buttons (30 wide, 32 apart) do not overlap.
+QSize NK2Calculator::minimumSizeHint() const
+{
+    return QSize( 304, 200 );
+}
+#endif
+
 void NK2Calculator::pressQuitWindow()
 {
     close( FALSE );
@@ -103,7 +115,9 @@ void NK2Calculator::keyPressEvent( QKeyEvent *e )
 
 void NK2Calculator::paintEvent( QPaintEvent *e )
 {
+#ifndef NOAH_HOST_RESIZE    /* host: the constructor fixes it, a host resize lifts it */
     setFixedSize( 320, 240 );
+#endif
     QMainWindow::paintEvent( e );
 }
 

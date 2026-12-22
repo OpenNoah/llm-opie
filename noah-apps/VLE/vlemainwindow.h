@@ -60,6 +60,12 @@ private slots:
 protected:
     void keyPressEvent(QKeyEvent*);
     void closeEvent(QCloseEvent*);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent*);
+public:
+    QSize minimumSizeHint() const;
+protected:
+#endif
 
 private:
     void initUI();

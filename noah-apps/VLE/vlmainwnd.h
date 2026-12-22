@@ -42,6 +42,9 @@ public:
 
 protected:
     virtual void closeEvent(QCloseEvent *);
+#ifdef NOAH_HOST_RESIZE
+    virtual void resizeEvent(QResizeEvent *);
+#endif
 
 private slots:  /* the vendor's shared meta-string table @0x5d3cdc lists
                    exactly these five as VLMainWnd's slots (moc order

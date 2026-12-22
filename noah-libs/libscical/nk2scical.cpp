@@ -17,6 +17,9 @@
 #include <qpe/qpeapplication.h>
 #include <qfont.h>
 #include <qpixmap.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 #include <qpopupmenu.h>
 #include <qpoint.h>
 #include <qsizepolicy.h>
@@ -44,7 +47,19 @@ NK2Scical::NK2Scical( QWidget *parent, const char *name, WFlags f, bool hasTaskB
     setBackgroundPixmap( QPixmap( QPEApplication::qpeDir() + "/pics/np1000/calc/scicalpic/SCICAL_DECBACKGROUND_PIC.png", 0, QPixmap::Auto ) );
     connect( this, SIGNAL( singalCreatePushButton() ), this, SLOT( createAllPushButton() ) );
     singalCreatePushButton();
+#ifdef NOAH_HOST_RESIZE
+    noahStretch = new NoahStretch( this, QSize( 320, 214 ), QSize( 320, 240 ) );
+    noahStretch->stretchAll();     // skinned: the buttons' places are in the background
+#endif
 }
+
+#ifdef NOAH_HOST_RESIZE
+// Host resize: as NK2SimpleCal's.
+void NK2Scical::resizeEvent( QResizeEvent * )
+{
+    noahStretch->apply();
+}
+#endif
 
 NK2Scical::~NK2Scical()
 {
