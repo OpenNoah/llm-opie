@@ -340,7 +340,8 @@ void QTextHorizontalLine::draw(QPainter* p, int x, int y,
     if ( p->device()->devType() == QInternal::Printer ) {
         QPen oldPen = p->pen();
         p->setPen( QPen( cg.text(), height/8 ) );
-        p->drawLine( r.left()-1, y-oy+height/2, r.right()+1, y-oy+height/2 );
+        // RE: vendor delta: one pixel higher than stock Qt.
+        p->drawLine( r.left()-1, y-oy+height/2-1, r.right()+1, y-oy+height/2-1 );
         p->setPen( oldPen );
     } else {
         qDrawShadeLine( p, r.left()-1, y-oy+height/2, r.right()+1, y-oy+height/2, cg, TRUE, height/8 );
