@@ -252,7 +252,7 @@ int InitMp3(void)
   int local_10;
 
   if (mp3_decoder_threadSem == 0) {
-    mp3_decoder_threadSem = malloc(16);
+    mp3_decoder_threadSem = malloc(sizeof(sem_t));
     if (mp3_decoder_threadSem == 0) {
       local_10 = 0;
     }

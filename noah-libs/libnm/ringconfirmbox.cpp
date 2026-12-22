@@ -62,7 +62,7 @@ struct RingConfirmBoxPrivate
     QString text_;              // +104 setText
 };
 
-typedef char RingConfirmBoxPrivateSizeCheck[ sizeof( RingConfirmBoxPrivate ) == 108 ? 1 : -1 ];
+typedef char RingConfirmBoxPrivateSizeCheck[ sizeof( void * ) != 4 || sizeof( RingConfirmBoxPrivate ) == 108 ? 1 : -1 ];
 
 // Vendor C2 0x2c518 (812 B).
 RingConfirmBox::RingConfirmBox( QWidget *parent, const char *name, uint f )

@@ -22,16 +22,16 @@ struct tagLmddWord {
     char headword[0x80];            /* +0x0000 GBK */
     char mp3[0x380];                /* +0x0080 the pronunciation's MP3 name */
     char definition[0x8ca0];        /* +0x0400 the entry text */
-    long yongf;                     /* +0x90a0 用法 (usage) */
-    long piany;                     /* +0x90a4 片语 (phrases) */
-    long fany;                      /* +0x90a8 反义 (antonyms) */
-    long bij;                       /* +0x90ac 比较 (compare) */
-    long pais;                      /* +0x90b0 派生 (derived words) */
-    long cig;                       /* +0x90b4 词根 (word root) */
-    long shiy;                      /* +0x90b8 释义 (explanations) */
-    long lij;                       /* +0x90bc 例句 (examples) */
+    int yongf;                      /* +0x90a0 用法 (usage) */
+    int piany;                      /* +0x90a4 片语 (phrases) */
+    int fany;                       /* +0x90a8 反义 (antonyms) */
+    int bij;                        /* +0x90ac 比较 (compare) */
+    int pais;                       /* +0x90b0 派生 (derived words) */
+    int cig;                        /* +0x90b4 词根 (word root) */
+    int shiy;                       /* +0x90b8 释义 (explanations) */
+    int lij;                        /* +0x90bc 例句 (examples) */
     char reserved1[8];              /* +0x90c0 */
-    long illustration;              /* +0x90c8 the picture */
+    int illustration;               /* +0x90c8 the picture */
     int lijCount;                   /* +0x90cc the examples (LmddGetLijAttr) */
     char reserved2[0x9268 - 0x90d0];
     int bijCount;                   /* +0x9268 比较 */

@@ -21,7 +21,7 @@
 #include <qtopia/resource.h>
 
 // The private block must keep the vendor's 80-byte layout (QPixmap at +60).
-typedef char NMMessageDialogPrivateSizeCheck[ sizeof( NMMessageDialogPrivate ) == 80 ? 1 : -1 ];
+typedef char NMMessageDialogPrivateSizeCheck[ sizeof( void * ) != 4 || sizeof( NMMessageDialogPrivate ) == 80 ? 1 : -1 ];
 
 // Vendor C2 0x1dfc8 (2660 B; the size is the inlined QValueList appends). No widget is created
 // here: every widget is made by the setter that first needs it.

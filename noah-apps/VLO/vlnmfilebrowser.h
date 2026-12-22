@@ -26,7 +26,14 @@ public:
     void changeCaption(const QString&);
 
 private:
+#ifndef __LP64__
     int m_pad212[12];   /* +212..+259, libnmui's own members */
+#else
+    QString m_fileToCopy;
+    void*   m_ptr216[9];
+    bool    m_flags252[4];
+    void*   m_cardChannel;
+#endif
 };
 
 class NMFileItem : public QListViewItem

@@ -39,7 +39,7 @@ char *pcDelWord = "、·…【】△（）［］āáǎàēéěèīíǐìōóǒò
 struct GCEntryHead {
     char headword[51];
     unsigned char attrFlag;
-    long attrAddr;
+    int attrAddr;
 } __attribute__((packed));
 
 /* The headword view's height per number of extra headword lines (rows)

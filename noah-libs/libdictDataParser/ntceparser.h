@@ -11,7 +11,7 @@
 struct NTCEEntry {
     char headword[0x81];            /* +0x00 */
     unsigned char attrCount;        /* +0x81 the number of equivalents */
-    long attrAddr;                  /* +0x82 where they are (NTCEGetAttrIndex) */
+    int attrAddr;                   /* +0x82 where they are (NTCEGetAttrIndex) */
 } __attribute__((packed));
 
 class NTCEParser : public ParserBase

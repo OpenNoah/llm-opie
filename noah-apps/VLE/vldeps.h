@@ -578,7 +578,14 @@ public:
     QString GetSaveFileName();
 
 private:
+#ifndef __LP64__
     int m_pad212[14];   /* +212..+267, libnmui's own members */
+#else
+    QString m_fileToCopy;
+    void*   m_ptr216[10];
+    bool    m_flags256[3];
+    void*   m_ptr260[2];
+#endif
 };
 extern NMSaveFileDialog* m_pSaveFileDlg;   /* 0x647f10, shared save dialog */
 
