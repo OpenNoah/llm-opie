@@ -88,10 +88,11 @@ NK2Calculator::~NK2Calculator()
 }
 
 #ifdef NOAH_HOST_RESIZE
-// The pages' buttons (30 wide, 32 apart) do not overlap.
+// The pages' key grids keep their size: the pages' backgrounds (320x214)
+// grow only.
 QSize NK2Calculator::minimumSizeHint() const
 {
-    return QSize( 304, 200 );
+    return QSize( 320, 214 );
 }
 #endif
 

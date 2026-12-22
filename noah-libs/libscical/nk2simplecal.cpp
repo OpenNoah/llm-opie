@@ -70,9 +70,14 @@ NK2SimpleCal::NK2SimpleCal( QWidget *parent, const char *name, WFlags f, bool ha
     singalCreatePushButton();
 #ifdef NOAH_HOST_RESIZE
     noahStretch = new NoahStretch( this, QSize( 320, 214 ), QSize( 320, 240 ) );
-    // Skinned buttons (pictures with their text) keep their size; the
-    // spacing grows.  The display stretches.
+    // Nothing scales: the display's panel grows (its inside repeated, the
+    // display with it); the skinned key grid keeps its size, at the bottom,
+    // centred, the edge columns repeated beside it.
     noahStretch->stretch( display );
+    noahStretch->repeatRow( 45 );
+    noahStretch->repeatColumn( 0, 58, 160 );
+    noahStretch->repeatColumn( 58, 214, 0 );
+    noahStretch->repeatColumn( 58, 214, 319 );
 #endif
 }
 
