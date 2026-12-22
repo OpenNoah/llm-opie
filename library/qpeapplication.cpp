@@ -99,7 +99,6 @@
 #endif
 
 #include <backend/rohfeedback.h>
-#include "noahrightclick.h"
 
 
 static bool useBigPixmaps = 0;
@@ -1113,12 +1112,6 @@ static int s_npSeqPos;
    inlined QString destructors stand in another order. */
 bool QPEApplication::qwsEventFilter( QWSEvent * e )
 {
-#ifdef NOAH_HOST_RIGHT_CLICK
-    /* host builds: the right button as a long press (noahrightclick.cpp) */
-    if ( e->type == QWSEvent::Mouse && type() != GuiServer &&
-         noahRightClick( (QWSMouseEvent *)e ) )
-        return TRUE;
-#endif
     if ( !d->notbusysent && e->type == QWSEvent::Focus ) {
         if ( qApp->type() != QApplication::GuiServer ) {
             QCopEnvelope e( "QPE/System", "notBusy(QString)" );
