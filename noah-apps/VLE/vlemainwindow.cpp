@@ -127,6 +127,8 @@ void VLEMainWindow::resizeEvent(QResizeEvent* e)
     NK2Dialog::resizeEvent(e);
     if (!m_canvas)
         return;
+    m_canvas->setMinimumSize(0, 0);        /* the vendor's setFixedSize */
+    m_canvas->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
     if (size() == QSize(320, 240))
         m_canvas->resize(320, 214);
     else
@@ -349,6 +351,9 @@ void VLEMainWindow::initUI()
     m_toolBox->move(0, 0);
     connect(m_toolBox, SIGNAL(showOrHide()), this, SLOT(procToolBoxShowOrHide()));
     connect(m_toolBox, SIGNAL(setKey(E_CREATE_KEY)), m_canvas, SLOT(setKey(E_CREATE_KEY)));
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);        /* resizeEvent */
+#endif
 }
 
 /* Both ctors pass the literal name "VLEMainWindow", not their name

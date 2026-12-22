@@ -5,7 +5,8 @@
  * code places their children at fixed positions over a background image
  * of that size.  noah-qws's rootless host windows resize them; a window
  * that keeps a NoahStretch and calls apply() from its resizeEvent lays
- * out "anchor and stretch":
+ * out "anchor and stretch" (as the host libqte's fallback for windows
+ * without one, but for any widget, with chosen stretching children):
  *  - the background pixmap is stretched to the window;
  *  - children marked stretch() (displays, lists) scale with it, or all
  *    of them with stretchAll() (skinned panels, whose background has a
@@ -30,6 +31,14 @@
 #include <qimage.h>
 #include <qvaluelist.h>
 #include <qguardedptr.h>
+
+/* Marks w as laying itself out at host resizes (its resizeEvent), so
+ * the host libqte's fallback layout leaves its children alone (libqte's
+ * NOAH_QWS_OWN_LAYOUT). */
+inline void noahOwnLayout( QWidget *w )
+{
+    new QObject( w, "noah-qws-own-layout" );
+}
 
 /* How far w's window lies from its place on the device, where the
  * vendor's fixed popup positions (screen coordinates) are for: a
@@ -85,6 +94,8 @@ public:
 	    if ( base ) {
 		c->setGeometry( r );
 	    } else if ( m_all || m_stretch.contains( c ) ) {
+		c->setMinimumSize( 0, 0 );      // the vendor's setFixedSize
+		c->setMaximumSize( QWIDGETSIZE_MAX, QWIDGETSIZE_MAX );
 		c->setGeometry( sx( r.left() ), sy( r.top() ),
 				sx( r.right() + 1 ) - sx( r.left() ),
 				sy( r.bottom() + 1 ) - sy( r.top() ) );

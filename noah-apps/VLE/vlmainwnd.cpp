@@ -31,6 +31,7 @@
 #ifdef NOAH_HOST_RESIZE
 #include <qimage.h>
 #include <qpixmap.h>
+#include <qpe/noahresize.h>
 #endif
 
 /* vlfile.cpp layer (round 2) — app-internal free symbols, no header. */
@@ -301,6 +302,9 @@ void VLMainWnd::initUI()
 
     connect(m_recentView, SIGNAL(clicked(QListViewItem *)),
             this, SLOT(procRecentClicked(QListViewItem *)));
+#ifdef NOAH_HOST_RESIZE
+    noahOwnLayout(this);        /* resizeEvent */
+#endif
     connect(m_recentView, SIGNAL(returnPressed(QListViewItem *)),
             this, SLOT(procRecentClicked(QListViewItem *)));
 

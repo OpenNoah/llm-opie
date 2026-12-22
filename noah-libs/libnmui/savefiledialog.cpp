@@ -158,7 +158,13 @@ void NMSaveFileDialog::init( const QString & dir )
 
 	pathLabel = new QLabel( zoneA, 0, 0 );
 	pathLabel->setBackgroundColor( bg );
+#ifdef NOAH_HOST_RESIZE
+	// Host resize: the label takes the width; the icon keeps what it gets
+	// at the vendor width (320 - 290), so the path stays where it was.
+	pathPic->setFixedWidth( 30 );
+#else
 	pathLabel->setFixedWidth( 290 );
+#endif
 	pathLabel->setAlignment( AlignLeft );
 
 	zoneALayout = new QHBoxLayout( zoneA, 0, -1, 0 );
