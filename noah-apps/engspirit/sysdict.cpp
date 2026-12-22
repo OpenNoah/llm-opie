@@ -4,6 +4,7 @@
  * 0x73b060 (its name is ours).
  */
 #include <qregexp.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 
 #include "sysdict.h"
 #include "nkbengine.h"
@@ -19,7 +20,7 @@ SysDict *get_sysDictHandle()
 
 SysDict::SysDict()
 {
-    Nkb_DictInit("/mnt/Data/NewKeBiao.bin");
+    Nkb_DictInit(NOAH_PATH_C("/mnt/Data/NewKeBiao.bin"));
     if (Speakword_Init("/mnt/Data/"))
         SpeakwordSetMode(0);
 }

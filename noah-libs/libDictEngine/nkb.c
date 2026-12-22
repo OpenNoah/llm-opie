@@ -615,6 +615,10 @@ static unsigned int NkbSearch(const char *word, int nearest)
 
     lo = 0;
     count = Nkb_GetEntryCount();
+#ifdef NOAH_HOST_PORT
+    if (count == 0)     /* host builds: no dictionary, no endless search */
+        return -1;
+#endif
     hi = count - 1;
     while (lo <= hi) {
         mid = (hi + lo) >> 1;
