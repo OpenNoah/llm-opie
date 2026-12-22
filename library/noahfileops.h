@@ -16,6 +16,7 @@
 #ifdef NOAH_HOST_ROOTFS
 #include <qstring.h>
 #include <qstringlist.h>
+#include <qcstring.h>
 
 /* rm -rf path */
 int noahRemove( const QString &path );
@@ -34,6 +35,9 @@ QStringList noahFind( const QString &dir, const QString &pattern );
  * launcher entry's command) on @file.  FALSE if there is no native
  * build of the program. */
 bool noahLaunch( const QString &exec, const QString &file );
+/* The host path of the native build of @name in @dir (below qpeDir()), or
+ * null: a vendor program (which binfmt_misc may well run) is none. */
+QCString noahNativeProgram( const QString &name, const QString &dir = "bin/" );
 #endif
 
 #endif

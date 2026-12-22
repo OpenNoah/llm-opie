@@ -37,6 +37,12 @@
 #include <qtopia/qcopenvelope_qws.h>
 #include <qtopia/qpeapplication.h>
 using namespace Opie::Core;
+#ifdef NOAH_QPE_CLIENT
+#include "noahqpe.h"
+#include <qsocketnotifier.h>
+#include <fcntl.h>
+extern "C" pid_t __getpgid( pid_t );
+#endif
 
 /* QT */
 #include <qtimer.h>
@@ -63,6 +69,21 @@ const int AppLauncher::RAISE_TIMEOUT_MS = 5000;
 //---------------------------------------------------------------------------
 
 static AppLauncher* appLauncherPtr;
+#ifdef NOAH_QPE_CLIENT
+static int noahChildPipe[2] = { -1, -1 };
+
+// The task manager's Kill (libnmdesktop), for the vendor's killall -9 <name>:
+// only what this launcher started.
+extern "C" void noahQpeKill( const char *app )
+{
+    if ( !appLauncherPtr )
+	return;
+    const QMap<int,QString> &apps = appLauncherPtr->runningApplications();
+    for ( QMap<int,QString>::ConstIterator it = apps.begin(); it != apps.end(); ++it )
+	if ( it.data() == app && it.key() > 1 && it.key() != ::getpid() )
+	    ::kill( it.key(), SIGKILL );
+}
+#endif
 
 
 
@@ -84,6 +105,15 @@ private:
 // Used only by Win32
 void AppLauncher::processExited()
 {
+#ifdef NOAH_QPE_CLIENT
+    char buf[64];
+    while ( ::read( noahChildPipe[0], buf, sizeof(buf) ) > 0 )
+	;
+    int status;
+    pid_t pid;
+    while ( ( pid = ::waitpid( -1, &status, WNOHANG ) ) > 0 )
+	sigStopped( pid, status );
+#endif
 #ifdef Q_OS_WIN32
     odebug << "AppLauncher::processExited()" << oendl;
     bool found = FALSE;
@@ -147,10 +177,12 @@ void AppLauncher::newQcopChannel(const QString& channelName)
 //  odebug << "channel " << channelName.data() << " added" << oendl;
     QString prefix("QPE/Application/");
     if (channelName.startsWith(prefix)) {
+#ifndef NOAH_QPE_CLIENT
 	{
 	    QCopEnvelope e("QPE/System", "newChannel(QString)");
 	    e << channelName;
 	}
+#endif
 	QString appName = channelName.mid(prefix.length());
 	if ( appName != "quicklauncher" ) {
 	    emit connected( appName );
@@ -177,8 +209,10 @@ AppLauncher::AppLauncher(QObject *parent, const char *name)
     : QObject(parent, name), qlPid(0), qlReady(FALSE),
       appKillerBox(0)
 {
+#ifndef NOAH_QPE_CLIENT    // the server's newChannel(QString) message, received()
     connect(qwsServer, SIGNAL(newChannel(const QString&)), this, SLOT(newQcopChannel(const QString&)));
     connect(qwsServer, SIGNAL(removedChannel(const QString&)), this, SLOT(removedQcopChannel(const QString&)));
+#endif
     QCopChannel* channel = new QCopChannel( "QPE/System", this );
     connect( channel, SIGNAL(received(const QCString&,const QByteArray&)),
 	     this, SLOT(received(const QCString&,const QByteArray&)) );
@@ -187,6 +221,17 @@ AppLauncher::AppLauncher(QObject *parent, const char *name)
     connect( channel, SIGNAL(received(const QCString&,const QByteArray&)),
 	     this, SLOT(received(const QCString&,const QByteArray&)) );
 
+#ifdef NOAH_QPE_CLIENT
+    // the handler only wakes the event loop: processExited()
+    if ( ::pipe( noahChildPipe ) == 0 ) {
+	for ( int i = 0; i < 2; i++ ) {
+	    ::fcntl( noahChildPipe[i], F_SETFL, O_NONBLOCK );
+	    ::fcntl( noahChildPipe[i], F_SETFD, FD_CLOEXEC );
+	}
+	QSocketNotifier *sn = new QSocketNotifier( noahChildPipe[0], QSocketNotifier::Read, this );
+	connect( sn, SIGNAL(activated(int)), this, SLOT(processExited()) );
+    }
+#endif
 #ifndef Q_OS_WIN32
     signal(SIGCHLD, signalHandler);
 #else
@@ -200,12 +245,22 @@ AppLauncher::AppLauncher(QObject *parent, const char *name)
 
     appLauncherPtr = this;
 
+#ifndef NOAH_QPE_CLIENT
     QTimer::singleShot( 1000, this, SLOT(createQuickLauncher()) );
+#endif
 }
 
 void AppLauncher::received(const QCString& msg, const QByteArray& data)
 {
     QDataStream stream( data, IO_ReadOnly );
+#ifdef NOAH_QPE_CLIENT
+    if ( msg == "newChannel(QString)" ) {
+	QString t;
+	stream >> t;
+	newQcopChannel( t );
+	return;
+    }
+#endif
     if ( msg == "execute(QString)" ) {
 	QString t;
 	stream >> t;
@@ -370,6 +425,11 @@ bool AppLauncher::xxExecute(const QString &c, const QString &docParam, bool noRa
 	tr("OK"), 0, 0, 0, 1 );
 #else
 
+#ifdef NOAH_QPE_CLIENT
+    const QCString noahProg = noahQpeProgram( list, docParam, "bin/" );
+    if ( noahProg.isEmpty() )
+	return TRUE;
+#endif
     QStrList slist;
     unsigned j;
     for ( j = 0; j < list.count(); j++ )
@@ -403,14 +463,22 @@ bool AppLauncher::xxExecute(const QString &c, const QString &docParam, bool noRa
 	qlReady = FALSE;
 	QTimer::singleShot( getuid() == 0 ? 800 : 1500, this, SLOT(createQuickLauncher()) );
     } else {
+#ifdef _WIN32
+	int pid = ::noah_spawn( noahProg.data(), (char * const *)args );
+#else
 	int pid = ::vfork();
+#endif
 	if ( !pid ) {
 	    for ( int fd = 3; fd < 100; fd++ )
 		::close( fd );
 	    ::setpgid( ::getpid(), ::getppid() );
 	    // Try bindir first, so that foo/bar works too
+#ifdef NOAH_QPE_CLIENT
+	    ::execv( noahProg.data(), (char * const *)args );
+#else
 	    ::execv( QPEApplication::qpeDir()+"bin/"+args[0], (char * const *)args );
 	    ::execvp( args[0], (char * const *)args );
+#endif
 	    _exit( -1 );
 	}
 
@@ -457,6 +525,14 @@ bool AppLauncher::xxExecute(const QString &c, const QString &docParam, bool noRa
 
 void AppLauncher::signalHandler(int)
 {
+#ifdef NOAH_QPE_CLIENT
+    const int e = errno;
+    if ( ::write( noahChildPipe[1], "", 1 ) < 0 ) {
+	// full: the event loop has yet to come to it
+    }
+    errno = e;
+    return;
+#endif
 #ifndef Q_OS_WIN32
     int status;
     pid_t pid = waitpid(-1, &status, WNOHANG);
@@ -523,10 +599,12 @@ bool AppLauncher::executeBuiltin(const QString &c, const QString &document)
     QStringList list = QStringList::split(QRegExp("  *"),c);
     QString ap=list[0];
 
+#ifndef NOAH_QPE_CLIENT
     if ( ap == "suspend" ) { // No tr
 	QWSServer::processKeyEvent( 0xffff, Qt::Key_F34, FALSE, TRUE, FALSE );
 	return TRUE;
     }
+#endif
 
     return FALSE;
 }
@@ -555,9 +633,11 @@ void AppLauncher::timerEvent( QTimerEvent *e )
 	    // absent from the vendor .rodata. The appKillerBox guard above
 	    // is KEPT (the vendor still tests it); appKillerBox is now never
 	    // set, so the guard and the delete below are dead (vendor quirk).
+#ifndef NOAH_QPE_CLIENT    // a slow app is left alone on the host
 	    int pid = pidForName(appKillerName);
 	    if ( pid > 0 )
 		kill( pid );
+#endif
 	    appKillerName = QString::null;
 	    delete appKillerBox;
 	    appKillerBox = 0;
@@ -831,6 +911,11 @@ bool AppLauncher::execute(const QString &c, const QString &docParam, bool noRais
 	tr("OK"), 0, 0, 0, 1 );
 #else
 
+#ifdef NOAH_QPE_CLIENT
+    const QCString noahProg = noahQpeProgram( list, docParam, "bin/" );
+    if ( noahProg.isEmpty() )
+	return TRUE;
+#endif
     QStrList slist;
     unsigned j;
     for ( j = 0; j < list.count(); j++ )
@@ -870,8 +955,12 @@ bool AppLauncher::execute(const QString &c, const QString &docParam, bool noRais
 		::close( fd );
 	    ::setpgid( ::getpid(), ::getppid() );
 	    // Try bindir first, so that foo/bar works too
+#ifdef NOAH_QPE_CLIENT
+	    ::execv( noahProg.data(), (char * const *)args );
+#else
 	    ::execv( QPEApplication::qpeDir()+"bin/"+args[0], (char * const *)args );
 	    ::execvp( args[0], (char * const *)args );
+#endif
 	    _exit( -1 );
 	}
 
@@ -991,6 +1080,11 @@ bool AppLauncher::exappExecute(const QString &c, const QString &docParam, bool n
 	tr("OK"), 0, 0, 0, 1 );
 #else
 
+#ifdef NOAH_QPE_CLIENT
+    const QCString noahProg = noahQpeProgram( list, docParam, "extendapps/program/bin/" );
+    if ( noahProg.isEmpty() )
+	return TRUE;
+#endif
     QStrList slist;
     unsigned j;
     for ( j = 0; j < list.count(); j++ )
@@ -1030,8 +1124,12 @@ bool AppLauncher::exappExecute(const QString &c, const QString &docParam, bool n
 		::close( fd );
 	    ::setpgid( ::getpid(), ::getppid() );
 	    // Try bindir first, so that foo/bar works too
+#ifdef NOAH_QPE_CLIENT
+	    ::execv( noahProg.data(), (char * const *)args );
+#else
 	    ::execv( QPEApplication::qpeDir()+"extendapps/program/bin/"+args[0], (char * const *)args );
 	    ::execvp( args[0], (char * const *)args );
+#endif
 	    _exit( -1 );
 	}
 

@@ -20,6 +20,7 @@
 #include "nm/nmdesktopbase.h"
 #include "nm/nmturnondisplay.h"
 #include "nm/nmmessagedialog.h"
+#include <qtopia/noahrootfs.h>
 
 /* OPIE */
 #include <opie2/odebug.h>
@@ -83,6 +84,9 @@ static QString gbkMessage( const char *s )
 // resetWifiStatus — both rewritten to the vendor shape below.
 static int getWifiStatus()
 {
+#ifdef NOAH_QPE_CLIENT    // no Wi-Fi of the device's here
+    return 0;
+#endif
     // vendor (2026-12-21, disassembly @0x44433c): two QStrings are
     // constructed and destroyed but never used; the decode/strip/toInt runs
     // on temporaries (no QString::operator=).
@@ -144,7 +148,9 @@ Launcher::Launcher()
     // startup — after the readBoolEntry sequence, before ~Config (the
     // vendor calls it unconditionally; on np1500 the widget stays hidden
     // and inert — nothing shows it, so no activate/timeout ever fires).
+#ifndef NOAH_QPE_CLIENT
     ChargeWidget::instance();
+#endif
 }
 
 //---------------------------------------------------------------------------
@@ -233,9 +239,13 @@ void Launcher::makeVisible()
     qApp->processEvents();
     m_desktop->raise();
     qApp->processEvents();
+#ifndef NOAH_QPE_CLIENT    // the power-on picture or film
     NMTurnonDisplay::instance( FALSE )->exec();
+#endif
     qApp->processEvents();
+#ifndef NOAH_QPE_CLIENT
     QTimer::singleShot( 3000, this, SLOT( procFirstStartUsb() ) );
+#endif
     qApp->processEvents();
 }
 
@@ -315,7 +325,7 @@ void Launcher::createIMEGUI()
 {
     void (*entry)( Launcher * );    // set only by the loading call, as in newDesktop()
     if ( !g_imeLib ) {
-        g_imeLib = dlopen( imeLibFile().local8Bit(), RTLD_LAZY );
+        g_imeLib = dlopen( NOAH_PLUGIN( imeLibFile() ).local8Bit(), RTLD_LAZY );
         if ( !g_imeLib ) {
             fprintf( stderr, "%s\n", dlerror() );
             return;
@@ -485,7 +495,7 @@ NMDesktopBase *Launcher::newDesktop( QWidget *parent )
     // call with the library already loaded would jump to an uninitialised pointer.
     NMDesktopBase * (*entry)( QWidget * );
     if ( !g_desktopLib ) {
-        g_desktopLib = dlopen( desktopLibFile().local8Bit(), RTLD_LAZY );
+        g_desktopLib = dlopen( NOAH_PLUGIN( desktopLibFile() ).local8Bit(), RTLD_LAZY );
         if ( !g_desktopLib ) {
             fprintf( stderr, "%s\n", dlerror() );
             return 0;
@@ -555,6 +565,10 @@ void Launcher::procBatteryValue( int value )
 
 void Launcher::resetWifiStatus()
 {
+#ifdef NOAH_QPE_CLIENT
+    m_desktop->setStatusIcon( 6, 0 );
+    return;
+#endif
     // np1000 vendor (add69 RE, decompiled @0x444650, 1000B): the vendor
     // INLINES the noah_net_valid popen loop (the tree's normalized
     // runWifiCmd call is gone — the vendor has no generic helper), reads
@@ -599,6 +613,9 @@ void Launcher::resetWifiStatus()
 
 void Launcher::procWifiTimeout()
 {
+#ifdef NOAH_QPE_CLIENT
+    return;
+#endif
     // vendor 0x443eb0: if no wifi task is registered, stop the wifi service
     // and re-check in 1s. The test is m_taskDict.count() (QGDict numItems at
     // this+196; 2026-12-18: it was a separate m_wifiFlag that nothing set).
@@ -640,6 +657,11 @@ void Launcher::procTaskChanged( const AppLnk &app, int state )
     if ( state == 1 )
         QCopChannel::send( "QPE/IME", "imeEnableShow()" );   // vendor: the 2-arg send, no envelope
 
+#ifdef NOAH_QPE_CLIENT
+    if ( m_desktop )
+        m_desktop->setTask( app, state );
+    return;
+#endif
     if ( app.property( "WifiCheck" ).toInt() == 1 ) {   // vendor: temporaries, no named local
         printf( "##wifi:%s,%d###\n", app.exec().ascii(), state );
         if ( state == 1 ) {
@@ -702,6 +724,9 @@ void Launcher::procStatusIconClicked( int type, int value )
 //---------------------------------------------------------------------------
 void Launcher::checkSdStatus( int )
 {
+#ifdef NOAH_QPE_CLIENT
+    return;
+#endif
     // np1000 vendor (add71 RE, decompiled @0x4468e8, 1244B): three deltas
     // over the add5x normalization:
     //  1. NO m_desktop guard — the vendor dereferences m_desktop@0xa4
@@ -812,7 +837,9 @@ void Launcher::clockMessage( const QCString &msg, const QByteArray& )
         // — ChargeWidget IS reconstructed now (chargewidget.h, increment
         // MM), so the old "omitted / not yet reconstructed" note was stale.
         m_desktop->setStatusIcon( 8, 1 );        // type 8 = clock
+#ifndef NOAH_QPE_CLIENT
         ChargeWidget::instance()->resetQpeLaunchTime();
+#endif
     }
 }
 

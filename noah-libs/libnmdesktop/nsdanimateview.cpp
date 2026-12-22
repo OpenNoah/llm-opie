@@ -8,6 +8,7 @@
 #include <qfile.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <qtopia/noahstage.h>   /* NOAH_VIEW_SCALED: host builds */
 
 // Set by NSDIconAreaViewItem::execute() when a desktop icon launches an application:
 // only then is the application's picture zoomed in (startAnimate).
@@ -145,6 +146,7 @@ NSDAnimateView::NSDAnimateView( QWidget *parent, const char *name, WFlags f )
     pStartPix = NULL;
     setBackgroundMode( NoBackground );
     setFixedSize( 320, 240 );
+    NOAH_VIEW_SCALED(this)
     iAFTotal = 0;
     iAFStep = 0;
     iAFX = 0;

@@ -157,7 +157,9 @@ void NSDTabView::DestroyPlaySound()
 {
     if ( B_IS_SXC_DESKTOP_SOUND_OPENG ) {
         DestroyPlayWAVfast();
+#ifndef NOAH_HOST_SOUND
         system( "echo 0 > /proc/jz/amp" );
+#endif
         B_IS_SXC_DESKTOP_SOUND_OPENG = false;
     }
 }
@@ -252,7 +254,9 @@ void NSDTabView::initPlaySound()
         return;
     }
     if ( InitPlayWAV() >= 0 ) {
+#ifndef NOAH_HOST_SOUND
         system( "echo 1 > /proc/jz/amp" );
+#endif
         B_IS_SXC_DESKTOP_SOUND_OPENG = true;
         PlayWAVFile( ( QString( getenv( "OPIEDIR" ) )
                        + "/pics/np1000.bak/system/background/static_2.wav" ).latin1(), 0 );

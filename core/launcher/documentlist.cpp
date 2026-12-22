@@ -591,10 +591,12 @@ void DocumentListPrivate::appendDocpath(FileSystem*fs)
     QDir defPath(fs->path()+"/Documents");
     QFileInfo f(fs->path()+"/.opiestorage.cf");
     if ( c.readNumEntry( "FirstUse", 42 ) == 0 && !f.exists()) {
+#ifndef NOAH_QPE_CLIENT
         Mediadlg dlg(fs);
         if (QDialog::Accepted != QPEApplication::execDialog( &dlg )) {
             return;
         }
+#endif
     }
     Config conf(f.filePath(), Config::File );
     conf.setGroup("main");
