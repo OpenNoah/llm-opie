@@ -31,7 +31,8 @@ struct XHHeader {
     char version[4];            /* "V1.1" */
     unsigned int size;
     char reserved2[0x30];
-};
+} _PACKED;                         /* Vendor quirk: a packing macro that was not defined here, so this declares
+                                       an exported variable, which nothing uses. */
 
 struct XHInfo {
     char reserved[0x1d];

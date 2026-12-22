@@ -47,7 +47,7 @@ SRCS += chs
 SRCS += wordbook
 SRCS += znbdc
 SRCS += lmce
-#SRCS += meta
+SRCS += meta
 SRCS += mul
 SRCS += nec
 SRCS += necadd
@@ -62,7 +62,7 @@ SRCS += ct
 SRCS += nmd
 SRCS += srch
 SRCS += clsfy
-#SRCS += lmec
+SRCS += lmec
 SRCS += tj
 SRCS += ox
 SRCS += cb
@@ -77,7 +77,7 @@ OBJS   = $(addprefix $(O)/,$(addsuffix .o,$(SRCS)))
 # These units print Chinese. The vendor's sources were GBK; ours are UTF-8 and the compiler
 # converts the string literals. The toolchain's i386 cc1 needs the gconv modules of the
 # host-i386 sysroot it was built against for that.
-$(O)/fjxx.o $(O)/znbdc.o: CPPFLAGS += -finput-charset=UTF-8 -fexec-charset=GBK
+$(O)/fjxx.o $(O)/meta.o $(O)/znbdc.o: CPPFLAGS += -finput-charset=UTF-8 -fexec-charset=GBK
 export GCONV_PATH ?= $(abspath ../../../build/host-i386/sysroot/usr/lib/i386-linux-gnu/gconv)
 LIBS   = -lpcre -lqte -lstdc++ -lm -lgcc_s -lc
 
