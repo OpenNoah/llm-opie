@@ -184,10 +184,6 @@ QString LmddWordList::GetButtonTip(WindowDecorationInterface::Button b)
     return tip;
 }
 
-/* Not identical (fdiff 2 lines): the vendor stores the fifth argument (56)
-   to the stack two instructions earlier. NMMessageDialog::information is
-   declared int in nmcommonwidget.h; declared void, as the vendor's function
-   is, the difference goes away. */
 void LmddWordList::procNotFound()
 {
     d->timer->stop();

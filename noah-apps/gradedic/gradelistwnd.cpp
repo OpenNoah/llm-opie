@@ -793,10 +793,6 @@ void GRADEListWnd::setText(const QString &text)
     m_pInput->setText(text);
 }
 
-/* Not identical (fdiff 2 lines): the vendor stores the fifth argument (56)
-   to the stack two instructions earlier. NMMessageDialog::information is
-   declared int in nmcommonwidget.h; declared void, as the vendor's function
-   is, the difference goes away. */
 void GRADEListWnd::procNotFound()
 {
     d->timer->stop();

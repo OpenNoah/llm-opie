@@ -136,7 +136,7 @@ signals:
 class NMMessageDialog
 {
 public:
-    static int information(QWidget *parent, const QString &text, int a, int b, int c);
+    static void information(QWidget *parent, const QString &text, int a, int b, int c);
 };
 
 #endif

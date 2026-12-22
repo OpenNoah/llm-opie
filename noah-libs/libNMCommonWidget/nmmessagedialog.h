@@ -21,8 +21,7 @@ public:
                     WFlags f = 0);
     ~NMMessageDialog();
     /* Shows text for msec milliseconds in a w x h frame centred on the
-       screen, then deletes the dialog. The apps' header declares an int
-       return; the vendor sets no return value. */
+       screen, then deletes the dialog. */
     static void information(QWidget *parent, const QString &text, int msec, int w, int h);
 
 protected:
