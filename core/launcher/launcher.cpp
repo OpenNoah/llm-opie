@@ -698,12 +698,12 @@ void Launcher::cardMessage( const QCString &msg, const QByteArray &data )
     //     cleanup → ~stream). It runs before s dies, so in the source it is
     //     per-branch and gcc cross-jumps the tails (corrected 2026-12-21;
     //     a single call after the chain gives a different layout).
-    //  3. VENDOR QUIRK: the mouse branch has NO `else return` — a
-    //     setMouseMount message that is neither "on" nor "off" FALLS
-    //     THROUGH to the LED call, while setKeyboardMount/setNetMount
-    //     mismatches return (LAB_00447080: skip the LED). The sd branch
-    //     returns right after checkSdStatus(0) (LAB_00446e64), unknown
-    //     messages never reach the LED.
+    //  3. All three mount branches skip the LED on a mismatch: setMouseMount
+    //     too (vendor +0x5d8 branches past the call at +0x2a8 on the result
+    //     of the "off" compare; corrected 2026-12-22, the branch line was
+    //     hidden from the old fdiff.sh, an earlier note had it falling
+    //     through). The sd branch returns right after checkSdStatus(0)
+    //     (LAB_00446e64), unknown messages never reach the LED.
     QDataStream stream( data, IO_ReadOnly );
     if ( msg == "sd_device_changed()" ) {
         checkSdStatus( 0 );
@@ -715,8 +715,9 @@ void Launcher::cardMessage( const QCString &msg, const QByteArray &data )
             NMMessageDialog::information( 0, gbkMessage( "\xca\xf3\xb1\xea\xd2\xd1\xbd\xd3\xc8\xeb\x21" ), 3000, 220, 124 );  // 鼠标已接入!
         } else if ( s.lower().compare( "off" ) == 0 ) {
             NMMessageDialog::information( 0, gbkMessage( "\xca\xf3\xb1\xea\xd2\xd1\xb0\xce\xb3\xf6\x21" ), 3000, 220, 124 );  // 鼠标已拔出!
+        } else {
+            return;
         }
-        // quirk: neither-matched also reaches the LED call
         Global::OpenLEDLight_One( -1 );
     } else if ( msg == "setKeyboardMount(QString)" ) {
         QString s; stream >> s;
