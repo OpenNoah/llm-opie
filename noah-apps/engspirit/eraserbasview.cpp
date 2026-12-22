@@ -222,7 +222,11 @@ char *eraser_bas_view::word_rectify(const char *word)
     char lower[27] = "abcdefghijklmnopqrstuvwxyz";
     char upper[27] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     char tmp[20] = {0};
+#ifdef NOAH_HOST_PORT
+    static char result[20];     /* host builds: it is returned */
+#else
     char result[20] = "";
+#endif
     char *str = result;
     char *tail;
     int i = 0;
