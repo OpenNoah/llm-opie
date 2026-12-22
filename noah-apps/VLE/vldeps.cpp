@@ -61,14 +61,18 @@ int VLPackage::isValidPkg()
     return m_errCache;
 }
 
+/* NOAH_NO_LOOP_MOUNT: no loop mounting of the ISO courseware packages
+ * (mount -o loop, umount, losetup need root; host-native builds) */
 void VLPackage::umountISO()
 {
+#ifndef NOAH_NO_LOOP_MOUNT
     /* the encoded name is a temporary, freed before system(); a 500-B
      * buffer (the vendor frame) (2026-12-18) */
     char buf[500];
     sprintf(buf, "umount %s ",                /* @0x5cf9f0 — vendor literal */
             QTextCodec::codecForName("GBK", 0)->fromUnicode(m_strMountDir).data());
     system(NOAH_SHELL_C( buf ));
+#endif
 }
 
 VLPackage::~VLPackage()
@@ -120,6 +124,7 @@ extern QString PACK_CONTENT_NAME;     /* vlfile.cpp — "content.xml" */
 
 void VLPackage::mountISO()
 {
+#ifndef NOAH_NO_LOOP_MOUNT
     QString infoPath = m_strMountDir + "/" + PACK_CONFIG_INFO_NAME;
     QFileInfo fi(infoPath);
     if (!fi.exists()) {
@@ -135,6 +140,7 @@ void VLPackage::mountISO()
             system(NOAH_SHELL_C( buf ));
         }
     }
+#endif
 }
 
 /* ------------------------------------------------------------------ */

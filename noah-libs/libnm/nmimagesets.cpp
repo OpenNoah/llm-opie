@@ -93,7 +93,9 @@ void NMImageSets::SaveConfig()
     Config cfg( "qpe" );
     cfg.setGroup( "Appearance" );
     cfg.writeEntry( "DesktopBg", m_bgPath );
+#ifndef NOAH_NO_SYNC    /* host builds: no file system flush */
     system( "/bin/sync" );
+#endif
     QCopEnvelope e( "QPE/System", "desktopBgChanged()" );
 }
 
