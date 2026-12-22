@@ -315,6 +315,7 @@ QStringList noahFind( const QString &dir, const QString &pattern )
     return found;
 }
 
+#ifndef _WIN32
 /* ELF class and machine of @file, as this program's. */
 static bool nativeProgram( const QCString &file )
 {
@@ -331,13 +332,18 @@ static bool nativeProgram( const QCString &file )
     }
     return memcmp( own, its, 5 ) == 0 && memcmp( own + 18, its + 18, 2 ) == 0;
 }
+#endif
 
 QCString noahNativeProgram( const QString &name, const QString &dir )
 {
     if ( name.isEmpty() || name.contains( '/' ) )
         return QCString();
     const QCString prog = QFile::encodeName( QPEApplication::qpeDir() + dir + name );
+#ifdef _WIN32   /* they are beside this program, not in the root */
+    return noah_have_program( name.utf8() ) ? prog : QCString();
+#else
     return nativeProgram( prog ) ? prog : QCString();
+#endif
 }
 
 bool noahLaunch( const QString &exec, const QString &file )
