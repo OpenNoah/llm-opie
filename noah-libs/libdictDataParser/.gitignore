@@ -1,0 +1,8 @@
+*.o
+*.d
+libdictDataParser.so
+t.so
+needed.*
+exports.*
+imports.*
+.paths-*
