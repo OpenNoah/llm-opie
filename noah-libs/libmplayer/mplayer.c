@@ -1973,14 +1973,16 @@ static int mp_property_ontop(m_option_t* prop,int action,void* arg) {
     return mp_property_vo_flag(prop,action,arg,VOCTRL_ONTOP,&vo_ontop);
 }
 
+/// Show window borders (RW)
+/* RE: defined before mp_property_rootwin (rc1 has the other order): with gcc 4.1 that
+   gives the vendor's function order */
+static int mp_property_border(m_option_t* prop,int action,void* arg) {
+    return mp_property_vo_flag(prop,action,arg,VOCTRL_BORDER,&vo_border);
+}
+
 /// Display in the root window (RW)
 static int mp_property_rootwin(m_option_t* prop,int action,void* arg) {
     return mp_property_vo_flag(prop,action,arg,VOCTRL_ROOTWIN,&vo_rootwin);
-}
-
-/// Show window borders (RW)
-static int mp_property_border(m_option_t* prop,int action,void* arg) {
-    return mp_property_vo_flag(prop,action,arg,VOCTRL_BORDER,&vo_border);
 }
 
 /// Framedropping state (RW)

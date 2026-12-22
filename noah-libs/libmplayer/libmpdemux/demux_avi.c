@@ -776,6 +776,12 @@ void demux_close_avi(demuxer_t *demuxer) {
 }
 
 
+/* RE: defined before demux_avi_control(): the vendor's function order */
+int demux_set_seekframe(int mode) /* RE: no return value */
+{
+    SEEKMODE = mode;
+}
+
 static int demux_avi_control(demuxer_t *demuxer,int cmd, void *arg){
     avi_priv_t *priv=demuxer->priv;
     demux_stream_t *d_video=demuxer->video;
@@ -899,8 +905,3 @@ demuxer_desc_t demuxer_desc_avi_nini = {
   demux_seek_avi,
   demux_avi_control
 };
-
-int demux_set_seekframe(int mode) /* RE: no return value */
-{
-    SEEKMODE = mode;
-}
