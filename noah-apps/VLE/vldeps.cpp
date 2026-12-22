@@ -17,6 +17,7 @@
 #include <stdlib.h>     /* system() */
 #include <stdio.h>      /* fopen/fseek/ftell/fread/fclose — parseRubric */
 #include <string.h>     /* memset */
+#include <qpe/noahrootfs.h>
 
 /* VLPKG_ERROR_MSG — the vendor's exported table (0x6444a0 .data, size
  * 20): {正常, 数据包文件不存在, 数据包格式错误, 未知错误} (GBK).
@@ -44,8 +45,8 @@ VLPackage::VLPackage(const QString& path)
     m_file = 0;
     readPackageInfo();
     if (isValidPkg() == 0)
-        m_file = fopen(QTextCodec::codecForName("GBK", 0)
-                       ->fromUnicode(m_strPath).data(), "rb");
+        m_file = fopen(NOAH_PATH_C( QTextCodec::codecForName("GBK", 0)
+                       ->fromUnicode(m_strPath).data() ), "rb");
 }
 
 int VLPackage::isValidPkg()
@@ -67,7 +68,7 @@ void VLPackage::umountISO()
     char buf[500];
     sprintf(buf, "umount %s ",                /* @0x5cf9f0 — vendor literal */
             QTextCodec::codecForName("GBK", 0)->fromUnicode(m_strMountDir).data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
 }
 
 VLPackage::~VLPackage()
@@ -127,11 +128,11 @@ void VLPackage::mountISO()
                 QTextCodec::codecForName("GBK", 0)->fromUnicode(m_strPath).data(),
                 QTextCodec::codecForName("GBK", 0)->fromUnicode(m_strMountDir).data());
         printf("[%s:%d]%s\n", "../vlpublic/pkgbrowser/vlpackage.cpp", 609, buf);
-        if (system(buf) == -1) {
+        if (system(NOAH_SHELL_C( buf )) == -1) {
             puts("mount error");
             sprintf(buf, "umount %s ",
                     QTextCodec::codecForName("GBK", 0)->fromUnicode(m_strMountDir).data());
-            system(buf);
+            system(NOAH_SHELL_C( buf ));
         }
     }
 }
@@ -185,7 +186,7 @@ void VLPackage::readPackageInfo()
         {
             char buf[500];
             sprintf(buf, "mkdir -p %s", m_strMountDir.latin1());
-            system(buf);
+            system(NOAH_SHELL_C( buf ));
         }
         mountISO();
         QString infoPath = m_strMountDir + "/" + PACK_CONFIG_INFO_NAME;
@@ -210,7 +211,7 @@ void VLPackage::parseInfo()
         m_pInfoDoc = new QDomDocument("info");
 
     QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-    FILE *f = fopen(gbk->fromUnicode(infoPath).data(), "rb");
+    FILE *f = fopen(NOAH_PATH_C( gbk->fromUnicode(infoPath).data() ), "rb");
     if (!f)
         return;
     fseek(f, 0, SEEK_END);
@@ -285,7 +286,7 @@ void VLPackage::parseTagConfig()
         m_pTagDoc = new QDomDocument("taginfo");
 
     QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-    FILE *f = fopen(gbk->fromUnicode(cfgPath).data(), "rb");
+    FILE *f = fopen(NOAH_PATH_C( gbk->fromUnicode(cfgPath).data() ), "rb");
     if (f) {
         fseek(f, 0, SEEK_END);
         int size = (int)ftell(f);
@@ -364,7 +365,7 @@ bool VLPackage::getItemListByNode(VLNodeItem& node, QList<VLNodeItem>& list)
         QString path = m_strMountDir + "/" + PACK_CONTENT_NAME;
         m_pContentDoc = new QDomDocument("content");
         QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-        FILE *f = fopen(gbk->fromUnicode(path).data(), "rb");
+        FILE *f = fopen(NOAH_PATH_C( gbk->fromUnicode(path).data() ), "rb");
         if (!f)
             return FALSE;
         fseek(f, 0, SEEK_END);
@@ -540,7 +541,7 @@ int parseRubric(QString& xmlPath, tagRubric& rubric)
     QDomDocument doc("rubric");           /* 0x4dcd80 */
     QTextCodec* codec = QTextCodec::codecForName("GBK", FALSE);
                                          /* 0x4dcde0 */
-    FILE* f = fopen(codec->fromUnicode(xmlPath).data(), "rb");
+    FILE* f = fopen(NOAH_PATH_C( codec->fromUnicode(xmlPath).data() ), "rb");
                                          /* 0x4dce00/0x4dce20 — the GBK
                                           * path is a temporary, freed
                                           * after fopen (0x4dce44) */

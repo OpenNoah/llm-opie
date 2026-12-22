@@ -31,6 +31,7 @@
 #include <sys/stat.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include "noahrootfs.h"
 
 
 #undef USE_ATD   // not used anymore -- we run opie-alarm on suspend/resume
@@ -125,7 +126,7 @@ static void saveState()
 {
 	QString savefilename = settingsFileName( "AlarmServer", "saveFile" );
 	if ( timerEventList.isEmpty() ) {
-		unlink( savefilename );
+		unlink( NOAH_PATH_C( savefilename ) );
 		return ;
 	}
 
@@ -145,7 +146,7 @@ static void saveState()
 
 
 		savefile.close();
-		unlink( savefilename );
+		unlink( NOAH_PATH_C( savefilename ) );
 		QDir d;
 		d.rename(savefilename + ".new", savefilename);
 
@@ -210,7 +211,7 @@ static bool writeResumeAt ( time_t wakeup )
 {
 	// NP1501 vendor (0xdbaa8): /Settings/resumeat, the file the vendor
 	// opiealarm reads; the warning has a trailing space.
-	FILE *fp = ::fopen ( "/Settings/resumeat", "w" );
+	FILE *fp = ::fopen ( NOAH_PATH_C( "/Settings/resumeat" ), "w" );
 
 	if ( fp ) {
 		::fprintf ( fp, "%d\n", (int) wakeup );
@@ -228,7 +229,7 @@ void TimerReceiverObject::deleteTimer()
 {
 #ifdef USE_ATD
 	if ( !atfilename.isEmpty() ) {
-		unlink( atfilename );
+		unlink( NOAH_PATH_C( atfilename ) );
 		atfilename = QString::null;
 		triggerAtd( FALSE );
 	}
@@ -278,10 +279,10 @@ void TimerReceiverObject::resetTimer()
 				return ;
 			}
 			atfile.close();
-			unlink( atfilename );
+			unlink( NOAH_PATH_C( atfilename ) );
 			QDir d;
 			d.rename(fn + ".new", fn);
-			chmod(fn.latin1(), 0755);
+			chmod(NOAH_PATH_C( fn.latin1() ), 0755);
 			atfilename = fn;
 			triggerAtd( FALSE );
 		}

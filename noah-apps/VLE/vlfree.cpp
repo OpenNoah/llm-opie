@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <qpe/noahrootfs.h>
 
 /* ------------------------------------------------------------------ */
 /* path/dir globals: vendor dynsym @0x648490-0x6484ac, initialised in
@@ -100,11 +101,11 @@ void createDefautDir()
     QCString s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLE_DEFAULT_DIR);
     char buf[504];
     sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLE_TEMP_DIR);
     sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
     s = QTextCodec::codecForName("GBK", 0)->fromUnicode(CONFIG_PATH);
     sprintf(buf, "mkdir -p %s", s.data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
 }

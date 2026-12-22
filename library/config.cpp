@@ -38,6 +38,7 @@
 #include "global.h"
 #include "qpeapplication.h"
 #include <qsortedlist.h>	// not used here; matches gcc's declaration numbering
+#include "noahrootfs.h"
 
 
 /*
@@ -235,7 +236,7 @@ QString Config::configFilename(const QString& name, Domain d)
     case User: {
         QDir dir = (QString(getenv("HOME")) + "/Settings");
         if ( !dir.exists() )
-            mkdir(dir.path().local8Bit(),0700);
+            mkdir(NOAH_PATH_C( dir.path().local8Bit() ),0700);
         return dir.path() + "/" + name + ".conf";
     }
     }
@@ -734,7 +735,7 @@ void Config::write( const QString &fn )
     // q2=strNewFile.local8Bit(), q1=filename.local8Bit(), rename(q2.data(),
     // q1.data()), ~q1, ~q2). The original relies on operator const char*
     // (=latin1()) — the vendor's compiled code proves explicit local8Bit().
-    if ( rename( strNewFile.local8Bit().data(), filename.local8Bit().data() ) < 0 ) {
+    if ( rename( NOAH_PATH_C( strNewFile.local8Bit().data() ), NOAH_PATH_C( filename.local8Bit().data() ) ) < 0 ) {
 	qWarning( "problem renaming the file %s to %s", strNewFile.latin1(),
 		  filename.latin1() );
         QFile::remove( strNewFile );

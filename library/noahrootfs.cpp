@@ -1,0 +1,177 @@
+/* noahrootfs.cpp - the device file system under $NOAH_ROOTFS (host-native
+ * builds only; see noahrootfs.h). */
+#ifdef NOAH_HOST_ROOTFS
+
+#include "noahrootfs.h"
+#include "qpeapplication.h"
+
+#include <qfile.h>
+#include <qtextcodec.h>
+
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+/* $NOAH_ROOTFS without trailing slashes; empty: no translation. */
+static QCString rootfs()
+{
+    static QCString r;
+    static bool done = FALSE;
+
+    if ( !done ) {
+        const char *e = getenv( "NOAH_ROOTFS" );
+        r = e ? e : "";
+        while ( r.length() > 1 && r[(int)r.length() - 1] == '/' )
+            r.truncate( r.length() - 1 );
+        if ( r == "/" )
+            r = "";
+        done = TRUE;
+    }
+    return r;
+}
+
+static bool startsWithDir( const QString &s, int at, const char *dir )
+{
+    int n = strlen( dir );
+    if ( s.mid( at, n ) != dir )
+        return FALSE;
+    return (int)s.length() == at + n || s[at + n] == '/';
+}
+
+/* Length of the device path at @at in @s that belongs in $NOAH_ROOTFS
+ * (up to the end of its first component), or 0. */
+static int deviceRootAt( const QString &s, int at )
+{
+    static const char *const roots[] = {
+        "/mnt", "/Settings", "/opt", "/tmp", "/etc", 0
+    };
+    /* shared with the host QWS server (QVFb screen, socket) */
+    static const char *const hostTmp[] = {
+        "/tmp/qtembedded-", "/tmp/.qtvfb_", "/tmp/.qt_soundserver-", 0
+    };
+    QCString r = rootfs();
+
+    if ( r.isEmpty() || s[at] != '/' )
+        return 0;
+    if ( startsWithDir( s, at, r.data() ) )
+        return 0;                       /* already a host path */
+    for ( int i = 0; roots[i]; i++ ) {
+        if ( !startsWithDir( s, at, roots[i] ) )
+            continue;
+        if ( i == 3 )
+            for ( int j = 0; hostTmp[j]; j++ )
+                if ( s.mid( at, strlen( hostTmp[j] ) ) == hostTmp[j] )
+                    return 0;
+        return strlen( roots[i] );
+    }
+    return 0;
+}
+
+static QString mapPath( const QString &p )
+{
+    if ( deviceRootAt( p, 0 ) )
+        return QString( rootfs() ) + p;
+    return p;
+}
+
+/* Device bytes: the locale's encoding (GBK for zh_CN), as the vendor
+ * code produces them (local8Bit, GBK literals and codecs). */
+static QString fromDevice( const char *s )
+{
+    QTextCodec *c = QTextCodec::codecForLocale();
+    return c ? c->toUnicode( s ) : QString::fromLatin1( s );
+}
+
+static bool validUtf8( const char *s )
+{
+    const unsigned char *p = (const unsigned char *)s;
+    while ( *p ) {
+        int n = *p < 0x80 ? 0 : (*p & 0xe0) == 0xc0 ? 1 :
+                (*p & 0xf0) == 0xe0 ? 2 : (*p & 0xf8) == 0xf0 ? 3 : -1;
+        if ( n < 0 )
+            return FALSE;
+        p++;
+        while ( n-- > 0 ) {
+            if ( (*p & 0xc0) != 0x80 )
+                return FALSE;
+            p++;
+        }
+    }
+    return TRUE;
+}
+
+static QCString encodeName( const QString &fileName )
+{
+    return mapPath( fileName ).utf8();
+}
+
+static QString decodeName( const QCString &local )
+{
+    /* names the emulated (GBK) apps created stay readable */
+    QString s = validUtf8( local.data() ) ? QString::fromUtf8( local.data() )
+                                          : fromDevice( local.data() );
+    QCString r = rootfs();
+    if ( !r.isEmpty() && startsWithDir( s, 0, r.data() ) ) {
+        s = s.mid( r.length() );
+        if ( s.isEmpty() )
+            s = "/";
+    }
+    return s;
+}
+
+QCString noahHostPathC( const char *devicePath )
+{
+    if ( !devicePath )
+        return QCString();
+    if ( rootfs().isEmpty() )
+        return devicePath;
+    return encodeName( fromDevice( devicePath ) );
+}
+
+QCString noahHostShellC( const char *cmd )
+{
+    if ( !cmd )
+        return QCString();
+    if ( rootfs().isEmpty() )
+        return cmd;
+    QString s = fromDevice( cmd ), out;
+    QString r = QString( rootfs() );
+    for ( int i = 0; i < (int)s.length(); i++ ) {
+        /* a path starts a word, a quoted string or an assignment */
+        if ( s[i] == '/' && deviceRootAt( s, i ) &&
+             ( i == 0 || QString( " \t\"'=;:|&<>(" ).contains( s[i - 1] ) ) )
+            out += r;
+        out += s[i];
+    }
+    return out.utf8();
+}
+
+QString noahPluginPath( const QString &file )
+{
+    QString dev = file, r = QString( rootfs() );
+    if ( !r.isEmpty() && startsWithDir( dev, 0, rootfs().data() ) )
+        dev = dev.mid( r.length() );
+    QString plugins = QPEApplication::qpeDir() + "plugins/";
+    const char *native = getenv( "NOAH_PLUGINS" );
+
+    if ( native && *native && dev.left( plugins.length() ) == plugins ) {
+        QString n = QString( native ) + "/" + dev.mid( plugins.length() );
+        if ( access( n.local8Bit(), R_OK ) == 0 )
+            return n;
+    }
+    return mapPath( file );
+}
+
+/* Before any application static constructor (libqpe initializes first):
+ * VLE's read their configuration from /mnt/Settings. */
+static struct NoahRootfsInit {
+    NoahRootfsInit()
+    {
+        if ( !rootfs().isEmpty() ) {
+            QFile::setEncodingFunction( encodeName );
+            QFile::setDecodingFunction( decodeName );
+        }
+    }
+} noahRootfsInit;
+
+#endif

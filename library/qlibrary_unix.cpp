@@ -190,6 +190,7 @@ void* QLibraryPrivate::resolveSymbol( const char* symbol )
 #else
 // Something else, assuming POSIX
 #include <dlfcn.h>
+#include "noahrootfs.h"
 
 bool QLibraryPrivate::loadLibrary()
 {
@@ -198,7 +199,7 @@ bool QLibraryPrivate::loadLibrary()
 
     QString filename = library->library();
 
-    pHnd = dlopen( filename.latin1() , RTLD_LAZY );
+    pHnd = dlopen( NOAH_PLUGIN( filename ).latin1() , RTLD_LAZY );
 // #if defined(QT_DEBUG) || defined(QT_DEBUG_COMPONENT)
     if ( !pHnd )
 	qWarning( "%s", dlerror() );

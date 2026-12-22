@@ -7,6 +7,7 @@
  * been run. */
 
 #include "vlemainwindow.h"
+#include <qpe/noahrootfs.h>
 #include "vlecanvasview.h"
 #include "vletoolbox.h"
 #include "vlecurvewnd.h"
@@ -402,8 +403,8 @@ int VLEMainWindow::procSave()
         NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
     else
         addRecentItemToList(QString(name), QString(""), QString(""));
-    remove(tmp);
-    remove(res);
+    remove(NOAH_PATH_C( tmp ));
+    remove(NOAH_PATH_C( res ));
     wait->stop();
     delete wait;
     m_canvas->m_bgFlag = 0;
@@ -506,8 +507,8 @@ void VLEMainWindow::openFromFile()
         m_canvas->openFromFile(QString(tmp), 0);
     else
         m_canvas->openFromFile(QString(tmp), res);
-    remove(tmp);
-    remove(res);
+    remove(NOAH_PATH_C( tmp ));
+    remove(NOAH_PATH_C( res ));
     wait->stop();
     delete wait;
     m_btn[4]->setEnabled(hasInstructor());

@@ -18,6 +18,7 @@
 #include "nk2simplecalimpl.h"
 
 #include <qpe/qpeapplication.h>
+#include <qpe/noahrootfs.h>
 #include <qevent.h>
 #include <qfileinfo.h>
 #include <qfile.h>
@@ -186,7 +187,7 @@ void NK2SimpleCalImpl::callKuPlayMp3File( QString path )
     // The size comes from a temporary QFileInfo of QString( path.latin1() ) (a latin1
     // round-trip; the same as path for the ASCII sound paths); PlayMp3File gets path's latin1.
     int size = QFileInfo( QString( path.latin1() ) ).size();
-    PlayMp3File( path.latin1(), 0, size, 0 );
+    PlayMp3File( NOAH_PATH_C( path.latin1() ), 0, size, 0 );
     qApp->processEvents();
 }
 
@@ -709,10 +710,13 @@ void NK2SimpleCalImpl::dealStdBtnGrp( int id )
 void NK2SimpleCalImpl::saveCalcSpeakerSet()
 {
     if ( !QFile::exists( QString( "/Settings/calcSpeakerBin.conf" ) ) ) {
-        FILE *t = fopen( "/Settings/calcSpeakerBin.conf", "ab" );
+        FILE *t = fopen( NOAH_PATH_C( "/Settings/calcSpeakerBin.conf" ), "ab" );
+#ifdef NOAH_HOST_PORT
+        if ( t )
+#endif
         fclose( t );        // vendor: no NULL check (crashes when /Settings cannot be written)
     }
-    FILE *fp = fopen( "/Settings/calcSpeakerBin.conf", "r+b" );
+    FILE *fp = fopen( NOAH_PATH_C( "/Settings/calcSpeakerBin.conf" ), "r+b" );
     if ( fp ) {
         fseek( fp, 0, 0 );
         fwrite( &iSpeakerOn, 4, 1, fp );
@@ -723,7 +727,7 @@ void NK2SimpleCalImpl::saveCalcSpeakerSet()
 void NK2SimpleCalImpl::loadCalcSpeakerSet()
 {
     if ( QFile::exists( QString( "/Settings/calcSpeakerBin.conf" ) ) ) {
-        FILE *fp = fopen( "/Settings/calcSpeakerBin.conf", "rb" );
+        FILE *fp = fopen( NOAH_PATH_C( "/Settings/calcSpeakerBin.conf" ), "rb" );
         if ( fp ) {
             fseek( fp, 0, 0 );
             fread( &iSpeakerOn, 4, 1, fp );

@@ -30,6 +30,7 @@
 #include <sys/stat.h>
 
 #include <stdlib.h>
+#include "noahrootfs.h"
 
 
 using namespace Qtopia;
@@ -217,7 +218,7 @@ QString categoryFileName()
 {
     QDir dir = (QString(getenv("HOME")) + "/Settings");
     if ( !dir.exists() )
-	mkdir( dir.path().local8Bit(), 0700 );
+	mkdir( NOAH_PATH_C( dir.path().local8Bit() ), 0700 );
     return dir.path() + "/" + "Categories" + ".xml";
 }
 
