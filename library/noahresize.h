@@ -31,6 +31,22 @@
 #include <qvaluelist.h>
 #include <qguardedptr.h>
 
+/* How far w's window lies from its place on the device, where the
+ * vendor's fixed popup positions (screen coordinates) are for: a
+ * maximized window's top-left at (0, 26), below the title.  Add it to
+ * such a position to follow a moved or resized window. */
+inline QPoint noahWindowShift( const QWidget *w )
+{
+    return w->topLevelWidget()->mapToGlobal( QPoint( 0, 0 ) ) - QPoint( 0, 26 );
+}
+
+/* The right edge of w's window, screen coordinates (320 on the device). */
+inline int noahWindowRight( const QWidget *w )
+{
+    const QWidget *t = w->topLevelWidget();
+    return t->mapToGlobal( QPoint( t->width(), 0 ) ).x();
+}
+
 class NoahStretch
 {
 public:
