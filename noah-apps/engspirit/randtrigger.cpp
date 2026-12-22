@@ -40,6 +40,7 @@
 #include "pecommon.h"
 #include "room.h"
 #include "newcreate.h"
+#include <qlist.h>      /* the vendor TU emitted QGList::count() (its .pdr, notes 17) */
 
 /* .data 0x722860: the shop's resource class (used by the shop, the back
  * pack and ResSave). Which TU between petrole and startwin defines it is

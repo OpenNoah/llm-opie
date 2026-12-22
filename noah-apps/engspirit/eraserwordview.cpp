@@ -13,6 +13,7 @@
 #include "eraserwordview.h"
 #include "wordqueue.h"
 #include "qtextformat.h"
+#include <qlist.h>      /* the vendor TU emitted QGList::count() (its .pdr, notes 17) */
 
 using namespace std;
 

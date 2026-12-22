@@ -53,22 +53,8 @@
 #include "consumeobj.h"
 #include "decorateobj.h"
 #include "equipobj.h"
+#include "inifile.h"
 
-/* IniFile (inifile.h), declared here without its QList members: the
- * vendor's respack TU has no QGList instances, which any TU including
- * <qlist.h> emits, so the vendor's respack.cpp did not include the real
- * header. Same size (40) and the member functions used here. */
-class IniFile
-{
-public:
-    IniFile(QString file_name, bool create);
-    ~IniFile();
-    bool ini_file_read_string(char *section, char *key, QString &value);
-    bool ini_file_read_int(char *section, char *key, unsigned int &value);
-    bool ini_file_read_int(char *section, char *key, int &value);
-private:
-    char pad_[40];
-};
 
 using namespace std;
 

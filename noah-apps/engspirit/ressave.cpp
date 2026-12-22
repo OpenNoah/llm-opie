@@ -32,6 +32,7 @@
 #include "equipobj.h"
 #include "petrole.h"
 #include "randtrigger.h"
+#include <qlist.h>      /* the vendor TU emitted QGList::count() (its .pdr, notes 17) */
 
 using namespace std;
 

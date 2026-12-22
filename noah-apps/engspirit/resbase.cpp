@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "resbase.h"
+#include <qlist.h>      /* the vendor TU emitted QGList::count() (its .pdr, notes 17) */
 
 using namespace std;
 

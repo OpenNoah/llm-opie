@@ -18,6 +18,7 @@
 
 #include "nsrfile.h"
 #include "wqwindows.h"
+#include <qlist.h>      /* the vendor TU emitted QGList::count() (its .pdr, notes 17) */
 
 static NsrFile nsr_file;       /* .bss 0x73ad50..0x73b000 */
 

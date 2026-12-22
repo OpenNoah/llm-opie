@@ -13,11 +13,13 @@ class QPixmap;
 
 /* Circular-prev / linear-next list: the head's prev points at the tail, the
  * tail's next is NULL. */
+#ifndef GEL_LINK_ENTRY_DEFINED   /* mybutton.cpp defines it before this header */
 struct _gel_link_entry
 {
     _gel_link_entry *prev;
     _gel_link_entry *next;
 };
+#endif
 
 /* names of remove, insert and free are guesses (never called, so not
  * exported by the vendor's link) */

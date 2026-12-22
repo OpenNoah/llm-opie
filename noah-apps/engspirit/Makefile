@@ -53,15 +53,17 @@ QTINC     = $(VENDORQT)/include
 endif
 
 # Source files, in the vendor's link order (the order of their code in the
-# vendor's .text, notes 17). src/QScreenWindows.cpp is in src/ because the
-# vendor's debug printf prints that __FILE__.
+# vendor's .text and of their .pdr records, notes 17). src/QScreenWindows.cpp
+# is in src/ because the vendor's debug printf prints that __FILE__.
+# qlistonly stands in for a vendor object with no code or data of its own
+# (see qlistonly.cpp).
 GROUPS = src/QScreenWindows mapitems maze inifile respack resbase consumeobj \
          decorateobj equipobj hospital shop ressave ressbinfile backpack \
          mainerasewnd eraserwordview eraserbasview mainlinewnd linewordview \
          gamelineview basegamewindow wordview gamebaseview basketgame baswordview \
          gamebasview drumroll drumwnd gamemusiclist colortextchain timeinfochain \
          musicianwnd qpianokey mybutton mypopmenu petrole newcreate randtrigger \
-         sysset startwin room npcdialog balancewnd main qtextformat \
+         sysset startwin room npcdialog balancewnd main qtextformat qlistonly \
          qpetsoundplayer qpetcontentratiobtn graph qpetfightanswerdata \
          qmydatabase qpettasklist qpetnwfplayer librarywnd wordgamewnd \
          formatstring nsrfile lsrfile wordqueue wqwindows exefuncpoint sysdict \

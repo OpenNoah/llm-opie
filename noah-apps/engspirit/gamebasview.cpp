@@ -13,6 +13,7 @@
 #include <qrect.h>
 
 #include "gamebasview.h"
+#include <qlist.h>      /* the vendor TU emitted QGList::count() (its .pdr, notes 17) */
 
 void game_bas_view::ChangeMove()
 {

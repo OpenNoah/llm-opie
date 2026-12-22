@@ -34,6 +34,7 @@
 #include "qpetcontentratiobtn.h"
 #include "qpianokey.h"
 #include "wordqueue.h"
+#include <qlist.h>      /* the vendor TU emitted QGList::count() (its .pdr, notes 17) */
 
 void MusicianMainWnd::ExitBtnClick()
 {

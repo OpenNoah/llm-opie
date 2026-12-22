@@ -25,6 +25,7 @@
 #include "qpetsoundplayer.h"
 #include "qpetcontentratiobtn.h"
 #include "wordqueue.h"
+#include <qlist.h>      /* the vendor TU emitted QGList::count() (its .pdr, notes 17) */
 
 void DrumMainWnd::paintEvent(QPaintEvent *e)
 {

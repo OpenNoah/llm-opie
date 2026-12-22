@@ -43,21 +43,8 @@ static bool system_set_open;
 #include "nsrfile.h"
 
 #include <qpushbutton.h>
+#include "graph.h"
 
-/* GraphPushButton (graph.h), declared here with only what this file uses:
- * graph.h includes <qimage.h>, and so <qlist.h>, whose QGList instances
- * every including TU emits; the vendor's sysset TU has none, so its
- * sysset.cpp did not include graph.h. Same size (204) as the real class. */
-class GraphPushButton : public QPushButton
-{
-public:
-    GraphPushButton(QWidget *parent = 0, const char *name = 0);
-    void setStatusPixmap(const QPixmap *p0, int x0, int y0, int w0, int h0,
-                         const QPixmap *p1, int x1, int y1, int w1, int h1,
-                         const QPixmap *p2, int x2, int y2, int w2, int h2);
-private:
-    char pad_[204 - sizeof(QPushButton)];
-};
 
 SysEnv G_sys_env;
 bool G_saving_scr_file;

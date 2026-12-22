@@ -6,6 +6,105 @@
  * from nowhere, so the vendor's link did not export them: their names are
  * guesses.
  */
+/* The gel_link helpers come before the Qt headers: the vendor emitted them
+ * ahead of every inline function from those headers (its .pdr records,
+ * notes 17), which g++ does only when they are defined first. The order
+ * among them is the vendor's except gel_link_free, which the vendor has
+ * after gel_link_seek and g++ puts last in every order tried. */
+#include <stdlib.h>
+
+/* also in mybutton.h, which skips it when this is defined */
+struct _gel_link_entry
+{
+    _gel_link_entry *prev;
+    _gel_link_entry *next;
+};
+#define GEL_LINK_ENTRY_DEFINED
+
+/* Unlink node from the list at *head. */
+void gel_link_node_remove(_gel_link_entry **head, _gel_link_entry *node)
+{
+    if (node->prev->next == NULL) {
+        *head = node->next;
+        if (node->next != NULL)
+            node->next->prev = node->prev;
+    } else {
+        node->prev->next = node->next;
+        if (node->next == NULL)
+            (*head)->prev = node->prev;
+        else
+            node->next->prev = node->prev;
+    }
+    node->prev = NULL;
+    node->next = NULL;
+}
+
+/* Append node at the tail of the list at *head. */
+void gel_link_node_append(_gel_link_entry **head, _gel_link_entry *node)
+{
+    if (*head == NULL) {
+        *head = node;
+        node->next = NULL;
+        node->prev = node;
+    } else {
+        node->next = (*head)->prev->next;
+        node->prev = (*head)->prev;
+        (*head)->prev->next = node;
+        (*head)->prev = node;
+    }
+}
+
+/* Insert node after "after", or at the head when after is NULL. */
+void gel_link_node_insert(_gel_link_entry **head, _gel_link_entry *node,
+                          _gel_link_entry *after)
+{
+    if (*head == NULL) {
+        *head = node;
+        node->next = NULL;
+        node->prev = node;
+    } else if (after == NULL) {
+        /* Vendor quirk: the new head's next is set to the old head's next
+         * instead of the old head, so the old head drops out of the forward
+         * chain. (Unused.) */
+        node->prev = (*head)->prev;
+        node->next = (*head)->next;
+        (*head)->prev = node;
+        *head = node;
+    } else {
+        node->prev = after;
+        node->next = after->next;
+        after->next = node;
+        if (node->next == NULL)
+            (*head)->prev = node;
+        else
+            node->next->prev = node;
+    }
+}
+
+/* The n-th entry after head (NULL if the list is shorter). */
+_gel_link_entry *gel_link_seek(_gel_link_entry *head, int n)
+{
+    _gel_link_entry *p = head;
+
+    while (p != NULL) {
+        if (n <= 0)
+            break;
+        p = p->next;
+        n--;
+    }
+    return p;
+}
+
+/* free() every entry of the list at *head. */
+void gel_link_free(_gel_link_entry **head)
+{
+    while (*head != NULL) {
+        _gel_link_entry *p = *head;
+        *head = (*head)->next;
+        free(p);
+    }
+}
+
 #include "mybutton.h"
 #include "qpetsoundplayer.h"
 
@@ -30,33 +129,7 @@ void myButton::paintEvent(QPaintEvent *e)
     }
 }
 
-/* free() every entry of the list at *head. */
-void gel_link_free(_gel_link_entry **head)
-{
-    while (*head != NULL) {
-        _gel_link_entry *p = *head;
-        *head = (*head)->next;
-        free(p);
-    }
-}
 
-/* Unlink node from the list at *head. */
-void gel_link_node_remove(_gel_link_entry **head, _gel_link_entry *node)
-{
-    if (node->prev->next == NULL) {
-        *head = node->next;
-        if (node->next != NULL)
-            node->next->prev = node->prev;
-    } else {
-        node->prev->next = node->next;
-        if (node->next == NULL)
-            (*head)->prev = node->prev;
-        else
-            node->next->prev = node->prev;
-    }
-    node->prev = NULL;
-    node->next = NULL;
-}
 
 myButton::myButton(QWidget *parent, const char *name, const char *normal, const char *press,
                    const char *disable, bool enable, void *d)
@@ -84,20 +157,6 @@ myButton::myButton(QWidget *parent, const char *name, const char *normal, const 
     }
 }
 
-/* Append node at the tail of the list at *head. */
-void gel_link_node_append(_gel_link_entry **head, _gel_link_entry *node)
-{
-    if (*head == NULL) {
-        *head = node;
-        node->next = NULL;
-        node->prev = node;
-    } else {
-        node->next = (*head)->prev->next;
-        node->prev = (*head)->prev;
-        (*head)->prev->next = node;
-        (*head)->prev = node;
-    }
-}
 
 myButton::myButton(QWidget *parent, const char *name, const QPixmap &normal, QPixmap &press)
     : QWidget(parent, name)
@@ -141,32 +200,6 @@ void myButton::mouseReleaseEvent(QMouseEvent *e)
     }
 }
 
-/* Insert node after "after", or at the head when after is NULL. */
-void gel_link_node_insert(_gel_link_entry **head, _gel_link_entry *node,
-                          _gel_link_entry *after)
-{
-    if (*head == NULL) {
-        *head = node;
-        node->next = NULL;
-        node->prev = node;
-    } else if (after == NULL) {
-        /* Vendor quirk: the new head's next is set to the old head's next
-         * instead of the old head, so the old head drops out of the forward
-         * chain. (Unused.) */
-        node->prev = (*head)->prev;
-        node->next = (*head)->next;
-        (*head)->prev = node;
-        *head = node;
-    } else {
-        node->prev = after;
-        node->next = after->next;
-        after->next = node;
-        if (node->next == NULL)
-            (*head)->prev = node;
-        else
-            node->next->prev = node;
-    }
-}
 
 /* Each state picture is drawn over the parent's background at (x, y), so
  * the button needs no mask. */
@@ -262,19 +295,6 @@ myButton::~myButton()
     delete pix_disable;
 }
 
-/* The n-th entry after head (NULL if the list is shorter). */
-_gel_link_entry *gel_link_seek(_gel_link_entry *head, int n)
-{
-    _gel_link_entry *p = head;
-
-    while (p != NULL) {
-        if (n <= 0)
-            break;
-        p = p->next;
-        n--;
-    }
-    return p;
-}
 
 /* Use pix's mask as the widget mask; a picture without one gets a mask
  * built from its alpha channel (pixels with alpha below the threshold are
