@@ -1,0 +1,9 @@
+*
+!.gitignore
+!Makefile
+!*.h
+!*.c
+!*.cpp
+!src/
+src/moc_*.cpp
+!pdrsweep.py
