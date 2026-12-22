@@ -27,6 +27,9 @@ CXXFLAGS ?= -O2 -fno-exceptions -fno-rtti -DQWS -w
 # string literals. The toolchain's i386 cc1plus needs the gconv modules of the
 # host-i386 sysroot it was built against for that.
 CXXFLAGS += -finput-charset=UTF-8 -fexec-charset=GBK
+# libNMCommonWidget's header declares NMIcon3Button::changeButtonFlag only for the
+# apps that define this (the entry window calls it).
+CXXFLAGS += -DNMCOMMONWIDGET_CHANGEBUTTONFLAG
 export GCONV_PATH ?= $(abspath ../../../build/host-i386/sysroot/usr/lib/i386-linux-gnu/gconv)
 # The vendor dictionary libraries' headers (noah-libs/lib*/) and the shared
 # app-side code (dictcommon/).

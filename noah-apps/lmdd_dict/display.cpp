@@ -25,7 +25,7 @@
 #include "dictsetup.h"
 #include "lmddparser.h"
 #include "speakword.h"
-#include "mp3player.h"
+#include "madplayer.h"
 #include "readafter.h"
 #include "studyengine.h"
 #include "tts.h"
