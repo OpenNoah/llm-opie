@@ -17,4 +17,5 @@ DICTINC = -I$(DICTCOMMON) \
           -I$(DICTLIBS)/libTTS \
           -I$(DICTLIBS)/libStudyEngine \
           -I$(DICTLIBS)/libspeakword \
-          -I$(DICTLIBS)/libreadafter
+          -I$(DICTLIBS)/libreadafter \
+          -I$(DICTLIBS)/libmadplayer
