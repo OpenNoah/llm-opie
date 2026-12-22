@@ -21,6 +21,7 @@
  * - ini_file_write_string() sets the "modified" flag, which nothing reads.
  */
 #include <qfile.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <qtextstream.h>
 #include <qtextcodec.h>
 #include <qapplication.h>
@@ -143,7 +144,7 @@ IniFile::IniFile(QString file_name, bool create)
 
     qWarning((const char *)file_name);
     opened = true;
-    if ((fp = fopen(file_name.ascii(), "r")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( file_name.ascii() ), "r")) == NULL) {
         opened = false;
         return;
     }

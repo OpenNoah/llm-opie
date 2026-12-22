@@ -47,6 +47,12 @@ extern CaptureSysKey *Sg_co_key;
 
 /* startwin.cpp */
 void load_mp4_handle();
+#ifdef NOAH_HOST_PORT
+/* Host builds: whether libmplayer.so loads with its five functions.  The
+ * vendor calls them unchecked; without them the videos are skipped, as on
+ * a device without the video files. */
+bool noah_mp4_available();
+#endif
 int read_line(FILE *fp, char *buf, int size);
 
 #endif

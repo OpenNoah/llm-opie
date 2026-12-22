@@ -44,6 +44,7 @@
  * PetPrimp's get/load*Pixmap. They are kept because they occupy the TU.
  */
 #include <iostream>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <stdio.h>
 #include <unistd.h>
 
@@ -466,7 +467,7 @@ int ResPack::open_home()
     int count = 0;
     float version = 0;
 
-    if ((fp = fopen(HOME_DATA, "rb")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( HOME_DATA ), "rb")) == NULL) {
         cout << endl << " **INIT** homeData open error" << endl;
         InitHome();
         return -1;
@@ -751,7 +752,7 @@ int ResPack::close_home()
 
     if (home_list == NULL)
         return -1;
-    if ((fp = fopen(HOME_DATA, "wb")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( HOME_DATA ), "wb")) == NULL) {
         cout << endl << " **SAVE** homeData write error ! " << endl;
         return -1;
     }
@@ -790,7 +791,7 @@ int ResPack::open_arms()
     FILE *fp;
     float version = 0;
 
-    if ((fp = fopen(ARMS_DATA, "rb")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( ARMS_DATA ), "rb")) == NULL) {
         cout << endl << " **INIT** armsData open error" << endl;
         return -1;
     }
@@ -816,7 +817,7 @@ int ResPack::close_arms()
     FILE *fp;
     float version = ARMS_VERSION;
 
-    if ((fp = fopen(ARMS_DATA, "wb")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( ARMS_DATA ), "wb")) == NULL) {
         cout << endl << " **SAVE** armsData write error ! " << endl;
         return -1;
     }

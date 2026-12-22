@@ -8,6 +8,7 @@
  * T_empty_win is a black full-screen backdrop behind every window.
  */
 #include <iostream>     /* the vendor TU has the ios_base::Init static-init pair */
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <qpe/qpeapplication.h>
 #include <qtextcodec.h>
 #include <qcstring.h>
@@ -28,7 +29,7 @@ int main(int argc, char **argv)
     QCString dir("/mnt/UsrDisk/学习/宠物创世纪");
     char cmd[500];
     sprintf(cmd, "test -d %s || mkdir -p %s", (const char *)dir, (const char *)dir);
-    system(cmd);
+    system(NOAH_SHELL_C( cmd ));
 
     FILE *fp;
 
@@ -43,9 +44,15 @@ int main(int argc, char **argv)
 
     QObject::connect(qApp, SIGNAL(lastWindowClosed()), qApp, SLOT(quit()));
 
-    fp = fopen("/Settings/pe/petData", "r");
+    fp = fopen(NOAH_PATH_C( "/Settings/pe/petData" ), "r");
     if (fp == NULL) {
-        fp = fopen("/mnt/UsrDisk/学习/宠物创世纪/head_movie.avi", "r");
+        fp = fopen(NOAH_PATH_C( "/mnt/UsrDisk/学习/宠物创世纪/head_movie.avi" ), "r");
+#ifdef NOAH_HOST_PORT
+        if (fp != NULL && !noah_mp4_available()) {     /* no libmplayer: as without the video */
+            fclose(fp);
+            fp = NULL;
+        }
+#endif
         if (fp == NULL)
             goto start;
         fclose(fp);

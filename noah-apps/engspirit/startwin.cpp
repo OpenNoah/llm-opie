@@ -11,6 +11,7 @@
  * - btn_animation() and btn_start() leave the file they probed open.
  */
 #include <iostream>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <qapplication.h>
 #include <qtextcodec.h>
 #include <qtimer.h>
@@ -109,7 +110,13 @@ void T_head_movie::timerOutDone()
 
 void T_start_win::btn_animation()
 {
-    FILE *fp = fopen("/mnt/UsrDisk/学习/宠物创世纪/head_movie.avi", "r");
+    FILE *fp = fopen(NOAH_PATH_C( "/mnt/UsrDisk/学习/宠物创世纪/head_movie.avi" ), "r");
+#ifdef NOAH_HOST_PORT
+    if (fp != NULL && !noah_mp4_available()) {     /* no libmplayer: as without the video */
+        fclose(fp);
+        fp = NULL;
+    }
+#endif
     if (fp == NULL) {
         QStringList text(qApp->defaultCodec()->toUnicode("没有视频文件!"));
         myMessageBox *box = new myMessageBox(0, 0, 320, 240, "/mnt/Data/pe/icons/tip_blank.png",
@@ -176,17 +183,17 @@ void T_start_win::btn_quit()
 void T_start_win::btn_start()
 {
     FILE *fp;
-    if ((fp = fopen("/mnt/UsrDisk/noah_pet.reset", "r")) != NULL)
-        system("rm /Settings/pe/petData");
+    if ((fp = fopen(NOAH_PATH_C( "/mnt/UsrDisk/noah_pet.reset" ), "r")) != NULL)
+        system(NOAH_SHELL_C( "rm /Settings/pe/petData" ));
 
     if (pet_load() == 0) {
         game_property_list *w = new game_property_list();
         w->show();
     } else {
-        system("rm /Settings/pe/petData");
-        system("rm /Settings/pe/homeData");
-        system("rm /Settings/pe/resData");
-        system("rm /Settings/pe/armsData");
+        system(NOAH_SHELL_C( "rm /Settings/pe/petData" ));
+        system(NOAH_SHELL_C( "rm /Settings/pe/homeData" ));
+        system(NOAH_SHELL_C( "rm /Settings/pe/resData" ));
+        system(NOAH_SHELL_C( "rm /Settings/pe/armsData" ));
         new_create_tip *w = new new_create_tip();
         w->show();
     }
@@ -207,7 +214,13 @@ void T_start_win::btn_help()
 
 void T_start_win::btn_developer()
 {
-    FILE *fp = fopen("/mnt/UsrDisk/学习/宠物创世纪/demo.avi", "r");
+    FILE *fp = fopen(NOAH_PATH_C( "/mnt/UsrDisk/学习/宠物创世纪/demo.avi" ), "r");
+#ifdef NOAH_HOST_PORT
+    if (fp != NULL && !noah_mp4_available()) {     /* no libmplayer: as without the video */
+        fclose(fp);
+        fp = NULL;
+    }
+#endif
     if (fp == NULL) {
         QStringList text(qApp->defaultCodec()->toUnicode("没有视频文件!"));
         myMessageBox *box = new myMessageBox(0, 0, 320, 240, "/mnt/Data/pe/icons/tip_blank.png",
@@ -243,7 +256,7 @@ T_help::T_help(char *title)
     QString text;
     char line[1024];
     FILE *fp;
-    if ((fp = fopen("/mnt/Data/pe/help.txt", "r")) != NULL) {
+    if ((fp = fopen(NOAH_PATH_C( "/mnt/Data/pe/help.txt" ), "r")) != NULL) {
         while (read_line(fp, line, 500) == 0) {
             if (strcmp(title, line) == 0) {
                 while (read_line(fp, line, 500) == 0) {
@@ -458,6 +471,16 @@ int read_line(FILE *fp, char *buf, int size)
         buf[n - 2] = 0;
     return 0;
 }
+
+#ifdef NOAH_HOST_PORT
+bool noah_mp4_available()
+{
+    if (p_InitMp4Media == NULL)
+        load_mp4_handle();
+    return p_InitMp4Media && p_PlayMp4MediaFileA && p_IsMp4OnIdle && p_DestroyMp4Media
+        && p_StopMp4Media;
+}
+#endif
 
 void load_mp4_handle()
 {

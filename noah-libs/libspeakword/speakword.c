@@ -22,6 +22,22 @@
 #include <sys/time.h>
 #include "speakword.h"
 
+#ifdef NOAH_HOST_ROOTFS
+/* Host builds: the device's files are under $NOAH_ROOTFS (libqpe's
+ * noahrootfs.h, which is C++; the paths here are ASCII, under /opt). */
+static const char *noahHostPath(const char *p, char *buf, size_t size)
+{
+    const char *root = getenv("NOAH_ROOTFS");
+    if (!root || !*root || p[0] != '/')
+        return p;
+    snprintf(buf, size, "%s%s", root, p);
+    return buf;
+}
+#define NOAH_PATH_C(p) noahHostPath((p), (char[512]){ 0 }, 512)
+#else
+#define NOAH_PATH_C(p) p
+#endif
+
 /* libmadplayer (mp3wrap.c; it has no public header) */
 int InitMp3(void);
 int DestroyMp3(void);
@@ -384,7 +400,7 @@ int SpeakwordExistsByMp3Name(const char *name)
 static bool OpenLongmanIndex(void)
 {
     if (s_fpIndex == NULL) {
-        s_fpIndex = fopen("/opt/QtPalmtop/data/longman_mp3_index.bin", "rb");
+        s_fpIndex = fopen(NOAH_PATH_C("/opt/QtPalmtop/data/longman_mp3_index.bin"), "rb");
         if (s_fpIndex == NULL)
             return false;
     }
@@ -408,10 +424,10 @@ int Speakword_Init(const char *dir)
         return 1;
     strcpy(path, "/opt/QtPalmtop/data/");
     strcat(path, "realmp3_Sound.bin");
-    if (access(path, F_OK) != 0)
+    if (access(NOAH_PATH_C(path), F_OK) != 0)
         return 0;
     if (s_fpSound == NULL) {
-        s_fpSound = fopen(path, "rb");
+        s_fpSound = fopen(NOAH_PATH_C(path), "rb");
         if (s_fpSound == NULL)
             return 0;
     }

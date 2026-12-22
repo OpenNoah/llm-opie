@@ -22,6 +22,7 @@
  * - LibReviewInfo::clear() and LibReviewInfo::operator=() are never called.
  */
 #include <stdio.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -91,7 +92,7 @@ int LsrFile::create_null_lsr_file(const char *lib, const char *path)
     pack = nsr->getDictPackInfo();
     if (pack == NULL)
         return 0;
-    fp = fopen(path, "w+");
+    fp = fopen(NOAH_PATH_C( path ), "w+");
     if (fp == NULL)
         return 0;
 
@@ -519,7 +520,7 @@ int LsrFile::check_lsr_file_format(const char *lib)
         strcpy(p, ".lsr");
     else
         strcat(path, ".lsr");
-    fp = fopen(path, "r+");
+    fp = fopen(NOAH_PATH_C( path ), "r+");
     if (fp == NULL)
         goto bad;
     fseek(fp, 0, SEEK_END);

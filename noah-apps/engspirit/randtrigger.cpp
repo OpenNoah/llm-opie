@@ -16,6 +16,7 @@
  */
 
 #include <iostream>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <qapplication.h>
 #include <qtextcodec.h>
 #include <qtimer.h>
@@ -452,7 +453,7 @@ void random_trigger_answer::get_question(QStringList &q)
         it++;
     pos = *it;
     char buf[1024];
-    if ((fp = fopen("/mnt/Data/pe/question.txt", "r")) != NULL) {
+    if ((fp = fopen(NOAH_PATH_C( "/mnt/Data/pe/question.txt" ), "r")) != NULL) {
         fseek(fp, pos, SEEK_SET);
         for (int i = 0; i < 5; i++) {
             if (read_line(fp, buf, 1000) != 0)
@@ -1079,7 +1080,7 @@ void random_trigger_fight::animation_frams_num_get(QPetFightAnswerData *fa, int 
     bool ok;
     char buf[600];
     FILE *fp;
-    if ((fp = fopen("/mnt/Data/pe/icons/fight/frame_info.txt", "r")) != NULL) {
+    if ((fp = fopen(NOAH_PATH_C( "/mnt/Data/pe/icons/fight/frame_info.txt" ), "r")) != NULL) {
         int n = 2;
         while (read_line(fp, buf, 500) == 0) {
             if (pet_physical_frames == 4) {

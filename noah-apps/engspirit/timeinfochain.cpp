@@ -5,13 +5,14 @@
  * - The constructor never closes the file (one FILE leaked per song shown).
  */
 #include <stdio.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 
 #include "timeinfochain.h"
 
 TimeInfoChain::TimeInfoChain(const char *file)
 {
     FILE *fp;
-    if ((fp = fopen(file, "r")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( file ), "r")) == NULL) {
         printf("Error Open File %s\n", file);
     } else {
         int h, m, s, ms, value;

@@ -10,6 +10,7 @@
  * - path2id() appends unknown paths without checking the write.
  */
 #include <stdio.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -24,7 +25,7 @@ static NsrFile nsr_file;       /* .bss 0x73ad50..0x73b000 */
 
 bool NsrFile::createNullNsrFile()
 {
-    fp = fopen("/Settings/pe/engspirit.nsr", "w+");
+    fp = fopen(NOAH_PATH_C( "/Settings/pe/engspirit.nsr" ), "w+");
     if (fp == NULL)
         return false;
     memset(&head, 0, sizeof(head));
@@ -86,7 +87,7 @@ DataPackInfo *NsrFile::getDictPackInfo()
 
 NsrFile::NsrFile()
 {
-    mkdir("/Settings/pe", 0777);
+    mkdir(NOAH_PATH_C( "/Settings/pe" ), 0777);
     valid = false;
     if (checkNsrFileFormat() == 0)
         return;
@@ -326,7 +327,7 @@ ReviewReport *NsrFile::generateReviewReport()
 
 int NsrFile::checkNsrFileFormat()
 {
-    fp = fopen("/Settings/pe/engspirit.nsr", "r+");
+    fp = fopen(NOAH_PATH_C( "/Settings/pe/engspirit.nsr" ), "r+");
     if (fp != NULL) {
         fseek(fp, 0, SEEK_END);
         if (ftell(fp) < sizeof(head))
@@ -367,7 +368,7 @@ void NsrFile::reset()
             int len = strlen(path);
             if (len > 4)
                 strcpy(path + len - 4, ".lsr");
-            unlink(path);
+            unlink(NOAH_PATH_C( path ));
         }
     }
     fseek(fp, 0, SEEK_SET);

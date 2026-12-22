@@ -19,6 +19,7 @@
  *   SetKeyValue() of the same key invalidates.
  */
 #include <stdio.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <string.h>
 
 #include "qmydatabase.h"
@@ -37,7 +38,7 @@ QMyDatabase::~QMyDatabase()
 void QMyDatabase::Open()
 {
     FILE *fp;
-    if ((fp = fopen(DB_FILE, "r")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( DB_FILE ), "r")) == NULL) {
         printf("Error Open File:%s\n", DB_FILE);
         /* Vendor quirk: runs during static init (s_DataBase); storing this
          * default marks the database changed, so the file is written at exit. */
@@ -65,7 +66,7 @@ void QMyDatabase::Close()
     if (s_KeyValue.size() == 0)
         return;
     FILE *fp;
-    if ((fp = fopen(DB_FILE, "wb")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( DB_FILE ), "wb")) == NULL) {
         printf("Error Open File:%s\n", DB_FILE);
         return;
     }

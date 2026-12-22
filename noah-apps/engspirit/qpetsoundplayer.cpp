@@ -8,6 +8,7 @@
  * directory in a 256-byte buffer with strcat, without a length check.
  */
 #include <stdio.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <string.h>
 #include <qwidget.h>
 
@@ -62,11 +63,11 @@ void QPetSoundPlayer::PlaySound(const char *file, bool check_env)
     if (!IsMp3OnIdle())
         StopMp3();
     if (*file == '/') {
-        playmp3(file);
+        playmp3(NOAH_PATH_C( file ));
     } else {
         strcpy(path, "/mnt/UsrDisk/学习/宠物创世纪/sound/");
         strcat(path, file);
-        playmp3(path);
+        playmp3(NOAH_PATH_C( path ));
     }
 }
 
@@ -84,11 +85,11 @@ void QPetSoundPlayer::RepeatPlaySound(const char *file, int repeat, bool check_e
     if (!IsMp3OnIdle())
         StopMp3();
     if (*file == '/') {
-        repeatPlaymp3(file, repeat);
+        repeatPlaymp3(NOAH_PATH_C( file ), repeat);
     } else {
         strcpy(path, "/mnt/UsrDisk/学习/宠物创世纪/sound/");
         strcat(path, file);
-        repeatPlaymp3(path, repeat);
+        repeatPlaymp3(NOAH_PATH_C( path ), repeat);
     }
 }
 

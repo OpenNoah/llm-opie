@@ -4,6 +4,7 @@
  * 0x61fd10..0x62f21c; see graph.h).
  */
 #include <qpainter.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <qtimer.h>
 #include <qwmatrix.h>
 #include <qbrush.h>
@@ -1408,7 +1409,7 @@ NfbinFile::NfbinFile(const char *file)
 {
     m_count = 0;
     m_offsets = 0;
-    m_fp = fopen(file, "r");
+    m_fp = fopen(NOAH_PATH_C( file ), "r");
     if (m_fp) {
         struct {
             char magic[4];

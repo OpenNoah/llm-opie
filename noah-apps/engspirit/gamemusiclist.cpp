@@ -7,6 +7,7 @@
  * - CheckAndAddList() copies the path into a 256-byte buffer unchecked.
  */
 #include <stdio.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <string.h>
 #include <dirent.h>
 #include <sys/stat.h>
@@ -32,7 +33,7 @@ GameMusicList::~GameMusicList()
 void GameMusicList::FileList(const char *dir)
 {
     DIR *d;
-    if ((d = opendir(dir)) == NULL)
+    if ((d = opendir(NOAH_PATH_C( dir ))) == NULL)
         return;
     struct dirent *ent;
     while ((ent = readdir(d)) != NULL) {
@@ -42,7 +43,7 @@ void GameMusicList::FileList(const char *dir)
         path += ent->d_name;
         struct stat st;
         /* Vendor quirk: returns without closedir(). */
-        if (lstat(path.c_str(), &st) < 0)
+        if (lstat(NOAH_PATH_C( path.c_str() ), &st) < 0)
             return;
         if (S_ISDIR(st.st_mode))
             continue;
@@ -64,7 +65,7 @@ void GameMusicList::CheckAndAddList(const char *file)
             char *p = &mp3[len - 3];
             strcpy(p, ".mp3");
             FILE *fp;
-            if ((fp = fopen(mp3, "rb")) == NULL)
+            if ((fp = fopen(NOAH_PATH_C( mp3 ), "rb")) == NULL)
                 return;
             fclose(fp);
             GameMusicInfo info;

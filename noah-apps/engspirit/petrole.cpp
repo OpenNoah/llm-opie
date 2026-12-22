@@ -7,6 +7,7 @@
  * File name is a guess.
  */
 #include <iostream>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <stdlib.h>
 
 #include <qpixmap.h>
@@ -1230,7 +1231,7 @@ void T_upgrade_congratulation::timerOutDone()
 void congratulation_show()
 {
     FILE *fp;
-    if ((fp = fopen(UPGRADE_PIC_FILE, "r")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( UPGRADE_PIC_FILE ), "r")) == NULL) {
         puts("\n**PET**  WARNING : no upgrade_pic.dat !");
     } else {
         fclose(fp);
@@ -1343,7 +1344,7 @@ int pet_save(T_smart_role *role)
     role->save_second = now.time().second();
     role->version = PET_DATA_VERSION;
     FILE *fp;
-    if ((fp = fopen(PET_DATA_FILE, "w")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( PET_DATA_FILE ), "w")) == NULL) {
         printf("\n**PET**  open %s , error !!!\n", PET_DATA_FILE);
         return -1;
     }
@@ -1383,7 +1384,7 @@ int pet_data_file_read(char **data, int *len)
         return -1;
 
     FILE *fp;
-    if ((fp = fopen(PET_DATA_FILE, "r")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( PET_DATA_FILE ), "r")) == NULL) {
         printf("\n**PET**  open %s , error !!!\n", PET_DATA_FILE);
         return -1;
     }

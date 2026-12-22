@@ -5,6 +5,7 @@
  * IsCurrentDict is unexported (name is a guess) and never called.
  */
 #include <stdio.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <stdlib.h>
 #include <string.h>
 #include <string>
@@ -42,7 +43,7 @@ int DictIsType(const char *path, DataPackInfo *info)
     int i;
     if (path == NULL)
         return 0x80;
-    fp = fopen(path, "rb");
+    fp = fopen(NOAH_PATH_C( path ), "rb");
     if (fp == NULL)
         return 0x80;
     _CWJLDictFileHead head;

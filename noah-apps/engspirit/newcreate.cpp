@@ -27,6 +27,7 @@
  *   the dead disp_pet_info() uses them. paintEvent() only clears need_disp.
  */
 #include <qapplication.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <qtextcodec.h>
 #include <qtimer.h>
 #include <qpainter.h>
@@ -415,7 +416,7 @@ char *new_create_tip::info_index_file_load(int *count, int *size, int lines_per_
     int len;
     char *p;
 
-    if ((fp = fopen("/mnt/Data/pe/icons/pet_info/info_index.txt", "r")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( "/mnt/Data/pe/icons/pet_info/info_index.txt" ), "r")) == NULL) {
         puts("\n**PET**  info index file open error !");
         return NULL;
     }
@@ -590,7 +591,7 @@ void new_create_self::disp_pet_info()
     strcpy(path, "/mnt/Data/pe/icons");
     strcat(path, "/pet_info/");
     strcat(path, cur_info->name_file);
-    if ((fp = fopen(path, "r")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( path ), "r")) == NULL) {
         printf("\n**PET** %s(), file open error !\n", "disp_pet_info");
         return;
     }
@@ -612,7 +613,7 @@ void new_create_self::disp_pet_info()
     strcpy(path, "/mnt/Data/pe/icons");
     strcat(path, "/pet_info/");
     strcat(path, cur_info->text_file);
-    if ((fp = fopen(path, "r")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( path ), "r")) == NULL) {
         printf("\n**PET** %s(), file open error !\n", "disp_pet_info");
         return;
     }
@@ -977,12 +978,12 @@ void new_create_tip::btn_down_click()
 
 void game_property_list::tip_ok()
 {
-    system("rm /Settings/pe/petData");
+    system(NOAH_SHELL_C( "rm /Settings/pe/petData" ));
     NsrFile *nsr = get_nsrhandle();
     nsr->reset();
-    system("rm /Settings/pe/homeData");
-    system("rm /Settings/pe/resData");
-    system("rm /Settings/pe/armsData");
+    system(NOAH_SHELL_C( "rm /Settings/pe/homeData" ));
+    system(NOAH_SHELL_C( "rm /Settings/pe/resData" ));
+    system(NOAH_SHELL_C( "rm /Settings/pe/armsData" ));
     new_create_tip *w = new new_create_tip();
     w->show();
     delete this;
@@ -1032,7 +1033,7 @@ bool question_list_create()
     const char *tag = "[question]";
 
     question_list.clear();
-    if ((fp = fopen("/mnt/Data/pe/question.txt", "r")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( "/mnt/Data/pe/question.txt" ), "r")) == NULL) {
         printf("\n**PET** %s file open error !\n", "/mnt/Data/pe/question.txt");
         return 0;
     }
@@ -1069,7 +1070,7 @@ void nickname_load(T_smart_role *role)
         file.append(QString("/pet_info/"));
         file.append(QString(info->name_file));
         FILE *fp;
-        if ((fp = fopen(file.data(), "r")) != NULL) {
+        if ((fp = fopen(NOAH_PATH_C( file.data() ), "r")) != NULL) {
             int len;
             fseek(fp, 0, SEEK_END);
             if ((len = ftell(fp)) > 0) {
