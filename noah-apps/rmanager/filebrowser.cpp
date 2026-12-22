@@ -53,6 +53,15 @@
 #include <signal.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include "noahhost.h"
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_ROOTFS
+#include <qpe/noahfileops.h>
+#endif
+#ifdef NOAH_HOST_ROOTFS
+#include <errno.h>
+#include <qsocketnotifier.h>
+#endif
 
 /* ---- from nmfilebrowser ---- */
 /*
@@ -121,11 +130,49 @@ NMFileView * NMFileBrowser::fileView = 0;
 // when non-null, tail-calls NMFileView::updateDir() -- a directory-change
 // notification refreshes the file list.  Its SA_SIGINFO arguments are ignored,
 // like the vendor's.
+#ifdef NOAH_HOST_ROOTFS
+/* Host builds: the handler only writes to a pipe, and the event loop
+ * refreshes the list (the vendor's rebuilds it inside the signal handler,
+ * wherever the program was).  Not while a dialog, or the progress tip of
+ * a delete or paste to come, relies on the selection. */
+static int noahDirPipe[2] = { -1, -1 };
+
+static void dirChangedSignal( int, siginfo_t *, void * )
+{
+    const int e = errno;
+    write( noahDirPipe[1], "", 1 );
+    errno = e;
+}
+
+class NoahDirNotifier : public QSocketNotifier
+{
+public:
+    NoahDirNotifier( int fd, QObject * parent )
+        : QSocketNotifier( fd, QSocketNotifier::Read, parent ) {}
+protected:
+    bool event( QEvent * e )
+    {
+        if ( e->type() != QEvent::SockAct && e->type() != QEvent::Timer )
+            return QSocketNotifier::event( e );
+        killTimers();
+        char buf[64];
+        while ( read( noahDirPipe[0], buf, sizeof( buf ) ) > 0 )
+            ;
+        NMFileBrowser * w = (NMFileBrowser *) parent();
+        if ( w->noahBusy() )
+            startTimer( 300 );
+        else if ( NMFileBrowser::fileView != 0 )
+            NMFileBrowser::fileView->updateDir();
+        return TRUE;
+    }
+};
+#else
 static void dirChangedSignal( int, siginfo_t *, void * )
 {
     if ( NMFileBrowser::fileView != 0 )
         NMFileBrowser::fileView->updateDir();
 }
+#endif
 
 // Dead vendor code: an unexported member at 0x414b4c, the upstream Opie
 // filebrowser FileItem::drawThumbnail (filebrowser.cpp:181). Nothing calls it
@@ -162,6 +209,7 @@ QPixmap NMFileItem::drawThumbnail( const QFileInfo & file )
         int newHeight = int( size * scale );
         thumb.convertFromImage( image.smoothScale( size, newHeight ) );
 
+#ifndef NOAH_HOST_ROOTFS                       /* dead code; no commands */
         if ( !cachedFile.dir().exists() ) {
             QString cmd = "/bin/mkdir -p \"" + cachedFile.dirPath() + "\"";
             system( cmd.local8Bit() );
@@ -173,6 +221,7 @@ QPixmap NMFileItem::drawThumbnail( const QFileInfo & file )
                 "\"" + cachedFile.filePath() + "\"";
             system( cmd.local8Bit() );
         }
+#endif
 
         return thumb;
     }
@@ -368,9 +417,16 @@ int NMFileItem::launch()
 
     AppLnk lnk( QPEApplication::qpeDir() + app );
     if ( lnk.isValid() ) {
+#ifdef NOAH_HOST_ROOTFS
+        /* no launcher: started from here, if it is a native build */
+        Global::terminate( &lnk );
+        if ( !noahLaunch( lnk.exec(), fileInfo.filePath() ) )
+            noahNotSupported( listView() );
+#else
         Global::terminate( &lnk );
         QString cmd = QString( "%1######%2" ).arg( lnk.exec() ).arg( fileInfo.filePath() );
         Global::xxExecute( QTextCodec::codecForName( "gbk" )->toUnicode( cmd.local8Bit().data() ), QString::null );
+#endif
         return 0;
     }
     return -1;
@@ -410,16 +466,30 @@ bool NMFileItem::rename( const QString & name )
             return TRUE;
     }
 
+#ifdef NOAH_HOST_ROOTFS
+    if ( noahRename( oldPath, newPath ) != 0 ) {
+#else
     if ( ::rename( oldPath.local8Bit().data(), newPath.local8Bit().data() ) != 0 ) {
+#endif
         perror( "rename\n" );
         return FALSE;
     }
+#ifndef NOAH_NO_SYNC                           /* host builds: no FS flush */
     system( "/bin/sync" );
+#endif
     return TRUE;
 }
 
 int NMFileItem::privateLaunch()
 {
+#ifdef NOAH_HOST_ROOTFS
+    const QString noahType = getFileType().lower();
+    if ( noahType == "_tnm_p" || noahType == "ipk" || noahType == "unipk" ) {
+        noahNotSupported( listView() );
+        return 0;
+    }
+    return -1;
+#else
     // Package handling for the file types the vendor knows: _tnm_p (unpack and run
     // install.sh), ipk (ipkg-cl install), unipk (ipkg-cl remove for each listed package).
     // Anything else returns -1.
@@ -607,6 +677,7 @@ int NMFileItem::privateLaunch()
             gbkString( "\xc8\xb7\xb6\xa8" ) );                                          // 确定
     }
     return flag;
+#endif
 }
 
 void NMFileView::endRenaming()
@@ -680,7 +751,9 @@ void NMFileBrowser::ButtonClicked( WindowDecorationInterface::Button button )
     default:
         break;
     }
+#ifndef NOAH_NO_SYNC                           /* host builds: no FS flush */
     system( "sync;cat /proc/jz/ssfdc" );
+#endif
 }
 
 NMFileBrowser::NMFileBrowser( QWidget * parent, const char * name, bool modal, WFlags f )
@@ -794,6 +867,10 @@ void NMFileBrowser::init( const QString & dir )
     // the vendor's sa_handler field IS set, via the sigemptyset-call delay
     // slot), empty mask; sigaction(SIGRTMIN+1, &sa, 0).  The glibc struct is
     // sa_flags@0, handler@4, mask@8 -- the vendor's stores match (sp+304/308/312).
+#ifdef NOAH_HOST_ROOTFS
+    if ( noahDirPipe[0] < 0 && pipe2( noahDirPipe, O_NONBLOCK | O_CLOEXEC ) == 0 )
+        (void) new NoahDirNotifier( noahDirPipe[0], this );
+#endif
     struct sigaction sa;
     sa.sa_sigaction = dirChangedSignal;
     sigemptyset( &sa.sa_mask );
@@ -985,6 +1062,15 @@ void NMFileView::entrySearchDir( QString dir )
     generateDir( dir );
 }
 
+#ifdef NOAH_HOST_ROOTFS
+/* paste()'s rc for an errno value: 256 is its "disk full" box, which the
+ * vendor shows for every failed command. */
+static int noahPasteResult( int e )
+{
+    return e == 0 ? 0 : e == ENOSPC || e == EDQUOT ? 256 : -1;
+}
+#endif
+
 void NMFileView::paste()
 {
     // Vendor 0x424184 -- full decode, vendor shape (2026-12-19, from the
@@ -1018,7 +1104,9 @@ void NMFileView::paste()
         // The abort paths sync/clear and return without the rc check
         // (the copies are merged into one block at 0x425398).
         if ( parent == dirSlash && name == newName ) {
+#ifndef NOAH_NO_SYNC                           /* host builds: no FS flush */
             system( "sync" );
+#endif
             m_enPaste = 0;
             m_pasteMode = 0;
             m_clipPath = QString::null;
@@ -1034,7 +1122,9 @@ void NMFileView::paste()
                      gbkString( "\xca\xc7" ),   // 是
                      gbkString( "\xb7\xf1" ) )  // 否
                  != 0 ) {
+#ifndef NOAH_NO_SYNC                           /* host builds: no FS flush */
                 system( "sync" );
+#endif
                 m_enPaste = 0;
                 m_pasteMode = 0;
                 m_clipPath = QString::null;
@@ -1046,8 +1136,12 @@ void NMFileView::paste()
             qApp->processEvents();
         }
         // vendor form: "\" " + "\"" (two literals), const char* first
+#ifdef NOAH_HOST_ROOTFS
+        rc = noahPasteResult( noahMove( m_clipPath, m_currentDir ) );
+#else
         cmd = "/bin/mv -f \"" + m_clipPath + "\" " + "\"" + m_currentDir + "\"";
         rc = system( cmd.local8Bit().data() );
+#endif
         break;
     case 2:                                    // copy
         if ( parent == dirSlash ) {
@@ -1062,7 +1156,9 @@ void NMFileView::paste()
                      gbkString( "\xca\xc7" ),   // 是
                      gbkString( "\xb7\xf1" ) )  // 否
                  != 0 ) {
+#ifndef NOAH_NO_SYNC                           /* host builds: no FS flush */
                 system( "sync" );
+#endif
                 m_enPaste = 0;
                 m_pasteMode = 0;
                 m_clipPath = QString::null;
@@ -1073,6 +1169,10 @@ void NMFileView::paste()
             }
             qApp->processEvents();
         }
+#ifdef NOAH_HOST_ROOTFS
+        rc = noahPasteResult( noahCopy( m_clipPath,
+                 newName == name ? m_currentDir : dirSlash + newName ) );
+#else
         if ( newName == name )
             // Name unchanged: copy into the directory.
             cmd = "/bin/cp -fpR \"" + m_clipPath + "\" " + "\"" + m_currentDir + "\"";
@@ -1080,10 +1180,13 @@ void NMFileView::paste()
             // Renamed (复件_ prefix): copy to the explicit target.
             cmd = "/bin/cp -fpR \"" + m_clipPath + "\" " + "\"" + dirSlash + newName + "\"";
         rc = system( cmd.local8Bit().data() );
+#endif
         break;
     }
     // finish (vendor 0x424408)
+#ifndef NOAH_NO_SYNC                           /* host builds: no FS flush */
     system( "sync" );
+#endif
     m_enPaste = 0;
     m_pasteMode = 0;
     m_clipPath = QString::null;
@@ -1194,8 +1297,12 @@ void NMFileView::del()
         return;
     }
     for ( QStringList::Iterator it = fl.begin(); it != fl.end(); ++it ) {
+#ifdef NOAH_HOST_ROOTFS
+        err = noahRemove( *it );
+#else
         cmd = "/bin/rm -rf \"" + (*it) + "\";sync";
         err = system( cmd.local8Bit() );
+#endif
         if ( err != 0 ) {
             endDeleting();
             QMessageBox::warning( this, tr( "Delete" ), tr( "Delete failed!" ), tr( "Ok" ) );
@@ -1446,7 +1553,9 @@ QString NMFileBrowser::GetButtonImageSrc( WindowDecorationInterface::Button butt
 // order, nulling each pointer.
 NMFileBrowser::~NMFileBrowser()
 {
+#ifndef NOAH_NO_SYNC                           /* host builds: no FS flush */
     system( "sync" );
+#endif
     delete m_pIcon;
     m_pIcon = 0;
     delete m_pPathShift;
@@ -1512,7 +1621,11 @@ void NMFileBrowser::updateDirMenu()
     m_pIcon->setPixmap( NMFileTypeIconSet::Instance()->icon( iconName ) );
     m_pPathShift->setText( text );
     QFontMetrics fm( m_pPathShift->font() );
+#ifdef NOAH_HOST_RESIZE
+    if ( fm.width( text ) <= m_pPathShift->width() ) {
+#else
     if ( fm.width( text ) < 291 ) {
+#endif
         if ( m_timer->isActive() )
             m_timer->stop();
     } else {
@@ -1523,8 +1636,12 @@ void NMFileBrowser::updateDirMenu()
 
 void NMFileBrowser::cleanUp()
 {
+#ifdef NOAH_HOST_ROOTFS
+    noahRemove( "/tmp/filebrowserThumbnailCache" );
+#else
     QString cmd = QString( "rm -rf /tmp/filebrowserThumbnailCache" );
     system( cmd.local8Bit().data() );
+#endif
 }
 
 QString NMFileBrowser::GetButtonTip( WindowDecorationInterface::Button button )
@@ -1585,11 +1702,17 @@ void NMFileView::endCreating()
     qDebug( "####%s####\n", "void NMFileView::endCreating()" );
     if ( m_pMkdir != 0 && m_pMkdir->result() == QDialog::Accepted ) {
         QString path = QString( "%1/%2" ).arg( m_currentDir ).arg( m_pMkdir->text() );
+#ifdef NOAH_HOST_ROOTFS
+        if ( noahMakeDir( path ) != 0 )
+#else
         if ( mkdir( path.local8Bit().data(), 0777 ) != 0 )
+#endif
             QMessageBox::warning( this, m_pMkdir->text(), tr( "Folder creation failed!" ),
                                   tr( "Ok" ) );
+#ifndef NOAH_NO_SYNC                           /* host builds: no FS flush */
         else
             system( "/bin/sync" );
+#endif
     }
 }
 
@@ -1736,6 +1859,15 @@ void NMFileView::generateDir( const QString & dir )
     // semantics and honours the setFilter()/setSorting() above.  (The round-3
     // "entryInfoList(1,-1) / vendor libqte differs" open question was a
     // delay-slot misread.)
+#ifdef NOAH_HOST_ROOTFS
+    /* The watch at the end of this function, set before the listing: a
+     * change while listing then refreshes again (the watch tells one). */
+    if ( m_fd > 0 )
+        ::close( m_fd );
+    m_fd = open( QFile::encodeName( m_currentDir ), O_RDONLY | O_CLOEXEC );
+    fcntl( m_fd, F_SETSIG, SIGRTMIN + 1 );
+    fcntl( m_fd, F_NOTIFY, DN_CREATE | DN_DELETE | DN_RENAME );
+#endif
     const QFileInfoList * list = d.entryInfoList();
     // vendor 0x4170cc: the iterator is built right here, with NO null check
     // on the list (vendor quirk, reproduced; ours tested list != 0).
@@ -1744,6 +1876,11 @@ void NMFileView::generateDir( const QString & dir )
     // RE vendor 0x4170ec: clear() via vtable slot 139, after the listing was
     // taken (order is unobservable — the QFileInfo list is independent).
     clear();
+#ifdef NOAH_HOST_ROOTFS
+    /* The vendor keeps the freed item's address; a new item there takes
+     * its first tap for the second, and opens. */
+    m_pLastClicked = 0;
+#endif
     // vendor: m_currentDir == "/mnt" (const char* overload) is re-tested here
     // and on every loop iteration -- no cached flag.
     if ( m_currentDir == "/mnt" ) {
@@ -1832,13 +1969,21 @@ void NMFileView::generateDir( const QString & dir )
     setSelected( firstChild(), TRUE );
     emit dirChanged();
 
+#ifdef NOAH_HOST_RESIZE
+    /* the widths above are for the device's window */
+    if ( isVisible() && width() != 320 )
+        setColumnWidth( 0, width() - lineWidth() * 2 - columnWidth( 1 ) - columnWidth( 2 ) - 20 );
+#endif
+
     // Watch the directory for changes (dnotify, as the vendor does).
     // vendor 0x4174e4 (2026-12-18): m_fd is stored and both fcntl calls are
     // made unconditionally -- a failed open leaves m_fd = -1 (ours only
     // stored a valid fd).
+#ifndef NOAH_HOST_ROOTFS                       /* host builds: before listing it */
     m_fd = open( path.local8Bit().data(), O_RDONLY );
     fcntl( m_fd, F_SETSIG, SIGRTMIN + 1 );
     fcntl( m_fd, 0x402, 0x1c );
+#endif
 }
 
 QString NMFileItem::getFileType()
@@ -1869,6 +2014,10 @@ void NMFileView::resizeEvent( QResizeEvent * e )
     // which matters for the 3-column /mnt view.
     setColumnWidth( 0, width() - lineWidth() * 2 - columnWidth( 1 ) - columnWidth( 2 ) - 20 );
     QListView::resizeEvent( e );
+#ifdef NOAH_HOST_RESIZE
+    if ( e->size().width() != e->oldSize().width() )
+        triggerUpdate();        /* the contents' width, for the scroll bar */
+#endif
 }
 
 void NMFileView::contentsMousePressEvent( QMouseEvent * e )
@@ -1946,6 +2095,44 @@ void NMFileBrowser::movingPath()
     m_pPathShift->moveText( -2 );
     m_timer->changeInterval( 200 );
 }
+
+#ifdef NOAH_HOST_ROOTFS
+/* A list refresh now would change the selection under a dialog or a
+ * delete or paste about to run. */
+bool NMFileBrowser::noahBusy() const
+{
+    return qApp->activeModalWidget() != 0 || qApp->activePopupWidget() != 0
+        || m_pTip->isVisible() || ( fileView != 0 && fileView->noahDialogOpen() );
+}
+
+bool NMFileView::noahDialogOpen() const
+{
+    return ( m_pRename != 0 && m_pRename->isVisible() )
+        || ( m_pMkdir != 0 && m_pMkdir->isVisible() )
+        || ( m_pSearch != 0 && m_pSearch->isVisible() );
+}
+#endif
+
+#ifdef NOAH_HOST_RESIZE
+/* The path takes the window's width; the tip stays centred (the vendor
+ * centres it in 320x200 of the 320x214 window). */
+void NMFileBrowser::resizeEvent( QResizeEvent * e )
+{
+    NMQDialog::resizeEvent( e );
+    /* not setFixedSize: libqte limits minimum sizes to the screen's 320 */
+    const int w = QMAX( width() - 30, 0 );
+    m_pIcon->setFixedWidth( 30 );
+    m_pPathLabel->setMinimumSize( 0, 20 );
+    m_pPathLabel->setMaximumSize( w, 20 );
+    m_pPathShift->setMinimumWidth( 0 );
+    m_pPathShift->setMaximumWidth( w );
+    m_pPathShift->resize( w, m_pPathShift->height() );
+    m_pTip->move( ( width() - m_pTip->width() ) / 2,
+                  ( height() - 14 - m_pTip->height() ) / 2 );
+    if ( e->size() != e->oldSize() )
+        updateDirMenu();
+}
+#endif
 
 void NMFileBrowser::hideTip()
 {

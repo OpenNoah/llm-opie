@@ -99,6 +99,10 @@ private:
     bool            m_copy;           // +0x109
     bool            m_rename;         // +0x10a
     bool            m_delete;         // +0x10b
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent( QResizeEvent * e );
+#endif
 };
 
 #endif /* NMSEARCHRESULT_H */

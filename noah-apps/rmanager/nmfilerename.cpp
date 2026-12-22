@@ -69,7 +69,11 @@ void NMFileRename::paintEvent( QPaintEvent * e )
 {
     QWidget::paintEvent( e );
     QPainter p( this );
+#ifdef NOAH_HOST_RESIZE
+    p.drawText( m_pLineEdit->x(), m_pLineEdit->y() - 6, tr( "Input:" ), -1 );   // above the field
+#else
     p.drawText( 18, 26, tr( "Input:" ), -1 );
+#endif
 }
 
 #include "nmfilerename.moc"

@@ -120,6 +120,11 @@ signals:
     void NMSelectionChanged( bool );
 
 private:
+#ifdef NOAH_HOST_ROOTFS
+public:
+    bool noahDialogOpen() const;
+private:
+#endif
     bool copyFile( const QString & dest, const QString & src );   // dead vendor code
     // The enable bytes come first, as in the vendor (2026-12-18: they were
     // declared last, which moved every other member 8 bytes down).

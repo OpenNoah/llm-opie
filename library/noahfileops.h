@@ -1,0 +1,39 @@
+/* noahfileops.h - file operations of vendor apps done with libc calls, for
+ * host-native builds (noah-qws; compiled with -DNOAH_HOST_ROOTFS).
+ *
+ * The vendor's file manager runs /bin/rm, mv, cp and find through
+ * system(); on a host those commands, with a file name in them that the
+ * shell or the path translation reads differently, would work on the
+ * host's own files.  These take device paths (as the vendor code has
+ * them) and touch nothing outside $NOAH_ROOTFS: the directory holding the
+ * file is resolved first, and symbolic links are never followed below
+ * it.  "." and ".." as the file to work on are refused.
+ *
+ * All return 0 or an errno value. */
+#ifndef NOAHFILEOPS_H
+#define NOAHFILEOPS_H
+
+#ifdef NOAH_HOST_ROOTFS
+#include <qstring.h>
+#include <qstringlist.h>
+
+/* rm -rf path */
+int noahRemove( const QString &path );
+/* mv -f path dir */
+int noahMove( const QString &path, const QString &dir );
+/* cp -fpR path target; an existing directory target gets path in it */
+int noahCopy( const QString &path, const QString &target );
+/* rename(2) */
+int noahRename( const QString &from, const QString &to );
+/* mkdir(2), mode 0777 */
+int noahMakeDir( const QString &path );
+/* find dir -name pattern: device paths, in find's order */
+QStringList noahFind( const QString &dir, const QString &pattern );
+
+/* What Global::xxExecute asks the device's launcher to do: start @exec (a
+ * launcher entry's command) on @file.  FALSE if there is no native
+ * build of the program. */
+bool noahLaunch( const QString &exec, const QString &file );
+#endif
+
+#endif

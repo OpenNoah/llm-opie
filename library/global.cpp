@@ -44,6 +44,9 @@
 
 #include <stdlib.h>
 #include <sys/stat.h>
+#ifdef NOAH_HOST_ROOTFS
+#include <sys/statvfs.h>
+#endif
 #include <sys/wait.h>
 #include <sys/types.h>
 #include <fcntl.h>
@@ -727,8 +730,24 @@ int Global::Np1000_version_check()
 }
 
 
+#ifdef NOAH_HOST_ROOTFS
+/* Host builds: the file system the device directory is on. */
+static int noahDiskSize(const char* dir, double& total, double& freeSize)
+{
+    struct statvfs s;
+    if (statvfs(NOAH_PATH_C(dir), &s) != 0)
+        return 0;
+    total = (double)s.f_blocks * s.f_frsize;
+    freeSize = (double)s.f_bavail * s.f_frsize;
+    return 1;
+}
+#endif
+
 int Global::Np1000_getUsrDiskSize(double& total, double& freeSize)
 {
+#ifdef NOAH_HOST_ROOTFS
+    return noahDiskSize("/mnt/UsrDisk", total, freeSize);
+#endif
     StorageInfo si;
     si.update();
     const FileSystem* fs = si.fileSystemOf_disk("/dev/ssfdc1");
@@ -756,6 +775,11 @@ int Global::Np1000_getUsrDiskSize(QString& total, QString& freeSize)
 
 int Global::Np1000_getSdSize(double& total, double& freeSize)
 {
+#ifdef NOAH_HOST_ROOTFS
+    /* a card is in if there is something in /mnt/mmc */
+    return QDir("/mnt/mmc").count() > 2
+        ? noahDiskSize("/mnt/mmc", total, freeSize) : 0;
+#endif
     StorageInfo si;
     si.update();
     /* Direct initialization: gcc constructs the return value directly

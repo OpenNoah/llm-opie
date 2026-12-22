@@ -114,6 +114,11 @@
 #include <qcstring.h>
 #include <qapplication.h>
 #include <qfile.h>
+#include "noahhost.h"
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_ROOTFS
+#include <qpe/noahfileops.h>
+#endif
 #include <string.h>
 #include <math.h>
 
@@ -212,7 +217,11 @@ bool NMResultItem::rename( const QString & name )
     oldpath = fileInfo.filePath();
     newpath = fileInfo.dirPath() + "/" + name;
 
+#ifdef NOAH_HOST_ROOTFS
+    if ( noahRename( oldpath, newpath ) != 0 )
+#else
     if ( ::rename( (const char *) oldpath, (const char *) newpath ) != 0 )
+#endif
         return FALSE;
     else
         return TRUE;
@@ -253,6 +262,7 @@ QPixmap NMResultItem::drawThumbnail( const QFileInfo & file )
         int newHeight = int( size * scale );
         thumb.convertFromImage( image.smoothScale( size, newHeight ) );
 
+#ifndef NOAH_HOST_ROOTFS                       /* dead code; no commands */
         if ( !cachedFile.dir().exists() ) {
             QString cmd = "/bin/mkdir -p \"" + cachedFile.dirPath() + "\"";
             system( cmd.local8Bit() );
@@ -264,6 +274,7 @@ QPixmap NMResultItem::drawThumbnail( const QFileInfo & file )
                 "\"" + cachedFile.filePath() + "\"";
             system( cmd.local8Bit() );
         }
+#endif
 
         return thumb;
     }
@@ -356,13 +367,20 @@ void NMResultView::del()
     }
     paths.append( ( (NMResultItem *) item )->getFilePath() );
     for ( QStringList::Iterator p = paths.begin(); p != paths.end(); ++p ) {
+#ifdef NOAH_HOST_ROOTFS
+        if ( noahRemove( *p ) != 0 ) {
+#else
         cmd = "/bin/rm -rf \"" + *p + "\"";
         if ( system( cmd.local8Bit().data() ) != 0 ) {
+#endif
             emit endDeleting();
             QMessageBox::warning( this, tr( "Delete" ), tr( "Delete failed!" ), tr( "Ok" ) );
             break;
         }
         removeItem( selectedItem() );
+#ifdef NOAH_HOST_ROOTFS
+        noahForgetClick();
+#endif
     }
     emit endDeleting();
 }
@@ -389,9 +407,16 @@ int NMResultItem::launch()
 
     AppLnk lnk( QPEApplication::qpeDir() + app );
     if ( lnk.isValid() ) {
+#ifdef NOAH_HOST_ROOTFS
+        /* no launcher: started from here, if it is a native build */
+        Global::terminate( &lnk );
+        if ( !noahLaunch( lnk.exec(), fileInfo.filePath() ) )
+            noahNotSupported( listView() );
+#else
         Global::terminate( &lnk );
         QString cmd = QString( "%1######%2" ).arg( lnk.exec() ).arg( fileInfo.filePath() );
         Global::xxExecute( QTextCodec::codecForName( "gbk" )->toUnicode( cmd.local8Bit().data() ), QString::null );
+#endif
         return 0;
     }
     return -1;
@@ -524,6 +549,14 @@ void NMSearchResult::init( const QString & dir )
 
 int NMResultItem::privateLaunch()
 {
+#ifdef NOAH_HOST_ROOTFS
+    const QString noahType = getFileType().lower();
+    if ( noahType == "_tnm_p" || noahType == "ipk" || noahType == "unipk" ) {
+        noahNotSupported( listView() );
+        return 0;
+    }
+    return -1;
+#else
     // Package handling for the file types the vendor knows: ipk (ipkg-cl install) and unipk
     // (ipkg-cl remove for each listed package); no _tnm_p arm here.
     // Anything else returns -1.
@@ -700,6 +733,7 @@ int NMResultItem::privateLaunch()
             gbkString( "\xc8\xb7\xb6\xa8" ) );                                          // 确定
     }
     return flag;
+#endif
 }
 
 void NMSearchResult::ButtonClicked( WindowDecorationInterface::Button button )
@@ -730,7 +764,9 @@ void NMSearchResult::ButtonClicked( WindowDecorationInterface::Button button )
     default:
         break;
     }
+#ifndef NOAH_NO_SYNC                           /* host builds: no FS flush */
     system( "sync" );
+#endif
 }
 
 void NMResultView::chPerm()
@@ -995,8 +1031,12 @@ NMSearchResult::~NMSearchResult()
 
 void NMSearchResult::cleanUp()
 {
+#ifdef NOAH_HOST_ROOTFS
+    noahRemove( "/tmp/filebrowserThumbnailCache" );
+#else
     QString cmd = QString( "rm -rf /tmp/filebrowserThumbnailCache" );
     system( cmd.local8Bit().data() );
+#endif
 }
 
 void NMSearchResult::procDirItem( QString dir )
@@ -1080,12 +1120,28 @@ unsigned int NMResultItem::getFileSize()
     return fileInfo.size();
 }
 
+#ifdef NOAH_HOST_RESIZE
+/* as NMFileBrowser's */
+void NMSearchResult::resizeEvent( QResizeEvent * e )
+{
+    NMQDialog::resizeEvent( e );
+    m_pTitle->setMinimumWidth( 0 );
+    m_pTitle->setMaximumWidth( QMAX( width() - 30, 0 ) );
+    m_pTip->move( ( width() - m_pTip->width() ) / 2,
+                  ( height() - 14 - m_pTip->height() ) / 2 );
+}
+#endif
+
 void NMResultView::resizeEvent( QResizeEvent * e )
 {
     // Column 0 takes the rest of the width (vendor: crect right-left, then frame, columns, 19).
 
     setColumnWidth( 0, width() - lineWidth() * 2 - columnWidth( 1 ) - columnWidth( 2 ) - 20 );
     QListView::resizeEvent( e );
+#ifdef NOAH_HOST_RESIZE
+    if ( e->size().width() != e->oldSize().width() )
+        triggerUpdate();        /* the contents' width, for the scroll bar */
+#endif
 }
 
 void NMSearchResult::updateStateLabel()

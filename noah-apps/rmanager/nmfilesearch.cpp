@@ -25,6 +25,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef NOAH_HOST_ROOTFS
+#include <qpe/noahfileops.h>
+#endif
 
 NMFileSearch::NMFileSearch( QWidget * parent, const char * name, bool modal, WFlags f )
     : NMQDialog( parent, name, modal, f, TRUE ),     // vendor: hasTaskBar = TRUE
@@ -80,6 +83,24 @@ void NMFileSearch::search( QString keyword )
                                    QString( "[%1%2]" ).arg( letter, 0 ).arg( letter.lower(), 0 ) );
     }
 
+#ifdef NOAH_HOST_ROOTFS
+    QStringList roots;
+    if ( m_searchDir.compare( QString( "/mnt" ) ) == 0 )
+        roots << "/mnt/mmc/" << "/mnt/UsrDisk/";
+    else
+        roots << m_searchDir;
+    for ( QStringList::Iterator r = roots.begin(); r != roots.end(); ++r ) {
+        QStringList found = noahFind( *r, "*" + keyword + "*" );
+        for ( QStringList::Iterator f = found.begin(); f != found.end(); ++f ) {
+            // The roots of the two storage areas are not results.
+            if ( *f == "/mnt/UsrDisk/" || *f == "/mnt/mmc/"
+                 || *f == "/mnt/UsrDisk" || *f == "/mnt/mmc" )
+                continue;
+            m_found = TRUE;
+            m_pResult->insertItem( *f );
+        }
+    }
+#else
     QString cmd = QString( "find %1 -name \"*%2*\"" ).arg( m_searchDir, 0 ).arg( keyword, 0 );
     if ( m_searchDir.compare( QString( "/mnt" ) ) == 0 )
         cmd = QString( "find /mnt/mmc/ /mnt/UsrDisk/ -name \"*%1*\"" ).arg( keyword, 0 );
@@ -118,6 +139,7 @@ void NMFileSearch::search( QString keyword )
         memset( line, 0, 0xff );
     }
     pclose( fp );
+#endif
 }
 
 void NMFileSearch::showResult()
@@ -136,11 +158,18 @@ void NMFileSearch::showResult()
     // vtable slot 139, via m_pResult+0xd8) -- also right after creating the
     // dialog (the create path jumps back to this call at 0x42c924).
     m_pResult->m_pView->clear();
+#ifdef NOAH_HOST_ROOTFS
+    m_pResult->m_pView->noahForgetClick();
+#endif
     m_found = FALSE;
 
     QPainter p( this );
     QPixmap pix( QPEApplication::qpeDir() + "pics/np1000/systemsettings/tis_1.png", 0, QPixmap::Auto );
+#ifdef NOAH_HOST_RESIZE
+    int x = ( width() - pix.width() ) / 2;
+#else
     int x = ( 320 - pix.width() ) / 2;
+#endif
     p.drawPixmap( x, 60, pix, 0, 0, -1, -1 );
     p.drawText( x + 60, 88, gbkString( "\xcb\xd1\xcb\xf7\xd6\xd0..." ), -1 );        // 搜索中...
     p.drawText( x + 60, 110, gbkString( "\xc7\xeb\xc9\xd4\xba\xf2..." ), -1 );      // 请稍候...
@@ -174,7 +203,11 @@ void NMFileSearch::paintEvent( QPaintEvent * e )
 {
     QWidget::paintEvent( e );
     QPainter p( this );
+#ifdef NOAH_HOST_RESIZE
+    p.drawText( m_pLineEdit->x(), m_pLineEdit->y() - 6, tr( "Input:" ), -1 );   // above the field
+#else
     p.drawText( 18, 26, tr( "Input:" ), -1 );
+#endif
 }
 
 #include "nmfilesearch.moc"

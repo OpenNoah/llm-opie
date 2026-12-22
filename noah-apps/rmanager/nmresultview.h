@@ -36,6 +36,11 @@ public:
     QString nameFilter() const;
     void setNameFilter( const QString & nameFilter );
 
+#ifdef NOAH_HOST_ROOTFS
+    /* its item is gone (see NMFileView::generateDir) */
+    void noahForgetClick() { m_lastClicked = 0; }
+#endif
+
 public slots:
     // Vendor slot table (14 entries, staticMetaObject @0x440b08: new_metadata(14),
     // access [2]*8 + [1]*6): the first eight public, the last six protected.
