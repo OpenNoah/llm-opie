@@ -691,6 +691,11 @@ QString Global::Np1000_mmc_fat_check()
        pX==1&&p5==0 paths, returning the sret object unconstructed
        (the caller then reads uninitialized stack). Reproduced exactly
        by omitting the return; do not "fix" it. */
+#ifdef NOAH_HOST_PORT
+    /* Host builds: falling off is undefined to the host compiler (it may
+       run into the next function); a null name instead. */
+    return QString::null;
+#endif
 }
 
 /*
