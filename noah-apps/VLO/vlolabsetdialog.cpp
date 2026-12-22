@@ -90,7 +90,7 @@ vloLabSetDialog::vloLabSetDialog(QWidget* parent, const char* name)
     lbl->setGeometry(10, 8, w * 2, h);
     m_editIntro = new QLineEdit(this);
     m_editIntro->setGeometry(lbl->x() + lbl->width() + 5, 8,
-                             width() - lbl->x() - lbl->width() - 19, h + 4);
+                             width() - lbl->x() - lbl->width() - 20, h + 4);
 
     int y = h + 18;
     lbl = new QLabel(tr("X:"), this);
@@ -107,7 +107,7 @@ vloLabSetDialog::vloLabSetDialog(QWidget* parent, const char* name)
     m_editLineWidth->setGeometry(lbl->x() + lbl->width(), lbl->y(), m_editX->width(), h + 4);
 
     y = h + 10 + y;
-    lbl = new QLabel(tr("\xcb\xd9\xb6\xc8: \xc2\xfd" /* GBK "速度: 慢" */), this);
+    lbl = new QLabel(tr("\xcb\xd9\xb6\xc8:  \xc2\xfd" /* GBK "速度:  慢" */), this);
     lbl->setGeometry(10, y, w * 2 + w, h);
     /* starts at the uninitialised m_iSuDu; setValue below (vendor code) */
     m_slider = new QSlider(0, 10, 1, m_iSuDu, QSlider::Horizontal, this);

@@ -557,7 +557,7 @@ double VLOKernelLight::calOutputAngle5(VLOKernelLine& line, double a)
     else
         mp = calMeetingPoint(line, d.m_e2);
     VLOPoint hit = vloHitPoint(this);
-    return vloAngle(hit.x - mp.x, -(hit.y - mp.y)) + (a - m_angle);
+    return vloAngle(mp.x - hit.x, -(mp.y - hit.y)) + (a - m_angle);
 }
 
 double VLOKernelLight::calOutputAngle(VLOKernelLine& line, double a)
