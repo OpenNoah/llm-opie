@@ -2,6 +2,7 @@
 #
 #   make            build libreadafter.so (MIPS toolchain on PATH, or TC=<prefix>)
 #   make check      compare NEEDED, SONAME, RPATH, exports and imports with the vendor library
+#   make sizecheck  the apps' header reserves enough room for the classes (also in check)
 #   make sweep      strict fdiff of every exported function against the vendor
 #   make fd F=sym   strict fdiff of one function
 #
@@ -43,7 +44,13 @@ $(TARGET): $(OBJS)
 	$(TC)g++ -shared -nodefaultlibs -o $@ $(OBJS) -Wl,--no-as-needed -Wl,-rpath,$(RPATH) \
 		-L$(LIBDIR) -L$(SYSLIB) -L$(USRLIB) -L$(QTDIR)/lib $(LIBS)
 
-check: $(TARGET)
+# The apps' header must reserve at least the real classes' sizes (see sizecheck.cpp).
+HOSTCXX  ?= g++
+sizecheck:
+	@$(TC)g++ $(CXXFLAGS) $(DEFINES) $(INCPATH) -fsyntax-only sizecheck.cpp && echo "sizes (target): ok"
+	@$(HOSTCXX) -m64 -std=gnu++98 -fpermissive $(CXXFLAGS) $(DEFINES) $(INCPATH) -fsyntax-only sizecheck.cpp && echo "sizes (64-bit): ok"
+
+check: $(TARGET) sizecheck
 	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d $(TARGET) | grep -E 'NEEDED|SONAME|RPATH' | sed 's/.*(//' > needed.ours
 	@$(TC)readelf -d $(VENDOR) | grep -E 'NEEDED|SONAME|RPATH' | sed 's/.*(//' > needed.vendor
@@ -66,4 +73,4 @@ fd: $(TARGET)
 clean:
 	rm -f $(OBJS) moc_*.cpp $(TARGET) needed.* exports.* imports.*
 
-.PHONY: all check sweep fd clean
+.PHONY: all check sizecheck sweep fd clean

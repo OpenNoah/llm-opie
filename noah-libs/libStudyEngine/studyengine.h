@@ -16,7 +16,7 @@ public:
     StudyWordList(QString word, unsigned int index, QWidget *parent = 0,
                   const char *name = 0, WFlags f = 0, bool hasTaskBar = FALSE);
 private:
-    char m_priv[236 - sizeof(NMQWidget)];
+    char m_priv[236 / 4 * sizeof(void *) - sizeof(NMQWidget)];
 };
 
 #endif

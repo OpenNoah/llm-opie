@@ -82,7 +82,7 @@ private:
     QLabel *m_label;                /* +0x104 */
 #else
 private:
-    char m_priv[264 - sizeof(NMQDialog)];
+    char m_priv[264 / 4 * sizeof(void *) - sizeof(NMQDialog)];
 #endif
 };
 

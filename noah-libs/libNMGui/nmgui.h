@@ -48,7 +48,7 @@ public:
     void procScrollScreen(NMQTextView *view, TTSPlayer *player);
     void stopTimer();
 private:
-    char m_priv[56 - sizeof(QObject)];
+    char m_priv[56 / 4 * sizeof(void *) - sizeof(QObject)];
 signals:
     void finishAutoScreen();
 };

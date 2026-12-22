@@ -72,7 +72,7 @@ public:
     void resetCommonText();
 #endif
 private:
-    char m_priv[164 - sizeof(QWidget)];
+    char m_priv[164 / 4 * sizeof(void *) - sizeof(QWidget)];
 };
 
 /* QListBox with item ids (200 bytes). */
@@ -85,7 +85,7 @@ public:
     int ID(const QListBoxItem *item);
     void clear();
 private:
-    char m_priv[200 - sizeof(QListBox)];
+    char m_priv[200 / 4 * sizeof(void *) - sizeof(QListBox)];
 };
 
 /* Footer bar holding icon buttons (160 bytes). */
@@ -97,7 +97,7 @@ public:
     void setAlignment(Qt::AlignmentFlags align);
     void addButton(QWidget *button);
 private:
-    char m_priv[160 - sizeof(QWidget)];
+    char m_priv[160 / 4 * sizeof(void *) - sizeof(QWidget)];
 };
 
 /* Three-state icon button (184 bytes). */
@@ -114,7 +114,7 @@ public:
     void changeButtonFlag(E_ButtonFlag flag);
 #endif
 private:
-    char m_priv[184 - sizeof(QWidget)];
+    char m_priv[184 / 4 * sizeof(void *) - sizeof(QWidget)];
 signals:
     void clicked(E_ButtonFlag, E_ButtonClickState);
 };
@@ -128,7 +128,7 @@ public:
     void setFunction(E_MainfunFlag flag, int index, const QString &text,
                      const char *icon, const char *iconOn);
 private:
-    char m_priv[240 - sizeof(QWidget)];
+    char m_priv[240 / 4 * sizeof(void *) - sizeof(QWidget)];
 signals:
     void clicked(int);
 };
