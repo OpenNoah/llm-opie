@@ -29,7 +29,7 @@ int ReadVar(DecodeInitFunc init, FILE *fp, struct HfmCode *table, unsigned int c
 {
     unsigned char cur;
     unsigned int code;
-    int n;
+    unsigned int n;
     unsigned char ch;
 
     if (!ctx->inited) {
@@ -337,7 +337,7 @@ int ReadINT(FILE *fp, struct DecodeContext *ctx, unsigned int nbits, unsigned ch
         acc = acc * 2;
         acc = (unsigned char)((cur & (int)pow(2.0, ctx->bit)) >> ctx->bit) + acc;
         i++;
-        if ((int)(i - r) >= 0 && ((i - r) & 7) == 0) {
+        if ((int)i - (int)r >= 0 && ((i - r) & 7) == 0) {
             b = (unsigned char)((unsigned char)(unsigned int)pow(2.0, i) - 1) & acc;
             memcpy(out + (size - n) - 1, &b, 1);
             n++;
@@ -388,7 +388,7 @@ int ReadFlagAndINT(FILE *fp, struct DecodeContext *ctx, unsigned int nbits, unsi
     unsigned int n;
     unsigned int nbytes;
     unsigned char acc;
-    unsigned char cur;
+    char cur;
     unsigned char ch;
     unsigned int r;
 
@@ -416,10 +416,7 @@ int ReadFlagAndINT(FILE *fp, struct DecodeContext *ctx, unsigned int nbits, unsi
             cur = ctx->buf[ctx->pos];
         }
         acc = acc * 2;
-        /* Residual: the vendor loads cur with lbu, gcc gives lb here (it narrows the
-           AND to char). Only the low 8 bits of the AND are kept (sll/sra 24 follow),
-           and they do not depend on how cur is extended: same result. */
-        acc = (unsigned char)((unsigned char)(char)((char)pow(2.0, ctx->bit) & cur) >> ctx->bit) + acc;
+        acc = (unsigned char)((unsigned char)(cur & (char)pow(2.0, ctx->bit)) >> ctx->bit) + acc;
         ctx->bit--;
         i++;
         if (i == 1) {
@@ -551,7 +548,7 @@ char unzip_byte(unsigned char *table, unsigned char *data, unsigned int *bitpos)
         (*bitpos)++;
         k++;
         memcpy(&node, table + k * 6, 4);
-        memcpy(&node.offset, table + k * 6 + 4, 2);
+        memcpy(&node.offset, (void *)(table + k * 6) + 4, 2);
     }
     idx = node.offset + code - node.first;
     c = table[idx];

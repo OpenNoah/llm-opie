@@ -75,7 +75,8 @@ static const char unused_key_53[] = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghi
    to letters. */
 void PreprocHeadword(char *s)
 {
-    char code_value[13] = " oaaceien eai";      /* for codes 0x13..0x1f */
+    char code_value[13] = { ' ', 'o', 'a', 'a', 'c', 'e', 'i', 'e', 'n', ' ', 'e', 'a', 'i' };
+                                                /* for codes 0x13..0x1f */
     int i;
     int j;
     int k;
@@ -345,7 +346,7 @@ void PreprocHeadword(char *s)
             for (i = 0; i < len - 1; i++) {
                 c = s[i];
                 next = s[i + 1];
-                if (c == lead_a5[0] && next >= '@' && next < 'u') {
+                if (c == lead_a5[0] && (next >= '@' && next <= 't')) {
                     s[i] = '`';
                     s[i + 1] = a5_value[next - '@'];
                 }
@@ -582,7 +583,7 @@ void PreprocHeadword(char *s)
                     j--;
                     break;
                 default:
-                    if (!(sort_option & 0x10) && c >= '0' && c <= '9')
+                    if (!(sort_option & 0x10) && (c >= '0' && c <= '9'))
                         j--;
                 }
             }
@@ -842,8 +843,8 @@ int StartsWith(const char *s, const char *prefix)
 /* 1 if s ends with suffix, ignoring case. A NULL suffix matches. */
 int EndsWith(const char *s, const char *suffix)
 {
-    int len1;
-    int len2;
+    unsigned int len1;
+    unsigned int len2;
     int i;
     int j;
 
