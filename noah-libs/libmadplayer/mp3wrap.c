@@ -49,7 +49,13 @@ MP3_STATE struct mp3_filerange mp3_range;
 static int mp3_playing;			/* 1 while a playback thread owns the player */
 static pthread_t mp3_tid;
 static void (*mp3_callback)(int);	/* register_callback(0, cb): called with 0 at end */
+#ifdef NOAH_HOST_ROOTFS
+/* host builds: callers pass host paths under $NOAH_ROOTFS, longer */
+#include <limits.h>
+static char mp3_path[PATH_MAX] = "";
+#else
 static char mp3_path[256] = "";		/* input path ("/" for the buffer modes) */
+#endif
 
 /* Start and stop time strings ("HH:MM:SS.t") passed as madplay's -s and -t. The
  * defaults are the vendor's initial data. */
