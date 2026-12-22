@@ -163,7 +163,7 @@ FT_BEGIN_HEADER
   /* pointer is 32 bits wide; 32-bit words elsewhere (a macro, not a  */
   /* typedef: a new declaration would shift gcc 4.1's DECL_UIDs and   */
   /* with them the generated code, see notes 24)                      */
-#if FT_SIZEOF_LONG > 4
+#if FT_SIZEOF_LONG > 4 || defined( _WIN64 )
 #define MTF_RANGE_FLAG  FT_ULong
 #else
 #define MTF_RANGE_FLAG  FT_Pointer

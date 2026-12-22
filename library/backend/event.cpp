@@ -64,9 +64,9 @@ static void write( QString& buf, const Event::RepeatPattern &r )
     buf += " rhasenddate=\"" + QString::number( static_cast<int>( r.hasEndDate ) ) + "\"";
      if ( r.hasEndDate )
 	buf += " enddt=\""
-	       + QString::number( r.endDateUTC ? r.endDateUTC : time( 0 ) )
+	       + QString::number( (long)( r.endDateUTC ? r.endDateUTC : time( 0 ) ) )
 	       + "\"";
-    buf += " created=\"" + QString::number( r.createTime ) + "\"";
+    buf += " created=\"" + QString::number( (long)r.createTime ) + "\"";
 }
 
 Qtopia::UidGen Event::sUidGen( Qtopia::UidGen::Qtopia );
@@ -433,8 +433,8 @@ QMap<int, QString> Event::toMap() const
     if ( !notes().isEmpty() )
 	m.insert ( Note, notes() );
 
-    m.insert ( StartDateTime, QString::number( TimeConversion::toUTC( start() ) ) );
-    m.insert ( EndDateTime, QString::number( TimeConversion::toUTC( end() ) ) );
+    m.insert ( StartDateTime, QString::number( (long)TimeConversion::toUTC( start() ) ) );
+    m.insert ( EndDateTime, QString::number( (long)TimeConversion::toUTC( end() ) ) );
     m.insert ( DatebookType, QString::number( (int)type() ) );
     m.insert ( HasAlarm, ( hasAlarm() ? "1" : "0" ) );
     m.insert ( SoundType, QString::number( (int)alarmSound() ) );
@@ -444,7 +444,7 @@ QMap<int, QString> Event::toMap() const
     m.insert ( RepeatPatternPosition, QString::number( repeatPattern().position ) );
     m.insert ( RepeatPatternDays, QString::number( repeatPattern().days ) );
     m.insert ( RepeatPatternHasEndDate, QString::number( static_cast<int>( repeatPattern().hasEndDate ) ) );
-    m.insert ( RepeatPatternEndDate, QString::number( repeatPattern().endDateUTC ) );
+    m.insert ( RepeatPatternEndDate, QString::number( (long)repeatPattern().endDateUTC ) );
 
     m.insert( DatebookUid, QString::number( uid()) );
 
@@ -734,11 +734,11 @@ void Event::save( QString& buf )
 	write( buf, pattern );
 
     buf += " start=\""
-	   + QString::number( startUTC )
+	   + QString::number( (long)startUTC )
 	   + "\"";
 
     buf += " end=\""
-	   + QString::number( endUTC )
+	   + QString::number( (long)endUTC )
 	   + "\"";
 
     if ( !note.isEmpty() )

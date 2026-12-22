@@ -50,6 +50,9 @@
 #ifdef NOAH_HOST_ROOTFS
 #include <sys/statvfs.h>
 #endif
+#ifdef _WIN32
+#include "noahposix.h"
+#endif
 #include <sys/wait.h>
 #include <sys/types.h>
 #include <fcntl.h>
@@ -1165,7 +1168,12 @@ void Global::invoke(const QString &c)
         if ( ::pipe ( pfd ) < 0 )
             pfd [0] = pfd [1] = -1;
 
+#ifdef _WIN32
+        /* no fork(): starts it, or says at once that it cannot */
+        pid_t pid = noah_spawn ( qpeDir ( ) + "/bin/" + args [0], (char * const *) args );
+#else
         pid_t pid = ::fork ( );
+#endif
 
         if ( pid == 0 ) { // child
             for ( int fd = 3; fd < 100; fd++ ) {

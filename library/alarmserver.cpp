@@ -138,7 +138,7 @@ static void saveState()
 
 		QListIterator<timerEventItem> it( timerEventList );
 		for ( ; *it; ++it ) {
-			ds << it.current()->UTCtime;
+			ds << (long)it.current()->UTCtime;
 			ds << it.current()->channel;
 			ds << it.current()->message;
 			ds << it.current()->data;
@@ -170,7 +170,13 @@ void AlarmServer::initialize()
 		QDataStream ds( &savefile );
 		while ( !ds.atEnd() ) {
 			timerEventItem *newTimerEventItem = new timerEventItem;
+#ifdef _WIN32	/* time_t is no long there */
+			long UTCtime = 0;
+			ds >> UTCtime;
+			newTimerEventItem->UTCtime = UTCtime;
+#else
 			ds >> newTimerEventItem->UTCtime;
+#endif
 			ds >> newTimerEventItem->channel;
 			ds >> newTimerEventItem->message;
 			ds >> newTimerEventItem->data;

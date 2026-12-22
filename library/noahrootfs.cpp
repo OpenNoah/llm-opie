@@ -68,8 +68,36 @@ static int deviceRootAt( const QString &s, int at )
     return 0;
 }
 
+#ifdef _WIN32
+/* The device's directory links, which a Windows copy of the root does not
+ * have: the place each leads to. */
+static QString followLinks( const QString &p )
+{
+    static const char *const links[][2] = {
+        { "/mnt/ProgFS", "/opt" },
+        { "/mnt/Settings", "/Settings" },
+        { "/opt/QtPalmtop/data", "/mnt/Data" },
+        { "/opt/QtPalmtop/Settings", "/Settings" },
+        { "/Settings/np1000", "/opt/QtPalmtop/pics/np1000" },
+        { "/opt/QtPalmtop/pics/np1000.bak", "/opt/QtPalmtop/pics/np1000" },
+    };
+    QString s = p;
+    int i;
+    while ( ( i = s.find( "//" ) ) >= 0 )       /* qpeDir() + "/pics" */
+        s.remove( i, 1 );
+    for ( i = 0; i < (int)( sizeof( links ) / sizeof( links[0] ) ); i++ )
+        if ( startsWithDir( s, 0, links[i][0] ) )
+            s = links[i][1] + s.mid( strlen( links[i][0] ) );
+    return s;
+}
+#endif
+
 static QString mapPath( const QString &p )
 {
+#ifdef _WIN32
+    if ( deviceRootAt( p, 0 ) )
+        return QString( rootfs() ) + followLinks( p );
+#endif
     if ( deviceRootAt( p, 0 ) )
         return QString( rootfs() ) + p;
     return p;
