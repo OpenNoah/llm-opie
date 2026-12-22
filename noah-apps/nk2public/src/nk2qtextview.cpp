@@ -388,18 +388,6 @@ QStyleSheet* NK2QTextView::styleSheet() const
 }
 
 /*!
-  Sets the style sheet of the view.
-
-  \sa styleSheet()
-*/
-void NK2QTextView::setStyleSheet( QStyleSheet* styleSheet )
-{
-    d->sheet_ = styleSheet;
-    viewport()->update();
-}
-
-
-/*!
   Returns the current mime source factory  for the view.
 
   \sa setMimeSourceFactory()
@@ -427,6 +415,18 @@ QMimeSourceFactory* NK2QTextView::mimeSourceFactory() const
 void NK2QTextView::setMimeSourceFactory( QMimeSourceFactory* factory )
 {
     d->factory_ = factory;
+    viewport()->update();
+}
+
+
+/*!
+  Sets the style sheet of the view.
+
+  \sa styleSheet()
+*/
+void NK2QTextView::setStyleSheet( QStyleSheet* styleSheet )
+{
+    d->sheet_ = styleSheet;
     viewport()->update();
 }
 

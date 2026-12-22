@@ -21,13 +21,10 @@ void NK2SpinBox::textChanged()
     updateDisplay();
 }
 
-void NK2SpinBox::keyPressEvent(QKeyEvent *e)
+NK2SpinBox::NK2SpinBox(QWidget *parent, const char *name)
+    : QSpinBox(parent, name)
 {
-    if (!e)
-        return;
-    if (e->key() == Key_Enter)
-        updateDisplay();
-    QSpinBox::keyPressEvent(e);
+    initUI();
 }
 
 void NK2SpinBox::resizeEvent(QResizeEvent *)
@@ -86,8 +83,11 @@ NK2SpinBox::NK2SpinBox(int minValue, int maxValue, int step, QWidget *parent,
     initUI();
 }
 
-NK2SpinBox::NK2SpinBox(QWidget *parent, const char *name)
-    : QSpinBox(parent, name)
+void NK2SpinBox::keyPressEvent(QKeyEvent *e)
 {
-    initUI();
+    if (!e)
+        return;
+    if (e->key() == Key_Enter)
+        updateDisplay();
+    QSpinBox::keyPressEvent(e);
 }

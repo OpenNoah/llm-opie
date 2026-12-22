@@ -126,12 +126,13 @@ public:
     QString	text() const;
     void	setText( const QString &);
 
-    // RE: vendor delta: icon() and iconPixmap() are gone.
+    Icon	icon() const;
 
     // ### the next four functions will probably be renamed in 3.0.
     void	setIcon( Icon );
     void	setIcon( const QPixmap & );
 
+    const QPixmap *iconPixmap() const;
     void	setIconPixmap( const QPixmap & );
 
     QString	buttonText( int button ) const;
@@ -150,6 +151,9 @@ public:
     void	setBackgroundPixmap( const QPixmap & );
     static void setCloseTime( int ms );
     static int s_iCloseTime;
+    // RE: vendor delta: does nothing (nothing calls it; other apps' copies of the class
+    // have the same empty function).
+    static void setPixmap( const QPixmap & );
 
 protected:
     void	resizeEvent( QResizeEvent * );

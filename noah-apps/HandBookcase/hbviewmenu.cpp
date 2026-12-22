@@ -26,18 +26,6 @@ void HBViewMenu::showEvent(QShowEvent *e)
     NK2Window::showEvent(e);
 }
 
-void HBViewMenu::initTitleWidgets()
-{
-    m_btnSearch = new NK2SkinButton(customBar(), hbLoadPixmap(QString("search")),
-                                    hbLoadPixmap(QString("search_clk")),
-                                    hbLoadPixmap(QString("search_gry")), QString(""));
-    connect(m_btnSearch, SIGNAL(clicked()), this, SLOT(procBtnSearchClicked()));
-    m_btnUp = new NK2SkinButton(customBar(), hbLoadPixmap(QString("up")),
-                                hbLoadPixmap(QString("up_clk")),
-                                hbLoadPixmap(QString("up_gry")), QString(""));
-    connect(m_btnUp, SIGNAL(clicked()), this, SLOT(procBtnUpClicked()));
-}
-
 HBViewMenu::~HBViewMenu()
 {
     HBResult::freeWindow();
@@ -66,20 +54,23 @@ void HBViewMenu::enterDir(tagDirContentStruct *dir, const QString &select)
         path.insert(0, QString("/"));
     if (path == m_curDir)
         return;
-    QPixmap *pix = dir->hasFolders ? &m_folderPix : &m_filePix;
+    QPixmap *pix = &m_folderPix;
+    if (!dir->hasFolders)
+        pix = &m_filePix;
     NK2WaitDialog *wait = new NK2WaitDialog(QString(""), this, "WaitDlg");
     wait->start();
     qApp->processEvents();
     m_list->clear();
     QListViewItem *current = 0;
+    QListViewItem *after = 0;
     if (path != "/") {
         current = new QListViewItem(m_list, QString(".."), QString("%1,%2").arg(-1).arg(-1));
         current->setPixmap(0, m_folderPix);
+        after = current;
     }
     if (dir->count) {
         ulong offset = (ulong)-1;
         ulong size = (ulong)-1;
-        QListViewItem *after = current;
         for (ulong i = 0; ; i++) {
             if (!dir->hasFolders) {
                 size = dir->items[i].size;
@@ -127,16 +118,56 @@ void HBViewMenu::enterDir(const QString &path, const QString &select)
     }
 }
 
-void HBViewMenu::procBtnUpClicked()
+void HBViewMenu::procItemClicked(QListViewItem *item)
 {
-    if (m_curDir == "/")
+    if (!item)
         return;
     QString dir(m_curDir);
-    QString select = QString::null;
-    int pos = dir.findRev("/");
-    select = dir.right(dir.length() - pos - 1);
-    dir.truncate(pos);
-    enterDir(dir, select);
+    QString name = item->text(0);
+    QString index = item->text(1);
+    tagFileItemStruct file;
+    int pos = index.find(QChar(','));
+    if (pos < 0) {
+        file.offset = index.toUInt();
+        file.size = (ulong)-1;
+    } else {
+        file.offset = index.left(pos).toUInt();
+        file.size = index.right(index.length() - pos - 1).toUInt();
+    }
+    if (file.offset == (ulong)-1) {
+        QString select(QString::null);
+        if (name == "..") {
+            int p = dir.findRev("/");
+            select = dir.right(dir.length() - p - 1);
+            dir.truncate(p);
+            if (dir.isEmpty())
+                dir = "/";
+        } else {
+            if (dir.right(1) != "/")
+                dir += QString("/");
+            dir += name;
+        }
+        enterDir(dir, select);
+    } else {
+        HBResult::setTextPosition(0);
+        NK2Config *cfg = new NK2Config(g_strBookmarkName);
+        name = QString("%1,%2").arg(file.offset).arg(file.size);
+        if (!cfg->groupIsEmpty(name)) {
+            HBReadHitDialog *dlg = new HBReadHitDialog(this, 0);
+            if (dlg->exec() == 1) {
+                tagFileItemStruct mark = HBBookmark::selectFromBook(name, this);
+                if (mark.offset != (ulong)-1)
+                    file = mark;
+            }
+            delete dlg;
+            showMaximized();
+            setActiveWindow();
+        }
+        delete cfg;
+        if (file.offset != (ulong)-1) {
+            HBResult::showWindow(QString(""), file, this, 0);
+        }
+    }
 }
 
 void HBViewMenu::keyPressEvent(QKeyEvent *e)
@@ -179,6 +210,18 @@ void HBViewMenu::initUI()
     m_curDir = "";
     enterDir(QString("/"), QString::null);
     showMaximized();
+}
+
+void HBViewMenu::initTitleWidgets()
+{
+    m_btnSearch = new NK2SkinButton(customBar(), hbLoadPixmap(QString("search")),
+                                    hbLoadPixmap(QString("search_clk")),
+                                    hbLoadPixmap(QString("search_gry")), QString(""));
+    connect(m_btnSearch, SIGNAL(clicked()), this, SLOT(procBtnSearchClicked()));
+    m_btnUp = new NK2SkinButton(customBar(), hbLoadPixmap(QString("up")),
+                                hbLoadPixmap(QString("up_clk")),
+                                hbLoadPixmap(QString("up_gry")), QString(""));
+    connect(m_btnUp, SIGNAL(clicked()), this, SLOT(procBtnUpClicked()));
 }
 
 HBViewMenu::HBViewMenu(const QString &title, QWidget *parent, const char *name)
@@ -257,54 +300,14 @@ void HBViewMenu::procBtnSearchClicked()
     }
 }
 
-void HBViewMenu::procItemClicked(QListViewItem *item)
+void HBViewMenu::procBtnUpClicked()
 {
-    if (!item)
+    if (m_curDir == "/")
         return;
     QString dir(m_curDir);
-    QString name = item->text(0);
-    QString index = item->text(1);
-    tagFileItemStruct file;
-    int pos = index.find(QChar(','));
-    if (pos < 0) {
-        file.offset = index.toUInt();
-        file.size = (ulong)-1;
-    } else {
-        file.offset = index.left(pos).toUInt();
-        file.size = index.right(index.length() - pos - 1).toUInt();
-    }
-    if (file.offset == (ulong)-1) {
-        QString select(QString::null);
-        if (name == "..") {
-            int p = dir.findRev("/");
-            select = dir.right(dir.length() - p - 1);
-            dir.truncate(p);
-            if (dir.isEmpty())
-                dir = "/";
-        } else {
-            if (dir.right(1) != "/")
-                dir += QString("/");
-            dir += name;
-        }
-        enterDir(dir, select);
-    } else {
-        HBResult::setTextPosition(0);
-        NK2Config *cfg = new NK2Config(g_strBookmarkName);
-        name = QString("%1,%2").arg(file.offset).arg(file.size);
-        if (!cfg->groupIsEmpty(name)) {
-            HBReadHitDialog *dlg = new HBReadHitDialog(this, 0);
-            if (dlg->exec() == 1) {
-                tagFileItemStruct mark = HBBookmark::selectFromBook(name, this);
-                if (mark.offset != (ulong)-1)
-                    file = mark;
-            }
-            delete dlg;
-            showMaximized();
-            setActiveWindow();
-        }
-        delete cfg;
-        if (file.offset != (ulong)-1) {
-            HBResult::showWindow(QString(""), file, this, 0);
-        }
-    }
+    QString select = QString::null;
+    int pos = dir.findRev("/");
+    select = dir.right(dir.length() - pos - 1);
+    dir.truncate(pos);
+    enterDir(dir, select);
 }

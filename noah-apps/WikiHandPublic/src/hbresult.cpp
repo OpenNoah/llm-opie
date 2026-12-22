@@ -100,6 +100,37 @@ int HBResult::resumeSearchResult(ulong index)
     return 1;
 }
 
+void HBResult::loadConfig()
+{
+    if (m_type == EIT_CONTENT) {
+        // txtview's settings
+        char name[6];      // RE: 6 or 7 (the vendor's stack layout); "bg_%02d" fits
+        NK2Config cfg(QString("/Settings/txtview/option.conf"));
+        cfg.setGroup(QString("Font"));
+        s_dwCurFontSize = cfg.readNumEntry(QString("FontSize"), 16);
+        int color = cfg.readNumEntry(QString("FontColor"), -1);
+        int bg = cfg.readNumEntry(QString("Background"), 0);
+        sprintf(name, "bg_%02d", bg);
+        QString path = QString(getenv("OPIEDIR")) + "/pics/np1000/txtview/";
+        QPixmap pix = hbLoadPixmap(path, QString(name));
+        QBrush brush(m_textView->paper());
+        if (pix.isNull()) {
+            pix = QPixmap(320, 240);
+            pix.fill(colorGroup().background());
+        }
+        brush.setPixmap(pix);
+        m_textView->setPaper(brush);
+        if (color != -1) {
+            QColorGroup cg(m_textView->paperColorGroup());
+            cg.setColor(QColorGroup::Text, QColor((QRgb)color));
+            m_textView->setPaperColorGroup(cg);
+        }
+        changeTextViewFont();
+    } else {
+        changeTextViewFont();
+    }
+}
+
 void HBResult::freeWindow()
 {
     if (s_pWinList) {
@@ -167,6 +198,11 @@ void HBResult::enableTitleButtons()
 void HBResult::showAndActive()
 {
     setActiveWindow();
+}
+
+// RE: vendor: empty, nothing calls it (the 8 bytes after showAndActive; name ours)
+void HBResult::reserved()
+{
 }
 
 void HBResult::procPageUp()
@@ -551,37 +587,6 @@ void HBResult::handleTextSelected(const QString &text, const QRect &rect, const 
             m_translateWord = word;
             QTimer::singleShot(0, this, SLOT(procTranslate()));
         }
-    }
-}
-
-void HBResult::loadConfig()
-{
-    if (m_type == EIT_CONTENT) {
-        // txtview's settings
-        char name[6];      // RE: 6 or 7 (the vendor's stack layout); "bg_%02d" fits
-        NK2Config cfg(QString("/Settings/txtview/option.conf"));
-        cfg.setGroup(QString("Font"));
-        s_dwCurFontSize = cfg.readNumEntry(QString("FontSize"), 16);
-        int color = cfg.readNumEntry(QString("FontColor"), -1);
-        int bg = cfg.readNumEntry(QString("Background"), 0);
-        sprintf(name, "bg_%02d", bg);
-        QString path = QString(getenv("OPIEDIR")) + "/pics/np1000/txtview/";
-        QPixmap pix = hbLoadPixmap(path, QString(name));
-        QBrush brush(m_textView->paper());
-        if (pix.isNull()) {
-            pix = QPixmap(320, 240);
-            pix.fill(colorGroup().background());
-        }
-        brush.setPixmap(pix);
-        m_textView->setPaper(brush);
-        if (color != -1) {
-            QColorGroup cg(m_textView->paperColorGroup());
-            cg.setColor(QColorGroup::Text, QColor((QRgb)color));
-            m_textView->setPaperColorGroup(cg);
-        }
-        changeTextViewFont();
-    } else {
-        changeTextViewFont();
     }
 }
 

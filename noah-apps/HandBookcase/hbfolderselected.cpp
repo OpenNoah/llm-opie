@@ -9,6 +9,15 @@
 #include <qpe/qpeapplication.h>
 #include "hbpublic.h"
 
+void HBFolderSelected::keyPressEvent(QKeyEvent *e)
+{
+    if (!e)
+        return;
+    if (e->key() == Key_Escape)
+        close();
+    NK2Window::keyPressEvent(e);
+}
+
 void HBFolderSelected::timerEvent(QTimerEvent *)
 {
     killTimers();
@@ -23,21 +32,8 @@ void HBFolderSelected::timerEvent(QTimerEvent *)
     m_listView->setSelected(m_listView->firstChild(), true);
 }
 
-void HBFolderSelected::keyPressEvent(QKeyEvent *e)
+HBFolderSelected::~HBFolderSelected()
 {
-    if (!e)
-        return;
-    if (e->key() == Key_Escape)
-        close();
-    NK2Window::keyPressEvent(e);
-}
-
-void HBFolderSelected::procItemClicked(QListViewItem *item)
-{
-    if (!item)
-        return;
-    m_selected = item->text(0);
-    close();
 }
 
 void HBFolderSelected::procOkClicked()
@@ -93,6 +89,10 @@ QString HBFolderSelected::selected(const QStringList &list, QWidget *parent)
     return folder;
 }
 
-HBFolderSelected::~HBFolderSelected()
+void HBFolderSelected::procItemClicked(QListViewItem *item)
 {
+    if (!item)
+        return;
+    m_selected = item->text(0);
+    close();
 }

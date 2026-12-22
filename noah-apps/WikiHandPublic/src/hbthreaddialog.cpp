@@ -79,29 +79,6 @@ HBThreadDialog::HBThreadDialog(QWidget *parent, const char *name)
     connect(m_timer, SIGNAL(timeout()), this, SLOT(updateInfo()));
 }
 
-void HBThreadDialog::run()
-{
-    // RE: vendor: a busy loop
-    while (s_running) {
-        if (++m_dots > 3)
-            m_dots = 1;
-        m_info = tr("Searching");
-        for (int i = 0; i < m_dots; i++)
-            m_info += QString(".");
-    }
-}
-
-static void *threadFunc(void *arg)
-{
-    s_finished = false;
-    usleep(1000);
-    if (arg)
-        ((HBThreadDialog *)arg)->run();
-    QApplication::sendEvent((HBThreadDialog *)arg, new QCloseEvent);   // RE: vendor: never deleted
-    s_finished = true;
-    pthread_exit(0);
-}
-
 HBThreadDialog::~HBThreadDialog()
 {
     s_running = false;
@@ -127,4 +104,27 @@ HBThreadDialog::~HBThreadDialog()
         delete m_timer;
         m_timer = 0;
     }
+}
+
+void HBThreadDialog::run()
+{
+    // RE: vendor: a busy loop
+    while (s_running) {
+        if (++m_dots > 3)
+            m_dots = 1;
+        m_info = tr("Searching");
+        for (int i = 0; i < m_dots; i++)
+            m_info += QString(".");
+    }
+}
+
+static void *threadFunc(void *arg)
+{
+    s_finished = false;
+    usleep(1000);
+    if (arg)
+        ((HBThreadDialog *)arg)->run();
+    QApplication::sendEvent((HBThreadDialog *)arg, new QCloseEvent);   // RE: vendor: never deleted
+    s_finished = true;
+    pthread_exit(0);
 }

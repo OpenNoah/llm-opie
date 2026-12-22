@@ -2,6 +2,7 @@
 
 #include "nk2skinbutton.h"
 #include <qpainter.h>
+#include <qimage.h>	// as in the VLE copy; also gives the vendor's QGList vtable copy
 #include <qpopupmenu.h>
 #include <qpalette.h>
 
@@ -43,9 +44,9 @@ void NK2SkinButton::setStretch(bool b)
     m_stretch = b;
 }
 
-bool NK2SkinButton::stretch() const
+bool NK2SkinButton::isCaptionButton() const
 {
-    return m_stretch;
+    return m_captionButton;
 }
 
 void NK2SkinButton::setCaptionButton(bool b)
@@ -53,9 +54,9 @@ void NK2SkinButton::setCaptionButton(bool b)
     m_captionButton = b;
 }
 
-bool NK2SkinButton::isCaptionButton() const
+bool NK2SkinButton::stretch() const
 {
-    return m_captionButton;
+    return m_stretch;
 }
 
 void NK2SkinButton::slotPressed()
@@ -68,62 +69,21 @@ void NK2SkinButton::slotReleased()
     setPixmap(m_pmNormal);
 }
 
-void NK2SkinButton::hide()
+NK2SkinButton::NK2SkinButton(QWidget *parent, const QIconSet &icons, const QString &text,
+                             bool stretch, const char *name)
+    : QPushButton(parent, name), m_text(text), m_stretch(stretch)
 {
-    QWidget::hide();
-    if (m_captionButton)
-        emit repaintTitleBar();
+    setIconSet(icons);
+    initVar();
 }
 
-void NK2SkinButton::show()
+NK2SkinButton::~NK2SkinButton()
 {
-    QWidget::show();
-    if (m_captionButton)
-        emit repaintTitleBar();
-}
-
-void NK2SkinButton::enabledChange(bool enabled)
-{
-    // Vendor: an enabled button gets the disabled picture and a disabled one the normal
-    // picture (drawButton paints pixmap(), which picks by state, so it does not show).
-    if (enabled)
-        setPixmap(m_pmDisabled);
-    else
-        setPixmap(m_pmNormal);
-    QButton::enabledChange(enabled);
-    if (m_captionButton)
-        emit repaintTitleBar();
-}
-
-void NK2SkinButton::drawButtonLabel(QPainter *p)
-{
-    QPushButton::drawButtonLabel(p);
-}
-
-void NK2SkinButton::setTextColor(const QColor &c)
-{
-    QPalette pal = palette();
-    pal.setColor(QColorGroup::Foreground, c);
-    setPalette(pal);
 }
 
 QString NK2SkinButton::text() const
 {
     return m_text;
-}
-
-void NK2SkinButton::setText(const QString &s)
-{
-    m_text = s;
-}
-
-QIconSet NK2SkinButton::iconSet() const
-{
-    QIconSet icons;
-    icons.setPixmap(m_pmNormal, QIconSet::Automatic, QIconSet::Normal);
-    icons.setPixmap(m_pmPressed, QIconSet::Automatic, QIconSet::Active);
-    icons.setPixmap(m_pmDisabled, QIconSet::Automatic, QIconSet::Disabled);
-    return icons;
 }
 
 void NK2SkinButton::setIconSet(const QPixmap &normal, const QPixmap &pressed,
@@ -136,15 +96,6 @@ void NK2SkinButton::setIconSet(const QPixmap &normal, const QPixmap &pressed,
         emit repaintTitleBar();
 }
 
-void NK2SkinButton::setIconSet(const QIconSet &icons)
-{
-    m_pmNormal = icons.pixmap(QIconSet::Automatic, QIconSet::Normal);
-    m_pmPressed = icons.pixmap(QIconSet::Automatic, QIconSet::Active);
-    m_pmDisabled = icons.pixmap(QIconSet::Automatic, QIconSet::Disabled);
-    if (m_captionButton)
-        emit repaintTitleBar();
-}
-
 void NK2SkinButton::click(QPoint p)
 {
     QPopupMenu *menu;
@@ -152,10 +103,6 @@ void NK2SkinButton::click(QPoint p)
         menu->exec(p);
     else
         emit clicked();
-}
-
-NK2SkinButton::~NK2SkinButton()
-{
 }
 
 void NK2SkinButton::drawButton(QPainter *p)
@@ -194,6 +141,29 @@ void NK2SkinButton::drawButton(QPainter *p)
     }
 }
 
+void NK2SkinButton::setIconSet(const QIconSet &icons)
+{
+    m_pmNormal = icons.pixmap(QIconSet::Automatic, QIconSet::Normal);
+    m_pmPressed = icons.pixmap(QIconSet::Automatic, QIconSet::Active);
+    m_pmDisabled = icons.pixmap(QIconSet::Automatic, QIconSet::Disabled);
+    if (m_captionButton)
+        emit repaintTitleBar();
+}
+
+QIconSet NK2SkinButton::iconSet() const
+{
+    QIconSet icons;
+    icons.setPixmap(m_pmNormal, QIconSet::Automatic, QIconSet::Normal);
+    icons.setPixmap(m_pmPressed, QIconSet::Automatic, QIconSet::Active);
+    icons.setPixmap(m_pmDisabled, QIconSet::Automatic, QIconSet::Disabled);
+    return icons;
+}
+
+void NK2SkinButton::setText(const QString &s)
+{
+    m_text = s;
+}
+
 void NK2SkinButton::initVar()
 {
     setPixmap(m_pmNormal);
@@ -219,10 +189,41 @@ NK2SkinButton::NK2SkinButton(QWidget *parent, const QPixmap &normal, const QPixm
     initVar();
 }
 
-NK2SkinButton::NK2SkinButton(QWidget *parent, const QIconSet &icons, const QString &text,
-                             bool stretch, const char *name)
-    : QPushButton(parent, name), m_text(text), m_stretch(stretch)
+void NK2SkinButton::setTextColor(const QColor &c)
 {
-    setIconSet(icons);
-    initVar();
+    QPalette pal = palette();
+    pal.setColor(QColorGroup::Foreground, c);
+    setPalette(pal);
+}
+
+void NK2SkinButton::drawButtonLabel(QPainter *p)
+{
+    QPushButton::drawButtonLabel(p);
+}
+
+void NK2SkinButton::enabledChange(bool enabled)
+{
+    // Vendor: an enabled button gets the disabled picture and a disabled one the normal
+    // picture (drawButton paints pixmap(), which picks by state, so it does not show).
+    if (enabled)
+        setPixmap(m_pmDisabled);
+    else
+        setPixmap(m_pmNormal);
+    QButton::enabledChange(enabled);
+    if (m_captionButton)
+        emit repaintTitleBar();
+}
+
+void NK2SkinButton::show()
+{
+    QWidget::show();
+    if (m_captionButton)
+        emit repaintTitleBar();
+}
+
+void NK2SkinButton::hide()
+{
+    QWidget::hide();
+    if (m_captionButton)
+        emit repaintTitleBar();
 }

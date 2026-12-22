@@ -21,6 +21,8 @@ public:
     ~NK2Dialog();
 
     // Unreferenced in the vendor binary (not in its dynamic symbol table).
+    void setCloseForAppQuit();
+    MyToolBar *customBar() const;
     void setChildNo(QWidget *w, long no);
 
     void setCentralWidget(QWidget *w);

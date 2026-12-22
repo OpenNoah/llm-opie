@@ -11,6 +11,10 @@
 static QRect s_geometry(73, 58, 167, 90);
 static QColor s_bgColor(Qt::white);
 
+HBReadHitDialog::~HBReadHitDialog()
+{
+}
+
 void HBReadHitDialog::keyPressEvent(QKeyEvent *e)
 {
     if (!e)
@@ -28,16 +32,6 @@ void HBReadHitDialog::keyPressEvent(QKeyEvent *e)
         else
             m_btnBegin->setDefault(true);
         break;
-    }
-}
-
-void HBReadHitDialog::incProgress()
-{
-    m_ticks++;
-    m_progress->setText(m_progress->text() += QString(">"));
-    if (m_ticks > 20) {
-        m_timer->stop();
-        reject();
     }
 }
 
@@ -70,6 +64,16 @@ void HBReadHitDialog::initUI()
     m_timer = new QTimer(this, 0);
     connect(m_timer, SIGNAL(timeout()), this, SLOT(incProgress()));
     m_timer->start(1000, false);
+}
+
+void HBReadHitDialog::incProgress()
+{
+    m_ticks++;
+    m_progress->setText(m_progress->text() += QString(">"));
+    if (m_ticks > 20) {
+        m_timer->stop();
+        reject();
+    }
 }
 
 HBReadHitDialog::HBReadHitDialog(QWidget *parent, const char *name)

@@ -14,9 +14,14 @@
 
 HBBookmark *HBBookmark::s_pWindow = 0;
 
-HBBookmark::~HBBookmark()
+void HBBookmark::showWindow(QWidget *parent)
 {
-    HBResult::freeWindow();
+    s_pWindow = new HBBookmark(parent, 0);
+    s_pWindow->exec(true);
+    if (s_pWindow) {
+        delete s_pWindow;
+        s_pWindow = 0;
+    }
 }
 
 void HBBookmark::procDelete()
@@ -111,30 +116,6 @@ void HBBookmark::loadBookmarks(const QString &group)
     setName("marklist");
 }
 
-void HBBookmark::procItemClicked(QListViewItem *item)
-{
-    if (!item)
-        return;
-    if (m_showingBooks) {
-        m_group = item->text(1);
-        loadBookmarks(m_group);
-        return;
-    }
-    long pos = item->text(1).toLong();
-    if (m_file.offset == (ulong)-1)
-        return;
-    m_config.write(QString::null);
-    sync();
-    HBResult::setTextPosition(pos);
-    if (m_selectMode) {
-        close();
-        return;
-    }
-    HBResult::showWindow(QString(""), m_file, this, 0);
-    m_config.reload();
-    loadBookmarks(m_group);
-}
-
 void HBBookmark::loadBookName()
 {
     m_titleButtons[2]->hide();
@@ -167,15 +148,10 @@ void HBBookmark::loadBookName()
     setName("bookmark");
 }
 
-void HBBookmark::keyPressEvent(QKeyEvent *e)
+HBBookmark::HBBookmark(QWidget *parent, const char *name)
+    : NK2Window(parent, "bookmark", 0, 0), m_group(""), m_selectMode(false)
 {
-    if (!e)
-        return;
-    if ((e->key() == Key_Escape || e->key() == Key_Return) && !m_showingBooks) {
-        loadBookName();
-        return;
-    }
-    NK2Window::keyPressEvent(e);
+    initUI();
 }
 
 void HBBookmark::procTitleButtonClicked()
@@ -263,6 +239,30 @@ void HBBookmark::initUI()
         loadBookName();
 }
 
+void HBBookmark::procItemClicked(QListViewItem *item)
+{
+    if (!item)
+        return;
+    if (m_showingBooks) {
+        m_group = item->text(1);
+        loadBookmarks(m_group);
+        return;
+    }
+    long pos = item->text(1).toLong();
+    if (m_file.offset == (ulong)-1)
+        return;
+    m_config.write(QString::null);
+    sync();
+    HBResult::setTextPosition(pos);
+    if (m_selectMode) {
+        close();
+        return;
+    }
+    HBResult::showWindow(QString(""), m_file, this, 0);
+    m_config.reload();
+    loadBookmarks(m_group);
+}
+
 HBBookmark::HBBookmark(const QString &group, QWidget *parent, const char *name)
     : NK2Window(parent, "bookmark", 0, 0), m_group(group), m_selectMode(true)
 {
@@ -283,18 +283,18 @@ tagFileItemStruct HBBookmark::selectFromBook(const QString &group, QWidget *pare
     return file;
 }
 
-HBBookmark::HBBookmark(QWidget *parent, const char *name)
-    : NK2Window(parent, "bookmark", 0, 0), m_group(""), m_selectMode(false)
+void HBBookmark::keyPressEvent(QKeyEvent *e)
 {
-    initUI();
+    if (!e)
+        return;
+    if ((e->key() == Key_Escape || e->key() == Key_Return) && !m_showingBooks) {
+        loadBookName();
+        return;
+    }
+    NK2Window::keyPressEvent(e);
 }
 
-void HBBookmark::showWindow(QWidget *parent)
+HBBookmark::~HBBookmark()
 {
-    s_pWindow = new HBBookmark(parent, 0);
-    s_pWindow->exec(true);
-    if (s_pWindow) {
-        delete s_pWindow;
-        s_pWindow = 0;
-    }
+    HBResult::freeWindow();
 }

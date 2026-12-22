@@ -71,46 +71,6 @@ void HBBookSelector::initTitleWidgets()
     connect(m_btnDelete, SIGNAL(clicked()), this, SLOT(delPackage()));
 }
 
-void HBBookSelector::initIconView()
-{
-    setFocusProxy(m_iconView);
-    m_iconView->setFrameStyle(0);
-    m_iconView->setShowToolTips(false);
-    m_iconView->setUpdatesEnabled(true);
-    m_iconView->setItemsMovable(false);
-    m_iconView->setAutoArrange(true);
-    m_iconView->setSelectionMode(QIconView::NoSelection);
-    m_iconView->setMargin(0);
-    m_iconView->setSpacing(10);
-    m_iconView->setSorting(false, true);
-    m_iconView->setWordWrapIconText(true);
-    QFontMetrics fm(m_iconView->font());
-    int w = fm.width(QTextCodec::codecForName("GBK")->toUnicode("国"));
-    m_iconView->setMaxItemWidth(w * 5);
-    connect(m_iconView, SIGNAL(clicked(QIconViewItem *)),
-            this, SLOT(procIconViewItemClicked(QIconViewItem *)));
-    connect(m_iconView, SIGNAL(returnPressed(QIconViewItem *)),
-            this, SLOT(procIconViewItemClicked(QIconViewItem *)));
-}
-
-bool HBBookSelector::addPackageToView(const QString &file)
-{
-    tagDataPackInfo info;
-    if (NK2_NOH_FileIsType(file.local8Bit(), NOH_DATA_BOOK, &info)) {
-        QByteArray data;
-        data.duplicate(info.title, info.titleSize);
-        QString name = QTextCodec::codecForName("GBK")->toUnicode(info.name);
-        NMQIconViewItem *item = new NMQIconViewItem(m_iconView, name, QPixmap(data));
-        item->setKey(file);
-        if (info.title) {
-            free(info.title);
-            info.title = 0;
-        }
-        return true;
-    }
-    return false;
-}
-
 void HBBookSelector::procOpenSelfIndexApp()
 {
     AppLnk lnk(QPEApplication::qpeDir() + "apps2/undisplay/" + "selfindex.desktop");
@@ -124,52 +84,6 @@ void HBBookSelector::procOpenSelfIndexApp()
         lnk.setIcon(QString("/opt/QtPalmtop/pics/np1000/HandBookcase/SELFINDEX"));
         Global::terminate(&lnk);
         Global::xxExecute(lnk.exec());
-    }
-}
-
-void HBBookSelector::loadData()
-{
-    m_iconView->clear();
-    QString value = m_config.readEntry(QString("PACK_NUM"));
-    bool ok = true;
-    int num = value.toInt(&ok);
-    QString key("");
-    int added = 0;
-    if (ok && num > 0) {
-        for (int i = 0; i < num; i++) {
-            key = QString("PACK%1").arg(i);
-            value = m_config.readEntry(key);
-            if (!value.isEmpty() && addPackageToView(value))
-                added++;
-        }
-    }
-    if (added <= 0)
-        QTimer::singleShot(100, this, SLOT(refreshPackages()));
-}
-
-void HBBookSelector::delPackage()
-{
-    QIconViewItem *item = m_iconView->currentItem();
-    if (item) {
-        QString text = item->text();
-        QString file = item->key();
-        if (NK2MessageBox::query(QString(""), tr("Do you want to delete this\nitem and its file?"),
-                                 tr("Yes"), tr("No"), this, 0)) {
-            int index = m_iconView->index(item);
-            QString key = QString("PACK%1").arg(index);
-            m_config.removeEntry(key);
-            m_iconView->takeItem(item);
-            delete item;
-            tagDataPackInfo info;
-            if (NK2_NOH_FileIsType(file.local8Bit(), NOH_DATA_BOOK, &info)) {
-                // RE: vendor: "_", the bookmark list is named with "_2_" (showMainWindow)
-                QDir dir;
-                dir.remove(HB_SETTINGS_PATH + QTextCodec::codecForName("GBK")->toUnicode(info.create)
-                           + "_" + QString::number(info.packSize) + ".conf", true);
-            }
-            QDir dir;
-            dir.remove(file, true);
-        }
     }
 }
 
@@ -215,6 +129,32 @@ void HBBookSelector::refreshPackages()
         NK2MessageBox::setCloseTime(5000);
         NK2MessageBox::information(this, QString::null, msg);
         close();
+    }
+}
+
+void HBBookSelector::delPackage()
+{
+    QIconViewItem *item = m_iconView->currentItem();
+    if (item) {
+        QString text = item->text();
+        QString file = item->key();
+        if (NK2MessageBox::query(QString(""), tr("Do you want to delete this\nitem and its file?"),
+                                 tr("Yes"), tr("No"), this, 0)) {
+            int index = m_iconView->index(item);
+            QString key = QString("PACK%1").arg(index);
+            m_config.removeEntry(key);
+            m_iconView->takeItem(item);
+            delete item;
+            tagDataPackInfo info;
+            if (NK2_NOH_FileIsType(file.local8Bit(), NOH_DATA_BOOK, &info)) {
+                // RE: vendor: "_", the bookmark list is named with "_2_" (showMainWindow)
+                QDir dir;
+                dir.remove(HB_SETTINGS_PATH + QTextCodec::codecForName("GBK")->toUnicode(info.create)
+                           + "_" + QString::number(info.packSize) + ".conf", true);
+            }
+            QDir dir;
+            dir.remove(file, true);
+        }
     }
 }
 
@@ -278,6 +218,46 @@ void HBBookSelector::addSelfIndexItem()
     item->setKey(s_selfIndexKey);
 }
 
+bool HBBookSelector::addPackageToView(const QString &file)
+{
+    tagDataPackInfo info;
+    if (NK2_NOH_FileIsType(file.local8Bit(), NOH_DATA_BOOK, &info)) {
+        QByteArray data;
+        data.duplicate(info.title, info.titleSize);
+        QString name = QTextCodec::codecForName("GBK")->toUnicode(info.name);
+        NMQIconViewItem *item = new NMQIconViewItem(m_iconView, name, QPixmap(data));
+        item->setKey(file);
+        if (info.title) {
+            free(info.title);
+            info.title = 0;
+        }
+        return true;
+    }
+    return false;
+}
+
+void HBBookSelector::initIconView()
+{
+    setFocusProxy(m_iconView);
+    m_iconView->setFrameStyle(0);
+    m_iconView->setShowToolTips(false);
+    m_iconView->setUpdatesEnabled(true);
+    m_iconView->setItemsMovable(false);
+    m_iconView->setAutoArrange(true);
+    m_iconView->setSelectionMode(QIconView::NoSelection);
+    m_iconView->setMargin(0);
+    m_iconView->setSpacing(10);
+    m_iconView->setSorting(false, true);
+    m_iconView->setWordWrapIconText(true);
+    QFontMetrics fm(m_iconView->font());
+    int w = fm.width(QTextCodec::codecForName("GBK")->toUnicode("国"));
+    m_iconView->setMaxItemWidth(w * 5);
+    connect(m_iconView, SIGNAL(clicked(QIconViewItem *)),
+            this, SLOT(procIconViewItemClicked(QIconViewItem *)));
+    connect(m_iconView, SIGNAL(returnPressed(QIconViewItem *)),
+            this, SLOT(procIconViewItemClicked(QIconViewItem *)));
+}
+
 HBBookSelector::HBBookSelector(const char *file, QWidget *parent, const char *name)
     : NK2Window(parent, "first", 0, 0)
 {
@@ -293,6 +273,26 @@ void HBBookSelector::addOnePackage(const QString &file)
         m_config.writeEntry(key, file);
         m_config.writeEntry(QString("PACK_NUM"), QString("%1").arg(n));
     }
+}
+
+void HBBookSelector::loadData()
+{
+    m_iconView->clear();
+    QString value = m_config.readEntry(QString("PACK_NUM"));
+    bool ok = true;
+    int num = value.toInt(&ok);
+    QString key("");
+    int added = 0;
+    if (ok && num > 0) {
+        for (int i = 0; i < num; i++) {
+            key = QString("PACK%1").arg(i);
+            value = m_config.readEntry(key);
+            if (!value.isEmpty() && addPackageToView(value))
+                added++;
+        }
+    }
+    if (added <= 0)
+        QTimer::singleShot(100, this, SLOT(refreshPackages()));
 }
 
 void HBBookSelector::procIconViewItemClicked(QIconViewItem *item)

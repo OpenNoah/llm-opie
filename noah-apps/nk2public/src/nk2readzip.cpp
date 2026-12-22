@@ -35,28 +35,47 @@ unsigned long NK2ReadZip::mread(void *buf, unsigned long len)
     return n;
 }
 
-int NK2ReadZip::isSpecialFile(const char *name, unsigned long *offset, unsigned long *size)
+// Binary search of the index; name with or without the leading '/'.
+int NK2ReadZip::findFile(const char *name, unsigned long *offset, unsigned long *size)
 {
-    if (strcmp(name, "/info.cfg") == 0 || strcmp(name, "info.cfg") == 0) {
-        *offset = m_head.info.infoOffset;
-        *size = m_head.info.infoSize;
-        return 1;
+    if (!m_map) {
+        m_error = 5;
+        return 0;
     }
-    if (strcmp(name, "/title.gif") == 0 || strcmp(name, "title.gif") == 0) {
-        *offset = m_head.info.titleOffset;
-        *size = m_head.info.titleSize;
-        return 1;
+    if (!name || !offset || !size) {
+        m_error = 7;
+        return 0;
     }
-    if (strcmp(name, "/topic.index/_0.cfs") == 0 || strcmp(name, "topic.index/_0.cfs") == 0) {
-        *offset = m_head.info.cfsOffset;
-        *size = m_head.info.cfsSize;
+    if (isSpecialFile(name, offset, size))
         return 1;
-    }
-    if (strcmp(name, "/topic.index/segments") == 0
-        || strcmp(name, "topic.index/segments") == 0) {
-        *offset = m_head.info.segmentsOffset;
-        *size = m_head.info.segmentsSize;
-        return 1;
+    int high = m_head.info.count - 1;
+    if (high >= 0) {
+        char path[1024];
+        memset(path, 0, sizeof(path));
+        int low = 0;
+        do {
+            int mid = (low + high) / 2;
+            NK2ZipEntry *e = &m_entries[mid];
+            strcpy(path, m_names + e->nameOffset);
+            if (path[0] != '/') {
+                m_error = 4;
+                return 0;
+            }
+            int r;
+            if (name[0] == '/')
+                r = strcmp(name, path);
+            else
+                r = strcmp(name, path + 1);
+            if (r == 0) {
+                *offset = e->offset;
+                *size = e->size;
+                return 1;
+            }
+            if (r < 0)
+                high = mid - 1;
+            else
+                low = mid + 1;
+        } while (low <= high);
     }
     return 0;
 }
@@ -107,10 +126,43 @@ int NK2ReadZip::readFile(unsigned long offset, unsigned long *size, char **buf)
     return 1;
 }
 
-int NK2ReadZip::loadData()
+bool NK2ReadZip::init()
 {
-    if (!m_map)
-        return 0;
+    m_map = (NK2DictMap *)malloc(sizeof(NK2DictMap));
+    if (!m_map) {
+        m_error = 6;
+        return false;
+    }
+    m_map->length = 0;
+    m_map->data = 0;
+    m_map->base = 0;
+    if (!NK2_DictMMap(m_file, m_map)) {
+        m_error = 1;
+        return false;
+    }
+    m_pos = m_map->data;
+    unsigned long sig = 0;
+    memcpy(&sig, m_pos, 4);
+    if (sig != 0x04034b50) {     // "PK\3\4"
+        m_error = 2;
+        return false;
+    }
+    return loadHead() && loadData();
+}
+
+NK2ReadZip::~NK2ReadZip()
+{
+    if (m_map) {
+        NK2_UnmapDict(m_map);
+        if (m_map) {
+            free(m_map);
+            m_map = 0;
+        }
+    }
+    if (m_file) {
+        delete[] m_file;
+        m_file = 0;
+    }
     if (m_names) {
         delete[] m_names;
         m_names = 0;
@@ -119,82 +171,32 @@ int NK2ReadZip::loadData()
         delete[] m_entries;
         m_entries = 0;
     }
-    mseek(-(long)m_head.info.indexSize, 2);
-    m_entries = new NK2ZipEntry[m_head.info.count];
-    if (m_entries) {
-        memset(m_entries, 0, m_head.info.count * sizeof(NK2ZipEntry));
-        mread(m_entries, m_head.info.count * sizeof(NK2ZipEntry));
-        unsigned long len = m_head.info.indexSize - m_head.info.count * sizeof(NK2ZipEntry)
-                  - sizeof(NK2ZipFileHead);
-        m_names = new char[len + 1];
-        if (m_names) {
-            memset(m_names, 0, len + 1);
-            mread(m_names, len);
-            for (unsigned long i = 0; i < len; i++)
-                if (m_names[i] == '\r')
-                    m_names[i] = 0;
-            return 1;
-        }
-    }
-    m_error = 6;
-    return 0;
 }
 
-// Binary search of the index; name with or without the leading '/'.
-int NK2ReadZip::findFile(const char *name, unsigned long *offset, unsigned long *size)
+int NK2ReadZip::isSpecialFile(const char *name, unsigned long *offset, unsigned long *size)
 {
-    if (!m_map) {
-        m_error = 5;
-        return 0;
-    }
-    if (!name || !offset || !size) {
-        m_error = 7;
-        return 0;
-    }
-    if (isSpecialFile(name, offset, size))
+    if (strcmp(name, "/info.cfg") == 0 || strcmp(name, "info.cfg") == 0) {
+        *offset = m_head.info.infoOffset;
+        *size = m_head.info.infoSize;
         return 1;
-    int high = m_head.info.count - 1;
-    if (high >= 0) {
-        char path[1024];
-        memset(path, 0, sizeof(path));
-        int low = 0;
-        do {
-            int mid = (low + high) / 2;
-            NK2ZipEntry *e = &m_entries[mid];
-            strcpy(path, m_names + e->nameOffset);
-            if (path[0] != '/') {
-                m_error = 4;
-                return 0;
-            }
-            int r;
-            if (name[0] == '/')
-                r = strcmp(name, path);
-            else
-                r = strcmp(name, path + 1);
-            if (r == 0) {
-                *offset = e->offset;
-                *size = e->size;
-                return 1;
-            }
-            if (r < 0)
-                high = mid - 1;
-            else
-                low = mid + 1;
-        } while (low <= high);
+    }
+    if (strcmp(name, "/title.gif") == 0 || strcmp(name, "title.gif") == 0) {
+        *offset = m_head.info.titleOffset;
+        *size = m_head.info.titleSize;
+        return 1;
+    }
+    if (strcmp(name, "/topic.index/_0.cfs") == 0 || strcmp(name, "topic.index/_0.cfs") == 0) {
+        *offset = m_head.info.cfsOffset;
+        *size = m_head.info.cfsSize;
+        return 1;
+    }
+    if (strcmp(name, "/topic.index/segments") == 0
+        || strcmp(name, "topic.index/segments") == 0) {
+        *offset = m_head.info.segmentsOffset;
+        *size = m_head.info.segmentsSize;
+        return 1;
     }
     return 0;
-}
-
-long NK2ReadZip::getDecryptOffset()
-{
-    unsigned long size = 0;
-    if (m_decryptOffset)
-        return m_decryptOffset;
-    if (!findFile("/topic.math/data", &m_decryptOffset, &size)) {
-        m_decryptOffset = (unsigned long)-1;
-        return -1;
-    }
-    return m_decryptOffset;
 }
 
 int NK2ReadZip::readFileAndDecrypt(unsigned long offset, unsigned long *size, char **buf)
@@ -329,43 +331,22 @@ int NK2ReadZip::readFile(const char *name, char **buf, unsigned long *size)
     return 1;
 }
 
-bool NK2ReadZip::init()
+long NK2ReadZip::getDecryptOffset()
 {
-    m_map = (NK2DictMap *)malloc(sizeof(NK2DictMap));
-    if (!m_map) {
-        m_error = 6;
-        return false;
+    unsigned long size = 0;
+    if (m_decryptOffset)
+        return m_decryptOffset;
+    if (!findFile("/topic.math/data", &m_decryptOffset, &size)) {
+        m_decryptOffset = (unsigned long)-1;
+        return -1;
     }
-    m_map->length = 0;
-    m_map->data = 0;
-    m_map->base = 0;
-    if (!NK2_DictMMap(m_file, m_map)) {
-        m_error = 1;
-        return false;
-    }
-    m_pos = m_map->data;
-    unsigned long sig = 0;
-    memcpy(&sig, m_pos, 4);
-    if (sig != 0x04034b50) {     // "PK\3\4"
-        m_error = 2;
-        return false;
-    }
-    return loadHead() && loadData();
+    return m_decryptOffset;
 }
 
-NK2ReadZip::~NK2ReadZip()
+int NK2ReadZip::loadData()
 {
-    if (m_map) {
-        NK2_UnmapDict(m_map);
-        if (m_map) {
-            free(m_map);
-            m_map = 0;
-        }
-    }
-    if (m_file) {
-        delete[] m_file;
-        m_file = 0;
-    }
+    if (!m_map)
+        return 0;
     if (m_names) {
         delete[] m_names;
         m_names = 0;
@@ -374,6 +355,25 @@ NK2ReadZip::~NK2ReadZip()
         delete[] m_entries;
         m_entries = 0;
     }
+    mseek(-(long)m_head.info.indexSize, 2);
+    m_entries = new NK2ZipEntry[m_head.info.count];
+    if (m_entries) {
+        memset(m_entries, 0, m_head.info.count * sizeof(NK2ZipEntry));
+        mread(m_entries, m_head.info.count * sizeof(NK2ZipEntry));
+        unsigned long len = m_head.info.indexSize - m_head.info.count * sizeof(NK2ZipEntry)
+                  - sizeof(NK2ZipFileHead);
+        m_names = new char[len + 1];
+        if (m_names) {
+            memset(m_names, 0, len + 1);
+            mread(m_names, len);
+            for (unsigned long i = 0; i < len; i++)
+                if (m_names[i] == '\r')
+                    m_names[i] = 0;
+            return 1;
+        }
+    }
+    m_error = 6;
+    return 0;
 }
 
 NK2ReadZip::NK2ReadZip(const char *file, const char *key)

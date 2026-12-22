@@ -5,27 +5,13 @@
 
 #include <qapplication.h>
 #include <qpalette.h>
+// RE: the vendor object has a copy of QGList's vtable and count(): it includes a header that
+// pulls in qglist.h (which one is not known; this one does)
+#include <qimage.h>
 #include <qtimer.h>
 
 // The dialog's geometry.
 static QRect wdRect( 64, 79, 192, 56 );
-
-void NK2WaitDialog::paintEvent(QPaintEvent *e)
-{
-    if (!e)
-        return;
-    QFrame::paintEvent(e);
-}
-
-void NK2WaitDialog::stop()
-{
-    if (m_stepTimer)
-        m_stepTimer->stop();
-    if (m_timeoutTimer)
-        m_timeoutTimer->stop();
-    qApp->removeEventFilter(this);
-    hide();
-}
 
 void NK2WaitDialog::start()
 {
@@ -43,12 +29,21 @@ void NK2WaitDialog::start()
     m_timeoutTimer->start(180000, TRUE);
 }
 
-void NK2WaitDialog::procOneStep()
+void NK2WaitDialog::stop()
 {
-    m_step = 3;
-    m_text += QString("...");
-    update();
-    qApp->processEvents();
+    if (m_stepTimer)
+        m_stepTimer->stop();
+    if (m_timeoutTimer)
+        m_timeoutTimer->stop();
+    qApp->removeEventFilter(this);
+    hide();
+}
+
+void NK2WaitDialog::paintEvent(QPaintEvent *e)
+{
+    if (!e)
+        return;
+    QFrame::paintEvent(e);
 }
 
 NK2WaitDialog::~NK2WaitDialog()
@@ -61,6 +56,14 @@ NK2WaitDialog::~NK2WaitDialog()
         delete m_timeoutTimer;
         m_timeoutTimer = 0;
     }
+}
+
+void NK2WaitDialog::procOneStep()
+{
+    m_step = 3;
+    m_text += QString("...");
+    update();
+    qApp->processEvents();
 }
 
 NK2WaitDialog::NK2WaitDialog(const QString &text, QWidget *parent, const char *name)

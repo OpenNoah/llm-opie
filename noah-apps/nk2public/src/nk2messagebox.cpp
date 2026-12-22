@@ -662,6 +662,10 @@ NK2MessageBox::~NK2MessageBox()
 
 int NK2MessageBox::s_iCloseTime = 0;	// RE: vendor delta
 
+void NK2MessageBox::setPixmap( const QPixmap & )	// RE: vendor delta
+{
+}
+
 void NK2MessageBox::setCloseTime( int ms )	// RE: vendor delta
 {
     s_iCloseTime = ms;
@@ -670,10 +674,6 @@ void NK2MessageBox::setCloseTime( int ms )	// RE: vendor delta
 static QString * translatedTextAboutQt = 0;
 
 // (padding: keeps the CHECK_PTR line numbers of the vendor source)
-
-
-
-
 
 
 
@@ -890,7 +890,10 @@ void NK2MessageBox::setText( const QString &text )
   \sa setIcon(), iconPixmap()
 */
 
-// RE: vendor delta: no icon()
+NK2MessageBox::Icon NK2MessageBox::icon() const
+{
+    return mbd->icon;
+}
 
 
 /*!
@@ -990,7 +993,10 @@ QPixmap NK2MessageBox::standardIcon( Icon icon, GUIStyle style )
   \sa setIconPixmap(), icon()
 */
 
-// RE: vendor delta: no iconPixmap()
+const QPixmap *NK2MessageBox::iconPixmap() const
+{
+    return mbd->iconLabel.pixmap();
+}
 
 /*!
   Sets the icon of the message box to a custom \a pixmap.  Note that
@@ -1270,12 +1276,6 @@ bool NK2MessageBox::query( const QString &caption,
 */
 
 // (padding: keeps the CHECK_PTR line numbers of the vendor source)
-
-
-
-
-
-
 
 
 

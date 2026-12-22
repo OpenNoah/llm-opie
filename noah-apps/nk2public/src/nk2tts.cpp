@@ -3,6 +3,9 @@
 #include "nk2tts.h"
 
 #include <qstring.h>
+// RE: the vendor object has a copy of QGList's vtable and count(): it includes a header that
+// pulls in qglist.h (which one is not known; this one does)
+#include <qdir.h>
 #include <config.h>
 
 #include <stdlib.h>
@@ -19,14 +22,6 @@ NK2TTS::~NK2TTS()
 bool NK2TTS::isPlaying()
 {
     return TTS_GetCurrentState() == 1 || TTS_GetCurrentState() == 2;
-}
-
-void NK2TTS::stop()
-{
-    pthread_mutex_lock(&access_thread_state);
-    if (isPlaying())
-        TTS_PlayStop();
-    pthread_mutex_unlock(&access_thread_state);
 }
 
 int NK2TTS::speak(const char *text)
@@ -47,6 +42,14 @@ int NK2TTS::speak(const char *text)
     } while (m_speaking);
     m_speaking = FALSE;
     return 1;
+}
+
+void NK2TTS::stop()
+{
+    pthread_mutex_lock(&access_thread_state);
+    if (isPlaying())
+        TTS_PlayStop();
+    pthread_mutex_unlock(&access_thread_state);
 }
 
 void NK2TTS::loadConfig()

@@ -8,6 +8,33 @@
 #include <unistd.h>
 #include "nk2dictmmap.h"
 
+void NK2_UnmapDict(NK2DictMap *map)
+{
+    if (map && map->base)
+        munmap(map->base, map->length);
+}
+
+void *NK2_DictMMapFd(int fd, NK2DictMap *map)
+{
+    struct stat st;
+
+    if (fd == -1)
+        return 0;
+    fstat(fd, &st);
+    NK2_DictMMapFdLength(fd, map, st.st_size, 0);
+    return map->base;
+}
+
+void *NK2_DictMMap(const char *path, NK2DictMap *map)
+{
+    int fd = open(path, O_RDONLY, 0);
+
+    NK2_DictMMapFd(fd, map);
+    // Vendor quirk: also closes fd -1 when open failed.
+    close(fd);
+    return map->base;
+}
+
 // Maps length bytes from offset on (clipped to the file size); returns the data pointer
 // or 0.
 void *NK2_DictMMapFdLength(int fd, NK2DictMap *map, unsigned int length, int offset)
@@ -41,31 +68,4 @@ void *NK2_DictMMapFdLength(int fd, NK2DictMap *map, unsigned int length, int off
     if (length < map->length)
         map->length = length;
     return map->data;
-}
-
-void *NK2_DictMMapFd(int fd, NK2DictMap *map)
-{
-    struct stat st;
-
-    if (fd == -1)
-        return 0;
-    fstat(fd, &st);
-    NK2_DictMMapFdLength(fd, map, st.st_size, 0);
-    return map->base;
-}
-
-void *NK2_DictMMap(const char *path, NK2DictMap *map)
-{
-    int fd = open(path, O_RDONLY, 0);
-
-    NK2_DictMMapFd(fd, map);
-    // Vendor quirk: also closes fd -1 when open failed.
-    close(fd);
-    return map->base;
-}
-
-void NK2_UnmapDict(NK2DictMap *map)
-{
-    if (map && map->base)
-        munmap(map->base, map->length);
 }

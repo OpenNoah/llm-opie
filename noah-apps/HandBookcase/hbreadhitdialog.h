@@ -21,6 +21,7 @@ class HBReadHitDialog : public NK2Dialog
     Q_OBJECT
 public:
     HBReadHitDialog(QWidget *parent = 0, const char *name = 0);
+    ~HBReadHitDialog();
 
 private slots:
     void incProgress();

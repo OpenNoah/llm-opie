@@ -19,20 +19,15 @@ int NK2Dialog::GetButtonIntervalWidth(WindowDecorationInterface::Button)
     return 2;
 }
 
-void NK2Dialog::setCentralWidget(QWidget *w)
+void NK2Dialog::setCloseForAppQuit()
 {
-    if (!w)
-        return;
-    if (!m_centralLayout)
-        m_centralLayout = new QHBoxLayout(this, 0, -1, 0);
-    m_centralLayout->addWidget(w, 0, 0);
+    if (!(m_flags & 0x40))
+        m_flags |= 0x40;
 }
 
-void NK2Dialog::closeEvent(QCloseEvent *e)
+MyToolBar *NK2Dialog::customBar() const
 {
-    Global::hideInputMethod();
-    disconnect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
-    QDialog::closeEvent(e);
+    return m_customBar;
 }
 
 void NK2Dialog::keyPressEvent(QKeyEvent *e)
@@ -47,11 +42,6 @@ void NK2Dialog::keyPressEvent(QKeyEvent *e)
     QDialog::keyPressEvent(e);
 }
 
-void NK2Dialog::setChildNo(QWidget *w, long no)
-{
-    m_customBar->setChildNo(w, no);
-}
-
 int NK2Dialog::buttonNo(WindowDecorationInterface::Button b) const
 {
     int n = b - 4;
@@ -63,47 +53,12 @@ int NK2Dialog::buttonNo(WindowDecorationInterface::Button b) const
     return 0;
 }
 
-QString NK2Dialog::GetButtonTip(WindowDecorationInterface::Button b)
+void NK2Dialog::repaintTitleBar()
 {
-    if ((unsigned)(b - 4) >= 16)
-        return NMTitleButtonsInterface::GetButtonTip(b);
-    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
-    if (btn)
-        return btn->text();
-    return QString::null;
-}
-
-QImage NK2Dialog::GetButtonImage(WindowDecorationInterface::Button b, int state) const
-{
-    if ((unsigned)(b - 4) >= 16)
-        return NMTitleButtonsInterface::GetButtonImage(b, state);
-    QImage img;
-    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
-    if (btn) {
-        NK2SkinButton::E_STATE which;
-        if (!btn->isEnabled())
-            which = NK2SkinButton::ES_Disabled;
-        else
-            which = (NK2SkinButton::E_STATE)(state == 3);
-        img = *btn->pixmap(which);
-    }
-    return img;
-}
-
-void NK2Dialog::hide()
-{
-    QDialog::hide();
-    if (m_inLoop) {
-        m_inLoop = 0;
-        qApp->exit_loop();
-    }
-}
-
-int NK2Dialog::exec()
-{
-    // Vendor: calls the base's exec(bool), not its own (no NK2 caption handling, no
-    // modeless warning).
-    return NMQDialog::exec(FALSE);
+    SetCustomButtons(m_customBar->buttonChildNum());
+    QWSManager *mgr = topData()->qwsManager;
+    QPaintEvent *ev = new QPaintEvent(QRect(0, -24, width(), 24), FALSE);
+    QApplication::postEvent(mgr, ev);
 }
 
 void NK2Dialog::initUI()
@@ -127,16 +82,43 @@ void NK2Dialog::initUI()
     QTimer::singleShot(50, this, SLOT(repaintTitleBar()));
 }
 
-NK2Dialog::~NK2Dialog()
+int NK2Dialog::exec()
 {
-    if (m_customBar) {
-        delete m_customBar;
-        m_customBar = 0;
+    // Vendor: calls the base's exec(bool), not its own (no NK2 caption handling, no
+    // modeless warning).
+    return NMQDialog::exec(FALSE);
+}
+
+void NK2Dialog::hide()
+{
+    QDialog::hide();
+    if (m_inLoop) {
+        m_inLoop = 0;
+        qApp->exit_loop();
     }
-    if (m_centralLayout) {
-        delete m_centralLayout;
-        m_centralLayout = 0;
+}
+
+QImage NK2Dialog::GetButtonImage(WindowDecorationInterface::Button b, int state) const
+{
+    if ((unsigned)(b - 4) >= 16)
+        return NMTitleButtonsInterface::GetButtonImage(b, state);
+    QImage img;
+    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
+    if (btn) {
+        NK2SkinButton::E_STATE which;
+        if (!btn->isEnabled())
+            which = NK2SkinButton::ES_Disabled;
+        else
+            which = (NK2SkinButton::E_STATE)(state == 3);
+        img = *btn->pixmap(which);
     }
+    return img;
+}
+
+void NK2Dialog::setCaption(const QString &c)
+{
+    m_caption = c;
+    resetCaption();
 }
 
 NK2Dialog::NK2Dialog(QWidget *parent, const char *name, uint flags, bool modal, uint f)
@@ -147,12 +129,14 @@ NK2Dialog::NK2Dialog(QWidget *parent, const char *name, uint flags, bool modal, 
     initUI();
 }
 
-void NK2Dialog::repaintTitleBar()
+QString NK2Dialog::GetButtonTip(WindowDecorationInterface::Button b)
 {
-    SetCustomButtons(m_customBar->buttonChildNum());
-    QWSManager *mgr = topData()->qwsManager;
-    QPaintEvent *ev = new QPaintEvent(QRect(0, -24, width(), 24), FALSE);
-    QApplication::postEvent(mgr, ev);
+    if ((unsigned)(b - 4) >= 16)
+        return NMTitleButtonsInterface::GetButtonTip(b);
+    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
+    if (btn)
+        return btn->text();
+    return QString::null;
 }
 
 // QDialog::exec() with a choice of showMaximized().
@@ -198,20 +182,25 @@ void NK2Dialog::resetCaption()
     QWidget::setCaption(s);
 }
 
-void NK2Dialog::resizeEvent(QResizeEvent *e)
+void NK2Dialog::setChildNo(QWidget *w, long no)
 {
-    resetCaption();
-    QDialog::resizeEvent(e);
+    m_customBar->setChildNo(w, no);
 }
 
-void NK2Dialog::titleBarChildRemoved(QWidget *w)
+void NK2Dialog::closeEvent(QCloseEvent *e)
+{
+    Global::hideInputMethod();
+    disconnect(qApp, SIGNAL(aboutToQuit()), this, SLOT(close()));
+    QDialog::closeEvent(e);
+}
+
+void NK2Dialog::setCentralWidget(QWidget *w)
 {
     if (!w)
         return;
-    if (strcmp("NK2SkinButton", w->className()) == 0)
-        disconnect(w, SIGNAL(repaintTitleBar()), this, SLOT(repaintTitleBar()));
-    SetCustomButtons(m_customBar->buttonChildNum());
-    resetCaption();
+    if (!m_centralLayout)
+        m_centralLayout = new QHBoxLayout(this, 0, -1, 0);
+    m_centralLayout->addWidget(w, 0, 0);
 }
 
 void NK2Dialog::titleBarChildInserted(QWidget *w)
@@ -226,8 +215,30 @@ void NK2Dialog::titleBarChildInserted(QWidget *w)
     resetCaption();
 }
 
-void NK2Dialog::setCaption(const QString &c)
+void NK2Dialog::titleBarChildRemoved(QWidget *w)
 {
-    m_caption = c;
+    if (!w)
+        return;
+    if (strcmp("NK2SkinButton", w->className()) == 0)
+        disconnect(w, SIGNAL(repaintTitleBar()), this, SLOT(repaintTitleBar()));
+    SetCustomButtons(m_customBar->buttonChildNum());
     resetCaption();
+}
+
+void NK2Dialog::resizeEvent(QResizeEvent *e)
+{
+    resetCaption();
+    QDialog::resizeEvent(e);
+}
+
+NK2Dialog::~NK2Dialog()
+{
+    if (m_customBar) {
+        delete m_customBar;
+        m_customBar = 0;
+    }
+    if (m_centralLayout) {
+        delete m_centralLayout;
+        m_centralLayout = 0;
+    }
 }

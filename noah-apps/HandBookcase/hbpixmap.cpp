@@ -1,6 +1,9 @@
 // Picture loading (see hbpublic.h).
 
 #include "hbpublic.h"
+// RE: the vendor object has a copy of QGList's vtable and count(): it includes a header that
+// pulls in qglist.h (which one is not known; this one does)
+#include <qimage.h>
 
 QPixmap hbLoadPixmap(const QString &path, const QString &name)
 {

@@ -67,6 +67,8 @@ public:
     void setContent(tagFileItemStruct item, const QString &keyword);
     // Unreferenced in the vendor binary: the files that mention this one.
     void showMention();
+    // Unreferenced in the vendor binary and empty (name ours).
+    void reserved();
 
 public slots:
     void showAndActive();
