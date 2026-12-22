@@ -481,6 +481,9 @@ void NK2Scical::jinzhiPopupMenu()
     menu->setActiveItem( iJinziItemNo );
     connect( menu, SIGNAL( activated(int) ), this, SLOT( setMenuJinziItemChecked(int) ) );
     QPoint p( 200, 0 );
+#ifdef NOAH_HOST_RESIZE
+    p.rx() += width() - 320;            // under its title button, right-aligned
+#endif
     menu->popup( mapToGlobal( p ), 0 );
     menu->setFocus();
     menu->exec();
@@ -506,6 +509,9 @@ void NK2Scical::anglePopupMenu()
     menu->setActiveItem( iDegreeItemNo );
     connect( menu, SIGNAL( activated(int) ), this, SLOT( setMenuJiaoDuItemChecked(int) ) );
     QPoint p( 257, 0 );                 // vendor: x 257 (the jinzhi menu: 200)
+#ifdef NOAH_HOST_RESIZE
+    p.rx() += width() - 320;            // under its title button, right-aligned
+#endif
     menu->popup( mapToGlobal( p ), 0 );
     // RE vendor 0x19ae4-0x19afc: popup goes STRAIGHT to exec -- there is no
     // setFocus() (vtable slot 136) in the vendor; the old call was ours (the

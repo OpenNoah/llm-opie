@@ -7,6 +7,9 @@
  * been run. */
 
 #include "vlemainwindow.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 #include <qpe/noahrootfs.h>
 #include "vlecanvasview.h"
 #include "vletoolbox.h"
@@ -630,7 +633,12 @@ void VLEMainWindow::procTitleButtonClicked()
                 }
             }
         }
+#ifdef NOAH_HOST_RESIZE
+        /* follow the window (the vendor's are for its device place) */
+        switch (m_menu[i]->exec(s_menuPos[i] + noahWindowShift(this)) + i * 100) {
+#else
         switch (m_menu[i]->exec(s_menuPos[i]) + i * 100) {
+#endif
         case 0:   m_canvas->stop(); procNew();              m_canvas->run(); break;
         case 1:   m_canvas->stop(); procOpen();             m_canvas->run(); break;
         case 2:   m_canvas->stop(); procSave();             m_canvas->run(); break;

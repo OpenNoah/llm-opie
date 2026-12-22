@@ -1,6 +1,9 @@
 /* vlecanvasview.cpp: the experiment canvas: placing, moving, wiring and
  * deleting components, their property dialogs, and the experiment file. */
 #include "vlallbl.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 #include "vlecanvasview.h"
 #include "vledraw.h"
 #include <qpixmap.h>
@@ -296,6 +299,9 @@ void VLECanvasView::procLongPress()
         int x = m_x;  /* +584 raw584 */
         int y = m_y;  /* +588 raw588 */
         QPoint pt(x + 10, y + 20);
+#ifdef NOAH_HOST_RESIZE
+        pt += noahWindowShift(this);    /* the vendor's is for its device place */
+#endif
         switch (m_popMenu->exec(pt, 0)) {   /* other ids: nothing */
         case 0:
             stop();
