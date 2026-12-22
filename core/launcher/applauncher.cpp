@@ -949,7 +949,11 @@ bool AppLauncher::execute(const QString &c, const QString &docParam, bool noRais
 	qlReady = FALSE;
 	QTimer::singleShot( getuid() == 0 ? 800 : 1500, this, SLOT(createQuickLauncher()) );
     } else {
+#ifdef _WIN32
+	int pid = ::noah_spawn( noahProg.data(), (char * const *)args );
+#else
 	int pid = ::vfork();
+#endif
 	if ( !pid ) {
 	    for ( int fd = 3; fd < 100; fd++ )
 		::close( fd );
@@ -1118,7 +1122,11 @@ bool AppLauncher::exappExecute(const QString &c, const QString &docParam, bool n
 	qlReady = FALSE;
 	QTimer::singleShot( getuid() == 0 ? 800 : 1500, this, SLOT(createQuickLauncher()) );
     } else {
+#ifdef _WIN32
+	int pid = ::noah_spawn( noahProg.data(), (char * const *)args );
+#else
 	int pid = ::vfork();
+#endif
 	if ( !pid ) {
 	    for ( int fd = 3; fd < 100; fd++ )
 		::close( fd );

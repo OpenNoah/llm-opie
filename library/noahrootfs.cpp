@@ -7,6 +7,7 @@
 
 #include <qfile.h>
 #include <qtextcodec.h>
+#include <qregexp.h>
 
 #include <stdlib.h>
 #include <string.h>
@@ -191,6 +192,33 @@ QCString noahHostShellC( const char *cmd )
         return cmd;
     QString s = fromDevice( cmd ), out;
     QString r = QString( rootfs() );
+#ifdef _WIN32
+    /* whole paths, for followLinks(); spaces in the root's own path */
+    char quote = 0;
+    for ( int k = 0; k < (int)s.length(); ) {
+        if ( s[k] == '/' && deviceRootAt( s, k ) &&
+             ( k == 0 || QString( " \t\"'=;:|&<>(" ).contains( s[k - 1] ) ) ) {
+            int e = k;
+            while ( e < (int)s.length() &&
+                    ( quote ? s[e] != quote : !QString( " \t\"';|&<>" ).contains( s[e] ) ) )
+                e++;
+            QString root = r;
+            if ( !quote )
+                root.replace( QRegExp( " " ), "\\ " );
+            out += root + followLinks( s.mid( k, e - k ) );
+            k = e;
+            continue;
+        }
+        if ( s[k] == '"' || s[k] == '\'' ) {
+            if ( !quote )
+                quote = s[k].latin1();
+            else if ( s[k] == quote )
+                quote = 0;
+        }
+        out += s[k++];
+    }
+    return out.utf8();
+#endif
     for ( int i = 0; i < (int)s.length(); i++ ) {
         /* a path starts a word, a quoted string or an assignment */
         if ( s[i] == '/' && deviceRootAt( s, i ) &&
