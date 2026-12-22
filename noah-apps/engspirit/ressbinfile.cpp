@@ -13,6 +13,7 @@
  *   picture is not found; the other kinds are silent.
  */
 #include <stdio.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <stdlib.h>
 #include <unistd.h>
 #include <fcntl.h>
@@ -159,7 +160,7 @@ QPixmap getDecorateItemFromBinFile(RessFileHeader *hdr, int pic_id)
 
 bool loadRessBinFile(const char *file, RessFileHeader *hdr)
 {
-    int fd = open(file, O_RDONLY);
+    int fd = open(NOAH_PATH_C( file ), O_RDONLY);
     hdr->fd = fd;
     if (fd < 0)
         return false;

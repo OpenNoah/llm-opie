@@ -6,6 +6,7 @@
  * static.
  */
 #include <stdio.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <stdlib.h>
 #include <string.h>
 #include <string>
@@ -58,7 +59,7 @@ static int OpenDictFile(char *path)
 {
     if (g_fp != NULL)
         return 0;
-    g_fp = fopen(path, "rb");
+    g_fp = fopen(NOAH_PATH_C( path ), "rb");
     if (g_fp == NULL)
         return 0x80;
     return 0;

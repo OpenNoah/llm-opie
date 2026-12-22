@@ -7,6 +7,7 @@
  * - HornorRoomWnd never fills its flag shelf (flag_num stays 0).
  */
 #include <stdio.h>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <stdlib.h>
 #include <string.h>
 #include <dirent.h>
@@ -164,7 +165,7 @@ NsrSelectLibWnd::NsrSelectLibWnd(char *p, QWidget *parent, const char *name, WFl
     {
         GraphListViewItem item(1);
         codec = qApp->defaultCodec();
-        dir = opendir("/mnt/UsrDisk/学习/宠物创世纪/");
+        dir = opendir(NOAH_PATH_C( "/mnt/UsrDisk/学习/宠物创世纪/" ));
         if (dir == NULL)
             return;
         ent = readdir(dir);

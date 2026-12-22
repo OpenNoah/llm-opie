@@ -22,6 +22,7 @@
  *   objects belong to res_pack's catalogues).
  */
 #include <iostream>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <stdio.h>
 #include <unistd.h>
 
@@ -81,13 +82,13 @@ int ResSave::ress_load()
     float ver = 0;
     _RES_SAVE_TYPE_ rec;
 
-    if ((fp = fopen("/Settings/pe/resData", "rb")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( "/Settings/pe/resData" ), "rb")) == NULL) {
         cout << endl << " **INIT** resData open error !!! " << endl;
 load_default:
         if (pet->id == 1) {
             PET_ID = pet->id;
             cout << endl << " **INIT** 鸡 " << endl;
-            if ((fp_chicken = fopen("/mnt/Data/pe/ini/loadRess/chicken/resData", "rb")) == NULL) {
+            if ((fp_chicken = fopen(NOAH_PATH_C( "/mnt/Data/pe/ini/loadRess/chicken/resData" ), "rb")) == NULL) {
                 printf("\n **INIT** chickenfile:%s read error!\n", "/mnt/Data/pe/ini/loadRess/chicken/resData");
                 return -1;
             }
@@ -107,7 +108,7 @@ load_default:
         } else if (pet->id == 2) {
             PET_ID = pet->id;
             cout << endl << " **INIT** 猪 " << endl;
-            if ((fp_pig = fopen("/mnt/Data/pe/ini/loadRess/pig/resData", "rb")) == NULL) {
+            if ((fp_pig = fopen(NOAH_PATH_C( "/mnt/Data/pe/ini/loadRess/pig/resData" ), "rb")) == NULL) {
                 printf("\n **INIT** pigfile:%s read error!\n", "/mnt/Data/pe/ini/loadRess/pig/resData");
                 return -1;
             }
@@ -127,7 +128,7 @@ load_default:
         } else if (pet->id == 3) {
             PET_ID = pet->id;
             cout << endl << " **INIT** 猴子 " << endl;
-            if ((fp_orangutan = fopen("/mnt/Data/pe/ini/loadRess/orangutan/resData", "rb")) == NULL) {
+            if ((fp_orangutan = fopen(NOAH_PATH_C( "/mnt/Data/pe/ini/loadRess/orangutan/resData" ), "rb")) == NULL) {
                 printf("\n **INIT** orangutanfile:%s read error!\n", "/mnt/Data/pe/ini/loadRess/orangutan/resData");
                 return -1;
             }
@@ -214,7 +215,7 @@ int ResSave::ress_Save()
     _RES_SAVE_TYPE_ rec;
 
     FILE *fp;
-    if ((fp = fopen("/Settings/pe/resData", "wb")) == NULL) {
+    if ((fp = fopen(NOAH_PATH_C( "/Settings/pe/resData" ), "wb")) == NULL) {
         cout << endl << " **SAVE** resData write error ! " << endl;
         return -1;
     }

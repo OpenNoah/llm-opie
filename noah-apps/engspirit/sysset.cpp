@@ -18,6 +18,7 @@
 static bool system_set_open;
 
 #include <iostream>
+#include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <qapplication.h>
 #include <qtextcodec.h>
 #include <qtimer.h>
@@ -105,7 +106,7 @@ void CaptureSysKey::scan_engs_file()
     char hi, lo;
     int n;
 
-    dir = opendir("/mnt/UsrDisk/学习/宠物创世纪/");
+    dir = opendir(NOAH_PATH_C( "/mnt/UsrDisk/学习/宠物创世纪/" ));
     if (dir == NULL)
         return;
     for (d = readdir(dir); d != NULL; d = readdir(dir)) {
@@ -272,7 +273,7 @@ int SysEnv::read_sysEnv()
     int n;
 
     printf("SYSENV SAVE Flag:%d\n", G_saving_scr_file);
-    fp = fopen("/Settings/pe/engspirit.set", "r");
+    fp = fopen(NOAH_PATH_C( "/Settings/pe/engspirit.set" ), "r");
     if (fp != NULL) {
         n = fread(&saved_sound_flag, 16, 1, fp);
         printf("read:%dbytes sound_flag:%d save_flag:%d\n", n, saved_sound_flag,
@@ -297,7 +298,7 @@ int SysEnv::read_sysEnv()
 
 void SysEnv::write_sysEnv()
 {
-    int fd = open("/Settings/pe/engspirit.set", O_RDWR | O_CREAT, 0777);
+    int fd = open(NOAH_PATH_C( "/Settings/pe/engspirit.set" ), O_RDWR | O_CREAT, 0777);
     if (fd > 0) {
         if (sound_flag != saved_sound_flag || reserved[0] != saved_reserved[0]
             || reserved[1] != saved_reserved[1] || reserved[2] != saved_reserved[2]) {
@@ -341,7 +342,13 @@ void system_set::btn_save()
 
 void system_set::play_demo()
 {
-    FILE *fp = fopen("/mnt/UsrDisk/学习/宠物创世纪/demo.avi", "r");
+    FILE *fp = fopen(NOAH_PATH_C( "/mnt/UsrDisk/学习/宠物创世纪/demo.avi" ), "r");
+#ifdef NOAH_HOST_PORT
+    if (fp != NULL && !noah_mp4_available()) {     /* no libmplayer: as without the video */
+        fclose(fp);
+        fp = NULL;
+    }
+#endif
     if (fp == NULL) {
         QStringList text(qApp->defaultCodec()->toUnicode("没有视频文件!"));
         myMessageBox *box = new myMessageBox(0, 0, 320, 240, "/mnt/Data/pe/icons/tip_blank.png",
