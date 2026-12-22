@@ -6,6 +6,7 @@
 #include <qtextcodec.h>   /* the "GBK" file-name conversions */
 #include <unistd.h>        /* usleep (stop's wait loop) */
 #include <stdio.h>         /* printf (PlayFile's error path) */
+#include <qpe/noahrootfs.h>
 
 /* The libmadplayer API — the vendor imports these as unmangled C symbols
  * (dynsym: InitMp3/DestroyMp3/StopMp3/PauseMp3Play/IsMp3OnIdle/playmp3);
@@ -97,7 +98,7 @@ void NK2Mp3::PlayFile(const char* file)
 {
     if (!IsMp3OnIdle())
         stop();                        /* @0x4bcc54/b4 — stop(this) */
-    int r = playmp3(file);             /* @0x4bcc5c-68 */
+    int r = playmp3(NOAH_PATH_C( file ));  /* @0x4bcc5c-68 */
     if (r)
         printf("ERROR: PlayMp3File result is %d\n", r);   /* @0x4bcc70-88 */
     qApp->processEvents();             /* @0x4bcc94-ac — the qApp slot (gp-28624
