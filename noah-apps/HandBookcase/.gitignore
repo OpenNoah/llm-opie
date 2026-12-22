@@ -1,0 +1,11 @@
+*.o
+*.d
+moc_*.cpp
+HandBookcase
+needed.*
+imports.*
+exports.*
+rpath.*
+.paths-*
+# hand-written, not qmake output: keep it despite the top-level "Makefile" rule
+!Makefile

@@ -1,0 +1,43 @@
+// HBAdvanced: the advanced search: book name, ISBN and full text (the results match all
+// the non-empty fields).
+//
+// Reconstructed from the HandBookcase binary. Function names are the vendor's (dynamic
+// symbols); member and parameter names ours.
+
+#ifndef HBADVANCED_H
+#define HBADVANCED_H
+
+#include "nk2window.h"
+
+class QFrame;
+class QLineEdit;
+class QPushButton;
+
+class HBAdvanced : public NK2Window
+{
+    Q_OBJECT
+public:
+    HBAdvanced(QWidget *parent = 0, const char *name = 0);
+    ~HBAdvanced();
+
+    // Shows the advanced search (modal, maximized).
+    static void showWindow(QWidget *parent);
+
+private slots:
+    void procSearch();
+
+protected:
+    virtual void keyPressEvent(QKeyEvent *e);
+
+private:
+    void initUI();
+    bool checkInput();
+
+    QFrame *m_frame;
+    QLineEdit *m_name;
+    QLineEdit *m_isbn;
+    QLineEdit *m_text;
+    QPushButton *m_btnSearch;
+};
+
+#endif
