@@ -18,6 +18,7 @@
 #include <iostream>
 #include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <qapplication.h>
+#include <qpe/noahstage.h>   /* NOAH_VIEW_*: host builds */
 #include <qtextcodec.h>
 #include <qtimer.h>
 #include <qpainter.h>
@@ -206,12 +207,14 @@ void myTextView::mouseReleaseEvent(QMouseEvent *e)
 }
 
 random_trigger_answer::random_trigger_answer(int monster_id)
-    : QWidget(0, 0, 0)
+    : QWidget(0, 0, NOAH_BELOW_FLAGS)
 {
     show_choices = false;
     setGeometry(0, 0, 320, 240);
+    NOAH_VIEW_BELOW(this)
     QWidget *active = qApp->activeWindow();
-    QPixmap back = QPixmap::grabWindow(active->winId(), 0, 0, 320, 240);
+    QPixmap back = QPixmap::grabWindow(active->winId(), NOAH_SCREEN_X(active),
+                                         NOAH_SCREEN_Y(active), 320, 240);
     this->monster_id = monster_id;
     QPainter p(&back);
     QPixmap dialog(QString("/mnt/Data/pe/icons/public/Dialog.png"));
@@ -585,9 +588,10 @@ void random_trigger_prize::dialog_scroll_end()
 }
 
 random_trigger_select::random_trigger_select(QPetFightAnswerData *fa, QScreenWindows *screen)
-    : QWidget(0, 0, 0)
+    : QWidget(0, 0, NOAH_BELOW_FLAGS)
 {
     setGeometry(0, 0, 320, 240);
+    NOAH_VIEW_BELOW(this)
     the_MapItemID = 0;
     the_screen_window = screen;
     show_choices = false;
@@ -603,7 +607,8 @@ random_trigger_select::random_trigger_select(QPetFightAnswerData *fa, QScreenWin
     printf("\n**PET**  FAData->fallWar_count =  %d\n", fa->v40);
     fight_can_runaway = (the_FAData.v54 & 1) ? 1 : 0;
     QWidget *active = qApp->activeWindow();
-    QPixmap back = QPixmap::grabWindow(active->winId(), 0, 0, 320, 240);
+    QPixmap back = QPixmap::grabWindow(active->winId(), NOAH_SCREEN_X(active),
+                                         NOAH_SCREEN_Y(active), 320, 240);
     monster_id = rand() % 10;
     monster_id = monster_id + 1;
     printf("\n**PET**  monster id =  %d\n", monster_id);
@@ -708,12 +713,14 @@ void random_trigger_fight::pet_physical_attack_pic_load(int id, int grade, int f
 }
 
 random_trigger_prize::random_trigger_prize(int)
-    : QWidget(0, 0, 0)
+    : QWidget(0, 0, NOAH_BELOW_FLAGS)
 {
     setGeometry(0, 0, 320, 240);
+    NOAH_VIEW_BELOW(this)
     show_result = false;
     QWidget *active = qApp->activeWindow();
-    QPixmap back = QPixmap::grabWindow(active->winId(), 0, 0, 320, 240);
+    QPixmap back = QPixmap::grabWindow(active->winId(), NOAH_SCREEN_X(active),
+                                         NOAH_SCREEN_Y(active), 320, 240);
     QPainter p(&back);
     QPixmap dialog(QString("/mnt/Data/pe/icons/public/Dialog.png"));
     p.drawPixmap(0, 0, dialog);
@@ -796,12 +803,14 @@ void random_trigger_answer::dialog_scroll_end()
 }
 
 random_trigger_punish::random_trigger_punish(int)
-    : QWidget(0, 0, 0)
+    : QWidget(0, 0, NOAH_BELOW_FLAGS)
 {
     setGeometry(0, 0, 320, 240);
+    NOAH_VIEW_BELOW(this)
     show_result = false;
     QWidget *active = qApp->activeWindow();
-    QPixmap back = QPixmap::grabWindow(active->winId(), 0, 0, 320, 240);
+    QPixmap back = QPixmap::grabWindow(active->winId(), NOAH_SCREEN_X(active),
+                                         NOAH_SCREEN_Y(active), 320, 240);
     QPainter p(&back);
     QPixmap dialog(QString("/mnt/Data/pe/icons/public/Dialog.png"));
     p.drawPixmap(0, 0, dialog);

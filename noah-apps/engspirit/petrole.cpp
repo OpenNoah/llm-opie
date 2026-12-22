@@ -10,6 +10,7 @@
 #include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
 #include <stdlib.h>
 
+#include <qpe/noahstage.h>   /* NOAH_VIEW_*: host builds */
 #include <qpixmap.h>
 #include <qapplication.h>
 #include <qtextcodec.h>
@@ -829,6 +830,7 @@ T_upgrade_congratulation::T_upgrade_congratulation()
     : QWidget(0, 0, WType_TopLevel | WType_Modal | WStyle_Customize)
 {
     setGeometry(0, 0, 320, 240);
+    NOAH_VIEW_BELOW(this)
     frame = 0;
     can_close = false;
     setBackgroundPixmap(get_animation_pixmap(frame));
