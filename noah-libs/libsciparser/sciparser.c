@@ -559,9 +559,10 @@ double CalcFact(double x)
     return r;
 }
 
-/* Exported, unused, empty in the vendor (no return value is set). */
-void factorial(void)
+/* RE: exported but unused (no vendor binary imports it); it only returns 0.0 */
+double factorial(void)
 {
+    return 0;
 }
 
 double CalcCbrt(double x)

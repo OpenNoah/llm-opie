@@ -117,7 +117,7 @@ double CalcExp10(double x);
 double CalcExpY(double a, double b);
 double CalcExp1Y(double a, double b);
 double CalcFact(double x);
-void factorial(void);
+double factorial(void);
 double CalcCbrt(double x);
 double CalcHypot(double a, double b);
 double CalcAtanh(double x);

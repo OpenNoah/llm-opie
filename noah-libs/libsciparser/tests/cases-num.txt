@@ -73,7 +73,10 @@ d1 CalcLog 4000000000000000
 d1 CalcLog 0000000000000000
 d1 CalcLog10 4024000000000000
 d1 CalcLog10 bff0000000000000
-# factorial: double(x) + the two ints ignored by callee
+# factorial (exported, unused): returns 0.0 whatever is in $f12/$f0 before the call
+d1 factorial 4014000000000000
+d1 factorial bff0000000000000
+# CalcFact: double(x) + the two ints ignored by callee
 d3 CalcFact 4014000000000000 0 0
 d3 CalcFact 4008000000000000 0 0
 d3 CalcFact 0000000000000000 0 0
