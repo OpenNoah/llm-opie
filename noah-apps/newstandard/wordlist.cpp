@@ -44,75 +44,45 @@ int NKBWordList::GetButtonIntervalWidth(WindowDecorationInterface::Button b)
     }
 }
 
-void NKBWordList::procReview()
+QString NKBWordList::GetButtonTip(WindowDecorationInterface::Button b)
 {
-    g_bInitEngine = FALSE;
-    g_pDispParent = this;
-    QTimer::singleShot(200, this, SLOT(doReview()));
-}
-
-void NKBWordList::procSetting()
-{
-    SetupDialog *dlg = new SetupDialog(this, "Settings", TRUE);
-    dlg->exec(FALSE);
-    delete dlg;
-}
-
-/* The picture of a title button: setting for ExtraA, review for ExtraB,
-   newword for ExtraC. */
-QString NKBWordList::loadBtnPic(WindowDecorationInterface::Button b, QString setting,
-                                QString review, QString newword) const
-{
-    QString pic;
+    QString tip("");
     switch (b) {
     case WindowDecorationInterface::ExtraA:
-        pic = setting;
+        tip = tr("词典设置");
         break;
     case WindowDecorationInterface::ExtraB:
-        pic = review;
+        tip = tr("回顾");
         break;
     case WindowDecorationInterface::ExtraC:
-        pic = newword;
+        tip = tr("生词库");
         break;
     default:
+        tip = NMQWidget::GetButtonTip(b);
         break;
     }
-    return pic;
+    return tip;
 }
 
-void NKBWordList::closeEvent(QCloseEvent *e)
+/* Enter for an input that is not found: the offer to search all
+   dictionaries. */
+void NKBWordList::showSouXue()
 {
-    m_iHighlightItem = 0;
-    emit signal_close();
-    QWidget::closeEvent(e);
+    QString word = m_pInput->text();
+    if (word.isEmpty())
+        return;
+    QMessageBox box(tr("本词典未找到该词"), tr("进入诺亚词霸查询?"), QMessageBox::Information,
+                    QMessageBox::Yes | QMessageBox::Default, QMessageBox::No | QMessageBox::Escape, 0,
+                    0, 0, TRUE, WStyle_DialogBorder);
+    box.setButtonText(QMessageBox::Yes, tr("是"));
+    box.setButtonText(QMessageBox::No, tr("否"));
+    if (box.exec() == QMessageBox::Yes)
+        DictQueryClient::Query(word, DICT_SOUCI);
 }
 
-NKBWordList::~NKBWordList()
+void NKBWordList::setDefInputMethods(unsigned short methods, unsigned short current)
 {
-    if (m_pUnused) {
-        delete m_pUnused;
-        m_pUnused = 0;
-    }
-    if (m_pInput) {
-        delete m_pInput;
-        m_pInput = 0;
-    }
-    if (m_pList) {
-        delete m_pList;
-        m_pList = 0;
-    }
-    if (m_pView) {
-        delete m_pView;
-        m_pView = 0;
-    }
-    if (m_pScrollBar) {
-        delete m_pScrollBar;
-        m_pScrollBar = 0;
-    }
-    if (g_pDisplay) {
-        delete g_pDisplay;
-        g_pDisplay = 0;
-    }
+    m_pInput->setDefInputMethods(methods, current);
 }
 
 void NKBWordList::createListWidget()
@@ -144,9 +114,50 @@ void NKBWordList::createListWidget()
     m_pView->viewport()->setEnabled(FALSE);
 }
 
-void NKBWordList::setDefInputMethods(unsigned short methods, unsigned short current)
+NKBWordList::~NKBWordList()
 {
-    m_pInput->setDefInputMethods(methods, current);
+    if (m_pUnused) {
+        delete m_pUnused;
+        m_pUnused = 0;
+    }
+    if (m_pInput) {
+        delete m_pInput;
+        m_pInput = 0;
+    }
+    if (m_pList) {
+        delete m_pList;
+        m_pList = 0;
+    }
+    if (m_pView) {
+        delete m_pView;
+        m_pView = 0;
+    }
+    if (m_pScrollBar) {
+        delete m_pScrollBar;
+        m_pScrollBar = 0;
+    }
+    if (g_pDisplay) {
+        delete g_pDisplay;
+        g_pDisplay = 0;
+    }
+}
+
+void NKBWordList::closeEvent(QCloseEvent *e)
+{
+    m_iHighlightItem = 0;
+    emit signal_close();
+    QWidget::closeEvent(e);
+}
+
+void NKBWordList::createTopBar()
+{
+    m_pInput = new NMInputWidget(this, 0, 0);
+    m_pInput->setGeometry(0, 0, 320, 30);
+    m_pInput->setLabelText(tr("输入"));
+    m_pInput->setMaxLength(30);
+    connect(m_pInput, SIGNAL(textChanged( const QString & )), this, SLOT(procTextChanged( const QString & )));
+    setFocusProxy(m_pInput);
+    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOn);
 }
 
 /* Whether text has a wildcard ('?' or '*'). */
@@ -155,11 +166,6 @@ bool NKBWordList::adjustWildcard(QString &text)
     if (text.find('?') >= 0)
         return TRUE;
     return text.find('*') >= 0;
-}
-
-void NKBWordList::procNewWord()
-{
-    Global::execute(QString("newword"));
 }
 
 void NKBWordList::ButtonClicked(WindowDecorationInterface::Button b)
@@ -179,11 +185,6 @@ void NKBWordList::ButtonClicked(WindowDecorationInterface::Button b)
     }
 }
 
-void NKBWordList::doReview()
-{
-    DictQueryClient::Query(QString(""), DICT_HISTORY);
-}
-
 /* The entry shown goes to the history record. */
 void NKBWordList::AddToReview()
 {
@@ -196,17 +197,40 @@ void NKBWordList::AddToReview()
     }
 }
 
-void NKBWordList::showDisplay()
+NKBWordList::NKBWordList(const QString &text, QWidget *parent, const char *name, WFlags f)
+    : NMQWidget(parent, name, f, TRUE)
 {
-    Global::hideInputMethod();
-    if (g_pDisplay) {
-        delete g_pDisplay;
-        g_pDisplay = 0;
+    m_pUnused = new char(0x1f);
+    m_iHighlightItem = -1;
+    m_unusedFF3 = FALSE;
+    m_unusedFF4 = FALSE;
+    m_unusedFFC = FALSE;
+    m_bNotFound = FALSE;
+    g_pDisplay = 0;
+    m_bFuzzyEnd = TRUE;
+    m_pInput = 0;
+    m_pList = 0;
+    m_pView = 0;
+    m_pScrollBar = 0;
+    m_unusedFF5 = FALSE;
+    m_dwCurrItem = 0;
+    setCaption(tr("新课标"));
+    /* libqte's np1500 QWidget field: the Close button's tip becomes
+       "Click to back to the prev window." */
+    qt_vendor_reserved = TRUE;
+    setFixedSize(320, 214);
+    createTopBar();
+    createListWidget();
+    m_dwWordCount = Nkb_GetEntryCount();
+    m_pScrollBar->setMaxValue(m_dwWordCount - 1);
+    QString s(text);
+    if (s.isEmpty() || s.isNull()) {
+        s = "a";
+        procTextChanged(s);
+    } else {
+        m_pInput->setText(text);
     }
-    g_pDisplay = new NKBDisplay(FALSE, 0, "WordDetail", 0);
-    connect(g_pDisplay, SIGNAL(signal_close()), this, SLOT(slot_displayclose()));
-    g_pDisplay->show();
-    AddToReview();
+    SetCustomButtons(3);
 }
 
 /* A tap on a row (or Enter) opens the entry window on it. */
@@ -224,31 +248,33 @@ void NKBWordList::procClicked(QListBoxItem *item)
     showDisplay();
 }
 
-void NKBWordList::createTopBar()
+/* The picture of a title button: setting for ExtraA, review for ExtraB,
+   newword for ExtraC. */
+QString NKBWordList::loadBtnPic(WindowDecorationInterface::Button b, QString setting,
+                                QString review, QString newword) const
 {
-    m_pInput = new NMInputWidget(this, 0, 0);
-    m_pInput->setGeometry(0, 0, 320, 30);
-    m_pInput->setLabelText(tr("输入"));
-    m_pInput->setMaxLength(30);
-    connect(m_pInput, SIGNAL(textChanged( const QString & )), this, SLOT(procTextChanged( const QString & )));
-    setFocusProxy(m_pInput);
-    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOn);
+    QString pic;
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        pic = setting;
+        break;
+    case WindowDecorationInterface::ExtraB:
+        pic = review;
+        break;
+    case WindowDecorationInterface::ExtraC:
+        pic = newword;
+        break;
+    default:
+        break;
+    }
+    return pic;
 }
 
-/* Enter for an input that is not found: the offer to search all
-   dictionaries. */
-void NKBWordList::showSouXue()
+void NKBWordList::procSetting()
 {
-    QString word = m_pInput->text();
-    if (word.isEmpty())
-        return;
-    QMessageBox box(tr("本词典未找到该词"), tr("进入诺亚词霸查询?"), QMessageBox::Information,
-                    QMessageBox::Yes | QMessageBox::Default, QMessageBox::No | QMessageBox::Escape, 0,
-                    0, 0, TRUE, WStyle_DialogBorder);
-    box.setButtonText(QMessageBox::Yes, tr("是"));
-    box.setButtonText(QMessageBox::No, tr("否"));
-    if (box.exec() == QMessageBox::Yes)
-        DictQueryClient::Query(word, DICT_SOUCI);
+    SetupDialog *dlg = new SetupDialog(this, "Settings", TRUE);
+    dlg->exec(FALSE);
+    delete dlg;
 }
 
 bool NKBWordList::event(QEvent *e)
@@ -356,24 +382,11 @@ bool NKBWordList::event(QEvent *e)
     return NMQWidget::event(e);
 }
 
-QString NKBWordList::GetButtonTip(WindowDecorationInterface::Button b)
+void NKBWordList::procReview()
 {
-    QString tip("");
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-        tip = tr("词典设置");
-        break;
-    case WindowDecorationInterface::ExtraB:
-        tip = tr("回顾");
-        break;
-    case WindowDecorationInterface::ExtraC:
-        tip = tr("生词库");
-        break;
-    default:
-        tip = NMQWidget::GetButtonTip(b);
-        break;
-    }
-    return tip;
+    g_bInitEngine = FALSE;
+    g_pDispParent = this;
+    QTimer::singleShot(200, this, SLOT(doReview()));
 }
 
 QImage NKBWordList::GetButtonImage(WindowDecorationInterface::Button b, int state) const
@@ -413,11 +426,43 @@ void NKBWordList::displayWordContent(unsigned int index)
         m_pView->setText(QString(""));
 }
 
-void NKBWordList::procSelectionChanged(QListBoxItem *item)
+/* Looks text up; the list starts at the found entry. An input that does not
+   start with a Latin-1 character shows the first entry. */
+void NKBWordList::getDataAndDsp(const QString &text)
 {
-    if (item == 0)
-        return;
-    displayWordContent(m_pList->ID(item));
+    unsigned int index;
+    char c = m_pInput->text().at(0).latin1();
+    if (c == 0)
+        index = 0;
+    else
+        index = Nkb_GetEntryIndexByHeadword(QTextCodec::codecForName("gbk")->fromUnicode(text).data(), 1);
+    displayWordList(index);
+    displayWordContent(index);
+    m_dwCurrItem = index;
+    m_pScrollBar->setValue(index);
+    QString head(QTextCodec::codecForName("gbk")->fromUnicode(m_pList->firstItem()->text()));
+    int pos = head.find('-');
+    if (pos >= 0)
+        head.remove(pos, 1);
+    pos = head.find('.');
+    if (pos >= 0)
+        head.remove(pos, 1);
+    pos = head.find('(');
+    if (pos >= 0)
+        head.remove(pos, head.find(')') - pos + 1);
+    head = head.upper();
+    QString start = text.upper();
+    if (head.startsWith(start)) {
+        m_bFound = TRUE;
+        m_iHighlightItem = 0;
+        m_pList->setCurrentItem(0);
+    } else {
+        m_bFound = FALSE;
+        m_iHighlightItem = -1;
+        m_pList->setCurrentItem(-1);
+        m_pList->clearSelection();
+        printf("NKBWordList::getDataAndDsp m_dwCurrItem=%ld \n", m_dwCurrItem);
+    }
 }
 
 /* The headwords of the 8 entries from index on. */
@@ -454,9 +499,11 @@ void NKBWordList::procScrollValueChanged(int value)
 /* Not identical to the vendor's machine code: only the order of the blocks
    after the loop differs (the vendor continues with the branch that ends the
    search, here the other one comes first) with the jumps that belong to it.
-   60 forms of the loop and 30 of the end were tried. emu.py: 300 seeds with
-   the search active, a quarter of the lookups returning -1, 0 mismatching,
-   98% of the code covered.
+   60 forms of the loop and 30 of the end were tried. The 23 basic blocks
+   pair one to one, with the same calls, stores and conditions. emu.py: 18000
+   seeds, 0 mismatching; the two blocks it does not reach on either side (a
+   QString that is shared_null losing its last reference) were compared by
+   reading.
    The first 8 matches of the wildcard search in m_fuzzy, from the entry
    index on. Only FuzzyGetDataAndDsp() calls it. */
 void NKBWordList::FuzzyDisplayWordList(unsigned int index)
@@ -506,43 +553,11 @@ void NKBWordList::FuzzyGetDataAndDsp(const QString &text)
         FuzzyDisplayWordList(m_fuzzy.current);
 }
 
-/* Looks text up; the list starts at the found entry. An input that does not
-   start with a Latin-1 character shows the first entry. */
-void NKBWordList::getDataAndDsp(const QString &text)
+void NKBWordList::procSelectionChanged(QListBoxItem *item)
 {
-    unsigned int index;
-    char c = m_pInput->text().at(0).latin1();
-    if (c == 0)
-        index = 0;
-    else
-        index = Nkb_GetEntryIndexByHeadword(QTextCodec::codecForName("gbk")->fromUnicode(text).data(), 1);
-    displayWordList(index);
-    displayWordContent(index);
-    m_dwCurrItem = index;
-    m_pScrollBar->setValue(index);
-    QString head(QTextCodec::codecForName("gbk")->fromUnicode(m_pList->firstItem()->text()));
-    int pos = head.find('-');
-    if (pos >= 0)
-        head.remove(pos, 1);
-    pos = head.find('.');
-    if (pos >= 0)
-        head.remove(pos, 1);
-    pos = head.find('(');
-    if (pos >= 0)
-        head.remove(pos, head.find(')') - pos + 1);
-    head = head.upper();
-    QString start = text.upper();
-    if (head.startsWith(start)) {
-        m_bFound = TRUE;
-        m_iHighlightItem = 0;
-        m_pList->setCurrentItem(0);
-    } else {
-        m_bFound = FALSE;
-        m_iHighlightItem = -1;
-        m_pList->setCurrentItem(-1);
-        m_pList->clearSelection();
-        printf("NKBWordList::getDataAndDsp m_dwCurrItem=%ld \n", m_dwCurrItem);
-    }
+    if (item == 0)
+        return;
+    displayWordContent(m_pList->ID(item));
 }
 
 void NKBWordList::procTextChanged(const QString &text)
@@ -557,38 +572,25 @@ void NKBWordList::procTextChanged(const QString &text)
         getDataAndDsp(s);
 }
 
-NKBWordList::NKBWordList(const QString &text, QWidget *parent, const char *name, WFlags f)
-    : NMQWidget(parent, name, f, TRUE)
+void NKBWordList::showDisplay()
 {
-    m_pUnused = new char(0x1f);
-    m_iHighlightItem = -1;
-    m_unusedFF3 = FALSE;
-    m_unusedFF4 = FALSE;
-    m_unusedFFC = FALSE;
-    m_bNotFound = FALSE;
-    g_pDisplay = 0;
-    m_bFuzzyEnd = TRUE;
-    m_pInput = 0;
-    m_pList = 0;
-    m_pView = 0;
-    m_pScrollBar = 0;
-    m_unusedFF5 = FALSE;
-    m_dwCurrItem = 0;
-    setCaption(tr("新课标"));
-    /* libqte's np1500 QWidget field: the Close button's tip becomes
-       "Click to back to the prev window." */
-    qt_vendor_reserved = TRUE;
-    setFixedSize(320, 214);
-    createTopBar();
-    createListWidget();
-    m_dwWordCount = Nkb_GetEntryCount();
-    m_pScrollBar->setMaxValue(m_dwWordCount - 1);
-    QString s(text);
-    if (s.isEmpty() || s.isNull()) {
-        s = "a";
-        procTextChanged(s);
-    } else {
-        m_pInput->setText(text);
+    Global::hideInputMethod();
+    if (g_pDisplay) {
+        delete g_pDisplay;
+        g_pDisplay = 0;
     }
-    SetCustomButtons(3);
+    g_pDisplay = new NKBDisplay(FALSE, 0, "WordDetail", 0);
+    connect(g_pDisplay, SIGNAL(signal_close()), this, SLOT(slot_displayclose()));
+    g_pDisplay->show();
+    AddToReview();
+}
+
+void NKBWordList::doReview()
+{
+    DictQueryClient::Query(QString(""), DICT_HISTORY);
+}
+
+void NKBWordList::procNewWord()
+{
+    Global::execute(QString("newword"));
 }

@@ -16,157 +16,6 @@
 #include "answerresult.h"
 #include "labalbutton.h"
 
-int NKBDisplayExam::GetButtonIntervalWidth(WindowDecorationInterface::Button b)
-{
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-    case WindowDecorationInterface::ExtraB:
-    case WindowDecorationInterface::ExtraC:
-        return 1;
-    default:
-        return 0;
-    }
-}
-
-int NKBDisplayExam::GetButtonWidth(WindowDecorationInterface::Button)
-{
-    return 21;
-}
-
-/* Shows the result for a second. */
-void NKBDisplayExam::JudgeAnswer(QString answer)
-{
-    if (m_answer.compare(answer) == 0) {
-        m_pResult = new NKBAnswerResult(0, 10, FALSE, 0, 0);
-        m_pResult->exec(FALSE);
-        delete m_pResult;
-        m_pResult = 0;
-    } else {
-        m_pResult = new NKBAnswerResult(1, 10, FALSE, 0, 0);
-        m_pResult->exec(FALSE);
-        delete m_pResult;
-        m_pResult = 0;
-    }
-}
-
-/* Repaints the title bar strip (its buttons). */
-void NKBDisplayExam::repaintTitleBar()
-{
-    QApplication::postEvent(topData()->qwsManager,
-                            new QPaintEvent(QRect(0, -24, width(), 24), FALSE));
-}
-
-void NKBDisplayExam::doChangeHeight()
-{
-    repaint();
-}
-
-/* Lays the question and the answers out below each other. */
-void NKBDisplayExam::paintEvent(QPaintEvent *e)
-{
-    QWidget::paintEvent(e);
-    m_pQuestion->adjustSize();
-    int y = m_pQuestion->height();
-    int h1 = m_pA->getButtonHeight();
-    m_pA->setGeometry(0, y, 320, h1);
-    int h2 = m_pB->getButtonHeight();
-    m_pB->setGeometry(0, y + h1, 320, h2);
-    int h3 = m_pC->getButtonHeight();
-    m_pC->setGeometry(0, y + (h1 + h2), 320, h3);
-    int h4 = m_pD->getButtonHeight();
-    m_pD->setGeometry(0, y + (h1 + h2 + h3), 320, h4);
-    y += h1 + h2 + h3 + h4 + 20;
-    if (y < 214)
-        y = 214;
-    m_pContent->setFixedSize(320, y);
-    if (y == 214)
-        m_pScroll->setVScrollBarMode(QScrollView::AlwaysOff);
-    else
-        m_pScroll->setVScrollBarMode(QScrollView::AlwaysOn);
-}
-
-bool NKBDisplayExam::event(QEvent *e)
-{
-    if (e->type() == QEvent::Accel) {
-        QKeyEvent *ke = (QKeyEvent *)e;
-        if (ke->key() == Key_Escape) {
-            close();
-        } else if (ke->key() == Key_Left || ke->key() == Key_F9) {
-            QKeyEvent *ev = new QKeyEvent(QEvent::KeyPress, Key_Prior, ke->ascii(), ke->state());
-            QApplication::postEvent(m_pQuestion, ev);
-            return TRUE;
-        } else if (ke->key() == Key_Right || ke->key() == Key_F10) {
-            QKeyEvent *ev = new QKeyEvent(QEvent::KeyPress, Key_Next, ke->ascii(), ke->state());
-            QApplication::postEvent(m_pQuestion, ev);
-            return TRUE;
-        }
-    }
-    return NMQWidget::event(e);
-}
-
-/* The picture of a title button, as GetButtonImage() picks it. */
-QString NKBDisplayExam::loadBtnPic(WindowDecorationInterface::Button b, QString next, QString prev,
-                                   QString analyse) const
-{
-    QString pic;
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-        pic = next;
-        break;
-    case WindowDecorationInterface::ExtraB:
-        pic = prev;
-        break;
-    case WindowDecorationInterface::ExtraC:
-        pic = analyse;
-        break;
-    default:
-        break;
-    }
-    return pic;
-}
-
-NKBDisplayExam::~NKBDisplayExam()
-{
-    if (m_pQuestion) {
-        delete m_pQuestion;
-        m_pQuestion = 0;
-    }
-    if (m_pA) {
-        delete m_pA;
-        m_pA = 0;
-    }
-    if (m_pB) {
-        delete m_pB;
-        m_pB = 0;
-    }
-    if (m_pC) {
-        delete m_pC;
-        m_pC = 0;
-    }
-    if (m_pD) {
-        delete m_pD;
-        m_pD = 0;
-    }
-    if (m_pResult) {
-        delete m_pResult;
-        m_pResult = 0;
-    }
-    if (m_pAnalyse) {
-        delete m_pAnalyse;
-        m_pAnalyse = 0;
-    }
-    if (m_pContent) {
-        delete m_pContent;
-        m_pContent = 0;
-    }
-    if (m_pScroll) {
-        delete m_pScroll;
-        m_pScroll = 0;
-    }
-    if (m_pList)
-        delete[] m_pList;
-}
-
 void NKBDisplayExam::createWidget()
 {
     m_pContent = new QWidget(this, 0, 0);
@@ -203,83 +52,65 @@ void NKBDisplayExam::createWidget()
     m_pScroll->addChild(m_pContent, 0, 0);
 }
 
-void NKBDisplayExam::ButtonDClick()
+NKBDisplayExam::NKBDisplayExam(tagNkbAttr *list, int count, QWidget *parent, const char *name)
+    : NMQWidget(parent, name, 0, FALSE)
 {
-    JudgeAnswer(QString("D"));
+    setCaption(tr("新课标"));
+    /* libqte's np1500 QWidget field: the Close button's tip becomes
+       "Click to back to the prev window." */
+    qt_vendor_reserved = TRUE;
+    clearWFlags(WStyle_Minimize);
+    m_analyse = "";
+    m_answer = "";
+    m_index = 0;
+    m_pQuestion = 0;
+    m_pA = 0;
+    m_pB = 0;
+    m_pC = 0;
+    m_pD = 0;
+    m_pResult = 0;
+    m_pAnalyse = 0;
+    m_pScroll = 0;
+    m_pContent = 0;
+    m_count = count;
+    m_pList = new tagNkbAttr[count];
+    memcpy(m_pList, list, m_count * sizeof(tagNkbAttr));
+    createWidget();
+    SetCustomButtons(3);
+    if (m_pList)
+        DisplayContext();
+    showMaximized();
 }
 
-void NKBDisplayExam::ButtonCClick()
+void NKBDisplayExam::ButtonClicked(WindowDecorationInterface::Button b)
 {
-    JudgeAnswer(QString("C"));
-}
-
-void NKBDisplayExam::ButtonBClick()
-{
-    JudgeAnswer(QString("B"));
-}
-
-void NKBDisplayExam::ButtonAClick()
-{
-    JudgeAnswer(QString("A"));
-}
-
-void NKBDisplayExam::DisplayAnalyse(QString text)
-{
-    if (m_pAnalyse) {
-        delete m_pAnalyse;
-        m_pAnalyse = 0;
-    }
-    m_pAnalyse = new NKBDisplayText(text, this, "ListAnalyse");
-    m_pAnalyse->showMaximized();
-}
-
-QString NKBDisplayExam::GetButtonTip(WindowDecorationInterface::Button b)
-{
-    QString tip("");
     switch (b) {
     case WindowDecorationInterface::ExtraA:
-        tip = tr("下一题");
+        if (m_index < m_count - 1) {
+            m_index++;
+            DisplayContext();
+        }
         break;
     case WindowDecorationInterface::ExtraB:
-        tip = tr("上一题");
+        if (m_index > 0) {
+            m_index--;
+            DisplayContext();
+        }
         break;
     case WindowDecorationInterface::ExtraC:
-        tip = tr("试题分析");
+        DisplayAnalyse(m_analyse);
         break;
     default:
-        tip = NMQWidget::GetButtonTip(b);
         break;
     }
-    return tip;
 }
 
-QImage NKBDisplayExam::GetButtonImage(WindowDecorationInterface::Button b, int state) const
+void NKBDisplayExam::DisplayContext()
 {
-    QString path("");
-    bool pressed = (state & 1) && (state & 2);
-    if (pressed) {
-        path += loadBtnPic(b, QString("/pics/np1000/dict/test_next_clk.png"), QString("/pics/np1000/dict/test_prev_clk.png"),
-                           QString("/pics/np1000/dict/analyse_clk.png"));
-    } else {
-        QString next, prev;
-        if (m_count == 1) {
-            path += loadBtnPic(b, QString("/pics/np1000/dict/test_next_gry.png"), QString("/pics/np1000/dict/test_prev_gry.png"),
-                               QString("/pics/np1000/dict/analyse.png"));
-        } else {
-            if (m_index == 0)
-                prev = QString("/pics/np1000/dict/test_prev_gry.png");
-            else
-                prev = QString("/pics/np1000/dict/test_prev.png");
-            if (m_count - 1 == m_index)
-                next = QString("/pics/np1000/dict/test_next_gry.png");
-            else
-                next = QString("/pics/np1000/dict/test_next.png");
-            path += loadBtnPic(b, next, prev, QString("/pics/np1000/dict/analyse.png"));
-        }
-    }
-    if (path.isEmpty())
-        return QImage(0);
-    return QImage(Dict_qembed_findData(path.latin1()));
+    repaintTitleBar();
+    QString s(m_pList[m_index].text);
+    parseString(s);
+    doChangeHeight();
 }
 
 /* Splits a test into the question, the answers and the analysis, shows
@@ -327,63 +158,232 @@ QString NKBDisplayExam::parseString(QString text)
     return ret;
 }
 
-void NKBDisplayExam::DisplayContext()
+QImage NKBDisplayExam::GetButtonImage(WindowDecorationInterface::Button b, int state) const
 {
-    repaintTitleBar();
-    QString s(m_pList[m_index].text);
-    parseString(s);
-    doChangeHeight();
+    QString path("");
+    bool pressed = (state & 1) && (state & 2);
+    if (pressed) {
+        path += loadBtnPic(b, QString("/pics/np1000/dict/test_next_clk.png"), QString("/pics/np1000/dict/test_prev_clk.png"),
+                           QString("/pics/np1000/dict/analyse_clk.png"));
+    } else {
+        QString next, prev;
+        if (m_count == 1) {
+            path += loadBtnPic(b, QString("/pics/np1000/dict/test_next_gry.png"), QString("/pics/np1000/dict/test_prev_gry.png"),
+                               QString("/pics/np1000/dict/analyse.png"));
+        } else {
+            if (m_index == 0)
+                prev = QString("/pics/np1000/dict/test_prev_gry.png");
+            else
+                prev = QString("/pics/np1000/dict/test_prev.png");
+            if (m_count - 1 == m_index)
+                next = QString("/pics/np1000/dict/test_next_gry.png");
+            else
+                next = QString("/pics/np1000/dict/test_next.png");
+            path += loadBtnPic(b, next, prev, QString("/pics/np1000/dict/analyse.png"));
+        }
+    }
+    if (path.isEmpty())
+        return QImage(0);
+    return QImage(Dict_qembed_findData(path.latin1()));
 }
 
-void NKBDisplayExam::ButtonClicked(WindowDecorationInterface::Button b)
+QString NKBDisplayExam::GetButtonTip(WindowDecorationInterface::Button b)
+{
+    QString tip("");
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        tip = tr("下一题");
+        break;
+    case WindowDecorationInterface::ExtraB:
+        tip = tr("上一题");
+        break;
+    case WindowDecorationInterface::ExtraC:
+        tip = tr("试题分析");
+        break;
+    default:
+        tip = NMQWidget::GetButtonTip(b);
+        break;
+    }
+    return tip;
+}
+
+void NKBDisplayExam::DisplayAnalyse(QString text)
+{
+    if (m_pAnalyse) {
+        delete m_pAnalyse;
+        m_pAnalyse = 0;
+    }
+    m_pAnalyse = new NKBDisplayText(text, this, "ListAnalyse");
+    m_pAnalyse->showMaximized();
+}
+
+void NKBDisplayExam::ButtonAClick()
+{
+    JudgeAnswer(QString("A"));
+}
+
+void NKBDisplayExam::ButtonBClick()
+{
+    JudgeAnswer(QString("B"));
+}
+
+void NKBDisplayExam::ButtonCClick()
+{
+    JudgeAnswer(QString("C"));
+}
+
+void NKBDisplayExam::ButtonDClick()
+{
+    JudgeAnswer(QString("D"));
+}
+
+int NKBDisplayExam::GetButtonIntervalWidth(WindowDecorationInterface::Button b)
 {
     switch (b) {
     case WindowDecorationInterface::ExtraA:
-        if (m_index < m_count - 1) {
-            m_index++;
-            DisplayContext();
-        }
+    case WindowDecorationInterface::ExtraB:
+    case WindowDecorationInterface::ExtraC:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+NKBDisplayExam::~NKBDisplayExam()
+{
+    if (m_pQuestion) {
+        delete m_pQuestion;
+        m_pQuestion = 0;
+    }
+    if (m_pA) {
+        delete m_pA;
+        m_pA = 0;
+    }
+    if (m_pB) {
+        delete m_pB;
+        m_pB = 0;
+    }
+    if (m_pC) {
+        delete m_pC;
+        m_pC = 0;
+    }
+    if (m_pD) {
+        delete m_pD;
+        m_pD = 0;
+    }
+    if (m_pResult) {
+        delete m_pResult;
+        m_pResult = 0;
+    }
+    if (m_pAnalyse) {
+        delete m_pAnalyse;
+        m_pAnalyse = 0;
+    }
+    if (m_pContent) {
+        delete m_pContent;
+        m_pContent = 0;
+    }
+    if (m_pScroll) {
+        delete m_pScroll;
+        m_pScroll = 0;
+    }
+    if (m_pList)
+        delete[] m_pList;
+}
+
+/* The picture of a title button, as GetButtonImage() picks it. */
+QString NKBDisplayExam::loadBtnPic(WindowDecorationInterface::Button b, QString next, QString prev,
+                                   QString analyse) const
+{
+    QString pic;
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        pic = next;
         break;
     case WindowDecorationInterface::ExtraB:
-        if (m_index > 0) {
-            m_index--;
-            DisplayContext();
-        }
+        pic = prev;
         break;
     case WindowDecorationInterface::ExtraC:
-        DisplayAnalyse(m_analyse);
+        pic = analyse;
         break;
     default:
         break;
     }
+    return pic;
 }
 
-NKBDisplayExam::NKBDisplayExam(tagNkbAttr *list, int count, QWidget *parent, const char *name)
-    : NMQWidget(parent, name, 0, FALSE)
+bool NKBDisplayExam::event(QEvent *e)
 {
-    setCaption(tr("新课标"));
-    /* libqte's np1500 QWidget field: the Close button's tip becomes
-       "Click to back to the prev window." */
-    qt_vendor_reserved = TRUE;
-    clearWFlags(WStyle_Minimize);
-    m_analyse = "";
-    m_answer = "";
-    m_index = 0;
-    m_pQuestion = 0;
-    m_pA = 0;
-    m_pB = 0;
-    m_pC = 0;
-    m_pD = 0;
-    m_pResult = 0;
-    m_pAnalyse = 0;
-    m_pScroll = 0;
-    m_pContent = 0;
-    m_count = count;
-    m_pList = new tagNkbAttr[count];
-    memcpy(m_pList, list, m_count * sizeof(tagNkbAttr));
-    createWidget();
-    SetCustomButtons(3);
-    if (m_pList)
-        DisplayContext();
-    showMaximized();
+    if (e->type() == QEvent::Accel) {
+        QKeyEvent *ke = (QKeyEvent *)e;
+        if (ke->key() == Key_Escape) {
+            close();
+        } else if (ke->key() == Key_Left || ke->key() == Key_F9) {
+            QKeyEvent *ev = new QKeyEvent(QEvent::KeyPress, Key_Prior, ke->ascii(), ke->state());
+            QApplication::postEvent(m_pQuestion, ev);
+            return TRUE;
+        } else if (ke->key() == Key_Right || ke->key() == Key_F10) {
+            QKeyEvent *ev = new QKeyEvent(QEvent::KeyPress, Key_Next, ke->ascii(), ke->state());
+            QApplication::postEvent(m_pQuestion, ev);
+            return TRUE;
+        }
+    }
+    return NMQWidget::event(e);
+}
+
+/* Lays the question and the answers out below each other. */
+void NKBDisplayExam::paintEvent(QPaintEvent *e)
+{
+    QWidget::paintEvent(e);
+    m_pQuestion->adjustSize();
+    int y = m_pQuestion->height();
+    int h1 = m_pA->getButtonHeight();
+    m_pA->setGeometry(0, y, 320, h1);
+    int h2 = m_pB->getButtonHeight();
+    m_pB->setGeometry(0, y + h1, 320, h2);
+    int h3 = m_pC->getButtonHeight();
+    m_pC->setGeometry(0, y + (h1 + h2), 320, h3);
+    int h4 = m_pD->getButtonHeight();
+    m_pD->setGeometry(0, y + (h1 + h2 + h3), 320, h4);
+    y += h1 + h2 + h3 + h4 + 20;
+    if (y < 214)
+        y = 214;
+    m_pContent->setFixedSize(320, y);
+    if (y == 214)
+        m_pScroll->setVScrollBarMode(QScrollView::AlwaysOff);
+    else
+        m_pScroll->setVScrollBarMode(QScrollView::AlwaysOn);
+}
+
+void NKBDisplayExam::doChangeHeight()
+{
+    repaint();
+}
+
+/* Repaints the title bar strip (its buttons). */
+void NKBDisplayExam::repaintTitleBar()
+{
+    QApplication::postEvent(topData()->qwsManager,
+                            new QPaintEvent(QRect(0, -24, width(), 24), FALSE));
+}
+
+/* Shows the result for a second. */
+void NKBDisplayExam::JudgeAnswer(QString answer)
+{
+    if (m_answer.compare(answer) == 0) {
+        m_pResult = new NKBAnswerResult(0, 10, FALSE, 0, 0);
+        m_pResult->exec(FALSE);
+        delete m_pResult;
+        m_pResult = 0;
+    } else {
+        m_pResult = new NKBAnswerResult(1, 10, FALSE, 0, 0);
+        m_pResult->exec(FALSE);
+        delete m_pResult;
+        m_pResult = 0;
+    }
+}
+
+int NKBDisplayExam::GetButtonWidth(WindowDecorationInterface::Button)
+{
+    return 21;
 }

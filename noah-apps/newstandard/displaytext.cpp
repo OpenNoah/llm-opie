@@ -27,37 +27,50 @@ int NKBDisplayText::GetButtonWidth(WindowDecorationInterface::Button)
     return 21;
 }
 
-int NKBDisplayText::GetButtonIntervalWidth(WindowDecorationInterface::Button b)
+void NKBDisplayText::procSelTextTTS()
 {
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-    case WindowDecorationInterface::ExtraB:
-        return 1;
-    default:
-        /* the result is dropped (vendor) */
-        NMQDialog::GetButtonIntervalWidth(b);
-        break;
+    tts(QTextCodec::codecForName("gbk")->fromUnicode(m_selText).data());
+}
+
+bool NKBDisplayText::event(QEvent *e)
+{
+    if (e->type() == QEvent::Accel) {
+        QKeyEvent *ke = (QKeyEvent *)e;
+        if (ke->key() == Key_Escape) {
+            close();
+        } else if (ke->key() == Key_Left || ke->key() == Key_F9) {
+            TTS_PlayStop();
+            QKeyEvent *ev = new QKeyEvent(QEvent::KeyPress, Key_Prior, ke->ascii(), ke->state());
+            QApplication::postEvent(m_pView, ev);
+            return TRUE;
+        } else if (ke->key() == Key_Right || ke->key() == Key_F10) {
+            TTS_PlayStop();
+            QKeyEvent *ev = new QKeyEvent(QEvent::KeyPress, Key_Next, ke->ascii(), ke->state());
+            QApplication::postEvent(m_pView, ev);
+            return TRUE;
+        } else if (ke->key() == Key_Up || ke->key() == Key_Down || ke->key() == Key_Prior || ke->key() == Key_Next) {
+            TTS_PlayStop();
+            return FALSE;
+        } else if (ke->key() == Key_F5) {
+            procTTS();
+            return FALSE;
+        }
+    } else if (e->type() == QEvent::WindowDeactivate) {
+        TTS_PlayStop();
     }
-    return 0;
+    return NMQDialog::event(e);
 }
 
-/* Repaints the title bar strip (its buttons). */
-void NKBDisplayText::repaintTitleBar()
+/* Reads the text, or stops the reading. */
+void NKBDisplayText::procTTS()
 {
-    if (m_wFontSize == 24)
-        m_bZoomIn = FALSE;
-    else
-        m_bZoomIn = TRUE;
-    QApplication::postEvent(topData()->qwsManager,
-                            new QPaintEvent(QRect(0, -24, width(), 24), FALSE));
-}
-
-void NKBDisplayText::parseAndShow()
-{
-    QFont font;
-    font.setPointSize(m_wFontSize);
-    m_pView->setFont(font);
-    m_pView->setText(m_text);
+    if (TTS_GetCurrentState() == 1) {
+        TTS_PlayStop();
+        return;
+    }
+    QString s = QTextCodec::codecForName("gbk")->fromUnicode(m_pView->visibleText());
+    s.replace(QRegExp(QString("<[^>]*>"), TRUE, FALSE), QString("..."));
+    tts(s.latin1());
 }
 
 void NKBDisplayText::procZoom()
@@ -73,142 +86,21 @@ void NKBDisplayText::procZoom()
     parseAndShow();
 }
 
-void NKBDisplayText::setFontSizeToDictSetup()
+/* A tap selection captures the word; other selections open the menu. */
+void NKBDisplayText::handleTextSelected(const QString &text, const QRect &rect, const QPoint &pos,
+                                        NMQTextView::TextSelectionMethod method)
 {
-    E_DICTSETUP_FONTSIZE size;
-    switch (m_wFontSize) {
-    case 12:
-        size = FONTSIZE_SMALL;
-        break;
-    case 24:
-        size = FONTSIZE_LARGE;
-        break;
-    default:
-        size = FONTSIZE_MEDIUM;
-        break;
-    }
-    CDictSetup *setup = new CDictSetup;
-    setup->SetFontSize(size);
-    delete setup;
-}
-
-void NKBDisplayText::closeEvent(QCloseEvent *e)
-{
+    QString word(text);
     TTS_PlayStop();
-    setFontSizeToDictSetup();
-    emit sgl_close();
-    NMQDialog::closeEvent(e);
-}
-
-void NKBDisplayText::getFontSizeFromDictSetup()
-{
-    CDictSetup *setup = new CDictSetup;
-    E_DICTSETUP_FONTSIZE size = setup->GetFontSize();
-    delete setup;
-    switch (size) {
-    case FONTSIZE_SMALL:
-        m_wFontSize = 12;
-        break;
-    case FONTSIZE_MEDIUM:
-        m_wFontSize = 16;
-        break;
-    case FONTSIZE_LARGE:
-        m_wFontSize = 24;
-        break;
-    default:
-        m_wFontSize = 16;
-        break;
+    if (method == 0) {
+        disposeString(word);
+        captureWord(word, rect, pos);
+    } else {
+        m_selText = text;
+        m_selRect = rect;
+        m_selPos = pos;
+        m_pMenu->popup(pos, 0);
     }
-}
-
-void NKBDisplayText::initTrans()
-{
-    if (m_pCanceler) {
-        delete m_pCanceler;
-        m_pCanceler = 0;
-    }
-    m_pCanceler = new TranslateCanceler(this);
-    m_pView->viewport()->installEventFilter(m_pCanceler);
-}
-
-void NKBDisplayText::captureWord(const QString &word, const QRect &rect, const QPoint &pos)
-{
-    CaptureWord cw(word, rect, pos, this, "CaptureWord", TRUE, 0);
-    cw.exec(FALSE);
-}
-
-void NKBDisplayText::procSelTextCapture()
-{
-    captureWord(m_selText, m_selRect, m_selPos);
-}
-
-void NKBDisplayText::procSelTextTranslate()
-{
-    m_pCanceler->m_bReported = FALSE;
-    QTimer::singleShot(0, this, SLOT(procTranslate()));
-}
-
-/* The picture of a title button, as GetButtonImage() picks it. */
-QString NKBDisplayText::loadBtnPic(WindowDecorationInterface::Button b, QString zoom, QString tts) const
-{
-    QString pic;
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-        pic = zoom;
-        break;
-    case WindowDecorationInterface::ExtraB:
-        pic = tts;
-        break;
-    default:
-        break;
-    }
-    return pic;
-}
-
-QString NKBDisplayText::GetButtonTip(WindowDecorationInterface::Button b)
-{
-    QString tip("");
-    switch (b) {
-    case WindowDecorationInterface::ExtraA:
-        tip = tr("字体放大缩小");
-        break;
-    case WindowDecorationInterface::ExtraB:
-        tip = tr("TTS发音");
-        break;
-    default:
-        tip = NMQDialog::GetButtonTip(b);
-        break;
-    }
-    return tip;
-}
-
-void NKBDisplayText::procSelTextSouju()
-{
-    DictQueryClient::Query(m_selText, DICT_SOUJU);
-}
-
-void NKBDisplayText::procSelTextSouci()
-{
-    DictQueryClient::Query(m_selText, DICT_SOUCI);
-}
-
-void NKBDisplayText::createWidget()
-{
-    m_pView = new NMQTextView(this, 0);
-    m_pView->setGeometry(0, 0, 320, 214);
-    m_pView->setTextFormat(Qt::RichText);
-    m_pView->setFrameStyle(QFrame::NoFrame);
-    m_pView->setBackgroundColor(Qt::white);
-    m_pView->setHScrollBarMode(QScrollView::AlwaysOff);
-    m_pView->setVScrollBarMode(QScrollView::Auto);
-    connect(m_pView, SIGNAL(textSelected(const QString&,const QRect&,const QPoint&,NMQTextView::TextSelectionMethod)),
-            this, SLOT(handleTextSelected(const QString& , const QRect& , const QPoint& ,NMQTextView::TextSelectionMethod )));
-    m_pMenu = new QPopupMenu(this, 0);
-    m_pMenu->insertItem(tr("屏幕取词"), this, SLOT(procSelTextCapture()));
-    m_pMenu->insertItem(tr("TTS发音"), this, SLOT(procSelTextTTS()));
-    m_pMenu->insertItem(tr("双向翻译"), this, SLOT(procSelTextTranslate()));
-    m_pMenu->insertItem(tr("诺亚词霸"), this, SLOT(procSelTextSouci()));
-    m_pMenu->insertItem(tr("句子搜学"), this, SLOT(procSelTextSouju()));
 }
 
 NKBDisplayText::NKBDisplayText(QString text, QWidget *parent, const char *name)
@@ -266,6 +158,124 @@ QImage NKBDisplayText::GetButtonImage(WindowDecorationInterface::Button b, int s
     return QImage(Dict_qembed_findData(path.latin1()));
 }
 
+void NKBDisplayText::procSelTextCapture()
+{
+    captureWord(m_selText, m_selRect, m_selPos);
+}
+
+void NKBDisplayText::procSelTextTranslate()
+{
+    m_pCanceler->m_bReported = FALSE;
+    QTimer::singleShot(0, this, SLOT(procTranslate()));
+}
+
+/* The picture of a title button, as GetButtonImage() picks it. */
+QString NKBDisplayText::loadBtnPic(WindowDecorationInterface::Button b, QString zoom, QString tts) const
+{
+    QString pic;
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        pic = zoom;
+        break;
+    case WindowDecorationInterface::ExtraB:
+        pic = tts;
+        break;
+    default:
+        break;
+    }
+    return pic;
+}
+
+void NKBDisplayText::procTranslate()
+{
+    if (m_pCanceler->m_bReported)
+        return;
+    DictQueryClient::Query(m_selText, DICT_TRANSLATE);
+}
+
+void NKBDisplayText::createWidget()
+{
+    m_pView = new NMQTextView(this, 0);
+    m_pView->setGeometry(0, 0, 320, 214);
+    m_pView->setTextFormat(Qt::RichText);
+    m_pView->setFrameStyle(QFrame::NoFrame);
+    m_pView->setBackgroundColor(Qt::white);
+    m_pView->setHScrollBarMode(QScrollView::AlwaysOff);
+    m_pView->setVScrollBarMode(QScrollView::Auto);
+    connect(m_pView, SIGNAL(textSelected(const QString&,const QRect&,const QPoint&,NMQTextView::TextSelectionMethod)),
+            this, SLOT(handleTextSelected(const QString& , const QRect& , const QPoint& ,NMQTextView::TextSelectionMethod )));
+    m_pMenu = new QPopupMenu(this, 0);
+    m_pMenu->insertItem(tr("屏幕取词"), this, SLOT(procSelTextCapture()));
+    m_pMenu->insertItem(tr("TTS发音"), this, SLOT(procSelTextTTS()));
+    m_pMenu->insertItem(tr("双向翻译"), this, SLOT(procSelTextTranslate()));
+    m_pMenu->insertItem(tr("诺亚词霸"), this, SLOT(procSelTextSouci()));
+    m_pMenu->insertItem(tr("句子搜学"), this, SLOT(procSelTextSouju()));
+}
+
+void NKBDisplayText::procSelTextSouci()
+{
+    DictQueryClient::Query(m_selText, DICT_SOUCI);
+}
+
+void NKBDisplayText::procSelTextSouju()
+{
+    DictQueryClient::Query(m_selText, DICT_SOUJU);
+}
+
+QString NKBDisplayText::GetButtonTip(WindowDecorationInterface::Button b)
+{
+    QString tip("");
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+        tip = tr("字体放大缩小");
+        break;
+    case WindowDecorationInterface::ExtraB:
+        tip = tr("TTS发音");
+        break;
+    default:
+        tip = NMQDialog::GetButtonTip(b);
+        break;
+    }
+    return tip;
+}
+
+void NKBDisplayText::captureWord(const QString &word, const QRect &rect, const QPoint &pos)
+{
+    CaptureWord cw(word, rect, pos, this, "CaptureWord", TRUE, 0);
+    cw.exec(FALSE);
+}
+
+void NKBDisplayText::initTrans()
+{
+    if (m_pCanceler) {
+        delete m_pCanceler;
+        m_pCanceler = 0;
+    }
+    m_pCanceler = new TranslateCanceler(this);
+    m_pView->viewport()->installEventFilter(m_pCanceler);
+}
+
+void NKBDisplayText::getFontSizeFromDictSetup()
+{
+    CDictSetup *setup = new CDictSetup;
+    E_DICTSETUP_FONTSIZE size = setup->GetFontSize();
+    delete setup;
+    switch (size) {
+    case FONTSIZE_SMALL:
+        m_wFontSize = 12;
+        break;
+    case FONTSIZE_MEDIUM:
+        m_wFontSize = 16;
+        break;
+    case FONTSIZE_LARGE:
+        m_wFontSize = 24;
+        break;
+    default:
+        m_wFontSize = 16;
+        break;
+    }
+}
+
 NKBDisplayText::~NKBDisplayText()
 {
     if (m_pCanceler) {
@@ -291,28 +301,31 @@ void NKBDisplayText::disposeString(QString &s)
     s = parser.StripHeadword(text);
 }
 
-/* A tap selection captures the word; other selections open the menu. */
-void NKBDisplayText::handleTextSelected(const QString &text, const QRect &rect, const QPoint &pos,
-                                        NMQTextView::TextSelectionMethod method)
+void NKBDisplayText::setFontSizeToDictSetup()
 {
-    QString word(text);
-    TTS_PlayStop();
-    if (method == 0) {
-        disposeString(word);
-        captureWord(word, rect, pos);
-    } else {
-        m_selText = text;
-        m_selRect = rect;
-        m_selPos = pos;
-        m_pMenu->popup(pos, 0);
+    E_DICTSETUP_FONTSIZE size;
+    switch (m_wFontSize) {
+    case 12:
+        size = FONTSIZE_SMALL;
+        break;
+    case 24:
+        size = FONTSIZE_LARGE;
+        break;
+    default:
+        size = FONTSIZE_MEDIUM;
+        break;
     }
+    CDictSetup *setup = new CDictSetup;
+    setup->SetFontSize(size);
+    delete setup;
 }
 
-void NKBDisplayText::procTranslate()
+void NKBDisplayText::closeEvent(QCloseEvent *e)
 {
-    if (m_pCanceler->m_bReported)
-        return;
-    DictQueryClient::Query(m_selText, DICT_TRANSLATE);
+    TTS_PlayStop();
+    setFontSizeToDictSetup();
+    emit sgl_close();
+    NMQDialog::closeEvent(e);
 }
 
 /* Reads text (GBK) with the settings of the "tts" Config. */
@@ -340,16 +353,12 @@ void NKBDisplayText::tts(const char *text)
     free(param);
 }
 
-/* Reads the text, or stops the reading. */
-void NKBDisplayText::procTTS()
+void NKBDisplayText::parseAndShow()
 {
-    if (TTS_GetCurrentState() == 1) {
-        TTS_PlayStop();
-        return;
-    }
-    QString s = QTextCodec::codecForName("gbk")->fromUnicode(m_pView->visibleText());
-    s.replace(QRegExp(QString("<[^>]*>"), TRUE, FALSE), QString("..."));
-    tts(s.latin1());
+    QFont font;
+    font.setPointSize(m_wFontSize);
+    m_pView->setFont(font);
+    m_pView->setText(m_text);
 }
 
 void NKBDisplayText::ButtonClicked(WindowDecorationInterface::Button b)
@@ -367,36 +376,27 @@ void NKBDisplayText::ButtonClicked(WindowDecorationInterface::Button b)
     }
 }
 
-bool NKBDisplayText::event(QEvent *e)
+/* Repaints the title bar strip (its buttons). */
+void NKBDisplayText::repaintTitleBar()
 {
-    if (e->type() == QEvent::Accel) {
-        QKeyEvent *ke = (QKeyEvent *)e;
-        if (ke->key() == Key_Escape) {
-            close();
-        } else if (ke->key() == Key_Left || ke->key() == Key_F9) {
-            TTS_PlayStop();
-            QKeyEvent *ev = new QKeyEvent(QEvent::KeyPress, Key_Prior, ke->ascii(), ke->state());
-            QApplication::postEvent(m_pView, ev);
-            return TRUE;
-        } else if (ke->key() == Key_Right || ke->key() == Key_F10) {
-            TTS_PlayStop();
-            QKeyEvent *ev = new QKeyEvent(QEvent::KeyPress, Key_Next, ke->ascii(), ke->state());
-            QApplication::postEvent(m_pView, ev);
-            return TRUE;
-        } else if (ke->key() == Key_Up || ke->key() == Key_Down || ke->key() == Key_Prior || ke->key() == Key_Next) {
-            TTS_PlayStop();
-            return FALSE;
-        } else if (ke->key() == Key_F5) {
-            procTTS();
-            return FALSE;
-        }
-    } else if (e->type() == QEvent::WindowDeactivate) {
-        TTS_PlayStop();
-    }
-    return NMQDialog::event(e);
+    if (m_wFontSize == 24)
+        m_bZoomIn = FALSE;
+    else
+        m_bZoomIn = TRUE;
+    QApplication::postEvent(topData()->qwsManager,
+                            new QPaintEvent(QRect(0, -24, width(), 24), FALSE));
 }
 
-void NKBDisplayText::procSelTextTTS()
+int NKBDisplayText::GetButtonIntervalWidth(WindowDecorationInterface::Button b)
 {
-    tts(QTextCodec::codecForName("gbk")->fromUnicode(m_selText).data());
+    switch (b) {
+    case WindowDecorationInterface::ExtraA:
+    case WindowDecorationInterface::ExtraB:
+        return 1;
+    default:
+        /* the result is dropped (vendor) */
+        NMQDialog::GetButtonIntervalWidth(b);
+        break;
+    }
+    return 0;
 }

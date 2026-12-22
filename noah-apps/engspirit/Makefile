@@ -31,7 +31,9 @@ CXXFLAGS ?= -O0 -fno-rtti -fno-exceptions -DQWS -w
 # host-i386 sysroot it was built against for that.
 CXXFLAGS += -finput-charset=UTF-8 -fexec-charset=GBK
 export GCONV_PATH ?= $(abspath ../../../build/host-i386/sysroot/usr/lib/i386-linux-gnu/gconv)
-INCPATH   = -I$(OPIEINC) -I$(QTINC) -I$(LIBINC)
+# libDictEngine: nkbengine.h (sysdict.cpp).
+DICTLIBS ?= ../../noah-libs
+INCPATH   = -I$(OPIEINC) -I$(QTINC) -I$(LIBINC) -I$(DICTLIBS)/libDictEngine
 DEPFLAGS  = -MMD -MP
 VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/engspirit
 PARTIAL  ?= 0

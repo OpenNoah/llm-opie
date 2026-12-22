@@ -6,7 +6,7 @@
 #include <qregexp.h>
 
 #include "sysdict.h"
-#include "nkbdict.h"
+#include "nkbengine.h"
 #include "speakword.h"
 #include "dictdataparser.h"
 
@@ -33,13 +33,13 @@ SysDict::~SysDict()
 QString SysDict::getPhon(const char *word)
 {
     QString phon;
-    int idx = Nkb_GetEntryIndexByHeadword(word, 0);
+    unsigned int idx = Nkb_GetEntryIndexByHeadword(word, 0);
     if (idx == -1)
         return phon;
     NkbEntry e;
     if (Nkb_GetEntryByIndex(idx, &e) == 0)
         return phon;
-    phon = ParserBase::ParsePhonetic(e.phon);
+    phon = ParserBase::ParsePhonetic(e.phonetic);
     /* "\x03" is a control byte of the dictionary's phonetic coding */
     QString r = QChar('[') + phon.replace(QRegExp("[\x03]", true, false), "") + QChar(']');
     if (r == "[]")
@@ -68,7 +68,7 @@ void SysDict::playSound(const char *word)
 QString SysDict::getMP3Name(const char *word)
 {
     QString name = QString::null;
-    int idx = Nkb_GetEntryIndexByHeadword(word, 0);
+    unsigned int idx = Nkb_GetEntryIndexByHeadword(word, 0);
     if (idx != -1) {
         NkbEntry e;
         if (Nkb_GetEntryByIndex(idx, &e) == 0)

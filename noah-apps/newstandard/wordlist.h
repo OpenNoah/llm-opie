@@ -81,7 +81,7 @@ private:
     unsigned char m_unusedFF4;
     unsigned char m_unusedFF5;
     unsigned char m_bFound;         /* +0xff6 the first headword starts with the input */
-    bool m_bFuzzyEnd;      /* +0xff7 no more matches */
+    bool m_bFuzzyEnd;               /* +0xff7 no more matches */
     char *m_pUnused;                /* +0xff8 one byte, 0x1f (vendor) */
     unsigned char m_unusedFFC;
     FuzzySearchContext m_fuzzy;     /* +0xffd */

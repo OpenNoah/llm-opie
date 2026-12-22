@@ -111,7 +111,7 @@ private:
     NKBButton *m_pStudyBtn;         /* +0x110 学习 */
     NkbEntry m_entry;               /* +0x114 the entry shown */
     unsigned char m_bZoomIn;                 /* +0x819 the zoom button's picture */
-    unsigned char m_bToggle;                 /* +0x81a changed by procNext(), never read (vendor) */
+    unsigned char m_bToggle;        /* +0x81a changed by procNext(), never read (vendor) */
     bool m_bHasSound;               /* +0x81b the pronunciation is in the sound file */
     bool m_bInitEngine;             /* +0x81c the window opens and closes the engines */
     int m_unused820;                /* +0x820 never used (vendor) */

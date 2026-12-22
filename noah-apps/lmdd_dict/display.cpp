@@ -1034,12 +1034,13 @@ QImage LmddDisplay::GetButtonImage(WindowDecorationInterface::Button b, int stat
     return QImage(Dict_qembed_findData(path.ascii()));
 }
 
-/* Not identical (fdiff 14 lines in each of the two destructors): register
-   allocation in the inlined QValueList node loop (the vendor keeps the
-   node in s0, ours in v1, reloaded after each delete); same instructions
-   otherwise. QValueList<int> or other element types did not change it.
-   emu.py: 20 seeds, 0 mismatching, 2 at the step limit on both sides (a
-   cyclic random chain), coverage 82 %. */
+/* Not identical (fdiff 14 lines in the complete-object destructor D1, 25 in
+   its copy D2, most of those shifted branch offsets): register allocation
+   in the inlined QValueList node loop (the vendor keeps the node in s0, ours
+   in v1, reloaded after each delete); same instructions otherwise.
+   QValueList<int> or other element types did not change it.
+   emu.py: 20 seeds for each of D1 and D2, 0 mismatching, at most 2 at the
+   step limit on both sides (a cyclic random chain), coverage 82 %. */
 LmddDisplay::~LmddDisplay()
 {
     if (m_pBuf) {

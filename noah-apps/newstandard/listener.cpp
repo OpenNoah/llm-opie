@@ -22,8 +22,11 @@ void NKBListener::slot_closeDisplay()
     }
 }
 
-NKBListener::~NKBListener()
+NKBListener::NKBListener()
+    : QObject(0, 0)
 {
+    connect(DictQueryServer::Instance(DICT_NEWSTANDARD), SIGNAL(ReceiveMessage(E_NM_DICTNAME &,UINT32 &)),
+            this, SLOT(procReceiveMessage(E_NM_DICTNAME &,UINT32 &)));
 }
 
 void NKBListener::procReceiveMessage(E_NM_DICTNAME &, UINT32 &index)
@@ -41,9 +44,6 @@ void NKBListener::procReceiveMessage(E_NM_DICTNAME &, UINT32 &index)
     }
 }
 
-NKBListener::NKBListener()
-    : QObject(0, 0)
+NKBListener::~NKBListener()
 {
-    connect(DictQueryServer::Instance(DICT_NEWSTANDARD), SIGNAL(ReceiveMessage(E_NM_DICTNAME &,UINT32 &)),
-            this, SLOT(procReceiveMessage(E_NM_DICTNAME &,UINT32 &)));
 }

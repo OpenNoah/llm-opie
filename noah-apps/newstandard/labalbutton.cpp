@@ -33,9 +33,16 @@ void NKBLabalButton::paintEvent(QPaintEvent *e)
         setFixedHeight(l - 8);
 }
 
-void NKBLabalButton::doChangeHeight()
+NKBLabalButton::~NKBLabalButton()
 {
-    repaint();
+    if (m_pButton) {
+        delete m_pButton;
+        m_pButton = 0;
+    }
+    if (m_pLabel) {
+        delete m_pLabel;
+        m_pLabel = 0;
+    }
 }
 
 void NKBLabalButton::setButtonCaption(QString text)
@@ -77,16 +84,9 @@ NKBLabalButton::NKBLabalButton(QString label, const QString &normal, const QStri
     repaint();
 }
 
-NKBLabalButton::~NKBLabalButton()
+void NKBLabalButton::doChangeHeight()
 {
-    if (m_pButton) {
-        delete m_pButton;
-        m_pButton = 0;
-    }
-    if (m_pLabel) {
-        delete m_pLabel;
-        m_pLabel = 0;
-    }
+    repaint();
 }
 
 NKBLabalButton::NKBLabalButton(QString label, const QPixmap &normal, const QPixmap &down,

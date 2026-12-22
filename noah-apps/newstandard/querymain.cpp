@@ -19,9 +19,18 @@
 
 extern bool g_bInitEngine;
 
-int NKBQueryMain::GetButtonIntervalWidth(WindowDecorationInterface::Button)
+NKBQueryMain::NKBQueryMain(QWidget *parent, const char *name, WFlags f)
+    : NMQWidget(parent, name, f, TRUE)
 {
-    return 0;
+    setCaption(tr("新课标"));
+    setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
+    m_pMainfun = 0;
+    m_pWordList = 0;
+    initEngine();
+    createTopBar();
+    createInputWidget();
+    SetCustomButtons(0);
+    setFixedSize(320, 214);
 }
 
 QString NKBQueryMain::GetButtonImageSrc(WindowDecorationInterface::Button, int) const
@@ -29,29 +38,27 @@ QString NKBQueryMain::GetButtonImageSrc(WindowDecorationInterface::Button, int) 
     return QString("");
 }
 
-void NKBQueryMain::procReview()
+void NKBQueryMain::initEngine()
 {
-    g_bInitEngine = FALSE;
-    g_pDispParent = this;
-    QTimer::singleShot(200, this, SLOT(doReview()));
+    QString file = g_NKB_Opie_Data_Path + QString("NewKeBiao.bin");
+    if (Nkb_DictInit(file.latin1()) != 0)
+        printf("Nkb_DictInit fail!path=%s\n", file.latin1());
+    QString path = g_NKB_Opie_Path + QString("/data/");
+    if (Speakword_Init(path.ascii()) == 0)
+        g_bCanSpeak = FALSE;
+    else
+        g_bCanSpeak = TRUE;
+    QString resource = g_NKB_Opie_Path + QString("/data/tts/") + QString("Resource.dat");
+    if (TTS_Init(resource.ascii()) != 0)
+        g_bCanTTSSpeak = FALSE;
+    else
+        g_bCanTTSSpeak = TRUE;
 }
 
 void NKBQueryMain::prcoWordListClose()
 {
     m_pInput->clear();
     show();
-}
-
-void NKBQueryMain::showWordList(const QString &text)
-{
-    if (m_pWordList) {
-        delete m_pWordList;
-        m_pWordList = 0;
-    }
-    m_pWordList = new NKBWordList(text, 0, "FollowList", 0);
-    connect(m_pWordList, SIGNAL(signal_close()), this, SLOT(prcoWordListClose()));
-    m_pWordList->setDefInputMethods(0x13, m_pInput->getCurrentInputMethod());
-    m_pWordList->show();
 }
 
 void NKBQueryMain::procTextChanged(const QString &text)
@@ -61,11 +68,11 @@ void NKBQueryMain::procTextChanged(const QString &text)
     showWordList(text);
 }
 
-void NKBQueryMain::showSetting()
+void NKBQueryMain::FinalEngine()
 {
-    SetupDialog *dlg = new SetupDialog(this, "Settings", TRUE);
-    dlg->exec(FALSE);
-    delete dlg;
+    TTS_Uninit();
+    Speakword_Final();
+    Nkb_DictFinal();
 }
 
 void NKBQueryMain::procSetting()
@@ -78,11 +85,11 @@ void NKBQueryMain::setDefInput()
     m_pInput->setDefInputMethods(0x17, 1);
 }
 
-void NKBQueryMain::FinalEngine()
+void NKBQueryMain::showSetting()
 {
-    TTS_Uninit();
-    Speakword_Final();
-    Nkb_DictFinal();
+    SetupDialog *dlg = new SetupDialog(this, "Settings", TRUE);
+    dlg->exec(FALSE);
+    delete dlg;
 }
 
 NKBQueryMain::~NKBQueryMain()
@@ -102,21 +109,42 @@ NKBQueryMain::~NKBQueryMain()
     }
 }
 
-void NKBQueryMain::procNewWord()
+bool NKBQueryMain::event(QEvent *e)
 {
-    Global::execute(QString("newword"));
+    if (e->type() == QEvent::Accel) {
+        QKeyEvent *ke = (QKeyEvent *)e;
+        if (ke->key() == Key_Escape)
+            close();
+        if (ke->key() == Key_Enter || ke->key() == Key_Return)
+            showWordList(m_pInput->text());
+    }
+    return NMQWidget::event(e);
 }
 
-void NKBQueryMain::doReview()
+void NKBQueryMain::showWordList(const QString &text)
 {
-    DictQueryClient::Query(QString(""), DICT_HISTORY);
+    if (m_pWordList) {
+        delete m_pWordList;
+        m_pWordList = 0;
+    }
+    m_pWordList = new NKBWordList(text, 0, "FollowList", 0);
+    connect(m_pWordList, SIGNAL(signal_close()), this, SLOT(prcoWordListClose()));
+    m_pWordList->setDefInputMethods(0x13, m_pInput->getCurrentInputMethod());
+    m_pWordList->show();
 }
 
-void NKBQueryMain::showIntro()
+void NKBQueryMain::createTopBar()
 {
-    NKBIntro *dlg = new NKBIntro(QString(""), this, "About");
-    dlg->exec(FALSE);
-    delete dlg;
+    m_pInput = 0;
+    m_pInput = new NMInputWidget(this, 0, 0);
+    QString bg = Dict_qembed_findData("/pics/np1000/dict/DICT_INPUT_BG.png");
+    m_pInput->setBackgroundPixmap(QPixmap(bg));
+    m_pInput->setLabelText(tr("输入"));
+    m_pInput->setGeometry(0, 0, 320, 30);
+    connect(m_pInput, SIGNAL(textChanged( const QString & )), this, SLOT(procTextChanged( const QString & )));
+    setDefInput();
+    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOn);
+    m_pInput->clear();
 }
 
 void NKBQueryMain::procMainEntryClicked(E_MainfunFlag flag)
@@ -154,59 +182,31 @@ void NKBQueryMain::createInputWidget()
     connect(m_pMainfun, SIGNAL(clicked(int)), this, SLOT(procMainEntryClicked(E_MainfunFlag)));
 }
 
-void NKBQueryMain::createTopBar()
+void NKBQueryMain::showIntro()
 {
-    m_pInput = 0;
-    m_pInput = new NMInputWidget(this, 0, 0);
-    QString bg = Dict_qembed_findData("/pics/np1000/dict/DICT_INPUT_BG.png");
-    m_pInput->setBackgroundPixmap(QPixmap(bg));
-    m_pInput->setLabelText(tr("输入"));
-    m_pInput->setGeometry(0, 0, 320, 30);
-    connect(m_pInput, SIGNAL(textChanged( const QString & )), this, SLOT(procTextChanged( const QString & )));
-    setDefInput();
-    QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOn);
-    m_pInput->clear();
+    NKBIntro *dlg = new NKBIntro(QString(""), this, "About");
+    dlg->exec(FALSE);
+    delete dlg;
 }
 
-bool NKBQueryMain::event(QEvent *e)
+void NKBQueryMain::doReview()
 {
-    if (e->type() == QEvent::Accel) {
-        QKeyEvent *ke = (QKeyEvent *)e;
-        if (ke->key() == Key_Escape)
-            close();
-        if (ke->key() == Key_Enter || ke->key() == Key_Return)
-            showWordList(m_pInput->text());
-    }
-    return NMQWidget::event(e);
+    DictQueryClient::Query(QString(""), DICT_HISTORY);
 }
 
-void NKBQueryMain::initEngine()
+void NKBQueryMain::procReview()
 {
-    QString file = g_NKB_Opie_Data_Path + QString("NewKeBiao.bin");
-    if (Nkb_DictInit(file.latin1()) != 0)
-        printf("Nkb_DictInit fail!path=%s\n", file.latin1());
-    QString path = g_NKB_Opie_Path + QString("/data/");
-    if (Speakword_Init(path.ascii()) == 0)
-        g_bCanSpeak = FALSE;
-    else
-        g_bCanSpeak = TRUE;
-    QString resource = g_NKB_Opie_Path + QString("/data/tts/") + QString("Resource.dat");
-    if (TTS_Init(resource.ascii()) != 0)
-        g_bCanTTSSpeak = FALSE;
-    else
-        g_bCanTTSSpeak = TRUE;
+    g_bInitEngine = FALSE;
+    g_pDispParent = this;
+    QTimer::singleShot(200, this, SLOT(doReview()));
 }
 
-NKBQueryMain::NKBQueryMain(QWidget *parent, const char *name, WFlags f)
-    : NMQWidget(parent, name, f, TRUE)
+void NKBQueryMain::procNewWord()
 {
-    setCaption(tr("新课标"));
-    setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
-    m_pMainfun = 0;
-    m_pWordList = 0;
-    initEngine();
-    createTopBar();
-    createInputWidget();
-    SetCustomButtons(0);
-    setFixedSize(320, 214);
+    Global::execute(QString("newword"));
+}
+
+int NKBQueryMain::GetButtonIntervalWidth(WindowDecorationInterface::Button)
+{
+    return 0;
 }

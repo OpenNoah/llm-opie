@@ -11,61 +11,28 @@ int NKBButton::getFlag()
     return m_flag;
 }
 
-void NKBButton::setFlag(int flag)
+NKBButton::NKBButton(const QString &normal, const QString &down, const QString &disable,
+                     QWidget *parent, const char *name)
+    : QPushButton(parent, name)
 {
-    m_flag = flag;
+    setFocusPolicy(QWidget::ClickFocus);
+    m_pParent = parent;
+    m_flag = 0;
+    setPixmapPath(normal, down, disable);
 }
 
-void NKBButton::setNormalPixmapData(const QPixmap &pix)
+NKBButton::NKBButton(const QPixmap &normal, const QPixmap &down, const QPixmap &disable,
+                     QWidget *parent, const char *name)
+    : QPushButton(parent, name)
 {
-    m_normal = pix;
+    setFocusPolicy(QWidget::ClickFocus);
+    m_pParent = parent;
+    m_flag = 0;
+    setPixmapData(normal, down, disable);
 }
 
-void NKBButton::setDisablePixmapData(const QPixmap &pix)
+NKBButton::~NKBButton()
 {
-    m_disable = pix;
-}
-
-void NKBButton::setDownPixmapData(const QPixmap &pix)
-{
-    m_down = pix;
-}
-
-void NKBButton::setPixmapData(const QPixmap &normal, const QPixmap &down, const QPixmap &disable)
-{
-    setDownPixmapData(down);
-    setDisablePixmapData(disable);
-    setNormalPixmapData(normal);
-}
-
-void NKBButton::setNormalPixmapPath(const QString &path)
-{
-    m_normal.load(path);
-}
-
-void NKBButton::setDisablePixmapPath(const QString &path)
-{
-    m_disable.load(path);
-}
-
-void NKBButton::setDownPixmapPath(const QString &path)
-{
-    m_down.load(path);
-}
-
-void NKBButton::setPixmapPath(const QString &normal, const QString &down, const QString &disable)
-{
-    setNormalPixmapPath(normal);
-    setDisablePixmapPath(disable);
-    setDownPixmapPath(down);
-}
-
-/* The parent's background behind the button. */
-void NKBButton::drawButtonBackground()
-{
-    QPixmap pix(width(), height());
-    pix.fill(m_pParent, x(), y());
-    setBackgroundPixmap(pix);
 }
 
 void NKBButton::drawButton(QPainter *p)
@@ -80,26 +47,59 @@ void NKBButton::drawButton(QPainter *p)
     }
 }
 
-NKBButton::~NKBButton()
+/* The parent's background behind the button. */
+void NKBButton::drawButtonBackground()
 {
+    QPixmap pix(width(), height());
+    pix.fill(m_pParent, x(), y());
+    setBackgroundPixmap(pix);
 }
 
-NKBButton::NKBButton(const QPixmap &normal, const QPixmap &down, const QPixmap &disable,
-                     QWidget *parent, const char *name)
-    : QPushButton(parent, name)
+void NKBButton::setPixmapPath(const QString &normal, const QString &down, const QString &disable)
 {
-    setFocusPolicy(QWidget::ClickFocus);
-    m_pParent = parent;
-    m_flag = 0;
-    setPixmapData(normal, down, disable);
+    setNormalPixmapPath(normal);
+    setDisablePixmapPath(disable);
+    setDownPixmapPath(down);
 }
 
-NKBButton::NKBButton(const QString &normal, const QString &down, const QString &disable,
-                     QWidget *parent, const char *name)
-    : QPushButton(parent, name)
+void NKBButton::setDownPixmapPath(const QString &path)
 {
-    setFocusPolicy(QWidget::ClickFocus);
-    m_pParent = parent;
-    m_flag = 0;
-    setPixmapPath(normal, down, disable);
+    m_down.load(path);
+}
+
+void NKBButton::setDisablePixmapPath(const QString &path)
+{
+    m_disable.load(path);
+}
+
+void NKBButton::setNormalPixmapPath(const QString &path)
+{
+    m_normal.load(path);
+}
+
+void NKBButton::setPixmapData(const QPixmap &normal, const QPixmap &down, const QPixmap &disable)
+{
+    setDownPixmapData(down);
+    setDisablePixmapData(disable);
+    setNormalPixmapData(normal);
+}
+
+void NKBButton::setDownPixmapData(const QPixmap &pix)
+{
+    m_down = pix;
+}
+
+void NKBButton::setDisablePixmapData(const QPixmap &pix)
+{
+    m_disable = pix;
+}
+
+void NKBButton::setNormalPixmapData(const QPixmap &pix)
+{
+    m_normal = pix;
+}
+
+void NKBButton::setFlag(int flag)
+{
+    m_flag = flag;
 }
