@@ -51,56 +51,21 @@ void HelpBrowser::init( const QString& _home )
     setBackgroundMode( PaletteButton );
 
     browser = new MagicTextBrowser( this );
+    // np1501 vendor: no horizontal scroll bar.
+    browser->setHScrollBarMode( QScrollView::AlwaysOff );
     browser->setFrameStyle( QFrame::Panel | QFrame::Sunken );
     connect( browser, SIGNAL( textChanged() ),
          this, SLOT( textChanged() ) );
 
     setCentralWidget( browser );
-    setToolBarsMovable( FALSE );
+    // np1501 vendor: no setToolBarsMovable( FALSE ) (there are no tool bars).
 
     if ( !_home.isEmpty() )
     browser->setSource( _home );
 
-    QToolBar* toolbar = new QToolBar( this );
-    toolbar->setHorizontalStretchable( TRUE );
-    QMenuBar *menu = new QMenuBar( toolbar );
-
-    toolbar = new QToolBar( this );
-    // addToolBar( toolbar, "Toolbar");
-
-    QPopupMenu* go = new QPopupMenu( this );
-    backAction = new QAction( tr( "Backward" ), Resource::loadIconSet( "back" ), QString::null, 0, this, 0 );
-    connect( backAction, SIGNAL( activated() ), browser, SLOT( backward() ) );
-    connect( browser, SIGNAL( backwardAvailable(bool) ),
-         backAction, SLOT( setEnabled(bool) ) );
-    backAction->addTo( go );
-    backAction->addTo( toolbar );
-    backAction->setEnabled( FALSE );
-
-    forwardAction = new QAction( tr( "Forward" ), Resource::loadIconSet( "forward" ), QString::null, 0, this, 0 );
-    connect( forwardAction, SIGNAL( activated() ), browser, SLOT( forward() ) );
-    connect( browser, SIGNAL( forwardAvailable(bool) ),
-         forwardAction, SLOT( setEnabled(bool) ) );
-    forwardAction->addTo( go );
-    forwardAction->addTo( toolbar );
-    forwardAction->setEnabled( FALSE );
-
-    QAction *a = new QAction( tr( "Home" ), Resource::loadIconSet( "home" ), QString::null, 0, this, 0 );
-    connect( a, SIGNAL( activated() ), browser, SLOT( home() ) );
-    a->addTo( go );
-    a->addTo( toolbar );
-
-    bookm = new QPopupMenu( this );
-    bookm->insertItem( tr( "Add Bookmark" ), this, SLOT( addBookmark() ) );
-    bookm->insertItem( tr( "Remove from Bookmarks" ), this, SLOT( removeBookmark() ) );
-    bookm->insertSeparator();
-    connect( bookm, SIGNAL( activated(int) ),
-         this, SLOT( bookmChosen(int) ) );
-
-    readBookmarks();
-
-    menu->insertItem( tr("Go"), go );
-    menu->insertItem( tr( "Bookmarks" ), bookm );
+    // np1501 vendor: the tool bar, the menu bar (Go, Bookmarks), the Backward, Forward
+    // and Home actions and the bookmarks menu are gone; the window has only the text
+    // browser (the title bar's buttons and Escape close it).
 
     resize( 240, 300 );
     browser->setFocus();
@@ -136,6 +101,15 @@ void HelpBrowser::setDocument( const QString &doc )
 {
     if ( !doc.isEmpty() )
     browser->setSource( doc );
+    // np1501 vendor: hide the input method (0xffaa, as QPEApplication does for a
+    // window without an input-method hint). Its own block: the stream and the array
+    // are destroyed before raise().
+    {
+        QByteArray data;
+        QDataStream ds( data, IO_WriteOnly );
+        ds << 0xffaa;
+        QCopChannel::send( "QPE/TaskBar", "hideInputMethod(unsigned short)", data );
+    }
     raise();
 }
 
@@ -152,17 +126,7 @@ void HelpBrowser::textChanged()
 
 HelpBrowser::~HelpBrowser()
 {
-    QStringList bookmarks;
-    QMap<int, Bookmark>::Iterator it2 = mBookmarks.begin();
-    for ( ; it2 != mBookmarks.end(); ++it2 )
-    bookmarks.append( (*it2).name + "=" + (*it2).file );
-
-    QFile f2( Global::applicationFileName("helpbrowser", "bookmarks") );
-    if ( f2.open( IO_WriteOnly ) ) {
-    QDataStream s2( &f2 );
-    s2 << bookmarks;
-    f2.close();
-    }
+    // np1501 vendor: no bookmarks to save.
 }
 
 void HelpBrowser::pathSelected( const QString &_path )
@@ -170,59 +134,10 @@ void HelpBrowser::pathSelected( const QString &_path )
     browser->setSource( _path );
 }
 
-void HelpBrowser::readBookmarks()
+// np1501 vendor: Escape closes the help window; every other key is dropped (not passed
+// on to QMainWindow::keyPressEvent).
+void HelpBrowser::keyPressEvent( QKeyEvent *e )
 {
-    QString file = Global::applicationFileName("helpbrowser", "bookmarks");
-    if ( QFile::exists( file ) ) {
-    QStringList bookmarks;
-    QFile f( file );
-    if ( f.open( IO_ReadOnly ) ) {
-        QDataStream s( &f );
-        s >> bookmarks;
-        f.close();
-    }
-    QStringList::Iterator it = bookmarks.begin();
-    for ( ; it != bookmarks.end(); ++it ) {
-        Bookmark b;
-        QString current = *it;
-        int equal = current.find( "=" );
-        if ( equal < 1 || equal == (int)current.length() - 1 )
-        continue;
-        b.name = current.left( equal );
-        b.file = current.mid( equal + 1 );
-        mBookmarks[ bookm->insertItem( b.name ) ] = b;
-    }
-    }
-}
-
-void HelpBrowser::bookmChosen( int i )
-{
-    if ( mBookmarks.contains( i ) )
-    browser->setSource( mBookmarks[ i ].file );
-}
-
-void HelpBrowser::addBookmark()
-{
-    Bookmark b;
-    b.name = browser->documentTitle();
-    b.file = browser->source();
-    if (b.name.isEmpty() ) {
-    b.name = b.file.left( b.file.length() - 5 ); // remove .html
-    }
-    QMap<int, Bookmark>::Iterator it;
-    for( it = mBookmarks.begin(); it != mBookmarks.end(); ++it )
-    if ( (*it).file == b.file ) return;
-    mBookmarks[ bookm->insertItem( b.name ) ] = b;
-}
-
-void HelpBrowser::removeBookmark()
-{
-    QString file = browser->source();
-    QMap<int, Bookmark>::Iterator it = mBookmarks.begin();
-    for( ; it != mBookmarks.end(); ++it )
-    if ( (*it).file == file ) {
-        bookm->removeItem( it.key() );
-        mBookmarks.remove( it );
-        break;
-    }
+    if ( e->key() == Key_Escape )
+    close();
 }

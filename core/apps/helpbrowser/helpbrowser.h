@@ -45,25 +45,20 @@ private slots:
     void textChanged();
 
     void pathSelected( const QString & );
-    void bookmChosen( int );
-    void addBookmark();
-    void removeBookmark();
-    
+    // np1501 vendor: no bookmarks (bookmChosen, addBookmark, removeBookmark and
+    // readBookmarks removed with the menu bar and tool bar).
+
+protected:
+    // np1501 vendor: Escape closes the window.
+    void keyPressEvent( QKeyEvent * );
+
 private:
     void init( const QString & );
-    void readBookmarks();
-    
+
     QTextBrowser* browser;
-    QAction *backAction;
-    QAction *forwardAction;
+    // np1501 vendor: backAction, forwardAction, mBookmarks, menu and bookm removed
+    // (sizeof(HelpBrowser) 168).
     QString selectedURL;
-    struct Bookmark { 
-	QString name;
-	QString file;
-    };
-    QMap<int, Bookmark> mBookmarks;
-    QMenuBar *menu;
-    QPopupMenu *bookm;
 };
 
 #endif
