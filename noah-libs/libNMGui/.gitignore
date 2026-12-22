@@ -1,0 +1,6 @@
+*.o
+moc_*.cpp
+libNMGui.so
+needed.*
+exports.*
+imports.*
