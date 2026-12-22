@@ -8,11 +8,12 @@
  * out "anchor and stretch" (as the host libqte's fallback for windows
  * without one, but for any widget, with chosen stretching children):
  *  - the background pixmap is stretched to the window;
- *  - children marked stretch() (displays, lists) scale with it, or all
- *    of them with stretchAll() (skinned panels, whose background has a
- *    place for each child);
+ *  - children marked stretch() (displays, lists) scale with it (or all
+ *    of them, stretchAll());
  *  - the other children keep their size, centred where their vendor
- *    centre falls in the stretched window.
+ *    centre falls in the stretched window: skinned widgets (pictures with
+ *    text) are not scaled, their spacing grows instead.  (Pictures in the
+ *    background itself stretch with it.)
  * At the vendor size (by default the base size), the vendor geometry and
  * background come back.
  *
@@ -100,10 +101,7 @@ public:
 				sx( r.right() + 1 ) - sx( r.left() ),
 				sy( r.bottom() + 1 ) - sy( r.top() ) );
 	    } else {
-		QPoint ctr( sx( 2 * r.x() + r.width() ) / 2,
-			    sy( 2 * r.y() + r.height() ) / 2 );
-		c->setGeometry( ctr.x() - r.width() / 2, ctr.y() - r.height() / 2,
-				r.width(), r.height() );
+		c->setGeometry( centred( r ) );
 	    }
 	}
     }
@@ -117,6 +115,13 @@ private:
     };
 
     int sx( int x ) const { return x * m_w->width() / m_base.width(); }
+    /* r at its size, centred where its vendor centre falls */
+    QRect centred( const QRect &r ) const
+    {
+	return QRect( sx( 2 * r.x() + r.width() ) / 2 - r.width() / 2,
+		      sy( 2 * r.y() + r.height() ) / 2 - r.height() / 2,
+		      r.width(), r.height() );
+    }
     int sy( int y ) const { return y * m_w->height() / m_base.height(); }
 
     void record()

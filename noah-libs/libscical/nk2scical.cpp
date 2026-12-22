@@ -49,7 +49,9 @@ NK2Scical::NK2Scical( QWidget *parent, const char *name, WFlags f, bool hasTaskB
     singalCreatePushButton();
 #ifdef NOAH_HOST_RESIZE
     noahStretch = new NoahStretch( this, QSize( 320, 214 ), QSize( 320, 240 ) );
-    noahStretch->stretchAll();     // skinned: the buttons' places are in the background
+    // Skinned buttons (pictures with their text) keep their size; the
+    // spacing grows.  The display stretches.
+    noahStretch->stretch( display );
 #endif
 }
 
