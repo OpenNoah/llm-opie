@@ -27,6 +27,9 @@
 #include <qpe/qdawg.h>
 #include <qpe/qpeapplication.h>
 #include "noahrootfs.h"
+#ifdef NOAH_HOST_ROOTFS
+#include <qpe/noahfileops.h>
+#endif
 #include <qpe/resource.h>
 #include <qpe/storage.h>
 #include <qpe/applnk.h>
@@ -1222,6 +1225,10 @@ void Global::invoke(const QString &c)
 */
 void Global::execute( const QString &c, const QString& document )
 {
+#ifdef NOAH_HOST_ROOTFS
+    if ( !noahCanExecute( c ) )
+	return;
+#endif
     // ask the server to do the work
 #if !defined(QT_NO_COP)
     if ( document.isNull() ) {

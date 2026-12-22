@@ -35,6 +35,9 @@
 #include "speakword.h"
 #include "readafter.h"
 #include "tts.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 
 NECPropertyWnd *necPropertyWnd;
 unsigned int totalNum;
@@ -111,6 +114,10 @@ void NECDetailWnd::procSoundPressed()
 
 void NECDetailWnd::procTtsPressed()
 {
+#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
+    noahNotSupported();
+    return;
+#endif
     if (TTS_GetCurrentState() == 1)
         stopTTS();
     else
@@ -308,6 +315,10 @@ void NECDetailWnd::procSelTextSouci()
 
 void NECDetailWnd::procSelTextTTS()
 {
+#ifdef NOAH_HOST_PORT
+    noahNotSupported();
+    return;
+#endif
     Tts(QTextCodec::codecForName("gbk")->fromUnicode(s_selText).data());
 }
 
@@ -1002,6 +1013,9 @@ bool NECDetailWnd::event(QEvent *e)
     if (e->type() == QEvent::Accel || e->type() == QEvent::WindowDeactivate) {
         stopTTS();
         SpeakwordStop();
+#ifdef NOAH_HOST_PORT       /* host builds: only a key event has a key */
+        if (e->type() == QEvent::Accel)
+#endif
         switch (((QKeyEvent *)e)->key()) {
         case Key_Left:
         case Key_F9:

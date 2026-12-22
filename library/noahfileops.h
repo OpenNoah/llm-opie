@@ -35,6 +35,11 @@ QStringList noahFind( const QString &dir, const QString &pattern );
  * launcher entry's command) on @file.  FALSE if there is no native
  * build of the program. */
 bool noahLaunch( const QString &exec, const QString &file );
+/* The popup for what host builds do not do. */
+void noahNotSupported();
+/* Whether the program of command @exec has a native build; if not, the
+ * popup says so. */
+bool noahCanExecute( const QString &exec );
 /* The host path of the native build of @name in @dir (below qpeDir()), or
  * null: a vendor program (which binfmt_misc may well run) is none. */
 QCString noahNativeProgram( const QString &name, const QString &dir = "bin/" );

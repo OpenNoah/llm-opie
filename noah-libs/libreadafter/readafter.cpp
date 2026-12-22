@@ -25,13 +25,18 @@
 #include "readafter.h"
 #include "colorprocessbar.h"
 #include "speakword.h"
+#include <qpe/noahrootfs.h>
 
 extern "C" {
 /* librecorder (the WAV player and recorder) and libmadplayer. */
 int InitPlayWAV(void);
 /* Vendor quirk: librecorder's PlayWAVFile takes (name, loop); the library
    passes only the name, so loop is whatever is in a1. */
+#ifdef NOAH_HOST_PORT
+int PlayWAVFile(const char *name, int loop = 0);
+#else
 int PlayWAVFile(const char *name);
+#endif
 int StopPlayWAV(void);
 int DestroyPlayWAV(void);
 int IsPlayWAVOnIdle(void);
@@ -234,7 +239,7 @@ void ReadAfter::record()
         QMessageBox::information(this, tr("readafter not available"), tr("audio device busy"));
         return;
     }
-    remove(RECORD_FILE);
+    remove(NOAH_PATH_C(RECORD_FILE));
     RecordWAVFile(RECORD_FILE);
     usleep(800000);
     m_recordTimer->start(m_time, TRUE);

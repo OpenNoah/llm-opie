@@ -12,6 +12,9 @@
 #include <qpe/global.h>
 #include <qpe/qcopenvelope_qws.h>
 #include "dictquery.h"
+#ifdef NOAH_HOST_ROOTFS
+#include <qpe/noahfileops.h>
+#endif
 #include "newword.h"
 
 /* The vendor's trace prints the source line numbers it had (748, 766). */
@@ -29,6 +32,10 @@
 /* Starts exe arg and waits up to 4.5 s for the channel. */
 E_QueryResult DictQueryClient::LaunchEXE(QCString exe, QCString arg, QCString channel)
 {
+#ifdef NOAH_HOST_ROOTFS
+    if (!noahCanExecute(exe))   /* else 4.5 s of waiting */
+        return QUERY_FAIL;
+#endif
     Global::execute(exe, arg);
     TRACE(748);
     for (int iLaunchTimes = 1; iLaunchTimes < MAX_LAUNCH_TIMES; iLaunchTimes++) {

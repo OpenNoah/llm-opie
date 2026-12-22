@@ -10,6 +10,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 /* $NOAH_ROOTFS without trailing slashes; empty: no translation. */
@@ -126,6 +127,32 @@ QCString noahHostPathC( const char *devicePath )
     if ( rootfs().isEmpty() )
         return devicePath;
     return encodeName( fromDevice( devicePath ) );
+}
+
+/* --- noahcfile.h --- */
+
+extern "C" const char *noahCPath( const char *path, char *buf, unsigned size )
+{
+    const QCString p = noahHostPathC( path );
+    if ( p.isNull() || p.length() >= size )
+        return path;
+    strcpy( buf, p.data() );
+    return buf;
+}
+
+extern "C" int noahCSystem( const char *cmd )
+{
+    QCString c = QCString( cmd ).stripWhiteSpace();
+    if ( c.left( 9 ) != "mkdir -p " )
+        return 0;
+    c = noahHostPathC( c.mid( 9 ).stripWhiteSpace() );
+    const QCString r = rootfs();
+    if ( r.isEmpty() || c.left( r.length() + 1 ) != r + "/" )
+        return -1;
+    for ( int i = r.length() + 1; i <= (int)c.length(); i++ )
+        if ( i == (int)c.length() || c[i] == '/' )
+            ::mkdir( c.left( i ), 0777 );
+    return ::access( c, W_OK );
 }
 
 QCString noahHostShellC( const char *cmd )

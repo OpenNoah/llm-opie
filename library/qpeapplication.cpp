@@ -1133,10 +1133,21 @@ QString QPEApplication::qpeDir()
 
 static int s_npSeqPos;
 
+#ifdef NOAH_HOST_PORT
+/* For apps that only know the device's OK key, Key_Enter: a desktop
+   keyboard's Return is that key too.  Not for all: Return is another key of
+   the device (back) in some. */
+bool noahReturnIsEnter = FALSE;
+#endif
 /* Not identical to the vendor's: same size, calls and instructions, but some blocks of the
    inlined QString destructors stand in another order. */
 bool QPEApplication::qwsEventFilter( QWSEvent * e )
 {
+#ifdef NOAH_HOST_PORT
+    if ( noahReturnIsEnter && e->type == QWSEvent::Key
+	 && ( (QWSKeyEvent*)e )->simpleData.keycode == Key_Return )
+	( (QWSKeyEvent*)e )->simpleData.keycode = Key_Enter;
+#endif
     if ( !d->notbusysent && e->type == QWSEvent::Focus ) {
         if ( qApp->type() != QApplication::GuiServer ) {
             QCopEnvelope e( "QPE/System", "notBusy(QString)" );

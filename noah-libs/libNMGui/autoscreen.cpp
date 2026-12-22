@@ -6,6 +6,7 @@
 #include <qtimer.h>
 #include <qscrollbar.h>
 #include "autoscreen.h"
+#include <qpe/noahrootfs.h>
 #include "nmqtextview.h"
 #include "nmqrichtext_p.h"
 
@@ -30,7 +31,7 @@ int dl_TTS_GetCurrentState()
     if ( !s_tts.getCurrentState ) {
         void *lib = s_tts.lib;
         if ( !lib ) {
-            lib = dlopen( "/opt/QtPalmtop/lib/libTTS.so", RTLD_LAZY );
+            lib = dlopen( NOAH_PATH_C( "/opt/QtPalmtop/lib/libTTS.so" ), RTLD_LAZY );
             s_tts.lib = lib;
             if ( !lib )
                 return -1;
