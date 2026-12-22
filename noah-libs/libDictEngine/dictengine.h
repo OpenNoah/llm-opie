@@ -9,6 +9,17 @@
 #ifndef DICTENGINE_H
 #define DICTENGINE_H
 
+/* The library returns a narrower type than declared here for the apps, which
+ * the o32 calls do not show (the callee extends the value); x86-64's leave
+ * the upper bits undefined. */
+#ifndef NOAH_NARROW
+#ifdef __LP64__
+#define NOAH_NARROW(narrow, vendor) narrow
+#else
+#define NOAH_NARROW(narrow, vendor) vendor
+#endif
+#endif
+
 extern "C" {
 
 /* 汉英大辞典 (cedict): Lmce_* over Data/hydcd.bin. */
@@ -18,7 +29,7 @@ unsigned int Lmce_GetEntryCount();
 unsigned int Lmce_GetEntryIndexByHeadword(const char *word, unsigned int flags);
 int Lmce_GetEntryByIndex(unsigned int index, char *buf);   /* 0: failure */
 int Lmce_GetHeadwordByIndex(unsigned int index, unsigned int size, char *buf);
-int Lmce_GetExampleCount(unsigned int offset);
+NOAH_NARROW(unsigned char, int) Lmce_GetExampleCount(unsigned int offset);
 int Lmce_GetExample(unsigned int offset, int index, unsigned int size, char *buf);
 int Lmce_GetCompoundAttr(unsigned int index, unsigned int size, char *buf);
 int Lmce_GetSeealsoAttr(unsigned int index, unsigned int size, char *buf);
@@ -35,9 +46,9 @@ unsigned int NEC_GetEntryIndexByHeadword(const char *word, unsigned int flags);
 int NEC_GetEntryByIndex(unsigned int index, char *buf);
 int NEC_GetHeadwordByIndex(unsigned int index, unsigned int size, char *buf);
 unsigned int NEC_GetDuplicatedEntryCount();             /* no argument: reads the engine's state */
-int NEC_GetDuplicatedEntryByIndex(unsigned int index, char *buf);
+NOAH_NARROW(unsigned char, int) NEC_GetDuplicatedEntryByIndex(unsigned int index, char *buf);
 int NEC_GetDuplicatedHeadwordByIndex(unsigned int index, unsigned int size, char *buf);
-int NEC_GetExampleCount(unsigned int offset);
+NOAH_NARROW(unsigned char, int) NEC_GetExampleCount(unsigned int offset);
 int NEC_GetExample(unsigned int offset, int index, unsigned int size, char *buf);
 int NEC_GetCompoundAttr(unsigned int offset, char *buf);
 int NEC_GetPhraseAttr(unsigned int offset, char *buf);
@@ -98,7 +109,7 @@ int GCInit(const char *file);                   /* 1: success (also when open), 
 void GCUnInit(void);
 /* Up to count headwords of 51 bytes from index on (count * 51 <= size);
    returns the number of headwords. */
-unsigned int GCGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+NOAH_NARROW(unsigned short, unsigned int) GCGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
                                   unsigned int size);
 int GCGetWordContentByIndex(unsigned int index, void *buf);   /* buf: 0x4e8 bytes */
 int GCSearchWordIndexByEnter(const char *word, int flag, unsigned int *index);  /* 1: found */
@@ -124,12 +135,12 @@ unsigned int STD_GetEntryIndexByHeadword(const char *word, unsigned int flags);
 int NTInit(const char *file);
 void NTUnInit(void);
 /* Up to count headwords from index into buf (size bytes); returns how many. */
-unsigned int NTGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+NOAH_NARROW(unsigned short, unsigned int) NTGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
                                   unsigned int size);
 int NTGetWordContentByIndex(unsigned int index, void *buf);
 int NTSearchWordIndexByEnter(const char *word, int flag, unsigned int *index);
 int NTGetWordByIndex(unsigned int index, char *buf, unsigned int size);
-unsigned int NTCEGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+NOAH_NARROW(unsigned short, unsigned int) NTCEGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
                                     unsigned int size);
 int NTCEGetWordByIndex(unsigned int index, char *buf, unsigned int size);
 int NTCEGetWordContentByIndex(unsigned int index, void *buf);
@@ -147,7 +158,7 @@ int OXInit(const char *file);                   /* 0: failure */
 void OXUnInit(void);
 unsigned int OXGetWordCount(void);
 /* Up to count headwords of 128 bytes from index on; returns their number. */
-unsigned int OXGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+NOAH_NARROW(unsigned short, unsigned int) OXGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
                                   unsigned int size);
 /* buf: 0x538c bytes (headword[128], phonetic[256], definition). */
 int OXGetWordContentByIndex(unsigned int index, void *buf);
@@ -165,7 +176,7 @@ void PreprocHeadword(char *s);
 bool StartsWith(const char *s, const char *prefix);
 
 /* Shared: the 诺亚词霸 dictionary file. */
-int CBInit(const char *file);                           /* non-zero: success */
+NOAH_NARROW(unsigned char, int) CBInit(const char *file);                           /* non-zero: success */
 int CBSearchWordIndexByEnter(const char *word, unsigned int *index);
 
 /* Shared: the history record. */

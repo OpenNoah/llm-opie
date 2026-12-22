@@ -6,6 +6,17 @@
 #ifndef STUDYDATA_H
 #define STUDYDATA_H
 
+/* The library returns a narrower type than declared here for the apps, which
+ * the o32 calls do not show (the callee extends the value); x86-64's leave
+ * the upper bits undefined. */
+#ifndef NOAH_NARROW
+#ifdef __LP64__
+#define NOAH_NARROW(narrow, vendor) narrow
+#else
+#define NOAH_NARROW(narrow, vendor) vendor
+#endif
+#endif
+
 #include <qstring.h>
 
 #define CB_MAX_ATTRS    64
@@ -36,7 +47,7 @@ struct CBEntry {
 
 extern "C" {
 int CBGetAttrNameByIndex(CBAttrName *names);
-int CBGetWordContentByIndex(unsigned int index, CBEntry *entry);
+NOAH_NARROW(unsigned char, int) CBGetWordContentByIndex(unsigned int index, CBEntry *entry);
 int CBGetDirAttrContentByIndex(unsigned int addr, char *out);
 }
 

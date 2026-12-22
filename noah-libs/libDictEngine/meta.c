@@ -38,6 +38,17 @@ struct MetaWord {
     char word[0x80];            /* +0x88 */
 } __attribute__((packed));
 
+/* The library returns a narrower type than declared here for the apps, which
+ * the o32 calls do not show (the callee extends the value); x86-64's leave
+ * the upper bits undefined. */
+#ifndef NOAH_NARROW
+#ifdef __LP64__
+#define NOAH_NARROW(narrow, vendor) narrow
+#else
+#define NOAH_NARROW(narrow, vendor) vendor
+#endif
+#endif
+
 /* The engines. */
 int BxckInit(const char *file);
 int BxckFinal(void);
@@ -115,7 +126,7 @@ int NMD_GetDataByIndex(unsigned short index, int wordOnly, void *data);
 int NMD_GetIndexByWordHead(const char *word, unsigned char exact);
 int CT_EngineInit(const char *file);
 int CT_EngineUninit(void);
-int CT_GetLmecIndexByIndex(unsigned short index);
+NOAH_NARROW(unsigned short, int) CT_GetLmecIndexByIndex(unsigned short index);
 int CT_GetIndexByLmecIndex(unsigned short index, unsigned short *pos);
 /* Without the parameter: with a prototype Meta_SearchWord gets another frame
    than the vendor's. */

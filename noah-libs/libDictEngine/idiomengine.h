@@ -9,6 +9,17 @@
 #ifndef IDIOMENGINE_H
 #define IDIOMENGINE_H
 
+/* The library returns a narrower type than declared here for the apps, which
+ * the o32 calls do not show (the callee extends the value); x86-64's leave
+ * the upper bits undefined. */
+#ifndef NOAH_NARROW
+#ifdef __LP64__
+#define NOAH_NARROW(narrow, vendor) narrow
+#else
+#define NOAH_NARROW(narrow, vendor) vendor
+#endif
+#endif
+
 #include "dictengine.h"
 
 /* From idiomdic's call sites (its agent's request, 2026-12-22); the argument
@@ -50,7 +61,7 @@ void IdiomUnInit();
 unsigned int IdiomGetWordCount();
 /* count headwords of 32 bytes each from index into buf (size bytes); returns
    the number read (0: size < count * 32, or past the last entry). */
-unsigned int IdiomGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+NOAH_NARROW(unsigned short, unsigned int) IdiomGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
                                      unsigned int size);
 /* buf: an IdiomEntry (cleared first). Non-zero: success. */
 int IdiomGetWordContentByIndex(unsigned int index, char *buf);
@@ -58,7 +69,7 @@ int IdiomGetWordContentByIndex(unsigned int index, char *buf);
 int IdiomSearchWordIndexByEnter(const char *word, unsigned int *index);
 
 void CBUnInit();
-int CBGetWordContentByIndex(unsigned int index, void *buf);     /* 0: failure; buf: a CBEntry */
+NOAH_NARROW(unsigned char, int) CBGetWordContentByIndex(unsigned int index, void *buf);     /* 0: failure; buf: a CBEntry */
 /* addr: a CBAttr's (a file offset, not an index). 0: no dictionary open. */
 int CBGetDirAttrContentByIndex(unsigned int addr, char *buf);
 }

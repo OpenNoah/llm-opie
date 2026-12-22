@@ -259,9 +259,9 @@ static unsigned int BxckGetSubLibAddr(unsigned int i)
         return -1;
     }
     if (i < 7)
-        memcpy(&off, (char *)((int)s_bxck + BXCK_OFF24 + i * 3), 3);
+        memcpy(&off, (char *)((long)s_bxck + BXCK_OFF24 + i * 3), 3);
     else
-        memcpy(&off, (unsigned int *)((int)s_bxck + BXCK_OFF32 + (i - 7) * 4), 4);
+        memcpy(&off, (unsigned int *)((long)s_bxck + BXCK_OFF32 + (i - 7) * 4), 4);
     return off + 0x40;
 }
 

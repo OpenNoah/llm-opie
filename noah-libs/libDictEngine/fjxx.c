@@ -524,9 +524,9 @@ static unsigned int FjxxGetSubLibAddr(unsigned int part)
         return -1;
     }
     if (part < 7)
-        memcpy(&addr, (char *)((int)s_fjxx + 0x48 + part * 3), 3);
+        memcpy(&addr, (char *)((long)s_fjxx + 0x48 + part * 3), 3);
     else
-        memcpy(&addr, (unsigned int *)((int)s_fjxx + 0x5d + (part - 7) * 4), 4);
+        memcpy(&addr, (unsigned int *)((long)s_fjxx + 0x5d + (part - 7) * 4), 4);
     return addr + 0x40;
 }
 

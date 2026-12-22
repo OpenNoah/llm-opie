@@ -43,7 +43,11 @@ protected:
     QString m_imageDir;             /* +4 */
 public:
     int m_fontSize;                 /* +8 */
+#ifdef __LP64__
+    int m_parts;                    /* as in the public header (dictdataparser.h) */
+#else
     long m_parts;                   /* +12 bit mask of the entry parts Parse renders; 31 */
+#endif
 };
 
 /* All the bits of part set in m_parts. An inline function: gcc folds
