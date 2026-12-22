@@ -10,26 +10,34 @@
 #include <qtextcodec.h>
 #include "parser.h"
 
-/* Not identical to the vendor code (63 lines): the vendor tests the
-   headword bit as (m_parts & 1) == 1 without folding the comparison
-   (andi; li v0,1; beq), ours folds it to a bnez, and the first block's
-   loads (m_parts, the "000000" pieces) come in another order and other
-   registers. Aligned instruction by instruction the rest is the same up to
-   a consistent register renaming (notes 30). m_parts % 2 == 1 gives the
-   vendor's registers but adds the sign test; a mask variable, an inline
-   helper, casts and other comparisons did not give the vendor's code. */
+/* Whether all the bits of part are set in m_parts. The library's own
+   OXParser (libdictDataParser) tests its parts through such an inline
+   ParserBase::HasPart; the app's dictdataparser.h does not declare it, so
+   it is local here. With it gcc keeps the headword test unfolded as the
+   vendor has it ((m_parts & 1) == 1: andi; li v0,1; beq). */
+static inline bool HasPart(const ParserBase *p, long part)
+{
+    return (p->m_parts & part) == part;
+}
+
+/* Not identical to the vendor code (66 lines, the same instruction count):
+   the first block's loads (the shared-null reference count of ret, the
+   "000000" pieces, m_parts) come in another order and other registers, and
+   two .rodata addresses ("000000", "%06x") differ with the string order.
+   Aligned instruction by instruction the rest is the same up to a
+   consistent register renaming (notes 30). */
 QString OXParser::Parse(const void *entry) const
 {
     const OXEntry *e = (const OXEntry *)entry;
     QString ret;
     char color[7] = "000000";
-    if ((m_parts & 1) == 1) {
+    if (HasPart(this, 1)) {
         sprintf(color, "%06x", 0xff7319);
         QString s = QString("<font color=\"#%1\"><b>%2</b></font><br>").arg(QString(color))
                     .arg(QTextCodec::codecForName("gbk")->toUnicode(e->headword));
         ret += s;
     }
-    if (m_parts & 4) {
+    if (HasPart(this, 4)) {
         QString s = QTextCodec::codecForName("gbk")->toUnicode(e->phonetic);
         s = ParseInlinePhonetic(s, QChar((ushort)0x03), FALSE);
         if (!s.isNull() && !s.isEmpty()) {
@@ -38,7 +46,7 @@ QString OXParser::Parse(const void *entry) const
             ret += s;
         }
     }
-    if (m_parts & 2) {
+    if (HasPart(this, 2)) {
         QString s = QTextCodec::codecForName("gbk")->toUnicode(e->definition);
         s = ParseInlinePhonetic(s, QChar((ushort)0x03), FALSE);
         if (!s.isNull() && !s.isEmpty())
