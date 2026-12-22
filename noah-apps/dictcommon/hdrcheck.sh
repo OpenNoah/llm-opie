@@ -24,7 +24,8 @@
 #   -j N        make jobs (default 8)
 #
 # The toolchain (mipsel-linux-*) must be on PATH, as for the app Makefiles.
-# The header sets are the noah-libs directories named in dictinc.mk, plus every
+# The header sets are the noah-libs directories named in dictinc.mk and in the
+# dictionary apps' Makefiles, plus every
 # noah-libs directory their headers include by relative path (../libX/...).
 # The apps' build uses its own Makefile with DICTLIBS pointing at the header set,
 # so the include order is the apps' own.
@@ -65,8 +66,10 @@ for e in "$REPO"/*; do
 done
 APPDIR=$SCR/top/$REPONAME/noah-apps
 
-# The header directories.
-LIBS=$(sed -n 's/.*\$(DICTLIBS)\/\(lib[A-Za-z0-9_]*\).*/\1/p' "$HERE/dictinc.mk")
+# The header directories: those named in dictinc.mk and in the dictionary apps'
+# Makefiles (an app can add a library of its own, e.g. HandBookcase's libnmui).
+LIBS=$({ cat "$HERE/dictinc.mk"; grep -l 'dictinc\.mk' "$REPO"/noah-apps/*/Makefile | xargs cat; } |
+       grep -o '\$(DICTLIBS)/lib[A-Za-z0-9_]*' | sed 's/.*\///' | sort -u | tr '\n' ' ')
 changed=1
 while [ $changed = 1 ]; do
     changed=0
@@ -107,6 +110,11 @@ build() {
     local a=$1 s=$2
     rm -rf "$APPDIR/$a" "$APPDIR/dictcommon"
     cp -r "$REPO/noah-apps/dictcommon" "$REPO/noah-apps/$a" "$APPDIR/"
+    # sources shared between apps (built from ../<dir>/src by the apps that use them)
+    for d in nk2public WikiHandPublic; do
+        rm -rf "$APPDIR/$d"
+        [ -d "$REPO/noah-apps/$d" ] && cp -r "$REPO/noah-apps/$d" "$APPDIR/"
+    done
     (cd "$APPDIR/$a" && make clean > /dev/null 2>&1; rm -f *.o *.d moc_*.cpp "$a")
     (cd "$APPDIR/$a" && make -j"$JOBS" DICTLIBS="$SCR/hdr/$s" > "$SCR/build-$a-$s.log" 2>&1) || return 1
     rm -rf "$SCR/out/$s/$a"; mkdir -p "$SCR/out/$s/$a"
