@@ -211,11 +211,11 @@ bool MapItems::IsInScreen(int left, int top, int w, int h)
 {
     if (m_col * m_cellW + w < left)
         return false;
-    if (m_col * m_cellW > left + 320)
+    if (m_col * m_cellW > left + NOAH_MAP_W(m_screen))
         return false;
     if (m_row * m_cellH + h < top)
         return false;
-    if (m_row * m_cellH > top + 240)
+    if (m_row * m_cellH > top + NOAH_MAP_H(m_screen))
         return false;
     return true;
 }

@@ -5,6 +5,7 @@
  */
 #include <iostream>
 #include <qapplication.h>
+#include <qpe/noahstage.h>   /* NOAH_VIEW_*: host builds */
 #include <qtimer.h>
 #include <qimage.h>
 #include <qtextcodec.h>
@@ -74,6 +75,7 @@ T_room::T_room(int a, int kind, int wall_h, int floor_h, int e, int f)
     outPort_h = 30;
     res_list = (std::list<void *> *)res_pack->get_DecorateList();
     setGeometry(0, 0, 320, 240);
+    NOAH_VIEW_ACTUAL(this, size())
     setBackgroundMode(NoBackground);
     room_a = a;
     room_kind = kind;
@@ -867,6 +869,7 @@ myMessageBox::myMessageBox(int x, int y, int w, int h, const char *back,
     myButton *btn;
 
     setGeometry(x, y, w, h);
+    NOAH_VIEW_BELOW(this)
     QPixmap pix((QString(back)));
     setBackgroundPixmap(pix);
     if (n0 != NULL) {
@@ -1997,8 +2000,9 @@ void T_room::show_dialog_win(T_DIALOG_EVENT ev, QString &text)
     QString name;
     QPainter p;
 
-    dialog_base_win = new QWidget(0, 0, 0);
+    dialog_base_win = new QWidget(0, 0, NOAH_BELOW_FLAGS);
     dialog_base_win->setGeometry(0, 0, 320, 240);
+    NOAH_VIEW_BELOW(dialog_base_win)
     QWidget *active = qApp->activeWindow();
     QPixmap screen = QPixmap::grabWindow(active->winId(), 0, 0, 320, 240);
     p.begin(&screen);
@@ -2394,6 +2398,7 @@ myMessageBox::myMessageBox(int x, int y, int w, int h, const QPixmap &back, QStr
     : QWidget(0, 0, modal ? WStyle_Customize | WType_Modal : WStyle_Customize)
 {
     setGeometry(x, y, w, h);
+    NOAH_VIEW_BELOW(this)
     setBackgroundPixmap(back);
     const QBitmap *mask = back.mask();
     if (mask != NULL)
@@ -2518,6 +2523,7 @@ myMessageBox::myMessageBox(int x, int y, int w, int h, const char *back, int tx,
     myButton *btn;
 
     setGeometry(x, y, w, h);
+    NOAH_VIEW_BELOW(this)
     QPixmap pix((QString(back)));
     QString line("");
     QPainter p(&pix);
@@ -2547,12 +2553,13 @@ myMessageBox::myMessageBox(int x, int y, int w, int h, const char *back, int tx,
 }
 
 T_pet_status_tip::T_pet_status_tip(int x, int y)
-    : QWidget(0, 0, 0)
+    : QWidget(0, 0, NOAH_BELOW_FLAGS)
 {
     QString unused;
     QPainter p;
 
     setGeometry(0, 0, 320, 240);
+    NOAH_VIEW_BELOW(this)
     QWidget *active = qApp->activeWindow();
     QPixmap screen = QPixmap::grabWindow(active->winId(), 0, 0, 320, 240);
     QPixmap pad(QString("/mnt/Data/pe/icons/home_dialog_pet_status_pad.png"));

@@ -9,6 +9,7 @@
  */
 #include <iostream>     /* the vendor TU has the ios_base::Init static-init pair */
 #include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
+#include <qpe/noahstage.h>   /* NOAH_VIEW_*: host builds */
 #include <qpe/qpeapplication.h>
 #include <qtextcodec.h>
 #include <qcstring.h>
@@ -36,6 +37,7 @@ int main(int argc, char **argv)
     QPEApplication::grabKeyboard();
     Sg_co_key = new CaptureSysKey(&a, 0);
 
+    NOAH_STAGE(640, 480)    /* the largest map */
     T_empty_win *empty_win = new T_empty_win();
     empty_win->show();
 

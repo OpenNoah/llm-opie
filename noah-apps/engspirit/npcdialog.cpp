@@ -4,6 +4,7 @@
  * Function order follows the vendor's addresses.
  */
 #include <qapplication.h>
+#include <qpe/noahstage.h>   /* NOAH_VIEW_*: host builds */
 #include <qtextcodec.h>
 #include <qtimer.h>
 #include <qpixmap.h>
@@ -59,7 +60,14 @@ NpcDialog::NpcDialog(int npc_id, QWidget *parent, const char *name)
                                     "noah", 16);
     setBackgroundMode(NoBackground);
 
+#ifdef NOAH_HOST_RESIZE     /* the map's window may be larger than the screen */
+    NOAH_VIEW_BELOW(this)
+    QPixmap back = QPixmap::grabWindow(qApp->activeWindow()->winId(),
+                                       NOAH_SCREEN_X(qApp->activeWindow()),
+                                       NOAH_SCREEN_Y(qApp->activeWindow()), 320, 240);
+#else
     QPixmap back = QPixmap::grabWindow(qApp->activeWindow()->winId());
+#endif
     QPixmap frame(QString("/mnt/Data/pe/icons/public/Dialog.png"));
     if (frame.isNull()) {
         qWarning("Error Load Pixmap:%s\n", "/mnt/Data/pe/icons/public/Dialog.png");

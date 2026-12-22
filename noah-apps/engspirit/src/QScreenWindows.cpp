@@ -17,6 +17,7 @@
 #include <qpainter.h>
 #include <qcstring.h>
 #include <qpe/qcopenvelope_qws.h>
+#include <qpe/noahstage.h>   /* NOAH_VIEW_*: host builds */
 
 #include "../QScreenWindows.h"
 #include "../maze.h"
@@ -787,7 +788,6 @@ void QScreenWindows::mousePressEvent(QMouseEvent *e)
 
 
 
-
 void QScreenWindows::mapItemOperation()
 {
     if (m_itemType == MAP_CARRYDOOR) {
@@ -840,7 +840,7 @@ void QScreenWindows::mapItemOperation()
 
 void QScreenWindows::petCenterPtGetSCreenLeftTopPt(QPoint pt)
 {
-    QPoint p = pt - QPoint(160, 120);
+    QPoint p = pt - QPoint(NOAH_MAP_W(this) / 2, NOAH_MAP_H(this) / 2);
 
     if (p.x() < 0)
         m_screenLeft = 0;
@@ -850,11 +850,28 @@ void QScreenWindows::petCenterPtGetSCreenLeftTopPt(QPoint pt)
         m_screenTop = 0;
     else
         m_screenTop = p.y();
-    if (m_screenLeft + 320 > m_mapPix.width())
-        m_screenLeft = m_screenLeft + (m_mapPix.width() - m_screenLeft) - 320;
-    if (m_screenTop + 240 > m_mapPix.height())
-        m_screenTop = m_screenTop + (m_mapPix.height() - m_screenTop) - 240;
+    if (m_screenLeft + NOAH_MAP_W(this) > m_mapPix.width())
+        m_screenLeft = m_screenLeft + (m_mapPix.width() - m_screenLeft) - NOAH_MAP_W(this);
+    if (m_screenTop + NOAH_MAP_H(this) > m_mapPix.height())
+        m_screenTop = m_screenTop + (m_mapPix.height() - m_screenTop) - NOAH_MAP_H(this);
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Shows another part of the map, around the pet; the menu stays in the
+ * bottom right corner. */
+void QScreenWindows::resizeEvent(QResizeEvent *e)
+{
+    QWidget::resizeEvent(e);
+    if (size() == m_shownSize)      /* the first show */
+        return;
+    m_shownSize = size();
+    petCenterPtGetSCreenLeftTopPt(m_petPos);
+    if (m_menuBtn != NULL) {
+        m_menuBtn->move(250 + width() - 320, 205 + height() - 240);
+        m_popMenu->move(70 + width() - 320, 210 + height() - 240);
+    }
+}
+#endif
 
 void QScreenWindows::coordinateConvertRowAndCol(QPoint pt, int &row, int &col)
 {
@@ -878,6 +895,10 @@ QScreenWindows::QScreenWindows(QWidget *parent, const char *name, unsigned int s
     srand(time(0));
     setGeometry(0, 0, 320, 240);
     setBackgroundMode(NoBackground);
+#ifdef NOAH_HOST_RESIZE
+    m_menuBtn = NULL;
+    m_shownSize = size();
+#endif
     m_walkTimer = new QTimer(this, "pet moveTimer");
     connect(m_walkTimer, SIGNAL(timeout()), this, SLOT(movePet()));
     m_refreshTimer = new QTimer(this, "show Items pic Timer");
@@ -1331,6 +1352,9 @@ void QScreenWindows::InitPopMenu()
                                  "/mnt/Data/pe/icons//btn_press_home_menu.png",
                                  0, 64, 0, true);
     connect(btn, SIGNAL(clicked()), this, SLOT(btn_menu_click()));
+#ifdef NOAH_HOST_RESIZE
+    m_menuBtn = btn;
+#endif
     m_popMenu = new myPopMenu(this);
     connect(m_popMenu, SIGNAL(clicked(void *)), this, SLOT(OnPopMenu(void *)));
     m_popMenu->setGeometry(70, 210, 180, 18);
@@ -1360,20 +1384,25 @@ void QScreenWindows::InitPopMenu()
                           "/mnt/Data/pe/icons/menu_base_system_disable.png",
                           true, (void *)7);
     m_popMenu->hide();
+#ifdef NOAH_HOST_RESIZE
+    btn->move(250 + width() - 320, 205 + height() - 240);
+    m_popMenu->move(70 + width() - 320, 210 + height() - 240);
+#endif
 }
 
 void QScreenWindows::PaintUI()
 {
     QPixmap buf;
 
-    buf.resize(320, 240);
-    bitBlt(&buf, 0, 0, &m_mapPix, m_screenLeft, m_screenTop, 320, 240);
+    buf.resize(NOAH_MAP_W(this), NOAH_MAP_H(this));
+    bitBlt(&buf, 0, 0, &m_mapPix, m_screenLeft, m_screenTop,
+           NOAH_MAP_W(this), NOAH_MAP_H(this));
     for (std::vector<MapItems *>::iterator it = m_screenData->m_items.begin();
          it != m_screenData->m_items.end(); ++it)
         (*it)->DrawToScreen(m_screenLeft, m_screenTop, &buf);
     if (IsFirstIn() == true && (MapItems::GetTicked() & 1) == 1) {
         QPixmap hint(QString("/mnt/Data/pe/icons/public/MailHint.png"));
-        bitBlt(&buf, 0, 240 - hint.height(), &hint, 0, 0, hint.width(), hint.height());
+        bitBlt(&buf, 0, NOAH_MAP_H(this) - hint.height(), &hint, 0, 0, hint.width(), hint.height());
     }
     if (m_petPix.load(QString(m_petPicPath.ascii()))) {
         QPainter p(&buf);
@@ -1395,6 +1424,7 @@ void QScreenWindows::LoadMap(int screen)
     getPngPictureWholePath(path, num.ascii());
     if (!m_mapPix.load(path))
         return;
+    NOAH_VIEW_ACTUAL(this, m_mapPix.size())
     updateMapItemsData();
     LoadVisiableItemsMap();
     initLoadPet();

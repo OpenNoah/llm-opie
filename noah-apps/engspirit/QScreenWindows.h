@@ -19,6 +19,7 @@
 
 class QTimer;
 class myPopMenu;
+class myButton;
 
 /* the pet's facing (the row of T_smart_role's walking pictures); names
  * guessed from QScreenWindows::JudgeOrientation */
@@ -36,6 +37,15 @@ void setGoingToScreenCoordinate(int row, int col);
 void getGoingToScreenCoordinate(int &row, int &col);
 /* path = "<picture dir><name>.png" */
 void getPngPictureWholePath(QString &path, const char *name);
+
+/* The part of the map that the window w shows. */
+#ifdef NOAH_HOST_RESIZE     /* at least the screen, up to the whole map */
+#define NOAH_MAP_W(w) (w)->width()
+#define NOAH_MAP_H(w) (w)->height()
+#else
+#define NOAH_MAP_W(w) 320
+#define NOAH_MAP_H(w) 240
+#endif
 
 /* size 328 */
 class QScreenWindows : public QWidget
@@ -86,6 +96,9 @@ protected:
     void focusOutEvent(QFocusEvent *e);
     void focusInEvent(QFocusEvent *e);
     void paintEvent(QPaintEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
     bool event(QEvent *e);
     void mouseReleaseEvent(QMouseEvent *e);
 
@@ -131,6 +144,10 @@ public:
     int m_destCol;                  /* +0x13c */
     MAP_ITEMS m_itemType;           /* +0x140 */
     myPopMenu *m_popMenu;           /* +0x144 */
+#ifdef NOAH_HOST_RESIZE
+    myButton *m_menuBtn;
+    QSize m_shownSize;              /* resizeEvent: the size laid out for */
+#endif
 };
 
 #endif
