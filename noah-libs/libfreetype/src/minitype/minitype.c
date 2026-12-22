@@ -37,6 +37,23 @@
 #include "mttypes.h"
 
 
+  /* RE: prototypes of the two lookups (they also shift gcc 4.1's     */
+  /* DECL_UIDs: with them get_embeded_index_by_glyph_index gets the    */
+  /* vendor's operand orders, notes 24)                                */
+
+  FT_ULong
+  get_glyph_index_by_encode( MTF_Font  font,
+                             FT_ULong  code,
+                             FT_Int    encoding );
+
+  FT_ULong
+  get_embeded_index_by_glyph_index( MTF_Font   font,
+                                    FT_UShort  glyph_index,
+                                    FT_UInt    strike_id );
+
+
+
+
   /* the 64-entry byte permutation used to read the 3- and 4-byte offsets */
   /* of the glyph and bitmap indices (writable data in the vendor build)  */
   unsigned char  mri[64] =
@@ -744,6 +761,41 @@
     FT_MEM_ZERO( font, sizeof ( *font ) );
     return font;
   }
+
+
+  /* the outline builder                                               */
+  /*                                                                   */
+  /* RE: forward declarations.  They only shift gcc 4.1's DECL_UIDs   */
+  /* (one per declaration and parameter): with them mt_add_point and   */
+  /* MT_Load_Glyph get the vendor's operand orders (notes 24).         */
+
+  static void
+  mt_add_point( MT_Glyph  glyph,
+                FT_Pos    x,
+                FT_Pos    y,
+                FT_Char   tag );
+
+  static void
+  mt_add_lines( MT_Glyph    glyph,
+                FT_Vector*  vec,
+                FT_Int      n,
+                FT_Pos      dx,
+                FT_Pos      dy );
+
+  static void
+  mt_add_conics( MT_Glyph    glyph,
+                 FT_Vector*  vec,
+                 FT_Int      n,
+                 FT_Pos      dx,
+                 FT_Pos      dy );
+
+  static void
+  mt_decode_glyph( MT_Glyph  glyph );
+
+  static void
+  mt_set_lsb( MTF_Range  range,
+              MT_Glyph   glyph,
+              FT_ULong   idx );
 
 
   /* append a point (font units, origin at the em-box centre) */
@@ -1627,6 +1679,7 @@
     FT_UShort       i, j, k;
     FT_UShort       format;
     FT_ULong        pos;
+    FT_ULong        offset;
 
 
     for ( i = 0; i < font->num_tables; i++ )
@@ -1638,15 +1691,16 @@
     if ( i == font->num_tables )
       return MT_Err_Invalid_File;
 
-    cmap = &font->cmap;
-    if ( MT_READ_AT( table->offset, cmap, 6 ) )
+    cmap   = &font->cmap;
+    offset = table->offset;
+    if ( MT_READ_AT( offset, cmap, 6 ) )
       return error;
     if ( cmap->num_subtables == 0 )
       return MT_Err_Invalid_File;
 
     if ( FT_ALLOC( font->cmap.offsets, cmap->num_subtables * 4 ) )
       return MT_Err_Out_Of_Memory;
-    if ( MT_READ_AT( table->offset + 6, cmap->offsets,
+    if ( MT_READ_AT( offset + 6, cmap->offsets,
                      cmap->num_subtables * 4 ) )
       return error;
 
@@ -2280,9 +2334,10 @@
 
     if ( strike->format == 1 )
     {
+      bits = p + offsets;
       if ( idx * 4 < ( header.bits - header.offsets ) / 64 * 64 )
       {
-        FT_Byte*  q   = p + offsets + idx * 4 / 64 * 64;
+        FT_Byte*  q   = bits + idx * 4 / 64 * 64;
         FT_UInt   j   = ( idx * 4 ) & 63;
         FT_ULong  mul = 1;
         FT_Int    k;
@@ -2295,7 +2350,7 @@
         }
       }
       else
-        FT_MEM_COPY( &offset, p + offsets + idx * 4, 4 );
+        FT_MEM_COPY( &offset, bits + idx * 4, 4 );
 
       bits = p + bitpos + offset;
       for ( y = 0; y < metrics.height; y++ )
