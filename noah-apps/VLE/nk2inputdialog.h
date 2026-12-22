@@ -102,6 +102,29 @@ public:
                            const char* name = 0);
         /* @0x444e4c (904 B) — STUB + blueprint (see the header note) */
 
+    /* Uncalled vendor statics (notes 16 §107): Qt 2.3's QInputDialog
+     * set, in Qt's order (the vendor emits them in reverse). */
+    static QString getText(const QString& caption, const QString& label,
+                           const QString& text, bool* ok = 0,
+                           QWidget* parent = 0, const char* name = 0);
+                                           /* @0x4451d4 (96 B) */
+    static int getInteger(const QString& caption, const QString& label,
+                          int num = 0, int from = -2147483647,
+                          int to = 2147483647, int step = 1, bool* ok = 0,
+                          QWidget* parent = 0, const char* name = 0);
+                                           /* @0x444c58 (500 B) */
+    static double getDouble(const QString& caption, const QString& label,
+                            double num = 0, double from = -2147483647,
+                            double to = 2147483647, int decimals = 1,
+                            bool* ok = 0, QWidget* parent = 0,
+                            const char* name = 0);
+                                           /* @0x4448a0 (952 B) */
+    static QString getItem(const QString& caption, const QString& label,
+                           const QStringList& list, int current = 0,
+                           bool editable = TRUE, bool* ok = 0,
+                           QWidget* parent = 0, const char* name = 0);
+                                           /* @0x44448c (1044 B) */
+
 private slots:
     void textChanged(const QString&); /* @0x44375c — SLOT("1textChanged(const QString&)") */
     void tryAccept();                 /* @0x4436a0 — SLOT("1tryAccept()") */

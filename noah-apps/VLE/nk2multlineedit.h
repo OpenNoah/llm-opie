@@ -37,9 +37,9 @@
  * [this+328] = 1) — with
  * **NO callers** (no GOT slot, no baked reference, whole-file scan) — the
  * class is NEVER instantiated (the vtable/dtors/moc/handlers exist via the
- * key-function rule only). The ctor is declared INLINE here (never
- * instantiated → no code → no symbol — matching the vendor's surface; the
- * §38dq NK2Window precedent). sizeof(QMultiLineEdit) = 328 (probed) →
+ * key-function rule only). [Corrected 2026-12-21: the ctor bodies are
+ * emitted, so the ctor is now out of line in the cpp (identical); it used
+ * to be inline here.] sizeof(QMultiLineEdit) = 328 (probed) →
  * [this+328] = the FIRST OWN MEMBER: char m_flag328 (set to 1 in the ctor;
  * the vendor's meaning unknowable — the class is dead).
  *
@@ -54,20 +54,10 @@ class NK2MultiLineEdit : public QMultiLineEdit
 {
     Q_OBJECT
 public:
-    /* the inline ctor (the §38dq precedent — the vendor's two UNNAMED ctor
-     * bodies have no callers; never instantiated → no code → no symbol).
-     * The body: the vendor's [this+328] = 1 (m_flag328); the §9c
-     * zero(this,0) call skipped + documented (the cpp). */
-    NK2MultiLineEdit(QWidget* parent = 0, const char* name = 0)
-        : QMultiLineEdit(parent, name)
-    {
-        /* §9c RESOLVED (8eQ — §38dz): the vendor's ctor call via slot
-         * 0x647230 → QFrame::setFrameStyle(0) (the chain through
-         * QTableView : QFrame — legal inherited public call — the
-         * machine order: base → vptr pair → this call → the flag store) */
-        setFrameStyle(0);
-        m_flag328 = 1;
-    }
+    /* Out of line since 2026-12-21: the vendor's two ctor bodies
+     * @0x4579a8/0x457a50 (C2/C1) are emitted although nothing calls them
+     * (notes 16 §107). Body in the cpp. */
+    NK2MultiLineEdit(QWidget* parent = 0, const char* name = 0);
     ~NK2MultiLineEdit();
 
 protected:

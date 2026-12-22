@@ -2,10 +2,8 @@
  * skin buttons) — round 8eV (§38ef, 2026-12-17). See nk2spinbox.h for
  * the class map. THE §9c RESOLUTIONS (the §38dz mapping): keyPress
  * Event's base tail (slot 0x646fc0 → dynsym[2524] = QWidget::
- * keyPressEvent). The five inlined ctor clones (@0x451fb0/0x452c34/
- * 0x452ce8/0x452d90/0x452e38 — the base call + the vptr trio + initUI)
- * are all UNREFERENCED dead copies — the ctor is INLINE here (no symbol
- * — matching the vendor's surface). */
+ * keyPressEvent). The vendor's two ctors (C2/C1 each, no callers) are
+ * reconstructed at the end of this file (2026-12-21, notes 16 §107). */
 
 #include "nk2spinbox.h"
 #include "nk2skinbutton.h"
@@ -127,6 +125,21 @@ NK2SpinBox::~NK2SpinBox()
     m_btnRight = 0;
     delete m_btnLeft;
     m_btnLeft = 0;
+}
+
+/* The ctors (notes 16 §107): no vendor code calls them, but both are
+ * emitted (C2 then C1 each): the QSpinBox base, the vptr trio, initUI. */
+NK2SpinBox::NK2SpinBox(int minValue, int maxValue, int step,
+                       QWidget* parent, const char* name)
+    : QSpinBox(minValue, maxValue, step, parent, name)
+{
+    initUI();
+}
+
+NK2SpinBox::NK2SpinBox(QWidget* parent, const char* name)
+    : QSpinBox(parent, name)
+{
+    initUI();
 }
 
 /* round 8eV — the .moc include (MOCGROUPS): the moc machinery

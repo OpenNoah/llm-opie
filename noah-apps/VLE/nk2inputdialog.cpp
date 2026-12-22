@@ -198,6 +198,15 @@ void NK2InputDialog::textChanged(const QString& text)
     m_hub->okButton->setEnabled(on);
 }
 
+/* @0x4451d4 (96 B): uncalled (notes 16 §107); Qt's forwarder. */
+QString NK2InputDialog::getText(const QString& caption, const QString& label,
+                                const QString& text, bool* ok,
+                                QWidget* parent, const char* name)
+{
+    return getText(caption, label, QLineEdit::Normal, text, ok, parent,
+                   name);
+}
+
 QString NK2InputDialog::getText(const QString& caption, const QString& text,
                                 QLineEdit::EchoMode echoMode,
                                 const QString& prefill, bool* ok,
@@ -224,6 +233,75 @@ QString NK2InputDialog::getText(const QString& caption, const QString& text,
     if (ok_)
         result = dlg->lineEdit()->text();
 
+    delete dlg;
+    return result;
+}
+
+/* getInteger @0x444c58, getDouble @0x4448a0, getItem @0x44448c: uncalled
+ * (notes 16 §107). Qt 2.3's bodies with NK2Dialog::exec(TRUE), as in
+ * getText above. */
+int NK2InputDialog::getInteger(const QString& caption, const QString& label,
+                               int num, int from, int to, int step,
+                               bool* ok, QWidget* parent, const char* name)
+{
+    NK2InputDialog *dlg = new NK2InputDialog(label, parent, name, TRUE, Spin);
+    dlg->setCaption(caption);
+    dlg->spinBox()->setRange(from, to);
+    dlg->spinBox()->setSteps(step, 0);
+    dlg->spinBox()->setValue(num);
+    bool ok_ = FALSE;
+    int result;
+    ok_ = dlg->exec(TRUE) == QDialog::Accepted;
+    if (ok)
+        *ok = ok_;
+    result = dlg->spinBox()->value();
+    delete dlg;
+    return result;
+}
+
+double NK2InputDialog::getDouble(const QString& caption, const QString& label,
+                                 double num, double from, double to,
+                                 int decimals, bool* ok, QWidget* parent,
+                                 const char* name)
+{
+    NK2InputDialog *dlg = new NK2InputDialog(label, parent, name, TRUE, Line);
+    dlg->setCaption(caption);
+    dlg->lineEdit()->setValidator(new QDoubleValidator(from, to, decimals,
+                                                       dlg->lineEdit()));
+    dlg->lineEdit()->setText(QString::number(num, 'f', decimals));
+    dlg->lineEdit()->selectAll();
+    bool accepted = (dlg->exec(TRUE) == QDialog::Accepted);
+    if (ok)
+        *ok = accepted;
+    double result = dlg->lineEdit()->text().toDouble();
+    delete dlg;
+    return result;
+}
+
+QString NK2InputDialog::getItem(const QString& caption, const QString& label,
+                                const QStringList& list, int current,
+                                bool editable, bool* ok, QWidget* parent,
+                                const char* name)
+{
+    NK2InputDialog *dlg = new NK2InputDialog(label, parent, name, TRUE,
+                                             editable ? EditCombo : Combo);
+    dlg->setCaption(caption);
+    if (editable) {
+        dlg->editableComboBox()->insertStringList(list);
+        dlg->editableComboBox()->setCurrentItem(current);
+    } else {
+        dlg->comboBox()->insertStringList(list);
+        dlg->comboBox()->setCurrentItem(current);
+    }
+    bool ok_ = FALSE;
+    QString result;
+    ok_ = dlg->exec(TRUE) == QDialog::Accepted;
+    if (ok)
+        *ok = ok_;
+    if (editable)
+        result = dlg->editableComboBox()->currentText();
+    else
+        result = dlg->comboBox()->currentText();
     delete dlg;
     return result;
 }

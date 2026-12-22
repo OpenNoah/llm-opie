@@ -40,6 +40,8 @@ class NK2Table : public QTable
 {
     Q_OBJECT
 public:
+    NK2Table(QWidget* parent = 0, const char* name = 0);
+             /* @0x455318/0x455374 (C2/C1, 92 B): uncalled (notes 16 §107) */
     NK2Table(int numRows, int numCols, QWidget* parent = 0,
              const char* name = 0);
     ~NK2Table();

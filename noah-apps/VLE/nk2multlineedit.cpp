@@ -4,14 +4,17 @@
  * base + tail signal, the NK2LineEdit pattern of 8eD; paintEvent = the
  * vendor's QTableView::paintEvent base tail call — reproduced since 8eQ;
  * it is the legitimate base, not type confusion), the DEAD-CLASS finding (the two UNNAMED identical ctor bodies
- * @0x4579b4/0x457a5c have NO callers — the class is never instantiated; the
- * ctor declared inline to match the symbol surface — the §38dq precedent),
+ * @0x4579a8/0x457a50 have NO callers — the class is never instantiated; the
+ * ctor is out of line since 2026-12-21 because the vendor emits both bodies),
  * the vendor ctors' (this, 0) call through slot 0x647230 (a global GOT
  * entry, not dead: resolved in round 8eQ as setFrameStyle(0) and reproduced;
  * header corrected 2026-12-18), and m_flag328@+328 (the first own
  * member — sizeof(QMultiLineEdit) = 328 probed). */
 
 #include "nk2multlineedit.h"
+#include <iostream>     /* unused; the vendor TU includes it: its static
+                           initialiser @0x457b50 constructs only the
+                           ios_base::Init object (notes 16 §107) */
 
 void NK2MultiLineEdit::paintEvent(QPaintEvent* e)
 {
@@ -82,6 +85,16 @@ NK2MultiLineEdit::~NK2MultiLineEdit()
      * slot loaders @0x45791c/0x457964/0x45798c) + the QPD-secondary dtor
      * thunks @0x457b00/0x457b24 (36 B each). Our build emits the standard
      * D0/D1/D2 + thunks (gcc 4.1). */
+}
+
+/* The ctor @0x4579a8/0x457a50 (168/176 B, C2/C1): no callers (the class
+ * is never instantiated), but the vendor emits both bodies (notes 16
+ * §107). setFrameStyle(0) is the call through slot 0x647230 (§38dz). */
+NK2MultiLineEdit::NK2MultiLineEdit(QWidget* parent, const char* name)
+    : QMultiLineEdit(parent, name)
+{
+    setFrameStyle(0);
+    m_flag328 = 1;
 }
 
 /* round 8eO — the .moc include (MOCGROUPS): the five signals

@@ -8,6 +8,14 @@
 
 #include "nk2table.h"
 
+/* @0x455318/0x455374 (92 B each): the (parent, name) ctor. No vendor
+ * code calls it (notes 16 §107); same body as the ctor below. */
+NK2Table::NK2Table(QWidget* parent, const char* name)
+    : QTable(parent, name)
+{
+    m_flag328 = 0;
+}
+
 NK2Table::NK2Table(int numRows, int numCols, QWidget* parent,
                    const char* name)
     : QTable(numRows, numCols, parent, name)   /* @0x4553f0 — the 4

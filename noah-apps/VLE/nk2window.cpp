@@ -27,8 +27,20 @@
 #include <string.h>   /* strcmp */
 
 /* ------------------------------------------------------------------ */
-/* destruction (the ctor is inline in the header — nk2window.h) */
+/* construction / destruction */
 /* ------------------------------------------------------------------ */
+
+/* C2/C1 @0x438a58/0x438bb0 (344 B each), no callers (notes 16 §107).
+ * NK2Widget's ctor except that the WFlags get WType_TopLevel |
+ * WStyle_Dialog (0x2001, the `ori a3,a3,0x2001`). */
+NK2Window::NK2Window(QWidget *parent, const char *name, uint flags, uint f)
+    : NMQWidget(parent, name, f | WType_TopLevel | WStyle_Dialog,
+                (flags ^ 1) & 1),
+      m_flags(flags),            /* +200 */
+      m_centralLayout(0)         /* +212 */
+{
+    initUI();
+}
 
 NK2Window::~NK2Window()
 {

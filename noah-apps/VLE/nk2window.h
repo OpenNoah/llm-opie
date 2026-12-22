@@ -17,10 +17,11 @@
  * at use sites — there are none) and its vtable's GOT slot 0x647340 (baked
  * 0x63ce20) has NO .text reader (the only file refs are the dynsym entry +
  * the slot itself). The vtable/methods exist because the key function (the
- * virtual dtor) forces emission. → To match the vendor's symbol surface, the
- * ctor is declared INLINE here (mirroring NK2Widget's signature, documenting
- * the intended interface) so NO out-of-line ctor symbol is emitted; the dtor
- * is out-of-line (the vendor emits D0 @0x4385a0 416 B + D1 @0x438740 396 B).
+ * virtual dtor) forces emission. [Correction 2026-12-21: the vendor does
+ * emit an out-of-line ctor without a dynamic symbol, C2/C1 @0x438a58/
+ * 0x438bb0, which reads the vtable through the GOT; nothing calls it. The
+ * ctor is now out of line (nk2window.cpp, identical); it used to be inline
+ * here.] The dtor is out-of-line (D0 @0x4385a0 416 B + D1 @0x438740 396 B).
  *
  * Vendor object map: IDENTICAL to NK2Widget's (+200 m_flags, +204 m_btnBase,
  * +208 m_customBar, +212 m_centralLayout, +216 m_inLoop (bit0), +220 m_caption,
@@ -60,16 +61,11 @@ class NK2Window : public NMQWidget
 {
     Q_OBJECT
 public:
-    /* INLINE (never instantiated in the vendor → no out-of-line ctor symbol;
-     * mirrors NK2Widget's signature to document the intended interface). */
+    /* Out of line since 2026-12-21: the vendor emits the ctor (C2/C1
+     * @0x438a58/0x438bb0, 344 B each) although nothing calls it (notes 16
+     * §107). The parameter types are not recoverable (no symbol). */
     NK2Window(QWidget *parent = 0, const char *name = 0,
-              uint flags = 0, uint f = 0)
-        : NMQWidget(parent, name, f, !(flags & 1))
-    {
-        m_flags = flags;         /* +200 */
-        m_centralLayout = 0;     /* +212 */
-        initUI();
-    }
+              uint flags = 0, uint f = 0);
 
     ~NK2Window();                /* vendor D0 @0x4385a0 / D1 @0x438740 */
 

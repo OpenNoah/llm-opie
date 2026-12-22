@@ -25,9 +25,12 @@ class NK2SkinButton;
  * members: +256 NK2SkinButton* m_btnLeft, +260 NK2SkinButton*
  * m_btnRight.
  *
- * THE ctor IS INLINE (NO vendor ctor symbol — the five inlined ctor
- * clones @0x451fb0/0x452c34/0x452ce8/0x452d90/0x452e38 — all
- * UNREFERENCED dead copies — the base call + the vptr trio + initUI).
+ * [Corrected 2026-12-21] The vendor has two out-of-line ctors without
+ * dynamic symbols and without callers: (int, int, int, QWidget*, const
+ * char*) C2/C1 @0x452bf0/0x452ca4 and (QWidget*, const char*) C2/C1
+ * @0x452d58/0x452e00 (the base call + the vptr trio + initUI). Both are
+ * now out of line in nk2spinbox.cpp (identical); the ctor used to be
+ * inline here.
  *
  * initUI @0x452134: editor()->setAlignment(36 = AlignCenter) →
  * upButton()->hide() + downButton()->hide() (the built-in arrows) →
@@ -60,9 +63,13 @@ public:
     /* the INLINE ctor (no vendor symbol — the five inlined clones are
      * dead copies; the machine: the QSpinBox base + the vptr trio +
      * initUI) */
-    NK2SpinBox(QWidget* parent = 0, const char* name = 0)
-        : QSpinBox(parent, name)
-    { initUI(); }
+    /* Out of line since 2026-12-21 (notes 16 §107): the vendor emits
+     * both ctors (C2/C1) without callers. */
+    NK2SpinBox(int minValue, int maxValue, int step = 1,
+               QWidget* parent = 0, const char* name = 0);
+                                    /* @0x452bf0/0x452ca4 (180 B each) */
+    NK2SpinBox(QWidget* parent = 0, const char* name = 0);
+                                    /* @0x452d58/0x452e00 (168/176 B) */
     ~NK2SpinBox();
 
 protected slots:
