@@ -210,6 +210,8 @@ unsigned short CT_GetLmecIndexByIndex(unsigned short index)
 
 /* Returns 3 (found) or, for the nearest entry, 0, 1 (before the first; pos is
    not set) or 4. */
+/* Residual, 2 lines: the operand order of one bne. Checked: the harness
+   output is the same (synthetic data). */
 int CT_GetIndexByLmecIndex(unsigned short index, unsigned short *pos)
 {
     int i = index;
@@ -296,6 +298,8 @@ unsigned short CT_GetDataVersion(void)
     return s_ctHeader->version;
 }
 
+/* Residual, 2 lines: an andi with 0xffff where the vendor has a move.
+   Checked: the harness output is the same (synthetic data). */
 static unsigned short CTGetWords(unsigned short index, short n, unsigned short *buf,
                                  unsigned short *bytes)
 {

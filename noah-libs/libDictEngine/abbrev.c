@@ -113,6 +113,9 @@ void AbbPreprocFuzzyword(char *s)
 /* Matches word against pattern ('*': any characters, '?': one) without
    regard to ASCII case. Returns 0 (match), -1 or -2 (no memory). Vendor quirk:
    it calls ee.c's strFuzzystr, not the copy below. */
+/* Residual, 111 lines: the order of the blocks of the last loop, and
+   registers. Checked: 42 of 46 branch directions are run (the others cannot
+   occur) and the harness output is the same. */
 int AbbFuzzyMatch(const char *pattern, const char *word)
 {
     char *buf;
@@ -442,6 +445,9 @@ int ABBREV_GetWordListByIndex(unsigned int index, int delta, unsigned int n, uns
 }
 
 /* The first n words that match a pattern. */
+/* Residual, 4 lines: the order of three instructions at the start. Checked:
+   all branch directions that can occur are run and the harness output is the
+   same. */
 int ABBREV_GetFirstWordListByFuzzyHeadword(const char *pattern, unsigned int n,
                                            struct AbbWord *list)
 {
@@ -472,6 +478,10 @@ int ABBREV_GetEntryByIndex(unsigned int index, struct AbbEntry *entry)
 
 /* The next (back: previous) match of ctx; buf gets its headword if it fits.
    Returns its index, -1 if there is none. */
+/* Residual, 47 lines: the vendor has separate branches for i + 1 and i - 1,
+   this adds 1 or -1; the branch targets follow from that. Checked: 35 of 36
+   branch directions are run (the other cannot occur) and the harness output
+   is the same. */
 unsigned int ABBREV_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsigned int size,
                                      char *buf)
 {
@@ -669,6 +679,9 @@ static unsigned int AbbSearch(const char *word, unsigned int last, int nearest,
 
 /* The index of word (nearest == 1: or of the word after its place), -1 if
    there is none. Returns 0, 1 without a dictionary. */
+/* Residual, 53 lines: registers, and one copy of the address of the compare
+   function. Checked: 38 of 40 branch directions are run (the others cannot
+   occur) and the harness output is the same. */
 int ABBREV_GetIndexByHeadword(const char *word, int nearest, unsigned int *index)
 {
     unsigned int i;
@@ -786,6 +799,9 @@ int ABBREV_EngineUninit(void)
    comma, drops & ' ( ) - . / and folds case. Vendor quirk: 0xa2 should start a
    two-byte character that is dropped or kept as it is, but the unsigned value
    never equals '\xa2' (negative), so its bytes are handled as characters. */
+/* Residual, 2 lines: the operand order of one addu. Checked: all branch
+   directions outside the dead 0xa2 part are run but one (no characters to
+   drop), and the harness output is the same. */
 void AbbPreprocHeadword(char *s)
 {
     int n1;

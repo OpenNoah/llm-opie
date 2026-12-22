@@ -209,6 +209,10 @@ static int BxckCompare(const char *a, const char *b)
 
 /* base gets the base form of word (0xff bytes). Returns 1, 0 if word is not
    in the list. */
+/* Residual, 46 lines: the place of three blocks and the operand order of one
+   addu. Checked: all 57 branch directions that can occur (of 66) are run,
+   with damaged files and failing mallocs, and the harness output is the same.
+   */
 int Bxck_GetOrigiwordByHeadword(const char *word, char *base)
 {
     char head[0xff] = "";
@@ -244,6 +248,8 @@ int Bxck_GetOrigiwordByHeadword(const char *word, char *base)
 
 /* The file position of part i: 0 to 6 the 24-bit offsets, from 7 on the
    32-bit ones. -1 without a dictionary. */
+/* Residual, 2 lines: the operand order of one addu. Checked: the harness
+   output is the same. */
 static unsigned int BxckGetSubLibAddr(unsigned int i)
 {
     unsigned int off = 0;

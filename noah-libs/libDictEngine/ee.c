@@ -107,6 +107,9 @@ void PreprocFuzzyword(char *s)
 
 /* Matches word against pattern ('*': any characters, '?': one) without
    regard to ASCII case. Returns 0 (match), -1 or -2 (no memory). */
+/* Residual, 66 lines: the order of the blocks of the last loop. Checked: 41
+   of 42 branch directions are run (the other cannot occur) and the harness
+   output is the same. */
 int XXFuzzyMatch(const char *pattern, const char *word)
 {
     char *buf;
@@ -432,6 +435,9 @@ int EE_GetWordListByIndex(unsigned int index, int delta, unsigned int n, unsigne
 }
 
 /* The first n words that match a pattern. */
+/* Residual, 4 lines: the order of three instructions at the start. Checked:
+   all branch directions that can occur are run and the harness output is the
+   same. */
 int EE_GetFirstWordListByFuzzyHeadword(const char *pattern, unsigned int n, struct EEWord *list)
 {
     struct EEEntry entry;
@@ -461,6 +467,10 @@ int EE_GetEntryByIndex(unsigned int index, struct EEEntry *entry)
 
 /* The next (back: previous) match of ctx; buf gets its headword if it fits.
    Returns its index, -1 if there is none. */
+/* Residual, 47 lines: the vendor has separate branches for i + 1 and i - 1,
+   this adds 1 or -1; the branch targets follow from that. Checked: 35 of 36
+   branch directions are run (the other cannot occur) and the harness output
+   is the same. */
 unsigned int EE_FuzzySearchIndex(struct FuzzySearchContext *ctx, int back, unsigned int size,
                                  char *buf)
 {
@@ -651,6 +661,9 @@ static unsigned int EESearch(const char *word, unsigned int last, int nearest,
 
 /* The index of word (nearest == 1: or of the word after its place), -1 if
    there is none. Returns 0, 1 without a dictionary. */
+/* Residual, 48 lines: registers, and one copy of the address of the compare
+   function. Checked: 35 of 36 branch directions are run (the other cannot
+   occur) and the harness output is the same. */
 int EE_GetIndexByHeadword(const char *word, int nearest, unsigned int *index)
 {
     unsigned int i;

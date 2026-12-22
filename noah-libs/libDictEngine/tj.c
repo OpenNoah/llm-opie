@@ -84,6 +84,10 @@ unsigned char TJ_GetNMainName(unsigned char id, char n, char *buf)
 }
 
 /* As TJ_GetNMainName, for the groups of a class; 17 bytes each. */
+/* Residual, 34 lines: the order of the blocks for n > 0 and n < 0. Checked:
+   23 of 26 branch directions are run (not: no buffer, and the two for a count
+   that is 0 after truncation to 8 bits) and the harness output is the same.
+   */
 unsigned char TJ_GetNPicGroupNames(unsigned char classId, unsigned char id, char n, char *buf)
 {
     unsigned char num;
@@ -134,6 +138,8 @@ unsigned char TJ_GetNPicGroupNames(unsigned char classId, unsigned char id, char
 }
 
 /* Vendor quirk: classId 0 is not refused and reads before the classes. */
+/* Residual, 2 lines: the operand order of one addu. Checked: all branches are
+   run and the harness output is the same. */
 int TJ_GetPicData(unsigned char classId, unsigned char id, char *buf, int *len)
 {
     char *g;

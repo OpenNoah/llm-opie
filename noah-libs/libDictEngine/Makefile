@@ -37,16 +37,16 @@ SRCS   =
 SRCS += bxck
 SRCS += ee
 SRCS += abbrev
-#SRCS += fjxx
+SRCS += fjxx
 #SRCS += grade
 SRCS += gc
 #SRCS += history
 SRCS += nt
-#SRCS += nkb
+SRCS += nkb
 SRCS += chs
 #SRCS += wordbook
-#SRCS += znbdc
-#SRCS += lmce
+SRCS += znbdc
+SRCS += lmce
 #SRCS += meta
 #SRCS += mul
 #SRCS += nec
@@ -73,6 +73,12 @@ ifneq ($(ONLY),)
 SRCS   = $(ONLY) headword decode huffman
 endif
 OBJS   = $(addprefix $(O)/,$(addsuffix .o,$(SRCS)))
+
+# These units print Chinese. The vendor's sources were GBK; ours are UTF-8 and the compiler
+# converts the string literals. The toolchain's i386 cc1 needs the gconv modules of the
+# host-i386 sysroot it was built against for that.
+$(O)/fjxx.o $(O)/znbdc.o: CPPFLAGS += -finput-charset=UTF-8 -fexec-charset=GBK
+export GCONV_PATH ?= $(abspath ../../../build/host-i386/sysroot/usr/lib/i386-linux-gnu/gconv)
 LIBS   = -lpcre -lqte -lstdc++ -lm -lgcc_s -lc
 
 all: $(TARGET)
