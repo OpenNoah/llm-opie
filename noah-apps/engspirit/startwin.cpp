@@ -12,6 +12,7 @@
  */
 #include <iostream>
 #include <qpe/noahrootfs.h>   /* NOAH_PATH_C: host builds */
+#include <qpe/noahstage.h>   /* NOAH_VIEW_*: host builds */
 #include <qapplication.h>
 #include <qtextcodec.h>
 #include <qtimer.h>
@@ -400,6 +401,7 @@ T_head_movie::T_head_movie(const char *file, bool auto_start)
     : QDialog(0, 0, true, WType_TopLevel | WStyle_Customize)
 {
     setGeometry(0, 0, 320, 240);
+    NOAH_VIEW_SCALED(this)
     this->auto_start = auto_start;
 
     QPixmap pix(320, 240);

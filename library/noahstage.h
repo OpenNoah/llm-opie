@@ -4,10 +4,11 @@
  *
  * In noah-qws's rootless mode such an app's windows share one host window
  * of any size, the stage (the host libqte's qwsrootless_qws.h, whose
- * declarations these are): its pages are scaled to fit, windows marked
- * NOAH_VIEW_ACTUAL keep the original size in its middle and may show more
- * of a content larger than the screen, and those marked NOAH_VIEW_BELOW
- * (dialogs over a picture of the window below) are shown as that window.
+ * declarations these are): its pages keep the original size, in its
+ * middle.  Windows marked NOAH_VIEW_ACTUAL may show more of a content
+ * larger than the screen, those marked NOAH_VIEW_SCALED (videos) are
+ * scaled to fit, and those marked NOAH_VIEW_BELOW (dialogs over a picture
+ * of the window below) are shown as that window.
  *
  * In the device build the macros are what the vendor code had. */
 #ifndef NOAHSTAGE_H
@@ -23,6 +24,7 @@ void noah_qws_set_view( QWidget *tlw, NoahView view, const QSize &content = QSiz
 /* Statements (with their semicolon). */
 #define NOAH_STAGE(w, h) noah_qws_set_stage( QSize( w, h ) );
 #define NOAH_VIEW_ACTUAL(widget, size) noah_qws_set_view( widget, NoahViewActual, size );
+#define NOAH_VIEW_SCALED(widget) noah_qws_set_view( widget, NoahViewScaled );
 #define NOAH_VIEW_BELOW(widget) noah_qws_set_view( widget, NoahViewBelow );
 /* Where the screen's top-left is in a window (0, 0 on the device). */
 #define NOAH_SCREEN_X(widget) ( -(widget)->mapToGlobal( QPoint( 0, 0 ) ).x() )
@@ -33,6 +35,7 @@ void noah_qws_set_view( QWidget *tlw, NoahView view, const QSize &content = QSiz
 #else
 #define NOAH_STAGE(w, h)
 #define NOAH_VIEW_ACTUAL(widget, size)
+#define NOAH_VIEW_SCALED(widget)
 #define NOAH_VIEW_BELOW(widget)
 #define NOAH_SCREEN_X(widget) 0
 #define NOAH_SCREEN_Y(widget) 0
