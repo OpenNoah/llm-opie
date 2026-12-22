@@ -45,6 +45,9 @@ MazePos0 GetFrontElem(queue *q)
     if (q != NULL)
         return q->front->pos;
     /* Vendor quirk: no return value when q is NULL. */
+#if __GNUC__ > 4
+    return MazePos0();  /* newer g++ emits no return at all here */
+#endif
 }
 
 bool QueueEmpty(queue *q)

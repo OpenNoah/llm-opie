@@ -736,6 +736,9 @@ int ResPack::home_listDecorate(_DECORATE_TYPE_ *rec)
     }
     /* Vendor quirk: obj leaks when the ID is not in the catalogue, and the
      * function ends without a return value. */
+#if __GNUC__ > 4
+    return 0;       /* newer g++ emits no return at all here; the caller ignores it */
+#endif
 }
 
 int ResPack::close_home()

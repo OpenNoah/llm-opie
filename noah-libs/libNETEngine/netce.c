@@ -219,7 +219,11 @@ int CENET_GetHeadwordByIndex(unsigned int index, unsigned int size, char *buf)
 /* vendor bug: no return statement (see ECNET_GetEntryIndexByHeadword). */
 unsigned int CENET_GetEntryIndexByHeadword(const char *word, int nearest)
 {
+#if __GNUC__ > 4
+    return SearchHeadword(word, nearest);
+#else
     SearchHeadword(word, nearest);
+#endif
 }
 
 int CENET_GetWordlistByIndex(unsigned int index, unsigned int before, unsigned int count,

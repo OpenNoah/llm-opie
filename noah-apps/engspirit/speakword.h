@@ -10,7 +10,11 @@ extern "C" {
 int Speakword_Init(const char *dir);
 void Speakword_Final();
 void SpeakwordSetMode(int mode);
+#ifdef __LP64__
+bool SpeakwordIsPlaying();      /* the library returns a bool: the upper bits are undefined */
+#else
 int SpeakwordIsPlaying();
+#endif
 void SpeakwordStop();
 void SpeakwordByMp3Name(const char *name);
 int SpeakwordExistsByMp3Name(const char *name);

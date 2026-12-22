@@ -25,7 +25,12 @@ int getConsumeItemFromBinFile(RessFileHeader *hdr, int index, CONSUME_TYPE *item
         return 0;
     int offset = hdr->item_offset + index * sizeof(CONSUME_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
+/* Newer g++ emits no return at all without the statement. */
+#if __GNUC__ > 4
+    return read(hdr->fd, item, sizeof(CONSUME_TYPE));
+#else
     read(hdr->fd, item, sizeof(CONSUME_TYPE));
+#endif
     /* Vendor quirk: no return statement (see above). */
 }
 
@@ -35,7 +40,12 @@ int getDecorateItemFromBinFile(RessFileHeader *hdr, int index, DECORATE_TYPE *it
         return 0;
     int offset = hdr->item_offset + index * sizeof(DECORATE_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
+/* Newer g++ emits no return at all without the statement. */
+#if __GNUC__ > 4
+    return read(hdr->fd, item, sizeof(DECORATE_TYPE));
+#else
     read(hdr->fd, item, sizeof(DECORATE_TYPE));
+#endif
     /* Vendor quirk: no return statement (see above). */
 }
 
@@ -45,7 +55,12 @@ int getEquipmentItemFromBinFile(RessFileHeader *hdr, int index, EQUIPMENT_TYPE *
         return 0;
     int offset = hdr->item_offset + index * sizeof(EQUIPMENT_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
+/* Newer g++ emits no return at all without the statement. */
+#if __GNUC__ > 4
+    return read(hdr->fd, item, sizeof(EQUIPMENT_TYPE));
+#else
     read(hdr->fd, item, sizeof(EQUIPMENT_TYPE));
+#endif
     /* Vendor quirk: no return statement (see above). */
 }
 
@@ -55,7 +70,12 @@ int getPrimpItemFromBinFile(RessFileHeader *hdr, int index, PRIMP_TYPE *item)
         return 0;
     int offset = hdr->item_offset + index * sizeof(PRIMP_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
+/* Newer g++ emits no return at all without the statement. */
+#if __GNUC__ > 4
+    return read(hdr->fd, item, sizeof(PRIMP_TYPE));
+#else
     read(hdr->fd, item, sizeof(PRIMP_TYPE));
+#endif
     /* Vendor quirk: no return statement (see above). */
 }
 
@@ -184,7 +204,12 @@ int getOtherItemFromBinFile(RessFileHeader *hdr, int index, MISSION_TYPE *item)
         return 0;
     int offset = hdr->item_offset + index * sizeof(MISSION_TYPE);
     lseek(hdr->fd, offset, SEEK_SET);
+/* Newer g++ emits no return at all without the statement. */
+#if __GNUC__ > 4
+    return read(hdr->fd, item, sizeof(MISSION_TYPE));
+#else
     read(hdr->fd, item, sizeof(MISSION_TYPE));
+#endif
     /* Vendor quirk: no return statement; the caller gets read()'s result
        only because it is still in v0. */
 }

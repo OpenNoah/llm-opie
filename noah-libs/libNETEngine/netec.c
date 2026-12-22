@@ -425,7 +425,11 @@ int ECNET_GetHeadwordByIndex(unsigned int index, unsigned int size, char *buf)
    in the return register by SearchHeadword. */
 unsigned int ECNET_GetEntryIndexByHeadword(const char *word, int nearest)
 {
+#if __GNUC__ > 4
+    return SearchHeadword(word, nearest);
+#else
     SearchHeadword(word, nearest);
+#endif
 }
 
 int ECNET_GetWordlistByIndex(unsigned int index, unsigned int before, unsigned int count,

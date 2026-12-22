@@ -722,7 +722,7 @@ int GetHistory(struct ZnbdcItem *items, unsigned short count)
         }
         if (team->grade != 0 && team->team != 0) {
             p->team = *team;
-            memset(time, 0, sizeof(time));
+            memset(time, 0, 4);      /* vendor: sizeof(time), a pointer, not the 5 bytes of *time */
             if (ZnbdcGetTime(team, time) == 0) {
                 printf("ERR:获取分级%d分组%d的熟练度信息失败!\n", team->grade, team->team);
                 return 0;
@@ -1256,7 +1256,7 @@ int GetReview(struct ZnbdcItem *items, unsigned short count)
         addr = ftell(fp);
         if (team->grade != 0 && team->team != 0) {
             p->team = *team;
-            memset(time, 0, sizeof(time));
+            memset(time, 0, 4);      /* vendor: sizeof(time), a pointer, not the 5 bytes of *time */
             if (ZnbdcGetTime(team, time) == 0) {
                 printf("ERR:获取分级%d分组%d的熟练度信息失败!\n", team->grade, team->team);
                 return 0;

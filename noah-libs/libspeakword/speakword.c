@@ -520,7 +520,11 @@ int SpeakwordRepeatByHeadword(const char *word, int count)
     index = FindHeadwordIndex(word);
     if (index != -1)
         return SpeakwordRepeatByLongmanIndex(index, count);
-    /* Vendor quirk: no return value when the word is not found */
+    /* Vendor quirk: no return value when the word is not found (v0 still
+       holds the index, -1) */
+#if __GNUC__ > 4
+    return index;
+#endif
 }
 
 bool SpeakwordRepeatByMp3Name(const char *name, int count)
@@ -557,6 +561,9 @@ out:
     }
     /* Vendor quirk: no return value when SpeakwordByMp3Name fails (v0 still
        holds its false). */
+#if __GNUC__ > 4
+    return false;
+#endif
 }
 
 /* Vendor quirk: count is ignored; this plays once, like SpeakwordByLongmanIndex. */

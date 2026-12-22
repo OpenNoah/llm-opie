@@ -99,13 +99,23 @@ unsigned int Translate4BytesToU32(unsigned char *p)
  * left in v0). */
 unsigned int Translate3BytesToU32(unsigned char *p)
 {
+/* Newer g++ emits no return at all without the statement. */
+#if __GNUC__ > 4
+    return T3Bytes(p);
+#else
     T3Bytes(p);
+#endif
 }
 
 /* Vendor quirk: no return statement, as above. */
 unsigned short Translate2BytesToU16(unsigned char *p)
 {
+/* Newer g++ emits no return at all without the statement. */
+#if __GNUC__ > 4
+    return T2Bytes(p);
+#else
     T2Bytes(p);
+#endif
 }
 
 int CheckAndInitEndian()
