@@ -140,6 +140,22 @@ int NTFuzzySearchInit(const char *word, FuzzySearchContext *ctx);   /* = FuzzySe
 int NTFuzzySearchIndex(FuzzySearchContext *ctx, int backward, int size, char *word);
 void NTFuzzySearchFinal(FuzzySearchContext *ctx);                 /* does nothing */
 
+/* Oxford (oxforddict): OX*. Types from oxforddict's call sites (argument
+   masking not yet checked against the library code). OXGetAttrDataByAddr
+   and OXGetWordByIndex are exported too but not declared (no caller). */
+int OXInit(const char *file);                   /* 0: failure */
+void OXUnInit(void);
+unsigned int OXGetWordCount(void);
+/* Up to count headwords of 128 bytes from index on; returns their number. */
+unsigned int OXGetWordListByIndex(unsigned int index, unsigned short count, char *buf,
+                                  unsigned int size);
+/* buf: 0x538c bytes (headword[128], phonetic[256], definition). */
+int OXGetWordContentByIndex(unsigned int index, void *buf);
+int OXSearchWordIndexByEnter(const char *word, int flag, unsigned int *index);  /* 1: found */
+/* The headword src in the form the input is compared with. */
+void OXConvertString(char *dst, const char *src);
+int OXFuzzySearchIndex(FuzzySearchContext *ctx, int backward, int size, char *word);
+
 /* Shared: headword comparison. The sort option is a plain word (newtech sets
    0x100 around its prefix test, then restores it). */
 int GetSortHeadWordOption(void);

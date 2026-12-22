@@ -16,6 +16,8 @@
 class ParserBase
 {
 public:
+    /* oxforddict's OXParser derives from ParserBase directly. */
+    ParserBase(const QString &imageDir, int fontSize);
     virtual ~ParserBase();
     virtual QString Parse(const void *entry) const;
     virtual QString ParseHeadword(const char *s) const;
@@ -30,6 +32,11 @@ public:
        because the declaration count decides gcc's code in newecdic and ancientchi
        (see notes 21). */
     static QString &ParseInlinePinyin(QString &s, QChar mark);
+    /* s converted from the dictionary's own GBK escapes; returned by value
+       (oxforddict). */
+    static QString ParseGbkToUnicode(QString &s);
+    /* Returns s (oxforddict passes mark QChar(0x03), b FALSE). */
+    static QString &ParseInlinePhonetic(QString &s, QChar mark, bool b);
 protected:
     QString m_imageDir;             /* +4 */
 public:
