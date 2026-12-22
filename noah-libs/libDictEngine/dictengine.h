@@ -25,7 +25,7 @@ int Lmce_GetSeealsoAttr(unsigned int index, unsigned int size, char *buf);
 void Lmce_ConvertString(char *dst, const char *src);
 
 /* 新英汉 (newecdic): NEC_* over Data/NewNec.bin (the main dictionary) and
-   NEC_*_Add over Data/NecSpd.bin (the second one), the fuzzy search.
+   NEC_*_Add over Data/NecBu.bin (the second one), the fuzzy search.
    Provisional: the newecdic reconstruction is in progress, signatures are
    from the first reading of the call sites. */
 int NEC_DictInit(const char *file, const char *spdFile);  /* 0: success */
@@ -70,7 +70,7 @@ struct FuzzySearchContext {
    is longer than size. */
 int NEC_FuzzySearchIndex(FuzzySearchContext *ctx, int backward, int size, char *word);
 
-int NEC_DictInit_Add(const char *file);                     /* 0: success */
+int NEC_DictInit_Add(const char *file);                     /* 1: success */
 int NEC_DictFinal_Add();
 unsigned int NEC_GetEntryCount_Add();
 unsigned int NEC_GetEntryIndexByHeadword_Add(const char *word, unsigned int flags);
