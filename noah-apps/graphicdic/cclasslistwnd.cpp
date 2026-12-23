@@ -21,12 +21,20 @@
 #include "tts.h"
 
 #define CLASS_NAME_SIZE 15
+#ifdef NOAH_HOST_RESIZE
+#define PAGE_FOLDERS    PageFolders()
+#else
 #define PAGE_FOLDERS    14
+#endif
 
 CClassListWnd::CClassListWnd(QWidget *parent, const char *name, WFlags f, bool hasTaskBar)
     : CBaseWnd(parent, name, f, hasTaskBar)
 {
     m_picDir = QString(GetPicDir());
+#ifdef NOAH_HOST_RESIZE
+    m_pView = 0;
+    m_page = 14;
+#endif
     setFixedSize(320, 220);
 
     m_pView = new QIconView(this);
@@ -49,6 +57,9 @@ CClassListWnd::CClassListWnd(QWidget *parent, const char *name, WFlags f, bool h
     m_pBanner = new QLabel(this);
     m_pBanner->setGeometry(0, 196, banner.width(), banner.height());
     m_pBanner->setPixmap(banner);
+#ifdef NOAH_HOST_RESIZE
+    m_pBanner->setScaledContents(TRUE);
+#endif
     m_pBanner->setFocusPolicy(QWidget::ClickFocus);
 
     m_pPicListWnd = 0;
@@ -180,10 +191,14 @@ bool CClassListWnd::event(QEvent *e)
         case Key_PageDown:
         case Key_F10:
             printf("=======Key_PageDown====\n");
+#ifdef NOAH_HOST_RESIZE
+            m_first = QMIN((int)m_first + PAGE_FOLDERS, LastFirst());
+#else
             if (m_first > m_nameNum - PAGE_FOLDERS)
                 m_first -= PAGE_FOLDERS;
             else
                 m_first = m_nameNum - PAGE_FOLDERS;
+#endif
             m_pScroll->setValue(m_first);
             break;
         case Key_PageUp:
@@ -204,7 +219,11 @@ bool CClassListWnd::event(QEvent *e)
             break;
         case Key_Right:
         case Key_Down:
+#ifdef NOAH_HOST_RESIZE
+            if ((int)m_first < m_pScroll->maxValue()) {
+#else
             if (m_first < m_nameNum - 1) {
+#endif
                 m_first++;
                 m_pScroll->setValue(m_first);
             }
@@ -255,3 +274,35 @@ void CClassListWnd::currentChangedAtItem(QIconViewItem *item)
 void CClassListWnd::paintEvent(QPaintEvent *)
 {
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The vendor's 14 at the device's size, else the rows and columns that fit. */
+int CClassListWnd::PageFolders() const
+{
+    if (!m_pView || (width() <= 324 && height() >= 205 && height() <= 245))
+        return 14;
+    return QMAX((m_pView->width() - 15) / 145, 1) * QMAX(m_pView->height() / 28, 1);
+}
+
+int CClassListWnd::LastFirst() const
+{
+    return QMAX((int)m_nameNum - PageFolders(), 0);
+}
+
+/* Another size, other folders. */
+void CClassListWnd::resizeEvent(QResizeEvent *e)
+{
+    CBaseWnd::resizeEvent(e);
+    if (!m_pView || !m_pNames || PageFolders() == m_page)
+        return;
+    m_page = PageFolders();
+    const int last = m_page == 14 ? (int)m_classNum - 1 : LastFirst();
+    m_first = QMIN((int)m_first, last);
+    m_pScroll->blockSignals(TRUE);
+    m_pScroll->setRange(0, last);
+    m_pScroll->setSteps(2, m_page);
+    m_pScroll->setValue(m_first);
+    m_pScroll->blockSignals(FALSE);
+    ShowFolder();
+}
+#endif

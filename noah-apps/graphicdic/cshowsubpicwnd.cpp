@@ -44,10 +44,14 @@ void CShowSubPicWnd::show(UINT32 pic)
     free(data);
     m_pBtnSound->hide();
     m_pBtnSwitch->hide();
+#ifdef NOAH_HOST_RESIZE
+    ShowPic();
+#else
     DrawSignArea();
     m_pPixmap = new QPixmap(*m_pParam->pixmap);
     m_pLabel->setPixmap(*m_pParam->pixmap);
     showMaximized();
+#endif
 }
 
 void CShowSubPicWnd::close()

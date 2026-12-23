@@ -73,6 +73,17 @@ protected:
     void ShowExplainInfo();
     void ShowExplain(int index);
     void moveButton();
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+    void ShowPic();                 /* a new picture: draws and shows it */
+    /* The picture is scaled to the window, centred; the numbers and the box
+       keep their size. From the vendor's coordinates to the window's: */
+    int PicX(int x) const { return m_picRect.x() + x * m_picRect.width() / 320; }
+    int PicY(int y) const { return m_picRect.y() + y * m_picRect.height() / 240; }
+    int BoxBottom() const { return m_bottom == 240 ? PicY(240) : PicY(0) + 40; }
+    QRect m_picRect;
+    class NoahPage *m_pPage;
+#endif
 
     QLabel *m_pLabel;               /* +0xc8 the picture */
     QTimer m_soundTimer;            /* +0xcc PlaySoundByTimer */

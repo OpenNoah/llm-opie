@@ -61,7 +61,11 @@ int main(int argc, char **argv)
         }
     }
     if (!s_bDataExist) {
+#ifdef NOAH_HOST_PORT
+        CMessageWnd msg;
+#else
         static CMessageWnd msg;
+#endif
         QString text;
         text = QString("请到诺亚舟相关网站：<br>  www.noahedu.com  <br> 下载相关词典库！");
         msg.show(text);
@@ -70,7 +74,11 @@ int main(int argc, char **argv)
         /* Vendor bug: the static window is destroyed after main, when libqte's
            own statics are gone: ~QIconViewItem reads a null pointer, and the
            program ends with SIGSEGV each time. */
+#ifdef NOAH_HOST_PORT
+        CClassListWnd w(0, "Catalog", Qt::WType_TopLevel | Qt::WStyle_Dialog, TRUE);
+#else
         static CClassListWnd w(0, "Catalog", Qt::WType_TopLevel | Qt::WStyle_Dialog, TRUE);
+#endif
         a.exec();
     }
     DestroyMp3();

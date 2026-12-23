@@ -38,9 +38,17 @@ protected:
     bool event(QEvent *e);
     void paintEvent(QPaintEvent *e);
     void closeEvent(QCloseEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 private:
     void ShowFolder();
+#ifdef NOAH_HOST_RESIZE
+    int PageFolders() const;        /* folders that fit the window */
+    int LastFirst() const;          /* the largest m_first of a page */
+    int m_page;                     /* PageFolders() when last shown */
+#endif
 
     CPicListWnd *m_pPicListWnd;     /* +0xd0 made when first needed */
     QString m_picDir;               /* +0xd4 never read (vendor) */

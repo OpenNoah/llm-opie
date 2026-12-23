@@ -7,6 +7,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <qlist.h>
+#include <qpe/noahrootfs.h>
 #include "gdglobal.h"
 
 static char s_picDir[256];
@@ -28,7 +29,11 @@ void InitGlobalDir()
 /* Vendor quirk: a read-only file counts as missing. */
 bool CheckFileIsExist(char *file)
 {
+#ifdef NOAH_HOST_PORT
+    if (access(NOAH_PATH_C(file), R_OK) == 0) {
+#else
     if (access(file, W_OK) == 0) {
+#endif
         printf("=======%s exist!=====\n", file);
         return TRUE;
     }
