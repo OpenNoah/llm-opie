@@ -1183,6 +1183,45 @@ void VLOCanvasView::haveAdjustedObject()
 
 /* Pen up with a create key: makes the utensil (a white screen gets its
  * window) and keeps the new picture as the drag backup. */
+#ifdef NOAH_HOST_PORT
+/* A tap in place of a drag gives the utensil a usual size. (The vendor's
+ * has size 0: not to be seen, and the 真实凸透镜 crashes.) */
+void VLOCanvasView::sizeForTap()
+{
+    int dx = 0, dy = 0;
+    if (abs(m_iCurX - m_iPressX) > 3 || abs(m_iCurY - m_iPressY) > 3)
+        return;
+    switch (g_tCreateType) {
+    case UT_SQU_MEDIUM:
+    case UT_TRI_MEDIUM:
+    case UT_PROTRACTOR:
+        dx = 30;
+        dy = 50;
+        break;
+    case UT_REAL_CONVEX:
+    case UT_REAL_CONCAVE:
+    case UT_CONVEX_MIRROR:
+    case UT_CONCAVE_MIRROR:     /* the radius */
+    case UT_RAY:
+    case UT_LIGHT_BEAM:
+    case UT_LINE_SEGMENT:
+        dx = 50;
+        break;
+    case UT_IDEAL_CONVEX:
+    case UT_IDEAL_CONCAVE:
+    case UT_PLANE_MIRROR:
+    case UT_LIGHT_OBJECT:
+    case UT_WHITE_SCREEN:
+        dy = 50;
+        break;
+    default:                    /* these need no drag */
+        return;
+    }
+    m_iCurX = m_iPressX + (m_iPressX + dx < width() ? dx : -dx);
+    m_iCurY = m_iPressY + (m_iPressY + dy < height() ? dy : -dy);
+}
+#endif
+
 void VLOCanvasView::toCreateObject()
 {
     if (g_tCreateType == UT_NULL)
@@ -1190,6 +1229,9 @@ void VLOCanvasView::toCreateObject()
     if (g_pSelectedOne)
         g_pSelectedOne->selectPart(-100, -100);
     g_pSelectedOne = 0;
+#ifdef NOAH_HOST_PORT
+    sizeForTap();
+#endif
     if (createObject()) {
         g_pSelectedOne->addKernelObjects();
         m_bModified = 1;

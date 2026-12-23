@@ -45,7 +45,11 @@ StudyDisplayExam::StudyDisplayExam(QString, int attr, QWidget *parent, const cha
     m_label->setAlignment(AlignLeft | AlignVCenter);
     m_label->setFont(QFont("noah", 16, QFont::Bold));
     /* Vendor bug: latin1() of the title: a Chinese word is not shown. */
+#ifdef NOAH_HOST_PORT
+    m_label->setText(noahFromGbk(m_title));
+#else
     m_label->setText(tr(m_title.latin1()));
+#endif
     m_analysis = "";
     m_answer = "";
     m_current = 0;

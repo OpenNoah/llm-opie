@@ -129,6 +129,9 @@ public:
     void paste();
     void haveAdjustedObject();
     void toCreateObject();
+#ifdef NOAH_HOST_PORT
+    void sizeForTap();
+#endif
     void toAdjustObject();
     void initUI();
     void findDHUtensil(VLOUtensil* u);

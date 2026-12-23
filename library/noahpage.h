@@ -19,6 +19,7 @@
 #define NOAHPAGE_H
 
 #ifdef NOAH_HOST_RESIZE
+#include <qtextcodec.h>
 #include <qwidget.h>
 #include <qapplication.h>
 #include <qlistbox.h>
@@ -239,4 +240,18 @@ private:
 };
 
 #endif /* NOAH_HOST_RESIZE */
+/* Some vendor strings hold GBK bytes, one per QChar: the text itself. */
+inline QString noahFromGbk( const QString &s )
+{
+    bool bytes = false;
+    for ( uint i = 0; i < s.length(); i++ ) {
+	if ( s[(int)i].unicode() > 0xff )
+	    return s;
+	if ( s[(int)i].unicode() > 0x7f )
+	    bytes = true;
+    }
+    QTextCodec *gbk = bytes ? QTextCodec::codecForName( "GBK" ) : 0;
+    return gbk ? gbk->toUnicode( s.latin1() ) : s;
+}
+
 #endif /* NOAHPAGE_H */

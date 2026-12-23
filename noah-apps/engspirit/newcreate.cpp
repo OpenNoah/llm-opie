@@ -1077,7 +1077,11 @@ void nickname_load(T_smart_role *role)
                 char name[64];
                 fseek(fp, 0, SEEK_SET);
                 /* Vendor quirk: 64 stays 64, so name[64] = 0 overflows */
+#ifdef NOAH_HOST_PORT
+                if (len > (int)sizeof(name) - 1)
+#else
                 if (len > sizeof(name))
+#endif
                     len = sizeof(name) - 1;
                 fread(name, 1, len, fp);
                 name[len] = 0;
