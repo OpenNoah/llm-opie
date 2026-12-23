@@ -53,6 +53,7 @@
 
 #include "nmqwidget.h"
 #include "mytoolbar.h"
+#include "nk2pub.h"
 
 class NK2SkinButton;
 class QBoxLayout;

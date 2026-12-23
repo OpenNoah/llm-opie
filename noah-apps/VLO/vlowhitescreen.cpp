@@ -12,11 +12,15 @@
 #include <math.h>
 
 int VLOWhiteScreen::s_iNum = 0;                 /* 0x5d77d0 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 long VLOWhiteScreen::getId()
 {
     return m_lId;
+}
+
+VLOWhiteScreen::~VLOWhiteScreen()
+{
+    s_iNum--;
 }
 
 void VLOWhiteScreen::setID(long id)
@@ -27,57 +31,6 @@ void VLOWhiteScreen::setID(long id)
 /* The screen is not resized by dragging its ends. */
 void VLOWhiteScreen::endMoveSelectedPart(int, int)
 {
-}
-
-void VLOWhiteScreen::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
-{
-    VLOIdealMirror::drawReadyGraph(p, p1, p2);
-}
-
-VLOWhiteScreen::~VLOWhiteScreen()
-{
-    s_iNum--;
-}
-
-VLOWhiteScreen::VLOWhiteScreen()
-    : VLOIdealMirror(UT_WHITE_SCREEN)
-{
-    s_iNum++;
-    m_lId = 0;
-}
-
-QRect VLOWhiteScreen::tryToMoveSelectedPart(int, int)
-{
-    return QRect();
-}
-
-int VLOWhiteScreen::getWhiteScreenHeight()
-{
-    return (int)vloDistance(m_point1, m_point2);
-}
-
-/* Draws the two end squares (never highlighted) and moves the ends to
- * a vertical segment of the same length standing on the lower end. */
-void VLOWhiteScreen::drawControlPoints(QPainter& p)
-{
-    QPoint c((m_point1.x() + m_point2.x()) / 2, (m_point1.y() + m_point2.y()) / 2);
-    int h = (int)sqrt(((double)m_point1.x() - (double)c.x()) * ((double)m_point1.x() - (double)c.x())
-                      + ((double)m_point1.y() - (double)c.y()) * ((double)m_point1.y() - (double)c.y()));
-    if (m_point2.y() > m_point1.y()) {
-        QPoint top(m_point1.x(), m_point2.y() - h * 2);
-        QPoint bottom(m_point1.x(), m_point2.y());
-        drawControlSquare(p, QPoint(bottom.x() + 1, bottom.y()), false, CONTROL_RECT_SIDE_LEN);
-        drawControlSquare(p, QPoint(top.x() + 1, top.y()), false, CONTROL_RECT_SIDE_LEN);
-        setPoint1(top);
-        setPoint2(bottom);
-    } else {
-        QPoint top(m_point1.x(), m_point1.y() - h * 2);
-        QPoint bottom(m_point1.x(), m_point1.y());
-        drawControlSquare(p, QPoint(bottom.x() + 1, bottom.y()), false, CONTROL_RECT_SIDE_LEN);
-        drawControlSquare(p, QPoint(top.x() + 1, top.y()), false, CONTROL_RECT_SIDE_LEN);
-        setPoint1(top);
-        setPoint2(bottom);
-    }
 }
 
 /* The screen with its hatching, upright in a square pixmap centred on
@@ -120,11 +73,57 @@ void VLOWhiteScreen::redraw()
     m_pImage->setAlphaBuffer(true);
     m_rect.setRect(0, 0, n * 2, n * 2);
     int len = h * 2;
-    int top;
+    int s;
     if (m_point2.y() > m_point1.y())
-        top = m_point2.y() - len;
+        s = m_point2.y() + (m_point2.y() - len);
     else
-        top = m_point1.y() - len;
-    m_rect.moveCenter(QPoint((m_point1.x() + m_point1.x()) / 2, (top + len + top) / 2));
+        s = m_point1.y() + (m_point1.y() - len);
+    m_rect.moveCenter(QPoint((m_point1.x() + m_point1.x()) / 2, s / 2));
     m_iHitLen = (int)(sqrt((double)(len * len + 4)) + 2.0);
+}
+
+/* Draws the two end squares (never highlighted) and moves the ends to
+ * a vertical segment of the same length standing on the lower end. */
+void VLOWhiteScreen::drawControlPoints(QPainter& p)
+{
+    QPoint c((m_point1.x() + m_point2.x()) / 2, (m_point1.y() + m_point2.y()) / 2);
+    int h = (int)sqrt(((double)m_point1.x() - (double)c.x()) * ((double)m_point1.x() - (double)c.x())
+                      + ((double)m_point1.y() - (double)c.y()) * ((double)m_point1.y() - (double)c.y()));
+    if (m_point2.y() > m_point1.y()) {
+        QPoint top(m_point1.x(), m_point2.y() - h * 2);
+        QPoint bottom(m_point1.x(), m_point2.y());
+        drawControlSquare(p, QPoint(bottom.x() + 1, bottom.y()), false, CONTROL_RECT_SIDE_LEN);
+        drawControlSquare(p, QPoint(top.x() + 1, top.y()), false, CONTROL_RECT_SIDE_LEN);
+        setPoint1(top);
+        setPoint2(bottom);
+    } else {
+        QPoint top(m_point1.x(), m_point1.y() - h * 2);
+        QPoint bottom(m_point1.x(), m_point1.y());
+        drawControlSquare(p, QPoint(bottom.x() + 1, bottom.y()), false, CONTROL_RECT_SIDE_LEN);
+        drawControlSquare(p, QPoint(top.x() + 1, top.y()), false, CONTROL_RECT_SIDE_LEN);
+        setPoint1(top);
+        setPoint2(bottom);
+    }
+}
+
+VLOWhiteScreen::VLOWhiteScreen()
+    : VLOIdealMirror(UT_WHITE_SCREEN)
+{
+    s_iNum++;
+    m_lId = 0;
+}
+
+QRect VLOWhiteScreen::tryToMoveSelectedPart(int, int)
+{
+    return QRect();
+}
+
+int VLOWhiteScreen::getWhiteScreenHeight()
+{
+    return (int)vloDistance(m_point1, m_point2);
+}
+
+void VLOWhiteScreen::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
+{
+    VLOIdealMirror::drawReadyGraph(p, p1, p2);
 }

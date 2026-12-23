@@ -22,7 +22,6 @@ QPixmap vloLoadPixmap(const QString& name);
  *   s_titleRect  (0,0)-(11,15)    the drag strip
  *   s_btnRect[0] (10,1)-(27,15)   hide
  *   s_btnRect[k] (0,19+24(k-1))-(27,41+24(k-1))  the five menus */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 static QRect s_titleRect(0, 0, 12, 16);
 static QRect s_btnRect[6] = {
     QRect(10, 1, 18, 15),
@@ -60,21 +59,29 @@ const char* VLOToolBox::POP_MENU_ICONS[5][6] = {
     { "3", "4", "2", "5", "1", "" }
 };
 
-void VLOToolBox::setValue(UTENSIL_TYPE t)
+void VLOToolBox::mousePressEvent(QMouseEvent* e)
 {
-    emit setKey(t);
-}
-
-void VLOToolBox::hideEvent(QHideEvent* e)
-{
-    QWidget::hideEvent(e);
-    emit showOrHide();
-}
-
-void VLOToolBox::showEvent(QShowEvent* e)
-{
-    QWidget::showEvent(e);
-    emit showOrHide();
+    QWidget::mousePressEvent(e);
+    if (e) {
+        QPoint p = e->pos();
+        if (s_titleRect.contains(p, TRUE)) {
+            m_state = 3;
+            m_press = p;
+        } else {
+            for (int i = 0; i < 6; i++) {
+                if (s_btnRect[i].contains(p, TRUE)) {
+                    m_rect = s_btnRect[i];
+                    m_state = 1;
+                    m_index = i;
+                    update(m_rect);
+                    if (m_index == 0)
+                        return;
+                    procButtonClicked(m_index);
+                    return;
+                }
+            }
+        }
+    }
 }
 
 VLOToolBox::~VLOToolBox()
@@ -85,6 +92,56 @@ VLOToolBox::~VLOToolBox()
             m_menu[i] = 0;
         }
     }
+}
+
+VLOToolBox::VLOToolBox(QWidget* parent, const char* name)
+    : QWidget(parent, name, WStyle_Customize), m_state(0)
+{
+    initUI();
+}
+
+/* Vendor quirk (as VLE): a release only acts for m_index < 1, i.e. the
+ * hide button (the menu buttons already acted on the press). */
+void VLOToolBox::mouseReleaseEvent(QMouseEvent* e)
+{
+    QWidget::mouseReleaseEvent(e);
+    if (e) {
+        if (m_state == 3) {
+            m_state = 0;
+            if (y() < 0)
+                move(x(), 0);
+        } else if (m_state == 1) {
+            m_state = 2;
+            if (m_index < 1) {
+                update(m_rect);
+                procButtonClicked(m_index);
+            }
+        }
+    }
+}
+
+void VLOToolBox::procButtonClicked(int i)
+{
+    if (i == 0) {
+        hide();
+        return;
+    }
+    procPopButtonClicked(i - 1);
+    m_state = 2;
+    update(m_rect);
+}
+
+void VLOToolBox::mouseMoveEvent(QMouseEvent* e)
+{
+    QWidget::mouseMoveEvent(e);
+    if (e && m_state == 3)
+        move(x() + e->x() - m_press.x(), e->y() + y() - m_press.y());
+}
+
+void VLOToolBox::showEvent(QShowEvent* e)
+{
+    QWidget::showEvent(e);
+    emit showOrHide();
 }
 
 /* Repaints only the pressed button: from m_pixClk while it is down
@@ -108,34 +165,6 @@ void VLOToolBox::paintEvent(QPaintEvent* e)
         p.end();
         bitBlt(this, r.x(), r.y(), &pix, 0, 0, -1, -1, CopyROP, false);
     }
-}
-
-void VLOToolBox::mouseMoveEvent(QMouseEvent* e)
-{
-    QWidget::mouseMoveEvent(e);
-    if (e && m_state == 3)
-        move(x() + e->x() - m_press.x(), e->y() + y() - m_press.y());
-}
-
-void VLOToolBox::initUI()
-{
-    m_index = -1;
-    setFocusPolicy(NoFocus);
-    setFixedSize(29, 137);
-    QFont f(font());
-    f.setPointSize(12);
-    setFont(f);
-    for (int i = 0; i < 5; i++)
-        m_menu[i] = 0;
-    m_pix = vloLoadPixmap(QString("toolbox"));
-    m_pixClk = vloLoadPixmap(QString("toolbox_clk"));
-    setBackgroundPixmap(m_pix);
-}
-
-VLOToolBox::VLOToolBox(QWidget* parent, const char* name)
-    : QWidget(parent, name, WStyle_Customize), m_state(0)
-{
-    initUI();
 }
 
 /* Menu i (0..4) belongs to button i+1. It pops up right of the
@@ -170,60 +199,28 @@ int VLOToolBox::procPopButtonClicked(long i)
     return 0;
 }
 
-void VLOToolBox::procButtonClicked(int i)
+void VLOToolBox::initUI()
 {
-    if (i == 0) {
-        hide();
-        return;
-    }
-    procPopButtonClicked(i - 1);
-    m_state = 2;
-    update(m_rect);
+    m_index = -1;
+    setFocusPolicy(NoFocus);
+    setFixedSize(29, 137);
+    QFont f(font());
+    f.setPointSize(12);
+    setFont(f);
+    for (int i = 0; i < 5; i++)
+        m_menu[i] = 0;
+    m_pix = vloLoadPixmap(QString("toolbox"));
+    m_pixClk = vloLoadPixmap(QString("toolbox_clk"));
+    setBackgroundPixmap(m_pix);
 }
 
-/* Vendor quirk (as VLE): a release only acts for m_index < 1, i.e. the
- * hide button (the menu buttons already acted on the press). */
-void VLOToolBox::mouseReleaseEvent(QMouseEvent* e)
+void VLOToolBox::hideEvent(QHideEvent* e)
 {
-    QWidget::mouseReleaseEvent(e);
-    if (e) {
-        if (m_state == 3) {
-            m_state = 0;
-            if (y() < 0)
-                move(x(), 0);
-        } else if (m_state == 1) {
-            m_state = 2;
-            if (m_index < 1) {
-                update(m_rect);
-                procButtonClicked(m_index);
-            }
-        }
-    }
+    QWidget::hideEvent(e);
+    emit showOrHide();
 }
 
-void VLOToolBox::mousePressEvent(QMouseEvent* e)
+void VLOToolBox::setValue(UTENSIL_TYPE t)
 {
-    QWidget::mousePressEvent(e);
-    if (e) {
-        QPoint p = e->pos();
-        if (s_titleRect.contains(p, TRUE)) {
-            m_state = 3;
-            m_press = p;
-        } else {
-            for (int i = 0; i < 6; i++) {
-                if (s_btnRect[i].contains(p, TRUE)) {
-                    m_rect = s_btnRect[i];
-                    m_state = 1;
-                    m_index = i;
-                    update(m_rect);
-                    if (m_index == 0)
-                        return;
-                    procButtonClicked(m_index);
-                    return;
-                }
-            }
-        }
-    }
+    emit setKey(t);
 }
-
-#include "vlotoolbox.moc"

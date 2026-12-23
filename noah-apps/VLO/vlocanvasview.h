@@ -38,6 +38,7 @@
 #include <qstringlist.h>
 #include <qvaluelist.h>
 #include "vlodefs.h"
+#include "nk2pub.h"
 
 class QTimer;
 class QPainter;

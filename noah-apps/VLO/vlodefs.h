@@ -56,26 +56,33 @@ inline double vloAngle(double x1, double y1, double x2, double y2)
         return 0.0;
     }
     double a = atan(dy / dx) * 180.0 / PI;
-    if (sx < 0)
+    if (sx < 0 && sy > 0)
         a += 180.0;
-    if (sx > 0 && sy < 0)
+    else if (sx < 0 && sy < 0)
+        a += 180.0;
+    else if (sx > 0 && sy < 0)
         a += 360.0;
     return a;
 }
 
-/* The same on two points. The vendor reads each point once (one
- * QArray::at() per element in the point-array loops), so its helper
- * takes points. */
-inline double vloAngle(const QPoint& p1, const QPoint& p2)
+struct VLOPoint
 {
-    return vloAngle(p1.x(), p1.y(), p2.x(), p2.y());
+    VLOPoint() : x(0), y(0) {}
+    VLOPoint(double ax, double ay) : x(ax), y(ay) {}
+    VLOPoint(const QPoint& p) : x(p.x()), y(p.y()) {}
+    VLOPoint(const VLOPoint& p) : x(p.x), y(p.y) {}
+    double x;
+    double y;
+};
+
+inline double vloAngle(const VLOPoint& a, const VLOPoint& b)
+{
+    return vloAngle(a.x, a.y, b.x, b.y);
 }
 
-/* Distance p1..p2, the vendor's expression shape. */
-inline double vloDistance(const QPoint& p1, const QPoint& p2)
+inline double vloDistance(const VLOPoint& a, const VLOPoint& b)
 {
-    return sqrt(((double)p2.x() - (double)p1.x()) * ((double)p2.x() - (double)p1.x())
-                + ((double)p2.y() - (double)p1.y()) * ((double)p2.y() - (double)p1.y()));
+    return sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
 }
 
 /* The utensil kinds. UTENSIL_TYPE_NAME holds the enumerator names (the

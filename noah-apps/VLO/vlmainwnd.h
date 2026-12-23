@@ -27,7 +27,54 @@
 
 class QListView;
 class QListViewItem;
-class VLPkgBrowser;   /* full class in vlpkgbrowser.h (round 8a) */
+class VLPkgBrowser;   /* Config — libqpe's config class (NK2Config's base) */
+class VLRecentListItem : public QListViewItem
+{
+public:
+    VLRecentListItem(QString& s1, QString& s2, QString& s3,
+                                       QListView* view)
+        : QListViewItem(view)
+    {
+        m_str1 = s1;
+        m_str2 = s2;
+        m_str3 = s3;
+
+        QString name;
+        if (m_str3 != "") {
+            name = m_str3;
+        } else {
+            name = m_str1;                /* vendor dead assignment */
+            name = m_str1.right(m_str1.length()
+                                - m_str1.findRev('/', -1, 1) - 1);
+            name = name.left(name.findRev('.', -1, 1));
+        }
+        QFontMetrics fm(view->font());       /* vendor: QFont(view+104); lives
+                                                to the end, as in the vendor */
+        if (fm.width(name, -1) >= 101) {
+            int dw = fm.width("...", -1);
+            QString res;
+            uint i = 0;
+            while (dw + fm.width(res, -1) < 101 && i < name.length()) {
+                res += ((const QString&)name)[i];
+                i++;
+            }
+            res += "...";
+            name = res;
+        }
+        setText(1, name);
+        setPixmap(0, vloLoadPixmap("labsmall"));
+    }
+    QString m_str1;   /* +36: 试验文件 lab-file path (list field [i*3+2]
+                         — loadRecent's QFile filter target; the ctor
+                         derives the display name from it when m_str3
+                         is empty) */
+    QString m_str2;   /* +40: 数据包 package path (list field [i*3+1] —
+                         procRecentClicked's VLPackage source) */
+    QString m_str3;   /* +44: caption (list field [i*3]); when non-empty
+                         it IS the display name (setText column 1) */
+};
+
+/* full class in vlpkgbrowser.h (round 8a) */
 
 class VLMainWnd : public NK2Dialog
 {

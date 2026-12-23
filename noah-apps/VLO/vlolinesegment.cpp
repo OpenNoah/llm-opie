@@ -12,21 +12,10 @@
 #include <math.h>
 
 int VLOLineSegment::s_iNum = 0;                 /* 0x5d7760 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 int VLOLineSegment::getRealXuLineFlag()
 {
     return m_iRealXuLine;
-}
-
-void VLOLineSegment::setRealXuLineFlag(int f)
-{
-    m_iRealXuLine = f;
-}
-
-void VLOLineSegment::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
-{
-    VLOIdealMirror::drawReadyGraph(p, p1, p2);
 }
 
 VLOLineSegment::~VLOLineSegment()
@@ -34,11 +23,30 @@ VLOLineSegment::~VLOLineSegment()
     s_iNum--;
 }
 
-VLOLineSegment::VLOLineSegment()
-    : VLOIdealMirror(UT_LINE_SEGMENT)
+void VLOLineSegment::setRealXuLineFlag(int f)
 {
-    s_iNum++;
-    m_iRealXuLine = 0;
+    m_iRealXuLine = f;
+}
+
+void VLOLineSegment::saveDataToImageList(QValueList<QImage>&)
+{
+}
+
+void VLOLineSegment::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
+{
+    VLOIdealMirror::drawReadyGraph(p, p1, p2);
+}
+
+void VLOLineSegment::saveDataToStringList(QStringList& list)
+{
+    VLOUtensil::saveDataToStringList(list);
+    list.append(QString::number(m_iRealXuLine));
+}
+
+void VLOLineSegment::readDataFromStringList(QStringList& list, int& n)
+{
+    VLOUtensil::readDataFromStringList(list, n);
+    m_iRealXuLine = list[n++].toInt();
 }
 
 void VLOLineSegment::redraw()
@@ -66,22 +74,13 @@ void VLOLineSegment::redraw()
     m_iHitLen = (int)(sqrt((double)(len * len + 4)) + 2.0);
 }
 
-void VLOLineSegment::readDataFromStringList(QStringList& list, int& n)
-{
-    VLOUtensil::readDataFromStringList(list, n);
-    m_iRealXuLine = list[n++].toInt();
-}
-
-void VLOLineSegment::saveDataToStringList(QStringList& list)
-{
-    VLOUtensil::saveDataToStringList(list);
-    list.append(QString::number(m_iRealXuLine));
-}
-
-void VLOLineSegment::saveDataToImageList(QValueList<QImage>&)
-{
-}
-
 void VLOLineSegment::readDataFromImageList(QValueList<QImage>&, int&)
 {
+}
+
+VLOLineSegment::VLOLineSegment()
+    : VLOIdealMirror(UT_LINE_SEGMENT)
+{
+    s_iNum++;
+    m_iRealXuLine = 0;
 }

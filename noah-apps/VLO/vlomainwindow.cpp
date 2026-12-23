@@ -46,6 +46,8 @@ extern const char* VL_ERROR_MSG[];   /* vlstorage.cpp */
 /* createDefautDir @0x52ed68 (668 B): VLE's (notes 16 §9b) with the VLO
  * directories. The vendor's typo'd name is kept. */
 /* ------------------------------------------------------------------ */
+VLOMainWindow* g_pMainWindow;   /* 0x5d79a0 */
+
 void createDefautDir()
 {
     QCString s = QTextCodec::codecForName("GBK", 0)->fromUnicode(VLO_DEFAULT_DIR);
@@ -60,10 +62,9 @@ void createDefautDir()
     system(buf);
 }
 
-/* The TU's static initialiser 0x53320C builds these. s_nk2pubPath is
+/* The TU's static initialiser 0x53320C builds these. s_nk2pubPath (nk2pub.h) is
  * the copy every NK2 TU gets and is unused here. s_titleSpace is the
  * width GetButtonWidth gives button 12 (the spacer). */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"; /* 0x5d79a4 */
 static int s_titleSpace = 320 - SYSTEM_BUTTON_WIDTH * 2 - TITLE_BUTTON_SPACE * 11
                         - MENU_BUTTON_WIDTH * 2 - USER_BUTTON_WIDTH * 8;          /* 0x5d79a8 */
 static QPoint s_menuPos[3] = { QPoint(0, 26), QPoint(30, 26), QPoint(64, 26) };   /* 0x5d79ac */
@@ -312,8 +313,7 @@ void VLOMainWindow::procPlayed()
 void VLOMainWindow::procCalculator()
 {
     qDebug("procCalculator");
-    QString file = QPEApplication::qpeDir() + "apps/5Assistant/07SciCal.desktop";
-    AppLnk lnk(file);
+    AppLnk lnk(QPEApplication::qpeDir() + "apps/5Assistant/07SciCal.desktop");
     if (lnk.isValid()) {
         Global::xxExecute(lnk.exec(), QString::null);
     } else {
@@ -662,5 +662,3 @@ void VLOMainWindow::procTitleButtonClicked()
         }
     }
 }
-
-#include "vlomainwindow.moc"

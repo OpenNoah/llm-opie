@@ -10,7 +10,6 @@
 #include <stdlib.h>
 #include <math.h>
 
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLOBallMirror::drawControlPoints(QPainter& p)
 {

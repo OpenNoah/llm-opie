@@ -103,4 +103,3 @@ NK2MultiLineEdit::NK2MultiLineEdit(QWidget* parent, const char* name)
  * (className @0x5b1cb0, staticMetaObject @0x5b1dd4 536 B,
  * initMetaObject @0x5b20a4, metaObject @0x5b2358) — moc generates the
  * identical surface. */
-#include "nk2multlineedit.moc"

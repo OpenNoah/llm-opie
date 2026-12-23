@@ -5,6 +5,7 @@
  *
  * Verification: checked against the disassembly only (first pass). */
 
+#include <qpainter.h>
 #include "vlocanvasview.h"
 #include "vlomainwindow.h"
 #include "vlocoorditem.h"
@@ -36,7 +37,6 @@
 #include "vlnoteedit.h"
 #include "nk2messagebox.h"
 #include "vlstorage.h"
-#include <qpainter.h>
 #include <qpopupmenu.h>
 #include <qtimer.h>
 #include <qdatetime.h>
@@ -45,16 +45,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <qwidgetstack.h>
 
 extern QString PICS_PATH;
 
 bool gbShowDotWidget;
-QPoint gDotPos;
-QList<utensil_struct> g_utensilStruct;
-QList<VLOUtensil> g_utensilDHList;
 double gDotlampHouseHeightRate = 1.0;    /* .data 0x5d4120 */
 
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 static QString s_strUsedUp = "\xd5\xe2\xd6\xd6\xc6\xf7\xbc\xfe\xd2\xd1\xd3\xc3\xcd\xea\xc1\xcb!" /* GBK "这种器件已用完了!" */;
 static QString s_strAskDelete = "\xd2\xaa\xc9\xbe\xb3\xfd\xcb\xf9\xd1\xa1\xc6\xf7\xbc\xfe\xc2\xf0\xa3\xbf" /* GBK "要删除所选器件吗？" */;
 static QString s_strNLNotDH = "\xc6\xd5\xcd\xa8\xcf\xdf\xb2\xbb\xc4\xdc\xd7\xf7\xce\xaa\xb6\xaf\xbb\xad\xc6\xf7\xbc\xfe" /* GBK "普通线不能作为动画器件" */;
@@ -70,6 +67,10 @@ static QString s_strPics[14] = {
     "0.png", "1.png", "2.png", "3.png", "4.png", "5.png", "6.png",
     "00.png", "11.png", "22.png", "33.png", "44.png", "55.png", "66.png"
 };
+
+QPoint gDotPos;
+QList<utensil_struct> g_utensilStruct;
+QList<VLOUtensil> g_utensilDHList;
 
 void VLOCanvasView::initVar()
 {
@@ -299,9 +300,11 @@ long VLOCanvasView::createObject()
 {
     int t = g_tCreateType;
     g_tCreateType = UT_NULL;
+    typedef VLOUtensil* (VLOCanvasView::*CreateFunc)();
+    CreateFunc f = m_createFunc[t];
     VLOUtensil* u = 0;
-    if (m_createFunc[t])
-        u = (this->*m_createFunc[t])();
+    if (f)
+        u = (this->*f)();
     if (u) {
         if (!m_bLoading) {
             QColor c(u->m_lineColor);
@@ -884,8 +887,7 @@ void VLOCanvasView::detectWhiteScreenImaging()
             }
             int y1 = u->m_point1.y();
             int y2 = u->m_point2.y();
-            double e = (double)y1 - (double)y2;
-            int t = vloSign(e);
+            int t = vloSign((double)y1 - (double)y2);
             double mid2;
             if (t < 0)
                 mid2 = y1 + (y2 - y1) / 2;
@@ -896,7 +898,8 @@ void VLOCanvasView::detectWhiteScreenImaging()
             int pos = 0;
             if (s && t)
                 pos = (int)(mid - mid2);
-            int dx = (int)((double)(u->m_point1.x() - g_iCentreX) - (img->pt.x - g_iCentreX));
+            QPoint pw = u->m_point1;
+            int dx = (int)((double)(pw.x() - g_iCentreX) - (img->pt.x - g_iCentreX));
             if (dx < 0)
                 dx = -dx;
             if (dx >= 0 && dx < 5) {
@@ -1830,8 +1833,7 @@ void VLOCanvasView::findDHUtensil(VLOUtensil* u)
                 break;
             }
         }
-        return;
-    }
+    } else {
     for (int k = 0; k < cnt; k++) {
         int pos = ts.find(",", 0);
         QString part = ts.left(pos);
@@ -1874,6 +1876,7 @@ void VLOCanvasView::findDHUtensil(VLOUtensil* u)
                 findDHUtensil(w);
             break;
         }
+    }
     }
 }
 
@@ -2180,5 +2183,3 @@ VLOCanvasView::~VLOCanvasView()
     g_utensilDHList.clear();
     freeGlobalVar();
 }
-
-#include "vlocanvasview.moc"

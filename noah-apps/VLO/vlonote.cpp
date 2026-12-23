@@ -5,15 +5,16 @@
  *
  * Verification: checked against the disassembly only. */
 
+#include <unistd.h>
 #include "vlonote.h"
 #include <qpainter.h>
 #include <qpixmap.h>
 #include <qfont.h>
 #include <qfontmetrics.h>
 #include <stdlib.h>
+#include <qmetaobject.h>
 
 int VLONote::s_iNum = 0;                        /* 0x5d77c0 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLONote::drawControlPoints(QPainter& p)
 {
@@ -24,11 +25,6 @@ void VLONote::drawControlPoints(QPainter& p)
     p.restore();
 }
 
-void VLONote::setTextList(const QStringList& list)
-{
-    m_textList = list;
-}
-
 VLONote::VLONote(int x, int y)
     : VLOUtensil(UT_NOTE)
 {
@@ -37,9 +33,32 @@ VLONote::VLONote(int x, int y)
     m_textList.clear();
 }
 
+void VLONote::setTextList(const QStringList& list)
+{
+    m_textList = list;
+}
+
 VLONote::~VLONote()
 {
     s_iNum--;
+}
+
+void VLONote::saveDataToStringList(QStringList& list)
+{
+    VLOUtensil::saveDataToStringList(list);
+    int n = m_textList.count();
+    list.append(QString::number(n));
+    for (int i = 0; i < n; i++)
+        list.append(m_textList[i]);
+}
+
+void VLONote::readDataFromStringList(QStringList& list, int& n)
+{
+    VLOUtensil::readDataFromStringList(list, n);
+    int cnt = list[n++].toInt();
+    m_textList.clear();
+    for (int i = 0; i < cnt; i++)
+        m_textList.append(list[n++]);
 }
 
 void VLONote::redraw()
@@ -71,22 +90,4 @@ void VLONote::redraw()
     m_rect.setWidth(w);
     m_rect.setHeight(h);
     m_rect.moveCenter(m_point1);
-}
-
-void VLONote::saveDataToStringList(QStringList& list)
-{
-    VLOUtensil::saveDataToStringList(list);
-    int n = m_textList.count();
-    list.append(QString::number(n));
-    for (int i = 0; i < n; i++)
-        list.append(m_textList[i]);
-}
-
-void VLONote::readDataFromStringList(QStringList& list, int& n)
-{
-    VLOUtensil::readDataFromStringList(list, n);
-    int cnt = list[n++].toInt();
-    m_textList.clear();
-    for (int i = 0; i < cnt; i++)
-        m_textList.append(list[n++]);
 }

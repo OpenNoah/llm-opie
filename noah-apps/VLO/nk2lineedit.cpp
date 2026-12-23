@@ -61,4 +61,3 @@ void NK2LineEdit::focusOutEvent(QFocusEvent *e)
 
 /* round 8eD — the .moc include (MOCGROUPS): the five signals + the meta
  * machinery (className/staticMetaObject/initMetaObject/metaObject/metaObj). */
-#include "nk2lineedit.moc"

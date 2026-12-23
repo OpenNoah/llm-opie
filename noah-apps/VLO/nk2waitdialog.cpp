@@ -16,21 +16,17 @@
  * directory and the geometry QRect (64,79)-(255,134). */
 
 #include "nk2waitdialog.h"
+#include "nk2pub.h"
 #include <qpalette.h>
 #include <qapplication.h>
 #include <qpixmap.h>
 #include <stdlib.h>
 
-extern QPixmap nk2LoadPixmap(const QString&);
-    /* nk2messagebox.cpp @0x5222f0-family — PICS_PATH + name + ".png" —
-     * the start()'s "bg_popup_small" loader (the vendor's local
-     * @0x4545a4, 2012 B) */
 
 /* The vendor's file-scope statics for this unit (2026-12-18), built by
  * its .ctors initialiser (0x452fb8 via .ctors 0x4532e8): the nk2public picture directory and the
  * dialog geometry. QRect(x, y, w, h): the stored corners are
  * (64,79)-(255,134). */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 static QRect   s_nk2Rect( 64, 79, 192, 56 );
 
 NK2WaitDialog::NK2WaitDialog(const QString& text, QWidget* parent,
@@ -165,4 +161,3 @@ NK2WaitDialog::~NK2WaitDialog()
  * staticMetaObject @0x5b0da4 (388 B), initMetaObject @0x5b0fe0 (176 B),
  * className @0x5b0d00 (24 B), metaObject @0x5b1090 (28 B), metaObjE —
  * the 2 slots (procOneStep/stop) + no signals → the identical surface. */
-#include "nk2waitdialog.moc"

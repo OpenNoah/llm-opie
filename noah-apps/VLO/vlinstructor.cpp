@@ -28,6 +28,23 @@ void showMainWindow(const char* path); /* vlfree.cpp @0x55c3d0 */
 #define GBK_GUIDE_PLAIN "\xca\xb5\xd1\xe9\xd6\xb8\xb5\xbc"   /* 实验指导 @0x5cfdd0 */
 #include <qaccel.h>        /* QAccel — initUI's key accelerators */
 #include <qpushbutton.h>   /* the 进入实验 button */
+#include <qapplication.h>
+#include <qpainter.h>
+#include <qregexp.h>
+#include <qfileinfo.h>
+#include <qdatetime.h>
+#include <stdlib.h>
+#include <string.h>
+
+extern QString VLO_TEMP_DIR;   /* vlfree.cpp: "/tmp/vlo/" */
+
+/* The vendor binary reads QApplication's PRIVATE static active_window
+ * directly: the slot [0x6475c4] resolves at load to libqte's
+ * _ZN12QApplication13active_windowE (0x543f8c — probe + symbol
+ * verified), dereferenced at 0x4df670/0x4df710 (the inlined
+ * activeWindow() pattern). Reference the same exported symbol by its
+ * mangled name — variable symbols are not re-mangled. */
+extern QWidget* _ZN12QApplication13active_windowE;
 
 /* C1 @0x4e2468 (1960 B) — CALL-FLOW-LEVEL (round 7a; fragments in the
  * header):
@@ -90,6 +107,10 @@ void showMainWindow(const char* path); /* vlfree.cpp @0x55c3d0 */
  *   (tagRubric internals — pending the tagRubric round; RAII covers
  *   our form). The exception pads @0x4e2738 (~NK2Dialog + 
  *   _Unwind_Resume) are compiler machinery. */
+int parseRubric(QString& xmlPath, tagRubric& rubric);
+QString converRichText(QString& rich);
+QString string2img(QString src, QString dir, int flag);
+
 VLInstructor::VLInstructor(QString& path, bool b, VLPackage* pkg,
                            QWidget* parent, const char* name)
     : NK2Dialog(parent, name, 1, true, 0)
@@ -99,15 +120,14 @@ VLInstructor::VLInstructor(QString& path, bool b, VLPackage* pkg,
     m_b = b;
     QString xml = m_path + ".xml";
     if (!parseRubric(xml, m_rubric)) {
-        m_rubric.str1 = "";
-        m_rubric.str2 = "";
-        m_rubric.str3 = "";
-        m_rubric.str4 = "";
-        m_rubric.str5 = "";
-        /* @0x4e266c: the inline QCollection::setAutoDelete (the
-         * del_item byte at list+4) */
-        m_rubric.items.setAutoDelete(TRUE);
-        m_rubric.items.clear();
+        tagRubric& r = m_rubric;
+        r.str1 = "";
+        r.str2 = "";
+        r.str3 = "";
+        r.str4 = "";
+        r.str5 = "";
+        r.items.setAutoDelete(TRUE);
+        r.items.clear();
     }
     initUI();
 }
@@ -227,14 +247,11 @@ void VLInstructor::initUI()
  * f12@12} (loadDefaultTag round 4g). */
 void VLInstructor::initTabBar()
 {
-    /* @0x4dcb80 (corrected 2026-12-18): count() is re-read each pass
-     * (0x4dcbe0) and neither lookup is null-checked — the inline at()
-     * yields 0 for a missing node and the name is copied from 0+4. */
-    for (uint i = 0; i < m_rubric.items.count(); i++) {
-        tagDetail* ri = m_rubric.items.at(i);              /* 0x4dcbfc */
-        nodeTag* it = g_nodeTagList.at((uint)ri->idx);   /* 0x4dcc20 */
-        QString name = it->name;                           /* 0x4dcc40 */
-        m_tabBar->appendItem(name);                        /* 0x4dcc58 */
+    /* neither lookup is checked for 0 (vendor) */
+    for (int i = 0; i < m_rubric.items.count(); i++) {
+        nodeTag* it = g_nodeTagList.at(m_rubric.items.at(i)->idx);
+        QString name = it->name;
+        m_tabBar->appendItem(name);
     }
 }
 
@@ -358,4 +375,358 @@ void VLInstructor::procSelectTab(int index)
     m_textEdit->setText(text);
 }
 
-#include "vlinstructor.moc"
+/* parseRubric @0x4dcd18 (3644 B) — FULL DECODE round 8ai,
+ * CALL-FLOW-LEVEL. Decoded structure (addresses in-line):
+ *
+ *  1. QDomDocument doc("rubric") (0x4dcd5c/0x4dcd80 — the vendor's
+ *     name-ctor extension, qdom.cpp:5089 — the name rides into
+ *     QDOM_DocumentPrivate; behaviourless).
+ *  2. codec = QTextCodec::codecForName("GBK", FALSE) (0x4dcde0 — the
+ *     caseSensitive arg is EXPLICITLY 0 — vendor quirk). The PATH is
+ *     GBK-encoded: QByteArray b = codec->fromUnicode(xmlPath)
+ *     (0x4dce00 — the sret @80(sp) + the QGArrayD2 after the data
+ *     pointer extraction @0x4dce14-0x4dce28: fopen(b.data(), "rb") —
+ *     the vendor's Chinese-path support).
+ *  3. fopen fail → return 0 (0x4dd6e8 → 0x4dd2e0 with s0 = 0).
+ *  4. Whole-file read: fseek END (0x4dce60) / ftell → size (0x4dce78)
+ *     / rewind (0x4dce90) / buf = new char[size+1] (0x4dceac — the +1
+ *     for the NUL) / fread(buf, 1, size, f) (0x4dcec8) / buf[size] = 0
+ *     (0x4dcee4) / fclose (0x4dcee8).
+ *  5. xml = QString::fromUtf8(buf, size) (0x4dcefc — **UTF-8 content
+ *     despite the GBK path** — the vendor asymmetry, literal);
+ *     setContent fail → delete buf + return 0 (0x4dd2c0-0x4dd2e0);
+ *     success → delete buf (0x4dcf80 — before documentElement).
+ *  6. doc.setContent(xml) (0x4dcf1c); root = doc.documentElement()
+ *     (0x4dcfa0 — the QDomElement @96(sp), &elem cached at 120(sp));
+ *     root.tagName() != "root" (0x4dcfb8/0x4dcfd4 @0x5cfad0) →
+ *     return 0 (0x4dd02c → 0x4dd6a0 with s0 = the eq = 0).
+ *  7. rubric.str1 = root.attribute("ver", QString::null) (0x4dd034-
+ *     0x4dd084 — the vendor passes the null default EXPLICITLY via
+ *     the [0x6451bc] slot = QString::null; 'ver' @0x5cfad8).
+ *  8. The sibling walk: node = root.firstChild() (0x4dd120); while
+ *     (!node.isNull()) (0x4dd138): elem = node.toElement() (0x4dd154);
+ *     tag = elem.tagName() (0x4dd16c); dispatch —
+ *       "row_id" (0x4dd188 @0x5cfdb8) → str2 = elem.text() (0x4dd1c8)
+ *       "dms_id" (0x4dd328 @0x5cfa10) → str3 = elem.text() (0x4dd370)
+ *       "title"  (0x4dd3b0 @0x5cfdc0) → str4 = elem.text() (0x4dd3f8)
+ *       "kp"     (0x4dd428→0x4dd638 @0x5cfdc8) → str5 = elem.text()
+ *       else     → the REGISTRY SCAN (below)
+ *     then node = node.nextSibling() (0x4dd21c/0x4dd230 — the temp +
+ *     operator= + D1 shape; the tagName/elem temps die @0x4dd24c-
+ *     0x4dd2b8) and loop.
+ *  9. The registry scan (the else branch, 0x4dd444): if
+ *     g_nodeTagList.count() == 0 ([list+24] = numNodes, 0x4dd450) →
+ *     loadDefaultTag() (0x4dd608 — the direct [0x644dac] call) →
+ *     re-check (0x4dd618): still 0 → SKIP this node (0x4dd624 → the
+ *     nextSibling chain); else (re)scan from i = 0 (0x4dd460 — a1 = 0
+ *     via the 0x4dd468 delay slot). Per i: it = locate(i)->data
+ *     (0x4dd480-0x4dd49c — the QLNode.data = the nodeTag*); if
+ *     (tag == it->code) (0x4dd4a0 — the operator==(QString,QString)
+ *     vs the code field @nodeTag+0) → text = elem.text() (0x4dd4bc);
+ *     if (text != "" — the operator!=(QString,char*) @0x645... vs
+ *     0x5cf380, 0x4dd4d8) → ri = new rubricItem (0x4dd538 — the
+ *     new(8): idx @0 = i (0x4dd578), str @4 = the shared_null init
+ *     (0x4dd56c — the [0x6467f4] cell, lazy makeSharedNull @0x4dd6c0)
+ *     then the operator= (0x4dd59c)) → rubric.items.append(ri)
+ *     (0x4dd5f0 — ownership passes to the list) → the nextSibling
+ *     chain (0x4dd600 — ONE append per element: the first non-empty
+ *     match wins). text == "" → the scan CONTINUES (0x4dd530 — a
+ *     later matching entry may still carry text).
+ * 10. Loop end (node.isNull(), 0x4dd14c) → QDomNode D1 + **return 1**
+ *     (0x4dd688-0x4dd69c). The 0x4dd710+ region = the exception
+ *     cleanup pads (the _Unwind resume @0x4dd7dc) — not reproduced.
+ * The vendor's locate walk = the inline QList<nodeTag>::at(). There
+ * is no null guard on the entry (locate(i < count) never returns 0),
+ * count() is re-read each pass, and the stored text is a second
+ * elem.text() call (0x4dd580). Matched 2026-12-18.
+ */
+int parseRubric(QString& xmlPath, tagRubric& rubric)
+{
+    QDomDocument doc("rubric");
+    QTextCodec* codec = QTextCodec::codecForName("GBK", FALSE);
+    FILE* f = fopen(codec->fromUnicode(xmlPath).data(), "rb");
+    if (!f)
+        return 0;
+    fseek(f, 0, SEEK_END);
+    long size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    char* buf = new char[size + 1];
+    fread(buf, 1, size, f);
+    buf[size] = 0;
+    fclose(f);
+    if (!doc.setContent(QString::fromUtf8(buf, size))) {
+        delete[] buf;
+        return 0;
+    }
+    delete[] buf;
+    QDomElement root = doc.documentElement();
+    if (!(root.tagName() == "root"))
+        return 0;
+    rubric.str1 = root.attribute("ver", QString::null);
+    QDomNode node = root.firstChild();
+    while (!node.isNull()) {
+        QDomElement elem = node.toElement();
+        QString tag = elem.tagName();
+        if (tag == "row_id") {
+            rubric.str2 = elem.text();
+        } else if (tag == "dms_id") {
+            rubric.str3 = elem.text();
+        } else if (tag == "title") {
+            rubric.str4 = elem.text();
+        } else if (tag == "kp") {
+            rubric.str5 = elem.text();
+        } else {
+            if (g_nodeTagList.count() == 0)
+                loadDefaultTag();
+            for (int i = 0; i < g_nodeTagList.count(); i++) {
+                if (tag == g_nodeTagList.at(i)->code && elem.text() != "") {
+                    tagDetail* ri = new tagDetail;
+                    ri->idx = i;
+                    ri->str = elem.text();
+                    rubric.items.append(ri);
+                    break;
+                }
+            }
+        }
+        node = node.nextSibling();
+    }
+    return 1;
+}
+
+/* string2img @0x4df210 (7384 B) — FULL DECODE round 8ah,
+ * CALL-FLOW-LEVEL. The private sub/sup renderer: strips the markup
+ * fragments, renders the text into a PNG under `dir` (date-time +
+ * random-suffix filename, retried until unused), and returns the
+ * <img> tag. Symtab signature: string2img(QString, QString, int) —
+ * the o32 hidden return pointer is saved at 712(sp) (0x4df254);
+ * s8 = dir, s4 = flag. EXACTLY TWO callers — converRichText's sub
+ * (0x4e1054, flag 0) and sup (0x4e1598, flag 1) paths (the -27652(gp)
+ * slot 0x645adc scan). Decoded structure (addresses in-line):
+ *
+ *  1. s = content (0x4df24c — a copy at 152(sp)); then the three
+ *     markup strips, each replace(QRegExp(tag, TRUE, FALSE), X) with
+ *     X = [0x6451bc] = QString::null (libqte 0x5432d4 — the runtime
+ *     probe 0x2bcb52d4 matches the low bits; the QStringData there =
+ *     {unicode=0, len=0} — the null pattern):
+ *       "<br/>" @0x4df274-0x4df2ac, "&nbsp" @0x4df320-0x4df364,
+ *       ";" @0x4df3dc-0x4df41c. (The ';' strip removes EVERY
+ *       semicolon — vendor quirk, literal.)
+ *  2. t = s.stripWhiteSpace() (0x4df48c); if (t == QString::null)
+ *     (0x4df4b0 — the Qt2 operator== compares length AND isNull AND
+ *     memcmp — qstring.cpp:14731) → return QString::null (0x4df51c).
+ *     The out-of-line continuation (0x4e02ac — the t != null path)
+ *     strips s AGAIN (0x4df48c's twin at 0x4e02b0) and compares with
+ *     "" via operator==(QString, char const*) @0x644980 vs 0x5cf380
+ *     → also returns null; since strip returns either null or
+ *     non-empty, the pair of checks together = "empty → null" (the
+ *     second is unreachable-false for the first's complement — the
+ *     vendor redundancy, behaviourally total, reproduced as the
+ *     single check).
+ *  3. Metrics (0x4df5ac): the vendor's QApplication::fontMetrics()
+ *     returns QFontMetrics BY VALUE (qapplication.h:114 — vendor
+ *     Qt): first temp @320 → h = height() + 4 (0x4df5c8, D1
+ *     @0x4df5e0); second temp @308 → w = width(s, -1) (0x4df614,
+ *     D1 @0x4df62c).
+ *  4. QPixmap pm(w, h, -1) (0x4df650 — the ctor is
+ *     QPixmap(int,int,int depth=-1,Optimization=DefaultOptim): a3 =
+ *     depth = -1, the Optimization arg rides the stack 16(sp) = 0).
+ *  5. Fill (0x4df668): s0 = [0x6475c4] = &QApplication::
+ *     active_window (libqte 0x543f8c — probe+symbol verified; the
+ *     private static read DIRECTLY — the vendor's inlined
+ *     activeWindow() pattern; the reconstruction externs the mangled
+ *     symbol); P = [s0]. If P: pm.fill(P->colorGroup().background()) — the
+ *     [cg+0] = br array, [br+40] = br[Background=10].data, +8 =
+ *     QBrushData::color (QShared ref@0, style@4, color@8) — the
+ *     inline accessor colorGroup.background() (qpalette.h:87). If
+ *     !P: an unconstructed QColor temp @204 + setRgb(240, 243, 248)
+ *     (0x4e0350 — a1 = 240 from the 0x4df67c delay slot) → fill.
+ *  6. QPainter p(&pm) (0x4df6b4 — s7 = 400(sp)); the font: the
+ *     vendor copies the painter's INTERNAL cfont — QPainter+28 =
+ *     428(sp) (the layout: uint flags@0, pdev@4, QColor bg_col@8
+ *     (8 B), bg_mode/rop/pu@16-18, QPoint bro@20 (8 B), QFont
+ *     cfont@28) — i.e. QFont f = p.font() (0x4df6d0, temp @156);
+ *     f.setPointSize(12) (0x4df6e8); p.setFont(f) (0x4df700).
+ *  7. Pen (0x4df710): if P: p.setPen(P->colorGroup().foreground())
+ *     — [br+0] = br[Foreground=0].data, +8 = its color. If !P:
+ *     QColor temp @196 + setRgb(0, 0, 0) (0x4e03cc — a1 = 0 from
+ *     the 0x4df71c delay slot) → black.
+ *  8. drawText (0x4df788 — the 9-arg overload qpainter.h:231):
+ *     (0, 0, pm.width(), pm.height(), flags, s, -1, 0, 0) — the
+ *     w/h are the INLINE pm.width()/pm.height() = [data+4]/[data+8]
+ *     read via [392(sp)] = pm.data (the QWS QPaintDevice carries
+ *     HANDLE hd → QPixmap = {vptr@0, hd@4, devFlags@8, painters@10,
+ *     data@12} — qpaintdevice.h:200-210; QPixmapData : QShared
+ *     {QCOORD w@4, h@8} — qpixmap.h:181-183). The flags: sub
+ *     (flag==0, fall-through) = 20 = AlignBottom|AlignHCenter;
+ *     sup (flag!=0, 0x4e0334) = 12 = AlignTop|AlignHCenter
+ *     (qnamespace.h:96-102) — the sub/sup text rides the bottom/top
+ *     of the image; the +4 height is the offset.
+ *  9. The default-constructed `QString path;` is hoisted here
+ *     (0x4df7a4 — the shared_null ([0x6467f4] cell, lazily
+ *     makeSharedNull @0x4e03b0) ref++ + store at 160(sp) — the
+ *     Qt2 default ctor).
+ * 10. The datetime name (0x4df7d0): template QString("%1%1%1%1%1%1")
+ *     @0x5cfe58 (C1(char const*) @0x4df7d8); then SEVEN chained
+ *     arg(value, 0, 10) calls — the Qt 2.3.10 arg is
+ *     (long a, int fieldwidth=0, int base=10) (qstring.h:387) — the
+ *     vendor stub is argElii = arg(long,int,int), so the values are
+ *     cast to long and the base 10 passed explicitly; EACH call has
+ *     its OWN fresh QDateTime::currentDateTime() (six for
+ *     year/month/day/hour/minute/second — a tick between calls can
+ *     skew the name; the vendor timing quirk, literal), plus a
+ *     SEVENTH dead msec arg (0x4dfa18 — no %1 left, QString::arg is
+ *     a no-op). The QDate
+ *     copies at 0x4df804-0x4df814 etc. = {vptr = _ZTV5QDate+8,
+ *     jd} — the vendor QDate is POLYMORPHIC (virtual monthName/
+ *     dayName — qdatetime.h:67-68; QDate = {vptr@0, jd@4}, QTime =
+ *     {ds@0}, QDateTime = {QDate@0, QTime@8} = 12 B) — behaviourally
+ *     .date().year() etc. The arg chain: @108→@112→@116→@120→@124→
+ *     @128→@164 (s5 = the name; all seven temps cleaned @0x4dfaa8-
+ *     0x4dfc28).
+ * 11. The path + collision loop (0x4dff08/0x4dfc40): path = dir +
+ *     name + QString::fromLatin1("-") + QString::number((unsigned
+ *     long)(rand() * 1000000000), 10) + fromLatin1(".png") — the
+ *     rand*1000000000 is a SIGNED mult, mflo = the low 32 bits
+ *     (0x3b9acaa0 @0x4dfc58), passed as unsigned long (o32: the
+ *     int→ulong conversion is bit-preserving) — so negative products
+ *     render as huge unsigned digits (vendor quirk, literal). Then:
+ *     if (QFile::exists(path) && QFileInfo(path).isFile()) → REGEN
+ *     (back to 0x4dff08 — the SAME name, a fresh rand); else save.
+ *     (The '-'/'.png' temps: fromLatin1(x, -1) @0x4dfcd8/0x4dfe00-
+ *     region; the path assignment = QString::operator= @0x4dfd4c.)
+ * 12. pm.save(path, "PNG") (0x4dffd4 — the format string @0x5cdaf4
+ *     via base-9484; the RETURN VALUE IS IGNORED — a failed save
+ *     still yields the img tag; vendor quirk, literal).
+ * 13. Return (0x4dffec): "<img src = \" (@0x5cfe6c, C1 @0x4dfff4)
+ *     + path + "\" /> (@0x5cfe7c, fromLatin1 @0x4e005c) — assembled
+ *     through the copy/+= chain @0x4dff08-0x4e0084 (the s4@168
+ *     operator= reuse @0x4e00c8), then the hidden return slot
+ *     712(sp) = QString(s4) @0x4e0160; cleanups @168/@164/@160,
+ *     QFont D1 @0x4e0230 (temp @156), QPainter D1 @0x4e024c,
+ *     QPixmap D1 @0x4e0264, then the shared content@152 cleanup +
+ *     epilogue @0x4df530-0x4df5a8.
+ * 14. '%1%1%1%1' @0x5cfe5c = a DEAD .rodata string (no -420 load
+ *     anywhere — like 'l'/'ll'/'all').
+ */
+QString string2img(QString src, QString dir, int flag)
+{
+    QString s = src;             /* the vendor works on a local copy */
+    s.replace(QRegExp("<br/>", TRUE, FALSE), QString::null);
+    s.replace(QRegExp("&nbsp", TRUE, FALSE), QString::null);
+    s.replace(QRegExp(";", TRUE, FALSE), QString::null);
+    if (s.stripWhiteSpace() == QString::null || s.stripWhiteSpace() == "")
+        return QString::null;
+
+    int h = QApplication::fontMetrics().height() + 4;
+    int w = QApplication::fontMetrics().width(s, -1);
+
+    QPixmap pm(w, h, -1);
+
+    if (qApp->activeWindow())
+        pm.fill(qApp->activeWindow()->colorGroup().background());
+    else {
+        pm.fill(QColor(240, 243, 248));
+    }
+    QPainter p(&pm);
+    QFont f = p.font();
+    f.setPointSize(12);
+    p.setFont(f);
+    if (qApp->activeWindow())
+        p.setPen(qApp->activeWindow()->colorGroup().foreground());
+    else {
+        p.setPen(QColor(0, 0, 0));
+    }
+    if (flag == 0)
+        p.drawText(0, 0, pm.width(), pm.height(), Qt::AlignBottom | Qt::AlignHCenter, s);
+    else
+        p.drawText(0, 0, pm.width(), pm.height(), Qt::AlignTop | Qt::AlignHCenter, s);
+
+    QString path;
+    QString name = QString("%1%1%1%1%1%1")
+        .arg((long)QDateTime::currentDateTime().date().year(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().date().month(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().date().day(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().hour(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().minute(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().second(), 0, 10)
+        .arg((long)QDateTime::currentDateTime().time().msec(), 0, 10);
+    do {
+        path = dir + name + "-"
+             + QString::number((unsigned long)(rand() * 1000000000), 10)
+             + ".png";
+    } while (QFile::exists(path) && QFileInfo(path).isFile());
+
+    pm.save(path, "PNG");
+    QString r("<img src = \"");
+    r = r + path + "\" />";
+    return r;
+}
+
+/* converRichText @0x4e0ee8 (4420 B) — FULL DECODE round 8ag,
+ * CALL-FLOW-LEVEL. Decoded structure (addresses in-line):
+ *
+ *  - Prologue 0x4e0ee8: gp = 0x64c6e0 (the lui 0x17 / addiu -18440 /
+ *    addu t9 idiom — re-verified by raw decode); the RETURN QString is
+ *    constructed IN PLACE from `rich` (0x4e0f24 — the o32 hidden
+ *    return pointer lands in a0 = s5). The body works on that copy;
+ *    `rich` itself is never written.
+ *  - String base: s6/s8 = [0x644700] = 0x5d0000 (runtime-probe-
+ *    verified); the tags are base-relative: '<sub>' = base-368
+ *    (0x5cfe90), '</sub>' = -360, '<sup>' = -352, '</sup>' = -344.
+ *  - SUB block: a temporary QRegExp("<sub>", TRUE, FALSE) per find (0x4e0f58 —
+ *    the Qt2 ctor is (pattern, caseSensitive=TRUE, wildcard=FALSE);
+ *    the vendor passes the defaults explicitly); open = s.find(re,
+ *    0) (0x4e0f78). Loop body: close = s.find(fromLatin1("</sub>",
+ *    -1), open+1, TRUE) (0x4e12c4/0x4e12ec — the 3-arg find with
+ *    cs=TRUE); close == -1 → the SUP block (0x4e1348 → 0x4e1478 —
+ *    an unterminated <sub> skips ALL remaining sub work, it is NOT a
+ *    per-iteration abort of anything earlier); content = s.mid(open +
+ *    len("<sub>"), (close-open) - len("<sub>")) (0x4e13a4 — the
+ *    vendor builds QString("<sub>") TWICE, 0x4e1350/0x4e137c —
+ *    behaviourless); img = string2img(content, VLO_TEMP_DIR, 0)
+ *    (0x4e1054 — s1/s0 = copies of content/dir, a3 = 0); then
+ *    s.replace(open, (close-open) + len("</sub>"), img) (0x4e1124 —
+ *    the span covers the WHOLE pair: open .. close+6); then
+ *    open = s.find(QRegExp(QString("<sub>")), open + img.length())
+ *    (0x4e11c0 — a fresh temporary every iteration, 0x4e1190). The re-search
+ *    index reads the img length BEFORE the temp cleanup (0x4e11a8).
+ *  - SUP block (0x4e1478): the exact mirror — '<sup>'/'</sup>',
+ *    string2img(..., 1) (0x4e1598/0x4e15a4), close == -1 → the
+ *    epilogue (0x4e188c → 0x4e19bc).
+ *  - Epilogue 0x4e19bc: move v0,s5; the standard restores; jr ra.
+ *    0x4e1a00-0x4e202c = the exception landing pads (the .gcc_except_
+ *    table FDEs — cleanup of the temporaries; not reproduced under
+ *    our build, behaviourless outside OOM).
+ *  - Every temp dies through the QStringData refcount → deleteSelf →
+ *    shared_null ([0x6467f4]) idiom — standard, not noted per-site.
+ */
+QString converRichText(QString& rich)
+{
+    QString s = rich;
+
+    int open = s.find(QRegExp(QString("<sub>"), TRUE, FALSE), 0);
+    while (open != -1) {
+        int close = s.find("</sub>", open + 1);
+        if (close == -1)
+            break;
+        QString content = s.mid(open + QString("<sub>").length(),
+                                close - open - QString("<sub>").length());
+        QString img = string2img(content, VLO_TEMP_DIR, 0);
+        s.replace(open, (close - open) + QString("</sub>").length(), img);
+        open = s.find(QRegExp(QString("<sub>"), TRUE, FALSE), open + img.length());
+    }
+
+    int open2 = s.find(QRegExp(QString("<sup>"), TRUE, FALSE), 0);
+    while (open2 != -1) {
+        int close = s.find("</sup>", open2 + 1);
+        if (close == -1)
+            break;
+        QString content = s.mid(open2 + QString("<sup>").length(),
+                                close - open2 - QString("<sup>").length());
+        QString img = string2img(content, VLO_TEMP_DIR, 1);
+        s.replace(open2, (close - open2) + QString("</sup>").length(), img);
+        open2 = s.find(QRegExp(QString("<sup>"), TRUE, FALSE), open2 + img.length());
+    }
+
+    return s;
+}

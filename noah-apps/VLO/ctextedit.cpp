@@ -16,6 +16,7 @@
 #include <qdragobject.h>  /* QImageDrag::decode — createRichText */
 #include <qstylesheet.h>  /* QStyleSheet — styleSheet/setText sources */
 #include <string.h>       /* memset — the engine's opaque tail */
+#include <qiconview.h>
 
 CTextEdit::CTextEdit(QWidget* parent, const char* name)
     : QScrollView(parent, name, 0x800000)
@@ -1257,5 +1258,3 @@ void CTextEdit::focusOutEvent(QFocusEvent*)
 {
     /* Qt's (empty) */
 }
-
-#include "ctextedit.moc"

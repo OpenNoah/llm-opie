@@ -36,202 +36,6 @@ VLFileBrowser::VLFileBrowser(VLPackage* pkg, QWidget* parent,
     loadItem(m_root);
 }
 
-/* D1 @0x4dbe0c (420 B) / D0 @0x4dbfb0 (396 B) — SCANNED (round 8v):
- * QGList::clear ([0x644D9C] — the m_items list) + ~QGList ×3 +
- * operator delete + the QString release tails — pure RAII. NO
- * losetuploop (contrast VLPkgBrowser's dtor), no widget deletes (Qt
- * parent-child) — the C++ member destruction covers it (the
- * QList<VLNodeItem> m_items + the VLNodeItem m_root are
- * compiler-managed). */
-VLFileBrowser::~VLFileBrowser()
-{
-    /* D1 @0x4dbfb4 (2026-12-18; was empty): unmount the package's ISO
-     * (m_pkg +244, no null check), then the members/base */
-    m_pkg->umountISO();
-}
-
-/* initUI @0x4da374 (520 B) — CALL-FLOW-LEVEL (round 6b), decoded:
- *   setCaption(tr("实验范例浏览"))   (@0x5cf8bc — the title "实验范例浏览"
- *                                    "Experiment Example Browser"; the
- *                                    vendor calls vtable[30] directly —
- *                                    the virtual lands the same)
- *   setFixedSize(320, 240)            (@0x4da418 — the browser's fixed size)
- *   initTitleWidgets()                (@0x4da434)
- *   m_view = new QListView(this, 0)   (@0x4da44c: new(196) = sizeof
- *                                      (QListView) + QListView(parent, name);
- *                                      member +240 @0x4da488)
- *   m_view->move(0, 0)                (@0x4da484: vtable[47] =
- *                                      QWidget::move(int,int))
- *   m_view->setFixedSize(320, 214)    (@0x4da4a0)
- *   initIconView()                    (@0x4da4b8)
- * The tail (@0x4da4e4+) = QString cleanup + exception path. */
-void VLFileBrowser::initUI()
-{
-    setCaption(tr("\xca\xb5\xd1\xe9\xb7\xb6\xc0\xfd\xe4\xaf\xc0\xc0"));  /* GBK "实验范例浏览" */
-    setFixedSize(320, 240);
-    initTitleWidgets();
-    m_view = new QListView(this, 0);
-    m_view->move(0, 0);
-    m_view->setFixedSize(320, 214);
-    initIconView();
-}
-
-/* initIconView @0x4d99dc (568 B) — INSTRUCTION-LEVEL (round 6b):
- *   setFocusProxy(m_view)             (@0x4d9a08: vtable[37] on the box)
- *   m_view->header()->hide()          (@0x4d9a28 QListView::header() +
- *                                      vtable[40] = hide — the header
- *                                      is hidden; addColumn supplies the
- *                                      visible column)
- *   m_view->addColumn("Name", -1)     (@0x4d9a64: vtable[140] =
- *                                      QListView::addColumn(QString const&,
- *                                      int); "Name" @0x5cfd30)
- *   m_view->setAllColumnsShowFocus(1) (@0x4d9ae0: vtable[152])
- *   m_view->setColumnWidth(0, 300)    (@0x4d9b00: vtable[144])
- *   m_view->setSelectionMode(Single)  (@0x4d9b18: the imported
- *                                      QListView::setSelectionMode, 0 =
- *                                      Single per qlistview.h:247)
- *   m_view->setSorting(-1, true)      (@0x4d9b38: vtable[155])
- *   connect(m_view, SIGNAL(clicked(QListViewItem*)), this,
- *           SLOT(procIconViewItemClicked(QListViewItem*)))
- *                                      (@0x4d9b54: "2clicked(QListViewItem*)"
- *                                       @0x5cf68c / "1procIconViewItemClicked
- *                                       (QListViewItem*)" @0x5cfd38)
- *   connect(m_view, SIGNAL(returnPressed(QListViewItem*)), this,
- *           SLOT(procIconViewItemClicked(QListViewItem*)))
- *                                      (@0x4d9b74: "2returnPressed(...)"
- *                                       @0x5cf6cc — the Enter key routes
- *                                       to the SAME slot) */
-void VLFileBrowser::initIconView()
-{
-    setFocusProxy(m_view);
-    m_view->header()->hide();
-    m_view->addColumn("Name", -1);
-    m_view->setAllColumnsShowFocus(true);
-    m_view->setColumnWidth(0, 300);
-    m_view->setSelectionMode(QListView::Single);
-    m_view->setSorting(-1, true);
-    connect(m_view, SIGNAL(clicked(QListViewItem *)),
-            this, SLOT(procIconViewItemClicked(QListViewItem *)));
-    connect(m_view, SIGNAL(returnPressed(QListViewItem *)),
-            this, SLOT(procIconViewItemClicked(QListViewItem *)));
-    /* the spelling "QListViewItem *" (with the space) is the vendor's
-     * literal; Qt 2 strips whitespace when matching */
-}
-
-/* initTitleWidgets @0x4d9c14 (1888 B) — CALL-FLOW-LEVEL (round 6b).
- * The UP button (@0x4d9ddc-0x4d9f60):
- *   parent = customBar()              (NK2Dialog::customBar() @0x439e88
- *                                      — the MyToolBar* at NK2Dialog +220)
- *   pixmaps = vloLoadPixmap("up"), vloLoadPixmap("up_clk"),
- *             vloLoadPixmap("up_gry") (@0x4d9dfc-0x4d9e3c — the name
- *                                      strings via += "_clk" @0x5ccf34 /
- *                                      "_gry" @0x5ccf40 onto "up"
- *                                      @0x5cfd64; vloLoadPixmap @0x522240
- *                                      (1216 B) is the VLE-side loader —
- *                                      skeleton pending)
- *   caption = tr("向上")              (@0x5cfd68 — VLFileBrowser::tr!)
- *   m_upButton = new NK2SkinButton(256 B)  (@0x4d9e68; the ctor ODR
- *                                      mismatch — four stack words written,
- *                                      a4-a6 never set — documented in
- *                                      nk2skinbutton.h)
- *   member +236                       (@0x4d9eb4)
- *   connect(m_upButton, SIGNAL(clicked()), this,
- *           SLOT(procTitleButtonClicked()))
- *                                      (@0x4d9f40: "2clicked()" @0x5cb764 /
- *                                       "1procTitleButtonClicked()"
- *                                       @0x5cecc0)
- * The rest of the 1888 B = the QString cleanup + the makeSharedNull
- * fallback paths (@0x4da09c+ — the [0x6467d4] shared-null guards). */
-void VLFileBrowser::initTitleWidgets()
-{
-    /* Ghidra (2026-12-18): the three names are built at run time. */
-    QString normal;
-    QString clicked;
-    QString gray;
-    normal = clicked = gray = "up";
-    if (!normal.isEmpty()) {
-        clicked += QString("_clk");
-        gray += QString("_gry");
-    }
-    m_upButton = new NK2SkinButton(customBar(),
-                                   vloLoadPixmap(normal),
-                                   vloLoadPixmap(clicked),
-                                   vloLoadPixmap(gray),
-                                   tr("\xcf\xf2\xc9\xcf"));  /* GBK "向上" */
-    connect(m_upButton, SIGNAL(clicked()),
-            this, SLOT(procTitleButtonClicked()));
-}
-
-/* procTitleButtonClicked @0x4d9930 (172 B) — INSTRUCTION-LEVEL (round
- * 6d):
- *   qDebug("%s", "procTitleButtonClicked")   (@0x5cfd90 + "%s"
- *                                             @0x5cff5c)
- *   if ([box+32] == m_upButton)              (@0x4d996c-0x4d997c —
- *                                             the NK2Dialog clicked-
- *                                             title-widget field, our
- *                                             m_titleClicked)
- *       tail procUp(box)                     (via the {func,X} pair
- *                                             @0x63CB58 = {procUp, 0}:
- *                                             X = 0 → the vendor's
- *                                             generic dispatcher
- *                                             tail-calls procUp(box);
- *                                             the X&1 indirection
- *                                             ([[box+X>>1]+func][0])
- *                                             is vestigial — it would
- *                                             fault with the shipped
- *                                             data)
- *   else: plain return. */
-void VLFileBrowser::procTitleButtonClicked()
-{
-    qDebug("%s", "procTitleButtonClicked");
-    /* vendor [this+32] = QObject::sigSender: the inline sender()
-     * (2026-12-18; was a never-set m_titleClicked, so this never fired) */
-    /* The vendor calls through a pointer-to-member-function held in
-     * .data.rel.ro (8 B, no symbol: {&VLFileBrowser::procUp, 0}) and tests its
-     * virtual bit at run time; a function-local static const PMF gives
-     * that (2026-12-18). The vendor branches to a shared epilogue where
-     * ours duplicates it (block layout only). */
-    static void (VLFileBrowser::* const fn)() = &VLFileBrowser::procUp;
-    if (sender() == (QObject*)m_upButton)
-        (this->*fn)();
-}
-
-/* keyPressEvent @0x4db61c (84 B) — INSTRUCTION-LEVEL (round 6d):
- *   if (!e) return;                          (@0x4db628 → 0x4db668 jr ra)
- *   key = e->key()
- *   if (key == 4096 (Key_Escape) || 4100 (Key_Return))
- *       procUp();                            (@0x4db63c/0x4db64c →
- *                                             0x4db65c tail)
- *   else NK2Dialog::keyPressEvent(e);        (@0x4db648 — the vendor
- *                                             tails the NK2Dialog impl;
- *                                             ours now does too (keyPressBase folded in, 2026-12-18) —
- *                                             no virtual-recursion) */
-void VLFileBrowser::keyPressEvent(QKeyEvent* e)
-{
-    if (!e)
-        return;
-    if (e->key() == 4096 || e->key() == 4100)
-        procUp();
-    else
-        NK2Dialog::keyPressEvent(e);
-}
-
-/* procEnter @0x4dbbd4 (136 B) — INSTRUCTION-LEVEL (round 6d):
- *   it = m_view->currentItem()               (@0x4dbbf0)
- *   if (!it) { it = m_view->firstChild();    (@0x4dbc34)
- *              if (!it) return; }            (@0x4dbc4c)
- *   tail procIconViewItemClicked(it)         (@0x4dbc18-0x4dbc2c) */
-void VLFileBrowser::procEnter()
-{
-    QListViewItem* it = m_view->currentItem();
-    if (!it) {
-        it = m_view->firstChild();
-        if (!it)
-            return;
-    }
-    procIconViewItemClicked(it);
-}
-
 /* the vendor's shared "current node" tracker — .bss QDomNode @0x647ea4
  * (written by procIconViewItemClicked's dir path @0x4db9bc and by
  * procUp @0x4db460; read in loadItem's isNull-gate region @0x4daa64) */
@@ -283,7 +87,7 @@ static QDomNode g_vlCurrentNode;
  * browser (the escape hatch); the null-parent branch = the same. */
 void VLFileBrowser::procUp()
 {
-    g_vlCurrentNode = m_root.m_node;
+    g_vlCurrentNode = m_root.node();
     if (g_vlCurrentNode.toElement().tagName() == "root") {   /* temps die before the branch */
         g_vlCurrentNode = QDomNode();
         accept();
@@ -296,6 +100,26 @@ void VLFileBrowser::procUp()
         m_root.setNode(parent);
         loadItem(m_root);
     }
+}
+
+/* keyPressEvent @0x4db61c (84 B) — INSTRUCTION-LEVEL (round 6d):
+ *   if (!e) return;                          (@0x4db628 → 0x4db668 jr ra)
+ *   key = e->key()
+ *   if (key == 4096 (Key_Escape) || 4100 (Key_Return))
+ *       procUp();                            (@0x4db63c/0x4db64c →
+ *                                             0x4db65c tail)
+ *   else NK2Dialog::keyPressEvent(e);        (@0x4db648 — the vendor
+ *                                             tails the NK2Dialog impl;
+ *                                             ours now does too (keyPressBase folded in, 2026-12-18) —
+ *                                             no virtual-recursion) */
+void VLFileBrowser::keyPressEvent(QKeyEvent* e)
+{
+    if (!e)
+        return;
+    if (e->key() == 4096 || e->key() == 4100)
+        procUp();
+    else
+        NK2Dialog::keyPressEvent(e);
 }
 
 /* procIconViewItemClicked(QListViewItem*) @0x4db670 (1380 B) — PENDING
@@ -401,6 +225,36 @@ void VLFileBrowser::procIconViewItemClicked(QListViewItem* item)
     }
 }
 
+/* procEnter @0x4dbbd4 (136 B) — INSTRUCTION-LEVEL (round 6d):
+ *   it = m_view->currentItem()               (@0x4dbbf0)
+ *   if (!it) { it = m_view->firstChild();    (@0x4dbc34)
+ *              if (!it) return; }            (@0x4dbc4c)
+ *   tail procIconViewItemClicked(it)         (@0x4dbc18-0x4dbc2c) */
+void VLFileBrowser::procEnter()
+{
+    QListViewItem* it = m_view->currentItem();
+    if (!it) {
+        it = m_view->firstChild();
+        if (!it)
+            return;
+    }
+    procIconViewItemClicked(it);
+}
+
+/* D1 @0x4dbe0c (420 B) / D0 @0x4dbfb0 (396 B) — SCANNED (round 8v):
+ * QGList::clear ([0x644D9C] — the m_items list) + ~QGList ×3 +
+ * operator delete + the QString release tails — pure RAII. NO
+ * losetuploop (contrast VLPkgBrowser's dtor), no widget deletes (Qt
+ * parent-child) — the C++ member destruction covers it (the
+ * QList<VLNodeItem> m_items + the VLNodeItem m_root are
+ * compiler-managed). */
+VLFileBrowser::~VLFileBrowser()
+{
+    /* D1 @0x4dbfb4 (2026-12-18; was empty): unmount the package's ISO
+     * (m_pkg +244, no null check), then the members/base */
+    m_pkg->umountISO();
+}
+
 /* loadItem(VLNodeItem&) @0x4da8e4 (2656 B) — CALL-FLOW-LEVEL (round
  * 6c). Decoded phases:
  *  1. m_view->clear()                        (@0x4da934 — QListView::
@@ -500,7 +354,7 @@ void VLFileBrowser::loadItem(VLNodeItem& node)
              * RESOLVED; the 8t "PENDING" cleared) ---
              *   curNode = VLNodeItem(g_vlCurrentNode)   (@0x4dab9c — the
              *     [0x6462F4] slot = 0x4d1d9c; the ctor DERIVES the members
-             *     via setNode — the 8ac vldeps.cpp correction — so curNode
+             *     via setNode — the 8ac correction — so curNode
              *     carries the tracker's tag/name/dir)
              *   s2 = m_view->firstChild()               (@0x4dab70)
              *   s2 == 0 → the currentItem region (@0x4dad70)
@@ -548,4 +402,146 @@ void VLFileBrowser::loadItem(VLNodeItem& node)
     }
 }
 
-#include "vlfilebrowser.moc"
+/* initUI @0x4da374 (520 B) — CALL-FLOW-LEVEL (round 6b), decoded:
+ *   setCaption(tr("实验范例浏览"))   (@0x5cf8bc — the title "实验范例浏览"
+ *                                    "Experiment Example Browser"; the
+ *                                    vendor calls vtable[30] directly —
+ *                                    the virtual lands the same)
+ *   setFixedSize(320, 240)            (@0x4da418 — the browser's fixed size)
+ *   initTitleWidgets()                (@0x4da434)
+ *   m_view = new QListView(this, 0)   (@0x4da44c: new(196) = sizeof
+ *                                      (QListView) + QListView(parent, name);
+ *                                      member +240 @0x4da488)
+ *   m_view->move(0, 0)                (@0x4da484: vtable[47] =
+ *                                      QWidget::move(int,int))
+ *   m_view->setFixedSize(320, 214)    (@0x4da4a0)
+ *   initIconView()                    (@0x4da4b8)
+ * The tail (@0x4da4e4+) = QString cleanup + exception path. */
+void VLFileBrowser::initUI()
+{
+    setCaption(tr("\xca\xb5\xd1\xe9\xb7\xb6\xc0\xfd\xe4\xaf\xc0\xc0"));  /* GBK "实验范例浏览" */
+    setFixedSize(320, 240);
+    initTitleWidgets();
+    m_view = new QListView(this, 0);
+    m_view->move(0, 0);
+    m_view->setFixedSize(320, 214);
+    initIconView();
+}
+
+/* initTitleWidgets @0x4d9c14 (1888 B) — CALL-FLOW-LEVEL (round 6b).
+ * The UP button (@0x4d9ddc-0x4d9f60):
+ *   parent = customBar()              (NK2Dialog::customBar() @0x439e88
+ *                                      — the MyToolBar* at NK2Dialog +220)
+ *   pixmaps = vloLoadPixmap("up"), vloLoadPixmap("up_clk"),
+ *             vloLoadPixmap("up_gry") (@0x4d9dfc-0x4d9e3c — the name
+ *                                      strings via += "_clk" @0x5ccf34 /
+ *                                      "_gry" @0x5ccf40 onto "up"
+ *                                      @0x5cfd64; vloLoadPixmap @0x522240
+ *                                      (1216 B) is the VLE-side loader —
+ *                                      skeleton pending)
+ *   caption = tr("向上")              (@0x5cfd68 — VLFileBrowser::tr!)
+ *   m_upButton = new NK2SkinButton(256 B)  (@0x4d9e68; the ctor ODR
+ *                                      mismatch — four stack words written,
+ *                                      a4-a6 never set — documented in
+ *                                      nk2skinbutton.h)
+ *   member +236                       (@0x4d9eb4)
+ *   connect(m_upButton, SIGNAL(clicked()), this,
+ *           SLOT(procTitleButtonClicked()))
+ *                                      (@0x4d9f40: "2clicked()" @0x5cb764 /
+ *                                       "1procTitleButtonClicked()"
+ *                                       @0x5cecc0)
+ * The rest of the 1888 B = the QString cleanup + the makeSharedNull
+ * fallback paths (@0x4da09c+ — the [0x6467d4] shared-null guards). */
+void VLFileBrowser::initTitleWidgets()
+{
+    /* Ghidra (2026-12-18): the three names are built at run time. */
+    QString normal;
+    QString clicked;
+    QString gray;
+    normal = clicked = gray = "up";
+    if (!normal.isEmpty()) {
+        clicked += QString("_clk");
+        gray += QString("_gry");
+    }
+    m_upButton = new NK2SkinButton(customBar(),
+                                   vloLoadPixmap(normal),
+                                   vloLoadPixmap(clicked),
+                                   vloLoadPixmap(gray),
+                                   tr("\xcf\xf2\xc9\xcf"));  /* GBK "向上" */
+    connect(m_upButton, SIGNAL(clicked()),
+            this, SLOT(procTitleButtonClicked()));
+}
+
+/* initIconView @0x4d99dc (568 B) — INSTRUCTION-LEVEL (round 6b):
+ *   setFocusProxy(m_view)             (@0x4d9a08: vtable[37] on the box)
+ *   m_view->header()->hide()          (@0x4d9a28 QListView::header() +
+ *                                      vtable[40] = hide — the header
+ *                                      is hidden; addColumn supplies the
+ *                                      visible column)
+ *   m_view->addColumn("Name", -1)     (@0x4d9a64: vtable[140] =
+ *                                      QListView::addColumn(QString const&,
+ *                                      int); "Name" @0x5cfd30)
+ *   m_view->setAllColumnsShowFocus(1) (@0x4d9ae0: vtable[152])
+ *   m_view->setColumnWidth(0, 300)    (@0x4d9b00: vtable[144])
+ *   m_view->setSelectionMode(Single)  (@0x4d9b18: the imported
+ *                                      QListView::setSelectionMode, 0 =
+ *                                      Single per qlistview.h:247)
+ *   m_view->setSorting(-1, true)      (@0x4d9b38: vtable[155])
+ *   connect(m_view, SIGNAL(clicked(QListViewItem*)), this,
+ *           SLOT(procIconViewItemClicked(QListViewItem*)))
+ *                                      (@0x4d9b54: "2clicked(QListViewItem*)"
+ *                                       @0x5cf68c / "1procIconViewItemClicked
+ *                                       (QListViewItem*)" @0x5cfd38)
+ *   connect(m_view, SIGNAL(returnPressed(QListViewItem*)), this,
+ *           SLOT(procIconViewItemClicked(QListViewItem*)))
+ *                                      (@0x4d9b74: "2returnPressed(...)"
+ *                                       @0x5cf6cc — the Enter key routes
+ *                                       to the SAME slot) */
+void VLFileBrowser::initIconView()
+{
+    setFocusProxy(m_view);
+    m_view->header()->hide();
+    m_view->addColumn("Name", -1);
+    m_view->setAllColumnsShowFocus(true);
+    m_view->setColumnWidth(0, 300);
+    m_view->setSelectionMode(QListView::Single);
+    m_view->setSorting(-1, true);
+    connect(m_view, SIGNAL(clicked(QListViewItem *)),
+            this, SLOT(procIconViewItemClicked(QListViewItem *)));
+    connect(m_view, SIGNAL(returnPressed(QListViewItem *)),
+            this, SLOT(procIconViewItemClicked(QListViewItem *)));
+    /* the spelling "QListViewItem *" (with the space) is the vendor's
+     * literal; Qt 2 strips whitespace when matching */
+}
+
+/* procTitleButtonClicked @0x4d9930 (172 B) — INSTRUCTION-LEVEL (round
+ * 6d):
+ *   qDebug("%s", "procTitleButtonClicked")   (@0x5cfd90 + "%s"
+ *                                             @0x5cff5c)
+ *   if ([box+32] == m_upButton)              (@0x4d996c-0x4d997c —
+ *                                             the NK2Dialog clicked-
+ *                                             title-widget field, our
+ *                                             m_titleClicked)
+ *       tail procUp(box)                     (via the {func,X} pair
+ *                                             @0x63CB58 = {procUp, 0}:
+ *                                             X = 0 → the vendor's
+ *                                             generic dispatcher
+ *                                             tail-calls procUp(box);
+ *                                             the X&1 indirection
+ *                                             ([[box+X>>1]+func][0])
+ *                                             is vestigial — it would
+ *                                             fault with the shipped
+ *                                             data)
+ *   else: plain return. */
+void VLFileBrowser::procTitleButtonClicked()
+{
+    qDebug("%s", "procTitleButtonClicked");
+    typedef void (VLFileBrowser::*Fn)();
+    static Fn fn[] = { &VLFileBrowser::procUp };
+    for (int i = 0; i < 1; i++) {
+        if (sender() == m_upButton) {
+            (this->*fn[i])();
+            break;
+        }
+    }
+}

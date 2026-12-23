@@ -15,7 +15,6 @@
 
 extern QString PICS_PATH;   /* vlfree.cpp */
 
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLODotLampHouseWidget::setDotHeightRate(double r)
 {
@@ -133,5 +132,3 @@ VLODotLampHouseWidget::VLODotLampHouseWidget(QWidget* parent, const char* name)
     initUI();
     createWidget();
 }
-
-#include "vlodotlamphousewidget.moc"

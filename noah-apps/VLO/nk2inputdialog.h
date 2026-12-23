@@ -94,6 +94,9 @@ public:
     QComboBox* comboBox() const;          /* +12 @0x443268 */
     QComboBox* editableComboBox() const;  /* +16 @0x44327c */
 
+    Type type() const;                    /* uncalled in VLO */
+    static void setBoxPixmap(const QPixmap& pm);   /* uncalled in VLO, name ours */
+
     void setType(Type type);              /* @0x4434c0 */
 
     static QString getText(const QString& caption, const QString& text,

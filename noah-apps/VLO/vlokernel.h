@@ -22,22 +22,8 @@
 class VLOUtensil;
 class QPainter;
 
-struct VLOPoint
-{
-    VLOPoint() : x(0), y(0) {}
-    VLOPoint(double ax, double ay) : x(ax), y(ay) {}
-    VLOPoint(const QPoint& p) : x(p.x()), y(p.y()) {}
-    VLOPoint(const VLOPoint& p) : x(p.x), y(p.y) {}
-    double x;
-    double y;
-};
 bool operator==(const VLOPoint& a, const VLOPoint& b);
 bool operator!=(const VLOPoint& a, const VLOPoint& b);
-
-inline double vloAngle(const VLOPoint& a, const VLOPoint& b)
-{
-    return vloAngle(a.x, a.y, b.x, b.y);
-}
 
 /* The kinds of surface. 0/1 and 5/6 are straight (5/6 with a width:
  * the ideal lenses and mirror), 2..4 are arcs. */
@@ -115,6 +101,7 @@ class VLOKernelLine
 {
 public:
     VLOKernelLine(const VLOKernelLineData& data);
+    ~VLOKernelLine() {}
     VLOKernelLine(const VLOPoint& p1, const VLOPoint& p2, KERNEL_LINE_TYPE type);  /* uncalled */
     void init();
 

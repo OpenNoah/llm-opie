@@ -65,6 +65,8 @@ public:
                  const QPixmap& g, const QString& text, const char* name = 0);
     ~NK2SkinLabel();
 
+    void setGray(bool gray);   /* uncalled in VLO, name ours */
+
 signals:
     void clicked();    /* the moc emitter @0x5b2424 (32 B —
                           QObject::activate_signal); tail-emitted by

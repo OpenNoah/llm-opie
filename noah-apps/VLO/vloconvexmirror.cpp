@@ -13,7 +13,6 @@
 #include <math.h>
 
 int VLOConvexMirror::s_iNum = 0;                /* 0x5d7710 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLOConvexMirror::deleteKernelObjects()
 {
@@ -89,10 +88,10 @@ void VLOConvexMirror::redraw()
         a2 += 360.0;
     while (a2 >= 360.0)
         a2 -= 360.0;
+    int len = (int)(m_dRadius - 6.0);
     if (a2 < a1)
         a1 -= 360.0;
     double end = a2 * (PI / 180);
-    int len = (int)(m_dRadius - 6.0);
     for (double a = a1 * (PI / 180); a <= end; a += PI / 12) {
         double cx = c.x(), cy = c.y();
         p.drawLine((int)(cx + m_dRadius * cos(a)), (int)(cy - m_dRadius * sin(a)),

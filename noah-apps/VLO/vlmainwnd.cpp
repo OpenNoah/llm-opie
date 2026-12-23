@@ -64,46 +64,29 @@ VLMainWnd::VLMainWnd(QWidget *parent, const char *name)
     initUI();
 }
 
-/* vendor @0x4c9d1c (704 B): mangled C1EPKcP7QWidgetS1_ with S1_ = PKc
- * (the vendor's gcc substitutes the first param) → the signature is
- * (const char* path, QWidget* parent, const char* name). Same
- * NK2DialogC2(this, parent, name, 1, 1, 0); m_path =
- * codecForName("GBK")->toUnicode(param1) — path arrives GBK-encoded;
- * param3 = the dialog objectName. (An earlier notes §12a claim of a
- * "type-confused QWidget* name slot" was WRONG — corrected in §12h.) */
-VLMainWnd::VLMainWnd(const char *path, QWidget *parent, const char *name)
-    : NK2Dialog(parent, name, 1, 1, 0)
-{
-    QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-    m_path = gbk->toUnicode(path); /* +256 @0x4c9dd8-0x4c9df8 */
-    initUI();                      /* @0x4c9e44 */
-    /* The deferred direct-load (@0x4c9e9c): a 0-ms timer fires
-     * procDirectLoadFile() on the next event-loop pass — THAT is how
-     * the slot connects (no QObject::connect exists for it; the
-     * "1procDirectLoadFile()" string @0x5cf6ec is referenced only
-     * here — and in the vendor's C2 mirror @0x4ca164). */
-    if (m_path != "")
-        QTimer::singleShot(0, this, SLOT(procDirectLoadFile()));
-}
+/* ------------------------------------------------------------------ */
+/* procFlashHelpClick @0x4c5c58 (1404 B) — INSTRUCTION-LEVEL */
+/* ------------------------------------------------------------------ */
 
-/* vendor D0 @0x4c61d4 / D1 @0x4c6344 / D2 @0x4c64a0 (identical):
- * virtual-delete m_pkgBrowser (+252), release m_path (compiler),
- * NK2Dialog dtor. */
-VLMainWnd::~VLMainWnd()
+void VLMainWnd::procFlashHelpClick()
 {
-    if (m_pkgBrowser) {
-        delete m_pkgBrowser;
-        m_pkgBrowser = 0;
+    VL_TRACE(178);
+    QString s = VLO_DEFAULT_DIR;
+    s += gs_flashHelp;                 /* 电学帮助.nwf */
+    QFile f(s);
+    if (!f.exists()) {
+        /* vendor dead code: t is always "", so this warns and returns;
+         * the s = t fallback never runs */
+        QString t("");
+        if (t == "") {
+            NK2MessageBox::warning(this, QString(""), tr(GBK_NOHELP),
+                                   QString::null, QString::null,
+                                   QString::null, 0, -1);
+            return;
+        }
+        s = t;
     }
-}
-
-/* ------------------------------------------------------------------ */
-/* closeEvent @0x4c58a0 (28 B) — pure tail-call NK2Dialog::closeEvent */
-/* ------------------------------------------------------------------ */
-
-void VLMainWnd::closeEvent(QCloseEvent *e)
-{
-    NK2Dialog::closeEvent(e);
+    execNEPlayer(QTextCodec::codecForName("GBK", 0)->fromUnicode(s).data());
 }
 
 /* ------------------------------------------------------------------ */
@@ -132,42 +115,6 @@ void VLMainWnd::procDirectLoadFile()
 }
 
 /* ------------------------------------------------------------------ */
-/* procFlashHelpClick @0x4c5c58 (1404 B) — INSTRUCTION-LEVEL */
-/* ------------------------------------------------------------------ */
-
-void VLMainWnd::procFlashHelpClick()
-{
-    VL_TRACE(178);
-    QString s = VLO_DEFAULT_DIR;
-    s += gs_flashHelp;                 /* 电学帮助.nwf */
-    QFile f(s);
-    if (!f.exists()) {
-        /* vendor dead code: t is always "", so this warns and returns;
-         * the s = t fallback never runs */
-        QString t("");
-        if (t == "") {
-            NK2MessageBox::warning(this, QString(""), tr(GBK_NOHELP),
-                                   QString::null, QString::null,
-                                   QString::null, 0, -1);
-            return;
-        }
-        s = t;
-    }
-    execNEPlayer(QTextCodec::codecForName("GBK", 0)->fromUnicode(s).data());
-}
-
-/* ------------------------------------------------------------------ */
-/* procNewClick @0x4ca57c (120 B) — INSTRUCTION-LEVEL */
-/* ------------------------------------------------------------------ */
-
-void VLMainWnd::procNewClick()
-{
-    VL_TRACE(171);
-    showMainWindow(0);
-    loadRecent();
-}
-
-/* ------------------------------------------------------------------ */
 /* procOpenAllClick @0x4ca5f4 (312 B) — INSTRUCTION-LEVEL */
 /* ------------------------------------------------------------------ */
 
@@ -182,6 +129,17 @@ void VLMainWnd::procOpenAllClick()
         delete m_pkgBrowser;
         m_pkgBrowser = 0;
     }
+}
+
+/* ------------------------------------------------------------------ */
+/* procNewClick @0x4ca57c (120 B) — INSTRUCTION-LEVEL */
+/* ------------------------------------------------------------------ */
+
+void VLMainWnd::procNewClick()
+{
+    VL_TRACE(171);
+    showMainWindow(0);
+    loadRecent();
 }
 
 /* ------------------------------------------------------------------ */
@@ -304,58 +262,36 @@ void VLMainWnd::initUI()
     loadRecent();
 }
 
-/* ------------------------------------------------------------------ */
-/* loadRecent @0x4c65fc (5692 B) */
-/* ------------------------------------------------------------------ */
-
-QStringList* getRecentList();   /* vlfile.cpp */
-
-void VLMainWnd::loadRecent()
+/* vendor @0x4c9d1c (704 B): mangled C1EPKcP7QWidgetS1_ with S1_ = PKc
+ * (the vendor's gcc substitutes the first param) → the signature is
+ * (const char* path, QWidget* parent, const char* name). Same
+ * NK2DialogC2(this, parent, name, 1, 1, 0); m_path =
+ * codecForName("GBK")->toUnicode(param1) — path arrives GBK-encoded;
+ * param3 = the dialog objectName. (An earlier notes §12a claim of a
+ * "type-confused QWidget* name slot" was WRONG — corrected in §12h.) */
+VLMainWnd::VLMainWnd(const char *path, QWidget *parent, const char *name)
+    : NK2Dialog(parent, name, 1, 1, 0)
 {
-    /* Fills the recent view from the recent list (3 strings per item:
-     * [caption, package path, lab-file path]). An item is checked on
-     * its package path if it has one, else on its lab-file path: on
-     * an SD path ("/mnt/mmc") with no card, or when the file does not
-     * exist, the item's three strings are REMOVED from the list
-     * (saveRecentToFile later writes the shorter list). Otherwise a
-     * VLRecentListItem(labfile, pkg, caption, view) is added. Then the
-     * first item is made current (skipped when the list is empty).
-     * Each (*recent)[k] and at(k) detaches the shared list, as in the
-     * vendor (the inlined new(12) copy loops). */
-    m_recentView->clear();
+    QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
+    m_path = gbk->toUnicode(path); /* +256 @0x4c9dd8-0x4c9df8 */
+    initUI();                      /* @0x4c9e44 */
+    /* The deferred direct-load (@0x4c9e9c): a 0-ms timer fires
+     * procDirectLoadFile() on the next event-loop pass — THAT is how
+     * the slot connects (no QObject::connect exists for it; the
+     * "1procDirectLoadFile()" string @0x5cf6ec is referenced only
+     * here — and in the vendor's C2 mirror @0x4ca164). */
+    if (m_path != "")
+        QTimer::singleShot(0, this, SLOT(procDirectLoadFile()));
+}
 
-    QStringList* recent = getRecentList();
-    int count = recent->count() / 3;
-    if (count > 0) {
-        int sd = isExistsSDCard();
-        for (int i = 0; i < count; i++) {
-            QString caption = (*recent)[i * 3];
-            QString pkg = (*recent)[i * 3 + 1];
-            QString labfile = (*recent)[i * 3 + 2];
-            bool ok;
-            if (pkg != "") {
-                if (!sd && pkg.contains("/mnt/mmc", true) > 0)
-                    goto drop;
-                QFile f(pkg);
-                ok = f.exists();
-            } else {
-                if (!sd && labfile.contains("/mnt/mmc", true) > 0)
-                    goto drop;
-                QFile f(labfile);
-                ok = f.exists();
-            }
-            if (!ok)
-                goto drop;
-            new VLRecentListItem(labfile, pkg, caption, m_recentView);
-            continue;
-        drop:
-            recent->remove(recent->at(i * 3));
-            recent->remove(recent->at(i * 3));
-            recent->remove(recent->at(i * 3));
-            i--;
-            count--;
-        }
-        m_recentView->setCurrentItem(m_recentView->firstChild());
+/* vendor D0 @0x4c61d4 / D1 @0x4c6344 / D2 @0x4c64a0 (identical):
+ * virtual-delete m_pkgBrowser (+252), release m_path (compiler),
+ * NK2Dialog dtor. */
+VLMainWnd::~VLMainWnd()
+{
+    if (m_pkgBrowser) {
+        delete m_pkgBrowser;
+        m_pkgBrowser = 0;
     }
 }
 
@@ -478,4 +414,65 @@ void VLMainWnd::procRecentClicked(QListViewItem *item)
     losetuploop();
 }
 
-#include "vlmainwnd.moc"
+/* ------------------------------------------------------------------ */
+/* loadRecent @0x4c65fc (5692 B) */
+/* ------------------------------------------------------------------ */
+
+QStringList* getRecentList();   /* vlfile.cpp */
+
+void VLMainWnd::loadRecent()
+{
+    /* Fills the recent view from the recent list (3 strings per item:
+     * [caption, package path, lab-file path]). An item is checked on
+     * its package path if it has one, else on its lab-file path: on
+     * an SD path ("/mnt/mmc") with no card, or when the file does not
+     * exist, the item's three strings are REMOVED from the list
+     * (saveRecentToFile later writes the shorter list). Otherwise a
+     * VLRecentListItem(labfile, pkg, caption, view) is added. Then the
+     * first item is made current (skipped when the list is empty).
+     * Each (*recent)[k] and at(k) detaches the shared list, as in the
+     * vendor (the inlined new(12) copy loops). */
+    m_recentView->clear();
+
+    QStringList* recent = getRecentList();
+    int count = recent->count() / 3;
+    if (count > 0) {
+        int sd = isExistsSDCard();
+        for (int i = 0; i < count; i++) {
+            QString caption = (*recent)[i * 3];
+            QString pkg = (*recent)[i * 3 + 1];
+            QString labfile = (*recent)[i * 3 + 2];
+            bool ok = FALSE;
+            if (pkg != "") {
+                if (sd || pkg.contains("/mnt/mmc") <= 0) {
+                    QFile f(pkg);
+                    ok = f.exists();
+                }
+            } else {
+                if (sd || labfile.contains("/mnt/mmc") <= 0) {
+                    QFile f(labfile);
+                    ok = f.exists();
+                }
+            }
+            if (ok) {
+                new VLRecentListItem(labfile, pkg, caption, m_recentView);
+            } else {
+                recent->remove(recent->at(i * 3));
+                recent->remove(recent->at(i * 3));
+                recent->remove(recent->at(i * 3));
+                i--;
+                count--;
+            }
+        }
+        m_recentView->setCurrentItem(m_recentView->firstChild());
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* closeEvent @0x4c58a0 (28 B) — pure tail-call NK2Dialog::closeEvent */
+/* ------------------------------------------------------------------ */
+
+void VLMainWnd::closeEvent(QCloseEvent *e)
+{
+    NK2Dialog::closeEvent(e);
+}

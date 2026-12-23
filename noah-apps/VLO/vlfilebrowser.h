@@ -69,6 +69,35 @@
 class QListViewItem;
 class QKeyEvent;
 
+/* ---- FileIconItem @0x4dc6b4 (1076 B) — the QListViewItem subclass of
+ * the icon-view entries (loadItem news 40 B = sizeof(FileIconItem);
+ * ctor (VLNodeItem*, QListView*, QListViewItem* after) @slot 0x645974).
+ * Body PENDING: the vendor ctor stores the node and does
+ * setText(0)/setPixmap via the zero-GOT-slot family (the VLPkgBrowser/
+ * item rounds decode it). The stub chains the base (view, after). */
+class FileIconItem : public QListViewItem
+{
+public:
+    FileIconItem(VLNodeItem* node, QListView* view,
+                               QListViewItem* after)
+        : QListViewItem(view, after)
+    {
+        m_nodeItem = node;                    /* vendor +36 */
+        /* by-value getters, the tag through m_nodeItem (2026-12-18) */
+        setText(0, node->name());
+        if (m_nodeItem->tag() == "item")
+            setPixmap(0, vloLoadPixmap(QString("labsmall")));
+        else
+            setPixmap(0, vloLoadPixmap(QString("foldersmall")));
+    }
+    VLNodeItem* nodeItem() const { return m_nodeItem; }
+        /* the vendor reads [item+36] raw (procIconViewItemClicked
+         * @0x4db6b4: QDomNode(item->[+36]) — the stored VLNodeItem*,
+         * whose +0 is the QDomNode) */
+private:
+    VLNodeItem* m_nodeItem;   /* vendor +36 */
+};
+
 class VLFileBrowser : public NK2Dialog
 {
     Q_OBJECT

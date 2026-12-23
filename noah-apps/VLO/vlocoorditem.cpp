@@ -6,6 +6,7 @@
  * Verification: checked against the disassembly only (first pass). */
 
 #include "vlocoorditem.h"
+#include "nk2pub.h"
 #include <qwidget.h>
 #include <qpen.h>
 #include <qfont.h>
@@ -99,7 +100,6 @@ VLOCoordItem::~VLOCoordItem()
 
 /* The TU's statics (.bss 0x5D7BC0..): the NK2 picture directory every
  * NK2 unit gets and three colours, all unused. */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 static QColor s_black(0, 0, 0);
 static QColor s_gray80(80, 80, 80);
 static QColor s_gray160(160, 160, 160);

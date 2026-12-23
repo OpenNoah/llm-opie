@@ -109,13 +109,7 @@ public:
                   bool b, const char* name);
     NK2SkinButton(QWidget* parent, const QIconSet& ic, const QString& caption,
                   bool b, const char* name);
-    /* Destructor: the vendor's is out of line (D0 @0x43cb58, D1
-     * @0x43cd2c, exported GLOBAL; empty body). Ours stays implicit
-     * (WEAK, same code): declaring it here shifts GCC's internal
-     * numbering in every TU that includes this header, and
-     * VLEVariantWnd::procNewClicked then schedules differently from the
-     * vendor (0 -> 222; tried 2026-12-19 with five declaration
-     * placements). */
+    ~NK2SkinButton();
 
     enum E_STATE { ES_State0 = 0, ES_State1 = 1, ES_State2 = 2, ES_State3 = 3 };
 

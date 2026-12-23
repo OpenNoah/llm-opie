@@ -12,17 +12,11 @@
 #include <math.h>
 
 int VLOPlaneMirror::s_iNum = 0;                 /* 0x5d7730 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLOPlaneMirror::deleteKernelObjects()
 {
     VLOKernel::delLines(this);
     VLOKernel::commit();
-}
-
-void VLOPlaneMirror::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
-{
-    VLOIdealMirror::drawReadyGraph(p, p1, p2);
 }
 
 VLOPlaneMirror::~VLOPlaneMirror()
@@ -42,13 +36,9 @@ VLOPlaneMirror::VLOPlaneMirror()
     m_pLine = new VLOKernelLineData;
 }
 
-void VLOPlaneMirror::modifyKernelObjects()
+void VLOPlaneMirror::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
 {
-    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1),
-                        VLOPoint(m_point2), KLT_REFLECT, 0);
-    VLOKernel::modifyLine(*m_pLine, l);
-    *m_pLine = l;
-    VLOKernel::commit();
+    VLOIdealMirror::drawReadyGraph(p, p1, p2);
 }
 
 void VLOPlaneMirror::addKernelObjects()
@@ -68,7 +58,8 @@ void VLOPlaneMirror::redraw()
     int h = (int)sqrt(((double)m_point1.x() - (double)c.x()) * ((double)m_point1.x() - (double)c.x())
                       + ((double)m_point1.y() - (double)c.y()) * ((double)m_point1.y() - (double)c.y()));
     int n = h < 8 ? 8 : h;
-    QPixmap pix(n * 2, n * 2);
+    int w = n * 2;
+    QPixmap pix(w, w);
     QPainter p(&pix);
     p.setPen(QPen(m_lineColor, m_iLineWidth));
     double a = vloAngle(m_point1.x(), m_point1.y(), m_point2.x(), m_point2.y());
@@ -80,8 +71,17 @@ void VLOPlaneMirror::redraw()
     p.end();
     *m_pImage = pix;
     m_pImage->setAlphaBuffer(true);
-    m_rect.setRect(0, 0, n * 2, n * 2);
+    m_rect.setRect(0, 0, w, w);
     m_rect.moveCenter(c);
     int len = h * 2;
     m_iHitLen = (int)(sqrt((double)(len * len + 64)) + 8.0);
+}
+
+void VLOPlaneMirror::modifyKernelObjects()
+{
+    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1),
+                        VLOPoint(m_point2), KLT_REFLECT, 0);
+    VLOKernel::modifyLine(*m_pLine, l);
+    *m_pLine = l;
+    VLOKernel::commit();
 }

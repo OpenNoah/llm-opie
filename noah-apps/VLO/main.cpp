@@ -47,10 +47,7 @@ extern QString CONFIG_PATH;         /* 0x5d7988 — "/mnt/Settings/VLO/" */
 
 void createDefautDir();      /* @0x52ed68 */
 
-/* This TU's nk2public picture directory (0x5d7960, local, unused). */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
-
-VLOMainWindow *g_pMainWindow; /* 0x5d79a0 */
+extern VLOMainWindow *g_pMainWindow;   /* vlomainwindow.cpp */
 
 
 /* ------------------------------------------------------------------ */
@@ -59,19 +56,19 @@ VLOMainWindow *g_pMainWindow; /* 0x5d79a0 */
 /* the integrity-check blobs — vendor .data 0x5d4050 (source, 48 B) and
  * 0x5d4084 (expected, 48 B); the bytes are VLE's. The gate: copy source → syscall(4322, buf, 48, 0)
  * must return 0, then buf must equal expected byte-for-byte, else banner+exit.
- * Byte-exact copies; both are opaque (encrypted-looking) blobs. */
-static const char vl_check_src[48] = {
-    0xe9, 0xa6, 0x75, 0x73, 0x00, 0xba, 0x1e, 0xb6, 0xf8, 0x8b, 0x8b, 0xd2,
-    0xa6, 0xce, 0x8a, 0x47, 0xd3, 0x95, 0x95, 0xff, 0x55, 0x41, 0x38, 0xf5,
-    0x94, 0x01, 0x89, 0xda, 0xdb, 0xaa, 0x01, 0x79, 0xd4, 0xc2, 0x05, 0xcc,
-    0xf4, 0x55, 0x71, 0x13, 0xbd, 0x7f, 0x38, 0x59, 0x55, 0x4a, 0x3f, 0xaa
-};
-static const char vl_check_expect[48] = {
-    0x2b, 0x39, 0xd9, 0x1b, 0x6b, 0x83, 0xe2, 0x06, 0x04, 0x43, 0x4a, 0x73,
-    0x74, 0xd4, 0x79, 0xe8, 0xd5, 0x7d, 0x29, 0xb1, 0xf0, 0x34, 0x9b, 0x67,
-    0xe5, 0xcb, 0xd4, 0xf7, 0x81, 0x12, 0xb6, 0x2c, 0x4b, 0x90, 0x47, 0x37,
-    0x94, 0xa9, 0x3d, 0x98, 0x6c, 0x87, 0x0d, 0x60, 0xdc, 0x06, 0x49, 0xb2
-};
+ * Byte-exact copies; both are opaque (encrypted-looking) blobs. They are
+ * strings (49 bytes, so 52 apart in .data), compared through a pointer:
+ * with `vl_check_expect[i]` gcc puts the table into .rodata. */
+static char vl_check_src[] =
+    "\xe9\xa6\x75\x73\x00\xba\x1e\xb6\xf8\x8b\x8b\xd2"
+    "\xa6\xce\x8a\x47\xd3\x95\x95\xff\x55\x41\x38\xf5"
+    "\x94\x01\x89\xda\xdb\xaa\x01\x79\xd4\xc2\x05\xcc"
+    "\xf4\x55\x71\x13\xbd\x7f\x38\x59\x55\x4a\x3f\xaa";
+static char vl_check_expect[] =
+    "\x2b\x39\xd9\x1b\x6b\x83\xe2\x06\x04\x43\x4a\x73"
+    "\x74\xd4\x79\xe8\xd5\x7d\x29\xb1\xf0\x34\x9b\x67"
+    "\xe5\xcb\xd4\xf7\x81\x12\xb6\x2c\x4b\x90\x47\x37"
+    "\x94\xa9\x3d\x98\x6c\x87\x0d\x60\xdc\x06\x49\xb2";
 
 /* the failure banner — vendor strings verbatim, typos included
  * ("WARING!!!", "COPYRIGTH"). exit codes: 2 = syscall failed ("decode bad"),
@@ -101,9 +98,11 @@ int main(int argc, char **argv)
         code = 2;
         goto bad;
     }
+    const char *e;
+    e = vl_check_expect;
     int i;
     for (i = 0; i < 48; i++)
-        if (buf[i] != vl_check_expect[i])
+        if (buf[i] != e[i])
             break;
     if (i < 48) {
         puts("cmp bad");

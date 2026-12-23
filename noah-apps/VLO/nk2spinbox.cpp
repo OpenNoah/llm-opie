@@ -10,8 +10,8 @@
 #include <qlineedit.h>
 #include <qpushbutton.h>
 
-extern QPixmap nk2LoadPixmap(const QString&);
-    /* nk2messagebox.cpp @0x5222f0-family — PICS_PATH + name + ".png" */
+extern QPixmap nk2LoadPixmap(const QString&);   /* nk2pub.cpp */
+
 
 void NK2SpinBox::initUI()
 {
@@ -148,4 +148,3 @@ NK2SpinBox::NK2SpinBox(QWidget* parent, const char* name)
  * — the 1 slot (enableFocus) + no signals → the identical surface (the
  * staticMetaObject size is the check — adjust the slot set if it
  * differs). */
-#include "nk2spinbox.moc"

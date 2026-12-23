@@ -252,182 +252,6 @@ double vlsqrt(double x)
     return 1.0f / y;
 }
 
-double vlasin(double x)
-{
-    /* @0x461798 (368 B): the sign goes through x_sign. Above 0.78 it
-     * uses asin(x) = pi/2 - 2 asin(sqrt((1 - x) / 2)); |x| > 1 is
-     * clamped to 1 (pi/2). */
-    double r;
-    x_sign = 1;
-    if (x < 0.0) {
-        x = -x;
-        x_sign = -1;
-    }
-    if (x > 1.0)
-        x = 1.0;
-    if (x > 0.78)
-        r = 1.5707963267948966 - 2.0 * vlasin2(vlsqrt(0.5 - x * 0.5));
-    else
-        r = vlasin2(x);
-    if (x_sign < 0)
-        r = -r;
-    return r;
-}
-
-double xy_to_rad(double x, double y)
-{
-    /* @0x461908 (424 B): the angle of (x, y) in [0, 2pi). The origin
-     * gives 0.0 and points on the y axis give pi/2 or 3pi/2. */
-    double r;
-    if (fabs(x) < 1e-08) {
-        if (fabs(y) < 1e-08)
-            return 0.0;
-        if (y > 0.0)
-            return 1.5707963267948966;
-        return 4.71238898038469;
-    }
-    r = vlasin(y / vlsqrt(x * x + y * y));
-    if (x < 0.0)
-        r = 3.141592653589793 - r;
-    if (r < 0.0)
-        r += 6.283185307179586;
-    return r;
-}
-
-/* vlatan2 @0x461ab0 (1536 B): atan on [0, 1] by seven fits;
- * x < 1e-6 returns x, and x > 1 or NaN returns 0.0. vlatan @0x4620b0
- * (216 B) records the sign in x_sign and maps |x| > 1 to
- * pi/2 - vlatan2(1/x). Moved here from vlpainter.cpp. */
-double vlatan2(double x)
-{
-    double r;
-    if (x < 1e-06) {
-        r = x;
-    } else if (x < 0.03) {
-        r = x * -0.14195498580907737;
-        r = r - 5.4754595880338085e-05;
-        r = x * r; r = r + 0.20000138254023772;
-        r = x * r; r = r - 1.6343364534431547e-08;
-        r = x * r; r = r - 0.333333333260738;
-        r = x * r; r = r + 1.0064345190574642e-13;
-        r = x * r; r = r + 0.9999999999999988;
-        r = x * r; r = r + 9.4284849038787e-19;
-    } else if (x < 0.1) {
-        r = x * -0.12620683654117174;
-        r = r - 0.004911650137680163;
-        r = x * r; r = r + 0.20068473297369677;
-        r = x * r; r = r - 5.531901407048248e-05;
-        r = x * r; r = r - 0.3333306064915654;
-        r = x * r; r = r - 8.087398913059207e-08;
-        r = x * r; r = r + 1.0000000013249866;
-        r = x * r; r = r - 9.200775558104723e-12;
-    } else if (x < 0.2) {
-        r = x * -0.06650047636997998;
-        r = r - 0.05112110118050926;
-        r = x * r; r = r + 0.21656351577734725;
-        r = x * r; r = r - 0.003175817318762021;
-        r = x * r; r = r - 0.3329543128915229;
-        r = x * r; r = r - 2.7759049588925444e-05;
-        r = x * r; r = r + 1.000001145419585;
-        r = x * r; r = r - 2.042971838922547e-08;
-    } else if (x < 0.4) {
-        r = x * 0.046181875451849756;
-        r = r - 0.2223690250380704;
-        r = x * r; r = r + 0.33125721852117695;
-        r = x * r; r = r - 0.04693740766391552;
-        r = x * r; r = r - 0.32271791981769987;
-        r = x * r; r = r - 0.0014899276429021363;
-        r = x * r; r = r + 1.000118784589232;
-        r = x * r; r = r - 4.1185767688245445e-06;
-    } else if (x < 0.6) {
-        r = x * 0.0645412302126713;
-        r = r - 0.256472689031872;
-        r = x * r; r = r + 0.35275709272184264;
-        r = x * r; r = r - 0.048884670274871464;
-        r = x * r; r = r - 0.326792290937401;
-        r = x * r; r = r + 0.0006570328638064865;
-        r = x * r; r = r + 0.9996723611532312;
-        r = x * r; r = r + 3.0996727206134e-05;
-    } else if (x < 0.8) {
-        r = x * 0.015305425139346804;
-        r = r - 0.05034006736232699;
-        r = x * r; r = r - 0.01958328913696583;
-        r = x * r; r = r + 0.32723327086984116;
-        r = x * r; r = r - 0.5562206452336429;
-        r = x * r; r = r + 0.0851468153208555;
-        r = x * r; r = r + 0.9822846926030654;
-        r = x * r; r = r + 0.0015730674578866566;
-    } else if (x <= 1.0) {
-        r = x * -0.007074596181701766;
-        r = r + 0.0711932301649704;
-        r = x * r; r = r - 0.3034288485050042;
-        r = x * r; r = r + 0.6968734199711375;
-        r = x * r; r = r - 0.8461246921900307;
-        r = x * r; r = r + 0.22209013287839754;
-        r = x * r; r = r + 0.9462071659713243;
-        r = x * r; r = r + 0.00566235128873771;
-    } else {
-        r = 0.0;
-    }
-    return r;
-}
-
-double vlatan(double x)
-{
-    double r;
-    x_sign = 1;
-    if (x < 0.0) {
-        x_sign = -1;
-        x = -x;
-    }
-    if (1.0 < x)
-        r = 1.5707963267948966 - vlatan2(1.0 / x);
-    else
-        r = vlatan2(x);
-    if (x_sign < 0)
-        r = -r;
-    return r;
-}
-
-int vlround(double x)
-{
-    /* @0x462188 (240 B): round half away from zero. The vendor has
-     * no symbol for it: it is a global function with no callers, so
-     * it never got a global GOT entry and stayed out of .dynsym. The
-     * name is ours. */
-    if (x >= 0.0)
-        return (int)floor(x + 0.5);
-    return (int)floor(x - 0.5);
-}
-
-int random(int n)
-{
-    /* @0x462278 (156 B): rand() % n, seeding with time(0) on the first
-     * call (the flag is a local byte at 0x6442d0 in .data). n <= 0
-     * gives 0. */
-    static bool first = true;
-    if (n <= 0)
-        return 0;
-    if (first) {
-        first = false;
-        srand(time(0));
-    }
-    return rand() % n;
-}
-
-double vlpow(double x, int n)
-{
-    /* np1380 @0x45F624 (84 B): x to the power n by repeated
-     * multiplication, pow() for n <= 0. Uncalled, no symbol; the name
-     * is ours. */
-    if (n <= 0)
-        return pow(x, n);
-    double r = x;
-    for (int i = 1; i < n; i++)
-        r *= x;
-    return r;
-}
-
 double vltan2(double x)
 {
     /* @0x462368 (2156 B): tan on [0, 2pi). It folds quadrants into
@@ -535,6 +359,104 @@ double vltan2(double x)
     return r;
 }
 
+double vlpow(double x, int n)
+{
+    /* np1380 @0x45F624 (84 B): x to the power n by repeated
+     * multiplication, pow() for n <= 0. Uncalled, no symbol; the name
+     * is ours. */
+    if (n <= 0)
+        return pow(x, n);
+    double r = x;
+    for (int i = 1; i < n; i++)
+        r *= x;
+    return r;
+}
+
+int random(int n)
+{
+    /* @0x462278 (156 B): rand() % n, seeding with time(0) on the first
+     * call (the flag is a local byte at 0x6442d0 in .data). n <= 0
+     * gives 0. */
+    static bool first = true;
+    if (n <= 0)
+        return 0;
+    if (first) {
+        first = false;
+        srand(time(0));
+    }
+    return rand() % n;
+}
+
+int vlround(double x)
+{
+    /* @0x462188 (240 B): round half away from zero. The vendor has
+     * no symbol for it: it is a global function with no callers, so
+     * it never got a global GOT entry and stayed out of .dynsym. The
+     * name is ours. */
+    if (x >= 0.0)
+        return (int)floor(x + 0.5);
+    return (int)floor(x - 0.5);
+}
+
+double vlatan(double x)
+{
+    double r;
+    x_sign = 1;
+    if (x < 0.0) {
+        x_sign = -1;
+        x = -x;
+    }
+    if (1.0 < x)
+        r = 1.5707963267948966 - vlatan2(1.0 / x);
+    else
+        r = vlatan2(x);
+    if (x_sign < 0)
+        r = -r;
+    return r;
+}
+
+double vlasin(double x)
+{
+    /* @0x461798 (368 B): the sign goes through x_sign. Above 0.78 it
+     * uses asin(x) = pi/2 - 2 asin(sqrt((1 - x) / 2)); |x| > 1 is
+     * clamped to 1 (pi/2). */
+    double r;
+    x_sign = 1;
+    if (x < 0.0) {
+        x = -x;
+        x_sign = -1;
+    }
+    if (x > 1.0)
+        x = 1.0;
+    if (x > 0.78)
+        r = 1.5707963267948966 - 2.0 * vlasin2(vlsqrt(0.5 - x * 0.5));
+    else
+        r = vlasin2(x);
+    if (x_sign < 0)
+        r = -r;
+    return r;
+}
+
+double xy_to_rad(double x, double y)
+{
+    /* @0x461908 (424 B): the angle of (x, y) in [0, 2pi). The origin
+     * gives 0.0 and points on the y axis give pi/2 or 3pi/2. */
+    double r;
+    if (fabs(x) < 1e-08) {
+        if (fabs(y) < 1e-08)
+            return 0.0;
+        if (y > 0.0)
+            return 1.5707963267948966;
+        return 4.71238898038469;
+    }
+    r = vlasin(y / vlsqrt(x * x + y * y));
+    if (x < 0.0)
+        r = 3.141592653589793 - r;
+    if (r < 0.0)
+        r += 6.283185307179586;
+    return r;
+}
+
 double vltan(double x)
 {
     /* @0x462bd4 (200 B): the sign goes through x_sign. x is reduced
@@ -550,5 +472,83 @@ double vltan(double x)
     r = vltan2((d - (int)d) * 6.283185307179586);
     if (x_sign == -1)
         r = -r;
+    return r;
+}
+
+/* vlatan2 @0x461ab0 (1536 B): atan on [0, 1] by seven fits;
+ * x < 1e-6 returns x, and x > 1 or NaN returns 0.0. vlatan @0x4620b0
+ * (216 B) records the sign in x_sign and maps |x| > 1 to
+ * pi/2 - vlatan2(1/x). Moved here from vlpainter.cpp. */
+double vlatan2(double x)
+{
+    double r;
+    if (x < 1e-06) {
+        r = x;
+    } else if (x < 0.03) {
+        r = x * -0.14195498580907737;
+        r = r - 5.4754595880338085e-05;
+        r = x * r; r = r + 0.20000138254023772;
+        r = x * r; r = r - 1.6343364534431547e-08;
+        r = x * r; r = r - 0.333333333260738;
+        r = x * r; r = r + 1.0064345190574642e-13;
+        r = x * r; r = r + 0.9999999999999988;
+        r = x * r; r = r + 9.4284849038787e-19;
+    } else if (x < 0.1) {
+        r = x * -0.12620683654117174;
+        r = r - 0.004911650137680163;
+        r = x * r; r = r + 0.20068473297369677;
+        r = x * r; r = r - 5.531901407048248e-05;
+        r = x * r; r = r - 0.3333306064915654;
+        r = x * r; r = r - 8.087398913059207e-08;
+        r = x * r; r = r + 1.0000000013249866;
+        r = x * r; r = r - 9.200775558104723e-12;
+    } else if (x < 0.2) {
+        r = x * -0.06650047636997998;
+        r = r - 0.05112110118050926;
+        r = x * r; r = r + 0.21656351577734725;
+        r = x * r; r = r - 0.003175817318762021;
+        r = x * r; r = r - 0.3329543128915229;
+        r = x * r; r = r - 2.7759049588925444e-05;
+        r = x * r; r = r + 1.000001145419585;
+        r = x * r; r = r - 2.042971838922547e-08;
+    } else if (x < 0.4) {
+        r = x * 0.046181875451849756;
+        r = r - 0.2223690250380704;
+        r = x * r; r = r + 0.33125721852117695;
+        r = x * r; r = r - 0.04693740766391552;
+        r = x * r; r = r - 0.32271791981769987;
+        r = x * r; r = r - 0.0014899276429021363;
+        r = x * r; r = r + 1.000118784589232;
+        r = x * r; r = r - 4.1185767688245445e-06;
+    } else if (x < 0.6) {
+        r = x * 0.0645412302126713;
+        r = r - 0.256472689031872;
+        r = x * r; r = r + 0.35275709272184264;
+        r = x * r; r = r - 0.048884670274871464;
+        r = x * r; r = r - 0.326792290937401;
+        r = x * r; r = r + 0.0006570328638064865;
+        r = x * r; r = r + 0.9996723611532312;
+        r = x * r; r = r + 3.0996727206134e-05;
+    } else if (x < 0.8) {
+        r = x * 0.015305425139346804;
+        r = r - 0.05034006736232699;
+        r = x * r; r = r - 0.01958328913696583;
+        r = x * r; r = r + 0.32723327086984116;
+        r = x * r; r = r - 0.5562206452336429;
+        r = x * r; r = r + 0.0851468153208555;
+        r = x * r; r = r + 0.9822846926030654;
+        r = x * r; r = r + 0.0015730674578866566;
+    } else if (x <= 1.0) {
+        r = x * -0.007074596181701766;
+        r = r + 0.0711932301649704;
+        r = x * r; r = r - 0.3034288485050042;
+        r = x * r; r = r + 0.6968734199711375;
+        r = x * r; r = r - 0.8461246921900307;
+        r = x * r; r = r + 0.22209013287839754;
+        r = x * r; r = r + 0.9462071659713243;
+        r = x * r; r = r + 0.00566235128873771;
+    } else {
+        r = 0.0;
+    }
     return r;
 }

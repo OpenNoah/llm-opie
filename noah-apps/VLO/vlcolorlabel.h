@@ -3,6 +3,7 @@
 
 #include <qlabel.h>
 #include <qcolor.h>
+#include "nk2pub.h"
 
 /* vlColorLabel — the colour-swatch label (the colour-dialog family's first
  * class; LIVE code — its ctor is loaded at 8 sites incl. VLNoteEdit::
@@ -56,6 +57,7 @@ public:
      * class by value = the o32 hidden-pointer ABI; our gcc 4.1.2 mangles
      * it identically — verified by test compile). */
     vlColorLabel(QColor color, QWidget *parent = 0, char *name = 0);
+    vlColorLabel(QWidget *parent, char *name);   /* uncalled in VLO */
     ~vlColorLabel();
 
     /* @0x4665ec (108 B) — sret (QColor has a user-defined copy ctor →

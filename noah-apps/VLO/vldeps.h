@@ -165,11 +165,11 @@ public:
                                                 failed parse returns, and the
                                                 doc is deleted at the end */
     void parseTagConfig();                   /* @0x4d30e4 (7284 B) — decoded
-                                                2026-12-18 (vldeps.cpp); was an
+                                                2026-12-18 (vlpackage.cpp); was an
                                                 empty stub */
     bool getItemListByNode(VLNodeItem& node, QList<VLNodeItem>& list);
                                              /* @0x4d4d58 (3048 B) — decoded
-                                                2026-12-18 (vldeps.cpp); returns
+                                                2026-12-18 (vlpackage.cpp); returns
                                                 bool (was a void stub) */
     /* By-value getter (name ours): procRecentClicked's join makes one
      * more copy of the mount dir than a direct member read would. */
@@ -238,23 +238,6 @@ extern QList<nodeTag> g_nodeTagList;   /* 0x647e70 (.bss, 32 B) */
 extern const char *DEFAULT_TAG[];        /* 0x6444b4 (.data, 48 B) */
 void loadDefaultTag();                   /* 0x4d2254 (1432 B) */
 
-/* ---- FileIconItem @0x4dc6b4 (1076 B) — the QListViewItem subclass of
- * the icon-view entries (loadItem news 40 B = sizeof(FileIconItem);
- * ctor (VLNodeItem*, QListView*, QListViewItem* after) @slot 0x645974).
- * Body PENDING: the vendor ctor stores the node and does
- * setText(0)/setPixmap via the zero-GOT-slot family (the VLPkgBrowser/
- * item rounds decode it). The stub chains the base (view, after). */
-class FileIconItem : public QListViewItem
-{
-public:
-    FileIconItem(VLNodeItem* node, QListView* view, QListViewItem* after);
-    VLNodeItem* nodeItem() const { return m_nodeItem; }
-        /* the vendor reads [item+36] raw (procIconViewItemClicked
-         * @0x4db6b4: QDomNode(item->[+36]) — the stored VLNodeItem*,
-         * whose +0 is the QDomNode) */
-private:
-    VLNodeItem* m_nodeItem;   /* vendor +36 */
-};
 
 /* ---- VLFileBrowser — the package file browser dialog (NK2Dialog
  * descendant; procDirectLoadFile creates it with objectName
@@ -314,188 +297,12 @@ struct tagDetail;
  * (the vendor's bss instance gets its vptr from the vendor's
  * init path — pending the loadDefaultTag round). */
 
-/* ROUND 8ai CONSOLIDATION: the round-8k `tabNameList g_tabNames` and
- * the round-4g `QList<nodeTag> g_nodeTagList` were TWO rebuild
- * globals for the ONE vendor object @0x647e70 (symtab: g_nodeTagList;
- * the [0x6468bc] slot = its address, read by all 15 -24100(gp) sites
- * incl. initTabBar @0x4dcc20 and parseRubric @0x4dd448). They are now
- * ONE: g_nodeTagList (the symtab name). The tabNameList class is gone. */
-
-/* the rubric item parseRubric appends (the vendor new(8) @0x4dd538): */
-struct tagDetail   /* vendor name (QList<tagDetail>); was rubricItem */
-{
-    int     idx;   /* +0  the g_nodeTagList index at the match
-                     *     (@0x4dd578 sw s1,0(s2)) — initTabBar maps
-                     *     it back to the nodeTag (@0x4dcc20) */
-    QString str;   /* +4  elem.text() — the shared_null init @0x4dd56c
-                     *     then the operator= @0x4dd59c */
-};
-
-class tagRubric
-{
-public:
-    tagRubric();                     /* @0x4e4dcc (1148 B, out of line) */
-    /* implicit dtor (no tagRubric::~tagRubric in the vendor; inlined
-     * into ~VLInstructor) */
-    QString       str1; /* @0  — the root <... ver> attribute (@0x4dd074) */
-    QString       str2; /* @4  — the <row_id> text  (@0x4dd1c8) */
-    QString       str3; /* @8  — the <dms_id> text  (@0x4dd370) */
-    QString       str4; /* @12 — the <title> text   (@0x4dd3f8) */
-    QString       str5; /* @16 — the <kp> text        (@0x4dd65c) */
-    QList<tagDetail> items; /* @20 — the lab item list: tagDetail* per
-                          * registry-matched element (round 8ai) */
-};
-
-int parseRubric(QString& xmlPath, tagRubric& rubric);
-    /* vendor @0x4dcd18 (3644 B) — FULLY DECODED round 8ai
-     * (CALL-FLOW-LEVEL; the vendor tail 0x4dd710+ = exception
-     * cleanup pads). Reads the lab XML at `xmlPath` (GBK-encoded
-     * PATH, UTF-8 CONTENT — the vendor asymmetry, literal), returns
-     * 1 on success / 0 on fopen-setContent-bad-root-tag; C1 branches
-     * on the return (nonzero = keep, zero = reset the rubric).
-     * Implementation in vldeps.cpp. */
 
 
-QString converRichText(QString& rich);
-    /* vendor @0x4e0ee8 (4420 B) — FULLY DECODED round 8ag
-     * (CALL-FLOW-LEVEL; the vendor tail 0x4e1a00-0x4e202c = exception
-     * landing pads). Converts every <sub>x</sub> / <sup>y</sup> pair in
-     * a copy of `rich` into an <img> tag via string2img(x, dir, 0/1).
-     * Implementation in vldeps.cpp. */
 
-QString string2img(QString s, QString dir, int flag);
-    /* vendor @0x4df210 (7384 B) — FULLY DECODED round 8ah
-     * (CALL-FLOW-LEVEL): strips <br/>/&nbsp/; → QString::null,
-     * renders the text (point size 12, the active_window colorGroup
-     * background fill + foreground pen, sub = AlignBottom|AlignHCenter
-     * / sup = AlignTop|AlignHCenter over an fm.height()+4 pixmap) into
-     * dir + "<datetime>-<rand>.png" (collision-retried), returns
-     * <img src = "path" />. Called ONLY from converRichText
-     * (0x4e1054 sub / 0x4e1598 sup). Implementation in vldeps.cpp. */
 
-/* ---- PKGIconViewItem @0x4d01a4 (1148 B) — the package icon-view
- * item (VLPkgBrowser's QIconView entries). : QIconViewItem — the
- * vendor vtable (_ZTV15PKGIconViewItem @0x63c9f0, 148 B) = the
- * standard QIconView table with D1 @0x4d0044 (208)/D0 @0x4cff60
- * (228) swapped in — NO virtual overrides. C1(VLPackage*, QIconView*)
- * INSTRUCTION-LEVEL (round 8d):
- *   base QIconViewItem(view); [this+112] = pkg; vptr store
- *   setText(pkg->m_tag.name)          (@0x4d0200 — [0x647260] probe =
- *                                      libqte QIconViewItem::setText;
- *                                      the arg = pkg+8 = tagPackag.name)
- *   pm = QPixmap(pkg->m_strMountDir + "/" + PACK_ICON_NAME, 0, Auto)
- *                                      (@0x4d02c8 — PACK_ICON_NAME =
- *                                      "icon.png" @0x647e24, probed)
- *   if (pm null) pm = vloLoadPixmap("folder")   (@0x4d0324)
- *   if (pm valid) setPixmap(pm)       (@0x4d0478)
- *   m_pkg->umountISO(); losetuploop(); (@0x4d03d4/@0x4d03ec — on EVERY
- *                                      path; corrected 2026-12-18, the
- *                                      old reading had it only on the
- *                                      no-icon path)
- * The validity check = the [pm+12]/[data+4] isNull pair. */
-class PKGIconViewItem : public QIconViewItem
-{
-public:
-    PKGIconViewItem(VLPackage* pkg, QIconView* view);
-    ~PKGIconViewItem();   /* vendor D1 @0x4d0044 (208)/D0 @0x4cff60
-                             (228) — [skeletons] */
-    VLPackage* pkg() const { return m_pkg; }   /* vendor +112 */
-private:
-    VLPackage* m_pkg;
-};
 
-/* ---- NK2Config, vendor TU 0x446140..0x44db10 (nk2config.cpp) — the
- * VLE config-file class (VLPkgBrowser's +244 member and
- * loadPkgFromConfig's tool). Exported vendor map: C1 @0x4463e4 (284 B),
- * D1 @0x4469f8 (148 B), removeGroup @0x446140 (112 B), createDir
- * @0x446500 (712 B), write @0x4467c8 (560 B), initGroup @0x446b20
- * (1716 B), load @0x4471d4 (1556 B), groupIsEmpty @0x4499cc (2800 B);
- * the unexported members are listed below. Not a QObject (no
- * staticMetaObject export). */
-class NK2Config : public Config
-{
-public:
-    NK2Config();
-        /* vendor @0x4463e4 (284 B): Config(this, QString(""),
-         * Domain(0) = File) via the [0x644B68] stub → Config::Config
-         * (verified) + further init PENDING. NK2Config : Config —
-         * NON-polymorphic (no _ZTV9NK2Config in the vendor's symtab;
-         * Config has no virtuals); addOnePackage calls the inherited
-         * Config::writeEntry on the +244 member. */
-    ~NK2Config();
-    void load(const QString& path);   /* void: tails initGroup */
-        /* @0x4471d4 (1556 B) — CALL-FLOW-LEVEL (8w): groups.clear()
-         * + filename = path (the PROTECTED Config member) +
-         * Config::read() (libqpe — the missing-file path returns
-         * silently). The cpp documents the inlined QMap cluster. */
-    void write(const QString& name);
-        /* @0x4467c8 (560 B) — INSTRUCTION-LEVEL (round 8g):
-         *   if (name.len() != 0)  filename = name;
-         *                          (@0x4467f0-0x446800 the len check
-         *                           — [arg] = d, [d+12] = len;
-         *                           @0x446958-0x44696c operator= on
-         *                           this+8 = Config::filename)
-         *   i = filename.findRev(QString::fromLatin1("/", -1), -1, TRUE)
-         *                          (@0x446820 fromLatin1 — "/"
-         *                           @0x5d23b4; @0x44683c findRev
-         *                           (str, from = -1, before = 1))
-         *   if (i > 0) createDir(filename.left(i));
-         *                          (@0x4468a0 left(uint); @0x4468b8
-         *                           createDir — [0x645DC8] = 0x446500)
-         *   Config::write(filename); (@0x446914 — the [0x6457B8] stub
-         *                           → libqpe Config::write(QString
-         *                           const& = fn) — QUALIFIED: NK2Config
-         *                           ::write shadows the non-virtual
-         *                           Config::write)
-         *   system("sync");         (@0x446930 — "sync" @0x5ccd90 —
-         *                           flush the FS on the device) */
-    void removeGroup(const QString& name);
-        /* @0x446140 (112 B) — INSTRUCTION-LEVEL (8z): the empty-name
-         * tail → Config::removeGroup(); else the 1-arg + changed =
-         * TRUE (the PROTECTED Config member). */
-    void initGroup();
-        /* @0x446b20 (1716 B) — FULLY DECODED (8bd): the load's
-         * post-read group-cursor setup — groups.isEmpty() →
-         * setGroup("DefaultGroup"); else setGroup(groups.begin().
-         * key()) (the count≥2 cluster = the inlined QMap::detach —
-         * the cpp documents the full decode). */
-    int createDir(const QString& path);
-        /* @0x446500 (712 B) — INSTRUCTION-LEVEL (8x): the recursive
-         * mkdir -p (exists → 1; recurse on the parent; mkdir(path,
-         * TRUE)). The write() call site ignores the return. */
-    bool groupIsEmpty(const QString& group);
 
-    /* The members below have no dynamic symbols in VLE; their names
-     * come from libdms.so, libcas.so and VLC, which export the same
-     * class (VLC's copy has the same function sizes as VLE's). Nothing
-     * in VLE calls them, but their three groups.clear() calls are why
-     * the vendor emits QMap<QString,ConfigGroup>::clear() out of line. */
-    NK2Config(const QString& file);
-        /* C1/C2 @0x4477e8/0x447878 (144 B each): Config(file, File)
-         * + initGroup(). */
-    void removeDefaultGroup();
-        /* @0x4462cc (280 B): removeGroup("DefaultGroup"). */
-    void reload();
-        /* @0x447908 (1496 B): load() without the write-back or the
-         * file name: clear, reset git, read, initGroup. */
-    QStringList readGroupKeys(const QString& group);
-        /* @0x447ee0 (6892 B): the keys of a group (the current one for
-         * an empty name), or an empty list. */
-    void setGroup(const QString& gname);
-        /* @0x44a4bc (648 B): drops an empty "DefaultGroup" when
-         * switching to another group, then Config::setGroup. It hides
-         * Config::setGroup, so initGroup calls Config::setGroup
-         * explicitly (the vendor's initGroup calls Config::setGroup). */
-    void removeAllGroup();
-        /* @0x44a744 (1388 B): clear, reset git, mark changed. */
-        /* @0x4499cc (2800 B) — CALL-FLOW-LEVEL (8eW/§38eg): the group-
-         * emptiness query — the empty-name path returns TRUE (the
-         * len@+12 check @0x449a10 → 0x449e10 `li v0,1`); the main body
-         * = the groups-map lookup + the ConfigGroup (QMap<QString,
-         * QString>) emptiness check — the 2800 B = the inlined
-         * QString/QMap COW-detach machinery (deleteSelf ×9,
-         * makeSharedNull ×6, operator< ×2 — the find ordering). */
-};
 
 /* ---- NK2MessageBox — moved to nk2messagebox.h (round 5a): the full
  * Q_OBJECT class (188-B dialog, static family message/query/
@@ -536,22 +343,7 @@ class QListViewItem;
 #include <qlistview.h>
 #include <qiconview.h>
 #include <qglist.h>       /* QGList — tagRubric's item list (8k) */
-#include <qpe/config.h>   /* Config — libqpe's config class (NK2Config's base) */
-class VLRecentListItem : public QListViewItem
-{
-public:
-    VLRecentListItem(QString& s1, QString& s2, QString& s3, QListView* view);
-    ~VLRecentListItem();
-    QString m_str1;   /* +36: 试验文件 lab-file path (list field [i*3+2]
-                         — loadRecent's QFile filter target; the ctor
-                         derives the display name from it when m_str3
-                         is empty) */
-    QString m_str2;   /* +40: 数据包 package path (list field [i*3+1] —
-                         procRecentClicked's VLPackage source) */
-    QString m_str3;   /* +44: caption (list field [i*3]); when non-empty
-                         it IS the display name (setText column 1) */
-};
-
+#include <qpe/config.h>
 /* ---- VLOMainWindow: the full class is in vlomainwindow.h, included
  * only by the TUs that use it (a Q_OBJECT class here perturbs the
  * codegen of every TU that includes vldeps.h, notes 16 §78). */

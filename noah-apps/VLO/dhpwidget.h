@@ -38,6 +38,7 @@
 
 #include <qwidget.h>
 #include <qstring.h>
+#include "nk2pub.h"
 
 class QLabel;
 class QLineEdit;

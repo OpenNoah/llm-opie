@@ -73,22 +73,21 @@ void reCreateKey(uchar* key)
 
 void dealTailData(uchar* buf, uchar* key, unsigned int len)
 {
-    if (len > 33) {
-        unsigned int i = 33;
-        int n = 0;
-        do {
-            unsigned int j;
-            for (j = 0; i + j < len && j < 8; j++)
-                buf[i + j] ^= key[j];
-            if (j < 8)
-                return;
-            n++;
-            if (n == 15) {
-                reCreateKey(key);
-                n = 0;
-            }
-            i += j;
-        } while (i < len);
+    unsigned int i, j;
+    int n = 0;
+    for (i = 33; i < len; i += j) {
+        for (j = 0; i + j < len; j++) {
+            if (j >= 8)
+                break;
+            buf[i + j] ^= key[j];
+        }
+        if (j < 8)
+            return;
+        n++;
+        if (n == 15) {
+            reCreateKey(key);
+            n = 0;
+        }
     }
 }
 

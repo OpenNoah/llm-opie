@@ -33,7 +33,6 @@
                         "\xb5\xe7\xd7\xd3\xcf\xe0\xb2\xe1/"
 
 /* The nk2public picture directory (0x5d7990, local, unused). */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 QString PICS_PATH = QString(getenv("OPIEDIR")) + "/pics/np1000/VLO/"; /* 0x5d7970 */
 QString VLO_DEFAULT_DIR = QTextCodec::codecForName("GBK")->toUnicode(GBK_DEFAULTDIR); /* 0x5d7974 */

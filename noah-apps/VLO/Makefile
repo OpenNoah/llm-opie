@@ -45,23 +45,31 @@ INCPATH   = -I. -I$(OPIEINC) -I$(QTINC) -I$(LIBINC) -I$(NMLIB)
 DEPFLAGS  = -MMD -MP
 
 # Source files in the vendor's link order (the order of their code in the vendor's
-# .text). The VL* framework files keep VLE's split for now; see notes 44 for the
-# vendor's units.
-NK2GROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
-            nk2config nk2searchfiledialog nk2spinbox nk2waitdialog nk2table nk2widget \
+# .text).
+NK2GROUPS = nk2window nk2public nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
+            nk2config nk2searchfiledialog nk2spinbox nk2waitdialog nk2pub nk2table nk2widget \
             nk2multlineedit nk2skinlabel nk2tabbar nk2tabbutton nk2tabitem mytoolbar
-VLGROUPS  = vlcrypt vlmath vlpainter vlstorage vlcolorlabel colorpanelbutton vlcolordialog \
-            vlnoteedit vlfile vlmainwnd vldeps vlpkgbrowser vlfilebrowser vlinstructor \
+VLGROUPS  = vlcrypt vlmath vlpainter vlstorage vlcolorlabel vlcolordialog \
+            vlnoteedit vlfile vlmainwnd vlpkgbrowser vlpackage vlfilebrowser vlinstructor \
             ctextedit crichtext vlkeyboardpanel vllineedit
-VLOGROUPS = vloutensil vlosqumedium vlotrimedium vlorealconvex vlorealconcave vloidealconvex vloidealconcave vloconvexmirror vloconcavemirror vloplanemirror vloballmirror vloidealmirror vlolinesegment vloray vlolightbeam vlodotlamphouse vlolightobject vloprotractor vlonote vlowhitescreen vloanimationbutton vlopropdialog vlolabsetdialog vlowhitescreenwidget vlodonghuapro dhpwidget vlodotlamphousewidget vloloadpixmap vlocanvasview vlotoolbox vloglobal vlocoorditem vlokernel main vlfree vlomainwindow
+VLOGROUPS = vloutensil vlosqumedium vlotrimedium vlorealconvex vlorealconcave vloidealconvex \
+            vloidealconcave vloconvexmirror vloconcavemirror vloplanemirror vloballmirror \
+            vloidealmirror vlolinesegment vloray vlolightbeam vlodotlamphouse vlolightobject \
+            vloprotractor vlonote vlowhitescreen vloanimationbutton vlopropdialog \
+            vlolabsetdialog vlowhitescreenwidget vlodonghuapro dhpwidget vlodotlamphousewidget \
+            vlokernel vlopoint vlodefs main vlfree vlomainwindow vloloadpixmap vlocanvasview vlotoolbox \
+            vloglobal vlocoorditem
 GROUPS    = $(NK2GROUPS) $(VLGROUPS) $(VLOGROUPS)
 
-# Headers with Q_OBJECT (their .cpp includes the generated <name>.moc).
-MOCGROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
+# As in the vendor binary every moc output is a separate unit (moc_<name>.cpp), linked after
+# the application's units.
+MOCUNITS  = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2inputdialog \
             nk2searchfiledialog nk2spinbox nk2waitdialog nk2table nk2widget \
-            nk2multlineedit nk2skinlabel nk2tabbar mytoolbar vlcolorlabel colorpanelbutton \
-            vlcolordialog vlnoteedit vlmainwnd vlpkgbrowser vlfilebrowser vlinstructor \
-            ctextedit vlkeyboardpanel vllineedit vlomainwindow vlopropdialog vlolabsetdialog vlowhitescreenwidget vlodonghuapro dhpwidget vlodotlamphousewidget vlocanvasview vlotoolbox
+            nk2multlineedit nk2skinlabel nk2tabbar nk2tabitem mytoolbar vlcolorlabel \
+            vlcolordialog vlnoteedit vlmainwnd vlpkgbrowser vlfilebrowser \
+            vlinstructor ctextedit vlkeyboardpanel vllineedit vlopropdialog vlolabsetdialog \
+            vlowhitescreenwidget vlodonghuapro dhpwidget vlodotlamphousewidget vlomainwindow \
+            vlocanvasview vlotoolbox
 
 # Every symbol resolves, so the link is strict. PARTIAL=1 tolerates missing
 # symbols (for work in progress).
@@ -70,8 +78,7 @@ ifeq ($(PARTIAL),1)
 LINKMODE  = -Wl,--warn-unresolved-symbols
 endif
 
-OBJS   = $(addsuffix .o,$(GROUPS))
-MOCS   = $(addsuffix .moc,$(MOCGROUPS))
+OBJS   = $(addsuffix .o,$(GROUPS)) $(addprefix moc_,$(addsuffix .o,$(MOCUNITS)))
 DEPS   = $(OBJS:.o=.d)
 
 # NEEDED order matches the vendor binary.
@@ -100,13 +107,13 @@ $(PATHSTAMP):
 %.o: %.cpp
 	$(TC)g++ $(CXXFLAGS) $(DEPFLAGS) $(INCPATH) -c $< -o $@
 
-%.moc: %.h
+.SECONDARY: $(addprefix moc_,$(addsuffix .cpp,$(MOCUNITS)))
+moc_%.cpp: %.h
 	$(MOC) $< -o $@
 
 -include $(DEPS)
 
 $(OBJS): $(PATHSTAMP)
-$(addsuffix .o,$(MOCGROUPS)): $(MOCS)
 
 # The tree libqte leaves the FT_* symbols to libfreetype, which VLO does not link
 # (not in the vendor's NEEDED; the device preloads it): --allow-shlib-undefined.
@@ -115,7 +122,6 @@ VLO: $(OBJS)
 		-Wl,-rpath,$(RPATH) -L$(LIBDIR) -L$(QTLIBDIR) $(LIBS)
 
 check: VLO
-	@$(TC)readelf --version > /dev/null && $(TC)nm --version > /dev/null
 	@$(TC)readelf -d VLO | grep NEEDED | sed 's/.*\[//' > needed.ours
 	@$(TC)readelf -d $(VENDOR) | grep NEEDED | sed 's/.*\[//' > needed.vendor
 	@-diff needed.vendor needed.ours && echo "NEEDED: identical"
@@ -133,7 +139,7 @@ fd: VLO
 	@FD_STRICT=1 FD_DATA=1 bash $(FDIFF) $(VENDOR) VLO '$(F)'
 
 clean:
-	rm -f *.o *.d *.moc VLO needed.* rpath.* imports.* exports.* .paths-*
+	rm -f *.o *.d moc_*.cpp VLO needed.* rpath.* imports.* exports.* .paths-*
 
 .PHONY: all check fd clean
 

@@ -13,7 +13,6 @@
 #include <math.h>
 
 int VLORealConvex::s_iNum = 0;                  /* 0x5d76d0 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLORealConvex::deleteKernelObjects()
 {
@@ -99,9 +98,10 @@ void VLORealConvex::redraw()
     p.drawEllipse(dot.x(), dot.y(), dot.width(), dot.height());
     p.setPen(QPen(m_lineColor, 1, Qt::DashDotLine));
     double a = (m_dAngle2 + m_dAngle1) / 2 * (PI / 180);
-    int x = (int)(c.x() + m_dRadius * cos(a));
-    int y = (int)(c.y() - m_dRadius * sin(a));
-    p.drawLine(x, y, c.x() * 2 - x, c.y() * 2 - y);
+    int cx = c.x(), cy = c.y();
+    int x = (int)(cx + m_dRadius * cos(a));
+    int y = (int)(cy - m_dRadius * sin(a));
+    p.drawLine(x, y, cx * 2 - x, cy * 2 - y);
     p.end();
     *m_pImage = pix;
     m_pImage->setAlphaBuffer(true);

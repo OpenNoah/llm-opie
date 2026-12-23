@@ -3,6 +3,7 @@
  * Checked against the disassembly only. */
 
 #include "vlstorage.h"
+#include "nk2pub.h"
 #include "vlcrypt.h"
 #include <stdio.h>
 #include <string.h>
@@ -123,6 +124,29 @@ int VLStorage::setDataData(uchar* buf, long size)
 int VLStorage::setResData(uchar* buf, long size)
 {
     return setGeneralData(&m_res, buf, size);
+}
+
+int VLStorage::getInfoData(uchar** buf, long* size)
+{
+    m_error = 0;
+    *buf = m_info.data;
+    *size = m_info.size;
+    return 0;
+}
+
+int VLStorage::getDataData(uchar** buf, long* size)
+{
+    m_error = 0;
+    *buf = m_data.data;
+    *size = m_data.size;
+    return 0;
+}
+
+int VLStorage::getResData(uchar** buf, long* size)
+{
+    *buf = m_res.data;
+    *size = m_res.size;
+    return m_error;
 }
 
 int VLStorage::outputVLData(tagVLData* d, const char* path)

@@ -64,10 +64,72 @@
  * ================================================================== */
 
 #include "vldeps.h"        /* NK2Dialog, NK2Config */
+#include "nk2config.h"
 
 class QIconViewItem;
 class QIconView;
 class QShowEvent;
+
+extern QString PACK_ICON_NAME;   /* vlfile.cpp @0x647e24 = "icon.png" */
+void losetuploop();              /* vlfile.cpp @0x4c26b8 */
+
+/* ---- PKGIconViewItem @0x4d01a4 (1148 B) — the package icon-view
+ * item (VLPkgBrowser's QIconView entries). : QIconViewItem — the
+ * vendor vtable (_ZTV15PKGIconViewItem @0x63c9f0, 148 B) = the
+ * standard QIconView table with D1 @0x4d0044 (208)/D0 @0x4cff60
+ * (228) swapped in — NO virtual overrides. C1(VLPackage*, QIconView*)
+ * INSTRUCTION-LEVEL (round 8d):
+ *   base QIconViewItem(view); [this+112] = pkg; vptr store
+ *   setText(pkg->m_tag.name)          (@0x4d0200 — [0x647260] probe =
+ *                                      libqte QIconViewItem::setText;
+ *                                      the arg = pkg+8 = tagPackag.name)
+ *   pm = QPixmap(pkg->m_strMountDir + "/" + PACK_ICON_NAME, 0, Auto)
+ *                                      (@0x4d02c8 — PACK_ICON_NAME =
+ *                                      "icon.png" @0x647e24, probed)
+ *   if (pm null) pm = vloLoadPixmap("folder")   (@0x4d0324)
+ *   if (pm valid) setPixmap(pm)       (@0x4d0478)
+ *   m_pkg->umountISO(); losetuploop(); (@0x4d03d4/@0x4d03ec — on EVERY
+ *                                      path; corrected 2026-12-18, the
+ *                                      old reading had it only on the
+ *                                      no-icon path)
+ * The validity check = the [pm+12]/[data+4] isNull pair. */
+class PKGIconViewItem : public QIconViewItem
+{
+public:
+    PKGIconViewItem(VLPackage* pkg, QIconView* view)
+        : QIconViewItem(view)
+    {
+        m_pkg = pkg;                                  /* vendor +112 */
+        setText(pkg->m_tag.name);                     /* @0x4d0200 */
+        QString iconPath = m_pkg->m_strMountDir;      /* @0x4d020c — via this+112 */
+        iconPath += "/" + PACK_ICON_NAME;             /* Qt's inline fromLatin1 + += */
+        QPixmap pm(iconPath, 0, QPixmap::Auto);       /* @0x4d02c8 */
+        if (pm.isNull())                              /* the [pm+12]/[data+4] pair */
+            pm = vloLoadPixmap(QString("folder"));    /* @0x4d0324 */
+        if (!pm.isNull())
+            setPixmap(pm);                            /* @0x4d0478 */
+        /* Ghidra + objdump (2026-12-18): the unmount runs on every path
+         * (setPixmap's block branches back to 0x4d03cc). Ours unmounted only
+         * when both pixmaps were null, leaving the ISO mounted otherwise. */
+        m_pkg->umountISO();                           /* @0x4d03d4 */
+        losetuploop();                                /* @0x4d03ec */
+    }
+
+    ~PKGIconViewItem()
+    {
+        /* D1 @0x4d0044 (2026-12-18; was empty): logs, then deletes the
+         * package (non-virtual ~VLPackage: umount, documents, tag list) */
+        qDebug("~PKGIconViewItem");
+        if (m_pkg) {
+            delete m_pkg;
+            m_pkg = 0;
+        }
+    }
+
+    VLPackage* pkg() const { return m_pkg; }   /* vendor +112 */
+private:
+    VLPackage* m_pkg;
+};
 
 class VLPkgBrowser : public NK2Dialog
 {
@@ -114,6 +176,7 @@ protected:
               /* @0x4cbde4 (260 B) — skeleton, 8b. */
 
 private:
+    void init();   /* uncalled in VLO, empty; name ours */
     void initUI();         /* @0x4cd480 (696 B) — skeleton, 8b */
     void initIconView();   /* @0x4cc34c (916 B) — INSTRUCTION-LEVEL (8f) */
     void initTitleWidgets();/* @0x4cccfc (1924 B) — INSTRUCTION-LEVEL (8j) */

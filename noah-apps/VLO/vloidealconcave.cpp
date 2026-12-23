@@ -12,42 +12,10 @@
 #include <math.h>
 
 int VLOIdealConcave::s_iNum = 0;                 /* 0x5d7700 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLOIdealConcave::deleteKernelObjects()
 {
     VLOKernel::delLines(this);
-    VLOKernel::commit();
-}
-
-void VLOIdealConcave::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
-{
-    VLOIdealMirror::drawReadyGraph(p, p1, p2);
-}
-
-VLOIdealConcave::~VLOIdealConcave()
-{
-    s_iNum--;
-    deleteKernelObjects();
-    if (m_pLine) {
-        delete m_pLine;
-        m_pLine = 0;
-    }
-}
-
-VLOIdealConcave::VLOIdealConcave()
-    : VLOIdealMirror(UT_IDEAL_CONCAVE)
-{
-    s_iNum++;
-    m_pLine = new VLOKernelLineData;
-}
-
-void VLOIdealConcave::modifyKernelObjects()
-{
-    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1),
-                        VLOPoint(m_point2), KLT_IDEAL_CONCAVE, m_dFoci);
-    VLOKernel::modifyLine(*m_pLine, l);
-    *m_pLine = l;
     VLOKernel::commit();
 }
 
@@ -94,4 +62,35 @@ void VLOIdealConcave::redraw()
     m_rect.moveCenter(c);
     int len = h * 2;
     m_iHitLen = (int)(sqrt((double)(len * len + 9)) + 3.0);
+}
+
+VLOIdealConcave::~VLOIdealConcave()
+{
+    s_iNum--;
+    deleteKernelObjects();
+    if (m_pLine) {
+        delete m_pLine;
+        m_pLine = 0;
+    }
+}
+
+void VLOIdealConcave::modifyKernelObjects()
+{
+    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1),
+                        VLOPoint(m_point2), KLT_IDEAL_CONCAVE, m_dFoci);
+    VLOKernel::modifyLine(*m_pLine, l);
+    *m_pLine = l;
+    VLOKernel::commit();
+}
+
+void VLOIdealConcave::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
+{
+    VLOIdealMirror::drawReadyGraph(p, p1, p2);
+}
+
+VLOIdealConcave::VLOIdealConcave()
+    : VLOIdealMirror(UT_IDEAL_CONCAVE)
+{
+    s_iNum++;
+    m_pLine = new VLOKernelLineData;
 }

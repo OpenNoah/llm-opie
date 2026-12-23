@@ -13,7 +13,6 @@
 #include <stdlib.h>
 
 int VLOAnimationButton::s_iNum = 0;             /* 0x5d77e0 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* Uncalled and empty; its name is not in the binary. */
 void VLOAnimationButton::emptyHook()
@@ -37,6 +36,21 @@ void VLOAnimationButton::setMoveWaytoMove(long l)
 long VLOAnimationButton::getSpeedtoMove()
 {
     return m_iSpeedtoMove;
+}
+
+QRect VLOAnimationButton::tryToMoveSelectedPart(int, int)
+{
+    return QRect();
+}
+
+/* The four corners of the button. */
+void VLOAnimationButton::drawControlPoints(QPainter& p)
+{
+    int len = CONTROL_RECT_SIDE_LEN;
+    drawControlSquare(p, m_rect.topLeft(), m_iSelectPart == 1, len);
+    drawControlSquare(p, m_rect.topRight(), m_iSelectPart == 2, len);
+    drawControlSquare(p, m_rect.bottomLeft(), m_iSelectPart == 3, len);
+    drawControlSquare(p, m_rect.bottomRight(), m_iSelectPart == 4, len);
 }
 
 void VLOAnimationButton::setSpeedtoMove(long l)
@@ -69,6 +83,26 @@ double VLOAnimationButton::getRotateEndAngle()
     return m_dRotateEndAngle;
 }
 
+QString VLOAnimationButton::getLineText()
+{
+    return m_lineText;
+}
+
+QString VLOAnimationButton::getMoveQiJian()
+{
+    return m_moveQiJian;
+}
+
+QString VLOAnimationButton::getPartMoveQiJian()
+{
+    return m_partMoveQiJian;
+}
+
+QString VLOAnimationButton::getAlongQiJian()
+{
+    return m_alongQiJian;
+}
+
 void VLOAnimationButton::setRotateEndAngle(double d)
 {
     m_dRotateEndAngle = d;
@@ -84,102 +118,14 @@ void VLOAnimationButton::setSpeedtoRotate(long l)
     m_iSpeedtoRotate = l;
 }
 
-QString VLOAnimationButton::getTSButton()
-{
-    return m_tsButton;
-}
-
 QString VLOAnimationButton::getRotateQiJian()
 {
     return m_rotateQiJian;
 }
 
-QString VLOAnimationButton::getAlongQiJian()
+QString VLOAnimationButton::getTSButton()
 {
-    return m_alongQiJian;
-}
-
-QString VLOAnimationButton::getPartMoveQiJian()
-{
-    return m_partMoveQiJian;
-}
-
-QString VLOAnimationButton::getMoveQiJian()
-{
-    return m_moveQiJian;
-}
-
-QString VLOAnimationButton::getLineText()
-{
-    return m_lineText;
-}
-
-void VLOAnimationButton::setTSButton(QString& s)
-{
-    m_tsButton = s;
-}
-
-void VLOAnimationButton::setRotateQiJian(QString& s)
-{
-    m_rotateQiJian = s;
-}
-
-void VLOAnimationButton::setAlongQiJian(QString& s)
-{
-    m_alongQiJian = s;
-}
-
-void VLOAnimationButton::setPartMoveQiJian(QString& s)
-{
-    m_partMoveQiJian = s;
-}
-
-void VLOAnimationButton::setMoveQiJian(QString& s)
-{
-    m_moveQiJian = s;
-}
-
-void VLOAnimationButton::setShowLineEditText(QString& s)
-{
-    m_lineText = s;
-}
-
-/* The four corners of the button. */
-void VLOAnimationButton::drawControlPoints(QPainter& p)
-{
-    int len = CONTROL_RECT_SIDE_LEN;
-    drawControlSquare(p, m_rect.topLeft(), m_iSelectPart == 1, len);
-    drawControlSquare(p, m_rect.topRight(), m_iSelectPart == 2, len);
-    drawControlSquare(p, m_rect.bottomLeft(), m_iSelectPart == 3, len);
-    drawControlSquare(p, m_rect.bottomRight(), m_iSelectPart == 4, len);
-}
-
-QRect VLOAnimationButton::tryToMoveSelectedPart(int, int)
-{
-    return QRect();
-}
-
-int VLOAnimationButton::selectPart(int x, int y)
-{
-    int len = CONTROL_RECT_SIDE_LEN;
-    if (vloInRect(controlRect(m_rect.topLeft(), len), x, y)) {
-        m_iSelectPart = 1;
-        return 1;
-    }
-    if (vloInRect(controlRect(m_rect.topRight(), len), x, y)) {
-        m_iSelectPart = 2;
-        return 1;
-    }
-    if (vloInRect(controlRect(m_rect.bottomLeft(), len), x, y)) {
-        m_iSelectPart = 3;
-        return 1;
-    }
-    if (vloInRect(controlRect(m_rect.bottomRight(), len), x, y)) {
-        m_iSelectPart = 4;
-        return 1;
-    }
-    m_iSelectPart = 0;
-    return 0;
+    return m_tsButton;
 }
 
 /* Not const, so it does not override VLOUtensil::containsPoint (vendor
@@ -208,6 +154,36 @@ void VLOAnimationButton::readDataFromStringList(QStringList& list, int& n)
     m_tsButton = list[n++];
 }
 
+void VLOAnimationButton::setShowLineEditText(QString& s)
+{
+    m_lineText = s;
+}
+
+void VLOAnimationButton::setMoveQiJian(QString& s)
+{
+    m_moveQiJian = s;
+}
+
+void VLOAnimationButton::setPartMoveQiJian(QString& s)
+{
+    m_partMoveQiJian = s;
+}
+
+void VLOAnimationButton::setAlongQiJian(QString& s)
+{
+    m_alongQiJian = s;
+}
+
+void VLOAnimationButton::setRotateQiJian(QString& s)
+{
+    m_rotateQiJian = s;
+}
+
+void VLOAnimationButton::setTSButton(QString& s)
+{
+    m_tsButton = s;
+}
+
 VLOAnimationButton::VLOAnimationButton()
     : VLOUtensil(UT_BUTTON)
 {
@@ -227,21 +203,17 @@ VLOAnimationButton::VLOAnimationButton()
     m_tsButton = "";
 }
 
-void VLOAnimationButton::saveDataToStringList(QStringList& list)
+VLOAnimationButton::~VLOAnimationButton()
 {
-    VLOUtensil::saveDataToStringList(list);
-    list.append(m_lineText);
-    list.append(m_moveQiJian);
-    list.append(m_partMoveQiJian);
-    list.append(m_alongQiJian);
-    list.append(QString::number(m_iMoveWay));
-    list.append(QString::number(m_iSpeedtoMove));
-    list.append(m_rotateQiJian);
-    list.append(QString::number(m_iRotateWay));
-    list.append(QString::number(m_dRotateStartAngle));
-    list.append(QString::number(m_dRotateEndAngle));
-    list.append(QString::number(m_iSpeedtoRotate));
-    list.append(m_tsButton);
+    s_iNum--;
+}
+
+void VLOAnimationButton::readDataFromImageList(QValueList<QImage>&, int&)
+{
+}
+
+void VLOAnimationButton::saveDataToImageList(QValueList<QImage>&)
+{
 }
 
 /* A framed label with a drop shadow, its top left at m_point2. */
@@ -272,15 +244,42 @@ void VLOAnimationButton::redraw()
     m_rect = r2;
 }
 
-VLOAnimationButton::~VLOAnimationButton()
+void VLOAnimationButton::saveDataToStringList(QStringList& list)
 {
-    s_iNum--;
+    VLOUtensil::saveDataToStringList(list);
+    list.append(m_lineText);
+    list.append(m_moveQiJian);
+    list.append(m_partMoveQiJian);
+    list.append(m_alongQiJian);
+    list.append(QString::number(m_iMoveWay));
+    list.append(QString::number(m_iSpeedtoMove));
+    list.append(m_rotateQiJian);
+    list.append(QString::number(m_iRotateWay));
+    list.append(QString::number(m_dRotateStartAngle));
+    list.append(QString::number(m_dRotateEndAngle));
+    list.append(QString::number(m_iSpeedtoRotate));
+    list.append(m_tsButton);
 }
 
-void VLOAnimationButton::saveDataToImageList(QValueList<QImage>&)
+int VLOAnimationButton::selectPart(int x, int y)
 {
-}
-
-void VLOAnimationButton::readDataFromImageList(QValueList<QImage>&, int&)
-{
+    int len = CONTROL_RECT_SIDE_LEN;
+    if (vloInRect(controlRect(m_rect.topLeft(), len), x, y)) {
+        m_iSelectPart = 1;
+        return 1;
+    }
+    if (vloInRect(controlRect(m_rect.topRight(), len), x, y)) {
+        m_iSelectPart = 2;
+        return 1;
+    }
+    if (vloInRect(controlRect(m_rect.bottomLeft(), len), x, y)) {
+        m_iSelectPart = 3;
+        return 1;
+    }
+    if (vloInRect(controlRect(m_rect.bottomRight(), len), x, y)) {
+        m_iSelectPart = 4;
+        return 1;
+    }
+    m_iSelectPart = 0;
+    return 0;
 }

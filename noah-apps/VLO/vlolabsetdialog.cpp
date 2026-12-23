@@ -19,7 +19,6 @@
 #include <qaccel.h>
 #include <stdlib.h>
 
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 /* The check boxes, in m_chk order. */
 static QString s_strCheck[6] = {
     "\xb7\xa8\xcf\xdf" /* GBK "法线" */, "\xb7\xb4\xc9\xe4\xcf\xdf\xb7\xb4\xcf\xf2\xd1\xd3\xb3\xa4\xcf\xdf" /* GBK "反射线反向延长线" */, "\xd5\xdb\xc9\xe4\xca\xb1\xb5\xc4\xb7\xb4\xc9\xe4" /* GBK "折射时的反射" */,
@@ -34,47 +33,6 @@ void vloLabSetDialog::createSuDu(int v)
 
 vloLabSetDialog::~vloLabSetDialog()
 {
-}
-
-/* The globals are assigned before they are checked, so a rejected
- * origin or line width stays in effect (vendor code). */
-void vloLabSetDialog::btnClickOk()
-{
-    bool ok = false;
-    g_strExpIntro = m_editIntro->text();
-    g_iCentreX = m_editX->text().toInt(&ok);
-    if (!ok || g_iCentreX > 500 || g_iCentreX < -500) {
-        NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                               QString::null, QString::null, QString::null);
-        return;
-    }
-    g_iCentreY = m_editY->text().toInt(&ok);
-    if (!ok || g_iCentreY > 500 || g_iCentreY < -500) {
-        NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                               QString::null, QString::null, QString::null);
-        return;
-    }
-    g_iLineWidth = m_editLineWidth->text().toInt(&ok);
-    if (!ok || g_iLineWidth > 500 || g_iLineWidth < -500) {
-        NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                               QString::null, QString::null, QString::null);
-        return;
-    }
-    if (g_iLineWidth < 1)
-        g_iLineWidth = 1;
-    else if (g_iLineWidth > 3)
-        g_iLineWidth = 3;
-    g_iExpSpeed = m_slider->value();
-    g_iUtensilColor = m_colorAxis->getColor().rgb() & RGB_MASK;
-    g_iBgColor = m_colorBg->getColor().rgb() & RGB_MASK;
-    g_iNormalColor = m_colorNormal->getColor().rgb() & RGB_MASK;
-    g_bDrawNormal = m_chk[0]->isChecked();
-    g_bDrawReflection = m_chk[2]->isChecked();
-    g_bDrawOrigProlong = m_chk[4]->isChecked();
-    g_bDrawOrigRevProlong = m_chk[5]->isChecked();
-    g_bDrawReflectRevProlong = m_chk[1]->isChecked();
-    g_bDrawRefractRevProlong = m_chk[3]->isChecked();
-    accept();
 }
 
 vloLabSetDialog::vloLabSetDialog(QWidget* parent, const char* name)
@@ -171,4 +129,43 @@ vloLabSetDialog::vloLabSetDialog(QWidget* parent, const char* name)
     m_chk[3]->setChecked(g_bDrawRefractRevProlong);
 }
 
-#include "vlolabsetdialog.moc"
+/* The globals are assigned before they are checked, so a rejected
+ * origin or line width stays in effect (vendor code). */
+void vloLabSetDialog::btnClickOk()
+{
+    bool ok = false;
+    g_strExpIntro = m_editIntro->text();
+    g_iCentreX = m_editX->text().toInt(&ok);
+    if (!ok || g_iCentreX > 500 || g_iCentreX < -500) {
+        NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                               QString::null, QString::null, QString::null);
+        return;
+    }
+    g_iCentreY = m_editY->text().toInt(&ok);
+    if (!ok || g_iCentreY > 500 || g_iCentreY < -500) {
+        NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                               QString::null, QString::null, QString::null);
+        return;
+    }
+    g_iLineWidth = m_editLineWidth->text().toInt(&ok);
+    if (!ok || g_iLineWidth > 500 || g_iLineWidth < -500) {
+        NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                               QString::null, QString::null, QString::null);
+        return;
+    }
+    if (g_iLineWidth < 1)
+        g_iLineWidth = 1;
+    else if (g_iLineWidth > 3)
+        g_iLineWidth = 3;
+    g_iExpSpeed = m_slider->value();
+    g_iUtensilColor = m_colorAxis->getColor().rgb() & RGB_MASK;
+    g_iBgColor = m_colorBg->getColor().rgb() & RGB_MASK;
+    g_iNormalColor = m_colorNormal->getColor().rgb() & RGB_MASK;
+    g_bDrawNormal = m_chk[0]->isChecked();
+    g_bDrawReflection = m_chk[2]->isChecked();
+    g_bDrawOrigProlong = m_chk[4]->isChecked();
+    g_bDrawOrigRevProlong = m_chk[5]->isChecked();
+    g_bDrawReflectRevProlong = m_chk[1]->isChecked();
+    g_bDrawRefractRevProlong = m_chk[3]->isChecked();
+    accept();
+}

@@ -53,6 +53,14 @@ vlColorLabel::vlColorLabel(QColor color, QWidget *parent, char *name)
     setAlignment(Qt::AlignCenter);    /* §9c-resolved — 36 = AlignCenter (literal) */
 }
 
+vlColorLabel::vlColorLabel(QWidget *parent, char *name)
+    : QLabel(parent, name, 0)
+{
+    m_color = Qt::white;
+    setBackgroundColor(m_color);
+    setAlignment(AlignCenter);
+}
+
 vlColorLabel::~vlColorLabel()
 {
     /* The vendor: D1 @0x46674c (40 B — the vptr reset + ~QLabel) + D0
@@ -168,5 +176,3 @@ void vlColorLabel::drawNewColor(const QColor &color)
     setBackgroundColor(m_color);
     emit retrnColor(m_color);
 }
-
-#include "vlcolorlabel.moc"

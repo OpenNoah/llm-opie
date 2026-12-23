@@ -5,16 +5,18 @@
  *
  * Verification: checked against the disassembly only. */
 
+#include <qpe/config.h>
+#include <qdir.h>
 #include "vlodotlamphouse.h"
 #include "vlokernel.h"
 #include <qpainter.h>
 #include <qpixmap.h>
+#include <qpopupmenu.h>
 #include <qfontmetrics.h>
 #include <stdlib.h>
 #include <math.h>
 
 int VLODotLampHouse::s_iNum = 0;                /* 0x5d7790 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLODotLampHouse::setRelatingX(bool b)
 {
@@ -29,6 +31,43 @@ bool VLODotLampHouse::getRelatingX()
 void VLODotLampHouse::setRelatingRealObject(bool b)
 {
     m_bRelatingRealObject = b;
+}
+
+void VLODotLampHouse::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint&)
+{
+    p.drawPoint(p1);
+}
+
+/* Control point 1 is the source, 2.. the end points. */
+QPoint VLODotLampHouse::getSomePoint(int i)
+{
+    QPoint pt;
+    if (i == 1)
+        pt = m_point1;
+    for (uint k = 0; k < m_endPoints.size(); k++)
+        if (k == (uint)(i - 2)) {
+            pt = m_endPoints[k];
+            break;
+        }
+    return pt;
+}
+
+void VLODotLampHouse::getMinMaxXY(int& minX, int& minY, int& maxX, int& maxY)
+{
+    minX = m_point1.x();
+    maxX = m_point1.x();
+    minY = m_point1.y();
+    maxY = m_point1.y();
+    for (int i = 0; i < m_endPoints.size(); i++) {
+        if (m_endPoints[i].x() < minX)
+            minX = m_endPoints[i].x();
+        if (m_endPoints[i].x() > maxX)
+            maxX = m_endPoints[i].x();
+        if (m_endPoints[i].y() < minY)
+            minY = m_endPoints[i].y();
+        if (m_endPoints[i].y() > maxY)
+            maxY = m_endPoints[i].y();
+    }
 }
 
 bool VLODotLampHouse::getRelatingRealObject()
@@ -56,6 +95,21 @@ bool VLODotLampHouse::getShowImagingTrack()
     return m_bShowImagingTrack;
 }
 
+/* Places one end point per angle (degrees) in the list, 80 px out. */
+void VLODotLampHouse::setLightAngle(QStringList& list)
+{
+    double len = 80.0;
+    int n = list.count();
+    m_endPoints.resize(n);
+    for (int i = 0; i < n; i++) {
+        QPoint& pt = m_endPoints[i];
+        int x = m_point1.x();
+        int y = m_point1.y();
+        double a = list[i].toDouble() * (PI / 180);
+        pt = QPoint((int)(x + len * cos(a)), (int)(y - len * sin(a)));
+    }
+}
+
 void VLODotLampHouse::setLightNum(int n)
 {
     if (n > 50)
@@ -66,126 +120,41 @@ void VLODotLampHouse::setLightNum(int n)
         m_iLightNum = n;
 }
 
-int VLODotLampHouse::getLightNum()
+VLODotLampHouse::~VLODotLampHouse()
 {
-    return m_iLightNum;
+    s_iNum--;
+    deleteKernelObjects();
 }
 
-void VLODotLampHouse::setAllowableOffset(double d)
+VLODotLampHouse::VLODotLampHouse()
+    : VLOUtensil(UT_DOT_LAMP_HOUSE)
 {
-    m_dAllowableOffset = d;
+    s_iNum++;
+    m_markText = "";
+    m_bRelatingX = 0;
+    m_bRelatingRealObject = 0;
+    m_bShowRelatinHeight = 0;
+    m_bShowImagingTrack = 0;
+    m_dOldRatioMul = 1.0;
+    m_iLightNum = 3;
+    m_dAllowableOffset = 2.0;
 }
 
-double VLODotLampHouse::getAllowableOffset()
+void VLODotLampHouse::readDataFromStringList(QStringList& list, int& n)
 {
-    return m_dAllowableOffset;
-}
-
-QString VLODotLampHouse::getMarkText()
-{
-    return m_markText;
-}
-
-void VLODotLampHouse::setMarkText(QString& s)
-{
-    m_markText = s;
-}
-
-void VLODotLampHouse::deleteKernelObjects()
-{
-    VLOKernel::delImaging(this);
-    VLOKernel::delLights(this);
-}
-
-/* Moves only the end points; the base does not chain up. */
-void VLODotLampHouse::positionChanged(int dx, int dy)
-{
-    m_endPoints.translate(dx, dy);
-}
-
-void VLODotLampHouse::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint&)
-{
-    p.drawPoint(p1);
-}
-
-/* Control point 1 is the source, 2.. the end points. */
-QPoint VLODotLampHouse::getSomePoint(int i)
-{
-    QPoint pt;
-    if (i == 1)
-        pt = m_point1;
-    for (int k = 0; k < (int)m_endPoints.size(); k++)
-        if (k == (uint)(i - 2)) {
-            pt = m_endPoints[k];
-            break;
-        }
-    return pt;
-}
-
-void VLODotLampHouse::getMinMaxXY(int& minX, int& minY, int& maxX, int& maxY)
-{
-    minX = m_point1.x();
-    maxX = m_point1.x();
-    minY = m_point1.y();
-    maxY = m_point1.y();
-    for (int i = 0; i < m_endPoints.size(); i++) {
-        if (m_endPoints[i].x() < minX)
-            minX = m_endPoints[i].x();
-        if (m_endPoints[i].x() > maxX)
-            maxX = m_endPoints[i].x();
-        if (m_endPoints[i].y() < minY)
-            minY = m_endPoints[i].y();
-        if (m_endPoints[i].y() > maxY)
-            maxY = m_endPoints[i].y();
+    VLOUtensil::readDataFromStringList(list, n);
+    int cnt = list[n++].toInt();
+    m_endPoints = QPointArray(cnt);
+    for (int i = 0; i < cnt; i++) {
+        m_endPoints[i].setX(list[n++].toInt());
+        m_endPoints[i].setY(list[n++].toInt());
     }
-}
-
-void VLODotLampHouse::endMoveSelectedPart(int dx, int dy)
-{
-    if (dx == 0 && dy == 0)
-        return;
-    int k = m_iSelectPart - 2;
-    if (m_iSelectPart == 1)
-        m_point1 += QPoint(dx, dy);
-    else if (k >= 0 && (uint)k < m_endPoints.size())
-        m_endPoints[k] += QPoint(dx, dy);
-    redraw();
-}
-
-QRect VLODotLampHouse::tryToMoveSelectedPart(int dx, int dy)
-{
-    QPoint pt(dx, dy);
-    int k = m_iSelectPart - 2;
-    if (m_iSelectPart == 1)
-        pt += m_point1;
-    else if (k >= 0 && (uint)k < m_endPoints.size())
-        pt += m_endPoints[k];
-    return controlRect(pt, CONTROL_RECT_SIDE_LEN);
-}
-
-int VLODotLampHouse::selectPart(int x, int y)
-{
-    int len = CONTROL_RECT_SIDE_LEN;
-    if (vloInRect(controlRect(m_point1, len), x, y)) {
-        m_iSelectPart = 1;
-        return 1;
-    }
-    for (int i = 0; i < m_endPoints.size(); i++) {
-        if (vloInRect(controlRect(m_endPoints[i], len), x, y)) {
-            m_iSelectPart = i + 2;
-            return 1;
-        }
-    }
-    m_iSelectPart = 0;
-    return 0;
-}
-
-void VLODotLampHouse::drawControlPoints(QPainter& p)
-{
-    int len = CONTROL_RECT_SIDE_LEN;
-    drawControlSquare(p, m_point1, m_iSelectPart == 1, len);
-    for (int i = 0; i < m_endPoints.size(); i++)
-        drawControlSquare(p, m_endPoints[i], m_iSelectPart == i + 2, len);
+    m_markText = list[n++];
+    m_bRelatingX = list[n++].toInt();
+    m_bRelatingRealObject = list[n++].toInt();
+    m_bShowRelatinHeight = list[n++].toInt();
+    m_bShowImagingTrack = list[n++].toInt();
+    m_dAllowableOffset = list[n++].toDouble();
 }
 
 /* If the source moved (or the index multiplier differs from
@@ -217,98 +186,9 @@ void VLODotLampHouse::modifyKernelObjects()
     addKernelObjects();
 }
 
-/* Places one end point per angle (degrees) in the list, 80 px out. */
-void VLODotLampHouse::setLightAngle(QStringList& list)
+int VLODotLampHouse::getLightNum()
 {
-    double len = 80.0;
-    int n = list.count();
-    m_endPoints.resize(n);
-    for (int i = 0; i < n; i++) {
-        QPoint& pt = m_endPoints[i];
-        int x = m_point1.x();
-        int y = m_point1.y();
-        double a = list[i].toDouble() * (PI / 180);
-        pt = QPoint((int)(x + len * cos(a)), (int)(y - len * sin(a)));
-    }
-}
-
-void VLODotLampHouse::saveDataToStringList(QStringList& list)
-{
-    VLOUtensil::saveDataToStringList(list);
-    int n = m_endPoints.size();
-    list.append(QString::number(n));
-    for (int i = 0; i < n; i++) {
-        list.append(QString::number(m_endPoints[i].x()));
-        list.append(QString::number(m_endPoints[i].y()));
-    }
-    list.append(m_markText);
-    list.append(QString::number(m_bRelatingX));
-    list.append(QString::number(m_bRelatingRealObject));
-    list.append(QString::number(m_bShowRelatinHeight));
-    list.append(QString::number(m_bShowImagingTrack));
-    list.append(QString::number(m_dAllowableOffset));
-}
-
-QStringList VLODotLampHouse::getLightAngle()
-{
-    QStringList list;
-    int n = m_endPoints.size();
-    list.clear();
-    for (int i = 0; i < n; i++)
-        list.append(QString::number(m_angles[i]));
-    return list;
-}
-
-VLODotLampHouse::~VLODotLampHouse()
-{
-    s_iNum--;
-    deleteKernelObjects();
-}
-
-VLODotLampHouse::VLODotLampHouse()
-    : VLOUtensil(UT_DOT_LAMP_HOUSE)
-{
-    s_iNum++;
-    m_markText = "";
-    m_bRelatingX = 0;
-    m_bRelatingRealObject = 0;
-    m_bShowRelatinHeight = 0;
-    m_bShowImagingTrack = 0;
-    m_dOldRatioMul = 1.0;
-    m_iLightNum = 3;
-    m_dAllowableOffset = 2.0;
-}
-
-void VLODotLampHouse::addKernelObjects()
-{
-    int i;
-    int n = m_endPoints.size();
-    m_angles.clear();
-    for (i = 0; i < n; i++) {
-        int x1 = m_point1.x();
-        int y1 = m_point1.y();
-        QPoint pt = m_endPoints[i];
-        double a = vloAngle(x1, y1, pt.x(), pt.y());
-        VLOKernelLightData d(this, i + 1, m_dRefRatioMul, VLOPoint(m_endPoints[i]), a,
-                             VLOPoint(m_point1));
-        VLOKernel::addLight(d);
-        m_angles.append(a);
-    }
-    m_ptOld = m_point1;
-    m_oldEndPoints = m_endPoints.copy();
-    VLOKernel::addImaging(this);
-}
-
-void VLODotLampHouse::initEndPoints()
-{
-    static const double angles[3] = { -30.0, 0.0, 30.0 };
-    double len = 80.0;
-    m_endPoints = QPointArray(3);
-    for (int i = 0; i < 3; i++) {
-        QPoint& pt = m_endPoints[i];
-        double a = angles[i] * (PI / 180);
-        pt = QPoint((int)(m_point1.x() + cos(a) * len), (int)(m_point1.y() - sin(a) * len));
-    }
+    return m_iLightNum;
 }
 
 /* An arrow from the source to each end point, and the label. */
@@ -352,6 +232,86 @@ void VLODotLampHouse::redraw()
     m_rect.setRect(x0, y0, w, h);
 }
 
+void VLODotLampHouse::drawControlPoints(QPainter& p)
+{
+    int len = CONTROL_RECT_SIDE_LEN;
+    drawControlSquare(p, m_point1, m_iSelectPart == 1, len);
+    for (int i = 0; i < m_endPoints.size(); i++)
+        drawControlSquare(p, m_endPoints[i], m_iSelectPart == i + 2, len);
+}
+
+/* Moves only the end points; the base does not chain up. */
+void VLODotLampHouse::positionChanged(int dx, int dy)
+{
+    m_endPoints.translate(dx, dy);
+}
+
+int VLODotLampHouse::selectPart(int x, int y)
+{
+    int len = CONTROL_RECT_SIDE_LEN;
+    if (vloInRect(controlRect(m_point1, len), x, y)) {
+        m_iSelectPart = 1;
+        return 1;
+    }
+    for (int i = 0; i < m_endPoints.size(); i++) {
+        if (vloInRect(controlRect(m_endPoints[i], len), x, y)) {
+            m_iSelectPart = i + 2;
+            return 1;
+        }
+    }
+    m_iSelectPart = 0;
+    return 0;
+}
+
+QRect VLODotLampHouse::tryToMoveSelectedPart(int dx, int dy)
+{
+    QPoint pt(dx, dy);
+    int k = m_iSelectPart - 2;
+    if (m_iSelectPart == 1)
+        pt += m_point1;
+    else if (k >= 0 && (uint)k < m_endPoints.size())
+        pt += m_endPoints[k];
+    return controlRect(pt, CONTROL_RECT_SIDE_LEN);
+}
+
+void VLODotLampHouse::endMoveSelectedPart(int dx, int dy)
+{
+    if (dx == 0 && dy == 0)
+        return;
+    int k = m_iSelectPart - 2;
+    if (m_iSelectPart == 1)
+        m_point1 += QPoint(dx, dy);
+    else if (k >= 0 && (uint)k < m_endPoints.size())
+        m_endPoints[k] += QPoint(dx, dy);
+    redraw();
+}
+
+void VLODotLampHouse::deleteKernelObjects()
+{
+    VLOKernel::delImaging(this);
+    VLOKernel::delLights(this);
+}
+
+QString VLODotLampHouse::getMarkText()
+{
+    return m_markText;
+}
+
+void VLODotLampHouse::setAllowableOffset(double d)
+{
+    m_dAllowableOffset = d;
+}
+
+void VLODotLampHouse::setMarkText(QString& s)
+{
+    m_markText = s;
+}
+
+double VLODotLampHouse::getAllowableOffset()
+{
+    return m_dAllowableOffset;
+}
+
 /* Hit test: the polygon of the source and the end points. */
 bool VLODotLampHouse::containsPoint(int x, int y) const
 {
@@ -363,19 +323,61 @@ bool VLODotLampHouse::containsPoint(int x, int y) const
     return PtInRegion(pa, x, y);
 }
 
-void VLODotLampHouse::readDataFromStringList(QStringList& list, int& n)
+void VLODotLampHouse::initEndPoints()
 {
-    VLOUtensil::readDataFromStringList(list, n);
-    int cnt = list[n++].toInt();
-    m_endPoints = QPointArray(cnt);
-    for (int i = 0; i < cnt; i++) {
-        m_endPoints[i].setX(list[n++].toInt());
-        m_endPoints[i].setY(list[n++].toInt());
+    static const double angles[3] = { -30.0, 0.0, 30.0 };
+    double len = 80.0;
+    m_endPoints = QPointArray(3);
+    for (int i = 0; i < 3; i++) {
+        QPoint& pt = m_endPoints[i];
+        double a = angles[i] * (PI / 180);
+        pt = QPoint((int)(m_point1.x() + cos(a) * len), (int)(m_point1.y() - sin(a) * len));
     }
-    m_markText = list[n++];
-    m_bRelatingX = list[n++].toInt();
-    m_bRelatingRealObject = list[n++].toInt();
-    m_bShowRelatinHeight = list[n++].toInt();
-    m_bShowImagingTrack = list[n++].toInt();
-    m_dAllowableOffset = list[n++].toDouble();
+}
+
+void VLODotLampHouse::saveDataToStringList(QStringList& list)
+{
+    VLOUtensil::saveDataToStringList(list);
+    int n = m_endPoints.size();
+    list.append(QString::number(n));
+    for (int i = 0; i < n; i++) {
+        list.append(QString::number(m_endPoints[i].x()));
+        list.append(QString::number(m_endPoints[i].y()));
+    }
+    list.append(m_markText);
+    list.append(QString::number(m_bRelatingX));
+    list.append(QString::number(m_bRelatingRealObject));
+    list.append(QString::number(m_bShowRelatinHeight));
+    list.append(QString::number(m_bShowImagingTrack));
+    list.append(QString::number(m_dAllowableOffset));
+}
+
+QStringList VLODotLampHouse::getLightAngle()
+{
+    QStringList list;
+    int n = m_endPoints.size();
+    list.clear();
+    for (int i = 0; i < n; i++)
+        list.append(QString::number(m_angles[i]));
+    return list;
+}
+
+void VLODotLampHouse::addKernelObjects()
+{
+    int i;
+    int n = m_endPoints.size();
+    m_angles.clear();
+    for (i = 0; i < n; i++) {
+        int x1 = m_point1.x();
+        int y1 = m_point1.y();
+        QPoint pt = m_endPoints[i];
+        double a = vloAngle(x1, y1, pt.x(), pt.y());
+        VLOKernelLightData d(this, i + 1, m_dRefRatioMul, VLOPoint(m_endPoints[i]), a,
+                             VLOPoint(m_point1));
+        VLOKernel::addLight(d);
+        m_angles.append(a);
+    }
+    m_ptOld = m_point1;
+    m_oldEndPoints = m_endPoints.copy();
+    VLOKernel::addImaging(this);
 }

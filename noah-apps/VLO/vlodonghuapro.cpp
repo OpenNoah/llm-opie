@@ -14,7 +14,6 @@
 
 extern QString PICS_PATH;   /* vlfree.cpp */
 
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 VLOUtensil* VLODongHuaPro::getUtensil()
 {
@@ -24,115 +23,6 @@ VLOUtensil* VLODongHuaPro::getUtensil()
 void VLODongHuaPro::closeWidget()
 {
     close();
-}
-
-/* m_btnClose is left for createWidget. */
-void VLODongHuaPro::initUI()
-{
-    m_dhp = 0;
-    m_btnClose = 0;
-    m_title = 0;
-}
-
-void VLODongHuaPro::closeEvent(QCloseEvent* e)
-{
-    emit closeDHWidget();
-    QWidget::closeEvent(e);
-}
-
-void VLODongHuaPro::setTSText(QString& s)
-{
-    m_dhp->setTSText(s);
-}
-
-void VLODongHuaPro::setRotateQiJian(QString& s)
-{
-    m_dhp->setRotateQiJian(s);
-}
-
-void VLODongHuaPro::setAlongQiJian(QString& s)
-{
-    m_dhp->setAlongQiJian(s);
-}
-
-void VLODongHuaPro::setMovePartQiJian(QString& s)
-{
-    m_dhp->setMovePartQiJian(s);
-}
-
-void VLODongHuaPro::setMoveQiJian(QString& s)
-{
-    m_dhp->setMoveQiJian(s);
-}
-
-int VLODongHuaPro::getTabIndex()
-{
-    return m_dhp->getTabIndex();
-}
-
-void VLODongHuaPro::setPoint(QPoint pt)
-{
-    m_dhp->setPoint(pt);
-}
-
-QString VLODongHuaPro::getTSText()
-{
-    return m_dhp->getTSText();
-}
-
-int VLODongHuaPro::getSpeedRotate()
-{
-    return m_dhp->getSpeedRotate();
-}
-
-double VLODongHuaPro::getEndAngle()
-{
-    return m_dhp->getEndAngle();
-}
-
-double VLODongHuaPro::getStartAngle()
-{
-    return m_dhp->getStartAngle();
-}
-
-int VLODongHuaPro::getWaytoRotate()
-{
-    return m_dhp->getWaytoRotate();
-}
-
-QString VLODongHuaPro::getRotateQiJian()
-{
-    return m_dhp->getRotateQiJian();
-}
-
-int VLODongHuaPro::getSpeedMove()
-{
-    return m_dhp->getSpeedMove();
-}
-
-int VLODongHuaPro::getWaytoMove()
-{
-    return m_dhp->getWaytoMove();
-}
-
-QString VLODongHuaPro::getAlongQiJian()
-{
-    return m_dhp->getAlongQiJian();
-}
-
-QString VLODongHuaPro::getMovePartQiJian()
-{
-    return m_dhp->getMovePartQiJian();
-}
-
-QString VLODongHuaPro::getMoveQiJian()
-{
-    return m_dhp->getMoveQiJian();
-}
-
-QString VLODongHuaPro::getWenZiText()
-{
-    return m_dhp->getWenZiText();
 }
 
 VLODongHuaPro::~VLODongHuaPro()
@@ -151,41 +41,12 @@ VLODongHuaPro::~VLODongHuaPro()
     }
 }
 
-/* Drags on the title strip move the window; as VLOWhiteScreenWidget. */
-bool VLODongHuaPro::eventFilter(QObject* o, QEvent* e)
+VLODongHuaPro::VLODongHuaPro(VLOUtensil* u, QWidget* parent, const char* name)
+    : QWidget(parent, name)
 {
-    if (m_title && o == m_title) {
-        int t = e->type();
-        if (t == QEvent::MouseButtonPress) {
-            m_pressPos = ((QMouseEvent*)e)->pos();
-            return true;
-        } else if (t == QEvent::MouseButtonRelease) {
-            if (y() < 0)
-                move(x(), 0);
-            return true;
-        } else if (t == QEvent::MouseMove) {
-            move(x() + ((QMouseEvent*)e)->x() - m_pressPos.x(),
-                 y() + ((QMouseEvent*)e)->y() - m_pressPos.y());
-            return true;
-        } else {
-            return o->eventFilter(o, e);
-        }
-    }
-    return QObject::eventFilter(o, e);
-}
-
-/* The title strip background: title.png tiled every 2 pixels. */
-QPixmap VLODongHuaPro::combinePixmap()
-{
-    QPixmap tile(PICS_PATH + "title.png");
-    QPixmap pm(250, 26);
-    QPainter p(&pm);
-    int i;
-    for (i = 0; i < 250; i += 2)
-        p.drawPixmap(i, 0, tile);
-    p.drawPixmap(i, 0, tile);
-    p.end();
-    return pm;
+    m_utensil = u;
+    initUI();
+    createWidget();
 }
 
 void VLODongHuaPro::createWidget()
@@ -214,12 +75,148 @@ void VLODongHuaPro::createWidget()
     connect(m_dhp, SIGNAL(adjustPro()), this, SIGNAL(adjustPro()));
 }
 
-VLODongHuaPro::VLODongHuaPro(VLOUtensil* u, QWidget* parent, const char* name)
-    : QWidget(parent, name)
+/* The title strip background: title.png tiled every 2 pixels. */
+QPixmap VLODongHuaPro::combinePixmap()
 {
-    m_utensil = u;
-    initUI();
-    createWidget();
+    QPixmap tile(PICS_PATH + "title.png");
+    QPixmap pm(250, 26);
+    QPainter p(&pm);
+    int i;
+    for (i = 0; i < 250; i += 2)
+        p.drawPixmap(i, 0, tile);
+    p.drawPixmap(i, 0, tile);
+    p.end();
+    return pm;
 }
 
-#include "vlodonghuapro.moc"
+/* Drags on the title strip move the window; as VLOWhiteScreenWidget. */
+bool VLODongHuaPro::eventFilter(QObject* o, QEvent* e)
+{
+    if (m_title && o == m_title) {
+        int t = e->type();
+        if (t == QEvent::MouseButtonPress) {
+            m_pressPos = ((QMouseEvent*)e)->pos();
+            return true;
+        } else if (t == QEvent::MouseButtonRelease) {
+            if (y() < 0)
+                move(x(), 0);
+            return true;
+        } else if (t == QEvent::MouseMove) {
+            move(x() + ((QMouseEvent*)e)->x() - m_pressPos.x(),
+                 y() + ((QMouseEvent*)e)->y() - m_pressPos.y());
+            return true;
+        } else {
+            return o->eventFilter(o, e);
+        }
+    }
+    return QObject::eventFilter(o, e);
+}
+
+QString VLODongHuaPro::getWenZiText()
+{
+    return m_dhp->getWenZiText();
+}
+
+QString VLODongHuaPro::getMoveQiJian()
+{
+    return m_dhp->getMoveQiJian();
+}
+
+QString VLODongHuaPro::getMovePartQiJian()
+{
+    return m_dhp->getMovePartQiJian();
+}
+
+QString VLODongHuaPro::getAlongQiJian()
+{
+    return m_dhp->getAlongQiJian();
+}
+
+int VLODongHuaPro::getWaytoMove()
+{
+    return m_dhp->getWaytoMove();
+}
+
+int VLODongHuaPro::getSpeedMove()
+{
+    return m_dhp->getSpeedMove();
+}
+
+QString VLODongHuaPro::getRotateQiJian()
+{
+    return m_dhp->getRotateQiJian();
+}
+
+int VLODongHuaPro::getWaytoRotate()
+{
+    return m_dhp->getWaytoRotate();
+}
+
+double VLODongHuaPro::getStartAngle()
+{
+    return m_dhp->getStartAngle();
+}
+
+double VLODongHuaPro::getEndAngle()
+{
+    return m_dhp->getEndAngle();
+}
+
+int VLODongHuaPro::getSpeedRotate()
+{
+    return m_dhp->getSpeedRotate();
+}
+
+QString VLODongHuaPro::getTSText()
+{
+    return m_dhp->getTSText();
+}
+
+void VLODongHuaPro::setPoint(QPoint pt)
+{
+    m_dhp->setPoint(pt);
+}
+
+int VLODongHuaPro::getTabIndex()
+{
+    return m_dhp->getTabIndex();
+}
+
+void VLODongHuaPro::setMoveQiJian(QString& s)
+{
+    m_dhp->setMoveQiJian(s);
+}
+
+void VLODongHuaPro::setMovePartQiJian(QString& s)
+{
+    m_dhp->setMovePartQiJian(s);
+}
+
+void VLODongHuaPro::setAlongQiJian(QString& s)
+{
+    m_dhp->setAlongQiJian(s);
+}
+
+void VLODongHuaPro::setRotateQiJian(QString& s)
+{
+    m_dhp->setRotateQiJian(s);
+}
+
+void VLODongHuaPro::setTSText(QString& s)
+{
+    m_dhp->setTSText(s);
+}
+
+void VLODongHuaPro::closeEvent(QCloseEvent* e)
+{
+    emit closeDHWidget();
+    QWidget::closeEvent(e);
+}
+
+/* m_btnClose is left for createWidget. */
+void VLODongHuaPro::initUI()
+{
+    m_dhp = 0;
+    m_btnClose = 0;
+    m_title = 0;
+}

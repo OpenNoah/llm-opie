@@ -6,8 +6,8 @@
  * vlpkgbrowser.h).
  */
 
+#include <qdir.h>
 #include "vlpkgbrowser.h"
-
 #include <qnamespace.h>   /* qDebug */
 #include <qiconview.h>    /* QIconView */
 #include <qtimer.h>       /* QTimer::singleShot */
@@ -19,6 +19,7 @@
 #include "nk2searchfiledialog.h" /* round 8h: the search dialog */
 #include "vlfilebrowser.h" /* round 8i: the package's file browser */
 #include "nk2skinbutton.h" /* round 8j: the 刷新 title button */
+
 
 void losetuploop();   /* vlfile.cpp @0x4c26b8 — detach loop devices 0..7 */
 extern QString gs_PackageExt; /* vlfile.cpp @0x647e34 = ".dtb" */
@@ -98,6 +99,10 @@ VLPkgBrowser::VLPkgBrowser(QWidget* parent, const char* name)
 VLPkgBrowser::~VLPkgBrowser()
 {
     losetuploop();
+}
+
+void VLPkgBrowser::init()
+{
 }
 
 /* showFileBrowser @0x4cb9d8 (192 B) — INSTRUCTION-LEVEL (round 8a
@@ -182,16 +187,14 @@ void VLPkgBrowser::showFileBrowser()
 void VLPkgBrowser::procTitleButtonClicked()
 {
     qDebug("%s", "procTitleButtonClicked");
-    /* vendor [this+32] = QObject::sigSender: the inline sender()
-     * (2026-12-18; was a never-set m_titleClicked, so this never fired) */
-    /* The vendor calls through a pointer-to-member-function held in
-     * .data.rel.ro (8 B, no symbol: {&VLPkgBrowser::procSearchPkg, 0}) and tests its
-     * virtual bit at run time; a function-local static const PMF gives
-     * that (2026-12-18). The vendor branches to a shared epilogue where
-     * ours duplicates it (block layout only). */
-    static void (VLPkgBrowser::* const fn)() = &VLPkgBrowser::procSearchPkg;
-    if (sender() == (QObject*)m_ownButton)
-        (this->*fn)();
+    typedef void (VLPkgBrowser::*Fn)();
+    static Fn fn[] = { &VLPkgBrowser::procSearchPkg };
+    for (int i = 0; i < 1; i++) {
+        if (sender() == m_ownButton) {
+            (this->*fn[i])();
+            break;
+        }
+    }
 }
 
 /* initUI @0x4cd480 (696 B) — CALL-FLOW-LEVEL (round 8b), decoded:
@@ -380,21 +383,18 @@ void VLPkgBrowser::initIconView()
  * in VLFileBrowser/VLMainWnd's initTitleWidgets. */
 void VLPkgBrowser::initTitleWidgets()
 {
-    QString normal;
-    QString clicked;
-    QString gray;
-    normal = clicked = gray = "fresh";
-    if (!normal.isEmpty()) {
-        clicked += QString("_clk");
-        gray += QString("_gry");
+    static const char* names[] = { "fresh" };
+    static const char* texts[] = { GBK_REFRESH };
+    QString normal, clicked, gray;
+    for (int i = 0; i < 1; i++) {
+        normal = clicked = gray = names[i];
+        if (!normal.isEmpty()) {
+            clicked += QString("_clk");
+            gray += QString("_gry");
+        }
+        m_ownButton = new NK2SkinButton(customBar(), vloLoadPixmap(normal), vloLoadPixmap(clicked), vloLoadPixmap(gray), tr(texts[i]));
+        connect(m_ownButton, SIGNAL(clicked()), this, SLOT(procTitleButtonClicked()));
     }
-    m_ownButton = new NK2SkinButton(customBar(),
-                                    vloLoadPixmap(normal),
-                                    vloLoadPixmap(clicked),
-                                    vloLoadPixmap(gray),
-                                    tr(GBK_REFRESH));
-    connect(m_ownButton, SIGNAL(clicked()),
-            this, SLOT(procTitleButtonClicked()));
 }
 
 /* addPackageToView @0x4cbee8 (368 B) — INSTRUCTION-LEVEL (round 8e):
@@ -737,18 +737,14 @@ void VLPkgBrowser::showEvent(QShowEvent* e)
             /* the vendor reads PKGIconViewItem::m_pkg at +112; pkg()
              * on non-32-bit builds (the inline accessor itself changes
              * gcc 4.1's output for this file) */
-            VLPackage* pkg = sizeof(void *) == 4
-                ? *(VLPackage**)((char*)item + 112)
-                : ((PKGIconViewItem*)item)->pkg();
-            pkg->mountISO();
-            pkg->parseTagConfig();
+            ((PKGIconViewItem*)item)->pkg()->mountISO();
+            ((PKGIconViewItem*)item)->pkg()->parseTagConfig();
         }
         QTimer::singleShot(0, this, SLOT(showFileBrowser()));
     }
     if (m_iconView->count() == 0)
         QTimer::singleShot(50, this, SLOT(procLoadPkg()));
-    QWidget::showEvent(e);   /* direct .got import (2026-12-19: was a
-                                _ZTV7QWidget slot read; same target) */
+    QWidget::showEvent(e);
 }
 
 /* procIconViewItemClicked @0x4cf2cc (3216 B) — INSTRUCTION-LEVEL
@@ -858,5 +854,3 @@ void VLPkgBrowser::procIconViewItemClicked(QIconViewItem* item)
         showFileBrowser();
     }
 }
-
-#include "vlpkgbrowser.moc"

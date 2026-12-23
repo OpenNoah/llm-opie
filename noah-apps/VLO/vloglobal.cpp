@@ -35,7 +35,6 @@ int  gnCheckNum;
 int  gnRelateNum[10];
 
 /* The NK2 picture directory every NK2 TU gets (0x5D7BB0, unused). */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* d rounded to prec decimals (prec digits after the integer part). */
 double getNumPrec(double d, int prec)

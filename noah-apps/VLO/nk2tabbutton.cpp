@@ -6,8 +6,8 @@
 #include <qpainter.h>
 #include <qfont.h>
 
-extern QPixmap nk2LoadPixmap(const QString&);
-    /* nk2messagebox.cpp @0x5222f0-family: PICS_PATH + name + ".png" */
+extern QPixmap nk2LoadPixmap(const QString&);   /* nk2pub.cpp */
+
 
 NK2TabButton::NK2TabButton(const QString& normal, const QString& clickedName,
                            const QString& gray, QWidget* parent,

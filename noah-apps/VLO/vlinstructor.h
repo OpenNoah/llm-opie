@@ -57,6 +57,39 @@
 
 #include <qstring.h>
 
+struct tagDetail   /* vendor name (QList<tagDetail>); was rubricItem */
+{
+    int     idx;   /* +0  the g_nodeTagList index at the match
+                     *     (@0x4dd578 sw s1,0(s2)) — initTabBar maps
+                     *     it back to the nodeTag (@0x4dcc20) */
+    QString str;   /* +4  elem.text() — the shared_null init @0x4dd56c
+                     *     then the operator= @0x4dd59c */
+};
+
+class tagRubric
+{
+public:
+    tagRubric()
+    {
+        str1 = "";
+        str2 = "";
+        str3 = "";
+        str4 = "";
+        str5 = "";
+        items.setAutoDelete(TRUE);
+        items.clear();
+    }
+    /* implicit dtor (no tagRubric::~tagRubric in the vendor; inlined
+     * into ~VLInstructor) */
+    QString       str1; /* @0  — the root <... ver> attribute (@0x4dd074) */
+    QString       str2; /* @4  — the <row_id> text  (@0x4dd1c8) */
+    QString       str3; /* @8  — the <dms_id> text  (@0x4dd370) */
+    QString       str4; /* @12 — the <title> text   (@0x4dd3f8) */
+    QString       str5; /* @16 — the <kp> text        (@0x4dd65c) */
+    QList<tagDetail> items; /* @20 — the lab item list: tagDetail* per
+                          * registry-matched element (round 8ai) */
+};
+
 class VLInstructor : public NK2Dialog
 {
     Q_OBJECT

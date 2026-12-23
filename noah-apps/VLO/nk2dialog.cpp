@@ -28,7 +28,6 @@
  * initialiser 0x43b358 (thunks 0x43b6e0 construct / 0x43b6c0 destroy, both
  * listed in .ctors/.dtors — not dead): the nk2public picture directory and a
  * two-space string. Neither is read by this unit's functions. */
-static QString s_nk2pub = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"; /* 0x647a30 */
 static QString s_nk2sep = "  ";                                                /* 0x647a34 */
 
 /* ------------------------------------------------------------------ */
@@ -234,18 +233,15 @@ void NK2Dialog::ButtonClicked(WindowDecorationInterface::Button b)
 
 int NK2Dialog::GetButtonWidth(WindowDecorationInterface::Button b)
 {
-    /* vendor @0x43a2a4 (288 B): custom path only when customButtons > 0
-     * and the button is in range and the skin button + its normal pixmap
-     * exist; the returned width is the pixmap's ([[pm+12]+4] = data->w =
-     * QPixmap::width(); 2026-12-18). Otherwise delegate. The vendor has two
-     * delegate tail calls (codegen). */
-    if (GetCustomButtons() > 0 && (unsigned)(b - 4) < 16) {
-        NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
-        if (btn) {
-            QPixmap* pm = btn->pixmap(NK2SkinButton::ES_State0);
-            if (pm)
-                return pm->width();   /* no isNull() test: a null pixmap gives 0 */
-        }
+    if (GetCustomButtons() <= 0)
+        return NMTitleButtonsInterface::GetButtonWidth(b);
+    if ((unsigned)(b - 4) >= 16)
+        return NMTitleButtonsInterface::GetButtonWidth(b);
+    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
+    if (btn) {
+        QPixmap* pm = btn->pixmap(NK2SkinButton::ES_State0);
+        if (pm)
+            return pm->width();
     }
     return NMTitleButtonsInterface::GetButtonWidth(b);
 }
@@ -401,5 +397,3 @@ void NK2Dialog::setChildNo(QObject* o, int no)
 {
     m_customBar->setChildNo(o, no);
 }
-
-#include "nk2dialog.moc"

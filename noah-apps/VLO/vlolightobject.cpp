@@ -7,15 +7,16 @@
  *
  * Verification: checked against the disassembly only. */
 
+#include <qheader.h>
 #include "vlolightobject.h"
 #include "vlokernel.h"
 #include <qpainter.h>
 #include <qpixmap.h>
 #include <stdlib.h>
 #include <math.h>
+#include <qpe/global.h>
 
 int VLOLightObject::s_iNum = 0;                 /* 0x5d77a0 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLOLightObject::deleteKernelObjects()
 {
@@ -294,7 +295,9 @@ bool VLOLightObject::containsPoint(int x, int y) const
     pa[1] = m_point2;
     pa[2] = m_point2 + QPoint(2, 2);
     pa[3] = m_point1 + QPoint(2, 2);
-    return PtInRegion(pa, x, y);
+    if (PtInRegion(pa, x, y))
+        return true;
+    return false;
 }
 
 void VLOLightObject::readDataFromStringList(QStringList& list, int& n)
@@ -322,10 +325,7 @@ void VLOLightObject::addKernelObjects1()
     int n = m_endPoints1.size();
     m_angles1.clear();
     for (i = 0; i < n; i++) {
-        int x1 = m_point1.x();
-        int y1 = m_point1.y();
-        const QPoint& pt = m_endPoints1[i];
-        double a = vloAngle(x1, y1, pt.x(), pt.y());
+        double a = vloAngle(m_point1, m_endPoints1[i]);
         VLOKernelLightData d(this, i + 1, m_dRefRatioMul, VLOPoint(m_endPoints1[i]), a,
                              VLOPoint(m_point1));
         VLOKernel::addLight(d);
@@ -382,10 +382,7 @@ void VLOLightObject::addKernelObjects2()
     int n = m_endPoints2.size();
     m_angles2.clear();
     for (i = 0; i < n; i++) {
-        int x1 = m_point2.x();
-        int y1 = m_point2.y();
-        const QPoint& pt = m_endPoints2[i];
-        double a = vloAngle(x1, y1, pt.x(), pt.y());
+        double a = vloAngle(m_point2, m_endPoints2[i]);
         VLOKernelLightData d(this, i + 51, m_dRefRatioMul, VLOPoint(m_endPoints2[i]), a,
                              VLOPoint(m_point2));
         VLOKernel::addLight(d);

@@ -27,7 +27,9 @@
  * The virtuals defined in the class body are the ones the vendor emits
  * after the TU's static initialiser (inline). */
 
+#include <qpe/config.h>
 #include "vlodefs.h"
+#include "nk2pub.h"
 #include <qimage.h>
 #include <qrect.h>
 #include <qcolor.h>

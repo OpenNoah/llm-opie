@@ -26,6 +26,8 @@
 
 #include <string.h>   /* strcmp */
 
+static QString s_nk2sep = "  ";   /* unused, as in nk2dialog.cpp */
+
 /* ------------------------------------------------------------------ */
 /* construction / destruction */
 /* ------------------------------------------------------------------ */
@@ -227,14 +229,15 @@ void NK2Window::ButtonClicked(WindowDecorationInterface::Button b)
 
 int NK2Window::GetButtonWidth(WindowDecorationInterface::Button b)
 {
-    /* vendor @0x437d28 (288 B — NK2Widget's 288) */
-    if (GetCustomButtons() > 0 && (unsigned)(b - 4) < 16) {
-        NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
-        if (btn) {
-            QPixmap* pm = btn->pixmap(NK2SkinButton::ES_State0);
-            if (pm)
-                return pm->width();   /* no isNull() test: a null pixmap gives 0 */
-        }
+    if (GetCustomButtons() <= 0)
+        return NMTitleButtonsInterface::GetButtonWidth(b);
+    if ((unsigned)(b - 4) >= 16)
+        return NMTitleButtonsInterface::GetButtonWidth(b);
+    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
+    if (btn) {
+        QPixmap* pm = btn->pixmap(NK2SkinButton::ES_State0);
+        if (pm)
+            return pm->width();
     }
     return NMTitleButtonsInterface::GetButtonWidth(b);
 }
@@ -404,5 +407,3 @@ int NK2Window::exec(bool maximized)
     }
     return m_execResult;
 }
-
-#include "nk2window.moc"

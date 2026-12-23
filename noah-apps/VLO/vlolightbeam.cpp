@@ -15,7 +15,6 @@
 #include <math.h>
 
 int VLOLightBeam::s_iNum = 0;                   /* 0x5d7780 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 int VLOLightBeam::lightNum() const
 {
@@ -25,6 +24,11 @@ int VLOLightBeam::lightNum() const
 int VLOLightBeam::lightSpace() const
 {
     return m_pBeam->m_iSpace;
+}
+
+void VLOLightBeam::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
+{
+    VLOIdealMirror::drawReadyGraph(p, p1, p2);
 }
 
 void VLOLightBeam::setLightNum(int n)
@@ -42,31 +46,6 @@ void VLOLightBeam::setLightSpace(int n)
 void VLOLightBeam::deleteKernelObjects()
 {
     VLOKernel::delLights(this);
-}
-
-void VLOLightBeam::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
-{
-    VLOIdealMirror::drawReadyGraph(p, p1, p2);
-}
-
-/* Moves only the beam's own points; the base does not chain up. */
-void VLOLightBeam::positionChanged(int dx, int dy)
-{
-    m_ptFar1 += QPoint(dx, dy);
-    m_ptFar2 += QPoint(dx, dy);
-    m_pBeam->m_from.translate(dx, dy);
-    m_pBeam->m_start.translate(dx, dy);
-}
-
-/* Hit test: the quadrilateral p1, p2, far2, far1. */
-bool VLOLightBeam::containsPoint(int x, int y) const
-{
-    QPointArray pa(4);
-    pa[0] = m_point1;
-    pa[1] = m_point2;
-    pa[2] = m_ptFar2;
-    pa[3] = m_ptFar1;
-    return PtInRegion(pa, x, y);
 }
 
 /* Lays out the rays perpendicular to the segment and draws them as
@@ -130,20 +109,6 @@ void VLOLightBeam::redraw()
     m_pBeam->m_dAngle = a;
 }
 
-void VLOLightBeam::readDataFromStringList(QStringList& list, int& n)
-{
-    VLOUtensil::readDataFromStringList(list, n);
-    m_pBeam->m_iNum = list[n++].toInt();
-    m_pBeam->m_iSpace = list[n++].toInt();
-}
-
-void VLOLightBeam::saveDataToStringList(QStringList& list)
-{
-    VLOUtensil::saveDataToStringList(list);
-    list.append(QString::number(m_pBeam->m_iNum));
-    list.append(QString::number(m_pBeam->m_iSpace));
-}
-
 void VLOLightBeam::addKernelObjects()
 {
     for (int i = 0; i < m_pBeam->m_iNum; i++) {
@@ -187,6 +152,24 @@ void VLOLightBeam::modifyKernelObjects()
     m_ptOld2 = m_point2;
 }
 
+void VLOLightBeam::readDataFromStringList(QStringList& list, int& n)
+{
+    VLOUtensil::readDataFromStringList(list, n);
+    m_pBeam->m_iNum = list[n++].toInt();
+    m_pBeam->m_iSpace = list[n++].toInt();
+}
+
+/* Hit test: the quadrilateral p1, p2, far2, far1. */
+bool VLOLightBeam::containsPoint(int x, int y) const
+{
+    QPointArray pa(4);
+    pa[0] = m_point1;
+    pa[1] = m_point2;
+    pa[2] = m_ptFar2;
+    pa[3] = m_ptFar1;
+    return PtInRegion(pa, x, y);
+}
+
 VLOLightBeam::VLOLightBeam()
     : VLOIdealMirror(UT_LIGHT_BEAM)
 {
@@ -208,4 +191,20 @@ VLOLightBeam::~VLOLightBeam()
         delete m_pOld;
         m_pOld = 0;
     }
+}
+
+void VLOLightBeam::saveDataToStringList(QStringList& list)
+{
+    VLOUtensil::saveDataToStringList(list);
+    list.append(QString::number(m_pBeam->m_iNum));
+    list.append(QString::number(m_pBeam->m_iSpace));
+}
+
+/* Moves only the beam's own points; the base does not chain up. */
+void VLOLightBeam::positionChanged(int dx, int dy)
+{
+    m_ptFar1 += QPoint(dx, dy);
+    m_ptFar2 += QPoint(dx, dy);
+    m_pBeam->m_from.translate(dx, dy);
+    m_pBeam->m_start.translate(dx, dy);
 }

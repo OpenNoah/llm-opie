@@ -15,99 +15,21 @@
 
 extern QString PICS_PATH;   /* vlfree.cpp */
 
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLOWhiteScreenWidget::setDotHeightRate(double r)
 {
     m_dDotHeightRate = r;
 }
 
-/* m_btnClose and m_imageArea are left for createWidget. */
-void VLOWhiteScreenWidget::initUI()
-{
-    m_dDotHeightRate = 1.0;
-    m_title = 0;
-    m_iWidth = 0;
-    m_iUnused = 0;
-    m_imageLabel = 0;
-    m_strImagePath = "";
-    m_iImagePosY = 0;
-}
-
-/* Reloads and rescales the image on every paint (vendor code). */
-void VLOWhiteScreenWidget::paintEvent(QPaintEvent* e)
-{
-    QPixmap src(m_strImagePath);
-    QWMatrix m;
-    m.reset();
-    m.scale(m_dDotHeightRate, m_dDotHeightRate);
-    QPixmap pm;
-    pm = src.xForm(m);
-    m_imageLabel->setPixmap(pm);
-    QWidget::paintEvent(e);
-}
-
-void VLOWhiteScreenWidget::showEvent(QShowEvent* e)
-{
-    update();
-    QWidget::showEvent(e);
-}
-
-void VLOWhiteScreenWidget::setImagePath(QString& path)
-{
-    m_strImagePath = path;
-}
-
-void VLOWhiteScreenWidget::setImagePosY(int y)
-{
-    m_iImagePosY = y;
-    m_imageLabel->move(m_imageLabel->x(), y);
-}
-
-/* Drags on the title strip move the window. Other events on the strip
- * go to the strip's own eventFilter with itself as the watched object
- * (vendor code, as in VLE's VLECurveWnd). */
-bool VLOWhiteScreenWidget::eventFilter(QObject* o, QEvent* e)
-{
-    if (m_title && o == m_title) {
-        int t = e->type();
-        if (t == QEvent::MouseButtonPress) {
-            m_pressPos = ((QMouseEvent*)e)->pos();
-            return true;
-        } else if (t == QEvent::MouseButtonRelease) {
-            if (y() < 0)
-                move(x(), 0);
-            return true;
-        } else if (t == QEvent::MouseMove) {
-            move(x() + ((QMouseEvent*)e)->x() - m_pressPos.x(),
-                 ((QMouseEvent*)e)->y() + y() - m_pressPos.y());
-            return true;
-        } else {
-            return o->eventFilter(o, e);
-        }
-    }
-    return QObject::eventFilter(o, e);
-}
-
 VLOWhiteScreenWidget::~VLOWhiteScreenWidget()
 {
 }
 
-/* The title strip background: title.png tiled every 2 pixels. */
-QPixmap VLOWhiteScreenWidget::combinePixmap()
+VLOWhiteScreenWidget::VLOWhiteScreenWidget(long height, QWidget* parent, const char* name)
+    : QWidget(parent, name), m_iHeight(height)
 {
-    QPixmap tile(PICS_PATH + "title.png");
-    QPixmap pm(m_iWidth, 26);
-    QPainter p(&pm);
-    int n = m_iWidth / 2;
-    int x = 0;
-    for (int i = 0; i < n; i++) {
-        p.drawPixmap(x, 0, tile);
-        x += 2;
-    }
-    p.drawPixmap(x, 0, tile);
-    p.end();
-    return pm;
+    initUI();
+    createWidget();
 }
 
 void VLOWhiteScreenWidget::createWidget()
@@ -140,12 +62,86 @@ void VLOWhiteScreenWidget::createWidget()
     m_imageLabel->setAlignment(AlignCenter);
 }
 
-VLOWhiteScreenWidget::VLOWhiteScreenWidget(long height, QWidget* parent, const char* name)
-    : QWidget(parent, name)
+/* The title strip background: title.png tiled every 2 pixels. */
+QPixmap VLOWhiteScreenWidget::combinePixmap()
 {
-    m_iHeight = height;
-    initUI();
-    createWidget();
+    QPixmap tile(PICS_PATH + "title.png");
+    QPixmap pm(m_iWidth, 26);
+    QPainter p(&pm);
+    int n = m_iWidth / 2;
+    int x = 0;
+    for (int i = 0; i < n; i++) {
+        p.drawPixmap(x, 0, tile);
+        x += 2;
+    }
+    p.drawPixmap(x, 0, tile);
+    p.end();
+    return pm;
 }
 
-#include "vlowhitescreenwidget.moc"
+/* Drags on the title strip move the window. Other events on the strip
+ * go to the strip's own eventFilter with itself as the watched object
+ * (vendor code, as in VLE's VLECurveWnd). */
+bool VLOWhiteScreenWidget::eventFilter(QObject* o, QEvent* e)
+{
+    if (m_title && o == m_title) {
+        int t = e->type();
+        if (t == QEvent::MouseButtonPress) {
+            m_pressPos = ((QMouseEvent*)e)->pos();
+            return true;
+        } else if (t == QEvent::MouseButtonRelease) {
+            if (y() < 0)
+                move(x(), 0);
+            return true;
+        } else if (t == QEvent::MouseMove) {
+            move(x() + ((QMouseEvent*)e)->x() - m_pressPos.x(),
+                 ((QMouseEvent*)e)->y() + y() - m_pressPos.y());
+            return true;
+        } else {
+            return o->eventFilter(o, e);
+        }
+    }
+    return QObject::eventFilter(o, e);
+}
+
+void VLOWhiteScreenWidget::setImagePosY(int y)
+{
+    m_iImagePosY = y;
+    m_imageLabel->move(m_imageLabel->x(), y);
+}
+
+void VLOWhiteScreenWidget::setImagePath(QString& path)
+{
+    m_strImagePath = path;
+}
+
+void VLOWhiteScreenWidget::showEvent(QShowEvent* e)
+{
+    update();
+    QWidget::showEvent(e);
+}
+
+/* Reloads and rescales the image on every paint (vendor code). */
+void VLOWhiteScreenWidget::paintEvent(QPaintEvent* e)
+{
+    QPixmap src(m_strImagePath);
+    QWMatrix m;
+    m.reset();
+    m.scale(m_dDotHeightRate, m_dDotHeightRate);
+    QPixmap pm;
+    pm = src.xForm(m);
+    m_imageLabel->setPixmap(pm);
+    QWidget::paintEvent(e);
+}
+
+/* m_btnClose and m_imageArea are left for createWidget. */
+void VLOWhiteScreenWidget::initUI()
+{
+    m_dDotHeightRate = 1.0;
+    m_title = 0;
+    m_iWidth = 0;
+    m_iUnused = 0;
+    m_imageLabel = 0;
+    m_strImagePath = "";
+    m_iImagePosY = 0;
+}

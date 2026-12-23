@@ -21,7 +21,6 @@
 
 /* The unit's file-scope static (2026-12-18), built by its .ctors
  * initialiser 0x445db4: the nk2public picture directory (unused here). */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"; /* 0x647a64 */
 
 #define GBK_OK      "\xc8\xb7\xb6\xa8" /* 确定 @0x5ccd04 */
 #define GBK_CANCEL  "\xb3\xb7\xcf\xfa" /* 撤销 @0x5ccd0c */
@@ -119,26 +118,6 @@ NK2InputDialog::NK2InputDialog(const QString& caption, QWidget* parent,
     setType(type);                          /* @0x4441d8 — the direct local call */
 }
 
-QLineEdit* NK2InputDialog::lineEdit() const
-{
-    return m_hub->lineEdit;      /* @0x443240 (20 B) — [[this+236]+4] */
-}
-
-QSpinBox* NK2InputDialog::spinBox() const
-{
-    return m_hub->spinBox;       /* @0x443254 — +8 */
-}
-
-QComboBox* NK2InputDialog::comboBox() const
-{
-    return m_hub->comboBox;      /* @0x443268 — +12 */
-}
-
-QComboBox* NK2InputDialog::editableComboBox() const
-{
-    return m_hub->editableComboBox;   /* @0x44327c — +16 */
-}
-
 void NK2InputDialog::setType(Type type)
 {
     /* @0x4434c0 (480 B — DECODED COMPLETE): the switch — each type
@@ -166,15 +145,6 @@ void NK2InputDialog::setType(Type type)
     m_hub->type = type;
 }
 
-void NK2InputDialog::tryAccept()
-{
-    /* @0x4436a0 (188 B): lineEdit->text() into a QString temp —
-     * DROPPED (the read-and-drop quirk) — s1 = [temp+12] = len; if
-     * (len != 0) → accept() (the vtable[103] tail = QDialog::accept). */
-    if (!m_hub->lineEdit->text().isEmpty())
-        accept();
-}
-
 void NK2InputDialog::textChanged(const QString& text)
 {
     /* @0x44375c (432 B): the validator gate — validator() on the
@@ -196,6 +166,12 @@ void NK2InputDialog::textChanged(const QString& text)
         on = !text.isEmpty();
     }
     m_hub->okButton->setEnabled(on);
+}
+
+void NK2InputDialog::tryAccept()
+{
+    if (!m_hub->lineEdit->text().isEmpty())
+        accept();
 }
 
 /* @0x4451d4 (96 B): uncalled (notes 16 §107); Qt's forwarder. */
@@ -306,6 +282,31 @@ QString NK2InputDialog::getItem(const QString& caption, const QString& label,
     return result;
 }
 
+QLineEdit* NK2InputDialog::lineEdit() const
+{
+    return m_hub->lineEdit;      /* @0x443240 (20 B) — [[this+236]+4] */
+}
+
+QSpinBox* NK2InputDialog::spinBox() const
+{
+    return m_hub->spinBox;       /* @0x443254 — +8 */
+}
+
+QComboBox* NK2InputDialog::comboBox() const
+{
+    return m_hub->comboBox;      /* @0x443268 — +12 */
+}
+
+QComboBox* NK2InputDialog::editableComboBox() const
+{
+    return m_hub->editableComboBox;   /* @0x44327c — +16 */
+}
+
+NK2InputDialog::Type NK2InputDialog::type() const
+{
+    return (Type)m_hub->type;
+}
+
 NK2InputDialog::~NK2InputDialog()
 {
     /* The vendor: D1 @0x4433f8 (100 B) + D0 @0x44337c (124 B) + the
@@ -316,9 +317,17 @@ NK2InputDialog::~NK2InputDialog()
     delete m_hub;
 }
 
+void NK2InputDialog::setBoxPixmap(const QPixmap& pm)
+{
+    if (s_pPixmap) {
+        delete s_pPixmap;
+        s_pPixmap = 0;
+    }
+    s_pPixmap = new QPixmap(pm);
+}
+
 /* round 8eY — the .moc include (MOCGROUPS): the 2 slots (tryAccept/
  * textChanged) + no signals → className @0x5afe90 (24 B),
  * staticMetaObject @0x5afea8 (380 B), initMetaObject @0x5b00dc (176 B),
  * metaObject @0x5b04c0 (28 B), tr @0x5b0080 (92 B — the 确定/撤销
  * calls) + metaObjE + s_pPixmap — the identical surface. */
-#include "nk2inputdialog.moc"

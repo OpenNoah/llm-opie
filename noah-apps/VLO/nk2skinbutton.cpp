@@ -65,6 +65,10 @@ NK2SkinButton::NK2SkinButton(QWidget* parent, const QIconSet& ic,
     initVar();
 }
 
+NK2SkinButton::~NK2SkinButton()
+{
+}
+
 /* initVar @0x43c060: QButton::setPixmap(m_pmNormal) [vtable[101]] +
  * m_margin = 2 + m_captionButton/m_flag253/m_flag254 = 0. */
 void NK2SkinButton::initVar()
@@ -119,101 +123,6 @@ void NK2SkinButton::setCaptionButton(bool b)
 bool NK2SkinButton::isCaptionButton() const
 {
     return m_captionButton;
-}
-
-/* slotPressed @0x43c0fc: tail-call vtable[101] (QButton::setPixmap) with
- * a1 = this+192 → setPixmap(m_pmPressed). */
-void NK2SkinButton::slotPressed()
-{
-    setPixmap(m_pmPressed);
-}
-
-/* slotReleased @0x43c114: tail-call vtable[101] (QButton::setPixmap) with
- * a1 = this+176 → setPixmap(m_pmNormal). */
-void NK2SkinButton::slotReleased()
-{
-    setPixmap(m_pmNormal);
-}
-
-/* setText @0x43c404: tail-call QString::operator=(&m_caption, s) — the BASE
- * QButton::setText is NOT called (the skin button draws its own label via
- * drawButtonLabel/drawButton). */
-void NK2SkinButton::setText(const QString& s)
-{
-    m_caption = s;
-}
-
-/* text() @0x43c3c0: QString copy-ctor of m_caption (+240), returned. */
-QString NK2SkinButton::text() const
-{
-    return m_caption;
-}
-
-/* click(QPoint) @0x43c7c4:
- *   if (m_captionButton) { menu = QPushButton::popup(); if (menu)
- *   menu->exec(p, 0); else clicked(); } else clicked();  — i.e.
- *   clicked() (the signal) only when no popup ran. */
-void NK2SkinButton::click(QPoint p)
-{
-    /* The vendor does not emit clicked() after a popup menu ran
-     * (2026-12-18; ours emitted it in both cases). Two clicked() calls
-     * in the source: GCC hoists the shared GOT load, as in the vendor. */
-    if (!m_captionButton) {
-        clicked();
-        return;
-    }
-    QPopupMenu* menu = popup();
-    if (menu)
-        menu->exec(p, 0);
-    else
-        clicked();
-}
-
-/* drawButtonLabel @0x43c2cc: an 8-BYTE PURE TAIL-CALL FORWARDER to
- * QPushButton::drawButtonLabel (the redundant-override pattern of the
- * app-side NK2 headers — cf. the NK2Dialog "5 redundant primary slots"). */
-void NK2SkinButton::drawButtonLabel(QPainter* p)
-{
-    QPushButton::drawButtonLabel(p);
-}
-
-/* hide @0x43c12c: QWidget::hide() via [0x646230] (AUDIT 2026-12-18: a
- * loader-bound global .got entry → dynsym QWidget::hide() — not a dead
- * "zero-slot artifact"; the call below was already the right one). Then, IF
- * m_captionButton, tail-call repaintTitleBar() (machine-confirmed:
- * [0x646e64] = 0x5af0e4). */
-void NK2SkinButton::hide()
-{
-    QWidget::hide();
-    if (m_captionButton)
-        repaintTitleBar();
-}
-
-/* show @0x43c18c: ditto — [0x647400] = QWidget::show() (loader-bound) +
- * the machine-confirmed conditional repaintTitleBar. */
-void NK2SkinButton::show()
-{
-    QWidget::show();
-    if (m_captionButton)
-        repaintTitleBar();
-}
-
-/* enabledChange(bool) @0x43c1ec (QWidget vtable slot 85 override):
- *   setPixmap(e ? m_pmState2(+208) : m_pmNormal(+176))  [vtable[101]]
- *   + QButton::enabledChange(this, e) via [0x644f24] — AUDIT 2026-12-18:
- *     a loader-bound global .got entry → dynsym QButton::enabledChange(bool)
- *     (the base extend-call; earlier read as an unresolvable zero slot and
- *     OMITTED — now REPRODUCED)
- *   + IF m_captionButton, tail-call repaintTitleBar (machine-confirmed). */
-void NK2SkinButton::enabledChange(bool e)
-{
-    if (e)          /* if/else, not ?: (the vendor has two setPixmap calls) */
-        setPixmap(m_pmState2);
-    else
-        setPixmap(m_pmNormal);
-    QButton::enabledChange(e);
-    if (m_captionButton)
-        repaintTitleBar();
 }
 
 /* --- drawButton: IMPLEMENTED (round 8eN — §38dx) --- */
@@ -353,61 +262,6 @@ void NK2SkinButton::drawButton(QPainter* p)
     p->setPen(penTemp);                           /* the restore @0x43e018 + ~QPen */
 }
 
-/* Uncalled in VLO (np1380 0x4395E8, 216 B; the name is ours): the label
- * colour. */
-void NK2SkinButton::setTextColor(const QColor& c)
-{
-    QPalette pal = palette();
-    pal.setColor(QColorGroup::Foreground, c);
-    setPalette(pal);
-}
-
-/* Uncalled in VLO (np1380 0x439720, 208 B; the name is ours): the three
- * pixmaps as an icon set, the inverse of setIconSet(const QIconSet&). */
-QIconSet NK2SkinButton::iconSet() const
-{
-    QIconSet ic;
-    ic.setPixmap(m_pmNormal, QIconSet::Automatic, QIconSet::Normal);
-    ic.setPixmap(m_pmPressed, QIconSet::Automatic, QIconSet::Active);
-    ic.setPixmap(m_pmState2, QIconSet::Automatic, QIconSet::Disabled);
-    return ic;
-}
-
-/* setIconSet(QPixmap x3) (VLO @0x4397f0, 176 B; VLM @0x444f00; VLE never
- * linked it): the three state pixmaps set directly, then the same repaint
- * as the QIconSet form. VLOMainWindow::updatePlayButtons calls it. */
-void NK2SkinButton::setIconSet(const QPixmap& normal, const QPixmap& pressed,
-                               const QPixmap& state2)
-{
-    m_pmNormal  = normal;
-    m_pmPressed = pressed;
-    m_pmState2  = state2;
-    if (m_captionButton)
-        emit repaintTitleBar();
-}
-
-/* setIconSet @0x43c5a0 (384 B) — RECONSTRUCTED (round 8eL, §38dv): the
- * three state-pixmap extractions, each via a stack QPixmap temp +
- * QPixmap::operator= + ~QPixmap (the sret materialisation):
- *   m_pmNormal  = iconSet.pixmap(Automatic, Normal);    (+176)
- *   m_pmPressed = iconSet.pixmap(Automatic, Active);    (+192)
- *   m_pmState2  = iconSet.pixmap(Automatic, Disabled);  (+208)
- * (QIconSet::Size {Automatic=0, Small=1, Large=2} / Mode {Normal=0,
- * Disabled=1, Active=2} — qiconset.h:52-54; the Size arg = 0 = Automatic
- * in all three). Then: if (m_captionButton) emit repaintTitleBar() (the
- * moc signal body @0x5af0e4 — 8eB). The m_pmFallback (+224) is NOT
- * touched (it stays null — the pixmap() fallback check is dead). The
- * Mode mapping is consistent with pixmap(): Disabled-mode → m_pmState2 =
- * the WState_Disabled pixmap. */
-void NK2SkinButton::setIconSet(const QIconSet& iconSet)
-{
-    m_pmNormal  = iconSet.pixmap(QIconSet::Automatic, QIconSet::Normal);
-    m_pmPressed = iconSet.pixmap(QIconSet::Automatic, QIconSet::Active);
-    m_pmState2  = iconSet.pixmap(QIconSet::Automatic, QIconSet::Disabled);
-    if (m_captionButton)
-        emit repaintTitleBar();
-}
-
 /* pixmap(E_STATE) @0x43cad0 (136 B) / pixmap() @0x43c720 — RECONSTRUCTED
  * (round 8eL, §38dv). The vendor returns QPixmap* (the member address);
  * so do we since 2026-12-18. The state selection (decoded from the beqz/bnez
@@ -441,6 +295,39 @@ static inline bool nk2FallbackValid(const QPixmap& pm)
     return !pm.isNull();     /* [data] && [data+4]: the patched isNull() */
 }
 
+/* setIconSet(QPixmap x3) (VLO @0x4397f0, 176 B; VLM @0x444f00; VLE never
+ * linked it): the three state pixmaps set directly, then the same repaint
+ * as the QIconSet form. VLOMainWindow::updatePlayButtons calls it. */
+void NK2SkinButton::setIconSet(const QPixmap& normal, const QPixmap& pressed,
+                               const QPixmap& state2)
+{
+    m_pmNormal  = normal;
+    m_pmPressed = pressed;
+    m_pmState2  = state2;
+    if (m_captionButton)
+        emit repaintTitleBar();
+}
+
+/* click(QPoint) @0x43c7c4:
+ *   if (m_captionButton) { menu = QPushButton::popup(); if (menu)
+ *   menu->exec(p, 0); else clicked(); } else clicked();  — i.e.
+ *   clicked() (the signal) only when no popup ran. */
+void NK2SkinButton::click(QPoint p)
+{
+    /* The vendor does not emit clicked() after a popup menu ran
+     * (2026-12-18; ours emitted it in both cases). Two clicked() calls
+     * in the source: GCC hoists the shared GOT load, as in the vendor. */
+    if (!m_captionButton) {
+        clicked();
+        return;
+    }
+    QPopupMenu* menu = popup();
+    if (menu)
+        menu->exec(p, 0);
+    else
+        clicked();
+}
+
 QPixmap* NK2SkinButton::pixmap(E_STATE state) const
 {
     const QPixmap* pm;                  /* single exit (vendor v1) */
@@ -469,7 +356,123 @@ QPixmap* NK2SkinButton::pixmap() const
     return (QPixmap*)pm;
 }
 
+/* setIconSet @0x43c5a0 (384 B) — RECONSTRUCTED (round 8eL, §38dv): the
+ * three state-pixmap extractions, each via a stack QPixmap temp +
+ * QPixmap::operator= + ~QPixmap (the sret materialisation):
+ *   m_pmNormal  = iconSet.pixmap(Automatic, Normal);    (+176)
+ *   m_pmPressed = iconSet.pixmap(Automatic, Active);    (+192)
+ *   m_pmState2  = iconSet.pixmap(Automatic, Disabled);  (+208)
+ * (QIconSet::Size {Automatic=0, Small=1, Large=2} / Mode {Normal=0,
+ * Disabled=1, Active=2} — qiconset.h:52-54; the Size arg = 0 = Automatic
+ * in all three). Then: if (m_captionButton) emit repaintTitleBar() (the
+ * moc signal body @0x5af0e4 — 8eB). The m_pmFallback (+224) is NOT
+ * touched (it stays null — the pixmap() fallback check is dead). The
+ * Mode mapping is consistent with pixmap(): Disabled-mode → m_pmState2 =
+ * the WState_Disabled pixmap. */
+void NK2SkinButton::setIconSet(const QIconSet& iconSet)
+{
+    m_pmNormal  = iconSet.pixmap(QIconSet::Automatic, QIconSet::Normal);
+    m_pmPressed = iconSet.pixmap(QIconSet::Automatic, QIconSet::Active);
+    m_pmState2  = iconSet.pixmap(QIconSet::Automatic, QIconSet::Disabled);
+    if (m_captionButton)
+        emit repaintTitleBar();
+}
+
+/* Uncalled in VLO (np1380 0x439720, 208 B; the name is ours): the three
+ * pixmaps as an icon set, the inverse of setIconSet(const QIconSet&). */
+QIconSet NK2SkinButton::iconSet() const
+{
+    QIconSet ic;
+    ic.setPixmap(m_pmNormal, QIconSet::Automatic, QIconSet::Normal);
+    ic.setPixmap(m_pmPressed, QIconSet::Automatic, QIconSet::Active);
+    ic.setPixmap(m_pmState2, QIconSet::Automatic, QIconSet::Disabled);
+    return ic;
+}
+
+/* setText @0x43c404: tail-call QString::operator=(&m_caption, s) — the BASE
+ * QButton::setText is NOT called (the skin button draws its own label via
+ * drawButtonLabel/drawButton). */
+void NK2SkinButton::setText(const QString& s)
+{
+    m_caption = s;
+}
+
+/* text() @0x43c3c0: QString copy-ctor of m_caption (+240), returned. */
+QString NK2SkinButton::text() const
+{
+    return m_caption;
+}
+
+/* Uncalled in VLO (np1380 0x4395E8, 216 B; the name is ours): the label
+ * colour. */
+void NK2SkinButton::setTextColor(const QColor& c)
+{
+    QPalette pal = palette();
+    pal.setColor(QColorGroup::Foreground, c);
+    setPalette(pal);
+}
+
+/* drawButtonLabel @0x43c2cc: an 8-BYTE PURE TAIL-CALL FORWARDER to
+ * QPushButton::drawButtonLabel (the redundant-override pattern of the
+ * app-side NK2 headers — cf. the NK2Dialog "5 redundant primary slots"). */
+void NK2SkinButton::drawButtonLabel(QPainter* p)
+{
+    QPushButton::drawButtonLabel(p);
+}
+
+/* slotPressed @0x43c0fc: tail-call vtable[101] (QButton::setPixmap) with
+ * a1 = this+192 → setPixmap(m_pmPressed). */
+void NK2SkinButton::slotPressed()
+{
+    setPixmap(m_pmPressed);
+}
+
+/* slotReleased @0x43c114: tail-call vtable[101] (QButton::setPixmap) with
+ * a1 = this+176 → setPixmap(m_pmNormal). */
+void NK2SkinButton::slotReleased()
+{
+    setPixmap(m_pmNormal);
+}
+
+/* enabledChange(bool) @0x43c1ec (QWidget vtable slot 85 override):
+ *   setPixmap(e ? m_pmState2(+208) : m_pmNormal(+176))  [vtable[101]]
+ *   + QButton::enabledChange(this, e) via [0x644f24] — AUDIT 2026-12-18:
+ *     a loader-bound global .got entry → dynsym QButton::enabledChange(bool)
+ *     (the base extend-call; earlier read as an unresolvable zero slot and
+ *     OMITTED — now REPRODUCED)
+ *   + IF m_captionButton, tail-call repaintTitleBar (machine-confirmed). */
+void NK2SkinButton::enabledChange(bool e)
+{
+    if (e)          /* if/else, not ?: (the vendor has two setPixmap calls) */
+        setPixmap(m_pmState2);
+    else
+        setPixmap(m_pmNormal);
+    QButton::enabledChange(e);
+    if (m_captionButton)
+        repaintTitleBar();
+}
+
+/* show @0x43c18c: ditto — [0x647400] = QWidget::show() (loader-bound) +
+ * the machine-confirmed conditional repaintTitleBar. */
+void NK2SkinButton::show()
+{
+    QWidget::show();
+    if (m_captionButton)
+        repaintTitleBar();
+}
+
+/* hide @0x43c12c: QWidget::hide() via [0x646230] (AUDIT 2026-12-18: a
+ * loader-bound global .got entry → dynsym QWidget::hide() — not a dead
+ * "zero-slot artifact"; the call below was already the right one). Then, IF
+ * m_captionButton, tail-call repaintTitleBar() (machine-confirmed:
+ * [0x646e64] = 0x5af0e4). */
+void NK2SkinButton::hide()
+{
+    QWidget::hide();
+    if (m_captionButton)
+        repaintTitleBar();
+}
+
 /* round 8dY — the .moc include (MOCGROUPS). round 8eB — the repaintTitleBar
  * signal: moc generates the activate_signal("repaintTitleBar()") body,
  * matching the vendor's 32 B emitter @0x5af0e4. */
-#include "nk2skinbutton.moc"

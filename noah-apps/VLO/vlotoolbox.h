@@ -19,6 +19,7 @@
 #include <qwidget.h>
 #include <qpixmap.h>
 #include "vlodefs.h"
+#include "nk2pub.h"
 
 class QPopupMenu;
 class QPaintEvent;

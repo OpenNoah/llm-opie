@@ -15,7 +15,6 @@ bool VLLineEdit::s_bTaskTarVisible = false;      /* 0x647E08 */
 
 /* The TU's static initialiser 0x4C1ACC: the nk2public picture
  * directory at 0x647E0C, unused here. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLLineEdit::showKbPanel()
 {
@@ -23,55 +22,6 @@ void VLLineEdit::showKbPanel()
 
 void VLLineEdit::recoverTaskBar()
 {
-}
-
-void VLLineEdit::focusOutEvent(QFocusEvent* e)
-{
-    NK2LineEdit::focusOutEvent(e);
-}
-
-void VLLineEdit::focusInEvent(QFocusEvent* e)
-{
-    NK2LineEdit::focusInEvent(e);
-}
-
-void VLLineEdit::init()
-{
-    /* np1380 framework (VLO, np1380's VLE): a double and an int validator,
-     * the double one installed; the textChanged -> procTextChanged
-     * connection of np1501's revision is gone (procTextChanged stays, but
-     * nothing connects it). */
-    m_pDoubleValidator = new QDoubleValidator(this, 0);
-    m_pIntValidator = new QIntValidator(this, 0);
-    setInputDouble();
-    if (!s_pKbPanel) {
-        s_pKbPanel = new VLKeyboardPanel(0, 0);
-        s_pKbPanel->move((uint)(320 - s_pKbPanel->width()) / 2, 240 - s_pKbPanel->height());
-        for (QObject* p = parent(); p; p = p->parent()) {
-            if (p->inherits("NK2Window")) {
-                s_bTaskTarVisible = ((NK2Window*)p)->taskbarIsVisible();
-                break;
-            }
-            if (p->inherits("NK2Dialog")) {
-                s_bTaskTarVisible = ((NK2Dialog*)p)->taskbarIsVisible();
-                break;
-            }
-        }
-    }
-    s_iKbPanelCount++;
-    connect(this, SIGNAL(focusIn()), this, SLOT(showKbPanel()));
-    connect(this, SIGNAL(clicked()), this, SLOT(showKbPanel()));
-    connect(this, SIGNAL(focusOut()), s_pKbPanel, SLOT(hide()));
-    connect(s_pKbPanel, SIGNAL(signalHide()), this, SLOT(recoverTaskBar()));
-    setMaxLength(16);
-    setDefInputMethods(29, 16);
-}
-
-/* Installs the double validator (vendor 0x4c2c28, a tail call to the
- * virtual QLineEdit::setValidator). */
-void VLLineEdit::setInputDouble()
-{
-    setValidator(m_pDoubleValidator);
 }
 
 VLLineEdit::~VLLineEdit()
@@ -123,10 +73,70 @@ void VLLineEdit::procTextChanged(const QString& s)
         setText(t);
 }
 
+void VLLineEdit::setInputInt()
+{
+    setValidator(m_pIntValidator);
+}
+
+void VLLineEdit::init()
+{
+    /* np1380 framework (VLO, np1380's VLE): a double and an int validator,
+     * the double one installed; the textChanged -> procTextChanged
+     * connection of np1501's revision is gone (procTextChanged stays, but
+     * nothing connects it). */
+    m_pDoubleValidator = new QDoubleValidator(this, 0);
+    m_pIntValidator = new QIntValidator(this, 0);
+    setInputDouble();
+    if (!s_pKbPanel) {
+        s_pKbPanel = new VLKeyboardPanel(0, 0);
+        s_pKbPanel->move((uint)(320 - s_pKbPanel->width()) / 2, 240 - s_pKbPanel->height());
+        for (QObject* p = parent(); p; p = p->parent()) {
+            if (p->inherits("NK2Window")) {
+                s_bTaskTarVisible = ((NK2Window*)p)->taskbarIsVisible();
+                break;
+            }
+            if (p->inherits("NK2Dialog")) {
+                s_bTaskTarVisible = ((NK2Dialog*)p)->taskbarIsVisible();
+                break;
+            }
+        }
+    }
+    s_iKbPanelCount++;
+    connect(this, SIGNAL(focusIn()), this, SLOT(showKbPanel()));
+    connect(this, SIGNAL(clicked()), this, SLOT(showKbPanel()));
+    connect(this, SIGNAL(focusOut()), s_pKbPanel, SLOT(hide()));
+    connect(s_pKbPanel, SIGNAL(signalHide()), this, SLOT(recoverTaskBar()));
+    setMaxLength(16);
+    setDefInputMethods(29, 16);
+}
+
+void VLLineEdit::focusInEvent(QFocusEvent* e)
+{
+    NK2LineEdit::focusInEvent(e);
+}
+
+void VLLineEdit::focusOutEvent(QFocusEvent* e)
+{
+    NK2LineEdit::focusOutEvent(e);
+}
+
 VLLineEdit::VLLineEdit(int value, QWidget* parent, const char* name)
     : NK2LineEdit(QString::number(value), parent, name)
 {
     init();
+}
+
+/* Installs the double validator (vendor 0x4c2c28, a tail call to the
+ * virtual QLineEdit::setValidator). */
+void VLLineEdit::setInputDouble()
+{
+    setValidator(m_pDoubleValidator);
+}
+
+void VLLineEdit::setInputRange(double min, double max)
+{
+    m_pDoubleValidator->setRange(min, max, 0);
+    m_pIntValidator->setRange((int)min, (int)max);
 }
 
 VLLineEdit::VLLineEdit(double value, QWidget* parent, const char* name)
@@ -134,5 +144,3 @@ VLLineEdit::VLLineEdit(double value, QWidget* parent, const char* name)
 {
     init();
 }
-
-#include "vllineedit.moc"

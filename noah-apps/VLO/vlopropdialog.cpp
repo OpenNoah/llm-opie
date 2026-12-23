@@ -4,9 +4,10 @@
  *
  * Verification: checked against the disassembly only (first pass). */
 
+#include <qfile.h>
+#include "vlodotlamphouse.h"
 #include "vlopropdialog.h"
 #include "vloutensil.h"
-#include "vlodotlamphouse.h"
 #include "vlolightbeam.h"
 #include "vlolightobject.h"
 #include "vlorealconcave.h"
@@ -43,7 +44,6 @@ const char* tabItem_DongHua[4] = {
 };
 const char* comboboxItem_YiDongDongHua[3] = { "\xb5\xa5\xcf\xf2" /* GBK "单向" */, "\xcb\xab\xcf\xf2" /* GBK "双向" */, "\xd2\xbb\xb4\xce" /* GBK "一次" */ };
 
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 /* The gap between two rows. Never written, so GCC replaces it by 3, but only
  * after it has folded the expressions ((h + gap) * 2 stays undistributed). */
 static int s_iRowGap = 3;
@@ -121,7 +121,8 @@ bool vloPropDialog::IsNumeric(QString& s)
 /* Uncalled; its name is not in the binary. */
 QString vloPropDialog::lineText()
 {
-    return m_editLineText->text();
+    const QString& s = m_editLineText->text();
+    return s;
 }
 
 void vloPropDialog::vloSetCaption()
@@ -764,9 +765,8 @@ void vloPropDialog::loadData()
             QStringList list;
             list.clear();
             list = ((VLODotLampHouse*)m_pUtensil)->getLightAngle();
-            /* both unsigned in the vendor (the loop exit and list-walk compares) */
-            uint n = list.count();
-            uint i;
+            int n = list.count();
+            int i;
             for (i = 0; i < n; i++)
                 m_mleAngle->insertLine(list[i], i);
             /* the editor's initial empty line, now last */
@@ -966,6 +966,7 @@ bool vloPropDialog::saveData()
         }
         if (m_editLightNum) {
             QString s = m_editLightNum->text().stripWhiteSpace();
+            /* the vendor compares signed here (blez); no difference below 2^30 characters */
             for (uint i = 0; i < s.length(); i++) {
                 if (s.at(i) < '0' || s.at(i) > '9') {
                     NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
@@ -1291,5 +1292,3 @@ vloPropDialog::vloPropDialog(VLOUtensil* utensil, QWidget* parent, const char* n
         loadData();
     }
 }
-
-#include "vlopropdialog.moc"

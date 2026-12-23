@@ -4,3 +4,4 @@
 !Makefile
 !*.cpp
 !*.h
+moc_*.cpp

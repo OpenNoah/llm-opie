@@ -12,7 +12,6 @@
 #include <math.h>
 
 int VLOIdealConvex::s_iNum = 0;                 /* 0x5d76f0 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLOIdealConvex::deleteKernelObjects()
 {

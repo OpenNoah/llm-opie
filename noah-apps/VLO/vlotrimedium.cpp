@@ -13,7 +13,6 @@
 #include <stdlib.h>
 
 int VLOTriMedium::s_iNum = 0;                   /* 0x5d76c0 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 QPoint VLOTriMedium::getSomePoint(int i)
 {

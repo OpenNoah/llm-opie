@@ -11,7 +11,6 @@
 #include <stdlib.h>
 
 int VLOSquMedium::s_iNum = 0;                   /* 0x5d76b0 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 bool VLOSquMedium::containsPoint(int x, int y) const
 {
@@ -19,119 +18,25 @@ bool VLOSquMedium::containsPoint(int x, int y) const
         && y >= m_rect.top() && y <= m_rect.bottom();
 }
 
-void VLOSquMedium::deleteKernelObjects()
+void VLOSquMedium::endMoveSelectedPart(int dx, int dy)
 {
-    VLOKernel::delLines(this);
-    VLOKernel::commit();
-}
-
-void VLOSquMedium::drawControlPoints(QPainter& p)
-{
-    int len = CONTROL_RECT_SIDE_LEN;
-    drawControlSquare(p, m_rect.topLeft(), m_iSelectPart == 1, len);
-    drawControlSquare(p, m_rect.topRight(), m_iSelectPart == 2, len);
-    drawControlSquare(p, m_rect.bottomLeft(), m_iSelectPart == 3, len);
-    drawControlSquare(p, m_rect.bottomRight(), m_iSelectPart == 4, len);
-}
-
-/* The outline shown while the pen drags out a new one. */
-void VLOSquMedium::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
-{
-    QRect r(p1, p2);
-    p.drawRect(r.x(), r.y(), r.width(), r.height());
-}
-
-/* Normalises the corners, then draws the outline into m_pImage. */
-void VLOSquMedium::redraw()
-{
-    if (m_point2.x() < m_point1.x()) {
-        int t = m_point2.x();
-        m_point2.setX(m_point1.x());
-        m_point1.setX(t);
+    if (m_iSelectPart == 1) {
+        m_point1.setY(m_point1.y() + dy);
+        m_point1.setX(m_point1.x() + dx);
+    } else if (m_iSelectPart == 2) {
+        m_point2.setX(m_point2.x() + dx);
+        m_point1.setY(m_point1.y() + dy);
+    } else if (m_iSelectPart == 3) {
+        m_point1.setX(m_point1.x() + dx);
+        m_point2.setY(m_point2.y() + dy);
+    } else if (m_iSelectPart == 4) {
+        m_point2.setX(m_point2.x() + dx);
+        m_point2.setY(m_point2.y() + dy);
     }
-    if (m_point2.y() < m_point1.y()) {
-        int t = m_point2.y();
-        m_point2.setY(m_point1.y());
-        m_point1.setY(t);
-    }
-    QRect r(m_point1, m_point2);
-    QPixmap pix(QSize(r.width(), r.height()));
-    QPainter p(&pix);
-    p.setPen(QPen(m_lineColor, m_iLineWidth));
-    p.drawRect(0, 0, r.width(), r.height());
-    p.end();
-    *m_pImage = pix;
-    m_pImage->setAlphaBuffer(true);
-    m_rect = r;
-}
-
-void VLOSquMedium::init()
-{
-    m_line[0] = new VLOKernelLineData;
-    m_line[1] = new VLOKernelLineData;
-    m_line[2] = new VLOKernelLineData;
-    m_line[3] = new VLOKernelLineData;
-}
-
-VLOSquMedium::~VLOSquMedium()
-{
-    s_iNum--;
-    deleteKernelObjects();
-    if (m_line[0]) {
-        delete m_line[0];
-        m_line[0] = 0;
-    }
-    if (m_line[1]) {
-        delete m_line[1];
-        m_line[1] = 0;
-    }
-    if (m_line[2]) {
-        delete m_line[2];
-        m_line[2] = 0;
-    }
-    if (m_line[3]) {
-        delete m_line[3];
-        m_line[3] = 0;
-    }
-}
-
-VLOSquMedium::VLOSquMedium()
-    : VLOUtensil(UT_SQU_MEDIUM)
-{
-    s_iNum++;
-    init();
-}
-
-VLOSquMedium::VLOSquMedium(const QPoint& p1, const QPoint& p2)
-    : VLOUtensil(UT_SQU_MEDIUM)
-{
-    s_iNum++;
-    setPoint1(p1);
-    setPoint2(p2);
-    init();
-}
-
-void VLOSquMedium::modifyKernelObjects()
-{
-    int x1 = m_point1.x(), y1 = m_point1.y();
-    int x2 = m_point2.x(), y2 = m_point2.y();
-    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(x1, y1),
-                         VLOPoint(x1, y2), KLT_REFRACT, 0);
-    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(x1, y1),
-                         VLOPoint(x2, y1), KLT_REFRACT, 0);
-    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(x2, y2),
-                         VLOPoint(x1, y2), KLT_REFRACT, 0);
-    VLOKernelLineData l4(this, 4, m_dRefRatio, VLOPoint(x2, y2),
-                         VLOPoint(x2, y1), KLT_REFRACT, 0);
-    VLOKernel::modifyLine(*m_line[0], l1);
-    VLOKernel::modifyLine(*m_line[1], l2);
-    VLOKernel::modifyLine(*m_line[2], l3);
-    VLOKernel::modifyLine(*m_line[3], l4);
-    *m_line[0] = l1;
-    *m_line[1] = l2;
-    *m_line[2] = l3;
-    *m_line[3] = l4;
-    VLOKernel::commit();
+    QRect r = tryToMoveSelectedPart(dx, dy);
+    QPoint c = r.center();
+    redraw();
+    selectPart(c.x(), c.y());
 }
 
 void VLOSquMedium::addKernelObjects()
@@ -169,25 +74,80 @@ QPoint VLOSquMedium::getSomePoint(int i)
     return pt;
 }
 
-void VLOSquMedium::endMoveSelectedPart(int dx, int dy)
+/* The outline shown while the pen drags out a new one. */
+void VLOSquMedium::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
 {
-    if (m_iSelectPart == 1) {
-        m_point1.setY(m_point1.y() + dy);
-        m_point1.setX(m_point1.x() + dx);
-    } else if (m_iSelectPart == 2) {
-        m_point2.setX(m_point2.x() + dx);
-        m_point1.setY(m_point1.y() + dy);
-    } else if (m_iSelectPart == 3) {
-        m_point1.setX(m_point1.x() + dx);
-        m_point2.setY(m_point2.y() + dy);
-    } else if (m_iSelectPart == 4) {
-        m_point2.setX(m_point2.x() + dx);
-        m_point2.setY(m_point2.y() + dy);
+    QRect r(p1, p2);
+    p.drawRect(r.x(), r.y(), r.width(), r.height());
+}
+
+void VLOSquMedium::modifyKernelObjects()
+{
+    int x1 = m_point1.x(), y1 = m_point1.y();
+    int x2 = m_point2.x(), y2 = m_point2.y();
+    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(x1, y1),
+                         VLOPoint(x1, y2), KLT_REFRACT, 0);
+    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(x1, y1),
+                         VLOPoint(x2, y1), KLT_REFRACT, 0);
+    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(x2, y2),
+                         VLOPoint(x1, y2), KLT_REFRACT, 0);
+    VLOKernelLineData l4(this, 4, m_dRefRatio, VLOPoint(x2, y2),
+                         VLOPoint(x2, y1), KLT_REFRACT, 0);
+    VLOKernel::modifyLine(*m_line[0], l1);
+    VLOKernel::modifyLine(*m_line[1], l2);
+    VLOKernel::modifyLine(*m_line[2], l3);
+    VLOKernel::modifyLine(*m_line[3], l4);
+    *m_line[0] = l1;
+    *m_line[1] = l2;
+    *m_line[2] = l3;
+    *m_line[3] = l4;
+    VLOKernel::commit();
+}
+
+void VLOSquMedium::init()
+{
+    m_line[0] = new VLOKernelLineData;
+    m_line[1] = new VLOKernelLineData;
+    m_line[2] = new VLOKernelLineData;
+    m_line[3] = new VLOKernelLineData;
+}
+
+VLOSquMedium::~VLOSquMedium()
+{
+    s_iNum--;
+    deleteKernelObjects();
+    if (m_line[0]) {
+        delete m_line[0];
+        m_line[0] = 0;
     }
-    QRect r = tryToMoveSelectedPart(dx, dy);
-    QPoint c = r.center();
-    redraw();
-    selectPart(c.x(), c.y());
+    if (m_line[1]) {
+        delete m_line[1];
+        m_line[1] = 0;
+    }
+    if (m_line[2]) {
+        delete m_line[2];
+        m_line[2] = 0;
+    }
+    if (m_line[3]) {
+        delete m_line[3];
+        m_line[3] = 0;
+    }
+}
+
+void VLOSquMedium::drawControlPoints(QPainter& p)
+{
+    int len = CONTROL_RECT_SIDE_LEN;
+    drawControlSquare(p, m_rect.topLeft(), m_iSelectPart == 1, len);
+    drawControlSquare(p, m_rect.topRight(), m_iSelectPart == 2, len);
+    drawControlSquare(p, m_rect.bottomLeft(), m_iSelectPart == 3, len);
+    drawControlSquare(p, m_rect.bottomRight(), m_iSelectPart == 4, len);
+}
+
+VLOSquMedium::VLOSquMedium()
+    : VLOUtensil(UT_SQU_MEDIUM)
+{
+    s_iNum++;
+    init();
 }
 
 QRect VLOSquMedium::tryToMoveSelectedPart(int dx, int dy)
@@ -201,6 +161,39 @@ QRect VLOSquMedium::tryToMoveSelectedPart(int dx, int dy)
     if (m_iSelectPart == 4)
         return controlRect(QPoint(m_rect.right() + dx, m_rect.bottom() + dy), CONTROL_RECT_SIDE_LEN);
     return QRect();
+}
+
+/* Normalises the corners, then draws the outline into m_pImage. */
+void VLOSquMedium::redraw()
+{
+    if (m_point2.x() < m_point1.x()) {
+        int t = m_point2.x();
+        m_point2.setX(m_point1.x());
+        m_point1.setX(t);
+    }
+    if (m_point2.y() < m_point1.y()) {
+        int t = m_point2.y();
+        m_point2.setY(m_point1.y());
+        m_point1.setY(t);
+    }
+    QRect r(m_point1, m_point2);
+    QPixmap pix(QSize(r.width(), r.height()));
+    QPainter p(&pix);
+    p.setPen(QPen(m_lineColor, m_iLineWidth));
+    p.drawRect(0, 0, r.width(), r.height());
+    p.end();
+    *m_pImage = pix;
+    m_pImage->setAlphaBuffer(true);
+    m_rect = r;
+}
+
+VLOSquMedium::VLOSquMedium(const QPoint& p1, const QPoint& p2)
+    : VLOUtensil(UT_SQU_MEDIUM)
+{
+    s_iNum++;
+    setPoint1(p1);
+    setPoint2(p2);
+    init();
 }
 
 int VLOSquMedium::selectPart(int x, int y)
@@ -224,4 +217,10 @@ int VLOSquMedium::selectPart(int x, int y)
     }
     m_iSelectPart = 0;
     return 0;
+}
+
+void VLOSquMedium::deleteKernelObjects()
+{
+    VLOKernel::delLines(this);
+    VLOKernel::commit();
 }

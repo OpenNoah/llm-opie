@@ -117,6 +117,7 @@
 
 #include "nmqwidget.h"
 #include "mytoolbar.h"
+#include "nk2pub.h"
 
 class NK2SkinButton;
 class QBoxLayout;
@@ -170,6 +171,7 @@ public:
     void resetCaption();
     void setCentralWidget(QWidget *);   /* vendor: unsymbolized @0x455640 */
     MyToolBar *customBar() const;       /* vendor: unsymbolized @0x4554d0 */
+    bool taskbarIsVisible();     /* uncalled in VLO; NK2Window and NK2Dialog have it too */
     void setQuitOnEsc();                /* uncalled; name ours */
     void setChildNo(QObject* o, int no); /* uncalled; name ours */
     int exec(bool maximized);          /* uncalled; name ours */

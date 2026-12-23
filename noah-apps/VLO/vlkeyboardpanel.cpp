@@ -7,7 +7,8 @@
 #include <qapplication.h>
 #include <qpainter.h>
 
-extern QPixmap nk2LoadPixmap(const QString&);
+extern QPixmap nk2LoadPixmap(const QString&);   /* nk2pub.cpp */
+
 
 /* The key areas, built by the TU's static initialiser 0x4C0128 into
  * .bss 0x647CD0: 1..9, 0 and Return on the top row; E + - . Delete
@@ -118,9 +119,10 @@ void VLKeyboardPanel::mousePressEvent(QMouseEvent* e)
     QPoint pt = e->pos();
     for (int i = 0; i < 18; i++) {
         if (s_keyRects[i].contains(pt, true)) {
-            m_state = 1;
             m_keyRect = s_keyRects[i];
-            update(m_keyRect);
+            int x = m_keyRect.x(), y = m_keyRect.y(), w = m_keyRect.width(), h = m_keyRect.height();
+            m_state = 1;
+            update(x, y, w, h);
             m_key = s_keys[i];
             if (m_key != Key_Return)
                 postKeyEvent(QEvent::KeyPress);
@@ -143,5 +145,3 @@ VLKeyboardPanel::VLKeyboardPanel(QWidget* parent, const char* name)
 {
     initUI();
 }
-
-#include "vlkeyboardpanel.moc"

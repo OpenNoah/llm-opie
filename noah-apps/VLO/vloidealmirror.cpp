@@ -10,38 +10,24 @@
 #include <stdlib.h>
 #include <math.h>
 
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* The subclasses draw. */
 void VLOIdealMirror::redraw()
 {
 }
 
-QPoint VLOIdealMirror::getSomePoint(int i)
-{
-    QPoint pt;
-    if (i == 1)
-        pt = m_point1;
-    else if (i == 2)
-        pt = m_point2;
-    return pt;
-}
-
-void VLOIdealMirror::drawControlPoints(QPainter& p)
-{
-    int len = CONTROL_RECT_SIDE_LEN;
-    drawControlSquare(p, m_point1, m_iSelectPart == 1, len);
-    drawControlSquare(p, m_point2, m_iSelectPart == 2, len);
-}
-
-/* The line shown while the pen drags out a new one. */
-void VLOIdealMirror::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
-{
-    p.drawLine(p1.x(), p1.y(), p2.x(), p2.y());
-}
-
 VLOIdealMirror::~VLOIdealMirror()
 {
+}
+
+/* A hit is inside the thin ellipse about the two ends. */
+bool VLOIdealMirror::containsPoint(int x, int y) const
+{
+    int d1 = (int)sqrt(((double)x - (double)m_point1.x()) * ((double)x - (double)m_point1.x())
+                       + ((double)y - (double)m_point1.y()) * ((double)y - (double)m_point1.y()));
+    int d2 = (int)sqrt(((double)x - (double)m_point2.x()) * ((double)x - (double)m_point2.x())
+                       + ((double)y - (double)m_point2.y()) * ((double)y - (double)m_point2.y()));
+    return d1 + d2 <= m_iHitLen;
 }
 
 VLOIdealMirror::VLOIdealMirror(UTENSIL_TYPE type)
@@ -62,18 +48,6 @@ void VLOIdealMirror::endMoveSelectedPart(int dx, int dy)
     redraw();
 }
 
-/* Vendor quirk kept: with no part selected the rectangle is centred on
- * (dx, dy) itself. */
-QRect VLOIdealMirror::tryToMoveSelectedPart(int dx, int dy)
-{
-    QPoint pt(dx, dy);
-    if (m_iSelectPart == 1)
-        pt += m_point1;
-    else if (m_iSelectPart == 2)
-        pt += m_point2;
-    return controlRect(pt, CONTROL_RECT_SIDE_LEN);
-}
-
 int VLOIdealMirror::selectPart(int x, int y)
 {
     int len = CONTROL_RECT_SIDE_LEN;
@@ -89,12 +63,41 @@ int VLOIdealMirror::selectPart(int x, int y)
     return 0;
 }
 
-/* A hit is inside the thin ellipse about the two ends. */
-bool VLOIdealMirror::containsPoint(int x, int y) const
+QPoint VLOIdealMirror::getSomePoint(int i)
 {
-    int d1 = (int)sqrt(((double)x - (double)m_point1.x()) * ((double)x - (double)m_point1.x())
-                       + ((double)y - (double)m_point1.y()) * ((double)y - (double)m_point1.y()));
-    int d2 = (int)sqrt(((double)x - (double)m_point2.x()) * ((double)x - (double)m_point2.x())
-                       + ((double)y - (double)m_point2.y()) * ((double)y - (double)m_point2.y()));
-    return d1 + d2 <= m_iHitLen;
+    QPoint pt;
+    switch (i) {
+    case 1:
+        pt = m_point1;
+        break;
+    case 2:
+        pt = m_point2;
+        break;
+    }
+    return pt;
+}
+
+void VLOIdealMirror::drawControlPoints(QPainter& p)
+{
+    int len = CONTROL_RECT_SIDE_LEN;
+    drawControlSquare(p, m_point1, m_iSelectPart == 1, len);
+    drawControlSquare(p, m_point2, m_iSelectPart == 2, len);
+}
+
+/* The line shown while the pen drags out a new one. */
+void VLOIdealMirror::drawReadyGraph(QPainter& p, const QPoint& p1, const QPoint& p2)
+{
+    p.drawLine(p1.x(), p1.y(), p2.x(), p2.y());
+}
+
+/* Vendor quirk kept: with no part selected the rectangle is centred on
+ * (dx, dy) itself. */
+QRect VLOIdealMirror::tryToMoveSelectedPart(int dx, int dy)
+{
+    QPoint pt(dx, dy);
+    if (m_iSelectPart == 1)
+        pt += m_point1;
+    else if (m_iSelectPart == 2)
+        pt += m_point2;
+    return controlRect(pt, CONTROL_RECT_SIDE_LEN);
 }

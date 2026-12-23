@@ -28,6 +28,8 @@
 
 #include <string.h>   /* strcmp */
 
+static QString s_nk2sep = "  ";   /* unused, as in nk2dialog.cpp */
+
 /* ------------------------------------------------------------------ */
 /* construction / destruction */
 /* ------------------------------------------------------------------ */
@@ -253,17 +255,15 @@ void NK2Widget::ButtonClicked(WindowDecorationInterface::Button b)
 
 int NK2Widget::GetButtonWidth(WindowDecorationInterface::Button b)
 {
-    /* vendor @0x455a88 (288 B — NK2Dialog's 288): custom path only when
-     * customButtons > 0 and the button is in range and the skin button +
-     * its normal pixmap exist (the vendor reads the width as
-     * [[pm+12]+4] — approximated as QPixmap::width()). Otherwise delegate. */
-    if (GetCustomButtons() > 0 && (unsigned)(b - 4) < 16) {
-        NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
-        if (btn) {
-            QPixmap* pm = btn->pixmap(NK2SkinButton::ES_State0);
-            if (pm)
-                return pm->width();   /* no isNull() test: a null pixmap gives 0 */
-        }
+    if (GetCustomButtons() <= 0)
+        return NMTitleButtonsInterface::GetButtonWidth(b);
+    if ((unsigned)(b - 4) >= 16)
+        return NMTitleButtonsInterface::GetButtonWidth(b);
+    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
+    if (btn) {
+        QPixmap* pm = btn->pixmap(NK2SkinButton::ES_State0);
+        if (pm)
+            return pm->width();
     }
     return NMTitleButtonsInterface::GetButtonWidth(b);
 }
@@ -390,6 +390,11 @@ void NK2Widget::hide()
 /* misc */
 /* ------------------------------------------------------------------ */
 
+bool NK2Widget::taskbarIsVisible()
+{
+    return (m_flags & 1) == 0;
+}
+
 void NK2Widget::setCentralWidget(QWidget *w)
 {
     /* vendor: UNSYMBOLIZED @0x455640 (248 B — NK2Window's unsymbolized
@@ -438,5 +443,3 @@ int NK2Widget::exec(bool maximized)
     }
     return m_execResult;
 }
-
-#include "nk2widget.moc"

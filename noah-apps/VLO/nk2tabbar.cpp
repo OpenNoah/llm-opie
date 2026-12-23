@@ -8,14 +8,12 @@
  * follows that layout; on its own it changes no generated code. */
 
 #include "nk2tabbar.h"
-#include "nk2tabbar.moc"
 #include <qevent.h>
 #include <qpainter.h>   /* QPainter — NK2TabButton::drawButton (round 8al) */
 #include <qfont.h>      /* QFont — NK2TabItem::paintEvent (round 8eR) */
 
-extern QPixmap nk2LoadPixmap(const QString&);
-    /* nk2messagebox.cpp @0x5222f0-family — PICS_PATH + name + ".png"
-     * (the png→bmp chain, 8r note) */
+extern QPixmap nk2LoadPixmap(const QString&);   /* nk2pub.cpp */
+
 
 /* ------------------------------------------------------------------ */
 /* NK2TabBar                                                           */
@@ -130,14 +128,6 @@ NK2TabBar::~NK2TabBar()
      * viewport via addChild — the whole widget tree goes with it);
      * operator delete @0x45a5bc. ALL automatic in C++ (the members +
      * the QObject children) — the empty body stands. */
-}
-
-int NK2TabBar::count()
-{
-    return m_count208;   /* vendor @0x4588b8: `lw v0,208(a0)` — NON-const
-                            (the 8eR fix: the 8k `const` mangled ours
-                            `_ZNK...` — a mismatch vs the vendor's
-                            `_ZN9NK2TabBar5countEv`) */
 }
 
 void NK2TabBar::insertItem(NK2TabItem* item)
@@ -261,13 +251,6 @@ void NK2TabBar::rightbtnClicked()
     rightKeyPress();
 }
 
-void NK2TabBar::selectionChanged(int item)
-{
-    /* vendor @0x4589c0 (28 B): the tail setCurrentItem via
-     * [gp-28416]. */
-    setCurrentItem(item);
-}
-
 void NK2TabBar::leftKeyPress()
 {
     /* as rightKeyPress: m_cur240 is updated before selected() */
@@ -316,12 +299,29 @@ void NK2TabBar::rightKeyPress()
     }
 }
 
-void NK2TabBar::keyPressEvent(QKeyEvent* e)
+bool NK2TabBar::flag160() const
 {
-    /* vendor @0x4588c4 (28 B): the PURE tail QWidget::keyPressEvent
-     * via [0x646fc0] (runtime-probed: 0x2ba5ea1c = libqte 0x2eca1c =
-     * QWidget::keyPressEvent+0) — a placeholder override. */
-    QWidget::keyPressEvent(e);
+    return m_b160;
+}
+
+bool NK2TabBar::flag161() const
+{
+    return m_b161;
+}
+
+void NK2TabBar::setFlag160(bool b)
+{
+    m_b160 = b;
+}
+
+void NK2TabBar::setFlag161(bool b)
+{
+    m_b161 = b;
+}
+
+void NK2TabBar::setSpacing(int n)
+{
+    m_x164 = n;
 }
 
 void NK2TabBar::focusInEvent(QFocusEvent* e)
@@ -330,4 +330,41 @@ void NK2TabBar::focusInEvent(QFocusEvent* e)
      * via [0x646c3c] (runtime-probed: 0x2ba5b32c = libqte 0x2e932c =
      * QWidget::focusInEvent+0). */
     QWidget::focusInEvent(e);
+}
+
+void NK2TabBar::setVisibleCount(int n)
+{
+    m_gate168 = n;
+}
+
+void NK2TabBar::selectionChanged(int item)
+{
+    /* vendor @0x4589c0 (28 B): the tail setCurrentItem via
+     * [gp-28416]. */
+    setCurrentItem(item);
+}
+
+int NK2TabBar::count()
+{
+    return m_count208;   /* vendor @0x4588b8: `lw v0,208(a0)` — NON-const
+                            (the 8eR fix: the 8k `const` mangled ours
+                            `_ZNK...` — a mismatch vs the vendor's
+                            `_ZN9NK2TabBar5countEv`) */
+}
+
+void NK2TabBar::keyPressEvent(QKeyEvent* e)
+{
+    /* vendor @0x4588c4 (28 B): the PURE tail QWidget::keyPressEvent
+     * via [0x646fc0] (runtime-probed: 0x2ba5ea1c = libqte 0x2eca1c =
+     * QWidget::keyPressEvent+0) — a placeholder override. */
+    QWidget::keyPressEvent(e);
+}
+
+/* Scrolls so that the current item is the last one shown. */
+void NK2TabBar::showLast()
+{
+    if (m_gate168 < m_count208 && m_gate168 < m_count208 - m_edge192) {
+        m_edge192 = m_cur240 - m_gate168 + 1;
+        reNew();
+    }
 }

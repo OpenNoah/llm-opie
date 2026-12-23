@@ -45,6 +45,9 @@ private slots:
 
 public:
     void setInputDouble();
+    /* uncalled in VLO, names ours */
+    void setInputInt();
+    void setInputRange(double min, double max);
 
 private:
     void init();

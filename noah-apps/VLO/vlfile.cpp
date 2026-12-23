@@ -30,6 +30,7 @@
  */
 
 #include <qstringlist.h>
+#include "nk2pub.h"
 #include <qfile.h>
 #include <qtextstream.h>
 #include <qtextcodec.h>
@@ -48,7 +49,6 @@
 /* The nk2public picture directory (0x647E40, local). Initialised first:
  * the vendor's static initialiser builds it before the framework
  * globals (each nk2public-using TU has its own copy). Unused here. */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* ------------------------------------------------------------------ */
 /* framework globals: the vendor dynsym cluster @0x647e10-0x647e3c
@@ -91,6 +91,13 @@ QStringList* getRecentList()          /* @0x4c26a0 — returns &s_recentList */
     return &s_recentList;
 }
 
+void createMountRoot()                /* @0x4c281c */
+{
+    char buf[500];      /* as in cleanMountNode */
+    sprintf(buf, "mkdir -p %s", gs_isonode.latin1());
+    system(buf);
+}
+
 void losetuploop()                    /* @0x4c26b8 — detach loop devices 0..7 */
 {
     char buf[500];      /* the vendor frame (552 B) fits 500 (2026-12-20) */
@@ -111,11 +118,9 @@ void cleanMountNode()                 /* @0x4c2744 */
     losetuploop();
 }
 
-void createMountRoot()                /* @0x4c281c */
+void saveRecentToFile()               /* @0x4c2b74 */
 {
-    char buf[500];      /* as in cleanMountNode */
-    sprintf(buf, "mkdir -p %s", gs_isonode.latin1());
-    system(buf);
+    saveDataToFile(CONFIG_PATH + gs_Recent, s_recentList);
 }
 
 void readRecentFromFile()             /* @0x4c2890 */
@@ -125,11 +130,6 @@ void readRecentFromFile()             /* @0x4c2890 */
      * call duplicated the recent entries (2026-12-18, Ghidra + objdump). */
     s_recentList.clear();
     readDataFromFile(CONFIG_PATH + gs_Recent, s_recentList);
-}
-
-void saveRecentToFile()               /* @0x4c2b74 */
-{
-    saveDataToFile(CONFIG_PATH + gs_Recent, s_recentList);
 }
 
 /* ------------------------------------------------------------------ */

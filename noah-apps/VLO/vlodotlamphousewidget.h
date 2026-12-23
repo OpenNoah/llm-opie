@@ -18,6 +18,7 @@
 
 #include <qwidget.h>
 #include <qpixmap.h>
+#include "nk2pub.h"
 
 class QLabel;
 class NK2SkinButton;

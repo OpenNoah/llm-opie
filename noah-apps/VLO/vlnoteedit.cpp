@@ -3,7 +3,10 @@
  *
  * Verification: checked against the disassembly only; never run. */
 
+#include <qpe/global.h>
 #include "vlnoteedit.h"
+#include <qlayout.h>
+#include <qmessagebox.h>
 #include "vlcolorlabel.h"
 #include "nk2messagebox.h"
 #include <qgroupbox.h>
@@ -90,5 +93,3 @@ void VLNoteEdit::saveData()
         m_lines.append(m_edit->textLine(i));
     accept();
 }
-
-#include "vlnoteedit.moc"

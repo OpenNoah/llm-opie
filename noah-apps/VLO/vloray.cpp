@@ -8,6 +8,7 @@
  *
  * Verification: checked against the disassembly only. */
 
+#include <qapplication.h>
 #include "vloray.h"
 #include "vlokernel.h"
 #include <qpainter.h>
@@ -16,7 +17,6 @@
 #include <math.h>
 
 int VLORay::s_iNum = 0;                         /* 0x5d7770 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLORay::deleteKernelObjects()
 {
@@ -47,7 +47,7 @@ VLORay::VLORay()
 
 void VLORay::addKernelObjects()
 {
-    double a = vloAngle(m_point1.x(), m_point1.y(), m_point2.x(), m_point2.y());
+    double a = vloAngle(m_point1, m_point2);
     VLOKernelLightData d(this, 1, m_dRefRatioMul, VLOPoint(m_point2), a,
                          VLOPoint(m_point1));
     VLOKernel::addLight(d);

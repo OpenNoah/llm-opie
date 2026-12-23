@@ -12,9 +12,9 @@
 #include <qpointarray.h>
 #include <stdlib.h>
 #include <math.h>
+#include <qlayout.h>
 
 int VLORealConcave::s_iNum = 0;                 /* 0x5d76e0 */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 void VLORealConcave::deleteKernelObjects()
 {
@@ -139,9 +139,9 @@ void VLORealConcave::saveDataToStringList(QStringList& list)
  * canvas. */
 void VLORealConcave::redraw()
 {
-    double half = (m_dAngle2 - m_dAngle1) * PI / 180 / 2;
     double dist = m_dRadius + m_iThick;
     double mid = (m_dAngle1 + m_dAngle2) / 2;
+    double half = (m_dAngle2 - m_dAngle1) * PI / 180 / 2;
     double halfChord = sin(half) * m_dRadius;
     int n = (int)sqrt(dist * dist + halfChord * halfChord);
     QRect r(0, 0, n * 2, n * 2);
@@ -153,19 +153,20 @@ void VLORealConcave::redraw()
     p.setPen(QPen(m_lineColor, m_iLineWidth));
     p.drawArc(arc.x(), arc.y(), arc.width(), arc.height(),
               (int)(m_dAngle1 * 16), (int)((m_dAngle2 - m_dAngle1) * 16));
+    int x1, y1, x2, y2, bx, by, ex, ey;
     double a1 = m_dAngle1 * (PI / 180);
     double a2 = m_dAngle2 * (PI / 180);
-    int x1 = (int)(c.x() + m_dRadius * cos(a1));
-    int y1 = (int)(c.y() - m_dRadius * sin(a1));
-    int x2 = (int)(c.x() + m_dRadius * cos(a2));
-    int y2 = (int)(c.y() - m_dRadius * sin(a2));
+    x1 = (int)(c.x() + m_dRadius * cos(a1));
+    y1 = (int)(c.y() - m_dRadius * sin(a1));
+    x2 = (int)(c.x() + m_dRadius * cos(a2));
+    y2 = (int)(c.y() - m_dRadius * sin(a2));
     double delta = atan(halfChord / dist) * 180 / PI;
     double b = (mid - delta) * (PI / 180);
     double e = (mid + delta) * (PI / 180);
-    int bx = (int)(c.x() + n * cos(b));
-    int by = (int)(c.y() - n * sin(b));
-    int ex = (int)(c.x() + n * cos(e));
-    int ey = (int)(c.y() - n * sin(e));
+    bx = (int)(c.x() + n * cos(b));
+    by = (int)(c.y() - n * sin(b));
+    ex = (int)(c.x() + n * cos(e));
+    ey = (int)(c.y() - n * sin(e));
     p.moveTo(x1, y1);
     p.lineTo(bx, by);
     p.lineTo(ex, ey);

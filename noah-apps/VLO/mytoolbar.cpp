@@ -31,90 +31,23 @@ MyToolBar::~MyToolBar()
     }
 }
 
-/* init @0x45f088: m_flag153=0 (byte), m_canAddCustom=0 (int), and
- * m_childList = new QObjectList — the vendor: new(32) + QGList::QGList() +
- * the _ZTV11QObjectList vptr (@0x63c890). */
-void MyToolBar::init()
+/* buttonChildNum @0x45fac0 (380 B): the same walk, counting the matches. */
+int MyToolBar::buttonChildNum()
 {
-    m_flag153 = 0;
-    m_canAddCustom = 0;
-    m_childList = new QObjectList;
-    m_childList->setAutoDelete(FALSE);   /* vendor @0x45f0e4 (already FALSE) */
-}
-
-/* setCanAddCustom @0x45f080 (8 B — the tail-store form): m_canAddCustom = i. */
-void MyToolBar::setCanAddCustom(int i)
-{
-    m_canAddCustom = i;
-}
-
-/* childEvent @0x45f4fc (380 B): the vendor's first action is the base call
- * QObject::childEvent(e) through the global GOT entry 0x64686c (0 in the file,
- * bound by ld.so; resolved in round 8eQ; header corrected 2026-12-18; it is a
- * no-op in Qt 2.3). Then: for ChildInserted(70)/
- * ChildRemoved(71), if the event's child isWidgetType && parent==this &&
- * className=="NK2SkinButton", emit widgetChildInserted / widgetChildRemoved.
- * (The vendor reads the raw [child+4]&2 isWidget / [child+12] parentObj /
- * vtable[5] className; the skeleton uses the public isWidgetType()/parent()/
- * className() — equivalent.) */
-void MyToolBar::childEvent(QChildEvent *e)
-{
-    if (!e)
-        return;
-    QObject::childEvent(e);   /* vendor base call via GOT 0x64686c (no-op in Qt 2.3) */
-    /* the vendor repeats the child checks in each arm (0x45f568 /
-     * 0x45f5f8) */
-    if (e->type() == QEvent::ChildInserted) {
-        QObject *child = e->child();
-        if (child && child->isWidgetType() && child->parent() == this
-            && strcmp("NK2SkinButton", child->className()) == 0)
-            widgetChildInserted((QWidget *)child);
-    } else if (e->type() == QEvent::ChildRemoved) {
-        QObject *child = e->child();
-        if (child && child->isWidgetType() && child->parent() == this
-            && strcmp("NK2SkinButton", child->className()) == 0)
-            widgetChildRemoved((QWidget *)child);
-    }
-}
-
-/* Uncalled in VLO (np1380 0x45C988, 412 B; no caller, so no dynamic
- * symbol; the name is ours): the first child not in m_childList.
- * Vendor bug, kept: the inner iterator is never reset (the vendor calls
- * m_childList->first(), which moves the list's own cursor, not it2), so
- * only the first child is checked; if it is listed, the second child is
- * returned unchecked. */
-QObject *MyToolBar::newChild()
-{
-    QObjectListIt it(*children());
-    QObjectListIt it2(*m_childList);
-    QObject *c;
-    while ((c = it.current()) != 0) {
+    const QObjectList *list = children();
+    if (!list)
+        return 0;
+    QObjectListIt it(*list);
+    QObject *item;
+    int count = 0;
+    while ((item = it.current())) {
         ++it;
-        m_childList->first();
-        QObject *o;
-        while ((o = it2.current()) != 0) {
-            ++it2;
-            if (o == c)
-                break;
-        }
-        if (!o)
-            return c;
+        if (item->isWidgetType()
+            && !((QWidget *)item)->isHidden()
+            && strcmp("NK2SkinButton", item->className()) == 0)
+            count++;
     }
-    return 0;
-}
-
-/* Uncalled in VLO (np1380 0x45CB24, 280 B; the name is ours): m_childList
- * becomes the current widget children. */
-void MyToolBar::saveChildren()
-{
-    QObjectListIt it(*children());
-    m_childList->clear();
-    QObject *o;
-    while ((o = it.current()) != 0) {
-        ++it;
-        if (o->isWidgetType())
-            m_childList->append(o);
-    }
+    return count;
 }
 
 /* The shared filter: the vendor's childButton/buttonChildNum walk
@@ -148,23 +81,90 @@ NK2SkinButton *MyToolBar::childButton(int no)
     return 0;
 }
 
-/* buttonChildNum @0x45fac0 (380 B): the same walk, counting the matches. */
-int MyToolBar::buttonChildNum()
+/* Uncalled in VLO (np1380 0x45CB24, 280 B; the name is ours): m_childList
+ * becomes the current widget children. */
+void MyToolBar::saveChildren()
 {
-    const QObjectList *list = children();
-    if (!list)
-        return 0;
-    QObjectListIt it(*list);
-    QObject *item;
-    int count = 0;
-    while ((item = it.current())) {
+    QObjectListIt it(*children());
+    m_childList->clear();
+    QObject *o;
+    while ((o = it.current()) != 0) {
         ++it;
-        if (item->isWidgetType()
-            && !((QWidget *)item)->isHidden()
-            && strcmp("NK2SkinButton", item->className()) == 0)
-            count++;
+        if (o->isWidgetType())
+            m_childList->append(o);
     }
-    return count;
+}
+
+/* Uncalled in VLO (np1380 0x45C988, 412 B; no caller, so no dynamic
+ * symbol; the name is ours): the first child not in m_childList.
+ * Vendor bug, kept: the inner iterator is never reset (the vendor calls
+ * m_childList->first(), which moves the list's own cursor, not it2), so
+ * only the first child is checked; if it is listed, the second child is
+ * returned unchecked. */
+QObject *MyToolBar::newChild()
+{
+    QObjectListIt it(*children());
+    QObjectListIt it2(*m_childList);
+    QObject *c;
+    while ((c = it.current()) != 0) {
+        ++it;
+        m_childList->first();
+        QObject *o;
+        while ((o = it2.current()) != 0) {
+            ++it2;
+            if (o == c)
+                break;
+        }
+        if (!o)
+            return c;
+    }
+    return 0;
+}
+
+/* childEvent @0x45f4fc (380 B): the vendor's first action is the base call
+ * QObject::childEvent(e) through the global GOT entry 0x64686c (0 in the file,
+ * bound by ld.so; resolved in round 8eQ; header corrected 2026-12-18; it is a
+ * no-op in Qt 2.3). Then: for ChildInserted(70)/
+ * ChildRemoved(71), if the event's child isWidgetType && parent==this &&
+ * className=="NK2SkinButton", emit widgetChildInserted / widgetChildRemoved.
+ * (The vendor reads the raw [child+4]&2 isWidget / [child+12] parentObj /
+ * vtable[5] className; the skeleton uses the public isWidgetType()/parent()/
+ * className() — equivalent.) */
+void MyToolBar::childEvent(QChildEvent *e)
+{
+    if (!e)
+        return;
+    QObject::childEvent(e);   /* vendor base call via GOT 0x64686c (no-op in Qt 2.3) */
+    /* the vendor repeats the child checks in each arm (0x45f568 /
+     * 0x45f5f8) */
+    if (e->type() == QEvent::ChildInserted) {
+        QObject *child = e->child();
+        if (child && child->isWidgetType() && child->parent() == this
+            && strcmp("NK2SkinButton", child->className()) == 0)
+            widgetChildInserted((QWidget *)child);
+    } else if (e->type() == QEvent::ChildRemoved) {
+        QObject *child = e->child();
+        if (child && child->isWidgetType() && child->parent() == this
+            && strcmp("NK2SkinButton", child->className()) == 0)
+            widgetChildRemoved((QWidget *)child);
+    }
+}
+
+/* init @0x45f088: m_flag153=0 (byte), m_canAddCustom=0 (int), and
+ * m_childList = new QObjectList — the vendor: new(32) + QGList::QGList() +
+ * the _ZTV11QObjectList vptr (@0x63c890). */
+void MyToolBar::init()
+{
+    m_flag153 = 0;
+    m_canAddCustom = 0;
+    m_childList = new QObjectList;
+    m_childList->setAutoDelete(FALSE);   /* vendor @0x45f0e4 (already FALSE) */
+}
+
+/* setCanAddCustom @0x45f080 (8 B — the tail-store form): m_canAddCustom = i. */
+void MyToolBar::setCanAddCustom(int i)
+{
+    m_canAddCustom = i;
 }
 
 /* setChildNo @0x45fc3c (764 B) — RECONSTRUCTED (round 8eM, §38dw): the
@@ -282,4 +282,3 @@ const int YI_FONT_HEIGHT = 15;
 const int YI_FONT_WIDTH = 21;
 
 /* round 8dY — the .moc include (MOCGROUPS). round 8dZ — the four signals. */
-#include "mytoolbar.moc"

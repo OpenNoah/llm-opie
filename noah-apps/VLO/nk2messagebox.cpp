@@ -12,6 +12,7 @@
  */
 
 #include "nk2messagebox.h"
+#include "nk2pub.h"
 
 #include <qapplication.h>
 #include <qcursor.h>
@@ -31,7 +32,6 @@ int NK2MessageBox::s_iCloseTime = 2000; /* vendor .data 0x6442c0 = 0x7d0
 
 /* nk2public shared pixmap loader @0x4545a4 (2012 B) — forward decl
  * (skeleton body below; init consumes it for "bg_popup_large"). */
-QPixmap nk2LoadPixmap(const QString&);
 /* The About-Qt text: a file static as in Qt's qmessagebox.cpp
  * (translatedTextAboutQt); the vendor does not export it (2026-12-18). */
 static QString* translatedTextAboutQt = 0;
@@ -42,7 +42,6 @@ static QString* translatedTextAboutQt = 0;
  * (57,67)-(261,145) = QRect(57, 67, 205, 79). The picture loader below
  * uses the directory: the earlier constant "/pics/np1000/nk2pub/" came
  * from a qemu probe without OPIEDIR set and dropped the $OPIEDIR prefix. */
-static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 static QRect   s_nk2Rect( 57, 67, 205, 79 );
 
 /* Button label table — vendor .data.rel.ro 0x63c320 (8 entries,
@@ -380,7 +379,7 @@ void NK2MessageBox::setIcon(Icon icon)
  */
 extern QRect qt_maxWindowRect;   /* libqte global (QRect @0x5435d0) */
 
-static const char* kNk2Icon2Xpm[] = {
+static const char* const kNk2Icon2Xpm[] = {
     "32 32 4 1",
     ". c None",
     "a c #ffff00",
@@ -420,7 +419,7 @@ static const char* kNk2Icon2Xpm[] = {
     ".....bbbbbbbbbbbbbbbbbbbbbbbbb..",
 };
 
-static const char* kNk2Icon3Xpm[] = {
+static const char* const kNk2Icon3Xpm[] = {
     "32 32 4 1",
     ". c None",
     "a c #999999",
@@ -466,7 +465,7 @@ static const char* kNk2Icon3Xpm[] = {
  * 0x640000 - 0x3CBC = 0x63C344). Corrected 2026-12-20: this was
  * {"Ignore"} (the label-table entry 8 bytes earlier, 0x63C33C), so our
  * information boxes had no icon. */
-static const char* kNk2Icon1Xpm[] = {
+static const char* const kNk2Icon1Xpm[] = {
     "32 32 5 1",
     ". c None",
     "c c #000000",
@@ -719,45 +718,6 @@ void NK2MessageBox::resizeButtons()
         m_buttons->widgets[i]->resize( maxSize );
 }
 
-/* nk2public shared pixmap loader @0x4545a4 (2012 B) —
- * CALL-FLOW-LEVEL (round 5f). Structure decoded:
- *   pm = QPixmap(name)                       (@0x4545f4, format 0,
- *                                             ColorMode Auto — the
- *                                             sret IS the return
- *                                             buffer)
- *   if (pm has data && data->w) return pm    (@0x454604-0x45461c:
- *                                             [pm+12] = data, [data+4]
- *                                             = w — the isNull pair;
- *                                             valid → 0x4547c0 → 0x454968
- *                                             return)
- *   s = PREFIX + name; s += ".png"           (@0x454624-0x45469c —
- *                                             fromLatin1(".png")
- *                                             @0x5cf500)
- *   pm.load(s) → valid → return              (@0x45479c)
- *   s = PREFIX + name; s += ".bmp"           (@0x4547d8-0x454850 —
- *                                             fromLatin1(".bmp")
- *                                             @0x5d1928)
- *   pm.load(s); return pm                    (@0x454950)
- * PREFIX = the QString global at vendor .bss 0x647a70 (ctor-
- * initialized; runtime probe: UCS-2 "/pics/np1000/nk2pub/", len 20 —
- * the nk2public pixmap directory). */
-
-QPixmap nk2LoadPixmap(const QString& name)
-{
-    /* (2026-12-18) one local reassigned per extension, as in the vendor;
-     * load()'s result is ignored, isNull() decides. */
-    QString file = name;
-    QPixmap pm(file);
-    if (pm.isNull()) {
-        file = s_nk2PicDir + name + ".png";
-        pm.load(file, 0, QPixmap::Auto);
-    }
-    if (pm.isNull()) {     /* a second, separate test (vendor block order) */
-        file = s_nk2PicDir + name + ".bmp";
-        pm.load(file, 0, QPixmap::Auto);
-    }
-    return pm;
-}
 
 /* adjustSize @0x43e7b8 (1084 B) — PENDING [skeleton, virtual
  * override]. Structure decoded (round 5f): a text-metric + style-
@@ -1007,11 +967,12 @@ void NK2MessageBox::keyPressEvent(QKeyEvent* e)
         close(false);
         return;
     }
-    if (e->key() == 0x1000 && m_buttons->escIndex >= 0) {
-        /* no container/widget null checks in the vendor (2026-12-18) */
+    if (e->key() == 0x1000) {
+        if (m_buttons->escIndex >= 0) {
         ((NMPushButton*)m_buttons->widgets[m_buttons->escIndex])->animateClick();
-        e->accept();               /* vendor: [event+20] |= 0x100 */
-        return;
+        e->accept();
+            return;
+        }
     }
     QDialog::keyPressEvent(e);
 }
@@ -1278,4 +1239,3 @@ int NK2MessageBox::query(const QString& caption, const QString& text,
 }
 
 /* ------------------------------------------------------------------ */
-#include "nk2messagebox.moc"

@@ -6,6 +6,7 @@
  * Verification: checked against the disassembly only (first pass). */
 
 #include <qpixmap.h>
+#include "nk2pub.h"
 #include <qiconset.h>
 #include <qstring.h>
 #include <stdlib.h>
@@ -13,7 +14,6 @@
 extern QString PICS_PATH;     /* vlfree.cpp: $OPIEDIR/pics/np1000/VLO/ */
 
 /* The NK2 picture directory every NK2 TU gets (unused here). */
-static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
 /* name as a file, else PICS_PATH/name.png, else PICS_PATH/name.bmp. */
 QPixmap vloLoadPixmap(const QString& name)
