@@ -32,6 +32,9 @@ signals:
 
 protected:
     void initUI();
+#ifdef NOAH_HOST_RESIZE
+    virtual void resizeEvent(QResizeEvent *e);
+#endif
     virtual void paintEvent(QPaintEvent *e);
 
 private:

@@ -1256,6 +1256,10 @@ void Global::execute( const QString &c, const QString& document )
    which must be preserved for bit-exactness. */
 void Global::xxExecute( const QString &c, const QString& document )
 {
+#ifdef NOAH_HOST_ROOTFS
+    if ( !noahCanExecute( c ) )
+	return;
+#endif
     // ask the server to do the work
 #if !defined(QT_NO_COP)
     if ( document.isNull() ) {

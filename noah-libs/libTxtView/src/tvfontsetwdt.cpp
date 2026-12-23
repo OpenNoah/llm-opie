@@ -10,6 +10,9 @@
 #include <qhbuttongroup.h>
 #include <qradiobutton.h>
 #include <unistd.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qobjectlist.h>
+#endif
 
 // The options file (each user has its own copy in .rodata, as in the vendor).
 static const char TV_OPTION_FILE[] = "/Settings/txtview/option.conf";
@@ -121,3 +124,20 @@ TVFontSetWdt::TVFontSetWdt(QWidget *parent, const char *name)
 {
     initUI();
 }
+
+#ifdef NOAH_HOST_RESIZE
+// The vendor's places are for a page of 320 pixels: in a wider one they are in the middle.
+void TVFontSetWdt::resizeEvent(QResizeEvent *e)
+{
+    const int shift = QMAX(width() - 320, 0) / 2 - QMAX(e->oldSize().width() - 320, 0) / 2;
+    if (shift && children()) {
+        QObjectListIt it(*children());
+        for (; it.current(); ++it)
+            if (it.current()->isWidgetType()) {
+                QWidget *w = (QWidget *)it.current();
+                w->move(w->x() + shift, w->y());
+            }
+    }
+    NMQWidget::resizeEvent(e);
+}
+#endif
