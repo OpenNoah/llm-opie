@@ -7,6 +7,9 @@
 #include <qlabel.h>
 #include <qtimer.h>
 #include "hbpublic.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 static QRect s_geometry(73, 58, 167, 90);
 static QColor s_bgColor(Qt::white);
@@ -40,7 +43,11 @@ void HBReadHitDialog::initUI()
     s_bgColor = colorGroup().background();
     clearWFlags(WStyle_ContextHelp);
     setCaption(tr("Read Hit"));
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parentWidget(), s_geometry));
+#else
     setGeometry(s_geometry);
+#endif
     setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
     setBackgroundColor(s_bgColor);
     QFrame *frame = new QFrame(this, 0, 0, true);

@@ -79,6 +79,10 @@ private slots:
     void procSelectedText(const QString &text, const QRect &rect, const QPoint &pos, bool moved);
 
 protected:
+#ifdef NOAH_HOST_RESIZE
+    // A window of any size: the text laid out for its width.
+    virtual void resizeEvent(QResizeEvent *e);
+#endif
     virtual void closeEvent(QCloseEvent *e);
     virtual void mousePressEvent(QMouseEvent *e);
     virtual void mouseMoveEvent(QMouseEvent *e);

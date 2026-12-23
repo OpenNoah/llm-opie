@@ -376,14 +376,16 @@ bool noahLaunch( const QString &exec, const QString &file )
     return TRUE;
 }
 
-void noahNotSupported()
+void noahNotSupported( QWidget *parent )
 {
     static bool shown = FALSE;
     if ( shown )
         return;
     shown = TRUE;
     QTextCodec *gbk = QTextCodec::codecForName( "GBK" );
-    QMessageBox::warning( qApp->activeWindow() ? qApp->activeWindow() : qApp->mainWidget(),
+    if ( !parent )
+        parent = qApp->activeWindow() ? qApp->activeWindow() : qApp->mainWidget();
+    QMessageBox::warning( parent,
         gbk->toUnicode( "\xcc\xe1\xca\xbe\xd0\xc5\xcf\xa2" ),    // 提示信息
         gbk->toUnicode( "\xc4\xbf\xc7\xb0\xd4\xdd\xb2\xbb\xd6\xa7\xb3\xd6\xb4\xcb\xb9\xa6\xc4\xdc\x21" ), // 目前暂不支持此功能!
         gbk->toUnicode( "\xc8\xb7\xb6\xa8" ) );                      // 确定

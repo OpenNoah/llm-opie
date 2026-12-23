@@ -10,6 +10,11 @@
 #include <qwsmanager_qws.h>
 #include <qpe/global.h>
 #include <string.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#include <qlistview.h>
+#include <qobjectlist.h>
+#endif
 
 // Vendor: a file static that nothing uses (six spaces).
 static QString s_blank("  ");
@@ -166,6 +171,9 @@ NK2Window::NK2Window(QWidget *parent, const char *name, ulong flags, uint f)
     m_btnClicked = FALSE;
     m_btnTimer = new QTimer(this);
     connect(m_btnTimer, SIGNAL(timeout()), this, SLOT(resetTitleBtnClicked()));
+#ifdef NOAH_HOST_RESIZE
+    m_page = new NoahPage(this);
+#endif
 }
 
 QString NK2Window::GetButtonTip(WindowDecorationInterface::Button b)
@@ -243,6 +251,17 @@ void NK2Window::titleBarChildRemoved(QWidget *w)
 void NK2Window::resizeEvent(QResizeEvent *e)
 {
     resetCaption();
+#ifdef NOAH_HOST_RESIZE
+    // The lists with a hidden second column: the first one is as wide as the window.
+    QObjectList *lists = queryList("QListView");
+    QObjectListIt it(*lists);
+    for (; it.current(); ++it) {
+        QListView *list = (QListView *)it.current();
+        if (list->columns() > 1)
+            list->setColumnWidth(0, width());
+    }
+    delete lists;
+#endif
     NMQWidget::resizeEvent(e);
 }
 

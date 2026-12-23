@@ -36,7 +36,8 @@ QStringList noahFind( const QString &dir, const QString &pattern );
  * build of the program. */
 bool noahLaunch( const QString &exec, const QString &file );
 /* The popup for what host builds do not do. */
-void noahNotSupported();
+class QWidget;
+void noahNotSupported( QWidget *parent = 0 );   /* 0: the active window */
 /* Whether the program of command @exec has a native build; if not, the
  * popup says so. */
 bool noahCanExecute( const QString &exec );

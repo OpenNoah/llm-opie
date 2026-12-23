@@ -52,6 +52,10 @@
 #if defined QT_NON_COMMERCIAL
 #include "qnc_win.h"
 #endif
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
+#line 55
 
 // RE: built as ../nk2public/src/nk2messagebox.cpp from the app directory, as the
 // vendor did: CHECK_PTR reports that path (__FILE__).
@@ -811,7 +815,12 @@ void NK2MessageBox::init( int button0, int button1, int button2 )
     // RE: vendor delta: fixed geometry, the NK2 pop-up background, auto close.
     label->setBackgroundOrigin( ParentOrigin );
     mbd->iconLabel.setBackgroundOrigin( ParentOrigin );
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parentWidget(), mbRect));
+#else
     setGeometry( mbRect );
+#endif
+#line 814
     setBackgroundPixmap( nk2Pixmap( "bg_popup_large" ) );
     if ( s_iCloseTime > 0 ) {
 	QTimer *timer = new QTimer( this );

@@ -7,6 +7,9 @@
 #include <qhbox.h>
 #include <qpushbutton.h>
 #include <qtabwidget.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 void TVOptionWnd::procCancelClicked()
 {
@@ -43,6 +46,9 @@ void TVOptionWnd::initUI()
     tab->addTab(m_fontSet, tr("Font-Background"));
     vbox->addWidget(tab, 0, 0);
     vbox->addWidget(buttons, 0, 0);
+#ifdef NOAH_HOST_RESIZE
+    new NoahPage(this);
+#endif
 }
 
 TVOptionWnd::TVOptionWnd(QWidget *parent, const char *name)

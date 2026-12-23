@@ -60,6 +60,11 @@ inline QPoint noahPopupPos( const QWidget *w, int x, int y )
 					 y - 26 + ( t->height() - 214 ) / 2 );
 }
 
+inline QRect noahPopupRect( const QWidget *w, const QRect &r )
+{
+    return QRect( noahPopupPos( w, r.x(), r.y() ), r.size() );
+}
+
 /* The place of a word popup of size (pw, room with its title) for a click
  * at pos: below it if there is room, else 121 above, as the vendor's; at
  * x on a page of the device's width, else near the click. */

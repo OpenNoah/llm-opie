@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include "nk2dictmmap.h"
+#include <qpe/noahrootfs.h>
 
 void NK2_UnmapDict(NK2DictMap *map)
 {
@@ -27,7 +28,7 @@ void *NK2_DictMMapFd(int fd, NK2DictMap *map)
 
 void *NK2_DictMMap(const char *path, NK2DictMap *map)
 {
-    int fd = open(path, O_RDONLY, 0);
+    int fd = open(NOAH_PATH_C(path), O_RDONLY, 0);
 
     NK2_DictMMapFd(fd, map);
     // Vendor quirk: also closes fd -1 when open failed.

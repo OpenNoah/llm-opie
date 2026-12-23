@@ -28,6 +28,9 @@ private slots:
     void procSearch();
 
 protected:
+#ifdef NOAH_HOST_RESIZE
+    virtual void resizeEvent(QResizeEvent *e);
+#endif
     virtual void keyPressEvent(QKeyEvent *e);
 
 private:

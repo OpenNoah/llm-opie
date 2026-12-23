@@ -5,6 +5,9 @@
 #include <qpe/qpeapplication.h>
 #include <qlayout.h>
 #include <qlabel.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 void TVMsgWnd::setInterval(int msec)
 {
@@ -57,6 +60,9 @@ void TVMsgWnd::showEvent(QShowEvent *e)
 {
     int x = (QApplication::desktop()->width() - width()) / 2;
     setGeometry(x, y(), width(), height());
+#ifdef NOAH_HOST_RESIZE
+    move(noahPopupPos(parentWidget(), 64, 92));
+#endif
     m_timerId = startTimer(m_interval);
     QWidget::showEvent(e);
 }

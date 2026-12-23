@@ -18,6 +18,11 @@ extern QString g_strBookmarkName;
 
 QPixmap hbLoadPixmap(const QString &path, const QString &name);
 QPixmap hbLoadPixmap(const QString &name);          // from HB_PICS_PATH
+#ifdef NOAH_HOST_RESIZE
+// A background picture for a page of size w x h: the picture at the top, in the middle, its
+// stripes around it.
+QPixmap hbBackground(const QString &name, int w, int h);
+#endif
 QIconSet hbLoadIconSet(const QString &path, const QString &name);
 
 #endif
