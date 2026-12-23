@@ -41,6 +41,7 @@
 #include <unistd.h>
 #include <sys/stat.h>
 #include <qpe/noahrootfs.h>
+#include "noahdirwatch.h"
 
 NMFileView * NMFileBrowser::fileView = 0;
 
@@ -110,7 +111,11 @@ NMFileBrowser::NMFileBrowser( QWidget * parent, const char * name, bool modal, W
 
 
 // The SIGRTMIN+1 (dnotify) handler init() installs: refresh the list.
+#ifdef NOAH_DIR_WATCH
+static void dirChanged()
+#else
 static void dirChangedSignal( int, siginfo_t *, void * )
+#endif
 {
 	if ( NMFileBrowser::fileView )
 		NMFileBrowser::fileView->updateDir();
@@ -296,7 +301,11 @@ void NMFileView::generateDir( const QString & dir )
 
 	// Watch the directory (dnotify, signal SIGRTMIN+1, see NMFileBrowser::init). The
 	// descriptor is never closed and is not checked (vendor quirks).
+#ifdef NOAH_DIR_WATCH
+	fd = NoahDirWatch::openDir( NOAH_PATH_C( path.local8Bit() ) );
+#else
 	fd = open( NOAH_PATH_C( path.local8Bit() ), O_RDONLY );
+#endif
 	fcntl( fd, F_SETSIG, SIGRTMIN + 1 );
 	fcntl( fd, F_NOTIFY, DN_DELETE | DN_CREATE | DN_RENAME );
 }
@@ -935,11 +944,15 @@ void NMFileBrowser::init( const QString & dir )
 	connect( cardChannel, SIGNAL( received(const QCString&,const QByteArray&) ),
 		this, SLOT( cardMessage(const QCString&,const QByteArray&) ) );
 
+#ifdef NOAH_DIR_WATCH
+	(void) new NoahDirWatch( this, dirChanged );
+#else
 	struct sigaction sa;
 	sa.sa_sigaction = dirChangedSignal;
 	sigemptyset( &sa.sa_mask );
 	sa.sa_flags = SA_SIGINFO;
 	sigaction( SIGRTMIN + 1, &sa, 0 );
+#endif
 }
 
 
