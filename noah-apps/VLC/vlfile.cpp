@@ -1,0 +1,152 @@
+/* VLC (化学实验室, virtuallab suite) — VL framework file/recent/mount layer + the framework/path globals and the static-init wiring. */
+
+#include <qstringlist.h>
+#include <qfile.h>
+#include <qtextstream.h>
+#include <qtextcodec.h>
+#include <qpe/applnk.h>
+#include <qpe/global.h>
+#include <qpe/qpeapplication.h>
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* GBK byte literals (vendor .rodata) */
+#define GBK_CAPTION     "\xbb\xaf\xd1\xa7\xca\xb5\xd1\xe9\xca\xd2"
+#define GBK_FLASHHELP   "\xbb\xaf\xd1\xa7\xb0\xef\xd6\xfa.nwf"
+
+static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
+
+QString gs_Recent = "recent.cfg";
+QString PACK_CONFIG_NAME = "package.cfg";
+QString PACK_CONTENT_NAME = "content.xml";
+QString PACK_CONFIG_INFO_NAME = "info.xml";
+QString PACK_CONFIG_TAG_NAME = "config.xml";
+QString PACK_ICON_NAME = "icon.png";
+QString gs_Caption = QTextCodec::codecForName("GBK")->toUnicode(GBK_CAPTION);
+    /* 化学实验室 */
+QString gs_PackageFlag = "hx";
+QString gs_ModuleFlag = "wl";
+QString gs_PackageExt = ".htb";
+QString gs_isonode = "/mnt/vlciso/";
+QString gs_flashHelp = QTextCodec::codecForName("GBK")->toUnicode(GBK_FLASHHELP);
+    /* 化学帮助.nwf */
+
+static QStringList s_recentList;
+
+extern QString CONFIG_PATH;    /* vlfree.cpp */
+extern QString VLC_TEMP_DIR;   /* vlfree.cpp */
+
+void readDataFromFile(const QString& path, QStringList& list);
+void saveDataToFile(const QString& path, QStringList& list);
+
+/* ------------------------------------------------------------------ */
+/* the six exported managers + getRecentList */
+/* ------------------------------------------------------------------ */
+QStringList* getRecentList()
+{
+    return &s_recentList;
+}
+
+void losetuploop()
+{
+    char buf[500];
+    for (int i = 0; i < 8; i++) {
+        sprintf(buf, "losetup -d /dev/loop%d", i);
+        system(buf);
+    }
+}
+
+void cleanMountNode()
+{
+    char buf[500];
+    sprintf(buf, "umount %s*", gs_isonode.latin1());
+    system(buf);
+    sprintf(buf, "rm -rf %s*", gs_isonode.latin1());
+    system(buf);
+    losetuploop();
+}
+
+void createMountRoot()
+{
+    char buf[500];      /* as in cleanMountNode */
+    sprintf(buf, "mkdir -p %s", gs_isonode.latin1());
+    system(buf);
+}
+
+void readRecentFromFile()
+{
+    s_recentList.clear();
+    readDataFromFile(CONFIG_PATH + gs_Recent, s_recentList);
+}
+
+void saveRecentToFile()
+{
+    saveDataToFile(CONFIG_PATH + gs_Recent, s_recentList);
+}
+
+class VLFrameInit
+{
+public:
+    VLFrameInit()
+    {
+        createMountRoot();
+        readRecentFromFile();
+    }
+    ~VLFrameInit()
+    {
+        cleanMountNode();
+        saveRecentToFile();
+        char buf[500];
+        sprintf(buf, "rm -rf %s*", VLC_TEMP_DIR.latin1());
+        system(buf);
+    }
+};
+
+static VLFrameInit s_vlFrameInit;
+
+void execNEPlayer(const char* path)
+{
+    AppLnk lnk(QPEApplication::qpeDir() + "apps2/undisplay/" + "neplayer.desktop");
+    if (lnk.isValid()) {
+        Global::terminate(&lnk);
+        QString cmd = QString("%1######%2").arg(lnk.exec())
+                          .arg(QTextCodec::codecForName("gbk")->toUnicode(path));
+        Global::xxExecute(cmd, QString::null);
+    } else {
+        char buf[500];
+        memset(buf, 0, 500);
+        sprintf(buf, "neplayer######%s", path);
+        Global::xxExecute(QTextCodec::codecForName("gbk")->toUnicode(buf),
+                          QString::null);
+    }
+}
+
+/* ------------------------------------------------------------------ */
+
+void addRecentItemToList(QString p1, QString p2, QString p3)
+{
+    QStringList& list = s_recentList;   /* direct (same TU) */
+
+    int itemCount = list.count() / 3;
+    for (int i = 0; i < itemCount; i++) {
+        if (list[i * 3] == p3 &&
+            list[i * 3 + 1] == p2 &&
+            list[i * 3 + 2] == p1) {
+            /* duplicate found: remove the old item node-by-node (each
+             * removal shifts the list, so at(i*3) hits the next field);
+             * the append below then moves it to the end (MRU). */
+            for (int j = 0; j < 3; j++)
+                list.remove(list.at(i * 3));
+            break;
+        }
+    }
+
+    list.append(p3);
+    list.append(p2);
+    list.append(p1);
+
+    while (list.count() >= 16)        /* cap: 15 nodes = 5 items */
+        list.remove(list.begin());
+}

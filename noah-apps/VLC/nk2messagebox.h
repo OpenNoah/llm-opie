@@ -1,0 +1,99 @@
+#ifndef NK2MESSAGEBOX_H
+#define NK2MESSAGEBOX_H
+
+#include <qdialog.h>
+#include <qstring.h>
+#include <qwidget.h>
+#include <qpixmap.h>
+#include <qcolor.h>
+
+#include <qlabel.h>   /* the container EMBEDS a QLabel by value */
+
+class QPushButton;
+struct Nk2BtnCont
+{
+    Nk2BtnCont( QWidget* parent )
+        : iconLabel( parent, "icon" ) {}
+
+    int      count;         /* +0   */
+    int      flag4;
+    QLabel   iconLabel;     /* +8   embedded, objectName "icon" */
+    int      specs[3];      /* +236 */
+    int      defIndex;      /* +248 */
+    int      escIndex;      /* +252 */
+    QSize    buttonSize;
+    QPushButton* widgets[3]; /* +264 — Qt's QPushButton *pb[3] (the vendor
+                               calls QPushButton::resize(const QSize&)) */
+};
+
+class NK2MessageBox : public QDialog
+{
+    Q_OBJECT
+public:
+    enum Icon {   /* Qt's QMessageBox::Icon values (NoIcon, Information,
+                   * Warning, Critical) */
+        NoIcon          = 0,
+        IconInformation = 1,
+        IconWarning     = 2,
+        IconError       = 3
+    };
+
+    NK2MessageBox(const QString& caption, const QString& text, Icon icon,
+                  int f0, int f1, int f2,
+                  QWidget* parent = 0, const char* name = 0,
+                  bool modal = true, uint wflags = 64);
+    NK2MessageBox(QWidget* parent, const char* name = 0);
+    ~NK2MessageBox();
+
+    void setText(const QString&);
+    void setIconPixmap(const QPixmap&);
+    void setIcon(Icon);
+    void setIcon(const QPixmap&);
+    using QWidget::setIcon;
+    void setButtonText(int, const QString&);
+    int  indexOf(int) const;
+    void setBackgroundColor(const QColor&);
+    void setBackgroundPixmap(const QPixmap&);
+    void resizeButtons();
+    void adjustSize();
+    static void setCloseTime(int);
+    static int  s_iCloseTime;
+
+    static bool message(const QString& caption, const QString& text,
+                        const QString& button, QWidget* parent = 0,
+                        const char* name = 0);
+    static int  query(const QString& caption, const QString& text,
+                      const QString& button, const QString& detail,
+                      QWidget* parent = 0, const char* name = 0);
+    static int  information(QWidget* parent, const QString& caption,
+                            const QString& text, const QString& button,
+                            const QString& detail1,
+                            const QString& detail2,
+                            int sel1 = 0, int sel2 = -1);
+    static int  warning(QWidget* parent, const QString& caption,
+                        const QString& text, const QString& button,
+                        const QString& detail1,
+                        const QString& detail2,
+                        int sel1 = 0, int sel2 = -1);
+
+private slots:
+    void buttonClicked();
+
+protected:
+    void keyPressEvent(class QKeyEvent*);
+    void mousePressEvent(class QMouseEvent*);
+    void resizeEvent(class QResizeEvent*);
+
+private:
+    void init(int f0, int f1, int f2);
+    static QPixmap standardIcon(Icon, Qt::GUIStyle);
+
+    QLabel*      m_textWidget;   /* vendor +168 — the text QLabel    */
+    Nk2BtnCont*  m_buttons;      /* vendor +172 — the button container */
+    int          m_w176;
+    int          m_w180;
+    bool m_b184;
+    /* (the About-Qt string is a file static in nk2messagebox.cpp) */
+};
+
+#endif /* NK2MESSAGEBOX_H */

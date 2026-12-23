@@ -1,0 +1,225 @@
+#include "nk2skinbutton.h"
+#include <qpopupmenu.h>
+#include <qpainter.h>
+#include <qpen.h>
+#include <qfont.h>
+#include <qfontmetrics.h>
+#include <qimage.h>
+#include <qsize.h>
+#include <qnamespace.h>
+
+NK2SkinButton::NK2SkinButton(QWidget* parent, const QPixmap& pm0,
+                             const QPixmap& pm1, const QPixmap& pm2,
+                             const QString& caption, bool b, const char* name)
+    : QPushButton(parent, name),
+      m_pmNormal(pm0),
+      m_pmPressed(pm1),
+      m_pmState2(pm2),
+      m_caption(caption),
+      m_ctorFlag(b)
+{
+    initVar();
+}
+
+void NK2SkinButton::initVar()
+{
+    setPixmap(m_pmNormal);
+    m_margin = 2;
+    m_captionButton = 0;
+    m_flag253 = 0;
+    m_flag254 = 0;
+}
+
+void NK2SkinButton::setMargin(int m)
+{
+    m_margin = m;
+}
+
+void NK2SkinButton::setCaptionButton(bool b)
+{
+    m_captionButton = (char)b;
+}
+
+void NK2SkinButton::slotPressed()
+{
+    setPixmap(m_pmPressed);
+}
+
+void NK2SkinButton::slotReleased()
+{
+    setPixmap(m_pmNormal);
+}
+
+void NK2SkinButton::setText(const QString& s)
+{
+    m_caption = s;
+}
+
+QString NK2SkinButton::text() const
+{
+    return m_caption;
+}
+
+void NK2SkinButton::click(QPoint p)
+{
+    if (!m_captionButton) {
+        clicked();
+        return;
+    }
+    QPopupMenu* menu = popup();
+    if (menu)
+        menu->exec(p, 0);
+    else
+        clicked();
+}
+
+void NK2SkinButton::drawButtonLabel(QPainter* p)
+{
+    QPushButton::drawButtonLabel(p);
+}
+
+void NK2SkinButton::hide()
+{
+    QWidget::hide();
+    if (m_captionButton)
+        repaintTitleBar();
+}
+
+void NK2SkinButton::show()
+{
+    QWidget::show();
+    if (m_captionButton)
+        repaintTitleBar();
+}
+
+void NK2SkinButton::enabledChange(bool e)
+{
+    if (e)          /* if/else, not ?: (the vendor has two setPixmap calls) */
+        setPixmap(m_pmState2);
+    else
+        setPixmap(m_pmNormal);
+    QButton::enabledChange(e);
+    if (m_captionButton)
+        repaintTitleBar();
+}
+
+/* The raw reads [pm+12] / [data+4] / [data+8] are QPixmap::isNull()
+ * (the vendor's patched header: !data || data->w == 0), width() and
+ * height(). */
+
+void NK2SkinButton::drawButton(QPainter* p)
+{
+    if (!p)
+        return;
+    /* the vendor's QPixmap* return; its pm-null checks are dead (the
+     * member address is never null) but kept, as in the binary */
+    QPixmap* pm = pixmap();                       /* the direct local call */
+    const QRect& r = geometry();
+    QSize sz = size();
+    if (!m_ctorFlag) {
+        if (pm && !pm->isNull()) {
+            sz.setWidth(pm->width() + 2 * m_margin);
+            sz.setHeight(pm->height() + 2 * m_margin);
+        } else {
+            /* the font size-to-fit: two QWidget::fontMetrics() temporaries
+             * (inline QFontMetrics(font()); the QFont copy dies before the
+             * width/height call) */
+            sz.setWidth(fontMetrics().width(m_caption, -1) + 2 * m_margin);
+            sz.setHeight(fontMetrics().height() + 2 * m_margin);
+        }
+    }
+    if (size() != sz) {
+        setFixedSize(sz);
+        return;
+    }
+    if (parentWidget()) {                         /* (QWidget*)parentObj@+12, read twice */
+        QPixmap bg(sz, -1, QPixmap::DefaultOptim);
+        /* The vendor reads fpos (+68/+72). QWidget::x()/y() are the inline
+         * fpos.x()/fpos.y() (qwidget.h), but using both accessors changes
+         * gcc 4.1's output for this file (the raw read's `(char *)this`
+         * temporary goes away and the C1/C2 constructor copies swap), so
+         * the 32-bit build keeps the vendor's raw +72 read for y; other
+         * builds use y(). */
+        bg.fill(parentWidget(), x(),
+                sizeof(void *) == 4 ? *(int*)((char*)this + 72) : y());
+        p->drawPixmap(QPoint(0, 0), bg);
+    }
+    if (pm && !pm->isNull()) {
+        QImage img;
+        img = *pm;                                /* QImage::operator=(QPixmap const&) */
+        img = img.smoothScale(sz.width() - 2 * m_margin, sz.height() - 2 * m_margin);
+        p->drawImage(m_margin, m_margin, img);    /* sx/sy/sw/sh = the defaults */
+        return;
+    }
+    /* the text path */
+    if (m_caption.isEmpty())                      /* [caption.data+12] = len == 0 — EXACT */
+        return;
+    /* yOff, w and h are read before the pen copy (vendor order) */
+    int yOff = isDown() ? 2 : 0;
+    int w = r.width(), h = r.height();
+    QPen penTemp = p->pen();                      /* the painter's pen@+32 copy */
+    if (!isEnabled()) {
+        p->setPen(Qt::gray);
+    }
+    p->drawText(0, yOff, w, h - yOff, Qt::AlignCenter,
+                m_caption, -1, 0, 0);
+    if (m_flag253)
+        p->drawLine(0, h - 1, w - 1, h - 1);
+    if (m_flag254)
+        p->drawRect(0, 0, r.width(), r.height());
+    p->setPen(penTemp);
+}
+
+void NK2SkinButton::setIconSet(const QIconSet& iconSet)
+{
+    m_pmNormal  = iconSet.pixmap(QIconSet::Automatic, QIconSet::Normal);
+    m_pmPressed = iconSet.pixmap(QIconSet::Automatic, QIconSet::Active);
+    m_pmState2  = iconSet.pixmap(QIconSet::Automatic, QIconSet::Disabled);
+    if (m_captionButton)
+        emit repaintTitleBar();
+}
+
+/* The same with the three pixmaps given (VLCMainWindow::setRunAndPauseButtonIcon). */
+void NK2SkinButton::setIconSet(const QPixmap& normal, const QPixmap& pressed,
+                               const QPixmap& state2)
+{
+    m_pmNormal  = normal;
+    m_pmPressed = pressed;
+    m_pmState2  = state2;
+    if (m_captionButton)
+        emit repaintTitleBar();
+}
+
+static inline bool nk2FallbackValid(const QPixmap& pm)
+{
+    return !pm.isNull();     /* [data] && [data+4]: the patched isNull() */
+}
+
+QPixmap* NK2SkinButton::pixmap(E_STATE state) const
+{
+    const QPixmap* pm;                  /* single exit (vendor v1) */
+    if (state == ES_State2)
+        pm = &m_pmState2;
+    else if (state == ES_State1)
+        pm = &m_pmPressed;
+    else if (hasFocus() && nk2FallbackValid(m_pmFallback))
+        pm = &m_pmFallback;
+    else
+        pm = &m_pmNormal;
+    return (QPixmap*)pm;
+}
+
+QPixmap* NK2SkinButton::pixmap() const
+{
+    const QPixmap* pm;                  /* single exit (vendor v1) */
+    if (!isEnabled())
+        pm = &m_pmState2;
+    else if (isDown())
+        pm = &m_pmPressed;
+    else if (hasFocus() && nk2FallbackValid(m_pmFallback))
+        pm = &m_pmFallback;
+    else
+        pm = &m_pmNormal;
+    return (QPixmap*)pm;
+}
+
