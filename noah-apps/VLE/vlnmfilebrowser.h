@@ -26,7 +26,7 @@ public:
     void changeCaption(const QString&);
 
 private:
-#ifndef __LP64__
+#if !defined(__LP64__) && !defined(_WIN64)
     int m_pad212[12];   /* +212..+259, libnmui's own members */
 #else
     QString m_fileToCopy;

@@ -578,7 +578,7 @@ public:
     QString GetSaveFileName();
 
 private:
-#ifndef __LP64__
+#if !defined(__LP64__) && !defined(_WIN64)
     int m_pad212[13];   /* +212..+263, libnmui's own members. np1380's class
                          * ends here; np1501's has one more, unused word */
 #else

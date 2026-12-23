@@ -13,7 +13,7 @@
  * the o32 calls do not show (the callee extends the value); x86-64's leave
  * the upper bits undefined. */
 #ifndef NOAH_NARROW
-#ifdef __LP64__
+#if defined(__LP64__) || defined(_WIN64)
 #define NOAH_NARROW(narrow, vendor) narrow
 #else
 #define NOAH_NARROW(narrow, vendor) vendor
