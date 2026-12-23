@@ -213,6 +213,9 @@ extern "C" NM_LONG NM_OnMsg_VBBS(QWidget *, NM_LONG message, NM_WPARAM wParam, N
         break;
     }
     }
+#ifdef NOAH_HOST_PORT
+    return NOR_SUCCESS;
+#endif
 }
 
 NM_LONG NM_VedioBBS(unsigned char *para)
@@ -294,6 +297,10 @@ static void onTouch(unsigned short x, unsigned short y)
     NM_DWORD color;
     NM_RECT *old, *r;
 
+#ifdef NOAH_HOST_PORT
+    if (y < NOR_LIST_Y)         /* py would be a large number */
+        return;
+#endif
     for (i = 0; i < g_bbs->shown; i++) {
         if (px < NOR_LIST_W && py >= g_bbs->rects[i].top && py < g_bbs->rects[i].bottom)
             break;
@@ -570,6 +577,9 @@ static unsigned char showTitles(unsigned short top)
     NM_SetBrushColor(g_bbs->memDC, color);
     NM_SetRasterOperation(g_bbs->memDC, rop);
     NM_BitBlt(g_bbs->memDC, g_bbs->hbar->value() * NOR_HSTEP, 0, NOR_LIST_W, NOR_LIST_H, &dc, 0, NOR_LIST_Y, 0);
+#ifdef NOAH_HOST_PORT
+    return NOR_SUCCESS;
+#endif
 }
 
 static NM_LONG onStop(QEvent *e)

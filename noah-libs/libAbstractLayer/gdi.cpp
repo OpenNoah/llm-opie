@@ -19,6 +19,50 @@
 
 #include "nmal.h"
 
+#ifdef NOAH_HOST_PORT
+#include <qsocketnotifier.h>
+#include "../libOSAL/noahgui.h"
+
+/* Runs in the main thread what the movie's thread asks it to (noahgui.h). */
+class NoahServe : public QSocketNotifier
+{
+public:
+    NoahServe() : QSocketNotifier(noahGuiFd(), QSocketNotifier::Read) {}
+protected:
+    bool event(QEvent *e)
+    {
+        if (e->type() == QEvent::SockAct)
+            noahGuiServe();
+        return TRUE;
+    }
+};
+static NoahServe *noahServe;
+static int noahWaiting;
+void qt_install_preselect_handler(void (*)());
+void qt_install_postselect_handler(void (*)());
+void qt_remove_preselect_handler(void (*)());
+void qt_remove_postselect_handler(void (*)());
+static void noahBeforeWait()
+{
+    noahWaiting = noahGuiRelease();
+}
+static void noahAfterWait()
+{
+    noahGuiRestore(noahWaiting);
+}
+
+struct NoahSend {
+    QWidget *w;
+    QEvent *e;
+    int ret;
+};
+static void noahSend(void *arg)
+{
+    NoahSend *s = (NoahSend *)arg;
+    s->ret = QApplication::sendEvent(s->w, s->e);
+}
+#endif
+
 /* never used */
 struct {
     int unused;
@@ -26,11 +70,26 @@ struct {
 
 int NM_AL_Adapter_Init()
 {
+#ifdef NOAH_HOST_PORT
+    if (!noahServe) {
+        noahServe = new NoahServe;
+        qt_install_preselect_handler(noahBeforeWait);
+        qt_install_postselect_handler(noahAfterWait);
+    }
+#endif
     return 0;
 }
 
 int NM_AL_Adapter_Terminate()
 {
+#ifdef NOAH_HOST_PORT
+    if (noahServe) {
+        qt_remove_preselect_handler(noahBeforeWait);
+        qt_remove_postselect_handler(noahAfterWait);
+        delete noahServe;
+        noahServe = 0;
+    }
+#endif
     return 0;
 }
 
@@ -661,7 +720,11 @@ int NM_GetTextExtentPoint(QPainter *dc, const char *text, int len, int maxWidth,
         }
         NM_GetTextFirstUnitLen((const unsigned char *)text, len, &unit);
         if (unit == 1)
+            #ifdef NOAH_HOST_PORT
+            w = widths[*text & 0x7f];
+#else
             w = widths[*text];     /* vendor: 0x80 and 0xff give a negative index */
+#endif
         else
             w = fm.width(codec->toUnicode(text, unit));
         if (maxWidth > 0 && size->cx + w > maxWidth)
@@ -859,6 +922,13 @@ int NM_SendMessage(QWidget *w, int msg, NM_WPARAM wParam, NM_LPARAM lParam)
             ((QMultiLineEdit *)w)->setMaxLength(wParam);
         break;
     }
+#ifdef NOAH_HOST_PORT
+    if (!noahGuiIsMain()) {
+        NoahSend s = { w, &e, 0 };
+        noahGuiCall(noahSend, &s);
+        return s.ret;
+    }
+#endif
     return QApplication::sendEvent(w, &e);
 }
 

@@ -455,6 +455,10 @@ NM_LONG PrivatePlaySound(Sound_Info_Tag *s)
                 status = NOR_SUCCESS;
             }
         }
+#ifdef NOAH_HOST_PORT
+        else
+            noahUnsupported();          /* built without FFmpeg */
+#endif
         break;
     case NOR_SOUND_RECORD:
         if (InitRecordWAV() == 0) {
@@ -465,8 +469,13 @@ NM_LONG PrivatePlaySound(Sound_Info_Tag *s)
         }
         break;
     case NOR_SOUND_REPLAY:
+#ifdef NOAH_HOST_PORT
+        if (InitPlayWAV() == 0 && PlayWAVFile(s->file) == 0)
+            status = NOR_SUCCESS;
+#else
         if (InitPlayWAV() == 0)
             PlayWAVFile(s->file);           /* vendor: and the result is a failure */
+#endif
         break;
     default:
         status = NOR_BAD_DATA;

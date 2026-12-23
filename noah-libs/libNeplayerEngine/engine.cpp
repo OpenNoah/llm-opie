@@ -10,6 +10,7 @@
 
 #include "engine.h"
 #include "md5.h"
+#include <qpe/noahrootfs.h>  /* NOAH_PATH_C: host builds */
 
 /* The start of the three functions for tags: reads the table of tags, 3-byte offsets in
    the file, to pTagBuf. vendor: it is measured against the place of the instructions;
@@ -216,10 +217,13 @@ NM_LONG NM_EngineDestruct()
 }
 
 /* fread() for the protection */
-void NoahFread(NM_DWORD pos, unsigned char *buf, NM_DWORD len, NM_DWORD *done, void *arg)
+NOAH_FREAD_RESULT NoahFread(NM_DWORD pos, unsigned char *buf, NM_DWORD len, NM_DWORD *done, void *arg)
 {
     NM_FileSeek((FILE *)arg, g_tNeplayerEngine.dwOffset + pos, SEEK_SET);
     *done = fread(buf, 1, len, (FILE *)arg);
+#ifdef NOAH_HOST_PORT
+    return *done != 0;
+#endif
 }
 
 NM_LONG NM_Play(const unsigned char *file, NM_DWORD offset, NM_DWORD length, NM_DWORD type)
@@ -323,7 +327,7 @@ NM_LONG NM_KeJianInit(const unsigned char *file, NM_DWORD offset, NM_DWORD lengt
     g_tNeplayerEngine.dwLength = length;
     g_tNeplayerEngine.dwVntType = type;
     g_tNeplayerEngine.ptEngine->fpCurfile = NM_FileOpen((const char *)file, "rb");
-    g_tNeplayerEngine.ptEngine->fd = open((const char *)file, O_RDONLY);
+    g_tNeplayerEngine.ptEngine->fd = open(NOAH_PATH_C((const char *)file), O_RDONLY);
     if (!g_tNeplayerEngine.ptEngine->fpCurfile || g_tNeplayerEngine.ptEngine->fd == -1)
         return 0;
     if (!g_tNeplayerEngine.dwLength) {
@@ -608,7 +612,11 @@ NM_LONG NM_InitNeplayer()
     NM_FileSeek(fp, g_tNeplayerEngine.dwOffset + 64, SEEK_SET);
     NM_FileRead(&g_tNeplayerEngine.ptEngine->ucFieldCount, 1, 1, fp);
     if (NM_IS_V1()) {
+#ifdef NOAH_HOST_PORT
+        p = (unsigned char *)NM_Malloc(g_tNeplayerEngine.ptEngine->ucFieldCount * 4 + 1);
+#else
         p = (unsigned char *)NM_Malloc(g_tNeplayerEngine.ptEngine->ucFieldCount * 4);
+#endif
         if (!p)
             return NM_NO_MEMORY;
         memset(p, 0, g_tNeplayerEngine.ptEngine->ucFieldCount * 4 + 1);     /* vendor: one byte too many */

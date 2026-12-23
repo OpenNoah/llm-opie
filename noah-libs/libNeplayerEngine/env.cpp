@@ -239,6 +239,9 @@ NM_LONG NM_PeekAndGetMsg(T_MSG *msg)
 NM_LONG NM_GetMessage(T_MSG *msg)
 {
     T_MSGNODE *node = 0;
+#ifdef NOAH_HOST_PORT
+    noahGuiYield();
+#endif
     if (!g_tNeplayerEngine.pMsgHead)
         return NM_NO_MESSAGE;
     NM_Semaphore_Get(g_tNeplayerEngine.hMsgSem);
@@ -342,6 +345,10 @@ NM_LONG NM_PeekMessage(T_MSG *msg)
 
 NM_DWORD NM_GetEngineStatus()
 {
+#ifdef NOAH_HOST_PORT
+    if (!noahGuiIsMain())
+        noahGuiYield();         /* loops that wait for a change */
+#endif
     unsigned char status = 0;
     if (!g_tNeplayerEngine.ptEngine)
         return NM_ENGINE_STOPPED;

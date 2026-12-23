@@ -29,6 +29,12 @@ typedef struct swf_ui {
     NM_DWORD len;
 } swf_ui;
 
+#ifdef NOAH_HOST_RESIZE
+#define NOAH_FLASH_W 2560       /* the largest a movie is drawn */
+#define NOAH_FLASH_H 1920
+bool noahFlashPaint();
+#endif
+
 class Input;
 
 extern int (*m_swf_draw_frame)(void *);

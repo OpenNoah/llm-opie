@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "ctrl.h"
+#include <qpe/noahrootfs.h>  /* NOAH_PATH_C: host builds */
 
 #define RPC_RECORDS "/tmp/rpc_dub_"
 
@@ -63,7 +64,7 @@
 #define RPC_OPEN_RECORD(mode) \
     if (rpc->recordFp) \
         fclose(rpc->recordFp); \
-    rpc->recordFp = fopen((char *)rpc->record, mode);
+    rpc->recordFp = fopen(NOAH_PATH_C((char *)rpc->record), mode);
 /* a statement that fails: the sound cannot be played */
 #define RPC_SOUND_FAILED(failed) \
     if (failed) { \
@@ -214,8 +215,12 @@ NM_LONG RPC_DestroyRpc(T_Rpc *rpc)
         fclose(rpc->recordFp);
         rpc->recordFp = 0;
     }
+#ifdef NOAH_HOST_PORT
+    noahRemoveTmp("rpc_dub_*.wav");
+#else
     sprintf(cmd, "rm %s*.wav", RPC_RECORDS);
     system(cmd);
+#endif
     memset(rpc, 0, sizeof(T_Rpc));
     return CTRL_SUCCESS;
 }

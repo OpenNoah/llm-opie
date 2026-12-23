@@ -22,10 +22,24 @@ typedef struct {
 
 /* The thread itself: frees the handle when the thread's function returns, so a
  * handle is dead from then on (the owner is not told). */
+#ifdef NOAH_HOST_PORT
+static volatile int tasks;      /* that are running */
+#endif
+
 static void *task_main(void *arg)
 {
     TASK *task = (TASK *)arg;
     TASK_START *start = task->start;
+#ifdef NOAH_HOST_PORT
+    noahGuiLock();
+    start->proc(start->arg);
+    free(start);
+    free(task->attr);
+    free(task);
+    tasks--;
+    noahGuiUnlock();
+    return NULL;
+#endif
     pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
     start->proc(start->arg);
     free(start);
@@ -60,7 +74,20 @@ NM_U32 NM_Task_Create(NM_TASK *task, const char *name, NM_TASKPROC proc, void *a
     t->attr = attr;
     t->start = start;
     if (flags == 0) {
+#ifdef NOAH_HOST_PORT
+        /* the caller has the lock: the thread starts when that waits */
+        tasks++;
+        if (pthread_create(&t->thread, NULL, task_main, t) != 0) {
+            tasks--;
+            free(attr);
+            free(start);
+            free(t);
+            return NM_ERR_TASK_CREATE;
+        }
+        pthread_detach(t->thread);
+#else
         pthread_create(&t->thread, attr, task_main, t);
+#endif
         t->running = 1;     /* vendor: after a short thread this writes to freed memory */
         *task = t;
     } else if (flags == NM_TASK_SUSPENDED) {
@@ -89,7 +116,9 @@ NM_U32 NM_Task_Delete(NM_TASK task)
         free(t);
         t = NULL;
     } else {
+#ifndef NOAH_HOST_PORT           /* it could have a lock; only the timers' did this */
         pthread_cancel(t->thread);      /* vendor: the handle is not freed */
+#endif
     }
     return NM_OK;
 }
@@ -120,9 +149,20 @@ NM_U32 NM_Task_SetPriority(NM_TASK task, NM_U32 priority)
     if (t->attr == NULL)
         return NM_ERR_TASK_PRIORITY;
     param.sched_priority = priority;
+#ifndef NOAH_HOST_PORT
     sched_setscheduler(t->thread, SCHED_RR, &param);    /* vendor: a pthread_t for a pid */
+#endif
     return ret;
 }
+
+#ifdef NOAH_HOST_PORT
+int noahTasksWait(int ms)
+{
+    for (; tasks > 0 && ms > 0; ms -= 5)
+        noahGuiSleep(5000);
+    return tasks;
+}
+#endif
 
 NM_U32 NM_Task_Suspend(NM_TASK task)
 {

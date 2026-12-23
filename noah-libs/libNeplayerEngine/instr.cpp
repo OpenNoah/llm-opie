@@ -179,6 +179,11 @@ NM_LONG NM_CurCmdResKey(NM_LONG key)
         p = aOther;
         break;
     }
+#ifdef NOAH_HOST_PORT
+    /* a key while the next part is loaded, or at the end */
+    if (!g_tNeplayerEngine.ptEngine || !g_tNeplayerEngine.ptEngine->pInstBuf)
+        return 1;
+#endif
     wCmdID = NM_GETWORD(g_tNeplayerEngine.ptEngine->pInstBuf + g_tNeplayerEngine.ptEngine->dwCmdAddr);
     printf("----------wCmdID=%d--------------\n", wCmdID);
     while (*p && *p != wCmdID)

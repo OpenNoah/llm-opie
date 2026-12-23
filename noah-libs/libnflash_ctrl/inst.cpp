@@ -159,8 +159,14 @@ NM_LONG NM_InstRPCPlayMedia(unsigned char *para)
     buf[7] = para[5];
     buf[9] = para[6];
     buf[11] = para[7];
+#ifdef NOAH_HOST_PORT
+    memcpy(buf + 12, para + 8, 2);
+    NM_PlayMediaForRPC(buf);
+    return CTRL_SUCCESS;
+#else
     memcpy(buf + 12, para + 8, 4);      /* vendor: 2 bytes too many */
     NM_PlayMediaForRPC(buf);
+#endif
 }
 
 CTRL_INST_CHECK(PopMenu, PM_PopMenu(para, (unsigned char *)"V0.99"))
@@ -169,6 +175,9 @@ CTRL_INST_CHECK(PopMenu100, PM_PopMenu(para, (unsigned char *)"V1.00"))
 NM_LONG NM_InstRPCPlayMedia100(unsigned char *para)
 {
     NM_PlayMediaForRPC(para);
+#ifdef NOAH_HOST_PORT
+    return CTRL_SUCCESS;
+#endif
 }
 
 CTRL_INST(VNTPlay, VP_PlayVnt(para, NM_FALSE))

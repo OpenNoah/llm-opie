@@ -5,6 +5,11 @@
  * one before it. SIGALRM comes every 10 ms (setitimer), counts the first entry down
  * and wakes the timer thread, which calls the functions that are due.
  */
+#ifdef NOAH_HOST_PORT
+/* host builds: no signals, the timer thread makes the ticks itself */
+#define NOAH_REAL_SLEEP
+#include <time.h>
+#endif
 #include <signal.h>
 #include <stdlib.h>
 #include <sys/time.h>
@@ -46,6 +51,37 @@ static void tick_stop(void);
 static void tick_connect(void);
 static void tick_disconnect(void);
 
+#ifdef NOAH_HOST_PORT
+static volatile int quit;
+static void tick(int sig);
+
+NM_U32 ListenTime(void *arg)
+{
+    struct timespec next, now;
+    clock_gettime(CLOCK_MONOTONIC, &next);
+    while (!quit) {
+        noahGuiSleep(TICK_MS * 1000);
+        clock_gettime(CLOCK_MONOTONIC, &now);
+        /* the ticks since then; not those of a long stop */
+        while (!quit && (next.tv_sec < now.tv_sec ||
+                         (next.tv_sec == now.tv_sec && next.tv_nsec <= now.tv_nsec))) {
+            if (now.tv_sec - next.tv_sec > 2)
+                next = now;
+            next.tv_nsec += TICK_MS * 1000000;
+            if (next.tv_nsec >= 1000000000) {
+                next.tv_nsec -= 1000000000;
+                next.tv_sec++;
+            }
+            if (timers.head == NULL)
+                continue;
+            tick(0);
+            if (timers.head != NULL && (int)timers.count <= 0)
+                timer_expire();
+        }
+    }
+    return NM_OK;
+}
+#else
 NM_U32 ListenTime(void *arg)
 {
     for (;;) {
@@ -53,9 +89,13 @@ NM_U32 ListenTime(void *arg)
             timer_expire();
     }
 }
+#endif
 
 NM_U32 NM_TimerMNG_Init(void)
 {
+#ifdef NOAH_HOST_PORT
+    quit = 0;
+#endif
     timers.head = NULL;
     timers.count = 0;
     timers.armed = 0;
@@ -74,7 +114,12 @@ NM_U32 NM_TimerMNG_Terminate(void)
 {
     TIMER *t = timers.head;
     TIMER *next;
+#ifdef NOAH_HOST_PORT
+    quit = 1;
+    noahTasksWait(3000);
+#else
     NM_Task_Delete(timers.task);
+#endif
     tick_stop();
     tick_disconnect();
     NM_Semaphore_Close(timers.listSem);
@@ -221,32 +266,40 @@ static void timer_arm(NM_U32 ms)
 
 static void tick_start(void)
 {
+#ifndef NOAH_HOST_PORT
     struct itimerval it;
     it.it_interval.tv_sec = 0;
     it.it_interval.tv_usec = TICK_MS * 1000;
     it.it_value.tv_sec = 0;
     it.it_value.tv_usec = TICK_MS * 1000;
     setitimer(ITIMER_REAL, &it, NULL);
+#endif
 }
 
 static void tick_stop(void)
 {
+#ifndef NOAH_HOST_PORT
     struct itimerval it;
     it.it_interval.tv_sec = 0;
     it.it_interval.tv_usec = 0;
     it.it_value.tv_sec = 0;
     it.it_value.tv_usec = 0;
     setitimer(ITIMER_REAL, &it, NULL);
+#endif
 }
 
 static void tick_connect(void)
 {
+#ifndef NOAH_HOST_PORT
     signal(SIGALRM, tick);
+#endif
 }
 
 static void tick_disconnect(void)
 {
+#ifndef NOAH_HOST_PORT
     signal(SIGALRM, NM_Timer_SoftIRQHandler1);
+#endif
 }
 
 /* Puts a timer into the list, `left` ms from now. */

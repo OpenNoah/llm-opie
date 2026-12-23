@@ -12,6 +12,7 @@
 #include <qstring.h>
 
 #include "nmal.h"
+#include <qpe/noahrootfs.h>  /* NOAH_PATH_C: host builds */
 
 #define LIB_MP4 "libmplayer.so"
 #define LIB_MP3 "libmadplayer.so"
@@ -49,6 +50,19 @@ static int (*destroyMp3)();
 
 /* The common start of the functions below. `test` is the pointer that is looked at, in
  * most of them the same as `func`. */
+#ifdef NOAH_HOST_PORT
+/* host builds: each call does its work the first time too, and looks at its own
+ * pointer; without the library (no FFmpeg) the calls do nothing */
+#define LOAD(test, func, type, lib, file, name, ret) \
+    if (!func) { \
+        if (!lib) \
+            lib = dlopen(file, RTLD_LAZY); \
+        if (lib) \
+            func = (type)dlsym(lib, name); \
+        if (!func) \
+            return ret; \
+    }
+#else
 #define LOAD(test, func, type, lib, file, name, ret) \
     if (!test) { \
         if (!lib) { \
@@ -57,6 +71,7 @@ static int (*destroyMp3)();
         } \
         func = (type)dlsym(lib, name); \
     }
+#endif
 
 int mp3_set_volume(int volume)
 {
@@ -123,7 +138,11 @@ int ContinueMp3Play()
 
 int IsMp3OnIdle()
 {
+#ifdef NOAH_HOST_PORT
+    LOAD(isMp3OnIdle, isMp3OnIdle, int (*)(), mp3Lib, LIB_MP3, "IsMp3OnIdle", 1)
+#else
     LOAD(isMp3OnIdle, isMp3OnIdle, int (*)(), mp3Lib, LIB_MP3, "IsMp3OnIdle", 0)
+#endif
     return isMp3OnIdle();
 }
 
@@ -136,19 +155,19 @@ int PlayMP3_Buf(unsigned char *data, unsigned int len, int start, int end, unsig
 int playABmp3(char *file, int start, int end)
 {
     LOAD(playAB, playAB, int (*)(char *, int, int), mp3Lib, LIB_MP3, "playABmp3", 0)
-    return playAB(file, start, end);
+    return playAB((char *)NOAH_PATH_C(file), start, end);
 }
 
 int PlayMP3_File(const char *file, NM_DWORD offset, NM_LONG len, NM_DWORD start, NM_DWORD end, unsigned char key)
 {
     LOAD(playMp3Range, playMp3Range, int (*)(const char *, NM_DWORD, NM_LONG, NM_DWORD, NM_DWORD, unsigned char), mp3Lib, LIB_MP3, "PlayMP3_File", 0)
-    return playMp3Range(file, offset, len, start, end, key);
+    return playMp3Range(NOAH_PATH_C(file), offset, len, start, end, key);
 }
 
 int PlayMp3File(const char *file, unsigned int start, unsigned int end, unsigned char key)
 {
     LOAD(playMp3File, playMp3File, int (*)(const char *, unsigned int, unsigned int, unsigned char), mp3Lib, LIB_MP3, "PlayMp3File", 0)
-    return playMp3File(file, start, end, key);
+    return playMp3File(NOAH_PATH_C(file), start, end, key);
 }
 
 /* vendor: tests the pointer of PlayMp3File() instead of its own: if
@@ -174,7 +193,7 @@ int getTotalTime()
 int playmp3(char *file)
 {
     LOAD(playMp3, playMp3, int (*)(char *), mp3Lib, LIB_MP3, "playmp3", 0)
-    return playMp3(file);
+    return playMp3((char *)NOAH_PATH_C(file));
 }
 
 int Init3GPMedia(void (*callback)(int, int, char *))
@@ -184,6 +203,10 @@ int Init3GPMedia(void (*callback)(int, int, char *))
     mp4Lib = dlopen(LIB_MP4, RTLD_LAZY);
     if (!mp4Lib)
         return 0;
+#ifdef NOAH_HOST_PORT
+    if (!dlsym(mp4Lib, "InitMp4Media"))         /* the vendor's, not for this host */
+        return 0;
+#endif
     initMp4 = (int (*)(void (*)()))dlsym(mp4Lib, "InitMp4Media");
     destroyMp4 = (int (*)())dlsym(mp4Lib, "DestroyMp4Media");
     return initMp4((void (*)())callback);
@@ -241,7 +264,11 @@ int Continue3GPMediaPlay()
 
 int Is3GPOnIdle()
 {
+#ifdef NOAH_HOST_PORT
+    LOAD(isMp4OnIdle, isMp4OnIdle, int (*)(), mp4Lib, LIB_MP4, "IsMp4OnIdle", 1)
+#else
     LOAD(isMp4OnIdle, isMp4OnIdle, int (*)(), mp4Lib, LIB_MP4, "IsMp4OnIdle", 0)
+#endif
     return isMp4OnIdle();
 }
 
@@ -286,3 +313,12 @@ int Change3GPValidRect(NM_RECT *r)
     LOAD(changeValidRect, changeValidRect, int (*)(NM_RECT *), mp4Lib, LIB_MP4, "ChangeValidRect", 0)
     return changeValidRect(r);
 }
+
+#ifdef NOAH_HOST_PORT
+void noahRepaint3GP()
+{
+    void (*repaint)() = mp4Lib ? (void (*)())dlsym(mp4Lib, "noahMp4Repaint") : 0;
+    if (repaint)
+        repaint();
+}
+#endif

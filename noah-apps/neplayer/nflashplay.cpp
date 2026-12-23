@@ -21,6 +21,9 @@
 #include "nflashplay.h"
 #include "popkeyboard.h"
 #include "wordtaxis.h"
+#ifdef NOAH_HOST_RESIZE
+#include "../../noah-libs/libnflash_nor_ctrl/flash.h"
+#endif
 
 /* libimport_captureword.so: the window with a word of the dictionary */
 static void *captureLib;
@@ -65,6 +68,21 @@ NFlashPlay::NFlashPlay(QWidget *parent, const char *name, WFlags)
 
 NFlashPlay::~NFlashPlay()
 {
+#ifdef NOAH_HOST_PORT
+    /* closed while the movie runs: its thread uses all of this */
+    for (int i = 0; NM_GetEngineTask() && i < 60; i++) {
+        if (i % 10 == 0) {
+            NFP_COMMAND_MSG(NM_CMD_STOP);
+            PutMessage(this, NM_MSG_KEYDOWN, 142, 0);
+        }
+        noahGuiSleep(50000);
+        noahGuiServe();
+    }
+    if (NM_GetEngineTask()) {
+        fflush(0);
+        _exit(0);
+    }
+#endif
     if (m_hwFrame)
         delete m_hwFrame;
     if (m_screen)
@@ -91,6 +109,9 @@ void NFlashPlay::keyPressEvent(QKeyEvent *e)
     case Key_Escape:
         key = 142;
         break;
+#ifdef NOAH_HOST_PORT
+    case Key_Return:            /* the PC keyboard's */
+#endif
     case Key_Enter:
         if (NM_CurCmdResKey(134))
             key = 134;
@@ -232,6 +253,10 @@ void NFlashPlay::customEvent(QCustomEvent *e)
         m_screen->resize(0, 0);
         break;
     case NFP_SHOW_HANDWRITE:
+#ifdef NOAH_NO_HANDWRITING      /* host builds without libNMqHWInput */
+        noahUnsupported();
+        break;
+#endif
         if (!m_hwFrame) {
             m_hwFrame = new IMHWFrame(this, tr("handwrite").latin1());
             if (!connect(m_hwFrame, SIGNAL(signalSendChar(WORD)), this, SLOT(slotAddChar(WORD))))
@@ -279,6 +304,10 @@ void NFlashPlay::customEvent(QCustomEvent *e)
             execCaptureWord = (int (*)(void *))dlsym(captureLib, "execCaptureWord");
             deleteCaptureWord = (void (*)(void *))dlsym(captureLib, "deleteCaptureWord");
         }
+#ifdef NOAH_HOST_PORT
+        if (!newCaptureWord)
+            break;
+#endif
         void *w = newCaptureWord(text, rect, pt, this);
         execCaptureWord(w);
         deleteCaptureWord(w);
@@ -372,6 +401,14 @@ void NFlashPlay::slotAddChar(WORD c)
 
 void NFlashPlay::paintEvent(QPaintEvent *e)
 {
+#ifdef NOAH_HOST_RESIZE
+    if (noahFlashPaint())
+        return;
+    if (NM_GetEngineTask() && !Is3GPOnIdle() && m_screen->isNull()) {
+        noahRepaint3GP();
+        return;
+    }
+#endif
     if (NM_GetEngineTask()) {
         if (Is3GPOnIdle())
             bitBlt(this, e->rect().x(), e->rect().y(), NM_GetNeplayerMemDC()->device(),
@@ -444,6 +481,9 @@ void NFlashPlay::keyReleaseEvent(QKeyEvent *e)
     int command;
 
     switch (e->key()) {
+#ifdef NOAH_HOST_PORT
+    case Key_Return:
+#endif
     case Key_Enter:
         PutMessage(this, NM_MSG_KEYUP, 134, 0);
         return;
@@ -489,7 +529,9 @@ bool NFlashPlay::eventFilter(QObject *o, QEvent *e)
 
 int NFlashPlay::ConstructNeplayer()
 {
+#ifndef NOAH_HOST_PORT           /* the device's music player */
     system("killall -9 audio");
+#endif
     NM_OS_Adapter_Init(0);
     NM_AL_Adapter_Init();
     if (!NM_EngineConstruct()) {

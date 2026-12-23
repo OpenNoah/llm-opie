@@ -12,6 +12,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include "nflashplay.h"
+#include <qpe/noahrootfs.h>  /* NOAH_PATH_C: host builds */
+#include <qpe/noahstage.h>   /* NOAH_STAGE: host builds */
+#ifdef NOAH_HOST_RESIZE
+#include "../../noah-libs/libnflash_nor_ctrl/flash.h"
+#endif
 
 unsigned char aucFileName[256];
 unsigned long dwFileOffset;
@@ -21,6 +26,10 @@ unsigned long dwVntPlayType = 2;
 int main(int argc, char **argv)
 {
     /* vendor: a name of 256 bytes or more is written past the end */
+#ifdef NOAH_HOST_PORT
+    if (argc > 1 && strlen(argv[1]) > 255)
+        return 0;
+#endif
     memset(aucFileName, 0, 256);
     if (argc < 5) {
         if (argv[1])
@@ -35,7 +44,7 @@ int main(int argc, char **argv)
         if (argv[4])
             dwVntPlayType = atoi(argv[4]);
     }
-    if (!fopen((char *)aucFileName, "rb"))      /* vendor: never closed */
+    if (!fopen(NOAH_PATH_C((char *)aucFileName), "rb"))      /* vendor: never closed */
         return 0;
 
     QPEApplication a(argc, argv);
@@ -46,7 +55,11 @@ int main(int argc, char **argv)
         a.installTranslator(&capture);
     a.installTranslator(&t);
 
+#ifdef NOAH_HOST_RESIZE
+    NOAH_STAGE(NOAH_FLASH_W, NOAH_FLASH_H)
+#endif
     NFlashPlay w;
+    NOAH_VIEW_SCALED(&w)
     w.showMaximized();
     w.playLesson(aucFileName, dwFileOffset, dwFileLen, dwVntPlayType);
     a.grabKeyboard();

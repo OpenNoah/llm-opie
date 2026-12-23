@@ -12,6 +12,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "ctrl.h"
+#include <qpe/noahrootfs.h>  /* NOAH_PATH_C: host builds */
 
 #define VP_FL_FILE "/tmp/VP_RecordFL.wav"
 #define VP_ACT_FILE "/tmp/VP_RecordAct%d.wav"
@@ -1093,8 +1094,12 @@ NM_LONG VP_DestroyVntPlay(T_VntPlay *vnt)
         }
     }
     NM_SAFE_FREE(vnt->randomCells)
+#ifdef NOAH_HOST_PORT
+    noahRemoveTmp("VP_Record*.wav");
+#else
     sprintf(cmd, "rm %s*.wav", "/tmp/");
     system(cmd);
+#endif
     memset(vnt, 0, sizeof(T_VntPlay));
     return CTRL_SUCCESS;
 }
@@ -1563,7 +1568,7 @@ NM_LONG VP_RecordFLVoice(T_VntPlay *vnt)
     VP_STOP_RECORDING
     InitRecordWAV();
     strcpy(file, VP_FL_FILE);
-    remove(file);
+    remove(NOAH_PATH_C(file));
     RecordWAVFile(file);
     return CTRL_SUCCESS;
 }
@@ -1589,7 +1594,7 @@ NM_LONG VP_RecordActVoice(T_VntPlay *vnt, short cell)
     VP_STOP_RECORDING
     InitRecordWAV();
     sprintf(file, VP_ACT_FILE, cell);
-    remove(file);
+    remove(NOAH_PATH_C(file));
     RecordWAVFile(file);
     return CTRL_SUCCESS;
 }
@@ -2799,6 +2804,9 @@ NM_LONG VP_ActPlayRecordFinish(T_VntPlay *vnt)
     vnt->promptSel = 0;
     vnt->startSound = 0;
     VP_PlayCell(vnt, 0);
+#ifdef NOAH_HOST_PORT
+    return CTRL_SUCCESS;
+#endif
 }                               /* vendor: returns nothing */
 
 NM_LONG VP_LBUTTONUPOnACReadPrompt(T_VntPlay *vnt, NM_LONG x, NM_LONG y)
