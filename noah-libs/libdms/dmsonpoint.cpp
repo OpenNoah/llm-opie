@@ -331,7 +331,7 @@ void DMSONPoint::ComputePoint()
             setExist(true); \
             int count = conic->POINTS.size(); \
             if (m_520 >= count) \
-                m_520 = count - 1; \
+                m_520 = LAST_INDEX(count); \
             tag_CDMSPOINT p = conic->getPoint(m_520); \
             setXY(p.x, p.y, true); \
             break; \
@@ -357,8 +357,12 @@ void DMSONPoint::ComputePoint()
             }
             setExist(true);
             int count = function->m_360.size();
+#ifndef __mips__
+            if (!count)     // no points: nothing to read, the point stays
+                break;
+#endif
             if (m_520 >= count)
-                m_520 = count - 1;
+                m_520 = LAST_INDEX(count);
             qDebug("max=%d,indexConnic=%d,p.x=%d,p.y=%d", count, m_520,
                    (int)function->m_400[m_520].x, (int)function->m_400[m_520].y);
             setXY(function->m_400[m_520].x, function->m_400[m_520].y, true);
@@ -372,8 +376,12 @@ void DMSONPoint::ComputePoint()
             }
             setExist(true);
             int count = function->m_360.size();
+#ifndef __mips__
+            if (!count)     // no points: nothing to read, the point stays
+                break;
+#endif
             if (m_520 >= count)
-                m_520 = count - 1;
+                m_520 = LAST_INDEX(count);
             qDebug("max=%d,indexConnic=%d,p.x=%d,p.y=%d", count, m_520,
                    (int)function->m_400[m_520].x, (int)function->m_400[m_520].y);
             setXY(function->m_400[m_520].x, function->m_400[m_520].y, true);
@@ -568,7 +576,7 @@ void DMSONPoint::drawMoveCartoon()
             } else { \
                 m_520 -= m_48; \
                 if (m_520 < 0) { \
-                    m_520 = count - 1; \
+                    m_520 = LAST_INDEX(count); \
                     m_536++; \
                 } \
             } \
@@ -723,10 +731,15 @@ double DMSONPoint::getObjectMaxLenght()
         }
         break;
     case 0xc00:
-        if (m_500->rtti() == 0xc50)
-            length = ((DMSFunction *)m_500)->m_360.size();
-        else if (m_500->rtti() == 0xc80)
-            length = ((DMSFunction *)m_500)->m_360.size();
+        if (m_500->rtti() == 0xc50) {
+            DMSFunction *function = (DMSFunction *)m_500;
+            int count = function->m_360.size();
+            length = count;
+        } else if (m_500->rtti() == 0xc80) {
+            DMSFunction *function = (DMSFunction *)m_500;
+            int count = function->m_360.size();
+            length = count;
+        }
         break;
     }
     return length;
@@ -934,6 +947,10 @@ void DMSONPoint::drawMovePoint(DMSPoint *target, int distance)
 // the point nearest to (x, y)
 unsigned int DMSONPoint::getArrayIndex(QPointArray &points, double x, double y)
 {
+#ifndef __mips__
+    if (!points.size())     // no points: nothing to read
+        return 0;
+#endif
     int count = points.size();
     int index = 0;
     double min = fabs(points.at(0).x() - x) + fabs(points.at(0).y() - y);
@@ -949,6 +966,10 @@ unsigned int DMSONPoint::getArrayIndex(QPointArray &points, double x, double y)
 
 int DMSONPoint::getArrayIndex(tag_CDMSPOINT *points, int count, double x, double y)
 {
+#ifndef __mips__
+    if (count <= 0)     // no points: nothing to read
+        return 0;
+#endif
     int index = 0;
     double min = fabs(points[0].x - x) + fabs(points[0].y - y);
     for (int i = 1; i < count; i++) {
@@ -1280,6 +1301,10 @@ void DMSONPoint::drawonpoint(double x, double y, QCanvasItem *item)
             DMSFunction *function = (DMSFunction *)m_500;
             function->AddToRel(this);
             m_520 = getArrayIndex(function->m_400, function->m_360.size(), x, y);
+#ifndef __mips__
+            if (!function->m_360.size())
+                break;
+#endif
             setXY(function->m_400[m_520].x, function->m_400[m_520].y, true);
         }
         break;

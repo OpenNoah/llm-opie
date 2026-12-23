@@ -36,13 +36,13 @@ public:
 
 public:
     bool                    m_364;
-    DMSBaseAttribute *      m_368;
+    int                     m_368;    // what is done: see Relate()
     int                     m_372;    // not seen in use
-    double                  m_376;
-    double                  m_384;
-    DMSBaseAttribute *      m_392;
-    DMSPoint *              m_396;
-    DMSPoint *              m_400;
+    double                  m_376;    // angle, factor or distance in x
+    double                  m_384;    // distance in y
+    DMSBaseAttribute *      m_392;    // the object
+    DMSBaseAttribute *      m_396;    // center or axis
+    DMSBaseAttribute *      m_400;    // the image
     QString                 m_404;
     QString                 m_408;
     QString                 m_412;

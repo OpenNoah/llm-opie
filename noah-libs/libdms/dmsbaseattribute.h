@@ -11,6 +11,7 @@
 #include <qobject.h>
 #include <qpen.h>
 #include <qstring.h>
+#include <string.h>
 #include <vector>
 
 class DMSExpressionText;
@@ -23,6 +24,10 @@ class DMSBaseAttribute : public QObject
 {
     Q_OBJECT
 public:
+#ifndef __mips__
+    // The vendor's constructors leave many members unset, and save() writes some of them. They are 0 here.
+    static void *operator new(size_t size) { return memset(::operator new(size), 0, size); }
+#endif
     DMSBaseAttribute(QCanvas *);
     virtual ~DMSBaseAttribute();
     virtual void setDmsLineWidth(int value) { m_84 = value; m_100.setWidth(value); }
@@ -96,6 +101,7 @@ public:
     int dmsRasterOp() { return m_120; }
     bool dmsEnabled() { return m_164; }
     void setDms80(int value) { m_80 = value; }
+    int dms80() { return m_80; }
     int dmsBlinks() { return m_232; }       // blinks left, see AnimateFocus()
     void setDmsBlinks(int n) { m_232 = n; }
     void setDmsHideName(bool on)

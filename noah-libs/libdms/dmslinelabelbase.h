@@ -30,12 +30,14 @@ public:
     void setRelLine(DMSLine *);
 
 public:
-    int                     m_352;
+    QCanvasLine **          m_352;    // the strokes of the mark
     DMSLine *               m_356;
     double                  m_360;
-    double                  m_368;
-    double                  m_376;
-    int                     m_384;
+    int                     m_368;    // half a stroke
+    int                     m_372;
+    int                     m_376;    // center of the mark
+    int                     m_380;
+    int                     m_384;    // number of strokes
     int                     m_388;    // not seen in use
 };
 

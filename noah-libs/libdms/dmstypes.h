@@ -40,13 +40,17 @@ struct PointeAttribute
     unsigned char *pixels;
 };
 
+class DMSLink;
+class DMSMPoint;
+
+// How one point of an iterated figure follows from others (DMSGroup). Lines use m_0 and m_4 only.
 struct SearchValue
 {
-    int m_0;
-    int m_4;
-    int m_8;
-    int m_12;
-    int m_16;
+    int m_0;            // index of the object, -1 for none
+    int m_4;            // index of the center or axis
+    int m_8;            // index of the image
+    DMSLink *m_12;      // one of the two is set
+    DMSMPoint *m_16;
 };
 
 // one row header of the statistics table
@@ -101,10 +105,8 @@ struct tag_StatPalette
 
 struct tag_StatInfo
 {
-    int m_0;
-    int m_4;
-    int m_8;
-    int m_12;
+    unsigned char m_0;      // DMSVariables::m_412: 0 a value, 1 infinite, 2 undefined
+    double m_8;
 };
 
 struct tag_ComputeRect

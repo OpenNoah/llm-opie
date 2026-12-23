@@ -27,7 +27,7 @@ class DMSVector;
 class DMSTranslate
 {
 public:
-    void TranslateItem(DMSBaseAttribute *, DMSBaseAttribute *, DMSBaseAttribute *, int, double,
+    static void TranslateItem(DMSBaseAttribute *, DMSBaseAttribute *, DMSBaseAttribute *, int, double,
                        double);
     void Mirror(DMSRegion *, DMSPoint *, DMSRegion *);
     void Mirror(DMSCircle *, DMSLine *, DMSCircle *);

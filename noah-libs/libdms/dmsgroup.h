@@ -10,6 +10,8 @@
 #include <qstring.h>
 
 class DMSImageData;
+class DMSLine;
+class DMSLink;
 class DMSPoint;
 class QCanvasItem;
 class QDataStream;
@@ -28,13 +30,13 @@ public:
     virtual void compute();
     virtual void setModified(bool);
     virtual bool getModified();
-    int getFirstImage();
+    DMSImageData *getFirstImage();
     void FindRelationShip(int);
-    int SearchLink(DMSPoint *, DMSPoint *, int);
+    DMSLink *SearchLink(DMSPoint *, DMSPoint *, int);
     int IsFree(DMSPoint *);
-    int SearchLine(DMSPoint *, DMSPoint *);
-    int MakeImage(DMSImageData *, int);
-    int LocatePoint(int);
+    DMSLine *SearchLine(DMSPoint *, DMSPoint *);
+    DMSImageData *MakeImage(DMSImageData *, int);
+    DMSPoint *LocatePoint(int);
     void GetData();
     QString SetMapString();
     int getMap(int);

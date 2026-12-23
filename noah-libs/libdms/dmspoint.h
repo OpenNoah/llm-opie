@@ -58,6 +58,7 @@ public:
     void updateItem();
     // inline in the vendor's header, name ours: a point computed from others
     QList<DMSBaseAttribute> *dependents() { return &m_452; }
+    QList<DMSBaseAttribute> dependentsCopy() { return m_452; }
     void setComputed()
     {
         m_416 = true;

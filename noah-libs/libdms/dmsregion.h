@@ -45,7 +45,8 @@ public:
     void setRegionArea();
     void drawregion();
     void updateItem();
-    // inline in the vendor's header, name ours
+    // inline in the vendor's header, names ours
+    QList<DMSPoint> points() { return m_360; }
     void addPoint(DMSPoint *point)
     {
         m_360.append(point);

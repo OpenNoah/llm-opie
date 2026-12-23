@@ -9,6 +9,7 @@
 #include "cmathparser.h"
 #include "dmsgeometry.h"
 #include "dmsglobals.h"
+#include "dmshostinit.h"
 
 #define EXP_LIMIT 1e100         // larger values count as infinite
 #define VALUE_LIMIT 10000       // graphs: larger values are not drawn
@@ -314,7 +315,8 @@ double FunctionValue(const char *func, int *state)
 {
     char *buf = replaceFloor(func);
     CStrMap map;
-    double x = 1, y;
+    double x = 1;
+    double y HOST_ZERO;     // a formula with an error: the vendor returns what is on the stack, the host version 0
     CMathParser parser;
     map.AddString("X", &x);
     parser.Parameters = &map;
@@ -605,7 +607,7 @@ int TestFunction(const char *func)
         type = 1;
     char *buf = replaceFloor(func);
     CStrMap map;
-    double x = 1, y;
+    double x = 1, y HOST_ZERO;
     CMathParser parser;
     map.AddString("X", &x);
     parser.Parameters = &map;

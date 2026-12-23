@@ -239,7 +239,7 @@ void DMSLine::getcoef()
     m_392 = c.c;
 }
 
-void DMSLine::getLength()
+double DMSLine::getLength()
 {
     tag_CDMSPOINT p1, p2;
     p1.x = ScreenXtoX(m_368->m_368);
@@ -247,6 +247,7 @@ void DMSLine::getLength()
     p2.x = ScreenXtoX(m_372->m_368);
     p2.y = ScreenYtoY(m_372->m_376);
     m_408 = Segment(p1, p2);
+    return m_408;
 }
 
 double DMSLine::getLinek()

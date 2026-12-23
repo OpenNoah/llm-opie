@@ -7,6 +7,7 @@
 #include <qwidget.h>
 
 class QMouseEvent;
+class QPushButton;
 class QObject;
 
 class DMSPanelPushbutton : public QWidget
@@ -20,7 +21,7 @@ public:
     void initUI();
 
 public:
-    QObject *               m_156;
+    QPushButton *           m_156;
     int                     m_160;
     int                     m_164;
     bool                    m_168;

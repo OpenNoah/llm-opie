@@ -32,7 +32,7 @@ public:
     virtual void loadBaseAttr(QDataStream &);
     void drawPoint();
     void drawMoveing(QPoint &);
-    void calDistancePtoL(double &, tag_CDMSPOINT &, QPoint &, DMSPoint *, DMSPoint *);
+    double calDistancePtoL(double &, tag_CDMSPOINT &, QPoint &, DMSPoint *, DMSPoint *);
     void calLineXY(double &, double &, DMSPoint *, DMSPoint *);
 
 public:

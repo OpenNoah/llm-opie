@@ -5,10 +5,12 @@
 
 #include <qlist.h>
 #include <qobject.h>
+#include <qpoint.h>
 
 class QCanvas;
 class QCanvasPolygon;
 class QWidget;
+class DMSRegion;
 
 class DMSTangram : public QObject
 {
@@ -32,9 +34,8 @@ public slots:
     void Close();
 
 public:
-    int                     m_36;
-    int                     m_40;
-    int                     m_44;
+    DMSRegion **            m_36;     // the chosen piece
+    QPoint                  m_40;     // position of the silhouette
     QCanvas *               m_48;
     QCanvasPolygon *        m_52;
     QList<QWidget>          m_56;

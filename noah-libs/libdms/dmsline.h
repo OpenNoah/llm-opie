@@ -49,7 +49,7 @@ public:
     QString getSpecExpress();
     void aliasedDrawshape(QPainter &);
     double getLinek();
-    void getLength();
+    double getLength();
     void updateItem();
     void setLinePoints();
     bool IsSetPoint(DMSPoint *);

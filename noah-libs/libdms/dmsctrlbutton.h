@@ -39,13 +39,14 @@ public:
     void changeState();
     void setDirecent(int);
     QString getText();
+    int ctrlType() const { return m_356; }
     void cartoonOnClick();
     void moveOnClick();
     void addRelateItem(DMSBaseAttribute *);
     void makeButton(QWidget *);
 
-    static QTimer m_pTimer;    // 4 bytes
-    static QGList m_ItemIdList;    // 32 bytes
+    static QTimer *m_pTimer;                    // moves the objects of all buttons
+    static QList<DMSCtrlButton> m_ItemIdList;   // all buttons
 
 public slots:
     void onClick();
@@ -54,8 +55,8 @@ private slots:
     void cartoon();
 
 public:
-    int                     m_356;
-    bool                    m_360;
+    int                     m_356;    // 1 shows and hides, 2 moves the points, 3 moves one point to the other
+    bool                    m_360;    // moving or shown
     DMSPanelPushbutton *    m_364;
     QList<DMSBaseAttribute> m_368;
     int                     m_400;

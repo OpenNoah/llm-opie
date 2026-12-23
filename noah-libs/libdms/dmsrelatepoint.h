@@ -5,7 +5,9 @@
 
 #include "dmsbaseattribute.h"
 
+class DMSImage;
 class DMSPoint;
+class DMSText;
 class QCanvas;
 class QCanvasItem;
 class QDataStream;
@@ -26,10 +28,10 @@ public:
     void showRelPoint();
 
 public:
-    int                     m_296;
-    int                     m_300;
+    DMSText *               m_296;
+    DMSImage *              m_300;
     DMSPoint *              m_304;
-    int                     m_308;
+    int                     m_308;    // 1 text, 2 picture
 };
 
 #endif

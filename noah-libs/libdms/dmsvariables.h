@@ -4,9 +4,11 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "dmsbaseattribute.h"
+#include "dmstypes.h"
 #include <qcanvas.h>
 #include <qlist.h>
 #include <qstring.h>
+#include <vector>
 
 class QCanvasItem;
 class QCanvasText;
@@ -54,9 +56,7 @@ public:
     int                     m_412;
     bool                    m_416;
     char                    m_417;
-    int                     m_420;
-    int                     m_424;
-    int                     m_428;
+    std::vector<tag_StatInfo> m_420;  // the values collected for the statistics
     bool                    m_432;
     bool                    m_433;    // only written
     int                     m_436;

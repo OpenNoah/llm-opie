@@ -33,7 +33,7 @@ public:
     QList<DMSPoint>         m_368;
     QString                 m_400;
     QString                 m_404;
-    int                     m_408;
+    DMSPoint *              m_408;    // the first point
     int                     m_412;
 };
 

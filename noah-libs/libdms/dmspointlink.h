@@ -7,8 +7,8 @@
 #include "dmstypes.h"
 #include <qcanvas.h>
 
-class DMSCircle;
 class DMSLine;
+class DMSPoint;
 class QCanvasItem;
 class QDataStream;
 class QPointArray;
@@ -37,8 +37,8 @@ public:
     int getArrayIndex(tag_CDMSPOINT *, int, double, double);
 
 public:
-    DMSBaseAttribute *      m_364;
-    DMSCircle *             m_368;
+    DMSPoint *              m_364;    // the point
+    DMSBaseAttribute *      m_368;    // what it moves on
     int                     m_372;    // not seen in use
     double                  m_376;
     bool                    m_384;
