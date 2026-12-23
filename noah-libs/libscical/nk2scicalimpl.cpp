@@ -146,6 +146,24 @@ void NK2ScicalImpl::keyPressEvent( QKeyEvent *e )
 {
     if ( e->key() == 0x1005 )
         dealCommandBtnGrp( 4 );
+#ifdef NOAH_HOST_PORT
+    else if ( e->key() == Key_Backspace )
+        dealCommandBtnGrp( 1 );
+    else {
+        // the ids of the digit group and of the operator group
+        static const char digits[] = "0123456789", ops[] = "+-*/(.)";
+        const char c = e->ascii();
+        const char *p;
+        QButton *b;
+        if ( c && ( p = strchr( digits, c ) ) ) {
+            if ( ( b = grp0.find( p - digits ) ) && b->isEnabled() )
+                dealDigitBtnGrp( p - digits );
+        } else if ( c && ( p = strchr( ops, c ) ) ) {
+            if ( ( b = grp3.find( p - ops ) ) && b->isEnabled() )
+                dealStdBtnGrp( p - ops );
+        }
+    }
+#endif
 }
 
 double NK2ScicalImpl::execOptCalc()

@@ -36,6 +36,18 @@ void NK2MultiLineEdit::keyPressEvent( QKeyEvent *e )
         return;
     }
 
+#ifdef NOAH_HOST_PORT
+    // The vendor edits the text alone, and the next button shows the
+    // calculator's buffer again, without what was typed: the page takes the
+    // keys as clicks of its buttons (NK2ScicalImpl::keyPressEvent).
+    if ( e->key() != Qt::Key_Up && e->key() != Qt::Key_Down &&
+         e->key() != Qt::Key_Prior && e->key() != Qt::Key_Next ) {
+        setReadOnly( TRUE );
+        e->ignore();
+        return;
+    }
+#endif
+
     QString txt = text();
     if ( e->key() == Qt::Key_0 ||
          e->key() == Qt::Key_1 ||
