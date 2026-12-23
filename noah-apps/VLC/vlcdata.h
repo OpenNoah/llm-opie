@@ -104,6 +104,88 @@ struct RONGQI {
     int          w18008, w18012;   /* +18008 */
 };
 
+/* A tube (导管), 128 B. Its two ends hang on containers or on other tubes. */
+struct DAOGUAN {
+    int     type;            /* +0 1: used */
+    QString name;            /* +4 */
+    int     x1, y1;          /* +8 end 1 */
+    int     x2, y2;          /* +16 end 2 */
+    int     w24, w28, w32, w36;
+    int     shape;           /* +40 1..5: which way it bends, 5 straight */
+    QString link1;           /* +44 what end 1 is on: a container's or a tube's name */
+    int     key1;            /* +48 the container's type, 1001/1002: end 1/2 of a tube, 0: open */
+    int     done1;           /* +52 end 1 is placed already (make_dg_cong_shu_position) */
+    QString link2;           /* +56 */
+    int     key2;            /* +60 */
+    int     done2;           /* +64 */
+    int     w68, w72;
+    int     visited;         /* +76 find_dg_end was here */
+    int     w80, w84;
+    double  d88, d96, d104;
+    double  qipao;           /* +112 the gas passed on under a liquid */
+    int     qipao_end;       /* +120 the end it leaves at */
+};
+
+/* A button on the canvas, 92 B: ZHU_SHI_S's members with one line of text. */
+struct MYBUTTON {
+    int     type;            /* +0 1: used */
+    int     x, y;            /* +4 the centre */
+    int     w12, w16;
+    QString s20;             /* +20 the character set's name */
+    int     color;           /* +24 */
+    int     w28;
+    QString s32;             /* +32 */
+    int     w36;
+    QString s40;             /* +40 */
+    QString font;            /* +44 */
+    QString text;            /* +48 */
+    int     w, h;            /* +52 */
+    int     w60, w64;
+    int     w68, w72, w76;   /* +68 colours */
+    int     w80, w84, w88;
+};
+
+/* Two containers joined by a chain of tubes, 48 B (set_dg_before_send). */
+struct BIG_DG {
+    int     type;            /* +0 0: free, 1: used, -1: the gas goes from end to start */
+    QString start_name;      /* +4 */
+    QString end_name;        /* +8 */
+    QString start_dg_name;   /* +12 */
+    QString end_dg_name;     /* +16 */
+    int     start_dk;        /* +20 the open end of the chain's first tube */
+    int     end_dk;          /* +24 */
+    double  d32;             /* +32 the gas to move */
+    int     w40;             /* +40 */
+};
+
+/* A curve window, 328 B, with five curves. */
+struct FUN_GRAPH {
+    int     type;            /* +0 1: used */
+    int     x, y;            /* +4 the centre */
+    double  d16, d24;        /* +16 */
+    double  origin_x, origin_y;   /* +32 */
+    int     bk_color;        /* +48 */
+    int     w52;
+    int     w56;
+    int     color[5];        /* +60 */
+    int     w80[5];
+    double  prev_x[5];       /* +104 */
+    double  cur_x[5];        /* +144 */
+    int     w184[5];
+    double  prev_y[5];       /* +208 */
+    double  cur_y[5];        /* +248 */
+    QString x_name[5];       /* +288 the variables, or 数值0 */
+    QString y_name[5];       /* +308 */
+};
+
+/* A container's equations kept over stop() (VLCCanvasView::stop), 12016 B. */
+struct MYRQ_FCS {
+    int          w0;
+    QString      name;       /* +4 */
+    FANGCHENGSHI fcs[50];    /* +8 */
+    int          count;      /* +12008 */
+};
+
 extern YAOPIN* all_yp[1000];
 extern int all_yp_count;
 extern FANGCHENGSHI* all_fcs[1000];
@@ -120,5 +202,110 @@ extern QImage* myrq_bitmap[100];
 extern QImage* myrq_bitmap1[100];
 
 extern ZHU_SHI_S zhu_shi_s[102];
+
+extern DAOGUAN* mydg[100];
+extern int mydg_count;
+extern int mydg_add_no;
+extern MYBUTTON mybutton[102];
+extern FUN_GRAPH fun_graph[10];
+extern BIG_DG big_dg[100];
+extern int big_dg_count;
+extern MYRQ_FCS* t_myrq_fcs[100];
+extern int t_myrq_fcs_count;
+
+/* the ends of the chain that find_dg_end followed */
+extern int tmp_start_dg_no, tmp_end_dg_no;
+extern QString tmp_start_dg_name, tmp_end_dg_name;
+extern int tmp_start_dg_dk, tmp_end_dg_dk;
+
+extern int copy_key;
+extern int copy_rect_x1, copy_rect_y1, copy_rect_x2, copy_rect_y2;
+extern int show_rq_key, show_rq_no;
+extern int text_out_bit;
+
+/* the pointer */
+extern int mouse_X, mouse_Y;
+extern int mouse_down_key;
+
+/* what VLCDraw draws: all kinds, and which objects of a kind (VLCCanvasView::drawRestingObjects) */
+extern bool can_draw_rq_key, can_draw_dg_key, can_draw_fun_graph_key, can_draw_zhu_shi_s_key;
+extern bool can_draw_mybutton_key;
+extern bool can_draw_rq[1000];
+extern bool can_draw_dg[1000];
+
+extern QString bitmap_path;       /* the picture set */
+extern int i_bitmap_type;         /* 1: 光影 pictures, 0: 黑白 */
+extern QImage bitmap_guti_fen;    /* a powder */
+extern QImage bitmap_mukuai;      /* wood grain */
+extern QImage fun_graph_map[1];   /* there is one curve window */
+extern YAOPIN* gs_pYpH2O;
+extern YAOPIN* gs_pYpDxqt;        /* 惰性气体, the inert gas */
+extern YAOPIN* gs_pYpCuSO4;
+extern int form4_show_key;        /* 1: a container's properties are open */
+extern int groundcolor;
+extern double show_enlarge;
+extern bool g_bSetJiujd;          /* the flames must be placed again */
+extern int g_bLoadYpFcsOK;
+
+/* the interpreter */
+extern int errortype, errorbh, errorhs;
+int runcx(int no);
+
+extern double TTT;           /* the experiment's time, s */
+extern double step_t;        /* the last step, s */
+extern int now_t;            /* clock() at the last step */
+
+/* Lookups by name: the index, or -1. */
+int mydg_name_to_index(const QString&);
+int myrq_name_to_index(const QString&);
+int ypname_to_index_in_myrq(int rq, const QString&);
+int fcsname_to_index_in_myrq(int rq, const QString&);
+int allyp_name_to_index(const QString&, bool);
+inline int tmyrq_name_to_index(const QString& name)   /* in t_myrq_fcs */
+{
+    for (int i = 0; i < t_myrq_fcs_count; i++)
+        if (t_myrq_fcs[i]->name == name)
+            return i;
+    return -1;
+}
+
+QString vlc_yp_biao_shi(const QString&);     /* the state's mark: "(固体)", ... */
+QString yp_chem_sign(const QString&);        /* the formula without the mark */
+
+void jisuan_zhiliang_tiji_in_myrq_k(int rq);
+void jisuan_zhiliang_tiji_in_myrq();
+void add_yp_by_all_fcs(int rq, int fcs);
+void add_yp_by_fcs();
+void run_rongjie(int rq);
+void read_bl();
+void write_bl_back();
+void after_bl(const QString& name, const QString& new_name, int in_rq);
+void deal_mybutton_data();
+void deal_zhu_shi_s_data();
+void new_big_dg();
+int  find_dao_guan(int x, int y);
+QString find_dg_end(int dg, int dk, const QString& name);
+int  make_cong_shu_position(const QString& name, int dx, int dy);
+int  make_dg_cong_shu_position(const QString& name, int dx, int dy);
+int  make_dg_cong_shu_rq_position(const QString& name, int dx, int dy);
+
+int  new_myrq_i_data(int);
+void new_all_data(int);
+void free_all_data();
+void make_cong_shu();
+void make_dg_cong_shu();
+void deal_fun_graph_data();
+void prepar_fun_graph();
+void run_fun_graph();
+void make_fun_graph_bitmap(QImage&, int);
+void rongqi_wendu();
+void run(int);
+void send_by_rq();
+void send_by_big_dg();
+void set_dg_before_send();
+void add_duo_qi_before_runing();
+void read_all_yp(const QString&);
+void read_all_fcs(const QString&);
+void vlcMakeImageTransparent(QImage&, const QColor&);
 
 #endif /* VLCDATA_H */

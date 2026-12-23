@@ -51,10 +51,11 @@ NK2GROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2input
 VLGROUPS  = vlcrypt vlmath vlpainter vlstorage vlcolorlabel colorpanelbutton vlcolordialog \
             vlnoteedit vlfile vlmainwnd vldeps vlpkgbrowser vlfilebrowser vlinstructor \
             ctextedit crichtext
-VLCGROUPS = main vlcloadpixmap
+VLCGROUPS = main vlcmainwindow vlccanvasview vlcloadpixmap vlctoolbox vlckernel vlcdraw \
+            vlceffect vlcypmanager vlcpending vlfree
 GROUPS    = $(NK2GROUPS) $(VLGROUPS) $(VLCGROUPS)
 # After the moc units.
-TAILGROUPS = vlfree vlcpending
+TAILGROUPS = vlcmodel
 
 # As in the vendor binary every moc output is a separate unit (moc_<name>.cpp), linked after
 # the application's units.
@@ -62,7 +63,7 @@ MOCUNITS  = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2input
             nk2searchfiledialog nk2spinbox nk2waitdialog nk2table nk2widget nk2multlineedit \
             nk2skinlabel nk2tabbar mytoolbar vlkeyboardpanel vllineedit vlcolorlabel \
             colorpanelbutton vlcolordialog vlnoteedit vlmainwnd vlpkgbrowser vlfilebrowser \
-            vlinstructor ctextedit
+            vlinstructor ctextedit vlcmainwindow vlccanvasview vlctoolbox
 
 # While the reconstruction is incomplete the link tolerates missing symbols
 # (PARTIAL=0 for a strict link).
@@ -100,6 +101,9 @@ $(PATHSTAMP):
 
 %.o: %.cpp
 	$(TC)g++ $(CXXFLAGS) $(DEPFLAGS) $(INCPATH) -c $< -o $@
+
+# The model unit has no _Unwind_Resume calls: it was compiled without exceptions.
+vlcmodel.o: CXXFLAGS += -fno-exceptions
 
 .SECONDARY: $(addprefix moc_,$(addsuffix .cpp,$(MOCUNITS)))
 moc_%.cpp: %.h

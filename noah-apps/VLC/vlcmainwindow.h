@@ -5,8 +5,7 @@
  * skin buttons: the 文件, 编辑, 程序 and 工具 menus, a spacer, 实验指导, 运行 (运行/暂停), 停止 and
  * 删除. The body is a VLCCanvasView with a floating VLCToolBox (器件箱) on it.
  *
- * The declarations and the object layout (556 B) are the vendor's; vlcmainwindow.cpp is not
- * written yet. */
+ * The declarations and the object layout (556 B) are the vendor's. */
 
 #include "nk2dialog.h"
 
@@ -52,8 +51,8 @@ private:
     void setRunAndPauseButtonIcon(bool);
     void procPartsBox();
     void procDelete();
-    void procProgramEditor();
-    void procVariableEditor();
+    int  procProgramEditor();
+    int  procVariableEditor();
     void procEquationEditor();
     void procLeechdomEditor();
     void procBackgroundColor();
