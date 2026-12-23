@@ -104,7 +104,12 @@ void LmecPropertyWnd::initWordList()
         free(m_pAttr);
         m_pAttr = 0;
     }
+#ifdef NOAH_HOST_PORT
+    /* the file has up to 255 words, LmecAttr room for 64 */
+    m_pAttr = (LmecAttr *)calloc(1, sizeof(LmecAttr) + 256 * sizeof(int));
+#else
     m_pAttr = (LmecAttr *)malloc(sizeof(LmecAttr));
+#endif
     if (iFlag == 2 || iFlag == 3 || iFlag == 4) {
         memset(m_pAttr, 0, sizeof(LmecAttr));
         Lmec_GetDERIVEWordAddrByIndex(iFlag, m_offset, (unsigned char *)m_pAttr);

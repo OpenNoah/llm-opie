@@ -51,6 +51,9 @@ protected:
 
 protected slots:
     void closeEvent(QCloseEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
     void inputChanged(const QString &text);
     void procValueChanged(int value);
     void procWordListClicked(QListBoxItem *item);

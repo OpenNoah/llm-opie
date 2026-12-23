@@ -25,6 +25,9 @@
 #include <qapplication.h>
 #include <qpe/config.h>
 #include "lmecdetailwnd.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "lmecdetaiexample.h"
 #include "lmecdetailusage.h"
 #include "lmecpropertywnd.h"
@@ -242,10 +245,15 @@ void LmecDetailWnd::ButtonClicked(WindowDecorationInterface::Button b)
    cases tried. */
 bool LmecDetailWnd::event(QEvent *e)
 {
+#ifndef NOAH_HOST_PORT
     printf("====%s:e-type():%d====\n", __PRETTY_FUNCTION__, e->type());
+#endif
     if (e->type() == QEvent::Accel || e->type() == QEvent::WindowDeactivate || e->type() == QEvent::KeyPress) {
         stopTTS();
         SpeakwordStop();
+#ifdef NOAH_HOST_PORT       /* host builds: only a key event has a key */
+        if (e->type() != QEvent::WindowDeactivate)
+#endif
         switch (((QKeyEvent *)e)->key()) {
         case Key_Enter: {
             char word[255] = "";
@@ -814,12 +822,20 @@ QString LmecDetailWnd::markEllipsis(QString text, QFont font)
         result.truncate((unsigned int)(result.length() * ((double)(max - fm.width(QString("..."))) / w) - 3));
         qDebug("***%s***\n", result.local8Bit().data());
         result += QString("...");
+#ifdef NOAH_HOST_PORT
+        m_headHeight = s_headHeights[2][m_fontIndex];
+#else
         m_headHeight = s_headHeights[m_fontIndex][2];
+#endif
     } else {
         /* the lines after the first */
         int lines = 0;
         while (width * (lines + 1) - (lines + 1) * 10 - w < s_headMargins[m_fontIndex])
             lines++;
+#ifdef NOAH_HOST_PORT
+        if (lines > 2)
+            lines = 2;
+#endif
         m_headHeight = s_headHeights[lines][m_fontIndex];
     }
     return result;
@@ -834,7 +850,11 @@ void LmecDetailWnd::extendStardy()
     }
     m_pWordList = new StudyWordList(s_extWord, s_cbIndex, this, "searchWordList",
                                     WType_TopLevel | WStyle_Dialog, FALSE);
+#ifdef NOAH_HOST_RESIZE
+    noahShowPage(m_pWordList);
+#else
     m_pWordList->showMaximized();
+#endif
 }
 
 /* Enables the footer buttons the entry has attributes for. */
@@ -938,6 +958,10 @@ void LmecDetailWnd::preProImageClicked()
     int compares = 0;
     int left = len;
     while (left > 0) {
+#ifdef NOAH_HOST_PORT
+        if (n >= (int)sizeof(m_images) / 2)
+            break;
+#endif
         if (entry->text[i] == (char)0xfe) {
             i++;
             switch ((unsigned char)entry->text[i]) {
