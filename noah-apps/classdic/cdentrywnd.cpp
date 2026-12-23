@@ -40,6 +40,10 @@ void CDEntryWnd::keyPressEvent(QKeyEvent *e)
     case Key_Enter:
         m_pList->setSelected(m_pList->currentItem(), TRUE);
         m_index = m_pList->currentItem();
+#ifdef NOAH_HOST_PORT
+        if (m_index < 0 || m_index >= (int)m_count)
+            break;
+#endif
         if (m_pInvty->item[m_index].node == 1) {
             CDClassifyWnd *w = new CDClassifyWnd(m_pInvty->item[m_index].addr, this, "Catalog",
                                                  WType_TopLevel | WStyle_Dialog, FALSE);
@@ -59,6 +63,10 @@ void CDEntryWnd::pressKeyOk()
 {
     m_pList->setSelected(m_pList->currentItem(), TRUE);
     m_index = m_pList->currentItem();
+#ifdef NOAH_HOST_PORT
+    if (m_index < 0 || m_index >= (int)m_count)     /* an empty list */
+        return;
+#endif
     if (m_pInvty->item[m_index].node == 1) {
         CDClassifyWnd *w = new CDClassifyWnd(m_pInvty->item[m_index].addr, this, "Catalog",
                                              WType_TopLevel | WStyle_Dialog, FALSE);
@@ -76,6 +84,10 @@ void CDEntryWnd::procDictListClicked(QListBoxItem *)
 {
     m_pList->setSelected(m_pList->currentItem(), TRUE);
     m_index = m_pList->currentItem();
+#ifdef NOAH_HOST_PORT
+    if (m_index < 0 || m_index >= (int)m_count)     /* an empty list */
+        return;
+#endif
     if (m_pInvty->item[m_index].node == 1) {
         CDClassifyWnd *w = new CDClassifyWnd(m_pInvty->item[m_index].addr, this, "Catalog",
                                              WType_TopLevel | WStyle_Dialog, FALSE);
@@ -129,7 +141,11 @@ void CDEntryWnd::initList()
     }
     m_pInvty = (ClsfyInvty *)malloc(sizeof(ClsfyInvty));
     /* the size of the pointer (vendor): only count is cleared on the device */
+#ifdef NOAH_HOST_PORT
+    memset(m_pInvty, 0, sizeof(*m_pInvty));
+#else
     memset(m_pInvty, 0, sizeof(m_pInvty));
+#endif
     ClsfyGetInvtyByIndex(m_addr, m_pInvty);
     m_count = m_pInvty->count;
     for (unsigned int i = 0; i < m_count; i++)

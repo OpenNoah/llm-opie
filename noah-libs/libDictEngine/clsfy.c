@@ -78,9 +78,17 @@ char *ClsfyGetTextContByAddr(unsigned int index, char *buf)
     unsigned int len = 0;
     unsigned int addr;
 
+#ifdef NOAH_HOST_PORT
+    if (s_clsfyFile == 0)
+        return 0;
+#endif
     addr = ClsfyGetTextContAddrByIndex(index);
     fseek(s_clsfyFile, addr, SEEK_SET);
     fread(&len, 1, 4, s_clsfyFile);
+#ifdef NOAH_HOST_PORT
+    if (len == 0)
+        return 0;
+#endif
     if (len > 0x24f5)
         return 0;
     addr += 4;
@@ -117,6 +125,11 @@ void ClsfyGetInvtyByIndex(unsigned int index, struct ClsfyInvty *inv)
     unsigned int n;
     unsigned int i;
 
+#ifdef NOAH_HOST_PORT
+    inv->count = 0;
+    if (s_clsfyFile == 0)
+        return;
+#endif
     addr = index + s_clsfy.nodes;
     fseek(s_clsfyFile, addr, SEEK_SET);
     fread(&parent, 1, 4, s_clsfyFile);
@@ -125,6 +138,10 @@ void ClsfyGetInvtyByIndex(unsigned int index, struct ClsfyInvty *inv)
     fread(&inv->count, 1, 2, s_clsfyFile);
     addr += 2;
     n = inv->count;
+#ifdef NOAH_HOST_PORT
+    if (n > 256)                /* the room classdic has */
+        n = inv->count = 0;
+#endif
     pos = addr;
     for (i = 0; i < n; i++) {
         fseek(s_clsfyFile, pos, SEEK_SET);
@@ -154,6 +171,9 @@ int ClsfyGetInvtyNameByIndex(unsigned int index, char *buf)
     fseek(s_clsfyFile, index + s_clsfy.names, SEEK_SET);
     fread(name, 1, 0x20, s_clsfyFile);
     strncpy(buf, name, 0x20);
+#ifdef NOAH_HOST_PORT
+    buf[0x1f] = 0;
+#endif
     return 1;
 }
 
