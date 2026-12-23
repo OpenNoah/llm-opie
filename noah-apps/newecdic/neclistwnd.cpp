@@ -422,8 +422,9 @@ bool NECListWnd::event(QEvent *e)
 {
 #ifdef NOAH_HOST_RESIZE
     if (e->type() == QEvent::Resize) {
+        const bool r = NMQWidget::event(e);     /* NoahPage places the views */
         fitRows();
-        return NMQWidget::event(e);
+        return r;
     }
 #endif
     if (e->type() == QEvent::WindowActivate) {
