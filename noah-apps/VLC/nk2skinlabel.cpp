@@ -34,9 +34,7 @@ void NK2SkinLabel::drawContents(QPainter* p)
 {
     if (!p) return;
 
-    const QRect& r = geometry();
-    int w = r.width();
-    int h = r.height();
+    QSize s = size();
 
     QPixmap* lp = pixmap();
 
@@ -44,7 +42,7 @@ void NK2SkinLabel::drawContents(QPainter* p)
         /* the parent blend (the drawButton pattern — 8eN): a temp
          * pixmap of the widget size, filled from the parent at the fpos
          * offset, drawn at (0,0) */
-        QPixmap bg(QSize(w, h), -1, QPixmap::DefaultOptim);
+        QPixmap bg(s, -1, QPixmap::DefaultOptim);
         bg.fill(parentWidget(), x(),
                 sizeof(void *) == 4 ? *(int*)((char*)this + 72) : y());
         p->drawPixmap(QPoint(0, 0), bg);
@@ -53,7 +51,7 @@ void NK2SkinLabel::drawContents(QPainter* p)
     if (lp && !lp->isNull()) {
         QImage img;
         img = *lp;
-        img = img.smoothScale(w - 2 * m_iMargin, h - 2 * m_iMargin);
+        img = img.smoothScale(s.width() - 2 * m_iMargin, s.height() - 2 * m_iMargin);
         p->setRasterOp(Qt::OrROP);
         p->drawImage(m_iMargin, m_iMargin, img);
     }

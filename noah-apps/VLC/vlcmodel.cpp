@@ -444,7 +444,7 @@ void write_bl_back()
             if (myrq[i]->s3456[j] != "") {
                 int n = allyp_name_to_index(myrq[i]->yp_name[j], true);
                 if (n == -1)
-                    break;
+                    return;
                 myrq[i]->d2256[j] = myallbl.b[myallbl.nametoindex(myrq[i]->s3456[j])].value.toDouble()
                                     / all_yp[n]->fenziliang;
                 if (myrq[i]->d2256[j] < 0)

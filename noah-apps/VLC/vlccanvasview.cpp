@@ -811,6 +811,15 @@ void VLCCanvasView::mouseMoveEvent(QMouseEvent* e)
     }
 }
 
+/* The place of container no in t_myrq_fcs, or -1. */
+inline int tmyrq_index_of(int no)
+{
+    for (int i = 0; i < t_myrq_fcs_count; i++)
+        if (t_myrq_fcs[i]->name == myrq[no]->name)
+            return i;
+    return -1;
+}
+
 /* Runs program no of the experiment (0: the main program, else a button's). On an error it
  * pauses and offers the program editor. */
 int VLCCanvasView::execScript(int no)
@@ -2773,7 +2782,7 @@ void VLCCanvasView::stop()
         readDataList();
         for (i = 0; i < myrq_count; i++) {
             if (myrq[i]->w156[2] == 1) {
-                int no = tmyrq_name_to_index(myrq[i]->name);
+                int no = tmyrq_index_of(i);
                 if (no != -1) {
                     for (j = 0; j < t_myrq_fcs[no]->count; j++)
                         myrq[i]->fcs[j] = t_myrq_fcs[no]->fcs[j];
@@ -2818,7 +2827,7 @@ void VLCCanvasView::play()
         readDataList();
         for (i = 0; i < myrq_count; i++) {
             if (myrq[i]->w156[2] == 1) {
-                int no = tmyrq_name_to_index(myrq[i]->name);
+                int no = tmyrq_index_of(i);
                 if (no != -1) {
                     for (j = 0; j < t_myrq_fcs[no]->count; j++)
                         myrq[i]->fcs[j] = t_myrq_fcs[no]->fcs[j];
@@ -2856,8 +2865,8 @@ void VLCCanvasView::play()
     add_duo_qi_before_runing();
     VLCYpManager::resortFcsIndex(-1);
     VLCYpManager::procAutoFcs(-1);
-    now_t = clock();
     doing_key = 1;
+    now_t = clock();
     m_timer->start(60);
 }
 

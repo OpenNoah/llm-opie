@@ -262,13 +262,7 @@ int myrq_name_to_index(const QString&);
 int ypname_to_index_in_myrq(int rq, const QString&);
 int fcsname_to_index_in_myrq(int rq, const QString&);
 int allyp_name_to_index(const QString&, bool);
-inline int tmyrq_name_to_index(const QString& name)   /* in t_myrq_fcs */
-{
-    for (int i = 0; i < t_myrq_fcs_count; i++)
-        if (t_myrq_fcs[i]->name == name)
-            return i;
-    return -1;
-}
+inline int tmyrq_index_of(int no);          /* in t_myrq_fcs (vlccanvasview.cpp) */
 
 QString vlc_yp_biao_shi(const QString&);     /* the state's mark: "(固体)", ... */
 QString yp_chem_sign(const QString&);        /* the formula without the mark */

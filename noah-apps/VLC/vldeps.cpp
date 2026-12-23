@@ -193,8 +193,10 @@ void VLPackage::parseInfo()
             child = child.nextSibling();
         }
     }
-    delete m_pInfoDoc;
-    m_pInfoDoc = 0;
+    if (m_pInfoDoc) {
+        delete m_pInfoDoc;
+        m_pInfoDoc = 0;
+    }
 }
 
 void VLPackage::parseTagConfig()
@@ -270,8 +272,10 @@ void VLPackage::parseTagConfig()
             }
         }
         if (m_pTagDoc) {
-            delete m_pTagDoc;
-            m_pTagDoc = 0;
+            if (m_pTagDoc) {
+                delete m_pTagDoc;
+                m_pTagDoc = 0;
+            }
         }
         if (g_nodeTagList.count() == 0)
             loadDefaultTag();
@@ -305,8 +309,10 @@ bool VLPackage::getItemListByNode(VLNodeItem& node, QList<VLNodeItem>& list)
             delete[] buf;
         QDomElement root = m_pContentDoc->documentElement();
         if (root.tagName() != "root") {
-            delete m_pContentDoc;
-            m_pContentDoc = 0;
+            if (m_pContentDoc) {
+                delete m_pContentDoc;
+                m_pContentDoc = 0;
+            }
             return FALSE;
         }
         node.setNode(root);
@@ -411,7 +417,7 @@ VLRecentListItem::VLRecentListItem(QString& s1, QString& s2, QString& s3,
         QString res;
         uint i = 0;
         while (dw + fm.width(res, -1) < 101 && i < name.length()) {
-            res += ((const QString&)name)[i];
+            res.append(name.at(i));
             i++;
         }
         res += "...";
@@ -477,11 +483,11 @@ int parseRubric(QString& xmlPath, tagRubric& rubric)
         } else {
             if (g_nodeTagList.count() == 0)
                 loadDefaultTag();
-            for (uint i = 0; i < g_nodeTagList.count(); i++) {
+            for (int i = 0; i < g_nodeTagList.count(); i++) {
                 if (tag == g_nodeTagList.at(i)->code && elem.text() != "") {
                     tagDetail* ri = new tagDetail;
-                    ri->str = elem.text();
                     ri->idx = i;
+                    ri->str = elem.text();
                     rubric.items.append(ri);
                     break;
                 }

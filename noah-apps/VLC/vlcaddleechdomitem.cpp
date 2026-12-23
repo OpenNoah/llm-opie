@@ -293,8 +293,8 @@ bool vlcAddLeechdomItem::saveData()
     m_mol = 0;
     m_zhiliang = 0;
     m_tiji = 0;
-    m_name2 = "";
     nongdu = 0;
+    m_name2 = "";
     m_tiji2 = 0;
     m_mol2 = 0;
     m_zhiliang2 = 0;
@@ -304,12 +304,17 @@ bool vlcAddLeechdomItem::saveData()
         m_nameEdit->setFocus();
         return false;
     }
+    bool bad = false;
     if (m_kind == 4) {
         m_name = yp_chem_sign(m_nameEdit->text()) + tr("(\xc8\xdc\xbd\xe2)");   /* (溶解) */
-        if (allyp_name_to_index(m_name, false) == -1)
+        if (allyp_name_to_index(m_name, false) == -1) {
             m_name = yp_chem_sign(m_nameEdit->text()) + tr("(\xd6\xb8\xca\xbe\xbc\xc1)");   /* (指示剂) */
-    }
-    if (allyp_name_to_index(m_name, false) == -1) {
+            if (allyp_name_to_index(m_name, false) == -1)
+                bad = true;
+        }
+    } else if (allyp_name_to_index(m_name, false) == -1)
+        bad = true;
+    if (bad) {
         NK2MessageBox::warning(0, "", tr("\xd4\xda\xd2\xa9\xc6\xb7\xbf\xe2\xd6\xd0\xc3\xbb\xd3\xd0\xd5\xe2\xd6\xd6\xd2\xa9\xc6\xb7\xa3\xac\xc7\xeb\xbc\xec\xb2\xe9\xc4\xfa\xb5\xc4\xca\xe4\xc8\xeb\xca\xc7\xb7\xf1\xd5\xfd\xc8\xb7\xa1\xa3"),   /* 在药品库中没有这种药品，请检查您的输入是否正确。 */
                                QString::null, QString::null, QString::null);
         m_nameEdit->setFocus();
@@ -334,7 +339,7 @@ bool vlcAddLeechdomItem::saveData()
         if (m_mol < 0) {
             NK2MessageBox::warning(0, "", tr("\xd2\xa9\xc6\xb7\xb5\xc4\xc1\xbf\xb1\xd8\xd0\xeb\xce\xaa\xb2\xbb\xd0\xa1\xd3\xda""0\xb5\xc4\xca\xb5\xca\xfd."),   /* 药品的量必须为不小于0的实数. */
                                    QString::null, QString::null, QString::null);
-            m_nameEdit->setFocus();
+            m_molEdit->setFocus();
             return false;
         }
         int no = allyp_name_to_index(m_name, true);
@@ -351,7 +356,7 @@ bool vlcAddLeechdomItem::saveData()
         if (m_zhiliang < 0) {
             NK2MessageBox::warning(0, "", tr("\xd2\xa9\xc6\xb7\xb5\xc4\xd6\xca\xc1\xbf\xb1\xd8\xd0\xeb\xce\xaa\xb2\xbb\xd0\xa1\xd3\xda""0\xb5\xc4\xca\xb5\xca\xfd."),   /* 药品的质量必须为不小于0的实数. */
                                    QString::null, QString::null, QString::null);
-            m_nameEdit->setFocus();
+            m_zhiliangEdit->setFocus();
             return false;
         }
         int no = allyp_name_to_index(m_name, true);
@@ -368,7 +373,7 @@ bool vlcAddLeechdomItem::saveData()
         if (m_tiji < 0) {
             NK2MessageBox::warning(0, "", tr("\xd2\xa9\xc6\xb7\xb5\xc4\xcc\xe5\xbb\xfd\xb1\xd8\xd0\xeb\xce\xaa\xb2\xbb\xd0\xa1\xd3\xda""0\xb5\xc4\xca\xb5\xca\xfd."),   /* 药品的体积必须为不小于0的实数. */
                                    QString::null, QString::null, QString::null);
-            m_nameEdit->setFocus();
+            m_tijiEdit->setFocus();
             return false;
         }
         int no = allyp_name_to_index(m_name, true);

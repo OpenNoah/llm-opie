@@ -321,18 +321,18 @@ int alltreecal(const char* str, double* result)
     int i, j, k, lv, op;
     int parent = 0;
 
-    strcpy(s, str);
-    allstotree(s);
-    i = myallcaltree.num - 1;
-    while (i > 0) {
-        lv = myallcaltree.node[i].level;
-        while (myallcaltree.node[i].level == lv)
-            i--;
-        j = i + 1;
-        for (k = j; myallcaltree.node[k].level == lv && k < myallcaltree.num; k++) {
-            if (k == j) {
-                parent = myallcaltree.node[k].parent;
-                try {
+    try {
+        strcpy(s, str);
+        allstotree(s);
+        i = myallcaltree.num - 1;
+        while (i > 0) {
+            lv = myallcaltree.node[i].level;
+            while (myallcaltree.node[i].level == lv)
+                i--;
+            j = i + 1;
+            for (k = j; myallcaltree.node[k].level == lv && k < myallcaltree.num; k++) {
+                if (k == j) {
+                    parent = myallcaltree.node[k].parent;
                     st = QTextCodec::codecForName("GBK")->toUnicode(myallcaltree.node[k].text);
                     QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
                     strcpy(tmp, cs.data());
@@ -391,32 +391,32 @@ int alltreecal(const char* str, double* result)
                         else
                             return 0;
                     }
-                } catch (...) {
-                    return 0;
-                }
-            } else {
-                st = QTextCodec::codecForName("GBK")->toUnicode(myallcaltree.node[k].text);
-                op = myallcaltree.node[k].op;
-                if (op == '+')
-                    v = v + st.toDouble();
-                else if (op == '-')
-                    v = v - st.toDouble();
-                else if (op == '*')
-                    v = v * st.toDouble();
-                else if (op == '/')
-                    v = v / st.toDouble();
-                else if (op == 0x9d)
+                } else {
+                    st = QTextCodec::codecForName("GBK")->toUnicode(myallcaltree.node[k].text);
+                    op = myallcaltree.node[k].op;
+                    if (op == '+')
+                        v = v + st.toDouble();
+                    else if (op == '-')
+                        v = v - st.toDouble();
+                    else if (op == '*')
+                        v = v * st.toDouble();
+                    else if (op == '/')
+                        v = v / st.toDouble();
+                    else if (op == 0x9d)
 
-                    v = pow(v, st.toDouble());
+                        v = pow(v, st.toDouble());
+                }
             }
+            st = QString::number(v);
+            QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
+            strcpy(myallcaltree.node[parent].text, cs.data());
         }
-        st = QString::number(v);
-        QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
-        strcpy(myallcaltree.node[parent].text, cs.data());
+        st = QTextCodec::codecForName("GBK")->toUnicode(myallcaltree.node[0].text);
+        *result = st.toDouble();
+        return 1;
+    } catch (...) {
+        return 0;
     }
-    st = QTextCodec::codecForName("GBK")->toUnicode(myallcaltree.node[0].text);
-    *result = st.toDouble();
-    return 1;
 }
 
 /* Calculates an expression with variables. A negative value goes in as (0-x). Vendor quirk: log is found before

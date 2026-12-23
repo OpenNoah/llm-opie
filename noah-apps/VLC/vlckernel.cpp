@@ -1080,13 +1080,11 @@ void runKeNiFcs(int rq, int n, double k)
             return;
         if (myrq[rq]->yp[a] == 0)
             return;
-        int b = ypname_to_index_in_myrq(rq, myrq[rq]->fcs[n].a_target[0]);
-        int c = ypname_to_index_in_myrq(rq, myrq[rq]->fcs[n].a_target[1]);
-        flag = 1;
         bi = myrq[rq]->yp[a]->fenziliang / myrq[rq]->yp[a]->midu;
         n0 = myrq[rq]->d2256[a];
-        n1 = myrq[rq]->d2256[b];
-        n2 = myrq[rq]->d2256[c];
+        n1 = myrq[rq]->d2256[ypname_to_index_in_myrq(rq, myrq[rq]->fcs[n].a_target[0])];
+        n2 = myrq[rq]->d2256[ypname_to_index_in_myrq(rq, myrq[rq]->fcs[n].a_target[1])];
+        flag = 1;
     }
     double min = 0;
     double min_s = 0;       /* how far it can go on each side */
@@ -2599,33 +2597,35 @@ void read_all_fcs(const QString& path)
     cfg.setGroup("count");
     all_fcs_count = cfg.readNumEntry("count", 0);
     char buf[10] = "";
-    if (all_fcs_count <= 0)
+    if (all_fcs_count <= 0) {
         qWarning("fcs config file is null!!!!");
-    for (i = 0; i < all_fcs_count; i++) {
-        sprintf(buf, "fcs%03d", i);
-        cfg.setGroup(buf);
-        all_fcs[i] = new FANGCHENGSHI;
-        all_fcs[i]->name = cfg.readEntry("name", "");
-        all_fcs[i]->source_count = cfg.readNumEntry("source_count", 0);
-        all_fcs[i]->target_count = cfg.readNumEntry("target_count", 0);
-        for (j = 0; j < all_fcs[i]->source_count; j++)
-            all_fcs[i]->a_source[j] = cfg.readEntry(QString("a_source%1").arg(j), "");
-        for (j = 0; j < all_fcs[i]->target_count; j++)
-            all_fcs[i]->a_target[j] = cfg.readEntry(QString("a_target%1").arg(j), "");
-        for (j = 0; j < all_fcs[i]->source_count; j++)
-            all_fcs[i]->i_source[j] = cfg.readNumEntry(QString("i_source%1").arg(j), 0);
-        for (j = 0; j < all_fcs[i]->target_count; j++)
-            all_fcs[i]->i_target[j] = cfg.readNumEntry(QString("i_target%1").arg(j), 0);
-        all_fcs[i]->fanyingre = cfg.readEntry("fanyingre", "0").toDouble();
-        all_fcs[i]->tiaojian = cfg.readEntry("tiaojian", "").stripWhiteSpace();
-        all_fcs[i]->d_mol = cfg.readEntry("d_mol", "0").toDouble();
-        all_fcs[i]->balance = cfg.readEntry("balance", "0").toDouble();
-        all_fcs[i]->balance_type = cfg.readEntry("balance_type", "");
-        all_fcs[i]->fanying_type = cfg.readEntry("fanying_type", "");
-        all_fcs[i]->a_data1 = cfg.readEntry("a_data1", "");
-        all_fcs[i]->a_data2 = cfg.readEntry("a_data2", "");
-        all_fcs[i]->a_data3 = cfg.readEntry("a_data3", "");
-        VLCYpManager::resetFcsTypeI(*all_fcs[i]);
+    } else {
+        for (i = 0; i < all_fcs_count; i++) {
+            sprintf(buf, "fcs%03d", i);
+            cfg.setGroup(buf);
+            all_fcs[i] = new FANGCHENGSHI;
+            all_fcs[i]->name = cfg.readEntry("name", "");
+            all_fcs[i]->source_count = cfg.readNumEntry("source_count", 0);
+            all_fcs[i]->target_count = cfg.readNumEntry("target_count", 0);
+            for (j = 0; j < all_fcs[i]->source_count; j++)
+                all_fcs[i]->a_source[j] = cfg.readEntry(QString("a_source%1").arg(j), "");
+            for (j = 0; j < all_fcs[i]->target_count; j++)
+                all_fcs[i]->a_target[j] = cfg.readEntry(QString("a_target%1").arg(j), "");
+            for (j = 0; j < all_fcs[i]->source_count; j++)
+                all_fcs[i]->i_source[j] = cfg.readNumEntry(QString("i_source%1").arg(j), 0);
+            for (j = 0; j < all_fcs[i]->target_count; j++)
+                all_fcs[i]->i_target[j] = cfg.readNumEntry(QString("i_target%1").arg(j), 0);
+            all_fcs[i]->fanyingre = cfg.readEntry("fanyingre", "0").toDouble();
+            all_fcs[i]->tiaojian = cfg.readEntry("tiaojian", "").stripWhiteSpace();
+            all_fcs[i]->d_mol = cfg.readEntry("d_mol", "0").toDouble();
+            all_fcs[i]->balance = cfg.readEntry("balance", "0").toDouble();
+            all_fcs[i]->balance_type = cfg.readEntry("balance_type", "");
+            all_fcs[i]->fanying_type = cfg.readEntry("fanying_type", "");
+            all_fcs[i]->a_data1 = cfg.readEntry("a_data1", "");
+            all_fcs[i]->a_data2 = cfg.readEntry("a_data2", "");
+            all_fcs[i]->a_data3 = cfg.readEntry("a_data3", "");
+            VLCYpManager::resetFcsTypeI(*all_fcs[i]);
+        }
     }
 }
 

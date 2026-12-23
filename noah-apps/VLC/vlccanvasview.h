@@ -40,10 +40,12 @@ public slots:
     void procTiming();
     void setKey(E_CREATE_KEY, OBJECT_MODEL_NO);
     void keepOn();
-    int  loadConfigData();
 
 signals:
     void stoped();
+
+protected slots:
+    int  loadConfigData();
 
 protected:
     void paintEvent(QPaintEvent*);

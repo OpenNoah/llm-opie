@@ -177,11 +177,10 @@ void NK2TabBar::leftKeyPress()
 void NK2TabBar::rightKeyPress()
 {
     if (m_cur240 < m_count208 - 1) {
-        if (m_gate168 < m_count208 && m_gate168 < m_count208 - m_edge192) {
+        if (m_gate168 >= m_count208 || m_gate168 >= m_count208 - m_edge192) {
             m_map[m_cur240]->setActive(false);
             int n = m_cur240 + 1;
             m_map[n]->setActive(true);
-            m_edge192++;
             m_cur240 = n;
             emit selected(n);
             reNew();
@@ -189,6 +188,7 @@ void NK2TabBar::rightKeyPress()
             m_map[m_cur240]->setActive(false);
             int n = m_cur240 + 1;
             m_map[n]->setActive(true);
+            m_edge192++;
             m_cur240 = n;
             emit selected(n);
             reNew();

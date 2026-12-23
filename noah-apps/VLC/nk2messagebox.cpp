@@ -103,7 +103,7 @@ void NK2MessageBox::setIcon(Icon icon)
 /* ------------------------------------------------------------------ */
 extern QRect qt_maxWindowRect;
 
-static const char* kNk2Icon2Xpm[] = {
+static const char* const kNk2Icon2Xpm[] = {
     "32 32 4 1",
     ". c None",
     "a c #ffff00",
@@ -143,7 +143,7 @@ static const char* kNk2Icon2Xpm[] = {
     ".....bbbbbbbbbbbbbbbbbbbbbbbbb..",
 };
 
-static const char* kNk2Icon3Xpm[] = {
+static const char* const kNk2Icon3Xpm[] = {
     "32 32 4 1",
     ". c None",
     "a c #999999",
@@ -183,7 +183,7 @@ static const char* kNk2Icon3Xpm[] = {
     ".............aaaaaaa............",
 };
 
-static const char* kNk2Icon1Xpm[] = {
+static const char* const kNk2Icon1Xpm[] = {
     "32 32 5 1",
     ". c None",
     "c c #000000",

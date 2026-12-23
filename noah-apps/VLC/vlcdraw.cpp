@@ -261,7 +261,7 @@ void VLCDraw::draw_rq_deposit(VLPainter& p, int no)
                 color = myrq[no]->yp[i]->color;
                 size = myrq[no]->d17168[i] * 20000.0;
                 myrq[no]->d17168[i] = 0;
-                myrq_deposit[no]->CreateParticle(&color, &size, 1, random(BW(no) / 2) + BW(no) / 3,
+                myrq_deposit[no]->CreateParticle(&color, &size, 1, BW(no) / 3 + random(BW(no) / 2),
                                                  (int)(myrq[no]->d48 / 3.0 + random((int)(myrq[no]->d48 / 3.0))));
             }
             if (myrq[no]->d17168[i] < 0)
@@ -300,7 +300,7 @@ void VLCDraw::draw_rq_deposit(VLPainter& p, int no)
                 c.b = (uint)(qBlue(back) * (1.0 - k1) + k1 * c.b + 0.5);
                 color = c.rgb;
                 size = 1.0;
-                myrq_deposit[no]->CreateParticle(&color, &size, 1, random(BW(no) / 2) + BW(no) / 3,
+                myrq_deposit[no]->CreateParticle(&color, &size, 1, BW(no) / 3 + random(BW(no) / 2),
                                                  (int)(myrq[no]->d48 / 3.0 + random((int)(myrq[no]->d48 / 3.0))));
             }
         }
@@ -1130,7 +1130,7 @@ void VLCDraw::draw_rq_qingdao_blg(VLPainter& p, int no)
     p.setBrush(QColor(get_myrq_yeti_col(no, 1)));
     p.drawPolygon(pt);
     p.setBrush(QColor(get_myrq_guti_col(no, 1)));
-    int r = (int)(BH(no) * (myrq[no]->d18000 / myrq[no]->d40));
+    int r = (int)(h * (myrq[no]->d18000 / myrq[no]->d40));
     p.Ellipse(BW(no) - r / 2 - 4, BH(no) / 2 - r, BW(no) + r / 2 * 3 - 3, BH(no) / 2 + r);
 }
 

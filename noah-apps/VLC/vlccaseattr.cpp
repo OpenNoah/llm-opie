@@ -653,7 +653,7 @@ void vlcCaseAttr::add()
         if (dlg.exec() == 1) {
             QString s = dlg.getAdd();
             int row = dlg.getAnswer();
-            if (!(s == "")) {
+            if (!(s == 0)) {
                 m_table[1]->setNumRows(tmp_myrq.fcs_count);
                 m_table[1]->setText(row, 0, " " + s);
             }
