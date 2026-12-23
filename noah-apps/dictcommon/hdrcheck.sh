@@ -80,18 +80,19 @@ while [ $changed = 1 ]; do
     done
 done
 
-# hdrset NAME: the headers of revision REV (rev) or of the working tree (work)
+# hdrset NAME: the headers (and .cpp files: searchall compiles some of
+# libStudyEngine's) of revision REV (rev) or of the working tree (work)
 hdrset() {
     local d=$SCR/hdr/$1 l f
     rm -rf "$d"
     for l in $LIBS; do
         mkdir -p "$d/$l"
         if [ "$1" = rev ]; then
-            for f in $(git -C "$REPO" ls-tree --name-only "$REV" "noah-libs/$l/" | grep '\.h$'); do
+            for f in $(git -C "$REPO" ls-tree --name-only "$REV" "noah-libs/$l/" | grep -E '\.(h|cpp)$'); do
                 git -C "$REPO" show "$REV:$f" > "$d/$l/$(basename "$f")"
             done
         else
-            for f in "$REPO/noah-libs/$l"/*.h; do [ -e "$f" ] && cp "$f" "$d/$l/"; done
+            for f in "$REPO/noah-libs/$l"/*.h "$REPO/noah-libs/$l"/*.cpp; do [ -e "$f" ] && cp "$f" "$d/$l/"; done
         fi
     done
 }
