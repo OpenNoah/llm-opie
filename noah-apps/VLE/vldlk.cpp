@@ -691,7 +691,7 @@ DzRec       dianzu[500];
 F3Rec       fact_3_15vbiao[200];
 F3Rec       fact_06_3abiao[200];
 FunGraphRec fun_graph[10];
-BlRec bianliang_no[501];
+BlRec bianliang_no[BIANLIANG_MAX];
 int I;
 int J;
 /* 2008008 B = 501 x 501 doubles, the vendor's st_size and memset length
