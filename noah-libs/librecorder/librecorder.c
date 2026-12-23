@@ -44,19 +44,17 @@ static int   g_stream;               /* wav_set_filestream was called */
 static int   g_seek_req;             /* wav_seek() pending */
 static int   g_pos_req;              /* set_playwav_position() pending */
 static int   g_pos_val;              /* position in 0.1 s units */
-static volatile signed char g_play_state;   /* STATE_STOP, STATE_PAUSE, 0 */
+static unsigned char g_play_state;   /* STATE_STOP, STATE_PAUSE, 0 */
 static char  g_play_name[256];
 static int   g_bits;                 /* bits per sample */
-static int   g_rate = 16000;         /* sample rate (audit D7: vendor .data initial 16000) */
-static float g_seek_factor = 1.0f;   /* wav_seek() fraction (audit D7: vendor .data initial 1.0f) */
-static int   g_remaining;            /* bytes left to play */
-static int   g_total;                /* bytes in the file */
-static int   g_play_fd;              /* /dev/dsp for playback (audit D7: vendor keeps this in
-                                          .bss, so it starts at 0, not -1; observable only if
-                                          Destroy/Pause/Continue run before InitPlayWAV) */
+static int   g_rate = 16000;         /* sample rate */
+static float g_seek_factor = 1.0f;   /* wav_seek() fraction */
+static unsigned int g_remaining;     /* bytes left to play */
+static unsigned int g_total;         /* bytes in the file */
+static int   g_play_fd;              /* /dev/dsp for playback; starts at 0, not -1 */
 static int   g_rec_fd = -1;          /* /dev/dsp for recording */
-static volatile signed char g_rec_state;    /* STATE_STOP, STATE_PAUSE, 0 */
-static int   g_rec_bytes;
+static unsigned char g_rec_state;    /* STATE_STOP, STATE_PAUSE, 0 */
+static unsigned int g_rec_bytes;
 static char  g_rec_name[256];
 static pthread_t g_play_tid;
 static pthread_t g_rec_tid;
@@ -69,6 +67,48 @@ struct wav_arg {
 static struct wav_arg g_wav_arg;
 static pthread_t g_wav_tid;
 
+/* The two WAV headers the library knows: 'data' right after 'fmt ', or behind a 'fact' chunk. */
+struct wav_header {
+    unsigned int   riff;             /* 'RIFF' */
+    unsigned int   length;
+    unsigned int   wave;             /* 'WAVE' */
+    unsigned int   fmt;              /* 'fmt ' */
+    unsigned int   fmt_len;
+    unsigned short format;           /* 1 = PCM */
+    unsigned short channels;
+    unsigned int   rate;
+    unsigned int   bytes_per_sec;
+    unsigned short block_align;
+    unsigned short bits;
+    unsigned int   data;             /* 'data' */
+    unsigned int   data_len;
+};
+
+struct wav_header_fact {
+    unsigned int   riff;
+    unsigned int   length;
+    unsigned int   wave;
+    unsigned int   fmt;
+    unsigned int   fmt_len;
+    unsigned short format;
+    unsigned short channels;
+    unsigned int   rate;
+    unsigned int   bytes_per_sec;
+    unsigned short block_align;
+    unsigned short bits;
+    unsigned int   fact;             /* 'fact' */
+    unsigned int   fact_len;
+    unsigned int   samples;
+    unsigned int   data;
+    unsigned int   data_len;
+};
+
+#define ID_RIFF 0x46464952
+#define ID_WAVE 0x45564157
+#define ID_FMT  0x20746d66
+#define ID_DATA 0x61746164
+#define ID_FACT 0x74636166
+
 /* ---- Prototypes -------------------------------------------------------------------- */
 
 int open_dsp(const char *dev, int flags);
@@ -78,180 +118,60 @@ int StopRecordWAV(void);
 static void *wav_thread(void *arg);
 static void *playfile_thread(void *arg);
 static void *recfile_thread(void *arg);
-static int playbuffer(const unsigned char *buf, int len);
+static void playbuffer(const unsigned char *buf, int len);
 static void play_loop(int fd);
-static void write_header_start(int fd, int data_len);
-static void write_header_final(int fd, int data_len);
-int test_wavefile(int fd, int *hdr);
+static void write_header_start(int fd, unsigned int data_len);
+static void write_header_final(int fd, unsigned int data_len);
+int test_wavefile(int fd, char *hdr);
+static int convert(unsigned char *buf, unsigned int len, char to_mono, char to_8bit);
 
 /* ---- Mixer ------------------------------------------------------------------------- */
 
-void setVolume(unsigned int vol)
+void setVolume(int vol)
 {
-    int fd;
-    unsigned int v = vol;
+    int fd = open("/dev/mixer", O_RDWR);
+    if (fd >= 0) {
+        vol = (vol << 8) | vol;
+        ioctl(fd, MIXER_WRITE_VOLUME, &vol);
+        close(fd);
+    }
+}
 
+int getVolume(void)
+{
+    int vol, fd;
+
+    fd = 0;
+    vol = 0;
     fd = open("/dev/mixer", O_RDWR);
     if (fd >= 0) {
-        v = (v << 8) | v;
-        ioctl(fd, MIXER_WRITE_VOLUME, &v);
+        ioctl(fd, MIXER_READ_VOLUME, &vol);
         close(fd);
+        return (vol >> 8) & 0xff;
     }
+    return 0;
 }
 
-unsigned int getVolume(void)
-{
-    int fd;
-    int v = 0;
-
-    fd = open("/dev/mixer", O_RDWR);
-    if (fd < 0)
-        return 0;
-    ioctl(fd, MIXER_READ_VOLUME, &v);
-    close(fd);
-    return (v >> 8) & 0xff;
-}
-
-/* ---- WAV header -------------------------------------------------------------------- */
-
-/* Parse the WAV header. A canonical 44-byte header ('data' at 36) is checked in hdr as it
- * stands; otherwise a 56-byte header with a 'fact' chunk (data at 48) is read from fd.
- * On success sets g_stereo, g_bits, g_rate and g_remaining and returns 0; else -1. */
-int test_wavefile(int fd, int *hdr)
-{
-    int ret;
-
-    read(fd, hdr, 0x2c);
-    if (hdr[9] == 0x61746164) {
-        if (hdr[0] == 0x46464952 && hdr[2] == 0x45564157 && hdr[3] == 0x20746d66
-            && hdr[9] == 0x61746164) {
-            if ((short)hdr[5] == 1) {
-                if (*(unsigned short *)((char *)hdr + 0x16) < 3) {
-                    if (hdr[7] == hdr[6] * (unsigned int)*(unsigned short *)(hdr + 8)) {
-                        g_stereo = (*(short *)((char *)hdr + 0x16) == 2);
-                        g_bits = *(unsigned short *)((char *)hdr + 0x22);
-                        g_rate = hdr[6];
-                        g_remaining = hdr[10];
-                        ret = 0;
-                    } else {
-                        ret = -1;
-                    }
-                } else {
-                    ret = -1;
-                }
-            } else {
-                ret = -1;
-            }
-        } else {
-            ret = -1;
-        }
-        return ret;
-    }
-
-    lseek(fd, 0, 0);
-    read(fd, hdr, 0x38);
-    if (hdr[0] == 0x46464952 && hdr[2] == 0x45564157 && hdr[3] == 0x20746d66
-        && hdr[9] == 0x74636166 && hdr[12] == 0x61746164) {
-        if ((short)hdr[5] == 1) {
-            if (*(unsigned short *)((char *)hdr + 0x16) < 3) {
-                if (hdr[7] == hdr[6] * (unsigned int)*(unsigned short *)(hdr + 8)) {
-                    g_stereo = (*(short *)((char *)hdr + 0x16) == 2);
-                    g_bits = *(unsigned short *)((char *)hdr + 0x22);
-                    g_rate = hdr[6];
-                    g_remaining = hdr[13];
-                    ret = 0;
-                } else {
-                    ret = -1;
-                }
-            } else {
-                ret = -1;
-            }
-        } else {
-            ret = -1;
-        }
-    } else {
-        ret = -1;
-    }
-    return ret;
-}
-
-/* Duration of a WAV file in whole seconds, or 0 when it is not a usable PCM file. */
-unsigned int getWavFileTime(const char *path)
-{
-    int fd;
-    int hdr[256 / 4];
-    unsigned int secs = 0;
-
-    memset(hdr, 0, sizeof(hdr));
-    fd = open(path, O_RDONLY, 0);
-    if (fd == -1) {
-        perror(path);
-        return 0;
-    }
-    read(fd, hdr, 0x2c);
-    if (hdr[9] == 0x61746164) {
-        close(fd);
-        if (hdr[0] == 0x46464952 && hdr[2] == 0x45564157 && hdr[3] == 0x20746d66
-            && hdr[9] == 0x61746164) {
-            if ((short)hdr[5] == 1) {
-                if (*(unsigned short *)((char *)hdr + 0x16) < 3) {
-                    if (hdr[7] == hdr[6] * (unsigned int)*(unsigned short *)(hdr + 8)) {
-                        g_stereo = (*(short *)((char *)hdr + 0x16) == 2);
-                        g_bits = *(unsigned short *)((char *)hdr + 0x22);
-                        g_rate = hdr[6];
-                        if ((int)hdr[7] < 1)
-                            secs = 0;
-                        else
-                            secs = (unsigned int)hdr[10] / (unsigned int)hdr[7];
-                    }
-                }
-            }
-        }
-        return secs;
-    }
-
-    lseek(fd, 0, 0);
-    read(fd, hdr, 0x38);
-    close(fd);
-    if (hdr[0] == 0x46464952 && hdr[2] == 0x45564157 && hdr[3] == 0x20746d66
-        && hdr[9] == 0x74636166 && hdr[12] == 0x61746164) {
-        if ((short)hdr[5] == 1) {
-            if (*(unsigned short *)((char *)hdr + 0x16) < 3) {
-                if (hdr[7] == hdr[6] * (unsigned int)*(unsigned short *)(hdr + 8)) {
-                    g_stereo = (*(short *)((char *)hdr + 0x16) == 2);
-                    g_bits = *(unsigned short *)((char *)hdr + 0x22);
-                    g_rate = hdr[6];
-                    if ((int)hdr[7] < 1)
-                        secs = 0;
-                    else
-                        secs = (unsigned int)hdr[13] / (unsigned int)hdr[7];
-                }
-            }
-        }
-    }
-    return secs;
-}
-
-/* ---- Playback from memory ---------------------------------------------------------- */
+/* ---- Playback from memory ---------------------------------------------------------------- */
 
 /* Write buf to /dev/dsp in WAV_CHUNK pieces, honouring stop and pause.
  *
- * Audit 2026-12-15 D3/D6 (deviation kept): the vendor passes an UNINITIALISED stack
- * slot (44(s8), never written) as both the write() count and the len decrement, and
- * uses the computed chunk (36(s8) = min(len,1024)) only for the memcpy; it also has a
- * "+++++++ -1   ------- " puts when len <= 0 and that slot happens to be -1. We use the
- * computed chunk throughout (deterministic, no uninitialised read) and omit the
- * diagnostic. The vendor's behaviour depends on stack garbage (if the slot is 0 it would
- * write 0 bytes forever), so it is not reproduced. */
-static int playbuffer(const unsigned char *buf, int len)
+ * Vendor bug, kept: `n` is never set. The write() count and the step of `len` come from it, so
+ * what is played depends on the stack (with 0 the loop never ends). This is the function of
+ * play_loop() without its read(), which set n there. Only wav_set_filestream() gets here, and
+ * no program of the firmware calls that. */
+static void playbuffer(const unsigned char *buf, int len)
 {
-    unsigned char tmp[WAV_CHUNK + 8];
-    int chunk;
+    unsigned char tmp[WAV_CHUNK];
     int n;
+    int out;
+    unsigned int chunk;
+    char to_mono = 0;                /* never changed, so convert() is not called */
+    char to_8bit = 0;
+    int rest = 0;
+    unsigned int bufsize = WAV_CHUNK;
 
-    for (;;) {
-        if (len == 0)
-            break;
+    while (len) {
         if (g_play_state == STATE_STOP) {
             g_play_state = 0;
             puts("===========quit==========");
@@ -263,56 +183,51 @@ static int playbuffer(const unsigned char *buf, int len)
                 usleep(100000);
             puts("===========continue==========");
         }
-        chunk = (unsigned int)len > WAV_CHUNK ? WAV_CHUNK : len;
-        if (len < 1) {
+        chunk = len;
+        if (bufsize < chunk)
+            chunk = bufsize;
+        if (len > 0) {
+            memcpy(tmp, buf, chunk);
+            buf += chunk;
+            out = (to_mono || to_8bit) ? convert(tmp, n, to_mono, to_8bit) : n;
+            if (write(g_play_fd, (char *)tmp, out) != out) {
+                puts("++++++++-------- ");
+                return;
+            }
+            len -= n;
+        } else {
+            if (n == -1)
+                puts("+++++++ -1   ------- ");
             len = 0;
-            continue;
         }
-        memcpy(tmp, buf, chunk);
-        buf += chunk;
-        n = write(g_play_fd, tmp, chunk);
-        if (n != chunk) {
-            puts("++++++++-------- ");
-            return 0;
-        }
-        len -= chunk;
     }
+    len = 0;
     puts("*******###### playbuffer(int play_fd) end");
-    return 0;
 }
 
-/* Audit 2026-12-15 D4 (deviation kept): the vendor calls test_wavefile() with the
- * header pointer as the first argument and a STALE second register -- the last
- * memcpy(hdr+26, buf+26, 18) at 0x1494 leaves a1 = a->buf+44 (glibc 2.3.6 memcpy
- * advances a1 by the bytes copied), so the vendor validates the PCM bytes AFTER the
- * header and a normal in-memory WAV fails (returns -1, g_playing cleared). We pass the
- * header for both, so we parse the real header and play. This is the wav_set_filestream
- * path; no firmware binary calls wav_set_filestream, so there is no in-firmware
- * consumer. The earlier claim that "behaviour is checked by the differential run" was
- * wrong: wav_thread never runs under the qemu harness (clone() -> EINVAL). */
+/* Vendor bug, kept: test_wavefile() is called with the header as its only argument, without a
+ * prototype. So the pointer is the file descriptor, and hdr is what the last memcpy() left in
+ * a1: the source's end, buf + 44. The check then looks at the sound data, fails, and nothing is
+ * played. No program of the firmware calls wav_set_filestream(). */
 static void *wav_thread(void *arg)
 {
-    struct wav_arg *a = (struct wav_arg *)arg;
-    /* Audit 2026-12-15 D8: the vendor's header buffer is ~1 KB (s8+28..1052); test_wavefile's
-     * fact path reads hdr[48..55]. Ours was 44 bytes, so that read ran past the end (UB).
-     * Enlarged to 1024 to match the vendor and remove the out-of-bounds read (the bytes
-     * past the 44-byte header are uninitialised here, as in the vendor). */
     unsigned char hdr[1024];
     int v;
+    struct wav_arg *a = (struct wav_arg *)arg;
 
     g_playing = 1;
-    if (a == NULL) {
-        perror(NULL);
+    if (arg == NULL) {
+        perror(arg);
         g_playing = 0;
         return NULL;
     }
     puts("************* play_callback  *********");
-    memcpy(hdr, a->buf, 0x18);
+    memcpy((char *)hdr, a->buf, 24);
     puts("*******###### playbuffer(int play_fd) end");
-    memcpy(hdr + 0x18, a->buf + 0x18, 2);
-    memcpy(hdr + 0x1a, a->buf + 0x1a, 0x12);
+    memcpy(hdr + 24, a->buf + 24, 2);
+    memcpy(hdr + 26, a->buf + 26, 18);
     g_remaining = 0;
-    if (test_wavefile((int)(long)hdr, (int *)hdr) < 0)
+    if (((int (*)())test_wavefile)(hdr) < 0)
         goto done;
 
     if (ioctl(g_play_fd, DSP_SAMPLESIZE, &g_bits) < 0) {
@@ -320,7 +235,7 @@ static void *wav_thread(void *arg)
         close(g_play_fd);
         g_play_fd = -1;
         printf("===set  SNDCTL_DSP_SAMPLESIZE %d error!!!! \n", g_bits);
-        return NULL;                /* RE: vendor returns without clearing g_playing */
+        return (void *)-1;                /* RE: vendor returns without clearing g_playing */
     }
     v = 0x10;
     if (ioctl(g_play_fd, DSP_SAMPLESIZE, &v) < 0) {
@@ -358,25 +273,122 @@ int wav_set_filestream(const unsigned char *buf, int len)
     return 0;
 }
 
-/* ---- Playback from a file ---------------------------------------------------------- */
+/* ---- Position and length ----------------------------------------------------------------- */
 
-/* Copy the remaining bytes from fd to /dev/dsp, honouring stop, pause and seek requests.
- *
- * Audit 2026-12-15 D5: the vendor has an extra static sample-converter helper at 0x2b3c
- * (344 bytes; called from playbuffer 0x11f8 and here 0x2284 only when two locals are
- * non-zero, which never happens -- they are set to 0 and not changed). It is dead code
- * with no behaviour impact, so it is not reproduced. */
+/* Request a seek to a fraction (0.0 .. 1.0) of the file. */
+void wav_seek(float fraction)
+{
+    g_seek_req = 1;
+    g_seek_factor = fraction;
+}
+
+/* Request a seek to a position in 0.1 s units. */
+void set_playwav_position(int tenths)
+{
+    g_pos_req = 1;
+    g_pos_val = tenths;
+}
+
+/* Elapsed playback time in 0.1 s units. */
+int wav_getCurTime(void)
+{
+    return g_total * 10 / WAV_BYTES_PER_SEC - g_remaining * 10 / WAV_BYTES_PER_SEC;
+}
+
+/* Total playback time in 0.1 s units; waits up to ~110 ms for the header to be parsed. */
+unsigned int wav_getTotalTime(void)
+{
+    int i;
+
+    i = 0;
+    while (g_remaining == 0) {
+        usleep(10000);
+        i++;
+        if (i > 10)
+            break;
+    }
+    return g_total * 10 / WAV_BYTES_PER_SEC;
+}
+
+/* Duration of a WAV file in whole seconds, or 0 when it is not a usable PCM file. */
+unsigned int getWavFileTime(const char *path)
+{
+    char hdr[1024] = { 0 };
+    int fd;
+    unsigned int len;
+    int bps;
+    struct wav_header *h;
+    struct wav_header_fact *f;
+
+    fd = open(path, O_RDONLY, 0);
+    if (fd == -1) {
+        perror(path);
+        return 0;
+    }
+    read(fd, hdr, sizeof(struct wav_header));
+    h = (struct wav_header *)hdr;
+    if (h->data == ID_DATA) {
+        close(fd);
+        if (h->riff == ID_RIFF && h->wave == ID_WAVE && h->fmt == ID_FMT
+            && h->data == ID_DATA) {
+            if (h->format != 1)
+                return 0;
+            if (h->channels > 2)
+                return 0;
+            if (h->bytes_per_sec != h->rate * h->block_align)
+                return 0;
+            g_stereo = (h->channels == 2);
+            g_bits = h->bits;
+            g_rate = h->rate;
+            bps = h->bytes_per_sec;
+            len = h->data_len;
+            if (bps <= 0)
+                return 0;
+            return len / bps;
+        }
+        return 0;
+    }
+
+    lseek(fd, 0, 0);
+    read(fd, hdr, sizeof(struct wav_header_fact));
+    f = (struct wav_header_fact *)hdr;
+    close(fd);
+    if (f->riff == ID_RIFF && f->wave == ID_WAVE && f->fmt == ID_FMT && f->fact == ID_FACT
+        && f->data == ID_DATA) {
+        if (f->format != 1)
+            return 0;
+        if (f->channels > 2)
+            return 0;
+        if (f->bytes_per_sec != f->rate * f->block_align)
+            return 0;
+        g_stereo = (f->channels == 2);
+        g_bits = f->bits;
+        g_rate = f->rate;
+        bps = f->bytes_per_sec;
+        len = f->data_len;
+        if (bps <= 0)
+            return 0;
+        return len / bps;
+    }
+    return 0;
+}
+
+/* ---- Playback from a file ---------------------------------------------------------------- */
+
+/* Copy the remaining bytes from fd to /dev/dsp, honouring stop, pause and seek requests. */
 static void play_loop(int fd)
 {
-    unsigned char buf[WAV_CHUNK + 8];
+    unsigned char buf[WAV_CHUNK];
+    int n;
+    int out;
     unsigned int chunk;
-    int n, w;
-    float total_f, pos;
+    char to_mono = 0;                /* never changed, so convert() is not called */
+    char to_8bit = 0;
+    int rest = 0;
+    unsigned int bufsize = WAV_CHUNK;
 
     g_total = g_remaining;
-    for (;;) {
-        if (g_remaining == 0)
-            break;
+    while (g_remaining) {
         if (g_play_state == STATE_STOP) {
             g_play_state = 0;
             break;
@@ -385,12 +397,16 @@ static void play_loop(int fd)
             while (g_play_state == STATE_PAUSE)
                 usleep(100000);
         }
-        chunk = (unsigned int)g_remaining > WAV_CHUNK ? WAV_CHUNK : (unsigned int)g_remaining;
-        n = read(fd, buf, chunk);
-        if (n < 1)
+        chunk = g_remaining;
+        if (bufsize < chunk)
+            chunk = bufsize;
+        n = read(fd, (char *)buf + rest, chunk - rest);
+        if (n <= 0)
             break;
-        w = write(g_play_fd, buf, n);
-        if (w != n) {
+        n += rest;
+        rest = 0;
+        out = (to_mono || to_8bit) ? convert(buf, n, to_mono, to_8bit) : n;
+        if (write(g_play_fd, (char *)buf, out) != out) {
             puts("error write +--------------- ");
             break;
         }
@@ -403,26 +419,100 @@ static void play_loop(int fd)
                 g_pos_req = 0;
             }
         } else {
-            total_f = (float)(unsigned int)g_total;
-            lseek(fd, (int)(total_f * g_seek_factor), 0);
-            pos = total_f - total_f * g_seek_factor;
-            g_remaining = (int)(unsigned int)pos;
+            lseek(fd, (int)((float)g_total * g_seek_factor), 0);
+            g_remaining = (float)g_total - (float)g_total * g_seek_factor;
             g_seek_req = 0;
         }
     }
     g_remaining = 0;
 }
 
+/* Parse the WAV header. A canonical 44-byte header ('data' at 36) is checked in hdr as it
+ * stands; otherwise a 56-byte header with a 'fact' chunk (data at 48) is read from fd.
+ * On success sets g_stereo, g_bits, g_rate and g_remaining and returns 0; else -1. */
+int test_wavefile(int fd, char *hdr)
+{
+    struct wav_header *h;
+    struct wav_header_fact *f;
+
+    read(fd, hdr, sizeof(struct wav_header));
+    h = (struct wav_header *)hdr;
+    if (h->data == ID_DATA) {
+        if (h->riff == ID_RIFF && h->wave == ID_WAVE && h->fmt == ID_FMT
+            && h->data == ID_DATA) {
+            if (h->format != 1)
+                return -1;
+            if (h->channels > 2)
+                return -1;
+            if (h->bytes_per_sec != h->rate * h->block_align)
+                return -1;
+            g_stereo = (h->channels == 2);
+            g_bits = h->bits;
+            g_rate = h->rate;
+            g_remaining = h->data_len;
+            return 0;
+        }
+        return -1;
+    }
+
+    lseek(fd, 0, 0);
+    read(fd, hdr, sizeof(struct wav_header_fact));
+    f = (struct wav_header_fact *)hdr;
+    if (f->riff == ID_RIFF && f->wave == ID_WAVE && f->fmt == ID_FMT && f->fact == ID_FACT
+        && f->data == ID_DATA) {
+        if (f->format != 1)
+            return -1;
+        if (f->channels > 2)
+            return -1;
+        if (f->bytes_per_sec != f->rate * f->block_align)
+            return -1;
+        g_stereo = (f->channels == 2);
+        g_bits = f->bits;
+        g_rate = f->rate;
+        g_remaining = f->data_len;
+        return 0;
+    }
+    return -1;
+}
+
+/* Halve the samples in place: one channel of two and/or the high byte of 16 bits (as unsigned
+ * 8-bit). Returns the new length. Its two flags are always 0 in the callers. */
+static int convert(unsigned char *buf, unsigned int len, char to_mono, char to_8bit)
+{
+    unsigned char *to = buf;
+    unsigned char *from = buf;
+    unsigned char bias = 0;
+    unsigned int shift = 0;
+    int i, ret;
+
+    if (to_mono)
+        shift++;
+    if (to_8bit) {
+        shift++;
+        from++;
+        bias = 128;
+    }
+    i = len >> shift;
+    ret = i;
+    shift *= 2;
+    while (i--) {
+        *to++ = *from + bias;
+        from += shift;
+    }
+    return ret;
+}
+
 static void *playfile_thread(void *arg)
 {
-    int fd;
-    int hdr[1024 / 4 + 1];
     int v;
+    char hdr[1024];
+    const char *name = (const char *)arg;
+    int fd = 0;
 
     g_playing = 1;
-    fd = open((const char *)arg, O_RDONLY, 0);
+    fd = open(name, O_RDONLY, 0);
     if (fd == -1) {
-        perror((const char *)arg);
+        perror(name);
         g_playing = 0;
         return NULL;
     }
@@ -435,7 +525,8 @@ static void *playfile_thread(void *arg)
             printf("======wav===set  SNDCTL_DSP_SAMPLESIZE %d error!!!! \n", g_bits);
             if (fd != 0)
                 close(fd);
-            return NULL;            /* RE: vendor returns without clearing g_playing */
+            fd = 0;
+            return (void *)-1;      /* RE: vendor returns without clearing g_playing */
         }
         v = 0x10;
         if (ioctl(g_play_fd, DSP_SAMPLESIZE, &v) < 0) {
@@ -445,6 +536,7 @@ static void *playfile_thread(void *arg)
             printf("======wav=====set  SNDCTL_DSP_SETFMT %d error!!!! \n", g_bits);
             if (fd != 0)
                 close(fd);
+            fd = 0;
             return NULL;
         }
         if (ioctl(g_play_fd, DSP_STEREO, &g_stereo) < 0) {
@@ -454,6 +546,7 @@ static void *playfile_thread(void *arg)
             printf("======wav=====set SNDCTL_DSP_STEREO %d error!!!! \n", g_stereo);
             if (fd != 0)
                 close(fd);
+            fd = 0;
             return NULL;
         }
         if (ioctl(g_play_fd, DSP_SPEED, &g_rate) < 0) {
@@ -461,17 +554,15 @@ static void *playfile_thread(void *arg)
             close(g_play_fd);
             g_play_fd = -1;
             printf("=====wav======set SNDCTL_DSP_SPEED  %d error!!!! \n", g_rate);
-            /* Audit 2026-12-15 D2: the vendor does NOT close the WAV file fd on
-             * this (SPEED) error path -- it branches straight to the epilogue
-             * (0x30c8..0x3160), leaking fd. The SAMPLESIZE/SETFMT/STEREO paths do
-             * close it (0x2e48/0x2f54/0x305c), as ours does. Matched here: the fd
-             * is intentionally left open, as in the vendor. */
+            /* Vendor bug, kept: fd is not closed here, unlike on the other error paths. */
             return NULL;
         }
         play_loop(fd);
     }
-    if (fd != 0)
+    if (fd != 0) {
         close(fd);
+        fd = 0;
+    }
     g_playing = 0;
     return NULL;
 }
@@ -559,92 +650,59 @@ int IsPlayWAVOnIdle(void)
     return g_playing == 0;
 }
 
-/* Request a seek to a fraction (0.0 .. 1.0) of the file. */
-void wav_seek(float fraction)
-{
-    g_seek_req = 1;
-    g_seek_factor = fraction;
-}
-
-/* Request a seek to a position in 0.1 s units. */
-void set_playwav_position(int tenths)
-{
-    g_pos_req = 1;
-    g_pos_val = tenths;
-}
-
-/* Elapsed playback time in 0.1 s units. */
-int wav_getCurTime(void)
-{
-    return (int)((unsigned int)(g_total * 10) / WAV_BYTES_PER_SEC
-               - (unsigned int)(g_remaining * 10) / WAV_BYTES_PER_SEC);
-}
-
-/* Total playback time in 0.1 s units; waits up to ~110 ms for the header to be parsed. */
-unsigned int wav_getTotalTime(void)
-{
-    int i;
-
-    for (i = 0; i < 11; i++) {
-        if (g_remaining != 0)
-            break;
-        usleep(10000);
-    }
-    return (unsigned int)(g_total * 10) / WAV_BYTES_PER_SEC;
-}
-
 /* ---- Recording --------------------------------------------------------------------- */
 
 /* 44-byte header for 16 kHz mono 16-bit PCM. data_len is the data size. */
-static void write_header_start(int fd, int data_len)
+static void write_header_start(int fd, unsigned int data_len)
 {
-    int hdr[11];
+    struct wav_header hdr;
 
-    hdr[0] = 0x46464952;                              /* 'RIFF' */
-    hdr[1] = data_len + 0x24;
-    hdr[2] = 0x45564157;                              /* 'WAVE' */
-    hdr[3] = 0x20746d66;                              /* 'fmt ' */
-    hdr[4] = 0x10;
-    *(short *)&hdr[5] = 1;                            /* PCM */
-    *(short *)((char *)hdr + 0x16) = 1;               /* mono */
-    hdr[6] = 16000;
-    hdr[7] = 32000;
-    *(short *)((char *)hdr + 0x20) = 2;               /* block align */
-    *(short *)((char *)hdr + 0x22) = 16;              /* bits */
-    hdr[9] = 0x61746164;                              /* 'data' */
-    hdr[10] = data_len;
-    write(fd, hdr, 0x2c);
+    hdr.riff = ID_RIFF;
+    hdr.length = data_len + 36;
+    hdr.wave = ID_WAVE;
+    hdr.fmt = ID_FMT;
+    hdr.fmt_len = 16;
+    hdr.format = 1;
+    hdr.channels = 1;
+    hdr.rate = 16000;
+    hdr.block_align = 2;
+    hdr.bytes_per_sec = 32000;
+    hdr.bits = 16;
+    hdr.data = ID_DATA;
+    hdr.data_len = data_len;
+    write(fd, &hdr, sizeof(hdr));
 }
 
 /* Same header as write_header_start(); the vendor has two copies, used at open and close. */
-static void write_header_final(int fd, int data_len)
+static void write_header_final(int fd, unsigned int data_len)
 {
-    int hdr[11];
+    struct wav_header hdr;
 
-    hdr[0] = 0x46464952;
-    hdr[1] = data_len + 0x24;
-    hdr[2] = 0x45564157;
-    hdr[3] = 0x20746d66;
-    hdr[4] = 0x10;
-    *(short *)&hdr[5] = 1;
-    *(short *)((char *)hdr + 0x16) = 1;
-    hdr[6] = 16000;
-    hdr[7] = 32000;
-    *(short *)((char *)hdr + 0x20) = 2;
-    *(short *)((char *)hdr + 0x22) = 16;
-    hdr[9] = 0x61746164;
-    hdr[10] = data_len;
-    write(fd, hdr, 0x2c);
+    hdr.riff = ID_RIFF;
+    hdr.length = data_len + 36;
+    hdr.wave = ID_WAVE;
+    hdr.fmt = ID_FMT;
+    hdr.fmt_len = 16;
+    hdr.format = 1;
+    hdr.channels = 1;
+    hdr.rate = 16000;
+    hdr.block_align = 2;
+    hdr.bytes_per_sec = 32000;
+    hdr.bits = 16;
+    hdr.data = ID_DATA;
+    hdr.data_len = data_len;
+    write(fd, &hdr, sizeof(hdr));
 }
 
 static void *recfile_thread(void *arg)
 {
+    char buf[WAV_CHUNK];
     const char *name = (const char *)arg;
-    unsigned char buf[WAV_CHUNK + 8];
-    unsigned int left = (unsigned int)-2;   /* RE: placeholder data length until finalised */
-    unsigned int chunk;
     int fd;
-    int n, w;
+    unsigned int left;
+    int n;
+    unsigned int chunk;
+    unsigned int bufsize = WAV_CHUNK;
 
     g_rec_bytes = 0;
     fd = open(name, O_WRONLY | O_CREAT | O_TRUNC, 0666);
@@ -652,14 +710,13 @@ static void *recfile_thread(void *arg)
         perror(name);
         return NULL;
     }
-    write_header_start(fd, (int)left);
+    left = -2;                       /* RE: placeholder data length until finalised */
+    write_header_start(fd, left);
     puts("================== start record ==================");
-    for (;;) {
-        if (left == 0)
-            goto finish;
+    while (left) {
         if (g_rec_state == STATE_STOP) {
             g_rec_state = 0;
-            goto finish;
+            break;
         }
         if (g_rec_state == STATE_PAUSE) {
             puts("===========paused==========");
@@ -667,11 +724,12 @@ static void *recfile_thread(void *arg)
                 usleep(100000);
             puts("===========continue==========");
         }
-        chunk = left > WAV_CHUNK ? WAV_CHUNK : left;
+        chunk = left;
+        if (bufsize < chunk)
+            chunk = bufsize;
         n = read(g_rec_fd, buf, chunk);
         if (n > 0) {
-            w = write(fd, buf, n);
-            if (w != n) {
+            if (write(fd, buf, n) != n) {
                 perror(name);
                 close(fd);
                 close(g_rec_fd);
@@ -681,16 +739,14 @@ static void *recfile_thread(void *arg)
             left -= n;
             g_rec_bytes += n;
         }
-        if (n == -1)
-            break;
+        if (n == -1) {
+            perror("/dev/dsp");
+            close(fd);
+            close(g_rec_fd);
+            g_rec_fd = -1;
+            return NULL;
+        }
     }
-    perror("/dev/dsp");
-    close(fd);
-    close(g_rec_fd);
-    g_rec_fd = -1;
-    return NULL;
-
-finish:
     printf("========================record data length  %d\n", g_rec_bytes);
     if (g_rec_bytes != 0) {
         lseek(fd, 0, 0);
@@ -706,9 +762,11 @@ finish:
 
 int InitRecordWAV(void)
 {
-    int rate = 16000;
-    int v;
+    int v, rate, stereo;
 
+    g_rec_state = 0;
+    rate = 16000;
+    stereo = 0;
     g_rec_state = 0;
     g_rec_fd = -1;
     g_rec_fd = open_dsp("/dev/dsp", 0);
@@ -742,14 +800,14 @@ int InitRecordWAV(void)
         return -1;
     }
     printf("*** SNDCTL_DSP_SAMPLESIZE %d success! \n", v);
-    v = 0;
-    if (ioctl(g_rec_fd, DSP_STEREO, &v) < 0) {
+    stereo = 0;
+    if (ioctl(g_rec_fd, DSP_STEREO, &stereo) < 0) {
         perror("/dev/dsp");
         close(g_rec_fd);
         g_rec_fd = -1;
         return -1;
     }
-    printf("*** SNDCTL_DSP_STEREO %d success! \n", v);
+    printf("*** SNDCTL_DSP_STEREO %d success! \n", stereo);
     printf("================================InitRecordWAV success   %d\n", g_rec_fd);
     return 0;
 }
@@ -797,21 +855,26 @@ int DestroyRecordWAV(void)
 /* Recorded time in 0.1 s units. */
 unsigned int RecordgetRecTime(void)
 {
-    return (unsigned int)(g_rec_bytes * 10) / WAV_BYTES_PER_SEC;
+    return g_rec_bytes * 10 / WAV_BYTES_PER_SEC;
 }
 
 /* Free space on the filesystem at path, as seconds of recording at 32000 B/s. */
 int getRecordMaxTime(const char *path)
 {
     struct statfs st;
-    int bsize = 0;
-    int bavail = 0;
+    int bsize, blocks, bavail, secs;
 
     if (statfs(path, &st) == 0) {
         bsize = st.f_bsize;
+        blocks = st.f_blocks;
         bavail = st.f_bavail;
+    } else {
+        bsize = 0;
+        blocks = 0;
+        bavail = 0;
     }
-    return (bavail * bsize) / WAV_BYTES_PER_SEC;
+    secs = bavail * bsize / WAV_BYTES_PER_SEC;
+    return secs;
 }
 
 /* ---- Device open ------------------------------------------------------------------- */
@@ -820,38 +883,31 @@ int getRecordMaxTime(const char *path)
 int open_dsp(const char *dev, int flags)
 {
     struct stat st;
-    ino_t ino = 0;
-    int have_ino = 0;
-    int i;
-    int fd;
+    int fd = -1;
+    ino_t ino;
+    int i = -1;
 
     if (dev == NULL)
         return -1;
-    /* Audit 2026-12-15 D1: the vendor compares the inode number (struct stat
-     * offset 16, st_ino), NOT st_rdev (offset 36) -- it saves stat(dev).st_ino
-     * (0x47c0) and the loop compares fstat(i).st_ino against it (0x4804/0x4808),
-     * without checking st_dev, so it can match an unrelated file on another
-     * filesystem. On stat() failure the vendor compares against an UNINITIALISED
-     * stack slot (28(s8) is never written); we keep the have_ino guard instead of
-     * reproducing that uninitialised read (deviation). */
-    if (stat(dev, &st) == 0) {
+    /* Vendor bugs, kept: only the inode numbers are compared, not the devices they are on, and
+     * `ino` stays unset when stat() fails. */
+    if (stat(dev, &st) == 0)
         ino = st.st_ino;
-        have_ino = 1;
-    }
     for (i = 255; i >= 0; i--) {
-        if (fstat(i, &st) == 0 && have_ino && st.st_ino == ino) {
+        if (fstat(i, &st) == 0 && st.st_ino == ino) {
             printf(" ================== dsp  is alreadyed  open!!!!!============ %d \n", i);
             return i;
         }
     }
     printf(" =======open_dsp=================== %d\n", i);
-    if (i != -1)
-        return -1;
-    fd = open(dev, flags, 0);
-    printf("=====================  ???  %d\n", fd);
-    if (fd == -1) {
-        perror(dev);
-        return -1;
+    if (i == -1) {
+        fd = open(dev, flags, 0);
+        printf("=====================  ???  %d\n", fd);
+        if (fd == -1) {
+            perror(dev);
+            return -1;
+        }
+        return fd;
     }
-    return fd;
+    return -1;
 }
