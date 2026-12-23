@@ -2,24 +2,20 @@
  * mp3wrap.h - state shared by the NP1501 player wrapper (mp3wrap.c) and the
  * vendor-patched madplay code (madplay/player.c).
  *
- * RE: in the vendor binary these objects are not exported; the madplay code reads the
- * command byte and the in-memory/ranged input descriptors directly. They are declared
- * hidden here so the reconstruction exports the same names as the vendor library.
- *
- * Audit 2026-12-15 D1 (deviation kept, codegen-only): the vendor reaches these addresses
- * through the GOT local-page form (lw rX,%got(sym)(gp); lb rY,%lo(sym)(rX)), which is how
- * GCC 4.1.2 addresses FILE-STATIC variables -- so in the vendor the wrapper and player.c
- * are ONE translation unit with this state file-static (the vendor player.c assert __LINE__
- * values are ~540 higher than ours, and the wrapper functions sit immediately before
- * player_init). Reproducing that would mean moving the mp3wrap.c body into player.c, making
- * the state static and reordering ~20 functions; it changes only codegen/layout (the
- * semantics are identical), so it is not done here. get_free_mem/reclaim_mem stay a separate
- * object linked after audio_oss, as in the vendor.
+ * In the vendor's build the wrapper and player.c are one unit and this state is static;
+ * see mp3wrap.c. Built as two units it is hidden, so that the exports stay the same.
  */
 #ifndef MP3WRAP_H
 # define MP3WRAP_H
 
 # define MP3_HIDDEN __attribute__((visibility("hidden")))
+
+/* The vendor's command byte is not volatile (its unit is built with -O0). */
+# if __GNUC__ > 4
+#  define MP3_VOLATILE volatile
+# else
+#  define MP3_VOLATILE
+# endif
 
 /* Player modes (mp3_mode). */
 enum {
@@ -47,9 +43,14 @@ struct mp3_filerange {
 /* Command byte written by the wrapper, consumed by madplay's control code (tty_filter
  * replacement). 0 means no pending command. Values: 'p' pause/continue, 'q' stop,
  * 'r' seek. */
-extern volatile signed char mp3_cmd MP3_HIDDEN;
+# ifdef MP3WRAP_IN_PLAYER
+#  define MP3_STATE static	/* one unit, like the vendor's: see mp3wrap.c */
+# else
+#  define MP3_STATE
+extern MP3_VOLATILE signed char mp3_cmd MP3_HIDDEN;
 extern int mp3_mode MP3_HIDDEN;
 extern struct mp3_membuf mp3_membuf MP3_HIDDEN;
 extern struct mp3_filerange mp3_range MP3_HIDDEN;
+# endif
 
 #endif

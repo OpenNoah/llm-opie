@@ -89,9 +89,12 @@
 
 /* RE: vendor wrapper interface (mp3wrap.c) and the command filter defined below. */
 # include "mp3wrap.h"
+# ifdef MP3WRAP_IN_PLAYER
+#  define MP3WRAP_INCLUDED
+#  include "mp3wrap.c"
+# endif
 extern unsigned int get_free_mem(void);
 extern int reclaim_mem(int);
-static enum mad_flow mp3_cmd_filter(void *data, struct mad_frame *frame);
 
 # define MPEG_BUFSZ	40000	/* 2.5 s at 128 kbps; 1 s at 320 kbps */
 # define FREQ_TOLERANCE	2	/* percent sampling frequency tolerance */
@@ -228,10 +231,39 @@ void player_finish(struct player *player)
 static
 int message(char const *format, ...)
 {
-  /* RE: the NP1501 build prints no messages from madplay (playback runs on the wrapper's
-   * thread); the vendor body is a stub that returns 0. */
-  (void) format;
+  int len, newline, result;
+  va_list args;
+
+  /* RE: the NP1501 build prints no messages (playback runs on the wrapper's thread).
+   * The rest is upstream's. */
   return 0;
+
+  len = strlen(format);
+  newline = (len > 0 && format[len - 1] == '\n');
+
+  if (on_same_line && newline && len > 1)
+    fputc('\n', stderr);
+
+  va_start(args, format);
+  result = vfprintf(stderr, format, args);
+  va_end(args);
+
+  if (on_same_line && !newline && result < on_same_line) {
+    unsigned int i;
+
+    i = on_same_line - result;
+    while (i--)
+      putc(' ', stderr);
+  }
+
+  on_same_line = newline ? 0 : result;
+
+  if (on_same_line) {
+    putc('\r', stderr);
+    fflush(stderr);
+  }
+
+  return result;
 }
 
 /*
@@ -462,11 +494,11 @@ enum mad_flow decode_input_read(void *data, struct mad_stream *stream)
    * (MP3_MODE_BUFFER). The 40000-byte buffer is on the stack, as in the vendor build. */
   struct player *player = data;
   struct input *input = &player->input;
-  unsigned char buf[40008];
-  unsigned int pos;
+  signed char buf[40000];
   int len;
   int n;
-  unsigned int i;
+  int i;
+  int pos;
 
   if (input->eof)
     return MAD_FLOW_STOP;
@@ -478,37 +510,34 @@ enum mad_flow decode_input_read(void *data, struct mad_stream *stream)
 
   do {
     if (mp3_mode == MP3_MODE_FILE_RANGE) {
-      pos = lseek(input->fd, mp3_range.start + mp3_range.consumed, 0);
-      if ((unsigned int) (mp3_range.start + mp3_range.length) <
-	  (unsigned int) (pos - input->length) + 40000U)
-	n = (mp3_range.start + mp3_range.length) - pos;
+      pos = lseek(input->fd, mp3_range.start + mp3_range.consumed, SEEK_SET);
+      if (pos - input->length + 40000 > mp3_range.start + mp3_range.length)
+	n = mp3_range.start + mp3_range.length - pos;
       else
 	n = 40000 - input->length;
 
       len = read(input->fd, buf, n);
-      if (len < 1)
-	goto done;
+      if (len <= 0)
+	break;
 
-      for (i = 0; i < (unsigned int) len; i++)
-	input->data[input->length + i] = buf[i] ^ mp3_range.key;
+      for (i = 0; i < len; i++)
+	(input->data + input->length)[i] = buf[i] ^ (signed char) mp3_range.key;
 
       mp3_range.consumed += len;
-      if ((unsigned int) (mp3_range.start + mp3_range.length) <= pos + len)
-	goto done;
+      if (pos + len >= mp3_range.start + mp3_range.length)
+	break;
     }
     else if (mp3_mode == MP3_MODE_BUFFER) {
-      if (mp3_membuf.len < (mp3_membuf.pos - input->length) + 40000U)
-	n = mp3_membuf.len - mp3_membuf.pos;
+      if (mp3_membuf.pos - input->length + 40000 > mp3_membuf.len)
+	len = mp3_membuf.len - mp3_membuf.pos;
       else
-	n = 40000 - input->length;
+	len = 40000 - input->length;
 
-      len = n;
-      if (len < 1)
-	goto done;
+      if (len <= 0)
+	break;
 
       memcpy(input->data + input->length, mp3_membuf.data + mp3_membuf.pos, len);
       mp3_membuf.pos += len;
-      goto done;
     }
     else {
       len = read(input->fd, input->data + input->length, 40000 - input->length);
@@ -516,7 +545,6 @@ enum mad_flow decode_input_read(void *data, struct mad_stream *stream)
   }
   while (len == -1 && errno == EINTR);
 
- done:
   if (len == -1) {
     error("input", ":read");
     return MAD_FLOW_BREAK;
@@ -1935,8 +1963,8 @@ int play_one(struct player *player)
       player->input.fd   = STDIN_FILENO;
     }
     else {
-      int iVar1, iVar2;
-      long local_18;
+      int free_mem;
+      long size;
       FILE *fp;
 
       player->input.path = file;
@@ -1948,19 +1976,17 @@ int play_one(struct player *player)
 
       /* RE: vendor addition. Before decoding a file, size it and reclaim memory when the
        * free memory (MB, from get_free_mem) is below the file size plus 2 MB. */
-      iVar2 = get_free_mem();
+      free_mem = get_free_mem();
+      size = 0;
       fp = fopen(file, "r");
       fseek(fp, 0, SEEK_END);
-      local_18 = ftell(fp);
-      if (local_18 < 0)
-	local_18 = local_18 + 0x3ff;
-      iVar1 = local_18 >> 10;
+      size = ftell(fp) / 1024;
       fclose(fp);
-      if (iVar2 < iVar1 + 0x800) {
-	if (iVar1 < 0x3c01)
-	  reclaim_mem(iVar1 + 0x800);
+      if (free_mem < size + 2048) {
+	if (size > 15360)
+	  reclaim_mem(17408);
 	else
-	  reclaim_mem(0x4400);
+	  reclaim_mem(size + 2048);
       }
     }
   }
@@ -2425,49 +2451,6 @@ enum mad_flow tty_filter(void *data, struct mad_frame *frame)
 # endif
 
 /*
- * NAME:	addfilter()
- * DESCRIPTION:	insert a filter at the beginning of the filter chain
- */
-static
-int addfilter(struct player *player, filter_func_t *func, void *data)
-{
-  struct filter *filter;
-
-  filter = filter_new(func, data, player->output.filters);
-  if (filter == 0)
-    return -1;
-
-  player->output.filters = filter;
-
-  return 0;
-}
-
-/*
- * NAME:	setup_filters()
- * DESCRIPTION:	create output filters
- */
-static
-int setup_filters(struct player *player)
-{
-  if ((player->options & PLAYER_OPTION_FADEIN) &&
-      addfilter(player, fadein_filter, player) == -1)
-    return -1;
-
-  addfilter(player, gain_filter, &player->output.gain);
-
-  if (player->output.select == PLAYER_CHANNEL_MONO &&
-      addfilter(player, mono_filter, player) == -1)
-    return -1;
-
-  /* RE: the NP1501 build always installs the wrapper's command filter (upstream adds
-   * tty_filter only when PLAYER_OPTION_TTYCONTROL is set, and the vendor clears that flag
-   * in player_run()). The result is not checked, as in the vendor. */
-  addfilter(player, mp3_cmd_filter, player);
-
-  return 0;
-}
-
-/*
  * RE: the vendor's control filter (vendor 0x164d8). It replaces upstream tty_filter(): the
  * key source is the wrapper's command byte (mp3_cmd) instead of the terminal. Cases kept:
  * stop ('s'), pause ('p'), forward ('f', '>', ^N), back ('b', '<', ^P), quit ('q', 'Q', ^C)
@@ -2550,6 +2533,49 @@ enum mad_flow mp3_cmd_filter(void *data, struct mad_frame *frame)
  stop:
   stop_audio(player, 0);
   return MAD_FLOW_STOP;
+}
+
+/*
+ * NAME:	addfilter()
+ * DESCRIPTION:	insert a filter at the beginning of the filter chain
+ */
+static
+int addfilter(struct player *player, filter_func_t *func, void *data)
+{
+  struct filter *filter;
+
+  filter = filter_new(func, data, player->output.filters);
+  if (filter == 0)
+    return -1;
+
+  player->output.filters = filter;
+
+  return 0;
+}
+
+/*
+ * NAME:	setup_filters()
+ * DESCRIPTION:	create output filters
+ */
+static
+int setup_filters(struct player *player)
+{
+  if ((player->options & PLAYER_OPTION_FADEIN) &&
+      addfilter(player, fadein_filter, player) == -1)
+    return -1;
+
+  addfilter(player, gain_filter, &player->output.gain);
+
+  if (player->output.select == PLAYER_CHANNEL_MONO &&
+      addfilter(player, mono_filter, player) == -1)
+    return -1;
+
+  /* RE: the NP1501 build always installs the wrapper's command filter (upstream adds
+   * tty_filter only when PLAYER_OPTION_TTYCONTROL is set, and the vendor clears that flag
+   * in player_run()). The result is not checked, as in the vendor. */
+  addfilter(player, mp3_cmd_filter, player);
+
+  return 0;
 }
 
 # if defined(USE_TTY) && !defined(_WIN32)

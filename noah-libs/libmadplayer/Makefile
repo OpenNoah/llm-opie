@@ -42,20 +42,21 @@ MAD_CFLAGS = $(MAD_OPT) -fPIC -DHAVE_CONFIG_H -DNDEBUG -DFPM_MIPS \
              -DASO_INTERLEAVE2 -DASO_ZEROCHECK -Imad
 ID3_CFLAGS = $(ID3_OPT) -fPIC -DHAVE_CONFIG_H -I.
 MP_CFLAGS  = $(MP_OPT) -fPIC -DHAVE_CONFIG_H -DDEBUG -DAUDIO_DEFAULT=audio_oss \
-             -Dmain=madplayer -I. -Imad -Iid3tag -Imadplay
+             -Dmain=madplayer -DMP3WRAP_IN_PLAYER -I. -Imad -Iid3tag -Imadplay
 CFLAGS_B   = -O -fPIC
 
-MAD_SRC = bit decoder fixed frame huffman layer12 layer3 stream synth timer version
-ID3_SRC = compat crc debug field file frame frametype genre latin1 parse render \
-          tag ucs4 utf16 utf8 util version
-MP_SRC  = audio audio_aiff audio_cdda audio_hex audio_null audio_oss audio_raw \
-          audio_snd audio_wave crc filter madplay player resample rgain tag version
+# In the vendor's link order: madplay, the wrapper's unit, libmad, libid3tag.
+MP_SRC  = madplay version resample filter tag crc rgain player audio audio_aiff \
+          audio_cdda audio_hex audio_null audio_raw audio_snd audio_wave audio_oss
+MAD_SRC = version fixed bit timer stream frame decoder layer12 layer3 huffman synth
+ID3_SRC = version ucs4 latin1 utf16 utf8 field genre frame util tag file parse \
+          render frametype compat crc debug
 
 MAD_OBJ = $(addprefix mad/,$(addsuffix .o,$(MAD_SRC)))
 ID3_OBJ = $(addprefix id3tag/,$(addsuffix .o,$(ID3_SRC)))
 MP_OBJ  = $(addprefix madplay/,$(addsuffix .o,$(MP_SRC)))
 WRAP_OBJ = mp3wrap.o
-OBJS    = $(MAD_OBJ) $(ID3_OBJ) $(MP_OBJ) $(WRAP_OBJ)
+OBJS    = $(MP_OBJ) $(WRAP_OBJ) $(MAD_OBJ) $(ID3_OBJ)
 
 all: libmadplayer.so
 
@@ -73,7 +74,9 @@ madplay/%.o: madplay/%.c
 # (HAVE_MMAP/USE_MMAP are needed for struct input's fdm member; see madplay/config.h).
 WRAP_OPT ?= -O0
 WRAP_CFLAGS = $(WRAP_OPT) -fPIC -DHAVE_CONFIG_H -DHAVE_MMAP -DUSE_MMAP -DDEBUG \
-              -DAUDIO_DEFAULT=audio_oss -Imad -Imadplay -Iid3tag
+              -DAUDIO_DEFAULT=audio_oss -DMP3WRAP_IN_PLAYER -Imad -Imadplay -Iid3tag
+
+madplay/player.o: mp3wrap.c mp3wrap.h
 
 mp3wrap.o: mp3wrap.c mp3wrap.h
 	$(CC) $(WRAP_CFLAGS) -c $< -o $@
