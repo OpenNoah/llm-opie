@@ -97,6 +97,9 @@ void DMVShowPublisher::loadPushliserInfo()
     }
     m_iconView->clear();
     QString fileName;
+    // RE: vendor quirk: without any file the message comes even when m_names still holds
+    // the names of an earlier search.
+    bool found = false;
     if (m_fileNames.count() > 0) {
         QStringList::Iterator it;
         for (it = m_fileNames.begin(); it != m_fileNames.end(); ++it) {
@@ -111,8 +114,10 @@ void DMVShowPublisher::loadPushliserInfo()
             delete m_parse;
             m_parse = 0;
         }
+        if (!m_names.isEmpty())
+            found = true;
     }
-    if (m_names.isEmpty()) {
+    if (!found) {
         QString msg = tr("没有发现数据包,请登录以下网站下载:\nwww.noahedu.com");
         NK2MessageBox::information(this, QString::null, msg, QString::null);
         m_back = true;
