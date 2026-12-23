@@ -140,4 +140,12 @@ void orImage(QImage& src, QImage& dst, int x, int y, int w, int h);
 void rotateImage(QImage& src, QImage& dst, double angle);
 long loadResImage(QImage& img, const QString& name, long trans);
 
+/* Hit test on a rectangle, borders included (the vendor inlines it on the
+ * temporary controlRect() returns). */
+inline bool vloInRect(const QRect& r, int x, int y)
+{
+    return x >= r.left() && x <= r.right() && y >= r.top() && y <= r.bottom();
+}
+
+
 #endif /* VLOUTENSIL_H */

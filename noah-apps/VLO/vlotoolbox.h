@@ -62,7 +62,7 @@ private:
     QPixmap     m_pixClk;    /* +172 */
     QRect       m_rect;      /* +188 */
     QPoint      m_press;     /* +204 */
-    int         m_state;     /* +212 */
+    long        m_state;     /* +212 */
     int         m_index;     /* +216 */
     QPopupMenu* m_menu[5];   /* +220 */
 };

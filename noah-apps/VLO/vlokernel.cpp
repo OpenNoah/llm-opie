@@ -17,6 +17,17 @@
 #include <stdlib.h>
 #include <math.h>
 
+/* The distance of two points (inlined everywhere by the vendor). */
+static inline double vloDist(double x1, double y1, double x2, double y2)
+{
+    return sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
+}
+
+static inline double vloDist(const VLOPoint& a, const VLOPoint& b)
+{
+    return vloDist(a.x, a.y, b.x, b.y);
+}
+
 /* This TU's nk2public picture directory (0x5d78a0, local, unused). */
 static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/";
 
@@ -27,34 +38,6 @@ static QList<VLOKernelLine>  s_newLines;       /* 0x5d78e4 added since the last 
 static QList<VLOKernelLine>  s_oldLines;       /* 0x5d7904 removed since the last commit */
 static double s_drawnLen;                      /* 0x5d7928 drawLight: length used up along the chain */
 static KERNEL_DRAW_TYPE s_drawType;            /* 0x5d7930 the current redraw's type */
-
-/* The direction of (dx, dy) in degrees, 0..360 (dy grows upwards). */
-static inline double vloAngle(double dx, double dy)
-{
-    int sx = vloSign(dx);
-    int sy = vloSign(dy);
-    double a;
-    if (sx == 0) {
-        if (sy > 0)
-            a = 90.0;
-        else if (sy < 0)
-            a = 270.0;
-        else
-            a = 0.0;
-    } else if (sy == 0) {
-        if (sx < 0)
-            a = 180.0;
-        else
-            a = 0.0;
-    } else {
-        a = atan(dy / dx) * 180.0 / PI;
-        if (sx < 0)
-            a += 180.0;
-        else if (sx > 0 && sy < 0)
-            a += 360.0;
-    }
-    return a;
-}
 
 /* The ray's hit on its nearest surface. */
 static inline VLOPoint vloHitPoint(VLOKernelLight* l)
@@ -79,16 +62,39 @@ static inline bool vloIsBeeline(KERNEL_LINE_TYPE t)
 }
 
 /* Whether the direction a (degrees) lies inside the arc a1..a2. */
-static inline long vloInArc(double a, double a1, double a2)
+static inline bool vloInArc(double a, double a1, double a2)
 {
     int s1 = vloSign(a1 - a2);
     int s2 = vloSign(a - a1);
     int s3 = vloSign(a - a2);
-    if (s1 < 0)
-        return s2 > 0 && s3 < 0;
-    if (s1 > 0)
-        return s2 > 0 || s3 < 0;
-    return 0;
+    if (s1 == 0)
+        return false;
+    if (s1 < 0 && s2 > 0 && s3 < 0)
+        return true;
+    if (s1 > 0 && (s2 > 0 || s3 < 0))
+        return true;
+    return false;
+}
+
+/* Whether the direction a points between the directions a1 and a2 of a
+ * segment's ends (the side less than 180 degrees wide). */
+static inline bool vloInSegment(const double& a, double a1, double a2)
+{
+    if (vloSign(a1 - a2) <= 0) {
+        double t = a1;
+        a1 = a2;
+        a2 = t;
+    }
+    int s1 = vloSign(a1 - a2 - 180.0);
+    int s2 = vloSign(a - a2);
+    int s3 = vloSign(a - a1);
+    if (s1 == 0)
+        return false;
+    if (s1 < 0 && s2 > 0 && s3 < 0)
+        return true;
+    if (s1 > 0 && (s2 < 0 || s3 > 0))
+        return true;
+    return false;
 }
 
 static inline double vloNormAngle(double a)
@@ -105,20 +111,24 @@ static inline double vloNormAngle(double a)
 long VLOKernel::calTwoLightCrossPointExt(const VLOKernelLight& a, const VLOKernelLight& b,
                                          VLOPoint& pt)
 {
+    double k1 = a.m_slope;
+    double k2 = b.m_slope;
+    double x1 = a.m_start.x;
+    double y1 = -a.m_start.y;
+    double x2 = b.m_start.x;
+    double y2 = -b.m_start.y;
     double x, y;
-    if (vloSign(a.m_slope - b.m_slope) == 0)
+    if (vloSign(k1 - k2) == 0)
         return 0;
     if (vloSign(a.m_angle - 90.0) == 0 || vloSign(a.m_angle - 270.0) == 0) {
-        x = a.m_start.x;
-        y = -b.m_start.y + b.m_slope * (a.m_start.x - b.m_start.x);
+        x = x1;
+        y = y2 + k2 * (x1 - x2);
     } else if (vloSign(b.m_angle - 90.0) == 0 || vloSign(b.m_angle - 270.0) == 0) {
-        x = b.m_start.x;
-        y = -a.m_start.y + a.m_slope * (b.m_start.x - a.m_start.x);
+        x = x2;
+        y = y1 + k1 * (x2 - x1);
     } else {
-        x = ((-b.m_start.y - -a.m_start.y)
-             - (b.m_slope * b.m_start.x - a.m_slope * a.m_start.x))
-            / (a.m_slope - b.m_slope);
-        y = -a.m_start.y + a.m_slope * (x - a.m_start.x);
+        x = ((y2 - y1) - (k2 * x2 - k1 * x1)) / (k1 - k2);
+        y = y1 + k1 * (x - x1);
     }
     pt.x = x;
     pt.y = -y;
@@ -144,21 +154,25 @@ VLOKernelLightData::VLOKernelLightData(VLOUtensil* owner, int id, double ratioMu
  * meets the line through the lens centre parallel to this ray. */
 VLOPoint VLOKernelLight::calMeetingPoint(VLOKernelLine& line, const VLOPoint& pt)
 {
-    const VLOKernelLineData& d = line.m_data;
+    double mx = (line.m_data.m_p1.x + line.m_data.m_p2.x) * 0.5;
+    double my = (line.m_data.m_p1.y + line.m_data.m_p2.y) * 0.5;
+    double k1 = m_slope;
+    double k2 = line.m_data.m_slope;
+    double x1 = mx;
+    double y1 = -my;
+    double x2 = pt.x;
+    double y2 = -pt.y;
     double x, y;
-    double mx = (d.m_p1.x + d.m_p2.x) * 0.5;
     if (vloSign(m_angle - 90.0) == 0 || vloSign(m_angle - 270.0) == 0) {
-        y = -pt.y + d.m_slope * (mx - pt.x);
-        x = mx;
+        x = x1;
+        y = y2 + k2 * (x1 - x2);
+    } else if (vloSign(line.m_data.m_angle - 90.0) == 0
+               || vloSign(line.m_data.m_angle - 270.0) == 0) {
+        x = x2;
+        y = y1 + k1 * (x2 - x1);
     } else {
-        double my = -((d.m_p1.y + d.m_p2.y) * 0.5);
-        if (vloSign(d.m_angle - 90.0) == 0 || vloSign(d.m_angle - 270.0) == 0) {
-            y = my + m_slope * (pt.x - mx);
-            x = pt.x;
-        } else {
-            x = ((-pt.y - d.m_slope * pt.x) - (my - mx * m_slope)) / (m_slope - d.m_slope);
-            y = my + m_slope * (x - mx);
-        }
+        x = ((y2 - k2 * x2) - (y1 - k1 * x1)) / (k1 - k2);
+        y = y1 + k1 * (x - x1);
     }
     return VLOPoint(x, -y);
 }
@@ -167,7 +181,7 @@ VLOPoint VLOKernelLight::calMeetingPoint(VLOKernelLine& line, const VLOPoint& pt
 double VLOKernelLight::calOutputAngle1(VLOKernelLine& line, double a)
 {
     double d = vloNormAngle(m_angle - line.m_data.m_angle);
-    if (d - 180.0 <= -1e-5)
+    if (vloSign(d - 180.0) < 0)
         return 180.0 - a;
     return 3600.0;
 }
@@ -194,11 +208,8 @@ bool operator==(const VLOKernelLineData& a, const VLOKernelLineData& b)
     if (a.m_type == KLT_IDEAL_CONVEX || a.m_type == KLT_IDEAL_CONCAVE)
         if (vloSign(a.m_width - b.m_width) != 0)
             return false;
-    if (a.m_type == KLT_REFRACT || a.m_type == KLT_REFLECT
-        || a.m_type == KLT_IDEAL_CONVEX || a.m_type == KLT_IDEAL_CONCAVE) {
-        if (a.m_p1 != b.m_p1)
-            return false;
-        if (a.m_p2 != b.m_p2)
+    if (vloIsBeeline(a.m_type)) {
+        if (a.m_p1 != b.m_p1 || a.m_p2 != b.m_p2)
             return false;
     } else {
         if (a.m_center != b.m_center)
@@ -239,8 +250,9 @@ bool operator!=(const VLOKernelLightData& a, const VLOKernelLightData& b)
 double VLOKernelLight::calOutputAngle4(VLOKernelLine& line, double a)
 {
     double n1, n2;
+    bool in = line.m_data.m_owner->containsPoint((int)m_start.x, (int)m_start.y);
     double n = line.m_data.m_ratio * m_ratioMul;
-    if (line.m_data.m_owner->containsPoint((int)m_start.x, (int)m_start.y)) {
+    if (in) {
         n1 = n;
         n2 = 1.0;
     } else {
@@ -249,17 +261,19 @@ double VLOKernelLight::calOutputAngle4(VLOKernelLine& line, double a)
     }
     double s = sin(a * PI / 180.0);
     double r = asin(n2 == 0.0 ? 0.0 : s * n1 / n2) * 180.0 / PI;
-    double d = n1 - n2;
-    if (vloSign(d) < 0)
-        return r;
-    if (vloSign(d) > 0 && (vloSign(r - 90.0) >= 0 || vloSign(r + 90.0) <= 0))
-        return 180.0 - a;
+    if (vloSign(n1 - n2) > 0) {
+        if (vloSign(r - 90.0) >= 0 || vloSign(r + 90.0) <= 0)
+            return 180.0 - a;
+    }
     return r;
 }
 
 VLOKernelLightData::VLOKernelLightData()
-    : m_angle(0), m_owner(0), m_id(0), m_ratioMul(1.0)
 {
+    m_owner = 0;
+    m_id = 0;
+    m_ratioMul = 1.0;
+    m_angle = 0;
 }
 
 VLOKernelLightData::VLOKernelLightData(VLOUtensil* owner, int id, double ratioMul,
@@ -284,15 +298,10 @@ VLOKernelLineData::VLOKernelLineData(VLOUtensil* owner, int id, double ratio,
 VLOKernelLineData::VLOKernelLineData(VLOUtensil* owner, int id, double ratio,
                                      const VLOPoint& center, double radius,
                                      double angle1, double angle2, KERNEL_LINE_TYPE type)
-    : m_ratio(ratio), m_angle(0), m_angleMin(0), m_angleMax(0), m_slope(0), m_width(0)
+    : m_type(type), m_owner(owner), m_id(id), m_ratio(ratio), m_angle(0), m_angleMin(0),
+      m_angleMax(0), m_slope(0), m_width(0), m_center(center), m_radius(radius),
+      m_angle1(vloNormAngle(angle1)), m_angle2(vloNormAngle(angle2))
 {
-    m_type = type;
-    m_center = center;
-    m_owner = owner;
-    m_radius = radius;
-    m_id = id;
-    m_angle1 = vloNormAngle(angle1);
-    m_angle2 = vloNormAngle(angle2);
 }
 
 void VLOKernel::uninit()
@@ -318,7 +327,7 @@ void VLOKernel::init()
 
 void VLOKernel::delImaging(VLOUtensil* u)
 {
-    for (uint i = 0; i < g_KernelImagingList.count(); i++) {
+    for (int i = 0; i < g_KernelImagingList.count(); i++) {
         if (g_KernelImagingList.at(i)->owner == u) {
             i--;
             g_KernelImagingList.remove();
@@ -414,42 +423,20 @@ void VLOKernelLight::removeResult(int i, VLOKernelLine* line)
  * range decides between reflection (180 - a) and no output (3600). */
 double VLOKernelLight::calOutputAngle3(VLOKernelLine& line, double a)
 {
-    const VLOKernelLineData& d = line.m_data;
-    double dx = m_start.x - d.m_center.x;
-    double dy = m_start.y - d.m_center.y;
-    if (vloSign(sqrt(dx * dx + dy * dy) - d.m_radius) > 0) {
-        double ang = vloAngle(m_start.x - d.m_center.x, -(m_start.y - d.m_center.y));
-        int s1 = vloSign(d.m_angle1 - d.m_angle2);
-        int s2 = vloSign(ang - d.m_angle1);
-        int s3 = vloSign(ang - d.m_angle2);
-        if (s1 < 0) {
-            if (s2 > 0 && s3 < 0)
-                return 3600.0;
-        } else if (s1 > 0) {
-            if (s2 > 0 || s3 < 0)
-                return 3600.0;
-        }
+    if (vloSign(vloDist(m_start, line.m_data.m_center) - line.m_data.m_radius) > 0) {
+        double ang = vloAngle(line.m_data.m_center, m_start);
+        if (vloInArc(ang, line.m_data.m_angle1, line.m_data.m_angle2))
+            return 3600.0;
     }
     return 180.0 - a;
 }
 
 double VLOKernelLight::calOutputAngle2(VLOKernelLine& line, double a)
 {
-    const VLOKernelLineData& d = line.m_data;
-    double dx = m_start.x - d.m_center.x;
-    double dy = m_start.y - d.m_center.y;
-    if (vloSign(sqrt(dx * dx + dy * dy) - d.m_radius) > 0) {
-        double ang = vloAngle(m_start.x - d.m_center.x, -(m_start.y - d.m_center.y));
-        int s1 = vloSign(d.m_angle1 - d.m_angle2);
-        int s2 = vloSign(ang - d.m_angle1);
-        int s3 = vloSign(ang - d.m_angle2);
-        if (s1 < 0) {
-            if (s2 > 0 && s3 < 0)
-                return 180.0 - a;
-        } else if (s1 > 0) {
-            if (s2 > 0 || s3 < 0)
-                return 180.0 - a;
-        }
+    if (vloSign(vloDist(m_start, line.m_data.m_center) - line.m_data.m_radius) > 0) {
+        double ang = vloAngle(line.m_data.m_center, m_start);
+        if (vloInArc(ang, line.m_data.m_angle1, line.m_data.m_angle2))
+            return 180.0 - a;
     }
     return 3600.0;
 }
@@ -460,7 +447,7 @@ void VLOKernelLineData::init()
 {
     if (m_type == KLT_REFRACT || m_type == KLT_REFLECT
         || m_type == KLT_IDEAL_CONVEX || m_type == KLT_IDEAL_CONCAVE) {
-        double a = vloAngle(m_p2.x - m_p1.x, -(m_p2.y - m_p1.y));
+        double a = vloAngle(m_p1, m_p2);
         m_angle = a;
         m_angleMin = a;
         m_angleMax = vloNormAngle(a - 180.0);
@@ -475,12 +462,12 @@ void VLOKernelLineData::init()
     }
     if (m_type == KLT_IDEAL_CONVEX || m_type == KLT_IDEAL_CONCAVE) {
         double r = (m_angle + 90.0) * (PI / 180);
-        double my = (m_p1.y + m_p2.y) * 0.5;
         double mx = (m_p1.x + m_p2.x) * 0.5;
-        m_e1.x = mx + m_width * cos(r);
-        m_e1.y = my - m_width * sin(r);
-        m_e2.x = (mx + mx) - m_e1.x;
-        m_e2.y = (my + my) - m_e1.y;
+        double my = (m_p1.y + m_p2.y) * 0.5;
+        double x1 = mx + m_width * cos(r);
+        double y1 = my - m_width * sin(r);
+        m_e1 = VLOPoint(x1, y1);
+        m_e2 = VLOPoint(2 * mx - x1, 2 * my - y1);
     }
 }
 
@@ -530,34 +517,28 @@ VLOKernelLine::VLOKernelLine(const VLOPoint& p1, const VLOPoint& p2, KERNEL_LINE
  * the centre (6: from the nearer end, 5: the farther). */
 double VLOKernelLight::calOutputAngle6(VLOKernelLine& line, double a)
 {
-    const VLOKernelLineData& d = line.m_data;
-    double d1 = sqrt((d.m_e1.x - m_start.x) * (d.m_e1.x - m_start.x)
-                     + (d.m_e1.y - m_start.y) * (d.m_e1.y - m_start.y));
-    double d2 = sqrt((d.m_e2.x - m_start.x) * (d.m_e2.x - m_start.x)
-                     + (d.m_e2.y - m_start.y) * (d.m_e2.y - m_start.y));
+    double d1 = vloDist(line.m_data.m_e1, m_start);
+    double d2 = vloDist(line.m_data.m_e2, m_start);
     VLOPoint mp;
-    if (d1 - d2 > -1e-5)
-        mp = calMeetingPoint(line, d.m_e2);
+    if (vloSign(d1 - d2) < 0)
+        mp = calMeetingPoint(line, line.m_data.m_e1);
     else
-        mp = calMeetingPoint(line, d.m_e1);
+        mp = calMeetingPoint(line, line.m_data.m_e2);
     VLOPoint hit = vloHitPoint(this);
-    return vloAngle(hit.x - mp.x, -(hit.y - mp.y)) + (a - m_angle);
+    return vloAngle(mp, hit) + (a - m_angle);
 }
 
 double VLOKernelLight::calOutputAngle5(VLOKernelLine& line, double a)
 {
-    const VLOKernelLineData& d = line.m_data;
-    double d1 = sqrt((d.m_e1.x - m_start.x) * (d.m_e1.x - m_start.x)
-                     + (d.m_e1.y - m_start.y) * (d.m_e1.y - m_start.y));
-    double d2 = sqrt((d.m_e2.x - m_start.x) * (d.m_e2.x - m_start.x)
-                     + (d.m_e2.y - m_start.y) * (d.m_e2.y - m_start.y));
+    double d1 = vloDist(line.m_data.m_e1, m_start);
+    double d2 = vloDist(line.m_data.m_e2, m_start);
     VLOPoint mp;
-    if (d1 - d2 > -1e-5)
-        mp = calMeetingPoint(line, d.m_e1);
+    if (vloSign(d1 - d2) < 0)
+        mp = calMeetingPoint(line, line.m_data.m_e2);
     else
-        mp = calMeetingPoint(line, d.m_e2);
+        mp = calMeetingPoint(line, line.m_data.m_e1);
     VLOPoint hit = vloHitPoint(this);
-    return vloAngle(mp.x - hit.x, -(mp.y - hit.y)) + (a - m_angle);
+    return vloAngle(hit, mp) + (a - m_angle);
 }
 
 double VLOKernelLight::calOutputAngle(VLOKernelLine& line, double a)
@@ -582,51 +563,34 @@ double VLOKernelLight::calOutputAngle(VLOKernelLine& line, double a)
  * ends seen from the start must bracket the ray's direction). */
 long VLOKernelLight::calBeelineCrossPoint(const VLOKernelLine& line, VLOPoint& pt)
 {
-    const VLOKernelLineData& d = line.m_data;
-    double a1 = vloAngle(d.m_p1.x - m_start.x, -(d.m_p1.y - m_start.y));
-    double a2 = vloAngle(d.m_p2.x - m_start.x, -(d.m_p2.y - m_start.y));
-    double diff, lo, hi;
-    if (vloSign(a1 - a2) > 0) {
-        diff = a1 - a2;
-        lo = a2;
-        hi = a1;
-    } else {
-        diff = a2 - a1;
-        lo = a1;
-        hi = a2;
-    }
-    int s1 = vloSign(diff - 180.0);
-    int s2 = vloSign(m_angle - lo);
-    int s3 = vloSign(m_angle - hi);
-    if (s1 == 0)
+    double a1 = vloAngle(m_start, line.m_data.m_p1);
+    double a2 = vloAngle(m_start, line.m_data.m_p2);
+    if (!vloInSegment(m_angle, a1, a2))
         return 0;
-    if (s1 < 0) {
-        if (s2 <= 0 || s3 >= 0)
-            return 0;
-    } else {
-        if (s2 >= 0 && s3 <= 0)
-            return 0;
-    }
+    double k = m_slope;
+    double x0 = m_start.x;
+    double y0 = -m_start.y;
+    double x1 = line.m_data.m_p1.x;
+    double y1 = -line.m_data.m_p1.y;
+    double x2 = line.m_data.m_p2.x;
+    double y2 = -line.m_data.m_p2.y;
+    double dx = x2 - x1;
+    double dy = y2 - y1;
     double x, y;
-    double dy = d.m_p1.y - d.m_p2.y;
-    double dx = d.m_p2.x - d.m_p1.x;
-    double y1 = -d.m_p1.y;
-    if (vloSign(m_angle - 90.0) != 0 && vloSign(m_angle - 270.0) != 0) {
-        if (vloSign(dx) != 0) {
-            double den = dy - m_slope * dx;
-            if (vloSign(den) == 0)
-                return 0;
-            double c1 = d.m_p1.x * dy - y1 * dx;
-            double c2 = m_slope * m_start.x - -m_start.y;
-            y = (m_slope * c1 - dy * c2) / den;
-            x = (c1 - dx * c2) / den;
-        } else {
-            y = -m_start.y + m_slope * (d.m_p1.x - m_start.x);
-            x = d.m_p1.x;
-        }
+    if (vloSign(m_angle - 90.0) == 0 || vloSign(m_angle - 270.0) == 0) {
+        y = y1 + dy * (x0 - x1) / dx;
+        x = x0;
+    } else if (vloSign(dx) == 0) {
+        x = x1;
+        y = y0 + k * (x1 - x0);
     } else {
-        y = y1 + (dy * (m_start.x - d.m_p1.x)) / dx;
-        x = m_start.x;
+        double den = dy - k * dx;
+        if (vloSign(den) == 0)
+            return 0;
+        double c2 = k * x0 - y0;
+        double c1 = x1 * dy - y1 * dx;
+        x = (c1 - dx * c2) / den;
+        y = (k * c1 - dy * c2) / den;
     }
     pt.x = x;
     pt.y = -y;
@@ -637,7 +601,7 @@ long VLOKernelLight::calBeelineCrossPoint(const VLOKernelLine& line, VLOPoint& p
  * direction. Used when the ray starts inside the circle. */
 static inline long vloToward(const VLOKernelLight* l, const VLOPoint& p)
 {
-    double a = vloAngle(p.x - l->m_start.x, -(p.y - l->m_start.y));
+    double a = vloAngle(l->m_start.x, l->m_start.y, p.x, p.y);
     return l->m_angle < a + 1.0 && l->m_angle > a - 1.0;
 }
 
@@ -645,29 +609,27 @@ static inline long vloToward(const VLOKernelLight* l, const VLOPoint& p)
 long VLOKernelLight::calBallCrossPoint3(VLOPoint& pt, const VLOPoint& a, const VLOPoint& b,
                                         long useA, long useB)
 {
-    if (!useA) {
-        if (!useB)
-            return 0;
-        if (!vloToward(this, b))
-            return 0;
-        pt = b;
-        return 1;
+    if (useA && useB) {
+        if (vloToward(this, a)) {
+            if (vloSign(vloDist(a.x, a.y, m_start.x, m_start.y)
+                        - vloDist(b.x, b.y, m_start.x, m_start.y)) >= 0)
+                pt = b;
+            else
+                pt = a;
+            return 1;
+        }
+    } else if (useA && !useB) {
+        if (vloToward(this, a)) {
+            pt = a;
+            return 1;
+        }
+    } else if (!useA && useB) {
+        if (vloToward(this, b)) {
+            pt = b;
+            return 1;
+        }
     }
-    if (!useB) {
-        if (!vloToward(this, a))
-            return 0;
-        pt = a;
-        return 1;
-    }
-    if (!vloToward(this, a))
-        return 0;
-    double da = sqrt((a.x - m_start.x) * (a.x - m_start.x) + (a.y - m_start.y) * (a.y - m_start.y));
-    double db = sqrt((b.x - m_start.x) * (b.x - m_start.x) + (b.y - m_start.y) * (b.y - m_start.y));
-    if (vloSign(da - db) >= 0)
-        pt = b;
-    else
-        pt = a;
-    return 1;
+    return 0;
 }
 
 /* The ray starts on the circle: the hit is the other point. */
@@ -711,47 +673,45 @@ long VLOKernelLight::calBallCrossPoint1(VLOPoint& pt, const VLOPoint& a, const V
  * starts (inside, on, outside the circle). */
 long VLOKernelLight::calBallCrossPoint(const VLOKernelLine& line, VLOPoint& pt)
 {
-    const VLOKernelLineData& d = line.m_data;
-    double cx = d.m_center.x;
-    double cy = -d.m_center.y;
-    double r = d.m_radius;
+    double cx = line.m_data.m_center.x;
+    double cy = -line.m_data.m_center.y;
     double k = m_slope;
     double dx = m_start.x - cx;
+    double y0 = -m_start.y - cy;
+    double r = line.m_data.m_radius;
     double xa, ya, xb, yb;
     if (vloSign(m_angle - 90.0) == 0 || vloSign(m_angle - 270.0) == 0) {
         double disc = r * r - dx * dx;
         if (vloSign(disc) <= 0)
             return 0;
-        double q = sqrt(disc);
+        ya = sqrt(disc);
+        yb = -ya;
         xa = dx;
-        ya = q;
         xb = dx;
-        yb = -q;
     } else {
-        double y0 = -m_start.y - cy;
         double b = y0 - k * dx;
         double A = k * k + 1.0;
-        double B = b * (k + k);
-        double disc = B * B + -4.0 * A * (b * b - r * r);
+        double B = 2 * k * b;
+        double C = b * b - r * r;
+        double disc = B * B - 4 * A * C;
         if (vloSign(disc) <= 0)
             return 0;
         double q = sqrt(disc);
-        xb = (-B - q) / (A + A);
-        xa = (q - B) / (A + A);
-        yb = y0 + k * (xb - dx);
+        xa = (-B + q) / (2 * A);
+        xb = (-B - q) / (2 * A);
         ya = y0 + k * (xa - dx);
+        yb = y0 + k * (xb - dx);
     }
     VLOPoint pa(xa + cx, -(ya + cy));
     VLOPoint pb(xb + cx, -(yb + cy));
-    double angA = vloAngle(pa.x - d.m_center.x, -(pa.y - d.m_center.y));
-    double angB = vloAngle(pb.x - d.m_center.x, -(pb.y - d.m_center.y));
-    long inA = vloInArc(angA, d.m_angle1, d.m_angle2);
-    long inB = vloInArc(angB, d.m_angle1, d.m_angle2);
+    double angA = vloAngle(line.m_data.m_center, pa);
+    double angB = vloAngle(line.m_data.m_center, pb);
+    long inA = vloInArc(angA, line.m_data.m_angle1, line.m_data.m_angle2);
+    long inB = vloInArc(angB, line.m_data.m_angle1, line.m_data.m_angle2);
     if (!inA && !inB)
         return 0;
-    double dist = sqrt((m_start.x - d.m_center.x) * (m_start.x - d.m_center.x)
-                       + (m_start.y - d.m_center.y) * (m_start.y - d.m_center.y));
-    int s = vloSign(dist - d.m_radius);
+    double dist = vloDist(m_start, line.m_data.m_center);
+    int s = vloSign(dist - line.m_data.m_radius);
     if (s < 0)
         return calBallCrossPoint1(pt, pa, pb, inA, inB);
     if (s > 0)
@@ -777,8 +737,7 @@ VLOKernelResult VLOKernelLight::calculate(VLOKernelLine& line)
         r.pt = m_start;
         r.dist = 0;
     } else if (calCrossPoint(line, r.pt)) {
-        r.dist = sqrt((r.pt.x - m_start.x) * (r.pt.x - m_start.x)
-                      + (r.pt.y - m_start.y) * (r.pt.y - m_start.y));
+        r.dist = vloDist(r.pt, m_start);
     }
     return r;
 }
@@ -796,11 +755,10 @@ long VLOKernel::judgeRealAndFanYan(QList<VLOKernelLight>& list, VLOKernelLight* 
         if (t != UT_IDEAL_CONVEX && t != UT_IDEAL_CONCAVE && t != UT_REAL_CONVEX
             && t != UT_REAL_CONCAVE)
             return 0;
-        for (uint i = 0; i < list.count(); i++) {
+        for (int i = 0; i < list.count(); i++) {
             VLOKernelLight* li = list.at(i);
             double dist = vloHitDist(li);
-            double d = sqrt((pt.x - li->m_start.x) * (pt.x - li->m_start.x)
-                            + (pt.y - li->m_start.y) * (pt.y - li->m_start.y));
+            double d = vloDist(pt.x, pt.y, li->m_start.x, li->m_start.y);
             if (vloSign(dist) >= 0 && vloSign(dist - d) <= 0)
                 return 0;
         }
@@ -823,8 +781,9 @@ void VLOKernel::addImaging(VLOUtensil* u)
     if (type != UT_DOT_LAMP_HOUSE && type != UT_LIGHT_OBJECT)
         return;
     QList<VLOKernelLight> list;
-    list.clear();
+    list.setAutoDelete(false);
     int n = s_lights.count();
+    list.clear();
     for (int i = 0; i < n; i++) {
         VLOKernelLight* l = s_lights.at(i);
         if (l->m_owner == u) {
@@ -833,64 +792,69 @@ void VLOKernel::addImaging(VLOUtensil* u)
             list.append(l->m_next);
         }
     }
-    if (list.count() < 2)
+    int cnt = list.count();
+    if (cnt < 2)
         return;
     QList<VLOKernelLight> next;
+    next.setAutoDelete(false);
     VLOPoint p1, p2, pa, pb;
     long bReal = 0, bFanYan = 0;
     for (;;) {
-        int cnt = list.count();
         VLOKernelLine* line = list.at(0)->m_prev->m_nearestLine;
         for (int i = 1; i < cnt; i++)
             if (list.at(i)->m_prev->m_nearestLine != line)
                 return;
-        if (type == UT_DOT_LAMP_HOUSE) {
+        if (u->m_type == UT_DOT_LAMP_HOUSE) {
             VLOKernelLight* a = list.at(0);
             if (calTwoLightCrossPointExt(*a, *list.at(1), p1)) {
                 int i;
                 for (i = 2; i < cnt; i++) {
-                    if (!calTwoLightCrossPointExt(*a, *list.at(i), p2))
-                        break;
-                    if (p1 != p2)
+                    if (!calTwoLightCrossPointExt(*a, *list.at(i), p2) || p1 != p2)
                         break;
                 }
-                if (i == cnt && judgeRealAndFanYan(list, a, p1, bReal, bFanYan))
-                    g_KernelImagingList.append(
-                        new VLOKernelImagimg(u, p1, VLOPoint(), bReal, bFanYan));
+                if (i >= cnt && judgeRealAndFanYan(list, a, p1, bReal, bFanYan))
+                    g_KernelImagingList.append(new VLOKernelImagimg(u, p1, VLOPoint(), bReal, bFanYan));
             }
         } else {
             /* an object's rays: ids below 51 leave its top, the rest its foot */
+            int i;
             VLOKernelLight* la = 0;
             VLOKernelLight* lb = 0;
             long bA = 0, bB = 0;
-            int i;
+            VLOKernelLight* a;
             for (i = 0; i < cnt; i++) {
                 VLOKernelLight* l = list.at(i);
                 if (l->m_id < 51) {
                     if (!la) {
                         la = l;
-                    } else if (!bA) {
+                        continue;
+                    }
+                    if (!bA) {
                         if (!calTwoLightCrossPointExt(*la, *l, pa))
                             break;
                         bA = 1;
-                    } else {
-                        p1 = pa;
-                        if (!calTwoLightCrossPointExt(*la, *l, p2) || p1 != p2)
-                            break;
+                        continue;
                     }
+                    p1 = pa;
+                    a = la;
                 } else {
                     if (!lb) {
                         lb = l;
-                    } else if (!bB) {
+                        continue;
+                    }
+                    if (!bB) {
                         if (!calTwoLightCrossPointExt(*lb, *l, pb))
                             break;
                         bB = 1;
-                    } else {
-                        p1 = pb;
-                        if (!calTwoLightCrossPointExt(*lb, *l, p2) || p1 != p2)
-                            break;
+                        continue;
                     }
+                    p1 = pb;
+                    a = lb;
                 }
+                if (!calTwoLightCrossPointExt(*a, *l, p2))
+                    break;
+                if (p1 != p2)
+                    break;
             }
             if (i == cnt && judgeRealAndFanYan(list, la, pa, bReal, bFanYan))
                 g_KernelImagingList.append(new VLOKernelImagimg(u, pa, pb, bReal, bFanYan));
@@ -908,7 +872,7 @@ void VLOKernel::addImaging(VLOUtensil* u)
 void VLOKernel::updateImaging()
 {
     clearImage();
-    for (uint i = 0; i < g_utensilList.count(); i++) {
+    for (int i = 0; i < g_utensilList.count(); i++) {
         VLOUtensil* u = g_utensilList.at(i);
         if (u->m_type == UT_DOT_LAMP_HOUSE || u->m_type == UT_LIGHT_OBJECT)
             addImaging(u);
@@ -929,17 +893,19 @@ void VLOKernel::drawLight(VLOKernelLight* l, QPainter& p)
         bAnim = true;
     }
     VLOPoint start = l->m_start;
-    VLOPoint end;
+    double ex, ey;
     double arrowLen;
     double lineLen = 0;
     if (l->m_nearestLine) {
-        end = vloHitPoint(l);
+        VLOPoint hit = vloHitPoint(l);
+        ex = hit.x;
+        ey = hit.y;
         lineLen = arrowLen = vloHitDist(l);
     } else {
-        end = l->m_end;
+        ex = l->m_end.x;
+        ey = l->m_end.y;
         if (bAnim)
-            lineLen = sqrt((end.x - start.x) * (end.x - start.x)
-                           + (end.y - start.y) * (end.y - start.y));
+            lineLen = vloDist(ex, ey, start.x, start.y);
         arrowLen = 50.0;
     }
     if (s_drawType == KDT_ANIM_STEP || s_drawType == KDT_ANIM_3) {
@@ -952,7 +918,7 @@ void VLOKernel::drawLight(VLOKernelLight* l, QPainter& p)
         }
         s_drawnLen += lineLen;
     }
-    p.drawLine((int)start.x, (int)start.y, (int)end.x, (int)end.y);
+    p.drawLine((int)start.x, (int)start.y, (int)ex, (int)ey);
 
     QPen oldPen = p.pen();
     QPen reflectPen(oldPen);
@@ -989,7 +955,7 @@ void VLOKernel::drawLight(VLOKernelLight* l, QPainter& p)
     if (l->m_next) {
         int i = s_lines.find(l->m_nearestLine);
         double in = l->m_results[i].inAngle;
-        p.translate(end.x, end.y);
+        p.translate(ex, ey);
         if (g_bDrawNormal) {
             p.setPen(normalPen);
             double a = 270.0 - (l->m_angle - in);
@@ -1031,7 +997,7 @@ void VLOKernel::drawLight(VLOKernelLight* l, QPainter& p)
             p.drawLine(0, 0, 0, -100);
             p.rotate(-a);
         }
-        p.translate(-end.x, -end.y);
+        p.translate(-ex, -ey);
     }
     p.setPen(oldPen);
     if (l->m_next)
@@ -1047,8 +1013,8 @@ void VLOKernel::redraw(QPainter& p, KERNEL_DRAW_TYPE type)
     if (type == KDT_STATIC) {
         for (int i = 0; i < n; i++) {
             VLOKernelLight* l = s_lights.at(i);
-            l->m_bDrawDone = 0;
             l->m_dDrawLen = 0;
+            l->m_bDrawDone = 0;
         }
         return;
     }
@@ -1063,8 +1029,7 @@ void VLOKernel::redraw(QPainter& p, KERNEL_DRAW_TYPE type)
             l->m_dDrawLen += 50.0;
         }
         if (l->m_owner) {
-            QPen pen(QColor(l->m_owner->m_lineColor), g_iLineWidth, Qt::SolidLine);
-            p.setPen(pen);
+            p.setPen(QPen(QColor(l->m_owner->m_lineColor), g_iLineWidth, Qt::SolidLine));
             drawLight(l, p);
         }
     }
@@ -1088,13 +1053,16 @@ void VLOKernelLight::setNearestLine(VLOKernelLine* line, int i)
     } else {
         int j = s_lines.find(line);
         VLOPoint& hit = m_results[j].pt;
-        t = vloNormAngle(vloAngle(hit.x - line->m_data.m_center.x,
-                                  -(hit.y - line->m_data.m_center.y)) + 90.0);
+        t = vloNormAngle(vloAngle(line->m_data.m_center, hit) + 90.0);
         double t2 = vloNormAngle(t - 180.0);
         t = QMIN(t, t2);
     }
     double d = vloNormAngle(m_angle - t);
-    double in = d - (vloSign(d - 180.0) >= 0 ? 270.0 : 90.0);
+    double in;
+    if (vloSign(d - 180.0) >= 0)
+        in = d - 270.0;
+    else
+        in = d - 90.0;
     m_results[i].inAngle = in;
     m_results[i].outAngle = calOutputAngle(*line, in);
 }
@@ -1167,8 +1135,8 @@ void VLOKernelLight::init()
         m_iLevel = m_prev->m_iLevel + 1;
     }
     double r = m_angle * (PI / 180);
-    m_end.x = m_start.x + cos(r) * 400.0;
-    m_end.y = m_start.y - sin(r) * 400.0;
+    double len = 400.0;
+    m_end = VLOPoint(m_start.x + len * cos(r), m_start.y - len * sin(r));
     int n = s_lines.count();
     for (int i = 0; i < n; i++)
         addResult(s_lines.at(i));
@@ -1190,13 +1158,11 @@ void VLOKernelLight::addNextOne()
     if (m_iLevel >= 99)
         return;
     int i = s_lines.find(m_nearestLine);
-    if (i < 0)
-        return;
-    if (vloSign(3600.0 - m_results[i].outAngle) == 0)
-        return;
-    VLOKernelLightData d(m_owner, m_id, m_ratioMul, m_results[i].pt,
-                         m_angle - m_results[i].inAngle + m_results[i].outAngle);
-    m_next = new VLOKernelLight(d, this);
+    if (i >= 0 && vloSign(3600.0 - m_results[i].outAngle) != 0) {
+        double a = m_angle - m_results[i].inAngle + m_results[i].outAngle;
+        VLOKernelLightData d(m_owner, m_id, m_ratioMul, m_results[i].pt, a);
+        m_next = new VLOKernelLight(d, this);
+    }
 }
 
 void VLOKernelLight::commit()

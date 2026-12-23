@@ -65,8 +65,8 @@ bool VLODotLampHouseWidget::eventFilter(QObject* o, QEvent* e)
                 move(x(), 0);
             return true;
         } else if (t == QEvent::MouseMove) {
-            move(x() + ((QMouseEvent*)e)->x() - m_pressPos.x(),
-                 ((QMouseEvent*)e)->y() + y() - m_pressPos.y());
+            move(((QMouseEvent*)e)->x() + x() - m_pressPos.x(),
+                 y() + ((QMouseEvent*)e)->y() - m_pressPos.y());
             return true;
         } else {
             return o->eventFilter(o, e);
@@ -95,9 +95,9 @@ QPixmap VLODotLampHouseWidget::combinePixmap()
     QPixmap pm(52, 26);
     QPainter p(&pm);
     int i;
-    for (i = 0; i < 26; i++)
-        p.drawPixmap(i * 2, 0, tile);
-    p.drawPixmap(i * 2, 0, tile);
+    for (i = 0; i < 52; i += 2)
+        p.drawPixmap(i, 0, tile);
+    p.drawPixmap(i, 0, tile);
     p.end();
     return pm;
 }
@@ -111,7 +111,8 @@ void VLODotLampHouseWidget::createWidget()
     m_title->installEventFilter(this);
     m_title->setFixedSize(52, 26);
     m_title->move(0, 0);
-    m_title->setBackgroundPixmap(combinePixmap());
+    QPixmap pm = combinePixmap();
+    m_title->setBackgroundPixmap(pm);
 
     QString name("close");
     m_btnClose = new NK2SkinButton(m_title, vloLoadPixmap(name),

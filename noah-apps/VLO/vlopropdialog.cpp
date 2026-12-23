@@ -82,10 +82,10 @@ void vloPropDialog::closeEvent(QCloseEvent* e)
         bool rel = ((VLODotLampHouse*)m_pUtensil)->getRelatingRealObject();
         bool chk = m_chk[1]->isChecked();
         if (rel != chk) {
-            if (!m_chk[1]->isChecked())
-                gnCheckNum++;
-            else
+            if (m_chk[1]->isChecked())
                 gnCheckNum--;
+            else
+                gnCheckNum++;
         }
     }
     NK2Dialog::closeEvent(e);
@@ -107,10 +107,13 @@ bool vloPropDialog::IsNumeric(QString& s)
     if (len == 0)
         return false;
     for (int i = 0; i < len; i++) {
-        if (str.at(i) < '0' || str.at(i) > '9') {
-            if (str.at(i) != '.' && (i != 0 || str.at(i) != '-'))
-                return false;
-        }
+        if (str.at(i) >= '0' && str.at(i) <= '9')
+            continue;
+        if (str.at(i) == '.')
+            continue;
+        if (i == 0 && str.at(i) == '-')
+            continue;
+        return false;
     }
     return true;
 }
@@ -127,20 +130,20 @@ void vloPropDialog::vloSetCaption()
     case UT_SQU_MEDIUM:     setCaption(tr("\xb7\xbd\xd0\xce\xbd\xe9\xd6\xca" /* GBK "方形介质" */)); break;
     case UT_TRI_MEDIUM:     setCaption(tr("\xc8\xfd\xbd\xc7\xbd\xe9\xd6\xca" /* GBK "三角介质" */)); break;
     case UT_REAL_CONVEX:    setCaption(tr("\xd5\xe6\xca\xb5\xcd\xb9\xcd\xb8\xbe\xb5" /* GBK "真实凸透镜" */)); break;
-    case UT_RAY:            setCaption(tr("\xb9\xe2\xcf\xdf" /* GBK "光线" */)); break;
-    case UT_CONVEX_MIRROR:  setCaption(tr("\xcd\xb9\xc3\xe6\xbe\xb5" /* GBK "凸面镜" */)); break;
-    case UT_NOTE:           setCaption(tr("\xd7\xa2\xca\xcd" /* GBK "注释" */)); break;
-    case UT_IDEAL_CONVEX:   setCaption(tr("\xc0\xed\xcf\xeb\xcd\xb9\xcd\xb8\xbe\xb5" /* GBK "理想凸透镜" */)); break;
-    case UT_LIGHT_OBJECT:   setCaption(tr("\xce\xef\xcc\xe5" /* GBK "物体" */)); break;
-    case UT_PLANE_MIRROR:   setCaption(tr("\xbe\xb5\xd7\xd3" /* GBK "镜子" */)); break;
-    case UT_LINE_SEGMENT:   setCaption(tr("\xc6\xd5\xcd\xa8\xcf\xdf\xb6\xce" /* GBK "普通线段" */)); break;
     case UT_REAL_CONCAVE:   setCaption(tr("\xd5\xe6\xca\xb5\xb0\xbc\xcd\xb8\xbe\xb5" /* GBK "真实凹透镜" */)); break;
-    case UT_LIGHT_BEAM:     setCaption(tr("\xc6\xbd\xd0\xd0\xb9\xe2\xca\xf8" /* GBK "平行光束" */)); break;
-    case UT_CONCAVE_MIRROR: setCaption(tr("\xb0\xbc\xc3\xe6\xbe\xb5" /* GBK "凹面镜" */)); break;
-    case UT_BUTTON:         setCaption(tr("\xb6\xaf\xbb\xad" /* GBK "动画" */)); break;
+    case UT_IDEAL_CONVEX:   setCaption(tr("\xc0\xed\xcf\xeb\xcd\xb9\xcd\xb8\xbe\xb5" /* GBK "理想凸透镜" */)); break;
     case UT_IDEAL_CONCAVE:  setCaption(tr("\xc0\xed\xcf\xeb\xb0\xbc\xcd\xb8\xbe\xb5" /* GBK "理想凹透镜" */)); break;
-    case UT_WHITE_SCREEN:   setCaption(tr("\xb0\xd7\xc6\xc1" /* GBK "白屏" */)); break;
+    case UT_CONVEX_MIRROR:  setCaption(tr("\xcd\xb9\xc3\xe6\xbe\xb5" /* GBK "凸面镜" */)); break;
+    case UT_CONCAVE_MIRROR: setCaption(tr("\xb0\xbc\xc3\xe6\xbe\xb5" /* GBK "凹面镜" */)); break;
+    case UT_PLANE_MIRROR:   setCaption(tr("\xbe\xb5\xd7\xd3" /* GBK "镜子" */)); break;
     case UT_DOT_LAMP_HOUSE: setCaption(tr("\xb5\xe3\xb9\xe2\xd4\xb4" /* GBK "点光源" */)); break;
+    case UT_LIGHT_OBJECT:   setCaption(tr("\xce\xef\xcc\xe5" /* GBK "物体" */)); break;
+    case UT_RAY:            setCaption(tr("\xb9\xe2\xcf\xdf" /* GBK "光线" */)); break;
+    case UT_LIGHT_BEAM:     setCaption(tr("\xc6\xbd\xd0\xd0\xb9\xe2\xca\xf8" /* GBK "平行光束" */)); break;
+    case UT_LINE_SEGMENT:   setCaption(tr("\xc6\xd5\xcd\xa8\xcf\xdf\xb6\xce" /* GBK "普通线段" */)); break;
+    case UT_WHITE_SCREEN:   setCaption(tr("\xb0\xd7\xc6\xc1" /* GBK "白屏" */)); break;
+    case UT_NOTE:           setCaption(tr("\xd7\xa2\xca\xcd" /* GBK "注释" */)); break;
+    case UT_BUTTON:         setCaption(tr("\xb6\xaf\xbb\xad" /* GBK "动画" */)); break;
     case UT_PROTRACTOR:     setCaption(tr("\xc1\xbf\xbd\xc7\xc6\xf7" /* GBK "量角器" */)); break;
     default: break;
     }
@@ -162,6 +165,8 @@ void vloPropDialog::drawRadii()
     case UT_REAL_CONCAVE:
         m_lblR->move(10, (m_iFontH + s_iRowGap) * 2 + y_b);
         break;
+    default:
+        return;
     }
     m_editR = new VLLineEdit(0, this);
     m_editR->setGeometry(m_lblR->x() + m_lblR->width(), m_lblR->y(), m_iFontW * 4, m_iFontH);
@@ -369,11 +374,15 @@ void vloPropDialog::drawJiaoDuB()
     m_editJiaoDuB->setFixedSize(m_iFontW * 3 + m_iFontW / 2, m_iFontH);
     connect(m_editJiaoDuB, SIGNAL(textChanged(const QString &)),
             this, SLOT(judgeJJChange(const QString &)));
-    if (m_iType == UT_IDEAL_CONVEX || m_iType == UT_IDEAL_CONCAVE)
+    switch (m_iType) {
+    case UT_IDEAL_CONVEX: case UT_IDEAL_CONCAVE:
         m_editJiaoDuB->move(m_lblJiaoDuB->x() + m_lblJiaoDuB->width(),
                             m_lblJiaoDuB->y() + m_lblJiaoDuB->height() + s_iRowGap);
-    else
+        break;
+    default:
         m_editJiaoDuB->move(m_lblJiaoDuB->x() + m_lblJiaoDuB->width(), m_lblJiaoDuB->y());
+        break;
+    }
 }
 
 /* The focal length (ideal lenses, curved mirrors). */
@@ -426,66 +435,12 @@ void vloPropDialog::drawZheSheLvBeiShu()
 void vloPropDialog::drawOther()
 {
     switch (m_iType) {
-    case UT_NOTE:
-        m_lblText = new QLabel(tr("\xce\xc4\xd7\xd6" /* GBK "文字" */), this);
-        m_lblText->setGeometry(2, 2, m_iFontW * 2, m_iFontH);
-        m_gbText = new QGroupBox(this);
-        m_gbText->setGeometry(m_lblText->x() + m_lblText->width(), m_lblText->y(),
-                              width() - m_lblText->x() - m_lblText->width() - 10, 60);
-        m_mleText = new QMultiLineEdit(m_gbText);
-        m_mleText->setGeometry(2, 2, m_gbText->width() - 4, m_gbText->height() - 4);
-        m_mleText->setWordWrap(QMultiLineEdit::WidgetWidth);
-        m_mleText->setFrameStyle(QFrame::NoFrame);
-        m_mleText->setWrapPolicy(QMultiLineEdit::Anywhere);
-        /* Vendor bug: m_mleAngle (the lamp's angle list, never built
-         * for a note, so an uninitialised pointer) instead of m_mleText. */
-        m_mleAngle->setDefInputMethods(29, 16);
-        QPEApplication::setInputMethodHint(m_mleText, QPEApplication::AlwaysOn);
-        break;
-
     case UT_REAL_CONCAVE:
         m_lblHouDu = new QLabel(tr("\xba\xf1\xb6\xc8:" /* GBK "厚度:" */), this);
         m_lblHouDu->setGeometry(10, (m_iFontH + s_iRowGap) * 3 + y_b, m_iFontW * 2, m_iFontH);
         m_editHouDu = new VLLineEdit(0, this);
         m_editHouDu->setGeometry(m_lblHouDu->x() + m_lblHouDu->width(), m_lblHouDu->y(),
                                  m_iFontW * 3, m_iFontH);
-        break;
-
-    case UT_LINE_SEGMENT:
-        m_lblXianXing = new QLabel(tr("\xcf\xdf\xd0\xcd:" /* GBK "线型:" */), this);
-        m_lblXianXing->setGeometry(10, (m_iFontH + s_iRowGap) * 2 + y_b, m_iFontW * 2, m_iFontH);
-        m_cbXianXing = new QComboBox(this);
-        m_cbXianXing->setGeometry(m_lblXianXing->x() + m_lblXianXing->width(), m_lblXianXing->y(),
-                                  m_iFontW * 3, m_iFontH);
-        m_cbXianXing->insertItem(tr(comboboxItem_XianXing[0]));
-        m_cbXianXing->insertItem(tr(comboboxItem_XianXing[1]));
-        m_lblLength = new QLabel(tr("\xb3\xa4\xb6\xc8:" /* GBK "长度:" */), this);
-        m_lblLength->setGeometry(10, (m_iFontH + s_iRowGap) * 3 + y_b, m_iFontW * 2, m_iFontH);
-        m_editLength = new VLLineEdit(0, this);
-        m_editLength->setGeometry(m_lblLength->x() + m_lblLength->width(), m_lblLength->y(),
-                                  m_iFontW * 3, m_iFontH);
-        connect(m_editLength, SIGNAL(textChanged(const QString &)),
-                this, SLOT(judgePDChange(const QString &)));
-        break;
-
-    case UT_LIGHT_BEAM:
-        m_lblBeamNum = new QLabel(tr("\xb9\xe2\xcf\xdf\xca\xfd\xc1\xbf:" /* GBK "光线数量:" */), this);
-        m_lblBeamNum->setGeometry(10, (m_iFontH + s_iRowGap) * 2 + y_b,
-                                  m_iFontW * 2 + m_iFontW / 2, m_iFontH);
-        m_editLightNum = new VLLineEdit(0, this);
-        m_editLightNum->setGeometry(m_lblBeamNum->x() + m_lblBeamNum->width(), m_lblBeamNum->y(),
-                                    m_iFontW * 2 + m_iFontW / 2, m_iFontH);
-        m_lblBeamGap = new QLabel(tr("\xb9\xe2\xcf\xdf\xbc\xe4\xb8\xf4:" /* GBK "光线间隔:" */), this);
-        m_lblBeamGap->setGeometry(s_iRightX, (m_iFontH + s_iRowGap) * 2 + y_b,
-                                  m_iFontW * 2 + m_iFontW / 2, m_iFontH);
-        m_editBeamGap = new VLLineEdit(0, this);
-        m_editBeamGap->setGeometry(m_lblBeamGap->x() + m_lblBeamGap->width(), m_lblBeamGap->y(),
-                                   m_iFontW * 2 + m_iFontW / 2, m_iFontH);
-        break;
-
-    case UT_LIGHT_OBJECT:
-        m_chk[0] = new QCheckBox(tr(checkBoxItem_WuTi[0]), this);
-        m_chk[0]->setGeometry(10, (m_iFontH + s_iRowGap) * 3 + y_b, m_iFontW * 4, m_iFontH);
         break;
 
     case UT_DOT_LAMP_HOUSE: {
@@ -530,6 +485,60 @@ void vloPropDialog::drawOther()
                                    m_iFontW * 4, m_iFontH);
         break;
     }
+
+    case UT_LIGHT_OBJECT:
+        m_chk[0] = new QCheckBox(tr(checkBoxItem_WuTi[0]), this);
+        m_chk[0]->setGeometry(10, (m_iFontH + s_iRowGap) * 3 + y_b, m_iFontW * 4, m_iFontH);
+        break;
+
+    case UT_LIGHT_BEAM:
+        m_lblBeamNum = new QLabel(tr("\xb9\xe2\xcf\xdf\xca\xfd\xc1\xbf:" /* GBK "光线数量:" */), this);
+        m_lblBeamNum->setGeometry(10, (m_iFontH + s_iRowGap) * 2 + y_b,
+                                  m_iFontW * 2 + m_iFontW / 2, m_iFontH);
+        m_editLightNum = new VLLineEdit(0, this);
+        m_editLightNum->setGeometry(m_lblBeamNum->x() + m_lblBeamNum->width(), m_lblBeamNum->y(),
+                                    m_iFontW * 2 + m_iFontW / 2, m_iFontH);
+        m_lblBeamGap = new QLabel(tr("\xb9\xe2\xcf\xdf\xbc\xe4\xb8\xf4:" /* GBK "光线间隔:" */), this);
+        m_lblBeamGap->setGeometry(s_iRightX, (m_iFontH + s_iRowGap) * 2 + y_b,
+                                  m_iFontW * 2 + m_iFontW / 2, m_iFontH);
+        m_editBeamGap = new VLLineEdit(0, this);
+        m_editBeamGap->setGeometry(m_lblBeamGap->x() + m_lblBeamGap->width(), m_lblBeamGap->y(),
+                                   m_iFontW * 2 + m_iFontW / 2, m_iFontH);
+        break;
+
+    case UT_LINE_SEGMENT:
+        m_lblXianXing = new QLabel(tr("\xcf\xdf\xd0\xcd:" /* GBK "线型:" */), this);
+        m_lblXianXing->setGeometry(10, (m_iFontH + s_iRowGap) * 2 + y_b, m_iFontW * 2, m_iFontH);
+        m_cbXianXing = new QComboBox(this);
+        m_cbXianXing->setGeometry(m_lblXianXing->x() + m_lblXianXing->width(), m_lblXianXing->y(),
+                                  m_iFontW * 3, m_iFontH);
+        m_cbXianXing->insertItem(tr(comboboxItem_XianXing[0]));
+        m_cbXianXing->insertItem(tr(comboboxItem_XianXing[1]));
+        m_lblLength = new QLabel(tr("\xb3\xa4\xb6\xc8:" /* GBK "长度:" */), this);
+        m_lblLength->setGeometry(10, (m_iFontH + s_iRowGap) * 3 + y_b, m_iFontW * 2, m_iFontH);
+        m_editLength = new VLLineEdit(0, this);
+        m_editLength->setGeometry(m_lblLength->x() + m_lblLength->width(), m_lblLength->y(),
+                                  m_iFontW * 3, m_iFontH);
+        connect(m_editLength, SIGNAL(textChanged(const QString &)),
+                this, SLOT(judgePDChange(const QString &)));
+        break;
+
+    case UT_NOTE:
+        m_lblText = new QLabel(tr("\xce\xc4\xd7\xd6" /* GBK "文字" */), this);
+        m_lblText->setGeometry(2, 2, m_iFontW * 2, m_iFontH);
+        m_gbText = new QGroupBox(this);
+        m_gbText->setGeometry(m_lblText->x() + m_lblText->width(), m_lblText->y(),
+                              width() - m_lblText->x() - m_lblText->width() - 10, 60);
+        m_mleText = new QMultiLineEdit(m_gbText);
+        m_mleText->setGeometry(2, 2, m_gbText->width() - 4, m_gbText->height() - 4);
+        m_mleText->setWordWrap(QMultiLineEdit::WidgetWidth);
+        m_mleText->setFrameStyle(QFrame::NoFrame);
+        m_mleText->setWrapPolicy(QMultiLineEdit::Anywhere);
+        /* Vendor bug: m_mleAngle (the lamp's angle list, never built
+         * for a note, so an uninitialised pointer) instead of m_mleText. */
+        m_mleAngle->setDefInputMethods(29, 16);
+        QPEApplication::setInputMethodHint(m_mleText, QPEApplication::AlwaysOn);
+        break;
 
     default:
         break;
@@ -732,28 +741,14 @@ void vloPropDialog::loadData()
         if (m_editJiaoDuB)
             m_editJiaoDuB->setText(QString::number(m_pUtensil->getAngle()));
         break;
-    case UT_RAY: case UT_LIGHT_OBJECT:
-        if (m_editJiaoDuB)
-            m_editJiaoDuB->setText(QString::number(m_pUtensil->getAngle()));
-        break;
-    case UT_CONVEX_MIRROR: case UT_CONCAVE_MIRROR:
-        if (m_editJiaoJu)
-            m_editJiaoJu->setText(QString::number(m_pUtensil->m_dRadius * 0.5));
-        break;
+
     case UT_LIGHT_BEAM:
         if (m_editLightNum) {
             int n = ((VLOLightBeam*)m_pUtensil)->lightNum();
             m_editLightNum->setText(QString::number(n));
         }
         break;
-    case UT_LINE_SEGMENT:
-        if (m_editJiaoDuB)
-            m_editJiaoDuB->setText(QString::number(m_pUtensil->getAngle()));
-        if (m_editLength)
-            m_editLength->setText(QString::number(m_pUtensil->getLineLen()));
-        if (m_cbXianXing)
-            m_cbXianXing->setCurrentItem(((VLOLineSegment*)m_pUtensil)->getRealXuLineFlag());
-        break;
+
     case UT_DOT_LAMP_HOUSE:
         if (m_editBiaoQian) {
             QString s = ((VLODotLampHouse*)m_pUtensil)->getMarkText();
@@ -797,6 +792,25 @@ void vloPropDialog::loadData()
             double d = ((VLODotLampHouse*)m_pUtensil)->getAllowableOffset();
             m_editPianCha->setText(QString::number(d));
         }
+        break;
+
+    case UT_RAY: case UT_LIGHT_OBJECT:
+        if (m_editJiaoDuB)
+            m_editJiaoDuB->setText(QString::number(m_pUtensil->getAngle()));
+        break;
+
+    case UT_LINE_SEGMENT:
+        if (m_editJiaoDuB)
+            m_editJiaoDuB->setText(QString::number(m_pUtensil->getAngle()));
+        if (m_editLength)
+            m_editLength->setText(QString::number(m_pUtensil->getLineLen()));
+        if (m_cbXianXing)
+            m_cbXianXing->setCurrentItem(((VLOLineSegment*)m_pUtensil)->getRealXuLineFlag());
+        break;
+
+    case UT_CONVEX_MIRROR: case UT_CONCAVE_MIRROR:
+        if (m_editJiaoJu)
+            m_editJiaoJu->setText(QString::number(m_pUtensil->m_dRadius * 0.5));
         break;
     }
 }
@@ -945,33 +959,6 @@ bool vloPropDialog::saveData()
         ((VLOLightObject*)m_pUtensil)->m_bShowLength = m_chk[0]->isChecked();
 
     switch (m_iType) {
-    case UT_IDEAL_CONVEX: case UT_IDEAL_CONCAVE: case UT_PLANE_MIRROR:
-    case UT_RAY: case UT_LIGHT_OBJECT:
-        if (m_bAngleChanged) {
-            double d = m_editJiaoDuB->text().toDouble(&ok);
-            if (!ok || d > 1000 || d < -1000) {
-                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                                       QString::null, QString::null, QString::null);
-                return false;
-            }
-            if (m_editJiaoDuB)
-                m_pUtensil->setAngle(d);
-        }
-        break;
-
-    case UT_CONVEX_MIRROR: case UT_CONCAVE_MIRROR:
-        if (m_bAngleChanged) {
-            double d = m_editJiaoJu->text().toDouble(&ok);
-            if (!ok || d > 200 || d < -1000) {
-                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                                       QString::null, QString::null, QString::null);
-                return false;
-            }
-            if (m_editJiaoJu)
-                m_pUtensil->setRadius(d * 2);
-        }
-        break;
-
     case UT_DOT_LAMP_HOUSE: {
         if (m_editBiaoQian) {
             QString s = m_editBiaoQian->text().stripWhiteSpace();
@@ -1067,19 +1054,6 @@ bool vloPropDialog::saveData()
         break;
     }
 
-    case UT_LIGHT_BEAM:
-        if (m_editLightNum) {
-            QString s = m_editLightNum->text().stripWhiteSpace();
-            int n = s.toInt(&ok);
-            if (!ok || n < 2 || n > 10) {
-                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                                       QString::null, QString::null, QString::null);
-                return false;
-            }
-            ((VLOLightBeam*)m_pUtensil)->setLightNum(n);
-        }
-        break;
-
     case UT_BUTTON:
         if (m_editLineText) {
             QString s = m_editLineText->text();
@@ -1120,6 +1094,20 @@ bool vloPropDialog::saveData()
         }
         break;
 
+    case UT_IDEAL_CONVEX: case UT_IDEAL_CONCAVE: case UT_PLANE_MIRROR:
+    case UT_RAY: case UT_LIGHT_OBJECT:
+        if (m_bAngleChanged) {
+            double d = m_editJiaoDuB->text().toDouble(&ok);
+            if (!ok || d > 1000 || d < -1000) {
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
+            }
+            if (m_editJiaoDuB)
+                m_pUtensil->setAngle(d);
+        }
+        break;
+
     case UT_LINE_SEGMENT:
         if (m_bAngleChanged) {
             double d = m_editJiaoDuB->text().toDouble(&ok);
@@ -1144,6 +1132,32 @@ bool vloPropDialog::saveData()
         if (m_cbXianXing)
             ((VLOLineSegment*)m_pUtensil)->setRealXuLineFlag(m_cbXianXing->currentItem());
         break;
+
+    case UT_CONVEX_MIRROR: case UT_CONCAVE_MIRROR:
+        if (m_bAngleChanged) {
+            double d = m_editJiaoJu->text().toDouble(&ok);
+            if (!ok || d > 200 || d < -1000) {
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
+            }
+            if (m_editJiaoJu)
+                m_pUtensil->setRadius(d * 2);
+        }
+        break;
+
+    case UT_LIGHT_BEAM:
+        if (m_editLightNum) {
+            QString s = m_editLightNum->text().stripWhiteSpace();
+            int n = s.toInt(&ok);
+            if (!ok || n < 2 || n > 10) {
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
+            }
+            ((VLOLightBeam*)m_pUtensil)->setLightNum(n);
+        }
+        break;
     }
     return true;
 }
@@ -1160,11 +1174,9 @@ void vloPropDialog::createAnNiuShuXing(QWidget* parent)
 {
     int x2 = width() / 2 + 10;
     for (int i = 0; i < 2; i++) {
-        int x;
+        int x = x2;
         if (i % 2 == 0)
             x = 10;
-        else
-            x = x2;
         m_lblPt[i] = new QLabel("X" + QString::number(i + 1) + ":", parent);
         m_lblPt[i]->setGeometry(x, m_iFontH + s_iRowGap + y_b, m_iFontW, m_iFontH);
         m_editX[i] = new VLLineEdit(0, parent);

@@ -451,6 +451,12 @@ DHPWidget::~DHPWidget()
 /* Validates the tab given by g_tabIndex. With no button yet the values
  * are kept in the members; otherwise they are written to the button.
  * Only the chosen animation kind is kept; the others are reset. */
+/* The vendor reads m_utensil again for every setter: a cast, not a local. */
+#define DHP_BUTTON ((VLOAnimationButton*)m_utensil)
+
+/* The successful paths all fall through to the one `return true` at the end;
+ * only the warnings return from inside (the vendor has separate copies of the
+ * string releases for the two). */
 bool DHPWidget::savedata()
 {
     if (m_editWenZi->text().stripWhiteSpace().isEmpty()) {
@@ -463,9 +469,27 @@ bool DHPWidget::savedata()
     if (m_utensil == 0) {
         m_strWenZi = m_editWenZi->text().stripWhiteSpace();
         switch (g_tabIndex) {
+        case 0:
+            m_strMove = "";
+            m_editMove->setText("");
+            m_strMovePart = "";
+            m_editMovePart->setText("");
+            m_strAlong = "";
+            m_editAlong->setText("");
+            m_iSpeedMove = 4;
+            m_iWaytoMove = 0;
+            m_strRotate = "";
+            m_editRotate->setText("");
+            m_iSpeedRotate = 4;
+            m_iWaytoRotate = 0;
+            m_dStartAngle = 0;
+            m_dEndAngle = 0;
+            m_strTS = "";
+            m_editTS->setText("");
+            break;
         case 1:
             if (m_editMove->text().stripWhiteSpace().isEmpty())
-                return true;
+                break;
             if (m_editMovePart->text().stripWhiteSpace().isEmpty()) {
                 NK2MessageBox::warning(this, "", tr(s_strNoMove.latin1()),
                                        QString::null, QString::null, QString::null);
@@ -489,33 +513,15 @@ bool DHPWidget::savedata()
             m_dEndAngle = 0;
             m_strTS = "";
             m_editTS->setText("");
-            return true;
-        case 0:
-            m_strMove = "";
-            m_editMove->setText("");
-            m_strMovePart = "";
-            m_editMovePart->setText("");
-            m_strAlong = "";
-            m_editAlong->setText("");
-            m_iSpeedMove = 4;
-            m_iWaytoMove = 0;
-            m_strRotate = "";
-            m_editRotate->setText("");
-            m_iSpeedRotate = 4;
-            m_iWaytoRotate = 0;
-            m_dStartAngle = 0;
-            m_dEndAngle = 0;
-            m_strTS = "";
-            m_editTS->setText("");
-            return true;
+            break;
         case 2:
             if (m_editRotate->text().stripWhiteSpace().isEmpty())
-                return true;
+                break;
             if (m_editAngle[0]->text().isEmpty() || m_editAngle[1]->text().isEmpty()
-                || m_editAngle[1]->text().toDouble() <= m_editAngle[0]->text().toDouble()) {
-                    NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                                           QString::null, QString::null, QString::null);
-                    return false;
+                || m_editAngle[0]->text().toDouble() >= m_editAngle[1]->text().toDouble()) {
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
             }
             m_strMove = "";
             m_editMove->setText("");
@@ -542,7 +548,7 @@ bool DHPWidget::savedata()
             m_iSpeedRotate = m_sliderRotate->value();
             m_strTS = "";
             m_editTS->setText("");
-            return true;
+            break;
         case 3:
             m_strMove = "";
             m_editMove->setText("");
@@ -559,173 +565,176 @@ bool DHPWidget::savedata()
             m_dStartAngle = 0;
             m_dEndAngle = 0;
             m_strTS = m_editTS->text().stripWhiteSpace();
-            return true;
+            break;
         default:
-            return true;
+            break;
         }
-    }
-
-    /* On the button tab, pick the tab from the first filled-in kind. */
-    if (g_tabIndex == 0) {
-        if (!m_editMove->text().stripWhiteSpace().isEmpty())
-            g_tabIndex = 1;
-        else if (!m_editRotate->text().stripWhiteSpace().isEmpty())
-            g_tabIndex = 2;
-        else if (!m_editTS->text().stripWhiteSpace().isEmpty())
-            g_tabIndex = 3;
-        else
-            g_tabIndex = 0;
-    }
-    if (m_editX[0] && m_editY[0]) {
-        int x = m_editX[0]->text().toInt(&ok);
-        if (!ok || x > 1000 || x < -1000) {
-            NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                                   QString::null, QString::null, QString::null);
-            return false;
-        }
-        int y = -m_editY[0]->text().toInt(&ok);
-        if (!ok || y > 1000 || y < -1000) {
-            NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                                   QString::null, QString::null, QString::null);
-            return false;
-        }
-        m_utensil->setPoint1(QPoint(x + g_iCentreX, y + g_iCentreY));
-    }
-    if (m_editX[1] && m_editY[1]) {
-        int x = m_editX[1]->text().toInt(&ok);
-        if (!ok || x > 1000 || x < -1000) {
-            NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                                   QString::null, QString::null, QString::null);
-            return false;
-        }
-        int y = -m_editY[1]->text().toInt(&ok);
-        if (!ok || y > 1000 || y < -1000) {
-            NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                                   QString::null, QString::null, QString::null);
-            return false;
-        }
-        m_utensil->setPoint2(QPoint(x + g_iCentreX, y + g_iCentreY));
-    }
-    VLOAnimationButton* btn = (VLOAnimationButton*)m_utensil;
-    QString text = m_editWenZi->text().stripWhiteSpace();
-    btn->setShowLineEditText(text);
-
-    /* An if chain in the vendor (tests 1, 2, 0; anything else takes the
-     * tab-3 branch), unlike the switch above. */
-    if (g_tabIndex == 1) {
-        if (!m_editMove->text().stripWhiteSpace().isEmpty()) {
-            if (m_editMovePart->text().stripWhiteSpace().isEmpty()) {
-                NK2MessageBox::warning(this, "", tr(s_strNoMove.latin1()),
-                                       QString::null, QString::null, QString::null);
-                return false;
-            }
-            if (m_editAlong->text().stripWhiteSpace().isEmpty()) {
-                NK2MessageBox::warning(this, "", tr(s_strNoMove.latin1()),
-                                       QString::null, QString::null, QString::null);
-                return false;
-            }
-            QString s1 = m_editMove->text().stripWhiteSpace();
-            btn->setMoveQiJian(s1);
-            QString s2 = m_editMovePart->text().stripWhiteSpace();
-            btn->setPartMoveQiJian(s2);
-            QString s3 = m_editAlong->text().stripWhiteSpace();
-            btn->setAlongQiJian(s3);
-            btn->setMoveWaytoMove(m_cbMoveWay->currentItem());
-            btn->setSpeedtoMove(m_sliderMove->value());
-            QString s4("");
-            btn->setRotateQiJian(s4);
-            btn->setRotateWaytoMove(0);
-            btn->setRotateStartAngle(0);
-            btn->setRotateEndAngle(0);
-            btn->setSpeedtoRotate(4);
-            QString s5("");
-            btn->setTSButton(s5);
-            return true;
-        }
-        QString s1 = m_editMove->text().stripWhiteSpace();
-        btn->setMoveQiJian(s1);
-        QString s2 = m_editMovePart->text().stripWhiteSpace();
-        btn->setPartMoveQiJian(s2);
-        QString s3 = m_editAlong->text().stripWhiteSpace();
-        btn->setAlongQiJian(s3);
-        return true;
-    } else if (g_tabIndex == 2) {
-        if (m_editRotate->text().stripWhiteSpace().isEmpty()) {
-            QString s = m_editRotate->text().stripWhiteSpace();
-            btn->setRotateQiJian(s);
-            return true;
-        }
-        if (m_editAngle[0]->text().isEmpty() || m_editAngle[1]->text().isEmpty()) {
-            NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                                   QString::null, QString::null, QString::null);
-            return false;
-        }
-        QString s1("");
-        btn->setMoveQiJian(s1);
-        QString s2("");
-        btn->setPartMoveQiJian(s2);
-        QString s3("");
-        btn->setAlongQiJian(s3);
-        btn->setMoveWaytoMove(0);
-        btn->setSpeedtoMove(4);
-        QString s4 = m_editRotate->text().stripWhiteSpace();
-        btn->setRotateQiJian(s4);
-        btn->setRotateWaytoMove(m_cbRotateWay->currentItem());
-        double d = m_editAngle[0]->text().toDouble(&ok);
-        if (!ok || d > 1000 || d < -1000) {
-            NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                                   QString::null, QString::null, QString::null);
-            return false;
-        }
-        btn->setRotateStartAngle(d);
-        d = m_editAngle[1]->text().toDouble(&ok);
-        if (!ok || d > 1000 || d < -1000) {
-            NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
-                                   QString::null, QString::null, QString::null);
-            return false;
-        }
-        btn->setRotateEndAngle(d);
-        btn->setSpeedtoRotate(m_sliderRotate->value());
-        QString s5("");
-        btn->setTSButton(s5);
-        return true;
-    } else if (g_tabIndex == 0) {
-        QString s1("");
-        btn->setMoveQiJian(s1);
-        QString s2("");
-        btn->setPartMoveQiJian(s2);
-        QString s3("");
-        btn->setAlongQiJian(s3);
-        btn->setMoveWaytoMove(0);
-        btn->setSpeedtoMove(4);
-        QString s4("");
-        btn->setRotateQiJian(s4);
-        btn->setRotateWaytoMove(0);
-        btn->setRotateStartAngle(0);
-        btn->setRotateEndAngle(0);
-        btn->setSpeedtoRotate(4);
-        QString s5("");
-        btn->setTSButton(s5);
-        return true;
     } else {
-        QString s1("");
-        btn->setMoveQiJian(s1);
-        QString s2("");
-        btn->setPartMoveQiJian(s2);
-        QString s3("");
-        btn->setAlongQiJian(s3);
-        btn->setMoveWaytoMove(0);
-        btn->setSpeedtoMove(4);
-        QString s4("");
-        btn->setRotateQiJian(s4);
-        btn->setRotateWaytoMove(0);
-        btn->setRotateStartAngle(0);
-        btn->setRotateEndAngle(0);
-        btn->setSpeedtoRotate(4);
-        QString s5 = m_editTS->text().stripWhiteSpace();
-        btn->setTSButton(s5);
-        return true;
+        /* On the button tab, pick the tab from the first filled-in kind. */
+        if (g_tabIndex == 0) {
+            if (!m_editMove->text().stripWhiteSpace().isEmpty())
+            g_tabIndex = 1;
+            else if (!m_editRotate->text().stripWhiteSpace().isEmpty())
+            g_tabIndex = 2;
+            else if (!m_editTS->text().stripWhiteSpace().isEmpty())
+            g_tabIndex = 3;
+            else
+            g_tabIndex = 0;
+        }
+        if (m_editX[0] && m_editY[0]) {
+            int x = m_editX[0]->text().toInt(&ok);
+            if (!ok || x > 1000 || x < -1000) {
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
+            }
+            int y = -m_editY[0]->text().toInt(&ok);
+            if (!ok || y > 1000 || y < -1000) {
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
+            }
+            m_utensil->setPoint1(QPoint(x + g_iCentreX, y + g_iCentreY));
+        }
+        if (m_editX[1] && m_editY[1]) {
+            int x = m_editX[1]->text().toInt(&ok);
+            if (!ok || x > 1000 || x < -1000) {
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
+            }
+            int y = -m_editY[1]->text().toInt(&ok);
+            if (!ok || y > 1000 || y < -1000) {
+                NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                       QString::null, QString::null, QString::null);
+                return false;
+            }
+            m_utensil->setPoint2(QPoint(x + g_iCentreX, y + g_iCentreY));
+        }
+        QString text = m_editWenZi->text().stripWhiteSpace();
+        DHP_BUTTON->setShowLineEditText(text);
+
+        switch (g_tabIndex) {
+        case 0: {
+            QString s1("");
+            DHP_BUTTON->setMoveQiJian(s1);
+            QString s2("");
+            DHP_BUTTON->setPartMoveQiJian(s2);
+            QString s3("");
+            DHP_BUTTON->setAlongQiJian(s3);
+            DHP_BUTTON->setMoveWaytoMove(0);
+            DHP_BUTTON->setSpeedtoMove(4);
+            QString s4("");
+            DHP_BUTTON->setRotateQiJian(s4);
+            DHP_BUTTON->setRotateWaytoMove(0);
+            DHP_BUTTON->setRotateStartAngle(0);
+            DHP_BUTTON->setRotateEndAngle(0);
+            DHP_BUTTON->setSpeedtoRotate(4);
+            QString s5("");
+            DHP_BUTTON->setTSButton(s5);
+            break;
+        }
+        case 1: {
+            if (!m_editMove->text().stripWhiteSpace().isEmpty()) {
+                if (m_editMovePart->text().stripWhiteSpace().isEmpty()) {
+                    NK2MessageBox::warning(this, "", tr(s_strNoMove.latin1()),
+                                           QString::null, QString::null, QString::null);
+                    return false;
+                }
+                if (m_editAlong->text().stripWhiteSpace().isEmpty()) {
+                    NK2MessageBox::warning(this, "", tr(s_strNoMove.latin1()),
+                                           QString::null, QString::null, QString::null);
+                    return false;
+                }
+                QString s1 = m_editMove->text().stripWhiteSpace();
+                DHP_BUTTON->setMoveQiJian(s1);
+                QString s2 = m_editMovePart->text().stripWhiteSpace();
+                DHP_BUTTON->setPartMoveQiJian(s2);
+                QString s3 = m_editAlong->text().stripWhiteSpace();
+                DHP_BUTTON->setAlongQiJian(s3);
+                DHP_BUTTON->setMoveWaytoMove(m_cbMoveWay->currentItem());
+                DHP_BUTTON->setSpeedtoMove(m_sliderMove->value());
+                QString s4("");
+                DHP_BUTTON->setRotateQiJian(s4);
+                DHP_BUTTON->setRotateWaytoMove(0);
+                DHP_BUTTON->setRotateStartAngle(0);
+                DHP_BUTTON->setRotateEndAngle(0);
+                DHP_BUTTON->setSpeedtoRotate(4);
+                QString s5("");
+                DHP_BUTTON->setTSButton(s5);
+            } else {
+                QString s1 = m_editMove->text().stripWhiteSpace();
+                DHP_BUTTON->setMoveQiJian(s1);
+                QString s2 = m_editMovePart->text().stripWhiteSpace();
+                DHP_BUTTON->setPartMoveQiJian(s2);
+                QString s3 = m_editAlong->text().stripWhiteSpace();
+                DHP_BUTTON->setAlongQiJian(s3);
+            }
+            break;
+        }
+        case 2: {
+            if (!m_editRotate->text().stripWhiteSpace().isEmpty()) {
+                if (m_editAngle[0]->text().isEmpty() || m_editAngle[1]->text().isEmpty()) {
+                    NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                           QString::null, QString::null, QString::null);
+                    return false;
+                }
+                QString s1("");
+                DHP_BUTTON->setMoveQiJian(s1);
+                QString s2("");
+                DHP_BUTTON->setPartMoveQiJian(s2);
+                QString s3("");
+                DHP_BUTTON->setAlongQiJian(s3);
+                DHP_BUTTON->setMoveWaytoMove(0);
+                DHP_BUTTON->setSpeedtoMove(4);
+                QString s4 = m_editRotate->text().stripWhiteSpace();
+                DHP_BUTTON->setRotateQiJian(s4);
+                DHP_BUTTON->setRotateWaytoMove(m_cbRotateWay->currentItem());
+                double d = m_editAngle[0]->text().toDouble(&ok);
+                if (!ok || d > 1000 || d < -1000) {
+                    NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                           QString::null, QString::null, QString::null);
+                    return false;
+                }
+                DHP_BUTTON->setRotateStartAngle(d);
+                d = m_editAngle[1]->text().toDouble(&ok);
+                if (!ok || d > 1000 || d < -1000) {
+                    NK2MessageBox::warning(this, "", tr(s_strBadInput.latin1()),
+                                           QString::null, QString::null, QString::null);
+                    return false;
+                }
+                DHP_BUTTON->setRotateEndAngle(d);
+                DHP_BUTTON->setSpeedtoRotate(m_sliderRotate->value());
+                QString s5("");
+                DHP_BUTTON->setTSButton(s5);
+            } else {
+                QString s = m_editRotate->text().stripWhiteSpace();
+                DHP_BUTTON->setRotateQiJian(s);
+            }
+            break;
+        }
+        default: {
+            QString s1("");
+            DHP_BUTTON->setMoveQiJian(s1);
+            QString s2("");
+            DHP_BUTTON->setPartMoveQiJian(s2);
+            QString s3("");
+            DHP_BUTTON->setAlongQiJian(s3);
+            DHP_BUTTON->setMoveWaytoMove(0);
+            DHP_BUTTON->setSpeedtoMove(4);
+            QString s4("");
+            DHP_BUTTON->setRotateQiJian(s4);
+            DHP_BUTTON->setRotateWaytoMove(0);
+            DHP_BUTTON->setRotateStartAngle(0);
+            DHP_BUTTON->setRotateEndAngle(0);
+            DHP_BUTTON->setSpeedtoRotate(4);
+            QString s5 = m_editTS->text().stripWhiteSpace();
+            DHP_BUTTON->setTSButton(s5);
+            break;
+        }
+        }
     }
+    return true;
 }
 
 void DHPWidget::btnClickOk()

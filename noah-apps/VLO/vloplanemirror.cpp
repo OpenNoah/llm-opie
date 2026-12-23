@@ -44,8 +44,8 @@ VLOPlaneMirror::VLOPlaneMirror()
 
 void VLOPlaneMirror::modifyKernelObjects()
 {
-    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
-                        VLOPoint(m_point2.x(), m_point2.y()), KLT_REFLECT, 0);
+    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1),
+                        VLOPoint(m_point2), KLT_REFLECT, 0);
     VLOKernel::modifyLine(*m_pLine, l);
     *m_pLine = l;
     VLOKernel::commit();
@@ -53,8 +53,8 @@ void VLOPlaneMirror::modifyKernelObjects()
 
 void VLOPlaneMirror::addKernelObjects()
 {
-    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
-                        VLOPoint(m_point2.x(), m_point2.y()), KLT_REFLECT, 0);
+    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1),
+                        VLOPoint(m_point2), KLT_REFLECT, 0);
     VLOKernel::addLine(l);
     *m_pLine = l;
     VLOKernel::commit();

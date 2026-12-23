@@ -43,7 +43,8 @@ double getNumPrec(double d, int prec)
     char buf[100];
     memset(buf, 0, 100);
     sprintf(buf, "%d", (int)d);
-    return atof(gcvt(d, strlen(buf) + prec, buf));
+    gcvt(d, strlen(buf) + prec, buf);
+    return atof(buf);
 }
 
 /* The type stored under a name (UT_NULL for an unknown one). */
@@ -65,17 +66,18 @@ bool PtInRegion(const QPointArray& a, int x, int y)
  * a higher layer. */
 void appendToUtensilList(VLOUtensil* u)
 {
-    if (u == 0 || g_utensilList.find(u) >= 0)
+    if (u == 0)
+        return;
+    if (g_utensilList.find(u) >= 0)
         return;
     if (u->m_iOnlyId == 0) {
         int id = 1;
         VLOUtensil* w;
-        while ((w = g_utensilList.first()) != 0) {
-            for (; w; w = g_utensilList.next()) {
+        while (1) {
+            for (w = g_utensilList.first(); w; w = g_utensilList.next())
                 if (id == w->m_iOnlyId)
                     break;
-            }
-            if (w == 0)
+            if (!w)
                 break;
             id++;
         }
@@ -83,12 +85,14 @@ void appendToUtensilList(VLOUtensil* u)
     }
     int n = g_utensilList.count();
     int level = UTENSIL_LAYER_LEVEL[u->m_type];
-    int i;
-    for (i = 0; i < n; i++) {
-        if (UTENSIL_LAYER_LEVEL[g_utensilList.at(i)->m_type] >= level)
+    int pos = n;
+    for (int i = 0; i < n; i++) {
+        if (UTENSIL_LAYER_LEVEL[g_utensilList.at(i)->m_type] >= level) {
+            pos = i;
             break;
+        }
     }
-    g_utensilList.insert(i, u);
+    g_utensilList.insert(pos, u);
 }
 
 void freeGlobalVar()
@@ -117,9 +121,9 @@ void initGlobalVar()
     g_bDrawReflection = 1;
     g_bDrawOrigProlong = 0;
     g_bDrawOrigRevProlong = 0;
-    g_bDrawRefractRevProlong = 1;
-    gnCheckNum = 0;
     g_bDrawReflectRevProlong = 1;
+    gnCheckNum = 0;
+    g_bDrawRefractRevProlong = 1;
     for (int i = 0; i < 10; i++)
         gnRelateNum[i] = 0;
     VLOKernel::init();

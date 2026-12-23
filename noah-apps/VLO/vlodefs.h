@@ -39,8 +39,8 @@ inline int vloSign(double d)
  * 4.7123...). VLOUtensil::getAngle is the same on its two points. */
 inline double vloAngle(double x1, double y1, double x2, double y2)
 {
-    double dx = x2 - x1;
     double dy = -(y2 - y1);
+    double dx = x2 - x1;
     int sx = vloSign(dx);
     int sy = vloSign(dy);
     if (sx == 0) {
@@ -57,9 +57,9 @@ inline double vloAngle(double x1, double y1, double x2, double y2)
     }
     double a = atan(dy / dx) * 180.0 / PI;
     if (sx < 0)
-        return a + 180.0;
+        a += 180.0;
     if (sx > 0 && sy < 0)
-        return a + 360.0;
+        a += 360.0;
     return a;
 }
 

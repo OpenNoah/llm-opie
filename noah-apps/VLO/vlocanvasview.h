@@ -168,10 +168,10 @@ private slots:
     void toDeleteObject();
 
 signals:
-    void copied();
-    void mousePressed();
-    void stopped();
     void played();
+    void stopped();
+    void mousePressed();
+    void copied();
 
 public:
     VLOUtensil* (VLOCanvasView::*m_createFunc[UT_COUNT])();   /* +156 */

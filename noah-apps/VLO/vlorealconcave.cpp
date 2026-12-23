@@ -51,19 +51,19 @@ VLORealConcave::~VLORealConcave()
 
 void VLORealConcave::modifyKernelObjects()
 {
-    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_ptEnd1.x(), m_ptEnd1.y()),
-                         VLOPoint(m_ptCorner1.x(), m_ptCorner1.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_ptCorner1.x(), m_ptCorner1.y()),
-                         VLOPoint(m_ptCorner2.x(), m_ptCorner2.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(m_ptEnd2.x(), m_ptEnd2.y()),
-                         VLOPoint(m_ptCorner2.x(), m_ptCorner2.y()), KLT_REFRACT, 0);
+    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_ptEnd1),
+                         VLOPoint(m_ptCorner1), KLT_REFRACT, 0);
+    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_ptCorner1),
+                         VLOPoint(m_ptCorner2), KLT_REFRACT, 0);
+    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(m_ptEnd2),
+                         VLOPoint(m_ptCorner2), KLT_REFRACT, 0);
     VLOKernel::modifyLine(*m_pLine[0], l1);
     VLOKernel::modifyLine(*m_pLine[1], l2);
     VLOKernel::modifyLine(*m_pLine[2], l3);
     *m_pLine[0] = l1;
     *m_pLine[1] = l2;
     *m_pLine[2] = l3;
-    VLOKernelLineData l4(this, 4, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
+    VLOKernelLineData l4(this, 4, m_dRefRatio, VLOPoint(m_point1),
                          m_dRadius, m_dAngle1, m_dAngle2, KLT_ARC_REFRACT);
     VLOKernel::modifyLine(*m_pArc, l4);
     *m_pArc = l4;
@@ -72,19 +72,19 @@ void VLORealConcave::modifyKernelObjects()
 
 void VLORealConcave::addKernelObjects()
 {
-    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_ptEnd1.x(), m_ptEnd1.y()),
-                         VLOPoint(m_ptCorner1.x(), m_ptCorner1.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_ptCorner1.x(), m_ptCorner1.y()),
-                         VLOPoint(m_ptCorner2.x(), m_ptCorner2.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(m_ptEnd2.x(), m_ptEnd2.y()),
-                         VLOPoint(m_ptCorner2.x(), m_ptCorner2.y()), KLT_REFRACT, 0);
+    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_ptEnd1),
+                         VLOPoint(m_ptCorner1), KLT_REFRACT, 0);
+    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_ptCorner1),
+                         VLOPoint(m_ptCorner2), KLT_REFRACT, 0);
+    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(m_ptEnd2),
+                         VLOPoint(m_ptCorner2), KLT_REFRACT, 0);
     VLOKernel::addLine(l1);
     VLOKernel::addLine(l2);
     VLOKernel::addLine(l3);
     *m_pLine[0] = l1;
     *m_pLine[1] = l2;
     *m_pLine[2] = l3;
-    VLOKernelLineData l4(this, 4, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
+    VLOKernelLineData l4(this, 4, m_dRefRatio, VLOPoint(m_point1),
                          m_dRadius, m_dAngle1, m_dAngle2, KLT_ARC_REFRACT);
     VLOKernel::addLine(l4);
     *m_pArc = l4;
@@ -140,13 +140,13 @@ void VLORealConcave::saveDataToStringList(QStringList& list)
 void VLORealConcave::redraw()
 {
     double half = (m_dAngle2 - m_dAngle1) * PI / 180 / 2;
-    double mid = (m_dAngle1 + m_dAngle2) / 2;
     double dist = m_dRadius + m_iThick;
+    double mid = (m_dAngle1 + m_dAngle2) / 2;
     double halfChord = sin(half) * m_dRadius;
     int n = (int)sqrt(dist * dist + halfChord * halfChord);
     QRect r(0, 0, n * 2, n * 2);
-    QPoint c = r.center();
     QRect arc(0, 0, (int)(m_dRadius * 2), (int)(m_dRadius * 2));
+    QPoint c = r.center();
     arc.moveCenter(c);
     QPixmap pix(n * 2, n * 2);
     QPainter p(&pix);
@@ -155,6 +155,8 @@ void VLORealConcave::redraw()
               (int)(m_dAngle1 * 16), (int)((m_dAngle2 - m_dAngle1) * 16));
     double a1 = m_dAngle1 * (PI / 180);
     double a2 = m_dAngle2 * (PI / 180);
+    int x1 = (int)(c.x() + m_dRadius * cos(a1));
+    int y1 = (int)(c.y() - m_dRadius * sin(a1));
     int x2 = (int)(c.x() + m_dRadius * cos(a2));
     int y2 = (int)(c.y() - m_dRadius * sin(a2));
     double delta = atan(halfChord / dist) * 180 / PI;
@@ -164,8 +166,6 @@ void VLORealConcave::redraw()
     int by = (int)(c.y() - n * sin(b));
     int ex = (int)(c.x() + n * cos(e));
     int ey = (int)(c.y() - n * sin(e));
-    int x1 = (int)(c.x() + m_dRadius * cos(a1));
-    int y1 = (int)(c.y() - m_dRadius * sin(a1));
     p.moveTo(x1, y1);
     p.lineTo(bx, by);
     p.lineTo(ex, ey);
@@ -175,9 +175,10 @@ void VLORealConcave::redraw()
     p.drawEllipse(dot.x(), dot.y(), dot.width(), dot.height());
     p.setPen(QPen(m_lineColor, 1, Qt::DashDotLine));
     double a = (m_dAngle2 + m_dAngle1) / 2 * (PI / 180);
-    int x = (int)(c.x() + n * cos(a));
-    int y = (int)(c.y() - n * sin(a));
-    p.drawLine(x, y, c.x() * 2 - x, c.y() * 2 - y);
+    int cx = c.x(), cy = c.y();
+    int x = (int)(cx + n * cos(a));
+    int y = (int)(cy - n * sin(a));
+    p.drawLine(x, y, cx * 2 - x, cy * 2 - y);
     p.end();
     *m_pImage = pix;
     m_pImage->setAlphaBuffer(true);

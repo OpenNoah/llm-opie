@@ -73,18 +73,15 @@ QRect VLOProtractor::tryToMoveSelectedPart(int dx, int dy)
 int VLOProtractor::selectPart(int x, int y)
 {
     int len = CONTROL_RECT_SIDE_LEN;
-    QRect r1 = controlRect(m_point1, len);
-    if (x >= r1.left() && x <= r1.right() && y >= r1.top() && y <= r1.bottom()) {
+    if (vloInRect(controlRect(m_point1, len), x, y)) {
         m_iSelectPart = 1;
         return 1;
     }
-    QRect r2 = controlRect(m_point2, len);
-    if (x >= r2.left() && x <= r2.right() && y >= r2.top() && y <= r2.bottom()) {
+    if (vloInRect(controlRect(m_point2, len), x, y)) {
         m_iSelectPart = 2;
         return 1;
     }
-    QRect r3 = controlRect(m_point3, len);
-    if (x >= r3.left() && x <= r3.right() && y >= r3.top() && y <= r3.bottom()) {
+    if (vloInRect(controlRect(m_point3, len), x, y)) {
         m_iSelectPart = 3;
         return 1;
     }
@@ -120,14 +117,14 @@ void VLOProtractor::redraw()
     QString s = QString::number(getNumPrec(d, 2)) + QObject::tr("\xa1\xe3");   /* GBK "°" */
     int tw = QFontMetrics(font).width(s);
     int th = QFontMetrics(font).height();
-    QPoint lt(QMIN(QMIN(m_point2.x(), m_point3.x()), m_point1.x()),
-              QMIN(QMIN(m_point2.y(), m_point3.y()), m_point1.y()));
-    QPoint q1 = m_point1 - lt;
-    QPoint q2 = m_point2 - lt;
-    QPoint q3 = m_point3 - lt;
-    QPoint rb(QMAX(QMAX(m_point2.x(), m_point3.x()), m_point1.x()),
-              QMAX(QMAX(m_point2.y(), m_point3.y()), m_point1.y()));
-    QRect r(lt, rb);
+    int left = QMIN(QMIN(m_point2.x(), m_point3.x()), m_point1.x());
+    int top = QMIN(QMIN(m_point2.y(), m_point3.y()), m_point1.y());
+    int right = QMAX(QMAX(m_point2.x(), m_point3.x()), m_point1.x());
+    int bottom = QMAX(QMAX(m_point2.y(), m_point3.y()), m_point1.y());
+    QPoint q1(m_point1.x() - left, m_point1.y() - top);
+    QPoint q2(m_point2.x() - left, m_point2.y() - top);
+    QPoint q3(m_point3.x() - left, m_point3.y() - top);
+    QRect r(QPoint(left, top), QPoint(right, bottom));
     r.setWidth(tw + r.width() + 2);
     r.setHeight(th + r.height());
     QPixmap pix(r.size());

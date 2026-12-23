@@ -53,11 +53,11 @@ VLOIdealMirror::VLOIdealMirror(UTENSIL_TYPE type)
 void VLOIdealMirror::endMoveSelectedPart(int dx, int dy)
 {
     if (m_iSelectPart == 1) {
-        m_point1.ry() += dy;
-        m_point1.rx() += dx;
+        m_point1.setY(m_point1.y() + dy);
+        m_point1.setX(m_point1.x() + dx);
     } else if (m_iSelectPart == 2) {
-        m_point2.rx() += dx;
-        m_point2.ry() += dy;
+        m_point2.setX(m_point2.x() + dx);
+        m_point2.setY(m_point2.y() + dy);
     }
     redraw();
 }
@@ -77,13 +77,11 @@ QRect VLOIdealMirror::tryToMoveSelectedPart(int dx, int dy)
 int VLOIdealMirror::selectPart(int x, int y)
 {
     int len = CONTROL_RECT_SIDE_LEN;
-    QRect r1 = controlRect(m_point1, len);
-    if (x >= r1.left() && x <= r1.right() && y >= r1.top() && y <= r1.bottom()) {
+    if (vloInRect(controlRect(m_point1, len), x, y)) {
         m_iSelectPart = 1;
         return 1;
     }
-    QRect r2 = controlRect(m_point2, len);
-    if (x >= r2.left() && x <= r2.right() && y >= r2.top() && y <= r2.bottom()) {
+    if (vloInRect(controlRect(m_point2, len), x, y)) {
         m_iSelectPart = 2;
         return 1;
     }

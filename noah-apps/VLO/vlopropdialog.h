@@ -79,7 +79,7 @@ public:
     vloPropDialog(VLOUtensil* utensil, QWidget* parent = 0, const char* name = 0);
     ~vloPropDialog();
 
-    bool    IsNumeric(QString& s);
+    static bool IsNumeric(QString& s);
     QString lineText();                 /* uncalled */
     void    vloSetCaption();
     void    drawRadii();
@@ -112,8 +112,8 @@ public slots:
     void    judgePDChange(const QString& s);
 
 signals:
-    void    hideRealPic();
     void    showRealPic();
+    void    hideRealPic();
 
 protected:
     void    closeEvent(QCloseEvent* e);

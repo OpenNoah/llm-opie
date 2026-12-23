@@ -76,14 +76,12 @@ void VLOLightBeam::redraw()
 {
     m_pBeam->m_from = QPointArray(m_pBeam->m_iNum);
     m_pBeam->m_start = QPointArray(m_pBeam->m_iNum);
-    int len = (int)(sqrt(((double)m_point2.x() - (double)m_point1.x()) * ((double)m_point2.x() - (double)m_point1.x())
-                         + ((double)m_point2.y() - (double)m_point1.y()) * ((double)m_point2.y() - (double)m_point1.y()))
-                    + 1.0);
-    int space = m_pBeam->m_iSpace;
+    int len = (int)(vloDistance(m_point1, m_point2) + 1.0);
     int num = m_pBeam->m_iNum;
-    double a = vloAngle(m_point1.x(), m_point1.y(), m_point2.x(), m_point2.y());
-    double b1 = (90.0 - a) * PI / 180;
+    int space = m_pBeam->m_iSpace;
+    double a = vloAngle(m_point1, m_point2);
     double b2 = (a - 270.0) * PI / 180;
+    double b1 = (90.0 - a) * PI / 180;
     double dx = cos(b1) * -space;
     double dy = -space * sin(b1);
     double s = fabs(sin(b2));
@@ -172,7 +170,7 @@ void VLOLightBeam::modifyKernelObjects()
         addKernelObjects();
         return;
     }
-    if (m_pBeam->m_iNum < m_pOld->m_iNum) {
+    if (m_pOld->m_iNum > m_pBeam->m_iNum) {
         for (int i = m_pBeam->m_iNum; i < m_pOld->m_iNum; i++) {
             VLOKernelLightData d(this, i + 1, m_dOldRatioMul, VLOPoint(m_pOld->m_start[i]), m_pOld->m_dAngle,
                                  VLOPoint(m_pOld->m_from[i]));

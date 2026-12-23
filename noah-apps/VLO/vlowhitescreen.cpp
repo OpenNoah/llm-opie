@@ -63,19 +63,18 @@ void VLOWhiteScreen::drawControlPoints(QPainter& p)
     QPoint c((m_point1.x() + m_point2.x()) / 2, (m_point1.y() + m_point2.y()) / 2);
     int h = (int)sqrt(((double)m_point1.x() - (double)c.x()) * ((double)m_point1.x() - (double)c.x())
                       + ((double)m_point1.y() - (double)c.y()) * ((double)m_point1.y() - (double)c.y()));
-    int len = CONTROL_RECT_SIDE_LEN;
-    if (m_point1.y() < m_point2.y()) {
-        QPoint bottom(m_point1.x(), m_point2.y());
+    if (m_point2.y() > m_point1.y()) {
         QPoint top(m_point1.x(), m_point2.y() - h * 2);
-        drawControlSquare(p, QPoint(bottom.x() + 1, bottom.y()), false, len);
-        drawControlSquare(p, QPoint(top.x() + 1, top.y()), false, len);
+        QPoint bottom(m_point1.x(), m_point2.y());
+        drawControlSquare(p, QPoint(bottom.x() + 1, bottom.y()), false, CONTROL_RECT_SIDE_LEN);
+        drawControlSquare(p, QPoint(top.x() + 1, top.y()), false, CONTROL_RECT_SIDE_LEN);
         setPoint1(top);
         setPoint2(bottom);
     } else {
-        QPoint bottom(m_point1.x(), m_point1.y());
         QPoint top(m_point1.x(), m_point1.y() - h * 2);
-        drawControlSquare(p, QPoint(bottom.x() + 1, bottom.y()), false, len);
-        drawControlSquare(p, QPoint(top.x() + 1, top.y()), false, len);
+        QPoint bottom(m_point1.x(), m_point1.y());
+        drawControlSquare(p, QPoint(bottom.x() + 1, bottom.y()), false, CONTROL_RECT_SIDE_LEN);
+        drawControlSquare(p, QPoint(top.x() + 1, top.y()), false, CONTROL_RECT_SIDE_LEN);
         setPoint1(top);
         setPoint2(bottom);
     }
@@ -88,17 +87,19 @@ void VLOWhiteScreen::drawControlPoints(QPainter& p)
  * code). */
 void VLOWhiteScreen::redraw()
 {
+    QPoint corner(m_point1.x(), m_point2.y());
     QPoint c((m_point1.x() + m_point2.x()) / 2, (m_point1.y() + m_point2.y()) / 2);
     int h = (int)sqrt(((double)m_point1.x() - (double)c.x()) * ((double)m_point1.x() - (double)c.x())
                       + ((double)m_point1.y() - (double)c.y()) * ((double)m_point1.y() - (double)c.y()));
-    QPoint corner(m_point1.x(), m_point2.y());
-    int n = h + 10;
+    int n;
     if (h < 3)
         n = 12;
+    else
+        n = h + 10;
     QPixmap pix(n * 2, n * 2);
     QPainter p(&pix);
     p.setPen(QPen(m_lineColor, m_iLineWidth));
-    if (m_point1.y() < m_point2.y()) {
+    if (m_point2.y() > m_point1.y()) {
         double a = vloAngle(m_point1, corner);
         p.translate(n, n);
         p.rotate(270.0 - a);
@@ -119,7 +120,11 @@ void VLOWhiteScreen::redraw()
     m_pImage->setAlphaBuffer(true);
     m_rect.setRect(0, 0, n * 2, n * 2);
     int len = h * 2;
-    int y = m_point1.y() < m_point2.y() ? m_point2.y() : m_point1.y();
-    m_rect.moveCenter(QPoint((m_point1.x() + m_point1.x()) / 2, (y + (y - len)) / 2));
+    int top;
+    if (m_point2.y() > m_point1.y())
+        top = m_point2.y() - len;
+    else
+        top = m_point1.y() - len;
+    m_rect.moveCenter(QPoint((m_point1.x() + m_point1.x()) / 2, (top + len + top) / 2));
     m_iHitLen = (int)(sqrt((double)(len * len + 4)) + 2.0);
 }

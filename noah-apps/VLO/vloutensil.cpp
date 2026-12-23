@@ -133,32 +133,7 @@ QPointArray VLOUtensil::selectedPartRegion()
  * counter-clockwise (screen y grows downwards). */
 double VLOUtensil::getAngle() const
 {
-    double x1 = m_point1.x();
-    double y1 = m_point1.y();
-    double x2 = m_point2.x();
-    double y2 = m_point2.y();
-    double dx = x2 - x1;
-    double dy = -(y2 - y1);
-    int sx = vloSign(dx);
-    int sy = vloSign(dy);
-    if (sx == 0) {
-        if (sy > 0)
-            return 90.0;
-        if (sy < 0)
-            return 270.0;
-        return 0.0;
-    }
-    if (sy == 0) {
-        if (sx < 0)
-            return 180.0;
-        return 0.0;
-    }
-    double a = atan(dy / dx) * 180.0 / PI;
-    if (sx < 0)
-        return a + 180.0;
-    if (sx > 0 && sy < 0)
-        return a + 360.0;
-    return a;
+    return vloAngle(m_point1.x(), m_point1.y(), m_point2.x(), m_point2.y());
 }
 
 /* Moves point 2 along the current direction to the given distance. */
@@ -256,10 +231,12 @@ void VLOUtensil::mainImageChanged()
 {
     int w = m_pImage->width();
     int h = m_pImage->height();
+    int x;
     if (w % 2 == 0)
-        m_rect.setRect(m_rect.center().x() - w / 2 + 1, 0, w, h);
+        x = m_rect.center().x() - w / 2 + 1;
     else
-        m_rect.setRect(m_rect.center().x() - w / 2, 0, w, h);
+        x = m_rect.center().x() - w / 2;
+    m_rect.setRect(x, 0, w, h);
 }
 
 /* Uncalled: draws src over dst at (x, y), mixing alpha*(dst-src)+src
@@ -367,11 +344,11 @@ void orImage(QImage& src, QImage& dst, int x, int y, int w, int h)
  * 0..1, clamped). */
 void VLOUtensil::transResImg(QImage& img, const QColor& c, double alpha)
 {
-    uchar b = c.blue();
-    int h = img.height();
     int w = img.width();
+    int h = img.height();
     uchar r = c.red();
     uchar g = c.green();
+    uchar b = c.blue();
     uchar a;
     if (alpha > 1.0)
         a = 255;

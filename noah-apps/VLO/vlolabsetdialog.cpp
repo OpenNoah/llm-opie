@@ -81,22 +81,24 @@ vloLabSetDialog::vloLabSetDialog(QWidget* parent, const char* name)
     : NK2Dialog(parent, name, 0, true, 0)
 {
     QPainter p(this);       /* unused */
-    int w = YI_FONT_WIDTH;
     int h = YI_FONT_HEIGHT;
+    int w = YI_FONT_WIDTH;
+    int gap = 5;
+    int margin = 10;
     setCaption(tr("\xca\xb5\xd1\xe9\xca\xf4\xd0\xd4" /* GBK "实验属性" */));
     setFixedSize(320, 240);
 
     QLabel* lbl = new QLabel(tr("\xbc\xf2\xbd\xe9:" /* GBK "简介:" */), this);
     lbl->setGeometry(10, 8, w * 2, h);
     m_editIntro = new QLineEdit(this);
-    m_editIntro->setGeometry(lbl->x() + lbl->width() + 5, 8,
+    m_editIntro->setGeometry(lbl->width() + (lbl->x() + gap), 8,
                              width() - lbl->x() - lbl->width() - 20, h + 4);
 
-    int y = h + 18;
+    int y = 8 + h + margin;
     lbl = new QLabel(tr("X:"), this);
     lbl->setGeometry(10, y, w, h);
     m_editX = new VLLineEdit(0, this);
-    m_editX->setGeometry(lbl->x() + lbl->width(), lbl->y(), w * 2 + w, h + 4);
+    m_editX->setGeometry(lbl->x() + lbl->width(), lbl->y(), w * 3, h + 4);
     lbl = new QLabel(tr("Y:"), this);
     lbl->setGeometry(m_editX->x() + m_editX->width() + 10, y, w, h);
     m_editY = new VLLineEdit(0, this);
@@ -106,19 +108,19 @@ vloLabSetDialog::vloLabSetDialog(QWidget* parent, const char* name)
     m_editLineWidth = new VLLineEdit(0, this);
     m_editLineWidth->setGeometry(lbl->x() + lbl->width(), lbl->y(), m_editX->width(), h + 4);
 
-    y = h + 10 + y;
+    y += h + margin;
     lbl = new QLabel(tr("\xcb\xd9\xb6\xc8:  \xc2\xfd" /* GBK "速度:  慢" */), this);
-    lbl->setGeometry(10, y, w * 2 + w, h);
+    lbl->setGeometry(10, y, w * 3, h);
     /* starts at the uninitialised m_iSuDu; setValue below (vendor code) */
     m_slider = new QSlider(0, 10, 1, m_iSuDu, QSlider::Horizontal, this);
-    m_slider->setGeometry(lbl->x() + lbl->width(), y, w * 2 + w * 8, h + 4);
+    m_slider->setGeometry(lbl->x() + lbl->width(), y, w * 10, h + 4);
     connect(m_slider, SIGNAL(valueChanged(int)), this, SLOT(createSuDu(int)));
     lbl = new QLabel(tr("\xbf\xec" /* GBK "快" */), this);
     lbl->setGeometry(m_slider->x() + m_slider->width() + 5, y, w, h);
 
-    y = y + m_slider->height() + 5;
+    y += m_slider->height() + gap;
     QLabel* lblAxis = new QLabel(tr("\xd7\xf8\xb1\xea\xd6\xe1\xd1\xd5\xc9\xab:" /* GBK "坐标轴颜色:" */), this);
-    lblAxis->setGeometry(10, y, w * 2 + w, h);
+    lblAxis->setGeometry(10, y, w * 3, h);
     m_colorAxis = new vlColorLabel(Qt::red, this);
     m_colorAxis->setGeometry(lblAxis->x() + lblAxis->width() + 2, lblAxis->y(), w + w / 2, h);
     lbl = new QLabel(tr("\xb1\xb3\xbe\xb0\xd1\xd5\xc9\xab:" /* GBK "背景颜色:" */), this);
@@ -139,7 +141,7 @@ vloLabSetDialog::vloLabSetDialog(QWidget* parent, const char* name)
         else
             x = 10;
         m_chk[i] = new QCheckBox(tr(s_strCheck[i].latin1()), this);
-        m_chk[i]->setGeometry(x, y, w * s_strCheck[i].length() / 2, h);
+        m_chk[i]->setGeometry(x, y, w * QString(s_strCheck[i]).length() / 2, h);
     }
 
     y = y + h + 5;

@@ -60,9 +60,9 @@ public:
     VLODongHuaPro(VLOUtensil* u, QWidget* parent = 0, const char* name = 0);
 
 signals:
-    void closeDHWidget();
-    void adjustPro();
     void createButton();
+    void adjustPro();
+    void closeDHWidget();
 
 public:
     QLabel*        m_title;     /* +156 */

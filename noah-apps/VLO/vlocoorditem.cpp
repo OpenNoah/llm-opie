@@ -131,30 +131,30 @@ void VLOCoordItem::drawAxes()
     int w = fm.width(QString("0"));
     m_painter.drawText(m_ox - w, h + m_oy, QString("0"));
 
-    int i, t;
+    int i;
     double v;
     v = m_scale;
-    for (i = m_oy - 50, t = m_oy + h / 3 - 50; i >= 0; i -= 50, t -= 50) {
+    for (i = m_oy - 50; i >= 0; i -= 50) {
         m_painter.drawLine(m_ox - 4, i, m_ox, i);
-        m_painter.drawText(m_ox + 4, t, QString::number(v, 'g', 6));
+        m_painter.drawText(m_ox + 4, i + h / 3, QString::number(v, 'g', 6));
         v += m_scale;
     }
     v = -m_scale;
-    for (i = m_oy + 50, t = m_oy + h / 3 + 50; i <= m_h; i += 50, t += 50) {
+    for (i = m_oy + 50; i <= m_h; i += 50) {
         m_painter.drawLine(m_ox - 4, i, m_ox, i);
-        m_painter.drawText(m_ox + 4, t, QString::number(v, 'g', 6));
+        m_painter.drawText(m_ox + 4, i + h / 3, QString::number(v, 'g', 6));
         v -= m_scale;
     }
     v = m_scale;
-    for (i = m_ox + 50, t = m_ox - w + 50; i <= m_w; i += 50, t += 50) {
+    for (i = m_ox + 50; i <= m_w; i += 50) {
         m_painter.drawLine(i, m_oy, i, m_oy - 4);
-        m_painter.drawText(t, h + m_oy, QString::number(v, 'g', 6));
+        m_painter.drawText(i - w, h + m_oy, QString::number(v, 'g', 6));
         v += m_scale;
     }
     v = -m_scale;
-    for (i = m_ox - 50, t = m_ox - w - 50; i >= 0; i -= 50, t -= 50) {
+    for (i = m_ox - 50; i >= 0; i -= 50) {
         m_painter.drawLine(i, m_oy, i, m_oy - 4);
-        m_painter.drawText(t, h + m_oy, QString::number(v, 'g', 6));
+        m_painter.drawText(i - w, h + m_oy, QString::number(v, 'g', 6));
         v -= m_scale;
     }
 }

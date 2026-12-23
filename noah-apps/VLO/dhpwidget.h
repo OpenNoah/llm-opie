@@ -97,9 +97,9 @@ public slots:
     void recordIndex(QWidget* w);
 
 signals:
-    void adjustPro();
-    void closeWidget();
     void createButton();
+    void closeWidget();
+    void adjustPro();
 
 public:
     int          m_iFontW;          /* +156 */

@@ -45,7 +45,7 @@ VLOConcaveMirror::VLOConcaveMirror()
 
 void VLOConcaveMirror::modifyKernelObjects()
 {
-    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
+    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1),
                         m_dRadius, m_dAngle1, m_dAngle2, KLT_ARC_MIRROR3);
     VLOKernel::modifyLine(*m_pArc, l);
     *m_pArc = l;
@@ -54,7 +54,7 @@ void VLOConcaveMirror::modifyKernelObjects()
 
 void VLOConcaveMirror::addKernelObjects()
 {
-    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
+    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1),
                         m_dRadius, m_dAngle1, m_dAngle2, KLT_ARC_MIRROR3);
     VLOKernel::addLine(l);
     *m_pArc = l;
@@ -68,8 +68,8 @@ void VLOConcaveMirror::redraw()
     int n = (int)(m_dRadius + 18.0);
     int d = n * 2;
     QRect r(0, 0, d, d);
-    QPoint c = r.center();
     QRect arc(0, 0, (int)(m_dRadius * 2), (int)(m_dRadius * 2));
+    QPoint c = r.center();
     arc.moveCenter(c);
     QPixmap pix(d, d);
     QPainter p(&pix);
@@ -94,14 +94,16 @@ void VLOConcaveMirror::redraw()
     double end = a2 * (PI / 180);
     int len = (int)(m_dRadius + 6.0);
     for (double a = a1 * (PI / 180); a <= end; a += PI / 12) {
-        p.drawLine((int)(c.x() + m_dRadius * cos(a)), (int)(c.y() - m_dRadius * sin(a)),
-                   (int)(c.x() + len * cos(a)), (int)(c.y() - len * sin(a)));
+        double cx = c.x(), cy = c.y();
+        p.drawLine((int)(cx + m_dRadius * cos(a)), (int)(cy - m_dRadius * sin(a)),
+                   (int)(cx + len * cos(a)), (int)(cy - len * sin(a)));
     }
     p.setPen(QPen(m_lineColor, 1, Qt::DashDotLine));
     double a = (m_dAngle2 + m_dAngle1) / 2 * (PI / 180);
-    int x = (int)(c.x() + n * cos(a));
-    int y = (int)(c.y() - n * sin(a));
-    p.drawLine(x, y, c.x() * 2 - x, c.y() * 2 - y);
+    int cx = c.x(), cy = c.y();
+    int x = (int)(cx + n * cos(a));
+    int y = (int)(cy - n * sin(a));
+    p.drawLine(x, y, cx * 2 - x, cy * 2 - y);
     p.end();
     *m_pImage = pix;
     m_pImage->setAlphaBuffer(true);

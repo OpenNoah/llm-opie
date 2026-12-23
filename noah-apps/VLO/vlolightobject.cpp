@@ -69,26 +69,22 @@ QRect VLOLightObject::tryToMoveSelectedPart(int dx, int dy)
 int VLOLightObject::selectPart(int x, int y)
 {
     int len = CONTROL_RECT_SIDE_LEN;
-    QRect r1 = controlRect(m_point1, len);
-    if (x >= r1.left() && x <= r1.right() && y >= r1.top() && y <= r1.bottom()) {
+    if (vloInRect(controlRect(m_point1, len), x, y)) {
         m_iSelectPart = 1;
         return 1;
     }
-    QRect r2 = controlRect(m_point2, len);
-    if (x >= r2.left() && x <= r2.right() && y >= r2.top() && y <= r2.bottom()) {
+    if (vloInRect(controlRect(m_point2, len), x, y)) {
         m_iSelectPart = 2;
         return 1;
     }
-    for (uint i = 0; i < m_endPoints1.size(); i++) {
-        QRect r = controlRect(m_endPoints1[i], len);
-        if (x >= r.left() && x <= r.right() && y >= r.top() && y <= r.bottom()) {
+    for (int i = 0; i < m_endPoints1.size(); i++) {
+        if (vloInRect(controlRect(m_endPoints1[i], len), x, y)) {
             m_iSelectPart = i + 3;
             return 1;
         }
     }
-    for (uint i = 0; i < m_endPoints2.size(); i++) {
-        QRect r = controlRect(m_endPoints2[i], len);
-        if (x >= r.left() && x <= r.right() && y >= r.top() && y <= r.bottom()) {
+    for (int i = 0; i < m_endPoints2.size(); i++) {
+        if (vloInRect(controlRect(m_endPoints2[i], len), x, y)) {
             m_iSelectPart = i + 53;
             return 1;
         }
@@ -102,10 +98,10 @@ void VLOLightObject::drawControlPoints(QPainter& p)
     int len = CONTROL_RECT_SIDE_LEN;
     drawControlSquare(p, m_point1, m_iSelectPart == 1, len);
     drawControlSquare(p, m_point2, m_iSelectPart == 2, len);
-    for (uint i = 0; i < m_endPoints1.size(); i++)
-        drawControlSquare(p, m_endPoints1[i], (uint)m_iSelectPart == i + 3, len);
-    for (uint i = 0; i < m_endPoints2.size(); i++)
-        drawControlSquare(p, m_endPoints2[i], (uint)m_iSelectPart == i + 53, len);
+    for (int i = 0; i < m_endPoints1.size(); i++)
+        drawControlSquare(p, m_endPoints1[i], m_iSelectPart == i + 3, len);
+    for (int i = 0; i < m_endPoints2.size(); i++)
+        drawControlSquare(p, m_endPoints2[i], m_iSelectPart == i + 53, len);
 }
 
 void VLOLightObject::saveDataToStringList(QStringList& list)
@@ -137,26 +133,25 @@ void VLOLightObject::drawImaging(QPainter& p, const QPoint& from, const QPoint& 
         p.setPen(QPen(m_lineColor, m_iLineWidth * 3, Qt::DotLine));
     p.drawLine(from, to);
     p.translate(to.x(), to.y());
-    double a = vloAngle(from, to);
-    p.rotate(270.0 - a);
+    double a = 270.0 - vloAngle(from, to);
+    p.rotate(a);
     p.moveTo(0, 0);
     p.lineTo(-3, -6);
     p.moveTo(0, 0);
     p.lineTo(3, -6);
-    p.rotate(a - 270.0);
+    p.rotate(-a);
     p.translate(-to.x(), -to.y());
     if (m_bShowLength) {
         p.setPen(Qt::white);
-        double len = vloDistance(from, to);
-        p.drawText((from.x() + to.x()) / 2, (from.y() + to.y()) / 2,
-                   QString::number(getNumPrec(len, 2)));
+        double len = getNumPrec(vloDistance(from, to), 2);
+        p.drawText((from.x() + to.x()) / 2, (from.y() + to.y()) / 2, QString::number(len));
     }
 }
 
 void VLOLightObject::deleteKernelObjects2()
 {
-    for (uint i = 0; i < m_oldEndPoints2.size(); i++) {
-        VLOKernelLightData d(this, i + 1, m_dOldRatioMul, VLOPoint(m_oldEndPoints2[i]),
+    for (int i = 0; i < m_oldEndPoints2.size(); i++) {
+        VLOKernelLightData d(this, i + 51, m_dOldRatioMul, VLOPoint(m_oldEndPoints2[i]),
                              m_angles2[i], VLOPoint(m_point2));
         VLOKernel::delLight(d);
     }
@@ -164,7 +159,7 @@ void VLOLightObject::deleteKernelObjects2()
 
 void VLOLightObject::deleteKernelObjects1()
 {
-    for (uint i = 0; i < m_oldEndPoints1.size(); i++) {
+    for (int i = 0; i < m_oldEndPoints1.size(); i++) {
         VLOKernelLightData d(this, i + 1, m_dOldRatioMul, VLOPoint(m_oldEndPoints1[i]),
                              m_angles1[i], VLOPoint(m_point1));
         VLOKernel::delLight(d);
@@ -174,14 +169,15 @@ void VLOLightObject::deleteKernelObjects1()
 void VLOLightObject::initEndPoints()
 {
     static const double angles[2] = { 30.0, 0.0 };
+    double len = 60.0;
     m_endPoints1 = QPointArray(2);
     m_endPoints2 = QPointArray(2);
     for (int i = 0; i < 2; i++) {
+        QPoint& pt1 = m_endPoints1[i];
         double a = angles[i] * (PI / 180);
-        m_endPoints1[i] = QPoint((int)(m_point1.x() + cos(a) * 60.0),
-                                 (int)(m_point1.y() - sin(a) * 60.0));
-        m_endPoints2[i] = QPoint((int)(m_point2.x() + cos(a) * 60.0),
-                                 (int)(m_point2.y() - sin(a) * 60.0));
+        pt1 = QPoint((int)(m_point1.x() + cos(a) * len), (int)(m_point1.y() - sin(a) * len));
+        QPoint& pt2 = m_endPoints2[i];
+        pt2 = QPoint((int)(m_point2.x() + cos(a) * len), (int)(m_point2.y() - sin(a) * len));
     }
 }
 
@@ -203,7 +199,7 @@ void VLOLightObject::redraw()
         minY = m_point2.y();
     if (m_point2.y() > maxY)
         maxY = m_point2.y();
-    for (uint i = 0; i < m_endPoints1.size(); i++) {
+    for (int i = 0; i < m_endPoints1.size(); i++) {
         if (m_endPoints1[i].x() < minX)
             minX = m_endPoints1[i].x();
         if (m_endPoints1[i].x() > maxX)
@@ -213,7 +209,7 @@ void VLOLightObject::redraw()
         if (m_endPoints1[i].y() > maxY)
             maxY = m_endPoints1[i].y();
     }
-    for (uint i = 0; i < m_endPoints2.size(); i++) {
+    for (int i = 0; i < m_endPoints2.size(); i++) {
         if (m_endPoints2[i].x() < minX)
             minX = m_endPoints2[i].x();
         if (m_endPoints2[i].x() > maxX)
@@ -233,23 +229,23 @@ void VLOLightObject::redraw()
     p.setPen(QPen(m_lineColor, m_iLineWidth * 3));
     p.drawLine(m_point1, m_point2);
     p.translate(m_point2.x(), m_point2.y());
-    double a = vloAngle(m_point1, m_point2);
-    p.rotate(270.0 - a);
+    double r = 270.0 - vloAngle(m_point1, m_point2);
+    p.rotate(r);
     p.moveTo(0, 0);
     p.lineTo(-3, -6);
     p.moveTo(0, 0);
     p.lineTo(3, -6);
-    p.rotate(a - 270.0);
+    p.rotate(-r);
     p.translate(-m_point2.x(), -m_point2.y());
     if (m_bShowLength) {
         p.setPen(m_lineColor);
-        double len = vloDistance(m_point1, m_point2);
+        double len = getNumPrec(vloDistance(m_point1, m_point2), 2);
         p.drawText((m_point1.x() + m_point2.x()) / 2, (m_point1.y() + m_point2.y()) / 2,
-                   QString::number(getNumPrec(len, 2)));
+                   QString::number(len));
     }
     p.setPen(QPen(m_lineColor, m_iLineWidth));
     p.translate(m_point1.x(), m_point1.y());
-    for (uint i = 0; i < m_endPoints1.size(); i++) {
+    for (int i = 0; i < m_endPoints1.size(); i++) {
         int len = (int)vloDistance(m_point1, m_endPoints1[i]);
         double a = vloAngle(m_point1, m_endPoints1[i]);
         p.rotate(270.0 - a);
@@ -259,7 +255,7 @@ void VLOLightObject::redraw()
         p.rotate(a - 270.0);
     }
     p.translate(m_point2.x() - m_point1.x(), m_point2.y() - m_point1.y());
-    for (uint i = 0; i < m_endPoints2.size(); i++) {
+    for (int i = 0; i < m_endPoints2.size(); i++) {
         int len = (int)vloDistance(m_point2, m_endPoints2[i]);
         double a = vloAngle(m_point2, m_endPoints2[i]);
         p.rotate(270.0 - a);
@@ -278,18 +274,18 @@ void VLOLightObject::redraw()
 bool VLOLightObject::containsPoint(int x, int y) const
 {
     QPointArray pa;
-    uint n;
+    int n;
     n = m_endPoints1.size();
     pa = QPointArray(n + 1);
     pa[0] = m_point1;
-    for (uint i = 0; i < n; i++)
+    for (int i = 0; i < n; i++)
         pa[i + 1] = m_endPoints1[i];
     if (PtInRegion(pa, x, y))
         return true;
     n = m_endPoints2.size();
     pa = QPointArray(n + 1);
     pa[0] = m_point2;
-    for (uint i = 0; i < n; i++)
+    for (int i = 0; i < n; i++)
         pa[i + 1] = m_endPoints2[i];
     if (PtInRegion(pa, x, y))
         return true;
@@ -322,10 +318,14 @@ void VLOLightObject::readDataFromStringList(QStringList& list, int& n)
 
 void VLOLightObject::addKernelObjects1()
 {
-    uint n = m_endPoints1.size();
+    int i;
+    int n = m_endPoints1.size();
     m_angles1.clear();
-    for (uint i = 0; i < n; i++) {
-        double a = vloAngle(m_point1, m_endPoints1[i]);
+    for (i = 0; i < n; i++) {
+        int x1 = m_point1.x();
+        int y1 = m_point1.y();
+        const QPoint& pt = m_endPoints1[i];
+        double a = vloAngle(x1, y1, pt.x(), pt.y());
         VLOKernelLightData d(this, i + 1, m_dRefRatioMul, VLOPoint(m_endPoints1[i]), a,
                              VLOPoint(m_point1));
         VLOKernel::addLight(d);
@@ -342,9 +342,9 @@ void VLOLightObject::modifyKernelObjects1()
     if (m_point1 != m_ptOld1 || vloSign(m_dOldRatioMul - m_dRefRatioMul) != 0) {
         deleteKernelObjects1();
     } else {
-        for (uint i = 0; i < m_oldEndPoints1.size(); i++) {
+        for (int i = 0; i < m_oldEndPoints1.size(); i++) {
             bool same = false;
-            for (uint j = 0; j < m_endPoints1.size(); j++) {
+            for (int j = 0; j < m_endPoints1.size(); j++) {
                 if (m_oldEndPoints1[i] == m_endPoints1[j]) {
                     same = true;
                     break;
@@ -364,8 +364,8 @@ VLOLightObject::VLOLightObject()
     : VLOUtensil(UT_LIGHT_OBJECT)
 {
     s_iNum++;
-    m_dOldRatioMul = 1.0;
     m_bShowLength = 0;
+    m_dOldRatioMul = 1.0;
 }
 
 VLOLightObject::~VLOLightObject()
@@ -374,13 +374,19 @@ VLOLightObject::~VLOLightObject()
     deleteKernelObjects();
 }
 
+/* The foot's rays: ids from 51 (VLOKernel::addImaging tells them from the
+ * top's by that). */
 void VLOLightObject::addKernelObjects2()
 {
-    uint n = m_endPoints2.size();
+    int i;
+    int n = m_endPoints2.size();
     m_angles2.clear();
-    for (uint i = 0; i < n; i++) {
-        double a = vloAngle(m_point2, m_endPoints2[i]);
-        VLOKernelLightData d(this, i + 1, m_dRefRatioMul, VLOPoint(m_endPoints2[i]), a,
+    for (i = 0; i < n; i++) {
+        int x1 = m_point2.x();
+        int y1 = m_point2.y();
+        const QPoint& pt = m_endPoints2[i];
+        double a = vloAngle(x1, y1, pt.x(), pt.y());
+        VLOKernelLightData d(this, i + 51, m_dRefRatioMul, VLOPoint(m_endPoints2[i]), a,
                              VLOPoint(m_point2));
         VLOKernel::addLight(d);
         m_angles2.append(a);
@@ -396,9 +402,9 @@ void VLOLightObject::modifyKernelObjects2()
     if (m_point2 != m_ptOld2 || vloSign(m_dOldRatioMul - m_dRefRatioMul) != 0) {
         deleteKernelObjects2();
     } else {
-        for (uint i = 0; i < m_oldEndPoints2.size(); i++) {
+        for (int i = 0; i < m_oldEndPoints2.size(); i++) {
             bool same = false;
-            for (uint j = 0; j < m_endPoints2.size(); j++) {
+            for (int j = 0; j < m_endPoints2.size(); j++) {
                 if (m_oldEndPoints2[i] == m_endPoints2[j]) {
                     same = true;
                     break;
@@ -406,7 +412,7 @@ void VLOLightObject::modifyKernelObjects2()
             }
             if (same)
                 continue;
-            VLOKernelLightData d(this, i + 1, m_dOldRatioMul, VLOPoint(m_oldEndPoints2[i]),
+            VLOKernelLightData d(this, i + 51, m_dOldRatioMul, VLOPoint(m_oldEndPoints2[i]),
                                  m_angles2[i], VLOPoint(m_point2));
             VLOKernel::delLight(d);
         }

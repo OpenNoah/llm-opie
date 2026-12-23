@@ -74,10 +74,9 @@ vlColorDialog::vlColorDialog(QColor color, QWidget *parent, char *name)
      * = 0,6,12,18,24 (y = s2 = 10+20·row), the column counter s1 = s4+col
      * (the palette idx), x = s0 = 10+25·col (10..135, exit at 160 → 6
      * cols); addColor(this, &palette[12·idx], x, y) — the 12 B = 3 ints. */
-    int idx = 0;
     for (int row = 0; row < 5; row++)
-        for (int col = 0; col < 6; col++, idx++)
-            addColor(p_ColorArray[idx], 10 + 25 * col, 10 + 20 * row);
+        for (int col = 0; col < 6; col++)
+            addColor(p_ColorArray[row * 6 + col], 10 + 25 * col, 10 + 20 * row);
     /* The preview label — the empty QString (the vendor's QString::
      * QString("") temp @sp+40) + new(228 = sizeof(QLabel)) + QLabel(temp,
      * this, 0, 0) → m_preview@+236 → setGeometry(20, 120, 40, 30)

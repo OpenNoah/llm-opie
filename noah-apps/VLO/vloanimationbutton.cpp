@@ -162,23 +162,19 @@ QRect VLOAnimationButton::tryToMoveSelectedPart(int, int)
 int VLOAnimationButton::selectPart(int x, int y)
 {
     int len = CONTROL_RECT_SIDE_LEN;
-    QRect r1 = controlRect(m_rect.topLeft(), len);
-    if (x >= r1.left() && x <= r1.right() && y >= r1.top() && y <= r1.bottom()) {
+    if (vloInRect(controlRect(m_rect.topLeft(), len), x, y)) {
         m_iSelectPart = 1;
         return 1;
     }
-    QRect r2 = controlRect(m_rect.topRight(), len);
-    if (x >= r2.left() && x <= r2.right() && y >= r2.top() && y <= r2.bottom()) {
+    if (vloInRect(controlRect(m_rect.topRight(), len), x, y)) {
         m_iSelectPart = 2;
         return 1;
     }
-    QRect r3 = controlRect(m_rect.bottomLeft(), len);
-    if (x >= r3.left() && x <= r3.right() && y >= r3.top() && y <= r3.bottom()) {
+    if (vloInRect(controlRect(m_rect.bottomLeft(), len), x, y)) {
         m_iSelectPart = 3;
         return 1;
     }
-    QRect r4 = controlRect(m_rect.bottomRight(), len);
-    if (x >= r4.left() && x <= r4.right() && y >= r4.top() && y <= r4.bottom()) {
+    if (vloInRect(controlRect(m_rect.bottomRight(), len), x, y)) {
         m_iSelectPart = 4;
         return 1;
     }
@@ -259,8 +255,8 @@ void VLOAnimationButton::redraw()
         QFontMetrics fm(f);
         m_iWidth = fm.width(m_lineText) + 3;
     }
-    QRect r1(m_point2, QPoint(m_point2.x() + m_iWidth + 2, m_point2.y() + 22));
-    QRect r2(m_point2, QPoint(m_point2.x() + m_iWidth, m_point2.y() + 20));
+    QRect r1(m_point2, QPoint(m_iWidth + m_point2.x() + 2, m_point2.y() + 22));
+    QRect r2(m_point2, QPoint(m_iWidth + m_point2.x(), m_point2.y() + 20));
     QPixmap pix(r1.size());
     QPainter p(&pix);
     p.setPen(QPen(m_lineColor, m_iLineWidth));

@@ -122,7 +122,8 @@ void VLOWhiteScreenWidget::createWidget()
     m_title->installEventFilter(this);
     m_title->setFixedSize(m_iWidth, 26);
     m_title->move(0, 0);
-    m_title->setBackgroundPixmap(combinePixmap());
+    QPixmap pm = combinePixmap();
+    m_title->setBackgroundPixmap(pm);
 
     QString name("close");
     m_btnClose = new NK2SkinButton(m_title, vloLoadPixmap(name),

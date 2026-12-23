@@ -113,14 +113,16 @@ VLOSquMedium::VLOSquMedium(const QPoint& p1, const QPoint& p2)
 
 void VLOSquMedium::modifyKernelObjects()
 {
-    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
-                         VLOPoint(m_point1.x(), m_point2.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
-                         VLOPoint(m_point2.x(), m_point1.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(m_point2.x(), m_point2.y()),
-                         VLOPoint(m_point1.x(), m_point2.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l4(this, 4, m_dRefRatio, VLOPoint(m_point2.x(), m_point2.y()),
-                         VLOPoint(m_point2.x(), m_point1.y()), KLT_REFRACT, 0);
+    int x1 = m_point1.x(), y1 = m_point1.y();
+    int x2 = m_point2.x(), y2 = m_point2.y();
+    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(x1, y1),
+                         VLOPoint(x1, y2), KLT_REFRACT, 0);
+    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(x1, y1),
+                         VLOPoint(x2, y1), KLT_REFRACT, 0);
+    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(x2, y2),
+                         VLOPoint(x1, y2), KLT_REFRACT, 0);
+    VLOKernelLineData l4(this, 4, m_dRefRatio, VLOPoint(x2, y2),
+                         VLOPoint(x2, y1), KLT_REFRACT, 0);
     VLOKernel::modifyLine(*m_line[0], l1);
     VLOKernel::modifyLine(*m_line[1], l2);
     VLOKernel::modifyLine(*m_line[2], l3);
@@ -134,14 +136,16 @@ void VLOSquMedium::modifyKernelObjects()
 
 void VLOSquMedium::addKernelObjects()
 {
-    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
-                         VLOPoint(m_point1.x(), m_point2.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
-                         VLOPoint(m_point2.x(), m_point1.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(m_point2.x(), m_point2.y()),
-                         VLOPoint(m_point1.x(), m_point2.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l4(this, 4, m_dRefRatio, VLOPoint(m_point2.x(), m_point2.y()),
-                         VLOPoint(m_point2.x(), m_point1.y()), KLT_REFRACT, 0);
+    int x1 = m_point1.x(), y1 = m_point1.y();
+    int x2 = m_point2.x(), y2 = m_point2.y();
+    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(x1, y1),
+                         VLOPoint(x1, y2), KLT_REFRACT, 0);
+    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(x1, y1),
+                         VLOPoint(x2, y1), KLT_REFRACT, 0);
+    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(x2, y2),
+                         VLOPoint(x1, y2), KLT_REFRACT, 0);
+    VLOKernelLineData l4(this, 4, m_dRefRatio, VLOPoint(x2, y2),
+                         VLOPoint(x2, y1), KLT_REFRACT, 0);
     VLOKernel::addLine(l1);
     VLOKernel::addLine(l2);
     VLOKernel::addLine(l3);
@@ -157,10 +161,10 @@ QPoint VLOSquMedium::getSomePoint(int i)
 {
     QPoint pt;
     switch (i) {
-    case 1: pt = QPoint(m_point1.x(), m_point1.y()); break;
+    case 1: pt = m_point1; break;
     case 2: pt = QPoint(m_point2.x(), m_point1.y()); break;
     case 3: pt = QPoint(m_point1.x(), m_point2.y()); break;
-    case 4: pt = QPoint(m_point2.x(), m_point2.y()); break;
+    case 4: pt = m_point2; break;
     }
     return pt;
 }
@@ -168,17 +172,17 @@ QPoint VLOSquMedium::getSomePoint(int i)
 void VLOSquMedium::endMoveSelectedPart(int dx, int dy)
 {
     if (m_iSelectPart == 1) {
-        m_point1.ry() += dy;
-        m_point1.rx() += dx;
+        m_point1.setY(m_point1.y() + dy);
+        m_point1.setX(m_point1.x() + dx);
     } else if (m_iSelectPart == 2) {
-        m_point2.rx() += dx;
-        m_point1.ry() += dy;
+        m_point2.setX(m_point2.x() + dx);
+        m_point1.setY(m_point1.y() + dy);
     } else if (m_iSelectPart == 3) {
-        m_point1.rx() += dx;
-        m_point2.ry() += dy;
+        m_point1.setX(m_point1.x() + dx);
+        m_point2.setY(m_point2.y() + dy);
     } else if (m_iSelectPart == 4) {
-        m_point2.rx() += dx;
-        m_point2.ry() += dy;
+        m_point2.setX(m_point2.x() + dx);
+        m_point2.setY(m_point2.y() + dy);
     }
     QRect r = tryToMoveSelectedPart(dx, dy);
     QPoint c = r.center();
@@ -202,23 +206,19 @@ QRect VLOSquMedium::tryToMoveSelectedPart(int dx, int dy)
 int VLOSquMedium::selectPart(int x, int y)
 {
     int len = CONTROL_RECT_SIDE_LEN;
-    QRect r1 = controlRect(m_rect.topLeft(), len);
-    if (x >= r1.left() && x <= r1.right() && y >= r1.top() && y <= r1.bottom()) {
+    if (vloInRect(controlRect(m_rect.topLeft(), len), x, y)) {
         m_iSelectPart = 1;
         return 1;
     }
-    QRect r2 = controlRect(m_rect.topRight(), len);
-    if (x >= r2.left() && x <= r2.right() && y >= r2.top() && y <= r2.bottom()) {
+    if (vloInRect(controlRect(m_rect.topRight(), len), x, y)) {
         m_iSelectPart = 2;
         return 1;
     }
-    QRect r3 = controlRect(m_rect.bottomLeft(), len);
-    if (x >= r3.left() && x <= r3.right() && y >= r3.top() && y <= r3.bottom()) {
+    if (vloInRect(controlRect(m_rect.bottomLeft(), len), x, y)) {
         m_iSelectPart = 3;
         return 1;
     }
-    QRect r4 = controlRect(m_rect.bottomRight(), len);
-    if (x >= r4.left() && x <= r4.right() && y >= r4.top() && y <= r4.bottom()) {
+    if (vloInRect(controlRect(m_rect.bottomRight(), len), x, y)) {
         m_iSelectPart = 4;
         return 1;
     }

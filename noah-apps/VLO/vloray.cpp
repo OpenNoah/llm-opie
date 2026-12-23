@@ -48,8 +48,8 @@ VLORay::VLORay()
 void VLORay::addKernelObjects()
 {
     double a = vloAngle(m_point1.x(), m_point1.y(), m_point2.x(), m_point2.y());
-    VLOKernelLightData d(this, 1, m_dRefRatioMul, VLOPoint(m_point2.x(), m_point2.y()), a,
-                         VLOPoint(m_point1.x(), m_point1.y()));
+    VLOKernelLightData d(this, 1, m_dRefRatioMul, VLOPoint(m_point2), a,
+                         VLOPoint(m_point1));
     VLOKernel::addLight(d);
     *m_pLight = d;
 }
@@ -81,9 +81,9 @@ void VLORay::redraw()
 
 void VLORay::modifyKernelObjects()
 {
-    double a = vloAngle(m_point1.x(), m_point1.y(), m_point2.x(), m_point2.y());
-    VLOKernelLightData d(this, 1, m_dRefRatioMul, VLOPoint(m_point2.x(), m_point2.y()), a,
-                         VLOPoint(m_point1.x(), m_point1.y()));
+    double a = vloAngle(m_point1, m_point2);
+    VLOKernelLightData d(this, 1, m_dRefRatioMul, VLOPoint(m_point2), a,
+                         VLOPoint(m_point1));
     VLOKernel::modifyLight(*m_pLight, d);
     *m_pLight = d;
 }

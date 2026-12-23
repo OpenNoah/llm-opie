@@ -10,8 +10,8 @@
  *   +36  QWidget* m_widget        the canvas (its size, and repaint)
  *   +40  QPixmap  m_pixmap        the rendered background
  *   +56  QPainter m_painter       paints m_pixmap
- *   +320 int m_ox, m_oy           the origin
- *   +328 int m_w, m_h             the canvas size
+ *   +320 long m_ox, m_oy          the origin
+ *   +328 long m_w, m_h            the canvas size
  *   +336 long m_lineWidth         clamped to 1..3 by draw()
  *   +340 long m_drawAxes          1
  *   +344 long m_drawBigGrid       0
@@ -57,10 +57,10 @@ private:
     QWidget* m_widget;           /* +36 */
     QPixmap  m_pixmap;           /* +40 */
     QPainter m_painter;          /* +56 */
-    int      m_ox;               /* +320 */
-    int      m_oy;               /* +324 */
-    int      m_w;                /* +328 */
-    int      m_h;                /* +332 */
+    long     m_ox;               /* +320 */
+    long     m_oy;               /* +324 */
+    long     m_w;                /* +328 */
+    long     m_h;                /* +332 */
     long     m_lineWidth;        /* +336 */
     long     m_drawAxes;         /* +340 */
     long     m_drawBigGrid;      /* +344 */

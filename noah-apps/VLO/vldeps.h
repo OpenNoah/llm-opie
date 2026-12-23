@@ -563,7 +563,7 @@ extern VLOMainWindow* g_pMainWindow;   /* 0x5d79a0 */
 void createDefautDir();                /* @0x52ed68 */
 
 /* ---- NMSaveFileDialog (libnmui, not reconstructed): only the members
- * VLE calls. 268 B; its base is NMQDialog (libnmui's ctor calls
+ * VLE calls. 264 B; its base is NMQDialog (libnmui's ctor calls
  * NMQDialog(QWidget*, const char*, bool, WFlags, bool)). */
 #include <nmqdialog.h>
 class NMSaveFileDialog : public NMQDialog
@@ -579,7 +579,8 @@ public:
 
 private:
 #ifndef __LP64__
-    int m_pad212[14];   /* +212..+267, libnmui's own members */
+    int m_pad212[13];   /* +212..+263, libnmui's own members. np1380's class
+                         * ends here; np1501's has one more, unused word */
 #else
     QString m_fileToCopy;
     void*   m_ptr216[10];

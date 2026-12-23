@@ -84,12 +84,12 @@ VLOTriMedium::VLOTriMedium(const QPoint& p1, const QPoint& p2, const QPoint& p3)
 
 void VLOTriMedium::modifyKernelObjects()
 {
-    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
-                         VLOPoint(m_point2.x(), m_point2.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
-                         VLOPoint(m_point3.x(), m_point3.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(m_point2.x(), m_point2.y()),
-                         VLOPoint(m_point3.x(), m_point3.y()), KLT_REFRACT, 0);
+    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_point1),
+                         VLOPoint(m_point2), KLT_REFRACT, 0);
+    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_point1),
+                         VLOPoint(m_point3), KLT_REFRACT, 0);
+    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(m_point2),
+                         VLOPoint(m_point3), KLT_REFRACT, 0);
     VLOKernel::modifyLine(*m_line[0], l1);
     VLOKernel::modifyLine(*m_line[1], l2);
     VLOKernel::modifyLine(*m_line[2], l3);
@@ -101,12 +101,12 @@ void VLOTriMedium::modifyKernelObjects()
 
 void VLOTriMedium::addKernelObjects()
 {
-    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
-                         VLOPoint(m_point2.x(), m_point2.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
-                         VLOPoint(m_point3.x(), m_point3.y()), KLT_REFRACT, 0);
-    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(m_point2.x(), m_point2.y()),
-                         VLOPoint(m_point3.x(), m_point3.y()), KLT_REFRACT, 0);
+    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_point1),
+                         VLOPoint(m_point2), KLT_REFRACT, 0);
+    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_point1),
+                         VLOPoint(m_point3), KLT_REFRACT, 0);
+    VLOKernelLineData l3(this, 3, m_dRefRatio, VLOPoint(m_point2),
+                         VLOPoint(m_point3), KLT_REFRACT, 0);
     VLOKernel::addLine(l1);
     VLOKernel::addLine(l2);
     VLOKernel::addLine(l3);
@@ -119,14 +119,14 @@ void VLOTriMedium::addKernelObjects()
 void VLOTriMedium::endMoveSelectedPart(int dx, int dy)
 {
     if (m_iSelectPart == 1) {
-        m_point1.ry() += dy;
-        m_point1.rx() += dx;
+        m_point1.setY(m_point1.y() + dy);
+        m_point1.setX(m_point1.x() + dx);
     } else if (m_iSelectPart == 2) {
-        m_point2.rx() += dx;
-        m_point2.ry() += dy;
+        m_point2.setX(m_point2.x() + dx);
+        m_point2.setY(m_point2.y() + dy);
     } else if (m_iSelectPart == 3) {
-        m_point3.rx() += dx;
-        m_point3.ry() += dy;
+        m_point3.setX(m_point3.x() + dx);
+        m_point3.setY(m_point3.y() + dy);
     }
     redraw();
 }
@@ -145,18 +145,15 @@ QRect VLOTriMedium::tryToMoveSelectedPart(int dx, int dy)
 int VLOTriMedium::selectPart(int x, int y)
 {
     int len = CONTROL_RECT_SIDE_LEN;
-    QRect r1 = controlRect(m_point1, len);
-    if (x >= r1.left() && x <= r1.right() && y >= r1.top() && y <= r1.bottom()) {
+    if (vloInRect(controlRect(m_point1, len), x, y)) {
         m_iSelectPart = 1;
         return 1;
     }
-    QRect r2 = controlRect(m_point2, len);
-    if (x >= r2.left() && x <= r2.right() && y >= r2.top() && y <= r2.bottom()) {
+    if (vloInRect(controlRect(m_point2, len), x, y)) {
         m_iSelectPart = 2;
         return 1;
     }
-    QRect r3 = controlRect(m_point3, len);
-    if (x >= r3.left() && x <= r3.right() && y >= r3.top() && y <= r3.bottom()) {
+    if (vloInRect(controlRect(m_point3, len), x, y)) {
         m_iSelectPart = 3;
         return 1;
     }
@@ -179,12 +176,12 @@ void VLOTriMedium::redraw()
 {
     int left = QMIN(m_point1.x(), QMIN(m_point2.x(), m_point3.x()));
     int top = QMIN(m_point1.y(), QMIN(m_point2.y(), m_point3.y()));
+    int right = QMAX(m_point1.x(), QMAX(m_point2.x(), m_point3.x()));
+    int bottom = QMAX(m_point1.y(), QMAX(m_point2.y(), m_point3.y()));
     QPoint p1(m_point1.x() - left, m_point1.y() - top);
     QPoint p2(m_point2.x() - left, m_point2.y() - top);
     QPoint p3(m_point3.x() - left, m_point3.y() - top);
-    QRect r(QPoint(left, top),
-            QPoint(QMAX(m_point1.x(), QMAX(m_point2.x(), m_point3.x())),
-                   QMAX(m_point1.y(), QMAX(m_point2.y(), m_point3.y()))));
+    QRect r(QPoint(left, top), QPoint(right, bottom));
     QPixmap pix(QSize(r.width(), r.height()));
     QPainter p(&pix);
     p.setPen(QPen(m_lineColor, m_iLineWidth));

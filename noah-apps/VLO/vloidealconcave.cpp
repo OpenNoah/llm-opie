@@ -44,8 +44,8 @@ VLOIdealConcave::VLOIdealConcave()
 
 void VLOIdealConcave::modifyKernelObjects()
 {
-    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
-                        VLOPoint(m_point2.x(), m_point2.y()), KLT_IDEAL_CONCAVE, m_dFoci);
+    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1),
+                        VLOPoint(m_point2), KLT_IDEAL_CONCAVE, m_dFoci);
     VLOKernel::modifyLine(*m_pLine, l);
     *m_pLine = l;
     VLOKernel::commit();
@@ -53,8 +53,8 @@ void VLOIdealConcave::modifyKernelObjects()
 
 void VLOIdealConcave::addKernelObjects()
 {
-    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
-                        VLOPoint(m_point2.x(), m_point2.y()), KLT_IDEAL_CONCAVE, m_dFoci);
+    VLOKernelLineData l(this, 1, m_dRefRatio, VLOPoint(m_point1),
+                        VLOPoint(m_point2), KLT_IDEAL_CONCAVE, m_dFoci);
     VLOKernel::addLine(l);
     *m_pLine = l;
     VLOKernel::commit();

@@ -14,6 +14,7 @@
  * outgoing ray". The type names are the vendor's (mangled names); the
  * enumerator and member names are ours. */
 
+#include "vlodefs.h"
 #include <qlist.h>
 #include <qvaluelist.h>
 #include <qpoint.h>
@@ -26,11 +27,17 @@ struct VLOPoint
     VLOPoint() : x(0), y(0) {}
     VLOPoint(double ax, double ay) : x(ax), y(ay) {}
     VLOPoint(const QPoint& p) : x(p.x()), y(p.y()) {}
+    VLOPoint(const VLOPoint& p) : x(p.x), y(p.y) {}
     double x;
     double y;
 };
 bool operator==(const VLOPoint& a, const VLOPoint& b);
 bool operator!=(const VLOPoint& a, const VLOPoint& b);
+
+inline double vloAngle(const VLOPoint& a, const VLOPoint& b)
+{
+    return vloAngle(a.x, a.y, b.x, b.y);
+}
 
 /* The kinds of surface. 0/1 and 5/6 are straight (5/6 with a width:
  * the ideal lenses and mirror), 2..4 are arcs. */

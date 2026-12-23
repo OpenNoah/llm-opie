@@ -134,10 +134,10 @@ int VLOMainWindow::GetButtonWidth(WindowDecorationInterface::Button b)
 void VLOMainWindow::procPlayOrPause()
 {
     qDebug("procPlayOrPause()");
-    if (!m_canvas->m_bPlaying || m_canvas->m_bPaused)
-        m_canvas->play();
-    else
+    if (m_canvas->m_bPlaying && !m_canvas->m_bPaused)
         m_canvas->pause();
+    else
+        m_canvas->play();
 }
 
 void VLOMainWindow::procStopped()
@@ -239,6 +239,7 @@ void VLOMainWindow::initTitleWidgets()
 void VLOMainWindow::initUI()
 {
     m_pSaveDlg = 0;
+    m_bAutoRun = false;
     QFont f(font());
     f.setPointSize(12);
     setFont(f);
@@ -345,14 +346,15 @@ bool VLOMainWindow::procSave()
         if (name.right(4) != FILE_EXTENDED_NAME) {
             name += FILE_EXTENDED_NAME;
             QFile f(name);
-            if (f.exists()
-                && NK2MessageBox::information(this, QString(""),
+            if (f.exists()) {
+                if (NK2MessageBox::information(this, QString(""),
                        tr("\xce\xc4\xbc\xfe\xd2\xd1\xb4\xe6\xd4\xda\xa3\xac\xca\xc7\xb7\xf1\xd2\xaa"
                           "\xcc\xe6\xbb\xbb\xcf\xd6\xd3\xd0\xce\xc4\xbc\xfe?"),
                                                  /* 文件已存在，是否要替换现有文件? */
                        tr("\xca\xc7"), tr("\xb7\xf1"),   /* 是 / 否 */
                        QString::null, 0, -1) != 0)
-                continue;
+                    continue;
+            }
         }
         m_pSaveDlg->reparent(0, WType_Modal, QPoint(0, 0), false);
         qApp->processEvents();
@@ -430,7 +432,7 @@ void VLOMainWindow::closeEvent(QCloseEvent* e)
 
 /* The instructions are the file's ".xml" twin: m_path with its last
  * three characters replaced. */
-bool VLOMainWindow::hasInstructor()
+long VLOMainWindow::hasInstructor()
 {
     QString s = QTextCodec::codecForName("GBK")->toUnicode(m_path);
     if (s != "") {
@@ -466,37 +468,39 @@ void VLOMainWindow::openFromFile()
         wait->stop();
         delete wait;
         NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
-    } else if (st.m_version != 4) {
+        return;
+    }
+    if (st.m_version != 4) {
         wait->stop();
         delete wait;
         NK2MessageBox::message(QString(""),
                 tr("\xce\xc4\xbc\xfe\xb8\xf1\xca\xbd\xb2\xbb\xd5\xfd\xc8\xb7"),   /* 文件格式不正确 */
                 QString::null, 0, 0);
-    } else {
-        char tmp[256];
-        strcpy(tmp, (VLO_TEMP_DIR + "tmpfile.bin").latin1());
-        r = st.outputData(tmp);
-        sync();
-        if (r != 0) {
-            wait->stop();
-            delete wait;
-            NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
-        } else {
-            char res[256];
-            strcpy(res, (VLO_TEMP_DIR + "resfile.bin").latin1());
-            r = st.outputRes(res);
-            sync();
-            if (r != 0)
-                m_canvas->openFromFile(QString(tmp), 0);
-            else
-                m_canvas->openFromFile(QString(tmp), res);
-            remove(tmp);
-            remove(res);
-            wait->stop();
-            delete wait;
-            m_btn[3]->setEnabled(hasInstructor());
-        }
+        return;
     }
+    char tmp[256];
+    strcpy(tmp, (VLO_TEMP_DIR + "tmpfile.bin").latin1());
+    r = st.outputData(tmp);
+    sync();
+    if (r != 0) {
+        wait->stop();
+        delete wait;
+        NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
+        return;
+    }
+    char res[256];
+    strcpy(res, (VLO_TEMP_DIR + "resfile.bin").latin1());
+    r = st.outputRes(res);
+    sync();
+    if (r != 0)
+        m_canvas->openFromFile(QString(tmp), 0);
+    else
+        m_canvas->openFromFile(QString(tmp), res);
+    remove(tmp);
+    remove(res);
+    wait->stop();
+    delete wait;
+    m_btn[3]->setEnabled(hasInstructor());
 }
 
 void VLOMainWindow::procOpen()
@@ -509,9 +513,7 @@ void VLOMainWindow::procOpen()
     fb.setMultiSelection(false);
     fb.changeCaption(tr("\xb4\xf2\xbf\xaa\xca\xb5\xd1\xe9"));   /* 打开实验 */
     fb.setDir(VLO_DEFAULT_DIR);
-    QString filter("*");
-    filter += FILE_EXTENDED_NAME;
-    fb.setNameFilter(filter);
+    fb.setNameFilter("*" + FILE_EXTENDED_NAME);
     if (fb.exec(true) == 1) {
         QString path = ((NMFileItem*)fb.selectedItem())->getFilePath();
         strcpy(m_path, QTextCodec::codecForName("GBK")->fromUnicode(path).data());
@@ -537,15 +539,14 @@ void VLOMainWindow::procTitleButtonClicked()
             for (int j = 0; strcmp(MENU_TEXTS[i][j], "") != 0; j++) {
                 if (strcmp(MENU_TEXTS[i][j], "-") == 0) {
                     m_menu[i]->insertSeparator();
-                } else if (i == 1) {
-                    if (j == 1 || j == 6)   /* the checkable 器件箱 and 动态运行 */
-                        m_menu[1]->insertItem(tr(MENU_TEXTS[i][j]), j);
-                    else
-                        m_menu[1]->insertItem(tr(MENU_TEXTS[i][j]), j);
+                } else if (i == 1 && (j == 1 || j == 6)) {
+                    m_menu[1]->insertItem(tr(MENU_TEXTS[i][j]), j);
                 } else if (i == 0) {
                     sprintf(buf, "menu_%ld_%ld", (long)(i + 1), (long)(j + 1));
                     pix = vloLoadPixmap(QString(buf));
                     m_menu[0]->insertItem(QIconSet(pix), tr(MENU_TEXTS[i][j]), j);
+                } else if (i == 1) {
+                    m_menu[1]->insertItem(tr(MENU_TEXTS[i][j]), j);
                 }
             }
         }
@@ -557,24 +558,18 @@ void VLOMainWindow::procTitleButtonClicked()
             m_menu[i]->setItemChecked(3, true);
         else
             m_menu[i]->setItemChecked(3, false);
-        /* 白屏窗体 is checked when a related white screen's window shows.
-         * Vendor quirk kept: the index is advanced before the test after
-         * the loop, so a hit on the last one (9) also unchecks it. */
-        int k = 0;
-        while (k < 10) {
-            if (gnRelateNum[k] == 0) {
-                k++;
-                continue;
-            }
-            if (m_canvas->getShowHideWSWidget(k++)) {
+        /* 白屏窗体 is checked when a related white screen's window shows. */
+        int k;
+        for (k = 0; k < 10; k++) {
+            if (gnRelateNum[k] != 0) {
+                if (m_canvas->getShowHideWSWidget(k)) {
                 m_menu[i]->setItemChecked(4, true);
-                if (k != 10)
-                    goto popup;
                 break;
+                }
             }
         }
-        m_menu[i]->setItemChecked(4, false);
-    popup:
+        if (k == 10)
+            m_menu[i]->setItemChecked(4, false);
         switch (m_menu[i]->exec(s_menuPos[i], 0) + i * 100) {
         case 0:
             procNew();
@@ -597,7 +592,8 @@ void VLOMainWindow::procTitleButtonClicked()
                 m_canvas->hideDotLampHouseWidget();
             } else if (gnCheckNum == 0) {
                 NK2MessageBox::warning(this, QString(""), tr(s_strNoObject.latin1()),
-                                       QString::null, QString::null, 0, -1);
+                                       QString::null, QString::null,
+                                       QString::null, 0, -1);
             } else if (gnCheckNum == 1) {
                 m_canvas->showDotLampHouseWidget();
                 m_menu[i]->setItemChecked(3, true);
@@ -609,7 +605,8 @@ void VLOMainWindow::procTitleButtonClicked()
                 m_canvas->hideWhiteScreenWidget();
             } else if (VLOWhiteScreen::s_iNum == 0) {
                 NK2MessageBox::warning(this, QString(""), tr(s_strNoScreen.latin1()),
-                                       QString::null, QString::null, 0, -1);
+                                       QString::null, QString::null,
+                                       QString::null, 0, -1);
             } else {
                 for (int n = 0; n < 10; n++)
                     if (gnRelateNum[n])
@@ -618,11 +615,11 @@ void VLOMainWindow::procTitleButtonClicked()
             }
             break;
         case 106: {
-            bool was = m_menu[1]->isItemChecked(6);
-            m_bAutoRun = !was;
-            m_canvas->setAutoRun(!was);
+            long on = !m_menu[1]->isItemChecked(6);
+            m_bAutoRun = on;
+            m_canvas->setAutoRun(on);
             m_canvas->stop();
-            if (!was && g_pSelectedOne && g_pSelectedOne->m_type == UT_BUTTON) {
+            if (on && g_pSelectedOne && g_pSelectedOne->getType() == UT_BUTTON) {
                 m_btn[4]->setEnabled(false);
                 m_btn[5]->setEnabled(false);
                 m_btn[6]->setEnabled(false);

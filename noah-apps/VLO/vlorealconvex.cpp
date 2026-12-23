@@ -42,11 +42,11 @@ VLORealConvex::~VLORealConvex()
 
 void VLORealConvex::modifyKernelObjects()
 {
-    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_ptEnd1.x(), m_ptEnd1.y()),
-                         VLOPoint(m_ptEnd2.x(), m_ptEnd2.y()), KLT_REFRACT, 0);
+    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_ptEnd1),
+                         VLOPoint(m_ptEnd2), KLT_REFRACT, 0);
     VLOKernel::modifyLine(*m_pChord, l1);
     *m_pChord = l1;
-    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
+    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_point1),
                          m_dRadius, m_dAngle1, m_dAngle2, KLT_ARC_REFRACT);
     VLOKernel::modifyLine(*m_pArc, l2);
     *m_pArc = l2;
@@ -55,11 +55,11 @@ void VLORealConvex::modifyKernelObjects()
 
 void VLORealConvex::addKernelObjects()
 {
-    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_ptEnd1.x(), m_ptEnd1.y()),
-                         VLOPoint(m_ptEnd2.x(), m_ptEnd2.y()), KLT_REFRACT, 0);
+    VLOKernelLineData l1(this, 1, m_dRefRatio, VLOPoint(m_ptEnd1),
+                         VLOPoint(m_ptEnd2), KLT_REFRACT, 0);
     VLOKernel::addLine(l1);
     *m_pChord = l1;
-    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_point1.x(), m_point1.y()),
+    VLOKernelLineData l2(this, 2, m_dRefRatio, VLOPoint(m_point1),
                          m_dRadius, m_dAngle1, m_dAngle2, KLT_ARC_REFRACT);
     VLOKernel::addLine(l2);
     *m_pArc = l2;

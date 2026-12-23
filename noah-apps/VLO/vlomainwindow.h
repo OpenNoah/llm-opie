@@ -65,7 +65,7 @@ private:
     bool procSave();
     bool saveCurrentFile();
     void procNew();
-    bool hasInstructor();
+    long hasInstructor();
     void procInstructor();
     void procOpen();
 

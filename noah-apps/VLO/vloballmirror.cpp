@@ -39,18 +39,15 @@ void VLOBallMirror::positionChanged(int dx, int dy)
 int VLOBallMirror::selectPart(int x, int y)
 {
     int len = CONTROL_RECT_SIDE_LEN;
-    QRect r1 = controlRect(m_ptEnd1, len);
-    if (x >= r1.left() && x <= r1.right() && y >= r1.top() && y <= r1.bottom()) {
+    if (vloInRect(controlRect(m_ptEnd1, len), x, y)) {
         m_iSelectPart = 1;
         return 1;
     }
-    QRect r2 = controlRect(m_ptEnd2, len);
-    if (x >= r2.left() && x <= r2.right() && y >= r2.top() && y <= r2.bottom()) {
+    if (vloInRect(controlRect(m_ptEnd2, len), x, y)) {
         m_iSelectPart = 2;
         return 1;
     }
-    QRect r3 = controlRect(m_ptMid, len);
-    if (x >= r3.left() && x <= r3.right() && y >= r3.top() && y <= r3.bottom()) {
+    if (vloInRect(controlRect(m_ptMid, len), x, y)) {
         m_iSelectPart = 3;
         return 1;
     }
@@ -72,14 +69,13 @@ QRect VLOBallMirror::tryToMoveSelectedPart(int dx, int dy)
 {
     QPoint pt;
     if (m_iSelectPart == 1)
-        pt = QPoint(dx + m_ptEnd1.x(), dy + m_ptEnd1.y());
+        pt = m_ptEnd1 + QPoint(dx, dy);
     else if (m_iSelectPart == 2)
-        pt = QPoint(dx + m_ptEnd2.x(), dy + m_ptEnd2.y());
+        pt = m_ptEnd2 + QPoint(dx, dy);
     else
         return QRect();
     double a = vloAngle(m_point1.x(), m_point1.y(), pt.x(), pt.y()) * (PI / 180);
-    pt.setX((int)(m_point1.x() + m_dRadius * cos(a)));
-    pt.setY((int)(m_point1.y() - m_dRadius * sin(a)));
+    pt = QPoint((int)(m_point1.x() + m_dRadius * cos(a)), (int)(m_point1.y() - m_dRadius * sin(a)));
     return controlRect(pt, CONTROL_RECT_SIDE_LEN);
 }
 
@@ -153,7 +149,9 @@ bool VLOBallMirror::containsPoint(int x, int y) const
     pa[0] = m_point1;
     pa[1] = QPoint(x1, y1);
     pa[2] = QPoint(x2, y2);
-    return !PtInRegion(pa, x, y);
+    if (!PtInRegion(pa, x, y))
+        return true;
+    return false;
 }
 
 /* Dragging an end turns the arc: the other end keeps the span. */
