@@ -17,6 +17,12 @@
 #include "parser.h"
 #include "dictquery.h"
 #include "dictengine.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pList)
+#else
+#define LIST_ROWS 8             /* the rows of the word list */
+#endif
 
 /* Looks text up (without surrounding blanks); the list starts at the found
    entry or the nearest one. */
@@ -144,7 +150,7 @@ void OXWordList::nextWord()
     m_pInput->clearFocus();
     Global::hideInputMethod();
     if (m_bFuzzy) {
-        if (m_row == 7) {
+        if (m_row == (LIST_ROWS - 1)) {
             fuzzySearchForewardOne();
         } else {
             m_row++;
@@ -157,7 +163,7 @@ void OXWordList::nextWord()
     } else {
         if (m_index + m_row >= m_count - 1)
             return;
-        if (m_row == 7) {
+        if (m_row == (LIST_ROWS - 1)) {
             m_index++;
             displayWordList(m_index);
         } else {
@@ -174,11 +180,11 @@ void OXWordList::nextPage()
     m_bNotFound = FALSE;
     m_pInput->clearFocus();
     Global::hideInputMethod();
-    if (m_count - 1 - m_index < 8)
+    if (m_count - 1 - m_index < LIST_ROWS)
         return;
-    if (m_count - 1 - m_index - m_row < 9)
+    if (m_count - 1 - m_index - m_row < LIST_ROWS + 1)
         m_row = 0;
-    m_index += 8;
+    m_index += LIST_ROWS;
     displayWordList(m_index);
     displayWordContent(m_index + m_row);
     m_pScrollBar->setValue(m_index + m_row);
@@ -187,7 +193,7 @@ void OXWordList::nextPage()
 
 void OXWordList::fuzzySearchForewardPage()
 {
-    if (m_pList->count() < 8)
+    if (m_pList->count() < LIST_ROWS)
         return;
     if (m_pFuzzy == 0) {
         printf("%s, no search context\n", __PRETTY_FUNCTION__);
@@ -197,7 +203,7 @@ void OXWordList::fuzzySearchForewardPage()
     m_pFuzzy->end = FALSE;
     m_pFuzzy->current = current;
     char word[128];
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < LIST_ROWS; i++) {
         memset(word, 0, sizeof(word));
         int index = OXFuzzySearchIndex(m_pFuzzy, 0, sizeof(word), word);
         m_index = index;
@@ -211,7 +217,7 @@ void OXWordList::fuzzySearchForewardPage()
         }
         if (i == 0) {
             m_pList->clear();
-            m_fuzzyValue += 8;
+            m_fuzzyValue += LIST_ROWS;
         }
         if (index != -1)
             m_pList->insertItem(index, m_pParser->ParseHeadword(word), -1);
@@ -225,8 +231,8 @@ void OXWordList::fuzzySearchForewardPage()
 void OXWordList::prevPage()
 {
     m_bNotFound = FALSE;
-    if (m_index >= 8) {
-        m_index -= 8;
+    if (m_index >= LIST_ROWS) {
+        m_index -= LIST_ROWS;
     } else {
         if (m_index == 0)
             m_row = 0;
@@ -271,9 +277,9 @@ void OXWordList::displayWordContent(unsigned int index)
 /* The 8 headwords from index on (128 bytes each, GBK). */
 void OXWordList::displayWordList(unsigned int index)
 {
-    char *list = (char *)malloc(0x400);
-    memset(list, 0, 0x400);
-    int n = OXGetWordListByIndex(index, 8, list, 0x400);
+    char *list = (char *)malloc(LIST_ROWS * 0x80);
+    memset(list, 0, LIST_ROWS * 0x80);
+    int n = OXGetWordListByIndex(index, LIST_ROWS, list, LIST_ROWS * 0x80);
     char *word = (char *)malloc(0x80);
     m_pList->clear();
     for (unsigned short i = 0; i != n; i++) {
@@ -308,7 +314,7 @@ void OXWordList::fuzzySearchForewardOne()
     if (index == -1)
         return;
     printf("===leon:find next fuzzy match, index = %d\n", index);
-    if (m_pList->count() >= 8)
+    if (m_pList->count() >= LIST_ROWS)
         m_pList->removeItem(0);
     m_pList->insertItem(index, m_pParser->ParseHeadword(word), -1);
     m_pList->setSelected(m_pList->count() - 1, TRUE);
@@ -335,7 +341,7 @@ void OXWordList::fuzzySearchBackwardOne()
     m_index = index;
     if (index == -1)
         return;
-    if (m_pList->count() >= 8)
+    if (m_pList->count() >= LIST_ROWS)
         m_pList->removeItem(m_pList->count() - 1);
     m_pList->insertItem(index, m_pParser->ParseHeadword(word), -1);
     m_pList->setSelected(0, TRUE);
@@ -382,13 +388,13 @@ void OXWordList::fuzzySearchBackwardPage()
     m_pFuzzy->end = FALSE;
     if (current > m_pFuzzy->first) {
         char word[128];
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < LIST_ROWS; i++) {
             memset(word, 0, sizeof(word));
             int index = OXFuzzySearchIndex(m_pFuzzy, 1, sizeof(word), word);
             m_index = index;
             if (index == -1)
                 break;
-            if (m_pList->count() >= 8) {
+            if (m_pList->count() >= LIST_ROWS) {
                 m_pList->removeItem(m_pList->count() - 1);
                 m_fuzzyValue--;
             }
@@ -414,7 +420,7 @@ void OXWordList::doFuzzySearch(const QString &text)
     FuzzySearchInit(text.ascii(), m_pFuzzy);
     m_pList->clear();
     char word[128];
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < LIST_ROWS; i++) {
         memset(word, 0, sizeof(word));
         int index = OXFuzzySearchIndex(m_pFuzzy, 0, sizeof(word), word);
         if (i == 0)
@@ -477,7 +483,7 @@ int OXWordList::IsSubString(QString input, QString headword)
 /* Scrolling within the shown page changes nothing. */
 void OXWordList::procValueChanged(int value)
 {
-    if ((unsigned int)value < m_index + 8 && m_index <= (unsigned int)value)
+    if ((unsigned int)value < m_index + LIST_ROWS && m_index <= (unsigned int)value)
         return;
     if ((unsigned int)(value + m_row) >= m_count)
         m_row = 0;
@@ -614,7 +620,7 @@ OXWordList::OXWordList(QWidget *parent, const char *name, WFlags f, bool hasTask
     m_pScrollBar->setMinValue(0);
     m_pScrollBar->setMaxValue(m_count - 1);
     m_pScrollBar->setLineStep(1);
-    m_pScrollBar->setPageStep(8);
+    m_pScrollBar->setPageStep(LIST_ROWS);
     connect(m_pScrollBar, SIGNAL(sliderReleased()), this, SLOT(procSliderReleased()));
     connect(m_pScrollBar, SIGNAL(nextLine()), this, SLOT(procNextLine()));
     connect(m_pScrollBar, SIGNAL(prevLine()), this, SLOT(procPrevLine()));
@@ -646,3 +652,46 @@ OXWordList::OXWordList(QWidget *parent, const char *name, WFlags f, bool hasTask
     move(-1, -1);
     show();
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void OXWordList::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pList || !noahRowsChanged(m_pList))
+        return;
+    const int n = LIST_ROWS;
+    m_pScrollBar->setPageStep(n);
+    if (m_bFuzzy) {
+        if (!m_pFuzzy || m_pList->count() == 0)
+            return;
+        const bool atLast = (int)m_index == m_pList->ID(m_pList->item(m_pList->count() - 1));
+        for (; m_row >= n; m_row--)
+            m_pList->removeItem(0);
+        while ((int)m_pList->count() > n)
+            m_pList->removeItem(m_pList->count() - 1);
+        while ((int)m_pList->count() < n) {
+            char word[128];
+            memset(word, 0, sizeof(word));
+            m_pFuzzy->end = FALSE;
+            m_pFuzzy->current = m_pList->ID(m_pList->item(m_pList->count() - 1));
+            int index = OXFuzzySearchIndex(m_pFuzzy, 0, sizeof(word), word);
+            if (m_pFuzzy->end || index == -1)
+                break;
+            m_pList->insertItem(index, m_pParser->ParseHeadword(word), -1);
+        }
+        if (atLast)     /* the last match found */
+            m_index = m_pList->ID(m_pList->item(m_pList->count() - 1));
+        m_pList->setSelected(m_row, TRUE);
+        return;
+    }
+    if (m_row >= n) {
+        m_index += m_row - n + 1;
+        m_row = n - 1;
+    }
+    displayWordList(m_index);
+    m_pScrollBar->setValue(m_index + m_row);
+    m_pList->setSelected(m_row, TRUE);
+}
+#endif
