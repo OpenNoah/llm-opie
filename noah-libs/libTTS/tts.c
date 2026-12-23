@@ -141,10 +141,6 @@ int TTS_PlaySound(TTSParam *param, const char *text)
 {
     int language, role, speed, pitch, ret;
 
-#ifdef NOAH_HOST_PORT       /* no speech engine */
-    noahCNotSupported();
-    return 3;
-#endif
     if (!hiTTS)
         return 1;
     if (AiTTS_GetState(hiTTS) == AITTS_SPEAKING)
@@ -171,10 +167,6 @@ int TTS_PlaySoundAdd(TTSParam *param, const char *text)
 {
     int language, role, speed, pitch, ret;
 
-#ifdef NOAH_HOST_PORT       /* no speech engine */
-    noahCNotSupported();
-    return 3;
-#endif
     if (!hiTTS)
         return 1;
     if (AiTTS_GetState(hiTTS) == AITTS_SPEAKING)

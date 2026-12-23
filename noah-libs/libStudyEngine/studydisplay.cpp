@@ -182,10 +182,6 @@ void StudyDisplay::procTranslate()
 
 void StudyDisplay::proSelTextTTS()
 {
-#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
-    noahNotSupported();
-    return;
-#endif
     soundTTS(m_selected, 0);
 }
 

@@ -155,10 +155,6 @@ void CBDisplay::procTranslate()
 
 void CBDisplay::proSelTextTTS()
 {
-#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
-    noahNotSupported(this);
-    return;
-#endif
     if (g_KS_ptGlobalVar->ttsReady)
         soundTTS(m_selected, 0);
 }

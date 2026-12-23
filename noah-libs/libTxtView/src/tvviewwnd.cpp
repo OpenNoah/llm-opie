@@ -234,6 +234,20 @@ void TVViewWnd::procPageDownClicked()
 
 void TVViewWnd::timerEvent(QTimerEvent *e)
 {
+#ifdef NOAH_HOST_PORT
+    if (m_readTimer && e->timerId() == m_readTimer) {
+        if (TTS_GetCurrentState() == 1)
+            return;
+        const uint next = m_curLine + m_pageLines;
+        if (next >= m_lines.size()) {
+            stopTTS();
+            return;
+        }
+        setCurrentLine(next);
+        readPage();
+        return;
+    }
+#endif
     if (e->timerId() != m_timerId) {
         NMQDialog::timerEvent(e);
         return;
@@ -298,6 +312,16 @@ void TVViewWnd::procTTSClicked()
         stopTTS();
         return;
     }
+#ifdef NOAH_HOST_PORT
+    if (m_lines.empty())
+        return;
+    m_ttsRunning = TRUE;
+    m_readPos = m_lines.at(m_curLine);
+    readPage();
+    if (m_ttsRunning)
+        m_readTimer = startTimer(50);
+    return;
+#endif
     if (TTS_PlaySound(&m_playMode, ",") == 3) {
         TVMsgWnd::showWindow(tr("audio is busy!"), 2000, this);
         return;
@@ -420,6 +444,10 @@ void TVViewWnd::iniMember()
     m_fullScreen = FALSE;
     m_ttsRunning = FALSE;
     m_ttsStop = FALSE;
+#ifdef NOAH_HOST_PORT
+    m_readTimer = 0;
+    m_readPos = 0;
+#endif
     m_curLine = 0;
     m_lastLine = 0;
     m_selStart = -1;
@@ -850,6 +878,14 @@ void TVViewWnd::stopTTS()
 {
     if (!m_ttsRunning)
         return;
+#ifdef NOAH_HOST_PORT
+    if (m_readTimer)
+        killTimer(m_readTimer);
+    m_readTimer = 0;
+    m_ttsRunning = FALSE;
+    TTS_PlayStop();
+    return;
+#endif
     m_ttsStop = TRUE;
     TTS_PlayStop();
     int n = 0;
@@ -1001,6 +1037,49 @@ void TVViewWnd::init()
     m_selStart = -1;
     m_selEnd = -1;
 }
+
+#ifdef NOAH_HOST_PORT
+extern "C" void TTS_Preload(const char *text);      // the host's libTTS
+
+/* Host builds read on a timer: the vendor's thread turns the pages, which
+   the GUI does not survive for long.  A sentence is read to its end before
+   the page is turned. */
+
+/* The text from pos to the end of the page starting at line, and of the
+   sentence there; pos moves behind it. */
+QString TVViewWnd::readingText(uint &pos, uint line)
+{
+    uint last = line + m_pageLines;
+    uint end = last < m_lines.size() ? m_lines.at(last) : m_text.length();
+    if (end < m_text.length() && end > pos) {
+        const QString stops = QString(".!?;\n") + QChar(0x3002) + QChar(0xff01) + QChar(0xff1f)
+                              + QChar(0xff1b) + QChar(0x2026);
+        for (uint i = end - 1; i < m_text.length() && i < end + 300; i++) {
+            if (stops.find(m_text[(int)i]) >= 0) {
+                end = i + 1;
+                break;
+            }
+        }
+    }
+    if (end <= pos)
+        return QString("");
+    QString text = m_text.mid(pos, end - pos);
+    pos = end;
+    return text;
+}
+
+void TVViewWnd::readPage()
+{
+    QTextCodec *gbk = QTextCodec::codecForName("GBK");
+    if (TTS_PlaySound(&m_playMode, gbk->fromUnicode(readingText(m_readPos, m_curLine)).data())) {
+        stopTTS();
+        return;
+    }
+    uint pos = m_readPos;
+    if (m_curLine + m_pageLines < m_lines.size())
+        TTS_Preload(gbk->fromUnicode(readingText(pos, m_curLine + m_pageLines)).data());
+}
+#endif
 
 void TVViewWnd::startTTS()
 {

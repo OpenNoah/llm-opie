@@ -126,10 +126,6 @@ void NECDetailWnd::procSoundPressed()
 
 void NECDetailWnd::procTtsPressed()
 {
-#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
-    noahNotSupported();
-    return;
-#endif
     if (TTS_GetCurrentState() == 1)
         stopTTS();
     else
@@ -331,10 +327,6 @@ void NECDetailWnd::procSelTextSouci()
 
 void NECDetailWnd::procSelTextTTS()
 {
-#ifdef NOAH_HOST_PORT
-    noahNotSupported();
-    return;
-#endif
     Tts(QTextCodec::codecForName("gbk")->fromUnicode(s_selText).data());
 }
 

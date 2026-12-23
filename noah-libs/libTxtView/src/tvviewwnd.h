@@ -105,6 +105,10 @@ protected:
     void freshBottomBar();
     void setBottomBarState();
     void stopTTS();
+#ifdef NOAH_HOST_PORT
+    QString readingText(uint &pos, uint line);
+    void readPage();
+#endif
     // The text between two points of the screen: returns 0 and the first and last
     // index in *start and *end (widened to whole words), or -1. word is not used.
     int indexBetween2Point(QPoint &p1, QPoint &p2, long *start, long *end, bool word);
@@ -136,6 +140,10 @@ private:
     bool          m_fullScreen;
     bool          m_ttsRunning;
     bool          m_ttsStop;        // stopTTS asks the reading thread to stop
+#ifdef NOAH_HOST_PORT
+    int           m_readTimer;      // instead of the reading thread
+    uint          m_readPos;        // the first character not read yet
+#endif
     QStringList   m_keywords;
     uint          m_maxKeyLen;
     QString       m_findText;

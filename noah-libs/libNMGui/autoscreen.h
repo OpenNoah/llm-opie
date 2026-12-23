@@ -46,6 +46,10 @@ public slots:
 
 private:
     QString getVisibleTxt( QPoint start );
+#ifdef NOAH_HOST_PORT
+    QString getVisibleTxt( QPoint start, int contentsY );
+    void preloadNext();
+#endif
 
     NMQTextView *m_view;            /* +0x24 */
     QPoint m_end;                   /* +0x28 the end of the text spoken so far
