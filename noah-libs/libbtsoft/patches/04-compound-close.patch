@@ -1,0 +1,11 @@
+--- a/CLucene/index/CompoundFile.cpp
++++ b/CLucene/index/CompoundFile.cpp
+@@ -105,7 +105,7 @@
+       SCOPED_LOCK_MUTEX(closeLock);
+       
+       entries.clear();
+-      stream->close();
++      // no stream->close(): ZIPIndexInput's destructor closes the file
+       _CLDELETE(stream);
+   }
+ }

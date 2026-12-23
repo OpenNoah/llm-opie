@@ -1,0 +1,59 @@
+--- a/CLucene/search/Hits.cpp
++++ b/CLucene/search/Hits.cpp
+@@ -67,7 +67,8 @@
+     *
+     * @memory Memory belongs to the hits object. Don't delete the return value.
+     */
+-	Document& Hits::doc(const int32_t n){
++	// The number in the document's field "docNu" (index of the topic in the pack).
++	int32_t Hits::doc(const int32_t n){
+ 		HitDoc* hitDoc = getHitDoc(n);
+ 
+ 		// Update LRU cache of documents
+@@ -84,7 +85,15 @@
+ 		if (hitDoc->doc == NULL)
+ 			hitDoc->doc = searcher->doc(hitDoc->id);	  // cache miss: read document
+ 
+-		return *hitDoc->doc;
++		int number = 0;
++		char buf[12];
++		const TCHAR* text = hitDoc->doc->get(_T("docNu"));
++		int i = 0;
++		while (*text != 0)
++			buf[i++] = *text++;
++		buf[i] = 0;
++		sscanf(buf, "%d", &number);
++		return number;
+ 	}
+ 
+ 	/** Returns the id for the nth document in this set. */
+--- a/CLucene/search/SearchHeader.h
++++ b/CLucene/search/SearchHeader.h
+@@ -184,7 +184,7 @@
+ 		// Returns the total number of hits available in this set. 
+ 		int32_t length() const;
+ 	    
+-		CL_NS(document)::Document& doc(const int32_t n);
++		int32_t doc(const int32_t n);
+ 	      
+ 		int32_t id (const int32_t n);
+ 	    
+--- a/CLucene/search/Scorer.h
++++ b/CLucene/search/Scorer.h
+@@ -30,8 +30,15 @@
+ 
+       /** Scores all documents and passes them to a collector. */
+       void score(HitCollector* hc) {
++         // Stops after 10001 documents.
++         int32_t n = 0;
+          while (next()) {
+-            hc->collect(doc(), score());
++            int32_t d = doc();
++            float s = score();
++            hc->collect(d, s);
++            if (n == 10000)
++               break;
++            n++;
+          }
+       }
+ 

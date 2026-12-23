@@ -1,0 +1,8 @@
+objs/
+host/
+libbtsoft.so
+tests/btsearch.mips
+tests/btsearch.host
+dynamic.*
+exports.*
+imports.*

@@ -1,0 +1,434 @@
+--- a/CLucene/CLConfig.h
++++ b/CLucene/CLConfig.h
+@@ -307,7 +307,7 @@
+ //By adjusting this value, you can greatly improve the performance of searching
+ //and especially indexing. Default is 255, but smaller numbers will decrease
+ //the amount of memory used as well as increasing the speed.
+-#define  LUCENE_MAX_WORD_LEN 255
++#define  LUCENE_MAX_WORD_LEN 900
+ //Maximum length of a token word. 
+ //Should be the same or more than LUCENE_MAX_WORD_LEN
+ //if not defined, then no token limit, but may be slower
+--- a/CLucene/analysis/Analyzers.cpp
++++ b/CLucene/analysis/Analyzers.cpp
+@@ -139,11 +139,8 @@
+ 
+ TCHAR* StopAnalyzer::ENGLISH_STOP_WORDS[]  = 
+ {
+-	_T("a"), _T("an"), _T("and"), _T("are"), _T("as"), _T("at"), _T("be"), _T("but"), _T("by"),
+-	_T("for"), _T("if"), _T("in"), _T("into"), _T("is"), _T("it"),
+-	_T("no"), _T("not"), _T("of"), _T("on"), _T("or"), _T("s"), _T("such"),
+-	_T("t"), _T("that"), _T("the"), _T("their"), _T("then"), _T("there"), _T("these"),
+-	_T("they"), _T("this"), _T("to"), _T("was"), _T("will"), _T("with"), NULL
++	// no stop words: the packs' indexes have "the", "of" etc.
++	_T("xxxx"), _T("vvvv"), _T("FFFF"), NULL
+ };
+ 
+ PerFieldAnalyzerWrapper::PerFieldAnalyzerWrapper(Analyzer* defaultAnalyzer):
+--- a/CLucene/analysis/standard/StandardTokenizer.cpp
++++ b/CLucene/analysis/standard/StandardTokenizer.cpp
+@@ -7,24 +7,59 @@
+ 
+   /* A bunch of shortcut macros, many of which make assumptions about variable
+   ** names.  These macros enhance readability, not just convenience! */
+-  #define EOS           (rd->Eos())
++  #define EOS           (ch==-1 || rd->Eos())
+   #define SPACE         (_istspace((TCHAR)ch) != 0)
+   #define ALPHA         (_istalpha((TCHAR)ch) != 0)
+   #define ALNUM         (_istalnum(ch) != 0)
+   #define DIGIT         (_istdigit(ch) != 0)
+   #define UNDERSCORE    (ch == '_')
++  
++  /* Characters that are tokens by themselves: +-, =, | and the CJK ranges (without
++  ** Hangul syllables; full-width forms from U+FF0E on are here). */
++  #define _CJK			(  ch==0xb1 || ch=='=' || ch=='|' || \
++  						   (ch>=0x3040 && ch<=0x318f) || \
++  						   (ch>=0x3300 && ch<=0x337f) || \
++  						   (ch>=0x3400 && ch<=0x3d2d) || \
++  						   (ch>=0x4e00 && ch<=0x9fff) || \
++  						   (ch>=0xf900 && ch<=0xfaff) || \
++  						   (ch>=0xff0e && ch<=0xffff) )
++
++  /* Punctuation: skipped, ends a word. */
++  #define PUNCT			(  (ch>='!' && ch<='%') || ch=='\'' || ch==',' || ch==':' || ch=='?' || \
++  						   ch=='@' || ch=='^' || ch=='`' || ch==';' || ch=='~' )
++
++  /* Characters of a word: letters and digits of most scripts, and the signs of formulas. */
++  #define WORDCHAR		(  ch==0xd7 || ch==0xf7 || ch==0xff0d || ch==0xff0b || \
++  						   (ch>=0x660 && ch<=0x669) || (ch>=0x6f0 && ch<=0x6f9) || \
++  						   (ch>=0x966 && ch<=0x96f) || (ch>=0x9e6 && ch<=0x9ef) || \
++  						   (ch>=0xa66 && ch<=0xa6f) || (ch>=0xae6 && ch<=0xaef) || \
++  						   (ch>=0xb66 && ch<=0xb6f) || (ch>=0xbe7 && ch<=0xbef) || \
++  						   (ch>=0xc66 && ch<=0xc6f) || (ch>=0xce6 && ch<=0xcef) || \
++  						   (ch>=0xd66 && ch<=0xd6f) || (ch>=0xe50 && ch<=0xe59) || \
++  						   (ch>=0xed0 && ch<=0xed9) || (ch>=0x1040 && ch<=0x1049) || \
++  						   ch=='-' || ch=='<' || ch=='>' || ch=='&' || ch=='_' || ch==0xb0 || ch==0xb1 || \
++  						   (ch>=0x3b1 && ch<=0x3c1) || (ch>=0x3c3 && ch<=0x3c9) || \
++  						   ch==0x2103 || ch==0x2208 || ch==0x221d || ch==0x221e || ch==0x2220 || \
++  						   ch==0x2225 || ch==0x2229 || ch==0x222a || ch==0x2234 || ch==0x2235 || \
++  						   ch==0x223d || ch==0x2248 || ch==0x224c || ch==0x2260 || ch==0x2261 || \
++  						   ch==0x2264 || ch==0x2265 || ch==0x2299 || ch==0x22a5 || ch==0x25b3 || \
++  						   ch==0xff0f || ch==0xff1c || ch==0xff1d || ch==0xff1e || ch=='}' || \
++  						   (ch>='(' && ch<='+') || (ch>='/' && ch<='9') || (ch>='A' && ch<=']') || \
++  						   (ch>='a' && ch<='{') || (ch>=0xc0 && ch<=0xd6) || (ch>=0xd8 && ch<=0xf6) || \
++  						   (ch>=0xf8 && ch<=0xff) || (ch>=0x100 && ch<=0x1fff) || ch=='.' )
+ 
++  
+   #define DASH          (ch == '-')
+   #define NEGATIVE_SIGN_ DASH
+-  #define POSITIVE_SIGN_ (ch == '+')
+-  #define SIGN          (NEGATIVE_SIGN_ || POSITIVE_SIGN_)
++  //#define POSITIVE_SIGN_ (ch == '+')
++  //#define SIGN          (NEGATIVE_SIGN_ || POSITIVE_SIGN_)
+ 
+   #define DOT             (ch == '.')
+   #define DECIMAL         DOT
+ 
+ 
+   //freebsd seems to have a problem with defines over multiple lines, so this has to be one long line
+-  #define _CONSUME_AS_LONG_AS(conditionFails) while (!EOS) { ch = readChar(); if (!(conditionFails) || str.len >= LUCENE_MAX_WORD_LEN) { break; } str.appendChar(ch);}
++  #define _CONSUME_AS_LONG_AS(conditionFails) while (true) { ch = readChar(); if (ch==-1 || (!(conditionFails) || str.len >= LUCENE_MAX_WORD_LEN)) { break; } str.appendChar(ch);}
+ 
+   #define CONSUME_ALPHAS _CONSUME_AS_LONG_AS(ALPHA)
+ 
+@@ -34,7 +69,11 @@
+   ** that's not an ALNUM or UNDERSCORE can be considered not to break the
+   ** span.  Callers should pass false if only ALNUM/UNDERSCORE are acceptable. */
+   #define CONSUME_WORD                  _CONSUME_AS_LONG_AS(ALNUM || UNDERSCORE)
+-  #define CONSUME_WORD_OR(otherMatches) _CONSUME_AS_LONG_AS(ALNUM || UNDERSCORE || (otherMatches))
++  
++  /*
++  ** Consume CJK characters
++  */
++  #define CONSUME_CJK                   _CONSUME_AS_LONG_AS(_CJK)
+ 
+ 
+   /* It is considered that "nothing of value" has been read if:
+@@ -51,7 +90,7 @@
+   ** length indicator and move the terminator back by one character. */
+   #define SHAVE_RIGHTMOST(sb) (sb.getBuffer()[--sb.len] = '\0')
+ 
+-  #define REMOVE_TRAILING_CHARS(sb, charMatchesCondition) { TCHAR* sbBuf = sb.getBuffer(); for (int32_t i = sb.len-1; i >= 0; i--) { TCHAR c = sbBuf[i]; if (charMatchesCondition) { sbBuf[--sb.len] = '\0'; } else {break;}}}
++  //#define REMOVE_TRAILING_CHARS(sb, charMatchesCondition) { TCHAR* sbBuf = sb.getBuffer(); for (int32_t i = sb.len-1; i >= 0; i--) { TCHAR c = sbBuf[i]; if (charMatchesCondition) { sbBuf[--sb.len] = '\0'; } else {break;}}}
+ 
+   /* Does StringBuffer sb contain any of the characters in string ofThese? */
+   #define CONTAINS_ANY(sb, ofThese) (_tcscspn(sb.getBuffer(), _T(ofThese)) != static_cast<size_t>(sb.len))
+@@ -62,7 +101,8 @@
+     /* rdPos is zero-based.  It starts at -1, and will advance to the first
+     ** position when readChar() is first called. */
+     rdPos(-1),
+-    tokenStart(-1)
++    tokenStart(-1),
++    bufferLen(0)
+   {
+   }
+ 
+@@ -70,12 +110,11 @@
+     _CLDELETE(rd);
+   }
+ 
+-  TCHAR StandardTokenizer::readChar() {
+-    TCHAR ch = rd->GetNext();
++  int StandardTokenizer::readChar() {
+     /* Increment by 1 because we're speaking in terms of characters, not
+     ** necessarily bytes: */
+     rdPos++;
+-    return ch;
++    return rd->GetNext();
+   }
+ 
+   void StandardTokenizer::unReadChar() {
+@@ -97,30 +136,27 @@
+     return _CLNEW Token(text, tokenStart, tokenStart+tokenLength, tokenImage[tokenCode]);
+   }*/
+ 
++  // Differs from the vendor's code in the placement of one shared tail (5 lines).
+   bool StandardTokenizer::next(Token* t) {
++    int ch=0;
+     while (!EOS) {
+-      TCHAR ch = readChar();
++      ch = readChar();
+ 
+-	  if ( ch == 0 ){
+-		continue;
+-	  } else if (SPACE) {
++      if (ch == 0 || ch == -1) {
+         continue;
+-      } else if (ALPHA || UNDERSCORE) {
+-        tokenStart = rdPos;
+-        return ReadAlphaNum(ch,t);
+-      } else if (DIGIT || NEGATIVE_SIGN_ || DECIMAL) {
+-        tokenStart = rdPos;
+-        /* ReadNumber returns NULL if it fails to extract a valid number; in
+-        ** that case, we just continue. */
+-        if (ReadNumber(NULL, ch,t))
+-          return true;
+-      }else if (((TCHAR)ch>>8)&&((TCHAR)ch>=0xa0)){//add by Fox_Hawk
+-		  //todo: this is new code...
+-		  t->growBuffer(LUCENE_MAX_WORD_LEN);//make sure token can hold the next word
+-		  StringBuffer str(t->_termText,t->bufferLength(),true); //use stringbuffer to read data onto the termText
+-		  str.appendChar(ch);
+-		  setToken(t,&str, CL_NS2(analysis,standard)::ALPHANUM);
+-	  }
++      } else if (SPACE || PUNCT) {
++        continue;
++      } else if (WORDCHAR || _CJK) {
++        if (_CJK) {
++          tokenStart = rdPos;
++          if (ReadCJK(ch,t))
++            return true;
++        } else if (WORDCHAR) {
++          tokenStart = rdPos;
++          if (ReadAlphaNum(ch,t))
++            return true;
++        }
++      }
+     }
+     return false;
+   }
+@@ -131,7 +167,7 @@
+     ** numeric segments.  For example, in the HOST "192.168.1.3", "192.168" is
+     ** a complete number, but this function will recurse to read the "1.3",
+     ** generating a single HOST token "192.168.1.3". */
+-    t->growBuffer(LUCENE_MAX_WORD_LEN);//make sure token can hold the next word
++    t->growBuffer(LUCENE_MAX_WORD_LEN+1);//make sure token can hold the next word
+     StringBuffer str(t->_termText,t->bufferLength(),true); //use stringbuffer to read data onto the termText
+     TokenTypes tokenType;
+     bool decExhausted;
+@@ -144,7 +180,7 @@
+       decExhausted = (prev == '.');
+     }
+ 	if (  str.len >= LUCENE_MAX_WORD_LEN ){
+-		//todo: if a number is too long, i would say there is no point
++		//if a number is too long, i would say there is no point
+ 		//storing it, because its going to be the wrong number anyway?
+ 		//what do people think?
+ 		return false; 
+@@ -152,7 +188,7 @@
+     str.appendChar(prev);
+ 
+     const bool signExhausted = (prev == '-');
+-    TCHAR ch = prev;
++    int ch = prev;
+ 
+     CONSUME_DIGITS;
+ 
+@@ -179,7 +215,7 @@
+     if (!EOS) {
+       if (DECIMAL) {
+ 		if (  str.len >= LUCENE_MAX_WORD_LEN )
+-			return false;//todo: read above for rationale
++			return false; //read above for rationale
+         str.appendChar(ch);
+       } else {
+         unReadChar();
+@@ -215,34 +251,64 @@
+   }
+ 
+   bool StandardTokenizer::ReadAlphaNum(const TCHAR prev, Token* t) {
+-    t->growBuffer(LUCENE_MAX_WORD_LEN);//make sure token can hold the next word
++    t->growBuffer(LUCENE_MAX_WORD_LEN+1);//make sure token can hold the next word
+     StringBuffer str(t->_termText,t->bufferLength(),true); //use stringbuffer to read data onto the termText
+ 	if (  str.len < LUCENE_MAX_WORD_LEN ){
+-		str.appendChar(prev);
+-		TCHAR ch = prev;
+-
+-		CONSUME_WORD;
+-		if (!EOS && str.len < LUCENE_MAX_WORD_LEN-1 ) { //still have space for 1 more character?
+-			switch(ch) { /* What follows the first alphanum segment? */
+-				case '.':
+-					str.appendChar('.');
+-					return ReadDotted(&str, CL_NS2(analysis,standard)::UNKNOWN,t);
+-				case '\'':
+-					str.appendChar('\'');
+-					return ReadApostrophe(&str,t);
+-				case '@':
+-					str.appendChar('@');
+-					return ReadAt(&str,t);
+-				case '&':
+-					str.appendChar('&');
+-					return ReadCompany(&str,t);
+-				/* default: fall through to end of this function. */
++		int ch = prev;
++		if (ch != '.' && ch != ';')		// a leading dot is dropped
++			str.appendChar(ch);
++		int last = ch;
++
++		while (!EOS) {
++			ch = readChar();
++			if (ch==-1 || SPACE || _CJK || PUNCT || !WORDCHAR || str.len >= LUCENE_MAX_WORD_LEN) {
++				unReadChar();
++				break;
++			}
++			/* The index has decimal points as "dot": 1.5 is 1dot5. */
++			if (last>='0' && last<='9' && ch=='.') {
++				str.appendChar('d');
++				str.appendChar('o');
++				str.appendChar('t');
++				continue;
+ 			}
++			/* The dot after a letter ends the word. */
++			if (((last>='A' && last<='Z') || (last>='a' && last<='z')) && ch=='.')
++				break;
++			str.appendChar(ch);
++			last = ch;
++		}
++		if (!EOS) {		// nothing left here, but the vendor's code has the test
+ 		}
+ 	}
+ 	return setToken(t,&str,CL_NS2(analysis,standard)::ALPHANUM);
+   }
+ 
++  bool StandardTokenizer::ReadNumENG(const TCHAR prev, Token* t) {
++    int ch = prev;
++    buffer[bufferLen++] = ch;
++    while (!EOS) {
++      ch = readChar();
++      if (ch==-1 || bufferLen >= LUCENE_MAX_WORD_LEN)
++        break;
++      buffer[bufferLen++] = ch;
++    }
++    buffer[bufferLen] = 0;
++    StringBuffer str(buffer,LUCENE_MAX_WORD_LEN,true);
++    setToken(t,&str,CL_NS2(analysis,standard)::UNKNOWN);
++    bufferLen = 0;
++    return true;
++  }
++
++  bool StandardTokenizer::ReadCJK(const TCHAR prev, Token* t) {
++    t->growBuffer(LUCENE_MAX_WORD_LEN+1);//make sure token can hold the next word
++    StringBuffer str(t->_termText,t->bufferLength(),true); //use stringbuffer to read data onto the termText
++	if ( str.len < LUCENE_MAX_WORD_LEN ){
++		str.appendChar(prev);
++	}
++	return setToken(t,&str,CL_NS2(analysis,standard)::CJK);
++  }
++
+   bool StandardTokenizer::ReadDotted(StringBuffer* _str, TokenTypes forcedType, Token* t) {
+     const int32_t specialCharPos = rdPos;
+ 	StringBuffer& str=*_str;
+@@ -251,7 +317,7 @@
+     ** Even though hosts, e-mail addresses, etc., could have a dotted-segment
+     ** that begins with a dot or a dash, it's far more common in source text
+     ** for a pattern like "abc.--def" to be intended as two tokens. */
+-    TCHAR ch = rd->Peek();
++    int ch = rd->Peek();
+     if (!(DOT || DASH)) {
+       bool prevWasDot;
+       bool prevWasDash;
+@@ -263,11 +329,12 @@
+         prevWasDash = RIGHTMOST(str) == '-';
+       }
+       while (!EOS && str.len < LUCENE_MAX_WORD_LEN-1 ) {
+-        ch = readChar();
++        const int c = readChar();
++        ch = c;
+         const bool dot = ch == '.';
+         const bool dash = ch == '-';
+ 
+-        if (!(ALNUM || UNDERSCORE || dot || dash)) {
++        if (!(ALNUM || UNDERSCORE || dot || dash) || _CJK) {
+           break;
+         }
+         /* Multiple dots or dashes in succession end the token.
+@@ -300,7 +367,7 @@
+     ** is guarded within a block to prevent its use during or after the calls
+     ** that would potentially invalidate it. */
+     { /* Begin block-guard of strBuf */
+-    TCHAR* strBuf = str.getBuffer();
++    const TCHAR* strBuf = str.getBuffer();
+ 
+     bool rightmostIsDot = RIGHTMOST_IS(str, '.');
+     if (CONSUMED_NOTHING_OF_VALUE) {
+@@ -359,7 +426,7 @@
+ 
+     TokenTypes tokenType = CL_NS2(analysis,standard)::APOSTROPHE;
+     const int32_t specialCharPos = rdPos;
+-    TCHAR ch=0;
++    int ch=0;
+ 
+     CONSUME_ALPHAS;
+     if (RIGHTMOST_IS(str, '\'') || CONSUMED_NOTHING_OF_VALUE) {
+@@ -376,7 +443,7 @@
+   }
+ 
+   bool StandardTokenizer::ReadAt(StringBuffer* str, Token* t) {
+-    bool ret = ReadDotted(str, CL_NS2(analysis,standard)::EMAIL,t);
++    ReadDotted(str, CL_NS2(analysis,standard)::EMAIL,t);
+     /* JLucene grammar indicates dots/digits not allowed in company name: */
+     if (!CONTAINS_ANY((*str), ".0123456789")) {
+ 		setToken(t,str,CL_NS2(analysis,standard)::COMPANY);
+@@ -387,7 +454,7 @@
+   bool StandardTokenizer::ReadCompany(StringBuffer* _str, Token* t) {
+     StringBuffer& str = *_str;
+     const int32_t specialCharPos = rdPos;
+-    TCHAR ch=0;
++    int ch=0;
+ 
+     CONSUME_WORD;
+     if (CONSUMED_NOTHING_OF_VALUE) {
+--- a/CLucene/analysis/standard/StandardTokenizer.h
++++ b/CLucene/analysis/standard/StandardTokenizer.h
+@@ -17,12 +17,18 @@
+ 
+   // This should be a good tokenizer for most European-language documents.
+   class StandardTokenizer: public Tokenizer {
++	public:
++		CL_NS(util)::FastCharStream* rd;
+   private:
+     int32_t rdPos;
+     int32_t tokenStart;
+ 
++    // The text of ReadNumENG().
++    TCHAR buffer[LUCENE_MAX_WORD_LEN+1];
++    int32_t bufferLen;
++
+     // Advance by one character, incrementing rdPos and returning the character.
+-    TCHAR readChar();
++    int readChar();
+     // Retreat by one character, decrementing rdPos.
+     void unReadChar();
+ 
+@@ -33,7 +39,6 @@
+     bool ReadDotted(CL_NS(util)::StringBuffer* str, TokenTypes forcedType,Token* t);
+ 
+   public:
+-	CL_NS(util)::FastCharStream* rd;
+ 
+     // Constructs a tokenizer for this Reader.
+     StandardTokenizer(CL_NS(util)::Reader* reader);
+@@ -58,6 +63,12 @@
+ 
+     // Reads for COMPANY name like AT&T.
+     bool ReadCompany(CL_NS(util)::StringBuffer* str, Token* t);
++    
++    // Reads one CJK character
++    bool ReadCJK(const TCHAR prev, Token* t);
++
++    // Reads the rest of the stream as one token (not used)
++    bool ReadNumENG(const TCHAR prev, Token* t);
+   };
+ 
+ CL_NS_END2
+--- a/CLucene/analysis/standard/StandardTokenizerConstants.h
++++ b/CLucene/analysis/standard/StandardTokenizerConstants.h
+@@ -15,7 +15,8 @@
+     COMPANY,
+     EMAIL,
+     HOST,
+-    NUM
++    NUM,
++    CJK
+   };
+ 
+   const static TCHAR* tokenImage[] = {
+@@ -27,7 +28,8 @@
+     _T("<COMPANY>"),
+     _T("<EMAIL>"),
+     _T("<HOST>"),
+-    _T("<NUM>")
++    _T("<NUM>"),
++    _T("<CJK>")
+     //_T("<P>"),
+     //_T("<HAS_DIGIT>"),
+     //_T("<ALPHA>"),

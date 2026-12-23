@@ -1,0 +1,12 @@
+--- a/CLucene/StdHeader.h
++++ b/CLucene/StdHeader.h
+@@ -84,6 +84,9 @@
+ #else
+  #error "CLucene can't compile without <math.h>"
+ #endif
++// float_t is double on the vendor's system (MIPS glibc 2.3). It is float on x86-64: the
++// scores would be rounded differently and the order of the results would change.
++#define float_t double
+ 
+ #if defined(_CL_HAVE_MAP)
+  #include <map>

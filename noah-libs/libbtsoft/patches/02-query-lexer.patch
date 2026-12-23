@@ -1,0 +1,152 @@
+--- a/CLucene/queryParser/Lexer.cpp
++++ b/CLucene/queryParser/Lexer.cpp
+@@ -106,53 +106,8 @@
+       if( _istspace(ch)!=0 ) {
+          continue;
+       }
+-      TCHAR buf[250] = {ch,'\0'}; //todo: why does this buffer need to be 250
+-      switch(ch) {
+-         case '+':
+-            return _CLNEW QueryToken(buf , CL_NS(queryParser)::PLUS);
+-         case '-':
+-            return _CLNEW QueryToken(buf, CL_NS(queryParser)::MINUS);
+-         case '(':
+-            return _CLNEW QueryToken(buf, CL_NS(queryParser)::LPAREN);
+-         case ')':
+-            return _CLNEW QueryToken(buf, CL_NS(queryParser)::RPAREN);
+-         case ':':
+-            return _CLNEW QueryToken(buf, CL_NS(queryParser)::COLON);
+-         case '!':
+-            return _CLNEW QueryToken(buf, CL_NS(queryParser)::NOT);
+-         case '^':
+-            return _CLNEW QueryToken(buf, CL_NS(queryParser)::CARAT);
+-         case '~':
+-         #ifndef NO_FUZZY_QUERY
+-            if( _istdigit( reader->Peek() )!=0 ) {
+-               const TCHAR* number = ReadIntegerNumber(ch);
+-               QueryToken* ret = _CLNEW QueryToken(number, CL_NS(queryParser)::SLOP);
+-               _CLDELETE_CARRAY(number);
+-               return ret;
+-            }else
+-            {
+-               return _CLNEW QueryToken(buf, CL_NS(queryParser)::FUZZY);
+-            }
+-         #endif
+-         case '"':
+-            return ReadQuoted(ch);
+-         #ifndef NO_RANGE_QUERY
+-         case '[':
+-            return ReadInclusiveRange(ch);
+-         case '{':
+-            return ReadExclusiveRange(ch);
+-         #endif
+-         case ']':
+-         case '}':
+-         case '*':
+-            QueryParserBase::throwParserException( _T("Unrecognized TCHAR %d at %d::%d."), 
+-               ch, reader->Column(), reader->Line() );
+-         default:
+-            return ReadTerm(ch);
+-
+-   // end of swith
+-      }
+-
++      // no operators: everything up to a space is a term
++      return ReadTerm(ch);
+    }
+    return NULL;
+ }
+@@ -236,60 +191,18 @@
+ QueryToken* Lexer::ReadTerm(const TCHAR prev) {
+    TCHAR ch = prev;
+    bool completed = false;
+-   int32_t asteriskCount = 0;
+-   bool hasQuestion = false;
+ 
+    StringBuffer val;
+ 
+    while(true) {
+       switch(ch) {
+-         case '\\':
+-         {
+-            const TCHAR* re = ReadEscape(ch);
+-            val.append( re );
+-            _CLDELETE_CARRAY( re );
+-         }
+-         break;
+-
+-         case LUCENE_WILDCARDTERMENUM_WILDCARD_STRING:
+-            asteriskCount++;
+-            val.appendChar(ch);
+-            break;
+-#ifndef NO_WILDCARD_QUERY
+-         case LUCENE_WILDCARDTERMENUM_WILDCARD_CHAR:
+-            hasQuestion = true;
+-            val.appendChar(ch);
+-            break;
+-#endif
+-         case '\n':
+-         case '\t':
+          case ' ':
+-         case '+':
+-         case '-':
+-         case '!':
+-         case '(':
+-         case ')':
+-         case ':':
+-         case '^':
+-#ifndef NO_RANGE_QUERY
+-         case '[':
+-         case ']':
+-         case '{':
+-         case '}':
+-#endif
+-#ifndef NO_FUZZY_QUERY
+-         case '~':
+-#endif
+-         case '"':
+-            // create _CLNEW QueryToken
+             reader->UnGet();
+             completed = true;
+             break;
+-         default:
+-            val.appendChar(ch);
+-            break;
+-   // end of switch
+       }
++      if(ch != ' ')
++         val.appendChar(ch);
+ 
+       if(completed || reader->Eos())
+          break;
+@@ -298,27 +211,13 @@
+    }
+ 
+    // create new QueryToken
+-   if(false)
+-      return NULL;
+-   #ifndef NO_WILDCARD_QUERY
+-   else if(hasQuestion)
+-      return _CLNEW QueryToken(val.getBuffer(), CL_NS(queryParser)::WILDTERM);
+-   #endif
+-   #ifndef NO_PREFIX_QUERY
+-   else if(asteriskCount == 1 && val.getBuffer()[val.length() - 1] == '*')
+-      return _CLNEW QueryToken(val.getBuffer(), CL_NS(queryParser)::PREFIXTERM);
+-   #endif
+-   #ifndef NO_WILDCARD_QUERY
+-   else if(asteriskCount > 0)
+-      return _CLNEW QueryToken(val.getBuffer(), CL_NS(queryParser)::WILDTERM);
+-   #endif
+-   else if( _tcsicmp(val.getBuffer(), _T("AND"))==0 || _tcscmp(val.getBuffer(), _T("&&"))==0 )
++   if( _tcsicmp(val.getBuffer(), _T("OZZ"))==0 || _tcscmp(val.getBuffer(), _T("&&"))==0 )
+       return _CLNEW QueryToken(val.getBuffer(), CL_NS(queryParser)::AND_);
+ 
+-   else if( _tcsicmp(val.getBuffer(), _T("OR"))==0 || _tcscmp(val.getBuffer(), _T("||"))==0)
++   else if( _tcsicmp(val.getBuffer(), _T("PY"))==0 || _tcscmp(val.getBuffer(), _T("||"))==0)
+       return _CLNEW QueryToken(val.getBuffer(), CL_NS(queryParser)::OR);
+ 
+-   else if( _tcsicmp(val.getBuffer(), _T("NOT"))==0 )
++   else if( _tcsicmp(val.getBuffer(), _T("SZU"))==0 )
+       return _CLNEW QueryToken(val.getBuffer(), CL_NS(queryParser)::NOT);
+ 
+    else {
