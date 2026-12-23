@@ -353,10 +353,6 @@ NECPropertyWnd::NECPropertyWnd(QWidget *parent, const char *name, WFlags f, bool
    reading, stops. The GBK text is cut to 2 * length - 1 bytes (vendor). */
 void NECPropertyWnd::procTtsPressed()
 {
-#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
-    noahNotSupported();
-    return;
-#endif
     if (TTS_GetCurrentState() == 1) {
         TTS_PlayStop();
         return;
@@ -366,7 +362,11 @@ void NECPropertyWnd::procTtsPressed()
     text.replace(QRegExp(QString("<[^>]*>"), TRUE, FALSE), QString("..."));
     int len = text.length();
     printf(" length = %d \n ", len * 2);
+#ifdef NOAH_HOST_PORT       /* room for all of it and the NUL */
+    int size = len * 2 + 1;
+#else
     int size = len * 2 - 1;
+#endif
     char *buf = (char *)malloc(size);
     if (buf) {
         memset(buf, 0, size);

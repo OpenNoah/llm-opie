@@ -213,7 +213,11 @@ void LmecDictInfo::procTtsPressed()
     text.replace(QRegExp(QString("<[^>]*>"), TRUE, FALSE), QString("..."));
     int len = text.length();
     printf(" length = %d \n ", len * 2);
+#ifdef NOAH_HOST_PORT       /* room for all of it and the NUL */
+    int size = len * 2 + 1;
+#else
     int size = len * 2 - 1;
+#endif
     char *buf = (char *)malloc(size);
     if (buf) {
         memset(buf, 0, size);

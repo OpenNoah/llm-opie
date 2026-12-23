@@ -9,6 +9,10 @@
 #include <qpe/noahrootfs.h>
 #include "nmqtextview.h"
 #include "nmqrichtext_p.h"
+#ifdef NOAH_HOST_PORT
+#include <qregexp.h>
+#include <qtextcodec.h>
+#endif
 
 typedef int (*TTSGetCurrentStateFn)();
 
@@ -74,10 +78,6 @@ AutoScreen::AutoScreen()
 
 void AutoScreen::procScrollScreen( NMQTextView *view, TTSPlayer *player )
 {
-#ifdef NOAH_HOST_PORT           /* no speech engine: the first page says so */
-    player->playTTS( view->visibleText(), TRUE );
-    return;
-#endif
     QString text( "" );
     m_player = player;
     m_view = view;
@@ -86,23 +86,63 @@ void AutoScreen::procScrollScreen( NMQTextView *view, TTSPlayer *player )
     m_view->verticalScrollBar()->setValue( min );
     text = view->visibleText();
     player->playTTS( text, TRUE );
+#ifdef NOAH_HOST_PORT           /* cannot speak: the player has said so */
+    if ( dl_TTS_GetCurrentState() != 1 ) {
+        m_view->setVScrollBarMode( QScrollView::Auto );
+        emit finishAutoScreen();
+        return;
+    }
+#endif
     int dy = m_view->verticalScrollBar()->lineStep() * 2 / 3;
     m_end = QPoint( m_view->visibleWidth(), m_view->visibleHeight() - dy )
             + QPoint( m_view->contentsX(), m_view->contentsY() );
     /* Vendor quirk: read and dropped. */
     m_view->verticalScrollBar()->value();
     m_view->verticalScrollBar()->maxValue();
+#ifdef NOAH_HOST_PORT           /* a shorter gap between the pages */
+    m_timer->start( 200, FALSE );
+    preloadNext();
+#else
     m_timer->start( 2000, FALSE );
+#endif
+}
+
+#ifdef NOAH_HOST_PORT
+/* The host's libTTS renders the next page while this one is read. */
+void AutoScreen::preloadNext()
+{
+    typedef void (*PreloadFn)( const char * );
+    PreloadFn preload = s_tts.lib ? (PreloadFn)dlsym( s_tts.lib, "TTS_Preload" ) : 0;
+    int y = QMIN( m_view->contentsY() + m_view->visibleHeight(),
+                  m_view->contentsHeight() - m_view->visibleHeight() );
+    if ( !preload || y <= m_view->contentsY() )
+        return;
+    const QPoint end = m_end;
+    QString text = getVisibleTxt( m_end, y );
+    m_end = end;
+    text.replace( QRegExp( "<[^>]*>" ), "..." );
+    preload( QTextCodec::codecForName( "gbk" )->fromUnicode( text ).data() );
 }
 
 QString AutoScreen::getVisibleTxt( QPoint start )
+{
+    return getVisibleTxt( start, m_view ? m_view->contentsY() : 0 );
+}
+
+QString AutoScreen::getVisibleTxt( QPoint start, int contentsY )
+#else
+QString AutoScreen::getVisibleTxt( QPoint start )
+#endif
 {
     if ( !m_view )
         return QString::null;
     int dy = m_view->verticalScrollBar()->lineStep() * 2 / 3;
     QPoint from( start.x(), start.y() );
+#ifndef NOAH_HOST_PORT
+    const int contentsY = m_view->contentsY();
+#endif
     QPoint end = QPoint( m_view->visibleWidth(), m_view->visibleHeight() - dy )
-                 + QPoint( m_view->contentsX(), m_view->contentsY() );
+                 + QPoint( m_view->contentsX(), contentsY );
     m_end = end;
     NMQRichTextIterator it( m_view->richText() );
     it.goTo( from );
@@ -128,6 +168,14 @@ void AutoScreen::doAutoScreen()
             m_view->scrollBy( 0, m_view->visibleHeight() );
             text = getVisibleTxt( m_end );
             m_player->playTTS( text, FALSE );
+#ifdef NOAH_HOST_PORT
+            if ( dl_TTS_GetCurrentState() == 1 )
+                preloadNext();
+            else if ( !text.stripWhiteSpace().isEmpty() ) {
+                stopTimer();
+                emit finishAutoScreen();
+            }
+#endif
         }
     }
 }

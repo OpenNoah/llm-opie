@@ -1,5 +1,5 @@
 /* noahcfile.h - host-native builds (noah-qws): the C sources of the
- * dictionary libraries (libDictEngine, libTTS) with the device's files
+ * dictionary libraries (libDictEngine) with the device's files
  * under $NOAH_ROOTFS.  native/Makefile includes it before each source
  * (gcc -include), so the sources themselves stay the vendor's: the libc
  * calls with a path get it translated (noahrootfs.h).

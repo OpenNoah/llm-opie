@@ -257,10 +257,6 @@ NECSXDetailWnd::NECSXDetailWnd(QWidget *parent, const char *name, WFlags f, bool
 
 void NECSXDetailWnd::procSelTextTTS()
 {
-#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
-    noahNotSupported();
-    return;
-#endif
     tts(QTextCodec::codecForName("gbk")->fromUnicode(s_selText).data());
 }
 
@@ -291,10 +287,6 @@ void NECSXDetailWnd::procSelTextTranslate()
    (strncpy), so TTS reads past the buffer (vendor). */
 void NECSXDetailWnd::procTtsPressed()
 {
-#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
-    noahNotSupported();
-    return;
-#endif
     if (TTS_GetCurrentState() == 1) {
         TTS_PlayStop();
         return;
@@ -304,7 +296,11 @@ void NECSXDetailWnd::procTtsPressed()
     text.replace(QRegExp(QString("<[^>]*>"), TRUE, FALSE), QString("..."));
     int len = text.length();
     printf(" length = %d \n ", len * 2);
+#ifdef NOAH_HOST_PORT       /* room for all of it and the NUL */
+    int size = len * 2 + 1;
+#else
     int size = len * 2 - 1;
+#endif
     char *buf = (char *)malloc(size);
     /* frees the NULL it just got (vendor) */
     if (!buf) {

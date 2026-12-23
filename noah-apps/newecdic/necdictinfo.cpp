@@ -303,10 +303,6 @@ QString NECDictInfo::GetButtonTip(WindowDecorationInterface::Button b)
    NUL (strncpy), so TTS reads past the buffer (vendor). */
 void NECDictInfo::procTtsPressed()
 {
-#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
-    noahNotSupported();
-    return;
-#endif
     if (TTS_GetCurrentState() == 1) {
         TTS_PlayStop();
         return;
@@ -316,7 +312,11 @@ void NECDictInfo::procTtsPressed()
     text.replace(QRegExp(QString("<[^>]*>"), TRUE, FALSE), QString("..."));
     int len = text.length();
     printf(" length = %d \n ", len * 2);
+#ifdef NOAH_HOST_PORT       /* room for all of it and the NUL */
+    int size = len * 2 + 1;
+#else
     int size = len * 2 - 1;
+#endif
     char *buf = (char *)malloc(size);
     if (buf) {
         memset(buf, 0, size);
@@ -342,9 +342,5 @@ void NECDictInfo::procTtsPressed()
 
 void NECDictInfo::procSelTextTTS()
 {
-#ifdef NOAH_HOST_PORT       /* host builds: no speech engine */
-    noahNotSupported();
-    return;
-#endif
     tts(QTextCodec::codecForName("gbk")->fromUnicode(s_selText).data());
 }
