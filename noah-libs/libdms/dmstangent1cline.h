@@ -5,7 +5,6 @@
 
 #include "dmstangentlinebase.h"
 
-class DMSFiveConic;
 class DMSTangentLine;
 class QCanvas;
 class QDataStream;
@@ -20,7 +19,7 @@ public:
     virtual void load(QDataStream &);
     virtual void saveBaseAttr(QDataStream &);
     virtual void loadBaseAttr(QDataStream &);
-    DMSFiveConic *getTangentItem();
+    DMSBaseAttribute *getTangentItem();
 
 public:
     DMSTangentLine *        m_492;

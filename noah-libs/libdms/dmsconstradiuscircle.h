@@ -23,6 +23,9 @@ public:
     virtual void setXYRadius();
     virtual void setCircleName();
     void setRadius(QString);
+    // inline in the vendor's header, names ours
+    void setRadiusText(QString text) { m_452 = text; }
+    void setRadiusExpression(QString exp) { m_448 = exp; }
 
 public:
     QString                 m_448;

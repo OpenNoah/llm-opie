@@ -2511,6 +2511,8 @@ void GetFocusOfHyperbolic(tag_CDMSCONIC conic, tag_CDMSPOINT *p)
     }
 }
 
+/* Vendor: for a degenerate conic a, angle and center stay unset, the device computes with what was on the stack. Off the
+ * device they are 0, and the line has NaN coordinates (0 / 0). */
 Tag_CDMSLine GetAlignmentLineOfparabolic(tag_CDMSCONIC conic)
 {
     Tag_CDMSLine r HOST_ZERO;

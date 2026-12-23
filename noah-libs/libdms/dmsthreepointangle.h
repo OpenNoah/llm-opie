@@ -35,23 +35,23 @@ public:
     virtual int rtti() const { return 2064; }
     virtual void drawShape(QPainter &);
     virtual void draw(QPainter &);
-    int removeFormListOne(DMSBaseAttribute *);
+    static int removeFormListOne(DMSBaseAttribute *);
     void setShowAngleText(bool);
-    int findLine(DMSPoint *, DMSPoint *);
+    static int findLine(DMSPoint *, DMSPoint *);
     void setAangle();
     void setAngleStruct(tag_CDMSAngle *);
     void drawRightArcMark(QPainter &);
     void updateItem();
     void setAngleArcType(int);
-    int getAngleStruct();
+    tag_CDMSAngle *getAngleStruct();
 
 public:
-    int                     m_368;
-    float                   m_372;
-    double                  m_376;
-    double                  m_384;
-    bool                    m_392;
-    bool                    m_393;
+    tag_CDMSAngle *         m_368;
+    int                     m_372;    // radius of the arc
+    double                  m_376;    // start of the arc, degrees
+    double                  m_384;    // the angle, degrees
+    bool                    m_392;    // the value is shown, see setShowAngleText()
+    bool                    m_393;    // the angle can be computed
     int                     m_396;
 };
 
@@ -93,10 +93,11 @@ public:
     virtual void saveBaseAttr(QDataStream &);
     virtual void loadBaseAttr(QDataStream &);
     void setConstAngle(QString);
+    void setAngleText(QString text) { m_416 = text; }      // inline in the vendor's header, name ours
 
 public:
-    int                     m_400;
-    int                     m_404;
+    DMSLine *               m_400;
+    DMSPoint *              m_404;
     DMSLine *               m_408;
     DMSPoint *              m_412;
     QString                 m_416;
@@ -140,6 +141,7 @@ public:
     virtual void save(QDataStream &);
     virtual void saveBaseAttr(QDataStream &);
     void setConstAngle(QString);
+    void setAngleText(QString text) { m_420 = text; }      // inline in the vendor's header, name ours
 
 public:
     DMSPoint *              m_400;
@@ -153,5 +155,8 @@ public:
     bool                    m_432;
     int                     m_436;    // not seen in use
 };
+
+// The position of a point in the user's coordinates, for the sources of the angles.
+#define toUser(p, point) { double x = (point)->m_368, y = (point)->m_376; p.x = ScreenXtoX(x); p.y = ScreenYtoY(y); }
 
 #endif

@@ -60,7 +60,7 @@ public:
     DMSFiveConic *          m_376;
     DMSFunction *           m_380;
     DMSFunctionConic *      m_384;
-    DMSFunctionConic *      m_388;
+    DMSBaseAttribute *      m_388;    // the curve, one of m_360...m_384
     DMSPoint *              m_392;
     int                     m_396;
     DMSTangent1CLine *      m_400;

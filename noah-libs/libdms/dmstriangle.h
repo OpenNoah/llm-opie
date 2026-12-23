@@ -42,9 +42,9 @@ public:
     DMSPoint *              m_448;
     DMSConstrainPoint *     m_452;
     QString                 m_456;
-    int                     m_460;
-    int                     m_464;
-    int                     m_468;
+    QCanvasItem *           m_460;    // never set, the type is a guess
+    QCanvasItem *           m_464;    // never set, the type is a guess
+    QCanvasItem *           m_468;    // never set, the type is a guess
     int                     m_472;
     int                     m_476;    // not seen in use
     double                  m_480;

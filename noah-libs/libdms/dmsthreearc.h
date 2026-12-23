@@ -5,6 +5,7 @@
 
 #include "dmsarc.h"
 #include <qlist.h>
+#include "dmsgeotypes.h"
 
 class DMSPoint;
 class QCanvas;
@@ -33,8 +34,8 @@ public:
 
 public:
     DMSPoint *              m_460;
-    int                     m_464;
-    int                     m_468;
+    int                     m_464;    // number of points
+    tag_CDMSPOINT *         m_468;    // points on the arc
 };
 
 #endif

@@ -5,6 +5,7 @@
 
 #include "dmsarc.h"
 #include <qlist.h>
+#include "dmsgeotypes.h"
 
 class DMSPoint;
 class QCanvas;
@@ -32,9 +33,9 @@ public:
     virtual void setXYCircle();
 
 public:
-    int                     m_460;
-    int                     m_464;
-    bool                    m_468;
+    int                     m_460;    // number of points
+    tag_CDMSPOINT *         m_464;    // points on the arc
+    bool                    m_468;    // points are valid
 };
 
 #endif

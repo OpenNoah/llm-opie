@@ -4,13 +4,13 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "dmsbaseattribute.h"
+#include "dmspoint.h"
 #include <qpointarray.h>
 #include <qcanvas.h>
 #include <qlist.h>
 #include <qpoint.h>
 #include <qstring.h>
 
-class DMSPoint;
 class QCanvasItem;
 class QCanvasPolygon;
 class QDataStream;
@@ -36,15 +36,21 @@ public:
     virtual void draw(QPainter &);
     virtual void drawShape(QPainter &);
     virtual int rtti() const;
-    int getCopy();
+    DMSRegion *getCopy();
     void Peel();
-    QString setRegionName();
+    void setRegionName();
     void setRegionCircle();
     void DMSPointConvertToQPA(QList<DMSPoint>);
     void GDKclear();
     void setRegionArea();
     void drawregion();
     void updateItem();
+    // inline in the vendor's header, name ours
+    void addPoint(DMSPoint *point)
+    {
+        m_360.append(point);
+        point->AddToList(this);
+    }
 
 public:
     QList<DMSPoint>         m_360;

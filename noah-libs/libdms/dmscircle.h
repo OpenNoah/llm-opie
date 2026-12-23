@@ -51,7 +51,7 @@ public:
     void setCenterXY(double, double);
 
 public:
-    int                     m_364;
+    bool                    m_364;    // the centre belongs to the circle
     double                  m_368;
     double                  m_376;
     double                  m_384;

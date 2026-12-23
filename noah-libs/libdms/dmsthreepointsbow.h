@@ -7,6 +7,7 @@
 #include <qpointarray.h>
 #include <qcanvas.h>
 #include <qpoint.h>
+#include "dmsgeotypes.h"
 
 class DMSPoint;
 class QCanvasItem;
@@ -36,14 +37,14 @@ public:
     void drawBow();
 
 public:
-    int                     m_360;
+    int                     m_360;    // number of points
     QPointArray             m_364;
-    int                     m_372;
+    tag_CDMSPOINT *         m_372;    // points on the arc
     QCanvas *               m_376;
     DMSPoint *              m_380;
     DMSPoint *              m_384;
     DMSPoint *              m_388;
-    double                  m_392;
+    double                  m_392;    // area, -1 if there is none
 };
 
 #endif

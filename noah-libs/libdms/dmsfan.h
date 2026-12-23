@@ -17,7 +17,7 @@ class DMSFan : public DMSCircle
 public:
     DMSFan(QCanvas *);
     virtual ~DMSFan();
-    virtual int getCopy();
+    virtual DMSFan *getCopy();
     virtual int rtti() const { return 1072; }
     virtual void timerEvent(QTimerEvent *);
     virtual void AnimateFocus(int, int);

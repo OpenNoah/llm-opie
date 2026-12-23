@@ -89,6 +89,15 @@ public:
     bool dmsShown() { return m_117; }
     bool dmsTrace() { return m_132; }
     bool dmsExist() { return m_165; }
+    int dmsFillMode() { return m_228; }     // 2: filled, painted with XorROP into the trace
+    void setDmsLineStyle(Qt::PenStyle style) { m_88 = style; m_100.setStyle(style); }
+    QColor dmsFillColor() { return m_104; }
+    void setDmsFillColor(QColor color) { m_104 = color; m_112.setColor(m_104); }
+    int dmsRasterOp() { return m_120; }
+    bool dmsEnabled() { return m_164; }
+    void setDms80(int value) { m_80 = value; }
+    int dmsBlinks() { return m_232; }       // blinks left, see AnimateFocus()
+    void setDmsBlinks(int n) { m_232 = n; }
     void setDmsHideName(bool on)
     {
         m_116 = on;

@@ -39,7 +39,7 @@ public:
     virtual void draw(QPainter &);
     void DMSPointConvertToQPA(QList<DMSPoint>);
     void ShowMe();
-    QString setPolyName();
+    void setPolyName();
     void ThrowError(QString);
     void DrawEdges();
     void BindPoint(DMSPoint *, int);

@@ -5,6 +5,7 @@
 
 #include "dmsfan.h"
 #include <qlist.h>
+#include "dmsgeotypes.h"
 
 class DMSPoint;
 class QCanvas;
@@ -22,7 +23,7 @@ public:
     virtual void ComputePoint();
     virtual void save(QDataStream &);
     virtual void setXYRadius();
-    virtual int getCopy();
+    virtual DMSFan *getCopy();
     virtual void load(QDataStream &);
     virtual void drawShape(QPainter &);
     virtual void saveBaseAttr(QDataStream &);
@@ -37,8 +38,8 @@ public:
     void setStartArc(double, double);
 
 public:
-    int                     m_464;
-    int                     m_468;
+    int                     m_464;    // number of points
+    tag_CDMSPOINT *         m_468;    // points on the arc
     DMSPoint *              m_472;
     DMSPoint *              m_476;
 };

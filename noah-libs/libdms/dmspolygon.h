@@ -46,7 +46,7 @@ public:
     void drawendedge();
     void setPolygonColor(QColor);
     void setPolygonLineWidth(int);
-    void RoundPointList(QPointArray &);
+    static void RoundPointList(QPointArray &);
     void setPolygonLineStyle(Qt::PenStyle);
     void adjustEdgeLineID();
     void addPoint(DMSPoint *);

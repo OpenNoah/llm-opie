@@ -36,8 +36,11 @@ public:
     void myBezier(tag_CDMSPOINT *, tag_CDMSPOINT *, int);
     int fround(double);
 
+    // inline in the vendor's header, name ours
+    tag_CDMSCONIC conic() { return *m_356; }
+
 public:
-    int                     m_356;
+    tag_CDMSCONIC *         m_356;    // the coefficients
 };
 
 #endif

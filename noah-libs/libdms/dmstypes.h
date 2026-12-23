@@ -28,7 +28,9 @@ struct Vector
 // the angle of a DMSAngle object, see DMSAngle::setAngleStruct()
 struct tag_CDMSAngle
 {
-    double m_0[21];
+    Tag_CDMSLine line1;     // from a point of the first side to the vertex
+    Tag_CDMSLine line2;     // from the vertex to a point of the second side
+    int type;               // the mark, see DMSAngle::drawShape()
 };
 
 // the shape of a point: (2 * size - 1) squared bytes, 1 where a pixel is drawn
