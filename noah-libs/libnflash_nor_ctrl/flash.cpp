@@ -11,6 +11,8 @@
 #include <unistd.h>
 #include "flash.h"
 #include "input.h"
+#include <qpe/noahrootfs.h>  /* NOAH_PATH_C: host builds */
+#include <qpe/noahstage.h>   /* NOAH_VIEW_*: host builds */
 
 /* keys as libplayer.so has them */
 enum { SWF_ENTER = 13, SWF_LEFT = 37, SWF_UP = 38, SWF_RIGHT = 39, SWF_DOWN = 40 };
@@ -49,8 +51,13 @@ static int uiRead(swf_ui *, int fd, unsigned char *buf, int size);
     NM_SAFE_FREE(g_ui)          /* vendor: from malloc() */
 
 /* The place of a mouse message on the screen */
+#ifdef NOAH_HOST_RESIZE         /* in the window, which the movie fills */
+#define NOR_GLOBAL_POS \
+    pos = QPoint((short)lParam, (short)(unsigned short)(lParam >> 16));
+#else
 #define NOR_GLOBAL_POS \
     pos = hwnd->mapToGlobal(QPoint((short)lParam, (short)(unsigned short)(lParam >> 16)));
+#endif
 
 /* A key and what key_status is to say about it */
 #define NOR_KEY(key, code) \
@@ -72,6 +79,28 @@ static int uiRead(swf_ui *, int fd, unsigned char *buf, int size);
 #define NOR_KEY_UP(key, code) \
     key_status[code] = 0; \
     break;
+
+#ifdef NOAH_HOST_RESIZE
+/* Host builds: the movie has the size of the host's window, and is drawn at that size;
+ * the window's other pictures are enlarged (noahstage.h). */
+static void noahFlashView(void *on)
+{
+    if (on) {
+        NOAH_VIEW_ACTUAL(NM_GetWindow(), QSize(NOAH_FLASH_W, NOAH_FLASH_H))
+    } else {
+        NOAH_VIEW_SCALED(NM_GetWindow())
+    }
+}
+
+/* The window has to be painted. FALSE: there is no movie. */
+bool noahFlashPaint()
+{
+    if (!g_ui || !g_ui->player || !g_ui->w)
+        return FALSE;
+    m_swf_draw_frame(g_ui->player);
+    return TRUE;
+}
+#endif
 
 static int uiKeyStatus(swf_ui *, int key);
 static void uiReserved2(swf_ui *, void *);
@@ -213,6 +242,12 @@ NM_LONG playFlash(NM_DWORD, NM_DWORD id, NM_DWORD, NM_DWORD, NM_DWORD, NM_DWORD,
     painter.drawPixmap(65, 95, bitmap);
     painter.drawText(130, 130, QObject::tr("Loading..."));
     hPlayer = dlopen("libplayer.so", RTLD_LAZY);
+#ifdef NOAH_HOST_PORT
+    if (!hPlayer) {
+        printf("%s\n", dlerror());
+        noahUnsupported();
+    }
+#endif
     if (!hPlayer)
         return NOR_SUCCESS;
     swf_reent_new = (void *(*)())dlsym(hPlayer, "swf_reent_new");
@@ -256,13 +291,19 @@ NM_LONG playFlash(NM_DWORD, NM_DWORD id, NM_DWORD, NM_DWORD, NM_DWORD, NM_DWORD,
     g_ui->len = len;
     g_ui->player = swf_reent_new();
     swf_set_ui(g_ui->player, g_ui);
-    ret = swf_play_url(g_ui->player, NM_GetFileName());
+    ret = swf_play_url(g_ui->player, NOAH_PATH_C(NM_GetFileName()));
     if (ret < 0) {
         SWF_CLOSE
         return NOR_BAD_DATA;
     }
     g_ui->reserved2 = 0;
+#ifdef NOAH_HOST_RESIZE
+    noahGuiCall(noahFlashView, (void *)1);
+    QSize size = NM_GetWindow()->size();
+    ret = swf_set_size(g_ui->player, size.width(), size.height());
+#else
     ret = swf_set_size(g_ui->player, NM_SCREEN_W, NM_SCREEN_H);
+#endif
     if (ret < 0) {
         SWF_CLOSE
         return NOR_BAD_DATA;
@@ -281,6 +322,13 @@ NM_LONG playFlash(NM_DWORD, NM_DWORD id, NM_DWORD, NM_DWORD, NM_DWORD, NM_DWORD,
         NM_NeplayerProcess();
         if (NM_GetEngineStatus() == NM_ENGINE_STOPPED)
             break;
+#ifdef NOAH_HOST_RESIZE
+        if (NM_GetWindow()->size() != size) {
+            size = NM_GetWindow()->size();
+            swf_set_size(g_ui->player, size.width(), size.height());
+            m_swf_draw_frame(g_ui->player);
+        }
+#endif
         if (pause_flag != 1) {
             now = NM_time(0);
             if (now - last > delay) {
@@ -294,6 +342,9 @@ NM_LONG playFlash(NM_DWORD, NM_DWORD id, NM_DWORD, NM_DWORD, NM_DWORD, NM_DWORD,
         }
     }
     SWF_CLOSE
+#ifdef NOAH_HOST_RESIZE
+    noahGuiCall(noahFlashView, 0);
+#endif
     dlclose(hPlayer);
     hPlayer = 0;
     swf_reent_new = 0;

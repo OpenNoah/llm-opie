@@ -4,10 +4,11 @@
 #include <qlist.h>
 
 #include "nmal.h"
+#include <qpe/noahrootfs.h>  /* NOAH_PATH_C: host builds */
 
 FILE *NM_FileOpen(const char *name, const char *mode)
 {
-    return fopen(name, mode);
+    return fopen(NOAH_PATH_C(name), mode);
 }
 
 int NM_FileClose(FILE *fp)
@@ -59,15 +60,38 @@ int NM_FileFlush(FILE *fp)
 
 int NM_DeleteFile(const char *name)
 {
-    return remove(name);
+    return remove(NOAH_PATH_C(name));
 }
 
 int NM_RenameFile(const char *from, const char *to)
 {
-    return rename(from, to);
+    return rename(NOAH_PATH_C(from), NOAH_PATH_C(to));
 }
 
 int NM_FileEof(FILE *fp)
 {
     return feof(fp);
 }
+
+#ifdef NOAH_HOST_PORT
+#include <qdir.h>
+#include <qpe/noahfileops.h>
+#include "../libOSAL/noahgui.h"
+
+void noahRemoveTmp(const char *names)
+{
+    QDir dir("/tmp", names, QDir::Name, QDir::Files | QDir::NoSymLinks);
+    for (unsigned int i = 0; i < dir.count(); i++)
+        dir.remove(dir[i]);
+}
+
+static void unsupported(void *)
+{
+    noahNotSupported();
+}
+
+void noahUnsupported()
+{
+    noahGuiCall(unsupported, 0);
+}
+#endif

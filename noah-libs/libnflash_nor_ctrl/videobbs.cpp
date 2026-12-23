@@ -303,6 +303,10 @@ static void onTouch(unsigned short x, unsigned short y)
     NM_DWORD color;
     NM_RECT *old, *r;
 
+#ifdef NOAH_HOST_PORT
+    if (y < NOR_LIST_Y)         /* py would be a large number */
+        return;
+#endif
     for (i = 0; i < g_bbs->shown; i++) {
         if (px < NOR_LIST_W && py >= g_bbs->rects[i].top && py < g_bbs->rects[i].bottom)
             break;

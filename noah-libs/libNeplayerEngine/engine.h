@@ -113,7 +113,13 @@ NM_LONG NM_OnMsg_VBBS(QWidget *hwnd, NM_LONG message, NM_WPARAM wParam, NM_LPARA
 NM_LONG NM_Leap_Addr(NM_DWORD addr);
 
 /* The protection: 1 = success. */
-typedef void (*NOAH_FREAD)(NM_DWORD, unsigned char *, NM_DWORD, NM_DWORD *, void *);
+#ifdef NOAH_HOST_PORT
+/* the reader's result is looked at (0: failure); on the device it is what fread() left */
+#define NOAH_FREAD_RESULT int
+#else
+#define NOAH_FREAD_RESULT void
+#endif
+typedef NOAH_FREAD_RESULT (*NOAH_FREAD)(NM_DWORD, unsigned char *, NM_DWORD, NM_DWORD *, void *);
 NM_LONG createNePlay(NOAH_FREAD read, NM_DWORD len, char *hash, void *arg);
 NM_LONG getXorValueForPlay(unsigned char *key);
 NM_LONG noah_decrypt(NM_DWORD pos, NM_DWORD len, unsigned char *buf, NM_DWORD *done);

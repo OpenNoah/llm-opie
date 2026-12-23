@@ -252,10 +252,16 @@ void popKeyboard::switchMute()
     KEYB_VOLUME_CONFIG
     if (m_mute) {
         cfg.writeEntry("VolumePercent", savedVolume);
+#ifdef NOAH_HOST_PORT
+        if (m_type == KEY_VIDEO)
+            Set3GPVolume(savedVolume);
+        savedVolume = 0;
+#else
         savedVolume = 0;
         /* vendor: the sound stays off until the next change */
         if (m_type == KEY_VIDEO)
             Set3GPVolume(savedVolume);
+#endif
     } else {
         int volume = cfg.readNumEntry("VolumePercent", 50);
         cfg.writeEntry("VolumePercent", 0);

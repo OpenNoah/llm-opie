@@ -26,6 +26,17 @@ static QWidget *g_math;
 
 int casdms_get_data(FILE *fp, unsigned char *buf, int size);
 
+#ifdef NOAH_HOST_PORT
+/* host builds: there may be no library for this host */
+#define NOR_MATH_THERE(newMath) \
+    if (!newMath) { \
+        noahUnsupported(); \
+        return NOR_SUCCESS; \
+    }
+#else
+#define NOR_MATH_THERE(newMath)
+#endif
+
 /* one byte, the resource, and four numbers */
 #define NOR_PLAY_MATH(newMath, newName, play, playName) \
     unsigned char status = 0; \
@@ -52,6 +63,7 @@ int casdms_get_data(FILE *fp, unsigned char *buf, int size);
         play = (NOR_MATH_PLAY)dlsym(libImportCasDms, playName); \
         m_deleteMath = (NOR_DELETE_MATH)dlsym(libImportCasDms, "deleteMath"); \
     } \
+    NOR_MATH_THERE(newMath) \
     g_math = newMath(NM_GetWindow(), 0); \
     play(g_math, type, arg1, arg2, arg3, arg4, NM_GetFileName(), offset, len, casdms_get_data); \
     NM_GetWindow()->repaint(65, 95, 192, 56); \

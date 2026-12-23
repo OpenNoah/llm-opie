@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include "flash.h"
 #include "input.h"
+#include <qpe/noahstage.h>   /* NOAH_VIEW_*: host builds */
 
 #define NOR_KEYS_X 10           /* the picture is at 5, 60; it begins with an edge */
 #define NOR_KEYS_Y 60
@@ -45,10 +46,18 @@ char cKeyBoard3[3][49][2] = {
     window->show();
 
 /* The text goes to the movie, the window closes. text stays: the line edit holds the same string. */
+#ifdef NOAH_HOST_PORT           /* a copy; libplayer.so takes UTF-8 */
+#define NOR_TEXT_OF(edit) \
+    QCString copy = edit->text().utf8(); \
+    const char *text = copy;
+#else
+#define NOR_TEXT_OF(edit) \
+    const char *text = edit->text();
+#endif
 #define NOR_ACCEPT \
     int len = edit->text().length(); \
     int reserved; \
-    const char *text = edit->text(); \
+    NOR_TEXT_OF(edit) \
     NOR_CONTINUE \
     int ok = m_swf_set_focus_text(g_ui->player, text); \
     if (!ok) \
@@ -69,11 +78,16 @@ Input::Input(QWidget *w, QTimer *t, const char *text)
     edit->setGeometry(10, 20, 300, 30);
     edit->setFont(QFont("Times", 16));
     edit->setEchoMode(QLineEdit::Normal);
+#ifdef NOAH_HOST_PORT
+    edit->setText(QString::fromUtf8(text));
+#else
     edit->setText(text);
+#endif
     edit->setFocus();
     keyboard = new QPixmap;
     keyboard->load(NOR_KEYBOARD("1"));
     resize(NM_SCREEN_W, NM_SCREEN_H);
+    NOAH_VIEW_SCALED(this)
     setFocus();
     grabMouse();
     printf("Input...\n");
@@ -181,6 +195,9 @@ void Input::keyPressEvent(QKeyEvent *e)
         delete this;
         return;
     }
+#ifdef NOAH_HOST_PORT
+    case Key_Return:            /* the PC keyboard's */
+#endif
     case Key_Enter: {
         NOR_ACCEPT
     }

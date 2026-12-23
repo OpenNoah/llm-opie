@@ -241,6 +241,13 @@ int InitMp3();
 int DestroyMp3();
 int mp3_set_volume(int volume);             /* returns the configured volume, sets nothing */
 
+#ifdef NOAH_HOST_PORT
+/* host builds */
+void noahRepaint3GP();                      /* the picture of the video again */
+void noahRemoveTmp(const char *names);      /* "rm /tmp/<names>" */
+void noahUnsupported();                     /* the popup, from any thread */
+#endif
+
 }
 
 int NM_utf82gbk(const unsigned char *utf8, char *gbk);

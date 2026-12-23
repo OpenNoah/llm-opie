@@ -163,10 +163,16 @@ NM_LONG NM_InstRPCPlayMedia(unsigned char *para)
     buf[7] = para[5];
     buf[9] = para[6];
     buf[11] = para[7];
+#ifdef NOAH_HOST_PORT
+    memcpy(buf + 12, para + 8, 2);
+    NM_PlayMediaForRPC(buf);
+    return CTRL_SUCCESS;
+#else
     memcpy(buf + 12, para + 8, 4);      /* vendor: 2 bytes too many */
     NM_PlayMediaForRPC(buf);
 #ifndef __mips__
     return CTRL_SUCCESS;
+#endif
 #endif
 }
 

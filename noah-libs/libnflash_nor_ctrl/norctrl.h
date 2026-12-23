@@ -401,7 +401,11 @@ int DestroyRecordWAV();
 int InitPlayWAV();
 int InitRecordWAV();
 int RecordWAVFile(char *file);
+#ifdef NOAH_HOST_PORT
+int PlayWAVFile(const char *file, int loop = 0);        /* as librecorder has it */
+#else
 int PlayWAVFile(char *file);
+#endif
 }
 
 #endif

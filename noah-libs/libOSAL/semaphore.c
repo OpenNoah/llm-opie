@@ -42,6 +42,15 @@ NM_U32 NM_Semaphore_Get(NM_SEMAPHORE sem)
     SEMAPHORE *s = (SEMAPHORE *)sem;
     if (s == NULL)
         return NM_ERR_SEM_GET_NULL;
+#ifdef NOAH_HOST_PORT
+    if (sem_trywait(&s->sem) != 0) {
+        int depth = noahGuiRelease();
+        while (sem_wait(&s->sem) != 0)          /* a signal */
+            ;
+        noahGuiRestore(depth);
+    }
+    return NM_OK;
+#endif
     sem_wait(&s->sem);
     return NM_OK;
 }

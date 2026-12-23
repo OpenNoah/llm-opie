@@ -86,6 +86,18 @@ void NM_Timer_SoftIRQHandler1(int sig);
 NM_U32 NM_OS_Adapter_Init(void *arg);
 NM_U32 NM_OS_Adapter_Terminate(void *arg);
 
+#ifdef NOAH_HOST_PORT
+/* host builds: the threads share one lock (noahgui.h) */
+#include <unistd.h>
+#include "noahgui.h"
+#ifndef NOAH_REAL_SLEEP
+#define usleep(us) noahGuiSleep(us)
+#define sleep(s) noahGuiSleep((s) * 1000000UL)
+#endif
+/* waits up to ms for the threads to end; their number then */
+int noahTasksWait(int ms);
+#endif
+
 #ifdef __cplusplus
 }
 #endif
