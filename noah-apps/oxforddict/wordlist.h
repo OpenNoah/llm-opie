@@ -82,6 +82,10 @@ private:
     bool m_bSetting;                /* +0x108 set while the code moves the scroll bar */
     unsigned int m_fuzzyValue;      /* +0x10c fuzzy mode: the scroll bar position */
     unsigned int m_fuzzyMax;        /* +0x110 fuzzy mode: the scroll bar range */
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 };
 
 #endif
