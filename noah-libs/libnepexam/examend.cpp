@@ -77,7 +77,11 @@ void EX_EE_SetExplainAddr()
                     explain = 0;
                     explain = env->results[i]->explain;
                 }
+#ifdef NOAH_HOST_PORT
+                if (i + 1 >= count || env->results[start]->number != env->results[i + 1]->number) {
+#else
                 if (!(env->results[start]->number == env->results[i + 1]->number)) {
+#endif
                     if (explain) {
                         for (j = start; j < i; j++)
                             env->results[j]->explain = explain;

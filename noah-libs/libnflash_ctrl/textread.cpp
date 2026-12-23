@@ -8,6 +8,13 @@
 
 #define RT_ROWS 2000
 #define RT_BUF 700
+#ifdef NOAH_HOST_PORT
+#define RT_BUF_SIZE (RT_BUF + 1)        /* words are looked at up to a zero */
+#define RT_ROWS_OF(read) (RT_ROWS + (read)->len)
+#else
+#define RT_BUF_SIZE RT_BUF
+#define RT_ROWS_OF(read) RT_ROWS
+#endif
 
 #define RT_CHECK \
     if (!read) \
@@ -234,18 +241,18 @@ NM_LONG RT_CreateTextRead(T_TextRead *read, unsigned char *para)
     speed = flags & 0x3f;
     speed = 63 - speed;
     read->speed = (NM_LONG)(speed / 64.0f) * 5;         /* vendor: always 0 */
-    read->rows = (NM_LONG *)NM_Malloc(RT_ROWS * sizeof(NM_LONG));
+    read->rows = (NM_LONG *)NM_Malloc(RT_ROWS_OF(read) * sizeof(NM_LONG));
     if (!read->rows)
         return CTRL_FAIL;
-    memset(read->rows, 0, RT_ROWS * 2);                 /* vendor: half of it */
-    read->customs = (char *)NM_Malloc(RT_ROWS);
+    memset(read->rows, 0, RT_ROWS_OF(read) * 2);                 /* vendor: half of it */
+    read->customs = (char *)NM_Malloc(RT_ROWS_OF(read));
     if (!read->customs)
         return CTRL_FAIL;
-    memset(read->customs, 0, RT_ROWS);
-    read->buf = (unsigned char *)NM_Malloc(RT_BUF);
+    memset(read->customs, 0, RT_ROWS_OF(read));
+    read->buf = (unsigned char *)NM_Malloc(RT_BUF_SIZE);
     if (!read->buf)
         return CTRL_FAIL;
-    memset(read->buf, 0, RT_BUF);
+    memset(read->buf, 0, RT_BUF_SIZE);
     return CTRL_SUCCESS;
 }
 
@@ -605,7 +612,7 @@ NM_LONG RT_ReadBuf(T_TextRead *read, NM_LONG pos)
         return CTRL_BAD_INDEX;
     read->bufPos = pos;
     read->bufLen = 0;
-    memset(buf, 0, RT_BUF);
+    memset(buf, 0, RT_BUF_SIZE);
     n = NM_ReadNepFile(read->fp, read->offset + pos, buf, len);
     if (n < 0)
         return CTRL_READ_ERROR;

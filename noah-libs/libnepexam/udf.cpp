@@ -280,7 +280,11 @@ NM_LONG EX_EU_DrawTopic(NM_LONG topic)
         NM_LONG y = 0;
         NM_LONG pic = 0;
         NM_RECT rc = { 0 };
+#ifdef NOAH_HOST_PORT
+        unsigned char number[12] = { 0 };
+#else
         unsigned char number[2] = { 0 };
+#endif
         NM_LONG h = 0;
         NM_LONG w = 0;
         pic = env->udf.pic;

@@ -42,7 +42,11 @@ NM_LONG DisplayAnimate(QWidget *hwnd, QPixmap **pic, NM_LONG kind)
         if (!frame)
             FreeAnimateRes(first);
         if (InitBgPicture(&frame->pic, (unsigned char *)s_acAnimate[i][kind]) == 0)
+#ifdef NOAH_HOST_PORT
+            printf("no %s\n", s_acAnimate[i][kind]);       /* an empty picture */
+#else
             FreeAnimateRes(first);
+#endif
         if (!first) {
             first = frame;
             cur = first;

@@ -57,9 +57,15 @@ NM_LONG EX_GetFillBlankRes(NM_DWORD id, T_FillBlank *in)
         return 1;
     memset(in2->input, 0, in2->answerLen + 1);
     in2->res = (unsigned char *)NM_Malloc(size - sizeof(in->answerLen));
+#ifdef NOAH_HOST_PORT
+    if (!in2->res)
+        return 1;
+    memset(in2->res, 0, size - sizeof(in->answerLen));
+#else
     if (!in2->text)             /* vendor bug: res is meant */
         return 1;
     memset(in2->res, 0, size - 1);
+#endif
     text = in2->text;
     answer = in2->answer;
     EX_NUMBER(text, unsigned char, "(%d)  ")

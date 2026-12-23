@@ -31,7 +31,14 @@ static const char s_acBack[5][40] = {
     "fkzz_bkg_01.png", "fkzz_bkg_02.png", "fkzz_bkg_03.png", "fkzz_bkg_04.png", "fkzz_bkg_05.png"
 };
 
+#ifdef NOAH_HOST_PORT
+#define SW_INPUT_ROOM if (strlen(acInputWords) > sizeof(acInputWords) - 3) return 0;
+#else
+#define SW_INPUT_ROOM
+#endif
+
 #define SW_INSERT(c) \
+    SW_INPUT_ROOM \
     if (uiPrompState == strlen(acInputWords)) { \
         strcat(acInputWords, c); \
     } else { \

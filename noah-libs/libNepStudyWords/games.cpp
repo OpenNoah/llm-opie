@@ -797,8 +797,10 @@ NM_LONG InitAnimate(int kind)
             env->animate = 0;
         }
         if (InitBgPicture(&frame->pic, (unsigned char *)s_acAnimate[i][kind]) == 0) {
+#ifndef NOAH_HOST_PORT                  /* an empty picture, the list is still needed */
             FreeAnimateRes(env->animate);
             env->animate = 0;
+#endif
         }
         if (!env->animate) {
             env->animate = frame;

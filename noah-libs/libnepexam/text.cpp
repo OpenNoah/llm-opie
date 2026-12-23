@@ -8,7 +8,7 @@
 #ifdef __mips__
 #define TABLE_SIZE(text) 300
 #else
-#define TABLE_SIZE(text) ((strlen((char *)(text)) + 1) * sizeof(NM_LONG))
+#define TABLE_SIZE(text) ((strlen((char *)(text)) + 75) * sizeof(NM_LONG))   // never fewer than there
 #endif
 
 /* A text at (x, y), from the row topic on; what is before the first choice, "[A]", in red, the

@@ -213,6 +213,10 @@ void GameSetting(QPainter *dc, QWidget *hwnd, NM_WPARAM wParam, NM_LPARAM lParam
 void InputKey(NM_LONG key)
 {
     char rest[258] = { 0 };
+#ifdef NOAH_HOST_PORT
+    if (key != 27 && strlen(acInputWords) > sizeof(acInputWords) - 3)
+        return;
+#endif
     switch (key) {
     case 0:
         if (uiPrompState == strlen(acInputWords)) {
@@ -486,7 +490,12 @@ void InputKey(NM_LONG key)
         return;
     case 27:
         if (acInputWords[0] && uiPrompState) {
+#ifdef NOAH_HOST_PORT                   /* they overlap */
+            memmove(&acInputWords[uiPrompState - 1], acInputWords + uiPrompState,
+                strlen(acInputWords + uiPrompState) + 1);
+#else
             strcpy(&acInputWords[uiPrompState - 1], acInputWords + uiPrompState);
+#endif
             uiPrompState--;
         }
         return;
