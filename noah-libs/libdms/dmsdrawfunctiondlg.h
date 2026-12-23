@@ -76,6 +76,8 @@ public:
     QPushButton *           m_260;
     QPushButton *           m_264;
     QPushButton *           m_268;
+    char                    m_272[200];
+    char                    m_472[200];
 };
 
 #endif

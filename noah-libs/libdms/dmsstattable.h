@@ -8,8 +8,11 @@
 #include "nmqmainwindow.h"
 #include <qlist.h>
 #include <qstring.h>
+#include <qstringlist.h>
+#include <string.h>
 
 class DMSGraphicWidget;
+class DMSNumTable;
 class DMSStatPalettedlg;
 class DMSStatResultdlg;
 class NMSaveFileDialog;
@@ -20,10 +23,35 @@ class QPopupMenu;
 class QTabWidget;
 class QWidget;
 
+class DMSStatTable;
+
+// a function of one column or row of numbers, for ComputeData() (name ours)
+typedef QString (DMSStatTable::*ComputeFunction)(double *, int);
+
+// result of getselectedData() (name ours)
+struct tag_SelectedData
+{
+    tag_SelectedData()
+    {
+        m_0 = 0;
+        m_4 = 0;
+        m_8 = 0;
+    }
+
+    double *m_0;
+    int m_4;            // rows
+    int m_8;            // columns
+    QStringList m_12;   // their labels
+};
+
 class DMSStatTable : public NMQMainWindow
 {
     Q_OBJECT
 public:
+#ifndef __mips__
+    // The vendor's constructor leaves members unset that are read later. They are 0 here.
+    static void *operator new(size_t size) { return memset(::operator new(size), 0, size); }
+#endif
     DMSStatTable(QWidget *parent = 0, char *name = 0, WFlags f = 0);
     DMSStatTable(bool, QWidget *parent = 0, char *name = 0, WFlags f = 0);
     virtual ~DMSStatTable();
@@ -45,15 +73,15 @@ public:
     void ReadDataFromFile(const QString &);
     void DrawImageDistributing(tag_StatPalette);
     void QuickSort(SortStruct *, int, int);
-    void partition(SortStruct *, int, int);
+    int partition(SortStruct *, int, int);
     void SortThread();
     void BubbleSort(SortStruct *, int, int);
-    int Compare(const char *, const char *);
-    bool Separate(const char *);
+    static int Compare(const char *, const char *);
+    static int Separate(const char *);
     void updateCompute(int, int);
     QString changeValue(QString);
     void swap(SortStruct &, SortStruct &);
-    DMSStatTable *getselectedData();
+    tag_SelectedData getselectedData();
     void showRowData(tag_StatResult);
     void ShowOption(int, char);
     void DrawImage(int, int, double, double, int, bool, bool, int, int, int, int);
@@ -80,18 +108,18 @@ public:
     void RemoveTab(QWidget *);
     void DelCurrentGraphic();
     QString getPageLable(QWidget *);
-    double *ComputeSum(double *, int);
+    QString ComputeSum(double *, int);
     QString ComputeMax(double *, int);
     QString ComputeMin(double *, int);
-    double *ComputeArithAverage(double *, int);
-    double *ComputeWeightAverage(double *, int);
-    double *ComputeMedian(double *, int);
-    double *ComputeVariance(double *, int);
-    double *ComputeStdDeviation(double *, int);
-    double *ComputePoor(double *, int);
-    double *ComputeStylebook(double *, int);
-    double *ComputeSquareSum(double *, int);
-    QString doubleTostring(double);
+    QString ComputeArithAverage(double *, int);
+    QString ComputeWeightAverage(double *, int);
+    QString ComputeMedian(double *, int);
+    QString ComputeVariance(double *, int);
+    QString ComputeStdDeviation(double *, int);
+    QString ComputePoor(double *, int);
+    QString ComputeStylebook(double *, int);
+    QString ComputeSquareSum(double *, int);
+    static QString doubleTostring(double);
     void resizeAllCol();
     void clearAllCells();
     void initFunctionMenu();
@@ -108,8 +136,8 @@ signals:
     void TableChanged(int);
 
 public:
-    MyQTable *              m_204;
-    char                    m_208;
+    DMSNumTable *           m_204;
+    signed char             m_208;
     bool                    m_209;
     int                     m_212;
     QTabWidget *            m_216;
@@ -119,9 +147,9 @@ public:
     int                     m_316;
     bool                    m_320;
     int                     m_324;
-    char                    m_328;
+    signed char             m_328;
     bool                    m_329;    // only written
-    int                     m_332;
+    ComputeFunction *       m_332;
     NMSaveFileDialog *      m_336;
     int                     m_340;    // not seen in use
     QPopupMenu *            m_344;

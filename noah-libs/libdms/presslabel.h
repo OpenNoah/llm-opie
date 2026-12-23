@@ -7,6 +7,7 @@
 #include <qlabel.h>
 #include <qlineedit.h>
 #include <qstring.h>
+#include <string.h>
 
 class QMouseEvent;
 class QPushButton;
@@ -75,6 +76,10 @@ class PressLineEdit : public QLineEdit
 {
     Q_OBJECT
 public:
+#ifndef __mips__
+    // The vendor's constructor leaves members unset that are read later. They are 0 here.
+    static void *operator new(size_t size) { return memset(::operator new(size), 0, size); }
+#endif
     PressLineEdit(QWidget *parent = 0, const char *name = 0);
     PressLineEdit(const QString &, QWidget *parent = 0, const char *name = 0);
     virtual void mousePressEvent(QMouseEvent *);

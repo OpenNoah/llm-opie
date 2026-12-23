@@ -17,7 +17,7 @@ public:
     virtual ~DMSTangramDlg();
     virtual void keyPressEvent(QKeyEvent *);
 
-    static DMSTangramDlg currentObj;    // 4 bytes
+    static DMSTangramDlg *currentObj;    // 4 bytes
 
 public slots:
     void SelfKilled();

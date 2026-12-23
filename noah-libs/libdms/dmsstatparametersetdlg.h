@@ -9,6 +9,8 @@
 #include <qlist.h>
 #include <qstring.h>
 
+class DMSStatPoissonDlg;
+class QGroupBox;
 class DMSStatPermDlg;
 class DMSStatPowerRegressionDlg;
 class DMSStatSpinBox;
@@ -350,10 +352,10 @@ public:
     void ComputeCollectivity();
     void ComputeWeightedAverage();
     void ComputeDispersePoint();
-    void oneCompages(int, double *);
-    void twoCompages(double *);
-    void ComputeRowData(int, double *);
-    void ComputeColData(int, double *);
+    int oneCompages(int, double *);
+    int twoCompages(double *);
+    int ComputeRowData(int, double *);
+    int ComputeColData(int, double *);
     QString changeValue(QString);
     void UpdateDataOneColTitle(QString);
     void UpdateDataTwoColTitle(QString);
@@ -362,8 +364,8 @@ public:
     void hideFrame();
     void showFrame();
     void initSpinBox();
-    void getTableSelectInfo();
-    void getRowInfo();
+    tag_TableSelected getTableSelectInfo();
+    QList<tag_RowInfo> getRowInfo();
     void clewInformation(QString, QString, double *, double *);
     void clewOneInformation(QString, QString, double *);
     void setPalette(double *, double *, int);
@@ -390,56 +392,15 @@ private slots:
     void signTwoSelected(int);
 
 public:
-    int                     m_212;
-    int                     m_216;
-    int                     m_220;
-    int                     m_224;
-    QString                 m_228;
-    QString                 m_232;
-    int                     m_236;
-    int                     m_240;
-    int                     m_244;
-    int                     m_248;
-    QString                 m_252;
-    QString                 m_256;
-    int                     m_260;
-    int                     m_264;
-    int                     m_268;
-    int                     m_272;
-    int                     m_276;
-    int                     m_280;
-    int                     m_284;    // not seen in use
-    double                  m_288;
-    double                  m_296;
-    double                  m_304;
-    QString                 m_312;
-    QString                 m_316;
-    QString                 m_320;
-    int                     m_324;    // not seen in use
-    double                  m_328;
-    double                  m_336;
-    double                  m_344;
-    double                  m_352;
-    double                  m_360;
-    int                     m_368[4000];    // not seen in use
-    QString                 m_16368;
-    QString                 m_16372;
-    QString                 m_16376;
-    int                     m_16380;    // not seen in use
-    QString                 m_16384;
-    QString                 m_16388;
-    QString                 m_16392;
-    QString                 m_16396;
-    QString                 m_16400;
-    QString                 m_16404;
-    double                  m_16408;
-    int                     m_16416[2000];    // not seen in use
+    tag_StatShow            m_212;
+    tag_StatPalette         m_264;
+    tag_StatResult          m_16384;
     DMSStatWeightedAverageDlg *m_24416;
     DMSStatLinearRegressionDlg *m_24420;
     DMSStatModuleDlg *      m_24424;
-    QWidget *               m_24428;
-    QWidget *               m_24432;
-    QWidget *               m_24436;
+    DMSStatPoissonDlg *     m_24428;
+    DMSStatNormalDlg *      m_24432;
+    DMSStatBinomialDlg *    m_24436;
     DMSStatlogarithmRegressionDlg *m_24440;
     DMSStatExponentRegressionDlg *m_24444;
     DMSStatMultinomialRegressionDlg *m_24448;
@@ -448,19 +409,19 @@ public:
     DMSStatCombDlg *        m_24460;
     DMSStatCorrelationDlg * m_24464;
     DMSStatCovarianceDlg *  m_24468;
-    QWidget *               m_24472;
+    DMSStatExplainDlg *     m_24472;
     DMSStatOperationDlg *   m_24476;
-    QWidget *               m_24480;
+    DMSStatBoxWhiskerDlg *  m_24480;
     DMSStatExpectationDlg * m_24484;
     DMSStatCollectivityDlg *m_24488;
-    QWidget *               m_24492;
-    QWidget *               m_24496;
+    DMSStatDispersePointDlg *m_24492;
+    DMSStatOneDimensionDlg *m_24496;
     QWidgetStack *          m_24500;
     QGridLayout *           m_24504;
     QGridLayout *           m_24508;
     QGridLayout *           m_24512;
-    QWidget *               m_24516;
-    QWidget *               m_24520;
+    QGroupBox *             m_24516;
+    QGroupBox *             m_24520;
     QPushButton *           m_24524;
     QPushButton *           m_24528;
     int                     m_24532;    // not seen in use
@@ -470,11 +431,7 @@ public:
     QComboBox *             m_24548;
     int                     m_24552;    // not seen in use
     int                     m_24556;    // not seen in use
-    int                     m_24560;
-    int                     m_24564;
-    int                     m_24568;
-    int                     m_24572;
-    QList<tag_tableList>    m_24576;
+    tag_TableSelected       m_24560;
     QList<tag_RowInfo>      m_24608;
     bool                    m_24640;
     int                     m_24644;    // not seen in use

@@ -60,6 +60,8 @@ public:
     int getFunctionStruct();
     // inline in the vendor's header, name ours
     void setSource(QString text) { m_428 = text; }
+    void setTyped(QString text) { m_420 = text; }
+    void setPolar(bool polar) { m_456 = polar; }
 
 public:
     QPointArray             m_360;

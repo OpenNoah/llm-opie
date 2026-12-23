@@ -17,6 +17,8 @@ public:
     DMSSetNPDlg(QWidget *parent = 0);
     virtual ~DMSSetNPDlg();
     void iniUI();
+    // inline in the vendor's header, name ours
+    void setNumberText(QString str) { m_212->setText(str); }
 
 public slots:
     void setNPLineNum();

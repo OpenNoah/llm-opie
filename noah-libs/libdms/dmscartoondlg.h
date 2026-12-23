@@ -3,6 +3,8 @@
 
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
+#include <semaphore.h>
+
 #include <qlist.h>
 #include <qwidget.h>
 
@@ -77,7 +79,7 @@ public:
     int                     m_216;
     QTimer *                m_220;
     bool                    m_224;
-    int                     m_228[4];    // not seen in use
+    sem_t                   m_228;
     QPushButton *           m_244;
     QPushButton *           m_248;
     MyLabel *               m_252;

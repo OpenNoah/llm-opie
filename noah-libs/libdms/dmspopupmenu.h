@@ -18,6 +18,8 @@ public:
     void emitPopup();
     void SetChildMenu(DMSPopupMenu *, int, int);
     void emitHighlight(int);
+    // inline in the vendor's header, name ours
+    QString menuText() { return m_272; }
 
 public slots:
     void PopupMe();

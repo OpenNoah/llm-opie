@@ -37,12 +37,12 @@ public:
     QLineEdit *             m_220;
     QLineEdit *             m_224;
     QComboBox *             m_228;
-    QWidget *               m_232;
+    QLineEdit *             m_232;
     QLineEdit *             m_236;
     QLineEdit *             m_240;
     int                     m_244;    // not seen in use
     QList<DMSCoffList>      m_248;
-    int                     m_280;
+    DMSCoffList *           m_280;
 };
 
 #endif

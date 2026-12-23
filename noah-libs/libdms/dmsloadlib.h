@@ -6,20 +6,20 @@
 class DMSLoadLib
 {
 public:
-    void unloadso();
+    static void unloadso();
     static char *dmsCreateGifFromEq(char *);
-    bool loadsoMitex();
-    int dmsTTS_GetCurrentState();
-    int dmsTTS_Init(signed char *);
-    int dmsTTS_PlaySound(tagPlayMode *, const signed char *);
-    int dmsTTS_PlaySoundAdd(tagPlayMode *, const signed char *);
-    int dmsTTS_PlayStop();
-    int dmsTTS_PlayPause();
-    int dmsTTS_PlayResume();
-    bool loadsoTTS();
+    static bool loadsoMitex();
+    static int dmsTTS_GetCurrentState();
+    static int dmsTTS_Init(signed char *);
+    static int dmsTTS_PlaySound(tagPlayMode *, const signed char *);
+    static int dmsTTS_PlaySoundAdd(tagPlayMode *, const signed char *);
+    static int dmsTTS_PlayStop();
+    static int dmsTTS_PlayPause();
+    static int dmsTTS_PlayResume();
+    static bool loadsoTTS();
 
-    static int m_pMitexLibHandle;    // 4 bytes
-    static int m_pTTSLibHandle;    // 4 bytes
+    static void *m_pMitexLibHandle;
+    static void *m_pTTSLibHandle;
 };
 
 #endif

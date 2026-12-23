@@ -3,6 +3,8 @@
 
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
+#include <string.h>
+
 #include "nmqdialog.h"
 
 class DMSGroup;
@@ -15,6 +17,10 @@ class DMSSetMapDlg : public NMQDialog
 {
     Q_OBJECT
 public:
+#ifndef __mips__
+    // The vendor's constructor leaves members unset that are read later. They are 0 here.
+    static void *operator new(size_t size) { return memset(::operator new(size), 0, size); }
+#endif
     DMSSetMapDlg(QWidget *, const char *, bool, WFlags f = 0);
     virtual ~DMSSetMapDlg();
     void FillData(DMSGroup *);

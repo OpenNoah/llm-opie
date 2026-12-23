@@ -64,7 +64,7 @@ public:
     void setDmsNameStr(QString);
     QString expression();
     void setExpression(QString);
-    void clearItemList();
+    static void clearItemList();
     void setDmsHideNameAndEnable(bool);
     void RemoveFromRel(DMSBaseAttribute *);
     static void removeFromBaseItemList(DMSBaseAttribute *);
@@ -82,6 +82,8 @@ public:
     void setExpressForm(unsigned char);
     void setDmsID(int);
     // inline in the vendor's header, names ours
+    int dmsLineWidth() { return m_84; }
+    int dmsLineStyle() { return m_88; }
     QPen dmsPen() { return m_100; }
     QBrush dmsBrush() { return m_112; }
     QString dmsName() { return m_124; }
@@ -99,6 +101,10 @@ public:
     QColor dmsFillColor() { return m_104; }
     void setDmsFillColor(QColor color) { m_104 = color; m_112.setColor(m_104); }
     int dmsRasterOp() { return m_120; }
+    void setDmsFillStyle(Qt::BrushStyle style) { m_140 = style; m_112.setStyle(style); }
+    void setDmsRasterOp(int op) { m_120 = op; }
+    void setDmsTrace(bool on) { m_132 = on; }
+    void setDmsFillMode(int mode) { m_228 = mode; }
     bool dmsEnabled() { return m_164; }
     void setDms80(int value) { m_80 = value; }
     int dms80() { return m_80; }

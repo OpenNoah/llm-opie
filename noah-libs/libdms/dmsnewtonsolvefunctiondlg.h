@@ -4,12 +4,12 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "nmqdialog.h"
+#include <qlineedit.h>
 #include <qstring.h>
 
 class QComboBox;
 class QEvent;
 class QLabel;
-class QLineEdit;
 class QObject;
 class QPushButton;
 class QWidget;
@@ -25,6 +25,9 @@ public:
     void InitFuhao();
     void AddVar();
     void ShowParaValue(QString, QString, double);
+    // inline in the vendor's header, name ours
+    void setFunction(QString str) { m_308 = str; m_224->setText(m_308); }
+    void setInput(QString str) { m_224->setText(str); }
 
 public slots:
     void enterFuhao0Clicked();

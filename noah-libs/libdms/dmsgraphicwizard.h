@@ -3,6 +3,8 @@
 
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
+#include <string.h>
+
 #include "nmqdialog.h"
 
 class DMSStatSpinBox;
@@ -20,6 +22,10 @@ class DMSGraphicWizard : public NMQDialog
 {
     Q_OBJECT
 public:
+#ifndef __mips__
+    // The vendor's constructor leaves members unset that are read later. They are 0 here.
+    static void *operator new(size_t size) { return memset(::operator new(size), 0, size); }
+#endif
     DMSGraphicWizard(QWidget *, const char *, bool, WFlags f = 0);
     virtual ~DMSGraphicWizard();
 
@@ -55,7 +61,7 @@ public:
     QRadioButton *          m_252;
     QLabel *                m_256;
     QWidget *               m_260;
-    QWidget *               m_264;
+    QButtonGroup *          m_264;
     DMSStatSpinBox *        m_268;
     QLabel *                m_272;
     QLabel *                m_276;
@@ -65,7 +71,7 @@ public:
     QCheckBox *             m_292;
     QCheckBox *             m_296;
     QWidget *               m_300;
-    QWidget *               m_304;
+    QButtonGroup *          m_304;
     int                     m_308;    // not seen in use
     QLabel *                m_312;
     QLabel *                m_316;

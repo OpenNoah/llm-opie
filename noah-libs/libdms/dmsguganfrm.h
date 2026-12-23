@@ -27,8 +27,8 @@ public:
     double getStep();
     double getCurValue();
     void SendGuganClicked();
-    void getMoveMode();
-    void getShowMode();
+    int getMoveMode();
+    int getShowMode();
     void SetStep(double);
     void SetStepCurrentItem(double);
     void SetShowMode(int);
@@ -46,7 +46,7 @@ signals:
     void roomclicked(double, double, double, double, int, int);
 
 public:
-    QWidget *               m_188;
+    QGroupBox *             m_188;
     QLabel *                m_192;
     QComboBox *             m_196;
     QLabel *                m_200;
@@ -62,7 +62,7 @@ public:
     int                     m_240;    // not seen in use
     int                     m_244;
     int                     m_248;
-    float                   m_252;
+    int                     m_252;
     int                     m_256;    // not seen in use
     int                     m_260;    // not seen in use
     double                  m_264;
@@ -96,7 +96,7 @@ public:
     double getMax();
     double getStep();
     double getCurValue();
-    void getMoveMode();
+    int getMoveMode();
     void SetMoveMode(int);
 
 private slots:
@@ -114,7 +114,7 @@ signals:
 public:
     QLabel *                m_188;
     QComboBox *             m_192;
-    QWidget *               m_196;
+    QGroupBox *             m_196;
     QLabel *                m_200;
     QComboBox *             m_204;
     QLabel *                m_208;
@@ -126,8 +126,9 @@ public:
     QLabel *                m_232;
     QComboBox *             m_236;
     int                     m_240;
-    float                   m_244;
-    double                  m_248;
+    int                     m_244;
+    int                     m_248;
+    int                     m_252;
     double                  m_256;
     double                  m_264;
     double                  m_272;

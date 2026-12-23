@@ -234,7 +234,7 @@ public:
     void repaintAxesAndGrid();
     void repaintAxesAndGridNoUpdate();
     void initCartoonStatus();
-    void loadCartoon(QDataStream &);
+    int loadCartoon(QDataStream &);
     void saveCartoon(QDataStream &);
     void save(QDataStream &);
     void displayMoveDlg();
@@ -351,7 +351,7 @@ public:
     double                  m_552;
     double                  m_560;
     QList<DMSBaseAttribute> m_568;
-    int                     m_600;
+    unsigned int            m_600;
     int                     m_604;    // not seen in use
     QPainter                m_608;
     int                     m_872;

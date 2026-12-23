@@ -35,7 +35,7 @@ public:
     QPushButton *           m_228;
     QPushButton *           m_232;
     QPushButton *           m_236;
-    QString                 m_240;
+    QMap<QString, QString>  m_240;
     int                     m_244;
 };
 

@@ -55,7 +55,7 @@ public:
     DMSPanelPushbutton *    m_496;
     DMSPanelPushbutton *    m_500;
     DMSText *               m_504;
-    int                     m_508;
+    DMSCoffList *           m_508;
     DMSPoint *              m_512;
     DMSPoint *              m_516;
     DMSZLine *              m_520;

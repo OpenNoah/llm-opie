@@ -19,7 +19,7 @@ public:
     virtual ~DMSThermometerDlg();
     void InitUI();
     int getTheUnit();
-    int getTheValue();
+    float getTheValue();
     void getTheRange(int *, int *);
 
 private slots:

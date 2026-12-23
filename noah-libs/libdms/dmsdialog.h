@@ -57,7 +57,9 @@ public:
     void setLabelText(QString);
     // inline in the vendor's header, name ours
     void setValueText(QString text) { m_216->setText(text); }
+    void setNameText(QString text) { m_220->setText(text); }
     void setValue(const QString &text) { setValueText(text); }
+    void setName(const QString &text) { setNameText(text); }
 
 public slots:
     void enterBtnClicked();

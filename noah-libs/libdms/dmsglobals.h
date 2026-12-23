@@ -89,8 +89,14 @@ extern QList<DMSPoint> CopyList;
 extern bool Tran_Check_ReCord;
 
 // dialogs
-extern QString bttext[57];              // DMSLinearDialog
-extern QString btntext[57];             // DMSInequalDialog
+struct InputButton                      // a button of an input row (name ours)
+{
+    QString text;
+    int key;
+    int ascii;
+};
+extern InputButton bttext[19];          // DMSLinearDialog
+extern InputButton btntext[19];         // DMSInequalDialog
 extern QString sFunction[15];           // DMSBinarySolveFunctionDlg
 extern double precisionIArray[12];
 extern QString precisionSArray[12];

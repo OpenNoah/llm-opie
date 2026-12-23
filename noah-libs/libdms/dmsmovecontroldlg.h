@@ -39,7 +39,7 @@ public:
     QString                 m_220;
     QString                 m_224;
     QList<DMSBaseAttribute> m_228;
-    int                     m_260;
+    DMSBaseAttribute *      m_260;
     QPushButton *           m_264;
     QPushButton *           m_268;
     QLineEdit *             m_272;

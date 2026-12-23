@@ -37,9 +37,9 @@ public slots:
 public:
     int                     m_212;    // not seen in use
     QLabel *                m_216;
-    QWidget *               m_220;
+    DMSLineEdit *           m_220;
     QLabel *                m_224;
-    QWidget *               m_228;
+    DMSLineEdit *           m_228;
     ImeDigit *              m_232;
     QPushButton *           m_236;
     QPushButton *           m_240;
@@ -74,7 +74,7 @@ public slots:
 
 public:
     QLabel *                m_212;
-    QLineEdit *             m_216;
+    DMSLineEdit *           m_216;
     QPushButton *           m_220;
     QPushButton *           m_224;
     QPushButton *           m_228;

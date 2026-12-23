@@ -36,7 +36,7 @@ public slots:
     virtual void polish();
 
 public:
-    void Play(char, int, int, int, int, const char *, unsigned int, unsigned int,
+    int Play(char, int, int, int, int, const char *, unsigned int, unsigned int,
               int (*cb)(FILE*, unsigned char*, int));
     void initUI();
     int istmpFile(const char *);

@@ -23,6 +23,7 @@ struct Vector
 {
     double x;
     double y;
+    double z;       // always 0
 };
 
 // the angle of a DMSAngle object, see DMSAngle::setAngleStruct()
@@ -71,15 +72,43 @@ struct tag_tableList
 // selected cells of the statistics table and their columns
 struct tag_TableSelected
 {
-    int topRow;
+    tag_TableSelected()
+    {
+        leftCol = -1;
+        topRow = -1;
+        rightCol = -1;
+        bottomRow = -1;
+    }
+
     int leftCol;
-    int bottomRow;
+    int topRow;
     int rightCol;
+    int bottomRow;
     QList<tag_tableList> columns;
 };
 
 struct tag_StatPalette
 {
+    tag_StatPalette()
+    {
+        m_0 = 0;
+        m_4 = 0;
+        m_32 = 10.0;
+        m_40 = 10.0;
+        m_8 = -1;
+        m_24 = 0.0;
+        m_12 = 0;
+        m_16 = 0;
+        m_48 = "x";
+        m_52 = "y";
+        m_56 = "";
+        m_64 = 0.0;
+        m_72 = 0.0;
+        m_80 = 0.0;
+        m_88 = 0.0;
+        m_96 = 0.0;
+    }
+
     int m_0;
     int m_4;
     int m_8;
@@ -109,15 +138,56 @@ struct tag_StatInfo
     double m_8;
 };
 
+// what one of the dialogs for statistics shows (name ours)
+struct tag_StatShow
+{
+    tag_StatShow()
+    {
+        m_0 = -1;
+        m_4 = -1;
+        m_8 = -1;
+        m_12 = -1;
+        m_16 = "";
+        m_20 = "";
+        m_24 = -1;
+        m_28 = -1;
+        m_32 = -1;
+        m_36 = -1;
+        m_40 = "";
+        m_48 = 0;
+    }
+
+    int m_0;
+    int m_4;
+    int m_8;
+    int m_12;
+    QString m_16;
+    QString m_20;
+    int m_24;
+    int m_28;
+    int m_32;
+    int m_36;
+    QString m_40;
+    QString m_44;
+    int m_48;
+};
+
 struct tag_ComputeRect
 {
-    int m_0;
+    tag_ComputeRect() { m_0 = -1; m_4 = -1; m_1 = true; m_8 = -1; }
+
+    signed char m_0;
+    bool m_1;
     int m_4;
     int m_8;
 };
 
 struct SortStruct
 {
+    SortStruct();
+    SortStruct(const SortStruct &);
+    SortStruct &operator=(const SortStruct &);
+
     int m_0;
     QString m_4;
     QString m_8;
@@ -138,10 +208,30 @@ struct DMSCoffList
     int m_44;
 };
 
-struct tagPlayMode;
+// voice settings of DMSLoadLib::dmsTTS_PlaySoundAdd, from /Settting/tts.conf
+struct tagPlayMode
+{
+    int volume;
+    int speed;
+    int tone;
+    int language;
+    int role;
+};
+
 // result of DMSGiacFunction::ComputeStat and its two variants
 struct tag_StatResult
 {
+    tag_StatResult()
+    {
+        m_0 = "";
+        m_4 = "";
+        m_8 = "";
+        m_12 = "";
+        m_16 = "";
+        m_20 = "";
+        m_24 = 0.0;
+    }
+
     QString m_0;
     QString m_4;
     QString m_8;

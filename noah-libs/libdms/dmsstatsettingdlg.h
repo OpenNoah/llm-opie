@@ -3,6 +3,8 @@
 
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
+#include <vector>
+
 #include "nmqdialog.h"
 
 class DMSNumberLineEdit;
@@ -39,11 +41,7 @@ public:
     QPushButton *           m_228;
     QLineEdit *             m_232;
     QComboBox *             m_236;
-    int                     m_240;
-    int                     m_244;
-    int                     m_248;
-    int                     m_252;
-    int                     m_256;
+    std::vector<bool>       m_240;
     int                     m_260;
     char                    m_264;
 };

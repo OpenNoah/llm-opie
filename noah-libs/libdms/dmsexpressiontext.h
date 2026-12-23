@@ -5,6 +5,7 @@
 
 #include <qcanvas.h>
 #include <qstring.h>
+#include <string.h>
 
 class DMSBaseAttribute;
 class QPainter;
@@ -12,9 +13,13 @@ class QPainter;
 class DMSExpressionText : public QCanvasText
 {
 public:
+#ifndef __mips__
+    // The vendor's constructor leaves members unset that are read later. They are 0 here.
+    static void *operator new(size_t size) { return memset(::operator new(size), 0, size); }
+#endif
     DMSExpressionText(QCanvas *);
     virtual ~DMSExpressionText();
-    virtual int rtti() const { return 2819; }
+    virtual int rtti() const;
     virtual void draw(QPainter &);
     void setText(QString &);
     void movePos();

@@ -4,12 +4,16 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "nmqmainwindow.h"
+#include <qimage.h>
+#include <qmap.h>
 #include <qpoint.h>
 #include <qstring.h>
 #include <vector>
+#include <string.h>
 
 class DMS;
 class DMathView;
+class DMSAction;
 class DMSPopupMenu;
 class DMSShowWidget;
 class DmsSkinButton;
@@ -34,7 +38,7 @@ public:
     void load();
 
 public:
-    int                     m_0;
+    QString                 m_0;    // file name
     QString                 m_4;
     std::vector<QString>    m_8;
     std::vector<QString>    m_20;
@@ -47,6 +51,10 @@ class MainWindow : public NMQMainWindow
 {
     Q_OBJECT
 public:
+#ifndef __mips__
+    // The vendor's constructor leaves members unset that are read later. They are 0 here.
+    static void *operator new(size_t size) { return memset(::operator new(size), 0, size); }
+#endif
     MainWindow(bool, QString, QWidget *parent = 0, const char *name = 0, WFlags f = 0);
     MainWindow(int, QString, QWidget *parent = 0, const char *name = 0, WFlags f = 0);
     MainWindow(QString, QString, QWidget *parent = 0, const char *name = 0, WFlags f = 0);
@@ -65,18 +73,18 @@ public:
     void saveDmsFile(QString);
     int saveMulDocObject(QString &);
     void saveCurrDoc();
-    int *AddActToMenu(QString, DMSPopupMenu *);
+    DMSAction *AddActToMenu(QString, DMSPopupMenu *);
     int loadMulDocObject(QString &);
     void initMulDoc();
     void createFunBtn();
-    int *AddButton(QString);
+    DmsSkinButton *AddButton(QString);
     void initMenuBar();
-    void AddActToMenu(QString, QString, DMSPopupMenu *);
+    DMSAction *AddActToMenu(QString, QString, DMSPopupMenu *);
     void initTechUI();
     void initMulDocValue();
     void loadMenuStringMap();
-    int *MakeMenu(int);
-    void MakeMenu(QString, QString, QPoint &);
+    DMSPopupMenu *MakeMenu(int);
+    DMSPopupMenu *MakeMenu(QString, QString, QPoint &);
     QString openFileDialog();
     QString saveFileDialog(QString);
     void setCurrDmsIndex(int);
@@ -283,7 +291,7 @@ public slots:
     void addCurrOptItemMenu(QString);
     void dealItemMenuAddOptObj(int);
     void UpdateTitlebar();
-    QString *getMenuString() { return m_448; }
+    QMap<QString, QString> *getMenuString() { return m_448; }
 
 private slots:
     void loadFileFromDlg();
@@ -322,11 +330,8 @@ public:
     QString                 m_232;
     QString                 m_236;
     bool                    m_240;
-    int                     m_244[35];    // not seen in use
-    DmsSkinButton *         m_384;
-    int                     m_388;    // not seen in use
-    DmsSkinButton *         m_392;
-    int                     m_396[4];    // not seen in use
+    QImage                  m_244[30];    // not seen in use
+    DmsSkinButton *         m_364[12];
     NMSaveFileDialog *      m_412;
     bool                    m_416;
     QString                 m_420;
@@ -336,7 +341,7 @@ public:
     DMSPopupMenu *          m_436;
     DMSPopupMenu *          m_440;
     bool                    m_444;
-    QString *               m_448;
+    QMap<QString, QString> * m_448;
     QString                 m_452;
     QTimer *                m_456;
     NK2WaitDialog *         m_460;
@@ -356,7 +361,7 @@ public:
     int                     m_516;
     bool                    m_520;
     QWidget *               m_524;
-    QString                 m_528;
+    QMap<QString, QString>  m_528;
     std::vector<QString>    m_532;
     QTabBar *               m_544;
     int                     m_548;

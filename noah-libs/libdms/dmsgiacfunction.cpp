@@ -300,13 +300,6 @@ QString DMSGiacFunction::vectorTransform(double *values, double count)
 tag_StatResult DMSGiacFunction::ComputeStat(int kind, double *x, double *y, double count)
 {
     tag_StatResult result;
-    result.m_0 = "";
-    result.m_4 = "";
-    result.m_8 = "";
-    result.m_12 = "";
-    result.m_16 = "";
-    result.m_20 = "";
-    result.m_24 = 0;
     if (loadso()) {
         typedef tag_StatResult (*Function)(int, double *, double *, double);
         Function function = (Function)dlsym(m_pGiacHandle, "ComputeStat");
@@ -319,13 +312,6 @@ tag_StatResult DMSGiacFunction::ComputeStat(int kind, double *x, double *y, doub
 tag_StatResult DMSGiacFunction::ComputeStatMix(double *x, double *y, QString a, QString b, QString c, QString d, QString e, double count)
 {
     tag_StatResult result;
-    result.m_0 = "";
-    result.m_4 = "";
-    result.m_8 = "";
-    result.m_12 = "";
-    result.m_16 = "";
-    result.m_20 = "";
-    result.m_24 = 0;
     if (loadso()) {
         typedef tag_StatResult (*Function)(double *, double *, QString, QString, QString, QString, QString, double);
         Function function = (Function)dlsym(m_pGiacHandle, "ComputeStatMix");
@@ -338,13 +324,6 @@ tag_StatResult DMSGiacFunction::ComputeStatMix(double *x, double *y, QString a, 
 tag_StatResult DMSGiacFunction::ComputeStatDistributing(int kind, double *x, QString a, QString b, double count)
 {
     tag_StatResult result;
-    result.m_0 = "";
-    result.m_4 = "";
-    result.m_8 = "";
-    result.m_12 = "";
-    result.m_16 = "";
-    result.m_20 = "";
-    result.m_24 = 0;
     if (loadso()) {
         typedef tag_StatResult (*Function)(int, double *, QString, QString, double);
         Function function = (Function)dlsym(m_pGiacHandle, "ComputeStatDistributing");

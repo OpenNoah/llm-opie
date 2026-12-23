@@ -37,7 +37,7 @@ signals:
 
 public:
     QColor                  m_188;
-    int                     m_196;
+    bool                    m_196 : 1;  // the button of the current colour
     int                     m_200;
 };
 
@@ -48,6 +48,7 @@ public:
     NK2ColorDialog(const QColor &, QWidget *parent = 0, const char *name = 0);
     virtual ~NK2ColorDialog();
     void addColor(const int *, int, int);
+    QColor selectedColor() { return m_168; }    // inline in the vendor's header, name ours
     QString GetButtonImageSrc(WindowDecorationInterface::Button, int) const;
     void ButtonClicked(WindowDecorationInterface::Button);
 

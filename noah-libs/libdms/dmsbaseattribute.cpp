@@ -285,17 +285,21 @@ void DMSBaseAttribute::setDmsHideExp1(unsigned char show)
 {
     m_212 = show;
     initExpressObject();
-    if (m_212 == 1) {
+    switch (m_212) {
+    case 1:
+        m_216->setVisible(false);
+        m_220->setVisible(false);
+        setModified(true);
+        break;
+    case 2:
         m_216->setVisible(false);
         m_220->setVisible(true);
         setModified(true);
-    } else if (m_212 == 2) {
+        break;
+    default:
         m_216->setVisible(false);
         m_220->setVisible(false);
-        setModified(true);
-    } else {
-        m_216->setVisible(false);
-        m_220->setVisible(false);
+        break;
     }
 }
 

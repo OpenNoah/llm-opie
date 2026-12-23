@@ -3,6 +3,7 @@
 
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
+#include "dmstypes.h"
 #include "nmqdialog.h"
 #include <qstring.h>
 
@@ -32,19 +33,7 @@ public:
     DMSAxesAndGridItem *    m_224;
     DMSFunction *           m_228;
     QTextBrowser *          m_232;
-    int                     m_236;
-    int                     m_240;
-    int                     m_244;
-    int                     m_248;
-    QString                 m_252;
-    QString                 m_256;
-    int                     m_260;
-    int                     m_264;
-    int                     m_268;
-    int                     m_272;
-    QString                 m_276;
-    QString                 m_280;
-    int                     m_284;
+    tag_StatShow            m_236;
 };
 
 #endif

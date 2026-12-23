@@ -12,7 +12,7 @@ class DMSStateMess : public NMQDialog
 public:
     DMSStateMess(QWidget *parent = 0, const char *name = 0);
     virtual ~DMSStateMess();
-    void setExplain(QString);
+    static void setExplain(QString);
 };
 
 #endif

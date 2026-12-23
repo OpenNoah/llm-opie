@@ -5,6 +5,7 @@
 
 #include "presslabel.h"
 #include "nmqdialog.h"
+#include <qcanvas.h>
 #include <qframe.h>
 #include <qlistbox.h>
 #include <qmap.h>
@@ -187,6 +188,10 @@ class DMSListBox : public QListBox
 {
     Q_OBJECT
 public:
+    // inline in the vendor's header
+    DMSListBox(QWidget *parent = 0, const char *name = 0, WFlags f = 0) : QListBox(parent, name, f) {}
+
+public:
     QMap<QString, int>      m_196;
 };
 
@@ -199,7 +204,7 @@ public:
     void initUI(QCanvasItemList);
     int ReplaceName(QString, QString);
     void SetAttrName(QValueListIterator<QCanvasItem*>, int, QString);
-    void InsertItemObj(int, int, bool);
+    int InsertItemObj(int, int, bool);
     QValueListIterator<QCanvasItem*> GetListAttr(int);
     QValueListIterator<QCanvasItem*> FindItemObj(int *, int, int);
     int GetAttrValue(QValueListIterator<QCanvasItem*>);
@@ -242,7 +247,7 @@ public slots:
 
 public:
     int                     m_212;
-    int                     m_216;
+    QValueListIterator<QCanvasItem *> m_216;
     QGroupBox *             m_220;
     QGroupBox *             m_224;
     QListBox *              m_228;
@@ -287,36 +292,8 @@ public:
     int                     m_380;
     int                     m_384;
     bool                    m_388;
-    bool                    m_389;
-    bool                    m_390;
-    bool                    m_391;
-    bool                    m_392;
-    bool                    m_393;
-    bool                    m_394;
-    bool                    m_395;
-    bool                    m_396;
-    bool                    m_397;
-    bool                    m_398;
-    bool                    m_399;
-    bool                    m_400;
-    bool                    m_401;
-    bool                    m_402;
-    bool                    m_403;
-    bool                    m_404;
-    bool                    m_405;
-    bool                    m_406;
-    bool                    m_407;
-    bool                    m_408;    // not seen in use
-    bool                    m_409;
-    bool                    m_410;
-    bool                    m_411;
-    bool                    m_412;
-    bool                    m_413;
-    bool                    m_414;    // not seen in use
-    bool                    m_415;
-    bool                    m_416[3];    // not seen in use
-    bool                    m_419;
-    int                     m_420;
+    bool                    m_389[31];    // the page for the kind of object is there
+    QCanvasItemList         m_420;
 };
 
 class DMSPropertyFuncDlg : public QFrame

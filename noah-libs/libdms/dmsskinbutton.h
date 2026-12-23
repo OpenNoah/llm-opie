@@ -32,7 +32,7 @@ public:
     QPixmap *pixmap() const;
     void click();
     void setIconSet(const QIconSet &);
-    void iconSet() const;
+    QIconSet iconSet() const;
     QString text() const;
     void setTextColor(const QColor &);
     bool isCaptionButton();

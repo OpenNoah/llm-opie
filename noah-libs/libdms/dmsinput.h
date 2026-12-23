@@ -4,10 +4,10 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "nmqdialog.h"
+#include <qlineedit.h>
 #include <qstring.h>
 
 class QKeyEvent;
-class QLineEdit;
 class QPushButton;
 class QWidget;
 
@@ -21,6 +21,8 @@ public:
     QString text();
 
     static QString result;    // 4 bytes
+    // inline in the vendor's header, name ours
+    void setInputText(QString str) { m_212->setText(str); result = str; }
 
 public slots:
     void Submit();

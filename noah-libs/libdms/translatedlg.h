@@ -5,13 +5,13 @@
 
 #include "nmqdialog.h"
 #include <qlist.h>
+#include <qcheckbox.h>
+#include <qlineedit.h>
 #include <qstring.h>
 
 class DMSBaseAttribute;
 class DMSVariables;
-class QCheckBox;
 class QDataStream;
-class QLineEdit;
 class QPushButton;
 class QWidget;
 
@@ -25,6 +25,10 @@ public:
     void setSender(QString);
     void setRefer(QString);
     double CheckValue(QString, int);
+    // inline in the vendor's header, names ours
+    void setChecked(bool on) { m_248->setChecked(on); }
+    void setValueText(QString str) { m_244->setText(str); }
+    void setValueName(QString str) { m_256 = str; }
 
 public slots:
     void SetRotateArg();

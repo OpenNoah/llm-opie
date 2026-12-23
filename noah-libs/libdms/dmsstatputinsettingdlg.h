@@ -3,6 +3,7 @@
 
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
+#include "dmstypes.h"
 #include "myqtable.h"
 #include "nmqdialog.h"
 #include <qpixmap.h>
@@ -21,12 +22,12 @@ public:
     virtual ~DMSNumTableItem();
     virtual void paint(QPainter *, const QColorGroup &, const QRect &, bool);
     virtual QWidget *createEditor() const;
+    // inline in the vendor's header, names ours
+    tag_ComputeRect computeType() { return m_52; }
+    void setComputeType(tag_ComputeRect type) { m_52 = type; }
 
 public:
-    char                    m_52;
-    bool                    m_53;    // only written
-    int                     m_56;
-    int                     m_60;
+    tag_ComputeRect         m_52;
 };
 
 class DMSStatPutinSettingDlg : public NMQDialog
@@ -41,7 +42,7 @@ private slots:
     void groupClicked(int);
 
 public:
-    bool                    m_210;    // only written
+    char                    m_210;    // only written
 };
 
 #endif

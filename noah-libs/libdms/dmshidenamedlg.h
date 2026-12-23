@@ -4,6 +4,7 @@
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
 #include "nmqdialog.h"
+#include <qcanvas.h>
 #include <qstring.h>
 #include <qvaluelist.h>
 
@@ -11,6 +12,7 @@ class QCanvasItem;
 class QCanvasItemList;
 class QCheckBox;
 class QGroupBox;
+class QCheckListItem;
 class QListView;
 class QPushButton;
 class QWidget;
@@ -22,7 +24,7 @@ public:
     DMSHideNameDlg(QCanvasItemList, int, QWidget *parent = 0, const char *name = 0);
     virtual ~DMSHideNameDlg();
     void initUI(QCanvasItemList);
-    void InsertItemObj(int, int, bool);
+    int InsertItemObj(int, int, bool);
     void SetTitleClicked(int, QValueListIterator<QCanvasItem*>, bool);
     int GetAttrValue(QValueListIterator<QCanvasItem*>);
     QString GetAttrName(QValueListIterator<QCanvasItem*>, int);
@@ -34,7 +36,7 @@ public slots:
 
 public:
     int                     m_212;    // not seen in use
-    int                     m_216;
+    QValueListIterator<QCanvasItem *> m_216;
     QGroupBox *             m_220;
     QListView *             m_224;
     QPushButton *           m_228;
@@ -46,9 +48,9 @@ public:
     int                     m_252;
     int                     m_256;
     int                     m_260;
-    int                     m_264;
-    int                     m_268;
-    int                     m_272;
+    QCanvasItemList         m_264;
+    QValueList<QCheckListItem *> m_268;
+    QValueListIterator<QCheckListItem *> m_272;
 };
 
 #endif

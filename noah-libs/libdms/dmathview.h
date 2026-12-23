@@ -49,7 +49,7 @@ public slots:
     int saveAllObject(QString &);
     int loadAllObject(QString &);
     void initialize();
-    void saveAllObjectRecord(bool, QString);
+    int saveAllObjectRecord(bool, QString);
 
 public:
     int                     m_196[3];    // not seen in use

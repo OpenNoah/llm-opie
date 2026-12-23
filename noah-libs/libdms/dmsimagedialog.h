@@ -23,10 +23,10 @@ class DMSImageDialog : public NMQDialog
 public:
     DMSImageDialog(QString &, QWidget *parent = 0, const char *name = 0);
     virtual ~DMSImageDialog();
-    unsigned int scanHeaderJPG(QFile &, bool &);
+    bool scanHeaderJPG(QFile &, bool &);
     void ScalePixmap(int, int);
-    void scanHeaderPNG(QFile &, bool &);
-    void scanHeaderBMP(QFile &, bool &);
+    int scanHeaderPNG(QFile &, bool &);
+    int scanHeaderBMP(QFile &, bool &);
     int scanHeaderXPM(QFile &, bool &);
 
 public slots:

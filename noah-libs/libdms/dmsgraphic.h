@@ -8,6 +8,7 @@
 #include <qlist.h>
 #include <qobject.h>
 #include <qstring.h>
+#include <string.h>
 
 class DMSGraphicWidget;
 class DMSStatTable;
@@ -17,6 +18,10 @@ class DMSGraphic : public QObject
 {
     Q_OBJECT
 public:
+#ifndef __mips__
+    // The vendor's constructor leaves members unset that are read later. They are 0 here.
+    static void *operator new(size_t size) { return memset(::operator new(size), 0, size); }
+#endif
     DMSGraphic();
     virtual ~DMSGraphic();
     void bigValue(double *, int *, int *, double);
@@ -46,19 +51,12 @@ public:
     QList<QString>          m_72;
     DMSStatTable *          m_104;
     DMSGraphicWidget *      m_108;
-    int                     m_112;
-    int                     m_116;
-    int                     m_120;
-    int                     m_124;
-    QList<tag_tableList>    m_128;
+    tag_TableSelected       m_112;
     bool                    m_160;    // only written
     QPainter *              m_164;
     QList<QColor>           m_168;
-    int                     m_200;
-    int                     m_204;
-    int                     m_208;
-    int                     m_212;
-    int                     m_216;
+    QRect                   m_200;
+    double *                m_216;
     int                     m_220;
     int                     m_224;
     int                     m_228;

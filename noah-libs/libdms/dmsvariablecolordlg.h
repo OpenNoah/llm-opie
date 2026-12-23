@@ -20,7 +20,7 @@ public:
     void initData();
     void initUI();
     void getvarList();
-    int ifchech(DMSVariables *);
+    bool ifchech(DMSVariables *);
 
 private slots:
     void clickedOK();

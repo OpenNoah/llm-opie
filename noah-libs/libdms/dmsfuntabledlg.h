@@ -3,10 +3,14 @@
 
 // Member names are m_OFFSET in the 32-bit layout until their meaning is known.
 
+#include <vector>
+
 #include "nmqdialog.h"
 #include <qstring.h>
 
 class QCheckBox;
+class DMSBaseAttribute;
+class DMSFunction;
 class QGroupBox;
 class QLabel;
 class QLineEdit;
@@ -46,10 +50,8 @@ public:
     QPushButton *           m_256;
     int                     m_260;    // not seen in use
     QTable *                m_264;
-    int                     m_268;
-    int                     m_272;
-    int                     m_276;
-    int                     m_280;
+    std::vector<DMSBaseAttribute *> m_268;
+    DMSFunction *           m_280;
     int                     m_284;
     QCheckBox *             m_288;
 };

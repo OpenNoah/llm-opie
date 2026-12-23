@@ -6,6 +6,7 @@
 #include "nmqdialog.h"
 #include <qlist.h>
 
+class DMSBaseAttribute;
 class QCanvasItem;
 class QListBox;
 class QPushButton;
@@ -26,7 +27,7 @@ private slots:
 public:
     QListBox *              m_212;
     QList<QCanvasItem>      m_216;
-    int                     m_248;
+    DMSBaseAttribute *      m_248;
     QPushButton *           m_252;
     QPushButton *           m_256;
 };

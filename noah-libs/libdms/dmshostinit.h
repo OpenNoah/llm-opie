@@ -5,16 +5,46 @@
  * before). The device build keeps that. Everywhere else such members are 0: declarations of local structures end in
  * HOST_ZERO, and malloc() clears the memory. Its sprintf() buffers are too short for numbers of many digits:
  * HOST_TEXT(n) is longer than the vendor's n there. LAST_INDEX(n): a point on a curve without points takes element
- * -1; 0 there. Include after the system headers. */
+ * -1; 0 there. HOST_COPY(), HOST_APPEND(): strcpy() and strcat() that stop at the size of the array and take a null
+ * pointer for "". HOST_DELETE: the vendor frees some arrays of numbers with delete. HOST_NEW_ZERO after new double[n]:
+ * elements that are used without being set are 0. HOST_NOT_ZERO(n): before a division.
+ * HOST_LIMIT(n, max): numbers that fit into an array, the vendor writes behind it. Include after the system headers. */
 
 #ifdef __mips__
 #define HOST_ZERO
 #define HOST_TEXT(n) (n)
 #define LAST_INDEX(n) ((n) - 1)
+#define HOST_COPY(to, from, size) strcpy(to, from)
+#define HOST_APPEND(to, from, size) strcat(to, from)
+#define HOST_DELETE delete
+#define HOST_NEW_ZERO
+#define HOST_NOT_ZERO(n) true
+#define HOST_LIMIT(n, max) (n)
 #else
 #define HOST_ZERO = {0}
 #define HOST_TEXT(n) 2000     // four numbers of up to 311 characters
 #define LAST_INDEX(n) ((n) > 0 ? (n) - 1 : 0)
+#define HOST_COPY(to, from, size) hostCopy(to, from, size)
+#define HOST_APPEND(to, from, size) hostCopy((to) + strlen(to), from, (size) - strlen(to))
+#define HOST_DELETE delete[]
+#define HOST_NEW_ZERO ()
+#define HOST_NOT_ZERO(n) ((n) != 0)
+#define HOST_LIMIT(n, max) ((n) < (max) ? (n) : (max))
+
+#ifdef __cplusplus
+#include <string.h>
+
+static inline void hostCopy(char *to, const char *from, size_t size)
+{
+    size_t n = from ? strlen(from) : 0;
+    if (n >= size)
+        n = size - 1;
+    if (n)
+        memcpy(to, from, n);
+    to[n] = 0;
+}
+#endif
+
 #define malloc(n) calloc(1, (n))
 #endif
 
