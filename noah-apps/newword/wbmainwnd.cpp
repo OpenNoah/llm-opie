@@ -17,6 +17,9 @@
 #include "wbwordlistwnd.h"
 #include "wbglobal.h"
 #include "nmcommonwidget.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 int iMark;
 int id;
@@ -25,6 +28,17 @@ char nameBuffer[WB_NAME_LEN];
 
 /* The selected group. */
 static int s_current;
+
+#ifdef NOAH_HOST_PORT
+bool wbIsDefault(const char *def, const char *name)
+{
+    const uint n = strlen(def);
+    if (n == 0 || strncmp(def, name, n) != 0)
+        return FALSE;
+    const QString mark = GBK_CODEC->toUnicode(name + n);
+    return mark.isEmpty() || mark == WBMainWnd::tr("(Default)") || mark == WBAddWnd::tr("(默认)");
+}
+#endif
 
 /* Draw the title bar again (its buttons depend on the selected group). */
 #define REPAINT_TITLE() \
@@ -39,7 +53,7 @@ QImage WBMainWnd::GetButtonImage(WindowDecorationInterface::Button button, int s
     strcpy(name, GBK_CODEC->fromUnicode(m_list->text(m_list->currentItem())));
     bool isDefault = FALSE;
     if (WBGetDefaultGroup(language, def, sizeof(def)) != WB_NODEFAULT)
-        isDefault = memcmp(def, name, strlen(def)) == 0;
+        isDefault = wbIsDefault(def, name);
     s_current = m_list->currentItem();
     if (pressed) {
         switch (button) {
@@ -143,7 +157,7 @@ bool WBMainWnd::event(QEvent *e)
             memset(nameBuffer, 0, sizeof(nameBuffer));
             strcpy(nameBuffer, GBK_CODEC->fromUnicode(m_list->text(m_list->currentItem())));
             if (WBGetDefaultGroup(language, def, sizeof(def)) != WB_NODEFAULT) {
-                if (memcmp(def, nameBuffer, strlen(def)) == 0) {
+                if (wbIsDefault(def, nameBuffer)) {
                     memset(nameBuffer, 0, sizeof(nameBuffer));
                     memcpy(nameBuffer, def, sizeof(def));
                 }
@@ -205,7 +219,13 @@ WBMainWnd::WBMainWnd(QWidget *parent, const char *name, WFlags f, bool hasTaskBa
     connect(m_list, SIGNAL(selectionChanged()), this, SLOT(procselectionChanged()));
     SetCustomButtons(5);
     initTitleList();
+#ifdef NOAH_HOST_RESIZE
+    NoahPage *p = new NoahPage(this);
+    p->add(m_list, 0, 0, NoahPage::End, NoahPage::End + 2);
+    noahShowPage(this);
+#else
     showMaximized();
+#endif
 }
 
 void WBMainWnd::ButtonClicked(WindowDecorationInterface::Button button)
@@ -239,7 +259,7 @@ void WBMainWnd::deleteButtonClicked()
     if (m_list->currentItem() != 0) {
         if (QMessageBox::information(this, tr("删除"), tr("删除此生词组?"), 3, 4) == 3) {
             if (WBGetDefaultGroup(language, def, sizeof(def)) != WB_NODEFAULT) {
-                if (memcmp(def, name, strlen(def)) == 0) {
+                if (wbIsDefault(def, name)) {
                     WBDefaultGroupCacel(language);
                     memcpy(name, def, sizeof(def));
                 }
@@ -269,7 +289,7 @@ void WBMainWnd::cancelButtonClicked()
     int cur = m_list->currentItem();
     char def[WB_NAME_LEN] = { 0 };
     WBGetDefaultGroup(language, def, sizeof(def));
-    if (memcmp(def, GBK_CODEC->fromUnicode(m_list->text(m_list->currentItem())), strlen(def)) == 0) {
+    if (wbIsDefault(def, GBK_CODEC->fromUnicode(m_list->text(m_list->currentItem())))) {
         if (WBDefaultGroupCacel(language) == WB_OK) {
             m_list->clear();
             initTitleList();
@@ -317,7 +337,7 @@ void WBMainWnd::changeButtonClicked()
     if (m_list->currentItem() == 0)
         return;
     if (WBGetDefaultGroup(language, def, sizeof(def)) != WB_NODEFAULT) {
-        if (memcmp(def, buffer, strlen(def)) == 0) {
+        if (wbIsDefault(def, buffer)) {
             memset(buffer, 0, sizeof(buffer));
             memcpy(buffer, def, sizeof(def));
             id = m_list->currentItem();
@@ -339,7 +359,7 @@ void WBMainWnd::procTitleListClicked(QListBoxItem *item)
     memset(nameBuffer, 0, sizeof(nameBuffer));
     strcpy(nameBuffer, GBK_CODEC->fromUnicode(m_list->text(m_list->currentItem())));
     if (WBGetDefaultGroup(language, def, sizeof(def)) != WB_NODEFAULT) {
-        if (memcmp(def, nameBuffer, strlen(def)) == 0) {
+        if (wbIsDefault(def, nameBuffer)) {
             memset(nameBuffer, 0, sizeof(nameBuffer));
             memcpy(nameBuffer, def, sizeof(def));
         }

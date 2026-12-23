@@ -69,6 +69,11 @@ private:
     short m_row;                    /* +0xde the marked row */
     QString m_unused;               /* +0xe0 */
     bool m_ready;                   /* +0xe4 FALSE while nextWord or prevWord runs */
+#ifdef NOAH_HOST_RESIZE
+    int rows() const;
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 };
 
 #endif

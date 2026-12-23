@@ -20,7 +20,12 @@
 #include "nmcommonwidget.h"
 
 /* Rows of the list. */
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define ROWS noahListRows(m_list)
+#else
 #define ROWS 8
+#endif
 
 /* Keeps the page keys from the list: WBWordListWnd::event handles them. */
 class ListPageKeyEater : public QObject
@@ -81,6 +86,9 @@ WBWordListWnd::WBWordListWnd(QWidget *parent, const char *name)
     m_index = 0;
     m_group = 0;
     m_words = 0;
+#ifdef NOAH_HOST_RESIZE
+    m_list = 0;
+#endif
     setCaption(tr("wordbook"));
     setFixedSize(320, 214);
     QString dir = WB_opiepath + "/data/";
@@ -170,7 +178,15 @@ void WBWordListWnd::paintEvent(QPaintEvent *)
     QPainter p;
     QFontMetrics fm(p.font());
     p.begin(this);
+#ifdef NOAH_HOST_RESIZE
+    QPixmap bg(Dict_qembed_findData("/pics/np1000/dict/DICT_INPUT_BG.png"));
+    p.drawPixmap(0, 0, bg, 0, 0, 160, bg.height());
+    for (int x = 160; x < width() - 160; x += 100)      /* the input field's inside */
+        p.drawPixmap(x, 0, bg, 100, 0, 100, bg.height());
+    p.drawPixmap(width() - 160, 0, bg, 160, 0, 160, bg.height());
+#else
     p.drawPixmap(0, 0, QPixmap(Dict_qembed_findData("/pics/np1000/dict/DICT_INPUT_BG.png")));
+#endif
     p.drawText(2, (fm.height() + 30) / 2, tr("group name"));
     p.end();
 }
@@ -277,7 +293,14 @@ QString WBWordListWnd::getWordFromDicts(unsigned short index) const
     memset(buf, 0, sizeof(buf));
     word = m_words[index];
     Meta_GetHeadwordByIndex(word.wDict, 0, word.dwIndex, sizeof(buf), buf);
+#ifdef NOAH_HOST_PORT
+    ParserBase *parser = ParseFactory::Produce((E_NM_DICTNAME)word.wDict);
+    if (parser == 0)
+        return "?";
+    s = parser->ParseHeadword(buf);
+#else
     s = ParseFactory::Produce((E_NM_DICTNAME)word.wDict)->ParseHeadword(buf);
+#endif
     return s;
 }
 
@@ -366,6 +389,10 @@ void WBWordListWnd::procDeleteWord()
 {
     QString unused;
     tagWord word;
+#ifdef NOAH_HOST_PORT
+    if (m_words == 0 || m_total == 0)
+        return;
+#endif
     memset(&word, 0, sizeof(word));
     word = m_words[m_index];
     if (QMessageBox::information(this, tr("删除"), tr("删除此单词?"), 3, 4) == 3) {
@@ -382,6 +409,10 @@ void WBWordListWnd::procDeleteWord()
             m_list->clear();
             m_view->setText("");
             m_count->setText("0");
+#ifdef NOAH_HOST_PORT           /* the vendor goes on with word 0 of none */
+            m_scroll->setMaxValue(0);
+            return;
+#endif
         }
         if (m_words != 0) {
             free(m_words);
@@ -416,3 +447,29 @@ void WBWordListWnd::procDeleteWord()
         getContentFromDicts(m_index);
     }
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the marked word among
+   them. */
+void WBWordListWnd::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (m_list == 0 || m_words == 0 || !noahRowsChanged(m_list))
+        return;
+    const int rows = ROWS;
+    const int last = QMAX(m_total - rows, 0);
+    int first = QMIN(m_index - m_row, last);
+    if (m_index - first >= rows)
+        first = m_index - rows + 1;
+    m_row = m_index - first;
+    d->noScroll = TRUE;
+    m_scroll->setMaxValue(last);
+    m_scroll->setPageStep(rows);
+    m_scroll->setValue(first);
+    d->noScroll = FALSE;
+    m_list->clear();
+    for (int i = first; i < m_total && i < first + rows; i++)
+        m_list->insertItem(getWordFromDicts(i));
+    m_list->setSelected(m_row, TRUE);
+}
+#endif

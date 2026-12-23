@@ -17,6 +17,10 @@
 #include "wbmainwnd.h"
 #include "wbglobal.h"
 #include "nmcommonwidget.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qimage.h>
+#include <qpe/noahpage.h>
+#endif
 
 /* A word book has at most this many groups. */
 #define MAX_GROUPS 50
@@ -109,12 +113,22 @@ WBAddWnd::WBAddWnd(QWidget *parent, const char *name, WFlags f, bool hasTaskBar)
     connect(m_yes, SIGNAL(clicked()), this, SLOT(yesButtonClicked()));
     QPEApplication::setInputMethodHint(this, QPEApplication::AlwaysOn);
     move(-1, -1);
+#ifdef NOAH_HOST_RESIZE
+    NoahPage *p = new NoahPage(this);
+    p->add(m_edit, 18, 36, NoahPage::End - 84, 60);
+    p->add(m_yes, NoahPage::End - 72, 36, NoahPage::End - 24, 60);
+#endif
 }
 
 void WBAddWnd::paintEvent(QPaintEvent *)
 {
     QPainter p;
     p.begin(this);
+#ifdef NOAH_HOST_RESIZE
+    if (size() != QSize(320, 214))
+        p.drawImage(0, 0, QImage(Dict_qembed_findData("/pics/np1000/dict/NP_WORDBOOK_BG.png")).smoothScale(width(), height()));
+    else
+#endif
     p.drawPixmap(0, 0, QPixmap(Dict_qembed_findData("/pics/np1000/dict/NP_WORDBOOK_BG.png")));
     p.drawText(20, 24, tr("请输入组名:"));
     p.end();

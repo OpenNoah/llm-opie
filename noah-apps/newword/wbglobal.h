@@ -29,4 +29,13 @@ int WBReadWordListFromGroup(E_WB_Dict dict, const char *group, unsigned short nu
                             tagWord *buf, unsigned short size);
 }
 
+/* Whether name, a line of the group list, is the default group def. The
+   vendor compares the length of def only, so that "alphabet" counted as
+   "alpha" (NOAH_HOST_PORT: a mark of the default group may follow, no more). */
+#ifdef NOAH_HOST_PORT
+bool wbIsDefault(const char *def, const char *name);
+#else
+#define wbIsDefault(def, name) (memcmp(def, name, strlen(def)) == 0)
+#endif
+
 #endif

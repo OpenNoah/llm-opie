@@ -21,7 +21,14 @@
 #include "nmcommonwidget.h"
 
 /* Rows of the list. */
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define ROWS rows()
+#define ROWS_MAX NOAH_ROWS_MAX
+#else
 #define ROWS 10
+#define ROWS_MAX ROWS
+#endif
 
 HRMainWindow::HRMainWindow(QWidget *parent, const char *name, WFlags f, bool hasTaskBar)
     : NMQWidget(parent, name, f, hasTaskBar), m_list(0), m_view(0), m_scroll(0)
@@ -33,7 +40,7 @@ HRMainWindow::HRMainWindow(QWidget *parent, const char *name, WFlags f, bool has
     setCaption(QObject::tr("History Record"));
     setFixedSize(320, 214);
     HRGetWordNum(&m_total);
-    m_words = (HRWord *)malloc(ROWS * sizeof(HRWord));
+    m_words = (HRWord *)malloc(ROWS_MAX * sizeof(HRWord));
     m_list = new QListBox(this);
     m_list->setGeometry(0, 0, 145, 214);
     m_list->setHScrollBarMode(QScrollView::AlwaysOff);
@@ -41,6 +48,9 @@ HRMainWindow::HRMainWindow(QWidget *parent, const char *name, WFlags f, bool has
     m_list->setFrameStyle(QFrame::NoFrame);
     m_list->setFrameRect(QRect(3, 0, m_list->width(), m_list->height()));
     m_list->setBackgroundColor(QColor(white));
+#ifdef NOAH_HOST_PORT
+    m_list->installEventFilter(this);
+#endif
     connect(m_list, SIGNAL(pressed(QListBoxItem *)), this, SLOT(procPressed(QListBoxItem *)));
     m_scroll = new QScrollBar(this);
     m_scroll->setGeometry(145, 0, 15, 214);
@@ -336,7 +346,7 @@ void HRMainWindow::reload()
     free(m_words);
     m_words = 0;
     HRGetWordNum(&m_total);
-    m_words = (HRWord *)malloc(ROWS * sizeof(HRWord));
+    m_words = (HRWord *)malloc(ROWS_MAX * sizeof(HRWord));
     if (m_total > ROWS)
         m_scroll->setMaxValue(m_total - 1);
     else
@@ -376,6 +386,10 @@ QString HRMainWindow::getWordFromDicts(unsigned short row) const
     memcpy(&word, m_words + row, size);
     Meta_GetHeadwordByIndex(word.dict, 0, word.index, sizeof(buf), buf);
     parser = ParseFactory::Produce((E_NM_DICTNAME)word.dict);
+#ifdef NOAH_HOST_PORT
+    if (parser == 0)
+        return "?";
+#endif
     s = parser->ParseHeadword(buf);
     return s;
 }
@@ -407,6 +421,15 @@ void HRMainWindow::getContentFromDicts(unsigned short row)
         memcpy(word, m_words + row, size);
         entry = Meta_GetEntryByIndex(word->dict, 0, word->index);
         parser = ParseFactory::Produce((E_NM_DICTNAME)word->dict);
+#ifdef NOAH_HOST_PORT           /* a word of an unknown dictionary */
+        if (parser == 0 || entry == 0) {
+            m_view->setText("");
+            if (entry != 0)
+                Meta_FreeEntry(word->dict, entry);
+            free(word);
+            return;
+        }
+#endif
         m_view->setText(parser->Parse((unsigned char *)entry));
         Meta_FreeEntry(word->dict, entry);
         free(word);
@@ -438,7 +461,45 @@ void HRMainWindow::procDeleteAll()
     }
 }
 
-bool HRMainWindow::eventFilter(QObject *, QEvent *)
+bool HRMainWindow::eventFilter(QObject *, QEvent *e)
 {
+#ifdef NOAH_HOST_PORT           /* event() turns the page; the list would then mark another word */
+    if (e->type() == QEvent::KeyPress
+        && (((QKeyEvent *)e)->key() == Key_PageUp || ((QKeyEvent *)e)->key() == Key_PageDown))
+        return TRUE;
+#endif
     return FALSE;
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The rows that fit, the vendor's 10 at the device's size. */
+int HRMainWindow::rows() const
+{
+    if (m_list == 0 || (width() <= 324 && height() >= 205 && height() <= 245))
+        return 10;
+    const int h = m_list->count() ? m_list->itemHeight(0) : 0;
+    return QMIN(QMAX(m_list->height() / (h > 0 ? h : 21), 1), ROWS_MAX);
+}
+
+/* Another size: as many rows as fit, the marked word among them. */
+void HRMainWindow::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (m_list == 0 || m_view == 0 || m_words == 0)
+        return;
+    m_list->setFrameRect(QRect(3, 0, m_list->width(), m_list->height()));
+    m_view->setFrameRect(QRect(3, 0, m_view->width(), m_view->height()));
+    if (m_total == 0 || (int)m_list->count() == ROWS)
+        return;
+    const int n = ROWS, word = m_first + QMAX(m_row, 0);
+    if (m_first + n > m_total)
+        m_first = QMAX(m_total - n, 0);
+    if (word - m_first >= n)
+        m_first = word - n + 1;
+    m_row = word - m_first;
+    displayWordList();
+    m_list->setSelected(m_row, TRUE);
+    m_scroll->setMaxValue(m_total > n ? m_total - 1 : 0);
+    m_scroll->setPageStep(n);
+}
+#endif
