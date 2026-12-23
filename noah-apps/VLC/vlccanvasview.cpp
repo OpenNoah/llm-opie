@@ -39,6 +39,23 @@ static QString s_nk2pubPath = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/
 #include <iostream>
 #include <qpushbutton.h>
 
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
+#ifdef NOAH_HOST_PORT
+#include <time.h>
+/* The steps of an experiment are measured in processor time, which on the
+ * device, always busy, is about the time that passes; here it is not. */
+static int stepClock()
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (int)(unsigned)(t.tv_sec * 1000000ULL + t.tv_nsec / 1000);
+}
+#define clock() stepClock()
+#endif
+
 static QString s_strDelete("\xc8\xb7\xb6\xa8\xc9\xbe\xb3\xfd\xcb\xf9\xd1\xa1\xb5\xc4\xb6\xd4\xcf\xf3\xc2\xf0\xa3\xbf");
 static QString s_strMenu[11] = {
     "\xb5\xe3\xc8\xbc",           /* 0 点燃 */
@@ -1051,7 +1068,11 @@ void VLCCanvasView::set_rq_bitmap()
             *myrq_bitmap[i] = myrq_bitmap_white[i]->copy();
             break;
         case 108:
+#ifdef NOAH_HOST_PORT           /* the parts box makes it with 50: no picture, a crash */
+            if (myrq[i]->w12 == 100 || myrq[i]->w12 == 50) {
+#else
             if (myrq[i]->w12 == 100) {
+#endif
                 myrq_bitmap_white[i]->load(bitmap_path + "uxg.bmp");
                 myrq_bitmap_black[i]->load(bitmap_path + "_uxg.bmp");
             }
@@ -1515,7 +1536,11 @@ void VLCCanvasView::procTiming()
     if (doing_key != 1 || mouse_down_key != 0)
         return;
     int t = clock();
+#ifdef NOAH_HOST_PORT           /* no jump after a sleep */
+    step_t = QMIN((unsigned)t - (unsigned)now_t, 1000000u) / 1000000.0;
+#else
     step_t = (t - now_t) / 1000000.0;
+#endif
     now_t = t;
     TTT += step_t;
     m_draw.set_jiujd();
@@ -2110,14 +2135,14 @@ void VLCCanvasView::saveDataList()
 void VLCCanvasView::saveToFile(const QString& listFile, const char* picFile)
 {
     if (picFile) {
-        FILE* f = fopen(picFile, "wb");
+        FILE* f = fopen(NOAH_PATH_C( picFile ), "wb");
         long size = 0;
         char tmp[16] = "/tmp/tmpimg.png";
         if (f) {
             for (int i = 0; i < myrq_count; i++) {
                 if (myrq[i]->w8 == 318) {
                     myrq_bitmap1[i]->save(QString(tmp), "PNG");
-                    FILE* f1 = fopen(tmp, "rb");
+                    FILE* f1 = fopen(NOAH_PATH_C( tmp ), "rb");
                     if (!f1)
                         break;
                     fseek(f1, 0, SEEK_END);
@@ -2134,7 +2159,7 @@ void VLCCanvasView::saveToFile(const QString& listFile, const char* picFile)
                 }
             }
             fclose(f);
-            remove(tmp);
+            remove(NOAH_PATH_C( tmp ));
         }
     }
     saveDataList();
@@ -2734,7 +2759,7 @@ void VLCCanvasView::openFromFile(const QString& listFile, const char* picFile)
             myrq_bitmap1[i] = new QImage;
     }
     if (picFile) {
-        FILE* f = fopen(picFile, "rb");
+        FILE* f = fopen(NOAH_PATH_C( picFile ), "rb");
         int size = 0;
         if (f) {
             for (i = 0; i < myrq_count; i++) {
@@ -2914,7 +2939,12 @@ void VLCCanvasView::procLongPress()
     mouse_down_key = 0;
     m_pressTimer->stop();
     initPopupMenu();
+#ifdef NOAH_HOST_RESIZE
+    /* the vendor's place is for the window's on the device */
+    switch (m_popMenu->exec(QPoint(mouse_X + 10, mouse_Y + 20) + noahWindowShift(this))) {
+#else
     switch (m_popMenu->exec(QPoint(mouse_X + 10, mouse_Y + 20))) {
+#endif
     case 0:
         procDianRan();
         break;
@@ -3088,6 +3118,19 @@ void VLCCanvasView::initGlobalVar()
     bitmap_mukuai.load(bitmap_path + "muwen.bmp");
     myallbl.b[0].text = tr("\xca\xb1\xbc\xe4\xb1\xe4\xc1\xbf");
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Host resize: the off-screen image follows the widget (the objects
+ * keep their coordinates; more or less of the canvas shows). */
+void VLCCanvasView::resizeEvent(QResizeEvent*)
+{
+    if (m_back.isNull() || m_back.size() == size())
+        return;
+    m_back.resize(width(), height());
+    redrawAll();
+    m_original = m_screen.convertToImage();
+}
+#endif
 
 void VLCCanvasView::newProject()
 {
@@ -3943,6 +3986,10 @@ void VLCCanvasView::mouseReleaseEvent(QMouseEvent* e)
         keepOn();
 }
 
+/* NOAH_RIGHT_CLICK (builds with a mouse, e.g. host-native ones): a right
+ * click opens the long-press menu at once (procLongPress) instead of
+ * starting its 300 ms timer; the press logic before it (the object under
+ * the pointer) is the same for every button. */
 void VLCCanvasView::mousePressEvent(QMouseEvent* e)
 {
     QWidget::mousePressEvent(e);
@@ -3964,4 +4011,8 @@ void VLCCanvasView::mousePressEvent(QMouseEvent* e)
         toAdjustObject();
     else
         toCreateObject();
+#ifdef NOAH_RIGHT_CLICK
+    if (e->button() == RightButton && m_pressTimer->isActive())
+        procLongPress();                /* the long press at once */
+#endif
 }

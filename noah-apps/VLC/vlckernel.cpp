@@ -1122,6 +1122,10 @@ void runKeNiFcs(int rq, int n, double k)
         }
         double c_s[10], i_s[10];    /* the concentrations and the exponents */
         double c_t[10], i_t[10];
+#ifdef NOAH_HOST_PORT           /* a reagent that is not there, or of volume 0 */
+        for (int i = 0; i < 10; i++)
+            c_s[i] = c_t[i] = 0;
+#endif
         for (int i = 0; i < myrq[rq]->fcs[n].source_count; i++) {
             i_s[i] = myrq[rq]->fcs[n].i_source[i];
             int j = ypname_to_index_in_myrq(rq, myrq[rq]->fcs[n].a_source[i]);

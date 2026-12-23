@@ -24,6 +24,9 @@ public:
 
 protected:
     virtual void closeEvent(QCloseEvent *);
+#ifdef NOAH_HOST_RESIZE
+    virtual void resizeEvent(QResizeEvent *);
+#endif
 
 private slots:
     void procOpenAllClick();

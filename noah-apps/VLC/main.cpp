@@ -59,6 +59,7 @@ static inline void vl_warn_exit(int code)
 
 int main(int argc, char **argv)
 {
+#ifndef VL_NO_DECODE_GATE       /* host builds: no syscall 4322, see VLO's main */
     char buf[56];       /* 48 used; the vendor frame needs 53..56 */
     int code;
     memcpy(buf, vl_check_src, 48);
@@ -78,6 +79,7 @@ bad:
         vl_warn_exit(code);    /* the two failures share the banner */
     }
     puts("cmp ok");
+#endif
 
     createDefautDir();
 

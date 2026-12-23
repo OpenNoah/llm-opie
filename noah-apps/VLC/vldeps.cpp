@@ -17,6 +17,10 @@
 #include <stdlib.h>     /* system() */
 #include <stdio.h>      /* fopen/fseek/ftell/fread/fclose — parseRubric */
 #include <string.h>     /* memset */
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_NO_LOOP_MOUNT
+#include <qpe/noahfileops.h>
+#endif
 
 const char *VLPKG_ERROR_MSG[] = {
     "\xd5\xfd\xb3\xa3",                                            /* 正常 */
@@ -40,8 +44,8 @@ VLPackage::VLPackage(const QString& path)
     m_file = 0;
     readPackageInfo();
     if (isValidPkg() == 0)
-        m_file = fopen(QTextCodec::codecForName("GBK", 0)
-                       ->fromUnicode(m_strPath).data(), "rb");
+        m_file = fopen(NOAH_PATH_C( QTextCodec::codecForName("GBK", 0)
+                       ->fromUnicode(m_strPath).data() ), "rb");
 }
 
 int VLPackage::isValidPkg()
@@ -55,12 +59,17 @@ int VLPackage::isValidPkg()
     return m_errCache;
 }
 
+/* NOAH_NO_LOOP_MOUNT: the ISO courseware packages are unpacked, not loop-
+ * mounted (mount, umount, losetup need root; host-native builds).  The files
+ * stay until the program exits. */
 void VLPackage::umountISO()
 {
+#ifndef NOAH_NO_LOOP_MOUNT
     char buf[500];
     sprintf(buf, "umount %s ",
             QTextCodec::codecForName("GBK", 0)->fromUnicode(m_strMountDir).data());
-    system(buf);
+    system(NOAH_SHELL_C( buf ));
+#endif
 }
 
 VLPackage::~VLPackage()
@@ -84,6 +93,7 @@ extern QString PACK_CONTENT_NAME;     /* vlfile.cpp — "content.xml" */
 
 void VLPackage::mountISO()
 {
+#ifndef NOAH_NO_LOOP_MOUNT
     QString infoPath = m_strMountDir + "/" + PACK_CONFIG_INFO_NAME;
     QFileInfo fi(infoPath);
     if (!fi.exists()) {
@@ -92,13 +102,17 @@ void VLPackage::mountISO()
                 QTextCodec::codecForName("GBK", 0)->fromUnicode(m_strPath).data(),
                 QTextCodec::codecForName("GBK", 0)->fromUnicode(m_strMountDir).data());
         printf("[%s:%d]%s\n", "../vlpublic/pkgbrowser/vlpackage.cpp", 609, buf);
-        if (system(buf) == -1) {
+        if (system(NOAH_SHELL_C( buf )) == -1) {
             puts("mount error");
             sprintf(buf, "umount %s ",
                     QTextCodec::codecForName("GBK", 0)->fromUnicode(m_strMountDir).data());
-            system(buf);
+            system(NOAH_SHELL_C( buf ));
         }
     }
+#else
+    if (!QFileInfo(m_strMountDir + "/" + PACK_CONFIG_INFO_NAME).exists())
+        noahUnpackIso(m_strPath, m_strMountDir);
+#endif
 }
 
 void VLPackage::readPackageInfo()
@@ -124,7 +138,7 @@ void VLPackage::readPackageInfo()
         {
             char buf[500];
             sprintf(buf, "mkdir -p %s", m_strMountDir.latin1());
-            system(buf);
+            system(NOAH_SHELL_C( buf ));
         }
         mountISO();
         QString infoPath = m_strMountDir + "/" + PACK_CONFIG_INFO_NAME;
@@ -144,7 +158,7 @@ void VLPackage::parseInfo()
         m_pInfoDoc = new QDomDocument("info");
 
     QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-    FILE *f = fopen(gbk->fromUnicode(infoPath).data(), "rb");
+    FILE *f = fopen(NOAH_PATH_C( gbk->fromUnicode(infoPath).data() ), "rb");
     if (!f)
         return;
     fseek(f, 0, SEEK_END);
@@ -211,7 +225,7 @@ void VLPackage::parseTagConfig()
         m_pTagDoc = new QDomDocument("taginfo");
 
     QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-    FILE *f = fopen(gbk->fromUnicode(cfgPath).data(), "rb");
+    FILE *f = fopen(NOAH_PATH_C( gbk->fromUnicode(cfgPath).data() ), "rb");
     if (f) {
         fseek(f, 0, SEEK_END);
         int size = (int)ftell(f);
@@ -290,7 +304,7 @@ bool VLPackage::getItemListByNode(VLNodeItem& node, QList<VLNodeItem>& list)
         QString path = m_strMountDir + "/" + PACK_CONTENT_NAME;
         m_pContentDoc = new QDomDocument("content");
         QTextCodec *gbk = QTextCodec::codecForName("GBK", 0);
-        FILE *f = fopen(gbk->fromUnicode(path).data(), "rb");
+        FILE *f = fopen(NOAH_PATH_C( gbk->fromUnicode(path).data() ), "rb");
         if (!f)
             return FALSE;
         fseek(f, 0, SEEK_END);
@@ -449,7 +463,7 @@ int parseRubric(QString& xmlPath, tagRubric& rubric)
 {
     QDomDocument doc("rubric");
     QTextCodec* codec = QTextCodec::codecForName("GBK", FALSE);
-    FILE* f = fopen(codec->fromUnicode(xmlPath).data(), "rb");
+    FILE* f = fopen(NOAH_PATH_C( codec->fromUnicode(xmlPath).data() ), "rb");
     if (!f)
         return 0;
     fseek(f, 0, SEEK_END);

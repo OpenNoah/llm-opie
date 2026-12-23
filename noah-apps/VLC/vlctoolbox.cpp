@@ -4,6 +4,9 @@
 #include "vlctoolbox.h"
 #include "vldeps.h"          /* vlcLoadPixmap */
 #include <qpopupmenu.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahresize.h>
+#endif
 #include <qpainter.h>
 #include <qiconset.h>
 #include <stdio.h>
@@ -186,7 +189,13 @@ int VLCToolBox::procPopButtonClicked(long i)
                   s_btnRect[i + 1].bottom() + y());
         int w = m_menu[i]->width();
         int item;
+#ifdef NOAH_HOST_RESIZE
+        /* follow the window (the vendor's are for its device place) */
+        pt += noahWindowShift(this);
+        if (pt.x() + w > noahWindowRight(this))
+#else
         if (pt.x() + w > 320)
+#endif
             pt.setX(pt.x() - width() - w);
         item = m_menu[i]->exec(pt, 0);
         qDebug("iItem: %d", item);

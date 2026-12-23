@@ -138,6 +138,10 @@ private:
     bool         m_saved;        /* +580 play() saved the state for stop() */
     QStringList  m_dataList;     /* +584 the saved experiment */
     int          m_adjustKey, m_adjustNo;   /* +588 the selection when play() started */
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent*);
+#endif
 };
 
 #endif /* VLCCANVASVIEW_H */

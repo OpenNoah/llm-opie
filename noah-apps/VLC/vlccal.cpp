@@ -68,9 +68,53 @@ int nowzx(const QString& st);
 int jdpd(char* str);
 int pd(QString st);
 
+#ifdef NOAH_HOST_PORT
+/* What the vendor does not check: the length of a text for the buffers, the
+ * brackets, a text without the expected characters. Any of it ended in a hang
+ * or a crash; here it is an error of the program's line. */
+#include <time.h>
+#define TEXT_MAX 480
+#define LINE_BUF 1000
+
+static bool exprOk(const char* s)
+{
+    int depth = 0, n = 0, ops = 0;
+    for (; s[n] != 0; n++) {
+        if (s[n] == '(')
+            depth++;
+        else if (s[n] == ')' && --depth < 0)
+            return false;
+        if (strchr("+-*/,(", s[n]))
+            ops++;
+    }
+    return depth == 0 && n < TEXT_MAX && ops < 200;
+}
+
+/* A call whose arguments start at k: name(...) */
+static bool callOk(const char* s, int k)
+{
+    const int n = strlen(s);
+    return n > k && s[k - 1] == '(' && s[n - 1] == ')';
+}
+
+/* 判断1:(...), 循环1:(...) */
+static bool headOk(const char* s)
+{
+    const char* p = strchr(s, ':');
+    p = p ? strchr(p, '(') : 0;
+    return p && strchr(p, ')');
+}
+#else
+#define LINE_BUF 100
+#endif
+
 /* Does s start with head? */
 bool sheadhave(const char* s, const char* head)
 {
+#ifdef NOAH_HOST_PORT
+    if (s == 0)
+        return false;
+#endif
     int n = strlen(head);
     for (int i = 0; i < n; i++) {
         if (s[i] != head[i])
@@ -186,6 +230,10 @@ int stotree(int n)
     if (sheadhave(s, "clock")) {
         k = 6; op = 0xc9;
     } else if (sheadhave(s, "geta")) {
+#ifdef NOAH_HOST_PORT
+        if (!callOk(s, 5) || !strchr(s, ','))
+            return 0;
+#endif
         myallcaltree.level++;
         for (j = 5; s[j] != ',' && s[j] != 0; j++)
             buf[j - 5] = s[j];
@@ -244,6 +292,10 @@ int stotree(int n)
     } else if (sheadhave(s, "sqrt")) {
         k = 5; op = 0x9c;
     } else if (sheadhave(s, "pow")) {
+#ifdef NOAH_HOST_PORT
+        if (!callOk(s, 4) || !strchr(s, ','))
+            return 0;
+#endif
         myallcaltree.level++;
         for (j = 4; s[j] != ',' && s[j] != 0; j++)
             buf[j - 4] = s[j];
@@ -266,6 +318,10 @@ int stotree(int n)
     } else {
         return 0;
     }
+#ifdef NOAH_HOST_PORT
+    if (op != 200 && !callOk(s, k))
+        return 0;
+#endif
     myallcaltree.level++;
     for (j = k; s[j] != 0; j++)
         buf[j - k] = s[j];
@@ -287,8 +343,16 @@ int allstotree(char* s)
     strcpy(myallcaltree.node[0].text, s);
     myallcaltree.level = 1;
     myallcaltree.num++;
-    for (i = 0; i < myallcaltree.num; i++)
+    for (i = 0; i < myallcaltree.num; i++) {
+#ifdef NOAH_HOST_PORT           /* room for all the parts of this node */
+        int parts = 4;
+        for (const char* p = myallcaltree.node[i].text; *p; p++)
+            parts += strchr("+-*/", *p) != 0;
+        if (myallcaltree.num + parts > 500)
+            return -1;
+#endif
         stotree(i);
+    }
     return 0;
 }
 
@@ -322,8 +386,16 @@ int alltreecal(const char* str, double* result)
     int parent = 0;
 
     try {
+#ifdef NOAH_HOST_PORT
+        if (!exprOk(str))
+            return 0;
+        strcpy(s, str);
+        if (allstotree(s) != 0)
+            return 0;
+#else
         strcpy(s, str);
         allstotree(s);
+#endif
         i = myallcaltree.num - 1;
         while (i > 0) {
             lv = myallcaltree.node[i].level;
@@ -429,6 +501,10 @@ int pancal(const QString& st, double* result)
     char rest[1000];
     int i, j, k;
     QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
+#ifdef NOAH_HOST_PORT
+    if (cs.data() == 0 || !exprOk(cs.data()))
+        return 0;
+#endif
     strcpy(s, cs.data());
     for (i = 0; s[i] != 0; i++) {
         if (i > 0 && (s[i] == 'e' || s[i] == 'E') && (s[i - 1] >= '0' && s[i - 1] <= '9')
@@ -465,12 +541,21 @@ int pancal(const QString& st, double* result)
                      && s[i + j] != ',' && s[i + j] != '+' && s[i + j] != '-'
                      && s[i + j] != '*' && s[i + j] != '/' && s[i + j] != '('
                      && s[i + j] != ')' && s[i + j] != ' ' && s[i + j] != 0; j++)
-                    nm[j] = s[i + j];
+#ifdef NOAH_HOST_PORT
+                    if (j >= (int)sizeof(nm) - 1)
+                        return 0;
+                    else
+#endif
+                        nm[j] = s[i + j];
                 nm[j] = 0;
                 name = QTextCodec::codecForName("GBK")->toUnicode(nm);
                 k = myallbl.nametoindex(name);
                 if (k != -1) {
                     val = myallbl.b[k].value;
+#ifdef NOAH_HOST_PORT
+                    if (val.length() > 40)
+                        return 0;
+#endif
                     try {
                         if (val.toDouble() >= 0) {
                             QCString c = QTextCodec::codecForName("GBK")->fromUnicode(val);
@@ -487,7 +572,18 @@ int pancal(const QString& st, double* result)
                 s[i] = 0;
                 strcat(s, nm);
                 strcat(s, rest);
+#ifdef NOAH_HOST_PORT           /* the value is not looked at again: "inf" can hold a
+                                 * variable's name, for ever */
+                if (strlen(s) >= TEXT_MAX)
+                    return 0;
+                if (k != -1)
+                    i += (int)strlen(nm) - 1;
+#endif
             }
+#ifdef NOAH_HOST_PORT           /* a function's name at the end */
+            if (i >= 0 && s[i] == 0)
+                break;
+#endif
         }
     }
     return alltreecal(s, result);
@@ -512,12 +608,16 @@ int nowzx(const QString& st)
 /* One comparison: >= <= != > < = (= within 0.01); -1 if a side cannot be calculated. */
 int jdpd(char* str)
 {
-    char s[100];
-    char l[100];
-    char r[100];
+    char s[LINE_BUF];
+    char l[LINE_BUF];
+    char r[LINE_BUF];
     double a, b;
     int i, j, len, depth, op, ra, rb;
 
+#ifdef NOAH_HOST_PORT
+    if (!exprOk(str))
+        return -1;
+#endif
     strcpy(s, str);
     len = strlen(s);
     if (s[0] == '(' && s[len - 1] == ')') {
@@ -567,6 +667,10 @@ int jdpd(char* str)
             break;
         }
     }
+#ifdef NOAH_HOST_PORT
+    if (op == 0)
+        return -1;
+#endif
     ra = pancal(QTextCodec::codecForName("GBK")->toUnicode(l), &a);
     if (ra == -1)
         return 0;
@@ -595,10 +699,14 @@ int jdpd(char* str)
 /* A condition: comparisons joined by 和 (and) and 或 (or), from left to right; -1 for an error. */
 int pd(QString st)
 {
-    char s[100];
+    char s[LINE_BUF];
     int i, r, j, depth, len, flag, res;
     QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
-    char t[100];
+    char t[LINE_BUF];
+#ifdef NOAH_HOST_PORT
+    if (cs.data() == 0 || !exprOk(cs.data()))
+        return -1;
+#endif
     strcpy(s, cs.data());
     len = strlen(s);
     if (s[0] == '(' && s[len - 1] == ')') {
@@ -691,26 +799,46 @@ int runcx(int p)
     QString st;
     QCString cs;
     int k, r, i;
-    char s[100];
-    char lbl[100];
-    char cond[100];
-    char tmp[100];
-    char head[100];
+    char s[LINE_BUF];
+    char lbl[LINE_BUF];
+    char cond[LINE_BUF];
+    char tmp[LINE_BUF];
+    char head[LINE_BUF];
 
+#ifdef NOAH_HOST_PORT
+    const time_t start = time(0);
+#endif
     runbh = p;
     i = 0;
     while (i < myallcx.c[p].n) {
-        memset(s, 0, 100);
+        memset(s, 0, sizeof(s));
         try {
             st = myallcx.c[p].line[i];
             st.replace(QRegExp(" "), "");
             cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
+#ifdef NOAH_HOST_PORT
+            if (cs.length() >= TEXT_MAX) {
+                errortype = 5;
+                errorbh = p;
+                errorhs = i;
+                return 0;
+            }
+            if (cs.data())
+#endif
             strcpy(s, cs.data());
             if (st.length() == 0) {
                 i++;
                 continue;
             }
             if (sheadhave(s, "\xc5\xd0\xb6\xcf")) {
+#ifdef NOAH_HOST_PORT
+                if (!headOk(s)) {
+                    errortype = 30;
+                    errorbh = p;
+                    errorhs = i;
+                    return 0;
+                }
+#endif
                 for (k = 0; s[k] != ':'; k++)
                     lbl[k] = s[k];
                 lbl[k] = 0;
@@ -747,6 +875,14 @@ int runcx(int p)
                     }
                 }
             } else if (sheadhave(s, "\xd1\xad\xbb\xb7")) {
+#ifdef NOAH_HOST_PORT
+                if (!headOk(s)) {
+                    errortype = 40;
+                    errorbh = p;
+                    errorhs = i;
+                    return 0;
+                }
+#endif
                 for (k = 0; s[k] != ':'; k++)
                     lbl[k] = s[k];
                 lbl[k] = 0;
@@ -786,6 +922,14 @@ int runcx(int p)
                 /* nothing */
             } else if (sheadhave(s, "\xbd\xe1\xca\xf8\xd1\xad\xbb\xb7")) {
                 strcpy(head, s + 4);
+#ifdef NOAH_HOST_PORT           /* a loop without an end */
+                if (time(0) - start > 2) {
+                    errortype = 41;
+                    errorbh = p;
+                    errorhs = i;
+                    return 0;
+                }
+#endif
                 while (!sheadhave(QTextCodec::codecForName("GBK")->fromUnicode(
                                       myallcx.c[p].line[i]).data(), head)
                        && i >= 1)
