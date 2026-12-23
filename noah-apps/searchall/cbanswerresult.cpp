@@ -7,6 +7,9 @@
 #include <qpixmap.h>
 #include <qtimer.h>
 #include "cbanswerresult.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 #include "nmcommonwidget.h"
 
 CBAnswerResult::CBAnswerResult(int result, int seconds, bool flag, QWidget *parent,
@@ -20,6 +23,9 @@ CBAnswerResult::CBAnswerResult(int result, int seconds, bool flag, QWidget *pare
     m_picture = 0;
     m_text = 0;
     setGeometry(66, 74, 188, 92);
+#ifdef NOAH_HOST_RESIZE
+    move(noahPopupPos(0, 66, 74));
+#endif
     m_picture = new QLabel(this);
     m_picture->setGeometry(10, 15, 60, 60);
     m_picture->setFixedSize(60, 60);

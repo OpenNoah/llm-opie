@@ -48,6 +48,9 @@ protected:
     virtual bool event(QEvent *e);
     virtual void closeEvent(QCloseEvent *e);
     virtual void paintEvent(QPaintEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 public:
     KSAttributeWnd *m_attributeWnd;         /* +0xc8 set by KSMainWindow */

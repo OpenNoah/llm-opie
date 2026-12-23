@@ -63,6 +63,10 @@ void KSAttributeWnd::ShowSentenceData()
     qstrncpy(word, g_KS_ptGlobalVar->word.ascii(), sizeof(word));
 #endif
     int opt = GetSortHeadWordOption();
+#ifdef NOAH_HOST_PORT
+    memset(word, 0, sizeof(word));
+    strcpy(word, g_KS_ptGlobalVar->word.ascii());
+#endif
     if (KSFindSelected(DICT_LMDD)) {
         memset(word, 0, sizeof(word));
         strcpy(word, g_KS_ptGlobalVar->word.ascii());

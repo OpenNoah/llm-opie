@@ -35,6 +35,9 @@ protected:
     virtual bool event(QEvent *e);
     virtual void closeEvent(QCloseEvent *e);
     virtual void paintEvent(QPaintEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 private:
     QScrollView *m_scroll;              /* +0xc8 */

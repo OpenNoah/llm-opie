@@ -9,6 +9,9 @@
 #include <qradiobutton.h>
 #include <qscrollview.h>
 #include "ksselectdict.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 KSSelectDict::KSSelectDict(QWidget *parent, const char *name, WFlags f, bool hasTaskBar)
     : NMQWidget(parent, name, f, hasTaskBar)
@@ -74,6 +77,9 @@ KSSelectDict::KSSelectDict(QWidget *parent, const char *name, WFlags f, bool has
     m_scroll->addChild(m_dictGroup);
     qt_vendor_reserved = TRUE;
     clearWFlags(WStyle_Minimize);
+#ifdef NOAH_HOST_RESIZE
+    new NoahPage(this);         /* laid out in resizeEvent */
+#endif
 }
 
 KSSelectDict::~KSSelectDict()
@@ -82,6 +88,10 @@ KSSelectDict::~KSSelectDict()
 
 void KSSelectDict::paintEvent(QPaintEvent *)
 {
+#ifdef NOAH_HOST_RESIZE
+    if (height() > 240)         /* below the screen on the device */
+        return;
+#endif
     QPainter p;
     p.begin(this);
     p.drawPixmap(0, 220, QPixmap(KS_Loadbmp("/pics/np1000/dict/", "deco_attrsbanner_bg.png")));
@@ -162,3 +172,18 @@ void KSSelectDict::setSubControlBG(QWidget *w)
         w->setBackgroundOrigin(ParentOrigin);
     }
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* The dictionaries take the extra room. */
+void KSSelectDict::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (width() == 320 && (height() == 240 || height() == 214)) {
+        m_scroll->setGeometry(0, 62, 318, 172);
+        m_dictGroup->resize(318, 152);
+        return;
+    }
+    m_scroll->setGeometry(0, 62, width() - 2, height() - 62);
+    m_dictGroup->resize(width() - 2, QMAX(height() - 62, 152));
+}
+#endif
