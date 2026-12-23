@@ -27,7 +27,7 @@ QString PACK_ICON_NAME = "icon.png";
 QString gs_Caption = QTextCodec::codecForName("GBK")->toUnicode(GBK_CAPTION);
     /* 化学实验室 */
 QString gs_PackageFlag = "hx";
-QString gs_ModuleFlag = "wl";
+QString gs_ModuleFlag = "hx";
 QString gs_PackageExt = ".htb";
 QString gs_isonode = "/mnt/vlciso/";
 QString gs_flashHelp = QTextCodec::codecForName("GBK")->toUnicode(GBK_FLASHHELP);

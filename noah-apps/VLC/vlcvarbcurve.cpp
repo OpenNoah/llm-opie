@@ -102,7 +102,8 @@ void VLCVarbCurve::mousePressEvent(QMouseEvent* e)
     m_dragMode = 1;
     m_lastX = x;
     m_lastY = y;
-    if (fabs(x - m_originX) <= 6.0 && fabs(y - m_originY) <= 6.0)
+    /* 4 pixels here; VLE and VLM have 6. */
+    if (fabs(x - m_originX) <= 4.0 && fabs(y - m_originY) <= 4.0)
         m_dragMode = 2;
 }
 
