@@ -148,4 +148,3 @@ NK2SpinBox::NK2SpinBox(QWidget* parent, const char* name)
  * — the 1 slot (enableFocus) + no signals → the identical surface (the
  * staticMetaObject size is the check — adjust the slot set if it
  * differs). */
-#include "nk2spinbox.moc"

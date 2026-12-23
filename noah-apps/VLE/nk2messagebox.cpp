@@ -13,6 +13,7 @@
 #include <new>              /* placement new for the embedded QLabel */
 #include "nmpushbutton.h"   /* noah-libs/libnm — libnm's NMPushButton  */
 #include "resource.h"       /* opie-vendor/library — Resource::loadPixmap */
+#include <qiconview.h>
 
 int NK2MessageBox::s_iCloseTime = 2000; /* vendor .data 0x6442c0 = 0x7d0
                                            (ms) — the auto-close default */
@@ -148,7 +149,7 @@ void NK2MessageBox::setIcon(Icon icon)
 /* ------------------------------------------------------------------ */
 extern QRect qt_maxWindowRect;   /* libqte global (QRect @0x5435d0) */
 
-static const char* kNk2Icon2Xpm[] = {
+static const char* const kNk2Icon2Xpm[] = {
     "32 32 4 1",
     ". c None",
     "a c #ffff00",
@@ -188,7 +189,7 @@ static const char* kNk2Icon2Xpm[] = {
     ".....bbbbbbbbbbbbbbbbbbbbbbbbb..",
 };
 
-static const char* kNk2Icon3Xpm[] = {
+static const char* const kNk2Icon3Xpm[] = {
     "32 32 4 1",
     ". c None",
     "a c #999999",
@@ -234,7 +235,7 @@ static const char* kNk2Icon3Xpm[] = {
  * 0x640000 - 0x3CBC = 0x63C344). Corrected 2026-12-20: this was
  * {"Ignore"} (the label-table entry 8 bytes earlier, 0x63C33C), so our
  * information boxes had no icon. */
-static const char* kNk2Icon1Xpm[] = {
+static const char* const kNk2Icon1Xpm[] = {
     "32 32 5 1",
     ". c None",
     "c c #000000",
@@ -851,4 +852,3 @@ int NK2MessageBox::query(const QString& caption, const QString& text,
  *    OOM anyway; not reproduced.
  */
 
-#include "nk2messagebox.moc"

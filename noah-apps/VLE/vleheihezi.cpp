@@ -72,4 +72,3 @@ void vleHeiHeZi::clieckOk()
     accept();
 }
 
-#include "vleheihezi.moc"

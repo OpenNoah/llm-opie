@@ -2927,4 +2927,3 @@ void VLEDraw::Draw_heihezi()
     }
 }
 
-#include "vledraw.moc"

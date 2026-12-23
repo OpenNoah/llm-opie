@@ -1,6 +1,7 @@
 /* crichtext.cpp: VLE's private copy of Qt 2.3's rich text engine
  * (qrichtext.cpp with the classes renamed QText* -> CText*, QRichText* ->
  * CRichText*). Differences from Qt are marked VENDOR CHANGE. */
+#include <qapplication.h>
 #include "crichtext.h"
 #include "qpainter.h"
 #include "qfile.h"

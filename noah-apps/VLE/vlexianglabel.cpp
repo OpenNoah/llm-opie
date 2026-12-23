@@ -125,4 +125,3 @@ vleXiangLabel::vleXiangLabel(QWidget* parent, char* name)
     vlDrawBianZuXiang();
 }
 
-#include "vlexianglabel.moc"

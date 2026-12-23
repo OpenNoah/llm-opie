@@ -101,13 +101,7 @@ void NK2SkinLabel::drawContents(QPainter* p)
      * [75] in the paint chain). */
     if (!p) return;                     /* @0x45836c — the null-painter guard */
 
-    const QRect& r = geometry();        /* crect@76 — the inline accessor
-                                           (qwidget.h:676) — EXACT */
-    int w = r.width();                  /* @0x458374-0x458398 — the machine
-                                           reads the crect corners
-                                           ([8]-[0]+1, [12]-[4]+1) ≡
-                                           width()/height() */
-    int h = r.height();
+    QSize s = size();
 
     QPixmap* lp = pixmap();             /* @0x4583a4 — [this+192] — the
                                            PUBLIC QLabel::pixmap() accessor
@@ -120,7 +114,7 @@ void NK2SkinLabel::drawContents(QPainter* p)
         /* the parent blend (the drawButton pattern — 8eN): a temp
          * pixmap of the widget size, filled from the parent at the fpos
          * offset, drawn at (0,0) */
-        QPixmap bg(QSize(w, h), -1, QPixmap::DefaultOptim);
+        QPixmap bg(s, -1, QPixmap::DefaultOptim);
         /* @0x4583b0-0x4583c4 — QPixmap(QSize const&, int depth,
          * Optimization) — DefaultOptim = 0 ✓ (qpixmap.h:60/65) */
         bg.fill(parentWidget(), x(),
@@ -142,7 +136,7 @@ void NK2SkinLabel::drawContents(QPainter* p)
         img = *lp;                      /* @0x458464-0x458488 — QImage()
                                            + operator=(QPixmap const&)
                                            (qimage.h:90) */
-        img = img.smoothScale(w - 2 * m_iMargin, h - 2 * m_iMargin);
+        img = img.smoothScale(s.width() - 2 * m_iMargin, s.height() - 2 * m_iMargin);
         /* @0x458490-0x4584bc — the margins shrink both dims by 2·m_iMargin
          * (m_iMargin ≡ 0 — the global is never written) */
         p->setRasterOp(Qt::OrROP);      /* @0x4584f8-0x458504 — the arg 1
@@ -203,4 +197,3 @@ NK2SkinLabel::~NK2SkinLabel()
  * metaObject @0x5b26b0 28 B) + metaObjE — moc generates the identical
  * surface (the vtable 524 B — ours must match: QLabel base + the three
  * overrides + Q_OBJECT). */
-#include "nk2skinlabel.moc"

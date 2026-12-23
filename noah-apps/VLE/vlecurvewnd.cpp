@@ -184,4 +184,3 @@ VLECurveWnd::VLECurveWnd(QWidget* parent, const char* name)
     initUI();
 }
 
-#include "vlecurvewnd.moc"

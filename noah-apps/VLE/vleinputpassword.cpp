@@ -68,4 +68,3 @@ vleInputPassword::vleInputPassword(QWidget* parent, const char* name)
     a->connectItem(a->insertItem(Key_Escape), this, SLOT(reject()));
 }
 
-#include "vleinputpassword.moc"

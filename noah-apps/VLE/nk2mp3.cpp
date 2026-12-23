@@ -1,4 +1,5 @@
 /* nk2mp3.cpp: a play queue over libmadplayer. */
+#include <qmetaobject.h>
 #include "nk2mp3.h"
 #include <qevent.h>        /* QTimerEvent */
 #include <qapplication.h>  /* qApp->processEvents (PlayFile's tail) */
@@ -142,4 +143,3 @@ void NK2Mp3::timerEvent(QTimerEvent* e)
     }
 }
 
-#include "nk2mp3.moc"

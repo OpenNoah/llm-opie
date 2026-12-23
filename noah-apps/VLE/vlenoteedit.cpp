@@ -125,4 +125,3 @@ vleNoteEdit::vleNoteEdit(QWidget* parent, const char* name)
     createData();
 }
 
-#include "vlenoteedit.moc"

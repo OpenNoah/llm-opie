@@ -161,4 +161,3 @@ void vlColorLabel::drawNewColor(const QColor &color)
     emit retrnColor(m_color);
 }
 
-#include "vlcolorlabel.moc"

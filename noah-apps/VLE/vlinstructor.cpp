@@ -148,4 +148,3 @@ void VLInstructor::procSelectTab(int index)
     m_textEdit->setText(text);
 }
 
-#include "vlinstructor.moc"

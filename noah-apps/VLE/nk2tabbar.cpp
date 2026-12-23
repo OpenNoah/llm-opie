@@ -8,10 +8,10 @@
  * follows that layout; on its own it changes no generated code. */
 
 #include "nk2tabbar.h"
-#include "nk2tabbar.moc"
 #include <qevent.h>
 #include <qpainter.h>   /* QPainter — NK2TabButton::drawButton (round 8al) */
 #include <qfont.h>      /* QFont — NK2TabItem::paintEvent (round 8eR) */
+#include <qlayout.h>
 
 extern QPixmap nk2LoadPixmap(const QString&);
     /* nk2messagebox.cpp @0x5222f0-family — PICS_PATH + name + ".png"
@@ -297,11 +297,10 @@ void NK2TabBar::rightKeyPress()
      * selected() is emitted (ours emitted first, so a slot saw the old
      * index); each branch is written out in full. */
     if (m_cur240 < m_count208 - 1) {
-        if (m_gate168 < m_count208 && m_gate168 < m_count208 - m_edge192) {
+        if (m_gate168 >= m_count208 || m_gate168 >= m_count208 - m_edge192) {
             m_map[m_cur240]->setActive(false);
             int n = m_cur240 + 1;
             m_map[n]->setActive(true);
-            m_edge192++;
             m_cur240 = n;
             emit selected(n);
             reNew();
@@ -309,6 +308,7 @@ void NK2TabBar::rightKeyPress()
             m_map[m_cur240]->setActive(false);
             int n = m_cur240 + 1;
             m_map[n]->setActive(true);
+            m_edge192++;
             m_cur240 = n;
             emit selected(n);
             reNew();

@@ -18,6 +18,7 @@
 #include "qclipboard.h"
 #include "qcursor.h"
 #include "qregexp.h"
+#include <qiconview.h>
 
 struct CRichTextEngine
 {
@@ -691,4 +692,3 @@ void CTextEdit::focusOutEvent(QFocusEvent*)
     /* Qt's (empty) */
 }
 
-#include "ctextedit.moc"

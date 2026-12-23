@@ -38,4 +38,3 @@ void changeBlName(QString oldName, QString newName)
     }
 }
 
-#include "vletablabel.moc"

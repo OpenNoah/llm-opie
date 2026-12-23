@@ -380,4 +380,3 @@ MyToolBar *NK2Window::customBar() const
  * skipped, as in NK2Widget: the quit-on-Esc flag setter (`m_flags |= 0x40`)
  * and the setChildNo wrapper (m_customBar->setChildNo(...)). */
 
-#include "nk2window.moc"

@@ -416,4 +416,3 @@ MyToolBar *NK2Widget::customBar() const
  *    quit-on-Esc setter (the bit keyPressEvent checks).
  *  - @0x4558e0 (28 B): `m_customBar->setChildNo(o, no)` wrapper. */
 
-#include "nk2widget.moc"

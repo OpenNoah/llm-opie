@@ -377,4 +377,3 @@ vleCellSet::vleCellSet(CELLTYPE type, QWidget* parent, const char* name)
     }
 }
 
-#include "vlecellset.moc"

@@ -480,36 +480,38 @@ void VLEMainWindow::openFromFile()
         wait->stop();
         delete wait;
         NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
-    } else if (st.m_version != 2) {
+        return;
+    }
+    if (st.m_version != 2) {
         wait->stop();
         delete wait;
         NK2MessageBox::message(QString(""),
                 tr("\xce\xc4\xbc\xfe\xb8\xf1\xca\xbd\xb2\xbb\xd5\xfd\xc8\xb7"),   /* 文件格式不正确 */
                 QString::null, 0, 0);
-    } else {
-        char tmp[256] = "/tmp/vle/tmpfile.bin";
-        r = st.outputData(tmp);
-        sync();
-        if (r != 0) {
-            wait->stop();
-            delete wait;
-            NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
-        } else {
-            char res[] = "/tmp/vle/resfile.bin";
-            r = st.outputRes(res);
-            sync();
-            if (r != 0)
-                m_canvas->openFromFile(QString(tmp), 0);
-            else
-                m_canvas->openFromFile(QString(tmp), res);
-            remove(tmp);
-            remove(res);
-            wait->stop();
-            delete wait;
-            m_btn[4]->setEnabled(hasInstructor());
-            m_toolBox->hide();
-        }
+        return;
     }
+    char tmp[256] = "/tmp/vle/tmpfile.bin";
+    r = st.outputData(tmp);
+    sync();
+    if (r != 0) {
+        wait->stop();
+        delete wait;
+        NK2MessageBox::message(QString(""), tr(VL_ERROR_MSG[r]), QString::null, 0, 0);
+        return;
+    }
+    char res[] = "/tmp/vle/resfile.bin";
+    r = st.outputRes(res);
+    sync();
+    if (r != 0)
+        m_canvas->openFromFile(QString(tmp), 0);
+    else
+        m_canvas->openFromFile(QString(tmp), res);
+    remove(tmp);
+    remove(res);
+    wait->stop();
+    delete wait;
+    m_btn[4]->setEnabled(hasInstructor());
+    m_toolBox->hide();
 }
 
 /* Vendor quirk: after openFromFile has set 试验指导 from
@@ -618,4 +620,3 @@ void VLEMainWindow::procTitleButtonClicked()
     }
 }
 
-#include "vlemainwindow.moc"

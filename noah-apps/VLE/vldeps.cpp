@@ -267,8 +267,10 @@ void VLPackage::parseInfo()
     /* 0x4d5cc4-0x4d5cf0, reached from the non-root branch and from the
      * loop exit (0x4d68d4): the document is deleted and the pointer
      * cleared once the fields are copied (added 2026-12-18) */
-    delete m_pInfoDoc;
-    m_pInfoDoc = 0;
+    if (m_pInfoDoc) {
+        delete m_pInfoDoc;
+        m_pInfoDoc = 0;
+    }
 }
 
 void VLPackage::parseTagConfig()
@@ -344,8 +346,10 @@ void VLPackage::parseTagConfig()
             }
         }
         if (m_pTagDoc) {
-            delete m_pTagDoc;
-            m_pTagDoc = 0;
+            if (m_pTagDoc) {
+                delete m_pTagDoc;
+                m_pTagDoc = 0;
+            }
         }
         if (g_nodeTagList.count() == 0)
             loadDefaultTag();
@@ -379,8 +383,10 @@ bool VLPackage::getItemListByNode(VLNodeItem& node, QList<VLNodeItem>& list)
             delete[] buf;
         QDomElement root = m_pContentDoc->documentElement();
         if (root.tagName() != "root") {
-            delete m_pContentDoc;
-            m_pContentDoc = 0;
+            if (m_pContentDoc) {
+                delete m_pContentDoc;
+                m_pContentDoc = 0;
+            }
             return FALSE;
         }
         node.setNode(root);
@@ -498,7 +504,7 @@ VLRecentListItem::VLRecentListItem(QString& s1, QString& s2, QString& s3,
         QString res;
         uint i = 0;
         while (dw + fm.width(res, -1) < 101 && i < name.length()) {
-            res += ((const QString&)name)[i];
+            res.append(name.at(i));
             i++;
         }
         res += "...";
@@ -513,18 +519,6 @@ VLRecentListItem::~VLRecentListItem() { }   /* vendor D1 544 B: ~QListViewItem
 
 extern QString PICS_PATH;   /* vlfile.cpp @0x648498 = $OPIEDIR "/pics/np1000/VLE/" */
 
-QPixmap vleLoadPixmap(const QString& name)
-{
-    /* the vendor's shape: one local path, one pixmap returned by NRVO
-     * (2026-12-18) */
-    QString path(name);
-    QPixmap pm(path, 0, QPixmap::Auto);
-    if (pm.isNull()) {
-        path = PICS_PATH + name + ".png";   /* Qt's inline operator+(QString, const char*) */
-        pm.load(path, 0, QPixmap::Auto);
-    }
-    return pm;
-}
 
 
 /* ------------------------------------------------------------------ */
@@ -588,11 +582,11 @@ int parseRubric(QString& xmlPath, tagRubric& rubric)
         } else {
             if (g_nodeTagList.count() == 0)
                 loadDefaultTag();
-            for (uint i = 0; i < g_nodeTagList.count(); i++) {
+            for (int i = 0; i < g_nodeTagList.count(); i++) {
                 if (tag == g_nodeTagList.at(i)->code && elem.text() != "") {
                     tagDetail* ri = new tagDetail;
-                    ri->str = elem.text();
                     ri->idx = i;
+                    ri->str = elem.text();
                     rubric.items.append(ri);
                     break;
                 }

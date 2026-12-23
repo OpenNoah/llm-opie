@@ -292,4 +292,3 @@ void VLFileBrowser::loadItem(VLNodeItem& node)
     }
 }
 
-#include "vlfilebrowser.moc"

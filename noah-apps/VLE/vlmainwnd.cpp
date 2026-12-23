@@ -27,6 +27,7 @@
 #include <qapplication.h>
 #include <qtextcodec.h>
 #include <qtimer.h>       /* ctor2's deferred procDirectLoadFile */
+#include <qpe/qpeapplication.h>
 
 /* vlfile.cpp layer (round 2) — app-internal free symbols, no header. */
 extern QString VLE_DEFAULT_DIR;
@@ -475,4 +476,3 @@ void VLMainWnd::procRecentClicked(QListViewItem *item)
     losetuploop();
 }
 
-#include "vlmainwnd.moc"

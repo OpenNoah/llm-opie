@@ -388,4 +388,3 @@ MyToolBar *NK2Dialog::customBar() const
     return m_customBar;
 }
 
-#include "nk2dialog.moc"

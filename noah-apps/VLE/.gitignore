@@ -1,9 +1,8 @@
-# Build outputs of the VLE reconstruction (see Makefile: OBJS, DEPS, MOCS, check).
-*.o
-*.d
-*.moc
-VLE
-needed.*
-imports.*
-exports.*
-vlreccheck.gen.cpp
+# Build outputs (see Makefile).
+*
+!.gitignore
+!Makefile
+!*.cpp
+!*.h
+!*.sh
+moc_*.cpp

@@ -242,4 +242,3 @@ const int YI_FONT_HEIGHT = 15;
 const int YI_FONT_WIDTH = 21;
 
 /* round 8dY — the .moc include (MOCGROUPS). round 8dZ — the four signals. */
-#include "mytoolbar.moc"

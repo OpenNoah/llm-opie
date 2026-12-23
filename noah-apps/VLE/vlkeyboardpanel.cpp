@@ -145,4 +145,3 @@ VLKeyboardPanel::VLKeyboardPanel(QWidget* parent, const char* name)
     initUI();
 }
 
-#include "vlkeyboardpanel.moc"

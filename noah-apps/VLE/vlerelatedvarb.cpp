@@ -117,4 +117,3 @@ VLERelatedVarb::VLERelatedVarb(QWidget* parent)
     initUI();
 }
 
-#include "vlerelatedvarb.moc"

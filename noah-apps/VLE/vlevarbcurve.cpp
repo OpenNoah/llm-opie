@@ -395,4 +395,3 @@ void VLEVarbCurve::widgetResized()
     updateWindow();
 }
 
-#include "vlevarbcurve.moc"

@@ -84,4 +84,3 @@ vleBaoXianSi::vleBaoXianSi(QWidget* parent, const char* name)
     connect(m_cancel, SIGNAL(clicked ()), this, SLOT(reject()));
 }
 
-#include "vlebaoxiansi.moc"

@@ -321,4 +321,3 @@ NK2InputDialog::~NK2InputDialog()
  * staticMetaObject @0x5afea8 (380 B), initMetaObject @0x5b00dc (176 B),
  * metaObject @0x5b04c0 (28 B), tr @0x5b0080 (92 B — the 确定/撤销
  * calls) + metaObjE + s_pPixmap — the identical surface. */
-#include "nk2inputdialog.moc"

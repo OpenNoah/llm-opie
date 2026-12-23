@@ -265,4 +265,3 @@ VLEToolBox::VLEToolBox(QWidget* parent, const char* name)
     initUI();
 }
 
-#include "vletoolbox.moc"

@@ -441,4 +441,3 @@ vleDianZu::vleDianZu(DIANZU_TYPE type, QWidget* parent, const char* name, uint f
     }
 }
 
-#include "vledianzu.moc"

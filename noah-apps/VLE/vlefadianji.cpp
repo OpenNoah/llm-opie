@@ -121,4 +121,3 @@ vleFaDianJi::vleFaDianJi(FADIANJI_TYPE type, QWidget* parent, const char* name)
     connect(m_cancel, SIGNAL(clicked ()), this, SLOT(reject()));
 }
 
-#include "vlefadianji.moc"

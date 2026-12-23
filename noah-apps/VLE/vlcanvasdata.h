@@ -21,7 +21,7 @@ extern DxRec dianxian[500];
 extern DzRec dianzu[500];
 extern F3Rec fact_3_15vbiao[200];
 extern F3Rec fact_06_3abiao[200];
-extern BlRec bianliang_no[2001];
+extern BlRec bianliang_no[501];
 extern int I;                   /* the number of equations */
 extern int J;                   /* the number of unknowns */
 extern double a[501][501];      /* a * answer = b, from index 1 */

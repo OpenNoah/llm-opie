@@ -165,4 +165,3 @@ NK2WaitDialog::~NK2WaitDialog()
  * staticMetaObject @0x5b0da4 (388 B), initMetaObject @0x5b0fe0 (176 B),
  * className @0x5b0d00 (24 B), metaObject @0x5b1090 (28 B), metaObjE —
  * the 2 slots (procOneStep/stop) + no signals → the identical surface. */
-#include "nk2waitdialog.moc"

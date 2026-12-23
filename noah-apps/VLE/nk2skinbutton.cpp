@@ -376,4 +376,3 @@ QPixmap* NK2SkinButton::pixmap() const
 /* round 8dY — the .moc include (MOCGROUPS). round 8eB — the repaintTitleBar
  * signal: moc generates the activate_signal("repaintTitleBar()") body,
  * matching the vendor's 32 B emitter @0x5af0e4. */
-#include "nk2skinbutton.moc"

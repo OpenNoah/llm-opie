@@ -318,4 +318,3 @@ void VLEVariantWnd::procEditClicked()
     }
 }
 
-#include "vlevariantwnd.moc"

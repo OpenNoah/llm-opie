@@ -168,4 +168,3 @@ vleBulbChoice::vleBulbChoice(QWidget* parent, const char* name)
     QTimer::singleShot(50, this, SLOT(setFocus()));
 }
 
-#include "vlebulbchoice.moc"

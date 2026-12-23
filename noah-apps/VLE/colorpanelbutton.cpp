@@ -148,4 +148,3 @@ void ColorPanelButton::mouseReleaseEvent(QMouseEvent *)
     emit selected(m_color);
 }
 
-#include "colorpanelbutton.moc"

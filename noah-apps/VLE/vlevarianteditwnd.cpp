@@ -153,4 +153,3 @@ bool VLEVariantEditWnd::edit(int index, bl* b, QWidget* parent)
     return w.exec() == 1;
 }
 
-#include "vlevarianteditwnd.moc"

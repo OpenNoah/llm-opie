@@ -158,4 +158,3 @@ VLEBaseAttr::VLEBaseAttr(QWidget* parent)
     initUI();
 }
 
-#include "vlebaseattr.moc"

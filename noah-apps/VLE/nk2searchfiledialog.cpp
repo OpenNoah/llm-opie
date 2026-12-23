@@ -1,7 +1,6 @@
 /* nk2searchfiledialog.cpp: the dialog that searches directories for files
  * with a given extension. */
 #include "nk2searchfiledialog.h"
-#include "nk2searchfiledialog.moc"
 #include <qtimer.h>
 #include <qapplication.h> /* QApplication::processEvents — updateInfo */
 #include <qlabel.h>
@@ -24,6 +23,8 @@ static QRect   s_nk2Rect( 57, 67, 205, 79 );
 #include <qpalette.h>
 #include <qpainter.h>     /* QPixmap/QRect — initUI's bg pixmap + geometry */
 #include <qpe/qpeapplication.h>
+#include <qpopupmenu.h>
+#include <qbitmap.h>
 
 extern QPixmap nk2LoadPixmap(const QString&); /* the vendor image loader */
 
@@ -179,9 +180,9 @@ void NK2SearchFileDialog::run()
     m_state204 = 1;
     int count = m_list188.count();
     for (int i = 0; i < count; i++) {
-        searchDir(m_list188[i]);
         if (m_state204 == 3)
             break;
+        searchDir(m_list188[i]);
     }
     m_state204 = 2;
 }

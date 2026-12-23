@@ -6393,4 +6393,3 @@ int VLECanvasView::createChiLiXian()
 }
 
 
-#include "vlecanvasview.moc"

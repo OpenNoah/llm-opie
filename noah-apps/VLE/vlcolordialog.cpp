@@ -180,4 +180,3 @@ void vlColorDialog::addColor(const int *rgb, int x, int y)
     connect(b, SIGNAL(selected (const QColor &)), this, SLOT(showChoiceColor(const QColor &)));
 }
 
-#include "vlcolordialog.moc"

@@ -497,4 +497,3 @@ vleYiBiao::vleYiBiao(YIBIAO_TYPE type, QWidget* parent, const char* name)
     }
 }
 
-#include "vleyibiao.moc"

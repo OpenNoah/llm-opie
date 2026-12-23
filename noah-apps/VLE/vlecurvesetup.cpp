@@ -75,4 +75,3 @@ VLECurveSetup::VLECurveSetup(QWidget* parent)
     initUI();
 }
 
-#include "vlecurvesetup.moc"

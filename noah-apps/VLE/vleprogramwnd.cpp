@@ -166,10 +166,11 @@ void VLEProgramWnd::initTitleWidgets()
 {
     static const char* names[] = { "add" };
     static const char* texts[] = { "\xb2\xe5\xc8\xeb\xb1\xe4\xc1\xbf" };
-    QString normal, clicked, gray;
+    QString normal;
+    QString clicked;
+    QString gray;
     for (int i = 0; i < 1; i++) {
-        normal = names[i];
-        clicked = gray = normal;
+        normal = clicked = gray = names[i];
         if (!normal.isEmpty()) {
             clicked += QString("_clk");
             gray += QString("_gry");
@@ -185,13 +186,10 @@ void VLEProgramWnd::initUI()
     QString cap = tr("\xb3\xcc\xd0\xf2\xb1\xe0\xbc\xad\xc6\xf7");   /* 程序编辑器 */
     if (m_line != -1)
         cap += tr("-\xb5\xda%1\xd0\xd0\xd3\xd0\xce\xf3").arg(m_line + 1);  /* -第%1行有误 */
-    else if (m_prog >= 0) {
-        if (m_prog > 0)
-            cap += tr("-\xb6\xaf\xcc\xac\xb1\xea\xc7\xa9\xb5\xe3\xbb\xf7\xca\xc2\xbc\xfe");
-                                                             /* -动态标签点击事件 */
-        else
-            cap += tr("-\xcf\xb5\xcd\xb3\xca\xb1\xd6\xd3\xca\xc2\xbc\xfe");    /* -系统时钟事件 */
-    }
+    else if (m_prog == 0)
+        cap += tr("-\xcf\xb5\xcd\xb3\xca\xb1\xd6\xd3\xca\xc2\xbc\xfe");    /* -系统时钟事件 */
+    else if (m_prog > 0)
+        cap += tr("-\xb6\xaf\xcc\xac\xb1\xea\xc7\xa9\xb5\xe3\xbb\xf7\xca\xc2\xbc\xfe");
     setCaption(cap);
     setFixedSize(320, 214);
     move(0, 0);
@@ -264,4 +262,3 @@ int VLEProgramWnd::edit(int prog, QWidget* parent)
     return w.exec();
 }
 
-#include "vleprogramwnd.moc"

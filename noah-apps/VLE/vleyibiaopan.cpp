@@ -182,4 +182,3 @@ vleYiBiaoPan::vleYiBiaoPan(YIBIAO_TYPE type, QWidget* parent, const char* name)
     }
 }
 
-#include "vleyibiaopan.moc"
