@@ -26,6 +26,9 @@ public:
     void initScrollBar(int max, int pageStep);
     void setWidget(QWidget *w, E_FollowlistLayoutFlag flag);
 
+    /* Ours: eedic and abbrevdic set the scroll bar's maximum. */
+    QScrollBar *scrollBar() const { return m_scrollBar; }
+
 signals:
     void scrollBarValueChanged(int);
 

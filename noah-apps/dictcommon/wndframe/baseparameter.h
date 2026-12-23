@@ -26,7 +26,7 @@ public:
     int m_index;                /* +0x10 the entry's index */
     int m_start;                /* +0x14 -1: nothing (NM_WND_MainEntry::ProcParameter) */
     bool m_bSingle;             /* +0x18 opened by a query message: closing the window ends
-                                   eedic when no other one is active */
+                                   the program when no other one is active */
     bool m_bRestored;           /* +0x19 the window comes back (see Activate) */
     bool m_bFromList;           /* +0x1a set by the word list */
 };

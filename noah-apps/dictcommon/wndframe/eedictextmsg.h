@@ -1,6 +1,7 @@
 /*
  * eedictextmsg.h: EEDictExtMsg, the receiver of the other dictionaries'
- * query messages (eedic started with -EXT by the dictionary query server).
+ * query messages (the app started with -EXT by the
+ * dictionary query server).
  *
  * Reconstructed from the vendor binary (40 bytes); member names are ours.
  */

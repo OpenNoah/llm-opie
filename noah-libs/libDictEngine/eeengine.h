@@ -1,10 +1,8 @@
 /*
- * eeengine.h: the English-English dictionary (Data/EngEng.bin) in
- * libDictEngine's C API: EE_*. The library ships without a header: the
- * signatures follow the library's code, the names are ours.
- *
- * Provisional place: meant for noah-libs/libDictEngine, next to the other
- * dictionaries' headers.
+ * eeengine.h: libDictEngine's 英英 (eedic) API, EE_* over
+ * $OPIEDIR/data/EngEng.bin. A header of its own, as idiomengine.h: only eedic
+ * uses it, and a section in dictengine.h could change other apps (the
+ * declaration-count effect, notes 21). Names ours.
  */
 #ifndef EEENGINE_H
 #define EEENGINE_H

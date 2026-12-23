@@ -30,7 +30,10 @@ export GCONV_PATH ?= $(abspath ../../../build/host-i386/sysroot/usr/lib/i386-lin
 # The vendor dictionary libraries' headers (noah-libs/lib*/) and the shared
 # app-side code (dictcommon/).
 include ../dictcommon/dictinc.mk
-INCPATH   = $(DICTINC) -I$(DICTLIBS)/libSysThread -I$(OPIEINC) -I$(LIBINC) -I$(QTINC)
+# The window framework shared with abbrevdic.
+WNDFRAME  = $(DICTCOMMON)/wndframe
+VPATH     = $(WNDFRAME)
+INCPATH   = $(DICTINC) -I. -I$(WNDFRAME) -I$(DICTLIBS)/libSysThread -I$(OPIEINC) -I$(LIBINC) -I$(QTINC)
 DEPFLAGS  = -MMD -MP
 VENDOR   ?= ../../../np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/eedic
 FDIFF    ?= ../../../np1501/scripts/fdiff.sh

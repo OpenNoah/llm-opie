@@ -14,7 +14,7 @@ void AbstractWnd::BackupCurrntParameter()
     m_pBackup->append(p);
 }
 
-/* Closing the start window ends eedic; the others go back to the window
+/* Closing the start window ends the program; the others go back to the window
    before (WndController::ReturnWnd). */
 void AbstractWnd::closeEvent(QCloseEvent *e)
 {

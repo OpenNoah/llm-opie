@@ -1,5 +1,5 @@
 /*
- * wndcontroller.h: WndController, the one object that owns eedic's windows
+ * wndcontroller.h: WndController, the one object that owns the app's windows
  * (created on first use) and knows the active one and the way back.
  *
  * Reconstructed from the vendor binary (48 bytes); member names are ours.

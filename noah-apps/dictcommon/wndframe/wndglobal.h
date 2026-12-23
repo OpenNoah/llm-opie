@@ -1,6 +1,10 @@
 /*
- * wndglobal.h: what every window source of eedic shares: the window ids of
- * the window controller and the font family.
+ * wndglobal.h: what the window sources of eedic and abbrevdic share: the
+ * window ids of the window controller and the font family.
+ *
+ * This directory (wndframe) is the framework of the two apps. Its objects are
+ * the same code in both vendor binaries, so the vendor compiled the same
+ * sources; the windows themselves differ and are in each app's directory.
  *
  * Reconstructed from the vendor binary; names are ours except T_WndFlag.
  */

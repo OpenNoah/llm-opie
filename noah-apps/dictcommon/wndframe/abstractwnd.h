@@ -1,5 +1,5 @@
 /*
- * abstractwnd.h: AbstractWnd, the base of eedic's windows. WndController
+ * abstractwnd.h: AbstractWnd, the base of eedic's and abbrevdic's windows. WndController
  * creates one window per T_WndFlag and switches between them with
  * SetParameter(), Activate() and Unactivate(); a window that opens another
  * one keeps a copy of its parameter to come back to.

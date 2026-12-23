@@ -16,6 +16,7 @@
  * Which vendor objects were built with this revision:
  *
  *   ancientchi: display.o, attrdisplay.o, dictinfo.o
+ *   abbrevdic: nm_wnd_ee_detail.o
  *
  * Never include two of the TranslateCanceler headers in one source file:
  * all of them define TranslateCanceler.
