@@ -1609,6 +1609,11 @@ int VLECanvasView::findHeiHeZi(int x, int y)
 
 int VLECanvasView::findObject(int x, int y)
 {
+#ifdef NOAH_HOST_PORT
+    /* Not while a wire is drawn: just_obj_no is its index then, and a hit here
+     * would make the next terminal finish an older wire in its place. */
+    if (dianxian_lian1 != 1) {
+#endif
     /* --- SECTION 1: the hdbzq scan (the show_sign branch) --- */
     {
         int cnt;
@@ -1693,6 +1698,9 @@ int VLECanvasView::findObject(int x, int y)
             }
         }
     }
+#ifdef NOAH_HOST_PORT
+    }
+#endif
     if (creat_key != -1)
         return find_obj_to_move(x, y);
     int ret = do_creat_dianxian(x, y);
@@ -3689,6 +3697,9 @@ int VLECanvasView::createPuTongFuTeBiao()
         dingyibl(i, creat_key);
     } else {
         adjust_key = 0;
+#ifdef NOAH_HOST_PORT
+        dianxian[j].mode = 0;           /* its hidden wire */
+#endif
         fact_3_15vbiao[i].w32 = 0;
         adjustObject(0);
     }
@@ -3741,6 +3752,9 @@ int VLECanvasView::createPuTongAnPeiBiao()
         dingyibl(i, creat_key);
     } else {
         adjust_key = 0;
+#ifdef NOAH_HOST_PORT
+        dianxian[j].mode = 0;           /* its hidden wire */
+#endif
         fact_06_3abiao[i].w32 = 0;
         adjustObject(0);
     }

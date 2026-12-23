@@ -417,8 +417,12 @@ int write_hls()
 {
     int n = 1;
     int i, j;
+#ifdef NOAH_HOST_PORT
+    int n1 = 0, n2 = 0;     /* a wire without terminals may come first */
+#else
     int n1, n2;     /* the vendor leaves these uninitialised, too: a wire end
                        without a branch terminal keeps the previous value */
+#endif
     J = 0;
     I = 0;
     for (i = 0; i < 500; i++) {
