@@ -8,6 +8,7 @@
 
 #include <qstring.h>
 #include <qtextcodec.h>
+#include <qpe/noahrootfs.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -800,7 +801,22 @@ static unsigned long searchEngine(const char *text, unsigned long max, unsigned 
         s_pSearchFunc = 0;
     }
     s_pSearchFunc = s_create();
+#ifdef NOAH_HOST_ROOTFS
+    // The engine takes the path, the first member, and opens it itself.
+    tagDataPackInfo info = s_info;
+    {
+        const QCString path = noahHostPathC(s_info.path);
+        if (path.length() >= sizeof(info.path)) {
+            free(ucs);
+            s_error = 1;
+            return (unsigned long)-1;
+        }
+        strcpy(info.path, path);
+    }
+    unsigned long count = s_pSearchFunc->Search(&info, ucs, mode, 0, &status);
+#else
     unsigned long count = s_pSearchFunc->Search(&s_info, ucs, mode, 0, &status);
+#endif
     printf("ggt---s_pSearchFunc->Search1 %d\n", count);
     if (ucs)
         free(ucs);
