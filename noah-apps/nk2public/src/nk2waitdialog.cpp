@@ -9,6 +9,9 @@
 // pulls in qglist.h (which one is not known; this one does)
 #include <qimage.h>
 #include <qtimer.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 // The dialog's geometry.
 static QRect wdRect( 64, 79, 192, 56 );
@@ -76,7 +79,11 @@ NK2WaitDialog::NK2WaitDialog(const QString &text, QWidget *parent, const char *n
         m_text = tr("Waiting please");
     setText(m_text);
     setAlignment(AlignCenter);
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parent, wdRect));
+#else
     setGeometry(wdRect);
+#endif
     setBackgroundPixmap(nk2Pixmap("bg_popup_small"));
     QPalette pal(palette());
     pal.setColor(QColorGroup::Foreground, white);

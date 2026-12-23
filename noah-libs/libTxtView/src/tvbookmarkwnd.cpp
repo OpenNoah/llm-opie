@@ -17,6 +17,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <qpe/noahrootfs.h>
 
 QString TVBookmarkWnd::GetButtonTip(WindowDecorationInterface::Button b)
 {
@@ -112,7 +113,7 @@ void TVBookmarkWnd::openBookmark(const char *path, long pos)
     // Bookmarks go to the general list, under the file's time and size.
     memset(gs_BookmarkInfo, 0, sizeof(gs_BookmarkInfo));
     memcpy(gs_BookmarkInfo, GeneralBookmarkName, strlen(GeneralBookmarkName));
-    int fd = open(path, O_RDONLY);
+    int fd = open(NOAH_PATH_C(path), O_RDONLY);
     if (fd == -1) {
         _UnmapDict(map);
         delete map;

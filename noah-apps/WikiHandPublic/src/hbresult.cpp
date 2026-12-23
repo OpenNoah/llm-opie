@@ -1,6 +1,9 @@
 // HBResult (see hbresult.h).
 
 #include "hbresult.h"
+#ifdef NOAH_HOST_PORT
+#include <qpe/noahfileops.h>
+#endif
 #include "wspublic.h"
 
 #include <qapplication.h>
@@ -38,6 +41,9 @@ static QSize s_spinSize(52, 18);
 static QSize s_btnSize(24, 18);         // unused
 
 #include "wsformat.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 static QString s_titleTips[4] = { "TTS", "bookmark", "option", "search" };
 static const char *s_titleIcons[4] = { "tts", "bookmark", "option", "search" };
@@ -806,6 +812,12 @@ void HBResult::startSearch()
         found = searchSenior();
     wait->stop();
     delete wait;
+#ifdef NOAH_HOST_PORT
+    if (!found && m_count == (ulong)-1 && NK2_NOH_NoEngine()) {
+        m_count = 0;
+        noahNotSupported(this);
+    }
+#endif
     if (!found) {
         m_pageCount = 0;
         showPageInfo(0, 0);
@@ -1045,6 +1057,11 @@ void HBResult::initUI()
     setFixedSize(320, 214);
     setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
     m_busy = false;
+#ifdef NOAH_HOST_RESIZE
+    m_page->add(m_textView, 0, 0, NoahPage::End,
+                m_type == EIT_CONTENT ? NoahPage::End : NoahPage::End - 20);
+    m_page->add(m_statusBar, 0, NoahPage::End - 20, NoahPage::End, NoahPage::End);
+#endif
 }
 
 void HBResult::enterLemma(const QString &name, QWidget *parent, const char *wname)

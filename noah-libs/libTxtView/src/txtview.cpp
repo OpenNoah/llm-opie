@@ -17,6 +17,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <qpe/noahrootfs.h>
 
 char GeneralBookmarkName[] = "/Settings/GeneralBookmark.conf";
 char gs_BookmarkInfo[512];
@@ -81,7 +82,7 @@ void NK2_TV_OpenLocalFile(const char *path, const char *keyword)
     memset(gs_BookmarkInfo, 0, sizeof(gs_BookmarkInfo));
     memcpy(gs_BookmarkInfo, GeneralBookmarkName, strlen(GeneralBookmarkName));
     struct stat st;
-    int fd = open(path, O_RDONLY);
+    int fd = open(NOAH_PATH_C(path), O_RDONLY);
     fstat(fd, &st);
     close(fd);
     sprintf(gs_BookmarkInfo + 256, "%ld_%ld", st.st_mtime, st.st_size);

@@ -21,6 +21,9 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <dirent.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 // The dialog's geometry.
 static QRect sfdRect( 57, 67, 205, 79 );
@@ -70,6 +73,27 @@ void NK2SearchFileDialog::closeEvent(QCloseEvent *e)
     QDialog::closeEvent(e);
 }
 
+#ifdef NOAH_HOST_ROOTFS
+// find(1) for the *.ssl files under dir, a device path; the root has the device's programs.
+static void findPacks(const QString &dir, QStringList &result)
+{
+    QDir d(dir);
+    d.setFilter(QDir::Dirs | QDir::Files | QDir::Hidden);
+    const QStringList names = d.entryList();
+    for (QStringList::ConstIterator it = names.begin(); it != names.end(); ++it) {
+        if (getExitState() != T_RUNNING)
+            return;
+        if (*it == "." || *it == "..")
+            continue;
+        QFileInfo info(d, *it);
+        if ((*it).right(4) == ".ssl")
+            result.append(info.filePath());
+        if (info.isDir() && !info.isSymLink())
+            findPacks(info.filePath(), result);
+    }
+}
+
+#endif
 // Lists the *.ssl files under dir (with the system's find) into m_result.
 void NK2SearchFileDialog::searchDir(const QString &dir)
 {
@@ -80,6 +104,10 @@ void NK2SearchFileDialog::searchDir(const QString &dir)
     m_info = getShortPathInfo(d.absPath());
     pthread_mutex_unlock(&s_infoMutex);
 
+#ifdef NOAH_HOST_ROOTFS
+    findPacks(dir, m_result);
+    return;
+#endif
     QString cmd = QString("find %1 -name *.ssl -print > /tmp/sslfile.lst").arg(dir);
     printf("---------------access system find--------------- \n");
     system(cmd.latin1());
@@ -117,7 +145,11 @@ void NK2SearchFileDialog::initUI()
 {
     // RE: same behaviour, not instruction-identical: registers and instruction order.
     setCaption(tr("Search"));
+#ifdef NOAH_HOST_RESIZE
+    setGeometry(noahPopupRect(parentWidget(), sfdRect));
+#else
     setGeometry(sfdRect);
+#endif
     QPixmap bg = nk2Pixmap("bg_popup_large");
     setBackgroundPixmap(bg);
 

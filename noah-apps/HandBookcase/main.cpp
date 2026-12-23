@@ -42,6 +42,9 @@ static inline void warnExit(int code)
 
 int main(int argc, char **argv)
 {
+    // HB_NO_DECODE_GATE (host-native builds, noah-qws): leave the gate out, as in VLE;
+    // a host kernel does not have the vendor kernel's syscall 4322.
+#ifndef HB_NO_DECODE_GATE
     char buf[56];       // 48 used (the vendor's frame has room for 53 to 56)
     int code;
     memcpy(buf, s_checkSrc, 48);
@@ -61,6 +64,7 @@ bad:
         warnExit(code);
     }
     puts("cmp ok");
+#endif
     {
         QPEApplication app(argc, argv, QApplication::GuiClient);
 

@@ -80,6 +80,11 @@ int NK2_NOH_GetHelpFile(char *pack, tagFileItemStruct *item);
 tagFileItemStruct NK2_NOH_GetFileIndexInPack(const char *name);
 tagFileItemStruct NK2_NOH_GetFileIndex(const char *name);
 unsigned long NK2_NOH_Search(const char *text, unsigned long *flag);
+#ifdef NOAH_HOST_PORT
+// Host-native builds: whether the search engine is missing (it exists only as MIPS code);
+// packs open without it, searches fail with error 9.
+bool NK2_NOH_NoEngine();
+#endif
 unsigned long NK2_NOH_GetNextPageResult(unsigned long count, tagFileItemStruct **result);
 unsigned long NK2_NOH_SearchFileName(const char *name, tagFileItemStruct **result);
 unsigned long NK2_NOH_SeniorSearch(const tagBookInfoStruct *info, unsigned long max,

@@ -47,7 +47,9 @@ void HBBookmark::procDelete()
             m_list->setSelected(above, true);
     }
     m_config.write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
 }
 
 void HBBookmark::procClear()
@@ -63,7 +65,9 @@ void HBBookmark::procClear()
         m_list->clear();
     }
     m_config.write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
 }
 
 void HBBookmark::initTitleWidgets()
@@ -199,7 +203,9 @@ int HBBookmark::add(tagFileItemStruct item, const QString &name, ulong pos, ulon
         cfg->removeEntry(keys.last());
     cfg->writeEntry(name, QString("%1\t%2").arg(pos).arg(fontSize));
     cfg->write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
     if (!s_pWindow)
         delete cfg;
     else
@@ -254,7 +260,9 @@ void HBBookmark::procItemClicked(QListViewItem *item)
     if (m_file.offset == (nk2_ulong32)-1)
         return;
     m_config.write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
     HBResult::setTextPosition(pos);
     if (m_selectMode) {
         close();

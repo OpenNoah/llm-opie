@@ -115,7 +115,9 @@ void HBBookSelector::refreshPackages()
     dlg->start(list, QString(".ssl"));
     dlg->exec();
     m_config.write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
     puts("define _RESULTLIST_");
     list.clear();
     dlg->getSearchResult(list);

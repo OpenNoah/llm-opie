@@ -64,7 +64,9 @@ void TVFontSetWdt::saveConfig()
     cfg.writeEntry(QString("FontColor"), (int)m_preview->m_fontColor);
     cfg.writeEntry(QString("Background"), m_preview->m_background);
     cfg.write(QString::null);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
 }
 
 void TVFontSetWdt::initUI()

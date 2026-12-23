@@ -95,6 +95,13 @@ int NK2_NOH_GetLastError()
     return s_error;
 }
 
+#ifdef NOAH_HOST_PORT
+bool NK2_NOH_NoEngine()
+{
+    return !s_dlHandle;
+}
+#endif
+
 const char *NK2_NOH_GetLastErrorString()
 {
     return s_errorStrings[s_error];
@@ -768,6 +775,12 @@ static unsigned long searchEngine(const char *text, unsigned long max, unsigned 
         s_error = 7;
         return (unsigned long)-1;
     }
+#ifdef NOAH_HOST_PORT
+    if (NK2_NOH_NoEngine()) {
+        s_error = 9;
+        return (unsigned long)-1;
+    }
+#endif
     int status = 0;
     unsigned int *ucs;
     {
@@ -1062,6 +1075,12 @@ int NK2_NOH_Init(const char *file, T_NOH_DATA_PACK type)
                     dlclose(s_dlHandle);
                     s_dlHandle = 0;
                 } else {
+#ifdef NOAH_HOST_PORT
+                    puts(dlerror());
+                    s_kpSizes.clear();
+                    s_inited = 1;
+                    return 1;
+#endif
                     s_error = 9;
                 }
             }

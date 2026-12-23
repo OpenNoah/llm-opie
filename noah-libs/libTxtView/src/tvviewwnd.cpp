@@ -26,6 +26,9 @@
 #include <ctype.h>
 #include <unistd.h>
 #include <sys/time.h>
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#endif
 
 bool pthread_state;
 TTSParam m_playMode;
@@ -94,6 +97,9 @@ void TVViewWnd::procFullScreenClicked()
     }
     m_scrollBar->setMaxValue(m_lines.size() - m_pageLines);
     showMaximized();
+#ifdef NOAH_HOST_RESIZE
+    resizeEvent(0);
+#endif
 }
 
 void TVViewWnd::procDownClicked()
@@ -131,7 +137,9 @@ void TVViewWnd::procBookmarkClicked()
         TVMsgWnd::showWindow(tr("Add bookmark \n successfully!"), 2000, this);
     } else
         TVMsgWnd::showWindow(tr("can not add bookmark \n on whitespace"), 2000, this);
+#ifndef NOAH_NO_SYNC     // host builds: no flush
     sync();
+#endif
 }
 
 void print_debug_run_time(const char *tag)
@@ -277,6 +285,9 @@ void TVViewWnd::initUI()
     connect(m_scrollBar, SIGNAL(valueChanged(int)), this, SLOT(procLine(int)));
     m_painter = new QPainter(this);
     SetCustomButtons(5);
+#ifdef NOAH_HOST_RESIZE
+    new NoahPage(this);
+#endif
     connect(this, SIGNAL(selectedText(const QString& ,const QRect& , const QPoint& , bool )),
             this, SLOT(procSelectedText(const QString& ,const QRect& , const QPoint& , bool )));
 }
@@ -618,6 +629,13 @@ void TVViewWnd::typeset()
 
 void TVViewWnd::paintEvent(QPaintEvent *e)
 {
+#ifdef NOAH_HOST_RESIZE
+    // The window's memory is another one after a resize.
+    const QFont f(m_painter->font());
+    delete m_painter;
+    m_painter = new QPainter(this);
+    m_painter->setFont(f);
+#endif
     drawScreen();
     setBottomBarState();
 }
@@ -1163,3 +1181,49 @@ static void *ttsThread(void *arg)
         w->startTTS();
     pthread_exit(0);
 }
+
+#ifdef NOAH_HOST_RESIZE
+void TVViewWnd::resizeEvent(QResizeEvent *e)
+{
+    if (e)
+        NMQDialog::resizeEvent(e);
+    const int bar = m_fullScreen ? 0 : 20;
+    const int w = width() - 16;
+    const int h = height() - bar;
+    if (w < 100 || h < 50)
+        return;
+    // Full screen keeps the lines (vendor).
+    const bool wrap = w != m_scrollBar->x();
+    m_textWidth = m_fullScreen ? width() : w;
+    m_textHeight = h;
+    // Not setFixedHeight: Qt limits minimum sizes to the device's screen.
+    m_scrollBar->setMinimumSize(0, 0);
+    m_scrollBar->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    m_scrollBar->setGeometry(w, 0, 16, h);
+    m_bottomBar->setGeometry(0, h, width(), 20);
+    const int d = width() - 320;
+    m_home->move(162 + d, 0);
+    m_prior->move(204 + d, 0);
+    m_next->move(244 + d, 0);
+    m_end->move(284 + d, 0);
+    m_pageLines = calcLines();
+    if (!m_ready)
+        return;
+    if (wrap) {
+        // As for another font size (procOptionClicked).
+        m_ready = FALSE;
+        const unsigned long pos = m_lines.at(m_curLine);
+        m_textWidth = w;
+        typeset();
+        m_textWidth = m_fullScreen ? width() : w;
+        for (m_curLine = 0; m_curLine < m_lines.size() - 1; m_curLine++)
+            if (pos < m_lines.at(m_curLine + 1))
+                break;
+    }
+    const int line = m_curLine;
+    m_scrollBar->setMaxValue(m_lines.size() - m_pageLines);
+    setCurrentLine(line);
+    m_ready = TRUE;
+    update();
+}
+#endif

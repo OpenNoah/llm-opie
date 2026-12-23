@@ -4,6 +4,7 @@
 #include <qdir.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <qpe/noahrootfs.h>
 
 // The placeholders of the link templates below.
 static QRegExp s_linkName("#LINK_NAME#");
@@ -99,7 +100,7 @@ QString WSFormat::getTempFilePath(QString &file)
         if (size == -1) {
             printf("Error: get picture failed\n");
         } else {
-            FILE *fp = fopen(QTextCodec::codecForName("GBK")->fromUnicode(path), "wb");
+            FILE *fp = fopen(NOAH_PATH_C(QTextCodec::codecForName("GBK")->fromUnicode(path)), "wb");
             if (!fp) {
                 printf("Error: write picture to tmp file failed\n");
             } else {

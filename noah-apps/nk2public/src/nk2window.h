@@ -55,6 +55,9 @@ protected:
     int         m_btnBase;
     MyToolBar  *m_customBar;
     QBoxLayout *m_centralLayout;
+#ifdef NOAH_HOST_RESIZE
+    class NoahPage *m_page;         // host builds: windows of any size
+#endif
     uint        m_inLoop : 1;
     QString     m_caption;
     bool        m_btnClicked;     // a title button was pressed in the last 5 s
