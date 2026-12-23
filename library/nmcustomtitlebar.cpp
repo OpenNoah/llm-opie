@@ -50,18 +50,17 @@ int NMCustomTiltebar::GetCustomButtons() const
  * the source image scaled down (never up) to min(w,h) of the button
  * rect and centered inside it.
  */
-/* (2026-12-21) not instruction-identical: stack-slot assignment and scheduling (same calls
-   and constants). emu.py (16 random seeds): 0 mismatching (coverage 74 %). */
 void NMCustomTiltebar::drawButton(WindowDecorationInterface* wdi,
         WindowDecorationInterface::Button b, QPainter* p,
         const WindowDecorationInterface::WindowData* wd,
         int x, int y, int w, int h, QWSButton::State state) const
 {
+    const QColorGroup &cg = wd->palette.active();
     QColor col;
     if (wd->flags & WindowDecorationInterface::WindowData::Active)
-        col = wd->palette.active().color(QColorGroup::HighlightedText);
+        col = cg.color(QColorGroup::HighlightedText);
     else
-        col = wd->palette.active().color(QColorGroup::Foreground);
+        col = cg.color(QColorGroup::Foreground);
     bool pressed = (state & 1) && (state & 2);
     int th = wdi->metric(WindowDecorationInterface::TitleHeight, wd);
     QString key = QString("%1-%2-%3-%4");
@@ -82,12 +81,7 @@ void NMCustomTiltebar::drawButton(WindowDecorationInterface* wdi,
         ci = new QImage(img);
         const_cast<NMCustomTiltebar*>(this)->buttonCache.insert(key, ci);
     }
-    {
-        int cw = ci->data->w;
-        int ch = ci->data->h;
-        int minw = QMIN(w, cw);
-        int minh = QMIN(h, ch);
-        QImage scaled = ci->smoothScale(minw, minh);
-        p->drawImage(x + (w - minw) / 2, y + (h - minh) / 2, scaled);
-    }
+    int minw = QMIN(w, ci->width());
+    int minh = QMIN(h, ci->height());
+    p->drawImage(x + (w - minw) / 2, y + (h - minh) / 2, ci->smoothScale(minw, minh));
 }

@@ -219,42 +219,37 @@ static int np1501_cmpInt( const void *a, const void *b )
        >=4001 → (High,90)  >=3900 → (High,80)  >=3750 → (Low,50)
        >=3600 → (VeryLow,20)  >=3520 → (Critical,10)  <3520 → (NotPresent,3)
      (the final else (NotPresent,0) is emitted by gcc but unreachable). */
-/* (2026-12-21) not instruction-identical: the vendor duplicates the percent tail
-   (divide-by-3 constant, -1/1 stores); paths were checked one by one against the vendor
-   disassembly. emu.py (16 random seeds): 0 mismatching (coverage 87 %); the same run with
-   pct 3 -> 4 in the last branch: 16 of 16 mismatching (negative control). */
+/* Not identical to the vendor's (948 vs 952 bytes): order of the percent blocks and of two
+   additions, one reload of np1501_battIdx; read path by path against the vendor's code. */
 void PowerStatusManager::getStatus()
 {
-    int power = 0;
+    int power;
     int volts[5];
     char token[32];
     int window[16];
     int i, bs, pct, sum3, avg3, sum10, avg10;
-    bool checkPower;
     FILE *f;
 
     memset( window, 0, sizeof( window ) );
+    power = 0;
     for ( i = 0; i < 5; i++ )
 	volts[i] = getNp1000BattryPower( power );
     qsort( volts, 5, sizeof( int ), np1501_cmpInt );
-    sum3 = volts[1] + volts[2] + volts[3];
+    sum3 = 0;
+    for ( i = 1; i < 4; i++ )
+	sum3 += volts[i];
 
     f = fopen( "/proc/jz/udc", "r" );
     if ( f ) {
 	fscanf( f, "%s", token );
 	fclose( f );
-	if ( strstr( token, "INSERT" ) ) {
+	if ( strstr( token, "INSERT" ) )
 	    ps->ac = PowerStatus::Online;
-	    checkPower = TRUE;
-	} else {
+	else
 	    ps->ac = PowerStatus::Offline;
-	    checkPower = FALSE;
-	}
-    } else {
-	checkPower = ( ps->ac == PowerStatus::Online );
-    }
+}
 
-    if ( checkPower && power == 1 ) {
+if ( ps->ac == PowerStatus::Online && power == 1 ) {
 	np1501_battIdx = -1;
 	bs = PowerStatus::Np1000Ac;
 	pct = 100;
@@ -263,17 +258,13 @@ void PowerStatusManager::getStatus()
 	if ( np1501_battIdx == -1 ) {
 	    for ( i = 0; i < 16; i++ )
 		np1501_battHist[i] = avg3;
-	    np1501_battHist[11] = 3500;
-	    np1501_battHist[12] = 4000;
-	    np1501_battHist[13] = 3500;
-	    np1501_battHist[14] = 4000;
-	    np1501_battHist[15] = 3500;
+	    np1501_battHist[12] = np1501_battHist[14] = 4000;
+	    np1501_battHist[11] = np1501_battHist[13] = np1501_battHist[15] = 3500;
 	    np1501_battIdx = 0;
-	} else if ( (unsigned)np1501_battIdx >= 16 ) {
+	} else if ( np1501_battIdx < 0 || np1501_battIdx >= 16 ) {
 	    np1501_battIdx = 0;
 	}
-	np1501_battHist[np1501_battIdx] = avg3;
-	np1501_battIdx++;
+	np1501_battHist[np1501_battIdx++] = avg3;
 
 	for ( i = 0; i < 15; i++ )
 	    window[i+1] = np1501_battHist[i+1];

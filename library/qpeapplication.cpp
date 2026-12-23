@@ -19,6 +19,7 @@
 */
 #define QTOPIA_INTERNAL_LANGLIST
 #include <stdlib.h>
+#include <qgroupbox.h>	// not used here; matches gcc's declaration numbering
 #include <unistd.h>
 #ifndef Q_OS_MACX
 #include <linux/limits.h> // needed for some toolchains (PATH_MAX)
@@ -550,7 +551,7 @@ static void setVolume( int t = 0, int percent = -1 )
                 Config cfg( "qpe" );
                 cfg.setGroup( "Volume" );
                 if ( percent < 0 )
-                    percent = cfg.readNumEntry( "VolumePercent", 50 );
+                    percent = cfg.readNumEntry( "VolumePercent", 60 );
 #ifndef QT_NO_SOUND
                 int fd = 0;
 #ifdef QT_QWS_DEVFS
@@ -562,6 +563,32 @@ static void setVolume( int t = 0, int percent = -1 )
                     // set both channels to same volume
                     vol |= vol << 8;
                     ioctl( fd, MIXER_WRITE( SOUND_MIXER_VOLUME ), &vol );
+                    ::close( fd );
+                }
+#endif
+            }
+            break;
+    }
+}
+
+static void setMic( int t = 0, int percent = -1 )
+{
+    switch ( t ) {
+        case 0: {
+                Config cfg( "qpe" );
+                cfg.setGroup( "Volume" );
+                if ( percent < 0 )
+                    percent = cfg.readNumEntry( "Mic", 50 );
+
+#ifndef QT_NO_SOUND
+                int fd = 0;
+                int mic = micMuted ? 0 : percent;
+#ifdef QT_QWS_DEVFS
+                if ( ( fd = open( "/dev/sound/mixer", O_RDWR ) ) >= 0 ) {
+#else
+                if ( ( fd = open( "/dev/mixer", O_RDWR ) ) >= 0 ) {
+#endif
+                    ioctl( fd, MIXER_WRITE( SOUND_MIXER_MIC ), &mic );
                     ::close( fd );
                 }
 #endif
@@ -986,49 +1013,6 @@ static void createInputMethodDict()
         inputMethodDict = new QPtrDict<void>;
 }
 
-/*!
-  Returns the currently set hint to the system as to whether
-  widget \a w has any use for text input methods.
-
-
-  \sa setInputMethodHint() InputMethodHint
-*/
-QPEApplication::InputMethodHint QPEApplication::inputMethodHint( QWidget * w )
-{
-    /* The hint is stored as the dict's void* item. Narrow it through long
-       (pointer-sized on ILP32 and LP64), not int: identical code on the
-       32-bit MIPS target, no pointer truncation on 64-bit hosts. */
-    if ( inputMethodDict && w )
-        return ( InputMethodHint ) ( long ) inputMethodDict->find( w );
-    return Normal;
-}
-
-/*!
-  \enum QPEApplication::InputMethodHint
-
-  \value Normal the application sometimes needs text input (the default).
-  \value AlwaysOff the application never needs text input.
-  \value AlwaysOn the application always needs text input.
-*/
-
-/*!
-  Hints to the system that widget \a w has use for text input methods
-  as specified by \a mode.
-
-  \sa inputMethodHint() InputMethodHint
-*/
-void QPEApplication::setInputMethodHint( QWidget * w, InputMethodHint mode )
-{
-    createInputMethodDict();
-    if ( mode == Normal ) {
-        inputMethodDict->remove
-        ( w );
-    }
-    else {
-        inputMethodDict->insert( w, ( void* ) mode );
-    }
-}
-
 class HackDialog : public QDialog
 {
 public:
@@ -1041,6 +1025,24 @@ public:
         reject();
     }
 };
+
+static QPtrDict<void>* s_inputMethods = 0;
+
+ushort QPEApplication::inputMethods(QWidget* w)
+{
+    if (!s_inputMethods || !w)
+        return 0;
+    /* The bits are the dict's void* item; ulong is pointer-sized on both
+       ILP32 (the MIPS target: same code as the vendor's uint) and LP64. */
+    return (ushort)((ulong)s_inputMethods->find(w) & 0xffff);
+}
+
+void QPEApplication::setInputMethods(QWidget* w, ushort m)
+{
+    if (!s_inputMethods)
+        s_inputMethods = new QPtrDict<void>(17);
+    s_inputMethods->insert(w, (const void*)(ulong)m);
+}
 
 void QPEApplication::mapToDefaultAction( QWSKeyEvent * ke, int key )
 {
@@ -1079,12 +1081,35 @@ static const int s_npSeqTable[9] = {
     Qt::Key_Menu
 };
 
+/*!
+  Returns <tt>$OPIEDIR/</tt>.
+*/
+QString QPEApplication::qpeDir()
+{
+    QString base, dir;
+
+    if (getenv( "OPIEDIR" ))
+        base = QString(getenv("OPIEDIR")).stripWhiteSpace();
+    if ( !base.isNull() && (base.length() > 0 )){
+#ifdef Q_OS_WIN32
+        QString temp(base);
+        if (temp[(int)temp.length()-1] != QDir::separator())
+            temp.append(QDir::separator());
+        dir = temp;
+#else
+        dir = QString( base ) + "/";
+#endif
+    }else{
+        dir = QString( ".." ) + QDir::separator();
+    }
+
+    return dir;
+}
+
 static int s_npSeqPos;
 
-/* (2026-12-21) not instruction-identical: block placement and stack frame (496 vs 456
-   bytes). emu.py with the event type pinned (0-20): 0 mismatching but low coverage (2-9 %,
-   needs real widget pointers); evidence is the add128 audit and the VM runs (keys: arrows,
-   Return, F11, Escape; screens equal within run-to-run variation). */
+/* Not identical to the vendor's: same size, calls and instructions, but some blocks of the
+   inlined QString destructors stand in another order. */
 bool QPEApplication::qwsEventFilter( QWSEvent * e )
 {
     if ( !d->notbusysent && e->type == QWSEvent::Focus ) {
@@ -1110,15 +1135,14 @@ bool QPEApplication::qwsEventFilter( QWSEvent * e )
         if ( type() == GuiServer && ke->simpleData.is_press ) {
             if ( s_npSeqPos >= 9 )
                 s_npSeqPos = 0;
-            if ( ke->simpleData.keycode == s_npSeqTable[s_npSeqPos] ) {
+            if ( ke->simpleData.keycode != s_npSeqTable[s_npSeqPos] )
+                s_npSeqPos = 0;
+            else {
                 s_npSeqPos++;
                 if ( s_npSeqPos == 9 ) {
-                    QCopEnvelope seqE( "QPE/Application/test", "raise()" );
+                    QCopEnvelope( "QPE/Application/test", "raise()" );
                     s_npSeqPos = 0;
                 }
-            }
-            else {
-                s_npSeqPos = 0;
             }
         }
         // np1501: device keys are Key_Menu and F1..F20 minus F5/F9/F10
@@ -1157,8 +1181,8 @@ bool QPEApplication::qwsEventFilter( QWSEvent * e )
                          ke->simpleData.is_press && type() != GuiServer ) {
                         // np1501: F11 opens the helpbrowser for this app
                         QString npTopic;
-                        QStringList npPaths = Global::helpPath();
                         QString npName = QString( qApp->argv()[0] ) + "-" + active->name() + ".html";
+                        QStringList npPaths = Global::helpPath();
                         for ( QStringList::Iterator it = npPaths.begin();
                               it != npPaths.end(); ++it ) {
                             if ( QFile::exists( *it + "/" + npName ) ) {
@@ -1189,8 +1213,8 @@ bool QPEApplication::qwsEventFilter( QWSEvent * e )
                      ke->simpleData.is_press && type() != GuiServer ) {
                     // np1501: F11 opens the helpbrowser for this app
                     QString npTopic;
-                    QStringList npPaths = Global::helpPath();
                     QString npName = QString( qApp->argv()[0] ) + "-" + active->name() + ".html";
+                    QStringList npPaths = Global::helpPath();
                     for ( QStringList::Iterator it = npPaths.begin();
                           it != npPaths.end(); ++it ) {
                         if ( QFile::exists( *it + "/" + npName ) ) {
@@ -1224,15 +1248,13 @@ bool QPEApplication::qwsEventFilter( QWSEvent * e )
             // np1501: close popups, but stop when activeWindow() stops
             // changing (fixed-point guard vs the vanilla while loop).
             QWidget * active = activeWindow();
-            if ( active && active->isPopup() ) {
+            QWidget * last = 0;
+            while ( active && active->isPopup() ) {
                 active->close();
-                QWidget * prev = active;
-                while ( (active = activeWindow()) && active->isPopup() ) {
-                    active->close();
-                    if ( active == prev )
-                        break;
-                    prev = active;
-                }
+                if ( active == last )
+                    break;
+                last = active;
+                active = activeWindow();
             }
         }
         else {
@@ -1272,70 +1294,6 @@ bool QPEApplication::qwsEventFilter( QWSEvent * e )
     return QApplication::qwsEventFilter( e );
 }
 
-static void setMic( int t = 0, int percent = -1 )
-{
-    switch ( t ) {
-        case 0: {
-                Config cfg( "qpe" );
-                cfg.setGroup( "Volume" );
-                if ( percent < 0 )
-                    percent = cfg.readNumEntry( "Mic", 50 );
-
-#ifndef QT_NO_SOUND
-                int fd = 0;
-                int mic = micMuted ? 0 : percent;
-#ifdef QT_QWS_DEVFS
-                if ( ( fd = open( "/dev/sound/mixer", O_RDWR ) ) >= 0 ) {
-#else
-                if ( ( fd = open( "/dev/mixer", O_RDWR ) ) >= 0 ) {
-#endif
-                    ioctl( fd, MIXER_WRITE( SOUND_MIXER_MIC ), &mic );
-                    ::close( fd );
-                }
-#endif
-            }
-            break;
-    }
-}
-
-/*!
-  Returns <tt>$OPIEDIR/</tt>.
-*/
-QString QPEApplication::qpeDir()
-{
-    QString base, dir;
-
-    if (getenv( "OPIEDIR" ))
-        base = QString(getenv("OPIEDIR")).stripWhiteSpace();
-    if ( !base.isNull() && (base.length() > 0 )){
-#ifdef Q_OS_WIN32
-        QString temp(base);
-        if (temp[(int)temp.length()-1] != QDir::separator())
-            temp.append(QDir::separator());
-        dir = temp;
-#else
-        dir = QString( base ) + "/";
-#endif
-    }else{
-        dir = QString( ".." ) + QDir::separator();
-    }
-
-    return dir;
-}
-
-/*!
-  Returns the user's current Document directory. There is a trailing "/".
-  .. well, it does now,, and there's no trailing '/'
-*/
-QString QPEApplication::documentDir()
-{
-    const char* base = getenv( "HOME");
-    if ( base )
-        return QString( base ) + "/Documents";
-
-    return QString( "../Documents" );
-}
-
 /*
   noahmobile NP1000 extensions (vendor): the external-application
   directory below qpeDir(), and the per-widget input-method flag map
@@ -1344,49 +1302,6 @@ QString QPEApplication::documentDir()
 QString QPEApplication::exappDir()
 {
     return qpeDir() + "/extendapps/program/";
-}
-
-static QPtrDict<void>* s_inputMethods = 0;
-
-ushort QPEApplication::inputMethods(QWidget* w)
-{
-    if (!s_inputMethods || !w)
-        return 0;
-    /* The bits are the dict's void* item; ulong is pointer-sized on both
-       ILP32 (the MIPS target: same code as the vendor's uint) and LP64. */
-    return (ushort)((ulong)s_inputMethods->find(w) & 0xffff);
-}
-
-void QPEApplication::setInputMethods(QWidget* w, ushort m)
-{
-    if (!s_inputMethods)
-        s_inputMethods = new QPtrDict<void>(17);
-    s_inputMethods->insert(w, (const void*)(ulong)m);
-}
-
-static int deforient = -1;
-
-/*!
-  \internal
-*/
-int QPEApplication::defaultRotation()
-{
-    if ( deforient < 0 ) {
-        QString d = getenv( "QWS_DISPLAY" );
-        if ( d.contains( "Rot90" ) ) {
-            deforient = 90;
-        }
-        else if ( d.contains( "Rot180" ) ) {
-            deforient = 180;
-        }
-        else if ( d.contains( "Rot270" ) ) {
-            deforient = 270;
-        }
-        else {
-            deforient = 0;
-        }
-    }
-    return deforient;
 }
 
 #endif
@@ -1409,28 +1324,6 @@ QPEApplication::~QPEApplication()
       delete d->RoH;
 #endif
     delete d;
-}
-
-/*!
-  \internal
-*/
-void QPEApplication::setDefaultRotation( int r )
-{
-    if ( qApp->type() == GuiServer ) {
-        deforient = r;
-        setenv( "QWS_DISPLAY", QString( "Transformed:Rot%1:0" ).arg( r ).latin1(), 1 );
-        Config config("qpe");
-        config.setGroup( "Rotation" );
-        config.writeEntry( "Rot", r );
-    }
-    else {
-#ifndef QT_NO_COP
-        { QCopEnvelope e( "QPE/System", "setDefaultRotation(int)" );
-            e << r;
-        }
-#endif
-
-    }
 }
 
 #include <qgfx_qws.h>
@@ -1462,13 +1355,68 @@ void QPEApplication::setCurrentMode( int x, int y, int depth )
     }
 }
 
-void QPEApplication::reset() {
-    // Reconnect to the screen
-    qt_screen->disconnect();
-    qt_screen->connect( QString::null );
+static int deforient = -1;
 
-    // Redraw everything
-    applyStyle();
+/*!
+  \internal
+*/
+int QPEApplication::defaultRotation()
+{
+    if ( deforient < 0 ) {
+        QString d = getenv( "QWS_DISPLAY" );
+        if ( d.contains( "Rot90" ) ) {
+            deforient = 90;
+        }
+        else if ( d.contains( "Rot180" ) ) {
+            deforient = 180;
+        }
+        else if ( d.contains( "Rot270" ) ) {
+            deforient = 270;
+        }
+        else {
+            deforient = 0;
+        }
+    }
+    return deforient;
+}
+
+/*!
+  \internal
+*/
+void QPEApplication::setDefaultRotation( int r )
+{
+    if ( qApp->type() == GuiServer ) {
+        deforient = r;
+        setenv( "QWS_DISPLAY", QString( "Transformed:Rot%1:0" ).arg( r ).latin1(), 1 );
+        Config config("qpe");
+        config.setGroup( "Rotation" );
+        config.writeEntry( "Rot", r );
+    }
+    else {
+#ifndef QT_NO_COP
+        { QCopEnvelope e( "QPE/System", "setDefaultRotation(int)" );
+            e << r;
+        }
+#endif
+
+    }
+}
+
+/*!
+  \internal
+*/
+void QPEApplication::prepareForTermination( bool willrestart )
+{
+    if ( willrestart ) {
+        QLabel *lblWait = new QLabel( tr( "Please wait..." ), 0, "wait hack", QWidget::WStyle_Customize |
+                                      QWidget::WStyle_NoBorder | QWidget::WStyle_Tool );
+        lblWait->setAlignment( QWidget::AlignCenter );
+        lblWait->show();
+        lblWait->showMaximized();
+    }
+    { QCopEnvelope envelope( "QPE/System", "forceQuit()" );
+    }
+    processEvents(); // ensure the message goes out.
 }
 
 #if (QT_VERSION < 238) && defined Q_OS_MACX
@@ -1538,6 +1486,238 @@ void QPEApplication::applyStyle()
 
     setFont ( QFont ( ff, fs ), true );
 #endif
+}
+
+/*!
+  \internal
+*/
+bool QPEApplication::raiseAppropriateWindow()
+{
+    bool r=FALSE;
+
+    // 1. Raise the main widget
+    QWidget *top = d->qpe_main_widget;
+    if ( !top ) top = mainWidget();
+
+    if ( top && d->keep_running ) {
+    if ( top->isVisible() )
+        r = TRUE;
+    else if (d->preloaded) {
+        // We are preloaded and not visible.. pretend we just started..
+#ifndef QT_NO_COP
+        QCopEnvelope e("QPE/System", "fastAppShowing(QString)");
+        e << d->appName;
+#endif
+    }
+
+    d->show_mx(top,d->nomaximize, d->appName);
+    /* np1501 vendor (decoded from libqpe.so.1.5.0
+       QPEApplication::raiseAppropriateWindow @0x97478): the explicit
+       top->raise() is GONE — show_mx() raises the widget, and the loop
+       below excludes top (w != top), so top is not raised a second time.
+       The two loops are merged into one that raises widgets up to and
+       INCLUDING lastraised (then breaks), instead of the vanilla
+       foundlast two-pass cycle. */
+    }
+
+    QWidget *topm = activeModalWidget();
+
+    // 2. Raise any parentless widgets (except top and topm, as they
+    //     are raised before and after this loop).  Order from most
+    //     recently raised as deepest to least recently as top, so
+    //     that repeated calls cycle through widgets.
+    QWidgetList *list = topLevelWidgets();
+    if ( list ) {
+    QWidget* topsub = 0;
+    for (QWidget* w = list->first(); w; w = list->next()) {
+        if ( !w->parentWidget() && w != topm && w != top && w->isVisible() && !w->isDesktop() ) {
+        if ( w == d->lastraised ) {
+            w->raise();
+            topsub = w;
+            break;
+        }
+        w->raise();
+        topsub = w;
+        }
+    }
+    d->lastraised = topsub;
+    delete list;
+    }
+
+    // 3. Raise the active modal widget.
+    if ( topm ) {
+    topm->show();
+    topm->raise();
+    // If we haven't already handled the fastAppShowing message
+    if (!top && d->preloaded) {
+#ifndef QT_NO_COP
+        QCopEnvelope e("QPE/System", "fastAppShowing(QString)");
+        e << d->appName;
+#endif
+    }
+    r = FALSE;
+    }
+
+    return r;
+}
+
+void QPEApplication::pidMessage( const QCString& msg, const QByteArray& data)
+{
+#ifdef Q_WS_QWS
+
+    if ( msg == "quit()" ) {
+        tryQuit();
+    }
+    else if ( msg == "quitIfInvisible()" ) {
+        if ( d->qpe_main_widget && !d->qpe_main_widget->isVisible() )
+            quit();
+    }
+    else if ( msg == "close()" ) {
+        hideOrQuit();
+    }
+    else if ( msg == "disablePreload()" ) {
+        d->preloaded = FALSE;
+        d->keep_running = TRUE;
+        /* so that quit will quit */
+    }
+    else if ( msg == "enablePreload()" ) {
+        if (d->qpe_main_widget)
+            d->preloaded = TRUE;
+        d->keep_running = TRUE;
+        /* so next quit won't quit */
+    }
+    else if ( msg == "raise()" ) {
+        d->keep_running = TRUE;
+        d->notbusysent = FALSE;
+        raiseAppropriateWindow();
+        // Tell the system we're still chugging along...
+        QCopEnvelope e("QPE/System", "appRaised(QString)");
+        e << d->appName;
+    }
+    else if ( msg == "flush()" ) {
+        emit flush();
+        // we need to tell the desktop
+        QCopEnvelope e( "QPE/Desktop", "flushDone(QString)" );
+        e << d->appName;
+    }
+    else if ( msg == "reload()" ) {
+        emit reload();
+    }
+    else if ( msg == "setDocument(QString)" ) {
+        d->keep_running = TRUE;
+        QDataStream stream( data, IO_ReadOnly );
+        QString doc;
+        stream >> doc;
+        QWidget *mw = mainWidget();
+        if ( !mw )
+            mw = d->qpe_main_widget;
+        if ( mw )
+            Global::setDocument( mw, doc );
+
+    } else if ( msg == "QPEProcessQCop()" ) {
+            processQCopFile();
+            d->sendQCopQ();
+        }else
+        {
+            bool p = d->keep_running;
+            d->keep_running = FALSE;
+            emit appMessage( msg, data);
+            if ( d->keep_running ) {
+                d->notbusysent = FALSE;
+                raiseAppropriateWindow();
+                if ( !p ) {
+                    // Tell the system we're still chugging along...
+#ifndef QT_NO_COP
+                    QCopEnvelope e("QPE/System", "appRaised(QString)");
+                    e << d->appName;
+#endif
+                }
+            }
+            if ( p )
+                d->keep_running = p;
+    }
+#endif
+}
+
+/*!
+  \enum QPEApplication::InputMethodHint
+
+  \value Normal the application sometimes needs text input (the default).
+  \value AlwaysOff the application never needs text input.
+  \value AlwaysOn the application always needs text input.
+*/
+
+/*!
+  Hints to the system that widget \a w has use for text input methods
+  as specified by \a mode.
+
+  \sa inputMethodHint() InputMethodHint
+*/
+void QPEApplication::setInputMethodHint( QWidget * w, InputMethodHint mode )
+{
+    createInputMethodDict();
+    if ( mode == Normal ) {
+        inputMethodDict->remove
+        ( w );
+    }
+    else {
+        inputMethodDict->insert( w, ( void* ) mode );
+    }
+}
+
+/*!
+  Returns the currently set hint to the system as to whether
+  widget \a w has any use for text input methods.
+
+
+  \sa setInputMethodHint() InputMethodHint
+*/
+QPEApplication::InputMethodHint QPEApplication::inputMethodHint( QWidget * w )
+{
+    /* The hint is stored as the dict's void* item. Narrow it through long
+       (pointer-sized on ILP32 and LP64), not int: identical code on the
+       32-bit MIPS target, no pointer truncation on 64-bit hosts. */
+    if ( inputMethodDict && w )
+        return ( InputMethodHint ) ( long ) inputMethodDict->find( w );
+    return Normal;
+}
+
+/*!
+  If an application is started via a \link qcop.html QCop\endlink
+  message, the application will process the \link qcop.html
+  QCop\endlink message and then quit. If the application calls this
+  function while processing a \link qcop.html QCop\endlink message,
+  after processing its outstanding \link qcop.html QCop\endlink
+  messages the application will start 'properly' and show itself.
+
+  \sa keepRunning()
+*/
+void QPEApplication::setKeepRunning()
+{
+    if ( qApp && qApp->inherits( "QPEApplication" ) ) {
+        QPEApplication * qpeApp = ( QPEApplication* ) qApp;
+        qpeApp->d->keep_running = TRUE;
+    }
+}
+
+/*!
+  \reimp
+*/
+void QPEApplication::timerEvent( QTimerEvent *e )
+{
+    if ( e->timerId() == d->presstimer && d->presswidget ) {
+
+          // Right pressed
+          postEvent( d->presswidget,
+                     new QMouseEvent( QEvent::MouseButtonPress, d->presspos,
+                                      RightButton, LeftButton ) );
+          killTimer( d->presstimer );
+          d->presstimer = 0;
+          d->rightpressed = TRUE;
+#ifdef OPIE_WITHROHFEEDBACK
+          d->RoH->stop();
+#endif
+    }
 }
 
 void QPEApplication::systemMessage( const QCString& msg, const QByteArray& data )
@@ -1720,157 +1900,6 @@ void QPEApplication::systemMessage( const QCString& msg, const QByteArray& data 
 }
 
 /*!
-  \internal
-*/
-bool QPEApplication::raiseAppropriateWindow()
-{
-    bool r=FALSE;
-
-    // 1. Raise the main widget
-    QWidget *top = d->qpe_main_widget;
-    if ( !top ) top = mainWidget();
-
-    if ( top && d->keep_running ) {
-    if ( top->isVisible() )
-        r = TRUE;
-    else if (d->preloaded) {
-        // We are preloaded and not visible.. pretend we just started..
-#ifndef QT_NO_COP
-        QCopEnvelope e("QPE/System", "fastAppShowing(QString)");
-        e << d->appName;
-#endif
-    }
-
-    d->show_mx(top,d->nomaximize, d->appName);
-    /* np1501 vendor (decoded from libqpe.so.1.5.0
-       QPEApplication::raiseAppropriateWindow @0x97478): the explicit
-       top->raise() is GONE — show_mx() raises the widget, and the loop
-       below excludes top (w != top), so top is not raised a second time.
-       The two loops are merged into one that raises widgets up to and
-       INCLUDING lastraised (then breaks), instead of the vanilla
-       foundlast two-pass cycle. */
-    }
-
-    QWidget *topm = activeModalWidget();
-
-    // 2. Raise any parentless widgets (except top and topm, as they
-    //     are raised before and after this loop).  Order from most
-    //     recently raised as deepest to least recently as top, so
-    //     that repeated calls cycle through widgets.
-    QWidgetList *list = topLevelWidgets();
-    if ( list ) {
-    QWidget* topsub = 0;
-    for (QWidget* w = list->first(); w; w = list->next()) {
-        if ( !w->parentWidget() && w != topm && w != top && w->isVisible() && !w->isDesktop() ) {
-        if ( w == d->lastraised ) {
-            w->raise();
-            topsub = w;
-            break;
-        }
-        w->raise();
-        topsub = w;
-        }
-    }
-    d->lastraised = topsub;
-    delete list;
-    }
-
-    // 3. Raise the active modal widget.
-    if ( topm ) {
-    topm->show();
-    topm->raise();
-    // If we haven't already handled the fastAppShowing message
-    if (!top && d->preloaded) {
-#ifndef QT_NO_COP
-        QCopEnvelope e("QPE/System", "fastAppShowing(QString)");
-        e << d->appName;
-#endif
-    }
-    r = FALSE;
-    }
-
-    return r;
-}
-
-void QPEApplication::pidMessage( const QCString& msg, const QByteArray& data)
-{
-#ifdef Q_WS_QWS
-
-    if ( msg == "quit()" ) {
-        tryQuit();
-    }
-    else if ( msg == "quitIfInvisible()" ) {
-        if ( d->qpe_main_widget && !d->qpe_main_widget->isVisible() )
-            quit();
-    }
-    else if ( msg == "close()" ) {
-        hideOrQuit();
-    }
-    else if ( msg == "disablePreload()" ) {
-        d->preloaded = FALSE;
-        d->keep_running = TRUE;
-        /* so that quit will quit */
-    }
-    else if ( msg == "enablePreload()" ) {
-        if (d->qpe_main_widget)
-            d->preloaded = TRUE;
-        d->keep_running = TRUE;
-        /* so next quit won't quit */
-    }
-    else if ( msg == "raise()" ) {
-        d->keep_running = TRUE;
-        d->notbusysent = FALSE;
-        raiseAppropriateWindow();
-        // Tell the system we're still chugging along...
-        QCopEnvelope e("QPE/System", "appRaised(QString)");
-        e << d->appName;
-    }
-    else if ( msg == "flush()" ) {
-        emit flush();
-        // we need to tell the desktop
-        QCopEnvelope e( "QPE/Desktop", "flushDone(QString)" );
-        e << d->appName;
-    }
-    else if ( msg == "reload()" ) {
-        emit reload();
-    }
-    else if ( msg == "setDocument(QString)" ) {
-        d->keep_running = TRUE;
-        QDataStream stream( data, IO_ReadOnly );
-        QString doc;
-        stream >> doc;
-        QWidget *mw = mainWidget();
-        if ( !mw )
-            mw = d->qpe_main_widget;
-        if ( mw )
-            Global::setDocument( mw, doc );
-
-    } else if ( msg == "QPEProcessQCop()" ) {
-            processQCopFile();
-            d->sendQCopQ();
-        }else
-        {
-            bool p = d->keep_running;
-            d->keep_running = FALSE;
-            emit appMessage( msg, data);
-            if ( d->keep_running ) {
-                d->notbusysent = FALSE;
-                raiseAppropriateWindow();
-                if ( !p ) {
-                    // Tell the system we're still chugging along...
-#ifndef QT_NO_COP
-                    QCopEnvelope e("QPE/System", "appRaised(QString)");
-                    e << d->appName;
-#endif
-                }
-            }
-            if ( p )
-                d->keep_running = p;
-    }
-#endif
-}
-
-/*!
   Sets widget \a mw as the mainWidget() and shows it. For small windows,
   consider passing TRUE for \a nomaximize rather than the default FALSE.
 
@@ -1901,24 +1930,6 @@ void QPEApplication::showMainDocumentWidget( QWidget* mw, bool nomaximize )
 
 //    setMainWidget(mw); see above
     d->show(mw, nomaximize );
-}
-
-/*!
-  If an application is started via a \link qcop.html QCop\endlink
-  message, the application will process the \link qcop.html
-  QCop\endlink message and then quit. If the application calls this
-  function while processing a \link qcop.html QCop\endlink message,
-  after processing its outstanding \link qcop.html QCop\endlink
-  messages the application will start 'properly' and show itself.
-
-  \sa keepRunning()
-*/
-void QPEApplication::setKeepRunning()
-{
-    if ( qApp && qApp->inherits( "QPEApplication" ) ) {
-        QPEApplication * qpeApp = ( QPEApplication* ) qApp;
-        qpeApp->d->keep_running = TRUE;
-    }
 }
 
 /*!
@@ -2023,23 +2034,6 @@ void QPEApplication::internalSetStyle( const QString &style )
 /*!
   \internal
 */
-void QPEApplication::prepareForTermination( bool willrestart )
-{
-    if ( willrestart ) {
-        QLabel *lblWait = new QLabel( tr( "Please wait..." ), 0, "wait hack", QWidget::WStyle_Customize |
-                                      QWidget::WStyle_NoBorder | QWidget::WStyle_Tool );
-        lblWait->setAlignment( QWidget::AlignCenter );
-        lblWait->show();
-        lblWait->showMaximized();
-    }
-    { QCopEnvelope envelope( "QPE/System", "forceQuit()" );
-    }
-    processEvents(); // ensure the message goes out.
-}
-
-/*!
-  \internal
-*/
 void QPEApplication::shutdown()
 {
     // Implement in server's QPEApplication subclass
@@ -2103,6 +2097,72 @@ void QPEApplication::setStylusOperation( QWidget * w, StylusMode mode )
         connect( w, SIGNAL( destroyed() ), qApp, SLOT( removeSenderFromStylusDict() ) );
         w->installEventFilter( qApp );
     }
+}
+
+void QPEApplication::removeSenderFromStylusDict()
+{
+    stylusDict->remove
+    ( ( void* ) sender() );
+    if ( d->presswidget == sender() )
+        d->presswidget = 0;
+}
+
+/*!
+  \internal
+*/
+bool QPEApplication::keyboardGrabbed() const
+{
+    return d->kbgrabbed;
+}
+
+/*!
+  Reverses the effect of grabKeyboard(). This is called automatically
+  on program exit.
+*/
+void QPEApplication::ungrabKeyboard()
+{
+    ((QPEApplication *) qApp )-> d-> kbgrabbed = false;
+}
+
+/*!
+  Grabs the physical keyboard keys, e.g. the application's launching
+  keys. Instead of launching applications when these keys are pressed
+  the signals emitted are sent to this application instead. Some games
+  programs take over the launch keys in this way to make interaction
+  easier.
+
+  \sa ungrabKeyboard()
+*/
+void QPEApplication::grabKeyboard()
+{
+    ((QPEApplication *) qApp )-> d-> kbgrabbed = true;
+}
+
+/*!
+  \reimp
+*/
+int QPEApplication::exec()
+{
+        d->qcopQok = true;
+#ifndef QT_NO_COP
+    d->sendQCopQ();
+        if ( !d->keep_running )
+            processEvents(); // we may have received QCop messages in the meantime.
+#endif
+
+    if ( d->keep_running )
+        //|| d->qpe_main_widget && d->qpe_main_widget->isVisible() )
+        return QApplication::exec();
+
+#ifndef QT_NO_COP
+
+    {
+        QCopEnvelope e( "QPE/System", "closing(QString)" );
+        e << d->appName;
+    }
+#endif
+    processEvents();
+    return 0;
 }
 
 /*!
@@ -2196,92 +2256,6 @@ bool QPEApplication::eventFilter( QObject *o, QEvent *e )
         }
     }
     return FALSE;
-}
-
-/*!
-  \reimp
-*/
-void QPEApplication::timerEvent( QTimerEvent *e )
-{
-    if ( e->timerId() == d->presstimer && d->presswidget ) {
-
-          // Right pressed
-          postEvent( d->presswidget,
-                     new QMouseEvent( QEvent::MouseButtonPress, d->presspos,
-                                      RightButton, LeftButton ) );
-          killTimer( d->presstimer );
-          d->presstimer = 0;
-          d->rightpressed = TRUE;
-#ifdef OPIE_WITHROHFEEDBACK
-          d->RoH->stop();
-#endif
-    }
-}
-
-void QPEApplication::removeSenderFromStylusDict()
-{
-    stylusDict->remove
-    ( ( void* ) sender() );
-    if ( d->presswidget == sender() )
-        d->presswidget = 0;
-}
-
-/*!
-  \internal
-*/
-bool QPEApplication::keyboardGrabbed() const
-{
-    return d->kbgrabbed;
-}
-
-/*!
-  Reverses the effect of grabKeyboard(). This is called automatically
-  on program exit.
-*/
-void QPEApplication::ungrabKeyboard()
-{
-    ((QPEApplication *) qApp )-> d-> kbgrabbed = false;
-}
-
-/*!
-  Grabs the physical keyboard keys, e.g. the application's launching
-  keys. Instead of launching applications when these keys are pressed
-  the signals emitted are sent to this application instead. Some games
-  programs take over the launch keys in this way to make interaction
-  easier.
-
-  \sa ungrabKeyboard()
-*/
-void QPEApplication::grabKeyboard()
-{
-    ((QPEApplication *) qApp )-> d-> kbgrabbed = true;
-}
-
-/*!
-  \reimp
-*/
-int QPEApplication::exec()
-{
-        d->qcopQok = true;
-#ifndef QT_NO_COP
-    d->sendQCopQ();
-        if ( !d->keep_running )
-            processEvents(); // we may have received QCop messages in the meantime.
-#endif
-
-    if ( d->keep_running )
-        //|| d->qpe_main_widget && d->qpe_main_widget->isVisible() )
-        return QApplication::exec();
-
-#ifndef QT_NO_COP
-
-    {
-        QCopEnvelope e( "QPE/System", "closing(QString)" );
-        e << d->appName;
-    }
-#endif
-    processEvents();
-    return 0;
 }
 
 /*!
@@ -2391,6 +2365,28 @@ void operator delete( void* p, size_t /*size*/ )
 
 #endif
 
+/*!
+  Returns the user's current Document directory. There is a trailing "/".
+  .. well, it does now,, and there's no trailing '/'
+*/
+QString QPEApplication::documentDir()
+{
+    const char* base = getenv( "HOME");
+    if ( base )
+        return QString( base ) + "/Documents";
+
+    return QString( "../Documents" );
+}
+
+void QPEApplication::reset() {
+    // Reconnect to the screen
+    qt_screen->disconnect();
+    qt_screen->connect( QString::null );
+
+    // Redraw everything
+    applyStyle();
+}
+
 #if ( QT_VERSION <= 230 ) && !defined(SINGLE_APP)
 #include <qwidgetlist.h>
 #ifdef QWS
@@ -2413,5 +2409,6 @@ void qt_setMaxWindowRect(const QRect& r )
         delete l;
     }
 }
+
 #endif
 #endif

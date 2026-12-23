@@ -29,16 +29,6 @@ NMTitleButtonsInterface::~NMTitleButtonsInterface()
 {
 }
 
-void NMTitleButtonsInterface::SetTitleVisible(bool isVisible)
-{
-    bHasTitle = isVisible;
-}
-
-bool NMTitleButtonsInterface::IsTitleVisible()
-{
-    return bHasTitle;
-}
-
 void NMTitleButtonsInterface::SetCustomButtons(unsigned int buttons)
 {
     dwCustomButtons = buttons;
@@ -49,20 +39,6 @@ int NMTitleButtonsInterface::GetCustomButtons() const
     return dwCustomButtons;
 }
 
-QString NMTitleButtonsInterface::GetButtonImageSrc(WindowDecorationInterface::Button, int) const
-{
-    return QString::null;
-}
-
-QImage NMTitleButtonsInterface::GetButtonImage(WindowDecorationInterface::Button, int) const
-{
-    return QImage();
-}
-
-void NMTitleButtonsInterface::ButtonClicked(WindowDecorationInterface::Button)
-{
-}
-
 int NMTitleButtonsInterface::GetButtonWidth(WindowDecorationInterface::Button)
 {
     return -1;
@@ -71,6 +47,30 @@ int NMTitleButtonsInterface::GetButtonWidth(WindowDecorationInterface::Button)
 int NMTitleButtonsInterface::GetButtonIntervalWidth(WindowDecorationInterface::Button)
 {
     return 2;
+}
+
+void NMTitleButtonsInterface::SetTitleVisible(bool isVisible)
+{
+    bHasTitle = isVisible;
+}
+
+bool NMTitleButtonsInterface::IsTitleVisible()
+{
+    return bHasTitle;
+}
+
+void NMTitleButtonsInterface::ButtonClicked(WindowDecorationInterface::Button)
+{
+}
+
+QImage NMTitleButtonsInterface::GetButtonImage(WindowDecorationInterface::Button, int) const
+{
+    return QImage();
+}
+
+QString NMTitleButtonsInterface::GetButtonImageSrc(WindowDecorationInterface::Button, int) const
+{
+    return QString::null;
 }
 
 QString NMTitleButtonsInterface::GetButtonTip(WindowDecorationInterface::Button)
@@ -87,29 +87,28 @@ QString NMTitleButtonsInterface::GetButtonTip(WindowDecorationInterface::Button)
  * is loaded and cached (cost 1, priority 0). The image is centered in
  * the (x,y,w,h) button rect, never upscaled beyond its native size.
  */
-/* (2026-12-21) not instruction-identical: stack-slot assignment and scheduling (same calls
-   and constants). emu.py (16 random seeds): 0 mismatching (coverage 68 %); VM shots equal. */
+/* Not identical to the vendor's: gcc keeps `down` in a register there and the address of
+   `img` here; same calls, constants and branches. */
 void NMTitleButtonsInterface::drawButton(WindowDecorationInterface* wdi,
         WindowDecorationInterface::Button b, QPainter* p,
         const WindowDecorationInterface::WindowData* wd,
         int x, int y, int w, int h, QWSButton::State state) const
 {
+    const QColorGroup &cg = wd->palette.active();
     QColor col;
     if (wd->flags & WindowDecorationInterface::WindowData::Active)
-        col = wd->palette.active().color(QColorGroup::HighlightedText);
+        col = cg.color(QColorGroup::HighlightedText);
     else
-        col = wd->palette.active().color(QColorGroup::Foreground);
+        col = cg.color(QColorGroup::Foreground);
     /* vendor: computed up front (s8 = state&1 ? (state>>1)&1 : 0), the
        "pressed" cache-key digit needs MouseOver AND Clicked */
     bool down = (state & QWSButton::MouseOver) && (state & QWSButton::Clicked);
     int th = wdi->metric(WindowDecorationInterface::TitleHeight, wd);
     QImage img = GetButtonImage(b, state);
-    if (img.data->bits) {
-        int iw = img.data->w;
-        int ih = img.data->h;
-        int dx = x + (w - QMIN(iw, w)) / 2;
-        int dy = y + (h - QMIN(ih, h)) / 2;
-        p->drawImage(dx, dy, img);
+    if (!img.isNull()) {
+        int minw = QMIN(w, img.width());
+        int minh = QMIN(h, img.height());
+        p->drawImage(x + (w - minw) / 2, y + (h - minh) / 2, img);
     } else {
         QString src = GetButtonImageSrc(b, state);
         QString key = QString("%1-%2-%3-%4-%5");
@@ -120,12 +119,12 @@ void NMTitleButtonsInterface::drawButton(WindowDecorationInterface* wdi,
             ci = new QImage(src);
             const_cast<NMTitleButtonsInterface*>(this)->imagCache.insert(key, ci);
         }
-        if (ci->data->bits) {
-            int iw = ci->data->w;
-            int ih = ci->data->h;
-            int dx = x + (w - QMIN(iw, w)) / 2;
-            int dy = y + (h - QMIN(ih, h)) / 2;
-            p->drawImage(dx, dy, *ci);
+        int iw = ci->width();
+        int ih = ci->height();
+        if (!ci->isNull()) {
+            int minw = QMIN(w, iw);
+            int minh = QMIN(h, ih);
+            p->drawImage(x + (w - minw) / 2, y + (h - minh) / 2, *ci);
         }
     }
 }

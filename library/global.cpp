@@ -51,6 +51,7 @@
 
 #include <qwindowsystem_qws.h> // for qwsServer
 #include <qdatetime.h>
+#include <qsortedlist.h>	// not used here; matches gcc's declaration numbering
 
 
 //#include "quickexec_p.h"
@@ -330,6 +331,29 @@ void Global::addWords(const QString& dictname, const QStringList& wordlist)
     // #### Re-read the dawg here if we use mmap().
 
     // #### Signal other processes to re-read.
+}
+
+/*!
+  Returns the full path for the application called \a appname, with the
+  given \a filename. Returns QString::null if there was a problem creating
+  the directory tree for \a appname.
+  If \a filename contains "/", it is the caller's responsibility to
+  ensure that those directories exist.
+*/
+QString Global::applicationFileName(const QString& appname, const QString& filename)
+{
+    QDir d;
+    QString r = getenv("HOME");
+    r += "/Applications/";
+    if ( !QFile::exists( r ) )
+    if ( d.mkdir(r) == false )
+        return QString::null;
+    r += appname;
+    if ( !QFile::exists( r ) )
+    if ( d.mkdir(r) == false )
+        return QString::null;
+    r += "/"; r += filename;
+    return r;
 }
 
 /*!
@@ -792,7 +816,7 @@ int Global::Np1000_getSdSize(QString& total, QString& freeSize)
    at every call site (stored then dropped). */
 
 static bool np1000_diskSizeOf(StorageInfo& si, const char* disk,
-                              int& total, int& avail, int& used)
+                              long& total, long& avail, long& used)
 {
     const FileSystem* fs = si.fileSystemOf_disk(disk);
     if (!fs) {
@@ -804,48 +828,41 @@ static bool np1000_diskSizeOf(StorageInfo& si, const char* disk,
     long blk = fs->blockSize();
     long k = blk / 1024;
     long d = 1024 / blk;
-    if (k == 0) {
-        if (d != 0)
-            k = 1;
-        else
-            d = 1;
-    } else if (d == 0) {
+    if (k == 0)
+        k = 1;
+    if (d == 0)
         d = 1;
-    }
     total = k * fs->totalBlocks() / d;
     avail = k * fs->availBlocks() / d;
     used = total - avail;
     return true;
 }
 
-/* (2026-12-21) not instruction-identical: where four stack loads are scheduled (bool
-   return as in the 2007 SDK header, int sums, interleaved order tried: none closer).
-   emu.py (16 random seeds): 0 mismatching (coverage 89 %). */
 int Np1000_getDiskSize(QString& q1, QString& q2, QString& q3, QString& q4)
 {
     StorageInfo si;
     si.update();
-    int t0, a0, u0;
-    int t1, a1, u1;
-    int t2, a2, u2;
-    int t3, a3, u3;
-    int t4, a4, u4;
-    int t5, a5, u5;
+    long t0, a0, u0;
+    long t1, a1, u1;
+    long t2, a2, u2;
+    long t3, a3, u3;
+    long t4, a4, u4;
+    long t5, a5, u5;
     np1000_diskSizeOf(si, "/dev/mtdblock0", t0, a0, u0);
     np1000_diskSizeOf(si, "/dev/mtdblock1", t1, a1, u1);
     np1000_diskSizeOf(si, "/dev/mtdblock2", t2, a2, u2);
     np1000_diskSizeOf(si, "/dev/mtdblock3", t3, a3, u3);
     np1000_diskSizeOf(si, "/dev/mtdblock4", t4, a4, u4);
     np1000_diskSizeOf(si, "/dev/ssfdc1", t5, a5, u5);
-    /* Source shape (2026-12-21): the three values as double locals first
-       (92 -> 18 strict diff lines, same size; the rest is where four stack
-       loads are scheduled around the first QString("%1")). */
-    double sys = (t0 + t1 + t2 + t3) / 1024;
-    double usr = (t4 + t5) / 1024;
-    double fre = (a4 + a5) / 1024;
-    q2 = QString("%1").arg(sys, 0, 'f', 2);
-    q3 = QString("%1").arg(usr, 0, 'f', 2);
-    q4 = QString("%1").arg(fre, 0, 'f', 2);
+    long sys = t0 + t1 + t2 + t3;
+    long usr = t4 + t5;
+    long fre = a4 + a5;
+    double ds = sys / 1024;
+    double du = usr / 1024;
+    double df = fre / 1024;
+    q2 = QString("%1").arg(ds, 0, 'f', 2);
+    q3 = QString("%1").arg(du, 0, 'f', 2);
+    q4 = QString("%1").arg(df, 0, 'f', 2);
     return 1;
 }
 
@@ -869,18 +886,8 @@ int Global::Np1000_restartScreenSaver()
     cfg.readNumEntry( "Suspend", 0 );    // vendor: result unused
 
     int ms[3];
-    int i0 = lightoff * 1000;
-    if ( i0 < 100 )
-        i0 = 100;
-    int i1 = dim * 1000;
-    if ( i1 < 100 )
-        i1 = 100;
-    /* NOTE: the vendor binary is 4 bytes smaller here — its gcc filled the
-       i1-clamp branch's delay slot with the ms[0] store; ours emits a nop.
-       Pure scheduler artifact (semantics identical); source order kept
-       natural. Revisit with asm surgery in the convergence phase if needed. */
-    ms[0] = i0;
-    ms[1] = i1;
+    ms[0] = QMAX( lightoff * 1000, 100 );
+    ms[1] = QMAX( dim * 1000, 100 );
     ms[2] = 0;
     if ( dim == 0 && lightoff == 0 )
         QWSServer::setScreenSaverInterval( 0 );
@@ -1021,29 +1028,6 @@ bool Global::terminateBuiltin( const QString& n )
     }
     }
     return FALSE;
-}
-
-/*!
-  Returns the full path for the application called \a appname, with the
-  given \a filename. Returns QString::null if there was a problem creating
-  the directory tree for \a appname.
-  If \a filename contains "/", it is the caller's responsibility to
-  ensure that those directories exist.
-*/
-QString Global::applicationFileName(const QString& appname, const QString& filename)
-{
-    QDir d;
-    QString r = getenv("HOME");
-    r += "/Applications/";
-    if ( !QFile::exists( r ) )
-    if ( d.mkdir(r) == false )
-        return QString::null;
-    r += appname;
-    if ( !QFile::exists( r ) )
-    if ( d.mkdir(r) == false )
-        return QString::null;
-    r += "/"; r += filename;
-    return r;
 }
 
 /*!

@@ -304,11 +304,8 @@ Process::~Process()
     delete d;
 }
 
-/* (2026-12-21) not instruction-identical: all differences are in the inlined destruction
-   of the temporary list from env->grep(); checked by hand: the same loads, stores and calls
-   in the same order under a consistent register renaming, plus one redundant move pair in
-   the vendor. Three source forms tried, none closer. emu.py cannot cover it (socketpair()
-   fails on random results; with it pinned, the argument-list loop walks random memory). */
+/* Not identical to the vendor's by one redundant move pair in the inlined destruction of the
+   list from env->grep(). Identical with 14 more declarations in the Qt headers. */
 bool Process::exec( const QByteArray& in, QByteArray& out, QStringList *env )
 {
 #if defined(QT_QPROCESS_DEBUG)

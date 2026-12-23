@@ -33,6 +33,7 @@
 #include <qfileinfo.h>
 
 #include <stdio.h>
+#include <qwindowsstyle.h>	// not used here; matches gcc's declaration numbering
 
 /*!
   \class Contact contact.h
@@ -60,9 +61,6 @@ Contact::Contact()
   Creates a new contact.  The properties of the contact are
   set from \a fromMap.
 */
-/* (2026-12-21) not instruction-identical: the vendor has one more inlined QMap insert
-   (QMapPrivateBase::rebalance call); per-unit template inlining, see notes 06 27d. emu.py
-   (16 random seeds): 0 mismatching (coverage 46 %). */
 Contact::Contact( const QMap<int, QString> &fromMap ) :
     Record(), mMap( fromMap ), d( 0 )
 {

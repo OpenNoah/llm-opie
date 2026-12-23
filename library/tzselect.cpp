@@ -21,6 +21,7 @@
 #define QTOPIA_INTERNAL_TZSELECT_INC_LOCAL
 
 #include "tzselect.h"
+#include <qdrawutil.h>	// not used here; matches gcc's declaration numbering
 #include "resource.h"
 #include "config.h"
 #include <qtoolbutton.h>
@@ -85,8 +86,6 @@ TZCombo::TZCombo( QWidget *p, const char* n )
 
 }
 
-/* (2026-12-21) not instruction-identical (also updateZones): scheduling (two stores
-   swapped). emu.py (16 random seeds): 0 mismatching (coverage 70 %). */
 TZCombo::~TZCombo()
 {
 }

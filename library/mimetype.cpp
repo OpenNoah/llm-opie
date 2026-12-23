@@ -27,6 +27,7 @@
 
 #include <qfile.h>
 #include <qtextstream.h>
+#include <qpe/qpemessagebox.h>	// not used here; matches gcc's declaration numbering
 
 
 static void cleanupMime()

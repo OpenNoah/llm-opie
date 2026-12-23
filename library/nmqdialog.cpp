@@ -26,11 +26,6 @@ NMQDialog::~NMQDialog()
 {
 }
 
-bool NMQDialog::event(QEvent *e)
-{
-    return QWidget::event(e);
-}
-
 /*
  * QDialog::exec() variant: the argument selects showMaximized() (true) or
  * show() (false) instead of the plain show(); the QWS event loop is
@@ -53,4 +48,9 @@ int NMQDialog::exec(bool b)
 #endif
 
     return result();
+}
+
+bool NMQDialog::event(QEvent *e)
+{
+    return QWidget::event(e);
 }

@@ -37,6 +37,7 @@
 #include "config.h"
 #include "global.h"
 #include "qpeapplication.h"
+#include <qsortedlist.h>	// not used here; matches gcc's declaration numbering
 
 
 /*
@@ -144,12 +145,6 @@ void ConfigCache::remove( const QString& fileName ) {
     m_cached.remove( it );
 }
 
-/* (2026-12-21) not instruction-identical; checked by hand (emu.py has no usable seeds: the
-   map walk needs a real red-black tree). Same branches except the inlined
-   QMapIterator::inc() exit taken when node->right is 0: ours goes to node = parent
-   directly, the vendor re-tests node->right != parent first. Equal whenever parent != 0,
-   which a QMap guarantees (header and root are each other's parent). The rest is register
-   choice; four iterator forms tried, none closer. */
 void ConfigCache::removeLru() {
     QMap<QString, ConfigData>::Iterator it  = m_cached.begin();
     QMap<QString, ConfigData>::Iterator lru = it;

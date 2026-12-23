@@ -18,6 +18,7 @@
 **
 **********************************************************************/
 #include "config.h"
+#include <qpe/stringutil.h>	// not used here; matches gcc's declaration numbering
 #include "datebookmonth.h"
 #include "datebookdb.h"
 #include "resource.h"
@@ -33,9 +34,70 @@ static const QColor s_colorNormalLight = QColor(255, 150, 150);
 static const QColor s_colorRepeatLight = QColor(150, 150, 255);
 static const QColor s_colorHolidayLight= QColor(150, 255, 150);
 
+DateBookMonthHeader::DateBookMonthHeader( QWidget *parent, const char *name )
+    : QHBox( parent, name )
+{
+    setBackgroundMode( PaletteButton );
+
+    begin = new QToolButton( this );
+    begin->setFocusPolicy(NoFocus);
+    begin->setPixmap( Resource::loadPixmap( "start" ) );
+    begin->setAutoRaise( TRUE );
+    begin->setFixedSize( begin->sizeHint() );
+    QWhatsThis::add( begin, tr("Show January in the selected year") );
+
+    back = new QToolButton( this );
+    back->setFocusPolicy(NoFocus);
+    back->setPixmap( Resource::loadPixmap( "back" ) );
+    back->setAutoRaise( TRUE );
+    back->setFixedSize( back->sizeHint() );
+    QWhatsThis::add( back, tr("Show the previous month") );
+
+    month = new QComboBox( FALSE, this );
+    for ( int i = 0; i < 12; ++i )
+	month->insertItem( Calendar::nameOfMonth( i + 1 ) );
+
+    year = new QSpinBox( 1752, 8000, 1, this );
+
+    next = new QToolButton( this );
+    next->setFocusPolicy(NoFocus);
+    next->setPixmap( Resource::loadPixmap( "forward" ) );
+    next->setAutoRaise( TRUE );
+    next->setFixedSize( next->sizeHint() );
+    QWhatsThis::add( next, tr("Show the next month") );
+
+    end = new QToolButton( this );
+    end->setFocusPolicy(NoFocus);
+    end->setPixmap( Resource::loadPixmap( "finish" ) );
+    end->setAutoRaise( TRUE );
+    end->setFixedSize( end->sizeHint() );
+    QWhatsThis::add( end, tr("Show December in the selected year") );
+
+    connect( month, SIGNAL( activated(int) ),
+	     this, SLOT( updateDate() ) );
+    connect( year, SIGNAL( valueChanged(int) ),
+	     this, SLOT( updateDate() ) );
+    connect( begin, SIGNAL( clicked() ),
+	     this, SLOT( firstMonth() ) );
+    connect( end, SIGNAL( clicked() ),
+	     this, SLOT( lastMonth() ) );
+    connect( back, SIGNAL( clicked() ),
+	     this, SLOT( monthBack() ) );
+    connect( next, SIGNAL( clicked() ),
+	     this, SLOT( monthForward() ) );
+    back->setAutoRepeat( TRUE );
+    next->setAutoRepeat( TRUE );
+}
+
+
 DateBookMonthHeader::~DateBookMonthHeader()
 {
 
+}
+
+void DateBookMonthHeader::updateDate()
+{
+    emit dateChanged( year->value(), month->currentItem() + 1 );
 }
 
 void DateBookMonthHeader::firstMonth()
@@ -95,21 +157,6 @@ public:
     bool onMonday;
 };
 
-DateBookMonthTable::~DateBookMonthTable()
-{
-    monthsEvents.clear();
-    delete d;
-}
-
-QDate  DateBookMonth::selectedDate() const
-{
-    if ( !table )
-	return QDate::currentDate();
-    int y, m, d;
-    table->getDate( y, m, d );
-    return QDate( y, m, d );
-}
-
 DateBookMonthTable::DateBookMonthTable( QWidget *parent, const char *name,
                                         DateBookDB *newDb  )
     : QTable( 6, 7, parent, name ),
@@ -150,6 +197,12 @@ DateBookMonthTable::DateBookMonthTable( QWidget *parent, const char *name,
              this, SLOT( dragDay(int,int) ) );
     setVScrollBarMode( AlwaysOff );
     setHScrollBarMode( AlwaysOff );
+}
+
+DateBookMonthTable::~DateBookMonthTable()
+{
+    monthsEvents.clear();
+    delete d;
 }
 
 void DateBookMonthTable::setDate(int y, int m, int d)
@@ -272,6 +325,7 @@ void DateBookMonthTable::changeDaySelection( int row, int col )
     selDay = i->day();
 }
 
+
 void DateBookMonthTable::viewportMouseReleaseEvent( QMouseEvent * )
 {
     dayClicked( currentRow(), currentColumn() );
@@ -309,6 +363,7 @@ void DateBookMonthTable::getEvents()
     }
 }
 
+
 void DateBookMonthTable::setupLabels()
 {
     for ( int i = 0; i < 7; ++i ) {
@@ -324,6 +379,7 @@ void DateBookMonthTable::setupLabels()
 	}
     }
 }
+
 
 //---------------------------------------------------------------------------
 
@@ -402,6 +458,15 @@ void DateBookMonth::redraw()
     table->redraw();
 }
 
+QDate  DateBookMonth::selectedDate() const
+{
+    if ( !table )
+	return QDate::currentDate();
+    int y, m, d;
+    table->getDate( y, m, d );
+    return QDate( y, m, d );
+}
+
 void DateBookMonth::slotWeekChange( bool startOnMonday )
 {
     table->setWeekStart( startOnMonday );
@@ -456,71 +521,14 @@ DayItemMonth::~DayItemMonth()
     delete d;
 }
 
-DateBookMonthHeader::DateBookMonthHeader( QWidget *parent, const char *name )
-    : QHBox( parent, name )
-{
-    setBackgroundMode( PaletteButton );
-
-    begin = new QToolButton( this );
-    begin->setFocusPolicy(NoFocus);
-    begin->setPixmap( Resource::loadPixmap( "start" ) );
-    begin->setAutoRaise( TRUE );
-    begin->setFixedSize( begin->sizeHint() );
-    QWhatsThis::add( begin, tr("Show January in the selected year") );
-
-    back = new QToolButton( this );
-    back->setFocusPolicy(NoFocus);
-    back->setPixmap( Resource::loadPixmap( "back" ) );
-    back->setAutoRaise( TRUE );
-    back->setFixedSize( back->sizeHint() );
-    QWhatsThis::add( back, tr("Show the previous month") );
-
-    month = new QComboBox( FALSE, this );
-    for ( int i = 0; i < 12; ++i )
-	month->insertItem( Calendar::nameOfMonth( i + 1 ) );
-
-    year = new QSpinBox( 1752, 8000, 1, this );
-
-    next = new QToolButton( this );
-    next->setFocusPolicy(NoFocus);
-    next->setPixmap( Resource::loadPixmap( "forward" ) );
-    next->setAutoRaise( TRUE );
-    next->setFixedSize( next->sizeHint() );
-    QWhatsThis::add( next, tr("Show the next month") );
-
-    end = new QToolButton( this );
-    end->setFocusPolicy(NoFocus);
-    end->setPixmap( Resource::loadPixmap( "finish" ) );
-    end->setAutoRaise( TRUE );
-    end->setFixedSize( end->sizeHint() );
-    QWhatsThis::add( end, tr("Show December in the selected year") );
-
-    connect( month, SIGNAL( activated(int) ),
-	     this, SLOT( updateDate() ) );
-    connect( year, SIGNAL( valueChanged(int) ),
-	     this, SLOT( updateDate() ) );
-    connect( begin, SIGNAL( clicked() ),
-	     this, SLOT( firstMonth() ) );
-    connect( end, SIGNAL( clicked() ),
-	     this, SLOT( lastMonth() ) );
-    connect( back, SIGNAL( clicked() ),
-	     this, SLOT( monthBack() ) );
-    connect( next, SIGNAL( clicked() ),
-	     this, SLOT( monthForward() ) );
-    back->setAutoRepeat( TRUE );
-    next->setAutoRepeat( TRUE );
-}
-
-/* (2026-12-21) not instruction-identical: scheduling only. emu.py (16 random seeds): 0
-   mismatching (coverage 71 %). */
 void DayItemMonth::setEvents( const QValueList<EffectiveEvent> &effEv )
 {
     d->mDayEvents = effEv;
 }
 
-void DateBookMonthHeader::updateDate()
+void DayItemMonth::clearEffEvents()
 {
-    emit dateChanged( year->value(), month->currentItem() + 1 );
+    d->mDayEvents.clear();
 }
 
 void DayItemMonth::paint( QPainter *p, const QColorGroup &cg,
@@ -662,10 +670,7 @@ void DayItemMonth::paint( QPainter *p, const QColorGroup &cg,
     p->restore();
 }
 
-void DayItemMonth::clearEffEvents()
-{
-    d->mDayEvents.clear();
-}
+
 
 void DayItemMonth::setType( Calendar::Day::Type t )
 {
@@ -683,6 +688,8 @@ void DayItemMonth::setType( Calendar::Day::Type t )
     typ = t;
 }
 
+
+
 DateButton::DateButton( bool longDate, QWidget *parent, const char * name )
     :QPushButton( parent, name )
 {
@@ -694,6 +701,7 @@ DateButton::DateButton( bool longDate, QWidget *parent, const char * name )
 
 
 }
+
 
 void DateButton::pickDate()
 {
@@ -716,11 +724,13 @@ void DateButton::pickDate()
     picker->setFocus();
 }
 
+
 void DateButton::gotHide()
 {
     // we have to redo the button...
     setDown( false );
 }
+
 
 //    void dateSelected( int year, int month, int day );
 
@@ -752,6 +762,7 @@ bool DateButton::customWhatsThis() const
 {
     return TRUE;
 }
+
 
 // this class is only here for Sharp ROM compatibility
 // I have reverse engineered this class and it seems to

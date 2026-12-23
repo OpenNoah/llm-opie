@@ -314,8 +314,6 @@ bool StorageInfo::hasCf()
    sscanf format " %d %d %d %[^\n ]" (4 conversions required). The
    per-branch QString temporaries and the null-initialized local x
    (shared_null ref dance) are the vendor's own codegen shape. */
-/* (2026-12-21) not instruction-identical (7 lines, the tail): scheduling. emu.py (16
-   random seeds): 0 mismatching (coverage 40 %). */
 bool StorageInfo::hasSd()
 {
     /* {mmcblk0, p1..p5} #blocks, persistent. Vendor .bss: 40 bytes at
@@ -377,7 +375,7 @@ bool StorageInfo::hasSd()
         x = QString( "/dev/mmcblk0" );
     }
 
-    return x.unicode() && x.length() > 0;
+    return !x.isNull() && !x.isEmpty();
 }
 
 /*!
