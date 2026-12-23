@@ -61,20 +61,20 @@ static unsigned char s_hrOpen;
 
 int HRDeleteAll(const char *path);
 int HR_Init(const char *path);
+#ifdef NOAH_HOST_PORT
+void HR_UnInit(void);
+#endif
 
 /* Closes the file and removes it, then starts a new one. Vendor bug: the open
    flag stays set, so that HR_Init does nothing: no file is open afterwards, and
    HR_UnInit closes the closed FILE once more (glibc aborts: double free). */
 int HRDeleteAll(const char *path)
 {
-#ifdef __mips__
-    fclose(s_hrFile);
+#ifdef NOAH_HOST_PORT           /* a new file is started, nothing closed twice */
+    HR_UnInit();
     remove(path);
 #else
-    if (s_hrFile)
-        fclose(s_hrFile);
-    s_hrFile = 0;
-    s_hrOpen = 0;
+    fclose(s_hrFile);
     remove(path);
 #endif
     return HR_Init(path);

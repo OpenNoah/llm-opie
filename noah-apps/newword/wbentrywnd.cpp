@@ -11,6 +11,16 @@
 #include "wbmainwnd.h"
 #include "wbglobal.h"
 #include "nmcommonwidget.h"
+#ifdef NOAH_HOST_RESIZE
+#include <qimage.h>
+#include <qpe/noahpage.h>
+/* The two buttons stay in the middle of a larger window. */
+#define LEFT ((width() - 320) / 2)
+#define TOP ((height() - 214) / 2)
+#else
+#define LEFT 0
+#define TOP 0
+#endif
 
 E_WB_Dict language;
 QString WB_opiepath = getenv("OPIEDIR");
@@ -28,12 +38,21 @@ WBEntryWnd::WBEntryWnd(QWidget *parent, const char *name, WFlags f, bool hasTask
     setBackgroundPixmap(QPixmap(Dict_qembed_findData(Dict_qembed_findData("/pics/np1000/dict/NP_WORDBOOK_BG.png").latin1())));
     setBackgroundMode(NoBackground);
     move(-1, -1);
+#ifdef NOAH_HOST_RESIZE
+    new NoahPage(this);
+#endif
 }
 
 void WBEntryWnd::paintEvent(QPaintEvent *)
 {
     QPainter p;
     p.begin(this);
+#ifdef NOAH_HOST_RESIZE
+    if (size() != QSize(320, 214)) {
+        p.drawImage(0, 0, QImage(Dict_qembed_findData("/pics/np1000/dict/NP_WORDBOOK_BG.png")).smoothScale(width(), height()));
+        p.translate(LEFT, TOP);
+    } else
+#endif
     p.drawPixmap(0, 0, QPixmap(Dict_qembed_findData("/pics/np1000/dict/NP_WORDBOOK_BG.png")));
     p.drawText(68, 34, tr("Please choose.."));
     p.drawPixmap(72, 53, QPixmap(Dict_qembed_findData("/pics/np1000/dict/deco_button.png")));
@@ -55,27 +74,29 @@ void WBEntryWnd::paintEvent(QPaintEvent *)
 
 void WBEntryWnd::mousePressEvent(QMouseEvent *e)
 {
+    const int x = e->x() - LEFT, y = e->y() - TOP;
     s_pressed = TRUE;
-    if (e->x() >= 48 && e->x() <= 168 && e->y() >= 48 && e->y() <= 72) {
+    if (x >= 48 && x <= 168 && y >= 48 && y <= 72) {
         m_cur = -1;
-        repaint(72, 53, 96, 24, TRUE);
+        repaint(LEFT + 72, TOP + 53, 96, 24, TRUE);
     }
-    if (e->x() >= 48 && e->x() <= 168 && e->y() >= 96 && e->y() <= 120) {
+    if (x >= 48 && x <= 168 && y >= 96 && y <= 120) {
         m_cur = 0;
-        repaint(72, 101, 96, 24, TRUE);
+        repaint(LEFT + 72, TOP + 101, 96, 24, TRUE);
     }
     s_pressed = FALSE;
 }
 
 void WBEntryWnd::mouseReleaseEvent(QMouseEvent *e)
 {
-    if (e->x() >= 48 && e->x() <= 168 && e->y() >= 96 && e->y() <= 120) {
+    const int x = e->x() - LEFT, y = e->y() - TOP;
+    if (x >= 48 && x <= 168 && y >= 96 && y <= 120) {
         chineseButtonClicked();
-        repaint(72, 101, 96, 24, TRUE);
+        repaint(LEFT + 72, TOP + 101, 96, 24, TRUE);
     }
-    if (e->x() >= 48 && e->x() <= 168 && e->y() >= 48 && e->y() <= 72) {
+    if (x >= 48 && x <= 168 && y >= 48 && y <= 72) {
         englishButtonClicked();
-        repaint(72, 53, 96, 24, TRUE);
+        repaint(LEFT + 72, TOP + 53, 96, 24, TRUE);
     }
 }
 
@@ -106,8 +127,8 @@ bool WBEntryWnd::event(QEvent *e)
                 m_cur = 0;
             else
                 m_cur = -1;
-            repaint(48, 103, 24, 24, TRUE);
-            repaint(48, 55, 24, 24, TRUE);
+            repaint(LEFT + 48, TOP + 103, 24, 24, TRUE);
+            repaint(LEFT + 48, TOP + 55, 24, 24, TRUE);
             break;
         }
     }

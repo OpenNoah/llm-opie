@@ -62,6 +62,10 @@ private:
     char *m_group;                  /* +0xe8 */
     bool m_unused;                  /* +0xec set TRUE only */
     WBWordListWndPrivate *d;        /* +0xf0 never deleted */
+#ifdef NOAH_HOST_RESIZE
+protected:
+    void resizeEvent(QResizeEvent *);
+#endif
 };
 
 #endif

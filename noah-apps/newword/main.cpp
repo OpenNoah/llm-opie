@@ -49,4 +49,7 @@ int main(int argc, char **argv)
         return a.exec();
     }
     /* else 0 (the vendor has no return here) */
+#ifdef NOAH_HOST_PORT
+    return 0;
+#endif
 }
