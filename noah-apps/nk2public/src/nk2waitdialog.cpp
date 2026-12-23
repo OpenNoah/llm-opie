@@ -71,6 +71,7 @@ NK2WaitDialog::NK2WaitDialog(const QString &text, QWidget *parent, const char *n
              | WRepaintNoErase),
       m_text(text), m_step(0), m_stepTimer(0), m_timeoutTimer(0)
 {
+    // RE: same behaviour, not instruction-identical: registers only.
     if (m_text.isEmpty())
         m_text = tr("Waiting please");
     setText(m_text);

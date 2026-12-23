@@ -680,6 +680,7 @@ static QString * translatedTextAboutQt = 0;
 
 void NK2MessageBox::init( int button0, int button1, int button2 )
 {
+    // RE: same behaviour, not instruction-identical: registers only.
     if ( !translatedTextAboutQt ) {
 	translatedTextAboutQt = new QString;
 

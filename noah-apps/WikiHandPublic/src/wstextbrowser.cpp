@@ -131,6 +131,7 @@ void WSTextBrowser::viewportMouseReleaseEvent(QMouseEvent *e)
 
 bool WSTextBrowser::findString(const QtTriple &pos, const QString &str)
 {
+    // RE: same behaviour, not instruction-identical: block order and registers.
     if (str.isEmpty())
         return FALSE;
     QRichTextIterator it(richText());
@@ -234,6 +235,7 @@ bool WSTextBrowser::findFirstString(const QString &str)
 
 void WSTextBrowser::viewportMousePressEvent(QMouseEvent *e)
 {
+    // RE: same behaviour, not instruction-identical: block order and registers.
     qDebug("WSTextBrowser::viewportMousePressEvent");
     if (!e)
         return;

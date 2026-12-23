@@ -98,8 +98,12 @@ void NK2SkinButton::setIconSet(const QPixmap &normal, const QPixmap &pressed,
 
 void NK2SkinButton::click(QPoint p)
 {
-    QPopupMenu *menu;
-    if (m_captionButton && (menu = popup()) != 0)
+    if (!m_captionButton) {
+        emit clicked();
+        return;
+    }
+    QPopupMenu *menu = popup();
+    if (menu)
         menu->exec(p);
     else
         emit clicked();
@@ -107,6 +111,7 @@ void NK2SkinButton::click(QPoint p)
 
 void NK2SkinButton::drawButton(QPainter *p)
 {
+    // RE: same behaviour, not instruction-identical: block order and registers.
     if (!p)
         return;
     const QPixmap *pm = pixmap();

@@ -54,6 +54,7 @@
 #include "qsimplerichtext.h"
 #include "qdragobject.h"
 #include "qurl.h"
+#include <qstack.h>
 
 #ifdef QT_KEYPAD_MODE
 extern bool qt_modalEditingEnabled;

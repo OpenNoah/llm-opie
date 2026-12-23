@@ -115,6 +115,7 @@
 #include <qapplication.h>
 #include <qfile.h>
 #include <string.h>
+#include <math.h>
 
 void NMResultView::updateDir()
 {
@@ -734,21 +735,26 @@ void NMSearchResult::ButtonClicked( WindowDecorationInterface::Button button )
 
 void NMResultView::chPerm()
 {
-    // RE vendor 0x431a88 (2026-12-18 recheck): the vendor collects the selected
-    // items' paths and asks only when at least one item is selected (list count
-    // at 0x431e40). The answer is ignored: no chmod, system or updateDir.
-    // `unused` is a never-read vendor local.
-    QStringList list;
-    QString unused;
-    for ( NMResultItem * i = (NMResultItem *) firstChild(); i; i = (NMResultItem *) i->nextSibling() )
-        if ( i->isSelected() )
-            list.append( i->getFilePath() );
-    if ( list.count() == 0 )
+    // RE: the answer is ignored (no chmod, no refresh). `cmd` is an unused vendor local.
+    NMResultItem * i;
+    QStringList fl;
+    QString cmd;
+
+    if ( ( i = (NMResultItem *) firstChild() ) == 0 )
+        return;
+
+    while ( i ) {
+        if ( i->isSelected() ) {
+            fl += i->getFilePath();
+        }
+        i = (NMResultItem *) i->nextSibling();
+    }
+    if ( fl.count() < 1 )
         return;
     QMessageBox::warning( this, tr( "Change permissions" ),
-                          tr( "Are you sure?" ), tr( "Yes" ),
-                          tr( "No" ) );
+                          tr( "Are you sure?" ), tr( "Yes" ), tr( "No" ) );
 }
+
 
 // No out-of-line ~NMResultItem: the vendor destructor is implicit (2026-12-18;
 // D1/D0 0x43c3ec/0x43c380, emitted on demand, and no D2).

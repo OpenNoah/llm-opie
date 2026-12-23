@@ -132,6 +132,7 @@ void WSFormat::replaceStaticImg(QString &text)
 
 void WSFormat::markLinkSymbol(QString &text)
 {
+    // RE: same behaviour, not instruction-identical: registers and instruction order.
     QString link;
     QString html;
     int len = WS_LINK_BEGIN.length();
@@ -165,6 +166,7 @@ QString WSFormat::convText(const char *text)
 
 void WSFormat::markKeyword(QString &text, const QString &keywords)
 {
+    // RE: same behaviour, not instruction-identical: registers and instruction order.
     QStringList keys = QStringList::split(' ', keywords);
     QString mark;
     unsigned long which = 0;

@@ -19,6 +19,7 @@
 #include "nk2noh.h"
 #include "hbpublic.h"
 #include "hbmainwindow.h"
+#include <qlabel.h>
 
 static QString s_selfIndexKey("SELFINDEX");     // the key of the "self index" item
 QString g_strBookmarkName;

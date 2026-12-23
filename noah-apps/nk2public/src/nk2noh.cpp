@@ -15,6 +15,7 @@
 #include <dlfcn.h>
 #include <list>
 #include <vector>
+#include <qprocess.h>
 
 // The search engine of libbtsoft.so (created and destroyed by the library's create() and
 // destroy()).
@@ -210,6 +211,7 @@ int NK2_NOH_GetDataVersion(char *version)
 
 unsigned long NK2_NOH_GetNextPageResult(unsigned long count, tagFileItemStruct **result)
 {
+    // RE: same behaviour, not instruction-identical: the skip of a duplicate has no separate n-- there.
     if (!s_inited || !s_pSearchFunc) {
         s_error = 5;
         return (unsigned long)-1;
@@ -1018,6 +1020,7 @@ tagFileItemStruct NK2_NOH_GetFileIndexInPack(const char *name)
 
 int NK2_NOH_Init(const char *file, T_NOH_DATA_PACK type)
 {
+    // RE: same behaviour, not instruction-identical: instruction order.
     s_error = 0;
     if (!file || type <= 0 || type >= 4) {
         s_error = 7;
@@ -1151,6 +1154,7 @@ tagFileItemStruct NK2_NOH_GetFileIndex(const char *name)
 unsigned long NK2_NOH_SeniorSearch(const tagBookInfoStruct *info, unsigned long max,
                                    tagFileItemStruct **result)
 {
+    // RE: same behaviour, not instruction-identical: block order and registers.
     s_error = 0;
     if (!s_inited) {
         s_error = 5;
@@ -1706,6 +1710,7 @@ failed:
 
 int NK2_NOH_GetDirContent(const char *path, tagDirContentStruct *content)
 {
+    // RE: same behaviour, not instruction-identical: block order and registers.
     s_error = 0;
     if (!path) {
         s_error = 7;

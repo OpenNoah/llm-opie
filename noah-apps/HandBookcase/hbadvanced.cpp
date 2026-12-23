@@ -116,6 +116,7 @@ bool HBAdvanced::checkInput()
 
 void HBAdvanced::procSearch()
 {
+    // RE: same behaviour, not instruction-identical: registers only.
     if (checkInput()) {
         tagBookInfoStruct info;
         strcpy((char *)info.name, QTextCodec::codecForName("GBK")->fromUnicode(m_name->text()));

@@ -21,6 +21,7 @@
 #include "hbbookmark.h"
 #include "hbviewmenu.h"
 #include "hbadvanced.h"
+#include <qlayout.h>
 
 // The widgets' places on the background picture.
 static QRect s_inputRect(24, 50, 154, 23);
@@ -308,6 +309,7 @@ HBMainWindow::~HBMainWindow()
 
 bool HBMainWindow::checkInput()
 {
+    // RE: same behaviour, not instruction-identical: block order and registers.
     QString text = m_input->text();
     text.replace(QRegExp(QString("[!-/:-@\\[-`{-\x80]"), true, false), QString(""));
     text = text.stripWhiteSpace();

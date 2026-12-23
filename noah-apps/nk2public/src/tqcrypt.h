@@ -33,7 +33,7 @@ extern struct TQPackKeys bdt;
 int check_512png_tail256B(unsigned char *png);
 /* Decrypts size bytes of buf in place; offset is buf's position in the encrypted
    stream. 1: success. */
-int decrypt_one_tq(char *buf, unsigned long offset, unsigned long size);
+int decrypt_one_tq(unsigned char *buf, unsigned long offset, unsigned long size);
 int noah_check_Data_And_512png(unsigned char *png, TQReadFunc read, void *ctx,
                                unsigned long size);
 int check_Data_And_512png(unsigned char *png, const char *id, TQReadFunc read, void *ctx,
@@ -46,13 +46,13 @@ int encyclopedical_decypt_index(void *ctx, TQReadFunc read, unsigned long *len,
                                 unsigned char *buf);
 int encyclopedical_decypt_hfm(void *ctx, TQReadFunc read, void *unused, unsigned char *buf);
 int getDataID(char *id, unsigned long *len, unsigned char *png);
-int buildRecode(const char *id, const char *list, unsigned char *code);
+int buildRecode(const char *id, const char *list, char *code);
 int encrypt_tq(unsigned long offset, unsigned long size, unsigned char *buf);
 
 /* tqkey.c */
-int get_tq_id(char *id, const char *buf, unsigned long max, unsigned long size,
+int get_tq_id(char *id, const unsigned char *buf, unsigned long max, unsigned long size,
               unsigned long *len);
-int get_tq_encrypt_intXor(unsigned long offset);
+unsigned char get_tq_encrypt_intXor(unsigned long offset);
 int get_tq_first_encrypt_leng(unsigned long offset, unsigned long size);
 int getCrc(const unsigned char *data, unsigned long len, unsigned char *hi, unsigned char *lo,
            int bits);

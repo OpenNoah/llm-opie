@@ -26,7 +26,9 @@ bool NK2TTS::isPlaying()
 
 int NK2TTS::speak(const char *text)
 {
-    if (isPlaying() || !text)
+    if (isPlaying())
+        return -1;
+    if (!text)
         return -1;
     if (TTS_PlaySound(&m_param, text) == 3)
         return 0;

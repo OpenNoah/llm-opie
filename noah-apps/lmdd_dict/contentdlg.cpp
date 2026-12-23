@@ -79,10 +79,8 @@ void LmddContentDlg::procSelTextTranslate()
 
 /* Menu, Escape, Left and Right close the window; F9/F10 page the text;
    F5 starts or stops reading aloud.
-   Not identical (fdiff 22 lines): block order only; the vendor places
-   F5's procSoundTTS() branch after the paging blocks. Equivalent under
-   emu.py: 300 random seeds and 40 seeds each for Escape, Up, F5, F9, F10,
-   Menu, WindowDeactivate and a non-key event, 0 mismatching. */
+   Not identical (6 lines): the vendor tests Enter after F9 and F10; with
+   Enter first the blocks fall as in the vendor. Same behaviour. */
 bool LmddContentDlg::event(QEvent *e)
 {
     if (e->type() == QEvent::Accel) {
@@ -93,6 +91,8 @@ bool LmddContentDlg::event(QEvent *e)
                 m_pAutoScreen->stopTimer();
             TTS_PlayStop();
             close(FALSE);
+        } else if (ke->key() == Key_Enter) {
+            return TRUE;
         } else if (ke->key() == Key_F9) {
             QKeyEvent *ev = new QKeyEvent(QEvent::KeyPress, Key_Prior, ke->ascii(), ke->state());
             QApplication::postEvent(m_pView, ev);
@@ -100,8 +100,6 @@ bool LmddContentDlg::event(QEvent *e)
         } else if (ke->key() == Key_F10) {
             QKeyEvent *ev = new QKeyEvent(QEvent::KeyPress, Key_Next, ke->ascii(), ke->state());
             QApplication::postEvent(m_pView, ev);
-            return TRUE;
-        } else if (ke->key() == Key_Enter) {
             return TRUE;
         } else if (ke->key() == Key_F5) {
             if (TTS_GetCurrentState() == 1) {

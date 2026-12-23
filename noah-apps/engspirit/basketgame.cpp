@@ -903,11 +903,11 @@ void BasketGameWindow::paintpixmapbak()
                         }
                     }
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
-                        buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString("?"), 1);
                         buf_painter->drawText(i * 19 + 10, 190, QString("_"), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
+                        buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
                     }
                 } else if ((instead_index1 == i) || (instead_index2 == i)) {
                     buf_painter->end();
@@ -918,11 +918,11 @@ void BasketGameWindow::paintpixmapbak()
                     f11c.setBold(true);
                     buf_painter->setFont(f11c);
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
-                        buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString("?"), 1);
                         buf_painter->drawText(i * 19 + 10, 190, QString("_"), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
+                        buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
                     }
                 } else {
                     buf_painter->end();
@@ -933,9 +933,9 @@ void BasketGameWindow::paintpixmapbak()
                     f118.setBold(true);
                     buf_painter->setFont(f118);
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                     }
                 }
             }
@@ -992,20 +992,20 @@ void BasketGameWindow::paintpixmapbak()
             for (i = 0; i <= length; i++) {
                 if (instead_index0 == i) {
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                     }
                 } else if ((instead_index1 == i) || (instead_index2 == i)) {
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString("?"), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
                     }
                 } else if (length >= 13) {
-                    buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
-                } else {
                     buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
+                } else {
+                    buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                 }
             }
         }
@@ -1097,11 +1097,11 @@ void BasketGameWindow::paintpixmapbak()
         if (length > 10) {
             if (length >= 13) {
                 for (i = 0; i <= length; i++) {
-                    buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
+                    buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
                 }
             } else {
                 for (i = 0; i <= length; i++) {
-                    buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
+                    buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                 }
             }
         }
@@ -1198,20 +1198,20 @@ void BasketGameWindow::paintpixmapbak()
                 for (i = 0; i <= length; i++) {
                     if (instead_index0 == i) {
                         if (length >= 13) {
-                            buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
-                        } else {
                             buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
+                        } else {
+                            buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                         }
                     } else if ((instead_index1 == i) || (instead_index2 == i)) {
                         if (length >= 13) {
-                            buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
-                        } else {
                             buf_painter->drawText(i * 19 + 10, 190, QString("?"), 1);
+                        } else {
+                            buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
                         }
                     } else if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                     }
                 }
             }
@@ -1219,20 +1219,20 @@ void BasketGameWindow::paintpixmapbak()
                 for (i = 0; i <= length; i++) {
                     if (instead_index1 == i) {
                         if (length >= 13) {
-                            buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
-                        } else {
                             buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
+                        } else {
+                            buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                         }
                     } else if (instead_index2 == i) {
                         if (length >= 13) {
-                            buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
-                        } else {
                             buf_painter->drawText(i * 19 + 10, 190, QString("?"), 1);
+                        } else {
+                            buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
                         }
                     } else if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                     }
                 }
             }
@@ -1240,14 +1240,14 @@ void BasketGameWindow::paintpixmapbak()
                 for (i = 0; i <= length; i++) {
                     if (instead_index2 == i) {
                         if (length >= 13) {
-                            buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
-                        } else {
                             buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
+                        } else {
+                            buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                         }
                     } else if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                     }
                 }
             }
@@ -1371,11 +1371,11 @@ void BasketGameWindow::paintpixmapbak()
                         }
                     }
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
-                        buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString("?"), 1);
                         buf_painter->drawText(i * 19 + 10, 190, QString("_"), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
+                        buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
                     }
                 } else if (instead_index2 == i) {
                     buf_painter->end();
@@ -1386,11 +1386,11 @@ void BasketGameWindow::paintpixmapbak()
                     fa8.setBold(true);
                     buf_painter->setFont(fa8);
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
-                        buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString("?"), 1);
                         buf_painter->drawText(i * 19 + 10, 190, QString("_"), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
+                        buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
                     }
                 } else {
                     buf_painter->end();
@@ -1401,9 +1401,9 @@ void BasketGameWindow::paintpixmapbak()
                     fa4.setBold(true);
                     buf_painter->setFont(fa4);
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                     }
                 }
             }
@@ -1454,20 +1454,20 @@ void BasketGameWindow::paintpixmapbak()
             for (i = 0; i <= length; i++) {
                 if (instead_index1 == i) {
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                     }
                 } else if (instead_index2 == i) {
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString("?"), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
                     }
                 } else if (length >= 13) {
-                    buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
-                } else {
                     buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
+                } else {
+                    buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                 }
             }
         }
@@ -1523,14 +1523,14 @@ void BasketGameWindow::paintpixmapbak()
             for (i = 0; i <= length; i++) {
                 if (instead_index2 == i) {
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                     }
                 } else if (length >= 13) {
-                    buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
-                } else {
                     buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
+                } else {
+                    buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                 }
             }
         }
@@ -1662,11 +1662,11 @@ void BasketGameWindow::paintpixmapbak()
                         }
                     }
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
-                        buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString("?"), 1);
                         buf_painter->drawText(i * 19 + 10, 190, QString("_"), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString("?"), 1);
+                        buf_painter->drawText(i * 19 + 30, 190, QString("_"), 1);
                     }
                 } else {
                     buf_painter->end();
@@ -1677,9 +1677,9 @@ void BasketGameWindow::paintpixmapbak()
                     f58.setBold(true);
                     buf_painter->setFont(f58);
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                     }
                 }
             }
@@ -1732,14 +1732,14 @@ void BasketGameWindow::paintpixmapbak()
             for (i = 0; i <= length; i++) {
                 if (instead_index0 == i) {
                     if (length >= 13) {
-                        buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
-                    } else {
                         buf_painter->drawText(i * 19 + 10, 190, QString(word_buff_v[stop_index]), 1);
+                    } else {
+                        buf_painter->drawText(i * 19 + 30, 190, QString(word_buff_v[stop_index]), 1);
                     }
                 } else if (length >= 13) {
-                    buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
-                } else {
                     buf_painter->drawText(i * 19 + 10, 190, QString(word_show[i]), 1);
+                } else {
+                    buf_painter->drawText(i * 19 + 30, 190, QString(word_show[i]), 1);
                 }
             }
         }

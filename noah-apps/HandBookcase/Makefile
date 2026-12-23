@@ -78,8 +78,11 @@ MOCGROUPS = nk2window nk2dialog nk2skinbutton nk2messagebox nk2lineedit nk2input
             hbthreaddialog hbbookselector hbmainwindow hbviewmenu hbadvanced hbbookmark \
             hbreadhitdialog hbfolderselected
 
-# The vendor's cipher library (two C objects built by gcc 3.3.1, linked last).
+# The vendor's cipher library: two C objects built by gcc 3.3.1 (their .comment says so),
+# linked last. np1501/scripts/build-gcc331.sh builds that compiler; without it (or with
+# OLDCC=) gcc 4.1.2 compiles them: same behaviour, other code.
 CGROUPS   = tqcrypt tqkey
+OLDCC    ?= $(wildcard ../../../build/gcc331/mipsel-linux-gcc331)
 
 OBJS    = $(addsuffix .o,$(GROUPS))
 MOCOBJS = $(addprefix moc_,$(addsuffix .o,$(MOCGROUPS)))
@@ -115,7 +118,13 @@ $(PATHSTAMP):
 	$(TC)g++ $(CXXFLAGS) $(DEPFLAGS) $(INCPATH) -c $< -o $@
 
 %.o: %.c
+ifneq ($(OLDCC),)
+	$(abspath $(OLDCC)) -O2 -c $< -o $@
+else
 	$(TC)gcc $(CFLAGS) $(DEPFLAGS) -c $< -o $@
+endif
+
+$(COBJS): $(NK2SRC)/tqcrypt.h $(NK2SRC)/tqtables.h
 
 moc_%.cpp: %.h
 	$(MOC) $< -o $@

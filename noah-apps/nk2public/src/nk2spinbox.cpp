@@ -56,6 +56,7 @@ void NK2SpinBox::updateDisplay()
 
 void NK2SpinBox::initUI()
 {
+    // RE: same behaviour, not instruction-identical: registers only.
     editor()->setAlignment(AlignHCenter | AlignVCenter);
     upButton()->hide();
     downButton()->hide();

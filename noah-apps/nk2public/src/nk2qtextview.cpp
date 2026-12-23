@@ -55,6 +55,7 @@
 #include "qdragobject.h"
 #include "qclipboard.h"
 #include "qdragobject.h"
+#include <qvector.h>
 
 // RE: vendor delta: the vendor's copy was built as with drag and drop (it has the drag
 // timer and the doStartDrag slot), with the drag itself removed (doStartDrag is empty).

@@ -11,6 +11,7 @@
 #include "nk2messagebox.h"
 #include "hbpublic.h"
 #include "hbresult.h"
+#include <qpe/applnk.h>
 
 HBBookmark *HBBookmark::s_pWindow = 0;
 
@@ -118,6 +119,7 @@ void HBBookmark::loadBookmarks(const QString &group)
 
 void HBBookmark::loadBookName()
 {
+    // RE: same behaviour, not instruction-identical: block order and registers.
     m_titleButtons[2]->hide();
     m_list->clear();
     m_list->setSorting(0, true);

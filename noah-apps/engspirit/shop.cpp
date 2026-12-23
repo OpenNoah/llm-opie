@@ -1038,10 +1038,10 @@ void ShoppingArea::bye_box_show(int n)
         p.drawText(204, y_r + 84, 30, 20, AlignLeft | AlignTop | WordBreak, text);
         y_r += 20;
         if (consume[f_104]->getMoney() != 0) {
-            p.drawText(167, y_r + 104, 40, 20, AlignLeft | AlignTop | WordBreak, codec->toUnicode("价格:"));
+            p.drawText(167, y_r + 84, 40, 20, AlignLeft | AlignTop | WordBreak, codec->toUnicode("价格:"));
             price = consume[f_104]->getMoney();
             price_x = 204;
-            price_y = y_r + 104;
+            price_y = y_r + 84;
         }
     } else if (res_class == 23) {
         image = primp[f_104]->getImage();

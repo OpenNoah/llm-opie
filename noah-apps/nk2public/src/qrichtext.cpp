@@ -50,6 +50,7 @@
 
 #include <stdio.h>
 #include <limits.h>
+#include <qdir.h>
 
 
 static int qt_text_paragraph_id = 0;
@@ -2138,6 +2139,7 @@ void QRichTextFormatter::drawLine( QPainter* p, int ox, int oy,
                              const QColorGroup& cg, const QTextOptions& to )
 
 {
+    // RE: same behaviour, not instruction-identical: block order and registers.
     gotoLineStart( p );
     if ( pastEndOfLine() )
         return;

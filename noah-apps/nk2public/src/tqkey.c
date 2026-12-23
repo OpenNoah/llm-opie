@@ -3,8 +3,7 @@
  * cipher's keys, the registration code and the encyclopedia cipher.
  *
  * Reconstructed from the HandBookcase binary. The vendor built this library with GCC 3.3.1
- * (no such compiler here), so the code is not byte-identical; it was checked by
- * differential emulation against the vendor's functions.
+ * -O2; built the same way, every function is identical but build_tq_regcode_prog.
  */
 #include <stdlib.h>
 #include <string.h>
@@ -12,31 +11,35 @@
 #include "tqtables.h"
 
 /* A book's id: the digits between the quotes that start at buf[7]. */
-int get_tq_id(char *id, const char *buf, unsigned long max, unsigned long size,
+int get_tq_id(char *id, const unsigned char *buf, unsigned long max, unsigned long size,
               unsigned long *len)
 {
-    unsigned long n = 0;
-    unsigned long i = 8;
-    char c;
+    unsigned long n, i;
 
-    if (size < 10 || buf[7] != '"')
+    if (size < 10)
         return 0;
+    n = 0;
+    if (buf[7] != '"')
+        return 0;
+    i = 8;
     memset(id, 0, max);
-    if (i < size && buf[8] != '"' && max != 0) {
-        do {
-            c = buf[i++];
-            if ((unsigned char)(c - '0') > 9)
-                return 0;
-            id[n++] = c;
-        } while (i < size && buf[i] != '"' && n < max);
+    while (i < size && buf[i] != '"' && n < max) {
+        if (buf[i] < '0' || buf[i] > '9')
+            return 0;
+        id[n++] = buf[i++];
     }
     *len = n;
     return 1;
 }
 
-int get_tq_encrypt_intXor(unsigned long offset)
+unsigned char get_tq_encrypt_intXor(unsigned long offset)
 {
-    return (((offset >> 16) ^ (offset >> 8) ^ offset) & 0xff) ^ (offset >> 24);
+    unsigned char x = offset;
+
+    x ^= offset >> 8;
+    x ^= offset >> 16;
+    x ^= offset >> 24;
+    return x;
 }
 
 int get_tq_first_encrypt_leng(unsigned long offset, unsigned long size)
@@ -56,7 +59,7 @@ int getCrc(const unsigned char *data, unsigned long len, unsigned char *hi, unsi
            int bits)
 {
     /* RE: the vendor copies both tables to the stack on every call */
-    static const unsigned int crc32Table[256] = {
+    unsigned int crc32Table[256] = {
     0x00000000UL, 0x77073096UL, 0xee0e612cUL, 0x990951baUL, 0x076dc419UL, 0x706af48fUL,
     0xe963a535UL, 0x9e6495a3UL, 0x0edb8832UL, 0x79dcb8a4UL, 0xe0d5e91eUL, 0x97d2d988UL,
     0x09b64c2bUL, 0x7eb17cbdUL, 0xe7b82d07UL, 0x90bf1d91UL, 0x1db71064UL, 0x6ab020f2UL,
@@ -101,7 +104,7 @@ int getCrc(const unsigned char *data, unsigned long len, unsigned char *hi, unsi
     0x54de5729UL, 0x23d967bfUL, 0xb3667a2eUL, 0xc4614ab8UL, 0x5d681b02UL, 0x2a6f2b94UL,
     0xb40bbe37UL, 0xc30c8ea1UL, 0x5a05df1bUL, 0x2d02ef8dUL,
     };
-    static const unsigned int crc16Table[256] = {
+    unsigned int crc16Table[256] = {
     0x00000000UL, 0x00001021UL, 0x00002042UL, 0x00003063UL, 0x00004084UL, 0x000050a5UL,
     0x000060c6UL, 0x000070e7UL, 0x00008108UL, 0x00009129UL, 0x0000a14aUL, 0x0000b16bUL,
     0x0000c18cUL, 0x0000d1adUL, 0x0000e1ceUL, 0x0000f1efUL, 0x00001231UL, 0x00000210UL,
@@ -146,19 +149,20 @@ int getCrc(const unsigned char *data, unsigned long len, unsigned char *hi, unsi
     0x00008fd9UL, 0x00009ff8UL, 0x00006e17UL, 0x00007e36UL, 0x00004e55UL, 0x00005e74UL,
     0x00002e93UL, 0x00003eb2UL, 0x00000ed1UL, 0x00001ef0UL,
     };
-    unsigned int crc = 0;
-    unsigned long i = 0;
+    unsigned short crc = 0;
+    unsigned long i;
 
     if (len == 0)
         return 0;
     *hi = 0;
     *lo = 0;
+    i = 0;
     if (bits == 16) {
         while (len-- != 0)
-            crc = (crc16Table[(crc >> 8) ^ data[i++]] ^ (crc << 8)) & 0xffff;
+            crc = crc16Table[(crc >> 8) ^ data[i++]] ^ (crc << 8);
     } else {
         while (len-- != 0)
-            crc = (crc32Table[(crc >> 8) ^ data[i++]] ^ (crc << 8)) & 0xffff;
+            crc = crc32Table[(crc >> 8) ^ data[i++]] ^ (crc << 8);
     }
     *hi = crc >> 8;
     *lo = crc;
@@ -171,43 +175,131 @@ int get_tq_encrypt_key_arry(unsigned char *buf, unsigned char *key, unsigned lon
                             unsigned long first, unsigned long size, unsigned char hi,
                             unsigned char lo)
 {
-    unsigned char *p = buf + first;
+    unsigned long i = first;
 
     *len = 8;
     if (size - first < 8)
         *len = size - first;
-    if (*len > 8 || *len == 0)
+    switch (*len) {
+    case 1:
+        key[0] = hi ^ lo;
+        buf[i] ^= key[0];
+        break;
+    case 2:
+        key[0] = hi ^ lo;
+        buf[i] ^= key[0];
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        buf[i] ^= key[1];
+        break;
+    case 3:
+        key[0] = hi ^ lo;
+        buf[i] ^= key[0];
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        buf[i] ^= key[1];
+        i++;
+        key[2] = (buf[i - 1] + 112) % 256;
+        buf[i] ^= key[2];
+        break;
+    case 4:
+        key[0] = hi ^ lo;
+        buf[i] ^= key[0];
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        buf[i] ^= key[1];
+        i++;
+        key[2] = (buf[i - 1] + 112) % 256;
+        buf[i] ^= key[2];
+        i++;
+        key[3] = tq_sbox[(key[1] * 2 + key[2]) % 256];
+        buf[i] ^= key[3];
+        break;
+    case 5:
+        key[0] = hi ^ lo;
+        buf[i] ^= key[0];
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        buf[i] ^= key[1];
+        i++;
+        key[2] = (buf[i - 1] + 112) % 256;
+        buf[i] ^= key[2];
+        i++;
+        key[3] = tq_sbox[(key[1] * 2 + key[2]) % 256];
+        buf[i] ^= key[3];
+        i++;
+        key[4] = (buf[i - 1] + 96) % 256;
+        buf[i] ^= key[4];
+        break;
+    case 6:
+        key[0] = hi ^ lo;
+        buf[i] ^= key[0];
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        buf[i] ^= key[1];
+        i++;
+        key[2] = (buf[i - 1] + 112) % 256;
+        buf[i] ^= key[2];
+        i++;
+        key[3] = tq_sbox[(key[1] * 2 + key[2]) % 256];
+        buf[i] ^= key[3];
+        i++;
+        key[4] = (buf[i - 1] + 96) % 256;
+        buf[i] ^= key[4];
+        i++;
+        key[5] = (buf[i - 1] + 80) % 256;
+        buf[i] ^= key[5];
+        break;
+    case 7:
+        key[0] = hi ^ lo;
+        buf[i] ^= key[0];
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        buf[i] ^= key[1];
+        i++;
+        key[2] = (buf[i - 1] + 112) % 256;
+        buf[i] ^= key[2];
+        i++;
+        key[3] = tq_sbox[(key[1] * 2 + key[2]) % 256];
+        buf[i] ^= key[3];
+        i++;
+        key[4] = (buf[i - 1] + 96) % 256;
+        buf[i] ^= key[4];
+        i++;
+        key[5] = (buf[i - 1] + 80) % 256;
+        buf[i] ^= key[5];
+        i++;
+        key[6] = key[3] ^ buf[i - 1];
+        buf[i] ^= key[6];
+        break;
+    case 8:
+        key[0] = hi ^ lo;
+        buf[i] ^= key[0];
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        buf[i] ^= key[1];
+        i++;
+        key[2] = (buf[i - 1] + 112) % 256;
+        buf[i] ^= key[2];
+        i++;
+        key[3] = tq_sbox[(key[1] * 2 + key[2]) % 256];
+        buf[i] ^= key[3];
+        i++;
+        key[4] = (buf[i - 1] + 96) % 256;
+        buf[i] ^= key[4];
+        i++;
+        key[5] = (buf[i - 1] + 80) % 256;
+        buf[i] ^= key[5];
+        i++;
+        key[6] = key[3] ^ buf[i - 1];
+        buf[i] ^= key[6];
+        i++;
+        key[7] = key[0] ^ buf[i - 1];
+        buf[i] ^= key[7];
+        break;
+    default:
         return 0;
-    key[0] = hi ^ lo;
-    p[0] ^= key[0];
-    if (*len == 1)
-        return 1;
-    key[1] = (p[0] + 128) % 256;
-    p[1] ^= key[1];
-    if (*len == 2)
-        return 1;
-    key[2] = (p[1] + 112) % 256;
-    p[2] ^= key[2];
-    if (*len == 3)
-        return 1;
-    key[3] = tq_sbox[(key[1] * 2 + key[2]) % 256];
-    p[3] ^= key[3];
-    if (*len == 4)
-        return 1;
-    key[4] = (p[3] + 96) % 256;
-    p[4] ^= key[4];
-    if (*len == 5)
-        return 1;
-    key[5] = (p[4] + 80) % 256;
-    p[5] ^= key[5];
-    if (*len == 6)
-        return 1;
-    key[6] = key[3] ^ p[5];
-    p[6] ^= key[6];
-    if (*len == 7)
-        return 1;
-    key[7] = key[0] ^ p[6];
-    p[7] ^= key[7];
+    }
     return 1;
 }
 
@@ -219,34 +311,29 @@ int divi(char *num, int len)
 
     for (i = 0; i < len; i++) {
         r = r * 10 + num[i];
-        if (r < 16) {
-            num[i] = 0;
-        } else {
+        if (r >= 16) {
             num[i] = r / 16;
             r -= num[i] * 16;
+        } else {
+            num[i] = 0;
         }
     }
     return r;
 }
 
-/* The 16-letter registration code of id (up to 8 digits) and the 12-digit serial. */
+/* The 16-letter registration code of id (up to 8 digits) and the 12-digit serial.
+   RE: differs from the vendor's in the registers of the lines that split n into bytes. */
 int build_tq_regcode_prog(const char *id, const char *serial, char *code)
 {
-    char magic[5] = "PLLX";
-    char idBuf[32];
+    char idBuf[32] = { 0 };
     char tmp[32];
-    char ser[32];
+    char ser[32] = { 0 };
+    char magic[5] = "PLLX";
     unsigned char k[5];
-    unsigned char m[16];            /* 4 x 4 */
-    unsigned char b0, b1, b2;
-    int idLen, serLen, i, j, sum, v;
-    long n;
-    char c;
+    unsigned char m[4][4];
+    int idLen, serLen, i, j, c, sum;
+    int n;
 
-    for (i = 0; i < 32; i++)
-        idBuf[i] = 0;
-    for (i = 0; i < 32; i++)
-        ser[i] = 0;
     strcpy(idBuf, id);
     strcpy(ser, serial);
     idLen = strlen(idBuf);
@@ -255,32 +342,32 @@ int build_tq_regcode_prog(const char *id, const char *serial, char *code)
         return 0;
     if (idLen != 8) {
         /* zero-padded to 8 digits */
-        for (i = 0; i < 32; i++)
-            tmp[i] = 0;
+        memset(tmp, 0, sizeof(tmp));
         for (i = 0; i < 8; i++)
             tmp[i] = '0';
-        j = 7;
-        do {
-            idLen--;
-            tmp[j--] = idBuf[idLen];
-        } while (idLen != 0);
+        j = idLen - 1;
+        i = 7;
+        for (;; i--, j--) {
+            tmp[i] = idBuf[j];
+            if (j == 0)
+                break;
+        }
         strcpy(idBuf, tmp);
         idLen = 8;
     }
     for (i = 0; i < idLen; i++)
-        if ((unsigned char)(idBuf[i] - '0') > 9)
+        if (idBuf[i] < '0' || idBuf[i] > '9')
             return 0;
-    for (i = 0; i < 12; i++)
-        if ((unsigned char)(ser[i] - '0') > 9)
+    for (i = 0; i < serLen; i++)
+        if (ser[i] < '0' || ser[i] > '9')
             return 0;
     n = strtol(idBuf, 0, 10);
-    b0 = n % 256;
-    b1 = (n & 0xff00) >> 8;
-    b2 = n >> 16;
-    k[0] = b0;
-    k[1] = b0;
-    k[2] = b0 ^ b1;
-    k[3] = b0 + b1 + b2;
+    k[0] = n % 256;
+    k[1] = (n & 0xff00) >> 8;
+    k[2] = (n & 0xff0000) >> 16;
+    k[3] = (k[0] + k[1] + k[2]) % 256;
+    k[2] = k[0] ^ k[1];
+    k[1] = k[0];
     k[4] = 0;
     for (i = 0; i < 4; i++)
         k[i] ^= magic[i];
@@ -292,35 +379,37 @@ int build_tq_regcode_prog(const char *id, const char *serial, char *code)
     sum = 0;
     for (i = 0; i < 4; i++)
         sum += k[i];
-    m[0] = k[0];   m[1] = ser[0];  m[2] = ser[10]; m[3] = ser[7];
-    m[4] = ser[11]; m[5] = k[1];   m[6] = ser[1];  m[7] = ser[6];
-    m[8] = ser[2];  m[9] = ser[3]; m[10] = k[2];   m[11] = ser[8];
-    m[12] = ser[9]; m[13] = ser[4]; m[14] = ser[5]; m[15] = k[3];
+    m[0][0] = k[0];
+    m[0][1] = ser[0];
+    m[0][2] = ser[10];
+    m[0][3] = ser[7];
+    m[1][0] = ser[11];
+    m[1][1] = k[1];
+    m[1][2] = ser[1];
+    m[1][3] = ser[6];
+    m[2][0] = ser[2];
+    m[2][1] = ser[3];
+    m[2][2] = k[2];
+    m[2][3] = ser[8];
+    m[3][0] = ser[9];
+    m[3][1] = ser[4];
+    m[3][2] = ser[5];
+    m[3][3] = k[3];
     /* row 0: the column sums */
-    for (i = 0; i < 4; i++) {
-        v = m[i] + m[4 + i] + m[8 + i] + m[12 + i];
-        m[i] = v % 26 + 'A';
-    }
+    for (i = 0; i < 4; i++)
+        m[0][i] = (m[0][i] + m[1][i] + m[2][i] + m[3][i]) % 26 + 'A';
     /* row 1: the row sums (in place: later rows see the new values) */
-    for (i = 0; i < 4; i++) {
-        v = m[i * 4] + m[i * 4 + 1] + m[i * 4 + 2] + m[i * 4 + 3];
-        m[4 + i] = v % 26 + 'A';
-    }
-    for (i = 0; i < 4; i++) {
-        v = k[i] + m[8 + i] + ser[10] + ser[11];
-        m[8 + i] = v % 26 + 'A';
-    }
-    v = ser[2] + ser[7] + ser[10] + k[3] + k[2];
-    m[15] = v % 26 + 'A';
-    v = sum + ser[10];
-    m[12] = v % 26 + 'A';
-    v = ser[7] + ser[1] + ser[3] + ser[9] + k[0];
-    m[13] = v % 26 + 'A';
-    v = ser[0] + ser[4] + ser[6] + ser[11] + k[1];
-    m[14] = v % 26 + 'A';
+    for (i = 0; i < 4; i++)
+        m[1][i] = (m[i][0] + m[i][1] + m[i][2] + m[i][3]) % 26 + 'A';
+    for (i = 0; i < 4; i++)
+        m[2][i] = (k[i] + m[2][i] + ser[10] + ser[11]) % 26 + 'A';
+    m[3][0] = (sum + ser[10]) % 26 + 'A';
+    m[3][1] = (ser[7] + ser[1] + ser[3] + ser[9] + k[0]) % 26 + 'A';
+    m[3][2] = (ser[0] + ser[4] + ser[6] + ser[11] + k[1]) % 26 + 'A';
+    m[3][3] = (ser[2] + ser[7] + ser[10] + k[3] + k[2]) % 26 + 'A';
     for (i = 0; i < 4; i++)
         for (j = 0; j < 4; j++)
-            code[i * 4 + j] = m[i * 4 + j];
+            code[i * 4 + j] = m[i][j];
     return 1;
 }
 
@@ -330,35 +419,95 @@ int get_tq_decrypt_key_arry(unsigned char *buf, unsigned char *key, unsigned lon
                             unsigned long first, unsigned long size, unsigned char hi,
                             unsigned char lo)
 {
-    unsigned char *p = buf + first;
+    unsigned long i = first;
 
     *len = 8;
     if (size - first < 8)
         *len = size - first;
-    if (*len > 8 || *len == 0)
+    switch (*len) {
+    case 1:
+        key[0] = hi ^ lo;
+        break;
+    case 2:
+        key[0] = hi ^ lo;
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        break;
+    case 3:
+        key[0] = hi ^ lo;
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        i++;
+        key[2] = (buf[i - 1] + 112) % 256;
+        break;
+    case 4:
+        key[0] = hi ^ lo;
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        i++;
+        key[2] = (buf[i - 1] + 112) % 256;
+        i++;
+        key[3] = tq_sbox[(key[1] * 2 + key[2]) % 256];
+        break;
+    case 5:
+        key[0] = hi ^ lo;
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        i++;
+        key[2] = (buf[i - 1] + 112) % 256;
+        i++;
+        key[3] = tq_sbox[(key[1] * 2 + key[2]) % 256];
+        i++;
+        key[4] = (buf[i - 1] + 96) % 256;
+        break;
+    case 6:
+        key[0] = hi ^ lo;
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        i++;
+        key[2] = (buf[i - 1] + 112) % 256;
+        i++;
+        key[3] = tq_sbox[(key[1] * 2 + key[2]) % 256];
+        i++;
+        key[4] = (buf[i - 1] + 96) % 256;
+        i++;
+        key[5] = (buf[i - 1] + 80) % 256;
+        break;
+    case 7:
+        key[0] = hi ^ lo;
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        i++;
+        key[2] = (buf[i - 1] + 112) % 256;
+        i++;
+        key[3] = tq_sbox[(key[1] * 2 + key[2]) % 256];
+        i++;
+        key[4] = (buf[i - 1] + 96) % 256;
+        i++;
+        key[5] = (buf[i - 1] + 80) % 256;
+        i++;
+        key[6] = key[3] ^ buf[i - 1];
+        break;
+    case 8:
+        key[0] = hi ^ lo;
+        i++;
+        key[1] = (buf[i - 1] + 128) % 256;
+        i++;
+        key[2] = (buf[i - 1] + 112) % 256;
+        i++;
+        key[3] = tq_sbox[(key[1] * 2 + key[2]) % 256];
+        i++;
+        key[4] = (buf[i - 1] + 96) % 256;
+        i++;
+        key[5] = (buf[i - 1] + 80) % 256;
+        i++;
+        key[6] = key[3] ^ buf[i - 1];
+        i++;
+        key[7] = key[0] ^ buf[i - 1];
+        break;
+    default:
         return 0;
-    key[0] = hi ^ lo;
-    if (*len == 1)
-        return 1;
-    key[1] = (p[0] + 128) % 256;
-    if (*len == 2)
-        return 1;
-    key[2] = (p[1] + 112) % 256;
-    if (*len == 3)
-        return 1;
-    key[3] = tq_sbox[(key[1] * 2 + key[2]) % 256];
-    if (*len == 4)
-        return 1;
-    key[4] = (p[3] + 96) % 256;
-    if (*len == 5)
-        return 1;
-    key[5] = (p[4] + 80) % 256;
-    if (*len == 6)
-        return 1;
-    key[6] = key[3] ^ p[5];
-    if (*len == 7)
-        return 1;
-    key[7] = key[0] ^ p[6];
+    }
     return 1;
 }
 
@@ -431,28 +580,30 @@ void DecyclopedicalEncypt(unsigned char *buf, unsigned long len, const unsigned 
     unsigned char *p;
     unsigned long i, j;
 
-    for (i = 0; i + 8 <= len; i += 8) {
-        p = buf + i;
+    for (i = 0; i + 7 < len; i += 8) {
         for (j = 0; j < 8; j++)
-            c[j] = p[j];
-        p[0] = p[0] ^ key[0];
-        p[2] = p[2] ^ key[2] ^ c[0];
-        p[6] = p[6] ^ key[6] ^ c[2];
-        p[1] = p[1] ^ key[1] ^ c[6];
-        p[5] = p[5] ^ key[5] ^ p[0];
-        p[3] = p[3] ^ key[4] ^ c[1];
-        p[4] = p[4] ^ key[3];
-        p[3] = p[3] ^ p[2];
-        p[7] = p[7] ^ key[7];
-        /* the first non-zero plain byte of p[0..6], 0x23 if none */
-        j = 0;
-        if (p[0] == 0)
-            while (++j < 7 && p[j] == 0)
-                ;
+            c[j] = buf[i + j];
+        p = buf + i;
+        p[0] ^= key[0];
+        p[2] ^= key[2];
+        p[2] ^= c[0];
+        p[6] ^= key[6];
+        p[6] ^= c[2];
+        p[1] ^= key[1];
+        p[1] ^= c[6];
+        p[5] ^= key[5];
+        p[5] ^= p[0];
+        p[3] ^= key[4];
+        p[3] ^= c[1];
+        p[4] ^= key[3];
+        p[3] ^= p[2];
+        p[7] ^= key[7];
+        for (j = 0; j < 7 && buf[i + j] == 0; j++)
+            ;
         if (j == 7)
             p[7] ^= 0x23;
         else
-            p[7] ^= buf[i + j];
+            p[7] ^= buf[j + i];
     }
 }
 
@@ -462,22 +613,26 @@ void EncyclopedicalEncypt(unsigned char *buf, unsigned long len, const unsigned 
     unsigned char *p;
     unsigned long i, j;
 
-    for (i = 0; i + 8 <= len; i += 8) {
-        p = buf + i;
+    for (i = 0; i + 7 < len; i += 8) {
         for (j = 0; j < 8; j++)
-            c[j] = p[j];
-        p[0] = p[0] ^ key[0];
-        p[2] = p[2] ^ key[2] ^ p[0];
-        p[6] = p[6] ^ key[6] ^ p[2];
-        p[1] = p[1] ^ key[1] ^ p[6];
-        p[5] = p[5] ^ key[5] ^ c[0];
-        p[3] = p[3] ^ key[4] ^ p[1];
-        p[4] = p[4] ^ key[3];
-        p[3] = p[3] ^ c[2];
-        p[7] = p[7] ^ key[7];
-        j = 0;
-        while (j < 7 && c[j] == 0)
-            j++;
+            c[j] = buf[i + j];
+        p = buf + i;
+        p[0] ^= key[0];
+        p[2] ^= key[2];
+        p[2] ^= p[0];
+        p[6] ^= key[6];
+        p[6] ^= p[2];
+        p[1] ^= key[1];
+        p[1] ^= p[6];
+        p[5] ^= key[5];
+        p[5] ^= c[0];
+        p[3] ^= key[4];
+        p[3] ^= p[1];
+        p[4] ^= key[3];
+        p[3] ^= c[2];
+        p[7] ^= key[7];
+        for (j = 0; j < 7 && c[j] == 0; j++)
+            ;
         if (j == 7)
             p[7] ^= 0x23;
         else

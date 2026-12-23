@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <dirent.h>
 
 // The dialog's geometry.
 static QRect sfdRect( 57, 67, 205, 79 );
@@ -33,6 +34,7 @@ static pthread_mutex_t s_infoMutex = PTHREAD_MUTEX_INITIALIZER;
 
 void NK2SearchFileDialog::getSearchResult(QStringList &result)
 {
+    // RE: same behaviour, not instruction-identical: block order and registers.
     result = m_result;
 }
 
@@ -71,6 +73,7 @@ void NK2SearchFileDialog::closeEvent(QCloseEvent *e)
 // Lists the *.ssl files under dir (with the system's find) into m_result.
 void NK2SearchFileDialog::searchDir(const QString &dir)
 {
+    // RE: same behaviour, not instruction-identical: block order and registers.
     QDir d(dir, QString::null, QDir::Name | QDir::IgnoreCase,
            QDir::Dirs | QDir::Files | QDir::Drives);
     pthread_mutex_lock(&s_infoMutex);
@@ -112,6 +115,7 @@ void NK2SearchFileDialog::updateInfo()
 
 void NK2SearchFileDialog::initUI()
 {
+    // RE: same behaviour, not instruction-identical: registers and instruction order.
     setCaption(tr("Search"));
     setGeometry(sfdRect);
     QPixmap bg = nk2Pixmap("bg_popup_large");

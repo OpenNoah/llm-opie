@@ -8,6 +8,7 @@
 #include <qstringlist.h>
 #include <qframe.h>
 #include <qlayout.h>
+#include <qlistview.h>
 #include <qpopupmenu.h>
 #include <qtimer.h>
 #include <qbrush.h>
@@ -56,6 +57,7 @@ public:
         if (e->type() == QEvent::MouseButtonPress && !m_canceled) {
             m_canceled = true;
             puts("TranslateCanceler");
+            return false;
         }
         return false;
     }
@@ -592,6 +594,7 @@ void HBResult::handleTextSelected(const QString &text, const QRect &rect, const 
 
 bool HBResult::searchSenior()
 {
+    // RE: same behaviour, not instruction-identical: registers only.
     tagFileItemStruct *items = 0;
     ulong count = NK2_NOH_SeniorSearch(&m_bookInfo, (ulong)-1, &items);
     m_count = count;
@@ -779,6 +782,7 @@ void HBResult::procPageLast()
 
 void HBResult::startSearch()
 {
+    // RE: same behaviour, not instruction-identical: block order and registers.
     if (m_type == EIT_CONTENT) {
         if (searchIndex())
             enableTitleButtons();
@@ -794,7 +798,9 @@ void HBResult::startSearch()
     qApp->processEvents();
     m_results.clear();
     bool found;
-    if (m_type == EIT_MENTION || m_type == EIT_NORMAL)
+    if (m_type == EIT_MENTION)
+        found = searchNormal();
+    else if (m_type == EIT_NORMAL)
         found = searchNormal();
     else
         found = searchSenior();
@@ -1043,6 +1049,7 @@ void HBResult::initUI()
 
 void HBResult::enterLemma(const QString &name, QWidget *parent, const char *wname)
 {
+    // RE: same behaviour, not instruction-identical: block order and registers.
     QString msg("");
     tagFileItemStruct *items = 0;
     NK2WaitDialog *wait = new NK2WaitDialog(QString(""), parent, "WaitDlg");

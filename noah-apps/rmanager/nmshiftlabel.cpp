@@ -35,14 +35,10 @@ void NMShiftLabel::setText( const QString & text )
 void NMShiftLabel::moveText( int dx )
 {
     m_offset += dx;
-    if ( dx < 1 ) {
-        // Scrolled left past the start: wrap to the right edge.
-        if ( dx < 0 && m_offset + m_textWidth < 0 )
-            m_offset = width();
-    } else if ( m_offset - width() > 0 ) {
-        // Scrolled right past the widget: wrap to the start (text offset is negative).
+    if ( dx > 0 && m_offset - width() > 0 )
         m_offset = -m_textWidth;
-    }
+    else if ( dx < 0 && m_offset + m_textWidth < 0 )
+        m_offset = width();
     update();
 }
 

@@ -20,6 +20,7 @@
 #include "hbbookmark.h"
 #include "hbreadhitdialog.h"
 #include "hbfolderselected.h"
+#include <qlayout.h>
 
 void HBViewMenu::showEvent(QShowEvent *e)
 {
@@ -45,6 +46,7 @@ HBViewMenu::~HBViewMenu()
 
 void HBViewMenu::enterDir(tagDirContentStruct *dir, const QString &select)
 {
+    // RE: same behaviour, not instruction-identical: block order and registers.
     if (!dir)
         return;
     QString path = QTextCodec::codecForName("GBK")->toUnicode(dir->path);

@@ -122,17 +122,10 @@ void StudySelectLessonWnd::destroyMe()
     delete this;
 }
 
-/* @0x67746c
- * Not identical (90 diff lines, C1 and C2): the vendor keeps ok and r at the
- * top of the frame (sp+972/968, where gcc puts temporaries); here they sit
- * with the other locals, so every stack offset shifts. Only an always_inline
- * helper moved them there, and that adds a copy of this the vendor lacks.
- * The instructions otherwise match. */
+/* @0x67746c */
 NsrSelectLibWnd::NsrSelectLibWnd(char *p, QWidget *parent, const char *name, WFlags f)
     : QDialog(parent, name, true, f)
 {
-    int ok;
-    int r;
     GraphPushButton *btn;
     int ret;
     QTextCodec *codec;
@@ -172,28 +165,23 @@ NsrSelectLibWnd::NsrSelectLibWnd(char *p, QWidget *parent, const char *name, WFl
         GraphListViewItem item(1);
         codec = qApp->defaultCodec();
         dir = opendir("/mnt/UsrDisk/学习/宠物创世纪/");
-        if (dir == NULL) {
-            ok = 0;
-        } else {
-            ent = readdir(dir);
-            while (ent != NULL) {
-                if (ent->d_type == DT_REG || ent->d_type == DT_LNK) {
-                    sprintf(node.path, "%s%s", "/mnt/UsrDisk/学习/宠物创世纪/", ent->d_name);
-                    ret = DictIsType(node.path, &info);
-                    if (ret == 0) {
-                        libs.append(node);
-                        item.fill(0, codec->toUnicode(info.rootName));
-                        list->append(item);
-                    }
+        if (dir == NULL)
+            return;
+        ent = readdir(dir);
+        while (ent != NULL) {
+            if (ent->d_type == DT_REG || ent->d_type == DT_LNK) {
+                sprintf(node.path, "%s%s", "/mnt/UsrDisk/学习/宠物创世纪/", ent->d_name);
+                ret = DictIsType(node.path, &info);
+                if (ret == 0) {
+                    libs.append(node);
+                    item.fill(0, codec->toUnicode(info.rootName));
+                    list->append(item);
                 }
-                ent = readdir(dir);
             }
-            closedir(dir);
-            ok = 1;
+            ent = readdir(dir);
         }
+        closedir(dir);
     }
-    /* computed but never used */
-    r = (ok == 1);
 }
 
 /* @0x6554f0 */

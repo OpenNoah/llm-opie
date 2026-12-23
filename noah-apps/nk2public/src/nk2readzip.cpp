@@ -25,6 +25,7 @@ void NK2ReadZip::mseek(long offset, long whence)
 
 unsigned long NK2ReadZip::mread(void *buf, unsigned long len)
 {
+    // RE: same behaviour, not instruction-identical: registers only.
     if (!m_map)
         return 0;
     unsigned long n = m_map->length - (m_pos - m_map->data);
@@ -38,6 +39,7 @@ unsigned long NK2ReadZip::mread(void *buf, unsigned long len)
 // Binary search of the index; name with or without the leading '/'.
 int NK2ReadZip::findFile(const char *name, unsigned long *offset, unsigned long *size)
 {
+    // RE: same behaviour, not instruction-identical: registers only.
     if (!m_map) {
         m_error = 5;
         return 0;
@@ -208,7 +210,7 @@ int NK2ReadZip::readFileAndDecrypt(unsigned long offset, unsigned long *size, ch
             return 0;
         }
     } else if (readFile(offset, size, buf)) {
-        if (decrypt_one_tq(*buf, offset - base, *size) == 1)
+        if (decrypt_one_tq((unsigned char *)*buf, offset - base, *size) == 1)
             return 1;
         if (*buf) {
             free(*buf);
@@ -224,6 +226,7 @@ int NK2ReadZip::readFileAndDecrypt(unsigned long offset, unsigned long *size, ch
 // 10 KB steps until the end of the element is in.
 int NK2ReadZip::readKpText(unsigned long offset, char **text, unsigned long *size)
 {
+    // RE: same behaviour, not instruction-identical: one early-out block is not merged.
     char *buf = 0;
     unsigned long len = 0x2800;
     if (!size) {
@@ -240,7 +243,8 @@ int NK2ReadZip::readKpText(unsigned long offset, char **text, unsigned long *siz
             buf = 0;
             return 0;
         }
-        int start = p + strlen("<qb><![CDATA[") - buf;
+        p += strlen("<qb><![CDATA[");
+        int start = p - buf;
         unsigned long want = 0x2800;
         char *s;
         char *end;
@@ -334,17 +338,16 @@ int NK2ReadZip::readFile(const char *name, char **buf, unsigned long *size)
 long NK2ReadZip::getDecryptOffset()
 {
     unsigned long size = 0;
-    if (m_decryptOffset)
-        return m_decryptOffset;
-    if (!findFile("/topic.math/data", &m_decryptOffset, &size)) {
-        m_decryptOffset = (unsigned long)-1;
-        return -1;
+    if (!m_decryptOffset) {
+        if (!findFile("/topic.math/data", &m_decryptOffset, &size))
+            m_decryptOffset = (unsigned long)-1;
     }
     return m_decryptOffset;
 }
 
 int NK2ReadZip::loadData()
 {
+    // RE: same behaviour, not instruction-identical: registers only.
     if (!m_map)
         return 0;
     if (m_names) {
@@ -380,7 +383,6 @@ NK2ReadZip::NK2ReadZip(const char *file, const char *key)
 {
     m_error = 0;
     memset(&m_head, 0, sizeof(m_head));
-    m_kpTextSize = (unsigned long)-1;
     m_names = 0;
     m_file = 0;
     m_entries = 0;
@@ -389,6 +391,7 @@ NK2ReadZip::NK2ReadZip(const char *file, const char *key)
     m_pos = 0;
     m_decryptOffset = 0;
     m_kpTextOffset = (nk2_ulong32)-1;
+    m_kpTextSize = (unsigned long)-1;
     if (!file || !key) {
         m_error = 7;
         return;
