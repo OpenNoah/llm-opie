@@ -15,6 +15,10 @@
 #include <qtextcodec.h>
 #include <qtimer.h>
 #include <qpe/qpeapplication.h>
+#include <qpe/noahrootfs.h>
+#ifdef NOAH_HOST_ROOTFS
+#include <qfile.h>
+#endif
 #include "cdictlistwnd.h"
 #include "cinputwnd.h"
 #include "dictlistbox.h"
@@ -150,8 +154,10 @@ void CDictListWnd::StartSearch()
     remove(m_iniFile);
     SaveFileNameToIniFile(m_iniFile);
     ShowDictList();
+#ifndef NOAH_NO_SYNC            /* host builds: no FS flush */
     sync();
     system(" cat /proc/jz/ssfdc ");
+#endif
     m_pLabel->hide();
 }
 
@@ -163,7 +169,7 @@ void CDictListWnd::RecursionSearch(char *dir, char *ext)
     strcpy(path, dir);
     if (path[strlen(path) - 1] != '/')
         strcat(path, "/");
-    DIR *dp = opendir(path);
+    DIR *dp = opendir(NOAH_PATH_C(path));
     if (!dp)
         return;
     struct dirent *entry;
@@ -174,9 +180,13 @@ void CDictListWnd::RecursionSearch(char *dir, char *ext)
         strcpy(path, dir);
         if (path[strlen(path) - 1] != '/')
             strcat(path, "/");
+#ifdef NOAH_HOST_ROOTFS         /* the device path, for the engine */
+        strcat(path, (const char *)QFile::decodeName(entry->d_name).local8Bit());
+#else
         strcat(path, entry->d_name);
+#endif
         struct stat st;
-        stat(path, &st);
+        stat(NOAH_PATH_C(path), &st);
         if (S_ISDIR(st.st_mode)) {
             if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
                 continue;
@@ -211,7 +221,11 @@ void CDictListWnd::SaveFileNameToStruct(char *file)
     memset(magic, 0, sizeof(magic));
     memset(name, 0, sizeof(name));
     QString text;
-    FILE *fp = fopen(file, "rb");
+    FILE *fp = fopen(NOAH_PATH_C(file), "rb");
+#ifdef NOAH_HOST_PORT
+    if (!fp)
+        return;
+#endif
     fseek(fp, 0, SEEK_SET);
     fread(magic, 4, 1, fp);
     if (strcmp(magic, "dict") != 0)
@@ -314,7 +328,29 @@ void CDictListWnd::ShowDictList()
     QString name;
     FILE *fp = fopen(m_iniFile, "rb");
     if (!fp) {
+#ifdef NOAH_HOST_PORT
+        /* The file can't be written: show what the search found. */
+        static bool s_searching = FALSE;
+        if (s_searching) {
+            QValueList<tagMulDictList *> found;
+            QMap<int, tagMulDictList *>::Iterator f;
+            for (f = m_pDicts->begin(); f != m_pDicts->end(); ++f)
+                found.append(f.data());
+            m_pDicts->clear();
+            for (i = 0; i < (int)found.count(); i++)
+                m_pDicts->insert(i, found[i]);
+            m_pList->setSelected(0, TRUE);
+            m_bStop = TRUE;
+            m_bAllow = FALSE;
+            QTimer::singleShot(500, this, SLOT(ChangeAllowFlag()));
+            return;
+        }
+        s_searching = TRUE;
         OnBtnSearchClick();
+        s_searching = FALSE;
+#else
+        OnBtnSearchClick();
+#endif
         return;
     }
     count = m_pDicts->count();

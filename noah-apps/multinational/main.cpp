@@ -11,6 +11,7 @@
 #include <qtextcodec.h>
 #include <qtranslator.h>
 #include <qpe/qpeapplication.h>
+#include <qpe/noahrootfs.h>
 #include "cdictlistwnd.h"
 #include "cextmsg.h"
 #include "cinputwnd.h"
@@ -45,7 +46,11 @@ static void ShowFile(char *file)
     char name[256];
     memset(magic, 0, sizeof(magic));
     memset(name, 0, sizeof(name));
-    FILE *fp = fopen(file, "rb");
+    FILE *fp = fopen(NOAH_PATH_C(file), "rb");
+#ifdef NOAH_HOST_PORT
+    if (!fp)
+        return;
+#endif
     fseek(fp, 0, SEEK_SET);
     fread(magic, 4, 1, fp);
     if (strcmp(magic, "dict") == 0) {

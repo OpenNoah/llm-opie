@@ -299,6 +299,9 @@ CExplainWnd::CExplainWnd(QWidget *parent, const char *name, WFlags f, bool hasTa
     m_pBanner = new QLabel(this);
     m_pBanner->setGeometry(0, 196, pix.width(), pix.height());
     m_pBanner->setPixmap(pix);
+#ifdef NOAH_HOST_RESIZE         /* follows the window's width */
+    m_pBanner->setScaledContents(TRUE);
+#endif
     m_pBanner->setFocusPolicy(ClickFocus);
     connect(&m_voiceTimer, SIGNAL(timeout()), this, SLOT(OnBtnTrueVoiceClick()));
     m_soundModel = 0;

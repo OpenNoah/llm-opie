@@ -45,6 +45,9 @@ protected:
     bool event(QEvent *e);
     void paintEvent(QPaintEvent *e);
     void closeEvent(QCloseEvent *e);
+#ifdef NOAH_HOST_RESIZE
+    void resizeEvent(QResizeEvent *e);
+#endif
 
 public slots:
     void ReadDictSetup();
