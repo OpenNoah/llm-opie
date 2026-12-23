@@ -11,6 +11,7 @@
 #include <qtextcodec.h>
 #include <qtranslator.h>
 #include <qpe/qpeapplication.h>
+#include <qpe/noahrootfs.h>
 #include "cdictlistwnd.h"
 #include "cextmsg.h"
 #include "cinputwnd.h"
@@ -45,7 +46,7 @@ static void ShowFile(char *file)
     char name[256];
     memset(magic, 0, sizeof(magic));
     memset(name, 0, sizeof(name));
-    FILE *fp = fopen(file, "rb");
+    FILE *fp = fopen(NOAH_PATH_C(file), "rb");
 #ifndef __mips__
     if (!fp)
         return;

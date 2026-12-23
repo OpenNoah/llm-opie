@@ -26,7 +26,12 @@
 #include "nmlistbox.h"
 
 /* Rows of the list. */
+#ifdef NOAH_HOST_RESIZE
+#include <qpe/noahpage.h>
+#define LIST_ROWS noahListRows(m_pList)
+#else
 #define LIST_ROWS 8
+#endif
 /* Size of a word in Mul_GetDataNextByIndex's buffer. */
 #define WORD_SIZE 100
 
@@ -325,7 +330,12 @@ bool CWordListWnd::event(QEvent *e)
                 m_pList->setSelected(cur - 1, TRUE);
                 first = FALSE;
             }
+#ifdef NOAH_HOST_PORT
+            /* not after a move to the first row, nor on the first word */
+            if (m_pList->isSelected(0) && cur <= 0 && m_pList->ID(m_pList->item(0)) > 0)
+#else
             if (m_pList->isSelected(0))
+#endif
                 ListPreviewItem(m_pList->item(0));
             if (m_pList->count() != 0 && first)
                 m_pList->setSelected(0, TRUE);
@@ -503,7 +513,11 @@ void CWordListWnd::ListNextItem(QListBoxItem *item)
         m_pList->setSelected(m_pList->count() - 1, TRUE);
     }
     m_bScrolling = TRUE;
+#ifdef NOAH_HOST_PORT
+    m_pFollow->setScrollBarValue(m_pList->ID(m_pList->item(0)) + 1);
+#else
     m_pFollow->setScrollBarValue(m_pFollow->getScrollBarValue() - 1);
+#endif
     m_bScrolling = FALSE;
     free(buf);
 }
@@ -640,3 +654,26 @@ int CWordListWnd::GetButtonIntervalWidth(WindowDecorationInterface::Button)
 {
     return 1;
 }
+
+#ifdef NOAH_HOST_RESIZE
+/* Another size: the list gets as many rows as fit, the selected word among
+   them. */
+void CWordListWnd::resizeEvent(QResizeEvent *e)
+{
+    NMQWidget::resizeEvent(e);
+    if (!m_pList || !noahRowsChanged(m_pList))
+        return;
+    const int n = LIST_ROWS;
+    int row = m_pList->currentItem(), top = 0;
+    const bool selected = row >= 0 && m_pList->isSelected(row);
+    if (row >= n) {
+        top = row - n + 1;
+        row = n - 1;
+    }
+    top = m_pList->ID(m_pList->item(top));
+    m_pFollow->scrollBar()->setSteps(1, n);
+    showAScreenWords(top);
+    if (selected)
+        m_pList->setSelected(row, TRUE);
+}
+#endif
