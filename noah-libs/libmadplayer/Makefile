@@ -14,7 +14,7 @@
 #
 #   make                 build libmadplayer.so
 #   make check VENDOR=p  compare exports, NEEDED and imports with the vendor library
-#                        (memcmp is left out of the vendor's imports: its libid3tag was built
+#                        (without gcc 3.3.1, memcmp is left out of the vendor's imports: libid3tag was built
 #                        by gcc 3.3.1, which folds strcmp() against 4-letter frame-ID constants
 #                        into memcmp(id, "XXXX", 5) -- 12 sites, e.g. "COMM" in id3tag/tag.c,
 #                        "TYER"/"YTYE" in id3tag/compat.c. gcc 4.1.2 keeps the strcmp calls.
@@ -25,21 +25,22 @@ CC       := $(TC)gcc
 READELF  := $(TC)readelf
 VENDOR   ?=
 
-# Optimisation per family. libmad: libmad's configure expansion of -O for mips*-* hosts
-# (-fforce-mem is a no-op on gcc 4.1.2 and is left out); best of the variants tried.
-# libid3tag: plain -O (best of the variants tried). The vendor's libmad/libid3tag objects
-# were not built by this compiler (their functions carry an unconditional GP prologue, a
-# gcc 3.3.1 trait), so the match is approximate. madplay (incl. madplayer) matches the vendor
-# exactly at -O0 (gcc 4.1.2).
-MAD_OPT  ?= -O -fthread-jumps -fcse-follow-jumps -fcse-skip-blocks \
+# Compilers and optimisation per family. The vendor's libmad and libid3tag objects come from
+# gcc 3.3.1 (their .comment says so), the rest from 4.1.2. np1501/scripts/build-gcc331.sh builds
+# that compiler; with it both families match the vendor exactly. Without it (or OLDCC=) gcc 4.1.2
+# compiles them: same behaviour, other code. libmad: the options are its configure's expansion of
+# -O for mips*-*, libid3tag: -O2. madplay (incl. madplayer): gcc 4.1.2 at -O0.
+OLDCC    ?= $(wildcard ../../../build/gcc331/mipsel-linux-gcc331)
+OLDCC_   := $(if $(OLDCC),$(abspath $(OLDCC)),$(CC))
+MAD_OPT  ?= -O $(if $(OLDCC),-fforce-mem) -fthread-jumps -fcse-follow-jumps -fcse-skip-blocks \
             -fexpensive-optimizations -fregmove -fschedule-insns2 \
             -fstrength-reduce -finline-functions -fforce-addr
-ID3_OPT  ?= -O
+ID3_OPT  ?= -O2
 MP_OPT   ?= -O0
 
 MAD_CFLAGS = $(MAD_OPT) -fPIC -DHAVE_CONFIG_H -DNDEBUG -DFPM_MIPS \
              -DASO_INTERLEAVE2 -DASO_ZEROCHECK -Imad
-ID3_CFLAGS = $(ID3_OPT) -fPIC -DHAVE_CONFIG_H -Iid3tag
+ID3_CFLAGS = $(ID3_OPT) -fPIC -DHAVE_CONFIG_H -I.
 MP_CFLAGS  = $(MP_OPT) -fPIC -DHAVE_CONFIG_H -DDEBUG -DAUDIO_DEFAULT=audio_oss \
              -Dmain=madplayer -I. -Imad -Iid3tag -Imadplay
 CFLAGS_B   = -O -fPIC
@@ -59,10 +60,11 @@ OBJS    = $(MAD_OBJ) $(ID3_OBJ) $(MP_OBJ) $(WRAP_OBJ)
 all: libmadplayer.so
 
 mad/%.o: mad/%.c
-	$(CC) $(MAD_CFLAGS) -c $< -o $@
+	$(OLDCC_) $(MAD_CFLAGS) -c $< -o $@
 
+# In its directory: assert() prints __FILE__, "tag.c" in the vendor's.
 id3tag/%.o: id3tag/%.c
-	$(CC) $(ID3_CFLAGS) -c $< -o $@
+	cd id3tag && $(OLDCC_) $(ID3_CFLAGS) -c $*.c -o $*.o
 
 madplay/%.o: madplay/%.c
 	$(CC) $(MP_CFLAGS) -c $< -o $@
@@ -89,7 +91,7 @@ check: libmadplayer.so
 	@$(READELF) -DWs $(VENDOR) | awk 'NF>=8 && $$(NF-1)!="UND" && ($$(NF-4)=="FUNC" || $$(NF-4)=="OBJECT") {print $$NF}' | sort > exports.vendor
 	@diff exports.vendor exports.ours && echo "exports: identical ($$(wc -l < exports.ours) FUNC+OBJECT)"
 	@$(READELF) -DWs libmadplayer.so | awk 'NR>2 && $$8=="UND" && $$9!="" {print $$9}' | sort -u > imports.ours
-	@$(READELF) -DWs $(VENDOR) | awk 'NR>2 && $$8=="UND" && $$9!="" {print $$9}' | sort -u | grep -vx memcmp > imports.vendor
+	@$(READELF) -DWs $(VENDOR) | awk 'NR>2 && $$8=="UND" && $$9!="" {print $$9}' | sort -u $(if $(OLDCC),,| grep -vx memcmp) > imports.vendor
 	@diff imports.vendor imports.ours && echo "imports: identical"
 
 clean:
