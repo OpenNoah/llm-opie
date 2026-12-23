@@ -49,12 +49,14 @@ public:
 	     || w->height() < 205 || w->height() > 245
 	     || !( w->inherits( "NMQWidget" ) || w->inherits( "NMQDialog" ) )
 	     || ( w->backgroundPixmap() && !w->backgroundPixmap()->isNull() )
-	     || w->child( "noah-qws-own-layout" ) || !w->children() )
+	     || !w->children() )
 	    return FALSE;
 	bool any = FALSE;
 	QObjectListIt it( *w->children() );
 	for ( QObject *o; ( o = it.current() ); ++it ) {
-	    if ( o->inherits( "QGroupBox" )
+	    /* (child() would find those of windows opened from this one) */
+	    if ( !qstrcmp( o->name(), "noah-qws-own-layout" )
+		 || o->inherits( "QGroupBox" )
 		 || ( o->inherits( "QLayout" ) && hasItems( (QLayout *)o ) ) )
 		return FALSE;
 	    any |= o->isWidgetType() && !( (QWidget *)o )->isTopLevel();
