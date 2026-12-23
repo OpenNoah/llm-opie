@@ -138,11 +138,12 @@ QString AutoScreen::getVisibleTxt( QPoint start )
         return QString::null;
     int dy = m_view->verticalScrollBar()->lineStep() * 2 / 3;
     QPoint from( start.x(), start.y() );
-#ifndef NOAH_HOST_PORT
-    const int contentsY = m_view->contentsY();
-#endif
     QPoint end = QPoint( m_view->visibleWidth(), m_view->visibleHeight() - dy )
+#ifdef NOAH_HOST_PORT
                  + QPoint( m_view->contentsX(), contentsY );
+#else
+                 + QPoint( m_view->contentsX(), m_view->contentsY() );
+#endif
     m_end = end;
     NMQRichTextIterator it( m_view->richText() );
     it.goTo( from );
