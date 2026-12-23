@@ -31,8 +31,7 @@ BatteryMeter::BatteryMeter( QObject *parent )
     // mechanism; timerEvent ignores its arg, NULL is safe). The UI gets
     // a status immediately instead of waiting for the first 10 s poll.
     // The C2 clone @0x476aec carries the same call (slot ref @0x476bf0).
-    // THEN the tail member inits: [56]=0 (0x476ad0) then [52]=0
-    // (0x476ad4) — in THAT order. The init list holds ONLY m_unused48/
+    // Then the tail member inits, [52] and [56] = 0. The init list holds ONLY m_unused48/
     // m_cycleGate: the vendor's [48]=0b/[60]=0 stores sit right after
     // the base init (0x476a00/0x476a08) = the init-list residue; an
     // m_status(0)/m_timer(0) pair would leave dead zero stores at
@@ -41,8 +40,8 @@ BatteryMeter::BatteryMeter( QObject *parent )
     // deliberately never initialized (the vendor's uninitialized-read
     // quirk; nothing reads it anyway).
     timerEvent( 0 );
-    m_iconCycle = 0;
     m_unused52 = 0;
+    m_iconCycle = 0;
 }
 
 BatteryMeter::~BatteryMeter()

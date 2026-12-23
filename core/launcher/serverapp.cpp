@@ -339,9 +339,9 @@ bool KeyFilter::checkButtonAction(bool db, int keycode,  int press, int autoRepe
     return FALSE;
 }
 
-// np1000 vendor (add45c): the MemState enum + memstate static are removed
-// with ServerApplication::checkMemory() (no vendor symbol; QPE_HAVE_MEMALERTER
-// was never defined anyway).
+// Upstream's; nothing refers to it now, but the vendor's .bss still has its four
+// bytes ahead of doRestart.
+enum MemState { MemUnknown, MemVeryLow, MemLow, MemNormal } memstate=MemUnknown;
 
 #if defined(QPE_HAVE_MEMALERTER)
 QPE_MEMALERTER_IMPL
@@ -497,6 +497,15 @@ static QString gbkMessage( const char *s )
     return str;
 }
 
+// vendor: both gates below go through a call that tests the pointer first
+// (its branch layout needs the two separate returns).
+inline bool dlgVisible( QWidget *w )
+{
+    if ( !w )
+        return false;
+    return w->isVisible();
+}
+
 void ServerApplication::apmTimeout()
 {
     // np1000 vendor (decomp @ 0x466690): the battery-warning state machine.
@@ -598,8 +607,8 @@ void ServerApplication::apmTimeout()
         }
     }
     else {
-        s_np1100CriticalTicks = 0;
         s_np1100VeryLowTicks = 0;
+        s_np1100CriticalTicks = 0;
         s_np1100ChargedTicks = 0;
     }
 }
@@ -708,7 +717,7 @@ extern "C" void DestroyPlayWAVfast();
 // np1000 vendor (add54): the vendor BSS globals — blackwidget @0x4d3938
 // (QWidget*) + the suspend-flow re-entry flag @0x4d3935 (char, sb/lbu).
 static QWidget *s_blackWidget = 0;
-static char     s_np1000SuspendFlag = 0;
+static bool     s_np1000SuspendFlag = false;
 
 // np1000 vendor (add54): udcInserted @0x462488 — the /proc/jz/udc probe
 // (same strings as ChargeWidget::updateStatus): fopen "r" + fscanf "%s" +
@@ -769,17 +778,14 @@ static void __attribute__((noinline)) np1300_mount_check()
     // vendor (2026-12-21, disassembly @0x4671d8): the arrays are zeroed
     // whole (memset 250/100/30; type is 10 bytes, zeroed inline), and each
     // branch builds its command as an initialised local and runs it there.
-    // The vendor frame (848 bytes) holds nine distinct 30-byte copies of the
-    // mount point, one per branch, so they are declared together here (with
-    // per-branch scoped arrays gcc shares one slot: frame 608). Left: the
-    // vendor places the nine above line/opts in the frame, ours below (22
-    // diff lines, stack offsets only).
+    // The mount point goes through one 30-byte copy per branch, held in one
+    // array (the vendor's frame has it above line[], as the largest object).
     char line[250] = { 0 };
     char opts[100] = { 0 };
     char dev[30] = { 0 };
     char mnt[30];            // vendor acStack_2ac (not zeroed)
     char type[10] = { 0 };
-    char mp0[30], mp1[30], mp2[30], mp3[30], mp4[30], mp5[30], mp6[30], mp7[30], mp8[30];
+    char mp[9][30];
     int d1 = 0, d2 = 0;
     FILE *f = fopen( "/proc/mounts", "r" );
     if ( !f )
@@ -789,40 +795,40 @@ static void __attribute__((noinline)) np1300_mount_check()
                      dev, mnt, type, opts, &d1, &d2 ) != 6 )
             continue;
         if ( !strcmp( dev, "/dev/loop0" ) ) {
-            strcpy( mp0, mnt );
-            QString cmd = QString( "umount %1;losetup -d /dev/loop0" ).arg( QString( mp0 ), 0 );
+            strcpy( mp[0], mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop0" ).arg( QString( mp[0] ), 0 );
             sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop1" ) ) {
-            strcpy( mp1, mnt );
-            QString cmd = QString( "umount %1;losetup -d /dev/loop1" ).arg( QString( mp1 ), 0 );
+            strcpy( mp[1], mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop1" ).arg( QString( mp[1] ), 0 );
             sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop2" ) ) {
-            strcpy( mp2, mnt );
-            QString cmd = QString( "umount %1;losetup -d /dev/loop2" ).arg( QString( mp2 ), 0 );
+            strcpy( mp[2], mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop2" ).arg( QString( mp[2] ), 0 );
             sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop3" ) ) {
-            strcpy( mp3, mnt );
-            QString cmd = QString( "umount %1;losetup -d /dev/loop3" ).arg( QString( mp3 ), 0 );
+            strcpy( mp[3], mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop3" ).arg( QString( mp[3] ), 0 );
             sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop4" ) ) {
-            strcpy( mp4, mnt );
-            QString cmd = QString( "umount %1;losetup -d /dev/loop4" ).arg( QString( mp4 ), 0 );
+            strcpy( mp[4], mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop4" ).arg( QString( mp[4] ), 0 );
             sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop5" ) ) {
-            strcpy( mp5, mnt );
-            QString cmd = QString( "umount %1;losetup -d /dev/loop5" ).arg( QString( mp5 ), 0 );
+            strcpy( mp[5], mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop5" ).arg( QString( mp[5] ), 0 );
             sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop6" ) ) {
-            strcpy( mp6, mnt );
-            QString cmd = QString( "umount %1;losetup -d /dev/loop6" ).arg( QString( mp6 ), 0 );
+            strcpy( mp[6], mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop6" ).arg( QString( mp[6] ), 0 );
             sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop7" ) ) {
-            strcpy( mp7, mnt );
-            QString cmd = QString( "umount %1;losetup -d /dev/loop7" ).arg( QString( mp7 ), 0 );
+            strcpy( mp[7], mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop7" ).arg( QString( mp[7] ), 0 );
             sysScript( cmd.ascii() );
         } else if ( !strcmp( dev, "/dev/loop8" ) ) {
-            strcpy( mp8, mnt );
-            QString cmd = QString( "umount %1;losetup -d /dev/loop8" ).arg( QString( mp8 ), 0 );
+            strcpy( mp[8], mnt );
+            QString cmd = QString( "umount %1;losetup -d /dev/loop8" ).arg( QString( mp[8] ), 0 );
             sysScript( cmd.ascii() );
         }
     }
@@ -834,7 +840,7 @@ void ServerApplication::usbChange( const QString &msg )
     // Vendor @0x46a494: the banner prints the raw message + the vendor's
     // own signature (their debug style — same as showBattery/etc.).
     printf( "#####%s####%s#######\n", msg.ascii(),
-            "void ServerApplication::usbChange(const QString&)" );
+            __PRETTY_FUNCTION__ );
 
     QString cmd = " ";    // vendor local_84 — the script accumulator
 
@@ -842,69 +848,7 @@ void ServerApplication::usbChange( const QString &msg )
     // branches on the negation (operator== @ the entry compare); the
     // `!=` spelling would call operator!=, which Qt 2.3 has only out of
     // line — the == form reproduces the vendor's single compare.
-    if ( !( msg.upper() == "CABLE-ADD" ) ) {
-        // ---------- CABLE-REMOVE / POWER-* ----------
-        if ( msg.upper() == "CABLE-REMOVE" && m_np1000Slot6c == 0 ) {
-            ChargeWidget::instance()->reject();
-
-            char udcBuf[30];              // vendor acStack_78
-            FILE *f = fopen( "/proc/jz/mmc", "r" );
-            if ( f ) { fscanf( f, "%s", udcBuf ); fclose( f ); }
-
-            // The vendor builds a read-only option string here but NEVER
-            // uses it downstream in this branch (dead code — reproduced).
-            QString roOpt = " ";          // vendor local_80
-            char wpBuf[34];               // vendor acStack_5a
-            f = fopen( "/proc/jz/mmcwp", "r" );
-            if ( !f ) {
-                roOpt = "  ";
-            } else {
-                fscanf( f, "%s", wpBuf );
-                fclose( f );
-                if ( strstr( wpBuf, "RW" ) )
-                    roOpt = "  ";
-                else if ( strstr( wpBuf, "RO" ) )
-                    roOpt = " -r ";
-            }
-
-            QString disk = Global::Np1000_mmc_fat_check();
-
-            if ( !strstr( udcBuf, "INSERT" ) ) {
-                sysScript( "rmmod g_file_storage; \t\t\t   rmmod jz4740_udc " );
-                if ( !deviceMounted( "/dev/ssfdc1" ) )
-                    sysScript( " mount -t vfat -o codepage=936,iocharset=cp936 /dev/ssfdc1 /mnt/UsrDisk " );
-                else
-                    sysScript( " mount -o remount /mnt/UsrDisk  " );
-            } else {
-                sysScript( "rmmod g_file_storage; \t\t\t   rmmod jz4740_udc  " );
-                if ( !deviceMounted( "/dev/mmcblk0" ) ) {
-                    if ( disk != "" ) {
-                        QString s = QString::fromLatin1(
-                            " mount -t vfat -o codepage=936,iocharset=cp936 ", -1 );
-                        s += disk;
-                        QString s2 = s;
-                        s2 += QString::fromLatin1( " /mnt/mmc ", -1 );
-                        sysScript( s2.latin1() );
-                    }
-                } else {
-                    sysScript( " mount -o remount /mnt/mmc  " );
-                }
-                if ( !deviceMounted( "/dev/ssfdc1" ) )
-                    sysScript( " mount -t vfat -o codepage=936,iocharset=cp936 /dev/ssfdc1 /mnt/UsrDisk " );
-                else
-                    sysScript( " mount -o remount /mnt/UsrDisk  " );
-            }
-            if ( m_usbDlg1 ) { delete m_usbDlg1; m_usbDlg1 = 0; }
-        }
-        else if ( msg.upper() == "POWER-ADD" ) {
-            // The vendor branch is EMPTY — nothing happens.
-        }
-        else if ( msg.upper() == "POWER-REMOVE" ) {
-            ChargeWidget::instance()->reject();
-            if ( m_usbDlg1 ) { delete m_usbDlg1; m_usbDlg1 = 0; }
-        }
-    }
-    else {
+    if ( msg.upper() == "CABLE-ADD" ) {
         // ---------- CABLE-ADD ----------
         // Gate: skip everything while the ChargeWidget dialog is visible
         // (widget_state bit 2 — the apmTimeout/powerChange pattern).
@@ -975,25 +919,21 @@ void ServerApplication::usbChange( const QString &msg )
                 else if ( strstr( wpBuf, "RO" ) )
                     roOpt = " ro=0,1 ";
             }
-            char udcBuf2[34];         // vendor re-reads /proc/jz/mmc
             f = fopen( "/proc/jz/mmc", "r" );
-            if ( f ) { fscanf( f, "%s", udcBuf2 ); fclose( f ); }
+            if ( f ) { fscanf( f, "%s", udcBuf ); fclose( f ); }
             /* vendor: cmd = " " is assigned in each arm after the INSERT
                test (the found&&mmcblk0b arm loads " " in a bnez delay slot) */
-            if ( !strstr( udcBuf2, "INSERT" ) || !mmcblk0b ) {
-                cmd = " ";
-                if ( ssfdc1 )
-                    cmd += "kill -9 `fuser -m  /mnt/UsrDisk ` ; ";
-                cmd += " killall -9  nflash dc dv  sfcplayer  gbcplayer nesplayer  driller  bomberclone mame;  \t\t\t   umount -f /mnt/UsrDisk; \t\t\t   modprobe jz4740_udc udc_debug=0; \t\t\t   modprobe g_file_storage file=/dev/ssfdc1 ";
-            } else {
+            if ( strstr( udcBuf, "INSERT" ) && mmcblk0b ) {
                 cmd = " ";
                 cmd += " kill -9 `fuser  -m /mnt/mmc `; ";
                 if ( ssfdc1 )
                     cmd += " kill -9 `fuser  -m /mnt/UsrDisk`; ";
-                QString big = QString::fromLatin1(
-                    "killall -9  nflash dc dv  sfcplayer gbcplayer nesplayer driller  bomberclone  mame;  \t\t\t   umount -f /mnt/mmc;  \t\t\t   umount -f /mnt/UsrDisk;  \t\t\t   modprobe jz4740_udc udc_debug=0;  \t\t\t   modprobe g_file_storage file=/dev/ssfdc1,/dev/mmcblk0 ", -1 );
-                big += roOpt;
-                cmd += big;
+                cmd += "killall -9  nflash dc dv  sfcplayer gbcplayer nesplayer driller  bomberclone  mame;  \t\t\t   umount -f /mnt/mmc;  \t\t\t   umount -f /mnt/UsrDisk;  \t\t\t   modprobe jz4740_udc udc_debug=0;  \t\t\t   modprobe g_file_storage file=/dev/ssfdc1,/dev/mmcblk0 " + roOpt;
+            } else {
+                cmd = " ";
+                if ( ssfdc1 )
+                    cmd += "kill -9 `fuser -m  /mnt/UsrDisk ` ; ";
+                cmd += " killall -9  nflash dc dv  sfcplayer  gbcplayer nesplayer  driller  bomberclone mame;  \t\t\t   umount -f /mnt/UsrDisk; \t\t\t   modprobe jz4740_udc udc_debug=0; \t\t\t   modprobe g_file_storage file=/dev/ssfdc1 ";
             }
             sysScript( cmd.latin1() );
             if ( !m_usbDlg1 ) {
@@ -1001,6 +941,64 @@ void ServerApplication::usbChange( const QString &msg )
                 m_usbDlg1->exec();
                 np1300_mount_check();
             }
+        }
+    }
+    else {
+        // ---------- CABLE-REMOVE / POWER-* ----------
+        if ( msg.upper() == "CABLE-REMOVE" && m_np1000Slot6c == 0 ) {
+            ChargeWidget::instance()->reject();
+
+            char udcBuf[30];              // vendor acStack_78
+            FILE *f = fopen( "/proc/jz/mmc", "r" );
+            if ( f ) { fscanf( f, "%s", udcBuf ); fclose( f ); }
+
+            // The vendor builds a read-only option string here but NEVER
+            // uses it downstream in this branch (dead code — reproduced).
+            QString roOpt = " ";          // vendor local_80
+            char wpBuf[34];               // vendor acStack_5a
+            f = fopen( "/proc/jz/mmcwp", "r" );
+            if ( !f ) {
+                roOpt = "  ";
+            } else {
+                fscanf( f, "%s", wpBuf );
+                fclose( f );
+                if ( strstr( wpBuf, "RW" ) )
+                    roOpt = "  ";
+                else if ( strstr( wpBuf, "RO" ) )
+                    roOpt = " -r ";
+            }
+
+            QString disk = Global::Np1000_mmc_fat_check();
+
+            if ( !strstr( udcBuf, "INSERT" ) ) {
+                sysScript( "rmmod g_file_storage; \t\t\t   rmmod jz4740_udc " );
+                if ( !deviceMounted( "/dev/ssfdc1" ) )
+                    sysScript( " mount -t vfat -o codepage=936,iocharset=cp936 /dev/ssfdc1 /mnt/UsrDisk " );
+                else
+                    sysScript( " mount -o remount /mnt/UsrDisk  " );
+            } else {
+                sysScript( "rmmod g_file_storage; \t\t\t   rmmod jz4740_udc  " );
+                if ( !deviceMounted( "/dev/mmcblk0" ) ) {
+                    if ( disk != "" ) {
+                        sysScript( ( " mount -t vfat -o codepage=936,iocharset=cp936 " +
+                                     disk + " /mnt/mmc " ).latin1() );
+                    }
+                } else {
+                    sysScript( " mount -o remount /mnt/mmc  " );
+                }
+                if ( !deviceMounted( "/dev/ssfdc1" ) )
+                    sysScript( " mount -t vfat -o codepage=936,iocharset=cp936 /dev/ssfdc1 /mnt/UsrDisk " );
+                else
+                    sysScript( " mount -o remount /mnt/UsrDisk  " );
+            }
+            if ( m_usbDlg1 ) { delete m_usbDlg1; m_usbDlg1 = 0; }
+        }
+        else if ( msg.upper() == "POWER-ADD" ) {
+            // The vendor branch is EMPTY — nothing happens.
+        }
+        else if ( msg.upper() == "POWER-REMOVE" ) {
+            ChargeWidget::instance()->reject();
+            if ( m_usbDlg1 ) { delete m_usbDlg1; m_usbDlg1 = 0; }
         }
     }
 
@@ -1074,15 +1072,15 @@ void ServerApplication::usbChange( const QString &msg )
 void ServerApplication::powerChange( const QString &msg )
 {
     printf( "#####%s####%s#######\n", msg.ascii(),
-            "void ServerApplication::powerChange(const QString&)" );
+            __PRETTY_FUNCTION__ );
 
     // Gates — the vendor reads qApp+0x68/0x64 (this==qApp: the two usb
     // dialog members); skip while either dialog is visible. Read through
     // qApp as the vendor does (2026-12-18; was this->).
     ServerApplication *sa = static_cast<ServerApplication*>( qApp );
-    if ( sa->m_usbMsgBox && sa->m_usbMsgBox->testWState( 4 ) )
+    if ( dlgVisible( sa->m_usbMsgBox ) )
         return;
-    if ( sa->m_usbDlg1 && sa->m_usbDlg1->testWState( 4 ) )
+    if ( dlgVisible( (QWidget*)sa->m_usbDlg1 ) )
         return;
 
     QString cmd = " ";   // vendor local_100 — dead accumulator (never appended)
@@ -1090,23 +1088,20 @@ void ServerApplication::powerChange( const QString &msg )
     m_np1000Flag3 = TRUE;    // vendor: this+0x9c |= 8 — the tail checks it
 
     if ( msg.lower() == "poweroff" ) {
-        if ( !udcInserted() ) {
+        if ( udcInserted() ) {
+            powerChange( "suspend" );   // the vendor recurses with "suspend"
+        } else {
             NMQPowerOff *w = new NMQPowerOff( 0, "qpf", TRUE, 0 );
             Global::OpenLEDLight_Cycle( 1 );
             w->exec();
-        } else {
-            powerChange( "suspend" );   // the vendor recurses with "suspend"
         }
-        return;
     }
-
-    if ( msg.lower() == "suspend" ) {
-        if ( ChargeWidget::instance()->testWState( 4 ) ) {
+    else if ( msg.lower() == "suspend" ) {
+        if ( ChargeWidget::instance()->isVisible() ) {
             // vtable[101] = QDialog::accept (friend); instance() is called
             // again here, as in the vendor (0x469478).
             ChargeWidget::instance()->accept();
-            return;
-        }
+        } else {
         NMTurnonDisplay *tnd = NMTurnonDisplay::instance( FALSE );
         // The vendor derefs without a null check — reproduced.
         if ( tnd->m_np1000Busy || s_np1000SuspendFlag )
@@ -1118,24 +1113,19 @@ void ServerApplication::powerChange( const QString &msg )
         bool rtcEnabled = false;     // vendor local_48
         bool done = false;           // vendor bVar1
         bool firstPass = true;       // vendor local_44
-        bool simple = udcInserted(); // vendor: check() picks the path
-        for ( ;; ) {
-            if ( simple ) {
-                // ---------- simple path (cable present at entry) ----------
-                if ( B_IS_SXC_DESKTOP_SOUND_OPENG ) {
-                    DestroyPlayWAVfast();
-                    sysScript( "echo 0 > /proc/jz/amp" );
-                    B_IS_SXC_DESKTOP_SOUND_OPENG = 0;
-                }
-                sysScript( "np1kill ap" );
-                sysScript( "rmmod g_file_storage;rmmod jz4740_udc" );
-                if ( ChargeWidget::instance()->exec() == 1 ) {
-                    done = true;
-                    break;           // -> tailCheck
-                }
-                simple = false;      // vendor: goto the big loop
-                continue;
+        if ( udcInserted() ) {
+            // ---------- cable present at entry ----------
+            if ( B_IS_SXC_DESKTOP_SOUND_OPENG ) {
+                DestroyPlayWAVfast();
+                sysScript( "echo 0 > /proc/jz/amp" );
+                B_IS_SXC_DESKTOP_SOUND_OPENG = 0;
             }
+            sysScript( "np1kill ap" );
+            sysScript( "rmmod g_file_storage;rmmod jz4740_udc" );
+            if ( ChargeWidget::instance()->exec() == 1 )
+                done = true;
+        }
+        while ( !done ) {
             // ---------- the big suspend/resume loop ----------
             if ( B_IS_SXC_DESKTOP_SOUND_OPENG ) {
                 DestroyPlayWAVfast();
@@ -1213,22 +1203,16 @@ void ServerApplication::powerChange( const QString &msg )
                 break;
             firstPass = false;
         }   // ~config, ~env here (vendor: 296/298 continue, 300/301 exit)
-        if ( rtcEnabled ) {
-            sysScript( "/sbin/noah_net_power_manager.sh resume " );
-            goto commonTail;    // the vendor falls past the tailCheck
-        }
-        // else: done stays false -> tailCheck
-        // tailCheck (vendor LAB_0046a160):
-        if ( m_np1000Flag3 )
+        if ( !rtcEnabled && m_np1000Flag3 )
             NMTurnonDisplay::instance( FALSE )->exec();
         if ( !done )
             sysScript( "/sbin/noah_net_power_manager.sh resume " );
-    commonTail:
         QCopEnvelope( "QPE/System", "resetWifiStatus()" );   // dtor sends
         sysScript( "/sbin/noah_net_service_manager.sh  start_net_service telnetd" );
         puts( "======================== resume end!!! =========== " );
         if ( s_blackWidget ) { delete s_blackWidget; s_blackWidget = 0; }
         s_np1000SuspendFlag = 0;
+        }
     }
     else if ( msg.lower() == "resume" ) {
         puts( "======================= hotplug -> resume ==== " );
@@ -1279,8 +1263,8 @@ void ServerApplication::setListenModel(bool on)
             QCopEnvelope e2( "QPE/System", "setScreenSaverInterval(int)" );
             e2 << -1;
         }
-        iTmpDim      = -1;
         iTmpLightOff = -1;
+        iTmpDim      = -1;
     }
 }
 
@@ -1864,7 +1848,7 @@ int ServerApplication::exec()
     return QPEApplication::exec();
 }
 
-#include "serverapp.moc"
-// np1000 vendor: NMQPowerOff's moc code is part of this unit (after
-// DesktopPowerAlerter's, in the vendor static initializer order).
+// np1000 vendor: NMQPowerOff's moc code is part of this unit, ahead of
+// DesktopPowerAlerter's (order of the two metaObj variables in the vendor's .bss).
 #include "moc_nmqpoweroff.cpp"
+#include "serverapp.moc"

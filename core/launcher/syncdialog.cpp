@@ -109,10 +109,10 @@ void SyncDialog::timerEvent( QTimerEvent * )
     }
 
     hideDot = FALSE;
-    repaint( ox+path[nextPt].x()-dot.width()/2, oy+path[nextPt].y()-dot.height()/2,
+    repaint( ox+path.at(nextPt).x()-dot.width()/2, oy+path.at(nextPt).y()-dot.height()/2,
 	    dot.width(), dot.height() );
     hideDot = TRUE;
-    repaint( ox+path[oldPt].x()-dot.width()/2, oy+path[oldPt].y()-dot.height()/2,
+    repaint( ox+path.at(oldPt).x()-dot.width()/2, oy+path.at(oldPt).y()-dot.height()/2,
 	    dot.width(), dot.height() );
 }
 

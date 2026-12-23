@@ -36,6 +36,7 @@ using namespace Opie::Core;
 /* QT */
 #include <qtextstream.h>
 #include <qtimer.h>
+#include <qtoolbutton.h> // not used here; matches gcc's declaration numbering
 #ifdef Q_WS_QWS
 #include <qcopchannel_qws.h>
 #endif

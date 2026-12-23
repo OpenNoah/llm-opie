@@ -64,12 +64,7 @@ const int AppLauncher::RAISE_TIMEOUT_MS = 5000;
 
 static AppLauncher* appLauncherPtr;
 
-// np1000 vendor (add53): me() @0x432b68 — the singleton accessor
-// (vendor reads the BSS global at g+0x38b0 = appLauncherPtr).
-AppLauncher *AppLauncher::me()
-{
-    return appLauncherPtr;
-}
+
 
 const int appStopEventID = 1290;
 
@@ -86,34 +81,50 @@ private:
     int mPid, mStatus;
 };
 
-AppLauncher::AppLauncher(QObject *parent, const char *name)
-    : QObject(parent, name), qlPid(0), qlReady(FALSE),
-      appKillerBox(0)
+// Used only by Win32
+void AppLauncher::processExited()
 {
-    connect(qwsServer, SIGNAL(newChannel(const QString&)), this, SLOT(newQcopChannel(const QString&)));
-    connect(qwsServer, SIGNAL(removedChannel(const QString&)), this, SLOT(removedQcopChannel(const QString&)));
-    QCopChannel* channel = new QCopChannel( "QPE/System", this );
-    connect( channel, SIGNAL(received(const QCString&,const QByteArray&)),
-	     this, SLOT(received(const QCString&,const QByteArray&)) );
+#ifdef Q_OS_WIN32
+    odebug << "AppLauncher::processExited()" << oendl;
+    bool found = FALSE;
+    QProcess *proc = (QProcess *) sender();
+    if (!proc){
+    odebug << "Interanl error NULL proc" << oendl;
+	return;
+    }
 
-    channel = new QCopChannel( "QPE/Server", this );
-    connect( channel, SIGNAL(received(const QCString&,const QByteArray&)),
-	     this, SLOT(received(const QCString&,const QByteArray&)) );
+    QString appName = proc->arguments()[0];
+    odebug << "Removing application " << appName << "" << oendl;
+    runningAppsProc.remove(proc);
 
-#ifndef Q_OS_WIN32
-    signal(SIGCHLD, signalHandler);
-#else
-    runningAppsProc.setAutoDelete( TRUE );
+    QMap<QString,int>::Iterator hbit = waitingHeartbeat.find(appName);
+    if ( hbit != waitingHeartbeat.end() ) {
+	killTimer( *hbit );
+	waitingHeartbeat.remove( hbit );
+    }
+    if ( appName == appKillerName ) {
+	appKillerName = QString::null;
+	delete appKillerBox;
+	appKillerBox = 0;
+    }
+
+    // Search for the app to find its PID
+    QMap<int, QString>::Iterator it;
+    for (it = runningApps.begin(); it!= runningApps.end(); ++it){
+	if (it.data() == appName){
+	    found = TRUE;
+	    break;
+	}
+    }
+
+    if (found){
+	emit terminated(it.key(), it.data());
+	runningApps.remove(it.key());
+    }else{
+    odebug << "Internal error application " << appName << " not listed as running" << oendl;
+    }
+
 #endif
-    QString tmp = qApp->argv()[0];
-    int pos = tmp.findRev('/');
-    if ( pos > -1 )
-	tmp = tmp.mid(++pos);
-    runningApps[::getpid()] = tmp;
-
-    appLauncherPtr = this;
-
-    QTimer::singleShot( 1000, this, SLOT(createQuickLauncher()) );
 }
 
 AppLauncher::~AppLauncher()
@@ -160,6 +171,36 @@ void AppLauncher::removedQcopChannel(const QString& channelName)
 	QCopEnvelope e("QPE/System", "removedChannel(QString)");
 	e << channelName;
     }
+}
+
+AppLauncher::AppLauncher(QObject *parent, const char *name)
+    : QObject(parent, name), qlPid(0), qlReady(FALSE),
+      appKillerBox(0)
+{
+    connect(qwsServer, SIGNAL(newChannel(const QString&)), this, SLOT(newQcopChannel(const QString&)));
+    connect(qwsServer, SIGNAL(removedChannel(const QString&)), this, SLOT(removedQcopChannel(const QString&)));
+    QCopChannel* channel = new QCopChannel( "QPE/System", this );
+    connect( channel, SIGNAL(received(const QCString&,const QByteArray&)),
+	     this, SLOT(received(const QCString&,const QByteArray&)) );
+
+    channel = new QCopChannel( "QPE/Server", this );
+    connect( channel, SIGNAL(received(const QCString&,const QByteArray&)),
+	     this, SLOT(received(const QCString&,const QByteArray&)) );
+
+#ifndef Q_OS_WIN32
+    signal(SIGCHLD, signalHandler);
+#else
+    runningAppsProc.setAutoDelete( TRUE );
+#endif
+    QString tmp = qApp->argv()[0];
+    int pos = tmp.findRev('/');
+    if ( pos > -1 )
+	tmp = tmp.mid(++pos);
+    runningApps[::getpid()] = tmp;
+
+    appLauncherPtr = this;
+
+    QTimer::singleShot( 1000, this, SLOT(createQuickLauncher()) );
 }
 
 void AppLauncher::received(const QCString& msg, const QByteArray& data)
@@ -226,13 +267,9 @@ void AppLauncher::received(const QCString& msg, const QByteArray& data)
 		}
 		bool alreadyRunning = isRunning( appName );
 		if ( execute(appName, QString::null) ) {
-		    // np1000 vendor (add104 RE, received @0x43c75c): the heartbeat
-		    // timer is ALWAYS 2000 ms. The vendor tests the isRunning() bool
-		    // against -5000 (never true) and picks 2000 otherwise. The old
-		    // expression `RAISE_TIMEOUT_MS + alreadyRunning ? 2000 : 0` only
-		    // reached 2000 by accident of its precedence; write the constant.
-		    (void)alreadyRunning;
-		    int id = startTimer( 2000 );
+		    // Upstream's precedence slip, kept by the vendor (@0x43c75c tests
+		    // the sum RAISE_TIMEOUT_MS + alreadyRunning): always 2000 ms.
+		    int id = startTimer(RAISE_TIMEOUT_MS + alreadyRunning?2000:0);
 		    waitingHeartbeat.insert( appName, id );
 		}
 	    }
@@ -264,6 +301,160 @@ void AppLauncher::received(const QCString& msg, const QByteArray& data)
     }
 }
 
+// np1000 vendor (add63 RE): xxExecute @0x43a9dc — a byte-copy of
+// execute() with three deltas (call/string set diffs vs the vendor
+// execute decomp @0x438c98):
+//  1. the GBK entry marker printf("xxExecute: ##%s#\n", ...) (.rodata
+//     @0x8a89f) replacing the owarn line;
+//  2. the command line splits on "######" instead of "  *" — the
+//     Launcher::systemMessage nmExecuteAppByFileName case builds the
+//     "%1######%2" command (tr) and Global::xxExecute QCops it here;
+//  3. the argv conversion: codecForName("gbk")->fromUnicode(list[j])
+//     INSTEAD OF list[j].utf8() — args reach execv as GBK bytes, not
+//     UTF-8. (codecForName is re-run per iteration in the vendor codegen
+//     — the source form below reproduces that.)
+// Dispatched by AppLauncher::received for "xxExecute(QString)".
+bool AppLauncher::xxExecute(const QString &c, const QString &docParam, bool noRaise)
+{
+    // np1000 vendor (add63 RE): the GBK entry marker (first emitted
+    // statement @0x43a9f0; see exappExecute for the owarn note).
+    printf( "xxExecute: ##%s#\n",
+            QTextCodec::codecForName( "gbk" )->fromUnicode( c ).data() );
+    // Convert the command line in to a list of arguments
+    QStringList list = QStringList::split(QRegExp("######"),c);
+    QStringList arglist = QStringList::split(QRegExp("  *"),docParam);
+    for ( QStringList::Iterator it = arglist.begin(); it != arglist.end(); ++it )
+        list.append( *it );
+
+    QString appName = list[0];
+    if ( isRunning(appName) ) {
+	QCString channel = "QPE/Application/";
+	channel += appName.latin1();
+
+	// Need to lock it to avoid race conditions with QPEApplication::processQCopFile
+        QFile f(QString::fromLatin1("/tmp/qcop-msg-") + appName);
+	if ( !noRaise && f.open(IO_WriteOnly | IO_Append) ) {
+#ifndef Q_OS_WIN32
+	    flock(f.handle(), LOCK_EX);
+#endif
+
+	    QDataStream ds(&f);
+	    QByteArray b;
+	    QDataStream bstream(b, IO_WriteOnly);
+	    if ( !f.size() ) {
+		ds << channel << QCString("raise()") << b;
+		if ( !waitingHeartbeat.contains( appName ) && appKillerName != appName ) {
+		    int id = startTimer(RAISE_TIMEOUT_MS);
+		    waitingHeartbeat.insert( appName, id );
+		}
+	    }
+	    if ( !docParam.isEmpty() ) {
+		bstream << docParam;
+		ds << channel << QCString("setDocument(QString)") << b;
+	    }
+
+	    f.flush();
+#ifndef Q_OS_WIN32
+	    flock(f.handle(), LOCK_UN);
+#endif
+	    f.close();
+	}
+	if ( QCopChannel::isRegistered(channel) ) // avoid unnecessary warnings
+	    QCopChannel::send(channel,"QPEProcessQCop()");
+
+	return TRUE;
+    }
+
+#ifdef QT_NO_QWS_MULTIPROCESS
+    QMessageBox::warning( 0, tr("Error"), tr("<qt>Could not find the application %1</qt>").arg(c),
+	tr("OK"), 0, 0, 0, 1 );
+#else
+
+    QStrList slist;
+    unsigned j;
+    for ( j = 0; j < list.count(); j++ )
+		slist.append( QTextCodec::codecForName( "gbk" )->fromUnicode( list[j] ) );
+
+    const char **args = new const char *[slist.count() + 1];
+    for ( j = 0; j < slist.count(); j++ )
+	args[j] = slist.at(j);
+    args[j] = NULL;
+
+#ifndef Q_OS_WIN32
+#ifdef Q_OS_MACX
+    if ( qlPid && qlReady && QFile::exists( QPEApplication::qpeDir()+"plugins/application/lib"+args[0] + ".dylib" ) ) {
+#else
+    if ( qlPid && qlReady && QFile::exists( QPEApplication::qpeDir()+"plugins/application/lib"+args[0] + ".so" ) ) {
+#endif /* Q_OS_MACX */
+    odebug << "Quick launching: " << args[0] << "" << oendl;
+	if ( getuid() == 0 )
+	    setpriority( PRIO_PROCESS, qlPid, 0 );
+	QCString qlch("QPE/QuickLauncher-");
+	qlch += QString::number(qlPid);
+	QCopEnvelope env( qlch, "execute(QStrList)" );
+	env << slist;
+	runningApps[qlPid] = QString(args[0]);
+	emit launched(qlPid, QString(args[0]));
+	// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
+	// application name (args[0]), not the unnamed busy().
+	QCopEnvelope e("QPE/System", "busy(QString)");
+	e << QString( args[0] );
+	qlPid = 0;
+	qlReady = FALSE;
+	QTimer::singleShot( getuid() == 0 ? 800 : 1500, this, SLOT(createQuickLauncher()) );
+    } else {
+	int pid = ::vfork();
+	if ( !pid ) {
+	    for ( int fd = 3; fd < 100; fd++ )
+		::close( fd );
+	    ::setpgid( ::getpid(), ::getppid() );
+	    // Try bindir first, so that foo/bar works too
+	    ::execv( QPEApplication::qpeDir()+"bin/"+args[0], (char * const *)args );
+	    ::execvp( args[0], (char * const *)args );
+	    _exit( -1 );
+	}
+
+	runningApps[pid] = QString(args[0]);
+	emit launched(pid, QString(args[0]));
+	// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
+	// application name (args[0]), not the unnamed busy().
+	QCopEnvelope e("QPE/System", "busy(QString)");
+	e << QString( args[0] );
+    }
+#else
+    QProcess *proc = new QProcess(this);
+    if (proc){
+	for (int i=0; i < slist.count(); i++)
+	    proc->addArgument(args[i]);
+	connect(proc, SIGNAL(processExited()), this, SLOT(processExited()));
+	if (!proc->start()){
+        odebug << "Unable to start application " << args[0] << "" << oendl;
+	}else{
+	    PROCESS_INFORMATION *procInfo = (PROCESS_INFORMATION *)proc->processIdentifier();
+	    if (procInfo){
+		DWORD pid = procInfo->dwProcessId;
+		runningApps[pid] = QString(args[0]);
+		runningAppsProc.append(proc);
+		emit launched(pid, QString(args[0]));
+		// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
+	// application name (args[0]), not the unnamed busy().
+	QCopEnvelope e("QPE/System", "busy(QString)");
+	e << QString( args[0] );
+	    }else{
+        odebug << "Unable to read process inforation #1 for " << args[0] << "" << oendl;
+	    }
+	}
+    }else{
+    odebug << "Unable to create process for application " << args[0] << "" << oendl;
+	return FALSE;
+    }
+#endif
+#endif //QT_NO_QWS_MULTIPROCESS
+
+    delete [] args;
+    return TRUE;
+}
+
 void AppLauncher::signalHandler(int)
 {
 #ifndef Q_OS_WIN32
@@ -288,6 +479,56 @@ bool AppLauncher::event(QEvent *e)
     }
 
     return QObject::event(e);
+}
+
+bool AppLauncher::executeBuiltin(const QString &c, const QString &document)
+{
+    Global::Command* builtin = OGlobal::builtinCommands();
+    QGuardedPtr<QWidget> *running = OGlobal::builtinRunning();
+
+    // np1000 vendor (add92 RE, executeBuiltin @0x433384, 0x648 vs the
+    // tree's 0x5f8): the vendor calls Global::terminateBuiltin("calibrate")
+    // UNCONDITIONALLY at the top — after the two accessors, before the
+    // builtin loop (decomp: QString("calibrate") @0x... + terminateBuiltin
+    // + ~QString, the +3 calls / +80 bytes the tree lacked). The string
+    // "calibrate" is the vendor's -0x675c rodata literal. Global::
+    // terminateBuiltin (global.h:67, imported U in qpe; OGlobal has no
+    // terminateBuiltin) — the same call server.cpp:248 + serverapp.cpp:
+    // 1408 make.
+    Global::terminateBuiltin("calibrate"); // No tr
+
+    // Attempt to execute the app using a builtin class for the app
+    if (builtin) {
+	for (int i = 0; builtin[i].file; i++) {
+	    if ( builtin[i].file == c ) {
+		if ( running[i] ) {
+		    if ( !document.isNull() && builtin[i].documentary )
+			Global::setDocument(running[i], document);
+		    running[i]->raise();
+		    running[i]->show();
+		    running[i]->setActiveWindow();
+		} else {
+		    running[i] = builtin[i].func( builtin[i].maximized );
+		}
+#ifndef QT_NO_COP
+		QCopEnvelope e("QPE/System", "notBusy(QString)" );
+		e << c; // that was quick ;-)
+#endif
+		return TRUE;
+	    }
+	}
+    }
+
+    // Convert the command line in to a list of arguments
+    QStringList list = QStringList::split(QRegExp("  *"),c);
+    QString ap=list[0];
+
+    if ( ap == "suspend" ) { // No tr
+	QWSServer::processKeyEvent( 0xffff, Qt::Key_F34, FALSE, TRUE, FALSE );
+	return TRUE;
+    }
+
+    return FALSE;
 }
 
 void AppLauncher::timerEvent( QTimerEvent *e )
@@ -464,6 +705,7 @@ void AppLauncher::sigStopped(int sigPid, int sigStatus)
 		// terminated() then goto LAB_00434e9c), and the string
 		// "Re executing obmitted for" is ABSENT from the vendor .rodata.
 		// owarn = odWarning() is UNGATED (odebug.h:64).
+		odebug << "Re executing obmitted for " << appName << "" << oendl;
 //		execute( appName, QString::null );
 		return;
 	    }
@@ -524,56 +766,6 @@ bool AppLauncher::isRunning(const QString &app)
 	    }
 	    return TRUE;
 	}
-    }
-
-    return FALSE;
-}
-
-bool AppLauncher::executeBuiltin(const QString &c, const QString &document)
-{
-    Global::Command* builtin = OGlobal::builtinCommands();
-    QGuardedPtr<QWidget> *running = OGlobal::builtinRunning();
-
-    // np1000 vendor (add92 RE, executeBuiltin @0x433384, 0x648 vs the
-    // tree's 0x5f8): the vendor calls Global::terminateBuiltin("calibrate")
-    // UNCONDITIONALLY at the top — after the two accessors, before the
-    // builtin loop (decomp: QString("calibrate") @0x... + terminateBuiltin
-    // + ~QString, the +3 calls / +80 bytes the tree lacked). The string
-    // "calibrate" is the vendor's -0x675c rodata literal. Global::
-    // terminateBuiltin (global.h:67, imported U in qpe; OGlobal has no
-    // terminateBuiltin) — the same call server.cpp:248 + serverapp.cpp:
-    // 1408 make.
-    Global::terminateBuiltin("calibrate"); // No tr
-
-    // Attempt to execute the app using a builtin class for the app
-    if (builtin) {
-	for (int i = 0; builtin[i].file; i++) {
-	    if ( builtin[i].file == c ) {
-		if ( running[i] ) {
-		    if ( !document.isNull() && builtin[i].documentary )
-			Global::setDocument(running[i], document);
-		    running[i]->raise();
-		    running[i]->show();
-		    running[i]->setActiveWindow();
-		} else {
-		    running[i] = builtin[i].func( builtin[i].maximized );
-		}
-#ifndef QT_NO_COP
-		QCopEnvelope e("QPE/System", "notBusy(QString)" );
-		e << c; // that was quick ;-)
-#endif
-		return TRUE;
-	    }
-	}
-    }
-
-    // Convert the command line in to a list of arguments
-    QStringList list = QStringList::split(QRegExp("  *"),c);
-    QString ap=list[0];
-
-    if ( ap == "suspend" ) { // No tr
-	QWSServer::processKeyEvent( 0xffff, Qt::Key_F34, FALSE, TRUE, FALSE );
-	return TRUE;
     }
 
     return FALSE;
@@ -723,159 +915,12 @@ bool AppLauncher::execute(const QString &c, const QString &docParam, bool noRais
     delete [] args;
     return TRUE;
 }
-
-// np1000 vendor (add63 RE): xxExecute @0x43a9dc — a byte-copy of
-// execute() with three deltas (call/string set diffs vs the vendor
-// execute decomp @0x438c98):
-//  1. the GBK entry marker printf("xxExecute: ##%s#\n", ...) (.rodata
-//     @0x8a89f) replacing the owarn line;
-//  2. the command line splits on "######" instead of "  *" — the
-//     Launcher::systemMessage nmExecuteAppByFileName case builds the
-//     "%1######%2" command (tr) and Global::xxExecute QCops it here;
-//  3. the argv conversion: codecForName("gbk")->fromUnicode(list[j])
-//     INSTEAD OF list[j].utf8() — args reach execv as GBK bytes, not
-//     UTF-8. (codecForName is re-run per iteration in the vendor codegen
-//     — the source form below reproduces that.)
-// Dispatched by AppLauncher::received for "xxExecute(QString)".
-bool AppLauncher::xxExecute(const QString &c, const QString &docParam, bool noRaise)
+// np1000 vendor (add53): me() @0x432b68 — the singleton accessor
+// (vendor reads the BSS global at g+0x38b0 = appLauncherPtr).
+AppLauncher *AppLauncher::me()
 {
-    // np1000 vendor (add63 RE): the GBK entry marker (first emitted
-    // statement @0x43a9f0; see exappExecute for the owarn note).
-    printf( "xxExecute: ##%s#\n",
-            QTextCodec::codecForName( "gbk" )->fromUnicode( c ).data() );
-    // Convert the command line in to a list of arguments
-    QStringList list = QStringList::split(QRegExp("######"),c);
-    QStringList arglist = QStringList::split(QRegExp("  *"),docParam);
-    for ( QStringList::Iterator it = arglist.begin(); it != arglist.end(); ++it )
-        list.append( *it );
-
-    QString appName = list[0];
-    if ( isRunning(appName) ) {
-	QCString channel = "QPE/Application/";
-	channel += appName.latin1();
-
-	// Need to lock it to avoid race conditions with QPEApplication::processQCopFile
-        QFile f(QString::fromLatin1("/tmp/qcop-msg-") + appName);
-	if ( !noRaise && f.open(IO_WriteOnly | IO_Append) ) {
-#ifndef Q_OS_WIN32
-	    flock(f.handle(), LOCK_EX);
-#endif
-
-	    QDataStream ds(&f);
-	    QByteArray b;
-	    QDataStream bstream(b, IO_WriteOnly);
-	    if ( !f.size() ) {
-		ds << channel << QCString("raise()") << b;
-		if ( !waitingHeartbeat.contains( appName ) && appKillerName != appName ) {
-		    int id = startTimer(RAISE_TIMEOUT_MS);
-		    waitingHeartbeat.insert( appName, id );
-		}
-	    }
-	    if ( !docParam.isEmpty() ) {
-		bstream << docParam;
-		ds << channel << QCString("setDocument(QString)") << b;
-	    }
-
-	    f.flush();
-#ifndef Q_OS_WIN32
-	    flock(f.handle(), LOCK_UN);
-#endif
-	    f.close();
-	}
-	if ( QCopChannel::isRegistered(channel) ) // avoid unnecessary warnings
-	    QCopChannel::send(channel,"QPEProcessQCop()");
-
-	return TRUE;
-    }
-
-#ifdef QT_NO_QWS_MULTIPROCESS
-    QMessageBox::warning( 0, tr("Error"), tr("<qt>Could not find the application %1</qt>").arg(c),
-	tr("OK"), 0, 0, 0, 1 );
-#else
-
-    QStrList slist;
-    unsigned j;
-    for ( j = 0; j < list.count(); j++ )
-		slist.append( QTextCodec::codecForName( "gbk" )->fromUnicode( list[j] ) );
-
-    const char **args = new const char *[slist.count() + 1];
-    for ( j = 0; j < slist.count(); j++ )
-	args[j] = slist.at(j);
-    args[j] = NULL;
-
-#ifndef Q_OS_WIN32
-#ifdef Q_OS_MACX
-    if ( qlPid && qlReady && QFile::exists( QPEApplication::qpeDir()+"plugins/application/lib"+args[0] + ".dylib" ) ) {
-#else
-    if ( qlPid && qlReady && QFile::exists( QPEApplication::qpeDir()+"plugins/application/lib"+args[0] + ".so" ) ) {
-#endif /* Q_OS_MACX */
-    odebug << "Quick launching: " << args[0] << "" << oendl;
-	if ( getuid() == 0 )
-	    setpriority( PRIO_PROCESS, qlPid, 0 );
-	QCString qlch("QPE/QuickLauncher-");
-	qlch += QString::number(qlPid);
-	QCopEnvelope env( qlch, "execute(QStrList)" );
-	env << slist;
-	runningApps[qlPid] = QString(args[0]);
-	emit launched(qlPid, QString(args[0]));
-	// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
-	// application name (args[0]), not the unnamed busy().
-	QCopEnvelope e("QPE/System", "busy(QString)");
-	e << QString( args[0] );
-	qlPid = 0;
-	qlReady = FALSE;
-	QTimer::singleShot( getuid() == 0 ? 800 : 1500, this, SLOT(createQuickLauncher()) );
-    } else {
-	int pid = ::vfork();
-	if ( !pid ) {
-	    for ( int fd = 3; fd < 100; fd++ )
-		::close( fd );
-	    ::setpgid( ::getpid(), ::getppid() );
-	    // Try bindir first, so that foo/bar works too
-	    ::execv( QPEApplication::qpeDir()+"bin/"+args[0], (char * const *)args );
-	    ::execvp( args[0], (char * const *)args );
-	    _exit( -1 );
-	}
-
-	runningApps[pid] = QString(args[0]);
-	emit launched(pid, QString(args[0]));
-	// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
-	// application name (args[0]), not the unnamed busy().
-	QCopEnvelope e("QPE/System", "busy(QString)");
-	e << QString( args[0] );
-    }
-#else
-    QProcess *proc = new QProcess(this);
-    if (proc){
-	for (int i=0; i < slist.count(); i++)
-	    proc->addArgument(args[i]);
-	connect(proc, SIGNAL(processExited()), this, SLOT(processExited()));
-	if (!proc->start()){
-        odebug << "Unable to start application " << args[0] << "" << oendl;
-	}else{
-	    PROCESS_INFORMATION *procInfo = (PROCESS_INFORMATION *)proc->processIdentifier();
-	    if (procInfo){
-		DWORD pid = procInfo->dwProcessId;
-		runningApps[pid] = QString(args[0]);
-		runningAppsProc.append(proc);
-		emit launched(pid, QString(args[0]));
-		// np1000 vendor (audit 2026-12-15): the launch sends busy(QString) with the
-	// application name (args[0]), not the unnamed busy().
-	QCopEnvelope e("QPE/System", "busy(QString)");
-	e << QString( args[0] );
-	    }else{
-        odebug << "Unable to read process inforation #1 for " << args[0] << "" << oendl;
-	    }
-	}
-    }else{
-    odebug << "Unable to create process for application " << args[0] << "" << oendl;
-	return FALSE;
-    }
-#endif
-#endif //QT_NO_QWS_MULTIPROCESS
-
-    delete [] args;
-    return TRUE;}
+    return appLauncherPtr;
+}
 
 // np1000 vendor (add63 RE): exappExecute @0x436ef0 — a byte-copy of
 // execute() with two deltas (call/string set diffs vs the vendor execute
@@ -1028,7 +1073,8 @@ bool AppLauncher::exappExecute(const QString &c, const QString &docParam, bool n
 #endif //QT_NO_QWS_MULTIPROCESS
 
     delete [] args;
-    return TRUE;}
+    return TRUE;
+}
 
 void AppLauncher::kill( int pid )
 {
@@ -1046,18 +1092,15 @@ void AppLauncher::kill( int pid )
 
 int AppLauncher::pidForName( const QString &appName )
 {
-    int pid = -1;
-
     QMap<int, QString>::Iterator it;
     for (it = runningApps.begin(); it!= runningApps.end(); ++it) {
-	if (*it == appName) {
-	    pid = it.key();
-	    break;
-	}
+	if (*it == appName)
+	    return it.key();
     }
 
-    return pid;
+    return -1;
 }
+
 
 void AppLauncher::createQuickLauncher()
 {
@@ -1094,51 +1137,5 @@ void AppLauncher::createQuickLauncher()
 	if ( getuid() == 0 )
 	    setpriority( PRIO_PROCESS, qlPid, 19 );
     }
-}
-
-// Used only by Win32
-void AppLauncher::processExited()
-{
-#ifdef Q_OS_WIN32
-    odebug << "AppLauncher::processExited()" << oendl;
-    bool found = FALSE;
-    QProcess *proc = (QProcess *) sender();
-    if (!proc){
-    odebug << "Interanl error NULL proc" << oendl;
-	return;
-    }
-
-    QString appName = proc->arguments()[0];
-    odebug << "Removing application " << appName << "" << oendl;
-    runningAppsProc.remove(proc);
-
-    QMap<QString,int>::Iterator hbit = waitingHeartbeat.find(appName);
-    if ( hbit != waitingHeartbeat.end() ) {
-	killTimer( *hbit );
-	waitingHeartbeat.remove( hbit );
-    }
-    if ( appName == appKillerName ) {
-	appKillerName = QString::null;
-	delete appKillerBox;
-	appKillerBox = 0;
-    }
-
-    // Search for the app to find its PID
-    QMap<int, QString>::Iterator it;
-    for (it = runningApps.begin(); it!= runningApps.end(); ++it){
-	if (it.data() == appName){
-	    found = TRUE;
-	    break;
-	}
-    }
-
-    if (found){
-	emit terminated(it.key(), it.data());
-	runningApps.remove(it.key());
-    }else{
-    odebug << "Internal error application " << appName << " not listed as running" << oendl;
-    }
-
-#endif
 }
 

@@ -18,6 +18,7 @@
 **
 **********************************************************************/
 
+#include <qlistbox.h> // not used here; matches gcc's declaration numbering
 #include "server.h"
 #include "serverapp.h"
 #include "launcher.h"
@@ -326,6 +327,88 @@ bool Server::setKeyboardLayout( const QString &kb )
 
     return TRUE;
 }
+
+void Server::receiveTaskBar(const QCString &msg, const QByteArray &data)
+{
+    QDataStream stream( data, IO_ReadOnly );
+
+    if ( msg == "reloadApps()" ) {
+      docList->reloadAppLnks();
+    } else if ( msg == "soundAlarm()" ) {
+      ServerApplication::soundAlarm();
+    } else if ( msg == "setLed(int,bool)" ) {
+        int led, status;
+        stream >> led >> status;
+
+        QValueList <OLed> ll = ODevice::inst ( )-> ledList ( );
+        if ( ll. count ( )) {
+            OLed l = ll. contains ( Led_Mail ) ? Led_Mail : ll [0];
+            bool canblink = ODevice::inst ( )-> ledStateList ( l ). contains ( Led_BlinkSlow );
+
+            ODevice::inst ( )-> setLedState ( l, status ? ( canblink ? Led_BlinkSlow : Led_On ) : Led_Off );
+        }
+    }
+}
+
+void Server::cancelSync()
+{
+#ifndef QT_NO_COP
+    QCopEnvelope e( "QPE/Desktop", "cancelSync()" );
+#endif
+    delete syncDialog;
+    syncDialog = 0;
+}
+
+void Server::styleChange( QStyle &s )
+{
+    QWidget::styleChange( s );
+}
+
+void Server::startTransferServer()
+{
+    // np1000 vendor (add45 RE, decomp @ 0x41a114): the TransferServer block
+    // (port 4242) and the tid_xfer retry timer are REMOVED — the vendor keeps
+    // ONLY the qcop-bridge block, with an early return when it already runs.
+    if ( qcopBridge )
+        return;
+
+    // start qcop bridge server
+    qcopBridge = new QCopBridge( 4243 );
+    if ( qcopBridge->ok() ) {
+        // ... OK
+        connect( qcopBridge, SIGNAL(connectionClosed(const QHostAddress&)),
+            this, SLOT(syncConnectionClosed(const QHostAddress&)) );
+    } else {
+        delete qcopBridge;
+        qcopBridge = 0;
+    }
+}
+
+void Server::timerEvent( QTimerEvent *e )
+{
+    if ( e->timerId() == tid_xfer ) {
+        killTimer( tid_xfer );
+        tid_xfer = 0;
+        startTransferServer();
+    }
+#if 0
+    /* ### FIXME today startin */
+    else if ( e->timerId() == tid_today ) {
+        QDate today = QDate::currentDate();
+        if ( today != last_today_show ) {
+            last_today_show = today;
+            Config cfg("today");
+            cfg.setGroup("Start");
+#ifndef QPE_DEFAULT_TODAY_MODE
+#define QPE_DEFAULT_TODAY_MODE "Never"
+#endif
+            if ( cfg.readEntry("Mode",QPE_DEFAULT_TODAY_MODE) == "Daily" ) {
+            QCopEnvelope env(Service::channel("today"),"raise()");
+            }
+        }
+    }
+#endif
+}
 #endif
 
 // np1000 vendor (add61 RE): Server::tr is moc-generated (QT_TR_FUNCTION +
@@ -394,6 +477,64 @@ void Server::prepareDirectAccess()
 #if 0
     QPEApplication::setTempScreenSaverMode(QPEApplication::DisableSuspend);
 #endif
+}
+
+void Server::terminateServers()
+{
+    // np1000 vendor (add45 RE, decomp @ 0x419f50): deletes ONLY qcopBridge
+    // (the transferServer delete is gone with the class).
+    delete qcopBridge;
+    qcopBridge = 0;
+}
+
+void Server::syncConnectionClosed( const QHostAddress & )
+{
+    odebug << "Lost sync connection" << oendl;
+    delete syncDialog;
+    syncDialog = 0;
+}
+
+void Server::pokeTimeMonitors()
+{
+#if 0
+    // inform all TimeMonitors
+    QStrList tms = Service::channels("TimeMonitor");
+    for (const char* ch = tms.first(); ch; ch=tms.next()) {
+    QString t = getenv("TZ");
+    QCopEnvelope e(ch, "timeChange(QString)");
+    e << t;
+    }
+#endif
+}
+
+void Server::applicationLaunched(int, const QString &app)
+{
+    serverGui->applicationStateChanged( app, ServerInterface::Launching );
+}
+
+void Server::applicationTerminated(int pid, const QString &app)
+{
+    serverGui->applicationStateChanged( app, ServerInterface::Terminated );
+#if 0
+    tsmMonitor->applicationTerminated( pid );
+#else
+    Q_UNUSED( pid )
+#endif
+}
+
+void Server::applicationConnected(const QString &app)
+{
+    serverGui->applicationStateChanged( app, ServerInterface::Running );
+}
+
+void Server::storageChanged()
+{
+    // np1000 vendor (add45c, decomp @ 0x41a008): the vendor's storageChanged
+    // is JUST the serverGui->storageChanged(storage->fileSystems()) vcall
+    // (ServerInterface vtable[18]=0x48) — the system("opie-update-symlinks")
+    // and docList->storageChanged() calls are removed (the vendor has no
+    // DocumentList::storageChanged symbol).
+    serverGui->storageChanged( storage->fileSystems() );
 }
 
 void Server::systemMsg(const QCString &msg, const QByteArray &data)
@@ -634,219 +775,6 @@ QString Server::cardInfoString()
     return s;
 }
 
-QString Server::installLocationsString()
-{
-    storage->update();
-    const QList<FileSystem> &fs = storage->fileSystems();
-    QListIterator<FileSystem> it ( fs );
-    QString s;
-    QString homeDir = getenv("HOME");
-    QString homeFs, homeFsPath;
-    for ( ; it.current(); ++it ) {
-    int k4 = (*it)->blockSize()/256;
-    if ( (*it)->isRemovable() ) {
-        s += (*it)->name() + "=" + (*it)->path() + " " // No tr
-         + QString::number( (*it)->availBlocks() * k4/4 )
-         + "K " + (*it)->options() + ";";
-    } else if ( homeDir.contains( (*it)->path() ) &&
-            (*it)->path().length() > homeFsPath.length() ) {
-        homeFsPath = (*it)->path();
-        homeFs =
-        (*it)->name() + "=" + homeDir + " " // No tr
-        + QString::number( (*it)->availBlocks() * k4/4 )
-        + "K " + (*it)->options() + ";";
-    }
-    }
-    if ( !homeFs.isEmpty() )
-    s = homeFs + s;
-    return s;
-}
-
-void Server::receiveTaskBar(const QCString &msg, const QByteArray &data)
-{
-    QDataStream stream( data, IO_ReadOnly );
-
-    if ( msg == "reloadApps()" ) {
-      docList->reloadAppLnks();
-    } else if ( msg == "soundAlarm()" ) {
-      ServerApplication::soundAlarm();
-    } else if ( msg == "setLed(int,bool)" ) {
-        int led, status;
-        stream >> led >> status;
-
-        QValueList <OLed> ll = ODevice::inst ( )-> ledList ( );
-        if ( ll. count ( )) {
-            OLed l = ll. contains ( Led_Mail ) ? Led_Mail : ll [0];
-            bool canblink = ODevice::inst ( )-> ledStateList ( l ). contains ( Led_BlinkSlow );
-
-            ODevice::inst ( )-> setLedState ( l, status ? ( canblink ? Led_BlinkSlow : Led_On ) : Led_Off );
-        }
-    }
-}
-
-void Server::cancelSync()
-{
-#ifndef QT_NO_COP
-    QCopEnvelope e( "QPE/Desktop", "cancelSync()" );
-#endif
-    delete syncDialog;
-    syncDialog = 0;
-}
-
-bool Server::mkdir(const QString &localPath)
-{
-    QDir fullDir(localPath);
-    if (fullDir.exists())
-    return true;
-
-    // at this point the directory doesn't exist
-    // go through the directory tree and start creating the direcotories
-    // that don't exist; if we can't create the directories, return false
-
-    QString dirSeps = "/";
-    int dirIndex = localPath.find(dirSeps);
-    QString checkedPath;
-
-    // didn't find any seps; weird, use the cur dir instead
-    if (dirIndex == -1) {
-        //odebug << "No seperators found in path " << localPath << "" << oendl;
-        checkedPath = QDir::currentDirPath();
-    }
-
-    while (checkedPath != localPath) {
-    // no more seperators found, use the local path
-    if (dirIndex == -1) {
-        checkedPath = localPath;
-    } else {
-        // the next directory to check
-        checkedPath = localPath.left(dirIndex) + "/";
-        // advance the iterator; the next dir seperator
-        dirIndex = localPath.find(dirSeps, dirIndex+1);
-    }
-
-    QDir checkDir(checkedPath);
-    if (!checkDir.exists()) {
-        //odebug << "mkdir making dir " << checkedPath << "" << oendl;
-
-        if (!checkDir.mkdir(checkedPath)) {
-        odebug << "Unable to make directory " << checkedPath << "" << oendl;
-        return FALSE;
-        }
-    }
-
-    }
-    return TRUE;
-}
-
-void Server::styleChange( QStyle &s )
-{
-    QWidget::styleChange( s );
-}
-
-void Server::startTransferServer()
-{
-    // np1000 vendor (add45 RE, decomp @ 0x41a114): the TransferServer block
-    // (port 4242) and the tid_xfer retry timer are REMOVED — the vendor keeps
-    // ONLY the qcop-bridge block, with an early return when it already runs.
-    if ( qcopBridge )
-        return;
-
-    // start qcop bridge server
-    qcopBridge = new QCopBridge( 4243 );
-    if ( qcopBridge->ok() ) {
-        // ... OK
-        connect( qcopBridge, SIGNAL(connectionClosed(const QHostAddress&)),
-            this, SLOT(syncConnectionClosed(const QHostAddress&)) );
-    } else {
-        delete qcopBridge;
-        qcopBridge = 0;
-    }
-}
-
-void Server::timerEvent( QTimerEvent *e )
-{
-    if ( e->timerId() == tid_xfer ) {
-        killTimer( tid_xfer );
-        tid_xfer = 0;
-        startTransferServer();
-    }
-#if 0
-    /* ### FIXME today startin */
-    else if ( e->timerId() == tid_today ) {
-        QDate today = QDate::currentDate();
-        if ( today != last_today_show ) {
-            last_today_show = today;
-            Config cfg("today");
-            cfg.setGroup("Start");
-#ifndef QPE_DEFAULT_TODAY_MODE
-#define QPE_DEFAULT_TODAY_MODE "Never"
-#endif
-            if ( cfg.readEntry("Mode",QPE_DEFAULT_TODAY_MODE) == "Daily" ) {
-            QCopEnvelope env(Service::channel("today"),"raise()");
-            }
-        }
-    }
-#endif
-}
-
-void Server::terminateServers()
-{
-    // np1000 vendor (add45 RE, decomp @ 0x419f50): deletes ONLY qcopBridge
-    // (the transferServer delete is gone with the class).
-    delete qcopBridge;
-    qcopBridge = 0;
-}
-
-void Server::syncConnectionClosed( const QHostAddress & )
-{
-    odebug << "Lost sync connection" << oendl;
-    delete syncDialog;
-    syncDialog = 0;
-}
-
-void Server::pokeTimeMonitors()
-{
-#if 0
-    // inform all TimeMonitors
-    QStrList tms = Service::channels("TimeMonitor");
-    for (const char* ch = tms.first(); ch; ch=tms.next()) {
-    QString t = getenv("TZ");
-    QCopEnvelope e(ch, "timeChange(QString)");
-    e << t;
-    }
-#endif
-}
-
-void Server::applicationLaunched(int, const QString &app)
-{
-    serverGui->applicationStateChanged( app, ServerInterface::Launching );
-}
-
-void Server::applicationTerminated(int pid, const QString &app)
-{
-    serverGui->applicationStateChanged( app, ServerInterface::Terminated );
-#if 0
-    tsmMonitor->applicationTerminated( pid );
-#else
-    Q_UNUSED( pid )
-#endif
-}
-
-void Server::applicationConnected(const QString &app)
-{
-    serverGui->applicationStateChanged( app, ServerInterface::Running );
-}
-
-void Server::storageChanged()
-{
-    // np1000 vendor (add45c, decomp @ 0x41a008): the vendor's storageChanged
-    // is JUST the serverGui->storageChanged(storage->fileSystems()) vcall
-    // (ServerInterface vtable[18]=0x48) — the system("opie-update-symlinks")
-    // and docList->storageChanged() calls are removed (the vendor has no
-    // DocumentList::storageChanged symbol).
-    serverGui->storageChanged( storage->fileSystems() );
-}
-
 
 
 void Server::preloadApps()
@@ -1046,6 +974,79 @@ void Server::finishedQueuedRequests()
     qrr->readyToDelete = TRUE;
     QTimer::singleShot( 0, this, SLOT(finishedQueuedRequests()) );
     }
+}
+
+QString Server::installLocationsString()
+{
+    storage->update();
+    const QList<FileSystem> &fs = storage->fileSystems();
+    QListIterator<FileSystem> it ( fs );
+    QString s;
+    QString homeDir = getenv("HOME");
+    QString homeFs, homeFsPath;
+    for ( ; it.current(); ++it ) {
+    int k4 = (*it)->blockSize()/256;
+    if ( (*it)->isRemovable() ) {
+        s += (*it)->name() + "=" + (*it)->path() + " " // No tr
+         + QString::number( (*it)->availBlocks() * k4/4 )
+         + "K " + (*it)->options() + ";";
+    } else if ( homeDir.contains( (*it)->path() ) &&
+            (*it)->path().length() > homeFsPath.length() ) {
+        homeFsPath = (*it)->path();
+        homeFs =
+        (*it)->name() + "=" + homeDir + " " // No tr
+        + QString::number( (*it)->availBlocks() * k4/4 )
+        + "K " + (*it)->options() + ";";
+    }
+    }
+    if ( !homeFs.isEmpty() )
+    s = homeFs + s;
+    return s;
+}
+
+bool Server::mkdir(const QString &localPath)
+{
+    QDir fullDir(localPath);
+    if (fullDir.exists())
+    return true;
+
+    // at this point the directory doesn't exist
+    // go through the directory tree and start creating the direcotories
+    // that don't exist; if we can't create the directories, return false
+
+    QString dirSeps = "/";
+    int dirIndex = localPath.find(dirSeps);
+    QString checkedPath;
+
+    // didn't find any seps; weird, use the cur dir instead
+    if (dirIndex == -1) {
+        //odebug << "No seperators found in path " << localPath << "" << oendl;
+        checkedPath = QDir::currentDirPath();
+    }
+
+    while (checkedPath != localPath) {
+    // no more seperators found, use the local path
+    if (dirIndex == -1) {
+        checkedPath = localPath;
+    } else {
+        // the next directory to check
+        checkedPath = localPath.left(dirIndex) + "/";
+        // advance the iterator; the next dir seperator
+        dirIndex = localPath.find(dirSeps, dirIndex+1);
+    }
+
+    QDir checkDir(checkedPath);
+    if (!checkDir.exists()) {
+        //odebug << "mkdir making dir " << checkedPath << "" << oendl;
+
+        if (!checkDir.mkdir(checkedPath)) {
+        odebug << "Unable to make directory " << checkedPath << "" << oendl;
+        return FALSE;
+        }
+    }
+
+    }
+    return TRUE;
 }
 
 void Server::startSoundServer() {

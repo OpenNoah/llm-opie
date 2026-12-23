@@ -129,11 +129,8 @@ inline void SplashScreen::splash( const QString& )
         return;                     // parent: keep booting
 
     // ===== child: play the boot movie into the shared window =====
-    int w = width( );               // inline crect.width() (qwidget.h:692)
-    int h = height( );
     {
-        DirectMovie dm( w, h );
-        dm.painter = new QPainter( this );
+        DirectMovie dm( this );
         dm.pixmap = new QPixmap( QPEApplication::qpeDir( )
                                  + "/pics/np1000/system/boot.png" );
 
@@ -143,9 +140,9 @@ inline void SplashScreen::splash( const QString& )
         // Vendor order (raw @0x458354-0x45837c): signal() FIRST, then the
         // two -1 stores (the compiler kept them below the call).
         ::signal( SIGTERM, DirectMovie::splashsig );
-        dm.m_dx = -1;        // -1: size from the first decoded frame
         dm.m_looping = -1;   // -1: stop after the first play unless the
                              // decoder's setLooping() sets a count
+        dm.m_dx = -1;        // -1: size from the first decoded frame
 
         QFile file( gifPath );
         if ( file.open( IO_ReadOnly ) ) {

@@ -147,13 +147,6 @@ Launcher::Launcher()
     ChargeWidget::instance();
 }
 
-Launcher::~Launcher()
-{
-    // vendor ~Launcher (0x443904): trivial — the QGDict member + bases
-    // self-destruct; m_desktop is a child (cleaned by ~QMainWindow) and/or
-    // destroyGUI() (called by the Server on shutdown).
-}
-
 //---------------------------------------------------------------------------
 // ServerInterface — GUI lifecycle
 //---------------------------------------------------------------------------
@@ -216,12 +209,95 @@ void Launcher::createGUI()
              this, SLOT( procTaskChanged(const AppLnk& ,int) ) );
 }
 
+Launcher::~Launcher()
+{
+    // vendor ~Launcher (0x443904): trivial — the QGDict member + bases
+    // self-destruct; m_desktop is a child (cleaned by ~QMainWindow) and/or
+    // destroyGUI() (called by the Server on shutdown).
+}
+
+bool Launcher::requiresDocuments() const
+{
+    Config cfg( "Launcher" );
+    cfg.setGroup( "DocTab" );
+    return cfg.readBoolEntry( "Enable", true );
+}
+
+//---------------------------------------------------------------------------
+// np1000 power-on sequence (vendor makeVisible 0x4437e8, 284B)
+//---------------------------------------------------------------------------
+void Launcher::makeVisible()
+{
+    qApp->processEvents();
+    showMaximized();
+    qApp->processEvents();
+    m_desktop->raise();
+    qApp->processEvents();
+    NMTurnonDisplay::instance( FALSE )->exec();
+    qApp->processEvents();
+    QTimer::singleShot( 3000, this, SLOT( procFirstStartUsb() ) );
+    qApp->processEvents();
+}
+
 void Launcher::destroyGUI()
 {
-    // vendor 0x443490: delete the desktop plugin object (via its vtable D0).
-    if ( m_desktop ) {
-        delete m_desktop;
-        m_desktop = 0;
+    delete m_desktop;
+    m_desktop = 0;
+}
+
+//---------------------------------------------------------------------------
+// eventFilter (vendor 0x443cbc): on window activation, show the task bar (if
+// the active window is not a dialog) + hide the input method.
+//---------------------------------------------------------------------------
+bool Launcher::eventFilter( QObject *, QEvent *ev )
+{
+    if ( ev->type() == QEvent::WindowActivate ) {
+        // vendor 0x443d24: NO null check on activeWindow() (reproduced,
+        // 2026-12-18 -- a null active window would crash here).
+        if ( !qApp->activeWindow()->inherits( "QDialog" ) )
+            QCopEnvelope( "QPE/TaskBar", "showTaskBar()" );
+        QCopEnvelope( "QPE/IME", "hideInputMethod()" );
+    }
+    return false;
+}
+
+//---------------------------------------------------------------------------
+// vestigial tab-UI slots (present in the vendor, UNWIRED — tab UI gone)
+//---------------------------------------------------------------------------
+void Launcher::viewSelected( const QString& s )
+{
+    setCaption( s + tr( " - Launcher" ) );
+}
+
+void Launcher::showTab( const QString& )
+{
+    raise();
+}
+
+void Launcher::select( const AppLnk *appLnk )
+{
+    if ( appLnk->type() == "Folder" ) {          // No tr — not supported (flat is simpler)
+    } else {
+        if ( appLnk->exec().isNull() ) {
+            int i = QMessageBox::information( this, tr( "No application" ),
+                    tr( "<p>No application is defined for this document.<p>Type is %1." ).arg( appLnk->type() ),
+                    tr( "OK" ), tr( "View as text" ), 0, 0, 1 );
+            if ( i == 1 )
+                Global::execute( "textedit", appLnk->file() );
+            return;
+        }
+        emit executing( appLnk );
+        appLnk->execute();
+    }
+}
+
+void Launcher::properties( AppLnk *appLnk )
+{
+    if ( !( appLnk->type() == "Folder" ) ) {     // No tr (vendor: operator==)
+        // vendor np1000: the properties dialog (execDialog) was dropped — the
+        // LnkProperties object is constructed + destroyed (vestigial, 0x445300).
+        LnkProperties prop( appLnk, 0 );
+        (void) prop;
     }
 }
 
@@ -237,22 +313,104 @@ void Launcher::storageChanged( const QList<FileSystem> & )     { /* vendor stub 
 //---------------------------------------------------------------------------
 void Launcher::createIMEGUI()
 {
-    // np1000 vendor (0x449908, 2026-12-18). VENDOR BUG, reproduced: dlsym
-    // runs only on the call that does the dlopen. When g_imeLib is already
-    // set (a second createIMEGUI(); destroyIMEGUI() is empty and never
-    // clears it), `entry` is used uninitialised -- in the vendor binary
-    // `jalr t9` with t9 still holding createIMEGUI's own address, i.e.
-    // unbounded recursion.
-    void (*entry)( Launcher * );
+    void (*entry)( Launcher * );    // set only by the loading call, as in newDesktop()
     if ( !g_imeLib ) {
         g_imeLib = dlopen( imeLibFile().local8Bit(), RTLD_LAZY );
-        if ( !g_imeLib
-             || !( entry = (void (*)(Launcher*)) dlsym( g_imeLib, "createIME" ) ) ) {
+        if ( !g_imeLib ) {
+            fprintf( stderr, "%s\n", dlerror() );
+            return;
+        }
+        entry = (void (*)(Launcher*)) dlsym( g_imeLib, "createIME" );
+        if ( !entry ) {
             fprintf( stderr, "%s\n", dlerror() );
             return;
         }
     }
     entry( this );
+}
+
+//---------------------------------------------------------------------------
+// np1000 QCop system hub (vendor systemMessage 0x448618, 3864B)
+//---------------------------------------------------------------------------
+void Launcher::systemMessage( const QCString &msg, const QByteArray &data )
+{
+    QDataStream stream( data, IO_ReadOnly );
+    // vendor 0x449490/0x4494c8/0x449464: m_desktop is dereferenced with NO
+    // null check in busy()/allNotBusy()/desktopBgChanged() (2026-12-18).
+    if ( msg == "busy()" ) {
+        m_desktop->setAllTask( 2 );
+    } else if ( msg == "busy(QString)" ) {
+        QString app; stream >> app;
+        // vendor form (2026-12-18): findExec on the set the ternary selects
+        // (two findExec calls on a hit), as in RunningAppBar.
+        const AppLnk* a = ServerInterface::appLnks().findExec( app )
+	    ? ServerInterface::appLnks().findExec(app)
+	    : ServerInterface::app2Lnks().findExec(app);
+        if ( a ) procTaskChanged( *a, 2 );
+    } else if ( msg == "notBusy(QString)" ) {
+        QString app; stream >> app;
+        // vendor form (2026-12-18): findExec on the set the ternary selects
+        // (two findExec calls on a hit), as in RunningAppBar.
+        const AppLnk* a = ServerInterface::appLnks().findExec( app )
+	    ? ServerInterface::appLnks().findExec(app)
+	    : ServerInterface::app2Lnks().findExec(app);
+        if ( a ) procTaskChanged( *a, 3 );
+    } else if ( msg == "allNotBusy()" ) {
+        m_desktop->setAllTask( 3 );
+    } else if ( msg == "notApp(QString)" ) {
+        QString app; stream >> app;
+        // vendor form (2026-12-18): findExec on the set the ternary selects
+        // (two findExec calls on a hit), as in RunningAppBar.
+        const AppLnk* a = ServerInterface::appLnks().findExec( app )
+	    ? ServerInterface::appLnks().findExec(app)
+	    : ServerInterface::app2Lnks().findExec(app);
+        if ( a ) procTaskChanged( *a, 4 );
+        NMMessageDialog::information( this,
+            tr( "<qt>Could not locate application <b>%1</b></qt>" ).arg( app ),
+            gbkMessage( "\xc8\xb7\xb6\xa8" ),          // "确定" (OK)
+            QString::null, QString::null );
+    } else if ( msg == "desktopBgChanged()" ) {
+        m_desktop->resetDesktopBg();
+    } else if ( msg == "applyStyle()" ) {
+        // vendor: empty (the tab UI's relayout is gone).
+    } else if ( msg == "nmExecuteAppByFileName(QString)" ) {
+        // vendor np1000: launch an app by file name — resolve the exec via the
+        // resourcemanager config (OPIEDIR/apps/resourcemanager.app, group MineType),
+        // terminate any existing instance, then xxExecute the new one (GBK msg).
+        // (2026-12-18: the "%1######%2" args are lnk.exec() and app, and the
+        // val test is !isNull() && !isEmpty() -- vendor 0x448f5c/0x449180.)
+        QString app; stream >> app;
+        QString s = app;
+        s.remove( 0, s.findRev( '.', -1, 1 ) + 1 );
+        QString env = getenv( "OPIEDIR" );
+        // np1000 vendor (add67 RE): the Domain argument is EXPLICIT File (the
+        // vendor's Config ctor call passes a2=0; the tree's default User=1 was
+        // wrong — an absolute path config is read verbatim). And the
+        // readEntryDirect call takes ONE argument: the const overload is the
+        // only one with a default for deflt (config.h:71 vs :80), so a
+        // one-arg call binds to the CONST version — matching the vendor's
+        // _ZNK6Config15readEntryDirect import (the tree's two-arg call bound
+        // the non-const "for compatibility" wrapper at config.cpp:597).
+        Config cfg( env + "/apps/resourcemanager.app", Config::File );   // vendor: a temporary path
+        cfg.setGroup( "MineType" );
+        QString val = cfg.readEntryDirect( s.lower() );
+        if ( !val.isNull() && !val.isEmpty() ) {
+            AppLnk lnk( QPEApplication::qpeDir() + val );   // vendor: a temporary path
+            // vendor (2026-12-22): gated on lnk.isValid() (mLinkFile null
+            // test @0x449144); an invalid link just destroys lnk
+            if ( lnk.isValid() ) {
+                Global::terminate( &lnk );
+                QString m = QString( "%1######%2" ).arg( lnk.exec() ).arg( app );
+                Global::xxExecute( QTextCodec::codecForName( "gbk" )->toUnicode( m.local8Bit().data() ),
+                                   QString::null );   // vendor: one full-expression
+            }
+        }
+    } else if ( msg == "resetWifiStatus()" ) {
+        QTimer::singleShot( 1000, this, SLOT( resetWifiStatus() ) );
+        wifiWillStop();
+    } else if ( msg == "stopWifiNow()" ) {
+        procWifiTimeout();
+    }
 }
 
 //---------------------------------------------------------------------------
@@ -316,48 +474,29 @@ void Launcher::destroyIMEGUI()
     // vendor 0x4435b8: empty stub.
 }
 
-bool Launcher::requiresDocuments() const
-{
-    Config cfg( "Launcher" );
-    cfg.setGroup( "DocTab" );
-    return cfg.readBoolEntry( "Enable", true );
-}
-
 //---------------------------------------------------------------------------
 // np1000 desktop plugin loader (vendor newDesktop 0x447eec)
 //---------------------------------------------------------------------------
 
-// np1000 vendor (np1501 RE, 06-opie round 27z-add46): the dlopen'd desktop
-// plugin (libnmdesktop.so / libnmdesktopbase.so) IMPORTS this 1-byte BSS
-// global from the executable — a cross-reference of the plugin's undefined
-// syms against every library shows it is the ONLY symbol the plugins need
-// from qpe itself (objectDict/InitPlayWAV/DestroyPlayWAVfast/
-// IsPlayWAVOnIdle all resolve from libqpe/libopiecore2). The vendor qpe
-// defines it (B @0x4d3960, size 1); its ONLY in-qpe references are GOT
-// address-loads inside **ServerApplication::powerChange** (RE-FINE add54:
-// powerChange IS reconstructed now — the suspend loop's sound-stop gate
-// reads the flag and CLEARS it after DestroyPlayWAVfast +
-// "echo 0 > /proc/jz/amp"; the set side belongs to the desktop-sound
-// subsystem), which is what gets it into the vendor's .dynsym.
-// gDesktopSoundFlag keeps the address-taken reference so the linker
-// exports the symbol (a plain definition stays symtab-only and the
-// plugin's data relocations would fail at dlopen — RTLD_LAZY still
-// resolves data symbols eagerly).
-bool B_IS_SXC_DESKTOP_SOUND_OPENG;   // bool: vendor lbu + xori 1 (np1000_dspBlocked, 2026-12-21)
-void *gDesktopSoundFlag = &B_IS_SXC_DESKTOP_SOUND_OPENG;
 
 NMDesktopBase *Launcher::newDesktop( QWidget *parent )
 {
-    if ( !g_desktopLib )
+    // Vendor quirk: entry is only set by the call that loads the plugin; a second
+    // call with the library already loaded would jump to an uninitialised pointer.
+    NMDesktopBase * (*entry)( QWidget * );
+    if ( !g_desktopLib ) {
         g_desktopLib = dlopen( desktopLibFile().local8Bit(), RTLD_LAZY );
-    if ( g_desktopLib ) {
-        NMDesktopBase * (*entry)( QWidget * ) =
-            (NMDesktopBase * (*)(QWidget*)) dlsym( g_desktopLib, "createNMDesktop" );
-        if ( entry )
-            return entry( parent );
-        fprintf( stderr, "%s\n", dlerror() );
+        if ( !g_desktopLib ) {
+            fprintf( stderr, "%s\n", dlerror() );
+            return 0;
+        }
+        entry = (NMDesktopBase * (*)(QWidget*)) dlsym( g_desktopLib, "createNMDesktop" );
+        if ( !entry ) {
+            fprintf( stderr, "%s\n", dlerror() );
+            return 0;
+        }
     }
-    return 0;
+    return entry( parent );
 }
 
 // vendor desktopLibFile 0x447b14: qpeDir() + "plugins/nmdesktop/" +
@@ -440,8 +579,7 @@ void Launcher::resetWifiStatus()
             // np1000 vendor (add103 RE): per-line TEMPORARIES (toUnicode ->
             // stripWhiteSpace -> toInt), not assignments into s/t — the vendor
             // builds two fresh QStrings each iteration.
-            QString u = QTextCodec::codecForName( "gbk" )->toUnicode( buf );
-            result = u.stripWhiteSpace().toInt();
+            result = QTextCodec::codecForName( "gbk" )->toUnicode( buf ).stripWhiteSpace().toInt();
         }
         pclose( f );
         if ( result != 0 ) {
@@ -474,14 +612,11 @@ void Launcher::procWifiTimeout()
 
 void Launcher::wifiWillStop()
 {
-    // vendor 0x4435c0: (re)arm the 180 s single-shot wifi-stop timer.
-    if ( !m_wifiTimer ) {
-        m_wifiTimer = new QTimer( 0, 0 );
-        connect( m_wifiTimer, SIGNAL( timeout() ), this, SLOT( procWifiTimeout() ) );
-        m_wifiTimer->start( 180000, true );
-    } else {
-        m_wifiTimer->start( 180000, true );
-    }
+    if ( m_wifiTimer == 0 ) {
+ m_wifiTimer = new QTimer( 0, 0 );
+ connect( m_wifiTimer, SIGNAL( timeout() ), this, SLOT( procWifiTimeout() ) );
+ }
+ m_wifiTimer->start( 180000, true );
 }
 
 void Launcher::procFirstStartUsb()
@@ -610,7 +745,13 @@ void Launcher::checkSdStatus( int )
     if ( g_sdPresent != prev ) {
         QString statusText = QString::null;
         QString buttonText = QString::null;
-        if ( !g_sdPresent ) {
+        if ( g_sdPresent ) {
+            statusText += tr( "New card: SD/MMC" );
+            buttonText   = "on";
+            if ( gFileStorageLoaded() )
+                goto sdDone;
+            NMMessageDialog::information( 0, gbkMessage( "\x54\x46\xbf\xa8\xb2\xe5\xc8\xeb\x21" ), 3000, 220, 124 );  // TF卡插入!
+        } else {
             if ( inserted )
                 goto sdDone;                       // dead check (vendor quirk)
             statusText += tr( "Ejected: SD/MMC" );
@@ -618,12 +759,6 @@ void Launcher::checkSdStatus( int )
             if ( gFileStorageLoaded() )
                 goto sdDone;                       // vendor: no LED either
             NMMessageDialog::information( 0, gbkMessage( "\x54\x46\xbf\xa8\xb0\xce\xb3\xf6\x21" ), 3000, 220, 124 );  // TF卡拔出!
-        } else {
-            statusText += tr( "New card: SD/MMC" );
-            buttonText   = "on";
-            if ( gFileStorageLoaded() )
-                goto sdDone;
-            NMMessageDialog::information( 0, gbkMessage( "\x54\x46\xbf\xa8\xb2\xe5\xc8\xeb\x21" ), 3000, 220, 124 );  // TF卡插入!
         }
         Global::OpenLEDLight_One( -1 );
 sdDone:
@@ -750,161 +885,4 @@ void Launcher::cardMessage( const QCString &msg, const QByteArray &data )
 //---------------------------------------------------------------------------
 void Launcher::flashCurrentIcon()
 {
-}
-
-//---------------------------------------------------------------------------
-// vestigial tab-UI slots (present in the vendor, UNWIRED — tab UI gone)
-//---------------------------------------------------------------------------
-void Launcher::viewSelected( const QString& s )
-{
-    setCaption( s + tr( " - Launcher" ) );
-}
-
-void Launcher::showTab( const QString& )
-{
-    raise();
-}
-
-void Launcher::select( const AppLnk *appLnk )
-{
-    if ( appLnk->type() == "Folder" ) {          // No tr — not supported (flat is simpler)
-    } else {
-        if ( appLnk->exec().isNull() ) {
-            int i = QMessageBox::information( this, tr( "No application" ),
-                    tr( "<p>No application is defined for this document.<p>Type is %1." ).arg( appLnk->type() ),
-                    tr( "OK" ), tr( "View as text" ), 0, 0, 1 );
-            if ( i == 1 )
-                Global::execute( "textedit", appLnk->file() );
-            return;
-        }
-        emit executing( appLnk );
-        appLnk->execute();
-    }
-}
-
-void Launcher::properties( AppLnk *appLnk )
-{
-    if ( !( appLnk->type() == "Folder" ) ) {     // No tr (vendor: operator==)
-        // vendor np1000: the properties dialog (execDialog) was dropped — the
-        // LnkProperties object is constructed + destroyed (vestigial, 0x445300).
-        LnkProperties prop( appLnk, 0 );
-        (void) prop;
-    }
-}
-
-//---------------------------------------------------------------------------
-// np1000 power-on sequence (vendor makeVisible 0x4437e8, 284B)
-//---------------------------------------------------------------------------
-void Launcher::makeVisible()
-{
-    qApp->processEvents();
-    showMaximized();
-    qApp->processEvents();
-    if ( m_desktop )
-        m_desktop->raise();
-    qApp->processEvents();
-    NMTurnonDisplay::instance( FALSE )->exec();
-    qApp->processEvents();
-    QTimer::singleShot( 3000, this, SLOT( procFirstStartUsb() ) );
-    qApp->processEvents();
-}
-
-//---------------------------------------------------------------------------
-// eventFilter (vendor 0x443cbc): on window activation, show the task bar (if
-// the active window is not a dialog) + hide the input method.
-//---------------------------------------------------------------------------
-bool Launcher::eventFilter( QObject *, QEvent *ev )
-{
-    if ( ev->type() == QEvent::WindowActivate ) {
-        // vendor 0x443d24: NO null check on activeWindow() (reproduced,
-        // 2026-12-18 -- a null active window would crash here).
-        if ( !qApp->activeWindow()->inherits( "QDialog" ) )
-            QCopEnvelope( "QPE/TaskBar", "showTaskBar()" );
-        QCopEnvelope( "QPE/IME", "hideInputMethod()" );
-    }
-    return false;
-}
-
-//---------------------------------------------------------------------------
-// np1000 QCop system hub (vendor systemMessage 0x448618, 3864B)
-//---------------------------------------------------------------------------
-void Launcher::systemMessage( const QCString &msg, const QByteArray &data )
-{
-    QDataStream stream( data, IO_ReadOnly );
-    // vendor 0x449490/0x4494c8/0x449464: m_desktop is dereferenced with NO
-    // null check in busy()/allNotBusy()/desktopBgChanged() (2026-12-18).
-    if ( msg == "busy()" ) {
-        m_desktop->setAllTask( 2 );
-    } else if ( msg == "busy(QString)" ) {
-        QString app; stream >> app;
-        // vendor form (2026-12-18): findExec on the set the ternary selects
-        // (two findExec calls on a hit), as in RunningAppBar.
-        const AppLnk *a = ( ServerInterface::appLnks().findExec( app )
-                            ? ServerInterface::appLnks()
-                            : ServerInterface::app2Lnks() ).findExec( app );
-        if ( a ) procTaskChanged( *a, 2 );
-    } else if ( msg == "notBusy(QString)" ) {
-        QString app; stream >> app;
-        // vendor form (2026-12-18): findExec on the set the ternary selects
-        // (two findExec calls on a hit), as in RunningAppBar.
-        const AppLnk *a = ( ServerInterface::appLnks().findExec( app )
-                            ? ServerInterface::appLnks()
-                            : ServerInterface::app2Lnks() ).findExec( app );
-        if ( a ) procTaskChanged( *a, 3 );
-    } else if ( msg == "allNotBusy()" ) {
-        m_desktop->setAllTask( 3 );
-    } else if ( msg == "notApp(QString)" ) {
-        QString app; stream >> app;
-        // vendor form (2026-12-18): findExec on the set the ternary selects
-        // (two findExec calls on a hit), as in RunningAppBar.
-        const AppLnk *a = ( ServerInterface::appLnks().findExec( app )
-                            ? ServerInterface::appLnks()
-                            : ServerInterface::app2Lnks() ).findExec( app );
-        if ( a ) procTaskChanged( *a, 4 );
-        NMMessageDialog::information( this,
-            tr( "<qt>Could not locate application <b>%1</b></qt>" ).arg( app ),
-            gbkMessage( "\xc8\xb7\xb6\xa8" ),          // "确定" (OK)
-            QString::null, QString::null );
-    } else if ( msg == "desktopBgChanged()" ) {
-        m_desktop->resetDesktopBg();
-    } else if ( msg == "applyStyle()" ) {
-        // vendor: empty (the tab UI's relayout is gone).
-    } else if ( msg == "nmExecuteAppByFileName(QString)" ) {
-        // vendor np1000: launch an app by file name — resolve the exec via the
-        // resourcemanager config (OPIEDIR/apps/resourcemanager.app, group MineType),
-        // terminate any existing instance, then xxExecute the new one (GBK msg).
-        // (2026-12-18: the "%1######%2" args are lnk.exec() and app, and the
-        // val test is !isNull() && !isEmpty() -- vendor 0x448f5c/0x449180.)
-        QString app; stream >> app;
-        QString s = app;
-        s.remove( 0, s.findRev( '.', -1, 1 ) + 1 );
-        QString env = getenv( "OPIEDIR" );
-        // np1000 vendor (add67 RE): the Domain argument is EXPLICIT File (the
-        // vendor's Config ctor call passes a2=0; the tree's default User=1 was
-        // wrong — an absolute path config is read verbatim). And the
-        // readEntryDirect call takes ONE argument: the const overload is the
-        // only one with a default for deflt (config.h:71 vs :80), so a
-        // one-arg call binds to the CONST version — matching the vendor's
-        // _ZNK6Config15readEntryDirect import (the tree's two-arg call bound
-        // the non-const "for compatibility" wrapper at config.cpp:597).
-        Config cfg( env + "/apps/resourcemanager.app", Config::File );   // vendor: a temporary path
-        cfg.setGroup( "MineType" );
-        QString val = cfg.readEntryDirect( s.lower() );
-        if ( !val.isNull() && !val.isEmpty() ) {
-            AppLnk lnk( QPEApplication::qpeDir() + val );   // vendor: a temporary path
-            // vendor (2026-12-22): gated on lnk.isValid() (mLinkFile null
-            // test @0x449144); an invalid link just destroys lnk
-            if ( lnk.isValid() ) {
-                Global::terminate( &lnk );
-                QString m = QString( "%1######%2" ).arg( lnk.exec() ).arg( app );
-                Global::xxExecute( QTextCodec::codecForName( "gbk" )->toUnicode( m.local8Bit().data() ),
-                                   QString::null );   // vendor: one full-expression
-            }
-        }
-    } else if ( msg == "resetWifiStatus()" ) {
-        QTimer::singleShot( 1000, this, SLOT( resetWifiStatus() ) );
-        wifiWillStop();
-    } else if ( msg == "stopWifiNow()" ) {
-        procWifiTimeout();
-    }
 }

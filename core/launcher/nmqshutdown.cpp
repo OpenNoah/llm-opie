@@ -171,25 +171,14 @@ bool NMQShutDown::eventFilter( QObject *o, QEvent *e )
     // dispatch (vptr+0xa0) hitting NMQShutDown's own hide override (the
     // NP1000_shutdown QCop + timer stop) — + swallow (TRUE); other types
     // → FALSE. Any interaction dismisses the shutdown dialog.
-    // SOURCE SHAPE (add78): SIX SEPARATE ifs — an || CHAIN, a SWITCH, an
-    // IF-ELSE CHAIN (identical bodies!) or `if (type != 7) return FALSE`
-    // all make gcc 4.1.2 fold the test into the sub+sltiu range idiom
-    // (addiu -2; sltiu 6 — measured, 84B; the !=7 form gets canonicalized
-    // back to beq×7). The six separate ifs survive as the `li v0,N; beq`
-    // chain with the six identical bodies TAIL-MERGED into the single
-    // hide block. REMAINING +12B (132 vs the vendor's 120): the vendor's
-    // gcc inverted the LAST compare (bne type,7 over the hide block,
-    // a1=0 in the delay slot) and shared ONE epilogue returning via a1
-    // (li a1,1 / move v0,a1); the tree's gcc keeps beq×6 + two epilogues
-    // (move v0,zero / li v0,1). Epilogue-merge + branch-polarity are
-    // scheduling heuristics with no source-level control found — the
-    // logic, chain shape, and merged hide block all match.
-    int type = e->type();
-    if ( type == QEvent::MouseButtonPress ) { hide(); return TRUE; }
-    if ( type == QEvent::MouseButtonRelease ) { hide(); return TRUE; }
-    if ( type == QEvent::MouseButtonDblClick ) { hide(); return TRUE; }
-    if ( type == QEvent::MouseMove ) { hide(); return TRUE; }
-    if ( type == QEvent::KeyPress ) { hide(); return TRUE; }
-    if ( type == QEvent::KeyRelease ) { hide(); return TRUE; }
+    if ( e->type() == QEvent::MouseButtonPress ||
+         e->type() == QEvent::MouseButtonRelease ||
+         e->type() == QEvent::MouseButtonDblClick ||
+         e->type() == QEvent::MouseMove ||
+         e->type() == QEvent::KeyPress ||
+         e->type() == QEvent::KeyRelease ) {
+	hide();
+	return TRUE;
+    }
     return FALSE;
 }

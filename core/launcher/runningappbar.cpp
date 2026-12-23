@@ -63,20 +63,18 @@ void RunningAppBar::received(const QCString& msg, const QByteArray& data) {
     if ( msg == "fastAppShowing(QString)") {
 	QString appName;
 	stream >> appName;
-	// vendor form: findExec on appLnks(), then findExec again on the set
-	// the ternary selects (two findExec calls on a hit).
-	const AppLnk* f = ( ServerInterface::appLnks().findExec(appName)
-				? ServerInterface::appLnks()
-				: ServerInterface::app2Lnks() ).findExec(appName);
+	// vendor: findExec runs twice on a hit
+	const AppLnk* f = ServerInterface::appLnks().findExec(appName)
+	    ? ServerInterface::appLnks().findExec(appName)
+	    : ServerInterface::app2Lnks().findExec(appName);
 	if ( f ) addTask(*f);
     } else if ( msg == "fastAppHiding(QString)") {
 	QString appName;
 	stream >> appName;
-	// vendor form: findExec on appLnks(), then findExec again on the set
-	// the ternary selects (two findExec calls on a hit).
-	const AppLnk* f = ( ServerInterface::appLnks().findExec(appName)
-				? ServerInterface::appLnks()
-				: ServerInterface::app2Lnks() ).findExec(appName);
+	// vendor: findExec runs twice on a hit
+	const AppLnk* f = ServerInterface::appLnks().findExec(appName)
+	    ? ServerInterface::appLnks().findExec(appName)
+	    : ServerInterface::app2Lnks().findExec(appName);
 	if ( f ) removeTask(*f);
     }
 }
@@ -102,11 +100,10 @@ void RunningAppBar::applicationLaunched(const QString &appName)
     // operand of a debug statement — odebug (ondDebug no-op under
     // OPIE_NO_DEBUG) discards the stream but the operand is still evaluated.
     odebug << appName.latin1() << oendl;
-    // vendor form: findExec on appLnks(), then findExec again on the set
-	// the ternary selects (two findExec calls on a hit).
-	const AppLnk* newGuy = ( ServerInterface::appLnks().findExec(appName)
-				? ServerInterface::appLnks()
-				: ServerInterface::app2Lnks() ).findExec(appName);
+    // vendor: findExec runs twice on a hit
+	const AppLnk* newGuy = ServerInterface::appLnks().findExec(appName)
+	    ? ServerInterface::appLnks().findExec(appName)
+	    : ServerInterface::app2Lnks().findExec(appName);
     if ( newGuy && !newGuy->isPreloaded() ) {
 	addTask( *newGuy );
     }
@@ -115,11 +112,10 @@ void RunningAppBar::applicationLaunched(const QString &appName)
 void RunningAppBar::applicationTerminated(const QString &app)
 {
     // vendor @ 0x43231c: appLnks() findExec with the app2Lnks() fallback.
-    // vendor form: findExec on appLnks(), then findExec again on the set
-	// the ternary selects (two findExec calls on a hit).
-	const AppLnk* gone = ( ServerInterface::appLnks().findExec(app)
-				? ServerInterface::appLnks()
-				: ServerInterface::app2Lnks() ).findExec(app);
+    // vendor: findExec runs twice on a hit
+	const AppLnk* gone = ServerInterface::appLnks().findExec(app)
+	    ? ServerInterface::appLnks().findExec(app)
+	    : ServerInterface::app2Lnks().findExec(app);
     if ( gone ) {
 	removeTask(*gone);
     }

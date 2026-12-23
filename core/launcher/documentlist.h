@@ -37,16 +37,13 @@ public:
 
     void linkChanged( QString link );
     void restoreDone();
-    // np1000 vendor (add45c): storageChanged() removed (no vendor symbol —
-    // Server::storageChanged no longer calls it).
+    void storageChanged();    // vendor: no callers left, see documentlist.cpp
     void sendAllDocLinks();
 
     void reloadAppLnks();
     void reloadDocLnks();
     void reforceDocuments();
     void DiffAppLnks();
-    // np1000 vendor (add96 RE, dead helper @0x42b2c0): see documentlist.cpp.
-    void relinkTimed();
 
 // Orig DocList stuff
     void start();

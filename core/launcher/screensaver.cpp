@@ -1,4 +1,5 @@
 
+#include <qframe.h> // not used here; matches gcc's declaration numbering
 #include "screensaver.h"
 
 #include <qpe/config.h>
@@ -20,9 +21,12 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-// np1000 vendor (add46/add58): the desktop-sound flag — defined in
-// launcher.cpp; the /dev/dsp probe below reads it.
-extern bool B_IS_SXC_DESKTOP_SOUND_OPENG;
+// np1000 vendor: the desktop-sound flag. The dlopen'd desktop plugin
+// (libnmdesktopbase.so) imports this 1-byte variable from the executable and
+// is what sets it; the /dev/dsp probe below and ServerApplication::powerChange()
+// read it. It lies between ChargeWidget's and BatteryMeter's variables in the
+// vendor's .bss, so it is this file's.
+bool B_IS_SXC_DESKTOP_SOUND_OPENG;
 
 // np1000 vendor (add58): the /dev/dsp probe — vendor local FUN @0x46f26c:
 // open("/dev/dsp", O_WRONLY); if it fails, the desktop-sound flag decides
@@ -100,10 +104,12 @@ void OpieScreenSaver::restore()
     // @0x46f4a4: the hide is a VIRTUAL slot-40 call — NMQShutDown::hide
     // overrides QWidget::hide; the delete's null-check is the reload +
     // beqz the vendor shows).
-    if ( m_np1000ShutDown && m_np1000ShutDown->testWState( 4 ) ) {
-        m_np1000ShutDown->hide();
-        delete m_np1000ShutDown;
-        m_np1000ShutDown = 0;
+    if ( m_np1000ShutDown ) {
+        if ( m_np1000ShutDown->isVisible() ) {
+            m_np1000ShutDown->hide();
+            delete m_np1000ShutDown;
+            m_np1000ShutDown = 0;
+        }
     }
 }
 

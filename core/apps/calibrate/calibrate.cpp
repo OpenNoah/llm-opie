@@ -114,18 +114,20 @@ Calibrate::Calibrate( QWidget* parent, const char * name, WFlags wf ) :
 	// the stored calibration is the SCALED set). np1000cd.screenPoints
 	// mirror cd's pattern with the offset np1000Off and raw W/H mixed in
 	// (BottomRight/TopRight use the RAW width — vendor quirk, reproduced).
-	int w = qt_screen->deviceWidth();
-	int h = qt_screen->deviceHeight();
-	np1000W = (int)( w * 71.4 / 61.2 );
-	np1000H = (int)( h * 53.9 / 46.0 );
-	np1000Off.rx() = (int)( np1000W * 5.2 / 61.2 );
+	np1000W = (int)( qt_screen->deviceWidth() * 71.4 / 61.2 );
+	np1000H = (int)( qt_screen->deviceHeight() * 53.9 / 46.0 );
+	// The statement forms and operand order below follow the vendor's code (it
+	// reads the screen size again for every point).
+	int ox = (int)( np1000W * 5.2 / 61.2 );
+	np1000Off.rx() = ox;
 	np1000Off.ry() = 0;
 	np1000cd.screenPoints[ QWSPointerCalibrationData::TopLeft ] = QPoint( np1000Off.x() + offset, offset );
-	np1000cd.screenPoints[ QWSPointerCalibrationData::BottomLeft ] = QPoint( np1000Off.x() + offset, h + np1000Off.y() - offset );
-	np1000cd.screenPoints[ QWSPointerCalibrationData::BottomRight ] = QPoint( w + np1000Off.x() - offset, h + np1000Off.y() - offset );
-	np1000cd.screenPoints[ QWSPointerCalibrationData::TopRight ] = QPoint( w + np1000Off.x() - offset, offset );
+	np1000cd.screenPoints[ QWSPointerCalibrationData::BottomLeft ] = QPoint( np1000cd.screenPoints[ QWSPointerCalibrationData::TopLeft ].x(), np1000Off.y() + qt_screen->deviceHeight() - offset );
+	np1000cd.screenPoints[ QWSPointerCalibrationData::BottomRight ] = QPoint( np1000Off.x() + qt_screen->deviceWidth() - offset, np1000Off.y() + qt_screen->deviceHeight() - offset );
+	np1000cd.screenPoints[ QWSPointerCalibrationData::TopRight ] = QPoint( np1000Off.x() + qt_screen->deviceWidth() - offset, offset );
 	np1000cd.screenPoints[ QWSPointerCalibrationData::Center ] = QPoint( np1000W / 2, np1000H / 2 - np1000Off.y() );
-	np1000cd.offset = np1000Off;
+	np1000cd.offset.rx() = np1000Off.rx();
+	np1000cd.offset.ry() = np1000Off.ry();
 	goodcd = np1000cd;
 	reset();
 
@@ -160,27 +162,6 @@ Calibrate::Calibrate( QWidget* parent, const char * name, WFlags wf ) :
 Calibrate::~Calibrate()
 {
 	store();
-}
-
-// np1000 vendor (add55): QCop slot (vendor @0x44ae7c). Decoded:
-// msg == "setMouseMount(QString)" → read a QString from the payload and
-// hide() when it is "on". The vendor calls operator==(const char*,
-// const QString&) (qstring.h:761 — hence the literal-first spelling;
-// that overload is in the vendor's dynsym), and the hide() is the
-// virtual slot-40 dispatch = Calibrate::hide (the vendor's vtable holds
-// it there — which is why show/hide are virtual).
-// add72 UPDATE: the add55 note "nothing inside qpe connects it" is
-// RETRACTED — Calibrate::show() creates the QCopChannel("QPE/System") and
-// connects received() → this slot (verified via the decomp @0x44ad08).
-void Calibrate::qcopReceive( const QCString& msg, const QByteArray& data )
-{
-    if ( "setMouseMount(QString)" == msg ) {   // vendor operand order (strcmp(lit, msg))
-        QString s;
-        QDataStream stream( data, IO_ReadOnly );
-        stream >> s;
-        if ( "on" == s )
-            hide();
-    }
 }
 
 void Calibrate::show()
@@ -445,6 +426,27 @@ void Calibrate::timeout()
 
 	moveCrosshair( newPos );
 #endif
+}
+
+// np1000 vendor (add55): QCop slot (vendor @0x44ae7c). Decoded:
+// msg == "setMouseMount(QString)" → read a QString from the payload and
+// hide() when it is "on". The vendor calls operator==(const char*,
+// const QString&) (qstring.h:761 — hence the literal-first spelling;
+// that overload is in the vendor's dynsym), and the hide() is the
+// virtual slot-40 dispatch = Calibrate::hide (the vendor's vtable holds
+// it there — which is why show/hide are virtual).
+// add72 UPDATE: the add55 note "nothing inside qpe connects it" is
+// RETRACTED — Calibrate::show() creates the QCopChannel("QPE/System") and
+// connects received() → this slot (verified via the decomp @0x44ad08).
+void Calibrate::qcopReceive( const QCString& msg, const QByteArray& data )
+{
+    if ( "setMouseMount(QString)" == msg ) {   // vendor operand order (strcmp(lit, msg))
+        QString s;
+        QDataStream stream( data, IO_ReadOnly );
+        stream >> s;
+        if ( "on" == s )
+            hide();
+    }
 }
 
 //#endif // _WS_QWS_

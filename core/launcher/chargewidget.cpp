@@ -30,9 +30,10 @@ ChargeWidget *ChargeWidget::self = 0;
 ChargeWidget::ChargeWidget( QWidget *parent, const char *name, uint flags )
     : QDialog( parent, name, TRUE,
                (WFlags)( flags | WType_TopLevel | WStyle_Customize
-                         | WStyle_StaysOnTop | WRepaintNoErase ) ),
-      m_state( 1 ), m_timer( 0 )
+                         | WStyle_StaysOnTop | WRepaintNoErase ) )
 {
+    m_state = 1;
+    m_timer = 0;
     // Vendor ctor @0x46e90c (+C2 copy @0x46ea74): base call with a3=1
     // (modal TRUE) and the spilled 5th arg = flags|0x00801011 (o32: the
     // 4th explicit arg goes on the stack). 0x00801011 = WType_TopLevel |
@@ -77,6 +78,46 @@ void ChargeWidget::resetQpeLaunchTime()
     // by the ctor's member initialization).
     m_launchTime = QDateTime::currentDateTime();
     m_activateTime = QDateTime::currentDateTime();
+}
+
+void ChargeWidget::showBattery()
+{
+    // Vendor @0x46ed5c. The QCopEnvelope destructor sends the message
+    // (qcop idiom — cf. appicons.cpp), so the screensaver-disable lands
+    // at scope exit, after updateStatus/timer/repaint (vendor dtor order).
+    QCopEnvelope env( "QPE/System", "setScreenSaverInterval(int)" );
+    env << (Q_INT32)-1;
+    updateStatus();
+    if ( !m_timer ) {
+        m_timer = new QTimer( this, 0 );
+        // The vendor's connect strings are literally "2timeout()"
+        // (0x48AB20) and "1showBattery()" (0x48D1E4) — reproduced verbatim.
+        QObject::connect( m_timer, "2timeout()", this, "1showBattery()" );
+    }
+    if ( !m_timer->isActive() ) {
+        m_timer->start( 500, FALSE );
+        printf( "########timer->start(500);##%s########\n",
+                "void ChargeWidget::showBattery()" );
+    }
+    // repaint(0,0,crect.x2-crect.x1+1,crect.y2-y1+1,FALSE) — width()/height()
+    // are the inline crect wrappers (qwidget.h:692).
+    repaint( 0, 0, width(), height(), FALSE );
+}
+
+void ChargeWidget::paintEvent( QPaintEvent * )
+{
+    // Vendor @0x46eb48: "np1000/charge/charge%1.png".arg(m_state, 0, 10)
+    // (the format string @0x48D1C8), Resource::loadPixmap, centered
+    // drawPixmap with the whole-pixmap source rect (0,0,-1,-1 = the
+    // defaults), explicit p.end() before the dtors (pix, then p —
+    // reverse construction order).
+    QString f = QString( "np1000/charge/charge%1.png" ).arg( m_state, 0, 10 );
+    QPainter p( this );
+    QPixmap pix = Resource::loadPixmap( f );
+    p.drawPixmap( ( width()  - pix.width() ) / 2,
+                  ( height() - pix.height() ) / 2,
+                  pix, 0, 0, -1, -1 );
+    p.end();
 }
 
 void ChargeWidget::updateStatus()
@@ -148,28 +189,14 @@ void ChargeWidget::updateStatus()
     }
 }
 
-void ChargeWidget::showBattery()
+// np1000 vendor @0x46f08c (2026-12-21, disassembly): a setter with no
+// callers (so not exported; the name is lost, setChargeState is ours). It
+// writes both ints at 0xa8 and 0xac, then tail-calls showBattery().
+void ChargeWidget::setChargeState( int state )
 {
-    // Vendor @0x46ed5c. The QCopEnvelope destructor sends the message
-    // (qcop idiom — cf. appicons.cpp), so the screensaver-disable lands
-    // at scope exit, after updateStatus/timer/repaint (vendor dtor order).
-    QCopEnvelope env( "QPE/System", "setScreenSaverInterval(int)" );
-    env << (Q_INT32)-1;
-    updateStatus();
-    if ( !m_timer ) {
-        m_timer = new QTimer( this, 0 );
-        // The vendor's connect strings are literally "2timeout()"
-        // (0x48AB20) and "1showBattery()" (0x48D1E4) — reproduced verbatim.
-        QObject::connect( m_timer, "2timeout()", this, "1showBattery()" );
-    }
-    if ( !m_timer->isActive() ) {
-        m_timer->start( 500, FALSE );
-        printf( "########timer->start(500);##%s########\n",
-                "void ChargeWidget::showBattery()" );
-    }
-    // repaint(0,0,crect.x2-crect.x1+1,crect.y2-y1+1,FALSE) — width()/height()
-    // are the inline crect wrappers (qwidget.h:692).
-    repaint( 0, 0, width(), height(), FALSE );
+    m_np1000Reserved = state;
+    m_state = state;
+    showBattery();
 }
 
 bool ChargeWidget::event( QEvent *e )
@@ -190,36 +217,11 @@ bool ChargeWidget::event( QEvent *e )
     if ( ( e->type() == QEvent::KeyPress || e->type() == QEvent::KeyRelease ) &&
          ( (QKeyEvent*)e )->key() == Qt::Key_Escape )
         return FALSE;
-    // Residual (2026-12-21, disassembly): the vendor tail-calls
-    // QWidget::event (jr t9); ours calls and returns. Our gcc promotes the
-    // bool return slot to int, and the (int) conversion blocks the tail
-    // call (tree tailc dump); no source form tried (single return, no
-    // temporary, inverted test) gave a tail call. Same behaviour.
+    // vendor: no return statement; the caller gets QWidget::event()'s value.
+    // Newer compilers emit nothing after such a call, so they get the return.
+#if __GNUC__ > 4
     return QWidget::event( e );
-}
-
-void ChargeWidget::paintEvent( QPaintEvent * )
-{
-    // Vendor @0x46eb48: "np1000/charge/charge%1.png".arg(m_state, 0, 10)
-    // (the format string @0x48D1C8), Resource::loadPixmap, centered
-    // drawPixmap with the whole-pixmap source rect (0,0,-1,-1 = the
-    // defaults), explicit p.end() before the dtors (pix, then p —
-    // reverse construction order).
-    QString f = QString( "np1000/charge/charge%1.png" ).arg( m_state, 0, 10 );
-    QPainter p( this );
-    QPixmap pix = Resource::loadPixmap( f );
-    p.drawPixmap( ( width()  - pix.width() ) / 2,
-                  ( height() - pix.height() ) / 2,
-                  pix, 0, 0, -1, -1 );
-    p.end();
-}
-
-// np1000 vendor @0x46f08c (2026-12-21, disassembly): a setter with no
-// callers (so not exported; the name is lost, setChargeState is ours). It
-// writes both ints at 0xa8 and 0xac, then tail-calls showBattery().
-void ChargeWidget::setChargeState( int state )
-{
-    m_np1000Reserved = state;
-    m_state = state;
-    showBattery();
+#else
+    QWidget::event( e );
+#endif
 }

@@ -255,18 +255,8 @@ void np1000_init_mount_usb_mmc()
     // np1000 vendor (add103 RE, np1000_init_mount_usb_mmc @0x455c4c): the test is
     // the negated operator== (operator== on the empty literal), not operator!=.
     if ( !( disk == "" ) && mmcInserted ) {
-        // Vendor order (decomp lines 79-86): head = fromLatin1(...); head += disk;
-        // part = head (copy); part += fromLatin1(tail); cmd += part.
-        // (2026-12-21) head/part die before the UsrDisk append (vendor
-        // @0x456180..0x456228), hence the inner block. Left: stack-slot
-        // assignment of the QString locals (36 diff lines, same frame).
-        {
-            QString head = QString::fromLatin1( " umount -f /mnt/mmc ; mount -t vfat -o codepage=936,iocharset=cp936  ", -1 );
-            head += disk;
-            QString part = head;
-            part += QString::fromLatin1( "  /mnt/mmc; ", -1 );
-            cmd += part;
-        }
+        cmd += " umount -f /mnt/mmc ; mount -t vfat -o codepage=936,iocharset=cp936  " +
+               disk + "  /mnt/mmc; ";
         cmd += " umount -f /mnt/UsrDisk ; mount -t vfat -o codepage=936,iocharset=cp936 /dev/ssfdc1 /mnt/UsrDisk ";
     }
     else {

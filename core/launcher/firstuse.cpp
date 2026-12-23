@@ -71,10 +71,9 @@ struct settingsTable_t {
     const char *desc;
 };
 
-// np1501 vendor (2026-12-19): the table is all zeros. The vendor's
-// settingsTable sits in .bss at 0x4d3900 (40 bytes before the next object
-// at 0x4d3930, i.e. two zero entries); the ctor reads table[0].app
-// (0x4d3904), finds 0 and enables nothing, so the first-use wizard
+// np1501 vendor: the table holds only the closing entry of zeros (20 bytes of
+// .bss at 0x4d3900; serverapp.cpp's variables follow at 0x4d3920). The ctor
+// reads table[0].app, finds 0 and enables nothing, so the first-use wizard
 // launches no setup application. The vanilla entries are kept disabled.
 static settingsTable_t settingsTable [] =
 {
@@ -90,7 +89,6 @@ static settingsTable_t settingsTable [] =
     { FALSE, "addressbook", "editPersonalAndClose()", "accept()", // No tr
 	QT_TR_NOOP("Personal Information") },
 #endif
-    { FALSE, 0, 0, 0, 0 },
     { FALSE, 0, 0, 0, 0 }
 };
 
@@ -197,19 +195,14 @@ FirstUse::FirstUse(QWidget* parent, const char * name, WFlags wf) :
     // a vtable and is 8 bytes. An older note called that slot
     // uninitialised.)
     {
-        QDate cutoffDate( 2008, 10, 1 );
-        QTime cutoffTime( 0, 0, 0, 0 );
-        QDateTime cutoff( cutoffDate, cutoffTime );
+        QDateTime cutoff( QDate( 2008, 10, 1 ), QTime( 0, 0, 0, 0 ) );
         if ( cutoff.isValid() ) {
-            QDateTime now = QDateTime::currentDateTime();
-            if ( now.secsTo( cutoff ) > 0 ) {
-                time_t t = TimeConversion::toUTC( cutoff );
-                if ( t != (time_t)-1 ) {
-                    struct timeval tv;
-                    tv.tv_sec = t;
-                    tv.tv_usec = 0;
+            if ( QDateTime::currentDateTime().secsTo( cutoff ) > 0 ) {
+                struct timeval tv;
+                tv.tv_sec = TimeConversion::toUTC( cutoff );
+                tv.tv_usec = 0;
+                if ( tv.tv_sec != (time_t)-1 )
                     ::settimeofday( &tv, 0 );
-                }
                 ::system( "/sbin/hwclock --systohc --utc" );
             }
         }

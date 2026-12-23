@@ -44,12 +44,15 @@ public:
     // splash() assigns painter/pixmap/decoder right after construction
     // and the flags are read before their first write (uninitialized
     // reads; reproduced as-is).
-    DirectMovie( int w, int h )
+    // One argument, the splash widget: the painter is made here (the vendor
+    // tests the widget for 0 when it converts it to a QPaintDevice, which the
+    // compiler leaves out for a plain "this" in splash()).
+    DirectMovie( QWidget *w )
         : m_rect(),
-          m_size( w, h ),
+          m_size( w->width(), w->height() ),
           m_dx( 0 ), m_dy( 0 ),
           m_looping( 0 ), m_framePeriod( 0 )
-    { }
+    { painter = new QPainter( w ); }
 
     // Vendor D1 @0x45784c / D0 @0x45779c: delete painter (@0x38) and
     // pixmap (@0x18, via its virtual D0). VENDOR QUIRK: decoder (@0x14)
@@ -90,13 +93,14 @@ public:
         // Vendor bounds gate: slt(x2,x1)/slt(y2,y1) skip = !isEmpty()
         // (qrect.h: isEmpty = x1 > x2 || y1 > y2).
         if ( !m_rect.isEmpty( ) ) {
+            QPoint pos = m_rect.topLeft( );
             if ( pixmapFlag ) {
                 painter->drawPixmap( 0, 0, *pixmap, 0, 0, -1, -1 );
                 pixmapFlag = 0;
             }
             // (Qt2 QRect keeps x1/y1 PRIVATE — left()/top() are the inline
             // member reads; the vendor reads the members directly.)
-            painter->drawImage( m_dx + m_rect.left( ), m_dy + m_rect.top( ),
+            painter->drawImage( m_dx + pos.x(), m_dy + pos.y(),
                                 decoder->image( ),
                                 m_rect.left( ), m_rect.top( ),
                                 m_rect.width( ), m_rect.height( ) );
@@ -111,8 +115,8 @@ public:
         long remain = m_framePeriod * 1000
                     - ( ( now.tv_sec  - deadline.tv_sec ) * 1000000
                       + ( now.tv_usec - deadline.tv_usec ) );
-        deadline.tv_usec += ( m_framePeriod % 1000 ) * 1000;
         deadline.tv_sec  += m_framePeriod / 1000;
+        deadline.tv_usec += ( m_framePeriod % 1000 ) * 1000;
         if ( remain > 0 )
             usleep( remain );
     }
@@ -148,7 +152,7 @@ public:
     // div-by-2 via the vendor's sign-correcting shift pair).
     void setSize( int w, int h )
     {
-        pixmapFlag    = ( w != m_size.width() || h != m_size.height() );
+        pixmapFlag    = m_size != QSize( w, h );
         scaleExitFlag = ( w >  m_size.width() || h >  m_size.height() );
         m_dx = ( m_size.width() - w ) / 2;
         m_dy = 214;

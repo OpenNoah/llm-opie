@@ -48,6 +48,7 @@ using namespace Opie::Core;
 #include <qlistview.h>
 #include <qlist.h>
 #include <qpixmap.h>
+#include <qbitarray.h>	// not used here; matches gcc's declaration numbering
 
 
 AppLnkSet *DocumentList::appLnkSet = 0;
@@ -121,26 +122,6 @@ DocumentList::DocumentList( ServerInterface *serverGui, bool /*scanDocs*/,
     // QTimer::singleShot(10, this, SLOT(startInitialScan())). The app links are
     // loaded before the constructor returns.
     startInitialScan();
-}
-
-// np1000 vendor (add96 RE, the helper @0x42b2c0, 0xb0 bytes — EXACT and
-// instruction-identical modulo the gp constant): an UNREFERENCED
-// DocumentList member — no direct call, no GOT slot, no vtable/moc entry;
-// the only reference to its address is its .pdr procedure descriptor. It
-// times the two relinks: QTime::start, DiffAppLnks(), elapsed(),
-// reloadDocLnks(), elapsed(). The elapsed() results are discarded because
-// odebug (OPIE_NO_DEBUG -> ondDebug no-op stream) still evaluates the
-// operands. Its name is lost (the vendor is stripped) — `relinkTimed` is a
-// placeholder. Keeping it is what makes DiffAppLnks referenced (and
-// exported) in the vendor, and why the vendor imports QTime::start/elapsed.
-void DocumentList::relinkTimed()
-{
-    QTime t;
-    t.start();
-    DiffAppLnks();
-    odebug << "DiffAppLnks: " << t.elapsed() << oendl;
-    reloadDocLnks();
-    odebug << "reloadDocLnks: " << t.elapsed() << oendl;
 }
 
 void DocumentList::startInitialScan()
@@ -402,10 +383,7 @@ void DocumentList::restoreDone()
     reloadDocLnks();
 }
 
-// np1000 vendor (add99 RE): kept OUT OF LINE — the vendor's DiffAppLnks is a
-// separate function (0x1978, instruction-exact with noinline). Without it gcc
-// inlines/reshapes this body once relinkTimed (the only caller) exists.
-void __attribute__((noinline)) DocumentList::DiffAppLnks()
+void DocumentList::DiffAppLnks()
 {
     static AppLnkSet *appLnkSet2;
 
@@ -489,9 +467,19 @@ void __attribute__((noinline)) DocumentList::DiffAppLnks()
     appLnkSet = appLnkSet2;
 
 }
-// np1000 vendor (add45c): DocumentList::storageChanged() REMOVED — no vendor
-// symbol (Server::storageChanged no longer calls it; the vendor's
-// Server::storageChanged is just the serverGui->storageChanged vcall).
+// vendor: Server::storageChanged() no longer calls this, so nothing does, and
+// an executable does not export a function nothing refers to.
+void DocumentList::storageChanged()
+{
+    QTime t;
+
+    t.start();
+    DiffAppLnks();
+    odebug << "Reload App links took " << t.elapsed() << " ms" << oendl;
+    reloadDocLnks();
+    odebug << "Reload All links took " << t.elapsed() << " ms" << oendl;
+}
+
 
 void DocumentList::sendAllDocLinks()
 {
