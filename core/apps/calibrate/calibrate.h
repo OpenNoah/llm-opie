@@ -70,8 +70,8 @@ private:
     // Data @0x17C (between location and crossPos) — the calibration data
     // that is ACTUALLY stored: goodcd = np1000cd (ctor + mouseRelease
     // completion), np1000cd.devPoints receive penPos, np1000cd.screenPoints
-    // are the FP-scaled screen points (ctor), xoff/yoff = np1000Off
-    // corrections. The QPoint member arrays default-construct (inline
+    // are the FP-scaled screen points (ctor), offset = np1000Off.
+    // The QPoint member arrays default-construct (inline
     // zeroing ctors) — matching the vendor ctor's zero-init loops. The
     // upstream cd keeps only the RAW screenPoints (fromDevice targets);
     // cd.devPoints are never used by the vendor. Name unrecoverable
@@ -89,17 +89,10 @@ private:
     // (after showCross). The ctor FP block: np1000W=(int)(deviceWidth*
     // 71.4/61.2), np1000H=(int)(deviceHeight*53.9/46.0), np1000Off.x=(int)
     // (np1000W*5.2/61.2), np1000Off.y=0. mousePressEvent maps through
-    // QSize(np1000W, np1000H); np1000Off feeds np1000cd.screenPoints+xoff/
-    // yoff. The offset pair is one QPoint: the vendor ctor zeroes 0x204/
+    // QSize(np1000W, np1000H); np1000Off feeds np1000cd.screenPoints and
+    // np1000cd.offset. The offset pair is one QPoint: the vendor ctor zeroes 0x204/
     // 0x208 through one base register (QPoint's inline ctor) and leaves
     // np1000W/H unset. Names unrecoverable — descriptive picks.
-    // Not reproduced: the vendor's Qt header gives QWSPointerCalibration
-    // Data an inline ctor zeroing xoff/yoff (the vendor ctor stores zero to
-    // +80/+84 after each member's QPoint loops). Adding it to our
-    // qwsmouse_qws.h shifts gcc's declaration numbering in libqte
-    // (qwindowsystem_qws.o: 4 identical functions lost, 3 gained); no
-    // behaviour depends on it (np1000cd's offsets are set before
-    // goodcd = np1000cd, cd's are never read).
     QPoint np1000Off;
     int np1000W;
     int np1000H;

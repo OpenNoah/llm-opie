@@ -125,8 +125,7 @@ Calibrate::Calibrate( QWidget* parent, const char * name, WFlags wf ) :
 	np1000cd.screenPoints[ QWSPointerCalibrationData::BottomRight ] = QPoint( w + np1000Off.x() - offset, h + np1000Off.y() - offset );
 	np1000cd.screenPoints[ QWSPointerCalibrationData::TopRight ] = QPoint( w + np1000Off.x() - offset, offset );
 	np1000cd.screenPoints[ QWSPointerCalibrationData::Center ] = QPoint( np1000W / 2, np1000H / 2 - np1000Off.y() );
-	np1000cd.xoff = np1000Off.x();
-	np1000cd.yoff = np1000Off.y();
+	np1000cd.offset = np1000Off;
 	goodcd = np1000cd;
 	reset();
 
