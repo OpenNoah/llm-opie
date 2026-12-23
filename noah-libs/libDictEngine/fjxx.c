@@ -7,6 +7,7 @@
  * Nearly the same as grade.c. Names of variables, parameters and fields are
  * ours.
  */
+#include <stddef.h>
 #include "engine.h"
 
 /* The open dictionary (0x91 bytes, packed); head is read from the file. */
@@ -43,6 +44,14 @@ struct FjxxWord {
 } __attribute__((packed));
 
 static struct FjxxDict *s_fjxx;
+
+/* An address as a number. long gives the vendor's operand order in
+   FjxxGetSubLibAddr, but 64-bit Windows has a 32-bit long. */
+#if defined(__LP64__) || defined(_WIN64)
+typedef ptrdiff_t FjxxAddr;
+#else
+typedef long FjxxAddr;
+#endif
 
 static int FjxxIsInited(void);
 static int FjxxSeekEntry(unsigned int off);
@@ -522,7 +531,7 @@ static unsigned int FjxxGetSubLibAddr(unsigned int part)
     if (part < 7)
         memcpy(&addr, (char *)s_fjxx->part + part * 3, 3);
     else
-        memcpy(&addr, (unsigned int *)((long)s_fjxx + 0x5d + (part - 7) * 4), 4);
+        memcpy(&addr, (unsigned int *)((FjxxAddr)s_fjxx + (int)offsetof(struct FjxxDict, part7) + (part - 7) * 4), 4);
     return addr + 0x40;
 }
 

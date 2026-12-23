@@ -6,6 +6,7 @@
  * the word, a tab, the base form and a newline. Names of variables, parameters
  * and fields are ours.
  */
+#include <stddef.h>
 #include "engine.h"
 
 /* The open dictionary (0x85 bytes, packed). */
@@ -20,9 +21,11 @@ struct BxckDict {
 
 static struct BxckDict *s_bxck;
 
-/* Fields of the dictionary header, by offset in struct BxckDict. */
-#define BXCK_COUNT 0x22
-#define BXCK_OFF32 0x5d
+/* Fields of the dictionary header, by offset in struct BxckDict (0x05, 0x22
+   and 0x5d with 4-byte pointers). */
+#define BXCK_HEAD  offsetof(struct BxckDict, head)
+#define BXCK_COUNT (offsetof(struct BxckDict, head) + 0x1d)
+#define BXCK_OFF32 offsetof(struct BxckDict, off32)
 
 static unsigned int BxckGetEntryCount(void);
 static unsigned int BxckGetSubLibAddr(unsigned int i);
@@ -54,7 +57,7 @@ int BxckInit(const char *file)
         puts("BxckInit:fail!");
         return 0;
     }
-    n = fread((char *)s_bxck + 5, 0x80, 1, fp);
+    n = fread((char *)s_bxck + BXCK_HEAD, 0x80, 1, fp);
     if (n != 1) {
         fclose(s_bxck->fp);
         free(s_bxck);
@@ -260,7 +263,7 @@ static unsigned int BxckGetSubLibAddr(unsigned int i)
     if (i < 7)
         memcpy(&off, s_bxck->off24 + i * 3, 3);
     else
-        memcpy(&off, (unsigned int *)((long)s_bxck + BXCK_OFF32 + (i - 7) * 4), 4);
+        memcpy(&off, (unsigned int *)((size_t)s_bxck + BXCK_OFF32 + (i - 7) * 4), 4);
     return off + 0x40;
 }
 
