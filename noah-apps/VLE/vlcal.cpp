@@ -1,29 +1,5 @@
-/*
- * vlcal.cpp — VLE's program interpreter translation unit.
- *
- * The vendor TU at 0x592168..0x5ADC80 holds, in this order:
- * str_bl_to_str, dingyibl, pantrim, sheadhave, stotree, allstotree,
- * alltreecal, pancal, sto01, nowzx, jdpd, pd and runcx, followed by
- * its static init/fini at 0x5ADC80 (np1501 notes 16 §49/§50).
- * Keeping the interpreter in its own TU matters: GCC 4.1's unit
- * inline-growth budget decides which of dingyibl's 60 name + "suffix"
- * sites stay out-of-line calls, as in the vendor.
- *
- * How a program runs (runcx): each line of myallcx.c[p] is stripped
- * of spaces and dispatched on its keyword. "判断<label>:(cond)" and
- * "循环<label>:(cond)" evaluate cond with pd and, when it is false,
- * skip to the line starting "结束" + the label; "结束循环<label>"
- * jumps back to the loop head. Comment and media keywords are
- * ignored, "退出" quits the application, and anything else is an
- * assignment "name=expr" (nowzx). pd splits on 和/或 and hands each
- * comparison to jdpd, which evaluates both sides with pancal. pancal
- * substitutes variable values into the text and evaluates it with
- * alltreecal, which parses it into myallcaltree (allstotree/stotree)
- * and folds the tree bottom-up.
- *
- * All text goes through the "GBK" codec. The string buffers are
- * fixed-size and unchecked, as in the vendor.
- */
+/* vlcal.cpp: the expression evaluator and the interpreter for the user's
+ * program. */
 #include <qobject.h>
 #include <qstring.h>
 #include <qcstring.h>
@@ -35,14 +11,8 @@
 #include <math.h>
 #include "vlallbl.h"
 #include "vlmath.h"
-#include "vlrecoff.h"   /* VL_WSIZE32, ... */
+#include "vlcanvasdata.h"
 
-extern int fact_two_obj[];     /* vlecanvasview.cpp */
-extern int fact_hdbzq[];
-extern int fact_3_15vbiao[];
-extern int fact_06_3abiao[];
-extern int zhu_shi_s[];
-extern int just_obj_no;
 
 /* The TU's own copy of the shared file-scope picture directory
  * (unused here). Its init runs first in the TU's static init. */
@@ -92,485 +62,6 @@ int nowzx(QString st);
 int jdpd(char* str);
 int pd(QString st);
 
-QString str_bl_to_str(const QString& s)
-{
-    /* @0x592168 (1668 B): replace every "{name}" that names a variable
-     * with its value. The note record's +52 byte
-     * (zhu_shi_s[just_obj_no]) is set when anything was substituted.
-     * Unknown names are left as is; each search restarts one past the
-     * last '{'. */
-    QString r = s;
-    QString name;
-    int a, b, from = 0;
-    ((char*)zhu_shi_s)[just_obj_no * VL_SIZE32(ZHU_SHI_S, 56)
-                       + VL_OFF32(ZHU_SHI_S, b52, 52)] = 0;
-    while (from >= 0) {
-        a = s.find(QChar('{'), from, TRUE);
-        b = s.find(QChar('}'), a, TRUE);
-        if (a < 0 || b < 0)
-            break;
-        from = a + 1;
-        name = s.mid(a + 1, b - a - 1);
-        int k = myallbl.nametoindex(name);
-        if (k >= 0) {
-            ((char*)zhu_shi_s)[just_obj_no * VL_SIZE32(ZHU_SHI_S, 56)
-                       + VL_OFF32(ZHU_SHI_S, b52, 52)] = 1;
-            r.replace(QRegExp("{" + name + "}", TRUE, FALSE), myallbl.b[k].value);
-        }
-    }
-    return r;
-}
-
-void dingyibl(int i, int type)
-{
-    /* @0x5927EC (91592 B): define object i's simulation variables in
-     * myallbl by its type: "<name>.u/.i/.p" (and the rheostat's
-     * left/right set), each with i4 = 1, i8 = 0 and the description
-     * "<name> <tr(...)>" in both +56 and +40 (np1501 notes 16 §49).
-     * Types without a case define nothing. */
-    switch (type) {
-    case 1: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");   /* " 消耗功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 4: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        break;
-    }
-    case 6: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");   /* " 消耗功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 12: {
-        QString& nm = *(QString*)(void*)(fact_hdbzq + i * VL_WSIZE32(HdbRec, 56));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".lu";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xd7\xf3\xb5\xe7\xd1\xb9");   /* " 左电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xd7\xf3\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".li";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xd7\xf3\xb5\xe7\xc1\xf7");   /* " 左电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xd7\xf3\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".lr";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xd7\xf3\xb5\xe7\xd7\xe8");   /* " 左电阻" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xd7\xf3\xb5\xe7\xd7\xe8");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".ru";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xd3\xd2\xb5\xe7\xd1\xb9");   /* " 右电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xd3\xd2\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".ri";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xd3\xd2\xb5\xe7\xc1\xf7");   /* " 右电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xd3\xd2\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".rr";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xd3\xd2\xb5\xe7\xd7\xe8");   /* " 右电阻" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xd3\xd2\xb5\xe7\xd7\xe8");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xd7\xdc\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");   /* " 总消耗功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xd7\xdc\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 13: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");   /* " 消耗功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 14: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");   /* " 消耗功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 21: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");   /* " 输出功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 22: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");   /* " 输出功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 23: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");   /* " 输出功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 24: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");   /* " 输出功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 25: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");   /* " 输出功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 53: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");   /* " 输出功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 55: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");   /* " 消耗功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 61: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");   /* " 消耗功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 51: {
-        QString& nm = *(QString*)(void*)(fact_06_3abiao + i * VL_WSIZE32(F3Rec, 36));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");   /* " 消耗功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 52: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");   /* " 消耗功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 62: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");   /* " 消耗功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 41: {
-        QString& nm = *(QString*)(void*)(fact_3_15vbiao + i * VL_WSIZE32(F3Rec, 36));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");   /* " 消耗功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xcf\xfb\xba\xc4\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 2: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".u";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");   /* " 电压" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xd1\xb9");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".p";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");   /* " 输出功率" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xca\xe4\xb3\xf6\xb9\xa6\xc2\xca");
-        break;
-    }
-    case 5: {
-        QString& nm = *(QString*)(void*)(fact_two_obj + i * VL_WSIZE32(FtoObj, 78));
-        myallbl.num++;
-        myallbl.b[myallbl.num - 1].name = nm + ".i";
-        myallbl.b[myallbl.num - 1].text = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");   /* " 电流" */
-        myallbl.b[myallbl.num - 1].i4 = 1;
-        myallbl.b[myallbl.num - 1].i8 = 0;
-        myallbl.b[myallbl.num - 1].s40 = nm + QObject::tr("\x20\xb5\xe7\xc1\xf7");
-        break;
-    }
-    }
-}
 
 void pantrim(char* s)
 {
@@ -614,12 +105,12 @@ int stotree(int n)
      * return, so it falls into the one-argument tail and adds its
      * second argument a third time. */
     char s[500];
+    int start, k, cnt, op, depth, len, i, j;
     char buf[500];
-    int len, depth, i, j, k, cnt, start, op;
 
     strcpy(s, myallcaltree.node[n].text);
-    len = strlen(s) - 1;
-    if (s[0] == '(' && s[len] == ')') {
+    len = strlen(s);
+    if (s[0] == '(' && s[len - 1] == ')') {
         depth = 1;
         for (i = 1; s[i] != 0; i++) {
             if (s[i] == '(')
@@ -629,24 +120,25 @@ int stotree(int n)
             if (depth == 0)
                 break;
         }
-        if (i == len) {
+        if (i == len - 1) {
             for (j = 1; j < i; j++)
                 s[j - 1] = s[j];
-            s[i - 1] = 0;
+            s[j - 1] = 0;
         }
     }
 
     cnt = 0;
-    depth = 0;
-    start = 0;
     op = '+';
+    start = 0;
+    depth = 0;
     for (i = 0; s[i] != 0; i++) {
         if (s[i] == '(')
             depth++;
         else if (s[i] == ')')
             depth--;
-        else if ((i < 1 || ((s[i] == '+' || s[i] == '-') && s[i - 1] != 'e' && s[i - 1] != 'E'))
-                 && (s[i] == '+' || s[i] == '-') && depth == 0) {
+        else if (i > 0 && (s[i] == '+' || s[i] == '-') && (s[i - 1] == 'e' || s[i - 1] == 'E'))
+            ;       /* the sign of an exponent */
+        else if ((s[i] == '+' || s[i] == '-') && depth == 0) {
             cnt++;
             for (j = start; j < i; j++)
                 buf[j - start] = s[j];
@@ -655,28 +147,28 @@ int stotree(int n)
                 myallcaltree.level++;
             myallcaltree.node[myallcaltree.num - 1].parent = n;
             myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
-            buf[i - start] = 0;
+            buf[j - start] = 0;
             strcpy(myallcaltree.node[myallcaltree.num - 1].text, buf);
             myallcaltree.node[myallcaltree.num - 1].op = op;
-            start = i + 1;
             op = s[i];
+            start = i + 1;
         }
     }
     if (cnt > 0) {
         for (j = start; j < i; j++)
             buf[j - start] = s[j];
         myallcaltree.num++;
+        buf[j - start] = 0;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
         myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
-        buf[i - start] = 0;
         strcpy(myallcaltree.node[myallcaltree.num - 1].text, buf);
         myallcaltree.node[myallcaltree.num - 1].op = op;
         return 1;
     }
 
-    cnt = 0;
-    depth = 0;
     start = 0;
+    depth = 0;
+    cnt = 0;
     op = '*';
     for (i = 0; s[i] != 0; i++) {
         if (s[i] == '(')
@@ -692,11 +184,11 @@ int stotree(int n)
                 myallcaltree.level++;
             myallcaltree.node[myallcaltree.num - 1].parent = n;
             myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
-            buf[i - start] = 0;
+            buf[j - start] = 0;
             strcpy(myallcaltree.node[myallcaltree.num - 1].text, buf);
             myallcaltree.node[myallcaltree.num - 1].op = op;
-            start = i + 1;
             op = s[i];
+            start = i + 1;
         }
     }
     if (cnt > 0) {
@@ -705,7 +197,7 @@ int stotree(int n)
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
         myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
-        buf[i - start] = 0;
+        buf[j - start] = 0;
         strcpy(myallcaltree.node[myallcaltree.num - 1].text, buf);
         myallcaltree.node[myallcaltree.num - 1].op = op;
         return 1;
@@ -719,17 +211,17 @@ int stotree(int n)
             buf[j - 5] = s[j];
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
-        myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
         buf[j - 5] = 0;
+        myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
         strcpy(myallcaltree.node[myallcaltree.num - 1].text, buf);
-        myallcaltree.node[myallcaltree.num - 1].op = 200;
         k = j + 1;
+        myallcaltree.node[myallcaltree.num - 1].op = 200;
         for (j = k; s[j] != 0; j++)
             buf[j - k] = s[j];
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
-        myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
         buf[j - k - 1] = 0;
+        myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
         strcpy(myallcaltree.node[myallcaltree.num - 1].text, buf);
         myallcaltree.node[myallcaltree.num - 1].op = 200;
         op = 200;
@@ -786,8 +278,8 @@ int stotree(int n)
             buf[j - k] = s[j];
         myallcaltree.num++;
         myallcaltree.node[myallcaltree.num - 1].parent = n;
-        myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
         buf[j - k - 1] = 0;
+        myallcaltree.node[myallcaltree.num - 1].level = myallcaltree.level - 1;
         strcpy(myallcaltree.node[myallcaltree.num - 1].text, buf);
         myallcaltree.node[myallcaltree.num - 1].op = 0x9d;
         return 1;
@@ -851,22 +343,21 @@ int alltreecal(const char* str, float* result)
      * the vendor's (its two __cxa_begin_catch pairs): an exception in
      * a group's first node returns 0, and one in its toDouble keeps
      * the previous v. Nothing here throws in practice. */
-    QString st;
-    char s[1000];
-    char tmp[1000];
     float v = 0;
-    int parent = 0;
+    char s[1000];
+    QString st;
+    char tmp[1000];
     int i, j, k, lv, op;
+    int parent = 0;
 
     strcpy(s, str);
     allstotree(s);
     i = myallcaltree.num - 1;
     while (i > 0) {
         lv = myallcaltree.node[i].level;
-        do {
-            j = i;
+        while (myallcaltree.node[i].level == lv)
             i--;
-        } while (myallcaltree.node[i].level == lv);
+        j = i + 1;
         for (k = j; myallcaltree.node[k].level == lv && k < myallcaltree.num; k++) {
             if (k == j) {
                 parent = myallcaltree.node[k].parent;
@@ -944,12 +435,15 @@ int alltreecal(const char* str, float* result)
                 else if (op == '/')
                     v = v / st.toDouble();
                 else if (op == 0x9d)
-                    v = pow(v, (float)st.toDouble());
+{
+                    float t = st.toDouble();
+                    v = pow(v, t);
+                }
             }
         }
         st = QString::number(v);
-        strcpy(myallcaltree.node[parent].text,
-               QTextCodec::codecForName("GBK")->fromUnicode(st).data());
+        QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
+        strcpy(myallcaltree.node[parent].text, cs.data());
     }
     st = QTextCodec::codecForName("GBK")->toUnicode(myallcaltree.node[0].text);
     *result = st.toDouble();
@@ -978,7 +472,7 @@ int pancal(QString st, float* result)
     for (i = 0; s[i] != 0; i++) {
         if (i > 0 && (s[i] == 'e' || s[i] == 'E') && (s[i - 1] >= '0' && s[i - 1] <= '9')
             && (s[i + 1] == '+' || s[i + 1] == '-'))
-            i++;
+            continue;       /* the sign of an exponent */
         if (!(s[i] >= '0' && s[i] <= '9') && s[i] != '>' && s[i] != '<' && s[i] != '='
             && s[i] != ',' && s[i] != '.' && s[i] != '+' && s[i] != '-' && s[i] != '*'
             && s[i] != '/' && s[i] != '(' && s[i] != ')' && s[i] != ' ') {
@@ -1090,7 +584,7 @@ int jdpd(char* str)
     char l[100];
     char r[100];
     float a, b;
-    int len, depth, i, j, op, ra, rb;
+    int i, j, len, depth, op, ra, rb;
 
     strcpy(s, str);
     len = strlen(s);
@@ -1107,12 +601,12 @@ int jdpd(char* str)
         if (i == len - 1) {
             for (j = 1; j < i; j++)
                 s[j - 1] = s[j];
-            s[i - 1] = 0;
+            s[j - 1] = 0;
         }
     }
     op = 0;
     for (i = 0; s[i] != 0; i++) {
-        if ((s[i] == '>' || s[i] == '<' || s[i] == '!') && s[i + 1] == '=') {
+        if (s[i + 1] == '=' && (s[i] == '>' || s[i] == '<' || s[i] == '!')) {
             for (j = 0; j < i; j++)
                 l[j] = s[j];
             l[j] = 0;
@@ -1174,9 +668,9 @@ int pd(QString st)
      * recursively and combined left to right with no precedence.
      * Returns -1 if any part fails. */
     char s[100];
-    char t[100];
-    int len, depth, i, j, res, r, flag;
+    int res, j, depth, r, i, flag, len;
     QCString cs = QTextCodec::codecForName("GBK")->fromUnicode(st);
+    char t[100];
     strcpy(s, cs.data());
     len = strlen(s);
     if (s[0] == '(' && s[len - 1] == ')') {
@@ -1192,7 +686,7 @@ int pd(QString st)
         if (i == len - 1) {
             for (j = 1; j < i; j++)
                 s[j - 1] = s[j];
-            s[i - 1] = 0;
+            s[j - 1] = 0;
         }
     }
     for (i = 0; s[i] != 0; i++)
@@ -1271,13 +765,12 @@ int runcx(int p)
      * condition, 31/41 = its end label is missing. The skip searches compare whitespace-stripped lines
      * against "结束" + the full label line prefix; the loop's jump back
      * searches unstripped lines for the label without "结束". */
+    int k, r, i;
     char s[100];
     char lbl[100];
     char cond[100];
     char tmp[100];
     char head[100];
-    int i, k, r;
-    int code;
     QCString cs;
 
     runbh = p;
@@ -1307,8 +800,10 @@ int runcx(int p)
                 cond[k] = 0;
                 r = pd(QTextCodec::codecForName("GBK")->toUnicode(cond));
                 if (r == -1) {
-                    code = 30;
-                    goto fail;
+                    errortype = 30;
+                    errorhs = i;
+                    errorbh = p;
+                    return 0;
                 }
                 if (r != 1) {
                     while (!sheadhave(QTextCodec::codecForName("GBK")->fromUnicode(
@@ -1316,8 +811,10 @@ int runcx(int p)
                            && i < myallcx.c[p].n)
                         i++;
                     if (i >= myallcx.c[p].n) {
-                        code = 31;
-                        goto fail;
+                        errortype = 31;
+                        errorhs = i;
+                        errorbh = p;
+                        return 0;
                     }
                 }
             } else if (sheadhave(s, "\xd1\xad\xbb\xb7")) {
@@ -1339,8 +836,10 @@ int runcx(int p)
                 cond[k] = 0;
                 r = pd(QTextCodec::codecForName("GBK")->toUnicode(cond));
                 if (r == -1) {
-                    code = 40;
-                    goto fail;
+                    errortype = 40;
+                    errorbh = p;
+                    errorhs = i;
+                    return 0;
                 }
                 if (r != 1) {
                     while (!sheadhave(QTextCodec::codecForName("GBK")->fromUnicode(
@@ -1348,8 +847,10 @@ int runcx(int p)
                            && i < myallcx.c[p].n)
                         i++;
                     if (i >= myallcx.c[p].n) {
-                        code = 41;
-                        goto fail;
+                        errortype = 41;
+                        errorhs = i;
+                        errorbh = p;
+                        return 0;
                     }
                 }
             } else if (sheadhave(s, "\xbd\xe1\xca\xf8\xc5\xd0\xb6\xcf")) {
@@ -1361,19 +862,31 @@ int runcx(int p)
                        && i >= 1)
                     i--;
                 continue;
-            } else if (sheadhave(s, "//") || sheadhave(s, "\xd7\xa2\xca\xcd")
-                       || sheadhave(s, "\xb2\xa5\xb7\xc5\xc9\xf9\xd2\xf4") || sheadhave(s, "\xb4\xf2\xbf\xaa")
-                       || sheadhave(s, "\xc9\xc1\xd5\xd5") || sheadhave(s, "\xbc\xf2\xb5\xa5\xb7\xa2\xc9\xf9")
-                       || sheadhave(s, "\xd4\xdd\xcd\xa3") || sheadhave(s, "\xcd\xa3\xd6\xb9")
-                       || sheadhave(s, "\xd4\xcb\xd0\xd0") || sheadhave(s, "\xbc\xcc\xd0\xf8\xd4\xcb\xd0\xd0")) {
-                /* handled elsewhere */
-            } else if (sheadhave(s, "\xcd\xcb\xb3\xf6")) {
-                qApp->quit();
-            } else if (s[0] != 0) {
-                if (!nowzx(QTextCodec::codecForName("GBK")->toUnicode(s))) {
-                    code = 5;
-                    goto fail;
+            } else {
+                if (sheadhave(s, "//") ||
+                    sheadhave(s, "\xd7\xa2\xca\xcd") ||
+                    sheadhave(s, "\xb2\xa5\xb7\xc5\xc9\xf9\xd2\xf4") ||
+                    sheadhave(s, "\xb4\xf2\xbf\xaa") ||
+                    sheadhave(s, "\xc9\xc1\xd5\xd5") ||
+                    sheadhave(s, "\xbc\xf2\xb5\xa5\xb7\xa2\xc9\xf9") ||
+                    sheadhave(s, "\xd4\xdd\xcd\xa3") ||
+                    sheadhave(s, "\xcd\xa3\xd6\xb9") ||
+                    sheadhave(s, "\xd4\xcb\xd0\xd0") ||
+                    sheadhave(s, "\xbc\xcc\xd0\xf8\xd4\xcb\xd0\xd0"))
+                    ;
+                else if (sheadhave(s, "\xcd\xcb\xb3\xf6")) {
+                    qApp->quit();
+                    i++;
+                    continue;
                 }
+                else if (s[0] != 0) {
+                    if (!nowzx(QTextCodec::codecForName("GBK")->toUnicode(s))) {
+                        errortype = 5;
+                        errorhs = i;
+                        errorbh = p;
+                        return 0;
+                    }
+                    }
             }
         } catch (...) {
             errortype = 1;
@@ -1384,9 +897,4 @@ int runcx(int p)
         i++;
     }
     return 1;
-fail:                       /* the shared failure tail */
-    errortype = code;
-    errorbh = p;
-    errorhs = i;
-    return 0;
 }

@@ -138,12 +138,10 @@ VLEVariantItem::VLEVariantItem(bl* b, int index, QListView* parent)
 void VLEVariantWnd::procOkClicked()
 {
     qDebug("%s", "procOkClicked");
-    if (!m_list->currentItem()) {
+    if (m_list->currentItem())
+        m_selected = ((VLEVariantItem*)m_list->currentItem())->m_bl;
+    else
         m_selected = 0;
-        accept();
-        return;
-    }
-    m_selected = ((VLEVariantItem*)m_list->currentItem())->m_bl;
     accept();
 }
 

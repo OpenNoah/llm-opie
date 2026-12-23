@@ -22,10 +22,7 @@
 extern QString PICS_PATH;  /* vlfile.cpp */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes. */
-#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
-#include "vlcanvasdata.h"  /* fact_two_obj (int view), FtoObj */
-extern int just_obj_no;
-#define FTO_D(i, o) (((FtoObj*)fact_two_obj)[i].d##o)
+#include "vlcanvasdata.h"
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -68,15 +65,15 @@ void vleXianQuanCiTie::clieckOk()
         m_res->setFocus();
         return;
     }
-    FTO_D(just_obj_no, 232) = r;
+    fact_two_obj[just_obj_no].d232 = r;
     if (m_xqGroup.id(m_xqGroup.selected()) == 0)
-        FTO_D(just_obj_no, 264) = m_xq + 1;
+        fact_two_obj[just_obj_no].d264 = m_xq + 1;
     else
-        FTO_D(just_obj_no, 264) = -(m_xq + 1);
+        fact_two_obj[just_obj_no].d264 = -(m_xq + 1);
     if (m_ctGroup.id(m_ctGroup.selected()) == 0)
-        FTO_D(just_obj_no, 272) = m_ct + 1;
+        fact_two_obj[just_obj_no].d272 = m_ct + 1;
     else
-        FTO_D(just_obj_no, 272) = -(m_ct + 1);
+        fact_two_obj[just_obj_no].d272 = -(m_ct + 1);
     accept();
 }
 
@@ -96,14 +93,14 @@ vleXianQuanCiTie::vleXianQuanCiTie(QWidget* parent, const char* name)
     QPainter p(this);
     m_fontH = YI_FONT_HEIGHT;
     m_fontW = YI_FONT_WIDTH;
-    m_xq = (int)fabs(FTO_D(just_obj_no, 264)) - 1;
+    m_xq = (int)fabs(fact_two_obj[just_obj_no].d264) - 1;
 
     /* 选择线圈 */
     m_xqBox = new QGroupBox(tr("\xd1\xa1\xd4\xf1\xcf\xdf\xc8\xa6"), this);
     m_xqBox->setGeometry(0, 0, width() / 7 * 4, height() - 30);
     m_resLabel = new QLabel(tr("\xcf\xdf\xc8\xa6\xb5\xe7\xd7\xe8:"), this);   /* 线圈电阻: */
     m_resLabel->setGeometry(10, 15, m_fontW * 3, m_fontH);
-    m_res = new VLLineEdit(FTO_D(just_obj_no, 232), this);
+    m_res = new VLLineEdit(fact_two_obj[just_obj_no].d232, this);
     m_res->setGeometry(m_resLabel->x() + m_resLabel->width() + 4, 15, 60, m_fontH + 2);
     m_resUnit = new QLabel(tr("\xc5\xb7\xc4\xb7"), this);              /* 欧姆 */
     m_resUnit->setGeometry(m_res->x() + m_res->width() + 4, 15, m_fontW + m_fontW / 2, m_fontH);
@@ -129,7 +126,7 @@ vleXianQuanCiTie::vleXianQuanCiTie(QWidget* parent, const char* name)
     m_xq1->setGeometry(m_xq0->x() + m_xq0->width() + 4, y, m_fontW * 3, m_fontH);
     m_xqGroup.insert(m_xq0);
     m_xqGroup.insert(m_xq1);
-    if (FTO_D(just_obj_no, 264) >= 0.0)
+    if (fact_two_obj[just_obj_no].d264 >= 0.0)
         m_xqGroup.setButton(0);
     else
         m_xqGroup.setButton(1);
@@ -145,7 +142,7 @@ vleXianQuanCiTie::vleXianQuanCiTie(QWidget* parent, const char* name)
     connect(m_xqPic1, SIGNAL(labelPlace (int)), this, SLOT(choiceRadioXQ(int)));
 
     /* 选择磁铁 */
-    m_ct = (int)fabs(FTO_D(just_obj_no, 272)) - 1;
+    m_ct = (int)fabs(fact_two_obj[just_obj_no].d272) - 1;
     m_ctBox = new QGroupBox(tr("\xd1\xa1\xd4\xf1\xb4\xc5\xcc\xfa"), this);
     m_ctBox->setGeometry(m_xqBox->x() + m_xqBox->width() + 2, 0,
                          width() - m_xqBox->width() - 4, height() - 30);
@@ -169,7 +166,7 @@ vleXianQuanCiTie::vleXianQuanCiTie(QWidget* parent, const char* name)
     m_ct1->setGeometry(m_ct0->x() + m_ct0->width() + 4, y, m_fontW * 3, m_fontH);
     m_ctGroup.insert(m_ct0);
     m_ctGroup.insert(m_ct1);
-    if (FTO_D(just_obj_no, 272) >= 0.0)
+    if (fact_two_obj[just_obj_no].d272 >= 0.0)
         m_ctGroup.setButton(0);
     else
         m_ctGroup.setButton(1);

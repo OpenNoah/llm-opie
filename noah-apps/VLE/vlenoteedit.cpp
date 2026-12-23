@@ -20,11 +20,7 @@
 /* vlecanvasview.cpp: 100 notes of 14 words. Word 0 is the in-use flag,
  * 3/4 the width/height, 6 the colour, 7 the line height and 12 the
  * QStringList of lines. */
-#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
-extern int zhu_shi_s[VL_DIM32(1400)];
-extern int just_obj_no;
-#define ZS(i)       (zhu_shi_s + (i) * VL_WSIZE32(ZHU_SHI_S, 14))
-#define ZS_LINES(i) (*(QStringList*)(void*)(ZS(i) + VL_WOFF32(ZHU_SHI_S, lines, 12)))
+#include "vlcanvasdata.h"
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -36,8 +32,8 @@ vleNoteEdit::~vleNoteEdit()
 
 void vleNoteEdit::createData()
 {
-    for (uint i = 0; i < ZS_LINES(just_obj_no).count(); i++)
-        m_edit->insertLine(ZS_LINES(just_obj_no)[i]);
+    for (uint i = 0; i < zhu_shi_s[just_obj_no].lines.count(); i++)
+        m_edit->insertLine(zhu_shi_s[just_obj_no].lines[i]);
 }
 
 /* Vendor quirk: the stored width (word 3) is that of the last line, not
@@ -64,18 +60,17 @@ void vleNoteEdit::saveData()
         return;
     }
     QPainter p(this);
-    ZS_LINES(just_obj_no).clear();
+    zhu_shi_s[just_obj_no].lines.clear();
     int w;
     for (i = 0; i < n; i++) {
         w = p.fontMetrics().width(m_edit->textLine(i));
-        ZS_LINES(just_obj_no).append(m_edit->textLine(i));
+        zhu_shi_s[just_obj_no].lines.append(m_edit->textLine(i));
     }
-    int* rec = ZS(just_obj_no);
-    rec[VL_WOFF32(ZHU_SHI_S, w28, 7)] = YI_FONT_HEIGHT;
-    rec[VL_WOFF32(ZHU_SHI_S, w12, 3)] = w;
-    rec[VL_WOFF32(ZHU_SHI_S, w16, 4)] = (int)(YI_FONT_HEIGHT * 1.1 * n);
-    rec[VL_WOFF32(ZHU_SHI_S, flag, 0)] = 1;
-    rec[VL_WOFF32(ZHU_SHI_S, w24, 6)] = m_color->getColor().red() * 65536
+    zhu_shi_s[just_obj_no].w28 = YI_FONT_HEIGHT;
+    zhu_shi_s[just_obj_no].w12 = w;
+    zhu_shi_s[just_obj_no].w16 = (int)(YI_FONT_HEIGHT * 1.1 * n);
+    zhu_shi_s[just_obj_no].flag = 1;
+    zhu_shi_s[just_obj_no].w24 = m_color->getColor().red() * 65536
              + m_color->getColor().green() * 256
              + m_color->getColor().blue();
     accept();
@@ -108,7 +103,7 @@ vleNoteEdit::vleNoteEdit(QWidget* parent, const char* name)
     int y = m_group->y() + m_group->height() + 15;
     QLabel* l = new QLabel(tr("\xd7\xd6\xcc\xe5\xd1\xd5\xc9\xab"), this);   /* 字体颜色 */
     l->setGeometry(10, y, 60, 22);
-    m_color = new vlColorLabel(QColor((QRgb)zhu_shi_s[just_obj_no * VL_WSIZE32(ZHU_SHI_S, 14) + VL_WOFF32(ZHU_SHI_S, w24, 6)]), this);
+    m_color = new vlColorLabel(QColor((QRgb)zhu_shi_s[just_obj_no].w24), this);
     m_color->setGeometry(l->x() + l->width(), l->y(), 50, 20);
     m_combo = new QComboBox(this);
     m_combo->setGeometry(l->x() + l->width() + 60, y, 180, 22);

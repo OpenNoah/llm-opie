@@ -53,7 +53,7 @@ void VLEVarbCurve::setRunState(bool running)
 
 void VLEVarbCurve::procStopClicked()
 {
-    FG.runState = 2;
+    fun_graph[0].runState = 2;
     setRunState(false);
     m_recording = 0;
 }
@@ -67,7 +67,7 @@ void VLEVarbCurve::closeEvent(QCloseEvent* e)
 
 void VLEVarbCurve::procClearClicked()
 {
-    FG.runState = 3;
+    fun_graph[0].runState = 3;
     prepar_fun_graph(0);
 }
 
@@ -152,26 +152,26 @@ void VLEVarbCurve::initUI()
 void VLEVarbCurve::loadStartPoints()
 {
     for (int k = 0; k < 5; k++) {
-        if (FG.xName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf")
-            && FG.yName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf"))   /* 无变量 */
+        if (fun_graph[0].xName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf")
+            && fun_graph[0].yName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf"))   /* 无变量 */
             continue;
-        if (FG.xName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf")) {
-            FG.prevX[k] = 0;
+        if (fun_graph[0].xName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf")) {
+            fun_graph[0].prevX[k] = 0;
         } else {
-            int i = myallbl.nametoindex(FG.xName[k]);
+            int i = myallbl.nametoindex(fun_graph[0].xName[k]);
             if (i == -1)
-                FG.prevX[k] = 0;
+                fun_graph[0].prevX[k] = 0;
             else
-                FG.prevX[k] = myallbl.b[i].value.toFloat();
+                fun_graph[0].prevX[k] = myallbl.b[i].value.toFloat();
         }
-        if (FG.yName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf")) {
-            FG.prevY[k] = 0;
+        if (fun_graph[0].yName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf")) {
+            fun_graph[0].prevY[k] = 0;
         } else {
-            int i = myallbl.nametoindex(FG.yName[k]);
+            int i = myallbl.nametoindex(fun_graph[0].yName[k]);
             if (i == -1)
-                FG.prevY[k] = 0;
+                fun_graph[0].prevY[k] = 0;
             else
-                FG.prevY[k] = myallbl.b[i].value.toFloat();
+                fun_graph[0].prevY[k] = myallbl.b[i].value.toFloat();
         }
     }
 }
@@ -202,41 +202,41 @@ void VLEVarbCurve::drawAxes()
 
 void VLEVarbCurve::drawCurve()
 {
-    if (!FG.inUse || FG.runState != 1)
+    if (!fun_graph[0].inUse || fun_graph[0].runState != 1)
         return;
     m_painter.begin(&m_pixmap);
     QPen oldPen = m_painter.pen();
     QPen pen = m_painter.pen();
     pen.setWidth(1);
     for (int k = 0; k < 5; k++) {
-        if (FG.xName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf")
-            && FG.yName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf"))   /* 无变量 */
+        if (fun_graph[0].xName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf")
+            && fun_graph[0].yName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf"))   /* 无变量 */
             continue;
-        if (FG.xName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf"))
-            FG.curX[k] = 0;
-        else if (FG.xName[k] == "t")
-            FG.curX[k] = FG.t;
+        if (fun_graph[0].xName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf"))
+            fun_graph[0].curX[k] = 0;
+        else if (fun_graph[0].xName[k] == "t")
+            fun_graph[0].curX[k] = fun_graph[0].t;
         else
-            FG.curX[k] = myallbl.b[myallbl.nametoindex(FG.xName[k])].value.toDouble();
-        if (FG.yName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf"))
-            FG.curY[k] = 0;
-        else if (FG.yName[k] == "t")
-            FG.curY[k] = FG.t;
+            fun_graph[0].curX[k] = myallbl.b[myallbl.nametoindex(fun_graph[0].xName[k])].value.toDouble();
+        if (fun_graph[0].yName[k] == tr("\xce\xde\xb1\xe4\xc1\xbf"))
+            fun_graph[0].curY[k] = 0;
+        else if (fun_graph[0].yName[k] == "t")
+            fun_graph[0].curY[k] = fun_graph[0].t;
         else
-            FG.curY[k] = myallbl.b[myallbl.nametoindex(FG.yName[k])].value.toDouble();
-        if (FG.curX[k] > 1e20 || FG.curY[k] > 1e20) {
+            fun_graph[0].curY[k] = myallbl.b[myallbl.nametoindex(fun_graph[0].yName[k])].value.toDouble();
+        if (fun_graph[0].curX[k] > 1e20 || fun_graph[0].curY[k] > 1e20) {
             /* The vendor stops here without ending the painter. */
-            FG.runState = 2;
+            fun_graph[0].runState = 2;
             return;
         }
-        pen.setColor(QColor(FG.color[k]));
+        pen.setColor(QColor(fun_graph[0].color[k]));
         m_painter.setPen(pen);
-        m_painter.moveTo((int)(FG.originX + FG.prevX[k] / FG.xScale * 20.0 + 0.5),
-                         (int)(FG.originY + FG.prevY[k] / FG.yScale * -20.0 + 0.5));
-        m_painter.lineTo((int)(FG.originX + FG.curX[k] / FG.xScale * 20.0 + 0.5),
-                         (int)(FG.originY + FG.curY[k] / FG.yScale * -20.0 + 0.5));
-        FG.prevX[k] = FG.curX[k];
-        FG.prevY[k] = FG.curY[k];
+        m_painter.moveTo((int)(fun_graph[0].originX + fun_graph[0].prevX[k] / fun_graph[0].xScale * 20.0 + 0.5),
+                         (int)(fun_graph[0].originY + fun_graph[0].prevY[k] / fun_graph[0].yScale * -20.0 + 0.5));
+        m_painter.lineTo((int)(fun_graph[0].originX + fun_graph[0].curX[k] / fun_graph[0].xScale * 20.0 + 0.5),
+                         (int)(fun_graph[0].originY + fun_graph[0].curY[k] / fun_graph[0].yScale * -20.0 + 0.5));
+        fun_graph[0].prevX[k] = fun_graph[0].curX[k];
+        fun_graph[0].prevY[k] = fun_graph[0].curY[k];
     }
     m_painter.setPen(oldPen);
     m_painter.end();
@@ -249,8 +249,8 @@ void VLEVarbCurve::composeImage()
     } else {
         int w = width();
         int h = height();
-        m_width = w;
         m_height = h;
+        m_width = w;
         m_pixmap.resize(w, h);
         m_pixmap.fill(m_bgColor);
         m_painter.begin(&m_pixmap);
@@ -286,10 +286,10 @@ void VLEVarbCurve::procRecClicked()
 {
     updateWindow();
     m_recording = 1;
-    FG.runState = 1;
+    fun_graph[0].runState = 1;
     myallbl.b[0].value = "0";
     myallbl.b[0].s64 = "0";
-    FG.t = 0;
+    fun_graph[0].t = 0;
     prepar_fun_graph(0);
     setRunState(true);
 }
@@ -325,8 +325,8 @@ void VLEVarbCurve::mouseMoveEvent(QMouseEvent* e)
             m_originY = 0;
         else if (m_originY > height())
             m_originY = height() - 1;
-        FG.originX = m_originX;
-        FG.originY = m_originY;
+        fun_graph[0].originX = m_originX;
+        fun_graph[0].originY = m_originY;
         m_lastX = x;
         m_lastY = y;
         updateWindow();
@@ -361,13 +361,13 @@ void VLEVarbCurve::setBackgroundColor(QColor c)
 
 void VLEVarbCurve::loadSetting()
 {
-    setXScale(FG.xScale);
-    setYScale(FG.yScale);
-    setBackgroundColor(QColor(FG.bgRgb));
-    setLineColor(QColor(FG.lineRgb));
-    setBgIsNull(FG.bgIsNull);
-    setOriginX((int)FG.originX);
-    setOriginY((int)FG.originY);
+    setXScale(fun_graph[0].xScale);
+    setYScale(fun_graph[0].yScale);
+    setBackgroundColor(QColor(fun_graph[0].bgRgb));
+    setLineColor(QColor(fun_graph[0].lineRgb));
+    setBgIsNull(fun_graph[0].bgIsNull);
+    setOriginX((int)fun_graph[0].originX);
+    setOriginY((int)fun_graph[0].originY);
 }
 
 VLEVarbCurve::VLEVarbCurve(QWidget* parent, const char* name)
@@ -384,14 +384,14 @@ void VLEVarbCurve::widgetResized()
 {
     int w = width();
     int h = height();
-    m_width = w;
     m_height = h;
-    if (!FG.inUse) {
-        FG.originX = w / 2;
-        FG.originY = h / 2;
+    m_width = w;
+    if (!fun_graph[0].inUse) {
+        fun_graph[0].originX = w / 2;
+        fun_graph[0].originY = h / 2;
     }
-    m_originX = (int)FG.originX;
-    m_originY = (int)FG.originY;
+    m_originX = (int)fun_graph[0].originX;
+    m_originY = (int)fun_graph[0].originY;
     updateWindow();
 }
 

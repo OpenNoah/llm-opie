@@ -239,13 +239,15 @@ int NK2Dialog::GetButtonWidth(WindowDecorationInterface::Button b)
      * exist; the returned width is the pixmap's ([[pm+12]+4] = data->w =
      * QPixmap::width(); 2026-12-18). Otherwise delegate. The vendor has two
      * delegate tail calls (codegen). */
-    if (GetCustomButtons() > 0 && (unsigned)(b - 4) < 16) {
-        NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
-        if (btn) {
-            QPixmap* pm = btn->pixmap(NK2SkinButton::ES_State0);
-            if (pm)
-                return pm->width();   /* no isNull() test: a null pixmap gives 0 */
-        }
+    if (GetCustomButtons() <= 0)
+        return NMTitleButtonsInterface::GetButtonWidth(b);
+    if ((unsigned)(b - 4) >= 16)
+        return NMTitleButtonsInterface::GetButtonWidth(b);
+    NK2SkinButton *btn = m_customBar->childButton(buttonNo(b));
+    if (btn) {
+        QPixmap* pm = btn->pixmap(NK2SkinButton::ES_State0);
+        if (pm)
+            return pm->width();
     }
     return NMTitleButtonsInterface::GetButtonWidth(b);
 }

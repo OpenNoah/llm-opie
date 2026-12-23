@@ -13,12 +13,7 @@ extern QString PICS_PATH;  /* vlfile.cpp */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes; +232 is the
  * resistance box value. */
-#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
-extern int fact_two_obj[VL_DIM32(15600)];
-extern int just_obj_no;
-/* the double at byte offset o of record i (FtoObj, vlcanvasdata.h) */
-#define FTO_D(i, o) (*(double*)((char*)fact_two_obj                       \
-                                + (i) * VL_SIZE32(FtoObj, 312) + (o)))
+#include "vlcanvasdata.h"
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -78,32 +73,49 @@ vleXiangLabel::vleXiangLabel(QWidget* parent, char* name)
     setWFlags(WRepaintNoErase);
     m_pix = vleLoadPixmap(PICS_PATH + "obj/Formbzx.bmp");
     setFixedSize(m_pix.width(), m_pix.height());
-    m_hub = QPoint(53, 29);
+    m_hub.setX(53);
+    m_hub.setY(29);
+    m_tip[0].setX(53);
+    m_tip[0].setY(9);
+    m_tip[1].setX(65);
+    m_tip[1].setY(13);
+    m_tip[2].setX(71);
+    m_tip[2].setY(22);
+    m_tip[3].setX(71);
+    m_tip[3].setY(36);
+    m_tip[4].setX(65);
+    m_tip[4].setY(44);
+    m_tip[5].setX(53);
+    m_tip[5].setY(48);
+    m_tip[6].setX(41);
+    m_tip[6].setY(44);
+    m_tip[7].setX(35);
+    m_tip[7].setY(35);
+    m_tip[8].setX(35);
+    m_tip[8].setY(22);
     m_radius = 20;
-    m_tip[0] = QPoint(53, 9);
-    m_tip[1] = QPoint(65, 13);
-    m_tip[2] = QPoint(71, 22);
-    m_tip[3] = QPoint(71, 36);
-    m_tip[4] = QPoint(65, 44);
-    m_tip[5] = QPoint(53, 48);
-    m_tip[6] = QPoint(41, 44);
-    m_tip[7] = QPoint(35, 35);
-    m_tip[8] = QPoint(35, 22);
-    m_tip[9] = QPoint(43, 14);
+    m_tip[9].setX(43);
+    m_tip[9].setY(14);
     int w = m_pix.width() / 3;
     int h = m_pix.height() / 2;
-    m_center[0] = QPoint(0, 0);
-    m_center[1] = QPoint(w, 0);
-    m_center[2] = QPoint(w * 2, 0);
-    m_center[3] = QPoint(0, h);
-    m_center[4] = QPoint(w, h);
-    m_center[5] = QPoint(w * 2, h);
-    m_value = FTO_D(just_obj_no, VL_OFF32(FtoObj, d232, 232));
+    m_center[0].setX(0);
+    m_center[0].setY(0);
+    m_center[1].setX(w);
+    m_center[1].setY(0);
+    m_center[2].setX(w * 2);
+    m_center[2].setY(0);
+    m_center[3].setX(0);
+    m_center[3].setY(h);
+    m_center[4].setX(w);
+    m_center[4].setY(h);
+    m_value = fact_two_obj[just_obj_no].d232;
     double v = m_value + 0.005;
     m_digit[5] = (int)v / 1000;
     v -= m_digit[5] * 1000;
     m_digit[4] = (int)(v / 100.0);
     v -= m_digit[4] * 100;
+    m_center[5].setX(w * 2);
+    m_center[5].setY(h);
     m_digit[3] = (int)(v / 10.0);
     v -= m_digit[3] * 10;
     m_digit[2] = (int)v;

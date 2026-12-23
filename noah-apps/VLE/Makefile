@@ -3,8 +3,7 @@
 # toolchain libs), like the rmanager/SciCal apps.
 #
 #   make            build VLE (needs the MIPS toolchain on PATH, or TC=<prefix>)
-#   make check      compare NEEDED / imports / exports with the vendor binary,
-#                   and check the 32-bit record constants (vlreccheck.sh)
+#   make check      compare NEEDED / imports / exports with the vendor binary
 #
 # Flags note: the vendor VLE HAS exception tables (.gcc_except_table 13,940 B;
 # _Unwind_Resume landing pads inside main @0x51ba14) but NO typeinfo symbols →
@@ -85,7 +84,6 @@ check: VLE
 	@$(TC)readelf -DWs VLE | awk 'NR>2 && $$8!="UND" && $$5!="LOCAL" {print $$NF}' | sort > exports.ours
 	@$(TC)readelf -DWs $(VENDOR) | awk 'NR>2 && $$8!="UND" && $$5!="LOCAL" {print $$NF}' | sort > exports.vendor
 	@-diff exports.vendor exports.ours && echo "exports: identical"
-	@sh vlreccheck.sh $(TC)g++ $(CXXFLAGS) $(INCPATH)
 
 clean:
-	rm -f $(OBJS) $(DEPS) $(MOCS) VLE needed.* imports.* exports.* vlreccheck.gen.cpp
+	rm -f $(OBJS) $(DEPS) $(MOCS) VLE needed.* imports.* exports.*

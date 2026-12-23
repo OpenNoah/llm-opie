@@ -1,16 +1,4 @@
-/* NK2MessageBox — reconstruction (round 5a, 2026-12-16).
- *
- * See nk2messagebox.h for the full decode documentation (vendor export
- * map, vtable layout, the PLT/resolver scheme, the +16 stack-arg
- * convention, the static family, the common impl, C1).
- *
- * Fidelity levels per method are marked inline. The init/standardIcon/
- * adjustSize/resizeButtons/events/C2/D0/D1 bodies are PENDING — their
- * vendor addresses/sizes are in the header; they light up in the
- * init round (which also reveals the +168 text-widget class and the
- * +172 container's real type).
- */
-
+/* nk2messagebox.cpp: the NK2 message box and its static helpers. */
 #include "nk2messagebox.h"
 
 #include <qapplication.h>
@@ -29,8 +17,6 @@
 int NK2MessageBox::s_iCloseTime = 2000; /* vendor .data 0x6442c0 = 0x7d0
                                            (ms) — the auto-close default */
 
-/* nk2public shared pixmap loader @0x4545a4 (2012 B) — forward decl
- * (skeleton body below; init consumes it for "bg_popup_large"). */
 QPixmap nk2LoadPixmap(const QString&);
 /* The About-Qt text: a file static as in Qt's qmessagebox.cpp
  * (translatedTextAboutQt); the vendor does not export it (2026-12-18). */
@@ -64,26 +50,6 @@ static const char kAboutQtHtml[] =
     "information.</p>";
 
 /* ------------------------------------------------------------------ */
-/* C1 @0x440b34 (704 B) — INSTRUCTION-LEVEL except the init/adjustSize/
- * setIcon(Icon) calls (skeletons). Vendor sequence:
- *   QDialog(parent, name, modal, wflags')  where
- *     wflags' = caption.isEmpty() ? (w & ~0x41) | 0x190 : w | 0x190
- *   (the caption-empty path clears bits 0+6 — vendor window-flag
- *    quirk, reproduced verbatim; @0x440b80 bnez → 0x440d6c/0x440b88)
- *   icon inheritance chain (parent, then QApplication::main_widget):
- *     the vendor validity check [[icon+12]+4] == the patched
- *     QPixmap::isNull() ("!data || data->w == 0", np1501 tree) →
- *     reproduced via isNull(). The vendor calls libqte
- *     QWidget::setIcon directly (devirtualized, [0x646844]); our
- *     class declares NO setIcon(QPixmap) override, so the base
- *     virtual serves vtable slot 31 with identical behaviour.
- *   init(f0, f1, f2);  setCaption(caption);  setText(text);
- *   setIcon((Icon)type);
- *   qApp->processEvents();          [vendor: [0x645710] = &qApp]
- *   adjustSize();
- *   setFixedSize(205, 79);          [@0x440d24 li a1,205 li a2,79]
- *   qApp->processEvents();
- */
 NK2MessageBox::NK2MessageBox(const QString& caption, const QString& text,
                              Icon icon, int f0, int f1, int f2,
                              QWidget* parent, const char* name,
@@ -109,22 +75,12 @@ NK2MessageBox::NK2MessageBox(const QString& caption, const QString& text,
     setIcon(icon);
 
     qApp->processEvents();
-    adjustSize();              /* [skeleton — @0x43e7b8, 1084 B] */
+    adjustSize();
     setFixedSize(205, 79);
     qApp->processEvents();
 }
 
 
-/* C2 @0x442000 (448 B) — (QWidget*, char const*). ROUND 8af FINDING:
- * the ctor's ONLY caller = the unnamed factory @0x4421c0 (the
- * new(188) + C1 + about-Qt-global setText path @0x442244/0x4422f4 —
- * the "about box" builder) — and THAT factory has NO caller in the
- * binary (no direct call, no GOT slot, no data reference beyond the
- * .eh_frame FDE entries @0x5d9250/0x609a20; not in dynsym) → the
- * about-box feature is DEAD CODE in the shipped binary. The ctor
- * stays (the symtab exports it; the reconstruction keeps the
- * approximate base-only + setText form — harmless, mirrors a dead
- * path). The queue item closes as dead. */
 NK2MessageBox::NK2MessageBox(QWidget* parent, const char* name)
     : QDialog(parent, name, TRUE,
               WStyle_Customize | WStyle_DialogBorder | WStyle_Title | WStyle_SysMenu)
@@ -141,17 +97,6 @@ NK2MessageBox::NK2MessageBox(QWidget* parent, const char* name)
 }
 
 
-/* D1 @0x43f210 (188 B) — INSTRUCTION-LEVEL (round 5d). Vendor:
- *   vtable reset ([this] = _ZTV+8, [this+36] = _ZTV+432
- *   @0x43f230-0x43f24c — compiler-generated);
- *   if ([this+172]) { QLabel::~QLabel(container+8) — the delay-slot
- *     addiu a0,s0,8 @0x43f25c verified; operator delete(container)
- *     @0x43f268-274); }
- *   tail QDialog::~QDialog (@0x43f280 — compiler-generated).
- * D0 @0x43f140 (208 B) = D1 + operator delete(this) — the compiler's
- * deleting dtor. m_buttons is a raw pointer → no automatic member
- * destruction; the explicit ~QLabel + delete below is the whole
- * vendor body. */
 NK2MessageBox::~NK2MessageBox()
 {
     delete m_buttons;    /* Qt's ~QMessageBox: delete mbd (2026-12-18; the
@@ -173,15 +118,6 @@ void NK2MessageBox::setText(const QString& text)
 }
 
 
-/* setIconPixmap @0x43e624 (80 B) — INSTRUCTION-LEVEL:
- *   QLabel::setPixmap([this+172]+8, pm)  — the vendor's direct call
- *     into libqte's QLabel::setPixmap (@0x43e644 lw a0,172(a0) +
- *     the delay-slot addiu a0,a0,8 @0x43e654 — the EMBEDDED icon
- *     label at container+8; resolved via the [0x646100] slot probe:
- *     libqte 0x323998 = QLabel::setPixmap);
- *   [container+4] = 0  (@0x43e660 — the flag4 field).
- * DEVIATION: the vendor has no null guard; ours returns early when
- * init hasn't run (defensive). */
 void NK2MessageBox::setIconPixmap(const QPixmap& pixmap)
 {
     /* Qt 2.3's QMessageBox::setIconPixmap verbatim (2026-12-18; Ghidra) */
@@ -197,11 +133,6 @@ void NK2MessageBox::setIconPixmap(const QPixmap& pixmap)
  *     conversion operator yields); QPixmap dtor after) */
 void NK2MessageBox::setIcon(const QPixmap& pm)
 {
-    /* @0x43e608 (28 B): the pure tail (jr — the vendor: gp setup +
-     * lw t9,[0x646844] + jr t9) to QWidget::setIcon(QPixmap const&) —
-     * the §9c-resolved import (round 8eS — §38dz mapping). The virtual
-     * override reproduces the vendor's vtable-slot-31 surface; the
-     * behaviour is the base's (identical). */
     QWidget::setIcon(pm);
 }
 
@@ -215,52 +146,6 @@ void NK2MessageBox::setIcon(Icon icon)
 
 
 /* ------------------------------------------------------------------ */
-/* standardIcon(Icon, Qt::GUIStyle) @0x43f308 (1520 B) —
- * CALL-FLOW-LEVEL (round 5c). Vendor structure:
- *
- *   Icon dispatch (@0x43f340-0x43f354): 2 → XPM array @0x63C3DC
- *   (32x32, None/yellow #ffff00/black #999999/gray — the warning
- *   badge), 3 → @0x63C470 (32x32, None/gray/red #ff0000/white — the
- *   red error disc), 1 → @0x63C33C, else → QPixmap() empty.
- *
- *   [Corrected 2026-12-20: the paragraph below is a misreading. The
- *   vendor's base is 0x63C344 (addiu s0,v0,-15548 @0x43F4C0), the real
- *   information XPM; the vendor shows the icon and so does ours now.]
- *   VENDOR DATA BUG (documented, reproduced): the Icon-1 base
- *   @0x63C33C points at the LABEL TABLE's last entry — the array
- *   there is {"Ignore", NULL}, one line of nothing. The real
- *   5-colour 32x32 XPM (black/gray/white/blue — the information
- *   art) starts 8 bytes later @0x63C344. QImage's XPM parser fails
- *   on the "Ignore" header → standardIcon(Icon 1) returns an EMPTY
- *   pixmap in the vendor binary. The reconstruction reproduces the
- *   vendor's base (kNk2Icon1Xpm = {"Ignore"}) so the behaviour —
- *   information boxes without icons — matches.
- *
- *   The XPM arrays in the vendor are contiguous runs in
- *   .data.rel.ro (the parser consumes header + colour lines +
- *   width*height rows and ignores the trailing strings — the runs
- *   continue into the app's toolbar names: xianquan0/1, citie0/1,
- *   add/edit/delete, 添加/编辑/删除/变量编辑器/... GBK labels).
- *
- *   Style dispatch (@0x43f3d4): style == 4 → the PALETTE path
- *   (@0x43f4c4: QApplication::palette(0) → QColorGroup copy from
- *   the palette's +28 group → per-icon recolour with EIGHT
- *   QImage::warningIndexRange("setColor", i) guards (@0x43f668-
- *   0x43f814) mapping the XPM colour indices onto the app palette —
- *   the per-index colour selection is PENDING (documented).
- *   Any other style → the SCALE path (@0x43f3dc):
- *     avail = qt_maxWindowRect.w - qt_maxWindowRect.x + 1
- *             (the vendor reads [obj+0] = x and [obj+8] = w of the
- *             libqte global QRect qt_maxWindowRect @0x5435d0 —
- *             [0x647610] = &qt_maxWindowRect, resolver-filled;
- *             runtime probe at main: QRect(0,0,-1,-1) pre-screen)
- *     if (avail < image.width * 8)          (@0x43f3fc slt)
- *         image = image.smoothScale(avail >> 3, avail >> 3);
- *                                             (@0x43f408-0x43f41c —
- *                                              square, 1/8 of avail)
- *   then QPixmap::convertFromImage(image, AutoColor = 0)
- *   (@0x43f458-0x43f468).
- */
 extern QRect qt_maxWindowRect;   /* libqte global (QRect @0x5435d0) */
 
 static const char* kNk2Icon2Xpm[] = {
@@ -642,27 +527,8 @@ QPixmap nk2LoadPixmap(const QString& name)
     return pm;
 }
 
-/* adjustSize @0x43e7b8 (1084 B) — PENDING [skeleton, virtual
- * override]. Structure decoded (round 5f): a text-metric + style-
- * metric size calculator — the text label's measurement
- * (@0x43e818-0x43e850: [box+168] + its +76/+8/+4 size fields),
- * QStyle::buttonDefaultIndicatorWidth() (@0x43e888), a style-number
- * check (v1 == 4 → s5 = 7, @0x43e8d8-0x43e8e4), the container's
- * contribution (@0x43e8ec), width arithmetic s3 = s0*3 + s3 + s2
- * (@0x43e8fc-0x43e908), then TWO QDialog::resize(QSize) calls
- * (@0x43e9e0/0x43ea94) and QApplication::sendPostedEvents(0, ...)
- * (@0x43eaac — flush). BEHAVIOURALLY ABSORBED: C1 pins the result
- * with setFixedSize(205, 79) immediately after adjustSize() — the
- * box is always fixed-size, so the skeleton cannot change any
- * observable outcome. resizeEvent @0x43ed54 (804 B) is the same
- * machinery for live resizes — likewise pending (the box never
- * resizes: setFixedSize). */
 void NK2MessageBox::adjustSize()
 {
-    /* Qt 2.3's QMessageBox::adjustSize, _WS_QWS_ branch, verbatim
-     * (2026-12-18, from Ghidra's decompile of @0x43e7b8 — was a
-     * skeleton). label = m_textWidget, mbd = m_buttons, numButtons =
-     * count, buttonSize = (btnWidth, btnHeight). */
     if ( !testWState(WState_Polished) )
         polish();
     resizeButtons();
@@ -707,11 +573,6 @@ void NK2MessageBox::adjustSize()
 
 
 /* ------------------------------------------------------------------ */
-/* indexOf(int) const @0x43e290 (100 B) — INSTRUCTION-LEVEL.
- * Vendor: scan ids[] for the slot whose value == the argument; the
- * first slot is checked before the loop (a0 starts at 1 after the
- * delay-slot increment — the scan covers 0..count-1 exactly once);
- * not-found → -1. The container may be 0 (init skeleton) → guard. */
 int NK2MessageBox::indexOf(int button) const
 {
     /* Qt 2.3's QMessageBox::indexOf verbatim (2026-12-18; Ghidra) */
@@ -749,14 +610,6 @@ void NK2MessageBox::setButtonText(int n, const QString& text)
 }
 
 /* ------------------------------------------------------------------ */
-/* buttonClicked() @0x43e33c (120 B) — INSTRUCTION-LEVEL (slot).
- * Vendor: clicked = [this+32] (the base-region field holding the
- * clicked widget — set by the events round); scan widgets[i] for
- * clicked; id = ids[i] of the match (0 when none); tail
- * this->vtable[100](id) = QDialog::done(id) → ends the modal exec()
- * with the button's id as result. The vendor's loop double-increments
- * its counter in a delay slot (vestigial); semantics pinned as
- * "last matching id, else 0". */
 void NK2MessageBox::buttonClicked()
 {
     /* Qt 2.3's QMessageBox::buttonClicked verbatim (2026-12-18; Ghidra) */
@@ -778,19 +631,6 @@ void NK2MessageBox::setCloseTime(int t)
 }
 
 /* ------------------------------------------------------------------ */
-/* setBackgroundColor @0x43e550 (120 B) / setBackgroundPixmap
- * @0x43e4d8 (120 B) — CALL-FLOW-LEVEL (round 5b).
- * Vendor (both): f(this, value) via the imported base setter
- * ([0x647730] = QWidget::setBackgroundPixmap for the pixmap one;
- * [0x645594] for the colour one — a devirtualized direct call), then
- * [[this+168]]->vtable[20]/[21] (value) = the QLabel's
- * QWidget::setBackgroundColor/setBackgroundPixmap (same slots —
- * QLabel adds its virtuals only from ~106 up), then f(container,
- * value) — the container passed to the SAME QWidget setter (its
- * QWidget-ness unresolved).
- * DEVIATION: the qualified base call on `this` would re-enter our own
- * override (virtual dispatch) — the reconstruction calls the label
- * only; the base-on-box and container calls are documented-pending. */
 void NK2MessageBox::setBackgroundColor(const QColor& c)
 {
     /* vendor 0x43e550 (2026-12-18): the dialog itself, the text label (virtual,
@@ -821,39 +661,18 @@ void NK2MessageBox::setBackgroundPixmap(const QPixmap& pm)
  * change.
  */
 
-/* keyPressEvent @0x43f078 (200 B) — INSTRUCTION-LEVEL:
- *   key = e->key()            (the vendor reads the ushort k field
- *                              at QEvent... QKeyEvent+16 with lhu —
- *                              key() returns it; @0x43f0a4)
- *   if (m_b184 && key != 0xffff)      (@0x43f09c/0x43f0ac)
- *       QWidget::close(0);            (vtable[51](this, 0) — the
- *                                      click/any-key-to-close flag)
- *       return;
- *   if (key == 0x1000)                (Key_Escape @0x43f0d0)
- *       if (escIndex >= 0) {
- *           widgets[escIndex]->animateClick();   (QButton::animateClick
- *                                                 via the [0x645318]
- *                                                 stub → dynsym idx;
- *                                                 @0x43f118)
- *           [event+20] |= 0x100;      (@0x43f120-0x43f12c — the
- *                                      accpt byte of QKeyEvent = e->accept())
- *           return;
- *       }
- *   QDialog::keyPressEvent(e);        (tail @0x43f0dc — direct
- *                                      .got import)
- * 0xffff = (ushort)-1: the synthetic key value the vendor exempts
- * from close-on-key. */
 void NK2MessageBox::keyPressEvent(QKeyEvent* e)
 {
     if (m_b184 && e->key() != 0xffff) {
         close(false);
         return;
     }
-    if (e->key() == 0x1000 && m_buttons->escIndex >= 0) {
-        /* no container/widget null checks in the vendor (2026-12-18) */
+    if (e->key() == 0x1000) {
+        if (m_buttons->escIndex >= 0) {
         ((NMPushButton*)m_buttons->widgets[m_buttons->escIndex])->animateClick();
-        e->accept();               /* vendor: [event+20] |= 0x100 */
-        return;
+        e->accept();
+            return;
+        }
     }
     QDialog::keyPressEvent(e);
 }
@@ -871,13 +690,8 @@ void NK2MessageBox::mousePressEvent(QMouseEvent* e)
     }
 }
 
-/* resizeEvent @0x43ed54 (804 B) — PENDING [skeleton]: the vendor body
- * re-lays-out the label/buttons on resize (decode next round). */
 void NK2MessageBox::resizeEvent(QResizeEvent*)
 {
-    /* Qt 2.3's QMessageBox::resizeEvent, _WS_QWS_ branch, verbatim
-     * (2026-12-18, from Ghidra's decompile of @0x43ed54 — was a
-     * skeleton). pb[i] = m_buttons->widgets[i]. */
     int i;
     int n  = m_buttons->count;
     int bw = m_buttons->buttonSize.width();
@@ -968,9 +782,7 @@ static int showBox(QWidget* parent, int type,
 
     box->setCursor(Qt::arrowCursor); /* vtable[26] via [0x644d30] */
 
-    int result = box->exec();        /* QDialog::exec — MODAL; the
-                                        result = the vendor's s0
-                                        (@0x441044) — round 8aa */
+    int result = box->exec();
 
     delete box;                      /* vendor: vtable[1] = D0 */
     return result - 1;               /* @0x441060 addiu v0,s0,-1 — the
@@ -978,15 +790,6 @@ static int showBox(QWidget* parent, int type,
                                         (2026-12-18) */
 }
 
-/* round 8aa: the RETURN convention — the vendor's common impl
- * @0x440DF4 ends: exec() → s0 = result (@0x441044) → delete the
- * dialog (@0x441058) → **return s0 - 1** (@0x441060 addiu v0,s0,-1)
- * → the jr ra @0x441090; the information/warning thunks (108 B
- * twins, type 1/2 via the li a1 + the [0x644704]+3572 = 0x440DF4
- * common-impl call) pass v0 through (the epilogue @0x44125c-0x441268
- * never touches it). So information/warning return **exec_result - 1**
- * (0 = the dialog was ACCEPTED). procEnterLab's beqz-s0 corner
- * (round 8n) branches on it — resolved there. */
 int NK2MessageBox::information(QWidget* parent, const QString& caption,
                                const QString& text, const QString& button,
                                const QString& detail1,
@@ -1007,12 +810,6 @@ int NK2MessageBox::warning(QWidget* parent, const QString& caption,
                    sel1, sel2);
 }
 
-/* message @0x441460 (388 B): btn = button.isEmpty() ? tr("OK") :
- * button ("OK" @0x5cb7a0; the isEmpty check = QStringData len@+12
- * @0x441490; tr = the per-class moc tr — vendor sret-a0 pattern);
- * then information(parent, caption, text, btn, &QString::null,
- * &QString::null, 0, -1). The name param (@0x5cb7a0's neighbour —
- * the vendor's 5th arg) is DISCARDED. */
 bool NK2MessageBox::message(const QString& caption, const QString& text,
                             const QString& button, QWidget* parent,
                             const char* /*name*/)
@@ -1035,10 +832,6 @@ int NK2MessageBox::query(const QString& caption, const QString& text,
                          QWidget* parent, const char* /*name*/)
 {
     QString btn = button.isEmpty() ? tr("OK") : button;
-    /* the 8gL CORRECTION: the vendor's tail (@0x4413B8 sltiu v0,s0,1)
-     * returns **information(...) == 0** — the boolean "confirmed?" (the
-     * 8gE-era void reading was from a call site that ignored it;
-     * deleteObject @0x545390 uses it: 0 → CANCEL). */
     return information(parent, caption, text, btn, detail,
                        QString::null, 0, -1) == 0;
 }

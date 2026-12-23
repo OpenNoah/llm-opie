@@ -70,9 +70,14 @@ void VLEProgramWnd::procTitleButtonClicked()
     /* The vendor calls through a constant pointer-to-member in
      * .data.rel.ro (0x63C970 = {&procAddClicked, 0}), as VLFileBrowser
      * does. */
-    static void (VLEProgramWnd::* const fn)() = &VLEProgramWnd::procAddClicked;
-    if (sender() == (QObject*)m_addButton)
-        (this->*fn)();
+    typedef void (VLEProgramWnd::*Fn)();
+    static Fn fn[] = { &VLEProgramWnd::procAddClicked };
+    for (int i = 0; i < 1; i++) {
+        if (sender() == m_addButton) {
+            (this->*fn[i])();
+            break;
+        }
+    }
 }
 
 void VLEProgramWnd::procCancelClicked()
@@ -159,21 +164,19 @@ void VLEProgramWnd::procOkClicked()
 
 void VLEProgramWnd::initTitleWidgets()
 {
-    QString normal;
-    QString clicked;
-    QString gray;
-    normal = clicked = gray = "add";
-    if (!normal.isEmpty()) {
-        clicked += QString("_clk");
-        gray += QString("_gry");
+    static const char* names[] = { "add" };
+    static const char* texts[] = { "\xb2\xe5\xc8\xeb\xb1\xe4\xc1\xbf" };
+    QString normal, clicked, gray;
+    for (int i = 0; i < 1; i++) {
+        normal = names[i];
+        clicked = gray = normal;
+        if (!normal.isEmpty()) {
+            clicked += QString("_clk");
+            gray += QString("_gry");
+        }
+        m_addButton = new NK2SkinButton(customBar(), vleLoadPixmap(normal), vleLoadPixmap(clicked), vleLoadPixmap(gray), tr(texts[i]));
+        connect(m_addButton, SIGNAL(clicked()), this, SLOT(procTitleButtonClicked()));
     }
-    m_addButton = new NK2SkinButton(customBar(),
-                                    vleLoadPixmap(normal),
-                                    vleLoadPixmap(clicked),
-                                    vleLoadPixmap(gray),
-                                    tr("\xb2\xe5\xc8\xeb\xb1\xe4\xc1\xbf"));  /* 插入变量 */
-    connect(m_addButton, SIGNAL(clicked()),
-            this, SLOT(procTitleButtonClicked()));
 }
 
 void VLEProgramWnd::initUI()
@@ -182,11 +185,13 @@ void VLEProgramWnd::initUI()
     QString cap = tr("\xb3\xcc\xd0\xf2\xb1\xe0\xbc\xad\xc6\xf7");   /* 程序编辑器 */
     if (m_line != -1)
         cap += tr("-\xb5\xda%1\xd0\xd0\xd3\xd0\xce\xf3").arg(m_line + 1);  /* -第%1行有误 */
-    else if (m_prog > 0)
-        cap += tr("-\xb6\xaf\xcc\xac\xb1\xea\xc7\xa9\xb5\xe3\xbb\xf7\xca\xc2\xbc\xfe");
-                                                         /* -动态标签点击事件 */
-    else if (m_prog == 0)
-        cap += tr("-\xcf\xb5\xcd\xb3\xca\xb1\xd6\xd3\xca\xc2\xbc\xfe");    /* -系统时钟事件 */
+    else if (m_prog >= 0) {
+        if (m_prog > 0)
+            cap += tr("-\xb6\xaf\xcc\xac\xb1\xea\xc7\xa9\xb5\xe3\xbb\xf7\xca\xc2\xbc\xfe");
+                                                             /* -动态标签点击事件 */
+        else
+            cap += tr("-\xcf\xb5\xcd\xb3\xca\xb1\xd6\xd3\xca\xc2\xbc\xfe");    /* -系统时钟事件 */
+    }
     setCaption(cap);
     setFixedSize(320, 214);
     move(0, 0);

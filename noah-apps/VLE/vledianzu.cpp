@@ -27,13 +27,7 @@ extern QString PICS_PATH;         /* vlfile.cpp */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes, and the
  * 滑动变阻器 table of 224-byte records. */
-#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
-#include "vlcanvasdata.h"  /* fact_two_obj (int view), FtoObj */
-extern int fact_hdbzq[];
-#include "vlrecords.h"     /* HdbRec */
-extern int just_obj_no;
-#define FTO(i)      (((FtoObj*)fact_two_obj)[i])
-#define HD(i)       (((HdbRec*)fact_hdbzq)[i])
+#include "vlcanvasdata.h"
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -108,7 +102,7 @@ void vleDianZu::createXiang(QWidget* w)
 {
     m_label[0] = new QLabel(tr("\xc3\xfb\xb3\xc6:"), w);                /* 名称: */
     m_label[0]->setGeometry(2, 2, m_fontW + m_fontW / 2, m_fontH);
-    m_name = new QLineEdit(FTO(just_obj_no).name, w);
+    m_name = new QLineEdit(fact_two_obj[just_obj_no].name, w);
     m_name->setGeometry(m_label[0]->x() + m_label[0]->width(), 2, 60, m_fontH + 4);
     m_label[1] = new QLabel(tr("\xb5\xe7\xd7\xe8\xd6\xb5"), w);         /* 电阻值 */
     m_label[1]->setGeometry(m_name->x() + m_name->width() + 10, 2, m_fontW * 2, m_fontH);
@@ -116,7 +110,7 @@ void vleDianZu::createXiang(QWidget* w)
     m_label[2]->setGeometry(m_label[1]->x() + m_label[1]->width(), 2, m_fontW * 4, m_fontH);
     m_show = new QCheckBox(tr("\xcf\xd4\xca\xbe\xb2\xce\xca\xfd"), w);  /* 显示参数 */
     m_show->setGeometry(m_label[2]->x() + m_label[2]->width() + 10, 2, m_fontW * 4, m_fontH);
-    m_show->setChecked(FTO(just_obj_no).show);
+    m_show->setChecked(fact_two_obj[just_obj_no].show);
     int y = m_fontH + 7;
     m_xiang = new vleXiangLabel(w);
     m_xiang->move(0, y);
@@ -128,12 +122,12 @@ void vleDianZu::createHuaDong(QWidget* w)
 {
     m_label[0] = new QLabel(tr("\xc3\xfb\xb3\xc6:"), w);                /* 名称: */
     m_label[0]->setGeometry(15, 5, m_fontW * 2, m_fontH);
-    m_name = new QLineEdit(HD(just_obj_no).name, w);
+    m_name = new QLineEdit(fact_hdbzq[just_obj_no].name, w);
     m_name->setGeometry(m_label[0]->x() + m_label[0]->width(), 5, 70, m_fontH + 4);
     int y = m_fontH + 12;
     m_label[1] = new QLabel(tr("\xd7\xdc\xb5\xe7\xd7\xe8:"), w);        /* 总电阻: */
     m_label[1]->setGeometry(15, y, m_fontW * 2, m_fontH);
-    m_r = new VLLineEdit(QString::number(HD(just_obj_no).d24, 'g', 6), w);
+    m_r = new VLLineEdit(QString::number(fact_hdbzq[just_obj_no].d24, 'g', 6), w);
     m_r->setGeometry(m_label[1]->x() + m_label[1]->width(), y, 70, m_fontH + 4);
     m_unit[0] = new QLabel(tr("(\xc5\xb7\xc4\xb7)"), w);                /* (欧姆) */
     m_unit[0]->setGeometry(m_r->x() + m_r->width() + 5, y, 70, m_fontH);
@@ -141,7 +135,7 @@ void vleDianZu::createHuaDong(QWidget* w)
     y += dy;
     m_label[2] = new QLabel(tr("\xbb\xac\xc6\xac\xce\xbb\xd6\xc3:"), w);   /* 滑片位置: */
     m_label[2]->setGeometry(15, y, m_fontW * 3, m_fontH);
-    m_pos = new VLLineEdit(QString::number(HD(just_obj_no).d40 * 100.0, 'g', 6), w);
+    m_pos = new VLLineEdit(QString::number(fact_hdbzq[just_obj_no].d40 * 100.0, 'g', 6), w);
     m_pos->setGeometry(m_label[2]->x() + m_label[2]->width(), y, 35, m_fontH + 4);
     m_unit[1] = new QLabel(tr("%"), w);
     m_unit[1]->setGeometry(m_pos->x() + m_pos->width() + 5, y, 70, m_fontH);
@@ -149,19 +143,19 @@ void vleDianZu::createHuaDong(QWidget* w)
     y += dy;
     m_show = new QCheckBox(tr("\xcf\xd4\xca\xbe\xb2\xce\xca\xfd"), w);  /* 显示参数 */
     m_show->setGeometry(15, y, m_fontW * 4, m_fontH);
-    m_show->setChecked(HD(just_obj_no).w16);
+    m_show->setChecked(fact_hdbzq[just_obj_no].w16);
 }
 
 void vleDianZu::createPuTong(QWidget* w)
 {
     m_label[0] = new QLabel(tr("\xc3\xfb\xb3\xc6:"), w);                /* 名称: */
     m_label[0]->setGeometry(15, 15, m_fontW * 2, m_fontH);
-    m_name = new QLineEdit(FTO(just_obj_no).name, w);
+    m_name = new QLineEdit(fact_two_obj[just_obj_no].name, w);
     m_name->setGeometry(m_label[0]->x() + m_label[0]->width(), 15, 60, m_fontH + 4);
     int y = m_fontH + 25;
     m_label[1] = new QLabel(tr("\xb5\xe7\xd7\xe8\xd6\xb5:"), w);        /* 电阻值: */
     m_label[1]->setGeometry(15, y, m_fontW * 2, m_fontH);
-    m_r = new VLLineEdit(QString::number(FTO(just_obj_no).d232, 'g', 6), w);
+    m_r = new VLLineEdit(QString::number(fact_two_obj[just_obj_no].d232, 'g', 6), w);
     m_r->setGeometry(m_label[1]->x() + m_label[1]->width(), y, 60, m_fontH + 4);
     m_unit[0] = new QLabel(tr("(\xc5\xb7\xc4\xb7)"), w);                /* (欧姆) */
     m_unit[0]->setGeometry(m_r->x() + m_r->width() + 5, y, 60, m_fontH);
@@ -169,7 +163,7 @@ void vleDianZu::createPuTong(QWidget* w)
     y += dy;
     m_show = new QCheckBox(tr("\xcf\xd4\xca\xbe\xb2\xce\xca\xfd"), w);  /* 显示参数 */
     m_show->setGeometry(15, y, m_fontW * 4, m_fontH);
-    m_show->setChecked(FTO(just_obj_no).show);
+    m_show->setChecked(fact_two_obj[just_obj_no].show);
 }
 
 /* 电阻丝: parse 电阻率, 长度 and 截面积 into m_rhoV/m_lenV/m_areaV; each
@@ -258,41 +252,41 @@ void vleDianZu::clieckOk()
     }
     switch (m_type) {
     case DZ_PUTONG:
-        FTO(just_obj_no).d232 = r;
+        fact_two_obj[just_obj_no].d232 = r;
         break;
     case DZ_HUADONG:
         p = p / 100.0;
-        HD(just_obj_no).w12 = 1;
-        HD(just_obj_no).d24 = r;
-        HD(just_obj_no).d48 = 0.0;
-        HD(just_obj_no).d56 = 0.0;
-        HD(just_obj_no).d40 = p;
-        HD(just_obj_no).d64 = r * p;
-        HD(just_obj_no).d72 = r * (1.0 - p);
+        fact_hdbzq[just_obj_no].w12 = 1;
+        fact_hdbzq[just_obj_no].d24 = r;
+        fact_hdbzq[just_obj_no].d48 = 0.0;
+        fact_hdbzq[just_obj_no].d56 = 0.0;
+        fact_hdbzq[just_obj_no].d40 = p;
+        fact_hdbzq[just_obj_no].d64 = r * p;
+        fact_hdbzq[just_obj_no].d72 = r * (1.0 - p);
         break;
     case DZ_SI:
         if (!valueJudgeDianZuSi())
             return;
-        FTO(just_obj_no).d256 = m_rhoV;
-        FTO(just_obj_no).d264 = m_lenV;
-        FTO(just_obj_no).d272 = m_areaV;
-        FTO(just_obj_no).d232 = m_rhoV * m_lenV / m_areaV;
+        fact_two_obj[just_obj_no].d256 = m_rhoV;
+        fact_two_obj[just_obj_no].d264 = m_lenV;
+        fact_two_obj[just_obj_no].d272 = m_areaV;
+        fact_two_obj[just_obj_no].d232 = m_rhoV * m_lenV / m_areaV;
         break;
     case DZ_XIANG:
-        FTO(just_obj_no).d232 = m_xiang->getZuZhi();
+        fact_two_obj[just_obj_no].d232 = m_xiang->getZuZhi();
         break;
     default:
         setCaption(tr("\xb2\xbb\xc3\xf7\xb4\xb0\xcc\xe5"));                     /* 不明窗体 */
         break;
     }
     if (m_type == DZ_HUADONG) {
-        changeBlName(HD(just_obj_no).name, name);
-        HD(just_obj_no).name = name;
-        HD(just_obj_no).w16 = m_show->isChecked();
+        changeBlName(fact_hdbzq[just_obj_no].name, name);
+        fact_hdbzq[just_obj_no].name = name;
+        fact_hdbzq[just_obj_no].w16 = m_show->isChecked();
     } else {
-        changeBlName(FTO(just_obj_no).name, name);
-        FTO(just_obj_no).name = name;
-        FTO(just_obj_no).show = m_show->isChecked();
+        changeBlName(fact_two_obj[just_obj_no].name, name);
+        fact_two_obj[just_obj_no].name = name;
+        fact_two_obj[just_obj_no].show = m_show->isChecked();
     }
     accept();
 }
@@ -326,18 +320,18 @@ void vleDianZu::createSi(QWidget* w)
     QPixmap pm;
     m_label[0] = new QLabel(tr("\xc3\xfb\xb3\xc6:"), w);                /* 名称: */
     m_label[0]->setGeometry(15, 5, m_fontW * 2, m_fontH);
-    m_name = new QLineEdit(FTO(just_obj_no).name, w);
+    m_name = new QLineEdit(fact_two_obj[just_obj_no].name, w);
     m_name->setGeometry(m_label[0]->x() + m_label[0]->width(), 5, 60, m_fontH + 4);
     m_label[1] = new QLabel(tr("\xb5\xe7\xd7\xe8\xc2\xca:"), w);        /* 电阻率: */
     m_label[1]->setGeometry(m_name->x() + m_name->width() + 20, 5, m_fontW * 2, m_fontH);
-    m_rho = new VLLineEdit(QString::number(FTO(just_obj_no).d256, 'g', 6), w);
+    m_rho = new VLLineEdit(QString::number(fact_two_obj[just_obj_no].d256, 'g', 6), w);
     m_rho->setGeometry(m_label[1]->x() + m_label[1]->width(), 5, 60, m_fontH + 4);
     m_unit[0] = new QLabel(tr("(\xc5\xb7\xc4\xb7\xa1\xa4\xc3\xd7)"), w);   /* (欧姆·米) */
     m_unit[0]->setGeometry(m_rho->x() + m_rho->width() + 10, 5, m_fontW * 5, m_fontH);
     int y = m_fontH + 16;
     m_label[2] = new QLabel(tr("\xb5\xe7\xd7\xe8\xcb\xbf\xb3\xa4\xb6\xc8:"), w);   /* 电阻丝长度: */
     m_label[2]->setGeometry(15, y, m_fontW * 4, m_fontH);
-    m_len = new VLLineEdit(QString::number(FTO(just_obj_no).d264, 'g', 6), w);
+    m_len = new VLLineEdit(QString::number(fact_two_obj[just_obj_no].d264, 'g', 6), w);
     m_len->setGeometry(m_label[2]->x() + m_label[2]->width() + 10, y, 60, m_fontH + 4);
     m_unit[0] = new QLabel(tr("(\xc3\xd7)"), w);                        /* (米) */
     m_unit[0]->setGeometry(m_len->x() + m_len->width() + 10, y, 60, m_fontH);
@@ -345,7 +339,7 @@ void vleDianZu::createSi(QWidget* w)
     y += dy;
     m_label[3] = new QLabel(tr("\xb5\xe7\xd7\xe8\xcb\xbf\xbd\xd8\xc3\xe6\xbb\xfd:"), w);   /* 电阻丝截面积: */
     m_label[3]->setGeometry(15, y, m_fontW * 4, m_fontH);
-    m_area = new VLLineEdit(QString::number(FTO(just_obj_no).d272, 'g', 6), w);
+    m_area = new VLLineEdit(QString::number(fact_two_obj[just_obj_no].d272, 'g', 6), w);
     m_area->setGeometry(m_label[3]->x() + m_label[3]->width() + 10, y, 60, m_fontH + 4);
     m_unit[1] = new QLabel(tr("(\xc6\xbd\xb7\xbd\xc3\xd7)"), w);        /* (平方米) */
     m_unit[1]->setGeometry(m_area->x() + m_area->width() + 10, y, 60, m_fontH);
@@ -364,7 +358,7 @@ void vleDianZu::createSi(QWidget* w)
     y = m_label[4]->y() + m_label[4]->height() + 11;
     m_show = new QCheckBox(tr("\xcf\xd4\xca\xbe\xb2\xce\xca\xfd"), w);  /* 显示参数 */
     m_show->setGeometry(15, y, m_fontW * 4, m_fontH);
-    m_show->setChecked(FTO(just_obj_no).show);
+    m_show->setChecked(fact_two_obj[just_obj_no].show);
 }
 
 void vleDianZu::createAttrWin()

@@ -87,7 +87,7 @@ void VLNoteEdit::saveData()
     m_color = m_colorLabel->getColor();
     m_lines.clear();
     for (i = 0; i < n; i++)
-        m_lines.append(m_edit->textLine(i));
+        m_lines << m_edit->textLine(i);
     accept();
 }
 

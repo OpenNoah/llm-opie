@@ -118,9 +118,10 @@ void VLKeyboardPanel::mousePressEvent(QMouseEvent* e)
     QPoint pt = e->pos();
     for (int i = 0; i < 18; i++) {
         if (s_keyRects[i].contains(pt, true)) {
-            m_state = 1;
             m_keyRect = s_keyRects[i];
-            update(m_keyRect);
+            int x = m_keyRect.x(), y = m_keyRect.y(), w = m_keyRect.width(), h = m_keyRect.height();
+            m_state = 1;
+            update(x, y, w, h);
             m_key = s_keys[i];
             if (m_key != Key_Return)
                 postKeyEvent(QEvent::KeyPress);

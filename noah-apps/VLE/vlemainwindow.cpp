@@ -424,9 +424,11 @@ bool VLEMainWindow::saveCurrentFile()
                 tr("\xca\xc7"), tr("\xb7\xf1"), tr("\xc8\xa1\xcf\xfb"),   /* 是 / 否 / 取消 */
                 0, -1);
         if (r == 0)
-            ok = procSave() != 0;
+            ok = procSave();
+        else if (r == 1)
+            ok = true;
         else
-            ok = (unsigned)r < 2;
+            ok = false;
         m_canvas->run();
     }
     return ok;

@@ -27,13 +27,7 @@ extern QString PICS_PATH;         /* vlfile.cpp */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes, and the
  * 安培表/伏特表 tables of 144 bytes. */
-#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
-#include "vlcanvasdata.h"  /* fact_two_obj (int view), FtoObj */
-#include "vlrecords.h"     /* F3Rec */
-extern int just_obj_no;
-#define FTO(i)      (((FtoObj*)fact_two_obj)[i])
-#define V315(i)     (((F3Rec*)fact_3_15vbiao)[i])
-#define A063(i)     (((F3Rec*)fact_06_3abiao)[i])
+#include "vlcanvasdata.h"
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -173,12 +167,12 @@ void vleYiBiao::clieckOk()
     } else {
         switch (m_type) {
         case YB_ANPEIBIAO:
-            changeBlName(A063(just_obj_no).name, name);
-            A063(just_obj_no).name = name;
+            changeBlName(fact_06_3abiao[just_obj_no].name, name);
+            fact_06_3abiao[just_obj_no].name = name;
             break;
         case YB_FUTEBIAO:
-            changeBlName(V315(just_obj_no).name, name);
-            V315(just_obj_no).name = name;
+            changeBlName(fact_3_15vbiao[just_obj_no].name, name);
+            fact_3_15vbiao[just_obj_no].name = name;
             break;
         case YB_LINGMINDIANLIUJI: {
             double r = m_edit[0]->text().toDouble(&ok);
@@ -190,10 +184,10 @@ void vleYiBiao::clieckOk()
                 m_edit[0]->setFocus();
                 return;
             }
-            changeBlName(V315(just_obj_no).name, name);
-            FTO(just_obj_no).name = name;
-            FTO(just_obj_no).d232 = r;
-            FTO(just_obj_no).d256 = pow(10.0, m_combo->currentItem() + 1.0) * 0.001;
+            changeBlName(fact_3_15vbiao[just_obj_no].name, name);
+            fact_two_obj[just_obj_no].name = name;
+            fact_two_obj[just_obj_no].d232 = r;
+            fact_two_obj[just_obj_no].d256 = pow(10.0, m_combo->currentItem() + 1.0) * 0.001;
             break;
         }
         case YB_WEIANBIAO: {
@@ -210,30 +204,30 @@ void vleYiBiao::clieckOk()
                     return;
                 }
             }
-            changeBlName(FTO(just_obj_no).name, name);
-            FTO(just_obj_no).name = name;
+            changeBlName(fact_two_obj[just_obj_no].name, name);
+            fact_two_obj[just_obj_no].name = name;
             switch (id) {
             case 0:
-                FTO(just_obj_no).d240 = 0.0;
-                FTO(just_obj_no).d256 = 1.0;
+                fact_two_obj[just_obj_no].d240 = 0.0;
+                fact_two_obj[just_obj_no].d256 = 1.0;
                 break;
             case 1:
-                FTO(just_obj_no).d240 = 0.0;
-                FTO(just_obj_no).d256 = 2.0;
+                fact_two_obj[just_obj_no].d240 = 0.0;
+                fact_two_obj[just_obj_no].d256 = 2.0;
                 break;
             case 2:
-                FTO(just_obj_no).d240 = 1.0;
-                FTO(just_obj_no).d256 = 3.0;
+                fact_two_obj[just_obj_no].d240 = 1.0;
+                fact_two_obj[just_obj_no].d256 = 3.0;
                 break;
             }
-            FTO(just_obj_no).d232 = r;
+            fact_two_obj[just_obj_no].d232 = r;
             break;
         }
         case YB_SHUZI_ANPEIBIAO:
         case YB_SHUZI_FUTEBIAO:
         case YB_SHUZI_OUMUBIAO:
-            changeBlName(FTO(just_obj_no).name, name);
-            FTO(just_obj_no).name = name;
+            changeBlName(fact_two_obj[just_obj_no].name, name);
+            fact_two_obj[just_obj_no].name = name;
             break;
         }
         accept();
@@ -358,9 +352,10 @@ void vleYiBiao::radioChoice(int id)
             m_unit[0]->show();
             for (n = 1; ; n++) {
                 s = tr("\xce\xa2\xb0\xb2\xb1\xed") + QString::number(n);   /* 微安表 */
-                if (!(s != FTO(just_obj_no).name) || !judge_name(s))
+                if (!(s != fact_two_obj[just_obj_no].name) || !judge_name(s))
                     break;
             }
+            m_nameEdit->setText(s);
             break;
         case 1:
             m_label[2]->show();
@@ -368,21 +363,22 @@ void vleYiBiao::radioChoice(int id)
             m_unit[1]->show();
             for (n = 1; ; n++) {
                 s = tr("\xba\xc1\xb7\xfc\xb1\xed") + QString::number(n);   /* 毫伏表 */
-                if (!(s != FTO(just_obj_no).name) || !judge_name(s))
+                if (!(s != fact_two_obj[just_obj_no].name) || !judge_name(s))
                     break;
             }
+            m_nameEdit->setText(s);
             break;
         case 2:
             for (n = 1; ; n++) {
                 s = tr("\xc5\xb7\xc4\xb7\xb1\xed") + QString::number(n);   /* 欧姆表 */
-                if (!(s != FTO(just_obj_no).name) || !judge_name(s))
+                if (!(s != fact_two_obj[just_obj_no].name) || !judge_name(s))
                     break;
             }
+            m_nameEdit->setText(s);
             break;
         default:
-            return;
+            break;
         }
-        m_nameEdit->setText(s);
     } else {
         m_edit[id]->show();
         m_unit[id]->show();
@@ -412,30 +408,30 @@ void vleYiBiao::createData()
 {
     switch (m_type) {
     case YB_ANPEIBIAO:
-        m_nameEdit->setText(A063(just_obj_no).name);
+        m_nameEdit->setText(fact_06_3abiao[just_obj_no].name);
         break;
     case YB_FUTEBIAO:
-        m_nameEdit->setText(V315(just_obj_no).name);
+        m_nameEdit->setText(fact_3_15vbiao[just_obj_no].name);
         break;
     case YB_LINGMINDIANLIUJI:
-        m_edit[0]->setText(QString::number(FTO(just_obj_no).d232, 'g', 6));
-        if (fabs(FTO(just_obj_no).d256 - 0.01) < 1e-6)
+        m_edit[0]->setText(QString::number(fact_two_obj[just_obj_no].d232, 'g', 6));
+        if (fabs(fact_two_obj[just_obj_no].d256 - 0.01) < 1e-6)
             m_combo->setCurrentItem(0);
-        if (fabs(FTO(just_obj_no).d256 - 0.1) < 1e-6)
+        if (fabs(fact_two_obj[just_obj_no].d256 - 0.1) < 1e-6)
             m_combo->setCurrentItem(1);
-        if (fabs(FTO(just_obj_no).d256 - 1.0) < 1e-6)
+        if (fabs(fact_two_obj[just_obj_no].d256 - 1.0) < 1e-6)
             m_combo->setCurrentItem(2);
-        if (fabs(FTO(just_obj_no).d256 - 10.0) < 1e-6)
+        if (fabs(fact_two_obj[just_obj_no].d256 - 10.0) < 1e-6)
             m_combo->setCurrentItem(3);
-        if (fabs(FTO(just_obj_no).d256 - 100.0) < 1e-6)
+        if (fabs(fact_two_obj[just_obj_no].d256 - 100.0) < 1e-6)
             m_combo->setCurrentItem(4);
-        if (fabs(FTO(just_obj_no).d256 - 1000.0) < 1e-6)
+        if (fabs(fact_two_obj[just_obj_no].d256 - 1000.0) < 1e-6)
             m_combo->setCurrentItem(5);
         break;
     case YB_WEIANBIAO:
-        m_edit[0]->setText(QString::number(FTO(just_obj_no).d232, 'g', 6));
-        m_edit[1]->setText(QString::number(FTO(just_obj_no).d232, 'g', 6));
-        switch ((int)FTO(just_obj_no).d256) {
+        m_edit[0]->setText(QString::number(fact_two_obj[just_obj_no].d232, 'g', 6));
+        m_edit[1]->setText(QString::number(fact_two_obj[just_obj_no].d232, 'g', 6));
+        switch ((int)fact_two_obj[just_obj_no].d256) {
         case 1:
             radioChoice(0);
             break;
@@ -451,7 +447,7 @@ void vleYiBiao::createData()
         break;
     }
     if (m_type > YB_FUTEBIAO && m_type != YB_WEIANBIAO)
-        m_nameEdit->setText(FTO(just_obj_no).name);
+        m_nameEdit->setText(fact_two_obj[just_obj_no].name);
     m_oldName = m_nameEdit->text();
     nameChanged(m_oldName);
 }

@@ -1,18 +1,12 @@
-/* vlrecords.h — the experiment record types (the element types of the
- * data-model arrays that vldlk.cpp defines: heihezi, fact_dcjdq,
- * fact_3_15vbiao/fact_06_3abiao, fact_hdbzq, fact_ddszkg, dianxian).
- * Notes 16 §86, §105, §114.
- *
- * vldlk.cpp includes this header in every build. The other canvas files
- * (vlecanvasview.cpp, vledraw.cpp) reach the records through int views
- * and get this header only on 64-bit builds, through vlcanvasdata.h:
- * on the 32-bit build, making these QString-holding types visible there
- * changes gcc 4.1's output for the whole file, so their offsets are the
- * vendor's constants (VL_OFF32 and friends in vlcanvasdata.h). */
+/* vlrecords.h — the experiment record types: the element types of the
+ * data-model arrays (vlcanvasdata.h). The static initializer of vldlk.cpp
+ * constructs their QStrings and the deal_* functions copy them with the
+ * implicit operator=, which fixes the member types. Notes 16 §86, §105. */
 #ifndef VLRECORDS_H
 #define VLRECORDS_H
 
 #include <qstring.h>
+#include <qstringlist.h>
 
 /* Copy views of the fact records, as the deal_* compactions copy them
  * (implicit operator=: the QString name by its operator=, the rest
@@ -149,17 +143,81 @@ struct DdsRec {                     /* 104 B */
     double  d96;
 };
 /* One dianxian wire record (848 B) as deal_dianxian_data copies it: the
- * implicit operator= assigns the QString name and block-copies the rest
- * (the 800-byte point block in 16-byte chunks). */
-struct DxPt { int w[4]; };
+ * implicit operator= assigns the QString name and block-copies the rest. */
 struct DxRec {
     QString name;        /* +0 */
     int     w4, w8, w12; /* +4..+12 */
-    DxPt    pts[50];     /* +16..+815 */
+    int     pt[100][2];  /* +16..+815 the bend points */
     int     w816;        /* +816 */
     int     mode;        /* +820 the in-use flag (DXW(j, 205)) */
     int     w824, w828;  /* +824/+828 */
     double  d832, d840;  /* +832/+840 (copied with lwc1/swc1) */
+};
+/* One branch of the circuit, as the solver sees it (dianzu, 80 B). */
+struct DzRec {
+    int     used;           /* +0 */
+    int     visited;        /* +4 found_first_jie's mark */
+    double  r;              /* +8 */
+    double  e;              /* +16 */
+    int     jd1, jd2, jd3;  /* +24 the two terminals' and the current's ids */
+    int     no1, no2, no3;  /* +36 their numbers in the equations */
+    double  v1, v2;         /* +48 the potentials of the terminals */
+    double  i;              /* +64 the current */
+    double  v;              /* +72 v1 - v2 */
+};
+/* One unknown of the equations (bianliang_no, 8 B). */
+struct BlRec {
+    int no;
+    int jd;
+};
+
+/* One zhu_shi_s note record (56 B). The vendor's name is ZHU_SHI_S
+ * (VLEDraw::drawZhuShi(ZHU_SHI_S&, bool, int, int) in .dynsym).
+ * deal_zhu_shi_s_data copies records
+ * with the implicit operator=, which fixes the member types: the four
+ * QStrings and the QStringList are copied by their operator=, the rest
+ * as plain words/bytes. */
+struct ZHU_SHI_S {
+    int         flag;    /* +0 */
+    int         x, y;    /* +4/+8 */
+    int         w12;     /* +12 */
+    int         w16;     /* +16 */
+    QString     s20;     /* +20 */
+    int         w24;     /* +24 */
+    int         w28;     /* +28 */
+    QString     s32;     /* +32 */
+    int         w36;     /* +36 */
+    QString     s40;     /* +40 */
+    QString     s44;     /* +44 */
+    QStringList lines;   /* +48 the note text */
+    bool        b52;   /* +52 (procTiming tests it with lbu) */
+};
+
+/* One two-terminal component (fact_two_obj, 312 B). */
+struct FtoObj {
+    QString name;       /* +0 */
+    int     type;       /* +4 */
+    int     flag;       /* +8 the in-use flag */
+    int     show;       /* +12 */
+    int     w16;        /* +16 */
+    int     x, y;       /* +20/+24 */
+    int     jd[3];      /* +28/+32/+36 the junction ids */
+    int     pt1[8][2];  /* +40 the first terminal, per state (flag - 1) */
+    int     pt2[8][2];  /* +104 the second terminal */
+    int     pt3[8][2];  /* +168 half the size of the picture */
+    double  d232, d240, d248, d256, d264, d272;
+    double  d280;       /* +280 */
+    double  d288, d296; /* +288/+296 the terminal potentials (Draw_dianyabiao
+                           shows d296 - d288) */
+    double  d304;       /* +304 the current (procTiming's overload test) */
+};
+
+/* One picture (pic, 16 B). */
+class QImage;
+struct PicObj {
+    QImage* img;
+    int     x, y;
+    int     flag;       /* the in-use flag */
 };
 
 #endif /* VLRECORDS_H */

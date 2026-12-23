@@ -56,9 +56,9 @@ VLERelatedVarb::~VLERelatedVarb()
 bool VLERelatedVarb::saveData()
 {
     for (int i = 0; i < 5; i++) {
-        FG.color[i] = m_color[i]->getColor().rgb();
-        FG.xName[i] = m_xCombo[i]->currentText();
-        FG.yName[i] = m_yCombo[i]->currentText();
+        fun_graph[0].color[i] = m_color[i]->getColor().rgb();
+        fun_graph[0].xName[i] = m_xCombo[i]->currentText();
+        fun_graph[0].yName[i] = m_yCombo[i]->currentText();
     }
     return true;
 }
@@ -72,7 +72,7 @@ void VLERelatedVarb::initUI()
     int i;
     for (i = 0; i < 5; i++) {
         m_curveLabel[i] = new QLabel(tr(s_curve.latin1()) + QString::number(i + 1) + ":", this);
-        m_color[i] = new vlColorLabel(QColor(FG.color[i]), this);
+        m_color[i] = new vlColorLabel(QColor(fun_graph[0].color[i]), this);
         m_xLabel[i] = new QLabel(QString(" X:"), this);
         m_xCombo[i] = new QComboBox(this);
         m_yLabel[i] = new QLabel(QString(" Y:"), this);
@@ -85,10 +85,10 @@ void VLERelatedVarb::initUI()
             m_xCombo[i]->insertItem(myallbl.b[j].name);
             m_yCombo[i]->insertItem(myallbl.b[j].name);
         }
-        int idx = myallbl.nametoindex(FG.xName[i]);
+        int idx = myallbl.nametoindex(fun_graph[0].xName[i]);
         if (idx >= 0)
             m_xCombo[i]->setCurrentItem(idx + 1);
-        idx = myallbl.nametoindex(FG.yName[i]);
+        idx = myallbl.nametoindex(fun_graph[0].yName[i]);
         if (idx >= 0)
             m_yCombo[i]->setCurrentItem(idx + 1);
     }

@@ -8,7 +8,7 @@
  * procRecentClicked (item field roles [caption, pkg, labfile], the
  * pkg-join + rejoin structure) and initUI (the three-state button
  * pixmaps, the vtable-resolved widget configuration sequence, the
- * SIGNAL/SLOT macro strings, the setFocusPolicy pointer quirk). The
+ * SIGNAL/SLOT macro strings, setFocusProxy to the recent-files view). The
  * deferred procDirectLoadFile connection lives in ctor2's
  * QTimer::singleShot(0).
  *
@@ -229,10 +229,8 @@ void VLMainWnd::procOpenAllClick()
  *    [153]; setFrameStyle(0) [100] (QFrame::NoFrame);
  *    setBackgroundPixmap(vleLoadPixmap("mainwndbackground")) again —
  *    the VIEW gets the same background @0x4c96d8.
- *  - VENDOR QUIRK @0x4c974c: setFocusPolicy(vtable[37]) is called with
- *    the VIEW POINTER ([this+248]) as its FocusPolicy argument — not
- *    clean C++; reproduced with the cast (runtime value = heap address,
- *    bit-masked by the focus machinery; dead-gated, unobservable).
+ *  - @0x4c974c: setFocusProxy(m_recentView), vtable +148. An earlier
+ *    note read the slot as setFocusPolicy and called it a vendor quirk.
  *  - connects: clicked(QListViewItem *) → procRecentClicked(QListViewItem *)
  *    AND returnPressed(QListViewItem *) → procRecentClicked — BOTH to
  *    procRecentClicked (@0x4c9764/0x4c9784 — the earlier §12g claim
@@ -332,28 +330,27 @@ void VLMainWnd::loadRecent()
             QString caption = (*recent)[i * 3];
             QString pkg = (*recent)[i * 3 + 1];
             QString labfile = (*recent)[i * 3 + 2];
-            bool ok;
+            bool ok = FALSE;
             if (pkg != "") {
-                if (!sd && pkg.contains("/mnt/mmc", true) > 0)
-                    goto drop;
-                QFile f(pkg);
-                ok = f.exists();
+                if (sd || pkg.contains("/mnt/mmc") <= 0) {
+                    QFile f(pkg);
+                    ok = f.exists();
+                }
             } else {
-                if (!sd && labfile.contains("/mnt/mmc", true) > 0)
-                    goto drop;
-                QFile f(labfile);
-                ok = f.exists();
+                if (sd || labfile.contains("/mnt/mmc") <= 0) {
+                    QFile f(labfile);
+                    ok = f.exists();
+                }
             }
-            if (!ok)
-                goto drop;
-            new VLRecentListItem(labfile, pkg, caption, m_recentView);
-            continue;
-        drop:
-            recent->remove(recent->at(i * 3));
-            recent->remove(recent->at(i * 3));
-            recent->remove(recent->at(i * 3));
-            i--;
-            count--;
+            if (ok) {
+                new VLRecentListItem(labfile, pkg, caption, m_recentView);
+            } else {
+                recent->remove(recent->at(i * 3));
+                recent->remove(recent->at(i * 3));
+                recent->remove(recent->at(i * 3));
+                i--;
+                count--;
+            }
         }
         m_recentView->setCurrentItem(m_recentView->firstChild());
     }

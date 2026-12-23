@@ -22,10 +22,7 @@
 int judge_name(const QString&);   /* vlecanvasview.cpp */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes. */
-#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
-#include "vlcanvasdata.h"  /* fact_two_obj (int view), FtoObj */
-extern int just_obj_no;
-#define FTO(i)      (((FtoObj*)fact_two_obj)[i])
+#include "vlcanvasdata.h"
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -152,22 +149,22 @@ void vleCellSet::clieckOk()
             return;
         }
     }
-    changeBlName(FTO(just_obj_no).name, name);
-    FTO(just_obj_no).name = name;
-    FTO(just_obj_no).show = m_show->isChecked();
+    changeBlName(fact_two_obj[just_obj_no].name, name);
+    fact_two_obj[just_obj_no].name = name;
+    fact_two_obj[just_obj_no].show = m_show->isChecked();
     if (m_type < CELL_GAN_GROUP) {
-        FTO(just_obj_no).d232 = r;
+        fact_two_obj[just_obj_no].d232 = r;
     } else {
-        FTO(just_obj_no).d264 = r;
-        FTO(just_obj_no).d256 = n;
-        FTO(just_obj_no).d232 = r * n;
+        fact_two_obj[just_obj_no].d264 = r;
+        fact_two_obj[just_obj_no].d256 = n;
+        fact_two_obj[just_obj_no].d232 = r * n;
         if (m_type == CELL_XU_GROUP)
-            FTO(just_obj_no).d240 = n * 2.0;
+            fact_two_obj[just_obj_no].d240 = n * 2.0;
         else
-            FTO(just_obj_no).d240 = n * 1.5;
+            fact_two_obj[just_obj_no].d240 = n * 1.5;
     }
     if (m_type == CELL_WUXIAN)
-        FTO(just_obj_no).d240 = v;
+        fact_two_obj[just_obj_no].d240 = v;
     accept();
 }
 
@@ -285,10 +282,14 @@ void vleCellSet::initCellGroup()
     int dy;
     m_vLabel = new QLabel(tr("\xb5\xa5\xbd\xda\xb5\xe7\xd1\xb9\xd6\xb5:"), f);   /* 单节电压值: */
     m_vLabel->setGeometry(5, y, m_fontW * 4, m_fontH);
-    if (m_type == CELL_GAN_GROUP)
+    switch (m_type) {
+    case CELL_GAN_GROUP:
         s = tr(" 1.5 \xb7\xfc\xcc\xd8");                                /*  1.5 伏特 */
-    else if (m_type == CELL_XU_GROUP)
+        break;
+    case CELL_XU_GROUP:
         s = tr("  2  \xb7\xfc\xcc\xd8");                                /*   2  伏特 */
+        break;
+    }
     m_vUnit = new QLabel(s, f);
     m_vUnit->setGeometry(m_vLabel->x() + m_vLabel->width(), y, m_fontW * 4, m_fontH);
     dy = m_fontH + 8;
@@ -301,10 +302,14 @@ void vleCellSet::initCellGroup()
     m_rUnit->setGeometry(m_r->x() + m_r->width() + 5, y, 60, m_fontH);
     dy = m_fontH + 8;
     y += dy;
-    if (m_type == CELL_GAN_GROUP)
+    switch (m_type) {
+    case CELL_GAN_GROUP:
         s = tr("\xb5\xe7\xb3\xd8\xbd\xda\xca\xfd");                    /* 电池节数 */
-    else if (m_type == CELL_XU_GROUP)
+        break;
+    case CELL_XU_GROUP:
         s = tr("\xd0\xee\xb5\xe7\xb3\xd8\xbd\xda\xca\xfd");            /* 蓄电池节数 */
+        break;
+    }
     m_nLabel = new QLabel(s, f);
     m_nLabel->setGeometry(5, y, m_fontW * 3, m_fontH);
     m_n = new VLLineEdit(f);
@@ -328,16 +333,16 @@ void vleCellSet::nameChanged(const QString& s)
 
 void vleCellSet::createData()
 {
-    m_name->setText(FTO(just_obj_no).name);
+    m_name->setText(fact_two_obj[just_obj_no].name);
     if (m_type < CELL_GAN_GROUP) {
-        m_r->setText(QString::number(FTO(just_obj_no).d232));
+        m_r->setText(QString::number(fact_two_obj[just_obj_no].d232));
     } else {
-        m_r->setText(QString::number(FTO(just_obj_no).d264));
-        m_n->setText(QString::number(FTO(just_obj_no).d256));
+        m_r->setText(QString::number(fact_two_obj[just_obj_no].d264));
+        m_n->setText(QString::number(fact_two_obj[just_obj_no].d256));
     }
     if (m_type == CELL_WUXIAN)
-        m_v->setText(QString::number(FTO(just_obj_no).d240));
-    m_show->setChecked(FTO(just_obj_no).show != 0);
+        m_v->setText(QString::number(fact_two_obj[just_obj_no].d240));
+    m_show->setChecked(fact_two_obj[just_obj_no].show != 0);
     m_oldName = m_name->text();
     nameChanged(m_oldName);
 }

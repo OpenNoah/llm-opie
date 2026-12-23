@@ -25,23 +25,11 @@
 int judge_name(const QString&);   /* vlecanvasview.cpp */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes. */
-#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
-extern int fact_two_obj[VL_DIM32(15600)];
-extern int just_obj_no;
+#include "vlcanvasdata.h"
 /* The fields this dialog touches (see vleqiegecilixian.cpp): a view of
  * FtoObj (vlcanvasdata.h). Including vlcanvasdata.h here instead changes
  * gcc 4.1's register choice in the constructor, so the view stays; its
  * layout equals FtoObj's on 64-bit builds too (checked below). */
-struct FtoOutView { QString name; int w1[2]; int show; char p0[216]; double d232;
-                    double d240; double d248; double d256; double d264; double d272;
-                    char p1[32]; };
-#define FTO(i)      (((FtoOutView*)fact_two_obj)[i])
-#ifdef VL_HOST64
-typedef char vleoutwin_view_chk[(VL_OFF(FtoOutView, show) == VL_OFF(FtoObj, show)
-    && VL_OFF(FtoOutView, d232) == VL_OFF(FtoObj, d232)
-    && VL_OFF(FtoOutView, d272) == VL_OFF(FtoObj, d272)
-    && sizeof(FtoOutView) == sizeof(FtoObj)) ? 1 : -1];
-#endif
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -122,43 +110,39 @@ void vleOutWin::createAttr()
         if (m_labelText[i] == tr(""))
             continue;
         if (i == 4) {
-            m_show = new QCheckBox(m_labelText[4], f);
-            m_show->setGeometry(m_name->x(), y, m_labelText[4].length() * m_fontW, m_fontH);
+            m_show = new QCheckBox(m_labelText[i], f);
+            m_show->setGeometry(m_name->x(), y, m_labelText[i].length() * m_fontW, m_fontH);
             return;
         }
         m_label[i] = new QLabel(m_labelText[i], f);
         m_label[i]->setGeometry(15, y, m_fontW * 4, m_fontH);
         m_label[i]->setAlignment(AlignRight);
-        switch (i) {
-        case 0:
+        if (i == 0) {
             m_name = new QLineEdit(f);
             m_name->setGeometry(m_label[0]->x() + m_label[0]->width() + 20, y, 80, m_fontH + 3);
             m_name->setMaxLength(32);
             m_name->setDefInputMethods(0x1f, 8);
-            break;
-        case 1:
-        case 2:
-                m_edit[i] = new VLLineEdit(f);
-                m_edit[i]->setGeometry(m_label[i]->x() + m_label[i]->width() + 20, y, 80, m_fontH + 3);
-            break;
-        case 3: {
-                if (m_type == OUT_DIANDENG) {
-                    m_edit[3] = new VLLineEdit(f);
-                    m_edit[3]->setGeometry(m_label[3]->x() + m_label[3]->width() + 20, y, 80, m_fontH + 3);
-                }
-                if (m_type == OUT_XINHAODENG) {
-                    m_color = new QComboBox(f);
-                    m_color->setGeometry(m_label[3]->x() + m_label[3]->width() + 20, y, 80, m_fontH + 3);
-                    m_color->insertItem(tr("\xba\xec\xc9\xab"));         /* 红色 */
-                    m_color->insertItem(tr("\xb3\xc8\xc9\xab"));         /* 橙色 */
-                    m_color->insertItem(tr("\xbb\xc6\xc9\xab"));         /* 黄色 */
-                    m_color->insertItem(tr("\xc2\xcc\xc9\xab"));         /* 绿色 */
-                    m_color->insertItem(tr("\xc7\xe0\xc9\xab"));         /* 青色 */
-                    m_color->insertItem(tr("\xc0\xbc\xc9\xab"));         /* 兰色 */
-                    m_color->insertItem(tr("\xd7\xcf\xc9\xab"));         /* 紫色 */
-                }
+        }
+        if (i == 1 || i == 2) {
+            m_edit[i] = new VLLineEdit(f);
+            m_edit[i]->setGeometry(m_label[i]->x() + m_label[i]->width() + 20, y, 80, m_fontH + 3);
+        }
+        if (i == 3) {
+            if (m_type == OUT_DIANDENG) {
+                m_edit[3] = new VLLineEdit(f);
+                m_edit[3]->setGeometry(m_label[3]->x() + m_label[3]->width() + 20, y, 80, m_fontH + 3);
             }
-            break;
+            if (m_type == OUT_XINHAODENG) {
+                m_color = new QComboBox(f);
+                m_color->setGeometry(m_label[3]->x() + m_label[3]->width() + 20, y, 80, m_fontH + 3);
+                m_color->insertItem(tr("\xba\xec\xc9\xab"));         /* 红色 */
+                m_color->insertItem(tr("\xb3\xc8\xc9\xab"));         /* 橙色 */
+                m_color->insertItem(tr("\xbb\xc6\xc9\xab"));         /* 黄色 */
+                m_color->insertItem(tr("\xc2\xcc\xc9\xab"));         /* 绿色 */
+                m_color->insertItem(tr("\xc7\xe0\xc9\xab"));         /* 青色 */
+                m_color->insertItem(tr("\xc0\xbc\xc9\xab"));         /* 兰色 */
+                m_color->insertItem(tr("\xd7\xcf\xc9\xab"));         /* 紫色 */
+            }
         }
         if (m_unitText[i] != tr("")) {
             m_unit[i] = new QLabel(m_unitText[i], f);
@@ -235,9 +219,10 @@ void vleOutWin::clieckOk()
             tr("\xd7\xee\xb4\xf3\xb5\xe7\xc1\xf7\xb1\xd8\xd0\xeb\xca\xc7\xd5\xfd\xca\xb5\xca\xfd"));   /* 最大电流必须是正实数 */
         if (m_val[2] == -1000.0)
             return;
-        FTO(just_obj_no).d232 = FTO(just_obj_no).d272 = m_val[0] * m_val[0] / m_val[1];
-        FTO(just_obj_no).d256 = m_val[1];
-        FTO(just_obj_no).d248 = m_val[2];
+        fact_two_obj[just_obj_no].d272 = m_val[0] * m_val[0] / m_val[1];
+        fact_two_obj[just_obj_no].d232 = fact_two_obj[just_obj_no].d272;
+        fact_two_obj[just_obj_no].d256 = m_val[1];
+        fact_two_obj[just_obj_no].d248 = m_val[2];
         break;
     case OUT_XINHAODENG:
         m_val[0] = getValue(m_edit[1],
@@ -250,9 +235,9 @@ void vleOutWin::clieckOk()
                                            /* 信号灯的起亮电流必须是正实数 */
         if (m_val[1] == -1000.0)
             return;
-        FTO(just_obj_no).d232 = m_val[0];
-        FTO(just_obj_no).d256 = m_val[1];
-        FTO(just_obj_no).d264 = m_color->currentItem() + 1;
+        fact_two_obj[just_obj_no].d232 = m_val[0];
+        fact_two_obj[just_obj_no].d256 = m_val[1];
+        fact_two_obj[just_obj_no].d264 = m_color->currentItem() + 1;
         break;
     case OUT_DIANLING:
         m_val[0] = getValue(m_edit[1],
@@ -265,13 +250,13 @@ void vleOutWin::clieckOk()
                                            /* 电铃的起震电流必须是正实数 */
         if (m_val[1] == -1000.0)
             return;
-        FTO(just_obj_no).d232 = m_val[0];
-        FTO(just_obj_no).d256 = m_val[1];
+        fact_two_obj[just_obj_no].d232 = m_val[0];
+        fact_two_obj[just_obj_no].d256 = m_val[1];
         break;
     }
-    changeBlName(FTO(just_obj_no).name, name);
-    FTO(just_obj_no).name = name;
-    FTO(just_obj_no).show = m_show->isChecked();
+    changeBlName(fact_two_obj[just_obj_no].name, name);
+    fact_two_obj[just_obj_no].name = name;
+    fact_two_obj[just_obj_no].show = m_show->isChecked();
     accept();
 }
 
@@ -284,22 +269,22 @@ void vleOutWin::nameChanged(const QString& s)
 
 void vleOutWin::createData()
 {
-    m_name->setText(FTO(just_obj_no).name);
-    m_show->setChecked(FTO(just_obj_no).show != 0);
+    m_name->setText(fact_two_obj[just_obj_no].name);
+    m_show->setChecked(fact_two_obj[just_obj_no].show != 0);
     switch (m_type) {
     case OUT_DIANDENG:
-        m_edit[1]->setText(QString::number(sqrt(FTO(just_obj_no).d272 * FTO(just_obj_no).d256)));
-        m_edit[2]->setText(QString::number(FTO(just_obj_no).d256));
-        m_edit[3]->setText(QString::number(FTO(just_obj_no).d248));
+        m_edit[1]->setText(QString::number(sqrt(fact_two_obj[just_obj_no].d272 * fact_two_obj[just_obj_no].d256)));
+        m_edit[2]->setText(QString::number(fact_two_obj[just_obj_no].d256));
+        m_edit[3]->setText(QString::number(fact_two_obj[just_obj_no].d248));
         break;
     case OUT_XINHAODENG:
-        m_edit[1]->setText(QString::number(FTO(just_obj_no).d232));
-        m_edit[2]->setText(QString::number(FTO(just_obj_no).d256));
-        m_color->setCurrentItem((int)FTO(just_obj_no).d264 - 1);
+        m_edit[1]->setText(QString::number(fact_two_obj[just_obj_no].d232));
+        m_edit[2]->setText(QString::number(fact_two_obj[just_obj_no].d256));
+        m_color->setCurrentItem((int)fact_two_obj[just_obj_no].d264 - 1);
         break;
     case OUT_DIANLING:
-        m_edit[1]->setText(QString::number(FTO(just_obj_no).d232));
-        m_edit[2]->setText(QString::number(FTO(just_obj_no).d256));
+        m_edit[1]->setText(QString::number(fact_two_obj[just_obj_no].d232));
+        m_edit[2]->setText(QString::number(fact_two_obj[just_obj_no].d256));
         break;
     }
     m_oldName = m_name->text();

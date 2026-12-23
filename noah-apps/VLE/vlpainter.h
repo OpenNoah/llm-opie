@@ -37,9 +37,9 @@
  * dimensional quirks below are live-code quirks, reproduced LITERALLY:
  *   calArc(int,int)  @0x462ca0 (236 B) — low-precision atan2(a2,a1) in
  *                     degrees: a1==0 → 90/0/270 (cardinals); else q = a2/a1
- *                     (INTEGER div), ang = vlatan(q)*180; a1>=0 → ang
- *                     (QUIRK: missing the /pi the a1<0 branch has), a1<0 →
- *                     ang/pi + 180 (the atan2 quadrant fix, in degrees).
+ *                     (INTEGER div), ang = vlatan(q)*180/pi; a1<0 → ang + 180
+ *                     (the atan2 quadrant fix, in degrees). The /pi sits in
+ *                     a delay slot and applies to both signs.
  *   Pie(int x8)      @0x462d8c (460 B) — rect normalisation + TWO calArc
  *                     calls (the start + the end angle) → drawPie(x,y,w,h,
  *                     startAngle, span) in 1/16-degree units. QUIRK: the

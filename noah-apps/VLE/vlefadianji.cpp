@@ -13,11 +13,7 @@
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes. +12 is the
  * show flag; +256/+264/+272 are the generator's doubles. */
-#include "vlcanvasdata.h"  /* fact_two_obj (int view), FtoObj */
-extern int just_obj_no;
-#define FTO(i)      ((char*)fact_two_obj + (i) * VL_SIZE(FtoObj))
-#define FTO_SHOW(i) (*(int*)(FTO(i) + VL_OFF(FtoObj, show)))
-#define FTO_D(i, m) (*(double*)(FTO(i) + VL_OFF(FtoObj, m)))
+#include "vlcanvasdata.h"
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -25,9 +21,9 @@ static QString s_nk2PicDir = QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"
 
 void vleFaDianJi::clieckOk()
 {
-    FTO_D(just_obj_no, d264) = m_qiangDu;
-    FTO_D(just_obj_no, d272) = m_suLv - 11;
-    FTO_SHOW(just_obj_no) = m_show->isChecked();
+    fact_two_obj[just_obj_no].d264 = m_qiangDu;
+    fact_two_obj[just_obj_no].d272 = m_suLv - 11;
+    fact_two_obj[just_obj_no].show = m_show->isChecked();
     accept();
 }
 
@@ -78,9 +74,9 @@ vleFaDianJi::vleFaDianJi(FADIANJI_TYPE type, QWidget* parent, const char* name)
     QPainter p(this);
     m_fontH = YI_FONT_HEIGHT;
     m_fontW = YI_FONT_WIDTH;
-    m_qiangDu = (int)FTO_D(just_obj_no, d264);
-    m_suLv = (int)(FTO_D(just_obj_no, d272) + 11.0);
-    m_jiaoDu = (int)(FTO_D(just_obj_no, d256) * 0.5 * 3.141592653589793 / 36.0);
+    m_qiangDu = (int)fact_two_obj[just_obj_no].d264;
+    m_suLv = (int)(fact_two_obj[just_obj_no].d272 + 11.0);
+    m_jiaoDu = (int)(fact_two_obj[just_obj_no].d256 * 0.5 * 3.141592653589793 / 36.0);
 
     m_qiangDuLabel = new QLabel(tr("\xb4\xc5\xb8\xd0\xd3\xa6\xc7\xbf\xb6\xc8:"), this);  /* 磁感应强度: */
     m_qiangDuLabel->setGeometry(10, 25, m_fontW * 4, m_fontH);
@@ -111,11 +107,12 @@ vleFaDianJi::vleFaDianJi(FADIANJI_TYPE type, QWidget* parent, const char* name)
     m_fwdLabel = new QLabel(tr("(\xd5\xfd)\xbf\xec"), this);           /* (正)快 */
     m_fwdLabel->setGeometry(m_suLvSlider->width() + 140 - m_fontW * 2, y, m_fontW * 2, m_fontH);
 
-    y += (m_fontH + 12) * 2;
+    dy = m_fontH + 12;
+    y += dy * 2;
     m_show = new QCheckBox(tr("\xcf\xd4\xca\xbe\xb5\xe7\xb6\xaf\xca\xc6\xb7\xbd\xcf\xf2"), this);
                                                           /* 显示电动势方向 */
     m_show->setGeometry(10, y, m_fontW * 5, m_fontH);
-    m_show->setChecked(FTO_SHOW(just_obj_no));
+    m_show->setChecked(fact_two_obj[just_obj_no].show);
     m_ok = new QPushButton(tr("\xc8\xb7\xb6\xa8"), this);              /* 确定 */
     m_ok->setGeometry(width() / 8, height() - 26, m_fontW * 2, m_fontH + 6);
     m_cancel = new QPushButton(tr("\xc8\xa1\xcf\xfb"), this);          /* 取消 */

@@ -1,50 +1,43 @@
 #ifndef VLFUNGRAPH_H
 #define VLFUNGRAPH_H
 
-/* fun_graph is 10 records of 384 B, defined in vldlk.cpp as
- * FunGraphRec[10] (so its QString members are constructed) and seen
- * everywhere else as int[960]. The variable-curve windows (VLEVarbCurve,
- * VLEBaseAttr, VLERelatedVarb, VLECurveSetup) only use record 0, viewed
- * through FunGraphRec. Notes 16 §55, §105. */
-
 #include <qstring.h>
-#include "vlrecoff.h"   /* VL_DIM32 */
 
-#ifndef VL_DATA_DEFINITIONS   /* vldlk.cpp defines it as FunGraphRec[10] */
-extern int fun_graph[VL_DIM32(960)];
-#endif
-void prepar_fun_graph(int i);
-
+/* One curve object. fun_graph (vldlk.cpp) holds ten; the variable-curve
+ * windows (VLEVarbCurve, VLEBaseAttr, VLERelatedVarb, VLECurveSetup) only
+ * use record 0. Notes 16 §55, §105. */
 struct FunGraphRec {
     double  xScale;        /* +0 */
     double  yScale;        /* +8 */
-    int     pad16[2];
+    float   w16, w20;      /* +16 */
     float   originX;       /* +24 */
     float   originY;       /* +28 */
     int     bgRgb;         /* +32 */
     int     lineRgb;       /* +36 */
-    int     pad40[2];
-    QString s48;           /* +48 (new_all_data sets it; vldlk.cpp's static
-                              initializer constructs it) */
-    int     w52;
-    QString s56;           /* +56 (likewise) */
-    int     pad60[2];
+    int     w40;           /* +40 a colour (red by default) */
+    bool    b44, b45;      /* +44 */
+    QString s48;           /* +48 "grid" */
+    bool    b52;           /* +52 */
+    QString s56;           /* +56 "ruler" */
+    bool    b60;           /* +60 */
+    int     w64;           /* +64 */
     int     inUse;         /* +68 */
-    int     pad72[2];
+    int     x, y;          /* +72 */
     int     bgIsNull;      /* +80 */
     int     runState;      /* +84: 1 recording, 2 stopped, 3 cleared */
     int     color[5];      /* +88: curve k's RGB */
-    int     pad108[5];
+    int     w108[5];
     QString xName[5];      /* +128: curve k's x variable, or 无变量 */
     QString yName[5];      /* +148 */
-    int     pad168[6];
+    int     w168[5];
     double  prevX[5];      /* +192 */
     double  curX[5];       /* +232 */
-    int     pad272[6];
+    int     w272[5];
     double  prevY[5];      /* +296 */
     double  curY[5];       /* +336 */
     double  t;             /* +376: the value used for "t" */
 };
-#define FG (*(FunGraphRec*)(void*)fun_graph)
+extern FunGraphRec fun_graph[10];
+void prepar_fun_graph(int i);
 
 #endif /* VLFUNGRAPH_H */

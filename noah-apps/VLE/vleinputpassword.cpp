@@ -14,13 +14,8 @@
 
 /* vlecanvasview.cpp: 100 black boxes of 7 words. Word 0 is the in-use
  * flag and word 6 the password QString. */
-#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
-#include "vlrecords.h"     /* HhzRec */
-extern int heihezi[VL_DIM32(700)];
-extern int just_obj_no;
+#include "vlcanvasdata.h"
 void deal_heihezi_data();
-#define HHZ_FLAG(i) (heihezi[(i) * VL_WSIZE(HhzRec) + VL_WOFF(HhzRec, w0)])
-#define HHZ_PWD(i)  (*(QString*)(void*)&heihezi[(i) * VL_WSIZE(HhzRec) + VL_WOFF(HhzRec, s24)])
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -32,8 +27,8 @@ vleInputPassword::~vleInputPassword()
 
 void vleInputPassword::clieckOk()
 {
-    if (HHZ_PWD(just_obj_no) == m_pwd->text()) {
-        HHZ_FLAG(just_obj_no) = 0;
+    if (heihezi[just_obj_no].s24 == m_pwd->text()) {
+        heihezi[just_obj_no].w0 = 0;
         deal_heihezi_data();
         accept();
     } else {

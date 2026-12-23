@@ -14,11 +14,7 @@
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes. +12 is the
  * show-parameters flag, +248 the fuse's maximum current (double). */
-#include "vlcanvasdata.h"  /* fact_two_obj (int view), FtoObj */
-extern int just_obj_no;
-#define FTO(i)       ((char*)fact_two_obj + (i) * VL_SIZE(FtoObj))
-#define FTO_SHOW(i)  (*(int*)(FTO(i) + VL_OFF(FtoObj, show)))
-#define FTO_AMP(i)   (*(double*)(FTO(i) + VL_OFF(FtoObj, d248)))
+#include "vlcanvasdata.h"
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -40,8 +36,8 @@ void vleBaoXianSi::clieckOk()
         m_current->setFocus();
         return;
     }
-    FTO_AMP(just_obj_no) = d;
-    FTO_SHOW(just_obj_no) = m_show->isChecked();
+    fact_two_obj[just_obj_no].d248 = d;
+    fact_two_obj[just_obj_no].show = m_show->isChecked();
     accept();
 }
 
@@ -70,7 +66,7 @@ vleBaoXianSi::vleBaoXianSi(QWidget* parent, const char* name)
     m_fontW = YI_FONT_WIDTH;
     m_label = new QLabel(tr("\xd7\xee\xb4\xf3\xb5\xe7\xc1\xf7:"), this);  /* 最大电流: */
     m_label->setGeometry(10, 15, m_fontW * 3, m_fontH);
-    m_current = new VLLineEdit(QString::number(FTO_AMP(just_obj_no)), this);
+    m_current = new VLLineEdit(QString::number(fact_two_obj[just_obj_no].d248), this);
     m_current->setGeometry(m_label->x() + m_label->width() + 4, 15,
                            m_fontW * 2, m_fontH + 4);
     m_unitLabel = new QLabel(tr("(\xb0\xb2\xc5\xe0)"), this);           /* (安培) */
@@ -79,7 +75,7 @@ vleBaoXianSi::vleBaoXianSi(QWidget* parent, const char* name)
     int y = m_fontH + 31;
     m_show = new QCheckBox(tr("\xcf\xd4\xca\xbe\xb2\xce\xca\xfd"), this);  /* 显示参数 */
     m_show->setGeometry(20, y, m_fontW * 4, m_fontH);
-    m_show->setChecked(FTO_SHOW(just_obj_no));
+    m_show->setChecked(fact_two_obj[just_obj_no].show);
     m_ok = new QPushButton(tr("\xc8\xb7\xb6\xa8"), this);              /* 确定 */
     m_ok->setGeometry(width() / 8, height() - 26, m_fontW * 2, m_fontH + 6);
     m_cancel = new QPushButton(tr("\xc8\xa1\xcf\xfb"), this);          /* 取消 */

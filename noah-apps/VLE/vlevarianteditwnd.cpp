@@ -64,27 +64,30 @@ bool VLEVariantEditWnd::saveData()
         NK2MessageBox::message("",
             tr("\xb3\xf5\xca\xbc\xd6\xb5\xb2\xbb\xc4\xdc\xce\xaa\xbf\xd5"),   /* 初始值不能为空 */
             QString::null, 0, 0);
-    } else {
-        bool ok;
-        float f = m_value->text().toFloat(&ok);
-        if (!ok) {
-            NK2MessageBox::message("",
+        m_value->setFocus();
+        return false;
+    }
+    bool ok;
+    float f = m_value->text().toFloat(&ok);
+    if (!ok) {
+        NK2MessageBox::message("",
                 tr("\xb3\xf5\xca\xbc\xd6\xb5\xce\xde\xd0\xa7"),               /* 初始值无效 */
                 QString::null, 0, 0);
-        } else if (m_bl->i4 != 0 && f < 0) {
-            NK2MessageBox::message("",
+        m_value->setFocus();
+        return false;
+    }
+    if (m_bl->i4 != 0 && f < 0) {
+        NK2MessageBox::message("",
                 tr("\xb3\xf5\xca\xbc\xd6\xb5\xb1\xd8\xd0\xeb\xb2\xbb\xd0\xa1\xd3\xda" "0"),
                                          /* 初始值必须不小于0 */
                 QString::null, 0, 0);
-        } else {
-            m_bl->name = m_name->text();
-            m_bl->value = m_value->text();
-            m_bl->text = m_note->text();
-            return true;
-        }
+        m_value->setFocus();
+        return false;
     }
-    m_value->setFocus();
-    return false;
+    m_bl->name = m_name->text();
+    m_bl->value = m_value->text();
+    m_bl->text = m_note->text();
+    return true;
 }
 
 void VLEVariantEditWnd::procOkClicked()

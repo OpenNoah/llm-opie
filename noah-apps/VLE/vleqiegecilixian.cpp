@@ -16,13 +16,9 @@
 #include <stdlib.h>        /* getenv */
 
 /* vlecanvasview.cpp: 200 two-terminal parts of 312 bytes. */
-#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
-#include "vlcanvasdata.h"  /* fact_two_obj (int view), FtoObj */
-extern int just_obj_no;
+#include "vlcanvasdata.h"
 /* Member access on the record type (not byte offsets) matters: it stops
  * GCC from hoisting the +264 address. */
-#define FTO_SHOW(i) (((FtoObj*)fact_two_obj)[i].show)
-#define FTO_D(i, o) (((FtoObj*)fact_two_obj)[i].d##o)
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -70,22 +66,22 @@ void vleQieGeCiLiXian::clieckOk()
         m_b->setFocus();
         return;
     }
-    FTO_D(just_obj_no, 232) = r;
-    FTO_D(just_obj_no, 264) = b;
-    FTO_D(just_obj_no, 272) = v;
-    FTO_D(just_obj_no, 280) = len;
+    fact_two_obj[just_obj_no].d232 = r;
+    fact_two_obj[just_obj_no].d264 = b;
+    fact_two_obj[just_obj_no].d272 = v;
+    fact_two_obj[just_obj_no].d280 = len;
     if (m_dir.id(m_dir.selected()) == 0)
-        FTO_D(just_obj_no, 264) = fabs(FTO_D(just_obj_no, 264));
+        fact_two_obj[just_obj_no].d264 = fabs(fact_two_obj[just_obj_no].d264);
     else
-        FTO_D(just_obj_no, 264) = -fabs(FTO_D(just_obj_no, 264));
+        fact_two_obj[just_obj_no].d264 = -fabs(fact_two_obj[just_obj_no].d264);
     if (!m_showSpeed->isChecked() && !m_showForce->isChecked())
-        FTO_SHOW(just_obj_no) = 0;
+        fact_two_obj[just_obj_no].show = 0;
     if (m_showSpeed->isChecked() && !m_showForce->isChecked())
-        FTO_SHOW(just_obj_no) = 1;
+        fact_two_obj[just_obj_no].show = 1;
     if (!m_showSpeed->isChecked() && m_showForce->isChecked())
-        FTO_SHOW(just_obj_no) = 2;
+        fact_two_obj[just_obj_no].show = 2;
     if (m_showSpeed->isChecked() && m_showForce->isChecked())
-        FTO_SHOW(just_obj_no) = 3;
+        fact_two_obj[just_obj_no].show = 3;
     accept();
 }
 
@@ -107,7 +103,7 @@ vleQieGeCiLiXian::vleQieGeCiLiXian(QWidget* parent, const char* name)
     int dy;
     m_lenLabel = new QLabel(tr("\xb3\xa4\xb6\xc8:"), this);            /* 长度: */
     m_lenLabel->setGeometry(10, y, m_fontW * 2, m_fontH);
-    m_len = new VLLineEdit(QString::number(FTO_D(just_obj_no, 280)), this);
+    m_len = new VLLineEdit(QString::number(fact_two_obj[just_obj_no].d280), this);
     m_len->setGeometry(m_lenLabel->x() + m_lenLabel->width(), y, m_fontW * 2, m_fontH + 3);
     m_lenUnit = new QLabel(tr("(\xc3\xd7)"), this);                    /* (米) */
     m_lenUnit->setGeometry(m_len->x() + m_len->width() + 4, y, m_fontW, m_fontH);
@@ -115,7 +111,7 @@ vleQieGeCiLiXian::vleQieGeCiLiXian(QWidget* parent, const char* name)
     y += dy;
     m_speedLabel = new QLabel(tr("\xcb\xd9\xb6\xc8:"), this);          /* 速度: */
     m_speedLabel->setGeometry(10, y, m_fontW * 2, m_fontH);
-    m_speed = new VLLineEdit(QString::number(FTO_D(just_obj_no, 272)), this);
+    m_speed = new VLLineEdit(QString::number(fact_two_obj[just_obj_no].d272), this);
     m_speed->setGeometry(m_speedLabel->x() + m_speedLabel->width(), y, m_fontW * 2, m_fontH + 3);
     m_speedUnit = new QLabel(tr("(\xc3\xd7/\xc3\xeb)"), this);         /* (米/秒) */
     m_speedUnit->setGeometry(m_speed->x() + m_speed->width() + 4, y, m_fontW * 2, m_fontH);
@@ -123,7 +119,7 @@ vleQieGeCiLiXian::vleQieGeCiLiXian(QWidget* parent, const char* name)
     y += dy;
     m_resLabel = new QLabel(tr("\xd3\xd0\xd0\xa7\xb5\xe7\xd7\xe8:"), this);   /* 有效电阻: */
     m_resLabel->setGeometry(10, y, m_fontW * 3, m_fontH);
-    m_res = new VLLineEdit(QString::number(FTO_D(just_obj_no, 232)), this);
+    m_res = new VLLineEdit(QString::number(fact_two_obj[just_obj_no].d232), this);
     m_res->setGeometry(m_resLabel->x() + m_resLabel->width(), y, m_fontW * 2, m_fontH + 3);
     m_resUnit = new QLabel(tr("\xc5\xb7\xc4\xb7"), this);              /* 欧姆 */
     m_resUnit->setGeometry(m_res->x() + m_res->width() + 4, y, m_fontW + m_fontW / 2, m_fontH);
@@ -137,9 +133,9 @@ vleQieGeCiLiXian::vleQieGeCiLiXian(QWidget* parent, const char* name)
     m_showForce = new QCheckBox(tr("\xcf\xd4\xca\xbe\xbd\xf0\xca\xf4\xb8\xcb\xca\xdc\xb5\xbd\xb5\xc4\xb0\xb2\xc5\xe0\xc1\xa6"), this);
                                                           /* 显示金属杆受到的安培力 */
     m_showForce->setGeometry(10, y, m_fontW * 8, m_fontH);
-    if (FTO_SHOW(just_obj_no) == 1 || FTO_SHOW(just_obj_no) == 3)
+    if (fact_two_obj[just_obj_no].show == 1 || fact_two_obj[just_obj_no].show == 3)
         m_showSpeed->setChecked(true);
-    if (FTO_SHOW(just_obj_no) == 2 || FTO_SHOW(just_obj_no) == 3)
+    if (fact_two_obj[just_obj_no].show == 2 || fact_two_obj[just_obj_no].show == 3)
         m_showForce->setChecked(true);
 
     m_fieldLabel = new QLabel(tr("\xb4\xc5\xb3\xa1\xc9\xe8\xd6\xc3:"), this);   /* 磁场设置: */
@@ -149,7 +145,7 @@ vleQieGeCiLiXian::vleQieGeCiLiXian(QWidget* parent, const char* name)
     m_bLabel->setGeometry(180, y, m_fontW * 4, m_fontH);
     dy = m_fontH + 8;
     y += dy;
-    m_b = new VLLineEdit(QString::number(fabs(FTO_D(just_obj_no, 264))), this);
+    m_b = new VLLineEdit(QString::number(fabs(fact_two_obj[just_obj_no].d264)), this);
     m_b->setGeometry(188, y, m_fontW * 3, m_fontH + 3);
     m_bUnit = new QLabel(tr("(\xcc\xd8)"), this);                      /* (特) */
     m_bUnit->setGeometry(m_b->x() + m_b->width() + 4, y, m_fontW, m_fontH);
@@ -163,7 +159,7 @@ vleQieGeCiLiXian::vleQieGeCiLiXian(QWidget* parent, const char* name)
     m_out->setGeometry(180, y, m_fontW * 5, m_fontH);
     m_dir.insert(m_in);
     m_dir.insert(m_out);
-    if (FTO_D(just_obj_no, 264) >= 0.0)
+    if (fact_two_obj[just_obj_no].d264 >= 0.0)
         m_dir.setButton(0);
     else
         m_dir.setButton(1);

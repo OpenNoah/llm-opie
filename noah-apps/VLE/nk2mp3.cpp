@@ -1,12 +1,4 @@
-/* nk2mp3.cpp — NK2Mp3 (the vendor's MP3 player object) — round 8eZ (§38ej,
- * 2026-12-17). See nk2mp3.h for the class map, the QValueList<QString>
- * decode, the delay-slot/stub-trampoline argument mechanism, and the play()
- * blueprint. THE §9c MECHANISM USED HERE: the import slots hold STUB
- * addresses (the §9c stub preserves a0-a3), so the vendor's JALR-delay-slot
- * argument setups (C1's operator=(m_str, "") + InitMp3(&m_str); PlayFile's
- * playmp3(file); stop()'s operator=) are valid — the callee sees the
- * delay-slot-adjusted registers. */
-
+/* nk2mp3.cpp: a play queue over libmadplayer. */
 #include "nk2mp3.h"
 #include <qevent.h>        /* QTimerEvent */
 #include <qapplication.h>  /* qApp->processEvents (PlayFile's tail) */
@@ -31,25 +23,8 @@ extern "C" {
 
 NK2Mp3::NK2Mp3()
 {
-    /* The members construct first (declaration order): m_list (the vendor
-     * @0x4bcd10-0x4bcd94: sh = new QValueListPrivate — count = 1, sentinel
-     * self-linked, nodes = 0; the vendor's libqt ALSO inits sentinel.data =
-     * shared_null data (ref++) — our tree leaves it uninitialized — the
-     * documented vendor-QT patch difference), m_str (the vendor @0x4bcd98-
-     * 0x4bcda8: d = shared_null ?: makeSharedNull, ref++ — our QString()
-     * default ctor @qstring.h:644 EXACT). m_state/m_timerId:
-     * uninitialized (matches the vendor — and NOTE: the 8fB §38el fix —
-     * the members sit at +36/+40/+44/+48 EXACT (the first members after
-     * the 36-B QObject; 8eZ's m_reserved[28] fabrication removed). */
     m_timerId = 0;      /* @0x4bcdb0 — sw zero,48(s2) */
-    m_str = "";         /* @0x4bcdc0 — operator=(m_str, "") — a no-op (d ==
-                           shared_null) — literal; the a0 = m_str rides the
-                           JALR delay slot (@0x4bcdc4 move a0,s0 — valid via
-                           the stub trampoline) */
-    /* @0x4bcdd8..f4: the `sw v0,36(s2)` sits in the beq's delay slot and
-     * runs on BOTH paths, so m_state = InitMp3() and a successful init
-     * leaves it at 1 (corrected 2026-12-18; the old reading treated the
-     * store as dead and left m_state uninitialized on success). */
+    m_str = "";
     m_state = InitMp3();
     if (m_state != 1)
         m_state = 2;
@@ -70,28 +45,14 @@ NK2Mp3::~NK2Mp3()
 
 int NK2Mp3::play(const char* file, int mode)
 {
-    /* @0x4be644 (5464 B). Reconstructed 2026-12-18 from Ghidra's decompile
-     * and the disassembly (the old "unreachable" stub is retracted: C1
-     * leaves m_state = 1 after a successful InitMp3()).
-     *
-     * The body queues the GBK-decoded file name in m_list and makes sure
-     * the 100 ms poll timer runs; timerEvent() plays the queue. Modes:
-     *   1: prepend (play next);
-     *   0 and anything else: append;
-     *   2: if a track is playing, pause it, stop, and requeue the current
-     *      file first (stop() clears m_list, so the list is saved and
-     *      restored around it); then prepend the new file;
-     *   3: stop(), then append.
-     * Each case's inline QValueList code (detach/insert) is Qt's; the
-     * out-of-line QValueList<QString>::detach() is emitted in this unit. */
     if (m_state != 1)
         return m_state;
     switch (mode) {
-    case 1:
-        m_list.prepend(QTextCodec::codecForName("GBK")->toUnicode(file));
-        break;
     case 0:
         m_list.append(QTextCodec::codecForName("GBK")->toUnicode(file));
+        break;
+    case 1:
+        m_list.prepend(QTextCodec::codecForName("GBK")->toUnicode(file));
         break;
     case 2:
         if (!IsMp3OnIdle()) {
@@ -120,13 +81,6 @@ int NK2Mp3::play(const char* file, int mode)
 
 int NK2Mp3::stop()
 {
-    /* Ghidra + objdump (2026-12-18): Qt's inline QValueList::clear()
-     * (a shared list is dereferenced and replaced by a fresh private),
-     * then the stop loop only while the state is 1. m_state takes
-     * StopMp3()'s result: the `sw v0,36(s3)` sits in usleep's delay slot
-     * and runs before the call. Ours only decremented a shared count,
-     * entered the loop regardless of the state on that path, and stored
-     * usleep()'s result. */
     m_list.clear();
     if (m_state != 1)
         return m_state;
@@ -140,15 +94,6 @@ int NK2Mp3::stop()
 
 void NK2Mp3::PlayFile(const char* file)
 {
-    /* @0x4bcc18 (176 B — DECODED COMPLETE): { if (!IsMp3OnIdle()) stop();
-     * r = playmp3(file); if (r) printf("ERROR: PlayMp3File result is %d\n",
-     * r); qApp->processEvents() (the tail jr @0x4bccac) }. The playmp3(file)
-     * a0 = file rides the JALR delay slot (@0x4bcc68 move a0,s1 — s1 = file
-     * saved @0x4bcc44) — valid via the stub trampoline. The fmt @0x5CF360 =
-     * "ERROR: PlayMp3File result is %d\n" — the same anchor slot (gp-32736 =
-     * 0x644700 = 0x5D0000); the addiu -3232 @0x4bcc80 recovers 0x5CF360 —
-     * it is the BEQZ @0x4bcc7c's delay slot (executes on both paths — before
-     * printf's jalr @0x4bcc84 — valid). */
     if (!IsMp3OnIdle())
         stop();                        /* @0x4bcc54/b4 — stop(this) */
     int r = playmp3(file);             /* @0x4bcc5c-68 */
@@ -162,15 +107,6 @@ void NK2Mp3::PlayFile(const char* file)
 
 int NK2Mp3::playMp3(const char* file)
 {
-    /* @0x4bfb9c (180 B — DECODED COMPLETE) — STATIC (see the header note:
-     * the only caller VLEDraw::Draw_baoxiansi @0x584390 sets a0 = the file
-     * and nothing else; the mangling is static/non-static-identical). The
-     * vendor's codegen: C1(&temp) via the delay slot (@0x4bfbcc move a0,s1 —
-     * a DIRECT local call — the delay slot executes before the target ✓);
-     * play(&temp, file, 0) — a0 = &temp @0x4bfbd4, a1 = s0 = file (the
-     * saved a0), a2 = 0 via the delay slot (@0x4bfbe8); D1(&temp) @0x4bfbfc;
-     * return the play result (@0x4bfc04 move v0,s0) + the _Unwind_Resume
-     * cleanup @0x4bfc24. */
     NK2Mp3 temp;
     return temp.play(file, 0);
 }
@@ -189,11 +125,8 @@ void NK2Mp3::timerEvent(QTimerEvent* e)
         if (!IsMp3OnIdle())            /* @0x4be050-4be064 */
             return;
         killTimer(m_timerId);          /* @0x4be06c-4be078 */
-        m_str = "";                    /* @0x4be080-4be094 — operator=(m_str, "")
-                                          — the a1 = "" via the delay slot
-                                          (@0x4be094) — the stub trampoline */
-        m_timerId = 0;                 /* @0x4be0a0 — the JALR delay-slot store
-                                          (sw zero,48(s6)) of the b @0x4be09c */
+        m_str = "";
+        m_timerId = 0;
     } else {
         if (!IsMp3OnIdle())            /* @0x4be0a4-4be0b8 */
             return;
@@ -209,10 +142,4 @@ void NK2Mp3::timerEvent(QTimerEvent* e)
     }
 }
 
-/* round 8eZ — the .moc include (MOCGROUPS): Q_OBJECT, no signals/slots →
- * className @0x5bf890 (24 B), staticMetaObject @0x5bf934 (176 B),
- * initMetaObject @0x5bfa9c (176 B), metaObject @0x5bfb50 (28 B),
- * metaObjE @0x765620 (4 B) + _ZTV @0x642c90 (68 B — the QObject slot set
- * with timerEvent replaced; NO new slots — play/stop/PlayFile/playMp3 are
- * non-virtual) — the identical surface. */
 #include "nk2mp3.moc"

@@ -15,14 +15,7 @@
 
 /* vlecanvasview.cpp: the relay records, 136 bytes each. +16 is the show
  * flag, +24 the coil resistance, +32 the pull-in current. */
-#include "vlrecoff.h"     /* VL_DIM32, VL_OFF, ... */
-#include "vlrecords.h"     /* DcjRec */
-extern int fact_dcjdq[VL_DIM32(1700)];
-extern int just_obj_no;
-#define JDQ(i)       ((char*)fact_dcjdq + (i) * VL_SIZE(DcjRec))
-#define JDQ_SHOW(i)  (*(int*)(JDQ(i) + VL_OFF(DcjRec, w16)))
-#define JDQ_RES(i)   (*(double*)(JDQ(i) + VL_OFF(DcjRec, d24)))
-#define JDQ_CUR(i)   (*(double*)(JDQ(i) + VL_OFF(DcjRec, d32)))
+#include "vlcanvasdata.h"
 
 /* The TU's static initialiser: the nk2public picture directory, unused
  * here. */
@@ -51,9 +44,9 @@ void vleJiDianQi::clieckOk()
                 QString::null, QString::null, QString::null, 0, -1);
             m_cur->setFocus();
         } else {
-            JDQ_RES(just_obj_no) = res;
-            JDQ_CUR(just_obj_no) = cur;
-            JDQ_SHOW(just_obj_no) = m_show->isChecked();
+            fact_dcjdq[just_obj_no].d24 = res;
+            fact_dcjdq[just_obj_no].d32 = cur;
+            fact_dcjdq[just_obj_no].w16 = m_show->isChecked();
             accept();
         }
     }
@@ -70,7 +63,7 @@ vleJiDianQi::vleJiDianQi(QWidget* parent, const char* name)
     m_fontW = YI_FONT_WIDTH;
     m_resLabel = new QLabel(tr("\xcf\xdf\xc8\xa6\xb5\xe7\xd7\xe8:"), this);   /* 线圈电阻: */
     m_resLabel->setGeometry(10, 15, m_fontW * 3, m_fontH);
-    m_res = new VLLineEdit(QString::number(JDQ_RES(just_obj_no)), this);
+    m_res = new VLLineEdit(QString::number(fact_dcjdq[just_obj_no].d24), this);
     m_res->setGeometry(m_resLabel->x() + m_resLabel->width() + 4, 15,
                        m_fontW * 2, m_fontH + 4);
     m_ohmLabel = new QLabel(tr("(\xc5\xb7\xc4\xb7)"), this);           /* (欧姆) */
@@ -78,7 +71,7 @@ vleJiDianQi::vleJiDianQi(QWidget* parent, const char* name)
     int y = m_fontH + 30;
     m_curLabel = new QLabel(tr("\xce\xfc\xba\xcf\xb5\xe7\xc1\xf7:"), this);   /* 吸合电流: */
     m_curLabel->setGeometry(10, y, m_fontW * 3, m_fontH);
-    m_cur = new VLLineEdit(QString::number(JDQ_CUR(just_obj_no)), this);
+    m_cur = new VLLineEdit(QString::number(fact_dcjdq[just_obj_no].d32), this);
     m_cur->setGeometry(m_curLabel->x() + m_curLabel->width() + 4, y,
                        m_fontW * 2, m_fontH + 4);
     m_ampLabel = new QLabel(tr("(\xb0\xb2\xc5\xe0)"), this);           /* (安培) */
@@ -87,7 +80,7 @@ vleJiDianQi::vleJiDianQi(QWidget* parent, const char* name)
     y += dy;
     m_show = new QCheckBox(tr("\xcf\xd4\xca\xbe\xb2\xce\xca\xfd"), this);  /* 显示参数 */
     m_show->setGeometry(20, y, m_fontW * 4, m_fontH);
-    m_show->setChecked(JDQ_SHOW(just_obj_no));
+    m_show->setChecked(fact_dcjdq[just_obj_no].w16);
     m_ok = new QPushButton(tr("\xc8\xb7\xb6\xa8"), this);              /* 确定 */
     m_ok->setGeometry(width() / 8, height() - 26, m_fontW * 2, m_fontH + 6);
     m_cancel = new QPushButton(tr("\xc8\xa1\xcf\xfb"), this);          /* 取消 */
