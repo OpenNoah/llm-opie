@@ -1,7 +1,7 @@
 /*
  * parsefactory.cpp: ParseFactory (see parsefactory.h). The cases in the
- * vendor's block order; the font size is 16 except for the 12-pixel
- * dictionaries.
+ * vendor's block order, two parsers with two equal cases each as in the
+ * vendor's code; the font size is 16 except for the 12-pixel dictionaries.
  */
 #include "parsefactory.h"
 #include "xhsyparser.h"
@@ -23,6 +23,9 @@
 
 #include <qpe/qpeapplication.h>
 
+/* The entry list of the last CHANGBEIParser made (see changbeiparser.h). */
+unsigned short g_wCBDict;
+
 ParserBase *ParseFactory::Produce(E_NM_DICTNAME dict)
 {
     QString qpeDir = QPEApplication::qpeDir();
@@ -30,11 +33,15 @@ ParserBase *ParseFactory::Produce(E_NM_DICTNAME dict)
     ParserBase *p = 0;
     switch (dict) {
     case DICT_MODERNCHI:
+        p = new XHSYParser(dir, 16);
+        break;
     case DICT_CHIDIC:
         p = new XHSYParser(dir, 16);
         break;
     case DICT_LONGMAN:
     case DICT_ECDIC:
+        p = new LongmanEntryParser(dir, 16);
+        break;
     case DICT_GRAPHIC:
     case DICT_LONGMAN2:
         p = new LongmanEntryParser(dir, 16);

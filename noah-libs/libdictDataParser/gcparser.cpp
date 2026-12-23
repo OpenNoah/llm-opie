@@ -28,20 +28,18 @@ static void MarkPrivateChars(char *s)
         return;
     memcpy(src, s, strlen(s));
     memset(s, 0, len);
+    int i = 0;
     int j = 0;
-    for (int i = 0; src[i]; i++) {
+    for (; src[i]; i++) {
         if (src[i] == '\b') {
-            out[j] = 0xff;
-            out[j + 1] = src[i + 1];
-            out[j + 2] = src[i + 2];
-            j += 3;
-            i += 3;
+            i++;
+            out[j++] = 0xff;
+            out[j++] = src[i++];
+            out[j++] = src[i++];
             while (src[i] != '\b') {
-                out[j] = 0xff;
-                out[j + 1] = src[i];
-                out[j + 2] = src[i + 1];
-                j += 3;
-                i += 2;
+                out[j++] = 0xff;
+                out[j++] = src[i++];
+                out[j++] = src[i++];
             }
         } else
             out[j++] = src[i];

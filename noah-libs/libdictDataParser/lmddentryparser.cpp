@@ -10,13 +10,13 @@
 #include <stdio.h>
 
 /* The pictures for each font size (12, 16, 24; CharToImageSrc). */
-static QString s_exampleImage[3] = {
+static const QString s_exampleImage[3] = {
     "dui_exap_show 12A.png",
     "dui_exap_show.png",
     "dui_exap24.png"
 };
 
-static QString s_partnImage[3] = {
+static const QString s_partnImage[3] = {
     "dui_partn_show 12A.png",
     "dui_partn_show.png",
     "dui_partn_show24.png"
@@ -79,11 +79,11 @@ QString &LmddEntryParser::MarkPhonetic(QString &s) const
     int start = -1;
     for (int i = 0; i < s.length(); i++) {
         if (!in) {
-            if (s.at(i) == QChar(0x0003)) {
+            if (s.at(i) == '\x03') {
                 in = TRUE;
                 start = i;
             }
-        } else if (s.at(i) == QChar(0x0003)) {
+        } else if (s.at(i) == '\x03') {
             s[i] = ']';
             s[start] = '[';
             in = FALSE;
@@ -105,7 +105,11 @@ QString LmddEntryParser::ParsePhoneticInHead(QString &s) const
         else if (in && c.unicode() > 0x20 && c.unicode() < 0x7e) {
             if (s_headPhoneticCache[c.latin1() - 0x21] == 0) {
                 QString t = QTextCodec::codecForName("gbk")->toUnicode(s_headPhonetic[(c.latin1() - 0x21) * 2 + 1]);
-                s_headPhoneticCache[c.latin1() - 0x21] = t.at(0).unicode();
+                /* Vendor bug: only an empty conversion is stored, so the
+                   cache never holds a character and each one is
+                   converted again (the text is the same). */
+                if (t.length() == 0)
+                    s_headPhoneticCache[c.latin1() - 0x21] = QChar::null.unicode();
                 r[i] = t.at(0);
             } else
                 r[i] = QChar(s_headPhoneticCache[c.latin1() - 0x21]);
@@ -125,11 +129,11 @@ QString LmddEntryParser::ParsePOS(const char *s) const
     int start = -1;
     for (int i = 0; i < r.length(); i++) {
         if (!in) {
-            if (r.at(i) == QChar(0x0004)) {
+            if (r.at(i) == '\x04') {
                 in = TRUE;
                 start = i;
             }
-        } else if (r.at(i) == QChar(0x0004)) {
+        } else if (r.at(i) == '\x04') {
             r[start] = QChar(0x0001);
             r[i] = QChar(0x0002);
             in = FALSE;
@@ -178,7 +182,9 @@ QString LmddEntryParser::ParseOtherDefinition(const char *s) const
         QString dash = QTextCodec::codecForName("gbk")->toUnicode("-");
         /* U+0888: ParseInlinePhonetic's marks. */
         for (int i = 0; i < len; i++) {
-            if (r.at(i).unicode() == 0x0888 || r.at(i).unicode() == 3)
+            if (r.at(i).unicode() == 0x0888)
+                r[i] = dash.at(0);
+            else if (r.at(i).unicode() == 3)
                 r[i] = dash.at(0);
         }
         r = r.replace(QRegExp(QString("-"), TRUE, FALSE), QString(""));
@@ -193,11 +199,11 @@ QString LmddEntryParser::MarkBold(QString &s) const
     int start = -1;
     for (int i = 0; i < r.length(); i++) {
         if (!in) {
-            if (r.at(i) == QChar(0x0004)) {
+            if (r.at(i) == '\x04') {
                 in = TRUE;
                 start = i;
             }
-        } else if (r.at(i) == QChar(0x0004)) {
+        } else if (r.at(i) == '\x04') {
             r[start] = QChar(0x0001);
             r[i] = QChar(0x0002);
             in = FALSE;
@@ -219,24 +225,30 @@ QString LmddEntryParser::ChangeLing(QString &s) const
     if (m_explain == 0)
         r = r.replace(QRegExp(QString("[\x06\x07]"), TRUE, FALSE), QString(""));
     else {
-        char mark;
+        QChar mark;
         if (m_explain == 1)
-            mark = 6;
+            mark = QChar(0x0006);
         else if (m_explain == 2)
-            mark = 7;
+            mark = QChar(0x0007);
         else
-            mark = 6;
+            mark = QChar(0x0006);
         int len = r.length();
+        int i = 0;
         int n = 0;
-        uint j = 0;
+        int j = 0;
         bool in = FALSE;
-        for (int i = 0; i < len; i++, j++) {
+        for (; i < len; i++, j++) {
             QChar c = r.at(i);
             r[j] = c;
-            if (in) {
+            if (!in) {
+                if (r.at(i) == mark) {
+                    n++;
+                    in = TRUE;
+                }
+            } else {
                 n++;
-                if (r.at(i) == QChar(mark)) {
-                    if (i + 1 < len && r.at(i + 1) == QChar('\t')) {
+                if (r.at(i) == mark) {
+                    if (i + 1 < len && r.at(i + 1) == '\t') {
                         i++;
                         j++;
                         n++;
@@ -245,9 +257,6 @@ QString LmddEntryParser::ChangeLing(QString &s) const
                     in = FALSE;
                     n = 0;
                 }
-            } else if (r.at(i) == QChar(mark)) {
-                n++;
-                in = TRUE;
             }
         }
         r.truncate(j);

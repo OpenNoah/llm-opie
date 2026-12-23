@@ -10,8 +10,6 @@
 #include <stdio.h>
 #include <string.h>
 
-unsigned short g_wCBDict;
-
 CHANGBEIParser::CHANGBEIParser(const QString &imageDir, int fontSize)
     : ParserBase(imageDir, fontSize)
 {
@@ -29,11 +27,11 @@ QString CHANGBEIParser::MarkBold(QString &s) const
     uint start = (uint)-1;
     for (uint i = 0; i < r.length(); i++) {
         if (!in) {
-            if (r.at(i) == QChar(0x0005)) {
+            if (r.at(i) == '\x05') {
                 in = TRUE;
                 start = i;
             }
-        } else if (r.at(i) == QChar(0x0005)) {
+        } else if (r.at(i) == '\x05') {
             r[start] = QChar(0x0001);
             r[i] = QChar(0x0002);
             in = FALSE;

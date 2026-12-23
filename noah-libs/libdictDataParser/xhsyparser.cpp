@@ -8,7 +8,7 @@
 
 /* The cross-reference picture for each font size (CharToImageSrc), as
    IDIOMParser's. Vendor quirk: the third (24-pixel) entry is never used. */
-static QString s_referImage[3] = {
+static const QString s_referImage[3] = {
     "dui_refer_to_show 12A.png",
     "dui_refer_to_show.png",
     "dui_refer_to24.png"
@@ -29,8 +29,9 @@ QString XHSYParser::delEnglish(QString &s) const
     int depth = 0;
     bool in = FALSE;
     int n = 0;
+    int i = 0;
     int j = 0;
-    for (int i = 0; i < len; i++, j++) {
+    for (; i < len; i++, j++) {
         QChar c = r.at(i);
         r[j] = c;
         if (!in) {
@@ -54,6 +55,9 @@ QString XHSYParser::delEnglish(QString &s) const
     return r;
 }
 
+/* Runs of line breaks become one, those at the start go. Residual
+   (8 lines): entering the inner loop, the vendor increments i and then
+   takes the character's offset, ours takes the offset of i + 1. */
 QString XHSYParser::delRepeatedRowFlag(QString &s) const
 {
     QString r;
@@ -65,10 +69,10 @@ QString XHSYParser::delRepeatedRowFlag(QString &s) const
     while (i < len) {
         r[j] = s.at(i);
         if (s.at(i) == QChar('\r')) {
-            i++;
             j++;
-            while (s.at(i) == QChar('\r'))
+            do
                 i++;
+            while (s.at(i) == QChar('\r'));
         } else {
             i++;
             j++;

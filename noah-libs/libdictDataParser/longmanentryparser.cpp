@@ -9,25 +9,25 @@
 #include <stdio.h>
 
 /* The pictures for each font size (12, 16, 24; CharToImageSrc). */
-static QString s_exampleImage[3] = {
+static const QString s_exampleImage[3] = {
     "dui_exap_show 12A.png",
     "dui_exap_show.png",
     "dui_exap24.png"
 };
 
-static QString s_referImage[3] = {
+static const QString s_referImage[3] = {
     "dui_refer_to_show 12A.png",
     "dui_refer_to_show.png",
     "dui_refer_to24.png"
 };
 
-static QString s_compareImage[3] = {
+static const QString s_compareImage[3] = {
     "dui_compare_show_12.png",
     "dui_compare_show.png",
     "dui_compare_show_24.png"
 };
 
-static QString s_antonymImage[3] = {
+static const QString s_antonymImage[3] = {
     "dui_antonym_show_12.png",
     "dui_antonym.png",
     "dui_antonym_show24.png"
@@ -69,11 +69,11 @@ QString &LongmanEntryParser::MarkPhonetic(QString &s) const
     int start = -1;
     for (int i = 0; i < s.length(); i++) {
         if (!in) {
-            if (s.at(i) == QChar(0x0003)) {
+            if (s.at(i) == '\x03') {
                 in = TRUE;
                 start = i;
             }
-        } else if (s.at(i) == QChar(0x0003)) {
+        } else if (s.at(i) == '\x03') {
             s[i] = ']';
             s[start] = '[';
             in = FALSE;
@@ -89,11 +89,12 @@ QString LongmanEntryParser::CharToImageSrc(QChar c) const
         size = m_fontSize == 16;
     if (c == QChar(0xa7c3))
         return m_imageDir + s_exampleImage[size];
-    if (c == QChar(0xfee0))
+    /* By bytes: the vendor compares two of the four so. */
+    if (c.cell() == 0xe0 && c.row() == 0xfe)
         return m_imageDir + s_antonymImage[size];
     if (c == QChar(0xfee1))
         return m_imageDir + s_compareImage[size];
-    if (c == QChar(0xfee2))
+    if (c.cell() == 0xe2 && c.row() == 0xfe)
         return m_imageDir + s_referImage[size];
     return QString::null;
 }
@@ -103,36 +104,6 @@ QString LongmanEntryParser::ParseHeadword(const char *s) const
     QString r;
     r = QTextCodec::codecForName("gbk")->toUnicode(s);
     r = r.replace(QRegExp(QString("[\x05\x08]"), TRUE, FALSE), QString(""));
-    return r;
-}
-
-/* Vendor quirk: the U+0004 runs are marked bold (U+0001/U+0002) and the
-   marks then removed. */
-QString LongmanEntryParser::ParsePOS(const char *s) const
-{
-    if (s == 0 || *s == 0)
-        return QString::null;
-    QString r = QTextCodec::codecForName("gbk")->toUnicode(s);
-    r = ParseInlinePhonetic(r, QChar(0x0003), FALSE);
-    r = MarkItalic(r);
-    bool in = FALSE;
-    int start = -1;
-    for (int i = 0; i < r.length(); i++) {
-        if (!in) {
-            if (r.at(i) == QChar(0x0004)) {
-                in = TRUE;
-                start = i;
-            }
-        } else if (r.at(i) == QChar(0x0004)) {
-            r[start] = QChar(0x0001);
-            r[i] = QChar(0x0002);
-            in = FALSE;
-        }
-    }
-    r = r.replace(QRegExp(QString("\r"), TRUE, FALSE), QString("<br>"));
-    r = r.replace(QRegExp(QString("\x05"), TRUE, FALSE), QString(""));
-    r = r.replace(QRegExp(QString("\x04"), TRUE, FALSE), QString(""));
-    r = r.replace(QRegExp(QString("[\x01\x02]"), TRUE, FALSE), QString(""));
     return r;
 }
 
@@ -161,11 +132,11 @@ QString LongmanEntryParser::MarkBold(QString &s) const
     int start = -1;
     for (int i = 0; i < r.length(); i++) {
         if (!in) {
-            if (r.at(i) == QChar(0x0004)) {
+            if (r.at(i) == '\x04') {
                 in = TRUE;
                 start = i;
             }
-        } else if (r.at(i) == QChar(0x0004)) {
+        } else if (r.at(i) == '\x04') {
             r[start] = QChar(0x0001);
             r[i] = QChar(0x0002);
             in = FALSE;
@@ -187,24 +158,30 @@ QString LongmanEntryParser::ChangeLing(QString &s) const
     if (m_ling == 0)
         r = r.replace(QRegExp(QString("[\x06\x07]"), TRUE, FALSE), QString(""));
     else {
-        char mark;
+        QChar mark;
         if (m_ling == 1)
-            mark = 6;
+            mark = QChar(0x0006);
         else if (m_ling == 2)
-            mark = 7;
+            mark = QChar(0x0007);
         else
-            mark = 6;
+            mark = QChar(0x0006);
         int len = r.length();
+        int i = 0;
         int n = 0;
-        uint j = 0;
+        int j = 0;
         bool in = FALSE;
-        for (int i = 0; i < len; i++, j++) {
+        for (; i < len; i++, j++) {
             QChar c = r.at(i);
             r[j] = c;
-            if (in) {
+            if (!in) {
+                if (r.at(i) == mark) {
+                    n++;
+                    in = TRUE;
+                }
+            } else {
                 n++;
-                if (r.at(i) == QChar(mark)) {
-                    if (i + 1 < len && r.at(i + 1) == QChar('\t')) {
+                if (r.at(i) == mark) {
+                    if (i + 1 < len && r.at(i + 1) == '\t') {
                         i++;
                         j++;
                         n++;
@@ -213,9 +190,6 @@ QString LongmanEntryParser::ChangeLing(QString &s) const
                     in = FALSE;
                     n = 0;
                 }
-            } else if (r.at(i) == QChar(mark)) {
-                n++;
-                in = TRUE;
             }
         }
         r.truncate(j);
@@ -230,12 +204,14 @@ QString LongmanEntryParser::ParseAttribute(const char *s) const
     QString src = QTextCodec::codecForName("gbk")->toUnicode(s);
     QString r("");
     int len = src.length();
-    uint j = 0;
+    int j = 0;
     bool open = TRUE;
+    int i = 0;
     bool closed = TRUE;
-    for (int i = 0; i < len; i++) {
+    for (; i < len; i++) {
         if (src.at(i) == QChar(0x0006)) {
-            if (!open) {
+            open = !open;
+            if (open) {
                 r[j++] = QChar(0x0005);
                 r[j++] = QChar('\r');
                 closed = TRUE;
@@ -243,14 +219,13 @@ QString LongmanEntryParser::ParseAttribute(const char *s) const
                 r[j++] = QChar(0x0005);
                 closed = FALSE;
             }
-            open = !open;
         } else if (src.at(i) == QChar(0x0004)) {
             if (!closed) {
                 r[j++] = QChar(0x0005);
                 closed = TRUE;
             }
-            r[j++] = src.at(i);
-            for (i++; i < len; i++) {
+            r[j++] = src.at(i++);
+            for (; i < len; i++) {
                 if (src.at(i) == QChar(0x0004)) {
                     r[j++] = src.at(i);
                     r[j++] = QChar(0x0005);
@@ -264,8 +239,8 @@ QString LongmanEntryParser::ParseAttribute(const char *s) const
                 r[j++] = QChar(0x0005);
                 closed = TRUE;
             }
-            r[j++] = src.at(i);
-            for (i++; i < len; i++) {
+            r[j++] = src.at(i++);
+            for (; i < len; i++) {
                 if (src.at(i) == QChar(0x0003)) {
                     r[j++] = src.at(i);
                     r[j++] = QChar(0x0005);
@@ -298,6 +273,36 @@ QString LongmanEntryParser::ParseStudyNotes(const char *s) const
     r = r.replace(QRegExp(QString("<BR><BR>"), TRUE, FALSE), QString("<BR>"));
     if (r.startsWith(QString("<BR>")))
         r = r.remove(0, 4);
+    return r;
+}
+
+/* Vendor quirk: the U+0004 runs are marked bold (U+0001/U+0002) and the
+   marks then removed. */
+QString LongmanEntryParser::ParsePOS(const char *s) const
+{
+    if (s == 0 || *s == 0)
+        return QString::null;
+    QString r = QTextCodec::codecForName("gbk")->toUnicode(s);
+    r = ParseInlinePhonetic(r, QChar(0x0003), FALSE);
+    r = MarkItalic(r);
+    bool in = FALSE;
+    int start = -1;
+    for (int i = 0; i < r.length(); i++) {
+        if (!in) {
+            if (r.at(i) == '\x04') {
+                in = TRUE;
+                start = i;
+            }
+        } else if (r.at(i) == '\x04') {
+            r[start] = QChar(0x0001);
+            r[i] = QChar(0x0002);
+            in = FALSE;
+        }
+    }
+    r = r.replace(QRegExp(QString("\r"), TRUE, FALSE), QString("<br>"));
+    r = r.replace(QRegExp(QString("\x05"), TRUE, FALSE), QString(""));
+    r = r.replace(QRegExp(QString("\x04"), TRUE, FALSE), QString(""));
+    r = r.replace(QRegExp(QString("[\x01\x02]"), TRUE, FALSE), QString(""));
     return r;
 }
 

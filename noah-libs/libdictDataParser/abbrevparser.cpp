@@ -25,7 +25,8 @@ AbbrevParser::~AbbrevParser()
 {
 }
 
-/* The text between two U+0004 marks in bold. */
+/* The text between two U+0004 marks in bold. Residual (2 lines): start's
+   -1 is loaded one instruction later than the vendor's. */
 QString AbbrevParser::MarkBold(QString &s) const
 {
     QString r(s);
@@ -33,11 +34,11 @@ QString AbbrevParser::MarkBold(QString &s) const
     int start = -1;
     for (int i = 0; i < r.length(); i++) {
         if (!in) {
-            if (r.at(i) == QChar(0x0004)) {
+            if (r.at(i) == '\x04') {
                 in = TRUE;
                 start = i;
             }
-        } else if (r.at(i) == QChar(0x0004)) {
+        } else if (r.at(i) == '\x04') {
             r[start] = QChar(0x0001);
             r[i] = QChar(0x0002);
             in = FALSE;

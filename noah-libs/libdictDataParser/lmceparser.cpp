@@ -9,13 +9,13 @@
 #include <stdio.h>
 
 /* The pictures for each font size (12, 16, 24; CharToImageSrc). */
-static QString s_exampleImage[3] = {
+static const QString s_exampleImage[3] = {
     "dui_exap_show 12A.png",
     "dui_exap_show.png",
     "dui_exap24.png"
 };
 
-static QString s_referImage[3] = {
+static const QString s_referImage[3] = {
     "dui_refer_to_show 12A.png",
     "dui_refer_to_show.png",
     "dui_refer_to24.png"

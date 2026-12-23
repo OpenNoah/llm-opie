@@ -8,7 +8,7 @@
 
 /* The cross-reference picture for each font size (CharToImageSrc).
    Vendor quirk: the third (24-pixel) entry is never used. */
-static QString s_referImage[3] = {
+static const QString s_referImage[3] = {
     "dui_refer_to_show 12A.png",
     "dui_refer_to_show.png",
     "dui_refer_to24.png"

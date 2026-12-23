@@ -13,7 +13,7 @@
 #include <stdio.h>
 
 /* The example-button picture for each font size (CharToImageSrc). */
-static QString s_exampleImage[3] = {
+static const QString s_exampleImage[3] = {
     "dui_exap_show 12A.png",
     "dui_exap_show.png",
     "dui_exap24.png"
@@ -201,129 +201,6 @@ static const unsigned int s_gbkPrivate[1175] = {
     0xf6de, 0xf6df, 0xf6e0, 0xf6e1, 0xf6e2, 0xf6e3, 0xf6e4,
 };
 
-ParserBase::ParserBase(const QString &imageDir, int fontSize)
-    : m_imageDir(imageDir)
-{
-    m_fontSize = fontSize;
-    m_parts = 31;
-}
-
-QString ParserBase::ParseHeadword(const char *s) const
-{
-    return QTextCodec::codecForName("gbk")->toUnicode(s);
-}
-
-QString ParserBase::ParseDefinition(const char *s) const
-{
-    return QTextCodec::codecForName("gbk")->toUnicode(s);
-}
-
-/* U+A7C3 stands for the example button. */
-QString ParserBase::CharToImageSrc(QChar c) const
-{
-    int size = 2;
-    if (m_fontSize != 24)
-        size = m_fontSize == 16;
-    if (c == QChar(0xa7c3))
-        return m_imageDir + s_exampleImage[size];
-    return QString::null;
-}
-
-/* The phonetic symbols between two U+0003 marks get square brackets instead. */
-QString &ParserBase::MarkPhonetic(QString &s) const
-{
-    bool in = FALSE;
-    uint start = (uint)-1;
-    for (uint i = 0; i < s.length(); i++) {
-        if (!in) {
-            if (s.at(i) == QChar(0x0003)) {
-                in = TRUE;
-                start = i;
-            }
-        } else if (s.at(i) == QChar(0x0003)) {
-            s[i] = ']';
-            s[start] = '[';
-            in = FALSE;
-        }
-    }
-    return s;
-}
-
-/* U+0008 c U+0008, c holding a GBK private character's bytes, becomes the character's
-   Unicode private-use code; anything else is copied. */
-QString ParserBase::ParseGbkToUnicode(QString &s)
-{
-    if (s.isNull())
-        return QString::null;
-    if (s.length() == 0)
-        return QString::null;
-    QString result;
-    QString gbk;
-    int len = s.length();
-    result = "";
-    QChar ch;
-    for (int i = 0; i < len; i++) {
-        if (s.at(i) == QChar(0x0008) && s.at(i + 2) == QChar(0x0008)) {
-            unsigned short code = s.at(i + 1).unicode();
-            uchar hi, lo;
-            switch (code) {
-            case 0xe8ef: hi = 0x81; lo = 0x7f; break;
-            case 0xe9ae: hi = 0x82; lo = 0x7f; break;
-            case 0xea6d: hi = 0x83; lo = 0x7f; break;
-            case 0xeb2c: hi = 0x84; lo = 0x7f; break;
-            case 0xebeb: hi = 0x85; lo = 0x7f; break;
-            case 0xecaa: hi = 0x86; lo = 0x7f; break;
-            default:
-                gbk = QTextCodec::codecForName("GBK")->fromUnicode(QString(s.at(i + 1)));
-                hi = gbk.at(0).latin1();
-                lo = gbk.at(1).latin1();
-                break;
-            }
-            if ((uchar)(hi - 0x81) < 6 && (uchar)(lo - 0x40) < 0xbf
-                || hi == 0x87 && lo > 0x3f && lo < 0x5d)
-            {
-                int r = hi - 0x81;
-                ch = QChar(s_gbkPrivate[r * 0xbf + lo - 0x40]);
-            }
-            /* Vendor quirk: with no table entry, the previous character is
-               appended again (or U+0000 the first time). */
-            result += QString(ch);
-            i += 2;
-        } else
-            result += QString(s.at(i));
-    }
-    return result;
-}
-
-/* The ASCII codes from '!' to '_' become pinyin letters. */
-QString ParserBase::ParsePinyin(const QString &s)
-{
-    if (s.length() == 0)
-        return QString::null;
-    QString r(s);
-    for (uint i = 0; i < r.length(); i++) {
-        QChar c = r.at(i);
-        if (c.unicode() > 0x20 && c.unicode() < 0x60) {
-            if (s_pinyinCache[c.latin1() - 0x21] == 0) {
-                QString t = QTextCodec::codecForName("gbk")->toUnicode((const char *)s_pinyin + (short)((c.latin1() - 0x21) * 6 + 3));
-                s_pinyinCache[c.latin1() - 0x21] = t.at(0).unicode();
-                r[i] = t.at(0);
-            } else
-                r[i] = QChar(s_pinyinCache[c.latin1() - 0x21]);
-        }
-    }
-    return r;
-}
-
-/* < and > as HTML entities. */
-QString ParserBase::RepaceHTMLSpecialChar(const QString &s)
-{
-    QString r(s);
-    r = r.replace(QRegExp(QString("<"), TRUE, FALSE), QString("&lt;"));
-    r = r.replace(QRegExp(QString(">"), TRUE, FALSE), QString("&gt;"));
-    return r;
-}
-
 ParserBase::~ParserBase()
 {
 }
@@ -346,104 +223,6 @@ QString ParserBase::ParsePhonetic(const QString &s)
         }
     }
     return r;
-}
-
-QString ParserBase::ParsePinyin(const char *s)
-{
-    QString t;
-    t += QTextCodec::codecForName("gbk")->toUnicode(s);
-    return ParsePinyin(t);
-}
-
-/* The pinyin between two marks; the marks are removed. */
-QString &ParserBase::ParseInlinePinyin(QString &s, QChar mark)
-{
-    bool in = FALSE;
-    for (uint i = 0; i < s.length(); i++) {
-        if (s.at(i) == mark)
-            in = !in;
-        else if (in)
-            s[i] = ParsePinyin(QString(s.at(i))).at(0);
-    }
-    s = s.replace(QRegExp(QString(mark), TRUE, FALSE), QString(""));
-    return s;
-}
-
-/* entry: the GBK text of an entry. */
-QString ParserBase::Parse(const void *entry) const
-{
-    if (!entry)
-        return QString::null;
-    QString s = QTextCodec::codecForName("gbk")->toUnicode((const char *)entry);
-    s = RepaceHTMLSpecialChar(s);
-    s = MarkImages(s);
-    s = ParseInlinePhonetic(s, QChar(0x0003), FALSE);
-    s = MarkItalic(s);
-    s = MarkBreak(s);
-    return s;
-}
-
-QString ParserBase::ParsePhonetic(const char *s)
-{
-    QString t;
-    t += QTextCodec::codecForName("gbk")->toUnicode(s);
-    return ParsePhonetic(t);
-}
-
-/* The phonetic symbols between two marks. The marks become square brackets
-   if brackets is set, U+0888 otherwise. */
-QString &ParserBase::ParseInlinePhonetic(QString &s, QChar mark, bool brackets)
-{
-    bool in = FALSE;
-    for (uint i = 0; i < s.length(); i++) {
-        if (s.at(i) == mark) {
-            if (brackets)
-                s[i] = in ? ']' : '[';
-            else
-                s[i] = QChar(0x0888);
-            in = !in;
-        } else if (in)
-            s[i] = ParsePhonetic(QString(s.at(i))).at(0);
-    }
-    return s;
-}
-
-/* The example-button character (GBK A7 C3) becomes its picture. */
-QString ParserBase::MarkImages(QString &s) const
-{
-    QString r(s);
-    r = r.replace(QRegExp(QTextCodec::codecForName("gbk")->toUnicode("\xa7\xc3"), TRUE, FALSE),
-                  "<img src=\"" + CharToImageSrc(QChar(0xa7c3)) + "\">");
-    return r;
-}
-
-/* The text between two U+0005 marks in italics. */
-QString ParserBase::MarkItalic(QString &s) const
-{
-    QString r(s);
-    bool in = FALSE;
-    uint start = (uint)-1;
-    for (uint i = 0; i < r.length(); i++) {
-        if (!in) {
-            if (r.at(i) == QChar(0x0005)) {
-                in = TRUE;
-                start = i;
-            }
-        } else if (r.at(i) == QChar(0x0005)) {
-            r[start] = QChar(0x0001);
-            r[i] = QChar(0x0002);
-            in = FALSE;
-        }
-    }
-    r = r.replace(QRegExp(QString("\x01"), TRUE, FALSE), QString("<i>"));
-    r = r.replace(QRegExp(QString("\x02"), TRUE, FALSE), QString("</i>"));
-    return r;
-}
-
-/* Runs of tabs and line breaks become <BR>. */
-QString ParserBase::MarkBreak(QString &s) const
-{
-    return s.replace(QRegExp(QString("[\t\r\n]+"), TRUE, FALSE), QString("<BR>"));
 }
 
 /* The headword as plain ASCII for sorting and matching: tone marks and
@@ -483,6 +262,228 @@ QString ParserBase::StripHeadword(const QString &s) const
     r = r.replace(QRegExp(QString("[\\x03BC]"), TRUE, FALSE), QString("u"));
     r = r.replace(QRegExp(QString("[\\x03BD]"), TRUE, FALSE), QString("v"));
     return r;
+}
+
+/* The example-button character (GBK A7 C3) becomes its picture. */
+QString ParserBase::MarkImages(QString &s) const
+{
+    QString r(s);
+    r = r.replace(QRegExp(QTextCodec::codecForName("gbk")->toUnicode("\xa7\xc3"), TRUE, FALSE),
+                  "<img src=\"" + CharToImageSrc(QChar(0xa7c3)) + "\">");
+    return r;
+}
+
+/* The text between two U+0005 marks in italics. */
+QString ParserBase::MarkItalic(QString &s) const
+{
+    QString r(s);
+    bool in = FALSE;
+    uint start = (uint)-1;
+    for (uint i = 0; i < r.length(); i++) {
+        if (!in) {
+            if (r.at(i) == '\x05') {
+                in = TRUE;
+                start = i;
+            }
+        } else if (r.at(i) == '\x05') {
+            r[start] = QChar(0x0001);
+            r[i] = QChar(0x0002);
+            in = FALSE;
+        }
+    }
+    r = r.replace(QRegExp(QString("\x01"), TRUE, FALSE), QString("<i>"));
+    r = r.replace(QRegExp(QString("\x02"), TRUE, FALSE), QString("</i>"));
+    return r;
+}
+
+/* Runs of tabs and line breaks become <BR>. */
+QString ParserBase::MarkBreak(QString &s) const
+{
+    return s.replace(QRegExp(QString("[\t\r\n]+"), TRUE, FALSE), QString("<BR>"));
+}
+
+ParserBase::ParserBase(const QString &imageDir, int fontSize)
+    : m_imageDir(imageDir)
+{
+    m_fontSize = fontSize;
+    m_parts = 31;
+}
+
+QString ParserBase::ParseHeadword(const char *s) const
+{
+    return QTextCodec::codecForName("gbk")->toUnicode(s);
+}
+
+QString ParserBase::ParseDefinition(const char *s) const
+{
+    return QTextCodec::codecForName("gbk")->toUnicode(s);
+}
+
+/* U+A7C3 stands for the example button. */
+QString ParserBase::CharToImageSrc(QChar c) const
+{
+    int size = 2;
+    if (m_fontSize != 24)
+        size = m_fontSize == 16;
+    if (c == QChar(0xa7c3))
+        return m_imageDir + s_exampleImage[size];
+    return QString::null;
+}
+
+/* The phonetic symbols between two U+0003 marks get square brackets instead. */
+QString &ParserBase::MarkPhonetic(QString &s) const
+{
+    uint i = 0;
+    bool in = FALSE;
+    uint start = (uint)-1;
+    for (; i < s.length(); i++) {
+        if (!in) {
+            if (s.at(i) == '\x03') {
+                in = TRUE;
+                start = i;
+            }
+        } else if (s.at(i) == '\x03') {
+            s[i] = ']';
+            s[start] = '[';
+            in = FALSE;
+        }
+    }
+    return s;
+}
+
+/* The ASCII codes from '!' to '_' become pinyin letters. */
+QString ParserBase::ParsePinyin(const QString &s)
+{
+    if (s.length() == 0)
+        return QString::null;
+    QString r(s);
+    for (uint i = 0; i < r.length(); i++) {
+        QChar c = r.at(i);
+        if (c.unicode() > 0x20 && c.unicode() < 0x60) {
+            if (s_pinyinCache[c.latin1() - 0x21] == 0) {
+                QString t = QTextCodec::codecForName("gbk")->toUnicode((const char *)s_pinyin + (short)((c.latin1() - 0x21) * 6 + 3));
+                s_pinyinCache[c.latin1() - 0x21] = t.at(0).unicode();
+                r[i] = t.at(0);
+            } else
+                r[i] = QChar(s_pinyinCache[c.latin1() - 0x21]);
+        }
+    }
+    return r;
+}
+
+/* < and > as HTML entities. */
+QString ParserBase::RepaceHTMLSpecialChar(const QString &s)
+{
+    QString r(s);
+    r = r.replace(QRegExp(QString("<"), TRUE, FALSE), QString("&lt;"));
+    r = r.replace(QRegExp(QString(">"), TRUE, FALSE), QString("&gt;"));
+    return r;
+}
+
+QString ParserBase::ParsePinyin(const char *s)
+{
+    QString t;
+    t += QTextCodec::codecForName("gbk")->toUnicode(s);
+    return ParsePinyin(t);
+}
+
+/* The pinyin between two marks; the marks are removed. */
+QString &ParserBase::ParseInlinePinyin(QString &s, QChar mark)
+{
+    bool in = FALSE;
+    for (uint i = 0; i < s.length(); i++) {
+        if (s.at(i) == mark)
+            in = !in;
+        else if (in)
+            s[i] = ParsePinyin(QString(s.at(i))).at(0);
+    }
+    s = s.replace(QRegExp(QString(mark), TRUE, FALSE), QString(""));
+    return s;
+}
+
+QString ParserBase::ParsePhonetic(const char *s)
+{
+    QString t;
+    t += QTextCodec::codecForName("gbk")->toUnicode(s);
+    return ParsePhonetic(t);
+}
+
+/* The phonetic symbols between two marks. The marks become square brackets
+   if brackets is set, U+0888 otherwise. */
+QString &ParserBase::ParseInlinePhonetic(QString &s, QChar mark, bool brackets)
+{
+    bool in = FALSE;
+    for (uint i = 0; i < s.length(); i++) {
+        if (s.at(i) == mark) {
+            if (brackets)
+                s[i] = in ? ']' : '[';
+            else
+                s[i] = QChar(0x0888);
+            in = !in;
+        } else if (in)
+            s[i] = ParsePhonetic(QString(s.at(i))).at(0);
+    }
+    return s;
+}
+
+/* U+0008 c U+0008, c holding a GBK private character's bytes, becomes the character's
+   Unicode private-use code; anything else is copied. */
+QString ParserBase::ParseGbkToUnicode(QString &s)
+{
+    if (s.isNull())
+        return QString::null;
+    if (s.length() == 0)
+        return QString::null;
+    QString result;
+    QString gbk;
+    int len = s.length();
+    result = "";
+    QChar ch;
+    for (int i = 0; i < len; i++) {
+        if (s.at(i) == QChar(0x0008) && s.at(i + 2) == QChar(0x0008)) {
+            unsigned short code = s.at(i + 1).unicode();
+            uchar lo, hi;
+            switch (code) {
+            case 0xe8ef: lo = 0x7f; hi = 0x81; break;
+            case 0xe9ae: lo = 0x7f; hi = 0x82; break;
+            case 0xea6d: lo = 0x7f; hi = 0x83; break;
+            case 0xeb2c: lo = 0x7f; hi = 0x84; break;
+            case 0xebeb: lo = 0x7f; hi = 0x85; break;
+            case 0xecaa: lo = 0x7f; hi = 0x86; break;
+            default:
+                gbk = QTextCodec::codecForName("GBK")->fromUnicode(QString(s.at(i + 1)));
+                hi = gbk.at(0).latin1();
+                lo = gbk.at(1).latin1();
+                break;
+            }
+            if ((uchar)(hi - 0x81) < 6 && (uchar)(lo - 0x40) < 0xbf
+                || hi == 0x87 && lo > 0x3f && lo < 0x5d)
+            {
+                int r = hi - 0x81;
+                ch = QChar(s_gbkPrivate[r * 0xbf + lo - 0x40]);
+            }
+            /* Vendor quirk: with no table entry, the previous character is
+               appended again (or U+0000 the first time). */
+            result += QString(ch);
+            i += 2;
+        } else
+            result += QString(s.at(i));
+    }
+    return result;
+}
+
+/* entry: the GBK text of an entry. */
+QString ParserBase::Parse(const void *entry) const
+{
+    if (!entry)
+        return QString::null;
+    QString s = QTextCodec::codecForName("gbk")->toUnicode((const char *)entry);
+    s = RepaceHTMLSpecialChar(s);
+    s = MarkImages(s);
+    s = ParseInlinePhonetic(s, QChar(0x0003), FALSE);
+    s = MarkItalic(s);
+    s = MarkBreak(s);
+    return s;
 }
 
 /* The pinyin between two marks, in the pinyin colour. */

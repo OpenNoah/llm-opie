@@ -76,11 +76,11 @@ QString EngEngParser::MarkBold(QString &s) const
     int start = -1;
     for (int i = 0; i < r.length(); i++) {
         if (!in) {
-            if (r.at(i) == QChar(0x0004)) {
+            if (r.at(i) == '\x04') {
                 in = TRUE;
                 start = i;
             }
-        } else if (r.at(i) == QChar(0x0004)) {
+        } else if (r.at(i) == '\x04') {
             r[start] = QChar(0x0001);
             r[i] = QChar(0x0002);
             in = FALSE;

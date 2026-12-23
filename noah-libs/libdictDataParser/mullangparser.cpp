@@ -13,7 +13,7 @@
 /* The language letters (ParseMulSpecial): the data's GBK code from A155
    on, and the font's code for it. Not const: the vendor's table is in
    .data. */
-static struct { char key[3]; char gbk[3]; } s_mulSpecial[128] = {
+static char s_mulSpecial[128][2][3] = {
     { "\xa1\x55", "\xa9\xfd" }, { "\xa1\x56", "\xa9\xfe" }, { "\xa1\x57", "\xaa\xa1" }, { "\xa1\x58", "\xaa\xa2" },
     { "\xa1\x59", "\xaa\xa3" }, { "\xa1\x5a", "\xaa\xa4" }, { "\xa1\x5b", "\xaa\xa5" }, { "\xa1\x5c", "\xaa\xa6" },
     { "\xa1\x5d", "\xaa\xa7" }, { "\xa1\x5e", "\xaa\xa8" }, { "\xa1\x5f", "\xaa\xa9" }, { "\xa1\x60", "\xaa\xaa" },
@@ -48,10 +48,16 @@ static struct { char key[3]; char gbk[3]; } s_mulSpecial[128] = {
     { "\xa1\xd1", "\xab\xbd" }, { "\xa1\xd2", "\xab\xbe" }, { "\xa1\xd3", "\xab\xbf" }, { "\xa1\xd4", "\xab\xc0" },
 };
 
-/* The language word: the entries are not word-aligned. */
-struct MulLangWord {
+/* The words of an entry (see mullangparser.h). Packed: the vendor reads
+   them with unaligned loads. */
+struct MulLangEntry {
     unsigned int lang;
+    char head[0x64];
+    int headLen;
+    int definitionLen;
+    int phoneticLen;
 } __attribute__((packed));
+
 MulLangParser::MulLangParser(const QString &imageDir, int fontSize)
     : ParserBase(imageDir, fontSize)
 {
@@ -65,25 +71,29 @@ QString MulLangParser::ParseMulSpecial(char *s, int len, char mark, bool b)
 {
     if (s == 0)
         return QString::null;
+    uint n;
     if (len == 0)
-        len = strlen(s);
-    char buf[len + 1];
-    memset(buf, 0, len + 1);
-    memcpy(buf, s, len);
-    bool in = FALSE;
-    for (int i = 0; i < len; i++) {
+        n = strlen(s);
+    else
+        n = len;
+    char buf[n + 1];
+    memset(buf, 0, n + 1);
+    memcpy(buf, s, n);
+    bool in;
+    in = FALSE;
+    for (uint i = 0; i < n; i++) {
         if (buf[i] == mark) {
             if (b) {
-                if (i < len - 1 && buf[i + 1] != 0)
+                if (i < n - 1 && buf[i + 1] != 0)
                     continue;
                 i++;
                 buf[i] = mark;
             }
             in = !in;
-        } else if (in && i < len - 1) {
-            ushort c = (uchar)buf[i] * 256 + (uchar)buf[i + 1];
-            if ((unsigned)(c - 0xa155) < 0x80) {
-                const char *g = s_mulSpecial[c - 0xa155].gbk;
+        } else if (in && i < n - 1) {
+            int c = (uchar)buf[i + 1] + ((uchar)buf[i] << 8);
+            if (c >= 0xa155 && c <= 0xa1d4) {
+                const char *g = s_mulSpecial[c - 0xa155][1];
                 buf[i] = g[0];
                 buf[i + 1] = g[1];
                 i++;
@@ -101,11 +111,11 @@ QString MulLangParser::MarkItalic(QString &s) const
     int start = -1;
     for (int i = 0; i < r.length(); i++) {
         if (!in) {
-            if (r.at(i) == QChar(0x0004)) {
+            if (r.at(i) == '\x04') {
                 in = TRUE;
                 start = i;
             }
-        } else if (r.at(i) == QChar(0x0004)) {
+        } else if (r.at(i) == '\x04') {
             r[start] = QChar(0x0001);
             r[i] = QChar(0x0002);
             in = FALSE;
@@ -132,20 +142,14 @@ QString MulLangParser::ParseGBKEmbededUnicode(unsigned char *s, int len, unsigne
     bool inSpecial = FALSE;
     for (int i = 0; i < len; i++) {
         if (!inGbk) {
-            if (i < len - 1 && (s[i] + (s[i + 1] << 8)) == uniMark) {
+            if (i < len - 1 && uniMark == (s[i] + (s[i + 1] << 8))) {
                 u.setUnicodeCodes((const ushort *)(s + uStart), (i - uStart) / 2);
                 gMark = i;
                 ret += u;
                 i++;
                 inGbk = TRUE;
             }
-        } else if (inSpecial && i < len - 1 && (s[i] + (s[i + 1] << 8)) == special) {
-            g = ParseMulSpecial((char *)s + sStart, i - sStart + 2, (char)special, TRUE);
-            gStart = i + 2;
-            ret += g;
-            i++;
-            inSpecial = FALSE;
-        } else if (!inSpecial && i < len - 1 && (s[i] + (s[i + 1] << 8)) == special) {
+        } else if (!inSpecial && i < len - 1 && special == (s[i] + (s[i + 1] << 8))) {
             if (gStart < gMark + 2)
                 gStart = gMark + 2;
             u.setUnicodeCodes((const ushort *)(s + gStart), (i - gStart) / 2);
@@ -153,11 +157,18 @@ QString MulLangParser::ParseGBKEmbededUnicode(unsigned char *s, int len, unsigne
             ret += u;
             i++;
             inSpecial = TRUE;
-        } else if (i < len - 1 && (s[i] + (s[i + 1] << 8)) == uniMark) {
+        } else if (inSpecial && i < len - 1 && special == (s[i] + (s[i + 1] << 8))) {
+            g = ParseMulSpecial((char *)s + sStart, i - sStart + 2, (char)special, TRUE);
+            gStart = i + 2;
+            ret += g;
+            i++;
+            inSpecial = FALSE;
+        } else if (i < len - 1 && uniMark == (s[i] + (s[i + 1] << 8))) {
             if (gStart < gMark + 2)
                 gStart = gMark + 2;
-            if (i - gStart > 0) {
-                g = QTextCodec::codecForName("gbk")->toUnicode((const char *)s + gStart, i - gStart);
+            int n = i - gStart;
+            if (n > 0) {
+                g = QTextCodec::codecForName("gbk")->toUnicode((const char *)s + gStart, n);
                 ret += g;
             }
             inGbk = FALSE;
@@ -172,56 +183,10 @@ QString MulLangParser::ParseGBKEmbededUnicode(unsigned char *s, int len, unsigne
     return ret;
 }
 
-/* s: either 88 08, UTF-16 with GBK runs, and the byte count (big-endian)
-   at +0x60; or GBK with 06/08 special runs. */
-QString MulLangParser::ParseHeadword(const char *s) const
-{
-    QString r;
-    if (s[0] == (char)0x88 && s[1] == '\b') {
-        r = ParseGBKEmbededUnicode((unsigned char *)s + 2,
-                                   ((uchar)s[0x60] << 24) + ((uchar)s[0x61] << 16)
-                                   + ((uchar)s[0x62] << 8) + (uchar)s[0x63] - 2, 6, 8);
-        /* Vendor quirk: the results are dropped (replace works in place). */
-        r.replace(QRegExp(QString("\\x0000"), TRUE, FALSE), QString(""));
-        r.replace(QRegExp(QString("\\x0888"), TRUE, FALSE), QString(""));
-        r.replace(QRegExp(QString("\\x0008"), TRUE, FALSE), QString(""));
-    } else {
-        int len = strlen(s);
-        char mark;
-        int i;
-        for (i = 0; i != len; i++) {
-            if (s[i] == '\b') {
-                mark = 8;
-                break;
-            }
-            if (s[i] == 6) {
-                mark = 6;
-                break;
-            }
-        }
-        if (i == len) {
-            /* Vendor quirk: the U+0008 marks are removed before the text
-               is there. */
-            r = r.replace(QRegExp(QString("\x08"), TRUE, FALSE), QString(""));
-            r += QTextCodec::codecForName("gbk")->toUnicode(s);
-        } else {
-            char *buf = (char *)malloc(len + 1);
-            buf[0] = 0;
-            strcpy(buf, s);
-            r = ParseMulSpecial(buf, 0, mark, FALSE);
-            free(buf);
-            r = r.replace(QRegExp(QString("\x08"), TRUE, FALSE), QString(""));
-            r = r.replace(QRegExp(QString("\x06"), TRUE, FALSE), QString(""));
-        }
-        r = MarkItalic(r);
-    }
-    return r;
-}
-
 QString MulLangParser::Parse(const void *entry) const
 {
     const char *e = (const char *)entry;
-    unsigned int lang = ((const MulLangWord *)e)->lang;
+    unsigned int lang = ((const MulLangEntry *)e)->lang;
     QString head(""), phonetic(""), definition("");
     QString ret;
     if (HasPart(1)) {
@@ -232,9 +197,9 @@ QString MulLangParser::Parse(const void *entry) const
         else if (lang == 'K')
             head = ParseMulSpecial((char *)e + 4, 0, 6, FALSE);
         else if (lang == 'M')
-            head = ParseGBKEmbededUnicode((unsigned char *)e + 4, *(const int *)(e + 0x68), 6, 8);
+            head = ParseGBKEmbededUnicode((unsigned char *)e + 4, ((const MulLangEntry *)e)->headLen, 6, 8);
         else if (lang == 'L')
-            head = ParseGBKEmbededUnicode((unsigned char *)e + 4, *(const int *)(e + 0x68), 6, 8);
+            head = ParseGBKEmbededUnicode((unsigned char *)e + 4, ((const MulLangEntry *)e)->headLen, 6, 8);
         else
             head = QTextCodec::codecForName("gbk")->toUnicode(e + 4);
         head = MarkItalic(head);
@@ -271,7 +236,7 @@ QString MulLangParser::Parse(const void *entry) const
             phonetic = ParseInlinePinyin(phonetic, QChar(0x0007));
         } else if (lang == 'M') {
         } else if (lang == 'L')
-            phonetic = ParseGBKEmbededUnicode((unsigned char *)e + 0x74, *(const int *)(e + 0x70), 6, 8);
+            phonetic = ParseGBKEmbededUnicode((unsigned char *)e + 0x74, ((const MulLangEntry *)e)->phoneticLen, 6, 8);
         else {
             phonetic = ParseMulSpecial(p, 0, 6, FALSE);
             phonetic = ParsePinyin(phonetic);
@@ -302,9 +267,9 @@ QString MulLangParser::Parse(const void *entry) const
             definition = ParseMulSpecial((char *)e + 0x1e8, 0, 6, FALSE);
             definition = definition.replace(QRegExp(QString("\x06"), TRUE, FALSE), QString(""));
         } else if (lang == 'M')
-            definition = ParseGBKEmbededUnicode((unsigned char *)e + 0x1e8, *(const int *)(e + 0x6c), 6, 8);
+            definition = ParseGBKEmbededUnicode((unsigned char *)e + 0x1e8, ((const MulLangEntry *)e)->definitionLen, 6, 8);
         else if (lang == 'L')
-            definition = ParseGBKEmbededUnicode((unsigned char *)e + 0x1e8, *(const int *)(e + 0x6c), 6, 8);
+            definition = ParseGBKEmbededUnicode((unsigned char *)e + 0x1e8, ((const MulLangEntry *)e)->definitionLen, 6, 8);
         else
             definition = QTextCodec::codecForName("gbk")->toUnicode(e + 0x1e8);
         definition = ParseInlinePinyin(definition, QChar(0x0007));
@@ -322,4 +287,51 @@ QString MulLangParser::Parse(const void *entry) const
             ret += definition;
     }
     return ret;
+}
+
+/* s: either 88 08, UTF-16 with GBK runs, and the byte count (big-endian)
+   at +0x60; or GBK with 06/08 special runs. */
+QString MulLangParser::ParseHeadword(const char *s) const
+{
+    QString r;
+    if (s[0] == (char)0x88 && s[1] == '\b') {
+        r = ParseGBKEmbededUnicode((unsigned char *)s + 2,
+                                   (uchar)s[0x63] + ((uchar)s[0x62] << 8) + ((uchar)s[0x61] << 16)
+                                   + ((uchar)s[0x60] << 24) - 2, 6, 8);
+        /* Vendor quirk: the results are dropped (replace works in place). */
+        r.replace(QRegExp(QString("\\x0000"), TRUE, FALSE), QString(""));
+        r.replace(QRegExp(QString("\\x0888"), TRUE, FALSE), QString(""));
+        r.replace(QRegExp(QString("\\x0008"), TRUE, FALSE), QString(""));
+    } else {
+        char mark;
+        bool found = FALSE;
+        for (int i = 0; i < strlen(s); i++) {
+            if (s[i] == '\b') {
+                mark = 8;
+                found = TRUE;
+                break;
+            }
+            if (s[i] == 6) {
+                mark = 6;
+                found = TRUE;
+                break;
+            }
+        }
+        if (found) {
+            char *buf = (char *)malloc(strlen(s) + 1);
+            buf[0] = 0;
+            strcpy(buf, s);
+            r = ParseMulSpecial(buf, 0, mark, FALSE);
+            free(buf);
+            r = r.replace(QRegExp(QString("\x08"), TRUE, FALSE), QString(""));
+            r = r.replace(QRegExp(QString("\x06"), TRUE, FALSE), QString(""));
+        } else {
+            /* Vendor quirk: the U+0008 marks are removed before the text
+               is there. */
+            r = r.replace(QRegExp(QString("\x08"), TRUE, FALSE), QString(""));
+            r += QTextCodec::codecForName("gbk")->toUnicode(s);
+        }
+        r = MarkItalic(r);
+    }
+    return r;
 }
