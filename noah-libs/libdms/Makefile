@@ -56,6 +56,10 @@ all: dms-part.so
 %.o: %.cpp
 	$(TC)g++ $(CXXFLAGS) $(DEPFLAGS) $(INCPATH) -c $< -o $@
 
+# The geometry units are C.
+%.o: %.c
+	$(TC)gcc -O2 -w -fPIC $(DEPFLAGS) -I. -c $< -o $@
+
 moc_%.cpp: %.h
 	$(MOC) $< -o $@
 

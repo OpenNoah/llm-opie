@@ -1,6 +1,7 @@
 #ifndef DMSTYPES_H
 #define DMSTYPES_H
 
+#include "dmsgeotypes.h"
 #include <qlist.h>
 #include <qstring.h>
 #include <qstringlist.h>
@@ -10,12 +11,6 @@
 
 class QDataStream;
 class DMSBaseAttribute;
-
-struct tag_CDMSPOINT
-{
-    double x;
-    double y;
-};
 
 struct tag_doublePoint
 {
@@ -29,27 +24,7 @@ struct Vector
     double y;
 };
 
-// line through (x1, y1) and (x2, y2); a * x + b * y + c = 0
-struct Tag_CDMSLine
-{
-    double x1;
-    double y1;
-    double x2;
-    double y2;
-    double a;
-    double b;
-    double c;
-};
-
-// coefficients of a conic, and its kind as found by DMSClassifyConic()
-struct tag_CDMSCONIC
-{
-    double coef[6];
-    double m_48;
-    double m_56;
-    int type;
-};
-
+// the angle of a DMSAngle object, see DMSAngle::setAngleStruct()
 struct tag_CDMSAngle
 {
     double m_0[21];

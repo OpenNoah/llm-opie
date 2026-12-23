@@ -7,6 +7,7 @@
 #include "dmstypes.h"
 #include <qcanvas.h>
 #include <qstring.h>
+#include <string>
 
 class DMSFunction;
 class DMSIntervalStepGugan;
@@ -25,21 +26,12 @@ public:
     void ComputeStatFloatingPoint(QString);
     void ComputeStatEquationValue(QString);
     void LagrangePlot(tag_CDMSPOINT *, int, int);
-    double GetFunctionIntegrateValue(std::basic_string<char, std::char_traits<char>, std::allocator<char> >,
-                                     int *);
-    void LinearPlanningCAS(tag_CDMSPOINT *, tag_CDMSPOINT *, double *, double *,
-                           std::basic_string<char, std::char_traits<char>, std::allocator<char> >,
-                           std::basic_string<char, std::char_traits<char>, std::allocator<char> >,
-                           std::basic_string<char, std::char_traits<char>, std::allocator<char> > *,
-                           std::basic_string<char, std::char_traits<char>, std::allocator<char> > *);
-    void GetExpRegression(std::basic_string<char, std::char_traits<char>, std::allocator<char> >,
-                          double *, double *);
-    void LinearRegionCAS(std::basic_string<char, std::char_traits<char>, std::allocator<char> >,
-                         int *, int *);
-    int JudgeFormula(std::basic_string<char, std::char_traits<char>, std::allocator<char> >,
-                     double *);
-    void GetLogRegression(std::basic_string<char, std::char_traits<char>, std::allocator<char> >,
-                          double *, double *);
+    double GetFunctionIntegrateValue(std::string, int *);
+    void LinearPlanningCAS(tag_CDMSPOINT *, tag_CDMSPOINT *, double *, double *, std::string, std::string, std::string *, std::string *);
+    void GetExpRegression(std::string, double *, double *);
+    void LinearRegionCAS(std::string, int *, int *);
+    int JudgeFormula(std::string, double *);
+    void GetLogRegression(std::string, double *, double *);
     void Fittingequation(tag_CDMSPOINT *, int, double *, int);
     void DecimalFraction(double);
     DMSGiacFunction *Derivative(char *);

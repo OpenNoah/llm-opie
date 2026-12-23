@@ -25,7 +25,6 @@ class DMSTracePixmap;
 class DMSVariables;
 class MainWindow;
 class QDataStream;
-struct hqCharType;
 
 // the open drawing: DMathView, DMSCanvas, DMSHandle, ... (set by their constructors)
 extern DMathView *m_pDMathView;
@@ -70,6 +69,11 @@ extern int StatValueCount;
 extern int isIntegerPoint;
 extern int ComputeAll;
 
+// files
+extern "C" const char *TextName;            // "*.dms"
+extern "C" const char *PathName[2];         // drives as shown
+extern "C" const char *PathDirectory[2];    // their directories
+
 // DMSHandle
 extern QRect SelectedRect;
 extern int animatetime;
@@ -107,9 +111,9 @@ extern int roundisFirst;
 extern double STEP;
 extern double PolarSTEP;
 extern int functionskipPointLabel;
-extern double floorskipPoint[10];
-extern double sgnskipPoint[10];
-extern double roundskipPoint[10];
+extern int floorskipPoint[20];
+extern int sgnskipPoint[20];
+extern int roundskipPoint[20];
 extern int floorskipPointIndex;
 extern int sgnskipPointIndex;
 extern int roundskipPointIndex;
@@ -130,8 +134,10 @@ extern std::list<QString> m_namelist;
 extern QString DMSPATH;
 extern QString STATPATH;
 
-// kinds of names for allotName(); the vendor's names of the 14 values are not known
-enum NameType { NameTypeFirst = 0, NameTypeLast = 13 };
+// kinds of names for allotName() (names of the values are ours); all others are for lines
+enum NameType {
+    NamePoint = 0, NameVector = 7, NameAngle, NameMeasure, NameCalculate, NameImage, NameText, NameRatio
+};
 
 QString allotName(NameType);
 void decNameIndex(NameType);
@@ -179,10 +185,9 @@ int DichotomySolveFounctionProcess(const char *, double, double, double, tag_CDM
 int DichotomySolveFounction(const char *, double, double, double, tag_CDMSPOINT *);
 double FunctionValue(const char *, int *);
 double VariableFunctionValue(char *, double, int *);
-char *PolarFunctionCompute(char *);
-char *FunctionCompute(char *, int, double, double);
+tag_CDMSPOLYGON PolarFunctionCompute(char *);
+tag_CDMSPOLYGON FunctionCompute(char *, int, double, double);
 int TestFunction(const char *);
-void InitCharTypeTable(hqCharType *, int);
-char *TangentFunPoint(char *, char *, tag_CDMSPOINT, int *);
+Tag_CDMSLine TangentFunPoint(char *, char *, tag_CDMSPOINT, int *);
 
 #endif
